@@ -1,388 +1,436 @@
-# Simple UI: the build-system plan
+# Simple UI: the build-system plan (revision 2)
 
-*2026-12-06. Planning analysis for the approved direction in `../REPORT.md`: C on plain Vulkan 1.2 under Vulkan SC
-rules, WGSL source compiled offline, a CPU rasteriser fallback, layout/hit/check as pure C modules, and the Vulkan SC
-emulation stack in CI. New owner requirements: a **wasm build for the browser (WebGPU)**, and the real AMD GPU may be
-used carefully.*
+*2026-12-06. Revision 2 answers review-1 (M5, M6, M7, M12, m3, m4, m8, m9, m12) and the lead's design change:
+- emit runs in C, in a pure module;
+- the display list (fixed primitive slots) is state folded from `ui.prims` delta events;
+- the display driver only uploads changed slot bytes, runs the fixed GPU program (bin + raster) and presents.
 
-**Tags.** **[F]** fact, with the command, log or file:line that shows it. **[P]** proposal. **[U]** not verified.
-Every probe is under `probes/` and can be re-run. Nothing was written in `/data/simple-wt/W5` (sources were read and
-copied at commit `838159d6`), and no Buck2 command was run.
+**Tags.** **[F]** fact, with the command, log or file:line behind it. **[P]** proposal. **[U]** not verified.
+Every probe is under `/data/simple-ui/plan/probes/` and can be re-run. Nothing was written in
+`/data/simple-wt/W5`: it was read at `838159d6`. No Buck2 command was run.*
 
 ## 1. Short answer
 
-1. **Keep the gate's toolchain model and add to it.** Simple already builds every C file with a pinned LLVM 19.1.7
-   and a pinned glibc sysroot, on the RE farm, through gate-owned macros. It also already has a freestanding
-   **wasm32 toolchain** (`c_wasm`). The UI adds tools in the same style: each one is fetched by sha256 or built
-   by a Buck2 action from pinned inputs. The new build steps are gate-owned macros: `c_shader`, `c_pipelines`
-   and `web_bundle`. Product `BUCK` files stay literal-only. [P]
-2. **naga is built from source by Buck2**, offline. The inputs are a pinned Rust 1.99.1 (three tarballs with
-   sha256 from the Rust channel manifest) and the 67 crates of naga-cli 31.0.1's `Cargo.lock`, each fetched by its
-   lock checksum. Simple's own code stays Rust-free. [P]
-3. **One C pipeline table** drives the runtime create-info structs. The build serialises those same structs into
-   the pcconvk JSON, through the same C code, so the C and the JSON cannot drift. [P]
-4. **Wasm recommendation: freestanding clang wasm32 (the existing `c_wasm`) plus small hand-written JS drivers.**
-   No emscripten, no WASI, no threads, no SharedArrayBuffer. Probes:
-   - The real `counts.counter` module plus its catalog closure compiles freestanding with the pinned clang-19
-     and the sealed flags. The module is 7,266 bytes with **zero imports**.
-   - Under node 22 it gives **byte-identical output** to the native build on a 14-event stream: sha256
-     `28bc254c…a3ac` for both.
-   - Headless Chromium compiles all 6 assembled WGSL files and creates all 9 pipelines through WebGPU on
-     SwiftShader, inside a namespace with no `/dev/dri`, with 0 errors, also at the default limit of 8 storage
-     buffers per stage. [F]
-5. **Real GPU, once, read-only or tiny:**
-   - `vulkaninfo` on RADV: Mesa 26.2.4, device API 1.4.354. `robustBufferAccess`, `robustness2`,
-     `pipelineRobustness`, `VK_KHR_pipeline_binary`, `VK_EXT_device_fault` and 64-bit timestamps are all
-     present. Present modes: FIFO and MAILBOX on Wayland; also IMMEDIATE and FIFO_RELAXED on XCB.
-   - `hello_sc` passed on radeon through the SC emulation with 0 validation errors. Its image is
-     **byte-identical** to lavapipe's. Run time 0.096 s. The desktop was unaffected. [F]
-6. **Packages:** none are needed for the hermetic plan, because the sysroot already carries libX11/libxcb (T117)
-   and every other tool is fetched. For quick local prototypes outside Buck2, the owner would `apt install` the
-   list in §8.4. [F/P]
+1. **Toolchains follow the gate's model.** Each tool is fetched by sha256 or built by a Buck2 action from pinned
+   sources. New steps are gate macros: `c_shader`, `c_pipelines`, `web_bundle`. Product BUCK files stay
+   literal-only. [P]
+2. **Every Vulkan tool is built from Khronos sources** (lead ruling UR3): headers, loader, validation layers (sync +
+   GPU-AV), SPIRV-Tools, the SC stack and `json_gen`. There is no SDK download. naga is built offline by cargo
+   from a pinned Rust and the 67 locked crates. [P]
+3. **Native Vulkan is linked, not `dlopen`ed** (M5). The pinned sysroot already contains `libvulkan.so.1.3.224`;
+   it only needs a `system_libs = ["vulkan"]` entry, like X11 (T117).
+   - Every `vk*` call is then a link-level import, so N2's per-module allow lists see it.
+   - A probe linked and ran with the pinned clang-19 and lld. [F]
+4. **One bounds policy: `ReadZeroSkipWrite`** for every SPIR-V entry point (m3, UR1). WebGPU cannot take naga's
+   policy, and Tint clamps instead. Source-level clamps make out-of-range indices unreachable, so the native
+   tests are the reference. [F/P]
+5. **Shipped WGSL is bin + raster only** (3 pipelines). layout, emit, hit and check WGSL are test-only: bulk
+   sweeps and C = GPU equality. [P, lead design]
+6. **Wasm: one module from the existing `c_wasm`, with a fixed synchronous import table** (M7).
+   - Imports are the ports only, module `simple_port`.
+   - Exports are the turn and buffer entry points.
+   - Storage is OPFS `FileSystemSyncAccessHandle` in one dedicated Worker.
+   - JS reaches the GPU only to upload dirty display-list slots and run bin + raster.
+7. **What stops `lib/rt` in wasm today is narrow** (M6).
+   - Of 183 `lib/{rt,base,drv,ds}` sources, 179 compile freestanding with the sealed flags.
+   - Failing: 2 `evinbox` lines (64→32-bit `size_t`, `-Wshorten-64-to-32`) and the POSIX `lib/drv/root`
+     (`errno.h`, `signal.h`).
+   - mbedTLS fails in every file on `<stdlib.h>`.
+   - `sha256.c` alone builds with 4 empty private stub headers.
+   - Fix: a gate-owned `mbedtls:sha256` target, which `evcat` switches to.
+8. **The wasm link uses the gate's pinned lld** (m8). It runs on RE workers. On this host it needs the worker
+   image's `libxml2.so.2` via `LD_LIBRARY_PATH`.
+   - Result: 7,264 bytes, reproducible sha256 `a4f2c719…8c4b`.
+   - The output is still byte-identical to native (`28bc254c…a3ac`). [F]
+9. **JS drivers are tested for real** (M12).
+   - In node, against fakes, from recorded scripts.
+   - In headless Chromium with real WebGPU (SwiftShader) and real OPFS: one input log must give the same OPFS
+     log, display-list and frame digests as native.
+   - Any uncaptured GPU error, exception or rejection fails the test.
+   - JS is capped at 1,200 lines in total. [P]
 
-## 2. What Simple has today (facts that constrain the plan)
+## 2. Facts that constrain the plan
 
 | Fact | Source |
 |---|---|
-| Buck2 client pinned by sha256 `400f5fde…fa94`; prelude bundled in that binary | `gate/docs/toolchain.md:11-12`, `gate/tools/buck2.version` |
-| LLVM 19.1.7 official release tarball (1,653,440,720 B, sha256 `4a5ec539…f679`), only listed members unpacked on RE by `fetched_tree` | `gate/toolchains/BUCK:66-108`, `fetch.bzl` |
-| Sysroot: Chromium Debian bullseye amd64 (glibc 2.31), incl. **X11 headers + libX11/libxcb/libXau/libXdmcp** (T117, opt-in `system_libs = ["X11"]`) | `gate/toolchains/BUCK:110-206`, `gate/docs/product-checks.md:117-128` |
-| Every `toolchains/*` tree has a manifest of every file's sha256; `--uncached` grades re-verify it on a worker | `gate/docs/toolchain.md:17-50` |
-| Modes = target platforms: `linux_{release,san,cov,fuzz}`; sealed `-std=c17 -Wall … -Werror -Wframe-larger-than=512` | `gate/toolchains/BUCK:20-44`, `toolchain.md:52-80` |
-| **wasm32 exists**: `toolchains//:wasm32_release`, `wasm_cc` = `clang-19 --target=wasm32-unknown-unknown -nostdinc -ffreestanding -nostdlib`, gate `<string.h>` with 9 functions + `fsl.c`, `lld -flavor wasm`, fixed memory, explicit exports | `gate/toolchains/BUCK:46-63,266-306`, `gate/rules/wasm.bzl`, `toolchain.md:82-161` |
-| Product `BUCK` files may only call `c_library c_binary c_test c_fuzz c_catalog c_embed c_wasm`, literal arguments only | `gate/gate/rigor_lib/buckfiles.py:24`, `product-checks.md:240-250` |
-| Generators are gate-owned, one action, output a pure function of inputs (`c_catalog`: po→C, `c_embed`: bin→C) | `gate/rules/catalog.bzl:1-5`, `gate/rules/embed.bzl:1-5` |
-| Third-party C is gate-owned, sha256-pinned, exact file list, own flags (mbedTLS, LVGL) | `gate/docs/third-party.md:1-40` |
-| Tools on RE dynamically load the **worker image's** glibc/libstdc++/libxml2 | `toolchain.md:166` |
-| No Rust anywhere in Simple: no `Cargo.toml` or `*.rs` in W5 | `find` over W5, empty |
-| The Python gate is frozen; the gate is being ported to C (rigor-c) | owner decision, memory `gate-owner-decisions-2026-11` |
-
-Consequence [P]: every new macro below needs a twin in the rigor-c port (`buckfiles` allow-list, facts). Plan that
-work with the gate lanes, not in Simple.
+| Buck2 pinned by sha256 `400f5fde…fa94`; prelude bundled | `gate/docs/toolchain.md:11-12` |
+| LLVM 19.1.7 release (sha256 `4a5ec539…f679`), unpacked on RE by `fetched_tree`, verified against `llvm.manifest` | `gate/toolchains/BUCK:66-108`, `fetch.bzl`, `toolchain.md:17-50` |
+| Sysroot: Chromium bullseye (glibc 2.31). Members today: libc, X11 headers, libX11/libxcb (T117) | `gate/toolchains/BUCK:110-206` |
+| **The same sysroot archive also holds** (not yet members): `vulkan/*.h` (header 1.3.224), `libvulkan.so.1.3.224`, `wayland-client*.h`, `libwayland-client.so.0`, `xcb/`, `xkbcommon/`, `libxkbcommon.so.0`, `libdl.so`. Same archive: `libX11.so.6.4.0` sha256 `592c5c17…` matches `sysroot.manifest` | full extraction at `/data/cache/fuzz-trial/sysroot` |
+| `system_libs` allow-list: `pthread`, `X11` | `gate/docs/product-checks.md:105-128` |
+| Mutable static data: `allow_mutable_data` per module (gate policy); used for "the one static memory block of the composition root" | `product-checks.md:178-186`; `gate/products/annas-c/policy.toml:414` |
+| wasm32: `c_wasm`, freestanding clang-19, 9 string functions, `lld -flavor wasm`, no `--allow-undefined`; allowed in product BUCK | `gate/rules/wasm.bzl`, `toolchain.md:82-161`, `gate/gate/rigor_lib/buckfiles.py:24` |
+| RE tools load the worker image's glibc/libstdc++/libxml2 | `toolchain.md:166` |
+| No Rust in Simple | `find` over W5 |
+| The gate is being ported to C (rigor-c); new macros need a twin there | memory `gate-owner-decisions-2026-11` |
 
 ## 3. Toolchains as Buck2 targets
 
-Times are wall-clock on this host under load. Sizes are compressed download / unpacked members.
-
-| Tool | Source and version | Licence | Pin | Build or fetch time | Size | Buck2 target and invocation | Cached |
+| Tool | Source and version | Licence | Pin | Build time | Size | Buck2 target | Cached |
 |---|---|---|---|---|---|---|---|
-| C compiler (native) | LLVM 19.1.7 release + bullseye sysroot (exists) | Apache-2.0 WITH LLVM-exception; sysroot GPL/LGPL libs (link stubs) | sha256 + manifest [F] | ~120 s `tar` once per cold cache [F `toolchain.md:22`] | 1.65 GB / ~0.9 GB | `toolchains//:cxx_linux` | action cache + verified manifest |
-| C compiler (wasm32) | the same clang-19 + `lld -flavor wasm` (exists) | same | same [F] | 0 (same tree) | 0 | `toolchains//:cxx_wasm`, `c_wasm` | yes |
-| naga (WGSL → SPIR-V, WGSL validation) | naga-cli **31.0.1**, crates.io (`naga` 31.0.1 sha256 `17ba9a16…f508`) | MIT OR Apache-2.0 [F crate `Cargo.toml`] | Rust 1.99.1 from channel manifest 2026-10-15: rustc `2ff05ff9…091f` (84.1 MB), cargo `53f35219…bd8a` (11.0 MB), rust-std `109b0742…d958` (31.6 MB) [F]; 67 crates by `Cargo.lock` checksum (`probes/naga/naga-cli-31.0.1.Cargo.lock`) | 22 s for `cargo install` at -j 8 [F `cache/naga-install.log`]; ~60 s with toolchain unpack [U] | binary 7.0 MB [F] | `toolchains//:naga`: `rust_tree` (fetched_tree ×3) + `crate_vendor` (one `download_file` per lock entry) + one action `cargo build --release --offline --locked`, linker = pinned clang-19 + sysroot [P] | action cache; rebuilt only when a pin changes |
-| SPIRV-Tools (`spirv-val`, `spirv-dis`) | KhronosGroup `28f99f74a2a9` (2026-10-27) as in `vksc/` | Apache-2.0 | in the SC bundle (row below) [P] | 84 s of the stack build [F `vksc/README.md`] | spirv-val 2.0 MB [F] | `toolchains//:spirv-val` = member of the SC tree | yes |
-| Vulkan SC stack (headers, loader, emulation ICD + `pcconvk`, SC VVL, pcutil, `vulkanscinfo`) | 13 Khronos repos at the commits in `vksc/README.md` | Apache-2.0 (+MIT, BSD-2/3, BSL-1.0) [F] | **Phase 1:** `vksc/build_stack.sh` output packed as one tarball, sha256 + manifest, served from the farm's file host. **Phase 2:** a gate `cmake_tree` rule builds it on RE from Khronos tarballs by sha256 [P] | 3–4 min from source [F] | 114 MB installed, 701 MB with sources and build [F] | `toolchains//:vksc` (fetched_tree), sub-targets `:pcconvk`, `:vksc_loader`, `:vksc_icd`, `:vksc_vvl` [P] | yes; the nightly rebuild-and-diff checks the bundle |
-| Vulkan headers (native) | Vulkan-Headers `v1.4.341` (Khronos) | Apache-2.0 / MIT | `fetched_tree` of `include/vulkan`, `include/vk_video` by sha256 [P] | seconds | ~5 MB [U] | `-isystem` on the renderer's `c_library` only [P] | yes |
-| Vulkan loader + VVL (sync + GPU-AV) + spirv tools for native CI | **LunarG SDK 1.4.341.0** Linux tarball (`sdk.lunarg.com/.../vulkansdk-linux-x86_64-1.4.341.0.tar.xz`, 288,016,392 B [F HEAD]) | Apache-2.0 components | sha256 + member list (loader `.so`, `libVkLayer_khronos_validation.so` + json, `spirv-val`) [P]. Trusting a vendor release is the same model as the LLVM binary | download once | 288 MB / ~60 MB members [U] | `toolchains//:vk_sdk`; tests get `VK_LAYER_PATH` + `LD_LIBRARY_PATH` to the tree [P] | yes |
-| lavapipe (CPU Vulkan) for CI | Mesa 26.2.4 from the distro (this host) [F] | MIT | **not pinned** in phase 1: the test report records `driverInfo`; goldens are keyed to it. Phase 2: put `mesa-vulkan-drivers` in the digest-pinned RE worker image (`rbe.worker_image_digest`) [P] | – | – | ICD path in the test's env | – |
-| Node (wasm tests, bundle checks) | node 22.23.1 [F `~/.local/bin/node --version`] | MIT | `fetched_tree` of `node-v22.x-linux-x64.tar.xz` by sha256 [P] | download | ~30 MB [U] | `toolchains//:node` | yes |
-| Headless Chromium (WebGPU tests) | Chrome for Testing **153.0.8010.12** headless shell (Playwright 1.61.0 build 1243) [F] | BSD-3 + third-party | `fetched_tree` of the CfT zip by sha256 [P]; no Playwright: a 150-line CDP driver in node, or `--headless --dump-dom` with a test page [P] | download | ~110 MB [U] | `toolchains//:chrome_headless`, run inside `bwrap --dev /dev` (no `/dev/dri`) | yes |
-| Font tools | `tools/gen_font.c` (stb_truetype, vendored, MIT/PD) + DejaVu Sans Mono (Bitstream Vera licence) [F `shaders/README.md`] | as stated | font file by sha256; `gen_font` as a `c_binary` exec dep [P] | < 1 s | 1,924 words atlas [F] | `c_font` step inside `c_shader` [P] | yes |
+| C, native | LLVM 19.1.7 + bullseye sysroot (exists) | Apache-2.0 WITH LLVM-exception | sha256 + manifest [F] | ~120 s unpack, once | 1.65 GB / ~0.9 GB | `toolchains//:cxx_linux` | action cache, verified |
+| C, wasm32 | the same clang-19 + `lld -flavor wasm` (exists) | same | same | 0 | 0 | `cxx_wasm`, `c_wasm` | yes |
+| Vulkan link (native) | sysroot `libvulkan.so.1.3.224` + its symlinks as new members; headers from Vulkan-Headers v1.4.341 (row below), because the 1.3.224 headers lack `VK_EXT_device_fault` and `VK_KHR_pipeline_binary` | Apache-2.0 | sysroot manifest gains 3 lines; `system_libs` gains `vulkan` (gate) [P] | 0 | 58 KB [F] | `-lvulkan` via `system_libs` | yes |
+| naga | naga-cli **31.0.1** (`naga` crate sha256 `17ba9a16…f508`) | MIT OR Apache-2.0 [F] | Rust 1.99.1, manifest 2026-10-15: rustc `2ff05ff9…`, cargo `53f35219…`, rust-std `109b0742…` [F]; 67 crates by `Cargo.lock` checksum (`probes/naga/naga-cli-31.0.1.Cargo.lock`) | 22 s at -j 8 [F `cache/naga-install.log`] | 7.0 MB [F] | `toolchains//:naga`: three `fetched_tree`s + one `download_file` per crate + one action `cargo build --release --offline --locked -j 4`, linked by clang-19 + sysroot [P] | yes |
+| **Khronos Vulkan bundle** (lead UR3) | the 13 SC repos of `vksc/README.md` plus Vulkan-Headers, Vulkan-Loader and Vulkan-ValidationLayers at tag `vulkan-sdk-1.4.341.0`, and the `json_gen` layer of VulkanSC-pcutil (it needs the non-SC headers and loader) | Apache-2.0 (+MIT, BSD, BSL-1.0) | **Phase 1:** `build_stack.sh` extended and its install tree packed as one tarball, sha256 + file manifest. **Phase 2:** a gate `cmake_tree` rule on RE (needs libstdc++ headers as sysroot members, pinned cmake + ninja) [P] | SC stack 3–4 min [F]; plain VVL with GPU-AV is bigger, est. 5–10 min at `-j 4` to stay below the 8 GB cap [U] | SC 114 MB [F]; plain about +150 MB [U] | `toolchains//:vk_bundle`, sub-targets `:spirv-val`, `:pcconvk`, `:vvl`, `:vvl_sc`, `:loader_sc`, `:json_gen` | yes; nightly rebuild-and-diff |
+| lavapipe | Mesa 26.2.4, distro [F] | MIT | phase 1: version recorded in each report; phase 2: in the digest-pinned worker image [P] | – | – | ICD path in the test env | – |
+| node | 22.23.1 [F] | MIT | `fetched_tree` by sha256 [P] | – | ~30 MB [U] | `toolchains//:node` | yes |
+| Headless Chromium | Chrome for Testing 153.0.8010.12 headless shell [F] | BSD-3 + others | `fetched_tree` by sha256; a ~150-line CDP driver in node, no Playwright [P] | – | ~110 MB [U] | `toolchains//:chrome_headless`, run in `bwrap --dev /dev` (no `/dev/dri`) | yes |
+| Font atlas | `gen_font.c` (stb_truetype) + a TTF by sha256; Latin + Cyrillic (review M11) | MIT/PD; font licence | [P] | < 1 s | – | `c_binary` exec dep of `c_shader` | yes |
 
-Notes:
-- **Why not a vendored naga binary.** Nobody could rebuild a blob and check it. The cargo-offline action can be
-  re-run uncached at any time and must give the same digest. naga links only glibc, libm and libgcc_s
-  (`ldd`, [F]), so with the bullseye sysroot as linker input it runs on workers and on this host.
-- **Why not `cargo` in the main build.** Simple's code never sees cargo: no Rust targets, no `Cargo.toml` in
-  products. cargo is a toolchain-internal step, like `tar` in `fetched_tree`. [P]
-- **The pinned LLVM's `lld` cannot run on this host.** It needs `libxml2.so.2`, and the host only has `.so.16`
-  ([F] `ldd …/fuzz-trial/llvm/bin/lld`). It runs on RE workers (`toolchain.md:166`). The probes therefore link
-  with the host's `wasm-ld-22`. Locally, run every link through Buck2/RE.
-- **Phase-1 bundle for the SC stack.** It saves a C++/CMake rule in the gate. The C++ build needs libstdc++
-  headers, which the sysroot member list does not include yet, plus pinned cmake and ninja. The bundle's manifest
-  plays the role of `llvm.manifest`. A nightly job rebuilds from source and diffs the file list and ELF symbols
-  (bit-exact reproducibility is not expected). [P]
+**Memory (m12).**
+- Every source build is on `/data` and capped at `-j 4`, so it stays below 8 GB per command, under the tree lock.
+- The naga build peaked well below this cap [U, not measured].
+- The VVL `-j` value is set by measurement on its first build.
 
-## 4. Shaders: one WGSL source, two outputs
+**The wasm and native link with the pinned lld (m8).**
+- `bin/lld` of LLVM 19.1.7 needs `libxml2.so.2`. This host has only `.so.16`.
+- On RE that is fine: the worker image supplies it.
+- Locally, `LD_LIBRARY_PATH=/data/cache/rigor-c-generate/worker-lib` (that image's copy, kept by the rigor-c capture)
+  makes it run. `probes/wasm/link_pinned.sh` and `probes/m5/` do this. [F]
+- Buck2 builds keep linking on RE, so nothing changes in the gate.
+
+## 4. Shaders: one WGSL source, two outputs, one bounds policy
 
 ```
-common.wgsl + pass.wgsl (+ font.wgsl)  --assemble (cat, fixed order)-->  <pass>.wgsl  (the exact bytes)
-<pass>.wgsl --naga validate--> ok                         # gate 1
-<pass>.wgsl --naga --entry-point E --shader-stage S --spirv-version 1.0
-            --index-bounds-check-policy Restrict [--keep-coordinate-space for vertex]--> E.spv
-E.spv --spirv-val --target-env vulkan1.2--> ok            # gate 2 (pcconvk re-validates)
-E.spv --spv lint (only OpCapability Shader; no atomics/subgroup/Int64/Float64/image)--> ok   # gate 3
-E.spv --c_embed--> const uint32 array                     # plain-Vulkan runtime (vkCreateShaderModule at startup)
-E.spv + pipelines JSON --pcconvk--> pipeline_cache.bin --c_embed--> SC build
-<pass>.wgsl --(as is)--> web bundle                       # WebGPU: Tint compiles at startup
-<pass>.wgsl --headless Chromium createShaderModule + create*PipelineAsync--> ok   # gate 4 (Tint)
+common.wgsl + bin.wgsl                      --assemble--> bin.wgsl      (shipped)
+common.wgsl + raster.wgsl (atlas is a buffer) --assemble--> raster.wgsl (shipped)
+common.wgsl + layout|emit|hit|check.wgsl    --assemble--> test-only WGSL (C = GPU sweeps, never shipped)
+<pass>.wgsl --naga validate--> ok
+<pass>.wgsl --naga --entry-point E --spirv-version 1.0 --index-bounds-check-policy ReadZeroSkipWrite
+            [--keep-coordinate-space for vertex]--> E.spv --spirv-val vulkan1.2--> --lint: Shader cap only--> ok
+E.spv --c_embed--> C arrays (plain Vulkan) ; E.spv + JSON --pcconvk--> cache --c_embed--> SC build
+bin.wgsl, raster.wgsl --as is--> web bundle (Tint compiles at startup; validated in CI by headless Chromium)
 ```
 
-- **Facts.** naga emits WGSL → SPIR-V in 0.011 s, and the output is byte-identical to the existing
-  `shaders/out/spv/layout_nodes.spv`, so the step is reproducible. `spirv-val --target-env vulkan1.2` passes.
-  WGSL → WGSL takes 0.009–0.012 s but changes the text (layout: 23,873 → 32,979 B). **So the browser gets the
-  assembled source, not naga's re-emission:** that is the text both naga and Tint validated (`probes/naga/`,
-  `probes/webgpu/result*.json`).
-- **Bounds.** Vulkan gets naga's `Restrict` policy compiled into the SPIR-V, plus `robustBufferAccess`. WebGPU
-  gets the browser's own robustness transform. In both, an out-of-range index can never reach memory. [F/P]
-- **`c_shader(name, wgsl = [...], entries = {"layout_nodes": "compute", ...})`** [P]: a gate macro. One action
-  per entry point runs naga, spirv-val and the lint, and the result is a `c_library` with one symbol per entry. A
-  second output is the assembled `<name>.wgsl` for `web_bundle`, so both targets consume the same assembled file.
-  The lint is the stdlib `tools/spv_caps.py` logic, ported to C with the gate.
-- **Fonts** [P]: today `font.wgsl` is a generated WGSL `const` array of 1,924 words. Generate the atlas **once**
-  as a binary instead, feed it to `c_embed` (for the C CPU rasteriser and the Vulkan upload) and to the web bundle
-  (for the WebGPU upload), and make it a storage buffer in WGSL. Then the CPU twin, Vulkan and WebGPU read the
-  same bytes, and no generated WGSL can drift from the C copy.
+**`ReadZeroSkipWrite` works on every shipped entry point (m3)** [F `probes/naga/rzsw_*.spv`]:
+- `bin_tiles` (24,104 B), `summarise_bins` (23,012 B), `fullscreen_vertex` (50,552 B) and `shade_pixel`
+  (55,556 B) all pass `spirv-val --target-env vulkan1.2`.
+- Each uses only `OpCapability Shader`. They are 2–3% larger than with `Restrict`.
+- Through the SC emulation, `hello_sc` built with this policy passes on lavapipe with 0 validation errors
+  (`probes/gpu/hello_lvp_naga_rzsw.log`; compute pool entry 752 B).
+
+**WebGPU differs only out of range.**
+- naga's WGSL backend applies no bounds policy, and Chrome's Tint applies its own robustness, which clamps.
+- So an out-of-range access reads zero on Vulkan but a clamped element on the web.
+- Every index is clamped in the WGSL source first, so the policy is a second line that tests never reach.
+- The C twin and native runs are the reference. [P]
+
+**Facts kept from revision 1:**
+- naga SPIR-V output is byte-reproducible.
+- naga's WGSL → WGSL rewrite changes the text, so the browser gets the assembled source.
+- All 6 assembled files compiled in headless Chromium WebGPU, 9 pipelines, also at the default limit of 8 storage
+  buffers (`probes/webgpu/`).
+- Shipping only bin + raster lowers the per-stage storage-buffer need further [P].
+
+**`c_shader(name, wgsl, entries, ship = True|False)`** [P]: a gate macro. For each entry it runs naga, spirv-val
+and the lint, then embeds the SPIR-V. `ship = False` modules feed only tests and are refused as a dependency of a
+`c_binary` or `web_bundle`.
+
+**Font** [P]: one atlas binary through `c_embed` feeds the CPU raster, the Vulkan upload and the web upload. In WGSL
+it is a storage buffer, so there is no generated WGSL `const` that could drift from the C copy.
 
 ## 5. One table → C create-infos and pipeline JSON
 
-**The problem** (`vksc/README.md`, "offline pipeline workflow" step 4) [F]: SC needs every pipeline twice. The C
-create-info is what the runtime passes. The JSON is what `pcconvk` packs, and what the SC driver matches by UUID.
-Nothing checks that the two agree.
-
-**Design** [P]. The source of truth is a C table, and the JSON is serialised from the very structs the runtime
-uses:
+Shipped pipelines: `bin_tiles`, `summarise_bins` (compute) and `raster` (`fullscreen_vertex` + `shade_pixel`).
+Test-only pipelines live in a second table that only test binaries link. [P]
 
 ```c
 typedef struct {
     uint16_t id;                 /* enum ui_pipeline */
     uint8_t kind;                /* compute | graphics */
     uint8_t blend;               /* none | premultiplied */
-    uint32_t bindings;           /* bit n = binding n used (all storage, 0 = uniform Frame) */
-    const char *entries[2];      /* compute: [0]; graphics: vertex, fragment */
-    const uint32_t *spirv[2];    /* c_shader symbols */
+    uint32_t bindings;           /* bit n = binding n used */
+    const char *entries[2];
+    const uint32_t *spirv[2];
     uint32_t spirv_words[2];
 } ui_pipe_row;
-extern const ui_pipe_row ui_pipe_rows[UI_PIPELINES];      /* 9 rows, the only hand-written part */
 ```
 
-1. **`lib/ui/pipetab`**, a pure C module with caller storage. `pipetab_expand(row, storage)` fills the complete
-   `Vk*CreateInfo` graph for one row: descriptor-set layout, pipeline layout, render pass, and either
-   `VkComputePipelineCreateInfo` or `VkGraphicsPipelineCreateInfo` with fixed state. Under `#ifdef` it adds the SC
-   `VkPipelineOfflineCreateInfo`. The renderer calls it at startup.
-2. **`pipetab_json(expanded, out, capacity)`**, in the same module, walks the *expanded* structs and writes the
-   pcconvk JSON (`vksc_pipeline_schema.json`) with deterministic key order.
-   - The UUID is the first 16 bytes of the SHA-256 of the canonical JSON with the UUID field zeroed, plus the SPIR-V
-     bytes. Both C and JSON take it from the same expansion.
-   - A changed shader or state gives a new UUID, so the cache and the binary can never silently disagree.
-3. **`c_pipelines(name, table = ":rows", shaders = ":ui_shaders")`**, a gate macro, wires the rest:
-   - It builds a tiny `c_binary` (`pipejson`: table + pipetab + a `main` that writes one JSON per row) for the exec
-     platform and runs it.
-   - `pcconvk --path <json+spv dir> --out cache.bin` makes the cache, and `c_embed` turns it into a C array.
-   - Outputs: `:name` (the C library with the table and the embedded cache), `:name[json]` (for review),
-     `:name[cache]`.
-4. **The cross-check in CI.** The plain-Vulkan build runs once under Khronos `VK_LAYER_KHRONOS_json_gen` (from
-   VulkanSC-pcutil; not built yet: it needs non-SC Vulkan-Headers/Loader, which the LunarG tree provides). The job
-   diffs that JSON against `:name[json]`. This tests the serialiser itself, not just its consistency.
-5. **The startup check at run time.** For each row the SC build reads `pipelineMemorySize` from the embedded cache
-   header and asserts that the UUID matches. `hello_sc` already parses the header this way.
+1. **`lib/ui/pipetab`**, a pure module over caller storage. `pipetab_expand(row, storage)` fills the whole
+   create-info graph: set layout, pipeline layout, render pass, `Vk*PipelineCreateInfo` and, for SC,
+   `VkPipelineOfflineCreateInfo`.
+2. **`pipetab_json(expanded, out, capacity)`** serialises those **same structs** to the pcconvk JSON, with
+   deterministic key order. The UUID is the first 16 bytes of SHA-256(canonical JSON with the UUID zeroed ‖ SPIR-V).
+3. **`c_pipelines(name, table, shaders)`**, a gate macro, runs the steps in order:
+   - builds `pipejson` (table + pipetab + `main`) for the exec platform and runs it;
+   - runs `pcconvk`;
+   - turns the cache into C with `c_embed`.
+4. **CI cross-check.** The plain-Vulkan build runs under Khronos `VK_LAYER_KHRONOS_json_gen`, now from the
+   Khronos bundle, and that JSON is diffed against ours.
+5. **Startup check.** The SC build checks each row's UUID and `pipelineMemorySize` against the embedded cache
+   header.
 
-Why a C serialiser rather than a Python generator that emits both C and JSON: the gate is moving to C, and the
-JSON must describe exactly the bytes the runtime passes, not a parallel rendering of the same table. A bug in
-`pipetab_expand` then shows up in both outputs, and the SC validation layer catches it against the cache.
+The JSON is a serialisation of the bytes the runtime passes, made by the same C code, so the two cannot drift.
 
 ## 6. Wasm and the browser
 
-### 6.1 Probe: a real pure module, native vs wasm32 (`probes/wasm/`) [F]
+### 6.0 The port model (the single statement; simple-fit.md follows it)
 
-- **Sources.** `systems/demo_tally/counts/counter` (4 `.c` files) plus its closure: `lib/rt/evcontract`,
-  `lib/rt/evdecl`, the 5 `lib/mod/*/catalog` modules and `counts/catalog`. 12 C files, copied unchanged from W5 at
-  `838159d6`, plus a 94-line probe shim (`shim/probe_step.c`). The shim plays the host: it finds the handler by
-  kind, gives it a view of `counts.totals`, collects `ev_reserve`/`ev_commit` output, and folds the emitted events
-  into the state.
-- **Compilers.**
-  - Native: `clang-19` (the pinned 19.1.7 release, a copy at `/data/cache/fuzz-trial/llvm`) with the sealed flags
-    and `-O2 -ftrivial-auto-var-init=zero -fstrict-flex-arrays=3`.
-  - Wasm: the same clang with `--target=wasm32-unknown-unknown -nostdinc -ffreestanding -nostdlib`, the gate's
-    `string.h` and `fsl.c`, and the same flags. The link is `wasm-ld-22 --no-entry`, fixed 2 MiB memory, 6 exports.
-- **Build.** Native 0.31 s, wasm 0.35 s. Every `_Static_assert` on event layouts held on wasm32, with no warning
-  under `-Werror`. `probe.wasm` is **7,266 bytes**, with imports `[]` and exports `memory` plus the 6 functions.
-- **Input.** `gen_events.py` writes 14 events (848 bytes): 10 `counts.add` with valid, unknown (0, 65), full,
-  limit (−5000) and `INT32_MAX` amounts and a `time_us = INT64_MIN`, 2 `ask_add`, and 2 `ask_show`.
-- **Run.** Native: `out/native/probe events.bin`. Wasm: `node run_node.mjs` (node 22.23.1), 3.5 ms including
-  instantiation.
-- **Result.** Both outputs are 1,392 bytes (14 emitted events plus the 520-byte state), sha256
-  `28bc254c1328b52b48dd6461547e23247261cd16805908c111a8a23102c6a3ac` for both. `cmp` reports them equal. The
-  decoded stream is in `out/decoded.txt`: 5 added, 5 refused, 4 answered, `changes=6`.
-- **Caveat.** The shim's `ev_view`/`ev_out` hold pointers, which are 4 bytes on wasm32. That is fine because they
-  never cross the boundary. Only event bytes cross, and those use fixed-width fields with asserted offsets.
+- **One `c_wasm` module.** It holds the host core (evhost, the plan, the system's modules), `lib/ui` (view
+  selectors, layout, hit, check, emit, the display-list fold, the CPU raster) and a **web root** composition. The
+  web root replaces `lib/drv/root`'s POSIX parts.
+- **Exports (JS → C):**
+  - `web_open()`, `web_push(bytes)` (input and network bytes framed as events), `web_turn(now_wait)`;
+  - buffer accessors: input area, display-list slot table + dirty-range list, text arena, CPU framebuffer.
+- **Imports (C → JS): one fixed module `simple_port`, synchronous, ports only.**
+  - kfs: `read_at`, `size`, `truncate`, `append_sync`, `replace`, `remove`, `list`, `free_bytes`;
+  - clock: `wall_ns`, `monotonic_ns`;
+  - `random_fill`.
+  - Nothing else. C trampolines fill `ports_kfs_ops_t` and the other port tables with them.
+  - No import is ever async, and no import touches the GPU, the DOM or the network.
+- **The import table is checked.** A function declared with
+  `__attribute__((import_module("simple_port"), import_name(...)))` links as an import with the gate's existing
+  `c_wasm` flags. An undeclared undefined symbol still fails the link (`lld: error: undeclared.o: undefined symbol:
+  helper_not_defined`) [F `probes/wasm/imports/`].
+  - The gate's export reader gains `--expect-import`, so the import section must equal the table. [P, gate]
+  - Pure modules still import nothing: the counter probe has `imports=[]` [F].
+- **Async work happens only in JS, between turns:**
+  - opening the file handles, `navigator.locks`, quota estimate, `persist()`;
+  - the real `removeEntry`, and network I/O.
 
-### 6.2 Probe: the WGSL library in a browser's WebGPU, no GPU (`probes/webgpu/`) [F]
+### 6.1 Probe: a pure module, native vs wasm, with the gate's lld [F `probes/wasm/`]
 
-- **Setup.**
-  - `run.sh` starts Chrome for Testing 153.0.8010.12 headless shell inside `bwrap --dev-bind / / --dev /dev`.
-    `/dev` is fresh, and `ls /dev/dri` fails inside it, so no GPU node exists.
-  - It also sets `VK_DRIVER_FILES=lvp_icd.json` and the flags
-    `--enable-unsafe-webgpu --use-webgpu-adapter=swiftshader --use-vulkan=swiftshader`.
-  - The page must be a `file://` page: on `about:blank`, `navigator.gpu` was absent (not a secure context).
-- **Adapter.** `vendor google, architecture swiftshader, isFallbackAdapter true`.
-- **Shader modules.** All 6 assembled WGSL files compile with 0 compilation messages, in 5–12 ms each.
-- **Pipelines.** All 9 (8 compute and 1 render, `layout: 'auto'`, `rgba8unorm`) are created, in 8–545 ms each.
-  That holds with the adapter's maximum of 10 storage buffers per stage and with the WebGPU default of **8**
-  (`DEFAULT_LIMITS=1`, `result_default_limits.json`). The whole run takes 1.0–1.2 s.
-- **Meaning.** naga (wgpu's validator) and Tint (Chrome's) both accept the library unchanged, so one source serves
-  both targets.
+`counts.counter` and its closure: 12 files copied unchanged, plus a 94-line shim. Compiled with clang-19 and the
+sealed flags.
+- Linked with the pinned `lld -flavor wasm`: **7,264 B**, imports `[]`, sha256 `a4f2c7195eb6…8c4b`, the same on a
+  second link.
+- (`wasm-ld-22` gave 7,266 B.)
+- 14 events in, 1,392 B out, under node 22.23.1 in 3.8 ms.
+- sha256 `28bc254c1328b52b48dd6461547e23247261cd16805908c111a8a23102c6a3ac` for native, wasm-ld-22 and
+  pinned-lld builds alike.
 
-### 6.3 Which parts are wasm and which are JS [P]
+### 6.2 Probe: what stops `lib/rt` and the host from building freestanding (M6) [F `probes/m6/`]
+
+`compile.sh` compiled every non-test source of `lib/rt`, `lib/base`, `lib/drv` and `lib/ds` (183 files) with
+clang-19 for wasm32, the gate's flags and `string.h`. **179 pass.** The 4 failures:
+
+```
+lib/drv/root/src/root_flock.c:1:10: fatal error: 'errno.h' file not found
+lib/drv/root/src/root_main.c:1:10: fatal error: 'signal.h' file not found
+lib/rt/evinbox/src/evinbox_fifo.c:108:44: error: implicit conversion loses integer precision: 'uint64_t' (aka 'unsigned long long') to 'size_t' (aka 'unsigned long') [-Werror,-Wshorten-64-to-32]
+lib/rt/evinbox/src/evinbox_push.c:45:38: error: implicit conversion loses integer precision: 'uint64_t' (aka 'unsigned long long') to 'size_t' (aka 'unsigned long') [-Werror,-Wshorten-64-to-32]
+```
+
+**`evcat` itself compiles** (13 files), but its dependency does not:
+- The gate's mbedTLS 3.6.7 target fails in **every** library file:
+  `library/alignment.h:16:10: fatal error: 'stdlib.h' file not found`.
+- `gate_platform.c:3:10: fatal error: 'errno.h' file not found` (and `sys/random.h` after it).
+- With `MBEDTLS_SHA256_C` alone, `sha256.c` next needs `stdio.h` (`mbedtls/platform.h:58`), then `time.h` and
+  `assert.h`.
+- With 4 empty private stubs it **compiles**. Its undefined symbols are only `memcpy`, `memset` and
+  `mbedtls_platform_zeroize`.
+- `platform_util.c` then fails: `call to undeclared function 'free'`.
+
+**The smallest fix, and who owns each part [P]:**
+
+| Change | Owner |
+|---|---|
+| `gate//third_party/mbedtls:sha256`: `sha256.c` from the same pinned tarball, a minimal config, 4 empty stub headers private to this target (never on a product's include path), a gate-owned 5-line `mbedtls_platform_zeroize` (volatile byte loop). One build for native and wasm32; a gate self-test checks its digests against the full mbedTLS | gate |
+| `lib/rt/evcat` BUCK dep `mbedtls:mbedtls` → `mbedtls:sha256`; the code is unchanged (it calls only the sha256 API) | Simple lead (lib/rt) |
+| `evinbox` two lines: an explicit checked narrowing to `size_t` (both values are bounded by the inbox capacity) | Simple lead |
+| a web root composition in place of `root_flock.c`/`root_main.c` (flock → the exclusive OPFS handle; signals → none) | Simple (UI lane) |
+| `--expect-import` in the wasm reader; `c_wasm` probe of evhost + loop in phase A | gate; Simple |
+
+### 6.3 Probe: OPFS as the kfs port (M7) [F `probes/opfs/result.json`]
+
+The probe ran in a dedicated Worker in headless Chromium 153, inside `bwrap` with no `/dev/dri`, with its profile
+on `/data`.
+
+| Question | Result |
+|---|---|
+| Sync API in a Worker | `read`, `write`, `flush`, `getSize`, `truncate` and `close` are synchronous (`getSize` returns a number) |
+| Exclusive | a second `createSyncAccessHandle` on the same file is refused: `NoModificationAllowedError`. This is the lock port |
+| Append + flush, 200 × 104 B | write median ~0 ms. **flush median 3.9–4.6 ms, max 9.9–11.9 ms.** `fdatasync` on /data: median 4.74 ms, max 14.78 ms. So flush behaves like a real sync [F timing; the Chromium source was not read, U] |
+| Read back, truncate | correct (`readBack true`, size 20,800 → 10,400) |
+| Directory listing | async (`entries()`), 0.3–0.5 ms |
+| `removeEntry` | async; refused while a sync handle is open (`NoModificationAllowedError`); 0.2–0.3 ms once closed |
+| rename | `FileSystemFileHandle.move` exists, async |
+| `persist()` | **absent in Workers** (`typeof` is `undefined`); in the window it returned **false** (headless, no engagement); `persisted()` false |
+| `estimate()` | quota 10,738,466,976 B, usage 1,048,736 B (async) |
+
+**How each kfs call maps, given that `lib/rt` uses `free_bytes` every run, `append_sync` and `truncate` every
+commit, `read_all` and `read_at` at open and cut, and `replace` and `remove` only for create, the poison mark and
+blobs** (grep of the call sites, [F]):
+
+- **`read_at`, `size`, `truncate`, `append_sync`:** direct sync handle calls. `append_sync` = `write` at
+  `getSize()` + `flush()`.
+- **Fixed name set, pre-opened.** Before `web_open`, JS opens every name the web root can use: `raw.log`,
+  `raw.cut`, the poison mark, and the two slots of each `replace` name. `list` answers from JS's own table of
+  these (the Worker is the only writer).
+- **`replace`** = two slots (`name.0`/`name.1`). Each has a header (generation, length, CRC). The new content goes
+  to the older slot and is flushed; a read takes the valid newest slot. That is atomic on reopen without rename.
+- **`remove`** = truncate to 0 + a tombstone in the table. The real `removeEntry` runs between turns.
+- **`free_bytes`** = `quota - usage` from the last `estimate()`, refreshed between turns. This is approximate
+  (documented); `LOW_SPACE` uses a margin.
+- **Blobs** (content-addressed names, created at run time) are **out of the first browser target**, because new
+  names need async creation. Later they can use a fixed pool of pre-opened slots. [P]
+
+**Durability, eviction, "clear site data".**
+- `flush()` behaves like fsync, so "stored before any reply" holds for the tab's own crash.
+- Eviction under storage pressure and the user's "clear site data" delete OPFS regardless.
+- `persist()` cannot be relied on: it was denied here, and it exists only in the window.
+- **Decision [P]:** the browser log is a **copy that counts once the server has it** (architecture §8.1).
+  - A browser system is never the only holder of a fact.
+  - `persisted()` is shown in the UI.
+  - A browser build that must work standalone is out of scope until the owner rules otherwise.
+
+### 6.4 The browser display path: one path (m9)
+
+There is **one path, the same as native.**
+1. The display list is wasm state, folded from `ui.prims` deltas into fixed slots.
+2. After each turn, JS reads the dirty slot ranges and calls `queue.writeBuffer` for exactly those bytes, plus the
+   text arena ranges.
+3. It runs the fixed pass encoder (bin, summarise, raster) and presents on the `OffscreenCanvas`.
+
+- There is no readback and no GPU logic in production; `mapAsync` is used only in tests.
+- If `requestAdapter()` fails, the CPU raster in wasm writes the framebuffer and JS calls `putImageData`.
+- On native, the prims buffer is mapped once (two copies, for two frames in flight), and the driver copies the
+  dirty slots after the fence. The command buffers stay recorded once. [P]
+
+### 6.5 What is wasm and what is JS
 
 | Part | Native | Browser |
 |---|---|---|
-| Host core (event log fold, step loop, replay), all pure modules, UI selectors (node table), layout, hit, focus, check, display list | C | **the same C, as one `c_wasm`** |
-| CPU fixed-point rasteriser (golden, fallback) | C | same C in wasm, the fallback when `requestAdapter()` is null |
-| Renderer driver | C on Vulkan (+SC seam) | **JS** (~500 lines [U]): one device; 18 buffers and 9 pipelines at startup; per frame it uploads the node table, text and inputs from wasm memory, encodes the passes and reads results back with `mapAsync`; device loss is an event |
-| Input | X11/Wayland/evdev driver | **JS**: DOM pointer/key events → input batch events written into wasm memory |
-| Storage | raw event file | **JS**: OPFS `FileSystemSyncAccessHandle` (worker only), append-only file, same bytes as native |
-| Clock | `clock_gettime` driver | **JS**: `performance.timeOrigin + performance.now()`, stamped into events (time is an event) |
-| Network | io adapters | **JS**: `fetch`/WebSocket adapters behind the same event contracts |
+| Host core, modules, view selectors, layout, hit, check, emit, display-list fold, CPU raster | C | the same C in one `c_wasm` |
+| Display driver | C, linked Vulkan: upload dirty slots, bin + raster, present | **JS** (≤ 350 lines): dirty `writeBuffer`, the 3 pipelines, present |
+| Storage, lock, clock, random | POSIX ports | **JS** behind `simple_port` (≤ 300 lines): OPFS sync handles, exclusive handle, `performance`/`Date`, `crypto.getRandomValues` |
+| Input | X11 (phase 1) | **JS** (≤ 150 lines): DOM events → `postMessage` → `web_push` |
+| Scheduler | the loop driver blocks | **JS** (≤ 150 lines): calls `web_turn` on each message, timer or `requestAnimationFrame`, then `setTimeout(wait)` |
 
-- **Threads.** The wasm, OPFS and WebGPU all run in **one dedicated Worker**. The canvas is moved there with
-  `transferControlToOffscreen()`, and the main thread only forwards DOM events with `postMessage`.
-- **No SharedArrayBuffer.** So no COOP/COEP headers, and no wasm threads, which the gate forbids anyway (`toolchain.md:122`).
-- **Calls.** The C never calls JS (zero imports, as in the probe). JS calls the exports with batches, which keeps
-  replay exact.
-- **`web_bundle(name, wasm, js, shaders, assets)`**, a gate macro, writes `index.html`, `app.wasm`, `drivers/*.js`,
-  `shaders/<pass>.wgsl`, `font.bin` and a `manifest.json` with every file's sha256 and the WGSL/SPIR-V hashes, for
-  the catalog. JS is checked with `node --check` plus a lint for a banned-API list (`eval`, `Function`, `innerHTML`).
-  There is no npm step. [P]
+- **No threads and no SharedArrayBuffer.** Everything runs in one Worker that owns the `OffscreenCanvas`; the main
+  thread only forwards events (≤ 100 lines).
+- **Comparison (unchanged).** emscripten would add libc, malloc and a C WebGPU API that native does not use; WASI
+  has no browser runtime. **Freestanding clang + hand JS is the recommendation.**
 
-### 6.4 Toolchain comparison
+### 6.6 Testing the JS drivers, and the size cap (M12)
 
-| | **Freestanding clang wasm32 + hand JS** | emscripten + emdawnwebgpu (`webgpu.h`) | wasi-sdk (WASI) |
-|---|---|---|---|
-| In Simple today | **yes**: `c_wasm`, pinned LLVM, proven on a real module above [F] | no; emsdk not installed [F] | no [F] |
-| Extra download | none | emsdk (its own LLVM, binaryen, node, Python): about 1 GB [U] | wasi-sdk ~100 MB [U] |
-| libc / malloc | none (gate rule: 9 string functions) | musl + dlmalloc, against S2 "no allocation" | wasi-libc |
-| Output size | 7 KB for the counter probe [F] | glue JS tens to hundreds of KB plus libc [U] | small, but needs a WASI shim in the browser |
-| WebGPU access | JS driver, from the same WGSL | C calls `webgpu.h`: a third renderer API next to Vulkan and SC, not shared with native | none (needs JS anyway) |
-| Determinism and replay | exports only, no imports: every input is explicit | async glue, Asyncify or JSPI for `mapAsync` | imports for clock and random are ambient |
-| Pinning | already sha256 + manifest | emsdk pins by version; much more to verify | sha256 tarball |
+1. **In node, with fakes** (every change, < 1 s).
+   - A fake `GPUDevice`/queue records every call. Fake sync handles hold `Uint8Array`s. A fake clock is used.
+   - Recorded scripts check: the exact `writeBuffer` ranges for a dirty-slot list; the pass order; the call order
+     around `web_turn`; replace/remove/tombstone semantics; tab-crash recovery (truncate the fake log mid-group,
+     then reopen).
+2. **In headless Chromium with assertions** (every change that touches JS or WGSL, ~5–10 s).
+   - The page loads the real bundle and replays one recorded input log through the real Worker, OPFS and WebGPU
+     on SwiftShader. Then it asserts:
+     - the OPFS `raw.log` sha256 equals the native run's;
+     - the display-list digest at every `ui.presented` equals native's;
+     - two runs give identical canvas pixels (determinism on one rasteriser);
+     - no `uncapturederror`, error-scope error, `error`/`unhandledrejection` event, `console.error` or
+       `device.lost`.
+   - Fault scripts force a lost device, then a missing adapter, and the CPU path must take over as events.
+   - The probe pattern exists: `probes/webgpu`, `probes/opfs`.
+3. **Static checks.** `node --check`. A lint that bans `eval`, `Function`, `innerHTML`, `import()`, `fetch` outside
+   the network driver, and timers outside the scheduler. No npm.
+4. **The cap.** `web_bundle` fails if hand-written JS exceeds **1,200 lines in total, or 400 lines in a file**.
+   - It also fails on any file not in its list.
+   - The budget above is 1,050 lines. A raise is a reviewed gate-policy line, like `allow_mutable_data`.
 
-**Recommendation: freestanding clang wasm32 + hand JS drivers.** WASI is useful only to run modules under wasmtime,
-and node already runs them with no runtime. emscripten would bring libc, an allocator and a C WebGPU API that
-native does not use.
+## 7. Native Vulkan, the window, and the real GPU
 
-## 7. Real GPU and the window (probes/gpu/)
+### 7.1 How N2 is enforced: link the loader (M5) [F `probes/m5/`]
 
-### 7.1 `vulkaninfo` (read-only) [F `vulkaninfo_radeon_{summary,full}.txt`, `vulkaninfo_lvp_full.txt`]
+- **Probe.** `frame_calls.c` was built with the pinned clang-19 `--sysroot=<bullseye> -fuse-ld=lld -lvulkan`
+  (pinned lld, worker libxml2).
+  - `llvm-nm -u` shows `U vkEnumerateInstanceVersion`, and `NEEDED libvulkan.so.1`.
+  - It ran against the host loader: `vkEnumerateInstanceVersion=0 version=1.4.341`.
+- **So N2 is the existing `symbols` mechanism.** Each module's policy `allow` lists exactly its `vk*` imports:
+  - the startup module: `vkCreate*`, `vkAllocate*`, `vkBind*`, recording;
+  - the frame module: the six frame calls;
+  - shutdown: `vkDestroy*`/`vkFree*`.
+  - A `vk*` in any other module is a `denied-symbol`. `dlopen` and the `-ldl` question are gone.
+- **Extension functions** (`vkGetDeviceFaultInfoEXT`, calibrated timestamps) come only from
+  `vkGetDeviceProcAddr`, which only the startup module may import. It fills **one struct type per phase**: the
+  frame-phase struct has only frame members, so the frame module cannot name a create function. [P]
+- **Fault injection (N13).** A test binary links a testkit `c_library` that defines the frame calls. Symbols from
+  objects take precedence over the shared loader at link time, so the fake wins with no production table. [P;
+  measure in phase A]
+- **SC CI build.** It links `libvulkansc.so` from the Khronos bundle, exposed by the gate as a test-only linkable.
+  The signatures are identical. [P]
+- **Gate changes:** sysroot members `libvulkan.so*` (3 lines), `vulkan` in `_SYSTEM_LIBS` and `facts_data`, and a
+  canary like T117's; the Vulkan-Headers 1.4.341 tree; the bundle target. [P]
 
-`VK_DRIVER_FILES=radeon_icd.json vulkaninfo --summary` ran in 0.058 s with exit 0:
-`AMD Radeon RX 6700 XT (RADV NAVI22)`, `driverInfo Mesa 26.2.4-1ubuntu1~26.04.1`, `apiVersion 1.4.354`,
-`conformanceVersion 1.4.5.3`, instance 1.4.341, VRAM heap 11.98 GiB, one graphics+compute queue and 4 compute
-queues.
+**Large structs vs `-Wframe-larger-than=512`.**
+- [F] `sizeof(VkPhysicalDeviceProperties) == 824`. A local `VkPhysicalDeviceProperties2` gives
+  `error: stack frame size (872) exceeds limit (512) in 'probe_properties'`.
+- [P] All Vulkan structs live in **caller storage**. A `vkdrv` struct (instance, device, properties, the
+  expanded create-info graphs, swapchain images) is a field of the system's one static block in the composition
+  root. Only the root has `allow_mutable_data = true`, as in annas-c.
+- Driver functions take `vkdrv *` and keep no static state, so the driver module needs no mutable-data allowance.
 
-| Feature (discipline it serves) | RADV RX 6700 XT | lavapipe (CI) |
-|---|---|---|
-| `robustBufferAccess` (OOB never hits memory) | true | true |
-| `robustBufferAccess2` / `robustImageAccess2` / `nullDescriptor` (`VK_KHR_robustness2`) | true / true / true | ext present |
-| `pipelineRobustness` (`VK_EXT_pipeline_robustness`) | true | ext present |
-| timestamps (`timestampComputeAndGraphics`, period, bits) | true, 10 ns, 64 bits on gfx and compute queues | true |
-| calibrated timestamps (`VK_KHR_calibrated_timestamps`) | yes | – |
-| pipeline cache, `pipelineCacheUUID` | `af8e72e8-70b8-04ee-d300-4620025917c1` | yes |
-| `VK_KHR_pipeline_binary` (`pipelineBinaries`) | true; `PrecompiledInternalCache` false | **absent** |
-| `VK_EXT_device_fault` (`deviceFault`) | true; `deviceFaultVendorBinary` false | **absent** |
-| `VK_EXT_memory_budget`, `VK_EXT_device_memory_report`, `VK_EXT_device_address_binding_report` | yes | – |
-| `VK_KHR_display`, `VK_EXT_acquire_drm_display` (instance) | yes (the compositor owns DRM master, so direct display only from a VT) [U] | – |
-| present modes, Wayland surface | MAILBOX, FIFO | – |
-| present modes, XCB/Xlib (Xwayland) | IMMEDIATE, MAILBOX, FIFO, FIFO_RELAXED | – |
-| `VK_KHR_present_wait` / `present_id` (frame pacing as events), `VK_EXT_swapchain_maintenance1` | yes | – |
+### 7.2 Window (m4 is the lead's; facts here)
 
-Consequences [P]:
-- `VK_EXT_device_fault` and `VK_KHR_pipeline_binary` are **optional** in the renderer, because CI's lavapipe
-  lacks both. With `deviceFault` the device-lost event carries the fault report. Pipeline binaries are a later
-  startup-time optimisation behind the same table.
-- Robustness is required on every target: `robustBufferAccess` everywhere, plus `robustness2` where present.
+- COSMIC on Wayland with Xwayland [F].
+- Phase 1 is X11 via the sysroot (T117) with a **fixed-size window** (min = max size hints), so there is no
+  swapchain re-creation after the seal.
+- The sysroot also holds `wayland-client` and `xkbcommon` headers and libraries for a later native Wayland driver
+  (new members, no download) [F]. COSMIC server-side decorations: [U].
+- Owner apt packages are needed only for prototypes outside Buck2: `libvulkan-dev libx11-dev libxcb1-dev
+  libwayland-dev wayland-protocols libxkbcommon-dev` (no `vulkan-validationlayers`: the layers come from the
+  Khronos bundle).
 
-### 7.2 `hello_sc` on radeon through the SC emulation [F `hello_lvp.log`, `hello_lvp_naga.log`, `hello_radeon.log`]
+### 7.3 Real-GPU probes (unchanged from revision 1, logs in `probes/gpu/`)
 
-- **The copy.** `probes/gpu/hello_sc_probe.c` is `vksc/hello/hello_sc.c` with two changes: the expected device
-  name comes from `HELLO_EXPECT_DEVICE` (default `llvmpipe`), and the fence wait is 2 s instead of `UINT64_MAX`, so
-  it can never wait forever on a GPU.
-- **On lavapipe first.** It passed with GLSL and with naga WGSL, 0 validation errors each.
-- **On radeon, once.** The command was `DRIVER=radeon ./run_hello.sh`, which sets
-  `VKSC_EMU_VK_DRIVER_FILES=VKSC_EMU_VK_ICD_FILENAMES=radeon_icd.json` and runs under `timeout 20`:
-
-```
-physical device: AMD Radeon RX 6700 XT (RADV NAVI22) (driver api 1.0.22)
-pipeline pool entry sizes from cache: compute=880 graphics=2156
-compute: 4096/4096 words match, data[0..3] = a5a5a5a5 3b92dc14 99cb56c7 7f03c8b6
-graphics: pixel(0,0)=0,0,64 center=128,128,64
-vkGetFaultData: result=0 faults=0 unrecorded=0
-validation errors: 0
-PASS
-timing: shaders 0.27s, pipeline cache 0.01s, C compile 0.14s, run 0.096s
-7196c56393e1080f51de0416620cb821985b9f38ef7c34babf69d38cc098ca57  build-radeon/hello_sc.ppm
-```
-
-- **Comparison.** The PPM sha256 is identical on lavapipe (GLSL and naga) and on radeon. This 256×256 gradient
-  triangle happens to be exact everywhere; the UI raster is not expected to be (`../REPORT.md`).
-- **Timing.** lavapipe run 0.051–0.140 s, radeon 0.096 s. Both are dominated by instance and device creation.
-- **Not run on radeon.** The naga variant, the shaders demo host and anything open-ended. The naga variant is
-  lavapipe-validated and ready if the owner wants one more run.
-
-### 7.3 Which window path works here [F]
-
-- **Session.** `XDG_SESSION_TYPE=wayland`, `XDG_CURRENT_DESKTOP=COSMIC` (cosmic-comp 1.12), `WAYLAND_DISPLAY=wayland-1`,
-  `DISPLAY=:0` (Xwayland 24.1.10 installed). RADV offers surfaces on both.
-- **Runtime libraries are installed:** `libwayland-client0 1.24.0`, `libxcb1 1.17.0`, `libxkbcommon0 1.13.1`,
-  `libdecor-0-0 0.2.5`, `libsdl2-2.0-0 2.32.10`, `libvulkan1 1.4.341`.
-- **No dev headers:** `pkg-config` finds none of `wayland-client`, `wayland-protocols`, `wayland-scanner`, `xcb`,
-  `x11`, `xkbcommon`, `libdecor-0`, `sdl2`, `sdl3`, `glfw3`, `vulkan`, `libdrm`, `gbm` or `egl`.
-  `/usr/include/{wayland-client.h, xcb/xcb.h, X11/Xlib.h, vulkan/vulkan.h}` are missing.
-- **The hermetic path works without apt.** The gate's sysroot already holds `X11/Xlib.h`, `X11/XKBlib.h` and
-  libX11/libxcb (T117). So **phase 1 = an X11 window on Xwayland with `VK_KHR_xlib_surface`**, linked with
-  `system_libs = ["X11"]`, with Vulkan headers from the fetched tree. [P]
-- **Native Wayland later** [P]: `xdg-shell` + `xdg-decoration` client code generated once by `wayland-scanner`, and
-  `libwayland-client` either `dlopen`ed or added to the sysroot members. COSMIC's support for server-side
-  decorations decides whether libdecor is needed [U].
-- **Loading Vulkan** [P]: the renderer gets `vkGetInstanceProcAddr` via `dlopen("libvulkan.so.1")` (or
-  `libvulkansc.so.1` for SC) into a static function table. No link-time loader dependency, and the same seam serves
-  SC, plain Vulkan and tests.
-
-### 7.4 Packages the owner would install (only for local prototypes outside Buck2)
-
-`sudo apt install libvulkan-dev vulkan-validationlayers spirv-tools libx11-dev libxcb1-dev libwayland-dev
-wayland-protocols libxkbcommon-dev`. The last three are only for a native Wayland prototype; `libxcb1-dev` also
-enables the SC emulation's WSI and `vksccube`. **None of these is needed for the Buck2 plan.** [P]
+- **`vulkaninfo` on RADV** (read-only): RX 6700 XT, Mesa 26.2.4, API 1.4.354.
+  - Present: robustBufferAccess(2), pipelineRobustness, 64-bit timestamps (10 ns), `VK_KHR_pipeline_binary`,
+    `VK_EXT_device_fault`.
+  - Present modes: Wayland FIFO/MAILBOX; Xwayland adds IMMEDIATE/FIFO_RELAXED.
+  - lavapipe lacks pipeline_binary and device_fault, so both are optional.
+- **`hello_sc` on radeon, once**, through the SC emulation with a 2 s fence timeout: PASS, 0 validation errors,
+  0 faults, run 0.096 s.
+  - The image sha256 `7196c563…ca57` is identical to lavapipe's.
+- No further GPU run was made in revision 2.
 
 ## 8. CI matrix
 
-Approximate times are from the probes and the existing runs. The full-graph times are estimates [U] until the
-targets exist.
-
-| Job | When | Where | What fails it | Time |
+| Job | When | Where | Fails on | Time |
 |---|---|---|---|---|
-| C build + unit tests, release/san/fuzz (existing gate) | every change | RE farm | existing gate rules | unchanged |
-| Shader gates: naga validate, SPIR-V, spirv-val, lint | every change (cached when WGSL is unchanged) | RE | any error, any capability other than `Shader`, any atomic | < 1 s for 10 entries [F 0.011 s each] |
-| Pipeline table → JSON → pcconvk → cache | every change | RE | pcconvk error, UUID mismatch | < 1 s [F pcconvk 0.01 s] |
-| Plain Vulkan on lavapipe: VVL with **sync + GPU-AV**, layout/hit/check byte-equal vs C, raster determinism | every change | worker with lavapipe (phase 1: local-only test) | **any validation message**, any byte mismatch | ~15–30 s [U; the Rust host suite was 11 s F] |
-| SC emulation on lavapipe: SC VVL, exact reservations, `vkGetFaultData` | every change | same | **any validation message**, reservation overflow | ~1–3 s [F hello_sc 0.05–0.14 s run] |
-| CPU rasteriser goldens (fixed-point, bit-exact) | every change | RE (pure C) | any pixel diff from the checked-in golden hash | seconds [U] |
-| Wasm: `c_wasm` build, exports check, node replay byte-equal vs native per module | every change | RE (node fetched) | export mismatch, any byte diff | < 1 s per module [F 0.35 s build, 3.5 ms run] |
-| WebGPU on SwiftShader (headless CfT in `bwrap`, no `/dev/dri`): Tint compile, 9 pipelines, then the logic passes byte-equal vs C | every change touching WGSL or JS drivers | local worker | any compile message, any byte diff | ~2–5 s [F 1.0–1.2 s compile-only] |
-| Width sweep + fuzz (201 widths, 1,000 scenes) | nightly | lavapipe | any mismatch | ~1 min [F 4.6 s fuzz + 1.4 s sweep on lavapipe] |
-| json_gen cross-check, SC stack rebuild-and-diff, uncached toolchain verify | nightly | RE | diff | ~5 min [U] |
-| Real GPU (RADV): startup self-test vs golden hashes, perf (timestamps per pass), present smoke on Xwayland | **on demand or nightly, with the owner's go**; fixed frame count, 2 s fence timeout, single run, never a loop | this desktop | hash mismatch, any fault, perf regression > 20% | < 30 s [U] |
+| C build + tests, release/san/fuzz (existing) | every change | RE | gate rules | unchanged |
+| Shader gates: naga, spirv-val, lint (`ReadZeroSkipWrite`) for shipped and test WGSL | every change, cached | RE | any error, any capability but `Shader` | < 1 s [F] |
+| Pipeline table → JSON → pcconvk | every change | RE | pcconvk error, UUID mismatch | < 1 s [F] |
+| Native on lavapipe, linked loader: VVL sync + GPU-AV; C = GPU for layout/emit/bin/check/hit (test WGSL); dirty-slot upload ≡ full upload | every change | lavapipe (local until the worker image has Mesa) | any validation message, any byte diff | ~15–30 s [U] |
+| SC emulation on lavapipe: SC VVL, reservations, faults | every change | same | any message | ~1–3 s [F] |
+| CPU raster goldens | every change | RE | pixel hash | seconds [U] |
+| wasm: build, export **and import** table check, node replay ≡ native | every change | RE (node fetched) | table or byte diff | < 1 s per module [F] |
+| JS in node with fakes (§6.6.1) | every change | RE | any assertion | < 1 s [U] |
+| Headless Chromium: WGSL compile + 3 shipped pipelines; full replay (§6.6.2) | JS or WGSL change | local, `bwrap`, no `/dev/dri` | digest diff, any GPU or JS error | ~5–10 s [F 1.0–1.2 s compile only] |
+| Width sweep + 1,000-scene fuzz on test WGSL | nightly | lavapipe | mismatch | ~1 min [F] |
+| json_gen diff, bundle rebuild-and-diff, uncached toolchain verify | nightly | RE | diff | ~10 min [U] |
+| Real GPU: self-test, per-pass timestamps, present smoke | **per run, with the owner's go** (D7) | this desktop | hash, fault, perf > 20% | < 30 s [U] |
 
 ### Diagram (b): the CI matrix
 
 ```mermaid
 flowchart TB
-    change([change pushed]) --> every
+    change([change]) --> every
     subgraph every[Every change]
       c[C build + tests<br/>release / san / fuzz]
-      sh[WGSL gates<br/>naga · spirv-val · lint]
-      pt[pipeline table<br/>JSON · pcconvk · cache]
-      vk[lavapipe plain Vulkan<br/>VVL sync + GPU-AV<br/>any message = fail]
-      sc[SC emulation on lavapipe<br/>SC VVL · reservations]
-      cpu[CPU rasteriser goldens]
-      wasm[c_wasm + node replay<br/>byte-equal vs native]
-      web[headless Chromium WebGPU<br/>SwiftShader, no /dev/dri]
+      sh[WGSL gates<br/>naga · spirv-val · lint<br/>ReadZeroSkipWrite]
+      pt[pipeline table → JSON → pcconvk]
+      vk[lavapipe, linked loader<br/>VVL sync + GPU-AV<br/>C = GPU on test WGSL]
+      sc[SC emulation on lavapipe]
+      cpu[CPU raster goldens]
+      wasm[c_wasm: exports + imports table<br/>node replay ≡ native]
+      jsn[JS drivers in node<br/>fakes, recorded scripts]
+      web[headless Chromium, no /dev/dri<br/>real OPFS + WebGPU replay<br/>digests ≡ native, no errors]
     end
     sh --> pt --> sc
     sh --> vk
     sh --> web
-    c --> wasm
+    c --> wasm --> web
     c --> cpu
+    jsn --> web
     every --> nightly
     subgraph nightly[Nightly]
-      sweep[width sweep + 1,000-scene fuzz]
-      jg[json_gen cross-check]
-      rebuild[SC stack rebuild-and-diff<br/>uncached toolchain verify]
+      sweep[width sweep + fuzz, test WGSL]
+      jg[json_gen diff]
+      rb[Khronos bundle rebuild-and-diff<br/>uncached toolchain verify]
     end
-    nightly -. owner go .-> gpu
-    subgraph gpu[Real GPU, on demand]
-      st[startup self-test vs golden hashes]
+    nightly -. owner go per run .-> gpu
+    subgraph gpu[Real GPU]
+      st[self-test vs golden hashes]
       perf[per-pass timestamps]
-      present[present smoke, Xwayland]
+      pr[present smoke, fixed-size X11]
     end
 ```
 
@@ -391,68 +439,72 @@ flowchart TB
 ```mermaid
 flowchart LR
     subgraph src[Sources]
-      csrc[C modules<br/>layout · hit · check · raster · host]
-      wgsl[WGSL<br/>common + 6 passes]
-      table[pipeline table<br/>ui_pipe_rows C]
-      ttf[DejaVu Sans Mono<br/>sha256]
-      js[JS drivers<br/>WebGPU · input · OPFS · clock]
+      csrc[C: host core, modules,<br/>lib/ui view·layout·hit·check·emit,<br/>display-list fold, CPU raster]
+      ship[WGSL shipped<br/>common + bin + raster]
+      testw[WGSL test-only<br/>layout · emit · hit · check]
+      table[pipeline rows C]
+      ttf[TTF Latin+Cyrillic]
+      js[JS drivers ≤ 1,200 lines]
     end
     subgraph tools[Pinned toolchains]
-      llvm[LLVM 19.1.7 + sysroot]
-      naga[naga 31.0.1<br/>cargo offline action]
-      vksc[SC bundle<br/>pcconvk · SC VVL · spirv-val]
-      sdk[LunarG SDK 1.4.341<br/>loader · VVL]
+      llvm[LLVM 19.1.7 + sysroot<br/>+ libvulkan link stub]
+      naga[naga 31.0.1<br/>cargo offline]
+      kb[Khronos bundle<br/>headers·loader·VVL·SC·pcconvk·spirv-val·json_gen]
       node[node 22]
       cft[Chrome for Testing 153]
     end
-    wgsl -->|assemble| awgsl[pass.wgsl]
-    awgsl --> naga --> spv[entry.spv]
-    spv -->|spirv-val + lint| spvok[checked SPIR-V]
-    ttf -->|gen_font c_binary| atlas[font.bin]
-    table --> pipejson[pipejson c_binary<br/>pipetab_expand → JSON]
-    spvok --> pcc[pcconvk]
-    pipejson --> pcc --> cache[pipeline_cache.bin]
-    spvok -->|c_embed| cspv[SPIR-V arrays]
-    cache -->|c_embed| ccache[cache array]
-    atlas -->|c_embed| catlas[atlas array]
+    ship --> naga
+    testw --> naga
+    naga -->|ReadZeroSkipWrite + spirv-val + lint| spv[SPIR-V]
+    ttf -->|gen_font| atlas[atlas.bin]
+    table --> pj[pipejson<br/>pipetab_expand → JSON]
+    spv --> pcc[pcconvk]
+    pj --> pcc --> cache[pipeline cache]
+    spv -->|c_embed| e1[C arrays]
+    cache -->|c_embed| e2[cache array]
+    atlas -->|c_embed| e3[atlas array]
     csrc --> llvm
-    cspv --> llvm
-    ccache --> llvm
-    catlas --> llvm
-    table --> llvm
-    llvm --> native[native binary<br/>Vulkan + SC seam + CPU raster]
-    csrc -->|c_wasm| wasmmod[app.wasm]
-    wasmmod --> bundle[web bundle<br/>wasm + js + pass.wgsl + font.bin + manifest]
+    e1 --> llvm
+    e2 --> llvm
+    e3 --> llvm
+    llvm --> native[native binary<br/>-lvulkan, X11, CPU raster]
+    csrc -->|c_wasm, pinned lld| wasmmod[app.wasm<br/>imports = simple_port only]
+    wasmmod --> bundle[web bundle<br/>wasm · js · bin.wgsl · raster.wgsl · atlas · manifest]
     js --> bundle
-    awgsl --> bundle
+    ship -->|assembled, as is| bundle
     atlas --> bundle
-    native --> treports[test reports<br/>lavapipe · SC emu · goldens]
-    sdk --> treports
-    vksc --> treports
-    bundle --> wreports[test reports<br/>node replay · WebGPU]
-    node --> wreports
-    cft --> wreports
+    native --> rn[reports: lavapipe · SC · goldens · C = GPU]
+    kb --> rn
+    bundle --> rw[reports: node fakes · node replay · Chromium replay]
+    node --> rw
+    cft --> rw
 ```
 
-## 10. Order of work [P]
+## 10. Order of work and owners [P]
 
 1. **Gate:**
-   - `toolchains//:naga` (rust tree, crate vendor, offline build) and `toolchains//:vksc` (phase-1 bundle with
-     manifest);
-   - `c_shader`, then `c_pipelines`, then `web_bundle`, each with a rigor-c `buckfiles` twin;
-   - the `string.h` set stays as is.
-2. **`lib/ui/pipetab`:** with its JSON serialiser and its tests, compare the JSON for `hello_sc`'s two pipelines
-   with the hand-written `vksc/hello/pipelines/*.json`.
-3. **Renderer driver** (C, dlopen'd Vulkan, SC seam): lavapipe and SC emulation tests that fail on any message.
-4. **Wasm target:** a `c_wasm` of the host core and the UI modules, the node replay test, then the JS WebGPU driver
-   and the headless test reusing `probes/webgpu`.
-5. **Owner-approved real-GPU runs:** the naga `hello_sc`, then the renderer's self-test, each once, with a timeout.
+   - `mbedtls:sha256`;
+   - `vulkan` in `system_libs` with sysroot members;
+   - `--expect-import`;
+   - `toolchains//:naga`, then `toolchains//:vk_bundle` (phase-1 tarball);
+   - then `c_shader`, `c_pipelines`, `web_bundle`, each with a rigor-c twin. These need the gate pin moved (lead).
+2. **Simple lead:** `evcat` dep switch; `evinbox` narrowing. Then a phase-A `c_wasm` probe of evhost + the loop
+   with a stub web root.
+3. **UI lane:**
+   - `lib/ui/pipetab` and its JSON, checked against `vksc/hello/pipelines/*.json`;
+   - the emit module and the display-list fold;
+   - the linked-loader renderer with per-phase tables and the fake-loader test;
+   - the web root, then the JS drivers with both test layers.
+4. **Owner go, per run:** the naga `hello_sc` on radeon, then the renderer self-test.
 
 ## 11. Probe files
 
 | Path | What |
 |---|---|
-| `probes/wasm/build.sh`, `src/` (copied W5 sources), `shim/`, `rt/` (gate `string.h`, `fsl.c`), `gen_events.py`, `run_node.mjs`, `out/` | native vs wasm32 byte-equality |
-| `probes/webgpu/run.sh`, `probe.mjs`, `result.json`, `result_default_limits.json` | WGSL in Chromium WebGPU, no GPU |
-| `probes/naga/` | WGSL→WGSL and SPIR-V reproducibility; naga-cli 31.0.1 `Cargo.lock` |
-| `probes/gpu/vulkaninfo_*`, `hello_sc_probe.c`, `run_hello.sh`, `hello_{lvp,lvp_naga,radeon}.log`, `build-*/` | real-GPU and lavapipe probes |
+| `probes/wasm/` (`build.sh`, `link_pinned.sh`, `src/`, `shim/`, `rt/`, `gen_events.py`, `run_node.mjs`, `imports/`) | native vs wasm32; pinned lld; declared imports |
+| `probes/m6/compile.sh`, `out/rt_errors.txt`, `out/errors.txt`, `stub/` | what blocks `lib/rt` + mbedTLS freestanding |
+| `probes/opfs/` (`run.sh`, `worker.js`, `page.html`, `probe.mjs`, `result.json`) | OPFS sync handles in a Worker |
+| `probes/m5/frame_calls.c`, `big_struct.c` | linked loader, frame-size limit |
+| `probes/webgpu/` | WGSL in Chromium WebGPU, no GPU |
+| `probes/naga/` (`rzsw_*.spv`, lock file) | SPIR-V reproducibility, `ReadZeroSkipWrite` |
+| `probes/gpu/` (`vulkaninfo_*`, `hello_*.log`, `run_hello.sh`) | real GPU and lavapipe |

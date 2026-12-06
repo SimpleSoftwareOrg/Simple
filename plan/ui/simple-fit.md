@@ -1,457 +1,700 @@
-# How the UI fits Simple's wave-5 architecture
+# How the UI fits Simple's wave-5 architecture (revision 2)
 
-*2026-12-06 · read-only planning analysis · Simple read in `/data/simple-wt/W5` (branch `wave5`, tips e23ce93f to
-838159d6 while reading); UI direction from `/data/simple-ui/REPORT.md`, `REPORT-draft-principles.md`,
-`shaders/README.md` and `research/vulkan-sc.md` §Verdict. Nothing was built and nothing in W5 was touched.*
+*2026-12-06 · read-only planning analysis · Simple read in `/data/simple-wt/W5` (branch `wave5`, tip adfba535 for
+this revision). UI direction: `/data/simple-ui/REPORT.md` and `shaders/README.md`. Build and wasm facts:
+`/data/simple-wt/UIPLAN/plan/ui/build.md` revision 2. Review: `plan/ui/review-1.md`. Nothing was built, and nothing
+in W5 was touched.*
 
 How to read this file. Every statement carries a tag:
-- **[F `path:line`]** is a fact read in the code or plan. Paths are relative to `/data/simple-wt/W5` unless they start
-  with `/data/simple-ui`.
-- **[P]** is a proposal of this file.
-- **[E]** is an estimate: arithmetic on stated assumptions. Nothing in this file was measured.
+- **[F `path:line`]** is a fact read in the code or plan. Paths are relative to `/data/simple-wt/W5` unless they
+  start with `/data/` or `plan/ui/`.
+- **[P]** is a proposal.
+- **[E]** is an estimate: arithmetic on stated assumptions. Nothing here was measured.
+
+**What changed since revision 1.**
+- The display list is now computed in C by a module and stored as slot deltas.
+- Frames are paced by the display.
+- The pointer decides in its handler.
+- Clock values go only to a recorded-only kind.
+- The catalog is expressible.
+- All bounds and bytes are recomputed.
+
+§11 maps every review finding to its fix.
 
 ## 0. Short answer
 
-1. **Placement.** The UI is not a subsystem of Front [P]. It is generic libraries (`lib/ui/*`), one library catalog
-   and three generic modules (`lib/mod/ui/*`), two drivers (`lib/drv/display`, `lib/drv/input`), and per-application
-   instances inside the system that owns the state on screen. For the POS screen that is a new **Till** system
-   (subsystems `ui`, `screen`, `bill`; a system-scope node table), because:
-   - Money is already at the 5-subsystem cap [F `docs/architecture.md:156`; `plan/wave5.md:57-58`];
-   - a tap from Front to Money and back costs three committed groups, six fsyncs [E, §2.5];
-   - a terminal is meant to own its stream and work offline [F `docs/architecture.md:505-507`].
-2. **Frame path.** Recommended: **(a′) node-table deltas as events, plus (c)'s request mechanism.** The view diffs the
-   new node table against a system-scope selector and emits only the changed rows (`ui.nodes`, records tail), then a
-   small `ui.frame` outlet with the table's digest. The display driver reads the table at its turn through a reader
-   the root gives it (the D1 pattern), checks the digest, runs C layout, then GPU emit, binning and raster. The
-   display list is derived and never stored. Demo POS screen, typical day: **10–18 MB and about 28,000 fsyncs**; the
-   cheapest alternative (d) is about 6 MB but needs a ruling against BV1; a blob or full table per frame is
-   140–280 MB [E, §2.4].
-3. **Top risks** (§9): every UI step waits for a group commit (two fsyncs) before its frame shows; storage under
-   sustained 60 fps; time (one clock driver, 1-second wakes); toolchain gaps (no naga, Vulkan or WebGPU runner in the
-   gate; wasm32 is freestanding); collisions with wave 5's lanes on lead-owned files.
+1. **Placement (unchanged in kind).** A new **Till** system holds:
+   - subsystem `ui`: the generic `ui.paint` and `ui.pointer`, and the periodic wake;
+   - subsystem `screen`: `screen.view`, `screen.nav`, `screen.clock`;
+   - subsystem `bill`: `bill.lines`, `bill.pay`;
+   - four fold-only shared instances: `ui.table`, `ui.interact`, `till.bill`, `till.menu`.
 
-## 1. What wave 5 gives the UI to build on
+   Next to it sit the pure libraries `lib/ui/*`, the generic modules `lib/mod/ui/*`, and one driver,
+   `lib/drv/display`, which has a display half and an input half [P].
+2. **Frame path (lead rulings UR5–UR9).**
+   - An input batch and a `ui.vsync` arrive together at a refresh.
+   - `screen.view` is the only writer of node-table deltas, and it writes only in the vsync step.
+   - `ui.paint` runs C layout and C emit, then stores the display list as slot deltas (`ui.prims`, `ui.hits`,
+     `ui.glyphs`, `ui.regions`) and the outlet `ui.show`.
+   - The driver uploads only the changed slots, runs the fixed bin and raster, presents, and answers with the
+     digest of what it uploaded.
+3. **Figures [E].**
+   - A tap costs 3,224 B and 3 groups, which is 6 fsyncs. A frame is 1 group: 2 fsyncs, about 5.2 ms at 2.60 ms a
+     sync.
+   - A typical demo day is **21.4–35.5 MB and about 46,000 fsyncs**.
+   - The largest step bound is **1,475,352 B**, a full rebuild plus a full repaint: 8.8% of `EV_MAX_STEP_BYTES`.
+     The bounds are pinned as test expectations (§2.5).
+4. **Still blocking** (§9):
+   - BV1 confirmation (§R.2) and the BI2 entry (§R.3) need rulings from the wave-5 lead and the owner;
+   - the per-frame waits under BI4 cost tick groups;
+   - the wasm core needs the gate's SHA-256 target (M6);
+   - file format 2 (B2) changes every byte figure.
+
+## R. Lead rulings for this revision
+
+| Ruling | Designed as | Where |
+|---|---|---|
+| **UR5** (B4, BV1) | `ui.paint` (generic, subsystem `ui`) runs `lib/ui/layout` and `lib/ui/emit` in C on the folded `ui.table`, and diffs against its own selector `ui.dlist`. It emits deltas of fixed slots: node *i* owns prim slots 4*i*..4*i*+3, hit row *i* and a fixed glyph range. `ui.dlist` folds them, so the display list is stored. The driver writes changed slot bytes, runs bin and raster, presents, and answers `ui.presented {frame, dlist_digest}`, a digest over what it uploaded. A full upload reads `ui.dlist` through the root reader | §2.3, §R.2 |
+| **UR6** (B2) | `ui.frame_wanted` (outlet) is posted by whatever changes what the table is built from. The driver answers at the next refresh with `ui.vsync`. Paint runs once a vsync step, only if the table digest differs from the last painted one. The `ui.dlist` fold numbers frames. Duplicate wants are harmless, and the driver drops a want that an already committed `ui.show` covers. **One refinement, with evidence:** `screen.view` handles `ui.vsync` and emits the deltas and then `ui.table_set`; `ui.paint` handles `ui.table_set`, not `ui.vsync`. A handler sees state as of its record's seq − 1, and "when one call emits X then Y … Y's handler sees X folded but none of X's children" [F `plan/wave5/runtime.md:4228-4230`]. So a paint handler on `ui.vsync` would miss the deltas of its own step; on `ui.table_set` it sees them all. It is still "its own step", once per vsync | §2.3 |
+| **UR6, stale diff** | At most one emitter of table deltas per step: `screen.view`'s `ui.vsync` handler, which is the only row that emits `ui.nodes`, `ui.strings`, `ui.tracks` or `ui.table_set`. Every delta in that call is diffed against the same pre-step table and touches each row index once, so their fold order cannot matter. `ui.table_set` comes last, so paint sees every delta folded (same rule) | §2.3 |
+| **UR7** (B1, AE1) | `ui.pointer`'s **handler** hit-tests against the `ui.dlist` hit rows of the frame the batch names (same subsystem), guarded by region epochs. It emits `ui.press`, `ui.focus`, `ui.caret`, `ui.scroll`, `ui.edit`, `ui.activate`, `ui.stale` and `ui.input_refused`. The fold of `ui.input` records only the batch's frame and count. `ui.interact` is a fold-only shared instance at system scope, as `ui.table` is. **Refinement:** the input half and the display half are one driver, so the batch is stamped from the driver's own presented frame without a back channel between drivers | §2.4, §3 |
+| **UR8** (B3) | One `ui.input` (and at most one `ui.text`) per refresh, pushed just before that refresh's `ui.vsync`. `ui.pointer` acts on at most **K = 8** activations a batch; the rest get one `ui.input_refused {dropped}`. `C(ui.input)` is 3,832 B at K = 8, 0.02% of `EV_MAX_STEP_BYTES`, so K is set by people (10 fingers, one frame), not by bytes. **`most` = 1 cannot hold for table deltas:** 682 node rows fit in an event (65,504 B payload [F `lib/rt/evcontract/evcontract.h:13-14`] / 96 B), so a full table needs 7 `ui.nodes`. Kept: one emitting call per step, each delta kind once in that call, with `most` set to the events a full table needs (nodes 7, strings 2, tracks 1, table_set 1; prims 9, hits 2, glyphs 2, regions 1, show 1). With `most` = 1, a screen switch would take 7 frames and show half-built tables | §2.5 |
+| **UR9** (B5) | The display half (monotonic port) and the input half (OS event stamps) are the only new readers. Their values go only into `ui.timing`, an `EV_RECORDED_ONLY` kind with no handler and no fold row. `cpu_ns`/`gpu_ns` are gone from `ui.presented`, and there are no GPU timestamp queries in v1 | §R.3 |
+| **M1** | `ui.table` holds the viewport, scale, tracks and an epoch. `ui.surface` (a decision of `ui.paint`) and `ui.tracks` move the epoch and `cover_frame`. Both digests are over canonical encodings (§4.2) | §4.2 |
+| **M2** | Ladder under V1/BI4 | §5.1 |
+| **M3** | Separate `ui.strings` (text tail) and `ui.nodes` (records); u32 offsets; event counts in §2.5 | §4 |
+| **M4** | A till runs full screen at a designed size. A desktop resize is a designed event through rung 1 | §5.2 |
+| **M8** | A driver-owned out-of-service scene | §5.3 |
+| **M11** | UTF-8 everywhere, invalid sequences replaced in C, a Latin + Cyrillic monospace atlas, OS-layout text in `ui.text` | §4.3 |
+
+**Cross-subsystem handling: the fact that makes UR5–UR8 expressible.**
+- A generic module names foreign kinds through slots, and "a bind to another subsystem's kind is allowed only for a
+  slot the module only folds" [F `plan/wave5/runtime.md:100,1154`].
+- A system module names its system's other subsystems' kinds **absolutely**, and only internal kinds are refused
+  [F `runtime.md:4229-4231,4420`].
+- Precedent: `notify_ask` (subsystem `notify`) handles `MCP_CALL_REQUEST_4`, an `mcp` kind
+  [F `systems/front/notify/notify_ask/src/notify_ask_glue.c`; `systems/front/system/front_system.c:45-46`].
+
+So [P]:
+- the generic `ui.*` modules handle only kinds of `ui`, the catalog that lists the `ui` library;
+- the till's own modules (`screen.view`, `bill.lines`, `screen.clock`) handle and emit `ui`'s **external** kinds by
+  absolute kind;
+- every `ui` kind any other subsystem touches is external.
+
+### R.2 The BV1 argument (for the wave-5 lead and the owner to confirm)
+
+BV1 rejected, for HTTP replies, "a driver that renders" and "a derived output that is not stored"
+[F `plan/wave5/rulings.md:1720-1730`]. The reply there was composed from rows **plus** ids from `mcpserve.pending`,
+so a driver building it would decide. UR5 avoids both [P]:
+1. **What is sent to the screen is stored.**
+   - The display list is the fold `ui.dlist` of stored records: prims, hit rows, glyph ids, region offsets, and the
+     viewport from `ui.surface`.
+   - `ui.show` names the frame and its digest.
+   - Replay rebuilds the uploaded bytes exactly and compares them with each `ui.presented.dlist_digest`.
+2. **The driver decides nothing.**
+   - It copies the slot bytes it was given and runs one fixed GPU program: bin and raster, with its summarise pass
+     (build.md §6.4).
+   - The program's only inputs are those bytes; its only output is pixels, which no module reads and no event
+     carries. This is the position of a codec, or of the TLS layer in the socket driver, whose ciphertext is not
+     stored either.
+   - The one value it returns, the digest, is computed over **its inputs**, not over pixels.
+   - Nothing outside `ui.dlist` feeds the GPU. There is no application view code and no layout in the driver.
+3. **Not stored:**
+   - pixels, a pure function of (dlist, program hash, device): `lib/ui/raster` gives reference pixels in tests, and
+     the program hash is in `ui.surface_seen`;
+   - the constant out-of-service scene (§5.3), shown only when nothing can be stored.
+4. **The read is D1's pattern.** The full upload reads committed `ui.dlist` between steps through the root's reader
+   [F `plan/wave5/host.md:119`]. Elsewhere the driver gets deltas as outlets after commit.
+
+**The question for the ruling:** "A display driver that uploads a stored display list and runs a fixed rasteriser
+is not a driver that renders, in BV1's sense."
+
+### R.3 The BI2 entry (for the wave-5 lead to rule on)
+
+BI2 asks the design to list every reader of a clock port other than the clock driver
+[F `plan/wave5/rulings.md:1271-1275`]. Two are proposed [P]:
+
+| Reader | Source | What it reads | Where the value goes | Why it may stay |
+|---|---|---|---|---|
+| display half of `lib/drv/display` | the same replaceable `ports_clock_t` monotonic port as BQ2's readers (`simclock` in hostsim) | present times, vblank intervals, late frames | only `ui.timing` | pacing comes from the device (FIFO present, `wl_frame` callback, `requestAnimationFrame`), not from the clock; the readings are diagnostics; deterministic in hostsim |
+| input half | OS event stamps (X11 `time`, evdev `input_event.time`, DOM `timeStamp`), which are data in OS events, not a port read | input-to-present latency | only `ui.timing` | the same as packet bytes; hostsim supplies them |
+
+The proof that no logic depends on them:
+- `ui.timing` is `EV_RECORDED_ONLY`, which exempts it from "every emitted kind has a consumer"
+  [F `runtime.md:605,4427`].
+- A test asserts that no handler or fold row in the till plan names it.
+- `ui.input` carries no time field.
+- The step stamp (host) is unchanged [F `runtime.md:75`].
+
+## 1. Facts this revision builds on
 
 | Fact | Source |
 |---|---|
-| Four systems: Venue, Money, Outside, Front. Front = http, mcp, access, notify ("what users and clients reach") | [F `plan/wave5.md:57-59`; `docs/architecture.md:899`] |
-| Front today has 2 subsystems, `mcp` (9 instances) and `notify` (3), plus one shared instance `front.people` | [F `systems/front/system/front_system.c:75-77`, `README.md` "The system declaration"] |
-| Caps: 5 subsystems a system, 20 instances a subsystem, 8 shared instances, 16 systems a host | [F `lib/rt/evdecl/evdecl.h:19-22`] |
-| A handler emits at most 16 emit rows with `most` ≤ 64 records each; a fixed part is ≤ 256 B; an event is ≤ 64 KiB | [F `lib/rt/evdecl/evdecl.h:26-27`; `lib/rt/evcontract/evcontract.h:11-12`] |
-| A record costs 48 B of frame and head; a routed (RECEIVED) record costs 64 B; each group adds a 40 B COMMIT | [F `lib/rt/evdecl/evdecl.h:46-47`; `plan/wave5/perf.md` §0 "attribute.py"] |
-| A tail is text or fixed records (`EV_TAIL_RECORDS`, `tail_record_bytes`) | [F `lib/rt/evdecl/evdecl.h:62,104-116`] |
-| A fold is `(state, head, payload)` and sees no other selector. A handler sees state as of the record before it; the cascade is breadth first | [F `lib/rt/evcontract/evcontract.h:71`; `plan/wave5/runtime.md:66`] |
-| System-scope selectors: fold-only shared instances that fold external kinds and that every subsystem may read | [F `plan/wave5/runtime.md:105`] |
-| Scratch per handler call, up to 16 MiB, declared per module | [F `plan/wave5/runtime.md:80`; `lib/rt/evdecl/evdecl.h:42`] |
-| Step stamp: the wall clock in ms, read once per driver-input step; `INT64_MIN` when unknown | [F `plan/wave5/runtime.md:75`] |
-| Outlets reach drivers only after their group's COMMIT is synced; two syncs a group | [F `plan/wave5/runtime.md:49-50`; `lib/drv/loop/README.md` "What a driver implements"] |
-| A driver may read a selector between steps through a reader the root gives it (D1: the edge reads `signin.keys` through `evhost_state`) | [F `plan/wave5/host.md:119`; `lib/rt/evhost/evhost.h:178`; `lib/drv/root/src/root_drivers.c:110`] |
-| An input kind marked "may wait" makes its system ready only when another input makes a group, or after 1,000 ms | [F `plan/wave5/rulings.md:1650-1656,1687-1691`; `lib/rt/evhost/evhost.h:20`] |
-| Loop: at most 8 drivers; they turn in array order; only the last may block, and only for `wait_ms`; one bounded run of 64 steps a turn | [F `lib/drv/loop/drvloop.h:10,12`; `lib/drv/loop/README.md:39,142`] |
-| One host thread (D13) | [F `plan/wave5/host.md:131`; `plan/wave5/runtime.md:111`] |
-| Time (BI): `clock.wake {after_s}` is executed by the clock driver, which alone reads the clock; 1-second resolution; no built-in schedule | [F `plan/wave5/rulings.md:1267-1286`; `lib/mod/clock/catalog/clock_catalog.h:19`] |
-| BQ2: the socket, HTTPS and TLS deadlines may read the same replaceable clock port | [F `plan/wave5/rulings.md:1611-1612`] |
-| BV1: rejected both "a driver that renders" and "a derived output that is not stored" for HTTP replies | [F `plan/wave5/rulings.md:1720-1730`] |
-| BU1: a subsystem may hold a plain helper library | [F `plan/wave5/rulings.md:1693-1702`] |
-| Border scopes: modules may use `lib/fmt`, `lib/ds` and `lib/view`; drivers may use `lib/edge`, `lib/fmt` and `lib/io`; there is no `lib/ui` | [F `tools/evscopes.toml:17-21`] |
-| Measured: 2.60 ms a sync; a call alone costs 6.00 syncs, four calls together 2.03; idle target ≤ 2 MB and 16,164 syncs a day | [F `plan/wave5/perf.md:54,254`; `plan/wave5/perf-review.md:33-41`; `plan/wave5/rulings.md:1621`] |
-| The state guard (`check_states`) digests every state around every call: verify runs at 504 records/s with 4.02 MB of states. It is off in production | [F `plan/wave5/perf-review.md:33-34,158`] |
-| wasm32 is freestanding: clang and wasm-ld, nine string functions, no libc, no threads, SIMD or WASI; JS does every I/O | [F `gate/docs/toolchain.md:82-122`; `gate/toolchains/BUCK:46-62`] |
+| Caps: 5 subsystems, 20 instances, 8 shared instances; 16 emit rows, `most` ≤ 64; fixed part ≤ 256 B | [F `lib/rt/evdecl/evdecl.h:19-27`] |
+| Payload ≤ 65,504 B; a record is 48 B + payload padded to 8; COMMIT 40 B; a routed record +16 | [F `lib/rt/evcontract/evcontract.h:13-14`; `evdecl.h:46-47`] |
+| A records tail needs one `EV_TAIL_COUNT` field and no part role; a text tail needs a part field; a tail needs `fixed_bytes % 8 == 0` | [F `runtime.md:605,757`] |
+| `C(k) = rec(k) + Σ most × C(j)`; a refusal costs 80 | [F `runtime.md:4446-4451`] |
+| **P714:** a strict-mode step reserves its start kind's bound + 80, and the whole `step_bytes` only when the bound is unknown or too large. This supersedes BN3, which review B3 cites | [F `lib/rt/evstep/src/evstep_run.c:29-34`] |
+| Push mark: `reserve_bytes ≥ inbox_inputs × step_bytes` | [F `plan/wave5/host.md:100`] |
+| AE1: the fold of an input records only that it was seen; a fold never re-derives a decision; a step answering a driver never re-emits that outlet (a repeat leaves in a `clock.tick` step); deadlines are seconds left, counted down by `1 + missed` | [F `host.md:108,136`] |
+| Every module that waits for a driver settles each wait itself, at `rt.started` and at a deadline on `clock.tick` | [F `runtime.md:5202`] |
+| BI1/BI3/BI4: ticks answer `clock.wake`; no built-in schedule; a wait never open without a wake pending. BJ8: a periodic 600 s wake module per clock-binding subsystem | [F `rulings.md:1267-1286,1330-1333`] |
+| A tick record is 56 B | [F `plan/wave5/perf.md:166`] |
+| May-wait (BS2): ready with another group's input or after 1,000 ms; **a second waiting entry makes the first ready** | [F `rulings.md:1650-1656,1687-1691`] |
+| Outlets reach drivers only after their group's COMMIT; 2.60 ms a sync | [F `runtime.md:49-50`; `perf.md:54`] |
+| A driver may read committed state through a root reader (D1) | [F `host.md:119`; `lib/rt/evhost/evhost.h:178`] |
+| Loop: ≤ 8 drivers, 128 bindings, only the last blocks, 64 steps a turn; the loop reads low space with `evhost_space_read` | [F `lib/drv/loop/drvloop.h:10,12`; `lib/drv/loop/README.md:42,92`] |
+| Club host: group 4,194,304 B, 8 steps | [F `apps/club/app/README.md:54`] |
+| Scopes: `lib/drv` is already in `limits.checked`; neither `module_may_use` nor `driver_may_use` has `lib/ui`; each application is an `[[application]]` | [F `tools/evscopes.toml:6-21,38`] |
 
-From the UI side [F `/data/simple-ui/shaders/README.md` "Buffer contract", "Measured results"]:
-- a node is 84 B; the capacity is 4,096 nodes, 64 KiB of text, 256 inputs a batch, 16 levels of depth;
-- the demo screen is 98 nodes and 197 primitives;
-- layout, hit testing and the checks are integer-only and byte-equal to a CPU reference.
+## 2. The frame path
 
-## 2. Question 2: the frame data path
+### 2.1 Model for the estimates [E]
 
-### 2.1 Model used for the estimates [E]
+The day is the same as in revision 1:
+- the demo POS screen: 98 nodes, about 40 tap targets;
+- open 12 h;
+- 600 sales of 8 taps: 4,800 taps, each a down batch and an up batch;
+- 100 drags of 0.6 s at 60 Hz: 3,600 batches;
+- 1,200 screen switches;
+- 720 minute labels.
 
-Demo POS screen: 98 nodes, about 40 tap targets, 1.2 KB of text (a full table with text is 9.9 KB). A day: open
-12 h, 600 sales of 8 taps (4,800 taps, each 2 input batches), 100 scroll drags of 0.6 s at 60 Hz (3,600 batches),
-1,200 screen switches (pay and back, among the taps), 720 minute-label updates. Animation is paint-only (§2.6), so it
-costs no step. Worst case for groups: each UI input step commits its own (two fsyncs, a 40 B COMMIT). Records are
-48 B plus the payload padded to 8 [F `lib/rt/evdecl/evdecl.h:46`]; the entries are those of §4.
+Records are those of §4.
 
-### 2.2 The options
+### 2.2 Options
 
-| | (a′) Node deltas (recommended) | (b) A blob or a full table per frame | (c) Request names a snapshot | (d) Derive everything, store hashes |
+| | **UR5 design (adopted)** | (a′) rev 1: table stored, driver lays out | (d) derive, store hashes | (b) table or blob per frame |
 |---|---|---|---|---|
-| What is stored per frame | input batch; `ui.nodes` with the changed rows only; `ui.frame` {frame, digest}; `ui.presented` | the whole node table and text: as one event (b′, at most about 700 nodes) or as blob parts plus a blob file | used inside (a′) and (d): the outlet names the frame and its digest; the driver reads state at its turn | input; `ui.frame` {digest, hit-map delta}; `ui.presented`. The node table is rebuilt from the domain selectors |
-| Typical day, demo [E] | **10.4 MB** (screens kept resident) to **17.8 MB** (screens rebuilt) | b′ 141 MB; blob from module parts 280 MB, plus 13,920 blob files with an fsync each | n/a | **6.0 MB** |
-| Per tap [E] | 1,688 B | about 20 KB | n/a | 824 B |
-| Sustained 60 fps drag [E] | 2.3 GB/day | 52 GB/day (b′) | n/a | 1.7 GB/day |
-| Largest frame (4,096 nodes) | 6 `ui.nodes` events in one step, 426 KB | 426 KB: blob only | | about 6 KB hit map |
-| Replay | exact. The node table is a fold of stored rows; the display list is a pure function of it (C layout, emit, bin); the CPU rasteriser gives exact pixels; GPU pixels are not exact (accepted, REPORT.md) | exact, but stores a cache. architecture §9.4 itself says a blob made from state is a cache [F `docs/architecture.md:588-593`] | — | exact if the view is pure: verify re-runs the view handler and compares `ui.frame`. The pixel replay folds to the seq and rebuilds |
-| Driver shape | generic: reads a selector through a root reader (D1), runs C layout (a pure library) and fixed GPU programs, decides nothing | generic | — | the driver must rebuild the table with **application** view code given by the root. BV1 rejected exactly this "driver that renders / derived output not stored" for HTTP |
-| Hit test against what the user saw | needs region epochs (below) | exact | — | exact: the hit map of the frame that was shown is folded |
-| State added | about 426 KB for the node table selector, plus the guard cost in tests and verify | none | — | about 25 KB of hit maps |
+| Stored per frame | input, decisions, table deltas, **display-list slot deltas**, show, presented, shown | input, table deltas, frame, presented | input, digest, hit map | whole table |
+| Day [E] | **21.4–35.5 MB** | 10.4–17.8 MB (rev 1 count, without m6's lone groups) | about 6 MB | 141–280 MB |
+| Driver | uploads bytes, runs fixed bin and raster | runs layout and emit: "renders" (B4) | runs application view code | — |
+| Replay | exact for every byte sent to the screen | exact table; dlist re-derived | needs a re-render | exact |
+| Status | lead ruling UR5 | withdrawn | rejected by BV1's precedent | rejected on bytes |
 
-**Recommendation: (a′) with (c)'s mechanism [P].** It needs no new architecture ruling:
-- the node table is ordinary state;
-- the renderer is generic and reads state through the D1 reader pattern;
-- nothing derived is sent out unstored, in BV1's sense: the GPU's input is stored state, and its outputs are pixels,
-  which no option stores.
+The display list costs about 40% of the UR5 bytes, and that is the price of "replay knows what was sent".
 
-It costs 1.7–3× the bytes of (d). Put (d) to the owner, with measured figures, only if (a′) measures above
-a budget the owner sets. The (b) variants are rejected at 10–30× the bytes, and with a blob fsync on every frame.
+### 2.3 The flow [P]
 
-### 2.3 The flow in (a′) [P]
+1. **At a refresh with input**, the driver pushes, in one turn:
+   - `ui.timing` if one is due (not may-wait, so it never makes a group of its own);
+   - `ui.input {frame = last presented}`, with at most 64 records of 16 B;
+   - `ui.text`, if there is any;
+   - `ui.vsync`.
 
-1. **The view runs in the step.** The screen's view module handles `ui.redraw`. It builds the full new node table in
-   scratch (at most 426 KB) with `lib/ui/build`. It compares it with the system-scope selector `ui.table` and emits
-   the changed rows, `ui.nodes` × k with k ≤ 6. Then it emits `ui.frame {frame, digest, viewport, counts}`, where the
-   digest is computed over the new table in scratch. If nothing changed it emits nothing, so no frame is requested.
-2. **The fold is generic.** `ui.table`, a fold-only shared instance from `lib/mod/ui/table`, applies the rows. It
-   keeps the frame counter, the region epochs and the digest.
-3. **The driver draws.** `ui.frame` is an outlet bound to the display driver. The driver keeps only the latest one.
-   At its turn it reads `ui.table` through the root's reader and checks the digest. A mismatch is a defect: it pushes
-   `ui.presented {status = DIGEST}` and draws nothing. Otherwise it runs `lib/ui/layout` in C, uploads nodes, rects,
-   clips and text, submits the command buffer recorded at startup (emit, bin, raster) and presents.
-4. **It reports.** It pushes `ui.presented {frame, digest, status, path, timings}` as a **may-wait** kind (BS2), so the
-   report rides with the next input's group. A report costs a group of its own only when two frames are presented
-   with no input between them.
-5. **Replay.** Verify re-runs the view and hit handlers and compares their bytes. A pixel replay folds to a frame's
-   seq and draws with the CPU rasteriser.
+   With no input, it pushes only `ui.vsync`, and only after a `ui.frame_wanted`.
+2. **Input step** (`ui.input`):
+   - `ui.pointer` decides (§2.4) and emits its decisions and `ui.frame_wanted`.
+   - `bill.lines` handles `ui.activate` by absolute kind. It emits `bill.line_added`, folded by the shared
+     `till.bill`, and `ui.frame_wanted`.
+   - `ui.interact` folds the decisions.
+3. **Vsync step**, part one: `screen.view` handles `ui.vsync`.
+   - It builds the node table in scratch from the system-scope `till.bill`, `till.menu`, `ui.interact` and
+     `ui.table`, using `lib/ui/build` and `screen_parts`.
+   - It diffs against `ui.table` and emits the deltas: `ui.nodes`, `ui.strings`, and `ui.tracks` when tracks change.
+   - It emits `ui.table_set {digest}` if anything changed, or if `ui.table.digest ≠ ui.table.painted` (after a
+     surface change). Otherwise it emits nothing, and the step stores only the 56 B vsync.
+4. **Vsync step**, part two: `ui.paint` handles `ui.table_set`.
+   - If the table digest equals the last painted one, it emits nothing.
+   - Otherwise it runs `lib/ui/layout` and `lib/ui/emit` into scratch (about 0.6 MB), diffs against `ui.dlist`, and
+     emits `ui.prims`, `ui.hits`, `ui.glyphs` and `ui.regions` (changed slots only), then
+     `ui.show {frame = dlist.frame + 1, base_frame, digest, table_digest, path, full}`.
+   - The `ui.dlist` fold advances the frame counter and checks that it is +1. `ui.table` folds `ui.show` to record
+     `painted`.
+5. **Commit.** One group holds both steps: 2 fsyncs. The outlets are then delivered.
+6. **The driver.**
+   - It drops each `ui.frame_wanted` whose seq is below a `ui.show` of the same delivery.
+   - It applies the slot deltas to its mirror: two mapped copies, for two frames in flight. If
+     `base_frame ≠ last + 1` or `full`, it reads `ui.dlist` whole through the root reader.
+   - It writes the dirty ranges, runs the recorded command buffer (bin, raster) and presents at the next vblank.
+   - It computes the digest over its mirror (§4.2) and pushes `ui.presented {frame, dlist_digest, status, path}`,
+     which is may-wait.
+7. **Answer step** (`ui.presented`, which rides in the next group): `ui.paint` compares the digest with that frame's
+   digest and emits `ui.shown` (match) or `ui.fault` (§5.1). The fold of `ui.presented` records only that it was
+   seen.
 
-**Why `ui.redraw` exists.** A handler sees state as of the record before it, and the cascade is breadth first
-[F `plan/wave5/runtime.md:66`]. So the view must not build the frame in the handler of the domain record itself (for
-example `bill.line_added`), because that record is not folded yet. A module whose record changes what is displayed
-emits `ui.redraw` after its other records. The view handles `ui.redraw`, and by then everything before it is folded.
-Several redraws in one step cost one frame: the second one finds the digest unchanged [P].
+### 2.4 Hit tests against what the user saw [P]
 
-**Stale taps** (the user taps a frame that state has already replaced) [P]. Every node has a `region`, its top-level
-ancestor (at most 32). `ui.table` keeps per region the frame of its last change that affects position, and one
-`cover_frame`, the last frame that added, removed or reordered a region. Each input batch carries `shown_frame`; a hit
-is accepted only when `shown_frame ≥ cover_frame` and the target region's epoch is ≤ `shown_frame`, else the hit
-module emits `ui.stale` and nothing happens. A double tap on a product while the bill grows counts twice (the product
-region is unchanged); a tap on a modal that just closed is refused (`cover_frame` moved). (d) needs no such rule:
-it is the main thing (a′) gives up.
+- Every node has a region: its top-level part, at most 32.
+- `ui.dlist` keeps, per region, the frame of its last geometry change, plus a `cover_frame`: the last frame that
+  added, removed or reordered a region, or moved the epoch through `ui.surface` or `ui.tracks`.
+- For a batch naming frame *f*, a hit in region *r* is exact on the current hit rows when `f ≥ cover_frame` and
+  `epoch[r] ≤ f`, because those rows are then the ones of frame *f*. Otherwise the pointer emits `ui.stale` and does
+  nothing.
+- Examples:
+  - a double tap on a product while the bill grows counts twice, since the product region did not change;
+  - a tap on a modal that has just closed is refused.
+- The pointer never lays anything out. It reads hit rows (rect, clip, key, flags) that `ui.paint` wrote, which are
+  the rects the driver drew.
+- So M1's "two layouts agree" becomes one layout. The test is still kept: the hit rows of every frame equal
+  `lib/ui/layout`'s rects for that frame's table.
 
-### 2.4 Bytes and syncs per day [E]
+### 2.5 Step bounds, pinned as test expectations [E; a test pins the real figures]
 
-| Item | Count | (a′) bytes each | (a′) total | (d) bytes each | (d) total |
-|---|---|---|---|---|---|
-| tap down: input 88, 1 row 160, frame 72, COMMIT 40 | 4,800 | 360 | 1.73 MB | 256 | 1.23 MB |
-| tap up: input 88, activate 64, bill fact 72, redraw 56, 7 rows with text 776, frame 72, COMMIT 40 | 4,800 | 1,168 | 5.61 MB | 408 | 1.96 MB |
-| `ui.presented` ×2 per tap (riding along) | 4,800 | 160 | 0.77 MB | 160 | 0.77 MB |
-| scroll batch: input, 1 row (scroll offset), frame, COMMIT, presented | 3,600 | 440 | 1.58 MB | 336 | 1.21 MB |
-| screen switch, extra: 2 rows (resident) / 60 rows (rebuilt) / full hit map | 1,200 | 256 / 6,424 | 0.31 / 7.71 MB | 480 | 0.58 MB |
-| minute label: wake, tick, redraw, 1 row, frame, COMMIT, presented | 720 | 536 | 0.39 MB | 368 | 0.26 MB |
-| **day** | | | **10.4–17.8 MB** | | **6.0 MB** |
+The step bounds below come from `C(k)` with the §4 sizes. `rec` is the largest record of the kind.
 
-- **Syncs.** The day has 13,920 UI input steps, so about **27,800 fsyncs/day** in every option. The wave's idle-day
-  target is 16,164 [F `plan/wave5/rulings.md:1621`].
-- **At 60 Hz sustained,** a drag costs one group per vsync: 120 fsyncs/s, so 10.4 M a day if it never stopped [E].
-- **Context.** One MCP `people.update` costs 2,154 B and a `people.list` 32,670 B [F `plan/wave5/perf.md` §1]. A
-  tap in (a′) costs about 0.8 of a `people.update`.
+| Record | Largest record (B) | Events for a full table |
+|---|---|---|
+| `ui.nodes` (682 rows × 96) | 65,528 | 7 (4,096 rows) |
+| `ui.strings` (text ≤ 65,488) | 65,552 | 2 (64 KiB arena) |
+| `ui.tracks` (256 × 128) | 32,824 | 1 |
+| `ui.prims` (2,046 slots × 32) | 65,528 | 9 (16,384 slots) |
+| `ui.hits` (2,729 × 24) | 65,552 | 2 |
+| `ui.glyphs` (32,748 × 2) | 65,552 | 2 (32,768 glyphs) |
+| `ui.regions` (32 × 16) | 568 | 1 |
 
-### 2.5 Why the UI lives in the system that owns the state [E]
+| Start kind | `evplan_step_bound` (pinned) | Reservation (P714: bound + 80) |
+|---|---|---|
+| `ui.vsync` (full rebuild and full repaint) | **1,475,352** (`ui.table_set` alone 852,672) | 1,475,432 |
+| `rt.started` (rebuild and full show) | ≈ the vsync figure; pinned when built | |
+| `ui.input` (64 records, K = 8, the demo's 2-record bill cascade) | 3,832 | 3,912 |
+| `ui.text` (248 B) | 672 | 752 |
+| `ui.presented` | 184 | 264 |
+| `ui.surface_seen` | 184 | 264 |
+| `clock.tick` (paint wait, periodic wake, minute label) | 488 | 568 |
 
-A product tap in Front's UI would take three committed groups before the frame could show:
-1. Front's input step routes a request to Money. The link cursor reads only committed groups
-   [F `plan/wave5/runtime.md:49-50`].
-2. Money's step stores the fact and routes it back.
-3. Front's step folds the fact and requests the frame.
+- **Largest step: 1.48 MB**, not revision 1's "460 KB". A typical vsync step is 0.4–2 KB.
+- **Till `step_bytes`:** 2,097,152 [P].
+- **Push mark D:** 8 inbox inputs (`ui.input`, `ui.text`, `ui.vsync`, `ui.presented`, `ui.surface_seen`,
+  `ui.timing`, `clock.tick`, one routed `pos` input) × 2 MiB = **16 MiB** of free-space reserve for Till [E].
+- **The test** `the_till_step_bounds_are_pinned` calls `evplan_step_bound` for each start kind and checks the
+  equalities above, edited only together with the catalog lock.
+- **States [E]:**
+  - `ui.dlist` 590 KB: 16,384 prims × 24, 4,096 hits × 24, 64 KiB glyphs, regions, and per-node CRCs;
+  - `ui.table` 492 KB;
+  - scratch of `ui.paint` about 0.7 MB.
+  - Verify's state guard reads about 1.1 MB more than the 4.02 MB it handles at 504 records/s today
+    [F `plan/wave5/perf-review.md:33-34`].
 
-That is about 6 fsyncs, 15.6 ms on the disk measured here, before rendering, against 2 fsyncs (5.2 ms) inside one
-Till system. On eMMC or SD storage (the Pi 5 target) an fsync is unmeasured and may be several times slower.
+### 2.6 Bytes and syncs [E]
 
-### 2.6 Input batching, time and frame pacing [P]
-
-**Input batches.** The input driver pushes at most one `ui.input` per turn while it has events: `shown_frame` and its
-digest (from the display driver, through the root) and at most 64 records of 16 B. Moves of one pointer are coalesced
-to the latest (framing; counted in `coalesced`); downs, ups, keys and text never are. On `FULL` the batch is held
-(`drv_inlet`) and new events go into the next one, so a slow commit makes batches coarser, never lossy for taps. Key
-repeat comes from the OS as records; no sub-second UI timer exists, so v1 has no long press and no double-tap timeout.
-
-**Time.** The step stamp (ms wall clock) is the only time modules see [F `plan/wave5/runtime.md:75`]. A node may carry
-a **paint-only** animation {curve, duration_ms, start_us}, `start_us` copied from the head of the step that started
-it. Only colour, opacity and progress animate; geometry never does, so hit tests and checks do not depend on time.
-The display driver evaluates the curve at present time, anchoring `ui.frame`'s stamp to its monotonic port at
-delivery: a **new reader under BI2** that needs the lead's ruling, as BQ2 gave the socket's deadlines. An unknown
-stamp (`INT64_MIN`, an unsynced terminal) shows end states. Behaviour that needs real time (toast expiry, dimming,
-idle lock) uses `clock.wake {after_s}` (BI1), at 1-second resolution.
-
-**Frame pacing.** At most one frame per turn, only when a swapchain image is ready (acquire timeout 0, FIFO);
-`idle_ms` is the next estimated vsync while a frame is pending, else `DRVLOOP_WAIT_MAX_MS`. No `ui.frame` means no
-draw: an idle screen costs 0 bytes and 0 syncs.
-
-**"Frame presented"** is `ui.presented` (§4, may-wait). Only a device fault, a fallback or a self-check failure
-becomes a ready input of its own.
-
-## 3. Question 1: placement
-
-### 3.1 Libraries, modules or drivers? [P, using architecture §3.3 and §12.1]
-
-- **Libraries** ("no state between calls and no I/O", called directly [F `docs/architecture.md:203-211`]): layout,
-  hit math, checks, emit, bin, font metrics, the builder, the digest and the **CPU rasteriser**. All are pure
-  functions over caller memory; the rasteriser turns a display list into pixels in a caller buffer, and writing them
-  to a screen is the display driver's I/O.
-- **Modules** (anything that folds or decides): the node-table fold; input interpretation (press, focus, scroll,
-  text editing, activate decisions); the fallback ladder, which is a decision; the views.
-- **Drivers:** `display` (surface, Vulkan, WebGPU or CPU blit, presenting, fault reports) and `input` (OS events
-  into batches). The window is created through a `lib/io` adapter, as `posix_listen` serves the socket.
-- **The library list is "kept short; each addition reviewed"** [F `docs/architecture.md:207`]. `lib/ui` is a new
-  family: the lead must accept it and edit `tools/evscopes.toml` (`lib/ui` in `module_may_use` and `driver_may_use`;
-  `lib/ui`, `lib/drv/display`, `lib/drv/input` in `limits.checked`) [F `tools/evscopes.toml:17-21,38-41`].
-
-### 3.2 The tree [P; lines are code lines without tests, estimated against 2,000 a module, 500 a file, 20-line functions, 4 parameters, nesting 3]
-
-| Part | Path | Role | Lines (files) |
+| Item | Records | Bytes | Groups |
 |---|---|---|---|
-| lib | `lib/ui/node` | node row (88 B: the 21 words of `common.wgsl` plus `key`), kinds, state bits, tokens, track lists, caps, row validation | 350 (2) |
-| lib | `lib/ui/build` | builder for views: `parent < index` by construction, text arena, overflow flags | 450 (2) |
-| lib | `lib/ui/layout` | top-down integer grid layout, clips, status. One pass in index order (the C form needs no ancestor re-walk) | 700 (3) |
-| lib | `lib/ui/hit` | point → target, region epochs, the `hit_state` fold rules | 450 (2) |
-| lib | `lib/ui/check` | per-node invariant masks and counts, the contrast table (generated) | 550 (2) |
-| lib | `lib/ui/emit`, `lib/ui/bin` | C twins of `emit.wgsl` and `bin.wgsl` (CPU path and GPU self-check) | 400 + 250 |
-| lib | `lib/ui/raster` | CPU fixed-point rasteriser: boxes, borders, icons, glyphs → caller pixel buffer | 1,100 (3) |
-| lib | `lib/ui/font` | generated atlas and integer metrics (data excluded from lines) | 150 (1) |
-| catalog | `lib/mod/ui/catalog` | library catalog `ui` (§4), lock file | 300 |
-| generic module | `lib/mod/ui/table` | fold-only: `ui.nodes` → `ui.table` (nodes, text, tracks, frame, digest, region epochs) | 450 |
-| generic module | `lib/mod/ui/pointer` | folds `ui.input` into `ui.interact` (press, capture, scroll, focus, caret, text buffers); its handler emits `ui.activate`, `ui.value`, `ui.text`, `ui.keyed`, `ui.stale` and `ui.redraw` | 1,400 (4) |
-| generic module | `lib/mod/ui/health` | folds `ui.presented`, `ui.device_lost`, `ui.mode_set`; the fallback ladder (swapchain → device → CPU) as `ui.mode` requests; `ui.check_report` when counts change | 700 (2) |
-| driver | `lib/drv/display` | the `drv` (take `ui.frame`/`ui.mode`, turn, idle), digest check, C layout, upload, submit, present; the CPU path through `lib/ui/raster`; pushes `ui.presented`, `ui.device_lost`, `ui.mode_set`, `ui.selfcheck` | 900 (3) |
-| io adapter | `lib/io/vkdev` | plain Vulkan 1.2 under SC rules: everything created at start, pipeline cache, command buffers recorded once, fence timeout, `#ifdef` SC seam; create-infos generated from one C table (REPORT step 1) | 1,500 (4) |
-| io adapter | `lib/io/surface` | KMS/`VK_KHR_display` first, Wayland/X11 later; a dumb-buffer blit for the CPU path | 600 (2) |
-| driver | `lib/drv/input` | evdev/libinput (or the window's event fd) → `ui.input` batches, `ui.surface`; the last driver on a till (blocks in `poll`) | 600 (2) |
-| system | `systems/till/system` | declaration: subsystems `ui`, `screen`, `bill`; shared `ui.table` and `till.menu`; inputs, outlets, budgets | 150 |
-| shared | `systems/till/shared/menu` | fold-only mirror of Money's external `pos.*` facts (products, categories, prices), as `front_people` does for Venue | 450 |
-| subsystem `ui` | instances `ui.pointer`, `ui.health` (+ the clock library) | generic | 0 own |
-| subsystem `screen` | `screen.view` | handles `ui.redraw`, `ui.surface`, `rt.started`; builds the table in scratch; emits the diff and `ui.frame` | 900 (2) |
-| | `screen.nav` | which screen or modal is up; folds the nav activations | 300 |
-| | `screen_parts` (BU1 helper) | product grid, bill panel, pay panel, header builders | 1,200 (3) |
-| subsystem `bill` | `bill.lines` | `ui.activate` on product and line keys → `bill.line_added/changed/removed`, then `ui.redraw` | 700 |
-| | `bill.pay` | the payment flow → `till.sale_closed` (external, routed to Money's `pos`) | 800 |
+| tap down | input 80, press 64, want 56 · vsync 56, 1 node 152, table_set 64, 1 prim 88, show 80 · COMMIT 40 · presented 64 + shown 64 (ride along) | 808 | 1 |
+| tap up | input 80, press 64, activate 64, 2 bill records 144, 2 wants 112 · vsync 56, 7 nodes 728, strings 96, table_set 64, 10 prims 376, 7 hits 224, 30 glyphs 120, show 80 · COMMIT 40 · presented + shown 128 · **lone report group (m6)** 40 | 2,416 | 2 |
+| **per tap** | | **3,224** | **3 = 6 fsyncs** |
+| drag frame | input, scroll, want · vsync, 1 node, table_set, 1 region, 2 prims, 1 hit, 10 glyphs, show · COMMIT · presented + shown | 1,072 | 1 |
+| minute label | tick 56, minute 64, want 56, wake 56, COMMIT · vsync step (1 node, 5 B text, 1 prim, 5 glyphs) · lone report group | 1,064 | 3 |
+| screen switch, extra over a tap up | resident parts: 2 nodes, 2 regions / rebuilt: 60 nodes, 600 B text, 150 prims, 60 hits, 300 glyphs | 280 / 12,032 | 0 |
+| `ui.timing` | ≤ 1 a second of activity: 6,000 × 96 | 0.58 MB a day | 0 |
+| presented-wait ticks (§5.1) | about 2,600 ticks × 96 (tick + COMMIT) + 2,600 wakes × 56 | 0.40 MB a day | 2,600 |
+| **day** | 4,800 taps 15.5 MB, drags 3.9 MB, labels 0.8 MB, switches 0.3–14.4 MB, timing and ticks 1.0 MB | **21.4–35.5 MB** | **≈ 23,000 ≈ 46,000 fsyncs** |
 
-Caps hold: Till has 3 of 5 subsystems and at most 3 instances each. The heaviest code (Vulkan) sits in `lib/io`,
-which the wave-5 limits exempt [F `tools/evscopes.toml:41`]; the owner's rigor goal argues for moving the call layer
-under the checked limits once a generated create-info table makes 20-line functions realistic [P].
+- **m1, stated both ways:** a frame is 1 group, 2 fsyncs, 5.2 ms. A tap is 3 groups, 6 fsyncs, 15.6 ms of syncing,
+  of which 2 are on the critical path of each frame.
+- **Latency:** tap → commit (5.2 ms) → present at the next vblank (≤ 16.7 ms). That is 1–2 frames.
+- **Sustained 60 Hz drag:** 120 fsyncs/s and 5.6 GB a day if it never stopped.
+- The idle-day target of 16,164 fsyncs [F `rulings.md:1621`] is exceeded by a busy till. That is the owner's budget
+  question, and risk 1.
+- **For scale:** an MCP `people.update` costs 2,154 B [F `perf.md` §1], so a tap is about 1.5 of them.
+
+### 2.7 Why Till and not Front (unchanged)
+
+A tap through Front would take three committed groups (Front → Money → Front), so 6 fsyncs before a frame, against
+2 inside Till [E]. Money is at the subsystem cap [F `docs/architecture.md:156`].
+
+### 2.8 Input, text and time [P]
+
+- **Batches.**
+  - The driver collects OS events between refreshes. Moves of one pointer coalesce (`coalesced` counts them);
+    downs, ups and keys never do.
+  - Above 64 records the rest are dropped and counted (`dropped`). On `FULL` the batch is held and the next one
+    grows coarser.
+  - Hover is not sent in v1.
+- **Text.**
+  - The OS keyboard layout produces UTF-8: X11 `XLookupString`/xkbcommon, later Wayland text-input, in the browser
+    `beforeinput`.
+  - The driver passes the bytes verbatim in `ui.text`, at most 248 B a refresh, with the rest at the next one.
+  - Layout-independent keys (Enter, Backspace, arrows, Esc, Tab) are `ui.input` records with a fixed code set.
+  - The module decides (§4.3).
+- **Time.**
+  - Modules see only the step stamp and `clock.tick`.
+  - Animation is not in v1: no node field depends on time, so neither layout, hit tests nor checks can.
+  - Toast expiry, dimming and idle lock use `clock.wake {after_s}`, at 1-second resolution.
+
+## 3. Placement
+
+### 3.1 The tree [P; lines are code lines without tests]
+
+| Part | Path | Role | Lines |
+|---|---|---|---|
+| lib | `lib/ui/node` | node row: the 21 words of `common.wgsl`, key and text offset; caps; validation | 350 |
+| lib | `lib/ui/build` | builder: index plan per part, fixed capacities (rows, text bytes, glyphs) | 450 |
+| lib | `lib/ui/layout` | integer grid layout, clips; one pass in index order | 700 |
+| lib | `lib/ui/emit` | node + rect → 4 prim slots + hit row + glyph ids (the C twin of `emit.wgsl`) | 450 |
+| lib | `lib/ui/text` | UTF-8 decoding with replacement, code point → atlas glyph, truncation with an overflow mark | 250 |
+| lib | `lib/ui/hit`, `lib/ui/check` | hit on hit rows and region epochs; invariant masks, contrast | 450 + 550 |
+| lib | `lib/ui/digest` | the canonical encodings and digests of §4.2 | 200 |
+| lib | `lib/ui/raster`, `lib/ui/font` | CPU rasteriser of a display list (the reference and the CPU rung); generated atlas | 1,100 + 150 |
+| catalog | `lib/mod/ui/catalog` | library catalog `ui` (§4), lock | 400 |
+| generic | `lib/mod/ui/table` | shared fold-only: `ui.nodes`, `ui.strings`, `ui.tracks`, `ui.surface`, `ui.table_set`, `ui.show` → `ui.table` | 450 |
+| generic | `lib/mod/ui/interact` | shared fold-only: press, focus, caret, scroll, edit buffer → `ui.interact` | 350 |
+| generic | `lib/mod/ui/paint` | handles `ui.table_set`, `ui.presented`, `ui.surface_seen`, `clock.tick`, `rt.started`; folds `ui.dlist`; owns the ladder | 1,300 |
+| generic | `lib/mod/ui/pointer` | handles `ui.input`, `ui.text`; reads `ui.dlist`, `ui.interact`, `ui.table`; emits the decisions | 1,200 |
+| generic | `lib/mod/wake` (BJ8, if not built by wave 5 first) | 600 s periodic wake | — |
+| driver | `lib/drv/display` | one `drv` with two halves: display (outlets, mirror, dirty upload, present, full upload through the root reader, CPU rung blit, out-of-service scene) and input (OS events → batches, `ui.text`, `ui.surface_seen`); the last driver (blocks in `poll`) | 1,100 |
+| io | `lib/io/vkdev` | Vulkan 1.2 under SC rules, the loader **linked** (no `dlopen`, N2 by symbol policy, build.md §7.1); every struct in a `vkdrv` inside the root's static block | 1,500 |
+| io | `lib/io/surface` | X11 fixed-size window first (min = max hints), KMS/Wayland later | 600 |
+| system | `systems/till/system` | subsystems `ui`, `screen`, `bill`; shared `ui.table`, `ui.interact`, `till.bill`, `till.menu`; inputs, outlets, `step_bytes` | 150 |
+| shared | `systems/till/shared/{menu,bill}` | fold-only mirrors: Money's `pos` facts; `bill.*` for the view | 450 + 300 |
+| screen | `screen.view` | handles `ui.vsync`, the only writer of table deltas | 900 |
+| | `screen.nav`, `screen.clock`, `screen_parts` (BU1 helper) | nav decisions; the minute label (wake, tick → minute, want); part builders with the static index plan | 300 + 200 + 1,200 |
+| bill | `bill.lines`, `bill.pay` | `ui.activate` → bill facts + want; payment → `till.sale_closed` (routed to Money) | 700 + 800 |
+| app | `apps/uidemo` | its own application with a Money stand-in | 200 |
+
+- **Caps:** 3 of 5 subsystems, at most 4 instances each, and 4 of 8 shared instances.
+- **Scope lines (m5), all by the wave-5 lead:**
+  - `lib/ui` in `module_may_use` and `driver_may_use`;
+  - `lib/ui` in `limits.checked` (`lib/drv` already is [F `tools/evscopes.toml:38`]);
+  - an `[[application]]` for `uidemo` with `systems/till`.
 
 ```mermaid
 flowchart TB
-    subgraph APP["application till (demo first: apps/uidemo)"]
-        subgraph TILL["system till"]
-            SH[("shared: ui.table (lib/mod/ui/table)<br/>till.menu (mirror of Money pos facts)")]
-            subgraph UI["subsystem ui"]
-                PTR["ui.pointer: input fold, hit, focus, text"]
-                HLT["ui.health: presented, faults, fallback ladder"]
-            end
-            subgraph SCR["subsystem screen"]
-                VIEW["screen.view: state → node table diff → ui.frame"]
-                NAV["screen.nav"]
-                PARTS["screen_parts (BU1 helper library)"]
-            end
-            subgraph BILL["subsystem bill"]
-                LINES["bill.lines"]
-                PAY["bill.pay"]
-            end
+    subgraph TILL["system till (apps/uidemo first)"]
+        SH[("shared fold-only: ui.table · ui.interact · till.bill · till.menu")]
+        subgraph UI["subsystem ui (generic)"]
+            PTR["ui.pointer: hit test on ui.dlist hit rows → press/focus/caret/scroll/edit/activate/stale"]
+            PAINT["ui.paint: C layout + C emit → slot deltas; folds ui.dlist (frames, epochs, digest); ladder"]
+            WK["wake (BJ8, 600 s)"]
         end
-        MONEY["system money (stand-in in the demo; the server's Money once links exist)"]
+        subgraph SCR["subsystem screen"]
+            VIEW["screen.view: on ui.vsync, the only table-delta writer → ui.table_set"]
+            NAV["screen.nav"] 
+            CLKM["screen.clock"]
+        end
+        subgraph BILL["subsystem bill"]
+            LINES["bill.lines: ui.activate → bill facts + want"]
+            PAY["bill.pay"]
+        end
     end
-    subgraph LIBS["libraries lib/ui (pure, direct calls)"]
-        L1[node] --- L2[build] --- L3[layout] --- L4[hit] --- L5[check] --- L6[emit/bin] --- L7[raster] --- L8[font]
+    MONEY["system money (stand-in in uidemo)"]
+    subgraph DRV["drivers"]
+        DIS["lib/drv/display: input half + display half (upload dirty slots, fixed bin+raster, present)"]
+        CLK["lib/drv/clock"]
     end
-    subgraph DRV["drivers lib/drv"]
-        DIS["display: Vulkan / WebGPU / CPU blit"]
-        INP["input: OS events → ui.input"]
-        CLK["clock (existing)"]
-    end
-    TILL <-->|routes: pos facts in, sale_closed out| MONEY
-    INP -->|ui.input, ui.surface| TILL
-    TILL -->|ui.frame, ui.mode outlets| DIS
-    DIS -->|ui.presented, ui.device_lost, ui.mode_set| TILL
-    DIS -.reads ui.table via root reader (D1 pattern).-> SH
+    LIBS["lib/ui: node build layout emit text hit check digest raster font"]
+    DIS -->|ui.input, ui.text, ui.vsync, ui.presented, ui.surface_seen, ui.timing| TILL
+    TILL -->|outlets ui.prims/hits/glyphs/regions, ui.show, ui.frame_wanted| DIS
+    DIS -.full upload: reads ui.dlist via root reader (D1).-> PAINT
     CLK <-->|clock.wake / clock.tick| TILL
-    VIEW --> PARTS
+    TILL <-->|pos facts in, sale_closed out| MONEY
     VIEW -.calls.-> LIBS
+    PAINT -.calls.-> LIBS
     PTR -.calls.-> LIBS
-    DIS -.calls.-> LIBS
+    DIS -.calls raster only (CPU rung, out-of-service).-> LIBS
 ```
 
-**Front still gets UI later** [P]. Admin screens that show Front's own state (notifications) would be a Front `ui`
-subsystem with the same generic instances. Front has 3 free subsystem slots. The POS till does not belong there.
+## 4. Catalog entries [P]
 
-## 4. Question 3: catalog entries [P]
+The form is that of `lib/mod/clock/catalog/clock_catalog.{h,c}` [F]:
+- a struct with `_Static_assert`;
+- one `ev_field` per field, with ranges in the lock;
+- an `ev_entry` with border, use, fixed bytes and tail.
 
-The form is exactly that of `lib/mod/clock/catalog/clock_catalog.{h,c}`: a C struct with `_Static_assert`ed size, one
-`ev_field` row per field (scalar, role, offset, count, ranges), one `ev_entry` with border, use, fixed bytes and tail,
-and a library catalog `{.scope = EV_SCOPE_LIBRARY}` [F `lib/mod/clock/catalog/clock_catalog.c:1-40`]. Subsystem
-catalogs list the library by pointer, as `front.mcp` lists ten libraries [F `systems/front/mcp/catalog/mcp_catalog.c`].
-The lock is written by `tools/evlock.py write` [F `systems/front/mcp/catalog/README.md` "Files"].
+The `ui` catalog is a library catalog listed by the till's `ui` subsystem. Every kind below is external; `clock`
+is listed whole (P720).
 
-| Entry | Border | Direction | Fixed part (bytes) | Tail | Record |
-|---|---|---|---|---|---|
-| `ui.input` | ext | input driver → till | `shown_digest u64, shown_frame u32, span_us u32, count u16, coalesced u16, width u16, height u16` (24) | records 16 B ≤ 64: `x i16, y i16, what u8, pointer u8, mods u16, code u32, dt_us u32` | 72 + 16n |
-| `ui.surface` | ext | input driver → till | `width u16, height u16, scale_q8 u16, flags u16` (8) | — | 56 |
-| `ui.redraw` | ext | any till module → screen | `reason u16, region u8, reserved u8, reserved u32` (8) | — | 56 |
-| `ui.nodes` | ext | screen.view → `ui.table` fold | `frame u32, count u16, text_at u16, text_bytes u16, flags u16 (RESET), node_count u16, reserved u16` (16) | parts: `count` × 96 B rows (`index u16, op u8, reserved[5], ui_node 88`) then `text_bytes` of text | 64 + 96k + text |
-| `ui.tracks` | ext | screen.view → fold (rare) | `first u8, count u8, reserved[6]` (8) | records 128 B (32 × u32 tracks) | 56 + 128k |
-| `ui.frame` | ext, outlet | screen.view → display | `digest u64, frame u32, node_count u16, text_bytes u16, width u16, height u16, anim u32` (24) | — | 72 |
-| `ui.activate` | ext | ui.pointer → bill/screen | `key u32, value i32, frame u32, kind u8, pointer u8, flags u16` (16) | — | 64 |
-| `ui.value` | ext | ui.pointer → app | `key u32, value i32, frame u32, phase u8, reserved[3]` (16) | — | 64 |
-| `ui.text` | ext | ui.pointer → app | `key u32, caret u16, bytes u16` (8) | text ≤ 256 | 56 + n |
-| `ui.keyed` | ext | ui.pointer → app | `key u32, code u32, mods u16, reserved[6]` (16) | — | 64 |
-| `ui.stale` | ext, recorded only | ui.pointer | `shown_frame u32, frame u32, x i16, y i16, reason u16, reserved u16` (16) | — | 64 |
-| `ui.presented` | ext, **may wait** | display → till | `digest u64, frame u32, gpu_us u32, cpu_us u32, lag_us u32, status u8, path u8, reserved[6]` (32) | — | 80 |
-| `ui.device_lost` | ext | display → till | `frame u32, fault u32, reason u16, vk_result i16, reserved u32` (16) | — | 64 |
-| `ui.mode` | ext, outlet | ui.health → display | `attempt u32, mode u8, reserved[3]` (8) | — | 56 |
-| `ui.mode_set` | ext | display → till | `reason u32, mode u8, ok u8, reserved u16` (8) | — | 56 |
-| `ui.selfcheck` | ext | display → till (at start, then every N frames) | `gpu u64, cpu u64, frame u32, mismatches u32, pass u8, ok u8, reserved[6]` (32) | — | 80 |
-| `ui.check_report` | ext, recorded only | ui.health | `frame u32, failing u16, reserved u16, counts u16[9], reserved u16[3]` (32) | records 4 B ≤ 16 (first failing indices) | 80 + 4n |
+| Entry | Use / direction | Fixed part | Tail | Largest |
+|---|---|---|---|---|
+| `ui.input` | input; handled by `ui.pointer` | `frame u32, count u16 (COUNT ≤ 64), coalesced u16, dropped u16, flags u16, reserved u32` (16) | records 16 B: `x i16, y i16, what u8, pointer u8, mods u16, code u32, reserved u32` | 1,088 |
+| `ui.text` | input | `frame u32, bytes u16 (part ≤ 248), flags u16` (8) | text | 304 |
+| `ui.vsync` | input; handled by `screen.view` | `vblank u32, reserved u32` (8) | — | 56 |
+| `ui.presented` | input, **may wait** | `dlist_digest u64, frame u32, status u8, path u8, reserved u16` (16) | — | 64 |
+| `ui.surface_seen` | input | `width u16, height u16, scale_q8 u16, format u16, generation u32, program u32` (16) | — | 64 |
+| `ui.timing` | input, **recorded only** | `first_frame u32, frames u32, mono_ns u64, interval_max_us u32, late u32, os_stamp_ms u64, input_to_present_max_us u32, upload_bytes u32, reserved u64` (48) | — | 96 |
+| `ui.frame_wanted` | outlet | `reason u16, reserved[6]` (8) | — | 56 |
+| `ui.press`, `ui.focus`, `ui.caret`, `ui.scroll` | `ui.pointer` → `ui.interact` | `key u32, node u16, region u8, phase u8, frame u32, x i16, y i16` or the like (16) | — | 64 |
+| `ui.activate` | `ui.pointer` → `bill`/`screen` | `key u32, value i32, frame u32, node u16, action u8, pointer u8` (16) | — | 64 |
+| `ui.edit` | `ui.pointer` → `ui.interact`, apps | `key u32, caret u16, bytes u16 (part ≤ 256)` (8) | text (valid UTF-8) | 312 |
+| `ui.stale`, `ui.input_refused` | `ui.pointer`, recorded only | `frame_seen u32, frame_now u32, dropped u16, reason u16, x i16, y i16` (16) | — | 64 |
+| `ui.nodes` | `screen.view` → `ui.table` | `count u16 (COUNT ≤ 682), flags u16 (RESET), reserved u32` (8) | records 96 B: `index u16, op u8, flags u8, node 84, key u32, text_off u32` | 65,528 |
+| `ui.strings` | `screen.view` → `ui.table` | `offset u32, bytes u32 (part ≤ 65,488), reserved u64` (16) | text: an arena patch at `offset` | 65,552 |
+| `ui.tracks` | `screen.view` → `ui.table` | `first u8, reserved u8, count u16 (COUNT), reserved u32` (8) | records 128 B (32 × u32) | 32,824 |
+| `ui.table_set` | `screen.view` → `ui.paint`, `ui.table` | `digest u64, nodes u16, flags u16, epoch u32` (16) | — | 64 |
+| `ui.surface` | `ui.paint` → `ui.table` | `width u16, height u16, scale_q8 u16, status u8 (FIT, LETTERBOX), reserved u8, epoch u32, generation u32` (16) | — | 64 |
+| `ui.prims` | `ui.paint` → `ui.dlist`; outlet | `count u16 (COUNT ≤ 2,046), reserved[6]` (8) | records 32 B: `slot u16, op u8, region u8`, prim 24 B (`x0 y0 x1 y1 i16, kind radius stroke icon u8, colour u32, glyph_first u16, glyph_count u16, scale u8, align u8, reserved u16`), `reserved u32` | 65,528 |
+| `ui.hits` | `ui.paint` → `ui.dlist`; outlet | `count u16 (COUNT ≤ 2,729), reserved[6]` (8) | records 24 B: `node u16, region u8, flags u8, key u32, rect i16×4, clip i16×4` | 65,552 |
+| `ui.glyphs` | `ui.paint` → `ui.dlist`; outlet | `first u32, count u16 (COUNT ≤ 32,748), reserved u16` (8) | u16 glyph ids | 65,552 |
+| `ui.regions` | `ui.paint` → `ui.dlist`; outlet | `count u16 (COUNT ≤ 32), reserved[6]` (8) | records 16 B: `region u8, flags u8, reserved u16, dx i16, dy i16, epoch u32, reserved u32` | 568 |
+| `ui.show` | `ui.paint` → `ui.dlist`, `ui.table`; outlet | `digest u64, table_digest u64, frame u32, base_frame u32, path u8, full u8, reserved[6]` (32) | — | 80 |
+| `ui.shown`, `ui.fault` | `ui.paint` → `ui.dlist` | `frame u32, reason u8, failures u8, path u8, rung u8, digest_seen u64` (16) | — | 64 |
 
-Further rules for the catalog:
-- **Reused entries:** `clock.wake` and `clock.tick` (BI1); `rt.started` (re-arm, rebuild the first frame);
-  `rt.step_refused` [F `plan/wave5/runtime.md:631`].
-- **New catalogs list `clock` whole**, with `clock.wake`, as P720 required of every catalog that lists it
-  [F `systems/front/mcp/catalog/README.md` "clock.wake"].
-- **Ranges** go in the lock: `what` 1..9, `mode` 0..3, `status` 0..4, `count` ≤ 64 and so on. This is decision 23's
-  value check at push, for driver inputs.
+Reused entries: `clock.wake`, `clock.tick`, `rt.started`, `rt.step_refused` [F `runtime.md:630-631`].
+`till.bill`'s and `bill.*`'s entries are the application's own.
 
-Sketch of one entry in the house form:
+### 4.1 Stable slots
 
-```c
-typedef struct { uint64_t shown_digest; uint32_t shown_frame; uint32_t span_us;
-                 uint16_t count; uint16_t coalesced; uint16_t width; uint16_t height; } ui_input;
-typedef struct { int16_t x; int16_t y; uint8_t what; uint8_t pointer; uint16_t mods;
-                 uint32_t code; uint32_t dt_us; } ui_touch;
-_Static_assert(sizeof(ui_input) == 24, "ui_input is 24 bytes");
-_Static_assert(sizeof(ui_touch) == 16, "ui_touch is 16 bytes");
-static const ev_field ui_input_fields[] = {
-    {.name = "shown_digest", .scalar = EV_U64, .offset = offsetof(ui_input, shown_digest), .count = 1},
-    {.name = "count", .scalar = EV_U16, .role = EV_TAIL_COUNT, .offset = offsetof(ui_input, count), .count = 1,
-     .bounded = true, .low = 0, .high = 64},
-    /* ... one row per field ... */ };
-const ev_entry ui_input_entry = {.name = "ui.input", .border = EV_EXTERNAL, .use = EV_CONSUMED,
-    .fixed_bytes = sizeof(ui_input), .fields = ui_input_fields, .field_count = ...,
-    .tail = EV_TAIL_RECORDS, .tail_max_bytes = 1024, .tail_record_bytes = sizeof(ui_touch),
-    .tail_fields = ui_touch_fields, .tail_field_count = ...};
-```
+- `screen_parts` gives each part a fixed index range and a fixed capacity. The plan for the demo:
+  - header 0–31;
+  - product grid 32–543;
+  - bill 544–1,055 (64 lines × 8 nodes);
+  - pay 1,056–1,311;
+  - modal 3,584–4,095.
+- A screen switch hides and shows parts by a flag and never renumbers, so deltas stay local.
+- Each node also has a fixed glyph range and text range from its capacity, so `glyph_first`, `text_off` and the
+  slots stay where they are.
 
-(The real file has no comments; house rule [F `plan/wave5.md:34`].)
+### 4.2 Canonical digests (M1)
 
-## 5. Question 4: host integration [P unless tagged]
+- **The table digest** is computed over, in this order:
+  - viewport, scale and epoch;
+  - tracks;
+  - for each live node in index order: the row, then its own text bytes `[text_off, text_off + len)`.
+
+  It never covers raw arena bytes or holes.
+- **The display-list digest** is computed over, in this order:
+  - viewport;
+  - the 32 regions;
+  - for each node *i*: hit row *i*, then prims 4*i*..4*i*+3, then its glyph range.
+- **Speed:** each node's part is kept as a CRC-32C in state (16 KB). The 64-bit digest then hashes about 20 KB a
+  frame, not 590 KB.
+- **One function.** `ui.paint` (in the fold) and the driver (over its mirror) call the same `lib/ui/digest`.
+- **Test:** for every frame of every scenario, the module's digest equals the hostsim driver's.
+
+### 4.3 Text: UTF-8 and Cyrillic (M11)
+
+The venue is Bulgarian.
+- **Encoding.** All text in events is UTF-8.
+- **Invalid input.** `lib/ui/text` decodes with **replacement**: each maximal invalid subpart (overlong, surrogate,
+  above U+10FFFF, truncated) becomes U+FFFD.
+  - `ui.pointer` applies it to `ui.text` before emitting `ui.edit`, so stored edits are always valid.
+  - `screen.view` applies it to text from mirrored facts.
+  - Fuzz: every byte string decodes, and the output is valid UTF-8.
+- **Atlas.** DejaVu Sans Mono, monospace, which has Cyrillic. It covers:
+  - U+0020–007E and U+00A0–00FF;
+  - U+0400–045F, which holds the Bulgarian letters including Ѝ/ѝ;
+  - „ “ – — € № … and U+FFFD.
+
+  That is about 300 glyphs with u16 ids. A code point the atlas lacks shows U+FFFD. There is no shaping and no
+  combining, and Bulgarian needs neither.
+- **Capacities** are in bytes (a Cyrillic letter is 2) and in glyphs. Truncation happens at a code point boundary
+  with "…", and sets the overflow flag that `lib/ui/check` counts.
+- **Keyboard text** comes from the OS layout (§2.8). The driver never maps layouts, and the module decides: insert at
+  the caret, or refuse non-digits in a numeric field.
+
+## 5. Host integration [P]
 
 | Concern | How |
 |---|---|
-| Driver slots | clock (slot 0), display, others, **input last**: only the last driver may block [F `lib/drv/loop/README.md:142`]. It `poll`s the input fd for `drvloop_wait_ms`, the least of every driver's `idle_ms` and 1,000 ms [F `lib/drv/loop/README.md` "The turn"]; the display's `idle_ms` is the next vsync while a frame is pending |
-| Bindings | (till, `ui.frame`), (till, `ui.mode`) → display; (till, `clock.wake`) and kind 0 → clock; within 8 drivers and 128 bindings [F `lib/drv/loop/drvloop.h:10`] |
-| One thread (D13) [F `plan/wave5/host.md:131`] | nothing in a turn blocks: acquire with timeout 0, the previous fence polled; a fence unsignalled after N ms (below the kernel watchdog) is `ui.device_lost {FENCE}`. A present thread inside the driver only if measured jitter needs it, by the lead's ruling |
-| Bounds | the 64-step bound and `work_left` keep a flood of routed facts (a 1,000-product menu import) from starving the display, which turns once per loop turn [F `lib/drv/loop/README.md` "The bound"]. Till's largest step is a full rebuild, about 460 KB (6 `ui.nodes`), well inside the club's 4 MiB group [E; F `apps/club/app/README.md:54`] |
-| State guard | off in production [F `plan/wave5/perf-review.md:158`]; in tests and verify Till's ~0.5 MB of state makes each guarded call about 12% dearer [E, from 4.02 MB at 504 records/s] |
-| Start | at `rt.started` `screen.view` emits a `RESET` frame (rebuilds `ui.table`); the display self-checks GPU emit and bin against `lib/ui/emit`/`bin` on a golden scene and pushes `ui.selfcheck`; a mismatch makes `ui.health` ask `ui.mode {CPU}` |
-| Fallback ladder | `ui.device_lost` → `ui.health` decides swapchain, then device, then CPU; each attempt is an outlet the driver executes and answers with `ui.mode_set`; the CPU path calls `lib/ui/raster` into a dumb buffer or shm. The driver decides nothing |
+| Driver slots | clock, then `display` **last**: its input half blocks in `poll` on the X11/evdev fd for `drvloop_wait_ms` [F `lib/drv/loop/README.md:142`] |
+| Bindings | outlets `ui.prims`, `ui.hits`, `ui.glyphs`, `ui.regions`, `ui.show`, `ui.frame_wanted` → display; `clock.wake` → clock |
+| One thread (D13) | acquire with timeout 0, poll the previous fence; a fence past N ms is a device fault (rung 1) |
+| Group | input step + vsync step = 1 group of 2 steps; the club host already allows 8 steps and 4 MiB [F `apps/club/app/README.md:54`] |
+| Start | the driver uploads `ui.dlist` whole (the last stored frame shows at once); `ui.paint`'s `rt.started` step settles waits (§5.1) and emits `ui.show {full}`; `screen.view`'s rebuilds the table |
+| Vulkan | the loader linked (`-lvulkan`), N2 via the `symbols` policy per module, one function-table struct per phase for extensions; all structs in caller storage (`vkdrv` in the root's static block) [F build.md §7.1] |
 
-**wasm build.**
-- The gate's `c_wasm` (wasm32_release, freestanding, JS does all I/O) [F `gate/docs/toolchain.md:82-122`] builds
-  one module: evhost, the plan, Till's modules, `lib/ui` and the loop.
-- It runs in a dedicated **Web Worker**. Ports: storage over OPFS `FileSystemSyncAccessHandle` (`flush` is the
-  fsync; sync handles exist only in workers), `navigator.locks`, `crypto.getRandomValues`, `Date.now()`.
-- Input: the main thread posts DOM pointer and key events; the worker's JS frames them into `ui.input` bytes and
-  calls an exported push. Display: WebGPU on an `OffscreenCanvas` with the same WGSL source (no naga in the
-  browser); the CPU path draws `lib/ui/raster` output into an `ImageData`.
-- No blocking: "the last driver blocks" becomes a JS scheduler calling the exported `turn` on every message, timer
-  or animation frame, with `setTimeout(wait_ms)`. `drv` function pointers become C trampolines into imported JS.
-- Unverified (risk 4): `lib/rt` (evcat's mbedTLS SHA-256 included) under the nine-function headers; OPFS flush
-  durability; eviction, which `navigator.storage.persist()` must stop or "nothing is deleted" fails.
+### 5.1 The ladder under V1 and BI4 (M2)
 
-## 6. Question 5: reuse and additions
+`ui.paint` holds, in `ui.dlist`'s part, one **presented wait**: the latest frame shown and not yet answered, its
+seconds left, the failure count and the path. Rules:
 
-| Existing piece | Use for the UI | Change needed |
+- **Opening a wait.**
+  - A `ui.show` while no wait is open opens one, for 5 s, and posts `clock.wake {5}`. Later shows move the awaited
+    frame and post no wake. So BI4's "a wait is never open without a wake pending" holds with one wake per burst.
+  - A `ui.presented` that matches the awaited frame emits `ui.shown`, and the fold closes the wait.
+  - The tick that then arrives finds no wait and does nothing: this is the cost in §2.6, about 2,600 ticks a day.
+- **Rung 1, inside the driver; no decision.**
+  - Triggers: `OUT_OF_DATE`, `SURFACE_LOST`, `DEVICE_LOST`, a fence timeout, or a desktop resize.
+  - Re-seal: re-run startup steps 8–11 (one N2 path and its test), then a full upload through the root reader, and
+    present.
+  - If the size changed, push `ui.surface_seen`.
+- **Rung 2: a digest mismatch, or no answer by the deadline.**
+  - `ui.paint` emits `ui.fault {DIGEST | NO_ANSWER}`; the fold adds a failure. It posts `clock.wake {1}` and **does
+    not re-emit `ui.show`** in that step (host.md:108).
+  - In the next `clock.tick` step it emits `ui.show {full = 1}`, which opens a wait and posts a wake. The driver
+    answers with a full upload.
+- **Rung 3, after 3 consecutive failures.**
+  - The tick step emits `ui.show {path = CPU, full = 1}`. The driver rasterises the same `ui.dlist` with
+    `lib/ui/raster` and blits it. The digest is the same, since it covers inputs.
+  - Three more failures end in `ui.fault {DEAD}` and no further requests until `rt.started`.
+- **`rt.started`.** Every open wait ends as unknown. `ui.fault {UNKNOWN}` and `ui.show {full}` are emitted in the
+  start step; a start is not an answer step.
+- **Tests:**
+  - `a_wait_open_at_a_restart_is_settled`, `a_wait_with_no_answer_ends_at_its_deadline` and
+    `an_answer_after_the_wait_ended_changes_nothing` (host.md's three);
+  - `a_mismatch_never_reshows_in_its_answer_step`;
+  - the BI4 invariant `wait_open ⇒ wake_pending`, checked in fuzz on dense and sparse ticks.
+
+### 5.2 Size and resize (M4)
+
+- **Till.** It runs full screen at a designed size, listed in `ui.paint`'s `initial` (for example 1280×800 and
+  1920×1080).
+  - `ui.surface_seen` at a listed size gives `ui.surface {FIT}`.
+  - At any other size it gives `ui.surface {LETTERBOX}` at the largest listed size that fits. It never lays out at
+    an undesigned size.
+- **Desktop.**
+  - Phase 1 is a fixed-size X11 window (min = max) (build.md §7.2).
+  - A later resizable window treats a resize as rung 1. The driver pushes at most one `ui.surface_seen` a refresh.
+  - `ui.paint` then emits `ui.surface` (viewport and epoch, and `cover_frame` moves) and `ui.frame_wanted`.
+- **Counted.** `ui.surface_seen` is one of the 8 inbox inputs in D. Its step bound is 184 B, and the repaint after
+  it is inside the vsync bound.
+
+### 5.3 Out of service (M8)
+
+- **When.** The loop reports a stopped host: `LOW_SPACE`/`FULL` past a hold, the refusal limit, `POISONED`, or
+  closed. It reads `evhost_space_read` at each turn [F `lib/drv/loop/README.md:42,92`]. The display half then stops
+  waiting for outlets.
+- **What it draws.** A constant scene: the last frame dimmed, plus a banner "Касата не работи — повикайте управител
+  / Till out of service". It is a prim list compiled into the driver, drawn with `lib/ui/raster` so that it works
+  without the GPU state.
+- **Taps** are dropped and counted, not pushed.
+- **Recovery.** When the host serves again, the next `ui.show` (`rt.started` or `full`) does a full upload.
+- **Tests:** one per stop reason. Each shows the scene and pushes nothing.
+
+### 5.4 wasm: the port model of build.md §6.0, verbatim in substance
+
+- **One `c_wasm` module.**
+  - It holds the host core (evhost, the plan, the system's modules), `lib/ui` (view selectors, layout, hit, check,
+    emit, the display-list fold, the CPU raster) and a web root composition. The web root replaces
+    `lib/drv/root`'s POSIX parts.
+  - **Exports:** `web_open()`, `web_push(bytes)` and `web_turn(now_wait)`, plus buffer accessors (input area,
+    display-list slot table and dirty-range list, glyph arena, CPU framebuffer).
+- **Imports:** one fixed, **synchronous** module, `simple_port`, with ports only:
+  - kfs: `read_at`, `size`, `truncate`, `append_sync`, `replace`, `remove`, `list`, `free_bytes`;
+  - clock: `wall_ns`, `monotonic_ns`;
+  - `random_fill`.
+
+  Nothing else is imported, and nothing touches the GPU, the DOM or the network. The import section is checked
+  against the table (`--expect-import`).
+- **Storage.** OPFS sync access handles in a **dedicated Worker** that owns the `OffscreenCanvas`. Every file is
+  pre-opened. `replace` uses two slots. `free_bytes` comes from the last `estimate()`. Async work runs only between
+  turns.
+- **Status of the browser log.** It is a **copy that counts only once the server holds it**, because `persist()`
+  is unavailable in a Worker [F build.md §6.3]. There are **no blobs** in the first browser target.
+- **Display.**
+  - Emit and the dlist fold run in C/wasm.
+  - JS (≤ 350 lines) reads the dirty slot ranges after each turn, does `writeBuffer` for exactly those bytes, runs
+    bin and raster, and presents. The display list it uploads is wasm state, the same `ui.dlist`.
+  - Without an adapter, the CPU raster in wasm fills the framebuffer, which JS draws with `putImageData`.
+  - The BV1 argument (§R.2) applies unchanged.
+- **Blocker M6 [F build.md §6.2]:**
+  - the gate's mbedTLS fails freestanding;
+  - `evcat` needs a gate-owned `mbedtls:sha256` target;
+  - `evinbox` needs two narrowing fixes;
+  - `root_flock.c`/`root_main.c` are replaced by the web root.
+
+  These are lead and gate changes before the wasm core builds.
+
+## 6. Reuse and additions
+
+| Existing | Use | Change |
 |---|---|---|
-| `evtest_kit` bench kit (T521b) [F `plan/wave5/host.md:107`] | every Till module's tests: deliver, step, fold, preset `ui.table` | none |
-| `lib/sim/hostsim`, `simfs` crash points, `evreplay` verify | whole-app runs; crash at every write; verify re-runs `screen.view` and `ui.pointer` byte for byte | a fake display and input driver for hostsim [P] |
-| `tools/wave5-check.sh` (evlock lint/check/grows, evborders, evlimits) [F `tools/wave5-check.sh:26-30`] | catalog locks, borders, limits on all new code | scope-file entries for `lib/ui`, the drivers and the till application [P] |
-| fuzz platform `toolchains//:linux_fuzz` [F `gate/toolchains/BUCK` modes] | fuzz every `validate`, fold and handler (T1 rules), plus `lib/ui/layout`, `hit`, `check` and `raster` on random tables (the 1,000-scene fuzz of the WGSL harness, ported) | none |
-| `tools/bench/perf` (`perf_bench entries`, `attribute.py`, sync counting) [F `plan/wave5/perf.md` §0] | state sizes, bytes by part per tap, syncs per tap; a `perf_bench drive` case for the till | a UI case and attribution roles (input, rows, frame, presented) [P] |
-| `perf.md` method: best of five, `taskset`, load recorded | the method for UI figures | — |
-| `c_wasm` and `wasm32_release` [F `gate/toolchains/BUCK:46-62`] | the browser core | a browser test runner (headless Chromium with WebGPU) — missing [P] |
-| **Missing (to add)** | WGSL → SPIR-V with a pinned naga in the build (or checked-in SPIR-V plus a hash test); `spirv-val`; a lavapipe Vulkan lane with validation layers and the SC emulation ICD; a frame-time bench (p50/p99 frame, tap-to-present, fsyncs per tap); a pixel golden from the CPU rasteriser; C-vs-WGSL differential vectors (the 201-width sweep, 1,000 scenes) | |
+| `evtest_kit` bench (T521b) [F `host.md:107`] | every till module; preset `ui.table`, `ui.dlist` | none |
+| `hostsim`, `simfs` crash points, `evreplay` verify | whole-app runs; verify re-runs `screen.view`, `ui.paint` and `ui.pointer` byte for byte | a fake `display` driver (mirror + digest, no GPU) |
+| `tools/wave5-check.sh` (evlock, evborders, evlimits) [F `tools/wave5-check.sh:26-30`] | locks, borders, limits | the scope lines of §3.1 |
+| fuzz `toolchains//:linux_fuzz` | folds and handlers (T1), `lib/ui/{layout,emit,text,hit,check,raster}`, UTF-8 | none |
+| `perf_bench`, `attribute.py` [F `perf.md` §0] | bytes per part, syncs per tap; replaces §2.6 by measurements | roles: input, decisions, table, dlist, show, report, timing |
+| `evplan_step_bound` | the pinned bounds of §2.5 | none |
+| Missing | naga or checked-in SPIR-V plus a hash test; lavapipe lane with validation and SC ICD; frame-time bench; CPU pixel goldens; C-vs-WGSL vectors (build.md) | |
 
-## 7. Question 6: sequencing against wave 5
+## 7. Sequencing against wave 5
 
-**Wave 5 now.** Phase 4 (porting Money and Outside) and phase 5 (converters) are running, with a performance lane
-(P7xx: the tick switch P751; B2, file format 2, waiting for the owner; S1 and B3 after Money and Outside are wired)
-[F `plan/wave5/rulings.md:1614-1626,1754-1781`; `git log`]. The contracts the UI depends on are merged and frozen:
-`evcontract`, `evdecl`, the loop and driver port, `evtest_kit`, may-wait kinds.
-
-| Can start now (no wave-5 wait) [P] | Waits for |
+| Step [P] | Waits for |
 |---|---|
-| U1 `lib/ui/{node,build,layout,hit,check}` in C, byte-equal to the Rust reference, with fuzz | only the lead's acceptance of `lib/ui` and the scope-file lines (else evlimits flags new files [F `tools/evscopes.toml:35`]) |
-| U2 `lib/ui/{emit,bin,raster,font}` + pixel golden | U1 |
-| U3 `lib/io/vkdev` + standalone harness on lavapipe, against the fixed 88-B row and display-list format; SC emulation in CI | owner go for any real-GPU run |
-| U4 offline WGSL → SPIR-V build step | a gate toolchain decision (naga is not in the gate) |
-| U5 `lib/mod/ui/catalog` + `table` + `pointer` + `health` on `evtest_kit` | U1; catalogs list `clock` as it is after P720 |
-| U6 `lib/drv/input`, `lib/drv/display` on `drvloop` | U3, U5; the clock part of the loop is changing (P724 removes the loop's tick part, P751 switches) — bind wakes through `lib/drv/clock` only |
-| U7 `systems/demo_till` + `apps/uidemo` (own application, own root) with a Money stand-in | U5, U6; Money's `pos` external facts are already in the code [F `systems/money/pos/catalog/pos_change_entries.c:49-64`] |
-| U8 wasm core + browser drivers | U7; a check that `lib/rt` builds freestanding |
-| U9 bytes and syncs measured with `perf_bench` (§2.4 replaced by figures); the owner decides (a′) or (d) | U7; ideally after B2 (file format 2) is decided, because it changes the bytes of every record |
-| U10 a real till in the club's terminal application, linked to Money | links between machines, a non-goal of wave 5 [F `plan/wave5.md:17-18`] |
+| U1 `lib/ui/{node,build,layout,emit,text,hit,check,digest}` in C with fuzz | the lead accepting `lib/ui` and its scope lines |
+| U2 `lib/ui/{raster,font}` + CPU goldens | U1 |
+| U3 `lib/io/vkdev` linked, on lavapipe | gate sysroot `libvulkan` (build.md §7.1); the owner's go for any real-GPU run |
+| U4 `lib/mod/ui/*` on `evtest_kit`; pinned step-bound test | U1; **rulings BV1 (§R.2) and BI2 (§R.3)** |
+| U5 `lib/drv/display` on `drvloop`, with the fake for hostsim | U3, U4; P751 (sparse ticks) settled |
+| U6 `systems/till` + `apps/uidemo` | U4, U5 |
+| U7 wasm core + JS drivers | U6; M6 changes (gate + lead) |
+| U8 measured bytes and syncs; owner budget | U6; ideally after file format 2 (B2/BY) |
+| U9 a real till linked to Money | links between machines (a non-goal of wave 5) |
 
-**Conflict rules** [P]: own branch and worktree, never `wave5`; own application (`apps/uidemo`), never `apps/demo`
-or `apps/club`, whose exit tests pin step bounds and figures; `tools/evscopes.toml`, the BR3 BUCK form and the gate
-pin only through the lead; nothing in `lib/drv/loop`, `lib/drv/clock` or `lib/rt`. Machine load: four agents and a
-20 GB memory cap are shared with the wave-5 lanes (wave 5 caps its own workers at four [F `plan/wave5.md:44`]), and
-builds load the machine during wave-5 measurements.
+Conflict rules (unchanged):
+- own branch and worktree, never `wave5`;
+- own application;
+- nothing under `lib/rt`, `lib/drv/loop` or `lib/drv/clock`;
+- scope-file and gate edits only by the lead;
+- the machine's four agents and 20 GB cap are shared.
 
-## 8. Sequence: tap a product button → frame presented [P]
+## 8. Sequence: tap a product → frame presented [P]
 
 ```mermaid
 sequenceDiagram
-    participant OS as OS touch
-    participant IN as input driver
-    participant H as evhost (till system)
-    participant PTR as ui.pointer
-    participant BL as bill.lines
+    participant OS as OS (X11)
+    participant DR as display driver (input + display halves)
+    participant H as evhost (till)
+    participant P as ui.pointer
+    participant B as bill.lines
     participant V as screen.view
-    participant T as ui.table (shared fold)
-    participant F as raw event file
-    participant D as display driver
-    OS->>IN: down, up (x, y)
-    IN->>H: push ui.input {shown_frame 41, digest, 2 records}
-    Note over H: step starts, stamp time_us (wall, ms)
-    H->>PTR: ui.input (sees state as of seq-1)
-    PTR->>PTR: lib/ui/layout + lib/ui/hit on ui.table: key 7, region epoch ≤ 41
-    PTR-->>H: ui.activate {key 7}, ui.redraw (press cleared)
-    H->>BL: ui.activate {key 7}
-    BL-->>H: bill.line_added, ui.redraw
-    Note over H: folds: ui.interact, bill.lines
-    H->>V: ui.redraw (state with the line folded)
+    participant PA as ui.paint
+    participant F as event file
+    participant C as clock driver
+    OS->>DR: button up (x, y)
+    Note over DR: next refresh: batch stamped frame 41
+    DR->>H: push ui.timing (due), ui.input {frame 41, 1 record}, ui.vsync
+    H->>P: ui.input (state as of seq-1)
+    P->>P: hit on ui.dlist hit rows; region epoch ≤ 41 and cover ≤ 41
+    P-->>H: ui.press(up), ui.activate {key 7}, ui.frame_wanted
+    H->>B: ui.activate {key 7} (absolute kind of subsystem ui)
+    B-->>H: bill.line_added, ui.frame_wanted
+    Note over H: folds: ui.interact, till.bill
+    H->>V: ui.vsync (next step: line folded)
     V->>V: build table in scratch, diff with ui.table
-    V-->>H: ui.nodes {7 rows}, ui.frame {42, digest}
-    H->>T: fold ui.nodes (frame 42, region epochs)
-    H->>F: append + sync records, then COMMIT + sync (2 fsyncs)
-    H->>D: deliver outlet ui.frame {42, digest}
-    Note over D: at its turn
-    D->>H: read ui.table (root reader, between steps)
-    D->>D: digest equal? C layout, upload, submit recorded cmds, acquire(0), present
-    D->>H: push ui.presented {42, shown} (may-wait: rides with the next group)
-    D->>IN: shown_frame = 42 (through the root)
+    V-->>H: ui.nodes ×1, ui.strings, ui.table_set {digest}
+    Note over H: ui.table folds the deltas
+    H->>PA: ui.table_set (all deltas folded)
+    PA->>PA: digest ≠ painted: C layout + C emit, diff with ui.dlist
+    PA-->>H: ui.prims, ui.hits, ui.glyphs, ui.show {42, base 41, digest}
+    Note over H: ui.dlist folds (frame 42); wait open → clock.wake {5} if none pending
+    H->>F: records, then COMMIT (2 fsyncs)
+    H->>DR: outlets: slot deltas, ui.show 42, wants (dropped: seq < show)
+    DR->>DR: write dirty slots, run fixed bin + raster, present at vblank
+    DR->>DR: digest over the uploaded mirror
+    DR->>H: push ui.presented {42, dlist_digest} (may wait)
+    Note over H: rides with the next group, or alone after 1,000 ms
+    H->>PA: ui.presented: equal → ui.shown 42 (closes the wait)
+    C-->>H: clock.tick (5 s later): no wait open, nothing
 ```
 
-## 9. Top 5 risks
+## 9. Top risks and what still blocks
 
-1. **Every UI step waits for a group commit.** A frame shows only after its group's two fsyncs: 2.60 ms each here
-   [F `plan/wave5/perf.md:54`], so about 5 ms plus render; unmeasured on the Pi's eMMC or SD. A sustained drag is
-   120 fsyncs/s (the idle-day target is 16,164 a day) and wears flash; placing the UI in Front triples it (§2.5).
-   Mitigation: measure on target storage first (U9); if too slow, the owner chooses between coarser batches during
-   drags and a ruling on uncommitted preview frames, which no current rule allows.
-2. **Storage.** (a′) is 10–18 MB/day typical and about 2.3 GB/day for a drag sustained all day [E]; the owner has
-   already called the new code too disk-heavy [F `plan/wave5/perf.md:8`]. (d) halves it but collides with BV1's
-   precedent (no driver that renders, no unstored derived output). Needs measured figures and an owner budget
-   before the view code is written.
-3. **Time.** BI/BQ allow one clock reader and 1-second wakes [F `plan/wave5/rulings.md:1267-1286`]. The display needs
-   a monotonic reading for paint animations and pacing (a new BI2 reader); sub-second UI timers do not exist; the
-   wall stamp may be unknown at an offline boot. Needs a lead ruling on the display's clock and the rule "geometry
-   never animates".
-4. **Toolchain and CI gaps.** The gate's pinned toolchain has no naga, `spirv-val`, Vulkan loader or validation
-   layers, lavapipe, SC emulation ICD or WebGPU browser runner. wasm32 is freestanding with nine string functions,
-   no threads and no SIMD [F `gate/docs/toolchain.md:111-122`]; whether `lib/rt` (mbedTLS SHA-256 in evcat, CRC, the
-   plan) builds there is unknown. OPFS durability and eviction are browser policy. Any real-GPU run needs the
-   owner's go (a GPU experiment crashed the desktop).
-5. **Collision with wave 5 in flight.** The library family, scope file and BUCK form are lead-owned; the loop and the
-   clock change until P751; file format 2 (B2) is pending; the strict limits (20-line functions, 4 parameters,
-   nesting 3) are hard for Vulkan setup code; the state guard's cost grows with every added state (verify at 504
-   records/s); agent slots and memory are shared. Mitigation: §7's order and rules (pure libraries first, own
-   application, nothing under `lib/rt` or `lib/drv/loop`), every scope edit made by the lead.
+1. **Syncs on the critical path.** Every frame waits for its group (2 fsyncs); a tap is 6. A busy day is about
+   46,000 fsyncs against an idle-day target of 16,164; a drag is 120 a second. The Pi's eMMC or SD storage is
+   unmeasured. *Owner:* a budget, after U8.
+2. **Bytes.** 21.4–35.5 MB a demo day, about 40% of it for the stored display list (UR5's price), and 5.6 GB a day for
+   a drag that never stops. Wave 5 already calls the new code disk-heavy [F `perf.md:8`]. File format 2 (B2) changes
+   every figure.
+3. **Rulings still open (blockers for U4):**
+   - BV1 (§R.2), by the wave-5 lead and the owner;
+   - the BI2 entry (§R.3), by the wave-5 lead;
+   - the UR6 and UR8 refinements in §R (paint on `ui.table_set`; `most` = events of a full table, not 1), by the
+     UI lead.
+4. **The cost of the presented wait.** BI4 requires a wake for every open wait. One wake per burst gives about
+   2,600 tick groups a day. Alternatives for the lead:
+   - a longer deadline;
+   - accept that a frame needs no answer, and wait only on ladder requests. That would weaken the "driver dead"
+     detection to the next ladder event.
+5. **Toolchain and wasm.** No naga, Vulkan loader, layers or WebGPU runner in the gate yet; `lib/rt` cannot build
+   freestanding until M6's gate and lead changes; OPFS durability is browser policy, so the browser log is only a
+   copy. Real-GPU runs need the owner's go.
+
+## 10. Not changed from revision 1
+
+These are unchanged:
+- §2.7's placement argument;
+- the conflict rules;
+- the reuse of `evtest_kit`, hostsim and the perf tools;
+- "Front gets a `ui` subsystem later for its own admin screens", which is still valid with the same generic
+  instances.
+
+## 11. Review findings → fixes
+
+| Finding | Fix |
+|---|---|
+| B1 | §R UR7, §2.4: the handler decides; `ui.interact` is shared and fold-only |
+| B2 | §R UR6: one writer per step, on `ui.vsync`; frames numbered by the `ui.dlist` fold; "the second redraw finds the digest unchanged" withdrawn |
+| B3 | §R UR8, §2.5: K = 8, pinned bounds, largest step 1.48 MB, BN3 → P714 |
+| B4 | §R UR5, §R.2: emit in C, stored dlist, `dlist_digest`, BV1 question |
+| B5 | §R UR9, §R.3: `ui.timing` recorded only; no `cpu_ns`/`gpu_ns` |
+| M1 | §4.2, §2.4: viewport, scale, tracks and epoch in `ui.table`; canonical digests; one layout |
+| M2 | §5.1 |
+| M3 | §4: `ui.strings` separate, u32 offsets, counts in §2.5 |
+| M4 | §5.2 |
+| M8 | §5.3 |
+| M11 | §4.3 |
+| M5, M6, M7 (in this file) | §5 Vulkan row; §5.4 (build.md §6.0) |
+| m1 | §2.6: per frame and per tap |
+| m2 | one name, `ui.presented`, 16 B fixed, 64 B a record, no timings |
+| m5 | §3.1: scope lines corrected, `[[application]]` added |
+| m6 | §2.6: a lone report group per tap burst and per minute label |
