@@ -116,7 +116,7 @@ bool mcpserve_emit_call(mcpserve_work *work, const mcpserve_pending *pending, co
 void mcpserve_take_call(mcpserve_work *work, const http_received *event, const mcpserve_parts *parts,
                         const mcp_in_t *request);
 bool mcpserve_answer_stored(mcpserve_work *work, const mcpserve_call *call, uint8_t failed, core_str_t text);
-void mcpserve_resume(mcpserve_work *work, uint32_t index, uint32_t person);
+bool mcpserve_resume(mcpserve_work *work, uint32_t index, uint32_t person);
 uint32_t mcpserve_person_of(const mcpserve_directory *directory, core_str_t email);
 
 #endif

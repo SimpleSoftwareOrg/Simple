@@ -12,7 +12,7 @@ merged catalogs `lib/mod/mcpserve/catalog`, `http`, `call`, `caller`, `clock` an
 |---|---|
 | module name | `mcpserve.serve`; descriptor `mcpserve_module` |
 | handles | `http.received`, `caller.known`, `caller.refused`, `clock.tick` (all through slots) |
-| emits | `http.send` (at most 5 per request, 1 per known or tick, 4 per refusal), `mcpserve.pending` 1, `caller.ask` 1, `mcpserve.resumed` (1, or 4 per refusal), one envelope `call.request_<n>` through the open slot of system `n` (1 to 13) |
+| emits | `http.send` (at most 5 per request, 1 per tick, 4 per known or refusal), `mcpserve.pending` 1, `caller.ask` 1, `mcpserve.resumed` (1 per tick, 4 per known or refusal), envelopes `call.request_<n>` through the open slot of system `n` (1 to 13): one per request or tick, up to 4 per known, each slot declared with 4 for a known |
 | folds | `http.received` (damage count), `http.send` with `last`, `http.closed`, `clock.tick`, `caller.ask`, `mcpserve.pending`, `mcpserve.resumed`, its own `call.request_1` to `_13`, `rt.step_refused`, `rt.started` into `mcpserve.calls` |
 | reads | `endpoints.table`, `caller.emails`, `mcpserve.calls`, `declare.table` (Front's own table, ruling BN2) |
 | slots | 0 received, 1 closed, 2 send, 3 tick, 4 ask, 5 known, 6 refused, 7 pending, 8 resumed, 9 to 21 `call.request_1` to `_13` (named, folded), 22 to 34 the envelope of system 1 to 13 (open; the subsystem binds each to its `call.request_<n>`) |
@@ -52,12 +52,24 @@ record is folded.
 
 ## Parked calls
 
-`caller.known` resumes the first parked call on that email (envelope, then `mcpserve.resumed {1, person}`); each
-`clock.tick` resumes the next one whose email the people list now holds and whose count this tick does not end.
-`caller.refused` answers every call parked on that email with the refusal text of its reason (a reason it does not
+A directory answer settles every call parked on its email, in arrival order (`opened_seq`, not the table's order), in
+its own step, by one walk (`settle_every_parked`): `caller.known` resumes each (envelope, then
+`mcpserve.resumed {1, person}`); `caller.refused` answers each with the refusal text of its reason (a reason it does not
 know gets the "could not be added" text, ruling T3) and `mcpserve.resumed {2}`. A known or refused that matches no
-waiting parked call is not answered (T4). A resumed call whose tool can no longer be sent gets the internal-failure
-answer and `mcpserve.resumed {2}`.
+waiting parked call is not answered (T4), so the second `caller.known` the directory system sends for one ask (the
+answer with the ask's `conn` and the announcement of the added person with `conn` 0, ruling N7) changes nothing. A
+resumed call whose tool can no longer be sent gets the internal-failure answer and `mcpserve.resumed {2}`. If an emit
+fails the walk stops there; the step is then refused and the calls stay parked.
+
+Each `clock.tick` resumes the oldest parked call whose email the people list holds and whose count this tick does not
+end, one per tick. A known resumes everything, so the tick is only the way back for a known whose step was refused:
+the directory folded the known, its outputs were dropped, and no second known comes
+(`a_refused_resume_is_done_again_at_the_next_tick`).
+
+The step bound of a known with 4 calls: the known, 4 envelopes per bound envelope slot (all four may go to one
+system), 4 `mcpserve.resumed` and 4 one-part `http.send`, so `(4 N + 4) x R + 576` with `R` = 65,552: for the club's
+Front (`N` = 2) 787,200, below its largest bound (1,916,000, pinned by `apps/club/app/tests/club_wiring_test.c`) and its
+2,097,152-byte step; for the demo's Front (`N` = 1) 524,992, below its 1,048,576.
 
 ## The table
 
@@ -77,7 +89,8 @@ asserts of `mcpserve.h` fix. Stored values out of range are counted in `ignored`
 
 - Thirteen systems, not sixteen: the `http.received` handler declares 13 envelope rows besides `pending`, `ask` and
   `send`, and a handler may declare at most 16 emits (`EV_MAX_EMITS`).
-- Four calls at once: a tick or a refusal answers at most four (7.3), and each call holds its 65,464-byte tail.
+- Four calls at once: a tick answers at most four (7.3), a known or a refusal settles at most four, and each call holds
+  its 65,464-byte tail.
 - A resumed call is sent as caller 1 or 2: `mcpserve.pending` carries no log-mode flag.
 - A reader on a server with no people list is sent with person 0; a signed-in person there gets the "no people
   list" refusal.
@@ -90,7 +103,7 @@ asserts of `mcpserve.h` fix. Stored values out of range are counted in `ignored`
 |---|---|
 | `tests/mcpserve_answer_test.c` | `initialize`, `tools/list`, notifications, broken bodies and empty headers as today; damage |
 | `tests/mcpserve_call_test.c` | the envelope and its arguments as today, the book of its seq, readers, logged callers, refusals, 403, failures |
-| `tests/mcpserve_park_test.c` | parking, the ask, resuming, refusals, T3, T4, a restart, an answer after the wait ended |
+| `tests/mcpserve_park_test.c` | parking, the ask, a known resuming every call parked on its email in arrival order (3 and 4 calls, two emails), a known with nothing parked, refusals, T3, T4, a restart, an answer after the wait ended |
 | `tests/mcpserve_clock_test.c` | the wall clock set back and forward, long stalls, unknown time |
 | `tests/mcpserve_refused_test.c` | refused steps leave every conversation open; routed refusals mark the call |
 | `tests/mcpserve_table_test.c` | closing, restarts, busy connections, systems past the slots, no people list, broken tables |
@@ -99,7 +112,11 @@ asserts of `mcpserve.h` fix. Stored values out of range are counted in `ignored`
 | `tests/mcpserve_declaring_test.c` | ruling BN2: before complete a call and a list are not routed, parked, asked or stored; the same call is routed once complete |
 | `tests/mcpserve_pair_test.c` | `http.route` and `mcpserve.serve` in one subsystem: for every state the pair fuzz draws (3 Front tables, 5 endpoint tables, 5 paths, 5 verbs, known and unknown time, stored or not, 3 bodies: 4,500 records) exactly one of them answers, or the catalog refuses the record before either sees it (a verb out of range not stored); each state twice, through the kits and with both handlers called directly on one view |
 | `tests/mcpserve_pair_fuzz.c` | the same property for states drawn from the input: every input directly, one in 16 also through the kits (a kit delivery digests every state it checks, the 552,120-byte table among them) |
-| `tests/mcpserve_fuzz.c` | stored pending, resumed and known records first, then requests, ticks, answers and refusals; the table always refolds to itself |
+| `tests/mcpserve_fuzz.c` | stored pending (sound parked ones too), resumed and known records first, then requests, ticks, answers and refusals; the table always refolds to itself; a model in plain C (its own email equality, never the module) says which calls a delivered known or refusal settles, in which order, that none is left waiting, and that a tick resumes at most one |
+
+A mutant whose known resumes only the first parked call fails `every_call_parked_on_an_email_resumes_on_known` and
+the fuzz target; the run that repeats is `setarch -R <mcpserve_fuzz__bin> -seed=1 -runs=200000 -reload=0
+-rss_limit_mb=2048 -artifact_prefix=<scratch>/` (the mutant aborts at about run 72,000; the module passes all 200,000).
 
 `tests/mcpserve_bench.c` is the bench kit: the subsystem with fixtures for `endpoints.table`, `declare.table` (empty
 unless a test sets it: an empty table owes nothing) and `caller.directory` and a refuser; `tests/mcpserve_pair.c`

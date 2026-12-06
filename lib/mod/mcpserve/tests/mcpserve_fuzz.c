@@ -50,10 +50,8 @@ static evtest_rc fold_as(uint16_t kind, const void *payload, uint32_t length, bo
     return evtest_kit_fold(bench_kit(), &event);
 }
 
-static uint32_t pack_pending(const uint8_t *bytes) {
+static mcpserve_pending pending_of(const uint8_t *bytes, uint32_t email_bytes) {
     mcpserve_pending pending;
-    const char *email = emails[bytes[1] % PICKS];
-    uint32_t email_bytes = (uint32_t)strlen(email);
     memset(&pending, 0, sizeof pending);
     pending.conn = conns[bytes[2] % PICKS];
     pending.state = bytes[3] % 4u == 3u ? UINT8_MAX : bytes[3] % 4u;
@@ -64,10 +62,31 @@ static uint32_t pack_pending(const uint8_t *bytes) {
     pending.email_bytes = (uint16_t)email_bytes;
     pending.headers = bytes[8] % 8u;
     pending.id_bytes = 1;
-    memcpy(packed, &pending, sizeof pending);
-    packed[sizeof pending] = '7';
-    memcpy(packed + sizeof pending + 1u, email, email_bytes);
-    return (uint32_t)sizeof pending + 1u + email_bytes;
+    return pending;
+}
+
+static uint32_t pack_record(const mcpserve_pending *pending, const char *email) {
+    memcpy(packed, pending, sizeof *pending);
+    packed[sizeof *pending] = '7';
+    memcpy(packed + sizeof *pending + 1u, email, pending->email_bytes);
+    return (uint32_t)sizeof *pending + 1u + pending->email_bytes;
+}
+
+static uint32_t pack_pending(const uint8_t *bytes) {
+    const char *email = emails[bytes[1] % PICKS];
+    mcpserve_pending pending = pending_of(bytes, (uint32_t)strlen(email));
+    return pack_record(&pending, email);
+}
+
+static uint32_t pack_parked(const uint8_t *bytes) {
+    const char *email = emails[bytes[1] % PICKS];
+    mcpserve_pending pending = pending_of(bytes, (uint32_t)strlen(email));
+    pending.state = MCPSERVE_PARKED;
+    pending.reader = bytes[4] % 2u;
+    pending.family = bytes[5] % 4u;
+    pending.action = bytes[6] % 5u;
+    pending.tool = bytes[7] % 5u;
+    return pack_record(&pending, email);
 }
 
 static void prelude_resumed(const uint8_t *bytes) {
@@ -85,9 +104,10 @@ static void prelude_known(const uint8_t *bytes) {
 }
 
 static void prelude(const uint8_t *bytes) {
-    if (bytes[0] % 3u == 0u) require(fold_as(BENCH_PENDING, packed, pack_pending(bytes), true) == EVTEST_OK);
-    if (bytes[0] % 3u == 1u) prelude_resumed(bytes);
-    if (bytes[0] % 3u == 2u) prelude_known(bytes);
+    if (bytes[0] % 4u == 0u) require(fold_as(BENCH_PENDING, packed, pack_pending(bytes), true) == EVTEST_OK);
+    if (bytes[0] % 4u == 1u) prelude_resumed(bytes);
+    if (bytes[0] % 4u == 2u) prelude_known(bytes);
+    if (bytes[0] % 4u == 3u) require(fold_as(BENCH_PENDING, packed, pack_parked(bytes), true) == EVTEST_OK);
 }
 
 static void check_calls(void) {
@@ -266,6 +286,103 @@ static void check_answers(void) {
     require(lasts <= MCPSERVE_CALLS_MAX);
 }
 
+typedef struct {
+    uint32_t count;
+    uint32_t reserved;
+    uint64_t conns[MCPSERVE_CALLS_MAX];
+} model_settled;
+
+typedef struct {
+    const unsigned char *email;
+    uint32_t bytes;
+    uint32_t person;
+    uint16_t kind;
+} model_answer;
+
+static unsigned char model_lower(unsigned char letter) {
+    return letter >= 'A' && letter <= 'Z' ? (unsigned char)(letter - 'A' + 'a') : letter;
+}
+
+static bool model_same_email(const unsigned char *left, uint32_t left_bytes, const unsigned char *right, uint32_t right_bytes) {
+    if (left_bytes != right_bytes) return false;
+    for (uint32_t place = 0; place < left_bytes; place++) {
+        if (model_lower(left[place]) != model_lower(right[place])) return false;
+    }
+    return true;
+}
+
+static bool model_waits_on(const mcpserve_call *call, const model_answer *answer) {
+    const mcpserve_pending *pending = &call->pending;
+    uint64_t email_at = (uint64_t)pending->id_bytes + pending->version_bytes + pending->method_bytes + pending->name_bytes;
+    uint64_t sum = email_at + pending->email_bytes + pending->args_bytes;
+    if (call->used != 1u || call->refused != 0u || (call->fresh == 0u && call->left_s == 0u)) return false;
+    if (pending->state != MCPSERVE_PARKED || pending->email_bytes == 0u) return false;
+    if (pending->id_bytes > MCPSERVE_ID_MAX || pending->email_bytes > MCPSERVE_EMAIL_MAX || sum > MCPSERVE_PENDING_TAIL_MAX) {
+        return false;
+    }
+    return model_same_email(call->tail + email_at, pending->email_bytes, answer->email, answer->bytes);
+}
+
+static uint32_t model_next(const mcpserve_calls *calls, const model_answer *answer, uint64_t after) {
+    uint32_t best = MCPSERVE_CALLS_MAX;
+    for (uint32_t index = 0; index < MCPSERVE_CALLS_MAX; index++) {
+        const mcpserve_call *call = &calls->calls[index];
+        if (call->opened_seq <= after || !model_waits_on(call, answer)) continue;
+        if (best == MCPSERVE_CALLS_MAX || call->opened_seq < calls->calls[best].opened_seq) best = index;
+    }
+    return best;
+}
+
+static model_settled model_settle(const mcpserve_calls *calls, const model_answer *answer) {
+    model_settled settled;
+    uint64_t after = 0;
+    memset(&settled, 0, sizeof settled);
+    if (answer->kind == BENCH_KNOWN && answer->person == 0u) return settled;
+    for (uint32_t index = model_next(calls, answer, after); index < MCPSERVE_CALLS_MAX; index = model_next(calls, answer, after)) {
+        settled.conns[settled.count] = calls->calls[index].pending.conn;
+        settled.count++;
+        after = calls->calls[index].opened_seq;
+    }
+    return settled;
+}
+
+static model_answer answer_of(uint16_t kind) {
+    caller_known known;
+    caller_refused refused;
+    if (kind == BENCH_KNOWN) {
+        memcpy(&known, packed, sizeof known);
+        return (model_answer){packed + sizeof known, known.email_bytes, known.person, kind};
+    }
+    memcpy(&refused, packed, sizeof refused);
+    return (model_answer){packed + sizeof refused, refused.email_bytes, 0, kind};
+}
+
+static void check_settled(const model_answer *answer) {
+    model_settled settled = model_settle(&prior, answer);
+    bench_record record;
+    mcpserve_resumed resumed;
+    require(bench_count(BENCH_RESUMED) == settled.count);
+    for (uint32_t nth = 0; nth < settled.count; nth++) {
+        require(bench_nth(BENCH_RESUMED, nth, &record));
+        memcpy(&resumed, record.payload, sizeof resumed);
+        require(resumed.conn == settled.conns[nth] && resumed.person == answer->person);
+        if (answer->kind == BENCH_CALLER_REFUSED) require(resumed.outcome == MCPSERVE_RESUMED_REFUSED);
+        require(resumed.outcome == MCPSERVE_RESUMED_SENT || resumed.outcome == MCPSERVE_RESUMED_REFUSED);
+    }
+}
+
+static void check_nothing_left_waiting(uint16_t kind, const model_answer *answer) {
+    if (kind != BENCH_KNOWN && kind != BENCH_CALLER_REFUSED) return;
+    if (kind == BENCH_KNOWN && answer->person == 0u) return;
+    require(model_next(bench_calls(), answer, 0) == MCPSERVE_CALLS_MAX);
+}
+
+static void check_resumes(uint16_t kind, const model_answer *answer) {
+    if (kind == BENCH_TICK) require(bench_count(BENCH_RESUMED) <= 1u);
+    if (kind == BENCH_RECEIVED) require(bench_count(BENCH_RESUMED) == 0u);
+    if (kind == BENCH_KNOWN || kind == BENCH_CALLER_REFUSED) check_settled(answer);
+}
+
 static void deliver(const uint8_t *bytes, const uint8_t *rest, size_t rest_size) {
     static const uint16_t kinds[] = {BENCH_RECEIVED, BENCH_RECEIVED, BENCH_KNOWN, BENCH_CALLER_REFUSED, BENCH_TICK};
     uint16_t kind = kinds[bytes[0] % (sizeof kinds / sizeof kinds[0])];
@@ -273,14 +390,18 @@ static void deliver(const uint8_t *bytes, const uint8_t *rest, size_t rest_size)
     evtest_event event = {.kind = kind, .payload = packed, .time_us = bytes[6] < 8u ? INT64_MIN : clock_us,
                           .stored = true};
     evtest_rc result;
+    model_answer answer = {NULL, 0, 0, kind};
     if (kind == BENCH_RECEIVED) event.len = pack_http(bytes, rest, rest_size);
     if (kind == BENCH_KNOWN || kind == BENCH_CALLER_REFUSED) event.len = pack_caller(bytes, kind);
+    if (kind == BENCH_KNOWN || kind == BENCH_CALLER_REFUSED) answer = answer_of(kind);
     if (kind == BENCH_TICK) event = (evtest_event){.kind = kind, .len = sizeof tick, .payload = &tick, .time_us = clock_us};
     memcpy(&prior, bench_calls(), sizeof prior);
     result = evtest_kit_deliver(bench_kit(), &event);
     require(result == EVTEST_OK);
     check_answers();
+    check_resumes(kind, &answer);
     require(evtest_kit_fold_delivery(bench_kit(), &event) == EVTEST_OK);
+    check_nothing_left_waiting(kind, &answer);
     if (kind == BENCH_TICK) check_tick(tick.missed);
 }
 
