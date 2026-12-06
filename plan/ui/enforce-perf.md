@@ -1,23 +1,28 @@
 # Simple UI: enforcement map and performance tracking
 
-*2026-12-06 · revision 2 · planning analysis, read-only except the probes in `/data/simple-ui/plan/probes-enf/` ·
+*2026-12-06 · revision 3 · planning analysis, read-only except the probes in `/data/simple-ui/plan/probes-enf/` ·
 for the lead*
 
-**Revision 2** answers review 1 (`plan/ui/review-1.md`): M9, M10, M8, M11's text classes, the enforcement parts of
-B2, B3, B5, M1, M2, M5 and M12, and minors m1–m3, m7, m8, m10–m12. It also follows the lead's design changes:
-- a pure module `ui.paint` emits stored display-list deltas `ui.prims`; the display driver runs no layout or emit;
-- frames are paced by the driver input `ui.vsync`;
-- `ui.pointer`'s handler hit-tests and emits decision records;
-- timings go to the recorded-only kind `ui.timing`;
-- one bounds policy, `ReadZeroSkipWrite`; validation layers are built from Khronos source;
-- shipping WGSL is bin + raster only, and layout, emit, hit and check WGSL are test-only.
+**Revision 3** answers review 2 (`plan/ui/review-2.md`): N-M9 (this file enforced the revision-1 design), N-M10
+(phase A), and the minors m1, m2, m4–m8, m13 and m14. It follows `plan/ui.md` rev 2, `plan/ui/build.md` rev 2,
+`plan/ui/simple-fit.md` rev 2 (cited `sf`), and the lead's rulings for `sf` rev 3:
+- **one discrete input per `ui.input` event**; a text code point is a `ui.input` record; there is no `ui.text`;
+- `ui.paint` at `rt.started` only settles waits; it emits no `ui.show` there;
+- a region's epoch moves on **any** hit-row change (rect, clip, key, flags, visibility);
+- no periodic wake: every wake comes from paint's or `screen.clock`'s own need;
+- the ladder deadline counts only ticks with no answer at all;
+- **the driver decides nothing**: the out-of-service scene is baked data, the host's state comes from the root,
+  and each re-seal pushes a recorded-only `ui.device` record, under a cap;
+- the BI2 list has four readers (display monotonic port with the fence deadline, OS stamps, GPU timestamps,
+  JS clocks), and all of their values go only into the recorded-only `ui.timing`.
 
-What changed is listed in §7.
+Where `sf` rev 2 still says otherwise (`ui.text`, K = 8, `lib/mod/wake`, the driver's turn count), this file
+follows the rulings. Field names that only `sf` rev 3 will fix are marked **[sf3]**. The changes are listed in §7.
 
 **Tags.** **[F]** a fact, with `file:line`, a commit or the command output in the probes directory. **[P]** a
-proposal. **[U]** unverified. Paths are as follows:
+proposal. **[E]** an estimate quoted from `sf`. **[U]** unverified. Paths:
 - `shaders/…`, `research/…`, `vksc/…` are under `/data/simple-ui`;
-- `plan/…`, `tools/…`, `lib/…` are Simple's tree at wave5 `838159d6`;
+- `plan/…`, `tools/…`, `lib/…` are Simple's tree at the plan base `838159d6`; `sf`, `bd`, `ui.md` are the plan files;
 - `gate:` is `Mivr/c-rigor-gate` main at `eb59ec7a`, read through `/data/gate-wt/lane1-main` with `git show`.
 
 Mivr/rigor-c was archived on 2026-12-05 after its C moved into the gate, so new judges go into the gate.
@@ -26,26 +31,26 @@ Mivr/rigor-c was archived on 2026-12-05 after its C moved into the gate, so new 
 
 - **Most classes can be removed before the first run.**
   - The gate already owns the C-side checks: purity, static memory, RAM budget, recursion, limits, sanitizers,
-    fuzzing, complexity classes and replay oracles. The UI needs only new *settings* for them.
+    fuzzing, complexity classes and replay oracles. The UI needs only new *settings* for them, plus `symbols` rows
+    for the linked Vulkan loader (N2).
   - The gate needs ten new product-independent pieces: N1, N3, N4, N6, N7, N11, N12, N16, N17 and N18.
-  - Simple needs its own tests: N5, N8–N10, N13–N15 and N19–N22.
-- **No Vulkan check is advisory** (review M9).
+  - Simple needs its own tests: N5, N8–N10, N13–N15 and N19–N24.
+- **No check is advisory** (review-1 M9).
   - Until Simple is registered and the farm image carries Vulkan, the lead runs `tools/ui-check.sh <base>` at every
-    UI merge, as `tools/wave5-check.sh` is run today: 10 steps, about 13 minutes, a 25-minute cap (§2.6).
+    UI merge, after `tools/wave5-check.sh`, as H1's scripts are run today (§2.6).
+  - **The script is phase-staged.** It declares the steps of the current phase, and its pass line says
+    `k of k`. Phase A has 5 steps (about 3 minutes); phase D has 12 (about 14 minutes).
   - Each step moves into the gate by a stated rule.
 - **Performance gates on deterministic numbers.**
   - Instruction counts: on this host they vary by at most 6 in 29.8 M, against σ ≈ 15 % for wall time.
-  - Syncs and groups per tap, and event bytes, both counted under `simfs`.
-  - Sizes and static memory.
-  - Base and head run in **one action** on one machine (§3.5).
+  - Groups, syncs and event bytes per tap, counted under `simfs` from phase C. `sf`'s estimate is **3 groups =
+    6 fsyncs a tap** and 1 group = 2 fsyncs a frame (§3.2).
+  - Sizes and static memory. Base and head run in **one action** on one machine (§3.5).
   - Wall time, GPU, wasm/WebGPU and target-storage fsync times are tracked nightly with noise bands.
-  - Hard limits (worst GPU frame, worst CPU-raster frame, memory growth) are enforced by a release checklist script,
-    `tools/ui-release.sh`, until the gate's nightly verdict exists for Simple (§3.6).
-- **What blocks it:**
-  - tools: the plain validation layer and CBMC are missing;
-  - owner decisions: Vulkan in the farm image, cpuset delegation, unattended nightly runs on the real GPU (D7), and
-    a target-class device for eMMC/SD measurements (D8).
-
+  - Hard limits are enforced by `tools/ui-release.sh` until the gate's nightly verdict covers Simple (§3.6).
+- **What blocks it** (§5): the lead's scope edits and a named branch (phase A); `vulkan` in `system_libs` and a
+  gate pin move (phase B); the BV1, BI2, D22 and D9 rulings; the plain validation layer and CBMC; the owner's D4,
+  D7 and D8.
 ## 1. What enforces today
 
 ### 1.1 The gate **[F]**
@@ -121,7 +126,7 @@ exact result and test counts before it pushes. Fuzz: 60 targets pass `-runs=2000
 | `hyperfine` 1.19 | Works; 3.4 ms ± 0.5 ms, range 3.0–5.3 ms (30 runs) |
 | `bpftrace`, `systemd-run`, `taskset`, `chrt`, `bwrap`, `flock` | Present |
 | cpuset for user scopes | **Not delegated**: the user manager has `cpu memory pids`. `AllowedCPUs=30-31` was ignored (`Cpus_allowed_list: 0-31`) |
-| clang 22 wasm32, `/usr/lib/llvm-22/bin/wasm-ld`, node 22.23 | Native and wasm32 builds of the probe layout give the same hash `4249a815` |
+| clang 22 wasm32, `/usr/lib/llvm-22/bin/wasm-ld`, node 22.23 | Native and wasm32 builds of the probe layout give the same hash `4249a815`. With the gate's **pinned** lld the identity is also shown (`build.md` §6.1, 7,264 B, imports `[]`) |
 | naga 31 | Only `/data/simple-ui/cache/tools/bin/naga` |
 | spirv-val, spirv-dis, pcconvk, vkscpcinfo | Only in `/data/simple-ui/vksc/install/bin`. `spirv-val --target-env vulkan1.2` passes `bin_tiles.spv` |
 | `VK_LAYER_KHRONOS_validation` (plain Vulkan) | **Missing.** Only the SC layer `vksc/install/.../VkSCLayer_khronos_validation.json` exists |
@@ -145,28 +150,28 @@ exact result and test counts before it pushes. Fuzz: 60 targets pass `-runs=2000
 - **R (release):** `tools/ui-release.sh` (§3.6).
 
 Catalog ids are from `gate:docs/problem-classes/catalog.csv` (UI-01..19, A11Y-01..17, PERF-01..17, TXT-01..15)
-**[F]**.
+**[F]**. Kind names are `sf` §4's; `ui.device` and the `ui.timing` additions are **[sf3]**.
 
 ### 2.2 The map (class → mechanism → where → when)
 
 | # | Class (catalog id) | Removed or detected by | Where | When |
 |---|---|---|---|---|
-| 1 | OOM at run time, our allocations (vksc #1) | Static memory table; creates only through the startup-phase table (N2); SC emulation counts objects against the reservation (N4) | M-gate; M-ui | M |
-| 2 | Driver allocation failure mid-frame (#2, UI-05) | Nothing is created per frame (N2); the fault-injection table returns every `VK_ERROR_OUT_OF_*` from submit, acquire and present, and each must become its event (N13) | tests | M |
-| 3 | Shader compile or stall at run time (#3, UI-06) | Offline SPIR-V embedded and hash-checked; pipelines created only in the startup phase (N2); startup self-test (N14) | M-gate; M-ui | M |
+| 1 | OOM at run time, our allocations (vksc #1) | Static memory table; `vkCreate*`/`vkAllocate*` importable only by the startup module (N2); SC emulation counts objects against the reservation (N4) | M-gate; M-ui | M |
+| 2 | Driver allocation failure mid-frame (#2, UI-05) | Nothing is created per frame (N2); the fault-injection link returns every `VK_ERROR_OUT_OF_*` from submit, acquire and present, and each must become its event (N13) | tests | M |
+| 3 | Shader compile or stall at run time (#3, UI-06) | Offline SPIR-V embedded and hash-checked; pipelines created only by the startup module (N2); startup self-test (N14) | M-gate; M-ui | M |
 | 4 | Driver shader-compiler bug (#4, UI-14) | Small feature surface (N1); only bin and raster ship (W13); self-test at every boot (N14); GPU bin vs C bin on the real GPU (N5) | M; N; boot | M, N |
-| 5 | Device lost or hang (#5) | Fence timeout below the kernel watchdog. An injected `DEVICE_LOST` walks the ladder as events (N13). Retries leave through `clock.wake` with a capped count, never by re-emitting the outlet in the answer step (review M2). `ui.health` carries the BI4 predicate and its three wait tests. Worst-case frame timed (M10) | tests; N | M, N |
+| 5 | Device lost or hang (#5) | **Driver:** the fence/acquire deadline (BI2 reader 1) sits below the kernel watchdog; a timeout or `DEVICE_LOST` re-seals (rung 1) and pushes a recorded-only `ui.device`, under a cap, and decides nothing else. **`ui.paint`'s ladder:** `presented.frame ≥ awaited` closes the wait; the deadline counts only ticks with **no answer at all**; a tick that finds the wait open posts a wake; `rt.started` settles every wait (`ui.fault {UNKNOWN}`) and always posts a wake; rung 2 never re-shows in its answer step; rung 3 is the CPU path; while `DEAD` the pointer refuses activations. Tests N24, BI4 fuzz with long frame runs; worst-case frame timed (M10) | tests; N | M, N |
 | 6 | Unbounded shader loop (#6, UI-02) | W7 (constant bounds), W8 (work budget per invocation) | N1 | M (E) |
-| 7 | Out-of-bounds access (#7, MEM-01/02) | Source clamps first (W14). Then naga `ReadZeroSkipWrite` pinned (W12), `robustBufferAccess`, GPU-AV (N3). C side: ASan/UBSan, fuzz, CBMC (N11). Browsers' Tint clamps instead, so out-of-bounds behaviour differs on the web; W14 makes that unreachable | N1; M-ui | M |
-| 8 | Resource leaks (#8, MEM-16) | Destroy and free only in the shutdown-phase table (N2); live objects at `vkDestroyDevice` fail (N3); the SC ICD counts objects | M-ui | M |
-| 9 | Swapchain or present errors, resize after the seal (#9; review M4) | A fixed-size window (min = max size hints) with letterboxing, **or** a named re-seal rung that re-runs startup steps 8–11 with its own N2 table and test. The lead picks one; N2 and N13 cover either | tests; N2 | M |
-| 10 | Float differences across GPUs (#10, UI-14) | No float in logic WGSL (W6). Pixels: until coverage is integer, the pinned CPU rasteriser is the only pixel check (review m11); then C = GPU pixels | N1; tests | M |
+| 7 | Out-of-bounds access (#7, MEM-01/02) | Source clamps first (W14). Then naga `ReadZeroSkipWrite` pinned (W12), `robustBufferAccess`, GPU-AV (N3). C side: ASan/UBSan, fuzz, CBMC (N11). Tint clamps on the web; W14 makes that unreachable | N1; M-ui | M |
+| 8 | Resource leaks (#8, MEM-16) | `vkDestroy*`/`vkFree*` importable only by the shutdown module (N2); live objects at `vkDestroyDevice` fail (N3); the SC ICD counts objects | M-ui | M |
+| 9 | Swapchain or present errors, resize (#9; review-1 M4) | **Both, not either:** a fixed-size X11 window (min = max) and a full-screen till at a designed size, where `ui.paint` maps any other size to `ui.surface {LETTERBOX}`; a later resize goes through rung 1. Rung 1 is one re-seal module (startup steps 8–11) with its own N2 row and N13 tests, the R5 exception. Each re-seal pushes `ui.device {reason}` (recorded only, capped); the driver pushes at most one `ui.surface_seen` a refresh | tests; N2 | M |
+| 10 | Float differences across GPUs (#10, UI-14) | No float in logic WGSL (W6). Pixels: until coverage is integer, the pinned CPU rasteriser is the only pixel check; then C = GPU pixels | N1; tests | M |
 | 11 | Nondeterministic ordering (#11) | W1–W3; every scene runs twice with equal bytes | N1; tests | M |
 | 12 | Synchronisation hazards (#12) | Command buffers recorded once; sync validation on that fixed stream; any message fails (N3) | M-ui | M |
-| 13 | Font and glyph failures (#13, UI-15, TXT-12) | Font baked as `const` data covering **Latin + Cyrillic** (review M11); a generated test draws every glyph and the missing-glyph path; N8 sweeps `bg` with real menu names | tests | M |
+| 13 | Font and glyph failures (#13, UI-15, TXT-12) | Atlas generated from DejaVu Sans Mono, Latin + Cyrillic + U+FFFD (`sf` §4.3); a generated test draws every glyph and the missing-glyph path; N8 sweeps `bg` with real menu names | tests | M |
 | 14 | Layout cycles, runaway trees (#14) | `parent < index` by construction; CBMC for bounded trees (N11); fuzz | M-gate; N11 | M, N |
-| 15 | Input races (#15, UI-08) | Input is a logged batch. `ui.pointer`'s **handler** hit-tests and emits decision records (`ui.pressed`, `ui.focused`, `ui.caret`, `ui.scrolled`, `ui.text`); its fold folds only those (AE1). Replay (N10) | tests | M |
-| 16 | Clock read outside the list (TIM; review B5) | `symbols` rows: the clock port is importable only by the clock driver and by the readers on the BI2 list, once the lead rules on that list (display monotonic for `ui.vsync`, OS input stamps, GPU timestamps as a device clock). Pure UI modules import no clock; animation uses `ui.vsync`'s stamped time. All readers use the replaceable port, so `hostsim` gives deterministic `ui.timing` | M-gate (G2 rows); M-ui (meanwhile, an `nm` check in step 3) | M |
+| 15 | Input races (#15, UI-08; review-2 N-B1, N-M4) | **One discrete input per `ui.input` event** (down, up, key, or one text code point; moves coalesce), so a step holds at most one activation and each handler sees the folds of the input before it. `ui.pointer`'s handler decides and emits `ui.press`, `ui.focus`, `ui.caret`, `ui.scroll`, `ui.edit`, `ui.activate`, `ui.stale`, `ui.input_refused`; folds only fold (AE1). Text and keys share one ordered stream. Tests N22: two pays in one refresh → one sale; "+1" twice → +2; "5" then Enter → 5 tendered | tests | M |
+| 16 | Clock read outside the list (TIM; BI2) | The four BI2 readers, and only they: (1) the display half's monotonic port, for diagnostics and the fence deadline; (2) OS event stamps; (3) GPU timestamps, nightly only; (4) JS clocks, behind `simple_port`. Values go only to `ui.timing` (recorded only). Enforced by `symbols` rows and source rules (N2), a plan test that no handler or fold names `ui.timing` or `ui.device` (N21), no time field in `ui.input` or `ui.presented`, and the JS lint (N18). No node field depends on time (no animation in v1) | M-gate; M-ui step `syms` | M |
 | 17 | Missing feature or wrong driver (#17) | The feature checklist is generated from the reservation table; a miss is a startup event; lavapipe and SC emulation run the checklist | M-ui | M |
 | 18 | Driver update changes behaviour (#18, HW-24) | Self-test goldens at boot; the driver id and version are on every self-test and perf record; nightly diff | boot; N | N |
 | 19 | Token violations (L0) | Typed C API with token enums; gate `magic-literal` (O2b, #269); W9 for WGSL; check bit `token` | compile; M-gate; N1; N7 | E, M |
@@ -174,29 +179,32 @@ Catalog ids are from `gate:docs/problem-classes/catalog.csv` (UI-01..19, A11Y-01
 | 21 | Containment, viewport, overlap, uneven, empty (L1, UI-11) | `lib/ui/check` in debug builds (E); the gate's `ui` judge with gate-owned thresholds (N7) | E; N7 | E, M |
 | 22 | Contrast (A11Y-03) | Integer contrast table against the **composited** background; swept over themes | N7 | E, M |
 | 23 | Tap size (A11Y-04) | Gate-owned minimum, 44×44 px at scale 1 | N7 | E, M |
-| 24 | Text overflow, translated text (UI-16, TXT-14) | `text-overflow` over the locale × data sweeps (N8) | N7, N8 | M |
+| 24 | Text overflow, translated text (UI-16, TXT-14) | `text-overflow` over the locale × data sweeps (N8); truncation at a code point with "…" sets the overflow flag | N7, N8 | M |
 | 25 | Focus order, focus indicator (A11Y-07/08) | Reading order unless a gate-reviewed override; a visible focus state; the Tab walk (N15) | N7; tests | M |
 | 26 | No accessibility tree, missing name (A11Y-01/02) | The table exports role, name and state; a name is required on every interactive node | N7 | M |
-| 27 | Nondeterministic frame | Same state gives the same `ui.prims` bytes, run twice and in a fresh process | tests | M |
-| 28 | Replay mismatch | Verifying replay re-runs `ui.paint` and `ui.pointer` and compares their outputs with the stored `ui.prims` and decision records. `ui.presented` carries `dlist_digest`, compared against the folded display list (N10) | tests (gate `oracle` shape) | M |
-| 29 | Shader/C divergence | Shipping path: GPU bin vs C bin, tile lists byte-equal. The test-only WGSL layout/emit/hit/check stay as a bulk differential against the C (N5) | M-ui (lavapipe); N (real GPU) | M, N |
+| 27 | Nondeterministic frame | Same table gives the same `ui.prims`, `ui.hits`, `ui.glyphs`, `ui.regions` bytes, run twice and in a fresh process | tests | M |
+| 28 | Replay mismatch | Verifying replay re-runs `screen.view`, `ui.paint` and `ui.pointer` and compares their outputs with the stored records; each `ui.presented.dlist_digest` equals the folded `ui.dlist`'s digest (N10) | tests (gate `oracle` shape) | M |
+| 29 | Shader/C divergence | Shipping path: GPU bin vs C bin, tile lists byte-equal. The test-only WGSL layout/emit/hit/check stay a bulk differential against the C (N5) | M-ui (lavapipe); N (real GPU) | M, N |
 | 30 | Validation-layer messages | Core + sync + GPU-AV + thread safety + live objects; any message fails (N3) | M-ui | M |
 | 31 | SC rule breaks | SC variant: SC layer + `pcconvk` + Emulation ICD on lavapipe; any fault or message fails (N4) | M-ui | M |
-| 32 | wasm vs native divergence | The same vectors through `c_wasm` (node) and native give equal bytes (N12). The browser runs the same C `ui.paint` in wasm and only bin + raster on WebGPU; `mapAsync` read-back exists only in tests (review m9) | M-ui → M-gate | M |
+| 32 | wasm vs native divergence; wasm reaching outside | Equal bytes in node and native (N12, identity with the pinned lld shown in `bd` §6.1). Pure modules import nothing; the app module imports exactly the `simple_port` table (`--expect-import`), and only the web root declares `import_module` (source rule) | M-ui → M-gate | M |
 | 33 | Perf regression (PERF-12, UI-04, UI-12) | §3: instruction delta in one action, signed budgets, complexity classes | M-ui → M-gate | M; N tracked |
-| 34 | Memory growth (MEM-16) | `mutable-data`, `ram-over-budget`; the device memory total is a generated constant checked by `_Static_assert`; soak: VmHWM flat, object counts flat; JS heap flat on the web | M-gate; N; R | M, N, R |
+| 34 | Memory growth (MEM-16) | `mutable-data`, `ram-over-budget`; Vulkan structs in the root's static block (`vkdrv`); the device memory total is a generated constant checked by `_Static_assert`; soak: VmHWM and object counts flat; JS heap flat on the web | M-gate; N; R | M, N, R |
 | 35 | Slow start (UI-19, PERF-11) | Startup instructions gated; device and pipeline wall time tracked | M; N | M, N |
-| 36 | Input-to-display latency (UI-07, UI-17) | Groups per tap gated (M13); fsync time on the target storage (M14) and present latency (M5) tracked | M; N | M, N |
+| 36 | Input-to-display latency (UI-07, UI-17) | Groups per tap gated (M13); fsync time on the target storage (M14) and `input_to_present_max_us` from `ui.timing` (M5) tracked | M; N | M, N |
 | 37 | Flashing and motion (A11Y-10) | Over a replayed session, luminance flips per second per region ≤ 3 | tests | M (later) |
 | 38 | Aesthetic regressions (L7, L8) | Vision judge with a checklist, on a sample; owner review | outside the gate | sampled |
-| 39 | **Screen freezes when the host stops** (review M8) | The display driver owns a constant **out-of-service scene**, drawn by the CPU raster. It is drawn when the loop reports a stopped host (`LOW_SPACE`, `FULL`, the refusal limit, `POISONED`, closed) for N turns. While it shows, taps are dropped and counted, not queued. One test per cause (N19) | tests | M |
-| 40 | **Invalid UTF-8** (TXT-02) | The `ui.table` fold validates every string. A bad sequence becomes U+FFFD and sets check bit `bad-text`; a fuzz target feeds raw bytes to the fold (N20) | tests; M-gate `fuzz` | M |
-| 41 | **Keyboard layouts** (TXT-01, INP) | The input driver maps XKB keysym → UTF-8 and stores the result, so replay never re-maps. A table test covers us, bg phonetic, bg BDS, dead keys and compose; unmapped keysyms are counted (N20) | tests | M |
-| 42 | **Stale taps** (UI-08) | The input batch carries the number of the last presented frame. The pointer's handler hit-tests against the regions as of that frame; if the target's region epoch moved since, it emits `ui.stale` and no activate. Tests change the table between present and tap (N22) | tests | M |
-| 43 | **Two frames in one step** (review B2) | By construction: only `ui.paint` emits `ui.prims`, it handles only `ui.vsync`, and the vsync input is `most = 1` per step. The `ui.table` fold assigns frame numbers. A test over the evplan cascade graph pins "`ui.prims` reachable only from `ui.vsync`, once" (N21); later the gate `events` judge (G5) | tests → M-gate | M |
-| 44 | **Step bound overflow** (review B3) | The input driver closes a batch after each up and each activating key, so `ui.activate` is `most = 1`. `evplan_step_bound` figures for every Till start kind are pinned by a test, under `EV_MAX_STEP_BYTES` and the system's `step_bytes` (N21); later G5 `step-budget-exceeded` | tests → M-gate | M |
-| 45 | **Hit and paint disagree** (review M1) | `ui.table` holds the viewport, scale and tracks, and any change moves `cover_frame`. The digest is over a canonical form. A test checks the pointer's rects equal `ui.paint`'s rects for every frame of S1–S5 (N22) | tests | M |
-| 46 | **JS driver failures** (review M12) | WebGPU, OPFS, input and scheduler drivers run under node against fakes, from a recorded script; any uncaught exception, rejected promise or `onuncapturederror` fails; JS size capped (N18) | M-ui → M-gate | M |
+| 39 | Screen freezes when the host stops (review-1 M8, review-2 N-M5) | **The driver decides nothing.** The scene is baked data (a prim list generated into the composition root, hash-pinned); the trigger is the host's own state as the root reports it (`EVHOST_LOW_SPACE`, `POISONED`, closed), with no turn count in the driver. Taps on a stopped host are dropped and **counted**, an explicit exception to host.md D22. Recovery is the next `ui.show {full}`. Tests N19; the driver holds no string or colour literal (O2b) | tests | M |
+| 40 | Invalid UTF-8 (TXT-02) | `lib/ui/text` decodes with replacement (maximal subpart → U+FFFD). `ui.pointer` turns a text code point into `ui.edit` text and refuses surrogates and values above U+10FFFF as U+FFFD, so stored edits are valid; `screen.view` decodes mirrored facts the same way. Fuzz: every byte string decodes to valid UTF-8 (N20) | tests; M-gate `fuzz` | M |
+| 41 | Keyboard layouts (TXT-01, INP) | The OS layout makes the code points (X11 `XLookupString`/xkbcommon, `beforeinput` on the web); the driver passes them verbatim in `ui.input`, so replay never re-maps; the module decides (insert, or refuse non-digits). Recorded OS-event tests for us, bg phonetic, bg BDS, dead keys (N20) | tests | M |
+| 42 | Stale taps (UI-08; review-2 N-M2) | The batch is stamped with the **oldest frame that may be on screen**. A region's epoch (in `ui.dlist`) moves on any change of a hit row in it (rect, clip, key, flags, visibility), not on prims; `cover_frame` moves when a region is added, removed or reordered, or on `ui.surface`/`ui.tracks`. A hit is exact only when `f ≥ cover_frame` and `epoch[r] ≤ f`; else `ui.stale`. Tests N22: category switch (same rects, new keys) → the tap on the old key is refused; a press highlight does not make its own up stale | tests | M |
+| 43 | Two frames in one step (review-1 B2, review-2 N-M1) | By construction: `screen.view`'s `ui.vsync` handler is the only emitter of table deltas and `ui.table_set`; `ui.paint`'s `ui.table_set` handler is the only emitter of `ui.show` and the slot deltas; paint's `rt.started` handler only settles waits (and marks the next show `full`). The `ui.dlist` fold numbers frames, and a skipped number raises a saturating fault counter in the part, not a refusal. N21 pins the graph | tests → M-gate (G5) | M |
+| 44 | Step bound overflow (review-1 B3) | One discrete input per `ui.input` event, so one activation per step. Delta kinds' `most` equals the events of a full table (nodes 7, strings 2, tracks 1, table_set 1; prims 9, hits 2, glyphs 2, regions 1, show 1). Bounds pinned: `C(ui.vsync)` = 1,475,352 B, `C(ui.table_set)` = 852,672 B **[E `sf` §2.5]**, plus `C(rt.started)` and `C(ui.input)` with **every** handler of `ui.activate` (`bill.lines`, `bill.pay`, `screen.nav`), all ≤ the till's `step_bytes` ≤ `EV_MAX_STEP_BYTES` (N21) | tests → M-gate (G5) | M |
+| 45 | Hit and paint disagree (review-1 M1) | One layout: the pointer reads the hit rows `ui.paint` wrote, which are the rects the driver drew. Viewport, scale, tracks and epoch are in `ui.table`; region epochs and `cover_frame` in `ui.dlist`. Digests over canonical encodings, one `lib/ui/digest`. Tests: hit rows = `lib/ui/layout` rects for every frame; module digest = hostsim driver digest for every frame (N22, N10) | tests | M |
+| 46 | JS driver failures (review-1 M12) | Node with fakes from recorded scripts (N18), then headless Chrome replay with scripted clocks (N23); any uncaught exception, rejection, `uncapturederror`, error scope or `device.lost` fails; JS capped at 1,200 lines, 400 a file | M-ui → M-gate | M |
+| 47 | **Browser log taken as durable** (review-2 N-M6) | D9: the browser build is a test and demo target. Its composition routes no `till.sale_closed` and refuses to start as a till; a test reads the web composition's routing table | tests | M |
+| 48 | **A changed fact never repainted** (review-2 m7) | Static plan test: every kind folded by a selector `screen.view` reads (`till.bill`, `till.menu`, `ui.interact`, `ui.table`) has a handler that posts `ui.frame_wanted` (N21) | tests | M |
+| 49 | **Inbox flooded by unsolicited vsyncs** (review-2 m14) | The driver pushes `ui.vsync` only after a `ui.frame_wanted` and only when the previous `ui.show` was delivered; a long drag over a stalled commit leaves at most one vsync queued (N19). `inbox_inputs` is sized in entries a refresh | tests | M |
 
 Not removable, accepted: pixel differences across GPUs while coverage is float (`REPORT.md:70`); compiler bugs
 on inputs no test covers.
@@ -211,7 +219,7 @@ The rule `c_shader` compiles WGSL with a pinned naga (sha256), emits one SPIR-V 
 | W1 | `atomic<…>` and every `atomic*` builtin |
 | W2 | `var<workgroup>`, `workgroupBarrier`, `storageBarrier`, `textureBarrier`, `workgroupUniformLoad` |
 | W3 | subgroup and quad builtins; any `enable` |
-| W4 | any texture or sampler type or builtin (font and icons are `const` arrays) |
+| W4 | any texture or sampler type or builtin (the atlas is a storage buffer, `bd` §4) |
 | W5 | `dpdx*`, `dpdy*`, `fwidth*` |
 | W6 | `f16`/`f32` in a module tagged logic (bin; test-only layout, emit, check, hit); in SPIR-V, an `OpTypeFloat` (none in 8/8 logic modules today) |
 | W7 | `loop`, `while`; a `for` other than `for (var i = <expr>; i < <C>; i++ \| i += 1u)` with C a module-scope integer `const`; the loop variable assigned in the body |
@@ -219,8 +227,8 @@ The rule `c_shader` compiles WGSL with a pinned naga (sha256), emits one SPIR-V 
 | W9 | a numeric literal other than 0, 1, −1 outside the generated `const` tables; a colour outside the palette table |
 | W10, W11 | a binding, struct, group, access or workgroup size not in the generated interface table; push constants; dynamic offsets |
 | W12 | SPIR-V version > 1.5; a capability outside {`Shader`}; an extension outside {`SPV_KHR_storage_buffer_storage_class`}; `OpAtomic*`, `OpControlBarrier`, `OpMemoryBarrier`, `OpGroupNonUniform*`, `OpImage*`, `OpSampledImage`, `OpDPd*`, `OpFwidth*`; a size above budget; a bounds policy other than `ReadZeroSkipWrite` |
-| W13 | the shipping pipeline table naming an entry other than `bin_tiles`, `summarise_bins`, `fullscreen_vertex`, `shade_pixel`. Test-only modules are built and linted the same way but cannot enter the shipping table |
-| W14 | a storage-buffer index that is neither a loop variable bounded by that buffer's capacity constant nor the result of the clamp helper. This makes the bounds policy, and Tint's clamping on the web, unreachable |
+| W13 | the shipping pipeline table naming an entry other than `bin_tiles`, `summarise_bins`, `fullscreen_vertex`, `shade_pixel`. `ship = False` modules are linted the same way but are refused as a dependency of a `c_binary` or `web_bundle` (`bd` §4) |
+| W14 | a storage-buffer index that is neither a loop variable bounded by that buffer's capacity constant nor the result of the clamp helper |
 
 Each module's sha256 goes into an append-only shader catalog lock (G3's shape). The judge reads the WGSL text and
 `spirv-dis` output with no GPU, so it is cacheable on RE. There is one canary per rule.
@@ -229,26 +237,28 @@ Each module's sha256 goes into an append-only shader catalog lock (G3's shape). 
 
 | Check | What it does | Owner |
 |---|---|---|
-| **N2** phase-typed Vulkan tables (review M5) | The renderer reaches Vulkan through `dlopen`, so no `vk*` symbol is imported and `symbols` cannot see the calls. The calls are split into **one function-table type per phase**: <br>• startup: create, allocate, bind, record; <br>• frame: only `vkWaitForFences`, `vkResetFences`, `vkAcquireNextImageKHR`, `vkQueueSubmit`, `vkQueuePresentKHR`, `vkGetQueryPoolResults`; <br>• re-seal (only if #9 picks it); <br>• shutdown: destroy, free. <br>The frame module receives only the frame table, so it cannot name a create function. Two gate rows back this: <br>• `symbols` allows `dlopen`/`dlsym` only in the loader module; <br>• a source rule: a table type's members are used only by the modules its policy row names. <br>Also: `dl` (or a gate-pinned loader stub) goes on the G list (`gate:docs/product-checks.md:199-201`). Property structs go in static or caller storage (`-Wframe-larger-than=512`). A non-NULL `pAllocator` is recorded by N13 | gate (rows, source rule), Simple (tables) |
+| **N2** Vulkan and clock `symbols` rows (review-1 M5) | The loader is **linked** (`-lvulkan`; `bd` §7.1 probe: `U vkEnumerateInstanceVersion`, `NEEDED libvulkan.so.1` **[F]**), so the existing `symbols` judge sees every `vk*` import. Rows per module of `lib/io/vkdev`: <br>• startup: `vkCreate*`, `vkAllocate*`, `vkBind*`, recording, and `vkGetDeviceProcAddr`, which fills one extension struct per phase; <br>• frame: `vkWaitForFences`, `vkResetFences`, `vkAcquireNextImageKHR`, `vkQueueSubmit`, `vkQueuePresentKHR`; <br>• re-seal (rung 1, startup steps 8–11 only): the swapchain create and destroy calls; <br>• timing (linked into the nightly perf binary only): `vkCmdWriteTimestamp`, `vkGetQueryPoolResults`, calibrated timestamps; <br>• shutdown: `vkDestroy*`, `vkFree*`. <br>A `vk*` anywhere else is a `denied-symbol`. `dlopen`, `dlsym` and `dlvsym` are denied everywhere. Clock rows: `clock_gettime`, `gettimeofday`, `time`, `timespec_get` only in the root's port implementations. Source rules: `ports_clock_t` calls only in `lib/drv/clock` and `lib/drv/display`; `#include <vulkan/…>` only under `lib/io/vkdev` (so `pipetab` lives there, review-2 N-M10). Vulkan structs in the root's static block (`-Wframe-larger-than=512`, `bd` §7.1 **[F]**). Needs `vulkan` in `system_libs` (gate) | gate (rows, rules), Simple (modules) |
 | **N3** `c_vk_test` | Runs a test under pinned lavapipe and a Vulkan-ValidationLayers build **from Khronos source** at a pinned tag: core, sync, GPU-AV and thread safety on; best practices off. `VK_ICD_FILENAMES` is pinned to `lvp_icd.json`, and any other adapter is refused. Any message at warning or above, or a live object at `vkDestroyDevice`, fails. One clean sync run covers every frame, because the command buffers never change | gate |
-| **N4** `c_vksc_test` | The SC seam build. `pcconvk` turns the JSON from `VK_LAYER_KHRONOS_json_gen` (VulkanSC-pcutil, already built in `vksc/`) into the cache. The Emulation ICD runs with `VKSC_EMU_VK_ICD_FILENAMES` pinned and the SC layer on. Any message, reservation fault or `vkGetFaultData` record fails | gate |
-| **N5** C vs GPU bytes | Shipping: the GPU bin output equals the C bin (tile counts, overflow flags, entries, summary) for the display lists of S1–S5, 201 widths and 1,000 fuzz scenes. Test-only: WGSL layout, emit, hit and check outputs equal the C modules on the same set. The first difference names the buffer, the index and the node. lavapipe at merge; the real GPU nightly | Simple |
-| **N6** cap-fill generator | `ui_caps.h` (`CAP(name, value, overflow_kind)`) generates the WGSL `const`s, the reservation counts, and two tests per row: at `value` and at `value + 1`. The `+ 1` test checks the designed overflow, with its counter equal to the excess. Rows: nodes, prims per node, depth, tracks, track lists, text bytes, tile list, input records per batch, viewport, `ui.prims` per frame | gate (generator), Simple (table) |
-| **N7** frame invariants | Simple's `lib/ui/check` runs in debug builds and in `ui check`. Independently, the gate's `ui` judge reads `ui-facts/1` from a gate-held driver (`c_ui_facts`, the `c_perf` pattern) that links `ui.paint`'s layout, with screens, variants and thresholds in the gate-owned `ui-policy.toml` (tap 44 px; contrast 4.5:1, or 3:1 for large text; token sets). Bits: the 8 prototype bits plus `offscreen`, `uneven`, `focus-order`, `name-missing`, `focus-indicator` and `bad-text`. Findings are baselinable, shrink-only | Simple (library), gate (judge) |
-| **N8** sweeps | Widths 320..2048 × heights {600, 800, 1280} × scales {1, 2, 3} × locales {bg, en, longest pseudo-locale} × 1,000 data seeds from catalog ranges (Money's real menu names included). At merge: every width at scale 1 + 100 seeds; nightly: everything | Simple |
-| **N9** metamorphic | (a) Appending a node never moves an earlier rect. (b) Translating the origin translates every rect. (c) A text change moves no rect. (d) Layout is idempotent. (e) Removing a subtree changes nothing outside it. (f) Splitting an input batch with `hit_state` carried gives the same decisions. All also run inside the fuzz target as oracles | Simple |
-| **N10** replay | Verifying replay of the committed sessions: `ui.paint`'s and `ui.pointer`'s re-run outputs must equal the stored `ui.prims` and decision records, and each `ui.presented.dlist_digest` must equal the folded display list's digest. The first difference names the causing input. The gate binds the logs' sha256s, half of them hidden (`--oracle` shape) | Simple (test), gate (binding) |
-| **N11** CBMC | Rule `c_proof`; one harness each for layout, hit, check, paint and the bin twin. Bounds: N = 8 nodes, depth ≤ 4, tracks ≤ 4 at merge; larger nightly. It proves no UB, termination, rects inside the parent's clip, no `NODE_BAD_ORDER` when `parent < index`, and a hit inside the hovered rect | gate (rule, CBMC pin), Simple (harnesses) |
-| **N12** wasm equal | `c_wasm_equal(module, vectors)`: the native binary and `c_wasm` under a pinned node give equal bytes. The probe passed only with the host's `wasm-ld-22`; identity with the gate's pinned lld must be re-shown through Buck2 (review m8) | gate |
-| **N13** fault-injection table | Each phase table can be replaced by a scripted one. For every frame-loop call × every `VkResult` the spec lists for it (from `vk.xml`): the mapped event and the next ladder rung. It also records a non-NULL `pAllocator` and any call after the seal | Simple (kit), gate (ids) |
-| **N14** startup self-test | Each boot, before input: a full-capacity display list is binned and rastered. Bin buffers are compared with C golden hashes, and the frame is timed against the budget and the fence timeout. The result is an event with the driver id; a mismatch refuses GPU mode | Simple (run time) |
-| **N15** focus walk | Tab and Shift-Tab over every screen: each focusable node is reached exactly once, in reading order; focus visibly changes prims; no focus lands off-screen without a scroll | Simple |
+| **N4** `c_vksc_test` | The SC seam build links `libvulkansc.so` (test-only). `pcconvk` turns `pipetab_json`'s output into the cache; the plain build's `json_gen` output is diffed against it nightly. The Emulation ICD runs with `VKSC_EMU_VK_ICD_FILENAMES` pinned and the SC layer on. Any message, reservation fault or `vkGetFaultData` record fails | gate |
+| **N5** C vs GPU bytes | Shipping: the GPU bin output equals the C bin (tile counts, overflow flags, entries, summary) for the display lists of the V and S workloads, 201 widths and 1,000 fuzz scenes. Test-only: WGSL layout, emit, hit and check outputs equal the C modules on the same set. Dirty-slot upload ≡ full upload. lavapipe at merge; the real GPU nightly | Simple |
+| **N6** cap-fill generator | `ui_caps.h` (`CAP(name, value, overflow_kind)`) generates the WGSL `const`s, the reservation counts and two tests per row, at `value` and `value + 1`. Rows: nodes, prims per node, glyphs, text bytes, tracks, regions, tile list, coalesced moves per input, viewport sizes, events per full table | gate (generator), Simple (table) |
+| **N7** frame invariants | `lib/ui/check` in debug builds and `ui check`. The gate's `ui` judge reads `ui-facts/1` from a gate-held driver (`c_ui_facts`) that links `lib/ui/layout`, with screens and thresholds in the gate-owned `ui-policy.toml` (tap 44 px; contrast 4.5:1, 3:1 large; token sets). Bits: the prototype's 8 plus `offscreen`, `uneven`, `focus-order`, `name-missing`, `focus-indicator`, `bad-text`, `overflow`. Baselinable, shrink-only | Simple (library), gate (judge) |
+| **N8** sweeps | Widths 320..2048 × heights {600, 800, 1280} × scales {1, 2, 3} × locales {bg, en, longest pseudo-locale} × 1,000 data seeds (Money's real menu names included). At merge: every width at scale 1 + 100 seeds; nightly: everything | Simple |
+| **N9** metamorphic | (a) Appending a node never moves an earlier rect. (b) Translating the origin translates every rect. (c) A text change moves no rect. (d) Layout is idempotent. (e) Removing a subtree changes nothing outside it. (f) The decisions of an input sequence do not depend on how its events fall into refreshes while the table does not change. Also run inside the fuzz targets | Simple |
+| **N10** replay | Verifying replay of committed sessions: the re-run outputs of `screen.view`, `ui.paint` and `ui.pointer` equal the stored records; each `ui.presented.dlist_digest` equals the folded digest; for every frame the module's digest equals the hostsim driver's. The first difference names the causing input. The gate binds the logs' sha256s, half hidden (`--oracle` shape) | Simple (test), gate (binding) |
+| **N11** CBMC | Rule `c_proof`; harnesses for layout, hit, check, emit, text decode and the bin twin. Bounds: N = 8 nodes, depth ≤ 4, tracks ≤ 4 at merge; larger nightly. Proves no UB, termination, rects inside the parent's clip, valid UTF-8 out, and a hit inside its rect | gate (rule, CBMC pin), Simple (harnesses) |
+| **N12** wasm equal and imports | `c_wasm_equal(module, vectors)`: native and `c_wasm` (pinned lld) under a pinned node give equal bytes. The export reader's `--expect-import`: pure modules import nothing; the app module's import section equals the `simple_port` table exactly (the kfs ops as `ports_kfs_ops_t` has them, review-2 m3). Source rule: `__attribute__((import_module…))` only in the web root's files | gate |
+| **N13** fault injection | A test `c_library` defines the frame, re-seal and shutdown calls; object symbols win over the shared loader at link time, so production has no table (`bd` §7.1). For every call × every `VkResult` it may return (from `vk.xml`): the next ladder rung and the recorded `ui.device`; also a non-NULL `pAllocator` and any create after the seal | Simple (kit), gate (ids) |
+| **N14** startup self-test | Each boot, before input: a full-capacity display list is binned and rastered, bin buffers compared with C golden hashes, the frame timed against the budget and the fence deadline. The result is a recorded event with the driver id; a mismatch refuses GPU mode | Simple (run time) |
+| **N15** focus walk | Tab and Shift-Tab over every screen: each focusable node once, in reading order; focus visibly changes prims; no focus off-screen without a scroll | Simple |
 | **N16, N17** | Perf delta and budgets, size budgets (§3.5) | gate |
-| **N18** `js_driver_test` | Runs the web drivers under a pinned node, with fake WebGPU, OPFS and scheduler, from a recorded script. Any uncaught exception, rejected promise, `onuncapturederror` or error-scope result fails. Size cap per driver; banned-API lint | gate (rule), Simple (fakes, scripts) |
-| **N19** out-of-service tests | For each stop cause (`LOW_SPACE`, `FULL`, refusal limit, `POISONED`, closed), the simulated loop reports it for N turns. The CPU raster must show the constant scene, with taps dropped and counted. The scene's frame is within M15's out-of-service budget | Simple |
-| **N20** text input tests | UTF-8 fold validation (valid, truncated, overlong, surrogate, > U+10FFFF), plus a fuzz target over the strings part; XKB table tests (#41) | Simple |
-| **N21** cascade tests | Over the evplan graph of every Till start kind: `ui.prims` is reachable only from `ui.vsync`, once; every emitter of `ui.activate` and of the paint trigger has `most = 1`; `evplan_step_bound` ≤ `step_bytes` ≤ `EV_MAX_STEP_BYTES`, with the figures pinned | Simple → gate G5 |
-| **N22** hit/paint tests | Pointer rects = `ui.paint` rects for every frame of S1–S5; stale-tap sessions (#42) | Simple |
+| **N18** `js_driver_test` | The web drivers under a pinned node with fake WebGPU, OPFS sync handles and clock, from recorded scripts (`bd` §6.6.1). Any uncaught exception, rejection or GPU error fails. Lint: no `eval`, `Function`, `innerHTML`, `import()`; `fetch` only in the network driver; timers only in the scheduler; `performance`, `Date`, rAF and event `timeStamp` only in the port and input files. Size cap | gate (rule), Simple (fakes, scripts) |
+| **N19** driver tests | With the fake display (hostsim): for each host state the root reports, the baked scene shows, its bytes match the pinned hash, taps are counted and nothing is pushed; recovery by the next `ui.show {full}`; re-seals push `ui.device` and stop at the cap; a vsync only after a want and only when the previous show was delivered (#49); at most one `ui.surface_seen` a refresh | Simple |
+| **N20** text tests | `lib/ui/text` vectors (valid, truncated, overlong, surrogate, > U+10FFFF) and fuzz; `ui.edit` always valid; recorded OS-event layouts (#41); Cyrillic scenes in C only (the prototype is ASCII) | Simple |
+| **N21** plan-graph tests | Over the evplan cascade of every Till start kind: <br>• `ui.show` and the slot deltas only from `ui.paint`'s `ui.table_set` handler, table deltas and `ui.table_set` only from `screen.view`'s `ui.vsync` handler; <br>• `ui.paint`'s `rt.started` handler emits no `ui.show`; any step holds at most one `ui.show`; <br>• `ui.activate` at most once per `ui.input` step; `most` per delta kind as in #44; <br>• `evplan_step_bound` pinned for every start kind (#44), with every `ui.activate` handler; <br>• no handler or fold row names `ui.timing` or `ui.device`; <br>• `clock.wake` is emitted only by `ui.paint`'s waits and `screen.clock`; no periodic wake (BQ3, review-2 N-M8); <br>• the wanted-frame coverage of #48 | Simple → gate G5 |
+| **N22** pointer tests | Stale taps (#42): category switch with equal rects; a modal just closed; a double tap while the bill grows counts twice; the press highlight. Sequencing (#15): two pays in one refresh → one sale; "+1" twice → +2; text, Backspace and Enter interleaved in one refresh. While `DEAD`, activations get `ui.input_refused` | Simple |
+| **N23** Chrome replay | The real bundle in headless Chrome (SwiftShader WebGPU, real OPFS) replays one recorded input log with **scripted clocks**: `simple_port`'s `wall_ns` and `monotonic_ns` return each step's recorded stamp, refresh points come from the script, not rAF, and `ui.timing` carries the recorded values. Then the OPFS `raw.log` sha256 and every `ui.presented` digest equal native's, two runs give equal pixels, and there is no GPU or JS error. Forced device loss and a missing adapter must reach the CPU path as events (review-2 m4) | Simple (test), gate (rule later) |
+| **N24** ladder tests | host.md's three wait tests; `a_mismatch_never_reshows_in_its_answer_step`; `a_drag_longer_than_the_deadline_faults_nothing` (answers lagging 1–2 frames close the wait); a tick that finds the wait open posts a wake; `rt.started` posts a wake; `DEAD` refuses activations; fuzz of `wait_open ⇒ wake_pending` on dense and sparse ticks with long frame runs | Simple |
 
 ### 2.5 Which side owns what **[P]**
 
@@ -258,57 +268,81 @@ Generic checks go to the gate, product-shaped ones to Simple. Every Simple test 
 | Gate (product-independent) | Simple (product-specific) |
 |---|---|
 | N1 `shaders` + `c_shader`, pinned naga and spirv-tools | WGSL, the generated tables, the shader lock |
-| N2 rows and the table-member source rule; `dl` or a loader stub | the phase tables, the policy rows' values |
+| N2: `vulkan` in `system_libs`; the `symbols` rows and two source rules | the `lib/io/vkdev` module split |
 | N3, N4 rules, with pinned Mesa, layers and the SC stack | the renderer, the reservation table |
 | N6 generator; N7 judge, `ui-facts/1`, `c_ui_facts`, `ui-policy.toml` | `ui_caps.h`; `lib/ui/check`; screens and variants |
-| N11 `c_proof` + CBMC; N12 `c_wasm_equal` + node; N18 `js_driver_test` | harnesses, vectors, fakes, scripts |
-| N16 `perf-delta`, budgets; N17 sizes | workloads S1–S6; budget values |
-| G5 `events` (later) takes N21's rules | N5, N8–N10, N13–N15, N19–N22 as tests |
+| N11 `c_proof` + CBMC; N12 `c_wasm_equal`, `--expect-import`, the `import_module` rule; N18 `js_driver_test` | harnesses, vectors, fakes, scripts |
+| N16 `perf-delta`, budgets; N17 sizes | workloads V1–V4, S1–S7; budget values |
+| G5 `events` (later) takes N21's rules | N5, N8–N10, N13–N15, N19–N24 as tests |
 
-### 2.6 The interim merge check: `tools/ui-check.sh <base-rev>` (review M9) **[P]**
+### 2.6 The interim merge check: `tools/ui-check.sh <base-rev>`, phase-staged (review-1 M9, review-2 N-M10) **[P]**
 
-**The rule** (to add beside ruling H1): the lead runs it at **every merge that touches `lib/ui`, `lib/io/vkdev`,
-`lib/drv/display`, `lib/drv/input`, `systems/till`, `apps/uidemo`, `web/` or a shader**.
-- It runs after `tools/wave5-check.sh` and before `verify_w5.sh`.
-- `verify_w5.sh` greps its last line, as it greps wave5-check's: `ui-check: 10 of 10 steps passed against <base>`.
-- Any other exit blocks the merge. There is no "advisory" result, and no step may be skipped. A step that cannot
-  run (a missing tool, or a lavapipe that does not start) exits 2, and that is a FAIL.
-- Pinned tools live in `/data/simple-cache/ui-tools/` with a `SHA256SUMS` file that step 0 checks.
-- Each step runs under `timeout` and `flock -s /data/simple-cache/locks/tree.lock`.
-- Each step's wall time and `peak_anon_mb` are appended to `/data/simple-cache/ui-check/<head>.jsonl`.
+**The rule** (to add beside ruling H1): the lead runs it at every merge whose diff touches `lib/ui`, `lib/mod/ui`,
+`lib/io/vkdev`, `lib/io/surface`, `lib/drv/display` (one driver, with its input and display halves), `systems/till`,
+`apps/uidemo`, `web/`, a WGSL file or `tools/ui-*`.
+- It runs after `tools/wave5-check.sh` and before `verify_w5.sh`. Any exit but 0 blocks the merge. There is no
+  "advisory" result and no skipped step: a step that cannot run (a missing pin, a lavapipe that does not start)
+  exits 2, which is a FAIL.
+- **Phase-staged.** The lead-owned one-line file `tools/ui-check.phase` holds the current phase (`A`, `B`, `C`,
+  `D`). The script holds one table, phase → step set, and runs exactly that set. Its last line is
+  `ui-check: k of k steps passed against <base> (phase X)`. So "k of k" is honest from the first merge: a step whose
+  tools or inputs do not exist yet is not in the set, rather than skipped.
+- The phase only moves forward, and a set only grows with the phase. A step leaves only by the gate rule below.
+- Pins: tools live in `/data/simple-cache/ui-tools/` with `SHA256SUMS`; the `pins` step checks only the tools the
+  phase's steps use. Each step runs under `timeout` and `flock -s /data/simple-cache/locks/tree.lock`; its wall
+  time and `peak_anon_mb` go to `/data/simple-cache/ui-check/<head>.jsonl`.
 
-| Step | What | Passes when | Time (estimate, basis) |
-|---|---|---|---|
-| 0 | Tool pins: naga, spirv-val/dis, VVL, Mesa version string, node, the SC stack | every sha256 matches | 1 s |
-| 1 | Shaders (N1): naga with `ReadZeroSkipWrite`, spirv-val, the W1–W14 lint, `ui-shaders.lock` grows only | 0 findings | 15 s (run.sh's naga pass is seconds) |
-| 2 | UI test ids: every id in `tools/ui-expected.txt` (lead-owned) passed in both of verify_w5's modes; no id missing | all present and passed | 5 s (reads result files) |
-| 3 | Phase and clock rows (N2, #16): `llvm-nm` of each UI object. `dlopen`/`dlsym` only in the loader; no `clock_gettime`/`time` outside the listed readers | 0 findings | 10 s |
-| 4 | `c_vk_test` set (N3, N13, N14) on lavapipe with VVL | every test exits 0; messages 0; live objects 0 | 3 min (the prototype suite is 11 s of tests + 2 s device; the C suite is larger) |
-| 5 | C vs GPU (N5) on lavapipe: S1–S5, 201 widths, 1,000 fuzz scenes | 0 mismatches | 2 min (prototype: fuzz 4.6 s, widths 1.4 s, at load > 100) |
-| 6 | SC emulation (N4) | 0 messages, 0 faults | 2 min (`hello_sc` edit-build-run 0.55 s; the full set is larger) |
-| 7 | wasm (N12): `c_wasm` modules vs native on N6/N8 vectors under node | equal bytes | 1 min |
-| 8 | JS drivers (N18) under node with fakes | 0 uncaught errors; sizes under cap | 30 s |
-| 9 | Perf (§3.5): base and head perf binaries, interleaved on one pinned core: M1, M6, M10, M15 instructions, M8 sizes, M9 bytes, M13 groups and syncs | every rule of §3.5 holds, or a signed `perf-accept` names the metric | 4 min (base binaries cached per base sha; 7 × 2 runs per workload) |
+| Step | From | What | Passes when | Time (estimate) |
+|---|---|---|---|---|
+| `pins` | A | sha256 of the phase's tools. A: node 22. B adds naga, spirv-val/dis, VVL, Mesa lavapipe, the SC stack. D adds Chrome for Testing | every sum matches | 1 s |
+| `ids` | A | every id in the lead-owned `tools/ui-expected.txt` passed in both of verify's modes | all present and passed | 5 s |
+| `syms` | A | `llvm-nm -u` of each UI object and source greps (N2, #16). A: `lib/ui` imports no `vk*`, no clock symbol, no `dl*`, includes no Vulkan header. B adds the `lib/io/vkdev` rows and the `ports_clock_t` rule. D adds the `import_module` rule | 0 findings | 10 s |
+| `wasm` | A | N12: pure `lib/ui` modules through `c_wasm` (pinned lld) vs native over the V vectors in node, imports `[]`. D adds the app module: import section = the `simple_port` table | equal bytes, exact imports | 30 s; 1 min in D |
+| `perf` | A | base vs head (§3.5): M1 per stage, M10 and M15 instructions, M8 sizes, M7 static memory, over V1–V4. C adds S1–S7 (M1, M6) | every §3.5 rule, or a signed `perf-accept` | 2 min; 4 min from C |
+| `shaders` | B | N1: naga with `ReadZeroSkipWrite`, spirv-val, W1–W14, `ui-shaders.lock` grows only | 0 findings | 15 s |
+| `vk` | B | N3, N13, N14 as `c_vk_test`s on lavapipe with VVL | exit 0; 0 messages; 0 live objects | 3 min |
+| `gpueq` | B | N5 on lavapipe | 0 mismatches | 2 min |
+| `sc` | B | N4 SC emulation | 0 messages, 0 faults | 2 min |
+| `till` | C | S1–S7 replayed in `hostsim` with `simfs`: M9 bytes, M13 groups and syncs per tap and per minute, base vs head; N10 over the committed sessions | §3.5 rules; replay equal | 1 min |
+| `js` | D | N18 in node with fakes | 0 errors; sizes under cap | 30 s |
+| `chrome` | D | N23 with scripted clocks | digests and `raw.log` equal native; 0 errors | 1 min |
 
-**Total:** about 13 minutes at load ≤ 50; cap 25 minutes. The cap is itself a check, so a step that slows down is
-seen, not skipped.
+**Step counts and times:** phase A 5 steps, about 3 minutes; B 9, about 10 minutes; C 10, about 12; D 12, about
+14. The cap is 25 minutes, itself a check. Phases E and F add nightly and release work, not steps.
 
-**How each step moves into the gate.** A step is deleted from the script only when all three hold:
+**What each phase needs before its letter is set** (tasks as in `ui.md` §5, the one task table, review-2 m13):
+- **A** (U1, U2: pure C in `lib/ui`; the prototype's equality vectors on ASCII scenes only, exported once from the
+  Rust reference and committed with their sha256):
+  - the lead's scope edit: `lib/ui` in `module_may_use`, `driver_may_use` and `limits.checked`;
+  - a named integration branch, proposed `ui` cut from `wave5` (never `main` or `wave5` itself);
+  - `tools/ui-expected.txt`, `tools/ui-perf-budget.toml` and node's pin.
+- **B** (U3 `pipetab` in `lib/io/vkdev`, U4, U5): `vulkan` in `system_libs` at Simple's gate pin (the U4 harness
+  builds outside Buck2 until then and is not merged); `lib/io/vkdev` and `lib/io/surface` in `limits.checked`
+  (review-2 m6); VVL, Mesa and the SC stack built and pinned; U5 only after the BV1 and BI2 rulings (review-2 N-M7).
+- **C** (U6, U7): the catalog and the till; the committed S1–S7 sessions.
+- **D** (U8, U9): the M6 changes (`mbedtls:sha256`, `evinbox`), `--expect-import`, Chrome pinned.
+
+**How `verify_w5.sh` greps it.** Verify keeps its own copy of the counts, `A=5 B=9 C=10 D=12`, so the script cannot
+shrink its own set. When the diff touches a trigger path it requires, with `ph` read from the head's
+`tools/ui-check.phase`:
+
+```sh
+want=${UI_STEPS[$ph]}
+tail -n 1 "$ui_log" | grep -qx "ui-check: $want of $want steps passed against $base (phase $ph)"
+```
+
+Any other last line, phase or count blocks the push, as a wrong wave5-check line does today. Retiring a step edits
+the script's table and verify's counts in one lead commit that cites the canary evidence.
+
+**How a step moves into the gate.** A step is deleted only when all three hold:
 1. Simple is registered at a gate pin that contains the matching gate item;
-2. for steps 4–6, the farm image carries Vulkan (D4);
-3. one canary per step (a planted defect) fails both the script and a grade of the same commit, and a clean commit
-   passes both.
+2. for `vk`, `gpueq` and `sc`, the farm image carries Vulkan (D4);
+3. a planted defect fails both the script and a grade of the same commit, and a clean commit passes both.
 
-Which gate item takes over each step:
-- step 1 → N1;
-- step 2 → `expected-tests.json` (`tests-*`);
-- step 3 → `symbols` rows (G2);
-- steps 4–6 → N3, N4 and N5's ids;
-- step 7 → N12;
-- step 8 → N18;
-- step 9 → N16/N17 and the `perf` gate.
-
-This is H1's own pattern: "temporary and go when the gate takes them over".
+Takeovers: `shaders` → N1; `ids` → `expected-tests.json`; `syms` → `symbols` rows and source rules; `vk`, `gpueq`,
+`sc` → N3, N4, N5's ids; `wasm` → N12; `js` → N18; `chrome` → a gate rule for N23; `perf` and `till` → N16/N17 and
+`perf`. `pins` goes last, with the final step. This is H1's pattern: "temporary and go when the gate takes them
+over".
 
 ### 2.7 Enforcement pipeline
 
@@ -320,17 +354,16 @@ flowchart LR
   end
   subgraph M[Merge, every UI merge, lead]
     w5[tools/wave5-check.sh] --> uc
-    subgraph uc[tools/ui-check.sh: mandatory, 10 steps, cap 25 min]
-      u1[0-3: tool pins, shaders N1 W1-W14, test ids, phase and clock rows] --> u2[4: c_vk_test N3 + fault table N13 + self-test N14, lavapipe, any message fails]
-      u2 --> u3[5: C vs GPU N5 + 6: SC emulation N4]
-      u3 --> u4[7: wasm equal N12 + 8: JS drivers N18]
-      u4 --> u5[9: perf-delta base vs head, budgets, groups per tap, sizes, bytes]
+    subgraph uc[tools/ui-check.sh: phase from tools/ui-check.phase, k of k, cap 25 min]
+      pa[A: pins · ids · syms · wasm · perf on V1-V4] --> pb[B: + shaders N1 · vk N3 N13 N14 · gpueq N5 · sc N4]
+      pb --> pc[C: + till: S1-S7 bytes, groups, syncs; replay N10]
+      pc --> pd[D: + js N18 · chrome N23 scripted clocks; app import table]
     end
-    uc --> vf[verify_w5.sh: release + san, exact counts incl. N5-N22 tests]
-    vf -. after registration .-> gg[gate grade: symbols rows, structure, scopes, N1, tests, ui judge N7, fuzz, c_proof N11, perf N16 N17]
+    uc --> vf[verify_w5.sh: release + san, exact counts; greps 'k of k ... phase X' against its own table]
+    vf -. after registration .-> gg[gate grade: symbols rows, structure, scopes, N1, tests, ui judge N7, fuzz, c_proof N11, N12, perf N16 N17]
   end
   subgraph N[Nightly]
-    n1[real GPU under D7: N5, N14, GPU timestamps, worst frame]
+    n1[real GPU under D7: N5, N14, GPU timestamps into ui.timing, worst frame]
     n2[full sweeps N8, fuzz 2M runs, CBMC larger N, sim 2000 seeds]
     n3[soak: VmHWM, object counts, JS heap; wall, wasm, WebGPU, eMMC bands]
   end
@@ -339,9 +372,8 @@ flowchart LR
   end
   E --> M --> N --> R
   N -. regression issue .-> E
-  uc -. step moves when gate item + D4 + canary agree .-> gg
+  uc -. a step moves when gate item + D4 + canary agree .-> gg
 ```
-
 ## 3. Performance measurement and tracking
 
 ### 3.1 What the probes say about measuring here **[F: `probes-enf/stability.txt`]**
@@ -354,63 +386,78 @@ At load 20.7 on the shared 7950X:
 The gate saw the same tail on its Xeons: the drift grows with the window's duration, not with the count
 (`gate:docs/perf.md:114`). So the metrics that gate merges are instructions, counts and bytes. Times are tracked.
 
-### 3.2 Storage cost per tap: one consistent set (review m1) **[F where marked, else E]**
+### 3.2 Storage cost per tap: one set, `sf` §2.6's (review-1 m1, review-2 m1) **[F where marked, else E]**
 
 - **f** = 2.60 ms per fsync: this host's NVMe under shared load. 5.525 s for 2,126 syncs
   (`plan/wave5/perf.md:54`) **[F]**.
-- **A committed group is 2 fsyncs** (ruling C1, `plan/wave5/perf.md:140`; `runtime.md:49-50`), so **5.2 ms here**
-  **[F]**.
-- **Per frame:** the paint step's group (`ui.prims`) must be synced before the driver may draw it (outlets after
-  COMMIT). The frame after a tap therefore waits for 1 group (5.2 ms) when the deciding input step and the
-  `ui.vsync` paint share a group. It waits for 2 groups (10.4 ms) when they do not **[E]**.
-- **Per tap:** the down and up steps, each with its paint, come to up to **4 groups = 8 fsyncs = 20.8 ms** of
-  syncing **[E]**.
-- **Lone groups:** `ui.presented` and `ui.timing` may wait. A burst's last report costs a lone group after
-  1,000 ms (`rulings.md:1650-1656`), and so does each minute label.
-- **On eMMC/SD** (the Pi 5 target): f is unmeasured. Every figure above scales by f_device / 2.60.
-- These estimates are replaced by the counts of M13 (deterministic, under `simfs`) times M14 (measured on the
-  device). Other plan files should quote "groups per tap × 2 × f" rather than a fixed ms figure.
+- **A committed group is 2 fsyncs** (ruling C1, `plan/wave5/perf.md:140`; `runtime.md:49-50`) **[F]**.
+- **Per frame:** 1 group = 2 fsyncs = 5.2 ms here. The input steps of a refresh and its vsync step share that group
+  (`sf` §2.3), so one discrete input per event adds events, not groups. The frame waits for that group before the
+  outlet leaves: tap → commit (5.2 ms) → present at the next vblank, 1–2 frames **[E `sf` §2.6]**.
+- **Per tap:** **3 groups = 6 fsyncs = 15.6 ms of syncing**, 3,224 B: the down (1 group), the up (1 group) and the
+  burst's lone report group for `ui.presented` (m6) **[E `sf` §2.6; `ui.md` §4 quotes the same]**.
+- **A minute label:** 3 groups; **a drag frame:** 1 group, 1,072 B; **a demo day:** 21.4–35.5 MB and about
+  23,000 groups ≈ 46,000 fsyncs; **a 60 Hz drag all day:** 5.6 GB and 120 fsyncs/s **[E `sf` §2.6]**.
+- The day figure includes `sf`'s 2,600 presented-wait ticks; the rev-3 ladder (a tick that finds the wait open
+  posts a wake) may change that count, and M13 measures it.
+- **On eMMC/SD** (the target class): f is unmeasured; every time above scales by f_device / 2.60.
+- M13 (counts under `simfs`, phase C) times M14 (f on the device) replaces these estimates. Other files quote
+  "groups × 2 × f", never a fixed ms figure.
 
 ### 3.3 Metrics **[P]**
 
 | Id | Metric | Definition | Measured by | Det. | Gate |
 |---|---|---|---|---|---|
-| M1 | `cpu.instr.<stage>` | User-mode instructions of one call, median of 7, per scripted frame. Stages: `ui.table` fold, view, `ui.paint` (layout + emit → `ui.prims`), `ui.pointer` (hit + decisions), check, C bin. Per session: sum, p50 and max | gate `ctest/perf` harness; callgrind if no PMU | yes | **merge** |
+| M1 | `cpu.instr.<stage>` | User-mode instructions of one call, median of 7, per scripted frame. Stages: `lib/ui` layout, emit, hit, check, text, digest, C bin and CPU raster (V1–V4, phase A); from phase C also `screen.view` (build + diff), `ui.paint` (layout + emit + diff), `ui.pointer` (hit + decisions) and the `ui.table`/`ui.dlist` folds. Per session: sum, p50 and max | gate `ctest/perf` harness; callgrind if no PMU | yes | **merge** |
 | M2 | `cpu.wall_ns.<stage>` | the same window, median and min of 7 | same | no | nightly band |
-| M3 | `gpu.pass_ns.<pass>` | `vkCmdWriteTimestamp` around bin and raster × `timestampPeriod`. One query pool per swapchain image, added to the reservation table (0 queries today, `research/vulkan-sc.md:230`; SC `queryPoolRequestCount` exists) | renderer, recorded once | no | nightly band |
-| M4 | frame p50/p99/max | CPU: `ui.vsync` dequeued → submit; GPU: first to last timestamp; per session | `ui.timing` records | no | tracked |
-| M5 | `latency.input_present_us` | Input stamp → present completed (`VK_KHR_present_wait` [U], else the present fence), on readers of the BI2 list only (#16) | `ui.timing` on the real GPU | no | nightly band |
+| M3 | `gpu.pass_ns.<pass>` | GPU timestamps around bin and raster × `timestampPeriod` (BI2 reader 3), in the nightly perf binary only (N2's timing row); one query pool per swapchain image in that variant's reservation. Values go to `ui.timing` **[sf3]** and the perf record | nightly renderer | no | nightly band |
+| M4 | frame interval and lateness | `ui.timing`'s `frames`, `interval_max_us` and `late` per record; p50/p99/max per session | `ui.timing` | no | tracked |
+| M5 | `latency.input_present_us` | `ui.timing`'s `input_to_present_max_us`: OS event stamp (BI2 reader 2) → present (display monotonic port, reader 1) | `ui.timing` on the real GPU | no | nightly band |
 | M6 | `startup.*` | Wall time per startup step (pipelines one by one) and instructions of the CPU path | harness, timestamps | instr yes | instr: **merge** |
 | M7 | `mem.*` | `.data`+`.bss` per binary (`ram-budget`); the device memory total (generated constant); VmHWM after warm-up and after the soak; JS heap after a web soak | facts; `_Static_assert`; `/proc`; node | first two yes | first two: **merge**; growth: **release** |
 | M8 | `size.*` | Native `.text`+`.rodata`; stripped `.wasm`; shipping SPIR-V (bin + raster only); pipeline cache; JS bundle | build outputs | yes | **merge** |
-| M9 | `events.bytes_per_ui_minute` | Bytes appended by the UI kinds (`ui.input`, decision records, `ui.prims`, `ui.presented`, `ui.timing`) per minute of scripted use, simulated time | replay in `hostsim` | yes | **merge** |
-| M10 | `worst.gpu.instr`, `worst.gpu.ns` | The full-capacity display list (16,384 prims, every tile at 48 + overflow, 64 KB text) at 2048×1280 and at the target size: CPU instructions to produce it; GPU bin + raster time | M1; M3 on the real GPU | instr yes | instr: **merge**; ns: **release** ≤ frame budget and ≤ fence timeout / 4 |
+| M9 | `events.bytes_per_tap`, `events.bytes_per_ui_minute` | Bytes appended by the UI kinds per tap and per minute of scripted use: `ui.input`; the decisions (`ui.press`, `ui.focus`, `ui.caret`, `ui.scroll`, `ui.edit`, `ui.activate`, `ui.stale`, `ui.input_refused`); the table deltas (`ui.nodes`, `ui.strings`, `ui.tracks`, `ui.table_set`); the slot deltas (`ui.prims`, `ui.hits`, `ui.glyphs`, `ui.regions`); `ui.show`, `ui.presented`, `ui.shown`, `ui.fault`, `ui.surface`, `ui.surface_seen`; `ui.timing`, `ui.device`; the paint waits' `clock.*`. Simulated time | replay in `hostsim` (phase C) | yes | **merge** |
+| M10 | `worst.gpu.instr`, `worst.gpu.ns` | V3, the full-capacity display list, at 2048×1280 and at the target size: CPU instructions to produce it; GPU bin + raster time | M1; M3 on the real GPU | instr yes | instr: **merge**; ns: **release** ≤ frame budget and ≤ fence deadline / 4 |
 | M11 | `lvp.<pass>_ns` | M3 on lavapipe | N3 tests | no | tracked |
-| M12 | complexity class | `perf` gate classes per stage: paint and check O(n); pointer O(inputs × n); overlap O(siblings²); bin O(tiles × prims), declared | `perf` gate | yes | **merge** (exists) |
-| **M13** | `groups_per_tap`, `syncs_per_tap`, `groups_per_ui_minute`, `syncs_per_ui_minute` (review M10a) | Groups committed and fsyncs issued from a `ui.input` that activates to its `ui.presented`, and per minute of scripted use, lone report groups included | `simfs` counting copy of the fs port (as P701's `perf_bench drive`) in `hostsim` over S1–S3 | yes | **merge**: no growth without a signed accept |
+| M12 | complexity class | `perf` gate classes per stage: layout, emit, check and digest O(n); pointer O(n) per input; overlap O(siblings²); bin O(tiles × prims), declared | `perf` gate | yes | **merge** (exists) |
+| **M13** | `groups_per_tap`, `syncs_per_tap`, `groups_per_ui_minute`, `syncs_per_ui_minute` (review M10a) | Groups committed and fsyncs issued from a tap's down to its `ui.shown`, and per minute of scripted use, lone report groups and paint-wait ticks included | `simfs` counting copy of the fs port (as P701's `perf_bench drive`) in `hostsim` over S1–S3 (phase C) | yes | **merge**: no growth without a signed accept |
 | **M14** | `fsync_us.<device>` p50/p99/max (review M10b) | `fsyncbench` (C, about 100 lines [P]): 2,000 × (append 4 KiB, `fdatasync`) and the real group pattern (records + sync, COMMIT + sync), on each storage of the target class: eMMC, SD, USB SSD | target device (D8) | no | tracked; feeds the tap-latency estimate M13 × 2 × M14 |
-| **M15** | `cpu_raster.worst.instr`, `cpu_raster.oos.instr`, `cpu_raster.worst_ms.<device>` (review M10c) | The last rung: the CPU rasteriser drawing M10's full-capacity list at the target size, and the out-of-service scene (#39) | M1 harness; wall time on the device | instr yes | instr: **merge** (delta + budget); ms: **release** — full capacity ≤ 100 ms (≥ 10 fps, degraded but usable) and out-of-service ≤ 16.7 ms on the target device [P budgets, to confirm in phase B] |
-| **M16** | `wasm.wall_ns.<stage>`, `wasm_native_ratio` (review M10d) | `c_wasm` modules (`ui.paint`, pointer, check, C bin) per frame of S1–S3 under the pinned node, median of 7; ratio to native wall in the same quiet run | node runner (N12's) | no | nightly band on the ratio (> 10 % alert) |
-| **M17** | `webgpu.frame_ns` p50/p99, `webgpu.pass_ns` (review M10d) | The web build in headless Chrome over S1, with WebGPU `timestamp-query` where the browser grants it [U]; otherwise frame-to-frame time only | lang-bench's CDP tooling (`web/shot.py` pattern) | no | tracked nightly |
+| **M15** | `cpu_raster.worst.instr`, `cpu_raster.oos.instr`, `cpu_raster.worst_ms.<device>` (review M10c) | The last rung: the CPU rasteriser drawing M10's full-capacity list at the target size, and the baked out-of-service scene (#39) | M1 harness; wall time on the device | instr yes | instr: **merge** (delta + budget); ms: **release** — full capacity ≤ 100 ms (≥ 10 fps, degraded but usable) and out-of-service ≤ 16.7 ms on the target device [P budgets, to confirm in phase B] |
+| **M16** | `wasm.wall_ns.<stage>`, `wasm_native_ratio` (review M10d) | `c_wasm` modules (layout, emit, check, C bin on V1–V2; `ui.paint` and `ui.pointer` on S1–S3 from phase D) under the pinned node, median of 7; ratio to native wall in the same quiet run | node runner (N12's) | no | nightly band on the ratio (> 10 % alert) |
+| **M17** | `webgpu.frame_ns` p50/p99, `webgpu.pass_ns` (review M10d) | The web build in headless Chrome over S1 with **live** JS clocks (BI2 reader 4, into `ui.timing`), unlike N23's scripted run; WebGPU `timestamp-query` where the browser grants it [U], else frame-to-frame time only. Not compared with native | lang-bench's CDP tooling (`web/shot.py` pattern) | no | tracked nightly |
 
-**`ui.timing`** (recorded-only, the lead's design) carries `cpu_us`, `gpu_us`, `lag_us` and the frame number, never
-read by a module. Its bytes count in M9 and its lone groups in M13. Field frame times reach the lake through the
-product's own log. The record's size is set in `simple-fit.md`; this file quotes none (review m2).
+**`ui.timing`** (`EV_RECORDED_ONLY`, no handler, no fold row; N21 tests that). Its fields in `sf` §4 rev 2:
+`first_frame`, `frames`, `mono_ns`, `interval_max_us`, `late`, `os_stamp_ms`, `input_to_present_max_us`,
+`upload_bytes`; 96 B a record, at most one a second of activity, about 0.58 MB a day **[E `sf` §2.6]**. Rev 3 adds
+the GPU timestamp values (reader 3, nightly) and the JS clock values (reader 4) **[sf3]**. It rides in the group of
+the input it precedes, so it costs bytes (M9) and no group of its own. M3, M4 and M5 read it; no module does. Field
+frame times reach the lake through the product's own log.
 
-### 3.4 Workloads **[P]** (review m10: only screens the demo till has)
+### 3.4 Workloads **[P]** (review-1 m10: only screens the demo till has)
 
-Every workload is a committed raw event file: fixed inputs, simulated time, fixed seeds. Its sha256 is bound in the
-gate's perf bundle (`gate:docs/perf.md` "The perf bundle"), and in `tools/ui-perf-budget.toml` until registration.
+Every workload is committed with its sha256, bound in the gate's perf bundle (`gate:docs/perf.md` "The perf
+bundle") and in `tools/ui-perf-budget.toml` until registration.
+
+**Phases A and B: scene vectors** (no events, no till):
+
+| Id | What | Used by |
+|---|---|---|
+| V1 | The prototype's demo scene and its defect scenes, ASCII, with the Rust reference outputs | M1, N5, N12 |
+| V2 | The 201-width sweep of V1 | M1, N5, N8 |
+| V3 | Full capacity: 4,096 nodes, 16,384 prims, every tile at 48 + overflow, 64 KiB text, at 2048×1280 and the target size | M10, M15 |
+| V4 | Cyrillic and invalid-UTF-8 scenes (C only, the prototype being ASCII) | M1, N20 |
+
+**From phase C: till sessions** (committed raw event files, simulated time, fixed seeds):
 
 | Id | Session | Screen, viewport | Inputs |
 |---|---|---|---|
-| S1 | Order: browse categories, add 20 items, change quantities | order screen (product grid, bill, header), 1280×800 | about 300 taps |
+| S1 | Order: browse categories, add 20 items, change quantities | order screen, 1280×800 | about 300 taps |
 | S2 | Pay: open the pay panel, key a tendered amount, confirm, back; 20 times | pay panel, 1280×800 | about 200 taps and keys |
-| S3 | Full bill: fill the bill to its line cap, scroll the bill panel, remove 10 lines | bill panel, 1280×800 and 800×1280 | about 150 taps, 300 scroll steps |
-| S4 | Full capacity (M10, M15), static | stress scene, 2048×1280 and the target size | 64 input records, one batch |
-| S5 | Width sweep 320..2048 step 8 of S1's final state | order screen | none |
-| S6 | Cold start to the first presented frame | — | none |
-| S7 | Out-of-service: the host reports `LOW_SPACE` mid-S1 | order screen → constant scene | S1's first 50 taps |
+| S3 | Full bill: fill the bill to its line cap, scroll it, remove 10 lines | bill panel, 1280×800 and 800×1280 | about 150 taps, 300 scroll steps |
+| S4 | A 30 s drag in the bill, longer than the 5 s deadline | bill panel | 1,800 coalesced moves |
+| S5 | Cold start to the first presented frame, and a restart with a wait open | — | none |
+| S6 | Category switches with a tap queued on the old grid | order screen | 100 switches |
+| S7 | Out of service: the root reports `EVHOST_LOW_SPACE` mid-S1 | order screen → baked scene | S1's first 50 taps |
 
 A settings form or a long list gets a workload when that screen exists.
 
@@ -444,7 +491,7 @@ A settings form or a long list gets a workload when that screen exists.
    `perf-delta-exceeded`, `perf-over-budget` and `perf-base-unbuildable`. The last is info only: the base does not
    build under this gate, or it lacks the entry point, so only the absolute budget applies.
 
-**Interim, in `ui-check.sh` step 9:**
+**Interim, in `ui-check.sh` steps `perf` and `till`:**
 - **The base tree.** The base is checked out once per base sha:
   `git worktree add --detach /data/simple-cache/ui-check/base-<sha> <base>`.
   - If `git diff <base> <head> -- gate` is not empty, the base worktree's `gate` is checked out at the head's pin,
@@ -461,9 +508,9 @@ A settings form or a long list gets a workload when that screen exists.
 
 There is no gate nightly verdict for Simple yet. The lead runs this script before tagging a UI release, and a tag
 without its PASS line is not a release. It exits 0 only when all of these hold:
-1. **The merge check.** The `ui-check` record of `<commit>` shows 10 of 10.
+1. **The merge check.** The `ui-check` record of `<commit>` shows `k of k` for the phase in its `tools/ui-check.phase`.
 2. **The nightly records.** The perf store has records for `<commit>`, `quiet=true`, under 48 h old. They show:
-   - M10 GPU worst ≤ budget and ≤ fence timeout / 4;
+   - M10 GPU worst ≤ budget and ≤ fence deadline / 4;
    - N5 on the real GPU: 0 mismatches;
    - N14 self-test: pass;
    - the soak: VmHWM, object counts and JS heap growth all 0.
@@ -481,7 +528,7 @@ when the gate's nightly verdict covers Simple (#33: "only a nightly verdict rele
 - the commits: `commit`, `base_commit`, `gate_sha`;
 - the machine: `machine_id` (first 16 hex of the sha256 of `/etc/machine-id`), `cpu_model`, `kernel`, `storage`;
 - the GPU: `driver_id`, `driver_info`, `conformance_version`, `mesa`, `browser` (for M17);
-- the build and workload: `toolchain_sha`, `workload`, `workload_sha256`;
+- the build and workload: `toolchain_sha`, `ui_check_phase`, `workload`, `workload_sha256`;
 - the measurement: `metric`, `value`, `unit`, `reps`, `min`, `median`;
 - the run conditions: `load1_before`, `load1_after`, `quiet`, `ts`.
 
@@ -519,12 +566,13 @@ regenerated nightly.
 
 ```mermaid
 flowchart LR
-  subgraph merge[Merge: ui-check step 9, later the gate]
+  subgraph merge[Merge: ui-check steps perf and till, later the gate]
     bb[base worktree at base sha, head's gate pin] --> bbin[base perf binaries, cached per sha]
     hb[head build in verify_w5] --> hbin[head perf binaries]
     bbin --> act[one run: pinned core or one worker, 7 interleaved pairs, bundle sha pinned]
     hbin --> act
-    sim[hostsim + simfs replay of S1-S7] --> cnt[M9 bytes, M13 groups and syncs per tap]
+    vv[V1-V4 scene vectors, phase A] --> act
+    sim[hostsim + simfs replay of S1-S7, phase C] --> cnt[M9 bytes, M13 groups and syncs per tap]
     act --> dec{instr ≤ base × 1.02 + 16 and ≤ budget? classes, sizes, bytes, groups ok?}
     cnt --> dec
     dec -- no --> fail[merge blocked, or signed perf-accept]
@@ -540,7 +588,7 @@ flowchart LR
   gpu --> rec
   web --> rec
   dev --> rec
-  ft[ui.timing in product logs] --> lake
+  ft[ui.timing in product logs: four BI2 readers] --> lake
   rec --> raw[(perf raw event file)] --> lake[(lake: Parquet per kind/day)]
   rec -. until lake handles the kind .-> jsonl[(history.jsonl)]
   lake --> band{outside band?}
@@ -554,64 +602,78 @@ flowchart LR
   budget --> rel
 ```
 
-## 4. Order **[P]**
+## 4. Order **[P]** (phases and tasks as in `ui.md` §5; the `ui-check` sets as in §2.6)
 
-1. **Phase A, nothing new needed:**
-   - `lib/ui` goes into `tools/evscopes.toml`: `limits.checked`, `module_may_use`, `driver_may_use`, and an
-     `[[application]]` for `uidemo` (review m5; the lead edits the scope file, or `evlimits` blocks the merge);
-   - N6 and N9 on the C modules;
-   - N20's UTF-8 tests;
-   - `ui-check.sh` steps 0–3, 7 and 9 (instructions, M9 and M13 under `simfs`), from the first `lib/ui` merge;
-   - `tools/ui-expected.txt`.
-2. **Tool builds and pins** under `/data/simple-cache/ui-tools/` (§5 memory limits): VVL from Khronos source,
-   naga, spirv-tools, node, and a CBMC release binary.
-3. **Phase B (renderer):** N2 phase tables, N13, N14, steps 4–6 (N3, N5, N4), M3, M10, M15, S7/N19. The phase-B
-   measurement adds M14 on the target device (D8) **before D1 and D2 are answered**.
-4. **Phase C (Till):** N21, N22, N10, N15, M13 per tap on S1–S3, N8 with Money's menu names.
-5. **Web:** N18, M16, M17 with the web build. N12 is re-proven with the gate's lld through Buck2.
-6. **Nightly**, once D7 is answered: real-GPU rows, the soak, bands; then `ui-release.sh`.
-7. **Into the gate** as items land and Simple is registered: N1, N3/N4 (needs D4), N7, N11, N12, N16, N17, N18; G5
-   absorbs N21. Each `ui-check.sh` step is retired by the §2.6 rule.
+1. **Phase A** (U1, U2), after the lead's `lib/ui` scope edit and the branch name:
+   - N6, N9, N11 harnesses (when CBMC is pinned) and N20 on the C modules; V1–V4 committed;
+   - `ui-check` steps `pins`, `ids`, `syms`, `wasm`, `perf`; `tools/ui-expected.txt`; instruction baselines.
+2. **Tool builds and pins** under `/data/simple-cache/ui-tools/` (§5 memory rule): VVL from Khronos source, Mesa
+   lavapipe, the SC stack, naga, spirv-tools, a CBMC release binary.
+3. **Phase B** (U3 `pipetab` in `lib/io/vkdev`, U4, then U5 after the BV1 and BI2 rulings): N2 rows, N13, N14,
+   N19, steps `shaders`, `vk`, `gpueq`, `sc`; M3, M10, M15; M14 on the target device (D8) **before D1 and D2 are
+   answered**.
+4. **Phase C** (U6, U7): N10, N15, N21, N22, N24; S1–S7 and step `till` (M9, M13); N8 with Money's menu names.
+5. **Phase D** (U8, U9): N12's app import table, N18, N23, steps `js` and `chrome`; M16, M17; D9's composition test.
+6. **Phase E:** nightly (once D7 is answered): real-GPU rows, the soak, the bands, `ui-release.sh`, the report.
+7. **Into the gate** as items land and Simple is registered: N1, N2 rows, N3/N4 (needs D4), N7, N11, N12, N16, N17,
+   N18; G5 absorbs N21. Each `ui-check` step is retired by the §2.6 rule.
 
 ## 5. Blockers and decisions
 
 | Item | Kind | Needs |
 |---|---|---|
-| Plain VVL missing | tool | **Build from Khronos source** (Vulkan-ValidationLayers at a pinned tag, with its pinned glslang/SPIRV-Tools/headers), not the LunarG SDK. The same goes for the `json_gen` layer, from VulkanSC-pcutil (already built in `vksc/`) |
-| CBMC missing | tool | A pinned release binary (no source build); `~/bin/cbmc-gcc-shim` stays off PATH |
+| `lib/ui` scope lines; then `lib/io/vkdev`, `lib/io/surface` in `limits.checked`; the `[[application]]` for `uidemo` (review-2 N-M10, m6) | **wave-5 lead** | Phase A cannot merge without the first; `lib/io` is limits-exempt today (`tools/evscopes.toml:41`), and risk 4 relies on the limits |
+| The integration branch (review-2 N-M10) | **UI lead** | A name; proposed `ui`, cut from `wave5` |
+| `vulkan` in `system_libs`, sysroot members, Simple's gate pin move (BR1) | gate, wave-5 lead | Before any Vulkan code merges (phase B); N2's rows depend on it |
+| BV1 with its full list (review-2 N-M5) | **owner + wave-5 lead** | Confirm that the driver decides nothing, listing all five behaviours: it uploads stored slots and runs a fixed rasteriser; it reads `ui.dlist` through the root reader; it computes the digest over its inputs; it shows the baked out-of-service scene on the root's state; it re-seals under a cap with a recorded `ui.device`. U5 waits for it |
+| BI2 with four readers (review-2 N-M7) | **wave-5 lead** | Display monotonic port (diagnostics, fence deadline), OS stamps, GPU timestamps (nightly), JS clocks behind `simple_port`; values only in `ui.timing`. #16, M3–M5 and U5 depend on it |
+| D22 exception (review-2 N-M5) | **wave-5 lead** | Taps on a stopped host are dropped and counted, not pushed (#39) |
+| D9 browser durability (review-2 N-M6) | **owner** | The browser build stays a test and demo target until links and server acks exist (#47) |
+| `--expect-import` and the `import_module` rule; `mbedtls:sha256`; the `evinbox` fix (M6) | gate; wave-5 lead | Before phase D |
+| Plain VVL missing | tool | **Build from Khronos source** at a pinned tag with its pinned dependencies, not the LunarG SDK; `json_gen` from VulkanSC-pcutil (already built in `vksc/`) |
+| CBMC missing | tool | A pinned release binary; `~/bin/cbmc-gcc-shim` stays off PATH |
 | naga, spirv-tools only under `/data/simple-ui` | tool | Pinned copies in `/data/simple-cache/ui-tools/` now, gate toolchain later |
-| **Memory and disk for source builds** (review m12) | rule | Everything is on `/data`, with `TMPDIR` on `/data` (`/tmp` is tmpfs and counts against the agents' cap), under `flock /data/simple-cache/locks/tree.lock`, and one build at a time. <br>• VVL: `cmake --build -j 4`. The SC layer built at `VVL_J=4` (`vksc/build_stack.sh:50`) inside the cap; the whole SC stack took 3–4 min and 701 MB on disk. <br>• naga: `cargo install -j 4` (run.sh used `-j 8`). <br>Both run under the meter. If `peak_anon_mb` passes 3 GB (the per-command brief limit), halve `-j`. The 8 GB per-command cap is never raised |
-| Vulkan in the farm image (D4) | **owner** | Until then steps 4–6 of `ui-check.sh` are the binding check |
-| Simple's registration, gate pin move | gate session, lead (BR1, BR2) | Before any step can leave `ui-check.sh` |
-| **D7: unattended nightly real-GPU runs** (review m7) | **owner** | Yes: nightly GPU rows run in the quiet window, and a fault can take the desktop down. No: each real-GPU run needs a go, and `ui-release.sh` shows the run ids. Proposed for `plan/ui.md` §6 |
-| **D8: a target-class device** (review M10b) | **owner** | A Pi 5 (or the venue's actual till hardware) with eMMC, SD and USB SSD, reachable by ssh for `fsyncbench`, M15 and the S1 replay. Needed before D1/D2 are answered. Proposed for `plan/ui.md` §6 |
+| Memory and disk for source builds (review-1 m12) | rule | Everything on `/data`, `TMPDIR` on `/data` (`/tmp` is tmpfs and counts against the agents' cap), under `flock /data/simple-cache/locks/tree.lock`, one build at a time. VVL `cmake --build -j 4` (the SC layer built at `VVL_J=4`, `vksc/build_stack.sh:50`; the SC stack took 3–4 min and 701 MB on disk); naga `cargo install -j 4`. Under the meter; above 3 GB `peak_anon_mb`, halve `-j`. The 8 GB per-command cap is never raised |
+| Vulkan in the farm image (D4) | **owner** | Until then `vk`, `gpueq` and `sc` stay in `ui-check.sh` |
+| Simple's registration (BR2) | gate session, lead | Before any step can leave `ui-check.sh` |
+| D7: unattended nightly real-GPU runs | **owner** | Yes: GPU rows in the quiet window, a fault can take the desktop down. No: each run needs a go, and `ui-release.sh` shows the run ids |
+| D8: a target-class device | **owner** | A Pi 5 (or the till hardware) with eMMC, SD and USB SSD, reachable by ssh for `fsyncbench`, M15 and the S1 replay; before D1/D2 are final |
 | Exclusive CPUs (D5) | owner, root | Optional; instructions gate merges without it |
-| BI2 reader list (review B5) | lead ruling | #16's rows and M5 depend on it |
-| Fixed-size window or re-seal rung (#9, review M4) | lead | N2 and N13 rows follow the choice |
-| `dl` in `system_libs`, or a loader stub (N2) | gate item | Before the renderer can pass a grade |
 | perf counter inside RE containers | [U] | Fallback: callgrind (exact, about 50× slower) |
 
 ## 6. Discrepancies noticed
 
-- **Bounds policy.** `shaders/run.sh:53` still emits with `Restrict`; the lead's choice is `ReadZeroSkipWrite`. W12
-  rejects the old policy, so `run.sh` must change, and `build.md:101` with it. Browsers clamp (Tint), so W14 makes
-  out-of-bounds indices unreachable rather than relying on either policy.
-- **Fragment shader wording.** The prototype's "bilinear glyph sampling" reads a `const` array, not a sampler,
-  so W4 already holds.
+- **`sf` rev 2 against the rev-3 rulings:** `ui.text` (§2.8, §4), K = 8 (UR8, §2.5), `lib/mod/wake` and its tick
+  row (§3.1, §2.5), the region epoch "of its last geometry change" (§2.4), paint's `ui.show {full}` in the start
+  step (§5, §5.1), the driver's own stop rule and banner (§5.3), "no GPU timestamp queries in v1" (UR9). This file
+  follows the rulings; `sf` rev 3 is expected to match.
+- **`ui.md` rev 2:** R13 says "one batch per presented frame" and "at most 8 activations"; R11 has the driver drop
+  taps without the D22 exception; §1.1's diagram shows `ui.text`; §3 says "10 steps, ~13 min" and §5 puts
+  `tools/ui-check.sh` in phase B, where §2.6 has a phase-A set; U3 puts `pipetab` in `lib/ui` (N2's include rule
+  needs `lib/io/vkdev`).
+- **`bd` rev 2:** §5 places `lib/ui/pipetab` (same point); §6.6.2's "same OPFS log as native" needs N23's scripted
+  clocks; §6.0's kfs import list differs from `ports_kfs_ops_t` (review-2 m3), and N12's `--expect-import` table
+  must follow the corrected list.
+- **Bounds policy.** `shaders/run.sh:53` still emits with `Restrict`; W12 rejects it, so `run.sh` must change.
 - **Contrast.** The prototype uses the nearest filled ancestor (`shaders/README.md:309`); N7 uses the composited
   background.
 - **The gate's perf doc.** Its Zen 4 counter note (`gate:docs/perf.md:72`) is stale for this host.
-- **`plan/ui.md`.** It still says "release gate" (§4), "2 fsyncs per tap (about 5 ms)" (D2) and `cpu_ns`. This
-  file's §3.2, §3.6 and `ui.timing` replace them.
 
-## 7. Changes in revision 2
+## 7. Changes in revision 3
 
-| Review item | Where |
+| Review-2 item or ruling | Where |
 |---|---|
-| M9: Vulkan checks advisory | §2.6 `ui-check.sh`: mandatory, 10 steps, pass line, times, how each step moves into the gate; §2.1, §2.7 |
-| M10a–f | M13 (groups and syncs per tap, `simfs`), M14 + D8 (eMMC/SD), M15 (CPU raster worst + out-of-service budgets), M16/M17 (wasm, WebGPU), §3.5 the exact `perf-delta` inputs, builds and run, §3.6 `ui-release.sh` |
-| M8, M11, B2, B3, M1, M2, M4, M5, M12, B5 (enforcement parts) | map rows 39–46, rows 5, 9, 13, 15, 16; N2 rewritten for `dlopen`; N18–N22 |
-| Lead's design | `ui.paint` and `ui.prims` (rows 27–29, N5, N10), `ui.vsync` (row 43, M4), pointer decisions (row 15), `ui.timing` (§3.3), `ReadZeroSkipWrite` (W12, W14), VVL from source (§5), shipping WGSL bin + raster only (W13, N5) |
-| m1 fsync figures | §3.2, one set: f, 2 per group, per frame, per tap, lone groups |
-| m2 names, m3 bounds, m7 GPU runs, m8 lld, m9 browser path, m10 workloads, m11 pixels, m12 builds | §3.3 note; W12/W14; D7; N12; row 32; §3.4; row 10; §5 |
-| Removed | "M-ci" (Simple has no CI job), "blocks release" with no mechanism, the S2/S3 screens that do not exist |
+| N-M9: rows 5, 9, 15, 16, 39–45 | §2.2 regenerated from `sf` §R, §2, §4, §5 and the rev-3 rulings; kind names checked against `sf` §4 |
+| N-M9: N2 (`dlopen`), N21, step 3, `lib/drv/input` | N2 = linked loader and `symbols` rows per module, no `dl*`; N21 rewritten (paint's start step shows nothing, one activation per input step, wanted-frame coverage); step `syms`; one driver `lib/drv/display` |
+| N-M9: §3.2, §3.3, §5, §6 | §3.2 quotes `sf` §2.6 only (3 groups, 6 fsyncs, 15.6 ms a tap); `ui.timing` fields from `sf` §4; §5 and §6 rewritten |
+| N-M10, m13 | §2.6 phase-staged sets (A 5, B 9, C 10, D 12), the verify grep with its own counts, per-phase prerequisites; V1–V4 for phases A–B, S1–S7 from C; ASCII-only prototype equality; `pipetab` in `lib/io/vkdev`; tasks from `ui.md` §5 |
+| N-B1, N-M1–N-M5, N-M7, N-M8 (rulings) | rows 5, 9, 15, 16, 39, 42–44; N19, N22, N24 |
+| N-M6 | row 47, D9 in §5 |
+| m4 | N23 Chrome replay with scripted clocks |
+| m5, m3 | N12: `--expect-import`, only the web root declares `import_module` |
+| m6 | §5 and §2.6 phase B: `lib/io/vkdev`, `lib/io/surface` in `limits.checked` |
+| m7, m8, m14 | rows 48, 44, 49; N21, N19 |
+| m8 (round 1) | N12 and §1.5: identity with the pinned lld is shown (`bd` §6.1) |
+
+Revision 2 had answered review 1 (M9 `ui-check.sh`, M10 a–f metrics M13–M17 and `ui-release.sh`, rows 39–46,
+N18–N22, the fsync set).
