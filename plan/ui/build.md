@@ -3,7 +3,8 @@
 *2026-12-06. Revision 3 answers review-2 where it touches the build: N-M10 (phase A, the branch, `pipetab`), minors 3
 (the kfs and lock imports), 4 (Chrome replay determinism), 5 (only the web root imports), 6 (`lib/io` limits), 13
 (task numbers follow `ui.md`), the BI2 clock readers (N-M7) and D9 for the browser (N-M6). It adds the Latin + Cyrillic
-font atlas. Revision 2 is superseded; revision 1 is kept as `build-rev1.md`.
+font atlas. Final edits after review-3: the 295-glyph atlas (re-probed), task ids as in `ui.md` §5, branch names
+`ui-plan` and `ui`, and the merge order. Revision 2 is superseded; revision 1 is kept as `build-rev1.md`.
 
 **Tags.** **[F]** fact, with the command, log or file:line behind it. **[P]** proposal. **[U]** not verified.
 Every probe is under `/data/simple-ui/plan/probes/` and can be re-run. Nothing was written in `/data/simple-wt/W5`
@@ -17,7 +18,7 @@ Every probe is under `/data/simple-ui/plan/probes/` and can be re-run. Nothing w
 2. **`pipetab` moves to `lib/io/vkdev/pipetab`, phase B** (N-M10). It exposes Vulkan types, so it lives where only
    drivers can see it: `lib/io` is in `driver_may_use`, not in `module_may_use` or `view_may_use`. It waits for the
    pin that carries Vulkan-Headers. [P]
-3. **Phase A merges into an integration branch `ui` off `wave5`** (§10.1). The UI lead merges lanes into it and merges
+3. **Phase A merges into the integration branch `ui` off `wave5`** (§10.1; the plan branch is `ui-plan`). The UI lead merges lanes into it and merges
    `wave5` into it; the scope lines for `lib/ui` are written there and accepted by the wave-5 lead at merge-back. [P]
 4. **Each later phase names its gate items** (§10.2). Every item lands on gate main first. Today gate main
    (`eb59ec7a`) is 294 commits ahead of the pin and has **none** of them. Only the wave-5 lead moves the pin (BR1). [F/P]
@@ -31,8 +32,8 @@ Every probe is under `/data/simple-ui/plan/probes/` and can be re-run. Nothing w
    mirror `ports.h` exactly (§6.0). The gate gains `--expect-import` and a source rule (phase D). [P]
 10. **The browser is a test and demo target (D9)**: no routed `till.sale_closed`, refused as a till until links and
     server acks exist. [P, owner decision pending]
-11. **Font:** DejaVu Sans Mono, 9 × 18 cells, 4-bit coverage. U+0020–007E, U+00A0–00FF, U+0400–045F, plus € and №:
-    **289 glyphs, 23,412 B**, none missing (§4.1). [F]
+11. **Font:** DejaVu Sans Mono, 9 × 18 cells, 4-bit coverage. U+0020–007E, U+00A0–00FF, U+0400–045F, plus
+    „ “ – — … € № and U+FFFD (`simple-fit.md` §4.3): **295 glyphs, 23,896 B**, none missing (§4.1). [F]
 
 ## 2. Facts that constrain the plan
 
@@ -58,7 +59,7 @@ Every probe is under `/data/simple-ui/plan/probes/` and can be re-run. Nothing w
 | naga | naga-cli 31.0.1 (`17ba9a16…f508`) | MIT OR Apache-2.0 | Rust 1.99.1 (rustc `2ff05ff9…`, cargo `53f35219…`, std `109b0742…`); 67 crates by `Cargo.lock` | 22 s at -j 8 [F] | 7.0 MB | `toolchains//:naga` | B |
 | Khronos bundle (UR3) | the 13 SC repos + Vulkan-Headers, Loader, ValidationLayers at `vulkan-sdk-1.4.341.0` + `json_gen` | Apache-2.0 (+MIT, BSD, BSL) | first a packed install tree by sha256 + file manifest; later a gate `cmake_tree` on RE | SC 3–4 min [F]; VVL with GPU-AV 5–10 min at -j 4 [U] | 114 MB [F] + ~150 MB [U] | `toolchains//:vk_bundle` (`:spirv-val`, `:pcconvk`, `:vvl`, `:vvl_sc`, `:loader_sc`, `:json_gen`) | B |
 | lavapipe | Mesa 26.2.4, distro [F] | MIT | recorded per report; later in the worker image | – | – | ICD path in test env | B |
-| Font atlas | `gen_atlas.c` + stb_truetype + DejaVu Sans Mono by sha256 | MIT/PD; Bitstream Vera licence | phase A: atlas checked in with its sha256; phase B: `c_font` regenerates and must equal | < 1 s [F] | 23,412 B [F] | `c_embed` (A), `c_font` (B) | A/B |
+| Font atlas | `gen_atlas.c` + stb_truetype + DejaVu Sans Mono by sha256 | MIT/PD; Bitstream Vera licence | phase A: atlas checked in with its sha256; phase B: `c_font` regenerates and must equal | < 1 s [F] | 23,896 B [F] | `c_embed` (A), `c_font` (B) | A/B |
 | node | 22.23.1 [F] | MIT | `fetched_tree` by sha256 | – | ~30 MB [U] | `toolchains//:node` | D |
 | Headless Chromium | Chrome for Testing 153.0.8010.12 headless shell [F] | BSD-3 + others | `fetched_tree` by sha256; ~150-line CDP driver, no Playwright | – | ~110 MB [U] | `toolchains//:chrome_headless` in `bwrap`, no `/dev/dri` | D |
 
@@ -93,17 +94,22 @@ shipped WGSL --as is--> web bundle (Tint compiles at startup; checked in CI by h
 
 - **Font:** DejaVu Sans Mono, sha256 `a54dca07c76d6289e717e75e0a58c0128f6d7269ef3faf76417c9d7d3bba37ab`.
 - **Cells:** 9 × 18 px, advance of 'M' scaled to 9, baseline 14, 4-bit coverage (15 levels), 8 pixels per `u32`.
-- **Ranges:** U+0020–007E (95), U+00A0–00FF (96), U+0400–045F (96), U+20AC €, U+2116 №.
-- **Result:** **289 glyphs, 0 missing**, every advance 9, no top or bottom clipping; **5,853 words = 23,412 B**,
-  sha256 `348ad2c9228f31eec1f4c5b0ad483babd75dcc2bff028d15e06d8c8c316ef49d` (`atlas_euro.bin`).
-  - Without € and № (the review's set): 287 glyphs, 23,248 B, sha256 `93c4ae53…6399` (`atlas.bin`).
+- **Ranges** (the set of `simple-fit.md` §4.3): U+0020–007E (95), U+00A0–00FF (96), U+0400–045F (96, with Ѝ/ѝ),
+  then – U+2013, — U+2014, “ U+201C, „ U+201E, … U+2026 (truncation), € U+20AC, № U+2116, and U+FFFD (the
+  decoder's replacement): 10 range rows, 8 single glyphs.
+- **Result** [F `probes/font/report_295.txt`]: **295 glyphs, 0 missing**, every advance 9, no top or bottom
+  clipping, baseline 14; **5,974 words = 23,896 B**, sha256
+  `92226763a28f70cd295a404da6829e9c0e673e9aeefacf333f85fb9b28ee5e00` (`atlas_295.bin`), identical on a second run.
+  - Earlier sets, for reference: 287 glyphs, 23,248 B (`atlas.bin`); 289 with € and №, 23,412 B (`atlas_euro.bin`).
+    The first 287 glyphs are bit-identical in all three.
   - U+00A0–00FF costs 96 glyphs, 7,776 B. I keep it (names, °, ±, ×, «»); the owner may drop it.
 - **Three glyphs overhang 1 px left** (`x0 = -1`): Ђ U+0402, Љ U+0409, Ћ U+040B. They are Serbian, not used in
   Bulgarian; the atlas clips them to the cell, and a golden records it.
 - **The ASCII prefix equals the prototype.** The first 1,923 words equal the prototype `font.wgsl` atlas. So the
   phase-A exit check "C = Rust reference = GPU prototype" runs on **ASCII scenes only** (N-M10); Latin-1, Cyrillic,
-  € and № get **their own CPU raster goldens** (one scene per range, plus a mixed till line).
-- **Codepoint → glyph** is a 5-row range table in `lib/ui/font`; anything else maps to a fixed replacement glyph.
+  and the punctuation get **their own CPU raster goldens** (one scene per range, a truncated line with "…", an
+  invalid byte drawn as U+FFFD, and a mixed till line).
+- **Codepoint → glyph** is a 10-row range table in `lib/ui/font`; anything else maps to the U+FFFD glyph.
 - **Phase A:** the atlas binary, its sha256 and the font's sha256 are checked in under `lib/ui/font`, embedded with
   `c_embed`, and a `c_test` checks the digest. The generator stays in `/data/simple-ui` beside the Rust reference.
 - **Phase B:** gate `c_font(ttf, ranges, cell)` with stb_truetype as a gate third-party target and the TTF fetched by
@@ -371,7 +377,7 @@ flowchart TB
 flowchart LR
     subgraph A[Phase A: no gate change]
       ui[lib/ui: node · build · layout · hit · check · text<br/>emit · display-list fold · bin twin · raster · font]
-      atl[lib/ui/font atlas.bin<br/>289 glyphs, 23,412 B, sha256 checked in]
+      atl[lib/ui/font atlas.bin<br/>295 glyphs, 23,896 B, sha256 checked in]
       atl -->|c_embed| ui
     end
     subgraph G[Gate main, then the pin moved by the wave-5 lead]
@@ -414,10 +420,12 @@ Task numbers are `ui.md`'s U table, the one list (minor 13). This section adds o
 
 ### 10.1 Where phase A merges: the `ui` branch
 
-- **`ui` is cut from `wave5`.** The UI lead merges lane branches into `ui` after `ui-check` passes, and merges
+- **Branch names.** The plan lives on `ui-plan`; the integration branch is `ui`. (Git refused `ui` while `ui/plan`
+  existed, because refs are paths; the plan branch was renamed.)
+- **`ui` is cut from `wave5`.** The UI lead merges lane branches into `ui` after both merge checks pass (below), and merges
   `wave5` into `ui` (a merge, never a rebase: lanes branch from `ui`) at least daily and before every merge-back.
-- **The scope lines are written on `ui`** by the UI lead; the wave-5 lead accepts or edits them when `ui` merges
-  back into `wave5`. Proposed `tools/evscopes.toml` changes:
+- **The scope lines: one writer.** The UI lead writes the `lib/ui` lines on `ui`; the wave-5 lead accepts them (or
+  edits them) when `ui` merges back into `wave5`. Nobody edits them on `wave5` first. Proposed `tools/evscopes.toml` changes:
 
 ```toml
 module_may_use = [..., "lib/ui"]
@@ -431,7 +439,7 @@ checked = [..., "lib/ui", "lib/io/vkdev", "lib/io/surface"]
     4-parameter rules (minor 6). `lib/io` stays out of `module_may_use` and `view_may_use`, so Vulkan types stay
     invisible to modules.
   - `test_may_use` is unchanged if module tests inherit `module_may_use` [U: confirm in the border check]. An
-    `[[application]]` for `uidemo` comes with U7 (phase C).
+    `[[application]]` for `uidemo` comes with U6.
 - **What this means for conflicts.**
   - `lib/ui`, `lib/io/vkdev`, `lib/io/surface`, `lib/drv/display` and `lib/drv/web` are new directories, so merging
     `wave5` into `ui` cannot conflict on them.
@@ -441,47 +449,45 @@ checked = [..., "lib/ui", "lib/io/vkdev", "lib/io/surface"]
   - `ui` never edits `lib/rt`, `lib/base` or the gate submodule: the `evcat` and `evinbox` fixes and every pin move
     land on `wave5` and reach `ui` by the next merge.
   - The real risk is semantic: a `wave5` change to a `lib/base`, `lib/fmt` or `lib/ds` API that `lib/ui` uses
-    breaks the build with no textual conflict. `ui-check` runs after every `wave5` merge to catch it.
+    breaks the build with no textual conflict. The merge checks run after every `wave5` merge to catch it.
+- **Merge order** for every UI merge: first `verify_w5.sh`, unchanged (it builds and tests the whole tree in
+  release and san); then `tools/ui-check.sh` on verify's outputs, with the step sets of `enforce-perf.md` §2.6.
   - At merge-back `ui` already contains the `wave5` tip, so the wave-5 lead's merge brings only the UI directories
     and the scope lines.
 
 ### 10.2 Gate items per phase, and who moves the pin
 
-| Phase | Gate items (each lands on gate main first) | Simple pin |
+| Task (`ui.md` §5) | Gate items it needs (each lands on gate main first) | Simple pin |
 |---|---|---|
-| **A** U1, U2 | **none**: `c_library`, `c_test`, `c_fuzz`, `c_perf`, `c_embed` exist at `225280d` [F] | stays |
-| **B** U3→U4 `lib/io/vkdev` (with `pipetab`), U5 | sysroot members `libvulkan.so*`; `vulkan` in `_SYSTEM_LIBS` + `facts_data` + canary; Vulkan-Headers 1.4.341 fetched tree; `toolchains//:naga`; `toolchains//:vk_bundle`; `c_shader`; `c_font` (+ stb_truetype); `c_pipelines`; rigor-c twins | move 1 |
-| **C** U6, U7 | none beyond B | – |
-| **D** U8, U9 | `mbedtls:sha256`; `c_wasm` `imports`/`import_root` + `--expect-import` + the source rule; `web_bundle`; `toolchains//:node`, `:chrome_headless`; rigor-c twins | move 2 (one move if D's items are ready with B's) |
+| **U1, U2** (phase A) | **none**: `c_library`, `c_test`, `c_fuzz`, `c_perf`, `c_embed` exist at `225280d` [F] | stays |
+| **U4** `lib/mod/ui` | none (pure modules on `evtest_kit`) | stays |
+| **U3** `lib/io/vkdev` with `pipetab`, offscreen harness; then **U5** `lib/drv/display`, **U6** `systems/till` + `apps/uidemo` (phase B) | sysroot members `libvulkan.so*`; `vulkan` in `_SYSTEM_LIBS` + `facts_data` + canary; Vulkan-Headers 1.4.341 fetched tree; `toolchains//:naga`; `toolchains//:vk_bundle`; `c_shader`; `c_font` (+ stb_truetype); `c_pipelines`; rigor-c twins | move 1 |
+| **U7** web root + `c_wasm` core, **U8** JS driver (phase D) | `mbedtls:sha256`; `c_wasm` `imports`/`import_root` + `--expect-import` + the source rule; `web_bundle`; `toolchains//:node`, `:chrome_headless`; rigor-c twins | move 2 (one move if D's items are ready with B's) |
+| U9, U10 | none beyond the above | – |
 
 - **Who:** gate lanes open PRs on gate branches and the gate owner merges them to gate main. **Only the wave-5 lead
-  moves the Simple pin** (BR1), on `wave5`, as its own commit, with `wave5-check` run on the pin move alone.
+  moves the Simple pin** (BR1), on `wave5`, as its own commit, checked on its own before any UI merge uses it.
 - **Cost of a move:** the first move takes all 294 (and growing) gate-main commits, including the `android`/`log`
-  system libs and any new rules, which may change grades. Moving early and separately, before phase B code
-  needs it, keeps that diff apart from UI work.
-- **Before the pin:** U4's Vulkan harness may be prototyped outside Buck2 in `/data/simple-ui`; nothing that
-  includes a Vulkan header merges into `ui` before move 1.
+  system libs and any new rules, which may change grades. Moving early and separately, before U3 needs it, keeps
+  that diff apart from UI work.
 
-### 10.3 What each phase must build for its checks
+### 10.3 U3 before the pin, and what its exit check waits for
 
-The step sets and the pass line of `tools/ui-check.sh` are defined in `enforce-perf.md` §2.6, which is
-authoritative. Whole-tree builds and sanitizer runs stay in `verify_w5.sh` and are not repeated there. Each phase
-must provide these build outputs for those steps:
-
-| Phase | Build outputs the checks use |
-|---|---|
-| A | `lib/ui` targets in release and sanitizer modes; fuzz targets; `c_perf` baselines; the atlas with its sha256; ASCII scenes against digests recorded once from the GPU prototype on lavapipe; goldens for Latin-1, Cyrillic, € and № |
-| B | adds shader targets (`c_shader`), `c_font` regeneration byte-equal to the checked-in atlas, `pipetab` JSON against `json_gen`, lavapipe test binaries with validation layers, the SC emulation build, and the C = GPU bin test |
-| C | adds the replay test, the step-bound tests and the S1–S7 workload binaries |
-| D | adds wasm tables and the import rule, the node replay, the JS fakes and the Chromium scripted replay |
-
-The merge check runs no GPU in phase A. The validation layers, Mesa and the SC stack are pinned at B, not A (N-M10).
+- **U3 starts outside Buck2** in `/data/simple-ui`: the SC stack is already built in `/data/simple-ui/vksc`. Nothing
+  that includes a Vulkan header merges into `ui` before move 1.
+- **The plain validation layers are not built yet.** Vulkan-ValidationLayers (sync + GPU-AV) with its Headers and
+  Loader at `vulkan-sdk-1.4.341.0` must be built from Khronos source first (UR3; no SDK download), at `-j 4` on
+  `/data`, before U3's "validation layers clean" can be checked.
+- **U3's exit check waits for U2**, because "C = GPU (bin)" compares against U2's C bin twin, and **for the owner's
+  go** for its one real-GPU run (D7).
+- The phase-A prototype digests (ASCII scenes) are recorded once from the GPU prototype on lavapipe, so no merge
+  check of U1 or U2 runs a GPU.
 
 ## 11. Probe files
 
 | Path | What |
 |---|---|
-| `probes/font/` (`gen_atlas.c`, `gen_atlas_euro.c`, `atlas.bin`, `atlas_euro.bin`, `report*.txt`) | Latin + Cyrillic atlas: counts, clipping, digests |
+| `probes/font/` (`gen_atlas*.c`, `atlas.bin`, `atlas_euro.bin`, `atlas_295.bin`, `report*.txt`) | the atlas: counts, clipping, digests (295 is current) |
 | `probes/wasm/` (`build.sh`, `link_pinned.sh`, `src/`, `shim/`, `rt/`, `gen_events.py`, `run_node.mjs`, `imports/`) | native vs wasm32; pinned lld; declared imports |
 | `probes/m6/` (`compile.sh`, `out/`, `stub/`) | what blocks `lib/rt` + mbedTLS freestanding |
 | `probes/opfs/` | OPFS sync handles in a Worker |

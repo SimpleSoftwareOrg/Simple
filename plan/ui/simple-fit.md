@@ -50,7 +50,7 @@ How to read this file. Every statement carries a tag:
 3. **Figures [E].**
    - **Per tap: 3,208 B, 3 groups, 6 fsyncs.** Wait ticks add about 0.5 group a tap on average.
    - Per frame: 1 group, 2 fsyncs.
-   - Demo day: **21.3–35.4 MB, about 22,900 groups, 45,700 fsyncs**.
+   - Demo day: **21.3–35.4 MB, about 22,760 groups, 45,520 fsyncs**.
    - **Start-step bound: 1,475,528 B**, the largest; reservation 1,475,608.
 4. **Blocking:**
    - the BV1 question (§R.2) and the BI2 list (§R.3), for the wave-5 lead and the owner;
@@ -120,7 +120,7 @@ BI2 asks the design to name every reader of a clock other than the clock driver,
 | 2 | display half: fence and acquire deadline | the same port | ends a wait on the GPU and starts a re-seal | `ui.device` (recorded only) | an I/O deadline, like BQ2's socket, HTTPS and TLS deadlines [F `rulings.md:1611-1612`] |
 | 3 | input half | OS event stamps (X11 `time`, evdev `input_event.time`, DOM `timeStamp`) | input-to-present latency | `ui.timing` only | data in OS events; hostsim scripts them |
 | 4 | GPU timestamps | device timestamp queries (`vkCmdWriteTimestamp`), a device clock | raster time | `ui.timing.gpu_raster_max_us` | recorded only |
-| 5 | JS drivers | `performance.now()` behind `simple_port.monotonic_ns`, and `Date.now()` behind `wall_ns`, both replaceable; rAF and DOM stamps | 1, 2 and 3 in the browser | as above | the same port model; the Chrome harness scripts them |
+| 5 | JS drivers | `performance.now()` behind `simple_port.clock_now_ms`, and `Date.now()` behind `wall_now_utc`, both replaceable (build.md:157-160); rAF and DOM stamps | 1, 2 and 3 in the browser | as above | the same port model; the Chrome harness scripts them |
 
 The proof that no logic depends on them:
 - `ui.timing` and `ui.device` are `EV_RECORDED_ONLY`, so they are exempt from "every emitted kind has a consumer"
@@ -268,9 +268,9 @@ Largest records: `ui.nodes` 65,528 (682 rows), `ui.strings` 65,552, `ui.tracks` 
 | screen switch, extra | resident 2 nodes, 2 regions / rebuilt 60 nodes, 600 B text, 150 prims, 60 hits, 300 glyphs | 280 / 12,032 | 0 |
 | `ui.timing` | ≤ 1 a second of activity, about 6,000 × 96 | 0.58 MB | 0 |
 | wait ticks (§5.1) | about 2,600 × (tick 56 + COMMIT 40 + wake 56) | 0.40 MB | 2,600 |
-| **day** | taps 15.4, drags 3.8, labels 0.8, switches 0.3–14.4, timing and ticks 1.0 MB | **21.3–35.4 MB** | **≈ 22,900 ≈ 45,700 fsyncs** |
+| **day** | taps 15.4, drags 3.8, labels 0.8, switches 0.3–14.4, timing and ticks 1.0 MB | **21.3–35.4 MB** | **≈ 22,760 ≈ 45,520 fsyncs** |
 
-- A 60 Hz drag all day costs 5.5 GB and 120 fsyncs/s.
+- A 60 Hz drag through the model's whole 12 h day costs 2.8 GB and 120 fsyncs/s (a 24 h day would be 5.5 GB).
 - Latency: last input of a refresh → commit 5.2 ms → present at the next vblank.
 - UR10 adds no group, because a refresh's inputs and its vsync share one group. It only saves 8 B an input over
   revision 2's 1-record tail.
@@ -317,8 +317,9 @@ Money is at the subsystem cap [F `docs/architecture.md:156`].
 | app | `apps/uidemo` | application, root, Money stand-in, the build rule baking the out-of-service display list | 250 |
 
 - **Caps:** 3 of 5 subsystems, at most 3 instances each, 4 of 8 shared instances.
-- **Scope lines, all by the wave-5 lead:**
-  - `lib/ui` in `module_may_use` and `driver_may_use`;
+- **Scope lines.** The UI lead writes them on the integration branch `ui` (the plan branch is now `ui-plan`); the
+  wave-5 lead accepts or edits them when `ui` merges into `wave5` (build.md:419-428):
+  - `lib/ui` in `module_may_use`, `view_may_use` and `driver_may_use`;
   - `lib/ui`, `lib/io/vkdev` and `lib/io/surface` in `limits.checked`;
   - an `[[application]] uidemo`.
 
@@ -427,9 +428,9 @@ Reused entries: `clock.wake`, `clock.tick`, `rt.started`, `rt.step_refused`, and
 - **The atlas.** DejaVu Sans Mono (it has Cyrillic). It covers:
   - U+0020–007E and U+00A0–00FF;
   - U+0400–045F, including Ѝ/ѝ;
-  - „ “ – — € № … and U+FFFD.
+  - „ “ – — € №, "…" (U+2026, which truncation draws) and U+FFFD (which the decoder produces).
 
-  That is about 300 u16 glyphs. There is no shaping or combining, and Bulgarian needs neither.
+  That is **295** u16 glyphs (the build agent re-probes the exact atlas size). There is no shaping or combining, and Bulgarian needs neither.
 - **Capacities** are in bytes and glyphs. Truncation happens at a code-point boundary with "…" and the overflow
   flag.
 - **Tests:**
@@ -454,20 +455,25 @@ Reused entries: `clock.wake`, `clock.tick`, `rt.started`, `rt.step_refused`, and
 - `wake_pending`;
 - `failures`, `path`;
 - `failed`;
-- `full_next`.
+- `full_next`;
+- **`await_ring`**: a ring of (frame u32, digest u64) for the unanswered frames, capacity `UI_AWAIT_CAP` = 4, the frames
+  in flight (two on the device, one delivered to the driver, one in the host). `UI_AWAIT_CAP` is a cap row, tested at
+  cap and at cap + 1: a fifth unanswered show evicts the oldest entry, whose answer then arrives late (R3-B1).
 
 **The wait is open while `newest_answered < newest_shown`.**
 
 | Event | Handler (decides) | Fold (own records, ticks per D18) |
 |---|---|---|
-| `ui.table_set` → show | emits `ui.show`; if the wait is closed and `!wake_pending`, posts `clock.wake {5}` | show: `newest_shown`, `seconds_left = 5` if the wait was closed; wake: `wake_pending = 1` |
-| `ui.presented` frame ≥ oldest awaited, digest equal, status OK | `ui.shown` | `newest_answered = frame`, `seconds_left = 5`, `failures = 0`, `failed = 0` |
-| digest differs or status `NO_DEVICE` | `ui.fault {DIGEST or NO_DEVICE}`, plus a wake if none is pending; **no `ui.show`** (host.md:108) | `failures + 1`, `failed = 1`, `full_next = 1` |
+| `ui.table_set` → show | emits `ui.show`; if the wait is closed and `!wake_pending`, posts `clock.wake {5}` | show: `newest_shown`, append (frame, digest) to `await_ring`, `seconds_left = 5` if the wait was closed; wake: `wake_pending = 1` |
+| `ui.presented` for a frame in `await_ring`, digest equal to **that frame's entry**, status OK | `ui.shown` | `newest_answered = frame`, ring entries ≤ frame removed, `seconds_left = 5`, `failures = 0`, `failed = 0` |
+| `ui.presented` for a frame older than every ring entry | nothing: a late answer is ignored | seen only |
+| a ring frame whose digest differs from its own entry, or status `NO_DEVICE` | `ui.fault {DIGEST or NO_DEVICE}`, plus a wake if none is pending; **no `ui.show`** (host.md:108) | `failures + 1`, `failed = 1`, `full_next = 1` |
 | `clock.tick` | computes the lowered count with the fold's function. If the wait is closed: nothing. If open with seconds left: posts `clock.wake {seconds_left}` (BI3). If it reaches 0 (5 s with **no answer at all**): `ui.fault {NO_ANSWER}` and a wake. If `failed` and `failures < 3`: `ui.show {full}`. If `failures = 3`: `ui.show {path = CPU, full}`. If `failures ≥ 6`: `ui.fault {DEAD}` and no more shows until `rt.started` | `wake_pending = 0`; `seconds_left −= 1 + missed`, saturating |
-| `rt.started` | `ui.fault {START}` only (UR12) | waits closed, `wake_pending = 0`, `full_next = 1`; the view's `table_set` in the same step makes the one full show, which posts a wake |
+| `rt.started` | `ui.fault {START}` only (UR12) | waits closed, ring emptied, `wake_pending = 0`, `full_next = 1`; **`ui.fault {START}` does not set `failed`** (else every start would refuse input until the first answer); the view's `table_set` in the same step makes the one full show, which posts a wake |
 
 - **Why a long drag never faults.** Every answer resets `seconds_left`, so the deadline measures silence, not the
-  age of the oldest frame.
+  age of the oldest frame; and every answer is checked against its own frame's digest in `await_ring`, so an answer
+  that lags one or two frames behind the current display list is not a mismatch (R3-B1).
 - **The full upload** answers with the frame of the dlist it read, which is ≥ the awaited frame, so it closes the
   wait (review-2 m10).
 - **While `failed`:** the screen may be frozen, so `ui.pointer` refuses every input with `ui.input_refused
@@ -515,11 +521,13 @@ Reused entries: `clock.wake`, `clock.tick`, `rt.started`, `rt.step_refused`, and
   - Exports: `web_open`, `web_push`, `web_turn`, plus buffer accessors (input area, slot table and dirty ranges,
     glyph arena, CPU framebuffer).
 - **Imports:** one synchronous module, `simple_port`, with exactly the ports:
-  - kfs as `ports_kfs_ops_t`: `read_all`, `read_at`, `truncate`, `replace`, `append_sync`, `list`, `remove`,
-    `free_bytes` (no `size`);
-  - lock: `acquire`, `release`;
-  - clock: `wall_ns`, `monotonic_ns`;
+  - kfs as `ports_kfs_ops_t`: `kfs_read_all`, `kfs_read_at`, `kfs_truncate`, `kfs_replace`, `kfs_append_sync`,
+    `kfs_list`, `kfs_remove`, `kfs_free_bytes` (no `size`);
+  - lock: `lock_acquire`, `lock_release`, `lock_held`;
+  - clock: `clock_now_ms`; wall: `wall_now_utc`;
   - `random_fill`.
+
+  These are the 14 functions of build.md:157-160, named after `lib/base/ports/ports.h`.
 
   Only the web root may declare `import_module` (a source rule), and `--expect-import` checks the table.
   `remove` must be durable (`ports.h:189`), so tombstones live in a two-slot file, not in memory (review-2 m3;
@@ -532,7 +540,7 @@ Reused entries: `clock.wake`, `clock.tick`, `rt.started`, `rt.step_refused`, and
   - There are no blobs.
 - **Display.** Emit and the dlist fold run in wasm. JS uploads the dirty slots and runs bin and raster. The JS
   clocks are BI2 reader 5.
-- **Replay determinism.** The Chrome harness scripts `wall_ns`, the refresh points and `ui.timing` (review-2 m4).
+- **Replay determinism.** The Chrome harness scripts `wall_now_utc`, `clock_now_ms`, the refresh points and `ui.timing` (review-2 m4).
 - **M6 before any wasm build:**
   - the gate's `mbedtls:sha256`;
   - the `evinbox` narrowing fixes (wave-5 lead);
@@ -553,14 +561,14 @@ Reused entries: `clock.wake`, `clock.tick`, `rt.started`, `rt.step_refused`, and
 
 | Task [P] | What | Waits for |
 |---|---|---|
-| U1 | `lib/ui/{node,build,layout,hit,check,text,digest}` in C, fuzzed; equal to the Rust reference on ASCII scenes | the wave-5 lead's scope edit (`lib/ui`); a named target branch for UI merges |
+| U1 | `lib/ui/{node,build,layout,hit,check,text,digest}` in C, fuzzed; equal to the Rust reference on ASCII scenes | the integration branch `ui` with the UI lead's scope lines (accepted by the wave-5 lead at merge into `wave5`) |
 | U2 | `lib/ui/{emit,bin,raster,font}`, Latin + Cyrillic atlas, CPU goldens | U1 |
-| U3 | `lib/io/vkdev` with `pipetab`, and an **offscreen harness** on lavapipe: no events, no clock port, no root reader | the gate's Vulkan sysroot and headers; a build outside Buck2 until then |
+| U3 | `lib/io/vkdev` with `pipetab`, and an **offscreen harness** on lavapipe: no events, no clock port, no root reader; exit check C = GPU (bin) | U2 (the C bin twin); the gate's Vulkan sysroot and headers (outside Buck2 until then); the owner's go for its one real-GPU run |
 | — | **The BV1 (§R.2) and BI2 (§R.3) rulings** | the wave-5 lead and the owner |
 | U4 | `lib/mod/ui/*` on `evtest_kit`; pinned bounds; UR10–UR14 tests | U1, U2, the rulings |
 | U5 | `lib/drv/display` (both halves; the clock and dlist readers) + the hostsim fake | U3, U4, the rulings, P751 |
-| U6 | `systems/till` + `apps/uidemo` with the Money stand-in and the baked scene | U4, U5 |
-| U7 | web root + `c_wasm` core | U6, M6 |
+| U6 | `systems/till` + `apps/uidemo` (its `[[application]]` line) with the Money stand-in and the baked scene | U4, U5 |
+| U7 | web root + `c_wasm` core (phase D) | U6; M6; the phase-D gate items |
 | U8 | JS drivers | U7; BI2 reader 5 |
 | U9 | measured bytes and syncs; owner budget | U6; file format 2 |
 | U10 | a real till linked to Money | links between machines |
@@ -607,7 +615,7 @@ Per tap, this diagram is group 2 (the up). The down is group 1, and the up's lon
 
 ## 9. Risks and what still blocks
 
-1. **Syncs.** A frame is 2 fsyncs; a tap 6 (plus about 0.5 of a wait tick). A busy day is about 45,700 fsyncs
+1. **Syncs.** A frame is 2 fsyncs; a tap 6 (plus about 0.5 of a wait tick). A busy day is about 45,520 fsyncs
    against the idle target of 16,164; a drag is 120 a second. Target storage is unmeasured (owner D2, D8).
 2. **Bytes.** 21.3–35.4 MB a demo day, about 40% of it the stored display list. File format 2 changes every figure
    (owner D1).
