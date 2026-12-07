@@ -4,6 +4,8 @@
 
 #include "lib/mod/mcpserve/src/mcpserve_glue.h"
 
+enum { MCPSERVE_CALLS_STATE = 2, MCPSERVE_FRONT_STATE = 3 };
+
 static void mcpserve_thunk_received(const ev_view *view, const ev_head *head, const unsigned char *payload, ev_out *out) {
     http_received event;
     memcpy(&event, payload, sizeof event);
@@ -271,11 +273,11 @@ const mcpserve_directory *mcpserve_read_emails(const ev_view *view) {
 }
 
 const mcpserve_calls *mcpserve_read_calls(const ev_view *view) {
-    return ev_view_state(view, 2, sizeof(mcpserve_calls));
+    return ev_view_state(view, MCPSERVE_CALLS_STATE, sizeof(mcpserve_calls));
 }
 
 const declare_table *mcpserve_read_front(const ev_view *view) {
-    return ev_view_state(view, 3, sizeof(declare_table));
+    return ev_view_state(view, MCPSERVE_FRONT_STATE, sizeof(declare_table));
 }
 
 unsigned char *mcpserve_emit_slot(ev_out *out, const ev_view *view, uint16_t slot, uint32_t bytes) {

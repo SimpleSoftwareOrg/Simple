@@ -8,7 +8,7 @@
 
 #include "lib/io/tls_stream/src/internal.h"
 
-#define ALIGN 16u
+enum { ALIGN = 16, SPLIT_REMAINDER_MIN = 2 * ALIGN, HEADER_AND_ROUNDING_BYTES = ALIGN + (ALIGN - 1) };
 
 typedef struct block_t {
     size_t size; /* the whole block, header included; a multiple of ALIGN */
@@ -63,7 +63,7 @@ static unsigned char *find_fit(const tls_heap_t *h, size_t need)
 static size_t split(unsigned char *at, size_t need)
 {
     block_t head = block_at(at);
-    if (head.size - need < 2U * ALIGN) {
+    if (head.size - need < SPLIT_REMAINDER_MIN) {
         return head.size;
     }
     block_put(at + need, head.size - need, 1);
@@ -81,7 +81,7 @@ static void *heap_calloc(size_t count, size_t size)
     }
     h = &g_active->heap;
     /* need = the payload rounded up to ALIGN, plus the header; both steps refuse a size_t overflow */
-    if (__builtin_mul_overflow(count, size, &need) || __builtin_add_overflow(need, 2U * ALIGN - 1U, &need)) {
+    if (__builtin_mul_overflow(count, size, &need) || __builtin_add_overflow(need, (unsigned)HEADER_AND_ROUNDING_BYTES, &need)) {
         h->failed = true;
         return NULL;
     }

@@ -41,7 +41,7 @@ static ports_kfs_err_t replace_fill(const posix_fs_t *f, int fd, const void *p, 
     if (st != PORTS_KFS_OK) {
         return st;
     }
-    do { r = f->sys->fchmod(f->sys_ctx, fd, (unsigned)mode & 0777u); } while (r == -EINTR);
+    do { r = f->sys->fchmod(f->sys_ctx, fd, (unsigned)mode & POSIX_FS_PERMISSION_MASK); } while (r == -EINTR);
     if (r < 0) {
         return posix_fs_map(r);
     }

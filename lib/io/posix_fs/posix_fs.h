@@ -159,11 +159,11 @@ append_sync(name, p, n):
  * so never a key and never listed). POSIX_FS_TEMP_NAME_MAX = its longest length, without the NUL. */
 #define POSIX_FS_TEMP_PREFIX "."
 #define POSIX_FS_TEMP_SUFFIX ".tmp"
-#define POSIX_FS_TEMP_NAME_MAX (PORTS_KFS_NAME_MAX + 5u)
+enum { POSIX_FS_TEMP_NAME_MAX = PORTS_KFS_NAME_MAX + sizeof(POSIX_FS_TEMP_PREFIX POSIX_FS_TEMP_SUFFIX) - 1u };
 /* Largest n accepted by replace and append_sync; more is E_ARG. */
-#define POSIX_FS_MAX_SIZE 0x7fffffffu
+enum { POSIX_FS_MAX_SIZE = 0x7fffffff };
 /* Size of the name buffer handed to dir_next (NAME_MAX + 1). */
-#define POSIX_FS_NAME_BUF 256u
+enum { POSIX_FS_NAME_BUF = 256 };
 _Static_assert(sizeof(POSIX_FS_TEMP_PREFIX POSIX_FS_TEMP_SUFFIX) - 1u == 5u, "the temp name adds 5 bytes to the key");
 _Static_assert(POSIX_FS_TEMP_NAME_MAX < POSIX_FS_NAME_BUF, "a temp name (and its NUL) fits POSIX_FS_NAME_BUF");
 

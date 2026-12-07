@@ -5,6 +5,8 @@
 #include "lib/mod/signin/src/signin_rules.h"
 #include "lib/view/caller/caller.h"
 
+enum { EXP_HEADROOM_DIVISOR = 2 };
+
 static const char log_head[] = "clubd: access log verdict=";
 static const char enforce_head[] = "clubd: access enforce verdict=";
 
@@ -32,7 +34,7 @@ static void put_kid(core_buf_t *line, core_str_t kid) {
 
 static void put_exp_in(core_buf_t *line, const caller_check *check, int64_t time_us) {
     bool read = (check->times & SIGNIN_TIMES_EXP) != 0u;
-    bool fits = check->exp_utc >= INT64_MIN / 2 && check->exp_utc <= INT64_MAX / 2;
+    bool fits = check->exp_utc >= INT64_MIN / EXP_HEADROOM_DIVISOR && check->exp_utc <= INT64_MAX / EXP_HEADROOM_DIVISOR;
     put_text(line, " exp_in=");
     if (read && fits && time_us != INT64_MIN) {
         put_signed(line, check->exp_utc - signin_whole_seconds(time_us));

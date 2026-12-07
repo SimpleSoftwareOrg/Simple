@@ -39,7 +39,7 @@ static bool names_valid(const endpoints_decision *decision) {
     const declare_view *declared = &decision->view;
     if (decision->row.row_kind == DECLARE_ENDPOINT) return endpoints_endpoint_valid(declared);
     if (decision->row.row_kind != DECLARE_ACTION || decision->retired) return true;
-    return declared->texts[0].len > 0 && declared->texts[3].len > 0;
+    return declared->texts[0].len > 0 && declared->texts[ENDPOINTS_ACTION_TOOL_SPAN].len > 0;
 }
 
 static uint8_t read_rule(const endpoints_input *input, endpoints_decision *decision) {

@@ -117,14 +117,13 @@
 #include "lib/base/ports/ports.h"
 
 /* Smallest usable thread stack (after alignment, before the record area), bytes. */
-#define OSAL_STACK_MIN 16384u
+enum { OSAL_STACK_MIN = 16384 };
 /* Bytes at the top of the aligned stack that the adapter keeps for the thread record. */
-#define OSAL_STACK_RESERVE 64u
+enum { OSAL_STACK_RESERVE = 64 };
 /* Bytes of the calling thread's stack that mem_lock prefaults. */
-#define OSAL_PREFAULT_BYTES 65536u
+enum { OSAL_PREFAULT_BYTES = 65536 };
 /* Size of the private slot a seam stores a thread id in, and of osal_attr_t. */
-#define OSAL_TID_SIZE 16u
-#define OSAL_ATTR_SIZE 128u
+enum { OSAL_TID_SIZE = 16, OSAL_ATTR_SIZE = 128 };
 
 /* Scratch for pthread_attr_t / pthread_mutexattr_t / pthread_condattr_t, owned by the adapter. */
 typedef struct osal_attr_t {

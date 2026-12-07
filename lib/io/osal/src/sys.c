@@ -20,7 +20,7 @@ _Static_assert(_Alignof(pthread_t) <= 16 && _Alignof(pthread_mutex_t) <= 16 && _
                    _Alignof(pthread_attr_t) <= 16,
                "native types need no more than 16-byte alignment");
 
-#define PAGE 4096u
+enum { PAGE = 4096, STACK_RED_ZONE_BYTES = 1024 };
 
 static int s_attr_init(void *ctx, void *attr) { (void)ctx; return pthread_attr_init(attr); }
 static int s_attr_destroy(void *ctx, void *attr) { (void)ctx; return pthread_attr_destroy(attr); }
@@ -117,7 +117,7 @@ static void s_stack_prefault(void *ctx, size_t bytes) {
     }
     (void)pthread_attr_getstack(&attr, &bottom, &size);
     (void)pthread_attr_destroy(&attr);
-    uintptr_t top = (uintptr_t)&here - 1024u; /* below this frame and its callees' red zone */
+    uintptr_t top = (uintptr_t)&here - STACK_RED_ZONE_BYTES; /* below this frame and its callees' red zone */
     uintptr_t low = (uintptr_t)bottom + PAGE;
     if (top <= low) {
         return;

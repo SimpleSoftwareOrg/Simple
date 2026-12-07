@@ -4,6 +4,10 @@
 
 #include "lib/drv/socket/src/socket_internal.h"
 
+enum { ACTIVITY_PHASE_SHIFT = 56, ACTIVITY_SEND_LEN_SHIFT = 32 };
+
+static const uint64_t FNV_PRIME_64 = 1099511628211u;
+
 static bool kinds_sound(const sock_kinds *kinds) {
     if (kinds->system >= EV_MAX_SYSTEMS) return false;
     if (kinds->received_kind <= EV_KIND_STARTED || kinds->refused_kind <= EV_KIND_STARTED) return false;
@@ -82,9 +86,9 @@ static uint64_t activity(const sock *driver) {
     uint64_t mixed = driver->counter;
     for (uint32_t index = 0; index < SOCK_CONNECTIONS; index++) {
         const sock_connection *slot = &driver->connections[index];
-        mixed = mixed * 1099511628211u ^ slot->conn ^ ((uint64_t)slot->phase << 56);
-        mixed = mixed * 1099511628211u ^ slot->read_len ^ ((uint64_t)slot->send_len << 32);
-        mixed = mixed * 1099511628211u ^ slot->sent;
+        mixed = mixed * FNV_PRIME_64 ^ slot->conn ^ ((uint64_t)slot->phase << ACTIVITY_PHASE_SHIFT);
+        mixed = mixed * FNV_PRIME_64 ^ slot->read_len ^ ((uint64_t)slot->send_len << ACTIVITY_SEND_LEN_SHIFT);
+        mixed = mixed * FNV_PRIME_64 ^ slot->sent;
     }
     return mixed ^ (sock_holding(driver) ? 1u : 0u);
 }

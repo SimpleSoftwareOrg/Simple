@@ -3,7 +3,7 @@
 #include "lib/fmt/url/url.h"
 #include "lib/io/httpsx/src/internal.h"
 
-enum { METHOD_MAX = 16 };
+enum { METHOD_MAX = 16, VISIBLE_FIRST_BYTE = 0x21, FIELD_FIRST_BYTE = 0x20, VISIBLE_LAST_BYTE = 0x7e };
 
 static bool slice_ok(core_str_t s)
 {
@@ -34,7 +34,7 @@ static bool path_ok(core_str_t p)
         return false;
     }
     for (i = 0; i < p.len; i++) {
-        if (p.ptr[i] < 0x21 || p.ptr[i] > 0x7e) {
+        if (p.ptr[i] < VISIBLE_FIRST_BYTE || p.ptr[i] > VISIBLE_LAST_BYTE) {
             return false;
         }
     }
@@ -51,7 +51,7 @@ bool httpsx_field_ok(core_str_t value)
         return false;
     }
     for (i = 0; i < value.len; i++) {
-        if (value.ptr[i] < 0x20 || value.ptr[i] > 0x7e) {
+        if (value.ptr[i] < FIELD_FIRST_BYTE || value.ptr[i] > VISIBLE_LAST_BYTE) {
             return false;
         }
     }

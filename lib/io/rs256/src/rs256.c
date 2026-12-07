@@ -6,7 +6,8 @@
 #include "mbedtls/rsa.h"
 #include "mbedtls/sha256.h"
 
-enum { ARENA_ALIGN = 16, ARENA_HEADER = 16, MBEDTLS_HIGH_LEVEL_MASK = 0x7F80 };
+enum { ARENA_ALIGN = 16, ARENA_HEADER = 16, MBEDTLS_HIGH_LEVEL_MASK = 0x7F80,
+       RSA_EXPONENT_MIN = 3, BYTE_BITS = 8, EXPONENT_TOP_SHIFT = (sizeof(uint32_t) - 1) * BYTE_BITS };
 
 typedef struct arena_t {
     uint8_t *base;
@@ -63,7 +64,7 @@ static bool modulus_ok(const uint8_t *n, size_t n_len) {
 }
 
 static bool exponent_ok(uint32_t exponent) {
-    return exponent >= 3 && (exponent & 1U) != 0;
+    return exponent >= RSA_EXPONENT_MIN && (exponent & 1U) != 0;
 }
 
 static bool all_zero(const uint8_t *bytes, size_t len) {
@@ -80,7 +81,7 @@ static uint32_t exponent_value(const uint8_t *e, size_t e_len) {
     uint32_t value = 0;
     size_t index;
     for (index = 0; index < e_len; index++) {
-        value = value << 8 | e[index];
+        value = value << BYTE_BITS | e[index];
     }
     return value;
 }
@@ -112,7 +113,7 @@ bool rs256_key_ok(const rs256_key_t *key) {
 static size_t exponent_bytes(uint32_t exponent, uint8_t out[RS256_EXPONENT_MAX_BYTES]) {
     size_t len = 0;
     int shift;
-    for (shift = 24; shift >= 0; shift -= 8) {
+    for (shift = EXPONENT_TOP_SHIFT; shift >= 0; shift -= BYTE_BITS) {
         uint8_t byte = (uint8_t)(exponent >> shift);
         if (len > 0 || byte != 0) {
             out[len++] = byte;

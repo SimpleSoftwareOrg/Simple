@@ -5,7 +5,8 @@
 
 #include "lib/drv/rootsetup/rootsetup.h"
 
-enum { PORT_DIGITS = 5, DECIMAL = 10, DIGIT_ZERO = '0', DIGIT_NINE = '9' };
+enum { PORT_DIGITS = 5, DECIMAL = 10, DIGIT_ZERO = '0', DIGIT_NINE = '9', FIRST_OPTION_WORD = 2, WORDS_PER_OPTION = 2,
+       PROGRAM_AND_COMMAND_WORDS = 2 };
 
 static core_str_t word_of(const char *word) {
     size_t len = 0;
@@ -56,7 +57,7 @@ static bool take_option(root_args *args, core_str_t option, core_str_t value) {
 }
 
 static bool take_all(root_args *args, const root_words *words) {
-    for (int32_t index = 2; index < words->count; index += 2) {
+    for (int32_t index = FIRST_OPTION_WORD; index < words->count; index += WORDS_PER_OPTION) {
         core_str_t option;
         if (words->words[index] == NULL || index + 1 >= words->count || words->words[index + 1] == NULL) return false;
         option = word_of(words->words[index]);
@@ -68,7 +69,7 @@ static bool take_all(root_args *args, const root_words *words) {
 
 bool root_args_parse(const root_words *words, root_args *args) {
     memset(args, 0, sizeof *args);
-    if (words == NULL || words->words == NULL || words->count < 2 || words->words[1] == NULL) return false;
+    if (words == NULL || words->words == NULL || words->count < PROGRAM_AND_COMMAND_WORDS || words->words[1] == NULL) return false;
     if (!same(word_of(words->words[1]), "serve")) return false;
     if (take_all(args, words)) return true;
     memset(args, 0, sizeof *args);

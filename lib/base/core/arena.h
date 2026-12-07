@@ -21,7 +21,7 @@ typedef struct core_arena_t {
 } core_arena_t;
 
 /* Largest supported alignment, in bytes. */
-#define CORE_ARENA_MAX_ALIGN ((size_t)64)
+enum { CORE_ARENA_MAX_ALIGN = 64 };
 
 /* Initialise `a` over `buf[0..cap)`. Afterwards `core_arena_used(a) == 0` and
  * `core_arena_capacity(a) == cap`.

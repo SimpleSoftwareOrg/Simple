@@ -149,9 +149,8 @@ typedef struct tls_stream_wall_t {
  *   TLS_STREAM_OBJECT_BYTES: storage of one object (the mbedTLS contexts live in it).
  *   TLS_STREAM_HEAP_MIN:     smallest arena init() accepts.
  *   TLS_STREAM_HEAP_BYTES(n): arena for a CA bundle of n bytes (n includes the trailing NUL). */
-#define TLS_STREAM_OBJECT_BYTES 4096u
-#define TLS_STREAM_HEAP_MIN 98304u
-#define TLS_STREAM_HEAP_BYTES(ca_pem_len) ((size_t)TLS_STREAM_HEAP_MIN + 3u * (size_t)(ca_pem_len))
+enum { TLS_STREAM_OBJECT_BYTES = 4096, TLS_STREAM_HEAP_MIN = 98304, TLS_STREAM_HEAP_PER_CA_BYTE = 3 };
+#define TLS_STREAM_HEAP_BYTES(ca_pem_len) ((size_t)TLS_STREAM_HEAP_MIN + TLS_STREAM_HEAP_PER_CA_BYTE * (size_t)(ca_pem_len))
 
 typedef struct tls_stream_t {
     union {

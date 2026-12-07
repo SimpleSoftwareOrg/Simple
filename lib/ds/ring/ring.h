@@ -35,8 +35,8 @@
 
 /* Valid capacities: the powers of two in [1, RING_MAX_CAP]. Valid element sizes: [1, RING_MAX_BYTES] with
  * cap * elem <= RING_MAX_BYTES (so the storage size always fits a signed 32-bit count). */
-#define RING_MAX_CAP ((uint32_t)1 << 30)
-#define RING_MAX_BYTES ((uint32_t)1 << 31)
+enum { RING_MAX_CAP = 1 << 30 };
+static const uint32_t RING_MAX_BYTES = 2147483648u;
 
 /* Treat as opaque; use only through the functions below. head_ - tail_ (mod 2^32) is the length. */
 typedef struct ring_t {

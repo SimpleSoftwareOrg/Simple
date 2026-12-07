@@ -35,7 +35,7 @@
 #include <stdint.h>
 
 /* Valid capacities: 1..DSET_MAX_CAP. Valid ids for a set of capacity cap: 0..cap-1. */
-#define DSET_MAX_CAP ((uint16_t)65535)
+enum { DSET_MAX_CAP = 65535 };
 
 typedef struct dset_slot_t {
     uint64_t at;

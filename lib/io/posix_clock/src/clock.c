@@ -1,9 +1,7 @@
 /* posix_clock: monotonic and wall ports over a clock_gettime seam. */
 #include "lib/io/posix_clock/posix_clock.h"
 
-#define MS_PER_SEC INT64_C(1000)
-#define NS_PER_MS INT64_C(1000000)
-#define MAX_NSEC INT64_C(999999999)
+enum { MS_PER_SEC = 1000, NS_PER_MS = 1000000, MAX_NSEC = 999999999 };
 
 /* One seam call; true iff it returned a valid reading. Counts a fault otherwise. */
 static bool read_clock(posix_clock_t *c, int clock_id, int64_t *sec, int64_t *nsec) {
@@ -23,10 +21,10 @@ static bool read_clock(posix_clock_t *c, int clock_id, int64_t *sec, int64_t *ns
 static uint64_t to_ms(int64_t sec, int64_t nsec) {
     uint64_t frac = (uint64_t)(nsec / NS_PER_MS);
     uint64_t s = (uint64_t)sec;
-    if (s > UINT64_MAX / 1000u) {
+    if (s > UINT64_MAX / MS_PER_SEC) {
         return UINT64_MAX;
     }
-    s *= 1000u;
+    s *= MS_PER_SEC;
     uint64_t total = s + frac;
     return total < s ? UINT64_MAX : total;
 }

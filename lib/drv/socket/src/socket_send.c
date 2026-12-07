@@ -17,7 +17,7 @@ static bool layout_sound(const sock *driver, const evhost_delivery *delivery, ht
     for (uint32_t index = 0; index < HTTP_SEND_RESERVED_BYTES; index++) {
         if (record->reserved[index] != 0) return false;
     }
-    return driver->starts != 0 && record->conn >> 32 == driver->starts;
+    return driver->starts != 0 && record->conn >> SOCK_STARTS_SHIFT == driver->starts;
 }
 
 static bool span_sound(const http_send *record) {

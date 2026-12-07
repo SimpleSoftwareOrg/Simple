@@ -1,5 +1,7 @@
 #include "lib/base/core/parse.h"
 
+enum { DECIMAL_BASE = 10, HEX_LETTER_BASE = 10 };
+
 bool core_parse_u64(core_str_t s, uint64_t *out) {
     uint64_t v = 0;
     size_t i;
@@ -14,10 +16,10 @@ bool core_parse_u64(core_str_t s, uint64_t *out) {
             return false;
         }
         d = (uint64_t)(c - '0');
-        if (v > (UINT64_MAX - d) / 10U) {
+        if (v > (UINT64_MAX - d) / DECIMAL_BASE) {
             return false;
         }
-        v = v * 10U + d;
+        v = v * DECIMAL_BASE + d;
     }
     *out = v;
     return true;
@@ -29,10 +31,10 @@ int core_parse_hex_nibble(char c) {
         return (int)(u - '0');
     }
     if (u >= 'a' && u <= 'f') {
-        return (int)(u - 'a') + 10;
+        return (int)(u - 'a') + HEX_LETTER_BASE;
     }
     if (u >= 'A' && u <= 'F') {
-        return (int)(u - 'A') + 10;
+        return (int)(u - 'A') + HEX_LETTER_BASE;
     }
     return -1;
 }

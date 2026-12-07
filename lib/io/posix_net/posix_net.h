@@ -154,13 +154,15 @@
 #include "lib/base/core/str.h"
 #include "lib/base/ports/ports.h"
 
-#define PNET_HOST_MAX 255u    /* longest host accepted, bytes (the copy adds a NUL) */
-#define PNET_ADDR_MAX 4u      /* addresses a resolve may return */
-#define PNET_DRAIN_CHUNK 64u  /* largest single recv of pnet_drain */
-#define PNET_POLL_IN 1u
-#define PNET_POLL_OUT 2u
-#define PNET_V4 4u
-#define PNET_V6 6u
+enum {
+    PNET_HOST_MAX = 255,   /* longest host accepted, bytes (the copy adds a NUL) */
+    PNET_ADDR_MAX = 4,     /* addresses a resolve may return */
+    PNET_DRAIN_CHUNK = 64, /* largest single recv of pnet_drain */
+    PNET_POLL_IN = 1,
+    PNET_POLL_OUT = 2,
+    PNET_V4 = 4,
+    PNET_V6 = 6
+};
 
 typedef struct pnet_addr_t {
     uint8_t family; /* PNET_V4 or PNET_V6 */

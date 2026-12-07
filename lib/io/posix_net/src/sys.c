@@ -12,6 +12,8 @@
 
 #include "lib/io/posix_net/posix_net.h"
 
+enum { BYTE_BITS = 8, BYTE_MASK = 0xff, MS_PER_SECOND = 1000, NS_PER_MS = 1000000 };
+
 static int64_t neg_errno(void) { return errno != 0 ? -(int64_t)errno : -(int64_t)EIO; }
 
 static int64_t gai_errno(int gai) {
@@ -26,12 +28,12 @@ static bool store_addr(const struct addrinfo *ai, pnet_addr_t *out) {
     memset(out, 0, sizeof *out);
     if (ai->ai_family == AF_INET) {
         out->family = PNET_V4;
-        memcpy(out->ip, &((const struct sockaddr_in *)(const void *)ai->ai_addr)->sin_addr, 4u);
+        memcpy(out->ip, &((const struct sockaddr_in *)(const void *)ai->ai_addr)->sin_addr, sizeof(struct in_addr));
         return true;
     }
     if (ai->ai_family == AF_INET6) {
         out->family = PNET_V6;
-        memcpy(out->ip, &((const struct sockaddr_in6 *)(const void *)ai->ai_addr)->sin6_addr, 16u);
+        memcpy(out->ip, &((const struct sockaddr_in6 *)(const void *)ai->ai_addr)->sin6_addr, sizeof(struct in6_addr));
         return true;
     }
     return false;
@@ -75,15 +77,15 @@ static int64_t s_connect(void *ctx, int fd, const pnet_addr_t *addr, uint16_t po
         struct sockaddr_in6 sa;
         memset(&sa, 0, sizeof sa);
         sa.sin6_family = AF_INET6;
-        sa.sin6_port = (in_port_t)(((unsigned)port >> 8) | ((unsigned)(port & 0xffu) << 8));
-        memcpy(&sa.sin6_addr, addr->ip, 16u);
+        sa.sin6_port = (in_port_t)(((unsigned)port >> BYTE_BITS) | ((unsigned)(port & BYTE_MASK) << BYTE_BITS));
+        memcpy(&sa.sin6_addr, addr->ip, sizeof sa.sin6_addr);
         rc = connect(fd, (const struct sockaddr *)(const void *)&sa, sizeof sa);
     } else {
         struct sockaddr_in sa;
         memset(&sa, 0, sizeof sa);
         sa.sin_family = AF_INET;
-        sa.sin_port = (in_port_t)(((unsigned)port >> 8) | ((unsigned)(port & 0xffu) << 8));
-        memcpy(&sa.sin_addr, addr->ip, 4u);
+        sa.sin_port = (in_port_t)(((unsigned)port >> BYTE_BITS) | ((unsigned)(port & BYTE_MASK) << BYTE_BITS));
+        memcpy(&sa.sin_addr, addr->ip, sizeof sa.sin_addr);
         rc = connect(fd, (const struct sockaddr *)(const void *)&sa, sizeof sa);
     }
     return rc == 0 ? 0 : neg_errno();
@@ -132,7 +134,7 @@ static uint64_t s_now(void *ctx) {
     if (clock_gettime(CLOCK_MONOTONIC, &ts) != 0) {
         return 1u;
     }
-    return (uint64_t)ts.tv_sec * 1000u + (uint64_t)ts.tv_nsec / 1000000u + 1u;
+    return (uint64_t)ts.tv_sec * MS_PER_SECOND + (uint64_t)ts.tv_nsec / NS_PER_MS + 1u;
 }
 
 const pnet_sys_t pnet_sys_libc = {s_resolve, s_socket, s_connect, s_so_error, s_poll, s_send, s_recv, s_close, s_now};

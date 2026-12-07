@@ -2,7 +2,7 @@
 
 #include "lib/fmt/eutime/eutime.h"
 
-enum { SECONDS_DAY = 86400, SECONDS_HOUR = 3600, SECONDS_MINUTE = 60, MINUTES_HOUR = 60, DECIMAL = 10 };
+enum { SECONDS_DAY = 86400, SECONDS_HOUR = 3600, SECONDS_MINUTE = 60, MINUTES_HOUR = 60, DECIMAL = 10, CLOCK_COLON_AT = 2, CLOCK_MINUTES_AT = 3 };
 
 static const int64_t words_days_shown = (int64_t)WORDS_LAST_DAY + 1;
 
@@ -23,8 +23,8 @@ static void words_two_digits(char *place, int64_t value) {
 static void words_clock_of(char *place, int64_t local) {
     int64_t second = (local % SECONDS_DAY + SECONDS_DAY) % SECONDS_DAY;
     words_two_digits(place, second / SECONDS_HOUR);
-    place[2] = ':';
-    words_two_digits(place + 3, second % SECONDS_HOUR / SECONDS_MINUTE);
+    place[CLOCK_COLON_AT] = ':';
+    words_two_digits(place + CLOCK_MINUTES_AT, second % SECONDS_HOUR / SECONDS_MINUTE);
 }
 
 size_t words_date_text(int64_t day, char *place, size_t capacity) {

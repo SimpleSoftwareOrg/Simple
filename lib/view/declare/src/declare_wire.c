@@ -3,8 +3,8 @@
 #include "lib/view/declare/src/declare_internal.h"
 
 static void declare_put_u16(unsigned char *wire, uint16_t value) {
-    wire[0] = (unsigned char)(value & 0xFFu);
-    wire[1] = (unsigned char)(value >> 8);
+    wire[0] = (unsigned char)(value & DECLARE_BYTE_MASK);
+    wire[1] = (unsigned char)(value >> DECLARE_BYTE_BITS);
 }
 
 static void declare_put_header(const declare_view *view, unsigned char *wire) {

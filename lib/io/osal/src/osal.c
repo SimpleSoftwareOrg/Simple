@@ -6,7 +6,8 @@
 #include "lib/io/osal/osal.h"
 
 #define STARTED_AT OSAL_TID_SIZE /* byte of ports_thread_t after the thread id: 1 once started */
-#define ALIGN_MASK ((uintptr_t)15u)
+enum { MS_PER_SECOND = 1000, NS_PER_MS = 1000000, FIFO_PRIORITY_MAX = 99, NICE_MIN = -20, NICE_MAX = 19 };
+static const uintptr_t ALIGN_MASK = 15u;
 
 _Static_assert(OSAL_TID_SIZE < PORTS_THREAD_SIZE, "thread handle holds the id and a started mark");
 _Static_assert(sizeof(osal_sys_t) % sizeof(uintptr_t) == 0, "osal_sys_t is a table of pointers");
@@ -238,7 +239,7 @@ static ports_os_err_t op_cond_wait_until(void *ctx, ports_cond_t *c, ports_mutex
     if (deadline_ms == PORTS_NO_DEADLINE) {
         rc = s->cond_wait(sc, c, m);
     } else {
-        rc = s->cond_timedwait(sc, c, m, (int64_t)(deadline_ms / 1000u), (int64_t)(deadline_ms % 1000u) * 1000000);
+        rc = s->cond_timedwait(sc, c, m, (int64_t)(deadline_ms / MS_PER_SECOND), (int64_t)(deadline_ms % MS_PER_SECOND) * NS_PER_MS);
     }
     return rc == EINTR ? PORTS_OS_OK : map_status(rc);
 }
@@ -273,7 +274,7 @@ static ports_os_err_t op_cond_destroy(void *ctx, ports_cond_t *c) {
 /* ---- priority --------------------------------------------------------------------------------------------- */
 
 static ports_os_err_t apply_fifo(const osal_sys_t *s, void *sc, int32_t value) {
-    if (value < 1 || value > 99) {
+    if (value < 1 || value > FIFO_PRIORITY_MAX) {
         return PORTS_OS_E_ARG;
     }
     int cur;
@@ -288,7 +289,7 @@ static ports_os_err_t apply_fifo(const osal_sys_t *s, void *sc, int32_t value) {
 }
 
 static ports_os_err_t apply_nice(const osal_sys_t *s, void *sc, int32_t value) {
-    if (value < -20 || value > 19) {
+    if (value < NICE_MIN || value > NICE_MAX) {
         return PORTS_OS_E_ARG;
     }
     int cur;

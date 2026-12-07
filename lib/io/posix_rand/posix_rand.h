@@ -44,10 +44,10 @@
 #include "lib/base/ports/ports.h"
 
 /* Largest `len` the adapter ever hands to one seam call (the Linux getrandom per-call limit). */
-#define PRAND_MAX_CALL ((size_t)33554431)
+enum { PRAND_MAX_CALL = 33554431 };
 
 /* Consecutive zero-byte seam results after which fill fails. */
-#define PRAND_MAX_ZERO_READS 16u
+enum { PRAND_MAX_ZERO_READS = 16 };
 
 typedef struct prand_sys_t {
     int64_t (*get)(void *ctx, void *buf, size_t len);

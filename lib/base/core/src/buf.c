@@ -2,6 +2,8 @@
 
 #include <string.h>
 
+enum { DECIMAL_BASE = 10, UINT64_DECIMAL_DIGITS_MAX = 20 };
+
 bool core_buf_init(core_buf_t *b, char *storage, size_t cap) {
     if (b == NULL || (storage == NULL && cap > 0)) {
         return false;
@@ -38,13 +40,13 @@ void core_buf_put_char(core_buf_t *b, char c) {
 }
 
 void core_buf_put_u64(core_buf_t *b, uint64_t v) {
-    char tmp[20];
+    char tmp[UINT64_DECIMAL_DIGITS_MAX];
     size_t pos = sizeof tmp;
 
     do {
         pos--;
-        tmp[pos] = (char)('0' + (int)(v % 10U));
-        v /= 10U;
+        tmp[pos] = (char)('0' + (int)(v % DECIMAL_BASE));
+        v /= DECIMAL_BASE;
     } while (v != 0);
     core_buf_put(b, tmp + pos, sizeof tmp - pos);
 }

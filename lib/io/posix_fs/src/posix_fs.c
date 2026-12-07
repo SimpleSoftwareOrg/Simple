@@ -12,6 +12,7 @@
 #include "lib/io/posix_fs/posix_fs.h"
 #include "lib/io/posix_fs/src/ops_at.h"
 #define SEAM_ENTRIES 18u
+enum { PRIVATE_FILE_MODE = 0600, CONTROL_BYTE_LIMIT = 0x20, DELETE_BYTE = 0x7f };
 #define DIR_FLAGS (O_RDONLY | O_DIRECTORY | O_CLOEXEC)
 _Static_assert(sizeof(posix_fs_sys_t) == SEAM_ENTRIES * sizeof(void (*)(void)), "seam table is 18 pointers");
 static int64_t neg(int64_t r) { return r < 0 ? -(int64_t)errno : r; }
@@ -38,7 +39,7 @@ static int64_t sys_openat(void *c, int dir_fd, const char *name, posix_fs_open_k
         O_WRONLY | O_APPEND | O_CLOEXEC,
     };
     (void)c;
-    return neg(openat(dir_fd, name, flags[kind], (mode_t)0600));
+    return neg(openat(dir_fd, name, flags[kind], (mode_t)PRIVATE_FILE_MODE));
 }
 
 static int64_t sys_fsize(void *c, int fd) {
@@ -130,7 +131,7 @@ static bool name_ok(core_str_t s) {
     }
     for (size_t i = 0; i < s.len; i++) {
         unsigned char ch = (unsigned char)s.ptr[i];
-        if (ch < 0x20u || ch == 0x7fu || ch == (unsigned char)'/') {
+        if (ch < CONTROL_BYTE_LIMIT || ch == DELETE_BYTE || ch == (unsigned char)'/') {
             return false;
         }
     }
@@ -416,7 +417,7 @@ ports_kfs_err_t posix_fs_open(posix_fs_t *fs, const posix_fs_sys_t *sys, void *c
     }
     r = open_dir_retry(fs, dir);
     if (r == -ENOENT) {
-        do { r = sys->mkdir(ctx, dir, (unsigned)mode & 0777u); } while (r == -EINTR);
+        do { r = sys->mkdir(ctx, dir, (unsigned)mode & POSIX_FS_PERMISSION_MASK); } while (r == -EINTR);
         r = r < 0 ? r : open_dir_retry(fs, dir);
     }
     if (r < 0) {

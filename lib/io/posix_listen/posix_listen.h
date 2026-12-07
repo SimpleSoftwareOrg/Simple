@@ -153,8 +153,10 @@
 #include <stddef.h>
 #include <stdint.h>
 
-#define PLIS_MAX_CONN 4u /* accepted connections held at once */
-#define PLIS_BACKLOG 4   /* the backlog passed to the seam's listen */
+enum {
+    PLIS_MAX_CONN = 4, /* accepted connections held at once */
+    PLIS_BACKLOG = 4   /* the backlog passed to the seam's listen */
+};
 
 typedef struct plis_sys_t {
     int64_t (*socket)(void *ctx);

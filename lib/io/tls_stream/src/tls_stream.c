@@ -11,7 +11,7 @@
 
 #include "lib/io/tls_stream/src/internal.h"
 
-#define HOST_MAX 255u
+enum { HOST_MAX = 255 };
 
 _Static_assert(sizeof(tls_obj_t) <= sizeof(tls_stream_t), "the object must fit in tls_stream_t");
 
@@ -29,7 +29,7 @@ static const tls_obj_t *cobj_of(const tls_stream_t *s)
 
 /* ---- certificate time: the injected wall clock, installed as mbedTLS's time function ---- */
 
-#define WALL_MAX_SECONDS UINT64_C(253402300799) /* 9999-12-31T23:59:59Z; later is treated as unknown (0) */
+static const uint64_t WALL_MAX_SECONDS = 253402300799u; /* 9999-12-31T23:59:59Z; later is treated as unknown (0) */
 
 static mbedtls_time_t wall_now(mbedtls_time_t *out)
 {

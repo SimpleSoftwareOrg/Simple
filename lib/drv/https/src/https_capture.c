@@ -5,6 +5,8 @@
 
 #include "lib/drv/https/src/https_internal.h"
 
+enum { THIRD_PLAIN_BYTE = 2, FOURTH_PLAIN_BYTE = 3 };
+
 static uint32_t keep_captured(https_call *call, const cred_captured *captured) {
     secrets *store = call->driver->config.secrets;
     secrets_rc taken = SECRETS_OK;
@@ -68,8 +70,8 @@ static void push_kept(https_call *call, const https_kept *kept) {
     memcpy(fixed.plain_number, kept->plain_number, sizeof fixed.plain_number);
     fixed.plain_bytes_1 = kept->plain_bytes[0];
     fixed.plain_bytes_2 = kept->plain_bytes[1];
-    fixed.plain_bytes_3 = kept->plain_bytes[2];
-    fixed.plain_bytes_4 = kept->plain_bytes[3];
+    fixed.plain_bytes_3 = kept->plain_bytes[THIRD_PLAIN_BYTE];
+    fixed.plain_bytes_4 = kept->plain_bytes[FOURTH_PLAIN_BYTE];
     memcpy(driver->work, &fixed, sizeof fixed);
     (void)https_push(driver, call->row, driver->work, (uint32_t)sizeof fixed + kept->tail);
     https_wipe(driver->work, sizeof fixed + kept->tail);

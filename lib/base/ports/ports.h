@@ -126,7 +126,7 @@ typedef struct ports_stream_t {
  * never listed). An invalid name is E_NAME for every function that takes one. Names are case-sensitive.
  * Content is bytes; there is no subdirectory. Thread-safety: one thread at a time per kfs object; two kfs
  * objects on different directories are independent. */
-#define PORTS_KFS_NAME_MAX 64u
+enum { PORTS_KFS_NAME_MAX = 64 };
 
 typedef enum {
     PORTS_KFS_OK = 0,
@@ -270,9 +270,7 @@ typedef struct ports_lock_t {
  * caller's: the types below are fixed-size, aligned, opaque byte blocks big enough for the largest
  * supported host's native type (checked by a static assert in the osal adapter). They contain no pointer
  * the caller may use. A zero-filled object is NOT initialised; always call *_init. */
-#define PORTS_MUTEX_SIZE 64u
-#define PORTS_COND_SIZE 64u
-#define PORTS_THREAD_SIZE 32u
+enum { PORTS_MUTEX_SIZE = 64, PORTS_COND_SIZE = 64, PORTS_THREAD_SIZE = 32 };
 
 typedef struct ports_mutex_t {
     _Alignas(16) unsigned char opaque_[PORTS_MUTEX_SIZE];

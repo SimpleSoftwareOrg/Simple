@@ -2,7 +2,8 @@
 
 #include "lib/view/argpick/src/argpick_internal.h"
 
-enum { NIBBLE_BITS = 4, HEX_LETTER_BASE = 10, FIRST_DASH = 8, SECOND_DASH = 13, THIRD_DASH = 18, FOURTH_DASH = 23 };
+enum { NIBBLE_BITS = 4, HEX_LETTER_BASE = 10, FIRST_DASH = 8, SECOND_DASH = 13, THIRD_DASH = 18, FOURTH_DASH = 23,
+       NIBBLES_PER_BYTE = 2 };
 
 static int hex_value(char symbol) {
     if (symbol >= '0' && symbol <= '9') return symbol - '0';
@@ -25,7 +26,7 @@ static bool uuid_bytes(core_str_t text, uint8_t bytes[ARGPICK_UUID_BYTES]) {
             continue;
         }
         if (nibble < 0) return false;
-        bytes[nibbles / 2] = (uint8_t)((unsigned)(bytes[nibbles / 2] << NIBBLE_BITS) | (unsigned)nibble);
+        bytes[nibbles / NIBBLES_PER_BYTE] = (uint8_t)((unsigned)(bytes[nibbles / NIBBLES_PER_BYTE] << NIBBLE_BITS) | (unsigned)nibble);
         nibbles++;
     }
     return true;

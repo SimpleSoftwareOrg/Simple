@@ -18,7 +18,7 @@ static uint32_t rows_put_digits(char *shown, uint32_t length, uint64_t value) {
 }
 
 uint32_t rows_number_text(uint8_t tag, uint64_t raw, char shown[ROWS_NUMBER_TEXT_BYTES]) {
-    bool negative = tag != ROWS_TAG_UNSIGNED && (raw >> 63u) != 0;
+    bool negative = tag != ROWS_TAG_UNSIGNED && (raw >> ROWS_SIGN_SHIFT) != 0;
     uint64_t magnitude = negative ? 0u - raw : raw;
     uint32_t length = 0;
     if (negative) shown[length++] = '-';

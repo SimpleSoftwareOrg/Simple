@@ -87,7 +87,8 @@ bool endpoints_name_taken(const endpoints_state *state, const endpoints_decision
     case DECLARE_TOOL: return !decision->retired && held_by_other(state, decision, 0, 0);
     case DECLARE_FAMILY: return !decision->retired && held_by_other(state, decision, 0, 0);
     case DECLARE_ACTION:
-        return !decision->retired && (held_by_other(state, decision, 1, 0) || held_by_other(state, decision, 3, 3));
+        return !decision->retired && (held_by_other(state, decision, 1, 0) ||
+                                      held_by_other(state, decision, ENDPOINTS_ACTION_TOOL_SPAN, ENDPOINTS_ACTION_TOOL_SPAN));
     case DECLARE_ENDPOINT: return path_held_by_other(state, decision);
     default: return false;
     }

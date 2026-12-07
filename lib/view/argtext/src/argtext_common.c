@@ -1,7 +1,7 @@
 #include "lib/fmt/jutf8/jutf8.h"
 #include "lib/view/argtext/src/argtext_internal.h"
 
-enum { HEX_LETTER_BASE = 10, NIBBLE_BITS = 4 };
+enum { HEX_LETTER_BASE = 10, NIBBLE_BITS = 4, HEX_DIGITS_PER_BYTE = 2 };
 
 args_rc argtext_broken(args_reader *reader) {
     args_fail(reader, NULL);
@@ -80,7 +80,7 @@ bool argtext_hex_parse(core_str_t text, uint8_t bytes[ARGTEXT_UUID_BYTES]) {
     uint8_t parsed[ARGTEXT_UUID_BYTES];
     if (text.ptr == NULL || text.len != ARGTEXT_WALLET_HEX_TEXT) return false;
     for (size_t index = 0; index < ARGTEXT_UUID_BYTES; index++) {
-        if (!argtext_hex_pair(text.ptr + 2 * index, &parsed[index])) return false;
+        if (!argtext_hex_pair(text.ptr + HEX_DIGITS_PER_BYTE * index, &parsed[index])) return false;
     }
     for (size_t index = 0; index < ARGTEXT_UUID_BYTES; index++) bytes[index] = parsed[index];
     return true;

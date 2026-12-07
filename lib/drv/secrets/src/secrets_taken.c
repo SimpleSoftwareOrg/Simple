@@ -3,6 +3,8 @@
 
 #include "lib/drv/secrets/src/secrets_internal.h"
 
+enum { PRINTABLE_FIRST_BYTE = 0x21, PRINTABLE_LAST_BYTE = 0x7E };
+
 static bool slot_sound(const secrets_slot *slot) {
     return slot->used == 1 && slot->name_len >= 1 && slot->name_len <= SECRETS_NAME_MAX && slot->host_len >= 1 &&
            slot->host_len <= CREDFILE_HOST_MAX && slot->value_len >= 1 && slot->value_len <= SECRETS_VALUE_MAX;
@@ -35,7 +37,7 @@ static size_t free_slot(const secrets *store) {
 static bool printable(core_str_t text) {
     for (size_t index = 0; index < text.len; index++) {
         unsigned char byte = (unsigned char)text.ptr[index];
-        if (byte < 0x21 || byte > 0x7E) {
+        if (byte < PRINTABLE_FIRST_BYTE || byte > PRINTABLE_LAST_BYTE) {
             return false;
         }
     }

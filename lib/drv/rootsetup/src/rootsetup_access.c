@@ -28,7 +28,7 @@ static bool split_path(char *dir, core_str_t path, core_str_t *name) {
     while (cut > 0 && path.ptr[cut - 1u] != '/') cut--;
     *name = (core_str_t){path.ptr + cut, path.len - cut};
     if (cut == 0) {
-        memcpy(dir, ".", 2);
+        memcpy(dir, ".", sizeof ".");
     } else {
         size_t dir_len = cut == 1 ? 1u : cut - 1u;
         memcpy(dir, path.ptr, dir_len);

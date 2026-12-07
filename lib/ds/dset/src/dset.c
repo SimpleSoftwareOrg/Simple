@@ -2,6 +2,8 @@
  * pos_[id] holds heap index + 1 for an armed id and 0 otherwise. */
 #include "lib/ds/dset/dset.h"
 
+enum { HEAP_ARITY = 2 };
+
 static bool usable(const dset_t *d) { return d != NULL && d->h_ != NULL; }
 
 static bool before(dset_slot_t a, dset_slot_t b) {
@@ -16,7 +18,7 @@ static void place(dset_t *d, uint16_t i, dset_slot_t s) {
 /* Moves the hole at `i` towards the root while `s` sorts before its parent; returns the hole's new index. */
 static uint16_t rise(dset_t *d, uint16_t i, dset_slot_t s) {
     while (i > 0) {
-        uint16_t p = (uint16_t)((i - 1) / 2);
+        uint16_t p = (uint16_t)((i - 1) / HEAP_ARITY);
         if (!before(s, d->h_[p])) {
             break;
         }
@@ -29,7 +31,7 @@ static uint16_t rise(dset_t *d, uint16_t i, dset_slot_t s) {
 /* Moves the hole at `i` towards the leaves while a child sorts before `s`, then places `s`. */
 static void sift_down(dset_t *d, uint16_t i, dset_slot_t s) {
     for (;;) {
-        uint32_t c = 2u * i + 1u;
+        uint32_t c = HEAP_ARITY * i + 1u;
         if (c >= d->len_) {
             break;
         }

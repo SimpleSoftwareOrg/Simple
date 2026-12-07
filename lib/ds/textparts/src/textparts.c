@@ -2,30 +2,50 @@
 
 #include <string.h>
 
-enum { TEXTPARTS_MAX_TEXT = TEXTPARTS_MAX_PARTS * TEXTPARTS_PART_BYTES };
+enum {
+    TEXTPARTS_MAX_TEXT = TEXTPARTS_MAX_PARTS * TEXTPARTS_PART_BYTES,
+    UTF8_CONTINUATION_MIN = 0x80,
+    UTF8_CONTINUATION_MAX = 0xBF,
+    UTF8_ASCII_LIMIT = 0x80,
+    UTF8_TWO_BYTE_LEAD_MIN = 0xC2,
+    UTF8_TWO_BYTE_LEAD_MAX = 0xDF,
+    UTF8_THREE_BYTE_LEAD_MIN = 0xE0,
+    UTF8_THREE_BYTE_LEAD_MAX = 0xEF,
+    UTF8_THREE_BYTE_OVERLONG_SECOND_MIN = 0xA0,
+    UTF8_SURROGATE_LEAD = 0xED,
+    UTF8_SURROGATE_SECOND_MAX = 0x9F,
+    UTF8_FOUR_BYTE_LEAD_MIN = 0xF0,
+    UTF8_FOUR_BYTE_LEAD_MAX = 0xF4,
+    UTF8_FOUR_BYTE_OVERLONG_SECOND_MIN = 0x90,
+    UTF8_BEYOND_MAX_LEAD = UTF8_FOUR_BYTE_LEAD_MAX,
+    UTF8_BEYOND_MAX_SECOND_MAX = 0x8F,
+    UTF8_TWO_BYTES = 2,
+    UTF8_THREE_BYTES = 3,
+    UTF8_FOUR_BYTES = 4
+};
 
 static bool in_range(unsigned char c, unsigned char lo, unsigned char hi) {
     return c >= lo && c <= hi;
 }
 
 static size_t lead_len(unsigned char c, unsigned char *lo, unsigned char *hi) {
-    *lo = 0x80;
-    *hi = 0xBF;
-    if (c < 0x80) {
+    *lo = UTF8_CONTINUATION_MIN;
+    *hi = UTF8_CONTINUATION_MAX;
+    if (c < UTF8_ASCII_LIMIT) {
         return 1;
     }
-    if (in_range(c, 0xC2, 0xDF)) {
-        return 2;
+    if (in_range(c, UTF8_TWO_BYTE_LEAD_MIN, UTF8_TWO_BYTE_LEAD_MAX)) {
+        return UTF8_TWO_BYTES;
     }
-    if (in_range(c, 0xE0, 0xEF)) {
-        *lo = (c == 0xE0) ? 0xA0 : 0x80;
-        *hi = (c == 0xED) ? 0x9F : 0xBF;
-        return 3;
+    if (in_range(c, UTF8_THREE_BYTE_LEAD_MIN, UTF8_THREE_BYTE_LEAD_MAX)) {
+        *lo = (c == UTF8_THREE_BYTE_LEAD_MIN) ? UTF8_THREE_BYTE_OVERLONG_SECOND_MIN : UTF8_CONTINUATION_MIN;
+        *hi = (c == UTF8_SURROGATE_LEAD) ? UTF8_SURROGATE_SECOND_MAX : UTF8_CONTINUATION_MAX;
+        return UTF8_THREE_BYTES;
     }
-    if (in_range(c, 0xF0, 0xF4)) {
-        *lo = (c == 0xF0) ? 0x90 : 0x80;
-        *hi = (c == 0xF4) ? 0x8F : 0xBF;
-        return 4;
+    if (in_range(c, UTF8_FOUR_BYTE_LEAD_MIN, UTF8_FOUR_BYTE_LEAD_MAX)) {
+        *lo = (c == UTF8_FOUR_BYTE_LEAD_MIN) ? UTF8_FOUR_BYTE_OVERLONG_SECOND_MIN : UTF8_CONTINUATION_MIN;
+        *hi = (c == UTF8_BEYOND_MAX_LEAD) ? UTF8_BEYOND_MAX_SECOND_MAX : UTF8_CONTINUATION_MAX;
+        return UTF8_FOUR_BYTES;
     }
     return 0;
 }
@@ -38,11 +58,11 @@ static size_t utf8_char_len(const char *s, size_t avail) {
     if (len == 0 || len > avail) {
         return 0;
     }
-    if (len >= 2 && !in_range(p[1], lo, hi)) {
+    if (len >= UTF8_TWO_BYTES && !in_range(p[1], lo, hi)) {
         return 0;
     }
-    for (k = 2; k < len; k++) {
-        if (!in_range(p[k], 0x80, 0xBF)) {
+    for (k = UTF8_TWO_BYTES; k < len; k++) {
+        if (!in_range(p[k], UTF8_CONTINUATION_MIN, UTF8_CONTINUATION_MAX)) {
             return 0;
         }
     }

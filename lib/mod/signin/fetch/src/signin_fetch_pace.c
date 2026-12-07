@@ -4,6 +4,8 @@
 
 #include "lib/mod/signin/fetch/src/signin_fetch_rules.h"
 
+enum { BACKOFF_FACTOR = 2 };
+
 static const char https_prefix[] = "https://";
 
 static uint32_t larger(uint32_t first, uint32_t second) {
@@ -17,7 +19,7 @@ static uint32_t smaller(uint32_t first, uint32_t second) {
 uint32_t signin_pace_backoff_s(uint8_t failures) {
     uint32_t wait = SIGNIN_PACE_BACKOFF_FIRST_S;
     if (failures == 0u) return 0;
-    for (uint8_t doubled = 1; doubled < failures && wait < SIGNIN_PACE_BACKOFF_MAX_S; doubled++) wait *= 2u;
+    for (uint8_t doubled = 1; doubled < failures && wait < SIGNIN_PACE_BACKOFF_MAX_S; doubled++) wait *= BACKOFF_FACTOR;
     return smaller(wait, SIGNIN_PACE_BACKOFF_MAX_S);
 }
 

@@ -28,7 +28,7 @@ static bool open_slot(sock *driver, uint32_t handle) {
     slot = &driver->connections[handle];
     until = sock_later(sock_now(driver), SOCK_REQUEST_MS);
     driver->counter++;
-    slot->conn = driver->starts << 32 | driver->counter;
+    slot->conn = driver->starts << SOCK_STARTS_SHIFT | driver->counter;
     slot->phase = SOCK_PHASE_READING;
     slot->deadline_ms = until;
     slot->socket_ms = until;

@@ -4,7 +4,7 @@
 
 #include "lib/io/posix_net/posix_net.h"
 
-#define POLL_MAX 2147483647u
+enum { POLL_MAX = 2147483647 };
 
 bool pnet_init(pnet_t *p, const pnet_sys_t *sys, void *sys_ctx) {
     if (p == NULL || sys == NULL || sys->resolve == NULL || sys->socket == NULL || sys->connect == NULL ||
