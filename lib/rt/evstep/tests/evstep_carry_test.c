@@ -11,7 +11,7 @@ enum { FOLDED_SEQ = 99, STEPS_IN_A_ROW = 4, FLIP = 0x01 };
 static unsigned char carried_area[KIT_AREA_BYTES];
 
 static lab_kit *opened(void) {
-    return kit_open(&lab_application, EVWIRE_STRICT);
+    return evstep_kit_open(&lab_application, EVWIRE_STRICT);
 }
 
 static void fold_outside_a_step(lab_kit *kit) {
@@ -81,7 +81,7 @@ static void t_a_reset_between_steps_clears_the_carry(ctest_t *test) {
     lab_kit *kit = opened();
     CHECK_EQ_I64(test, kit_act(kit, GO_FAN, 3), EVSTEP_DONE);
     CHECK(test, kit->carry.known);
-    kit_reset(kit);
+    evstep_kit_reset(kit);
     CHECK(test, !kit->carry.known);
     CHECK_EQ_U64(test, kit->carry.total, 0);
     CHECK_EQ_I64(test, kit_act(kit, GO_FAN, 3), EVSTEP_DONE);
@@ -137,7 +137,7 @@ static void t_steps_in_a_row_give_the_same_bytes_with_and_without_a_carry(ctest_
     used = kit->area.used;
     seen = lab_seen_state()->count;
     memcpy(carried_area, kit->area.bytes, sizeof carried_area);
-    kit_reset(kit);
+    evstep_kit_reset(kit);
     kit->engine.carry = NULL;
     CHECK_EQ_U64(test, steps_in_a_row(kit), STEPS_IN_A_ROW);
     CHECK_EQ_U64(test, kit->area.used, used);

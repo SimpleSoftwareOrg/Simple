@@ -11,7 +11,7 @@ static evreplay_report report;
 static kit_model model;
 
 static evreplay_rc replay_with(const ev_application *application, bool fold_only) {
-    evreplay_config config = kit_config(application);
+    evreplay_config config = evreplay_kit_config(application);
     config.fold_only = fold_only;
     return replay_kit_replay(&config, &report);
 }
@@ -58,7 +58,7 @@ static void check_same_and_carried(ctest_t *test, const ev_application *applicat
     CHECK(test, report.steps > 0);
     CHECK(test, kit_replayed()->carry.known);
     CHECK(test, kit_model_fold(&model));
-    CHECK(test, kit_states_match(&model));
+    CHECK(test, evreplay_kit_states_match(&model));
 }
 
 static void t_a_replay_ending_in_a_step_keeps_the_carry(ctest_t *test) {

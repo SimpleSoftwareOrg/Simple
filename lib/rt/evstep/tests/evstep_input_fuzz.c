@@ -239,7 +239,7 @@ static void run_one_step(lab_kit *kit, const fuzz_case *fuzz, uint32_t step, fuz
 
 static void run_case(lab_kit *kit, const fuzz_case *fuzz, fuzz_outcome *outcome, bool carried) {
     memset(outcome, 0, sizeof *outcome);
-    kit_reset(kit);
+    evstep_kit_reset(kit);
     if (!carried) kit->engine.carry = NULL;
     kit->area.used = (uint32_t)(fuzz->offset % 16u) * 8u;
     if ((fuzz->mode & 0x80u) != 0) kit->area.cap = kit->area.used + NARROW_ROOM + (fuzz->offset >> 4) * NARROW_STEP;
@@ -355,7 +355,7 @@ static void guard_step(lab_kit *kit, const uint8_t *operation) {
 
 static void guard_sequence(lab_kit *kit, const fuzz_case *fuzz) {
     uint32_t operations = fuzz->rest_bytes / GUARD_OP_BYTES;
-    kit_reset(kit);
+    evstep_kit_reset(kit);
     find_states(&kit->plan);
     require(model.count > 0);
     model.first = ((uint32_t)fuzz->seq * 13u % GUARD_REGION_WORDS) * 8u;
@@ -373,7 +373,7 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     fuzz_case fuzz = {0, 0, 0, 0, NULL, 0};
     fuzz_outcome again;
     if (size < 4) return 0;
-    if (fuzz_kit == NULL) fuzz_kit = kit_open(&lab_application, EVWIRE_STRICT);
+    if (fuzz_kit == NULL) fuzz_kit = evstep_kit_open(&lab_application, EVWIRE_STRICT);
     require(fuzz_kit->built == EVPLAN_OK);
     fuzz = (fuzz_case){data[0], data[1], data[2], data[3], data + 4, (uint32_t)(size - 4u > 4096u ? 4096u : size - 4u)};
     run_case(fuzz_kit, &fuzz, &first_outcome, true);
@@ -384,7 +384,7 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     run_case(fuzz_kit, &fuzz, &uncarried_outcome, false);
     require(writes_between_steps(&fuzz) || memcmp(&first_outcome, &uncarried_outcome, sizeof again) == 0);
     require(writes_between_steps(&fuzz) || memcmp(first_area, fuzz_kit->area.bytes, KIT_AREA_BYTES) == 0);
-    kit_reset(fuzz_kit);
+    evstep_kit_reset(fuzz_kit);
     fold_raw(fuzz_kit, &fuzz);
     guard_sequence(fuzz_kit, &fuzz);
     routed_model_run(data, size);
