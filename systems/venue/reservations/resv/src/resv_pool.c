@@ -1,18 +1,19 @@
+#include <limits.h>
 #include <string.h>
 
 #include "systems/venue/reservations/resv/src/resv_part.h"
 
-enum { KIND_AT = 16, LENGTHS_AT = 18 };
+enum { KIND_AT = 16, LENGTHS_AT = 18, LENGTH_BYTES = sizeof(uint16_t), BYTE_MASK = 0xFF, REVERSE_HALVES = 2 };
 
 uint16_t resv_blob_length(const resv_book *book, uint32_t offset, uint8_t field) {
-    const uint8_t *place = book->pool + offset + LENGTHS_AT + 2u * (field - 1u);
-    return (uint16_t)(place[0] | (place[1] << 8));
+    const uint8_t *place = book->pool + offset + LENGTHS_AT + LENGTH_BYTES * (field - 1u);
+    return (uint16_t)(place[0] | (place[1] << CHAR_BIT));
 }
 
 void resv_pool_set_length(resv_book *book, uint32_t offset, uint8_t field, size_t length) {
-    uint8_t *place = book->pool + offset + LENGTHS_AT + 2u * (field - 1u);
-    place[0] = (uint8_t)(length & 0xFFu);
-    place[1] = (uint8_t)(length >> 8);
+    uint8_t *place = book->pool + offset + LENGTHS_AT + LENGTH_BYTES * (field - 1u);
+    place[0] = (uint8_t)(length & BYTE_MASK);
+    place[1] = (uint8_t)(length >> CHAR_BIT);
 }
 
 size_t resv_pool_before(const resv_book *book, uint32_t offset, uint8_t field) {
@@ -55,7 +56,7 @@ core_str_t resv_entry_text(const resv_book *book, const resv_entry *entry, uint8
 }
 
 void resv_pool_reverse(uint8_t *bytes, size_t count) {
-    for (size_t index = 0; index < count / 2; index++) {
+    for (size_t index = 0; index < count / REVERSE_HALVES; index++) {
         uint8_t kept = bytes[index];
         bytes[index] = bytes[count - 1 - index];
         bytes[count - 1 - index] = kept;

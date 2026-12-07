@@ -8,6 +8,13 @@
 
 enum { RESERVATIONS_ASK_BOOK_TEXTS = 4 };
 
+enum {
+    BOOK_NAME_AT = RESERVATIONS_FIELD_NAME - 1,
+    BOOK_PHONE_AT = RESERVATIONS_FIELD_PHONE - 1,
+    BOOK_EMAIL_AT = RESERVATIONS_FIELD_EMAIL - 1,
+    BOOK_NOTES_AT = RESERVATIONS_FIELD_NOTES - 1
+};
+
 static const char *const reservations_ask_book_names[] = {"event_id",   "date",  "table", "party_size", "arrival",
                                                           "guest_name", "phone", "email", "notes",      "language"};
 
@@ -71,10 +78,10 @@ static uint32_t reservations_ask_fill_book(reservations_book *request, const res
     request->party = (uint8_t)booking->values.party;
     request->arrival_min = booking->values.arrival;
     memcpy(request->lang, booking->language.ptr, RESERVATIONS_LANG_BYTES);
-    request->name_bytes = (uint16_t)booking->texts[0].len;
-    request->phone_bytes = (uint16_t)booking->texts[1].len;
-    request->email_bytes = (uint16_t)booking->texts[2].len;
-    request->notes_bytes = (uint16_t)booking->texts[3].len;
+    request->name_bytes = (uint16_t)booking->texts[BOOK_NAME_AT].len;
+    request->phone_bytes = (uint16_t)booking->texts[BOOK_PHONE_AT].len;
+    request->email_bytes = (uint16_t)booking->texts[BOOK_EMAIL_AT].len;
+    request->notes_bytes = (uint16_t)booking->texts[BOOK_NOTES_AT].len;
     return (uint32_t)request->name_bytes + request->phone_bytes + request->email_bytes + request->notes_bytes;
 }
 
@@ -92,7 +99,7 @@ static void reservations_ask_send_book(const reservations_ask_run *run, const re
 }
 
 void reservations_ask_book(const reservations_ask_run *run) {
-    reservations_ask_booking booking = {.target = {.target = RESERVATIONS_TARGET_NONE}, .language = {"en", 2}};
+    reservations_ask_booking booking = {.target = {.target = RESERVATIONS_TARGET_NONE}, .language = {"en", sizeof "en" - 1}};
     reservations_answered answered = {.outcome = RESERVATIONS_OUTCOME_REFUSED};
     uint8_t reason = 0;
     reservations_ask_book_args(run, &booking);

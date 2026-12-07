@@ -13,6 +13,8 @@
 
 enum { VARIANT_TALLIES = 4, VARIANT_STEP_BYTES = 1024, VARIANT_INBOX_BYTES = 8192, VARIANT_INBOX_INPUTS = 64 };
 
+enum { TALLY_PLUS_ONE, TALLY_UNDECLARED, TALLY_STRAY, TALLY_RAW };
+
 static counter_state counter_states[VARIANT_TALLIES];
 static roll_state tally_roll_states[VARIANT_TALLIES];
 static desk_state waiting_desk_state;
@@ -24,28 +26,28 @@ static const roll_state tally_label = {.label = {.len = 5, .text = "tally"}};
 static const roll_state kiosk_label = {.label = {.len = 10, .text = "kiosk desk"}};
 
 static const ev_instance tally_instances[VARIANT_TALLIES][2] = {
-    {{.module = &variant_plus_one_module, .state = &counter_states[0], .state_bytes = sizeof(counter_state)},
-     {.module = &roll_module, .state = &tally_roll_states[0], .initial = &tally_label, .state_bytes = sizeof(roll_state)}},
-    {{.module = &variant_undeclared_module, .state = &counter_states[1], .state_bytes = sizeof(counter_state)},
-     {.module = &roll_module, .state = &tally_roll_states[1], .initial = &tally_label, .state_bytes = sizeof(roll_state)}},
-    {{.module = &variant_stray_module, .state = &counter_states[2], .state_bytes = sizeof(counter_state)},
-     {.module = &roll_module, .state = &tally_roll_states[2], .initial = &tally_label, .state_bytes = sizeof(roll_state)}},
-    {{.module = &variant_raw_module, .state = &counter_states[3], .state_bytes = sizeof(counter_state)},
-     {.module = &roll_module, .state = &tally_roll_states[3], .initial = &tally_label, .state_bytes = sizeof(roll_state)}},
+    {{.module = &variant_plus_one_module, .state = &counter_states[TALLY_PLUS_ONE], .state_bytes = sizeof(counter_state)},
+     {.module = &roll_module, .state = &tally_roll_states[TALLY_PLUS_ONE], .initial = &tally_label, .state_bytes = sizeof(roll_state)}},
+    {{.module = &variant_undeclared_module, .state = &counter_states[TALLY_UNDECLARED], .state_bytes = sizeof(counter_state)},
+     {.module = &roll_module, .state = &tally_roll_states[TALLY_UNDECLARED], .initial = &tally_label, .state_bytes = sizeof(roll_state)}},
+    {{.module = &variant_stray_module, .state = &counter_states[TALLY_STRAY], .state_bytes = sizeof(counter_state)},
+     {.module = &roll_module, .state = &tally_roll_states[TALLY_STRAY], .initial = &tally_label, .state_bytes = sizeof(roll_state)}},
+    {{.module = &variant_raw_module, .state = &counter_states[TALLY_RAW], .state_bytes = sizeof(counter_state)},
+     {.module = &roll_module, .state = &tally_roll_states[TALLY_RAW], .initial = &tally_label, .state_bytes = sizeof(roll_state)}},
 };
 
 static const ev_subsystem tally_subsystems[VARIANT_TALLIES][1] = {
-    {{.name = "counts", .catalog = &counts_catalog, .instances = tally_instances[0], .instance_count = 2}},
-    {{.name = "counts", .catalog = &counts_catalog, .instances = tally_instances[1], .instance_count = 2}},
-    {{.name = "counts", .catalog = &counts_catalog, .instances = tally_instances[2], .instance_count = 2}},
-    {{.name = "counts", .catalog = &counts_catalog, .instances = tally_instances[3], .instance_count = 2}},
+    {{.name = "counts", .catalog = &counts_catalog, .instances = tally_instances[TALLY_PLUS_ONE], .instance_count = 2}},
+    {{.name = "counts", .catalog = &counts_catalog, .instances = tally_instances[TALLY_UNDECLARED], .instance_count = 2}},
+    {{.name = "counts", .catalog = &counts_catalog, .instances = tally_instances[TALLY_STRAY], .instance_count = 2}},
+    {{.name = "counts", .catalog = &counts_catalog, .instances = tally_instances[TALLY_RAW], .instance_count = 2}},
 };
 
 static const ev_system tally_systems[VARIANT_TALLIES] = {
-    {.name = "tally", .subsystems = tally_subsystems[0], .subsystem_count = 1, .step_bytes = VARIANT_STEP_BYTES},
-    {.name = "tally", .subsystems = tally_subsystems[1], .subsystem_count = 1, .step_bytes = VARIANT_STEP_BYTES},
-    {.name = "tally", .subsystems = tally_subsystems[2], .subsystem_count = 1, .step_bytes = VARIANT_STEP_BYTES},
-    {.name = "tally", .subsystems = tally_subsystems[3], .subsystem_count = 1, .step_bytes = VARIANT_STEP_BYTES},
+    {.name = "tally", .subsystems = tally_subsystems[TALLY_PLUS_ONE], .subsystem_count = 1, .step_bytes = VARIANT_STEP_BYTES},
+    {.name = "tally", .subsystems = tally_subsystems[TALLY_UNDECLARED], .subsystem_count = 1, .step_bytes = VARIANT_STEP_BYTES},
+    {.name = "tally", .subsystems = tally_subsystems[TALLY_STRAY], .subsystem_count = 1, .step_bytes = VARIANT_STEP_BYTES},
+    {.name = "tally", .subsystems = tally_subsystems[TALLY_RAW], .subsystem_count = 1, .step_bytes = VARIANT_STEP_BYTES},
 };
 
 static const ev_instance seen_instances[] = {
@@ -92,10 +94,10 @@ static const ev_route variant_routes[] = {
      .entry = &roll_present_entry},
 };
 
-static const ev_system *const plus_one_systems[] = {&kiosk_system, &tally_systems[0]};
-static const ev_system *const undeclared_systems[] = {&kiosk_system, &tally_systems[1]};
-static const ev_system *const stray_systems[] = {&kiosk_system, &tally_systems[2]};
-static const ev_system *const raw_systems[] = {&kiosk_system, &tally_systems[3]};
+static const ev_system *const plus_one_systems[] = {&kiosk_system, &tally_systems[TALLY_PLUS_ONE]};
+static const ev_system *const undeclared_systems[] = {&kiosk_system, &tally_systems[TALLY_UNDECLARED]};
+static const ev_system *const stray_systems[] = {&kiosk_system, &tally_systems[TALLY_STRAY]};
+static const ev_system *const raw_systems[] = {&kiosk_system, &tally_systems[TALLY_RAW]};
 static const ev_system *const waiting_systems[] = {&kiosk_waiting_system, &tally_system};
 static const ev_system *const demo_systems[] = {&kiosk_system, &tally_system};
 static const ev_system *const seen_systems[] = {&kiosk_system, &tally_seen_system};

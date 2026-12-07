@@ -217,6 +217,21 @@ static void t_findings_come_in_night_person_rule_order_and_a_cut_keeps_the_top(c
     CHECK_EQ_U64(test, g_found[0].rule, CONTRACTS_RULE_NOT_APPROVED);
 }
 
+static void t_a_shift_starting_after_the_next_noon_still_counts_for_its_night(ctest_t *test) {
+    staff_contract contract = bench_contract(BENCH_CAI, STAFF_KIND_PART_TIME, "2026-10-15", BENCH_PART_DAILY);
+    staff_shift_row late = {.position = BENCH_DOOR, .slot = 1, .person = BENCH_CAI, .flags = STAFF_ROW_ADDED | STAFF_ROW_TIMES_FIXED,
+                            .start_offset = 840, .end_offset = 1080, .pay_cents = STAFF_PAY_NONE};
+    size_t count;
+    CHECK(test, bench_scene() && contracts_bench_put(&contract));
+    CHECK(test, shift(1, "2026-11-10", (shift_window){23, 60, true}, BENCH_ANA));
+    contracts_bench_event_id(late.event, 1);
+    CHECK(test, contracts_bench_fold(STAFF_SHIFTS_ROW_SET, &late, sizeof late));
+    count = bench_findings("2026-11-01", "2026-11-10", g_found);
+    CHECK_EQ_U64(test, bench_count_rule(g_found, count, CONTRACTS_RULE_SHIFT_TOO_LONG), 1);
+    CHECK_EQ_I64(test, bench_rule(g_found, count, CONTRACTS_RULE_SHIFT_TOO_LONG)->night, contracts_bench_day("2026-11-10"));
+    CHECK_EQ_I64(test, bench_rule(g_found, count, CONTRACTS_RULE_SHIFT_TOO_LONG)->value, 300);
+}
+
 CTEST_SUITE("contracts_findings",
     {"a_shift_over_twelve_hours_breaks_rule_1_with_summarised_time",
      t_a_shift_over_twelve_hours_breaks_rule_1_with_summarised_time},
@@ -233,4 +248,6 @@ CTEST_SUITE("contracts_findings",
      t_people_without_an_employment_record_are_rules_10_and_11},
     {"a_shift_whose_times_nobody_fixed_is_rule_13", t_a_shift_whose_times_nobody_fixed_is_rule_13},
     {"findings_come_in_night_person_rule_order_and_a_cut_keeps_the_top",
-     t_findings_come_in_night_person_rule_order_and_a_cut_keeps_the_top})
+     t_findings_come_in_night_person_rule_order_and_a_cut_keeps_the_top},
+    {"a_shift_starting_after_the_next_noon_still_counts_for_its_night",
+     t_a_shift_starting_after_the_next_noon_still_counts_for_its_night})

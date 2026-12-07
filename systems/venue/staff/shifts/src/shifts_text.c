@@ -1,9 +1,18 @@
 #include <stdbool.h>
 #include <string.h>
 
+#include "lib/fmt/jutf8/jutf8.h"
 #include "systems/venue/staff/shifts/src/shifts_glue.h"
 
 enum { TEXT_FIRST = 0x20, TEXT_DEL = 0x7F };
+
+enum {
+    UTF8_THREE_BYTE_SECOND_FIRST = 0xA0,
+    UTF8_BEFORE_SURROGATES_SECOND_LAST = 0x9F,
+    UTF8_FOUR_BYTE_SECOND_FIRST = 0x90,
+    UTF8_UNICODE_END_SECOND_LAST = 0x8F,
+    UTF8_THIRD_BYTE_AT = 2
+};
 
 typedef struct utf8_shape {
     size_t length;
@@ -12,21 +21,21 @@ typedef struct utf8_shape {
 } utf8_shape;
 
 static size_t lead_length(uint8_t lead) {
-    if (lead < 0x80) return 1;
-    if (lead < 0xC2) return 0;
-    if (lead < 0xE0) return 2;
-    if (lead < 0xF0) return 3;
-    return lead < 0xF5 ? 4 : 0;
+    if (lead < UTF8_ONE_BYTE_LIMIT) return 1;
+    if (lead < UTF8_TWO_BYTE_LEAD_FIRST) return 0;
+    if (lead < UTF8_THREE_BYTE_LEAD) return UTF8_MULTIBYTE_MIN_LENGTH;
+    if (lead < UTF8_FOUR_BYTE_LEAD) return UTF8_BMP_MAX_LENGTH;
+    return lead <= UTF8_FOUR_BYTE_LEAD_LAST ? UTF8_MAX_LENGTH : 0;
 }
 
 static uint8_t second_low(uint8_t lead) {
-    if (lead == 0xE0) return 0xA0;
-    return lead == 0xF0 ? 0x90 : 0x80;
+    if (lead == UTF8_THREE_BYTE_LEAD) return UTF8_THREE_BYTE_SECOND_FIRST;
+    return lead == UTF8_FOUR_BYTE_LEAD ? UTF8_FOUR_BYTE_SECOND_FIRST : UTF8_CONTINUATION;
 }
 
 static uint8_t second_high(uint8_t lead) {
-    if (lead == 0xED) return 0x9F;
-    return lead == 0xF4 ? 0x8F : 0xBF;
+    if (lead == UTF8_SURROGATE_LEAD) return UTF8_BEFORE_SURROGATES_SECOND_LAST;
+    return lead == UTF8_FOUR_BYTE_LEAD_LAST ? UTF8_UNICODE_END_SECOND_LAST : UTF8_CONTINUATION_LAST;
 }
 
 static utf8_shape utf8_shape_of(uint8_t lead) {
@@ -38,8 +47,8 @@ static size_t utf8_sequence_length(const uint8_t *bytes, size_t count) {
     utf8_shape shape = utf8_shape_of(bytes[0]);
     if (shape.length <= 1) return shape.length;
     if (shape.length > count || bytes[1] < shape.low || bytes[1] > shape.high) return 0;
-    for (size_t index = 2; index < shape.length; index++) {
-        if (bytes[index] < 0x80 || bytes[index] > 0xBF) return 0;
+    for (size_t index = UTF8_THIRD_BYTE_AT; index < shape.length; index++) {
+        if (bytes[index] < UTF8_CONTINUATION || bytes[index] > UTF8_CONTINUATION_LAST) return 0;
     }
     return shape.length;
 }

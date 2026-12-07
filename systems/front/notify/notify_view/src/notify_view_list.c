@@ -3,6 +3,8 @@
 
 #include "systems/front/notify/notify_view/src/notify_view_glue.h"
 
+enum { PERCENT_WHOLE = 100 };
+
 typedef struct notify_view_paging {
     const notify_view_subject *subject;
     size_t limit;
@@ -47,7 +49,7 @@ static void notify_view_put_header(rows *builder, const notify_answered *answere
 }
 
 static bool notify_view_below_tenth(uint64_t room, uint64_t capacity) {
-    return room * 100u < capacity * NOTIFY_VIEW_NEARLY_FULL_PERCENT;
+    return room * PERCENT_WHOLE < capacity * NOTIFY_VIEW_NEARLY_FULL_PERCENT;
 }
 
 static void notify_view_put_list_warning(rows *builder, uint32_t free_slots) {

@@ -10,7 +10,7 @@ uint32_t outside_money_night_lower(const int32_t *nights, uint32_t used, int32_t
     uint32_t low = 0;
     uint32_t high = used;
     while (low < high) {
-        uint32_t middle = low + (high - low) / 2u;
+        uint32_t middle = low + ((high - low) >> 1);
         if (nights[middle] < night) {
             low = middle + 1u;
         } else {

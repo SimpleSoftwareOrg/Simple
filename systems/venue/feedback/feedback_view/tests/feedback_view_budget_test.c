@@ -62,6 +62,64 @@ static void t_the_largest_request_fits_the_text_budget_and_names_the_rest(ctest_
     CHECK(test, feedback_view_bench_has("Comments 1-"));
 }
 
+enum {
+    FIT_AUTHOR = 5,
+    FIT_AUTHOR_NAME_BYTES = 4,
+    NINTH_PERSON = 9,
+    NINTH_PERSON_NAME_BYTES = 8,
+    TENTH_PERSON = 10,
+    TENTH_PERSON_NAME_BYTES = 9,
+    HEAVY_COMMENTS = 11,
+    HEAVY_SHOWN = 2072,
+    COMMENT_FRAME = 22,
+    ROOM_BEFORE_HEADER = 23800
+};
+
+static bool fit_case(uint32_t tuning_author, size_t tuning_bytes) {
+    view_bench_new request = {.author = FIT_AUTHOR, .kind = FEEDBACK_KIND_FEATURE, .when = START, .title = "Fit", .body = "Body"};
+    if (!view_bench_standard() || !feedback_view_bench_person(FIT_AUTHOR, "Wide")) return false;
+    if (feedback_view_bench_request(&request) != 1) return false;
+    if (!view_bench_comment(tuning_author, 1, START, view_bench_repeat("t", tuning_bytes))) return false;
+    for (uint32_t number = 0; number < HEAVY_COMMENTS; number++) {
+        if (!view_bench_comment(FIT_AUTHOR, 1, START + 1 + number, longest_comment())) return false;
+    }
+    return true;
+}
+
+static size_t shown_before_comments(void) {
+    feedback_answered answered = view_bench_get(1, 0);
+    bool is_error = true;
+    const char *mark;
+    if (!feedback_view_bench_shows(&answered, &is_error) || is_error) return 0;
+    mark = strstr(feedback_view_bench_text(), "Comments ");
+    return mark == NULL ? 0 : (size_t)(mark - feedback_view_bench_text());
+}
+
+static bool page_starts_at(const char *range) {
+    feedback_answered answered = view_bench_get(1, 0);
+    bool is_error = true;
+    return feedback_view_bench_shows(&answered, &is_error) && !is_error && feedback_view_bench_has(range);
+}
+
+static bool fills_the_room_exactly(uint32_t tuning_author, size_t name_bytes) {
+    size_t taken;
+    size_t exact;
+    if (!fit_case(tuning_author, 1)) return false;
+    taken = shown_before_comments() + HEAVY_COMMENTS * HEAVY_SHOWN + COMMENT_FRAME + name_bytes;
+    if (shown_before_comments() == 0 || taken >= ROOM_BEFORE_HEADER) return false;
+    exact = ROOM_BEFORE_HEADER - taken;
+    if (exact >= FEEDBACK_COMMENT_MAX) return false;
+    if (!fit_case(tuning_author, exact) || !page_starts_at("Comments 1-12 of 12")) return false;
+    return fit_case(tuning_author, exact + 1) && page_starts_at("Comments 2-12 of 12");
+}
+
+static void t_a_comment_that_fills_the_room_exactly_is_shown(ctest_t *test) {
+    CHECK(test, fills_the_room_exactly(FIT_AUTHOR, FIT_AUTHOR_NAME_BYTES));
+    CHECK(test, fills_the_room_exactly(NINTH_PERSON, NINTH_PERSON_NAME_BYTES));
+    CHECK(test, fills_the_room_exactly(TENTH_PERSON, TENTH_PERSON_NAME_BYTES));
+}
+
 CTEST_SUITE("feedback_view_budget",
             {"the_largest_request_fits_the_text_budget_and_names_the_rest",
-             t_the_largest_request_fits_the_text_budget_and_names_the_rest})
+             t_the_largest_request_fits_the_text_budget_and_names_the_rest},
+            {"a_comment_that_fills_the_room_exactly_is_shown", t_a_comment_that_fills_the_room_exactly_is_shown})

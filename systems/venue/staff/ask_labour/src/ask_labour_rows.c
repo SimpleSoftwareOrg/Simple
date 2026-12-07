@@ -5,7 +5,7 @@
 #include "lib/fmt/eutime/eutime.h"
 #include "systems/venue/staff/ask_labour/src/ask_labour_glue.h"
 
-enum { ASK_LABOUR_FIRST_BYTES = 4, ASK_LABOUR_BITS_PER_BYTE = 8 };
+enum { ASK_LABOUR_FIRST_BYTES = 4, ASK_LABOUR_BITS_PER_BYTE = 8, ASK_LABOUR_BYTE_MASK = 0xFF };
 
 typedef struct ask_labour_collect {
     const ask_labour_run *run;
@@ -27,7 +27,7 @@ static uint32_t ask_labour_first_bytes(const uint8_t *identity) {
 static uint32_t ask_labour_byte_order(uint32_t first) {
     uint32_t key = 0;
     for (int index = 0; index < ASK_LABOUR_FIRST_BYTES; index++) {
-        key = (key << ASK_LABOUR_BITS_PER_BYTE) | ((first >> (ASK_LABOUR_BITS_PER_BYTE * index)) & 0xFFu);
+        key = (key << ASK_LABOUR_BITS_PER_BYTE) | ((first >> (ASK_LABOUR_BITS_PER_BYTE * index)) & ASK_LABOUR_BYTE_MASK);
     }
     return key;
 }

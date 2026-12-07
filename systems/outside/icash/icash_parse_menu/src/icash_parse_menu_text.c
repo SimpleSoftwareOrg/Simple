@@ -9,7 +9,11 @@ enum {
     MICRO_PER_CENT = 10000,
     CENTS_PER_WHOLE = 100,
     CONTROL_LAST = 0x1F,
-    DELETE_BYTE = 0x7F
+    DELETE_BYTE = 0x7F,
+    DECIMAL_BASE = 10,
+    HALVES_PER_UNIT = 2,
+    UTF8_TAG_MASK = 0xC0,
+    UTF8_CONTINUATION_TAG = 0x80
 };
 
 static const uint32_t micro_scale[MICRO_DIGITS_MAX + 1] = {1000000, 100000, 10000, 1000, 100, 10, 1};
@@ -32,7 +36,7 @@ static size_t digits_at(core_str_t text, size_t position) {
 
 static uint64_t digits_value(const char *text, size_t count) {
     uint64_t value = 0;
-    for (size_t index = 0; index < count; index++) value = value * 10u + (uint64_t)(text[index] - '0');
+    for (size_t index = 0; index < count; index++) value = value * DECIMAL_BASE + (uint64_t)(text[index] - '0');
     return value;
 }
 
@@ -61,7 +65,7 @@ bool icash_parse_menu_cents(core_str_t text, int64_t *cents) {
     uint64_t magnitude;
     if (!decimal_read(text, &decimal)) return false;
     magnitude = decimal.whole * CENTS_PER_WHOLE + decimal.micro / MICRO_PER_CENT;
-    if ((decimal.micro % MICRO_PER_CENT) * 2u >= MICRO_PER_CENT) magnitude++;
+    if ((decimal.micro % MICRO_PER_CENT) * HALVES_PER_UNIT >= MICRO_PER_CENT) magnitude++;
     *cents = decimal.negative ? -(int64_t)magnitude : (int64_t)magnitude;
     return true;
 }
@@ -107,7 +111,7 @@ size_t icash_parse_menu_cut(core_str_t text, size_t cap) {
     if (text.ptr == NULL) return 0;
     if (text.len <= cap) return text.len;
     position = cap;
-    while (position > 0 && ((unsigned char)text.ptr[position] & 0xC0u) == 0x80u) position--;
+    while (position > 0 && ((unsigned char)text.ptr[position] & UTF8_TAG_MASK) == UTF8_CONTINUATION_TAG) position--;
     return position;
 }
 

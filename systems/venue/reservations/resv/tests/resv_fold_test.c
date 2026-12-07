@@ -158,6 +158,16 @@ static void t_request_text_set_fills_the_change_blob(ctest_t *test) {
     CHECK_EQ_U64(test, resv_bench_book()->used, RESV_BLOB_HEADER + 22);
 }
 
+static void t_a_change_blob_is_owned_by_the_four_low_bytes_of_its_change(ctest_t *test) {
+    static const uint8_t owner[16] = {0x01, 0x02, 0x03, 0x04};
+    resv_request request = bench_cancel(1);
+    bench_texts texts = {{NULL, NULL, NULL, NULL, "Guest called to cancel"}};
+    CHECK(test, resv_bench_open());
+    fold_requested(&request, 0x04030201, &texts);
+    CHECK_EQ_U64(test, resv_bench_book()->n_blobs, 1);
+    CHECK_EQ_MEM(test, resv_bench_book()->pool, sizeof owner, owner, sizeof owner);
+}
+
 static void t_a_set_of_the_zero_id_changes_nothing(ctest_t *test) {
     reservations_core core = resv_bench_core(1, 1, "booth-1", 4);
     CHECK(test, resv_bench_open());
@@ -183,4 +193,6 @@ CTEST_SUITE("resv_fold",
              t_changed_outside_keeps_the_fields_of_one_outside_update},
             {"requested_claims_a_waiting_entry_and_raises_last_change",
              t_requested_claims_a_waiting_entry_and_raises_last_change},
-            {"request_text_set_fills_the_change_blob", t_request_text_set_fills_the_change_blob})
+            {"request_text_set_fills_the_change_blob", t_request_text_set_fills_the_change_blob},
+            {"a_change_blob_is_owned_by_the_four_low_bytes_of_its_change",
+             t_a_change_blob_is_owned_by_the_four_low_bytes_of_its_change})

@@ -55,6 +55,28 @@ static void t_name_ok_refuses_truncated_and_stray_bytes(ctest_t *test) {
     CHECK(test, people_name_ok(text("Ana\xF4\x8F\xBF\xBF")));
 }
 
+static void t_name_ok_accepts_the_first_and_last_sequence_of_each_utf8_range(ctest_t *test) {
+    CHECK(test, people_name_ok(text("Ana\xC2\x80")));
+    CHECK(test, people_name_ok(text("Ana\xDF\xBF")));
+    CHECK(test, people_name_ok(text("Ana\xE0\xA0\x80")));
+    CHECK(test, people_name_ok(text("Ana\xEF\xBF\xBF")));
+    CHECK(test, people_name_ok(text("Ana\xED\x9F\xBF")));
+    CHECK(test, people_name_ok(text("Ana\xF0\x90\x80\x80")));
+    CHECK(test, people_name_ok(text("Ana\xF4\x8F\xBF\xBF")));
+}
+
+static void t_name_ok_refuses_one_past_each_utf8_range(ctest_t *test) {
+    CHECK(test, !people_name_ok(text("Ana\xC1\xBF")));
+    CHECK(test, !people_name_ok(text("Ana\xE0\x9F\xBF")));
+    CHECK(test, !people_name_ok(text("Ana\xED\xA0\x80")));
+    CHECK(test, !people_name_ok(text("Ana\xF0\x8F\xBF\xBF")));
+    CHECK(test, !people_name_ok(text("Ana\xF4\x90\x80\x80")));
+    CHECK(test, !people_name_ok(text("Ana\xF5\x80\x80\x80")));
+    CHECK(test, !people_name_ok(text("Ana\xE1\x80\x41")));
+    CHECK(test, !people_name_ok(text("Ana\xE1\x80\xC0")));
+    CHECK(test, !people_name_ok(text("Ana\xF1\x80\x80\xC0")));
+}
+
 static void t_name_ok_refuses_control_bytes(ctest_t *test) {
     CHECK(test, !people_name_ok(text("Ana\x01")));
     CHECK(test, !people_name_ok(text("Ana\x1F")));
@@ -122,6 +144,9 @@ CTEST_SUITE("people_values",
             {"name_ok_refuses_65_bytes", t_name_ok_refuses_65_bytes},
             {"name_ok_refuses_malformed_utf8", t_name_ok_refuses_malformed_utf8},
             {"name_ok_refuses_truncated_and_stray_bytes", t_name_ok_refuses_truncated_and_stray_bytes},
+            {"name_ok_accepts_the_first_and_last_sequence_of_each_utf8_range",
+             t_name_ok_accepts_the_first_and_last_sequence_of_each_utf8_range},
+            {"name_ok_refuses_one_past_each_utf8_range", t_name_ok_refuses_one_past_each_utf8_range},
             {"name_ok_refuses_control_bytes", t_name_ok_refuses_control_bytes},
             {"name_ok_refuses_leading_and_trailing_space", t_name_ok_refuses_leading_and_trailing_space},
             {"name_ok_refuses_empty_and_null", t_name_ok_refuses_empty_and_null},

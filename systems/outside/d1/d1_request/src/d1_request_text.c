@@ -18,6 +18,16 @@ enum {
     LOWER_CASE_STEP = 'a' - 'A'
 };
 
+enum {
+    FIELD_DIGITS = 2,
+    CLOCK_COLON_AT = FIELD_DIGITS,
+    CLOCK_MINUTE_AT = CLOCK_COLON_AT + 1,
+    CLOCK_SECOND_COLON_AT = CLOCK_MINUTE_AT + FIELD_DIGITS,
+    CLOCK_SECOND_AT = CLOCK_SECOND_COLON_AT + 1,
+    MILLIS_HUNDREDS_AT = SECONDS_END + 1,
+    MILLIS_REST_AT = MILLIS_HUNDREDS_AT + 1
+};
+
 static const int64_t ms_per_day = 86400000;
 static const int64_t s_per_day = 86400;
 static const char hex_digits[] = "0123456789abcdef";
@@ -41,10 +51,10 @@ static void put_two(char *out, int64_t value) {
 
 static void put_clock(char *out, int64_t second_of_day) {
     put_two(out, second_of_day / S_PER_HOUR);
-    out[2] = ':';
-    put_two(out + 3, second_of_day / S_PER_MIN % MIN_PER_HOUR);
-    out[5] = ':';
-    put_two(out + 6, second_of_day % S_PER_MIN);
+    out[CLOCK_COLON_AT] = ':';
+    put_two(out + CLOCK_MINUTE_AT, second_of_day / S_PER_MIN % MIN_PER_HOUR);
+    out[CLOCK_SECOND_COLON_AT] = ':';
+    put_two(out + CLOCK_SECOND_AT, second_of_day % S_PER_MIN);
 }
 
 size_t d1_request_key_text(int64_t millis, char out[D1_REQUEST_KEY_TEXT_BYTES]) {
@@ -57,8 +67,8 @@ size_t d1_request_key_text(int64_t millis, char out[D1_REQUEST_KEY_TEXT_BYTES]) 
     out[D1_REQUEST_DAY_TEXT_BYTES] = 'T';
     put_clock(out + CLOCK_AT, rest / MS_PER_S);
     out[SECONDS_END] = '.';
-    out[SECONDS_END + 1] = (char)('0' + rest % MS_PER_S / HUNDRED);
-    put_two(out + SECONDS_END + 2, rest % HUNDRED);
+    out[MILLIS_HUNDREDS_AT] = (char)('0' + rest % MS_PER_S / HUNDRED);
+    put_two(out + MILLIS_REST_AT, rest % HUNDRED);
     return D1_REQUEST_KEY_TEXT_BYTES;
 }
 
@@ -74,8 +84,8 @@ size_t d1_request_utc_text(int64_t utc, char out[D1_REQUEST_UTC_TEXT_BYTES]) {
 bool d1_request_clock_text(uint16_t minutes, char out[D1_REQUEST_CLOCK_TEXT_BYTES]) {
     if (minutes > D1_REQUEST_ARRIVAL_MAX) return false;
     put_two(out, minutes / MIN_PER_HOUR);
-    out[2] = ':';
-    put_two(out + 3, minutes % MIN_PER_HOUR);
+    out[CLOCK_COLON_AT] = ':';
+    put_two(out + CLOCK_MINUTE_AT, minutes % MIN_PER_HOUR);
     return true;
 }
 

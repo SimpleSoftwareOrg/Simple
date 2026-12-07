@@ -2,27 +2,34 @@
 #include <stddef.h>
 #include <stdint.h>
 
+#include "lib/fmt/jutf8/jutf8.h"
 #include "systems/venue/feedback/requests/src/requests_glue.h"
 
 enum { CONTROL_LAST = 0x1F, DELETE_BYTE = 0x7F, TAB_BYTE = 0x09, LINE_FEED_BYTE = 0x0A, ASCII_END = 0x80 };
 
-enum { CONTINUE_LOW = 0x80, CONTINUE_HIGH = 0xBF };
+enum {
+    UTF8_THREE_BYTE_SECOND_FIRST = 0xA0,
+    UTF8_BEFORE_SURROGATES_SECOND_LAST = 0x9F,
+    UTF8_FOUR_BYTE_SECOND_FIRST = 0x90,
+    UTF8_UNICODE_END_SECOND_LAST = 0x8F,
+    UTF8_THIRD_BYTE_AT = 2
+};
 
 static size_t requests_lead_length(uint8_t first) {
-    if (first >= 0xC2u && first <= 0xDFu) return 2;
-    if (first >= 0xE0u && first <= 0xEFu) return 3;
-    if (first >= 0xF0u && first <= 0xF4u) return 4;
+    if (first >= UTF8_TWO_BYTE_LEAD_FIRST && first <= UTF8_TWO_BYTE_LEAD_LAST) return UTF8_MULTIBYTE_MIN_LENGTH;
+    if (first >= UTF8_THREE_BYTE_LEAD && first <= UTF8_THREE_BYTE_LEAD_LAST) return UTF8_BMP_MAX_LENGTH;
+    if (first >= UTF8_FOUR_BYTE_LEAD && first <= UTF8_FOUR_BYTE_LEAD_LAST) return UTF8_MAX_LENGTH;
     return 0;
 }
 
 static uint8_t requests_lead_low(uint8_t first) {
-    if (first == 0xE0u) return 0xA0;
-    return first == 0xF0u ? 0x90 : CONTINUE_LOW;
+    if (first == UTF8_THREE_BYTE_LEAD) return UTF8_THREE_BYTE_SECOND_FIRST;
+    return first == UTF8_FOUR_BYTE_LEAD ? UTF8_FOUR_BYTE_SECOND_FIRST : UTF8_CONTINUATION;
 }
 
 static uint8_t requests_lead_high(uint8_t first) {
-    if (first == 0xEDu) return 0x9F;
-    return first == 0xF4u ? 0x8F : CONTINUE_HIGH;
+    if (first == UTF8_SURROGATE_LEAD) return UTF8_BEFORE_SURROGATES_SECOND_LAST;
+    return first == UTF8_FOUR_BYTE_LEAD_LAST ? UTF8_UNICODE_END_SECOND_LAST : UTF8_CONTINUATION_LAST;
 }
 
 static size_t requests_utf8_length(const uint8_t *bytes, size_t available) {
@@ -31,8 +38,8 @@ static size_t requests_utf8_length(const uint8_t *bytes, size_t available) {
     length = requests_lead_length(bytes[0]);
     if (length == 0 || length > available) return 0;
     if (bytes[1] < requests_lead_low(bytes[0]) || bytes[1] > requests_lead_high(bytes[0])) return 0;
-    for (size_t place = 2; place < length; place++) {
-        if (bytes[place] < CONTINUE_LOW || bytes[place] > CONTINUE_HIGH) return 0;
+    for (size_t place = UTF8_THIRD_BYTE_AT; place < length; place++) {
+        if (bytes[place] < UTF8_CONTINUATION || bytes[place] > UTF8_CONTINUATION_LAST) return 0;
     }
     return length;
 }

@@ -2,6 +2,8 @@
 
 #include "systems/venue/staff/shifts/src/shifts_glue.h"
 
+enum { BISECTION_PARTS = 2 };
+
 typedef struct scan_page {
     const venue_calendar_entry *got[SHIFTS_SCAN_PAGE];
     size_t count;
@@ -17,7 +19,7 @@ static int64_t window_end(const venue_calendar_calendar *calendar, venue_calenda
     for (;;) {
         page->count = venue_calendar_events_between(calendar, &window, page->got, SHIFTS_SCAN_PAGE);
         if (page->count < SHIFTS_SCAN_PAGE || span_of(&window) <= SHIFTS_SCAN_SHORTEST_S) return window.to_utc;
-        window.to_utc = window.from_utc + (int64_t)(span_of(&window) / 2u);
+        window.to_utc = window.from_utc + (int64_t)(span_of(&window) / BISECTION_PARTS);
     }
 }
 

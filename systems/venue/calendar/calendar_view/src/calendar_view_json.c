@@ -6,13 +6,17 @@
 
 enum { ESCAPE_BYTES = 6, URL_BYTES = VENUE_CALENDAR_BRAND_URL + VENUE_CALENDAR_TEXT };
 
+enum { NIBBLE_BITS = 4, LOW_NIBBLE_MASK = 0x0F, JSON_CONTROL_LIMIT = 0x20 };
+
+enum { EVENT_KIND_PARTY = 1, EVENT_KIND_SOCIAL = 2, EVENT_KIND_EDUCATION = 3 };
+
 void calendar_view_put_json_literal(rows *builder, const calendar_view_subject *subject, const char *literal) {
     if (!*subject->invalid) rows_literal(builder, literal);
 }
 
 static void calendar_view_put_escape(rows *builder, unsigned char byte) {
     static const char digits[] = "0123456789abcdef";
-    char escape[ESCAPE_BYTES] = {'\\', 'u', '0', '0', digits[byte >> 4], digits[byte & 15u]};
+    char escape[ESCAPE_BYTES] = {'\\', 'u', '0', '0', digits[byte >> NIBBLE_BITS], digits[byte & LOW_NIBBLE_MASK]};
     if (byte == '"') {
         rows_literal(builder, "\\\"");
     } else if (byte == '\\') {
@@ -30,7 +34,7 @@ static void calendar_view_put_escaped(rows *builder, core_str_t text) {
     size_t run = 0;
     for (size_t index = 0; index < text.len; index++) {
         unsigned char byte = (unsigned char)text.ptr[index];
-        if (byte >= 0x20u && byte != '"' && byte != '\\') continue;
+        if (byte >= JSON_CONTROL_LIMIT && byte != '"' && byte != '\\') continue;
         calendar_view_put_run(builder, text, run, index);
         calendar_view_put_escape(builder, byte);
         run = index + 1u;
@@ -75,9 +79,9 @@ static void calendar_view_put_url(rows *builder, const calendar_view_subject *su
 }
 
 static const char *calendar_view_kind_word(uint8_t kind) {
-    if (kind == 1) return "party";
-    if (kind == 2) return "social";
-    if (kind == 3) return "education";
+    if (kind == EVENT_KIND_PARTY) return "party";
+    if (kind == EVENT_KIND_SOCIAL) return "social";
+    if (kind == EVENT_KIND_EDUCATION) return "education";
     return "none";
 }
 

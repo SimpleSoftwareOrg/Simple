@@ -24,7 +24,8 @@ enum {
     NOTIFY_VIEW_BITS_PER_BYTE = 8,
     NOTIFY_VIEW_BITS_PER_NIBBLE = 4,
     NOTIFY_VIEW_LOW_NIBBLE = 0x0F,
-    NOTIFY_VIEW_BYTES_PER_NUMBER = 4
+    NOTIFY_VIEW_BYTES_PER_NUMBER = 4,
+    NOTIFY_VIEW_HEX_DIGITS_PER_BYTE = 2
 };
 
 typedef bool (*notify_view_subject_writer)(rows *builder, core_str_t words, const uint8_t *subject);
@@ -134,10 +135,10 @@ static const notify_view_layout *notify_view_layout_of(uint16_t kind) {
 }
 
 static void notify_view_put_hex(rows *builder, const uint8_t *subject) {
-    char shown[2 * NOTIFY_SUBJECT_BYTES];
+    char shown[NOTIFY_VIEW_HEX_DIGITS_PER_BYTE * NOTIFY_SUBJECT_BYTES];
     for (size_t place = 0; place < NOTIFY_SUBJECT_BYTES; place++) {
-        shown[2 * place] = notify_view_hex_digits[subject[place] >> NOTIFY_VIEW_BITS_PER_NIBBLE];
-        shown[2 * place + 1] = notify_view_hex_digits[subject[place] & NOTIFY_VIEW_LOW_NIBBLE];
+        shown[NOTIFY_VIEW_HEX_DIGITS_PER_BYTE * place] = notify_view_hex_digits[subject[place] >> NOTIFY_VIEW_BITS_PER_NIBBLE];
+        shown[NOTIFY_VIEW_HEX_DIGITS_PER_BYTE * place + 1] = notify_view_hex_digits[subject[place] & NOTIFY_VIEW_LOW_NIBBLE];
     }
     rows_literal(builder, "subject ");
     rows_text(builder, NOTIFY_VIEW_KEY_SUBJECT, (core_str_t){shown, sizeof shown});

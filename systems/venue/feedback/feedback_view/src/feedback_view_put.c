@@ -5,7 +5,7 @@
 #include "systems/venue/feedback/feedback_view/src/feedback_view_glue.h"
 #include "systems/venue/shared/venue_calendar/venue_calendar.h"
 
-enum { PERSON_WORD_BYTES = 7 };
+enum { PERSON_WORD_BYTES = 7, DECIMAL_BASE = 10, INDENT_BYTES = sizeof "  " - 1 };
 
 static const char *const feature_words[] = {"unknown", "idea", "accepted", "planned", "in_progress",
                                             "implemented", "declined", "duplicate", "withdrawn"};
@@ -44,8 +44,8 @@ void feedback_view_put_name(rows *builder, const venue_people_people *people, ui
 
 static size_t feedback_view_digits(uint64_t number) {
     size_t digits = 1;
-    while (number >= 10) {
-        number /= 10;
+    while (number >= DECIMAL_BASE) {
+        number /= DECIMAL_BASE;
         digits++;
     }
     return digits;
@@ -71,7 +71,7 @@ void feedback_view_put_indented(rows *builder, uint8_t key, core_str_t text) {
 size_t feedback_view_indented_bytes(core_str_t text) {
     size_t bytes = text.len;
     for (size_t place = 0; place < text.len; place++) {
-        if (text.ptr[place] == '\n') bytes += 2;
+        if (text.ptr[place] == '\n') bytes += INDENT_BYTES;
     }
     return bytes;
 }

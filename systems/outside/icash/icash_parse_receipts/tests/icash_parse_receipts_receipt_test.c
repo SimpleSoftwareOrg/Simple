@@ -136,6 +136,10 @@ static void t_a_tip_is_rounded_exactly_and_cut_to_the_payments(ctest_t *test) {
                  "'OperationSaleItemPrice':'99.99'}]";
     expected.tip_cents = 1760;
     CHECK(test, put_as(&spec, &expected));
+    spec.lines = "[{'OperationSaleItemStatus':'NORMAL','SaleItemInventoryID':'TIP-1','OperationSaleItemPMUQuantity':'1',"
+                 "'OperationSaleItemPrice':'1.00400'}]";
+    expected.tip_cents = 100;
+    CHECK(test, put_as(&spec, &expected));
 }
 
 static void t_a_tip_quantity_or_price_over_the_bound_skips_the_receipt(ctest_t *test) {

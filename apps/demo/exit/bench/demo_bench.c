@@ -9,6 +9,21 @@
 
 enum { BENCH_RUNS = 3, BENCH_MAX_ASKS = 10000000 };
 
+enum { MEDIAN_RUN = BENCH_RUNS / 2, LAST_RUN = BENCH_RUNS - 1, DECIMAL_BASE = 10, EXIT_USAGE = 2 };
+
+enum {
+    MODE_AT = 1,
+    PROBE_WORDS = 3,
+    PROBE_DIRECTORY_AT = 2,
+    REFOLD_WORDS = 4,
+    REFOLD_DIRECTORY_AT = 2,
+    REFOLD_ASKS_AT = 3,
+    RUN_WORDS = 4,
+    RUN_DIRECTORY_AT = 1,
+    RUN_ASKS_AT = 2,
+    RUN_STEPS_AT = 3
+};
+
 typedef struct bench_args {
     const char *directory;
     uint32_t asks;
@@ -33,7 +48,7 @@ static bool parse_count(const char *text, uint32_t most, uint32_t *value) {
     char *end = NULL;
     unsigned long parsed;
     if (text == NULL || text[0] < '0' || text[0] > '9') return false;
-    parsed = strtoul(text, &end, 10);
+    parsed = strtoul(text, &end, DECIMAL_BASE);
     if (end == NULL || *end != '\0' || parsed == 0 || parsed > most) return false;
     *value = (uint32_t)parsed;
     return true;
@@ -72,7 +87,7 @@ static void print_result(const bench_args *args, const bench_result *result) {
            (unsigned long long)result->bytes, (unsigned long long)result->tally.groups,
            (unsigned long long)result->fsyncs, seconds, records > 0 ? (double)result->spent_ns / records : 0.0,
            seconds > 0 ? records / seconds : 0.0, (double)results[0].spent_ns / NS_PER_SECOND,
-           (double)results[1].spent_ns / NS_PER_SECOND, (double)results[2].spent_ns / NS_PER_SECOND);
+           (double)results[1].spent_ns / NS_PER_SECOND, (double)results[LAST_RUN].spent_ns / NS_PER_SECOND);
 }
 
 static int bench_runs(const bench_args *args) {
@@ -86,27 +101,28 @@ static int bench_runs(const bench_args *args) {
     (void)bench_remove(demo_load_file_name());
     posix_fs_close(&bench_disk);
     qsort(results, BENCH_RUNS, sizeof results[0], by_time);
-    print_result(args, &results[BENCH_RUNS / 2]);
+    print_result(args, &results[MEDIAN_RUN]);
     return 0;
 }
 
 static int bench_main(int count, char **words) {
     bench_args args = {.directory = NULL, .asks = 0, .group_steps = 0};
     uint32_t steps = 0;
-    if (count == 3 && strcmp(words[1], "--sync-probe") == 0) return bench_sync_probe(words[2]);
-    if (count == 4 && strcmp(words[1], "--refold") == 0 && parse_count(words[3], BENCH_MAX_ASKS, &args.asks)) {
-        return bench_refold(words[2], args.asks);
+    if (count == PROBE_WORDS && strcmp(words[MODE_AT], "--sync-probe") == 0) return bench_sync_probe(words[PROBE_DIRECTORY_AT]);
+    if (count == REFOLD_WORDS && strcmp(words[MODE_AT], "--refold") == 0 &&
+        parse_count(words[REFOLD_ASKS_AT], BENCH_MAX_ASKS, &args.asks)) {
+        return bench_refold(words[REFOLD_DIRECTORY_AT], args.asks);
     }
-    if (count != 4 || !parse_count(words[2], BENCH_MAX_ASKS, &args.asks)) return 2;
-    if (!parse_count(words[3], EVHOST_MAX_GROUP_STEPS, &steps)) return 2;
-    args.directory = words[1];
+    if (count != RUN_WORDS || !parse_count(words[RUN_ASKS_AT], BENCH_MAX_ASKS, &args.asks)) return EXIT_USAGE;
+    if (!parse_count(words[RUN_STEPS_AT], EVHOST_MAX_GROUP_STEPS, &steps)) return EXIT_USAGE;
+    args.directory = words[RUN_DIRECTORY_AT];
     args.group_steps = (uint16_t)steps;
     return bench_runs(&args);
 }
 
 int main(int count, char **words) {
     int result = bench_main(count, words);
-    if (result == 2) fputs(USAGE, stderr);
+    if (result == EXIT_USAGE) fputs(USAGE, stderr);
     if (result == 1) fputs("demo_bench: the run failed\n", stderr);
     return result;
 }

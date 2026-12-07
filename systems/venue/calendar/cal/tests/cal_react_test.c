@@ -159,6 +159,22 @@ static void t_multibyte_and_unterminated_full_text_are_accepted(ctest_t *test) {
     CHECK(test, name_rejected(cut_at_end, sizeof cut_at_end));
 }
 
+static void t_each_utf8_range_is_taken_to_its_bounds(ctest_t *test) {
+    static const uint8_t two_first[] = {0xC2, 0x80}, three_first[] = {0xE0, 0xA0, 0x80}, below_surrogates[] = {0xED, 0x9F, 0xBF};
+    static const uint8_t four_first[] = {0xF0, 0x90, 0x80, 0x80}, four_last[] = {0xF4, 0x8F, 0xBF, 0xBF};
+    static const uint8_t two_overlong[] = {0xC1, 0xBF}, three_overlong[] = {0xE0, 0x9F, 0xBF};
+    static const uint8_t four_overlong[] = {0xF0, 0x8F, 0xBF, 0xBF}, past_lead[] = {0xF5, 0x80, 0x80, 0x80};
+    static const uint8_t third_ascii[] = {0xE1, 0x80, 'A'}, third_high[] = {0xE1, 0x80, 0xC0}, fourth_high[] = {0xF1, 0x80, 0x80, 0xC0};
+    CHECK(test, open_with_brand_one());
+    CHECK(test, name_stored(two_first, sizeof two_first) && name_stored(three_first, sizeof three_first));
+    CHECK(test, name_stored(below_surrogates, sizeof below_surrogates) && name_stored(four_first, sizeof four_first));
+    CHECK(test, name_stored(four_last, sizeof four_last));
+    CHECK(test, name_rejected(two_overlong, sizeof two_overlong) && name_rejected(three_overlong, sizeof three_overlong));
+    CHECK(test, name_rejected(four_overlong, sizeof four_overlong) && name_rejected(past_lead, sizeof past_lead));
+    CHECK(test, name_rejected(third_ascii, sizeof third_ascii) && name_rejected(third_high, sizeof third_high));
+    CHECK(test, name_rejected(fourth_high, sizeof fourth_high));
+}
+
 static void t_malformed_brand_bytes_are_bad_text(ctest_t *test) {
     calendar_put_brand head = {.brand = 3, .name_bytes = CAP_NAME, .url_bytes = CAP_URL};
     char tail[CAP_NAME + CAP_URL] = "Third";
@@ -191,4 +207,5 @@ CTEST_SUITE("cal_react",
     {"malformed_core_bytes_are_bad_text", t_malformed_core_bytes_are_bad_text},
     {"invalid_utf8_or_bytes_after_nul_are_bad_text", t_invalid_utf8_or_bytes_after_nul_are_bad_text},
     {"multibyte_and_unterminated_full_text_are_accepted", t_multibyte_and_unterminated_full_text_are_accepted},
+    {"each_utf8_range_is_taken_to_its_bounds", t_each_utf8_range_is_taken_to_its_bounds},
     {"malformed_brand_bytes_are_bad_text", t_malformed_brand_bytes_are_bad_text})

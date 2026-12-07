@@ -176,6 +176,18 @@ static void t_note_text_follows_the_text_rules(ctest_t *test) {
     CHECK_EQ_U64(test, !shifts_text_ok((core_str_t){NULL, 3}), 1);
 }
 
+static bool text_ok(const char *text) {
+    return shifts_text_ok(core_str_from_cstr(text));
+}
+
+static void t_note_text_takes_each_utf8_range_to_its_bounds(ctest_t *test) {
+    CHECK(test, text_ok("\xC2\x80") && text_ok("\xDF\xBF") && text_ok("\xE0\xA0\x80") && text_ok("\xEF\xBF\xBF"));
+    CHECK(test, text_ok("\xED\x9F\xBF") && text_ok("\xF0\x90\x80\x80") && text_ok("\xF4\x8F\xBF\xBF"));
+    CHECK(test, !text_ok("\xC1\xBF") && !text_ok("\xE0\x9F\xBF") && !text_ok("\xF0\x8F\xBF\xBF"));
+    CHECK(test, !text_ok("\xF4\x90\x80\x80") && !text_ok("\xF5\x80\x80\x80") && !text_ok("\xE1\x80\x41"));
+    CHECK(test, !text_ok("\xE1\x80\xC0") && !text_ok("\xF1\x80\x80\xC0") && !text_ok("\xED\xA0\x80"));
+}
+
 static void t_row_index_finds_a_row_by_its_place(ctest_t *test) {
     CHECK(test, shifts_bench_scene());
     CHECK(test, bench_row(1, (shifts_place){BENCH_DOOR, 2}, STAFF_ROW_ADDED, 0));
@@ -199,4 +211,5 @@ CTEST_SUITE("shifts_scope",
     {"row_for_gives_the_stored_row_or_a_fresh_one", t_row_for_gives_the_stored_row_or_a_fresh_one},
     {"the_512th_note_fits_and_the_513th_is_refused", t_the_512th_note_fits_and_the_513th_is_refused},
     {"note_text_follows_the_text_rules", t_note_text_follows_the_text_rules},
+    {"note_text_takes_each_utf8_range_to_its_bounds", t_note_text_takes_each_utf8_range_to_its_bounds},
     {"row_index_finds_a_row_by_its_place", t_row_index_finds_a_row_by_its_place})

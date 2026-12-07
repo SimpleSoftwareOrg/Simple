@@ -1,7 +1,10 @@
+#include <limits.h>
 #include <stdbool.h>
 #include <string.h>
 
 #include "systems/venue/staff/shifts/src/shifts_glue.h"
+
+enum { OPEN_MASK_BITS = sizeof(uint16_t) * CHAR_BIT };
 
 static shifts_row frozen_row(const shifts_item *item) {
     shifts_row row;
@@ -19,7 +22,7 @@ static shifts_row frozen_row(const shifts_item *item) {
 static uint16_t heads_without_row(const shifts_scope *scope) {
     shifts_item item;
     uint16_t open = 0;
-    for (uint8_t head = 0; scope->defaults != NULL && head < scope->defaults->n_heads && head < 16; head++) {
+    for (uint8_t head = 0; scope->defaults != NULL && head < scope->defaults->n_heads && head < OPEN_MASK_BITS; head++) {
         if (!shifts_head_at(scope->defaults, head, &item)) break;
         if (shifts_row_index(scope->entry, (shifts_place){item.position, item.slot}) == SHIFTS_NOT_FOUND) {
             open = (uint16_t)(open | (1u << head));
@@ -41,7 +44,7 @@ static uint8_t add_open_heads(const shifts_scope *scope, shifts_entry *entry, ui
     shifts_item item;
     for (uint8_t head = 0; scope->defaults != NULL && head < scope->defaults->n_heads && kept < SHIFTS_PER_EVENT;
          head++) {
-        if (head >= 16 || (open & (1u << head)) == 0 || !shifts_head_at(scope->defaults, head, &item)) continue;
+        if (head >= OPEN_MASK_BITS || (open & (1u << head)) == 0 || !shifts_head_at(scope->defaults, head, &item)) continue;
         item.pay_cents = shifts_position_pay(scope->roster, item.position);
         entry->row[kept++] = frozen_row(&item);
     }

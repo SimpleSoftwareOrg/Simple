@@ -90,6 +90,24 @@ static void t_comment_bad_text(ctest_t *test) {
     CHECK(test, requests_bench_text_is(requests_comment_text(requests_bench_book(), &requests_bench_book()->comment[0]), "tab\there\nand \xd0\x9d"));
 }
 
+static bool comment_taken(const char *said) {
+    return bench_comment_request(BENCH_TEO, 1, said) == EVTEST_OK && bench_only_kind(FEEDBACK_COMMENTED);
+}
+
+static bool comment_bad_text(const char *said) {
+    return comment_refused(BENCH_TEO, 1, said, FEEDBACK_REJECT_BAD_TEXT);
+}
+
+static void t_comment_takes_each_utf8_range_to_its_bounds(ctest_t *test) {
+    CHECK(test, start());
+    CHECK(test, comment_taken("\xC2\x80") && comment_taken("\xE0\xA0\x80") && comment_taken("\xED\x9F\xBF"));
+    CHECK(test, comment_taken("\xF0\x90\x80\x80") && comment_taken("\xF4\x8F\xBF\xBF"));
+    CHECK(test, comment_bad_text("\xC1\xBF") && comment_bad_text("\xE0\x9F\xBF") && comment_bad_text("\xED\xA0\x80"));
+    CHECK(test, comment_bad_text("\xF0\x8F\xBF\xBF") && comment_bad_text("\xF4\x90\x80\x80"));
+    CHECK(test, comment_bad_text("\xF5\x80\x80\x80") && comment_bad_text("\xE1\x80\x41"));
+    CHECK(test, comment_bad_text("\xE1\x80\xC0") && comment_bad_text("\xF1\x80\x80\xC0"));
+}
+
 static void t_a_comment_is_complete_with_its_text(ctest_t *test) {
     CHECK(test, start());
     CHECK_EQ_I64(test, bench_comment_request(BENCH_TEO, 1, "Agreed"), EVTEST_OK);
@@ -107,4 +125,5 @@ CTEST_SUITE("requests_comment",
             {"comment_comments_full", t_comment_comments_full},
             {"comment_checks_run_in_the_listed_order", t_comment_checks_run_in_the_listed_order},
             {"comment_bad_text", t_comment_bad_text},
+            {"comment_takes_each_utf8_range_to_its_bounds", t_comment_takes_each_utf8_range_to_its_bounds},
             {"part_for_a_comment_completes_the_comment", t_a_comment_is_complete_with_its_text})

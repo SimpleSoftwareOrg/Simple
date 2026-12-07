@@ -10,7 +10,8 @@ enum {
     SECONDS_PER_HOUR = 3600,
     SECONDS_PER_MINUTE = 60,
     MINUTES_PER_HOUR = 60,
-    DECIMAL = 10
+    DECIMAL = 10,
+    FIELD_DIGITS = 2
 };
 
 static void put_two(char *out, int64_t value) {
@@ -28,9 +29,9 @@ size_t icash_request_local_text(int64_t utc, char out[ICASH_REQUEST_LOCAL_TEXT_B
     if (eutime_day_to_text(day, out, ICASH_REQUEST_LOCAL_TEXT_BYTES) != DAY_BYTES) return 0;
     out[DAY_BYTES] = ' ';
     put_two(out + HOUR_AT, second / SECONDS_PER_HOUR);
-    out[HOUR_AT + 2] = ':';
+    out[HOUR_AT + FIELD_DIGITS] = ':';
     put_two(out + MINUTE_AT, second / SECONDS_PER_MINUTE % MINUTES_PER_HOUR);
-    out[MINUTE_AT + 2] = ':';
+    out[MINUTE_AT + FIELD_DIGITS] = ':';
     put_two(out + SECOND_AT, second % SECONDS_PER_MINUTE);
     return ICASH_REQUEST_LOCAL_TEXT_BYTES;
 }

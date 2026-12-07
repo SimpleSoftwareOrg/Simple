@@ -8,7 +8,7 @@ uint32_t venue_money_night_lower(const venue_money_money *state, int32_t night) 
     uint32_t low = 0;
     uint32_t high = nights_used(state);
     while (low < high) {
-        uint32_t middle = low + (high - low) / 2u;
+        uint32_t middle = low + ((high - low) >> 1);
         if (state->night[middle].night < night) low = middle + 1u;
         else high = middle;
     }

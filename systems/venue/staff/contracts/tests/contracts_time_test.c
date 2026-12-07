@@ -120,6 +120,17 @@ static void t_conversion_starts_at_240_night_minutes(ctest_t *test) {
     CHECK_EQ_I64(test, long_night.converted, 274);
 }
 
+static void t_a_converted_seventh_rounds_to_the_nearest_minute(ctest_t *test) {
+    bool ready = false;
+    contracts_minutes down = minutes_of(bench_at("2026-11-06", 22, 0), bench_at("2026-11-07", 2, 1), 0, &ready);
+    contracts_minutes up = minutes_of(bench_at("2026-11-06", 22, 0), bench_at("2026-11-07", 2, 2), 0, &ready);
+    CHECK(test, ready);
+    CHECK_EQ_I64(test, down.night, 241);
+    CHECK_EQ_I64(test, down.converted, 275);
+    CHECK_EQ_I64(test, up.night, 242);
+    CHECK_EQ_I64(test, up.converted, 277);
+}
+
 static void t_a_shift_over_a_day_or_backwards_has_no_minutes(ctest_t *test) {
     bool ready = true;
     int64_t start = bench_at("2026-11-06", 20, 0);
@@ -181,6 +192,7 @@ CTEST_SUITE("contracts_time",
     {"the_spring_clock_change_makes_the_night_seven_hours", t_the_spring_clock_change_makes_the_night_seven_hours},
     {"the_break_is_deducted_only_after_six_hours", t_the_break_is_deducted_only_after_six_hours},
     {"conversion_starts_at_240_night_minutes", t_conversion_starts_at_240_night_minutes},
+    {"a_converted_seventh_rounds_to_the_nearest_minute", t_a_converted_seventh_rounds_to_the_nearest_minute},
     {"a_shift_over_a_day_or_backwards_has_no_minutes", t_a_shift_over_a_day_or_backwards_has_no_minutes},
     {"the_norm_counts_working_days_without_holidays", t_the_norm_counts_working_days_without_holidays},
     {"the_norm_of_a_contract_starting_mid_period_counts_from_its_start",

@@ -4,16 +4,16 @@
 
 #include "apps/demo/app/demo_app.h"
 
-enum { LOAD_BATCH = 64 };
+enum { LOAD_BATCH = 64, AMOUNT_SIGNS = 2, LABEL_LETTERS = 'z' - 'a' + 1 };
 
 void demo_load_random(simrng_t *rng, uint32_t request, demo_load_ask *ask) {
     memset(ask, 0, sizeof *ask);
     ask->request = request;
     ask->counter = (uint32_t)(1u + simrng_below(rng, DEMO_LOAD_COUNTERS));
-    ask->amount = (int32_t)simrng_below(rng, 2u * DEMO_LOAD_AMOUNT_SPAN + 1u) - DEMO_LOAD_AMOUNT_SPAN;
+    ask->amount = (int32_t)simrng_below(rng, AMOUNT_SIGNS * DEMO_LOAD_AMOUNT_SPAN + 1u) - DEMO_LOAD_AMOUNT_SPAN;
     ask->label_bytes = (uint16_t)simrng_below(rng, DESK_LABEL_MAX + 1u);
     for (uint16_t index = 0; index < ask->label_bytes; index++) {
-        ask->label[index] = (char)('a' + simrng_below(rng, 26u));
+        ask->label[index] = (char)('a' + simrng_below(rng, LABEL_LETTERS));
     }
 }
 

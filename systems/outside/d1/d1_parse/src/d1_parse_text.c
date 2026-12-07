@@ -8,6 +8,8 @@ enum {
     CONTINUATION_MASK = 0xC0, CONTINUATION_BITS = 0x80, LOWER_CASE_STEP = 'a' - 'A'
 };
 
+enum { HEX_LETTER_VALUE_FIRST = 10, HEX_DIGIT_BITS = 4 };
+
 static const uint8_t text_at[D1_ID_BYTES] = {0, 2, 4, 6, 9, 11, 14, 16, 19, 21, 24, 26, 28, 30, 32, 34};
 static const uint8_t dash_at[] = {8, 13, 18, 23};
 static const uint64_t fnv_basis = 0xcbf29ce484222325u;
@@ -15,7 +17,7 @@ static const uint64_t fnv_prime = 0x100000001b3u;
 
 static uint8_t hex_value(char digit) {
     if (digit >= '0' && digit <= '9') return (uint8_t)(digit - '0');
-    if (digit >= 'a' && digit <= 'f') return (uint8_t)(digit - 'a' + 10);
+    if (digit >= 'a' && digit <= 'f') return (uint8_t)(digit - 'a' + HEX_LETTER_VALUE_FIRST);
     return NOT_HEX;
 }
 
@@ -29,7 +31,7 @@ bool d1_parse_uuid(core_str_t text, uint8_t ident[D1_ID_BYTES]) {
         uint8_t high = hex_value(text.ptr[text_at[index]]);
         uint8_t low = hex_value(text.ptr[text_at[index] + 1u]);
         if (high == NOT_HEX || low == NOT_HEX) return false;
-        parsed[index] = (uint8_t)(high << 4 | low);
+        parsed[index] = (uint8_t)(high << HEX_DIGIT_BITS | low);
     }
     memcpy(ident, parsed, sizeof parsed);
     return true;

@@ -9,6 +9,12 @@ enum {
     DECIMAL = 10, HUNDRED = 100
 };
 
+enum {
+    FIELD_DIGITS = 2, CLOCK_COLON_AT = FIELD_DIGITS, CLOCK_MINUTE_AT = CLOCK_COLON_AT + 1,
+    CLOCK_SECOND_COLON_AT = CLOCK_MINUTE_AT + FIELD_DIGITS, CLOCK_SECOND_AT = CLOCK_SECOND_COLON_AT + 1,
+    MINUTE_UNITS_AT = CLOCK_MINUTE_AT + 1
+};
+
 static const int64_t ms_per_day = 86400000;
 static const char utc_zone[] = "+00:00";
 
@@ -24,9 +30,9 @@ static bool two_digits(const char *text, int most, int *value) {
 
 static bool clock_ms(const char *text, int64_t *millis) {
     int hour, minute, second;
-    if (text[2] != ':' || text[5] != ':') return false;
-    if (!two_digits(text, HOUR_MAX, &hour) || !two_digits(text + 3, MINUTE_MAX, &minute)) return false;
-    if (!two_digits(text + 6, MINUTE_MAX, &second)) return false;
+    if (text[CLOCK_COLON_AT] != ':' || text[CLOCK_SECOND_COLON_AT] != ':') return false;
+    if (!two_digits(text, HOUR_MAX, &hour) || !two_digits(text + CLOCK_MINUTE_AT, MINUTE_MAX, &minute)) return false;
+    if (!two_digits(text + CLOCK_SECOND_AT, MINUTE_MAX, &second)) return false;
     *millis = ((int64_t)hour * S_PER_HOUR + (int64_t)minute * S_PER_MIN + second) * MS_PER_S;
     return true;
 }
@@ -87,12 +93,12 @@ bool d1_parse_key_ms(core_str_t text, int64_t *millis) {
 
 bool d1_parse_arrival(core_str_t text, uint16_t *minutes) {
     const char *place = text.ptr;
-    if (place == NULL || text.len != ARRIVAL_BYTES || place[2] != ':') return false;
-    if (place[0] < '0' || place[0] > '2' || !is_digit(place[1]) || place[3] < '0' || place[3] > '5' ||
-        !is_digit(place[4])) {
+    if (place == NULL || text.len != ARRIVAL_BYTES || place[CLOCK_COLON_AT] != ':') return false;
+    if (place[0] < '0' || place[0] > '2' || !is_digit(place[1]) || place[CLOCK_MINUTE_AT] < '0' ||
+        place[CLOCK_MINUTE_AT] > '5' || !is_digit(place[MINUTE_UNITS_AT])) {
         return false;
     }
     *minutes = (uint16_t)((digit_value(place[0]) * DECIMAL + digit_value(place[1])) * MIN_PER_HOUR +
-                          digit_value(place[3]) * DECIMAL + digit_value(place[4]));
+                          digit_value(place[CLOCK_MINUTE_AT]) * DECIMAL + digit_value(place[MINUTE_UNITS_AT]));
     return true;
 }

@@ -1,6 +1,6 @@
 #include "systems/outside/viva/viva_sync/src/viva_sync_part.h"
 
-enum { MICROS_PER_SECOND = 1000000 };
+enum { MICROS_PER_SECOND = 1000000, RETRY_GROWTH = 2 };
 
 int64_t viva_sync_seconds(int64_t time_us) {
     if (time_us <= 0) return 0;
@@ -83,6 +83,6 @@ int64_t viva_sync_plus(int64_t time_utc, int64_t seconds) {
 
 uint32_t viva_sync_doubling(uint32_t base_s, uint8_t streak) {
     uint32_t delay = base_s;
-    for (uint8_t step = 1; step < streak && delay < VIVA_SYNC_RETRY_CAP_S; step++) delay *= 2u;
+    for (uint8_t step = 1; step < streak && delay < VIVA_SYNC_RETRY_CAP_S; step++) delay *= RETRY_GROWTH;
     return delay < VIVA_SYNC_RETRY_CAP_S ? delay : (uint32_t)VIVA_SYNC_RETRY_CAP_S;
 }

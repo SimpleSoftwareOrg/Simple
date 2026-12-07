@@ -223,6 +223,29 @@ static void t_open_ids_out_of_order_mark_the_chunk_unsorted(ctest_t *test) {
     CHECK(test, is_listed(1, (bench_chunk){ICASH_LISTING_OPEN, 0, ICASH_LISTED_END | ICASH_LISTED_UNSORTED}, 70, 1));
 }
 
+static uint32_t first_record_of(uint16_t kind) {
+    for (uint32_t index = 0; index < receipts_bench_records(); index++) {
+        if (bench_record_at(index)->kind == kind) return index;
+    }
+    return BENCH_NO_INDEX;
+}
+
+static void t_a_step_fills_its_listed_room_before_the_next_step_takes_over(ctest_t *test) {
+    icash_arg arg = receipts_bench_arg();
+    bench_row row = bench_normal_row();
+    bench_parsed parsed;
+    bench_list_begin();
+    bench_list_many(1, 1100, &row);
+    parsed = bench_list_finish(ICASH_OP_COMPLETED, &arg, NULL);
+    CHECK_EQ_U64(test, parsed.steps, 2);
+    CHECK_EQ_U64(test, receipts_bench_count_of(ICASH_LISTED), 69);
+    CHECK_EQ_U64(test, first_record_of(ICASH_PARSE_NEXT), 64);
+    CHECK(test, is_listed(63, (bench_chunk){ICASH_LISTING_COMPLETED, 0, 0}, 1009, 16));
+    CHECK(test, is_listed(64, (bench_chunk){ICASH_LISTING_COMPLETED, 0, 0}, 1025, 16));
+    CHECK(test, is_listed(68, (bench_chunk){ICASH_LISTING_COMPLETED, 0, 0}, 1089, 12));
+    CHECK_EQ_U64(test, parsed.done.last_id, 1100);
+}
+
 CTEST_SUITE("icash_parse_receipts_lists",
             {"the_mark_goes_first_then_the_listed_ids", t_the_mark_goes_first_then_the_listed_ids},
             {"completed_ids_go_in_chunks_of_sixteen", t_completed_ids_go_in_chunks_of_sixteen},
@@ -235,4 +258,6 @@ CTEST_SUITE("icash_parse_receipts_lists",
             {"open_rows_put_the_paid_sum_and_list_their_ids", t_open_rows_put_the_paid_sum_and_list_their_ids},
             {"open_chunks_chain_prev_across_pages", t_open_chunks_chain_prev_across_pages},
             {"an_empty_last_open_page_sends_one_end_chunk", t_an_empty_last_open_page_sends_one_end_chunk},
-            {"open_ids_out_of_order_mark_the_chunk_unsorted", t_open_ids_out_of_order_mark_the_chunk_unsorted})
+            {"open_ids_out_of_order_mark_the_chunk_unsorted", t_open_ids_out_of_order_mark_the_chunk_unsorted},
+            {"a_step_fills_its_listed_room_before_the_next_step_takes_over",
+             t_a_step_fills_its_listed_room_before_the_next_step_takes_over})

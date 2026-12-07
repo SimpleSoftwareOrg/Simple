@@ -1,3 +1,4 @@
+#include <limits.h>
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
@@ -50,7 +51,7 @@ static void stray_write(const ev_view *view) {
     if (tail == NULL || tail_bytes == 0) return;
     place = (uintptr_t)tail - VARIANT_RECEIVED_PAYLOAD_AT - VARIANT_ADD_FIXED_BYTES - 1u;
     unsigned char *byte = (unsigned char *)place;
-    *byte = (unsigned char)(*byte ^ 0xFFu);
+    *byte = (unsigned char)(*byte ^ UCHAR_MAX);
 }
 
 static void raw_write(const unsigned char *payload) {

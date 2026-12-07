@@ -93,7 +93,7 @@ void contracts_walk_shifts(const contracts_walk *walk, uint32_t person) {
     contracts_pick pick = {.world = walk->world, .person = person,
                            .from_utc = eutime_night_start_utc(walk->range.from_day - CONTRACTS_LOOKBACK_DAYS,
                                                               CONTRACTS_UTC_OFFSET_S),
-                           .to_utc = eutime_night_start_utc(walk->range.to_day + 2, CONTRACTS_UTC_OFFSET_S)};
+                           .to_utc = eutime_night_start_utc(walk->range.to_day + CONTRACTS_LOOKAHEAD_NIGHTS, CONTRACTS_UTC_OFFSET_S)};
     shift_pass pass = {walk, false, 0};
     contracts_item items[2];
     int current = 0;

@@ -2,6 +2,8 @@
 
 #include "systems/outside/icash/icash_parse_receipts/src/icash_parse_receipts_part.h"
 
+enum { LISTED_RECORDS_OF_FULL_CHUNK = 2 };
+
 static const char *const op_keys[RECEIPTS_OP_KEYS] = {
     "OperationID",         "OperationStatus",          "OperationType",           "OperationCompleteDate",
     "OperationPosCompleteDate", "OperationCreateDate", "OperationCashRegisterID", "OperationPayedSum",
@@ -39,7 +41,7 @@ static bool usable(const receipts_run *run, bool repeated) {
 static bool fits(const receipts_run *run) {
     uint32_t puts = puts_receipts(run->operation) ? 1u : 0u;
     uint32_t listed = 0;
-    if (lists_ids(run->operation)) listed = run->chunk.count >= ICASH_LISTED_IDS ? 2u : 1u;
+    if (lists_ids(run->operation)) listed = run->chunk.count >= ICASH_LISTED_IDS ? LISTED_RECORDS_OF_FULL_CHUNK : 1u;
     return icash_parse_receipts_room(run, puts, listed);
 }
 

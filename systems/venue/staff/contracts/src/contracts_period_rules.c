@@ -21,7 +21,7 @@ static int32_t period_converted(const contracts_walk *walk, const staff_contract
                                 const period_span *period) {
     contracts_pick pick = {.world = walk->world, .person = contract->person,
                            .from_utc = eutime_night_start_utc(period->first_day - 1, CONTRACTS_UTC_OFFSET_S),
-                           .to_utc = eutime_night_start_utc(period->last_day + 2, CONTRACTS_UTC_OFFSET_S)};
+                           .to_utc = eutime_night_start_utc(period->last_day + CONTRACTS_LOOKAHEAD_NIGHTS, CONTRACTS_UTC_OFFSET_S)};
     contracts_item items[2];
     contracts_minutes minutes;
     int32_t converted = 0;

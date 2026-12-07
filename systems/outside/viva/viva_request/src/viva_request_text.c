@@ -13,7 +13,8 @@ enum {
     SECONDS_PER_HOUR = 3600,
     SECONDS_PER_MINUTE = 60,
     MINUTES_PER_HOUR = 60,
-    DECIMAL = 10
+    DECIMAL = 10,
+    FIELD_DIGITS = 2
 };
 
 static void put_two(char *out, int64_t value) {
@@ -31,9 +32,9 @@ size_t viva_request_local_text(int64_t utc, char out[VIVA_REQUEST_LOCAL_TEXT_BYT
     if (eutime_day_to_text(day, out, VIVA_REQUEST_LOCAL_TEXT_BYTES) != DAY_BYTES) return 0;
     out[DAY_BYTES] = 'T';
     put_two(out + HOUR_AT, second / SECONDS_PER_HOUR);
-    out[HOUR_AT + 2] = ':';
+    out[HOUR_AT + FIELD_DIGITS] = ':';
     put_two(out + MINUTE_AT, second / SECONDS_PER_MINUTE % MINUTES_PER_HOUR);
-    out[MINUTE_AT + 2] = ':';
+    out[MINUTE_AT + FIELD_DIGITS] = ':';
     put_two(out + SECOND_AT, second % SECONDS_PER_MINUTE);
     return VIVA_REQUEST_LOCAL_TEXT_BYTES;
 }
@@ -45,7 +46,7 @@ size_t viva_request_offset_text(int64_t utc, char out[VIVA_REQUEST_OFFSET_TEXT_B
     if (offset < 0 || offset >= SECONDS_PER_DAY) return 0;
     out[SIGN_AT] = '+';
     put_two(out + OFFSET_HOUR_AT, offset / SECONDS_PER_HOUR);
-    out[OFFSET_HOUR_AT + 2] = ':';
+    out[OFFSET_HOUR_AT + FIELD_DIGITS] = ':';
     put_two(out + OFFSET_MINUTE_AT, offset / SECONDS_PER_MINUTE % MINUTES_PER_HOUR);
     return VIVA_REQUEST_OFFSET_TEXT_BYTES;
 }

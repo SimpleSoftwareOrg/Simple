@@ -7,7 +7,7 @@ enum {
     NIGHT_STARTS_S = 79200,
     NIGHT_ENDS_S = 21600,
     NIGHT_CONVERT_MINUTES = 240,
-    NIGHT_DIVISOR = 7,
+    NIGHT_DIVISOR = 7, NIGHT_ROUNDING = NIGHT_DIVISOR / 2,
     MONTHS_PER_YEAR = 12,
     SATURDAY = 5
 };
@@ -45,7 +45,7 @@ bool contracts_shift_minutes(int64_t start_utc, int64_t end_utc, uint8_t break_m
     result->night = (int32_t)(night_seconds(start_utc, end_utc) / CONTRACTS_MINUTE_S);
     if (result->night > result->worked) result->night = result->worked;
     result->converted = result->worked;
-    if (result->night >= NIGHT_CONVERT_MINUTES) result->converted += (result->night + NIGHT_DIVISOR / 2) / NIGHT_DIVISOR;
+    if (result->night >= NIGHT_CONVERT_MINUTES) result->converted += (result->night + NIGHT_ROUNDING) / NIGHT_DIVISOR;
     return true;
 }
 

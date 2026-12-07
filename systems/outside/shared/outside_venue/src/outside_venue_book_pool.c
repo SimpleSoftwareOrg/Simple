@@ -1,8 +1,9 @@
+#include <limits.h>
 #include <string.h>
 
 #include "systems/outside/shared/outside_venue/src/outside_venue_part.h"
 
-enum { KIND_AT = 16, LENGTHS_AT = 18, CHANGE_BYTES = 4 };
+enum { KIND_AT = 16, LENGTHS_AT = 18, CHANGE_BYTES = 4, LENGTH_BYTES = sizeof(uint16_t), BYTE_MASK = 0xFF };
 
 typedef struct pool_plan {
     uint32_t used;
@@ -12,12 +13,12 @@ typedef struct pool_plan {
 
 static void owner_of(uint8_t owner[OUTSIDE_VENUE_ID_BYTES], uint32_t change) {
     memset(owner, 0, OUTSIDE_VENUE_ID_BYTES);
-    for (size_t index = 0; index < CHANGE_BYTES; index++) owner[index] = (uint8_t)(change >> (8u * index));
+    for (size_t index = 0; index < CHANGE_BYTES; index++) owner[index] = (uint8_t)(change >> (CHAR_BIT * index));
 }
 
 static uint16_t length_at(const outside_venue_reservations *book, uint32_t offset, uint8_t field) {
-    const uint8_t *place = book->pool + offset + LENGTHS_AT + 2u * (field - 1u);
-    return (uint16_t)(place[0] | (place[1] << 8));
+    const uint8_t *place = book->pool + offset + LENGTHS_AT + LENGTH_BYTES * (field - 1u);
+    return (uint16_t)(place[0] | (place[1] << CHAR_BIT));
 }
 
 static uint32_t bytes_before(const outside_venue_reservations *book, uint32_t offset, uint8_t field) {
@@ -89,8 +90,8 @@ static void write_blob(outside_venue_reservations *book, uint32_t change, const 
     place += OUTSIDE_VENUE_BLOB_HEADER;
     for (uint8_t field = RESERVATIONS_FIELD_NAME; field <= RESERVATIONS_FIELD_REASON; field++) {
         uint16_t length = plan->lengths[field - 1u];
-        book->pool[book->used + LENGTHS_AT + 2u * (field - 1u)] = (uint8_t)(length & 0xFFu);
-        book->pool[book->used + LENGTHS_AT + 2u * (field - 1u) + 1u] = (uint8_t)(length >> 8);
+        book->pool[book->used + LENGTHS_AT + LENGTH_BYTES * (field - 1u)] = (uint8_t)(length & BYTE_MASK);
+        book->pool[book->used + LENGTHS_AT + LENGTH_BYTES * (field - 1u) + 1u] = (uint8_t)(length >> CHAR_BIT);
         if (length > 0) memcpy(place, outside_venue_texts_field(texts, field).ptr, length);
         place += length;
     }

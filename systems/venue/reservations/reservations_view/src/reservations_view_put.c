@@ -6,6 +6,8 @@
 
 enum { SECONDS_MINUTE = 60, FIELD_WORDS = 7 };
 
+enum { DECIMAL_BASE = 10, CLOCK_COLON_AT = 2, CLOCK_MINUTE_AT = CLOCK_COLON_AT + 1 };
+
 typedef struct reservations_view_field_word {
     uint8_t bit;
     const char *word;
@@ -36,8 +38,8 @@ void reservations_view_put_padded(rows *builder, uint8_t key, const char *bytes,
 }
 
 static void reservations_view_two_digits(char *out, int64_t value) {
-    out[0] = (char)('0' + value / 10 % 10);
-    out[1] = (char)('0' + value % 10);
+    out[0] = (char)('0' + value / DECIMAL_BASE % DECIMAL_BASE);
+    out[1] = (char)('0' + value % DECIMAL_BASE);
 }
 
 void reservations_view_put_time(rows *builder, uint8_t key, int64_t utc) {
@@ -54,8 +56,8 @@ void reservations_view_put_day(rows *builder, uint8_t key, int32_t day) {
 void reservations_view_put_arrival(rows *builder, uint16_t minutes) {
     char shown[5];
     reservations_view_two_digits(shown, minutes / SECONDS_MINUTE);
-    shown[2] = ':';
-    reservations_view_two_digits(shown + 3, minutes % SECONDS_MINUTE);
+    shown[CLOCK_COLON_AT] = ':';
+    reservations_view_two_digits(shown + CLOCK_MINUTE_AT, minutes % SECONDS_MINUTE);
     rows_text(builder, RESERVATIONS_VIEW_KEY_ARRIVAL, (core_str_t){shown, sizeof shown});
 }
 

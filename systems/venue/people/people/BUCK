@@ -6,6 +6,7 @@ c_library(
     headers = ["people.h"] + glob(["src/*.h"]),
     deps = [
         "//lib/base/core:core",
+        "//lib/fmt/jutf8:jutf8",
         "//lib/mod/caller/catalog:catalog",
         "//lib/mod/clock/catalog:catalog",
         "//lib/rt/evcontract:evcontract",

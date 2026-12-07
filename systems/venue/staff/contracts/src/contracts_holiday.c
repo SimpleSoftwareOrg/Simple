@@ -11,8 +11,8 @@ enum {
     COMPUTUS_LUNAR_STEP = 19,
     COMPUTUS_LUNAR_BASE = 15,
     COMPUTUS_MONTH_DAYS = 30,
-    COMPUTUS_LEAP_CYCLE = 4,
-    COMPUTUS_WEEK_CYCLE = 7,
+    COMPUTUS_LEAP_CYCLE = 4, COMPUTUS_LEAP_STEP = 2,
+    COMPUTUS_WEEK_CYCLE = 7, COMPUTUS_WEEK_STEP = 4,
     COMPUTUS_WEEK_BASE = 34,
     COMPUTUS_DAY_BASE = 114,
     COMPUTUS_MONTH_LENGTH = 31,
@@ -36,8 +36,8 @@ static int32_t year_of(int32_t day) {
 
 static int32_t easter_sunday(int32_t year) {
     int32_t lunar = (COMPUTUS_LUNAR_STEP * (year % COMPUTUS_LUNAR_CYCLE) + COMPUTUS_LUNAR_BASE) % COMPUTUS_MONTH_DAYS;
-    int32_t leap_part = 2 * (year % COMPUTUS_LEAP_CYCLE);
-    int32_t week_part = 4 * (year % COMPUTUS_WEEK_CYCLE);
+    int32_t leap_part = COMPUTUS_LEAP_STEP * (year % COMPUTUS_LEAP_CYCLE);
+    int32_t week_part = COMPUTUS_WEEK_STEP * (year % COMPUTUS_WEEK_CYCLE);
     int32_t weekly = (leap_part + week_part - lunar + COMPUTUS_WEEK_BASE) % COMPUTUS_WEEK_CYCLE;
     int32_t total = lunar + weekly + COMPUTUS_DAY_BASE;
     int32_t month = total / COMPUTUS_MONTH_LENGTH;

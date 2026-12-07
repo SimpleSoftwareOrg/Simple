@@ -193,6 +193,20 @@ static void t_shifts_that_start_together_are_listed_by_position_first(ctest_t *t
     CHECK(test, comes_before(shown, "2026-12-04;23:00;05:00;", "2026-12-04;23:00;03:00;"));
 }
 
+static void t_a_shift_starting_after_the_next_noon_is_exported_on_its_night(ctest_t *test) {
+    static const char year_end[] = "5f4e3d2c-1b0a-4987-8a6b-7c6d5e4f3a21";
+    staff_answered_records answered = rb_export_answer(STAFF_PART_HOURS, "2026-12-01", 0);
+    staff_contract owner = rb_contract_of(RB_SAM, STAFF_KIND_OWNER, "2026-01-01", 0);
+    rb_event_spec party = {year_end, "2026-12-31", 23, 0, 60, "Year End", NULL, 0};
+    rb_row_spec late = {year_end, RB_DJ, 1, STAFF_ROW_TIMES_FIXED, RB_SAM};
+    const char *shown;
+    bool is_error = true;
+    CHECK(test, rb_scene() && rb_contract(&owner) && rb_event(&party) && rb_row_timed(&late, 840, 840, -1));
+    CHECK(test, rb_publish() && rb_deliver(&answered, "", rb_local("2027-01-05", 12, 0), false) == EVTEST_OK);
+    shown = rb_text(&is_error);
+    CHECK(test, !is_error && shown != NULL && strstr(shown, "2026-12-31;13:00;14:00;") != NULL);
+}
+
 static void t_two_contracts_of_a_person_are_summed_each_on_its_own_nights(ctest_t *test) {
     staff_answered_records answered = rb_export_answer(STAFF_PART_HOURS, "2026-12-01", 0);
     staff_contract first = rb_contract_of(RB_ALEX, STAFF_KIND_PART_TIME, "2026-11-01", 240);
@@ -225,4 +239,6 @@ CTEST_SUITE("view_records_export",
             {"a_two_month_period_is_one_row_for_the_first_month", t_a_two_month_period_is_one_row_for_the_first_month},
             {"the_time_of_the_step_hides_findings_that_are_not_due", t_the_time_of_the_step_hides_findings_that_are_not_due},
             {"the_rules_of_a_person_are_named_in_the_order_of_their_numbers",
-             t_the_rules_of_a_person_are_named_in_the_order_of_their_numbers})
+             t_the_rules_of_a_person_are_named_in_the_order_of_their_numbers},
+            {"a_shift_starting_after_the_next_noon_is_exported_on_its_night",
+             t_a_shift_starting_after_the_next_noon_is_exported_on_its_night})

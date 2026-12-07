@@ -1,9 +1,10 @@
+#include <limits.h>
 #include <string.h>
 
 #include "lib/ds/textparts/textparts.h"
 #include "systems/venue/reservations/resv/src/resv_part.h"
 
-enum { MICROSECONDS = 1000000 };
+enum { MICROSECONDS = 1000000, CHANGE_BYTES = sizeof(uint32_t) };
 
 bool resv_same_id(const uint8_t *left, const uint8_t *right) {
     return memcmp(left, right, RESV_ID_BYTES) == 0;
@@ -71,5 +72,5 @@ uint32_t resv_free_entry_at(const resv_book *book) {
 
 void resv_change_owner(uint8_t *owner, uint32_t change) {
     memset(owner, 0, RESV_ID_BYTES);
-    for (size_t index = 0; index < 4; index++) owner[index] = (uint8_t)(change >> (8u * index));
+    for (size_t index = 0; index < CHANGE_BYTES; index++) owner[index] = (uint8_t)(change >> (CHAR_BIT * index));
 }

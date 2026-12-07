@@ -8,6 +8,8 @@ enum { PAYMENT_TYPE, PAYMENT_SUM, PAYMENT_KEYS };
 
 enum { LINE_STATUS, LINE_INVENTORY, LINE_QUANTITY, LINE_PRICE, LINE_KEYS };
 
+enum { HALVES_PER_UNIT = 2 };
+
 static const int64_t units_bound = 1000000000;
 static const int64_t units_per_cent = 100000000;
 static const int64_t tip_bound = 1000000000000000;
@@ -88,7 +90,7 @@ static int64_t line_cents(const receipts_line *line) {
     int64_t product = line->quantity * line->price;
     int64_t magnitude = product < 0 ? -product : product;
     int64_t cents = magnitude / units_per_cent;
-    if ((magnitude % units_per_cent) * 2 >= units_per_cent) cents++;
+    if ((magnitude % units_per_cent) * HALVES_PER_UNIT >= units_per_cent) cents++;
     return product < 0 ? -cents : cents;
 }
 

@@ -89,6 +89,20 @@ static void t_a_booking_id_is_the_version_8_hash_of_the_request(ctest_t *test) {
     check_a_new_identity_for_change_two(test, first);
 }
 
+static void t_every_booking_id_keeps_only_the_version_and_variant_marks(ctest_t *test) {
+    static const char *const tables[] = {"booth-2", "booth-3", "booth-4", "booth-5", "booth-6", "booth-7", "booth-8", "booth-9"};
+    bench_booking booking = {.event = 1, .party = 2, .name = "Lena Example"};
+    uint8_t want[16];
+    uint8_t first[16];
+    for (size_t index = 0; index < sizeof tables / sizeof tables[0]; index++) {
+        booking.table = tables[index];
+        CHECK(test, bench_open_night());
+        CHECK_EQ_I64(test, bench_book_request(&booking), EVTEST_OK);
+        first_and_expected(first, want);
+        CHECK_EQ_MEM(test, first, 16, want, 16);
+    }
+}
+
 static void t_a_booking_id_follows_the_admission_second_and_the_caller(ctest_t *test) {
     bench_booking booking = {.event = 1, .table = "booth-9", .party = 3, .name = "Mira Example"};
     uint8_t first[16];
@@ -249,6 +263,8 @@ static void t_a_requested_change_waits_in_the_book(ctest_t *test) {
 CTEST_SUITE("resv_change_requested",
             {"requested_carries_the_new_change_and_the_effective_event", t_requested_carries_the_new_change_and_the_effective_event},
             {"a_booking_id_is_the_version_8_hash_of_the_request", t_a_booking_id_is_the_version_8_hash_of_the_request},
+            {"every_booking_id_keeps_only_the_version_and_variant_marks",
+             t_every_booking_id_keeps_only_the_version_and_variant_marks},
             {"a_booking_id_follows_the_admission_second_and_the_caller", t_a_booking_id_follows_the_admission_second_and_the_caller},
             {"created_and_updated_take_the_admission_time", t_created_and_updated_take_the_admission_time},
             {"a_booking_takes_the_admission_time_for_both_stamps", t_a_booking_takes_the_admission_time_for_both_stamps},

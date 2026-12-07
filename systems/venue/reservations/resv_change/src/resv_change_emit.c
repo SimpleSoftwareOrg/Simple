@@ -1,6 +1,18 @@
+#include <limits.h>
 #include <string.h>
 
 #include "systems/venue/reservations/resv_change/src/resv_change_glue.h"
+
+enum {
+    HASH_BYTES = sizeof(uint64_t),
+    BYTE_MASK = 0xFF,
+    UUID_VERSION_AT = 6,
+    UUID_VERSION_KEPT_BITS = 0x0F,
+    UUID_VERSION_CUSTOM = 0x80,
+    UUID_VARIANT_AT = 8,
+    UUID_VARIANT_KEPT_BITS = 0x3F,
+    UUID_VARIANT_STANDARD = 0x80
+};
 
 static const uint64_t fnv_offset = 0xcbf29ce484222325u;
 static const uint64_t fnv_prime = 0x100000001b3u;
@@ -11,9 +23,9 @@ static uint64_t fnv_step(uint64_t hash, const uint8_t *bytes, uint32_t count) {
 }
 
 static void put_big_endian(uint8_t *out, uint64_t value) {
-    for (int index = 7; index >= 0; index--) {
-        out[index] = (uint8_t)(value & 0xFFu);
-        value >>= 8;
+    for (int index = HASH_BYTES - 1; index >= 0; index--) {
+        out[index] = (uint8_t)(value & BYTE_MASK);
+        value >>= CHAR_BIT;
     }
 }
 
@@ -26,17 +38,17 @@ void resv_change_booking_identity(resv_request *request) {
     first = fnv_step(fnv_offset, bytes, sizeof bytes);
     second = fnv_step(first, bytes, sizeof bytes);
     put_big_endian(request->resv, first);
-    put_big_endian(request->resv + 8, second);
-    request->resv[6] = (uint8_t)((request->resv[6] & 0x0Fu) | 0x80u);
-    request->resv[8] = (uint8_t)((request->resv[8] & 0x3Fu) | 0x80u);
+    put_big_endian(request->resv + HASH_BYTES, second);
+    request->resv[UUID_VERSION_AT] = (uint8_t)((request->resv[UUID_VERSION_AT] & UUID_VERSION_KEPT_BITS) | UUID_VERSION_CUSTOM);
+    request->resv[UUID_VARIANT_AT] = (uint8_t)((request->resv[UUID_VARIANT_AT] & UUID_VARIANT_KEPT_BITS) | UUID_VARIANT_STANDARD);
 }
 
 static void put_lengths(reservations_requested *event, const uint16_t *lengths) {
-    event->name_bytes = lengths[0];
-    event->phone_bytes = lengths[1];
-    event->email_bytes = lengths[2];
-    event->notes_bytes = lengths[3];
-    event->reason_bytes = lengths[4];
+    event->name_bytes = lengths[RESERVATIONS_FIELD_NAME - 1];
+    event->phone_bytes = lengths[RESERVATIONS_FIELD_PHONE - 1];
+    event->email_bytes = lengths[RESERVATIONS_FIELD_EMAIL - 1];
+    event->notes_bytes = lengths[RESERVATIONS_FIELD_NOTES - 1];
+    event->reason_bytes = lengths[RESERVATIONS_FIELD_REASON - 1];
 }
 
 static reservations_requested requested_of(const resv_request *made, const uint16_t *lengths) {

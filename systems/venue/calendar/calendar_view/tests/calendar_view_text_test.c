@@ -24,6 +24,11 @@ static void t_quotes_backslashes_and_newlines_are_escaped(ctest_t *test) {
     CHECK(test, strchr(calendar_view_vb_text(), '\n') == NULL);
 }
 
+static void t_every_control_byte_is_a_four_digit_hex_escape(ctest_t *test) {
+    CHECK(test, setup() && vb_published(1, 100, 900, "a\x10" "b\x1F" "c d\x01"));
+    CHECK(test, upcoming_has("a\\u0010b\\u001fc d\\u0001"));
+}
+
 static void t_non_ascii_names_pass_through_as_utf8(ctest_t *test) {
     static const char name[] = "Caf\xC3\xA9 \xD0\x9D\xD0\xBE\xD1\x89 \xE2\x82\xAC \xF0\x9F\x8E\xB5";
     CHECK(test, setup() && vb_published(1, 100, 900, name));
@@ -119,6 +124,7 @@ static void t_a_url_is_checked_as_one_string(ctest_t *test) {
 
 CTEST_SUITE("calendar_view_text",
             {"quotes_backslashes_and_newlines_are_escaped", t_quotes_backslashes_and_newlines_are_escaped},
+            {"every_control_byte_is_a_four_digit_hex_escape", t_every_control_byte_is_a_four_digit_hex_escape},
             {"non_ascii_names_pass_through_as_utf8", t_non_ascii_names_pass_through_as_utf8},
             {"a_full_name_without_a_terminator_is_read_whole", t_a_full_name_without_a_terminator_is_read_whole},
             {"a_full_name_followed_by_other_fields_does_not_leak_them",

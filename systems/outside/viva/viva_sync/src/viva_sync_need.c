@@ -1,7 +1,7 @@
 #include "lib/fmt/eutime/eutime.h"
 #include "systems/outside/viva/viva_sync/src/viva_sync_part.h"
 
-enum { ALL_FRESH = (1u << (VIVA_SYNC_COUNTS + 1)) - 1u, CALENDAR_PUBLISHED = 1, CALENDAR_COMPLETED = 2 };
+enum { ALL_FRESH = (1u << (VIVA_SYNC_COUNTS + 1)) - 1u, CALENDAR_PUBLISHED = 1, CALENDAR_COMPLETED = 2, OVERFLOW_GUARD_WAITS = 2 };
 
 static uint32_t larger(uint32_t first, uint32_t second) {
     return first > second ? first : second;
@@ -26,7 +26,7 @@ static uint32_t until_running(const viva_sync_world *reads) {
     outside_venue_span span = {.from_utc = reads->now_utc, .to_utc = reads->now_utc};
     uint32_t wait = VIVA_SYNC_DATA_WAIT_MAX_S;
     size_t count;
-    if (reads->venue == NULL || reads->now_utc >= INT64_MAX - 2 * VIVA_SYNC_DATA_WAIT_MAX_S) return wait;
+    if (reads->venue == NULL || reads->now_utc >= INT64_MAX - OVERFLOW_GUARD_WAITS * VIVA_SYNC_DATA_WAIT_MAX_S) return wait;
     span.to_utc = reads->now_utc + VIVA_SYNC_EVENT_LEAD_S + VIVA_SYNC_DATA_WAIT_MAX_S + 1;
     count = outside_venue_events_between(reads->venue, &span, found, VIVA_SYNC_EVENTS_SCAN);
     for (size_t index = 0; index < count && index < VIVA_SYNC_EVENTS_SCAN; index++) {

@@ -3,7 +3,7 @@
 #include "lib/fmt/eutime/eutime.h"
 #include "systems/outside/viva/viva_sync/src/viva_sync_part.h"
 
-enum { HTTP_UNAUTHORIZED = 401 };
+enum { HTTP_UNAUTHORIZED = 401, WINDOW_GROWTH = 2, WINDOW_SHRINK = 2 };
 
 static void begin_failing(viva_sync_sync *sync, const ev_head *head) {
     int64_t moment = viva_sync_seconds(head->time_us);
@@ -41,7 +41,7 @@ static void sales_done(viva_sync_sync *sync, const viva_done *done) {
         sync->pass_active = 0;
     }
     if (done->rows >= VIVA_SYNC_WINDOW_GROW_ROWS || window >= VIVA_SYNC_WINDOW_MAX_S) return;
-    sync->window_s = (uint32_t)(window * 2 < VIVA_SYNC_WINDOW_MAX_S ? window * 2 : VIVA_SYNC_WINDOW_MAX_S);
+    sync->window_s = (uint32_t)(window * WINDOW_GROWTH < VIVA_SYNC_WINDOW_MAX_S ? window * WINDOW_GROWTH : VIVA_SYNC_WINDOW_MAX_S);
 }
 
 static void account_done(viva_sync_sync *sync, const viva_done *done) {
@@ -84,7 +84,7 @@ static void turn_account_off(viva_sync_sync *sync) {
 }
 
 static void halve_window(viva_sync_sync *sync) {
-    int64_t half = viva_sync_window_s(sync) / 2;
+    int64_t half = viva_sync_window_s(sync) / WINDOW_SHRINK;
     sync->window_s = (uint32_t)(half > VIVA_SYNC_WINDOW_MIN_S ? half : VIVA_SYNC_WINDOW_MIN_S);
 }
 

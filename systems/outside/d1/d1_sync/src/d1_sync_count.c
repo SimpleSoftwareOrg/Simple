@@ -1,6 +1,6 @@
 #include "systems/outside/d1/d1_sync/src/d1_sync_part.h"
 
-enum { MICROS_PER_SECOND = 1000000 };
+enum { MICROS_PER_SECOND = 1000000, RETRY_GROWTH = 2 };
 
 static const uint16_t stream_operations[D1_SYNC_STREAMS] = {D1_OP_RESV_CHANGED, D1_OP_EVENTS, D1_OP_SERIES,
                                                            D1_OP_RESV_ALL, D1_OP_RESV_MISSING};
@@ -81,7 +81,7 @@ uint32_t d1_sync_period_s(uint8_t stream) {
 
 int64_t d1_sync_retry_s(uint8_t rounds) {
     int64_t wait = D1_SYNC_RETRY_FIRST_S;
-    for (uint8_t round = 1; round < rounds && wait < D1_SYNC_RETRY_MAX_S; round++) wait *= 2;
+    for (uint8_t round = 1; round < rounds && wait < D1_SYNC_RETRY_MAX_S; round++) wait *= RETRY_GROWTH;
     return wait < D1_SYNC_RETRY_MAX_S ? wait : D1_SYNC_RETRY_MAX_S;
 }
 

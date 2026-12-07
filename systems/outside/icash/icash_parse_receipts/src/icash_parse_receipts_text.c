@@ -16,7 +16,14 @@ enum {
     HOURS_PER_DAY = 24,
     MINUTES_PER_HOUR = 60,
     SECONDS_PER_MINUTE = 60,
-    SECONDS_PER_HOUR = 3600
+    SECONDS_PER_HOUR = 3600,
+    DECIMAL_BASE = 10,
+    HALVES_PER_UNIT = 2,
+    FIELD_DIGITS = 2,
+    CLOCK_COLON_AT = FIELD_DIGITS,
+    CLOCK_MINUTE_AT = CLOCK_COLON_AT + 1,
+    CLOCK_SECOND_COLON_AT = CLOCK_MINUTE_AT + FIELD_DIGITS,
+    CLOCK_SECOND_AT = CLOCK_SECOND_COLON_AT + 1
 };
 
 static const uint32_t micro_scale[MICRO_DIGITS_MAX + 1] = {1000000, 100000, 10000, 1000, 100, 10, 1};
@@ -39,7 +46,7 @@ static size_t digits_at(core_str_t text, size_t position) {
 
 static uint64_t digits_value(const char *text, size_t count) {
     uint64_t value = 0;
-    for (size_t index = 0; index < count; index++) value = value * 10u + (uint64_t)(text[index] - '0');
+    for (size_t index = 0; index < count; index++) value = value * DECIMAL_BASE + (uint64_t)(text[index] - '0');
     return value;
 }
 
@@ -65,7 +72,7 @@ static bool decimal_read(core_str_t text, receipts_decimal *decimal) {
 
 static int64_t rounded(const receipts_decimal *decimal, uint64_t per_whole, uint32_t micro_per_unit) {
     uint64_t magnitude = decimal->whole * per_whole + decimal->micro / micro_per_unit;
-    if ((decimal->micro % micro_per_unit) * 2u >= micro_per_unit) magnitude++;
+    if ((decimal->micro % micro_per_unit) * HALVES_PER_UNIT >= micro_per_unit) magnitude++;
     return decimal->negative ? -(int64_t)magnitude : (int64_t)magnitude;
 }
 
@@ -120,17 +127,17 @@ uint8_t icash_parse_receipts_message_class(core_str_t text) {
 
 static bool two_digits(const char *text, int32_t most, int32_t *value) {
     if (!is_digit(text[0]) || !is_digit(text[1])) return false;
-    *value = (text[0] - '0') * 10 + (text[1] - '0');
+    *value = (text[0] - '0') * DECIMAL_BASE + (text[1] - '0');
     return *value <= most;
 }
 
 static bool clock_text(const char *text, int32_t *second) {
     int32_t hour, minute, seconds;
-    if (text[2] != ':' || text[5] != ':') return false;
-    if (!two_digits(text, HOURS_PER_DAY - 1, &hour) || !two_digits(text + 3, MINUTES_PER_HOUR - 1, &minute)) {
+    if (text[CLOCK_COLON_AT] != ':' || text[CLOCK_SECOND_COLON_AT] != ':') return false;
+    if (!two_digits(text, HOURS_PER_DAY - 1, &hour) || !two_digits(text + CLOCK_MINUTE_AT, MINUTES_PER_HOUR - 1, &minute)) {
         return false;
     }
-    if (!two_digits(text + 6, SECONDS_PER_MINUTE - 1, &seconds)) return false;
+    if (!two_digits(text + CLOCK_SECOND_AT, SECONDS_PER_MINUTE - 1, &seconds)) return false;
     *second = hour * SECONDS_PER_HOUR + minute * SECONDS_PER_MINUTE + seconds;
     return true;
 }

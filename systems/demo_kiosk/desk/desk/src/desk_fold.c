@@ -1,9 +1,12 @@
+#include <limits.h>
 #include <stdint.h>
 
 #include "systems/demo_kiosk/desk/desk/src/desk_glue.h"
 
+enum { BITMAP_WORD_BITS = sizeof(uint64_t) * CHAR_BIT };
+
 static void mark(uint64_t *bitmap, uint32_t request) {
-    bitmap[request / 64u] |= (uint64_t)1 << (request % 64u);
+    bitmap[request / BITMAP_WORD_BITS] |= (uint64_t)1 << (request % BITMAP_WORD_BITS);
 }
 
 static bool counts_against_waiting(uint16_t outcome) {

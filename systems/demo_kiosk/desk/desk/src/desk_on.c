@@ -1,15 +1,18 @@
+#include <limits.h>
 #include <stdbool.h>
 #include <stdint.h>
 #include <string.h>
 
 #include "systems/demo_kiosk/desk/desk/src/desk_glue.h"
 
+enum { BITMAP_WORD_BITS = sizeof(uint64_t) * CHAR_BIT };
+
 static void answer(ev_out *out, const desk_answer *event) {
     (void)desk_emit_answer(out, event);
 }
 
 static bool marked(const uint64_t *bitmap, uint32_t request) {
-    return ((bitmap[request / 64u] >> (request % 64u)) & 1u) != 0u;
+    return ((bitmap[request / BITMAP_WORD_BITS] >> (request % BITMAP_WORD_BITS)) & 1u) != 0u;
 }
 
 static bool is_taken(const desk_book *book, uint32_t request) {

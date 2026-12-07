@@ -107,18 +107,18 @@ static bool decode_lang(d1_parse_walker *walker, const jpull_tok_t *tok) {
 }
 
 static bool decode_name(d1_parse_walker *walker, const jpull_tok_t *tok) {
-    if (walker->family == D1_PARSE_RESV) return d1_parse_text_decode(walker, tok, 0);
+    if (walker->family == D1_PARSE_RESV) return d1_parse_text_decode(walker, tok, D1_PARSE_TEXT_NAME);
     return d1_parse_name_decode(walker, tok);
 }
 
-static bool decode_phone(d1_parse_walker *walker, const jpull_tok_t *tok) { return d1_parse_text_decode(walker, tok, 1); }
+static bool decode_phone(d1_parse_walker *walker, const jpull_tok_t *tok) { return d1_parse_text_decode(walker, tok, D1_PARSE_TEXT_PHONE); }
 
-static bool decode_email(d1_parse_walker *walker, const jpull_tok_t *tok) { return d1_parse_text_decode(walker, tok, 2); }
+static bool decode_email(d1_parse_walker *walker, const jpull_tok_t *tok) { return d1_parse_text_decode(walker, tok, D1_PARSE_TEXT_EMAIL); }
 
-static bool decode_notes(d1_parse_walker *walker, const jpull_tok_t *tok) { return d1_parse_text_decode(walker, tok, 3); }
+static bool decode_notes(d1_parse_walker *walker, const jpull_tok_t *tok) { return d1_parse_text_decode(walker, tok, D1_PARSE_TEXT_NOTES); }
 
 static bool decode_reason(d1_parse_walker *walker, const jpull_tok_t *tok) {
-    return d1_parse_text_decode(walker, tok, 4);
+    return d1_parse_text_decode(walker, tok, D1_PARSE_TEXT_REASON);
 }
 
 static bool decode_brand(d1_parse_walker *walker, const jpull_tok_t *tok) {
