@@ -3,7 +3,11 @@
 #include "lib/rt/evcat/evcat.h"
 #include "systems/money/books/planner/tests/planner_fuzz.h"
 
-enum { STORED_TEXT = 255, STORED_KINDS = 7, WILD_MEMBERS = 34, WILD_SMALL = 8 };
+enum { STORED_TEXT = 255, STORED_KINDS = 7, WILD_MEMBERS = 34, WILD_SMALL = 8, PAPER_KINDS = 6 };
+
+typedef struct paper_refs {
+    uint32_t ref[PAPER_KINDS];
+} paper_refs;
 
 static _Alignas(8) unsigned char stored_bytes[1024];
 static _Alignas(8) unsigned char wild_bytes[2048];
@@ -152,14 +156,33 @@ static void wild_match_event(fuzz_cursor *cursor, books_match *matching) {
     *matching = event;
 }
 
-static void wild_match(fuzz_cursor *cursor) {
+static books_match_member paper_member(fuzz_cursor *cursor, const paper_refs *papers) {
+    books_match_member member;
+    int64_t open;
+    memset(&member, 0, sizeof member);
+    member.kind = (uint8_t)(BOOKS_MEMBER_LINE + planner_fuzz_byte(cursor) % 5u);
+    member.ref = papers->ref[member.kind] + (planner_fuzz_byte(cursor) < 16u ? 1u : 0u);
+    open = oracle_open(member.kind, member.ref);
+    member.amount_given = planner_fuzz_byte(cursor) < 96u ? 1u : 0u;
+    if (member.amount_given == 0u) return member;
+    member.amount_cents = (open < 0 ? -open : open) + (int64_t)(planner_fuzz_byte(cursor) % 3u) - 1;
+    if (member.amount_cents < 0) member.amount_cents = 0;
+    return member;
+}
+
+static books_match_member some_member(fuzz_cursor *cursor, const paper_refs *papers) {
+    if (papers == NULL) return wild_member(cursor);
+    return paper_member(cursor, papers);
+}
+
+static void wild_match(fuzz_cursor *cursor, const paper_refs *papers) {
     static oracle_case expected;
     oracle_failure failure;
     books_match event;
     wild_match_event(cursor, &event);
     memcpy(wild_bytes, &event, sizeof event);
     for (uint32_t member = 0; member < event.member_count; member++) {
-        books_match_member held = wild_member(cursor);
+        books_match_member held = some_member(cursor, papers);
         memcpy(wild_bytes + sizeof event + member * sizeof held, &held, sizeof held);
     }
     failure = oracle_expect(&event, wild_bytes + sizeof event, &expected);
@@ -192,6 +215,22 @@ static void wild_other(fuzz_cursor *cursor, uint8_t pick) {
     if (pick == 2u) (void)wild_deliver(BOOKS_APPLY_SUGGESTIONS, sizeof apply);
 }
 
+static void wild_papers(fuzz_cursor *cursor) {
+    paper_refs papers;
+    uint8_t pick = planner_fuzz_byte(cursor);
+    int32_t cents = 1000 * (int32_t)(1u + pick % 4u);
+    memset(&papers, 0, sizeof papers);
+    papers.ref[BOOKS_MEMBER_LINE] = scene_line(2, "2026-11-08", -cents, SCENE_KIND_TRANSFER_OUT);
+    papers.ref[BOOKS_MEMBER_CASH] = scene_cash("2026-11-05", -cents, planner_fuzz_byte(cursor) % 7u, planner_fuzz_byte(cursor) % 4u);
+    papers.ref[BOOKS_MEMBER_INVOICE] = scene_invoice((pick & 16u) != 0u ? 0 : cents, planner_fuzz_byte(cursor) % 4u, "P1", NULL);
+    papers.ref[BOOKS_MEMBER_REQUEST] = scene_request(cents, "BG00EXMP00000000000000", "2026-11-01");
+    papers.ref[BOOKS_MEMBER_REASON] = 1u;
+    if ((pick & 32u) != 0u) (void)scene_link(papers.ref[BOOKS_MEMBER_INVOICE], planner_fuzz_byte(cursor) % 5u, papers.ref[BOOKS_MEMBER_REQUEST]);
+    if ((pick & 64u) != 0u) (void)scene_request_status(papers.ref[BOOKS_MEMBER_REQUEST], planner_fuzz_byte(cursor) % 5u);
+    wild_match(cursor, &papers);
+    wild_match(cursor, &papers);
+}
+
 static void wild_bulk(fuzz_cursor *cursor) {
     books_apply_suggestions apply;
     uint32_t count = planner_fuzz_byte(cursor) % 48u + 24u;
@@ -206,13 +245,14 @@ static void wild_bulk(fuzz_cursor *cursor) {
 }
 
 void wild_request(fuzz_cursor *cursor) {
-    uint8_t pick = planner_fuzz_byte(cursor) % 5u;
-    if (pick == 4u) {
-        wild_bulk(cursor);
+    uint8_t pick = planner_fuzz_byte(cursor) % 6u;
+    if (pick >= 4u) {
+        if (pick == 4u) wild_bulk(cursor);
+        else wild_papers(cursor);
         return;
     }
     direct_person(planner_fuzz_byte(cursor) < 8u ? 0u : SCENE_PERSON);
-    if (pick == 3u) wild_match(cursor);
+    if (pick == 3u) wild_match(cursor, NULL);
     else wild_other(cursor, pick);
     direct_person(SCENE_PERSON);
 }
