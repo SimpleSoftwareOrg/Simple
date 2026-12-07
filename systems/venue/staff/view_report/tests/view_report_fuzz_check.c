@@ -97,6 +97,7 @@ bool vf_text_holds(const vf_case *current, core_str_t shown, bool is_error) {
         return is_error && masked_holds(current, shown);
     }
     if (answered->outcome != STAFF_OUTCOME_READ) return broken_holds(shown, is_error);
-    return read_holds(current, shown, is_error) && vf_report_text_holds(current, shown, is_error) &&
-           vf_cover_text_holds(current, shown, is_error) && vf_findings_text_holds(current, shown, is_error);
+    if (!read_holds(current, shown, is_error) || !vf_report_text_holds(current, shown, is_error)) return false;
+    if (!vf_cover_text_holds(current, shown, is_error) || !vf_findings_text_holds(current, shown, is_error)) return false;
+    return vf_undeclared_text_holds(current, shown, is_error);
 }
