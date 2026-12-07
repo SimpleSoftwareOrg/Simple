@@ -59,6 +59,17 @@ static void build_money(vf_source *source) {
     if (vf_draw(source, 3) == 0u) (void)vr_device((uint8_t)(1u + vf_draw(source, 3)), vr_day("2026-10-01"), names[vf_draw(source, POOL)]);
 }
 
+static void build_staffed(vf_source *source) {
+    uint8_t role = (uint8_t)(STAFF_ROLE_BAR + vf_draw(source, 2));
+    uint8_t position = (uint8_t)(1u + vf_draw(source, 4));
+    vr_shift_spec spec = {20u, nights[vf_draw(source, DAYS)], 22, 0, 480, position, 1u + vf_draw(source, 5), true};
+    vr_cell cell = {role == STAFF_ROLE_BAR ? VENUE_MONEY_LANE_BAR : VENUE_MONEY_LANE_DOOR, 10u + vf_draw(source, 8)};
+    (void)vr_role(position, role);
+    (void)vr_shift(&spec);
+    (void)vr_figures(vr_day(spec.night), cell, 1u + vf_draw(source, 46), (int32_t)(vf_draw(source, 4) * 1500u));
+    if (vf_draw(source, 2) == 0u) (void)vr_device(role == STAFF_ROLE_BAR ? BOOKS_REGISTER_BAR : BOOKS_REGISTER_DOOR, vr_day("2026-10-01"), names[vf_draw(source, POOL)]);
+}
+
 static void build_approval(vf_source *source) {
     if (vf_draw(source, 3) != 0u) return;
     vr_set_now(vr_local("2026-10-28", 18, 0));
@@ -72,6 +83,7 @@ void vf_build_state(vf_source *source, uint8_t extremes) {
     build_contracts(source);
     build_shifts(source);
     build_money(source);
+    if (extremes % 4u == 1u) build_staffed(source);
     build_approval(source);
     if (extremes % 3u == 0u) vf_build_extremes(source);
 }
