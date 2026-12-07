@@ -869,7 +869,19 @@ through it) keeps `check_states` off in production and gives none, as it gives n
 bench kit (`lib/rt/evtest`), `evhost_same_test`, the replay tests' host and the `bulk`, `flip` and `relay` fixtures
 give none. A caller that adds one adds the clears of its own fold and reset paths with it.
 
-MEASURE_TABLE
+**Measured (preliminary; P757 paused before the final timing).** `phase3_new replay <file> verify 1`, release and
+san builds of `origin/wave5` 750f294f (before) and of this branch (after); the club with Money is T650c's tip with and
+without this change. Run on CPU 11 while CPUs 8-15 and 24-31 (its CCD) were idle, in alternating order; the median of
+the two clean rounds, in ms (before/after):
+
+| File | Release | San |
+|---|---|---|
+| `small.raw` (450 records) | 108/97 | 234/203 |
+| W1 (7,267 records) | 1,943/1,751 (-10%) | 4,030/3,467 (-14%) |
+| the club with Money (`msmall.raw`) | 1,233/1,014 (-18%) | 2,675/2,266 (-15%) |
+
+Later rounds ran while the whole machine was loaded; their ratios agree (W1 -8 to -24%, Money -3 to -49%), but a
+median of at least three clean rounds is still to be taken (plan/wave5/perf.md, section 0).
 
 **Mutants (ruling CK1).** Each applied alone; the directed tests of both packages in release (313) and both fuzz
 targets with the standard command (`setarch -R <binary> -seed=1 -runs=200000 -reload=0 -rss_limit_mb=2048`):
