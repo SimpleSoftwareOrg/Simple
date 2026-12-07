@@ -202,14 +202,24 @@ static bool write_between(lab_kit *kit, const fuzz_case *fuzz, uint32_t step) {
     return kit->carry.known;
 }
 
-static void check_write_between(const lab_kit *kit, evstep_rc result, bool armed) {
+static bool kind_is_guarded(const lab_kit *kit) {
     const evplan_kind *row = evplan_kind_of(&kit->plan, LAB_SYSTEM, kit->input.head.kind);
-    bool guarded = row != NULL && row->handler_count + row->fold_count > 0;
-    if (armed && guarded && kit->engine.check_states) require(result != EVSTEP_DONE);
+    return row != NULL && row->handler_count + row->fold_count > 0;
+}
+
+static void check_write_between(const lab_kit *kit, evstep_rc result, bool armed) {
+    if (armed && kind_is_guarded(kit) && kit->engine.check_states) require(result != EVSTEP_DONE);
+}
+
+static void check_carry(const lab_kit *kit, evstep_rc result, bool known_before) {
+    bool summed = kind_is_guarded(kit) || known_before;
+    if (kit->engine.carry == NULL) return;
+    require(kit->carry.known == (kit->engine.check_states && result == EVSTEP_DONE && summed));
 }
 
 static void run_one_step(lab_kit *kit, const fuzz_case *fuzz, uint32_t step, fuzz_outcome *outcome) {
     uint32_t used_before = kit->area.used;
+    bool known_before = kit->carry.known;
     bool armed;
     build_input(kit, fuzz, step);
     if (step > 0) kit->input.head.seq = 1u + fuzz->seq + 64u * step;
@@ -222,7 +232,7 @@ static void run_one_step(lab_kit *kit, const fuzz_case *fuzz, uint32_t step, fuz
     check_cheats(kit, outcome->results[step], scripted_up_to(fuzz, step) && !armed);
     check_write_between(kit, outcome->results[step], armed);
     if (outcome->results[step] == EVSTEP_DONE || outcome->results[step] == EVSTEP_REFUSED) {
-        require(!kit->carry.known || (kit->engine.check_states && outcome->results[step] == EVSTEP_DONE));
+        check_carry(kit, outcome->results[step], known_before);
         memcpy(&outcome->steps[step], &kit->result, sizeof kit->result);
     }
 }

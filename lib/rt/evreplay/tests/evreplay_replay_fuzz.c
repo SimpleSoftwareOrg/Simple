@@ -4,9 +4,9 @@
 #include <stdlib.h>
 #include <string.h>
 
-#include "lib/rt/evreplay/tests/replay_kit.h"
+#include "lib/rt/evreplay/tests/replay_host.h"
 
-enum { BASES = 5, BASE_MAX = 16384, MAX_CHANGES = 4, RAW_FILE = 0x80 };
+enum { BASES = 6, BASE_MAX = 16384, MAX_CHANGES = 4, RAW_FILE = 0x80 };
 
 typedef struct fuzz_input {
     const uint8_t *bytes;
@@ -20,8 +20,11 @@ typedef struct fuzz_base {
     kit_model model;
 } fuzz_base;
 
-static const ev_application *const base_apps[BASES] = {&replay_app, &replay_app_unmarked, &replay_app_unmarked,
-                                                       &replay_app_unmarked, &replay_app_unmarked};
+static const ev_application *const base_apps[BASES] = {&replay_app,          &replay_app_unmarked, &replay_app_unmarked,
+                                                       &replay_app_unmarked, &replay_app_unmarked, &replay_app};
+static const ev_application *const replay_apps[BASES] = {&replay_app,          &replay_app_unmarked,
+                                                         &replay_app_unmarked, &replay_app_unmarked,
+                                                         &replay_app_unmarked, &replay_app_unmarked};
 static fuzz_base bases[BASES];
 static const ev_application *building;
 static bool ready;
@@ -104,6 +107,14 @@ static bool imported(void) {
     return session(&setup, asks, 1);
 }
 
+static bool unrouted(void) {
+    host_setup setup = base_setup(4, 1000);
+    kit_ask plain = kit_ask_of(9, 90, ASK_FORWARD);
+    if (!host_open(&setup) || !host_deliver_front() || !host_push(&plain) || !host_run_idle()) return false;
+    host_close();
+    return true;
+}
+
 static bool build_base(fuzz_base *base, uint32_t index) {
     bool built = false;
     require(replay_kit_start());
@@ -113,6 +124,7 @@ static bool build_base(fuzz_base *base, uint32_t index) {
     if (index == 2) built = two_sessions();
     if (index == 3) built = pending();
     if (index == 4) built = imported();
+    if (index == 5) built = unrouted();
     if (!built || !kit_file_bytes(base->bytes, sizeof base->bytes, &base->size)) return false;
     return kit_model_fold(&base->model);
 }
@@ -181,12 +193,12 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     base = &bases[index];
     require(kit_file_replace(base->bytes, base->size));
     if (mutate(&input) > 0) {
-        replay_checked(base_apps[index], false);
-        replay_checked(base_apps[index], true);
+        replay_checked(replay_apps[index], false);
+        replay_checked(replay_apps[index], true);
         return 0;
     }
-    require(replay_checked(base_apps[index], false) == EVREPLAY_SAME && kit_states_match(&base->model));
+    require(replay_checked(replay_apps[index], false) == EVREPLAY_SAME && kit_states_match(&base->model));
     require(kit_replayed()->carry.known);
-    require(replay_checked(base_apps[index], true) == EVREPLAY_SAME && kit_states_match(&base->model));
+    require(replay_checked(replay_apps[index], true) == EVREPLAY_SAME && kit_states_match(&base->model));
     return 0;
 }

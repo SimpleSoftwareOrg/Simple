@@ -1,7 +1,6 @@
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
-#include <string.h>
 
 #include "ctest/ctest.h"
 #include "lib/rt/evreplay/tests/replay_host.h"
@@ -15,21 +14,6 @@ static evreplay_rc replay_with(const ev_application *application, bool fold_only
     evreplay_config config = kit_config(application);
     config.fold_only = fold_only;
     return replay_kit_replay(&config, &report);
-}
-
-static bool deliver_mark(void) {
-    evlink_delivery delivery;
-    rawfile_origin origin;
-    unsigned char payload[KIT_PAYLOAD_MAX];
-    evstep_input input = {FRONT, true, &origin, {0, 0, 0, 0, 0, 0}, payload};
-    if (evlink_peek(host_links(), FRONT, &delivery) != EVLINK_OK) return false;
-    origin = (rawfile_origin){delivery.record.system, delivery.record.head.seq, delivery.record.offset, 0};
-    memcpy(payload, delivery.record.payload, delivery.record.head.len);
-    input.head = (ev_head){delivery.record.head.len, delivery.kind, 0, host.next_seq[FRONT], 0,
-                           delivery.record.head.time_us};
-    if (!host_step(&input)) return false;
-    evlink_take(host_links(), FRONT);
-    return true;
 }
 
 static bool served(const kit_ask *asks, uint32_t count) {
@@ -59,7 +43,7 @@ static bool unrouted_then_served(void) {
     host_setup setup = kit_setup(&replay_app);
     kit_ask plain = kit_ask_of(2, 20, ASK_FORWARD);
     if (!replay_kit_start() || !host_open(&setup)) return false;
-    if (!deliver_mark() || !host_push(&plain) || !host_run_idle()) return false;
+    if (!host_deliver_front() || !host_push(&plain) || !host_run_idle()) return false;
     host_close();
     return true;
 }

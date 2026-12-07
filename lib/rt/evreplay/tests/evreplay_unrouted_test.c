@@ -11,21 +11,6 @@ enum { EXPECT_STEPS = 4, EXPECT_FILE_STEPS = 13 };
 static evreplay_report report;
 static kit_model model;
 
-static bool deliver_mark(void) {
-    evlink_delivery delivery;
-    rawfile_origin origin;
-    unsigned char payload[KIT_PAYLOAD_MAX];
-    evstep_input input = {FRONT, true, &origin, {0, 0, 0, 0, 0, 0}, payload};
-    if (evlink_peek(host_links(), FRONT, &delivery) != EVLINK_OK) return false;
-    origin = (rawfile_origin){delivery.record.system, delivery.record.head.seq, delivery.record.offset, 0};
-    memcpy(payload, delivery.record.payload, delivery.record.head.len);
-    input.head = (ev_head){delivery.record.head.len, delivery.kind, 0, host.next_seq[FRONT], 0,
-                           delivery.record.head.time_us};
-    if (!host_step(&input)) return false;
-    evlink_take(host_links(), FRONT);
-    return true;
-}
-
 static bool refuse_ask(void) {
     unsigned char payload[KIT_PAYLOAD_MAX];
     desk_ask fixed = {77, 7, ASK_REFUSE, 0};
@@ -39,8 +24,8 @@ static bool refuse_ask(void) {
 static bool one_group(bool refused_first) {
     host_setup setup = kit_setup(&replay_app);
     if (!replay_kit_start() || !host_open(&setup)) return false;
-    if (refused_first && (!refuse_ask() || !deliver_mark())) return false;
-    if (!refused_first && (!deliver_mark() || !refuse_ask())) return false;
+    if (refused_first && (!refuse_ask() || !host_deliver_front())) return false;
+    if (!refused_first && (!host_deliver_front() || !refuse_ask())) return false;
     if (!host_commit()) return false;
     host_close();
     return true;

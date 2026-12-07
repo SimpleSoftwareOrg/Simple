@@ -34,5 +34,6 @@ bool host_commit_bytes(uint32_t bytes);
 bool host_step(const evstep_input *input);
 bool host_fits(uint16_t system);
 evlink *host_links(void);
+bool host_deliver_front(void);
 
 #endif

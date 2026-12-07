@@ -53,7 +53,9 @@ It does not prove:
   `evstep_run` as `engine.carry` so the next step's first guard does not read every state again (`lib/rt/evstep`
   README, "The carried state total"). Every fold outside a step (`fold_record`: the imported range, records of
   removed routes, the refold after a refused step) sets `carry.known` false; the engine leaves it false after a
-  refused step. `tests/evreplay_carry_test.c` replays files where steps follow each of these and pins `SAME`.
+  refused step. `tests/evreplay_carry_test.c` replays files where steps follow each of these and pins `SAME`;
+  `tests/evreplay_replay_fuzz.c` replays a sixth base, written with the mark route and replayed without it, and
+  requires the carry known after every clean replay of a base.
 
 All are zero when `evreplay_run` starts, whatever the handle held before.
 

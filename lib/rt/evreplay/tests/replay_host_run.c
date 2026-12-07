@@ -182,3 +182,18 @@ bool host_cut_step(const kit_ask *ask, bool keep_rest) {
     host.used = 0;
     return true;
 }
+
+bool host_deliver_front(void) {
+    evlink_delivery delivery;
+    rawfile_origin origin;
+    unsigned char payload[KIT_PAYLOAD_MAX];
+    evstep_input input = {FRONT, true, &origin, {0, 0, 0, 0, 0, 0}, payload};
+    if (evlink_peek(host_links(), FRONT, &delivery) != EVLINK_OK) return false;
+    origin = (rawfile_origin){delivery.record.system, delivery.record.head.seq, delivery.record.offset, 0};
+    memcpy(payload, delivery.record.payload, delivery.record.head.len);
+    input.head = (ev_head){delivery.record.head.len, delivery.kind, 0, host.next_seq[FRONT], 0,
+                           delivery.record.head.time_us};
+    if (!host_step(&input)) return false;
+    evlink_take(host_links(), FRONT);
+    return true;
+}
