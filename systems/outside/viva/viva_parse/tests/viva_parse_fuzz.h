@@ -7,7 +7,7 @@
 
 #include "systems/outside/viva/viva_parse/tests/viva_parse_bench.h"
 
-enum { MODEL_ROWS_MAX = 900, MODEL_TEXTS = 4, FUZZ_OUTPUTS = 80, FUZZ_RECORD_BYTES = 160 };
+enum { MODEL_ROWS_MAX = 900, MODEL_TEXTS = 4, FUZZ_OUTPUTS = 128, FUZZ_RECORD_BYTES = 160 };
 
 typedef struct fuzz_output {
     ev_head head;
@@ -53,6 +53,9 @@ uint8_t model_driver_outcome(uint8_t outcome);
 void fuzz_state_case(const uint8_t *data, size_t size);
 
 void host_reset(void);
+void host_refuse_at(uint32_t nth);
+bool host_refused(void);
+viva_parse_config *host_config(void);
 viva_parse_walk *host_walk(void);
 void host_set_blob(const unsigned char *hash, core_str_t body);
 void host_fold(uint16_t kind, const void *payload, uint32_t len);

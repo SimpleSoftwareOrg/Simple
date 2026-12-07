@@ -20,6 +20,9 @@ static uint32_t blob_reads;
 static const unsigned char *handled;
 static uint32_t handled_bytes;
 static uint64_t host_seq;
+static uint32_t refuse_at;
+static uint32_t reserves;
+static bool refused;
 
 void host_reset(void) {
     memset(&host_state, 0, sizeof host_state);
@@ -27,6 +30,21 @@ void host_reset(void) {
     blob_body = (core_str_t){NULL, 0};
     output_count = 0;
     host_seq = 1;
+    host_refuse_at(0);
+}
+
+void host_refuse_at(uint32_t nth) {
+    refuse_at = nth;
+    reserves = 0;
+    refused = false;
+}
+
+bool host_refused(void) {
+    return refused;
+}
+
+viva_parse_config *host_config(void) {
+    return &host_state.config;
 }
 
 viva_parse_walk *host_walk(void) {
@@ -64,6 +82,11 @@ static unsigned char *host_reserve(ev_out *out, uint16_t kind, uint32_t len) {
     uint16_t place = emit_place(turn->row, kind);
     viva_parse_fuzz_require(!turn->reserved && place != EV_NO_KIND && output_count < FUZZ_OUTPUTS);
     viva_parse_fuzz_require(len <= FUZZ_RECORD_BYTES && emitted_of(kind) < turn->row->emits[place].most);
+    reserves++;
+    if (reserves == refuse_at) {
+        refused = true;
+        return NULL;
+    }
     memset(&outputs[output_count], 0, sizeof outputs[output_count]);
     outputs[output_count].head.kind = kind;
     outputs[output_count].head.len = len;

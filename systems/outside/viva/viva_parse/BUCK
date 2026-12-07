@@ -124,12 +124,24 @@ c_library(
         "tests/viva_parse_fuzz_page.c",
         "tests/viva_parse_fuzz_state.c",
     ],
-    headers = ["tests/viva_parse_fuzz.h"],
+    headers = ["tests/viva_parse_fuzz.h", "tests/viva_parse_fuzz_call.h"],
     exported_deps = [":bench", "//lib/rt/evcat:evcat"],
 )
 
 c_fuzz(
     name = "viva_parse_fuzz",
-    srcs = ["tests/viva_parse_fuzz.c"],
+    srcs = [
+        "tests/viva_parse_fuzz.c",
+        "tests/viva_parse_fuzz_body.c",
+        "tests/viva_parse_fuzz_call.c",
+        "tests/viva_parse_fuzz_expect.c",
+        "tests/viva_parse_fuzz_json.c",
+        "tests/viva_parse_fuzz_meta.c",
+        "tests/viva_parse_fuzz_payees.c",
+        "tests/viva_parse_fuzz_sales.c",
+        "tests/viva_parse_fuzz_texts.c",
+        "tests/viva_parse_fuzz_values.c",
+        "tests/viva_parse_fuzz_wallets.c",
+    ],
     deps = [":fuzzkit"],
 )

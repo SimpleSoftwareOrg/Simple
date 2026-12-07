@@ -1,13 +1,13 @@
 #include <string.h>
 
-#include "systems/outside/viva/viva_parse/tests/viva_parse_fuzz.h"
+#include "systems/outside/viva/viva_parse/tests/viva_parse_fuzz_call.h"
 
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size);
 
 enum {
     HEADER_BYTES = 4,
     ROW_BYTES = 2,
-    STATE_MARK = 0x80,
+    PATHS = 32,
     MOVE_MARK = 0x40,
     KIT_MARKS = 0x38,
     BLOB_MARK = 4,
@@ -226,8 +226,12 @@ static void page_case(const uint8_t *data, size_t size) {
 }
 
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
-    if (size < HEADER_BYTES) return 0;
-    if ((data[0] & STATE_MARK) != 0) fuzz_state_case(data, size);
-    else page_case(data, size);
+    uint8_t path = size > 0 ? data[0] % PATHS : 0u;
+    viva_fuzz_meta_check();
+    if (size < HEADER_BYTES + 1u) return 0;
+    if (path == 0) page_case(data + 1, size - 1u);
+    else if (path <= 3u) fuzz_state_case(data + 1, size - 1u);
+    else if (path == 4u) viva_fuzz_raw_case(data + 1, size - 1u);
+    else viva_fuzz_call_case(data + 1, size - 1u);
     return 0;
 }
