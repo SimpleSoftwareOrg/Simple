@@ -67,7 +67,8 @@ static void build_staffed(vf_source *source) {
     (void)vr_role(position, role);
     (void)vr_shift(&spec);
     (void)vr_figures(vr_day(spec.night), cell, 1u + vf_draw(source, 46), (int32_t)(vf_draw(source, 4) * 1500u));
-    if (vf_draw(source, 2) == 0u) (void)vr_device(role == STAFF_ROLE_BAR ? BOOKS_REGISTER_BAR : BOOKS_REGISTER_DOOR, vr_day("2026-10-01"), names[vf_draw(source, POOL)]);
+    uint8_t kind = role == STAFF_ROLE_BAR ? BOOKS_REGISTER_BAR : BOOKS_REGISTER_DOOR;
+    if (vf_draw(source, 2) == 0u) (void)vr_device(kind, vr_day("2026-10-01"), names[vf_draw(source, POOL)]);
 }
 
 static void build_approval(vf_source *source) {
