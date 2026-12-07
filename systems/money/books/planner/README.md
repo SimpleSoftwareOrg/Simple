@@ -49,7 +49,16 @@ is the position reached.
 The test world is Money's plan in bench mode with the owners' folds; requests go straight to the handlers with a sink
 that checks every record against its catalog entry and `most`, and the records are then folded. One void also runs
 through the `evtest` kit. `planner_room_test` presets a book at its caps by folds (255 live matches on a line, 16,384
-matches, 40,959 members) to show that refused items no longer stop an apply. `planner_fuzz` compares fee matches,
-voids, unmatches and applies of fee lines (with the per-kind room and the unstored rejection) with a plain-C model of
-the old tool, and folds stored records with extreme values before it delivers wild requests. Its repeatable run, used
-for mutation checks: `setarch -R <planner_fuzz__bin> -seed=1 -runs=200000 -reload=0`.
+matches, 40,959 members) to show that refused items no longer stop an apply. `planner_bounds_test` and
+`planner_held_test` pin the edges the mutation run below found unpinned: a call at each bound of its fields and one
+past it, the first second of time, a paid request or invoice held, an unknown request or line, a request given past
+its open amount, a fee with nothing to balance, the last day of an applied month and the last account.
+
+`planner_fuzz` compares fee matches, voids, unmatches and applies of fee lines (with the per-kind room and the
+unstored rejection) with a plain-C model of the old tool: outcome, refusal, reopens, match, record count, count,
+item, item kind, reason, subject, month, the note lines of a match and the exact text of every apply line, at the
+edges of the call fields and in the first second of time. It then folds stored records with extreme values (lines,
+papers, cash entries, members that fill what is open) before it delivers wild requests; every wild match is checked
+against a second reading of the plan checks (`tests/planner_fuzz_oracle.c`, built on the rules, recon, ledger,
+invoices and bank copies), which names the first failing member and its refusal, subject, day, amount and match. Its
+repeatable run, used for mutation checks: `setarch -R <planner_fuzz__bin> -seed=1 -runs=200000 -reload=0`.

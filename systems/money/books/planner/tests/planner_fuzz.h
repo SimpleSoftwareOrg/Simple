@@ -7,6 +7,8 @@
 
 #include "systems/money/books/planner/tests/planner_world.h"
 
+enum { MODEL_EARLY_US = 999999, MODEL_FIRST_SECOND_US = 1000000 };
+
 enum { MODEL_LINES = 96, MODEL_MONTHS = 12, MODEL_MATCHES = 256, MODEL_FIRST_DAY = 20454, MODEL_DAYS = 334, MODEL_STATEMENT = 1 };
 
 typedef struct fuzz_cursor {
@@ -97,6 +99,8 @@ bool planner_model_closed(const model_world *model, int32_t day);
 bool planner_model_close(model_world *model, int32_t month_day);
 bool model_add_line(model_world *model, int64_t cents, int32_t day);
 model_answer model_fee_match(const model_world *model, uint32_t line);
+model_answer model_early(void);
+model_answer model_fee_refusal(model_answer refused, uint32_t ref);
 model_answer model_given_match(const model_world *model, uint32_t line, int64_t given);
 model_answer model_void_line(const model_world *model, uint32_t line, uint8_t reason);
 bool model_statement_in_match(const model_world *model, model_answer *answer);

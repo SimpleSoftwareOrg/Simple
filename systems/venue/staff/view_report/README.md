@@ -91,8 +91,21 @@ tasks of the family. The coverage case `without_the_fiscal_records_every_registe
 `view_report_fuzz` builds a world from the input (people with odd names, positions, roles, contracts, shifts, figures, devices and
 an approval) and in one input in three overwrites the stored state with extreme values (counts past their arrays, days at both
 ends of the range, `INT64_MIN` and `INT64_MAX` event times, 65,535 receipts, a device label length of 255), then an answer with any
-tool, outcome, range, person, offset, a tail and a text length that may disagree. It checks, with a small model in standard C of the
-rules above (it never calls the module under test and reads no other module): one `call.reply` is reserved and committed, it
-renders, a masked error text is the tail masked, a broken answer says the broken text as an error, a valid read starts with the
-head of its tool and is not an error, and the reply is byte for byte the same when the handler runs twice and when it runs through
-the kit. There is no model of the whole text: the text is proven by the ported cases of the old tools.
+tool, outcome, range, person, offset, a tail and a text length that may disagree. It checks, with a model in standard C of the
+rules above (it never calls the module under test; it reads the `contracts`, `shifts`, `venue.money` and `words` libraries the
+module reads): one `call.reply` is reserved and committed, it renders, a masked error text is the tail masked, a broken answer
+says the broken text as an error, a valid read starts with the head of its tool and is not an error, and the reply is byte for
+byte the same when the handler runs twice and when it runs through the kit. On top of that it models the text:
+
+- coverage (`tests/view_report_fuzz_cover.c`): the whole text of a night and of a range, built from `contracts_coverage` and the
+  money copy (head counts, failing nights first, the offset, amounts, verdicts, hidden devices, hour lines, turnover, the clock
+  change line), compared byte for byte;
+- a report read from the top: every week total is the sum of its shift lines, a period's converted time is the sum of its
+  shifts for a person with one contract (`tests/view_report_fuzz_text.c`), every Findings line lists the person's contracts
+  findings in order, filtered by today and tonight, word for word (`tests/view_report_fuzz_findings.c`), and the undeclared
+  section lists who worked without a contract, in order, with the shift count, the worked time and the first night
+  (`tests/view_report_fuzz_undeclared.c`).
+
+The answered day pool holds 2026-10-24 and 2026-11-04, nights the world has money on. Its repeatable run, used for mutation
+checks: `setarch -R <view_report_fuzz__bin> -seed=1 -runs=200000 -reload=0`; `tests/mutate.sh` runs fifteen of the mutants below
+one at a time.

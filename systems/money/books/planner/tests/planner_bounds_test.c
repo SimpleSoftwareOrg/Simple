@@ -84,8 +84,22 @@ static void t_a_call_past_an_edge_is_dropped(ctest_t *test) {
     CHECK_EQ_U64(test, void_answers(call), 0);
 }
 
+static void t_a_call_in_the_first_second_records_and_one_before_it_does_not(ctest_t *test) {
+    books_match_member members[] = {scene_member(BOOKS_MEMBER_LINE, 1)};
+    scene_why fee = scene_reason(BOOKS_REASON_FEE);
+    CHECK(test, bounds_world());
+    direct_time(999999);
+    CHECK_EQ_U64(test, direct_match(members, 1, &fee)->refusal, PLANNER_FAIL_REJECTED);
+    CHECK_EQ_U64(test, direct_answer()->reopens, BOOKS_RECON_REJECT_BAD_FIELD);
+    direct_time(1000000);
+    CHECK_EQ_U64(test, direct_match(members, 1, &fee)->outcome, BOOKS_OUTCOME_DONE);
+    CHECK_EQ_U64(test, direct_count(BOOKS_RECON_MEMBER_ADDED), 2);
+}
+
 CTEST_SUITE("planner_bounds", {"a_given_amount_equal_to_the_open_amount_is_not_over", t_a_given_amount_equal_to_the_open_amount_is_not_over},
             {"a_reason_without_a_sign_takes_money_in", t_a_reason_without_a_sign_takes_money_in},
             {"card_income_with_nothing_to_balance_is_not_a_sign_refusal", t_card_income_with_nothing_to_balance_is_not_a_sign_refusal},
             {"a_call_at_each_edge_is_answered", t_a_call_at_each_edge_is_answered},
-            {"a_call_past_an_edge_is_dropped", t_a_call_past_an_edge_is_dropped})
+            {"a_call_past_an_edge_is_dropped", t_a_call_past_an_edge_is_dropped},
+            {"a_call_in_the_first_second_records_and_one_before_it_does_not",
+             t_a_call_in_the_first_second_records_and_one_before_it_does_not})

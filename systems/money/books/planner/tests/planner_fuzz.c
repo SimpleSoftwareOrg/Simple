@@ -74,12 +74,19 @@ static void model_close_op(fuzz_cursor *cursor) {
     planner_fuzz_require(planner_scene_fold(BOOKS_MONTHEND_CLOSED, &closed, sizeof closed));
 }
 
+static model_answer model_timed(fuzz_cursor *cursor, model_answer expected, uint32_t ref) {
+    uint8_t pick = planner_fuzz_byte(cursor);
+    direct_time(pick < 16u ? MODEL_EARLY_US : (pick < 32u ? MODEL_FIRST_SECOND_US : SCENE_TIME_US));
+    if (pick >= 16u || expected.outcome != BOOKS_OUTCOME_DONE) return expected;
+    return model_fee_refusal(model_early(), ref);
+}
+
 static void model_match_op(fuzz_cursor *cursor) {
     uint32_t ref = planner_fuzz_byte(cursor) % (model.n_lines + 2u);
     books_match_member members[] = {scene_member(BOOKS_MEMBER_LINE, ref)};
     scene_why fee = scene_reason(BOOKS_REASON_FEE);
     call_request call = direct_call();
-    model_answer expected = model_fee_match(&model, ref);
+    model_answer expected = model_timed(cursor, model_fee_match(&model, ref), ref);
     if (ref == 0u) return;
     (void)direct_match(members, 1, &fee);
     fuzz_check_answer(BOOKS_MATCH, &call, &expected);
@@ -96,7 +103,7 @@ static void model_given_op(fuzz_cursor *cursor) {
     fee.reason_cents_given = 1;
     fee.reason_cents = (int64_t)(fuzz_word(cursor) % 100000000u) + 1;
     if (planner_fuzz_byte(cursor) < 128u && cents < 0 && cents >= -100000000) fee.reason_cents = -cents;
-    expected = model_given_match(&model, ref, fee.reason_cents);
+    expected = model_timed(cursor, model_given_match(&model, ref, fee.reason_cents), ref);
     (void)direct_match(members, 1, &fee);
     fuzz_check_answer(BOOKS_MATCH, &call, &expected);
     planner_model_apply(&model, BOOKS_MATCH, ref, &expected);
@@ -129,6 +136,7 @@ static void model_unmatch_op(fuzz_cursor *cursor) {
 static void model_op(fuzz_cursor *cursor) {
     uint8_t pick = planner_fuzz_byte(cursor) % MODEL_OPS;
     direct_call_edges(planner_fuzz_byte(cursor));
+    direct_time(SCENE_TIME_US);
     if (pick <= 1u) model_line_op(cursor);
     if (pick == 2u) model_close_op(cursor);
     if (pick == 3u) model_match_op(cursor);

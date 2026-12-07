@@ -141,6 +141,14 @@ model_answer model_fee_match(const model_world *model, uint32_t ref) {
     return model_fee_words(model_fee_answer(model, ref), ref);
 }
 
+model_answer model_early(void) {
+    return model_refused(PLANNER_FAIL_REJECTED, BOOKS_RECON_REJECT_BAD_FIELD, 0, 2);
+}
+
+model_answer model_fee_refusal(model_answer refused, uint32_t ref) {
+    return model_fee_words(refused, ref);
+}
+
 static model_answer model_given_answer(const model_world *model, uint32_t ref, int64_t given) {
     const model_line *line = ref >= 1u && ref <= model->n_lines ? &model->lines[ref - 1u] : NULL;
     model_answer answer = model_fee_answer(model, ref);
