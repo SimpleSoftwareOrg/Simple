@@ -21,6 +21,8 @@ typedef struct findings_view {
     int32_t tonight;
     int32_t from_day;
     int32_t to_day;
+    uint32_t person;
+    bool single;
 } findings_view;
 
 static const char *const rule_texts[RULE_WORD_COUNT] = {
@@ -119,7 +121,9 @@ static void view_open(findings_view *view, const vf_case *current) {
     written = contracts_findings(&world, &window, &found);
     view->kept = 0;
     for (size_t index = 0; index < written && index < VIEW_REPORT_FINDINGS_CAP; index++) {
-        if (shown_now(view, &view->items[index])) view->items[view->kept++] = view->items[index];
+        if (!shown_now(view, &view->items[index])) continue;
+        view->items[view->kept] = view->items[index];
+        view->kept++;
     }
 }
 
@@ -169,26 +173,30 @@ static bool person_of_head(const char *line, size_t length, uint32_t *person) {
     return false;
 }
 
-static bool line_holds(const findings_view *view, const char *line, size_t length, uint32_t person, bool with_months) {
+static bool line_holds(findings_view *view, const char *line, size_t length) {
     static findings_text expected;
-    if (length < 10u || memcmp(line, "Findings: ", 10u) != 0 || person == 0u) return true;
-    expected_line(view, person, with_months, &expected);
+    if (!view->single) (void)person_of_head(line, length, &view->person);
+    if (length < 10u || memcmp(line, "Findings: ", 10u) != 0 || view->person == 0u) return true;
+    expected_line(view, view->person, view->single, &expected);
     return expected.used == length && memcmp(expected.bytes, line, length) == 0;
+}
+
+static size_t line_length(core_str_t shown, size_t place) {
+    size_t length = 0;
+    while (place + length < shown.len && shown.ptr[place + length] != '\n') length++;
+    return length;
 }
 
 bool vf_findings_text_holds(const vf_case *current, core_str_t shown, bool is_error) {
     static findings_view view;
-    uint32_t person = current->answered.person;
-    bool single = person != 0u;
-    size_t place = 0;
+    size_t place = line_length(shown, 0) + 1u;
     if (current->answered.call.ticket.tool != STAFF_TOOL_GET_LABOUR_REPORT || is_error || current->answered.offset != 0u) return true;
     view_open(&view, current);
+    view.person = current->answered.person;
+    view.single = view.person != 0u;
     while (place < shown.len) {
-        const char *line = shown.ptr + place;
-        size_t length = 0;
-        while (place + length < shown.len && line[length] != '\n') length++;
-        if (place > 0u && !single) (void)person_of_head(line, length, &person);
-        if (place > 0u && !line_holds(&view, line, length, person, single)) return false;
+        size_t length = line_length(shown, place);
+        if (!line_holds(&view, shown.ptr + place, length)) return false;
         place += length + 1u;
     }
     return true;

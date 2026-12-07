@@ -97,7 +97,7 @@ static bool any_incomplete(const contracts_night_cover *cover) {
 
 static void put_hour_label(cover_text *text, size_t hour) {
     char label[NUMBER_CAP];
-    int length = snprintf(label, sizeof label, "%02u:00", (unsigned)((hour + HOURS_FROM) % CONTRACTS_HOURS));
+    int length = snprintf(label, sizeof label, "%02zu:00", (hour + HOURS_FROM) % CONTRACTS_HOURS);
     put_bytes(text, label, length > 0 ? (size_t)length : 0u);
 }
 
@@ -135,20 +135,22 @@ static void put_count(cover_text *text, uint64_t count, const char *one, const c
     put(text, count == 1u ? one : many);
 }
 
+static void put_register_takings(cover_text *text, const contracts_night_cover *cover, size_t reg) {
+    cover_takings takings = takings_of(&cover->registers[reg]);
+    put(text, " | ");
+    put(text, register_words[reg]);
+    put(text, " ");
+    put_cents(text, takings.cents);
+    put(text, " EUR ");
+    put_unsigned(text, takings.receipts);
+    put(text, " rc");
+}
+
 static void put_range_line(cover_text *text, const contracts_night_cover *cover) {
     put_date(text, cover->night);
     put(text, " ");
     put(text, short_days[weekday_of(cover->night)]);
-    for (size_t reg = 0; reg < CONTRACTS_REGISTERS; reg++) {
-        cover_takings takings = takings_of(&cover->registers[reg]);
-        put(text, " | ");
-        put(text, register_words[reg]);
-        put(text, " ");
-        put_cents(text, takings.cents);
-        put(text, " EUR ");
-        put_unsigned(text, takings.receipts);
-        put(text, " rc");
-    }
+    for (size_t reg = 0; reg < CONTRACTS_REGISTERS; reg++) put_register_takings(text, cover, reg);
     put(text, " | ");
     if (any_fails(cover)) {
         put(text, "fails: ");
@@ -176,25 +178,29 @@ static uint64_t put_group(cover_text *text, const cover_range *range, bool faili
     return shown;
 }
 
-static void put_range_head(cover_text *text, const cover_range *range) {
+static void count_nights(const cover_range *range, uint64_t counts[3]) {
     contracts_night_cover cover;
-    uint64_t nights = 0, failing = 0, incomplete = 0;
     for (int32_t night = range->from; night <= range->last; night++) {
         if (!cover_of(night, &cover) || !has_receipts(&cover)) continue;
-        nights++;
-        if (any_fails(&cover)) failing++;
-        if (!any_fails(&cover) && any_incomplete(&cover)) incomplete++;
+        counts[0]++;
+        if (any_fails(&cover)) counts[1]++;
+        if (!any_fails(&cover) && any_incomplete(&cover)) counts[2]++;
     }
+}
+
+static void put_range_head(cover_text *text, const cover_range *range) {
+    uint64_t counts[3] = {0, 0, 0};
+    count_nights(range, counts);
     put(text, "Coverage ");
     put_date(text, range->from);
     put(text, " to ");
     put_date(text, range->last);
     put(text, ": ");
-    put_count(text, nights, "night", "nights");
+    put_count(text, counts[0], "night", "nights");
     put(text, " with receipts, ");
-    put_unsigned(text, failing);
+    put_unsigned(text, counts[1]);
     put(text, " fail, ");
-    put_unsigned(text, incomplete);
+    put_unsigned(text, counts[2]);
     put(text, " incomplete.\n");
 }
 

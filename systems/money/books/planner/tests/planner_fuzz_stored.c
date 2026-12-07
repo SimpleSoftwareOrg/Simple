@@ -69,6 +69,12 @@ static void stored_line(fuzz_cursor *cursor) {
     if (planner_fuzz_byte(cursor) < 32u) scene_book()->lines[line - 1u].line.flags = planner_fuzz_byte(cursor);
 }
 
+static void stored_cash(fuzz_cursor *cursor, int32_t cents) {
+    uint8_t kind = planner_fuzz_byte(cursor) % 7u;
+    uint8_t category = planner_fuzz_byte(cursor) % 4u;
+    (void)scene_cash("2026-11-02", cents, kind, category);
+}
+
 static void stored_paper(fuzz_cursor *cursor) {
     uint8_t pick = planner_fuzz_byte(cursor);
     int32_t cents = (int32_t)fuzz_word(cursor);
@@ -76,7 +82,7 @@ static void stored_paper(fuzz_cursor *cursor) {
     if (pick % 4u == 1u) (void)scene_request(cents, "BG00EXMP00000000000000", "2026-11-02");
     if (pick % 4u == 2u) (void)scene_link(stored_ref(cursor), (uint8_t)(planner_fuzz_byte(cursor) % 5u), stored_ref(cursor));
     if (pick % 4u == 3u) (void)scene_request_status(stored_ref(cursor), (uint8_t)(planner_fuzz_byte(cursor) % 5u));
-    if (pick >= 192u) (void)scene_cash("2026-11-02", cents, (uint8_t)(planner_fuzz_byte(cursor) % 7u), (uint8_t)(planner_fuzz_byte(cursor) % 4u));
+    if (pick >= 192u) stored_cash(cursor, cents);
 }
 
 static void stored_counts(fuzz_cursor *cursor) {
@@ -128,9 +134,7 @@ static books_match_member wild_member(fuzz_cursor *cursor) {
     return member;
 }
 
-static void wild_match(fuzz_cursor *cursor) {
-    static oracle_case expected;
-    oracle_failure failure;
+static void wild_match_event(fuzz_cursor *cursor, books_match *matching) {
     books_match event;
     uint8_t count = (uint8_t)(planner_fuzz_byte(cursor) % 5u);
     memset(&event, 0, sizeof event);
@@ -145,6 +149,14 @@ static void wild_match(fuzz_cursor *cursor) {
     event.reason_cents = event.reason_cents_given != 0u ? fuzz_cents(cursor) : 0;
     event.note_len = (uint8_t)(planner_fuzz_byte(cursor) % 4u == 0u ? planner_fuzz_byte(cursor) % 12u : 0u);
     memset(event.note, 'n', event.note_len);
+    *matching = event;
+}
+
+static void wild_match(fuzz_cursor *cursor) {
+    static oracle_case expected;
+    oracle_failure failure;
+    books_match event;
+    wild_match_event(cursor, &event);
     memcpy(wild_bytes, &event, sizeof event);
     for (uint32_t member = 0; member < event.member_count; member++) {
         books_match_member held = wild_member(cursor);

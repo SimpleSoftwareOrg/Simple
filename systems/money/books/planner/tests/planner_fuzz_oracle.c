@@ -62,31 +62,34 @@ static bool oracle_invoice_usable(const rules_inputs *reads, uint32_t invoice) {
     return record->kind != INVOICES_KIND_PROFORMA && money_invoices_gross_cents(reads->invoices, invoice) != 0;
 }
 
+static uint8_t oracle_request_usable(const rules_inputs *reads, uint32_t request) {
+    int32_t paid_day = 0;
+    money_bank_request_status status = money_bank_request_state(reads->bank, request, &paid_day);
+    return status == MONEY_BANK_REQUESTED || status == MONEY_BANK_PAID ? PLANNER_FAIL_NONE : PLANNER_FAIL_CANCELLED;
+}
+
 static uint8_t oracle_usable(const rules_inputs *reads, const rules_plan *plan, uint32_t member) {
     uint8_t kind = plan->members[member].kind;
     uint32_t ref = plan->members[member].ref;
-    int32_t paid_day = 0;
-    money_bank_request_status status;
     if (kind == BOOKS_MEMBER_LINE || kind == BOOKS_MEMBER_CASH) {
         return oracle_base(reads, kind, ref) != 0 ? PLANNER_FAIL_NONE : PLANNER_FAIL_UNUSABLE;
     }
     if (kind == BOOKS_MEMBER_INVOICE) return oracle_invoice_usable(reads, ref) ? PLANNER_FAIL_NONE : PLANNER_FAIL_UNUSABLE;
-    if (kind == BOOKS_MEMBER_REQUEST) {
-        status = money_bank_request_state(reads->bank, ref, &paid_day);
-        return status == MONEY_BANK_REQUESTED || status == MONEY_BANK_PAID ? PLANNER_FAIL_NONE : PLANNER_FAIL_CANCELLED;
-    }
+    if (kind == BOOKS_MEMBER_REQUEST) return oracle_request_usable(reads, ref);
     if (plan->reason != BOOKS_REASON_COUNT_DIFFERENCE || oracle_corrections_only(reads, plan)) return PLANNER_FAIL_NONE;
     return PLANNER_FAIL_UNUSABLE;
 }
 
+static uint8_t oracle_sign(const rules_inputs *reads, const rules_plan *plan, uint32_t member) {
+    int64_t allocation = 0, sign = rules_reason_sign(plan->reason);
+    if (!rules_allocation(reads, plan, member, &allocation)) return PLANNER_FAIL_NONE;
+    return (sign > 0 && allocation < 0) || (sign < 0 && allocation > 0) ? PLANNER_FAIL_SIGN : PLANNER_FAIL_NONE;
+}
+
 static uint8_t oracle_over(const rules_inputs *reads, const rules_plan *plan, uint32_t member) {
     uint8_t kind = plan->members[member].kind;
-    int64_t given = 0, allocation = 0, open, sign;
-    if (kind == BOOKS_MEMBER_REASON) {
-        sign = rules_reason_sign(plan->reason);
-        if (!rules_allocation(reads, plan, member, &allocation)) return PLANNER_FAIL_NONE;
-        return (sign > 0 && allocation < 0) || (sign < 0 && allocation > 0) ? PLANNER_FAIL_SIGN : PLANNER_FAIL_NONE;
-    }
+    int64_t given = 0, open;
+    if (kind == BOOKS_MEMBER_REASON) return oracle_sign(reads, plan, member);
     if (!rules_given(plan, member, &given)) return PLANNER_FAIL_NONE;
     open = rules_open(reads, kind, plan->members[member].ref);
     if (kind == BOOKS_MEMBER_REQUEST && open == 0) return PLANNER_FAIL_NONE;
@@ -180,7 +183,8 @@ static void oracle_plan_of(const books_match *event, const unsigned char *tail, 
     plan->night = event->night;
     plan->payee = event->payee;
     for (uint32_t member = 0; member < event->member_count && plan->count < RULES_PLAN_MAX; member++) {
-        memcpy(&plan->members[plan->count++], tail + (size_t)member * sizeof(books_match_member), sizeof(books_match_member));
+        memcpy(&plan->members[plan->count], tail + (size_t)member * sizeof(books_match_member), sizeof(books_match_member));
+        plan->count++;
     }
     if (event->reason == 0u || plan->count >= RULES_PLAN_MAX) return;
     memset(&plan->members[plan->count], 0, sizeof plan->members[0]);
@@ -196,12 +200,14 @@ static void oracle_each_plan(const rules_plan *whole, uint32_t position, rules_p
     plan->count = 0;
     for (uint32_t member = 0; member < oracle_used(whole); member++) {
         if (!rules_is_money(whole->members[member].kind)) continue;
-        if (seen == position) plan->members[plan->count++] = whole->members[member];
+        if (seen == position) plan->members[plan->count] = whole->members[member];
+        if (seen == position) plan->count++;
         seen++;
     }
     for (uint32_t member = 0; member < oracle_used(whole); member++) {
         if (whole->members[member].kind != BOOKS_MEMBER_REASON || plan->count >= 2u) continue;
-        plan->members[plan->count++] = whole->members[member];
+        plan->members[plan->count] = whole->members[member];
+        plan->count++;
     }
 }
 
@@ -235,20 +241,35 @@ static int32_t oracle_day(int32_t day) {
     return day >= 0 && day <= BOOKS_DAY_MAX ? day : 0;
 }
 
-static void oracle_require_details(const books_answered *answered, const rules_plan *plan, const oracle_failure *failure) {
+static void oracle_require_days(const books_answered *answered, const rules_plan *plan, const oracle_failure *failure) {
     rules_inputs reads = oracle_reads();
     const books_match_member *held = &plan->members[failure->member];
-    int64_t money = 0, explained = 0;
     bool money_member = failure->member < oracle_used(plan) && rules_is_money(held->kind);
     int32_t day = money_member ? rules_money_day(&reads, held->kind, held->ref) : oracle_month(plan);
     bool dated = failure->kind == PLANNER_FAIL_CLOSED || failure->kind == PLANNER_FAIL_SPAN;
     planner_fuzz_require(answered->month_day == (dated ? oracle_day(day) : 0));
     planner_fuzz_require(answered->from_day == (failure->kind == PLANNER_FAIL_SPAN ? oracle_day(oracle_month(plan)) : 0));
-    if (failure->kind == PLANNER_FAIL_OVER) planner_fuzz_require(answered->amount_cents == oracle_magnitude(rules_open(&reads, held->kind, held->ref)));
-    if (failure->kind == PLANNER_FAIL_HELD) planner_fuzz_require(answered->match == rules_first_match_of(&reads, held->kind, held->ref));
-    if (failure->kind != PLANNER_FAIL_UNBALANCED) return;
-    if (!rules_money_sum(&reads, plan, &money) || !rules_explained_sum(&reads, plan, &explained)) money = explained = 0;
+}
+
+static void oracle_require_sums(const books_answered *answered, const rules_plan *plan) {
+    rules_inputs reads = oracle_reads();
+    int64_t money = 0, explained = 0;
+    if (!rules_money_sum(&reads, plan, &money) || !rules_explained_sum(&reads, plan, &explained)) {
+        money = 0;
+        explained = 0;
+    }
     planner_fuzz_require(answered->money_cents == money && answered->explained_cents == explained);
+}
+
+static void oracle_require_details(const books_answered *answered, const rules_plan *plan, const oracle_failure *failure) {
+    rules_inputs reads = oracle_reads();
+    const books_match_member *held = &plan->members[failure->member];
+    oracle_require_days(answered, plan, failure);
+    if (failure->kind == PLANNER_FAIL_OVER) {
+        planner_fuzz_require(answered->amount_cents == oracle_magnitude(rules_open(&reads, held->kind, held->ref)));
+    }
+    if (failure->kind == PLANNER_FAIL_HELD) planner_fuzz_require(answered->match == rules_first_match_of(&reads, held->kind, held->ref));
+    if (failure->kind == PLANNER_FAIL_UNBALANCED) oracle_require_sums(answered, plan);
 }
 
 void oracle_require(const books_match *event, const oracle_case *expected, const oracle_failure *failure) {

@@ -131,6 +131,17 @@ static void range_open(undeclared_reading *reading, const vf_case *current) {
     reading->to_day = fallback ? eutime_month_next(reading->from_day) - 1 : answered->to_day;
 }
 
+static size_t line_length(core_str_t shown, size_t place) {
+    size_t length = 0;
+    while (place + length < shown.len && shown.ptr[place + length] != '\n') length++;
+    return length;
+}
+
+static bool reading_done(const undeclared_reading *reading, uint32_t only) {
+    undeclared_total total = {0, 0, 0};
+    return reading->ended || !reading->started || next_undeclared(reading, reading->next, only, &total) == 0u;
+}
+
 bool vf_undeclared_text_holds(const vf_case *current, core_str_t shown, bool is_error) {
     static undeclared_reading reading;
     size_t place = 0;
@@ -139,12 +150,10 @@ bool vf_undeclared_text_holds(const vf_case *current, core_str_t shown, bool is_
     range_open(&reading, current);
     while (place < shown.len && !reading.ended) {
         const char *line = shown.ptr + place;
-        size_t length = 0;
-        bool held;
-        while (place + length < shown.len && line[length] != '\n') length++;
-        held = reading.started ? person_line_holds(&reading, line, length, only) : head_holds(&reading, line, length, only);
+        size_t length = line_length(shown, place);
+        bool held = reading.started ? person_line_holds(&reading, line, length, only) : head_holds(&reading, line, length, only);
         if (!held) return false;
         place += length + 1u;
     }
-    return reading.ended || !reading.started || next_undeclared(&reading, reading.next, only, &(undeclared_total){0, 0, 0}) == 0u;
+    return reading_done(&reading, only);
 }

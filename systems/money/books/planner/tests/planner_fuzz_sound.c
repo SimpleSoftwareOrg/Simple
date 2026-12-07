@@ -45,7 +45,6 @@ void fuzz_check_fields(const model_answer *expected) {
     planner_fuzz_require(answered->count == expected->count && answered->item == expected->item);
     planner_fuzz_require(answered->reason == expected->reason && answered->item_kind == expected->item_kind);
     planner_fuzz_require(tail.len == (size_t)expected->tail_lines * PLANNER_NOTE_LINE_BYTES);
-    for (size_t place = 0; place < tail.len; place++) {
-        planner_fuzz_require(tail.ptr[place] == (place % PLANNER_NOTE_LINE_BYTES == 8u ? '\n' : '0'));
-    }
+    static const char note_line[PLANNER_NOTE_LINE_BYTES + 1] = "00000000\n";
+    for (size_t place = 0; place < tail.len; place++) planner_fuzz_require(tail.ptr[place] == note_line[place % PLANNER_NOTE_LINE_BYTES]);
 }
