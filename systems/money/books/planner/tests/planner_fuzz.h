@@ -42,6 +42,12 @@ typedef struct model_answer {
     uint32_t total;
     uint32_t subject;
     int32_t month_day;
+    uint32_t count;
+    uint32_t item;
+    uint8_t reason;
+    uint8_t item_kind;
+    uint8_t tail_lines;
+    uint8_t spare;
 } model_answer;
 
 typedef struct model_item {
@@ -75,7 +81,7 @@ bool planner_model_close(model_world *model, int32_t month_day);
 bool model_add_line(model_world *model, int64_t cents, int32_t day);
 model_answer model_fee_match(const model_world *model, uint32_t line);
 model_answer model_given_match(const model_world *model, uint32_t line, int64_t given);
-model_answer model_void_line(const model_world *model, uint32_t line);
+model_answer model_void_line(const model_world *model, uint32_t line, uint8_t reason);
 bool model_statement_in_match(const model_world *model, model_answer *answer);
 model_answer model_unmatch(const model_world *model, uint32_t match);
 void planner_model_apply(model_world *model, uint16_t kind, uint32_t ref, const model_answer *answer);
@@ -85,7 +91,7 @@ void fuzz_check_applied(const call_request *call, const model_applied *expected)
 
 void fuzz_check_answer(uint16_t kind, const call_request *call, const model_answer *expected);
 void fuzz_check_sound(uint16_t kind, const call_request *call);
-void fuzz_check_day(const model_answer *expected);
+void fuzz_check_fields(const model_answer *expected);
 void stored_fold(fuzz_cursor *cursor);
 void wild_request(fuzz_cursor *cursor);
 

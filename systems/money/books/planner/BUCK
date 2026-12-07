@@ -103,6 +103,12 @@ c_test(
 )
 
 c_test(
+    name = "planner_bounds_test",
+    srcs = ["tests/planner_bounds_test.c"],
+    deps = [":world"],
+)
+
+c_test(
     name = "planner_words_test",
     srcs = ["tests/planner_words_test.c"],
     deps = [":world"],

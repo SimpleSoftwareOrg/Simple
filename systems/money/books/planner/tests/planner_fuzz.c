@@ -24,7 +24,7 @@ void fuzz_check_answer(uint16_t kind, const call_request *call, const model_answ
         planner_fuzz_require(false);
     }
     fuzz_check_sound(kind, call);
-    fuzz_check_day(expected);
+    fuzz_check_fields(expected);
 }
 
 static void model_put_line(int64_t cents, int32_t day) {
@@ -106,7 +106,7 @@ static void model_void_op(fuzz_cursor *cursor) {
     uint32_t ref = planner_fuzz_byte(cursor) % (model.n_lines + 2u) + 1u;
     uint8_t reason = (uint8_t)(planner_fuzz_byte(cursor) % 3u + 1u);
     call_request call = direct_call();
-    model_answer expected = model_void_line(&model, ref);
+    model_answer expected = model_void_line(&model, ref, reason);
     if (ref % 4u == 0u && model_statement_in_match(&model, &expected)) {
         (void)direct_void(BOOKS_VOID_STATEMENT, MODEL_STATEMENT, reason);
         fuzz_check_answer(BOOKS_VOID, &call, &expected);

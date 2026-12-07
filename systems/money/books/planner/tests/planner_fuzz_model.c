@@ -112,7 +112,18 @@ static bool model_held(const model_line *line, model_answer *answer) {
     return true;
 }
 
-model_answer model_fee_match(const model_world *model, uint32_t ref) {
+static model_answer model_fee_words(model_answer answer, uint32_t ref) {
+    answer.count = 2;
+    answer.reason = BOOKS_REASON_FEE;
+    answer.tail_lines = answer.outcome == BOOKS_OUTCOME_DONE ? 2u : 0u;
+    if (answer.outcome == BOOKS_OUTCOME_DONE) return answer;
+    answer.item = answer.refusal == PLANNER_FAIL_SIGN ? 1u : 0u;
+    answer.item_kind = answer.item == 0u ? BOOKS_MEMBER_LINE : BOOKS_MEMBER_REASON;
+    answer.subject = answer.item == 0u ? ref : 0u;
+    return answer;
+}
+
+static model_answer model_fee_answer(const model_world *model, uint32_t ref) {
     const model_line *line = ref >= 1u && ref <= model->n_lines ? &model->lines[ref - 1u] : NULL;
     model_answer answer = model_done(model->n_matches + 1u, 3);
     if (line == NULL) return model_refused(PLANNER_FAIL_UNUSABLE, 0, MODEL_NO_MATCH, 1);
@@ -126,14 +137,22 @@ model_answer model_fee_match(const model_world *model, uint32_t ref) {
     return answer;
 }
 
-model_answer model_given_match(const model_world *model, uint32_t ref, int64_t given) {
+model_answer model_fee_match(const model_world *model, uint32_t ref) {
+    return model_fee_words(model_fee_answer(model, ref), ref);
+}
+
+static model_answer model_given_answer(const model_world *model, uint32_t ref, int64_t given) {
     const model_line *line = ref >= 1u && ref <= model->n_lines ? &model->lines[ref - 1u] : NULL;
-    model_answer answer = model_fee_match(model, ref);
+    model_answer answer = model_fee_answer(model, ref);
     if (line == NULL || (answer.outcome == BOOKS_OUTCOME_REFUSED && answer.refusal < PLANNER_FAIL_SIGN)) return answer;
     if (line->cents > INT64_MAX - given || line->cents + given != 0) {
         return model_refused(PLANNER_FAIL_UNBALANCED, 0, MODEL_NO_MATCH, 1);
     }
     return model_done(model->n_matches + 1u, 3);
+}
+
+model_answer model_given_match(const model_world *model, uint32_t ref, int64_t given) {
+    return model_fee_words(model_given_answer(model, ref, given), ref);
 }
 
 static model_answer model_void_of(const model_world *model, const model_line *line) {
@@ -144,23 +163,26 @@ static model_answer model_void_of(const model_world *model, const model_line *li
     return model_done(MODEL_NO_MATCH, 2);
 }
 
-model_answer model_void_line(const model_world *model, uint32_t ref) {
+model_answer model_void_line(const model_world *model, uint32_t ref, uint8_t reason) {
     model_answer answer = model_void_of(model, ref >= 1u && ref <= model->n_lines ? &model->lines[ref - 1u] : NULL);
     answer.subject = ref;
+    answer.reason = reason;
     return answer;
 }
 
 bool model_statement_in_match(const model_world *model, model_answer *answer) {
     for (uint32_t line = 1; line <= model->n_lines && line <= MODEL_LINES; line++) {
+        uint8_t reason = answer->reason;
         if (model->lines[line - 1u].match == MODEL_NO_MATCH) continue;
         *answer = model_refused(PLANNER_FAIL_IN_MATCH, 0, model->lines[line - 1u].match, 1);
         answer->subject = line;
+        answer->reason = reason;
         return true;
     }
     return false;
 }
 
-model_answer model_unmatch(const model_world *model, uint32_t match) {
+static model_answer model_unmatch_answer(const model_world *model, uint32_t match) {
     uint32_t ref;
     if (match == 0u || match > model->n_matches) {
         return model_refused(PLANNER_FAIL_REJECTED, BOOKS_RECON_REJECT_UNKNOWN, match, 2);
@@ -169,6 +191,15 @@ model_answer model_unmatch(const model_world *model, uint32_t match) {
     ref = model->match_line[match];
     if (planner_model_closed(model, model->lines[ref - 1u].day)) return model_closed(PLANNER_FAIL_CLOSED, 0, match, &model->lines[ref - 1u]);
     return model_done(match, 2);
+}
+
+model_answer model_unmatch(const model_world *model, uint32_t match) {
+    model_answer answer = model_unmatch_answer(model, match);
+    if (answer.refusal == PLANNER_FAIL_REJECTED) return answer;
+    answer.count = 2;
+    answer.reason = BOOKS_REASON_FEE;
+    answer.tail_lines = answer.outcome == BOOKS_OUTCOME_DONE ? 2u : 0u;
+    return answer;
 }
 
 void planner_model_apply(model_world *model, uint16_t kind, uint32_t ref, const model_answer *answer) {

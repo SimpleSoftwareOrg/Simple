@@ -11,14 +11,13 @@ static void planner_collect_from(planner_run *run, const rules_range *range) {
     while (rules_next_item(&run->rules, range, &cursor, &scratch->item)) {
         if (!rules_find(&run->rules, &scratch->item) || !planner_item_word(&scratch->item, &word)) continue;
         if (scratch->stored < PLANNER_STORED_MAX) scratch->words[scratch->stored++] = word;
-        if (scratch->total < UINT32_MAX) scratch->total++;
+        scratch->total++;
     }
 }
 
 static bool planner_drafted_holds(const planner_run *run, uint8_t kind, uint32_t ref) {
     const recon_draft *draft = &run->scratch->draft;
-    uint32_t count = draft->count < RECON_DRAFT_MAX ? draft->count : RECON_DRAFT_MAX;
-    for (uint32_t position = 0; position < count; position++) {
+    for (uint32_t position = 0; position < draft->count; position++) {
         if (draft->member[position].kind == kind && draft->member[position].ref == ref) return true;
     }
     return false;
@@ -47,7 +46,7 @@ static uint32_t planner_apply_one(planner_run *run, uint32_t word) {
     failure = planner_failing(PLANNER_FAIL_SKIPPED, 0, 0, 0);
     if (planner_taken(run, &scratch->plan)) return planner_failed_word(&failure);
     scratch->full = planner_room_for(run, &scratch->plan) ? 0u : 1u;
-    if (scratch->full != 0u) return planner_failed_word(&failure);
+    if (scratch->full != 0u) return 0u;
     failure = planner_check(run, &scratch->plan);
     if (failure.kind == PLANNER_FAIL_NONE) failure = planner_commit(run, &scratch->plan);
     if (failure.kind != PLANNER_FAIL_NONE) return planner_failed_word(&failure);

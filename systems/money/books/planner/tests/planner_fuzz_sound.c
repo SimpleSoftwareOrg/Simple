@@ -38,8 +38,14 @@ void fuzz_check_sound(uint16_t kind, const call_request *call) {
     check_tail(kind, answered);
 }
 
-void fuzz_check_day(const model_answer *expected) {
+void fuzz_check_fields(const model_answer *expected) {
     const books_answered *answered = direct_answer();
-    planner_fuzz_require(answered->month_day == expected->month_day);
-    planner_fuzz_require(expected->subject == 0u || answered->subject == expected->subject);
+    core_str_t tail = direct_answer_text();
+    planner_fuzz_require(answered->month_day == expected->month_day && answered->subject == expected->subject);
+    planner_fuzz_require(answered->count == expected->count && answered->item == expected->item);
+    planner_fuzz_require(answered->reason == expected->reason && answered->item_kind == expected->item_kind);
+    planner_fuzz_require(tail.len == (size_t)expected->tail_lines * PLANNER_NOTE_LINE_BYTES);
+    for (size_t place = 0; place < tail.len; place++) {
+        planner_fuzz_require(tail.ptr[place] == (place % PLANNER_NOTE_LINE_BYTES == 8u ? '\n' : '0'));
+    }
 }

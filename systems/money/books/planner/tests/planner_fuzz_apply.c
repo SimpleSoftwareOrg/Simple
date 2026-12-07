@@ -70,10 +70,26 @@ void model_apply_made(model_world *model, const model_applied *applied) {
     }
 }
 
+static void apply_hex(char *text, uint32_t word) {
+    static const char digits[] = "0123456789abcdef";
+    for (uint32_t place = 0; place < 8u; place++) text[place] = digits[word >> (28u - 4u * place) & 15u];
+}
+
+static bool apply_text_seen(uint32_t index, const model_item *item) {
+    core_str_t tail = direct_answer_text();
+    char line[18];
+    uint32_t failed = 0x80000000u | item->match | (uint32_t)item->failure << 21;
+    apply_hex(line, item->line - 1u);
+    line[8] = ' ';
+    apply_hex(line + 9, item->failure == PLANNER_FAIL_NONE ? item->match & 0x7FFFu : failed);
+    line[17] = '\n';
+    return tail.len >= (size_t)(index + 1u) * sizeof line && memcmp(tail.ptr + (size_t)index * sizeof line, line, sizeof line) == 0;
+}
+
 static bool apply_item_seen(uint32_t index, const model_item *item) {
     uint32_t item_word = 0, outcome_word = 0;
     planner_outcome outcome;
-    if (!planner_apply_line(direct_answer_text(), index, &item_word, &outcome_word)) return false;
+    if (!apply_text_seen(index, item) || !planner_apply_line(direct_answer_text(), index, &item_word, &outcome_word)) return false;
     outcome = planner_outcome_of(outcome_word);
     if (item_word != item->line - 1u || outcome.failure != item->failure) return false;
     if (item->failure == PLANNER_FAIL_NONE) return outcome.match == item->match && outcome.note == PLANNER_NOTE_NONE;
