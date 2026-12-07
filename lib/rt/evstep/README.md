@@ -858,7 +858,7 @@ the lifted sums.
 
 | Holder | Path that changes states outside a step | Clear | Test that fails without it |
 |---|---|---|---|
-| `lib/rt/evreplay` (`evreplay.carry`) | every fold outside a step (`fold_record`: the imported range, the records of removed routes, the refold after a refused step) | `fold_record` sets `known` false | `evreplay_carry/steps_after_an_imported_range_replay_same`, `a_step_after_a_removed_routes_record_replays_same` |
+| `lib/rt/evreplay` (`evreplay.carry`) | every fold outside a step (`fold_record`: the records of removed routes, the imported range, the refold after a refused step) | `fold_record` sets `known` false | `evreplay_carry/a_step_after_a_removed_routes_record_replays_same`, `evreplay_link` (2), `evreplay_unrouted_flag` (4), `evreplay_unrouted` (1); the imported range comes before any step, so no carry is known there yet (`steps_after_an_imported_range_replay_same` pins it) |
 | `lib/rt/evreplay` | `evreplay_run` builds the plan and resets every state | `memset` of the handle at the start of the run | `evreplay_carry/a_second_replay_in_the_same_handle_starts_without_a_carry` |
 | `lib/rt/evreplay` | the refold after a refused step | none needed: the refused step left `known` false (engine) | `evreplay_carry/steps_after_a_refused_step_and_its_refold_replay_same`, `evstep_carry/a_refused_step_leaves_the_carry_unknown` |
 | this package's kit (`lab_kit.carry`, `tests/kit.c`) | `kit_reset` (`evplan_clear_states`) | `kit_reset` zeroes the carry | `evstep_carry/a_reset_between_steps_clears_the_carry` |
@@ -871,7 +871,20 @@ give none. A caller that adds one adds the clears of its own fold and reset path
 
 MEASURE_TABLE
 
-MUTANT_TABLE
+**Mutants (ruling CK1).** Each applied alone; the directed tests of both packages in release (313) and both fuzz
+targets with the standard command (`setarch -R <binary> -seed=1 -runs=200000 -reload=0 -rss_limit_mb=2048`):
+
+| Mutant | Directed tests that fail | `evstep_input_fuzz` | `evreplay_replay_fuzz` |
+|---|---|---|---|
+| the carry dropped: take never sets the before value | 4 (`evstep_carry`: the write between steps, the write into the own selector, the fold with the carry kept, the call) | fails | passes: replay gives the same bytes, only slower |
+| evreplay gives no carry | 5 (`evreplay_carry`) | (does not link evreplay) | fails |
+| take ignores `known` | 55 | fails | fails |
+| take ignores `check_states` | 1 (`a_step_without_the_check_leaves_the_carry_unknown`) | fails | passes: replay always checks |
+| keep compares with the stale value (`total` not refreshed) | 68 | fails | fails |
+| keep ignores the refusal | 1 (`a_refused_step_leaves_the_carry_unknown`) | fails | passes: the refold clears it |
+| keep not called | 14 | fails | fails |
+| `fold_record`'s clear dropped | 8 (`evreplay_carry` 1, `evreplay_link` 2, `evreplay_unrouted_flag` 4, `evreplay_unrouted` 1) | (does not link evreplay) | fails (the sixth base) |
+| `kit_reset`'s clear dropped | 3 (`evstep_carry/a_reset_between_steps_clears_the_carry`, `evstep_bulk` 1, `evstep_digest` 1) | fails | (does not use the kit) |
 
 ## Studied, not taken (P757, ruling CK3)
 
