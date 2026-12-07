@@ -186,6 +186,7 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
         return 0;
     }
     require(replay_checked(base_apps[index], false) == EVREPLAY_SAME && kit_states_match(&base->model));
+    require(kit_replayed()->carry.known);
     require(replay_checked(base_apps[index], true) == EVREPLAY_SAME && kit_states_match(&base->model));
     return 0;
 }

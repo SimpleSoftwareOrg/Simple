@@ -181,6 +181,8 @@ uint64_t evstep_plan_digest(evstep_work *work);
 uint64_t evstep_plan_now(evstep_work *work);
 uint64_t evstep_view_terms(const evstep_work *work);
 void evstep_view_moved(evstep_work *work, uint64_t before);
+void evstep_carry_take(evstep_work *work);
+void evstep_carry_keep(evstep_work *work);
 void evstep_guard_open(evstep_work *work, uint32_t base, const unsigned char *payload, uint32_t payload_len);
 void evstep_guard_before(evstep_work *work);
 ev_refusal evstep_guard_after(evstep_work *work);

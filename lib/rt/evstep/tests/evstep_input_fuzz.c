@@ -22,7 +22,9 @@ enum {
     WRITE_DURING = 2,
     GUARD_REGION_WORDS = 400,
     GUARD_PAYLOAD_MOST = 64,
-    FLIP_MASK = 0x41
+    FLIP_MASK = 0x41,
+    UNCHECKED_STEP = 0x10,
+    WRITE_BETWEEN_STEPS = 0x80
 };
 
 typedef struct fuzz_case {
@@ -73,6 +75,7 @@ static guard_model model;
 static kit_walk fuzz_walk;
 static _Alignas(8) unsigned char first_area[KIT_AREA_BYTES];
 static fuzz_outcome first_outcome;
+static fuzz_outcome uncarried_outcome;
 
 static const int64_t fuzz_times[4] = {1767225600123456, INT64_MIN, -1, INT64_MAX};
 
@@ -189,25 +192,48 @@ static void check_cheats(lab_kit *kit, evstep_rc result, bool scripted) {
     kit_restore_plan(kit);
 }
 
-static void run_case(lab_kit *kit, const fuzz_case *fuzz, fuzz_outcome *outcome) {
+static bool writes_between_steps(const fuzz_case *fuzz) {
+    return (fuzz->seq & WRITE_BETWEEN_STEPS) != 0;
+}
+
+static bool write_between(lab_kit *kit, const fuzz_case *fuzz, uint32_t step) {
+    if (step == 0 || !writes_between_steps(fuzz)) return false;
+    lab_kept_state()->notes++;
+    return kit->carry.known;
+}
+
+static void check_write_between(const lab_kit *kit, evstep_rc result, bool armed) {
+    const evplan_kind *row = evplan_kind_of(&kit->plan, LAB_SYSTEM, kit->input.head.kind);
+    bool guarded = row != NULL && row->handler_count + row->fold_count > 0;
+    if (armed && guarded && kit->engine.check_states) require(result != EVSTEP_DONE);
+}
+
+static void run_one_step(lab_kit *kit, const fuzz_case *fuzz, uint32_t step, fuzz_outcome *outcome) {
+    uint32_t used_before = kit->area.used;
+    bool armed;
+    build_input(kit, fuzz, step);
+    if (step > 0) kit->input.head.seq = 1u + fuzz->seq + 64u * step;
+    kit->engine.check_states = (fuzz->mode & 0x40u) != 0 && (step != 1u || (fuzz->extra & UNCHECKED_STEP) == 0);
+    lab_remembered.cheats = kit->engine.check_states && kit->area.cap == KIT_AREA_BYTES;
+    lab_remembered.cheated = false;
+    armed = write_between(kit, fuzz, step);
+    outcome->results[step] = kit_run(kit);
+    check_step(kit, outcome->results[step], used_before);
+    check_cheats(kit, outcome->results[step], scripted_up_to(fuzz, step) && !armed);
+    check_write_between(kit, outcome->results[step], armed);
+    if (outcome->results[step] == EVSTEP_DONE || outcome->results[step] == EVSTEP_REFUSED) {
+        require(!kit->carry.known || (kit->engine.check_states && outcome->results[step] == EVSTEP_DONE));
+        memcpy(&outcome->steps[step], &kit->result, sizeof kit->result);
+    }
+}
+
+static void run_case(lab_kit *kit, const fuzz_case *fuzz, fuzz_outcome *outcome, bool carried) {
     memset(outcome, 0, sizeof *outcome);
     kit_reset(kit);
-    kit->engine.check_states = (fuzz->mode & 0x40u) != 0;
+    if (!carried) kit->engine.carry = NULL;
     kit->area.used = (uint32_t)(fuzz->offset % 16u) * 8u;
     if ((fuzz->mode & 0x80u) != 0) kit->area.cap = kit->area.used + NARROW_ROOM + (fuzz->offset >> 4) * NARROW_STEP;
-    lab_remembered.cheats = kit->engine.check_states && kit->area.cap == KIT_AREA_BYTES;
-    for (uint32_t step = 0; step < FUZZ_STEPS; step++) {
-        uint32_t used_before = kit->area.used;
-        build_input(kit, fuzz, step);
-        if (step > 0) kit->input.head.seq = 1u + fuzz->seq + 64u * step;
-        lab_remembered.cheated = false;
-        outcome->results[step] = kit_run(kit);
-        check_step(kit, outcome->results[step], used_before);
-        check_cheats(kit, outcome->results[step], scripted_up_to(fuzz, step));
-        if (outcome->results[step] == EVSTEP_DONE || outcome->results[step] == EVSTEP_REFUSED) {
-            memcpy(&outcome->steps[step], &kit->result, sizeof kit->result);
-        }
-    }
+    for (uint32_t step = 0; step < FUZZ_STEPS; step++) run_one_step(kit, fuzz, step, outcome);
     outcome->used = kit->area.used;
 }
 
@@ -340,11 +366,14 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     if (fuzz_kit == NULL) fuzz_kit = kit_open(&lab_application, EVWIRE_STRICT);
     require(fuzz_kit->built == EVPLAN_OK);
     fuzz = (fuzz_case){data[0], data[1], data[2], data[3], data + 4, (uint32_t)(size - 4u > 4096u ? 4096u : size - 4u)};
-    run_case(fuzz_kit, &fuzz, &first_outcome);
+    run_case(fuzz_kit, &fuzz, &first_outcome, true);
     memcpy(first_area, fuzz_kit->area.bytes, KIT_AREA_BYTES);
-    run_case(fuzz_kit, &fuzz, &again);
+    run_case(fuzz_kit, &fuzz, &again, true);
     require(memcmp(first_area, fuzz_kit->area.bytes, KIT_AREA_BYTES) == 0);
     require(memcmp(&first_outcome, &again, sizeof again) == 0);
+    run_case(fuzz_kit, &fuzz, &uncarried_outcome, false);
+    require(writes_between_steps(&fuzz) || memcmp(&first_outcome, &uncarried_outcome, sizeof again) == 0);
+    require(writes_between_steps(&fuzz) || memcmp(first_area, fuzz_kit->area.bytes, KIT_AREA_BYTES) == 0);
     kit_reset(fuzz_kit);
     fold_raw(fuzz_kit, &fuzz);
     guard_sequence(fuzz_kit, &fuzz);

@@ -70,6 +70,8 @@ c_test(name = "evstep_fold_guard_test", srcs = ["tests/evstep_fold_guard_test.c"
 
 c_test(name = "evstep_blob_test", srcs = ["tests/evstep_blob_test.c"] + _TEST_SRCS, deps = _TEST_DEPS)
 
+c_test(name = "evstep_carry_test", srcs = ["tests/evstep_carry_test.c"] + _TEST_SRCS, deps = _TEST_DEPS)
+
 c_library(
     name = "fill",
     srcs = ["tests/fill.c"],

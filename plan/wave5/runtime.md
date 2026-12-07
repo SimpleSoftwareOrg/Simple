@@ -1338,20 +1338,36 @@ typedef enum {
     EVSTEP_INVALID
 } evstep_rc;
 
-enum { EVSTEP_BLOB_WINDOWS = 2 };
+enum { EVSTEP_BLOB_WINDOWS = 2, EVSTEP_PAGE_BYTES = 4096 };
 
 typedef const unsigned char *(*evstep_blob_fn)(void *context, const unsigned char *hash, uint32_t *bytes);
 
-typedef struct {
+typedef struct evstep_page {
+    const unsigned char *source;
+    uint64_t first_word;
+    uint64_t sum;
+    uint64_t seal;
+    unsigned char copy[EVSTEP_PAGE_BYTES];
+} evstep_page;
+
+typedef struct evstep_carry {
+    uint64_t total;
+    bool known;
+} evstep_carry;
+
+typedef struct evstep_engine {
     const evplan *plan;
     void *scratch;
     uint32_t scratch_bytes;
     bool check_states;
     evstep_blob_fn blobs;
     void *blob_context;
+    evstep_page *pages;
+    uint32_t page_count;
+    evstep_carry *carry;
 } evstep_engine;
 
-typedef struct {
+typedef struct evstep_input {
     uint16_t system;
     bool stored;
     const rawfile_origin *origin;
@@ -1359,13 +1375,13 @@ typedef struct {
     const unsigned char *payload;
 } evstep_input;
 
-typedef struct {
+typedef struct evstep_area {
     unsigned char *bytes;
     uint32_t used;
     uint32_t cap;
 } evstep_area;
 
-typedef struct {
+typedef struct evstep_result {
     uint64_t next_seq;
     uint32_t start;
     uint32_t bytes;
@@ -1377,7 +1393,7 @@ typedef struct {
     uint64_t at_seq;
 } evstep_result;
 
-typedef struct {
+typedef struct evstep_call_args {
     uint16_t system;
     uint16_t instance;
     ev_head head;
@@ -1389,6 +1405,7 @@ evstep_rc evstep_run(const evstep_engine *engine, const evstep_input *input, evs
 evstep_rc evstep_call(const evstep_engine *engine, const evstep_call_args *call, evstep_area *area,
                       evstep_result *result);
 void evstep_fold(const evplan *plan, uint16_t system, const ev_head *head, const unsigned char *payload);
+uint32_t evstep_reservation(const evplan *plan, uint16_t system, uint16_t kind, bool routed);
 
 #endif
 ```
@@ -1587,6 +1604,20 @@ digest, `EV_REFUSED_SEAL_BROKEN`); the guard window after the step's last record
 state of the application except the fold's own selector bytes (one chained digest before and one after, the owned
 bytes left out of their instance's CRC, `EV_REFUSED_STATE_CHANGED`). The refusal names the instance whose fold
 ran, the kind folded and its `seq`. `evstep_fold` (recovery and replay's `fold_only`) does not check.
+
+**The carried state total (P757, ruling CK1).** `engine->carry` is optional (NULL: the engine before P757,
+exactly). With `check_states` and a carry whose `known` is set, the first guard of a step takes `carry->total` as
+the lifted sum of every state before its call instead of reading every state (the first of the step's full passes);
+every check after a call is the same pass over every state as before. At the end of every step that ran (`DONE` or
+`REFUSED`), `known` is set when the step was done with `check_states` and its last after pass held, and `total` is
+that pass's sum; otherwise `known` is false and `total` 0. A step that stops at an argument check, and
+`evstep_call`, neither read nor write the carry. So between two steps the states are compared with what the last
+guard read: a write into a state between steps, which before P757 became the next step's baseline, is refused at the
+next step's first guarded call (`EV_REFUSED_STATE_CHANGED`, naming that call's instance). The caller owns the carry
+and must set `known` false whenever states change outside `evstep_run`: after `evstep_fold`, `evplan_clear_states`
+or any other reset. A stale carry is refused at the next guarded call, never accepted (but by a 64-bit collision),
+so a missing clear is seen as a refusal of a clean step. `evreplay` holds one; the host does not (it keeps
+`check_states` off in production and needs no clear).
 
 On entry, with `check_states`, `evstep_run` and `evstep_call` require `[used, cap)` to be zero (`EVSTEP_ARG`,
 nothing written; checked last among the argument checks), so a non-zero byte after a call is that call's write.
@@ -2137,7 +2168,7 @@ typedef enum {
     EVREPLAY_DIFFERENT
 } evreplay_rc;
 
-typedef struct {
+typedef struct evreplay_config {
     const ev_application *application;
     ports_kfs_t files;
     core_str_t file_name;
@@ -2154,7 +2185,9 @@ typedef struct {
     bool fold_only;
 } evreplay_config;
 
-typedef struct {
+enum { EVREPLAY_PAGES = 256 };
+
+typedef struct evreplay_report {
     evreplay_rc result;
     evwire_report wiring;
     evlink_rc links;
@@ -2170,7 +2203,7 @@ typedef struct {
     uint32_t byte;
 } evreplay_report;
 
-typedef struct {
+typedef struct evreplay {
     evreplay_config config;
     evplan plan;
     rawfile file;
@@ -2186,6 +2219,8 @@ typedef struct {
     evreplay_report report;
     bool unrouted_step;
     uint8_t unrouted_reserved[7];
+    evstep_carry carry;
+    evstep_page pages[EVREPLAY_PAGES];
 } evreplay;
 
 size_t evreplay_memory_bytes(const evreplay_config *config);

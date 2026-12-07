@@ -30,6 +30,11 @@ typedef struct evstep_page {
     unsigned char copy[EVSTEP_PAGE_BYTES];
 } evstep_page;
 
+typedef struct evstep_carry {
+    uint64_t total;
+    bool known;
+} evstep_carry;
+
 typedef struct evstep_engine {
     const evplan *plan;
     void *scratch;
@@ -39,6 +44,7 @@ typedef struct evstep_engine {
     void *blob_context;
     evstep_page *pages;
     uint32_t page_count;
+    evstep_carry *carry;
 } evstep_engine;
 
 typedef struct evstep_input {

@@ -10,7 +10,8 @@ record, one `rt.step_refused` record is added and the caller is told to rebuild 
 record (`evstep_fold`, for recovery) and calls one handler alone (`evstep_call`, for the test bench).
 
 The module does no I/O, allocates nothing, has no writable data and keeps no state between calls: the same input
-against the same states gives the same bytes. `evstep.h` is a byte-for-byte copy of section 3.8 of
+against the same states gives the same bytes. The one value that outlives a step, the carried state total ("The
+carried state total", below), lives in the caller's `evstep_carry`. `evstep.h` is a byte-for-byte copy of section 3.8 of
 `plan/wave5/runtime.md`. Depends on `lib/rt/evplan`, `lib/rt/rawfile`, `lib/rt/evcat`, `lib/rt/evdecl` and
 `lib/rt/evcontract`.
 
@@ -371,6 +372,7 @@ restore, and checks that a refused area holds exactly the input and the refusal.
 | `tests/evstep_call_guard_test.c` | the same checks for `evstep_call`: its payload, the area before `used` (also resealed), a byte past the reservation in the window (named) and beyond it (not named, caught when the call ends), scratch, plan and another system's state, a non-zero byte past `used` on entry, and the cheats without the flag |
 | `tests/evstep_view_test.c` | scratch zeroed and sized before every call and only its declared bytes; no scratch for a module without one; the tail during the call only; the blob window for a named hash, NULL for another hash and without a window |
 | `tests/evstep_blob_test.c` | on a fixture system of its own with a blob function of two buffers used in turn, as the driver's: a third read overwrites nothing and is refused; a third window in one call refused naming the reader, with and without the flag, with a blob function of three buffers so no bytes could be wrong, and through `evstep_call`; an unnamed hash not counted and a missing blob counted; two windows holding their own bytes (checksums emitted after the second read); a window not outliving its call (a kept view answers NULL, the cascade's next handler has two of its own) |
+| `tests/evstep_carry_test.c` | (P757, ruling CK1) a done step leaves its states' total carried; a write into another system's state between two steps refused at the next step's first call (`EV_REFUSED_STATE_CHANGED`, the first handler's instance, the input's kind and `seq`), and the same write without a carry taken as the new baseline; a write into the own selector between steps refused; a fold outside a step refused when the carry is not cleared and done when it is; `kit_reset` clears the carry; a refused step and a step without `check_states` leave it unknown; a step stopped by an argument check keeps it; four steps in a row give the same bytes with and without a carry; `evstep_call` neither reads nor writes it |
 | `tests/evstep_call_test.c` | `evstep_call` (no cascade, no folds, numbering, refusal discards outputs, checks, argument results) and `evstep_fold` |
 | `tests/evstep_digest_test.c` | on the fixture `tests/flip.c` (two systems, three states of 21, 21 and 13 bytes at odd addresses, a fold owning bytes 3 to 9 of the first): every bit of every state changed by a handler and by a fold refused through the real guard; every value of sampled bytes (first, last, tail, around the owned bytes); swapped and moved words; changes that cancel in a sum or an XOR; a change of the length alone; a change keeping the low 32 bits of the states digest; the fold's own bytes and an unchanged state accepted (section "The state digest") |
 | `tests/evstep_digest_fuzz.c` | the word digest, whole and as two chained regions, against CRC-32C on random multi-word changes, swaps, moves, compensated sums, top- and low-byte changes, any length to 512 bytes at any of 8 alignments: no change the CRC finds is missed, and no change inside one word; the same for the digest without a fuzzed owned span (compared with the CRC of the bytes with the span zeroed; a change inside the span alone never found), the word sum against its terms one by one at a fuzzed first position, and the composition `S_kept + T(O) = S_full` with `T(O)` read alone |
@@ -382,7 +384,7 @@ restore, and checks that a refused area holds exactly the input and the refusal.
 | `tests/evstep_lift_fuzz.c` | (P752) the differential fuzz: on the small `bulk` layout with fuzzed bytes scattered over the states, sequences of up to 24 guards through the real guard functions (a handler guard, or a fold guard owning 1 to 40 bytes or to the end of a state; a write between guards, during one, or during one and undone during the next, into any byte of any state, the last byte included), each compared with the old guard (the merged `states_before` and `states_hold` over the old sum, written out in the target): the same refusal or none after every guard; (P752b) with no buffer, 3 pages or 8 in the kit and a stored sum, seal or copy byte spoiled during a guard (a spoiled copy byte that the guard's pass did not refresh is put back), the checks of "Page copies of the state pass"; the plan digest and the moved one equal the reference chain of the four table digests, also with no instances in use; and after every guard each state's lifted sum, and its lifted tally's kept and owned terms with the guard's owned span, equal the old ones less those of zeros |
 | `tests/evstep_plan_test.c` | (P752b) the plan digest equals the chain of its four table digests written from P716's definition; a view moved by the engine (tail, tail bytes, slot count), for every instance of the system, leaves the moved digest equal to the full one; a write next to a view leaves the moved digest as it was and the full digest differs; without instances the digest chains a zero and is never moved |
 | `tests/evstep_cache_test.c` | (P752b, ruling CF) the cached sum equals the lifted sum at seven first positions (on and off the grid, near 2^64) and six lengths, twice, on dense and zero memory; pages sit on the grid of their position; a page one past a full cache is summed as without it and a write there is found, a write into a stored page after that too; a write into a stored sum or seal, a copy byte or a tag gives the right sum and refreshes the entry; tags moved onto an equal page at another position are recomputed; through the guard on the bulk layout: the same refusals with and without the buffer (NULL pages too), a write into a stored sum or copy during a call changes no outcome, and the named gap (a state byte and its copy written alike) passes where the state write alone is refused |
-| `tests/evstep_input_fuzz.c` | generated inputs and scripted handler behaviours, the cheats of the memory checks included (a change of the handled record with and without a reseal, a byte past the reservation, past the budget or beyond the guard window, a byte past the declared scratch, a write into the plan, a state of another system, and a fold armed to write another state, a record, the plan or the window): the area is a valid run of sealed records or exactly the input plus a refusal; with the flag on no step in which a cheat wrote completes, and (P716) no scripted step in which no cheat wrote is refused `EV_REFUSED_STATE_CHANGED` or `EV_REFUSED_SEAL_BROKEN`; the plan and its tables are unchanged after every step without a cheat; guards around the area, the scratch and the states hold; two runs from the same state give the same bytes; folds of fuzzed payloads stay in bounds; and (P716) sequences of up to 24 guards driven through the guard functions on the lab's states, over a fuzzed step region of up to 3,192 bytes and an `evstep_call` payload of up to 64 (a handler guard, or a fold guard owning a fuzzed span of 1 to 40 bytes or to the end of a state; one write between guards or during one, into a state, the last byte of a plan region, the step's bytes or the payload): a state write during a guard outside its span, or between two guards once one has passed, is refused `EV_REFUSED_STATE_CHANGED`, a plan write during a fold guard `EV_REFUSED_STATE_CHANGED`, a write into the step's bytes or the payload during a guard `EV_REFUSED_SEAL_BROKEN`, and nothing else is refused; (P710f, `tests/routed_model.c`) three routed inputs on the `relay` fixture (an empty kind, or an order with a fuzzed tail of 0 to 200 bytes, 0 to 5 outputs of 0 to 17 words, a write into its copy, a write and a reseal, a read past it, with and without the flag) run once by `evstep_run` and once by reference, over stale bytes where the running form's padding falls: the results are the same, each stored step is the 72-byte reference written from its definition followed byte for byte by the format 1 step's bytes after its input record, a write into the copy is refused `EV_REFUSED_SEAL_BROKEN` naming the instance with the flag and no instance without, and the area past `used` and the guards hold; a driver input's step is the same bytes in both forms; an empty input on a system whose bench step is 148 bytes is `EVSTEP_NO_ROOM` by reference, the area untouched |
+| `tests/evstep_input_fuzz.c` | generated inputs and scripted handler behaviours, the cheats of the memory checks included (a change of the handled record with and without a reseal, a byte past the reservation, past the budget or beyond the guard window, a byte past the declared scratch, a write into the plan, a state of another system, and a fold armed to write another state, a record, the plan or the window): the area is a valid run of sealed records or exactly the input plus a refusal; with the flag on no step in which a cheat wrote completes, and (P716) no scripted step in which no cheat wrote is refused `EV_REFUSED_STATE_CHANGED` or `EV_REFUSED_SEAL_BROKEN`; the plan and its tables are unchanged after every step without a cheat; guards around the area, the scratch and the states hold; two runs from the same state give the same bytes; folds of fuzzed payloads stay in bounds; and (P716) sequences of up to 24 guards driven through the guard functions on the lab's states, over a fuzzed step region of up to 3,192 bytes and an `evstep_call` payload of up to 64 (a handler guard, or a fold guard owning a fuzzed span of 1 to 40 bytes or to the end of a state; one write between guards or during one, into a state, the last byte of a plan region, the step's bytes or the payload): a state write during a guard outside its span, or between two guards once one has passed, is refused `EV_REFUSED_STATE_CHANGED`, a plan write during a fold guard `EV_REFUSED_STATE_CHANGED`, a write into the step's bytes or the payload during a guard `EV_REFUSED_SEAL_BROKEN`, and nothing else is refused; (P710f, `tests/routed_model.c`) three routed inputs on the `relay` fixture (an empty kind, or an order with a fuzzed tail of 0 to 200 bytes, 0 to 5 outputs of 0 to 17 words, a write into its copy, a write and a reseal, a read past it, with and without the flag) run once by `evstep_run` and once by reference, over stale bytes where the running form's padding falls: the results are the same, each stored step is the 72-byte reference written from its definition followed byte for byte by the format 1 step's bytes after its input record, a write into the copy is refused `EV_REFUSED_SEAL_BROKEN` naming the instance with the flag and no instance without, and the area past `used` and the guards hold; a driver input's step is the same bytes in both forms; an empty input on a system whose bench step is 148 bytes is `EVSTEP_NO_ROOM` by reference, the area untouched; (P757) every case runs a third time without a carry and must give the same results and bytes as with it, unless the case writes between steps: then a counter of another system's state is raised before steps 2 and 3, and a following step whose kind has a handler or fold, run with `check_states` while the carry is known, must not be done; the second step may run without `check_states`; after a step that ran, a known carry means the step was done with the check |
 | `tests/evstep_routed_test.c` | (P710f) on `tests/relay.c` (system `relay`, into which `source` routes an empty kind and an order with a text tail of up to 200 bytes; one module that emits up to four `hold.out` records of up to 16 words, writes into its input, reseals it, or copies the bytes past its payload into an output): handlers and folds get `start + 64` in the area; every stored step by reference is the reference and the format 1 step's outputs, the freed bytes zero (tails 0, 1, 7, 8, 9, 100, 200; 0, 2, 4 outputs; both flags); a write into the copy refused as a broken seal with and without the flag, a resealed one with the flag (and not seen live without it); a read past the copy sees its padding, then the first output as reserved; a refused routed step is the reference and the refusal; an empty input's outputs 8 bytes higher, inside its reservation, its padding zero over stale bytes; the reservations 1,128 and 536 and a step at exactly them in both forms; the origin's CRC in the reference, refused or not; an empty input on a bench step of 148 bytes is `EVSTEP_NO_ROOM` by reference (its 72-byte running form and a refusal do not fit) and `EV_REFUSED_OVER_BUDGET` in format 1 |
 
 ## The state digest (P702)
@@ -829,6 +831,79 @@ page is not zero equals its copy; on a buffer of three equal pages at a fuzzed g
 home slots on the grid, zero pages are never stored, a page summed at another position takes the next slot, and
 tags moved onto an equal page at another position are recomputed; every stored entry is on the grid, not zero, and
 its sum and seal are those of its copy.
+
+## The carried state total (P757, ruling CK1)
+
+**What it is.** `evstep_engine.carry` (an `evstep_carry`: `total`, `known`) is optional; NULL is the engine before
+P757 exactly. With `check_states` and `carry->known`, `evstep_run` takes `carry->total` as the lifted sum of every
+state before its first guard (`evstep_carry_take`, `src/evstep_carry.c`, called when the input is written), so the
+step's first guard does not read every state; that was the first of a step's full passes ("Reuse", above: "the
+first guard of a step reads every state"), 19% of the passes of a verifying replay (W1: 4,501 of 23,428; the club
+with Money: 1,124 of 5,985). When a step that ran ends (`DONE` or `REFUSED`), `evstep_carry_keep` sets `known` when
+no refusal came and the step's last after pass held (`guard.total_known`; never without `check_states`, whose steps
+take no carry and run no guard), and `total` to that pass's sum; otherwise `known` false and `total` 0. A step that
+stops at an argument check writes nothing and leaves the carry as it was (no state changed); `evstep_call` neither
+reads nor writes it.
+
+**Why no check is weaker.** Every after pass of every handler call and fold is the same full pass over every state
+as before, compared at the same point with the same refusal. Only the before value of a step's first guard changes:
+from a fresh read of every state to the sum the previous step's last after pass read. The two are equal unless a
+state changed between the steps; then today's engine took the changed state as the new baseline (nothing between
+steps was checked), and the carrying engine refuses the next step's first guarded call `EV_REFUSED_STATE_CHANGED`,
+naming that call's instance. So the guard is stricter, never weaker. A stale carry (a caller that changed states and
+did not clear it) can only make a clean step refused, never a changed state accepted, but by a 64-bit collision of
+the lifted sums.
+
+**Who clears it.** The caller owns the carry and sets `known` false whenever states change outside `evstep_run`:
+
+| Holder | Path that changes states outside a step | Clear | Test that fails without it |
+|---|---|---|---|
+| `lib/rt/evreplay` (`evreplay.carry`) | every fold outside a step (`fold_record`: the imported range, the records of removed routes, the refold after a refused step) | `fold_record` sets `known` false | `evreplay_carry/steps_after_an_imported_range_replay_same`, `a_step_after_a_removed_routes_record_replays_same` |
+| `lib/rt/evreplay` | `evreplay_run` builds the plan and resets every state | `memset` of the handle at the start of the run | `evreplay_carry/a_second_replay_in_the_same_handle_starts_without_a_carry` |
+| `lib/rt/evreplay` | the refold after a refused step | none needed: the refused step left `known` false (engine) | `evreplay_carry/steps_after_a_refused_step_and_its_refold_replay_same`, `evstep_carry/a_refused_step_leaves_the_carry_unknown` |
+| this package's kit (`lab_kit.carry`, `tests/kit.c`) | `kit_reset` (`evplan_clear_states`) | `kit_reset` zeroes the carry | `evstep_carry/a_reset_between_steps_clears_the_carry` |
+| a test that folds between steps | `evstep_fold` | the test sets `known` false | `evstep_carry/a_fold_between_steps_with_the_carry_cleared_is_done` |
+
+No other caller sets a carry, so no other path can leave one stale: the host (`lib/rt/evhost`, and the club's root
+through it) keeps `check_states` off in production and gives none, as it gives no page buffer (ruling CF3); the
+bench kit (`lib/rt/evtest`), `evhost_same_test`, the replay tests' host and the `bulk`, `flip` and `relay` fixtures
+give none. A caller that adds one adds the clears of its own fold and reset paths with it.
+
+MEASURE_TABLE
+
+MUTANT_TABLE
+
+## Studied, not taken (P757, ruling CK3)
+
+**Kernel write tracking.** Instead of reading every state after every call, ask the kernel which state pages were
+written since the last guard: userfaultfd write-protect in its asynchronous mode (`UFFD_FEATURE_WP_ASYNC`, no
+signals) and the `PAGEMAP_SCAN` ioctl, which reports the written pages and protects them again in one call (Linux
+6.7 or later; unprivileged with `UFFD_USER_MODE_ONLY`). Measured on this machine with a 16 MB anonymous region
+(`ctypes`, `/data/simple-cache/P757/py/pmscan.py`): one scan and re-protect 5.2 us with no page written, 7.2 us with
+4, 14.5 us with 40; a first write into a protected page about 0.9 us. A full pass over the club's 16.3 MB of states
+costs about 190 us (1.15 s for 5,985 passes), so the passes would cost about a twenty-fifth; the estimate for the
+club's verifying replay was 1.15 s to 0.2 to 0.3 s, not measured in the engine. Refused for wave 5: it replaces a
+proof made by reading every byte with the kernel's page bits, so the kernel joins the trusted base; it adds a gap
+(state contents changed without a store, such as `madvise(MADV_DONTNEED)` or a remapping, are not reported as
+written); the pure engine would need a driver behind a callback and a changed `evstep.h`; and it fails where the
+system call is refused (Docker's default seccomp profile blocks userfaultfd; other systems and wasm have none), where
+a full pass would have to stand in.
+
+**`mprotect` of the states during each call.** Measured the same way: a protect and unprotect pair over 4 MB costs
+100 us, over 16 MB 388 us, over 24 MB 584 us (about 24 ns a page), against about 190 us for the full pass it would
+replace: slower, before P752's other objections (states sharing pages with other globals, signal handling, ASan).
+
+**Other changes to the pass (ruling CK2).** The 83 to 85% of a verifying replay that `perf` shows in `memcmp` is the
+zero test of state pages and of the step area, not the comparison with page copies: by instructions 98.9% of
+`memcmp` is `evstep_zero` (callgrind, `small.raw`) and the copy comparison 1.1%. Per record the club with Money
+zero-tests 58.8 MB of states and 5.8 MB of area and compares 0.55 MB with copies; W1 9.0 MB, 4.1 MB and 0.96 MB. Not
+taken: an OR loop over words for the zero test (5 to 7% faster in release, 5.5 times slower in san, where ASan
+checks every load: 12.9 s against 2.3 s for the club); a zero test as `memcmp` of the bytes with themselves shifted
+by one (3% slower); comparing the first 64 bytes of a copy first (hits are 99.5% of comparisons and need the whole
+page; of the misses 9% differ in the first 64 bytes); a hash before the full comparison (it reads the page as well,
+and is not exact without the comparison); 1,024 cache pages instead of 256 (1% on W1, where 6% of non-zero page sums
+found no slot; none on the club); skipping the step area's entry check when the last step's end check passed (4 to
+8%, but it drops ruling CF1's check of the caller between steps).
 
 ## The running form and the reference (P710f, format2.md 2.1, rulings BX1 and BY)
 

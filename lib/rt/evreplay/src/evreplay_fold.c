@@ -4,8 +4,9 @@
 
 #include "lib/rt/evreplay/src/evreplay_internal.h"
 
-static void fold_record(const evreplay *replay, uint16_t system, const rawfile_record *record) {
+static void fold_record(evreplay *replay, uint16_t system, const rawfile_record *record) {
     ev_head head = record->head;
+    replay->carry.known = false;
     evstep_fold(&replay->plan, system, &head, record->payload);
 }
 

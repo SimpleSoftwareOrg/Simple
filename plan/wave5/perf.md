@@ -32,6 +32,20 @@ call into frame (16), RECEIVED origin (16), event head (32), fixed part, tail, p
 COMMIT (40); a call runs from its `http.received` through every step its records caused in another system, plus
 its `http.closed` (which phase 3's M3 left out: 104 bytes a call, the only difference to M3's figures).
 
+**Pin a timed run to a core of an idle CCD (P757, ruling CK4).** The machine (Ryzen 9 7950X) has two CCDs, each
+with its own 32 MB L3: CPUs `0-7,16-23` and `8-15,24-31` (`/sys/devices/system/cpu/cpu<N>/cache/index3/shared_cpu_list`;
+CPU `N` and `N + 16` are the two threads of one core). A verifying replay reads its states again after every call,
+so its working set (about 22 MB for the club with Money: 16.3 MB of states, the 4 MB step area, the page cache) lives
+in L3, and another program on the same CCD pushes it out. Measured (P757, the club with Money, `phase3_new replay
+small.raw verify 1`, one binary): 2.12 to 2.39 s and 56M to 62M cache misses (`perf stat -e cache-misses`) on CPU 12
+while CPUs 27, 29 and 31 of that CCD were busy, against 1.15 to 1.39 s and 31M to 35M on CPU 3 of the idle CCD; the
+order of runs in a process changed nothing (fold-only first: 1.31 to 1.58 s, against 1.30 to 1.46 s). The 2.1 to
+4.0 s that T650c saw is of this kind. So, before timing: read each CPU's idle ticks twice, a few seconds apart
+(`awk '/^cpu[0-9]/{print $1, $5}' /proc/stat`), pick the CCD whose CPUs all gained idle ticks, and a core of it whose
+other thread is idle too; run with `taskset -c <that CPU>`, alternate the builds compared, take the median of at
+least three runs, and write the CPU and the load beside the figures. A figure taken while a neighbour on the same
+CCD was busy is not compared with one taken without.
+
 ## 1. The headline figures, measured again
 
 | Figure | Old server | Phase 3 (T609a) | Now (P701) | Source |

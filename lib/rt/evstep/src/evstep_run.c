@@ -97,6 +97,7 @@ static bool start_input(evstep_work *work, const evstep_input *input) {
     work->end = work->start + size;
     work->next_seq = input->head.seq + 1u;
     work->records = 1;
+    evstep_carry_take(work);
     return size != 0;
 }
 
@@ -106,9 +107,10 @@ static void end_step(evstep_work *work, const evstep_input *input) {
     }
     if (work->fault.reason != EV_REFUSED_NONE) {
         evstep_refusal_record(work, input);
-        return;
+    } else if (work->by_reference && work->running > 0) {
+        evstep_compact(work, input);
     }
-    if (work->by_reference && work->running > 0) evstep_compact(work, input);
+    evstep_carry_keep(work);
 }
 
 static evstep_rc run_step(const run_call *call) {

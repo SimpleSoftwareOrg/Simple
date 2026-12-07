@@ -83,6 +83,7 @@ typedef struct evreplay {
     evreplay_report report;
     bool unrouted_step;
     uint8_t unrouted_reserved[7];
+    evstep_carry carry;
     evstep_page pages[EVREPLAY_PAGES];
 } evreplay;
 

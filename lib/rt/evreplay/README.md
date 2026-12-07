@@ -49,6 +49,11 @@ It does not prove:
 - `unrouted_step`: the records that follow belong to the step of a removed route and are folded, not re-run; cleared
   by any record that does not continue that step and by the end of the group.
 - `unrouted_reserved`: padding, zero.
+- `carry` (P757, ruling CK1): the lifted sum of every state that the last re-run step's last guard read, given to
+  `evstep_run` as `engine.carry` so the next step's first guard does not read every state again (`lib/rt/evstep`
+  README, "The carried state total"). Every fold outside a step (`fold_record`: the imported range, records of
+  removed routes, the refold after a refused step) sets `carry.known` false; the engine leaves it false after a
+  refused step. `tests/evreplay_carry_test.c` replays files where steps follow each of these and pins `SAME`.
 
 All are zero when `evreplay_run` starts, whatever the handle held before.
 

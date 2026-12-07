@@ -44,6 +44,7 @@ typedef struct lab_kit {
     _Alignas(8) unsigned char scratch[KIT_GUARD_BYTES + KIT_SCRATCH_BYTES + KIT_GUARD_BYTES];
     _Alignas(8) unsigned char payload[KIT_INPUT_BYTES];
     evstep_page pages[KIT_PAGES];
+    evstep_carry carry;
 } lab_kit;
 
 typedef struct kit_walk {
