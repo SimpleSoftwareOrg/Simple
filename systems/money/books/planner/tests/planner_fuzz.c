@@ -128,6 +128,7 @@ static void model_unmatch_op(fuzz_cursor *cursor) {
 
 static void model_op(fuzz_cursor *cursor) {
     uint8_t pick = planner_fuzz_byte(cursor) % MODEL_OPS;
+    direct_call_edges(planner_fuzz_byte(cursor));
     if (pick <= 1u) model_line_op(cursor);
     if (pick == 2u) model_close_op(cursor);
     if (pick == 3u) model_match_op(cursor);

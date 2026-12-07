@@ -75,6 +75,7 @@ bool scene_open(void) {
                         .tables = {kinds, SCENE_KINDS, refs, SCENE_REFS, instances, SCENE_INSTANCES}};
     if (!opened) built = evplan_build(&plan, &args, &report);
     opened = built == EVPLAN_OK;
+    direct_call_edges(0);
     scene_reset();
     return opened;
 }

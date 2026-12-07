@@ -27,10 +27,8 @@ static bool planner_reads_whole(const planner_run *run) {
 
 static void planner_closed_fill(planner_run *run) {
     recon_closed *closed = &run->scratch->closed;
-    uint32_t count;
     recon_closed_clear(closed);
-    count = monthend_closed_months(run->months, closed->month_day, RECON_CLOSED_CAP);
-    closed->count = count < RECON_CLOSED_CAP ? count : RECON_CLOSED_CAP;
+    closed->count = monthend_closed_months(run->months, closed->month_day, RECON_CLOSED_CAP);
 }
 
 static int64_t planner_seconds_of(const ev_head *head) {
@@ -69,7 +67,6 @@ books_answered planner_answer_of(const call_request *call, uint8_t outcome) {
 void planner_answer(planner_run *run, const books_answered *answered, uint32_t tail_bytes) {
     core_str_t text = {run->scratch->text, tail_bytes};
     books_answered sent = *answered;
-    if (tail_bytes > BOOKS_ANSWERED_TEXT_MAX) text.len = BOOKS_ANSWERED_TEXT_MAX;
     sent.text_bytes = (uint16_t)text.len;
     (void)planner_put_answered_match(run->out, &sent, text);
 }

@@ -7,9 +7,22 @@ enum { CALLS_BYTES = 1024 };
 static _Alignas(8) unsigned char request[CALLS_BYTES];
 
 static uint32_t calls_person = SCENE_PERSON;
+static uint8_t calls_edges;
 
 void direct_person(uint32_t person) {
     calls_person = person;
+}
+
+void direct_call_edges(uint8_t edges) {
+    calls_edges = edges;
+}
+
+static void calls_edge(call_request *call) {
+    if ((calls_edges & 1u) != 0u) call->ticket.tool = 159;
+    if ((calls_edges & 2u) != 0u) call->ticket.caller = 3;
+    if ((calls_edges & 4u) != 0u) call->args_bytes = 65472;
+    if ((calls_edges & 8u) != 0u) call->address.system = (calls_edges & 16u) != 0u ? 16u : 1u;
+    if ((calls_edges & 32u) != 0u) call->address.slot = (calls_edges & 64u) != 0u ? 5u : 1u;
 }
 
 call_request direct_call(void) {
@@ -22,6 +35,7 @@ call_request direct_call(void) {
     call.starts = 3;
     call.address.system = SCENE_SYSTEM;
     call.address.slot = SCENE_SLOT;
+    calls_edge(&call);
     return call;
 }
 

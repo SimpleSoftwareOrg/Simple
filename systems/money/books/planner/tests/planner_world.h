@@ -76,6 +76,7 @@ bool scene_match_world(void);
 void direct_time(int64_t time_us);
 void direct_drop_reads(bool dropped);
 void direct_person(uint32_t person);
+void direct_call_edges(uint8_t edges);
 bool direct_handle(uint16_t kind, const void *payload, uint32_t bytes);
 uint32_t direct_count(uint16_t kind);
 uint32_t direct_total(void);
