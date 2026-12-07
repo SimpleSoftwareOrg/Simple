@@ -24,7 +24,7 @@ uint32_t monthend_classes_stored(const monthend_months *months) {
 uint32_t monthend_month_at(const monthend_months *months, int32_t month_day) {
     uint32_t low = 0, high = monthend_months_stored(months);
     while (low < high) {
-        uint32_t middle = low + (high - low) / 2u;
+        uint32_t middle = low + ((high - low) >> 1);
         if (months->months[middle].month_day < month_day) {
             low = middle + 1u;
         } else {
@@ -37,7 +37,7 @@ uint32_t monthend_month_at(const monthend_months *months, int32_t month_day) {
 uint32_t monthend_class_at(const monthend_months *months, const char *eik) {
     uint32_t low = 0, high = monthend_classes_stored(months);
     while (low < high) {
-        uint32_t middle = low + (high - low) / 2u;
+        uint32_t middle = low + ((high - low) >> 1);
         if (memcmp(months->classes[middle].eik, eik, MONTHEND_EIK_BYTES) < 0) {
             low = middle + 1u;
         } else {

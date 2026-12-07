@@ -221,6 +221,22 @@ static void t_the_key_skips_club_numbers_already_on_the_pos(ctest_t *test) {
     CHECK_EQ_U64(test, bench_menu()->next_key, 10);
 }
 
+static void t_the_key_skips_taken_club_numbers_of_two_digits(ctest_t *test) {
+    static const char *const taken[] = {"CLUB-7", "CLUB-8", "CLUB-9", "CLUB-10"};
+    pos_request_add add = changes_bench_add("Боза", 300, BENCH_SOFT);
+    uint32_t previous = BENCH_MOJITO;
+    CHECK(test, bench_open_menu());
+    for (uint32_t place = 0; place < sizeof taken / sizeof taken[0]; place++) {
+        pos_put_item item = changes_bench_item(60u + place, previous, 100, BENCH_SOFT);
+        changes_bench_copy(item.inv, sizeof item.inv, taken[place]);
+        CHECK(test, changes_bench_put_item(&item) == EVTEST_OK);
+        previous = 60u + place;
+    }
+    CHECK_EQ_U64(test, bench_request_add(&add), 2);
+    CHECK_EQ_U64(test, change_set_fact()->key, 11);
+    CHECK(test, bench_inv_is(11, "CLUB-11"));
+}
+
 static void t_a_cut_club_number_does_not_take_a_key(ctest_t *test) {
     pos_put_item cut = changes_bench_item(50, BENCH_MOJITO, 100, BENCH_SOFT);
     pos_request_add add = changes_bench_add("Боза", 300, BENCH_SOFT);
@@ -248,4 +264,5 @@ CTEST_SUITE("changes_add",
     {"a_waiting_add_blocks_a_second_add_with_its_name", t_a_waiting_add_blocks_a_second_add_with_its_name},
     {"a_retired_item_does_not_block_its_name", t_a_retired_item_does_not_block_its_name},
     {"the_key_skips_club_numbers_already_on_the_pos", t_the_key_skips_club_numbers_already_on_the_pos},
+    {"the_key_skips_taken_club_numbers_of_two_digits", t_the_key_skips_taken_club_numbers_of_two_digits},
     {"a_cut_club_number_does_not_take_a_key", t_a_cut_club_number_does_not_take_a_key})

@@ -6,6 +6,8 @@
 #include "lib/view/argtext/argtext.h"
 #include "systems/money/invoices/invoices_ask/src/invoices_ask_glue.h"
 
+enum { INVOICES_ASK_READING_SUPPLIER, INVOICES_ASK_READING_NUMBER, INVOICES_ASK_READING_VAT_NO, INVOICES_ASK_READING_NOTE };
+
 enum { INVOICES_ASK_READING_KEYS = 22, INVOICES_ASK_OUTCOMES = 4, INVOICES_ASK_EXTRACTORS = 2, INVOICES_ASK_TEXTS = 4 };
 
 typedef struct invoices_ask_reading_query {
@@ -96,12 +98,12 @@ static void invoices_ask_extractors_of(const invoices_ask_run *run, invoices_ask
 }
 
 static void invoices_ask_reading_values(const invoices_ask_values *values, invoices_submit_reading *request) {
-    request->issued_day = values->days[0];
-    request->tax_day = values->days[1];
-    request->due_day = values->days[2];
-    request->net_cents = values->cents[0];
-    request->vat_cents = values->cents[1];
-    request->gross_cents = values->cents[2];
+    request->issued_day = values->days[INVOICES_ASK_DAY_ISSUED];
+    request->tax_day = values->days[INVOICES_ASK_DAY_TAX];
+    request->due_day = values->days[INVOICES_ASK_DAY_DUE];
+    request->net_cents = values->cents[INVOICES_ASK_CENTS_NET];
+    request->vat_cents = values->cents[INVOICES_ASK_CENTS_VAT];
+    request->gross_cents = values->cents[INVOICES_ASK_CENTS_GROSS];
     request->currency = values->currency;
     request->review = values->review;
     request->method = values->method;
@@ -117,10 +119,12 @@ static void invoices_ask_send_reading(const invoices_ask_run *run, const invoice
     core_str_t parts[INVOICES_ASK_TEXTS] = {values->words[INVOICES_FIELD_SUPPLIER - 1], values->words[INVOICES_FIELD_NUMBER - 1],
                                             values->words[INVOICES_FIELD_VAT_NO - 1], query->reason};
     invoices_submit_reading request = {.call = *run->call, .invoice = query->invoice, .outcome = query->outcome,
-                                       .kind = values->kind, .supplier_len = (uint16_t)parts[0].len,
-                                       .number_len = (uint16_t)parts[1].len, .vat_no_len = (uint16_t)parts[2].len,
-                                       .note_len = (uint16_t)parts[3].len};
-    uint32_t tail_bytes = (uint32_t)(parts[0].len + parts[1].len + parts[2].len + parts[3].len);
+                                       .kind = values->kind, .supplier_len = (uint16_t)parts[INVOICES_ASK_READING_SUPPLIER].len,
+                                       .number_len = (uint16_t)parts[INVOICES_ASK_READING_NUMBER].len,
+                                       .vat_no_len = (uint16_t)parts[INVOICES_ASK_READING_VAT_NO].len,
+                                       .note_len = (uint16_t)parts[INVOICES_ASK_READING_NOTE].len};
+    uint32_t tail_bytes = (uint32_t)(parts[INVOICES_ASK_READING_SUPPLIER].len + parts[INVOICES_ASK_READING_NUMBER].len +
+                                     parts[INVOICES_ASK_READING_VAT_NO].len + parts[INVOICES_ASK_READING_NOTE].len);
     invoices_ask_reading_values(values, &request);
     if (query->outcome == INVOICES_READ && request.kind == 0u) request.kind = INVOICES_KIND_INVOICE;
     invoices_ask_commit(run->out, invoices_ask_emit_invoices_submit_reading(run->out, &request, tail_bytes), parts,

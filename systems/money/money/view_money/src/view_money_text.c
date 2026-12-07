@@ -8,7 +8,12 @@ enum {
     SECONDS_PER_DAY = 86400,
     LAST_DAY = 84005,
     SCALE_LIMIT_BITS = 53,
-    WEEKDAY_SHORT = 3
+    WEEKDAY_SHORT = 3,
+    DAYS_PER_WEEK = 7,
+    PERCENT = 100,
+    TENTHS_PER_PERCENT = 10,
+    TENTHS_PER_WHOLE = PERCENT * TENTHS_PER_PERCENT,
+    HALVES_PER_WHOLE = 2
 };
 
 static const char *const weekday_names[7] = {"Thursday", "Friday", "Saturday", "Sunday",
@@ -46,9 +51,9 @@ static uint64_t rounded_tenths(uint64_t part, uint64_t whole) {
     }
     quotient = part / whole;
     rest = part % whole;
-    if (quotient >= UINT64_MAX / 1000u - 1u) return UINT64_MAX / 100u;
-    tenths = quotient * 1000u + (rest * 1000u) / whole;
-    if (((rest * 1000u) % whole) * 2u >= whole) tenths++;
+    if (quotient >= UINT64_MAX / TENTHS_PER_WHOLE - 1u) return UINT64_MAX / PERCENT;
+    tenths = quotient * TENTHS_PER_WHOLE + (rest * TENTHS_PER_WHOLE) / whole;
+    if (((rest * TENTHS_PER_WHOLE) % whole) * HALVES_PER_WHOLE >= whole) tenths++;
     return tenths;
 }
 
@@ -60,9 +65,9 @@ void view_money_put_percent(rows *builder, int64_t difference, int64_t expected)
     }
     tenths = rounded_tenths(magnitude(difference), (uint64_t)expected);
     rows_literal(builder, difference < 0 ? "-" : "+");
-    rows_unsigned(builder, VIEW_MONEY_KEY_PERCENT, tenths / 10u);
+    rows_unsigned(builder, VIEW_MONEY_KEY_PERCENT, tenths / TENTHS_PER_PERCENT);
     rows_literal(builder, ".");
-    rows_unsigned(builder, VIEW_MONEY_KEY_PERCENT, tenths % 10u);
+    rows_unsigned(builder, VIEW_MONEY_KEY_PERCENT, tenths % TENTHS_PER_PERCENT);
     rows_literal(builder, "%");
 }
 
@@ -72,7 +77,7 @@ static int32_t clamped_day(int32_t night) {
 }
 
 void view_money_put_weekday(rows *builder, int32_t night, bool full_name) {
-    const char *name = weekday_names[(clamped_day(night) % 7 + 7) % 7];
+    const char *name = weekday_names[(clamped_day(night) % DAYS_PER_WEEK + DAYS_PER_WEEK) % DAYS_PER_WEEK];
     rows_text(builder, VIEW_MONEY_KEY_WEEKDAY, (core_str_t){name, full_name ? strlen(name) : WEEKDAY_SHORT});
 }
 

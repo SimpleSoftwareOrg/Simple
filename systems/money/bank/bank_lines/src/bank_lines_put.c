@@ -1,10 +1,11 @@
+#include <limits.h>
 #include <stdbool.h>
 #include <stdint.h>
 
 #include "lib/view/words/words.h"
 #include "systems/money/bank/bank_lines/bank_lines.h"
 
-enum { SECONDS_DAY = 86400, NUMBER_BYTES = 8 };
+enum { SECONDS_DAY = 86400, NUMBER_BYTES = sizeof(uint64_t), BYTE_BITS = CHAR_BIT };
 
 int64_t bank_lines_clamped_moment(int64_t utc) {
     int64_t last = (int64_t)BANK_LINES_LAST_DAY * SECONDS_DAY;
@@ -42,6 +43,6 @@ void bank_lines_put_account(rows *builder, const uint8_t account[BANK_LINES_ID_B
         words_put_uuid(builder, BANK_LINES_KEY_ID, account);
         return;
     }
-    for (size_t index = 0; index < NUMBER_BYTES; index++) number |= (uint64_t)account[index] << (8u * index);
+    for (size_t index = 0; index < NUMBER_BYTES; index++) number |= (uint64_t)account[index] << (BYTE_BITS * index);
     rows_unsigned(builder, BANK_LINES_KEY_ID, number);
 }

@@ -38,7 +38,7 @@ void bank_ask_wallet(const bank_ask_run *run) {
     args_rc from_given = ARGS_ABSENT;
     args_rc to_given = ARGS_ABSENT;
     answered.to_day = bank_ask_today_kept(run->today);
-    bank_ask_known(run, bank_ask_wallet_names, 3);
+    bank_ask_known(run, bank_ask_wallet_names, sizeof bank_ask_wallet_names / sizeof bank_ask_wallet_names[0]);
     (void)args_bool(run->reader, &bank_ask_archived_field, &archived);
     from_given = argday_day_2000(run->reader, &bank_ask_wallet_from_field, &answered.from_day);
     to_given = argday_day_2000(run->reader, &bank_ask_wallet_to_field, &answered.to_day);

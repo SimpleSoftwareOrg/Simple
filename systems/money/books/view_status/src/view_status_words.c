@@ -6,7 +6,7 @@ static const char *const view_status_objects[] = {"mark", "close", "reopen"};
 
 static void view_status_put_bad_field(rows *builder, const view_status_refusal *refusal) {
     rows_literal(builder, "the ");
-    rows_literal(builder, view_status_objects[refusal->object % 3u]);
+    rows_literal(builder, view_status_objects[refusal->object % (sizeof view_status_objects / sizeof view_status_objects[0])]);
     rows_literal(builder, " is not valid (a field outside its limits)");
 }
 

@@ -128,6 +128,7 @@ static void t_a_name_is_trimmed_text_of_one_to_fifty_six_bytes(ctest_t *test) {
         {POS_TOOL_UPDATE_PRODUCT, "{\"product_id\":17,\"name\":\"\"}", name_rule},
         {POS_TOOL_UPDATE_PRODUCT, "{\"product_id\":17,\"name\":\" \\t\\n \"}", name_rule},
         {POS_TOOL_UPDATE_PRODUCT, "{\"product_id\":17,\"name\":\"Gin\\u0001tonic\"}", name_rule},
+        {POS_TOOL_UPDATE_PRODUCT, "{\"product_id\":17,\"name\":\"Gin\\u001ftonic\"}", name_rule},
         {POS_TOOL_UPDATE_PRODUCT, "{\"product_id\":17,\"name\":\"Gin\\u007ftonic\"}", name_rule},
         {POS_TOOL_UPDATE_PRODUCT, "{\"product_id\":17,\"name\":\"Gin\\u0000\"}", name_rule},
         {POS_TOOL_UPDATE_PRODUCT,

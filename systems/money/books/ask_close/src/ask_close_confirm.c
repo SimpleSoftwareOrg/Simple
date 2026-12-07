@@ -102,7 +102,7 @@ void ask_close_confirm(const ask_close_run *run) {
     ask_close_wanted wanted;
     ask_close_month month;
     memset(&wanted, 0, sizeof wanted);
-    (void)ask_close_keys(run, names, 7);
+    (void)ask_close_keys(run, names, sizeof names / sizeof names[0]);
     ask_close_month_of(run, false, &month);
     ask_close_item(run, &wanted.request.item);
     ask_close_choices(run, &wanted);
@@ -129,7 +129,7 @@ void ask_close_class(const ask_close_run *run) {
     books_monthend_set_supplier_class request;
     core_str_t code = {NULL, 0};
     memset(&request, 0, sizeof request);
-    (void)ask_close_keys(run, names, 2);
+    (void)ask_close_keys(run, names, sizeof names / sizeof names[0]);
     (void)argcode_eik_checked(run->reader, &eik, &code);
     ask_close_class_of(run, &request.supplier_class);
     if (ask_close_settled(run)) return;

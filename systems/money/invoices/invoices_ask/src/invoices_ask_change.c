@@ -5,6 +5,8 @@
 #include "lib/view/argtext/argtext.h"
 #include "systems/money/invoices/invoices_ask/src/invoices_ask_glue.h"
 
+enum { INVOICES_ASK_CORRECT_SUPPLIER, INVOICES_ASK_CORRECT_NUMBER, INVOICES_ASK_CORRECT_VAT_NO };
+
 enum { INVOICES_ASK_CORRECT_KEYS = 17, INVOICES_ASK_LINK_KEYS = 3, INVOICES_ASK_MARK_KEYS = 2, INVOICES_ASK_CORRECT_TEXTS = 3 };
 
 static const char invoices_ask_invoice_required[] = "invoice_id: required.";
@@ -29,12 +31,12 @@ static const args_field invoices_ask_mark_reason_field = {
     .low = 1, .high = INVOICES_NOTE_MAX};
 
 static void invoices_ask_correct_values(const invoices_ask_values *values, invoices_correct *request) {
-    request->issued_day = values->days[0];
-    request->tax_day = values->days[1];
-    request->due_day = values->days[2];
-    request->net_cents = values->cents[0];
-    request->vat_cents = values->cents[1];
-    request->gross_cents = values->cents[2];
+    request->issued_day = values->days[INVOICES_ASK_DAY_ISSUED];
+    request->tax_day = values->days[INVOICES_ASK_DAY_TAX];
+    request->due_day = values->days[INVOICES_ASK_DAY_DUE];
+    request->net_cents = values->cents[INVOICES_ASK_CENTS_NET];
+    request->vat_cents = values->cents[INVOICES_ASK_CENTS_VAT];
+    request->gross_cents = values->cents[INVOICES_ASK_CENTS_GROSS];
     request->fields = values->given;
     request->currency = values->currency;
     request->kind = values->kind;
@@ -49,9 +51,11 @@ static void invoices_ask_send_correct(const invoices_ask_run *run, uint32_t invo
     core_str_t parts[INVOICES_ASK_CORRECT_TEXTS] = {values->words[INVOICES_FIELD_SUPPLIER - 1],
                                                     values->words[INVOICES_FIELD_NUMBER - 1],
                                                     values->words[INVOICES_FIELD_VAT_NO - 1]};
-    invoices_correct request = {.call = *run->call, .invoice = invoice, .supplier_len = (uint16_t)parts[0].len,
-                                .number_len = (uint16_t)parts[1].len, .vat_no_len = (uint16_t)parts[2].len};
-    uint32_t tail_bytes = (uint32_t)(parts[0].len + parts[1].len + parts[2].len);
+    invoices_correct request = {.call = *run->call, .invoice = invoice, .supplier_len = (uint16_t)parts[INVOICES_ASK_CORRECT_SUPPLIER].len,
+                                .number_len = (uint16_t)parts[INVOICES_ASK_CORRECT_NUMBER].len,
+                                .vat_no_len = (uint16_t)parts[INVOICES_ASK_CORRECT_VAT_NO].len};
+    uint32_t tail_bytes = (uint32_t)(parts[INVOICES_ASK_CORRECT_SUPPLIER].len + parts[INVOICES_ASK_CORRECT_NUMBER].len +
+                                     parts[INVOICES_ASK_CORRECT_VAT_NO].len);
     invoices_ask_correct_values(values, &request);
     invoices_ask_commit(run->out, invoices_ask_emit_invoices_correct(run->out, &request, tail_bytes), parts,
                         INVOICES_ASK_CORRECT_TEXTS);

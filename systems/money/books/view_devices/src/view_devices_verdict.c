@@ -3,15 +3,17 @@
 
 #include "systems/money/books/view_devices/src/view_devices_glue.h"
 
+enum { VIEW_DEVICES_REPORTED, VIEW_DEVICES_RECEIPTED, VIEW_DEVICES_DIFFERENCE };
+
 static void view_devices_put_compared(rows *builder, const char *figure, const int64_t *three) {
     rows_literal(builder, "  ");
     rows_literal(builder, figure);
     rows_literal(builder, ": reports ");
-    rows_cents(builder, VIEW_DEVICES_KEY_AMOUNT, three[0]);
+    rows_cents(builder, VIEW_DEVICES_KEY_AMOUNT, three[VIEW_DEVICES_REPORTED]);
     rows_literal(builder, ", receipts ");
-    rows_cents(builder, VIEW_DEVICES_KEY_AMOUNT, three[1]);
+    rows_cents(builder, VIEW_DEVICES_KEY_AMOUNT, three[VIEW_DEVICES_RECEIPTED]);
     rows_literal(builder, ", difference ");
-    rows_cents(builder, VIEW_DEVICES_KEY_AMOUNT, three[2]);
+    rows_cents(builder, VIEW_DEVICES_KEY_AMOUNT, three[VIEW_DEVICES_DIFFERENCE]);
     rows_literal(builder, "\n");
 }
 

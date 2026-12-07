@@ -96,6 +96,15 @@ static void t_the_nearly_full_warning_appears_under_a_tenth_free(ctest_t *test) 
     CHECK(test, strstr(books_text(&answered, &(bool){false}), "nearly full") == NULL);
 }
 
+static void t_the_warning_starts_one_byte_under_a_tenth_free(ctest_t *test) {
+    money_answered_cash_books answered = now_balance();
+    CHECK(test, books_story_imported());
+    books_ledger()->pool_used = LEDGER_SHARED_TEXT_POOL - 26215u;
+    CHECK(test, strstr(books_text(&answered, &(bool){false}), "nearly full") == NULL);
+    books_ledger()->pool_used = LEDGER_SHARED_TEXT_POOL - 26214u;
+    CHECK(test, strstr(books_text(&answered, &(bool){false}), "512 voids and 26214 bytes of text.\n") != NULL);
+}
+
 static void t_a_nearly_full_void_table_warns_too(ctest_t *test) {
     money_answered_cash_books answered = now_balance();
     CHECK(test, books_story_imported());
@@ -116,4 +125,5 @@ CTEST_SUITE("view_cash_books_balance",
             {"a_count_after_the_date_is_not_the_last_count", t_a_count_after_the_date_is_not_the_last_count},
             {"the_nearly_full_warning_appears_under_a_tenth_free",
              t_the_nearly_full_warning_appears_under_a_tenth_free},
-            {"a_nearly_full_void_table_warns_too", t_a_nearly_full_void_table_warns_too})
+            {"a_nearly_full_void_table_warns_too", t_a_nearly_full_void_table_warns_too},
+            {"the_warning_starts_one_byte_under_a_tenth_free", t_the_warning_starts_one_byte_under_a_tenth_free})

@@ -120,6 +120,22 @@ static void t_filters_select_entries_and_leave_out_counts(ctest_t *test) {
     CHECK_EQ_U64(test, views[3].entry, 9);
 }
 
+static void t_a_set_holds_values_up_to_thirty_one_only(ctest_t *test) {
+    money_ledger_shared_filter filter = ledger_scene_everything();
+    size_t matched = 0;
+    CHECK(test, seed());
+    filter.with_counts = 0;
+    book.entries[2].category = 31;
+    filter.categories = 1u << 31;
+    CHECK_EQ_U64(test, lines(&filter, 0, VIEWS, &matched), 1);
+    CHECK_EQ_U64(test, views[0].entry, 3);
+    book.entries[2].category = 32;
+    filter.categories = 1u;
+    CHECK_EQ_U64(test, lines(&filter, 0, VIEWS, &matched), 0);
+    filter.categories = 0;
+    CHECK_EQ_U64(test, lines(&filter, 0, VIEWS, &matched), 10);
+}
+
 static void t_bad_line_arguments_give_nothing(ctest_t *test) {
     money_ledger_shared_filter filter = ledger_scene_everything();
     money_ledger_shared_page page = {.skip = 0, .cap = VIEWS, .matched = 9};
@@ -299,6 +315,7 @@ CTEST_SUITE("ledger_select",
      t_lines_come_in_ledger_order_with_the_balance_after_each},
     {"lines_page_with_skip_cap_and_matched", t_lines_page_with_skip_cap_and_matched},
     {"filters_select_entries_and_leave_out_counts", t_filters_select_entries_and_leave_out_counts},
+    {"a_set_holds_values_up_to_thirty_one_only", t_a_set_holds_values_up_to_thirty_one_only},
     {"bad_line_arguments_give_nothing", t_bad_line_arguments_give_nothing},
     {"record_selectors_refuse_bad_input", t_record_selectors_refuse_bad_input},
     {"link_selectors_refuse_bad_input", t_link_selectors_refuse_bad_input},

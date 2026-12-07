@@ -1,6 +1,9 @@
+#include <limits.h>
 #include <string.h>
 
 #include "systems/money/shared/money_ledger_shared/src/money_ledger_shared_part.h"
+
+enum { SET_BITS = sizeof(uint32_t) * CHAR_BIT };
 
 typedef struct fill {
     money_ledger_shared_view *rows;
@@ -11,7 +14,7 @@ typedef struct fill {
 } fill;
 
 static bool in_set(uint32_t set, uint8_t value) {
-    return set == 0 || (value < 32u && (set & (1u << value)) != 0);
+    return set == 0 || (value < SET_BITS && (set & (1u << value)) != 0);
 }
 
 static bool entry_passes(const money_ledger_shared_record *record, const money_ledger_shared_filter *filter) {

@@ -1,3 +1,4 @@
+#include <limits.h>
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
@@ -6,7 +7,17 @@
 #include "lib/fmt/eutime/eutime.h"
 #include "systems/money/books/fiscal/src/fiscal_glue.h"
 
-enum { FISCAL_MONTH_TEXT = 7, FISCAL_MONTHS_A_YEAR = 12, FISCAL_DECIMAL = 10, FISCAL_HELD_EUR = 978, FISCAL_HELD_BGN = 975 };
+enum {
+    FISCAL_MONTH_TEXT = 7,
+    FISCAL_MONTHS_A_YEAR = 12,
+    FISCAL_DECIMAL = 10,
+    FISCAL_HELD_EUR = 978,
+    FISCAL_HELD_BGN = 975,
+    FISCAL_YEAR_DIGITS = 4,
+    FISCAL_MONTH_AT = FISCAL_YEAR_DIGITS + 1,
+    FISCAL_MONTH_DIGITS = 2,
+    FISCAL_CLOSED_WORD_BITS = sizeof(uint64_t) * CHAR_BIT
+};
 
 static uint32_t clamp(uint32_t count, uint32_t capacity) {
     return count < capacity ? count : capacity;
@@ -41,7 +52,7 @@ uint32_t fiscal_report_at(const fiscal_book *book, const books_fiscal_report_set
     uint32_t low = 0;
     uint32_t high = fiscal_reports_used(book);
     while (low < high) {
-        uint32_t middle = low + (high - low) / 2u;
+        uint32_t middle = low + ((high - low) >> 1);
         if (compare_keys(&book->reports[middle], key) < 0) {
             low = middle + 1u;
         } else {
@@ -163,7 +174,8 @@ int32_t fiscal_month_index(int32_t month_day) {
     int32_t index;
     if (!fiscal_month_ok(month_day)) return -1;
     if (eutime_month_to_text(month_day, text, sizeof text) != FISCAL_MONTH_TEXT) return -1;
-    index = (digits_of(text, 4) - FISCAL_FIRST_YEAR) * FISCAL_MONTHS_A_YEAR + digits_of(text + 5, 2) - 1;
+    index = (digits_of(text, FISCAL_YEAR_DIGITS) - FISCAL_FIRST_YEAR) * FISCAL_MONTHS_A_YEAR +
+            digits_of(text + FISCAL_MONTH_AT, FISCAL_MONTH_DIGITS) - 1;
     return index >= 0 && index < FISCAL_MONTHS ? index : -1;
 }
 
@@ -172,7 +184,7 @@ bool fiscal_month_closed(const fiscal_book *book, int32_t day) {
     if (book == NULL) return false;
     index = fiscal_month_index(eutime_month_first(day));
     if (index < 0) return false;
-    return (book->closed[(uint32_t)index / 64u] >> ((uint32_t)index % 64u) & 1u) != 0;
+    return (book->closed[(uint32_t)index / FISCAL_CLOSED_WORD_BITS] >> ((uint32_t)index % FISCAL_CLOSED_WORD_BITS) & 1u) != 0;
 }
 
 size_t fiscal_reports_held(const fiscal_book *book, const fiscal_key *key, const books_fiscal_report_set **held, size_t cap) {

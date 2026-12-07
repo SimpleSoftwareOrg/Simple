@@ -3,6 +3,8 @@
 
 #include "systems/money/money/view_cash_books/src/view_cash_books_glue.h"
 
+enum { CELL_DIRECTION, CELL_KIND, CELL_CATEGORY, CELL_AXES };
+
 typedef struct view_cash_books_tally {
     uint64_t matched;
     int64_t differences;
@@ -58,10 +60,10 @@ static void view_cash_books_put_flows(rows *builder, const money_ledger_shared_t
     rows_literal(builder, ".\n");
 }
 
-static void view_cash_books_put_cell(rows *builder, const money_ledger_shared_totals *totals, const uint8_t cell[3]) {
-    uint8_t direction = cell[0];
-    uint8_t kind = cell[1];
-    uint8_t category = cell[2];
+static void view_cash_books_put_cell(rows *builder, const money_ledger_shared_totals *totals, const uint8_t cell[CELL_AXES]) {
+    uint8_t direction = cell[CELL_DIRECTION];
+    uint8_t kind = cell[CELL_KIND];
+    uint8_t category = cell[CELL_CATEGORY];
     if (totals->entries[direction][kind][category] == 0) return;
     view_cash_books_put_direction(builder, direction);
     rows_literal(builder, " ");
@@ -78,7 +80,7 @@ static void view_cash_books_put_cell(rows *builder, const money_ledger_shared_to
 static void view_cash_books_put_kind_cells(rows *builder, const money_ledger_shared_totals *totals, uint8_t direction) {
     for (uint8_t kind = 1; kind < LEDGER_SHARED_KIND_SLOTS; kind++) {
         for (uint8_t category = 1; category < LEDGER_SHARED_CATEGORY_SLOTS; category++) {
-            const uint8_t cell[3] = {direction, kind, category};
+            const uint8_t cell[CELL_AXES] = {direction, kind, category};
             view_cash_books_put_cell(builder, totals, cell);
         }
     }

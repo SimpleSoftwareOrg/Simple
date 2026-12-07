@@ -60,7 +60,7 @@ size_t items_list(const items_menu *menu, const items_query *query, uint32_t *ke
 void items_insert_sorted(items_sorted *sorted, uint32_t slot) {
     size_t low = 0, high = sorted->count;
     while (low < high) {
-        size_t middle = low + (high - low) / 2u;
+        size_t middle = low + ((high - low) >> 1);
         if (sorted->order(sorted->menu, sorted->slots[middle], slot) < 0) {
             low = middle + 1u;
         } else {

@@ -22,6 +22,10 @@ enum {
     INVOICES_FIXED_ANSWERED_FILES = 56
 };
 
+enum { INVOICES_TEXT_SUPPLIER, INVOICES_TEXT_NUMBER, INVOICES_TEXT_VAT_NO };
+
+enum { INVOICES_TEXT_PATH, INVOICES_TEXT_DRIVE_ID, INVOICES_FILE_TEXTS };
+
 _Static_assert(sizeof(invoices_file_added) == INVOICES_FIXED_FILE_ADDED, "the fixed part of file_added");
 _Static_assert(sizeof(invoices_reading_set) == INVOICES_FIXED_READING_SET, "the fixed part of reading_set");
 _Static_assert(sizeof(invoices_corrected) == INVOICES_FIXED_CORRECTED, "the fixed part of corrected");

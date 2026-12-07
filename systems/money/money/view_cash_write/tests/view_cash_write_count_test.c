@@ -224,6 +224,20 @@ static void t_the_warning_starts_below_ten_percent_free(ctest_t *test) {
     CHECK(test, strstr(cwb_ok(COUNT, arguments), warning) != NULL);
 }
 
+static void t_the_warning_starts_one_byte_under_a_tenth_free(ctest_t *test) {
+    static const char arguments[] = "{\"total\":100,\"book_difference\":false}";
+    CHECK(test, open_with_hundred());
+    cwb_now(cwb_local("2026-12-06", 18, 0));
+    cwb_staged()->pool_used = LEDGER_SHARED_TEXT_POOL - 26215u;
+    CHECK(test, cwb_publish());
+    CHECK(test, strstr(cwb_ok(COUNT, arguments), "Warning:") == NULL);
+    CHECK(test, open_with_hundred());
+    cwb_now(cwb_local("2026-12-06", 18, 0));
+    cwb_staged()->pool_used = LEDGER_SHARED_TEXT_POOL - 26214u;
+    CHECK(test, cwb_publish());
+    CHECK(test, strstr(cwb_ok(COUNT, arguments), "512 voids and 26214 bytes of text.\n") != NULL);
+}
+
 CTEST_SUITE("view_cash_write_count",
             {"a_count_that_matches_books_nothing", t_a_count_that_matches_books_nothing},
             {"a_count_above_the_book_books_an_in_correction", t_a_count_above_the_book_books_an_in_correction},
@@ -244,4 +258,5 @@ CTEST_SUITE("view_cash_write_count",
             {"a_full_ledger_cannot_book_a_difference", t_a_full_ledger_cannot_book_a_difference},
             {"amounts_are_shown_with_two_decimals_and_signed_differences",
              t_amounts_are_shown_with_two_decimals_and_signed_differences},
-            {"the_warning_starts_below_ten_percent_free", t_the_warning_starts_below_ten_percent_free})
+            {"the_warning_starts_below_ten_percent_free", t_the_warning_starts_below_ten_percent_free},
+            {"the_warning_starts_one_byte_under_a_tenth_free", t_the_warning_starts_one_byte_under_a_tenth_free})

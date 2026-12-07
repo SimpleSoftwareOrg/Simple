@@ -4,6 +4,8 @@
 
 #include "systems/money/money/view_cash_books/src/view_cash_books_glue.h"
 
+enum { PERCENT = 100 };
+
 typedef struct view_cash_books_since {
     int64_t in_cents;
     int64_t out_cents;
@@ -133,7 +135,7 @@ static void view_cash_books_put_since(rows *builder, const view_cash_books_subje
 }
 
 static bool view_cash_books_nearly_full(uint64_t room, uint64_t capacity) {
-    return room * 100u < capacity * VIEW_CASH_BOOKS_NEARLY_FULL_PERCENT;
+    return room * PERCENT < capacity * VIEW_CASH_BOOKS_NEARLY_FULL_PERCENT;
 }
 
 void view_cash_books_put_nearly_full(rows *builder, const money_ledger_shared_ledger *ledger) {

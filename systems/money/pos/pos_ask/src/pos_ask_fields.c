@@ -5,6 +5,8 @@
 #include "lib/view/argnum/argnum.h"
 #include "systems/money/pos/pos_ask/src/pos_ask_glue.h"
 
+enum { ASCII_CONTROL_LIMIT = 0x20, ASCII_DELETE = 0x7F };
+
 static const char pos_ask_name_rule[] =
     "name must be 1 to 56 bytes of text (about 28 Cyrillic or 56 Latin letters) without control characters";
 
@@ -52,7 +54,7 @@ static bool pos_ask_name_ok(core_str_t name) {
     if (name.len == 0u || name.len > POS_NAME_BYTES) return false;
     for (size_t index = 0; index < name.len; index++) {
         unsigned char byte = (unsigned char)name.ptr[index];
-        if (byte < 0x20u || byte == 0x7Fu) return false;
+        if (byte < ASCII_CONTROL_LIMIT || byte == ASCII_DELETE) return false;
     }
     return true;
 }

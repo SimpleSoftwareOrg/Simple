@@ -34,7 +34,7 @@ static void ask_cash_close(const ask_cash_run *run, money_answered_cash_books *a
 
 void ask_cash_list(ask_cash_run *run) {
     money_answered_cash_books answered = {.outcome = MONEY_BOOKS_READ};
-    (void)ask_cash_keys(run, ask_cash_list_names, 6);
+    (void)ask_cash_keys(run, ask_cash_list_names, sizeof ask_cash_list_names / sizeof ask_cash_list_names[0]);
     ask_cash_range(run, ASK_CASH_LIST_SPAN, &answered);
     (void)ask_cash_kind(run, &answered.kind);
     (void)ask_cash_category(run, &answered.category);
@@ -45,14 +45,14 @@ void ask_cash_list(ask_cash_run *run) {
 
 void ask_cash_balance(ask_cash_run *run) {
     money_answered_cash_books answered = {.outcome = MONEY_BOOKS_READ};
-    (void)ask_cash_keys(run, ask_cash_balance_names, 1);
+    (void)ask_cash_keys(run, ask_cash_balance_names, sizeof ask_cash_balance_names / sizeof ask_cash_balance_names[0]);
     if (argday_day_2000(run->reader, &ask_cash_balance_date, &answered.night) == ARGS_GIVEN) answered.night_given = 1;
     ask_cash_close(run, &answered);
 }
 
 void ask_cash_summary(ask_cash_run *run) {
     money_answered_cash_books answered = {.outcome = MONEY_BOOKS_READ};
-    (void)ask_cash_keys(run, ask_cash_range_names, 3);
+    (void)ask_cash_keys(run, ask_cash_range_names, sizeof ask_cash_range_names / sizeof ask_cash_range_names[0]);
     ask_cash_range_required(run, &answered);
     ask_cash_offset(run, &ask_cash_summary_offset, &answered.offset);
     ask_cash_close(run, &answered);
@@ -60,7 +60,7 @@ void ask_cash_summary(ask_cash_run *run) {
 
 void ask_cash_counts(ask_cash_run *run) {
     money_answered_cash_books answered = {.outcome = MONEY_BOOKS_READ};
-    (void)ask_cash_keys(run, ask_cash_range_names, 3);
+    (void)ask_cash_keys(run, ask_cash_range_names, sizeof ask_cash_range_names / sizeof ask_cash_range_names[0]);
     ask_cash_range(run, ASK_CASH_COUNTS_SPAN, &answered);
     ask_cash_offset(run, &ask_cash_counts_offset, &answered.offset);
     ask_cash_close(run, &answered);

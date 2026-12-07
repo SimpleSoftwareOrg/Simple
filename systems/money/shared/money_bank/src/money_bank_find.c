@@ -20,7 +20,7 @@ uint32_t money_bank_night_lower(const money_bank_bank *state, int32_t night) {
     uint32_t low = 0;
     uint32_t high = money_bank_nights_used(state);
     while (low < high) {
-        uint32_t middle = low + (high - low) / 2u;
+        uint32_t middle = low + ((high - low) >> 1);
         if (state->night[middle].night < night) low = middle + 1u;
         else high = middle;
     }

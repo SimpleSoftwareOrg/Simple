@@ -1,8 +1,22 @@
+#include <limits.h>
 #include <string.h>
 
 #include "systems/money/bank/wallet/src/wallet_glue.h"
 
-enum { UUID_TEXT = 36, HEX_TEXT = 32, DECIMAL_MAX_DIGITS = 19, NUMBER_BYTES = 8, NOT_HEX = 16, DASHES = 4 };
+enum {
+    UUID_TEXT = 36,
+    HEX_TEXT = 32,
+    DECIMAL_MAX_DIGITS = 19,
+    NUMBER_BYTES = sizeof(uint64_t),
+    NOT_HEX = 16,
+    DASHES = 4,
+    HEX_LETTER_VALUE_FIRST = 10,
+    NIBBLE_BITS = 4,
+    NIBBLE_MASK = 0x0F,
+    HEX_DIGITS_PER_BYTE = 2,
+    DECIMAL_BASE = 10,
+    BYTE_BITS = CHAR_BIT
+};
 
 static const uint8_t dash_at[DASHES] = {8, 13, 18, 23};
 static const uint8_t text_at[BANK_ID_BYTES] = {0, 2, 4, 6, 9, 11, 14, 16, 19, 21, 24, 26, 28, 30, 32, 34};
@@ -14,8 +28,8 @@ static bool is_digit(char symbol) {
 
 static uint8_t hex_value(char symbol) {
     if (is_digit(symbol)) return (uint8_t)(symbol - '0');
-    if (symbol >= 'a' && symbol <= 'f') return (uint8_t)(symbol - 'a' + 10);
-    if (symbol >= 'A' && symbol <= 'F') return (uint8_t)(symbol - 'A' + 10);
+    if (symbol >= 'a' && symbol <= 'f') return (uint8_t)(symbol - 'a' + HEX_LETTER_VALUE_FIRST);
+    if (symbol >= 'A' && symbol <= 'F') return (uint8_t)(symbol - 'A' + HEX_LETTER_VALUE_FIRST);
     return NOT_HEX;
 }
 
@@ -31,7 +45,7 @@ static bool id_from_pairs(const char *text, const uint8_t *place, uint8_t accoun
         uint8_t high = hex_value(text[place[index]]);
         uint8_t low = hex_value(text[place[index] + 1u]);
         if (high == NOT_HEX || low == NOT_HEX) return false;
-        account[index] = (uint8_t)((high << 4) | low);
+        account[index] = (uint8_t)((high << NIBBLE_BITS) | low);
     }
     return true;
 }
@@ -42,7 +56,7 @@ static bool id_from_uuid(const char *text, uint8_t account[BANK_ID_BYTES]) {
 
 static bool id_from_hex(const char *text, uint8_t account[BANK_ID_BYTES]) {
     uint8_t place[BANK_ID_BYTES];
-    for (size_t index = 0; index < BANK_ID_BYTES; index++) place[index] = (uint8_t)(2u * index);
+    for (size_t index = 0; index < BANK_ID_BYTES; index++) place[index] = (uint8_t)(HEX_DIGITS_PER_BYTE * index);
     return id_from_pairs(text, place, account);
 }
 
@@ -51,10 +65,10 @@ static bool id_from_decimal(core_str_t text, uint8_t account[BANK_ID_BYTES]) {
     if (text.len > DECIMAL_MAX_DIGITS || text.ptr[0] == '0') return false;
     for (size_t index = 0; index < text.len; index++) {
         if (!is_digit(text.ptr[index])) return false;
-        value = value * 10u + (uint64_t)(text.ptr[index] - '0');
+        value = value * DECIMAL_BASE + (uint64_t)(text.ptr[index] - '0');
     }
     memset(account, 0, BANK_ID_BYTES);
-    for (size_t index = 0; index < NUMBER_BYTES; index++) account[index] = (uint8_t)(value >> (8u * index));
+    for (size_t index = 0; index < NUMBER_BYTES; index++) account[index] = (uint8_t)(value >> (BYTE_BITS * index));
     return true;
 }
 
@@ -74,10 +88,10 @@ static size_t decimal_text(const uint8_t account[BANK_ID_BYTES], char digits[DEC
     char reversed[DECIMAL_MAX_DIGITS + 2];
     uint64_t value = 0;
     size_t count = 0;
-    for (size_t index = 0; index < NUMBER_BYTES; index++) value |= (uint64_t)account[index] << (8u * index);
+    for (size_t index = 0; index < NUMBER_BYTES; index++) value |= (uint64_t)account[index] << (BYTE_BITS * index);
     do {
-        reversed[count++] = (char)('0' + (int)(value % 10u));
-        value /= 10u;
+        reversed[count++] = (char)('0' + (int)(value % DECIMAL_BASE));
+        value /= DECIMAL_BASE;
     } while (value != 0);
     for (size_t index = 0; index < count; index++) digits[index] = reversed[count - 1u - index];
     return count;
@@ -86,8 +100,8 @@ static size_t decimal_text(const uint8_t account[BANK_ID_BYTES], char digits[DEC
 static size_t uuid_text(const uint8_t account[BANK_ID_BYTES], char *text) {
     for (size_t index = 0; index < DASHES; index++) text[dash_at[index]] = '-';
     for (size_t index = 0; index < BANK_ID_BYTES; index++) {
-        text[text_at[index]] = hex_digits[account[index] >> 4];
-        text[text_at[index] + 1u] = hex_digits[account[index] & 0x0Fu];
+        text[text_at[index]] = hex_digits[account[index] >> NIBBLE_BITS];
+        text[text_at[index] + 1u] = hex_digits[account[index] & NIBBLE_MASK];
     }
     return UUID_TEXT;
 }

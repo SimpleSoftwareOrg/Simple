@@ -7,6 +7,8 @@
 
 enum { ASK_MATCH_KEY_REASON = 4 };
 
+enum { ASK_MATCH_LINE_IDS, ASK_MATCH_CASH_IDS, ASK_MATCH_INVOICE_IDS, ASK_MATCH_REQUEST_IDS };
+
 static const char ask_match_amounts_text[] =
     "amounts: give euro above 0 with at most two decimals, at most 1000000, for keys line:<id>, cash:<id>, "
     "invoice:<id>, request:<id> or reason.";
@@ -109,11 +111,11 @@ static void ask_match_add_request_invoices(const ask_match_run *run, ask_match_p
 
 void ask_match_build(const ask_match_run *run, ask_match_plan *plan) {
     if (args_failing(run->reader)) return;
-    ask_match_add_list(plan, 0);
-    ask_match_add_list(plan, 1);
-    ask_match_add_list(plan, 2);
+    ask_match_add_list(plan, ASK_MATCH_LINE_IDS);
+    ask_match_add_list(plan, ASK_MATCH_CASH_IDS);
+    ask_match_add_list(plan, ASK_MATCH_INVOICE_IDS);
     ask_match_add_request_invoices(run, plan);
-    ask_match_add_list(plan, 3);
+    ask_match_add_list(plan, ASK_MATCH_REQUEST_IDS);
     if (plan->request.reason != 0u && plan->count >= BOOKS_MATCH_MEMBERS_MAX) plan->full = true;
     if (plan->full) args_fail(run->reader, "line_ids: a match holds at most 32 items.");
 }

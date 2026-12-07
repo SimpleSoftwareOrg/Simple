@@ -24,8 +24,8 @@ bool invoices_commit_tail(ev_out *out, unsigned char *tail, const invoices_texts
 bool invoices_answer_files(ev_out *out, const invoices_answered_files *answer, const invoices_texts *texts) {
     invoices_texts shown = {.count = 0};
     invoices_answered_files made = *answer;
-    if (texts != NULL && texts->count == 2u && texts->part[0].len <= INVOICES_PATH_MAX &&
-        texts->part[1].len <= INVOICES_DRIVE_ID_MAX) {
+    if (texts != NULL && texts->count == INVOICES_FILE_TEXTS && texts->part[INVOICES_TEXT_PATH].len <= INVOICES_PATH_MAX &&
+        texts->part[INVOICES_TEXT_DRIVE_ID].len <= INVOICES_DRIVE_ID_MAX) {
         shown = *texts;
     }
     made.invoice = invoices_shown(made.invoice, INVOICES_ID_MAX);

@@ -5,13 +5,15 @@
 
 #include "systems/money/books/fiscal/src/fiscal_glue.h"
 
+enum { FISCAL_HALVES_PER_WHOLE = 2 };
+
 _Static_assert((int)BOOKS_REGISTER_DOOR == (int)MONEY_REG_DOOR && (int)BOOKS_REGISTER_BAR == (int)MONEY_REG_BAR,
                "a register kind is the sales register");
 
 int64_t fiscal_group_vat(int64_t turnover, uint16_t rate) {
     int64_t size = fiscal_magnitude(turnover);
     int64_t divisor = (int64_t)FISCAL_RATE_SCALE + rate;
-    int64_t vat = (size * rate * 2 + divisor) / (2 * divisor);
+    int64_t vat = (size * rate * FISCAL_HALVES_PER_WHOLE + divisor) / (FISCAL_HALVES_PER_WHOLE * divisor);
     return turnover < 0 ? -vat : vat;
 }
 

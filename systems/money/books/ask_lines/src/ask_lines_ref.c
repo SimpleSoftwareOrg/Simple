@@ -13,8 +13,32 @@ enum {
     ASK_LINES_LENGTH_BYTES = 8,
     ASK_LINES_WORD_BYTES = 4,
     ASK_LINES_FIRST_WORDS = 16,
-    ASK_LINES_FINAL_BIT = 0x80
+    ASK_LINES_FINAL_BIT = 0x80,
+    ASK_LINES_WORD_BITS = ASK_LINES_WORD_BYTES * ASK_LINES_BYTE_BITS,
+    ASK_LINES_THIRD_BYTE_SHIFT = ASK_LINES_BYTE_BITS,
+    ASK_LINES_SECOND_BYTE_SHIFT = ASK_LINES_THIRD_BYTE_SHIFT + ASK_LINES_BYTE_BITS,
+    ASK_LINES_TOP_BYTE_SHIFT = ASK_LINES_SECOND_BYTE_SHIFT + ASK_LINES_BYTE_BITS,
+    ASK_LINES_THIRD_BYTE_AT = 2,
+    ASK_LINES_LAST_BYTE_AT = ASK_LINES_WORD_BYTES - 1,
+    ASK_LINES_SCHEDULE_LATE_BACK = 2,
+    ASK_LINES_SCHEDULE_MIDDLE_BACK = 7,
+    ASK_LINES_SCHEDULE_EARLY_BACK = 15,
+    ASK_LINES_SCHEDULE_OLDEST_BACK = ASK_LINES_FIRST_WORDS,
+    ASK_LINES_SMALL_EARLY_FIRST_ROTATE = 7,
+    ASK_LINES_SMALL_EARLY_SECOND_ROTATE = 18,
+    ASK_LINES_SMALL_EARLY_SHIFT = 3,
+    ASK_LINES_SMALL_LATE_FIRST_ROTATE = 17,
+    ASK_LINES_SMALL_LATE_SECOND_ROTATE = 19,
+    ASK_LINES_SMALL_LATE_SHIFT = 10,
+    ASK_LINES_BIG_LATE_FIRST_ROTATE = 6,
+    ASK_LINES_BIG_LATE_SECOND_ROTATE = 11,
+    ASK_LINES_BIG_LATE_THIRD_ROTATE = 25,
+    ASK_LINES_BIG_EARLY_FIRST_ROTATE = 2,
+    ASK_LINES_BIG_EARLY_SECOND_ROTATE = 13,
+    ASK_LINES_BIG_EARLY_THIRD_ROTATE = 22
 };
+
+enum { ASK_LINES_WORK_A, ASK_LINES_WORK_B, ASK_LINES_WORK_C, ASK_LINES_WORK_D, ASK_LINES_WORK_E, ASK_LINES_WORK_F, ASK_LINES_WORK_G, ASK_LINES_WORK_H };
 
 _Static_assert(ARGTEXT_BANK_REF_MAX < ASK_LINES_BLOCK_BYTES - ASK_LINES_LENGTH_BYTES, "a ref text is hashed in one block");
 _Static_assert(BOOKS_REF_BYTES <= ASK_LINES_DIGEST_BYTES, "a ref is a prefix of the digest");
@@ -34,11 +58,12 @@ static const uint32_t ask_lines_initial_state[ASK_LINES_STATE_WORDS] = {
     0x6a09e667u, 0xbb67ae85u, 0x3c6ef372u, 0xa54ff53au, 0x510e527fu, 0x9b05688cu, 0x1f83d9abu, 0x5be0cd19u};
 
 static uint32_t ask_lines_rotate(uint32_t value, unsigned bits) {
-    return (value >> bits) | (value << (32u - bits));
+    return (value >> bits) | (value << (ASK_LINES_WORD_BITS - bits));
 }
 
 static uint32_t ask_lines_word_at(const uint8_t *bytes) {
-    return ((uint32_t)bytes[0] << 24) | ((uint32_t)bytes[1] << 16) | ((uint32_t)bytes[2] << 8) | (uint32_t)bytes[3];
+    return ((uint32_t)bytes[0] << ASK_LINES_TOP_BYTE_SHIFT) | ((uint32_t)bytes[1] << ASK_LINES_SECOND_BYTE_SHIFT) |
+           ((uint32_t)bytes[ASK_LINES_THIRD_BYTE_AT] << ASK_LINES_THIRD_BYTE_SHIFT) | (uint32_t)bytes[ASK_LINES_LAST_BYTE_AT];
 }
 
 static void ask_lines_expand(const uint8_t *block, uint32_t *schedule) {
@@ -46,22 +71,30 @@ static void ask_lines_expand(const uint8_t *block, uint32_t *schedule) {
         schedule[round] = ask_lines_word_at(block + round * ASK_LINES_WORD_BYTES);
     }
     for (size_t round = ASK_LINES_FIRST_WORDS; round < ASK_LINES_ROUNDS; round++) {
-        uint32_t early = schedule[round - 15u], late = schedule[round - 2u];
-        uint32_t small_early = ask_lines_rotate(early, 7) ^ ask_lines_rotate(early, 18) ^ (early >> 3);
-        uint32_t small_late = ask_lines_rotate(late, 17) ^ ask_lines_rotate(late, 19) ^ (late >> 10);
-        schedule[round] = schedule[round - 16u] + small_early + schedule[round - 7u] + small_late;
+        uint32_t early = schedule[round - ASK_LINES_SCHEDULE_EARLY_BACK], late = schedule[round - ASK_LINES_SCHEDULE_LATE_BACK];
+        uint32_t small_early = ask_lines_rotate(early, ASK_LINES_SMALL_EARLY_FIRST_ROTATE) ^
+                               ask_lines_rotate(early, ASK_LINES_SMALL_EARLY_SECOND_ROTATE) ^ (early >> ASK_LINES_SMALL_EARLY_SHIFT);
+        uint32_t small_late = ask_lines_rotate(late, ASK_LINES_SMALL_LATE_FIRST_ROTATE) ^
+                              ask_lines_rotate(late, ASK_LINES_SMALL_LATE_SECOND_ROTATE) ^ (late >> ASK_LINES_SMALL_LATE_SHIFT);
+        schedule[round] = schedule[round - ASK_LINES_SCHEDULE_OLDEST_BACK] + small_early + schedule[round - ASK_LINES_SCHEDULE_MIDDLE_BACK] +
+                          small_late;
     }
 }
 
 static void ask_lines_mix(uint32_t *work, uint32_t constant, uint32_t scheduled) {
-    uint32_t big_late = ask_lines_rotate(work[4], 6) ^ ask_lines_rotate(work[4], 11) ^ ask_lines_rotate(work[4], 25);
-    uint32_t choose = (work[4] & work[5]) ^ (~work[4] & work[6]);
-    uint32_t first = work[7] + big_late + choose + constant + scheduled;
-    uint32_t big_early = ask_lines_rotate(work[0], 2) ^ ask_lines_rotate(work[0], 13) ^ ask_lines_rotate(work[0], 22);
-    uint32_t majority = (work[0] & work[1]) ^ (work[0] & work[2]) ^ (work[1] & work[2]);
-    memmove(&work[1], &work[0], (ASK_LINES_STATE_WORDS - 1u) * sizeof work[0]);
-    work[4] += first;
-    work[0] = first + big_early + majority;
+    uint32_t big_late = ask_lines_rotate(work[ASK_LINES_WORK_E], ASK_LINES_BIG_LATE_FIRST_ROTATE) ^
+                        ask_lines_rotate(work[ASK_LINES_WORK_E], ASK_LINES_BIG_LATE_SECOND_ROTATE) ^
+                        ask_lines_rotate(work[ASK_LINES_WORK_E], ASK_LINES_BIG_LATE_THIRD_ROTATE);
+    uint32_t choose = (work[ASK_LINES_WORK_E] & work[ASK_LINES_WORK_F]) ^ (~work[ASK_LINES_WORK_E] & work[ASK_LINES_WORK_G]);
+    uint32_t first = work[ASK_LINES_WORK_H] + big_late + choose + constant + scheduled;
+    uint32_t big_early = ask_lines_rotate(work[ASK_LINES_WORK_A], ASK_LINES_BIG_EARLY_FIRST_ROTATE) ^
+                         ask_lines_rotate(work[ASK_LINES_WORK_A], ASK_LINES_BIG_EARLY_SECOND_ROTATE) ^
+                         ask_lines_rotate(work[ASK_LINES_WORK_A], ASK_LINES_BIG_EARLY_THIRD_ROTATE);
+    uint32_t majority = (work[ASK_LINES_WORK_A] & work[ASK_LINES_WORK_B]) ^ (work[ASK_LINES_WORK_A] & work[ASK_LINES_WORK_C]) ^
+                        (work[ASK_LINES_WORK_B] & work[ASK_LINES_WORK_C]);
+    memmove(&work[ASK_LINES_WORK_B], &work[ASK_LINES_WORK_A], (ASK_LINES_STATE_WORDS - 1u) * sizeof work[0]);
+    work[ASK_LINES_WORK_E] += first;
+    work[ASK_LINES_WORK_A] = first + big_early + majority;
 }
 
 static void ask_lines_compress(uint32_t *state, const uint8_t *block) {
@@ -88,7 +121,7 @@ static void ask_lines_digest(core_str_t text, uint8_t *ref) {
     }
     ask_lines_compress(state, block);
     for (size_t place = 0; place < BOOKS_REF_BYTES; place++) {
-        uint32_t shift = 24u - ASK_LINES_BYTE_BITS * (uint32_t)(place % ASK_LINES_WORD_BYTES);
+        uint32_t shift = ASK_LINES_TOP_BYTE_SHIFT - ASK_LINES_BYTE_BITS * (uint32_t)(place % ASK_LINES_WORD_BYTES);
         ref[place] = (uint8_t)(state[place / ASK_LINES_WORD_BYTES] >> shift);
     }
 }

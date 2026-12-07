@@ -45,7 +45,7 @@ static void bank_ask_status(const bank_ask_run *run, uint8_t *status) {
 void bank_ask_list_requests(const bank_ask_run *run) {
     bank_answered_requests answered = {.outcome = BANK_OUTCOME_READ, .status = BANK_LIST_OPEN};
     uint64_t offset = 0;
-    bank_ask_known(run, bank_ask_list_names, 3);
+    bank_ask_known(run, bank_ask_list_names, sizeof bank_ask_list_names / sizeof bank_ask_list_names[0]);
     bank_ask_status(run, &answered.status);
     answered.request = bank_ask_request_id(run, &bank_ask_shown_request_field);
     (void)args_u64(run->reader, &bank_ask_list_offset_field, &offset);

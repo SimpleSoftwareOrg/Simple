@@ -91,7 +91,7 @@ void ask_cash_add(ask_cash_run *run) {
     ask_cash_draft draft;
     uint32_t replaces = 0;
     memset(&draft, 0, sizeof draft);
-    (void)ask_cash_keys(run, ask_cash_add_names, 10);
+    (void)ask_cash_keys(run, ask_cash_add_names, sizeof ask_cash_add_names / sizeof ask_cash_add_names[0]);
     if (ask_cash_entry_id(run, &ask_cash_replaces_field, &replaces) == ARGS_GIVEN) {
         ask_cash_copy_replaced(run, replaces, &draft);
     }

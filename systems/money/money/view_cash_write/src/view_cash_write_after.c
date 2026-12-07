@@ -3,6 +3,8 @@
 
 #include "systems/money/money/view_cash_write/src/view_cash_write_glue.h"
 
+enum { PERCENT = 100 };
+
 static int64_t view_cash_write_effect(const money_ledger_shared_record *record) {
     int64_t amount = record->amount_cents;
     return record->direction == LEDGER_SHARED_OUT ? -amount : amount;
@@ -67,7 +69,7 @@ void view_cash_write_put_balance_now(rows *builder, const view_cash_write_subjec
 }
 
 static bool view_cash_write_nearly_full(uint64_t free_room, uint64_t capacity) {
-    return free_room * 100u < capacity * VIEW_CASH_WRITE_NEARLY_FULL_PERCENT;
+    return free_room * PERCENT < capacity * VIEW_CASH_WRITE_NEARLY_FULL_PERCENT;
 }
 
 void view_cash_write_put_nearly_full(rows *builder, const view_cash_write_subject *subject) {

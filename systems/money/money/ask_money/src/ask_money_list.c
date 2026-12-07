@@ -39,7 +39,7 @@ static void ask_money_range(args_reader *reader, int32_t first_night, int32_t la
 void ask_money_list(const ask_money_run *run) {
     money_answered_money answered = {.outcome = MONEY_OUTCOME_READ};
     int64_t offset = 0;
-    ask_money_known(run, ask_money_list_names, 3);
+    ask_money_known(run, ask_money_list_names, sizeof ask_money_list_names / sizeof ask_money_list_names[0]);
     (void)argday_day_2000(run->reader, &ask_money_from_field, &answered.first_night);
     (void)argday_day_2000(run->reader, &ask_money_to_field, &answered.last_night);
     ask_money_range(run->reader, answered.first_night, answered.last_night);

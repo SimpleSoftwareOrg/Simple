@@ -78,7 +78,7 @@ static uint32_t night_end(const ledger_part *ledger, int32_t night) {
     uint32_t low = 0;
     uint32_t high = money_ledger_shared_lines_used(ledger);
     while (low < high) {
-        uint32_t middle = low + (high - low) / 2u;
+        uint32_t middle = low + ((high - low) >> 1);
         if (money_ledger_shared_line_night(ledger, ledger->order[middle]) <= night) low = middle + 1u;
         else high = middle;
     }

@@ -4,7 +4,9 @@
 #include "systems/money/money/ledger/src/ledger_glue.h"
 
 static bool ledger_add_shape(const money_ledger_add *add, ev_bytes counterparty, int64_t seconds) {
-    if (add->reserved[0] != 0u || add->reserved[1] != 0u || add->reserved[2] != 0u) return false;
+    for (size_t place = 0; place < sizeof add->reserved; place++) {
+        if (add->reserved[place] != 0u) return false;
+    }
     if ((add->flags & ~LEDGER_SHARED_FLAG_BEFORE_COUNT) != 0) return false;
     if (!money_ledger_shared_combination_ok(add->direction, add->kind, add->category, add->till)) return false;
     return ledger_recorder_known(add->call.ticket.person, seconds) && ledger_printable(counterparty);

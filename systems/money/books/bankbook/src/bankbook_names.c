@@ -12,7 +12,10 @@ enum {
     BANKBOOK_DECIMAL_BASE = 10,
     BANKBOOK_HEX_BASE = 16,
     BANKBOOK_BITS_PER_BYTE = 8,
-    BANKBOOK_NOT_HEX = 0xFF
+    BANKBOOK_NOT_HEX = 0xFF,
+    BANKBOOK_HEX_DIGITS_PER_BYTE = 2,
+    BANKBOOK_NIBBLE_BITS = 4,
+    BANKBOOK_NIBBLE_MASK = 0x0F
 };
 
 static const char *const bankbook_kind_words[BANKBOOK_KINDS] = {
@@ -67,7 +70,7 @@ static bool bankbook_from_uuid(const char *text, uint8_t *out) {
 
 static bool bankbook_from_hex(const char *text, uint8_t *out) {
     uint8_t places[BOOKS_REF_BYTES];
-    for (uint8_t place = 0; place < BOOKS_REF_BYTES; place++) places[place] = (uint8_t)(2u * place);
+    for (uint8_t place = 0; place < BOOKS_REF_BYTES; place++) places[place] = (uint8_t)(BANKBOOK_HEX_DIGITS_PER_BYTE * place);
     return bankbook_hex_pairs(text, places, out);
 }
 
@@ -122,8 +125,8 @@ static size_t bankbook_to_uuid(const uint8_t *ref, char *out, size_t cap) {
     if (cap <= BANKBOOK_UUID_TEXT) return 0;
     for (size_t place = 0; place < sizeof bankbook_dash_at; place++) out[bankbook_dash_at[place]] = '-';
     for (size_t place = 0; place < BOOKS_REF_BYTES; place++) {
-        out[bankbook_uuid_at[place]] = bankbook_hex_digits[ref[place] >> 4];
-        out[bankbook_uuid_at[place] + 1u] = bankbook_hex_digits[ref[place] & 0x0Fu];
+        out[bankbook_uuid_at[place]] = bankbook_hex_digits[ref[place] >> BANKBOOK_NIBBLE_BITS];
+        out[bankbook_uuid_at[place] + 1u] = bankbook_hex_digits[ref[place] & BANKBOOK_NIBBLE_MASK];
     }
     out[BANKBOOK_UUID_TEXT] = '\0';
     return BANKBOOK_UUID_TEXT;

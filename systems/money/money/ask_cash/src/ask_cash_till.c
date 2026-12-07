@@ -108,7 +108,7 @@ void ask_cash_till(ask_cash_run *run) {
     money_answered_cash_write answered = {.outcome = MONEY_WRITE_NOT_BOOKED};
     int32_t night = 0;
     bool before_count = false;
-    (void)ask_cash_keys(run, ask_cash_till_names, 2);
+    (void)ask_cash_keys(run, ask_cash_till_names, sizeof ask_cash_till_names / sizeof ask_cash_till_names[0]);
     if (ask_cash_write_date(run, "date: required.", &night) == ARGS_GIVEN) (void)ask_cash_write_night_ok(run, night);
     ask_cash_flag(run, &ask_cash_till_before, &before_count);
     if (args_failing(run->reader)) {

@@ -49,7 +49,7 @@ static void bank_ask_bad_paid_day(const bank_ask_run *run, uint32_t request) {
 
 void bank_ask_mark_paid(const bank_ask_run *run) {
     bank_payreq_mark_paid paid = {.call = *run->call, .request = 0, .paid_day = 0};
-    bank_ask_known(run, bank_ask_mark_names, 2);
+    bank_ask_known(run, bank_ask_mark_names, sizeof bank_ask_mark_names / sizeof bank_ask_mark_names[0]);
     paid.request = bank_ask_request_id(run, &bank_ask_closed_request_field);
     bank_ask_paid_day(run, &paid.paid_day);
     if (bank_ask_refused(run) || !bank_ask_still_open(run, paid.request)) return;
@@ -62,7 +62,7 @@ void bank_ask_mark_paid(const bank_ask_run *run) {
 
 void bank_ask_cancel_request(const bank_ask_run *run) {
     bank_payreq_cancel cancel = {.call = *run->call, .request = 0, .reserved = 0};
-    bank_ask_known(run, bank_ask_cancel_names, 1);
+    bank_ask_known(run, bank_ask_cancel_names, sizeof bank_ask_cancel_names / sizeof bank_ask_cancel_names[0]);
     cancel.request = bank_ask_request_id(run, &bank_ask_closed_request_field);
     if (bank_ask_refused(run) || !bank_ask_still_open(run, cancel.request)) return;
     (void)bank_ask_emit_bank_payreq_cancel(run->out, &cancel);

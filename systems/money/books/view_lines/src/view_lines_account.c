@@ -4,7 +4,9 @@
 #include "lib/fmt/eutime/eutime.h"
 #include "systems/money/books/view_lines/src/view_lines_glue.h"
 
-enum { KIND_WORDS = 5, PERCENT = 100, SPACE_PARTS = 4 };
+enum { SPACE_ACCOUNTS, SPACE_STATEMENTS, SPACE_LINES, SPACE_TEXT_STORE, SPACE_PARTS };
+
+enum { KIND_WORDS = 5, PERCENT = 100 };
 
 static const char *const view_lines_kind_words[KIND_WORDS] = {"", "bank", "payment institution", "acquirer wallet",
                                                               "other"};
@@ -183,10 +185,10 @@ static void view_lines_put_warnings(rows *builder, const bankbook_book *book) {
     bankbook_space space;
     view_lines_space_part parts[SPACE_PARTS];
     if (!bankbook_space_of(book, &space)) return;
-    parts[0] = (view_lines_space_part){"accounts", space.accounts_used, space.accounts_free};
-    parts[1] = (view_lines_space_part){"statements", space.statements_used, space.statements_free};
-    parts[2] = (view_lines_space_part){"lines", space.lines_used, space.lines_free};
-    parts[3] = (view_lines_space_part){"text store", space.pool_used, space.pool_free};
+    parts[SPACE_ACCOUNTS] = (view_lines_space_part){"accounts", space.accounts_used, space.accounts_free};
+    parts[SPACE_STATEMENTS] = (view_lines_space_part){"statements", space.statements_used, space.statements_free};
+    parts[SPACE_LINES] = (view_lines_space_part){"lines", space.lines_used, space.lines_free};
+    parts[SPACE_TEXT_STORE] = (view_lines_space_part){"text store", space.pool_used, space.pool_free};
     for (size_t place = 0; place < SPACE_PARTS; place++) view_lines_put_warning(builder, &parts[place]);
 }
 

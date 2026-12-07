@@ -4,6 +4,8 @@
 
 #include "systems/money/books/bankbook/src/bankbook_part.h"
 
+enum { BANKBOOK_TEXT_NAME, BANKBOOK_TEXT_REFERENCE, BANKBOOK_TEXT_PARTY_ACCOUNT };
+
 static ev_bytes bankbook_text_bytes(const char *text, uint8_t length, uint32_t most) {
     ev_bytes bytes = {.bytes = (const unsigned char *)text, .len = length < most ? length : most};
     return bytes;
@@ -23,9 +25,9 @@ void bankbook_texts_of_put(const books_line_put *put, books_bankbook_line_set *l
     line->party_account_len = put->party_account_len;
     line->seq = put->seq;
     line->subtype = put->subtype;
-    texts[0] = bankbook_text_bytes(put->name, put->name_len, BOOKS_NAME_MAX);
-    texts[1] = bankbook_text_bytes(put->reference, put->reference_len, BOOKS_REFERENCE_MAX);
-    texts[2] = bankbook_text_bytes(put->party_account, put->party_account_len, BOOKS_PARTY_ACCOUNT_MAX);
+    texts[BANKBOOK_TEXT_NAME] = bankbook_text_bytes(put->name, put->name_len, BOOKS_NAME_MAX);
+    texts[BANKBOOK_TEXT_REFERENCE] = bankbook_text_bytes(put->reference, put->reference_len, BOOKS_REFERENCE_MAX);
+    texts[BANKBOOK_TEXT_PARTY_ACCOUNT] = bankbook_text_bytes(put->party_account, put->party_account_len, BOOKS_PARTY_ACCOUNT_MAX);
 }
 
 static uint8_t bankbook_statement_of_line(const bankbook_book *book, const books_bankbook_line_set *line) {

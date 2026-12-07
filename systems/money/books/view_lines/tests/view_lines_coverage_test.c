@@ -136,6 +136,28 @@ static void t_a_nearly_full_table_warns(ctest_t *test) {
     CHECK_EQ_U64(test, lines_rows(text), 1u + 16u * 2u + 1u);
 }
 
+static bool fill_statements_and_lines(uint32_t statements, uint32_t lines) {
+    lines_line_seed seed = {.statement = 1, .booked = "2026-10-05", .amount_cents = 100, .seq = 1, .kind = 1};
+    for (uint32_t place = 0; place < statements; place++) {
+        if (!statement_after("2026-10-01", "2026-10-31", 0)) return false;
+    }
+    for (uint32_t place = 0; place < lines; place++) {
+        if (lines_line(&seed) == 0u) return false;
+    }
+    return true;
+}
+
+static void t_nearly_full_statements_and_lines_warn_each(ctest_t *test) {
+    books_answered answered = accounts_of("2026-11-01", 1);
+    const char *text;
+    CHECK(test, world() && fill_statements_and_lines(921, 14745));
+    CHECK(test, strstr(lines_says(&answered), "Warning") == NULL);
+    CHECK(test, fill_statements_and_lines(1, 1));
+    text = lines_says(&answered);
+    CHECK_EQ_STR(test, lines_row(text, lines_rows(text) - 2u), "Warning: the statements of the bank books are 90 % full (922 of 1024).");
+    CHECK_EQ_STR(test, lines_row(text, lines_rows(text) - 1u), "Warning: the lines of the bank books are 90 % full (14746 of 16384).");
+}
+
 CTEST_SUITE("view_lines_coverage",
             {"a_month_without_statements_has_a_gap_from_its_first_day",
              t_a_month_without_statements_has_a_gap_from_its_first_day},
@@ -147,4 +169,5 @@ CTEST_SUITE("view_lines_coverage",
             {"an_account_closed_with_money_left_is_named", t_an_account_closed_with_money_left_is_named},
             {"without_a_month_the_three_latest_are_shown", t_without_a_month_the_three_latest_are_shown},
             {"an_empty_book_has_only_its_head", t_an_empty_book_has_only_its_head},
-            {"a_nearly_full_table_warns", t_a_nearly_full_table_warns})
+            {"a_nearly_full_table_warns", t_a_nearly_full_table_warns},
+            {"nearly_full_statements_and_lines_warn_each", t_nearly_full_statements_and_lines_warn_each})

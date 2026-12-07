@@ -50,7 +50,7 @@ static void ask_money_get_night(const ask_money_run *run, int32_t *night) {
 
 void ask_money_get(const ask_money_run *run) {
     money_answered_money answered = {.outcome = MONEY_OUTCOME_READ};
-    ask_money_known(run, ask_money_get_names, 2);
+    ask_money_known(run, ask_money_get_names, sizeof ask_money_get_names / sizeof ask_money_get_names[0]);
     ask_money_get_night(run, &answered.night);
     ask_money_close(run, &answered);
 }

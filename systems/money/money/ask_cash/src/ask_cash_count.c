@@ -104,7 +104,7 @@ void ask_cash_count(ask_cash_run *run) {
     money_ledger_count request;
     ask_cash_counted counted = {.settle = true};
     memset(&request, 0, sizeof request);
-    (void)ask_cash_keys(run, ask_cash_count_names, 6);
+    (void)ask_cash_keys(run, ask_cash_count_names, sizeof ask_cash_count_names / sizeof ask_cash_count_names[0]);
     if (ask_cash_write_date(run, NULL, &request.night) == ARGS_ABSENT) request.night = run->tonight;
     if (!args_failing(run->reader)) (void)ask_cash_write_night_ok(run, request.night);
     ask_cash_pieces(run, &request, &counted);

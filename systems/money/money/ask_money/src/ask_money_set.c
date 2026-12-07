@@ -61,7 +61,7 @@ static void ask_money_agree(args_reader *reader, const money_forecast_put *put) 
 
 void ask_money_set(const ask_money_run *run) {
     money_forecast_put put = {.call = *run->call};
-    ask_money_known(run, ask_money_set_names, 6);
+    ask_money_known(run, ask_money_set_names, sizeof ask_money_set_names / sizeof ask_money_set_names[0]);
     (void)argday_day_2000(run->reader, &ask_money_night_field, &put.night);
     (void)argnum_euro_7(run->reader, &ask_money_expected_field, &put.expected_cents);
     ask_money_part(run->reader, &ask_money_low_field, ASK_MONEY_HAS_LOW, &put);

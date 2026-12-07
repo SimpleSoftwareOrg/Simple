@@ -95,7 +95,7 @@ void invoices_on_submit_file(const ev_view *view, const ev_head *head, const inv
     invoices_answered_files answer = invoices_file_answer(event, INVOICES_OUTCOME_REFUSED, INVOICES_RESULT_NONE);
     uint8_t problem = INVOICES_REJECT_BAD_FIELD;
     if (slice == NULL || !invoices_call_holds(&event->call)) return;
-    if (invoices_file_lengths(event) && invoices_split(view, lengths, 2, &texts)) {
+    if (invoices_file_lengths(event) && invoices_split(view, lengths, sizeof lengths / sizeof lengths[0], &texts)) {
         problem = invoices_file_problem(slice, event, &texts, invoices_seconds(head));
     }
     if (problem == INVOICES_VALID) invoices_file_add(out, slice, event, &texts);

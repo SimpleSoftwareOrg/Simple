@@ -64,7 +64,8 @@ static void invoices_ask_send_file(const invoices_ask_run *run, const invoices_a
     core_str_t parts[2] = {query->path, query->drive_id};
     uint32_t tail_bytes = (uint32_t)(query->path.len + query->drive_id.len);
     (void)invoices_ask_checksum(query->digits, request.checksum);
-    invoices_ask_commit(run->out, invoices_ask_emit_invoices_submit_file(run->out, &request, tail_bytes), parts, 2);
+    invoices_ask_commit(run->out, invoices_ask_emit_invoices_submit_file(run->out, &request, tail_bytes), parts,
+                        sizeof parts / sizeof parts[0]);
 }
 
 void invoices_ask_submit_file(const invoices_ask_run *run) {

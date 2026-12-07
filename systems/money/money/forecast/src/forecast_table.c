@@ -12,7 +12,7 @@ uint32_t forecast_lower_bound(const forecast_nights *nights, int32_t night) {
     uint32_t low = 0;
     uint32_t high = forecast_stored(nights);
     while (low < high) {
-        uint32_t middle = low + (high - low) / 2u;
+        uint32_t middle = low + ((high - low) >> 1);
         if (nights->record[middle].night < night) {
             low = middle + 1u;
         } else {

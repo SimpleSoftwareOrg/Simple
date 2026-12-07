@@ -34,7 +34,7 @@ bool wallet_find_payee(const wallet_book *book, const uint8_t account[BANK_ID_BY
     uint32_t low = 0;
     uint32_t high = wallet_payees_used(book);
     while (low < high) {
-        uint32_t middle = low + (high - low) / 2u;
+        uint32_t middle = low + ((high - low) >> 1);
         int order = wallet_account_order(book->payees[middle].account, account);
         if (order == 0) {
             *place = middle;

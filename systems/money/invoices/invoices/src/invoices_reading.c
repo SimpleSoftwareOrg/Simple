@@ -43,7 +43,7 @@ static bool invoices_reading_texts_ok(const invoices_submit_reading *reading, co
     for (uint32_t part = 0; part < texts->count; part++) {
         if (!invoices_text_ok(texts->part[part])) return false;
     }
-    if (!invoices_vat_no_ok(texts->part[2]) || !invoices_code_ok(INVOICES_FIELD_EIK, reading->eik, reading->eik_len)) {
+    if (!invoices_vat_no_ok(texts->part[INVOICES_TEXT_VAT_NO]) || !invoices_code_ok(INVOICES_FIELD_EIK, reading->eik, reading->eik_len)) {
         return false;
     }
     return invoices_code_ok(INVOICES_FIELD_BIC, reading->bic, reading->bic_len) &&

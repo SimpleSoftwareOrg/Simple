@@ -1,7 +1,10 @@
+#include <limits.h>
 #include <stdbool.h>
 #include <string.h>
 
 #include "systems/money/shared/money_venue/src/money_venue_part.h"
+
+enum { OPEN_HEAD_BITS = sizeof(uint16_t) * CHAR_BIT };
 
 static money_venue_row frozen_row(const money_venue_shifts_item *item) {
     money_venue_row row;
@@ -19,7 +22,7 @@ static money_venue_row frozen_row(const money_venue_shifts_item *item) {
 static uint16_t heads_without_row(const money_venue_shifts_scope *scope) {
     money_venue_shifts_item item;
     uint16_t open = 0;
-    for (uint8_t head = 0; scope->defaults != NULL && head < scope->defaults->n_heads && head < 16; head++) {
+    for (uint8_t head = 0; scope->defaults != NULL && head < scope->defaults->n_heads && head < OPEN_HEAD_BITS; head++) {
         if (!money_venue_shifts_head_at(scope->defaults, head, &item)) break;
         if (money_venue_shifts_row_index(scope->entry, (money_venue_shifts_place){item.position, item.slot}) == MONEY_VENUE_NOT_FOUND) {
             open = (uint16_t)(open | (1u << head));
@@ -41,7 +44,7 @@ static uint8_t add_open_heads(const money_venue_shifts_scope *scope, money_venue
     money_venue_shifts_item item;
     for (uint8_t head = 0; scope->defaults != NULL && head < scope->defaults->n_heads && kept < MONEY_VENUE_PER_EVENT;
          head++) {
-        if (head >= 16 || (open & (1u << head)) == 0 || !money_venue_shifts_head_at(scope->defaults, head, &item)) continue;
+        if (head >= OPEN_HEAD_BITS || (open & (1u << head)) == 0 || !money_venue_shifts_head_at(scope->defaults, head, &item)) continue;
         item.pay_cents = money_venue_shifts_position_pay(scope->roster, item.position);
         entry->row[kept++] = frozen_row(&item);
     }

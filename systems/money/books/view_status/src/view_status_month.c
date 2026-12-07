@@ -3,6 +3,8 @@
 #include "lib/fmt/eutime/eutime.h"
 #include "systems/money/books/view_status/src/view_status_glue.h"
 
+enum { FIGURE_CASH_NET, FIGURE_INVOICES, FIGURE_RECEIPTS, FIGURE_SHIFT_PAY, FIGURES_COMPARED };
+
 static const words_noun view_status_step_noun = {"step", "steps"};
 
 static bool view_status_settled(uint8_t state) {
@@ -27,15 +29,15 @@ static bool view_status_before_books(const monthcheck_list *list) {
 static void view_status_put_changed(rows *builder, const view_status_subject *subject, const monthend_month_row *row) {
     const char *separator = " ";
     books_month_figures now;
-    bool differs[4];
-    static const char *const names[4] = {"cash net", "invoices", "receipts", "shift pay"};
+    bool differs[FIGURES_COMPARED];
+    static const char *const names[FIGURES_COMPARED] = {"cash net", "invoices", "receipts", "shift pay"};
     if (subject->scratch->list.changed == 0u || !monthcheck_figures(&subject->reads, subject->scratch->list.month_day, &now)) return;
-    differs[0] = now.cash_net_cents != row->figures.cash_net_cents;
-    differs[1] = now.invoices_euro_cents != row->figures.invoices_euro_cents;
-    differs[2] = now.receipts_cents != row->figures.receipts_cents;
-    differs[3] = now.shift_pay_cents != row->figures.shift_pay_cents;
+    differs[FIGURE_CASH_NET] = now.cash_net_cents != row->figures.cash_net_cents;
+    differs[FIGURE_INVOICES] = now.invoices_euro_cents != row->figures.invoices_euro_cents;
+    differs[FIGURE_RECEIPTS] = now.receipts_cents != row->figures.receipts_cents;
+    differs[FIGURE_SHIFT_PAY] = now.shift_pay_cents != row->figures.shift_pay_cents;
     rows_literal(builder, " Figures changed since:");
-    for (size_t index = 0; index < 4u; index++) {
+    for (size_t index = 0; index < FIGURES_COMPARED; index++) {
         if (!differs[index]) continue;
         rows_literal(builder, separator);
         rows_literal(builder, names[index]);

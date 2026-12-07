@@ -2,7 +2,7 @@
 
 #include "systems/money/pos/changes/src/changes_part.h"
 
-enum { ASCII_CASE_GAP = 0x20, CLUB_PREFIX_BYTES = 5, DECIMAL_DIGITS = 10, SPACE_BYTE = 0x20, DELETE_BYTE = 0x7F };
+enum { ASCII_CASE_GAP = 0x20, CLUB_PREFIX_BYTES = 5, DECIMAL_DIGITS = 10, SPACE_BYTE = 0x20, DELETE_BYTE = 0x7F, DECIMAL_BASE = 10 };
 
 static size_t text_length(const char *text, size_t bytes) {
     const char *nul = memchr(text, 0, bytes);
@@ -50,8 +50,8 @@ void changes_club_inv(uint32_t key, char *inv) {
     memset(inv, 0, POS_INV_BYTES);
     memcpy(inv, "CLUB-", CLUB_PREFIX_BYTES);
     do {
-        digits[count++] = (char)('0' + key % 10u);
-        key /= 10u;
+        digits[count++] = (char)('0' + key % DECIMAL_BASE);
+        key /= DECIMAL_BASE;
     } while (key != 0);
     for (size_t index = 0; index < count; index++) inv[CLUB_PREFIX_BYTES + index] = digits[count - 1u - index];
 }

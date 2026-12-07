@@ -1,8 +1,11 @@
+#include <limits.h>
 #include <stdbool.h>
 #include <stdint.h>
 #include <string.h>
 
 #include "systems/money/books/fiscal/src/fiscal_glue.h"
+
+enum { FISCAL_CLOSED_WORD_BITS = sizeof(uint64_t) * CHAR_BIT };
 
 bool fiscal_call_holds(const call_request *call) {
     if (call->ticket.tool > CALL_TOOL_MAX || call->ticket.reserved != 0u) return false;
@@ -61,11 +64,11 @@ static void mark_month(fiscal_book *book, int32_t month_day, bool closed) {
     int32_t index = fiscal_month_index(month_day);
     uint64_t bit;
     if (index < 0) return;
-    bit = (uint64_t)1u << ((uint32_t)index % 64u);
+    bit = (uint64_t)1u << ((uint32_t)index % FISCAL_CLOSED_WORD_BITS);
     if (closed) {
-        book->closed[(uint32_t)index / 64u] |= bit;
+        book->closed[(uint32_t)index / FISCAL_CLOSED_WORD_BITS] |= bit;
     } else {
-        book->closed[(uint32_t)index / 64u] &= ~bit;
+        book->closed[(uint32_t)index / FISCAL_CLOSED_WORD_BITS] &= ~bit;
     }
 }
 

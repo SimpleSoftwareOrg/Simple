@@ -41,7 +41,7 @@ uint16_t money_invoices_given_missing(uint8_t given) {
                                      MONEY_INVOICES_MISSING_VAT_NO, MONEY_INVOICES_MISSING_READER_NOTE,
                                      MONEY_INVOICES_MISSING_IBAN};
     uint16_t missing = 0;
-    for (uint32_t index = 0; index < 5; index++) {
+    for (uint32_t index = 0; index < sizeof bits / sizeof bits[0]; index++) {
         if ((given & (1u << index)) != 0) missing |= bits[index];
     }
     return missing;

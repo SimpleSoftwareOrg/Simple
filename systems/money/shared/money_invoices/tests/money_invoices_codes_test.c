@@ -14,7 +14,7 @@ static bool refused_code(const bench_words *words) {
 static void t_each_code_format_is_checked(ctest_t *test) {
     static const char *const bad_eiks[] = {"20412345", "20412345A", "2041234540", "204 123 454"};
     static const char *const bad_ibans[] = {"bg31XMPL96611012345678", "B231XMPL96611012345678", "BGX1XMPL9661101",
-                                            "BG31XMPL9661", "BG31XMPL96611012345678-"};
+                                            "BG31XMPL9661", "BG31XMPL96611012345678-", "BG3XXMPL96611012345678"};
     static const char *const bad_bics[] = {"XMPLBG", "XMPLBGSFX", "XMP1BGSF", "xmplbgsf", "XMPLBGSF00A1"};
     bench_words words = bench_words_none();
     CHECK(test, money_invoices_bench_open());

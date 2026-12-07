@@ -81,7 +81,7 @@ void bank_ask_card_income(const bank_ask_run *run) {
     bank_answered_card answered = {.outcome = BANK_OUTCOME_READ};
     bank_ask_card_query query = {.night = 0, .from_night = 0, .to_night = 0};
     uint64_t offset = 0;
-    bank_ask_known(run, bank_ask_card_names, 4);
+    bank_ask_known(run, bank_ask_card_names, sizeof bank_ask_card_names / sizeof bank_ask_card_names[0]);
     query.dated = argday_day_2000(run->reader, &bank_ask_date_field, &query.night);
     query.from_given = argday_day_2000(run->reader, &bank_ask_from_field, &query.from_night);
     query.to_given = argday_day_2000(run->reader, &bank_ask_to_field, &query.to_night);

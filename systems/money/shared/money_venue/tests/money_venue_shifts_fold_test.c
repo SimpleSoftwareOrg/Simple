@@ -129,6 +129,19 @@ static void t_event_frozen_copies_the_view_with_times_and_pay_fixed(ctest_t *tes
     CHECK_EQ_I64(test, entry->row[2].pay_cents, 6500);
 }
 
+static void t_event_frozen_fills_every_open_head_up_to_sixteen(ctest_t *test) {
+    money_venue_line lines[2] = {{BENCH_HOST, 8, 0, 0}, {BENCH_BARMAN, 9, 0, 0}};
+    const money_venue_held *entry;
+    CHECK(test, money_venue_bench_open() && money_venue_bench_positions() && money_venue_bench_defaults_at(5, lines, 2, 0));
+    CHECK(test, money_venue_bench_row(1, (money_venue_bench_place){BENCH_BARMAN, 1}, 0, 12));
+    CHECK(test, money_venue_bench_frozen(1, 5, 50000, 60000));
+    entry = money_venue_bench_held(1);
+    CHECK(test, entry != NULL);
+    CHECK_EQ_U64(test, entry->n_rows, 16);
+    CHECK_EQ_U64(test, entry->row[15].position, BENCH_HOST);
+    CHECK_EQ_U64(test, entry->row[15].slot, 8);
+}
+
 static void t_event_frozen_leaves_a_started_entry_alone(ctest_t *test) {
     const money_venue_held *entry;
     static money_venue_roster before;
@@ -215,5 +228,6 @@ CTEST_SUITE("money_venue_shifts_fold",
     {"row_dropped_frees_the_open_entry_with_its_last_row", t_row_dropped_frees_the_open_entry_with_its_last_row},
     {"event_frozen_copies_the_view_with_times_and_pay_fixed", t_event_frozen_copies_the_view_with_times_and_pay_fixed},
     {"event_frozen_leaves_a_started_entry_alone", t_event_frozen_leaves_a_started_entry_alone},
+    {"event_frozen_fills_every_open_head_up_to_sixteen", t_event_frozen_fills_every_open_head_up_to_sixteen},
     {"a_started_entry_keeps_its_rows_sorted_by_position_then_slot",
      t_a_started_entry_keeps_its_rows_sorted_by_position_then_slot})

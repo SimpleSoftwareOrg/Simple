@@ -19,7 +19,9 @@ bool forecast_call_holds(const call_request *call) {
 
 static bool fields_valid(const money_forecast_put *put, int64_t made_utc) {
     if ((put->has & ~MONEY_FORECAST_HAS_ALL) != 0) return false;
-    if (put->reserved[0] != 0u || put->reserved[1] != 0u || put->reserved[2] != 0u) return false;
+    for (size_t place = 0; place < sizeof put->reserved; place++) {
+        if (put->reserved[place] != 0u) return false;
+    }
     return made_utc > 0;
 }
 

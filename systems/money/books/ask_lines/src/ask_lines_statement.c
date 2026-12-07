@@ -6,7 +6,7 @@
 #include "lib/view/argpick/argpick.h"
 #include "systems/money/books/ask_lines/src/ask_lines_glue.h"
 
-enum { ASK_LINES_NIBBLE_BITS = 4, ASK_LINES_HEX_LETTER = 10 };
+enum { ASK_LINES_NIBBLE_BITS = 4, ASK_LINES_HEX_LETTER = 10, ASK_LINES_HEX_DIGITS_PER_BYTE = 2 };
 
 typedef struct ask_lines_statement_args {
     books_submit_statement request;
@@ -33,7 +33,8 @@ static void ask_lines_md5(args_reader *reader, ask_lines_statement_args *given) 
     core_str_t hex = {NULL, 0};
     if (argcode_md5(reader, &field, &hex) != ARGS_GIVEN) return;
     for (size_t place = 0; place < BOOKS_CHECKSUM_BYTES; place++) {
-        uint8_t high = ask_lines_nibble(hex.ptr[2u * place]), low = ask_lines_nibble(hex.ptr[2u * place + 1u]);
+        uint8_t high = ask_lines_nibble(hex.ptr[ASK_LINES_HEX_DIGITS_PER_BYTE * place]),
+                low = ask_lines_nibble(hex.ptr[ASK_LINES_HEX_DIGITS_PER_BYTE * place + 1u]);
         given->request.checksum[place] = (uint8_t)((high << ASK_LINES_NIBBLE_BITS) | low);
     }
     given->has_md5 = true;

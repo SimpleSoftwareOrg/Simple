@@ -106,7 +106,7 @@ void bank_ask_request_payment(const bank_ask_run *run) {
     int64_t cents = 0;
     memset(&asking.request, 0, sizeof asking.request);
     asking.request.call = *run->call;
-    bank_ask_known(run, bank_ask_request_names, 6);
+    bank_ask_known(run, bank_ask_request_names, sizeof bank_ask_request_names / sizeof bank_ask_request_names[0]);
     bank_ask_beneficiary(run, &asking);
     (void)argnum_euro_9(run->reader, &bank_ask_amount_field, &cents);
     (void)argtext_printable(run->reader, &bank_ask_reason_field, &asking.reason);

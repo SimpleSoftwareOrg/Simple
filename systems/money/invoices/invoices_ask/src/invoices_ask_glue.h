@@ -25,6 +25,10 @@ enum {
     INVOICES_ASK_AMOUNTS = 3
 };
 
+enum { INVOICES_ASK_DAY_ISSUED, INVOICES_ASK_DAY_TAX, INVOICES_ASK_DAY_DUE };
+
+enum { INVOICES_ASK_CENTS_NET, INVOICES_ASK_CENTS_VAT, INVOICES_ASK_CENTS_GROSS };
+
 _Static_assert(sizeof(invoices_submit_file) == INVOICES_ASK_FIXED_SUBMIT_FILE, "the fixed part of submit_file");
 _Static_assert(sizeof(invoices_submit_reading) == INVOICES_ASK_FIXED_SUBMIT_READING, "the fixed part of submit_reading");
 _Static_assert(sizeof(invoices_correct) == INVOICES_ASK_FIXED_CORRECT, "the fixed part of correct");

@@ -3,6 +3,8 @@
 
 #include "systems/money/books/view_lines/src/view_lines_glue.h"
 
+enum { VIEW_LINES_HEAP_BRANCHING = 2 };
+
 static int view_lines_order(int64_t first, int64_t second) {
     if (first == second) return 0;
     return first < second ? -1 : 1;
@@ -31,7 +33,7 @@ static bool view_lines_before(const view_lines_subject *subject, uint32_t left, 
 
 static void view_lines_sift(const view_lines_subject *subject, size_t root, size_t end) {
     uint32_t *items = subject->reads.scratch->order;
-    for (size_t child = 2u * root + 1u; child < end; child = 2u * root + 1u) {
+    for (size_t child = VIEW_LINES_HEAP_BRANCHING * root + 1u; child < end; child = VIEW_LINES_HEAP_BRANCHING * root + 1u) {
         if (child + 1u < end && view_lines_before(subject, items[child], items[child + 1u])) child++;
         if (!view_lines_before(subject, items[root], items[child])) return;
         uint32_t held = items[root];
@@ -43,7 +45,7 @@ static void view_lines_sift(const view_lines_subject *subject, size_t root, size
 
 void view_lines_sort(const view_lines_subject *subject, size_t count) {
     uint32_t *items = subject->reads.scratch->order;
-    for (size_t start = count / 2u; start > 0; start--) view_lines_sift(subject, start - 1u, count);
+    for (size_t start = count / VIEW_LINES_HEAP_BRANCHING; start > 0; start--) view_lines_sift(subject, start - 1u, count);
     for (size_t end = count; end > 1u; end--) {
         uint32_t held = items[0];
         items[0] = items[end - 1u];

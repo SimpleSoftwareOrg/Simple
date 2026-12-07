@@ -23,7 +23,7 @@ void ask_cash_void(ask_cash_run *run) {
     money_ledger_void request = {.entry = 0};
     core_str_t reason = {NULL, 0};
     bool before_count = false;
-    (void)ask_cash_keys(run, ask_cash_void_names, 3);
+    (void)ask_cash_keys(run, ask_cash_void_names, sizeof ask_cash_void_names / sizeof ask_cash_void_names[0]);
     (void)ask_cash_entry_id(run, &ask_cash_entry_field, &request.entry);
     (void)argtext_printable(run->reader, &ask_cash_reason_field, &reason);
     ask_cash_flag(run, &ask_cash_void_before, &before_count);

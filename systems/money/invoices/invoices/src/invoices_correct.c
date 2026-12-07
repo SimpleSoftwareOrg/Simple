@@ -76,8 +76,8 @@ static bool invoices_correct_texts_ok(const invoices_correct *correct, const inv
     if (!invoices_code_ok(INVOICES_FIELD_EIK, correct->eik, correct->eik_len)) return false;
     if (!invoices_code_ok(INVOICES_FIELD_BIC, correct->bic, correct->bic_len)) return false;
     if (!invoices_code_ok(INVOICES_FIELD_IBAN, correct->iban, correct->iban_len)) return false;
-    if (!invoices_text_ok(texts->part[0]) || !invoices_text_ok(texts->part[1])) return false;
-    return invoices_text_ok(texts->part[2]) && invoices_vat_no_ok(texts->part[2]);
+    if (!invoices_text_ok(texts->part[INVOICES_TEXT_SUPPLIER]) || !invoices_text_ok(texts->part[INVOICES_TEXT_NUMBER])) return false;
+    return invoices_text_ok(texts->part[INVOICES_TEXT_VAT_NO]) && invoices_vat_no_ok(texts->part[INVOICES_TEXT_VAT_NO]);
 }
 
 static bool invoices_changes_nothing(const money_invoices_record *record, const invoices_correct *correct) {
@@ -167,7 +167,7 @@ static uint8_t invoices_correct_emit(ev_out *out, const money_invoices_slice *sl
 static uint8_t invoices_correct_check(const ev_view *view, const invoices_correct *correct, invoices_texts *texts) {
     uint16_t lengths[3] = {correct->supplier_len, correct->number_len, correct->vat_no_len};
     if (correct->supplier_len > INVOICES_SUPPLIER_MAX || correct->number_len > INVOICES_NUMBER_MAX ||
-        correct->vat_no_len > INVOICES_VAT_NO_MAX || !invoices_split(view, lengths, 3, texts)) {
+        correct->vat_no_len > INVOICES_VAT_NO_MAX || !invoices_split(view, lengths, sizeof lengths / sizeof lengths[0], texts)) {
         return INVOICES_REJECT_BAD_FIELD;
     }
     return INVOICES_VALID;

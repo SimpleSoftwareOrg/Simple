@@ -17,7 +17,7 @@ static int64_t window_end(const money_venue_calendar *calendar, money_venue_span
     for (;;) {
         page->count = money_venue_calendar_between(calendar, &window, page->got, MONEY_VENUE_SCAN_PAGE);
         if (page->count < MONEY_VENUE_SCAN_PAGE || span_of(&window) <= MONEY_VENUE_SCAN_SHORTEST_S) return window.to_utc;
-        window.to_utc = window.from_utc + (int64_t)(span_of(&window) / 2u);
+        window.to_utc = window.from_utc + (int64_t)(span_of(&window) >> 1);
     }
 }
 
