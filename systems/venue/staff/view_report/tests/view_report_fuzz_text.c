@@ -28,8 +28,8 @@ typedef struct vf_week {
 typedef struct vf_block {
     int64_t converted[SHIFTS_SEEN];
     int32_t night[SHIFTS_SEEN];
+    int64_t person;
     uint32_t shifts;
-    uint32_t person;
     bool whole;
 } vf_block;
 
@@ -68,11 +68,22 @@ static size_t find_in(const vf_line *line, size_t from, const char *marker) {
     return SIZE_MAX;
 }
 
+static bool digit_of(char shown, int64_t *digit) {
+    static const char digits[] = "0123456789";
+    for (int64_t index = 0; index < 10; index++) {
+        if (digits[index] != shown) continue;
+        *digit = index;
+        return true;
+    }
+    return false;
+}
+
 static bool digits_at(const vf_line *line, size_t *place, int64_t *value, size_t most) {
     size_t first = *place;
+    int64_t digit = 0;
     *value = 0;
-    while (*place < line->length && *place - first < most && line->start[*place] >= '0' && line->start[*place] <= '9') {
-        *value = *value * 10 + (line->start[*place] - '0');
+    while (*place < line->length && *place - first < most && digit_of(line->start[*place], &digit)) {
+        *value = *value * 10 + digit;
         (*place)++;
     }
     return *place > first;
@@ -136,7 +147,8 @@ static void shift_seen(vf_reading *reading, const vf_line *line, int64_t worked,
         return;
     }
     block->night[block->shifts] = day_at(line, NIGHT_AT, DATE_TEXT);
-    block->converted[block->shifts++] = converted;
+    block->converted[block->shifts] = converted;
+    block->shifts++;
 }
 
 static bool week_line_holds(const vf_line *line, vf_reading *reading) {
@@ -195,7 +207,7 @@ static bool findings_hold(const vf_line *line) {
     return true;
 }
 
-static uint32_t contracts_held_by(uint32_t person) {
+static uint32_t contracts_held_by(int64_t person) {
     const contracts_book *book = vr_book();
     uint32_t count = 0;
     if (book->n_contracts > CONTRACTS_CAP) return 0;
@@ -205,7 +217,7 @@ static uint32_t contracts_held_by(uint32_t person) {
     return count;
 }
 
-static void block_open(vf_reading *reading, uint32_t person) {
+static void block_open(vf_reading *reading, int64_t person) {
     reading->block.shifts = 0;
     reading->block.person = person;
     reading->block.whole = reading->from_top && contracts_held_by(person) == 1u;
@@ -218,7 +230,7 @@ static void block_head(const vf_line *line, vf_reading *reading) {
     if (starts_with(line, " ") || close == SIZE_MAX || find_in(line, 0, " (") == SIZE_MAX) return;
     while (open > 0u && line->start[open - 1u] != '(') open--;
     if (!digits_at(line, &open, &person, 10u) || open + 3u != close) return;
-    block_open(reading, (uint32_t)person);
+    block_open(reading, person);
 }
 
 static bool period_holds(const vf_line *line, const vf_reading *reading) {
@@ -241,11 +253,12 @@ static bool line_holds(const vf_line *line, vf_reading *reading) {
     return true;
 }
 
-bool vf_report_text_holds(const vf_case *current, core_str_t shown) {
+bool vf_report_text_holds(const vf_case *current, core_str_t shown, bool is_error) {
     static vf_reading reading;
     vf_line line;
     size_t place = 0;
     memset(&reading, 0, sizeof reading);
+    if (current->answered.call.ticket.tool != STAFF_TOOL_GET_LABOUR_REPORT || is_error) return true;
     if (!next_line(shown, &place, &line) || !range_of(&line, &reading.range)) return true;
     reading.from_top = current->answered.offset == 0u;
     if (current->answered.person != 0u) block_open(&reading, current->answered.person);
