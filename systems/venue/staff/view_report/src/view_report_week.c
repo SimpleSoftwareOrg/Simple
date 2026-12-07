@@ -19,12 +19,6 @@ typedef struct period_walk {
     int32_t converted;
 } period_walk;
 
-static int32_t saturated_sum(int32_t total, int32_t value) {
-    if (value > 0 && total > INT32_MAX - value) return INT32_MAX;
-    if (value < 0 && total < INT32_MIN - value) return INT32_MIN;
-    return total + value;
-}
-
 static void take_gap(week_walk *walk, int64_t until_utc) {
     int64_t end = until_utc < walk->to_utc ? until_utc : walk->to_utc;
     int64_t gap = view_report_gap_s(end, walk->cursor_utc);
@@ -39,8 +33,8 @@ static void take_week_shift(void *context, const view_report_item *shift) {
     if (eutime_week_monday(shift->night) != walk->monday) return;
     if (!contracts_declared(walk->subject->book, shift->person, shift->night)) return;
     if (!view_report_shift_minutes(walk->subject, shift, &minutes)) return;
-    walk->totals->worked = saturated_sum(walk->totals->worked, minutes.worked);
-    walk->totals->converted = saturated_sum(walk->totals->converted, minutes.converted);
+    walk->totals->worked += minutes.worked;
+    walk->totals->converted += minutes.converted;
 }
 
 void view_report_week_totals(const view_report_subject *subject, uint32_t person, int32_t monday, view_report_week *week) {
@@ -63,7 +57,7 @@ static void take_period_shift(void *context, const view_report_item *shift) {
     if (shift->night < walk->period->from_day || shift->night > walk->period->to_day) return;
     if (contracts_of(walk->subject->book, walk->contract->person, shift->night) != walk->contract) return;
     if (!contracts_shift_minutes(shift->start_utc, shift->end_utc, walk->contract->break_minutes, &minutes)) return;
-    walk->converted = saturated_sum(walk->converted, minutes.converted);
+    walk->converted += minutes.converted;
 }
 
 int32_t view_report_period_converted(const view_report_subject *subject, const staff_contract *contract,

@@ -83,7 +83,7 @@ static bool read_holds(const vf_case *current, core_str_t shown, bool is_error) 
     bool valid = report ? report_range_ok(answered->from_day, answered->to_day) : nights_ok(answered->from_day, answered->to_day);
     const char *prefix = report ? "Labour report " : (answered->to_day == 0 && answered->from_day != 0 ? "Night " : "Coverage ");
     if (!valid) return broken_holds(shown, is_error);
-    if (!approved_lines_hold(report, shown)) return false;
+    if (!approved_lines_hold(report, shown) || (report && !is_error && !vf_report_text_holds(current, shown))) return false;
     return !is_error && shown.len > strlen(prefix) && memcmp(shown.ptr, prefix, strlen(prefix)) == 0 && shown.ptr[shown.len - 1u] == '\n';
 }
 

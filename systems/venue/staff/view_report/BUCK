@@ -98,7 +98,7 @@ c_test(
 
 c_library(
     name = "fuzz_kit",
-    srcs = ["tests/view_report_fuzz_state.c", "tests/view_report_fuzz_check.c"],
+    srcs = ["tests/view_report_fuzz_state.c", "tests/view_report_fuzz_check.c", "tests/view_report_fuzz_text.c"],
     headers = ["tests/view_report_fuzz.h"],
     deps = ["//lib/fmt/eutime:eutime"],
     exported_deps = [

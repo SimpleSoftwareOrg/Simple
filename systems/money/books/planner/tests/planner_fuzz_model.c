@@ -88,7 +88,13 @@ bool model_add_line(model_world *model, int64_t cents, int32_t day) {
 
 static model_answer model_refused(uint8_t refusal, uint8_t reopens, uint32_t match, uint32_t total) {
     model_answer answer = {.outcome = BOOKS_OUTCOME_REFUSED, .refusal = refusal, .reopens = reopens, .reserved = 0,
-                           .match = match, .total = total};
+                           .match = match, .total = total, .subject = 0, .month_day = 0};
+    return answer;
+}
+
+static model_answer model_closed(uint8_t refusal, uint8_t reopens, uint32_t match, const model_line *line) {
+    model_answer answer = model_refused(refusal, reopens, match, reopens == 0u ? 1u : 2u);
+    answer.month_day = line->day;
     return answer;
 }
 
@@ -110,7 +116,7 @@ model_answer model_fee_match(const model_world *model, uint32_t ref) {
     const model_line *line = ref >= 1u && ref <= model->n_lines ? &model->lines[ref - 1u] : NULL;
     model_answer answer = model_done(model->n_matches + 1u, 3);
     if (line == NULL) return model_refused(PLANNER_FAIL_UNUSABLE, 0, MODEL_NO_MATCH, 1);
-    if (planner_model_closed(model, line->day)) return model_refused(PLANNER_FAIL_CLOSED, 0, MODEL_NO_MATCH, 1);
+    if (planner_model_closed(model, line->day)) return model_closed(PLANNER_FAIL_CLOSED, 0, MODEL_NO_MATCH, line);
     if (model_held(line, &answer)) return answer;
     if (line->cents == 0) return model_refused(PLANNER_FAIL_UNUSABLE, 0, MODEL_NO_MATCH, 1);
     if (line->cents > 0) return model_refused(PLANNER_FAIL_SIGN, 0, MODEL_NO_MATCH, 1);
@@ -130,15 +136,28 @@ model_answer model_given_match(const model_world *model, uint32_t ref, int64_t g
     return model_done(model->n_matches + 1u, 3);
 }
 
-model_answer model_void_line(const model_world *model, uint32_t ref) {
-    const model_line *line = ref >= 1u && ref <= model->n_lines ? &model->lines[ref - 1u] : NULL;
+static model_answer model_void_of(const model_world *model, const model_line *line) {
     if (line == NULL) return model_refused(PLANNER_FAIL_REJECTED, BOOKS_BANKBOOK_REJECT_UNKNOWN, MODEL_NO_MATCH, 2);
     if (line->match != MODEL_NO_MATCH) return model_refused(PLANNER_FAIL_IN_MATCH, 0, line->match, 1);
     if (line->voided != 0u) return model_refused(PLANNER_FAIL_ALREADY_VOIDED, 0, MODEL_NO_MATCH, 1);
-    if (planner_model_closed(model, line->day)) {
-        return model_refused(PLANNER_FAIL_REJECTED, BOOKS_BANKBOOK_REJECT_CLOSED, MODEL_NO_MATCH, 2);
-    }
+    if (planner_model_closed(model, line->day)) return model_closed(PLANNER_FAIL_REJECTED, BOOKS_BANKBOOK_REJECT_CLOSED, MODEL_NO_MATCH, line);
     return model_done(MODEL_NO_MATCH, 2);
+}
+
+model_answer model_void_line(const model_world *model, uint32_t ref) {
+    model_answer answer = model_void_of(model, ref >= 1u && ref <= model->n_lines ? &model->lines[ref - 1u] : NULL);
+    answer.subject = ref;
+    return answer;
+}
+
+bool model_statement_in_match(const model_world *model, model_answer *answer) {
+    for (uint32_t line = 1; line <= model->n_lines && line <= MODEL_LINES; line++) {
+        if (model->lines[line - 1u].match == MODEL_NO_MATCH) continue;
+        *answer = model_refused(PLANNER_FAIL_IN_MATCH, 0, model->lines[line - 1u].match, 1);
+        answer->subject = line;
+        return true;
+    }
+    return false;
 }
 
 model_answer model_unmatch(const model_world *model, uint32_t match) {
@@ -148,7 +167,7 @@ model_answer model_unmatch(const model_world *model, uint32_t match) {
     }
     if (model->dissolved[match] != 0u) return model_refused(PLANNER_FAIL_DISSOLVED, 0, match, 1);
     ref = model->match_line[match];
-    if (planner_model_closed(model, model->lines[ref - 1u].day)) return model_refused(PLANNER_FAIL_CLOSED, 0, match, 1);
+    if (planner_model_closed(model, model->lines[ref - 1u].day)) return model_closed(PLANNER_FAIL_CLOSED, 0, match, &model->lines[ref - 1u]);
     return model_done(match, 2);
 }
 

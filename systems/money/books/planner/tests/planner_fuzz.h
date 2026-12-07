@@ -7,7 +7,7 @@
 
 #include "systems/money/books/planner/tests/planner_world.h"
 
-enum { MODEL_LINES = 96, MODEL_MONTHS = 12, MODEL_MATCHES = 256, MODEL_FIRST_DAY = 20454, MODEL_DAYS = 334 };
+enum { MODEL_LINES = 96, MODEL_MONTHS = 12, MODEL_MATCHES = 256, MODEL_FIRST_DAY = 20454, MODEL_DAYS = 334, MODEL_STATEMENT = 1 };
 
 typedef struct fuzz_cursor {
     const uint8_t *data;
@@ -40,6 +40,8 @@ typedef struct model_answer {
     uint8_t reserved;
     uint32_t match;
     uint32_t total;
+    uint32_t subject;
+    int32_t month_day;
 } model_answer;
 
 typedef struct model_item {
@@ -74,6 +76,7 @@ bool model_add_line(model_world *model, int64_t cents, int32_t day);
 model_answer model_fee_match(const model_world *model, uint32_t line);
 model_answer model_given_match(const model_world *model, uint32_t line, int64_t given);
 model_answer model_void_line(const model_world *model, uint32_t line);
+bool model_statement_in_match(const model_world *model, model_answer *answer);
 model_answer model_unmatch(const model_world *model, uint32_t match);
 void planner_model_apply(model_world *model, uint16_t kind, uint32_t ref, const model_answer *answer);
 void model_apply_month(const model_world *model, int32_t month, uint8_t account, model_applied *applied);
@@ -82,6 +85,7 @@ void fuzz_check_applied(const call_request *call, const model_applied *expected)
 
 void fuzz_check_answer(uint16_t kind, const call_request *call, const model_answer *expected);
 void fuzz_check_sound(uint16_t kind, const call_request *call);
+void fuzz_check_day(const model_answer *expected);
 void stored_fold(fuzz_cursor *cursor);
 void wild_request(fuzz_cursor *cursor);
 

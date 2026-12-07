@@ -37,3 +37,9 @@ void fuzz_check_sound(uint16_t kind, const call_request *call) {
     }
     check_tail(kind, answered);
 }
+
+void fuzz_check_day(const model_answer *expected) {
+    const books_answered *answered = direct_answer();
+    planner_fuzz_require(answered->month_day == expected->month_day);
+    planner_fuzz_require(expected->subject == 0u || answered->subject == expected->subject);
+}
