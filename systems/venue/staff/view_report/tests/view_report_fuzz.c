@@ -29,7 +29,7 @@ static int32_t clamped(int64_t day) {
 
 static void start_answered(vf_case *current, const uint8_t *data) {
     staff_answered_report *answered = &current->answered;
-    static const int32_t day_pool[] = {0, 0, 20000, 20454, 20454, 20515, 20818, 10957, 10956, 47481, 47482, INT32_MAX, INT32_MIN, -1};
+    static const int32_t day_pool[] = {0, 0, 20761, 20454, 20454, 20750, 20818, 10957, 10956, 47481, 47482, INT32_MAX, INT32_MIN, -1};
     uint16_t tool = (uint16_t)(data[0] % 4u == 0u ? data[1] % 20u : (STAFF_TOOL_GET_LABOUR_REPORT + data[1] % 2u));
     memset(current, 0, sizeof *current);
     *answered = vr_report(NULL, NULL, 0);
