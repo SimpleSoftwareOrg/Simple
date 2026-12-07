@@ -30,7 +30,7 @@ static void stored_member(fuzz_cursor *cursor) {
     member.ref = stored_ref(cursor);
     member.person = planner_fuzz_byte(cursor) % 3u;
     member.night = fuzz_extreme_day(cursor);
-    member.amount_cents = fuzz_cents(cursor);
+    member.amount_cents = planner_fuzz_byte(cursor) < 96u ? oracle_open(member.kind, member.ref) : fuzz_cents(cursor);
     member.note_len = (uint8_t)stored_text(cursor, sizeof member);
     memcpy(stored_bytes, &member, sizeof member);
     (void)planner_scene_fold(BOOKS_RECON_MEMBER_ADDED, stored_bytes, (uint32_t)sizeof member + member.note_len);
@@ -76,6 +76,7 @@ static void stored_paper(fuzz_cursor *cursor) {
     if (pick % 4u == 1u) (void)scene_request(cents, "BG00EXMP00000000000000", "2026-11-02");
     if (pick % 4u == 2u) (void)scene_link(stored_ref(cursor), (uint8_t)(planner_fuzz_byte(cursor) % 5u), stored_ref(cursor));
     if (pick % 4u == 3u) (void)scene_request_status(stored_ref(cursor), (uint8_t)(planner_fuzz_byte(cursor) % 5u));
+    if (pick >= 192u) (void)scene_cash("2026-11-02", cents, (uint8_t)(planner_fuzz_byte(cursor) % 7u), (uint8_t)(planner_fuzz_byte(cursor) % 4u));
 }
 
 static void stored_counts(fuzz_cursor *cursor) {
@@ -104,15 +105,16 @@ static const ev_handler *wild_row(uint16_t kind) {
     return NULL;
 }
 
-static void wild_deliver(uint16_t kind, uint32_t bytes) {
+static bool wild_deliver(uint16_t kind, uint32_t bytes) {
     const ev_handler *row = wild_row(kind);
     call_request call;
     planner_fuzz_require(row != NULL && bytes <= sizeof wild_bytes);
-    if (evcat_layout(row->entry, wild_bytes, bytes) != EVCAT_VALID) return;
-    if (evcat_values(row->entry, wild_bytes, bytes) != EVCAT_VALID) return;
+    if (evcat_layout(row->entry, wild_bytes, bytes) != EVCAT_VALID) return false;
+    if (evcat_values(row->entry, wild_bytes, bytes) != EVCAT_VALID) return false;
     memcpy(&call, wild_bytes, sizeof call);
     planner_fuzz_require(direct_handle(kind, wild_bytes, bytes) && direct_sound());
     if (direct_total() != 0u) fuzz_check_sound(kind, &call);
+    return direct_total() != 0u;
 }
 
 static books_match_member wild_member(fuzz_cursor *cursor) {
@@ -127,6 +129,8 @@ static books_match_member wild_member(fuzz_cursor *cursor) {
 }
 
 static void wild_match(fuzz_cursor *cursor) {
+    static oracle_case expected;
+    oracle_failure failure;
     books_match event;
     uint8_t count = (uint8_t)(planner_fuzz_byte(cursor) % 5u);
     memset(&event, 0, sizeof event);
@@ -146,7 +150,10 @@ static void wild_match(fuzz_cursor *cursor) {
         books_match_member held = wild_member(cursor);
         memcpy(wild_bytes + sizeof event + member * sizeof held, &held, sizeof held);
     }
-    wild_deliver(BOOKS_MATCH, (uint32_t)(sizeof event + event.member_count * sizeof(books_match_member)));
+    failure = oracle_expect(&event, wild_bytes + sizeof event, &expected);
+    if (wild_deliver(BOOKS_MATCH, (uint32_t)(sizeof event + event.member_count * sizeof(books_match_member)))) {
+        oracle_require(&event, &expected, &failure);
+    }
 }
 
 static void wild_other(fuzz_cursor *cursor, uint8_t pick) {
@@ -166,11 +173,11 @@ static void wild_other(fuzz_cursor *cursor, uint8_t pick) {
     apply.account = planner_fuzz_byte(cursor) % 5u;
     if (pick == 0u) memcpy(wild_bytes, &unmatch, sizeof unmatch);
     if (pick == 0u) memset(wild_bytes + sizeof unmatch, 'w', unmatch.why_len);
-    if (pick == 0u) wild_deliver(BOOKS_UNMATCH, (uint32_t)sizeof unmatch + unmatch.why_len);
+    if (pick == 0u) (void)wild_deliver(BOOKS_UNMATCH, (uint32_t)sizeof unmatch + unmatch.why_len);
     if (pick == 1u) memcpy(wild_bytes, &voiding, sizeof voiding);
-    if (pick == 1u) wild_deliver(BOOKS_VOID, sizeof voiding);
+    if (pick == 1u) (void)wild_deliver(BOOKS_VOID, sizeof voiding);
     if (pick == 2u) memcpy(wild_bytes, &apply, sizeof apply);
-    if (pick == 2u) wild_deliver(BOOKS_APPLY_SUGGESTIONS, sizeof apply);
+    if (pick == 2u) (void)wild_deliver(BOOKS_APPLY_SUGGESTIONS, sizeof apply);
 }
 
 static void wild_bulk(fuzz_cursor *cursor) {
@@ -183,7 +190,7 @@ static void wild_bulk(fuzz_cursor *cursor) {
     apply.call = direct_call();
     apply.month_day = scene_day("2026-11-01");
     memcpy(wild_bytes, &apply, sizeof apply);
-    wild_deliver(BOOKS_APPLY_SUGGESTIONS, sizeof apply);
+    (void)wild_deliver(BOOKS_APPLY_SUGGESTIONS, sizeof apply);
 }
 
 void wild_request(fuzz_cursor *cursor) {

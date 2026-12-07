@@ -119,11 +119,12 @@ c_library(
     srcs = [
         "tests/planner_fuzz_apply.c",
         "tests/planner_fuzz_model.c",
+        "tests/planner_fuzz_oracle.c",
         "tests/planner_fuzz_sound.c",
         "tests/planner_fuzz_stored.c",
     ],
     headers = ["tests/planner_fuzz.h"],
-    deps = ["//lib/rt/evcat:evcat"],
+    deps = ["//lib/fmt/eutime:eutime", "//lib/rt/evcat:evcat"],
     exported_deps = [":world"],
 )
 

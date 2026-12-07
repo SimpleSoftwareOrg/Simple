@@ -67,6 +67,23 @@ typedef struct model_applied {
     uint8_t reserved[7];
 } model_applied;
 
+typedef struct oracle_failure {
+    uint8_t kind;
+    uint8_t reserved[3];
+    uint32_t member;
+} oracle_failure;
+
+typedef struct oracle_case {
+    rules_plan whole;
+    rules_plan plan;
+} oracle_case;
+
+oracle_failure oracle_check(const rules_plan *plan, uint8_t note_len);
+int64_t oracle_open(uint8_t kind, uint32_t ref);
+int32_t oracle_month(const rules_plan *plan);
+oracle_failure oracle_expect(const books_match *event, const unsigned char *tail, oracle_case *expected);
+void oracle_require(const books_match *event, const oracle_case *expected, const oracle_failure *failure);
+
 void planner_fuzz_require(bool held);
 uint8_t planner_fuzz_byte(fuzz_cursor *cursor);
 uint32_t fuzz_word(fuzz_cursor *cursor);

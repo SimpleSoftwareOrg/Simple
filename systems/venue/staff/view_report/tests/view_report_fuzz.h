@@ -27,5 +27,6 @@ void vf_build_extremes(vf_source *source);
 bool vf_text_holds(const vf_case *current, core_str_t shown, bool is_error);
 bool vf_report_text_holds(const vf_case *current, core_str_t shown, bool is_error);
 bool vf_cover_text_holds(const vf_case *current, core_str_t shown, bool is_error);
+bool vf_findings_text_holds(const vf_case *current, core_str_t shown, bool is_error);
 
 #endif
