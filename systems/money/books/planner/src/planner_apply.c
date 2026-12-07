@@ -70,7 +70,7 @@ static uint32_t planner_apply_all(planner_run *run) {
 static uint32_t planner_put_applied(const planner_run *run, uint32_t processed) {
     planner_scratch *scratch = run->scratch;
     uint32_t used = 0;
-    for (uint32_t position = 0; position < processed && position < PLANNER_KEPT_MAX; position++) {
+    for (uint32_t position = 0; position < processed; position++) {
         planner_put_word(scratch->text + used, scratch->words[position]);
         scratch->text[used + PLANNER_WORD_DIGITS] = ' ';
         planner_put_word(scratch->text + used + PLANNER_WORD_DIGITS + 1u, scratch->outcomes[position]);

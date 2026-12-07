@@ -83,6 +83,49 @@ static void t_the_last_account_can_be_applied(ctest_t *test) {
     CHECK_EQ_U64(test, direct_answer()->account, BOOKS_ACCOUNTS_MAX);
 }
 
+static uint32_t failure_of_line(uint32_t processed, uint32_t line) {
+    uint32_t word = 0, failure = PLANNER_FAIL_NONE, found = 0;
+    for (uint32_t index = 0; index < processed; index++) {
+        planner_outcome outcome = direct_applied(index, &word);
+        if ((word & 0x3FFFu) + 1u != line) continue;
+        failure = outcome.failure;
+        found++;
+    }
+    return found == 1u ? failure : UINT32_MAX;
+}
+
+static void t_a_request_with_too_many_invoices_is_not_recorded(ctest_t *test) {
+    const books_answered *answered;
+    CHECK(test, scene_open() && scene_old_month());
+    for (uint32_t index = 0; index < RULES_LINKED_MAX; index++) {
+        uint32_t invoice = scene_invoice(100, INVOICES_KIND_INVOICE, "L1", NULL);
+        CHECK(test, invoice != 0u && scene_link(invoice, INVOICES_PAID_BY_REQUEST, 1));
+    }
+    answered = direct_apply("2026-11-01", 0);
+    CHECK_EQ_U64(test, answered->outcome, BOOKS_OUTCOME_DONE);
+    CHECK_EQ_U64(test, failure_of_line(answered->item, 11), PLANNER_FAIL_NOT_RECORDED);
+}
+
+static bool mixed_pairs(uint32_t open, uint32_t closed) {
+    if (!scene_open() || !scene_match_world() || !scene_close_month("2026-11-01")) return false;
+    for (uint32_t pair = 1; pair <= closed + open; pair++) {
+        int64_t cents = (int64_t)pair * 100;
+        if (scene_line(1, pair <= open ? "2026-12-01" : "2026-11-30", cents, SCENE_KIND_OWN_TRANSFER) == 0) return false;
+        if (scene_line(2, "2026-12-01", -cents, SCENE_KIND_OWN_TRANSFER) == 0) return false;
+    }
+    return true;
+}
+
+static void t_apply_keeps_at_most_two_hundred_twenty_four_lines(ctest_t *test) {
+    const books_answered *answered;
+    CHECK(test, mixed_pairs(30, 180));
+    answered = direct_apply("2026-12-01", 0);
+    CHECK_EQ_U64(test, answered->outcome, BOOKS_OUTCOME_DONE);
+    CHECK_EQ_U64(test, answered->count, 240);
+    CHECK_EQ_U64(test, answered->item, PLANNER_KEPT_MAX);
+    CHECK_EQ_U64(test, direct_answer_text().len, PLANNER_KEPT_MAX * PLANNER_APPLY_LINE_BYTES);
+}
+
 CTEST_SUITE("planner_held", {"a_paid_request_is_held", t_a_paid_request_is_held},
             {"a_paid_invoice_is_held", t_a_paid_invoice_is_held},
             {"an_unknown_request_is_cancelled_and_an_unknown_line_unusable", t_an_unknown_request_is_cancelled_and_an_unknown_line_unusable},
@@ -90,4 +133,6 @@ CTEST_SUITE("planner_held", {"a_paid_request_is_held", t_a_paid_request_is_held}
             {"a_request_paid_by_its_invoices_takes_any_given_amount", t_a_request_paid_by_its_invoices_takes_any_given_amount},
             {"a_fee_with_nothing_to_balance_is_not_a_sign_refusal", t_a_fee_with_nothing_to_balance_is_not_a_sign_refusal},
             {"apply_stops_before_the_next_month", t_apply_stops_before_the_next_month},
-            {"the_last_account_can_be_applied", t_the_last_account_can_be_applied})
+            {"the_last_account_can_be_applied", t_the_last_account_can_be_applied},
+            {"a_request_with_too_many_invoices_is_not_recorded", t_a_request_with_too_many_invoices_is_not_recorded},
+            {"apply_keeps_at_most_two_hundred_twenty_four_lines", t_apply_keeps_at_most_two_hundred_twenty_four_lines})
