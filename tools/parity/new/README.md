@@ -167,3 +167,4 @@ holds; a disk that would pass it is refused at the kit's `simfs_init`. `the_disk
 `src/new_request.c`: requests, clients and forms. `src/new_reply.c`: transcript texts. `src/new_run.c`: the steps.
 `src/new_seed.c`: the seed conversion. `src/new_filter.c`: the list of ruling BA1. `src/new_program.c`, `src/new_files.c`, `src/parity_new_main.c`: the program.
 `tests/newkit.*`: the test kit (a runner on `simfs`); `tests/seedlog.*`: old logs written by hand for the seed tests.
+
