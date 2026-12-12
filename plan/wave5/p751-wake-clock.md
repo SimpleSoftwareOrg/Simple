@@ -516,3 +516,18 @@ of the request is equal. The same 1-second answer latency is behind the shifted 
 cases, but those are not re-baselined yet. Calls made inside a `ticks` step also lose a second at each non-tick step,
 because a wake posted `from 0` is counted from the second it reaches the clock driver, and the loop delivers it after
 the turn's wait. That is reported to sb1 and the lead before any entries are re-measured.
+
+### viva_crash (sb1, on 11ef9a50)
+
+Two causes, measured against the same sweep under the dense clock:
+- Runner: the crash hook restarted the host and dropped the rest of the `ticks` step it crashed in. Under the dense
+  clock the cold pull ran inside the start settle (its wall stood still while the 60 s retry counted down), so every
+  sweep point crashed in a start settle and the full `ticks 240` followed. Under the asked clock the start settle ends
+  at the first wake two seconds away, so the pull runs inside `ticks 240` and the restarted host had no time left: no
+  retry (sales points -15 to -13 and 0 sent nothing; +1 to +3 and token -0 to +3 kept no transactions). Fixed in the
+  runner, not re-baselined: a crash inside a `ticks` step runs the step's remaining seconds after the restart (dense
+  parity unchanged, 574 of 574).
+- Re-baseline: the token's sweep ends 7 points after its serving, not 8. Point +8 is the start of the account search
+  that follows the token (call 6, `ACCOUNT_TXNS`, ended with note 8 by the restart); a crash there is open defect V1
+  (the account turns off for 6 hours), which the kit's README keeps out of the sweep. Under dense the tick records of
+  every binding kept +8 inside the token's life. The sales sweep keeps -15 to +8.
