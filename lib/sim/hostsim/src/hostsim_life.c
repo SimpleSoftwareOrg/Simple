@@ -202,7 +202,7 @@ static bool drivers_idle(const hostsim *sim) {
     return true;
 }
 
-static bool calm(const hostsim *sim) {
+bool hostsim_calm(const hostsim *sim) {
     const root_memory *memory = &sim->memory;
     if (!drivers_idle(sim) || drv_inlet_holding(&memory->issuer_inlet)) return false;
     for (uint32_t index = 0; index < sim->client_count; index++) {
@@ -213,7 +213,7 @@ static bool calm(const hostsim *sim) {
 
 static bool quiet_for(const hostsim *sim, uint64_t *calm_from) {
     uint64_t now = hostsim_now_of(sim);
-    if (!calm(sim)) {
+    if (!hostsim_calm(sim)) {
         *calm_from = UINT64_MAX;
         return false;
     }
@@ -269,8 +269,9 @@ static int32_t settle_turns(hostsim *sim) {
     int32_t code;
     began = hostsim_now_of(sim);
     code = sim->running ? HOSTSIM_RUNNING : sim->code;
-    while (code == HOSTSIM_RUNNING && (!calm(sim) || asked_next(sim))) {
+    while (code == HOSTSIM_RUNNING && (!hostsim_calm(sim) || asked_next(sim))) {
         if (hostsim_now_of(sim) - began >= HOSTSIM_QUIESCE_MOST_MS) return HOSTSIM_NOT_QUIET;
+        sim->settle_pending = !hostsim_calm(sim);
         code = hostsim_turn(sim);
         if (code == HOSTSIM_RUNNING && stuck(sim, &watch)) return HOSTSIM_STUCK;
     }
@@ -284,5 +285,6 @@ int32_t hostsim_settle(hostsim *sim) {
     sim->settling = true;
     code = settle_turns(sim);
     sim->settling = false;
+    sim->settle_pending = false;
     return code;
 }

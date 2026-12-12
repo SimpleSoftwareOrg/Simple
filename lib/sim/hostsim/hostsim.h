@@ -194,7 +194,7 @@ typedef struct hostsim {
     bool lock_busy;
     bool port_in_use;
     bool settling;
-    uint8_t reserved[1];
+    bool settle_pending;
     hostsim_client clients[HOSTSIM_CLIENTS];
     _Alignas(16) unsigned char data_storage[HOSTSIM_DATA_BYTES + HOSTSIM_STORAGE_SLACK];
     _Alignas(16) unsigned char blob_storage[HOSTSIM_BLOB_BYTES + HOSTSIM_STORAGE_SLACK];
