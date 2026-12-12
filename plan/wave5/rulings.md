@@ -2020,7 +2020,7 @@ would not count; an unknown time leaves the counted age. sint2 surveyed every ot
 `signin` key age read by the edge token check (CS2); outcall, declare, mcpserve, mcpserve.reply, people, resv, shifts,
 labourwatch, payreq, monthcheck, monthchange, invoices.watch and the d1, icash and viva modules are clean.
 
-## CU (P751 switch trial, lead, 2026-12-12; written by sb1)
+## CU (P751 switch, lead, 2026-12-12; written by sb1)
 CU1 Viva parity under the asked clock: the accepted entries of `tools/parity/accepted/viva.txt` take the asked side's
 new lines; the runner gets no added latency, since a test-only delay would hide what the new clock does, and the 2 s
 call cadence of the asked runner is the real behaviour (sb1's trace of `viva-sales-next`: the dense runner ticked
@@ -2032,3 +2032,14 @@ reads with no effect on Viva: one narrow pair per case. A reorder involving a wr
 timing: `casecmp_read` refuses an entry whose old and new lines are exchanges of different calls unless both are GET
 reads (`a_reorder_entry_is_accepted_only_between_two_reads`). Other kits keep their goldens unless they show the same
 pattern; a write that would move goes back to the lead.
+CU2 Scripted answers are the outside system's state: the answer lines of an outside service that directly follow a
+step that calls the server, at the same case time (no `at` line between), are queued before that call runs, in both
+clock modes. Production's outside system answers whenever a call arrives, and the write order towards it is unchanged
+(the push still follows its change call); under the asked settle a call's push leaves inside the call's own settle,
+before the case's next step. Two limits keep dense byte-identical (every case's transcript, exchanges and event file
+compared before and after: 428 of 428 equal): answers are queued ahead only for steps that call the server (queued
+ahead of `ticks`, a periodic pull takes an answer meant for later: d1 push cases), and only answers at the same case
+time (`convert_whole`'s answers after an `at` belong to the next start). Key-fetch answers keep their path.
+`push_add_restart` keeps its intent (crash, then the push on the new session) with a runner crash point keyed on the
+push leaving, as in the crash sweeps; the `icash_crash` add/update windows must cover the same point of the write's
+life. No settle stops wake chains: they are the real behaviour.
