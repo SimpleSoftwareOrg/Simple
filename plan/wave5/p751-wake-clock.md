@@ -531,3 +531,12 @@ Two causes, measured against the same sweep under the dense clock:
   that follows the token (call 6, `ACCOUNT_TXNS`, ended with note 8 by the restart); a crash there is open defect V1
   (the account turns off for 6 hours), which the kit's README keeps out of the sweep. Under dense the tick records of
   every binding kept +8 inside the token's life. The sales sweep keeps -15 to +8.
+
+### hostsim_cadence and new_clock (sb1)
+
+- `hostsim_cadence_test` checks the dense cadence (every binding ticks every second); it now runs the club's root with
+  `clock_mode = DRVCLOCK_DENSE`, the fallback kept for a week, since the club root is asked.
+- `new_clock_test` `ticks_carry_missed_seconds_as_the_case_moves_the_clock`: under dense the tick after the 100 s stall
+  carried exactly 100 missed seconds, the binding having ticked the second before. Under the asked clock each binding
+  counts from its own last tick (Front 102, `people` 117 at 7ae97d1d), so the check is one Front and one `people` tick
+  after the stall carrying at least the 100 seconds; every other Front tick still carries none.
