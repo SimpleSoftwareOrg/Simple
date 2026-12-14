@@ -17,6 +17,7 @@ c_library(
         "//systems/money/pos/catalog:catalog",
         "//systems/outside/foreign:foreign",
         "//systems/outside/icash/catalog:catalog",
+        "//systems/outside/icash/icash_seen:icash_seen",
         "//systems/outside/icash/icash_text:icash_text",
     ],
     visibility = ["PUBLIC"],
@@ -40,6 +41,12 @@ c_library(
         "//systems/outside/foreign:foreign",
         "//systems/outside/icash/catalog:catalog",
     ],
+)
+
+c_test(
+    name = "icash_parse_menu_seen_test",
+    srcs = ["tests/icash_parse_menu_seen_test.c"],
+    deps = [":bench"],
 )
 
 c_test(

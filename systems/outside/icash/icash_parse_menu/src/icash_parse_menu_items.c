@@ -189,8 +189,7 @@ static bool put_groups(menu_run *run, const uint32_t slots[POS_ITEM_GROUPS], uin
     return true;
 }
 
-static bool put_item(menu_run *run, uint32_t prev) {
-    const menu_item_row *row = &run->item;
+static void item_put_of(const menu_item_row *row, uint32_t prev, pos_put_item *put_out) {
     pos_put_item put;
     memset(&put, 0, sizeof put);
     put.pos_id = row->pos_id;
@@ -205,20 +204,48 @@ static bool put_item(menu_run *run, uint32_t prev) {
     put.flags = (uint8_t)(row->inv_cut ? POS_FLAG_INV_CUT : 0);
     if (row->ids > POS_ITEM_GROUPS) put.flags |= POS_FLAG_GROUPS_CUT;
     memcpy(put.inv, row->inv, sizeof put.inv);
-    return icash_parse_menu_issue(run, MENU_KIND_PUT_ITEM, &put);
+    *put_out = put;
 }
 
-static bool put_name(menu_run *run) {
-    pos_put_name put;
+static void name_put_of(const menu_item_row *row, pos_put_name *put) {
+    memset(put, 0, sizeof *put);
+    put->pos_id = row->pos_id;
+    put->flags = row->name_cut ? POS_FLAG_NAME_CUT : 0;
+    memcpy(put->name, row->name, sizeof put->name);
+}
+
+static bool put_item(menu_run *run, const pos_put_item *put, uint32_t copies) {
+    if (!icash_parse_menu_issue(run, MENU_KIND_PUT_ITEM, put)) return false;
+    for (uint32_t copy = 1; copy < copies; copy++) {
+        if (!icash_parse_menu_issue_again(run, MENU_KIND_PUT_ITEM, put)) return false;
+    }
+    return true;
+}
+
+static bool put_name(menu_run *run, const pos_put_name *put) {
     if (!run->item.name_ok) {
         run->done.skipped++;
         return true;
     }
-    memset(&put, 0, sizeof put);
-    put.pos_id = run->item.pos_id;
-    put.flags = run->item.name_cut ? POS_FLAG_NAME_CUT : 0;
-    memcpy(put.name, run->item.name, sizeof put.name);
-    return icash_parse_menu_issue(run, MENU_KIND_PUT_ITEM_NAME, &put);
+    return icash_parse_menu_issue(run, MENU_KIND_PUT_ITEM_NAME, put);
+}
+
+static bool unchanged(const menu_run *run, const pos_put_item *put, const pos_put_name *name) {
+    uint32_t listed = run->survey.total_ok != 0 ? run->survey.total : UINT32_MAX;
+    if (run->order.unsorted || !icash_seen_open(run->seen, listed)) return false;
+    return icash_seen_same(run->seen, put, run->item.name_ok ? name : NULL);
+}
+
+static bool row_puts(menu_run *run, const uint32_t slots[POS_ITEM_GROUPS], const uint32_t needs[MENU_KINDS],
+                     const pos_put_item *put, const pos_put_name *name) {
+    if (!put_groups(run, slots, needs[MENU_KIND_PUT_GROUP])) return false;
+    run->quiet = needs[MENU_KIND_PUT_ITEM] == 0;
+    if (!put_item(run, put, needs[MENU_KIND_PUT_ITEM]) || !put_name(run, name)) {
+        run->quiet = false;
+        return false;
+    }
+    run->quiet = false;
+    return true;
 }
 
 static bool item_valid(const menu_item_row *row, bool repeated) {
@@ -230,20 +257,25 @@ static uint8_t item_end(menu_run *run, bool repeated) {
     uint32_t needs[MENU_KINDS] = {0};
     uint32_t slots[POS_ITEM_GROUPS] = {0};
     uint32_t prev = run->item.pos_id_ok ? icash_parse_menu_note_id(&run->order, run->item.pos_id) : 0;
+    pos_put_item put;
+    pos_put_name name;
+    bool same;
     if (!item_valid(&run->item, repeated)) {
         run->done.skipped++;
         return MENU_ROW_GO_ON;
     }
+    item_put_of(&run->item, prev, &put);
+    name_put_of(&run->item, &name);
+    same = unchanged(run, &put, &name);
     needs[MENU_KIND_PUT_GROUP] = new_groups(&run->order, &run->item, slots);
-    needs[MENU_KIND_PUT_ITEM] = 1;
-    needs[MENU_KIND_PUT_ITEM_NAME] = run->item.name_ok ? 1 : 0;
+    needs[MENU_KIND_PUT_ITEM] = same ? 0 : icash_seen_copies(run->seen, &put);
+    needs[MENU_KIND_PUT_ITEM_NAME] = run->item.name_ok && !same ? 1 : 0;
     if (!icash_parse_menu_room(run, needs)) {
         icash_parse_menu_back_to(&run->order, &mark);
         return MENU_ROW_STOP;
     }
-    if (!put_groups(run, slots, needs[MENU_KIND_PUT_GROUP]) || !put_item(run, prev)) return MENU_ROW_FAIL;
     run->done.put++;
-    return put_name(run) ? MENU_ROW_GO_ON : MENU_ROW_FAIL;
+    return row_puts(run, slots, needs, &put, &name) ? MENU_ROW_GO_ON : MENU_ROW_FAIL;
 }
 
 static const menu_fields item_fields = {item_keys, KEY_COUNT, false, item_field, item_end};

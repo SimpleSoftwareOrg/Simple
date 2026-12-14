@@ -21,6 +21,7 @@ static _Alignas(8) unsigned char bench_answer[BENCH_ANSWER_BYTES];
 static _Alignas(8) unsigned char bench_blob_bytes[BENCH_BLOB_BYTES];
 static icash_parse_menu_scratch bench_scratch;
 static icash_parse_menu_state bench_menu_state;
+static icash_seen_state bench_seen_state;
 static outcall_state bench_queue_state;
 static evtest_kit kit;
 static int opened_mode;
@@ -52,19 +53,21 @@ static const ev_module refuser_module = {.name = "icash.refuser", .handlers = re
 static const ev_instance plain_instances[] = {
     {.module = &icash_parse_menu_module, .state = &bench_menu_state, .state_bytes = sizeof bench_menu_state},
     {.module = &refuser_module},
+    {.module = &icash_seen_module, .state = &bench_seen_state, .state_bytes = sizeof bench_seen_state},
 };
 
 static const ev_instance queued_instances[] = {
     {.module = &icash_parse_menu_module, .state = &bench_menu_state, .state_bytes = sizeof bench_menu_state},
     {.module = &refuser_module},
     {.module = &outcall_module, .state = &bench_queue_state, .state_bytes = sizeof bench_queue_state},
+    {.module = &icash_seen_module, .state = &bench_seen_state, .state_bytes = sizeof bench_seen_state},
 };
 
 static const ev_subsystem plain_subsystem = {.name = "icash", .catalog = &icash_catalog,
-                                             .instances = plain_instances, .instance_count = 2};
+                                             .instances = plain_instances, .instance_count = 3};
 
 static const ev_subsystem queued_subsystem = {.name = "icash", .catalog = &icash_catalog,
-                                              .instances = queued_instances, .instance_count = 3};
+                                              .instances = queued_instances, .instance_count = 4};
 
 static const ev_kind_ref bench_inputs[] = {
     {ICASH_CLOCK_TICK, &clock_tick_entry},
@@ -146,6 +149,10 @@ evtest_kit *menu_bench_kit(void) {
 
 const icash_parse_menu_menu *menu_bench_menu(void) {
     return evtest_state(&kit.bench, "icash.menu", NULL);
+}
+
+const icash_seen_rows *menu_bench_seen(void) {
+    return evtest_state(&kit.bench, "icash.seen", NULL);
 }
 
 const outcall_calls *menu_bench_calls(void) {

@@ -14,10 +14,11 @@ answers each with exactly one `outcall.result`; a listing page becomes the Money
 | scratch | `icash_parse_menu_scratch` (8,192 bytes): the room, which holds the run (the reader, its 4,096-byte string buffer and the row being read) and a copy of the menu |
 | handlers | `outcall.answered` → puts, then `icash.parse_next` or (`icash.refusal_text` and) `outcall.result`; `clock.tick` → `icash.parse_slice`; `icash.parse_slice` → puts, then `icash.parse_next` or `outcall.result`; `rt.step_refused` → `icash.pull_again`; each may end with `clock.wake` (below) |
 | folds | `outcall.go`, `icash.parse_next`, `outcall.result`, `icash.pull_again`, the seven puts (`pos.put_group`, `pos.put_item`, `pos.put_item_name`, `pos.pull_complete`, `pos.put_category_name`, `pos.put_category`, `pos.categories_complete`), `rt.started`, `clock.tick` and `clock.wake` |
+| reads | `icash.menu` and `icash.seen` (the `icash.seen` module's selector: what was last put per item, below) |
 | emits per call | each put kind at most 64, `pos.pull_complete` and `pos.categories_complete` at most 1, `icash.parse_next`, `icash.parse_slice`, `icash.refusal_text`, `outcall.result`, `icash.pull_again`, `clock.wake` at most 1 |
 
 The module is pure: no writable data, no I/O, no call into another module, no allocation, no recursion. It changes
-state only in the folds of records (AE1); the handlers read `icash.menu` and the record.
+state only in the folds of records (AE1); the handlers read `icash.menu`, `icash.seen` and the record.
 
 ## Which answers it claims (BH2)
 
@@ -72,6 +73,13 @@ skip the row. Groups (old `icash_parse_groups`): `pos.put_category_name` then `p
 and the extras rule. The page end: `TotalRecords` equal to offset + rows completes with the count (0 when unsorted), more
 continues, fewer ends with count 0, an empty page before the total is `MALFORMED`, no total ends a short page with
 count 0.
+
+## Unchanged rows (mirror rows)
+
+An items listing leaves out the `pos.put_item` and `pos.put_item_name` of a row that `icash.seen` says is unchanged
+(the rules are in `systems/outside/icash/icash_seen/README.md`); the row still counts in `done.put` and in the
+result's `commands`, and its groups are put as before. A put whose gap holds seen rows is repeated until Money has
+marked them all gone. The tests are `tests/icash_parse_menu_seen_test.c`.
 
 ## The wake (P749, perf-ticks K)
 

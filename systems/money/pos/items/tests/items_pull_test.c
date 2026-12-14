@@ -31,6 +31,21 @@ static void t_a_gap_marks_the_skipped_items_at_most_six_per_put(ctest_t *test) {
     CHECK_EQ_U64(test, bench_key_of(1), 8);
 }
 
+static void t_the_same_gap_put_again_marks_the_rest_then_nothing(ctest_t *test) {
+    pos_put_item put = bench_item(100, 10, 100, BENCH_SOFT);
+    CHECK(test, pull_ten());
+    CHECK_EQ_I64(test, bench_put_item(&put), EVTEST_OK);
+    CHECK_EQ_U64(test, items_bench_outputs(), 6);
+    CHECK_EQ_I64(test, bench_put_item(&put), EVTEST_OK);
+    CHECK_EQ_U64(test, items_bench_outputs(), 2);
+    CHECK_EQ_U64(test, bench_key_of(0), 8);
+    CHECK_EQ_U64(test, bench_key_of(1), 9);
+    CHECK_EQ_U64(test, items_bench_view(9).sale, ITEMS_SALE_GONE);
+    CHECK_EQ_U64(test, items_bench_view(10).sale, ITEMS_SALE_ON);
+    CHECK_EQ_I64(test, bench_put_item(&put), EVTEST_OK);
+    CHECK_EQ_U64(test, items_bench_outputs(), 0);
+}
+
 static void t_prev_at_or_above_the_put_marks_nothing(ctest_t *test) {
     pos_put_item put = bench_item(50, 50, 100, BENCH_SOFT);
     CHECK(test, pull_ten());
@@ -121,6 +136,7 @@ static void t_refold_gives_the_same_state(ctest_t *test) {
 
 CTEST_SUITE("items_pull",
     {"a_gap_marks_the_skipped_items_at_most_six_per_put", t_a_gap_marks_the_skipped_items_at_most_six_per_put},
+    {"the_same_gap_put_again_marks_the_rest_then_nothing", t_the_same_gap_put_again_marks_the_rest_then_nothing},
     {"prev_at_or_above_the_put_marks_nothing", t_prev_at_or_above_the_put_marks_nothing},
     {"pull_complete_marks_above_the_last_at_most_eight", t_pull_complete_marks_above_the_last_at_most_eight},
     {"an_empty_pull_marks_nothing", t_an_empty_pull_marks_nothing},

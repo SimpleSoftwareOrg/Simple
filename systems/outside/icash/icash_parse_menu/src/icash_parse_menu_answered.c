@@ -93,6 +93,7 @@ void icash_parse_menu_answered_decide(const ev_view *view, const ev_head *head, 
     menu_run *run = sent != NULL ? run_for(out, sent) : NULL;
     (void)head;
     if (run == NULL) return;
+    run->seen = icash_parse_menu_read_seen(view);
     base_of(event, &run->base);
     if (event->outcome != ICASH_PARSE_MENU_DRIVER_ANSWERED) {
         icash_parse_menu_verdict_of(ICASH_ANSWER_NONE, icash_parse_menu_driver_outcome(event->outcome), &run->verdict);

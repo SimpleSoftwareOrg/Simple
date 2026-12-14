@@ -12,6 +12,7 @@
 #include "systems/outside/foreign/outside_foreign.h"
 #include "systems/outside/icash/catalog/icash_catalog.h"
 #include "systems/outside/icash/icash_parse_menu/icash_parse_menu.h"
+#include "systems/outside/icash/icash_seen/icash_seen.h"
 
 enum {
     BENCH_SYSTEM = 3,
@@ -74,6 +75,7 @@ bool menu_bench_reset(void);
 bool menu_bench_reset_queued(void);
 evtest_kit *menu_bench_kit(void);
 const icash_parse_menu_menu *menu_bench_menu(void);
+const icash_seen_rows *menu_bench_seen(void);
 const outcall_calls *menu_bench_calls(void);
 void menu_bench_at(int64_t now_s);
 int64_t menu_bench_now(void);

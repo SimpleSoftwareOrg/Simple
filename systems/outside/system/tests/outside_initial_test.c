@@ -40,10 +40,17 @@ static void t_the_own_address_of_the_initial_is_the_sync_slot(ctest_t *test) {
     CHECK_EQ_U64(test, initial->progress.own.slot, OUTSIDE_SYNC_SLOT);
 }
 
+static const ev_instance *queue_of(const ev_subsystem *subsystem) {
+    for (uint16_t index = 0; index < subsystem->instance_count; index++) {
+        if (subsystem->instances[index].module == &outcall_module) return &subsystem->instances[index];
+    }
+    return NULL;
+}
+
 static void check_queue_initial(ctest_t *test, const ev_subsystem *subsystem) {
-    const ev_instance *queue = &subsystem->instances[subsystem->instance_count - 1];
-    const outcall_state *initial = queue->initial;
-    CHECK_EQ_STR(test, queue->module->name, "outcall.queue");
+    const ev_instance *queue = queue_of(subsystem);
+    const outcall_state *initial = queue != NULL ? queue->initial : NULL;
+    CHECK(test, queue != NULL);
     CHECK(test, initial != NULL);
     if (initial == NULL) return;
     CHECK_EQ_U64(test, initial->blobs.system, OUTSIDE_SYSTEM_NUMBER);
@@ -59,8 +66,9 @@ static void t_every_queue_names_the_system_in_its_blob_counts(ctest_t *test) {
 static void t_the_other_instances_have_no_initial(ctest_t *test) {
     for (uint16_t sub = 0; sub < 3; sub++) {
         const ev_subsystem *subsystem = &outside_system.subsystems[sub];
-        for (uint16_t index = 0; index + 1 < subsystem->instance_count; index++) {
-            CHECK(test, subsystem->instances[index].initial == NULL);
+        for (uint16_t index = 0; index < subsystem->instance_count; index++) {
+            const ev_instance *instance = &subsystem->instances[index];
+            CHECK(test, instance == queue_of(subsystem) || instance->initial == NULL);
         }
     }
     for (uint16_t index = 0; index < outside_system.shared_count; index++) CHECK(test, outside_system.shared[index].initial == NULL);

@@ -10,8 +10,10 @@
 #include "systems/money/pos/catalog/pos_catalog.h"
 #include "systems/outside/foreign/outside_foreign.h"
 #include "systems/outside/icash/icash_parse_menu/icash_parse_menu.h"
+#include "systems/outside/icash/icash_seen/icash_seen.h"
 
 const icash_parse_menu_menu *icash_parse_menu_read_menu(const ev_view *view);
+const icash_seen_rows *icash_parse_menu_read_seen(const ev_view *view);
 
 bool icash_parse_menu_emit_put_group(ev_out *out, const pos_group *event);
 bool icash_parse_menu_emit_put_item(ev_out *out, const pos_put_item *event);

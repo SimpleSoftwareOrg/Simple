@@ -201,6 +201,7 @@ static const ev_selector icash_parse_menu_selectors[] = {
 
 static const ev_read icash_parse_menu_reads[] = {
     {.selector = "icash.menu", .bytes = sizeof(icash_parse_menu_menu)},
+    {.selector = "icash.seen", .bytes = sizeof(icash_seen_rows)},
 };
 
 const ev_module icash_parse_menu_module = {
@@ -217,6 +218,10 @@ const ev_module icash_parse_menu_module = {
 
 const icash_parse_menu_menu *icash_parse_menu_read_menu(const ev_view *view) {
     return ev_view_state(view, 0, sizeof(icash_parse_menu_menu));
+}
+
+const icash_seen_rows *icash_parse_menu_read_seen(const ev_view *view) {
+    return ev_view_state(view, 1, sizeof(icash_seen_rows));
 }
 
 bool icash_parse_menu_emit_put_group(ev_out *out, const pos_group *event) {

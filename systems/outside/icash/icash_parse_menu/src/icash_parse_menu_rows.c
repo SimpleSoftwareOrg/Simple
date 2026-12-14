@@ -119,16 +119,21 @@ static bool emit_kind(ev_out *out, uint8_t which, const void *record) {
     }
 }
 
-bool icash_parse_menu_issue(menu_run *run, uint8_t which, const void *record) {
+bool icash_parse_menu_issue_again(menu_run *run, uint8_t which, const void *record) {
     if (run->failed || which >= MENU_KINDS) return false;
-    if (run->commands < UINT32_MAX) run->commands++;
-    if (!icash_parse_menu_emitting(run)) return true;
+    if (!icash_parse_menu_emitting(run) || run->quiet) return true;
     if (run->emitted[which] >= most_of_kind[which] || !emit_kind(run->out, which, record)) {
         run->failed = true;
         return false;
     }
     run->emitted[which]++;
     return true;
+}
+
+bool icash_parse_menu_issue(menu_run *run, uint8_t which, const void *record) {
+    if (run->failed || which >= MENU_KINDS) return false;
+    if (run->commands < UINT32_MAX) run->commands++;
+    return icash_parse_menu_issue_again(run, which, record);
 }
 
 uint32_t icash_parse_menu_note_id(menu_order *order, uint32_t number) {
