@@ -24,6 +24,8 @@
 
 enum { GOLDEN_VALUE_BYTES = 64 };
 
+enum { FRONT_LEGACY_FAMILIES = 15, FRONT_LEGACY_ACTIONS = 99 };
+
 typedef struct golden_file {
     const unsigned char *bytes;
     size_t length;

@@ -30,6 +30,15 @@ A fragment holds only initializer rows (each ending in a comma) inside its inclu
 together and in the family's order. The lane that adds rows bumps `FRONT_FAMILIES` and `FRONT_ACTIONS` and the pinned
 tests in the same PR. Owners: the `_trade` fragments lanes B and C, the `_house` fragments lane D.
 
+How the tests treat fragment rows (F502b):
+- The golden checks cover only the legacy rows: the first `FRONT_LEGACY_FAMILIES` (15) families and
+  `FRONT_LEGACY_ACTIONS` (99) actions, the rows that existed before F502. Both are named once, in `tests/golden_rows.h`.
+  A family after them must not be golden, and every family's `order` is its index.
+- The total counts are not pinned as literals. The tests compare `family_count` and `action_count` with
+  `FRONT_FAMILIES` and `FRONT_ACTIONS`, which the table itself declares.
+- Every fragment carries its own by-value pin test, added by the lane that fills it in the same PR: each row's name,
+  title or summary, order, family and tool. Nothing under `tools/parity/golden` changes for a fragment row.
+
 ## Tests of the table
 
 `front_table_golden_test` compares each of the 15 families, its actions and the server row with `tools/parity/golden/rows/` (`<family>_rows_equal_golden`) and the two tool rows with the notifications toolset (`the_notification_tool_rows_equal_golden`).
