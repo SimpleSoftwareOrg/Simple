@@ -1,0 +1,50 @@
+# trade.mix catalog
+
+The catalog of the `mix` subsystem of `trade` (system 5, slot 1; feature plan R-5, F512). Scope 1, kinds from 4,096.
+
+| Index | Entry | Border | Use |
+|---|---|---|---|
+| 0 | `mix.put_receipt_lines` | external | the lines of one iCash receipt, emitted by Outside's `icash.parse_lines` (F513) from a stored `get-operation` answer read with `icash_lines` |
+
+## `mix.put_receipt_lines`
+
+Fixed part, 32 bytes (`mix_put_receipt_lines`):
+
+| Field | Type | Range |
+|---|---|---|
+| `receipt` | u32 | 1..4,294,967,295, the iCash operation id |
+| `night` | i32 | 10,957..47,481 (Money's night range: 2000-01-01..2099-12-31) |
+| `complete_utc` | i64 | any (0 when the answer had none) |
+| `total_cents` | i32 | ±1,000,000,000, the receipt total after receipt-wide discounts (`OperationPrice`) |
+| `cash_register` | u8 | 1 door, 2 bar, 3 other (Money's register classes) |
+| `status` | u8 | 1 normal, 2 deleted, 3 open, 4 temp, 5 other |
+| `kind` | u8 | 1 sale, 2 refund, 3 other |
+| `flags` | u8 | bit 0 the total is known, bit 1 the answer had more than 64 lines |
+| `part`, `parts` | u8 | 0..15 and 1..16 |
+| `line_count` | u8 | 0..64, the tail count |
+| `reserved` | u8[5] | zero |
+
+Tail: `line_count` records of 36 bytes (`mix_receipt_line`): `inventory` char[20] (NUL-padded), `quantity_milli` i32
+±1,000,000, `unit_cents` i32 ±100,000,000, `line_cents` i32 ±1,000,000,000, `line_status` u8 1..5, `line_flags` u8 0..1 (bit 0: a tip line, by the venue's tip inventory numbers), `reserved` u8[2].
+The bounds are `icash_lines`'s.
+
+## Rulings (lead, 2026-12-14)
+
+Departures from the feature plan, accepted by the lead:
+- `mix.put_receipt_lines` is an entry of `trade.mix`, not of a `trade.foreign` catalog. A catalog with no entry is refused by
+  `evcat`, and the receiving system owns its inputs, as with `money.sales_put_receipt`. Outside's foreign catalog lists it in F513.
+- A line record is 36 bytes (the fields the plan lists), not 40.
+- The register field is `cash_register` (`register` is a C keyword).
+- The head carries `total_cents` and the flag "total known": a receipt-wide discount makes the sum of the lines differ from the total.
+- Line totals are bounded at ±1,000,000,000 cents, as in `icash_lines`, so that no bound overflows `int32_t`.
+
+The lock is produced by `python3 -I -B tools/evlock.py write systems/trade/mix/catalog`.
+
+## Files
+
+| File | Content |
+|---|---|
+| `mix_catalog.h`, `mix_catalog.c` | the payloads, kinds, limits and the catalog |
+| `mix.lock` | the lock |
+| `tests/mix_lock_test.c` | the layout and the lock through `lib/rt/evcat` |
+| `tests/mix_entries_test.c` | name, scope, kind, sizes, 0 and 64 lines and one too many, every bound at its limit and one past |

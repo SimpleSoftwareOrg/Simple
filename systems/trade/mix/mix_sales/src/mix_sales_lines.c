@@ -1,0 +1,79 @@
+#include "systems/trade/mix/mix_sales/src/mix_sales_part.h"
+
+#include <string.h>
+
+static uint8_t row_flags(const mix_put_receipt_lines *event) {
+    uint8_t flags = MIX_ROW_LINES;
+    if ((event->flags & MIX_FLAG_MORE) != 0) flags |= MIX_ROW_MORE;
+    if ((event->flags & MIX_FLAG_TOTAL_KNOWN) != 0) flags |= MIX_ROW_TOTAL;
+    return flags;
+}
+
+static void head_into(mix_sales_row *row, const mix_put_receipt_lines *event, uint32_t first) {
+    row->night = event->night;
+    row->complete_utc = event->complete_utc;
+    row->total_cents = event->total_cents;
+    row->reg = event->cash_register;
+    row->status = event->status;
+    row->kind = event->kind;
+    row->hour = mix_sales_hour(event->complete_utc);
+    row->line_first = first;
+    row->line_count = event->line_count;
+    row->flags &= MIX_ROW_MONEY;
+    row->flags |= row_flags(event);
+}
+
+static void take_back(mix_sales_book *book, const mix_sales_row *row) {
+    if ((row->flags & MIX_ROW_LINES) == 0 || mix_sales_night_of(book, row->night) == NULL) return;
+    mix_sales_night_count(book, row->night, -1);
+    if (row->line_count > 0 && mix_sales_line_at(book, row->line_first) == NULL) {
+        if (book->unsubtracted < UINT32_MAX) book->unsubtracted++;
+        return;
+    }
+    for (uint32_t index = 0; index < row->line_count; index++) {
+        mix_sales_night_add(book, row, mix_sales_line_at(book, row->line_first + index), -1);
+    }
+}
+
+static void put_line(mix_sales_book *book, const mix_sales_row *row, const mix_receipt_line *line) {
+    mix_sales_line *into = &book->lines[book->lines_written % MIX_SALES_LINES];
+    char inventory[MIX_INVENTORY_BYTES];
+    memcpy(inventory, line->inventory, sizeof inventory);
+    inventory[MIX_INVENTORY_BYTES - 1] = 0;
+    memset(into, 0, sizeof *into);
+    into->item = mix_sales_item_of(book, inventory);
+    into->quantity_milli = line->quantity_milli;
+    into->unit_cents = line->unit_cents;
+    into->line_cents = line->line_cents;
+    into->hour = row->hour;
+    into->flags = line->line_flags;
+    into->category = mix_sales_category_slot(book, into->item);
+    book->lines_written++;
+    mix_sales_night_add(book, row, into, 1);
+}
+
+static bool part_fits(const mix_put_receipt_lines *event, ev_bytes tail) {
+    return event->part == 0 && event->line_count <= MIX_LINES_MAX && tail.len >= event->line_count * sizeof(mix_receipt_line);
+}
+
+void mix_sales_book_on_lines(mix_sales_book *book, const ev_head *head, const mix_put_receipt_lines *event, ev_bytes tail) {
+    mix_sales_row *row = part_fits(event, tail) ? mix_sales_take_row(book, event->receipt) : NULL;
+    mix_receipt_line line;
+    (void)head;
+    if (row == NULL) {
+        if (book->parts_dropped < UINT32_MAX) book->parts_dropped++;
+        return;
+    }
+    take_back(book, row);
+    head_into(row, event, book->lines_written);
+    mix_sales_night_count(book, row->night, 1);
+    for (uint32_t index = 0; index < event->line_count; index++) {
+        memcpy(&line, tail.bytes + index * sizeof line, sizeof line);
+        put_line(book, row, &line);
+    }
+}
+
+const mix_sales_line *mix_sales_line_at(const mix_sales_book *book, uint32_t absolute) {
+    if (book == NULL || absolute >= book->lines_written || book->lines_written - absolute > MIX_SALES_LINES) return NULL;
+    return &book->lines[absolute % MIX_SALES_LINES];
+}

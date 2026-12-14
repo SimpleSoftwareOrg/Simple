@@ -10,7 +10,7 @@
 
 enum { RIG_DECLARE_INSTANCE = 5 };
 
-enum { KINDS = 512, REFS = 1024, INSTANCES = 32, MEASURED_BOUND = 2048840 };
+enum { KINDS = 512, REFS = 1024, INSTANCES = 32, MEASURED_BOUND = 2048840, BOUND_PER_FRAGMENT_BIND = 65552 };
 
 static evplan plan;
 static evwire_report report;
@@ -69,7 +69,8 @@ static void t_the_clock_tick_bound_is_the_largest(ctest_t *test) {
 static void t_the_step_bytes_are_the_power_of_two_above_the_bound(ctest_t *test) {
     uint64_t bound = 0;
     CHECK_EQ_U64(test, build_plan(), EVPLAN_OK);
-    bound = front_bound() + EV_STEP_REFUSAL_BYTES;
+    bound = front_bound() + EV_STEP_REFUSAL_BYTES +
+            (uint64_t)(FRONT_SERVE_BINDS - FRONT_LEGACY_SERVE_BINDS) * BOUND_PER_FRAGMENT_BIND;
     CHECK(test, bound <= front_system.step_bytes);
     CHECK(test, bound > front_system.step_bytes / 2u);
     CHECK_EQ_U64(test, evplan_step_bytes(&plan, RIG_FRONT), front_system.step_bytes);

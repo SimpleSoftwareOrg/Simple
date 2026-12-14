@@ -1,0 +1,119 @@
+#include <stdint.h>
+#include <string.h>
+
+#include "ctest/ctest.h"
+#include "systems/trade/mix/mix_sales/tests/mix_sales_kit.h"
+
+enum { NIGHT = 20462 };
+
+static const mix_kit_line bar_lines[] = {{"7001", 2000, 900, 0}, {"7002", 1000, 350, 0}};
+static const mix_kit_line door_lines[] = {{"5001", 1000, 0, 0}, {"5002", 1000, 1500, 0}, {"9001", 1000, 200, MIX_LINE_TIP}};
+
+static void t_a_receipt_keeps_its_row_its_lines_and_its_night(ctest_t *test) {
+    mix_sales_book *book = kit_reset();
+    const mix_sales_row *row;
+    const mix_sales_night *night;
+    kit_lines(&(mix_kit_receipt){.receipt = 41, .night = NIGHT, .reg = MIX_REG_BAR, .count = 2, .lines = bar_lines});
+    row = mix_sales_row_of(book, 41);
+    CHECK(test, row != NULL);
+    CHECK_EQ_I64(test, row->night, NIGHT);
+    CHECK_EQ_U64(test, row->line_count, 2);
+    CHECK_EQ_U64(test, row->flags, MIX_ROW_LINES);
+    CHECK_EQ_U64(test, row->hour, 2);
+    CHECK_EQ_I64(test, mix_sales_line_at(book, row->line_first + 1)->line_cents, 350);
+    CHECK_EQ_U64(test, book->item_count, 2);
+    night = mix_sales_night_of(book, NIGHT);
+    CHECK_EQ_U64(test, night->receipts, 1);
+    CHECK_EQ_I64(test, night->uncategorised.cents, 1250);
+    CHECK_EQ_I64(test, night->uncategorised.quantity_milli, 3000);
+    CHECK_EQ_U64(test, night->unknown_lines, 2);
+    CHECK(test, mix_sales_row_of(book, 42) == NULL && mix_sales_night_of(book, NIGHT + 1) == NULL);
+}
+
+static void t_a_duplicate_receipt_replaces_and_counts_once(ctest_t *test) {
+    mix_sales_book *book = kit_reset();
+    const mix_sales_night *night;
+    kit_lines(&(mix_kit_receipt){.receipt = 41, .night = NIGHT, .reg = MIX_REG_BAR, .count = 2, .lines = bar_lines});
+    kit_lines(&(mix_kit_receipt){.receipt = 41, .night = NIGHT, .reg = MIX_REG_BAR, .count = 1, .lines = bar_lines});
+    night = mix_sales_night_of(book, NIGHT);
+    CHECK_EQ_U64(test, night->receipts, 1);
+    CHECK_EQ_I64(test, night->uncategorised.cents, 900);
+    CHECK_EQ_U64(test, night->unknown_lines, 1);
+    CHECK_EQ_U64(test, mix_sales_row_of(book, 41)->line_count, 1);
+    CHECK_EQ_U64(test, mix_sales_row_of(book, 41)->line_first, 2);
+    CHECK_EQ_U64(test, book->row_count, 1);
+    CHECK_EQ_U64(test, book->unsubtracted, 0);
+}
+
+static void t_tips_and_door_comps_are_counted_apart(ctest_t *test) {
+    mix_sales_book *book = kit_reset();
+    const mix_sales_night *night;
+    kit_lines(&(mix_kit_receipt){.receipt = 7, .night = NIGHT, .reg = MIX_REG_DOOR, .count = 3, .lines = door_lines});
+    night = mix_sales_night_of(book, NIGHT);
+    CHECK_EQ_I64(test, night->tip_cents, 200);
+    CHECK_EQ_U64(test, night->comps, 1);
+    CHECK_EQ_I64(test, night->uncategorised.cents, 1500);
+    CHECK_EQ_I64(test, night->uncategorised.quantity_milli, 2000);
+    kit_lines(&(mix_kit_receipt){.receipt = 8, .night = NIGHT, .reg = MIX_REG_BAR, .count = 1, .lines = door_lines});
+    CHECK_EQ_U64(test, mix_sales_night_of(book, NIGHT)->comps, 1);
+}
+
+static void t_money_then_lines_keep_both_halves(ctest_t *test) {
+    mix_sales_book *book = kit_reset();
+    const mix_sales_row *row;
+    kit_money(41, NIGHT, 1250, 100);
+    row = mix_sales_row_of(book, 41);
+    CHECK_EQ_U64(test, row->flags, MIX_ROW_MONEY);
+    CHECK_EQ_U64(test, row->hour, 3);
+    CHECK_EQ_U64(test, mix_sales_night_of(book, NIGHT) == NULL, 1);
+    kit_lines(&(mix_kit_receipt){.receipt = 41, .night = NIGHT, .reg = MIX_REG_BAR, .count = 2, .lines = bar_lines});
+    kit_money(41, NIGHT, 1300, 50);
+    row = mix_sales_row_of(book, 41);
+    CHECK_EQ_U64(test, row->flags, MIX_ROW_MONEY | MIX_ROW_LINES);
+    CHECK_EQ_I64(test, row->cash_cents, 1300);
+    CHECK_EQ_I64(test, row->tip_cents, 50);
+    CHECK_EQ_U64(test, row->hour, 2);
+    CHECK_EQ_U64(test, row->line_count, 2);
+    CHECK_EQ_U64(test, book->row_count, 1);
+}
+
+static void t_the_menu_names_items_and_sorts_lines_into_categories(ctest_t *test) {
+    mix_sales_book *book = kit_reset();
+    const mix_sales_night *night;
+    kit_category(30, "Drinks");
+    kit_item("7001", 501, 30);
+    kit_item_name(501, "House drink");
+    kit_lines(&(mix_kit_receipt){.receipt = 41, .night = NIGHT, .reg = MIX_REG_BAR, .count = 2, .lines = bar_lines});
+    CHECK_EQ_STR(test, mix_sales_item_at(book, 1)->name, "House drink");
+    CHECK_EQ_U64(test, mix_sales_line_at(book, 0)->category, 0);
+    CHECK_EQ_U64(test, mix_sales_line_at(book, 1)->category, MIX_SALES_NO_CATEGORY);
+    night = mix_sales_night_of(book, NIGHT);
+    CHECK_EQ_I64(test, night->categories[0].cents, 900);
+    CHECK_EQ_I64(test, night->uncategorised.cents, 350);
+    CHECK_EQ_U64(test, night->unknown_lines, 1);
+    CHECK_EQ_STR(test, book->categories[0].name, "Drinks");
+    CHECK(test, mix_sales_item_at(book, 0) == NULL && mix_sales_item_at(book, 3) == NULL);
+}
+
+static void t_a_later_part_or_a_short_event_is_dropped(ctest_t *test) {
+    mix_sales_book *book = kit_reset();
+    mix_put_receipt_lines head = {.receipt = 5, .night = NIGHT, .part = 1, .parts = 2, .line_count = 0};
+    kit_lines_raw(&head, sizeof head);
+    head.part = 0;
+    head.line_count = 1;
+    kit_lines_raw(&head, sizeof head + sizeof(mix_receipt_line) - 1);
+    head.receipt = 0;
+    head.line_count = 0;
+    kit_lines_raw(&head, sizeof head);
+    CHECK_EQ_U64(test, book->parts_dropped, 3);
+    CHECK_EQ_U64(test, book->row_count, 0);
+    CHECK(test, mix_sales_night_of(book, NIGHT) == NULL);
+}
+
+CTEST_SUITE("mix_sales_fold",
+            {"a_receipt_keeps_its_row_its_lines_and_its_night", t_a_receipt_keeps_its_row_its_lines_and_its_night},
+            {"a_duplicate_receipt_replaces_and_counts_once", t_a_duplicate_receipt_replaces_and_counts_once},
+            {"tips_and_door_comps_are_counted_apart", t_tips_and_door_comps_are_counted_apart},
+            {"money_then_lines_keep_both_halves", t_money_then_lines_keep_both_halves},
+            {"the_menu_names_items_and_sorts_lines_into_categories", t_the_menu_names_items_and_sorts_lines_into_categories},
+            {"a_later_part_or_a_short_event_is_dropped", t_a_later_part_or_a_short_event_is_dropped})

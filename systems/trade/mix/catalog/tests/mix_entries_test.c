@@ -1,0 +1,123 @@
+#include <string.h>
+
+#include "ctest/ctest.h"
+#include "lib/rt/evcat/evcat.h"
+#include "systems/trade/mix/catalog/mix_catalog.h"
+
+enum { HEAD_BYTES = 32, LINE_BYTES = 36, PAYLOAD_ROOM = 32 + 65 * 36 };
+
+static unsigned char payload[PAYLOAD_ROOM];
+
+static uint32_t receipt_with_lines(uint8_t lines) {
+    mix_put_receipt_lines head;
+    mix_receipt_line line;
+    memset(payload, 0, sizeof payload);
+    memset(&head, 0, sizeof head);
+    head = (mix_put_receipt_lines){.receipt = 5001, .night = 20462, .complete_utc = 1767992472, .total_cents = 950,
+                                   .cash_register = 2, .status = 1, .kind = 1, .flags = 1, .parts = 1, .line_count = lines};
+    memcpy(payload, &head, sizeof head);
+    memset(&line, 0, sizeof line);
+    memcpy(line.inventory, "1001", 4);
+    line.quantity_milli = 2000;
+    line.unit_cents = 475;
+    line.line_cents = 950;
+    line.line_status = 1;
+    for (uint32_t index = 0; index < lines; index++) memcpy(payload + HEAD_BYTES + index * LINE_BYTES, &line, sizeof line);
+    return HEAD_BYTES + (uint32_t)lines * LINE_BYTES;
+}
+
+static void t_the_catalog_is_trade_mix_with_its_entry_and_the_libraries(ctest_t *test) {
+    static const ev_entry *const listed[MIX_ENTRY_COUNT] = {&mix_put_receipt_lines_entry, &clock_tick_entry, &call_asked_entry,
+                                                            &call_reply_entry, &declare_row_entry, &clock_wake_entry};
+    CHECK_EQ_STR(test, mix_catalog.name, "trade.mix");
+    CHECK_EQ_U64(test, mix_catalog.scope, 1);
+    CHECK_EQ_U64(test, mix_catalog.entry_count, 6);
+    for (uint16_t index = 0; index < MIX_ENTRY_COUNT; index++) CHECK(test, evcat_entry(&mix_catalog, 4096 + index) == listed[index]);
+    CHECK(test, evcat_entry(&mix_catalog, 4096 + MIX_ENTRY_COUNT) == NULL);
+    CHECK_EQ_U64(test, MIX_PUT_RECEIPT_LINES, 4096);
+    CHECK_EQ_U64(test, MIX_CLOCK_TICK, 4097);
+    CHECK_EQ_U64(test, MIX_CALL_ASKED, 4098);
+    CHECK_EQ_U64(test, MIX_CALL_REPLY, 4099);
+    CHECK_EQ_U64(test, MIX_DECLARE_ROW, 4100);
+    CHECK_EQ_U64(test, MIX_CLOCK_WAKE, 4101);
+    CHECK_EQ_U64(test, mix_catalog.library_count, 3);
+    CHECK(test, mix_catalog.libraries[0] == &clock_library && mix_catalog.libraries[1] == &call_library);
+    CHECK(test, mix_catalog.libraries[2] == &declare_library);
+    CHECK_EQ_STR(test, mix_put_receipt_lines_entry.name, "mix.put_receipt_lines");
+    CHECK_EQ_U64(test, mix_put_receipt_lines_entry.border, EV_EXTERNAL);
+}
+
+static void t_the_table_holds_the_sales_status_tool(ctest_t *test) {
+    CHECK_EQ_U64(test, mix_table.tool_count, MIX_TOOLS);
+    CHECK_EQ_U64(test, MIX_TOOLS, 1);
+    CHECK(test, mix_table.tools == mix_rows);
+    CHECK_EQ_STR(test, mix_rows[MIX_TOOL_STATUS].name, "get_sales_status");
+    CHECK_EQ_U64(test, mix_rows[MIX_TOOL_STATUS].annotations, DECLARE_READ_ONLY);
+}
+
+static void t_a_receipt_holds_zero_to_sixty_four_lines_of_thirty_six_bytes(ctest_t *test) {
+    CHECK_EQ_U64(test, sizeof(mix_put_receipt_lines), 32);
+    CHECK_EQ_U64(test, sizeof(mix_receipt_line), 36);
+    CHECK_EQ_U64(test, evcat_payload_max(&mix_put_receipt_lines_entry), 32 + 64 * 36);
+    CHECK_EQ_I64(test, evcat_values(&mix_put_receipt_lines_entry, payload, receipt_with_lines(0)), EVCAT_VALID);
+    CHECK_EQ_I64(test, evcat_values(&mix_put_receipt_lines_entry, payload, receipt_with_lines(64)), EVCAT_VALID);
+    CHECK(test, evcat_layout(&mix_put_receipt_lines_entry, payload, receipt_with_lines(65)) != EVCAT_VALID);
+    CHECK(test, evcat_layout(&mix_put_receipt_lines_entry, payload, receipt_with_lines(3) - 36) != EVCAT_VALID);
+}
+
+static bool value_valid(size_t offset, const void *value, size_t bytes) {
+    uint32_t length = receipt_with_lines(1);
+    memcpy(payload + offset, value, bytes);
+    return evcat_values(&mix_put_receipt_lines_entry, payload, length) == EVCAT_VALID;
+}
+
+static void t_line_values_are_bounded_at_their_limits(ctest_t *test) {
+    static const int32_t quantities[] = {1000000, -1000000, 1000001, -1000001};
+    static const int32_t units[] = {100000000, -100000000, 100000001, -100000001};
+    static const int32_t lines[] = {1000000000, -1000000000, 1000000001, -1000000001};
+    size_t line = HEAD_BYTES;
+    for (uint32_t index = 0; index < 4; index++) {
+        CHECK(test, value_valid(line + offsetof(mix_receipt_line, quantity_milli), &quantities[index], 4) == (index < 2));
+        CHECK(test, value_valid(line + offsetof(mix_receipt_line, unit_cents), &units[index], 4) == (index < 2));
+        CHECK(test, value_valid(line + offsetof(mix_receipt_line, line_cents), &lines[index], 4) == (index < 2));
+    }
+}
+
+static void t_head_values_are_bounded_at_their_limits(ctest_t *test) {
+    static const int32_t nights[] = {10957, 47481, 10956, 47482};
+    static const int32_t totals[] = {1000000000, -1000000000, 1000000001, -1000000001};
+    static const uint8_t registers[] = {1, 3, 0, 4};
+    static const uint8_t kinds[] = {1, 3, 0, 4};
+    static const uint8_t statuses[] = {1, 5, 0, 6};
+    for (uint32_t index = 0; index < 4; index++) {
+        CHECK(test, value_valid(offsetof(mix_put_receipt_lines, night), &nights[index], 4) == (index < 2));
+        CHECK(test, value_valid(offsetof(mix_put_receipt_lines, total_cents), &totals[index], 4) == (index < 2));
+        CHECK(test, value_valid(offsetof(mix_put_receipt_lines, cash_register), &registers[index], 1) == (index < 2));
+        CHECK(test, value_valid(offsetof(mix_put_receipt_lines, kind), &kinds[index], 1) == (index < 2));
+        CHECK(test, value_valid(offsetof(mix_put_receipt_lines, status), &statuses[index], 1) == (index < 2));
+    }
+}
+
+static void t_parts_flags_and_receipt_are_bounded(ctest_t *test) {
+    static const uint8_t line_flags[] = {0, 1, 2, 255};
+    static const uint8_t parts[] = {1, 16, 0, 17};
+    static const uint8_t part[] = {0, 15, 16, 255};
+    static const uint8_t flags[] = {0, 3, 4, 255};
+    static const uint32_t receipts[] = {1, UINT32_MAX, 0, 0};
+    for (uint32_t index = 0; index < 4; index++) {
+        CHECK(test, value_valid(offsetof(mix_put_receipt_lines, parts), &parts[index], 1) == (index < 2));
+        CHECK(test, value_valid(offsetof(mix_put_receipt_lines, part), &part[index], 1) == (index < 2));
+        CHECK(test, value_valid(offsetof(mix_put_receipt_lines, flags), &flags[index], 1) == (index < 2));
+        CHECK(test, value_valid(offsetof(mix_put_receipt_lines, receipt), &receipts[index], 4) == (index < 2));
+        CHECK(test, value_valid(HEAD_BYTES + offsetof(mix_receipt_line, line_flags), &line_flags[index], 1) == (index < 2));
+    }
+}
+
+CTEST_SUITE("mix_entries",
+            {"the_catalog_is_trade_mix_with_its_entry_and_the_libraries", t_the_catalog_is_trade_mix_with_its_entry_and_the_libraries},
+            {"the_table_holds_the_sales_status_tool", t_the_table_holds_the_sales_status_tool},
+            {"a_receipt_holds_zero_to_sixty_four_lines_of_thirty_six_bytes",
+             t_a_receipt_holds_zero_to_sixty_four_lines_of_thirty_six_bytes},
+            {"line_values_are_bounded_at_their_limits", t_line_values_are_bounded_at_their_limits},
+            {"head_values_are_bounded_at_their_limits", t_head_values_are_bounded_at_their_limits},
+            {"parts_flags_and_receipt_are_bounded", t_parts_flags_and_receipt_are_bounded})

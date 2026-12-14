@@ -1,0 +1,37 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "mix_sales",
+    srcs = glob(["src/*.c"]),
+    headers = ["mix_sales.h"] + glob(["src/*.h"]),
+    deps = [
+        "//lib/fmt/eutime:eutime",
+        "//lib/rt/evcontract:evcontract",
+    ],
+    exported_deps = [
+        "//lib/rt/evdecl:evdecl",
+        "//systems/trade/foreign:foreign",
+        "//systems/trade/mix/catalog:catalog",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "kit",
+    srcs = ["tests/mix_sales_kit.c"],
+    headers = ["tests/mix_sales_kit.h"],
+    deps = ["//lib/fmt/eutime:eutime"],
+    exported_deps = [":mix_sales"],
+)
+
+c_test(
+    name = "mix_sales_fold_test",
+    srcs = ["tests/mix_sales_fold_test.c"],
+    deps = [":kit"],
+)
+
+c_test(
+    name = "mix_sales_ring_test",
+    srcs = ["tests/mix_sales_ring_test.c"],
+    deps = [":kit"],
+)
