@@ -6,11 +6,41 @@ configuration and `clubd_root.c` defines it with the club application (`apps/clu
 `club_host`, the bindings `club_bindings`, the start check `club_check`, program `clubd`, front system `CLUB_FRONT`,
 issuer kind `MCP_SIGNIN_ISSUER`, the selectors `signin.keys` and `endpoints.table`, and the venue settings
 `club_settings` (`apps/club/venue`, T679a: the iCash map, Viva tills and D1 brands from the credentials file). Targets: `root` (the
-configuration), `clubd` (the binary), `kit` (the test kit).
+configuration), `status` (the `status` command and the dispatch `clubd_dispatch` that `main.c` calls), `clubd` (the binary), `kit`
+(the test kit).
 
 ```
 clubd serve --dir D --port P [--origin O]... [--credentials PATH]
+clubd status --dir D
 ```
+
+## `clubd status --dir D`
+
+Folds `D/events.raw` once, read-only, with `evreplay_run` in `fold_only` mode over the club template (`club_host`: its plan
+tables, scratch and replay memory, which a status run never shares with a server), as `tools/dump/new` does, and prints the
+system-scope selector `outside.status` of Outside in a fixed form, one line each, on standard output:
+
+```
+replay records=<n> torn_bytes=<n>
+pull system=pos last_ok_utc=<s> last_failure_utc=<s> outcome=<n> running=<0|1>
+pull system=access ...
+pull system=website ...
+pull system=viva ...
+```
+
+Times are UTC epoch seconds (0: never), so no reader parses a local time. The four systems are those of the `sync status`
+view (`pos` iCash, `access` the key fetch, `website` D1, `viva`), in its order. Since every start folds `rt.started`, which
+empties `outside.status`, a `last_ok_utc` above 0 is a successful pull of the server that wrote the file, since its last start:
+this is what the deploy path (`simple-private` `deploy/vm`) reads from a copy of the live file to see that a new binary pulls.
+A server started on a copy could not show it, as its own start empties the status.
+
+Nothing is written: a fold-only replay only reads (`tools/dump/new`'s `no_side_file_is_written`, and `never_writes_the_data_directory`
+here), and the directory is opened with `clubd_status_table`, the libc table of `lib/io/posix_fs` with every call that makes a
+directory or changes a file refused (`mkdir`, `write`, `ftruncate`, `fchmod`, `renameat`, `unlinkat`: `-EROFS`; `openat` stays
+libc's, since only `lib/io` makes system calls), so a missing directory is not made, and a torn tail is reported (`torn_bytes`),
+never cut. Exit codes: 0 printed, 1 the directory
+or the event file cannot be read (`clubd status: cannot read the event file: replay result <evreplay_rc>` on standard error) or
+standard output failed, 2 usage (`usage: clubd status --dir D`). Any other first word goes to `root_main` unchanged.
 
 The command line, the start-up refusals, the exit codes and the lines are those of today's `clubd`
 (`systems/club/root/clubd`) minus `import` (H12): the host's root (`lib/drv/root`) gives them. Exit codes: 0 a signal,
@@ -32,6 +62,7 @@ transport; `tests/kit.c` stops the process on its first turn after it listens) a
 | `exit_test` | exit 0 and replay `SAME`, exit 3 on a failed append, a restart after it, the low-space line and its recovery |
 | `people_test` | `serves_people_over_mcp_in_simulation`: a fixture token of `hostsim` (`tools/parity/keys`, S2) signs `caller01` in; `people list`, `people add` and `people list` are answered over MCP and the file replays `SAME` |
 | `main_test` | the production `root_main` with this configuration: `import` is usage (exit 2); an unreadable credentials directory exits 1 and makes no directory |
+| `status_test` | `prints_each_systems_last_pull_as_the_server_folded_it` (a served file with the key fetch: each line equals the running server's own `outside.status`, `access` above 0, `pos` and `viva` 0), `never_writes_the_data_directory` (names, sizes and the file's bytes unchanged), `reports_a_torn_tail_and_keeps_it` (5 torn bytes reported, the file unchanged), `a_missing_event_file_is_a_failure` (exit 1, one error line, no file made), `a_sink_that_refuses_a_line_is_a_failure`, `odd_status_command_lines_are_usage` (exit 2), `a_missing_directory_is_a_failure_and_not_made` (exit 1), `the_read_only_table_refuses_every_change` (-30 for each changing call; `openat` and the read calls are libc's) |
 
 ## Refusals of today's `clubd` that this binary does not carry
 
