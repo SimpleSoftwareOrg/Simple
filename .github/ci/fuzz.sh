@@ -5,7 +5,7 @@
 # CI_CACHE=on (cache.sh) the action comes from the job's build cache when nothing it reads changed; otherwise everything runs here
 # (.github/ci/local.buckconfig). Run inside the worker image (in-image.sh). Writes OUT.verdicts ("TARGET<TAB>pass|fail rc=N"), copies each
 # failed run's report and reproducer under OUT.d/, and exits 1 when the build or a run failed. A build that failed on a download from the
-# cache is built once more with no cache, so a bad cache costs time, never a verdict.
+# cache is built again by a fresh daemon, then once more with no cache, so a bad cache costs time, never a verdict.
 set -uo pipefail
 out="$1"
 shift
@@ -14,13 +14,14 @@ flags=(--target-platforms toolchains//:linux_fuzz --console simple -c "rigor.fuz
 mkdir -p "$out.d"
 : > "$out.verdicts"
 code=0
-for try in 1 2; do
+for try in 1 2 3; do
   status=0
   gate/tools/buck2 build "${flags[@]}" --show-full-output "$@" > "$out.listing" 2> "$out.try" || status=$?
   cat "$out.try" >&2
-  if [ "$status" = 0 ] || [ "$try" = 2 ] || ! grep -q -E 'materialize_inputs_failed|Error downloading digest' "$out.try"; then break; fi
-  echo "fuzz.sh: a download from the build cache failed (exit $status); building again with no cache" >&2
+  if [ "$status" = 0 ] || [ "$try" = 3 ] || ! grep -q -E 'materialize_inputs_failed|Error downloading digest' "$out.try"; then break; fi
   gate/tools/buck2 kill > /dev/null 2>&1 || true
+  if [ "$try" = 1 ]; then echo "fuzz.sh: a download from the build cache failed (exit $status); building again" >&2; continue; fi
+  echo "fuzz.sh: a download from the build cache failed again (exit $status); building with no cache" >&2
   [ ! -f .buckconfig.local ] || mv .buckconfig.local .buckconfig.local.off
   flags=(--config-file .github/ci/local.buckconfig --target-platforms toolchains//:linux_fuzz --console simple -c "rigor.fuzz_runs=$FUZZ_RUNS")
 done

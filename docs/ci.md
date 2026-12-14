@@ -17,7 +17,7 @@ worker image as `[rbe] worker_image_digest`, which the gate puts into every acti
 action, so a test result is reused only for the same test binary, inputs and image; a failed action is never cached. Only the
 `cache` job of a push to `main` (or a manual run) saves an entry, after building and testing the whole tree in its mode, and keeps the
 newest two per mode; every other job only restores, so a pull request cannot write what another run reads. bazel-remote bounds each
-entry (3 GB release, 4 GB san) by its own LRU. A build that fails on a download from the cache is built once more with no cache (a fresh Buck2 daemon without `.buckconfig.local`), so a bad cache costs time, never a verdict; `cache.sh log` then shows the server's warnings. The repository
+entry (3 GB release, 4 GB san) by its own LRU. A build that fails on a download from the cache is built again by a fresh Buck2 daemon, then once more with no cache (without `.buckconfig.local`), so a bad cache costs time, never a verdict; `cache.sh log` then shows the server's warnings. The repository
 variable `CI_CACHE=off` turns the cache off: every job then passes `--config-file .github/ci/local.buckconfig` (the prelude's local
 platform) and builds everything, including the toolchain archives (checked against the sha256 in `gate/toolchains/BUCK`).
 
