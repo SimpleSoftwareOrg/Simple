@@ -31,7 +31,8 @@ result_code() {
     result=deployed)
       [[ "$sha" =~ ^[0-9a-f]{64}$ ]] || { echo 9; return; }
       if [ "$reason" = already_live ]; then echo 0
-      elif [ "$reason" = ok ] && [ "$(field "$line" watch || true)" = ok ] && { [ "$pulls" = ok ] || [ "$pulls" = unchecked ]; }; then echo 0
+      elif [ "$reason" = ok ] && [ "$(field "$line" watch || true)" = ok ] &&
+        { [ "$pulls" = ok ] || [ "$pulls" = unchecked ]; }; then echo 0
       else echo 9
       fi ;;
     result=blocked) [ -n "$reason" ] && echo 4 || echo 9 ;;

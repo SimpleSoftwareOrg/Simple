@@ -7,11 +7,13 @@
 # (issues: write), optional MERGED_AT (ISO time of the merge, for the merge -> serving time).
 # The VM's exit codes: 0 deployed, 2 bad command, 3 refused, 4 blocked (format change; production untouched), 5 rolled back,
 # 6 rolled back but the old binary's pulls were not seen, 7 rolled back and the old binary is unhealthy, 8 busy, 9 no result (the
-# connection broke; the deploy goes on). 8 is retried for up to RETRY_SECONDS; 9 (and an ssh connection that broke after it started)
-# is followed by `status` until the VM's last result changes. 4 opens or updates an issue `deploy:blocked`, 2/3/5/6 and no result
-# `deploy:failed`, 7 `deploy:urgent`. A commit older than main's head (a later push deploys that) or than the live one is not
-# deployed. The job log of a public repository is public: only the VM's own lines are printed (the VM composes them from checked
-# numbers and fixed words) and the host is masked.
+# connection broke; the deploy goes on). 8 is retried for up to RETRY_SECONDS. An ssh that never reached the VM (connect timeout,
+# closed before login: nothing ran there) is tried again after 20, 60 and 120 s, then reported as "deploy: VM unreachable". 9, and
+# any other ssh failure (the deploy may have started), is followed by `status` until the VM's last result changes; it is never sent
+# again. 4 opens or updates an issue `deploy:blocked`, 2/3/5/6, no result and unreachable `deploy:failed`, 7 `deploy:urgent`.
+# A commit older than main's head (a later push deploys that) or than the live one is not deployed. The job log of a public
+# repository is public: only the VM's own lines are printed (the VM composes them from checked numbers and fixed words) and the host
+# is masked.
 set -euo pipefail
 dir="$1" commit="$2"
 : "${DEPLOY_KEY:?}" "${DEPLOY_KNOWN_HOSTS:?}" "${DEPLOY_HOST:?}" "${DEPLOY_PORT:?}" "${DEPLOY_USER:?}"
@@ -58,7 +60,8 @@ blocked_why() {
     format:*) echo "the new clubd refuses the event file's format" ;;
     oneway_change:yes) echo "after the new clubd the old one cannot open the event file (one-way change)" ;;
     oneway_change:*) echo "the rehearsal could not tell whether the old clubd can open the event file after the new one" ;;
-    *) echo "the VM blocked the switch" ;;
+    *:*) [ -z "$(field "$1" why || true)" ] || { echo "the rehearsal could not judge the new clubd ($(field "$1" why))"; return; }
+      echo "the VM blocked the switch" ;;
   esac
 }
 
@@ -67,6 +70,7 @@ report() {
   case "$code" in
     0) say_summary "$line" "${3:-}"; exit 0 ;;
     4) issue deploy:blocked "Deploy blocked: $(blocked_why "$line") (production untouched)" "$line" ;;
+    unreachable) issue deploy:failed "deploy: VM unreachable" "$line" ;;
     7) issue deploy:urgent "URGENT: deploy rolled back and the old clubd is not healthy: a person must look now" "$line" ;;
     *) issue deploy:failed "Deploy failed (exit $code)" "$line" ;;
   esac
@@ -107,19 +111,31 @@ ssh_vm() {
 }
 
 # status OUT: the VM's status into OUT, tried a few times when ssh cannot connect.
-status() {
-  local try rc
-  for try in 1 2 3 4 5 6; do
-    rc=0
-    ssh_vm status < /dev/null > "$1" 2> "$work/status.err" || rc=$?
-    [ "$rc" = 255 ] || return "$rc"
-    sleep $((try * 10))
-  done
-  tail -n 3 "$work/status.err" >&2
-  return 255
+# not_connected FILE: ssh's stderr in FILE says it never reached the VM's forced command (no connection, or closed before login), so
+# nothing ran there and the same command may be sent again.
+not_connected() {
+  grep -q -E -e '^ssh: (connect to host|Could not resolve hostname)|^kex_exchange_identification|banner exchange' \
+    -e '^Connection (closed|reset) by .* port' "$1"
 }
 
-status "$work/before" || fail "status before the deploy failed" 3 status_failed
+# status OUT: the VM's status into OUT. A connection that never reached the VM is tried again after 20, 60 and 120 s; then 254 (the
+# VM is unreachable).
+status() {
+  local wait rc
+  for wait in 0 20 60 120; do
+    [ "$wait" = 0 ] || { echo "deploy: the VM is not reachable; status again in $wait s"; sleep "$wait"; }
+    rc=0
+    ssh_vm status < /dev/null > "$1" 2> "$work/status.err" || rc=$?
+    [ "$rc" = 255 ] && not_connected "$work/status.err" || return "$rc"
+  done
+  tail -n 3 "$work/status.err" >&2
+  return 254
+}
+
+rc=0
+status "$work/before" || rc=$?
+[ "$rc" != 254 ] || fail "the VM is not reachable (status, 4 tries over 200 s)" unreachable unreachable
+[ "$rc" = 0 ] || fail "status before the deploy failed (exit $rc)" 3 status_failed
 cat "$work/before"
 last_before="$(sed -n 's/^last: //p' "$work/before")"
 live_commit="$(sed -n 's/^result=status .* commit=\([0-9a-f]\{40\}\) .*/\1/p' "$work/before")"
@@ -148,15 +164,20 @@ wait_result() {
 
 start=$SECONDS
 delay=20
+connects=0
 while :; do
   rc=0
-  began=$SECONDS
   { cat "$dir/clubd.sigstore.json" "$dir/clubd"; } | ssh_vm "deploy $sha $commit $bytes" > "$work/out" 2> "$work/err" || rc=$?
   cat "$work/out"
   line="$(grep '^result=' "$work/out" | tail -n 1 || true)"
-  if [ "$rc" = 255 ] && [ ! -s "$work/out" ] && [ $((SECONDS - began)) -lt 60 ]; then
+  if [ "$rc" = 255 ] && not_connected "$work/err"; then
     tail -n 3 "$work/err" >&2
-    rc=8 line="result=refused sha=$sha commit=$commit reason=no_connection"
+    connects=$((connects + 1))
+    [ "$connects" -le 3 ] || fail "the VM is not reachable (deploy, 4 tries)" unreachable unreachable
+    wait=$((connects == 1 ? 20 : connects == 2 ? 60 : 120))
+    echo "deploy: the connection never reached the VM (nothing ran there); again in $wait s"
+    sleep "$wait"
+    continue
   elif [ "$rc" = 255 ] || [ "$rc" = 9 ] || [ -z "$line" ]; then
     echo "deploy: no result (exit $rc); the deploy goes on on the VM, following status"
     line="$(wait_result)" || fail "no result within $poll_seconds s" 9 no_result
