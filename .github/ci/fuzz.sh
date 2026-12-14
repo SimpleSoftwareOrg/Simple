@@ -1,33 +1,44 @@
 #!/usr/bin/env bash
-# .github/ci/fuzz.sh OUT TARGET...: the fuzz smoke. Builds the libFuzzer binary (<target>__bin) of each c_fuzz TARGET for
-# toolchains//:linux_fuzz on the runner (.github/ci/local.buckconfig), then runs each with -seed=1 -runs=$FUZZ_RUNS, at most
-# $FUZZ_SECONDS seconds, four at a time. Run inside the worker image (in-image.sh). Writes OUT.verdicts ("TARGET<TAB>pass|fail rc=N"),
-# keeps each run's log and reproducer under OUT.d/, and exits 1 when the build or a run failed.
+# .github/ci/fuzz.sh OUT TARGET...: the fuzz smoke. Builds each c_fuzz TARGET for toolchains//:linux_fuzz: its fuzz_run, the gate's
+# Buck2 action that runs the libFuzzer binary with -seed=1 -runs=$FUZZ_RUNS ([rigor] fuzz_runs) and writes the verdict, the report and
+# the reproducer as its outputs. The count is in the action, and no time limit is, so an unchanged binary gives the same verdict: with
+# CI_CACHE=on (cache.sh) the action comes from the job's build cache when nothing it reads changed; otherwise everything runs here
+# (.github/ci/local.buckconfig). Run inside the worker image (in-image.sh). Writes OUT.verdicts ("TARGET<TAB>pass|fail rc=N"), copies each
+# failed run's report and reproducer under OUT.d/, and exits 1 when the build or a run failed. A build that failed on a download from the
+# cache is built once more.
 set -uo pipefail
 out="$1"
 shift
-flags=(--config-file .github/ci/local.buckconfig --target-platforms toolchains//:linux_fuzz --console simple)
+flags=(--target-platforms toolchains//:linux_fuzz --console simple -c "rigor.fuzz_runs=$FUZZ_RUNS")
+[ "${CI_CACHE:-off}" = on ] || flags=(--config-file .github/ci/local.buckconfig "${flags[@]}")
 mkdir -p "$out.d"
 : > "$out.verdicts"
 code=0
-gate/tools/buck2 build "${flags[@]}" --show-full-output "${@/%/__bin}" > "$out.listing" || code=1
-gate/tools/buck2 kill > /dev/null 2>&1 || true
-export out
-run() { # run TARGET BINARY
-  name="$(printf '%s' "$1" | tr -c 'A-Za-z0-9_\n' '_')"
-  work="$out.d/$name"
-  mkdir -p "$work"
+for try in 1 2; do
   status=0
-  ASAN_OPTIONS=halt_on_error=1:detect_leaks=1 UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1 \
-    "$2" -seed=1 -runs="$FUZZ_RUNS" -max_total_time="$FUZZ_SECONDS" -artifact_prefix="$work/" > "$work/log.txt" 2>&1 || status=$?
-  if [ "$status" = 0 ]; then printf '%s\tpass\n' "$1"; else printf '%s\tfail rc=%s\n' "$1" "$status"; fi
-}
-export -f run
-sed -nE 's/^(.*)__bin (.*)$/\1 \2/p' "$out.listing" | xargs -r -P 4 -n 2 bash -c 'run "$1" "$2"' fuzz >> "$out.verdicts"
-built="$(wc -l < "$out.verdicts")"
-failed="$(grep -c 'fail' "$out.verdicts" || true)"
-echo "fuzz: $# targets, $built run, $failed failed (-seed=1 -runs=$FUZZ_RUNS, at most $FUZZ_SECONDS s each)"
-grep 'fail' "$out.verdicts" || true
-[ "$built" = "$#" ] || code=1
+  gate/tools/buck2 build "${flags[@]}" --show-full-output "$@" > "$out.listing" 2> "$out.try" || status=$?
+  cat "$out.try" >&2
+  if [ "$status" = 0 ] || [ "$try" = 2 ] || ! grep -q -E 'materialize_inputs_failed|Error downloading digest' "$out.try"; then break; fi
+  echo "fuzz.sh: a download from the build cache failed (exit $status); building again" >&2
+done
+[ "$status" = 0 ] || code=1
+gate/tools/buck2 kill > /dev/null 2>&1 || true
+while read -r target report; do
+  [ -f "$report" ] || continue
+  dir="$(dirname "$report")"
+  verdict="$(cat "$dir/verdict" 2> /dev/null || echo "fail no verdict")"
+  printf '%s\t%s\n' "$target" "$verdict" >> "$out.verdicts"
+  if [ "$verdict" != pass ]; then
+    name="$(printf '%s' "$target" | tr -c 'A-Za-z0-9_\n' '_')"
+    mkdir -p "$out.d/$name"
+    cp "$report" "$out.d/$name/report.txt"
+    [ ! -s "$dir/crash" ] || cp "$dir/crash" "$out.d/$name/crash"
+  fi
+done < "$out.listing"
+ran="$(wc -l < "$out.verdicts")"
+failed="$(grep -c -v -P '\tpass$' "$out.verdicts" || true)"
+echo "fuzz: $# targets, $ran verdicts, $failed failed (-seed=1 -runs=$FUZZ_RUNS)"
+grep -v -P '\tpass$' "$out.verdicts" || true
+[ "$ran" = "$#" ] || code=1
 [ "$failed" = 0 ] || code=1
 exit "$code"

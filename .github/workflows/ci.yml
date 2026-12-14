@@ -30,9 +30,8 @@ concurrency:
   group: ci-${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number) || github.run_id }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 env:
-  FUZZ_SHARDS: 16
+  FUZZ_SHARDS: 8
   FUZZ_RUNS: 20000
-  FUZZ_SECONDS: 60
   CI_CACHE: ${{ vars.CI_CACHE == 'off' && 'off' || 'on' }}
   NIGHTLY: ${{ (github.event_name == 'schedule' || inputs.nightly) && 'true' || 'false' }}
 defaults:
@@ -282,13 +281,15 @@ jobs:
           echo "fuzz: $total targets in $(jq '.include | length' <<< "$matrix") shards"
 
   fuzz:
-    needs: fuzz-plan
+    needs: [plan, fuzz-plan]
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix: ${{ fromJSON(needs.fuzz-plan.outputs.matrix) }}
     name: fuzz ${{ matrix.shard }}
+    env:
+      CI_CACHE: ${{ (github.event_name == 'schedule' || inputs.nightly) && 'off' || needs.plan.outputs.cache }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -301,15 +302,24 @@ jobs:
         run: |
           .github/ci/setup.sh
           .github/ci/image.sh
+      - name: Build cache (newest of main, read only; the nightly runs every smoke)
+        if: env.CI_CACHE == 'on'
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/bcache
+          key: bcache-v1-fuzz-${{ github.sha }}
+          restore-keys: bcache-v1-fuzz-
       - name: Fuzz smoke, shard ${{ matrix.shard }}
         env:
           TARGETS: ${{ matrix.targets }}
         run: |
           start=$SECONDS
           mkdir -p "$RUNNER_TEMP/fuzz"
+          [ "$CI_CACHE" != on ] || .github/ci/cache.sh start fuzz
           code=0
           # shellcheck disable=SC2086 # TARGETS is a list of targets
           .github/ci/in-image.sh .github/ci/fuzz.sh "$RUNNER_TEMP/fuzz/out" $TARGETS 2> "$RUNNER_TEMP/fuzz/build.err" || code=$?
+          grep -E 'Commands:|Cache hits:' "$RUNNER_TEMP/fuzz/build.err" || true
           if [ "$code" != 0 ]; then grep -E -A 12 'Action failed|BUILD FAILED|^Error|Command failed' "$RUNNER_TEMP/fuzz/build.err" | head -n 100 || true; fi
           echo "fuzz shard in $((SECONDS - start)) s, exit $code"
           exit "$code"
@@ -436,7 +446,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        mode: [release, san]
+        mode: [release, san, fuzz]
     concurrency:
       group: cache-${{ github.ref }}-${{ matrix.mode }}
       cancel-in-progress: false
@@ -468,18 +478,26 @@ jobs:
           start=$SECONDS
           out="$RUNNER_TEMP/out/$MODE"
           mkdir -p "$RUNNER_TEMP/out"
-          mapfile -t packages < <(git ls-files '*BUCK' | grep -v '^gate/' | sed -n 's#^\(.*\)/BUCK$#simple//\1:#p' | sort -u)
+          if [ "$MODE" = fuzz ]; then
+            mapfile -t packages < <("$BUCK2" uquery 'kind(fuzz_run, simple//...)' 2> /dev/null | sort)
+            "$BUCK2" kill > /dev/null 2>&1 || true
+          else
+            mapfile -t packages < <(git ls-files '*BUCK' | grep -v '^gate/' | sed -n 's#^\(.*\)/BUCK$#simple//\1:#p' | sort -u)
+          fi
           .github/ci/cache.sh start "$MODE"
-          code=0
-          .github/ci/in-image.sh .github/ci/test.sh "$MODE" "$out" "${packages[@]}" 2> "$out.err" || code=$?
+          code=0 tests=0
+          if [ "$MODE" = fuzz ]; then
+            .github/ci/in-image.sh .github/ci/fuzz.sh "$out" "${packages[@]}" 2> "$out.err" > "$out.results" || code=$?
+          else
+            .github/ci/in-image.sh .github/ci/test.sh "$MODE" "$out" "${packages[@]}" 2> "$out.err" || code=$?
+          fi
           grep -E 'Commands:|Cache hits:' "$out.err" || true
           cat "$out.phases" "$out.retries" 2> /dev/null || true
           .github/ci/cache.sh stop
           if [ "$code" != 0 ]; then grep -E -A 12 'Action failed|BUILD FAILED|^Error|Command failed' "$out.err" | head -n 100 || true; fi
-          tests=0
-          .github/ci/results.sh "$out.listing" .github/ci/quarantine.txt "$out.report" > "$out.results" 2>&1 || tests=$?
+          [ "$MODE" = fuzz ] || .github/ci/results.sh "$out.listing" .github/ci/quarantine.txt "$out.report" > "$out.results" 2>&1 || tests=$?
           tail -n 5 "$out.results"
-          echo "whole tree, ${#packages[@]} packages, $MODE: build exit $code, results exit $tests, in $((SECONDS - start)) s"
+          echo "whole tree, ${#packages[@]} targets or packages, $MODE: build exit $code, results exit $tests, in $((SECONDS - start)) s"
           echo "red=$([ "$code" = 0 ] && [ "$tests" = 0 ] && echo false || echo true)" >> "$GITHUB_OUTPUT"
       - name: Save the cache
         id: save
