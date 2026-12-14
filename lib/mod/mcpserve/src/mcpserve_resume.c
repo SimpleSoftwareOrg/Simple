@@ -27,7 +27,7 @@ bool mcpserve_answer_stored(mcpserve_work *work, const mcpserve_call *call, uint
     uint16_t action = 0;
     work->conn = call->pending.conn;
     if (!stored_request(call, &stored, &request) || !mcpserve_work_fresh(work) ||
-        !mcpserve_view_build(&work->scratch->server, work->table) ||
+        !mcpserve_view_build(&work->scratch->server, work->table, MCPSERVE_EVERY_SYSTEM) ||
         !mcpserve_position_of(work, &call->pending, &family, &action)) {
         return mcpserve_send_bare(work, MCPSERVE_STATUS_FAILED);
     }

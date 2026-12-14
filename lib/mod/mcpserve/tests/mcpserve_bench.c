@@ -217,6 +217,7 @@ bool bench_open_with(const endpoints_state *table) {
     if (table != &table_initial) memcpy(&table_initial, table, sizeof table_initial);
     refusing = 0;
     storing = false;
+    menu_oracle_every(false);
     bench_now = bench_t0;
     if (evtest_kit_open(&kit, &config, &extra, NULL) != EVTEST_OK) return false;
     return evtest_kit_start(&kit, 1, bench_t0) == EVTEST_OK;
@@ -227,6 +228,7 @@ bool mcpserve_bench_reset(void) {
     if (evtest_kit_spoiled(&kit)) return mcpserve_bench_open();
     refusing = 0;
     storing = false;
+    menu_oracle_every(false);
     bench_now = bench_t0;
     kit.journal_used = 0;
     if (evtest_kit_refold(&kit) != EVTEST_OK) return false;
@@ -451,6 +453,11 @@ uint32_t bench_oracle(const bench_http *http, const menu_oracle_mode *mode, char
 }
 
 static char ours[BENCH_ANSWER_ROOM];
+
+bool mcpserve_bench_answer_has(uint64_t conn, const char *text) {
+    uint32_t bytes = mcpserve_bench_answer(conn, ours, sizeof ours);
+    return bytes > 0u && core_str_find((core_str_t){ours, bytes}, core_str_from_cstr(text)) != CORE_NPOS;
+}
 static char theirs[BENCH_ANSWER_ROOM];
 
 bool bench_same_answer(uint64_t conn, const bench_http *http, const menu_oracle_mode *mode) {

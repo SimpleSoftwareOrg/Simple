@@ -94,6 +94,7 @@ uint32_t mcpserve_bench_count(uint16_t kind);
 bool bench_nth(uint16_t kind, uint32_t nth, bench_record *record);
 uint32_t mcpserve_bench_outputs(void);
 uint32_t mcpserve_bench_answer(uint64_t conn, char *answer, uint32_t room);
+bool mcpserve_bench_answer_has(uint64_t conn, const char *text);
 const mcpserve_call *bench_call_of(uint64_t conn);
 uint32_t bench_used(void);
 uint32_t bench_oracle(const bench_http *http, const menu_oracle_mode *mode, char *answer, uint32_t room);

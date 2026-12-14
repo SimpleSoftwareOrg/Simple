@@ -7,6 +7,8 @@
 
 static const char far_body[] = "{\"jsonrpc\":\"2.0\",\"id\":12,\"method\":\"tools/call\",\"params\":{\"name\":\"far\","
                                "\"arguments\":{\"action\":\"go\"}}}";
+static const char ping_body[] = "{\"jsonrpc\":\"2.0\",\"id\":13,\"method\":\"tools/call\",\"params\":{\"name\":\"kiosk\","
+                                "\"arguments\":{\"action\":\"ping\"}}}";
 static const char stranger_email[] = "stranger@example.test";
 static unsigned char record[MCPSERVE_PENDING_BYTES + MCPSERVE_PENDING_TAIL_MAX];
 static mcpserve_calls calls;
@@ -94,7 +96,7 @@ static void t_stored_resumed_extremes_change_no_call(ctest_t *test) {
 
 static void t_stored_known_extremes_send_nothing(ctest_t *test) {
     static unsigned char known_record[sizeof(caller_known) + CALLER_EMAIL_MAX];
-    bench_http http = mcpserve_bench_call(124, stranger_email, far_body);
+    bench_http http = mcpserve_bench_call(124, stranger_email, ping_body);
     caller_known known = {124, 0, sizeof stranger_email - 1u, 0};
     CHECK(test, mcpserve_bench_open());
     CHECK_EQ_I64(test, bench_step_http(&http), EVTEST_OK);
@@ -126,12 +128,20 @@ static void t_counters_stop_at_their_largest(ctest_t *test) {
 
 static void t_a_parked_call_no_system_takes_fails_inside(ctest_t *test) {
     static const menu_oracle_mode failing = {MENU_ORACLE_FAIL, {0}, NULL};
+    static endpoints_state table;
     bench_http http = mcpserve_bench_call(126, stranger_email, far_body);
     CHECK(test, mcpserve_bench_open());
+    memcpy(&table, mcpserve_bench_table(), sizeof table);
+    table.menu.tools[MENU_FAR_AWAY].address.system = 1;
+    CHECK_EQ_I64(test, evtest_kit_preset(mcpserve_bench_kit(), "endpoints.table", &table, sizeof table), EVTEST_OK);
     CHECK_EQ_I64(test, bench_step_http(&http), EVTEST_OK);
     CHECK_EQ_U64(test, mcpserve_bench_count(BENCH_ASK), 1);
+    table.menu.tools[MENU_FAR_AWAY].address.system = MENU_FAR_SYSTEM;
+    CHECK_EQ_I64(test, evtest_kit_preset(mcpserve_bench_kit(), "endpoints.table", &table, sizeof table), EVTEST_OK);
     CHECK_EQ_I64(test, bench_known(126, 9, stranger_email), EVTEST_OK);
+    menu_oracle_every(true);
     CHECK(test, bench_same_answer(126, &http, &failing));
+    menu_oracle_every(false);
     CHECK_EQ_U64(test, mcpserve_bench_count(BENCH_RESUMED), 1);
     CHECK(test, bench_call_of(126) == NULL);
 }

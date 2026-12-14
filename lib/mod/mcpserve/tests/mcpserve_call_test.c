@@ -162,11 +162,14 @@ static void t_an_old_tool_name_is_answered_as_today(ctest_t *test) {
 
 static const menu_oracle_mode failing = {MENU_ORACLE_FAIL, {0}, NULL};
 
-static void t_a_tool_of_an_unbound_system_fails_inside(ctest_t *test) {
+static void t_a_tool_of_an_unbound_system_is_unknown(ctest_t *test) {
+    static const menu_oracle_mode admitted = {1, {0}, NULL};
     bench_http http = mcpserve_bench_call(29, known_email, far_body);
     open_known(test);
     CHECK_EQ_I64(test, bench_step_http(&http), EVTEST_OK);
-    CHECK(test, bench_same_answer(29, &http, &failing));
+    CHECK(test, bench_same_answer(29, &http, &admitted));
+    CHECK(test, mcpserve_bench_answer_has(29, "HTTP/1.1 200 "));
+    CHECK(test, mcpserve_bench_answer_has(29, "\"message\":\"Unknown tool\""));
     CHECK_EQ_U64(test, mcpserve_bench_count(BENCH_PENDING), 0);
     CHECK_EQ_U64(test, mcpserve_bench_count(BENCH_REQUEST_1) + mcpserve_bench_count(BENCH_REQUEST_2), 0);
 }
@@ -194,5 +197,5 @@ CTEST_SUITE("mcpserve_call", {"a_known_caller_gets_the_envelope", t_a_known_call
             {"a_caller_with_no_sign_in_is_refused_as_today", t_a_caller_with_no_sign_in_is_refused_as_today},
             {"a_forged_caller_gets_a_bare_403", t_a_forged_caller_gets_a_bare_403},
             {"an_old_tool_name_is_answered_as_today", t_an_old_tool_name_is_answered_as_today},
-            {"a_tool_of_an_unbound_system_fails_inside", t_a_tool_of_an_unbound_system_fails_inside},
+            {"a_tool_of_an_unbound_system_is_unknown", t_a_tool_of_an_unbound_system_is_unknown},
             {"a_full_table_fails_inside", t_a_full_table_fails_inside})

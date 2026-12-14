@@ -32,6 +32,7 @@ static char oracle_args[MENU_ARGS_ROOM];
 static core_buf_t oracle_args_buf;
 static uint32_t oracle_tool_index;
 static const menu_oracle_mode *oracle_mode;
+static bool oracle_every;
 static mcp_tool_t oracle_tools[MENU_TOOLS];
 static mcp_toolset_t oracle_toolsets[3];
 static mcp_action_t oracle_actions[MENU_ACTIONS];
@@ -167,23 +168,28 @@ static mcp_family_t oracle_family(const char *name, uint16_t first, size_t count
     return family;
 }
 
+void menu_oracle_every(bool every) {
+    oracle_every = every;
+}
+
 const mcp_server_t *menu_oracle(void) {
+    oracle_tools[3] = oracle_tool(MENU_FAR_AWAY);
+    oracle_toolsets[2] = (mcp_toolset_t){&oracle_tools[3], 1, (void *)(uintptr_t)MENU_FAR_AWAY};
+    oracle_actions[3] = oracle_action("go", "far_away");
+    oracle_families[2] = oracle_family("far", 3, 1);
     oracle_tools[0] = oracle_tool(MENU_KIOSK_PING);
     oracle_tools[1] = oracle_tool(MENU_TALLY_ADD);
     oracle_tools[2] = oracle_tool(MENU_TALLY_SHOW);
-    oracle_tools[3] = oracle_tool(MENU_FAR_AWAY);
     oracle_toolsets[0] = (mcp_toolset_t){&oracle_tools[0], 1, (void *)(uintptr_t)MENU_KIOSK_PING};
     oracle_toolsets[1] = (mcp_toolset_t){&oracle_tools[1], 2, (void *)(uintptr_t)MENU_TALLY_ADD};
-    oracle_toolsets[2] = (mcp_toolset_t){&oracle_tools[3], 1, (void *)(uintptr_t)MENU_FAR_AWAY};
     oracle_actions[0] = oracle_action("ping", "kiosk_ping");
     oracle_actions[1] = oracle_action("add", "tally_add");
     oracle_actions[2] = oracle_action("show", "tally_show");
-    oracle_actions[3] = oracle_action("go", "far_away");
     oracle_families[0] = oracle_family("kiosk", 0, 1);
     oracle_families[1] = oracle_family("tally", 1, 2);
-    oracle_families[2] = oracle_family("far", 3, 1);
     oracle_server = (mcp_server_t){text_of(server_name), text_of(server_version), text_of(server_instructions),
-                                   oracle_toolsets, 3, oracle_admit, NULL, oracle_families, MENU_FAMILIES};
+                                   oracle_toolsets, MENU_SERVED_TOOLSETS + (oracle_every ? 1u : 0u), oracle_admit,
+                                   NULL, oracle_families, MENU_SERVED_FAMILIES + (oracle_every ? 1u : 0u)};
     return &oracle_server;
 }
 
