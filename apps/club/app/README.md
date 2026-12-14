@@ -178,6 +178,8 @@ F515 added the `mix.backfill` module, the `backfill_sales_lines` tool with Front
 `mix.backfill_wanted` and Outside's foreign entry 74, and the route Trade → Outside for it: the plan has 542 kinds, 1,047
 refs, 133 instances and 154 routes; Trade's bound went to 327,832 (the `mix.backfill` handler of `call.asked`: the request
 and a reply); a fresh start with 8 steps a group makes 304 syncs. Crash points, the marks and memory did not move.
+Outside's half of F515 (the backfill in `icash.sync`: its folds of `mix.backfill_wanted` and `icash.listed` and the
+wake-only handler of `mix.backfill_wanted`) adds three refs, 1,050; `icash.sync` grew to 20,968 bytes.
 
 F521 added Trade's `recipes` subsystem (slot 2, its own declare and `call_5` instances, its clock tick as a second input).
 Trade's bound went to 526,048 (a second declare instance's rows at start) and its `step_bytes` to 532,480 (130 blocks, the
