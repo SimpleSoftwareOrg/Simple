@@ -51,6 +51,12 @@ static bool wake_holds(const icash_sync_sync *before, const icash_sync_sync *aft
     return same(after);
 }
 
+static bool backfill_started_holds(const icash_sync_sync *before, const icash_sync_sync *after, uint16_t operation) {
+    expected.backfill = before->backfill;
+    if (backfill_op(operation)) fuzz_backfill_started(&expected.backfill);
+    return memcmp(&expected.backfill, &after->backfill, sizeof expected.backfill) == 0;
+}
+
 static bool started_holds(const icash_sync_sync *before, const icash_sync_sync *after, const unsigned char *payload) {
     icash_started started;
     memcpy(&started, payload, sizeof started);
@@ -59,9 +65,7 @@ static bool started_holds(const icash_sync_sync *before, const icash_sync_sync *
         expected = *before;
         return same(after);
     }
-    expected.backfill = before->backfill;
-    if (backfill_op(started.operation)) fuzz_backfill_started(&expected.backfill);
-    if (memcmp(&expected.backfill, &after->backfill, sizeof expected.backfill) != 0) return false;
+    if (!backfill_started_holds(before, after, started.operation)) return false;
     return after->operation == started.operation && after->call == started.call && after->reason_set == 0 &&
            after->left_s[ICASH_SYNC_COUNT_CALL] == ICASH_SYNC_GIVE_UP_S && (after->fresh & CALL_BIT) != 0 &&
            memcmp(&after->arg, started.arg, sizeof after->arg) == 0;

@@ -141,8 +141,13 @@ void receipts_model_fold(icash_parse_receipts_receipts *state, uint16_t kind, co
     else fold_put(state, seq);
 }
 
+static uint32_t receipts_most(uint16_t operation) {
+    if (operation == 3 || operation == 4) return 64u;
+    return operation == 5 ? 1u : 0u;
+}
+
 static uint32_t most_of(uint16_t kind, uint16_t operation) {
-    if (kind == OUTSIDE_FOREIGN_MONEY_SALES_PUT_RECEIPT) return operation == 3 || operation == 4 ? 64u : operation == 5 ? 1u : 0u;
+    if (kind == OUTSIDE_FOREIGN_MONEY_SALES_PUT_RECEIPT) return receipts_most(operation);
     if (kind == OUTSIDE_FOREIGN_MONEY_SALES_PUT_TAKEN_UP_TO) return operation == 2 ? 1u : 0u;
     if (kind == ICASH_LISTED) return operation == 2 || operation == 4 || operation == 11 ? 64u : 0u;
     return 0;

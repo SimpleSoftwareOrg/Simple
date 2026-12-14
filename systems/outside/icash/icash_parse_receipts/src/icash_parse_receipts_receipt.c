@@ -207,11 +207,14 @@ static bool fill_receipt(const receipts_run *run, bool repeated, money_sales_rec
     return true;
 }
 
+static bool puts_receipt(const receipts_run *run) {
+    return run->operation == ICASH_OP_RECEIPT;
+}
+
 uint8_t icash_parse_receipts_receipt(receipts_run *run) {
     money_sales_receipt receipt;
     jpull_kind_t kind;
     bool repeated = false;
-    bool puts = run->operation == ICASH_OP_RECEIPT;
     run->done.status = 0;
     run->done.skipped = 1;
     if (run->survey.data != RECEIPTS_SHAPE_OBJECT) return RECEIPTS_SLICE_DONE;
@@ -219,9 +222,9 @@ uint8_t icash_parse_receipts_receipt(receipts_run *run) {
     memset(&run->row, 0, sizeof run->row);
     if (!receipt_object(run, &repeated)) return RECEIPTS_SLICE_MALFORMED;
     if (!fill_receipt(run, repeated, &receipt)) return RECEIPTS_SLICE_DONE;
-    if (puts && !icash_parse_receipts_issue(run, RECEIPTS_KIND_PUT_RECEIPT, &receipt)) return RECEIPTS_SLICE_MALFORMED;
+    if (puts_receipt(run) && !icash_parse_receipts_issue(run, RECEIPTS_KIND_PUT_RECEIPT, &receipt)) return RECEIPTS_SLICE_MALFORMED;
     run->done.skipped = 0;
-    run->done.put = puts ? 1u : 0u;
+    run->done.put = puts_receipt(run) ? 1u : 0u;
     run->done.status = receipt.status;
     return RECEIPTS_SLICE_DONE;
 }

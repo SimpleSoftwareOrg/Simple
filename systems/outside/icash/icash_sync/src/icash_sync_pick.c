@@ -134,7 +134,7 @@ static bool pick_due(const icash_sync_sync *sync, const icash_sync_world *world,
 
 static bool pick_backfill(const icash_sync_sync *sync, const icash_sync_world *world, const icash_sync_clock *clock,
                           icash_sync_plan *pick) {
-    const icash_sync_backfill *backfill = &sync->backfill;
+    const icash_backfill *backfill = &sync->backfill;
     if (!icash_sync_backfill_due(sync, world->venue, clock->now_utc, clock->step_s)) return false;
     if (backfill->queue_len > 0) {
         pick->operation = ICASH_OP_LINES;

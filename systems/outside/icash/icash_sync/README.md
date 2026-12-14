@@ -142,7 +142,7 @@ guard of the call (`ICASH_CLOCK_BACK_S`) is gone.
 Trade's `sales.backfill` emits `mix.backfill_wanted` (`from_night`, `to_night`), routed to Outside. Its fold sets the
 window in `backfill`: `from_utc` the start of `from_night` and `until_utc` the start of the night after `to_night`
 (`eutime_night_start_utc`, offset 7,200 with the EU summer rule); a reversed request, nights outside Mix's range or more
-than 92 nights (`ICASH_SYNC_BACKFILL_NIGHTS_MAX`) change nothing. A new request replaces the old one: offset, queue and
+than 92 nights (`ICASH_BACKFILL_NIGHTS_MAX`) change nothing. A new request replaces the old one: offset, queue and
 the counters `listed`, `fetched`, `dropped` and `asked` start again and the listing runs (`listing` 1).
 
 - The pick takes backfill work only when nothing live runs or is due (`pick_running` and `pick_due` choose nothing),
@@ -151,7 +151,7 @@ the counters `listed`, `fetched`, `dropped` and `asked` start again and the list
   head of the backfill queue, else, while the listing runs and the queue has room for a page of 100, the next page of
   `BACKFILL` (11): `from_utc`, `mark_utc` = `until_utc` - 1 (the request's upper bound is inclusive), `offset`. The call
   takes the next call number like every other.
-- `icash.started` of 11 or 12 counts `asked` and sets the pace to 2 s (`ICASH_SYNC_BACKFILL_PACE_S`), fresh: like the
+- `icash.started` of 11 or 12 counts `asked` and sets the pace to 2 s (`ICASH_BACKFILL_PACE_S`), fresh: like the
   counts, the next tick does not lower it, later ticks lower it by their step.
 - `icash.listed` with listing 3 (`BACKFILL`), while that very page is open, pushes its ids onto the backfill queue of
   4,096 (`queue`, `queue_head`, `queue_len`), each once; ids that find it full count in `dropped`. It emits no
@@ -167,7 +167,7 @@ the counters `listed`, `fetched`, `dropped` and `asked` start again and the list
 - The tick lowers the pace like a count; `rt.started` keeps `backfill` whole, so a restart resumes where it stopped (the
   open call ends by its done or give-up as any other).
 - Need: with backfill work, the larger of the pace, the detail pause and, while an event runs, 300 s
-  (`ICASH_SYNC_BACKFILL_EVENT_S`); 1 while the pace is fresh. `mix.backfill_wanted` has a handler whose only emit is a
+  (`ICASH_BACKFILL_EVENT_S`); 1 while the pace is fresh. `mix.backfill_wanted` has a handler whose only emit is a
   wake of 1.
 
 Departures from the plan, each on purpose:
@@ -243,7 +243,7 @@ published event of the next hour comes within `ICASH_RUNNING_LEAD_S` (a data tim
 | `src/icash_sync_count.c`, `_queue.c`, `_part.h` | counts, queue and fetched ring, book |
 | `src/icash_sync_absent.c` | which records move the absent table (`icash_absent`) and when a receipt is gone from iCash (the void itself is in `_done.c`) |
 | `src/icash_sync_need.c`, `_wake.c`, `_lift.c` | the need, the wakes after each step, the wake-only handlers |
-| `src/icash_sync_backfill.c`, `_backfill_end.c` | the backfill: request, queue, started, tick, due; its `icash.ended` |
+| `src/icash_sync_backfill.c`, `_backfill_end.c` | the backfill's request, current call and due test; its `icash.ended` (the state and the pure rules are the helper `../icash_backfill`, which keeps this package under the 2,000-line limit) |
 | `tests/icash_sync_bench*.c`, `.h` | the kit bench, records, Money and venue fixtures, the scene host |
 | `tests/icash_sync_*_test.c` | 21 test files, TESTCOUNT tests (`icash_sync_gone_test.c`: the receipts gone from iCash; `icash_sync_lift_test.c`: every linked input, stepped as a stored record, asks a wake in a second; `_backfill_test.c` the backfill folds, `_backfill_pick_test.c` its pick and need) |
 | `tests/icash_sync_fuzz*.c`, `.h` | `icash_sync_fuzz`: a raw state, up to 12 stored records with extreme fields (some tied to the state's call, operation, book or change) through every fold row, then one tick, done, listing or routed refusal to its handler, each fold and the outputs checked against independent models (`_fuzz_backfill.c` models the backfill rows and its pick) |

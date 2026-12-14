@@ -4,10 +4,7 @@ c_library(
     name = "icash_sync",
     srcs = glob(["src/*.c"]),
     headers = ["icash_sync.h"] + glob(["src/*.h"]),
-    deps = [
-        "//lib/fmt/eutime:eutime",
-        "//lib/rt/evcontract:evcontract",
-    ],
+    deps = ["//lib/rt/evcontract:evcontract"],
     exported_deps = [
         "//lib/mod/clock/catalog:catalog",
         "//lib/mod/clock/catalog:wake",
@@ -18,6 +15,7 @@ c_library(
         "//systems/outside/foreign:foreign",
         "//systems/outside/icash/catalog:catalog",
         "//systems/outside/icash/icash_absent:icash_absent",
+        "//systems/outside/icash/icash_backfill:icash_backfill",
         "//systems/outside/icash/icash_running:icash_running",
         "//systems/outside/icash/icash_wait:icash_wait",
         "//systems/outside/shared/outside_money:outside_money",

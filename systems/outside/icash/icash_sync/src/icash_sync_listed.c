@@ -92,6 +92,6 @@ void icash_sync_sync_on_listed(icash_sync_sync *state, const ev_head *head, cons
     if (event->listing != ICASH_LISTING_BACKFILL || !listed_ok(event)) return;
     if (state->operation != ICASH_OP_BACKFILL || !icash_sync_backfill_current(state)) return;
     for (uint32_t index = 0; index < event->count && index < ICASH_LISTED_IDS; index++) {
-        icash_sync_backfill_push(&state->backfill, event->ids[index]);
+        icash_backfill_push(&state->backfill, event->ids[index]);
     }
 }

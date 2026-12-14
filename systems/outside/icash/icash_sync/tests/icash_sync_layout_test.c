@@ -22,7 +22,7 @@ static icash_sync_sync image;
 static void t_selector_sizes_and_offsets_are_pinned(ctest_t *test) {
     CHECK_EQ_U64(test, sizeof(icash_sync_sync), 21360);
     CHECK_EQ_U64(test, sizeof(icash_absent_row), 24);
-    CHECK_EQ_U64(test, sizeof(icash_sync_backfill), 16432);
+    CHECK_EQ_U64(test, sizeof(icash_backfill), 16432);
     CHECK_EQ_U64(test, sizeof(icash_sync_fetched), 8);
     CHECK_EQ_U64(test, sizeof(icash_sync_sent), 16);
     CHECK_EQ_U64(test, offsetof(icash_sync_sync, arg), 0);
@@ -43,21 +43,21 @@ static void t_selector_sizes_and_offsets_are_pinned(ctest_t *test) {
 }
 
 static void t_backfill_offsets_are_pinned(ctest_t *test) {
-    CHECK_EQ_U64(test, offsetof(icash_sync_backfill, from_utc), 0);
-    CHECK_EQ_U64(test, offsetof(icash_sync_backfill, until_utc), 8);
-    CHECK_EQ_U64(test, offsetof(icash_sync_backfill, offset), 16);
-    CHECK_EQ_U64(test, offsetof(icash_sync_backfill, listed), 20);
-    CHECK_EQ_U64(test, offsetof(icash_sync_backfill, fetched), 24);
-    CHECK_EQ_U64(test, offsetof(icash_sync_backfill, dropped), 28);
-    CHECK_EQ_U64(test, offsetof(icash_sync_backfill, pace_s), 32);
-    CHECK_EQ_U64(test, offsetof(icash_sync_backfill, asked), 36);
-    CHECK_EQ_U64(test, offsetof(icash_sync_backfill, queue_head), 40);
-    CHECK_EQ_U64(test, offsetof(icash_sync_backfill, queue_len), 42);
-    CHECK_EQ_U64(test, offsetof(icash_sync_backfill, listing), 44);
-    CHECK_EQ_U64(test, offsetof(icash_sync_backfill, pace_fresh), 45);
-    CHECK_EQ_U64(test, offsetof(icash_sync_backfill, streak), 46);
-    CHECK_EQ_U64(test, offsetof(icash_sync_backfill, attempts), 47);
-    CHECK_EQ_U64(test, offsetof(icash_sync_backfill, queue), 48);
+    CHECK_EQ_U64(test, offsetof(icash_backfill, from_utc), 0);
+    CHECK_EQ_U64(test, offsetof(icash_backfill, until_utc), 8);
+    CHECK_EQ_U64(test, offsetof(icash_backfill, offset), 16);
+    CHECK_EQ_U64(test, offsetof(icash_backfill, listed), 20);
+    CHECK_EQ_U64(test, offsetof(icash_backfill, fetched), 24);
+    CHECK_EQ_U64(test, offsetof(icash_backfill, dropped), 28);
+    CHECK_EQ_U64(test, offsetof(icash_backfill, pace_s), 32);
+    CHECK_EQ_U64(test, offsetof(icash_backfill, asked), 36);
+    CHECK_EQ_U64(test, offsetof(icash_backfill, queue_head), 40);
+    CHECK_EQ_U64(test, offsetof(icash_backfill, queue_len), 42);
+    CHECK_EQ_U64(test, offsetof(icash_backfill, listing), 44);
+    CHECK_EQ_U64(test, offsetof(icash_backfill, pace_fresh), 45);
+    CHECK_EQ_U64(test, offsetof(icash_backfill, streak), 46);
+    CHECK_EQ_U64(test, offsetof(icash_backfill, attempts), 47);
+    CHECK_EQ_U64(test, offsetof(icash_backfill, queue), 48);
     CHECK_EQ_U64(test, ICASH_SYNC_SCRATCH_BYTES, 21432);
 }
 
@@ -76,11 +76,11 @@ static void t_constants_match_the_contract(ctest_t *test) {
     CHECK_EQ_U64(test, ICASH_ABSENT_CAP, 16);
     CHECK_EQ_U64(test, ICASH_ABSENT_ANSWERS, 3);
     CHECK_EQ_U64(test, ICASH_ABSENT_SPAN_S, 7200);
-    CHECK_EQ_U64(test, ICASH_SYNC_BACKFILL_CAP, 4096);
-    CHECK_EQ_U64(test, ICASH_SYNC_BACKFILL_PACE_S, 2);
-    CHECK_EQ_U64(test, ICASH_SYNC_BACKFILL_EVENT_S, 300);
-    CHECK_EQ_U64(test, ICASH_SYNC_BACKFILL_LIMITED_S, 600);
-    CHECK_EQ_U64(test, ICASH_SYNC_BACKFILL_NIGHTS_MAX, MIX_BACKFILL_NIGHTS_MAX);
+    CHECK_EQ_U64(test, ICASH_BACKFILL_CAP, 4096);
+    CHECK_EQ_U64(test, ICASH_BACKFILL_PACE_S, 2);
+    CHECK_EQ_U64(test, ICASH_BACKFILL_EVENT_S, 300);
+    CHECK_EQ_U64(test, ICASH_BACKFILL_LIMITED_S, 600);
+    CHECK_EQ_U64(test, ICASH_BACKFILL_NIGHTS_MAX, MIX_BACKFILL_NIGHTS_MAX);
 }
 
 static bool handles(uint16_t kind, uint16_t emits) {
@@ -114,8 +114,11 @@ static void t_the_wake_only_handlers_post_one_wake(ctest_t *test) {
     CHECK(test, handles(OUTSIDE_FOREIGN_POS_CATEGORY_CHANGE_SET, 1));
     CHECK(test, handles(OUTSIDE_FOREIGN_POS_CATEGORY_APPLIED, 1));
     CHECK(test, handles(OUTSIDE_FOREIGN_CALENDAR_EVENT_SET, 1));
-    CHECK(test, handles(OUTSIDE_FOREIGN_MIX_BACKFILL_WANTED, 1));
     CHECK_EQ_U64(test, icash_sync_module.scratch_bytes, ICASH_SYNC_SCRATCH_BYTES);
+}
+
+static void t_the_backfill_request_posts_one_wake(ctest_t *test) {
+    CHECK(test, handles(OUTSIDE_FOREIGN_MIX_BACKFILL_WANTED, 1));
 }
 
 static void t_the_fold_owns_the_sync_selector_and_takes_seventeen_kinds(ctest_t *test) {
@@ -193,6 +196,7 @@ CTEST_SUITE("icash_sync_layout",
             {"the_module_handles_fourteen_kinds_and_reads_three_selectors",
              t_the_module_handles_fourteen_kinds_and_reads_three_selectors},
             {"the_wake_only_handlers_post_one_wake", t_the_wake_only_handlers_post_one_wake},
+            {"the_backfill_request_posts_one_wake", t_the_backfill_request_posts_one_wake},
             {"the_fold_owns_the_sync_selector_and_takes_seventeen_kinds",
              t_the_fold_owns_the_sync_selector_and_takes_seventeen_kinds},
             {"the_wiring_opens_in_the_bench_with_its_neighbours", t_the_wiring_opens_in_the_bench_with_its_neighbours},

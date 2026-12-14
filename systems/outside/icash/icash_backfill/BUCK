@@ -1,0 +1,15 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "icash_backfill",
+    srcs = glob(["src/*.c"]),
+    headers = ["icash_backfill.h"],
+    deps = ["//lib/fmt/eutime:eutime"],
+    visibility = ["//systems/outside/icash/..."],
+)
+
+c_test(
+    name = "icash_backfill_test",
+    srcs = ["tests/icash_backfill_test.c"],
+    deps = [":icash_backfill", "//lib/fmt/eutime:eutime"],
+)

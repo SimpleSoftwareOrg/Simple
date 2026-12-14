@@ -33,11 +33,11 @@ const outside_money_money *fuzz_host_money(void);
 const outside_venue_venue *fuzz_host_venue(void);
 bool fuzz_queue_holds(const icash_sync_sync *before, const icash_sync_sync *after, const uint32_t *ids, uint32_t count);
 bool fuzz_backfill_current(const icash_sync_sync *sync);
-void fuzz_backfill_end(icash_sync_backfill *backfill, const icash_sync_sync *before, const icash_ended *ended);
-void fuzz_backfill_started(icash_sync_backfill *backfill);
-void fuzz_backfill_tick(icash_sync_backfill *backfill, uint32_t step_s);
-void fuzz_backfill_listed(icash_sync_backfill *backfill, const icash_sync_sync *before, const icash_listed *listed);
-void fuzz_backfill_wanted(icash_sync_backfill *backfill, const mix_backfill_wanted *wanted);
+void fuzz_backfill_end(icash_backfill *backfill, const icash_sync_sync *before, const icash_ended *ended);
+void fuzz_backfill_started(icash_backfill *backfill);
+void fuzz_backfill_tick(icash_backfill *backfill, uint32_t step_s);
+void fuzz_backfill_listed(icash_backfill *backfill, const icash_sync_sync *before, const icash_listed *listed);
+void fuzz_backfill_wanted(icash_backfill *backfill, const mix_backfill_wanted *wanted);
 bool fuzz_backfill_due(const icash_sync_sync *sync, uint32_t step_s, int64_t now_utc);
 bool fuzz_backfill_picked(const icash_sync_sync *sync, const icash_started *started);
 

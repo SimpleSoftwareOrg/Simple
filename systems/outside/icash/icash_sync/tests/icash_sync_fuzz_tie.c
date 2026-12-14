@@ -65,10 +65,11 @@ static bool tie_forward(const icash_sync_sync *sync, const ev_entry *entry, unsi
 
 static void tie_listed(const icash_sync_sync *sync, unsigned char *payload, uint8_t tie) {
     icash_listed listed;
-    uint32_t head = sync->backfill.queue[sync->backfill.queue_head % ICASH_SYNC_BACKFILL_CAP];
+    uint32_t head = sync->backfill.queue[sync->backfill.queue_head % ICASH_BACKFILL_CAP];
     memset(&listed, 0, sizeof listed);
-    listed.listing = (tie & 2u) != 0 ? (uint8_t)ICASH_LISTING_BACKFILL : (uint8_t)ICASH_LISTING_COMPLETED;
-    listed.count = (uint8_t)((tie >> 2) % (ICASH_LISTED_IDS + 1u));
+    listed.listing = ICASH_LISTING_COMPLETED;
+    if ((tie & 2u) != 0) listed.listing = ICASH_LISTING_BACKFILL;
+    listed.count = (tie >> 2) % (ICASH_LISTED_IDS + 1u);
     for (uint32_t index = 0; index < listed.count; index++) {
         listed.ids[index] = (tie & 64u) != 0 && index == 0 && head != 0 ? head : 500u + index * ((tie >> 7) + 1u);
     }

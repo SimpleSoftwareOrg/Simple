@@ -104,10 +104,9 @@ static bool group_write(model_writer *writer, const outside_money_money *money, 
     return true;
 }
 
-bool model_fields(model_writer *writer, const outside_money_money *money, uint16_t operation, const icash_arg *arg) {
-    bool sorted = (arg->flags & 1) == 0;
+static bool listing_fields(model_writer *writer, uint16_t operation, const icash_arg *arg) {
     switch (operation) {
-    case ICASH_OP_ITEMS: page(writer, sorted ? "SaleItemID" : NULL, arg); return true;
+    case ICASH_OP_ITEMS: page(writer, (arg->flags & 1) == 0 ? "SaleItemID" : NULL, arg); return true;
     case ICASH_OP_COMPLETED: return dated(writer, "NORMAL", "OperationCompleteDateFrom", arg);
     case ICASH_OP_DELETED: return dated(writer, "DELETED", "OperationCreateDateFrom", arg);
     case ICASH_OP_OPEN:
@@ -116,11 +115,21 @@ bool model_fields(model_writer *writer, const outside_money_money *money, uint16
         page(writer, "OperationID", arg);
         return true;
     case ICASH_OP_BACKFILL: return bounded(writer, arg);
-    case ICASH_OP_RECEIPT:
-    case ICASH_OP_LINES: model_field_number(writer, "OperationID", arg->item_id); return true;
-    case ICASH_OP_GROUPS: page(writer, "SaleItemGroupID", arg); return true;
-    case ICASH_OP_ADD:
-    case ICASH_OP_UPDATE: return push(writer, money, operation, arg);
-    default: return group_write(writer, money, operation, arg);
+    default: page(writer, "SaleItemGroupID", arg); return true;
     }
+}
+
+static bool listing_op(uint16_t operation) {
+    if (operation >= ICASH_OP_ITEMS && operation <= ICASH_OP_OPEN) return true;
+    return operation == ICASH_OP_BACKFILL || operation == ICASH_OP_GROUPS;
+}
+
+bool model_fields(model_writer *writer, const outside_money_money *money, uint16_t operation, const icash_arg *arg) {
+    if (listing_op(operation)) return listing_fields(writer, operation, arg);
+    if (operation == ICASH_OP_RECEIPT || operation == ICASH_OP_LINES) {
+        model_field_number(writer, "OperationID", arg->item_id);
+        return true;
+    }
+    if (operation == ICASH_OP_ADD || operation == ICASH_OP_UPDATE) return push(writer, money, operation, arg);
+    return group_write(writer, money, operation, arg);
 }

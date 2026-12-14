@@ -70,7 +70,7 @@ static void start_detail(icash_sync_sync *sync, int64_t now_utc) {
 
 static void start_cursor(icash_sync_sync *sync, uint16_t operation, const icash_arg *arg) {
     if (operation == ICASH_OP_RECEIPT) start_detail(sync, arg->now_utc);
-    if (icash_sync_is_backfill(operation)) icash_sync_backfill_started(sync);
+    if (icash_sync_is_backfill(operation)) icash_backfill_started(&sync->backfill);
     if (arg->offset != 0) return;
     if (operation == ICASH_OP_GROUPS) start_groups(sync);
     if (operation == ICASH_OP_ITEMS) start_items(sync);

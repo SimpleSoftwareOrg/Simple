@@ -15,11 +15,11 @@ static bool asked(void) {
     return bench_reset() && bench_quiet() && bench_backfill_wanted(night, night + 2);
 }
 
-static bool with_queue(uint32_t count) {
+static bool with_queue(uint16_t count) {
     if (!asked()) return false;
     image = *bench_sync();
     for (uint32_t index = 0; index < count; index++) image.backfill.queue[index] = FIRST_ID + index;
-    image.backfill.queue_len = (uint16_t)count;
+    image.backfill.queue_len = count;
     return bench_preset(&image);
 }
 
@@ -50,7 +50,7 @@ static void t_lines_go_before_the_next_page_and_pages_carry_the_window(ctest_t *
 static void t_no_page_while_the_queue_lacks_room_for_one(ctest_t *test) {
     CHECK(test, asked());
     image = *bench_sync();
-    image.backfill.queue_len = ICASH_SYNC_BACKFILL_CAP - ICASH_SYNC_PAGE_ROWS + 1;
+    image.backfill.queue_len = ICASH_BACKFILL_CAP - ICASH_SYNC_PAGE_ROWS + 1;
     image.backfill.queue_head = 1;
     CHECK(test, bench_preset(&image) && icash_sync_bench_tick(0));
     CHECK_EQ_U64(test, op_now(), ICASH_OP_LINES);
@@ -67,7 +67,7 @@ static void t_calls_keep_a_two_second_pace(ctest_t *test) {
     CHECK_EQ_U64(test, need_now().seconds, 1);
     CHECK(test, icash_sync_bench_tick(0));
     CHECK_EQ_U64(test, op_now(), ICASH_SYNC_OPERATION_NONE);
-    CHECK_EQ_U64(test, need_now().seconds, ICASH_SYNC_BACKFILL_PACE_S);
+    CHECK_EQ_U64(test, need_now().seconds, ICASH_BACKFILL_PACE_S);
     CHECK(test, icash_sync_bench_tick(0));
     CHECK_EQ_U64(test, op_now(), ICASH_SYNC_OPERATION_NONE);
     CHECK(test, icash_sync_bench_tick(0));
@@ -80,7 +80,7 @@ static void t_nothing_starts_while_an_event_runs(ctest_t *test) {
     CHECK(test, icash_sync_bench_cal_event(1, BENCH_EVENING - 3600, BENCH_EVENING + SIX_HOURS, BENCH_CAL_PUBLISHED));
     CHECK(test, icash_sync_bench_tick(0));
     CHECK_EQ_U64(test, op_now(), ICASH_SYNC_OPERATION_NONE);
-    CHECK(test, need_now().seconds >= ICASH_SYNC_BACKFILL_EVENT_S);
+    CHECK(test, need_now().seconds >= ICASH_BACKFILL_EVENT_S);
     icash_sync_bench_at(BENCH_EVENING + SIX_HOURS + ICASH_SYNC_EVENT_TAIL_S + 1);
     CHECK(test, icash_sync_bench_tick(0));
     CHECK_EQ_U64(test, op_now(), ICASH_OP_LINES);
@@ -121,7 +121,7 @@ static void t_live_back_off_and_pause_hold_the_backfill(ctest_t *test) {
 
 static void t_the_request_wakes_the_sync_at_once(ctest_t *test) {
     CHECK(test, bench_reset() && bench_quiet() && icash_sync_bench_tick(0));
-    CHECK(test, need_now().seconds > ICASH_SYNC_BACKFILL_EVENT_S);
+    CHECK(test, need_now().seconds > ICASH_BACKFILL_EVENT_S);
     CHECK(test, asked());
     CHECK(test, need_now().seconds <= 1);
 }
