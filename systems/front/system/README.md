@@ -29,6 +29,8 @@ fragments included at the end of each array, in this fixed order:
   N serves its tools through envelope slot `MCPSERVE_ENVELOPE_SLOT_FIRST + N - 1`, so its fragment row binds that slot
   to its `call.request_N` kind. The lane bumps `FRONT_SERVE_BINDS` in `front_system.h` in the same PR; the first
   `FRONT_LEGACY_SERVE_BINDS` (4) rows stay pinned by value, and later rows must follow in rising slot order.
+  The standalone test rig (`tests/front_rig.c`, F502d) has no system past 4, so it runs a copy of Front whose serve
+  instance is cut to the legacy binds (`rig_front()`, `rig_app()`); fragment binds are covered by the club tests.
 
 A fragment holds only initializer rows (each ending in a comma) inside its include guard. A family's actions stay
 together and in the family's order. The lane that adds rows bumps `FRONT_FAMILIES` and `FRONT_ACTIONS` and the pinned
