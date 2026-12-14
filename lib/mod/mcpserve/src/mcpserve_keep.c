@@ -2,6 +2,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/fmt/sha256/sha256.h"
 #include "lib/mod/mcpserve/src/mcpserve_internal.h"
 
 static bool wired(const mcpserve_work *work) {
@@ -10,42 +11,37 @@ static bool wired(const mcpserve_work *work) {
            ev_view_kind(work->view, MCPSERVE_BLOB_CLOSE_SLOT) != EV_NO_KIND;
 }
 
-static bool keeps(const mcpserve_work *work, core_str_t answer) {
+static bool keeps(const mcpserve_work *work, core_str_t answer, uint8_t *hash) {
     if (work->keep == 0u || answer.len < MCPSERVE_KEPT_LEAST || answer.len > MCPSERVE_ANSWER_BYTES) return false;
-    return mcpserve_read_kept(work->view) != NULL && wired(work);
+    if (mcpserve_read_kept(work->view) == NULL || !wired(work)) return false;
+    return sha256_of(answer.ptr, answer.len, hash);
 }
 
-static const mcpserve_kept_row *stored_row(const mcpserve_work *work, core_str_t answer) {
+static const mcpserve_kept_row *row_of(const mcpserve_work *work, const uint8_t *hash) {
     const mcpserve_kept *kept = mcpserve_read_kept(work->view);
-    uint32_t index = mcpserve_kept_slot(kept, mcpserve_digest(answer));
-    const unsigned char *blob = NULL;
-    uint32_t bytes = 0;
-    if (index >= MCPSERVE_KEPT_ROWS) return NULL;
-    if (kept->rows[index].phase != MCPSERVE_KEPT_STORED || kept->rows[index].bytes != answer.len) return NULL;
-    blob = ev_view_blob(work->view, kept->rows[index].hash, &bytes);
-    if (blob == NULL || bytes != answer.len || memcmp(blob, answer.ptr, answer.len) != 0) return NULL;
-    return &kept->rows[index];
+    uint32_t index = mcpserve_kept_slot(kept, mcpserve_stream_of(hash));
+    return index < MCPSERVE_KEPT_ROWS ? &kept->rows[index] : NULL;
 }
 
 bool mcpserve_send_kept(mcpserve_work *work, core_str_t answer) {
     http_send_blob event;
     const mcpserve_kept_row *row = NULL;
-    if (!keeps(work, answer)) return false;
-    row = stored_row(work, answer);
-    if (row == NULL) return false;
     memset(&event, 0, sizeof event);
+    if (!keeps(work, answer, event.hash)) return false;
+    row = row_of(work, event.hash);
+    if (row == NULL || row->phase != MCPSERVE_KEPT_STORED || row->bytes != answer.len) return false;
+    if (memcmp(row->hash, event.hash, sizeof event.hash) != 0) return false;
     event.conn = work->conn;
     event.bytes = (uint32_t)answer.len;
-    memcpy(event.hash, row->hash, sizeof event.hash);
     return mcpserve_emit_send_blob(work->out, &event);
 }
 
-static uint32_t stream_parts(mcpserve_work *work, core_str_t answer, uint64_t digest) {
+static uint32_t stream_parts(mcpserve_work *work, core_str_t answer, uint64_t stream) {
     uint32_t offset = 0;
     uint32_t index = 0;
     while (offset < answer.len) {
         uint32_t bytes = answer.len - offset < IO_BLOB_PART_MAX ? (uint32_t)answer.len - offset : IO_BLOB_PART_MAX;
-        io_blob_part part = {.starts = work->calls->starts, .stream = digest, .index = index, .bytes = bytes};
+        io_blob_part part = {.starts = work->calls->starts, .stream = stream, .index = index, .bytes = bytes};
         unsigned char *tail = mcpserve_emit_part(work->out, &part, bytes);
         if (tail == NULL) return 0;
         memcpy(tail, answer.ptr + offset, bytes);
@@ -57,16 +53,14 @@ static uint32_t stream_parts(mcpserve_work *work, core_str_t answer, uint64_t di
 }
 
 void mcpserve_keep(mcpserve_work *work, core_str_t answer) {
+    uint8_t hash[MCPSERVE_HASH_BYTES];
     io_blob_close close;
-    uint64_t digest = 0;
-    if (!keeps(work, answer)) return;
-    digest = mcpserve_digest(answer);
-    if (mcpserve_kept_slot(mcpserve_read_kept(work->view), digest) < MCPSERVE_KEPT_ROWS) return;
+    if (!keeps(work, answer, hash) || row_of(work, hash) != NULL) return;
     memset(&close, 0, sizeof close);
-    close.parts = stream_parts(work, answer, digest);
+    close.stream = mcpserve_stream_of(hash);
+    close.parts = stream_parts(work, answer, close.stream);
     if (close.parts == 0u) return;
     close.starts = work->calls->starts;
-    close.stream = digest;
     close.bytes = answer.len;
     (void)mcpserve_emit_close(work->out, &close);
 }

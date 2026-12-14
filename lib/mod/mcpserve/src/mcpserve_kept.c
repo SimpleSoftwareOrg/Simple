@@ -4,17 +4,10 @@
 
 #include "lib/mod/mcpserve/src/mcpserve_internal.h"
 
-static const uint64_t digest_start = 14695981039346656037u;
-static const uint64_t digest_prime = 1099511628211u;
-
-uint64_t mcpserve_digest(core_str_t text) {
-    const unsigned char *bytes = (const unsigned char *)text.ptr;
-    uint64_t digest = digest_start;
-    for (size_t index = 0; index < text.len; index++) {
-        digest ^= bytes[index];
-        digest *= digest_prime;
-    }
-    return digest;
+uint64_t mcpserve_stream_of(const uint8_t *hash) {
+    uint64_t stream = 0;
+    memcpy(&stream, hash, MCPSERVE_STREAM_BYTES);
+    return stream;
 }
 
 uint32_t mcpserve_kept_slot(const mcpserve_kept *kept, uint64_t stream) {
@@ -27,7 +20,8 @@ uint32_t mcpserve_kept_slot(const mcpserve_kept *kept, uint64_t stream) {
 
 void mcpserve_kept_on_stored(mcpserve_kept *state, const ev_head *head, const io_blob_stored *event) {
     mcpserve_kept_row *row = &state->rows[state->next % MCPSERVE_KEPT_ROWS];
-    bool stored = event->outcome == IO_STORED_OK && event->bytes <= MCPSERVE_ANSWER_BYTES;
+    bool stored = event->outcome == IO_STORED_OK && event->bytes <= MCPSERVE_ANSWER_BYTES &&
+                  mcpserve_stream_of(event->hash) == event->stream;
     (void)head;
     if (event->source != IO_SOURCE_PARTS || mcpserve_kept_slot(state, event->stream) < MCPSERVE_KEPT_ROWS) return;
     state->next = (state->next + 1u) % MCPSERVE_KEPT_ROWS;

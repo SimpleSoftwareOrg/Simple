@@ -1,0 +1,11 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "sha256",
+    srcs = glob(["src/*.c"]),
+    headers = ["sha256.h"],
+    deps = ["gate//third_party/mbedtls:mbedtls"],
+    visibility = ["PUBLIC"],
+)
+
+c_test(name = "sha256_test", srcs = ["tests/sha256_test.c"], deps = [":sha256"])
