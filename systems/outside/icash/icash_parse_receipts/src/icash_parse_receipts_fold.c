@@ -3,11 +3,16 @@
 #include "systems/outside/icash/icash_parse_receipts/src/icash_parse_receipts_part.h"
 
 bool icash_parse_receipts_is_list(uint16_t operation) {
-    return operation == ICASH_OP_COMPLETED || operation == ICASH_OP_DELETED || operation == ICASH_OP_OPEN;
+    return operation == ICASH_OP_COMPLETED || operation == ICASH_OP_DELETED || operation == ICASH_OP_OPEN ||
+           operation == ICASH_OP_BACKFILL;
 }
 
 bool icash_parse_receipts_is_mine(uint16_t operation) {
-    return icash_parse_receipts_is_list(operation) || operation == ICASH_OP_RECEIPT;
+    return icash_parse_receipts_is_list(operation) || icash_parse_receipts_is_detail(operation);
+}
+
+bool icash_parse_receipts_is_detail(uint16_t operation) {
+    return operation == ICASH_OP_RECEIPT || operation == ICASH_OP_LINES;
 }
 
 static icash_parse_receipts_go *go_in(icash_parse_receipts_receipts *state, uint64_t go_seq) {

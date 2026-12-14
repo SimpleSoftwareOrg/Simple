@@ -40,7 +40,7 @@ static void t_a_repeated_reply_is_not_answered_again(ctest_t *test) {
 
 static void t_a_reply_to_a_request_never_asked_is_not_answered(ctest_t *test) {
     static const uint16_t others[] = {ICASH_OP_LOGIN, ICASH_OP_ITEMS, ICASH_OP_ADD, ICASH_OP_UPDATE, ICASH_OP_GROUPS,
-                                      ICASH_OP_GROUP_ADD, ICASH_OP_GROUP_UPDATE, 11, 0xFFFF};
+                                      ICASH_OP_GROUP_ADD, ICASH_OP_GROUP_UPDATE, 13, 0xFFFF};
     CHECK(test, asked(ICASH_OP_RECEIPT));
     CHECK_EQ_U64(test, reply(go_seq + 1u, "{'status':1,'data':{}}"), EVTEST_OK);
     CHECK_EQ_U64(test, receipts_bench_records(), 0);

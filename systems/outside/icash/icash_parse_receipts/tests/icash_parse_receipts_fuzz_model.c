@@ -7,11 +7,11 @@
 static const uint8_t driver_map[10] = {0, 2, 2, 3, 5, 4, 8, 7, 5, 9};
 
 static bool listing(uint16_t operation) {
-    return operation >= 2 && operation <= 4;
+    return (operation >= 2 && operation <= 4) || operation == 11;
 }
 
 static bool owned(uint16_t operation) {
-    return listing(operation) || operation == 5;
+    return listing(operation) || operation == 5 || operation == 12;
 }
 
 static icash_parse_receipts_go *any_go(icash_parse_receipts_receipts *state, uint64_t go_seq) {
@@ -142,9 +142,9 @@ void receipts_model_fold(icash_parse_receipts_receipts *state, uint16_t kind, co
 }
 
 static uint32_t most_of(uint16_t kind, uint16_t operation) {
-    if (kind == OUTSIDE_FOREIGN_MONEY_SALES_PUT_RECEIPT) return operation == 2 ? 0u : operation == 5 ? 1u : 64u;
+    if (kind == OUTSIDE_FOREIGN_MONEY_SALES_PUT_RECEIPT) return operation == 3 || operation == 4 ? 64u : operation == 5 ? 1u : 0u;
     if (kind == OUTSIDE_FOREIGN_MONEY_SALES_PUT_TAKEN_UP_TO) return operation == 2 ? 1u : 0u;
-    if (kind == ICASH_LISTED) return operation == 2 || operation == 4 ? 64u : 0u;
+    if (kind == ICASH_LISTED) return operation == 2 || operation == 4 || operation == 11 ? 64u : 0u;
     return 0;
 }
 
@@ -181,12 +181,30 @@ static uint32_t count_of(uint16_t kind, uint32_t count) {
     return seen;
 }
 
+static bool listed_as(const fuzz_output *made, uint16_t operation) {
+    icash_listed listed;
+    uint8_t want = operation == 2 ? ICASH_LISTING_COMPLETED : operation == 4 ? ICASH_LISTING_OPEN : ICASH_LISTING_BACKFILL;
+    if (made->head.kind != ICASH_LISTED) return true;
+    memcpy(&listed, made->payload, sizeof listed);
+    return listed.listing == want;
+}
+
 static bool puts_before(uint32_t count, uint16_t operation) {
     for (uint32_t index = 0; index < count; index++) {
         const fuzz_output *made = fuzz_output_at(index);
         if (count_of(made->head.kind, count) > most_of(made->head.kind, operation)) return false;
+        if (!listed_as(made, operation)) return false;
     }
     return true;
+}
+
+static bool newest_kept(const fuzz_output *last, uint16_t operation) {
+    outcall_result result;
+    icash_done done;
+    if (operation != 11 || last->head.kind != ICASH_OUTCALL_RESULT) return true;
+    memcpy(&result, last->payload, sizeof result);
+    memcpy(&done, result.done_arg, sizeof done);
+    return done.newest_utc == 0;
 }
 
 static bool puts_end_well(uint32_t count, uint32_t slices) {
@@ -209,7 +227,7 @@ static bool next_holds(const icash_parse_receipts_go *sent, const outcall_answer
 
 static bool body_answer_holds(const icash_parse_receipts_go *sent, const outcall_answered *answered, uint32_t count) {
     const fuzz_output *last = fuzz_output_at(count - 1u);
-    if (!puts_before(count - 1u, sent->operation)) return false;
+    if (!puts_before(count - 1u, sent->operation) || !newest_kept(last, sent->operation)) return false;
     if (answered->in_blob != 0 && !puts_end_well(count, 0)) return false;
     if (last->head.kind != ICASH_PARSE_NEXT) return result_holds(last, answered->go_seq, 200);
     return listing(sent->operation) && next_holds(sent, answered, last);
@@ -273,6 +291,7 @@ bool model_slice_holds(const icash_parse_receipts_receipts *state, const icash_p
     const fuzz_output *last = fuzz_output_at(count == 0 ? 0 : count - 1u);
     if (!slice_of(walk, slice)) return count == 0;
     if (count == 0 || !puts_before(count - 1u, walk->operation) || !puts_end_well(count, walk->slices)) return false;
+    if (!newest_kept(last, walk->operation)) return false;
     if (last->head.kind == ICASH_PARSE_NEXT) {
         return listing(walk->operation) && walk->slices < ICASH_PARSE_RECEIPTS_SLICES_MAX - 1u && walk_next_holds(walk, last);
     }

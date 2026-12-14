@@ -29,7 +29,7 @@ static void first_done(receipts_run *run) {
 }
 
 static bool no_such_receipt(const receipts_run *run) {
-    return run->operation == ICASH_OP_RECEIPT && run->survey.message == RECEIPTS_MESSAGE_NO_SUCH_OPERATION;
+    return icash_parse_receipts_is_detail(run->operation) && run->survey.message == RECEIPTS_MESSAGE_NO_SUCH_OPERATION;
 }
 
 static uint8_t settled_absent(receipts_run *run) {
@@ -50,7 +50,7 @@ uint8_t icash_parse_receipts_slice(receipts_run *run, core_str_t body) {
         return RECEIPTS_SLICE_MALFORMED;
     }
     first_done(run);
-    if (run->operation == ICASH_OP_RECEIPT) return icash_parse_receipts_receipt(run);
+    if (icash_parse_receipts_is_detail(run->operation)) return icash_parse_receipts_receipt(run);
     if (!icash_parse_receipts_is_list(run->operation) || !list_shape(&run->survey)) return RECEIPTS_SLICE_MALFORMED;
     return icash_parse_receipts_listing(run);
 }

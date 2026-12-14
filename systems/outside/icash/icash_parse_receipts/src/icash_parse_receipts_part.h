@@ -228,6 +228,7 @@ const icash_parse_receipts_go *icash_parse_receipts_go_of(const icash_parse_rece
                                                           uint64_t go_seq);
 bool icash_parse_receipts_is_list(uint16_t operation);
 bool icash_parse_receipts_is_mine(uint16_t operation);
+bool icash_parse_receipts_is_detail(uint16_t operation);
 bool icash_parse_receipts_emit_verdict(ev_out *out, const outcall_result *base, const receipts_verdict *verdict);
 bool icash_parse_receipts_conclude(ev_out *out, const icash_parse_receipts_walk *walk, const outcall_result *base,
                                    const receipts_run *run);

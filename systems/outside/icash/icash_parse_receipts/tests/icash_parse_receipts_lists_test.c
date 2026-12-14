@@ -223,6 +223,31 @@ static void t_open_ids_out_of_order_mark_the_chunk_unsorted(ctest_t *test) {
     CHECK(test, is_listed(1, (bench_chunk){ICASH_LISTING_OPEN, 0, ICASH_LISTED_END | ICASH_LISTED_UNSORTED}, 70, 1));
 }
 
+static void t_a_backfill_page_lists_its_ids_without_mark_or_newest(ctest_t *test) {
+    icash_arg arg = receipts_bench_arg();
+    bench_row row = bench_normal_row();
+    bench_row open = bench_normal_row();
+    icash_listed expected = receipts_bench_listed((bench_chunk){ICASH_LISTING_BACKFILL, 0, 0}, 5021, 2);
+    bench_parsed parsed;
+    expected.ids[1] = 5023;
+    open.status = "'POS_OPEN'";
+    arg.mark_utc = 1764900000;
+    arg.from_utc = 1764360000;
+    bench_list_begin();
+    bench_list_add(5021, &row);
+    bench_list_add(5022, &open);
+    bench_list_add(5023, &row);
+    parsed = bench_list_finish(ICASH_OP_BACKFILL, &arg, "3");
+    CHECK_EQ_U64(test, parsed.commands, 1);
+    CHECK_EQ_U64(test, receipts_bench_count(), 1);
+    CHECK(test, receipts_bench_command_is(0, ICASH_LISTED, &expected, sizeof expected));
+    CHECK_EQ_U64(test, parsed.done.skipped, 1);
+    CHECK_EQ_I64(test, parsed.done.newest_utc, 0);
+    CHECK_EQ_U64(test, parsed.done.flags, ICASH_DONE_END);
+    CHECK_EQ_U64(test, parsed.done.last_id, 5023);
+    CHECK_EQ_U64(test, listed_index(1), BENCH_NO_INDEX);
+}
+
 CTEST_SUITE("icash_parse_receipts_lists",
             {"the_mark_goes_first_then_the_listed_ids", t_the_mark_goes_first_then_the_listed_ids},
             {"completed_ids_go_in_chunks_of_sixteen", t_completed_ids_go_in_chunks_of_sixteen},
@@ -235,4 +260,5 @@ CTEST_SUITE("icash_parse_receipts_lists",
             {"open_rows_put_the_paid_sum_and_list_their_ids", t_open_rows_put_the_paid_sum_and_list_their_ids},
             {"open_chunks_chain_prev_across_pages", t_open_chunks_chain_prev_across_pages},
             {"an_empty_last_open_page_sends_one_end_chunk", t_an_empty_last_open_page_sends_one_end_chunk},
-            {"open_ids_out_of_order_mark_the_chunk_unsorted", t_open_ids_out_of_order_mark_the_chunk_unsorted})
+            {"open_ids_out_of_order_mark_the_chunk_unsorted", t_open_ids_out_of_order_mark_the_chunk_unsorted},
+            {"a_backfill_page_lists_its_ids_without_mark_or_newest", t_a_backfill_page_lists_its_ids_without_mark_or_newest})

@@ -8,9 +8,13 @@ static uint32_t receipt_of(const outcall_go *event) {
     return arg.item_id;
 }
 
+static bool claimed(const outcall_go *event) {
+    return event->operation == ICASH_OP_RECEIPT || event->operation == ICASH_OP_LINES;
+}
+
 void icash_parse_lines_gos_on_go(icash_parse_lines_gos *state, const ev_head *head, const outcall_go *event) {
     icash_parse_lines_go *slot;
-    if (event->service != ICASH_PARSE_LINES_SERVICE || event->operation != ICASH_OP_RECEIPT || head->seq == 0) return;
+    if (event->service != ICASH_PARSE_LINES_SERVICE || !claimed(event) || head->seq == 0) return;
     slot = &state->gos[state->next % ICASH_PARSE_LINES_GOS];
     memset(slot, 0, sizeof *slot);
     slot->seq = head->seq;
