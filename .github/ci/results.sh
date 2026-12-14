@@ -25,5 +25,5 @@ awk -F'\t' -v OFS='\t' '
 quarantined="$(grep -c '^quarantined' "$report" || true)"
 printf 'counts\t%s\t%s\t%s\t%s\n' "$files" "$total" "$passed" "$quarantined" >> "$report"
 echo "result files $files, tests $total, passed $passed, not passed $((total - passed)), of them quarantined $quarantined"
-grep -v '^counts' "$report" | head -n 40 | sed 's/^/  /'
+{ grep -v '^counts' "$report" || true; } | head -n 40 | sed 's/^/  /'
 ! grep -q '^fail' "$report"

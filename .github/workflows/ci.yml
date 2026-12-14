@@ -73,7 +73,8 @@ jobs:
           # shellcheck disable=SC2086 # PACKAGES is a list of target patterns
           .github/ci/in-image.sh .github/ci/test.sh "$MODE" "$out" $PACKAGES 2> "$out.err" || code=$?
           echo "build exit $code in $((SECONDS - start)) s"
-          grep -E 'Commands:|Cache hits:' "$out.err" | tail -n 2 || true
+          grep -E 'Commands:' "$out.err" || true
+          cat "$out.phases" 2> /dev/null || true
           if [ "$code" != 0 ]; then grep -E -A 12 'Action failed|BUILD FAILED|^Error|Command failed' "$out.err" | head -n 200 || true; fi
           echo "build $code $((SECONDS - start))" > "$out.build"
           .github/ci/results.sh "$out.listing" .github/ci/quarantine.txt "$out.report" && [ "$code" = 0 ]
