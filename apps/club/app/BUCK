@@ -10,7 +10,19 @@ c_library(
 c_library(
     name = "app",
     srcs = ["club_app.c", "club_check.c", "club_host.c"],
-    headers = ["club_app.h"],
+    headers = [
+        "club_app.h",
+        "club_house.h",
+        "club_house_bindings.h",
+        "club_house_routes.h",
+        "club_house_systems.h",
+        "club_house_tables.h",
+        "club_trade.h",
+        "club_trade_bindings.h",
+        "club_trade_routes.h",
+        "club_trade_systems.h",
+        "club_trade_tables.h",
+    ],
     deps = [
         "//lib/base/core:core",
         ":group",
