@@ -1,0 +1,349 @@
+# CI of Simple on GitHub-hosted runners (docs/ci.md). Plain Buck2, the pinned client, runs every action on the runner itself, inside
+# Simple's pinned worker image; no farm, no remote cache, no secret. `ci green` is the one check to require.
+name: ci
+on:
+  pull_request:
+    branches: [main, wave5]
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: ci-${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number) || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+env:
+  SHARDS: 32
+  FUZZ_SHARDS: 16
+  FUZZ_RUNS: 20000
+  FUZZ_SECONDS: 60
+defaults:
+  run:
+    shell: bash --noprofile --norc -euo pipefail {0}
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      matrix: ${{ steps.plan.outputs.matrix }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Timings of the last main run
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: .github/ci/timings-fetch.sh "$RUNNER_TEMP/timings.tsv"
+      - name: Plan
+        id: plan
+        run: |
+          matrix="$(.github/ci/plan.sh "$SHARDS" "$RUNNER_TEMP/timings.tsv")"
+          echo "matrix=$matrix" >> "$GITHUB_OUTPUT"
+
+  test:
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
+    name: test ${{ matrix.mode }} ${{ matrix.shard }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Gate, pinned Buck2, pinned worker image
+        run: |
+          start=$SECONDS
+          .github/ci/setup.sh
+          .github/ci/image.sh
+          echo "set up in $((SECONDS - start)) s"
+      - name: Build and test ${{ matrix.mode }} shard ${{ matrix.shard }} (estimated ${{ matrix.seconds }} s)
+        env:
+          MODE: ${{ matrix.mode }}
+          PACKAGES: ${{ matrix.packages }}
+        run: |
+          start=$SECONDS
+          out="$RUNNER_TEMP/out/$MODE"
+          mkdir -p "$RUNNER_TEMP/out"
+          code=0
+          # shellcheck disable=SC2086 # PACKAGES is a list of target patterns
+          .github/ci/in-image.sh .github/ci/test.sh "$MODE" "$out" $PACKAGES 2> "$out.err" || code=$?
+          echo "build exit $code in $((SECONDS - start)) s"
+          grep -E 'Commands:' "$out.err" || true
+          cat "$out.phases" 2> /dev/null || true
+          if [ "$code" != 0 ]; then grep -E -A 12 'Action failed|BUILD FAILED|^Error|Command failed' "$out.err" | head -n 200 || true; fi
+          echo "build $code $((SECONDS - start))" > "$out.build"
+          .github/ci/results.sh "$out.listing" .github/ci/quarantine.txt "$out.report" && [ "$code" = 0 ]
+      - name: Report and timings
+        if: always()
+        env:
+          MODE: ${{ matrix.mode }}
+          SHARD: ${{ matrix.shard }}
+        run: |
+          out="$RUNNER_TEMP/out/$MODE"
+          dir="$RUNNER_TEMP/report"
+          mkdir -p "$dir"
+          [ -f "$out.report" ] && cp "$out.report" "$dir/$MODE-$SHARD.report"
+          [ -f "$out.build" ] && cp "$out.build" "$dir/$MODE-$SHARD.build"
+          [ -f "$out.phases" ] && cp "$out.phases" "$dir/$MODE-$SHARD.phases"
+          [ -s "$out.actions" ] && .github/ci/timings.sh "$MODE" "$out.actions" > "$dir/$MODE-$SHARD.timings"
+          group="/sys/fs/cgroup$(sed -n 's/^0:://p' /proc/self/cgroup)"
+          echo "disk: $(df -h / | sed 1d), peak memory $(( $(cat "$group/memory.peak" 2> /dev/null || echo 0) / 1048576 )) MiB"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: report-${{ matrix.mode }}-${{ matrix.shard }}
+          path: ${{ runner.temp }}/report
+          retention-days: 30
+          if-no-files-found: ignore
+      - name: Collect the failures
+        if: failure()
+        env:
+          MODE: ${{ matrix.mode }}
+        run: |
+          out="$RUNNER_TEMP/out/$MODE"
+          dir="$RUNNER_TEMP/failed"
+          mkdir -p "$dir"
+          cp "$out.err" "$out.listing" "$dir/" 2> /dev/null || true
+          if [ -f "$out.report" ]; then
+            awk -F'\t' '$1 == "fail" { print $2 }' "$out.report" | sort -u | while read -r target; do
+              path="$(awk -v t="$target" '$1 == t { print $2 }' "$out.listing")"
+              name="$(printf '%s' "$target" | tr -c 'A-Za-z0-9_' '_')"
+              cp "$path" "$dir/$name.jsonl" 2> /dev/null || true
+              cp "$(dirname "$path")/san_report.txt" "$dir/$name.san.txt" 2> /dev/null || true
+            done
+          fi
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: failure()
+        with:
+          name: failed-${{ matrix.mode }}-${{ matrix.shard }}
+          path: ${{ runner.temp }}/failed
+          retention-days: 14
+          if-no-files-found: ignore
+
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - name: Runner labels (only standard free hosted runners)
+        run: .github/ci/labels.sh
+      - name: Base to check against
+        env:
+          BEFORE: ${{ github.event.before }}
+          EVENT: ${{ github.event_name }}
+        run: |
+          # A pull request's commit is the merge of the head into the base branch: its first parent is the base. A push to main is
+          # checked against the commit it replaced; a new branch or a manual run against the first parent.
+          base="$(git rev-parse HEAD^1)"
+          if [ "$EVENT" = push ] && [ -n "$BEFORE" ] && [ "$BEFORE" != 0000000000000000000000000000000000000000 ] &&
+            git -c protocol.version=2 fetch -q --depth 1 --no-tags "https://github.com/${GITHUB_REPOSITORY}" "$BEFORE"; then
+            base="$BEFORE"
+          fi
+          echo "BASE=$base" >> "$GITHUB_ENV"
+          echo "checking $(git rev-parse HEAD) against $base"
+      - name: Gate
+        run: .github/ci/setup.sh
+      - name: Tools of the gate-debt ratchet (only when a package of lib, apps or systems changed)
+        run: |
+          if ! git diff --quiet "$BASE" HEAD -- lib apps systems; then
+            start=$SECONDS
+            .github/ci/debt-tools.sh
+            echo "debt tools in $((SECONDS - start)) s"
+          else
+            echo "no file of lib, apps or systems changed: tools/debtcheck.sh has nothing to judge"
+          fi
+      - name: tools/wave5-check.sh (locks, growth, borders, limits, gate debt, tagged typedefs)
+        run: DEBTCHECK_BASE="$BASE" tools/wave5-check.sh "$BASE"
+
+  fuzz-plan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      matrix: ${{ steps.plan.outputs.matrix }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Gate and pinned Buck2
+        run: .github/ci/setup.sh
+      - name: Every c_fuzz target, in contiguous shards
+        id: plan
+        run: |
+          "$BUCK2" uquery 'kind(fuzz_run, simple//...)' 2> /dev/null | sort > "$RUNNER_TEMP/fuzz.txt"
+          "$BUCK2" kill > /dev/null 2>&1 || true
+          total="$(wc -l < "$RUNNER_TEMP/fuzz.txt")"
+          [ "$total" -gt 0 ] || { echo "no c_fuzz target found" >&2; exit 1; }
+          matrix="$(jq -R -s -c --argjson count "$FUZZ_SHARDS" '
+            [split("\n")[] | select(. != "")] as $all | ($all | length) as $n | (($n + $count - 1) / $count | floor) as $size
+            | {include: [range(0; $n; $size) as $at | {shard: ($at / $size + 1), targets: ($all[$at:$at + $size] | join(" "))}]}' \
+            "$RUNNER_TEMP/fuzz.txt")"
+          echo "matrix=$matrix" >> "$GITHUB_OUTPUT"
+          echo "fuzz: $total targets in $(jq '.include | length' <<< "$matrix") shards"
+
+  fuzz:
+    needs: fuzz-plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.fuzz-plan.outputs.matrix) }}
+    name: fuzz ${{ matrix.shard }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Gate, pinned Buck2, pinned worker image
+        run: |
+          .github/ci/setup.sh
+          .github/ci/image.sh
+      - name: Fuzz smoke, shard ${{ matrix.shard }}
+        env:
+          TARGETS: ${{ matrix.targets }}
+        run: |
+          start=$SECONDS
+          mkdir -p "$RUNNER_TEMP/fuzz"
+          code=0
+          # shellcheck disable=SC2086 # TARGETS is a list of targets
+          .github/ci/in-image.sh .github/ci/fuzz.sh "$RUNNER_TEMP/fuzz/out" $TARGETS 2> "$RUNNER_TEMP/fuzz/build.err" || code=$?
+          if [ "$code" != 0 ]; then grep -E -A 12 'Action failed|BUILD FAILED|^Error|Command failed' "$RUNNER_TEMP/fuzz/build.err" | head -n 100 || true; fi
+          echo "fuzz shard in $((SECONDS - start)) s, exit $code"
+          exit "$code"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: failure()
+        with:
+          name: fuzz-failed-${{ matrix.shard }}
+          path: ${{ runner.temp }}/fuzz
+          retention-days: 14
+          if-no-files-found: ignore
+
+  release:
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+    outputs:
+      sha256: ${{ steps.build.outputs.sha256 }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Gate, pinned Buck2, pinned worker image
+        run: |
+          .github/ci/setup.sh
+          .github/ci/image.sh
+      - name: Build clubd (release)
+        id: build
+        run: |
+          .github/ci/in-image.sh .github/ci/release.sh "$RUNNER_TEMP/clubd"
+          echo "sha256=$(cut -c1-64 "$RUNNER_TEMP/clubd/clubd.sha256")" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: clubd
+          path: |
+            ${{ runner.temp }}/clubd/clubd
+            ${{ runner.temp }}/clubd/clubd.sha256
+          retention-days: 90
+          if-no-files-found: error
+      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: ${{ runner.temp }}/clubd/clubd
+
+  release-twin:
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    outputs:
+      sha256: ${{ steps.build.outputs.sha256 }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Gate, pinned Buck2, pinned worker image
+        run: |
+          .github/ci/setup.sh
+          .github/ci/image.sh
+      - name: Build clubd (release) a second time, on another runner
+        id: build
+        run: |
+          .github/ci/in-image.sh .github/ci/release.sh "$RUNNER_TEMP/clubd"
+          echo "sha256=$(cut -c1-64 "$RUNNER_TEMP/clubd/clubd.sha256")" >> "$GITHUB_OUTPUT"
+
+  reproducible:
+    needs: [release, release-twin]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Two builds of clubd on two runners give the same sha256
+        env:
+          FIRST: ${{ needs.release.outputs.sha256 }}
+          SECOND: ${{ needs.release-twin.outputs.sha256 }}
+        run: |
+          echo "clubd sha256: $FIRST (attested build), $SECOND (twin build)" | tee -a "$GITHUB_STEP_SUMMARY"
+          [ -n "$FIRST" ] && [ "$FIRST" = "$SECOND" ]
+
+  timings:
+    needs: test
+    if: always() && github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.test.result != 'skipped'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: report-*
+          path: ${{ runner.temp }}/report
+          merge-multiple: true
+      - name: Merge this run's timings over the last ones (a package built in several shards counts its largest time)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          .github/ci/timings-fetch.sh "$RUNNER_TEMP/previous.tsv"
+          mkdir -p "$RUNNER_TEMP/timings"
+          cat "$RUNNER_TEMP"/report/*.timings 2> /dev/null | awk -F'\t' -v OFS='\t' '
+            FILENAME == ARGV[1] { old[$1 OFS $2] = $3; next } { k = $1 OFS $2; if (!(k in new) || $3 + 0 > new[k] + 0) new[k] = $3 }
+            END { for (k in old) if (!(k in new)) new[k] = old[k]; for (k in new) print k, new[k] }' "$RUNNER_TEMP/previous.tsv" - \
+            | sort > "$RUNNER_TEMP/timings/timings.tsv"
+          echo "timings of $(wc -l < "$RUNNER_TEMP/timings/timings.tsv") mode-package pairs"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: timings
+          path: ${{ runner.temp }}/timings/timings.tsv
+          retention-days: 90
+          if-no-files-found: error
+
+  ci-green:
+    name: ci green
+    if: always()
+    needs: [plan, test, checks, fuzz-plan, fuzz]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        if: needs.test.result != 'skipped'
+        with:
+          pattern: report-*
+          path: ${{ runner.temp }}/report
+          merge-multiple: true
+      - name: Every required job succeeded; quarantined tests only reported
+        env:
+          NEEDS: ${{ toJSON(needs) }}
+        run: .github/ci/green.sh "$RUNNER_TEMP/report" .github/ci/quarantine.txt "$NEEDS"

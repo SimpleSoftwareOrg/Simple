@@ -25,12 +25,14 @@ http_status_t http_request_write(core_buf_t *out, const http_url_t *url, core_st
 
 /* ---- http_request_write_with: the same GET request with a caller-chosen product and extra header fields ---- */
 
-#define HTTP_REQ_MAX_FIELDS ((size_t)8)         /* most extra fields per request */
-#define HTTP_REQ_MAX_NAME ((size_t)64)          /* longest field name, product and version, in bytes */
-#define HTTP_REQ_MAX_VALUE ((size_t)1024)       /* longest field value, in bytes */
+enum {
+    HTTP_REQ_MAX_FIELDS = 8,   /* most extra fields per request */
+    HTTP_REQ_MAX_NAME = 64,    /* longest field name, product and version, in bytes */
+    HTTP_REQ_MAX_VALUE = 1024  /* longest field value, in bytes */
+};
 
 /* One extra header field; both slices are borrowed for the duration of the call. */
-typedef struct {
+typedef struct http_field_t {
     core_str_t name;
     core_str_t value;
 } http_field_t;
@@ -65,14 +67,16 @@ http_status_t http_request_write_with(core_buf_t *out, const http_url_t *url, co
 
 /* ---- http_request_write_req: GET, POST or PUT with a caller-chosen product, extra fields and a body ---- */
 
-#define HTTP_REQ_MAX_CTYPE ((size_t)128)        /* longest Content-Type value, in bytes */
-#define HTTP_REQ_MAX_BODY ((size_t)1048576)     /* longest request body, in bytes */
+enum {
+    HTTP_REQ_MAX_CTYPE = 128,    /* longest Content-Type value, in bytes */
+    HTTP_REQ_MAX_BODY = 1048576  /* longest request body, in bytes */
+};
 
 typedef enum { HTTP_METHOD_GET = 1, HTTP_METHOD_POST = 2, HTTP_METHOD_PUT = 3 } http_method_t;
 
 /* The request description; every slice is borrowed for the duration of the call. For GET, content_type and body
  * must be empty (len 0, any ptr). */
-typedef struct {
+typedef struct http_req_t {
     http_method_t method;
     core_str_t product, version;
     const http_field_t *extra;

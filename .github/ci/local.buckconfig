@@ -1,0 +1,4 @@
+# CI on GitHub-hosted runners: every action runs on the runner itself. The gate's execution platform
+# (toolchains//:platforms) is remote-only (local_enabled = False); the prelude's default platform runs locally.
+[build]
+  execution_platforms = prelude//platforms:default

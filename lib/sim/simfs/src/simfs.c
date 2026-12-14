@@ -18,7 +18,7 @@
 #define MODE_MASK 0777u
 #define MODE_NEW 0600u
 
-typedef struct {
+typedef struct fs_t {
     uint32_t magic;
     simtab_t tab;
     bool torn_on;
@@ -30,12 +30,14 @@ typedef struct {
     uint64_t rename_left;
     uint64_t crash_left;
     uint64_t torn_j;
+    uint64_t die_left;
+    bool dead;
 } fs_t;
 
 _Static_assert(sizeof(fs_t) <= SIMFS_STATE_SIZE, "simfs state fits the opaque block");
 _Static_assert(_Alignof(fs_t) <= 16, "simfs state alignment");
 
-typedef struct {
+typedef struct loc_t {
     fs_t *f;
     uint32_t i; /* index of `name`, or where it would be inserted */
     bool found;
@@ -48,9 +50,22 @@ static fs_t *lookup(void *p) {
     return (f != NULL && f->magic == MAGIC) ? f : NULL;
 }
 
+static bool is_dead(void *ctx) {
+    const fs_t *state = lookup(ctx);
+    return state != NULL && state->dead;
+}
+
+static fs_t *lookup_alive(void *ctx) {
+    fs_t *state = lookup(ctx);
+    return (state != NULL && !state->dead) ? state : NULL;
+}
+
 /* The argument rules every name-taking call shares, then the lookup of the name. */
 static ports_kfs_err_t locate(void *ctx, core_str_t name, const void *p, size_t n, loc_t *l) {
     ports_kfs_err_t e;
+    if (is_dead(ctx)) {
+        return PORTS_KFS_E_IO;
+    }
     l->f = lookup(ctx);
     if (l->f == NULL || n > SIMFS_MAX_IO || (p == NULL && n > 0)) {
         return PORTS_KFS_E_ARG;
@@ -88,6 +103,13 @@ static bool tick(uint64_t *left) {
     return *left == 0;
 }
 
+static bool died(fs_t *state) {
+    if (tick(&state->die_left)) {
+        state->dead = true;
+    }
+    return state->dead;
+}
+
 static verdict_t step(fs_t *f, kind_t k) {
     bool fail = false;
     bool crash;
@@ -100,6 +122,7 @@ static verdict_t step(fs_t *f, kind_t k) {
         fail = tick(&f->rename_left);
     }
     crash = tick(&f->crash_left);
+    crash = died(f) || crash;
     if (fail) {
         return V_FAIL;
     }
@@ -130,6 +153,7 @@ static void disarm(fs_t *f) {
     f->fsync_left = 0;
     f->rename_left = 0;
     f->crash_left = 0;
+    f->die_left = 0;
     f->torn_on = false;
 }
 
@@ -141,12 +165,19 @@ static bool arm_count(uint64_t *left, uint64_t k) {
     return true;
 }
 
+static bool arm_die(fs_t *state, const simfs_fault_t *fault) {
+    return fault->kind == SIMFS_FAULT_DIE && arm_count(&state->die_left, fault->arg);
+}
+
 /* ---- the kfs table -------------------------------------------------------------------------------------- */
 
 static ports_kfs_err_t kfs_read_all(void *ctx, core_str_t name, void *buf, size_t cap, size_t *n) {
     loc_t l;
     const simtab_ent_t *e;
     ports_kfs_err_t r;
+    if (is_dead(ctx)) {
+        return PORTS_KFS_E_IO;
+    }
     if (n == NULL) {
         return PORTS_KFS_E_ARG;
     }
@@ -246,6 +277,9 @@ static ports_kfs_err_t kfs_list(void *ctx, core_str_t after, ports_kfs_dirent_t 
     const fs_t *f = lookup(ctx);
     uint32_t i;
     uint32_t k = 0;
+    if (is_dead(ctx)) {
+        return PORTS_KFS_E_IO;
+    }
     if (list_args_bad(f, after, out, cap, n, more)) {
         return PORTS_KFS_E_ARG;
     }
@@ -282,6 +316,9 @@ static ports_kfs_err_t kfs_remove(void *ctx, core_str_t name) {
 static ports_kfs_err_t kfs_free(void *ctx, uint64_t *out) {
     const fs_t *f = lookup(ctx);
     uint64_t used;
+    if (is_dead(ctx)) {
+        return PORTS_KFS_E_IO;
+    }
     if (f == NULL || out == NULL) {
         return PORTS_KFS_E_ARG;
     }
@@ -295,6 +332,9 @@ static ports_kfs_err_t kfs_read_at(void *ctx, core_str_t name, uint64_t offset, 
     const simtab_ent_t *e;
     size_t got = 0;
     ports_kfs_err_t r;
+    if (is_dead(ctx)) {
+        return PORTS_KFS_E_IO;
+    }
     if (n == NULL) {
         return PORTS_KFS_E_ARG;
     }
@@ -369,8 +409,29 @@ ports_kfs_t simfs_port(simfs_t *fs) {
     return p;
 }
 
+ports_kfs_err_t simfs_read_all(simfs_t *fs, core_str_t name, const simfs_read *read) {
+    if (read == NULL) return PORTS_KFS_E_ARG;
+    return kfs_read_all(fs, name, read->buffer, read->capacity, read->bytes);
+}
+
+ports_kfs_err_t simfs_append_sync(simfs_t *fs, core_str_t name, const void *bytes, size_t count) {
+    return kfs_append(fs, name, bytes, count);
+}
+
+ports_kfs_err_t simfs_truncate(simfs_t *fs, core_str_t name, uint64_t size) {
+    return kfs_truncate(fs, name, size);
+}
+
+ports_kfs_err_t simfs_remove(simfs_t *fs, core_str_t name) {
+    return kfs_remove(fs, name);
+}
+
+ports_kfs_err_t simfs_free_bytes(simfs_t *fs, uint64_t *free_bytes) {
+    return kfs_free(fs, free_bytes);
+}
+
 bool simfs_fault(simfs_t *fs, const simfs_fault_t *a) {
-    fs_t *f = lookup(fs);
+    fs_t *f = lookup_alive(fs);
     if (f == NULL || a == NULL) {
         return false;
     }
@@ -392,8 +453,18 @@ bool simfs_fault(simfs_t *fs, const simfs_fault_t *a) {
     case SIMFS_FAULT_CRASH:
         return arm_count(&f->crash_left, a->arg);
     default:
+        return arm_die(f, a);
+    }
+}
+
+bool simfs_revive(simfs_t *fs) {
+    fs_t *state = lookup(fs);
+    if (state == NULL) {
         return false;
     }
+    state->dead = false;
+    disarm(state);
+    return true;
 }
 
 uint64_t simfs_steps(const simfs_t *fs) {

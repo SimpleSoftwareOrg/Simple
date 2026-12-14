@@ -16,7 +16,7 @@
 #include "lib/base/core/str.h"
 
 /* Hard cap. */
-#define JSON_MAX_DEPTH ((size_t)64)
+enum { JSON_MAX_DEPTH = 64 };
 
 /* ---- Streaming writer into a core_buf_t, compact output.
  *   Strings: `"` -> \" , `\` -> \\ , every byte < 0x20 -> \u00xx (lower-case hex, so newline is \u000a),
@@ -27,7 +27,7 @@
  *   needs a key, a key outside an object or twice in a row, ending the wrong container kind or with a
  *   key pending or with nothing open, a second root value, nesting deeper than JSON_MAX_DEPTH.
  *   json_w_ok is also false once the buffer has overflowed. ---- */
-typedef struct {
+typedef struct json_writer_t {
     core_buf_t *buf;
     size_t depth;
     unsigned char kind[JSON_MAX_DEPTH]; /* implementation use */

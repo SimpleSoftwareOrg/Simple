@@ -49,15 +49,15 @@
 /* Consecutive zero-byte seam results after which fill fails. */
 #define PRAND_MAX_ZERO_READS 16u
 
-typedef struct {
-    int64_t (*get)(void *ctx, void *buf, size_t len);
+typedef struct prand_sys_t {
+    int64_t (*get)(void *ctx, uint8_t *buf, size_t len);
 } prand_sys_t;
 
 /* The real libc table (getrandom(2), blocking). */
 extern const prand_sys_t prand_sys_libc;
 
 /* Caller-provided storage for a seam-driven instance. Treat the fields as opaque. */
-typedef struct {
+typedef struct prand_t {
     const prand_sys_t *sys;
     void *sys_ctx;
 } prand_t;

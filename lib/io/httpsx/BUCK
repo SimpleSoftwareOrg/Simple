@@ -135,6 +135,23 @@ c_test(
 )
 
 c_test(
+    name = "connect_test",
+    srcs = [
+        "tests/connect_test.c",
+        "tests/kit.c",
+        "tests/kit_net.c",
+    ],
+    deps = [
+        ":httpsx",
+        ":testkit",
+        "//lib/base/core:core",
+        "//lib/base/ports:ports",
+        "//lib/io/posix_net:posix_net",
+        "gate//third_party/tls_peer:tls_peer",
+    ],
+)
+
+c_test(
     name = "request_test",
     srcs = [
         "tests/request_test.c",

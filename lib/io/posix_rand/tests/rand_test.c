@@ -17,7 +17,7 @@
 /* One scripted step: rc >= 0 is "return rc bytes" (the fake stores min(rc, len) pattern bytes and returns exactly rc,
  * even above len), rc < 0 is returned as the error and nothing is stored. After the script the fake returns `len`
  * (a full read). */
-typedef struct {
+typedef struct fake_t {
     const int64_t *script;
     size_t n;
     size_t calls;
@@ -31,7 +31,7 @@ typedef struct {
 
 static uint8_t pat(size_t i) { return (uint8_t)(i * 37u + 11u); }
 
-static int64_t fake_get(void *ctx, void *buf, size_t len) {
+static int64_t fake_get(void *ctx, uint8_t *buf, size_t len) {
     fake_t *f = ctx;
     size_t k = f->calls++;
     if (k < MAXCALLS) {
@@ -75,7 +75,7 @@ static ports_random_t start(ctest_t *t, const int64_t *script, size_t n, const v
 static ports_random_err_t fill(ports_random_t p, void *buf, size_t len) { return p.ops->fill(p.ctx, buf, len); }
 
 /* A buffer with guard bytes on both sides, prefilled with FILL. */
-typedef struct {
+typedef struct gbuf_t {
     uint8_t pre[GUARD];
     uint8_t data[300];
     uint8_t post[GUARD];

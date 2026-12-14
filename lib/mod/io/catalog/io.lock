@@ -1,0 +1,12 @@
+lock 1 io library
+0 io.line 005fad4e0e131a7c00065350b098cc37bdb0942718a92b8a6eb00c896d4825f1
+range field bytes 0 1024
+range field stream 1 2
+1 io.blob_part f6cd79f863bc5f350e15415098a2bce189c143d1f2d846a49f069002650e4089
+range field bytes 1 65480
+2 io.blob_close e5c3fddeb8b855a2108fdd32d07051cfba64cd9539b8e3c9d2d2ffc2b372f456
+3 io.blob_stored a2744d8b3a477e2abe88a941deb960852237408b57660752bec5169b57b5932c
+range field system 1 16
+range field source 1 2
+range field outcome 0 4
+head 4 0b9e65972d98f7a3286f49a0ec708960600aee866862418ac3fc53705eb7a6b1

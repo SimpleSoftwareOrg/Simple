@@ -1,0 +1,112 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "system",
+    srcs = ["venue_system.c"],
+    headers = ["venue_system.h"],
+    deps = [
+        "//lib/mod/call:call",
+        "//lib/mod/clock/catalog:catalog",
+        "//lib/mod/declare:declare",
+        "//systems/venue/calendar/cal:cal",
+        "//systems/venue/calendar/calendar_ask:calendar_ask",
+        "//systems/venue/calendar/calendar_view:calendar_view",
+        "//systems/venue/calendar/catalog:catalog",
+        "//systems/venue/feedback/catalog:catalog",
+        "//systems/venue/feedback/feedback_ask:feedback_ask",
+        "//systems/venue/feedback/feedback_view:feedback_view",
+        "//systems/venue/feedback/requests:requests",
+        "//systems/venue/foreign:foreign",
+        "//systems/venue/people/catalog:catalog",
+        "//systems/venue/people/people:people",
+        "//systems/venue/people/people_ask:people_ask",
+        "//systems/venue/people/people_view:people_view",
+        "//systems/venue/reservations/catalog:catalog",
+        "//systems/venue/reservations/reservations_ask:reservations_ask",
+        "//systems/venue/reservations/reservations_view:reservations_view",
+        "//systems/venue/reservations/resv:resv",
+        "//systems/venue/reservations/resv_change:resv_change",
+        "//systems/venue/shared/venue_calendar:venue_calendar",
+        "//systems/venue/shared/venue_money:venue_money",
+        "//systems/venue/shared/venue_people:venue_people",
+        "//systems/venue/staff/ask_labour:ask_labour",
+        "//systems/venue/staff/ask_shifts:ask_shifts",
+        "//systems/venue/staff/assign:assign",
+        "//systems/venue/staff/catalog:catalog",
+        "//systems/venue/staff/contracts:contracts",
+        "//systems/venue/staff/labourwatch:labourwatch",
+        "//systems/venue/staff/shifts:shifts",
+        "//systems/venue/staff/view_records:view_records",
+        "//systems/venue/staff/view_report:view_report",
+        "//systems/venue/staff/view_shifts:view_shifts",
+    ],
+    exported_deps = ["//lib/rt/evdecl:evdecl"],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "bench",
+    srcs = ["tests/venue_bench.c"],
+    headers = ["tests/venue_bench.h"],
+    deps = [
+        "//systems/front/mcp/catalog:catalog",
+        "//systems/front/notify/catalog:catalog",
+        "//systems/money/books/catalog:catalog",
+        "//systems/money/money/catalog:catalog",
+        "//systems/venue/foreign:foreign",
+    ],
+    exported_deps = [
+        ":system",
+        "//lib/rt/evplan:evplan",
+        "//lib/rt/evwire:evwire",
+    ],
+)
+
+_DEPS = [
+    ":bench",
+    ":system",
+    "//lib/mod/call:call",
+    "//lib/mod/clock/catalog:catalog",
+    "//lib/mod/declare:declare",
+    "//lib/rt/evplan:evplan",
+    "//systems/venue/calendar/catalog:catalog",
+    "//systems/venue/feedback/catalog:catalog",
+    "//systems/venue/foreign:foreign",
+    "//systems/venue/people/catalog:catalog",
+    "//systems/venue/reservations/catalog:catalog",
+    "//systems/venue/staff/catalog:catalog",
+]
+
+c_test(name = "venue_instances_test", srcs = ["tests/venue_instances_test.c"], deps = _DEPS + [
+    "//systems/venue/calendar/cal:cal",
+    "//systems/venue/calendar/calendar_ask:calendar_ask",
+    "//systems/venue/calendar/calendar_view:calendar_view",
+    "//systems/venue/feedback/feedback_ask:feedback_ask",
+    "//systems/venue/feedback/feedback_view:feedback_view",
+    "//systems/venue/feedback/requests:requests",
+    "//systems/venue/people/people:people",
+    "//systems/venue/people/people_ask:people_ask",
+    "//systems/venue/people/people_view:people_view",
+    "//systems/venue/reservations/reservations_ask:reservations_ask",
+    "//systems/venue/reservations/reservations_view:reservations_view",
+    "//systems/venue/reservations/resv:resv",
+    "//systems/venue/reservations/resv_change:resv_change",
+    "//systems/venue/shared/venue_calendar:venue_calendar",
+    "//systems/venue/shared/venue_money:venue_money",
+    "//systems/venue/shared/venue_people:venue_people",
+    "//systems/venue/staff/ask_labour:ask_labour",
+    "//systems/venue/staff/ask_shifts:ask_shifts",
+    "//systems/venue/staff/assign:assign",
+    "//systems/venue/staff/contracts:contracts",
+    "//systems/venue/staff/labourwatch:labourwatch",
+    "//systems/venue/staff/shifts:shifts",
+    "//systems/venue/staff/view_records:view_records",
+    "//systems/venue/staff/view_report:view_report",
+    "//systems/venue/staff/view_shifts:view_shifts",
+])
+
+c_test(name = "venue_initial_test", srcs = ["tests/venue_initial_test.c"], deps = _DEPS)
+
+c_test(name = "venue_wiring_test", srcs = ["tests/venue_wiring_test.c"], deps = _DEPS)
+
+c_test(name = "venue_plan_test", srcs = ["tests/venue_plan_test.c"], deps = _DEPS)
