@@ -74,11 +74,13 @@ c_binary(
 
 c_embed(name = "small_raw", src = "tests/data/small.raw", symbol = "phase3_small_raw", max_bytes = 524288)
 
+c_embed(name = "small_prev_raw", src = "tests/data/small-prev.raw", symbol = "phase3_small_prev_raw", max_bytes = 524288)
+
 c_embed(name = "small_dlog", src = "tests/data/small.dlog", symbol = "phase3_small_dlog", max_bytes = 4096)
 
 c_test(name = "phase3_plan_test", srcs = ["tests/phase3_plan_test.c"], deps = [":new"])
 
-c_test(name = "phase3_replay_test", srcs = ["tests/phase3_replay_test.c"], deps = [":new", ":small_raw"])
+c_test(name = "phase3_replay_test", srcs = ["tests/phase3_replay_test.c"], deps = [":new", ":small_prev_raw", ":small_raw"])
 
 c_test(name = "phase3_new_program_test", srcs = ["tests/phase3_new_program_test.c"], deps = [":new_program", ":small_raw"])
 
