@@ -1,0 +1,173 @@
+#ifndef LIB_DRV_MEDIA_MEDIA_H
+#define LIB_DRV_MEDIA_MEDIA_H
+
+#include <stdbool.h>
+#include <stddef.h>
+#include <stdint.h>
+
+#include "lib/base/core/str.h"
+#include "lib/base/ports/ports.h"
+#include "lib/edge/tokencheck/tokencheck.h"
+#include "lib/mod/signin/catalog/signin_catalog.h"
+
+enum {
+    MEDIA_PART_BYTES_MAX = 1048576,
+    MEDIA_PARTS_MAX = 64,
+    MEDIA_TOTAL_BYTES_MAX = 67108864,
+    MEDIA_HEAD_BYTES_MAX = 8192,
+    MEDIA_JSON_BYTES_MAX = 512,
+    MEDIA_HASH_BYTES = 32,
+    MEDIA_LISTING = 16,
+    MEDIA_CHUNK_BYTES = 4096,
+    MEDIA_FILE_MODE = 0600
+};
+
+enum {
+    MEDIA_STATUS_OK = 200,
+    MEDIA_STATUS_BAD_REQUEST = 400,
+    MEDIA_STATUS_UNAUTHORIZED = 401,
+    MEDIA_STATUS_FORBIDDEN = 403,
+    MEDIA_STATUS_NOT_FOUND = 404,
+    MEDIA_STATUS_METHOD = 405,
+    MEDIA_STATUS_CONFLICT = 409,
+    MEDIA_STATUS_LENGTH_REQUIRED = 411,
+    MEDIA_STATUS_TOO_LARGE = 413,
+    MEDIA_STATUS_MEDIA_TYPE = 415,
+    MEDIA_STATUS_HEAD_TOO_LARGE = 431,
+    MEDIA_STATUS_INTERNAL = 500,
+    MEDIA_STATUS_NO_ROOM = 507
+};
+
+_Static_assert(MEDIA_TOTAL_BYTES_MAX == MEDIA_PART_BYTES_MAX * MEDIA_PARTS_MAX, "the total cap is the part cap times the part count");
+
+typedef enum media_route {
+    MEDIA_ROUTE_NONE = 0,
+    MEDIA_ROUTE_PAGE = 1,
+    MEDIA_ROUTE_SCRIPT = 2,
+    MEDIA_ROUTE_OPEN = 3,
+    MEDIA_ROUTE_PART = 4,
+    MEDIA_ROUTE_DONE = 5,
+    MEDIA_ROUTE_ITEM = 6
+} media_route;
+
+typedef enum media_method { MEDIA_METHOD_OTHER = 0, MEDIA_METHOD_GET = 1, MEDIA_METHOD_POST = 2, MEDIA_METHOD_PUT = 3 } media_method;
+
+typedef enum media_type {
+    MEDIA_TYPE_UNKNOWN = 0,
+    MEDIA_TYPE_JPEG = 1,
+    MEDIA_TYPE_PNG = 2,
+    MEDIA_TYPE_WEBP = 3,
+    MEDIA_TYPE_MP4 = 4,
+    MEDIA_TYPE_WEBM = 5
+} media_type;
+
+typedef enum media_head_rc { MEDIA_HEAD_NEED_MORE = 0, MEDIA_HEAD_ADMITTED = 1, MEDIA_HEAD_REFUSED = 2 } media_head_rc;
+
+typedef enum media_outcome {
+    MEDIA_OK = 0,
+    MEDIA_REFUSED = 1,
+    MEDIA_INCOMPLETE = 2,
+    MEDIA_NO_ROOM = 3,
+    MEDIA_DISK = 4
+} media_outcome;
+
+typedef enum media_answer_kind {
+    MEDIA_ANSWER_PAGE = 0,
+    MEDIA_ANSWER_SCRIPT = 1,
+    MEDIA_ANSWER_JSON = 2,
+    MEDIA_ANSWER_MEDIA = 3,
+    MEDIA_ANSWER_ERROR = 4
+} media_answer_kind;
+
+typedef struct media_path {
+    media_route route;
+    uint32_t number;
+    uint32_t part;
+} media_path;
+
+typedef struct media_site {
+    core_str_t origin;
+    edgetoken_config_t token;
+} media_site;
+
+typedef struct media_head {
+    unsigned char *bytes;
+    size_t len;
+    const signin_store *keys;
+    int64_t now_utc;
+} media_head;
+
+typedef struct media_work {
+    _Alignas(16) unsigned char scratch[EDGETOKEN_SCRATCH_BYTES];
+    edgetoken_result_t result;
+} media_work;
+
+typedef struct media_request {
+    media_path path;
+    media_method method;
+    media_method allow;
+    uint16_t status;
+    uint16_t email_len;
+    size_t head_bytes;
+    size_t body_bytes;
+    char email[EDGETOKEN_EMAIL_BYTES];
+} media_request;
+
+typedef struct media_window {
+    _Alignas(16) unsigned char bytes[MEDIA_PART_BYTES_MAX];
+} media_window;
+
+typedef struct media_store_config {
+    ports_kfs_t files;
+    uint64_t reserve_bytes;
+    size_t part_bytes;
+} media_store_config;
+
+typedef struct media_store {
+    media_store_config config;
+    bool ready;
+    ports_kfs_dirent_t listing[MEDIA_LISTING];
+    unsigned char chunk[MEDIA_CHUNK_BYTES];
+    media_window work;
+} media_store;
+
+typedef struct media_part_id {
+    uint32_t upload;
+    uint32_t part;
+} media_part_id;
+
+typedef struct media_stored {
+    uint64_t bytes;
+    uint32_t part_count;
+    media_type type;
+    bool staging_left;
+    unsigned char whole[MEDIA_HASH_BYTES];
+    unsigned char parts[MEDIA_PARTS_MAX][MEDIA_HASH_BYTES];
+} media_stored;
+
+typedef struct media_answer {
+    media_answer_kind kind;
+    media_type type;
+    media_method allow;
+    uint16_t status;
+    bool closing;
+    uint64_t body_bytes;
+} media_answer;
+
+media_route media_path_parse(const unsigned char *bytes, size_t len, media_path *path);
+
+media_head_rc media_head_check(const media_site *site, media_head *head, media_work *work, media_request *request);
+
+media_type media_sniff(const unsigned char *bytes, size_t len);
+bool media_type_is_image(media_type type);
+bool media_type_is_video(media_type type);
+
+bool media_store_init(media_store *store, const media_store_config *config);
+media_outcome media_part_write(media_store *store, media_part_id target, const unsigned char *body, size_t len);
+media_outcome media_done(media_store *store, uint32_t upload, uint32_t part_count, media_stored *stored);
+media_outcome media_sweep(media_store *store, const uint32_t *open, uint32_t open_count);
+bool media_part_read(const media_store *store, const unsigned char *hash, media_window *window, size_t *bytes);
+
+size_t media_answer_write(const media_answer *answer, unsigned char *out, size_t capacity);
+
+#endif

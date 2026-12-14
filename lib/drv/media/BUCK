@@ -1,0 +1,80 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "media",
+    srcs = [
+        "src/media_answer.c",
+        "src/media_check.c",
+        "src/media_done.c",
+        "src/media_head.c",
+        "src/media_names.c",
+        "src/media_path.c",
+        "src/media_sniff.c",
+        "src/media_store.c",
+        "src/media_sweep.c",
+    ],
+    headers = [
+        "media.h",
+        "src/media_internal.h",
+    ],
+    deps = [
+        "gate//third_party/mbedtls:mbedtls",
+    ],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//lib/base/ports:ports",
+        "//lib/edge/tokencheck:tokencheck",
+        "//lib/mod/signin/catalog:catalog",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "media_kit",
+    srcs = [
+        "tests/mediakit_head.c",
+        "tests/mediakit_store.c",
+        "tests/mediakit_token.c",
+    ],
+    headers = ["tests/mediakit.h"],
+    deps = [
+        "gate//third_party/mbedtls:mbedtls",
+    ],
+    exported_deps = [
+        ":media",
+        "//lib/sim/simfs:simfs",
+    ],
+)
+
+_DEPS = [
+    ":media",
+    ":media_kit",
+]
+
+c_test(name = "media_path_test", srcs = ["tests/media_path_test.c"], deps = _DEPS)
+
+c_test(name = "media_head_test", srcs = ["tests/media_head_test.c"], deps = _DEPS)
+
+c_test(name = "media_rules_test", srcs = ["tests/media_rules_test.c"], deps = _DEPS)
+
+c_test(name = "media_token_test", srcs = ["tests/media_token_test.c"], deps = _DEPS)
+
+c_test(name = "media_sniff_test", srcs = ["tests/media_sniff_test.c"], deps = _DEPS)
+
+c_test(name = "media_store_test", srcs = ["tests/media_store_test.c"], deps = _DEPS)
+
+c_test(name = "media_done_test", srcs = ["tests/media_done_test.c"], deps = _DEPS)
+
+c_test(name = "media_sweep_test", srcs = ["tests/media_sweep_test.c"], deps = _DEPS)
+
+c_test(name = "media_crash_test", srcs = ["tests/media_crash_test.c"], deps = _DEPS)
+
+c_test(name = "media_answer_test", srcs = ["tests/media_answer_test.c"], deps = _DEPS)
+
+c_fuzz(name = "media_path_fuzz", srcs = ["tests/media_path_fuzz.c"], deps = _DEPS)
+
+c_fuzz(name = "media_head_fuzz", srcs = ["tests/media_head_fuzz.c"], deps = _DEPS)
+
+c_fuzz(name = "media_sniff_fuzz", srcs = ["tests/media_sniff_fuzz.c"], deps = _DEPS)
+
+c_fuzz(name = "media_store_fuzz", srcs = ["tests/media_store_fuzz.c"], deps = _DEPS)
