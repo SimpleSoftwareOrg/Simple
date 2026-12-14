@@ -8,7 +8,7 @@
 #include "lib/drv/loop/drvport.h"
 #include "lib/mod/clock/catalog/clock_catalog.h"
 
-enum { DRVCLOCK_BINDINGS = 16, DRVCLOCK_SECOND_MS = 1000, DRVCLOCK_NO_BINDING = 0xFFFF };
+enum { DRVCLOCK_BINDINGS = 32, DRVCLOCK_SECOND_MS = 1000, DRVCLOCK_NO_BINDING = 0xFFFF };
 
 typedef enum { DRVCLOCK_DENSE = 0, DRVCLOCK_ASKED = 1 } drvclock_mode;
 

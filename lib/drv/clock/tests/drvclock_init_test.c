@@ -49,12 +49,13 @@ static void t_a_config_without_its_ports_is_refused(ctest_t *test) {
     CHECK(test, drvclock_init(&subject, &config));
 }
 
-static void t_sixteen_bindings_are_accepted_and_seventeen_refused(ctest_t *test) {
+static void t_thirty_two_bindings_are_accepted_and_thirty_three_refused(ctest_t *test) {
     drvclock_config config = good_config(DRVCLOCK_BINDINGS);
+    CHECK_EQ_U64(test, DRVCLOCK_BINDINGS, 32);
     CHECK(test, drvclock_init(&subject, &config));
     CHECK_EQ_U64(test, subject.config.binding_count, DRVCLOCK_BINDINGS);
     CHECK(test, subject.config.bindings == subject.bindings);
-    CHECK_EQ_U64(test, subject.bindings[15].tick_kind, 4u * EV_SCOPE_KINDS);
+    CHECK_EQ_U64(test, subject.bindings[31].tick_kind, 4u * EV_SCOPE_KINDS);
     config = good_config(DRVCLOCK_BINDINGS + 1u);
     CHECK(test, refused_and_zeroed(&config));
     config = good_config(0);
@@ -128,7 +129,7 @@ static void t_the_inlet_is_the_drivers_own_tick_buffer(ctest_t *test) {
     CHECK(test, subject.inlet.host == &clock_kit_host);
     CHECK(test, subject.inlet.bytes == subject.held);
     CHECK_EQ_U64(test, subject.inlet.capacity, CLOCK_TICK_BYTES);
-    CHECK_EQ_U64(test, sizeof(drvclock), 496);
+    CHECK_EQ_U64(test, sizeof(drvclock), 880);
     CHECK_EQ_U64(test, sizeof(drvclock_binding) + sizeof(drvclock_state), 24);
     CHECK(test, !subject.inlet.holding);
     CHECK_EQ_U64(test, subject.front, DRVCLOCK_NO_BINDING);
@@ -173,8 +174,8 @@ static void t_a_delivery_to_a_driver_never_initialised_is_refused(ctest_t *test)
 }
 
 CTEST_SUITE("drvclock_init", {"a_config_without_its_ports_is_refused", t_a_config_without_its_ports_is_refused},
-            {"sixteen_bindings_are_accepted_and_seventeen_refused",
-             t_sixteen_bindings_are_accepted_and_seventeen_refused},
+            {"thirty_two_bindings_are_accepted_and_thirty_three_refused",
+             t_thirty_two_bindings_are_accepted_and_thirty_three_refused},
             {"a_binding_with_a_bad_system_or_kind_is_refused", t_a_binding_with_a_bad_system_or_kind_is_refused},
             {"a_binding_given_twice_is_refused", t_a_binding_given_twice_is_refused},
             {"the_driver_has_every_function_and_its_inlet", t_the_driver_has_every_function_and_its_inlet},
