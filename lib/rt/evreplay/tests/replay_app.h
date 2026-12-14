@@ -23,7 +23,9 @@ enum {
     NOTE_MAX = 32,
     NOTE_KEY = 1000,
     SUM_SLOTS = 8,
-    APP_STEP_BYTES = 2048
+    APP_STEP_BYTES = 2048,
+    APP_PAD_BYTES = 16384,
+    APP_PAD_SELECTED = 64
 };
 
 typedef enum { ASK_FORWARD = 0, ASK_REFUSE = 1, ASK_BLOB = 2, ASK_REFUSE_THERE = 3 } ask_mode;
@@ -88,9 +90,11 @@ extern const ev_application replay_app;
 extern const ev_application replay_app_unmarked;
 extern const ev_application replay_app_skewed;
 extern const ev_application replay_app_broken;
+extern const ev_application replay_app_padded;
 
 desk_book *app_book(void);
 count_totals *app_totals(void);
+unsigned char *app_pad(void);
 int64_t app_blob_total(const unsigned char *blob, uint32_t bytes);
 
 #endif

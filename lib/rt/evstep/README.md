@@ -269,6 +269,28 @@ which is the host's check); a wrong value a fold writes into its own selector (a
 a stray byte past the reservation that the same step then covers with a later `reserve` (zeroed, it never reaches a
 record); a digest collision (64 bits, never inside one word).
 
+### The near guard (`engine->near`)
+
+With `check_states` and `engine->near` set (`evreplay` group mode), the state row of the table above is replaced;
+every other row is unchanged. `evstep_near_init(near, room, plan)` lists every instance with a state, sorted by
+address (`room.watches`, at most `room.cap`; more, or two states that overlap, is `false`), and sums each with the
+word sum of "The state digest", through `room.pages` when given. Around each handler or fold call the engine then
+digests, before and after:
+
+- the home state near the call: for a fold, 4 KiB (`EVSTEP_GUARD_BYTES`) on each side of the selector bytes it owns;
+  for a handler, the first and last 4 KiB of its instance's state;
+- the last 4 KiB of the state below the home state and the first 4 KiB of the one above it.
+
+A change there is `EV_REFUSED_STATE_CHANGED` naming the call, as before. After a fold call the home watch's sum
+moves by the change of the owned bytes (the words that hold them, summed before and after), so the sums always hold
+what the states should hold. `evstep_near_holds` sums every state again and compares (`near.broken` stays set once
+one differs); the caller runs it at the end of a group. A write anywhere else is therefore found there, not at the
+call. `evstep_fold_watched` folds a stored record outside a step: while the caller has not settled the watches
+(`evstep_near_settle`, the first step of a group), it marks the states it folds stale instead, and the next settle
+sums them again; `evstep_near_release` ends the group. `evstep_near_rescan` sums every state again (after a refold).
+Tests: `tests/evstep_near_test.c` (an overrun into the neighbour and a write outside the selector are refused at the
+call; a fold of its own bytes keeps the sums whole; a far write passes the call and fails `evstep_near_holds`).
+
 ### Cost, measured
 
 A step of the lab system with 13 records, 7 handler calls and 13 fold calls (`GO_FAN` 3), release build, mean of

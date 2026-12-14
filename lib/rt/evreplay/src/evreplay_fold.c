@@ -4,9 +4,10 @@
 
 #include "lib/rt/evreplay/src/evreplay_internal.h"
 
-static void fold_record(const evreplay *replay, uint16_t system, const rawfile_record *record) {
-    ev_head head = record->head;
-    evstep_fold(&replay->plan, system, &head, record->payload);
+static void fold_record(evreplay *replay, uint16_t system, const rawfile_record *record) {
+    evstep_input input = {.system = system, .stored = true, .origin = NULL, .head = record->head,
+                          .payload = record->payload};
+    evstep_fold_watched(&replay->plan, evreplay_near(replay), &input);
 }
 
 evreplay_rc evreplay_fold_stored(evreplay *replay, const rawfile_record *record) {
@@ -35,7 +36,7 @@ static evreplay_rc refold_record(evreplay *replay, uint16_t system, const rawfil
     return EVREPLAY_SAME;
 }
 
-evreplay_rc evreplay_refold(evreplay *replay, uint16_t system, uint64_t end) {
+static evreplay_rc refold_walk(evreplay *replay, uint16_t system, uint64_t end) {
     rawfile_cursor cursor;
     rawfile_record record;
     evreplay_rc result = EVREPLAY_SAME;
@@ -50,5 +51,11 @@ evreplay_rc evreplay_refold(evreplay *replay, uint16_t system, uint64_t end) {
         if (record.offset >= end) return EVREPLAY_SAME;
         result = refold_record(replay, system, &record);
     }
+    return result;
+}
+
+evreplay_rc evreplay_refold(evreplay *replay, uint16_t system, uint64_t end) {
+    evreplay_rc result = refold_walk(replay, system, end);
+    evstep_near_rescan(evreplay_near(replay));
     return result;
 }
