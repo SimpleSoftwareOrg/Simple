@@ -20,6 +20,8 @@ poll_seconds="${POLL_SECONDS:-2700}"
 repo="${GITHUB_REPOSITORY:-SimpleSoftwareOrg/Simple}"
 run_url="${GITHUB_SERVER_URL:-https://github.com}/$repo/actions/runs/${GITHUB_RUN_ID:-0}"
 summary="${GITHUB_STEP_SUMMARY:-/dev/null}"
+# shellcheck source=deploy-result.sh
+. "$(dirname "$0")/deploy-result.sh"
 echo "::add-mask::$DEPLOY_HOST"
 
 fail() {
@@ -63,18 +65,6 @@ report() {
   exit 1
 }
 
-code_of() {
-  case "$1" in
-    result=deployed\ *) echo 0 ;;
-    result=blocked\ *) echo 4 ;;
-    *\ reason=busy\ * | *\ reason=busy) echo 8 ;;
-    result=refused\ *) echo 3 ;;
-    result=rolled_back\ *old_health=ok*old_pulls=ok* | result=rolled_back\ *old_health=ok*old_watch=ok*) echo 5 ;;
-    result=rolled_back\ *old_health=ok*) echo 6 ;;
-    result=rolled_back\ *) echo 7 ;;
-    *) echo 9 ;;
-  esac
-}
 
 [[ "$commit" =~ ^[0-9a-f]{40}$ ]] || { echo "deploy: commit '$commit' is not 40 hex" >&2; exit 1; }
 for file in clubd clubd.sha256 clubd.sigstore.json; do [ -s "$dir/$file" ] || fail "no $file in $dir" 3 "no_artifact"; done
@@ -161,7 +151,7 @@ while :; do
   elif [ "$rc" = 255 ] || [ "$rc" = 9 ] || [ -z "$line" ]; then
     echo "deploy: no result (exit $rc); the deploy goes on on the VM, following status"
     line="$(wait_result)" || fail "no result within $poll_seconds s" 9 no_result
-    rc="$(code_of "$line")"
+    rc="$(result_code "$line")"
     echo "$line"
   fi
   [ "$rc" = 8 ] && [ $((SECONDS - start + delay)) -le "$retry_seconds" ] || break
@@ -169,6 +159,10 @@ while :; do
   sleep "$delay"
   delay=$((delay * 2 > 240 ? 240 : delay * 2))
 done
+if [ "$rc" = 0 ] && [ "$(result_code "$line")" != 0 ]; then
+  echo "deploy: the VM answered 0 with a result line this job does not read as deployed: counted as a failure"
+  rc=9
+fi
 if [ "$rc" = 0 ]; then
   status "$work/after" && cat "$work/after"
   note=""

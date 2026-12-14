@@ -222,6 +222,8 @@ jobs:
         run: .github/ci/labels.sh
       - name: Runner budget (at most 60 hosted jobs at once, from the workflow files; .github/runner-budget.sh)
         run: .github/runner-budget.sh
+      - name: Deploy result lines (what each line of the VM's forced command means; .github/ci/deploy-result-test.sh)
+        run: .github/ci/deploy-result-test.sh
       - name: Base to check against
         env:
           BEFORE: ${{ github.event.before }}
