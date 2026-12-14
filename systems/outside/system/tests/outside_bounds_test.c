@@ -70,6 +70,7 @@ static const routed_bound routed_bounds[] = {
     {OUTSIDE_FOREIGN_POS_ITEM_GONE, 72},
     {OUTSIDE_FOREIGN_POS_ITEM_DROPPED, 72},
     {SYNC_SIGNIN_FETCH_STATUS, 80},
+    {OUTSIDE_FOREIGN_MIX_BACKFILL_WANTED, 128},
 };
 
 static outside_bench bench;

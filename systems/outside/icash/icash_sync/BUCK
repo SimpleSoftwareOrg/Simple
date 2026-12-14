@@ -4,7 +4,10 @@ c_library(
     name = "icash_sync",
     srcs = glob(["src/*.c"]),
     headers = ["icash_sync.h"] + glob(["src/*.h"]),
-    deps = ["//lib/rt/evcontract:evcontract"],
+    deps = [
+        "//lib/fmt/eutime:eutime",
+        "//lib/rt/evcontract:evcontract",
+    ],
     exported_deps = [
         "//lib/mod/clock/catalog:catalog",
         "//lib/mod/clock/catalog:wake",

@@ -8,7 +8,7 @@
 
 enum { UNKNOWN_OPS = 4, CALL_IN_FLIGHT = 21, OTHER_CALL = 22, ITEM = 77 };
 
-static const uint16_t unknown_ops[UNKNOWN_OPS] = {ICASH_OP_GROUP_UPDATE + 1, ICASH_OP_GROUP_UPDATE + 2, 255, UINT16_MAX};
+static const uint16_t unknown_ops[UNKNOWN_OPS] = {ICASH_OP_LINES + 1, ICASH_OP_LINES + 2, 255, UINT16_MAX};
 
 static icash_sync_sync before;
 static icash_sync_sync after;
@@ -121,15 +121,15 @@ static void t_the_last_known_operation_is_taken_and_the_next_is_not(ctest_t *tes
     icash_started started;
     const ev_fold *fold = fold_of(ICASH_STARTED);
     ev_head head = {.len = sizeof started, .kind = ICASH_STARTED, .seq = 90};
-    CHECK_EQ_U64(test, ICASH_OP_GROUP_UPDATE, 10);
-    CHECK_EQ_U64(test, unknown_ops[0], 11);
-    CHECK(test, idle() && started_ignored(ICASH_OP_GROUP_UPDATE + 1));
+    CHECK_EQ_U64(test, ICASH_OP_LINES, 12);
+    CHECK_EQ_U64(test, unknown_ops[0], 13);
+    CHECK(test, idle() && started_ignored(ICASH_OP_LINES + 1));
     memset(&started, 0, sizeof started);
     started.call = OTHER_CALL;
-    started.operation = ICASH_OP_GROUP_UPDATE;
+    started.operation = ICASH_OP_LINES;
     after = before;
     fold->fold(&after, &head, (const unsigned char *)&started);
-    CHECK_EQ_U64(test, after.operation, ICASH_OP_GROUP_UPDATE);
+    CHECK_EQ_U64(test, after.operation, ICASH_OP_LINES);
     CHECK_EQ_U64(test, after.call, OTHER_CALL);
 }
 

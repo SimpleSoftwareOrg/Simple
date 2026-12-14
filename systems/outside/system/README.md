@@ -10,9 +10,9 @@ the budgets. The BUCK target is `system`. It does not wire Outside into the club
 | Part | Content |
 |---|---|
 | subsystems | `icash` (slot 1), `d1` (2), `viva` (3), `sync` (4), each with its own catalog |
-| foreign catalog | `outside_foreign` (74 entries: `call.request_3`, `endpoints.verdict`, the copied facts, the mirror inputs, the three `notify.*`) |
+| foreign catalog | `outside_foreign` (75 entries: `call.request_3`, `endpoints.verdict`, the copied facts, the mirror inputs, the three `notify.*`) |
 | shared (3) | `outside.venue` 520,752 bytes, `outside.money` 248,784, `outside.status` 176, each with its state object |
-| `icash` (7) | `icash.sync` 4,928 bytes (scratch 5,120), `icash.request` 72 (scratch 6,672), `icash.parse_menu` 624 (scratch 7,168), `icash.parse_receipts` 848 (scratch 7,168), `outcall.queue` 1,656, `icash.seen` 12,304 (folds only), `icash.parse_lines` 72 (scratch: one `icash_lines_receipt`, F513) |
+| `icash` (7) | `icash.sync` 21,360 bytes (scratch 21,432; 16,432 of it the F515 backfill), `icash.request` 72 (scratch 6,672), `icash.parse_menu` 624 (scratch 7,168), `icash.parse_receipts` 848 (scratch 7,168), `outcall.queue` 1,656, `icash.seen` 12,304 (folds only), `icash.parse_lines` 72 (scratch: one `icash_lines_receipt`, F513) |
 | `d1` (5) | `d1.sync` 600 (scratch 640), `d1.request` (stateless, scratch 40,728), `d1.parse` 1,448 (scratch 14,616), `outcall.queue`, `d1.seen` 24,632 (folds only) |
 | `viva` (4) | `viva.sync` 552 (scratch 1,024), `viva.request` (stateless, scratch 1,248), `viva.parse` 744 (scratch 26,400), `outcall.queue` |
 | `sync` (4) | `sync.ask` (stateless, scratch 262,400), `sync.view` (stateless), `declare.rows` 21,616 (scratch 32,768), `call.unwrap_3` (`call_3_module`, 8) |
@@ -49,11 +49,11 @@ that has state has its own state object sized by `sizeof`.
 | `signin.fetch_status` | `outside.status` |
 | `sync.run_wanted` (the `sync` subsystem's) | folded by the three sync modules; handled for the wake by all three |
 
-## The routes of 4.8 as the bench builds them (76)
+## The routes of 4.8 as the bench builds them (77)
 
-Into Outside (39): `call.request_3` and `endpoints.verdict` from Front's `mcp`; the 31 copied facts (13 from Venue's `calendar` and
+Into Outside (40): `call.request_3` and `endpoints.verdict` from Front's `mcp`; the 31 copied facts (13 from Venue's `calendar` and
 `reservations`, 18 from Money's `money`, `pos`, `bank`); `notify.opened` and `notify.rejected` from Front's `notify`; the three
-pulled-item facts of Money's `pos`; `signin.fetch_status` from Front's `mcp`. Out of Outside (37): the mirror inputs of the
+pulled-item facts of Money's `pos`; `signin.fetch_status` from Front's `mcp`; `mix.backfill_wanted` from Trade's `mix` (F515). Out of Outside (37): the mirror inputs of the
 calendar (8), reservations (5) and Money (19, with the results of the sync modules) catalogs; `notify.raise` to Front's `notify`;
 `call.reply`, `declare.row` and `signin.fetch_now` of `sync` to Front's `mcp`. `mix.put_receipt_lines` of `icash.parse_lines` to Trade's `mix` (F513). `calendar.drop_event` and `calendar.drop_series`
 are in the foreign catalog but no module emits them (the parse emits the gap forms), so they have no route: a route nothing feeds is
@@ -96,7 +96,7 @@ given mode.
 |---|---|
 | `outside_instances_test` | four subsystems in slot order with their catalogs, each one's instances in order with `state_bytes`, the shared instances, the fourteen inputs, the seven outlets (three requests, four wakes), budgets, `the_scratch_is_the_largest_need_of_any_module` |
 | `outside_initial_test` | `the_initial_table_equals_sync_table`, own address {3, 4}, each queue's `blobs.system`, no other initial |
-| `outside_wiring_test` | `the_system_builds_strict`, bench mode, Outside alone only in bench mode, each of 75 routes removed fails strict, every foreign kind routed but the two never emitted |
+| `outside_wiring_test` | `the_system_builds_strict`, bench mode, Outside alone only in bench mode, each of 76 routes removed fails strict, every foreign kind routed but the two never emitted |
 | `outside_plan_test` | `declare_rows_own_address_matches_the_plan_for_sync`, `call.unwrap_3` slots, the `sync.run_wanted` binds, the outlets (the three requests emitted, none routed) |
 | `outside_bounds_test` | every bound above, the power of two, the inbox |
 | `outside_front_test` | `signin.fetch_now` leaves `sync` with the entry of Front's `mcp` kind, `signin.fetch_status` comes back |

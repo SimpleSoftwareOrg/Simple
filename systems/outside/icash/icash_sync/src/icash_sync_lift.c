@@ -49,3 +49,10 @@ void icash_sync_on_event_set(const ev_view *view, const ev_head *head, const cal
     (void)event;
     post_lifted(view, out);
 }
+
+void icash_sync_on_backfill_wanted(const ev_view *view, const ev_head *head, const mix_backfill_wanted *event,
+                                   ev_out *out) {
+    (void)head;
+    (void)event;
+    post_lifted(view, out);
+}

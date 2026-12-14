@@ -70,6 +70,7 @@ static void start_detail(icash_sync_sync *sync, int64_t now_utc) {
 
 static void start_cursor(icash_sync_sync *sync, uint16_t operation, const icash_arg *arg) {
     if (operation == ICASH_OP_RECEIPT) start_detail(sync, arg->now_utc);
+    if (icash_sync_is_backfill(operation)) icash_sync_backfill_started(sync);
     if (arg->offset != 0) return;
     if (operation == ICASH_OP_GROUPS) start_groups(sync);
     if (operation == ICASH_OP_ITEMS) start_items(sync);
@@ -145,7 +146,8 @@ void icash_sync_sync_on_ended(icash_sync_sync *state, const ev_head *head, const
     if (!icash_sync_operation_known(state->operation) || event->call != state->call) return;
     memcpy(&done, event->done, sizeof done);
     ended.operation = state->operation;
-    apply_end(state, &ended, &done, icash_sync_seconds(head->time_us));
+    if (icash_sync_is_backfill(state->operation)) icash_sync_backfill_end(state, &ended, &done);
+    else apply_end(state, &ended, &done, icash_sync_seconds(head->time_us));
     state->operation = ICASH_SYNC_OPERATION_NONE;
     state->reason_set = 0;
 }

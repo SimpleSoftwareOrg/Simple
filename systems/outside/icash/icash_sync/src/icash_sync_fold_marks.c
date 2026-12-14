@@ -43,6 +43,7 @@ void icash_sync_sync_on_pull_again(icash_sync_sync *state, const ev_head *head, 
 void icash_sync_sync_on_clock_tick(icash_sync_sync *state, const ev_head *head, const clock_tick *event) {
     (void)head;
     icash_sync_count_down(state, icash_sync_step_of(event->missed));
+    icash_sync_backfill_tick(state, icash_sync_step_of(event->missed));
     state->wake_s = 0;
 }
 
