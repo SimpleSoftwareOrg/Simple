@@ -132,6 +132,28 @@ static bool pick_due(const icash_sync_sync *sync, const icash_sync_world *world,
     return false;
 }
 
+static bool pick_backfill(const icash_sync_sync *sync, const icash_sync_world *world, const icash_sync_clock *clock,
+                          icash_sync_plan *pick) {
+    const icash_sync_backfill *backfill = &sync->backfill;
+    if (!icash_sync_backfill_due(sync, world->venue, clock->now_utc, clock->step_s)) return false;
+    if (backfill->queue_len > 0) {
+        pick->operation = ICASH_OP_LINES;
+        pick->arg.item_id = icash_sync_backfill_head(sync);
+        return true;
+    }
+    pick->operation = ICASH_OP_BACKFILL;
+    pick->arg.from_utc = backfill->from_utc;
+    pick->arg.mark_utc = backfill->until_utc - 1;
+    pick->arg.offset = backfill->offset;
+    return true;
+}
+
+static bool pick_any(const icash_sync_sync *sync, const icash_sync_world *world, const icash_sync_clock *clock,
+                     icash_sync_plan *pick) {
+    if (pick_running(sync, world, clock, pick) || pick_due(sync, world, clock, pick)) return true;
+    return pick_backfill(sync, world, clock, pick);
+}
+
 static uint32_t next_call(uint32_t call) {
     return call == UINT32_MAX ? 1u : call + 1u;
 }
@@ -142,7 +164,7 @@ bool icash_sync_pick(const icash_sync_sync *sync, const icash_sync_world *world,
     if (sync == NULL || world == NULL || clock == NULL || chosen == NULL || !may_start(sync, clock)) return false;
     memset(&pick, 0, sizeof pick);
     pick.arg.now_utc = clock->now_utc;
-    if (!pick_running(sync, world, clock, &pick) && !pick_due(sync, world, clock, &pick)) return false;
+    if (!pick_any(sync, world, clock, &pick)) return false;
     memset(chosen, 0, sizeof *chosen);
     chosen->call = next_call(sync->call);
     chosen->operation = pick.operation;
