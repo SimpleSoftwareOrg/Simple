@@ -3,9 +3,18 @@
 `.github/workflows/ci.yml` runs on every pull request to `main` (and to `wave5` until it is merged), on every push to `main` and by hand.
 It uses no secret and no farm: plain Buck2, the pinned client of `gate/tools/buck2.version` (downloaded and checked against its
 sha256), runs every action on the runner itself, inside Simple's pinned worker image (`.github/ci/worker-image`, checked layer by layer
-against `image.id` before docker loads it). The gate's execution platform runs remote only (`local_enabled = False`), so the CI passes
-`--config-file .github/ci/local.buckconfig`, which names the prelude's local platform. Each job downloads the toolchain archives
-itself; Buck2 checks each against the sha256 in `gate/toolchains/BUCK`.
+against `image.id` before docker loads it).
+
+**Build cache.** Each build job starts bazel-remote (a pinned release, sha256-checked) on `127.0.0.1` over a directory that
+`actions/cache` restores: the newest entry `bcache-v1-<mode>-…` of `main` (`.github/ci/cache.sh`). `cache.sh` writes `.buckconfig.local`:
+the gate's execution platform with `[rbe] cache_only = true` (`gate/toolchains/platforms.bzl`) runs every action on the runner, looks it
+up in that cache first and uploads its result; the gate's C rules allow the uploads (`allow_cache_upload`). A hit has the same action
+digest as the action, so a test result is reused only for the same test binary and inputs; a failed action is never cached. Only the
+`cache` job of a push to `main` (or a manual run) saves an entry, after building and testing the whole tree in its mode, and keeps the
+newest two per mode; every other job only restores, so a pull request cannot write what another run reads. bazel-remote bounds each
+entry (3 GB release, 4 GB san) by its own LRU. A build that fails on a download from the cache is built once more. The repository
+variable `CI_CACHE=off` turns the cache off: every job then passes `--config-file .github/ci/local.buckconfig` (the prelude's local
+platform) and builds everything, including the toolchain archives (checked against the sha256 in `gate/toolchains/BUCK`).
 
 | Job | What it does |
 |---|---|
@@ -15,7 +24,8 @@ itself; Buck2 checks each against the sha256 in `gate/toolchains/BUCK`.
 | `fuzz-plan`, `fuzz <n>` | every `c_fuzz` target, built for `linux_fuzz` and run with `-seed=1 -runs=$FUZZ_RUNS`, at most `$FUZZ_SECONDS` s each, in `FUZZ_SHARDS` shards (`.github/ci/fuzz.sh`) |
 | `ci green` | the one check to require: fails unless every job above succeeded; lists quarantined failures and quarantined tests that passed (`.github/ci/green.sh`) |
 | `release`, `release-twin`, `reproducible` | push to `main` (and by hand) only: clubd in release, artifact `clubd` with `clubd.sha256`, a build provenance attestation; a second build on another runner must give the same sha256 |
-| `timings` | push to `main` only: this run's action time per package over the last ones, artifact `timings` |
+| `cache <mode>` | push to `main` and manual runs only, not part of `ci green`: restores the newest entry, builds and tests the whole tree in `release` or `san` through the cache, saves `bcache-v1-<mode>-<sha>-<run>`, deletes all but the newest two entries of the mode on its branch; red when the whole tree is (after the save) |
+| `timings` | push to `main` only: this run's action time per package over the last ones, artifact `timings`; a package keeps its largest time, so cache hits do not make it look light |
 
 ## Quarantine
 

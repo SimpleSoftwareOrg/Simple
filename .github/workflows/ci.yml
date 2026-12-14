@@ -1,5 +1,8 @@
 # CI of Simple on GitHub-hosted runners (docs/ci.md). Plain Buck2, the pinned client, runs every action on the runner itself, inside
-# Simple's pinned worker image; no farm, no remote cache, no secret. `ci green` is the one check to require.
+# Simple's pinned worker image; no farm, no secret. `ci green` is the one check to require. Build cache: each build job runs bazel-remote
+# on the runner (.github/ci/cache.sh) over a directory restored with actions/cache from the newest entry of main; only the `cache` job
+# (pushes to main, manual runs) saves one, so a pull request can read the cache but never write it. Repository variable CI_CACHE=off
+# turns the cache off everywhere.
 name: ci
 on:
   pull_request:
@@ -17,6 +20,7 @@ env:
   FUZZ_SHARDS: 16
   FUZZ_RUNS: 20000
   FUZZ_SECONDS: 60
+  CI_CACHE: ${{ vars.CI_CACHE == 'off' && 'off' || 'on' }}
 defaults:
   run:
     shell: bash --noprofile --norc -euo pipefail {0}
@@ -61,6 +65,13 @@ jobs:
           .github/ci/setup.sh
           .github/ci/image.sh
           echo "set up in $((SECONDS - start)) s"
+      - name: Build cache (newest of main, read only)
+        if: env.CI_CACHE == 'on'
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/bcache
+          key: bcache-v1-${{ matrix.mode }}-${{ github.sha }}
+          restore-keys: bcache-v1-${{ matrix.mode }}-
       - name: Build and test ${{ matrix.mode }} shard ${{ matrix.shard }} (estimated ${{ matrix.seconds }} s)
         env:
           MODE: ${{ matrix.mode }}
@@ -69,12 +80,13 @@ jobs:
           start=$SECONDS
           out="$RUNNER_TEMP/out/$MODE"
           mkdir -p "$RUNNER_TEMP/out"
+          [ "$CI_CACHE" != on ] || .github/ci/cache.sh start "$MODE"
           code=0
           # shellcheck disable=SC2086 # PACKAGES is a list of target patterns
           .github/ci/in-image.sh .github/ci/test.sh "$MODE" "$out" $PACKAGES 2> "$out.err" || code=$?
           echo "build exit $code in $((SECONDS - start)) s"
-          grep -E 'Commands:' "$out.err" || true
-          cat "$out.phases" 2> /dev/null || true
+          grep -E 'Commands:|Cache hits:' "$out.err" || true
+          cat "$out.phases" "$out.retries" 2> /dev/null || true
           if [ "$code" != 0 ]; then grep -E -A 12 'Action failed|BUILD FAILED|^Error|Command failed' "$out.err" | head -n 200 || true; fi
           echo "build $code $((SECONDS - start))" > "$out.build"
           .github/ci/results.sh "$out.listing" .github/ci/quarantine.txt "$out.report" && [ "$code" = 0 ]
@@ -292,6 +304,80 @@ jobs:
           echo "clubd sha256: $FIRST (attested build), $SECOND (twin build)" | tee -a "$GITHUB_STEP_SUMMARY"
           [ -n "$FIRST" ] && [ "$FIRST" = "$SECOND" ]
 
+  cache:
+    if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && vars.CI_CACHE != 'off'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    permissions:
+      contents: read
+      actions: write
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [release, san]
+    concurrency:
+      group: cache-${{ github.ref }}-${{ matrix.mode }}
+      cancel-in-progress: false
+    name: cache ${{ matrix.mode }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Gate, pinned Buck2, pinned worker image
+        run: |
+          .github/ci/setup.sh
+          .github/ci/image.sh
+      - name: Build cache (newest of this branch or main)
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/bcache
+          key: bcache-v1-${{ matrix.mode }}-${{ github.sha }}
+          restore-keys: bcache-v1-${{ matrix.mode }}-
+      - name: Build and test the whole tree (${{ matrix.mode }}) through the cache
+        id: build
+        env:
+          MODE: ${{ matrix.mode }}
+        run: |
+          start=$SECONDS
+          out="$RUNNER_TEMP/out/$MODE"
+          mkdir -p "$RUNNER_TEMP/out"
+          mapfile -t packages < <(git ls-files '*BUCK' | grep -v '^gate/' | sed -n 's#^\(.*\)/BUCK$#simple//\1:#p' | sort -u)
+          .github/ci/cache.sh start "$MODE"
+          code=0
+          .github/ci/in-image.sh .github/ci/test.sh "$MODE" "$out" "${packages[@]}" 2> "$out.err" || code=$?
+          grep -E 'Commands:|Cache hits:' "$out.err" || true
+          cat "$out.phases" "$out.retries" 2> /dev/null || true
+          .github/ci/cache.sh stop
+          if [ "$code" != 0 ]; then grep -E -A 12 'Action failed|BUILD FAILED|^Error|Command failed' "$out.err" | head -n 100 || true; fi
+          tests=0
+          .github/ci/results.sh "$out.listing" .github/ci/quarantine.txt "$out.report" > "$out.results" 2>&1 || tests=$?
+          tail -n 5 "$out.results"
+          echo "whole tree, ${#packages[@]} packages, $MODE: build exit $code, results exit $tests, in $((SECONDS - start)) s"
+          echo "red=$([ "$code" = 0 ] && [ "$tests" = 0 ] && echo false || echo true)" >> "$GITHUB_OUTPUT"
+      - name: Save the cache
+        id: save
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/bcache
+          key: bcache-v1-${{ matrix.mode }}-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+      - name: Keep the newest two entries of this mode on this branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MODE: ${{ matrix.mode }}
+          REF: ${{ github.ref }}
+        run: |
+          gh cache list -R "$GITHUB_REPOSITORY" --ref "$REF" --key "bcache-v1-$MODE-" --sort created_at --order desc --limit 100 \
+            --json id,key | jq -r '.[2:][] | "\(.id) \(.key)"' | while read -r id key; do
+            echo "delete $key"
+            gh cache delete -R "$GITHUB_REPOSITORY" "$id" || true
+          done
+          gh api "repos/$GITHUB_REPOSITORY/actions/cache/usage" --jq '"cache usage: \(.active_caches_size_in_bytes / 1e9 * 100 | round / 100) GB in \(.active_caches_count) entries"'
+      - name: The whole tree is green
+        if: steps.build.outputs.red == 'true'
+        run: |
+          echo "the whole tree is red in this mode: see the step that built it" >&2
+          exit 1
+
   timings:
     needs: test
     if: always() && github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.test.result != 'skipped'
@@ -309,7 +395,7 @@ jobs:
           pattern: report-*
           path: ${{ runner.temp }}/report
           merge-multiple: true
-      - name: Merge this run's timings over the last ones (a package built in several shards counts its largest time)
+      - name: Merge this run's timings over the last ones (a package counts its largest time, also against the last ones)
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -317,7 +403,7 @@ jobs:
           mkdir -p "$RUNNER_TEMP/timings"
           cat "$RUNNER_TEMP"/report/*.timings 2> /dev/null | awk -F'\t' -v OFS='\t' '
             FILENAME == ARGV[1] { old[$1 OFS $2] = $3; next } { k = $1 OFS $2; if (!(k in new) || $3 + 0 > new[k] + 0) new[k] = $3 }
-            END { for (k in old) if (!(k in new)) new[k] = old[k]; for (k in new) print k, new[k] }' "$RUNNER_TEMP/previous.tsv" - \
+            END { for (k in old) if (!(k in new) || old[k] + 0 > new[k] + 0) new[k] = old[k]; for (k in new) print k, new[k] }' "$RUNNER_TEMP/previous.tsv" - \
             | sort > "$RUNNER_TEMP/timings/timings.tsv"
           echo "timings of $(wc -l < "$RUNNER_TEMP/timings/timings.tsv") mode-package pairs"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
