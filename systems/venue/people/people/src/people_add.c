@@ -34,6 +34,7 @@ void people_on_add(const ev_view *view, const ev_head *head, const people_add *e
     people_texts texts;
     (void)head;
     if (people == NULL || !people_call_holds(&event->call)) return;
+    if (people_owner_refused(view, &request, out)) return;
     if (!people_texts_fit(event->name_bytes, event->email_bytes) ||
         !people_split(view, event->name_bytes, event->email_bytes, &texts)) {
         (void)people_refuse(out, &request, &broken);

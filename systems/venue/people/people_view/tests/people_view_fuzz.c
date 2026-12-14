@@ -130,6 +130,14 @@ static void model_refusal_person(model *out, const fuzz_case *current, const ven
     }
 }
 
+static const char *plain_refusal(uint8_t reason) {
+    if (reason == PEOPLE_REJECT_FULL) return "Refused: the list of people is full (128 people, removed ones included).\n";
+    if (reason == PEOPLE_REJECT_BAD_NAME) return "Refused: the name is not valid.\n";
+    if (reason == PEOPLE_REJECT_BAD_EMAIL) return "Refused: the email is not valid.\n";
+    if (reason == 8u) return "Refused: only an owner can add, change or remove people.\n";
+    return NULL;
+}
+
 static void model_refusal(model *out, const fuzz_case *current, const venue_people_people *state) {
     uint8_t reason = current->answered.reason;
     out->is_error = true;
@@ -137,12 +145,8 @@ static void model_refusal(model *out, const fuzz_case *current, const venue_peop
         model_broken(out, current->answered.call.ticket.tool);
     } else if (reason == 0u) {
         put(out, (const char *)current->tail, current->tail_bytes);
-    } else if (reason == PEOPLE_REJECT_FULL) {
-        put_text(out, "Refused: the list of people is full (128 people, removed ones included).\n");
-    } else if (reason == PEOPLE_REJECT_BAD_NAME) {
-        put_text(out, "Refused: the name is not valid.\n");
-    } else if (reason == PEOPLE_REJECT_BAD_EMAIL) {
-        put_text(out, "Refused: the email is not valid.\n");
+    } else if (plain_refusal(reason) != NULL) {
+        put_text(out, plain_refusal(reason));
     } else if (reason == PEOPLE_REJECT_NO_PERSON || reason == PEOPLE_REJECT_REMOVED || reason == PEOPLE_REJECT_EMAIL_TAKEN) {
         model_refusal_person(out, current, state);
     } else {

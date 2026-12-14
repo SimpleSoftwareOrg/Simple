@@ -6,6 +6,7 @@ c_library(
         "src/club_venue_d1.c",
         "src/club_venue_icash.c",
         "src/club_venue_ids.c",
+        "src/club_venue_owners.c",
         "src/club_venue_settings.c",
         "src/club_venue_viva.c",
     ],
@@ -28,6 +29,7 @@ c_library(
         "//systems/outside/d1/catalog:catalog",
         "//systems/outside/icash/catalog:catalog",
         "//systems/outside/viva/catalog:catalog",
+        "//systems/venue/people/people:people",
     ],
     visibility = ["PUBLIC"],
 )
@@ -55,3 +57,11 @@ c_test(
 c_test(name = "club_venue_pinned_test", srcs = ["tests/club_venue_pinned_test.c"], deps = [":venue"])
 
 c_fuzz(name = "club_venue_fuzz", srcs = ["tests/club_venue_fuzz.c"], deps = [":venue"])
+
+c_test(
+    name = "club_venue_owners_test",
+    srcs = ["tests/club_venue_owners_test.c"],
+    deps = [":venue", "//lib/sim/simfs:simfs"],
+)
+
+c_fuzz(name = "club_venue_owners_fuzz", srcs = ["tests/club_venue_owners_fuzz.c"], deps = [":venue"])

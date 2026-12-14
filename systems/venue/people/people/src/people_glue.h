@@ -34,6 +34,7 @@ typedef struct people_problem {
 
 const people_seed *people_read_seed(const ev_view *view);
 const venue_people_people *people_read_people(const ev_view *view);
+const people_owners *people_read_owners(const ev_view *view);
 
 unsigned char *people_emit_people_added(ev_out *out, const people_added *event, uint32_t tail_bytes);
 unsigned char *people_emit_people_named(ev_out *out, const people_named *event, uint32_t tail_bytes);
@@ -59,6 +60,7 @@ void people_seed_on_started(people_seed *state, const ev_head *head, const ev_st
 void people_seed_on_seed_next(people_seed *state, const ev_head *head, const people_seed_next *event);
 void people_seed_on_clock_tick(people_seed *state, const ev_head *head, const clock_tick *event);
 void people_seed_on_clock_wake(people_seed *state, const ev_head *head, const clock_wake *event);
+void people_owners_on_owners_seeded(people_owners *state, const ev_head *head, const people_owners_seeded *event, ev_bytes tail);
 
 core_str_t people_local_part(core_str_t email);
 bool people_same_text(core_str_t left, core_str_t right);
@@ -75,5 +77,7 @@ bool people_known(ev_out *out, uint64_t conn, uint32_t person, core_str_t email)
 bool people_gone(ev_out *out, uint32_t person);
 bool people_announceable(const venue_people_people *people, uint32_t person, core_str_t email);
 uint32_t people_limit(const venue_people_people *people);
+bool people_owner_allows(const people_owners *owners, const venue_people_people *people, const call_ticket *ticket);
+bool people_owner_refused(const ev_view *view, const people_request *request, ev_out *out);
 
 #endif

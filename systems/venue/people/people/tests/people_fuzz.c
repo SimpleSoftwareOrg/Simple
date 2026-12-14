@@ -20,6 +20,7 @@ typedef struct reader {
 
 static model_output expected;
 static model_case current;
+static model_owners owners_model;
 static unsigned char sent[MODEL_TEXT * 2];
 
 static void require(bool holds) {
@@ -161,9 +162,52 @@ static void stored_flag(uint8_t kind, uint32_t person) {
     require(people_bench_fold_payload(&payload) == EVTEST_OK);
 }
 
+static uint8_t owner_part(reader *input, unsigned char *tail, uint32_t used) {
+    static const uint8_t odd[8] = {0, 1, 2, 3, 63, 64, 65, 255};
+    uint8_t variant = next_byte(input);
+    uint8_t seed = next_byte(input);
+    char text[16];
+    uint8_t length = 9;
+    (void)snprintf(text, sizeof text, (variant & 1u) != 0u ? "u%u@x.test" : "p%u@x.test", seed % 7u);
+    if ((variant & 2u) != 0u) length = odd[seed % 8u];
+    if (used + length > PEOPLE_OWNERS_TAIL_MAX) length = 0;
+    memset(tail + used, 'e', length);
+    memcpy(tail + used, text, length < 9u ? length : 9u);
+    if ((variant & 4u) != 0u && length > 0u) tail[used] ^= 0x20u;
+    return length;
+}
+
+static void stored_owners(reader *input) {
+    static unsigned char tail[PEOPLE_OWNERS_TAIL_MAX];
+    uint8_t lengths[4];
+    uint8_t shape = next_byte(input);
+    uint32_t used = 0;
+    static const uint8_t counts[6] = {0, 1, 2, 3, 4, 5};
+    people_owners_seeded seeded = {.count = counts[shape % 6u]};
+    bench_payload payload;
+    if (shape >= 0xF0u) seeded.count = next_byte(input);
+    for (uint32_t index = 0; index < 4u; index++) {
+        lengths[index] = owner_part(input, tail, used);
+        used += lengths[index];
+    }
+    seeded.email_1_bytes = lengths[0];
+    seeded.email_2_bytes = lengths[1];
+    seeded.email_3_bytes = lengths[2];
+    seeded.email_4_bytes = lengths[3];
+    payload = (bench_payload){PEOPLE_OWNERS_SEEDED, &seeded, sizeof seeded, tail, used};
+    require(people_bench_fold_payload(&payload) == EVTEST_OK);
+    model_fold_owners(&owners_model, &seeded, tail, used);
+    require(model_owners_match(&owners_model, people_bench_owners()));
+}
+
 static void stored_record(reader *input) {
-    uint8_t kind = next_byte(input) % 6u;
-    uint32_t person = make_person(input);
+    uint8_t kind = next_byte(input) % 7u;
+    uint32_t person;
+    if (kind == 6) {
+        stored_owners(input);
+        return;
+    }
+    person = make_person(input);
     make_name(&stored_name, input);
     make_email(&stored_email, input);
     if (kind == 0) stored_added(person);
@@ -194,6 +238,14 @@ static call_request make_call(uint8_t variant) {
     if (variant == 7) call.args_bytes = CALL_ARGS_MAX + 1u;
     if (variant == 8) call.address.system = 0;
     return call;
+}
+
+static void pick_caller(call_request *call, reader *input) {
+    static const uint8_t classes[3] = {CALL_CALLER_PERSON, CALL_CALLER_READER, CALL_CALLER_LOGGED};
+    uint8_t who = next_byte(input);
+    if (call->ticket.caller != CALL_CALLER_PERSON) return;
+    if ((who & 0x40u) != 0u) call->ticket.caller = classes[who % 3u];
+    call->ticket.person = who >= 0xF0u ? UINT32_MAX : who % 8u;
 }
 
 static void deliver(uint16_t kind, const void *fixed, uint32_t fixed_bytes, uint32_t tail_bytes) {
@@ -312,6 +364,8 @@ static void run_op(reader *input) {
     current.people = people_bench_people();
     current.seed = people_bench_seed();
     current.call = make_call(broken < 9u ? broken : 0u);
+    pick_caller(&current.call, input);
+    current.owners = &owners_model;
     current.person = make_person(input);
     prepare_texts(operation, input);
     dispatch(operation, input);
@@ -322,11 +376,14 @@ static void run_op(reader *input) {
 static void refold_case(void) {
     static venue_people_people before;
     static people_seed seed_before;
+    static people_owners owners_before;
     before = *people_bench_people();
     seed_before = *people_bench_seed();
+    owners_before = *people_bench_owners();
     require(evtest_kit_refold(people_bench_kit()) == EVTEST_OK);
     require(memcmp(&before, people_bench_people(), sizeof before) == 0);
     require(memcmp(&seed_before, people_bench_seed(), sizeof seed_before) == 0);
+    require(memcmp(&owners_before, people_bench_owners(), sizeof owners_before) == 0);
 }
 
 static venue_people_people preset;
@@ -353,6 +410,7 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     uint8_t header = next_byte(&input);
     uint32_t stored = next_byte(&input) % (STORED_MAX + 1u);
     require(people_bench_open());
+    memset(&owners_model, 0, sizeof owners_model);
     if ((header & 2u) != 0u) preset_people(next_byte(&input));
     current.people = people_bench_people();
     for (uint32_t index = 0; index < stored; index++) stored_record(&input);

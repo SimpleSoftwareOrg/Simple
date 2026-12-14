@@ -8,6 +8,7 @@
 #include "lib/rt/evtest/evtest.h"
 #include "lib/view/rows/rows.h"
 #include "systems/venue/people/catalog/people_catalog.h"
+#include "systems/venue/people/people/people.h"
 #include "systems/venue/people/people_view/people_view.h"
 #include "systems/venue/shared/venue_people/venue_people.h"
 
@@ -34,6 +35,7 @@ void view_bench_people(uint32_t count);
 void view_bench_stored_count(uint32_t count);
 const venue_people_people *view_bench_staged(void);
 evtest_rc view_bench_publish(void);
+evtest_rc view_bench_owners(uint8_t count, const char *const *emails);
 bool view_bench_seed_three(void);
 bool view_bench_seed_pair(void);
 bool view_bench_seed_full(void);

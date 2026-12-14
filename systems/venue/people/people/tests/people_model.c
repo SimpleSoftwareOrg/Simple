@@ -102,6 +102,54 @@ uint32_t model_holder(const venue_people_people *people, const model_span *email
     return 0;
 }
 
+static bool model_owners_fit(const people_owners_seeded *seeded, const uint32_t *lengths, uint32_t tail_bytes) {
+    uint32_t sum = 0;
+    bool fits = seeded->count <= 4u && seeded->reserved[0] == 0 && seeded->reserved[1] == 0 && seeded->reserved[2] == 0;
+    for (uint32_t index = 0; index < 4u; index++) {
+        bool short_or_long = lengths[index] < 3u || lengths[index] > 64u;
+        if (index < seeded->count ? short_or_long : lengths[index] != 0u) fits = false;
+        sum += lengths[index];
+    }
+    return fits && sum == tail_bytes;
+}
+
+void model_fold_owners(model_owners *owners, const people_owners_seeded *seeded, const unsigned char *tail,
+                       uint32_t tail_bytes) {
+    uint32_t lengths[4] = {seeded->email_1_bytes, seeded->email_2_bytes, seeded->email_3_bytes, seeded->email_4_bytes};
+    uint32_t used = 0;
+    if (!model_owners_fit(seeded, lengths, tail_bytes)) return;
+    memset(owners, 0, sizeof *owners);
+    owners->count = seeded->count;
+    for (uint32_t index = 0; index < owners->count; index++) {
+        owners->email[index].bytes = lengths[index];
+        memcpy(owners->email[index].text, tail + used, lengths[index]);
+        used += lengths[index];
+    }
+}
+
+bool model_owners_match(const model_owners *owners, const people_owners *state) {
+    if (state->count != owners->count) return false;
+    for (uint32_t index = 0; index < 4u; index++) {
+        uint32_t bytes = index < owners->count ? owners->email[index].bytes : 0u;
+        char padded[64] = {0};
+        if (state->email_bytes[index] != bytes) return false;
+        memcpy(padded, owners->email[index].text, bytes);
+        if (memcmp(padded, state->email[index], sizeof padded) != 0) return false;
+    }
+    return true;
+}
+
+bool model_owner_refuses(const model_case *input) {
+    model_span held;
+    if (input->owners == NULL || input->owners->count == 0u) return false;
+    if (input->call.ticket.caller != 1u || !model_active(input->people, input->call.ticket.person)) return true;
+    held = model_email_of(input->people, input->call.ticket.person);
+    for (uint32_t index = 0; index < input->owners->count; index++) {
+        if (held.bytes > 0u && same_email(&held, &input->owners->email[index])) return false;
+    }
+    return true;
+}
+
 void model_clear(model_output *output) {
     memset(output, 0, sizeof *output);
 }

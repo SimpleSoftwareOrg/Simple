@@ -35,6 +35,13 @@ static void refuse(model_output *output, const model_case *input, const verdict 
     answer(output, input, &refused);
 }
 
+static bool gated(model_output *output, const model_case *input, uint8_t request) {
+    verdict result = {.request = request, .reason = 8};
+    if (!model_owner_refuses(input)) return false;
+    refuse(output, input, &result);
+    return true;
+}
+
 static uint8_t add_problem(const model_case *input, uint32_t *holder) {
     const model_span *name = &input->first;
     const model_span *email = &input->second;
@@ -63,6 +70,7 @@ static void push_added(model_output *output, uint32_t person, const model_span *
 void people_model_add(const model_case *input, model_output *output) {
     verdict result = {.request = PEOPLE_REQUEST_ADD, .reason = PEOPLE_REJECT_BAD_COMMAND};
     if (!call_ok(&input->call)) return;
+    if (gated(output, input, 1)) return;
     if (input->first.bytes <= PEOPLE_NAME_MAX && input->second.bytes <= PEOPLE_EMAIL_MAX) {
         result.reason = add_problem(input, &result.holder);
     }
@@ -114,6 +122,7 @@ static void update_steps(const model_case *input, model_output *output, verdict 
 void model_update(const model_case *input, model_output *output) {
     verdict result = {.person = input->person, .request = PEOPLE_REQUEST_UPDATE};
     if (!call_ok(&input->call)) return;
+    if (gated(output, input, 2)) return;
     if (input->first.bytes > PEOPLE_NAME_MAX || input->second.bytes > PEOPLE_EMAIL_MAX ||
         (!input->name_given && !input->email_given)) {
         result.person = 0;
@@ -133,6 +142,7 @@ void model_remove(const model_case *input, model_output *output) {
     verdict result = {.person = input->person, .request = PEOPLE_REQUEST_REMOVE};
     people_removed removed = {.person = input->person};
     if (!call_ok(&input->call)) return;
+    if (gated(output, input, 3)) return;
     if (!model_exists(input->people, input->person)) {
         result.reason = PEOPLE_REJECT_NO_PERSON;
         refuse(output, input, &result);

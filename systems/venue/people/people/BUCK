@@ -113,3 +113,15 @@ c_fuzz(
     srcs = ["tests/people_fuzz.c"],
     deps = [":model", "//lib/rt/evtest:evtest"],
 )
+
+c_test(
+    name = "people_owners_test",
+    srcs = ["tests/people_owners_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "people_owners_fold_test",
+    srcs = ["tests/people_owners_fold_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)

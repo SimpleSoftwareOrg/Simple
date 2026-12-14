@@ -21,6 +21,29 @@ Row 4 (CW8) reads no value: `keys` is 1 only when both account keys are given fo
 (`secrets_for_host`), and it posts only while `viva.sync` `account_keys` differs. A file without the keys (the venue's
 today) posts nothing on a fresh log, so the account path stays off with no call, no refusal and no status line.
 
+## Owners (`CLUB_OWNERS`, F531)
+
+`club_owners_setting` is the owners row: key `CLUB_OWNERS`, event `people.owners_seeded` (8 bytes, then the emails
+concatenated) posted into Venue (`CLUB_VENUE`), selector `people.owners` (`people_owners`, 264 bytes, of
+`systems/venue/people/people`). Its `make` runs like the other rows: without a state it posts (step 2 only checks for a
+refusal); with the folded state it posts only when the parsed list differs from it byte for byte, so a fresh log without the
+key posts nothing, the same list twice posts nothing, and a removed key posts the empty list (count 0) when the state held
+owners.
+
+The credentials line is `CLUB_OWNERS=<email>[,<email>...]`, a local value (no `CLUB_OWNERS_HOSTS` line; with one the key
+counts as missing), for example `CLUB_OWNERS=owner@example.com,second.owner@example.com`. A missing key (or a value the
+parser gets empty): no owners.
+Otherwise 1 to 4 emails separated by single commas, no spaces, no empty part, each passing `people_email_ok` (3 to 64 bytes
+0x21 to 0x7E, exactly one `@`, neither first nor last), no email twice with ASCII case ignored. Checked in this order per
+part: a fifth part `lists more than 4 owners` (rule 15), a part that is not an email `is not a comma list of emails ...`
+(rule 14), a repeat `repeats an email (ASCII case ignored)` (rule 16). A refusal stops the start and names `CLUB_OWNERS`
+and the rule, never the value.
+
+**Not wired yet.** The row is not in `club_settings` and `CLUB_SETTINGS` stays 5: the root accepts at most `ROOT_SETTINGS`
+5 rows (`lib/drv/rootsetup/rootsetting.h`; `lib/drv/root/src/root_run.c` refuses a configuration with more, and
+`lib/drv/root/tests/root_settings_test.c` pins 5), and those files are outside this task. Once the limit is 6, the row's
+initializer moves into `club_settings` as row 5 and `CLUB_SETTINGS` becomes 6.
+
 ## Formats and refusals
 
 A key with no value or an empty value is missing. A refusal names the key and the rule, never the value.
@@ -51,10 +74,13 @@ register, pay type or tip.
 | `club_venue.h` | keys, rules, the refusal, the brands buffer, `club_settings`, the parsers |
 | `src/club_venue_ids.c` | key names, rule texts, the id lists and the tip items |
 | `src/club_venue_icash.c`, `_viva.c`, `_d1.c` | the three parsers |
-| `src/club_venue_settings.c` | the five `make` functions and `club_settings` |
+| `src/club_venue_owners.c` | the `CLUB_OWNERS` parser (`club_venue_owners`) |
+| `src/club_venue_settings.c` | the six `make` functions, `club_settings` and `club_owners_setting` |
 | `tests/club_venue_icash_test.c`, `_viva_test.c`, `_d1_test.c` | every format, edge and refusal by value |
 | `tests/club_venue_settings_test.c` | the rows, posting without a state, nothing posted for an equal state, refusal texts |
 | `tests/club_venue_pinned_test.c` | the values and refusals of the old loaders (`icash_map_load`, `viva_terminals_parse`, `viva_start_day`, `d1_config_read` with `d1_session_load`) on synthetic values, pinned by value; the differential test against those loaders proved them equal until phase 6 deleted the old code (tag `wave5-old-final`) |
+| `tests/club_venue_owners_test.c` | the owners row: parse by value, 4 and 5 emails, 64 and 65 bytes, at signs, empty parts, repeats with case ignored, rule texts, posting without a state, an equal state, a fresh log, a removed key, the refusal text, a host-bound key |
+| `tests/club_venue_owners_fuzz.c` | values shaped from letters, `@`, `,`, `.`, space, 0x7F and long runs, the parser against a model written in standard C (rule, count, lengths, bytes, zero padding); repeatable run: `setarch -R <club_venue_owners_fuzz__bin> -seed=1 -runs=200000 -reload=0` |
 | `tests/club_venue_fuzz.c` | shaped values for each parser (id lists with edge numbers and long runs of distinct ids, names with control and delete bytes): the same answer twice, a refusal or an unconfigured map leaves the result all zero, counts and rows within their limits |
 
 The start itself is tested in `apps/club/app/tests/club_venue_start_test.c` (posted once, replay, the same file twice,

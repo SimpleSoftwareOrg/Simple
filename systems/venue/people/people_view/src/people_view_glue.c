@@ -22,6 +22,7 @@ static const ev_handler people_view_handlers[] = {
 
 static const ev_read people_view_reads[] = {
     {.selector = "venue.people", .bytes = sizeof(venue_people_people)},
+    {.selector = "people.owners", .bytes = sizeof(people_owners)},
 };
 
 const ev_module people_view_module = {
@@ -43,4 +44,8 @@ unsigned char *people_view_emit_call_reply(ev_out *out, const call_reply *event,
 
 const venue_people_people *people_view_read_people(const ev_view *view) {
     return ev_view_state(view, 0, sizeof(venue_people_people));
+}
+
+const people_owners *people_view_read_owners(const ev_view *view) {
+    return ev_view_state(view, 1, sizeof(people_owners));
 }

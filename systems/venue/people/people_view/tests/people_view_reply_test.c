@@ -53,8 +53,9 @@ static void t_a_reply_is_made_for_an_empty_people_list(ctest_t *test) {
     CHECK(test, view_bench_reply_is(&answered, "", &reply));
 }
 
-static void t_the_module_reads_one_selector_and_emits_one_kind(ctest_t *test) {
-    CHECK_EQ_U64(test, people_view_module.read_count, 1u);
+static void t_the_module_reads_two_selectors_and_emits_one_kind(ctest_t *test) {
+    CHECK_EQ_U64(test, people_view_module.read_count, 2u);
+    CHECK(test, strcmp(people_view_module.reads[1].selector, "people.owners") == 0);
     CHECK_EQ_U64(test, people_view_module.handler_count, 1u);
     CHECK_EQ_U64(test, people_view_module.handlers[0].emit_count, 1u);
     CHECK_EQ_U64(test, people_view_module.handlers[0].emits[0].most, 1u);
@@ -68,4 +69,4 @@ CTEST_SUITE("people_view_reply",
             {"changed_answers_are_not_errors",
              t_changed_answers_are_not_errors},
             {"a_reply_is_made_for_an_empty_people_list", t_a_reply_is_made_for_an_empty_people_list},
-            {"the_module_reads_one_selector_and_emits_one_kind", t_the_module_reads_one_selector_and_emits_one_kind})
+            {"the_module_reads_two_selectors_and_emits_one_kind", t_the_module_reads_two_selectors_and_emits_one_kind})

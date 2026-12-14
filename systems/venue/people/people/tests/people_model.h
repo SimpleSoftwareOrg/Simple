@@ -24,7 +24,13 @@ typedef struct model_span {
     unsigned char text[MODEL_TEXT];
 } model_span;
 
+typedef struct model_owners {
+    uint32_t count;
+    model_span email[PEOPLE_OWNERS_MAX];
+} model_owners;
+
 typedef struct model_case {
+    const model_owners *owners;
     const venue_people_people *people;
     const people_seed *seed;
     call_request call;
@@ -43,6 +49,11 @@ bool model_exists(const venue_people_people *people, uint32_t person);
 model_span model_email_of(const venue_people_people *people, uint32_t person);
 model_span model_name_of(const venue_people_people *people, uint32_t person);
 bool model_same(const model_span *left, const model_span *right);
+
+void model_fold_owners(model_owners *owners, const people_owners_seeded *seeded, const unsigned char *tail,
+                       uint32_t tail_bytes);
+bool model_owners_match(const model_owners *owners, const people_owners *state);
+bool model_owner_refuses(const model_case *input);
 
 void model_clear(model_output *output);
 unsigned char *people_model_push(model_output *output, uint16_t kind, const void *fixed, uint32_t fixed_bytes);

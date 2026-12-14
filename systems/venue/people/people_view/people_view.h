@@ -4,7 +4,7 @@
 #include "lib/rt/evdecl/evdecl.h"
 #include "systems/venue/people/catalog/people_catalog.h"
 
-enum { PEOPLE_VIEW_SHAPE_HEAD = 1, PEOPLE_VIEW_SHAPE_PERSON = 2, PEOPLE_VIEW_SHAPE_TEXT = 3 };
+enum { PEOPLE_VIEW_SHAPE_HEAD = 1, PEOPLE_VIEW_SHAPE_PERSON = 2, PEOPLE_VIEW_SHAPE_TEXT = 3, PEOPLE_VIEW_SHAPE_OWNERS = 4 };
 
 enum {
     PEOPLE_VIEW_KEY_PERSON = 1,
@@ -15,7 +15,8 @@ enum {
     PEOPLE_VIEW_KEY_REMOVED = 6,
     PEOPLE_VIEW_KEY_HOLDER = 7,
     PEOPLE_VIEW_KEY_CAP = 8,
-    PEOPLE_VIEW_KEY_TEXT = 9
+    PEOPLE_VIEW_KEY_TEXT = 9,
+    PEOPLE_VIEW_KEY_OWNERS = 10
 };
 
 extern const ev_module people_view_module;

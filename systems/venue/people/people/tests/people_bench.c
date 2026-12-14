@@ -17,6 +17,8 @@ static people_state people_instance_state;
 static venue_people_state shared_state;
 static evtest_kit kit;
 static bool refusing;
+static uint32_t caller_person;
+static uint8_t caller_class;
 
 static void refuser_on_known(const ev_view *view, const ev_head *head, const unsigned char *payload, ev_out *out) {
     (void)view;
@@ -73,6 +75,8 @@ bool people_bench_open(void) {
     evtest_kit_config extra = {.journal = journal, .journal_bytes = sizeof journal, .inputs = inputs,
                                .input_count = sizeof inputs / sizeof inputs[0], .need = &need_config};
     refusing = false;
+    caller_person = 1;
+    caller_class = CALL_CALLER_PERSON;
     if (evtest_kit_open(&kit, &config, &extra, NULL) != EVTEST_OK) return false;
     return evtest_kit_start(&kit, 1, TIME_US) == EVTEST_OK;
 }
@@ -91,6 +95,37 @@ const people_seed *people_bench_seed(void) {
 
 void people_bench_refusing(bool value) {
     refusing = value;
+}
+
+void people_bench_caller(uint32_t person, uint8_t caller) {
+    caller_person = person;
+    caller_class = caller;
+}
+
+const people_owners *people_bench_owners(void) {
+    return evtest_state(&kit.bench, "people.owners", NULL);
+}
+
+static uint8_t text_bytes(const char *text) {
+    uint8_t counted = 0;
+    while (counted < UINT8_MAX && text[counted] != 0) counted++;
+    return counted;
+}
+
+evtest_rc people_bench_seed_owners(const char *const *emails, uint8_t count) {
+    uint8_t lengths[PEOPLE_OWNERS_MAX] = {0, 0, 0, 0};
+    char text[PEOPLE_OWNERS_TAIL_MAX + 1] = {0};
+    uint32_t used = 0;
+    for (uint32_t index = 0; index < count && index < PEOPLE_OWNERS_MAX; index++) {
+        lengths[index] = text_bytes(emails[index]);
+        if (lengths[index] > PEOPLE_EMAIL_MAX) return EVTEST_ARG;
+        memcpy(text + used, emails[index], lengths[index]);
+        used += lengths[index];
+    }
+    people_owners_seeded seeded = {.count = count, .email_1_bytes = lengths[0], .email_2_bytes = lengths[1],
+                                   .email_3_bytes = lengths[2], .email_4_bytes = lengths[3]};
+    bench_payload payload = {PEOPLE_OWNERS_SEEDED, &seeded, sizeof seeded, text, used};
+    return people_bench_fold_payload(&payload);
 }
 
 static uint32_t pack(const void *fixed, uint32_t fixed_bytes, const char *first, const char *second) {
@@ -136,7 +171,7 @@ void people_bench_drop(uint32_t person) {
 
 static call_request call_for(uint16_t tool) {
     call_request call = {.starts = 1, .address = {.system = BENCH_SYSTEM, .slot = BENCH_SLOT}};
-    call.ticket = (call_ticket){.conn = people_bench_conn(), .person = 1, .tool = tool, .caller = CALL_CALLER_PERSON};
+    call.ticket = (call_ticket){.conn = people_bench_conn(), .person = caller_person, .tool = tool, .caller = caller_class};
     return call;
 }
 
@@ -279,6 +314,12 @@ bool people_bench_known(uint32_t index, uint64_t conn, uint32_t person, const ch
 bool people_bench_gone(uint32_t index, uint32_t person) {
     caller_gone gone = {.person = person};
     bench_payload payload = expectation(PEOPLE_CALLER_GONE, &gone, sizeof gone, NULL);
+    return matches(index, &payload);
+}
+
+bool people_bench_removed_fact(uint32_t index, uint32_t person) {
+    people_removed removed = {.person = person};
+    bench_payload payload = expectation(PEOPLE_REMOVED, &removed, sizeof removed, NULL);
     return matches(index, &payload);
 }
 

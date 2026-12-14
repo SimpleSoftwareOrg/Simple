@@ -25,5 +25,6 @@ void people_on_remove(const ev_view *view, const ev_head *head, const people_rem
     people_request request = {.call = &event->call, .kind = PEOPLE_REQUEST_REMOVE};
     (void)head;
     if (people == NULL || !people_call_holds(&event->call)) return;
+    if (people_owner_refused(view, &request, out)) return;
     people_remove_run(out, people, &request, event->person);
 }

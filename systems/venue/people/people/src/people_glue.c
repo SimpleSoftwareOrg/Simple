@@ -82,6 +82,14 @@ static void people_seed_thunk_clock_wake(void *state, const ev_head *head, const
     people_seed_on_clock_wake(state, head, &event);
 }
 
+static void people_owners_thunk_owners_seeded(void *state, const ev_head *head, const unsigned char *payload) {
+    people_owners_seeded event;
+    memcpy(&event, payload, sizeof event);
+    uint32_t fixed = sizeof event;
+    ev_bytes tail = {.bytes = payload + fixed, .len = head->len - fixed};
+    people_owners_on_owners_seeded(state, head, &event, tail);
+}
+
 static const ev_emit people_add_emits[] = {
     {.kind = PEOPLE_ADDED, .most = 1, .entry = &people_added_entry},
     {.kind = PEOPLE_REJECTED, .most = 1, .entry = &people_rejected_entry},
@@ -174,14 +182,22 @@ static const ev_fold people_seed_folds[] = {
      .fold = people_seed_thunk_clock_wake},
 };
 
+static const ev_fold people_owners_folds[] = {
+    {.kind = PEOPLE_OWNERS_SEEDED, .least = sizeof(people_owners_seeded), .entry = &people_owners_seeded_entry,
+     .fold = people_owners_thunk_owners_seeded},
+};
+
 static const ev_selector people_selectors[] = {
     {.name = "people.seed", .offset = offsetof(people_state, seed), .bytes = sizeof(people_seed),
      .folds = people_seed_folds, .fold_count = sizeof people_seed_folds / sizeof people_seed_folds[0]},
+    {.name = "people.owners", .offset = offsetof(people_state, owners), .bytes = sizeof(people_owners),
+     .folds = people_owners_folds, .fold_count = sizeof people_owners_folds / sizeof people_owners_folds[0]},
 };
 
 static const ev_read people_reads[] = {
     {.selector = "people.seed", .bytes = sizeof(people_seed)},
     {.selector = "venue.people", .bytes = sizeof(venue_people_people)},
+    {.selector = "people.owners", .bytes = sizeof(people_owners)},
 };
 
 const ev_module people_module = {
@@ -201,6 +217,10 @@ const people_seed *people_read_seed(const ev_view *view) {
 
 const venue_people_people *people_read_people(const ev_view *view) {
     return ev_view_state(view, 1, sizeof(venue_people_people));
+}
+
+const people_owners *people_read_owners(const ev_view *view) {
+    return ev_view_state(view, 2, sizeof(people_owners));
 }
 
 unsigned char *people_emit_people_added(ev_out *out, const people_added *event, uint32_t tail_bytes) {

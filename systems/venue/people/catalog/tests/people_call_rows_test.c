@@ -106,7 +106,7 @@ static void t_answered_rows_equal_the_struct(ctest_t *test) {
     const ev_field text = {.name = "text_bytes", .scalar = EV_U16, .role = EV_TAIL_PART, .offset = 40, .count = 1,
                            .bounded = true, .low = 0, .high = 4096};
     const ev_field outcome = {.name = "outcome", .scalar = EV_U8, .offset = 42, .count = 1, .bounded = true, .low = 1, .high = 5};
-    const ev_field reason = {.name = "reason", .scalar = EV_U8, .offset = 43, .count = 1, .bounded = true, .low = 0, .high = 7};
+    const ev_field reason = {.name = "reason", .scalar = EV_U8, .offset = 43, .count = 1, .bounded = true, .low = 0, .high = 8};
     check_row(test, &people_answered_entry, 9, &person);
     check_row(test, &people_answered_entry, 10, &holder);
     check_row(test, &people_answered_entry, 11, &text);

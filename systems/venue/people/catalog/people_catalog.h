@@ -29,10 +29,11 @@ enum {
     PEOPLE_CALLER_KNOWN = PEOPLE_SCOPE * EV_SCOPE_KINDS + 16,
     PEOPLE_CALLER_GONE = PEOPLE_SCOPE * EV_SCOPE_KINDS + 17,
     PEOPLE_CALLER_REFUSED = PEOPLE_SCOPE * EV_SCOPE_KINDS + 18,
-    PEOPLE_CLOCK_WAKE = PEOPLE_SCOPE * EV_SCOPE_KINDS + 19
+    PEOPLE_CLOCK_WAKE = PEOPLE_SCOPE * EV_SCOPE_KINDS + 19,
+    PEOPLE_OWNERS_SEEDED = PEOPLE_SCOPE * EV_SCOPE_KINDS + 20
 };
 
-enum { PEOPLE_ENTRY_COUNT = 20, PEOPLE_LIBRARY_COUNT = 4, PEOPLE_TOOLS = 4 };
+enum { PEOPLE_ENTRY_COUNT = 21, PEOPLE_LIBRARY_COUNT = 4, PEOPLE_TOOLS = 4 };
 
 enum { PEOPLE_TOOL_LIST = 0, PEOPLE_TOOL_ADD = 1, PEOPLE_TOOL_UPDATE = 2, PEOPLE_TOOL_REMOVE = 3, PEOPLE_TOOL_COUNT = 4 };
 
@@ -52,10 +53,13 @@ enum {
     PEOPLE_REJECTED_BYTES = 12,
     PEOPLE_ANSWERED_BYTES = 48,
     PEOPLE_SEED_NEXT_BYTES = 8,
-    PEOPLE_IMPORTED_CALL_BYTES = 8
+    PEOPLE_IMPORTED_CALL_BYTES = 8,
+    PEOPLE_OWNERS_SEEDED_BYTES = 8
 };
 
-enum { PEOPLE_UPDATE_RESERVED_BYTES = 6, PEOPLE_SEED_NEXT_RESERVED_BYTES = 3 };
+enum { PEOPLE_UPDATE_RESERVED_BYTES = 6, PEOPLE_SEED_NEXT_RESERVED_BYTES = 3, PEOPLE_OWNERS_SEEDED_RESERVED_BYTES = 3 };
+
+enum { PEOPLE_OWNERS_MAX = 4, PEOPLE_OWNER_EMAIL_MIN = 3, PEOPLE_OWNERS_TAIL_MAX = PEOPLE_OWNERS_MAX * PEOPLE_EMAIL_MAX };
 
 enum {
     PEOPLE_REQUEST_ADD = 1,
@@ -71,7 +75,8 @@ enum {
     PEOPLE_REJECT_BAD_EMAIL = 4,
     PEOPLE_REJECT_EMAIL_TAKEN = 5,
     PEOPLE_REJECT_NO_PERSON = 6,
-    PEOPLE_REJECT_REMOVED = 7
+    PEOPLE_REJECT_REMOVED = 7,
+    PEOPLE_REJECT_NOT_OWNER = 8
 };
 
 enum {
@@ -161,6 +166,15 @@ typedef struct people_imported_call {
     uint16_t tool;
 } people_imported_call;
 
+typedef struct people_owners_seeded {
+    uint8_t count;
+    uint8_t email_1_bytes;
+    uint8_t email_2_bytes;
+    uint8_t email_3_bytes;
+    uint8_t email_4_bytes;
+    uint8_t reserved[PEOPLE_OWNERS_SEEDED_RESERVED_BYTES];
+} people_owners_seeded;
+
 _Static_assert(sizeof(people_add) == PEOPLE_ADD_BYTES, "people.add is 40 bytes");
 _Static_assert(offsetof(people_add, name_bytes) == 32, "people_add.name_bytes is at 32");
 _Static_assert(offsetof(people_add, email_bytes) == 34, "people_add.email_bytes is at 34");
@@ -207,6 +221,10 @@ _Static_assert(offsetof(people_seed_next, reserved) == 5, "people_seed_next.rese
 _Static_assert(sizeof(people_imported_call) == PEOPLE_IMPORTED_CALL_BYTES, "people.imported_call is 8 bytes");
 _Static_assert(offsetof(people_imported_call, toolset) == 4, "people_imported_call.toolset is at 4");
 _Static_assert(offsetof(people_imported_call, tool) == 6, "people_imported_call.tool is at 6");
+_Static_assert(sizeof(people_owners_seeded) == PEOPLE_OWNERS_SEEDED_BYTES, "people.owners_seeded is 8 bytes");
+_Static_assert(offsetof(people_owners_seeded, email_1_bytes) == 1, "people_owners_seeded.email_1_bytes is at 1");
+_Static_assert(offsetof(people_owners_seeded, email_4_bytes) == 4, "people_owners_seeded.email_4_bytes is at 4");
+_Static_assert(offsetof(people_owners_seeded, reserved) == 5, "people_owners_seeded.reserved is at 5");
 
 extern const ev_entry people_add_entry;
 extern const ev_entry people_update_entry;
@@ -219,6 +237,7 @@ extern const ev_entry people_rejected_entry;
 extern const ev_entry people_answered_entry;
 extern const ev_entry people_seed_next_entry;
 extern const ev_entry people_imported_call_entry;
+extern const ev_entry people_owners_seeded_entry;
 extern const ev_catalog people_catalog;
 extern const declare_tool people_rows[];
 extern const declare_table people_table;

@@ -9,12 +9,12 @@
 
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size);
 
-enum { BUFFER_BYTES = 4400, OWN_ENTRIES = 11 };
+enum { BUFFER_BYTES = 4400, OWN_ENTRIES = 12 };
 
 static const ev_entry *const entries[OWN_ENTRIES] = {
     &people_add_entry, &people_update_entry, &people_remove_entry, &people_added_entry,
     &people_named_entry, &people_email_set_entry, &people_removed_entry, &people_rejected_entry,
-    &people_answered_entry, &people_seed_next_entry, &people_imported_call_entry};
+    &people_answered_entry, &people_seed_next_entry, &people_imported_call_entry, &people_owners_seeded_entry};
 
 static unsigned char buffer[BUFFER_BYTES];
 
@@ -90,12 +90,12 @@ static bool model_rejected(uint32_t length) {
     people_rejected rejected;
     if (length != sizeof rejected) return false;
     memcpy(&rejected, buffer, sizeof rejected);
-    return rejected.request >= 1 && rejected.request <= 4 && rejected.reason >= 1 && rejected.reason <= 7 &&
+    return rejected.request >= 1 && rejected.request <= 4 && rejected.reason >= 1 && rejected.reason <= 8 &&
            rejected.reserved == 0;
 }
 
 static bool answered_ranges_ok(const people_answered *answered) {
-    return answered->text_bytes <= 4096 && answered->outcome >= 1 && answered->outcome <= 5 && answered->reason <= 7;
+    return answered->text_bytes <= 4096 && answered->outcome >= 1 && answered->outcome <= 5 && answered->reason <= 8;
 }
 
 static bool model_answered(uint32_t length) {
@@ -118,10 +118,20 @@ static bool model_imported_call(uint32_t length) {
     return length == sizeof(people_imported_call);
 }
 
+static bool model_owners_seeded(uint32_t length) {
+    people_owners_seeded seeded;
+    uint32_t sum;
+    if (length < sizeof seeded) return false;
+    memcpy(&seeded, buffer, sizeof seeded);
+    sum = (uint32_t)seeded.email_1_bytes + seeded.email_2_bytes + seeded.email_3_bytes + seeded.email_4_bytes;
+    return seeded.count <= 4 && seeded.email_1_bytes <= 64 && seeded.email_2_bytes <= 64 && seeded.email_3_bytes <= 64 &&
+           seeded.email_4_bytes <= 64 && zeroes(seeded.reserved, sizeof seeded.reserved) && length == sizeof seeded + sum;
+}
+
 static bool model(size_t which, uint32_t length) {
     static bool (*const models[OWN_ENTRIES])(uint32_t) = {
         model_add, model_update, model_remove, model_added, model_named, model_email_set,
-        model_removed, model_rejected, model_answered, model_seed_next, model_imported_call};
+        model_removed, model_rejected, model_answered, model_seed_next, model_imported_call, model_owners_seeded};
     return models[which](length);
 }
 

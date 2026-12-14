@@ -10,7 +10,7 @@ static bool refused(uint16_t tool, uint8_t reason, uint32_t person, const char *
     people_answered answered = people_view_bench_answered(tool, PEOPLE_OUTCOME_REFUSED, person);
     view_bench_reply reply = {.is_error = true, .text = text};
     answered.reason = reason;
-    if (reason > PEOPLE_REJECT_REMOVED) return view_bench_stored_reply_is(&answered, "", &reply);
+    if (reason > 8u) return view_bench_stored_reply_is(&answered, "", &reply);
     return view_bench_reply_is(&answered, "", &reply);
 }
 
@@ -50,9 +50,18 @@ static void t_a_bad_command_refusal_is_not_understood(ctest_t *test) {
 
 static void t_an_unknown_reason_is_not_understood(ctest_t *test) {
     CHECK(test, view_bench_seed_pair());
-    for (uint32_t reason = PEOPLE_REJECT_REMOVED + 1u; reason <= UINT8_MAX; reason++) {
+    for (uint32_t reason = 9; reason <= UINT8_MAX; reason++) {
         CHECK(test, refused(PEOPLE_TOOL_UPDATE, (uint8_t)reason, 1, "Refused: the change was not understood.\n"));
     }
+}
+
+static void t_a_refusal_for_a_non_owner_says_who_may_change_people(ctest_t *test) {
+    static const char text[] = "Refused: only an owner can add, change or remove people.\n";
+    CHECK(test, view_bench_seed_pair());
+    CHECK(test, refused(PEOPLE_TOOL_ADD, 8, 0, text));
+    CHECK(test, refused(PEOPLE_TOOL_UPDATE, 8, 0, text));
+    CHECK(test, refused(PEOPLE_TOOL_REMOVE, 8, 0, text));
+    CHECK(test, refused(PEOPLE_TOOL_UPDATE, 8, 2, text));
 }
 
 static void t_a_full_refusal_states_the_capacity(ctest_t *test) {
@@ -111,6 +120,7 @@ CTEST_SUITE("people_view_refusal",
             {"a_bad_email_refusal_is_said_in_plain_words", t_a_bad_email_refusal_is_said_in_plain_words},
             {"a_bad_command_refusal_is_not_understood", t_a_bad_command_refusal_is_not_understood},
             {"an_unknown_reason_is_not_understood", t_an_unknown_reason_is_not_understood},
+            {"a_refusal_for_a_non_owner_says_who_may_change_people", t_a_refusal_for_a_non_owner_says_who_may_change_people},
             {"a_full_refusal_states_the_capacity", t_a_full_refusal_states_the_capacity},
             {"a_refusal_for_an_unknown_person_has_no_person_line", t_a_refusal_for_an_unknown_person_has_no_person_line},
             {"the_largest_person_id_is_refused_as_unknown", t_the_largest_person_id_is_refused_as_unknown},

@@ -11,16 +11,21 @@ static _Alignas(8) unsigned char sent[SENT_BYTES];
 static char rendered[ROWS_TEXT_MAX + 1];
 static venue_people_state shared_state;
 static venue_people_people staged;
+static people_state owner_state;
+static people_owners no_owners;
 static evtest_kit kit;
 
 static const ev_instance shared[] = {
     {.module = &venue_people_module, .state = &shared_state, .state_bytes = sizeof shared_state},
 };
 
-static const ev_instance instances[] = {{.module = &people_view_module}};
+static const ev_instance instances[] = {
+    {.module = &people_module, .state = &owner_state, .state_bytes = sizeof owner_state},
+    {.module = &people_view_module},
+};
 
 static const ev_subsystem subsystem = {.name = "people", .catalog = &people_catalog, .instances = instances,
-                                       .instance_count = 1};
+                                       .instance_count = 2};
 
 uint64_t view_bench_conn(void) {
     return 0x1122334455667788u;
@@ -31,6 +36,7 @@ bool people_view_bench_open(void) {
                             .module = "people.view", .area = area, .area_bytes = sizeof area, .system_number = 1};
     evtest_kit_config extra = {.journal = journal, .journal_bytes = sizeof journal};
     memset(&staged, 0, sizeof staged);
+    memset(&owner_state, 0, sizeof owner_state);
     return evtest_kit_open(&kit, &config, &extra, NULL) == EVTEST_OK;
 }
 
@@ -62,6 +68,23 @@ void view_bench_stored_count(uint32_t count) {
 
 const venue_people_people *view_bench_staged(void) {
     return &staged;
+}
+
+static uint8_t owner_length(const char *email) {
+    uint8_t length = 0;
+    while (length < PEOPLE_EMAIL_MAX && email[length] != 0) length++;
+    return length;
+}
+
+evtest_rc view_bench_owners(uint8_t count, const char *const *emails) {
+    people_owners owners;
+    memset(&owners, 0, sizeof owners);
+    owners.count = count;
+    for (uint32_t index = 0; index < count && index < PEOPLE_OWNERS_MAX; index++) {
+        owners.email_bytes[index] = owner_length(emails[index]);
+        memcpy(owners.email[index], emails[index], owners.email_bytes[index]);
+    }
+    return evtest_kit_preset(&kit, "people.owners", &owners, sizeof owners);
 }
 
 evtest_rc view_bench_publish(void) {
@@ -190,8 +213,8 @@ static void *direct_scratch(ev_out *out, uint32_t *bytes) {
 }
 
 void view_bench_direct(const people_answered *answered, const char *tail, uint32_t tail_bytes, view_bench_book *book) {
-    ev_view_read read = {.state = &staged, .bytes = sizeof staged};
-    ev_view view = {.tail = (const unsigned char *)tail, .tail_bytes = tail_bytes, .reads = &read, .read_count = 1};
+    ev_view_read reads[] = {{.state = &staged, .bytes = sizeof staged}, {.state = &no_owners, .bytes = sizeof no_owners}};
+    ev_view view = {.tail = (const unsigned char *)tail, .tail_bytes = tail_bytes, .reads = reads, .read_count = 2};
     ev_out out = {.reserve = direct_reserve, .commit = direct_commit, .host = book, .scratch = direct_scratch};
     unsigned char payload[PEOPLE_ANSWERED_BYTES];
     ev_head head = {.len = PEOPLE_ANSWERED_BYTES + tail_bytes, .kind = PEOPLE_ANSWERED, .seq = 1, .time_us = 1};

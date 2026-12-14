@@ -26,12 +26,15 @@ lists the libraries `clock`, `call`, `declare` and `caller`, so their entries ha
 | 16 | `PEOPLE_CALLER_KNOWN` 8208 | `caller.known` | library | | |
 | 17 | `PEOPLE_CALLER_GONE` 8209 | `caller.gone` | library | | |
 | 18 | `PEOPLE_CALLER_REFUSED` 8210 | `caller.refused` | library | | |
+| 19 | `PEOPLE_CLOCK_WAKE` 8211 | `clock.wake` | library | | |
+| 20 | `PEOPLE_OWNERS_SEEDED` 8212 | `people.owners_seeded` | internal | 8 (`people_owners_seeded`) | emails: 256 |
 
 The three request entries and `people.answered` start with the 32-byte `call_request` (nine rows, ranges as the
 counter's). Ranges: `person` 1..4,294,967,295 in the requests and in `added`, `named`, `email_set`, `removed`
 (`rejected` and `answered` carry 0 and any value); name and email lengths 0..64 (`named` 1..64); `*_given` and
-`include_removed` 0..1; `rejected` `request` 1..4 (add, update, remove, caller) and `reason` 1..7 (the old codes);
-`answered` `outcome` 1..5 (read, changed, unchanged, refused, bad arguments), `reason` 0..7 (0 is the internal-failure
+`include_removed` 0..1; `rejected` `request` 1..4 (add, update, remove, caller) and `reason` 1..8 (the old codes 1..7 and
+`PEOPLE_REJECT_NOT_OWNER` 8, F531); `answered` `outcome` 1..5 (read, changed, unchanged, refused, bad arguments), `reason`
+0..8 (0 is the internal-failure
 text of a refused outcome), `text_bytes` 0..4,096 (the argument error text, the request's email for an `EMAIL_TAKEN`
 refusal, or the internal-failure text); `seed_next` `next` 0..128 and `done` 0..1. `people.imported_call` takes any
 value (the converter's record, nothing consumes it).
@@ -48,6 +51,37 @@ produced again with `tools/evlock.py write`. `tests/people_wake_test.c` checks b
 `tests/people_before_wake.lock`, this catalog's lock before the wake (`no_listed_kind_moves`,
 `every_listing_lock_is_produced_again`). No module emits or folds the wake yet.
 
+## `people.owners_seeded` (F531)
+
+`people.owners_seeded` (`PEOPLE_OWNERS_SEEDED` 8212, index 20) is appended after `clock.wake`, so no kind listed before it
+moves and no entry's hash changes (the lock gained the entry, its five range lines, the widened `reason` range lines and the
+head of 21). It is internal and consumed: the club root posts it into Venue at start from the credentials key `CLUB_OWNERS`
+(`apps/club/venue`), and `people.people` folds it into the selector `people.owners`.
+
+| Offset | Bytes | Field | Range |
+|---|---|---|---|
+| 0 | 1 | `count` | 0..4 (`PEOPLE_OWNERS_MAX`) |
+| 1 | 1 | `email_1_bytes` (tail part) | 0..64 |
+| 2 | 1 | `email_2_bytes` (tail part) | 0..64 |
+| 3 | 1 | `email_3_bytes` (tail part) | 0..64 |
+| 4 | 1 | `email_4_bytes` (tail part) | 0..64 |
+| 5 | 3 | `reserved` | zero |
+| 8 | sum of the four | tail: the emails concatenated, in order | at most 256 (`PEOPLE_OWNERS_TAIL_MAX`) |
+
+The four lengths are four one-byte members, not a `u8[4]` array: a tail part must be a single scalar (`lib/rt/evcat`,
+`evcat_field_role_rule`), and the catalog's layout check sums the parts against the tail. The rule that the first `count`
+lengths are 3..64 and the others 0 cannot be said in ranges; the fold checks it (`systems/venue/people/people`).
+
+### The widened `reason` is rollback-safe
+
+`reason` of `people.rejected` and `people.answered` now reaches 8. No fold reads it: the only fold of `people.rejected` in the
+tree is `venue_people_people_on_rejected` (`systems/venue/shared/venue_people`), which counts the record in `n_rejected` and
+ignores every field; `people.answered` has no fold at all, only the handler of `people.view`, which renders the reason at
+answer time. A stored record is checked for layout only (ruling T1), so an older binary replaying a log that holds reason 8
+folds exactly the same state, and `people_owners_fold_test` (`a_rejection_of_reason_eight_folds_as_reason_one_does`) pins
+that the folded `venue.people` is the same for reason 1 and reason 8. The new kind itself is unknown to an older binary and
+consumed by nothing there.
+
 ## Files
 
 | File | Content |
@@ -60,4 +94,4 @@ produced again with `tools/evlock.py write`. `tests/people_wake_test.c` checks b
 | `tests/people_rows_test.c`, `tests/people_call_rows_test.c` | every row against its struct, borders, tails |
 | `tests/people_payload_test.c`, `tests/people_call_payload_test.c` | every range at its edge and one past, lengths, reserved bytes |
 | `tests/people_table_test.c` | the tool rows against the golden file and `declare_table_check` |
-| `tests/people_values_fuzz.c` | layout and value check of every own entry against a model in standard C |
+| `tests/people_values_fuzz.c` | layout and value check of every own entry (`people.owners_seeded` included) against a model in standard C; repeatable run: `setarch -R <people_values_fuzz__bin> -seed=1 -runs=200000 -reload=0` |
