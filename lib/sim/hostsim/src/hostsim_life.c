@@ -262,23 +262,24 @@ bool hostsim_asked(const hostsim *sim) {
     return sim != NULL && sim->config.root != NULL && sim->config.root->clock_mode == DRVCLOCK_ASKED;
 }
 
-static bool asked_next(hostsim *sim) {
+static bool asked_next(hostsim *sim, uint64_t until) {
     const drvclock *clock_driver = &sim->memory.clock;
     uint64_t now = hostsim_now_of(sim);
     uint64_t at;
     if (clock_driver->config.mode != DRVCLOCK_ASKED || !clock_asked(clock_driver, now)) return false;
     at = clock_driver->origin_ms + ((uint64_t)clock_second(clock_driver, now) + 1u) * DRVCLOCK_SECOND_MS;
+    if (at >= until) return false;
     if (at > now) simclock_advance(&sim->clock, at - now);
     return true;
 }
 
-static int32_t settle_turns(hostsim *sim, bool chase) {
+static int32_t settle_turns(hostsim *sim, uint64_t until) {
     hostsim_watch watch = {0, 0};
     uint64_t began;
     int32_t code;
     began = hostsim_now_of(sim);
     code = sim->running ? HOSTSIM_RUNNING : sim->code;
-    while (code == HOSTSIM_RUNNING && (!hostsim_calm(sim) || (chase && asked_next(sim)))) {
+    while (code == HOSTSIM_RUNNING && (!hostsim_calm(sim) || asked_next(sim, until))) {
         if (hostsim_now_of(sim) - began >= HOSTSIM_QUIESCE_MOST_MS) return HOSTSIM_NOT_QUIET;
         code = hostsim_turn(sim);
         if (code == HOSTSIM_RUNNING && stuck(sim, &watch)) return HOSTSIM_STUCK;
@@ -286,20 +287,24 @@ static int32_t settle_turns(hostsim *sim, bool chase) {
     return code;
 }
 
-static int32_t settle_with(hostsim *sim, bool chase) {
+static int32_t settle_with(hostsim *sim, uint64_t until) {
     int32_t code;
     if (sim == NULL) return ROOT_EXIT_FAILED;
     if (sim->memory.clock.config.mode != DRVCLOCK_ASKED) return hostsim_quiesce(sim);
     sim->settling = true;
-    code = settle_turns(sim, chase);
+    code = settle_turns(sim, until);
     sim->settling = false;
     return code;
 }
 
 int32_t hostsim_settle(hostsim *sim) {
-    return settle_with(sim, true);
+    return settle_with(sim, UINT64_MAX);
 }
 
 int32_t hostsim_settle_calm(hostsim *sim) {
-    return settle_with(sim, false);
+    return settle_with(sim, 0);
+}
+
+int32_t hostsim_settle_until(hostsim *sim, uint64_t until_ms) {
+    return settle_with(sim, until_ms);
 }

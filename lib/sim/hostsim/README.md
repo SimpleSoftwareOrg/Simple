@@ -26,6 +26,7 @@ one through the real `root_run`, and compares the event file byte for byte and t
 | `hostsim_quiesce` | turns until nothing moves (below); `HOSTSIM_NOT_QUIET` after 600 s of simulated time |
 | `hostsim_settle` | the quiescence of an asked clock (below); `hostsim_quiesce` in dense mode |
 | `hostsim_settle_calm` | `hostsim_settle` that ends when the host is calm, leaving clock dues for later (below) |
+| `hostsim_settle_until(sim, until_ms)` | `hostsim_settle` that moves the clock to no owed second at or after `until_ms` (monotonic): a host calm there with seconds still owed has settled (below) |
 | `hostsim_second`, `hostsim_clock_gap` | the clock's whole second; the first module need the asked clock does not cover (below) |
 | `hostsim_stop` | a signal: the next turn exits 0 through the root's exit path |
 | `hostsim_crash` | the process dies: no exit path; its open connections are dropped, clients waiting at the listener are refused, the lock is free |
@@ -78,7 +79,13 @@ the host is calm a client wait with nothing scripted does not move time; while i
 idle, a held issuer input) the wait moves time as a real host would, so a held tick goes in at its next second
 (ruling CT2). A wake two seconds or more away ends it. `hostsim_settle_calm` is the same settle without moving the clock to a
 second due: it ends as soon as the host is calm, so a wake one second away is left for later (ruling CU2: a scripted
-crash that follows a call lands before the call's push leaves); in dense mode it is `hostsim_quiesce` too. In dense
+crash that follows a call lands before the call's push leaves); in dense mode it is `hostsim_quiesce` too.
+`hostsim_settle_until` chases owed seconds only while the next one is before `until_ms`: a steady backlog (a module that
+owes work a second at a time for longer than the 600 s bound, such as Money's payment-request raises on a large file)
+leaves the host calm with seconds still owed at the bound, which is settled, where `hostsim_settle` gives
+`HOSTSIM_NOT_QUIET`; a host that is not calm is still bounded by the 600 s. `hostsim_settle_calm` is
+`hostsim_settle_until` at 0, `hostsim_settle` at the end of time. `hostsim_asked_test` proves both on a backlog of 700
+owed seconds: `hostsim_settle` is not quiet, two `hostsim_settle_until` 600 s apart drain it. In dense
 mode it is `hostsim_quiesce`. `hostsim_second` is the clock's whole second now. `hostsim_clock_gap` takes one
 `clockwake_probe` per module (`lib/mod/clock/catalog/clockwake.h`) and, in asked mode only, reports the first
 instance whose need is not covered: a need of `seconds` is covered when its binding (same system, the scope of its

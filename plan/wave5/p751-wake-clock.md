@@ -3,6 +3,10 @@
 ## P751 summary (cutover notes)
 
 P751 switched the parity runner to the asked clock, which answers outside calls inline. Trial: 846/850 targets.
+The asked-clock switch of clubd (`clock_mode = DRVCLOCK_ASKED` in `apps/club/clubd/clubd_root.c`) is live since
+d8d04a32; it landed as 2fd6b931 under a WIP message. The dense-clock removal waits for 2026-12-21 or later.
+A steady backlog (a module owed work a second at a time, such as Money's payment-request raises on a large file) is
+left owed past the runner's bounds rather than failing them: `hostsim_settle_until` (lead ruling, 2026-12-15).
 Differences are accepted only by written entries in these classes:
 - end settle: a stamp moved forward to the step's settle end;
 - boot lead: a stamp, or now a formatted local minute, the new run wrote inside its start rest, moved back by exactly the boot lead;
