@@ -69,6 +69,7 @@ const dump_new_row dump_new_rows[] = {
     {"recipes.sold", DUMP_NEW_NEW_ONLY, NULL, NULL, "trade", "//systems/trade/recipes/recipes_sold:recipes_sold_test"},
     {"supply.book", DUMP_NEW_NEW_ONLY, NULL, NULL, "trade", "//systems/trade/supply/supply_keep:supply_keep_test"},
     {"knowhow.tally", DUMP_NEW_NEW_ONLY, NULL, NULL, "house", "//systems/house/knowhow/knowhow_tally:knowhow_tally_test"},
+    {"mix.backfill", DUMP_NEW_NEW_ONLY, NULL, NULL, "trade", "//systems/trade/mix/mix_backfill:mix_backfill_book_test"},
 };
 
 const size_t dump_new_row_count = sizeof dump_new_rows / sizeof dump_new_rows[0];
