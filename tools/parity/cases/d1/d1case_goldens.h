@@ -6,5 +6,6 @@
 #include "lib/base/core/str.h"
 
 bool d1case_golden_of(const char *name, core_str_t *golden);
+bool d1case_new_golden_of(const char *name, core_str_t *golden);
 
 #endif

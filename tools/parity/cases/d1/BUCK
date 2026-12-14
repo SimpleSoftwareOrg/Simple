@@ -72,6 +72,8 @@ c_embed(name = "golden_push_update", src = "data/golden/push_update.old", symbol
 c_embed(name = "golden_want_restart", src = "data/golden/want_restart.old", symbol = "d1case_golden_want_restart", max_bytes = 16777216)
 c_embed(name = "golden_website_change", src = "data/golden/website_change.old", symbol = "d1case_golden_website_change", max_bytes = 16777216)
 c_embed(name = "golden_website_missing", src = "data/golden/website_missing.old", symbol = "d1case_golden_website_missing", max_bytes = 16777216)
+c_embed(name = "golden_new_pull_cold", src = "data/golden/pull_cold.new", symbol = "d1case_golden_new_pull_cold", max_bytes = 16777216)
+c_embed(name = "golden_new_website_missing", src = "data/golden/website_missing.new", symbol = "d1case_golden_new_website_missing", max_bytes = 16777216)
 
 c_library(
     name = "cases",
@@ -160,6 +162,8 @@ c_library(
         ":golden_want_restart",
         ":golden_website_change",
         ":golden_website_missing",
+        ":golden_new_pull_cold",
+        ":golden_new_website_missing",
     ],
     exported_deps = ["//lib/base/core:core"],
 )
