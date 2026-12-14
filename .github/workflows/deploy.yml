@@ -35,8 +35,8 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           DEPLOY_KEY: ${{ secrets.CLUBD_DEPLOY_KEY }}
-          DEPLOY_KNOWN_HOSTS: ${{ vars.CLUBD_KNOWN_HOSTS }}
-          DEPLOY_HOST: ${{ vars.CLUBD_DEPLOY_HOST }}
+          DEPLOY_KNOWN_HOSTS: ${{ secrets.CLUBD_KNOWN_HOSTS }}
+          DEPLOY_HOST: ${{ secrets.CLUBD_DEPLOY_HOST }}
           DEPLOY_PORT: ${{ vars.CLUBD_DEPLOY_PORT }}
           DEPLOY_USER: ${{ vars.CLUBD_DEPLOY_USER }}
         run: .github/ci/deploy.sh "$RUNNER_TEMP/clubd" "$COMMIT"
