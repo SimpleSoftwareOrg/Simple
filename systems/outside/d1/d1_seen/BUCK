@@ -12,7 +12,6 @@ c_library(
         "//systems/outside/foreign:foreign",
         "//systems/outside/shared/outside_venue:outside_venue",
         "//systems/venue/calendar/catalog:catalog",
-        "//systems/venue/reservations/catalog:catalog",
     ],
     visibility = ["PUBLIC"],
 )

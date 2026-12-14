@@ -11,7 +11,6 @@ bool d1_seen_same(const d1_seen_view *seen, const d1_seen_span *span, uint64_t d
     if (!open_for(seen, span)) return false;
     row = d1_seen_find(seen->rows, span->family, span->before);
     if (row == NULL || row->digest != digest || !d1_seen_held(seen->venue, span->family, span->before)) return false;
-    if (span->family == D1_SEEN_RESV) return true;
     return d1_seen_inside(seen->rows, span) == 0 && d1_seen_held_inside(seen->venue, span) == 0;
 }
 

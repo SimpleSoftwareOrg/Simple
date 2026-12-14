@@ -7,17 +7,18 @@
 
 #include "lib/rt/evdecl/evdecl.h"
 #include "systems/outside/d1/catalog/d1_catalog.h"
+#include "systems/venue/calendar/catalog/calendar_catalog.h"
 #include "systems/outside/shared/outside_venue/outside_venue.h"
 
 enum {
     D1_SEEN_CAP = 768,
     D1_SEEN_FULL_EVERY_S = 3600,
-    D1_SEEN_GONE_PER_GAP = 8,
+    D1_SEEN_GONE_PER_GAP = CALENDAR_GAP_REMOVES_MAX,
     D1_SEEN_COPIES_MAX = 8,
-    D1_SEEN_FAMILIES = 4
+    D1_SEEN_FAMILIES = 3
 };
 
-enum { D1_SEEN_NONE, D1_SEEN_EVENT, D1_SEEN_SERIES, D1_SEEN_RESV };
+enum { D1_SEEN_NONE, D1_SEEN_EVENT, D1_SEEN_SERIES };
 
 typedef struct d1_seen_row {
     uint8_t ident[D1_ID_BYTES];
@@ -32,7 +33,6 @@ typedef struct d1_seen_rows {
     uint32_t count;
     uint8_t full[D1_SEEN_FAMILIES];
     uint8_t overflow;
-    uint8_t reserved[3];
     d1_seen_row rows[D1_SEEN_CAP];
 } d1_seen_rows;
 
@@ -52,7 +52,7 @@ typedef struct d1_seen_view {
 } d1_seen_view;
 
 _Static_assert(sizeof(d1_seen_row) == 32, "a seen row is 32 bytes");
-_Static_assert(sizeof(d1_seen_rows) == 80 + 32 * D1_SEEN_CAP, "the selector d1.seen is 24,656 bytes");
+_Static_assert(sizeof(d1_seen_rows) == 56 + 32 * D1_SEEN_CAP, "the selector d1.seen is 24,632 bytes");
 
 extern const ev_module d1_seen_module;
 extern const uint64_t d1_seen_start;

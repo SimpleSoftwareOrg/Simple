@@ -4,13 +4,8 @@
 
 static const int64_t us_per_s = 1000000;
 
-static bool listing_starts(uint16_t operation, const uint8_t arg[OUTCALL_ARG_BYTES]) {
+static bool listing_starts(const uint8_t arg[OUTCALL_ARG_BYTES]) {
     d1_arg_page page;
-    d1_arg_changed changed;
-    if (operation == D1_OP_RESV_CHANGED) {
-        memcpy(&changed, arg, sizeof changed);
-        return changed.page == 0;
-    }
     memcpy(&page, arg, sizeof page);
     return page.page == 0;
 }
@@ -23,9 +18,10 @@ static bool full_due(int64_t full_at_us, int64_t now_us) {
 void d1_seen_rows_on_go(d1_seen_rows *seen, const ev_head *head, const outcall_go *event) {
     uint8_t family = d1_seen_family_of(event->operation);
     if (family == D1_SEEN_NONE) return;
-    if (listing_starts(event->operation, event->arg)) {
+    if (listing_starts(event->arg)) {
         seen->full[family] = seen->overflow != 0 || full_due(seen->full_at_us[family], head->time_us);
         if (seen->full[family] != 0) seen->full_at_us[family] = head->time_us;
+        if (seen->full[family] != 0) seen->overflow = 0;
     }
     seen->full_go[family] = seen->full[family] != 0 ? head->seq : 0;
 }

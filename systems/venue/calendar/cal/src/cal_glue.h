@@ -10,7 +10,7 @@
 #include "systems/venue/calendar/cal/cal.h"
 #include "systems/venue/shared/venue_calendar/venue_calendar.h"
 
-enum { CAL_ID_BYTES = 16, CAL_REMOVES_MAX = 8, CAL_NO_PROBLEM = 0 };
+enum { CAL_ID_BYTES = 16, CAL_REMOVES_MAX = CALENDAR_GAP_REMOVES_MAX, CAL_NO_PROBLEM = 0 };
 
 const venue_calendar_calendar *cal_read_calendar(const ev_view *view);
 

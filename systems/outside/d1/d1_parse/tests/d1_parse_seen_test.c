@@ -192,18 +192,23 @@ static void t_the_first_pull_an_hour_later_puts_every_row_venue_refused(ctest_t 
     CHECK_EQ_U64(test, gaps(), 6);
 }
 
-static void t_series_and_reservations_skip_unchanged_rows_too(ctest_t *test) {
+static void t_series_skip_unchanged_rows_too(ctest_t *test) {
     listing list = run_of(1, 4);
     CHECK(test, settled(D1_OP_SERIES, &list));
     CHECK_EQ_U64(test, pull(D1_OP_SERIES, &list), OUTCALL_OUTCOME_OK);
     CHECK_EQ_U64(test, bench_count(OUTSIDE_FOREIGN_CALENDAR_PUT_SERIES), 0);
     CHECK_EQ_U64(test, bench_count(OUTSIDE_FOREIGN_CALENDAR_DROP_SERIES_GAP), 1);
+}
+
+static void t_a_refused_reservation_text_is_put_again_at_the_next_listing(ctest_t *test) {
+    listing list = run_of(1, 4);
     CHECK(test, settled(D1_OP_RESV_ALL, &list));
     CHECK_EQ_U64(test, pull(D1_OP_RESV_ALL, &list), OUTCALL_OUTCOME_OK);
-    CHECK_EQ_U64(test, bench_count(OUTSIDE_FOREIGN_RESERVATIONS_PUT), 0);
-    list.changed = 2;
+    CHECK_EQ_U64(test, bench_count(OUTSIDE_FOREIGN_RESERVATIONS_PUT), 4);
+    d1_parse_bench_later(HOUR_S);
     CHECK_EQ_U64(test, pull(D1_OP_RESV_ALL, &list), OUTCALL_OUTCOME_OK);
-    CHECK_EQ_U64(test, bench_count(OUTSIDE_FOREIGN_RESERVATIONS_PUT), 1);
+    CHECK_EQ_U64(test, bench_count(OUTSIDE_FOREIGN_RESERVATIONS_PUT), 4);
+    CHECK_EQ_U64(test, d1_parse_bench_seen()->count, 0);
 }
 
 static void t_a_new_event_venue_refused_is_put_again_at_the_next_pull(ctest_t *test) {
@@ -297,7 +302,9 @@ CTEST_SUITE("d1_parse_seen",
             {"a_restart_or_a_pull_again_puts_every_row", t_a_restart_or_a_pull_again_puts_every_row},
             {"the_first_pull_an_hour_later_puts_every_row_venue_refused",
              t_the_first_pull_an_hour_later_puts_every_row_venue_refused},
-            {"series_and_reservations_skip_unchanged_rows_too", t_series_and_reservations_skip_unchanged_rows_too},
+            {"series_skip_unchanged_rows_too", t_series_skip_unchanged_rows_too},
+            {"a_refused_reservation_text_is_put_again_at_the_next_listing",
+             t_a_refused_reservation_text_is_put_again_at_the_next_listing},
             {"a_new_event_venue_refused_is_put_again_at_the_next_pull",
              t_a_new_event_venue_refused_is_put_again_at_the_next_pull},
             {"a_wide_venue_gap_after_a_restart_is_put_until_venue_drops_it",

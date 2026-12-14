@@ -70,7 +70,6 @@ static void t_the_same_row_twice_puts_the_same_bytes(ctest_t *test) {
     CHECK(test, d1_parse_bench_open());
     rows[0] = fx_resv_row(fx_quoted(fx_resv_one));
     CHECK_EQ_U64(test, parse_all(fx_answer(rows, 1), &done), OUTCALL_OUTCOME_OK);
-    CHECK(test, d1_parse_bench_restart());
     CHECK_EQ_U64(test, parse_all(fx_answer(rows, 1), &done), OUTCALL_OUTCOME_OK);
     CHECK(test, d1_parse_bench_is(0, &(bench_expect){OUTSIDE_FOREIGN_RESERVATIONS_PUT, sizeof core, &core, fx_text(default_texts)}));
 }
@@ -118,7 +117,6 @@ static void t_a_language_that_is_not_two_letters_reads_as_none(ctest_t *test) {
     for (size_t place = 0; place < LANGS; place++) {
         rows[0] = fx_resv_row(fx_quoted(fx_resv_one));
         rows[0].value[FX_COL_LANG] = langs[place];
-        CHECK(test, d1_parse_bench_restart());
         CHECK_EQ_U64(test, parse_all(fx_answer(rows, 1), &done), OUTCALL_OUTCOME_OK);
         CHECK_EQ_MEM(test, first_put().lang, 2, "\0\0", 2);
     }

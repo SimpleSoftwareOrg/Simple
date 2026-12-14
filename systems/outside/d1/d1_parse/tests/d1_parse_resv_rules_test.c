@@ -96,7 +96,6 @@ static void t_a_changed_row_with_a_broken_key_or_id_breaks_the_page(ctest_t *tes
         rows[0] = fx_changed_row(fx_quoted(fx_resv_one), key_json);
         rows[1] = fx_changed_row(fx_quoted(fx_resv_two), keys[place]);
         rows[2] = fx_changed_row(fx_quoted(fx_resv_two), key_json);
-        CHECK(test, d1_parse_bench_restart());
         CHECK_EQ_U64(test, parse_op(D1_OP_RESV_CHANGED, fx_answer(rows, 3), raw), OUTCALL_OUTCOME_BAD_ANSWER);
         CHECK_EQ_MEM(test, raw, sizeof raw, zero, sizeof zero);
         CHECK_EQ_U64(test, bench_count(OUTSIDE_FOREIGN_RESERVATIONS_PUT), 1);

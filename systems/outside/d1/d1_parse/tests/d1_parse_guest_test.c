@@ -76,7 +76,6 @@ static void t_no_done_byte_holds_guest_text_from_a_pull(ctest_t *test) {
     rows[0] = fx_changed_row(fx_quoted(fx_resv_one), "\"2027-01-14T09:07:00.250\"");
     rows[1] = fx_changed_row(fx_quoted(fx_resv_two), "\"2027-01-14T09:08:00.250\"");
     for (size_t place = 0; place < 2; place++) {
-        CHECK(test, d1_parse_bench_restart());
         CHECK_EQ_U64(test, d1_parse_bench_call(operations[place], arg, BENCH_HTTP_OK, fx_answer(rows, 2)), OUTCALL_OUTCOME_OK);
         CHECK(test, !result_holds_guest_text());
         CHECK_EQ_U64(test, bench_count(OUTSIDE_FOREIGN_RESERVATIONS_PUT), 2);

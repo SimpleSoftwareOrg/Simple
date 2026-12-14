@@ -139,9 +139,6 @@ static void t_a_row_is_the_same_only_with_its_digest_and_an_empty_gap(ctest_t *t
     ident_of(3, after);
     CHECK(test, !d1_seen_same(&view, &span, digest));
     CHECK_EQ_U64(test, d1_seen_copies(&view, &span), 1);
-    span.family = D1_SEEN_RESV;
-    CHECK(test, !d1_seen_same(&view, &span, digest));
-    span.family = D1_SEEN_EVENT;
     ident_of(4, after);
     loose.full[D1_SEEN_EVENT] = 1;
     CHECK(test, !d1_seen_same(&view, &span, digest));
@@ -168,30 +165,18 @@ static void t_a_row_is_the_same_only_while_venue_holds_it_and_no_gap(ctest_t *te
     CHECK(test, !d1_seen_same(&view, &span, digest));
 }
 
-static void t_a_reservation_is_the_same_whatever_lies_before_it(ctest_t *test) {
-    ev_head head = {.time_us = 1};
-    reservations_core core;
-    reservations_cancelled cancelled;
-    d1_seen_span span = {D1_SEEN_RESV, NULL, core.reservation};
-    uint64_t digest;
+static void t_reservation_listings_are_never_tracked(ctest_t *test) {
+    ev_head head = {.time_us = 1, .seq = 7};
+    outcall_go all = go_of(D1_OP_RESV_ALL, 0);
+    outcall_go changed = go_of(D1_OP_RESV_CHANGED, 0);
     memset(&loose, 0, sizeof loose);
-    memset(&core, 0, sizeof core);
-    memset(&cancelled, 0, sizeof cancelled);
-    ident_of(9, core.reservation);
-    memcpy(cancelled.reservation, core.reservation, D1_ID_BYTES);
-    d1_seen_rows_on_put(&loose, &head, &core, none);
-    d1_seen_rows_on_put_cancelled(&loose, &head, &cancelled);
-    digest = d1_seen_mix(d1_seen_mix(d1_seen_start, &core, sizeof core), &cancelled, sizeof cancelled);
-    events(1, 3);
-    memset(&venue, 0, sizeof venue);
-    CHECK(test, !d1_seen_same(&view, &span, digest));
-    venue.reservations.records[7].flags = OUTSIDE_VENUE_RECORD_USED;
-    memcpy(venue.reservations.records[7].core.reservation, core.reservation, D1_ID_BYTES);
-    CHECK(test, d1_seen_same(&view, &span, digest));
-    d1_seen_rows_on_drop(&loose, &head, &(reservations_removal){.reservation = {0}});
-    CHECK_EQ_U64(test, loose.count, 4);
-    d1_seen_forget(&loose, D1_SEEN_RESV, core.reservation);
-    CHECK_EQ_U64(test, loose.count, 3);
+    CHECK_EQ_U64(test, d1_seen_family_of(D1_OP_RESV_ALL), D1_SEEN_NONE);
+    CHECK_EQ_U64(test, d1_seen_family_of(D1_OP_RESV_CHANGED), D1_SEEN_NONE);
+    CHECK_EQ_U64(test, d1_seen_family_of(D1_OP_CHECK), D1_SEEN_NONE);
+    d1_seen_rows_on_go(&loose, &head, &all);
+    d1_seen_rows_on_go(&loose, &head, &changed);
+    CHECK_EQ_U64(test, loose.full[D1_SEEN_EVENT] + loose.full[D1_SEEN_SERIES], 0);
+    CHECK_EQ_U64(test, loose.full_go[D1_SEEN_EVENT] + loose.full_go[D1_SEEN_SERIES], 0);
 }
 
 static void t_copies_cover_what_venue_holds_inside_8_at_a_time_8_most(ctest_t *test) {
@@ -301,6 +286,20 @@ static void t_a_full_table_overflows_and_a_start_or_pull_again_forgets_it(ctest_
     CHECK_EQ_U64(test, loose.count, 0);
 }
 
+static void t_a_full_listing_clears_an_overflow(ctest_t *test) {
+    ev_head head = {.time_us = 1};
+    outcall_go events_go = go_of(D1_OP_EVENTS, 0);
+    memset(&loose, 0, sizeof loose);
+    events(1, D1_SEEN_CAP + 1u);
+    loose.full_at_us[D1_SEEN_EVENT] = 1;
+    CHECK_EQ_U64(test, loose.overflow, 1);
+    d1_seen_rows_on_go(&loose, &head, &events_go);
+    CHECK_EQ_U64(test, loose.full[D1_SEEN_EVENT], 1);
+    CHECK_EQ_U64(test, loose.overflow, 0);
+    d1_seen_rows_on_go(&loose, &head, &events_go);
+    CHECK_EQ_U64(test, loose.full[D1_SEEN_EVENT], 0);
+}
+
 static void t_any_change_to_one_byte_of_a_put_changes_its_digest(ctest_t *test) {
     calendar_put_event put = event_of(7);
     unsigned char copy[sizeof put];
@@ -323,7 +322,7 @@ CTEST_SUITE("d1_seen",
             {"a_row_is_the_same_only_with_its_digest_and_an_empty_gap", t_a_row_is_the_same_only_with_its_digest_and_an_empty_gap},
             {"a_row_is_the_same_only_while_venue_holds_it_and_no_gap",
              t_a_row_is_the_same_only_while_venue_holds_it_and_no_gap},
-            {"a_reservation_is_the_same_whatever_lies_before_it", t_a_reservation_is_the_same_whatever_lies_before_it},
+            {"reservation_listings_are_never_tracked", t_reservation_listings_are_never_tracked},
             {"copies_cover_what_venue_holds_inside_8_at_a_time_8_most",
              t_copies_cover_what_venue_holds_inside_8_at_a_time_8_most},
             {"a_failed_page_of_a_full_listing_makes_the_next_one_full",
@@ -333,4 +332,5 @@ CTEST_SUITE("d1_seen",
             {"each_listing_is_full_first_and_again_an_hour_later", t_each_listing_is_full_first_and_again_an_hour_later},
             {"a_full_table_overflows_and_a_start_or_pull_again_forgets_it",
              t_a_full_table_overflows_and_a_start_or_pull_again_forgets_it},
+            {"a_full_listing_clears_an_overflow", t_a_full_listing_clears_an_overflow},
             {"any_change_to_one_byte_of_a_put_changes_its_digest", t_any_change_to_one_byte_of_a_put_changes_its_digest})

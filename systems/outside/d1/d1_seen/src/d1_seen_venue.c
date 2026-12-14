@@ -7,10 +7,6 @@ static const uint8_t *venue_ident(const outside_venue_venue *venue, uint8_t fami
         return venue->calendar.events[slot].core.event_id;
     }
     if (family == D1_SEEN_SERIES && slot < OUTSIDE_VENUE_SERIES_CAP) return venue->calendar.series[slot].series_id;
-    if (family == D1_SEEN_RESV && slot < OUTSIDE_VENUE_RECORDS_CAP &&
-        (venue->reservations.records[slot].flags & OUTSIDE_VENUE_RECORD_USED) != 0) {
-        return venue->reservations.records[slot].core.reservation;
-    }
     return NULL;
 }
 
@@ -28,7 +24,7 @@ static bool inside(const d1_seen_span *span, const uint8_t *ident) {
 
 bool d1_seen_held(const outside_venue_venue *venue, uint8_t family, const uint8_t ident[D1_ID_BYTES]) {
     if (venue == NULL || ident == NULL || zero_ident(ident)) return false;
-    for (uint32_t slot = 0; slot < OUTSIDE_VENUE_RECORDS_CAP; slot++) {
+    for (uint32_t slot = 0; slot < OUTSIDE_VENUE_EVENTS_CAP; slot++) {
         const uint8_t *held = venue_ident(venue, family, slot);
         if (held != NULL && memcmp(held, ident, D1_ID_BYTES) == 0) return true;
     }
@@ -37,7 +33,7 @@ bool d1_seen_held(const outside_venue_venue *venue, uint8_t family, const uint8_
 
 uint32_t d1_seen_held_inside(const outside_venue_venue *venue, const d1_seen_span *span) {
     uint32_t count = 0;
-    if (venue == NULL || span->family == D1_SEEN_RESV) return 0;
+    if (venue == NULL) return 0;
     for (uint32_t slot = 0; slot < OUTSIDE_VENUE_EVENTS_CAP; slot++) {
         const uint8_t *held = venue_ident(venue, span->family, slot);
         if (held != NULL && !zero_ident(held) && inside(span, held)) count++;
