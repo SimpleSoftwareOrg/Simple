@@ -1,0 +1,5 @@
+{
+  "caps": {"linux": 60, "macos": 20},
+  "pools": {"prod": {"linux": 37}, "pr": {"linux": 20}},
+  "replace_pending": ["ci.yml#cache"]
+}
