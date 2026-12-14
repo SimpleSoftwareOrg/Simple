@@ -107,6 +107,9 @@ def under(path, root):
 
 
 HELPERS = frozenset()
+SHARED_HELPERS = frozenset()
+SHARED_REFUSALS = {}
+IMPURE_ROOTS = ("lib/rt", "lib/drv", "lib/edge", "lib/mod", "lib/view")
 
 
 def system_place(parts):
@@ -115,6 +118,8 @@ def system_place(parts):
         return Place("helper", system, parts[2])
     if len(parts) == 3 and parts[2] in ("foreign", "system"):
         return Place(parts[2], system, None)
+    if len(parts) == 4 and parts[2] == "shared" and "/".join(parts) in SHARED_HELPERS:
+        return Place("shared-helper", system, "shared")
     if len(parts) == 4 and parts[2] == "shared":
         return Place("shared", system, "shared")
     if len(parts) == 4 and parts[2] not in ("foreign", "system"):
@@ -299,6 +304,60 @@ def is_helper(root, package):
     return True
 
 
+GLUE_NAME = re.compile(r"\w*_glue(?:_\w+)?\.c")
+
+
+def shared_shape_refusal(root, package):
+    """Ruling BU1a, the shape half: why systems/<system>/shared/<name> is no pure shared helper (a glue file in src/,
+    a catalog directory or a *.lock file anywhere in the package, an ev_module named in its own sources), or None."""
+    source = os.path.join(root, package, "src")
+    if any(GLUE_NAME.fullmatch(name) for name in (os.listdir(source) if os.path.isdir(source) else [])):
+        return "it has a glue file in src/"
+    for directory, subdirectories, files in os.walk(os.path.join(root, package), onerror=evlock.walk_error):
+        subdirectories.sort()
+        if "catalog" in subdirectories or any(name.endswith(".lock") for name in files):
+            return "it holds a catalog or a .lock file"
+    for path in module_sources(root, package):
+        text = evlock.ascii_text(evlock.read_bytes(os.path.join(root, path)), path)
+        if EV_MODULE_WORD.search(COMMENT_OR_LITERAL.sub(" ", text)):
+            return "it names ev_module"
+    return None
+
+
+def pure_dep(dep, system, helpers, scopes):
+    """A dependency a pure shared helper may have: a lib/ library a module may use outside the runtime, driver, edge,
+    generic-module and view tiers, or another pure shared helper of the same system."""
+    if dep.startswith("lib/"):
+        return allowed_by(dep, scopes.lists["module_may_use"]) and not any(under(dep, top) for top in IMPURE_ROOTS)
+    return dep in helpers and dep.split("/")[1] == system
+
+
+def impure_dep(package, targets, helpers, scopes):
+    """The first dependency of a product target (not a test, not a test kit) a pure shared helper may not have."""
+    for target in targets:
+        for label, dep in ([] if is_test(target) else target.deps):
+            if dep != package and (dep is None or not pure_dep(dep, package.split("/")[1], helpers, scopes)):
+                return label
+    return None
+
+
+def shared_helpers(root, found, targets, scopes):
+    """Ruling BU1a: the pure shared helpers, found by removing candidates until every remaining one depends only on
+    pure lib/ libraries and on remaining helpers of its own system. Also the reason each other shared package is not
+    one."""
+    refusals = {package: shared_shape_refusal(root, package) for package in found
+                if re.fullmatch(rf"systems/{WORD}/shared/{WORD}", package)}
+    helpers = {package for package, reason in refusals.items() if reason is None}
+    while True:
+        impure = {package: impure_dep(package, targets[package], helpers, scopes) for package in sorted(helpers)}
+        impure = {package: label for package, label in impure.items() if label is not None}
+        if not impure:
+            break
+        helpers -= set(impure)
+        refusals.update({package: f"it depends on {label}" for package, label in impure.items()})
+    return frozenset(helpers), {package: reason for package, reason in refusals.items() if package not in helpers}
+
+
 def packages(root, scopes):
     """Packages under the roots of section 7.4, and the number of legacy packages left unchecked."""
     found, legacy = [], 0
@@ -336,7 +395,7 @@ def library_rule(target, place, dep, scopes):
     """module-reaches-host and library-reaches-outside: the lists bound direct deps (section 7.4)."""
     if place.kind in LIBRARY_KINDS:
         return kind_rule(target, place, dep, scopes)
-    if place.kind not in MODULE_KINDS | CATALOG_KINDS or not dep.startswith("lib/"):
+    if place.kind not in MODULE_KINDS | CATALOG_KINDS | {"shared-helper"} or not dep.startswith("lib/"):
         return None
     lists = scopes.lists["module_may_use"] + (scopes.lists["test_may_use"] if is_test(target) else [])
     if allowed_by(dep, lists):
@@ -365,6 +424,13 @@ def test_rule(place, other, shown):
 def outside_helper_rule(target, dep, other):
     if other.kind == "helper" and not is_test(target):
         return "helper-used-outside", f"'{dep}' is a helper of {other.system}/{other.subsystem}, used outside its subsystem"
+    return shared_helper_rule(target, dep, other)
+
+
+def shared_helper_rule(target, dep, other):
+    """Ruling BU1a: a pure shared helper serves the packages of its own system only."""
+    if other.kind == "shared-helper" and not is_test(target):
+        return "shared-helper-used-outside", f"'{dep}' is a shared helper of system {other.system}, used outside it"
     return None
 
 
@@ -378,11 +444,14 @@ def system_rule(target, place, dep, scopes):
     shown = system_name(scopes, other.system)
     if other.kind == "helper" and not is_test(target) and (place.system, place.subsystem) != (other.system, other.subsystem):
         return "helper-used-outside", f"'{dep}' is a helper of {other.system}/{other.subsystem}, used outside its subsystem"
+    if other.system != place.system and shared_helper_rule(target, dep, other):
+        return shared_helper_rule(target, dep, other)
     if place.kind == "helper" and not is_test(target) and other.kind in ("module", "catalog", "foreign", "system"):
         return "helper-depends-on-module", f"'{dep}' is a {other.kind}, not a lib/ library or a shared module"
-    if place.kind in ("module", "shared", "helper") and is_test(target):
+    if place.kind in ("module", "shared", "helper", "shared-helper") and is_test(target):
         return test_rule(place, other, shown)
-    if place.kind in ("module", "shared", "catalog", "foreign", "system", "helper") and other.system != place.system:
+    if place.kind in ("module", "shared", "catalog", "foreign", "system", "helper", "shared-helper") and \
+            other.system != place.system:
         if other.kind not in ("catalog", "foreign"):
             return "crosses-system", f"'{dep}' is a {other.kind} of system '{shown}'"
         return None
@@ -788,7 +857,9 @@ def glue_paths(root, package):
                 for name in names if name.endswith("_glue.c") and name != f"{module}_glue.c"]
     members, family = family_findings(package, module, names)
     if f"{module}_glue.c" not in names:
-        findings.append(Finding("glue-shape", package, f"module has no src/{module}_glue.c"))
+        refusal = SHARED_REFUSALS.get(package)
+        findings.append(Finding("glue-shape", package, f"module has no src/{module}_glue.c" +
+                                (f", and is no pure shared helper (ruling BU1a): {refusal}" if refusal else "")))
         return None, [], findings + family
     return f"{package}/src/{module}_glue.c", members, findings + family
 
@@ -864,12 +935,12 @@ def package_findings(context, package, targets):
 
 
 def application_modules(application, found):
-    """The module, shared and generic packages one application links: its systems' and those of lib/mod."""
+    """The module, shared, shared-helper and generic packages one application links: its systems' and lib/mod's."""
     modules = []
     for package in found:
         place = place_of(package)
         owned = any(under(package, system) for system in application.systems) or package.startswith("lib/mod/")
-        if place.kind in MODULE_KINDS and owned:
+        if place.kind in MODULE_KINDS | {"shared-helper"} and owned:
             modules.append(package)
     return modules
 
@@ -897,11 +968,12 @@ def application_findings(root, scopes, targets, notes):
 
 
 def run(root):
-    global HELPERS
+    global HELPERS, SHARED_HELPERS, SHARED_REFUSALS
     scopes = load_scopes(root)
     found, legacy = packages(root, scopes)
     HELPERS = frozenset(package for package in found if is_helper(root, package))
     targets = {package: parse_buck(root, package) for package in found}
+    SHARED_HELPERS, SHARED_REFUSALS = shared_helpers(root, found, targets, scopes)
     context, notes = Context(root, scopes), []
     findings = [finding for package in found for finding in package_findings(context, package, targets[package]) +
                 size_findings(context, package)]

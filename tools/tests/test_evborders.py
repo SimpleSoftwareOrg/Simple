@@ -386,6 +386,87 @@ class Helper(unittest.TestCase):
         self.assertEqual(helper_findings(edits), [])
 
 
+TEXTKIT = "systems/demo_tally/shared/textkit"
+TEXTKIT_DEPS = 'deps = ["//lib/base/core:core", "//lib/ds/textfind:textfind"]'
+TEXTKIT_BUCK = ('load("@gate//rules:c.bzl", "c_library", "c_test")\n\nc_library(\n    name = "textkit",\n'
+                '    srcs = glob(["src/*.c"]),\n    headers = ["textkit.h"],\n    ' + TEXTKIT_DEPS + ',\n'
+                '    visibility = ["PUBLIC"],\n)\n\nc_test(\n    name = "textkit_test",\n'
+                '    srcs = ["tests/textkit_test.c"],\n    deps = [":textkit", "//lib/rt/evtest:evtest"],\n)\n')
+TEXTKIT_FILES = [("write", f"{TEXTKIT}/BUCK", TEXTKIT_BUCK), ("write", f"{TEXTKIT}/textkit.h", "int textkit_find(void);\n"),
+                 ("write", f"{TEXTKIT}/src/textkit.c", "int textkit_find(void) {\n    return 1;\n}\n"),
+                 ("write", f"{TEXTKIT}/tests/textkit_test.c", "int main(void) {\n    return 0;\n}\n")]
+TEXTKIT_LABEL = "//systems/demo_tally/shared/textkit:textkit"
+OTHER_HELPER = "systems/demo_tally/other/joiner"
+OTHER_HELPER_FILES = [("write", f"{OTHER_HELPER}/BUCK", HELPER_BUCK.replace("format", "joiner").replace(
+                          '"//lib/base/core:core"', f'"//lib/base/core:core", "{TEXTKIT_LABEL}"')),
+                      ("write", f"{OTHER_HELPER}/joiner.h", "int joiner_line(void);\n"),
+                      ("write", f"{OTHER_HELPER}/src/joiner.c", "int joiner_line(void) {\n    return 1;\n}\n")]
+USERS = [counter_dep(TEXTKIT_LABEL)] + OTHER_HELPER_FILES
+
+
+def textkit_dep(label):
+    return edit(f"{TEXTKIT}/BUCK", TEXTKIT_DEPS, TEXTKIT_DEPS[:-1] + f', "{label}"]')
+
+
+def textkit_findings(edits):
+    with tree(TEXTKIT_FILES + edits) as built:
+        return evborders.run(built.root)[0]
+
+
+class SharedHelper(unittest.TestCase):
+
+    def test_a_glueless_shared_package_on_pure_libraries_serves_two_subsystems_of_its_system(self):
+        with tree(TEXTKIT_FILES + USERS) as built:
+            self.assertEqual(evborders.run(built.root)[0], [])
+            self.assertEqual(evborders.place_of(TEXTKIT).kind, "shared-helper")
+            self.assertEqual(evborders.place_of(OTHER_HELPER).kind, "helper")
+
+    def test_a_dependency_on_a_runtime_or_event_package_keeps_it_a_module_without_glue(self):
+        for label, more in (("//lib/rt/evhost:evhost", {"module-reaches-host"}), ("//lib/rt/evdecl:evdecl", set()),
+                            ("//lib/mod/roll:roll", {"module-reaches-host"}), ("//lib/mod/roll/catalog:catalog", set()),
+                            ("//lib/view/rows:rows", set()), ("//lib/drv/loop:loop", {"module-reaches-host"}),
+                            ("//systems/demo_tally/counts/counter:counter", set()),
+                            ("//systems/demo_tally/counts/catalog:catalog", set()),
+                            ("//systems/demo_tally/foreign:foreign", set())):
+            with self.subTest(label=label):
+                findings = textkit_findings(USERS + [textkit_dep(label)])
+                self.assertEqual(names(findings), {"glue-shape"} | more, findings)
+                shape = [finding.detail for finding in findings if finding.name == "glue-shape"]
+                self.assertEqual(shape, [f"module has no src/textkit_glue.c, and is no pure shared helper (ruling "
+                                         f"BU1a): it depends on {label}"])
+
+    def test_a_catalog_or_a_lock_in_the_package_keeps_it_a_module_without_glue(self):
+        for path in (f"{TEXTKIT}/catalog/textkit_catalog.c", f"{TEXTKIT}/textkit.lock", f"{TEXTKIT}/tests/old.lock"):
+            with self.subTest(path=path):
+                findings = textkit_findings(USERS + [("write", path, "int x;\n")])
+                self.assertEqual(names(findings), {"glue-shape"}, findings)
+                self.assertIn("it holds a catalog or a .lock file", findings[0].detail)
+
+    def test_a_shared_helper_used_from_another_system_or_the_application_is_shared_helper_used_outside(self):
+        for edit_ in (add_dep(DESK_BUCK, DESK_DEPS, TEXTKIT_LABEL), add_dep(APP_BUCK, APP_DEPS, TEXTKIT_LABEL)):
+            with self.subTest(edit=edit_[1]):
+                findings = textkit_findings([edit_])
+                self.assertEqual(names(findings), {"shared-helper-used-outside"}, findings)
+
+    def test_a_shared_helper_may_use_a_pure_shared_helper_of_its_system_and_not_an_impure_one(self):
+        textmore = "systems/demo_tally/shared/textmore"
+        more = [("write", f"{textmore}/BUCK", STRAY_BUCK.replace("deps = []", f'deps = ["{TEXTKIT_LABEL}"]')),
+                ("write", f"{textmore}/stray.c", "int textmore;\n")]
+        self.assertEqual(textkit_findings(more), [])
+        findings = textkit_findings(more + [textkit_dep("//lib/rt/evdecl:evdecl")])
+        self.assertEqual(sorted(finding.where for finding in findings),
+                         [TEXTKIT, textmore], findings)
+        self.assertEqual(names(findings), {"glue-shape"})
+
+    def test_a_shared_package_neither_module_with_glue_nor_pure_helper_is_glue_shape(self):
+        findings = textkit_findings([("write", f"{TEXTKIT}/src/textkit_glue_2.c", "#include <stddef.h>\n")])
+        self.assertIn("glue-shape", names(findings), findings)
+        self.assertIn("it has a glue file in src/", " ".join(finding.detail for finding in findings))
+        descriptor = "const ev_module textkit_module = {0};\n"
+        findings = textkit_findings([("write", f"{TEXTKIT}/src/textkit_module.c", descriptor)])
+        self.assertIn("glue-shape", names(findings), findings)
+
+
 class BasenameTwice(unittest.TestCase):
 
     def test_two_modules_with_one_name_are_refused(self):
