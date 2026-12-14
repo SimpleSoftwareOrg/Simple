@@ -322,7 +322,8 @@ jobs:
           if-no-files-found: ignore
 
   release:
-    if: github.event_name != 'pull_request'
+    needs: promote
+    if: ${{ !cancelled() && github.event_name != 'pull_request' && needs.promote.outputs.found != 'true' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     permissions:
@@ -377,7 +378,8 @@ jobs:
           if-no-files-found: error
 
   release-twin:
-    if: github.event_name != 'pull_request'
+    needs: promote
+    if: ${{ !cancelled() && github.event_name != 'pull_request' && needs.promote.outputs.found != 'true' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     env:
@@ -404,6 +406,7 @@ jobs:
 
   reproducible:
     needs: [release, release-twin]
+    if: ${{ !cancelled() && needs.release.result == 'success' && needs.release-twin.result == 'success' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
@@ -619,9 +622,96 @@ jobs:
             and .value.result == "skipped" | not))' <<< "$NEEDS")"
           .github/ci/green.sh "$RUNNER_TEMP/report" .github/ci/quarantine.txt "$NEEDS"
 
-  deploy:
+  promote:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    needs: [ci-green, release, release-twin, reproducible]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      actions: read
+      id-token: write
+      attestations: write
+    outputs:
+      found: ${{ steps.fetch.outputs.found }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: .github/ci
+      - name: Standard free runner
+        env:
+          PRIVATE: ${{ github.event.repository.private }}
+        run: .github/ci/guard.sh
+      - name: The clubd that the merge queue built, twinned and attested for this commit
+        id: fetch
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: .github/ci/promote.sh "$RUNNER_TEMP/clubd" "$GITHUB_SHA" >> "$GITHUB_OUTPUT"
+      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        if: steps.fetch.outputs.found == 'true'
+        id: attest
+        with:
+          subject-path: ${{ runner.temp }}/clubd/clubd
+      - name: The provenance of main goes with the binary (the VM accepts refs/heads/main only)
+        if: steps.fetch.outputs.found == 'true'
+        env:
+          BUNDLE: ${{ steps.attest.outputs.bundle-path }}
+        run: |
+          [ "$(jq -s length "$BUNDLE")" = 1 ]
+          cp "$BUNDLE" "$RUNNER_TEMP/clubd/clubd.sigstore.json"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: steps.fetch.outputs.found == 'true'
+        with:
+          name: clubd-main
+          path: |
+            ${{ runner.temp }}/clubd/clubd
+            ${{ runner.temp }}/clubd/clubd.sha256
+            ${{ runner.temp }}/clubd/clubd.sigstore.json
+          retention-days: 90
+          if-no-files-found: error
+
+  deploy:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.promote.outputs.found == 'true'
+    needs: promote
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    environment: production
+    concurrency:
+      group: production
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      actions: read
+      issues: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: .github/ci
+      - name: Standard free runner
+        env:
+          PRIVATE: ${{ github.event.repository.private }}
+        run: .github/ci/guard.sh
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: clubd-main
+          path: ${{ runner.temp }}/clubd
+      - name: Deploy the merge queue's clubd, attested for main, to production (forced command on the VM)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DEPLOY_KEY: ${{ secrets.CLUBD_DEPLOY_KEY }}
+          DEPLOY_KNOWN_HOSTS: ${{ secrets.CLUBD_KNOWN_HOSTS }}
+          DEPLOY_HOST: ${{ secrets.CLUBD_DEPLOY_HOST }}
+          DEPLOY_PORT: ${{ vars.CLUBD_DEPLOY_PORT }}
+          DEPLOY_USER: ${{ vars.CLUBD_DEPLOY_USER }}
+          MERGED_AT: '@${{ github.event.repository.pushed_at }}'
+        run: .github/ci/deploy.sh "$RUNNER_TEMP/clubd" "$GITHUB_SHA"
+
+  deploy-fallback:
+    if: >-
+      ${{ !cancelled() && github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.promote.outputs.found != 'true'
+      && needs.ci-green.result == 'success' && needs.reproducible.result == 'success' }}
+    needs: [promote, ci-green, release, release-twin, reproducible]
     runs-on: ubuntu-24.04
     timeout-minutes: 90
     environment: production
@@ -645,7 +735,7 @@ jobs:
         with:
           name: clubd
           path: ${{ runner.temp }}/clubd
-      - name: Deploy this run's attested clubd to production (forced command on the VM)
+      - name: Deploy this run's own clubd (no merge group built it) to production (forced command on the VM)
         env:
           GH_TOKEN: ${{ github.token }}
           DEPLOY_KEY: ${{ secrets.CLUBD_DEPLOY_KEY }}
@@ -653,5 +743,5 @@ jobs:
           DEPLOY_HOST: ${{ secrets.CLUBD_DEPLOY_HOST }}
           DEPLOY_PORT: ${{ vars.CLUBD_DEPLOY_PORT }}
           DEPLOY_USER: ${{ vars.CLUBD_DEPLOY_USER }}
-          MERGED_AT: ${{ github.event.head_commit.timestamp }}
+          MERGED_AT: '@${{ github.event.repository.pushed_at }}'
         run: .github/ci/deploy.sh "$RUNNER_TEMP/clubd" "$GITHUB_SHA"

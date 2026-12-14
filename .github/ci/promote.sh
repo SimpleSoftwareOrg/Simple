@@ -1,0 +1,41 @@
+#!/usr/bin/env bash
+# .github/ci/promote.sh DIR SHA: the clubd that main's merge queue built and attested for SHA, into DIR (clubd, clubd.sha256,
+# clubd.sigstore.json), for a push of SHA to main to deploy without building again. The merge group's run of ci.yml for SHA must have
+# passed `ci green` and `reproducible`; the binary must match its clubd.sha256 and the merge group's provenance bundle must verify for
+# this repository, ci.yml, the queue's branch (refs/heads/gh-readonly-queue/main/...), SHA and a hosted runner. Prints found=true when it
+# did all that, found=false when there is no such run or artifact (the push then builds clubd itself); fails when a run is there but
+# something does not verify. GH_TOKEN with actions: read.
+set -euo pipefail
+dir="$1" sha="$2"
+repo="${GITHUB_REPOSITORY:-SimpleSoftwareOrg/Simple}"
+[[ "$sha" =~ ^[0-9a-f]{40}$ ]] || { echo "promote: '$sha' is not a commit" >&2; exit 1; }
+runs="repos/$repo/actions/workflows/ci.yml/runs?event=merge_group&head_sha=$sha&per_page=20"
+read -r id branch < <(gh api "$runs" \
+  --jq '[.workflow_runs[] | select(.head_branch | startswith("gh-readonly-queue/main/"))][0] | "\(.id // "") \(.head_branch // "")"' \
+  ) || true
+if [ -z "${id:-}" ]; then
+  echo "promote: no merge group run of $sha: the push builds clubd itself" >&2
+  echo found=false
+  exit 0
+fi
+green="$(gh api "repos/$repo/actions/runs/$id/jobs?per_page=100" --paginate \
+  --jq '.jobs[] | select(.name == "ci green" or .name == "reproducible") | select(.conclusion == "success") | .name' | sort -u | wc -l)"
+[ "$green" = 2 ] || { echo "promote: merge group run $id of $sha has no green 'ci green' and 'reproducible'" >&2; exit 1; }
+rm -rf "$dir" && mkdir -p "$dir"
+if ! gh run download "$id" -R "$repo" -n clubd -D "$dir" > /dev/null 2>&1; then
+  echo "promote: merge group run $id has no artifact clubd: the push builds clubd itself" >&2
+  echo found=false
+  exit 0
+fi
+for file in clubd clubd.sha256 clubd.sigstore.json; do
+  [ -s "$dir/$file" ] || { echo "promote: no $file in run $id's artifact" >&2; exit 1; }
+done
+want="$(cut -d' ' -f1 "$dir/clubd.sha256")"
+[ "$(sha256sum "$dir/clubd" | cut -d' ' -f1)" = "$want" ] || { echo "promote: clubd does not match its sha256" >&2; exit 1; }
+gh attestation verify "$dir/clubd" --bundle "$dir/clubd.sigstore.json" --repo "$repo" \
+  --signer-workflow "$repo/.github/workflows/ci.yml" --source-ref "refs/heads/$branch" --source-digest "$sha" \
+  --deny-self-hosted-runners > /dev/null || { echo "promote: the merge group's provenance does not verify" >&2; exit 1; }
+rm -f "$dir/clubd.sigstore.json"
+chmod 755 "$dir/clubd"
+echo "promote: clubd $want of merge group run $id ($branch), provenance verified" >&2
+echo found=true
