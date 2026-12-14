@@ -87,7 +87,7 @@ const ev_entry staff_contracts_contract_set_entry = {
     .fields = staff_contract_fields, .field_count = sizeof staff_contract_fields / sizeof staff_contract_fields[0]};
 
 const ev_entry staff_contracts_role_set_entry = {
-    .name = "staff.contracts_role_set", .border = EV_INTERNAL, .use = EV_CONSUMED, .fixed_bytes = sizeof(staff_role),
+    .name = "staff.contracts_role_set", .border = EV_EXTERNAL, .use = EV_CONSUMED, .fixed_bytes = sizeof(staff_role),
     .fields = staff_role_fields, .field_count = sizeof staff_role_fields / sizeof staff_role_fields[0]};
 
 const ev_entry staff_contracts_approved_entry = {

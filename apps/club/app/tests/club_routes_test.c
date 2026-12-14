@@ -2,6 +2,7 @@
 #include <stdint.h>
 
 #include "apps/club/app/club_app.h"
+#include "apps/club/app/club_house.h"
 #include "apps/club/app/club_trade.h"
 #include "apps/club/app/tests/club_bench.h"
 #include "ctest/ctest.h"
@@ -197,6 +198,25 @@ static const club_wanted wanted_routes[CLUB_ROUTES] = {
     {CLUB_TRADE, MIX_CALL_REPLY, CLUB_FRONT, MCP_CALL_REPLY, &call_reply_entry},
     {CLUB_TRADE, MIX_DECLARE_ROW, CLUB_FRONT, MCP_DECLARE_ROW, &declare_row_entry},
     {CLUB_OUTSIDE, OUTSIDE_FOREIGN_MIX_PUT_RECEIPT_LINES, CLUB_TRADE, MIX_PUT_RECEIPT_LINES, &mix_put_receipt_lines_entry},
+    {CLUB_FRONT, MCP_CALL_REQUEST_6, CLUB_HOUSE, HOUSE_FOREIGN_CALL_REQUEST_6, &call_request_6_entry},
+    {CLUB_FRONT, MCP_ENDPOINTS_VERDICT, CLUB_HOUSE, HOUSE_FOREIGN_ENDPOINTS_VERDICT, &endpoints_verdict_entry},
+    {CLUB_FRONT, NOTIFY_OPENED, CLUB_HOUSE, HOUSE_FOREIGN_NOTIFY_OPENED, &notify_opened_entry},
+    {CLUB_FRONT, NOTIFY_REJECTED, CLUB_HOUSE, HOUSE_FOREIGN_NOTIFY_REJECTED, &notify_rejected_entry},
+    {CLUB_VENUE, PEOPLE_ADDED, CLUB_HOUSE, HOUSE_FOREIGN_PEOPLE_ADDED, &people_added_entry},
+    {CLUB_VENUE, PEOPLE_NAMED, CLUB_HOUSE, HOUSE_FOREIGN_PEOPLE_NAMED, &people_named_entry},
+    {CLUB_VENUE, PEOPLE_EMAIL_SET, CLUB_HOUSE, HOUSE_FOREIGN_PEOPLE_EMAIL_SET, &people_email_set_entry},
+    {CLUB_VENUE, PEOPLE_REMOVED, CLUB_HOUSE, HOUSE_FOREIGN_PEOPLE_REMOVED, &people_removed_entry},
+    {CLUB_VENUE, PEOPLE_OWNERS_SEEDED, CLUB_HOUSE, HOUSE_FOREIGN_PEOPLE_OWNERS_SEEDED, &people_owners_seeded_entry},
+    {CLUB_VENUE, CALENDAR_EVENT_SET, CLUB_HOUSE, HOUSE_FOREIGN_CALENDAR_EVENT_SET, &calendar_event_set_entry},
+    {CLUB_VENUE, CALENDAR_EVENT_NAMED, CLUB_HOUSE, HOUSE_FOREIGN_CALENDAR_EVENT_NAMED, &calendar_event_named_entry},
+    {CLUB_VENUE, CALENDAR_EVENT_SLUGGED, CLUB_HOUSE, HOUSE_FOREIGN_CALENDAR_EVENT_SLUGGED, &calendar_event_slugged_entry},
+    {CLUB_VENUE, CALENDAR_EVENT_REMOVED, CLUB_HOUSE, HOUSE_FOREIGN_CALENDAR_EVENT_REMOVED, &calendar_event_removed_entry},
+    {CLUB_VENUE, CALENDAR_SERIES_SET, CLUB_HOUSE, HOUSE_FOREIGN_CALENDAR_SERIES_SET, &calendar_series_set_entry},
+    {CLUB_VENUE, CALENDAR_EVENT_SERIES_SET, CLUB_HOUSE, HOUSE_FOREIGN_CALENDAR_EVENT_SERIES_SET, &calendar_event_series_set_entry},
+    {CLUB_VENUE, CALENDAR_SERIES_REMOVED, CLUB_HOUSE, HOUSE_FOREIGN_CALENDAR_SERIES_REMOVED, &calendar_series_removed_entry},
+    {CLUB_VENUE, STAFF_CONTRACTS_ROLE_SET, CLUB_HOUSE, HOUSE_FOREIGN_STAFF_CONTRACTS_ROLE_SET, &staff_contracts_role_set_entry},
+    {CLUB_HOUSE, KNOWHOW_CALL_REPLY, CLUB_FRONT, MCP_CALL_REPLY, &call_reply_entry},
+    {CLUB_HOUSE, KNOWHOW_DECLARE_ROW, CLUB_FRONT, MCP_DECLARE_ROW, &declare_row_entry},
 };
 
 static const evwire_finding removed_finding[CLUB_ROUTES] = {
@@ -219,15 +239,18 @@ static const evwire_finding removed_finding[CLUB_ROUTES] = {
     FINE, LINK, LINK, LINK, LINK, LINK, LINK, LINK,
     LINK, LINK, LINK, LINK, LINK, LINK, LINK, LINK,
     LINK, LINK, LINK, LINK, LINK, LINK, HEARD, FINE,
-    LINK,
+    LINK, LINK, LINK, LINK, LINK, LINK, LINK, LINK, LINK,
+    LINK, LINK, LINK, LINK, LINK, LINK, LINK, LINK, LINK,
+    HEARD, FINE,
 };
 
 static const uint16_t pair_routes[CLUB_SYSTEMS][CLUB_SYSTEMS] = {
-    {0, 14, 13, 18, 7},
-    {2, 0, 21, 11, 4},
-    {13, 19, 0, 4, 7},
-    {5, 4, 5, 0, 4},
-    {0, 0, 0, 2, 0},
+    {0, 14, 13, 18, 7, 13},
+    {2, 0, 21, 11, 4, 0},
+    {13, 19, 0, 4, 7, 0},
+    {5, 4, 5, 0, 4, 4},
+    {0, 0, 0, 2, 0, 0},
+    {0, 0, 0, 2, 0, 0},
 };
 
 static void check_route(ctest_t *test, uint16_t index, const club_wanted *want) {
@@ -298,6 +321,7 @@ static void t_each_bound_serve_slot_reaches_its_system(ctest_t *test) {
     CHECK(test, request_routed(MCP_CALL_REQUEST_2, CLUB_MONEY, &call_request_2_entry));
     CHECK(test, request_routed(MCP_CALL_REQUEST_3, CLUB_OUTSIDE, &call_request_3_entry));
     CHECK(test, request_routed(MCP_CALL_REQUEST_5, CLUB_TRADE, &call_request_5_entry));
+    CHECK(test, request_routed(MCP_CALL_REQUEST_6, CLUB_HOUSE, &call_request_6_entry));
     for (uint16_t into = 0; into < CLUB_SYSTEMS; into++) CHECK(test, !request_routed(MCP_CALL_REQUEST_4, into, &call_request_4_entry));
 }
 

@@ -102,12 +102,13 @@ static void t_the_foreign_kinds_are_not_listed_here(ctest_t *test) {
     }
 }
 
-static void t_the_facts_money_copies_are_external(ctest_t *test) {
+static void t_the_routed_facts_are_external(ctest_t *test) {
     CHECK_EQ_I64(test, staff_shifts_position_set_entry.border, EV_EXTERNAL);
     CHECK_EQ_I64(test, staff_shifts_defaults_set_entry.border, EV_EXTERNAL);
     CHECK_EQ_I64(test, staff_shifts_row_set_entry.border, EV_EXTERNAL);
     CHECK_EQ_I64(test, staff_shifts_row_dropped_entry.border, EV_EXTERNAL);
     CHECK_EQ_I64(test, staff_shifts_event_frozen_entry.border, EV_EXTERNAL);
+    CHECK_EQ_I64(test, staff_contracts_role_set_entry.border, EV_EXTERNAL);
 }
 
 static void t_every_other_entry_stays_inside(ctest_t *test) {
@@ -115,7 +116,7 @@ static void t_every_other_entry_stays_inside(ctest_t *test) {
     for (size_t index = 0; index < STAFF_OWN_ENTRY_COUNT; index++) {
         if (own_entries[index]->border == EV_EXTERNAL) external++;
     }
-    CHECK_EQ_U64(test, external, 5);
+    CHECK_EQ_U64(test, external, 6);
     CHECK_EQ_I64(test, staff_shifts_note_set_entry.border, EV_INTERNAL);
     CHECK_EQ_I64(test, staff_shifts_rejected_entry.border, EV_INTERNAL);
     CHECK_EQ_I64(test, staff_contracts_planned_set_entry.border, EV_INTERNAL);
@@ -170,7 +171,7 @@ CTEST_SUITE("staff_catalog",
             {"the_own_entries_have_their_names_in_order", t_the_own_entries_have_their_names_in_order},
             {"lists_clock_call_and_declare", t_lists_clock_call_and_declare},
             {"the_foreign_kinds_are_not_listed_here", t_the_foreign_kinds_are_not_listed_here},
-            {"the_facts_money_copies_are_external", t_the_facts_money_copies_are_external},
+            {"the_routed_facts_are_external", t_the_routed_facts_are_external},
             {"every_other_entry_stays_inside", t_every_other_entry_stays_inside},
             {"requests_and_answers_stay_inside", t_requests_and_answers_stay_inside},
             {"every_own_entry_is_consumed", t_every_own_entry_is_consumed},

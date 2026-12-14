@@ -29,7 +29,7 @@ asked (the approver, the caller) is `call.ticket.person`, so no payload carries 
 | 14 | `STAFF_SHIFTS_EVENT_FROZEN` | `staff.shifts_event_frozen` | 48 | none | external |
 | 15 | `STAFF_SHIFTS_REJECTED` | `staff.shifts_rejected` | 32 | none | internal |
 | 16 | `STAFF_CONTRACTS_CONTRACT_SET` | `staff.contracts_contract_set` | 40 | none | internal |
-| 17 | `STAFF_CONTRACTS_ROLE_SET` | `staff.contracts_role_set` | 8 | none | internal |
+| 17 | `STAFF_CONTRACTS_ROLE_SET` | `staff.contracts_role_set` | 8 | none | external (F532: routed to House) |
 | 18 | `STAFF_CONTRACTS_APPROVED` | `staff.contracts_approved` | 32 | none | internal |
 | 19 | `STAFF_CONTRACTS_PLANNED_SET` | `staff.contracts_planned_set` | 8 | 8 schedule rows of 32 bytes | internal |
 | 20 | `STAFF_CONTRACTS_REJECTED` | `staff.contracts_rejected` | 16 | none | internal |
@@ -62,7 +62,9 @@ asked (the approver, the caller) is `call.ticket.person`, so no payload carries 
 
 External: the facts a Money copy needs to answer `shifts_events_between` and `shifts_view` (row, drop, frozen, and the
 positions and defaults that give a row its pay and its default shifts). Port.md 2.2 row 6 names only the first three; the
-view needs the other two, and an entry's border cannot change once locked, so both are external. Everything else is internal.
+view needs the other two, and an entry's border cannot change once locked, so both are external. `staff.contracts_role_set`
+is external since F532, which routes it to House (its know-how required reading is by role); the border is not part of the
+entry's hash, so the lock did not change. Everything else is internal.
 
 ## Ranges (D33)
 

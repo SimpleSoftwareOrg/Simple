@@ -1,0 +1,56 @@
+#include "systems/house/system/house_system.h"
+
+#include "lib/mod/call/call.h"
+#include "lib/mod/clock/catalog/clock_catalog.h"
+#include "lib/mod/declare/declare.h"
+#include "lib/mod/io/catalog/io_catalog.h"
+#include "systems/house/foreign/house_foreign.h"
+#include "systems/house/knowhow/catalog/knowhow_catalog.h"
+#include "systems/house/knowhow/knowhow_status/knowhow_status.h"
+#include "systems/house/knowhow/knowhow_tally/knowhow_tally.h"
+
+static knowhow_tally_state house_knowhow_tally_state;
+static declare_state house_knowhow_declare_state;
+static call_state house_knowhow_call_state;
+
+static const declare_state house_knowhow_declare_initial = {
+    .table = {.tools = knowhow_rows, .tool_count = KNOWHOW_TOOLS},
+    .progress = {.own = {.system = HOUSE_SYSTEM_NUMBER, .slot = HOUSE_KNOWHOW_SLOT}}};
+
+static const ev_instance house_knowhow_instances[HOUSE_KNOWHOW_INSTANCES] = {
+    {.module = &knowhow_tally_module, .state = &house_knowhow_tally_state, .state_bytes = sizeof house_knowhow_tally_state},
+    {.module = &knowhow_status_module},
+    {.module = &declare_module, .state = &house_knowhow_declare_state, .initial = &house_knowhow_declare_initial,
+     .state_bytes = sizeof house_knowhow_declare_state},
+    {.module = &call_6_module, .state = &house_knowhow_call_state, .state_bytes = sizeof house_knowhow_call_state},
+};
+
+static const ev_subsystem house_subsystems[] = {
+    {.name = "knowhow", .catalog = &knowhow_catalog, .instances = house_knowhow_instances,
+     .instance_count = HOUSE_KNOWHOW_INSTANCES},
+};
+
+static const ev_kind_ref house_inputs[] = {
+    {KNOWHOW_CLOCK_TICK, &clock_tick_entry},
+    {KNOWHOW_IO_BLOB_STORED, &io_blob_stored_entry},
+};
+
+static const ev_kind_ref house_outlets[] = {
+    {KNOWHOW_CLOCK_WAKE, &clock_wake_entry},
+    {KNOWHOW_IO_BLOB_PART, &io_blob_part_entry},
+    {KNOWHOW_IO_BLOB_CLOSE, &io_blob_close_entry},
+};
+
+const ev_system house_system = {
+    .name = "house",
+    .subsystems = house_subsystems,
+    .subsystem_count = sizeof house_subsystems / sizeof house_subsystems[0],
+    .foreign = &house_foreign,
+    .inputs = house_inputs,
+    .input_count = sizeof house_inputs / sizeof house_inputs[0],
+    .outlets = house_outlets,
+    .outlet_count = sizeof house_outlets / sizeof house_outlets[0],
+    .step_bytes = HOUSE_STEP_BYTES,
+    .inbox_bytes = HOUSE_INBOX_BYTES,
+    .inbox_inputs = HOUSE_INBOX_INPUTS,
+};

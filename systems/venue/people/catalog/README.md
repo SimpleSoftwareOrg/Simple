@@ -27,7 +27,7 @@ lists the libraries `clock`, `call`, `declare` and `caller`, so their entries ha
 | 17 | `PEOPLE_CALLER_GONE` 8209 | `caller.gone` | library | | |
 | 18 | `PEOPLE_CALLER_REFUSED` 8210 | `caller.refused` | library | | |
 | 19 | `PEOPLE_CLOCK_WAKE` 8211 | `clock.wake` | library | | |
-| 20 | `PEOPLE_OWNERS_SEEDED` 8212 | `people.owners_seeded` | internal | 8 (`people_owners_seeded`) | emails: 256 |
+| 20 | `PEOPLE_OWNERS_SEEDED` 8212 | `people.owners_seeded` | external (F532: routed to House) | 8 (`people_owners_seeded`) | emails: 256 |
 
 The three request entries and `people.answered` start with the 32-byte `call_request` (nine rows, ranges as the
 counter's). Ranges: `person` 1..4,294,967,295 in the requests and in `added`, `named`, `email_set`, `removed`
@@ -55,8 +55,10 @@ produced again with `tools/evlock.py write`. `tests/people_wake_test.c` checks b
 
 `people.owners_seeded` (`PEOPLE_OWNERS_SEEDED` 8212, index 20) is appended after `clock.wake`, so no kind listed before it
 moves and no entry's hash changes (the lock gained the entry, its five range lines, the widened `reason` range lines and the
-head of 21). It is internal and consumed: the club root posts it into Venue at start from the credentials key `CLUB_OWNERS`
-(`apps/club/venue`), and `people.people` folds it into the selector `people.owners`.
+head of 21). It is consumed: the club root posts it into Venue at start from the credentials key `CLUB_OWNERS`
+(`apps/club/venue`), and `people.people` folds it into the selector `people.owners`. F532 made it external (a border is not
+part of the hash, so the lock is unchanged) because the club routes it on to House, whose know-how access checks need the
+owners (R-10).
 
 | Offset | Bytes | Field | Range |
 |---|---|---|---|

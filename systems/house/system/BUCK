@@ -1,0 +1,57 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "system",
+    srcs = ["house_system.c"],
+    headers = ["house_system.h"],
+    deps = [
+        "//lib/mod/call:call",
+        "//lib/mod/clock/catalog:catalog",
+        "//lib/mod/declare:declare",
+        "//lib/mod/io/catalog:catalog",
+        "//systems/house/foreign:foreign",
+        "//systems/house/knowhow/catalog:catalog",
+        "//systems/house/knowhow/knowhow_status:knowhow_status",
+        "//systems/house/knowhow/knowhow_tally:knowhow_tally",
+    ],
+    exported_deps = ["//lib/rt/evdecl:evdecl"],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "bench",
+    srcs = ["tests/house_bench.c", "tests/house_routes.c"],
+    headers = ["tests/house_bench.h"],
+    deps = [
+        "//lib/mod/call/catalog:catalog",
+        "//lib/mod/declare/catalog:catalog",
+        "//systems/front/mcp/catalog:catalog",
+        "//systems/front/notify/catalog:catalog",
+        "//systems/house/foreign:foreign",
+        "//systems/house/knowhow/catalog:catalog",
+        "//systems/venue/calendar/catalog:catalog",
+        "//systems/venue/people/catalog:catalog",
+        "//systems/venue/staff/catalog:catalog",
+    ],
+    exported_deps = [
+        ":system",
+        "//lib/rt/evplan:evplan",
+        "//lib/rt/evwire:evwire",
+    ],
+)
+
+c_test(
+    name = "house_system_test",
+    srcs = ["tests/house_system_test.c"],
+    deps = [
+        ":bench",
+        ":system",
+        "//lib/mod/call:call",
+        "//lib/mod/declare:declare",
+        "//lib/rt/evwire:evwire",
+        "//systems/house/foreign:foreign",
+        "//systems/house/knowhow/catalog:catalog",
+        "//systems/house/knowhow/knowhow_status:knowhow_status",
+        "//systems/house/knowhow/knowhow_tally:knowhow_tally",
+    ],
+)

@@ -228,7 +228,7 @@ const ev_entry people_imported_call_entry = {
     .fields = people_imported_call_fields, .field_count = sizeof people_imported_call_fields / sizeof people_imported_call_fields[0]};
 
 const ev_entry people_owners_seeded_entry = {
-    .name = "people.owners_seeded", .border = EV_INTERNAL, .use = EV_CONSUMED, .fixed_bytes = sizeof(people_owners_seeded),
+    .name = "people.owners_seeded", .border = EV_EXTERNAL, .use = EV_CONSUMED, .fixed_bytes = sizeof(people_owners_seeded),
     .fields = people_owners_seeded_fields,
     .field_count = sizeof people_owners_seeded_fields / sizeof people_owners_seeded_fields[0],
     .tail = EV_TAIL_TEXT, .tail_max_bytes = PEOPLE_OWNERS_TAIL_MAX};

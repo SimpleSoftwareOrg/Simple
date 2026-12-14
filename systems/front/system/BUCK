@@ -143,6 +143,8 @@ c_test(name = "front_plan_test", srcs = ["tests/front_plan_test.c"], deps = _DEP
 
 c_test(name = "front_trade_rows_test", srcs = ["tests/front_trade_rows_test.c"], deps = _DEPS + [":golden"])
 
+c_test(name = "front_house_rows_test", srcs = ["tests/front_house_rows_test.c"], deps = _DEPS + [":golden"])
+
 c_test(name = "front_declaring_test", srcs = ["tests/front_declaring_test.c"], deps = _DEPS + ["//lib/mod/declare:declare"])
 
 c_test(name = "front_serve_test", srcs = ["tests/front_serve_test.c"], deps = _DEPS)
