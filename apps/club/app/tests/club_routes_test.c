@@ -203,6 +203,7 @@ static const club_wanted wanted_routes[CLUB_ROUTES] = {
     {CLUB_TRADE, RECIPES_DECLARE_ROW, CLUB_FRONT, MCP_DECLARE_ROW, &declare_row_entry},
     {CLUB_TRADE, SUPPLY_CALL_REPLY, CLUB_FRONT, MCP_CALL_REPLY, &call_reply_entry},
     {CLUB_TRADE, SUPPLY_DECLARE_ROW, CLUB_FRONT, MCP_DECLARE_ROW, &declare_row_entry},
+    {CLUB_TRADE, MIX_BACKFILL_WANTED, CLUB_OUTSIDE, OUTSIDE_FOREIGN_MIX_BACKFILL_WANTED, &mix_backfill_wanted_entry},
     {CLUB_FRONT, MCP_CALL_REQUEST_6, CLUB_HOUSE, HOUSE_FOREIGN_CALL_REQUEST_6, &call_request_6_entry},
     {CLUB_FRONT, MCP_ENDPOINTS_VERDICT, CLUB_HOUSE, HOUSE_FOREIGN_ENDPOINTS_VERDICT, &endpoints_verdict_entry},
     {CLUB_FRONT, NOTIFY_OPENED, CLUB_HOUSE, HOUSE_FOREIGN_NOTIFY_OPENED, &notify_opened_entry},
@@ -244,7 +245,7 @@ static const evwire_finding removed_finding[CLUB_ROUTES] = {
     FINE, LINK, LINK, LINK, LINK, LINK, LINK, LINK,
     LINK, LINK, LINK, LINK, LINK, LINK, LINK, LINK,
     LINK, LINK, LINK, LINK, LINK, LINK, LINK, HEARD,
-    FINE, LINK, HEARD, FINE, HEARD, FINE, LINK, LINK, LINK, LINK, LINK, LINK, LINK, LINK,
+    FINE, LINK, HEARD, FINE, HEARD, FINE, LINK, LINK, LINK, LINK, LINK, LINK, LINK, LINK, LINK,
     LINK, LINK, LINK, LINK, LINK, LINK, LINK, LINK, LINK,
     HEARD, FINE,
 };
@@ -254,7 +255,7 @@ static const uint16_t pair_routes[CLUB_SYSTEMS][CLUB_SYSTEMS] = {
     {2, 0, 21, 11, 5, 0},
     {13, 19, 0, 4, 7, 0},
     {5, 4, 5, 0, 4, 4},
-    {0, 0, 0, 6, 0, 0},
+    {0, 0, 1, 6, 0, 0},
     {0, 0, 0, 2, 0, 0},
 };
 

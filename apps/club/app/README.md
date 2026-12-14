@@ -174,6 +174,10 @@ regenerated the shape lock on purpose: it adds `system 6 house`, its catalogs `r
 (17), and its 19 routes, and removes nothing. The judge found the old lock `CLUB_SHAPE_STALE`, never `UNSAFE` or `REMOVED`:
 each route from a known kind goes into the new system, and each route from House's kinds starts from kinds an older build does
 not know.
+F515 added the `mix.backfill` module, the `backfill_sales_lines` tool with Front's `backfill` action, the kinds
+`mix.backfill_wanted` and Outside's foreign entry 74, and the route Trade → Outside for it: the plan has 542 kinds, 1,047
+refs, 133 instances and 154 routes; Trade's bound went to 327,832 (the `mix.backfill` handler of `call.asked`: the request
+and a reply); a fresh start with 8 steps a group makes 304 syncs. Crash points, the marks and memory did not move.
 
 F521 added Trade's `recipes` subsystem (slot 2, its own declare and `call_5` instances, its clock tick as a second input).
 Trade's bound went to 526,048 (a second declare instance's rows at start) and its `step_bytes` to 532,480 (130 blocks, the
