@@ -1273,6 +1273,10 @@ builds; every test passes in both modes; the conformance script passes in manage
 (with the idle check changed as decided); parity cases match golden; dumps match golden; `tools/convert` builds
 (it vendors its layouts and the old log reader). After step 8 the binary serves all 15 families.
 
+Old-side paths that READMEs and notes still name after their step (`tools/parity/old`, `tools/dump/old`,
+`systems/club/...`) refer to the tag `wave5-old-final`; the READMEs of the deleting packages say so, the others are
+left as they are.
+
 ## 10. Risk register
 
 | # | Risk | How it would show | What the plan does |
