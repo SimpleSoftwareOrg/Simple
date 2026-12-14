@@ -14,10 +14,28 @@ c_library(
     visibility = ["PUBLIC"],
 )
 
+c_library(
+    name = "status",
+    srcs = ["clubd_status.c", "clubd_status_main.c"],
+    headers = ["clubd_status.h"],
+    deps = [
+        ":root",
+        "//apps/club/app:app",
+        "//systems/outside/shared/outside_status:outside_status",
+    ],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//lib/base/ports:ports",
+        "//lib/io/posix_fs:posix_fs",
+        "//lib/rt/evreplay:evreplay",
+    ],
+    visibility = ["PUBLIC"],
+)
+
 c_binary(
     name = "clubd",
     srcs = ["main.c"],
-    deps = [":root"],
+    deps = [":status"],
 )
 
 c_library(
@@ -48,3 +66,14 @@ c_test(name = "exit_test", srcs = ["tests/exit_test.c"], deps = [":kit"])
 c_test(name = "people_test", srcs = ["tests/people_test.c"], deps = [":kit"])
 
 c_test(name = "main_test", srcs = ["tests/main_test.c"], deps = [":root"])
+
+c_test(
+    name = "status_test",
+    srcs = ["tests/status_test.c"],
+    deps = [
+        ":kit",
+        ":status",
+        "//apps/club/app:app",
+        "//systems/outside/shared/outside_status:outside_status",
+    ],
+)
