@@ -20,7 +20,7 @@ static merge_rule_t rule_of(core_str_t key) {
     static const char *const names[] = {"description", "enum", "minimum", "maximum", "default"};
     static const merge_rule_t rules[] = {MERGE_DESCRIPTION, MERGE_ENUM, MERGE_LOWEST, MERGE_HIGHEST, MERGE_DEFAULT};
     for (size_t index = 0; index < sizeof rules / sizeof rules[0]; index++) {
-        if (core_str_eq(key, mcpi_s(names[index]))) {
+        if (core_str_eq(key, mcpi_cstr(names[index]))) {
             return rules[index];
         }
     }
@@ -28,7 +28,7 @@ static merge_rule_t rule_of(core_str_t key) {
 }
 
 static const json_value_t *property_of(const json_value_t *schema, core_str_t key) {
-    return json_obj_get(json_obj_get(schema, mcpi_s("properties")), key);
+    return json_obj_get(json_obj_get(schema, mcpi_cstr("properties")), key);
 }
 
 static bool used_earlier(const merge_t *merge, size_t action, core_str_t key) {
@@ -122,7 +122,7 @@ static bool shapes_agree(const merge_t *merge) {
 
 static core_str_t description_of(const json_value_t *use) {
     core_str_t text = {NULL, 0};
-    return json_get_str(json_obj_get(use, mcpi_s("description")), &text) ? text : (core_str_t){"", 0};
+    return json_get_str(json_obj_get(use, mcpi_cstr("description")), &text) ? text : (core_str_t){"", 0};
 }
 
 static bool group_seen(const merge_t *merge, size_t action) {
@@ -140,7 +140,7 @@ static void put_separator(core_buf_t *text) {
     if (sofar.len == 0) {
         return;
     }
-    core_buf_put_str(text, mcpi_s(sofar.ptr[sofar.len - 1u] == '.' ? " " : "; "));
+    core_buf_put_str(text, mcpi_cstr(sofar.ptr[sofar.len - 1u] == '.' ? " " : "; "));
 }
 
 static void put_group(const merge_t *merge, size_t action, core_buf_t *text) {
@@ -151,7 +151,7 @@ static void put_group(const merge_t *merge, size_t action, core_buf_t *text) {
         if (merge->uses[member] == NULL || !core_str_eq(description_of(merge->uses[member]), description)) {
             continue;
         }
-        core_buf_put_str(text, mcpi_s(named ? ", " : ""));
+        core_buf_put_str(text, mcpi_cstr(named ? ", " : ""));
         core_buf_put_str(text, merge->family->actions[member].name);
         named = true;
     }
@@ -159,7 +159,7 @@ static void put_group(const merge_t *merge, size_t action, core_buf_t *text) {
         core_buf_put_char(text, '.');
         return;
     }
-    core_buf_put_str(text, mcpi_s(": "));
+    core_buf_put_str(text, mcpi_cstr(": "));
     core_buf_put_str(text, description);
 }
 
@@ -191,9 +191,9 @@ static bool write_description(const merge_t *merge) {
 }
 
 static bool value_seen(const merge_t *merge, size_t action, size_t index) {
-    const json_value_t *value = json_at(json_obj_get(merge->uses[action], mcpi_s("enum")), index);
+    const json_value_t *value = json_at(json_obj_get(merge->uses[action], mcpi_cstr("enum")), index);
     for (size_t earlier = 0; earlier <= action; earlier++) {
-        const json_value_t *values = json_obj_get(merge->uses[earlier], mcpi_s("enum"));
+        const json_value_t *values = json_obj_get(merge->uses[earlier], mcpi_cstr("enum"));
         size_t end = earlier == action ? index : json_len(values);
         for (size_t other = 0; merge->uses[earlier] != NULL && other < end; other++) {
             if (same_value(merge, json_at(values, other), value)) {
@@ -215,13 +215,13 @@ static bool every_use_has(const merge_t *merge, core_str_t key, json_type_t type
 }
 
 static bool write_enum(const merge_t *merge) {
-    if (!every_use_has(merge, mcpi_s("enum"), JSON_ARRAY)) {
+    if (!every_use_has(merge, mcpi_cstr("enum"), JSON_ARRAY)) {
         return true;
     }
     mcpi_key(merge->writer, "enum");
     json_w_begin_array(merge->writer);
     for (size_t action = 0; action < merge->family->n_actions; action++) {
-        const json_value_t *values = json_obj_get(merge->uses[action], mcpi_s("enum"));
+        const json_value_t *values = json_obj_get(merge->uses[action], mcpi_cstr("enum"));
         for (size_t index = 0; merge->uses[action] != NULL && index < json_len(values); index++) {
             if (!value_seen(merge, action, index) &&
                 !mcpi_emit_value(merge->writer, merge->frames, json_at(values, index))) {
@@ -298,7 +298,7 @@ static bool write_merged(const merge_t *merge) {
             return false;
         }
     }
-    if (json_obj_get(base, mcpi_s("description")) == NULL && !write_description(merge)) {
+    if (json_obj_get(base, mcpi_cstr("description")) == NULL && !write_description(merge)) {
         return false;
     }
     json_w_end_object(merge->writer);
@@ -317,20 +317,20 @@ static void write_action_property(const merge_t *merge) {
     json_writer_t *writer = merge->writer;
     mcpi_key(writer, "action");
     json_w_begin_object(writer);
-    mcpi_key_str(writer, "type", mcpi_s("string"));
+    mcpi_key_str(writer, "type", mcpi_cstr("string"));
     mcpi_key(writer, "enum");
     json_w_begin_array(writer);
     for (size_t index = 0; index < merge->family->n_actions; index++) {
         json_w_string(writer, merge->family->actions[index].name);
     }
     json_w_end_array(writer);
-    mcpi_key_str(writer, "description", mcpi_s(k_action_description));
+    mcpi_key_str(writer, "description", mcpi_cstr(k_action_description));
     json_w_end_object(writer);
 }
 
 static bool write_properties(merge_t *merge) {
     for (size_t action = 0; action < merge->family->n_actions; action++) {
-        const json_value_t *properties = json_obj_get(merge->schemas[action], mcpi_s("properties"));
+        const json_value_t *properties = json_obj_get(merge->schemas[action], mcpi_cstr("properties"));
         for (size_t index = 0; index < json_len(properties); index++) {
             core_str_t key = json_key_at(properties, index);
             if (!used_earlier(merge, action, key) && !write_property(merge, key)) {
@@ -349,7 +349,7 @@ bool mcpi_family_schema(json_writer_t *writer, core_arena_t *arena, const mcp_fa
         return false;
     }
     json_w_begin_object(writer);
-    mcpi_key_str(writer, "type", mcpi_s("object"));
+    mcpi_key_str(writer, "type", mcpi_cstr("object"));
     mcpi_key(writer, "properties");
     json_w_begin_object(writer);
     write_action_property(&merge);
@@ -359,7 +359,7 @@ bool mcpi_family_schema(json_writer_t *writer, core_arena_t *arena, const mcp_fa
     json_w_end_object(writer);
     mcpi_key(writer, "required");
     json_w_begin_array(writer);
-    json_w_string(writer, mcpi_s("action"));
+    json_w_string(writer, mcpi_cstr("action"));
     json_w_end_array(writer);
     mcpi_key(writer, "additionalProperties");
     json_w_bool(writer, false);

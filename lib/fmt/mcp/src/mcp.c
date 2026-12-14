@@ -94,7 +94,7 @@ static bool answer_internal_error(mcpi_call_t *c, core_buf_t *body, mcp_out_t *o
     if (!json_w_init(c->w, body)) {
         return refuse(body, out);
     }
-    jsonrpc_error(c->w, &c->req.id, MCPI_INTERNAL_ERROR, mcpi_s("Internal error"), NULL, 0);
+    jsonrpc_error(c->w, &c->req.id, MCPI_INTERNAL_ERROR, mcpi_cstr("Internal error"), NULL, 0);
     if (!json_w_done(c->w)) {
         return refuse(body, out);
     }

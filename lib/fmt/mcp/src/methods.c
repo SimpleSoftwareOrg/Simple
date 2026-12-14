@@ -32,10 +32,10 @@ static void write_server_info(json_writer_t *w, const char *key, const mcp_serve
 }
 
 static void write_cache_hints(json_writer_t *w, int64_t ttl_ms) {
-    mcpi_key_str(w, "resultType", mcpi_s("complete"));
+    mcpi_key_str(w, "resultType", mcpi_cstr("complete"));
     mcpi_key(w, "ttlMs");
     json_w_i64(w, ttl_ms);
-    mcpi_key_str(w, "cacheScope", mcpi_s("public"));
+    mcpi_key_str(w, "cacheScope", mcpi_cstr("public"));
 }
 
 void mcpi_initialize(mcpi_call_t *c) {

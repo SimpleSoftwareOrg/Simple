@@ -7,11 +7,11 @@ static const char k_how_to_call[] = "Give action and that action's arguments; ot
 static const char k_required_mark[] = " (required)";
 
 static const json_value_t *properties_of(const json_value_t *schema) {
-    return json_obj_get(schema, mcpi_s("properties"));
+    return json_obj_get(schema, mcpi_cstr("properties"));
 }
 
 static bool is_required(const json_value_t *schema, core_str_t key) {
-    const json_value_t *required = json_obj_get(schema, mcpi_s("required"));
+    const json_value_t *required = json_obj_get(schema, mcpi_cstr("required"));
     for (size_t index = 0; index < json_len(required); index++) {
         core_str_t name = {NULL, 0};
         if (json_get_str(json_at(required, index), &name) && core_str_eq(name, key)) {
@@ -33,29 +33,29 @@ static size_t line_bound(const mcp_action_t *action, const json_value_t *schema)
 static void put_arguments(core_buf_t *text, const json_value_t *schema) {
     const json_value_t *properties = properties_of(schema);
     if (json_len(properties) == 0) {
-        core_buf_put_str(text, mcpi_s(" No arguments."));
+        core_buf_put_str(text, mcpi_cstr(" No arguments."));
         return;
     }
-    core_buf_put_str(text, mcpi_s(" Arguments: "));
+    core_buf_put_str(text, mcpi_cstr(" Arguments: "));
     for (size_t index = 0; index < json_len(properties); index++) {
         core_str_t key = json_key_at(properties, index);
         if (index > 0) {
-            core_buf_put_str(text, mcpi_s(", "));
+            core_buf_put_str(text, mcpi_cstr(", "));
         }
         core_buf_put_str(text, key);
         if (is_required(schema, key)) {
-            core_buf_put_str(text, mcpi_s(k_required_mark));
+            core_buf_put_str(text, mcpi_cstr(k_required_mark));
         }
     }
     core_buf_put_char(text, '.');
 }
 
 static void put_line(core_buf_t *text, const mcp_action_t *action, const json_value_t *schema) {
-    core_buf_put_str(text, mcpi_s("\n- "));
+    core_buf_put_str(text, mcpi_cstr("\n- "));
     core_buf_put_str(text, action->name);
-    core_buf_put_str(text, mcpi_s(" ("));
+    core_buf_put_str(text, mcpi_cstr(" ("));
     core_buf_put_str(text, action->tool);
-    core_buf_put_str(text, mcpi_s("): "));
+    core_buf_put_str(text, mcpi_cstr("): "));
     core_buf_put_str(text, action->summary);
     put_arguments(text, schema);
 }
@@ -74,7 +74,7 @@ bool mcpi_family_description(core_arena_t *arena, const mcp_family_t *family, co
     }
     core_buf_put_str(&buffer, family->summary);
     core_buf_put_char(&buffer, '\n');
-    core_buf_put_str(&buffer, mcpi_s(k_how_to_call));
+    core_buf_put_str(&buffer, mcpi_cstr(k_how_to_call));
     for (size_t index = 0; index < family->n_actions; index++) {
         put_line(&buffer, &family->actions[index], schemas[index]);
     }

@@ -80,8 +80,8 @@ static bool emit_dom(json_writer_t *w, mcpi_frame_t *stack, const json_value_t *
 
 static bool is_object_schema(const json_value_t *root) {
     core_str_t type = {NULL, 0};
-    return json_type(root) == JSON_OBJECT && json_get_str(json_obj_get(root, mcpi_s("type")), &type) &&
-           core_str_eq(type, mcpi_s("object"));
+    return json_type(root) == JSON_OBJECT && json_get_str(json_obj_get(root, mcpi_cstr("type")), &type) &&
+           core_str_eq(type, mcpi_cstr("object"));
 }
 
 bool mcpi_parse_schema(core_arena_t *arena, core_str_t schema, const json_value_t **root) {

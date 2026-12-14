@@ -24,14 +24,14 @@ void mcpi_write_text_result(mcpi_call_t *c, bool is_error) {
     mcpi_key(w, "content");
     json_w_begin_array(w);
     json_w_begin_object(w);
-    mcpi_key_str(w, "type", mcpi_s("text"));
+    mcpi_key_str(w, "type", mcpi_cstr("text"));
     mcpi_key_str(w, "text", core_buf_str(c->text));
     json_w_end_object(w);
     json_w_end_array(w);
     mcpi_key(w, "isError");
     json_w_bool(w, is_error);
     if (c->era == MCPI_MODERN) {
-        mcpi_key_str(w, "resultType", mcpi_s("complete"));
+        mcpi_key_str(w, "resultType", mcpi_cstr("complete"));
     }
     json_w_end_object(w);
     jsonrpc_result_end(w);
@@ -64,8 +64,8 @@ void mcpi_admit_and_run(mcpi_call_t *c, const mcpi_found_t *f, const json_value_
 void mcpi_tools_call(mcpi_call_t *c) {
     core_str_t name = {NULL, 0};
     mcpi_found_t found = {0, 0, NULL, NULL};
-    const json_value_t *args = json_obj_get(c->req.params, mcpi_s("arguments"));
-    if (!json_get_str(json_obj_get(c->req.params, mcpi_s("name")), &name)) {
+    const json_value_t *args = json_obj_get(c->req.params, mcpi_cstr("arguments"));
+    if (!json_get_str(json_obj_get(c->req.params, mcpi_cstr("name")), &name)) {
         mcpi_rpc_error(c, MCPI_INVALID_PARAMS, "Invalid params: name must be a string");
         return;
     }
