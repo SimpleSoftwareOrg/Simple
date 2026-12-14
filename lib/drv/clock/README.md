@@ -19,7 +19,7 @@ root; P724 removes the loop's tick part.
 
 | Call | Does |
 |---|---|
-| `drvclock_init(driver, config)` | copies the bindings, sets the inlet over the driver's 16-byte buffer; false (driver zeroed, every call answers as uninitialised) for a NULL driver or config, a NULL host, a clock port without `now_ms`, a mode other than `DRVCLOCK_DENSE` (0) or `DRVCLOCK_ASKED` (1), more than `DRVCLOCK_BINDINGS` (16) bindings, a NULL table with a count, a system at or past `EV_MAX_SYSTEMS`, a tick kind below `EV_SCOPE_KINDS` (a runtime kind), a wake kind equal to the tick kind or of another scope (another subsystem), two bindings with one (system, tick kind) or one (system, wake kind) |
+| `drvclock_init(driver, config)` | copies the bindings, sets the inlet over the driver's 16-byte buffer; false (driver zeroed, every call answers as uninitialised) for a NULL driver or config, a NULL host, a clock port without `now_ms`, a mode other than `DRVCLOCK_DENSE` (0) or `DRVCLOCK_ASKED` (1), more than `DRVCLOCK_BINDINGS` (32) bindings, a NULL table with a count, a system at or past `EV_MAX_SYSTEMS`, a tick kind below `EV_SCOPE_KINDS` (a runtime kind), a wake kind equal to the tick kind or of another scope (another subsystem), two bindings with one (system, tick kind) or one (system, wake kind) |
 | `drvclock_driver(driver)` | the `drv` `{self, take, idle_ms, turn, busy, inlet}`; `inlet` is the driver's own, for slot 0 (P722) |
 | `drvclock_due(driver, b)` | `due[b]`, 0 for none, an unknown binding or an uninitialised driver |
 | `drvclock_last(driver, b)` | `last[b]`, the `at_s` of its last pushed tick in this process, 0 before the first |
@@ -90,14 +90,14 @@ system without bindings, or with `cause` 0, is taken and does nothing.
 
 ## Memory
 
-`sizeof(drvclock)`: config 48, bindings 16 × 8, states 16 × 16, inlet 32, buffer 16, origin, reading, second,
-front and flags 16: 496 bytes, static, of which **24 bytes per binding** (8 binding + 16 state).
+`sizeof(drvclock)`: config 48, bindings 32 × 8, states 32 × 16, inlet 32, buffer 16, origin, reading, second,
+front and flags 16: 880 bytes, static, of which **24 bytes per binding** (8 binding + 16 state).
 
 ## Limits
 
 | Limit | Value | At the limit | Past it |
 |---|---|---|---|
-| bindings | 16 (`DRVCLOCK_BINDINGS`) | accepted | `drvclock_init` false |
+| bindings | 32 (`DRVCLOCK_BINDINGS`; 16 before the trade and house systems) | accepted | `drvclock_init` false |
 | seconds | `UINT32_MAX` (136 years) | every reading past it is that second | no further tick: `N > last` never holds again (the loop kept ticking with `missed` at `UINT32_MAX`) |
 | `due` | `UINT32_MAX` | wake sums saturate | |
 | held ticks | one per binding; one of them in the front inlet | | |
