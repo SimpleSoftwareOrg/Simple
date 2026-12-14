@@ -1,3 +1,4 @@
+#include <stdio.h>
 #include <string.h>
 
 #include "apps/club/app/club_app.h"
@@ -13,9 +14,10 @@
 enum {
     COMPARED_IN_CLUB = 19,
     DERIVED_IN_CLUB = 11,
-    STARTING_IN_CLUB = 63,
+    STARTING_IN_CLUB = 66,
     NOT_COMPARED_IN_CLUB = 0,
-    SELECTORS_IN_CLUB = 93,
+    NEW_ONLY_IN_CLUB = 2,
+    SELECTORS_IN_CLUB = 98,
     VENUE_SELECTORS = 24,
     FRONT_SELECTORS = 12,
     MONEY_SELECTORS = 32,
@@ -25,7 +27,7 @@ enum {
 };
 
 typedef struct tally {
-    size_t by_class[DUMP_NEW_NOT_COMPARED_YET + 1];
+    size_t by_class[DUMP_NEW_NEW_ONLY + 1];
     size_t seen[64];
     size_t total;
     size_t unknown;
@@ -66,6 +68,7 @@ static void t_every_selector_is_classified(ctest_t *test) {
     CHECK_EQ_U64(test, counts.by_class[DUMP_NEW_DERIVED], DERIVED_IN_CLUB);
     CHECK_EQ_U64(test, counts.by_class[DUMP_NEW_STARTING_EMPTY], STARTING_IN_CLUB);
     CHECK_EQ_U64(test, counts.by_class[DUMP_NEW_NOT_COMPARED_YET], NOT_COMPARED_IN_CLUB);
+    CHECK_EQ_U64(test, counts.by_class[DUMP_NEW_NEW_ONLY], NEW_ONLY_IN_CLUB);
 }
 
 typedef struct venue_tally {
@@ -286,6 +289,41 @@ static void t_an_unbuilt_plan_walks_nothing(ctest_t *test) {
     CHECK(test, !dump_new_walk(NULL, &demo_application, count_selector, &counts));
 }
 
+static const char *const system_names[CLUB_SYSTEMS] = {"venue", "money", "outside", "front", "trade"};
+
+static bool checked_in_its_system(const dump_new_row *row) {
+    char prefix[DUMP_NEW_QUALIFIED_BYTES];
+    int length;
+    if (row->system == NULL || row->checked_by == NULL) return false;
+    length = snprintf(prefix, sizeof prefix, "//systems/%s/", row->system);
+    if (length <= 0 || (size_t)length >= sizeof prefix) return false;
+    return strncmp(row->checked_by, prefix, (size_t)length) == 0 && strchr(row->checked_by, ':') != NULL;
+}
+
+static bool new_only_in_its_system(void *context, const dump_new_selector *selector) {
+    size_t *misplaced = context;
+    const dump_new_row *row = dump_new_row_of(selector->declared->name);
+    if (row == NULL || row->kind != DUMP_NEW_NEW_ONLY) return true;
+    if (selector->system >= CLUB_SYSTEMS || system_names[selector->system] == NULL) (*misplaced)++;
+    else if (strcmp(row->system, system_names[selector->system]) != 0) (*misplaced)++;
+    return true;
+}
+
+static void t_a_new_only_row_names_its_system_and_its_test_target(ctest_t *test) {
+    size_t misplaced = 0;
+    for (size_t row = 0; row < dump_new_row_count; row++) {
+        bool new_only = dump_new_rows[row].kind == DUMP_NEW_NEW_ONLY;
+        CHECK(test, (dump_new_rows[row].system != NULL) == new_only);
+        CHECK(test, (dump_new_rows[row].checked_by != NULL) == new_only);
+        if (new_only) CHECK(test, checked_in_its_system(&dump_new_rows[row]));
+    }
+    CHECK(test, dumpkit_prepare_empty());
+    walk_club();
+    CHECK(test, dump_new_walk(dumpkit_replay(), &club_application, new_only_in_its_system, &misplaced));
+    CHECK_EQ_U64(test, misplaced, 0);
+    CHECK(test, strcmp(dump_new_row_of("mix.book")->system, "trade") == 0);
+}
+
 CTEST_SUITE("dump_new_classes", {"every_selector_is_classified", t_every_selector_is_classified},
             {"every_venue_selector_is_classified_and_has_a_printer", t_every_venue_selector_is_classified_and_has_a_printer},
             {"every_front_selector_is_classified_and_has_a_printer", t_every_front_selector_is_classified_and_has_a_printer},
@@ -300,4 +338,5 @@ CTEST_SUITE("dump_new_classes", {"every_selector_is_classified", t_every_selecto
             {"only_a_row_not_compared_yet_names_the_task_that_compares_it",
              t_only_a_row_not_compared_yet_names_the_task_that_compares_it},
             {"an_unclassified_selector_stops_the_dump", t_an_unclassified_selector_stops_the_dump},
-            {"an_unbuilt_plan_walks_nothing", t_an_unbuilt_plan_walks_nothing})
+            {"an_unbuilt_plan_walks_nothing", t_an_unbuilt_plan_walks_nothing},
+            {"a_new_only_row_names_its_system_and_its_test_target", t_a_new_only_row_names_its_system_and_its_test_target})

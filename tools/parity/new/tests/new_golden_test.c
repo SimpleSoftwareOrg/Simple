@@ -6,11 +6,12 @@
 #include "tools/parity/golden/tools_list.h"
 #include "tools/parity/new/tests/newkit.h"
 
-enum { ARENA_BYTES = 4194304, ENTRY_BYTES = 262144, PRESENT = 15, BODY_AT = 4 };
+enum { ARENA_BYTES = 4194304, ENTRY_BYTES = 262144, LEGACY = 15, PRESENT = 16, BODY_AT = 4 };
 
 static const char *const present_names[PRESENT] = {"calendar", "people", "sync",          "feedback", "money",
                                                    "pos",      "reservations", "shifts", "cash",     "notifications",
-                                                   "bank",     "invoices", "books",  "monthend", "labour"};
+                                                   "bank",     "invoices", "books",  "monthend", "labour",
+                                                   "sales"};
 
 static _Alignas(16) unsigned char golden_room[ARENA_BYTES];
 static _Alignas(16) unsigned char new_room[ARENA_BYTES];
@@ -79,10 +80,10 @@ static void t_the_first_tools_list_after_complete_equals_the_golden(ctest_t *tes
     golden = tools_of((core_str_t){(const char *)golden_tools_list, golden_tools_list_len}, golden_room);
     present = tools_of(last_reply(), new_room);
     CHECK_EQ_U64(test, json_len(present), PRESENT);
-    CHECK_EQ_U64(test, json_len(present), json_len(golden));
+    CHECK_EQ_U64(test, json_len(golden), LEGACY);
     for (size_t index = 0; index < json_len(present) && index < PRESENT; index++) {
         CHECK(test, named(json_at(present, index), present_names[index]));
-        CHECK(test, entry_equals_golden(golden, json_at(present, index), &last));
+        if (index < LEGACY) CHECK(test, entry_equals_golden(golden, json_at(present, index), &last));
     }
 }
 

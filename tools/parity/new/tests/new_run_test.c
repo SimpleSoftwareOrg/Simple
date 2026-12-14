@@ -124,6 +124,7 @@ static void t_the_disk_is_the_push_mark_and_the_file_room(ctest_t *test) {
     CHECK(test, mark > HOSTSIM_DATA_BYTES);
     CHECK_EQ_U64(test, parity_new_disk_bytes(), mark + PARITY_NEW_FILE_ROOM);
     CHECK(test, simfs_storage_bytes(8, parity_new_disk_bytes()) <= PARITY_NEW_KIT_DATA + 65536u);
+    CHECK(test, mark + PARITY_NEW_FILE_ROOM <= PARITY_NEW_BLOB_STORE_BYTES);
 }
 
 static void t_a_start_on_the_club_root_rests_until_front_is_declared(ctest_t *test) {

@@ -15,7 +15,7 @@
 #include "tools/convert/venue/old/old_staff.h"
 #include "tools/convert/venue/tests/venue_resv_kit.h"
 
-enum { NOW = 1767200000, PERSON = 2 };
+enum { NOW = 1767200000, PERSON = 2, TRADE_SYSTEM = 4 };
 
 static const uint16_t STORED[] = {
     OLD_CAL_EVENT_SET,     OLD_CAL_EVENT_NAMED,       OLD_CAL_EVENT_SLUGGED,    OLD_CAL_BRAND_SET,
@@ -110,7 +110,8 @@ typedef struct delivery {
 
 static const delivery DELIVERIES[] = {
     {CLUB_MONEY, &calendar_event_set_entry},   {CLUB_OUTSIDE, &calendar_event_set_entry},
-    {CLUB_MONEY, &calendar_event_named_entry}, {CLUB_OUTSIDE, &calendar_event_named_entry},
+    {TRADE_SYSTEM, &calendar_event_set_entry},   {CLUB_MONEY, &calendar_event_named_entry},
+    {CLUB_OUTSIDE, &calendar_event_named_entry}, {TRADE_SYSTEM, &calendar_event_named_entry},
     {CLUB_FRONT, &people_added_entry},         {CLUB_MONEY, &people_added_entry},
     {CLUB_OUTSIDE, &reservations_set_entry},   {CLUB_OUTSIDE, &reservations_requested_entry},
 };
@@ -132,14 +133,14 @@ static void t_system_numbers_are_the_club_applications(ctest_t *test) {
     CHECK(test, convert_venue_kit_reset());
     log_mixed();
     CHECK_EQ_I64(test, kit_convert(&report), CONVERT_OK);
-    CHECK_EQ_U64(test, report.deliveries, 8);
+    CHECK_EQ_U64(test, report.deliveries, 10);
     count = kit_read();
     CHECK(test, count > 1);
     for (int index = 0; index < count; index++) {
         if (convert_venue_kit_records[index].type == RAWFILE_EVENT) CHECK_EQ_U64(test, convert_venue_kit_records[index].system, 1);
         if (convert_venue_kit_records[index].type == RAWFILE_RECEIVED) check_copy(test, &convert_venue_kit_records[index], copies++);
     }
-    CHECK_EQ_U64(test, copies, 8);
+    CHECK_EQ_U64(test, copies, 10);
     if (count > 1) CHECK_EQ_U64(test, convert_venue_kit_records[count - 1].copy[0], CLUB_SYSTEMS);
 }
 

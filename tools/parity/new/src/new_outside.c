@@ -28,10 +28,18 @@ bool parity_new_outside_blobs(parity_new_runner *runner, void *storage, size_t s
     return true;
 }
 
+static bool mark_fits(uint64_t mark) {
+    return mark != 0 && mark <= PARITY_NEW_BLOB_STORE_BYTES - PARITY_NEW_FILE_ROOM;
+}
+
+bool new_outside_blobs_fit(const parity_new_runner *runner, const root_config *root) {
+    return runner->blobs.storage == NULL || mark_fits(hostsim_push_mark(root));
+}
+
 hostsim_place new_outside_blobs(const parity_new_runner *runner, const root_config *root) {
     hostsim_place place = runner->blobs;
     uint64_t mark = hostsim_push_mark(root);
-    if (place.storage == NULL || mark == 0 || mark > PARITY_NEW_BLOB_STORE_BYTES - PARITY_NEW_FILE_ROOM) {
+    if (place.storage == NULL || !mark_fits(mark)) {
         return (hostsim_place){NULL, 0, 0};
     }
     place.data_bytes = (size_t)mark + PARITY_NEW_FILE_ROOM;
