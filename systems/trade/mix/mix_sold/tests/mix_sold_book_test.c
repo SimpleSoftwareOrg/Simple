@@ -4,8 +4,8 @@
 
 #include "ctest/ctest.h"
 #include "lib/fmt/eutime/eutime.h"
-#include "systems/trade/mix/sold/mix_sold.h"
-#include "systems/trade/mix/sold/src/mix_sold_part.h"
+#include "systems/trade/mix/mix_sold/mix_sold.h"
+#include "systems/trade/mix/mix_sold/src/mix_sold_part.h"
 
 enum { NIGHT = 20462, MICROS = 1000000 };
 

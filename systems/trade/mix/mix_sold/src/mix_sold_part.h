@@ -1,11 +1,11 @@
-#ifndef SYSTEMS_TRADE_MIX_SOLD_SRC_MIX_SOLD_PART_H
-#define SYSTEMS_TRADE_MIX_SOLD_SRC_MIX_SOLD_PART_H
+#ifndef SYSTEMS_TRADE_MIX_MIX_SOLD_SRC_MIX_SOLD_PART_H
+#define SYSTEMS_TRADE_MIX_MIX_SOLD_SRC_MIX_SOLD_PART_H
 
 #include <stdbool.h>
 #include <stdint.h>
 
 #include "lib/rt/evcontract/evcontract.h"
-#include "systems/trade/mix/sold/mix_sold.h"
+#include "systems/trade/mix/mix_sold/mix_sold.h"
 
 typedef struct mix_sold_pick {
     int32_t night;

@@ -1,7 +1,7 @@
 #include <stddef.h>
 #include <string.h>
 
-#include "systems/trade/mix/sold/src/mix_sold_part.h"
+#include "systems/trade/mix/mix_sold/src/mix_sold_part.h"
 
 static void mix_sold_thunk_tick(const ev_view *view, const ev_head *head, const unsigned char *payload, ev_out *out) {
     clock_tick event;
@@ -123,7 +123,7 @@ const mix_sales_book *mix_sold_read_book(const ev_view *view) {
 }
 
 unsigned char *mix_sold_emit_night_sold(ev_out *out, const mix_night_sold *event, uint32_t tail_bytes) {
-    unsigned char *payload = ev_reserve(out, MIX_NIGHT_SOLD, sizeof *event + tail_bytes);
+    unsigned char *payload = ev_reserve(out, MIX_NIGHT_SOLD, MIX_NIGHT_SOLD_BYTES + tail_bytes);
     if (payload == NULL) return NULL;
     memcpy(payload, event, sizeof *event);
     return payload + sizeof *event;

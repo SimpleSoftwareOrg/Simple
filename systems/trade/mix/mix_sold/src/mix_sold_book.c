@@ -1,7 +1,7 @@
 #include <string.h>
 
 #include "lib/fmt/eutime/eutime.h"
-#include "systems/trade/mix/sold/src/mix_sold_part.h"
+#include "systems/trade/mix/mix_sold/src/mix_sold_part.h"
 
 enum { MICROS_PER_SECOND = 1000000 };
 

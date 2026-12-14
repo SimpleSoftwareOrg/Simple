@@ -1,6 +1,6 @@
 #include <string.h>
 
-#include "systems/trade/mix/sold/src/mix_sold_part.h"
+#include "systems/trade/mix/mix_sold/src/mix_sold_part.h"
 
 static bool counted(const mix_sales_row *row, int32_t night) {
     return row->receipt != 0 && row->night == night && (row->flags & MIX_ROW_LINES) != 0 && row->status == MIX_STATUS_NORMAL;

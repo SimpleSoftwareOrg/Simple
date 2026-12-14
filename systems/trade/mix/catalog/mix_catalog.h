@@ -35,7 +35,8 @@ enum {
     MIX_PARTS_MAX = 16,
     MIX_NIGHT_MIN = 10957,
     MIX_NIGHT_MAX = 47481,
-    MIX_SOLD_MAX = 256
+    MIX_SOLD_MAX = 256,
+    MIX_NIGHT_SOLD_BYTES = 8
 };
 
 enum { MIX_REG_DOOR = 1, MIX_REG_BAR = 2, MIX_REG_OTHER = 3 };
@@ -86,7 +87,7 @@ typedef struct mix_sold_product {
     int64_t cents;
 } mix_sold_product;
 
-_Static_assert(sizeof(mix_night_sold) == 8, "mix_night_sold is 8 bytes");
+_Static_assert(sizeof(mix_night_sold) == MIX_NIGHT_SOLD_BYTES, "mix_night_sold is 8 bytes");
 _Static_assert(sizeof(mix_sold_product) == 16, "mix_sold_product is 16 bytes");
 _Static_assert(sizeof(mix_put_receipt_lines) == 32, "mix_put_receipt_lines is 32 bytes");
 _Static_assert(sizeof(mix_receipt_line) == 36, "mix_receipt_line is 36 bytes");

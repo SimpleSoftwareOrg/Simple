@@ -7,7 +7,7 @@
 #include "lib/rt/evtest/evtest.h"
 #include "systems/trade/foreign/trade_foreign.h"
 #include "systems/trade/mix/mix_sales/tests/mix_sales_kit.h"
-#include "systems/trade/mix/sold/mix_sold.h"
+#include "systems/trade/mix/mix_sold/mix_sold.h"
 
 enum { AREA_BYTES = 8388608, JOURNAL_BYTES = 8388608, TRADE_NUMBER = 5, NIGHT = 20462, MICROS = 1000000 };
 

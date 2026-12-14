@@ -1,7 +1,7 @@
 load("@gate//rules:c.bzl", "c_library", "c_test")
 
 c_library(
-    name = "sold",
+    name = "mix_sold",
     srcs = glob(["src/*.c"]),
     headers = ["mix_sold.h"] + glob(["src/*.h"]),
     deps = [
@@ -21,14 +21,14 @@ c_library(
 c_test(
     name = "mix_sold_book_test",
     srcs = ["tests/mix_sold_book_test.c"],
-    deps = [":sold", "//lib/fmt/eutime:eutime"],
+    deps = [":mix_sold", "//lib/fmt/eutime:eutime"],
 )
 
 c_test(
     name = "mix_sold_tick_test",
     srcs = ["tests/mix_sold_tick_test.c"],
     deps = [
-        ":sold",
+        ":mix_sold",
         "//lib/fmt/eutime:eutime",
         "//lib/rt/evtest:evtest",
         "//systems/trade/mix/mix_sales:kit",

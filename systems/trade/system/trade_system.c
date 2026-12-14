@@ -8,7 +8,7 @@
 #include "systems/trade/mix/tally/tally.h"
 #include "systems/trade/mix/mix_sales/mix_sales.h"
 #include "systems/trade/mix/mix_status/mix_status.h"
-#include "systems/trade/mix/sold/mix_sold.h"
+#include "systems/trade/mix/mix_sold/mix_sold.h"
 
 static mix_sales_state trade_mix_sales_state;
 static tally_state trade_tally_state;

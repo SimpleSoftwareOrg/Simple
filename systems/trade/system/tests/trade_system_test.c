@@ -9,7 +9,7 @@
 #include "systems/trade/mix/tally/tally.h"
 #include "systems/trade/mix/mix_sales/mix_sales.h"
 #include "systems/trade/mix/mix_status/mix_status.h"
-#include "systems/trade/mix/sold/mix_sold.h"
+#include "systems/trade/mix/mix_sold/mix_sold.h"
 #include "systems/trade/system/tests/trade_bench.h"
 #include "systems/trade/system/trade_system.h"
 
