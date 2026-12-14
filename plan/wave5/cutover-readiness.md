@@ -19,7 +19,7 @@ Failing targets, each with its reason:
 
 | Target | Cases | Mode | Reason |
 |---|---|---|---|
-| `//tools/parity/cases/d1:d1_new_test` | `pull_cold`, `website_missing` | both | Explained (CU11, CU12): the extra first warm poll after the cold pull is the case's last poll of the call, so it has no warm neighbour for the unanswered-repeat class; a longer case would mean re-recording the old side. The fifth lead slot stays free. |
+| `//tools/parity/cases/d1:d1_new_test` | `pull_cold`, `website_missing` | both | Explained (CU11, CU12): the extra first warm poll after the cold pull is the case's last poll of the call, so it has no warm neighbour for the unanswered-repeat class; a longer case would mean re-recording the old side. The fifth lead slot stays free. Resolved by F504 (2026-12-14): both cases are judged against new-side goldens (`data/golden/<case>.new`), and the quarantine lines are gone. |
 | `//tools/parity/new:new_access_test` | `scripted_answers_reach_the_key_fetch` | both | P767, known: a sign-in check is refused while the keys fetch is in flight. |
 | `//tools/parity/cases/feedback:feedback_new_get_test` | `get_cases_pass_the_comparison` | both | P767, known. |
 | `//tools/parity/cases/feedback:feedback_new_list_test` | `list_cases_pass_the_comparison` | both | P767, known. |
