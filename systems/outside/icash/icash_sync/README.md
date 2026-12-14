@@ -92,6 +92,16 @@ guard of the call (`ICASH_CLOCK_BACK_S`) is gone.
   done flag `LOGIN_ASKED`: that is the request module asking for a login it has not made yet, and a failed login never
   counted in the old module (F1 of T677a). A relogin loop counts once per lost session here, twice in the old module.
 
+## Unknown operations (F514a)
+
+The known operations are 1 (`ITEMS`) to 10 (`GROUP_UPDATE`). A newer build may add one (the backfill's `LINES`), and after a
+rollback this build meets its records in the log. Replay checks a record's layout, not its ranges, so an `icash.*`
+record with an operation above 10 reaches the folds. `tests/icash_sync_unknown_op_test.c` pins that this module ignores
+it: a replayed `icash.started`, `icash.ended`, `icash.unsure` or `icash.pull_again` with operation 11, 12, 255 or
+65,535 leaves `icash.sync` byte for byte as it was, idle or with a call open, and an `outcall.done` of such an operation
+emits nothing. One rule binds the newer build: `icash.ended` is matched by call number alone, so a call of a new
+operation must never take the number of a call that is open.
+
 ## Old cases with no counterpart
 
 | Old case | Why |
@@ -141,7 +151,7 @@ published event of the next hour comes within `ICASH_SYNC_EVENT_LEAD_S` (a data 
 | `src/icash_sync_count.c`, `_queue.c`, `_part.h` | counts, queue and fetched ring, book |
 | `src/icash_sync_need.c`, `_wake.c`, `_lift.c` | the need, the wakes after each step, the wake-only handlers |
 | `tests/icash_sync_bench*.c`, `.h` | the kit bench, records, Money and venue fixtures, the scene host |
-| `tests/icash_sync_*_test.c` | 16 test files, 197 tests |
+| `tests/icash_sync_*_test.c` | 17 test files, 202 tests |
 | `tests/icash_sync_fuzz*.c`, `.h` | `icash_sync_fuzz`: a raw state, up to 12 stored records with extreme fields (some tied to the state's call, operation, book or change) through every fold row, then one tick, done, listing or routed refusal to its handler, each fold and the outputs checked against independent models |
 
 The fuzz calls the handlers through a small host of its own (the view's three reads over an empty or a seeded world, an

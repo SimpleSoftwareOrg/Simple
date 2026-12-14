@@ -11,7 +11,8 @@ enum {
     HTTP_RECEIVED_BYTES = 56,
     HTTP_REFUSED_BYTES = 48,
     HTTP_CLOSED_BYTES = 16,
-    HTTP_SEND_BYTES = 24
+    HTTP_SEND_BYTES = 24,
+    HTTP_SEND_BLOB_BYTES = 48
 };
 
 enum {
@@ -24,7 +25,9 @@ enum {
     HTTP_RECEIVED_TAIL_MAX = 65448,
     HTTP_REFUSED_TAIL_MAX = 384,
     HTTP_SEND_TAIL_MAX = 65480,
-    HTTP_STATUS_MAX = 599
+    HTTP_STATUS_MAX = 599,
+    HTTP_SEND_BLOB_MAX = 1048576,
+    HTTP_HASH_BYTES = 32
 };
 
 enum { HTTP_CLOSED_RESERVED_BYTES = 3, HTTP_SEND_RESERVED_BYTES = 3 };
@@ -114,6 +117,13 @@ typedef struct http_send {
     uint8_t reserved[HTTP_SEND_RESERVED_BYTES];
 } http_send;
 
+typedef struct http_send_blob {
+    uint64_t conn;
+    uint32_t bytes;
+    uint32_t reserved;
+    uint8_t hash[HTTP_HASH_BYTES];
+} http_send_blob;
+
 _Static_assert(sizeof(caller_check) == HTTP_CALLER_CHECK_BYTES, "caller_check is 24 bytes");
 _Static_assert(offsetof(caller_check, present) == 0, "caller_check.present is at 0");
 _Static_assert(offsetof(caller_check, checked) == 1, "caller_check.checked is at 1");
@@ -167,11 +177,17 @@ _Static_assert(offsetof(http_send, bytes) == 16, "http_send.bytes is at 16");
 _Static_assert(offsetof(http_send, last) == 20, "http_send.last is at 20");
 _Static_assert(offsetof(http_send, reserved) == 21, "http_send.reserved is at 21");
 _Static_assert(sizeof(((http_send *)0)->reserved) == HTTP_SEND_RESERVED_BYTES, "http_send.reserved is 3 bytes");
+_Static_assert(sizeof(http_send_blob) == HTTP_SEND_BLOB_BYTES, "http_send_blob is 48 bytes");
+_Static_assert(offsetof(http_send_blob, conn) == 0, "http_send_blob.conn is at 0");
+_Static_assert(offsetof(http_send_blob, bytes) == 8, "http_send_blob.bytes is at 8");
+_Static_assert(offsetof(http_send_blob, reserved) == 12, "http_send_blob.reserved is at 12");
+_Static_assert(offsetof(http_send_blob, hash) == 16, "http_send_blob.hash is at 16");
 
 extern const ev_entry http_received_entry;
 extern const ev_entry http_refused_entry;
 extern const ev_entry http_closed_entry;
 extern const ev_entry http_send_entry;
+extern const ev_entry http_send_blob_entry;
 extern const ev_catalog http_library;
 
 #endif

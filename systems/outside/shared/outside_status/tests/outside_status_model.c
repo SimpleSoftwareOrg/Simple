@@ -109,6 +109,16 @@ static void model_restart(model_status *model) {
     }
 }
 
+static bool model_icash_live(uint16_t operation) {
+    return operation >= 1 && operation <= 10;
+}
+
+static void model_icash_start(model_status *model, const unsigned char *bytes, int64_t time_us) {
+    icash_started started;
+    memcpy(&started, bytes, sizeof started);
+    if (model_icash_live(started.operation)) model_start(&model->adapters[0], started.call, time_us);
+}
+
 static void model_end(model_status *model, uint16_t kind, const unsigned char *bytes, int64_t time_us) {
     icash_ended icash;
     viva_ended viva;
@@ -116,6 +126,7 @@ static void model_end(model_status *model, uint16_t kind, const unsigned char *b
     model_verdict verdict;
     if (kind == ICASH_ENDED) {
         memcpy(&icash, bytes, sizeof icash);
+        if (!model_icash_live(icash.operation)) return;
         verdict = model_icash(&icash);
         model_close(&model->adapters[0], icash.call, time_us, &verdict);
     } else if (kind == VIVA_ENDED) {
@@ -137,9 +148,11 @@ void outside_status_model_apply(model_status *model, uint16_t kind, const unsign
     } else if (kind == SYNC_SIGNIN_FETCH_STATUS) {
         memcpy(&status, bytes, sizeof status);
         model_fetch(&model->adapters[1], &status, time_us);
-    } else if (kind == ICASH_STARTED || kind == D1_STARTED || kind == VIVA_STARTED) {
+    } else if (kind == ICASH_STARTED) {
+        model_icash_start(model, bytes, time_us);
+    } else if (kind == D1_STARTED || kind == VIVA_STARTED) {
         memcpy(&call, bytes, sizeof call);
-        model_start(&model->adapters[kind == ICASH_STARTED ? 0 : kind == D1_STARTED ? 2 : 3], call, time_us);
+        model_start(&model->adapters[kind == D1_STARTED ? 2 : 3], call, time_us);
     } else {
         model_end(model, kind, bytes, time_us);
     }

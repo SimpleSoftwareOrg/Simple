@@ -6,9 +6,9 @@
 #include "lib/view/caller/caller.h"
 
 enum {
-    AREA_BYTES = 524288,
+    AREA_BYTES = 2097152,
     JOURNAL_BYTES = 8388608,
-    STEP_BYTES = 524288,
+    STEP_BYTES = 1048576,
     DIRECTORY_CAP = 256,
     DIRECTORY_EMAIL = 64,
     PAYLOAD_ROOM = 65536
@@ -54,9 +54,10 @@ static const ev_entry *const bench_entries[] = {
     &call_request_12_entry, &call_request_13_entry, &call_request_14_entry, &call_request_15_entry,
     &call_request_16_entry, &call_asked_entry,      &call_reply_entry,      &declare_row_entry,
     &endpoints_verdict_entry, &caller_ask_entry,    &caller_known_entry,    &caller_gone_entry,
-    &caller_refused_entry,  &mcpserve_pending_entry, &mcpserve_resumed_entry, &clock_wake_entry};
+    &caller_refused_entry,  &mcpserve_pending_entry, &mcpserve_resumed_entry, &clock_wake_entry,
+    &io_blob_part_entry,    &io_blob_close_entry,   &io_blob_stored_entry,  &http_send_blob_entry};
 
-static const ev_catalog *const bench_libraries[] = {&clock_library,     &http_library,   &call_library,
+static const ev_catalog *const bench_libraries[] = {&clock_library,     &http_library,   &call_library,      &io_library,
                                                     &declare_library,   &endpoints_library, &caller_library,
                                                     &mcpserve_library};
 

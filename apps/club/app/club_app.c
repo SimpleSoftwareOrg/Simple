@@ -1,5 +1,7 @@
 #include "apps/club/app/club_app.h"
 
+#include "apps/club/app/club_house.h"
+#include "apps/club/app/club_trade.h"
 #include "lib/mod/call/catalog/call_catalog.h"
 #include "lib/mod/caller/catalog/caller_catalog.h"
 #include "lib/mod/clock/catalog/clock_catalog.h"
@@ -31,7 +33,11 @@
 #include "systems/venue/staff/catalog/staff_catalog.h"
 #include "systems/venue/system/venue_system.h"
 
-static const ev_system *const club_systems[] = {&venue_system, &money_system, &outside_system, &front_system};
+static const ev_system *const club_systems[] = {
+    &venue_system, &money_system, &outside_system, &front_system,
+#include "apps/club/app/club_trade_systems.h"
+#include "apps/club/app/club_house_systems.h"
+};
 
 static const ev_route club_routes[CLUB_ROUTES] = {
     {.from = CLUB_FRONT, .from_kind = MCP_CALL_REQUEST_1, .into = CLUB_VENUE, .into_kind = VENUE_FOREIGN_CALL_REQUEST_1,
@@ -292,6 +298,8 @@ static const ev_route club_routes[CLUB_ROUTES] = {
      .entry = &signin_fetch_now_entry},
     {.from = CLUB_FRONT, .from_kind = MCP_SIGNIN_FETCH_STATUS, .into = CLUB_OUTSIDE, .into_kind = SYNC_SIGNIN_FETCH_STATUS,
      .entry = &signin_fetch_status_entry},
+#include "apps/club/app/club_trade_routes.h"
+#include "apps/club/app/club_house_routes.h"
 };
 
 const ev_application club_application = {
@@ -346,4 +354,9 @@ const root_binding club_bindings[CLUB_BINDINGS] = {
     {.system = CLUB_VENUE, .kind = EV_KIND_STEP_REFUSED, .driver = ROOT_DRIVER_CLOCK},
     {.system = CLUB_MONEY, .kind = EV_KIND_STEP_REFUSED, .driver = ROOT_DRIVER_CLOCK},
     {.system = CLUB_OUTSIDE, .kind = EV_KIND_STEP_REFUSED, .driver = ROOT_DRIVER_CLOCK},
+    {.system = CLUB_FRONT, .kind = MCP_HTTP_SEND_BLOB, .driver = ROOT_DRIVER_SOCKET},
+    {.system = CLUB_FRONT, .kind = MCP_IO_BLOB_PART, .reply = MCP_IO_BLOB_STORED, .driver = ROOT_DRIVER_BLOBS},
+    {.system = CLUB_FRONT, .kind = MCP_IO_BLOB_CLOSE, .reply = MCP_IO_BLOB_STORED, .driver = ROOT_DRIVER_BLOBS},
+#include "apps/club/app/club_trade_bindings.h"
+#include "apps/club/app/club_house_bindings.h"
 };

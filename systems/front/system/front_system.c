@@ -45,7 +45,10 @@ static const outcall_state front_outcall_initial = {.blobs = {.system = FRONT_SY
 static const ev_bind front_serve_binds[] = {{MCPSERVE_ENVELOPE_SLOT_FIRST, MCP_CALL_REQUEST_1},
                                             {MCPSERVE_ENVELOPE_SLOT_FIRST + 1, MCP_CALL_REQUEST_2},
                                             {MCPSERVE_ENVELOPE_SLOT_FIRST + 2, MCP_CALL_REQUEST_3},
-                                            {MCPSERVE_ENVELOPE_SLOT_FIRST + 3, MCP_CALL_REQUEST_4}};
+                                            {MCPSERVE_ENVELOPE_SLOT_FIRST + 3, MCP_CALL_REQUEST_4},
+                                            {MCPSERVE_BLOB_PART_SLOT, MCP_IO_BLOB_PART},
+                                            {MCPSERVE_BLOB_CLOSE_SLOT, MCP_IO_BLOB_CLOSE},
+                                            {MCPSERVE_SEND_BLOB_SLOT, MCP_HTTP_SEND_BLOB}};
 
 static const ev_instance front_instances[FRONT_INSTANCES] = {
     {.module = &http_module},
@@ -90,6 +93,8 @@ static const ev_kind_ref front_outlets[] = {
     {MCP_HTTP_SEND, &http_send_entry}, {MCP_HTTP_RECEIVED, &http_received_entry},
     {MCP_IO_LINE, &io_line_entry},     {MCP_OUTCALL_REQUEST, &outcall_request_entry},
     {MCP_HTTP_REFUSED, &http_refused_entry}, {MCP_CLOCK_WAKE, &clock_wake_entry},
+    {MCP_HTTP_SEND_BLOB, &http_send_blob_entry}, {MCP_IO_BLOB_PART, &io_blob_part_entry},
+    {MCP_IO_BLOB_CLOSE, &io_blob_close_entry},
 };
 
 const ev_system front_system = {

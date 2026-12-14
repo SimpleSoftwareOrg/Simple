@@ -42,6 +42,8 @@ static bool take_delivery(void *self, const evhost_delivery *delivery) {
     } else if (delivery->head.kind == driver->config.kinds.received_kind ||
                delivery->head.kind == driver->config.kinds.refused_kind) {
         sock_take_received(driver, delivery);
+    } else if (delivery->head.kind == driver->config.kinds.send_blob_kind) {
+        sock_take_send_blob(driver, delivery);
     } else {
         sock_take_send(driver, delivery);
     }

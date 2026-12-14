@@ -1,0 +1,50 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "icash_lines",
+    srcs = glob(["src/*.c"]),
+    headers = ["icash_lines.h"] + glob(["src/*.h"]),
+    deps = [
+        "//lib/base/core:core",
+        "//lib/fmt/eutime:eutime",
+        "//lib/fmt/jpull:jpull",
+        "//systems/outside/icash/icash_text:icash_text",
+    ],
+    exported_deps = [],
+    visibility = ["//systems/outside/icash/..."],
+)
+
+c_library(
+    name = "doc",
+    srcs = ["tests/icash_lines_doc.c"],
+    headers = ["tests/icash_lines_doc.h"],
+    exported_deps = [":icash_lines"],
+)
+
+c_test(
+    name = "icash_lines_answer_test",
+    srcs = ["tests/icash_lines_answer_test.c"],
+    deps = [":doc"],
+)
+
+c_test(
+    name = "icash_lines_values_test",
+    srcs = ["tests/icash_lines_values_test.c"],
+    deps = [":doc"],
+)
+
+c_library(
+    name = "fuzzkit",
+    srcs = [
+        "tests/icash_lines_fuzz_gen.c",
+        "tests/icash_lines_fuzz_model.c",
+    ],
+    headers = ["tests/icash_lines_fuzz.h"],
+    exported_deps = [":icash_lines"],
+)
+
+c_fuzz(
+    name = "icash_lines_fuzz",
+    srcs = ["tests/icash_lines_fuzz.c"],
+    deps = [":fuzzkit"],
+)

@@ -136,3 +136,55 @@ void sock_take_refusal(sock *driver, const ev_head *head) {
         if (slot->request_seq == head->cause && sock_state(slot) == SOCK_PHASE_WAITING) stage_failure(driver, slot);
     }
 }
+
+static bool blob_sound(const sock *driver, const evhost_delivery *delivery, http_send_blob *record) {
+    if (delivery->payload == NULL || delivery->head.len != sizeof *record) return false;
+    memcpy(record, delivery->payload, sizeof *record);
+    if (record->reserved != 0 || record->bytes == 0 || record->bytes > HTTP_SEND_BLOB_MAX) return false;
+    return driver->starts != 0 && record->conn >> 32 == driver->starts;
+}
+
+static bool fresh_answer(const sock_connection *slot) {
+    uint8_t state = sock_state(slot);
+    if (state != SOCK_PHASE_WAITING && state != SOCK_PHASE_SENDING) return false;
+    return !sock_has(slot, SOCK_LAST_SEEN) && slot->sent == 0 && slot->send_len == 0;
+}
+
+static bool copy_blob(sock *driver, uint32_t index, const unsigned char *blob, uint32_t bytes) {
+    sock_connection *slot = &driver->connections[index];
+    uint32_t done = 0;
+    while (done < bytes) {
+        uint32_t chunk = bytes - done < SOCK_EVENT_BYTES ? bytes - done : SOCK_EVENT_BYTES;
+        if (!make_room(driver, index, chunk)) return false;
+        memcpy(slot->send + slot->send_len, blob + done, chunk);
+        slot->send_len += chunk;
+        done += chunk;
+    }
+    return true;
+}
+
+static void refuse_blob(sock *driver, sock_connection *slot) {
+    if (driver->blobs_refused < UINT32_MAX) driver->blobs_refused++;
+    stage_failure(driver, slot);
+}
+
+void sock_take_send_blob(sock *driver, const evhost_delivery *delivery) {
+    http_send_blob record;
+    const unsigned char *blob = NULL;
+    uint32_t bytes = 0;
+    uint32_t index = SOCK_NONE;
+    if (!blob_sound(driver, delivery, &record)) return;
+    index = sock_find(driver, record.conn);
+    if (index == SOCK_NONE || !fresh_answer(&driver->connections[index])) return;
+    blob = evhost_blob(driver->config.host, record.hash, &bytes);
+    if (blob == NULL || bytes != record.bytes) {
+        refuse_blob(driver, &driver->connections[index]);
+        return;
+    }
+    start_sending(driver, &driver->connections[index]);
+    if (!copy_blob(driver, index, blob, bytes)) {
+        sock_close(driver, index, SOCK_CLOSED_SEND_FAILED);
+        return;
+    }
+    driver->connections[index].phase |= SOCK_LAST_SEEN;
+}

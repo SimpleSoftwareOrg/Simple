@@ -23,6 +23,12 @@ here.
 | `icash.ended`, `d1.ended`, `viva.ended` | `ICASH_ENDED`, `D1_ENDED`, `VIVA_ENDED` | for the open call only: it closes, and the record is judged (below) |
 | `signin.fetch_status` | `SYNC_SIGNIN_FETCH_STATUS` | phase 1 opens the fetch, phase 2 closes the open fetch and is judged: outcome 0 is a success, any other a failure; any other phase changes nothing |
 
+**Live iCash pulls only (F514b).** An `icash.started` or `icash.ended` whose `operation` is not a live one, 1 (`ITEMS`) to
+10 (`GROUP_UPDATE`), changes nothing: it neither opens, replaces nor closes the open call, and is not judged. The backfill
+(F515) re-pulls past receipts with an operation above 10, and the status must say how the live pulls fare: a backfill
+success must never hide a failing live pull, and a backfill call must never take the open live call's place. Records
+written so far all carry 1 to 10, so the status of every existing log is unchanged.
+
 An `ended` for a call that is not the open one (or when no call is open, or its number is 0) changes nothing, as the old
 `vivasync` and `keysync` folds ignored it. A new `started` replaces the open call. The time of a success or a failure is
 the head time of the `ended` in whole seconds (`time_us / 1,000,000`); when that time is unknown (`INT64_MIN`) it is the
@@ -91,5 +97,6 @@ Both take `const outside_status_status *` and treat NULL as unavailable.
 | `tests/outside_status_entry_test.c` | one test per status entry |
 | `tests/outside_status_judge_test.c`, `_d1_test.c` | the rules above |
 | `tests/outside_status_restart_test.c` | `starts_empty_after_rt_started` and the open call at a restart |
+| `tests/outside_status_backfill_test.c` | iCash records of operations 0, 11, 12, 255 and 65,535 change nothing; a failing live pull stays visible through 80 backfill successes; 1 and 10 are live |
 | `tests/outside_status_stored_test.c` | calls not open, call 0, unknown and extreme times, phases, saturation, extreme stored fields, refold |
-| `tests/outside_status_model.*`, `outside_status_fuzz.c` | a model in standard C written from the old rules, and the fuzz target: up to 12 stored records with extreme fields first, then compared with the model, then the lines, then a refold |
+| `tests/outside_status_model.*`, `outside_status_fuzz.c` | a model in standard C written from the old rules, and the fuzz target: up to 12 stored records with extreme fields (iCash operations 0 to 11 and 65,535) first, then compared with the model, then the lines, then a refold |

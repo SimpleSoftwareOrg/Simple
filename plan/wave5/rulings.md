@@ -1700,6 +1700,19 @@ whose `src/` has no `<name>_glue.c` and that defines no `ev_module`) and checks 
 `systems/money/invoices/invoices_lines` (T646e: the line helpers `view_list` and `view_files` both print). A rule of
 a module (a month, a total, a state) is never a helper: it is the owning module's public function (as BT2, T649b).
 
+**BU1a (lead, 2026-12-14, from F536a): a pure shared helper (extends BU1).** A package
+`systems/<system>/shared/<name>/` may have no `src/<name>_glue.c` only if it is a **pure library**: no `src/*_glue.c`,
+no catalog or `.lock` in the package, and the deps and exported_deps of its BUCK (its product targets; its tests and
+test kits keep the test rules) name no runtime or event package: nothing under `lib/rt/**` (evhost, evlink, evcat,
+evdecl, evcontract, ...), `lib/drv/**`, `lib/edge/**`, `lib/mod/**` or `lib/view/**`, no module, catalog, foreign or
+system package of `systems/`; only pure `lib/` libraries a module may use (for example `lib/base/core`, `lib/ds/*`,
+`lib/fmt/*`) and other pure shared helpers of the SAME system. As BU1, it names no `ev_module`. Anything else under
+`shared/` keeps today's rules: it is a shared module and needs its glue (`glue-shape`, whose detail now says why the
+package is no pure shared helper). A pure shared helper may be used by any package of its own system (and by tests);
+used from another system or from an application it is the finding `shared-helper-used-outside`; a test of another
+system reaching it stays `test-reaches-component`. `tools/evborders.py` gives it the place kind `shared-helper` and
+counts it in `module-basename-twice`. The first is `systems/house/shared/house_access` (F536a).
+
 **BU2 (lead, 2026-12-06, from T649f).** The reply formatters (date, month, clock, EUR amount, amount with currency,
 count with its noun, number) are written privately in about twenty view packages of Venue, Money and Front
 (`<view>_put_date`, `_put_euro`, `_put_count` ...), and the copies are not all identical. One rule in one place: task

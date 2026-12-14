@@ -16,8 +16,16 @@ enum {
     MCPSERVE_PART_BYTES = 65480,
     MCPSERVE_PARTS_MAX = 5,
     MCPSERVE_CALL_RESERVED_BYTES = 5,
-    MCPSERVE_ENVELOPE_SLOT_FIRST = 22
+    MCPSERVE_ENVELOPE_SLOT_FIRST = 22,
+    MCPSERVE_BLOB_PART_SLOT = 36,
+    MCPSERVE_BLOB_CLOSE_SLOT = 37,
+    MCPSERVE_SEND_BLOB_SLOT = 39,
+    MCPSERVE_KEPT_ROWS = 8,
+    MCPSERVE_KEPT_LEAST = 16384,
+    MCPSERVE_HASH_BYTES = 32
 };
+
+enum { MCPSERVE_KEPT_FREE, MCPSERVE_KEPT_STORED, MCPSERVE_KEPT_FAILED };
 
 enum {
     MCPSERVE_ARENA_BYTES = 1048576,
@@ -54,10 +62,25 @@ typedef struct mcpserve_calls {
     uint32_t held_timeouts;
 } mcpserve_calls;
 
+typedef struct mcpserve_kept_row {
+    uint64_t stream;
+    uint32_t bytes;
+    uint8_t phase;
+    uint8_t reserved[3];
+    uint8_t hash[MCPSERVE_HASH_BYTES];
+} mcpserve_kept_row;
+
+typedef struct mcpserve_kept {
+    uint32_t next;
+    uint32_t failed;
+    mcpserve_kept_row rows[MCPSERVE_KEPT_ROWS];
+} mcpserve_kept;
+
 typedef struct mcpserve_directory mcpserve_directory;
 
 typedef struct mcpserve_state {
     mcpserve_calls calls;
+    mcpserve_kept kept;
 } mcpserve_state;
 
 typedef struct mcpserve_scratch {
@@ -83,6 +106,8 @@ _Static_assert(sizeof(mcpserve_calls) == 262224, "the call table is 262,224 byte
 _Static_assert(offsetof(mcpserve_calls, calls) == 40, "mcpserve_calls.calls is at 40");
 _Static_assert(offsetof(mcpserve_calls, wake_s) == 262216, "mcpserve_calls.wake_s is at 262,216");
 _Static_assert(offsetof(mcpserve_calls, held_timeouts) == 262220, "mcpserve_calls.held_timeouts is at 262,220");
+_Static_assert(sizeof(mcpserve_kept_row) == 48, "a kept answer is 48 bytes");
+_Static_assert(sizeof(mcpserve_kept) == 392, "the kept answers are 392 bytes");
 _Static_assert(sizeof(mcpwrap_server) == 25600, "the server view is 25,600 bytes");
 _Static_assert(sizeof(mcpserve_scratch) == 1697024, "the scratch is 1,697,024 bytes");
 _Static_assert(MCPSERVE_SYSTEMS_SERVED <= EV_MAX_SYSTEMS, "every served system is a system number");
