@@ -1,7 +1,6 @@
 #include "tools/parity/new/parity_new.h"
 
 #include "lib/fmt/eutime/eutime.h"
-#include "systems/club/base/kit/kit.h"
 
 static bool same_settle(const parity_new_settle *first, const parity_new_settle *second) {
     return first->case_s == second->case_s && first->landed_s == second->landed_s;
@@ -34,7 +33,7 @@ static void put_boot(core_buf_t *out, const parity_new_boot *boot) {
 }
 
 static void put_zone(core_buf_t *out, const parity_new_boot *boot) {
-    int32_t zone = eutime_offset_s(boot->boot_s, CLUB_UTC_OFFSET_S);
+    int32_t zone = eutime_offset_s(boot->boot_s, PARITY_NEW_UTC_OFFSET_S);
     core_buf_put_str(out, core_str_from_cstr(" zone:"));
     if (zone < 0) core_buf_put_char(out, '-');
     core_buf_put_u64(out, zone < 0 ? (uint64_t)-(int64_t)zone : (uint64_t)zone);
