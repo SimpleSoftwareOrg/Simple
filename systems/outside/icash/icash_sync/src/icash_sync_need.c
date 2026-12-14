@@ -33,7 +33,7 @@ static icash_wait detail_wait(const icash_sync_sync *sync, int64_t now_utc) {
 
 static icash_wait backfill_wait(const icash_sync_sync *sync, const icash_sync_world *world, int64_t now_utc) {
     icash_wait wait = icash_wait_plain(sync->backfill.pace_s);
-    if (!icash_backfill_work(&sync->backfill)) return icash_wait_plain(no_work);
+    if (!icash_backfill_work(&sync->backfill) || icash_sync_live_open(sync)) return icash_wait_plain(no_work);
     wait = icash_wait_larger(wait, icash_wait_plain(sync->left_s[ICASH_SYNC_COUNT_PAUSE]));
     if (icash_sync_running(sync, world->venue, now_utc)) wait = icash_wait_larger(wait, icash_wait_plain(ICASH_BACKFILL_EVENT_S));
     return wait;

@@ -33,7 +33,7 @@ static void t_a_window_is_asked_and_said(ctest_t *test) {
     CHECK(test, !answer.is_error);
     CHECK_EQ_STR(test, answer.text,
                  "Asked to read the receipt lines of 2026-09-14 to 2026-12-13 (91 nights) again. It runs in the background, "
-                 "one call every 2 s, never during an event; get_sales_status shows the progress.");
+                 "one call every 6 s, never during an event; get_sales_status shows the progress.");
 }
 
 static void t_one_night_is_said_in_the_singular(ctest_t *test) {

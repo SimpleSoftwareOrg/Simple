@@ -53,6 +53,7 @@ void icash_sync_book_forward(icash_sync_sync *sync, const ev_head *head, uint32_
 bool icash_sync_unreadable(uint8_t outcome);
 bool icash_sync_is_backfill(uint16_t operation);
 bool icash_sync_backfill_current(const icash_sync_sync *sync);
+bool icash_sync_live_open(const icash_sync_sync *sync);
 void icash_sync_backfill_end(icash_sync_sync *sync, const icash_ended *ended, const icash_done *done);
 
 #endif

@@ -75,7 +75,7 @@ static void t_the_pace_holds_one_fresh_tick(ctest_t *test) {
     CHECK_EQ_U64(test, icash_backfill_left(&backfill, 1), ICASH_BACKFILL_PACE_S);
     icash_backfill_tick(&backfill, 1);
     CHECK_EQ_U64(test, icash_backfill_left(&backfill, 1), ICASH_BACKFILL_PACE_S - 1);
-    icash_backfill_tick(&backfill, 5);
+    icash_backfill_tick(&backfill, ICASH_BACKFILL_PACE_S);
     CHECK_EQ_U64(test, backfill.pace_s, 0);
     CHECK_EQ_U64(test, backfill.asked, 1);
 }

@@ -45,7 +45,7 @@ const declare_tool mix_rows[MIX_TOOLS] = {
      .title = "Read past receipt lines again from the point of sale",
      .description = "Asks the server to read again, from the point of sale, the receipt lines of past nights from and to "
                     "(YYYY-MM-DD, at most 92 nights), so the sales views cover them. It runs in the background, one call "
-                    "every two seconds and never while an event is on, and may take hours; get_sales_status shows how far "
+                    "every six seconds and never while an event is on, and may take hours; get_sales_status shows how far "
                     "it got. A new request replaces the one running. It changes no sales figure, only adds detail.",
      .schema = "{\"type\":\"object\",\"properties\":{\"from\":{\"type\":\"string\",\"description\":\"the first "
                "night, YYYY-MM-DD\"},\"to\":{\"type\":\"string\",\"description\":\"the last night, YYYY-MM-DD\"}},"

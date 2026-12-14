@@ -8,7 +8,7 @@
 enum {
     ICASH_BACKFILL_CAP = 4096,
     ICASH_BACKFILL_PAGE_ROWS = 100,
-    ICASH_BACKFILL_PACE_S = 2,
+    ICASH_BACKFILL_PACE_S = 6,
     ICASH_BACKFILL_EVENT_S = 300,
     ICASH_BACKFILL_LIMITED_S = 600,
     ICASH_BACKFILL_BASE_S = 60,
@@ -50,6 +50,7 @@ uint32_t icash_backfill_head(const icash_backfill *backfill);
 bool icash_backfill_page_is(const icash_backfill *backfill, int64_t from_utc, int64_t mark_utc, uint32_t offset);
 bool icash_backfill_work(const icash_backfill *backfill);
 uint32_t icash_backfill_left(const icash_backfill *backfill, uint32_t step_s);
+bool icash_backfill_ready(const icash_backfill *backfill, uint32_t step_s);
 void icash_backfill_started(icash_backfill *backfill);
 void icash_backfill_tick(icash_backfill *backfill, uint32_t step_s);
 void icash_backfill_wait(icash_backfill *backfill, uint32_t seconds);

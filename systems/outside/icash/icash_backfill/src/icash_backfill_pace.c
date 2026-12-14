@@ -9,6 +9,10 @@ uint32_t icash_backfill_left(const icash_backfill *backfill, uint32_t step_s) {
     return backfill->pace_s > step_s ? backfill->pace_s - step_s : 0u;
 }
 
+bool icash_backfill_ready(const icash_backfill *backfill, uint32_t step_s) {
+    return icash_backfill_work(backfill) && icash_backfill_left(backfill, step_s) == 0;
+}
+
 void icash_backfill_wait(icash_backfill *backfill, uint32_t seconds) {
     backfill->pace_s = seconds;
     backfill->pace_fresh = 1;

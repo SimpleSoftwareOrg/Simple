@@ -2,7 +2,7 @@
 
 The module of `trade.mix` that answers `backfill_sales_lines` (tool 5, feature plan R-5, F515). It asks Outside to read
 the receipt lines of past nights again from the point of sale: it emits `mix.backfill_wanted`, which the club routes to
-Outside, where `icash.sync` folds it and reads the window in the background (one call every 2 s, never while an event
+Outside, where `icash.sync` folds it and reads the window in the background (one call every 6 s, never while an event
 runs). `get_sales_status` (`mix.status`) shows the window asked and how many of its nights have lines.
 
 ## The tool
@@ -11,7 +11,7 @@ Arguments `from` and `to`, both required, nights as YYYY-MM-DD (Money's nights: 
 `MIX_SALES_UTC_OFFSET_S`), nothing else. The answer, when the request is kept:
 
 `Asked to read the receipt lines of 2026-09-14 to 2026-12-13 (91 nights) again. It runs in the background, one call every
-2 s, never during an event; get_sales_status shows the progress.`
+6 s, never during an event; get_sales_status shows the progress.`
 
 Refusals (an error reply and no `mix.backfill_wanted`):
 

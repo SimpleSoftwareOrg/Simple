@@ -3,7 +3,7 @@
 `icash_backfill` holds the state and the pure rules of the F515 backfill of past nights that `icash.sync` runs: the
 window of a request (`from_utc`, the start of the first night, to `until_utc`, the start of the night after the last;
 `eutime` with offset 7,200 and the EU summer rule; at most 92 nights), the listing offset, the ring of 4,096 receipt ids
-with its counters (`listed`, `fetched`, `dropped`, `asked`), the pace (2 s after each call, fresh for one tick), the
+with its counters (`listed`, `fetched`, `dropped`, `asked`), the pace (6 s after each call, fresh for one tick), the
 streak (60 doubling to 900), `Retry-After` (600 without one, at most 3,600) and the three attempts of an unreadable
 answer. It holds no fold and no module rule: a helper of the `icash` subsystem (ruling BU1), used by `icash.sync`,
 which keeps the struct as its `backfill` member and decides from the records which rule applies.

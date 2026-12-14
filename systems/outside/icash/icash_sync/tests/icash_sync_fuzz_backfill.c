@@ -6,7 +6,7 @@
 #include "lib/fmt/eutime/eutime.h"
 #include "systems/outside/icash/icash_sync/tests/icash_sync_fuzz.h"
 
-enum { CAP = ICASH_BACKFILL_CAP, PACE_S = 2, BASE_S = 60, TOP_S = 900, LIMITED_S = 600, WAIT_TOP_S = 3600,
+enum { CAP = ICASH_BACKFILL_CAP, PACE_S = 6, BASE_S = 60, TOP_S = 900, LIMITED_S = 600, WAIT_TOP_S = 3600,
        STREAK_TOP = 8, ATTEMPTS_TOP = 3, NIGHTS_TOP = 92, OFFSET_S = 7200 };
 
 static uint32_t plus(uint32_t total, uint32_t more) {
@@ -180,12 +180,17 @@ void fuzz_backfill_wanted(icash_backfill *backfill, const mix_backfill_wanted *w
     backfill->attempts = 0;
 }
 
+static bool live_open(const icash_sync_sync *sync) {
+    if (sync->pull_active != 0 || sync->pass_active != 0 || sync->queue_len != 0) return true;
+    return sync->deleted_active != 0 || sync->open_active != 0;
+}
+
 bool fuzz_backfill_due(const icash_sync_sync *sync, uint32_t step_s, int64_t now_utc) {
     const icash_backfill *backfill = &sync->backfill;
     uint32_t left = backfill->pace_s > step_s ? backfill->pace_s - step_s : 0u;
     bool room = window_set(backfill) && CAP - length_of(backfill) >= ICASH_SYNC_PAGE_ROWS;
     if (backfill->pace_fresh != 0) left = backfill->pace_s;
-    if (backfill->queue_len == 0 && !room) return false;
+    if (live_open(sync) || (backfill->queue_len == 0 && !room)) return false;
     if (left != 0 || icash_sync_fuzz_left_after(sync, ICASH_SYNC_COUNT_PAUSE, step_s) != 0) return false;
     return !icash_sync_running(sync, fuzz_host_venue(), now_utc);
 }

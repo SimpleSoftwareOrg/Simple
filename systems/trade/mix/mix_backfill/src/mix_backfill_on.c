@@ -34,7 +34,7 @@ static void fill_asked(rows *builder, const void *subject) {
     rows_literal(builder, " (");
     rows_signed(builder, MIX_BACKFILL_KEY_COUNT, nights);
     rows_literal(builder, nights == 1 ? " night) again." : " nights) again.");
-    rows_literal(builder, " It runs in the background, one call every 2 s, never during an event; "
+    rows_literal(builder, " It runs in the background, one call every 6 s, never during an event; "
                           "get_sales_status shows the progress.");
 }
 

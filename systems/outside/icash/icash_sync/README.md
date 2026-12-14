@@ -145,13 +145,17 @@ window in `backfill`: `from_utc` the start of `from_night` and `until_utc` the s
 than 92 nights (`ICASH_BACKFILL_NIGHTS_MAX`) change nothing. A new request replaces the old one: offset, queue and
 the counters `listed`, `fetched`, `dropped` and `asked` start again and the listing runs (`listing` 1).
 
-- The pick takes backfill work only when nothing live runs or is due (`pick_running` and `pick_due` choose nothing),
-  the usual gates are open (no call open, no retry or config count left), the detail pause (`left_s[PAUSE]`) is over, no
-  event runs (`icash_sync_running`) and the backfill's own pace (`pace_s`) is over. It then asks `LINES` (12) for the
+- Live calls always win (the lead's F515 ruling). The pick takes backfill work only when nothing live runs or is due
+  (`pick_running` and `pick_due` choose nothing), no live listing or detail is open (`icash_sync_live_open`: no pull,
+  receipts pass, deleted or open listing active and the live detail queue empty, even while its budget or pause holds
+  it), the usual gates are open (no call open, no retry count left, so no live `Retry-After` or back-off, and no config
+  count), the detail pause (`left_s[PAUSE]`) is over, no event runs (`icash_sync_running`) and the backfill's own pace
+  (`pace_s`) is over. At most one backfill call per 6 s (600 an hour, against iCash's budget of about 900 detail calls
+  an hour for the live sync); a live call that falls due during the pace starts at once. It then asks `LINES` (12) for the
   head of the backfill queue, else, while the listing runs and the queue has room for a page of 100, the next page of
   `BACKFILL` (11): `from_utc`, `mark_utc` = `until_utc` - 1 (the request's upper bound is inclusive), `offset`. The call
   takes the next call number like every other.
-- `icash.started` of 11 or 12 counts `asked` and sets the pace to 2 s (`ICASH_BACKFILL_PACE_S`), fresh: like the
+- `icash.started` of 11 or 12 counts `asked` and sets the pace to 6 s (`ICASH_BACKFILL_PACE_S`), fresh: like the
   counts, the next tick does not lower it, later ticks lower it by their step.
 - `icash.listed` with listing 3 (`BACKFILL`), while that very page is open, pushes its ids onto the backfill queue of
   4,096 (`queue`, `queue_head`, `queue_len`), each once; ids that find it full count in `dropped`. It emits no
@@ -166,7 +170,7 @@ the counters `listed`, `fetched`, `dropped` and `asked` start again and the list
   backfill's streak and back-off grow but no attempt is counted (the live relogin count is not touched).
 - The tick lowers the pace like a count; `rt.started` keeps `backfill` whole, so a restart resumes where it stopped (the
   open call ends by its done or give-up as any other).
-- Need: with backfill work, the larger of the pace, the detail pause and, while an event runs, 300 s
+- Need: with backfill work and nothing live open, the larger of the pace, the detail pause and, while an event runs, 300 s
   (`ICASH_BACKFILL_EVENT_S`); 1 while the pace is fresh. `mix.backfill_wanted` has a handler whose only emit is a
   wake of 1.
 
