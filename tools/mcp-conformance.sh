@@ -19,7 +19,7 @@
 #
 # Needs only bash, curl, python3 (standard library) and coreutils (base64, timeout, stat).
 # The rules behind each wave 1 check, with source links, are in docs/mcp-clients.md; the
-# club rules are in systems/club/root/{clubd,app}/README.md, plan/wave2.md sections 8 and 11
+# club rules are in systems/club/root/{clubd,app}/README.md (at the tag wave5-old-final), plan/wave2.md sections 8 and 11
 # and the README of each tool module.
 #
 # Two ways to run it:
