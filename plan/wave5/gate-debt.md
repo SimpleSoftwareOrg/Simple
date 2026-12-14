@@ -203,6 +203,7 @@ Ruling CB2: the cycles T704a left outside `systems/club`, and `tagtypedefs --che
   another type would only hide the cycle). The evhost kit's `kit_deliver` 1: the kit runs `evhost_run` from inside a
   delivery on purpose (the re-entry is what its tests check), so the cycle is real and evhost's guard is what stops it.
   `signal`, `pthread_create` and d1's `outside_venue_record_ids` need nothing (CB2).
-- **Seventh check.** `tools/wave5-check.sh` runs `tools/tagtypedefs.py --check lib apps systems tools` last and ends with
-  `wave5-check: 7 of 7 checks passed against <base>`; the sample tree under `tools/tests/fixtures/demo` is tagged so it
-  passes, and an untagged struct or union fails only the seventh check.
+- **Seventh check.** `tools/wave5-check.sh` runs `tools/tagtypedefs.py --check lib apps systems tools` after the
+  sixth; the sample tree under `tools/tests/fixtures/demo` is tagged so it passes, and an untagged struct or union fails
+  only the seventh check. Since T694a the eighth and last check is `tools/oldreach.py` (`plan/wave5/port.md` section 9)
+  and the script ends with `wave5-check: 8 of 8 checks passed against <base>`.

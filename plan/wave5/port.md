@@ -1245,7 +1245,11 @@ comparing package reaches the old side through one place, so the switch is three
 Golden files of the committed fixture logs (under 1,000 records each) live in `tools/parity/golden/` and
 `tools/dump/golden/`; the golden dumps and transcripts of the full-size synthetic logs are not committed to the public
 repository: they live under `/data/simple-cache/golden/`, and `tools/dump/golden/full.sha256` holds their hashes with
-the `tools/loggen` seed and command that make the logs again. Then:
+the `tools/loggen` seed and command that make the logs again. The eighth check of `tools/wave5-check.sh`,
+`tools/oldreach.py`, reads every `BUCK` file and fails on a target outside `systems/club`, `tools/parity/old`,
+`tools/dump/old` and `tools/bench/phase3` that reaches them (through `deps`, `exported_deps` or `module`, at any
+depth) and is not named in `tools/parity/oldreach.txt`, whose every entry names the step below that deletes it; an
+entry that matches no such target fails too, so each step removes its entries with its targets. Then:
 
 | Step | Task | Deleted | Why this order |
 |---|---|---|---|
