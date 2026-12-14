@@ -22,8 +22,8 @@ static icash_lines_receipt *parsed(const ev_view *view, const outcall_answered *
     return &scratch->receipt;
 }
 
-static uint32_t length_of(uint8_t count) {
-    uint32_t length = ICASH_PARSE_LINES_HEAD_BYTES;
+static uint32_t tail_of(uint8_t count) {
+    uint32_t length = 0;
     for (uint8_t index = 0; index < count; index++) length += ICASH_PARSE_LINES_LINE_BYTES;
     return length;
 }
@@ -33,12 +33,11 @@ static void emit_lines(const icash_lines_receipt *receipt, const icash_parse_rec
     mix_receipt_line line;
     unsigned char *payload;
     if (!icash_parse_lines_head(receipt, tills, &head)) return;
-    payload = ev_reserve(out, OUTSIDE_FOREIGN_MIX_PUT_RECEIPT_LINES, length_of(head.line_count));
+    payload = icash_parse_lines_emit_mix_put_receipt_lines(out, &head, tail_of(head.line_count));
     if (payload == NULL) return;
-    memcpy(payload, &head, sizeof head);
     for (uint32_t index = 0; index < head.line_count; index++) {
         icash_parse_lines_line(&receipt->lines[index], tills, &line);
-        memcpy(payload + sizeof head + index * sizeof line, &line, sizeof line);
+        memcpy(payload + index * sizeof line, &line, sizeof line);
     }
     ev_commit(out);
 }

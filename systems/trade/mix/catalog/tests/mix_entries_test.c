@@ -28,10 +28,11 @@ static uint32_t receipt_with_lines(uint8_t lines) {
 
 static void t_the_catalog_is_trade_mix_with_its_entry_and_the_libraries(ctest_t *test) {
     static const ev_entry *const listed[MIX_ENTRY_COUNT] = {&mix_put_receipt_lines_entry, &clock_tick_entry, &call_asked_entry,
-                                                            &call_reply_entry, &declare_row_entry, &clock_wake_entry};
+                                                            &call_reply_entry, &declare_row_entry, &clock_wake_entry,
+                                                            &mix_night_sold_entry};
     CHECK_EQ_STR(test, mix_catalog.name, "trade.mix");
     CHECK_EQ_U64(test, mix_catalog.scope, 1);
-    CHECK_EQ_U64(test, mix_catalog.entry_count, 6);
+    CHECK_EQ_U64(test, mix_catalog.entry_count, 7);
     for (uint16_t index = 0; index < MIX_ENTRY_COUNT; index++) CHECK(test, evcat_entry(&mix_catalog, 4096 + index) == listed[index]);
     CHECK(test, evcat_entry(&mix_catalog, 4096 + MIX_ENTRY_COUNT) == NULL);
     CHECK_EQ_U64(test, MIX_PUT_RECEIPT_LINES, 4096);
@@ -40,6 +41,7 @@ static void t_the_catalog_is_trade_mix_with_its_entry_and_the_libraries(ctest_t 
     CHECK_EQ_U64(test, MIX_CALL_REPLY, 4099);
     CHECK_EQ_U64(test, MIX_DECLARE_ROW, 4100);
     CHECK_EQ_U64(test, MIX_CLOCK_WAKE, 4101);
+    CHECK_EQ_U64(test, MIX_NIGHT_SOLD, 4102);
     CHECK_EQ_U64(test, mix_catalog.library_count, 3);
     CHECK(test, mix_catalog.libraries[0] == &clock_library && mix_catalog.libraries[1] == &call_library);
     CHECK(test, mix_catalog.libraries[2] == &declare_library);

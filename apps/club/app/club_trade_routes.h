@@ -45,5 +45,7 @@
      .entry = &invoices_corrected_entry},
     {.from = CLUB_TRADE, .from_kind = MIX_CALL_REPLY, .into = CLUB_FRONT, .into_kind = MCP_CALL_REPLY, .entry = &call_reply_entry},
     {.from = CLUB_TRADE, .from_kind = MIX_DECLARE_ROW, .into = CLUB_FRONT, .into_kind = MCP_DECLARE_ROW, .entry = &declare_row_entry},
+    {.from = CLUB_OUTSIDE, .from_kind = OUTSIDE_FOREIGN_MIX_PUT_RECEIPT_LINES, .into = CLUB_TRADE, .into_kind = MIX_PUT_RECEIPT_LINES,
+     .entry = &mix_put_receipt_lines_entry},
 
 #endif

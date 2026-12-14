@@ -15,5 +15,6 @@ void icash_parse_lines_on_answered(const ev_view *view, const ev_head *head, con
 
 const icash_parse_lines_gos *icash_parse_lines_read_gos(const ev_view *view);
 const icash_parse_receipts_tills *icash_parse_lines_read_tills(const ev_view *view);
+unsigned char *icash_parse_lines_emit_mix_put_receipt_lines(ev_out *out, const mix_put_receipt_lines *event, uint32_t tail_bytes);
 
 #endif

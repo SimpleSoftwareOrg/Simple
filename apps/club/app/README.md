@@ -147,6 +147,9 @@ F512 added Trade (system 5, `step_bytes` 524,288, bound 263,032) and its envelop
 2,114,392 and `step_bytes` to 4,194,304: `F` +2,629,672, `D` +11,010,048 (Front's five inputs at the larger step, Trade's
 one), memory +73,728.
 
+F513 added the route Outside → Trade for `mix.put_receipt_lines` and the `mix.sold` module: Trade's bound went to 267,240
+(the `mix.night_sold` emission, at most 4,104 bytes, on its clock tick). The marks and memory did not move.
+
 `D` is `evhost_drain_bytes(&club_host)`: Front's `http.closed` may wait (P703, ruling BS2), so Front counts one input more than its 4.
 `P` passes `hostsim`'s default data area (`HOSTSIM_DATA_BYTES`, 48 MiB), so every test here and in `apps/club/clubd` that starts
 the club gives the simulator its own data area from the test kit `:disk` (`tests/club_disk.c`): `hostsim_push_mark` of the

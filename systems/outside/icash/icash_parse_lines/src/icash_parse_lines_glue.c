@@ -67,3 +67,10 @@ const icash_parse_lines_gos *icash_parse_lines_read_gos(const ev_view *view) {
 const icash_parse_receipts_tills *icash_parse_lines_read_tills(const ev_view *view) {
     return ev_view_state(view, 1, sizeof(icash_parse_receipts_tills));
 }
+
+unsigned char *icash_parse_lines_emit_mix_put_receipt_lines(ev_out *out, const mix_put_receipt_lines *event, uint32_t tail_bytes) {
+    unsigned char *payload = ev_reserve(out, OUTSIDE_FOREIGN_MIX_PUT_RECEIPT_LINES, ICASH_PARSE_LINES_HEAD_BYTES + tail_bytes);
+    if (payload == NULL) return NULL;
+    memcpy(payload, event, sizeof *event);
+    return payload + sizeof *event;
+}
