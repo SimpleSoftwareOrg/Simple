@@ -177,13 +177,38 @@ static void t_a_kind_past_the_carried_count_still_refuses(ctest_t *test) {
     seq = evhost_next_seq(&kit_host, FRONT);
     evhost_close(&kit_host);
     CHECK_EQ_I64(test, kit_craft_event(FRONT + 1, FLAG_RAISED, seq + 1, 9), RAWFILE_OK);
+    config = kit_config(&pair_application);
     CHECK_EQ_I64(test, kit_open(&config, &report), EVHOST_SEQUENCE);
+    CHECK_EQ_U64(test, report.system, FRONT);
     newer_file(test);
     CHECK_EQ_I64(test, kit_open_app(pair_after_application()), EVHOST_OK);
+    CHECK_EQ_I64(test, kit_drain(NULL), EVHOST_IDLE);
     seq = evhost_next_seq(&kit_host, FRONT);
     evhost_close(&kit_host);
     CHECK_EQ_I64(test, kit_craft_event(FRONT + 1, FLAG_RAISED, seq, 9), RAWFILE_OK);
-    CHECK_EQ_I64(test, kit_open(&config, &report), EVHOST_OK);
+    config = kit_config(&pair_application);
+    CHECK_EQ_I64(test, kit_open(&config, &report), EVHOST_LINKS);
+    CHECK_EQ_I64(test, report.links, EVLINK_DROPPED);
+}
+
+static void audit_record_at(ctest_t *test, int64_t step, evhost_rc expected) {
+    uint64_t seq;
+    newer_file(test);
+    CHECK_EQ_I64(test, kit_open_app(pair_after_application()), EVHOST_OK);
+    CHECK_EQ_I64(test, kit_drain(NULL), EVHOST_IDLE);
+    seq = evhost_next_seq(&kit_host, AUDIT);
+    evhost_close(&kit_host);
+    CHECK(test, seq > 1);
+    CHECK_EQ_I64(test, kit_craft_event(AUDIT + 1, LOG_MARK, (uint64_t)((int64_t)seq + step), 9), RAWFILE_OK);
+    config = kit_config(&pair_application);
+    CHECK_EQ_I64(test, kit_open(&config, &report), expected);
+    if (expected != EVHOST_OK) CHECK_EQ_U64(test, report.system, AUDIT);
+}
+
+static void t_a_gap_or_a_repeat_in_a_new_systems_skipped_records_refuses(ctest_t *test) {
+    audit_record_at(test, 1, EVHOST_SEQUENCE);
+    audit_record_at(test, -1, EVHOST_SEQUENCE);
+    audit_record_at(test, 0, EVHOST_OK);
 }
 
 static void t_a_record_in_a_system_no_open_listed_still_refuses(ctest_t *test) {
@@ -303,6 +328,8 @@ CTEST_SUITE("evhost_forward",
             {"a_pending_newer_record_into_a_known_system_is_dropped",
              t_a_pending_newer_record_into_a_known_system_is_dropped},
             {"a_kind_past_the_carried_count_still_refuses", t_a_kind_past_the_carried_count_still_refuses},
+            {"a_gap_or_a_repeat_in_a_new_systems_skipped_records_refuses",
+             t_a_gap_or_a_repeat_in_a_new_systems_skipped_records_refuses},
             {"a_record_in_a_system_no_open_listed_still_refuses", t_a_record_in_a_system_no_open_listed_still_refuses},
             {"a_refold_after_a_refusal_skips_the_newer_records", t_a_refold_after_a_refusal_skips_the_newer_records},
             {"the_newer_build_reopens_its_own_file_with_nothing_skipped",

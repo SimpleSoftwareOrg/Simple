@@ -233,22 +233,35 @@ recovery mode and skips the newer records as the host does.
 - FR3, routes the build lacks, judged when the OPEN is adopted:
   - a route this build has (same tuple), or one this build declares retired: as before (retired: the search above);
   - a route from a newer kind (a future system, or a kind past the build's catalog) or into a future system: carried,
-    written back unchanged, never delivered by this build (`carried` in the route row);
+    written back unchanged, never delivered by this build (`carried` in the route row); when this build's routes and
+    the carried ones together pass `EV_MAX_ROUTES` (256), the open is `EVLINK_ROUTES_FULL` (`EVHOST_LINKS`), and
+    nothing changes;
   - any other route, between a kind and a system this build knows: `EVLINK_UNSAFE` from `evlink_begin`, before the
     dropped-route search, and nothing changes. A build removes a route only by listing it in `retired`
     (`ev_application.retired`, append-only, covered by the lock lint), so a route that is just missing is an error,
     not a removal.
 - FR4 (in `evhost`): records of a future system, and records of a known system whose kind an ahead row covers, are
   checked for framing and sequence and then skipped, never folded or run.
-- FR5: this build's OPEN carries every future system, ahead row and carried route forward, so the newer build that
-  comes back finds its declarations, target positions and routes as it wrote them (byte-compared by
-  `an_older_build_carries_the_newer_declarations_forward`).
+- FR5: this build's OPEN writes every future system's raw record, every ahead row (in place of this build's catalog
+  of that scope) and every carried route after its own routes, so the file's declarations never shrink and the newer
+  build that comes back finds its systems, catalogs and routes again (byte-compared by
+  `an_older_build_carries_the_newer_declarations_forward`, for an older build that delivered nothing). It is not a
+  copy of the newer OPEN: the known systems are this build's, with the target positions this build reached, so the
+  newer build goes on delivering from there; a route both builds have keeps its stored `since`.
 - FR6: the start line and `evhost_rc` gain no value; a host that skipped records says so in one more line.
 
 A pending record of a newer route into a known system (a newer kind routed into a system the older build has) is not
 delivered by the older build: the search above finds it and `evlink_begin` is `EVLINK_DROPPED`, so the older build
 refuses (the deploy gate's oneway probe reads that as one-way). Removing the last system of an application looks
-like a newer file to the build without it, so it is carried; F501's CI check catches that before merge.
+like a newer file to the build without it, so it is carried: the build opens whether or not records are pending into
+that system, and they wait for the build that has it (`evhost_removed_test`,
+`dropping_the_last_system_keeps_its_pending_record`). F501's CI check catches the removal before merge.
+
+Outlets are redelivered only by the build that wrote them. When a newer build crashed inside a step group, the older
+build that opens the file next does not redeliver that group's outlet records of a newer kind or system: it does not
+know them as outlets (`evhost_is_outlet` answers from its own plan). The newer build, when it comes back, does not
+redeliver them either, because redelivery reads only the file's last step group (`evhost_redeliver`), and that is
+then the older build's. Such an outlet record is delivered at most once.
 
 ## Delivery of one routed record, step by step
 

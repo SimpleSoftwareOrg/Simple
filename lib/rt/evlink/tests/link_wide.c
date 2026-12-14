@@ -139,6 +139,35 @@ const ev_application *wide_bare_application(void) {
     return &bare;
 }
 
+enum { WIDE_EXTRA_KIND = 3 * EV_SCOPE_KINDS };
+
+static uint16_t keep_known(ev_route *into) {
+    uint16_t count = 0;
+    for (uint16_t index = 0; index < WIDE_ROUTES; index++) {
+        if (wide_routes[index].from < WIDE_SYSTEMS - 1u && wide_routes[index].into < WIDE_SYSTEMS - 1u) {
+            into[count] = wide_routes[index];
+            count++;
+        }
+    }
+    return count;
+}
+
+const ev_application *wide_fewer_application(bool extra) {
+    static ev_route fewer[WIDE_ROUTES + 1];
+    static ev_application built;
+    const ev_application *wide = evlink_wide_application();
+    uint16_t count = keep_known(fewer);
+    if (extra) {
+        fewer[count] = (ev_route){0, WIDE_EXTRA_KIND, 1, WIDE_EXTRA_KIND, &wide_entries[2], false};
+        count++;
+    }
+    built = *wide;
+    built.system_count = WIDE_SYSTEMS - 1u;
+    built.routes = fewer;
+    built.route_count = count;
+    return &built;
+}
+
 const char *wide_system_name(uint16_t system) {
     return system < WIDE_SYSTEMS ? wide_names[system] : NULL;
 }
