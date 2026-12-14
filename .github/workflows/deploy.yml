@@ -27,6 +27,10 @@ jobs:
         with:
           persist-credentials: false
           sparse-checkout: .github/ci
+      - name: Standard free runner
+        env:
+          PRIVATE: ${{ github.event.repository.private }}
+        run: .github/ci/guard.sh
       - name: The release of main's newest green push run
         env:
           GH_TOKEN: ${{ github.token }}
