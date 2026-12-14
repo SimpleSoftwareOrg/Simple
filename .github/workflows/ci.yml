@@ -87,6 +87,7 @@ jobs:
           .github/ci/setup.sh
           .github/ci/image.sh
           echo "set up in $((SECONDS - start)) s"
+          echo "SET_UP=$(date +%s)" >> "$GITHUB_ENV"
       - name: Build cache (newest of main, read only)
         if: env.CI_CACHE == 'on'
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -97,9 +98,11 @@ jobs:
       - name: Build and test ${{ matrix.mode }} shard ${{ matrix.shard }} (estimated ${{ matrix.seconds }} s)
         env:
           MODE: ${{ matrix.mode }}
+          SHARD: ${{ matrix.shard }}
           PACKAGES: ${{ matrix.packages }}
         run: |
           start=$SECONDS
+          restore=$(($(date +%s) - SET_UP))
           out="$RUNNER_TEMP/out/$MODE"
           mkdir -p "$RUNNER_TEMP/out"
           [ "$CI_CACHE" != on ] || .github/ci/cache.sh start "$MODE"
@@ -111,6 +114,8 @@ jobs:
           cat "$out.phases" "$out.retries" 2> /dev/null || true
           if [ "$code" != 0 ]; then grep -E -A 12 'Action failed|BUILD FAILED|^Error|Command failed' "$out.err" | head -n 200 || true; fi
           echo "build $code $((SECONDS - start))" > "$out.build"
+          hits="$(grep -E 'Cache hits:' "$out.err" | sed -E 's/.*Cache hits: //' | tr '\n' ' ')"
+          echo "::notice title=metrics::mode=$MODE shard=$SHARD cache=$CI_CACHE restore=${restore}s build=$((SECONDS - start))s hits=[${hits% }] $(tr '\n' ' ' < "$out.phases" 2> /dev/null)"
           .github/ci/results.sh "$out.listing" .github/ci/quarantine.txt "$out.report" && [ "$code" = 0 ]
       - name: Report and timings
         if: always()
