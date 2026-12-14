@@ -69,7 +69,7 @@ code_of() {
     result=blocked\ *) echo 4 ;;
     *\ reason=busy\ * | *\ reason=busy) echo 8 ;;
     result=refused\ *) echo 3 ;;
-    result=rolled_back\ *old_health=ok*old_pulls=ok*) echo 5 ;;
+    result=rolled_back\ *old_health=ok*old_pulls=ok* | result=rolled_back\ *old_health=ok*old_watch=ok*) echo 5 ;;
     result=rolled_back\ *old_health=ok*) echo 6 ;;
     result=rolled_back\ *) echo 7 ;;
     *) echo 9 ;;
