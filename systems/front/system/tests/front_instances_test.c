@@ -73,12 +73,28 @@ static void t_the_serve_slots_of_systems_1_to_4_are_bound(ctest_t *test) {
     static const uint16_t kinds[] = {MCP_CALL_REQUEST_1, MCP_CALL_REQUEST_2, MCP_CALL_REQUEST_3, MCP_CALL_REQUEST_4};
     const ev_instance *serve = &front_mcp()->instances[1];
     for (uint16_t index = 0; index < FRONT_INSTANCES; index++) {
-        CHECK_EQ_U64(test, front_mcp()->instances[index].bind_count, index == 1u ? 4u : 0u);
+        CHECK_EQ_U64(test, front_mcp()->instances[index].bind_count, index == 1u ? 7u : 0u);
     }
     for (uint16_t slot = 0; slot < 4; slot++) {
         CHECK_EQ_U64(test, serve->binds[slot].slot, MCPSERVE_ENVELOPE_SLOT_FIRST + slot);
         CHECK_EQ_U64(test, serve->binds[slot].kind, kinds[slot]);
     }
+}
+
+static void t_the_serve_send_blob_slot_is_bound_and_blobs_are_outlets(ctest_t *test) {
+    const ev_instance *serve = &front_mcp()->instances[1];
+    CHECK_EQ_U64(test, serve->binds[4].slot, MCPSERVE_BLOB_PART_SLOT);
+    CHECK_EQ_U64(test, serve->binds[4].kind, MCP_IO_BLOB_PART);
+    CHECK_EQ_U64(test, serve->binds[5].slot, MCPSERVE_BLOB_CLOSE_SLOT);
+    CHECK_EQ_U64(test, serve->binds[5].kind, MCP_IO_BLOB_CLOSE);
+    CHECK_EQ_U64(test, serve->binds[6].slot, MCPSERVE_SEND_BLOB_SLOT);
+    CHECK_EQ_U64(test, serve->binds[6].kind, MCP_HTTP_SEND_BLOB);
+    CHECK_EQ_U64(test, front_system.outlets[6].kind, MCP_HTTP_SEND_BLOB);
+    CHECK(test, front_system.outlets[6].entry == &http_send_blob_entry);
+    CHECK_EQ_U64(test, front_system.outlets[7].kind, MCP_IO_BLOB_PART);
+    CHECK(test, front_system.outlets[7].entry == &io_blob_part_entry);
+    CHECK_EQ_U64(test, front_system.outlets[8].kind, MCP_IO_BLOB_CLOSE);
+    CHECK(test, front_system.outlets[8].entry == &io_blob_close_entry);
 }
 
 static void t_inputs_are_the_eight_that_have_a_subscriber(ctest_t *test) {
@@ -100,7 +116,7 @@ static void t_front_declares_io_blob_stored(ctest_t *test) {
 
 static void t_outlets_are_the_five_after_ax3_and_the_clock_wake(ctest_t *test) {
     static const uint16_t kinds[] = {MCP_HTTP_SEND, MCP_HTTP_RECEIVED, MCP_IO_LINE, MCP_OUTCALL_REQUEST};
-    CHECK_EQ_U64(test, front_system.outlet_count, 6);
+    CHECK_EQ_U64(test, front_system.outlet_count, 9);
     CHECK_EQ_U64(test, front_system.outlets[5].kind, MCP_CLOCK_WAKE);
     CHECK(test, front_system.outlets[5].entry == &clock_wake_entry);
     for (uint16_t index = 0; index < 4; index++) CHECK_EQ_U64(test, front_system.outlets[index].kind, kinds[index]);
@@ -122,6 +138,8 @@ CTEST_SUITE("front_instances",
             {"the_nine_instances_are_in_the_order_of_d9", t_the_nine_instances_are_in_the_order_of_d9},
             {"each_state_object_is_as_big_as_its_module_says", t_each_state_object_is_as_big_as_its_module_says},
             {"the_serve_slots_of_systems_1_to_4_are_bound", t_the_serve_slots_of_systems_1_to_4_are_bound},
+            {"the_serve_send_blob_slot_is_bound_and_blobs_are_outlets",
+             t_the_serve_send_blob_slot_is_bound_and_blobs_are_outlets},
             {"the_notify_instances_are_alerts_ask_and_view", t_the_notify_instances_are_alerts_ask_and_view},
             {"the_shared_instance_is_front_people", t_the_shared_instance_is_front_people},
             {"inputs_are_the_eight_that_have_a_subscriber", t_inputs_are_the_eight_that_have_a_subscriber},

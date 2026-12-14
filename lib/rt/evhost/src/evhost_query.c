@@ -35,6 +35,13 @@ void evhost_set_blobs(evhost *host, evhost_blob_fn window, void *context) {
     host->blob_context = context;
 }
 
+const unsigned char *evhost_blob(const evhost *host, const unsigned char *hash, uint32_t *bytes) {
+    if (bytes == NULL) return NULL;
+    *bytes = 0;
+    if (host == NULL || host->blobs == NULL || hash == NULL) return NULL;
+    return host->blobs(host->blob_context, hash, bytes);
+}
+
 bool evhost_is_open(const evhost *host) {
     return host != NULL && host->open;
 }

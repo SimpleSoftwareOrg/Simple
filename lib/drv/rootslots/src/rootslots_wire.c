@@ -87,8 +87,8 @@ static bool answered_by(const ev_system *system, const root_wish *wish, const ev
 }
 
 bool root_socket_entry(const ev_entry *entry) {
-    return entry == &http_send_entry || entry == &http_received_entry || entry == &http_refused_entry ||
-           entry == &ev_rt_step_refused_entry;
+    return entry == &http_send_entry || entry == &http_send_blob_entry || entry == &http_received_entry ||
+           entry == &http_refused_entry || entry == &ev_rt_step_refused_entry;
 }
 
 bool root_wire_socket(root_wiring *wiring, const ev_system *system, const root_wish *wish) {

@@ -55,6 +55,7 @@ bool sock_can_accept(const sock *driver, const drv_turn *turn);
 void sock_wait(sock *driver, const drv_turn *turn, uint32_t timeout);
 
 void sock_take_send(sock *driver, const evhost_delivery *delivery);
+void sock_take_send_blob(sock *driver, const evhost_delivery *delivery);
 void sock_take_received(sock *driver, const evhost_delivery *delivery);
 void sock_take_refusal(sock *driver, const ev_head *head);
 sock_write sock_flush(sock *driver, uint32_t index);

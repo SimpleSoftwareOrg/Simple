@@ -33,6 +33,8 @@ typedef struct sock_kinds {
     uint16_t received_kind;
     uint16_t refused_kind;
     uint16_t closed_kind;
+    uint16_t send_blob_kind;
+    uint16_t reserved;
 } sock_kinds;
 
 typedef const signin_pace *(*sock_pace_fn)(void *context);
@@ -73,7 +75,7 @@ typedef struct sock {
     uint32_t counter;
     uint32_t dropped;
     uint32_t keep_len;
-    uint32_t reserved;
+    uint32_t blobs_refused;
 } sock;
 
 bool sock_init(sock *socket_driver, const sock_config *config);

@@ -23,7 +23,7 @@ enum {
     EV_MAX_ENTRIES = 4095,
     EV_MAX_LIBRARIES = 16,
     EV_MAX_HANDLERS = 64,
-    EV_MAX_EMITS = 16,
+    EV_MAX_EMITS = 20,
     EV_MAX_MOST = 64,
     EV_MAX_READS = 16,
     EV_MAX_SELECTORS = 8,

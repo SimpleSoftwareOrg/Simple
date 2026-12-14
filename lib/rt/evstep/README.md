@@ -297,7 +297,7 @@ A step always ends:
 - each record has at most `handler_count + fold_count` references, each called once, and the counts come from the
   plan's tables (at most 65,535 each);
 - the checks at return walk only `[first, end)` of the call, advancing by each record's size (at least 48 bytes), and
-  the emit table of a row has at most `EV_MAX_EMITS` rows;
+  the emit table of a row has at most `EV_MAX_EMITS` (20) rows;
 - the blob search is at most `len` comparisons of 32 bytes; with `check_states` every memory check of a call is a
   fixed number of passes over a bounded region (the states, `[start, first)` or `[start, end)`, the guard window,
   the scratch, the plan tables up to the counts in use, which the engine takes once per step), and the step ends with

@@ -40,6 +40,7 @@ typedef struct mcpserve_work {
     uint32_t moved;
     uint8_t moved_sent;
     uint8_t opened;
+    uint8_t keep;
 } mcpserve_work;
 
 typedef struct mcpserve_parts {
@@ -85,6 +86,11 @@ bool mcpserve_send_answer(mcpserve_work *work, core_str_t answer);
 bool mcpserve_send_bare(mcpserve_work *work, uint16_t status);
 bool mcpserve_send_routed(mcpserve_work *work);
 bool mcpserve_send_reply(mcpserve_work *work, const mcpwrap_reply *reply);
+
+uint64_t mcpserve_digest(core_str_t text);
+uint32_t mcpserve_kept_slot(const mcpserve_kept *kept, uint64_t stream);
+bool mcpserve_send_kept(mcpserve_work *work, core_str_t answer);
+void mcpserve_keep(mcpserve_work *work, core_str_t answer);
 
 uint32_t mcpserve_call_of(const mcpserve_calls *calls, uint64_t conn);
 uint32_t mcpserve_call_free(const mcpserve_calls *calls);
