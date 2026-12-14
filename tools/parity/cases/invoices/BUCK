@@ -192,22 +192,6 @@ c_library(
 )
 
 c_library(
-    name = "old_side",
-    srcs = ["src/ivcase_old.c"],
-    headers = ["ivcase_old.h"],
-    exported_deps = [
-        ":cases",
-        "//lib/base/core:core",
-        "//tools/dump/new/golden:golden_old",
-        "//tools/parity/case:case",
-    ],
-)
-
-c_binary(name = "ivcase_golden_old", srcs = ["src/ivcase_golden_main.c"], deps = [":old_side"])
-
-c_binary(name = "ivcase_try_old", srcs = ["src/ivcase_try_old_main.c"], deps = [":old_side"])
-
-c_library(
     name = "new_side",
     srcs = [
         "src/ivcase_convert.c",
@@ -236,26 +220,6 @@ c_library(
 c_binary(name = "ivcase_try_new", srcs = ["src/ivcase_try_new_main.c"], deps = [":new_side"])
 
 c_library(
-    name = "report_kit",
-    srcs = ["tests/ivcase_report.c"],
-    headers = ["tests/ivcase_report.h"],
-    deps = [":cases"],
-    exported_deps = ["//lib/base/core:core"],
-)
-
-c_library(
-    name = "old_check",
-    srcs = ["tests/ivcase_old_check.c"],
-    headers = ["tests/ivcase_old_check.h"],
-    deps = [
-        ":goldens",
-        ":old_side",
-        ":report_kit",
-    ],
-    exported_deps = ["gate//ctest:ctest"],
-)
-
-c_library(
     name = "new_check",
     srcs = ["tests/ivcase_new_check.c"],
     headers = ["tests/ivcase_new_check.h"],
@@ -268,55 +232,30 @@ c_library(
     exported_deps = ["gate//ctest:ctest"],
 )
 
-c_test(name = "invoices_old_empty_test", srcs = ["tests/invoices_old_empty_test.c"], deps = [":old_check"])
 c_test(name = "invoices_new_empty_test", srcs = ["tests/invoices_new_empty_test.c"], deps = [":new_check"])
-c_test(name = "invoices_old_sweep_empty_test", srcs = ["tests/invoices_old_sweep_empty_test.c"], deps = [":old_check"])
 c_test(name = "invoices_new_sweep_empty_test", srcs = ["tests/invoices_new_sweep_empty_test.c"], deps = [":new_check"])
-c_test(name = "invoices_old_sweep_typical_test", srcs = ["tests/invoices_old_sweep_typical_test.c"], deps = [":old_check"])
 c_test(name = "invoices_new_sweep_typical_test", srcs = ["tests/invoices_new_sweep_typical_test.c"], deps = [":new_check"])
-c_test(name = "invoices_old_sweep_full_a_test", srcs = ["tests/invoices_old_sweep_full_a_test.c"], deps = [":old_check"])
 c_test(name = "invoices_new_sweep_full_a_test", srcs = ["tests/invoices_new_sweep_full_a_test.c"], deps = [":new_check"])
-c_test(name = "invoices_old_sweep_full_b_test", srcs = ["tests/invoices_old_sweep_full_b_test.c"], deps = [":old_check"])
 c_test(name = "invoices_new_sweep_full_b_test", srcs = ["tests/invoices_new_sweep_full_b_test.c"], deps = [":new_check"])
-c_test(name = "invoices_old_sweep_full_c_test", srcs = ["tests/invoices_old_sweep_full_c_test.c"], deps = [":old_check"])
 c_test(name = "invoices_new_sweep_full_c_test", srcs = ["tests/invoices_new_sweep_full_c_test.c"], deps = [":new_check"])
-c_test(name = "invoices_old_sweep_full_d_test", srcs = ["tests/invoices_old_sweep_full_d_test.c"], deps = [":old_check"])
 c_test(name = "invoices_new_sweep_full_d_test", srcs = ["tests/invoices_new_sweep_full_d_test.c"], deps = [":new_check"])
-c_test(name = "invoices_old_sweep_full_e_test", srcs = ["tests/invoices_old_sweep_full_e_test.c"], deps = [":old_check"])
 c_test(name = "invoices_new_sweep_full_e_test", srcs = ["tests/invoices_new_sweep_full_e_test.c"], deps = [":new_check"])
-c_test(name = "invoices_old_sweep_full_f_test", srcs = ["tests/invoices_old_sweep_full_f_test.c"], deps = [":old_check"])
 c_test(name = "invoices_new_sweep_full_f_test", srcs = ["tests/invoices_new_sweep_full_f_test.c"], deps = [":new_check"])
-c_test(name = "invoices_old_sweep_full_g_test", srcs = ["tests/invoices_old_sweep_full_g_test.c"], deps = [":old_check"])
 c_test(name = "invoices_new_sweep_full_g_test", srcs = ["tests/invoices_new_sweep_full_g_test.c"], deps = [":new_check"])
-c_test(name = "invoices_old_sweep_full_h_test", srcs = ["tests/invoices_old_sweep_full_h_test.c"], deps = [":old_check"])
 c_test(name = "invoices_new_sweep_full_h_test", srcs = ["tests/invoices_new_sweep_full_h_test.c"], deps = [":new_check"])
-c_test(name = "invoices_old_sweep_full_i_test", srcs = ["tests/invoices_old_sweep_full_i_test.c"], deps = [":old_check"])
 c_test(name = "invoices_new_sweep_full_i_test", srcs = ["tests/invoices_new_sweep_full_i_test.c"], deps = [":new_check"])
-c_test(name = "invoices_old_args_test", srcs = ["tests/invoices_old_args_test.c"], deps = [":old_check"])
 c_test(name = "invoices_new_args_test", srcs = ["tests/invoices_new_args_test.c"], deps = [":new_check"])
-c_test(name = "invoices_old_files_test", srcs = ["tests/invoices_old_files_test.c"], deps = [":old_check"])
 c_test(name = "invoices_new_files_test", srcs = ["tests/invoices_new_files_test.c"], deps = [":new_check"])
-c_test(name = "invoices_old_readings_test", srcs = ["tests/invoices_old_readings_test.c"], deps = [":old_check"])
 c_test(name = "invoices_new_readings_test", srcs = ["tests/invoices_new_readings_test.c"], deps = [":new_check"])
-c_test(name = "invoices_old_corrections_test", srcs = ["tests/invoices_old_corrections_test.c"], deps = [":old_check"])
 c_test(name = "invoices_new_corrections_test", srcs = ["tests/invoices_new_corrections_test.c"], deps = [":new_check"])
-c_test(name = "invoices_old_links_test", srcs = ["tests/invoices_old_links_test.c"], deps = [":old_check"])
 c_test(name = "invoices_new_links_test", srcs = ["tests/invoices_new_links_test.c"], deps = [":new_check"])
-c_test(name = "invoices_old_gets_test", srcs = ["tests/invoices_old_gets_test.c"], deps = [":old_check"])
 c_test(name = "invoices_new_gets_test", srcs = ["tests/invoices_new_gets_test.c"], deps = [":new_check"])
-c_test(name = "invoices_old_lists_test", srcs = ["tests/invoices_old_lists_test.c"], deps = [":old_check"])
 c_test(name = "invoices_new_lists_test", srcs = ["tests/invoices_new_lists_test.c"], deps = [":new_check"])
-c_test(name = "invoices_old_examples_test", srcs = ["tests/invoices_old_examples_test.c"], deps = [":old_check"])
 c_test(name = "invoices_new_examples_test", srcs = ["tests/invoices_new_examples_test.c"], deps = [":new_check"])
-c_test(name = "invoices_old_budget_test", srcs = ["tests/invoices_old_budget_test.c"], deps = [":old_check"])
 c_test(name = "invoices_new_budget_test", srcs = ["tests/invoices_new_budget_test.c"], deps = [":new_check"])
-c_test(name = "invoices_old_watch_test", srcs = ["tests/invoices_old_watch_test.c"], deps = [":old_check"])
 c_test(name = "invoices_new_watch_test", srcs = ["tests/invoices_new_watch_test.c"], deps = [":new_check"])
-c_test(name = "invoices_old_held_test", srcs = ["tests/invoices_old_held_test.c"], deps = [":old_check"])
 c_test(name = "invoices_new_held_test", srcs = ["tests/invoices_new_held_test.c"], deps = [":new_check"])
-c_test(name = "invoices_old_held_iban_test", srcs = ["tests/invoices_old_held_iban_test.c"], deps = [":old_check"])
 c_test(name = "invoices_new_held_iban_test", srcs = ["tests/invoices_new_held_iban_test.c"], deps = [":new_check"])
 c_test(name = "invoices_bundle_test", srcs = ["tests/invoices_bundle_test.c"], deps = [":cases"])
 c_test(name = "invoices_cases_test", srcs = ["tests/invoices_cases_test.c"], deps = [":cases", "//tools/parity/case:case"])
 c_test(name = "invoices_coverage_test", srcs = ["tests/invoices_coverage_test.c"], deps = [":coverage", ":invtool_names"])
-c_test(name = "invoices_old_seeds_test", srcs = ["tests/invoices_old_seeds_test.c"], deps = [":old_side"])

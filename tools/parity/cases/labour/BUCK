@@ -1,39 +1,6 @@
 load("@gate//rules:c.bzl", "c_binary", "c_embed", "c_library", "c_test")
 
 c_binary(
-    name = "cases_dump_old",
-    srcs = ["src/cases_dump_old_main.c"],
-    deps = [
-        "//lib/io/posix_fs:posix_fs",
-        "//tools/dump/old:dump_old",
-    ],
-)
-
-c_library(
-    name = "facts",
-    srcs = ["src/lbcase_facts.c"],
-    headers = ["lbcase_facts.h"],
-    deps = [
-        "//lib/fmt/eutime:eutime",
-        "//lib/rt/dlog:dlog",
-        "//systems/club/calendar/cal:cal",
-    ],
-    exported_deps = [
-        "//lib/base/core:core",
-        "//lib/base/ports:ports",
-    ],
-)
-
-c_binary(
-    name = "cases_seed_facts",
-    srcs = ["src/cases_seed_facts_main.c"],
-    deps = [
-        ":facts",
-        "//lib/io/posix_fs:posix_fs",
-    ],
-)
-
-c_binary(
     name = "cases_dump_new",
     srcs = ["src/cases_dump_new_main.c"],
     deps = [
@@ -128,10 +95,6 @@ c_embed(name = "case_report_unconfirmed_past_nights", src = "cases/scene/report_
 c_embed(name = "case_report_whole_team", src = "cases/scene/report_whole_team.case", symbol = "lbcase_case_report_whole_team", max_bytes = 262144)
 
 c_embed(name = "case_role_set_clear_stay", src = "cases/scene/role_set_clear_stay.case", symbol = "lbcase_case_role_set_clear_stay", max_bytes = 262144)
-
-c_embed(name = "case_prep_busy", src = "cases/prep/busy.case", symbol = "lbcase_case_prep_busy", max_bytes = 262144)
-
-c_embed(name = "case_prep_scene", src = "cases/prep/scene.case", symbol = "lbcase_case_prep_scene", max_bytes = 262144)
 
 c_embed(name = "base_empty", src = "data/base_empty.dump", symbol = "lbcase_base_empty", max_bytes = 4194304)
 
@@ -288,20 +251,6 @@ c_library(
 )
 
 c_library(
-    name = "old_side",
-    srcs = ["src/lbcase_old.c"],
-    headers = ["lbcase_old.h"],
-    exported_deps = [
-        ":cases",
-        "//lib/base/core:core",
-        "//tools/dump/new/golden:golden_old",
-        "//tools/parity/case:case",
-    ],
-)
-
-c_binary(name = "lbcase_golden_old", srcs = ["src/lbcase_golden_main.c"], deps = [":old_side"])
-
-c_library(
     name = "new_side",
     srcs = ["src/lbcase_new.c"],
     headers = ["lbcase_new.h"],
@@ -317,26 +266,6 @@ c_library(
 )
 
 c_library(
-    name = "report_kit",
-    srcs = ["tests/lbcase_report.c"],
-    headers = ["tests/lbcase_report.h"],
-    deps = [":cases"],
-    exported_deps = ["//lib/base/core:core"],
-)
-
-c_library(
-    name = "old_check",
-    srcs = ["tests/lbcase_old_check.c"],
-    headers = ["tests/lbcase_old_check.h"],
-    deps = [
-        ":goldens",
-        ":old_side",
-        ":report_kit",
-    ],
-    exported_deps = ["gate//ctest:ctest"],
-)
-
-c_library(
     name = "new_check",
     srcs = ["tests/lbcase_new_check.c"],
     headers = ["tests/lbcase_new_check.h"],
@@ -348,81 +277,38 @@ c_library(
     exported_deps = ["gate//ctest:ctest"],
 )
 
-c_test(name = "labour_old_empty_test", srcs = ["tests/labour_old_empty_test.c"], deps = [":old_check"])
-
 c_test(name = "labour_new_empty_test", srcs = ["tests/labour_new_empty_test.c"], deps = [":new_check"])
-
-c_test(name = "labour_old_sweep_empty_test", srcs = ["tests/labour_old_sweep_empty_test.c"], deps = [":old_check"])
 
 c_test(name = "labour_new_sweep_empty_test", srcs = ["tests/labour_new_sweep_empty_test.c"], deps = [":new_check"])
 
-c_test(name = "labour_old_sweep_typical_test", srcs = ["tests/labour_old_sweep_typical_test.c"], deps = [":old_check"])
-
 c_test(name = "labour_new_sweep_typical_test", srcs = ["tests/labour_new_sweep_typical_test.c"], deps = [":new_check"])
-
-c_test(name = "labour_old_sweep_scene_test", srcs = ["tests/labour_old_sweep_scene_test.c"], deps = [":old_check"])
 
 c_test(name = "labour_new_sweep_scene_test", srcs = ["tests/labour_new_sweep_scene_test.c"], deps = [":new_check"])
 
-c_test(name = "labour_old_scene_args_test", srcs = ["tests/labour_old_scene_args_test.c"], deps = [":old_check"])
-
 c_test(name = "labour_new_scene_args_test", srcs = ["tests/labour_new_scene_args_test.c"], deps = [":new_check"])
-
-c_test(name = "labour_old_scene_contract_test", srcs = ["tests/labour_old_scene_contract_test.c"], deps = [":old_check"])
 
 c_test(name = "labour_new_scene_contract_test", srcs = ["tests/labour_new_scene_contract_test.c"], deps = [":new_check"])
 
-c_test(name = "labour_old_scene_examples_test", srcs = ["tests/labour_old_scene_examples_test.c"], deps = [":old_check"])
-
 c_test(name = "labour_new_scene_examples_test", srcs = ["tests/labour_new_scene_examples_test.c"], deps = [":new_check"])
-
-c_test(name = "labour_old_scene_schedule_test", srcs = ["tests/labour_old_scene_schedule_test.c"], deps = [":old_check"])
 
 c_test(name = "labour_new_scene_schedule_test", srcs = ["tests/labour_new_scene_schedule_test.c"], deps = [":new_check"])
 
-c_test(name = "labour_old_scene_report_test", srcs = ["tests/labour_old_scene_report_test.c"], deps = [":old_check"])
-
 c_test(name = "labour_new_scene_report_test", srcs = ["tests/labour_new_scene_report_test.c"], deps = [":new_check"])
-
-c_test(name = "labour_old_scene_coverage_test", srcs = ["tests/labour_old_scene_coverage_test.c"], deps = [":old_check"])
 
 c_test(name = "labour_new_scene_coverage_test", srcs = ["tests/labour_new_scene_coverage_test.c"], deps = [":new_check"])
 
-c_test(name = "labour_old_busy_test", srcs = ["tests/labour_old_busy_test.c"], deps = [":old_check"])
-
 c_test(name = "labour_new_busy_test", srcs = ["tests/labour_new_busy_test.c"], deps = [":new_check"])
-
-c_test(name = "labour_old_sweep_full_a_test", srcs = ["tests/labour_old_sweep_full_a_test.c"], deps = [":old_check"])
 
 c_test(name = "labour_new_sweep_full_a_test", srcs = ["tests/labour_new_sweep_full_a_test.c"], deps = [":new_check"])
 
-c_test(name = "labour_old_sweep_full_b_test", srcs = ["tests/labour_old_sweep_full_b_test.c"], deps = [":old_check"])
-
 c_test(name = "labour_new_sweep_full_b_test", srcs = ["tests/labour_new_sweep_full_b_test.c"], deps = [":new_check"])
 
-c_test(name = "labour_old_sweep_full_c_test", srcs = ["tests/labour_old_sweep_full_c_test.c"], deps = [":old_check"])
-
 c_test(name = "labour_new_sweep_full_c_test", srcs = ["tests/labour_new_sweep_full_c_test.c"], deps = [":new_check"])
-
-c_test(name = "labour_old_sweep_full_d_test", srcs = ["tests/labour_old_sweep_full_d_test.c"], deps = [":old_check"])
 
 c_test(name = "labour_new_sweep_full_d_test", srcs = ["tests/labour_new_sweep_full_d_test.c"], deps = [":new_check"])
 
 c_test(name = "labour_bundle_test", srcs = ["tests/labour_bundle_test.c"], deps = [":cases"])
 
 c_test(name = "labour_cases_test", srcs = ["tests/labour_cases_test.c"], deps = [":cases", "//tools/parity/case:case"])
-
-c_test(
-    name = "labour_old_seeds_test",
-    srcs = ["tests/labour_old_seeds_test.c"],
-    deps = [
-        ":case_prep_busy",
-        ":case_prep_scene",
-        ":facts",
-        ":old_side",
-    ],
-)
-
-c_test(name = "labour_old_bases_test", srcs = ["tests/labour_old_bases_test.c"], deps = [":old_side"])
 
 c_test(name = "labour_coverage_test", srcs = ["tests/labour_coverage_test.c"], deps = [":coverage", ":labourtool_names"])

@@ -1,15 +1,6 @@
 load("@gate//rules:c.bzl", "c_binary", "c_embed", "c_library", "c_test")
 
 c_binary(
-    name = "cases_dump_old",
-    srcs = ["src/cases_dump_old_main.c"],
-    deps = [
-        "//lib/io/posix_fs:posix_fs",
-        "//tools/dump/old:dump_old",
-    ],
-)
-
-c_binary(
     name = "cases_dump_new",
     srcs = ["src/cases_dump_new_main.c"],
     deps = [
@@ -84,7 +75,6 @@ c_embed(name = "base_typical", src = "data/base_typical.dump", symbol = "bocase_
 c_embed(name = "base_full", src = "data/base_full.dump", symbol = "bocase_base_full", max_bytes = 4194304)
 c_embed(name = "base_story", src = "data/base_story.dump", symbol = "bocase_base_story", max_bytes = 4194304)
 c_embed(name = "seed_story", src = "data/seed_story.dlog", symbol = "bocase_seed_story", max_bytes = 4194304)
-c_embed(name = "script_story", src = "data/script_story.case", symbol = "bocase_script_story", max_bytes = 1048576)
 c_embed(name = "golden_account", src = "data/golden/account.old", symbol = "bocase_golden_account", max_bytes = 8388608)
 c_embed(name = "golden_statement_a", src = "data/golden/statement_a.old", symbol = "bocase_golden_statement_a", max_bytes = 8388608)
 c_embed(name = "golden_statement_b", src = "data/golden/statement_b.old", symbol = "bocase_golden_statement_b", max_bytes = 8388608)
@@ -261,24 +251,6 @@ c_library(
 )
 
 c_library(
-    name = "old_side",
-    srcs = ["src/bocase_old.c"],
-    headers = ["bocase_old.h"],
-    exported_deps = [
-        ":cases",
-        "//lib/base/core:core",
-        "//tools/dump/new/golden:golden_old",
-        "//tools/parity/case:case",
-    ],
-)
-
-c_binary(name = "bocase_golden_old", srcs = ["src/bocase_golden_main.c"], deps = [":old_side"])
-
-c_binary(name = "bocase_try_old", srcs = ["src/bocase_try_old_main.c"], deps = [":old_side"])
-
-c_binary(name = "bocase_seed_old", srcs = ["src/bocase_seed_old_main.c"], deps = [":old_side"])
-
-c_library(
     name = "new_side",
     srcs = [
         "src/bocase_convert.c",
@@ -307,26 +279,6 @@ c_library(
 c_binary(name = "bocase_try_new", srcs = ["src/bocase_try_new_main.c"], deps = [":new_side"])
 
 c_library(
-    name = "report_kit",
-    srcs = ["tests/bocase_report.c"],
-    headers = ["tests/bocase_report.h"],
-    deps = [":cases"],
-    exported_deps = ["//lib/base/core:core"],
-)
-
-c_library(
-    name = "old_check",
-    srcs = ["tests/bocase_old_check.c"],
-    headers = ["tests/bocase_old_check.h"],
-    deps = [
-        ":goldens",
-        ":old_side",
-        ":report_kit",
-    ],
-    exported_deps = ["gate//ctest:ctest"],
-)
-
-c_library(
     name = "new_check",
     srcs = ["tests/bocase_new_check.c"],
     headers = ["tests/bocase_new_check.h"],
@@ -339,80 +291,39 @@ c_library(
     exported_deps = ["gate//ctest:ctest"],
 )
 
-c_test(name = "books_old_account_test", srcs = ["tests/books_old_account_test.c"], deps = [":old_check"])
 c_test(name = "books_new_account_test", srcs = ["tests/books_new_account_test.c"], deps = [":new_check"])
-c_test(name = "books_old_statement_a_test", srcs = ["tests/books_old_statement_a_test.c"], deps = [":old_check"])
 c_test(name = "books_new_statement_a_test", srcs = ["tests/books_new_statement_a_test.c"], deps = [":new_check"])
-c_test(name = "books_old_statement_b_test", srcs = ["tests/books_old_statement_b_test.c"], deps = [":old_check"])
 c_test(name = "books_new_statement_b_test", srcs = ["tests/books_new_statement_b_test.c"], deps = [":new_check"])
-c_test(name = "books_old_lines_test", srcs = ["tests/books_old_lines_test.c"], deps = [":old_check"])
 c_test(name = "books_new_lines_test", srcs = ["tests/books_new_lines_test.c"], deps = [":new_check"])
-c_test(name = "books_old_coverage_test", srcs = ["tests/books_old_coverage_test.c"], deps = [":old_check"])
 c_test(name = "books_new_coverage_test", srcs = ["tests/books_new_coverage_test.c"], deps = [":new_check"])
-c_test(name = "books_old_examples_test", srcs = ["tests/books_old_examples_test.c"], deps = [":old_check"])
 c_test(name = "books_new_examples_test", srcs = ["tests/books_new_examples_test.c"], deps = [":new_check"])
-c_test(name = "books_old_args_a_test", srcs = ["tests/books_old_args_a_test.c"], deps = [":old_check"])
 c_test(name = "books_new_args_a_test", srcs = ["tests/books_new_args_a_test.c"], deps = [":new_check"])
-c_test(name = "books_old_args_b_test", srcs = ["tests/books_old_args_b_test.c"], deps = [":old_check"])
 c_test(name = "books_new_args_b_test", srcs = ["tests/books_new_args_b_test.c"], deps = [":new_check"])
-c_test(name = "books_old_match_args_test", srcs = ["tests/books_old_match_args_test.c"], deps = [":old_check"])
 c_test(name = "books_new_match_args_test", srcs = ["tests/books_new_match_args_test.c"], deps = [":new_check"])
-c_test(name = "books_old_matching_a_test", srcs = ["tests/books_old_matching_a_test.c"], deps = [":old_check"])
 c_test(name = "books_new_matching_a_test", srcs = ["tests/books_new_matching_a_test.c"], deps = [":new_check"])
-c_test(name = "books_old_matching_b_test", srcs = ["tests/books_old_matching_b_test.c"], deps = [":old_check"])
 c_test(name = "books_new_matching_b_test", srcs = ["tests/books_new_matching_b_test.c"], deps = [":new_check"])
-c_test(name = "books_old_suggest_a_test", srcs = ["tests/books_old_suggest_a_test.c"], deps = [":old_check"])
 c_test(name = "books_new_suggest_a_test", srcs = ["tests/books_new_suggest_a_test.c"], deps = [":new_check"])
-c_test(name = "books_old_suggest_b_test", srcs = ["tests/books_old_suggest_b_test.c"], deps = [":old_check"])
 c_test(name = "books_new_suggest_b_test", srcs = ["tests/books_new_suggest_b_test.c"], deps = [":new_check"])
-c_test(name = "books_old_unmatch_a_test", srcs = ["tests/books_old_unmatch_a_test.c"], deps = [":old_check"])
 c_test(name = "books_new_unmatch_a_test", srcs = ["tests/books_new_unmatch_a_test.c"], deps = [":new_check"])
-c_test(name = "books_old_unmatch_b_test", srcs = ["tests/books_old_unmatch_b_test.c"], deps = [":old_check"])
 c_test(name = "books_new_unmatch_b_test", srcs = ["tests/books_new_unmatch_b_test.c"], deps = [":new_check"])
-c_test(name = "books_old_budget_test", srcs = ["tests/books_old_budget_test.c"], deps = [":old_check"])
 c_test(name = "books_new_budget_test", srcs = ["tests/books_new_budget_test.c"], deps = [":new_check"])
-c_test(name = "books_old_empty_test", srcs = ["tests/books_old_empty_test.c"], deps = [":old_check"])
 c_test(name = "books_new_empty_test", srcs = ["tests/books_new_empty_test.c"], deps = [":new_check"])
-c_test(name = "books_old_sweep_full_accounts_test", srcs = ["tests/books_old_sweep_full_accounts_test.c"], deps = [":old_check"])
 c_test(name = "books_new_sweep_full_accounts_test", srcs = ["tests/books_new_sweep_full_accounts_test.c"], deps = [":new_check"])
-c_test(name = "books_old_sweep_full_set_account_test", srcs = ["tests/books_old_sweep_full_set_account_test.c"], deps = [":old_check"])
 c_test(name = "books_new_sweep_full_set_account_test", srcs = ["tests/books_new_sweep_full_set_account_test.c"], deps = [":new_check"])
-c_test(name = "books_old_sweep_full_statement_test", srcs = ["tests/books_old_sweep_full_statement_test.c"], deps = [":old_check"])
 c_test(name = "books_new_sweep_full_statement_test", srcs = ["tests/books_new_sweep_full_statement_test.c"], deps = [":new_check"])
-c_test(name = "books_old_sweep_full_submit_lines_test", srcs = ["tests/books_old_sweep_full_submit_lines_test.c"], deps = [":old_check"])
 c_test(name = "books_new_sweep_full_submit_lines_test", srcs = ["tests/books_new_sweep_full_submit_lines_test.c"], deps = [":new_check"])
-c_test(name = "books_old_sweep_full_lines_test", srcs = ["tests/books_old_sweep_full_lines_test.c"], deps = [":old_check"])
 c_test(name = "books_new_sweep_full_lines_test", srcs = ["tests/books_new_sweep_full_lines_test.c"], deps = [":new_check"])
-c_test(name = "books_old_sweep_full_suggest_test", srcs = ["tests/books_old_sweep_full_suggest_test.c"], deps = [":old_check"])
 c_test(name = "books_new_sweep_full_suggest_test", srcs = ["tests/books_new_sweep_full_suggest_test.c"], deps = [":new_check"])
-c_test(name = "books_old_sweep_full_apply_test", srcs = ["tests/books_old_sweep_full_apply_test.c"], deps = [":old_check"])
 c_test(name = "books_new_sweep_full_apply_test", srcs = ["tests/books_new_sweep_full_apply_test.c"], deps = [":new_check"])
-c_test(name = "books_old_sweep_full_match_test", srcs = ["tests/books_old_sweep_full_match_test.c"], deps = [":old_check"])
 c_test(name = "books_new_sweep_full_match_test", srcs = ["tests/books_new_sweep_full_match_test.c"], deps = [":new_check"])
-c_test(name = "books_old_sweep_full_unmatch_test", srcs = ["tests/books_old_sweep_full_unmatch_test.c"], deps = [":old_check"])
 c_test(name = "books_new_sweep_full_unmatch_test", srcs = ["tests/books_new_sweep_full_unmatch_test.c"], deps = [":new_check"])
-c_test(name = "books_old_sweep_full_void_test", srcs = ["tests/books_old_sweep_full_void_test.c"], deps = [":old_check"])
 c_test(name = "books_new_sweep_full_void_test", srcs = ["tests/books_new_sweep_full_void_test.c"], deps = [":new_check"])
-c_test(name = "books_old_sweep_empty_a_test", srcs = ["tests/books_old_sweep_empty_a_test.c"], deps = [":old_check"])
 c_test(name = "books_new_sweep_empty_a_test", srcs = ["tests/books_new_sweep_empty_a_test.c"], deps = [":new_check"])
-c_test(name = "books_old_sweep_empty_b_test", srcs = ["tests/books_old_sweep_empty_b_test.c"], deps = [":old_check"])
 c_test(name = "books_new_sweep_empty_b_test", srcs = ["tests/books_new_sweep_empty_b_test.c"], deps = [":new_check"])
-c_test(name = "books_old_sweep_typical_a_test", srcs = ["tests/books_old_sweep_typical_a_test.c"], deps = [":old_check"])
 c_test(name = "books_new_sweep_typical_a_test", srcs = ["tests/books_new_sweep_typical_a_test.c"], deps = [":new_check"])
-c_test(name = "books_old_sweep_typical_b_test", srcs = ["tests/books_old_sweep_typical_b_test.c"], deps = [":old_check"])
 c_test(name = "books_new_sweep_typical_b_test", srcs = ["tests/books_new_sweep_typical_b_test.c"], deps = [":new_check"])
-c_test(name = "books_old_sweep_story_a_test", srcs = ["tests/books_old_sweep_story_a_test.c"], deps = [":old_check"])
 c_test(name = "books_new_sweep_story_a_test", srcs = ["tests/books_new_sweep_story_a_test.c"], deps = [":new_check"])
-c_test(name = "books_old_sweep_story_b_test", srcs = ["tests/books_old_sweep_story_b_test.c"], deps = [":old_check"])
 c_test(name = "books_new_sweep_story_b_test", srcs = ["tests/books_new_sweep_story_b_test.c"], deps = [":new_check"])
 c_test(name = "books_bundle_test", srcs = ["tests/books_bundle_test.c"], deps = [":cases"])
 c_test(name = "books_cases_test", srcs = ["tests/books_cases_test.c"], deps = [":cases", "//tools/parity/case:case"])
-c_test(
-    name = "books_old_seeds_test",
-    srcs = ["tests/books_old_seeds_test.c"],
-    deps = [
-        ":old_side",
-        ":script_story",
-    ],
-)
 c_test(name = "books_coverage_test", srcs = ["tests/books_coverage_test.c"], deps = [":coverage", ":booktool_names"])

@@ -41,7 +41,7 @@ starting-empty selector. The default (`DUMP_NEW_PHASE3`, 0) prints what T607b pr
 | `calendar.brand`, `calendar.event`, `calendar.series`, `calendar.counts` | `venue.calendar` (`venue_calendar_*` accessors) |
 | `people.person`, `people.counts` | `venue.people` |
 | `reservations.record`, `reservations.change`, `reservations.counts` | `reservations.book` (`resv_view_text`, `resv_outbound_of`, `resv_counts`) |
-| `feedback.request`, `feedback.comment`, `feedback.change`, `feedback.counts` | `feedback.book` (`requests_*` accessors): keys, order and escapes of the old dump (`tools/dump/old/README.md`) |
+| `feedback.request`, `feedback.comment`, `feedback.change`, `feedback.counts` | `feedback.book` (`requests_*` accessors): keys, order and escapes of the old dump (`tools/dump/old/README.md` at the tag `wave5-old-final`) |
 | `shifts.position`, `shifts.defaults`, `shifts.line`, `shifts.event`, `shifts.row`, `shifts.note`, `shifts.counts` | `staff.roster` |
 | `contracts.contract`, `contracts.role`, `contracts.approval`, `contracts.row`, `contracts.staged`, `contracts.counts` | `staff.contracts`; `approved_on` is the stored local day (the old side derives it from `decided_utc`); the shifts staging is old only and is printed by neither side |
 | `labour.raised` (kind, subject as hex), `labour.counts` (raised, pending, raised_full, pending_full, ignored) | `staff.labourwatch_raises`: the raised set, sorted by kind then subject (derived; no old line: its old side is `notify_raised` of the notify slice) |
@@ -52,7 +52,7 @@ starting-empty selector. The default (`DUMP_NEW_PHASE3`, 0) prints what T607b pr
 | `outside_venue.event`, `.series`, `.record`, `.change`, `.counts` | `outside.venue` (T678b, derived copy of Venue's calendar and reservations): the event, series and change lines have the keys of `calendar.event`, `calendar.series` and `reservations.change`; a record line has the keys of `reservations.record` up to `texts` (the copy keeps no record texts, cancel or outside marks, flags) |
 | `outside_money.item`, `.group`, `.category`, `.change`, `.receipt`, `.sales_night`, `.card_night`, `.wallet`, `.counts` | `outside.money` (T678b, derived copy of Money's POS, sales, card and wallet facts): an item line has `key`, `pos_id`, `flags`, `inv` of `pos.item`; group, category, change, receipt and wallet lines have the keys of `pos.group`, `pos.category`, `pos.change`, `money.sales_receipt`, `bank.wallet`; a night line has the `night` of `money.sales_night` (receipt nights only) or `bank.card_night` |
 | `money_venue.event`, `money_venue.person`, `money_venue.counts` | `money.venue` (derived copy of Venue's calendar and people; the event and person lines have the keys of `calendar.event` and `people.person`) |
-| `notify.record`, `notify.counts` | `notify.list` (`alerts_*` accessors; T635c, only with `DUMP_NEW_NOTIFY`): keys, order and escapes of the old dump (`tools/dump/old/README.md`); `rejected` is the list's `n_refused` |
+| `notify.record`, `notify.counts` | `notify.list` (`alerts_*` accessors; T635c, only with `DUMP_NEW_NOTIFY`): keys, order and escapes of the old dump (`tools/dump/old/README.md` at the tag `wave5-old-final`); `rejected` is the list's `n_refused` |
 | `front.person`, `front.people_counts` | `front.people` (derived copy of Venue's people; T635c, only with `DUMP_NEW_NOTIFY`): `front.person` has the keys of `people.person`, `front.people_counts` has people and rejected (the copy's own unapplied count); no old line, the person lines are compared with `people.person` |
 | `sync.icash`, `sync.d1`, `sync.access`, `sync.viva` | constants `initial=1`: Money and Outside are placeholders in phase 3 (ruling AZ1) with no state to check; phase 4 replaces each by the check of its selector |
 | `initial system="<system>" selector="<subsystem>/<name>" bytes=<n> initial=<0 or 1>` | one per starting-empty selector; `initial=1` when the state equals the instance's initial content (zeroes when it has none) |
@@ -132,14 +132,14 @@ modules; 7.3 names modules (`caller.directory`, `outcall.queue`), not selectors,
 | `dump_new_labour_test` | `labourwatchs_raised_set_is_derived_and_equals_notify_raised`, the derived lines, a pair neither side holds |
 | `dump_new_notify_test` (T635c) | `old_and_new_dumps_equal_for_notifications` (a log of `fixture_people`, `fixture_notifications` and `fixture_notify_states`: six opened (five listed, a duplicate ignored), three done (one with a note of three parts), a repeated done ignored, two rejections; converted by `tools/convert/venue` and `tools/convert/front`, dumped new with `DUMP_NEW_NOTIFY`, equal line for line to `golden/notify.dump`), the pinned records and counts, the note of several parts, `the_front_copy_holds_the_owners_person_lines`, the families left out by default, an empty log, the file unchanged |
 | `dump_new_rich_test` | the same for a small log made by `fixture/` that fills every kind of line: brands, series, events with and without texts, a removed event, people renamed and removed, reservations with all five texts and a 3-part note, a cancelled one, waiting, failed and applied changes, a booking, a change text, a change from outside, rejections, UTF-8 and escaped bytes |
-| `golden/golden_old_test` | the other half (now also `venue.dump`, the old dump with `DUMP_OLD_VENUE` of the log of the Venue fixture, and `notify.dump`, the old dump with `DUMP_OLD_NOTIFY` of the log of `fixture_people`, `fixture_notifications` and `fixture_notify_states`; `golden_old_main notify > golden/notify.dump`, `viva.dump`, the old dump with `DUMP_OLD_NOTIFY` of `fixture_viva_raises(3)`'s log (`golden_old_main viva`), and `money.dump`, the old dump with `DUMP_OLD_NOTIFY | DUMP_OLD_MONEY` of the Money fixture's log, `golden_old_main money > golden/money.dump`): the goldens are what the old runner and the old dump produce |
+| `golden/golden_old_test` (deleted in phase 6, T695b) | proved, until the tag `wave5-old-final`, that every golden of `golden/` (`seed.dlog`, `seed.dump`, `rich.dump`, `venue.dump`, `notify.dump`, `viva.dump`, `money.dump`) is what the old runner and the old dump produce; the goldens are frozen since |
 
 The old and the new `resv` cannot be linked into one program, so the old half is a committed golden (the precedent of
 `tools/parity/golden`): `golden/seed.dlog` (what `parity_old seed <directory>` writes, 449,104 bytes), `golden/seed.dump` (the old
-dump of it) and `golden/rich.dump` (the old dump of `fixture/`'s log). `golden/golden_old_test` links old code and proves each
-golden against the old programs; the new tests link none and compare with them. To regenerate after a change of the old code:
-`parity_old seed <dir>` and copy `club.dlog` to `golden/seed.dlog`, then `golden_old_main seed > golden/seed.dump` and
-`golden_old_main rich > golden/rich.dump` (`empty` prints the dump of an empty log).
+dump of it) and `golden/rich.dump` (the old dump of `fixture/`'s log). The new tests link no old code and compare with
+them. The old programs that wrote and proved them (`golden_old_main`, `golden_old_test`, `tools/parity/old`,
+`tools/dump/old`) were deleted in phase 6 (T695b); the goldens are the old code's as of the tag `wave5-old-final` and
+are never written again.
 
 ### The seed's first record
 

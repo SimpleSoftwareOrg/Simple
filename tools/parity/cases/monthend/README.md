@@ -5,6 +5,11 @@ every test of the old `closetool` settled by a module test, a case block or a no
 devices, fiscal reports, supplier classes, the profit and loss, the close, the package and the reopen, and a state probe after every case. No case touches the network,
 a deployed server, its log or its credentials; callers are the fixture emails of `tools/parity/keys`.
 
+**Phase 6 (T695a).** The old half of this package (the old runner's kit `old_side`, `old_check`, the `*_old_*` tests,
+the golden writers and the fact and seed tools) was deleted with `tools/parity/old` and `tools/dump/old`. The committed
+golden files are the old runner's answers as of the tag `wave5-old-final` and can no longer be written again; text below
+that names the deleted targets tells how they were made.
+
 ## How a case is judged (BB2)
 
 `data/golden/<group>.old` holds, per case, the old transcript and the old dump as a delta against `data/base_<seed>.dump` (`=n` keep, `-n` drop, `+text` add). The old dumps hold

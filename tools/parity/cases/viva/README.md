@@ -6,6 +6,11 @@ answers, the old side's answers committed, the crash points of the new side, and
 case touches the network or a real account; the venue values (`venue.txt`) and every body under `cases/bodies/` are
 invented examples shaped as the joint fixtures (the IBAN is the registry's published Bulgarian example).
 
+**Phase 6 (T695a).** The old half of this package (the old runner's kit `old_side`, `old_check`, the `*_old_*` tests,
+the golden writers and the fact and seed tools) was deleted with `tools/parity/old` and `tools/dump/old`. The committed
+golden files are the old runner's answers as of the tag `wave5-old-final` and can no longer be written again; text below
+that names the deleted targets tells how they were made.
+
 ## How a case is judged
 
 As in `tools/parity/cases/icash`: every request goes through `tools/parity/outside`, which names a Viva request by its

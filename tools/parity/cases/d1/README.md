@@ -7,6 +7,11 @@ the venue values (`venue.txt`) and every body under `cases/bodies/` are invented
 chosen so that no id shares ten hex digits with a canary of `parity_outside_credentials` (the https driver refuses an
 answer that echoes a secret it holds for the host).
 
+**Phase 6 (T695a).** The old half of this package (the old runner's kit `old_side`, `old_check`, the `*_old_*` tests,
+the golden writers and the fact and seed tools) was deleted with `tools/parity/old` and `tools/dump/old`. The committed
+golden files are the old runner's answers as of the tag `wave5-old-final` and can no longer be written again; text below
+that names the deleted targets tells how they were made.
+
 ## How a case is judged
 
 As in `tools/parity/cases/icash`: every request goes through `tools/parity/outside`, whose D1 route names a read of a

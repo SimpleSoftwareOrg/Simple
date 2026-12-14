@@ -5,6 +5,11 @@ and `tools/parity/cases/reservations` (T608b): hand-made cases for the three `ca
 `list_upcoming_events`, `find_events`, `list_series`), the sweeps of the golden `tools/list` entry, the state compared after every case, and the coverage of the
 110 old `caltool` tests. Callers are the fixture credentials of `tools/parity/keys`; no case touches the network.
 
+**Phase 6 (T695a).** The old half of this package (the old runner's kit `old_side`, `old_check`, the `*_old_*` tests,
+the golden writers and the fact and seed tools) was deleted with `tools/parity/old` and `tools/dump/old`. The committed
+golden files are the old runner's answers as of the tag `wave5-old-final` and can no longer be written again; text below
+that names the deleted targets tells how they were made.
+
 ## How a case is judged (BB2)
 
 `data/golden/<group>.old` holds, per case, `== <id> transcript` and the old transcript, then `== <id> dump` and the old Venue dump.

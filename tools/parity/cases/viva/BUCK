@@ -87,21 +87,6 @@ c_library(
 )
 
 c_library(
-    name = "old_side",
-    srcs = ["src/vvcase_old.c"],
-    headers = ["vvcase_old.h"],
-    exported_deps = [
-        ":cases",
-        "//lib/base/core:core",
-        "//tools/dump/new/golden:golden_old",
-        "//tools/parity/case:case",
-        "//tools/parity/outside:outside",
-    ],
-)
-
-c_binary(name = "vvcase_golden", srcs = ["src/vvcase_golden_main.c"], deps = [":old_side"])
-
-c_library(
     name = "new_side",
     srcs = [
         "src/vvcase_new.c",
@@ -129,8 +114,6 @@ c_library(
 )
 
 c_binary(name = "vvcase_try_new", srcs = ["src/vvcase_try_new_main.c"], deps = [":new_side"])
-
-c_test(name = "viva_old_test", srcs = ["tests/viva_old_test.c"], deps = [":goldens", ":old_side"])
 
 c_test(
     name = "viva_new_test",

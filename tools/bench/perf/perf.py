@@ -6,7 +6,8 @@ profile of a verifying replay.
 usage: perf.py --work <directory under /data> --core <n> --bin <directory> [--only <step>]...
 
 `--bin` holds release builds of `perf_bench` (//tools/bench/perf), `parity_new` (//tools/parity/new) and
-`phase3_new` (//tools/bench/phase3). The work directory must hold `seed/club.dlog` (`parity_old seed <work>/seed`).
+`phase3_new` (//tools/bench/phase3). The work directory must hold `seed/club.dlog` (the phase 3 seed: a copy of
+`tools/dump/new/golden/seed.dlog`, what `parity_old seed` wrote before phase 6).
 Every program runs as its own process pinned to `--core` with `taskset`; a time is the best of five, the case's
 base (its opening, conversion and first tick) subtracted. The measures go to <work>/perf.json; the load average
 beside each timed figure to <work>/perf-load.txt."""

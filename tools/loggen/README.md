@@ -121,19 +121,19 @@ wallets, the icash queue and the calendar events), which no write tool can reach
 |---|---|
 | `loggen_files_test` | `writes_n_days_of_cases`, a chain of several files, the fill chain within the case limits, the case id, `same_seed_same_files`, a bad configuration |
 | `loggen_tools_test` | `every_write_tool_appears` (the 58 write tools of the golden rows), the forms are golden actions |
-| `loggen_same_seed_test` | `same_seed_same_log`: two runs of one seed (from an empty start, because the 20-event seed costs most of a second) leave the same old log, byte for byte |
-| `loggen_chain_test` | a chain of two files gives the same log as one file with the same steps |
-| `fill_*_test` | `fill_variant_reaches_every_cap`, four shards on the old runner |
-| `loggen_count_test` | `fill_chain_reaches_<cap>_by_count`, 21 caps |
-| `loggen_caps_test` | `unreachable_caps_are_listed`, the reached caps pinned by value |
-| `loggen_smoke_old_test`, `loggen_smoke_new_test` | a generated case (seed 7, 4 days, units people, reservations and feedback, from an empty start) gives the committed transcript on the old runner and on the new runner; the two runners cannot link together, so both compare with `tests/data/smoke.transcript` |
+| `loggen_smoke_new_test` | a generated case (seed 7, 4 days, units people, reservations and feedback, from an empty start) gives the committed transcript `tests/data/smoke.transcript` on the new runner; the transcript is the old runner's (`loggen_smoke_old_test` proved it until phase 6) |
 
 The smoke case uses only ported families: people, reservations and feedback.
 
+Phase 6 (T695a) deleted the tests that ran chains on the old runner with the old runner itself: `loggen_same_seed_test`
+(`same_seed_same_log`), `loggen_chain_test`, the four `fill_*_test` shards (`fill_variant_reaches_every_cap`),
+`loggen_count_test` (`fill_chain_reaches_<cap>_by_count`) and `loggen_caps_test`. The caps table above is their
+record; the full-size logs of seed 7 (365 days, normal, and the fill chain), their old dumps, read sweeps and a day of
+ticks are kept as golden files outside the repository and checked by `tools/dump/golden` (`full.sha256`).
+
 ## Layout
 
-`loggen.h` (the library API), `src/` (templates, expansion, stages, day units, the CLI), `tests/` (the kit that runs
-chains on the old runner, and the tests).
+`loggen.h` (the library API), `src/` (templates, expansion, stages, day units, the CLI), `tests/` (the tests).
 
 ## Size and cost (release build, old runner, loaded machine)
 

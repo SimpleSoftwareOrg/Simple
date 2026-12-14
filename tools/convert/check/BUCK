@@ -17,15 +17,6 @@ c_binary(
 )
 
 c_binary(
-    name = "check_dump_old",
-    srcs = ["src/check_dump_old_main.c"],
-    deps = [
-        "//lib/io/posix_fs:posix_fs",
-        "//tools/dump/old:dump_old",
-    ],
-)
-
-c_binary(
     name = "check_dump_new",
     srcs = ["src/check_dump_new_main.c"],
     deps = [

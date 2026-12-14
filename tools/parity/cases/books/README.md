@@ -6,6 +6,11 @@ The books cases of the parity proof of `plan/wave5/port.md` section 6, in the fo
 touches the network, a deployed server, its log or its credentials; callers are the fixture emails of `tools/parity/keys`. All names, hosts, IBANs and amounts
 are invented (`example` domains, `BG..EXMP..` IBANs).
 
+**Phase 6 (T695a).** The old half of this package (the old runner's kit `old_side`, `old_check`, the `*_old_*` tests,
+the golden writers and the fact and seed tools) was deleted with `tools/parity/old` and `tools/dump/old`. The committed
+golden files are the old runner's answers as of the tag `wave5-old-final` and can no longer be written again; text below
+that names the deleted targets tells how they were made.
+
 ## How a case is judged
 
 The old side's answer is committed: `data/golden/<group>.old` holds, per case, `== <id> transcript` and the old transcript, then `== <id> dump` and the old dump

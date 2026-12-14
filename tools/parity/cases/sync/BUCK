@@ -75,21 +75,6 @@ c_library(
 )
 
 c_library(
-    name = "old_side",
-    srcs = ["src/sycase_old.c"],
-    headers = ["sycase_old.h"],
-    exported_deps = [
-        ":cases",
-        "//lib/base/core:core",
-        "//tools/dump/new/golden:golden_old",
-        "//tools/parity/case:case",
-        "//tools/parity/outside:outside",
-    ],
-)
-
-c_binary(name = "sycase_golden", srcs = ["src/sycase_golden_main.c"], deps = [":old_side"])
-
-c_library(
     name = "new_side",
     srcs = [
         "src/sycase_new.c",
@@ -117,8 +102,6 @@ c_library(
 )
 
 c_binary(name = "sycase_try_new", srcs = ["src/sycase_try_new_main.c"], deps = [":new_side"])
-
-c_test(name = "sync_old_test", srcs = ["tests/sync_old_test.c"], deps = [":goldens", ":old_side"])
 
 c_test(
     name = "sync_new_test",

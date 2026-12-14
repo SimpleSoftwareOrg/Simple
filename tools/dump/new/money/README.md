@@ -1,7 +1,7 @@
 # dump/new/money: Money's lines of the new dump (T651d)
 
 `dump_money_print` prints, from the new states, the lines that `tools/dump/old` prints with `DUMP_OLD_MONEY` (keys, order and
-escapes: `tools/dump/old/README.md`, "The Money families"), then the derived lines of Money's raisers and of its copy of the
+escapes: `tools/dump/old/README.md` at the tag `wave5-old-final`, "The Money families"), then the derived lines of Money's raisers and of its copy of the
 venue. The runner calls it after the notify lines when the families hold `DUMP_NEW_MONEY`; the caller sets it as
 `dump_new_config.money` (a hook, so `dump_new` does not depend on Money's modules and stays under the module size).
 

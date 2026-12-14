@@ -5,6 +5,11 @@ three connectors configured at once (iCash, D1, Viva), scripted answers for each
 touches the network; `venue.txt` joins the three kits' invented venues and the bodies are copies of theirs
 (`cases/bodies/<service>_*`).
 
+**Phase 6 (T695a).** The old half of this package (the old runner's kit `old_side`, `old_check`, the `*_old_*` tests,
+the golden writers and the fact and seed tools) was deleted with `tools/parity/old` and `tools/dump/old`. The committed
+golden files are the old runner's answers as of the tag `wave5-old-final` and can no longer be written again; text below
+that names the deleted targets tells how they were made.
+
 ## How a case is judged
 
 As in the connector kits (`tools/parity/cases/icash`, `d1`, `viva`): the old bundle is committed (`sycase_golden

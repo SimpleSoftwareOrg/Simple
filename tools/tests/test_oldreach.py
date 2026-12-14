@@ -87,10 +87,16 @@ class OldReach(unittest.TestCase):
         self.assertIn("stale-allow tools/parity/oldreach.txt:4: '//tools/gone:gone_test' (T695a)", output)
 
     def test_every_old_root_counts_as_old(self):
-        for root_package in ("tools/parity/old", "tools/dump/old", "tools/bench/phase3", "systems/club/base/kit"):
+        for root_package in ("systems/club", "systems/club/base/kit"):
             tool = f'c_library(name = "kit", srcs = ["kit.c"], exported_deps = ["//{root_package}:x"])\n'
             with self.subTest(root=root_package), Tree(files(tool=tool)) as root:
                 self.assertIn("old-reach //tools/thing:kit:", run(root)[1])
+
+    def test_a_deleted_root_no_longer_counts_as_old(self):
+        for root_package in ("tools/parity/old", "tools/dump/old", "tools/bench/phase3"):
+            tool = f'c_library(name = "kit", srcs = ["kit.c"], exported_deps = ["//{root_package}:x"])\n'
+            with self.subTest(root=root_package), Tree(files(tool=tool)) as root:
+                self.assertNotIn("old-reach", run(root)[1])
 
     def test_a_list_assigned_earlier_and_a_sum_are_read(self):
         tool = 'OLD = ["//systems/club/notify/alerts"]\nc_library(name = "kit", srcs = ["k.c"], deps = [] + OLD)\n'

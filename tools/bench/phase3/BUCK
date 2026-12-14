@@ -44,46 +44,12 @@ c_binary(
     deps = [":new_program"],
 )
 
-c_library(
-    name = "old",
-    srcs = ["src/phase3_old_replay.c"],
-    headers = ["phase3_old.h"],
-    exported_deps = [
-        "//lib/base/core:core",
-        "//lib/sim/simfs:simfs",
-        "//tools/dump/old:dump_old",
-    ],
-)
-
-c_library(
-    name = "old_program",
-    srcs = ["src/phase3_old_program.c"],
-    headers = ["phase3_old_program.h"],
-    deps = [
-        ":files",
-        ":old",
-    ],
-    exported_deps = ["//lib/base/core:core"],
-)
-
-c_binary(
-    name = "phase3_old",
-    srcs = ["src/phase3_old_main.c"],
-    deps = [":old_program"],
-)
-
 c_embed(name = "small_raw", src = "tests/data/small.raw", symbol = "phase3_small_raw", max_bytes = 524288)
 
 c_embed(name = "small_prev_raw", src = "tests/data/small-prev.raw", symbol = "phase3_small_prev_raw", max_bytes = 524288)
-
-c_embed(name = "small_dlog", src = "tests/data/small.dlog", symbol = "phase3_small_dlog", max_bytes = 4096)
 
 c_test(name = "phase3_plan_test", srcs = ["tests/phase3_plan_test.c"], deps = [":new"])
 
 c_test(name = "phase3_replay_test", srcs = ["tests/phase3_replay_test.c"], deps = [":new", ":small_prev_raw", ":small_raw"])
 
 c_test(name = "phase3_new_program_test", srcs = ["tests/phase3_new_program_test.c"], deps = [":new_program", ":small_raw"])
-
-c_test(name = "phase3_old_test", srcs = ["tests/phase3_old_test.c"], deps = [":old", ":small_dlog"])
-
-c_test(name = "phase3_old_program_test", srcs = ["tests/phase3_old_program_test.c"], deps = [":old_program", ":small_dlog"])
