@@ -1,6 +1,8 @@
 #include <stddef.h>
 
 #include "apps/club/app/club_app.h"
+#include "apps/club/app/club_house.h"
+#include "apps/club/app/club_trade.h"
 #include "lib/base/core/buf.h"
 #include "systems/front/system/front_table.h"
 #include "systems/money/bank/catalog/bank_catalog.h"
@@ -17,7 +19,10 @@
 
 const declare_table *const club_tables[CLUB_TABLES] = {
     &calendar_table, &people_table, &reservations_tool_table, &staff_tool_table, &feedback_table, &money_table,
-    &pos_table,      &bank_table,   &invoices_table,          &books_table,      &sync_table,     &front_table};
+    &pos_table,      &bank_table,   &invoices_table,          &books_table,      &sync_table,     &front_table,
+#include "apps/club/app/club_trade_tables.h"
+#include "apps/club/app/club_house_tables.h"
+};
 
 static const club_list club_everything = {.tables = club_tables, .count = CLUB_TABLES};
 

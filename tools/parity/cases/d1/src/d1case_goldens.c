@@ -11,6 +11,8 @@
 #include "tools/parity/cases/d1/golden_want_restart.h"
 #include "tools/parity/cases/d1/golden_website_change.h"
 #include "tools/parity/cases/d1/golden_website_missing.h"
+#include "tools/parity/cases/d1/golden_new_pull_cold.h"
+#include "tools/parity/cases/d1/golden_new_website_missing.h"
 
 typedef struct golden_row {
     const char *name;
@@ -31,11 +33,24 @@ static const golden_row rows[] = {
     {"website_missing", d1case_golden_website_missing, &d1case_golden_website_missing_len},
 };
 
-bool d1case_golden_of(const char *name, core_str_t *golden) {
-    for (size_t index = 0; name != NULL && golden != NULL && index < sizeof rows / sizeof rows[0]; index++) {
-        if (strcmp(rows[index].name, name) != 0) continue;
-        *golden = (core_str_t){(const char *)rows[index].bytes, *rows[index].length};
+static const golden_row new_rows[] = {
+    {"pull_cold", d1case_golden_new_pull_cold, &d1case_golden_new_pull_cold_len},
+    {"website_missing", d1case_golden_new_website_missing, &d1case_golden_new_website_missing_len},
+};
+
+static bool find_row(const golden_row *table, size_t count, const char *name, core_str_t *golden) {
+    for (size_t index = 0; name != NULL && golden != NULL && index < count; index++) {
+        if (strcmp(table[index].name, name) != 0) continue;
+        *golden = (core_str_t){(const char *)table[index].bytes, *table[index].length};
         return true;
     }
     return false;
+}
+
+bool d1case_golden_of(const char *name, core_str_t *golden) {
+    return find_row(rows, sizeof rows / sizeof rows[0], name, golden);
+}
+
+bool d1case_new_golden_of(const char *name, core_str_t *golden) {
+    return find_row(new_rows, sizeof new_rows / sizeof new_rows[0], name, golden);
 }

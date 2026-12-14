@@ -133,6 +133,7 @@ static void t_stored_records_with_every_field_extreme_leave_the_state_readable(c
     icash_ended ended;
     outside_status_line line;
     memset(&ended, 0xFF, sizeof ended);
+    ended.operation = ICASH_OP_GROUP_UPDATE;
     CHECK(test, outside_status_bench_reset());
     CHECK(test, outside_status_bench_start(OUTSIDE_STATUS_ICASH, UINT32_MAX, START_S));
     CHECK_EQ_U64(test, outside_status_bench_fold_at(ICASH_ENDED, &ended, sizeof ended, INT64_MAX), EVTEST_OK);

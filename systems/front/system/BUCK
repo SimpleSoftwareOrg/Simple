@@ -32,7 +32,13 @@ c_library(
 c_library(
     name = "table",
     srcs = ["front_table.c"],
-    headers = ["front_table.h"],
+    headers = [
+        "front_actions_house.h",
+        "front_actions_trade.h",
+        "front_families_house.h",
+        "front_families_trade.h",
+        "front_table.h",
+    ],
     deps = ["//lib/fmt/httproute:httproute"],
     exported_deps = ["//lib/view/declare:declare"],
     visibility = ["PUBLIC"],

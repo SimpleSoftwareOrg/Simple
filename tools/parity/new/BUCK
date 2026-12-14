@@ -28,7 +28,6 @@ c_library(
         "//lib/mod/endpoints/catalog:complete",
         "//lib/mod/outcall:outcall",
         "//lib/rt/rawfile:rawfile",
-        "//systems/club/base/kit:kit",
         "//tools/parity/keys:config",
         "//tools/parity/keys:emails",
         "//tools/parity/keys:tokens",

@@ -11,6 +11,31 @@ application`): `lib/drv/root` (`root_wiring.c`, `wire_call` and `add_store`) wan
 calling subsystem's catalog, and `outside.icash`, `outside.d1` and `outside.viva` list only `io.blob_stored` (port D46, R2). Until
 one of the two changes, `club_start_test`, `every_binding_fits_the_root` and every test that starts the club fail.
 
+## Where new rows go (F502)
+
+The existing systems, routes, bindings and tool tables stay byte-identical where they are, in their order. Each array
+ends with fragments, one per owning system, included in a fixed order. These are the only places new rows go.
+
+| Array | File | Fragments, in order |
+|---|---|---|
+| `club_systems` | `club_app.c` | `club_trade_systems.h`, `club_house_systems.h` |
+| `club_routes` | `club_app.c` | `club_trade_routes.h`, `club_house_routes.h` |
+| `club_bindings` | `club_app.c` | `club_trade_bindings.h`, `club_house_bindings.h` |
+| `club_tables` | `club_check.c` | `club_trade_tables.h`, `club_house_tables.h` |
+
+- `club_trade.h` and `club_house.h` are ordinary headers, included at the top of `club_app.c` and `club_check.c`. They
+  hold the includes and the index enum (`CLUB_TRADE`, `CLUB_HOUSE`) that the owning system's rows need.
+- A fragment holds only initializer rows (each ending in a comma) inside its include guard. It never holds a
+  declaration or an include.
+- Never insert a row between existing rows, and never move one: the route order is the order of every OPEN record,
+  and `club_routes_test` pins it.
+- A lane bumps the pinned counts it changes in its own PR: `CLUB_SYSTEMS`, `CLUB_ROUTES`, `CLUB_BINDINGS`,
+  `CLUB_TABLES`, the plan sizes in `club_app.h`, and the pinned tests.
+- The system index is the position in `club_systems`, so the fragments' order fixes the numbers: trade is index 4
+  (system 5) and house is index 5 (system 6). House's system can land only after trade's.
+
+Owners: `club_trade*.h` lanes B and C, `club_house*.h` lane D; everything else in this directory lane A.
+
 ## Systems (ruling AZ1)
 
 | System | Index (`CLUB_*`) | Number | Subsystems |

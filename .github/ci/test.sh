@@ -2,7 +2,7 @@
 # .github/ci/test.sh MODE OUT PATTERN...: build and test PATTERN for toolchains//:linux_MODE on the runner. Run inside the worker image
 # (in-image.sh). With CI_CACHE=on every action is looked up in the job's build cache first and its result uploaded (cache.sh wrote
 # .buckconfig.local); otherwise every action runs with no cache (.github/ci/local.buckconfig). Everything but the test runs
-# (<name>_results) builds first with all processors; the test runs then build $TEST_JOBS at a time, so a test's fixed 10 s limit is not
+# (<name>_results) builds first with all processors, but not the cxx_test targets: in cache-only mode the results run <name>__bin; the test runs then build $TEST_JOBS at a time, so a test's fixed 10 s limit is not
 # spent waiting for a processor. A build that failed on a download from the cache is built again by a fresh daemon, then once more with no
 # cache (cache_off), so a bad cache costs time, never a verdict. Writes OUT.phases (seconds of each
 # phase), OUT.listing (the --show-full-output listing of the second build) and OUT.actions (the action-end events of both builds, for
@@ -12,10 +12,10 @@ mode="$1" out="$2"
 shift 2
 flags=(--target-platforms "toolchains//:linux_$mode" --console simple)
 [ "${CI_CACHE:-off}" = on ] || flags=(--config-file .github/ci/local.buckconfig "${flags[@]}")
-cache_off() { # from here on no cache: a fresh daemon without cache.sh's .buckconfig.local
+cache_off() { # from here on no cache: a fresh daemon without cache.sh's .buckconfig.local, keeping [rbe] cache_only (the same targets)
   gate/tools/buck2 kill > /dev/null 2>&1 || true
   [ ! -f .buckconfig.local ] || mv .buckconfig.local .buckconfig.local.off
-  flags=(--config-file .github/ci/local.buckconfig --target-platforms "toolchains//:linux_$mode" --console simple)
+  flags=(--config-file .github/ci/local.buckconfig -c rbe.cache_only=true --target-platforms "toolchains//:linux_$mode" --console simple)
 }
 code=0
 : > "$out.actions"
@@ -40,7 +40,7 @@ build() { # build LISTING ARG...: buck2 build ARG... with stdout to LISTING; onc
   return "$status"
 }
 start=$SECONDS
-mapfile -t builds < <(gate/tools/buck2 cquery "set($*)" "${flags[@]}" 2> /dev/null | sed -E 's/ \(.*//' | grep -v '_results$')
+mapfile -t builds < <(gate/tools/buck2 cquery "set($*) - kind(cxx_test, set($*))" "${flags[@]}" 2> /dev/null | sed -E 's/ \(.*//' | grep -v '_results$')
 if [ "${#builds[@]}" -gt 0 ]; then
   build /dev/null --skip-incompatible-targets "${builds[@]}" || code=$?
   actions

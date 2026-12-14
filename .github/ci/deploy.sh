@@ -9,8 +9,9 @@
 # 6 rolled back but the old binary's pulls were not seen, 7 rolled back and the old binary is unhealthy, 8 busy, 9 no result (the
 # connection broke; the deploy goes on). 8 is retried for up to RETRY_SECONDS; 9 (and an ssh connection that broke after it started)
 # is followed by `status` until the VM's last result changes. 4 opens or updates an issue `deploy:blocked`, 2/3/5/6 and no result
-# `deploy:failed`, 7 `deploy:urgent`. The job log of a public repository is public: only the VM's own lines are printed (the VM
-# composes them from checked numbers and fixed words) and the host is masked.
+# `deploy:failed`, 7 `deploy:urgent`. A commit older than main's head (a later push deploys that) or than the live one is not
+# deployed. The job log of a public repository is public: only the VM's own lines are printed (the VM composes them from checked
+# numbers and fixed words) and the host is masked.
 set -euo pipefail
 dir="$1" commit="$2"
 : "${DEPLOY_KEY:?}" "${DEPLOY_KNOWN_HOSTS:?}" "${DEPLOY_HOST:?}" "${DEPLOY_PORT:?}" "${DEPLOY_USER:?}"
@@ -19,6 +20,8 @@ poll_seconds="${POLL_SECONDS:-2700}"
 repo="${GITHUB_REPOSITORY:-SimpleSoftwareOrg/Simple}"
 run_url="${GITHUB_SERVER_URL:-https://github.com}/$repo/actions/runs/${GITHUB_RUN_ID:-0}"
 summary="${GITHUB_STEP_SUMMARY:-/dev/null}"
+# shellcheck source=deploy-result.sh
+. "$(dirname "$0")/deploy-result.sh"
 echo "::add-mask::$DEPLOY_HOST"
 
 fail() {
@@ -50,11 +53,20 @@ issue() {
   fi || echo "deploy: could not open or update the $label issue" >&2
 }
 
+blocked_why() {
+  case "$(field "$1" reason || true):$(field "$1" oneway || true)" in
+    format:*) echo "the new clubd refuses the event file's format" ;;
+    oneway_change:yes) echo "after the new clubd the old one cannot open the event file (one-way change)" ;;
+    oneway_change:*) echo "the rehearsal could not tell whether the old clubd can open the event file after the new one" ;;
+    *) echo "the VM blocked the switch" ;;
+  esac
+}
+
 report() {
   local code="$1" line="$2"
   case "$code" in
     0) say_summary "$line" "${3:-}"; exit 0 ;;
-    4) issue deploy:blocked "Deploy blocked: the new clubd changes the event file format (production untouched)" "$line" ;;
+    4) issue deploy:blocked "Deploy blocked: $(blocked_why "$line") (production untouched)" "$line" ;;
     7) issue deploy:urgent "URGENT: deploy rolled back and the old clubd is not healthy: a person must look now" "$line" ;;
     *) issue deploy:failed "Deploy failed (exit $code)" "$line" ;;
   esac
@@ -62,18 +74,6 @@ report() {
   exit 1
 }
 
-code_of() {
-  case "$1" in
-    result=deployed\ *) echo 0 ;;
-    result=blocked\ *) echo 4 ;;
-    *\ reason=busy\ * | *\ reason=busy) echo 8 ;;
-    result=refused\ *) echo 3 ;;
-    result=rolled_back\ *old_health=ok*old_pulls=ok*) echo 5 ;;
-    result=rolled_back\ *old_health=ok*) echo 6 ;;
-    result=rolled_back\ *) echo 7 ;;
-    *) echo 9 ;;
-  esac
-}
 
 [[ "$commit" =~ ^[0-9a-f]{40}$ ]] || { echo "deploy: commit '$commit' is not 40 hex" >&2; exit 1; }
 for file in clubd clubd.sha256 clubd.sigstore.json; do [ -s "$dir/$file" ] || fail "no $file in $dir" 3 "no_artifact"; done
@@ -88,7 +88,14 @@ if ! gh attestation verify "$dir/clubd" --bundle "$dir/clubd.sigstore.json" --re
   --deny-self-hosted-runners > /dev/null 2>&1; then
   fail "the provenance bundle does not verify for $commit on refs/heads/main" 3 provenance_failed_local
 fi
-echo "clubd sha256 $sha, commit $commit, provenance bundle $bytes bytes: verified here, sending"
+echo "clubd sha256 $sha, commit $commit, provenance bundle $bytes bytes: verified here"
+head="$(gh api "repos/$repo/commits/main" --jq .sha 2> /dev/null || true)"
+if [[ "$head" =~ ^[0-9a-f]{40}$ ]] && [ "$head" != "$commit" ] &&
+  [ "$(gh api "repos/$repo/compare/$commit...$head" --jq .status 2> /dev/null || true)" = ahead ]; then
+  echo "deploy: main is at $head, a later commit than $commit, whose own run deploys it: nothing to do"
+  say_summary "superseded: main is at $head"
+  exit 0
+fi
 
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
@@ -153,7 +160,7 @@ while :; do
   elif [ "$rc" = 255 ] || [ "$rc" = 9 ] || [ -z "$line" ]; then
     echo "deploy: no result (exit $rc); the deploy goes on on the VM, following status"
     line="$(wait_result)" || fail "no result within $poll_seconds s" 9 no_result
-    rc="$(code_of "$line")"
+    rc="$(result_code "$line")"
     echo "$line"
   fi
   [ "$rc" = 8 ] && [ $((SECONDS - start + delay)) -le "$retry_seconds" ] || break
@@ -161,6 +168,10 @@ while :; do
   sleep "$delay"
   delay=$((delay * 2 > 240 ? 240 : delay * 2))
 done
+if [ "$rc" = 0 ] && [ "$(result_code "$line")" != 0 ]; then
+  echo "deploy: the VM answered 0 with a result line this job does not read as deployed: counted as a failure"
+  rc=9
+fi
 if [ "$rc" = 0 ]; then
   status "$work/after" && cat "$work/after"
   note=""

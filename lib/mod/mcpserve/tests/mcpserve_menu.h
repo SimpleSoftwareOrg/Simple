@@ -15,6 +15,8 @@ enum { MENU_ORACLE_REFUSE = 0, MENU_ORACLE_ADMIT = 1, MENU_ORACLE_FAIL = 2 };
 
 enum { MENU_TALLY_ADD = 0, MENU_TALLY_SHOW = 1, MENU_KIOSK_PING = 2, MENU_FAR_AWAY = 3 };
 
+enum { MENU_SERVED_TOOLSETS = 2, MENU_SERVED_FAMILIES = 2, MENU_FAR_SYSTEM = 5 };
+
 typedef struct menu_tool_row {
     const char *name;
     const char *title;
@@ -48,6 +50,7 @@ void menu_endpoint(endpoints_state *table, uint16_t row, const char *path, uint8
 void menu_default(endpoints_state *table);
 const menu_tool_row *menu_tool_of(uint16_t slot);
 
+void menu_oracle_every(bool every);
 const mcp_server_t *menu_oracle(void);
 uint32_t menu_oracle_answer(const mcp_in_t *request, const menu_oracle_mode *mode, char *answer, uint32_t room);
 core_str_t menu_oracle_args(void);
