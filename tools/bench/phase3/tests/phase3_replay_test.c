@@ -53,6 +53,13 @@ static void t_a_verifying_replay_of_a_club_file_is_same(ctest_t *test) {
     CHECK_EQ_U64(test, room.records, verified);
 }
 
+static void t_a_step_mode_replay_of_a_club_file_is_same(ctest_t *test) {
+    CHECK(test, phase3_replay_run(&room, small_file(), PHASE3_VERIFY_STEPS, 1));
+    CHECK_EQ_U64(test, room.result, EVREPLAY_SAME);
+    CHECK_EQ_U64(test, room.records, SMALL_RECORDS);
+    CHECK(test, core_str_eq(printed(), core_str_from_cstr("replay steps rounds 1 bytes 395424 records 1451 result 0\n")));
+}
+
 static void t_a_fold_only_replay_reads_every_record(ctest_t *test) {
     CHECK(test, phase3_replay_run(&room, small_file(), PHASE3_FOLD_ONLY, 3));
     CHECK_EQ_U64(test, room.records, SMALL_RECORDS);
@@ -99,6 +106,7 @@ static void t_too_many_rounds_are_refused(ctest_t *test) {
 
 CTEST_SUITE("phase3_replay",
             {"a_verifying_replay_of_a_club_file_is_same", t_a_verifying_replay_of_a_club_file_is_same},
+            {"a_step_mode_replay_of_a_club_file_is_same", t_a_step_mode_replay_of_a_club_file_is_same},
             {"a_fold_only_replay_reads_every_record", t_a_fold_only_replay_reads_every_record},
             {"a_refold_opens_the_same_file_every_round", t_a_refold_opens_the_same_file_every_round},
             {"zero_rounds_only_load_the_file", t_zero_rounds_only_load_the_file},

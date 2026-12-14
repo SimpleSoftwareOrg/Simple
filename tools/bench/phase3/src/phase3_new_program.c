@@ -10,7 +10,7 @@ static char file_room[PHASE3_DATA_BYTES / 2u];
 
 static const char usage_text[] =
     "usage: phase3_new plan\n"
-    "       phase3_new replay <event file> verify|fold|refold <rounds>\n";
+    "       phase3_new replay <event file> verify|fold|refold|steps <rounds>\n";
 
 static phase3_new_exit say(core_buf_t *out, const char *lead, const char *detail, phase3_new_exit code) {
     core_buf_put_str(out, core_str_from_cstr(lead));
@@ -20,8 +20,8 @@ static phase3_new_exit say(core_buf_t *out, const char *lead, const char *detail
 }
 
 static bool pass_of(const char *word, phase3_pass *pass) {
-    static const char *const words[] = {"verify", "fold", "refold"};
-    for (uint32_t index = 0; index < 3u; index++) {
+    static const char *const words[] = {"verify", "fold", "refold", "steps"};
+    for (uint32_t index = 0; index < 4u; index++) {
         if (strcmp(word, words[index]) == 0) {
             *pass = (phase3_pass)index;
             return true;

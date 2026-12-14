@@ -69,6 +69,7 @@ static void replay_config(phase3_replay_room *room) {
     config->group_bytes = club_host.group_bytes;
     config->window_bytes = club_host.window_bytes;
     config->fold_only = room->pass == PHASE3_FOLD_ONLY;
+    config->check_steps = room->pass == PHASE3_VERIFY_STEPS;
 }
 
 static void host_config(phase3_replay_room *room) {
@@ -132,9 +133,9 @@ bool phase3_replay_run(phase3_replay_room *room, core_str_t file, phase3_pass pa
 }
 
 bool phase3_replay_print(const phase3_replay_room *room, core_buf_t *out) {
-    static const char *const passes[] = {"verify", "fold", "refold"};
+    static const char *const passes[] = {"verify", "fold", "refold", "steps"};
     core_buf_put_str(out, core_str_from_cstr("replay "));
-    core_buf_put_str(out, core_str_from_cstr(passes[room->pass % 3u]));
+    core_buf_put_str(out, core_str_from_cstr(passes[room->pass % 4u]));
     core_buf_put_str(out, core_str_from_cstr(" rounds "));
     core_buf_put_u64(out, room->rounds);
     core_buf_put_str(out, core_str_from_cstr(" bytes "));
