@@ -1,0 +1,42 @@
+# Manual redeploy of main's newest green, attested release (the artifact `clubd` of ci.yml's newest push run whose `ci green` and
+# `reproducible` succeeded) through the same path as ci.yml's `deploy` job (.github/ci/deploy.sh). Same environment and concurrency
+# group: never two deploys at once. Runs only on main (the environment `production` allows nothing else).
+name: deploy
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+defaults:
+  run:
+    shell: bash --noprofile --norc -euo pipefail {0}
+jobs:
+  redeploy:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    environment: production
+    concurrency:
+      group: production
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      actions: read
+      issues: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: .github/ci
+      - name: The release of main's newest green push run
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: .github/ci/deploy-fetch.sh "$RUNNER_TEMP/clubd" >> "$GITHUB_ENV"
+      - name: Deploy it to production (forced command on the VM)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DEPLOY_KEY: ${{ secrets.CLUBD_DEPLOY_KEY }}
+          DEPLOY_KNOWN_HOSTS: ${{ vars.CLUBD_KNOWN_HOSTS }}
+          DEPLOY_HOST: ${{ vars.CLUBD_DEPLOY_HOST }}
+          DEPLOY_PORT: ${{ vars.CLUBD_DEPLOY_PORT }}
+          DEPLOY_USER: ${{ vars.CLUBD_DEPLOY_USER }}
+        run: .github/ci/deploy.sh "$RUNNER_TEMP/clubd" "$COMMIT"
