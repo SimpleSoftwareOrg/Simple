@@ -1,9 +1,14 @@
 #include "ctest/ctest.h"
+#include "lib/mod/declare/declare.h"
 #include "lib/mod/mcpserve/mcpserve.h"
 #include "lib/rt/evplan/evplan.h"
 #include "systems/front/mcp/catalog/mcp_catalog.h"
 #include "systems/front/system/front_system.h"
+#include "systems/front/system/front_table.h"
 #include "systems/front/system/tests/front_rig.h"
+#include "systems/front/system/tests/golden_rows.h"
+
+enum { RIG_DECLARE_INSTANCE = 5 };
 
 enum { KINDS = 512, REFS = 1024, INSTANCES = 32, MEASURED_BOUND = 2048840 };
 
@@ -92,6 +97,10 @@ static void t_mcpserve_slots_bind_the_present_systems(ctest_t *test) {
     CHECK_EQ_U64(test, serve->bind_count, FRONT_SERVE_BINDS);
     CHECK_EQ_U64(test, rig_front()->subsystems[0].instances[1].bind_count, FRONT_LEGACY_SERVE_BINDS);
     CHECK(test, rig_front()->subsystems[0].instances[1].binds == serve->binds);
+    const declare_state *declared = rig_front()->subsystems[0].instances[RIG_DECLARE_INSTANCE].initial;
+    CHECK_EQ_U64(test, declared->table.family_count, FRONT_LEGACY_FAMILIES);
+    CHECK_EQ_U64(test, declared->table.action_count, FRONT_LEGACY_ACTIONS);
+    CHECK(test, declared->table.families == front_table.families);
     CHECK_EQ_U64(test, serve->binds[1].slot, MCPSERVE_ENVELOPE_SLOT_FIRST + 1u);
     CHECK_EQ_U64(test, serve->binds[1].kind, MCP_CALL_REQUEST_2);
     CHECK_EQ_U64(test, serve->binds[2].slot, MCPSERVE_ENVELOPE_SLOT_FIRST + 2u);
