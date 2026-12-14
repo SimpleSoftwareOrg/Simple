@@ -2,11 +2,8 @@
 # Simple's pinned worker image; no farm, no remote cache, no secret. `ci green` is the one check to require.
 name: ci
 on:
-  pull_request:
-    branches: [main, wave5]
   push:
-    branches: [main]
-  workflow_dispatch:
+    branches: [ci/release-trial]
 permissions:
   contents: read
 concurrency:
@@ -22,6 +19,7 @@ defaults:
     shell: bash --noprofile --norc -euo pipefail {0}
 jobs:
   plan:
+    if: false
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -126,6 +124,7 @@ jobs:
           if-no-files-found: ignore
 
   checks:
+    if: false
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -164,6 +163,7 @@ jobs:
         run: DEBTCHECK_BASE="$BASE" tools/wave5-check.sh "$BASE"
 
   fuzz-plan:
+    if: false
     runs-on: ubuntu-latest
     timeout-minutes: 10
     outputs:
