@@ -46,9 +46,9 @@ static bool line_in(const bankbook_line_t *line, const booktool_range_t *range) 
 
 static booktool_totals_t bank_totals(const booktool_run_t *run, const booktool_range_t *range) {
     booktool_totals_t totals = {0, 0, 0, 0, 0, 0};
-    uint32_t line;
-    for (line = 1; line <= run->book->n_lines && line <= BANKBOOK_LINES_CAP; line++) {
-        if (line_in(bankbook_line(run->book, line), range)) count_item(run, range, RECON_LINE, line, &totals);
+    uint32_t row_leafe;
+    for (row_leafe = 1; row_leafe <= run->book->n_lines && row_leafe <= BANKBOOK_LINES_CAP; row_leafe++) {
+        if (line_in(bankbook_line(run->book, row_leafe), range)) count_item(run, range, RECON_LINE, row_leafe, &totals);
     }
     return totals;
 }
