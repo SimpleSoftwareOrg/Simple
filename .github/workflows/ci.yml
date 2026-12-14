@@ -281,6 +281,8 @@ jobs:
         run: .github/ci/guard.sh
       - name: Gate and pinned Buck2
         run: .github/ci/setup.sh
+      - name: Every test's cached twin is the test (twins.sh)
+        run: .github/ci/twins.sh
       - name: Every c_fuzz target, in contiguous shards
         id: plan
         run: |
