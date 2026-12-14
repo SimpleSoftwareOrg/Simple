@@ -30,7 +30,9 @@ fragments included at the end of each array, in this fixed order:
   to its `call.request_N` kind. The lane bumps `FRONT_SERVE_BINDS` in `front_system.h` in the same PR; the first
   `FRONT_LEGACY_SERVE_BINDS` (4) rows stay pinned by value, and later rows must follow in rising slot order.
   The standalone test rig (`tests/front_rig.c`, F502d) has no system past 4, so it runs a copy of Front whose serve
-  instance is cut to the legacy binds (`rig_front()`, `rig_app()`); fragment binds are covered by the club tests.
+  instance is cut to the legacy binds and whose declared table is cut to the legacy families and actions (F502e), so
+  a fragment action's tool, declared by a system the rig lacks, does not hold the rig's declaring open
+  (`rig_front()`, `rig_app()`); fragment rows are covered by the club tests.
 
 A fragment holds only initializer rows (each ending in a comma) inside its include guard. A family's actions stay
 together and in the family's order. The lane that adds rows bumps `FRONT_FAMILIES` and `FRONT_ACTIONS` and the pinned
