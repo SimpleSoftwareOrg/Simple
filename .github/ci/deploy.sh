@@ -53,11 +53,20 @@ issue() {
   fi || echo "deploy: could not open or update the $label issue" >&2
 }
 
+blocked_why() {
+  case "$(field "$1" reason || true):$(field "$1" oneway || true)" in
+    format:*) echo "the new clubd refuses the event file's format" ;;
+    oneway_change:yes) echo "after the new clubd the old one cannot open the event file (one-way change)" ;;
+    oneway_change:*) echo "the rehearsal could not tell whether the old clubd can open the event file after the new one" ;;
+    *) echo "the VM blocked the switch" ;;
+  esac
+}
+
 report() {
   local code="$1" line="$2"
   case "$code" in
     0) say_summary "$line" "${3:-}"; exit 0 ;;
-    4) issue deploy:blocked "Deploy blocked: the new clubd changes the event file format (production untouched)" "$line" ;;
+    4) issue deploy:blocked "Deploy blocked: $(blocked_why "$line") (production untouched)" "$line" ;;
     7) issue deploy:urgent "URGENT: deploy rolled back and the old clubd is not healthy: a person must look now" "$line" ;;
     *) issue deploy:failed "Deploy failed (exit $code)" "$line" ;;
   esac

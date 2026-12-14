@@ -47,6 +47,7 @@ done << 'EOF'
 5|result=rolled_back sha=@S commit=@C live=@S reason=health data=k old_health=ok old_pulls=ok log=/x
 6|result=rolled_back sha=@S commit=@C live=@S reason=pulls:status_failed data=kept archive=ok old_health=ok old_watch=ok pulls=failed:status_failed log=/x
 6|result=rolled_back sha=@S commit=@C live=@S reason=health data=kept archive=ok old_health=ok old_watch=failed:restart pulls=unchecked log=/x
+6|result=rolled_back sha=@S commit=@C live=@S reason=pulls:no_pull:pos data=kept archive=ok old_health=ok old_watch=ok pulls=failed:no_pull:pos,viva log=/x
 6|result=rolled_back sha=@S commit=@C live=@S reason=rollback_check_error data=kept old_health=ok old_watch=unknown pulls=unchecked log=/x
 6|result=rolled_back sha=@S commit=@C live=@S reason=pulls:no_pull:pos,access,website,viva data=kept archive=ok old_health=ok old_pulls=failed:no_pull:pos,access,website,viva log=/x
 6|result=rolled_back sha=@S commit=@C live=@S reason=health old_health=ok log=/x
