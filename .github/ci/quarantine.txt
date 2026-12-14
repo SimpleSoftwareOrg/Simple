@@ -1,3 +1,5 @@
 # Tests the `ci green` check does not hold against Simple, one per line: "<results target> <test id>  <reason>; <issue URL>".
 # A quarantined test still runs; its failure is reported but does not fail its shard. Remove a line once its test passes again
 # (the `ci green` job lists quarantined tests that passed). Every line needs a reason and an issue.
+simple//tools/parity/cases/d1:d1_new_test_results d1_new/pull_cold  accepted (CU11): the extra first warm poll has no warm neighbour inside the case; https://github.com/SimpleSoftwareOrg/Simple/issues/3
+simple//tools/parity/cases/d1:d1_new_test_results d1_new/website_missing  accepted (CU12): the extra first warm poll has no warm neighbour inside the case; https://github.com/SimpleSoftwareOrg/Simple/issues/3
