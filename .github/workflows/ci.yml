@@ -151,6 +151,7 @@ jobs:
           cat "$out.phases" "$out.retries" 2> /dev/null || true
           if [ "$code" != 0 ]; then grep -E -A 12 'Action failed|BUILD FAILED|^Error|Command failed' "$out.err" | head -n 200 || true; fi
           echo "build $code $((SECONDS - start))" > "$out.build"
+          [ "$CI_CACHE" != on ] || .github/ci/cache.sh log
           hits="$(grep -E 'Cache hits:' "$out.err" | sed -E 's/.*Cache hits: //' | tr '\n' ' ')"
           echo "::notice title=metrics::mode=$MODE shard=$SHARD cache=$CI_CACHE restore=${restore}s build=$((SECONDS - start))s hits=[${hits% }] $(tr '\n' ' ' < "$out.phases" 2> /dev/null)"
           .github/ci/results.sh "$out.listing" .github/ci/quarantine.txt "$out.report" "$out.verdicts" && [ "$code" = 0 ]
@@ -339,6 +340,7 @@ jobs:
           # shellcheck disable=SC2086 # TARGETS is a list of targets
           .github/ci/in-image.sh .github/ci/fuzz.sh "$RUNNER_TEMP/fuzz/out" $TARGETS 2> "$RUNNER_TEMP/fuzz/build.err" || code=$?
           grep -E 'Commands:|Cache hits:' "$RUNNER_TEMP/fuzz/build.err" || true
+          [ "$CI_CACHE" != on ] || .github/ci/cache.sh log
           if [ "$code" != 0 ]; then grep -E -A 12 'Action failed|BUILD FAILED|^Error|Command failed' "$RUNNER_TEMP/fuzz/build.err" | head -n 100 || true; fi
           echo "fuzz shard in $((SECONDS - start)) s, exit $code"
           hits="$(grep -E 'Cache hits:' "$RUNNER_TEMP/fuzz/build.err" | sed -E 's/.*Cache hits: //' | tr '\n' ' ')"
