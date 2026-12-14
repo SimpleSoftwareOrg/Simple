@@ -1,6 +1,7 @@
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
+#include <stdio.h>
 #include <string.h>
 
 #include "apps/club/app/club_app.h"
@@ -8,7 +9,9 @@
 #include "apps/club/app/club_shape.h"
 #include "ctest/ctest.h"
 
-enum { MORE_ROUTES = CLUB_ROUTES + 1, LAST_ROUTE = CLUB_ROUTES - 1, NEW_SYSTEM = CLUB_SYSTEMS };
+enum { MORE_ROUTES = CLUB_ROUTES + 1, LAST_ROUTE = CLUB_ROUTES - 1, NEW_SYSTEM = CLUB_SYSTEMS, CLUB_SHAPE_SAY_BYTES = 512 };
+
+static const char REMOVED_FIRST[] = "route removed: front call.request_1 -> venue; declare it retired or keep it";
 
 static char g_text[CLUB_SHAPE_BYTES];
 static char g_other[CLUB_SHAPE_BYTES];
@@ -17,6 +20,7 @@ static const ev_system *g_systems[CLUB_SYSTEMS];
 static ev_system g_renamed;
 static ev_application g_variant;
 static club_shape_report g_report;
+static char g_said[CLUB_SHAPE_SAY_BYTES];
 
 static ev_application *variant(void) {
     memcpy(g_routes, club_application.routes, sizeof(ev_route) * CLUB_ROUTES);
@@ -43,7 +47,10 @@ static ev_application *with_route(uint16_t from, uint16_t from_kind, uint16_t in
 }
 
 static void t_the_lock_is_current(ctest_t *test) {
-    CHECK_EQ_U64(test, against_lock(&club_application), CLUB_SHAPE_SAME);
+    club_shape_finding finding = against_lock(&club_application);
+    size_t bytes = club_shape_say(&g_report, g_said, sizeof g_said);
+    if (finding != CLUB_SHAPE_SAME) fprintf(stderr, "club_shape: %.*s\n", (int)bytes, g_said);
+    CHECK_EQ_U64(test, finding, CLUB_SHAPE_SAME);
     CHECK_EQ_U64(test, g_report.line, 0);
 }
 
@@ -96,9 +103,32 @@ static void t_a_removed_system_is_refused(ctest_t *test) {
     CHECK_EQ_U64(test, against_lock(application), CLUB_SHAPE_SYSTEMS);
 }
 
+static bool says(const char *expected) {
+    size_t bytes = club_shape_say(&g_report, g_said, sizeof g_said);
+    if (bytes == 0) return false;
+    if (bytes != strlen(expected) || memcmp(g_said, expected, bytes) != 0) {
+        fprintf(stderr, "said: %.*s\n", (int)bytes, g_said);
+        return false;
+    }
+    return true;
+}
+
 static void t_an_undeclared_route_removal_is_refused(ctest_t *test) {
     ev_application *application = variant();
     application->route_count = LAST_ROUTE;
+    CHECK_EQ_U64(test, against_lock(application), CLUB_SHAPE_REMOVED);
+}
+
+static void t_a_removed_known_route_says_which_and_passes_only_when_retired(ctest_t *test) {
+    ev_application *application = variant();
+    memmove(&g_routes[0], &g_routes[1], sizeof(ev_route) * LAST_ROUTE);
+    application->route_count = LAST_ROUTE;
+    CHECK_EQ_U64(test, against_lock(application), CLUB_SHAPE_REMOVED);
+    CHECK(test, says(REMOVED_FIRST));
+    application->retired = &club_application.routes[0];
+    application->retired_count = 1;
+    CHECK_EQ_U64(test, against_lock(application), CLUB_SHAPE_STALE);
+    application->retired = &club_application.routes[1];
     CHECK_EQ_U64(test, against_lock(application), CLUB_SHAPE_REMOVED);
 }
 
@@ -140,6 +170,8 @@ CTEST_SUITE("club_shape", {"the_lock_is_current", t_the_lock_is_current},
             {"reordered_systems_are_refused", t_reordered_systems_are_refused},
             {"a_removed_system_is_refused", t_a_removed_system_is_refused},
             {"an_undeclared_route_removal_is_refused", t_an_undeclared_route_removal_is_refused},
+            {"a_removed_known_route_says_which_and_passes_only_when_retired",
+             t_a_removed_known_route_says_which_and_passes_only_when_retired},
             {"a_declared_route_removal_is_only_stale", t_a_declared_route_removal_is_only_stale},
             {"a_retired_route_never_leaves_the_list", t_a_retired_route_never_leaves_the_list},
             {"a_lock_that_is_not_a_shape_is_refused", t_a_lock_that_is_not_a_shape_is_refused})

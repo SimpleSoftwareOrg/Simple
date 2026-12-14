@@ -22,10 +22,13 @@ typedef enum {
 typedef struct club_shape_report {
     club_shape_finding finding;
     uint32_t line;
+    const char *row;
+    size_t row_bytes;
 } club_shape_report;
 
 size_t club_shape_write(const ev_application *application, char *out, size_t cap);
 club_shape_finding club_shape_judge(const ev_application *application, const char *lock, size_t bytes,
                                     club_shape_report *report);
+size_t club_shape_say(const club_shape_report *report, char *out, size_t cap);
 
 #endif
