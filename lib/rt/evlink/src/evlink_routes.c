@@ -62,7 +62,7 @@ evlink_rc evlink_route_keep(evlink *links, const evlink_route *stored) {
         if (links->unsafe < UINT16_MAX) links->unsafe++;
         return EVLINK_OK;
     }
-    if (links->route_count >= EV_MAX_ROUTES) return EVLINK_CORRUPT;
+    if (links->route_count >= EV_MAX_ROUTES) return EVLINK_ROUTES_FULL;
     slot = &links->routes[links->route_count];
     *slot = *stored;
     slot->known = true;

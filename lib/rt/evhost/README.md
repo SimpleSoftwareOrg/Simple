@@ -396,11 +396,13 @@ changing nothing.
 
 `evhost_forward_test` (an older build opens a newer file and skips its records with the states equal to a model
 of the known records; the newer build returns and delivers the backlog exactly once; a pending newer record into a
-known system is `LINKS` with the file unchanged; a kind past the carried count and a sequence gap still refuse; a
-record in a system no OPEN listed is `SYSTEMS`; refold after a refusal; the newer build reopens its own file with
+known system is `LINKS` with the file unchanged; a kind past the carried count, and a sequence gap or repeat in a
+known or a new system's skipped records, still refuse (`SEQUENCE`); a record in a system no OPEN listed is `SYSTEMS`; refold after a refusal; the newer build reopens its own file with
 nothing skipped; a crash at every file step of the older build's open, then the older and the newer build open and
 deliver exactly once) and `evhost_removed_test` (an undeclared removal is `UNSAFE` with the file unchanged; a
-declared removal, then a rollback to the build that still has the route).
+declared removal, then a rollback to the build that still has the route; a build without the application's last
+system opens with nothing pending, and with a record pending into that system it opens too, keeps the record, and the
+build that has the system delivers it when it returns).
 
 
 `evhost_open_test`, `evhost_sequence_test`, `evhost_order_test`, `evhost_time_test`, `evhost_push_test`,

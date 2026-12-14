@@ -24,7 +24,8 @@ typedef enum {
     EVLINK_MISMATCH,
     EVLINK_IMPORT,
     EVLINK_DROPPED,
-    EVLINK_UNSAFE
+    EVLINK_UNSAFE,
+    EVLINK_ROUTES_FULL
 } evlink_rc;
 
 typedef struct evlink_route {

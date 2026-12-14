@@ -1,6 +1,7 @@
 #ifndef LIB_RT_EVLINK_TESTS_LINK_APPS_H
 #define LIB_RT_EVLINK_TESTS_LINK_APPS_H
 
+#include <stdbool.h>
 #include <stdint.h>
 
 #include "lib/rt/evdecl/evdecl.h"
@@ -52,6 +53,7 @@ extern const ev_entry src_mark_entry;
 
 const ev_application *evlink_wide_application(void);
 const ev_application *wide_bare_application(void);
+const ev_application *wide_fewer_application(bool extra);
 const char *wide_system_name(uint16_t system);
 
 #endif
