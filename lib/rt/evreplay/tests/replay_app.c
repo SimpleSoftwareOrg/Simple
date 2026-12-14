@@ -78,9 +78,11 @@ static const ev_catalog count_catalog = {.name = "tally.count", .scope = 1, .ent
 extern const ev_module evreplay_desk_clerk_module;
 extern const ev_module desk_skewed_module;
 extern const ev_module count_counter_module;
+extern const ev_module count_pad_module;
 
 static desk_book book_state;
 static count_totals totals_state;
+static _Alignas(8) unsigned char pad_state[APP_PAD_BYTES];
 
 desk_book *app_book(void) {
     return &book_state;
@@ -88,6 +90,10 @@ desk_book *app_book(void) {
 
 count_totals *app_totals(void) {
     return &totals_state;
+}
+
+unsigned char *app_pad(void) {
+    return pad_state;
 }
 
 static const ev_instance desk_instances[] = {
@@ -102,6 +108,11 @@ static const ev_instance count_instances[] = {
     {.module = &count_counter_module, .state = &totals_state, .state_bytes = sizeof(count_totals)},
 };
 
+static const ev_instance padded_instances[] = {
+    {.module = &count_counter_module, .state = &totals_state, .state_bytes = sizeof(count_totals)},
+    {.module = &count_pad_module, .state = pad_state, .state_bytes = APP_PAD_BYTES},
+};
+
 static const ev_subsystem desk_subsystems[] = {
     {.name = "desk", .catalog = &desk_catalog, .instances = desk_instances, .instance_count = 1},
 };
@@ -112,6 +123,10 @@ static const ev_subsystem skewed_subsystems[] = {
 
 static const ev_subsystem count_subsystems[] = {
     {.name = "count", .catalog = &count_catalog, .instances = count_instances, .instance_count = 1},
+};
+
+static const ev_subsystem padded_subsystems[] = {
+    {.name = "count", .catalog = &count_catalog, .instances = padded_instances, .instance_count = 2},
 };
 
 static const ev_kind_ref front_inputs[] = {{.kind = DESK_ASK, .entry = &evreplay_desk_ask_entry}};
@@ -131,7 +146,12 @@ static const ev_system skewed_system = {.name = "front", .subsystems = skewed_su
 static const ev_system tally_system = {.name = "tally", .subsystems = count_subsystems, .subsystem_count = 1,
                                        .step_bytes = APP_STEP_BYTES};
 
+static const ev_system padded_tally_system = {.name = "tally", .subsystems = padded_subsystems,
+                                              .subsystem_count = 1, .step_bytes = APP_STEP_BYTES};
+
 static const ev_system *const app_systems[] = {&front_system, &tally_system};
+
+static const ev_system *const padded_systems[] = {&front_system, &padded_tally_system};
 
 static const ev_system *const skewed_systems[] = {&skewed_system, &tally_system};
 
@@ -158,3 +178,6 @@ const ev_application replay_app_skewed = {.name = "replay", .systems = skewed_sy
 
 const ev_application replay_app_broken = {.name = "replay", .systems = app_systems, .system_count = 2,
                                           .routes = broken_routes, .route_count = 3};
+
+const ev_application replay_app_padded = {.name = "replay", .systems = padded_systems, .system_count = 2,
+                                          .routes = app_routes, .route_count = 3};

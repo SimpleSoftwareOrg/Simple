@@ -115,6 +115,7 @@ static evreplay_rc prepare(evreplay *replay) {
     if (config->memory_bytes < need) return EVREPLAY_MEMORY;
     result = replay->planned == EVREPLAY_PLANNED ? reuse_plan(replay) : build_plan(replay);
     if (result != EVREPLAY_SAME) return result;
+    evreplay_watch(replay);
     replay->area = config->memory;
     replay->area_cap = (uint32_t)evreplay_slot_bytes(config->group_bytes);
     memset(replay->area, 0, replay->area_cap);
@@ -163,18 +164,33 @@ static evreplay_rc finish(evreplay *replay, evreplay_rc result, evreplay_report 
     return result;
 }
 
-evreplay_rc evreplay_run(evreplay *replay, const evreplay_config *config, evreplay_report *report) {
+static evreplay_rc run_once(evreplay *replay, const evreplay_config *config) {
     evreplay_rc result;
-    uint16_t system;
+    memset(replay, 0, plan_kept(replay, config) ? offsetof(evreplay, plan) : sizeof *replay);
+    replay->config = *config;
+    replay->rerun = false;
+    for (uint16_t system = 0; system < EV_MAX_SYSTEMS; system++) replay->next_seq[system] = 1;
+    result = prepare(replay);
+    if (result == EVREPLAY_SAME) result = walk(replay);
+    return result;
+}
+
+evreplay_rc evreplay_run(evreplay *replay, const evreplay_config *config, evreplay_report *report) {
+    evreplay_config steps;
+    evreplay_rc result;
     if (replay == NULL || config == NULL) {
         if (report != NULL) memset(report, 0, sizeof *report);
         if (report != NULL) report->result = EVREPLAY_ARG;
         return EVREPLAY_ARG;
     }
-    memset(replay, 0, plan_kept(replay, config) ? offsetof(evreplay, plan) : sizeof *replay);
-    replay->config = *config;
-    for (system = 0; system < EV_MAX_SYSTEMS; system++) replay->next_seq[system] = 1;
-    result = prepare(replay);
-    if (result == EVREPLAY_SAME) result = walk(replay);
+    result = run_once(replay, config);
+    replay->reran = false;
+    if (replay->rerun || (replay->watched && result == EVREPLAY_DIFFERENT)) {
+        rawfile_close(&replay->file);
+        steps = *config;
+        steps.check_steps = true;
+        result = run_once(replay, &steps);
+        replay->reran = true;
+    }
     return finish(replay, result, report);
 }

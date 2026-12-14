@@ -30,6 +30,28 @@ typedef struct evstep_page {
     unsigned char copy[EVSTEP_PAGE_BYTES];
 } evstep_page;
 
+typedef struct evstep_watch {
+    const unsigned char *state;
+    uint32_t bytes;
+    bool stale;
+    uint64_t sum;
+} evstep_watch;
+
+typedef struct evstep_near_room {
+    evstep_watch *watches;
+    uint32_t cap;
+    evstep_page *pages;
+    uint32_t page_count;
+} evstep_near_room;
+
+typedef struct evstep_near {
+    evstep_near_room room;
+    evstep_watch *watches;
+    uint32_t count;
+    bool broken;
+    bool tracking;
+} evstep_near;
+
 typedef struct evstep_engine {
     const evplan *plan;
     void *scratch;
@@ -39,6 +61,7 @@ typedef struct evstep_engine {
     void *blob_context;
     evstep_page *pages;
     uint32_t page_count;
+    evstep_near *near;
 } evstep_engine;
 
 typedef struct evstep_input {
@@ -79,6 +102,12 @@ evstep_rc evstep_run(const evstep_engine *engine, const evstep_input *input, evs
 evstep_rc evstep_call(const evstep_engine *engine, const evstep_call_args *call, evstep_area *area,
                       evstep_result *result);
 void evstep_fold(const evplan *plan, uint16_t system, const ev_head *head, const unsigned char *payload);
+void evstep_fold_watched(const evplan *plan, evstep_near *near, const evstep_input *input);
+bool evstep_near_init(evstep_near *near, const evstep_near_room *room, const evplan *plan);
+bool evstep_near_holds(evstep_near *near);
+void evstep_near_rescan(evstep_near *near);
+void evstep_near_settle(evstep_near *near);
+void evstep_near_release(evstep_near *near);
 uint32_t evstep_reservation(const evplan *plan, uint16_t system, uint16_t kind, bool routed);
 
 #endif

@@ -49,6 +49,8 @@ It does not prove:
 - `unrouted_step`: the records that follow belong to the step of a removed route and are folded, not re-run; cleared
   by any record that does not continue that step and by the end of the group.
 - `unrouted_reserved`: padding, zero.
+- `watched`: group mode is on for this run (below, "Step mode and group mode"); `stepped`: a step ran in the current
+  group; `rerun`: the group check failed; `reran`: `evreplay_run` ran the file again in step mode.
 
 All are zero when `evreplay_run` starts, whatever the handle held before.
 
@@ -69,7 +71,8 @@ All are zero when `evreplay_run` starts, whatever the handle held before.
 6. An EVENT or RECEIVED record inside the imported range, or any with `fold_only`, is folded with `evstep_fold`
    and counted in `imported` when in the range.
 7. Otherwise it must start a step: an EVENT with `cause` 0 or a RECEIVED (`ORPHAN` otherwise). `evstep_run` runs
-   it as a stored input at the record's place in its group, with `check_states`. A RECEIVED whose route this build
+   it as a stored input at the record's place in its group, with `check_states` (below, "Step mode and group
+   mode"). A RECEIVED whose route this build
    removed (the OPEN in force had it) is not an input any more (`EVSTEP_NOT_INPUT`): it is folded together with
    the EVENT records with a `cause` that follow it directly in the same system and group, the outputs the old
    build's step wrote; each goes through `evlink_apply` (so outputs routed onward are still delivered and checked),
@@ -98,6 +101,34 @@ All are zero when `evreplay_run` starts, whatever the handle held before.
 | `LINK` | a RECEIVED record not the next routed record, with the wrong kind or bytes, or with its origin in its own group, or an OPEN position past a routed record; `report.links` says which | delivery was wrong or the file was edited; the cursor of `report.system` is at fault |
 | `IMPORT` | the file begins with an IMPORT mark and has no ended mark | the conversion did not finish; replay with `fold_only` to see its states |
 | `DIFFERENT` | a re-run step produced other bytes, crossed a group, or did not finish | today's code would not write this file; see the difference report |
+
+## Step mode and group mode
+
+`evreplay_config.check_steps` picks how much of the state guard (`lib/rt/evstep/README.md`, "The near guard") runs
+on each re-run step. False (the default) is group mode; true is step mode, the guard of every step as before.
+
+- Step mode: every handler and fold call of a re-run step digests every state of the application before and after
+  (`check_states`, no `near`). The host test kits keep it.
+- Group mode: `evreplay_run` hands the engine `near`, a list of every stateful instance in address order
+  (`evreplay.watches`, at most `EVREPLAY_WATCHES`, 512), with the replay's page cache. Each call checks the cheap
+  regions as before (plan, step bytes, guard window, scratch, the area past the step) and, of the states, only its
+  home state near the call (4 KiB on each side of the bytes a fold owns, or the first and last 4 KiB of a handler's
+  state) and the 4 KiB edges of the two neighbouring states. At the start of the next group, and when the walk
+  ends, one full pass compares every state with a running 64-bit word sum kept up to date by the owned bytes the
+  folds changed (`evreplay_group_holds`).
+- Folds of stored records outside a re-run group (the imported range, a removed route's step) are not checked in
+  either mode; in group mode they mark the states they touch stale, and the next re-run step sums those again
+  before it starts (`evstep_near_settle`).
+- When the full pass fails, or when a group-mode run ends `DIFFERENT` for any reason, `evreplay_run` runs the file
+  again in step mode and returns that run's result and report: a failure is always reported exactly as step mode
+  reports it (`evreplay.reran` says that it happened). A group-mode run that ends `SAME` is not re-run.
+- `fold_only` re-runs no step, so it watches nothing in either mode.
+
+What group mode gives up against step mode: a write into a state far from the writer that a later call of the same
+group undoes before the group ends (the full pass sees the state as it was); a far write is otherwise found at the
+group end instead of at its call, and the re-run then names the call. Tests: `tests/evreplay_near_test.c`
+(`a_far_write_left_in_place_reruns_and_reports_the_step_refusal`, `a_different_file_in_group_mode_reruns_for_the_step_report`,
+`a_clean_file_replays_same_in_group_mode_without_a_rerun`, `step_mode_watches_nothing`).
 
 ## The imported range and `fold_only`
 

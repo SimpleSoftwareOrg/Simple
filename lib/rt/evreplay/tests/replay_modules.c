@@ -284,3 +284,21 @@ static const ev_read totals_reads[] = {{.selector = "count.totals", .bytes = siz
 const ev_module count_counter_module = {.name = "count.counter", .handlers = counter_handlers, .handler_count = 2,
                                         .reads = totals_reads, .read_count = 1, .selectors = totals_selectors,
                                         .selector_count = 1, .state_bytes = sizeof(count_totals)};
+
+static void pad_on_added(void *state, const ev_head *head, const unsigned char *payload) {
+    unsigned char *pad = state;
+    (void)head;
+    (void)payload;
+    pad[0]++;
+}
+
+static const ev_fold pad_folds[] = {
+    {.kind = COUNT_ADDED, .least = sizeof(count_added), .entry = &count_added_entry, .fold = pad_on_added},
+};
+
+static const ev_selector pad_selectors[] = {
+    {.name = "count.pad", .offset = 0, .bytes = APP_PAD_SELECTED, .folds = pad_folds, .fold_count = 1},
+};
+
+const ev_module count_pad_module = {.name = "count.pad", .selectors = pad_selectors, .selector_count = 1,
+                                    .state_bytes = APP_PAD_BYTES};

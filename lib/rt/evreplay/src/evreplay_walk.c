@@ -71,7 +71,10 @@ bool evreplay_visit(void *context, const rawfile_record *record) {
     evreplay_rc result;
     if (replay == NULL || record == NULL) return false;
     replay->report.records++;
-    if (!replay->in_step && record->offset == record->group) new_group(replay);
+    if (!replay->in_step && record->offset == record->group) {
+        if (!evreplay_group_holds(replay)) return false;
+        new_group(replay);
+    }
     result = take_record(replay, record);
     if (result == EVREPLAY_SAME) return true;
     replay->report.result = result;
@@ -86,6 +89,7 @@ static evreplay_rc unfinished_step(evreplay *replay) {
 evreplay_rc evreplay_after_walk(evreplay *replay) {
     evreplay_rc result;
     if (replay->in_step) return unfinished_step(replay);
+    if (!evreplay_group_holds(replay)) return EVREPLAY_DIFFERENT;
     new_group(replay);
     if (!replay->config.fold_only) {
         result = evreplay_unfinished_import(replay);

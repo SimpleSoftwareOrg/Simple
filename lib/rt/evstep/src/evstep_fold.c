@@ -16,6 +16,7 @@ typedef struct fold_target {
     const ev_fold *fold;
     unsigned char *state;
     uint32_t bytes;
+    evstep_span span;
 } fold_target;
 
 static const ev_selector *selector_of(const evplan_instance *instance, uint16_t selector) {
@@ -39,7 +40,7 @@ static bool target_of(const fold_call *call, const evplan_ref *ref, fold_target 
     if (fold == NULL || fold->fold == NULL || call->head->len < fold->least || instance->state == NULL) return false;
     if ((uint64_t)selector->offset + selector->bytes > instance->module->state_bytes) return false;
     *target = (fold_target){.fold = fold, .state = (unsigned char *)instance->state + selector->offset,
-                            .bytes = selector->bytes};
+                            .bytes = selector->bytes, .span = {instance->state, selector->offset, selector->bytes}};
     return true;
 }
 
@@ -49,23 +50,43 @@ static void apply(const fold_call *call, const fold_target *target) {
     target->fold->fold(target->state, &copy, call->payload);
 }
 
-void evstep_fold(const evplan *plan, uint16_t system, const ev_head *head, const unsigned char *payload) {
-    fold_call call = {.plan = plan, .system = system, .head = head, .payload = payload};
+static void apply_watched(const fold_call *call, const fold_target *target, evstep_near *near) {
+    uint32_t index = near == NULL ? 0 : evstep_near_find(near, target->span.base);
+    evstep_watch *watch = near != NULL && index < near->count ? &near->watches[index] : NULL;
+    uint64_t before;
+    if (watch != NULL && (!near->tracking || watch->stale)) {
+        watch->stale = true;
+        watch = NULL;
+    }
+    before = watch == NULL ? 0 : evstep_span_sum(near, watch, &target->span);
+    apply(call, target);
+    if (watch != NULL) watch->sum += evstep_span_sum(near, watch, &target->span) - before;
+}
+
+void evstep_fold_watched(const evplan *plan, evstep_near *near, const evstep_input *input) {
+    fold_call call = {.plan = plan, .system = input->system, .head = &input->head, .payload = input->payload};
     const evplan_kind *row;
-    if (head == NULL || head->len > EV_MAX_PAYLOAD_BYTES || (payload == NULL && head->len > 0)) return;
-    row = evplan_kind_of(plan, system, head->kind);
+    if (input->head.len > EV_MAX_PAYLOAD_BYTES || (input->payload == NULL && input->head.len > 0)) return;
+    row = evplan_kind_of(plan, input->system, input->head.kind);
     if (row == NULL) return;
     for (uint16_t index = 0; index < row->fold_count; index++) {
         const evplan_ref *ref = evstep_ref_at(plan, row->folds, index);
         fold_target target;
-        if (ref != NULL && target_of(&call, ref, &target)) apply(&call, &target);
+        if (ref != NULL && target_of(&call, ref, &target)) apply_watched(&call, &target, near);
     }
+}
+
+void evstep_fold(const evplan *plan, uint16_t system, const ev_head *head, const unsigned char *payload) {
+    evstep_input input = {.system = system, .stored = true, .origin = NULL, .head = {0}, .payload = payload};
+    if (head == NULL) return;
+    input.head = *head;
+    evstep_fold_watched(plan, NULL, &input);
 }
 
 static void checked_fold(evstep_work *work, const fold_call *call, const evplan_ref *ref, const fold_target *target) {
     ev_refusal reason;
     uint16_t instance = ref->instance;
-    evstep_guard_fold_before(work, target->state, target->bytes);
+    evstep_guard_fold_span(work, &target->span);
     apply(call, target);
     reason = evstep_guard_fold_after(work);
     if (reason != EV_REFUSED_NONE && work->guard.unnamed) evstep_refuse_unnamed(work, reason);
