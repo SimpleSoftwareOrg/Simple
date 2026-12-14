@@ -157,9 +157,11 @@ static size_t golden_actions(void) {
 }
 
 static void t_every_declared_row_is_in_the_golden_files(ctest_t *test) {
-    CHECK_EQ_U64(test, front_table.action_count, golden_actions());
-    CHECK_EQ_U64(test, front_table.family_count, 15);
-    CHECK_EQ_U64(test, front_table.action_count, 99);
+    CHECK_EQ_U64(test, golden_actions(), FRONT_LEGACY_ACTIONS);
+    CHECK(test, front_table.family_count >= FRONT_LEGACY_FAMILIES);
+    CHECK(test, front_table.action_count >= FRONT_LEGACY_ACTIONS);
+    CHECK_EQ_U64(test, front_table.family_count, FRONT_FAMILIES);
+    CHECK_EQ_U64(test, front_table.action_count, FRONT_ACTIONS);
     CHECK_EQ_U64(test, front_table.tool_count, FRONT_TOOLS);
     CHECK(test, front_table.tools == front_tools);
 }

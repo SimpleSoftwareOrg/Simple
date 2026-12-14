@@ -5,7 +5,7 @@
 #include "systems/front/system/front_table.h"
 #include "systems/front/system/tests/golden_rows.h"
 
-enum { FAMILIES = 15, TOOL_ROWS = 97, TOOL_TABLES = 15, NAME_BYTES = 64, NOTIFICATIONS_INDEX = 9 };
+enum { FAMILIES = FRONT_LEGACY_FAMILIES, TOOL_ROWS = 97, TOOL_TABLES = 15, NAME_BYTES = 64, NOTIFICATIONS_INDEX = 9 };
 
 static golden_file family_file(size_t index) {
     const golden_file files[FAMILIES] = {golden_calendar(), golden_people(), golden_sync(), golden_feedback(), golden_money(),
@@ -22,10 +22,10 @@ static bool family_declared(const char *name) {
     return false;
 }
 
-static void t_all_fifteen_families_are_declared(ctest_t *test) {
+static void t_the_fifteen_legacy_families_are_declared(ctest_t *test) {
     char name[NAME_BYTES];
-    CHECK_EQ_U64(test, front_table.family_count, FAMILIES);
-    CHECK_EQ_U64(test, front_table.action_count, 99);
+    CHECK_EQ_U64(test, front_table.family_count, FRONT_FAMILIES);
+    CHECK_EQ_U64(test, front_table.action_count, FRONT_ACTIONS);
     for (size_t index = 0; index < FAMILIES; index++) {
         CHECK(test, golden_value(family_file(index), (golden_key){"family.name", 0}, name, sizeof name));
         CHECK(test, family_declared(name));
@@ -39,9 +39,10 @@ static bool family_is_golden(const char *name) {
     return false;
 }
 
-static void t_only_families_of_present_subsystems_are_declared(ctest_t *test) {
+static void t_the_legacy_families_are_golden_and_all_in_order(ctest_t *test) {
     for (uint16_t index = 0; index < front_table.family_count; index++) {
-        CHECK(test, family_is_golden(front_table.families[index].name));
+        if (index < FAMILIES) CHECK(test, family_is_golden(front_table.families[index].name));
+        if (index >= FAMILIES) CHECK(test, !family_is_golden(front_table.families[index].name));
         CHECK_EQ_U64(test, front_table.families[index].order, index);
     }
 }
@@ -78,9 +79,13 @@ static uint16_t fill_tools(golden_file file, uint16_t used) {
 }
 
 static void t_every_action_runs_a_tool_of_the_golden_toolsets(ctest_t *test) {
-    const declare_table *tables[TOOL_TABLES] = {&front_table};
+    static declare_table legacy;
+    const declare_table *tables[TOOL_TABLES] = {&legacy};
     uint16_t total = 0;
     declare_clash clash;
+    legacy = front_table;
+    legacy.family_count = FRONT_LEGACY_FAMILIES;
+    legacy.action_count = FRONT_LEGACY_ACTIONS;
     for (size_t index = 0; index < TOOL_TABLES - 1; index++) {
         golden_file file = family_file(index < NOTIFICATIONS_INDEX ? index : index + 1u);
         uint16_t used = fill_tools(file, total);
@@ -88,7 +93,7 @@ static void t_every_action_runs_a_tool_of_the_golden_toolsets(ctest_t *test) {
         tables[index + 1] = &tool_tables[index];
         total = used;
     }
-    CHECK_EQ_U64(test, total + front_table.tool_count, front_table.action_count);
+    CHECK_EQ_U64(test, total + front_table.tool_count, FRONT_LEGACY_ACTIONS);
     CHECK_EQ_U64(test, declare_tables_check(tables, TOOL_TABLES, &clash), DECLARE_FINE);
 }
 
@@ -96,9 +101,9 @@ static void t_declare_table_check_passes(ctest_t *test) {
     CHECK_EQ_U64(test, declare_table_check(&front_table), DECLARE_FINE);
 }
 
-CTEST_SUITE("front_table_shape", {"all_fifteen_families_are_declared", t_all_fifteen_families_are_declared},
-            {"only_families_of_present_subsystems_are_declared", t_only_families_of_present_subsystems_are_declared},
+CTEST_SUITE("front_table_shape", {"the_fifteen_legacy_families_are_declared", t_the_fifteen_legacy_families_are_declared},
+            {"the_legacy_families_are_golden_and_all_in_order", t_the_legacy_families_are_golden_and_all_in_order},
             {"every_action_belongs_to_a_declared_family", t_every_action_belongs_to_a_declared_family},
             {"the_mcp_endpoint_is_a_row", t_the_mcp_endpoint_is_a_row},
-            {"every_action_runs_a_tool_of_the_golden_toolsets", t_every_action_runs_a_tool_of_the_golden_toolsets},
+            {"each_legacy_action_runs_a_golden_tool", t_every_action_runs_a_tool_of_the_golden_toolsets},
             {"declare_table_check_passes", t_declare_table_check_passes})
