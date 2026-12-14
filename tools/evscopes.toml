@@ -41,6 +41,24 @@ checked = ["apps", "systems", "lib/rt", "lib/mod", "lib/drv", "lib/edge", "lib/v
 exempt = ["systems/club", "gate", "lib/base", "lib/ds", "lib/fmt", "lib/io", "lib/sim", "lib/rt/ev", "lib/rt/elog",
           "lib/rt/dlog", "lib/rt/mbox", "lib/rt/rx", "lib/rt/rxindex", "lib/rt/rxwire", "lib/rt/sel",
           "tools/tests/fixtures"]
+# The append-only extension points of F502: headers of initializer rows included inside an array, never parsed alone.
+# Their rows are checked by the tests of the arrays that include them and by each fragment's own pin test (F502f).
+fragments = [
+    "apps/club/app/club_house_bindings.h",
+    "apps/club/app/club_house_routes.h",
+    "apps/club/app/club_house_systems.h",
+    "apps/club/app/club_house_tables.h",
+    "apps/club/app/club_trade_bindings.h",
+    "apps/club/app/club_trade_routes.h",
+    "apps/club/app/club_trade_systems.h",
+    "apps/club/app/club_trade_tables.h",
+    "systems/front/system/front_actions_house.h",
+    "systems/front/system/front_actions_trade.h",
+    "systems/front/system/front_binds_house.h",
+    "systems/front/system/front_binds_trade.h",
+    "systems/front/system/front_families_house.h",
+    "systems/front/system/front_families_trade.h",
+]
 
 # Exceptions the lead adds at merge, each for a function whose signature an interface it does not own fixes.
 # The one below implements a member of ports_kfs_ops_t (lib/base/ports/ports.h) in a test wrapper.
