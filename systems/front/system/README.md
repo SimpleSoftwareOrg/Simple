@@ -25,6 +25,10 @@ The existing families and actions in `front_table.c` stay byte-identical and in 
 fragments included at the end of each array, in this fixed order:
 - `front_families`: `front_families_trade.h`, then `front_families_house.h`;
 - `front_actions`: `front_actions_trade.h`, then `front_actions_house.h`.
+- `front_serve_binds` in `front_system.c` (F502c): `front_binds_trade.h`, then `front_binds_house.h`. A system numbered
+  N serves its tools through envelope slot `MCPSERVE_ENVELOPE_SLOT_FIRST + N - 1`, so its fragment row binds that slot
+  to its `call.request_N` kind. The lane bumps `FRONT_SERVE_BINDS` in `front_system.h` in the same PR; the first
+  `FRONT_LEGACY_SERVE_BINDS` (4) rows stay pinned by value, and later rows must follow in rising slot order.
 
 A fragment holds only initializer rows (each ending in a comma) inside its include guard. A family's actions stay
 together and in the family's order. The lane that adds rows bumps `FRONT_FAMILIES` and `FRONT_ACTIONS` and the pinned
