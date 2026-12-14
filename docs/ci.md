@@ -9,9 +9,9 @@ itself; Buck2 checks each against the sha256 in `gate/toolchains/BUCK`.
 
 | Job | What it does |
 |---|---|
-| `plan` | puts every package (a directory with a `BUCK` file) into `SHARDS` shards per mode (`.github/ci/plan.sh`), by the timings of the last main run (artifact `timings`), else `.github/ci/timings.tsv`, else by C files |
+| `plan` | puts every package (a directory with a `BUCK` file) into `SHARDS` shards per mode (`.github/ci/plan.sh`), by the timings of the last main run (artifact `timings`), else `.github/ci/timings.tsv` (seeded from a hosted run), else by C files. 32 shards: the org's concurrent jobs are shared and every shard pays a fixed setup of about 1.5 min (toolchain download and unpack), so fewer, larger shards finish sooner |
 | `test <mode> <shard>` | builds the shard's packages in `release` or `san`; building a test runs it (`.github/ci/test.sh`, test runs two at a time); `.github/ci/results.sh` fails the shard on any failed test not in the quarantine; on failure the listing, Buck2's console and the failed results are an artifact `failed-<mode>-<shard>` |
-| `checks` | `tools/wave5-check.sh` against the pull request's base (the merge commit's first parent) or the commit a push replaced, with the gate-debt tools set up when `lib`, `apps` or `systems` changed (`.github/ci/debt-tools.sh`) |
+| `checks` | `.github/ci/labels.sh` (every `runs-on` is `ubuntu-latest`, `ubuntu-24.04` or `ubuntu-24.04-arm`: standard runners, free for a public repository; no larger, grouped or self-hosted runner), then `tools/wave5-check.sh` against the pull request's base (the merge commit's first parent) or the commit a push replaced, with the gate-debt tools set up when `lib`, `apps` or `systems` changed (`.github/ci/debt-tools.sh`) |
 | `fuzz-plan`, `fuzz <n>` | every `c_fuzz` target, built for `linux_fuzz` and run with `-seed=1 -runs=$FUZZ_RUNS`, at most `$FUZZ_SECONDS` s each, in `FUZZ_SHARDS` shards (`.github/ci/fuzz.sh`) |
 | `ci green` | the one check to require: fails unless every job above succeeded; lists quarantined failures and quarantined tests that passed (`.github/ci/green.sh`) |
 | `release`, `release-twin`, `reproducible` | push to `main` (and by hand) only: clubd in release, artifact `clubd` with `clubd.sha256`, a build provenance attestation; a second build on another runner must give the same sha256 |

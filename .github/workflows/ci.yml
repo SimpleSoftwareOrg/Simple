@@ -13,7 +13,7 @@ concurrency:
   group: ci-${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number) || github.run_id }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 env:
-  SHARDS: 96
+  SHARDS: 32
   FUZZ_SHARDS: 16
   FUZZ_RUNS: 20000
   FUZZ_SECONDS: 60
@@ -309,14 +309,14 @@ jobs:
           pattern: report-*
           path: ${{ runner.temp }}/report
           merge-multiple: true
-      - name: Merge this run's timings over the last ones
+      - name: Merge this run's timings over the last ones (a package built in several shards counts its largest time)
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           .github/ci/timings-fetch.sh "$RUNNER_TEMP/previous.tsv"
           mkdir -p "$RUNNER_TEMP/timings"
           cat "$RUNNER_TEMP"/report/*.timings 2> /dev/null | awk -F'\t' -v OFS='\t' '
-            FILENAME == ARGV[1] { old[$1 OFS $2] = $3; next } { new[$1 OFS $2] = $3 }
+            FILENAME == ARGV[1] { old[$1 OFS $2] = $3; next } { k = $1 OFS $2; if (!(k in new) || $3 + 0 > new[k] + 0) new[k] = $3 }
             END { for (k in old) if (!(k in new)) new[k] = old[k]; for (k in new) print k, new[k] }' "$RUNNER_TEMP/previous.tsv" - \
             | sort > "$RUNNER_TEMP/timings/timings.tsv"
           echo "timings of $(wc -l < "$RUNNER_TEMP/timings/timings.tsv") mode-package pairs"
