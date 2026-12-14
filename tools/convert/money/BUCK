@@ -100,16 +100,6 @@ c_library(
 c_test(name = "money_figures_test", srcs = ["tests/money_figures_test.c"], deps = _TEST_DEPS + [":night_fixture"])
 c_test(name = "money_group_test", srcs = ["tests/money_group_test.c"], deps = _TEST_DEPS + [":night_fixture"])
 
-c_test(
-    name = "money_old_figures_test",
-    srcs = ["tests/money_old_figures_test.c"],
-    deps = [
-        ":night_fixture",
-        "//lib/fmt/eutime:eutime",
-        "//systems/club/money/sales:sales",
-    ],
-)
-
 c_test(name = "money_amounts_test", srcs = ["tests/money_amounts_test.c"], deps = _TEST_DEPS)
 
 c_test(name = "money_checks_test", srcs = ["tests/money_checks_test.c"], deps = _TEST_DEPS + ["//systems/money/bank/payreq:payreq"])
@@ -185,22 +175,6 @@ c_library(
         ":oldlog",
     ],
 )
-
-c_library(
-    name = "old_sales",
-    srcs = ["tests/money_old_sales.c"],
-    headers = ["tests/money_old_sales.h"],
-    deps = [
-        ":generated",
-        "//systems/club/money/sales:sales",
-    ],
-)
-
-c_test(name = "money_old_nights_test", srcs = ["tests/money_old_nights_test.c"], deps = [
-    ":generated",
-    ":old_sales",
-    ":oldlog",
-])
 
 c_test(name = "money_real_test", srcs = ["tests/money_real_test.c"], deps = _TEST_DEPS + [":generated"])
 

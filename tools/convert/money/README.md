@@ -90,8 +90,9 @@ The old sales code derived each night's figures (source, final, hours, totals) w
 folds them, and `money.sales_night_figures` records them. After the last fact, the second pass reads the folded
 `money.sales_shared` and writes one `money.sales_night_figures` for each night a receipt or night total touched, in night
 order, at the time of that night's last record (rule `EXACT`). `night_figures_after_the_last_fact` converts a fixture of
-three nights and checks the figures; `money_old_figures_test` folds the same fixture into the old sales code and checks
-the same values (source, final, the hour cells), so the new figures equal what the old code shows.
+three nights and checks the figures; `money_old_figures_test` folded the same fixture into the old sales code and checked
+the same values (source, final, the hour cells), so the new figures equal what the old code showed (deleted with the old
+code in phase 6, T698a).
 
 The differential over generated logs: the old sales library (`systems/club/money/sales`) and the new one
 (`systems/money/money/sales`, which the converter's second pass calls) define the same global names (`sales_module`,
@@ -100,9 +101,9 @@ sides are therefore joined by one pinned result (`pinned_figures` in `tests/mone
 generated from seeds 1 to 300 by the fuzz's generator (`tests/money_fuzz_gen.c`, shaped records only, no broken
 record), and for every night a receipt or night total of the log touches, the source, the final flag and the 48 hour
 cells are added into one FNV-1a digest, with counts beside it (1,510 nights, 1,151 from receipts, 175 from totals, 1,107
-final, 177 hour cells with receipts). `the_old_code_gives_the_pinned_figures` (`money_old_nights_test`, which links the
-old library and not the converter) folds each log through the old `sales_fold` and reads `sales_night`,
-`sales_night_final` and `sales_night_hours`; `the_new_figures_equal_the_old_pinned_figures` (`money_real_test`) converts
+final, 177 hour cells with receipts). `the_old_code_gives_the_pinned_figures` (`money_old_nights_test`, which linked the
+old library and not the converter, deleted with it in phase 6) folded each log through the old `sales_fold` and read
+`sales_night`, `sales_night_final` and `sales_night_hours`; `the_new_figures_equal_the_old_pinned_figures` (`money_real_test`) converts
 each log with the real Money catalogs (every one converts) and reads the written `money.sales_night_figures`. Both must
 give the pinned digest and counts, so the old and the new figures are equal on every night of every log.
 

@@ -1,4 +1,4 @@
-"""Tests of tools/wave5-check.sh: eight checks, clean on the sample, non-zero on every failing fixture, and on this
+"""Tests of tools/wave5-check.sh: seven checks, clean on the sample, non-zero on every failing fixture, and on this
 repository exactly the findings of repository_findings.txt."""
 
 import collections
@@ -29,7 +29,7 @@ FAILING = (test_evlock.LINT_CASES + test_evlock.NAME_CASES + test_evlock.CHECK_C
            test_evborders.CASES + LIMITS_CASES + TAG_CASES + [("error", [edit]) for edit in test_evlock.LOCK_SYNTAX_EDITS] +
            [("error", edits) for edits in test_evlock.SOURCE_ERROR_EDITS + test_evlock.CHECK_ERROR_EDITS] +
            [("error", edits) for edits in test_evborders.INPUT_ERRORS + test_evlock.SCOPE_ERRORS])
-NOTES = ("evlock ", "evborders: ", "evlimits: ", "wave5-check: ", "debtcheck: ", "tagtypedefs: ", "oldreach: ", "application '")
+NOTES = ("evlock ", "evborders: ", "evlimits: ", "wave5-check: ", "debtcheck: ", "tagtypedefs: ", "application '")
 LOCK_SUMMARIES = (r"evlock lint: .*, 0 findings", r"evlock check: .*, 0 findings", r"evlock grows: .*, 0 findings")
 
 
@@ -63,7 +63,7 @@ class Wave5Check(unittest.TestCase):
         with tree(committed=True) as built:
             code, output = run_script(built.root, "base")
             self.assertEqual(code, 0, output)
-            self.assertIn("wave5-check: 8 of 8 checks passed against base", output)
+            self.assertIn("wave5-check: 7 of 7 checks passed against base", output)
             self.assertIn("tagtypedefs: 38 files, 0 untagged, 0 refused", output)
             self.assertIn("0 of 0 allow entries in use; 0 findings", output)
 
@@ -80,14 +80,14 @@ class Wave5Check(unittest.TestCase):
         with tree([("edit", COUNTER_ON, "    (void)head;", "    (void)head;\n")], committed=True) as built:
             code, output = run_script(built.root, "base", environment=NO_GATE)
             self.assertEqual(code, 1, output)
-            self.assertIn("1 of 8 checks failed against base", output)
+            self.assertIn("1 of 7 checks failed against base", output)
             self.assertIn("no gate directory", output)
 
     def test_an_untagged_typedef_fails_only_the_seventh_check(self):
         with tree(committed=True, base=TAG_CASES[0][1]) as built:
             code, output = run_script(built.root, "base")
             self.assertEqual(code, 1, output)
-            self.assertIn("1 of 8 checks failed against base", output)
+            self.assertIn("1 of 7 checks failed against base", output)
             self.assertIn(f"untagged {COUNTER_H}:9: struct counter_totals", output)
             self.assertIn("tagtypedefs: 38 files, 1 untagged, 0 refused", output)
 

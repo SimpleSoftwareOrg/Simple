@@ -12,15 +12,3 @@ c_library(
 c_test(name = "euro_convert_test", srcs = ["tests/euro_convert_test.c"], deps = [":euro"])
 
 c_test(name = "euro_limits_test", srcs = ["tests/euro_limits_test.c"], deps = [":euro"])
-
-c_test(
-    name = "euro_differential_test",
-    srcs = ["tests/euro_differential_test.c"],
-    deps = [":euro", "//systems/club/invoices/invoices:invoices"],
-)
-
-c_fuzz(
-    name = "euro_differential_fuzz",
-    srcs = ["tests/euro_differential_fuzz.c"],
-    deps = [":euro", "//systems/club/invoices/invoices:invoices"],
-)

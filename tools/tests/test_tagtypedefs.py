@@ -206,13 +206,13 @@ class TagTypedefs(unittest.TestCase):
         self.assertEqual(code, 0, output)
         self.assertIn("typedef struct scene_box {", self.tree.read(HEAD))
 
-    def test_old_code_and_tool_fixtures_are_never_read(self):
-        for relative in ("gate/rt/old.h", "systems/club/root/old.h", "tools/tests/fixtures/demo/old.h"):
+    def test_the_gate_and_tool_fixtures_are_never_read(self):
+        for relative in ("gate/rt/old.h", "tools/tests/fixtures/demo/old.h"):
             self.tree.write(relative, PLAIN)
-        code, output = self.tree.run("gate", "systems", "tools")
+        code, output = self.tree.run("gate", "tools")
         self.assertEqual(code, 0, output)
         self.assertIn("0 files, 0 tagged", output)
-        self.assertEqual(self.tree.read("systems/club/root/old.h"), PLAIN)
+        self.assertEqual(self.tree.read("tools/tests/fixtures/demo/old.h"), PLAIN)
 
     def test_a_space_is_added_when_the_brace_follows_the_keyword(self):
         self.tree.write(HEAD, "typedef struct{\n    int32_t value;\n} tight_box;\n")
