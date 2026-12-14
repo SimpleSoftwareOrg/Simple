@@ -77,6 +77,7 @@ jobs:
     outputs:
       matrix: ${{ steps.plan.outputs.matrix }}
       cache: ${{ steps.cache.outputs.cache }}
+      tested: ${{ steps.tested.outputs.tested }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -86,6 +87,14 @@ jobs:
         env:
           PRIVATE: ${{ github.event.repository.private }}
         run: .github/ci/guard.sh
+      - name: Did the merge queue already test this commit (a push to main only; .github/ci/tested.sh)
+        id: tested
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT: ${{ github.event_name }}
+          REF: ${{ github.ref }}
+          SHA: ${{ github.sha }}
+        run: .github/ci/tested.sh "$EVENT" "$REF" "$SHA" >> "$GITHUB_OUTPUT"
       - name: Timings of the last main run
         env:
           GH_TOKEN: ${{ github.token }}
@@ -127,6 +136,7 @@ jobs:
 
   test:
     needs: plan
+    if: needs.plan.outputs.tested != 'true'
     runs-on: ubuntu-24.04
     concurrency:
       group: rb-${{ (github.event_name == 'merge_group' || github.event_name == 'push') && 'prod' || 'pr' }}-test-${{ endsWith(format('{0}', strategy.job-index), '1') && '1' || endsWith(format('{0}', strategy.job-index), '2') && '2' || endsWith(format('{0}', strategy.job-index), '3') && '3' || endsWith(format('{0}', strategy.job-index), '4') && '4' || endsWith(format('{0}', strategy.job-index), '5') && '5' || endsWith(format('{0}', strategy.job-index), '6') && '6' || endsWith(format('{0}', strategy.job-index), '7') && '7' || endsWith(format('{0}', strategy.job-index), '8') && '8' || endsWith(format('{0}', strategy.job-index), '9') && '9' || '0' }}
@@ -232,11 +242,15 @@ jobs:
           if-no-files-found: ignore
 
   checks:
+    needs: plan
     runs-on: ubuntu-24.04
     concurrency:
       group: rb-${{ (github.event_name == 'merge_group' || github.event_name == 'push') && 'prod' || 'pr' }}-checks
       queue: max
     timeout-minutes: 30
+    env:
+      # On a push the merge queue tested (plan's tested.sh) the checks ran in its merge group; only main's debt-tools save runs here.
+      TESTED: ${{ needs.plan.outputs.tested }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -247,11 +261,16 @@ jobs:
           PRIVATE: ${{ github.event.repository.private }}
         run: .github/ci/guard.sh
       - name: Runner labels (only standard free hosted runners)
+        if: env.TESTED != 'true'
         run: .github/ci/labels.sh
       - name: Runner budget (at most 60 hosted jobs at once, from the workflow files; .github/runner-budget.sh)
+        if: env.TESTED != 'true'
         run: .github/runner-budget.sh
       - name: Deploy result lines (what each line of the VM's forced command means; .github/ci/deploy-result-test.sh)
         run: .github/ci/deploy-result-test.sh
+      - name: A push skips test and fuzz legs only after its merge group passed, and ci green forgives only those (needs-check.sh)
+        if: env.TESTED != 'true'
+        run: .github/ci/needs-check.sh
       - name: Base to check against
         env:
           BEFORE: ${{ github.event.before }}
@@ -291,9 +310,12 @@ jobs:
           path: ${{ runner.temp }}/debt
           key: debt-tools-v1-${{ hashFiles('.github/ci/debt-tools.sh', 'gate/toolchains/BUCK', 'gate/third_party/mbedtls/BUCK') }}
       - name: tools/wave5-check.sh (locks, growth, borders, limits, gate debt, tagged typedefs)
+        if: env.TESTED != 'true'
         run: DEBTCHECK_BASE="$BASE" tools/wave5-check.sh "$BASE"
 
   fuzz-plan:
+    needs: plan
+    if: needs.plan.outputs.tested != 'true'
     runs-on: ubuntu-24.04
     concurrency:
       group: rb-${{ (github.event_name == 'merge_group' || github.event_name == 'push') && 'prod' || 'pr' }}-fuzz-plan
@@ -709,11 +731,10 @@ jobs:
         env:
           NEEDS: ${{ toJSON(needs) }}
           EVENT: ${{ github.event_name }}
+          TESTED: ${{ needs.plan.outputs.tested }}
         run: |
-          # clubd is built, twinned and attested in merge groups (and pushes and manual runs), not for pull requests.
-          [ "$EVENT" = merge_group ] || NEEDS="$(jq -c 'with_entries(select((.key | test("^(release|release-twin|reproducible)$"))
-            and .value.result == "skipped" | not))' <<< "$NEEDS")"
-          .github/ci/green.sh "$RUNNER_TEMP/report" .github/ci/quarantine.txt "$NEEDS"
+          # Skips forgiven: clubd's jobs outside merge groups; test and fuzz legs on a push the merge queue tested (needs.sh).
+          .github/ci/green.sh "$RUNNER_TEMP/report" .github/ci/quarantine.txt "$(.github/ci/needs.sh "$EVENT" "$TESTED" "$NEEDS")"
 
   promote:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
