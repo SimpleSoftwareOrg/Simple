@@ -51,9 +51,9 @@ url_status_t url_base_normalize(core_str_t raw, core_buf_t *out);
 
 /* ---- URL split (HTTP/1.1 client) ---------------------------------------------------------------------- */
 
-#define HTTP_MAX_URL ((size_t)8192)   /* longest URL accepted by http_url_split */
+enum { HTTP_MAX_URL = 8192 }; /* longest URL accepted by http_url_split */
 
-typedef struct {
+typedef struct http_url_t {
     core_str_t host;   /* slice of the input URL, case preserved, no port, no brackets */
     uint16_t port;     /* 1..65535; 443 when the URL has no port */
     core_str_t target; /* slice of the input: from the first '/' after the authority up to (excluding)

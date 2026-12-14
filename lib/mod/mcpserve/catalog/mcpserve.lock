@@ -1,0 +1,17 @@
+lock 1 mcpserve library
+0 mcpserve.pending 90ca1b057fbc2bddd0a877b4938ea53758f8bd56b8b3ca12ae9670f350602df3
+range field family 0 23
+range field action 0 191
+range field tool 0 159
+range field state 1 2
+range field reader 0 1
+range field id_bytes 0 256
+range field version_bytes 0 3328
+range field method_bytes 0 3328
+range field name_bytes 0 3328
+range field email_bytes 0 254
+range field headers 0 7
+range field args_bytes 0 65464
+1 mcpserve.resumed 2cb0483237bf1fb693fe51a585769682a2e8c50259973195982807ccc467f47f
+range field outcome 1 2
+head 2 e86d0f4014bd96aa6f39a73fb201450b1d680fee49deecc677846f735b35f91b

@@ -39,7 +39,7 @@
 
 #include "lib/base/ports/ports.h"
 
-typedef struct {
+typedef struct simclock_t {
     uint64_t mono_ms;   /* internal: do not touch */
     int64_t wall_sec;   /* internal */
     uint16_t wall_ms;   /* internal */
@@ -57,5 +57,6 @@ void simclock_wall_set(simclock_t *c, int64_t utc_sec, uint16_t ms);
 
 ports_clock_t simclock_port(simclock_t *c);
 ports_wall_t simclock_wall_port(simclock_t *c);
+ports_wall_err_t simclock_wall_now(simclock_t *clock, ports_wall_time_t *now);
 
 #endif

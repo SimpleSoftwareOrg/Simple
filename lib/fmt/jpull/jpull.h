@@ -136,10 +136,12 @@
 
 #include "lib/base/core/str.h"
 
-#define JPULL_MAX_DEPTH 64u          /* the DEFAULT max_depth (jpull_limits_default); equals JSON_MAX_DEPTH */
-#define JPULL_DEPTH_CAP 128u         /* the largest max_depth jpull_init accepts (129 is refused) */
-#define JPULL_SCHEMA_MAX_KEYS 32u    /* keys per declared object */
-#define JPULL_SCHEMA_NEST 4u         /* schema'd objects open at once (nested declarations) */
+enum {
+    JPULL_MAX_DEPTH = 64,       /* the DEFAULT max_depth (jpull_limits_default); equals JSON_MAX_DEPTH */
+    JPULL_DEPTH_CAP = 128,      /* the largest max_depth jpull_init accepts (129 is refused) */
+    JPULL_SCHEMA_MAX_KEYS = 32, /* keys per declared object */
+    JPULL_SCHEMA_NEST = 4       /* schema'd objects open at once (nested declarations) */
+};
 
 typedef enum {
     JPULL_OK = 0,
@@ -169,7 +171,7 @@ typedef enum {
     JP_ERROR
 } jpull_kind_t;
 
-typedef struct {
+typedef struct jpull_tok_t {
     jpull_kind_t kind;
     core_str_t text;   /* KEY, STRING, NUMBER only; else len 0 */
     uint64_t offset;   /* see Tokens */
@@ -177,7 +179,7 @@ typedef struct {
     bool overlong;     /* skip_overlong only (see Limits): a KEY, STRING or NUMBER validated but not stored; else false */
 } jpull_tok_t;
 
-typedef struct {
+typedef struct jpull_limits_t {
     size_t max_depth;
     size_t max_string;
     bool skip_overlong; /* see Limits */
@@ -188,11 +190,11 @@ jpull_limits_t jpull_limits_default(void);
 
 /* Inline state: caller declares it, never touches the fields, never copies it while a parse is in progress. 240 bytes
  * (at most 256). */
-typedef struct {
+typedef struct jpull_t {
     uint64_t priv_[30];
 } jpull_t;
 
-typedef struct {
+typedef struct jpull_schema_t {
     const core_str_t *keys; /* nkeys declared keys (decoded bytes); must outlive the object */
     size_t nkeys;           /* 0..JPULL_SCHEMA_MAX_KEYS */
 } jpull_schema_t;

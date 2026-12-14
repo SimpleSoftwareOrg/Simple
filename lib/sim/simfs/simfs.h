@@ -117,7 +117,7 @@
 
 /* Opaque state; use only through the functions below. */
 #define SIMFS_STATE_SIZE 256u
-typedef struct {
+typedef struct simfs_t {
     _Alignas(16) unsigned char opaque_[SIMFS_STATE_SIZE];
 } simfs_t;
 
@@ -127,10 +127,11 @@ typedef enum {
     SIMFS_FAULT_FSYNC_IO,
     SIMFS_FAULT_RENAME_IO,
     SIMFS_FAULT_TORN_APPEND,
-    SIMFS_FAULT_CRASH
+    SIMFS_FAULT_CRASH,
+    SIMFS_FAULT_DIE
 } simfs_fault_kind_t;
 
-typedef struct {
+typedef struct simfs_fault_t {
     simfs_fault_kind_t kind;
     uint64_t arg; /* meaning per kind: see "Faults" */
 } simfs_fault_t;
@@ -150,9 +151,23 @@ bool simfs_init(simfs_t *fs, void *storage, size_t bytes, uint32_t nfiles, size_
  * stays valid as long as `fs` is. fs == NULL gives a table with ctx NULL (every call E_ARG). */
 ports_kfs_t simfs_port(simfs_t *fs);
 
+typedef struct simfs_read {
+    void *buffer;
+    size_t capacity;
+    size_t *bytes;
+} simfs_read;
+
+ports_kfs_err_t simfs_read_all(simfs_t *fs, core_str_t name, const simfs_read *read);
+ports_kfs_err_t simfs_append_sync(simfs_t *fs, core_str_t name, const void *bytes, size_t count);
+ports_kfs_err_t simfs_truncate(simfs_t *fs, core_str_t name, uint64_t size);
+ports_kfs_err_t simfs_remove(simfs_t *fs, core_str_t name);
+ports_kfs_err_t simfs_free_bytes(simfs_t *fs, uint64_t *free_bytes);
+
 /* Arms one fault (see "Faults"). Returns false and arms nothing for NULL fs or f, an uninitialised fs, an
  * unknown kind, or arg == 0 for FSYNC_IO, RENAME_IO, CRASH. */
 bool simfs_fault(simfs_t *fs, const simfs_fault_t *f);
+
+bool simfs_revive(simfs_t *fs);
 
 /* Total steps / fsync steps attempted since simfs_init (see "Steps"). 0 for NULL or uninitialised fs.
  * A crash point does not reset them. */

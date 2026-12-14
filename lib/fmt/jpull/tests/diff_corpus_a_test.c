@@ -20,7 +20,7 @@
  * Text bytes outside 0x20..0x7e and the characters \ < > are written as \xHH. Harness problems print as
  * INITFAIL, STUCK (NEED_MORE with nothing left to feed), FEEDFAIL, KINDMISMATCH, ERRMISMATCH, LOOP, OVF. */
 #define TR_CAP (1u << 16)
-typedef struct {
+typedef struct cfg_t {
     size_t cap;              /* scratch capacity */
     const jpull_limits_t *lim;
     const size_t *cuts;      /* ascending chunk boundaries; the remainder after the last cut is the last chunk */
@@ -151,7 +151,7 @@ static core_arena_t g_a;
 static char g_ws[DS_CAP], g_ds[DS_CAP], g_ref[TR_CAP];
 static size_t g_wn, g_dn, g_cuts[512], g_bad;
 
-typedef struct {
+typedef struct scan_t {
     jpull_kind_t end;
     jpull_err_t err;
     uint64_t off;
@@ -182,7 +182,7 @@ static void emit(char *buf, size_t *n, char tag, const core_str_t *text) {
 }
 
 /* Repeated-key detector over the KEY tokens, standing in for jdom's duplicate check (jpull has none). */
-typedef struct {
+typedef struct dups_t {
     char pool[4096];
     size_t plen, start[JPULL_MAX_DEPTH + 2], key_end[512], nkeys, key_off[512], depth;
 } dups_t;
@@ -260,7 +260,7 @@ static void scan(core_str_t in, const jpull_limits_t *lim, scan_t *r) {
     }
 }
 
-typedef struct {
+typedef struct frame_t {
     const json_value_t *v;
     size_t i;
 } frame_t;
@@ -348,16 +348,9 @@ static void show(ctest_t *t, core_str_t in, const char *why) {
 }
 
 /* One input: differential against jdom, then chunk invariance (every split point, byte-wise). */
-static void diff_one(ctest_t *t, core_str_t in, const jpull_limits_t *jp, const json_limits_t *jd) {
-    static char why[512];
+static void check_chunks(ctest_t *t, core_str_t in, const jpull_limits_t *jp) {
     cfg_t c = {sizeof g_scratch, jp, g_cuts, 0};
     size_t i, n = in.len < 512 ? in.len : 512;
-    if (differs(in, jp, jd, why, sizeof why)) {
-        if (g_bad++ < 5) {
-            show(t, in, why);
-        }
-        return;
-    }
     run(in, &c);
     (void)snprintf(g_ref, sizeof g_ref, "%s", g_tr);
     for (i = 1; i < n; i++) {
@@ -368,13 +361,20 @@ static void diff_one(ctest_t *t, core_str_t in, const jpull_limits_t *jp, const 
             show(t, in, g_tr);
         }
     }
-    for (i = 0; i < n; i++) {
-        g_cuts[i] = i + 1;
-    }
+    for (i = 0; i < n; i++) g_cuts[i] = i + 1;
     c.ncuts = n;
     run(in, &c);
     if (strcmp(g_tr, g_ref) != 0 && g_bad++ < 5) {
         show(t, in, g_tr);
+    }
+}
+
+static void diff_one(ctest_t *t, core_str_t in, const jpull_limits_t *jp, const json_limits_t *jd) {
+    static char why[512];
+    if (!differs(in, jp, jd, why, sizeof why)) {
+        check_chunks(t, in, jp);
+    } else if (g_bad++ < 5) {
+        show(t, in, why);
     }
 }
 

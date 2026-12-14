@@ -1,0 +1,228 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "group",
+    srcs = [],
+    headers = ["club_group.h"],
+    exported_deps = ["//lib/drv/loop:loop"],
+)
+
+c_library(
+    name = "app",
+    srcs = ["club_app.c", "club_check.c", "club_host.c"],
+    headers = ["club_app.h"],
+    deps = [
+        "//lib/base/core:core",
+        ":group",
+        "//lib/mod/call/catalog:catalog",
+        "//lib/mod/caller/catalog:catalog",
+        "//lib/mod/clock/catalog:catalog",
+        "//lib/mod/declare:declare",
+        "//lib/mod/declare/catalog:catalog",
+        "//lib/mod/endpoints/catalog:catalog",
+        "//lib/mod/http:http",
+        "//lib/mod/mcpserve:mcpserve",
+        "//lib/mod/mcpserve/reply:reply",
+        "//lib/mod/signin:signin",
+        "//lib/mod/signin/catalog:catalog",
+        "//lib/mod/signin/fetch:fetch",
+        "//systems/front/foreign:foreign",
+        "//systems/front/mcp/catalog:catalog",
+        "//systems/front/notify/catalog:catalog",
+        "//systems/front/system:system",
+        "//systems/front/system:table",
+        "//systems/money/bank/catalog:catalog",
+        "//systems/money/books/catalog:catalog",
+        "//systems/money/foreign:foreign",
+        "//systems/money/invoices/catalog:catalog",
+        "//systems/money/money/catalog:catalog",
+        "//systems/money/pos/catalog:catalog",
+        "//systems/money/system:system",
+        "//systems/outside/d1/catalog:catalog",
+        "//systems/outside/foreign:foreign",
+        "//systems/outside/icash/catalog:catalog",
+        "//systems/outside/sync/catalog:catalog",
+        "//systems/outside/system:system",
+        "//systems/outside/viva/catalog:catalog",
+        "//systems/venue/calendar/catalog:catalog",
+        "//systems/venue/feedback/catalog:catalog",
+        "//systems/venue/foreign:foreign",
+        "//systems/venue/people/catalog:catalog",
+        "//systems/venue/reservations/catalog:catalog",
+        "//systems/venue/staff/catalog:catalog",
+        "//systems/venue/system:system",
+    ],
+    exported_deps = [
+        "//lib/drv/root:root",
+        "//lib/rt/evdecl:evdecl",
+        "//lib/rt/evhost:evhost",
+        "//lib/view/declare:declare",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "bench",
+    srcs = ["tests/club_bench.c"],
+    headers = ["tests/club_bench.h"],
+    exported_deps = [
+        ":app",
+        "//lib/rt/evplan:evplan",
+        "//lib/rt/evreach:evreach",
+        "//lib/rt/evwire:evwire",
+    ],
+)
+
+_DEPS = [
+    ":app",
+    ":bench",
+    "//lib/mod/call/catalog:catalog",
+    "//lib/mod/caller/catalog:catalog",
+    "//lib/mod/clock/catalog:catalog",
+    "//lib/mod/declare/catalog:catalog",
+    "//lib/mod/endpoints/catalog:catalog",
+    "//lib/mod/io/catalog:catalog",
+    "//lib/mod/outcall/catalog:catalog",
+    "//lib/mod/signin/catalog:catalog",
+    "//lib/rt/evplan:evplan",
+    "//lib/rt/evwire:evwire",
+    "//systems/front/foreign:foreign",
+    "//systems/front/mcp/catalog:catalog",
+    "//systems/front/notify/catalog:catalog",
+    "//systems/front/system:system",
+    "//systems/front/system:table",
+    "//systems/money/bank/catalog:catalog",
+    "//systems/money/books/catalog:catalog",
+    "//systems/money/foreign:foreign",
+    "//systems/money/invoices/catalog:catalog",
+    "//systems/money/money/catalog:catalog",
+    "//systems/money/pos/catalog:catalog",
+    "//systems/money/system:system",
+    "//systems/outside/d1/catalog:catalog",
+    "//systems/outside/foreign:foreign",
+    "//systems/outside/icash/catalog:catalog",
+    "//systems/outside/sync/catalog:catalog",
+    "//systems/outside/system:system",
+    "//systems/venue/calendar/catalog:catalog",
+    "//systems/venue/feedback/catalog:catalog",
+    "//systems/venue/foreign:foreign",
+    "//systems/venue/people/catalog:catalog",
+    "//systems/venue/reservations/catalog:catalog",
+    "//systems/venue/staff/catalog:catalog",
+    "//systems/venue/system:system",
+]
+
+c_library(
+    name = "disk",
+    srcs = ["tests/club_disk.c"],
+    headers = ["tests/club_disk.h"],
+    exported_deps = [
+        "//lib/drv/root:root",
+        "//lib/sim/hostsim:hostsim",
+        "//lib/sim/simfs:simfs",
+    ],
+    visibility = ["//apps/club/clubd/...", "//lib/sim/hostsim/..."],
+)
+
+c_library(
+    name = "kit",
+    srcs = ["tests/club_kit.c"],
+    headers = ["tests/club_kit.h"],
+    deps = [
+        "//lib/mod/clock/catalog:catalog",
+        "//lib/mod/http/catalog:catalog",
+        "//lib/mod/io/catalog:catalog",
+        "//lib/mod/outcall/catalog:catalog",
+    ],
+    exported_deps = [
+        ":app",
+        "//lib/mod/declare:declare",
+    ],
+)
+
+c_test(name = "club_wiring_test", srcs = ["tests/club_wiring_test.c"], deps = _DEPS)
+
+c_test(name = "club_clock_bindings_test", srcs = ["tests/club_clock_bindings_test.c"], deps = _DEPS + [
+    "//lib/drv/root:clockbind_kit",
+    "//systems/front/mcp/catalog:catalog",
+    "//systems/money/books/catalog:catalog",
+])
+
+c_test(name = "club_routes_test", srcs = ["tests/club_routes_test.c"], deps = _DEPS)
+
+c_test(name = "club_tables_test", srcs = ["tests/club_tables_test.c"], deps = _DEPS + [
+    ":kit",
+    "//lib/mod/declare:declare",
+    "//lib/mod/endpoints:endpoints",
+    "//lib/mod/outcall:outcall",
+])
+
+c_test(name = "club_host_test", srcs = ["tests/club_host_test.c"], deps = _DEPS + [
+    ":kit",
+    "//apps/demo/app:app",
+    "//lib/mod/mcpserve:mcpserve",
+    "//lib/mod/mcpserve/reply:reply",
+    "//lib/rt/evreplay:evreplay",
+])
+
+c_test(name = "club_start_test", srcs = ["tests/club_start_test.c"], deps = [
+    ":app",
+    ":disk",
+    "//lib/sim/hostsim:hostsim",
+    "//lib/sim/simfs:simfs",
+    "//systems/front/mcp/catalog:catalog",
+])
+
+c_library(
+    name = "sim_kit",
+    srcs = [],
+    headers = ["tests/club_sim.h"],
+    exported_deps = [
+        ":app",
+        ":disk",
+        "//apps/club/venue:venue",
+        "//lib/rt/rawfile:walk_kit",
+        "//lib/sim/hostsim:hostsim",
+        "//systems/front/mcp/catalog:catalog",
+    ],
+)
+
+c_test(
+    name = "club_syncs_test",
+    srcs = ["tests/club_syncs_test.c", "tests/club_sim.c", "tests/club_sim_run.c"],
+    deps = [":sim_kit"],
+)
+
+c_test(
+    name = "club_crash_start_test",
+    srcs = ["tests/club_crash_start_test.c", "tests/club_sim.c", "tests/club_sim_run.c"],
+    deps = [":sim_kit"],
+)
+
+c_test(
+    name = "club_venue_start_test",
+    srcs = ["tests/club_venue_start_test.c", "tests/club_sim.c", "tests/club_sim_run.c"],
+    deps = [
+        ":sim_kit",
+        "//systems/outside/d1/d1_parse:d1_parse",
+        "//systems/outside/icash/icash_parse_receipts:icash_parse_receipts",
+        "//systems/outside/viva/viva_parse:viva_parse",
+    ],
+)
+
+c_test(
+    name = "club_crash_call_test",
+    srcs = ["tests/club_crash_call_test.c", "tests/club_sim.c", "tests/club_sim_run.c"],
+    deps = [":sim_kit"],
+)
+
+c_fuzz(name = "club_group_fuzz", srcs = ["tests/club_group_fuzz.c"], deps = [
+    ":group",
+    "//lib/rt/evhost:group_fuzz_kit",
+])
+
+c_test(
+    name = "club_viva_echo_test",
+    srcs = ["tests/club_viva_echo_test.c"],
+    deps = ["//lib/drv/https:https_kit", "//systems/outside/viva/viva_request:bench"],
+)

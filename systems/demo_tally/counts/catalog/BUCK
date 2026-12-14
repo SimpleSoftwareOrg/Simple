@@ -1,0 +1,73 @@
+load("@gate//rules:c.bzl", "c_embed", "c_library", "c_test")
+
+c_library(
+    name = "catalog",
+    srcs = ["counts_catalog.c"],
+    headers = ["counts_catalog.h"],
+    deps = [
+        "//lib/mod/caller/catalog:catalog",
+        "//lib/mod/clock/catalog:catalog",
+        "//lib/mod/declare/catalog:catalog",
+        "//lib/mod/roll/catalog:catalog",
+    ],
+    exported_deps = [
+        "//lib/mod/call/catalog:catalog",
+        "//lib/rt/evdecl:evdecl",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_embed(name = "counts_lock", src = "counts.lock", symbol = "counts_lock", max_bytes = 65536)
+
+c_test(
+    name = "counts_lock_test",
+    srcs = ["tests/counts_lock_test.c"],
+    deps = [":catalog", ":counts_lock", "//lib/rt/evcat:evcat"],
+)
+
+c_test(
+    name = "counts_rows_test",
+    srcs = ["tests/counts_rows_test.c"],
+    deps = [":catalog", "//lib/mod/roll/catalog:catalog", "//lib/rt/evcat:evcat"],
+)
+
+c_test(
+    name = "counts_payload_test",
+    srcs = ["tests/counts_payload_test.c"],
+    deps = [":catalog", "//lib/rt/evcat:evcat"],
+)
+
+c_test(
+    name = "counts_catalog_test",
+    srcs = ["tests/counts_catalog_test.c"],
+    deps = [
+        ":catalog",
+        ":counts_lock",
+        "//lib/mod/call/catalog:catalog",
+        "//lib/mod/caller/catalog:catalog",
+        "//lib/mod/clock/catalog:catalog",
+        "//lib/mod/declare/catalog:catalog",
+        "//lib/mod/roll/catalog:catalog",
+        "//lib/rt/evcat:evcat",
+    ],
+)
+
+c_test(
+    name = "counts_ask_rows_test",
+    srcs = ["tests/counts_ask_rows_test.c"],
+    deps = [":catalog", "//lib/rt/evcat:evcat"],
+)
+
+c_test(
+    name = "counts_ask_payload_test",
+    srcs = ["tests/counts_ask_payload_test.c"],
+    deps = [":catalog", "//lib/rt/evcat:evcat"],
+)
+
+c_embed(name = "counts_before_wake", src = "tests/counts_before_wake.lock", symbol = "counts_before_wake", max_bytes = 65536)
+
+c_test(
+    name = "counts_wake_test",
+    srcs = ["tests/counts_wake_test.c"],
+    deps = [":catalog", ":counts_before_wake", ":counts_lock", "//lib/mod/clock/catalog:listing_kit"],
+)

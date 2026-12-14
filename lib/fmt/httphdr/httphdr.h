@@ -15,7 +15,7 @@
 #include "lib/base/core/str.h"
 #include "lib/fmt/httpdef/httpdef.h"
 
-#define HTTP_MAX_HEADERS 100u         /* header + trailer lines per message */
+enum { HTTP_MAX_HEADERS = 100 }; /* header + trailer lines per message */
 
 /* ---- response parser ---------------------------------------------------------------------------------- */
 
@@ -36,7 +36,7 @@ typedef enum {
     HTTP_FRAMING_CLOSE     /* read until the stream ends */
 } http_framing_t;
 
-typedef struct {
+typedef struct http_event_t {
     http_ev_kind_t kind;
     int status;                /* STATUS: 200..599 */
     int minor;                 /* STATUS: 0 for "HTTP/1.0", 1 for "HTTP/1.1" */
