@@ -18,9 +18,9 @@ static bool is_unreserved(char c) {
            c == '.' || c == '_' || c == '~';
 }
 
-static void wipe_triple(volatile char *triple) {
+static void wipe_triple(volatile char *triple_libg) {
     for (size_t i = 0; i < ENCODED_BYTE_LENGTH; i++) {
-        triple[i] = 0;
+        triple_libg[i] = 0;
     }
 }
 
