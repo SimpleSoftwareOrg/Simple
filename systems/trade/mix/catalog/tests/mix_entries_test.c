@@ -49,12 +49,17 @@ static void t_the_catalog_is_trade_mix_with_its_entry_and_the_libraries(ctest_t 
     CHECK_EQ_U64(test, mix_put_receipt_lines_entry.border, EV_EXTERNAL);
 }
 
-static void t_the_table_holds_the_sales_status_tool(ctest_t *test) {
+static void t_the_table_holds_the_five_read_only_sales_tools(ctest_t *test) {
+    static const char *const names[MIX_TOOLS] = {"get_sales_status", "list_sales_receipts", "list_sales_products",
+                                                 "list_sales_categories", "list_sales_hours"};
     CHECK_EQ_U64(test, mix_table.tool_count, MIX_TOOLS);
-    CHECK_EQ_U64(test, MIX_TOOLS, 1);
+    CHECK_EQ_U64(test, MIX_TOOLS, 5);
+    CHECK_EQ_U64(test, MIX_TOOL_COUNT, MIX_TOOLS);
     CHECK(test, mix_table.tools == mix_rows);
-    CHECK_EQ_STR(test, mix_rows[MIX_TOOL_STATUS].name, "get_sales_status");
-    CHECK_EQ_U64(test, mix_rows[MIX_TOOL_STATUS].annotations, DECLARE_READ_ONLY);
+    for (uint16_t tool = 0; tool < MIX_TOOLS; tool++) {
+        CHECK_EQ_STR(test, mix_rows[tool].name, names[tool]);
+        CHECK_EQ_U64(test, mix_rows[tool].annotations, DECLARE_READ_ONLY);
+    }
 }
 
 static void t_a_receipt_holds_zero_to_sixty_four_lines_of_thirty_six_bytes(ctest_t *test) {
@@ -117,7 +122,7 @@ static void t_parts_flags_and_receipt_are_bounded(ctest_t *test) {
 
 CTEST_SUITE("mix_entries",
             {"the_catalog_is_trade_mix_with_its_entry_and_the_libraries", t_the_catalog_is_trade_mix_with_its_entry_and_the_libraries},
-            {"the_table_holds_the_sales_status_tool", t_the_table_holds_the_sales_status_tool},
+            {"the_table_holds_the_five_read_only_sales_tools", t_the_table_holds_the_five_read_only_sales_tools},
             {"a_receipt_holds_zero_to_sixty_four_lines_of_thirty_six_bytes",
              t_a_receipt_holds_zero_to_sixty_four_lines_of_thirty_six_bytes},
             {"line_values_are_bounded_at_their_limits", t_line_values_are_bounded_at_their_limits},

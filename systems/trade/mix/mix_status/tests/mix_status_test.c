@@ -119,7 +119,15 @@ static void t_fewer_lines_than_the_ring_are_all_kept(ctest_t *test) {
     CHECK(test, strstr(rendered, "Receipt lines kept: 4\n") != NULL);
 }
 
-static void t_another_tool_or_a_bad_caller_fails_politely(ctest_t *test) {
+static void t_a_view_tool_is_left_to_the_views(ctest_t *test) {
+    CHECK(test, open_with(1, 1));
+    for (uint16_t tool = MIX_TOOL_RECEIPTS; tool < MIX_TOOL_COUNT; tool++) {
+        CHECK_EQ_I64(test, ask(tool, CALL_CALLER_PERSON), EVTEST_OK);
+        CHECK_EQ_U64(test, evtest_output_count(&kit.bench), 0);
+    }
+}
+
+static void t_an_unknown_tool_or_a_bad_caller_fails_politely(ctest_t *test) {
     core_str_t text;
     bool is_error = false;
     CHECK(test, open_with(1, 1));
@@ -136,4 +144,5 @@ static void t_another_tool_or_a_bad_caller_fails_politely(ctest_t *test) {
 CTEST_SUITE("mix_status",
             {"the_status_counts_what_is_kept", t_the_status_counts_what_is_kept},
             {"fewer_lines_than_the_ring_are_all_kept", t_fewer_lines_than_the_ring_are_all_kept},
-            {"another_tool_or_a_bad_caller_fails_politely", t_another_tool_or_a_bad_caller_fails_politely})
+            {"a_view_tool_is_left_to_the_views", t_a_view_tool_is_left_to_the_views},
+            {"an_unknown_tool_or_a_bad_caller_fails_politely", t_an_unknown_tool_or_a_bad_caller_fails_politely})

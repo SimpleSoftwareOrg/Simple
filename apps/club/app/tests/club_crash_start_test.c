@@ -112,8 +112,8 @@ static void t_the_split_sweeps_cover_every_crash_point_once(ctest_t *test) {
     CHECK_EQ_U64(test, club_sim_ranges_cover(restart_ranges, RESTART_CASES, restart), restart);
 }
 
-static void t_a_fresh_start_has_172_crash_points_and_a_restart_52(ctest_t *test) {
-    CHECK_EQ_U64(test, club_sim_clean_points(false), 172);
+static void t_a_fresh_start_has_180_crash_points_and_a_restart_52(ctest_t *test) {
+    CHECK_EQ_U64(test, club_sim_clean_points(false), 180);
     CHECK_EQ_U64(test, club_sim_clean_points(true), 52);
 }
 
@@ -158,6 +158,6 @@ CTEST_SUITE("club_crash_start",
             {"a_crash_at_points_37_to_48_of_a_restart_recovers_a_prefix", t_a_crash_at_points_37_to_48_of_a_restart_recovers_a_prefix},
             {"a_crash_at_points_49_to_60_of_a_restart_recovers_a_prefix", t_a_crash_at_points_49_to_60_of_a_restart_recovers_a_prefix},
             {"the_split_sweeps_cover_every_crash_point_once", t_the_split_sweeps_cover_every_crash_point_once},
-            {"a_fresh_start_has_172_crash_points_and_a_restart_52", t_a_fresh_start_has_172_crash_points_and_a_restart_52},
+            {"a_fresh_start_has_180_crash_points_and_a_restart_52", t_a_fresh_start_has_180_crash_points_and_a_restart_52},
             {"a_file_recovered_from_a_crashed_start_replays_the_same", t_a_file_recovered_from_a_crashed_start_replays_the_same},
             {"one_changed_byte_anywhere_in_the_recovered_states_is_caught", t_one_changed_byte_anywhere_in_the_recovered_states_is_caught})
