@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# .github/ci/cache.sh start MODE | stop: the build cache of a CI job (docs/ci.md). Run from the root of a checkout.
+# .github/ci/cache.sh start MODE | stop | log: the build cache of a CI job (docs/ci.md). Run from the root of a checkout.
 #   start MODE  starts bazel-remote (pinned release, sha256-checked) on 127.0.0.1:9092 over $RUNNER_TEMP/bcache, the directory
 #               actions/cache restores and saves, bounded to the size of MODE (release, san, fuzz) by bazel-remote's own LRU; writes
 #               .buckconfig.local so that Buck2 runs every action on the runner, looks it up in that cache first and uploads its result
@@ -7,6 +7,7 @@
 #               (.github/ci/worker-image/image.id) as [rbe] worker_image_digest: the gate puts it into every action's key, so a result
 #               made in one image is never served in another. The worker image reaches the server through --network host (in-image.sh).
 #   stop        stops the server so that the directory is complete before a save, and prints its size.
+#   log         prints the server's warnings and errors (at most 20 lines), if any.
 # Only jobs of pushes to main and of the nightly save the directory; every other job only restores it, so what one of them uploads
 # dies with its runner.
 set -euo pipefail
@@ -81,5 +82,6 @@ stop() {
 case "${1:-}" in
   start) start "${2:-}" ;;
   stop) stop ;;
-  *) echo "usage: .github/ci/cache.sh start MODE | stop" >&2; exit 2 ;;
+  log) [ ! -f "$log" ] || grep -i -E 'warn|error|fail' "$log" | tail -n 20 | sed 's/^/bazel-remote: /' || true ;;
+  *) echo "usage: .github/ci/cache.sh start MODE | stop | log" >&2; exit 2 ;;
 esac
