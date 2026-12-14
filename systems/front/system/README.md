@@ -19,6 +19,17 @@ exports its row arrays (`front_server`, `front_families`, `front_actions`, `fron
 
 The tool rows of Money's and Outside's subsystems belong to those subsystems (D36); the table holds only the two `notifications` rows.
 
+## Where new families go (F502)
+
+The existing families and actions in `front_table.c` stay byte-identical and in order. New rows go only in the
+fragments included at the end of each array, in this fixed order:
+- `front_families`: `front_families_trade.h`, then `front_families_house.h`;
+- `front_actions`: `front_actions_trade.h`, then `front_actions_house.h`.
+
+A fragment holds only initializer rows (each ending in a comma) inside its include guard. A family's actions stay
+together and in the family's order. The lane that adds rows bumps `FRONT_FAMILIES` and `FRONT_ACTIONS` and the pinned
+tests in the same PR. Owners: the `_trade` fragments lanes B and C, the `_house` fragments lane D.
+
 ## Tests of the table
 
 `front_table_golden_test` compares each of the 15 families, its actions and the server row with `tools/parity/golden/rows/` (`<family>_rows_equal_golden`) and the two tool rows with the notifications toolset (`the_notification_tool_rows_equal_golden`).

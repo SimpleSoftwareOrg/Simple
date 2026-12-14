@@ -90,6 +90,8 @@ const declare_family front_families[FRONT_FAMILIES] = {
      .order = 13},
     {.name = "labour", .title = "Labour records",
      .summary = "Labour records from the recorded shifts, never changed here. Changes are immediate.", .order = 14},
+#include "systems/front/system/front_families_trade.h"
+#include "systems/front/system/front_families_house.h"
 };
 
 const declare_action front_actions[FRONT_ACTIONS] = {
@@ -329,6 +331,8 @@ const declare_action front_actions[FRONT_ACTIONS] = {
     {.family = "labour", .name = "approve_schedule", .summary = "Approve a month's schedule as it stands.",
      .tool = "approve_schedule"},
     {.family = "labour", .name = "export", .summary = "A month's approved schedule or hours, as CSV.", .tool = "export_schedule"},
+#include "systems/front/system/front_actions_trade.h"
+#include "systems/front/system/front_actions_house.h"
 };
 
 const declare_endpoint front_endpoints[FRONT_ENDPOINTS] = {
