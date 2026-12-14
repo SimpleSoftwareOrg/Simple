@@ -153,7 +153,7 @@ jobs:
         run: .github/ci/setup.sh
       - name: Tools of the gate-debt ratchet (only when a package of lib, apps or systems changed)
         run: |
-          if git diff --name-only "$BASE" HEAD -- lib apps systems | grep -q .; then
+          if ! git diff --quiet "$BASE" HEAD -- lib apps systems; then
             start=$SECONDS
             .github/ci/debt-tools.sh
             echo "debt tools in $((SECONDS - start)) s"
