@@ -48,3 +48,5 @@ quarantined tests that passed, whose lines should go.
 
 The job's step "Build and test" prints the shard's packages; `.github/ci/test.sh <mode> <out> <packages>` inside the worker image is
 the same build. Every shard is independent: re-running a failed job repeats it on a fresh runner.
+
+Measurement run docsa.
