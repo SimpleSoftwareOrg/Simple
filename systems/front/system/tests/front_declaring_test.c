@@ -37,19 +37,20 @@ static uint32_t declare_index(const ev_subsystem *subsystem) {
 }
 
 static const ev_application *variant_of(void (*change)(declare_table *table)) {
-    uint32_t index = declare_index(&front_system.subsystems[0]);
-    if (index >= FRONT_INSTANCES || front_system.subsystem_count > SUBSYSTEMS_MAX) return NULL;
-    memcpy(variant_instances, front_system.subsystems[0].instances, sizeof variant_instances);
-    memcpy(variant_subsystems, front_system.subsystems, front_system.subsystem_count * sizeof(ev_subsystem));
+    const ev_system *front = rig_front();
+    uint32_t index = declare_index(&front->subsystems[0]);
+    if (index >= FRONT_INSTANCES || front->subsystem_count > SUBSYSTEMS_MAX) return NULL;
+    memcpy(variant_instances, front->subsystems[0].instances, sizeof variant_instances);
+    memcpy(variant_subsystems, front->subsystems, front->subsystem_count * sizeof(ev_subsystem));
     memcpy(&variant_declare, variant_instances[index].initial, sizeof variant_declare);
     change(&variant_declare.table);
     variant_instances[index].initial = &variant_declare;
     variant_subsystems[0].instances = variant_instances;
-    variant_front = front_system;
+    variant_front = *front;
     variant_front.subsystems = variant_subsystems;
-    memcpy(variant_systems, rig_application.systems, sizeof variant_systems);
+    memcpy(variant_systems, rig_app()->systems, sizeof variant_systems);
     variant_systems[RIG_FRONT] = &variant_front;
-    variant_application = rig_application;
+    variant_application = *rig_app();
     variant_application.systems = variant_systems;
     return &variant_application;
 }
@@ -72,7 +73,7 @@ static void add_a_malformed_endpoint(declare_table *table) {
 
 static void t_a_new_log_is_503_until_complete(ctest_t *test) {
     uint32_t ticks = 0;
-    CHECK(test, rig_open_as(&rig_application, false));
+    CHECK(test, rig_open_as(rig_app(), false));
     CHECK(test, !rig_declared());
     CHECK(test, call_answers(EARLY_CONN, declaring));
     CHECK_EQ_U64(test, rig_open_calls(), 0);
@@ -84,7 +85,7 @@ static void t_a_new_log_is_503_until_complete(ctest_t *test) {
 
 static void t_a_restart_on_a_full_log_is_complete_when_the_rows_are_back(ctest_t *test) {
     CHECK(test, rig_open());
-    CHECK(test, rig_reopen(&rig_application));
+    CHECK(test, rig_reopen(rig_app()));
     CHECK(test, rig_declared());
     CHECK(test, call_answers(LATER_CONN, served));
     rig_close();

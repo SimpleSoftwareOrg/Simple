@@ -99,8 +99,14 @@ static const ev_subsystem outside_subsystems[] = {{.name = "idle", .catalog = &f
 static const ev_system outside_system = {.name = "outside", .subsystems = outside_subsystems, .subsystem_count = 1,
                                          .foreign = &outside_foreign, .step_bytes = 524288};
 
+enum { RIG_FRONT_PARTS = 2, RIG_SERVE_INSTANCE = 1 };
+
+static ev_instance cut_instances[FRONT_INSTANCES];
+static ev_subsystem cut_subsystems[RIG_FRONT_PARTS];
+static ev_system cut_front;
+
 static const ev_system *const rig_systems[RIG_SYSTEMS] = {&rig_standin_system, &money_system, &outside_system,
-                                                          &front_system};
+                                                          &cut_front};
 
 static const ev_route rig_routes[] = {
     {.from = RIG_FRONT, .from_kind = MCP_CALL_REQUEST_1, .into = RIG_STANDIN, .into_kind = STANDIN_FOREIGN_REQUEST,
@@ -133,8 +139,24 @@ static const ev_route rig_routes[] = {
      .entry = &notify_rejected_entry},
 };
 
-const ev_application rig_application = {.name = "rig", .systems = rig_systems, .system_count = RIG_SYSTEMS,
-                                         .routes = rig_routes, .route_count = sizeof rig_routes / sizeof rig_routes[0]};
+static const ev_application rig_application = {.name = "rig", .systems = rig_systems, .system_count = RIG_SYSTEMS,
+                                                .routes = rig_routes, .route_count = sizeof rig_routes / sizeof rig_routes[0]};
+
+const ev_system *rig_front(void) {
+    if (cut_front.name != NULL) return &cut_front;
+    memcpy(cut_instances, front_system.subsystems[0].instances, sizeof cut_instances);
+    memcpy(cut_subsystems, front_system.subsystems, sizeof cut_subsystems);
+    cut_instances[RIG_SERVE_INSTANCE].bind_count = FRONT_LEGACY_SERVE_BINDS;
+    cut_subsystems[0].instances = cut_instances;
+    cut_front = front_system;
+    cut_front.subsystems = cut_subsystems;
+    return &cut_front;
+}
+
+const ev_application *rig_app(void) {
+    (void)rig_front();
+    return &rig_application;
+}
 
 typedef struct rig_lock {
     bool held;
@@ -259,7 +281,7 @@ bool rig_open_as(const ev_application *application, bool declared) {
 }
 
 bool rig_open(void) {
-    return rig_open_as(&rig_application, true);
+    return rig_open_as(rig_app(), true);
 }
 
 bool rig_reopen(const ev_application *application) {
