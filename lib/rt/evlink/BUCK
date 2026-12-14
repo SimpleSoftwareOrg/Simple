@@ -4,6 +4,7 @@ c_library(
     name = "evlink",
     srcs = [
         "src/evlink_adopt.c",
+        "src/evlink_ahead.c",
         "src/evlink_body.c",
         "src/evlink_bytes.c",
         "src/evlink_cursor.c",
@@ -73,8 +74,12 @@ c_test(name = "evlink_model_test", srcs = ["tests/evlink_model_test.c"], deps = 
 
 c_test(name = "evlink_dropped_test", srcs = ["tests/evlink_dropped_test.c"], deps = _TEST_DEPS)
 
+c_test(name = "evlink_forward_test", srcs = ["tests/evlink_forward_test.c"], deps = _TEST_DEPS)
+
 c_test(name = "evlink_crash_test", srcs = ["tests/evlink_crash_test.c"], deps = _TEST_DEPS)
 
 c_fuzz(name = "evlink_open_fuzz", srcs = ["tests/evlink_open_fuzz.c"], deps = _TEST_DEPS)
+
+c_fuzz(name = "evlink_forward_fuzz", srcs = ["tests/evlink_forward_fuzz.c"], deps = _TEST_DEPS)
 
 c_fuzz(name = "evlink_model_fuzz", srcs = ["tests/evlink_model_fuzz.c"], deps = _TEST_DEPS)

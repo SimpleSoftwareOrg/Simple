@@ -111,6 +111,9 @@ typedef struct evhost_report {
     uint64_t free_bytes;
     bool saved;
     uint64_t saved_at;
+    uint64_t skipped;
+    uint16_t future_systems;
+    uint16_t ahead_catalogs;
 } evhost_report;
 
 typedef struct evhost_input {

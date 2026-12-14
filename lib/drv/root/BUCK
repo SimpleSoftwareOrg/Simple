@@ -45,6 +45,7 @@ c_library(
     name = "root_kit",
     srcs = [
         "tests/fixture_app.c",
+        "tests/fixture_newer.c",
         "tests/fixture_rows.c",
         "tests/fixture_run.c",
         "tests/fixture_world.c",

@@ -88,6 +88,7 @@ extern uint32_t fx_turns_left;
 extern fx_turn_fn fx_on_turn;
 extern bool fx_store_loaded_while_running;
 extern const ev_application fx_application;
+extern const ev_application *fx_serving;
 
 ports_lock_t fx_lock_port(void);
 bool fx_listener_init(plis_t *listener);
@@ -96,6 +97,7 @@ void fx_say(void *context, const root_said *said);
 bool fx_stopping(void *context);
 void fx_lines_reset(void);
 void root_fx_reset(void);
+const ev_application *fx_newer_application(void);
 bool fx_write_credentials(const char *text);
 int32_t fx_run_words(const char *const *words, int32_t count);
 int32_t fx_serve(uint32_t turns);

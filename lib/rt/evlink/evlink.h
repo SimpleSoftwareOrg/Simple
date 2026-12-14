@@ -8,6 +8,8 @@
 #include "lib/rt/evplan/evplan.h"
 #include "lib/rt/rawfile/rawfile.h"
 
+enum { EVLINK_FUTURE_BYTES = 19456, EVLINK_AHEAD_MAX = 64, EVLINK_HEAD_BYTES = 32 };
+
 typedef enum {
     EVLINK_OK = 0,
     EVLINK_END,
@@ -21,7 +23,8 @@ typedef enum {
     EVLINK_SKIPPED,
     EVLINK_MISMATCH,
     EVLINK_IMPORT,
-    EVLINK_DROPPED
+    EVLINK_DROPPED,
+    EVLINK_UNSAFE
 } evlink_rc;
 
 typedef struct evlink_route {
@@ -31,6 +34,7 @@ typedef struct evlink_route {
     uint16_t into_kind;
     uint64_t since;
     bool known;
+    bool carried;
 } evlink_route;
 
 typedef struct evlink_outlets {
@@ -46,6 +50,19 @@ typedef struct evlink_target {
     bool ready;
     bool known;
 } evlink_target;
+
+typedef struct evlink_future {
+    uint16_t count;
+    uint32_t bytes;
+    unsigned char records[EVLINK_FUTURE_BYTES];
+} evlink_future;
+
+typedef struct evlink_ahead {
+    uint16_t system;
+    uint16_t scope;
+    uint32_t count;
+    uint8_t head[EVLINK_HEAD_BYTES];
+} evlink_ahead;
 
 typedef struct evlink_args {
     const evplan *plan;
@@ -73,6 +90,12 @@ typedef struct evlink {
     uint16_t dropped_route;
     bool dropped;
     uint8_t dropped_reserved[5];
+    evlink_future future;
+    evlink_ahead ahead[EVLINK_AHEAD_MAX];
+    uint16_t ahead_count;
+    uint16_t listed;
+    uint16_t build_routes;
+    uint16_t unsafe;
 } evlink;
 
 typedef struct evlink_delivery {
@@ -94,5 +117,9 @@ uint64_t evlink_import_end(const evlink *links);
 uint64_t evlink_last_step_group(const evlink *links);
 bool evlink_prior_outlet(const evlink *links, uint16_t system, uint16_t kind);
 bool evlink_dropped_at(const evlink *links, uint16_t *route, uint64_t *offset);
+bool evlink_is_future(const evlink *links, uint16_t system);
+bool evlink_ahead_covers(const evlink *links, uint16_t system, uint16_t kind);
+uint16_t evlink_future_systems(const evlink *links);
+uint16_t evlink_ahead_catalogs(const evlink *links);
 
 #endif

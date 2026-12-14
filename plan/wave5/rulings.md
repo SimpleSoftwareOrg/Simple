@@ -2218,3 +2218,30 @@ answer used; fails before the fix), the viva_sync scene and pick tests, and the 
 files. Rehearsal step 8: an answer line starting `[NAME]` is used only when the credentials give NAME, so the real file
 expects no account answers and the synthetic file (with invented account keys) still drives the token and account
 search.
+
+## CX (F500, lead, 2026-12-14; written by lane A; the letter may be renumbered at merge)
+
+CX1 An older build opens a file a newer build wrote (recovery only; replay stays strict). It keeps systems past its
+count raw, keeps catalogs it lacks or that are longer than its own as ahead rows, and writes all of them back unchanged
+in its own OPEN, with the position of each future system moved past what that system received. It skips the records of
+a future system, and the records of a kind an ahead row covers, after the framing and sequence checks. A record past
+the carried count is still `SEQUENCE`; a record in a system no OPEN listed is still `SYSTEMS`. The rules are FR1 to
+FR6 of `lib/rt/evlink/README.md` "Forward reading".
+CX2 Unknown routes stay fail-closed. A route the file lists and this build lacks is carried when its source kind or
+its target system is newer than the build. A route between a kind and a system the build knows is `EVLINK_UNSAFE`
+(`EVHOST_LINKS`), nothing written, unless the build declares it retired. The alternative, carrying it and leaving the
+gap to a CI test, was declined: a runtime gap that only CI covers is not acceptable.
+CX3 Removal stays automatic and becomes provable. A build that removes a route lists the tuple in its own
+`ev_application.retired` (append-only, like a catalog). A retired route takes the T518b path: it opens when nothing
+is pending and is `EVLINK_DROPPED` when records are pending. A rollback to the build that still has the route opens,
+because that build finds the route in its own table. Deliveries made during the removal window are lost to the older
+build; that is accepted. Tests: `evlink_forward_test` (`an_undeclared_removal_is_unsafe`,
+`a_declared_removal_with_nothing_pending_opens`, `a_declared_removal_with_records_pending_is_dropped`,
+`a_declared_removal_then_a_rollback_to_the_older_build_opens`) and `evhost_removed_test`. The earlier removal tests
+now declare their removals. The lock lint of `retired` is F501's `club_shape.lock`, which lists the retired tuples;
+a retired line that disappears fails `club_shape_test`.
+CX4 Two limits are stated, not fixed:
+- A catalog both changed and grown in the same step looks to the shorter build like a grown one. The newer build's
+  catalog lock catches that.
+- Removing the last system of an application looks like a newer file to the build without it, so the build carries
+  it. F501 catches that before merge.

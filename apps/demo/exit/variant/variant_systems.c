@@ -119,4 +119,5 @@ const ev_application variant_without_roll_route_application = {
     .name = "demo", .systems = demo_systems, .system_count = 2, .routes = variant_routes, .route_count = 3};
 
 const ev_application variant_without_roll_route_consumed_application = {
-    .name = "demo", .systems = seen_systems, .system_count = 2, .routes = variant_routes, .route_count = 3};
+    .name = "demo", .systems = seen_systems, .system_count = 2, .routes = variant_routes, .route_count = 3,
+    .retired = &variant_routes[3], .retired_count = 1};

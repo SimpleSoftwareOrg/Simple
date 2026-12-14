@@ -134,6 +134,8 @@ const ev_application *wide_bare_application(void) {
     bare = *evlink_wide_application();
     bare.routes = NULL;
     bare.route_count = 0;
+    bare.retired = wide_routes;
+    bare.retired_count = WIDE_ROUTES;
     return &bare;
 }
 

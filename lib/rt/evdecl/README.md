@@ -9,6 +9,14 @@ without a change of the plan.
 The header is declarations. The only data is the runtime catalog, `src/evdecl_runtime.c`: constant rows, no
 writable data, no I/O, no calls. It depends on `lib/rt/evcontract` only.
 
+## Retired routes
+
+`ev_application.retired` (with `retired_count`) lists the routes a build removed, as full `ev_route` rows. It is
+append-only, like a catalog: a route leaves `routes` and enters `retired` in the same change and never leaves
+`retired`. Only `evlink` reads it, when a file's last OPEN lists a route the build lacks: a retired route takes the
+removed-route search (`EVLINK_DROPPED` while records are pending), any other route between known kinds and systems is
+`EVLINK_UNSAFE` (ruling CX). Applications that never removed a route leave both fields zero.
+
 ## The kind scheme
 
 A kind is `scope × 4096 + index` in the owning system's numbering. A catalog has at most 4,095 entries, so the

@@ -278,8 +278,8 @@ before delivery), `evhost_push` works, `evhost_run` is `EVHOST_ARG` and `evhost_
 | `EVHOST_NO_SPACE` | open, run | a commit found no room |
 | `EVHOST_CORRUPT` | open, run | a bad record in the file, a file with no verifying COMMIT and more than 32,824 bytes after its header, a bad routed record, or a routed input the step engine cannot take |
 | `EVHOST_DAMAGED` | open, run, push | `RAWFILE_DAMAGED`; the `check_states` digest differs; an inbox entry is unreadable or its step cannot be written; an inbox whose `evinbox_sound` is false (below) |
-| `EVHOST_CATALOG`, `EVHOST_SYSTEMS` | open | the file's catalogs or systems are not this build's |
-| `EVHOST_LINKS` | open | IMPORT marks out of order, an unfinished import, a backfill into a listed target, a route the last OPEN listed and this build lacks while a record of it is undelivered (`report.links` `EVLINK_DROPPED`, the file unchanged) |
+| `EVHOST_CATALOG`, `EVHOST_SYSTEMS` | open | the file's catalogs or systems are not this build's (a newer file's are read, below; a record in a system no OPEN listed is `SYSTEMS`) |
+| `EVHOST_LINKS` | open | IMPORT marks out of order, an unfinished import, a backfill into a listed target, a retired route the last OPEN listed while a record of it is undelivered (`report.links` `EVLINK_DROPPED`, the file unchanged), a route between a kind and a system this build knows that it lacks and does not declare retired (`report.links` `EVLINK_UNSAFE`, the file unchanged) |
 | `EVHOST_SEQUENCE` | open | a stored record out of sequence, of an unknown kind, or failing its layout |
 | `EVHOST_OUTLET` | open, run | `deliver` returned false |
 | `EVHOST_REFUSALS` | open, run | `refusal_limit` refusals since open |
@@ -306,6 +306,18 @@ damage the check can see; `lib/rt/evinbox/README.md` says what such a change doe
 closed values: `evhost_state` NULL, `evhost_next_seq`, `evhost_starts` and `evhost_synced_end` 0, `evhost_has_input`
 false, `evhost_selector` `EVHOST_NONE`. Open, `evhost_has_input` is true while any system's inbox holds an input or a
 wait is ready to settle; the loop does not sleep then (ruling CU3 of P751).
+
+## A file a newer build wrote (F500, ruling CX)
+
+Recovery reads what `evlink` accepts of a newer OPEN (`lib/rt/evlink/README.md` "Forward reading"). A stored record
+of a future system, or of a known system with a kind this build lacks that an ahead catalog row covers, is checked
+for framing and for its sequence number (each system's `seq` still runs 1, 2, 3, ... with no gap), then skipped: it
+is not folded, not run and not redelivered, and the refold after a refused step skips it the same way. A future
+system's sequence starts at 1. A kind past the count an ahead row carries is `SEQUENCE`, as an unknown kind always
+was. `report.skipped` counts the skipped records; `report.future_systems` and `report.ahead_catalogs` say what the
+OPEN carried. The root server prints one more line, `newer build: <s> systems, <c> catalogs ahead, <r> records
+skipped`, only when `skipped` is above 0; the start line is unchanged, so the deploy gate's comparison of start lines
+still holds. `evhost_rc` gains no value.
 
 ## Crash points
 
@@ -381,6 +393,15 @@ changing nothing.
 - That `evhost_run` or `evhost_close` work inside `deliver`.
 
 ## Tests
+
+`evhost_forward_test` (an older build opens a newer file and skips its records with the states equal to a model
+of the known records; the newer build returns and delivers the backlog exactly once; a pending newer record into a
+known system is `LINKS` with the file unchanged; a kind past the carried count and a sequence gap still refuse; a
+record in a system no OPEN listed is `SYSTEMS`; refold after a refusal; the newer build reopens its own file with
+nothing skipped; a crash at every file step of the older build's open, then the older and the newer build open and
+deliver exactly once) and `evhost_removed_test` (an undeclared removal is `UNSAFE` with the file unchanged; a
+declared removal, then a rollback to the build that still has the route).
+
 
 `evhost_open_test`, `evhost_sequence_test`, `evhost_order_test`, `evhost_time_test`, `evhost_push_test`,
 `evhost_space_test`, `evhost_fail_test`, `evhost_refusal_test`, `evhost_damage_test`, `evhost_outlet_test`,

@@ -28,7 +28,8 @@ static evlink_rc apply_received(evlink *links, const rawfile_record *record) {
     uint16_t target = (uint16_t)(record->system - 1u);
     evlink_rc result;
     if (in_range(links)) return EVLINK_OK;
-    if (record->system == 0 || target >= evlink_system_total(links)) return EVLINK_SYSTEMS;
+    if (record->system == 0) return EVLINK_SYSTEMS;
+    if (target >= evlink_system_total(links) && !evlink_is_future(links, target)) return EVLINK_SYSTEMS;
     if (links->args.replay) result = evlink_model_received(links, record, target);
     else result = evlink_recover_received(links, record, target);
     if (result == EVLINK_OK) mark_step(links, record);
@@ -51,6 +52,7 @@ evlink_rc evlink_begin(evlink *links) {
     if (links == NULL || links->args.replay) return EVLINK_ARG;
     evlink_dropped_reset(links);
     if (links->import_state == EVLINK_IMPORT_BEGUN) return EVLINK_IMPORT;
+    if (links->unsafe > 0) return EVLINK_UNSAFE;
     result = evlink_routes_dropped(links);
     if (result != EVLINK_OK) return result;
     end = rawfile_synced_end(links->args.file);

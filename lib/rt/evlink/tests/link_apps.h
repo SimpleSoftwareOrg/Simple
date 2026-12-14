@@ -13,9 +13,11 @@ enum {
     GAMMA = 2,
     ALPHA_NOTE = APP_SUBSYSTEM + 0,
     ALPHA_MARK = APP_SUBSYSTEM + 1,
+    ALPHA_EXTRA = APP_SUBSYSTEM + 2,
     BETA_TICK = APP_SUBSYSTEM + 0,
     BETA_NOTE = APP_FOREIGN + 0,
     BETA_MARK = APP_FOREIGN + 1,
+    BETA_EXTRA = APP_FOREIGN + 2,
     GAMMA_PING = APP_SUBSYSTEM + 0,
     GAMMA_NOTE = APP_FOREIGN + 0,
     WIDE_SYSTEMS = 16,
@@ -26,6 +28,7 @@ enum {
 };
 
 extern const ev_application evlink_pair_application;
+extern const ev_application pair_retiring_application;
 extern const ev_application pair_marked_application;
 extern const ev_application pair_mark_backfill_application;
 extern const ev_application pair_noted_application;
@@ -39,6 +42,8 @@ extern const ev_application trio_less_application;
 extern const ev_application evlink_trio_backfill_application;
 extern const ev_application trio_alone_application;
 extern const ev_application trio_moved_application;
+extern const ev_application evlink_after_application;
+extern const ev_application after_unsafe_application;
 extern const ev_application empty_application;
 extern const ev_application shape_application;
 

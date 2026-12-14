@@ -24,7 +24,7 @@ static const evhost_rc LINK_RESULTS[] = {
     [EVLINK_IO] = EVHOST_IO,           [EVLINK_CORRUPT] = EVHOST_CORRUPT, [EVLINK_CATALOG] = EVHOST_CATALOG,
     [EVLINK_SYSTEMS] = EVHOST_SYSTEMS, [EVLINK_ORDER] = EVHOST_LINKS,   [EVLINK_BACKFILL] = EVHOST_LINKS,
     [EVLINK_SKIPPED] = EVHOST_LINKS,   [EVLINK_MISMATCH] = EVHOST_LINKS, [EVLINK_IMPORT] = EVHOST_LINKS,
-    [EVLINK_DROPPED] = EVHOST_LINKS,
+    [EVLINK_DROPPED] = EVHOST_LINKS,   [EVLINK_UNSAFE] = EVHOST_LINKS,
 };
 
 evhost_rc evhost_file_failure(rawfile_rc result) {
@@ -43,13 +43,26 @@ static evhost_rc apply_link(evhost_walk *walk, const rawfile_record *record) {
     return evhost_link_failure(result);
 }
 
-static evhost_rc check_event(const evhost *host, const rawfile_record *record) {
-    uint16_t system = (uint16_t)(record->system - 1u);
-    const evplan_kind *kind;
-    if (record->system == 0 || system >= evplan_system_count(&host->plan)) return EVHOST_SYSTEMS;
-    kind = evplan_kind_of(&host->plan, system, record->head.kind);
+static evhost_rc check_known(const evhost *host, const rawfile_record *record, uint16_t system, bool *skip) {
+    const evplan_kind *kind = evplan_kind_of(&host->plan, system, record->head.kind);
+    if (kind == NULL && evlink_ahead_covers(&host->links, system, record->head.kind)) {
+        *skip = true;
+        return EVHOST_OK;
+    }
     if (kind == NULL || kind->entry == NULL) return EVHOST_SEQUENCE;
     if (evcat_layout(kind->entry, record->payload, record->head.len) != EVCAT_VALID) return EVHOST_SEQUENCE;
+    return EVHOST_OK;
+}
+
+static evhost_rc check_event(const evhost *host, const rawfile_record *record, bool *skip) {
+    uint16_t system = (uint16_t)(record->system - 1u);
+    evhost_rc result = EVHOST_OK;
+    *skip = false;
+    if (record->system == 0) return EVHOST_SYSTEMS;
+    if (system < evplan_system_count(&host->plan)) result = check_known(host, record, system, skip);
+    else if (evlink_is_future(&host->links, system)) *skip = true;
+    else return EVHOST_SYSTEMS;
+    if (result != EVHOST_OK) return result;
     return record->head.seq == host->next_seq[system] ? EVHOST_OK : EVHOST_SEQUENCE;
 }
 
@@ -57,10 +70,12 @@ static evhost_rc recover_event(evhost_walk *walk, const rawfile_record *record) 
     evhost *host = walk->host;
     uint16_t system = (uint16_t)(record->system - 1u);
     ev_head head = record->head;
-    evhost_rc result = check_event(host, record);
+    bool skip = false;
+    evhost_rc result = check_event(host, record, &skip);
     if (result == EVHOST_OK) result = apply_link(walk, record);
     if (result != EVHOST_OK) return result;
-    evstep_fold(&host->plan, system, &head, record->payload);
+    if (!skip) evstep_fold(&host->plan, system, &head, record->payload);
+    if (skip) walk->report->skipped++;
     host->next_seq[system] = record->head.seq + 1u;
     walk->report->records++;
     return EVHOST_OK;
@@ -103,6 +118,8 @@ evhost_rc evhost_recover(evhost *host, evhost_report *report) {
     report->torn_bytes = opened.torn_bytes;
     report->saved = opened.saved;
     report->saved_at = opened.saved_at;
+    report->future_systems = evlink_future_systems(&host->links);
+    report->ahead_catalogs = evlink_ahead_catalogs(&host->links);
     memset(host->area, 0, host->area_cap);
     if (result == RAWFILE_REFUSED) return walk.result;
     return evhost_file_failure(result);
