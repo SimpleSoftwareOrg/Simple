@@ -117,10 +117,6 @@ static uint8_t make_owners(root_setting_job *job) {
                   job->state != NULL && memcmp(&owners, job->state, sizeof owners) == 0);
 }
 
-const root_setting club_owners_setting = {.make = make_owners, .selector = "people.owners",
-                                          .state_bytes = sizeof(people_owners), .system = CLUB_VENUE,
-                                          .kind = PEOPLE_OWNERS_SEEDED};
-
 const root_setting club_settings[CLUB_SETTINGS] = {
     {.make = make_tills, .selector = "icash.tills", .state_bytes = sizeof(icash_parse_receipts_tills),
      .system = CLUB_OUTSIDE, .kind = ICASH_TILLS_SET},
@@ -132,4 +128,6 @@ const root_setting club_settings[CLUB_SETTINGS] = {
      .system = CLUB_FRONT, .kind = MCP_SIGNIN_HOLD},
     {.make = make_account, .selector = "viva.sync", .state_bytes = sizeof(viva_sync_sync),
      .system = CLUB_OUTSIDE, .kind = VIVA_ACCOUNT_SET},
+    {.make = make_owners, .selector = "people.owners", .state_bytes = sizeof(people_owners),
+     .system = CLUB_VENUE, .kind = PEOPLE_OWNERS_SEEDED},
 };

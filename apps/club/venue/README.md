@@ -2,7 +2,7 @@
 
 The club reads the venue's register map, Viva tills and D1 brands from the host's credentials file at every start,
 as the old app did, and hands them to Outside as events (`plan/wave5/decisions.md`, "T679a: venue configuration at
-start"). The rows are `club_settings[5]`, given to the root as `root_config.settings` (`apps/club/clubd/clubd_root.c`);
+start"). The rows are `club_settings[6]`, given to the root as `root_config.settings` (`apps/club/clubd/clubd_root.c`);
 the root runs each row's `make` twice: without a state at step 2 (a refusal exits 1 before the open) and after the
 issuer with the folded state of its selector (it posts only when the file's value differs).
 
@@ -13,6 +13,7 @@ issuer with the folded state of its selector (it posts only when the file's valu
 | 2 | `D1_BRAND_1` to `D1_BRAND_8` | `d1.brands_set` (8 bytes, then 96 per brand) | `d1.brands` |
 | 3 | none (fixed, `CLUB_HOLD_SLOTS` 1) | `signin.hold` (8 bytes) to Front | `signin.pace` |
 | 4 | `VIVA_ACCOUNT_CLIENT_ID`, `VIVA_ACCOUNT_CLIENT_SECRET` (presence only) | `viva.account_set` (8 bytes) | `viva.sync` |
+| 5 | `CLUB_OWNERS` | `people.owners_seeded` (8 bytes, then the emails) to Venue | `people.owners` |
 
 Row 3 (P767) reads no key: it sets how many requests may wait for a keys fetch in flight (one), and posts only
 while `signin.pace` `hold_slots` differs.
@@ -23,7 +24,7 @@ today) posts nothing on a fresh log, so the account path stays off with no call,
 
 ## Owners (`CLUB_OWNERS`, F531)
 
-`club_owners_setting` is the owners row: key `CLUB_OWNERS`, event `people.owners_seeded` (8 bytes, then the emails
+Row 5 is the owners row: key `CLUB_OWNERS`, event `people.owners_seeded` (8 bytes, then the emails
 concatenated) posted into Venue (`CLUB_VENUE`), selector `people.owners` (`people_owners`, 264 bytes, of
 `systems/venue/people/people`). Its `make` runs like the other rows: without a state it posts (step 2 only checks for a
 refusal); with the folded state it posts only when the parsed list differs from it byte for byte, so a fresh log without the
@@ -39,10 +40,8 @@ part: a fifth part `lists more than 4 owners` (rule 15), a part that is not an e
 (rule 14), a repeat `repeats an email (ASCII case ignored)` (rule 16). A refusal stops the start and names `CLUB_OWNERS`
 and the rule, never the value.
 
-**Not wired yet.** The row is not in `club_settings` and `CLUB_SETTINGS` stays 5: the root accepts at most `ROOT_SETTINGS`
-5 rows (`lib/drv/rootsetup/rootsetting.h`; `lib/drv/root/src/root_run.c` refuses a configuration with more, and
-`lib/drv/root/tests/root_settings_test.c` pins 5), and those files are outside this task. Once the limit is 6, the row's
-initializer moves into `club_settings` as row 5 and `CLUB_SETTINGS` becomes 6.
+It is row 5 of `club_settings` (`CLUB_SETTINGS` 6; the root takes up to `ROOT_SETTINGS` 6 rows since F531a). The start
+itself is tested in `apps/club/app/tests/club_venue_start_test.c` (a valid list posted once, an invalid one refuses the start).
 
 ## Formats and refusals
 
@@ -75,7 +74,7 @@ register, pay type or tip.
 | `src/club_venue_ids.c` | key names, rule texts, the id lists and the tip items |
 | `src/club_venue_icash.c`, `_viva.c`, `_d1.c` | the three parsers |
 | `src/club_venue_owners.c` | the `CLUB_OWNERS` parser (`club_venue_owners`) |
-| `src/club_venue_settings.c` | the six `make` functions, `club_settings` and `club_owners_setting` |
+| `src/club_venue_settings.c` | the six `make` functions and `club_settings` |
 | `tests/club_venue_icash_test.c`, `_viva_test.c`, `_d1_test.c` | every format, edge and refusal by value |
 | `tests/club_venue_settings_test.c` | the rows, posting without a state, nothing posted for an equal state, refusal texts |
 | `tests/club_venue_pinned_test.c` | the values and refusals of the old loaders (`icash_map_load`, `viva_terminals_parse`, `viva_start_day`, `d1_config_read` with `d1_session_load`) on synthetic values, pinned by value; the differential test against those loaders proved them equal until phase 6 deleted the old code (tag `wave5-old-final`) |

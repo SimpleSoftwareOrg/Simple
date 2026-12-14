@@ -18,6 +18,8 @@ static char problem[256];
 static people_owners parsed;
 static uint32_t posted_bytes;
 
+enum { OWNERS_ROW = 5 };
+
 static const char sixty_four[] = "owner.with.a.long.local.part.of.many.letters@example.example.com";
 static const char sixty_five[] = "owner.with.a.long.local.part.of.many.letters@example.example.comx";
 
@@ -39,7 +41,7 @@ static uint8_t owners_run(const char *file, const void *state) {
     memset(payload, 0, sizeof payload);
     memset(problem, 0, sizeof problem);
     if (owners_load(file) != SECRETS_OK) return UINT8_MAX;
-    uint8_t verdict = club_owners_setting.make(&job);
+    uint8_t verdict = club_settings[OWNERS_ROW].make(&job);
     posted_bytes = job.length;
     return verdict;
 }
@@ -49,10 +51,10 @@ static club_venue_rule rule_of(const char *value) {
 }
 
 static void t_the_owners_row_posts_people_owners_seeded_to_venue(ctest_t *test) {
-    CHECK_EQ_STR(test, club_owners_setting.selector, "people.owners");
-    CHECK_EQ_U64(test, club_owners_setting.system, 0);
-    CHECK_EQ_U64(test, club_owners_setting.kind, 8212);
-    CHECK_EQ_U64(test, club_owners_setting.state_bytes, 264);
+    CHECK_EQ_STR(test, club_settings[OWNERS_ROW].selector, "people.owners");
+    CHECK_EQ_U64(test, club_settings[OWNERS_ROW].system, 0);
+    CHECK_EQ_U64(test, club_settings[OWNERS_ROW].kind, 8212);
+    CHECK_EQ_U64(test, club_settings[OWNERS_ROW].state_bytes, 264);
     CHECK_EQ_STR(test, club_venue_key_name(15), "CLUB_OWNERS");
 }
 
