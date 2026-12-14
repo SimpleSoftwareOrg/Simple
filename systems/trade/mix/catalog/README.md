@@ -7,6 +7,7 @@ The catalog of the `mix` subsystem of `trade` (system 5, slot 1; feature plan R-
 | 0 | `mix.put_receipt_lines` | external | the lines of one iCash receipt, emitted by Outside's `icash.parse_lines` (F513) from a stored `get-operation` answer read with `icash_lines` |
 | 1 to 5 | `clock.tick`, `call.asked`, `call.reply`, `declare.row`, `clock.wake` | external | the libraries' entries |
 | 6 | `mix.night_sold` | external | one night's sales per product, emitted by `mix.sold` (F513); `recipes` folds it (F522) |
+| 7 | `mix.backfill_wanted` | external | a request to read past nights' receipt lines again, emitted by `mix.backfill` (F515) and routed to Outside, where `icash.sync` folds it |
 
 ## `mix.put_receipt_lines`
 
@@ -36,6 +37,11 @@ Fixed part, 8 bytes (`mix_night_sold`): `night` i32 10,957..47,481, `count` u16 
 `reserved` u8. Tail: `count` records of 16 bytes (`mix_sold_product`): `pos_id` u32 1..4,294,967,295, `quantity_milli` i32,
 `cents` i64. The plan's order of the fixed fields (`final` before `count`) is changed so that `count` is aligned.
 
+## `mix.backfill_wanted`
+
+Fixed, 8 bytes (`mix_backfill_wanted`): `from_night` and `to_night`, i32 10,957..47,481 each (Money's nights). The sender
+keeps `to_night - from_night` below `MIX_BACKFILL_NIGHTS_MAX` (92); Outside refuses a wider or reversed window.
+
 ## Rulings (lead, 2026-12-14)
 
 Departures from the feature plan, accepted by the lead:
@@ -54,6 +60,7 @@ The lock is produced by `python3 -I -B tools/evlock.py write systems/trade/mix/c
 |---|---|
 | 0 `get_sales_status` | `mix.status` |
 | 1 `list_sales_receipts`, 2 `list_sales_products`, 3 `list_sales_categories`, 4 `list_sales_hours` | `mix.views` (F514) |
+| 5 `backfill_sales_lines` | `mix.backfill` (F515) |
 
 Front's `sales` family runs each with one action (`status`, `receipts`, `products`, `categories`, `hours`).
 

@@ -22,6 +22,7 @@ Outside lists them. Outside is system 3, so the envelope is `call.request_3`.
 | 67 to 69 | `notify.raise`, `notify.opened`, `notify.rejected` | Front `notify` | the raise `viva_sync` sends, and Front's answers routed back (BC1, D13) |
 | 70 to 72 | `pos.item_set`, `pos.item_gone`, `pos.item_dropped` | Money `pos` | the pulled items, appended by T671b (the lock only grows): `outside.money` needs their `pos_id` and inventory number for `pos_change_get`, the end of a waiting change of a pulled item and every held item for the item-full refusal; `pos.item_named` is not read |
 | 73 | `mix.put_receipt_lines` | Trade `mix` | the lines of one receipt that `icash.parse_lines` emits (F513, R-5); the first entry of another system than Venue, Money and Front |
+| 74 | `mix.backfill_wanted` | Trade `mix` | a request to read past nights' receipt lines again (F515, R-5): `{from_night, to_night}`, folded by `icash.sync` |
 
 The kind constants are `OUTSIDE_FOREIGN_<ENTRY NAME>` with the dot written as `_` (`OUTSIDE_FOREIGN_CALENDAR_EVENT_SET`). Every
 listed entry is external in its owner's catalog (`every_entry_crosses_the_border`). Outside's own kinds, and `signin.fetch_now`

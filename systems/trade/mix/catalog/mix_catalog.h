@@ -18,10 +18,11 @@ enum {
     MIX_CALL_REPLY = MIX_SCOPE * EV_SCOPE_KINDS + 3,
     MIX_DECLARE_ROW = MIX_SCOPE * EV_SCOPE_KINDS + 4,
     MIX_CLOCK_WAKE = MIX_SCOPE * EV_SCOPE_KINDS + 5,
-    MIX_NIGHT_SOLD = MIX_SCOPE * EV_SCOPE_KINDS + 6
+    MIX_NIGHT_SOLD = MIX_SCOPE * EV_SCOPE_KINDS + 6,
+    MIX_BACKFILL_WANTED = MIX_SCOPE * EV_SCOPE_KINDS + 7
 };
 
-enum { MIX_ENTRY_COUNT = 7, MIX_LIBRARY_COUNT = 3, MIX_TOOLS = 5 };
+enum { MIX_ENTRY_COUNT = 8, MIX_LIBRARY_COUNT = 3, MIX_TOOLS = 6 };
 
 enum {
     MIX_TOOL_STATUS = 0,
@@ -29,7 +30,8 @@ enum {
     MIX_TOOL_PRODUCTS = 2,
     MIX_TOOL_CATEGORIES = 3,
     MIX_TOOL_HOURS = 4,
-    MIX_TOOL_COUNT = 5
+    MIX_TOOL_BACKFILL = 5,
+    MIX_TOOL_COUNT = 6
 };
 
 enum {
@@ -43,7 +45,9 @@ enum {
     MIX_NIGHT_MIN = 10957,
     MIX_NIGHT_MAX = 47481,
     MIX_SOLD_MAX = 256,
-    MIX_NIGHT_SOLD_BYTES = 8
+    MIX_NIGHT_SOLD_BYTES = 8,
+    MIX_BACKFILL_NIGHTS_MAX = 92,
+    MIX_BACKFILL_WANTED_BYTES = 8
 };
 
 enum { MIX_REG_DOOR = 1, MIX_REG_BAR = 2, MIX_REG_OTHER = 3 };
@@ -94,6 +98,12 @@ typedef struct mix_sold_product {
     int64_t cents;
 } mix_sold_product;
 
+typedef struct mix_backfill_wanted {
+    int32_t from_night;
+    int32_t to_night;
+} mix_backfill_wanted;
+
+_Static_assert(sizeof(mix_backfill_wanted) == MIX_BACKFILL_WANTED_BYTES, "mix_backfill_wanted is 8 bytes");
 _Static_assert(sizeof(mix_night_sold) == MIX_NIGHT_SOLD_BYTES, "mix_night_sold is 8 bytes");
 _Static_assert(sizeof(mix_sold_product) == 16, "mix_sold_product is 16 bytes");
 _Static_assert(sizeof(mix_put_receipt_lines) == 32, "mix_put_receipt_lines is 32 bytes");
@@ -101,6 +111,7 @@ _Static_assert(sizeof(mix_receipt_line) == 36, "mix_receipt_line is 36 bytes");
 
 extern const ev_entry mix_put_receipt_lines_entry;
 extern const ev_entry mix_night_sold_entry;
+extern const ev_entry mix_backfill_wanted_entry;
 extern const ev_catalog mix_catalog;
 
 extern const declare_tool mix_rows[MIX_TOOLS];

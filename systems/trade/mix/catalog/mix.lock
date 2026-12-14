@@ -38,4 +38,7 @@ range field night 10957 47481
 range field count 0 256
 range field final 0 1
 range record pos_id 1 4294967295
-head 7 63323a2e933552abfc4c7a14793d34f92b70b80418b5da506d38c84fbd944c21
+7 mix.backfill_wanted 7a85ee7ecff3fb8e04cb05ad67f875ed3bc5a7d620d353c7fe6c137f48036c1c
+range field from_night 10957 47481
+range field to_night 10957 47481
+head 8 cebba540192ecc78db5b7473608bbadf70ec72648818e2c122de7bdc8e7c3bfa
