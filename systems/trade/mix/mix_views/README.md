@@ -1,7 +1,8 @@
 # mix.views
 
 The module of `trade.mix` that answers the four sales tools (feature plan R-5, F514). It reads `mix.book` (`mix.sales`)
-and keeps no state. `mix.status` answers `get_sales_status` and leaves these four alone.
+and keeps no state. `mix.status` answers `get_sales_status` and `mix.backfill` answers `backfill_sales_lines` (F515); each leaves these four alone, and
+`mix.views` leaves theirs alone.
 
 | Tool | Arguments | Answer |
 |---|---|---|

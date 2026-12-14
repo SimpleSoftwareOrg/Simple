@@ -8,7 +8,9 @@ c_library(
         "//lib/mod/call/catalog:catalog",
         "//lib/rt/evcontract:evcontract",
         "//lib/view/rows:rows",
+        "//lib/view/words:words",
         "//systems/trade/mix/catalog:catalog",
+        "//systems/trade/mix/mix_backfill:mix_backfill",
         "//systems/trade/mix/mix_sales:mix_sales",
     ],
     exported_deps = ["//lib/rt/evdecl:evdecl"],
@@ -26,6 +28,7 @@ c_test(
         "//lib/view/rows:rows",
         "//systems/trade/foreign:foreign",
         "//systems/trade/mix/catalog:catalog",
+        "//systems/trade/mix/mix_backfill:mix_backfill",
         "//systems/trade/mix/mix_sales:mix_sales",
     ],
 )

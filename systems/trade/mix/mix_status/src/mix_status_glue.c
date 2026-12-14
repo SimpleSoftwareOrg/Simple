@@ -20,6 +20,7 @@ static const ev_handler mix_status_handlers[] = {
 
 static const ev_read mix_status_reads[] = {
     {.selector = "mix.book", .bytes = sizeof(mix_sales_book)},
+    {.selector = "mix.backfill", .bytes = sizeof(mix_backfill_book)},
 };
 
 const ev_module mix_status_module = {
@@ -41,4 +42,8 @@ unsigned char *mix_status_emit_call_reply(ev_out *out, const call_reply *event, 
 
 const mix_sales_book *mix_status_read_book(const ev_view *view) {
     return ev_view_state(view, 0, sizeof(mix_sales_book));
+}
+
+const mix_backfill_book *mix_status_read_backfill(const ev_view *view) {
+    return ev_view_state(view, 1, sizeof(mix_backfill_book));
 }
