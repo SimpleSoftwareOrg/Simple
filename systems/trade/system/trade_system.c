@@ -6,6 +6,7 @@
 #include "systems/trade/foreign/trade_foreign.h"
 #include "systems/trade/mix/catalog/mix_catalog.h"
 #include "systems/trade/mix/tally/tally.h"
+#include "systems/trade/mix/mix_backfill/mix_backfill.h"
 #include "systems/trade/mix/mix_sales/mix_sales.h"
 #include "systems/trade/mix/mix_status/mix_status.h"
 #include "systems/trade/mix/mix_sold/mix_sold.h"
@@ -30,6 +31,7 @@ static recipes_sold_state trade_recipes_sold_state;
 static supply_keep_state trade_supply_keep_state;
 static declare_state trade_supply_declare_state;
 static call_state trade_supply_call_state;
+static mix_backfill_state trade_mix_backfill_state;
 
 static const declare_state trade_mix_declare_initial = {
     .table = {.tools = mix_rows, .tool_count = MIX_TOOLS},
@@ -44,6 +46,7 @@ static const ev_instance trade_mix_instances[TRADE_MIX_INSTANCES] = {
     {.module = &call_5_module, .state = &trade_mix_call_state, .state_bytes = sizeof trade_mix_call_state},
     {.module = &mix_sold_module, .state = &trade_mix_sold_state, .state_bytes = sizeof trade_mix_sold_state},
     {.module = &mix_views_module},
+    {.module = &mix_backfill_module, .state = &trade_mix_backfill_state, .state_bytes = sizeof trade_mix_backfill_state},
 };
 
 static const declare_state trade_recipes_declare_initial = {
