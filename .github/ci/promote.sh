@@ -4,11 +4,16 @@
 # passed `ci green` and `reproducible`; the binary must match its clubd.sha256 and the merge group's provenance bundle must verify for
 # this repository, ci.yml, the queue's branch (refs/heads/gh-readonly-queue/main/...), SHA and a hosted runner. Prints found=true when it
 # did all that, found=false when there is no such run or artifact (the push then builds clubd itself); fails when a run is there but
-# something does not verify. GH_TOKEN with actions: read.
+# something does not verify. CI_PROMOTE=off (repository variable) always answers found=false. GH_TOKEN with actions: read.
 set -euo pipefail
 dir="$1" sha="$2"
 repo="${GITHUB_REPOSITORY:-SimpleSoftwareOrg/Simple}"
 [[ "$sha" =~ ^[0-9a-f]{40}$ ]] || { echo "promote: '$sha' is not a commit" >&2; exit 1; }
+if [ "${CI_PROMOTE:-on}" = off ]; then
+  echo "promote: repository variable CI_PROMOTE=off: the push builds clubd itself" >&2
+  echo found=false
+  exit 0
+fi
 runs="repos/$repo/actions/workflows/ci.yml/runs?event=merge_group&head_sha=$sha&per_page=20"
 read -r id branch < <(gh api "$runs" \
   --jq '[.workflow_runs[] | select(.head_branch | startswith("gh-readonly-queue/main/"))][0] | "\(.id // "") \(.head_branch // "")"' \
