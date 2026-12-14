@@ -169,12 +169,14 @@ c_test(
 c_library(
     name = "fuzzkit",
     srcs = [
+        "tests/icash_sync_fuzz_backfill.c",
         "tests/icash_sync_fuzz_host.c",
         "tests/icash_sync_fuzz_model.c",
         "tests/icash_sync_fuzz_out.c",
         "tests/icash_sync_fuzz_tie.c",
     ],
     headers = ["tests/icash_sync_fuzz.h"],
+    deps = ["//lib/fmt/eutime:eutime"],
     exported_deps = [":bench", "//lib/rt/evcat:evcat"],
 )
 
@@ -182,4 +184,16 @@ c_fuzz(
     name = "icash_sync_fuzz",
     srcs = ["tests/icash_sync_fuzz.c"],
     deps = [":fuzzkit"],
+)
+
+c_test(
+    name = "icash_sync_backfill_test",
+    srcs = ["tests/icash_sync_backfill_test.c"],
+    deps = [":bench", "//lib/fmt/eutime:eutime"],
+)
+
+c_test(
+    name = "icash_sync_backfill_pick_test",
+    srcs = ["tests/icash_sync_backfill_pick_test.c"],
+    deps = [":bench", "//lib/fmt/eutime:eutime"],
 )

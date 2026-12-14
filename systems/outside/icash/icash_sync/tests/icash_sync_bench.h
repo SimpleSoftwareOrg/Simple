@@ -84,6 +84,7 @@ bool bench_refusal_text(uint32_t call, const char *reason);
 bool icash_sync_bench_unsure(uint32_t change, uint16_t operation);
 bool bench_quiet(void);
 icash_started icash_sync_bench_chosen(void);
+bool bench_backfill_wanted(int32_t from_night, int32_t to_night);
 
 bool bench_pos_group(uint32_t group, const char *name, uint8_t flags);
 bool bench_pos_item(uint32_t key, uint32_t pos_id);

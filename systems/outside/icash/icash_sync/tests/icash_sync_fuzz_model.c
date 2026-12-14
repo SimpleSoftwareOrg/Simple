@@ -9,7 +9,15 @@ enum { MODEL_LIST_CAP = ICASH_SYNC_QUEUE_CAP + ICASH_LISTED_IDS, CALL_BIT = 1 };
 static icash_sync_sync expected;
 
 bool icash_sync_fuzz_known(uint16_t operation) {
-    return operation >= ICASH_OP_ITEMS && operation <= ICASH_OP_GROUP_UPDATE;
+    return operation >= ICASH_OP_ITEMS && operation <= ICASH_OP_LINES;
+}
+
+static bool backfill_op(uint16_t operation) {
+    return operation == ICASH_OP_BACKFILL || operation == ICASH_OP_LINES;
+}
+
+static bool backfill_kept(const icash_sync_sync *before, const icash_sync_sync *after) {
+    return memcmp(&before->backfill, &after->backfill, sizeof before->backfill) == 0;
 }
 
 uint32_t icash_sync_fuzz_left_after(const icash_sync_sync *sync, uint32_t count, uint32_t step_s) {
@@ -29,6 +37,7 @@ static bool tick_holds(const icash_sync_sync *before, const icash_sync_sync *aft
     for (uint32_t count = 0; count < ICASH_SYNC_COUNTS; count++) expected.left_s[count] = icash_sync_fuzz_left_after(before, count, step);
     expected.fresh = 0;
     expected.wake_s = 0;
+    fuzz_backfill_tick(&expected.backfill, step);
     return same(after);
 }
 
@@ -50,6 +59,9 @@ static bool started_holds(const icash_sync_sync *before, const icash_sync_sync *
         expected = *before;
         return same(after);
     }
+    expected.backfill = before->backfill;
+    if (backfill_op(started.operation)) fuzz_backfill_started(&expected.backfill);
+    if (memcmp(&expected.backfill, &after->backfill, sizeof expected.backfill) != 0) return false;
     return after->operation == started.operation && after->call == started.call && after->reason_set == 0 &&
            after->left_s[ICASH_SYNC_COUNT_CALL] == ICASH_SYNC_GIVE_UP_S && (after->fresh & CALL_BIT) != 0 &&
            memcmp(&after->arg, started.arg, sizeof after->arg) == 0;
@@ -62,7 +74,14 @@ static bool ended_holds(const icash_sync_sync *before, const icash_sync_sync *af
         expected = *before;
         return same(after);
     }
-    return after->operation == 0 && after->reason_set == 0 && after->call == before->call;
+    if (backfill_op(before->operation)) {
+        expected = *before;
+        expected.operation = 0;
+        expected.reason_set = 0;
+        fuzz_backfill_end(&expected.backfill, before, &ended);
+        return same(after);
+    }
+    return after->operation == 0 && after->reason_set == 0 && after->call == before->call && backfill_kept(before, after);
 }
 
 static bool text_holds(const icash_sync_sync *before, const icash_sync_sync *after, const unsigned char *payload) {
@@ -89,7 +108,7 @@ static bool unsure_holds(const icash_sync_sync *before, const icash_sync_sync *a
         expected = *before;
         return same(after);
     }
-    return after->book[found].open == 0 && after->book[found].seq == before->book[found].seq;
+    return after->book[found].open == 0 && after->book[found].seq == before->book[found].seq && backfill_kept(before, after);
 }
 
 static bool would_change(const icash_sync_sync *before) {
@@ -118,6 +137,7 @@ static bool wanted_holds(const icash_sync_sync *before, const icash_sync_sync *a
 
 static bool restart_holds(const icash_sync_sync *before, const icash_sync_sync *after) {
     memset(&expected, 0, sizeof expected);
+    expected.backfill = before->backfill;
     memcpy(expected.book, before->book, sizeof expected.book);
     expected.book_next = before->book_next;
     expected.absent = before->absent;
@@ -185,7 +205,7 @@ static bool queued_holds(const icash_sync_sync *before, const icash_sync_sync *a
     icash_queued queued;
     memcpy(&queued, payload, sizeof queued);
     return fuzz_queue_holds(before, after, queued.ids, queued.count) && after->call == before->call &&
-           (before->pass_overflow == 0 || after->pass_overflow == 1);
+           (before->pass_overflow == 0 || after->pass_overflow == 1) && backfill_kept(before, after);
 }
 
 static bool again_holds(const icash_sync_sync *before, const icash_sync_sync *after, const unsigned char *payload) {
@@ -193,6 +213,7 @@ static bool again_holds(const icash_sync_sync *before, const icash_sync_sync *af
     memcpy(&again, payload, sizeof again);
     icash_arg arg;
     memcpy(&arg, again.arg, sizeof arg);
+    if (!backfill_kept(before, after)) return false;
     if (again.operation == ICASH_OP_RECEIPT) return fuzz_queue_holds(before, after, &arg.item_id, 1);
     if (again.operation == ICASH_OP_ITEMS || again.operation == ICASH_OP_GROUPS) return after->pull_wanted == 1;
     if (again.operation == ICASH_OP_COMPLETED) return after->pass_wanted == 1;
@@ -223,17 +244,28 @@ static bool listed_holds(const icash_sync_sync *before, const icash_sync_sync *a
             if (line->receipt == listed.ids[index]) memset(line, 0, sizeof *line);
         }
     }
+    fuzz_backfill_listed(&expected.backfill, before, &listed);
+    return same(after);
+}
+
+static bool backfill_wanted_holds(const icash_sync_sync *before, const icash_sync_sync *after,
+                                  const unsigned char *payload) {
+    mix_backfill_wanted wanted;
+    memcpy(&wanted, payload, sizeof wanted);
+    expected = *before;
+    fuzz_backfill_wanted(&expected.backfill, &wanted);
     return same(after);
 }
 
 bool icash_sync_fuzz_fold_holds(const icash_sync_sync *before, const icash_sync_sync *after, const ev_entry *entry,
                      const fuzz_record *record) {
+    if (entry == &icash_listed_entry) return listed_holds(before, after, record->payload);
+    if (entry == &mix_backfill_wanted_entry) return backfill_wanted_holds(before, after, record->payload);
     if (entry == &clock_tick_entry) return tick_holds(before, after, record->payload);
     if (entry == &clock_wake_entry) return wake_holds(before, after, record->payload);
     if (entry == &ev_rt_started_entry) return restart_holds(before, after);
     if (entry == &sync_run_wanted_entry) return wanted_holds(before, after, record->payload);
     if (entry == &icash_queued_entry) return queued_holds(before, after, record->payload);
     if (entry == &icash_pull_again_entry) return again_holds(before, after, record->payload);
-    if (entry == &icash_listed_entry) return listed_holds(before, after, record->payload);
     return calls_hold(before, after, entry, record);
 }

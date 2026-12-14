@@ -5,7 +5,7 @@
 
 #include "systems/outside/icash/icash_sync/tests/icash_sync_fuzz.h"
 
-enum { TIE_OPERATIONS = 12, OTHER_SYSTEM = BENCH_SYSTEM + 1 };
+enum { TIE_OPERATIONS = 14, OTHER_SYSTEM = BENCH_SYSTEM + 1 };
 
 static void put32(unsigned char *payload, uint32_t offset, uint32_t value) {
     memcpy(payload + offset, &value, sizeof value);
@@ -63,8 +63,29 @@ static bool tie_forward(const icash_sync_sync *sync, const ev_entry *entry, unsi
     return true;
 }
 
+static void tie_listed(const icash_sync_sync *sync, unsigned char *payload, uint8_t tie) {
+    icash_listed listed;
+    uint32_t head = sync->backfill.queue[sync->backfill.queue_head % ICASH_SYNC_BACKFILL_CAP];
+    memset(&listed, 0, sizeof listed);
+    listed.listing = (tie & 2u) != 0 ? (uint8_t)ICASH_LISTING_BACKFILL : (uint8_t)ICASH_LISTING_COMPLETED;
+    listed.count = (uint8_t)((tie >> 2) % (ICASH_LISTED_IDS + 1u));
+    for (uint32_t index = 0; index < listed.count; index++) {
+        listed.ids[index] = (tie & 64u) != 0 && index == 0 && head != 0 ? head : 500u + index * ((tie >> 7) + 1u);
+    }
+    memcpy(payload, &listed, sizeof listed);
+}
+
+static void tie_wanted(unsigned char *payload, uint8_t tie) {
+    int32_t first = 20400 + (tie >> 4);
+    int32_t span = ((tie >> 1) & 7) * 15;
+    mix_backfill_wanted wanted = {.from_night = first, .to_night = first + span};
+    memcpy(payload, &wanted, sizeof wanted);
+}
+
 void icash_sync_fuzz_tie(const icash_sync_sync *sync, const ev_entry *entry, unsigned char *payload, uint8_t tie) {
     if ((tie & 1u) == 0 || tie_call(sync, entry, payload, tie) || tie_forward(sync, entry, payload)) return;
+    if (entry == &icash_listed_entry) tie_listed(sync, payload, tie);
+    if (entry == &mix_backfill_wanted_entry) tie_wanted(payload, tie);
     if (entry == &outcall_done_entry) tie_done(sync, payload, tie);
     if (entry == &ev_rt_step_refused_entry) tie_refused(sync, payload, tie);
     if (entry == &icash_unsure_entry) tie_book(sync, payload, tie);

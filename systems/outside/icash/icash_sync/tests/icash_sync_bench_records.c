@@ -157,6 +157,11 @@ bool bench_quiet(void) {
     return bench_preset(&image);
 }
 
+bool bench_backfill_wanted(int32_t from_night, int32_t to_night) {
+    mix_backfill_wanted wanted = {.from_night = from_night, .to_night = to_night};
+    return folded(OUTSIDE_FOREIGN_MIX_BACKFILL_WANTED, &wanted, sizeof wanted);
+}
+
 icash_started icash_sync_bench_chosen(void) {
     icash_started started;
     memset(&started, 0, sizeof started);

@@ -8,7 +8,7 @@
 
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size);
 
-enum { BOOK_SEEDED = 2, OPERATION_RAW = 0x8000, OPERATION_NEAR = 12, STORED_MAX = 12, WIDE_WORDS = 4, FINAL_KINDS = 4, TIME_MODES = 5, MICROS = 1000000 };
+enum { BOOK_SEEDED = 2, OPERATION_RAW = 0x8000, OPERATION_NEAR = 14, QUEUE_SEEDED = 8, STORED_MAX = 12, WIDE_WORDS = 4, FINAL_KINDS = 4, TIME_MODES = 5, MICROS = 1000000 };
 
 typedef struct fuzz_reader {
     const uint8_t *data;
@@ -63,6 +63,30 @@ static void seed_rest(fuzz_reader *reader) {
     take(reader, &sync_state.arg.item_id, sizeof sync_state.arg.item_id);
     take(reader, &sync_state.not_configured, sizeof sync_state.not_configured);
     take(reader, &sync_state.pull_phase, sizeof sync_state.pull_phase);
+}
+
+static void seed_window(icash_sync_backfill *backfill, uint8_t mode) {
+    if ((mode & 1u) == 0) return;
+    backfill->from_utc = (int64_t)BENCH_NOON - 30 * 86400;
+    backfill->until_utc = (int64_t)BENCH_NOON - 86400 * (int64_t)(mode >> 5);
+    backfill->listing = (uint8_t)((mode >> 1) & 1u);
+}
+
+static void seed_backfill(fuzz_reader *reader) {
+    icash_sync_backfill *backfill = &sync_state.backfill;
+    uint8_t mode = take_byte(reader);
+    take(reader, backfill, offsetof(icash_sync_backfill, queue));
+    for (uint32_t index = 0; index < QUEUE_SEEDED; index++) {
+        take(reader, &backfill->queue[(backfill->queue_head + index) % ICASH_SYNC_BACKFILL_CAP], sizeof backfill->queue[0]);
+    }
+    if ((mode & 4u) != 0) backfill->queue_len = (uint16_t)(backfill->queue_len % (QUEUE_SEEDED + 1u));
+    seed_window(backfill, mode);
+    if ((mode & 8u) != 0) {
+        sync_state.arg.from_utc = backfill->from_utc;
+        sync_state.arg.mark_utc = backfill->until_utc > INT64_MIN ? backfill->until_utc - 1 : 0;
+        sync_state.arg.offset = backfill->offset;
+    }
+    if ((mode & 16u) != 0) sync_state.arg.item_id = icash_sync_backfill_head(&sync_state);
 }
 
 static void widen(fuzz_reader *reader, unsigned char *bytes, uint32_t length) {
@@ -189,6 +213,7 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     seed_call(&reader);
     read_final(&reader, choice, &record);
     seed_rest(&reader);
+    seed_backfill(&reader);
     for (uint32_t index = 0; index < stored; index++) fold_stored(&reader);
     deliver_final(choice, tie, &record);
     return 0;
