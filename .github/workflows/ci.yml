@@ -375,6 +375,7 @@ jobs:
 
   reproducible:
     needs: [release, release-twin]
+    if: ${{ !cancelled() && needs.release.result == 'success' && needs.release-twin.result == 'success' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
