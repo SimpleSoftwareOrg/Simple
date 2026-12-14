@@ -34,7 +34,7 @@ static void check_rows(ctest_t *test, const ev_entry *entry, const ev_field *wan
 static void t_started_rows_equal_the_struct(ctest_t *test) {
     const ev_field want[] = {
         {.name = "call", .scalar = EV_U32, .offset = 0, .count = 1},
-        {.name = "operation", .scalar = EV_U16, .offset = 4, .count = 1, .bounded = true, .low = 1, .high = 10},
+        {.name = "operation", .scalar = EV_U16, .offset = 4, .count = 1, .bounded = true, .low = 1, .high = 12},
         {.name = "reserved", .scalar = EV_U16, .role = EV_RESERVED, .offset = 6, .count = 1},
         {.name = "arg", .scalar = EV_U8, .offset = 8, .count = 56}};
     check_entry(test, &icash_started_entry, "icash.started", 64);
@@ -45,7 +45,7 @@ static void t_started_rows_equal_the_struct(ctest_t *test) {
 static void t_ended_rows_equal_the_struct(ctest_t *test) {
     const ev_field want[] = {
         {.name = "call", .scalar = EV_U32, .offset = 0, .count = 1},
-        {.name = "operation", .scalar = EV_U16, .offset = 4, .count = 1, .bounded = true, .low = 1, .high = 10},
+        {.name = "operation", .scalar = EV_U16, .offset = 4, .count = 1, .bounded = true, .low = 1, .high = 12},
         {.name = "note", .scalar = EV_U8, .offset = 6, .count = 1, .bounded = true, .low = 0, .high = 3},
         {.name = "outcome", .scalar = EV_U8, .offset = 7, .count = 1, .bounded = true, .low = 0, .high = 10},
         {.name = "http_status", .scalar = EV_U16, .offset = 8, .count = 1, .bounded = true, .low = 0, .high = 599},
@@ -61,7 +61,7 @@ static void t_parse_next_rows_equal_the_struct(ctest_t *test) {
     const ev_field want[] = {
         {.name = "go_seq", .scalar = EV_U64, .offset = 0, .count = 1},
         {.name = "call", .scalar = EV_U32, .offset = 8, .count = 1},
-        {.name = "operation", .scalar = EV_U16, .offset = 12, .count = 1, .bounded = true, .low = 1, .high = 10},
+        {.name = "operation", .scalar = EV_U16, .offset = 12, .count = 1, .bounded = true, .low = 1, .high = 12},
         {.name = "phase", .scalar = EV_U8, .offset = 14, .count = 1, .bounded = true, .low = 0, .high = 7},
         {.name = "reserved", .scalar = EV_U8, .role = EV_RESERVED, .offset = 15, .count = 1},
         {.name = "offset", .scalar = EV_U32, .offset = 16, .count = 1, .bounded = true, .low = 0, .high = 1048576},
@@ -76,7 +76,7 @@ static void t_parse_next_rows_equal_the_struct(ctest_t *test) {
 
 static void t_pull_again_rows_equal_the_struct(ctest_t *test) {
     const ev_field want[] = {
-        {.name = "operation", .scalar = EV_U16, .offset = 0, .count = 1, .bounded = true, .low = 1, .high = 10},
+        {.name = "operation", .scalar = EV_U16, .offset = 0, .count = 1, .bounded = true, .low = 1, .high = 12},
         {.name = "reserved", .scalar = EV_U8, .role = EV_RESERVED, .offset = 2, .count = 6},
         {.name = "arg", .scalar = EV_U8, .offset = 8, .count = 56}};
     check_entry(test, &icash_pull_again_entry, "icash.pull_again", 64);
@@ -96,7 +96,7 @@ static void t_unsure_rows_equal_the_struct(ctest_t *test) {
 
 static void t_listed_rows_equal_the_struct(ctest_t *test) {
     const ev_field want[] = {
-        {.name = "listing", .scalar = EV_U8, .offset = 0, .count = 1, .bounded = true, .low = 1, .high = 2},
+        {.name = "listing", .scalar = EV_U8, .offset = 0, .count = 1, .bounded = true, .low = 1, .high = 3},
         {.name = "count", .scalar = EV_U8, .offset = 1, .count = 1, .bounded = true, .low = 0, .high = 16},
         {.name = "flags", .scalar = EV_U8, .offset = 2, .count = 1, .bounded = true, .low = 0, .high = 3},
         {.name = "reserved", .scalar = EV_U8, .role = EV_RESERVED, .offset = 3, .count = 1},

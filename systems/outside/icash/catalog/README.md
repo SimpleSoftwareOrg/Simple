@@ -42,7 +42,7 @@ secret or a session: the codec's argument and result bytes are the 56 and 48 byt
 | Offset | Field | Type | Role |
 |---|---|---|---|
 | 0 | `call` | u32 | call number |
-| 4 | `operation` | u16, 1..10 | operation (`ICASH_OP_*`) |
+| 4 | `operation` | u16, 1..12 | operation (`ICASH_OP_*`) |
 | 6 | `reserved` | u16 | zero |
 | 8 | `arg` | u8[56] | the `icash_arg` of the want |
 
@@ -51,7 +51,7 @@ secret or a session: the codec's argument and result bytes are the 56 and 48 byt
 | Offset | Field | Type | Role |
 |---|---|---|---|
 | 0 | `call` | u32 | call number |
-| 4 | `operation` | u16, 1..10 | operation |
+| 4 | `operation` | u16, 1..12 | operation |
 | 6 | `note` | u8, 0..3 | `ICASH_NOTE_*`: none, stale, not configured, given up |
 | 7 | `outcome` | u8, 0..10 | the `outcall` outcome |
 | 8 | `http_status` | u16, 0..599 | the record's `status` of port 4.7 (AE3: kept where the record has a field) |
@@ -66,7 +66,7 @@ handles it (finding 23).
 |---|---|---|---|
 | 0 | `go_seq` | u64 | `seq` of the `outcall.go` the walk answers |
 | 8 | `call` | u32 | call number |
-| 12 | `operation` | u16, 1..10 | operation |
+| 12 | `operation` | u16, 1..12 | operation |
 | 14 | `phase` | u8, 0..7 | the parse module's own step within the walk |
 | 15 | `reserved` | u8 | zero |
 | 16 | `offset` | u32, 0..1,048,576 | start of the next array element in the blob |
@@ -76,20 +76,20 @@ handles it (finding 23).
 | 112 | `done` | u8[48] | the running `icash_done` |
 
 `icash.pull_again` (internal): emitted by a parse module on a routed refusal of a put in its walk's `seq` range; folded
-by the sync module to pull the window again (port 4.7). Fields: `operation` u16 1..10, `reserved` u8[6] zero, `arg` u8[56].
+by the sync module to pull the window again (port 4.7). Fields: `operation` u16 1..12, `reserved` u8[6] zero, `arg` u8[56].
 
 `icash.unsure` (internal): emitted by the sync module on a routed refusal of its own change or category result;
 folded to run the operation's unknown-outcome row. Fields: `change` u32 (the change or group the result was for, any
 value), `operation` u16 6..10 (`ADD` to `GROUP_UPDATE`), `reserved` u16 zero.
 
-`icash.listed` (internal, ruling BG1): one chunk of up to 16 receipt ids of a `COMPLETED` or `OPEN` listing, emitted by
+`icash.listed` (internal, ruling BG1): one chunk of up to 16 receipt ids of a `COMPLETED`, `OPEN` or `BACKFILL` listing, emitted by
 `icash_parse_receipts` (T672d) for each chunk of a listing walk slice; `icash_sync` handles it and decides which ids need a
 detail fetch. The fields are the old `icash_listed_t`, byte for byte (BC2: `flags` and `prev_id` are read by
 `icash_sync` to find the open receipts that left the open list; the ruling names `listing`, `ids`, `count`).
 
 | Offset | Field | Type | Role |
 |---|---|---|---|
-| 0 | `listing` | u8, 1..2 | `ICASH_LISTING_COMPLETED` 1, `ICASH_LISTING_OPEN` 2 (the old `pass`) |
+| 0 | `listing` | u8, 1..3 | `ICASH_LISTING_COMPLETED` 1, `ICASH_LISTING_OPEN` 2 (the old `pass`), `ICASH_LISTING_BACKFILL` 3 (F515) |
 | 1 | `count` | u8, 0..16 | ids used (the old `n`); `icash_sync` checks that exactly the first `count` ids are not zero |
 | 2 | `flags` | u8, 0..3 | `ICASH_LISTED_END` 1 (the last chunk of the listing), `ICASH_LISTED_UNSORTED` 2 |
 | 3 | `reserved` | u8 | zero |
@@ -122,7 +122,7 @@ slices of its own walks (the `go_seq` of a walk it opened). No fold reads it.
 | 49 | `reserved` | u8[7] | zero |
 
 `ICASH_OP_LOGIN` (0) names the login call (build table entry 0, ruling BH2) in `outcall.want` and `outcall.go`; no own
-record carries it (their `operation` ranges stay 1..10).
+record carries it (their `operation` ranges are 1..12).
 
 ## Types
 
@@ -155,6 +155,16 @@ it moves and the lock grows by one line. It is internal and consumed: the club's
 register map in the host's credentials file differs from the folded `icash.tills`. It is 224 bytes: four lists of 8
 ids (door and bar registers, cash and card pay types), 4 tip items of 20 bytes, the 4 tip lengths (0..20), the four id
 counts (0..8), the tip count (0..4) and 7 reserved bytes. All zero counts mean no map.
+
+## The backfill operations (F515)
+
+F515 adds two operations and one listing code, and no entry: `ICASH_OP_BACKFILL` 11 is an `operations-list` of
+completed operations bounded by `from_utc` and `mark_utc` of the argument (both inclusive, paged by
+`OperationCompleteDate`), and `ICASH_OP_LINES` 12 is a `get-operation` of one receipt (`item_id`) whose answer is read
+only for its lines. `ICASH_LISTING_BACKFILL` 3 marks the `icash.listed` chunks of the backfill listing. Only the range
+lines of the lock changed: `operation` of `started`, `ended`, `parse_next` and `pull_again` is now 1..12 and `listing`
+of `icash.listed` is 1..3 (`icash.queued` keeps 1..2, the backfill ids never go through it). An older build reads an
+operation past 10 as unknown and ignores it (F514a), so the widening is safe to roll back.
 
 ## Files
 

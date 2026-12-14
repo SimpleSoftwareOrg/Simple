@@ -8,9 +8,9 @@ enum { TAG_BYTES = 32, DAY_S = 86400, LOCAL_BYTES = 19, LAST_DAY = 84005, NUMBER
 
 static const char *const names[] = {"login", "get-sale-items", "operations-list", "operations-list", "operations-list",
                                     "get-operation", "add-sale-item", "update-sale-item", "get-sale-item-groups",
-                                    "add-sale-item-group", "add-sale-item-group"};
+                                    "add-sale-item-group", "add-sale-item-group", "operations-list", "get-operation"};
 
-static const uint8_t blobs[] = {0, 1, 1, 1, 1, 0, 0, 0, 1, 0, 0};
+static const uint8_t blobs[] = {0, 1, 1, 1, 1, 0, 0, 0, 1, 0, 0, 1, 0};
 
 static void raw(model_writer *writer, const char *bytes, size_t len) {
     model_request *request = writer->request;

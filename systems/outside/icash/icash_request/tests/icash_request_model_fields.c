@@ -30,6 +30,19 @@ static bool dated(model_writer *writer, const char *status, const char *from_nam
     return true;
 }
 
+static bool bounded(model_writer *writer, const icash_arg *arg) {
+    char from[LOCAL_BYTES];
+    char until[LOCAL_BYTES];
+    if (arg->from_utc <= 0 || arg->mark_utc < arg->from_utc) return false;
+    if (!icash_request_model_local(arg->from_utc, from) || !icash_request_model_local(arg->mark_utc, until)) return false;
+    literal(writer, "OperationStatus", "NORMAL");
+    literal(writer, "OperationType", "Sell,ReturnClient");
+    model_field_text(writer, "OperationCompleteDateFrom", from, sizeof from);
+    model_field_text(writer, "OperationCompleteDateTo", until, sizeof until);
+    page(writer, "OperationCompleteDate", arg);
+    return true;
+}
+
 static void signed_field(model_writer *writer, const char *name, int64_t value, bool cents) {
     uint64_t magnitude = value < 0 ? (uint64_t)(-(value + 1)) + 1u : (uint64_t)value;
     char tail[4] = {'.', (char)('0' + magnitude % 100 / 10), (char)('0' + magnitude % 10), '\0'};
@@ -102,7 +115,9 @@ bool model_fields(model_writer *writer, const outside_money_money *money, uint16
         literal(writer, "OperationType", "Sell,ReturnClient");
         page(writer, "OperationID", arg);
         return true;
-    case ICASH_OP_RECEIPT: model_field_number(writer, "OperationID", arg->item_id); return true;
+    case ICASH_OP_BACKFILL: return bounded(writer, arg);
+    case ICASH_OP_RECEIPT:
+    case ICASH_OP_LINES: model_field_number(writer, "OperationID", arg->item_id); return true;
     case ICASH_OP_GROUPS: page(writer, "SaleItemGroupID", arg); return true;
     case ICASH_OP_ADD:
     case ICASH_OP_UPDATE: return push(writer, money, operation, arg);

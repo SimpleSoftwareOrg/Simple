@@ -131,6 +131,7 @@ static icash_arg arg_of(fuzz_input *input) {
     arg.rev = icash_request_fuzz_byte(input) % 3u;
     arg.flags = icash_request_fuzz_byte(input);
     arg.group = groups[icash_request_fuzz_byte(input) % GROUP_POOL];
+    arg.mark_utc = icash_request_fuzz_time(input);
     if ((spoil & 0xF0) == 0xF0) arg.reserved[spoil % 3u] = 1;
     if (spoil == 0xEF) arg.reserved_tail = 1;
     if ((spoil & 3) == 2) {
@@ -145,7 +146,7 @@ outcall_go icash_request_fuzz_go(fuzz_input *input, bool kit) {
     uint8_t operation = icash_request_fuzz_byte(input);
     uint8_t service = icash_request_fuzz_byte(input);
     icash_arg arg = arg_of(input);
-    outcall_go outgoing = bench_go_of(operation == 0xFF ? (uint16_t)icash_request_fuzz_u32(input) : (uint16_t)(operation % 12u), &arg);
+    outcall_go outgoing = bench_go_of(operation == 0xFF ? (uint16_t)icash_request_fuzz_u32(input) : (uint16_t)(operation % 14u), &arg);
     if ((service & 0xF0) == 0xF0) outgoing.service = service & 0x0F;
     outgoing.budget_ms = kit ? icash_request_fuzz_u32(input) % 15001u : icash_request_fuzz_u32(input);
     outgoing.starts = icash_request_fuzz_byte(input);
@@ -156,7 +157,7 @@ static void done_record(fuzz_input *input, fuzz_record *record) {
     outcall_done done = {.call = calls[icash_request_fuzz_byte(input) % CALL_POOL], .service = (icash_request_fuzz_byte(input) & 7) == 7 ? 2 : 1};
     icash_done result = {.answer = icash_request_fuzz_byte(input) % 13u, .newest_utc = icash_request_fuzz_time(input)};
     uint8_t operation = icash_request_fuzz_byte(input);
-    done.operation = (operation & 1) != 0 ? 0 : (uint16_t)(operation % 12u);
+    done.operation = (operation & 1) != 0 ? 0 : (uint16_t)(operation % 14u);
     done.outcome = icash_request_fuzz_byte(input);
     if (done.outcome > 230) done.outcome = 255;
     else done.outcome %= 11u;

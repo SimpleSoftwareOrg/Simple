@@ -7,7 +7,7 @@
 static const ev_field icash_started_fields[] = {
     {.name = "call", .scalar = EV_U32, .offset = offsetof(icash_started, call), .count = 1},
     {.name = "operation", .scalar = EV_U16, .offset = offsetof(icash_started, operation), .count = 1,
-     .bounded = true, .low = ICASH_OP_ITEMS, .high = ICASH_OP_GROUP_UPDATE},
+     .bounded = true, .low = ICASH_OP_ITEMS, .high = ICASH_OP_LINES},
     {.name = "reserved", .scalar = EV_U16, .role = EV_RESERVED, .offset = offsetof(icash_started, reserved), .count = 1},
     {.name = "arg", .scalar = EV_U8, .offset = offsetof(icash_started, arg), .count = ICASH_ARG_BYTES},
 };
@@ -15,7 +15,7 @@ static const ev_field icash_started_fields[] = {
 static const ev_field icash_ended_fields[] = {
     {.name = "call", .scalar = EV_U32, .offset = offsetof(icash_ended, call), .count = 1},
     {.name = "operation", .scalar = EV_U16, .offset = offsetof(icash_ended, operation), .count = 1,
-     .bounded = true, .low = ICASH_OP_ITEMS, .high = ICASH_OP_GROUP_UPDATE},
+     .bounded = true, .low = ICASH_OP_ITEMS, .high = ICASH_OP_LINES},
     {.name = "note", .scalar = EV_U8, .offset = offsetof(icash_ended, note), .count = 1,
      .bounded = true, .low = ICASH_NOTE_NONE, .high = ICASH_NOTE_GIVEN_UP},
     {.name = "outcome", .scalar = EV_U8, .offset = offsetof(icash_ended, outcome), .count = 1,
@@ -32,7 +32,7 @@ static const ev_field icash_parse_next_fields[] = {
     {.name = "go_seq", .scalar = EV_U64, .offset = offsetof(icash_parse_next, go_seq), .count = 1},
     {.name = "call", .scalar = EV_U32, .offset = offsetof(icash_parse_next, call), .count = 1},
     {.name = "operation", .scalar = EV_U16, .offset = offsetof(icash_parse_next, operation), .count = 1,
-     .bounded = true, .low = ICASH_OP_ITEMS, .high = ICASH_OP_GROUP_UPDATE},
+     .bounded = true, .low = ICASH_OP_ITEMS, .high = ICASH_OP_LINES},
     {.name = "phase", .scalar = EV_U8, .offset = offsetof(icash_parse_next, phase), .count = 1,
      .bounded = true, .low = 0, .high = ICASH_WALK_PHASE_MAX},
     {.name = "reserved", .scalar = EV_U8, .role = EV_RESERVED, .offset = offsetof(icash_parse_next, reserved), .count = 1},
@@ -47,7 +47,7 @@ static const ev_field icash_parse_next_fields[] = {
 
 static const ev_field icash_pull_again_fields[] = {
     {.name = "operation", .scalar = EV_U16, .offset = offsetof(icash_pull_again, operation), .count = 1,
-     .bounded = true, .low = ICASH_OP_ITEMS, .high = ICASH_OP_GROUP_UPDATE},
+     .bounded = true, .low = ICASH_OP_ITEMS, .high = ICASH_OP_LINES},
     {.name = "reserved", .scalar = EV_U8, .role = EV_RESERVED, .offset = offsetof(icash_pull_again, reserved),
      .count = ICASH_PULL_AGAIN_RESERVED_BYTES},
     {.name = "arg", .scalar = EV_U8, .offset = offsetof(icash_pull_again, arg), .count = ICASH_ARG_BYTES},
@@ -62,7 +62,7 @@ static const ev_field icash_unsure_fields[] = {
 
 static const ev_field icash_listed_fields[] = {
     {.name = "listing", .scalar = EV_U8, .offset = offsetof(icash_listed, listing), .count = 1,
-     .bounded = true, .low = ICASH_LISTING_COMPLETED, .high = ICASH_LISTING_OPEN},
+     .bounded = true, .low = ICASH_LISTING_COMPLETED, .high = ICASH_LISTING_BACKFILL},
     {.name = "count", .scalar = EV_U8, .offset = offsetof(icash_listed, count), .count = 1,
      .bounded = true, .low = 0, .high = ICASH_LISTED_IDS},
     {.name = "flags", .scalar = EV_U8, .offset = offsetof(icash_listed, flags), .count = 1,

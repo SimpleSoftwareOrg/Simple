@@ -94,6 +94,29 @@ static void t_open_page_and_one_receipt(ctest_t *test) {
     CHECK(test, built_as(ICASH_OP_RECEIPT, &arg, "get-operation", receipt));
 }
 
+static void t_backfill_page_sends_both_bounds(ctest_t *test) {
+    icash_arg arg = icash_request_bench_arg();
+    const char *parts[] = {fx_head, fx_ses, "&OperationStatus=NORMAL", fx_sell,
+                           "&OperationCompleteDateFrom=2025-11-28%2022%3A00%3A00",
+                           "&OperationCompleteDateTo=2025-12-05%2021%3A59%3A59",
+                           "&sort=OperationCompleteDate&order=ASC&offset=200&count=100", NULL};
+    arg.from_utc = 1764360000;
+    arg.mark_utc = BENCH_NOW - 1;
+    arg.offset = 200;
+    CHECK(test, icash_request_bench_open());
+    CHECK(test, built_as(ICASH_OP_BACKFILL, &arg, "operations-list", parts));
+    arg.flags = ICASH_ARG_SORT_OFF;
+    CHECK(test, built_as(ICASH_OP_BACKFILL, &arg, "operations-list", parts));
+}
+
+static void t_lines_call_asks_one_receipt(ctest_t *test) {
+    icash_arg arg = icash_request_bench_arg();
+    const char *parts[] = {fx_head, fx_ses, "&OperationID=6013", NULL};
+    arg.item_id = 6013;
+    CHECK(test, icash_request_bench_open());
+    CHECK(test, built_as(ICASH_OP_LINES, &arg, "get-operation", parts));
+}
+
 static void t_add_sends_every_field_with_a_cyrillic_name(ctest_t *test) {
     icash_arg arg = icash_request_bench_arg();
     const char *parts[] = {fx_head, fx_ses, "&SaleItemInventoryID=CLUB-3&SaleItemName=", fx_mojito,
@@ -191,6 +214,8 @@ CTEST_SUITE("icash_request_build",
             {"completed_from_zero_uses_seven_days_without_the_key", t_completed_from_zero_uses_seven_days_without_the_key},
             {"deleted_page_filters_by_creation_time", t_deleted_page_filters_by_creation_time},
             {"open_page_and_one_receipt", t_open_page_and_one_receipt},
+            {"backfill_page_sends_both_bounds", t_backfill_page_sends_both_bounds},
+            {"lines_call_asks_one_receipt", t_lines_call_asks_one_receipt},
             {"add_sends_every_field_with_a_cyrillic_name", t_add_sends_every_field_with_a_cyrillic_name},
             {"update_sends_the_name_twice_for_the_name_bit", t_update_sends_the_name_twice_for_the_name_bit},
             {"update_sends_price_group_and_sales_bits", t_update_sends_price_group_and_sales_bits},

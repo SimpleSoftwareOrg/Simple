@@ -76,6 +76,19 @@ static bool dated(icash_request_work *work, const char *status, const char *from
     return true;
 }
 
+static bool bounded(icash_request_work *work) {
+    char from[ICASH_REQUEST_LOCAL_TEXT_BYTES];
+    char until[ICASH_REQUEST_LOCAL_TEXT_BYTES];
+    if (work->arg.from_utc <= 0 || work->arg.mark_utc < work->arg.from_utc) return false;
+    if (icash_request_local_text(work->arg.from_utc, from) != sizeof from) return false;
+    if (icash_request_local_text(work->arg.mark_utc, until) != sizeof until) return false;
+    operations_head(&work->fields, "NORMAL");
+    icash_request_form_text(&work->fields, "OperationCompleteDateFrom", (core_str_t){from, sizeof from});
+    icash_request_form_text(&work->fields, "OperationCompleteDateTo", (core_str_t){until, sizeof until});
+    page_tail(&work->fields, "OperationCompleteDate", &work->arg);
+    return true;
+}
+
 static bool listing(icash_request_work *work) {
     bool sorted = (work->arg.flags & ICASH_ARG_SORT_OFF) == 0;
     switch (work->operation) {
@@ -87,6 +100,7 @@ static bool listing(icash_request_work *work) {
         operations_head(&work->fields, "POS_OPEN");
         page_tail(&work->fields, "OperationID", &work->arg);
         return true;
+    case ICASH_OP_BACKFILL: return bounded(work);
     default: page_tail(&work->fields, "SaleItemGroupID", &work->arg); return true;
     }
 }
@@ -94,7 +108,7 @@ static bool listing(icash_request_work *work) {
 static bool fields_of(icash_request_work *work, const outside_money_money *money) {
     if (work->operation == ICASH_OP_LOGIN) return true;
     if (icash_request_is_list(work->operation)) return listing(work);
-    if (work->operation == ICASH_OP_RECEIPT) {
+    if (work->operation == ICASH_OP_RECEIPT || work->operation == ICASH_OP_LINES) {
         icash_request_form_number(&work->fields, "OperationID", work->arg.item_id);
         return true;
     }
