@@ -3,58 +3,57 @@
 
 #include "ctest/ctest.h"
 #include "lib/ds/textparts/textparts.h"
-#include "systems/club/notify/alerts/alerts.h"
 #include "tools/convert/front/old/old_notify.h"
 
 static void t_the_old_kind_numbers_equal_the_old_header(ctest_t *test) {
-    CHECK_EQ_U64(test, OLD_NOTIFY_MARK_DONE, NOTIFY_MARK_DONE);
-    CHECK_EQ_U64(test, OLD_NOTIFY_PUT_NOTE, NOTIFY_PUT_NOTE);
-    CHECK_EQ_U64(test, OLD_NOTIFY_OPENED, NOTIFY_OPENED);
-    CHECK_EQ_U64(test, OLD_NOTIFY_DONE, NOTIFY_DONE);
-    CHECK_EQ_U64(test, OLD_NOTIFY_NOTE_SET, NOTIFY_NOTE_SET);
-    CHECK_EQ_U64(test, OLD_NOTIFY_REJECTED, NOTIFY_REJECTED);
-    CHECK_EQ_U64(test, OLD_NOTIFY_RAISE, NOTIFY_RAISE);
-    CHECK_EQ_U64(test, OLD_NOTIFY_VERSION, NOTIFY_TYPE_VERSION);
+    CHECK_EQ_U64(test, OLD_NOTIFY_MARK_DONE, 2816);
+    CHECK_EQ_U64(test, OLD_NOTIFY_PUT_NOTE, 2817);
+    CHECK_EQ_U64(test, OLD_NOTIFY_OPENED, 2880);
+    CHECK_EQ_U64(test, OLD_NOTIFY_DONE, 2881);
+    CHECK_EQ_U64(test, OLD_NOTIFY_NOTE_SET, 2882);
+    CHECK_EQ_U64(test, OLD_NOTIFY_REJECTED, 2883);
+    CHECK_EQ_U64(test, OLD_NOTIFY_RAISE, 2944);
+    CHECK_EQ_U64(test, OLD_NOTIFY_VERSION, 1);
 }
 
 static void t_the_old_limits_equal_the_old_header(ctest_t *test) {
-    CHECK_EQ_U64(test, OLD_NOTIFY_TITLE_BYTES, NOTIFY_TITLE_BYTES);
-    CHECK_EQ_U64(test, OLD_NOTIFY_NOTE_MAX, NOTIFY_NOTE_MAX);
-    CHECK_EQ_U64(test, OLD_NOTIFY_NOTE_POOL, NOTIFY_NOTE_POOL);
-    CHECK_EQ_U64(test, OLD_NOTIFY_NOTE_FIELD, NOTIFY_FIELD_NOTE);
-    CHECK_EQ_U64(test, OLD_NOTIFY_SUBJECT_BYTES, CLUB_ID_BYTES);
-    CHECK_EQ_U64(test, OLD_NOTIFY_PART_BYTES, TEXTPARTS_PART_BYTES);
+    CHECK_EQ_U64(test, OLD_NOTIFY_TITLE_BYTES, 32);
+    CHECK_EQ_U64(test, OLD_NOTIFY_NOTE_MAX, 160);
+    CHECK_EQ_U64(test, OLD_NOTIFY_NOTE_POOL, 131072);
+    CHECK_EQ_U64(test, OLD_NOTIFY_NOTE_FIELD, 1);
+    CHECK_EQ_U64(test, OLD_NOTIFY_SUBJECT_BYTES, 16);
+    CHECK_EQ_U64(test, OLD_NOTIFY_PART_BYTES, 52);
 }
 
 static void t_the_opened_layout_equals_the_old_header(ctest_t *test) {
-    CHECK_EQ_U64(test, sizeof(old_notify_opened_t), sizeof(notify_opened_t));
-    CHECK_EQ_U64(test, offsetof(old_notify_opened_t, raised_utc), offsetof(notify_opened_t, raised_utc));
-    CHECK_EQ_U64(test, offsetof(old_notify_opened_t, amount_cents), offsetof(notify_opened_t, amount_cents));
-    CHECK_EQ_U64(test, offsetof(old_notify_opened_t, subject), offsetof(notify_opened_t, subject));
-    CHECK_EQ_U64(test, offsetof(old_notify_opened_t, title), offsetof(notify_opened_t, title));
-    CHECK_EQ_U64(test, offsetof(old_notify_opened_t, night), offsetof(notify_opened_t, night));
-    CHECK_EQ_U64(test, offsetof(old_notify_opened_t, kind), offsetof(notify_opened_t, kind));
-    CHECK_EQ_U64(test, offsetof(old_notify_opened_t, reserved), offsetof(notify_opened_t, reserved));
+    CHECK_EQ_U64(test, sizeof(old_notify_opened_t), 72);
+    CHECK_EQ_U64(test, offsetof(old_notify_opened_t, raised_utc), 0);
+    CHECK_EQ_U64(test, offsetof(old_notify_opened_t, amount_cents), 8);
+    CHECK_EQ_U64(test, offsetof(old_notify_opened_t, subject), 16);
+    CHECK_EQ_U64(test, offsetof(old_notify_opened_t, title), 32);
+    CHECK_EQ_U64(test, offsetof(old_notify_opened_t, night), 64);
+    CHECK_EQ_U64(test, offsetof(old_notify_opened_t, kind), 68);
+    CHECK_EQ_U64(test, offsetof(old_notify_opened_t, reserved), 70);
 }
 
 static void t_the_done_layout_equals_the_old_header(ctest_t *test) {
-    CHECK_EQ_U64(test, sizeof(old_notify_done_t), sizeof(notify_done_t));
-    CHECK_EQ_U64(test, offsetof(old_notify_done_t, notification), offsetof(notify_done_t, id));
-    CHECK_EQ_U64(test, offsetof(old_notify_done_t, person), offsetof(notify_done_t, person));
-    CHECK_EQ_U64(test, offsetof(old_notify_done_t, done_utc), offsetof(notify_done_t, done_utc));
-    CHECK_EQ_U64(test, offsetof(old_notify_done_t, note_len), offsetof(notify_done_t, note_len));
-    CHECK_EQ_U64(test, offsetof(old_notify_done_t, reserved), offsetof(notify_done_t, reserved));
+    CHECK_EQ_U64(test, sizeof(old_notify_done_t), 24);
+    CHECK_EQ_U64(test, offsetof(old_notify_done_t, notification), 0);
+    CHECK_EQ_U64(test, offsetof(old_notify_done_t, person), 4);
+    CHECK_EQ_U64(test, offsetof(old_notify_done_t, done_utc), 8);
+    CHECK_EQ_U64(test, offsetof(old_notify_done_t, note_len), 16);
+    CHECK_EQ_U64(test, offsetof(old_notify_done_t, reserved), 18);
 }
 
 static void t_the_rejected_and_part_layouts_equal_the_old_headers(ctest_t *test) {
-    CHECK_EQ_U64(test, sizeof(old_notify_rejected_t), sizeof(notify_rejected_t));
-    CHECK_EQ_U64(test, offsetof(old_notify_rejected_t, notification), offsetof(notify_rejected_t, id));
-    CHECK_EQ_U64(test, offsetof(old_notify_rejected_t, command), offsetof(notify_rejected_t, command));
-    CHECK_EQ_U64(test, offsetof(old_notify_rejected_t, reason), offsetof(notify_rejected_t, reason));
-    CHECK_EQ_U64(test, offsetof(old_notify_rejected_t, reserved), offsetof(notify_rejected_t, reserved));
-    CHECK_EQ_U64(test, sizeof(old_notify_part_t), sizeof(textparts_part_t));
-    CHECK_EQ_U64(test, offsetof(old_notify_part_t, field), offsetof(textparts_part_t, field));
-    CHECK_EQ_U64(test, offsetof(old_notify_part_t, text), offsetof(textparts_part_t, text));
+    CHECK_EQ_U64(test, sizeof(old_notify_rejected_t), 8);
+    CHECK_EQ_U64(test, offsetof(old_notify_rejected_t, notification), 0);
+    CHECK_EQ_U64(test, offsetof(old_notify_rejected_t, command), 4);
+    CHECK_EQ_U64(test, offsetof(old_notify_rejected_t, reason), 6);
+    CHECK_EQ_U64(test, offsetof(old_notify_rejected_t, reserved), 7);
+    CHECK_EQ_U64(test, sizeof(old_notify_part_t), 72);
+    CHECK_EQ_U64(test, offsetof(old_notify_part_t, field), 16);
+    CHECK_EQ_U64(test, offsetof(old_notify_part_t, text), 20);
 }
 
 CTEST_SUITE("front_layout", {"the_old_kind_numbers_equal_the_old_header", t_the_old_kind_numbers_equal_the_old_header},

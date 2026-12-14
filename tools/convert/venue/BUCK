@@ -130,9 +130,6 @@ c_test(
     deps = [
         ":old",
         "//lib/ds/textparts:textparts",
-        "//systems/club/calendar/cal:cal",
-        "//systems/club/people/people:people",
-        "//systems/club/reservations/resv:resv",
     ],
 )
 
@@ -142,7 +139,6 @@ c_test(
     deps = [
         ":old",
         "//lib/ds/textparts:textparts",
-        "//systems/club/feedback/requests:requests",
     ],
 )
 
@@ -151,8 +147,6 @@ c_test(
     srcs = ["tests/venue_staff_layout_test.c"],
     deps = [
         ":old",
-        "//systems/club/staff/contracts:contracts",
-        "//systems/club/staff/shifts:shifts",
     ],
 )
 

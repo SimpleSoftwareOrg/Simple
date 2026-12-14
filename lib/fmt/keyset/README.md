@@ -6,10 +6,10 @@ and answer rules of one key fetch. Pure: no clock, no I/O, no allocation, no rec
 
 Contract: `plan/wave5/host.md` section 2.3 (the `lib/fmt/keyset` row), D28, 3.7 and 4.13; ruling P Q12.
 
-**This module is a copy of `systems/club/access/keywire` (D28) and must stay equal to it, input for input, until
-`keywire` is deleted, except for damaged records (see "Where keyset differs from keywire").** The old code is the
-oracle: `keyset_differential_test` and `keyset_differential_fuzz` feed the same inputs to both and compare every
-output byte for byte. They are the only targets here that depend on `systems/club`; delete them with `keywire`.
+**This module is a copy of `systems/club/access/keywire` (D28) and was equal to it, input for input, except for
+damaged records (see "Where keyset differs from keywire").** Until phase 6 deleted `keywire` (T697a, tag
+`wave5-old-final`), `keyset_differential_test` and `keyset_differential_fuzz` fed the same inputs to both and compared
+every output byte for byte; they went with it. The twins of keywire's tests and `keyset_fuzz` stay.
 
 ## The key record (a stored format)
 
@@ -109,9 +109,9 @@ whose `n_keys` exceeds 4 finds nothing, as in `keywire`. The record carries no e
 The lengths `keyset_parse_doc` uses (`kid`, `n`, `e` of the JWK being read, the count of kept keys) are set by
 `keyset` itself from checked input and stay as in `keywire`.
 
-This is the only behaviour that differs, and only for damaged records: `keyset_differential_test` and
-`keyset_differential_fuzz` compare the two libraries byte for byte whenever every length field is in bounds, and
-for a damaged record assert `keyset`'s NULL without comparing. `keyset_find_bounds_test` puts the damaged record last
+This is the only behaviour that differed, and only for damaged records: the differential test and fuzz (deleted with
+`keywire` in phase 6) compared the two libraries byte for byte whenever every length field was in bounds, and for a
+damaged record asserted `keyset`'s NULL without comparing. `keyset_find_bounds_test` puts the damaged record last
 in a store that ends its buffer, so a read past the store is reported under the sanitizers. A `kid_len` of at most
 255 can only reach bytes inside the same record, which no sanitizer sees; there the test searches with the record's
 own bytes, so any comparison past the `kid` array would match, and it must not.
@@ -136,13 +136,10 @@ Never in what a call does (wave 5 allows 4 parameters):
   `lib/io/rs256/tests/vectors.c`, no private key), `tests/keyset_seeds.c` (the ten fuzz seeds with their results).
 - The twins of keywire's tests: `keyset_doc_test`, `keyset_skip_test`, `keyset_host_test`, `keyset_build_test`,
   `keyset_parse_test`; and `keyset_record_lock_test` (the stored layout), `keyset_find_bounds_test` (damaged
-  records), `keyset_differential_test`.
+  records).
 - `keyset_fuzz`: byte 0 even, the rest is the document (up to 70,000 bytes); odd, one of ten seeds edited by 4-byte
   groups (overwrite, insert, delete, truncate). Seeds: the example, four key sizes with extras, escapes, a duplicate
   kid, two truncated documents, an oversized and an overlong modulus beside a good key, a duplicate kid after a
   skipped key, nesting at 16 and at 17. Each input goes through `keyset_parse_doc` (a known code, at most 4 keys,
   each kept key `rs256_key_ok` with a good unique kid, canaries after scratch and store) and `keyset_parse` over a
   session holding good keys (unchanged on failure, the parsed keys on success); an unedited seed gives its result.
-- `keyset_differential_fuzz`: the same inputs through `keyset` and `keywire`, every output compared; then the first
-  record's `kid_len` and `key.n_len` are set from the input: in bounds, both `find`s must agree; out of bounds,
-  `keyset_find` must give NULL.

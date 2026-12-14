@@ -9,8 +9,9 @@ through `convert_emit`. Its second pass (`after`, the fold-only pass of 7.2) wri
 
 No allocation, no I/O, no writable static data: everything it holds is in the caller's `money_convert` (keep it in
 static storage, clear it with `money_convert_reset` before a run). It never depends on `systems/club`: the old payloads
-are vendored under `old/` with the prefix `old_` and their `_Static_assert`s; the three tests that include the old
-headers are `money_layout_test`, `money_pos_layout_test` and `money_bank_layout_test` (kinds, sizes and offsets).
+are vendored under `old/` with the prefix `old_` and their `_Static_assert`s; `money_layout_test`,
+`money_pos_layout_test` and `money_bank_layout_test` pin their kinds, sizes and offsets to the old headers' values (by
+number since phase 6 deleted those headers).
 
 ## Kinds
 

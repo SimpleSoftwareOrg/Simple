@@ -41,20 +41,8 @@ c_test(name = "keyset_find_bounds_test", srcs = ["tests/keyset_find_bounds_test.
 
 c_test(name = "keyset_record_lock_test", srcs = ["tests/keyset_record_lock_test.c"], deps = [":keyset"])
 
-c_test(
-    name = "keyset_differential_test",
-    srcs = ["tests/keyset_differential_test.c"] + _FIXTURE,
-    deps = _DEPS + ["//systems/club/access/keywire:keywire"],
-)
-
 c_fuzz(
     name = "keyset_fuzz",
     srcs = ["tests/keyset_fuzz.c", "tests/keyset_fuzz_input.c"] + _FIXTURE,
     deps = _DEPS,
-)
-
-c_fuzz(
-    name = "keyset_differential_fuzz",
-    srcs = ["tests/keyset_differential_fuzz.c", "tests/keyset_fuzz_input.c"] + _FIXTURE,
-    deps = _DEPS + ["//systems/club/access/keywire:keywire"],
 )
