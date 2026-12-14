@@ -8,6 +8,7 @@
 #include "systems/outside/d1/catalog/d1_catalog.h"
 #include "systems/outside/d1/d1_parse/d1_parse.h"
 #include "systems/outside/d1/d1_request/d1_request.h"
+#include "systems/outside/d1/d1_seen/d1_seen.h"
 #include "systems/outside/d1/d1_sync/d1_sync.h"
 #include "systems/outside/foreign/outside_foreign.h"
 #include "systems/outside/icash/catalog/icash_catalog.h"
@@ -39,6 +40,7 @@ static outcall_state outside_icash_outcall_state;
 static d1_sync_state outside_d1_sync_state;
 static d1_parse_state outside_d1_parse_state;
 static outcall_state outside_d1_outcall_state;
+static d1_seen_state outside_d1_seen_state;
 static viva_sync_state outside_viva_sync_state;
 static viva_parse_state outside_viva_parse_state;
 static outcall_state outside_viva_outcall_state;
@@ -80,6 +82,7 @@ static const ev_instance outside_d1_instances[OUTSIDE_D1_INSTANCES] = {
     {.module = &d1_parse_module, .state = &outside_d1_parse_state, .state_bytes = sizeof outside_d1_parse_state},
     {.module = &outcall_module, .state = &outside_d1_outcall_state, .initial = &outside_outcall_initial,
      .state_bytes = sizeof outside_d1_outcall_state},
+    {.module = &d1_seen_module, .state = &outside_d1_seen_state, .state_bytes = sizeof outside_d1_seen_state},
 };
 
 static const ev_instance outside_viva_instances[OUTSIDE_VIVA_INSTANCES] = {

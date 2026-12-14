@@ -9,13 +9,14 @@
 #include "lib/fmt/jpull/jpull.h"
 #include "lib/rt/evcontract/evcontract.h"
 #include "systems/outside/d1/d1_parse/d1_parse.h"
+#include "systems/outside/d1/d1_seen/d1_seen.h"
 #include "systems/outside/d1/d1_text/d1_text.h"
 #include "systems/venue/calendar/catalog/calendar_catalog.h"
 #include "systems/venue/reservations/catalog/reservations_catalog.h"
 
 enum {
     D1_PARSE_TOKEN_BYTES = 8192, D1_PARSE_DEPTH = 8, D1_PARSE_TEXT_FIELDS = 5, D1_PARSE_TEXT_ROOM = 1440,
-    D1_PARSE_NAME_MAX = 56, D1_PARSE_SLUG_SUFFIX = 6, D1_PARSE_SLUG_BODY = D1_PARSE_NAME_MAX - D1_PARSE_SLUG_SUFFIX,
+    D1_PARSE_NAME_MAX = D1_TEXT_NAME_MAX, D1_PARSE_SLUG_BODY = D1_TEXT_SLUG_BODY,
     D1_PARSE_ERROR_ROWS = 7
 };
 
@@ -70,8 +71,9 @@ typedef struct d1_parse_checked {
 typedef struct d1_parse_span {
     ev_out *out;
     const d1_parse_brands *brands;
-    uint32_t first_row, slice_end, resume_offset, pause_offset, element, issued;
-    bool live, paused, misplaced, emit_failed;
+    d1_seen_view seen;
+    uint32_t first_row, slice_end, resume_offset, pause_offset, element, issued, spare_gaps;
+    bool live, paused, misplaced, emit_failed, quiet, tracing;
 } d1_parse_span;
 
 typedef struct d1_parse_envelope {
@@ -102,6 +104,7 @@ typedef struct d1_parse_walker {
     uint8_t family, kind;
     uint32_t columns;
     uint8_t arg[D1_ARG_BYTES];
+    uint64_t trace;
     d1_parse_row row;
     unsigned char packed[D1_PARSE_TEXT_ROOM];
     char token[D1_PARSE_TOKEN_BYTES];
@@ -114,6 +117,7 @@ typedef struct d1_parse_job {
     uint8_t exchanged;
     bool inline_body;
     const uint8_t *arg, *hash;
+    d1_seen_view seen;
     core_str_t body;
 } d1_parse_job;
 
@@ -130,6 +134,7 @@ void d1_parse_walker_start(d1_parse_walker *walker, uint16_t operation, const ui
 int d1_parse_walk_run(d1_parse_walker *walker, core_str_t body);
 void d1_parse_row_key(d1_parse_walker *walker, core_str_t name);
 void d1_parse_row_value(d1_parse_walker *walker, const jpull_tok_t *tok);
+void d1_parse_hush(d1_parse_walker *walker, uint8_t family, bool (*issue)(d1_parse_walker *walker));
 bool d1_parse_column_ok(const d1_parse_walker *walker, uint8_t column);
 bool d1_parse_brand_slot(const d1_parse_brands *brands, const uint8_t ident[D1_ID_BYTES], uint8_t *slot);
 core_str_t d1_parse_row_text(const d1_parse_row *row, size_t field);
@@ -150,8 +155,6 @@ bool d1_parse_drops(d1_parse_walker *walker);
 uint8_t d1_parse_finish(d1_parse_walker *walker, uint16_t http_status, uint8_t done[D1_DONE_BYTES]);
 uint8_t d1_parse_answer(d1_parse_walker *walker, uint16_t http_status, core_str_t body, uint8_t done[D1_DONE_BYTES]);
 
-size_t d1_parse_slug_body(core_str_t name, char body[D1_PARSE_SLUG_BODY], bool *fits);
-size_t d1_parse_slug_join(const d1_parse_row *row, int32_t local_day, char out[D1_PARSE_NAME_MAX]);
 size_t d1_parse_error_row(core_str_t message, uint8_t kind);
 uint8_t d1_parse_error_verdict(size_t row, int64_t code, uint16_t http_status, char reason[D1_PARSE_REASON_BYTES]);
 

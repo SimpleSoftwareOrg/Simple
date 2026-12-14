@@ -59,6 +59,7 @@ void d1_parse_answered_decide(const ev_view *view, const ev_head *head, const ou
         return;
     }
     job.body = answer_body(view, event);
+    job.seen = (d1_seen_view){d1_parse_read_seen(view), d1_parse_read_venue(view)};
     d1_parse_run(&job, brands, walker, out);
 }
 
@@ -86,6 +87,7 @@ void d1_parse_slice_decide(const ev_view *view, const ev_head *head, const d1_pa
     if (call == NULL) return;
     job = resume_job(walk, call);
     job.body = blob_body(view, event->hash);
+    job.seen = (d1_seen_view){d1_parse_read_seen(view), d1_parse_read_venue(view)};
     d1_parse_run(&job, brands, walker, out);
 }
 

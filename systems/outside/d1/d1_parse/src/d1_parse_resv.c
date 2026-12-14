@@ -97,7 +97,10 @@ void d1_parse_resv_end(d1_parse_walker *walker) {
         walker->page.skipped = d1_parse_one_more(walker->page.skipped);
         return;
     }
-    if (!issue_resv(walker)) return;
+    d1_parse_hush(walker, D1_SEEN_RESV, issue_resv);
+    valid = issue_resv(walker);
+    walker->slice.quiet = false;
+    if (!valid) return;
     memcpy(walker->page.after_issued, walker->row.ident, D1_ID_BYTES);
     walker->page.flags |= D1_PAGE_ISSUED_ANY;
 }

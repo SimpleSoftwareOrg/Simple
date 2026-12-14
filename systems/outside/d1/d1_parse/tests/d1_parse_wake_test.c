@@ -6,7 +6,7 @@
 #include "ctest/ctest.h"
 #include "systems/outside/d1/d1_parse/tests/d1_parse_bench.h"
 
-enum { AT_S = 7000, TICKS_MOST = D1_PARSE_SLICES_MAX + 2, ROOM_BYTES = 14584 };
+enum { AT_S = 7000, TICKS_MOST = D1_PARSE_SLICES_MAX + 2, ROOM_BYTES = 14616 };
 
 static const char series_prefix[] = "3a3a3a3a-0000-4000-8000-00000000";
 

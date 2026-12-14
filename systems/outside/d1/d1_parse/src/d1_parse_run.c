@@ -36,6 +36,7 @@ static void open_slice(const d1_parse_job *job, const d1_parse_brands *brands, d
     d1_parse_walker_start(walker, job->operation, job->arg);
     slice->out = out;
     slice->brands = brands;
+    slice->seen = job->seen;
     slice->first_row = job->first_row;
     slice->slice_end = sliced(walker) ? job->first_row + D1_PARSE_SLICE_ROWS : UINT32_MAX;
     slice->resume_offset = job->resume_offset;

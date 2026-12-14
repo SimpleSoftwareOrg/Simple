@@ -9,6 +9,7 @@
 #include "systems/outside/d1/catalog/d1_catalog.h"
 #include "systems/outside/d1/d1_parse/d1_parse.h"
 #include "systems/outside/d1/d1_request/d1_request.h"
+#include "systems/outside/d1/d1_seen/d1_seen.h"
 #include "systems/outside/d1/d1_sync/d1_sync.h"
 #include "systems/outside/foreign/outside_foreign.h"
 #include "systems/outside/icash/catalog/icash_catalog.h"
@@ -32,7 +33,7 @@
 static const char *const icash_order[] = {"icash.sync", "icash.request", "icash.parse_menu", "icash.parse_receipts",
                                           "outcall.queue", "icash.seen"};
 
-static const char *const d1_order[] = {"d1.sync", "d1.request", "d1.parse", "outcall.queue"};
+static const char *const d1_order[] = {"d1.sync", "d1.request", "d1.parse", "outcall.queue", "d1.seen"};
 
 static const char *const viva_order[] = {"viva.sync", "viva.request", "viva.parse", "outcall.queue"};
 
@@ -87,7 +88,8 @@ static void t_the_icash_instances_are_in_order(ctest_t *test) {
 
 static void t_the_d1_instances_are_in_order(ctest_t *test) {
     const ev_subsystem *subsystem = &outside_system.subsystems[1];
-    const ev_module *const expected[] = {&d1_sync_module, &d1_request_module, &d1_parse_module, &outcall_module};
+    const ev_module *const expected[] = {&d1_sync_module, &d1_request_module, &d1_parse_module, &outcall_module,
+                                         &d1_seen_module};
     check_instances(test, subsystem, d1_order, OUTSIDE_D1_INSTANCES);
     check_modules(test, subsystem, expected, OUTSIDE_D1_INSTANCES);
 }
