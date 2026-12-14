@@ -190,15 +190,34 @@ jobs:
           echo "checking $(git rev-parse HEAD) against $base"
       - name: Gate
         run: .github/ci/setup.sh
-      - name: Tools of the gate-debt ratchet (only when a package of lib, apps or systems changed)
+      - name: Does the gate-debt ratchet judge this change (a file of lib, apps or systems changed)
+        id: debt
         run: |
-          if ! git diff --quiet "$BASE" HEAD -- lib apps systems; then
-            start=$SECONDS
-            .github/ci/debt-tools.sh
-            echo "debt tools in $((SECONDS - start)) s"
-          else
+          if git diff --quiet "$BASE" HEAD -- lib apps systems; then
             echo "no file of lib, apps or systems changed: tools/debtcheck.sh has nothing to judge"
+            echo "needed=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "needed=true" >> "$GITHUB_OUTPUT"
           fi
+      - name: Gate-debt tools (saved by main, read only)
+        id: tools
+        if: steps.debt.outputs.needed == 'true'
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/debt
+          key: debt-tools-v1-${{ hashFiles('.github/ci/debt-tools.sh', 'gate/toolchains/BUCK', 'gate/third_party/mbedtls/BUCK') }}
+      - name: Tools of the gate-debt ratchet
+        if: steps.debt.outputs.needed == 'true'
+        run: |
+          start=$SECONDS
+          .github/ci/debt-tools.sh
+          echo "debt tools in $((SECONDS - start)) s"
+      - name: Save the gate-debt tools (push to main only)
+        if: steps.debt.outputs.needed == 'true' && steps.tools.outputs.cache-hit != 'true' && github.event_name == 'push'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/debt
+          key: debt-tools-v1-${{ hashFiles('.github/ci/debt-tools.sh', 'gate/toolchains/BUCK', 'gate/third_party/mbedtls/BUCK') }}
       - name: tools/wave5-check.sh (locks, growth, borders, limits, gate debt, tagged typedefs)
         run: DEBTCHECK_BASE="$BASE" tools/wave5-check.sh "$BASE"
 
