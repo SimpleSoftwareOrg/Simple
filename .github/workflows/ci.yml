@@ -537,24 +537,44 @@ jobs:
           hits="$(grep -E 'Cache hits:' "$out.err" | sed -E 's/.*Cache hits: //' | tr '\n' ' ')"
           echo "::notice title=metrics::mode=$MODE job=cache build=$((SECONDS - start))s hits=[${hits% }] $(du -sh "$RUNNER_TEMP/bcache" | cut -f1) $(tr '\n' ' ' < "$out.phases" 2> /dev/null)"
           echo "red=$([ "$code" = 0 ] && [ "$tests" = 0 ] && echo false || echo true)" >> "$GITHUB_OUTPUT"
-      - name: Save the cache
-        id: save
-        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ${{ runner.temp }}/bcache
-          key: bcache-v1-${{ matrix.mode }}-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
-      - name: Keep only the newest entry of this mode on this branch
+      - name: Room to save (the repository's Actions cache stays at most 9.5 GB; .github/ci/cache-room.sh)
+        id: room
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MODE: ${{ matrix.mode }}
+          REF: ${{ github.ref }}
+        run: .github/ci/cache-room.sh "$MODE" "$REF" "$RUNNER_TEMP/bcache" >> "$GITHUB_OUTPUT"
+      - name: Delete this mode's entries on this branch before saving (two entries of a mode never coexist; the 10 GB stays clear)
+        if: steps.room.outputs.ok == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
           MODE: ${{ matrix.mode }}
           REF: ${{ github.ref }}
         run: |
           gh cache list -R "$GITHUB_REPOSITORY" --ref "$REF" --key "bcache-v1-$MODE-" --sort created_at --order desc --limit 100 \
-            --json id,key | jq -r '.[1:][] | "\(.id) \(.key)"' | while read -r id key; do
+            --json id,key | jq -r '.[] | "\(.id) \(.key)"' | while read -r id key; do
             echo "delete $key"
             gh cache delete -R "$GITHUB_REPOSITORY" "$id" || true
           done
+      - name: Save the cache
+        id: save
+        if: steps.room.outputs.ok == 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/bcache
+          key: bcache-v1-${{ matrix.mode }}-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+      - name: Cache usage
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
           gh api "repos/$GITHUB_REPOSITORY/actions/cache/usage" --jq '"cache usage: \(.active_caches_size_in_bytes / 1e9 * 100 | round / 100) GB in \(.active_caches_count) entries"'
+      - name: Saved (no room under 9.5 GB fails the job; the mode's previous entry is kept)
+        if: steps.room.outputs.ok != 'true'
+        run: |
+          echo "::error title=cache::no room to save the $MATRIX_MODE entry under 9.5 GB of Actions cache; see the step 'Room to save'" >&2
+          exit 1
+        env:
+          MATRIX_MODE: ${{ matrix.mode }}
       - name: The whole tree is green
         if: steps.build.outputs.red == 'true'
         run: |
