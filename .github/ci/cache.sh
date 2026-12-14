@@ -25,8 +25,8 @@ size() {
 start() {
   local gigabytes
   case "$1" in
-    release) gigabytes=3 ;;
-    san) gigabytes=4 ;;
+    release) gigabytes=2 ;;
+    san) gigabytes=3 ;;
     fuzz) gigabytes=2 ;;
     *) echo "usage: .github/ci/cache.sh start release|san|fuzz" >&2; exit 2 ;;
   esac

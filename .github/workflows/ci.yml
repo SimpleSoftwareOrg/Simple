@@ -539,14 +539,14 @@ jobs:
         with:
           path: ${{ runner.temp }}/bcache
           key: bcache-v1-${{ matrix.mode }}-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
-      - name: Keep the newest two entries of this mode on this branch
+      - name: Keep only the newest entry of this mode on this branch
         env:
           GH_TOKEN: ${{ github.token }}
           MODE: ${{ matrix.mode }}
           REF: ${{ github.ref }}
         run: |
           gh cache list -R "$GITHUB_REPOSITORY" --ref "$REF" --key "bcache-v1-$MODE-" --sort created_at --order desc --limit 100 \
-            --json id,key | jq -r '.[2:][] | "\(.id) \(.key)"' | while read -r id key; do
+            --json id,key | jq -r '.[1:][] | "\(.id) \(.key)"' | while read -r id key; do
             echo "delete $key"
             gh cache delete -R "$GITHUB_REPOSITORY" "$id" || true
           done
