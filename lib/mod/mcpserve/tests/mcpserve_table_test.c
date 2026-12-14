@@ -13,6 +13,7 @@ static const char far_body[] = "{\"jsonrpc\":\"2.0\",\"id\":6,\"method\":\"tools
 static const char list_body[] = "{\"jsonrpc\":\"2.0\",\"id\":8,\"method\":\"tools/list\"}";
 static const char member_email[] = "member@example.test";
 static const menu_oracle_mode failing = {MENU_ORACLE_FAIL, {0}, NULL};
+static const menu_oracle_mode admitted = {1, {0}, NULL};
 
 static void open_sent(ctest_t *test, uint64_t conn) {
     bench_http http = mcpserve_bench_call(conn, member_email, ping_body);
@@ -85,14 +86,36 @@ static void t_a_pending_for_a_busy_connection_is_ignored(ctest_t *test) {
     CHECK_EQ_U64(test, bench_used(), 1);
 }
 
-static void t_a_tool_of_a_system_past_the_slots_fails(ctest_t *test) {
-    bench_http http = mcpserve_bench_call(99, member_email, far_body);
+static void t_a_tool_of_a_system_past_the_slots_is_hidden(ctest_t *test) {
+    static const uint8_t past[] = {MCPSERVE_SYSTEMS_SERVED + 1u, CALL_SYSTEM_MAX, UINT8_MAX};
+    for (uint32_t index = 0; index < sizeof past; index++) {
+        bench_http http = mcpserve_bench_call(99, member_email, far_body);
+        bench_http list = mcpserve_bench_call(98, member_email, list_body);
+        CHECK(test, mcpserve_bench_open());
+        mcpserve_bench_table()->menu.tools[MENU_FAR_AWAY].address.system = past[index];
+        CHECK(test, bench_open_with(mcpserve_bench_table()));
+        CHECK_EQ_I64(test, bench_known(0, 41, member_email), EVTEST_OK);
+        CHECK_EQ_I64(test, bench_step_http(&list), EVTEST_OK);
+        CHECK(test, bench_same_answer(98, &list, &admitted));
+        CHECK(test, !mcpserve_bench_answer_has(98, "far_away"));
+        CHECK_EQ_I64(test, bench_step_http(&http), EVTEST_OK);
+        CHECK(test, bench_same_answer(99, &http, &admitted));
+        CHECK_EQ_U64(test, mcpserve_bench_count(BENCH_PENDING), 0);
+    }
+}
+
+static void t_a_family_keeps_only_its_served_actions(ctest_t *test) {
+    static const menu_action_row moved = {"tally", "go", "far_away"};
+    bench_http list = mcpserve_bench_call(97, member_email, list_body);
     CHECK(test, mcpserve_bench_open());
-    mcpserve_bench_table()->menu.tools[MENU_FAR_AWAY].address.system = MCPSERVE_SYSTEMS_SERVED + 1u;
+    menu_action(mcpserve_bench_table(), MENU_FAR_AWAY, &moved);
+    mcpserve_bench_table()->menu.action_count--;
     CHECK(test, bench_open_with(mcpserve_bench_table()));
     CHECK_EQ_I64(test, bench_known(0, 41, member_email), EVTEST_OK);
-    CHECK_EQ_I64(test, bench_step_http(&http), EVTEST_OK);
-    CHECK(test, bench_same_answer(99, &http, &failing));
+    CHECK_EQ_I64(test, bench_step_http(&list), EVTEST_OK);
+    CHECK(test, bench_same_answer(97, &list, &admitted));
+    CHECK(test, mcpserve_bench_answer_has(97, "tally"));
+    CHECK(test, !mcpserve_bench_answer_has(97, "far_away"));
 }
 
 static void t_a_server_without_a_people_list(ctest_t *test) {
@@ -158,7 +181,8 @@ CTEST_SUITE("mcpserve_table", {"only_the_last_part_closes_a_call", t_only_the_la
             {"a_restart_ends_every_call_and_counts_the_start", t_a_restart_ends_every_call_and_counts_the_start},
             {"a_second_request_on_a_busy_connection_ends_it", t_a_second_request_on_a_busy_connection_ends_it},
             {"a_pending_for_a_busy_connection_is_ignored", t_a_pending_for_a_busy_connection_is_ignored},
-            {"a_tool_of_a_system_past_the_slots_fails", t_a_tool_of_a_system_past_the_slots_fails},
+            {"a_tool_of_a_system_past_the_slots_is_hidden", t_a_tool_of_a_system_past_the_slots_is_hidden},
+            {"a_family_keeps_only_its_served_actions", t_a_family_keeps_only_its_served_actions},
             {"a_server_without_a_people_list", t_a_server_without_a_people_list},
             {"a_table_with_a_span_past_its_texts_fails", t_a_table_with_a_span_past_its_texts_fails},
             {"a_request_on_a_path_not_served_is_left_alone", t_a_request_on_a_path_not_served_is_left_alone},

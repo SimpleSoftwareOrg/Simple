@@ -35,7 +35,12 @@ record is folded.
    bit is an absent header, as today's `httpsrv_header` gives it.
 4. The server view (4.10) is rebuilt from `endpoints.table` for the step: tools sorted by system, slot and row,
    one toolset per address; families by `order` then slot, each with its accepted actions in slot order; an action
-   whose family or tool is not served, or a tool named by no action or by two, is left out. A span past the texts
+   whose family or tool is not served, or a tool named by no action or by two, is left out. A tool is served only
+   when its system's envelope slot (22 + system - 1) is bound in this build (`mcpserve_served_systems`): a row an
+   older build folded from a newer build's declarations, for a system it does not run or a number past its 12, is
+   neither listed nor callable (a call is `Unknown tool`, JSON-RPC -32602), and a family left with no action is
+   left out. The view of a stored call's answer (a parked call resumed or refused) counts every system, so a call
+   parked before a rollback still gets its own failure answer. A span past the texts
    makes the view unsound and the answer a bare 500.
 5. `mcpwrap_route` answers everything but a resolved call; a failure is today's bare 500. The body is capped at
    262,144 bytes of buffer (262,143 of content, as today); the answer is sent as up to five `http.send` of 65,480
@@ -110,12 +115,12 @@ survives `rt.started`, so a check at the end of a run sees every held call.
 | File | Proves |
 |---|---|
 | `tests/mcpserve_answer_test.c` | `initialize`, `tools/list`, notifications, broken bodies and empty headers as today; damage |
-| `tests/mcpserve_call_test.c` | the envelope and its arguments as today, the book of its seq, readers, logged callers, refusals, 403, failures |
+| `tests/mcpserve_call_test.c` | the envelope and its arguments as today, the book of its seq, readers, logged callers, refusals, 403, failures, a tool of an unbound system unknown |
 | `tests/mcpserve_park_test.c` | parking, the ask, resuming, refusals, T3, T4, a restart, an answer after the wait ended |
 | `tests/mcpserve_clock_test.c` | the wall clock set back and forward, long stalls, unknown time |
 | `tests/mcpserve_wake_test.c` | `a_call_opened_posts_1_unless_wake_s_is_1`, `a_parked_call_posts_1_only_when_its_person_is_known`, `a_routed_refused_call_posts_1`, `a_held_call_closed_by_timeout_is_counted` |
 | `tests/mcpserve_refused_test.c` | refused steps leave every conversation open; routed refusals mark the call |
-| `tests/mcpserve_table_test.c` | closing, restarts, busy connections, systems past the slots, no people list, broken tables |
+| `tests/mcpserve_table_test.c` | closing, restarts, busy connections, tools of systems past the slots hidden (13, 16, 255), a family keeping only its served actions, no people list, broken tables |
 | `tests/mcpserve_parts_test.c` | the largest body in five parts, one byte more is a bare 500 |
 | `tests/mcpserve_stored_test.c` | stored records with extreme values (T1), saturating counters |
 | `tests/mcpserve_declaring_test.c` | ruling BN2: before complete a call and a list are not routed, parked, asked or stored; the same call is routed once complete |

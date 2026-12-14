@@ -14,6 +14,7 @@ typedef struct view_build {
     uint16_t actions;
     bool sound;
     uint8_t reserved[3];
+    uint32_t served;
     call_address address;
     uint8_t family_of[ENDPOINTS_ACTIONS_MAX];
     uint8_t named_once[TOOL_BYTES];
@@ -53,10 +54,11 @@ static bool family_candidate(const endpoints_family *family) {
     return family->accepted == 1u && family->name.bytes > 0u;
 }
 
-static bool tool_candidate(const endpoints_tool *tool) {
+static bool tool_candidate(const view_build *build, const endpoints_tool *tool) {
     if (tool->accepted != 1u || tool->name.bytes == 0u || tool->row > DECLARE_ROW_MAX) return false;
-    return tool->address.system >= 1u && tool->address.system <= CALL_SYSTEM_MAX && tool->address.slot >= 1u &&
-           tool->address.slot <= CALL_SLOT_MAX;
+    if (tool->address.system < 1u || tool->address.system > MCPSERVE_SYSTEMS_SERVED) return false;
+    if ((build->served & (1u << tool->address.system)) == 0u) return false;
+    return tool->address.slot >= 1u && tool->address.slot <= CALL_SLOT_MAX;
 }
 
 static uint16_t family_named(view_build *build, endpoints_text name) {
@@ -70,7 +72,7 @@ static uint16_t family_named(view_build *build, endpoints_text name) {
 static uint16_t tool_named(view_build *build, endpoints_text name) {
     for (uint16_t slot = 0; slot < ENDPOINTS_TOOLS_MAX; slot++) {
         const endpoints_tool *tool = &build->table->menu.tools[slot];
-        if (tool_candidate(tool) && texts_equal(build, tool->name, name)) return slot;
+        if (tool_candidate(build, tool) && texts_equal(build, tool->name, name)) return slot;
     }
     return MCPSERVE_NO_SLOT;
 }
@@ -96,7 +98,7 @@ static void prune_action(view_build *build, uint16_t slot) {
 }
 
 static bool tool_served(const view_build *build, uint16_t slot) {
-    return tool_candidate(&build->table->menu.tools[slot]) && named_once(build, slot);
+    return tool_candidate(build, &build->table->menu.tools[slot]) && named_once(build, slot);
 }
 
 static bool family_served(const view_build *build, uint16_t slot) {
@@ -244,10 +246,19 @@ static void fill_server(view_build *build) {
     server->families = build->server->families;
 }
 
-bool mcpserve_view_build(mcpwrap_server *server, const endpoints_state *table) {
+uint32_t mcpserve_served_systems(const ev_view *view) {
+    uint32_t served = 0;
+    for (uint16_t slot = MCPSERVE_ENVELOPE_SLOT_FIRST; slot < MCPSERVE_ENVELOPE_SLOT_FIRST + MCPSERVE_SYSTEMS_SERVED; slot++) {
+        if (ev_view_kind(view, slot) != EV_NO_KIND) served |= 1u << (slot - MCPSERVE_ENVELOPE_SLOT_FIRST + 1u);
+    }
+    return served;
+}
+
+bool mcpserve_view_build(mcpwrap_server *server, const endpoints_state *table, uint32_t served) {
     view_build build;
     memset(&build, 0, sizeof build);
     memset(&server->server, 0, sizeof server->server);
+    build.served = served;
     build.table = table;
     build.server = server;
     build.sound = counts_hold(&table->menu);
