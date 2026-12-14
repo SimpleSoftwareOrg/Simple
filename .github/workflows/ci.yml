@@ -285,13 +285,25 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - name: Standard free runner
+        env:
+          PRIVATE: ${{ github.event.repository.private }}
+        run: .github/ci/guard.sh
       - name: Gate, pinned Buck2, pinned worker image
         run: |
           .github/ci/setup.sh
           .github/ci/image.sh
-      - name: Build clubd (release)
+      - name: Build cache (newest of main, read only)
+        if: env.CI_CACHE == 'on'
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/bcache
+          key: bcache-v1-release-${{ github.sha }}
+          restore-keys: bcache-v1-release-
+      - name: Build clubd (release), through the build cache
         id: build
         run: |
+          [ "$CI_CACHE" != on ] || .github/ci/cache.sh start release
           .github/ci/in-image.sh .github/ci/release.sh "$RUNNER_TEMP/clubd"
           echo "sha256=$(cut -c1-64 "$RUNNER_TEMP/clubd/clubd.sha256")" >> "$GITHUB_OUTPUT"
       - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
@@ -318,17 +330,23 @@ jobs:
     if: github.event_name != 'pull_request'
     runs-on: ubuntu-24.04
     timeout-minutes: 30
+    env:
+      CI_CACHE: 'off'
     outputs:
       sha256: ${{ steps.build.outputs.sha256 }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - name: Standard free runner
+        env:
+          PRIVATE: ${{ github.event.repository.private }}
+        run: .github/ci/guard.sh
       - name: Gate, pinned Buck2, pinned worker image
         run: |
           .github/ci/setup.sh
           .github/ci/image.sh
-      - name: Build clubd (release) a second time, on another runner
+      - name: Build clubd (release) a second time, on another runner, with no cache
         id: build
         run: |
           .github/ci/in-image.sh .github/ci/release.sh "$RUNNER_TEMP/clubd"
@@ -339,12 +357,20 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: .github/ci
+      - name: Standard free runner
+        env:
+          PRIVATE: ${{ github.event.repository.private }}
+        run: .github/ci/guard.sh
       - name: Two builds of clubd on two runners give the same sha256
         env:
           FIRST: ${{ needs.release.outputs.sha256 }}
           SECOND: ${{ needs.release-twin.outputs.sha256 }}
         run: |
-          echo "clubd sha256: $FIRST (attested build), $SECOND (twin build)" | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "clubd sha256: $FIRST (attested build, through the cache), $SECOND (twin build, no cache)" | tee -a "$GITHUB_STEP_SUMMARY"
           [ -n "$FIRST" ] && [ "$FIRST" = "$SECOND" ]
 
   cache:
@@ -467,7 +493,7 @@ jobs:
   ci-green:
     name: ci green
     if: always()
-    needs: [plan, test, checks, fuzz-plan, fuzz]
+    needs: [plan, test, checks, fuzz-plan, fuzz, release, release-twin, reproducible]
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
@@ -487,7 +513,12 @@ jobs:
       - name: Every required job succeeded; quarantined tests only reported
         env:
           NEEDS: ${{ toJSON(needs) }}
-        run: .github/ci/green.sh "$RUNNER_TEMP/report" .github/ci/quarantine.txt "$NEEDS"
+          EVENT: ${{ github.event_name }}
+        run: |
+          # clubd is built, twinned and attested in merge groups (and pushes and manual runs), not for pull requests.
+          [ "$EVENT" = merge_group ] || NEEDS="$(jq -c 'with_entries(select((.key | test("^(release|release-twin|reproducible)$"))
+            and .value.result == "skipped" | not))' <<< "$NEEDS")"
+          .github/ci/green.sh "$RUNNER_TEMP/report" .github/ci/quarantine.txt "$NEEDS"
 
   deploy:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
@@ -507,6 +538,10 @@ jobs:
         with:
           persist-credentials: false
           sparse-checkout: .github/ci
+      - name: Standard free runner
+        env:
+          PRIVATE: ${{ github.event.repository.private }}
+        run: .github/ci/guard.sh
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: clubd
