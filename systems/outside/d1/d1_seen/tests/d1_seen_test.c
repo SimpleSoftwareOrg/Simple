@@ -161,7 +161,6 @@ static void t_a_row_is_the_same_only_while_venue_holds_it_and_no_gap(ctest_t *te
     CHECK(test, !d1_seen_same(&view, &span, digest));
     venue_holds(3, 5);
     ident_of(3, after);
-    d1_seen_forget(&loose, D1_SEEN_EVENT, venue.calendar.events[1].core.event_id);
     CHECK(test, !d1_seen_same(&view, &span, digest));
 }
 

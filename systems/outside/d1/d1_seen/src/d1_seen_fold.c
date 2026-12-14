@@ -94,8 +94,3 @@ void d1_seen_note(d1_seen_rows *seen, const d1_seen_part *part) {
 void d1_seen_drop_gap(d1_seen_rows *seen, uint8_t family, const calendar_drop_event_gap *gap) {
     drop_gap(seen, family, gap);
 }
-
-void d1_seen_forget(d1_seen_rows *seen, uint8_t family, const uint8_t *ident) {
-    uint32_t place;
-    if (place_of(seen, family, ident, &place)) drop_rows(seen, place, place + 1u);
-}
