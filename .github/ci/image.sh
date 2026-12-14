@@ -14,7 +14,7 @@ curl -fsSL --retry 3 --max-time 600 "https://github.com/${GITHUB_REPOSITORY}/rel
 
 # layer TAR MEMBER: the uncompressed content of a layer of a saved image
 layer() {
-  case "$(tar -xOf "$1" "$2" | head -c 4 | od -An -tx1 | tr -d ' \n')" in
+  case "$(tar -xOf "$1" "$2" 2> /dev/null | head -c 4 | od -An -tx1 | tr -d ' \n')" in
     1f8b*) tar -xOf "$1" "$2" | gzip -dc ;;
     28b52ffd) tar -xOf "$1" "$2" | zstd -dc ;;
     *) tar -xOf "$1" "$2" ;;

@@ -88,6 +88,7 @@ jobs:
           mkdir -p "$dir"
           [ -f "$out.report" ] && cp "$out.report" "$dir/$MODE-$SHARD.report"
           [ -f "$out.build" ] && cp "$out.build" "$dir/$MODE-$SHARD.build"
+          [ -f "$out.phases" ] && cp "$out.phases" "$dir/$MODE-$SHARD.phases"
           [ -s "$out.actions" ] && .github/ci/timings.sh "$MODE" "$out.actions" > "$dir/$MODE-$SHARD.timings"
           group="/sys/fs/cgroup$(sed -n 's/^0:://p' /proc/self/cgroup)"
           echo "disk: $(df -h / | sed 1d), peak memory $(( $(cat "$group/memory.peak" 2> /dev/null || echo 0) / 1048576 )) MiB"
@@ -131,6 +132,8 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 2
+      - name: Runner labels (only standard free hosted runners)
+        run: .github/ci/labels.sh
       - name: Base to check against
         env:
           BEFORE: ${{ github.event.before }}
