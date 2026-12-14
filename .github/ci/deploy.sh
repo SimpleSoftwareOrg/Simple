@@ -9,8 +9,9 @@
 # 6 rolled back but the old binary's pulls were not seen, 7 rolled back and the old binary is unhealthy, 8 busy, 9 no result (the
 # connection broke; the deploy goes on). 8 is retried for up to RETRY_SECONDS; 9 (and an ssh connection that broke after it started)
 # is followed by `status` until the VM's last result changes. 4 opens or updates an issue `deploy:blocked`, 2/3/5/6 and no result
-# `deploy:failed`, 7 `deploy:urgent`. The job log of a public repository is public: only the VM's own lines are printed (the VM
-# composes them from checked numbers and fixed words) and the host is masked.
+# `deploy:failed`, 7 `deploy:urgent`. A commit older than main's head (a later push deploys that) or than the live one is not
+# deployed. The job log of a public repository is public: only the VM's own lines are printed (the VM composes them from checked
+# numbers and fixed words) and the host is masked.
 set -euo pipefail
 dir="$1" commit="$2"
 : "${DEPLOY_KEY:?}" "${DEPLOY_KNOWN_HOSTS:?}" "${DEPLOY_HOST:?}" "${DEPLOY_PORT:?}" "${DEPLOY_USER:?}"
@@ -88,7 +89,14 @@ if ! gh attestation verify "$dir/clubd" --bundle "$dir/clubd.sigstore.json" --re
   --deny-self-hosted-runners > /dev/null 2>&1; then
   fail "the provenance bundle does not verify for $commit on refs/heads/main" 3 provenance_failed_local
 fi
-echo "clubd sha256 $sha, commit $commit, provenance bundle $bytes bytes: verified here, sending"
+echo "clubd sha256 $sha, commit $commit, provenance bundle $bytes bytes: verified here"
+head="$(gh api "repos/$repo/commits/main" --jq .sha 2> /dev/null || true)"
+if [[ "$head" =~ ^[0-9a-f]{40}$ ]] && [ "$head" != "$commit" ] &&
+  [ "$(gh api "repos/$repo/compare/$commit...$head" --jq .status 2> /dev/null || true)" = ahead ]; then
+  echo "deploy: main is at $head, a later commit than $commit, whose own run deploys it: nothing to do"
+  say_summary "superseded: main is at $head"
+  exit 0
+fi
 
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
