@@ -87,7 +87,7 @@ bool mcpserve_send_bare(mcpserve_work *work, uint16_t status);
 bool mcpserve_send_routed(mcpserve_work *work);
 bool mcpserve_send_reply(mcpserve_work *work, const mcpwrap_reply *reply);
 
-uint64_t mcpserve_digest(core_str_t text);
+uint64_t mcpserve_stream_of(const uint8_t *hash);
 uint32_t mcpserve_kept_slot(const mcpserve_kept *kept, uint64_t stream);
 bool mcpserve_send_kept(mcpserve_work *work, core_str_t answer);
 void mcpserve_keep(mcpserve_work *work, core_str_t answer);

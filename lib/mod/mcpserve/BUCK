@@ -7,6 +7,7 @@ c_library(
     deps = [
         "//lib/fmt/httproute:httproute",
         "//lib/fmt/mcp:mcp",
+        "//lib/fmt/sha256:sha256",
         "//lib/view/caller:caller",
     ],
     exported_deps = [
@@ -31,7 +32,7 @@ c_library(
 
 c_library(
     name = "bench",
-    srcs = ["tests/mcpserve_bench.c", "tests/mcpserve_menu.c"],
+    srcs = ["tests/mcpserve_bench.c", "tests/mcpserve_blobs.c", "tests/mcpserve_menu.c"],
     headers = ["tests/mcpserve_bench.h", "tests/mcpserve_menu.h"],
     deps = [
         "//lib/fmt/httpsrv:httpsrv",
