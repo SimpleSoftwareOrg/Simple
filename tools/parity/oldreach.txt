@@ -1,0 +1,45 @@
+# The targets outside the old side that may still reach old code (tools/oldreach.py, the eighth check of
+# tools/wave5-check.sh). One entry a line: <//package:name pattern> <the phase 6 step that deletes it> <reason>.
+# The steps are those of plan/wave5/port.md section 9. An entry that matches no target that reaches old code is a
+# finding: remove the entry in the same change that deletes its targets.
+//tools/parity/cases/*:*_old* T695a old-side case tests and tools: run the old runner, compare with or write the golden transcripts
+//tools/parity/cases/*:old_check T695a the old-side check kit of a cases package
+//tools/parity/cases/*:old_side T695a the old-side kit of a cases package
+//tools/parity/cases/*:*case_golden T695a writes a package's golden transcripts from the old runner
+//tools/parity/cases/*:facts T695a seeds the old runner's facts from old modules
+//tools/parity/cases/*:story T695a seeds the old runner's story from old modules
+//tools/parity/cases/*:cases_seed_* T695a writes the old runner's seed logs
+//tools/dump/new/golden:golden_old* T695b runs the old dump to write and check the golden old dumps
+//tools/parity/sweep:*old* T695a the old side of the sweep
+//tools/loggen:loggenkit T695a the loggen test kit: runs its files on the old runner and dumps the old log
+//tools/loggen:fillkit T695a the fill variant's kit, on loggenkit
+//tools/loggen:fill_classes_test T695a on fillkit
+//tools/loggen:fill_contracts_categories_test T695a on fillkit
+//tools/loggen:fill_fiscal_test T695a on fillkit
+//tools/loggen:fill_forecasts_test T695a on fillkit
+//tools/loggen:loggen_caps_test T695a on fillkit
+//tools/loggen:loggen_count_test T695a on fillkit
+//tools/loggen:loggen_chain_test T695a on loggenkit
+//tools/loggen:loggen_same_seed_test T695a on loggenkit
+//tools/loggen:loggen_smoke_old_test T695a on loggenkit
+//tools/convert/check:check_dump_old T695b the old dump of the cutover check
+//tools/convert/books:invoices_old_side T698a the old Money invoices beside the converter
+//tools/convert/books:old_digest T698a the digest of the old Money invoices
+//tools/convert/books:books_old_digest_test T698a on old_digest
+//tools/convert/books:books_codes_test T698a compared with the old Money invoices
+//tools/convert/books:books_invoices_direct_test T698a compared with the old Money invoices
+//tools/convert/money:old_sales T698a the old Money sales beside the converter
+//tools/convert/money:money_old_figures_test T698a on the old Money modules
+//tools/convert/money:money_old_nights_test T698a on the old Money modules
+//tools/convert/money:money_layout_test T698a the vendored layout against money/forecast
+//tools/convert/money:money_bank_layout_test T698a the vendored layout against bank/cardpay
+//tools/convert/money:money_pos_layout_test T698a the vendored layout against pos/catalog
+//tools/convert/venue:venue_staff_layout_test T697b the vendored layout against staff/contracts
+//tools/convert/venue:venue_layout_test T698b the vendored layout against calendar/cal
+//tools/convert/venue:venue_feedback_layout_test T698b the vendored layout against feedback/requests
+//tools/convert/front:front_layout_test T698b the vendored layout against notify/alerts
+//lib/fmt/keyset:keyset_differential_* T697a against the old access keywire (section 9, step 5)
+//lib/fmt/euro:euro_differential_* T698a against the old invoices_to_euro (section 9, step 7)
+//apps/club/venue:parity_kit T697a the outside wire parity against the old d1, icash and viva wires
+//apps/club/venue:club_venue_parity_test T697a on parity_kit
+//apps/club/venue:club_venue_fuzz T697a on parity_kit
