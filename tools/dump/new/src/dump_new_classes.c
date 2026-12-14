@@ -45,6 +45,7 @@ const dump_new_row dump_new_rows[] = {
     {"icash.sync", DUMP_NEW_STARTING_EMPTY, NULL, NULL},
     {"icash.session", DUMP_NEW_STARTING_EMPTY, NULL, NULL},
     {"icash.menu", DUMP_NEW_STARTING_EMPTY, NULL, NULL},
+    {"icash.seen", DUMP_NEW_STARTING_EMPTY, NULL, NULL},
     {"icash.receipts", DUMP_NEW_STARTING_EMPTY, NULL, NULL},
     {"icash.tills", DUMP_NEW_STARTING_EMPTY, NULL, NULL},
     {"d1.sync", DUMP_NEW_STARTING_EMPTY, NULL, NULL},

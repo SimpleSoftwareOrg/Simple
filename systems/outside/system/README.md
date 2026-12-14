@@ -12,7 +12,7 @@ the budgets. The BUCK target is `system`. It does not wire Outside into the club
 | subsystems | `icash` (slot 1), `d1` (2), `viva` (3), `sync` (4), each with its own catalog |
 | foreign catalog | `outside_foreign` (73 entries: `call.request_3`, `endpoints.verdict`, the copied facts, the mirror inputs, the three `notify.*`) |
 | shared (3) | `outside.venue` 520,752 bytes, `outside.money` 248,784, `outside.status` 160, each with its state object |
-| `icash` (5) | `icash.sync` 4,536 bytes, `icash.request` 72 (scratch 6,672), `icash.parse_menu` 624 (scratch 7,168), `icash.parse_receipts` 848 (scratch 7,168), `outcall.queue` 1,656 |
+| `icash` (6) | `icash.sync` 4,536 bytes, `icash.request` 72 (scratch 6,672), `icash.parse_menu` 624 (scratch 7,168), `icash.parse_receipts` 848 (scratch 7,168), `outcall.queue` 1,656, `icash.seen` 12,304 (folds only) |
 | `d1` (4) | `d1.sync` 600 (scratch 640), `d1.request` (stateless, scratch 40,728), `d1.parse` 1,448 (scratch 14,584), `outcall.queue` |
 | `viva` (4) | `viva.sync` 552 (scratch 1,024), `viva.request` (stateless, scratch 1,248), `viva.parse` 744 (scratch 26,400), `outcall.queue` |
 | `sync` (4) | `sync.ask` (stateless, scratch 262,400), `sync.view` (stateless), `declare.rows` 21,616 (scratch 32,768), `call.unwrap_3` (`call_3_module`, 8) |
@@ -29,7 +29,7 @@ that has state has its own state object sized by `sizeof`.
 ## Reads (all resolve in the strict build)
 
 `icash.sync` reads `icash.sync`, `outside.money`, `outside.venue`; `icash.request` `icash.session`, `outside.money`; `icash.parse_menu`
-`icash.menu`; `icash.parse_receipts` `icash.receipts`, `icash.tills`; `d1.sync` `d1.sync`, `outside.venue`; `d1.request` `outside.venue`;
+`icash.menu` `icash.seen`, `outside.money`; `icash.parse_receipts` `icash.receipts`, `icash.tills`; `d1.sync` `d1.sync`, `outside.venue`; `d1.request` `outside.venue`;
 `d1.parse` `d1.walk`, `d1.brands`; `viva.sync` `viva.sync`, `outside.money`, `outside.venue`; `viva.request` `viva.config`; `viva.parse`
 `viva.walk`, `viva.config`; `sync.view` `outside.status`, `outside.venue`, `outside.money`; each `outcall.queue` `outcall.calls`.
 

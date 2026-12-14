@@ -148,6 +148,7 @@ struct menu_run {
     outcall_result base;
     menu_verdict verdict;
     ev_out *out;
+    icash_seen_view seen;
     uint32_t from_row;
     uint32_t from_offset;
     uint32_t row_offset;
@@ -158,6 +159,7 @@ struct menu_run {
     uint8_t ended;
     bool stopped;
     bool failed;
+    bool quiet;
 };
 
 typedef struct menu_room {
@@ -189,6 +191,7 @@ bool icash_parse_menu_walk_rows(menu_run *run, const menu_fields *fields);
 bool icash_parse_menu_emitting(const menu_run *run);
 bool icash_parse_menu_room(const menu_run *run, const uint32_t needs[MENU_KINDS]);
 bool icash_parse_menu_issue(menu_run *run, uint8_t which, const void *record);
+bool icash_parse_menu_issue_again(menu_run *run, uint8_t which, const void *record);
 uint32_t icash_parse_menu_note_id(menu_order *order, uint32_t number);
 menu_mark icash_parse_menu_mark(const menu_order *order);
 void icash_parse_menu_back_to(menu_order *order, const menu_mark *mark);

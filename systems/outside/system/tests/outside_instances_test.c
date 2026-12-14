@@ -14,6 +14,7 @@
 #include "systems/outside/icash/catalog/icash_catalog.h"
 #include "systems/outside/icash/icash_parse_menu/icash_parse_menu.h"
 #include "systems/outside/icash/icash_parse_receipts/icash_parse_receipts.h"
+#include "systems/outside/icash/icash_seen/icash_seen.h"
 #include "systems/outside/icash/icash_request/icash_request.h"
 #include "systems/outside/icash/icash_sync/icash_sync.h"
 #include "systems/outside/shared/outside_money/outside_money.h"
@@ -29,7 +30,7 @@
 #include "systems/outside/viva/viva_sync/viva_sync.h"
 
 static const char *const icash_order[] = {"icash.sync", "icash.request", "icash.parse_menu", "icash.parse_receipts",
-                                          "outcall.queue"};
+                                          "outcall.queue", "icash.seen"};
 
 static const char *const d1_order[] = {"d1.sync", "d1.request", "d1.parse", "outcall.queue"};
 
@@ -79,7 +80,7 @@ static void t_the_slots_are_the_positions_of_the_subsystems(ctest_t *test) {
 static void t_the_icash_instances_are_in_order(ctest_t *test) {
     const ev_subsystem *subsystem = &outside_system.subsystems[0];
     const ev_module *const expected[] = {&icash_sync_module, &icash_request_module, &icash_parse_menu_module,
-                                         &icash_parse_receipts_module, &outcall_module};
+                                         &icash_parse_receipts_module, &outcall_module, &icash_seen_module};
     check_instances(test, subsystem, icash_order, OUTSIDE_ICASH_INSTANCES);
     check_modules(test, subsystem, expected, OUTSIDE_ICASH_INSTANCES);
 }
