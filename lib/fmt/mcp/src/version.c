@@ -29,7 +29,7 @@ bool mcpi_version_legacy(core_str_t v) { return mcpi_version_served(v) && !mcpi_
 
 core_str_t mcpi_version_for_initialize(const json_value_t *params) {
     core_str_t asked = {NULL, 0};
-    if (json_get_str(json_obj_get(params, mcpi_s("protocolVersion")), &asked) && mcpi_version_legacy(asked)) {
+    if (json_get_str(json_obj_get(params, mcpi_cstr("protocolVersion")), &asked) && mcpi_version_legacy(asked)) {
         return asked;
     }
     return k_versions[NEWEST_LEGACY_AT];

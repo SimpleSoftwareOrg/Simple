@@ -1,13 +1,13 @@
 #include "lib/fmt/mcp/src/internal.h"
 
-static const json_value_t *meta_of(const jsonrpc_req_t *req) { return json_obj_get(req->params, mcpi_s("_meta")); }
+static const json_value_t *meta_of(const jsonrpc_req_t *req) { return json_obj_get(req->params, mcpi_cstr("_meta")); }
 
 static const json_value_t *meta_version(const jsonrpc_req_t *req) {
-    return json_obj_get(meta_of(req), mcpi_s("io.modelcontextprotocol/protocolVersion"));
+    return json_obj_get(meta_of(req), mcpi_cstr("io.modelcontextprotocol/protocolVersion"));
 }
 
 static const json_value_t *meta_capabilities(const jsonrpc_req_t *req) {
-    return json_obj_get(meta_of(req), mcpi_s("io.modelcontextprotocol/clientCapabilities"));
+    return json_obj_get(meta_of(req), mcpi_cstr("io.modelcontextprotocol/clientCapabilities"));
 }
 
 static bool header_present(core_str_t h) { return h.ptr != NULL; }
@@ -37,7 +37,7 @@ static bool headers_agree_with_body(const mcpi_call_t *c) {
     if (!mcpi_method_is(c, "tools/call")) {
         return true;
     }
-    return json_get_str(json_obj_get(c->req.params, mcpi_s("name")), &tool) && mcpi_header_names(c->in->name, tool);
+    return json_get_str(json_obj_get(c->req.params, mcpi_cstr("name")), &tool) && mcpi_header_names(c->in->name, tool);
 }
 
 static bool meta_complete(const mcpi_call_t *c) {

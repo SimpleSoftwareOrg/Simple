@@ -69,7 +69,7 @@ bool mcpi_emit_value(json_writer_t *writer, mcpi_frame_t *frames, const json_val
 bool mcpi_text_of(core_arena_t *arena, mcpi_frame_t *frames, const json_value_t *value, size_t cap,
                   core_str_t *text);
 
-core_str_t mcpi_s(const char *c);
+core_str_t mcpi_cstr(const char *c);
 bool mcpi_method_is(const mcpi_call_t *c, const char *method);
 void mcpi_key(json_writer_t *w, const char *key);
 void mcpi_key_str(json_writer_t *w, const char *key, core_str_t value);

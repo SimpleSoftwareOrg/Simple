@@ -49,7 +49,7 @@ static const mcp_action_t *action_named(const mcp_family_t *family, const json_v
 static void put_action_names(core_buf_t *text, const mcp_family_t *family) {
     for (size_t index = 0; index < family->n_actions; index++) {
         if (index > 0) {
-            core_buf_put_str(text, mcpi_s(", "));
+            core_buf_put_str(text, mcpi_cstr(", "));
         }
         core_buf_put_str(text, family->actions[index].name);
     }
@@ -65,18 +65,18 @@ static void answer_text(mcpi_call_t *call) {
 }
 
 static void refuse_old_name(mcpi_call_t *call, core_str_t tool, const family_action_t *found) {
-    core_buf_put_str(call->text, mcpi_s("Unknown tool "));
+    core_buf_put_str(call->text, mcpi_cstr("Unknown tool "));
     core_buf_put_str(call->text, tool);
-    core_buf_put_str(call->text, mcpi_s(": it is now the tool "));
+    core_buf_put_str(call->text, mcpi_cstr(": it is now the tool "));
     core_buf_put_str(call->text, found->family->name);
-    core_buf_put_str(call->text, mcpi_s(" with action "));
+    core_buf_put_str(call->text, mcpi_cstr(" with action "));
     core_buf_put_str(call->text, found->action->name);
     core_buf_put_char(call->text, '.');
     answer_text(call);
 }
 
 static void refuse_action(mcpi_call_t *call, const mcp_family_t *family, bool missing) {
-    core_buf_put_str(call->text, mcpi_s(missing ? "action: required; give one of " : "action: give one of "));
+    core_buf_put_str(call->text, mcpi_cstr(missing ? "action: required; give one of " : "action: give one of "));
     put_action_names(call->text, family);
     answer_text(call);
 }
