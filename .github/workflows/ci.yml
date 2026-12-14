@@ -238,7 +238,7 @@ jobs:
 
   release:
     if: github.event_name != 'pull_request'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 30
     permissions:
       contents: read
@@ -259,21 +259,29 @@ jobs:
         run: |
           .github/ci/in-image.sh .github/ci/release.sh "$RUNNER_TEMP/clubd"
           echo "sha256=$(cut -c1-64 "$RUNNER_TEMP/clubd/clubd.sha256")" >> "$GITHUB_OUTPUT"
+      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        id: attest
+        with:
+          subject-path: ${{ runner.temp }}/clubd/clubd
+      - name: The provenance bundle goes with the binary (the VM verifies it offline)
+        env:
+          BUNDLE: ${{ steps.attest.outputs.bundle-path }}
+        run: |
+          [ "$(jq -s length "$BUNDLE")" = 1 ]
+          cp "$BUNDLE" "$RUNNER_TEMP/clubd/clubd.sigstore.json"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: clubd
           path: |
             ${{ runner.temp }}/clubd/clubd
             ${{ runner.temp }}/clubd/clubd.sha256
+            ${{ runner.temp }}/clubd/clubd.sigstore.json
           retention-days: 90
           if-no-files-found: error
-      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
-        with:
-          subject-path: ${{ runner.temp }}/clubd/clubd
 
   release-twin:
     if: github.event_name != 'pull_request'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 30
     outputs:
       sha256: ${{ steps.build.outputs.sha256 }}
@@ -293,7 +301,7 @@ jobs:
 
   reproducible:
     needs: [release, release-twin]
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
       - name: Two builds of clubd on two runners give the same sha256
@@ -433,3 +441,36 @@ jobs:
         env:
           NEEDS: ${{ toJSON(needs) }}
         run: .github/ci/green.sh "$RUNNER_TEMP/report" .github/ci/quarantine.txt "$NEEDS"
+
+  deploy:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: [ci-green, release, release-twin, reproducible]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    environment: production
+    concurrency:
+      group: production
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      actions: read
+      issues: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: .github/ci
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: clubd
+          path: ${{ runner.temp }}/clubd
+      - name: Deploy this run's attested clubd to production (forced command on the VM)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DEPLOY_KEY: ${{ secrets.CLUBD_DEPLOY_KEY }}
+          DEPLOY_KNOWN_HOSTS: ${{ vars.CLUBD_KNOWN_HOSTS }}
+          DEPLOY_HOST: ${{ vars.CLUBD_DEPLOY_HOST }}
+          DEPLOY_PORT: ${{ vars.CLUBD_DEPLOY_PORT }}
+          DEPLOY_USER: ${{ vars.CLUBD_DEPLOY_USER }}
+          MERGED_AT: ${{ github.event.head_commit.timestamp }}
+        run: .github/ci/deploy.sh "$RUNNER_TEMP/clubd" "$GITHUB_SHA"

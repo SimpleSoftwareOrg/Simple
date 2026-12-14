@@ -1,0 +1,175 @@
+#!/usr/bin/env bash
+# .github/ci/deploy.sh DIR COMMIT: deploy DIR/clubd, built from COMMIT, to production through the forced command of the deploy key on
+# the VM (simple-private deploy/README.md, "Deploy through the forced command"). DIR holds clubd, clubd.sha256 and clubd.sigstore.json
+# (the build provenance bundle of the same build). The VM checks the sha256 and the provenance again (repo, ci.yml, refs/heads/main,
+# COMMIT, hosted runner), rehearses, switches, checks health and the outside systems' pulls, and rolls back on any failure.
+# Environment: DEPLOY_KEY (the private key), DEPLOY_KNOWN_HOSTS (the pinned host key), DEPLOY_HOST, DEPLOY_PORT, DEPLOY_USER, GH_TOKEN
+# (issues: write), optional MERGED_AT (ISO time of the merge, for the merge -> serving time).
+# The VM's exit codes: 0 deployed, 2 bad command, 3 refused, 4 blocked (format change; production untouched), 5 rolled back,
+# 6 rolled back but the old binary's pulls were not seen, 7 rolled back and the old binary is unhealthy, 8 busy, 9 no result (the
+# connection broke; the deploy goes on). 8 is retried for up to RETRY_SECONDS; 9 (and an ssh connection that broke after it started)
+# is followed by `status` until the VM's last result changes. 4 opens or updates an issue `deploy:blocked`, 2/3/5/6 and no result
+# `deploy:failed`, 7 `deploy:urgent`. The job log of a public repository is public: only the VM's own lines are printed (the VM
+# composes them from checked numbers and fixed words) and the host is masked.
+set -euo pipefail
+dir="$1" commit="$2"
+: "${DEPLOY_KEY:?}" "${DEPLOY_KNOWN_HOSTS:?}" "${DEPLOY_HOST:?}" "${DEPLOY_PORT:?}" "${DEPLOY_USER:?}"
+retry_seconds="${RETRY_SECONDS:-900}"
+poll_seconds="${POLL_SECONDS:-2700}"
+repo="${GITHUB_REPOSITORY:-SimpleSoftwareOrg/Simple}"
+run_url="${GITHUB_SERVER_URL:-https://github.com}/$repo/actions/runs/${GITHUB_RUN_ID:-0}"
+summary="${GITHUB_STEP_SUMMARY:-/dev/null}"
+echo "::add-mask::$DEPLOY_HOST"
+
+fail() {
+  echo "deploy: $1" >&2
+  report "$2" "result=refused sha=${sha:--} commit=$commit reason=$3"
+}
+
+say_summary() {
+  {
+    echo "### Deploy to production"
+    echo
+    echo "| sha256 | commit | result |"
+    echo "|---|---|---|"
+    echo "| \`${sha:--}\` | \`$commit\` | \`$1\` |"
+    [ -z "${2:-}" ] || { echo; echo "$2"; }
+  } >> "$summary"
+}
+
+issue() {
+  local label="$1" title="$2" line="$3" number body
+  body="$(printf '%s\n\n```\n%s\n```\n\nsha256 `%s`, commit %s, run %s\n\n%s' "$title" "$line" "${sha:--}" "$commit" "$run_url" \
+    'The log on the VM is named in the result line (`log=`); `status` through the deploy key shows the live binary.')"
+  number="$(gh issue list -R "$repo" --label "$label" --state open --limit 1 --json number --jq '.[0].number // empty' 2> /dev/null ||
+    true)"
+  if [ -n "$number" ]; then
+    gh issue comment "$number" -R "$repo" --body "$body" > /dev/null && echo "deploy: commented on issue #$number ($label)"
+  else
+    gh issue create -R "$repo" --label "$label" --title "$title" --body "$body" > /dev/null && echo "deploy: opened an issue ($label)"
+  fi || echo "deploy: could not open or update the $label issue" >&2
+}
+
+report() {
+  local code="$1" line="$2"
+  case "$code" in
+    0) say_summary "$line" "${3:-}"; exit 0 ;;
+    4) issue deploy:blocked "Deploy blocked: the new clubd changes the event file format (production untouched)" "$line" ;;
+    7) issue deploy:urgent "URGENT: deploy rolled back and the old clubd is not healthy: a person must look now" "$line" ;;
+    *) issue deploy:failed "Deploy failed (exit $code)" "$line" ;;
+  esac
+  say_summary "$line" "exit $code"
+  exit 1
+}
+
+code_of() {
+  case "$1" in
+    result=deployed\ *) echo 0 ;;
+    result=blocked\ *) echo 4 ;;
+    *\ reason=busy\ * | *\ reason=busy) echo 8 ;;
+    result=refused\ *) echo 3 ;;
+    result=rolled_back\ *old_health=ok*old_pulls=ok*) echo 5 ;;
+    result=rolled_back\ *old_health=ok*) echo 6 ;;
+    result=rolled_back\ *) echo 7 ;;
+    *) echo 9 ;;
+  esac
+}
+
+[[ "$commit" =~ ^[0-9a-f]{40}$ ]] || { echo "deploy: commit '$commit' is not 40 hex" >&2; exit 1; }
+for file in clubd clubd.sha256 clubd.sigstore.json; do [ -s "$dir/$file" ] || fail "no $file in $dir" 3 "no_artifact"; done
+sha="$(cut -d' ' -f1 "$dir/clubd.sha256")"
+[[ "$sha" =~ ^[0-9a-f]{64}$ ]] || fail "clubd.sha256 holds no sha256" 3 bad_artifact
+[ "$(sha256sum "$dir/clubd" | cut -d' ' -f1)" = "$sha" ] || fail "clubd does not match clubd.sha256" 3 sha_mismatch_local
+bytes="$(stat -c %s "$dir/clubd.sigstore.json")"
+[ "$bytes" -le 1048576 ] && [ "$(jq -s 'length' "$dir/clubd.sigstore.json")" = 1 ] ||
+  fail "the bundle is not one JSON value of at most 1 MiB" 3 bad_bundle
+if ! gh attestation verify "$dir/clubd" --bundle "$dir/clubd.sigstore.json" --repo "$repo" \
+  --signer-workflow "$repo/.github/workflows/ci.yml" --source-ref refs/heads/main --source-digest "$commit" \
+  --deny-self-hosted-runners > /dev/null 2>&1; then
+  fail "the provenance bundle does not verify for $commit on refs/heads/main" 3 provenance_failed_local
+fi
+echo "clubd sha256 $sha, commit $commit, provenance bundle $bytes bytes: verified here, sending"
+
+work="$(mktemp -d)"
+trap 'rm -rf "$work"' EXIT
+(umask 077 && printf '%s\n' "$DEPLOY_KEY" > "$work/key" && printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > "$work/known_hosts")
+ssh_vm() {
+  ssh -F /dev/null -i "$work/key" -p "$DEPLOY_PORT" -o UserKnownHostsFile="$work/known_hosts" -o StrictHostKeyChecking=yes \
+    -o IdentitiesOnly=yes -o IdentityAgent=none -o BatchMode=yes -o ConnectTimeout=20 -o ServerAliveInterval=30 \
+    -o ServerAliveCountMax=10 -o LogLevel=ERROR "$DEPLOY_USER@$DEPLOY_HOST" "$@"
+}
+
+# status OUT: the VM's status into OUT, tried a few times when ssh cannot connect.
+status() {
+  local try rc
+  for try in 1 2 3 4 5 6; do
+    rc=0
+    ssh_vm status < /dev/null > "$1" 2> "$work/status.err" || rc=$?
+    [ "$rc" = 255 ] || return "$rc"
+    sleep $((try * 10))
+  done
+  tail -n 3 "$work/status.err" >&2
+  return 255
+}
+
+status "$work/before" || fail "status before the deploy failed" 3 status_failed
+cat "$work/before"
+last_before="$(sed -n 's/^last: //p' "$work/before")"
+live_commit="$(sed -n 's/^result=status .* commit=\([0-9a-f]\{40\}\) .*/\1/p' "$work/before")"
+if [ -n "$live_commit" ] && [ "$live_commit" != "$commit" ] &&
+  [ "$(gh api "repos/$repo/compare/$commit...$live_commit" --jq .status 2> /dev/null || true)" = ahead ]; then
+  echo "deploy: production runs $live_commit, a later commit than $commit: nothing to do"
+  say_summary "superseded: production runs $live_commit"
+  exit 0
+fi
+
+# wait_result: follows `status` until the VM's last result is a new one for this sha; prints it.
+wait_result() {
+  local start=$SECONDS last
+  while [ $((SECONDS - start)) -lt "$poll_seconds" ]; do
+    sleep 30
+    status "$work/poll" || continue
+    last="$(sed -n 's/^last: //p' "$work/poll")"
+    if [ -n "$last" ] && [ "$last" != "$last_before" ] && [[ "$last" == *" sha=$sha "* ]]; then
+      cat "$work/poll" >&2
+      printf '%s\n' "$last"
+      return 0
+    fi
+  done
+  return 1
+}
+
+start=$SECONDS
+delay=20
+while :; do
+  rc=0
+  began=$SECONDS
+  { cat "$dir/clubd.sigstore.json" "$dir/clubd"; } | ssh_vm "deploy $sha $commit $bytes" > "$work/out" 2> "$work/err" || rc=$?
+  cat "$work/out"
+  line="$(grep '^result=' "$work/out" | tail -n 1 || true)"
+  if [ "$rc" = 255 ] && [ ! -s "$work/out" ] && [ $((SECONDS - began)) -lt 60 ]; then
+    tail -n 3 "$work/err" >&2
+    rc=8 line="result=refused sha=$sha commit=$commit reason=no_connection"
+  elif [ "$rc" = 255 ] || [ "$rc" = 9 ] || [ -z "$line" ]; then
+    echo "deploy: no result (exit $rc); the deploy goes on on the VM, following status"
+    line="$(wait_result)" || fail "no result within $poll_seconds s" 9 no_result
+    rc="$(code_of "$line")"
+    echo "$line"
+  fi
+  [ "$rc" = 8 ] && [ $((SECONDS - start + delay)) -le "$retry_seconds" ] || break
+  echo "deploy: the VM is busy or not reachable; again in $delay s"
+  sleep "$delay"
+  delay=$((delay * 2 > 240 ? 240 : delay * 2))
+done
+if [ "$rc" = 0 ]; then
+  status "$work/after" && cat "$work/after"
+  note=""
+  if [ -n "${MERGED_AT:-}" ]; then
+    now="$(date -u +%s)"
+    note="merge -> serving: $((now - $(date -u -d "$MERGED_AT" +%s))) s"
+    note="$note (merged $MERGED_AT, result $(date -u -d "@$now" +%Y-%m-%dT%H:%M:%SZ))"
+    echo "$note"
+  fi
+  report 0 "$line" "$note"
+fi
+report "$rc" "${line:-result=refused sha=$sha commit=$commit reason=no_result exit=$rc}"
