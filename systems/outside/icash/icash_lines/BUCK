@@ -19,6 +19,7 @@ c_library(
     srcs = ["tests/icash_lines_doc.c"],
     headers = ["tests/icash_lines_doc.h"],
     exported_deps = [":icash_lines"],
+    visibility = ["//systems/outside/icash/..."],
 )
 
 c_test(

@@ -14,6 +14,7 @@
 #include "systems/outside/icash/catalog/icash_catalog.h"
 #include "systems/outside/icash/icash_parse_menu/icash_parse_menu.h"
 #include "systems/outside/icash/icash_seen/icash_seen.h"
+#include "systems/outside/icash/icash_parse_lines/icash_parse_lines.h"
 #include "systems/outside/icash/icash_parse_receipts/icash_parse_receipts.h"
 #include "systems/outside/icash/icash_request/icash_request.h"
 #include "systems/outside/icash/icash_sync/icash_sync.h"
@@ -37,6 +38,7 @@ static icash_parse_menu_state outside_icash_menu_state;
 static icash_parse_receipts_state outside_icash_receipts_state;
 static icash_seen_state outside_icash_seen_state;
 static outcall_state outside_icash_outcall_state;
+static icash_parse_lines_state outside_icash_lines_state;
 static d1_sync_state outside_d1_sync_state;
 static d1_parse_state outside_d1_parse_state;
 static outcall_state outside_d1_outcall_state;
@@ -73,6 +75,7 @@ static const ev_instance outside_icash_instances[OUTSIDE_ICASH_INSTANCES] = {
     {.module = &outcall_module, .state = &outside_icash_outcall_state, .initial = &outside_outcall_initial,
      .state_bytes = sizeof outside_icash_outcall_state},
     {.module = &icash_seen_module, .state = &outside_icash_seen_state, .state_bytes = sizeof outside_icash_seen_state},
+    {.module = &icash_parse_lines_module, .state = &outside_icash_lines_state, .state_bytes = sizeof outside_icash_lines_state},
 };
 
 static const ev_instance outside_d1_instances[OUTSIDE_D1_INSTANCES] = {

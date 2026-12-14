@@ -1,0 +1,44 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "icash_parse_lines",
+    srcs = glob(["src/*.c"]),
+    headers = ["icash_parse_lines.h"] + glob(["src/*.h"]),
+    deps = [
+        "//lib/fmt/eutime:eutime",
+        "//lib/rt/evcontract:evcontract",
+    ],
+    exported_deps = [
+        "//lib/mod/outcall/catalog:catalog",
+        "//lib/rt/evdecl:evdecl",
+        "//systems/outside/foreign:foreign",
+        "//systems/outside/icash/catalog:catalog",
+        "//systems/outside/icash/icash_lines:icash_lines",
+        "//systems/outside/icash/icash_parse_receipts:icash_parse_receipts",
+        "//systems/trade/mix/catalog:catalog",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "bench",
+    srcs = ["tests/icash_parse_lines_bench.c"],
+    headers = ["tests/icash_parse_lines_bench.h"],
+    exported_deps = [
+        ":icash_parse_lines",
+        "//lib/rt/evtest:evtest",
+        "//systems/outside/icash/icash_lines:doc",
+    ],
+)
+
+c_test(
+    name = "icash_parse_lines_answer_test",
+    srcs = ["tests/icash_parse_lines_answer_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "icash_parse_lines_claim_test",
+    srcs = ["tests/icash_parse_lines_claim_test.c"],
+    deps = [":bench"],
+)

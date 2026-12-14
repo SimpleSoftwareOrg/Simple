@@ -15,9 +15,10 @@ enum {
     OUTSIDE_BENCH_MONEY = 1,
     OUTSIDE_BENCH_OUTSIDE = 2,
     OUTSIDE_BENCH_FRONT = 3,
-    OUTSIDE_BENCH_ROUTES = 75,
-    OUTSIDE_BENCH_STANDINS = 7,
-    OUTSIDE_BENCH_SYSTEMS = 4
+    OUTSIDE_BENCH_TRADE = 4,
+    OUTSIDE_BENCH_ROUTES = 76,
+    OUTSIDE_BENCH_STANDINS = 8,
+    OUTSIDE_BENCH_SYSTEMS = 5
 };
 
 typedef struct outside_bench_standin {
@@ -35,6 +36,7 @@ typedef struct outside_bench {
     ev_system venue;
     ev_system money;
     ev_system front;
+    ev_system trade;
     const ev_system *systems[OUTSIDE_BENCH_SYSTEMS];
     ev_application application;
     evplan plan;

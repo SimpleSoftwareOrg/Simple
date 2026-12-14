@@ -12,6 +12,7 @@ c_library(
         "//systems/money/bank/catalog:catalog",
         "//systems/money/money/catalog:catalog",
         "//systems/money/pos/catalog:catalog",
+        "//systems/trade/mix/catalog:catalog",
         "//systems/venue/calendar/catalog:catalog",
         "//systems/venue/reservations/catalog:catalog",
     ],
