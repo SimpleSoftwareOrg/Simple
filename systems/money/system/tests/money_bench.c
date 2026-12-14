@@ -9,6 +9,7 @@
 #include "systems/outside/d1/catalog/d1_catalog.h"
 #include "systems/outside/foreign/outside_foreign.h"
 #include "systems/outside/icash/catalog/icash_catalog.h"
+#include "systems/trade/mix/catalog/mix_catalog.h"
 #include "systems/venue/calendar/catalog/calendar_catalog.h"
 #include "systems/venue/foreign/venue_foreign.h"
 #include "systems/venue/people/catalog/people_catalog.h"
@@ -33,6 +34,7 @@ static const standin_row standin_rows[MONEY_BENCH_STANDINS] = {
     {MONEY_BENCH_OUTSIDE, "d1.source", "d1", &d1_catalog},
     {MONEY_BENCH_FRONT, "mcp.source", "mcp", &mcp_catalog},
     {MONEY_BENCH_FRONT, "notify.source", "notify", &notify_catalog},
+    {MONEY_BENCH_TRADE, "mix.source", "mix", &mix_catalog},
 };
 
 static void handle_nothing(const ev_view *view, const ev_head *head, const unsigned char *payload, ev_out *out) {
@@ -126,10 +128,12 @@ void money_bench_describe(money_bench *bench) {
     bench->venue = standin_system("venue", &bench->subsystems[0], 4, &venue_foreign);
     bench->outside = standin_system("outside", &bench->subsystems[4], 2, &outside_foreign);
     bench->front = standin_system("front", &bench->subsystems[6], 2, NULL);
+    bench->trade = standin_system("trade", &bench->subsystems[8], 1, NULL);
     bench->systems[MONEY_BENCH_VENUE] = &bench->venue;
     bench->systems[MONEY_BENCH_MONEY] = &money_system;
     bench->systems[MONEY_BENCH_OUTSIDE] = &bench->outside;
     bench->systems[MONEY_BENCH_FRONT] = &bench->front;
+    bench->systems[MONEY_BENCH_TRADE] = &bench->trade;
     bench->application = (ev_application){.name = "bench", .systems = bench->systems, .system_count = MONEY_BENCH_SYSTEMS,
                                            .routes = money_bench_routes, .route_count = MONEY_BENCH_ROUTES};
 }

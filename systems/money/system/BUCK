@@ -84,6 +84,7 @@ c_library(
         "//systems/outside/d1/catalog:catalog",
         "//systems/outside/foreign:foreign",
         "//systems/outside/icash/catalog:catalog",
+        "//systems/trade/mix/catalog:catalog",
         "//systems/venue/calendar/catalog:catalog",
         "//systems/venue/foreign:foreign",
         "//systems/venue/people/catalog:catalog",

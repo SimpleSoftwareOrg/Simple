@@ -49,6 +49,7 @@ const dump_new_row dump_new_rows[] = {
     {"icash.receipts", DUMP_NEW_STARTING_EMPTY, NULL, NULL, NULL, NULL},
     {"icash.tills", DUMP_NEW_STARTING_EMPTY, NULL, NULL, NULL, NULL},
     {"icash.seen", DUMP_NEW_STARTING_EMPTY, NULL, NULL, NULL, NULL},
+    {"icash.lines", DUMP_NEW_STARTING_EMPTY, NULL, NULL, NULL, NULL},
     {"d1.sync", DUMP_NEW_STARTING_EMPTY, NULL, NULL, NULL, NULL},
     {"d1.walk", DUMP_NEW_STARTING_EMPTY, NULL, NULL, NULL, NULL},
     {"d1.seen", DUMP_NEW_STARTING_EMPTY, NULL, NULL, NULL, NULL},
@@ -61,6 +62,7 @@ const dump_new_row dump_new_rows[] = {
     {"outside.status", DUMP_NEW_STARTING_EMPTY, NULL, NULL, NULL, NULL},
     {"mix.book", DUMP_NEW_NEW_ONLY, NULL, NULL, "trade", "//systems/trade/mix/mix_sales:mix_sales_fold_test"},
     {"mix.tally", DUMP_NEW_NEW_ONLY, NULL, NULL, "trade", "//systems/trade/mix/tally:tally_test"},
+    {"mix.sold", DUMP_NEW_NEW_ONLY, NULL, NULL, "trade", "//systems/trade/mix/mix_sold:mix_sold_book_test"},
 };
 
 const size_t dump_new_row_count = sizeof dump_new_rows / sizeof dump_new_rows[0];
