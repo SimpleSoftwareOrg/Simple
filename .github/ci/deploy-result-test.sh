@@ -29,7 +29,11 @@ done << 'EOF'
 9|result=deployed
 4|result=blocked sha=@S commit=@C live=@S reason=format code=EVHOST_CATALOG log=/x
 4|result=blocked sha=@S commit=@C live=@S reason=oneway_change oneway=unknown log=/x
+4|result=blocked sha=@S commit=@C live=@S reason=rehearsal why=new_not_ready log=/x
+4|result=blocked sha=@S commit=@C live=@S reason=rehearsal why=reads_unanswered log=/x
+4|result=blocked sha=@S commit=@C live=@S reason=rehearsal why=live_not_started log=/x
 9|result=blocked sha=@S
+3|result=refused sha=@S commit=@C live=@S reason=reads_unanswered log=/x
 8|result=refused sha=@S commit=@C live=@S reason=busy log=/x
 8|result=refused sha=@S commit=@C live=@S reason=busy
 3|result=refused sha=@S commit=@C live=@S reason=status_check_failed:2 log=/x
