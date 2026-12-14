@@ -1,8 +1,9 @@
 # CI of Simple on GitHub-hosted runners (docs/ci.md). Plain Buck2, the pinned client, runs every action on the runner itself, inside
 # Simple's pinned worker image; no farm, no secret. `ci green` is the one check to require. Build cache: each build job runs bazel-remote
 # on the runner (.github/ci/cache.sh) over a directory restored with actions/cache from the newest entry of main; only the `cache` job
-# (pushes to main, manual runs) saves one, so a pull request can read the cache but never write it. Repository variable CI_CACHE=off
-# turns the cache off everywhere.
+# (pushes to main, the nightly, manual runs) saves one, so a pull request can read the cache but never write it. Repository variable
+# CI_CACHE=off, or an open issue labelled ci:cache-divergence, turns reading it off. The nightly (03:00 UTC) builds every shard twice, through
+# the cache and without it, and opens that issue when a test's status differs (nightly-compare); it also saves a cache from nothing.
 name: ci
 on:
   pull_request:
@@ -11,7 +12,18 @@ on:
     types: [checks_requested]
   push:
     branches: [main]
+  schedule:
+    - cron: "0 3 * * *"
   workflow_dispatch:
+    inputs:
+      nightly:
+        description: Run as the nightly (every shard with and without the cache, compared; a cache saved from nothing)
+        type: boolean
+        default: false
+      inject:
+        description: With nightly, the self-test of the comparison (one warm verdict flipped, so it must report a divergence)
+        type: boolean
+        default: false
 permissions:
   contents: read
 concurrency:
@@ -22,6 +34,7 @@ env:
   FUZZ_RUNS: 20000
   FUZZ_SECONDS: 60
   CI_CACHE: ${{ vars.CI_CACHE == 'off' && 'off' || 'on' }}
+  NIGHTLY: ${{ (github.event_name == 'schedule' || inputs.nightly) && 'true' || 'false' }}
 defaults:
   run:
     shell: bash --noprofile --norc -euo pipefail {0}
@@ -32,8 +45,10 @@ jobs:
     permissions:
       contents: read
       actions: read
+      issues: read
     outputs:
       matrix: ${{ steps.plan.outputs.matrix }}
+      cache: ${{ steps.cache.outputs.cache }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -57,14 +72,27 @@ jobs:
           FIXED: ${{ vars.CI_SHARDS }}
         run: |
           if [[ "$FIXED" =~ ^[1-9][0-9]*$ ]]; then shards="$FIXED"; echo "shards: $FIXED (CI_SHARDS)"
+          elif [ "$NIGHTLY" = true ]; then shards=32; echo "shards: 32 (nightly)"
           else shards="$(.github/ci/width.sh "$(.github/ci/base.sh "$EVENT" "$BEFORE")")"; fi
           echo "shards=$shards" >> "$GITHUB_OUTPUT"
+      - name: Read the cache or not (CI_CACHE, an open issue labelled ci:cache-divergence)
+        id: cache
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cache="$CI_CACHE"
+          open="$(gh issue list -R "$GITHUB_REPOSITORY" --label ci:cache-divergence --state open --json number --jq 'map(.number) | join(" ")' 2> /dev/null || true)"
+          if [ -n "$open" ]; then cache=off; echo "the nightly found a divergence (issue $open): no job reads the cache until it is closed"; fi
+          echo "cache: $cache"
+          echo "cache=$cache" >> "$GITHUB_OUTPUT"
       - name: Plan
         id: plan
         env:
           SHARDS: ${{ steps.width.outputs.shards }}
         run: |
           matrix="$(.github/ci/plan.sh "$SHARDS" "$RUNNER_TEMP/timings.tsv")"
+          # The nightly builds every shard twice: through the cache (as a pull request does) and with no cache at all.
+          [ "$NIGHTLY" != true ] || matrix="$(jq -c '{include: (.include + [.include[] | . + {cold: true}])}' <<< "$matrix")"
           echo "matrix=$matrix" >> "$GITHUB_OUTPUT"
 
   test:
@@ -74,7 +102,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
-    name: test ${{ matrix.mode }} ${{ matrix.shard }}
+    name: test ${{ matrix.mode }} ${{ matrix.shard }}${{ matrix.cold && ' cold' || '' }}
+    env:
+      CI_CACHE: ${{ matrix.cold && 'off' || needs.plan.outputs.cache }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -118,7 +148,7 @@ jobs:
           echo "build $code $((SECONDS - start))" > "$out.build"
           hits="$(grep -E 'Cache hits:' "$out.err" | sed -E 's/.*Cache hits: //' | tr '\n' ' ')"
           echo "::notice title=metrics::mode=$MODE shard=$SHARD cache=$CI_CACHE restore=${restore}s build=$((SECONDS - start))s hits=[${hits% }] $(tr '\n' ' ' < "$out.phases" 2> /dev/null)"
-          .github/ci/results.sh "$out.listing" .github/ci/quarantine.txt "$out.report" && [ "$code" = 0 ]
+          .github/ci/results.sh "$out.listing" .github/ci/quarantine.txt "$out.report" "$out.verdicts" && [ "$code" = 0 ]
       - name: Report and timings
         if: always()
         env:
@@ -131,13 +161,14 @@ jobs:
           [ -f "$out.report" ] && cp "$out.report" "$dir/$MODE-$SHARD.report"
           [ -f "$out.build" ] && cp "$out.build" "$dir/$MODE-$SHARD.build"
           [ -f "$out.phases" ] && cp "$out.phases" "$dir/$MODE-$SHARD.phases"
+          [ "$NIGHTLY" != true ] || [ ! -f "$out.verdicts" ] || cp "$out.verdicts" "$dir/$MODE-$SHARD.verdicts"
           [ -s "$out.actions" ] && .github/ci/timings.sh "$MODE" "$out.actions" > "$dir/$MODE-$SHARD.timings"
           group="/sys/fs/cgroup$(sed -n 's/^0:://p' /proc/self/cgroup)"
           echo "disk: $(df -h / | sed 1d), peak memory $(( $(cat "$group/memory.peak" 2> /dev/null || echo 0) / 1048576 )) MiB"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
-          name: report-${{ matrix.mode }}-${{ matrix.shard }}
+          name: ${{ matrix.cold && 'cold-' || '' }}report-${{ matrix.mode }}-${{ matrix.shard }}
           path: ${{ runner.temp }}/report
           retention-days: 30
           if-no-files-found: ignore
@@ -161,7 +192,7 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()
         with:
-          name: failed-${{ matrix.mode }}-${{ matrix.shard }}
+          name: ${{ matrix.cold && 'cold-' || '' }}failed-${{ matrix.mode }}-${{ matrix.shard }}
           path: ${{ runner.temp }}/failed
           retention-days: 14
           if-no-files-found: ignore
@@ -367,7 +398,7 @@ jobs:
           [ -n "$FIRST" ] && [ "$FIRST" = "$SECOND" ]
 
   cache:
-    if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && vars.CI_CACHE != 'off'
+    if: (github.event_name == 'push' || github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && vars.CI_CACHE != 'off'
     runs-on: ubuntu-24.04
     timeout-minutes: 120
     permissions:
@@ -393,7 +424,8 @@ jobs:
         run: |
           .github/ci/setup.sh
           .github/ci/image.sh
-      - name: Build cache (newest of this branch or main)
+      - name: Build cache (newest of this branch or main; the nightly starts from nothing)
+        if: env.NIGHTLY != 'true'
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ runner.temp }}/bcache
@@ -446,7 +478,7 @@ jobs:
 
   timings:
     needs: test
-    if: always() && github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.test.result != 'skipped'
+    if: always() && needs.test.result != 'skipped' && ((github.event_name == 'push' && github.ref == 'refs/heads/main') || github.event_name == 'schedule' || inputs.nightly)
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:
@@ -462,18 +494,18 @@ jobs:
         run: .github/ci/guard.sh
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          pattern: report-*
+          pattern: ${{ env.NIGHTLY == 'true' && 'cold-report-*' || 'report-*' }}
           path: ${{ runner.temp }}/report
           merge-multiple: true
-      - name: Merge this run's timings over the last ones (a package counts its largest time, also against the last ones)
+      - name: Merge this run's timings over the last ones (a push keeps each package's largest time; the nightly's cold shards replace them)
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           .github/ci/timings-fetch.sh "$RUNNER_TEMP/previous.tsv"
           mkdir -p "$RUNNER_TEMP/timings"
-          cat "$RUNNER_TEMP"/report/*.timings 2> /dev/null | awk -F'\t' -v OFS='\t' '
+          cat "$RUNNER_TEMP"/report/*.timings 2> /dev/null | awk -F'\t' -v OFS='\t' -v fresh="$NIGHTLY" '
             FILENAME == ARGV[1] { old[$1 OFS $2] = $3; next } { k = $1 OFS $2; if (!(k in new) || $3 + 0 > new[k] + 0) new[k] = $3 }
-            END { for (k in old) if (!(k in new) || old[k] + 0 > new[k] + 0) new[k] = old[k]; for (k in new) print k, new[k] }' "$RUNNER_TEMP/previous.tsv" - \
+            END { for (k in old) if (!(k in new) || (fresh != "true" && old[k] + 0 > new[k] + 0)) new[k] = old[k]; for (k in new) print k, new[k] }' "$RUNNER_TEMP/previous.tsv" - \
             | sort > "$RUNNER_TEMP/timings/timings.tsv"
           echo "timings of $(wc -l < "$RUNNER_TEMP/timings/timings.tsv") mode-package pairs"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -482,6 +514,54 @@ jobs:
           path: ${{ runner.temp }}/timings/timings.tsv
           retention-days: 90
           if-no-files-found: error
+
+  nightly-compare:
+    needs: test
+    if: always() && needs.test.result != 'skipped' && (github.event_name == 'schedule' || inputs.nightly)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Standard free runner
+        env:
+          PRIVATE: ${{ github.event.repository.private }}
+        run: .github/ci/guard.sh
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: report-*
+          path: ${{ runner.temp }}/warm
+          merge-multiple: true
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: cold-report-*
+          path: ${{ runner.temp }}/cold
+          merge-multiple: true
+      - name: Every test has the same status through the cache and without it (else an issue labelled ci:cache-divergence)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          INJECT: ${{ inputs.inject && 'true' || 'false' }}
+          RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          code=0
+          .github/ci/compare.sh "$RUNNER_TEMP/warm" "$RUNNER_TEMP/cold" > "$RUNNER_TEMP/compare.txt" || code=$?
+          cat "$RUNNER_TEMP/compare.txt" | tee -a "$GITHUB_STEP_SUMMARY"
+          [ "$code" != 0 ] || exit 0
+          [ "$code" = 1 ] || { echo "the nightly could not compare: a side has no verdicts"; exit 1; }
+          label=ci:cache-divergence
+          gh label create "$label" -R "$GITHUB_REPOSITORY" --color B60205 \
+            --description "The nightly found a test whose status differs through the build cache and without it" 2> /dev/null || true
+          { echo "The nightly run $RUN ($GITHUB_SHA$([ "$INJECT" = true ] && echo ', self-test with an injected divergence')) found tests whose status differs through the build cache (warm) and without it (cold)."
+            echo "While an issue with this label is open, no CI job reads the cache. Close it when the cause is fixed."
+            echo; echo '```'; cat "$RUNNER_TEMP/compare.txt"; echo '```'; } > "$RUNNER_TEMP/issue.md"
+          open="$(gh issue list -R "$GITHUB_REPOSITORY" --label "$label" --state open --json number --jq '.[0].number // empty')"
+          if [ -n "$open" ]; then gh issue comment "$open" -R "$GITHUB_REPOSITORY" --body-file "$RUNNER_TEMP/issue.md"
+          else gh issue create -R "$GITHUB_REPOSITORY" --label "$label" --title "Nightly: a test's status differs with and without the build cache" --body-file "$RUNNER_TEMP/issue.md"; fi
+          exit 1
 
   ci-green:
     name: ci green
