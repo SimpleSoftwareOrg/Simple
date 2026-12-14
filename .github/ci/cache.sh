@@ -3,8 +3,9 @@
 #   start MODE  starts bazel-remote (pinned release, sha256-checked) on 127.0.0.1:9092 over $RUNNER_TEMP/bcache, the directory
 #               actions/cache restores and saves, bounded to the size of MODE (release, san, fuzz) by bazel-remote's own LRU; writes
 #               .buckconfig.local so that Buck2 runs every action on the runner, looks it up in that cache first and uploads its result
-#               (toolchains//:platforms with [rbe] cache_only, gate/toolchains/platforms.bzl). The worker image reaches it through
-#               --network host (in-image.sh).
+#               (toolchains//:platforms with [rbe] cache_only, gate/toolchains/platforms.bzl), with the pinned worker image
+#               (.github/ci/worker-image/image.id) as [rbe] worker_image_digest: the gate puts it into every action's key, so a result
+#               made in one image is never served in another. The worker image reaches the server through --network host (in-image.sh).
 #   stop        stops the server so that the directory is complete before a save, and prints its size.
 # Only jobs of pushes to main and of the nightly save the directory; every other job only restores it, so what one of them uploads
 # dies with its runner.
@@ -43,9 +44,13 @@ start() {
     waited=$((waited + 1))
   done
   echo "cache: bazel-remote $version ready in $waited s, at most $gigabytes GB"
-  cat > .buckconfig.local << 'EOF'
+  local image
+  image="$(tr -d '[:space:]' < .github/ci/worker-image/image.id)"
+  [[ "$image" =~ ^sha256:[0-9a-f]{64}$ ]] || { echo "cache: no image digest in .github/ci/worker-image/image.id" >&2; exit 1; }
+  cat > .buckconfig.local << EOF
 [rbe]
   cache_only = true
+  worker_image_digest = $image
 
 [buck2]
   digest_algorithms = SHA256

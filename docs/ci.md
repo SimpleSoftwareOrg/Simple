@@ -8,8 +8,9 @@ against `image.id` before docker loads it).
 **Build cache.** Each build job starts bazel-remote (a pinned release, sha256-checked) on `127.0.0.1` over a directory that
 `actions/cache` restores: the newest entry `bcache-v1-<mode>-…` of `main` (`.github/ci/cache.sh`). `cache.sh` writes `.buckconfig.local`:
 the gate's execution platform with `[rbe] cache_only = true` (`gate/toolchains/platforms.bzl`) runs every action on the runner, looks it
-up in that cache first and uploads its result; the gate's C rules allow the uploads (`allow_cache_upload`). A hit has the same action
-digest as the action, so a test result is reused only for the same test binary and inputs; a failed action is never cached. Only the
+up in that cache first and uploads its result; the gate's C rules allow the uploads (`allow_cache_upload`). It also sets the pinned
+worker image as `[rbe] worker_image_digest`, which the gate puts into every action's key. A hit has the same action digest as the
+action, so a test result is reused only for the same test binary, inputs and image; a failed action is never cached. Only the
 `cache` job of a push to `main` (or a manual run) saves an entry, after building and testing the whole tree in its mode, and keeps the
 newest two per mode; every other job only restores, so a pull request cannot write what another run reads. bazel-remote bounds each
 entry (3 GB release, 4 GB san) by its own LRU. A build that fails on a download from the cache is built once more. The repository
