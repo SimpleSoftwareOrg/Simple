@@ -1,0 +1,50 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "textfind",
+    srcs = ["src/textfind.c"],
+    headers = ["textfind.h"],
+    deps = [],
+    exported_deps = [
+        "//lib/base/core:core",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_test(
+    name = "textfind_fold_test",
+    srcs = ["tests/textfind_fold_test.c"],
+    deps = [
+        ":textfind",
+        "//lib/base/core:core",
+    ],
+)
+
+c_test(
+    name = "textfind_all_test",
+    srcs = ["tests/textfind_all_test.c"],
+    deps = [
+        ":textfind",
+        "//lib/base/core:core",
+    ],
+)
+
+c_test(
+    name = "textfind_differential_test",
+    srcs = ["tests/textfind_differential_test.c"],
+    deps = [
+        ":textfind",
+        "//lib/base/core:core",
+        "//systems/money/pos/items:items",
+    ],
+)
+
+c_fuzz(
+    name = "textfind_fuzz",
+    srcs = ["tests/textfind_fuzz.c"],
+    deps = [
+        ":textfind",
+        "//lib/base/core:core",
+        "//systems/money/pos/items:items",
+    ],
+)
