@@ -1,12 +1,18 @@
 #include "systems/outside/shared/outside_status/src/outside_status_glue.h"
 #include "systems/outside/shared/outside_status/src/outside_status_part.h"
 
+static bool icash_live(uint16_t operation) {
+    return operation >= ICASH_OP_ITEMS && operation <= ICASH_OP_GROUP_UPDATE;
+}
+
 void outside_status_status_on_icash_started(outside_status_status *state, const ev_head *head, const icash_started *event) {
+    if (!icash_live(event->operation)) return;
     outside_status_open(&state->adapters[OUTSIDE_STATUS_ICASH], head, event->call);
 }
 
 void outside_status_status_on_icash_ended(outside_status_status *state, const ev_head *head, const icash_ended *event) {
     outside_status_verdict verdict;
+    if (!icash_live(event->operation)) return;
     outside_status_judge_icash(event, &verdict);
     outside_status_close(&state->adapters[OUTSIDE_STATUS_ICASH], head, event->call, &verdict);
 }

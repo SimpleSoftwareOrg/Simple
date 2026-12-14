@@ -35,7 +35,7 @@ static const uint16_t kinds[KIND_COUNT] = {EV_KIND_STARTED, ICASH_STARTED, ICASH
                                            D1_STARTED, D1_ENDED, VIVA_STARTED, VIVA_ENDED};
 
 static uint32_t build_ended(uint16_t kind, const uint8_t *record, unsigned char *payload) {
-    outside_status_bench_result end = {.call = pick_call(record[1]), .operation = (uint16_t)(record[2] % 12u),
+    outside_status_bench_result end = {.call = pick_call(record[1]), .operation = record[2] >= 252u ? UINT16_MAX : (uint16_t)(record[2] % 12u),
                                        .note = record[3] % 5u, .outcome = record[4] < 128 ? (uint8_t)(record[4] % 11u) : record[4], .answer = record[5] % 9u,
                                        .http_status = (record[7] & 4u) != 0 ? 403u : 0u,
                                        .skipped = pick_skipped(record[7])};
@@ -54,6 +54,13 @@ static uint32_t build_fetch(const uint8_t *record, unsigned char *payload) {
     return sizeof status;
 }
 
+static uint32_t build_icash_started(const uint8_t *record, unsigned char *payload) {
+    icash_started started = {.call = pick_call(record[1]), .operation = (uint16_t)(record[2] % 12u)};
+    if (record[2] >= 252u) started.operation = UINT16_MAX;
+    memcpy(payload, &started, sizeof started);
+    return sizeof started;
+}
+
 static uint32_t build(uint16_t kind, const uint8_t *record, unsigned char *payload) {
     uint32_t call = pick_call(record[1]);
     if (kind == EV_KIND_STARTED) {
@@ -63,6 +70,7 @@ static uint32_t build(uint16_t kind, const uint8_t *record, unsigned char *paylo
     }
     if (kind == SYNC_SIGNIN_FETCH_STATUS) return build_fetch(record, payload);
     if (kind == ICASH_ENDED || kind == D1_ENDED || kind == VIVA_ENDED) return build_ended(kind, record, payload);
+    if (kind == ICASH_STARTED) return build_icash_started(record, payload);
     memcpy(payload, &call, sizeof call);
     return kind == ICASH_STARTED ? sizeof(icash_started) : kind == D1_STARTED ? sizeof(d1_started) : sizeof(viva_started);
 }
