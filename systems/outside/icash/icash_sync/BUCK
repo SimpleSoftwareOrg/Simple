@@ -77,6 +77,12 @@ c_test(
 )
 
 c_test(
+    name = "icash_sync_unknown_op_test",
+    srcs = ["tests/icash_sync_unknown_op_test.c"],
+    deps = [":bench", "//lib/rt/evcat:evcat"],
+)
+
+c_test(
     name = "icash_sync_react_test",
     srcs = ["tests/icash_sync_react_test.c"],
     deps = [":bench"],
