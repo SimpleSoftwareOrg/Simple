@@ -52,11 +52,16 @@ static void succeeded(icash_sync_sync *sync, const icash_done *done, bool curren
     else page_ok(sync, done);
 }
 
+static bool relogin(const icash_done *done) {
+    return done->answer == ICASH_ANSWER_LOGGED_IN || done->answer == ICASH_ANSWER_SESSION_LOST;
+}
+
 void icash_sync_backfill_end(icash_sync_sync *sync, const icash_ended *ended, const icash_done *done) {
     uint8_t outcome = icash_sync_outcome_of(ended->outcome);
     bool current = icash_sync_backfill_current(sync);
-    if ((done->flags & ICASH_DONE_LOGIN_ASKED) != 0 && done->answer == ICASH_ANSWER_SESSION_LOST) return;
     if (ended->note == ICASH_NOTE_NOT_CONFIGURED) set_pace(&sync->backfill, ICASH_SYNC_CONFIG_RETRY_S);
+    else if (relogin(done) && (done->flags & ICASH_DONE_LOGIN_ASKED) != 0) return;
+    else if (relogin(done)) failed(sync, outcome, false);
     else if (outcome == OUTCALL_OUTCOME_OK) succeeded(sync, done, current);
     else if (outcome == OUTCALL_OUTCOME_LIMITED) set_pace(&sync->backfill, limited_wait(ended->retry_after_s));
     else failed(sync, outcome, current);

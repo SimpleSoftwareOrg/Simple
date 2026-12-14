@@ -195,13 +195,22 @@ static void t_three_unreadable_answers_drop_the_head_or_end_the_listing(ctest_t 
     CHECK(test, live_untouched());
 }
 
-static void t_a_login_asked_answer_is_no_failure(ctest_t *test) {
+static void t_a_lost_session_never_moves_the_backfill(ctest_t *test) {
     icash_done lost = bench_done(ICASH_ANSWER_SESSION_LOST, ICASH_DONE_LOGIN_ASKED, 0);
     CHECK(test, queued_two() && lines_open(FIRST_ID) && bench_finish(&lost, OUTCALL_OUTCOME_REFUSED));
     CHECK_EQ_U64(test, backfill()->streak, 0);
     CHECK_EQ_U64(test, backfill()->attempts, 0);
     CHECK_EQ_U64(test, backfill()->pace_s, ICASH_SYNC_BACKFILL_PACE_S);
     CHECK_EQ_U64(test, backfill()->queue_len, 2);
+    lost.flags = 0;
+    for (uint32_t turn = 0; turn < ICASH_SYNC_HEAD_ATTEMPTS_MAX; turn++) {
+        CHECK(test, lines_open(FIRST_ID) && bench_finish(&lost, OUTCALL_OUTCOME_REFUSED));
+    }
+    CHECK_EQ_U64(test, backfill()->streak, ICASH_SYNC_HEAD_ATTEMPTS_MAX);
+    CHECK_EQ_U64(test, backfill()->pace_s, 240);
+    CHECK_EQ_U64(test, backfill()->attempts, 0);
+    CHECK_EQ_U64(test, icash_sync_backfill_head(bench_sync()), FIRST_ID);
+    CHECK_EQ_U64(test, backfill()->fetched, 0);
     CHECK(test, live_untouched());
 }
 
@@ -257,7 +266,7 @@ CTEST_SUITE("icash_sync_backfill",
              t_limited_and_not_configured_wait_without_the_live_counts},
             {"three_unreadable_answers_drop_the_head_or_end_the_listing",
              t_three_unreadable_answers_drop_the_head_or_end_the_listing},
-            {"a_login_asked_answer_is_no_failure", t_a_login_asked_answer_is_no_failure},
+            {"a_lost_session_never_moves_the_backfill", t_a_lost_session_never_moves_the_backfill},
             {"a_live_failure_leaves_the_backfill", t_a_live_failure_leaves_the_backfill},
             {"the_tick_counts_the_pace_down_after_a_fresh_tick", t_the_tick_counts_the_pace_down_after_a_fresh_tick},
             {"a_restart_keeps_the_backfill_and_its_open_call", t_a_restart_keeps_the_backfill_and_its_open_call})

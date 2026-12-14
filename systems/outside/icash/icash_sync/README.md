@@ -161,7 +161,9 @@ the counters `listed`, `fetched`, `dropped` and `asked` start again and the list
   or ends the listing on the last page; `OK` of the head's lines pops it and counts `fetched`. `LIMITED` waits its
   `Retry-After` (at most 3,600) or 600; `NOT_CONFIGURED` waits 900; any other failure raises the backfill's own streak
   and waits 60 doubling to 900; an unreadable answer (refused, bad, too large) of the open page or head counts an
-  attempt, and the third ends the listing or drops the head (`dropped`). A `SESSION_LOST` with `LOGIN_ASKED` is no failure.
+  attempt, and the third ends the listing or drops the head (`dropped`). `SESSION_LOST` or `LOGGED_IN` never moves the
+  offset or the queue: with `LOGIN_ASKED` it changes nothing (the call is asked again after the pace), without it the
+  backfill's streak and back-off grow but no attempt is counted (the live relogin count is not touched).
 - The tick lowers the pace like a count; `rt.started` keeps `backfill` whole, so a restart resumes where it stopped (the
   open call ends by its done or give-up as any other).
 - Need: with backfill work, the larger of the pace, the detail pause and, while an event runs, 300 s

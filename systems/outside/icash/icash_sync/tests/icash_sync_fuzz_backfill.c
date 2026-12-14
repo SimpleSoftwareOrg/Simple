@@ -100,22 +100,31 @@ static void fine(icash_sync_backfill *backfill, uint16_t operation, const icash_
     else backfill->offset = plus(backfill->offset, done->rows);
 }
 
+static bool relogin(const icash_done *done) {
+    return done->answer == ICASH_ANSWER_LOGGED_IN || done->answer == ICASH_ANSWER_SESSION_LOST;
+}
+
+static void back_off(icash_sync_backfill *backfill) {
+    backfill->streak = backfill->streak < STREAK_TOP ? (uint8_t)(backfill->streak + 1u) : (uint8_t)STREAK_TOP;
+    pace(backfill, doubling(backfill->streak));
+}
+
 void fuzz_backfill_end(icash_sync_backfill *backfill, const icash_sync_sync *before, const icash_ended *ended) {
     icash_done done;
     uint8_t outcome = ended->outcome > OUTCALL_OUTCOME_LOST ? (uint8_t)OUTCALL_OUTCOME_UNKNOWN : ended->outcome;
     bool current = fuzz_backfill_current(before);
     memcpy(&done, ended->done, sizeof done);
-    if ((done.flags & ICASH_DONE_LOGIN_ASKED) != 0 && done.answer == ICASH_ANSWER_SESSION_LOST) return;
     if (ended->note == ICASH_NOTE_NOT_CONFIGURED) {
         pace(backfill, TOP_S);
+    } else if (relogin(&done)) {
+        if ((done.flags & ICASH_DONE_LOGIN_ASKED) == 0) back_off(backfill);
     } else if (outcome == OUTCALL_OUTCOME_OK) {
         backfill->streak = 0;
         if (current) fine(backfill, before->operation, &done);
     } else if (outcome == OUTCALL_OUTCOME_LIMITED) {
         pace(backfill, limited(ended->retry_after_s));
     } else {
-        backfill->streak = backfill->streak < STREAK_TOP ? (uint8_t)(backfill->streak + 1u) : (uint8_t)STREAK_TOP;
-        pace(backfill, doubling(backfill->streak));
+        back_off(backfill);
         if (current && unreadable(outcome)) attempt(backfill, before->operation);
     }
 }
