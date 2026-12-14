@@ -66,17 +66,6 @@ jobs:
         run: .github/ci/timings-fetch.sh "$RUNNER_TEMP/timings.tsv"
       - name: Gate and pinned Buck2
         run: .github/ci/setup.sh
-      - name: Shards per mode (16, or 32 for a wide change; repository variable CI_SHARDS overrides)
-        id: width
-        env:
-          EVENT: ${{ github.event_name }}
-          BEFORE: ${{ github.event.before }}
-          FIXED: ${{ vars.CI_SHARDS }}
-        run: |
-          if [[ "$FIXED" =~ ^[1-9][0-9]*$ ]]; then shards=$(( FIXED < 32 ? FIXED : 32 )); echo "shards: $shards (CI_SHARDS $FIXED, at most 32)"
-          elif [ "$NIGHTLY" = true ]; then shards=32; echo "shards: 32 (nightly)"
-          else shards="$(.github/ci/width.sh "$(.github/ci/base.sh "$EVENT" "$BEFORE")")"; fi
-          echo "shards=$shards" >> "$GITHUB_OUTPUT"
       - name: Read the cache or not (CI_CACHE, an open issue labelled ci:cache-divergence)
         id: cache
         env:
@@ -87,6 +76,19 @@ jobs:
           if [ -n "$open" ]; then cache=off; echo "the nightly found a divergence (issue $open): no job reads the cache until it is closed"; fi
           echo "cache: $cache"
           echo "cache=$cache" >> "$GITHUB_OUTPUT"
+      - name: Shards per mode (5 for a pull request or merge group that reads the cache, else 16, or 32 for a wide change; repository variable CI_SHARDS overrides)
+        id: width
+        env:
+          EVENT: ${{ github.event_name }}
+          BEFORE: ${{ github.event.before }}
+          FIXED: ${{ vars.CI_SHARDS }}
+          CACHE: ${{ steps.cache.outputs.cache }}
+        run: |
+          if [[ "$FIXED" =~ ^[1-9][0-9]*$ ]]; then shards=$(( FIXED < 32 ? FIXED : 32 )); echo "shards: $shards (CI_SHARDS $FIXED, at most 32)"
+          elif [ "$NIGHTLY" = true ]; then shards=32; echo "shards: 32 (nightly)"
+          elif [ "$CACHE" = on ] && { [ "$EVENT" = pull_request ] || [ "$EVENT" = merge_group ]; }; then shards=5; echo "shards: 5 ($EVENT reads the cache: one leg per pull request test slot)"
+          else shards="$(.github/ci/width.sh "$(.github/ci/base.sh "$EVENT" "$BEFORE")")"; fi
+          echo "shards=$shards" >> "$GITHUB_OUTPUT"
       - name: Plan
         id: plan
         env:
