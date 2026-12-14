@@ -455,6 +455,40 @@ Proposed details:
 SBE, the trading format this is modelled on, carries a block length and schema version in its message header
 and allows fields to be appended. This design is stricter: a layout is never extended in place.
 
+### 6.4 Release rules
+
+A deploy must leave a file that the binary it replaces still opens. That is what rolling back needs. Since F500 an
+older build reads forward (`lib/rt/evlink` README, "Forward reading"):
+
+- It keeps a newer build's systems, catalogs and routes, and writes them on.
+- It skips that build's records, checking their sequence.
+- It refuses only what it cannot place: a kind past the carried count, a record in a system no OPEN listed, or a new
+  route from a kind it knows into a system it knows (`EVLINK_UNSAFE`, unless the route is in the application's
+  `retired` list).
+
+The deploy gate rehearses each new binary on copies of the live file (simple-private `deploy/vm/sandbox.sh`). It probes
+twice:
+
+- once after the new binary opens the file;
+- once more after the new binary has answered the read plan, so calls are written too.
+
+Each time, the live binary then starts on the same copy. If the live binary refuses either copy, the result is
+`oneway=yes`. If the new binary never got ready, the result is `oneway=unknown`. Both block the deploy. The summary also
+gives `ahead=`, the number of records the live binary skipped.
+
+| Change | Steps | Gate |
+|---|---|---|
+| A new kind, subsystem or system (systems at the end), or a new route whose source kind or target system is new | 1 PR, deploys on merge | `oneway=no` |
+| A new version of a fact (a new field, so a new entry replaces an old one) | 2 deploys: readers first (fold v1 and v2, emit v1), then writers (emit v2). A rollback from the writer lands on a reader that folds v2 | `oneway=no` on both |
+| New values in an existing kind (a widened range) | readers first, unless a test at the live commit shows the old fold ignores unknown values | `oneway=no`; the catalog lock's growth (`tools/evlock.py`) shows it for review |
+| Removing a route | declare it in `retired`, so an older build drops its pending records | `oneway=no` |
+| A known kind newly routed into a known system; removing, reordering or renaming a system; renaming an entry | not rollback-safe | blocked: a planned manual deploy |
+| A changed money, books or monthend read answer | the read gate is always strict for these (`gate.py` `STRICT_FAMILIES`) | blocked: avoid it, or plan a deploy with an owner ruling |
+
+`apps/club/app/tests/club_shape_test` catches the rows the gate would block before merge. It also catches a removed
+route that is missing from `retired`. Rows go in the F502 fragment headers (`apps/club/app` README, "Where new rows
+go"), never between existing rows.
+
 ## 7. Buses, ordering and placement
 
 - **Scopes are visibility rules.** A module sees its subsystem bus only. A system-level module sees the
