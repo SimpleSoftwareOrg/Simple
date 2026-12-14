@@ -55,11 +55,17 @@ void evstep_guard_open(evstep_work *work, uint32_t base, const unsigned char *pa
     if (work->engine->check_states) evstep_plan_used(work->plan, &work->guard.used);
 }
 
-static void states_before(evstep_work *work, const unsigned char *owned, uint32_t owned_bytes) {
+static void states_before(evstep_work *work, const evstep_span *span) {
+    const unsigned char *owned = span == NULL ? NULL : span->base + span->offset;
+    uint32_t owned_bytes = span == NULL ? 0 : span->bytes;
     evstep_tally tally = {.owned = owned, .owned_bytes = owned_bytes, .whole = !work->guard.total_known, .kept = 0,
                           .owned_terms = 0, .words = 0, .bytes = 0, .lifted = true,
                           .cache = {work->engine->pages, work->engine->page_count}};
     uint64_t kept;
+    if (work->engine->near != NULL) {
+        evstep_near_before(work, span);
+        return;
+    }
     evstep_states_tally(work->plan, &tally);
     kept = tally.whole ? tally.kept : work->guard.total - tally.owned_terms;
     work->guard.owned = owned;
@@ -71,6 +77,7 @@ static bool states_hold(evstep_work *work) {
     evstep_tally tally = {.owned = work->guard.owned, .owned_bytes = work->guard.owned_bytes, .whole = true,
                           .kept = 0, .owned_terms = 0, .words = 0, .bytes = 0, .lifted = true,
                           .cache = {work->engine->pages, work->engine->page_count}};
+    if (work->engine->near != NULL) return evstep_near_hold(work);
     evstep_states_tally(work->plan, &tally);
     work->guard.total_known = false;
     if (evstep_word_close(tally.kept, tally.bytes) != work->guard.states) return false;
@@ -80,7 +87,7 @@ static bool states_hold(evstep_work *work) {
 }
 
 void evstep_guard_before(evstep_work *work) {
-    states_before(work, NULL, 0);
+    states_before(work, NULL);
     work->guard.steps = region_digest(work, &work->guard.trail, work->turn.first);
     work->guard.plan_changed = false;
     work->guard.plan_known = false;
@@ -103,7 +110,12 @@ ev_refusal evstep_guard_after(evstep_work *work) {
 }
 
 void evstep_guard_fold_before(evstep_work *work, const unsigned char *owned, uint32_t owned_bytes) {
-    states_before(work, owned, owned_bytes);
+    evstep_span span = {.base = owned, .offset = 0, .bytes = owned_bytes};
+    evstep_guard_fold_span(work, &span);
+}
+
+void evstep_guard_fold_span(evstep_work *work, const evstep_span *span) {
+    states_before(work, span);
     work->guard.steps = region_digest(work, &work->guard.trail, work->end);
     if (!work->guard.plan_known) work->guard.plan = evstep_plan_now(work);
     work->guard.unnamed = false;

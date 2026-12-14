@@ -39,6 +39,10 @@ evreplay_rc evreplay_compare(evreplay *replay, const rawfile_record *record);
 evreplay_rc evreplay_fold_stored(evreplay *replay, const rawfile_record *record);
 evreplay_rc evreplay_fold_unrouted(evreplay *replay, const rawfile_record *record);
 evreplay_rc evreplay_refold(evreplay *replay, uint16_t system, uint64_t end);
+evstep_near *evreplay_near(evreplay *replay);
+void evreplay_watch_step(evreplay *replay);
+void evreplay_watch(evreplay *replay);
+bool evreplay_group_holds(evreplay *replay);
 
 evreplay_rc evreplay_fail(evreplay *replay, evreplay_rc result, const rawfile_record *record);
 evreplay_rc evreplay_differ(evreplay *replay, uint64_t offset, uint32_t byte);

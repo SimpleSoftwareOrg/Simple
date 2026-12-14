@@ -47,9 +47,10 @@ typedef struct evreplay_config {
     evstep_blob_fn blobs;
     void *blob_context;
     bool fold_only;
+    bool check_steps;
 } evreplay_config;
 
-enum { EVREPLAY_PAGES = 256, EVREPLAY_PLANNED = 0x504C414E };
+enum { EVREPLAY_PAGES = 256, EVREPLAY_WATCHES = 512, EVREPLAY_PLANNED = 0x504C414E };
 
 typedef struct evreplay_report {
     evreplay_rc result;
@@ -82,10 +83,16 @@ typedef struct evreplay {
     evreplay_report report;
     bool unrouted_step;
     uint8_t unrouted_reserved[7];
+    evstep_near near;
+    evstep_watch watches[EVREPLAY_WATCHES];
     evstep_page pages[EVREPLAY_PAGES];
     evplan plan;
     evwire_report planned_wiring;
     uint32_t planned;
+    bool watched;
+    bool rerun;
+    bool reran;
+    bool stepped;
 } evreplay;
 
 size_t evreplay_memory_bytes(const evreplay_config *config);

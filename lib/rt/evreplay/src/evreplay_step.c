@@ -7,7 +7,7 @@
 static evstep_engine engine_of(evreplay *replay) {
     evstep_engine engine = {&replay->plan,         replay->config.scratch,       replay->config.scratch_bytes,
                             true,                  replay->config.blobs,         replay->config.blob_context,
-                            replay->pages,         EVREPLAY_PAGES};
+                            replay->pages,         EVREPLAY_PAGES,               evreplay_near(replay)};
     return engine;
 }
 
@@ -63,6 +63,7 @@ evreplay_rc evreplay_start(evreplay *replay, const rawfile_record *record) {
         return evreplay_fail(replay, EVREPLAY_CORRUPT, record);
     }
     area.used = (uint32_t)(record->offset - record->group);
+    evreplay_watch_step(replay);
     ran = evstep_run(&engine, &input, &area, &result);
     if (ran != EVSTEP_DONE && ran != EVSTEP_REFUSED) return refused_to_run(replay, record, ran);
     return begin_step(replay, record, ran, &result);

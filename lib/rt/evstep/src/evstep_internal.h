@@ -53,6 +53,12 @@ typedef struct evstep_turn {
     uint16_t counts[EV_MAX_EMITS];
 } evstep_turn;
 
+typedef struct evstep_span {
+    const unsigned char *base;
+    uint32_t offset;
+    uint32_t bytes;
+} evstep_span;
+
 typedef struct evstep_trail {
     uint64_t value;
     uint32_t covered;
@@ -95,6 +101,9 @@ typedef struct evstep_guard {
     bool total_known;
     bool plan_known;
     bool plan_sums;
+    uint32_t near_index;
+    evstep_span near_owned;
+    uint64_t near_span;
 } evstep_guard;
 
 typedef struct evstep_fault {
@@ -185,8 +194,13 @@ void evstep_guard_open(evstep_work *work, uint32_t base, const unsigned char *pa
 void evstep_guard_before(evstep_work *work);
 ev_refusal evstep_guard_after(evstep_work *work);
 void evstep_guard_fold_before(evstep_work *work, const unsigned char *owned, uint32_t owned_bytes);
+void evstep_guard_fold_span(evstep_work *work, const evstep_span *span);
 ev_refusal evstep_guard_fold_after(evstep_work *work);
 void evstep_check_rest(evstep_work *work);
+uint64_t evstep_span_sum(const evstep_near *near, const evstep_watch *watch, const evstep_span *span);
+uint32_t evstep_near_find(const evstep_near *near, const unsigned char *base);
+void evstep_near_before(evstep_work *work, const evstep_span *span);
+bool evstep_near_hold(evstep_work *work);
 void evstep_fold_step(evstep_work *work, const ev_head *head, const unsigned char *payload);
 
 const unsigned char *evstep_blob(const ev_view *view, const unsigned char *hash, uint32_t *bytes);
