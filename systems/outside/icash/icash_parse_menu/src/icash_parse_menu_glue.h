@@ -14,6 +14,7 @@
 
 const icash_parse_menu_menu *icash_parse_menu_read_menu(const ev_view *view);
 const icash_seen_rows *icash_parse_menu_read_seen(const ev_view *view);
+const outside_money_money *icash_parse_menu_read_money(const ev_view *view);
 
 bool icash_parse_menu_emit_put_group(ev_out *out, const pos_group *event);
 bool icash_parse_menu_emit_put_item(ev_out *out, const pos_put_item *event);

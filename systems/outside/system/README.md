@@ -29,7 +29,7 @@ that has state has its own state object sized by `sizeof`.
 ## Reads (all resolve in the strict build)
 
 `icash.sync` reads `icash.sync`, `outside.money`, `outside.venue`; `icash.request` `icash.session`, `outside.money`; `icash.parse_menu`
-`icash.menu` `icash.seen`; `icash.parse_receipts` `icash.receipts`, `icash.tills`; `d1.sync` `d1.sync`, `outside.venue`; `d1.request` `outside.venue`;
+`icash.menu` `icash.seen`, `outside.money`; `icash.parse_receipts` `icash.receipts`, `icash.tills`; `d1.sync` `d1.sync`, `outside.venue`; `d1.request` `outside.venue`;
 `d1.parse` `d1.walk`, `d1.brands`; `viva.sync` `viva.sync`, `outside.money`, `outside.venue`; `viva.request` `viva.config`; `viva.parse`
 `viva.walk`, `viva.config`; `sync.view` `outside.status`, `outside.venue`, `outside.money`; each `outcall.queue` `outcall.calls`.
 

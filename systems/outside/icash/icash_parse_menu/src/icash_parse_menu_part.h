@@ -148,7 +148,7 @@ struct menu_run {
     outcall_result base;
     menu_verdict verdict;
     ev_out *out;
-    const icash_seen_rows *seen;
+    icash_seen_view seen;
     uint32_t from_row;
     uint32_t from_offset;
     uint32_t row_offset;

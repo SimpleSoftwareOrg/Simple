@@ -11,6 +11,7 @@ c_library(
         "//systems/money/pos/catalog:catalog",
         "//systems/outside/foreign:foreign",
         "//systems/outside/icash/catalog:catalog",
+        "//systems/outside/shared/outside_money:outside_money",
     ],
     visibility = ["PUBLIC"],
 )

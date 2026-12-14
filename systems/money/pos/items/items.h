@@ -9,7 +9,7 @@
 #include "lib/rt/evdecl/evdecl.h"
 #include "systems/money/pos/catalog/pos_catalog.h"
 
-enum { ITEMS_GONE_PER_PUT = 6, ITEMS_GONE_PER_PULL = 8 };
+enum { ITEMS_GONE_PER_PUT = POS_GONE_PER_PUT, ITEMS_GONE_PER_PULL = POS_GONE_PER_PULL };
 
 enum { ITEMS_LAST_NONE = 0, ITEMS_LAST_APPLIED = 1, ITEMS_LAST_OUTSIDE = 2 };
 

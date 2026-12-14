@@ -6,7 +6,7 @@
 #include "systems/outside/icash/icash_parse_menu/tests/icash_parse_menu_bench.h"
 
 enum {
-    BENCH_AREA_BYTES = 131072,
+    BENCH_AREA_BYTES = 1048576,
     BENCH_JOURNAL_BYTES = 8388608,
     BENCH_STEP_BYTES = 131072,
     BENCH_BLOB_BYTES = OUTCALL_ANSWER_MAX,
@@ -22,6 +22,7 @@ static _Alignas(8) unsigned char bench_blob_bytes[BENCH_BLOB_BYTES];
 static icash_parse_menu_scratch bench_scratch;
 static icash_parse_menu_state bench_menu_state;
 static icash_seen_state bench_seen_state;
+static outside_money_state bench_money_state;
 static outcall_state bench_queue_state;
 static evtest_kit kit;
 static int opened_mode;
@@ -61,6 +62,10 @@ static const ev_instance queued_instances[] = {
     {.module = &refuser_module},
     {.module = &outcall_module, .state = &bench_queue_state, .state_bytes = sizeof bench_queue_state},
     {.module = &icash_seen_module, .state = &bench_seen_state, .state_bytes = sizeof bench_seen_state},
+};
+
+static const ev_instance bench_shared[] = {
+    {.module = &outside_money_module, .state = &bench_money_state, .state_bytes = sizeof bench_money_state},
 };
 
 static const ev_subsystem plain_subsystem = {.name = "icash", .catalog = &icash_catalog,
@@ -112,7 +117,7 @@ static const evtest_need_config queued_need = {.need = bench_need, .wake_selecto
 
 static bool open_kit(const ev_subsystem *subsystem) {
     evtest_config config = {.system_name = "outside", .subsystem = subsystem, .foreign = &outside_foreign,
-                            .module = "icash.parse_menu", .area = bench_area, .area_bytes = sizeof bench_area,
+                            .shared = bench_shared, .shared_count = 1, .module = "icash.parse_menu", .area = bench_area, .area_bytes = sizeof bench_area,
                             .scratch = &bench_scratch, .scratch_bytes = sizeof bench_scratch,
                             .system_number = BENCH_SYSTEM};
     evtest_kit_config extra = {.journal = bench_journal, .journal_bytes = sizeof bench_journal,

@@ -235,8 +235,7 @@ static bool put_name(menu_run *run, const pos_put_name *put) {
 
 static bool unchanged(const menu_run *run, const pos_put_item *put, const pos_put_name *name) {
     uint32_t listed = run->survey.total_ok != 0 ? run->survey.total : UINT32_MAX;
-    if (run->order.unsorted || !icash_seen_open(run->seen, listed)) return false;
-    return icash_seen_same(run->seen, put, run->item.name_ok ? name : NULL);
+    return !run->order.unsorted && icash_seen_open(&run->seen, listed) && icash_seen_same(&run->seen, put, run->item.name_ok ? name : NULL);
 }
 
 static void plan_row(menu_run *run, uint32_t prev, row_plan *plan) {
@@ -246,7 +245,7 @@ static void plan_row(menu_run *run, uint32_t prev, row_plan *plan) {
     name_put_of(&run->item, &plan->name);
     same = unchanged(run, &plan->put, &plan->name);
     plan->needs[MENU_KIND_PUT_GROUP] = new_groups(&run->order, &run->item, plan->slots);
-    plan->needs[MENU_KIND_PUT_ITEM] = same ? 0 : icash_seen_copies(run->seen, &plan->put);
+    plan->needs[MENU_KIND_PUT_ITEM] = same ? 0 : icash_seen_copies(&run->seen, &plan->put);
     plan->needs[MENU_KIND_PUT_ITEM_NAME] = run->item.name_ok && !same ? 1 : 0;
 }
 
