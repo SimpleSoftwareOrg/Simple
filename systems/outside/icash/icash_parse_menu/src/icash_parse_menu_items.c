@@ -189,26 +189,29 @@ static bool put_groups(menu_run *run, const uint32_t slots[POS_ITEM_GROUPS], uin
     return true;
 }
 
-static void item_put_of(const menu_item_row *row, uint32_t prev, pos_put_item *put_out) {
+typedef struct row_plan {
     pos_put_item put;
-    memset(&put, 0, sizeof put);
-    put.pos_id = row->pos_id;
-    put.prev_pos_id = prev;
-    put.price_cents = icash_parse_menu_clamp(row->price_cents);
-    put.tax_group = row->tax_group;
-    put.unit = row->unit;
-    memcpy(put.groups, row->groups, sizeof put.groups);
-    put.n_groups = (uint8_t)(row->ids < POS_ITEM_GROUPS ? row->ids : POS_ITEM_GROUPS);
-    put.status = row->status;
-    put.forbid = row->forbid;
-    put.flags = (uint8_t)(row->inv_cut ? POS_FLAG_INV_CUT : 0);
-    if (row->ids > POS_ITEM_GROUPS) put.flags |= POS_FLAG_GROUPS_CUT;
-    memcpy(put.inv, row->inv, sizeof put.inv);
-    *put_out = put;
+    pos_put_name name;
+    uint32_t needs[MENU_KINDS];
+    uint32_t slots[POS_ITEM_GROUPS];
+} row_plan;
+
+static void item_put_of(const menu_item_row *row, uint32_t prev, pos_put_item *put) {
+    put->pos_id = row->pos_id;
+    put->prev_pos_id = prev;
+    put->price_cents = icash_parse_menu_clamp(row->price_cents);
+    put->tax_group = row->tax_group;
+    put->unit = row->unit;
+    memcpy(put->groups, row->groups, sizeof put->groups);
+    put->n_groups = (uint8_t)(row->ids < POS_ITEM_GROUPS ? row->ids : POS_ITEM_GROUPS);
+    put->status = row->status;
+    put->forbid = row->forbid;
+    put->flags = (uint8_t)(row->inv_cut ? POS_FLAG_INV_CUT : 0);
+    if (row->ids > POS_ITEM_GROUPS) put->flags |= POS_FLAG_GROUPS_CUT;
+    memcpy(put->inv, row->inv, sizeof put->inv);
 }
 
 static void name_put_of(const menu_item_row *row, pos_put_name *put) {
-    memset(put, 0, sizeof *put);
     put->pos_id = row->pos_id;
     put->flags = row->name_cut ? POS_FLAG_NAME_CUT : 0;
     memcpy(put->name, row->name, sizeof put->name);
@@ -236,16 +239,24 @@ static bool unchanged(const menu_run *run, const pos_put_item *put, const pos_pu
     return icash_seen_same(run->seen, put, run->item.name_ok ? name : NULL);
 }
 
-static bool row_puts(menu_run *run, const uint32_t slots[POS_ITEM_GROUPS], const uint32_t needs[MENU_KINDS],
-                     const pos_put_item *put, const pos_put_name *name) {
-    if (!put_groups(run, slots, needs[MENU_KIND_PUT_GROUP])) return false;
-    run->quiet = needs[MENU_KIND_PUT_ITEM] == 0;
-    if (!put_item(run, put, needs[MENU_KIND_PUT_ITEM]) || !put_name(run, name)) {
-        run->quiet = false;
-        return false;
-    }
+static void plan_row(menu_run *run, uint32_t prev, row_plan *plan) {
+    bool same;
+    memset(plan, 0, sizeof *plan);
+    item_put_of(&run->item, prev, &plan->put);
+    name_put_of(&run->item, &plan->name);
+    same = unchanged(run, &plan->put, &plan->name);
+    plan->needs[MENU_KIND_PUT_GROUP] = new_groups(&run->order, &run->item, plan->slots);
+    plan->needs[MENU_KIND_PUT_ITEM] = same ? 0 : icash_seen_copies(run->seen, &plan->put);
+    plan->needs[MENU_KIND_PUT_ITEM_NAME] = run->item.name_ok && !same ? 1 : 0;
+}
+
+static bool row_puts(menu_run *run, const row_plan *plan) {
+    bool put;
+    if (!put_groups(run, plan->slots, plan->needs[MENU_KIND_PUT_GROUP])) return false;
+    run->quiet = plan->needs[MENU_KIND_PUT_ITEM] == 0;
+    put = put_item(run, &plan->put, plan->needs[MENU_KIND_PUT_ITEM]) && put_name(run, &plan->name);
     run->quiet = false;
-    return true;
+    return put;
 }
 
 static bool item_valid(const menu_item_row *row, bool repeated) {
@@ -254,28 +265,19 @@ static bool item_valid(const menu_item_row *row, bool repeated) {
 
 static uint8_t item_end(menu_run *run, bool repeated) {
     menu_mark mark = icash_parse_menu_mark(&run->order);
-    uint32_t needs[MENU_KINDS] = {0};
-    uint32_t slots[POS_ITEM_GROUPS] = {0};
     uint32_t prev = run->item.pos_id_ok ? icash_parse_menu_note_id(&run->order, run->item.pos_id) : 0;
-    pos_put_item put;
-    pos_put_name name;
-    bool same;
+    row_plan plan;
     if (!item_valid(&run->item, repeated)) {
         run->done.skipped++;
         return MENU_ROW_GO_ON;
     }
-    item_put_of(&run->item, prev, &put);
-    name_put_of(&run->item, &name);
-    same = unchanged(run, &put, &name);
-    needs[MENU_KIND_PUT_GROUP] = new_groups(&run->order, &run->item, slots);
-    needs[MENU_KIND_PUT_ITEM] = same ? 0 : icash_seen_copies(run->seen, &put);
-    needs[MENU_KIND_PUT_ITEM_NAME] = run->item.name_ok && !same ? 1 : 0;
-    if (!icash_parse_menu_room(run, needs)) {
+    plan_row(run, prev, &plan);
+    if (!icash_parse_menu_room(run, plan.needs)) {
         icash_parse_menu_back_to(&run->order, &mark);
         return MENU_ROW_STOP;
     }
     run->done.put++;
-    return row_puts(run, slots, needs, &put, &name) ? MENU_ROW_GO_ON : MENU_ROW_FAIL;
+    return row_puts(run, &plan) ? MENU_ROW_GO_ON : MENU_ROW_FAIL;
 }
 
 static const menu_fields item_fields = {item_keys, KEY_COUNT, false, item_field, item_end};
