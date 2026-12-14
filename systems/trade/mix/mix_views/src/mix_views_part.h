@@ -12,8 +12,8 @@
 enum { MIX_VIEWS_SHAPE_LINE = 1, MIX_VIEWS_KEY_DAY = 1, MIX_VIEWS_KEY_COUNT = 2, MIX_VIEWS_KEY_CENTS = 3, MIX_VIEWS_KEY_NAME = 4 };
 
 typedef struct mix_views_query {
-    int32_t from;
-    int32_t to;
+    int32_t first;
+    int32_t last;
     uint64_t offset;
     uint64_t hour;
     uint32_t category;
@@ -38,7 +38,7 @@ bool mix_views_parse_night(mix_views_run *run);
 void mix_views_scan(mix_views_run *run);
 void mix_views_sort_items(mix_views_run *run);
 void mix_views_pick_receipts(mix_views_run *run);
-bool mix_views_counted(const mix_sales_row *row, int32_t from, int32_t to);
+bool mix_views_counted(const mix_sales_row *row, int32_t first, int32_t last);
 
 void mix_views_fill_receipts(rows *builder, const void *subject);
 void mix_views_fill_products(rows *builder, const void *subject);

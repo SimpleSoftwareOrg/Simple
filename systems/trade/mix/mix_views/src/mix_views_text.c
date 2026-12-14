@@ -16,15 +16,15 @@ static core_str_t bounded(const char *text, size_t capacity) {
 }
 
 void mix_views_put_range(rows *builder, const mix_views_query *query) {
-    if (query->from == query->to) {
+    if (query->first == query->last) {
         rows_literal(builder, "night of ");
-        words_put_date(builder, MIX_VIEWS_KEY_DAY, query->from);
+        words_put_date(builder, MIX_VIEWS_KEY_DAY, query->first);
         return;
     }
     rows_literal(builder, "nights ");
-    words_put_date(builder, MIX_VIEWS_KEY_DAY, query->from);
+    words_put_date(builder, MIX_VIEWS_KEY_DAY, query->first);
     rows_literal(builder, " to ");
-    words_put_date(builder, MIX_VIEWS_KEY_DAY, query->to);
+    words_put_date(builder, MIX_VIEWS_KEY_DAY, query->last);
 }
 
 void mix_views_put_quantity(rows *builder, int64_t quantity_milli) {

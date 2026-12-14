@@ -59,7 +59,8 @@ static bool build(void) {
 
 static bool deliver(uint16_t tool, const char *args) {
     static unsigned char sent[SENT_BYTES];
-    uint32_t length = (uint32_t)strlen(args);
+    uint32_t length = 0;
+    while (length < SENT_BYTES && args[length] != 0) length++;
     call_request request = {.ticket = {.conn = CONN, .person = 9, .tool = tool, .caller = CALL_CALLER_PERSON},
                             .address = {.system = TRADE_NUMBER, .slot = 1}, .args_bytes = length};
     evtest_event event = {.kind = MIX_CALL_ASKED, .len = CALL_REQUEST_BYTES + length, .payload = sent, .time_us = 1000, .stored = true};
@@ -107,7 +108,7 @@ void views_sell(const views_receipt *receipt) {
         const mix_kit_line *given = &receipt->lines[index];
         mix_receipt_line line = {.quantity_milli = given->quantity_milli, .line_cents = given->line_cents, .line_status = 1,
                                  .line_flags = given->flags};
-        line.unit_cents = given->quantity_milli != 0 ? (int32_t)((int64_t)given->line_cents * 1000 / given->quantity_milli) : 0;
+        line.unit_cents = given->quantity_milli != 0 ? given->line_cents * 1000 / given->quantity_milli : 0;
         strncpy(line.inventory, given->inventory, sizeof line.inventory - 1);
         memcpy(payload + sizeof head + index * sizeof line, &line, sizeof line);
         head.total_cents += given->line_cents;

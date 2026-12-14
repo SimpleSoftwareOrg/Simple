@@ -2,8 +2,8 @@
 
 #include "systems/trade/mix/mix_views/src/mix_views_part.h"
 
-bool mix_views_counted(const mix_sales_row *row, int32_t from, int32_t to) {
-    if (row->receipt == 0u || row->night < from || row->night > to) return false;
+bool mix_views_counted(const mix_sales_row *row, int32_t first, int32_t last) {
+    if (row->receipt == 0u || row->night < first || row->night > last) return false;
     return (row->flags & MIX_ROW_LINES) != 0u && row->status == MIX_STATUS_NORMAL;
 }
 
@@ -81,13 +81,13 @@ void mix_views_scan(mix_views_run *run) {
     memset(&run->scratch->totals, 0, sizeof run->scratch->totals);
     for (uint32_t place = 0; place < MIX_SALES_ROWS; place++) {
         const mix_sales_row *row = &run->book->rows[place];
-        if (mix_views_counted(row, run->query.from, run->query.to)) take_row(run, row);
+        if (mix_views_counted(row, run->query.first, run->query.last)) take_row(run, row);
     }
     mix_views_sort_items(run);
 }
 
 static bool picked(const mix_views_query *query, const mix_sales_row *row) {
-    if (row->receipt == 0u || row->night != query->from || (row->flags & (MIX_ROW_LINES | MIX_ROW_MONEY)) == 0u) return false;
+    if (row->receipt == 0u || row->night != query->first || (row->flags & (MIX_ROW_LINES | MIX_ROW_MONEY)) == 0u) return false;
     if (query->reg != 0u && row->reg != query->reg) return false;
     return query->hour_given == 0u || row->hour == query->hour;
 }
