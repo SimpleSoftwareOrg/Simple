@@ -3,7 +3,7 @@ load("@gate//rules:c.bzl", "c_library", "c_test")
 c_library(
     name = "system",
     srcs = ["front_system.c"],
-    headers = ["front_system.h"],
+    headers = ["front_binds_house.h", "front_binds_trade.h", "front_system.h"],
     deps = [
         ":table",
         "//lib/mod/caller:caller",
