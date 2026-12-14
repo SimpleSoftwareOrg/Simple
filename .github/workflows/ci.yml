@@ -603,6 +603,28 @@ jobs:
           retention-days: 90
           if-no-files-found: error
 
+  nightly-steps:
+    if: github.event_name == 'schedule' || inputs.nightly
+    runs-on: ubuntu-24.04
+    concurrency:
+      group: rb-${{ (github.event_name == 'merge_group' || github.event_name == 'push') && 'prod' || 'pr' }}-after-test
+      queue: max
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Standard free runner
+        env:
+          PRIVATE: ${{ github.event.repository.private }}
+        run: .github/ci/guard.sh
+      - name: Gate, pinned Buck2, pinned worker image
+        run: |
+          .github/ci/setup.sh
+          .github/ci/image.sh
+      - name: Step-mode replay of the phase3 small club file (release, no cache; .github/ci/steps.sh)
+        run: .github/ci/in-image.sh .github/ci/steps.sh
+
   nightly-compare:
     needs: test
     if: always() && needs.test.result != 'skipped' && (github.event_name == 'schedule' || inputs.nightly)
