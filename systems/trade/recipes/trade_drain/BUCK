@@ -1,0 +1,63 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "trade_drain",
+    srcs = glob(["src/*.c"]),
+    headers = ["trade_drain.h"] + glob(["src/*.h"]),
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "kit",
+    srcs = ["tests/trade_drain_kit.c"],
+    headers = ["tests/trade_drain_kit.h"],
+    exported_deps = [":trade_drain"],
+)
+
+c_library(
+    name = "model",
+    srcs = [
+        "tests/trade_drain_model_check.c",
+        "tests/trade_drain_model_decode.c",
+        "tests/trade_drain_model_expect.c",
+        "tests/trade_drain_model_valid.c",
+    ],
+    headers = ["tests/trade_drain_model.h"],
+    exported_deps = [":kit"],
+)
+
+c_test(
+    name = "trade_drain_run_test",
+    srcs = ["tests/trade_drain_run_test.c"],
+    deps = [":kit"],
+)
+
+c_test(
+    name = "trade_drain_refuse_test",
+    srcs = ["tests/trade_drain_refuse_test.c"],
+    deps = [":kit"],
+)
+
+c_test(
+    name = "trade_drain_limit_test",
+    srcs = ["tests/trade_drain_limit_test.c"],
+    deps = [":kit"],
+)
+
+c_test(
+    name = "trade_drain_add_test",
+    srcs = ["tests/trade_drain_add_test.c"],
+    deps = [":kit"],
+)
+
+c_test(
+    name = "trade_drain_property_test",
+    srcs = ["tests/trade_drain_property_test.c"],
+    deps = [":model"],
+)
+
+c_fuzz(
+    name = "trade_drain_fuzz",
+    srcs = ["tests/trade_drain_fuzz.c"],
+    deps = [":model"],
+)
