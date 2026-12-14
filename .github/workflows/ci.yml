@@ -73,7 +73,7 @@ jobs:
           BEFORE: ${{ github.event.before }}
           FIXED: ${{ vars.CI_SHARDS }}
         run: |
-          if [[ "$FIXED" =~ ^[1-9][0-9]*$ ]]; then shards="$FIXED"; echo "shards: $FIXED (CI_SHARDS)"
+          if [[ "$FIXED" =~ ^[1-9][0-9]*$ ]]; then shards=$(( FIXED < 32 ? FIXED : 32 )); echo "shards: $shards (CI_SHARDS $FIXED, at most 32)"
           elif [ "$NIGHTLY" = true ]; then shards=32; echo "shards: 32 (nightly)"
           else shards="$(.github/ci/width.sh "$(.github/ci/base.sh "$EVENT" "$BEFORE")")"; fi
           echo "shards=$shards" >> "$GITHUB_OUTPUT"
