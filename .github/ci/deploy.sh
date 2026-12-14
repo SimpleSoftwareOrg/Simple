@@ -10,9 +10,10 @@
 # connection broke; the deploy goes on). 8 is retried for up to RETRY_SECONDS. An ssh that never reached the VM (connect timeout,
 # closed before login: nothing ran there) is tried again after 20, 60 and 120 s, then reported as "deploy: VM unreachable". 9, and
 # any other ssh failure (the deploy may have started), is followed by `status` until the VM's last result changes; it is never sent
-# again. 4 opens or updates an issue `deploy:blocked`, 2/3/5/6, no result and unreachable `deploy:failed`, 7 `deploy:urgent`. A commit older than main's head (a later push deploys that) or than the live one is not
-# deployed. The job log of a public repository is public: only the VM's own lines are printed (the VM composes them from checked
-# numbers and fixed words) and the host is masked.
+# again. 4 opens or updates an issue `deploy:blocked`, 2/3/5/6, no result and unreachable `deploy:failed`, 7 `deploy:urgent`.
+# A commit older than main's head (a later push deploys that) or than the live one is not deployed. The job log of a public
+# repository is public: only the VM's own lines are printed (the VM composes them from checked numbers and fixed words) and the host
+# is masked.
 set -euo pipefail
 dir="$1" commit="$2"
 : "${DEPLOY_KEY:?}" "${DEPLOY_KNOWN_HOSTS:?}" "${DEPLOY_HOST:?}" "${DEPLOY_PORT:?}" "${DEPLOY_USER:?}"
