@@ -6,13 +6,13 @@ recovery (`replay` false), then calls `evlink_begin`, writes the OPEN body of `e
 routed records as link inputs. A verification replay (`evreplay`) feeds it the same records with `replay` true; it
 then builds its routes from the OPEN records alone and checks every RECEIVED record against a model cursor. It does
 no I/O of its own beyond `rawfile_next` on the file it is given, allocates nothing and has no writable data outside
-the `evlink` value. `evlink.h` is section 3.9 of `plan/wave5/runtime.md` with the two additions of the T518b row of section 13 (`EVLINK_DROPPED` and `evlink_dropped_at`).
+the `evlink` value. `evlink.h` is section 3.9 of `plan/wave5/runtime.md` with the two additions of the T518b row of section 13 (`EVLINK_DROPPED` and `evlink_dropped_at`) and those of F500 (`EVLINK_UNSAFE`, the future and ahead fields, `evlink_is_future`, `evlink_ahead_covers` and the two counts).
 
 Source files, by concern: `src/evlink_bytes.c` (little-endian loads, bounds-checked body reader and writer),
 `src/evlink_decl.c` (systems, routes, catalogs and outlets of the build), `src/evlink_body.c` (`evlink_body`),
 `src/evlink_open.c` (OPEN body walk and checks), `src/evlink_identity.c` (names and catalog heads, section 8.5),
 `src/evlink_adopt.c` (taking a checked OPEN), `src/evlink_routes.c` (route tables, `evlink_begin` placement,
-`evlink_routed`), `src/evlink_dropped.c` (the removed-route search of `evlink_begin`, `evlink_dropped_at`), `src/evlink_cursor.c` (`evlink_peek`, `evlink_take`, `evlink_pending`), `src/evlink_model.c`
+`evlink_routed`), `src/evlink_dropped.c` (the removed-route search of `evlink_begin`, `evlink_dropped_at`), `src/evlink_ahead.c` (future systems and ahead catalogs of a newer file), `src/evlink_cursor.c` (`evlink_peek`, `evlink_take`, `evlink_pending`), `src/evlink_model.c`
 (RECEIVED in both modes), `src/evlink_import.c` (IMPORT marks), `src/evlink_links.c` (`evlink_init`,
 `evlink_apply`, `evlink_begin`, accessors, `evlink_prior_outlet`).
 
@@ -75,11 +75,13 @@ In order; nothing changes unless every check passes.
 
 1. Walk: counts within the caps, zero fields zero, scopes strictly rising and below 16, system numbers of routes in
    `1..n` with from ≠ to, no bytes after the last route (`CORRUPT`).
-2. Head: `n` above the build's system count, or below the count an earlier OPEN listed (`SYSTEMS`); start number
-   other than the previous one plus 1 (`CORRUPT`).
-3. Each system: its name is the build's name of that index (`SYSTEMS`); each listed catalog exists in the build,
-   is at least as long, and `evcat_head` of the stored length equals the stored head (`CATALOG`); the position is
-   8-aligned and in `[max(64, import_end), record group]` (`CORRUPT`).
+2. Head: `n` below the count an earlier OPEN listed (`SYSTEMS`); in replay mode also `n` above the build's system
+   count (`SYSTEMS`); start number other than the previous one plus 1 (`CORRUPT`).
+3. Each system the build has: its name is the build's name of that index (`SYSTEMS`); each listed catalog that
+   exists in the build and is not longer than it has `evcat_head` of the stored length equal to the stored head
+   (`CATALOG`); a listed catalog the build lacks, or one longer than the build's, is ahead (below; replay: `CATALOG`);
+   the position is 8-aligned and in `[max(64, import_end), record group]` (`CORRUPT`). Each system past the build's
+   count (recovery only, below): framing only.
 4. Each route: `since` in the same bounds (`CORRUPT`).
 5. Replay only: for every target the model knows, no routed record lies between its model position and the stored
    position (`SKIPPED`).
@@ -106,8 +108,10 @@ In order; nothing changes unless every check passes.
 
 ## A removed route with undelivered records (`EVLINK_DROPPED`)
 
-A route the last OPEN listed and this build lacks (no route of this build has its `from`, `from_kind`, `into` and
-`into_kind`) would, once the build drops it, leave the records of its `from_kind` that its target had not taken
+A route the last OPEN listed and this build lacks is judged by the forward-reading rules first (below): only a route
+this build declares retired comes to this search; any other route between a kind and a system the build knows is
+`EVLINK_UNSAFE`. A retired route (no route of this build has its `from`, `from_kind`, `into` and `into_kind`, and the
+build's `retired` list has that tuple) would, once the build drops it, leave the records of its `from_kind` that its target had not taken
 unrouted: the target's position passes over them and nothing reports it. `evlink_begin` in live mode therefore
 looks first, before it places any route or target. For each such route, in the order the last OPEN lists them, it
 reads the file from the larger of the route's `since` and its target's position (the position already moved past the
@@ -137,6 +141,43 @@ first `evlink_begin`.
 What the operator does when the host refuses with `EVLINK_DROPPED` (`EVHOST_LINKS`, the file untouched): bring the
 route back in the build, so the records are delivered, or deliver and remove in two builds: run a build that still
 has the route until the target has taken everything the route carries (`evlink_pending` 0), then the build without it.
+
+## Forward reading: an older build opens a newer file (F500, ruling CX)
+
+A build that adds a catalog entry, a subsystem or a system writes an OPEN the build before it does not know. Recovery
+mode reads such a file instead of refusing it, so a deploy can be rolled back. Replay mode stays strict: `evreplay`
+of a newer file with an older build is `SYSTEMS` or `CATALOG`, as before.
+
+- FR1, systems past the build's count: framing only (name zero-terminated in 48 bytes, catalogs framed as below,
+  outlets in bounds). The raw system record is kept (at most `EVLINK_FUTURE_BYTES`, 19,456: 16 systems of the
+  largest size fit) and written back in this build's OPEN unchanged, except its link position, which follows the
+  RECEIVED records of that system (`evlink_is_future`, `evlink_future_systems`).
+- FR2, ahead catalogs: a listed catalog this build lacks, or one listing more entries than this build's, is kept as
+  an ahead row (system, scope, count, head; at most `EVLINK_AHEAD_MAX`, 64; one more is `CATALOG`) and written back
+  in place of this build's catalog of that scope, so the newer build finds its own head again
+  (`evlink_ahead_covers`, `evlink_ahead_catalogs`). Framing still holds: scopes strictly rising and below 16, padding
+  zero (`CORRUPT`), at most `EV_MAX_ENTRIES` entries (`CATALOG`). A catalog not longer than the build's keeps the
+  exact head check, so a changed entry is still `CATALOG`. A catalog changed and grown in the same step cannot be told
+  from a grown one by the shorter build; that case is the newer build's lock lint, not this check.
+- FR3, routes the build lacks, judged when the OPEN is adopted:
+  - a route this build has (same tuple), or one this build declares retired: as before (retired: the search above);
+  - a route from a newer kind (a future system, or a kind past the build's catalog) or into a future system: carried,
+    written back unchanged, never delivered by this build (`carried` in the route row);
+  - any other route, between a kind and a system this build knows: `EVLINK_UNSAFE` from `evlink_begin`, before the
+    dropped-route search, and nothing changes. A build removes a route only by listing it in `retired`
+    (`ev_application.retired`, append-only, covered by the lock lint), so a route that is just missing is an error,
+    not a removal.
+- FR4 (in `evhost`): records of a future system, and records of a known system whose kind an ahead row covers, are
+  checked for framing and sequence and then skipped, never folded or run.
+- FR5: this build's OPEN carries every future system, ahead row and carried route forward, so the newer build that
+  comes back finds its declarations, target positions and routes as it wrote them (byte-compared by
+  `an_older_build_carries_the_newer_declarations_forward`).
+- FR6: the start line and `evhost_rc` gain no value; a host that skipped records says so in one more line.
+
+A pending record of a newer route into a known system (a newer kind routed into a system the older build has) is not
+delivered by the older build: the search above finds it and `evlink_begin` is `EVLINK_DROPPED`, so the older build
+refuses (the deploy gate's oneway probe reads that as one-way). Removing the last system of an application looks
+like a newer file to the build without it, so it is carried; F501's CI check catches that before merge.
 
 ## Delivery of one routed record, step by step
 
@@ -188,6 +229,7 @@ exactly one RECEIVED, and that replay is clean with nothing pending.
 - `evlink_init` also refuses a `window_bytes` that is not a multiple of 8, so each target's window stays 8-aligned.
 - A stored position or `since` must be 8-aligned and in `[max(64, import_end), OPEN group]`; outside is `CORRUPT`.
 - An OPEN listing fewer systems than an earlier OPEN is `SYSTEMS` (systems only grow).
+- A record body cannot both list a system this build has under another name and be newer: the name check runs first.
 - The start number must be exactly the previous one plus 1 (`CORRUPT`).
 - Recovery: a RECEIVED whose origin lies before `max(64, import_end)` or ends after the record's group is `CORRUPT`;
   a RECEIVED of a system outside the build is `SYSTEMS`.
@@ -206,7 +248,14 @@ byte, kind, time, length, origin, stored positions), `evlink_crash_test` (exactl
 route, backfill into a new system, imported range, unfinished import), `evlink_dropped_test` (the removed-route
 search: nothing pending, one pending record with route and offset and the file unchanged, records before the position,
 a new route beside a removed one, a gone system, replay mode, several removed routes, a record exactly at `since` and
-at the target's position, before `since`, in the last group, in a torn tail, of another system, 256 routes). Fuzz targets: `evlink_open_fuzz` (OPEN and
+at the target's position, before `since`, in the last group, in a torn tail, of another system, 256 routes; every
+removal is declared retired), `evlink_forward_test` (the older build opens a newer file, carries its declarations,
+the newer build returns and delivers the backlog, `UNSAFE` for a known-kind route and an undeclared removal, declared
+removal with and without pending records and with a rollback, a head change within the build, a renamed system,
+strict replay, future-system framing, identical bytes for the same build). Fuzz targets: `evlink_open_fuzz` (OPEN and
 IMPORT bodies, random and mutated, both modes, round trip of accepted bodies; `EVLINK_DROPPED` from `evlink_begin` is a defined outcome there, though the
 fuzzed OPEN is never in the file, so the search is skipped) and `evlink_model_fuzz` (random
-host runs with at most one injected delivery fault; replay must report it, and only it).
+host runs with at most one injected delivery fault; replay must report it, and only it), `evlink_forward_fuzz` (random
+runs switching between an older and a newer build, after which the newer build delivers everything and replay agrees;
+and newer OPEN bodies, mutated, applied by the older build, whose own OPEN must round trip byte for byte and, when
+unmutated, open in the newer build).

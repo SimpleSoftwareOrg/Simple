@@ -232,6 +232,8 @@ typedef struct ev_application {
     uint16_t system_count;
     const ev_route *routes;
     uint16_t route_count;
+    const ev_route *retired;
+    uint16_t retired_count;
 } ev_application;
 
 extern const ev_entry ev_rt_step_refused_entry;

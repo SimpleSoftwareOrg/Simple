@@ -70,8 +70,12 @@ static evlink_rc apply_damaged(uint32_t bytes, uint64_t group) {
     return evlink_apply(&g_fresh, &record);
 }
 
-static void t_file_with_more_systems_than_build_is_systems(ctest_t *test) {
-    CHECK_EQ_U64(test, reopen_pair_file_with(&solo_application), EVLINK_SYSTEMS);
+static void t_file_with_more_systems_than_build_opens_and_replay_refuses(ctest_t *test) {
+    CHECK_EQ_U64(test, reopen_pair_file_with(&solo_application), EVLINK_OK);
+    CHECK_EQ_U64(test, evlink_future_systems(&g_host.links), 1);
+    CHECK(test, evlink_is_future(&g_host.links, BETA));
+    CHECK(test, !evlink_is_future(&g_host.links, BETA + 1));
+    CHECK_EQ_U64(test, link_kit_replay(&g_host, kit_plan(1, &solo_application)), EVLINK_SYSTEMS);
 }
 
 static void t_file_with_another_system_name_is_systems(ctest_t *test) {
@@ -86,14 +90,21 @@ static void t_catalog_forked_by_new_build_is_catalog(ctest_t *test) {
     CHECK_EQ_U64(test, reopen_pair_file_with(&evlink_pair_forked_application), EVLINK_CATALOG);
 }
 
-static void t_catalog_removed_by_new_build_is_catalog(ctest_t *test) {
-    CHECK_EQ_U64(test, reopen_pair_file_with(&pair_bare_application), EVLINK_CATALOG);
+static void t_catalog_absent_in_build_is_ahead_and_its_route_unsafe(ctest_t *test) {
+    CHECK_EQ_U64(test, reopen_pair_file_with(&pair_bare_application), EVLINK_UNSAFE);
+    CHECK_EQ_U64(test, evlink_ahead_catalogs(&g_host.links), 1);
+    CHECK_EQ_U64(test, link_kit_replay(&g_host, kit_plan(1, &pair_bare_application)), EVLINK_CATALOG);
 }
 
-static void t_catalog_longer_in_file_than_build_is_catalog(ctest_t *test) {
+static void t_catalog_longer_in_file_than_build_is_ahead_and_replay_refuses(ctest_t *test) {
     CHECK(test, link_kit_start());
     CHECK_EQ_U64(test, evlink_kit_open(&g_host, kit_plan(0, &pair_grown_application)), EVLINK_OK);
-    CHECK_EQ_U64(test, evlink_kit_open(&g_host, kit_plan(1, &evlink_pair_application)), EVLINK_CATALOG);
+    CHECK_EQ_U64(test, evlink_kit_open(&g_host, kit_plan(1, &evlink_pair_application)), EVLINK_OK);
+    CHECK_EQ_U64(test, evlink_ahead_catalogs(&g_host.links), 1);
+    CHECK(test, evlink_ahead_covers(&g_host.links, ALPHA, APP_SUBSYSTEM + 2));
+    CHECK(test, !evlink_ahead_covers(&g_host.links, ALPHA, APP_SUBSYSTEM + 3));
+    CHECK(test, !evlink_ahead_covers(&g_host.links, ALPHA, ALPHA_MARK));
+    CHECK_EQ_U64(test, link_kit_replay(&g_host, kit_plan(1, &evlink_pair_application)), EVLINK_CATALOG);
 }
 
 static void t_system_added_by_new_build_opens(ctest_t *test) {
@@ -232,20 +243,26 @@ static void t_catalog_head_or_length_changed_in_body_is_catalog(ctest_t *test) {
     g_damaged[ALPHA_SECOND_CATALOG_AT + 8] ^= 1u;
     CHECK_EQ_U64(test, apply_damaged(bytes, 64), EVLINK_CATALOG);
     memcpy(g_damaged, g_body, bytes);
-    g_damaged[ALPHA_SECOND_CATALOG_AT + 4] = 3;
+    store16(g_damaged + ALPHA_SECOND_CATALOG_AT + 4, 4096);
     CHECK_EQ_U64(test, apply_damaged(bytes, 64), EVLINK_CATALOG);
-    memcpy(g_damaged, g_body, bytes);
+    store16(g_damaged + ALPHA_SECOND_CATALOG_AT + 4, 4095);
+    CHECK_EQ_U64(test, apply_damaged(bytes, 64), EVLINK_OK);
+    CHECK_EQ_U64(test, evlink_ahead_catalogs(&g_fresh), 1);
+    CHECK_EQ_U64(test, pair_body(test), bytes);
     g_damaged[ALPHA_SECOND_CATALOG_AT + 4] = 1;
     CHECK_EQ_U64(test, apply_damaged(bytes, 64), EVLINK_CATALOG);
 }
 
 CTEST_SUITE("evlink_identity",
-            {"file_with_more_systems_than_build_is_systems", t_file_with_more_systems_than_build_is_systems},
+            {"file_with_more_systems_than_build_opens_and_replay_refuses",
+             t_file_with_more_systems_than_build_opens_and_replay_refuses},
             {"file_with_another_system_name_is_systems", t_file_with_another_system_name_is_systems},
             {"catalog_grown_by_new_build_opens", t_catalog_grown_by_new_build_opens},
             {"catalog_forked_by_new_build_is_catalog", t_catalog_forked_by_new_build_is_catalog},
-            {"catalog_removed_by_new_build_is_catalog", t_catalog_removed_by_new_build_is_catalog},
-            {"catalog_longer_in_file_than_build_is_catalog", t_catalog_longer_in_file_than_build_is_catalog},
+            {"catalog_absent_in_build_is_ahead_and_its_route_unsafe",
+             t_catalog_absent_in_build_is_ahead_and_its_route_unsafe},
+            {"catalog_longer_in_file_than_build_is_ahead_and_replay_refuses",
+             t_catalog_longer_in_file_than_build_is_ahead_and_replay_refuses},
             {"system_added_by_new_build_opens", t_system_added_by_new_build_opens},
             {"open_listing_fewer_systems_than_earlier_open_is_systems",
              t_open_listing_fewer_systems_than_earlier_open_is_systems},

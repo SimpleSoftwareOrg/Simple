@@ -582,6 +582,8 @@ typedef struct {
     uint16_t system_count;
     const ev_route *routes;
     uint16_t route_count;
+    const ev_route *retired;
+    uint16_t retired_count;
 } ev_application;
 
 extern const ev_entry ev_rt_step_refused_entry;
@@ -1666,6 +1668,8 @@ state digest is one chained 32-bit value per call, so the frame stays under 512 
 #include "lib/rt/evplan/evplan.h"
 #include "lib/rt/rawfile/rawfile.h"
 
+enum { EVLINK_FUTURE_BYTES = 19456, EVLINK_AHEAD_MAX = 64, EVLINK_HEAD_BYTES = 32 };
+
 typedef enum {
     EVLINK_OK = 0,
     EVLINK_END,
@@ -1679,7 +1683,8 @@ typedef enum {
     EVLINK_SKIPPED,
     EVLINK_MISMATCH,
     EVLINK_IMPORT,
-    EVLINK_DROPPED
+    EVLINK_DROPPED,
+    EVLINK_UNSAFE
 } evlink_rc;
 
 typedef struct {
@@ -1689,6 +1694,7 @@ typedef struct {
     uint16_t into_kind;
     uint64_t since;
     bool known;
+    bool carried;
 } evlink_route;
 
 typedef struct {
@@ -1704,6 +1710,19 @@ typedef struct {
     bool ready;
     bool known;
 } evlink_target;
+
+typedef struct {
+    uint16_t count;
+    uint32_t bytes;
+    unsigned char records[EVLINK_FUTURE_BYTES];
+} evlink_future;
+
+typedef struct {
+    uint16_t system;
+    uint16_t scope;
+    uint32_t count;
+    uint8_t head[EVLINK_HEAD_BYTES];
+} evlink_ahead;
 
 typedef struct {
     const evplan *plan;
@@ -1731,6 +1750,12 @@ typedef struct {
     uint16_t dropped_route;
     bool dropped;
     uint8_t dropped_reserved[5];
+    evlink_future future;
+    evlink_ahead ahead[EVLINK_AHEAD_MAX];
+    uint16_t ahead_count;
+    uint16_t listed;
+    uint16_t build_routes;
+    uint16_t unsafe;
 } evlink;
 
 typedef struct {
@@ -1752,6 +1777,10 @@ uint64_t evlink_import_end(const evlink *links);
 uint64_t evlink_last_step_group(const evlink *links);
 bool evlink_prior_outlet(const evlink *links, uint16_t system, uint16_t kind);
 bool evlink_dropped_at(const evlink *links, uint16_t *route, uint64_t *offset);
+bool evlink_is_future(const evlink *links, uint16_t system);
+bool evlink_ahead_covers(const evlink *links, uint16_t system, uint16_t kind);
+uint16_t evlink_future_systems(const evlink *links);
+uint16_t evlink_ahead_catalogs(const evlink *links);
 
 #endif
 ```
@@ -1892,6 +1921,9 @@ typedef struct {
     uint64_t free_bytes;
     bool saved;
     uint64_t saved_at;
+    uint64_t skipped;
+    uint16_t future_systems;
+    uint16_t ahead_catalogs;
 } evhost_report;
 
 typedef struct {
@@ -5683,6 +5715,7 @@ accepts it). "Opus" marks the stronger model; the reason is given where ruling H
 | T519a (merged) | `lib/rt/evinbox/` | T516 | init; push results, `EVINBOX_FULL` by count and by bytes, nothing changed on a failure; the skip at the end; FIFO order; peek and take; zeroed bytes after take and clear; `evinbox_first` for each combination of an empty or non-empty inbox, a ready or idle link and `inbox_next`, and the alternation over a sequence of takes; fuzz `evinbox_fuzz` over push and take sequences | 3.13 complete | Sonnet |
 | T519b (merged) | `lib/rt/evhost/` | T517b, T518, T519a | the group area zeroed at open and after every commit; with `check_states`, a later step that changes an earlier step's record in the group, resealed or not, makes `evhost_run` `EVHOST_DAMAGED` with nothing of the group written, and without the flag the resealed change is committed (the documented production gap); each `evhost_open` result, `EVHOST_ARG` for a long file name, `EVHOST_LINKS` for an unfinished import, `EVHOST_DAMAGED`; the open sequence of 9.5 step by step, the host open from the OPEN group: a push inside a redelivery's `deliver` returns OK and its step follows `rt.started`, the accessors answer during redelivery, `report.free_bytes` read before the OPEN group, pushed inputs dropped when the open then fails; lock; poison by guard and by mark; group limit; push results, `FULL` by count and below `P`; `LOW_SPACE` below `S` with inputs and with routed records, host still open; the open exempt from the marks; the order of 9.1 (round robin, alternation through `evinbox_first`, every close rule); a routed step stamped with its origin's `time_us`, a driver step and `rt.started` from the wall clock, unknown when unsynced and on overflow; outlets after the second sync with `again` false; redelivery with `again` true, limited to prior and current outlets; `deliver` false; push, run and close inside `deliver`; refold before delivery; refusal limit; accessors after close; start group; `evhost_set_blobs` before open reaches the engine, on an open host does nothing; a route added later starts at the end; backfill into a new system; fixture systems live in `tests/` | 3.10 tested clause by clause | Opus |
 | T518b (merged) | `lib/rt/evlink/` (`evlink.h`, `src/evlink_routes.c`, tests), `lib/rt/evhost/src/evhost_recover.c` (one mapping line), `lib/rt/evhost/tests` | T519b; parallel with T519c (no file in common but `lib/rt/evhost/BUCK` if a test target is added) | `evlink_begin` in live mode, for each route the last OPEN listed and this build lacks, looks for an EVENT of its `from_kind` in its source system at or after the larger of its `since` and its target's position, up to the synced end; if one exists it returns `EVLINK_DROPPED` and keeps the route's index in the last OPEN and the record's offset for `evlink_dropped_at`; the host maps `EVLINK_DROPPED` to `EVHOST_LINKS` (`report.links` `EVLINK_DROPPED`), the file unchanged. Tests: a removed route with nothing pending opens; one pending record gives `EVLINK_DROPPED` with route and offset, and through the host `EVHOST_LINKS` with `simfs_steps` unchanged; a removed route whose records all lie before its target's position opens; a route removed and a new route of the same kinds into another target; a removed route whose source system is gone (`EVHOST_SYSTEMS` first, as today); replay mode unchanged (`EVLINK_ARG` from `evlink_begin`); `evreplay` on such a file unchanged | 6.4 and 3.9 state the rule; the header change below merged | Sonnet |
+| F500 | `lib/rt/evdecl/evdecl.h` (`retired`), `lib/rt/evlink/`, `lib/rt/evhost/` (recover, finish, memory), `lib/drv/rootserve/src/rootserve_open.c`, `apps/demo/exit/variant` | T518b | an older build opens a file a newer build wrote (ruling CX): systems past its count kept raw and written back, catalogs it lacks or that are longer kept as ahead rows, routes from newer kinds or into newer systems carried; records of newer kinds and systems checked for framing and sequence and skipped; replay strict; an unknown route between known kinds and systems `EVLINK_UNSAFE`; a removal only through the build's `retired` list, which takes the T518b path. Tests `evlink_forward_test`, `evhost_forward_test`, `evlink_dropped_test` and `evhost_removed_test` with declared removals; fuzz `evlink_forward_fuzz` | 3.2, 3.9, 3.10 as merged | Opus |
 | T519c (merged) | `lib/rt/evinbox/` (`evinbox.h`, `src`, tests), `lib/rt/evhost/src/evhost_run.c`, `src/evhost_push.c`, `lib/rt/evhost/tests` | T519b; parallel with T518b | `evinbox_sound`: true when the fields are sound (the checks `evinbox_push` makes for `EVINBOX_ARG`) and, when `entries` is above 0, the oldest entry passes `evinbox_peek`'s checks. The host calls it at each system's turn before it reads `evinbox_count`, and in `evhost_push` before `evinbox_push`; false is `EVHOST_DAMAGED` from `evhost_run` (the host closes, nothing taken, the file untouched) and from `evhost_push` (likewise). The merged host already stops on a false `evinbox_peek` with entries waiting; T519c adds the field check that a damaged `entries` or `first` would hide. Tests: each damaged field (`first`, `end` past `cap` or unaligned, `entries` above `max_entries`, `entries` 0 with bytes waiting, a kind of 0, a reserved field, a `len` past `end`) makes `evinbox_sound` false and the host stop with `EVHOST_DAMAGED`; an empty, a full and a wrapped inbox are sound; a reopen after the stop gives `EVHOST_OK`  Also (ruling V3, the review's test gaps): the accessors `evhost_state`, `evhost_selector` and `evhost_next_seq` during redelivery; pushed inputs dropped when the open fails after the start group commits (pinned as the stated limit of 9.3); `doubled` as the check where `effects_twice` only counts; the fuzz target checks delivery (an outlet only after its group is synced, every outlet delivered, none twice without `again`); the README's crash table corrected (the start group's own outlets are redelivered) | 3.13 and 3.10 state the rule; the header change below merged | Sonnet |
 | T519d (merged) | `lib/rt/evhost/` (`evhost.h`, `src/evhost_query.c`, tests, `README.md`) | T519c (it works in the same package; the two cannot run together) | `evhost_space_read` as 3.10 "The space figures": `space_read_is_false_before_open`, `space_read_is_false_after_a_failed_open`, `space_read_is_false_after_close`, `space_read_is_false_after_a_run_that_closes_the_host` (a failing `free_bytes` port at the start of a run: `EVHOST_IO`, then false), `space_read_answers_during_redelivery` (the reading of open step 7), `space_read_answers_inside_deliver`, `space_read_marks_equal_the_section_8_7_figures` (the demo's S 198,832 and P 264,368), `push_is_full_exactly_below_the_push_mark` (free space `P - 1`, `P` and `P + 1`: `FULL`, `OK`, `OK`, and `free_bytes < push_mark` agrees each time), `run_is_low_space_exactly_below_the_step_mark` (likewise at `S - 1`, `S`, `S + 1` with an input ready), `an_idle_run_still_refreshes_the_reading` (nothing ready, space below `P`: `IDLE`, and the reading below `push_mark`; space restored and one run: at or above), `space_read_writes_nothing` (the host's bytes and the file unchanged, `simfs_steps` unchanged), NULL arguments | 3.10 "The space figures" holds; `evhost.h` is the 3.10 block with the two declarations appended; host.md's T546b may start | Sonnet |
 | T520 (merged) | `lib/rt/evreplay/` | T517b, T518 | the group area zeroed before the first step and after each group; same on a clean file; different (offset and byte); orphan, a stored record left over after a step included; each link mismatch; a route removed since the file was written, `SAME` with `report.unrouted` equal to the folded records, with a target handler that emitted records in the old build (all folded, none `ORPHAN`) and one that emitted none, and `unrouted` 0 on a file without removed routes; `evreplay_memory_bytes` equal to `2 × round8(group_bytes + 40) + (systems + 1) × window_bytes` and `EVREPLAY_MEMORY` one byte below; a file whose `group_max` is above `group_bytes` is `ARG`; the query functions answer nothing after a result other than `SAME`; the refold after a refused step ends at the step; stamps going back in time; refused steps replay the same; torn tail reported; the file is never written (`simfs_steps`); a poison mark does not stop it; a step that read a blob replays the same with the same window; imported range folded and not re-run; IMPORT marks out of order; `EVREPLAY_IMPORT`; `fold_only` states, also on an unfinished import; pending | 10.2, 10.3 complete | Opus |
@@ -5910,6 +5943,7 @@ Nothing else in 7.3 or 7.4 changes. `module-name-clash` and the caps are C findi
 
 | Item | Where |
 |---|---|
+| F500: forward reading (ruling CX) | 3.2 `ev_application.retired`; 3.9 the merged `evlink.h` (`EVLINK_UNSAFE`, `carried`, the future and ahead fields, four functions); 3.10 `evhost_report` `skipped`, `future_systems`, `ahead_catalogs`; 13 F500 row; the rules are in `lib/rt/evlink/README.md` "Forward reading" |
 | Ruling S3 (a module name is unique within a system) | 3.5 `EVWIRE_MODULE_CLASH`, the enum values equal the finding numbers; 7.1 finding 16 `module-name-clash`, later findings 17 to 25; 6.2; 6.7 row; 2.1, 3.6, 3.7 `evplan_build`, 3.14, 7.2 numbers; T515a fixtures, T515b numbers; 12.1 "module names", "wiring findings"; 12.2 "module names" |
 | Check scripts: tests of drivers, edge and view libraries had no list | 7.4 test rule (`test_may_use`, the kind's list and the kind's own root); `library-reaches-outside` row; 12.1 "paths"; open question 1 |
 | Check scripts: the tail fold thunk needed a cast | 5.2 fold thunk row and its exact text: `uint32_t fixed = sizeof event;` and a designated initializer, free of warnings under the sealed flags (clang 19, gcc), no cast; the old form failed `-Wmissing-field-initializers`; 12.1 "typed fold" |

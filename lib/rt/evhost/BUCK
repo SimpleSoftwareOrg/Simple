@@ -28,6 +28,7 @@ c_library(
         "tests/kit.c",
         "tests/kit_crash.c",
         "tests/kit_file.c",
+        "tests/pair_after.c",
         "tests/pair_catalog.c",
         "tests/pair_modules.c",
         "tests/pair_systems.c",
@@ -126,6 +127,12 @@ c_test(name = "evhost_wait_test", srcs = ["tests/evhost_wait_test.c"], deps = _D
 c_test(name = "evhost_wait_crash_test", srcs = ["tests/evhost_wait_crash_test.c"], deps = _DEPS)
 
 c_test(name = "evhost_crash_point_test", srcs = ["tests/evhost_crash_point_test.c"], deps = _DEPS)
+
+c_test(
+    name = "evhost_forward_test",
+    srcs = ["tests/evhost_forward_test.c"],
+    deps = _DEPS + ["//lib/rt/evreplay:evreplay"],
+)
 
 c_test(name = "evhost_cut_test", srcs = ["tests/evhost_cut_test.c"], deps = _DEPS + ["//lib/rt/evreplay:evreplay"])
 

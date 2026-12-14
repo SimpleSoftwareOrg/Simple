@@ -31,6 +31,7 @@ static evhost_rc fold_record(evhost *host, uint16_t system, const rawfile_record
     if (record->type != RAWFILE_EVENT && record->type != RAWFILE_RECEIVED) return EVHOST_OK;
     if (record->system != (uint32_t)system + 1u) return EVHOST_OK;
     kind = evplan_kind_of(&host->plan, system, record->head.kind);
+    if (kind == NULL && evlink_ahead_covers(&host->links, system, record->head.kind)) return EVHOST_OK;
     if (kind == NULL || kind->entry == NULL) return EVHOST_CORRUPT;
     if (evcat_layout(kind->entry, record->payload, record->head.len) != EVCAT_VALID) return EVHOST_CORRUPT;
     evstep_fold(&host->plan, system, &head, record->payload);

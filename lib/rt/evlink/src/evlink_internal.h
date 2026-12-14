@@ -26,7 +26,10 @@ enum {
     EVLINK_IMPORT_ENDED = 2,
     EVLINK_FIRST_RECORD = RAWFILE_HEADER_BYTES,
     EVLINK_ALIGN = 8,
-    EVLINK_REFUSAL_ORIGIN_AT = 24
+    EVLINK_REFUSAL_ORIGIN_AT = 24,
+    EVLINK_POSITION_AT = 48,
+    EVLINK_CATALOGS_AT = 56,
+    EVLINK_OUTLETS_AT = 58
 };
 
 typedef struct evlink_reader {
@@ -47,6 +50,7 @@ typedef struct evlink_listed {
     uint16_t catalogs;
     uint16_t outlets;
     uint64_t position;
+    uint32_t record_bytes;
     const unsigned char *name;
     const unsigned char *catalog_bytes;
     const unsigned char *outlet_bytes;
@@ -73,6 +77,7 @@ struct evlink_pass {
     evlink_open_head head;
     uint16_t previous;
     uint16_t route_index;
+    uint16_t ahead;
 };
 
 uint16_t evlink_load16(const unsigned char *bytes);
@@ -104,7 +109,15 @@ void evlink_name_field(const char *name, unsigned char *field);
 uint64_t evlink_floor(const evlink *links);
 
 evlink_rc evlink_check_name(const ev_system *system, const unsigned char *stored);
-evlink_rc evlink_check_catalogs(const ev_system *system, const evlink_listed *listed);
+evlink_rc evlink_check_catalogs(evlink_pass *pass, const ev_system *system, const evlink_listed *listed);
+uint32_t evlink_system_record_bytes(uint16_t catalogs, uint16_t outlets);
+bool evlink_kind_known(const evlink *links, uint16_t system, uint16_t kind);
+bool evlink_retired(const evlink *links, const evlink_route *stored);
+const evlink_ahead *evlink_ahead_find(const evlink *links, uint16_t system, uint16_t scope);
+void evlink_ahead_forget(evlink *links);
+evlink_rc evlink_ahead_adopt(evlink *links, const evlink_listed *listed);
+evlink_rc evlink_future_adopt(evlink *links, const evlink_listed *listed);
+void evlink_put_future(evlink_writer *writer, const evlink *links);
 
 evlink_rc evlink_open_walk(evlink_pass *pass);
 evlink_rc evlink_open_apply(evlink *links, const rawfile_record *record);
@@ -116,7 +129,8 @@ bool evlink_inside_ended_group(const evlink *links, const rawfile_record *record
 void evlink_routes_from_build(evlink *links);
 void evlink_routes_forget(evlink *links);
 bool evlink_build_has(const evlink *links, const evlink_route *stored);
-void evlink_route_match(evlink *links, const evlink_route *stored);
+bool evlink_route_match(evlink *links, const evlink_route *stored);
+evlink_rc evlink_route_keep(evlink *links, const evlink_route *stored);
 evlink_rc evlink_routes_dropped(evlink *links);
 void evlink_dropped_reset(evlink *links);
 evlink_rc evlink_routes_place(evlink *links, uint64_t end);

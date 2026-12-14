@@ -21,7 +21,10 @@ enum {
     WORK_DONE = PAIR_SUBSYSTEM_BASE + 1,
     BACK_ORDER = PAIR_FOREIGN_BASE + 0,
     LOG_MARK = PAIR_SUBSYSTEM_BASE + 0,
-    AUDIT_ORDER = PAIR_FOREIGN_BASE + 0
+    AUDIT_ORDER = PAIR_FOREIGN_BASE + 0,
+    FLAG_RAISED = 2 * EV_SCOPE_KINDS + 0,
+    BACK_FLAG = PAIR_FOREIGN_BASE + 1,
+    AUDIT_FLAG = PAIR_FOREIGN_BASE + 1
 };
 
 enum {
@@ -130,6 +133,7 @@ extern const ev_application pair_demo_application;
 extern const ev_application trio_backfill_application;
 extern const ev_application trio_late_application;
 
+const ev_application *pair_after_application(void);
 desk_tally *pair_front_state(void);
 work_sum *pair_back_state(void);
 audit_seen *pair_audit_state(void);

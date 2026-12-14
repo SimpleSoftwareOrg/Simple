@@ -18,6 +18,9 @@ static const ev_subsystem quiet_subsystems[] = {
 };
 static const ev_system quiet_system = {.name = "audit", .subsystems = quiet_subsystems, .subsystem_count = 1,
                                        .foreign = &audit_foreign_catalog, .step_bytes = PAIR_STEP_BYTES};
+static const ev_route retired_audit_routes[] = {
+    {.from = FRONT, .from_kind = DESK_ORDER, .into = AUDIT, .into_kind = AUDIT_ORDER, .entry = &desk_order_entry},
+};
 static const ev_system *g_systems[3];
 static ev_application g_unrouted;
 static unsigned char g_before[FILE_CAP];
@@ -30,6 +33,8 @@ static const ev_application *unrouted_application(void) {
     g_unrouted = trio_late_application;
     g_unrouted.systems = g_systems;
     g_unrouted.route_count = 2;
+    g_unrouted.retired = retired_audit_routes;
+    g_unrouted.retired_count = 1;
     return &g_unrouted;
 }
 
@@ -95,21 +100,41 @@ static void t_a_removed_route_with_nothing_pending_opens(ctest_t *test) {
     CHECK_EQ_U64(test, evlink_pending(&kit_host.links, AUDIT), 0);
 }
 
-static void t_a_removed_route_whose_source_system_is_gone_is_systems_first(ctest_t *test) {
-    evhost_report report;
+static void t_an_undeclared_removal_is_unsafe_file_unchanged(ctest_t *test) {
     evhost_config config;
-    uint64_t steps;
-    kit_reset();
+    evhost_report report;
+    uint64_t size;
+    order_pending(test);
     CHECK_EQ_I64(test, kit_open_app(&trio_late_application), EVHOST_OK);
-    CHECK_EQ_I64(test, kit_ask(4, ACT_ORDER), EVHOST_OK);
-    CHECK_EQ_I64(test, evhost_run(&kit_host, NULL), EVHOST_OK);
+    CHECK_EQ_I64(test, kit_drain(NULL), EVHOST_IDLE);
     evhost_close(&kit_host);
-    steps = simfs_steps(&kit_fs);
-    config = kit_config(&pair_application);
-    CHECK_EQ_I64(test, kit_open(&config, &report), EVHOST_SYSTEMS);
-    CHECK_EQ_I64(test, report.links, EVLINK_SYSTEMS);
-    CHECK_EQ_U64(test, simfs_steps(&kit_fs), steps);
+    size = file_bytes(g_before);
+    config = kit_config(unrouted_application());
+    g_unrouted.retired_count = 0;
+    CHECK_EQ_I64(test, kit_open(&config, &report), EVHOST_LINKS);
+    CHECK_EQ_I64(test, report.links, EVLINK_UNSAFE);
     CHECK(test, !evhost_is_open(&kit_host));
+    CHECK_EQ_U64(test, file_bytes(g_after), size);
+    CHECK_EQ_I64(test, memcmp(g_before, g_after, (size_t)size), 0);
+}
+
+static void t_a_declared_removal_then_a_rollback_to_the_older_build_opens(ctest_t *test) {
+    evhost_config config;
+    order_pending(test);
+    CHECK_EQ_I64(test, kit_open_app(&trio_late_application), EVHOST_OK);
+    CHECK_EQ_I64(test, kit_drain(NULL), EVHOST_IDLE);
+    evhost_close(&kit_host);
+    config = kit_config(unrouted_application());
+    CHECK_EQ_I64(test, kit_open(&config, NULL), EVHOST_OK);
+    CHECK_EQ_I64(test, kit_ask(5, ACT_ORDER), EVHOST_OK);
+    CHECK_EQ_I64(test, kit_drain(NULL), EVHOST_IDLE);
+    evhost_close(&kit_host);
+    CHECK_EQ_I64(test, kit_open_app(&trio_late_application), EVHOST_OK);
+    CHECK_EQ_I64(test, kit_ask(6, ACT_ORDER), EVHOST_OK);
+    CHECK_EQ_I64(test, kit_drain(NULL), EVHOST_IDLE);
+    CHECK_EQ_U64(test, pair_audit_state()->orders, 2);
+    CHECK_EQ_U64(test, pair_audit_state()->order_sum, 15);
+    CHECK(test, kit_states_match());
 }
 
 CTEST_SUITE("evhost_removed",
@@ -118,5 +143,6 @@ CTEST_SUITE("evhost_removed",
             {"refused_open_writes_no_start_and_the_route_can_return",
              t_refused_open_writes_no_start_and_the_route_can_return},
             {"a_removed_route_with_nothing_pending_opens", t_a_removed_route_with_nothing_pending_opens},
-            {"a_removed_route_whose_source_system_is_gone_is_systems_first",
-             t_a_removed_route_whose_source_system_is_gone_is_systems_first})
+            {"an_undeclared_removal_is_unsafe_file_unchanged", t_an_undeclared_removal_is_unsafe_file_unchanged},
+            {"a_declared_removal_then_a_rollback_to_the_older_build_opens",
+             t_a_declared_removal_then_a_rollback_to_the_older_build_opens})

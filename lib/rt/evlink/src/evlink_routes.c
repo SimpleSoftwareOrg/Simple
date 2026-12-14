@@ -9,15 +9,17 @@ void evlink_routes_from_build(evlink *links) {
     links->route_count = 0;
     for (index = 0; index < EV_MAX_ROUTES; index++) {
         const ev_route *route = evlink_route_decl(links, index);
-        if (route == NULL) return;
+        if (route == NULL) break;
         links->routes[index] = (evlink_route){route->from, route->from_kind, route->into, route->into_kind, UINT64_MAX,
-                                              false};
+                                              false, false};
         links->route_count++;
     }
+    links->build_routes = links->route_count;
 }
 
 void evlink_routes_forget(evlink *links) {
     uint16_t index;
+    links->route_count = links->build_routes;
     for (index = 0; index < links->route_count; index++) {
         links->routes[index].known = false;
         links->routes[index].since = UINT64_MAX;
@@ -31,21 +33,42 @@ static bool same_route(const evlink_route *left, const evlink_route *right) {
 
 bool evlink_build_has(const evlink *links, const evlink_route *stored) {
     uint16_t index;
-    for (index = 0; index < links->route_count && index < EV_MAX_ROUTES; index++) {
+    for (index = 0; index < links->build_routes && index < EV_MAX_ROUTES; index++) {
         if (same_route(&links->routes[index], stored)) return true;
     }
     return false;
 }
 
-void evlink_route_match(evlink *links, const evlink_route *stored) {
+bool evlink_route_match(evlink *links, const evlink_route *stored) {
     uint16_t index;
-    for (index = 0; index < links->route_count; index++) {
+    for (index = 0; index < links->build_routes && index < EV_MAX_ROUTES; index++) {
         evlink_route *route = &links->routes[index];
         if (route->known || !same_route(route, stored)) continue;
         route->since = stored->since;
         route->known = true;
-        return;
+        return true;
     }
+    return false;
+}
+
+static bool newer_source(const evlink *links, const evlink_route *stored) {
+    return evlink_is_future(links, stored->from) || !evlink_kind_known(links, stored->from, stored->from_kind);
+}
+
+evlink_rc evlink_route_keep(evlink *links, const evlink_route *stored) {
+    evlink_route *slot;
+    if (evlink_route_match(links, stored) || evlink_retired(links, stored)) return EVLINK_OK;
+    if (!evlink_is_future(links, stored->into) && !newer_source(links, stored)) {
+        if (links->unsafe < UINT16_MAX) links->unsafe++;
+        return EVLINK_OK;
+    }
+    if (links->route_count >= EV_MAX_ROUTES) return EVLINK_CORRUPT;
+    slot = &links->routes[links->route_count];
+    *slot = *stored;
+    slot->known = true;
+    slot->carried = true;
+    links->route_count++;
+    return EVLINK_OK;
 }
 
 static bool is_backfill(const evlink *links, uint16_t index) {
@@ -103,7 +126,8 @@ static bool route_for(const evlink *links, const rawfile_record *record, uint16_
     uint16_t index;
     for (index = 0; index < links->route_count && index < EV_MAX_ROUTES; index++) {
         const evlink_route *route = &links->routes[index];
-        if (route->from != from || route->from_kind != record->head.kind || route->into != target) continue;
+        if (route->carried || route->from != from || route->from_kind != record->head.kind) continue;
+        if (route->into != target) continue;
         if (route->since > record->offset) continue;
         *kind = route->into_kind;
         return true;

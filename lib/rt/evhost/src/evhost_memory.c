@@ -125,6 +125,7 @@ static bool inboxes_place(evhost *host, unsigned char *bytes, uint64_t *offset) 
         *offset += evhost_round8(host->config.application->systems[system]->inbox_bytes);
         host->next_seq[system] = 1;
     }
+    for (uint16_t system = count; system < EV_MAX_SYSTEMS; system++) host->next_seq[system] = 1;
     return true;
 }
 

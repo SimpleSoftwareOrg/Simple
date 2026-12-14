@@ -83,10 +83,12 @@ static bool open_place(void *context, uint8_t place, const char *path, ports_kfs
     return place >= ROOT_PLACE_DATA && place <= ROOT_PLACE_CREDENTIALS;
 }
 
+const ev_application *fx_serving = &fx_application;
+
 evhost_config fx_template(void) {
     evhost_config config;
     memset(&config, 0, sizeof config);
-    config.application = &fx_application;
+    config.application = fx_serving;
     config.tables = (evplan_tables){room.kinds, TABLE_KINDS, room.refs, TABLE_REFS, room.instances, TABLE_INSTANCES};
     config.memory = (evhost_memory){.bytes = room.memory, .size = sizeof room.memory};
     config.group_bytes = FX_STEP_BYTES;
@@ -161,6 +163,7 @@ static void reset_files(void) {
 }
 
 void root_fx_reset(void) {
+    fx_serving = &fx_application;
     memset(&room, 0, sizeof room);
     memset(&fx_memory, 0, sizeof fx_memory);
     reset_files();
@@ -203,6 +206,7 @@ int32_t fx_run_words(const char *const *words, int32_t count) {
 
 int32_t fx_serve(uint32_t turns) {
     fx_turns_left = turns;
+    hosting.application = fx_serving;
     return fx_run_words(SERVE_WORDS, (int)(sizeof SERVE_WORDS / sizeof SERVE_WORDS[0]));
 }
 

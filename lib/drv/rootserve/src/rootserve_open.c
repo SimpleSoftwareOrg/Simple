@@ -61,6 +61,21 @@ static void say_cut(const root_crew *crew) {
     root_line_say(crew, &line, true);
 }
 
+static void say_newer(const root_crew *crew) {
+    const evhost_report *report = &crew->memory->report;
+    core_buf_t line;
+    if (report->skipped == 0) return;
+    root_line_open(crew, &line);
+    root_line_put(&line, "newer build: ");
+    core_buf_put_u64(&line, report->future_systems);
+    root_line_put(&line, " systems, ");
+    core_buf_put_u64(&line, report->ahead_catalogs);
+    root_line_put(&line, " catalogs ahead, ");
+    core_buf_put_u64(&line, report->skipped);
+    root_line_put(&line, " records skipped");
+    root_line_say(crew, &line, false);
+}
+
 int32_t root_events_open(const root_crew *crew) {
     root_memory *memory = crew->memory;
     evhost_rc result;
@@ -68,5 +83,6 @@ int32_t root_events_open(const root_crew *crew) {
     result = evhost_open(&memory->host, &memory->hosting, &memory->report);
     if (result != EVHOST_OK) return open_failed(crew, result);
     if (memory->report.saved && memory->report.torn_bytes > 0) say_cut(crew);
+    say_newer(crew);
     return ROOT_GOING;
 }

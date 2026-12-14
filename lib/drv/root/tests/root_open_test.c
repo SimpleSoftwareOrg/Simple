@@ -49,6 +49,35 @@ static void t_an_unopened_data_directory_is_named(ctest_t *test) {
     CHECK_EQ_U64(test, fx_lock_acquires, 0);
 }
 
+static bool said(const char *text) {
+    for (uint32_t index = 0; index < fx_line_count(); index++) {
+        if (strstr(fx_line_at(index)->text, text) != NULL) return true;
+    }
+    return false;
+}
+
+static void t_an_older_build_says_what_a_newer_one_left(ctest_t *test) {
+    root_fx_reset();
+    fx_serving = fx_newer_application();
+    CHECK_EQ_I64(test, fx_serve(4), ROOT_EXIT_OK);
+    CHECK_EQ_I64(test, fx_serve(4), ROOT_EXIT_OK);
+    fx_serving = &fx_application;
+    fx_lines_reset();
+    CHECK_EQ_I64(test, fx_serve(4), ROOT_EXIT_OK);
+    CHECK_EQ_U64(test, fx_memory.report.future_systems, 1);
+    CHECK_EQ_U64(test, fx_memory.report.ahead_catalogs, 0);
+    CHECK_EQ_U64(test, fx_memory.report.skipped, 4);
+    CHECK(test, said("demo: newer build: 1 systems, 0 catalogs ahead, 4 records skipped"));
+    fx_lines_reset();
+    CHECK_EQ_I64(test, fx_serve(4), ROOT_EXIT_OK);
+    CHECK(test, said("demo: newer build: 1 systems, 0 catalogs ahead, 4 records skipped"));
+    fx_serving = fx_newer_application();
+    fx_lines_reset();
+    CHECK_EQ_I64(test, fx_serve(4), ROOT_EXIT_OK);
+    CHECK_EQ_U64(test, fx_memory.report.skipped, 0);
+    CHECK(test, !said("newer build:"));
+}
+
 static void t_a_torn_end_is_cut_saved_and_said(ctest_t *test) {
     char expected[160];
     uint64_t whole;
@@ -83,6 +112,7 @@ static void t_an_unsaved_torn_end_does_not_start(ctest_t *test) {
 }
 
 CTEST_SUITE("root_open",
+            {"an_older_build_says_what_a_newer_one_left", t_an_older_build_says_what_a_newer_one_left},
             {"a_poisoned_file_is_a_start_failure", t_a_poisoned_file_is_a_start_failure},
             {"a_held_lock_says_another_server_runs", t_a_held_lock_says_another_server_runs},
             {"the_lock_is_taken_before_the_blob_directory_opens", t_the_lock_is_taken_before_the_blob_directory_opens},
