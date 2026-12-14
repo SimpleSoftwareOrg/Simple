@@ -91,6 +91,8 @@ _Static_assert(MCPSERVE_SYSTEMS_SERVED < 32, "a served system is a bit of a 32-b
 _Static_assert(MCPSERVE_EVERY_SYSTEM == (1u << (MCPSERVE_SYSTEMS_SERVED + 1u)) - 2u, "every served system is one bit");
 
 extern const ev_module mcpserve_module;
+
+uint32_t mcpserve_served_systems(const ev_view *view);
 extern const clockwake_probe mcpserve_clock_probe;
 
 clockwake_need mcpserve_need(const mcpserve_calls *calls, const mcpserve_directory *emails);

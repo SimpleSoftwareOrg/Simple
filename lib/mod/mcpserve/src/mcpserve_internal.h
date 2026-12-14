@@ -70,7 +70,6 @@ bool mcpserve_work_open(mcpserve_work *work, const ev_view *view, const ev_head 
 bool mcpserve_work_fresh(mcpserve_work *work);
 
 bool mcpserve_view_build(mcpwrap_server *server, const endpoints_state *table, uint32_t served);
-uint32_t mcpserve_served_systems(const ev_view *view);
 bool mcpserve_text_of(const endpoints_state *table, endpoints_text span, core_str_t *text);
 uint16_t mcpserve_tool_slot(const mcpserve_work *work);
 uint16_t mcpserve_family_slot(const mcpserve_work *work);
