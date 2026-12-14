@@ -1,6 +1,10 @@
 # CI on GitHub-hosted runners
 
-`.github/workflows/ci.yml` runs on every pull request to `main` (and to `wave5` until it is merged), on every push to `main` and by hand.
+`.github/workflows/ci.yml` runs on every pull request to `main` (and to `wave5` until it is merged), on every merge group of `main`'s
+merge queue, on every push to `main` and by hand. `main` takes changes only through the merge queue (ruleset `main`: pull request,
+`ci green`, merge queue, no force push, no deletion, nobody bypasses): the queue merges a pull request into the newest `main` on a
+temporary branch, runs `ci.yml` there (`merge_group`), and moves `main` to exactly that tested commit when `ci green` passes. Turn on
+auto-merge on a pull request (`gh pr merge --auto --merge`) and it joins the queue once its own `ci green` passes.
 It uses no secret and no farm: plain Buck2, the pinned client of `gate/tools/buck2.version` (downloaded and checked against its
 sha256), runs every action on the runner itself, inside Simple's pinned worker image (`.github/ci/worker-image`, checked layer by layer
 against `image.id` before docker loads it).
