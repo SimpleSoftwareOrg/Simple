@@ -6,6 +6,10 @@
 #               (toolchains//:platforms with [rbe] cache_only, gate/toolchains/platforms.bzl), with the pinned worker image
 #               (.github/ci/worker-image/image.id) as [rbe] worker_image_digest: the gate puts it into every action's key, so a result
 #               made in one image is never served in another. The worker image reaches the server through --network host (in-image.sh).
+#               [buck2_re_client] capabilities = false: Buck2 then reads and writes blobs uncompressed (bytestream blobs/...), not as
+#               compressed-blobs/zstd. The pinned Buck2's zstd stream decoder (compression-codecs 0.4.41, fixed in 0.4.42) fails with
+#               "Operation made no progress ... input being empty" when the stream is slower than the decoder, about 1 large-blob
+#               download in 30 on a busy runner (the clang-19 blob, 223 MB). bazel-remote still stores every blob zstd-compressed.
 #   stop        stops the server so that the directory is complete before a save, and prints its size.
 #   log         prints the server's warnings and errors (at most 20 lines), if any.
 # Only jobs of pushes to main and of the nightly save the directory; every other job only restores it, so what one of them uploads
@@ -62,6 +66,7 @@ start() {
   action_cache_address = grpc://127.0.0.1:9092
   cas_address = grpc://127.0.0.1:9092
   tls = false
+  capabilities = false
 EOF
 }
 
