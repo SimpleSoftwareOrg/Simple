@@ -1,5 +1,5 @@
 #include <stdbool.h>
-#include <string.h>
+#include <stdint.h>
 
 #include "systems/trade/supply/supply_staff/src/supply_staff_part.h"
 
@@ -12,35 +12,39 @@ static uint32_t row_at(const supply_staff_book *book, uint16_t event, uint8_t po
     return SUPPLY_STAFF_ROWS;
 }
 
-void supply_staff_book_on_row_set(supply_staff_book *book, const ev_head *head, const staff_shift_row *event) {
-    uint16_t index = event->position != 0 && event->slot != 0 ? supply_staff_claim(book, event->event) : SUPPLY_STAFF_NOT_FOUND;
-    uint32_t place;
-    (void)head;
-    if (index == SUPPLY_STAFF_NOT_FOUND) {
+static supply_staff_row *newer_row(supply_staff_book *book, const ev_head *head, const uint8_t identity[SUPPLY_STAFF_ID_BYTES],
+                                   const uint8_t place[2]) {
+    uint16_t index = place[0] != 0 && place[1] != 0 ? supply_staff_claim(book, identity) : SUPPLY_STAFF_NOT_FOUND;
+    uint32_t at = index == SUPPLY_STAFF_NOT_FOUND ? SUPPLY_STAFF_ROWS : row_at(book, index, place[0], place[1]);
+    if (index == SUPPLY_STAFF_NOT_FOUND || (at == SUPPLY_STAFF_ROWS && book->row_count >= SUPPLY_STAFF_ROWS)) {
         supply_staff_count(&book->unapplied);
-        return;
+        return NULL;
     }
-    place = row_at(book, index, event->position, event->slot);
-    if (place == SUPPLY_STAFF_ROWS && book->row_count >= SUPPLY_STAFF_ROWS) {
-        supply_staff_count(&book->unapplied);
-        return;
-    }
-    if (place == SUPPLY_STAFF_ROWS) {
-        place = book->row_count;
+    if (at == SUPPLY_STAFF_ROWS) {
+        at = book->row_count;
         book->row_count++;
+        book->rows[at] = (supply_staff_row){.time_us = INT64_MIN, .event = (index + 1u) & UINT16_MAX, .position = place[0],
+                                            .slot = place[1]};
     }
-    book->rows[place] = (supply_staff_row){.event = (index + 1u) & UINT16_MAX, .position = event->position,
-                                           .slot = event->slot, .pay_cents = event->pay_cents};
+    if (head->time_us < book->rows[at].time_us) return NULL;
+    book->rows[at].time_us = head->time_us;
+    return &book->rows[at];
+}
+
+void supply_staff_book_on_row_set(supply_staff_book *book, const ev_head *head, const staff_shift_row *event) {
+    const uint8_t place[2] = {event->position, event->slot};
+    supply_staff_row *row = newer_row(book, head, event->event, place);
+    if (row == NULL) return;
+    row->pay_cents = event->pay_cents;
+    row->dropped = 0;
 }
 
 void supply_staff_book_on_row_dropped(supply_staff_book *book, const ev_head *head, const staff_row_drop *event) {
-    uint16_t index = supply_staff_find(book, event->event);
-    uint32_t place = index == SUPPLY_STAFF_NOT_FOUND ? SUPPLY_STAFF_ROWS : row_at(book, index, event->position, event->slot);
-    (void)head;
-    if (place == SUPPLY_STAFF_ROWS) return;
-    book->row_count--;
-    book->rows[place] = book->rows[book->row_count];
-    memset(&book->rows[book->row_count], 0, sizeof book->rows[0]);
+    const uint8_t place[2] = {event->position, event->slot};
+    supply_staff_row *row = newer_row(book, head, event->event, place);
+    if (row == NULL) return;
+    row->pay_cents = 0;
+    row->dropped = 1;
 }
 
 static void add_pay(supply_staff_pay *pay, int32_t cents) {
@@ -58,7 +62,8 @@ supply_staff_pay supply_staff_pay_on(const supply_staff_book *book, int32_t nigh
     uint32_t count = book->row_count < SUPPLY_STAFF_ROWS ? book->row_count : SUPPLY_STAFF_ROWS;
     uint32_t events = book->event_count < SUPPLY_STAFF_EVENTS ? book->event_count : SUPPLY_STAFF_EVENTS;
     for (uint32_t index = 0; index < count; index++) {
-        if (on_night(book, book->rows[index].event, night)) add_pay(&pay, book->rows[index].pay_cents);
+        const supply_staff_row *row = &book->rows[index];
+        if (row->dropped == 0 && on_night(book, row->event, night)) add_pay(&pay, row->pay_cents);
     }
     for (uint32_t index = 0; index < events; index++) {
         if (book->events[index].removed == 0 && book->events[index].night == night) pay.events++;

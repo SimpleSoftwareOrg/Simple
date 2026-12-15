@@ -34,25 +34,34 @@ uint16_t supply_staff_claim(supply_staff_book *book, const uint8_t identity[SUPP
     return found;
 }
 
-static void place_night(supply_staff_book *book, const uint8_t identity[SUPPLY_STAFF_ID_BYTES], int64_t start_utc) {
+static supply_staff_event *newer_event(supply_staff_book *book, const uint8_t identity[SUPPLY_STAFF_ID_BYTES],
+                                       const ev_head *head) {
     uint16_t index = supply_staff_claim(book, identity);
-    if (index == SUPPLY_STAFF_NOT_FOUND) return;
-    book->events[index].night = eutime_night(start_utc, SUPPLY_STAFF_UTC_OFFSET_S);
-    book->events[index].removed = 0;
+    supply_staff_event *event;
+    if (index == SUPPLY_STAFF_NOT_FOUND) return NULL;
+    event = &book->events[index];
+    if (head->time_us < event->time_us) return NULL;
+    event->time_us = head->time_us;
+    return event;
+}
+
+static void place_night(supply_staff_book *book, const uint8_t identity[SUPPLY_STAFF_ID_BYTES], const ev_head *head,
+                        int64_t start_utc) {
+    supply_staff_event *event = newer_event(book, identity, head);
+    if (event == NULL) return;
+    event->night = eutime_night(start_utc, SUPPLY_STAFF_UTC_OFFSET_S);
+    event->removed = 0;
 }
 
 void supply_staff_book_on_frozen(supply_staff_book *book, const ev_head *head, const staff_frozen *event) {
-    (void)head;
-    place_night(book, event->event, event->start_utc);
+    place_night(book, event->event, head, event->start_utc);
 }
 
 void supply_staff_book_on_event_set(supply_staff_book *book, const ev_head *head, const calendar_event_set *event) {
-    (void)head;
-    place_night(book, event->event_id, event->start_utc);
+    place_night(book, event->event_id, head, event->start_utc);
 }
 
 void supply_staff_book_on_event_removed(supply_staff_book *book, const ev_head *head, const calendar_drop_event *event) {
-    uint16_t index = supply_staff_find(book, event->event_id);
-    (void)head;
-    if (index != SUPPLY_STAFF_NOT_FOUND) book->events[index].removed = 1;
+    supply_staff_event *found = newer_event(book, event->event_id, head);
+    if (found != NULL) found->removed = 1;
 }

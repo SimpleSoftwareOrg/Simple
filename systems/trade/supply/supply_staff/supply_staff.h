@@ -15,16 +15,20 @@ enum {
 
 typedef struct supply_staff_event {
     uint8_t identity[SUPPLY_STAFF_ID_BYTES];
+    int64_t time_us;
     int32_t night;
     uint8_t removed;
     uint8_t reserved[3];
 } supply_staff_event;
 
 typedef struct supply_staff_row {
+    int64_t time_us;
+    int32_t pay_cents;
     uint16_t event;
     uint8_t position;
     uint8_t slot;
-    int32_t pay_cents;
+    uint8_t dropped;
+    uint8_t reserved[7];
 } supply_staff_row;
 
 typedef struct supply_staff_book {
@@ -46,9 +50,9 @@ typedef struct supply_staff_pay {
     uint32_t events;
 } supply_staff_pay;
 
-_Static_assert(sizeof(supply_staff_event) == 24, "a staff event is 24 bytes");
-_Static_assert(sizeof(supply_staff_row) == 8, "a staff row is 8 bytes");
-_Static_assert(sizeof(supply_staff_book) == 90128, "the staff book is 90,128 bytes");
+_Static_assert(sizeof(supply_staff_event) == 32, "a staff event is 32 bytes");
+_Static_assert(sizeof(supply_staff_row) == 24, "a staff row is 24 bytes");
+_Static_assert(sizeof(supply_staff_book) == 229392, "the staff book is 229,392 bytes");
 _Static_assert(SUPPLY_STAFF_EVENTS < SUPPLY_STAFF_NOT_FOUND, "an event index fits below the not-found mark");
 
 extern const ev_module supply_staff_module;

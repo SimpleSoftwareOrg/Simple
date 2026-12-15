@@ -16,6 +16,7 @@ typedef struct staff_kit_shift {
 
 supply_staff_book *staff_kit_book(void);
 void staff_kit_reset(void);
+void staff_kit_time(int64_t time_us);
 void staff_kit_fold(uint16_t kind, const void *payload, uint32_t bytes);
 void staff_kit_event(uint8_t event, int32_t night);
 void staff_kit_frozen(uint8_t event, int32_t night);

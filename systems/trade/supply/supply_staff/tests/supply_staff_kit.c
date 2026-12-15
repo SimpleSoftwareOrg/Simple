@@ -7,6 +7,7 @@
 enum { EVENING_S = 79200 };
 
 static supply_staff_state state;
+static int64_t now;
 
 supply_staff_book *staff_kit_book(void) {
     return &state.book;
@@ -14,11 +15,17 @@ supply_staff_book *staff_kit_book(void) {
 
 void staff_kit_reset(void) {
     memset(&state, 0, sizeof state);
+    now = 1;
+}
+
+void staff_kit_time(int64_t time_us) {
+    now = time_us;
 }
 
 void staff_kit_fold(uint16_t kind, const void *bytes, uint32_t length) {
     const ev_selector *selector = &supply_staff_module.selectors[0];
-    ev_head head = {.len = length, .kind = kind, .seq = 1};
+    ev_head head = {.len = length, .kind = kind, .seq = 1, .time_us = now};
+    now++;
     for (uint32_t index = 0; index < selector->fold_count; index++) {
         if (selector->folds[index].kind == kind && length >= selector->folds[index].least) selector->folds[index].fold(&state, &head, bytes);
     }
