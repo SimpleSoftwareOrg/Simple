@@ -71,6 +71,35 @@ static void do_stored(fuzz_reader *reader) {
     knowhow_kit_stored(&state, article, version, bytes);
 }
 
+static int32_t pick_day(fuzz_reader *reader) {
+    static const int32_t days[] = {0, KNOWHOW_DAY_MIN - 1, KNOWHOW_DAY_MIN, 20800, KNOWHOW_DAY_MAX, KNOWHOW_DAY_MAX + 1, INT32_MIN};
+    uint8_t byte = next_byte(reader);
+    if (byte >= 7u) return (int32_t)next_word(reader);
+    return days[byte];
+}
+
+static void do_readers(fuzz_reader *reader, uint32_t article) {
+    knowhow_readers_set event = {.article = article, .editor = KIT_EDITOR};
+    event.everyone = next_byte(reader) % 3u;
+    event.count = next_byte(reader) % (KNOWHOW_READERS_PEOPLE + 2u);
+    for (uint32_t place = 0; place < event.count && place < KNOWHOW_READERS_PEOPLE; place++) {
+        event.people[place] = next_byte(reader) % 20u;
+    }
+    knowhow_kit_readers(&state, &event);
+}
+
+static void do_mark(fuzz_reader *reader, uint8_t choice) {
+    uint32_t article = pick_id(reader);
+    switch (choice) {
+    case 0: knowhow_kit_link(&state, article, pick_id(reader), next_byte(reader) % 3u); break;
+    case 1: knowhow_kit_checked(&state, article, next_byte(reader) % 40u, pick_day(reader)); break;
+    case 2: knowhow_kit_archived(&state, article, next_byte(reader) % 3u); break;
+    case 3: knowhow_kit_required(&state, article, next_word(reader), next_byte(reader) % 5u); break;
+    case 4: do_readers(reader, article); break;
+    default: knowhow_kit_read(&state, article, next_byte(reader) % 40u, next_byte(reader)); break;
+    }
+}
+
 static void check_texts(void) {
     knowhow_keep_parts parts;
     for (uint32_t index = 0; index < state.book.count; index++) {
@@ -87,10 +116,11 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     fuzz_reader reader = {.data = data, .size = size};
     memset(&state, 0, sizeof state);
     for (uint32_t step = 0; step < STEPS_MAX && reader.place < reader.size; step++) {
-        uint8_t choice = next_byte(&reader) % 8u;
+        uint8_t choice = next_byte(&reader) % 14u;
         if (choice < 5u) do_set(&reader);
         if (choice == 5u || choice == 6u) do_stored(&reader);
         if (choice == 7u) knowhow_kit_started(&state, next_word(&reader));
+        if (choice >= 8u) do_mark(&reader, choice - 8u);
         require(knowhow_kit_sound(&state));
     }
     check_texts();

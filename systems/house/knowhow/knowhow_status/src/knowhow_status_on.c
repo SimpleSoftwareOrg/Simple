@@ -14,6 +14,13 @@ static void put_count(rows *builder, const char *label, uint64_t count) {
     rows_literal(builder, "\n");
 }
 
+static void put_roles(rows *builder, uint64_t count) {
+    rows_begin(builder, KNOWHOW_STATUS_SHAPE_LINE);
+    rows_literal(builder, "Staff role facts received: ");
+    rows_unsigned(builder, KNOWHOW_STATUS_KEY_COUNT, count);
+    rows_literal(builder, " (roles are set with labour set_role)\n");
+}
+
 static uint64_t sum_of(const knowhow_tally_saw *tally, uint32_t first, uint32_t last) {
     uint64_t total = 0;
     for (uint32_t place = first; place <= last && place < KNOWHOW_TALLY_KINDS; place++) total += tally->saw[place];
@@ -24,11 +31,11 @@ static void fill_status(rows *builder, const void *subject) {
     const knowhow_status_subject *status = subject;
     const knowhow_tally_saw *tally = status->tally;
     rows_begin(builder, KNOWHOW_STATUS_SHAPE_LINE);
-    rows_literal(builder, "The know-how base is open: create, update, get, list, search, history and restore.\n");
+    rows_literal(builder, "The know-how base is open: create, update, get, list, search, history, restore, link, check, archive, require and read.\n");
     put_count(builder, "People facts received: ", sum_of(tally, KNOWHOW_TALLY_PEOPLE_ADDED, KNOWHOW_TALLY_PEOPLE_OWNERS_SEEDED));
     put_count(builder, "Calendar facts received: ",
               sum_of(tally, KNOWHOW_TALLY_CALENDAR_EVENT_SET, KNOWHOW_TALLY_CALENDAR_SERIES_REMOVED));
-    put_count(builder, "Staff role facts received: ", tally->saw[KNOWHOW_TALLY_STAFF_CONTRACTS_ROLE_SET]);
+    put_roles(builder, tally->saw[KNOWHOW_TALLY_STAFF_CONTRACTS_ROLE_SET]);
     put_count(builder, "Notification answers received: ",
               sum_of(tally, KNOWHOW_TALLY_NOTIFY_OPENED, KNOWHOW_TALLY_NOTIFY_REJECTED));
     put_count(builder, "Texts stored: ", tally->saw[KNOWHOW_TALLY_BLOB_STORED]);

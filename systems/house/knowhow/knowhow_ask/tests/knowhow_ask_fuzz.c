@@ -9,7 +9,7 @@
 
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size);
 
-enum { CALLS_MOST = 8, FRAGMENTS = 16, RAW_MOST = 512, ARGS_ROOM = 4096 };
+enum { CALLS_MOST = 8, FRAGMENTS = 28, RAW_MOST = 512, ARGS_ROOM = 4096 };
 
 typedef struct fuzz_reader {
     const uint8_t *data;
@@ -21,7 +21,10 @@ static const char *const fragments[FRAGMENTS] = {
     "\"title\":\"Till\"",       "\"body\":\"Count the till.\\n\\tTwice\"", "\"steps\":[\"Open\",\"Close\"]", "\"tags\":[\"bar\",\"Cash\"]",
     "\"category\":255",         "\"access\":\"owners\"",                  "\"access\":\"staff\"",           "\"version\":1",
     "\"version\":2",            "\"offset\":3",                           "\"text\":\"till\"",              "\"tag\":\"cash\"",
-    "\"title\":\"\\u0000\"",    "\"steps\":[\"\"]",                       "\"category\":256",               "\"body\":\"\\u0416\""};
+    "\"title\":\"\\u0000\"",    "\"steps\":[\"\"]",                       "\"category\":256",               "\"body\":\"\\u0416\"",
+    "\"linked\":false",         "\"archived\":false",                    "\"archived\":true",              "\"stale\":true",
+    "\"roles\":[\"bar\",\"door\"]", "\"roles\":[\"cook\"]",                   "\"positions\":[1,32]",           "\"positions\":[]",
+    "\"everyone\":true",          "\"people\":[2,1]",                      "\"people\":[3,9]",             "\"everyone\":false"};
 
 static const uint32_t people[] = {BENCH_OWNER, BENCH_STAFF, BENCH_GONE, BENCH_STRANGER};
 static char arguments[ARGS_ROOM];
@@ -43,11 +46,19 @@ static void put_article(fuzz_reader *reader, size_t *used) {
     *used += (size_t)snprintf(arguments + *used, sizeof arguments - *used, "\"article\":%u", article);
 }
 
+static void put_target(fuzz_reader *reader, size_t *used) {
+    uint8_t pick = next_byte(reader);
+    uint32_t target = article_count == 0u || pick == 0xFFu ? pick : articles[pick % article_count];
+    if ((pick & 0x40u) != 0u) return;
+    *used += (size_t)snprintf(arguments + *used, sizeof arguments - *used, ",\"target\":%u", target);
+}
+
 static void build_arguments(fuzz_reader *reader) {
     uint8_t count = next_byte(reader) % 6u;
     size_t used = 1;
     arguments[0] = '{';
     put_article(reader, &used);
+    put_target(reader, &used);
     for (uint8_t index = 0; index < count; index++) {
         const char *fragment = fragments[next_byte(reader) % FRAGMENTS];
         used += (size_t)snprintf(arguments + used, sizeof arguments - used, ",%s", fragment);
@@ -81,6 +92,7 @@ static void follow_up(fuzz_reader *reader) {
     require(bench_fold_outputs() == EVTEST_OK);
     if (choice == 0u && bench_store(IO_STORED_OK) == EVTEST_OK) require(bench_fold_outputs() == EVTEST_OK);
     if (choice == 1u) bench_at(bench_time_us + KNOWHOW_ASK_WAIT_US + 1);
+    if (choice == 2u) bench_at(bench_time_us + (int64_t)KNOWHOW_ASK_STALE_DAYS * 86400000000);
 }
 
 static void one_call(fuzz_reader *reader) {

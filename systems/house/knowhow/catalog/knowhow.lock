@@ -75,4 +75,9 @@ range field article 1 4294967295
 range field version 1 4294967295
 range field offset 0 60000
 range field bytes 1 60000
-head 17 89fa0129acfe2444252026d345f2a4793e4103dd6792c4336f73cd6ac79edf81
+17 knowhow.readers_set fcfa081623716b51e0e5d57579bb74f21ed3a6d76a189b1beabb4355342587a6
+range field article 1 4294967295
+range field editor 1 4294967295
+range field everyone 0 1
+range field count 0 16
+head 18 f1f3318637ef0db50e1c94dbc41ea90cd918fdaa9b7389c923362c4fcf7bf68c

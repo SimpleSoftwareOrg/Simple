@@ -104,8 +104,8 @@ static void t_the_status_says_open_and_counts_what_arrived(ctest_t *test) {
     CHECK(test, reply(&is_error));
     CHECK(test, !is_error);
     CHECK_EQ_STR(test, rendered,
-                 "The know-how base is open: create, update, get, list, search, history and restore.\n"
-                 "People facts received: 25\nCalendar facts received: 77\nStaff role facts received: 15\n"
+                 "The know-how base is open: create, update, get, list, search, history, restore, link, check, archive, require and read.\n"
+                 "People facts received: 25\nCalendar facts received: 77\nStaff role facts received: 15 (roles are set with labour set_role)\n"
                  "Notification answers received: 3\nTexts stored: 16\n");
 }
 

@@ -29,10 +29,11 @@ enum {
     KNOWHOW_IO_BLOB_PART = KNOWHOW_SCOPE * EV_SCOPE_KINDS + 13,
     KNOWHOW_IO_BLOB_CLOSE = KNOWHOW_SCOPE * EV_SCOPE_KINDS + 14,
     KNOWHOW_IO_BLOB_STORED = KNOWHOW_SCOPE * EV_SCOPE_KINDS + 15,
-    KNOWHOW_VERSION_WANTED = KNOWHOW_SCOPE * EV_SCOPE_KINDS + 16
+    KNOWHOW_VERSION_WANTED = KNOWHOW_SCOPE * EV_SCOPE_KINDS + 16,
+    KNOWHOW_READERS_SET = KNOWHOW_SCOPE * EV_SCOPE_KINDS + 17
 };
 
-enum { KNOWHOW_ENTRY_COUNT = 17, KNOWHOW_OWN_COUNT = 9, KNOWHOW_LIBRARY_COUNT = 4, KNOWHOW_TOOLS = 8 };
+enum { KNOWHOW_ENTRY_COUNT = 18, KNOWHOW_OWN_COUNT = 10, KNOWHOW_LIBRARY_COUNT = 4, KNOWHOW_TOOLS = 13 };
 
 enum {
     KNOWHOW_TOOL_STATUS = 0,
@@ -43,7 +44,12 @@ enum {
     KNOWHOW_TOOL_SEARCH = 5,
     KNOWHOW_TOOL_HISTORY = 6,
     KNOWHOW_TOOL_RESTORE = 7,
-    KNOWHOW_TOOL_COUNT = 8
+    KNOWHOW_TOOL_LINK = 8,
+    KNOWHOW_TOOL_CHECK = 9,
+    KNOWHOW_TOOL_ARCHIVE = 10,
+    KNOWHOW_TOOL_REQUIRE = 11,
+    KNOWHOW_TOOL_READ = 12,
+    KNOWHOW_TOOL_COUNT = 13
 };
 
 enum {
@@ -125,6 +131,17 @@ typedef struct knowhow_required_set {
     uint8_t reserved[3];
 } knowhow_required_set;
 
+enum { KNOWHOW_READERS_PEOPLE = 16 };
+
+typedef struct knowhow_readers_set {
+    uint32_t article;
+    uint32_t editor;
+    uint8_t everyone;
+    uint8_t count;
+    uint8_t reserved[2];
+    uint32_t people[KNOWHOW_READERS_PEOPLE];
+} knowhow_readers_set;
+
 typedef struct knowhow_read {
     uint32_t article;
     uint32_t version;
@@ -150,6 +167,8 @@ _Static_assert(sizeof(knowhow_required_set) == 16, "knowhow_required_set is 16 b
 _Static_assert(sizeof(knowhow_read) == 12, "knowhow_read is 12 bytes");
 _Static_assert(sizeof(knowhow_version_wanted) == 64, "knowhow_version_wanted is 64 bytes");
 _Static_assert(offsetof(knowhow_version_wanted, hash) == 32, "knowhow_version_wanted.hash is at 32");
+_Static_assert(sizeof(knowhow_readers_set) == 76, "knowhow_readers_set is 76 bytes");
+_Static_assert(offsetof(knowhow_readers_set, people) == 12, "knowhow_readers_set.people is at 12");
 
 extern const ev_entry knowhow_article_set_entry;
 extern const ev_entry knowhow_body_stored_entry;
@@ -160,6 +179,7 @@ extern const ev_entry knowhow_archived_entry;
 extern const ev_entry knowhow_required_set_entry;
 extern const ev_entry knowhow_read_entry;
 extern const ev_entry knowhow_version_wanted_entry;
+extern const ev_entry knowhow_readers_set_entry;
 extern const ev_catalog knowhow_catalog;
 
 extern const declare_tool knowhow_rows[KNOWHOW_TOOLS];

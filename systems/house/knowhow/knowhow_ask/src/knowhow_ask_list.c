@@ -4,20 +4,24 @@
 
 #include "systems/house/knowhow/knowhow_ask/src/knowhow_ask_glue.h"
 
-enum { LIST_KEYS = 3, HISTORY_KEYS = 1, NO_CATEGORY = 0xFFFF, ASCII_CASE = 0x20 };
+enum { LIST_KEYS = 5, HISTORY_KEYS = 1, NO_CATEGORY = 0xFFFF, ASCII_CASE = 0x20 };
 
-static const char *const list_keys[LIST_KEYS] = {"category", "tag", "offset"};
+static const char *const list_keys[LIST_KEYS] = {"category", "tag", "stale", "archived", "offset"};
 static const char *const history_keys[HISTORY_KEYS] = {"article"};
 static const args_field category_field = {.name = "category", .wrong = "category must be a number from 0 to 255",
                                           .bad = "category must be a number from 0 to 255", .low = 0, .high = KNOWHOW_CATEGORY_MAX};
 static const args_field tag_field = {.name = "tag", .wrong = "tag must be a string"};
+static const args_field stale_field = {.name = "stale", .wrong = "stale must be true or false"};
+static const args_field archived_field = {.name = "archived", .wrong = "archived must be true or false"};
 
 typedef struct list_subject {
     const knowhow_ask_run *run;
     core_str_t tag;
     uint32_t offset;
+    int32_t today;
     uint16_t category;
-    uint8_t reserved[2];
+    bool stale;
+    bool archived;
 } list_subject;
 
 static unsigned char lower(unsigned char byte) {
@@ -47,12 +51,19 @@ static bool tag_listed(core_str_t tags, core_str_t tag) {
 static bool listed(const list_subject *list, const knowhow_keep_article *article, knowhow_keep_parts *parts) {
     bool has_text = knowhow_keep_text_of(list->run->facts.text, article->article, knowhow_keep_latest(article), parts);
     if (!has_text) memset(parts, 0, sizeof *parts);
-    if (!knowhow_ask_may_see(list->run, article)) return false;
+    if (!knowhow_ask_may_see(list->run, article) || (article->marks.archived != 0u) != list->archived) return false;
+    if (list->stale && !knowhow_ask_stale(article, list->today)) return false;
     if (list->category != NO_CATEGORY && article->category != list->category) return false;
     return list->tag.len == 0u || (has_text && tag_listed(parts->parts[KNOWHOW_PART_TAGS], list->tag));
 }
 
-static void put_article(rows *builder, const knowhow_ask_facts *facts, const knowhow_keep_article *article,
+static void put_flags(rows *builder, const list_subject *list, const knowhow_keep_article *article) {
+    if (knowhow_ask_stale(article, list->today)) rows_literal(builder, " | stale");
+    if (article->marks.archived != 0u) rows_literal(builder, " | archived");
+    if (knowhow_keep_required(article)) rows_literal(builder, " | required reading");
+}
+
+static void put_article(rows *builder, const list_subject *list, const knowhow_keep_article *article,
                         const knowhow_keep_parts *parts) {
     rows_begin(builder, KNOWHOW_ASK_SHAPE_LINE);
     rows_unsigned(builder, KNOWHOW_ASK_KEY_NUMBER, article->article);
@@ -68,14 +79,15 @@ static void put_article(rows *builder, const knowhow_ask_facts *facts, const kno
     rows_literal(builder, " | ");
     knowhow_ask_put_time(builder, article->changed_us);
     rows_literal(builder, " by ");
-    knowhow_ask_put_name(builder, facts->roles, knowhow_keep_latest(article)->editor);
+    knowhow_ask_put_name(builder, list->run->facts.roles, knowhow_keep_latest(article)->editor);
+    put_flags(builder, list, article);
     rows_literal(builder, "\n");
 }
 
 static bool put_listed(rows *builder, const list_subject *list, const knowhow_keep_article *article,
                        const knowhow_keep_parts *parts) {
     rows mark = *builder;
-    put_article(builder, &list->run->facts, article, parts);
+    put_article(builder, list, article, parts);
     if (rows_shown(builder) <= KNOWHOW_ASK_PAGE_BYTES - KNOWHOW_ASK_PAGE_SLACK) return true;
     rows_restore(builder, &mark);
     return false;
@@ -116,11 +128,13 @@ static void read_filters(const knowhow_ask_run *run, list_subject *list) {
     if (list->tag.len > KNOWHOW_ASK_TAG_MAX || !knowhow_ask_text_holds(list->tag, false)) {
         args_fail(run->reader, "tag must be 1 to 64 bytes of UTF-8 text without control characters");
     }
+    (void)args_bool(run->reader, &stale_field, &list->stale);
+    (void)args_bool(run->reader, &archived_field, &list->archived);
     (void)knowhow_ask_offset(run->reader, &list->offset);
 }
 
 void knowhow_ask_list(const knowhow_ask_run *run) {
-    list_subject list = {.run = run, .category = NO_CATEGORY};
+    list_subject list = {.run = run, .category = NO_CATEGORY, .today = knowhow_ask_today(run->head->time_us)};
     rows_reply reply = {.fill = fill_list, .subject = &list};
     if (knowhow_ask_allowed(run, HOUSE_KNOWHOW_LIST)) {
         knowhow_ask_known(run, list_keys, LIST_KEYS);

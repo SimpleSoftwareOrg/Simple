@@ -4,10 +4,6 @@
 
 #include "systems/house/knowhow/knowhow_keep/src/knowhow_keep_glue.h"
 
-static void unapplied(knowhow_book *state) {
-    if (state->unapplied < UINT32_MAX) state->unapplied++;
-}
-
 static knowhow_keep_article *slot_for(knowhow_book *state, uint32_t article) {
     uint32_t count = knowhow_keep_count(state);
     for (uint32_t index = 0; index < count; index++) {
@@ -43,12 +39,12 @@ static void push_version(const knowhow_book *state, knowhow_keep_article *articl
 void knowhow_keep_book_on_article_set(knowhow_book *state, const ev_head *head, const knowhow_article_set *event, ev_bytes tail) {
     knowhow_keep_article *article = NULL;
     if (!knowhow_keep_accepts(event, tail.len) || (tail.bytes == NULL && tail.len != 0u)) {
-        unapplied(state);
+        knowhow_keep_book_unapplied(state);
         return;
     }
     article = slot_for(state, event->article);
     if (article == NULL || (article->article != 0u && event->version <= article->latest)) {
-        unapplied(state);
+        knowhow_keep_book_unapplied(state);
         return;
     }
     if (article->article == 0u) open_article(state, article, head, event);
@@ -77,7 +73,7 @@ void knowhow_keep_book_on_body_stored(knowhow_book *state, const ev_head *head, 
     knowhow_keep_version *version = waiting_version(state, event->article, event->version);
     (void)head;
     if (version == NULL || version->stored != KNOWHOW_KEEP_WAITING || knowhow_keep_total(version->sizes) != event->bytes) {
-        unapplied(state);
+        knowhow_keep_book_unapplied(state);
         return;
     }
     memcpy(version->hash, event->hash, sizeof version->hash);

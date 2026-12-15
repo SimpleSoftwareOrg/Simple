@@ -35,16 +35,8 @@ static bool owners_hold(const people_owners_seeded *event, const uint8_t *length
     return sum == tail.len;
 }
 
-void house_roles_book_on_owners_seeded(house_roles_book *state, const ev_head *head, const people_owners_seeded *event,
-                                       ev_bytes tail) {
-    uint8_t lengths[HOUSE_ROLES_OWNERS];
+static void replace_owners(house_roles_book *state, const people_owners_seeded *event, const uint8_t *lengths, ev_bytes tail) {
     uint32_t place = 0;
-    (void)head;
-    owner_lengths(event, lengths);
-    if (!owners_hold(event, lengths, tail)) {
-        if (state->unapplied < UINT32_MAX) state->unapplied++;
-        return;
-    }
     memset(&state->owners[0][0], 0, sizeof state->owners);
     memset(state->owner_bytes, 0, sizeof state->owner_bytes);
     state->owner_count = event->count;
@@ -53,4 +45,18 @@ void house_roles_book_on_owners_seeded(house_roles_book *state, const ev_head *h
         memcpy(state->owners[index], tail.bytes + place, lengths[index]);
         place += lengths[index];
     }
+}
+
+void house_roles_book_on_owners_seeded(house_roles_book *state, const ev_head *head, const people_owners_seeded *event,
+                                       ev_bytes tail) {
+    uint8_t lengths[HOUSE_ROLES_OWNERS];
+    owner_lengths(event, lengths);
+    if (!owners_hold(event, lengths, tail)) {
+        if (state->unapplied < UINT32_MAX) state->unapplied++;
+        return;
+    }
+    if (state->owners_held != 0u && head->time_us < state->owners_us) return;
+    state->owners_held = 1;
+    state->owners_us = head->time_us;
+    replace_owners(state, event, lengths, tail);
 }
