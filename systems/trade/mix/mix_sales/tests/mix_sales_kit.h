@@ -27,6 +27,7 @@ void kit_lines(const mix_kit_receipt *receipt);
 void kit_lines_raw(const mix_put_receipt_lines *head, uint32_t bytes);
 void kit_money(uint32_t receipt, int32_t night, int32_t cash_cents, int32_t tip_cents);
 void kit_item(const char *inventory, uint32_t pos_id, uint32_t group);
+void kit_item_groups(const char *inventory, uint32_t pos_id, uint8_t count, const uint32_t *groups);
 void kit_item_name(uint32_t pos_id, const char *name);
 void kit_category(uint32_t group, const char *name);
 int64_t kit_utc(int32_t night, int32_t hour);

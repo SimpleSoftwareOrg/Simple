@@ -81,12 +81,12 @@ static void t_the_menu_holds_512_items_and_32_categories(ctest_t *test) {
 
 static void t_the_limits_are_pinned(ctest_t *test) {
     CHECK_EQ_U64(test, MIX_SALES_ITEMS, 512);
-    CHECK_EQ_U64(test, MIX_SALES_CATEGORIES, 32);
+    CHECK_EQ_U64(test, MIX_SALES_CATEGORIES, 64);
     CHECK_EQ_U64(test, MIX_SALES_ROWS, 16384);
     CHECK_EQ_U64(test, MIX_SALES_INDEX, 32768);
     CHECK_EQ_U64(test, MIX_SALES_LINES, 65536);
     CHECK_EQ_U64(test, MIX_SALES_NIGHTS, 1024);
-    CHECK_EQ_U64(test, sizeof(mix_sales_state), 2842536);
+    CHECK_EQ_U64(test, sizeof(mix_sales_state), 3372840);
     CHECK_EQ_U64(test, mix_sales_module.state_bytes, sizeof(mix_sales_state));
 }
 

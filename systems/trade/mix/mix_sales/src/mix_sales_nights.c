@@ -31,9 +31,9 @@ const mix_sales_night *mix_sales_night_of(const mix_sales_book *book, int32_t ni
 
 uint8_t mix_sales_category_slot(const mix_sales_book *book, uint32_t item) {
     const mix_sales_item *found = mix_sales_item_at(book, item);
-    if (found == NULL || found->category == 0) return MIX_SALES_NO_CATEGORY;
+    if (found == NULL || found->groups[0] == 0) return MIX_SALES_NO_CATEGORY;
     for (uint8_t index = 0; index < book->category_count && index < MIX_SALES_CATEGORIES; index++) {
-        if (book->categories[index].group == found->category) return index;
+        if (book->categories[index].group == found->groups[0]) return index;
     }
     return MIX_SALES_NO_CATEGORY;
 }

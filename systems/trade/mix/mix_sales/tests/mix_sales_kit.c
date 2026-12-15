@@ -54,7 +54,12 @@ void kit_money(uint32_t receipt, int32_t night, int32_t cash_cents, int32_t tip_
 }
 
 void kit_item(const char *inventory, uint32_t pos_id, uint32_t group) {
-    pos_put_item event = {.pos_id = pos_id, .price_cents = 450, .groups = {group}, .n_groups = group != 0 ? 1 : 0, .status = 1};
+    kit_item_groups(inventory, pos_id, group != 0 ? 1 : 0, &group);
+}
+
+void kit_item_groups(const char *inventory, uint32_t pos_id, uint8_t count, const uint32_t *groups) {
+    pos_put_item event = {.pos_id = pos_id, .price_cents = 450, .n_groups = count, .status = 1};
+    memcpy(event.groups, groups, count * sizeof groups[0]);
     full_text(event.inv, inventory, sizeof event.inv);
     kit_fold(TRADE_FOREIGN_POS_PUT_ITEM, &event, sizeof event);
 }

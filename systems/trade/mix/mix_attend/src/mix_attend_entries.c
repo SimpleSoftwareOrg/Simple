@@ -46,7 +46,10 @@ static bool listed(const mix_attend_book *entries, uint32_t pos_id) {
 
 static bool is_entry(const mix_attend_run *run, const mix_sales_item *item) {
     if (item->pos_id != 0u && listed(run->entries, item->pos_id)) return true;
-    return in_entry_category(run->book, item->category);
+    for (uint32_t place = 0; place < MIX_SALES_GROUPS; place++) {
+        if (in_entry_category(run->book, item->groups[place])) return true;
+    }
+    return false;
 }
 
 void mix_attend_mark(mix_attend_run *run) {
