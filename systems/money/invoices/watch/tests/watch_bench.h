@@ -41,6 +41,8 @@ bool watch_bench_open(void);
 clockwake_need watch_bench_need(int64_t time_us);
 uint16_t watch_bench_bound_kind(uint16_t bind);
 void watch_bench_time(int64_t time_us);
+uint16_t watch_bench_lift_count(void);
+evtest_rc watch_bench_lift(uint16_t index, int64_t time_us);
 evtest_rc watch_bench_start(int64_t time_us);
 evtest_kit *bench_kit(void);
 void watch_bench_refusing(bool value);

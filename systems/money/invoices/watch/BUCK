@@ -74,6 +74,8 @@ c_test(name = "watch_module_test", srcs = ["tests/watch_module_test.c"], deps = 
 
 c_test(name = "watch_wake_test", srcs = ["tests/watch_wake_test.c"], deps = [":bench"])
 
+c_test(name = "watch_lift_test", srcs = ["tests/watch_lift_test.c"], deps = [":bench"])
+
 c_library(
     name = "model",
     srcs = [
