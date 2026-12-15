@@ -19,8 +19,9 @@ static uint16_t open_status(const upload_asked *event) {
 
 static bool open_room(const cases_gate_run *run, uint8_t parts) {
     const cases_media_desk *desk = run->facts.desk;
-    uint32_t waiting = CASES_MEDIA_UPLOADS - cases_media_uploads_left(desk);
-    return cases_media_room(run->facts.media, waiting + 1u, cases_media_parts_waiting(desk) + parts);
+    int64_t now_us = run->head->time_us;
+    uint32_t waiting = CASES_MEDIA_UPLOADS - cases_media_uploads_left(desk, now_us);
+    return cases_media_room(run->facts.media, waiting + 1u, cases_media_parts_waiting(desk, now_us) + parts);
 }
 
 static void about(cases_gate_run *run, uint32_t owner, uint8_t owner_kind) {
@@ -34,8 +35,9 @@ static cases_gate_verdict open_verdict(const cases_gate_run *run, const upload_a
     verdict = (cases_gate_verdict){CASES_GATE_NONE, cases_gate_case_why(run, event->case_id)};
     if (verdict.why != CASES_WHY_ALLOWED) return verdict;
     if (!open_room(run, parts_of(event->bytes))) return (cases_gate_verdict){CASES_GATE_NO_ROOM, CASES_WHY_FULL};
-    if (cases_media_uploads_left(run->facts.desk) == 0u) return later;
-    return cases_media_uploads_of(run->facts.desk, run->caller.person) < CASES_MEDIA_PERSON_UPLOADS ? verdict : later;
+    if (cases_media_uploads_left(run->facts.desk, run->head->time_us) == 0u) return later;
+    if (cases_media_uploads_of(run->facts.desk, run->caller.person, run->head->time_us) >= CASES_MEDIA_PERSON_UPLOADS) return later;
+    return verdict;
 }
 
 void cases_gate_open(cases_gate_run *run, const upload_asked *event) {
@@ -57,10 +59,15 @@ void cases_gate_open(cases_gate_run *run, const upload_asked *event) {
     (void)cases_gate_emit_upload_answer(run->out, &run->answer);
 }
 
+static uint8_t done_why(const cases_gate_run *run, const cases_media_upload *open) {
+    if (open == NULL) return CASES_WHY_NO_FILE;
+    if (open->person != run->caller.person) return CASES_WHY_NO_ACCESS;
+    return cases_media_upload_ended(open, run->head->time_us) ? CASES_WHY_NO_FILE : cases_gate_case_why(run, open->owner);
+}
+
 void cases_gate_done(cases_gate_run *run, const upload_asked *event) {
     const cases_media_upload *open = cases_media_upload_of(run->facts.desk, event->number);
-    cases_gate_verdict verdict = {CASES_GATE_NONE, CASES_WHY_NO_FILE};
-    if (open != NULL) verdict.why = open->person == run->caller.person ? cases_gate_case_why(run, open->owner) : CASES_WHY_NO_ACCESS;
+    cases_gate_verdict verdict = {CASES_GATE_NONE, done_why(run, open)};
     if (open != NULL) about(run, open->owner, open->owner_kind);
     if (verdict.why != CASES_WHY_ALLOWED) {
         cases_gate_finish(run, verdict);
@@ -89,7 +96,7 @@ void cases_gate_get(cases_gate_run *run, const upload_asked *event) {
     const cases_media_part *parts = item == NULL ? NULL : cases_media_parts(run->facts.media, item);
     cases_gate_verdict verdict = {CASES_GATE_NONE, cases_gate_item_why(run, item)};
     if (item != NULL) about(run, item->owner, item->owner_kind);
-    if (verdict.why == CASES_WHY_ALLOWED && cases_media_permits_left(run->facts.desk) == 0u) verdict = later;
+    if (verdict.why == CASES_WHY_ALLOWED && cases_media_permits_left(run->facts.desk, run->head->time_us) == 0u) verdict = later;
     if (verdict.why == CASES_WHY_ALLOWED && parts != NULL) {
         serve(run, item, parts);
         return;

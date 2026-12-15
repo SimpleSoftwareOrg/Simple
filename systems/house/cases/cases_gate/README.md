@@ -12,7 +12,7 @@ Decides who may read or add an uploaded file of the case files (house system 6, 
 | `cases.access_set`, `cases.erased`, `people.removed`, `people.owners_seeded` | `cases.rights_changed`, only while a permit is out |
 | `cases.rights_changed` | `upload.revoked` for every permit whose person may no longer read the file |
 | `people.email_set` | `upload.revoked` for every permit of that person, whatever the new email may do: the permit was given to the old one |
-| `cases.erased` of a case with files | `upload.sweep` |
+| `cases.erased` of a case with files, and every refused `upload.finished` | `upload.sweep` |
 
 ## Rules
 
@@ -28,6 +28,10 @@ Decides who may read or add an uploaded file of the case files (house system 6, 
   minutes later.
 - An image is at most 8 MiB, a video 64 MiB; the checked type must fit what was announced. Four open uploads a person, 16 in all,
   32 permits. Past them the answer is 503, with a full book 507.
+- An upload ends one hour after its opening and a permit after 15 minutes, by the events' own times, whatever the handler reports.
+  A finish for an ended upload is refused like a missing file and records no file.
+- The sweep after a refused finish is for a file that was already stored and whose last item was erased while this upload was
+  finishing: the sweep of the erase passes over it, and the upload did not add it, so nothing else would remove it before the next start.
 - Events of an earlier start are ignored.
 
 | Status | When |
@@ -44,6 +48,8 @@ What a request adds to the event log, without the commit records of its steps (`
 | a file viewed, any number of ranges under one permit | 4 | 440 for a 3 MiB photo, 2,392 for a 64 MiB video |
 | a file uploaded | 9 | 1,048 for a 3 MiB photo, 4,952 for a 64 MiB video |
 | a refused request | 3 | 272 |
+
+A refused `upload.finished` adds one `upload.sweep` to that.
 
 The route for exports answers 404 until the case export exists.
 

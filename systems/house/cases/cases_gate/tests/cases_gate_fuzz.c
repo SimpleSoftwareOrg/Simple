@@ -7,15 +7,20 @@
 #include "systems/house/cases/cases_gate/tests/cases_gate_bench.h"
 #include "systems/house/foreign/house_foreign.h"
 
+static const int64_t permit_us = (int64_t)CASES_MEDIA_PERMIT_MS * 1000;
+static const int64_t hour_us = (int64_t)CASES_MEDIA_UPLOAD_MS * 1000;
+
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size);
 
-enum { STEP_BYTES = 6, STEPS_MAX = 16, CASES = 2, PEOPLE = 5, ITEMS = 64, ACTS = 8, NOT_FOUND = 404, LATER = 503 };
+enum { STEP_BYTES = 6, STEPS_MAX = 16, CASES = 2, PEOPLE = 5, ITEMS = 64, ACTS = 9, NOT_FOUND = 404, LATER = 503 };
 
 typedef struct gate_model {
     uint32_t media[ITEMS];
     uint32_t place[ITEMS];
     uint32_t count;
     uint32_t last;
+    int64_t now_us;
+    int64_t opened_us;
     bool erased[CASES];
     bool active[PEOPLE];
     bool owner;
@@ -74,6 +79,7 @@ static void open_upload(const uint8_t *bytes) {
     if (!gate_output(CASES_UPLOAD_OPENED, &opened, sizeof opened)) return;
     require(may(place, bytes[1] % PEOPLE) && opened.upload != 0u);
     model.last = opened.upload;
+    model.opened_us = model.now_us;
 }
 
 static void store(const uint8_t *bytes) {
@@ -81,6 +87,7 @@ static void store(const uint8_t *bytes) {
     gate_store(model.last, 5, UPLOAD_TYPE_JPEG, bytes[3] % 4u == 0u ? bytes[4] : UPLOAD_PUT_OK);
     require(gate_count(CASES_UPLOAD_ANSWER) == 1u);
     if (!gate_output(CASES_MEDIA_SET, &item, sizeof item)) return;
+    require(model.now_us - model.opened_us < hour_us);
     require(model.count < ITEMS && may(item.owner - GATE_CASE, item.editor));
     model.media[model.count] = item.media;
     model.place[model.count] = item.owner - GATE_CASE;
@@ -121,6 +128,11 @@ static void erase(const uint8_t *bytes) {
     gate_erase(GATE_CASE + bytes[2] % CASES);
 }
 
+static void wait(const uint8_t *bytes) {
+    model.now_us += (int64_t)bytes[1] * (permit_us / 64);
+    gate_at(model.now_us);
+}
+
 static void step(const uint8_t *bytes) {
     switch (bytes[0] % ACTS) {
     case 0: open_upload(bytes); break;
@@ -129,6 +141,7 @@ static void step(const uint8_t *bytes) {
     case 3: change_people(bytes); break;
     case 4: erase(bytes); break;
     case 5: ask_anything(bytes); break;
+    case 6: wait(bytes); break;
     default: get(bytes); break;
     }
     permits_hold();
@@ -138,6 +151,7 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     require(gate_reset());
     memset(&model, 0, sizeof model);
     model.owner = true;
+    model.now_us = gate_time_us;
     model.active[GATE_OWNER] = model.active[GATE_STAFF] = model.active[GATE_VIEWER] = true;
     model.level[0][GATE_STAFF] = CASES_LEVEL_CONTRIBUTE;
     model.level[0][GATE_VIEWER] = CASES_LEVEL_VIEW;

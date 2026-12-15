@@ -62,6 +62,7 @@ static const ev_emit cases_gate_upload_finished_emits[] = {
     {.kind = CASES_MEDIA_SET, .most = 1, .entry = &cases_media_set_entry},
     {.kind = CASES_MEDIA_SEEN, .most = 1, .entry = &cases_media_seen_entry},
     {.kind = CASES_UPLOAD_ANSWER, .most = 1, .entry = &upload_answer_entry},
+    {.kind = CASES_UPLOAD_SWEEP, .most = 1, .entry = &upload_sweep_entry},
 };
 
 static const ev_emit cases_gate_access_set_emits[] = {

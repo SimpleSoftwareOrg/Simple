@@ -26,7 +26,7 @@ static log_cost cost_of(ctest_t *test, uint64_t bytes, uint8_t kind, uint8_t typ
     cost.view = gate_log_bytes();
     gate_sent(conn, bytes);
     cost.view += gate_log_bytes();
-    CHECK_EQ_U64(test, cases_media_permits_left(gate_desk()), CASES_MEDIA_PERMITS);
+    CHECK_EQ_U64(test, cases_media_permits_left(gate_desk(), gate_time_us), CASES_MEDIA_PERMITS);
     return cost;
 }
 

@@ -1,5 +1,9 @@
+#include <string.h>
+
 #include "ctest/ctest.h"
 #include "systems/house/cases/cases_gate/tests/cases_gate_bench.h"
+
+static const int64_t hour_us = (int64_t)CASES_MEDIA_UPLOAD_MS * 1000;
 
 typedef struct open_row {
     uint32_t case_id;
@@ -139,6 +143,81 @@ static void t_an_event_of_another_start_is_ignored(ctest_t *test) {
     CHECK_EQ_U64(test, gate_count(CASES_MEDIA_SET), 0);
 }
 
+static void move_clock(int64_t late_us) {
+    gate_at(gate_time_us + late_us);
+}
+
+static void t_an_upload_an_hour_old_gives_its_place_back(ctest_t *test) {
+    CHECK(test, gate_reset());
+    for (uint32_t index = 0; index < 4; index++) CHECK(test, gate_upload(GATE_STAFF, 5) != 0u);
+    move_clock(hour_us - 1);
+    CHECK_EQ_U64(test, gate_upload(GATE_STAFF, 5), 0);
+    CHECK_EQ_U64(test, gate_status(), 503);
+    move_clock(hour_us);
+    for (uint32_t index = 0; index < 4; index++) CHECK(test, gate_upload(GATE_STAFF, 5) != 0u);
+    CHECK_EQ_U64(test, gate_upload(GATE_STAFF, 5), 0);
+    CHECK_EQ_U64(test, gate_desk()->dropped, 0);
+}
+
+static void t_sixteen_old_uploads_do_not_stop_the_others(ctest_t *test) {
+    cases_upload_opened opened = {.bytes = 5, .owner = GATE_CASE, .owner_kind = CASES_OWNER_CASE, .scope = CASES_SCOPE_CASE,
+                                  .kind = UPLOAD_KIND_IMAGE, .parts = 1};
+    static cases_media_desk before;
+    CHECK(test, gate_reset());
+    for (uint32_t index = 0; index < CASES_MEDIA_UPLOADS; index++) {
+        opened.upload = 900u + index;
+        opened.person = 50u + index;
+        (void)gate_fold(CASES_UPLOAD_OPENED, &opened, sizeof opened);
+    }
+    CHECK_EQ_U64(test, gate_upload(GATE_OWNER, 5), 0);
+    CHECK_EQ_U64(test, gate_status(), 503);
+    move_clock(hour_us);
+    CHECK(test, gate_upload(GATE_OWNER, 5) != 0u);
+    CHECK_EQ_U64(test, gate_desk()->dropped, 0);
+    before = *gate_desk();
+    CHECK(test, gate_replay());
+    CHECK_EQ_I64(test, memcmp(&before, gate_desk(), sizeof before), 0);
+}
+
+static void t_an_ended_upload_records_nothing(ctest_t *test) {
+    uint32_t upload = 0;
+    CHECK(test, gate_reset());
+    upload = gate_upload(GATE_STAFF, 5);
+    move_clock(hour_us);
+    gate_store(upload, 5, UPLOAD_TYPE_JPEG, UPLOAD_PUT_OK);
+    CHECK_EQ_U64(test, gate_status(), 404);
+    CHECK_EQ_U64(test, gate_why(), CASES_WHY_NO_FILE);
+    CHECK_EQ_U64(test, gate_count(CASES_MEDIA_SET), 0);
+    CHECK(test, cases_media_upload_of(gate_desk(), upload) == NULL);
+    upload = gate_upload(GATE_STAFF, 5);
+    move_clock(2 * hour_us);
+    gate_ask(UPLOAD_ASK_DONE, upload, gate_emails[GATE_STAFF]);
+    CHECK_EQ_U64(test, gate_status(), 404);
+    upload = gate_upload(GATE_STAFF, 5);
+    move_clock(3 * hour_us - 1);
+    gate_store(upload, 5, UPLOAD_TYPE_JPEG, UPLOAD_PUT_OK);
+    CHECK_EQ_U64(test, gate_count(CASES_MEDIA_SET), 1);
+}
+
+static void t_a_refused_finish_sends_the_sweep(ctest_t *test) {
+    upload_sweep sweep = {0};
+    uint32_t upload = 0;
+    CHECK(test, gate_reset());
+    upload = gate_upload(GATE_STAFF, 5);
+    gate_store(upload, 5, UPLOAD_TYPE_JPEG, UPLOAD_PUT_OK);
+    CHECK_EQ_U64(test, gate_count(CASES_UPLOAD_SWEEP), 0);
+    gate_open(GATE_OTHER_CASE, 5, UPLOAD_KIND_IMAGE, gate_emails[GATE_OWNER]);
+    CHECK_EQ_U64(test, gate_count(CASES_UPLOAD_OPENED), 1);
+    upload = gate_desk()->uploads[0].upload;
+    gate_erase(GATE_OTHER_CASE);
+    CHECK_EQ_U64(test, gate_count(CASES_UPLOAD_SWEEP), 0);
+    gate_store(upload, 5, UPLOAD_TYPE_JPEG, UPLOAD_PUT_OK);
+    CHECK_EQ_U64(test, gate_why(), CASES_WHY_ERASED);
+    CHECK_EQ_U64(test, gate_count(CASES_UPLOAD_SWEEP), 1);
+    CHECK(test, gate_output(CASES_UPLOAD_SWEEP, &sweep, sizeof sweep));
+    CHECK_EQ_U64(test, sweep.starts, GATE_STARTS);
+}
+
 CTEST_SUITE("cases_gate_upload",
             {"who_may_open_an_upload_and_of_what_size", t_who_may_open_an_upload_and_of_what_size},
             {"an_open_upload_is_stored_and_its_number_stays", t_an_open_upload_is_stored_and_its_number_stays},
@@ -146,4 +225,8 @@ CTEST_SUITE("cases_gate_upload",
             {"a_grant_taken_away_before_the_end_stores_nothing", t_a_grant_taken_away_before_the_end_stores_nothing},
             {"a_file_that_does_not_fit_is_not_recorded", t_a_file_that_does_not_fit_is_not_recorded},
             {"a_person_has_four_open_uploads_and_all_have_sixteen", t_a_person_has_four_open_uploads_and_all_have_sixteen},
-            {"an_event_of_another_start_is_ignored", t_an_event_of_another_start_is_ignored})
+            {"an_event_of_another_start_is_ignored", t_an_event_of_another_start_is_ignored},
+            {"an_upload_an_hour_old_gives_its_place_back", t_an_upload_an_hour_old_gives_its_place_back},
+            {"sixteen_old_uploads_do_not_stop_the_others", t_sixteen_old_uploads_do_not_stop_the_others},
+            {"an_ended_upload_records_nothing", t_an_ended_upload_records_nothing},
+            {"a_refused_finish_sends_the_sweep", t_a_refused_finish_sends_the_sweep})

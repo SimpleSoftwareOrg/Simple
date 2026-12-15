@@ -58,11 +58,18 @@ static bool kind_fits(uint8_t kind, uint8_t type) {
 }
 
 static cases_gate_verdict stored_verdict(const cases_gate_run *run, const cases_media_upload *open, const upload_finished *event) {
+    if (cases_media_upload_ended(open, run->head->time_us)) return (cases_gate_verdict){CASES_GATE_NONE, CASES_WHY_NO_FILE};
     if (event->outcome > UPLOAD_PUT_CUT) return (cases_gate_verdict){CASES_GATE_FAILED, CASES_WHY_FAILED};
     if (event->outcome != UPLOAD_PUT_OK) return (cases_gate_verdict){put_statuses[event->outcome], CASES_WHY_FAILED};
     if (event->bytes != open->bytes || event->parts != open->parts) return (cases_gate_verdict){CASES_GATE_CONFLICT, CASES_WHY_INVALID};
     if (!kind_fits(open->kind, event->type)) return (cases_gate_verdict){CASES_GATE_TYPE, CASES_WHY_INVALID};
     return (cases_gate_verdict){CASES_GATE_NONE, cases_gate_case_why(run, open->owner)};
+}
+
+static void refuse(cases_gate_run *run, cases_gate_verdict verdict) {
+    upload_sweep sweep = {.starts = run->answer.starts};
+    cases_gate_finish(run, verdict);
+    (void)cases_gate_emit_upload_sweep(run->out, &sweep);
 }
 
 static void record(cases_gate_run *run, const ev_view *view, const cases_media_upload *open, const upload_finished *event) {
@@ -72,7 +79,7 @@ static void record(cases_gate_run *run, const ev_view *view, const cases_media_u
     const unsigned char *hashes = ev_view_tail(view, &bytes);
     unsigned char *tail = NULL;
     if (hashes == NULL || bytes != (uint32_t)event->parts * CASES_HASH_BYTES) {
-        cases_gate_finish(run, (cases_gate_verdict){CASES_GATE_FAILED, CASES_WHY_FAILED});
+        refuse(run, (cases_gate_verdict){CASES_GATE_FAILED, CASES_WHY_FAILED});
         return;
     }
     memcpy(item.hash, event->hash, sizeof item.hash);
@@ -102,5 +109,5 @@ void cases_gate_on_upload_finished(const ev_view *view, const ev_head *head, con
         record(&run, view, open, event);
         return;
     }
-    cases_gate_finish(&run, verdict);
+    refuse(&run, verdict);
 }

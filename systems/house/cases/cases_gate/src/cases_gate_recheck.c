@@ -6,7 +6,7 @@
 static void changed(const ev_view *view, ev_out *out, uint32_t case_id, uint32_t person) {
     const cases_media_desk *desk = cases_gate_read_desk(view);
     cases_rights_changed event = {.case_id = case_id, .person = person};
-    if (desk == NULL || cases_media_permits_left(desk) == CASES_MEDIA_PERMITS) return;
+    if (desk == NULL || !cases_media_permits_held(desk)) return;
     (void)cases_gate_emit_rights_changed(out, &event);
 }
 

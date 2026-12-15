@@ -4,6 +4,8 @@
 #include "systems/house/cases/cases_gate/tests/cases_gate_bench.h"
 #include "systems/house/foreign/house_foreign.h"
 
+static const int64_t permit_us = (int64_t)CASES_MEDIA_PERMIT_MS * 1000;
+
 static uint32_t media;
 
 static void ready(ctest_t *test) {
@@ -34,7 +36,7 @@ static void t_a_revoked_grant_cuts_only_that_persons_permit(ctest_t *test) {
     check_cut(test, conn);
     gate_deliver(CASES_ACCESS_SET, &revoke, sizeof revoke);
     CHECK_EQ_U64(test, gate_count(CASES_UPLOAD_REVOKED), 0);
-    CHECK_EQ_U64(test, cases_media_permits_left(gate_desk()), CASES_MEDIA_PERMITS - 3);
+    CHECK_EQ_U64(test, cases_media_permits_left(gate_desk(), gate_time_us), CASES_MEDIA_PERMITS - 3);
 }
 
 static void t_a_removed_person_and_a_changed_owner_lose_theirs(ctest_t *test) {
@@ -92,8 +94,19 @@ static void t_erasing_a_case_cuts_its_permits_and_asks_for_a_sweep(ctest_t *test
     CHECK_EQ_U64(test, sweep.starts, GATE_STARTS);
 }
 
+static void t_an_old_permit_is_still_cut_until_its_place_is_taken(ctest_t *test) {
+    uint64_t conn = 0;
+    ready(test);
+    conn = gate_permit(media, GATE_VIEWER);
+    gate_at(gate_time_us + permit_us);
+    CHECK(test, gate_permit(media, GATE_OWNER) != 0u);
+    gate_grant(GATE_CASE, GATE_VIEWER, CASES_LEVEL_REVOKED, 0);
+    check_cut(test, conn);
+}
+
 CTEST_SUITE("cases_gate_recheck",
             {"a_revoked_grant_cuts_only_that_persons_permit", t_a_revoked_grant_cuts_only_that_persons_permit},
             {"a_removed_person_and_a_changed_owner_lose_theirs", t_a_removed_person_and_a_changed_owner_lose_theirs},
             {"a_new_email_cuts_the_old_ones_permits_even_of_an_owner", t_a_new_email_cuts_the_old_ones_permits_even_of_an_owner},
-            {"erasing_a_case_cuts_its_permits_and_asks_for_a_sweep", t_erasing_a_case_cuts_its_permits_and_asks_for_a_sweep})
+            {"erasing_a_case_cuts_its_permits_and_asks_for_a_sweep", t_erasing_a_case_cuts_its_permits_and_asks_for_a_sweep},
+            {"an_old_permit_is_still_cut_until_its_place_is_taken", t_an_old_permit_is_still_cut_until_its_place_is_taken})

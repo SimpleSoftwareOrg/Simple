@@ -1,5 +1,9 @@
+#include <string.h>
+
 #include "ctest/ctest.h"
 #include "systems/house/cases/cases_gate/tests/cases_gate_bench.h"
+
+static const int64_t permit_us = (int64_t)CASES_MEDIA_PERMIT_MS * 1000;
 
 static void t_a_download_is_served_and_recorded_in_one_step(ctest_t *test) {
     upload_serve serve = {0};
@@ -66,13 +70,32 @@ static void t_a_permit_is_held_until_its_sent_event(ctest_t *test) {
     sent.conn = serve.conn;
     sent.media = media;
     (void)gate_fold(CASES_UPLOAD_SENT, &sent, sizeof sent);
-    CHECK_EQ_U64(test, cases_media_permits_left(gate_desk()), 1);
+    CHECK_EQ_U64(test, cases_media_permits_left(gate_desk(), gate_time_us), 1);
     gate_ask(UPLOAD_ASK_GET, media, gate_emails[GATE_OWNER]);
     CHECK_EQ_U64(test, gate_count(CASES_UPLOAD_SERVE), 1);
+}
+
+static void t_a_permit_without_its_sent_event_ends_by_itself(ctest_t *test) {
+    static cases_media_desk before;
+    uint32_t media = 0;
+    CHECK(test, gate_reset());
+    media = gate_item(GATE_OWNER);
+    for (uint32_t index = 0; index < CASES_MEDIA_PERMITS; index++) CHECK(test, gate_permit(media, GATE_OWNER) != 0u);
+    gate_at(gate_time_us + permit_us - 1);
+    CHECK_EQ_U64(test, gate_permit(media, GATE_OWNER), 0);
+    CHECK_EQ_U64(test, gate_status(), 503);
+    gate_at(gate_time_us + permit_us);
+    for (uint32_t index = 0; index < CASES_MEDIA_PERMITS; index++) CHECK(test, gate_permit(media, GATE_OWNER) != 0u);
+    CHECK_EQ_U64(test, gate_permit(media, GATE_OWNER), 0);
+    CHECK_EQ_U64(test, gate_desk()->dropped, 0);
+    before = *gate_desk();
+    CHECK(test, gate_replay());
+    CHECK_EQ_I64(test, memcmp(&before, gate_desk(), sizeof before), 0);
 }
 
 CTEST_SUITE("cases_gate_get",
             {"a_download_is_served_and_recorded_in_one_step", t_a_download_is_served_and_recorded_in_one_step},
             {"every_no_is_the_same_404_and_the_audit_tells_why", t_every_no_is_the_same_404_and_the_audit_tells_why},
             {"an_export_number_is_not_found_yet", t_an_export_number_is_not_found_yet},
-            {"a_permit_is_held_until_its_sent_event", t_a_permit_is_held_until_its_sent_event})
+            {"a_permit_is_held_until_its_sent_event", t_a_permit_is_held_until_its_sent_event},
+            {"a_permit_without_its_sent_event_ends_by_itself", t_a_permit_without_its_sent_event_ends_by_itself})

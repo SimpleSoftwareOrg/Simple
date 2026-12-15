@@ -29,6 +29,10 @@ at most and the count of the older ones. `cases_media_case_files` counts a case'
 own opener's request to finish it is refused; another person's refused request leaves it open. A permit lasts from an allowed
 `cases.media_seen` until `upload.sent`; `upload.revoked` marks it `cut`, but it keeps its place until the handler says it ended.
 
+Both also end by themselves, so a page closed in the middle or a lost `upload.sent` holds no place until the next start: an upload one
+hour after its opening, a permit after 15 minutes, longer than the handler's 10. The age is taken from the events' own times, so a
+replay gives the same desk. An ended row is reused only when no empty one is left, and until then a revoke still reaches its permit.
+
 ## Tests
 
 `cases_media_book_test` pins the sizes, the fate rules (used by two, one erased; stored again after an erase), the full book

@@ -14,6 +14,8 @@ enum { CASES_MEDIA_ITEM_BYTES = 40, CASES_MEDIA_BOOK_BYTES = 1540112 };
 
 enum { CASES_MEDIA_UPLOADS = 16, CASES_MEDIA_PERMITS = 32, CASES_MEDIA_DESK_BYTES = 1552 };
 
+enum { CASES_MEDIA_PERMIT_MS = 900000, CASES_MEDIA_UPLOAD_MS = 3600000 };
+
 enum { CASES_MEDIA_PERSON_UPLOADS = 4, CASES_MEDIA_ID_TRIES = 16 };
 
 enum { CASES_MEDIA_UNKNOWN = 0, CASES_MEDIA_USED = 1, CASES_MEDIA_ERASED = 2 };
@@ -94,10 +96,12 @@ const cases_media_part *cases_media_parts(const cases_media_book *book, const ca
 bool cases_media_room(const cases_media_book *book, uint32_t items, uint32_t parts);
 uint32_t cases_media_fate(const cases_media_book *book, const uint8_t hash[CASES_HASH_BYTES]);
 const cases_media_upload *cases_media_upload_of(const cases_media_desk *desk, uint32_t upload);
-uint32_t cases_media_uploads_of(const cases_media_desk *desk, uint32_t person);
-uint32_t cases_media_uploads_left(const cases_media_desk *desk);
-uint32_t cases_media_parts_waiting(const cases_media_desk *desk);
-uint32_t cases_media_permits_left(const cases_media_desk *desk);
+bool cases_media_upload_ended(const cases_media_upload *open, int64_t now_us);
+uint32_t cases_media_uploads_of(const cases_media_desk *desk, uint32_t person, int64_t now_us);
+uint32_t cases_media_uploads_left(const cases_media_desk *desk, int64_t now_us);
+uint32_t cases_media_parts_waiting(const cases_media_desk *desk, int64_t now_us);
+uint32_t cases_media_permits_left(const cases_media_desk *desk, int64_t now_us);
+bool cases_media_permits_held(const cases_media_desk *desk);
 uint32_t cases_media_new_number(const cases_media_book *book, const cases_media_desk *desk, uint64_t seed);
 
 #endif
