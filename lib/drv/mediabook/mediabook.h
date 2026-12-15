@@ -111,6 +111,7 @@ void mbook_permit_revoke(mbook_permits *permits, uint64_t conn);
 void mbook_permits_age(mbook_permits *permits, uint64_t now_ms);
 uint32_t mbook_permit_ended(const mbook_permits *permits, upload_sent *record);
 void mbook_permit_free(mbook_permits *permits, uint32_t index);
+uint32_t mbook_permits_taken(const mbook_permits *permits);
 
 uint32_t mbook_upload_open(mbook_uploads *uploads, const mbook_upload *upload);
 uint32_t mbook_upload_find(const mbook_uploads *uploads, uint32_t upload, const mbook_email *email);

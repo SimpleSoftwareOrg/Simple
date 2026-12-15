@@ -59,3 +59,9 @@ void mbook_permit_free(mbook_permits *permits, uint32_t index) {
     mbook_permit *permit = taken(permits, index);
     if (permit != NULL) memset(permit, 0, sizeof *permit);
 }
+
+uint32_t mbook_permits_taken(const mbook_permits *permits) {
+    uint32_t taken_rows = 0;
+    for (uint32_t index = 0; index < MBOOK_PERMITS; index++) taken_rows += permits->rows[index].phase == MBOOK_FREE ? 0u : 1u;
+    return taken_rows;
+}
