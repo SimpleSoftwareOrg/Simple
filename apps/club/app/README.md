@@ -38,11 +38,12 @@ Owners: `club_trade*.h` lanes B and C, `club_house*.h` lane D; everything else i
 
 ## The shape lock (F501)
 
-`tests/club_shape.lock` is the club's shape as text, one line per fact:
-- `shape club`;
-- each system in order (`system <number> <name>`);
-- each system's catalogs (`catalog <system> <scope> <name> <entries>`);
-- each route as a name tuple (`route <system> <catalog> <index> <entry>`, once for the source kind and once for the
+`tests/shape/` is the club's shape as text, one line per fact, in one file per system (`<number>-<system>.lock`), so that two
+changes to different systems do not meet in one file. The judge reads the files joined in the order of their names.
+`00-club.lock` holds `shape club`; the file of a system holds, in this order:
+- the system (`system <number> <name>`);
+- its catalogs (`catalog <system> <scope> <name> <entries>`);
+- each route that comes from it, as a name tuple (`route <system> <catalog> <index> <entry>`, once for the source kind and once for the
   target kind);
 - each backfill route again (`backfill <system> <catalog> <index> <entry> ...`, same tuple), after the routes;
 - each retired route, in the same form;
@@ -85,8 +86,8 @@ build refuses it. The flagged routes: Venue's five into Trade that `supply.staff
 `mix.sales` folds by receipt, and Venue's 13 fact routes into House (five people, seven calendar, one staff);
 `club_routes_test` names them (`takes_history`).
 
-To regenerate, run `buck2 run //apps/club/app:club_shape_print > apps/club/app/tests/club_shape.lock` and commit the
-lock with the change. Lane A reviews a lock diff. A widened range shows in the catalog's own lock (`tools/evlock.py
+To regenerate, run `buck2 run //apps/club/app:club_shape_print -- "$PWD/apps/club/app/tests/shape"` and commit the
+files with the change. A new system also needs its file in `shape_lock` (`BUCK`) and in `tests/club_shape_lock.c`. Lane A reviews a lock diff. A widened range shows in the catalog's own lock (`tools/evlock.py
 grows`), not here. The lock lives under `tests/` so that `tools/evlock.py` treats it as a fixture and not as a catalog
 lock.
 
