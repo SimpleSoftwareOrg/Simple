@@ -519,6 +519,8 @@ declare front 4 1 action 154 cases action
 declare front 4 1 action 155 cases done
 declare front 4 1 action 156 cases outcome
 declare front 4 1 action 157 cases bans
+declare front 4 1 action 158 cases audit
+declare front 4 1 action 159 cases erase
 declare front 4 1 server 0 simple-club
 declare front 4 1 endpoint 0 /mcp
 declare trade 5 1 tool 0 get_sales_status
@@ -578,3 +580,5 @@ declare house 6 2 tool 13 set_case_action
 declare house 6 2 tool 14 complete_case_action
 declare house 6 2 tool 15 set_case_outcome
 declare house 6 2 tool 16 list_case_bans
+declare house 6 2 tool 17 get_case_audit
+declare house 6 2 tool 18 erase_case_data

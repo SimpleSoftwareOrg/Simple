@@ -1,5 +1,6 @@
 #include <stdbool.h>
 #include <stdint.h>
+#include <string.h>
 
 #include "systems/house/cases/cases_ask/src/cases_ask_glue.h"
 
@@ -29,6 +30,7 @@ typedef struct outcome_draft {
     core_str_t authority;
     core_str_t reference;
     core_str_t series;
+    bool day_given;
     bool from_given;
     bool until_given;
     bool authority_given;
@@ -41,13 +43,32 @@ static void read_outcome(const cases_ask_run *run, outcome_draft *draft) {
         args_fail(run->reader, "outcome is required: withdrawn, talked, warned, banned or reported");
     }
     draft->event.outcome = picked > 0u ? (picked - 1u) & UINT8_MAX : 0u;
-    if (cases_words_day(run->reader, "day", &draft->event.day) != ARGS_GIVEN) draft->event.day = run->today;
+    draft->event.day = run->today;
+    draft->day_given = cases_words_day(run->reader, "day", &draft->event.day) == ARGS_GIVEN;
     draft->from_given = cases_words_day(run->reader, "from", &draft->event.ban_from) == ARGS_GIVEN;
     draft->until_given = cases_words_day(run->reader, "until", &draft->event.ban_to) == ARGS_GIVEN;
     draft->event.ban_scope = cases_words_pick(run->reader, &scope_choice);
     (void)cases_words_text(run->reader, &series_rule, &draft->series);
     draft->authority_given = cases_words_text(run->reader, &authority_rule, &draft->authority) == ARGS_GIVEN;
     draft->reference_given = cases_words_text(run->reader, &reference_rule, &draft->reference) == ARGS_GIVEN;
+}
+
+static void keep_ban(outcome_draft *draft, const cases_file_outcome *found) {
+    if (!draft->from_given) draft->event.ban_from = found->ban_from;
+    if (!draft->until_given) draft->event.ban_to = found->ban_to;
+    if (draft->event.ban_scope == 0u) draft->event.ban_scope = found->ban_scope;
+    draft->from_given = true;
+    draft->until_given = true;
+    if (draft->series.ptr != NULL || draft->event.ban_scope != CASES_BAN_SERIES) return;
+    draft->event.series_count = found->series_count;
+    memcpy(draft->event.series, found->series, sizeof draft->event.series);
+}
+
+static void keep_old(const cases_ask_run *run, outcome_draft *draft) {
+    const cases_file_outcome *found = cases_file_outcome_of(run->facts.actions, draft->event.case_id, draft->event.profile);
+    if (args_failing(run->reader) || found == NULL || found->outcome != draft->event.outcome) return;
+    if (!draft->day_given) draft->event.day = found->day;
+    if (cases_file_ban_holds(found)) keep_ban(draft, found);
 }
 
 static void check_no_ban(const cases_ask_run *run, const outcome_draft *draft) {
@@ -61,6 +82,7 @@ static void check_series(const cases_ask_run *run, outcome_draft *draft) {
         if (draft->series.ptr != NULL) args_fail(run->reader, "series is only for a ban with scope series");
         return;
     }
+    if (draft->series.ptr == NULL && draft->event.series_count > 0u) return;
     if (!cases_file_show_series(draft->series, draft->event.series, &draft->event.series_count)) args_fail(run->reader, series_rule.wrong);
 }
 
@@ -112,21 +134,42 @@ static void outcome_room(const cases_ask_run *run, outcome_draft *draft) {
     cases_ask_limit(run, "Refused: the outcome texts are full; nothing was changed.");
 }
 
+static void fill_recorded(rows *builder, const void *subject) {
+    const outcome_draft *draft = subject;
+    const cases_outcome_set *event = &draft->event;
+    cases_file_outcome shown = {.ban_from = event->ban_from, .ban_to = event->ban_to, .outcome = event->outcome,
+                                .ban_scope = event->ban_scope, .series_count = event->series_count};
+    memcpy(shown.series, event->series, sizeof shown.series);
+    rows_begin(builder, CASES_ASK_SHAPE_LINE);
+    rows_literal(builder, "Recorded the outcome for profile ");
+    rows_unsigned(builder, CASES_ASK_KEY_NUMBER, event->profile);
+    rows_literal(builder, " in case ");
+    rows_unsigned(builder, CASES_ASK_KEY_NUMBER, event->case_id);
+    rows_literal(builder, ": ");
+    cases_file_show_put_outcome(builder, &shown);
+    cases_file_show_put_told(builder, draft->authority, draft->reference);
+    rows_literal(builder, "; decided on ");
+    cases_words_put_day(builder, event->day);
+    rows_literal(builder, ".\n");
+}
+
 void cases_ask_set_outcome(const cases_ask_run *run) {
     outcome_draft draft = {.event = {.editor = run->caller.person}};
     house_case_ask ask = {.action = HOUSE_CASE_SET_OUTCOME};
     cases_ask_record record = {.kind = CASES_OUTCOME_SET, .fixed = &draft.event};
-    cases_ask_note note = {.head = "Recorded the outcome for profile ", .middle = " in case ", .tail = "."};
+    rows_reply reply = {.fill = fill_recorded, .subject = &draft};
     cases_ask_known(run, outcome_keys, OUTCOME_KEYS);
     (void)cases_words_id(run->reader, "case", true, &draft.event.case_id);
     (void)cases_words_id(run->reader, "profile", true, &draft.event.profile);
     read_outcome(run, &draft);
-    check_ban(run, &draft);
     (void)cases_ask_case(run, draft.event.case_id, &ask);
     check_link(run, &draft);
+    keep_old(run, &draft);
+    check_ban(run, &draft);
     outcome_room(run, &draft);
     record.parts[0] = draft.authority;
     record.parts[1] = draft.reference;
     if (cases_ask_refused(run) || !cases_ask_emit(run, &record)) return;
-    cases_ask_saved(run, &note, draft.event.profile, draft.event.case_id);
+    run->seen->items = 1;
+    cases_ask_reply(run, &reply);
 }

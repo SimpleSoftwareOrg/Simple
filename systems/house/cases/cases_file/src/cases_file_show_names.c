@@ -1,7 +1,8 @@
 #include <stdbool.h>
+#include <stddef.h>
 #include <stdint.h>
 
-#include "systems/house/cases/cases_ask/src/cases_ask_glue.h"
+#include "systems/house/cases/cases_file/cases_file_show.h"
 
 enum { ID_BYTES = CASES_SERIES_BYTES / CASES_SERIES, NIBBLE_BITS = 4, LOW_NIBBLE = 15 };
 
@@ -9,7 +10,7 @@ static const char hex_digits[] = "0123456789abcdef";
 static const char *const role_words[] = {"none", "subject", "victim", "witness", "reporter", "staff"};
 static const char *const outcome_words[] = {"withdrawn", "talked to", "warned", "banned", "reported"};
 
-void cases_ask_put_role(rows *builder, uint8_t role) {
+void cases_file_show_put_role(rows *builder, uint8_t role) {
     rows_literal(builder, role_words[role <= CASES_ROLE_STAFF ? role : 0u]);
 }
 
@@ -19,10 +20,10 @@ static void put_id(rows *builder, const uint8_t *shift) {
         shown[2u * place] = hex_digits[shift[place] >> NIBBLE_BITS];
         shown[2u * place + 1u] = hex_digits[shift[place] & LOW_NIBBLE];
     }
-    rows_text(builder, CASES_ASK_KEY_TEXT, (core_str_t){shown, sizeof shown});
+    rows_text(builder, CASES_WORDS_KEY_TEXT, (core_str_t){shown, sizeof shown});
 }
 
-void cases_ask_put_series(rows *builder, const cases_file_outcome *outcome) {
+void cases_file_show_put_series(rows *builder, const cases_file_outcome *outcome) {
     uint32_t count = outcome->series_count <= CASES_SERIES ? outcome->series_count : CASES_SERIES;
     if (outcome->ban_scope != CASES_BAN_SERIES) {
         rows_literal(builder, "every event");
@@ -35,7 +36,7 @@ void cases_ask_put_series(rows *builder, const cases_file_outcome *outcome) {
     }
 }
 
-void cases_ask_put_outcome(rows *builder, const cases_file_outcome *outcome) {
+void cases_file_show_put_outcome(rows *builder, const cases_file_outcome *outcome) {
     rows_literal(builder, outcome_words[outcome->outcome <= CASES_OUTCOME_REPORTED ? outcome->outcome : 0u]);
     if (!cases_file_ban_holds(outcome)) return;
     rows_literal(builder, " from the night of ");
@@ -43,13 +44,25 @@ void cases_ask_put_outcome(rows *builder, const cases_file_outcome *outcome) {
     rows_literal(builder, " to the night of ");
     cases_words_put_day(builder, outcome->ban_to);
     rows_literal(builder, ", both included, ");
-    cases_ask_put_series(builder, outcome);
+    cases_file_show_put_series(builder, outcome);
 }
 
-void cases_ask_put_case(rows *builder, const cases_keep_case *found, bool owner) {
-    rows_unsigned(builder, CASES_ASK_KEY_NUMBER, found->case_id);
-    if (!owner) return;
+void cases_file_show_put_told(rows *builder, core_str_t authority, core_str_t reference) {
+    if (authority.len == 0u && reference.len == 0u) return;
     rows_literal(builder, " (");
-    cases_words_put_number(builder, found->number);
+    cases_words_put_plain(builder, authority);
+    if (authority.len > 0u && reference.len > 0u) rows_literal(builder, ", ");
+    cases_words_put_plain(builder, reference);
     rows_literal(builder, ")");
+}
+
+void cases_file_show_put_alias(rows *builder, const cases_people *people, uint32_t profile) {
+    cases_file_person_texts texts;
+    const cases_file_profile *found = cases_file_profile_of(people, profile);
+    if (found != NULL && cases_file_person_texts_of(people, found, &texts)) {
+        cases_words_put_plain(builder, texts.alias);
+        return;
+    }
+    rows_literal(builder, "profile ");
+    rows_unsigned(builder, CASES_WORDS_KEY_NUMBER, profile);
 }

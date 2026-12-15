@@ -132,8 +132,9 @@ const declare_tool cases_rows[CASES_TOOLS] = {
                     "has a first and a last night, both included, and covers every event or the series named. A night "
                     "runs from noon to the next noon and has the date it starts on, so a ban until Friday still holds "
                     "early on Saturday. The door sees active bans by alias only. A notification without content marks "
-                    "the noon a ban's first night starts and the noon its last night ends. An authority or reference "
-                    "left out keeps its old text. "
+                    "the noon a ban's first night starts and the noon its last night ends. Setting the same outcome "
+                    "again corrects it: what is left out stays as it was, so only scope all makes a ban for a series one "
+                    "for every event. Another outcome ends the ban. The reply states the result in full: check it. "
                     "Owners only. Recorded in the case audit. Immediate.",
      .schema = cases_outcome_schema},
     {.name = "list_case_bans",
@@ -144,6 +145,23 @@ const declare_tool cases_rows[CASES_TOOLS] = {
                     "nothing else.",
      .schema = cases_page_schema,
      .annotations = DECLARE_READ_ONLY},
+    {.name = "get_case_audit",
+     .title = "Show the case audit",
+     .description = "Shows who looked at or changed the case files, newest first: when, who, what, which case or profile and "
+                    "the outcome. Calls that were turned down are kept apart; after 64 in a day by one person the rest are "
+                    "one row with a count. It holds the newest 8192 allowed calls and 2048 refused rows, and says since "
+                    "when and how many older ones are only in the event log, which keeps every one. Owners only. This view "
+                    "is itself recorded in the case audit; it changes nothing else.",
+     .schema = cases_audit_schema,
+     .annotations = DECLARE_READ_ONLY},
+    {.name = "erase_case_data",
+     .title = "Erase a case or a profile",
+     .description = "Erases one case or one profile with a reason: no tool shows it afterwards, its access ends and its bans no "
+                    "longer show. It cannot be undone. The record stays in the event log and its backups. Cases are kept as "
+                    "legal evidence, so erase only on an owner's explicit decision: without the exact confirm text nothing is "
+                    "erased. Owners only. Recorded in the case audit. Immediate.",
+     .schema = cases_erase_schema,
+     .annotations = DECLARE_DESTRUCTIVE},
 };
 
 const declare_table cases_table = {

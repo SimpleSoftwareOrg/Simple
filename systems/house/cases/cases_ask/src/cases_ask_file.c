@@ -18,25 +18,22 @@ static bool budgeted(rows *builder, const rows *mark) {
 static void put_authority(rows *builder, const cases_actions *actions, const cases_file_outcome *outcome) {
     core_str_t text = cases_file_outcome_text(actions, outcome);
     if (text.len == 0u || text.len != (size_t)outcome->authority_bytes + outcome->reference_bytes) return;
-    rows_literal(builder, " (");
-    cases_words_put_plain(builder, (core_str_t){text.ptr, outcome->authority_bytes});
-    if (outcome->authority_bytes > 0u && outcome->reference_bytes > 0u) rows_literal(builder, ", ");
-    cases_words_put_plain(builder, (core_str_t){text.ptr + outcome->authority_bytes, outcome->reference_bytes});
-    rows_literal(builder, ")");
+    cases_file_show_put_told(builder, (core_str_t){text.ptr, outcome->authority_bytes},
+                             (core_str_t){text.ptr + outcome->authority_bytes, outcome->reference_bytes});
 }
 
 static void put_person(rows *builder, const file_shown *shown, const cases_file_link *link) {
     const cases_actions *actions = shown->run->facts.actions;
     const cases_file_outcome *outcome = cases_file_outcome_of(actions, link->case_id, link->profile);
     rows_literal(builder, "\n- ");
-    cases_ask_put_alias(builder, shown->run, link->profile);
+    cases_file_show_put_alias(builder, shown->run->facts.people, link->profile);
     rows_literal(builder, " (profile ");
     rows_unsigned(builder, CASES_ASK_KEY_NUMBER, link->profile);
     rows_literal(builder, "): ");
-    cases_ask_put_role(builder, link->role);
+    cases_file_show_put_role(builder, link->role);
     if (outcome == NULL) return;
     rows_literal(builder, "; outcome: ");
-    cases_ask_put_outcome(builder, outcome);
+    cases_file_show_put_outcome(builder, outcome);
     put_authority(builder, actions, outcome);
 }
 

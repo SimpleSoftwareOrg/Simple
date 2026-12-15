@@ -15,6 +15,7 @@ static unsigned char *reserve(ev_out *out, const cases_ask_record *record, uint3
     case CASES_ACTION_SET: return cases_ask_emit_action_set(out, record->fixed, tail_bytes);
     case CASES_ACTION_DONE: return cases_ask_emit_action_done(out, record->fixed, tail_bytes);
     case CASES_OUTCOME_SET: return cases_ask_emit_outcome_set(out, record->fixed, tail_bytes);
+    case CASES_ERASED: return cases_ask_emit_erased(out, record->fixed, tail_bytes);
     default: return NULL;
     }
 }

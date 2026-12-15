@@ -26,8 +26,14 @@ owners only. An erased profile keeps its row and loses its texts (F538 writes `c
   `ban_from` ≤ `ban_to` and the scope is all or series with 1 to 4 series; anything else keeps no window.
 
 `cases_file.h` has the read helpers `cases.ask` and `cases.due` use: profile, link, pair, entry, action and outcome
-lookups, the room left in each pool and `cases_file_ban_holds`. `cases_file_show.h` reads a ban's series ids from text
-(1 to 4 ids of 32 hex digits); `cases_file_series_test` pins them by value and every refusal.
+lookups, the room left in each pool and `cases_file_ban_holds`.
+
+## Its text side
+
+`cases_file_show.h` writes what these selectors hold (moved from `cases.ask` in F538, which had grown past 2,000 code
+lines): the words of a role, an outcome, a ban's series and a profile's alias, the fill of the nine tables, and the bans
+active this club night, 50 a page. It also reads a ban's series ids from text (1 to 4 ids of 32 hex digits). It checks no rights:
+`cases.ask` asks `house_access` first. `cases_file_series_test` pins the ids by value and every refusal.
 
 ## Tests
 

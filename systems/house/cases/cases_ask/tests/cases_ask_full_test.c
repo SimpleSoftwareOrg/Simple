@@ -84,12 +84,12 @@ static void t_staff_see_only_how_many_cases_they_may_see(ctest_t *test) {
 }
 
 static void t_every_table_warns_from_80_percent(ctest_t *test) {
-    CHECK(test, !cases_ask_nearly_full(819, CASES_KEEP_CASES));
-    CHECK(test, cases_ask_nearly_full(820, CASES_KEEP_CASES));
-    CHECK(test, !cases_ask_nearly_full(409, CASES_KEEP_GRANTS));
-    CHECK(test, cases_ask_nearly_full(410, CASES_KEEP_GRANTS));
-    CHECK(test, !cases_ask_nearly_full(209715, CASES_KEEP_POOL_BYTES));
-    CHECK(test, cases_ask_nearly_full(209716, CASES_KEEP_POOL_BYTES));
+    CHECK(test, !cases_words_nearly_full(819, CASES_KEEP_CASES));
+    CHECK(test, cases_words_nearly_full(820, CASES_KEEP_CASES));
+    CHECK(test, !cases_words_nearly_full(409, CASES_KEEP_GRANTS));
+    CHECK(test, cases_words_nearly_full(410, CASES_KEEP_GRANTS));
+    CHECK(test, !cases_words_nearly_full(209715, CASES_KEEP_POOL_BYTES));
+    CHECK(test, cases_words_nearly_full(209716, CASES_KEEP_POOL_BYTES));
 }
 
 static void t_a_full_grant_book_refuses_and_keeps_the_old_grants(ctest_t *test) {

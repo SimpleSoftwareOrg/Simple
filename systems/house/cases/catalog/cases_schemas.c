@@ -54,12 +54,31 @@ const char cases_outcome_schema[] =
     "{\"type\":\"object\",\"properties\":{\"case\":{\"type\":\"integer\",\"description\":\"The case number.\"},\"profile\":"
     "{\"type\":\"integer\",\"description\":\"A profile of the case.\"},\"outcome\":{\"type\":\"string\",\"enum\":[\"withdrawn\","
     "\"talked\",\"warned\",\"banned\",\"reported\"]},\"day\":{\"type\":\"string\",\"description\":\"The day it was decided, "
-    "YYYY-MM-DD; today when left out.\"},\"from\":{\"type\":\"string\",\"description\":\"A ban's first night, YYYY-MM-DD.\"},"
+    "YYYY-MM-DD. Left out, it stays for the same outcome, else it is today.\"},\"from\":{\"type\":\"string\",\"description\":\"A ban's first "
+    "night, YYYY-MM-DD.\"},"
     "\"until\":{\"type\":\"string\",\"description\":\"A ban's last night, included, YYYY-MM-DD.\"},\"scope\":{\"type\":\"string\",\"enum\":"
-    "[\"all\",\"series\"],\"default\":\"all\",\"description\":\"A ban from every event, or from the series named.\"},"
+    "[\"all\",\"series\"],\"description\":\"A ban from every event, or from the series named. Left out, an existing ban "
+    "keeps its own; a new ban is from every event.\"},"
     "\"series\":{\"type\":\"string\",\"description\":\"Up to 4 calendar series ids of 32 hex digits, separated by spaces.\"},"
     "\"authority\":{\"type\":\"string\",\"description\":\"The authority told, at most 160 bytes; no real names of people. "
     "Left out, the old text stays; an empty text clears it.\"},\"reference\":{\"type\":"
     "\"string\",\"description\":\"Its reference, at most 160 bytes; no real names of people. "
     "Left out, the old text stays; an empty text clears it.\"}},\"required\":[\"case\",\"profile\",\"outcome\"],"
     "\"additionalProperties\":false}";
+
+const char cases_audit_schema[] =
+    "{\"type\":\"object\",\"properties\":{\"show\":{\"type\":\"string\",\"enum\":[\"allowed\",\"refused\"],\"default\":"
+    "\"allowed\",\"description\":\"allowed shows what was seen and changed; refused shows the calls that were turned down.\"},"
+    "\"case\":{\"type\":\"integer\",\"description\":\"Only this case.\"},\"profile\":{\"type\":\"integer\",\"description\":"
+    "\"Only this profile.\"},\"person\":{\"type\":\"integer\",\"description\":\"Only calls of this directory person.\"},"
+    "\"from\":{\"type\":\"string\",\"description\":\"First day, YYYY-MM-DD.\"},\"until\":{\"type\":\"string\",\"description\":"
+    "\"Last day, YYYY-MM-DD.\"},\"offset\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":8192,\"default\":0}},"
+    "\"additionalProperties\":false}";
+
+const char cases_erase_schema[] =
+    "{\"type\":\"object\",\"properties\":{\"case\":{\"type\":\"integer\",\"description\":\"The case to erase; give this or "
+    "profile.\"},\"profile\":{\"type\":\"integer\",\"description\":\"The profile to erase; give this or case.\"},\"reason\":"
+    "{\"type\":\"string\",\"description\":\"Why it is erased, 1 to 512 bytes. Use an alias, never a real name.\"},"
+    "\"confirm\":{\"type\":\"string\",\"description\":\"The words erase case or erase profile and the number, given only "
+    "after an owner has said yes to erasing exactly that. Without it nothing is erased.\"}},"
+    "\"required\":[\"reason\"],\"additionalProperties\":false}";

@@ -6,6 +6,7 @@
 
 #include "lib/base/core/buf.h"
 #include "lib/view/rows/rows.h"
+#include "systems/house/cases/cases_audit/cases_audit.h"
 #include "systems/house/foreign/house_foreign.h"
 #include "systems/house/shared/house_roles/house_roles.h"
 
@@ -23,6 +24,7 @@ static char rendered[ROWS_TEXT_MAX + 1];
 static char formatted[FORMAT_ROOM];
 static cases_keep_state keep_state;
 static cases_file_state file_state;
+static cases_audit_state audit_state;
 static house_roles_state roles_state;
 static int64_t now_us;
 static evtest_kit kit;
@@ -31,6 +33,7 @@ static unsigned char people_payload[PEOPLE_ROOM];
 static const ev_instance instances[] = {
     {.module = &cases_keep_module, .state = &keep_state, .state_bytes = sizeof keep_state},
     {.module = &cases_file_module, .state = &file_state, .state_bytes = sizeof file_state},
+    {.module = &cases_audit_module, .state = &audit_state, .state_bytes = sizeof audit_state},
     {.module = &cases_ask_module},
 };
 
@@ -38,7 +41,7 @@ static const ev_instance shared[] = {
     {.module = &house_roles_module, .state = &roles_state, .state_bytes = sizeof roles_state},
 };
 
-static const ev_subsystem subsystem = {.name = "cases", .catalog = &cases_catalog, .instances = instances, .instance_count = 3};
+static const ev_subsystem subsystem = {.name = "cases", .catalog = &cases_catalog, .instances = instances, .instance_count = 4};
 
 static const ev_kind_ref inputs[] = {
     {CASES_CALL_ASKED, &call_asked_entry},

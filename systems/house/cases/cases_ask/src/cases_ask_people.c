@@ -24,7 +24,7 @@ static void put_row(rows *builder, const people_shown *list, const cases_file_pr
     rows_literal(builder, "- profile ");
     rows_unsigned(builder, CASES_ASK_KEY_NUMBER, found->profile);
     rows_literal(builder, ": ");
-    cases_ask_put_alias(builder, list->run, found->profile);
+    cases_file_show_put_alias(builder, list->run->facts.people, found->profile);
     rows_literal(builder, " (cases: ");
     rows_unsigned(builder, CASES_ASK_KEY_NUMBER, cases_file_profile_links(list->run->facts.people, found->profile));
     rows_literal(builder, ")\n");
@@ -81,15 +81,4 @@ void cases_ask_people(const cases_ask_run *run) {
     if (cases_ask_refused(run)) return;
     run->seen->items = list.shown & UINT16_MAX;
     cases_ask_reply(run, &reply);
-}
-
-void cases_ask_put_alias(rows *builder, const cases_ask_run *run, uint32_t profile) {
-    cases_file_person_texts texts;
-    const cases_file_profile *found = cases_file_profile_of(run->facts.people, profile);
-    if (found != NULL && cases_file_person_texts_of(run->facts.people, found, &texts)) {
-        cases_words_put_plain(builder, texts.alias);
-        return;
-    }
-    rows_literal(builder, "profile ");
-    rows_unsigned(builder, CASES_ASK_KEY_NUMBER, profile);
 }

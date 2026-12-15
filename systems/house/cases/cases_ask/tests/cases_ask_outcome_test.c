@@ -82,7 +82,8 @@ static void t_a_ban_needs_its_days_and_other_outcomes_take_none(ctest_t *test) {
                                      "until must be on or after from\n"));
     CHECK(test, ask_bench_answer_is(CASES_TOOL_OUTCOME, ASK_BENCH_OWNER,
                                     outcome_args(&setup, setup.profile, ",\"outcome\":\"warned\",\"authority\":\"Door team\""),
-                                    ask_bench_fill("Recorded the outcome for profile # in case #.\n", setup.profile, setup.case_id)));
+                                    ask_bench_fill("Recorded the outcome for profile # in case #: warned (Door team); decided on 2026-12-11.\n",
+                                                   setup.profile, setup.case_id)));
     CHECK_EQ_U64(test, ask_bench_count_of(CASES_OUTCOME_SET), 1);
     CHECK(test, viewed_is(HOUSE_CASE_SET_OUTCOME, CASES_SEEN_ALLOWED, setup.case_id, setup.profile));
 }

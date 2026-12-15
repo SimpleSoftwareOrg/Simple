@@ -16,6 +16,14 @@ typedef struct list_shown {
     uint32_t next;
 } list_shown;
 
+void cases_ask_put_case(rows *builder, const cases_keep_case *found, bool owner) {
+    rows_unsigned(builder, CASES_ASK_KEY_NUMBER, found->case_id);
+    if (!owner) return;
+    rows_literal(builder, " (");
+    cases_words_put_number(builder, found->number);
+    rows_literal(builder, ")");
+}
+
 static void put_row(rows *builder, const list_shown *list, const cases_keep_case *found) {
     cases_keep_texts texts = {0};
     rows_begin(builder, CASES_ASK_SHAPE_LINE);

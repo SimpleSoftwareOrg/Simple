@@ -10,7 +10,7 @@ The system declaration of `house`, system 6 of the club application (feature pla
 | foreign catalog | `house.foreign` (scope 15): the 17 kinds routed in and, from F537, `notify.raise` (index 17) routed out |
 | inputs | `knowhow`'s `clock.tick` and `io.blob_stored`, `cases`' `clock.tick` |
 | outlets | `knowhow`'s `clock.wake`, `io.blob_part`, `io.blob_close`, `cases`' `clock.wake` |
-| budgets | `step_bytes` 1,048,576 (measured bound 701,208 in the club since F537; 661,720 with F536), `inbox_bytes` 4,096, `inbox_inputs` 2 (two ticks) |
+| budgets | `step_bytes` 1,048,576 (measured bound 701,784 in the club since F538; 701,208 with F537; 661,720 with F536), `inbox_bytes` 4,096, `inbox_inputs` 2 (two ticks) |
 
 House is appended after Trade, so an older build (from F500, forward reading) opens a file this build wrote and carries the
 system forward as a future system. Its later subsystems (`cases` since F536, `media`) are new scopes of a known system and their routes

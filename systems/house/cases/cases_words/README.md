@@ -12,6 +12,8 @@ words, three places, three levels, the 1,024-row offset and the days 2000-01-01 
 - Words: names from `house.roles`, the venue's local day, club night and time (`CASES_WORDS_UTC_OFFSET_S` with daylight saving
   through `eutime`), the yearly `YYYY-nnn` number, status, place and grant level.
 
+`cases_words_put_table` writes one table's fill and its warning at 80% (`cases_words_nearly_full`).
+
 ## Tests
 
 `cases_words_test` pins the text rule, the venue day at local midnight, the club night at local noon, the id, day, offset, choice, text and flag

@@ -9,12 +9,14 @@ c_library(
     ] + glob(["src/*.h"]),
     deps = [
         "//lib/rt/evcontract:evcontract",
-        "//systems/house/cases/cases_keep:cases_keep",
     ],
     exported_deps = [
         "//lib/base/core:core",
         "//lib/rt/evdecl:evdecl",
+        "//lib/view/rows:rows",
         "//systems/house/cases/catalog:catalog",
+        "//systems/house/cases/cases_keep:cases_keep",
+        "//systems/house/cases/cases_words:cases_words",
     ],
     visibility = ["PUBLIC"],
 )
