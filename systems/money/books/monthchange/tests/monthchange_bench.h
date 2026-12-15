@@ -24,6 +24,7 @@ uint16_t monthchange_bench_bound_kind(uint16_t bind);
 int64_t monthchange_bench_at(const char *day);
 evtest_rc monthchange_bench_tick(int64_t now_s);
 evtest_rc monthchange_bench_step(uint16_t kind, const void *payload, uint32_t length, int64_t time_us);
+evtest_rc monthchange_bench_link(uint16_t kind, const void *payload, uint32_t length, int64_t time_us);
 evtest_rc monthchange_bench_start(int64_t time_us);
 evtest_rc monthchange_bench_fold(uint16_t kind, const void *payload, uint32_t length);
 evtest_rc monthchange_bench_refusal(uint64_t origin_seq, uint16_t origin_system);

@@ -47,6 +47,12 @@ c_test(
     deps = [":bench"],
 )
 
+c_test(
+    name = "monthchange_lift_test",
+    srcs = ["tests/monthchange_lift_test.c"],
+    deps = [":bench"],
+)
+
 c_library(
     name = "fuzz_model",
     srcs = ["tests/monthchange_fuzz_model.c"],
