@@ -1,0 +1,65 @@
+#!/usr/bin/env bash
+# .github/ci/needs-check.sh: checks that a push to main skips test and fuzz legs (and the checks in `checks`, which still saves main's
+# debt tools) only when plan's tested.sh said so, and that `ci green` then forgives exactly those skips (needs.sh), against fixed cases
+# and the workflow file. Needs bash, jq and python3 (yaml).
+set -euo pipefail
+here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+fail=0
+all="$(jq -c -n '[("plan", "test", "checks", "fuzz-plan", "fuzz", "release", "release-twin", "reproducible") | {(.): {result: "skipped"}}]
+  | add | .plan.result = "success"')"
+case_() { # case_ NAME EVENT TESTED NEEDS WANT: WANT is the sorted keys needs.sh must keep
+  local got
+  got="$("$here/needs.sh" "$2" "$3" "$4" | jq -r 'keys | join(" ")')"
+  if [ "$got" = "$5" ]; then echo "needs-check: $1: ok"; else echo "needs-check: $1: kept '$got', want '$5'"; fail=1; fi
+}
+case_ "tested push forgives skipped test and fuzz legs and clubd, never checks" push true "$all" "checks plan"
+case_ "untested push requires every leg" push false "$all" "checks fuzz fuzz-plan plan test"
+case_ "pull request forgives clubd only" pull_request false "$all" "checks fuzz fuzz-plan plan test"
+case_ "pull request never forgives legs, even if told tested" pull_request true "$all" "checks fuzz fuzz-plan plan test"
+case_ "merge group requires everything" merge_group false "$all" "checks fuzz fuzz-plan plan release release-twin reproducible test"
+case_ "merge group requires everything, even if told tested" merge_group true "$all" "checks fuzz fuzz-plan plan release release-twin reproducible test"
+case_ "manual run never forgives legs, even if told tested" workflow_dispatch true "$all" "checks fuzz fuzz-plan plan test"
+case_ "tested never forgives a failure" push true '{"plan":{"result":"success"},"test":{"result":"failure"},"checks":{"result":"cancelled"}}' "checks plan test"
+python3 - "$here/../workflows/ci.yml" << 'PY' || fail=1
+import sys, yaml
+jobs = yaml.safe_load(open(sys.argv[1]))["jobs"]
+cond = "needs.plan.outputs.tested != 'true'"
+bad = []
+for name in ("test", "fuzz-plan"):
+    job = jobs[name]
+    needs = job.get("needs", [])
+    needs = [needs] if isinstance(needs, str) else needs
+    if "plan" not in needs or cond not in str(job.get("if", "")):
+        bad.append(f"{name} must need plan and run only if {cond}")
+if "fuzz-plan" not in jobs["fuzz"].get("needs", []) or "always()" in str(jobs["fuzz"].get("if", "")):
+    bad.append("fuzz must need fuzz-plan and must not run always()")
+checks = jobs["checks"]
+if "plan" not in ([checks["needs"]] if isinstance(checks.get("needs"), str) else checks.get("needs", [])) or "if" in checks:
+    bad.append("checks must need plan and always run (it saves main's debt tools)")
+if checks.get("env", {}).get("TESTED") != "${{ needs.plan.outputs.tested }}":
+    bad.append("checks must take TESTED from plan")
+for st in checks["steps"]:
+    name, cond = st.get("name", ""), str(st.get("if", ""))
+    gated = "env.TESTED != 'true'" in cond
+    if any(k in name for k in ("Runner labels", "Runner budget", "needs-check.sh", "wave5-check.sh")) and not gated:
+        bad.append(f"checks step '{name}' must run only if env.TESTED != 'true'")
+    if "Save the gate-debt tools" in name and "TESTED" in cond:
+        bad.append("checks must save the debt tools on every push, tested or not")
+plan = jobs["plan"]
+if plan.get("outputs", {}).get("tested") != "${{ steps.tested.outputs.tested }}":
+    bad.append("plan must output tested from its step tested")
+step = [s for s in plan["steps"] if s.get("id") == "tested"]
+if len(step) != 1 or ".github/ci/tested.sh" not in step[0].get("run", ""):
+    bad.append("plan's step tested must run .github/ci/tested.sh")
+green = jobs["ci-green"]
+run = " ".join(s.get("run", "") for s in green["steps"])
+env = {k: v for s in green["steps"] for k, v in s.get("env", {}).items()}
+if ".github/ci/needs.sh" not in run or env.get("TESTED") != "${{ needs.plan.outputs.tested }}":
+    bad.append("ci green must filter its needs through needs.sh with TESTED from plan")
+for line in bad:
+    print("needs-check: " + line)
+if not bad:
+    print("needs-check: workflow: ok")
+sys.exit(1 if bad else 0)
+PY
+exit "$fail"
