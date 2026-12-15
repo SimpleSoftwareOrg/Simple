@@ -5,7 +5,7 @@
 configuration and `clubd_root.c` defines it with the club application (`apps/club/app`, T605f): the template
 `club_host`, the bindings `club_bindings`, the start check `club_check`, program `clubd`, front system `CLUB_FRONT`,
 issuer kind `MCP_SIGNIN_ISSUER`, the selectors `signin.keys` and `endpoints.table`, and the venue settings
-`club_settings` (`apps/club/venue`, T679a: the iCash map, Viva tills and D1 brands from the credentials file). Targets: `root` (the
+`club_settings` (`apps/club/venue`, T679a: the iCash map, Viva tills and D1 brands from the credentials file), and the `/media` page. Targets: `root` (the
 configuration), `status` (the `status` command and the dispatch `clubd_dispatch` that `main.c` calls), `clubd` (the binary), `kit`
 (the test kit).
 
@@ -13,6 +13,18 @@ configuration), `status` (the `status` command and the dispatch `clubd_dispatch`
 clubd serve --dir D --port P [--origin O]... [--credentials PATH] [--media-port P --media-origin O]
 clubd status --dir D
 ```
+
+## The `/media` page
+
+`page/media.html` and `page/media.js` are built into the binary (`media_page`, `media_script`) and served by
+`lib/drv/mediaserve` when the server is started with `--media-port`. A person opens a case file by its number or adds a
+picture or video to a case. The page only sends what was typed; access is decided by `cases.gate` on every request. The lengths in
+`clubd_root.h` are those of the two files: change them together (`page_test`).
+
+- Parts are sent one after the other, and a 503 is tried again 3 times after a growing wait.
+- When the end of an upload is not confirmed (the connection was lost, a 404, a 409 or a fourth 503), the page says to look at the case before
+  sending the file again, as it may have been added. A 409 does not mean missing parts here: `done` is sent only after a 200 for each.
+- There is no inline style or script, and nothing is loaded from another address.
 
 ## `clubd status --dir D`
 
@@ -68,6 +80,7 @@ transport; `tests/kit.c` stops the process on its first turn after it listens) a
 | `kept_test` | with a blob place as large as the data disk, `tools/list` asked three times leaves a `STORED` row; after a stop, `blobs/` emptied or each blob overwritten, the restart answers `tools/list` three times with status 200 and the first answer's bytes and says the rebuild once; with `blobs/` whole it rebuilds nothing |
 | `people_test` | `serves_people_over_mcp_in_simulation`: a fixture token of `hostsim` (`tools/parity/keys`, S2) signs `caller01` in; `people list`, `people add` and `people list` are answered over MCP and the file replays `SAME` |
 | `main_test` | the production `root_main` with this configuration: `import` is usage (exit 2); an unreadable credentials directory exits 1 and makes no directory |
+| `page_test` | the page and its script are the two files, whole; no inline style or script, no other address |
 | `status_newer_test` | `a_newer_log_is_read_and_the_skipped_records_are_said`: a served file with an added OPEN whose first catalog lists one more kind, and two records of that kind: exit 0, the line on standard error, the five lines on standard output |
 | `status_test` | `prints_each_systems_last_pull_as_the_server_folded_it` (a served file with the key fetch: each line equals the running server's own `outside.status`, `access` above 0, `pos` and `viva` 0), `never_writes_the_data_directory` (names, sizes and the file's bytes unchanged), `reports_a_torn_tail_and_keeps_it` (5 torn bytes reported, the file unchanged), `a_missing_event_file_is_a_failure` (exit 1, one error line, no file made), `a_sink_that_refuses_a_line_is_a_failure`, `odd_status_command_lines_are_usage` (exit 2), `a_missing_directory_is_a_failure_and_not_made` (exit 1), `the_read_only_table_refuses_every_change` (-30 for each changing call; `openat` and the read calls are libc's) |
 
