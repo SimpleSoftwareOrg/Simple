@@ -196,7 +196,8 @@ static const ev_kind_ref front_inputs[] = {
 
 static const ev_kind_ref front_outlets[] = {
     {.kind = FIX_SEND, .entry = &http_send_entry}, {.kind = FIX_RECEIVED, .entry = &http_received_entry},
-    {.kind = FIX_LINE, .entry = &io_line_entry},   {.kind = FIX_REQUEST, .entry = &outcall_request_entry}};
+    {.kind = FIX_LINE, .entry = &io_line_entry},   {.kind = FIX_REQUEST, .entry = &outcall_request_entry},
+    {.kind = FIX_WAKE, .entry = &clock_wake_entry}};
 
 static const ev_system front_system = {
     .name = "front", .subsystems = front_subsystems, .subsystem_count = 1, .inputs = front_inputs,

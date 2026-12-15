@@ -29,19 +29,16 @@ static void t_a_turn_stops_after_64_steps_and_the_next_starts_at_once(ctest_t *t
         CHECK(test, fx_loop.work_left);
         CHECK_EQ_U64(test, drvloop_wait_ms(&fx_loop), 0);
         CHECK(test, fixture_calm.asks > calm_before);
-        CHECK_EQ_U64(test, fixture_tock.seconds, turn + 1u);
     }
     CHECK(test, fx_watch.most_steps >= DRVLOOP_RUN_STEPS);
     CHECK(test, fx_watch.most_steps <= DRVLOOP_RUN_STEPS + FIXTURE_GROUP_STEPS - 1u);
     CHECK_EQ_U64(test, fake_drivers[1].turn_count, BOUND_TURNS);
     for (uint32_t turn = 1; turn < BOUND_TURNS; turn++) CHECK_EQ_U64(test, fake_drivers[1].turns[turn].wait_ms, 0);
-    CHECK_EQ_U64(test, fx_watch.late, 0);
     CHECK(test, fake_drivers[0].spins > BOUND_TURNS * DRVLOOP_RUN_STEPS / 4u);
 }
 
 static void t_with_one_step_groups_a_turn_runs_exactly_64_steps(ctest_t *test) {
     loop_fx_reset();
-    fx_settings.tick_count = 0;
     fx_settings.group_steps = 1;
     CHECK(test, fx_open());
     spin_from(0, TOCK);
@@ -74,7 +71,6 @@ static void t_two_spinning_systems_both_make_progress(ctest_t *test) {
         CHECK(test, fixture_tock.asks > tock_before);
         CHECK(test, fixture_lone.asks > lone_before);
     }
-    CHECK_EQ_U64(test, fx_watch.late, 0);
     CHECK(test, fx_watch.most_steps <= DRVLOOP_RUN_STEPS + FIXTURE_GROUP_STEPS - 1u);
 }
 
@@ -100,8 +96,6 @@ static uint32_t windows_kept(uint32_t *waiting_seen) {
 static void t_every_waiting_system_takes_a_step_within_32_steps(ctest_t *test) {
     uint32_t waiting_seen = 0;
     loop_fx_reset();
-    fx_settings.ticks[fx_settings.tick_count++] = (drv_tick){.system = ECHO, .kind = ECHO_TICK};
-    fx_settings.ticks[fx_settings.tick_count++] = (drv_tick){.system = LONE, .kind = LONE_TICK};
     fx_ring_to(1);
     CHECK(test, fx_open());
     for (uint64_t value = 1; value <= CALM_ASKS; value++) fake_script(&fake_drivers[0], CALM, ACT_QUIET, value);
@@ -116,12 +110,10 @@ static void t_every_waiting_system_takes_a_step_within_32_steps(ctest_t *test) {
     CHECK_EQ_U64(test, windows_kept(&waiting_seen), waiting_seen);
     CHECK(test, waiting_seen > step_log_count);
     CHECK_EQ_U64(test, fixture_calm.asks, CALM_ASKS);
-    CHECK_EQ_U64(test, fixture_echo.seconds, LOG_TURNS);
 }
 
 static uint64_t flooded_run(unsigned char *file) {
     loop_fx_reset();
-    fx_settings.ticks[fx_settings.tick_count++] = (drv_tick){.system = LONE, .kind = LONE_TICK};
     fx_ring_to(1);
     if (!fx_open()) return 0;
     fake_flood_and_spin(0, TOCK);

@@ -114,11 +114,11 @@ static void t_a_slow_client_is_served_without_a_spin(ctest_t *test) {
     uint64_t began;
     CHECK(test, fix_init());
     CHECK_EQ_I64(test, fix_start(), HOSTSIM_RUNNING);
-    CHECK_EQ_I64(test, hostsim_quiesce(&fix_sim), HOSTSIM_RUNNING);
+    CHECK_EQ_I64(test, hostsim_settle(&fix_sim), HOSTSIM_RUNNING);
     began = hostsim_now(&fix_sim);
     CHECK(test, hostsim_client_at(&fix_sim, began, PIECE_ONE, sizeof PIECE_ONE - 1u) == 1);
     CHECK(test, hostsim_client_more(&fix_sim, 1, began + 4500, (core_str_t){PIECE_TWO, sizeof PIECE_TWO - 1u}));
-    CHECK_EQ_I64(test, hostsim_quiesce(&fix_sim), HOSTSIM_RUNNING);
+    CHECK_EQ_I64(test, hostsim_settle(&fix_sim), HOSTSIM_RUNNING);
     CHECK(test, fix_answer_has(1, "present 0 verdict 00"));
     CHECK(test, hostsim_client_of(&fix_sim, 1)->closed_ms >= began + 4500);
     CHECK_EQ_U64(test, hostsim_idle_waits(&fix_sim), 0);

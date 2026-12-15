@@ -21,13 +21,13 @@ static _Alignas(16) unsigned char other_storage[OTHER_BYTES + 65536];
 static simfs_t other_files;
 
 static bool serving(void) {
-    return fix_init() && fix_start() == HOSTSIM_RUNNING && hostsim_quiesce(&fix_sim) == HOSTSIM_RUNNING;
+    return fix_init() && fix_start() == HOSTSIM_RUNNING && hostsim_settle(&fix_sim) == HOSTSIM_RUNNING;
 }
 
-static void t_quiesce_answers_every_due_client(ctest_t *test) {
+static void t_a_settle_answers_every_due_client(ctest_t *test) {
     CHECK(test, serving());
     for (uint32_t index = 0; index < 3; index++) CHECK_EQ_U64(test, fix_call(hostsim_now(&fix_sim), NULL), index + 1u);
-    CHECK_EQ_I64(test, hostsim_quiesce(&fix_sim), HOSTSIM_RUNNING);
+    CHECK_EQ_I64(test, hostsim_settle(&fix_sim), HOSTSIM_RUNNING);
     for (uint32_t client = 1; client <= 3; client++) {
         CHECK(test, hostsim_settled(&fix_sim, client));
         CHECK(test, fix_answer_has(client, "present 0 verdict 00"));
@@ -36,13 +36,13 @@ static void t_quiesce_answers_every_due_client(ctest_t *test) {
     CHECK_EQ_U64(test, fix_book_of()->closed, 3);
 }
 
-static void t_quiesce_leaves_a_future_client_waiting(ctest_t *test) {
+static void t_a_settle_leaves_a_future_client_waiting(ctest_t *test) {
     uint64_t began;
     uint32_t client;
     CHECK(test, serving());
     began = hostsim_now(&fix_sim);
     client = fix_call(began + 60000, NULL);
-    CHECK_EQ_I64(test, hostsim_quiesce(&fix_sim), HOSTSIM_RUNNING);
+    CHECK_EQ_I64(test, hostsim_settle(&fix_sim), HOSTSIM_RUNNING);
     CHECK(test, hostsim_now(&fix_sim) - began < 60000);
     CHECK(test, !hostsim_client_of(&fix_sim, client)->accepted);
     CHECK_EQ_I64(test, hostsim_run_for(&fix_sim, 61000), HOSTSIM_RUNNING);
@@ -165,8 +165,8 @@ static void t_a_stepped_process_writes_what_root_run_writes(ctest_t *test) {
 
 CTEST_SUITE("hostsim_life",
             {"a_stepped_process_writes_what_root_run_writes", t_a_stepped_process_writes_what_root_run_writes},
-            {"quiesce_answers_every_due_client", t_quiesce_answers_every_due_client},
-            {"quiesce_leaves_a_future_client_waiting", t_quiesce_leaves_a_future_client_waiting},
+            {"a_settle_answers_every_due_client", t_a_settle_answers_every_due_client},
+            {"a_settle_leaves_a_future_client_waiting", t_a_settle_leaves_a_future_client_waiting},
             {"a_held_lock_stops_the_start", t_a_held_lock_stops_the_start},
             {"a_port_in_use_stops_the_start", t_a_port_in_use_stops_the_start},
             {"a_stop_releases_the_lock_and_the_listener", t_a_stop_releases_the_lock_and_the_listener},

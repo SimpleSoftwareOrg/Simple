@@ -17,7 +17,6 @@ hostsim_gap asked_last_gap;
 bool asked_fuzz_open(uint32_t owed, uint32_t period_s) {
     memset(&wake_given, 0, sizeof wake_given);
     memset(&asked_counted, 0, sizeof asked_counted);
-    wake_given.asked = true;
     asked_given = (asked_plan){.owed = owed, .period_s = period_s, .forget = false};
     return wake_init() && hostsim_start(&wake_sim) == HOSTSIM_RUNNING;
 }

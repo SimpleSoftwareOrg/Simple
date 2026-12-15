@@ -11,7 +11,7 @@ static void t_a_request_is_served_end_to_end(ctest_t *test) {
     CHECK_EQ_I64(test, fix_start(), HOSTSIM_RUNNING);
     client = fix_call(hostsim_now(&fix_sim), NULL);
     CHECK(test, client != 0);
-    CHECK_EQ_I64(test, hostsim_quiesce(&fix_sim), HOSTSIM_RUNNING);
+    CHECK_EQ_I64(test, hostsim_settle(&fix_sim), HOSTSIM_RUNNING);
     CHECK(test, hostsim_settled(&fix_sim, client));
     CHECK(test, fix_answer_has(client, "HTTP/1.1 200 X\r\n"));
     CHECK(test, fix_answer_has(client, "present 0 verdict 00 email "));
@@ -38,15 +38,15 @@ static void t_the_start_says_the_roots_serving_line(ctest_t *test) {
 
 static void t_an_idle_server_does_not_spin(ctest_t *test) {
     uint32_t turns;
-    uint64_t seconds;
+    uint32_t second;
     CHECK(test, fix_init());
     CHECK_EQ_I64(test, fix_start(), HOSTSIM_RUNNING);
-    CHECK_EQ_I64(test, hostsim_quiesce(&fix_sim), HOSTSIM_RUNNING);
+    CHECK_EQ_I64(test, hostsim_settle(&fix_sim), HOSTSIM_RUNNING);
     turns = fix_sim.turns;
-    seconds = fix_book_of()->seconds;
+    second = hostsim_second(&fix_sim);
     CHECK_EQ_I64(test, hostsim_run_for(&fix_sim, 60000), HOSTSIM_RUNNING);
     CHECK_EQ_U64(test, hostsim_idle_waits(&fix_sim), 0);
-    CHECK_EQ_U64(test, fix_book_of()->seconds - seconds, 60);
+    CHECK_EQ_U64(test, hostsim_second(&fix_sim) - second, 60);
     CHECK(test, fix_sim.turns - turns <= 2u * 60u + 1u);
     CHECK_EQ_I64(test, hostsim_stop(&fix_sim), ROOT_EXIT_OK);
 }

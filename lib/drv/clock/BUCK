@@ -47,7 +47,7 @@ c_test(name = "drvclock_hold_test", srcs = ["tests/drvclock_hold_test.c"], deps 
 
 c_test(name = "drvclock_refusal_test", srcs = ["tests/drvclock_refusal_test.c"], deps = [":clock", ":clock_kit"])
 
-c_test(name = "drvclock_dense_test", srcs = ["tests/drvclock_dense_test.c"], deps = [":clock", ":clock_kit"])
+c_test(name = "drvclock_flood_test", srcs = ["tests/drvclock_flood_test.c"], deps = [":clock", ":clock_kit"])
 
 c_test(name = "drvclock_rules_test", srcs = ["tests/drvclock_rules_test.c"], deps = [":clock", ":clock_kit"])
 

@@ -8,7 +8,7 @@
 static const char READER[] = "service_reader";
 
 static bool serving(void) {
-    return j1_init() && hostsim_start(&j1_sim) == HOSTSIM_RUNNING && hostsim_quiesce(&j1_sim) == HOSTSIM_RUNNING;
+    return j1_init() && hostsim_start(&j1_sim) == HOSTSIM_RUNNING && hostsim_settle(&j1_sim) == HOSTSIM_RUNNING;
 }
 
 static bool answer_has(uint32_t client, const char *text) {
@@ -50,7 +50,7 @@ static void t_each_call_reaches_only_its_own_system(ctest_t *test) {
     first = j1_call("alpha", READER);
     second = j1_call("beta", READER);
     third = j1_call("alpha", READER);
-    CHECK_EQ_I64(test, hostsim_quiesce(&j1_sim), HOSTSIM_RUNNING);
+    CHECK_EQ_I64(test, hostsim_settle(&j1_sim), HOSTSIM_RUNNING);
     CHECK(test, answer_has(first, "answered by system 1 slot 1 tool "));
     CHECK(test, answer_has(second, "answered by system 2 slot 1 tool "));
     CHECK(test, answer_has(third, "answered by system 1 slot 1 tool "));
@@ -73,7 +73,7 @@ static void t_a_call_to_one_system_leaves_the_other_untouched(ctest_t *test) {
     evreplay_report report;
     CHECK(test, serving());
     client = j1_call("beta", READER);
-    CHECK_EQ_I64(test, hostsim_quiesce(&j1_sim), HOSTSIM_RUNNING);
+    CHECK_EQ_I64(test, hostsim_settle(&j1_sim), HOSTSIM_RUNNING);
     CHECK(test, answer_has(client, "answered by system 2 slot 1 tool "));
     CHECK_EQ_U64(test, j1_book_of(J1_ALPHA)->asked, 0);
     CHECK_EQ_U64(test, j1_book_of(J1_BETA)->asked, 1);

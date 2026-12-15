@@ -35,7 +35,7 @@ muts = [
 GROUPS = {
  'root': ('lib/drv/rootslots/src/', 'lib/drv/root', ['root_clock_test', 'root_bindings_test', 'root_store_test'], 'root_wiring_fuzz'),
  'blobs': ('lib/drv/blobs/src/', 'lib/drv/blobs', ['blobs_rows_test', 'blobs_init_test', 'blobs_parts_test'], 'blobs_rows_fuzz'),
- 'venue': ('systems/venue/system/', 'lib/sim/hostsim', ['hostsim_cadence_test'], None),
+ 'venue': ('systems/venue/system/', 'apps/club/app', ['club_host_test'], None),
 }
 BUCK = 'GIT_DIR=/nonexistent-for-buck2-identity gate/tools/buck2 build %s --target-platforms toolchains//:%s --console simple --show-full-output 2>/dev/null'
 def run(cmd):

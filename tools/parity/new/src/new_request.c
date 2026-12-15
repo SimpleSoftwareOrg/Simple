@@ -111,7 +111,7 @@ static parity_new_rc answer_of(parity_new_runner *runner, uint32_t client, bool 
 
 static parity_new_rc settle_for(parity_new_runner *runner, uint32_t client) {
     parity_new_rc result = new_settle(runner);
-    if (result != PARITY_NEW_OK || !hostsim_asked(&runner->sim) || hostsim_settled(&runner->sim, client)) return result;
+    if (result != PARITY_NEW_OK || hostsim_settled(&runner->sim, client)) return result;
     return new_settle_chasing(runner);
 }
 

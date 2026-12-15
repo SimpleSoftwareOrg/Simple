@@ -10,7 +10,6 @@ static _Alignas(8) unsigned char room[FAKE_HOLD_BYTES];
 
 static bool open_with_inlet(uint32_t capacity) {
     loop_fx_reset();
-    fx_settings.tick_count = 0;
     inlet = (drv_inlet){.host = &loop_fx_host, .bytes = room, .capacity = capacity};
     return fx_open();
 }

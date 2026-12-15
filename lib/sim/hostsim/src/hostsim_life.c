@@ -189,7 +189,6 @@ static bool clock_asked(const drvclock *clock_driver, uint64_t now) {
 static bool driver_idle(const hostsim *sim, uint8_t index) {
     const root_memory *memory = &sim->memory;
     const drv *driver = &memory->loop.drivers[index];
-    if (index == ROOT_SLOT_CLOCK && memory->clock.config.mode == DRVCLOCK_DENSE) return !memory->clock.inlet.holding;
     return driver->idle_ms(driver->self) != 0 && !driver->busy(driver->self);
 }
 
@@ -209,32 +208,6 @@ bool hostsim_calm(const hostsim *sim) {
         if (hostsim_client_due(sim, index)) return false;
     }
     return true;
-}
-
-static bool quiet_for(const hostsim *sim, uint64_t *calm_from) {
-    uint64_t now = hostsim_now_of(sim);
-    if (!hostsim_calm(sim)) {
-        *calm_from = UINT64_MAX;
-        return false;
-    }
-    if (*calm_from == UINT64_MAX) *calm_from = now;
-    return now - *calm_from >= HOSTSIM_QUIET_MS;
-}
-
-int32_t hostsim_quiesce(hostsim *sim) {
-    hostsim_watch watch = {0, 0};
-    uint64_t calm_from = UINT64_MAX;
-    uint64_t began;
-    int32_t code;
-    if (sim == NULL) return ROOT_EXIT_FAILED;
-    began = hostsim_now_of(sim);
-    code = sim->running ? HOSTSIM_RUNNING : sim->code;
-    while (code == HOSTSIM_RUNNING && !quiet_for(sim, &calm_from)) {
-        if (hostsim_now_of(sim) - began >= HOSTSIM_QUIESCE_MOST_MS) return HOSTSIM_NOT_QUIET;
-        code = hostsim_turn(sim);
-        if (code == HOSTSIM_RUNNING && stuck(sim, &watch)) return HOSTSIM_STUCK;
-    }
-    return code;
 }
 
 void hostsim_advance(hostsim *sim, uint64_t millis) {
@@ -258,15 +231,11 @@ int64_t hostsim_wall_ms(const hostsim *sim) {
     return sim->clock.wall_sec * DRVCLOCK_SECOND_MS + (int64_t)sim->clock.wall_ms;
 }
 
-bool hostsim_asked(const hostsim *sim) {
-    return sim != NULL && sim->config.root != NULL && sim->config.root->clock_mode == DRVCLOCK_ASKED;
-}
-
 static bool asked_next(hostsim *sim, uint64_t until) {
     const drvclock *clock_driver = &sim->memory.clock;
     uint64_t now = hostsim_now_of(sim);
     uint64_t at;
-    if (clock_driver->config.mode != DRVCLOCK_ASKED || !clock_asked(clock_driver, now)) return false;
+    if (!clock_asked(clock_driver, now)) return false;
     at = clock_driver->origin_ms + ((uint64_t)clock_second(clock_driver, now) + 1u) * DRVCLOCK_SECOND_MS;
     if (at >= until) return false;
     if (at > now) simclock_advance(&sim->clock, at - now);
@@ -290,7 +259,6 @@ static int32_t settle_turns(hostsim *sim, uint64_t until) {
 static int32_t settle_with(hostsim *sim, uint64_t until) {
     int32_t code;
     if (sim == NULL) return ROOT_EXIT_FAILED;
-    if (sim->memory.clock.config.mode != DRVCLOCK_ASKED) return hostsim_quiesce(sim);
     sim->settling = true;
     code = settle_turns(sim, until);
     sim->settling = false;

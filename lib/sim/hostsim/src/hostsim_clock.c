@@ -85,7 +85,7 @@ static bool system_gap(const hostsim *sim, uint16_t system, probe_list list, hos
 bool hostsim_clock_gap(const hostsim *sim, const hostsim_probe *probes, uint16_t count, hostsim_gap *gap) {
     probe_list list = {.rows = probes, .count = count};
     if (sim == NULL || gap == NULL || !sim->running) return false;
-    if (sim->memory.clock.config.mode != DRVCLOCK_ASKED || !evhost_is_open(&sim->memory.host)) return false;
+    if (!evhost_is_open(&sim->memory.host)) return false;
     for (uint16_t system = 0; system < evplan_system_count(&sim->memory.host.plan); system++) {
         if (system_gap(sim, system, list, gap)) return true;
     }

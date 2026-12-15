@@ -43,13 +43,13 @@ static uint64_t next_fetch_after_limited(ctest_t *test, uint32_t retry_after_s) 
     CHECK_EQ_U64(test, storm_failing(STORM_LIMITED, retry_after_s, 1), 1);
     CHECK_EQ_U64(test, hostsim_serve_keys(&fix_sim), 2);
     CHECK(test, storm_serving());
-    CHECK_EQ_I64(test, hostsim_quiesce(&fix_sim), HOSTSIM_RUNNING);
+    CHECK_EQ_I64(test, hostsim_settle(&fix_sim), HOSTSIM_RUNNING);
     CHECK_EQ_U64(test, fix_pace()->retry_after_s, retry_after_s < HOUR ? retry_after_s : HOUR);
     while (storm_log.count < 2 && storm_seconds() - storm_log.seconds[0] < LIMITED_RUN) {
         if (hostsim_turn(&fix_sim) != HOSTSIM_RUNNING) return 0;
         storm_note();
     }
-    if (hostsim_quiesce(&fix_sim) != HOSTSIM_RUNNING) return 0;
+    if (hostsim_settle(&fix_sim) != HOSTSIM_RUNNING) return 0;
     return storm_gap(1);
 }
 
@@ -67,13 +67,13 @@ static void t_a_restart_during_a_retry_after_hold_fetches_at_once(ctest_t *test)
     CHECK_EQ_U64(test, storm_failing(STORM_LIMITED, HOUR, 1), 1);
     CHECK_EQ_U64(test, hostsim_serve_keys(&fix_sim), 2);
     CHECK(test, storm_serving());
-    CHECK_EQ_I64(test, hostsim_quiesce(&fix_sim), HOSTSIM_RUNNING);
+    CHECK_EQ_I64(test, hostsim_settle(&fix_sim), HOSTSIM_RUNNING);
     CHECK_EQ_U64(test, fix_pace()->retry_after_s, HOUR);
     CHECK_EQ_U64(test, hostsim_rule_used(&fix_sim, 2), 0);
     CHECK_EQ_I64(test, hostsim_stop(&fix_sim), ROOT_EXIT_OK);
     restarted = hostsim_now(&fix_sim);
     CHECK_EQ_I64(test, fix_start(), HOSTSIM_RUNNING);
-    CHECK_EQ_I64(test, hostsim_quiesce(&fix_sim), HOSTSIM_RUNNING);
+    CHECK_EQ_I64(test, hostsim_settle(&fix_sim), HOSTSIM_RUNNING);
     CHECK(test, hostsim_now(&fix_sim) - restarted < RESTART_MOST_MS);
     CHECK_EQ_U64(test, hostsim_rule_used(&fix_sim, 1), 1);
     CHECK_EQ_U64(test, hostsim_rule_used(&fix_sim, 2), 1);

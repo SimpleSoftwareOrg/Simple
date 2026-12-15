@@ -7,7 +7,7 @@
 #include "lib/base/ports/ports.h"
 #include "lib/drv/loop/drvport.h"
 
-enum { DRVLOOP_DRIVERS = 8, DRVLOOP_BINDINGS = 128, DRVLOOP_TICKS = 16, DRVLOOP_WAIT_MAX_MS = 1000 };
+enum { DRVLOOP_DRIVERS = 8, DRVLOOP_BINDINGS = 128, DRVLOOP_WAIT_MAX_MS = 1000 };
 
 enum { DRVLOOP_RUN_STEPS = 64 };
 
@@ -18,25 +18,17 @@ typedef struct drvloop_config {
     ports_clock_t mono;
     const drv *drivers;
     const drv_binding *bindings;
-    const drv_tick *ticks;
     uint8_t driver_count;
     uint8_t reserved;
     uint16_t binding_count;
-    uint16_t tick_count;
-    uint16_t reserved_count;
 } drvloop_config;
 
 typedef struct drvloop {
     drvloop_config config;
     drv drivers[DRVLOOP_DRIVERS];
     drv_binding bindings[DRVLOOP_BINDINGS];
-    drv_tick ticks[DRVLOOP_TICKS];
-    drv_inlet tick_inlets[DRVLOOP_TICKS];
-    unsigned char tick_space[DRVLOOP_TICKS][16];
     uint64_t last_seq[EV_MAX_SYSTEMS];
     uint64_t turn_ended_ms[DRVLOOP_DRIVERS];
-    int64_t next_tick_ms;
-    uint32_t missed[DRVLOOP_TICKS];
     evhost_rc host_rc;
     bool stopped;
     bool low_space;

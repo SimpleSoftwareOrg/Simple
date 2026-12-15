@@ -4,7 +4,8 @@
 
 P751 switched the parity runner to the asked clock, which answers outside calls inline. Trial: 846/850 targets.
 The asked-clock switch of clubd (`clock_mode = DRVCLOCK_ASKED` in `apps/club/clubd/clubd_root.c`) is live since
-d8d04a32; it landed as 2fd6b931 under a WIP message. The dense-clock removal waits for 2026-12-21 or later.
+d8d04a32; it landed as 2fd6b931 under a WIP message. The dense clock and P724 were removed on 2026-12-15 (task
+P751-dense; ruling 2's one-week fallback waived, lead, 12-15, owner's direction: a revert commit is the fallback).
 A steady backlog (a module owed work a second at a time, such as Money's payment-request raises on a large file) is
 left owed past the runner's bounds rather than failing them: `hostsim_settle_until` (lead ruling, 2026-12-15).
 Differences are accepted only by written entries in these classes:
@@ -127,7 +128,8 @@ syncs for the bare application (9.2). I will measure it and the connector idle d
 1. Split. sb1 keeps the driver, the simulator settle, `clockcheck` (P728), the wiring (P730, P731), the switch, P754,
    parity and Viva's two modules (`viva_sync`, `viva_parse`). sint takes P734 to P750. sb1 integrates on `task/P751`.
 2. `DRVCLOCK_DENSE` stays as a config fallback for one week of production after the switch. Its removal is a task of
-   its own after that week.
+   its own after that week. **Waived (lead, 12-15, owner's direction):** the owner wants the old code gone as soon as
+   possible, so the week is not waited; a revert commit of the removal is the fallback. Done in `task/P751-dense`.
 3. The 1 s settle horizon and the start rule are accepted. The kits are re-baselined once, in one commit, with the
    reasons.
 4. Client request ids on adds (duplicates after a crash between the COMMIT and the answer) are P763, filed, not now.
@@ -142,7 +144,22 @@ syncs for the bare application (9.2). I will measure it and the connector idle d
    notifications case. In dense mode `hostsim` now takes the clock as calm unless it holds a tick; a due counts only on
    the asked clock. `hostsim_quiet_test` runs the pending-wake tests on the asked clock with `hostsim_settle` and keeps a
    dense test that proves wakes and refusals leave a dense quiescence unchanged. This rule goes with the dense-removal
-   task, together with P724.
+   task, together with P724. **Done 12-15 with the removal:** `hostsim_quiesce` and `hostsim_asked` are gone; every
+   test settles with `hostsim_settle`.
+
+**The dense removal (task P751-dense, 12-15).** `DRVCLOCK_DENSE`, `drvclock_config.mode`, `root_config.clock_mode` and
+`rootslots`' copy of it, hostsim's dense quiescence (`hostsim_quiesce`, `hostsim_asked`, `HOSTSIM_QUIET_MS`) and the
+runner's dense moves are deleted, and P724 with them: the loop's tick part (`drvloop_ticks.c`, `drv_tick`,
+`DRVLOOP_TICKS`, the loop's tick fields) and its tick, missed, long and flood tests. The flood guarantee moved to the
+clock slot (`drvclock_flood_test`: a driver in slot 1 that refills an inbox at every `take`). The tests that ran
+dense now run asked: the clock kit's rules test asks its wake, `root_clock_test` checks the unasked first tick and
+nothing due after it, `root_exit_test` and the hostsim fixture bind `clock.wake` so their modules ask for ticks,
+and `hostsim_storm`/`hostsim_backoff` read wall seconds and `start_s` (asked ticks leave counted seconds behind).
+`hostsim_cadence_test` and `hostsim_quiet_test`'s pinned dense points are deleted; the Venue inbox mutant of
+`lib/drv/root/tests/mutate.sh` went with the cadence test. The storm test found a live pacing bug under the asked
+clock (a tick's `missed` reaching back before a token-triggered start); it is fixed first in its own PR (signin, #99).
+`clockcheck` keeps its reader of dense stretches for files written before. clubd's bytes change: the dense code is
+dead in production since d8d04a32 (`clock_mode = DRVCLOCK_ASKED`), and the removal deletes it.
 
 Nothing merges into wave5 before the cutover.
 

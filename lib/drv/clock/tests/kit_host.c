@@ -41,7 +41,7 @@ static simrng_t rng;
 static rawfile_guard guard;
 static bool lock_taken;
 static uint64_t mono_now;
-static drv loop_drivers[1];
+static drv loop_drivers[2];
 static drv_binding loop_rows[KIT_LOOP_ROWS];
 static clock_wake wake_space;
 static ev_step_refused refusal_space;
@@ -91,7 +91,6 @@ static void default_settings(void) {
     memset(&clock_kit_set, 0, sizeof clock_kit_set);
     memcpy(clock_kit_set.bindings, bindings, sizeof bindings);
     clock_kit_set.binding_count = KIT_BINDINGS;
-    clock_kit_set.mode = DRVCLOCK_ASKED;
     clock_kit_set.check_states = true;
 }
 
@@ -110,10 +109,6 @@ void clock_kit_reset(void) {
     kit_reset_states();
     kit_reset_log();
     default_settings();
-}
-
-void kit_mode(uint8_t mode) {
-    clock_kit_set.mode = mode;
 }
 
 static evhost_config host_config(void) {
@@ -152,20 +147,24 @@ static uint16_t loop_bindings(void) {
     for (uint16_t system = 0; system < KIT_SYSTEMS; system++) {
         loop_rows[count++] = (drv_binding){.system = system, .kind = EV_KIND_STEP_REFUSED, .driver = 0};
     }
+    if (clock_kit_set.beside.take == NULL) return count;
+    loop_rows[count] = (drv_binding){.system = BAND, .kind = BEAT_WAKE, .driver = 1};
+    count++;
     return count;
 }
 
 static bool loop_ready(void) {
     drvclock_config clock_config = {.host = &clock_kit_host, .mono = kit_mono_port(), .bindings = clock_kit_set.bindings,
-                                    .binding_count = clock_kit_set.binding_count, .mode = clock_kit_set.mode};
+                                    .binding_count = clock_kit_set.binding_count};
     drvloop_config loop_config;
     if (!drvclock_init(&clock_kit_clock, &clock_config)) return false;
     loop_drivers[0] = drvclock_driver(&clock_kit_clock);
+    loop_drivers[1] = clock_kit_set.beside;
     memset(&loop_config, 0, sizeof loop_config);
     loop_config.host = &clock_kit_host;
     loop_config.mono = kit_mono_port();
     loop_config.drivers = loop_drivers;
-    loop_config.driver_count = 1;
+    loop_config.driver_count = clock_kit_set.beside.take == NULL ? 1u : 2u;
     loop_config.bindings = loop_rows;
     loop_config.binding_count = loop_bindings();
     return drvloop_init(&kit_loop, &loop_config);

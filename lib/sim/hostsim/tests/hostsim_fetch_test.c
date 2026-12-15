@@ -22,12 +22,12 @@ static uint32_t keys_held(void) {
 }
 
 static bool serving(void) {
-    return fix_start() == HOSTSIM_RUNNING && hostsim_quiesce(&fix_sim) == HOSTSIM_RUNNING;
+    return fix_start() == HOSTSIM_RUNNING && hostsim_settle(&fix_sim) == HOSTSIM_RUNNING;
 }
 
 static uint32_t call_now(const char *token_name) {
     uint32_t client = fix_call(hostsim_now(&fix_sim), token_name);
-    if (client == 0 || hostsim_quiesce(&fix_sim) != HOSTSIM_RUNNING) return 0;
+    if (client == 0 || hostsim_settle(&fix_sim) != HOSTSIM_RUNNING) return 0;
     return client;
 }
 

@@ -5,16 +5,12 @@ c_library(
     srcs = [
         "src/drvloop.c",
         "src/drvloop_run.c",
-        "src/drvloop_ticks.c",
         "src/drvport.c",
     ],
     headers = [
         "drvloop.h",
         "drvport.h",
         "src/drvloop_internal.h",
-    ],
-    deps = [
-        "//lib/mod/clock/catalog:catalog",
     ],
     exported_deps = [
         "//lib/base/ports:ports",
@@ -63,20 +59,6 @@ c_test(name = "drvloop_first_test", srcs = ["tests/drvloop_first_test.c"], deps 
 c_test(name = "drvloop_turn_test", srcs = ["tests/drvloop_turn_test.c"], deps = _DEPS)
 
 c_test(name = "drvloop_space_test", srcs = ["tests/drvloop_space_test.c"], deps = _DEPS)
-
-c_test(name = "drvloop_tick_test", srcs = ["tests/drvloop_tick_test.c"], deps = _DEPS)
-
-c_test(name = "drvloop_tick_limits_test", srcs = ["tests/drvloop_tick_limits_test.c"], deps = _DEPS)
-
-c_test(name = "drvloop_missed_test", srcs = ["tests/drvloop_missed_test.c"], deps = _DEPS)
-
-c_test(name = "drvloop_flood_test", srcs = ["tests/drvloop_flood_test.c"], deps = _DEPS)
-
-c_test(name = "drvloop_flood_small_test", srcs = ["tests/drvloop_flood_small_test.c"], deps = _DEPS)
-
-c_test(name = "drvloop_flood_two_test", srcs = ["tests/drvloop_flood_two_test.c"], deps = _DEPS)
-
-c_test(name = "drvloop_long_test", srcs = ["tests/drvloop_long_test.c"], deps = _DEPS)
 
 c_test(name = "drvloop_bound_test", srcs = ["tests/drvloop_bound_test.c"], deps = _DEPS)
 

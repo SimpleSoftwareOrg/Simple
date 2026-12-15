@@ -71,7 +71,7 @@ static void t_a_token_before_any_key_is_no_keys(ctest_t *test) {
     CHECK(test, fix_init());
     CHECK_EQ_I64(test, fix_start(), HOSTSIM_RUNNING);
     client = fix_call(hostsim_now(&fix_sim), "caller01");
-    CHECK_EQ_I64(test, hostsim_quiesce(&fix_sim), HOSTSIM_RUNNING);
+    CHECK_EQ_I64(test, hostsim_settle(&fix_sim), HOSTSIM_RUNNING);
     CHECK(test, fix_answer_has(client, "present 1 verdict 05"));
     CHECK_EQ_U64(test, fix_book_of()->signed_in, 0);
     CHECK_EQ_U64(test, fix_keys()->age_known, 0);

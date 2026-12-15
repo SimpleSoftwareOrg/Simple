@@ -9,7 +9,6 @@ static fixture_note note = {.value = 77};
 
 static bool open_quiet(void) {
     loop_fx_reset();
-    fx_settings.tick_count = 0;
     return fx_open();
 }
 
@@ -83,7 +82,6 @@ static void t_a_driver_that_refuses_a_delivery_closes_the_host(ctest_t *test) {
 
 static void t_every_driver_bound_to_one_kind_takes_it_in_binding_order(ctest_t *test) {
     loop_fx_reset();
-    fx_settings.tick_count = 0;
     fx_settings.bindings[0] = (drv_binding){.system = TOCK, .kind = TOCK_LEFT, .driver = 1};
     fx_settings.bindings[fx_settings.binding_count++] = (drv_binding){.system = TOCK, .kind = TOCK_LEFT, .driver = 0};
     CHECK(test, fx_open());
@@ -95,7 +93,6 @@ static void t_every_driver_bound_to_one_kind_takes_it_in_binding_order(ctest_t *
 
 static void t_the_first_take_that_refuses_ends_the_delivery(ctest_t *test) {
     loop_fx_reset();
-    fx_settings.tick_count = 0;
     fx_settings.bindings[fx_settings.binding_count++] = (drv_binding){.system = TOCK, .kind = TOCK_LEFT, .driver = 1};
     CHECK(test, fx_open());
     fake_drivers[0].refuse_at = 1;

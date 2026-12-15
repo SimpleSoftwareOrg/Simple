@@ -23,8 +23,7 @@ one through the real `root_run`, and compares the event file byte for byte and t
 | `hostsim_start` | a new process: `HOSTSIM_RUNNING`, or the root's exit code (1 a start failure, 2 usage), or `HOSTSIM_CRASHED` |
 | `hostsim_turn` | one turn: `HOSTSIM_RUNNING`, the exit code of a process that ended (3 a host failure), or `HOSTSIM_CRASHED` |
 | `hostsim_run_for(sim, ms)` | turns until the simulated clock moved `ms`; `HOSTSIM_STUCK` after 100,000 turns that did not move it |
-| `hostsim_quiesce` | turns until nothing moves (below); `HOSTSIM_NOT_QUIET` after 600 s of simulated time |
-| `hostsim_settle` | the quiescence of an asked clock (below); `hostsim_quiesce` in dense mode |
+| `hostsim_settle` | turns until the host is calm and no clock second is owed (below); `HOSTSIM_NOT_QUIET` after 600 s of simulated time |
 | `hostsim_settle_calm` | `hostsim_settle` that ends when the host is calm, leaving clock dues for later (below) |
 | `hostsim_settle_until(sim, until_ms)` | `hostsim_settle` that moves the clock to no owed second at or after `until_ms` (monotonic): a host calm there with seconds still owed has settled (below) |
 | `hostsim_second`, `hostsim_clock_gap` | the clock's whole second; the first module need the asked clock does not cover (below) |
@@ -33,7 +32,6 @@ one through the real `root_run`, and compares the event file byte for byte and t
 | `hostsim_advance(sim, ms)` | a stall: time passes while the process does not run (the next tick carries `missed`) |
 | `hostsim_wall_set` | the wall clock jumps; the monotonic clock does not |
 | `hostsim_wall_ms` | the wall clock in milliseconds since 1970 |
-| `hostsim_asked` | the root runs the asked clock (`DRVCLOCK_ASKED`) |
 
 ## Time
 
@@ -45,49 +43,35 @@ the previous wait and nothing came due: a server that spins shows up there.
 
 ## Quiescence
 
-After a turn the host is calm when no driver has work now (`idle_ms` above 0 and not busy; for the clock in slot 0
-in dense mode, see below), the loop left no work,
-the issuer is not held and no client that has arrived is still open. `hostsim_quiesce` returns when the host stayed
-calm for 2,000 ms of simulated time, so at least one `clock.tick` step ran with nothing else to do: a want of
-`outcall.queue` that waits for its tick is not taken for quiet. Ticks keep coming while it runs; a client scripted for a
-later time is not waited for.
+After a turn the host is calm when no driver has work now (`idle_ms` above 0 and not busy), the loop left no work,
+the issuer is not held and no client that has arrived is still open. The clock driver (`lib/drv/clock`, slot 0)
+reads as every driver: its `idle_ms` is the time to its next due second, 0 while it holds a tick or a binding has
+not had its first tick. The dense quiescence (`hostsim_quiesce`: calm for 2,000 ms of simulated time, clock dues
+ignored) went with the dense clock on 12-15 (P751; the lead waived the one-week fallback on the owner's direction).
+`hostsim_quiet_test` proves, on `tests/wake.c` (one system that posts `clock.wake`), that a wake due every second
+keeps the host from being quiet (`HOSTSIM_NOT_QUIET`), a wake an hour away does not, and a refusal to the clock
+delays the quiet. The club runs on a disk sized from its configuration (the push mark plus 16 MiB,
+`apps/club/app/tests/club_disk.h`); on the 48 MiB default it is below the push mark, the start holds its input and
+never comes to rest. Since CU3 (P751) the loop does not sleep while a host inbox holds input (`drvloop_wait_ms` is 0,
+`evhost_has_input`), so a pushed tick is stepped in its own turn; `hostsim_serve_test`'s idle server takes at most
+121 turns in 60 s and `hostsim_idle_waits` stays 0.
 
-The clock driver (`lib/drv/clock`, slot 0 since P723) is due at every whole second in dense mode, so its `idle_ms` is
-0 at each second; the loop's own ticks, which it replaces, were never a driver and never counted. In dense mode
-quiescence therefore does not read the clock's `idle_ms` and ignores its dues: the clock keeps the host from being calm
-only while it holds a tick. A `clock.wake` or a refusal to the clock sets a due (`drvclock_due`), but dues count only on
-the asked clock (P751 ruling: modules post wakes of 1 after count-based steps, and counting them in dense mode moved the
-parity timelines; this rule goes with the removal of dense mode). Any other mode reads `idle_ms` as for every driver.
-`hostsim_quiet_test` proves the quiescence points (code, simulated time, turns) of four fixture, three J1 and three club
-quiescences (the times of the fixture and J1 equal those measured before the clock driver, P723 step 1), that wakes and refusals leave a dense quiescence
-unchanged, and, on the asked clock with `hostsim_settle`, that a wake due every second keeps the host from being quiet
-(`HOSTSIM_NOT_QUIET`), a wake an hour away does not, and a refusal to the clock delays the quiet. The club runs on a disk sized from its configuration (the push
-mark plus 16 MiB, `apps/club/app/tests/club_disk.h`); on the 48 MiB default it is below the push mark, the start holds
-its input and never comes to rest. Since the club holds Money and Outside (T650c) its first quiescence is at 10,000 ms
-after 15 turns, not 7,000 after 5: Outside's start sessions (iCash twice, D1, Viva) run their outcalls until 4 s after
-the start, and the two later points move by the same 3 s and 10 turns. Since CU3 (P751) the loop does not sleep while
-a host inbox holds input (`drvloop_wait_ms` is 0, `evhost_has_input`), so a pushed tick is stepped in its own turn: every
-second takes about two turns, the tick's turn and one that waits for the next second, still one sleep a second, and the
-club's points come a second sooner (9,000 after 18 turns, then 21,000 and 29,000). `hostsim_serve_test`'s idle server
-takes at most 121 turns in 60 s for the same reason; `hostsim_idle_waits` stays 0.
-
-A root whose `root_config.clock_mode` is `DRVCLOCK_ASKED` (P725) has its clock tick only the seconds a module asked
-for. `hostsim_settle` is the quiescence of that mode: it turns until the host is calm, and while a binding of the clock
+The clock ticks only the seconds a module asked for (P725, P751). `hostsim_settle`: it turns until the host is calm, and while a binding of the clock
 has a second due at or before the next whole second it moves the simulated clock to that second and turns again, so
 work owed a second at a time runs one second per link and no further. It never waits the 2,000 ms window, and while
 the host is calm a client wait with nothing scripted does not move time; while it is not calm (a driver that is not
 idle, a held issuer input) the wait moves time as a real host would, so a held tick goes in at its next second
 (ruling CT2). A wake two seconds or more away ends it. `hostsim_settle_calm` is the same settle without moving the clock to a
 second due: it ends as soon as the host is calm, so a wake one second away is left for later (ruling CU2: a scripted
-crash that follows a call lands before the call's push leaves); in dense mode it is `hostsim_quiesce` too.
+crash that follows a call lands before the call's push leaves).
 `hostsim_settle_until` chases owed seconds only while the next one is before `until_ms`: a steady backlog (a module that
 owes work a second at a time for longer than the 600 s bound, such as Money's payment-request raises on a large file)
 leaves the host calm with seconds still owed at the bound, which is settled, where `hostsim_settle` gives
 `HOSTSIM_NOT_QUIET`; a host that is not calm is still bounded by the 600 s. `hostsim_settle_calm` is
 `hostsim_settle_until` at 0, `hostsim_settle` at the end of time. `hostsim_asked_test` proves both on a backlog of 700
-owed seconds: `hostsim_settle` is not quiet, two `hostsim_settle_until` 600 s apart drain it. In dense
-mode it is `hostsim_quiesce`. `hostsim_second` is the clock's whole second now. `hostsim_clock_gap` takes one
-`clockwake_probe` per module (`lib/mod/clock/catalog/clockwake.h`) and, in asked mode only, reports the first
+owed seconds: `hostsim_settle` is not quiet, two `hostsim_settle_until` 600 s apart drain it. `hostsim_second` is
+the clock's whole second now. `hostsim_clock_gap` takes one
+`clockwake_probe` per module (`lib/mod/clock/catalog/clockwake.h`) and reports the first
 instance whose need is not covered: a need of `seconds` is covered when its binding (same system, the scope of its
 tick kind) holds a tick, ticked this second, or is due within `seconds`; the need reads the wall clock in microseconds
 (`INT64_MIN` when unsynced). The gap names the system, instance, binding, need, the module's `wake_s`, due and now.
@@ -150,29 +134,26 @@ On a fixture application of their own (`tests/fixture_app.c`): Front with `outca
 `signin.fetch` and a desk module that answers every request with its token verdict and email. `hostsim_serve_test`,
 `hostsim_listener_test` (the wait with nothing to watch, readiness, refused clients, no spin), `hostsim_https_test` (rules,
 the `serve` hook for a request no rule takes, a blob place of the caller's size), `hostsim_keys_test`,
-`hostsim_life_test` (quiescence, lock, port, stop, crash and restart, a real-file port, a stall,
+`hostsim_life_test` (settles, lock, port, stop, crash and restart, a real-file port, a stall,
 the comparison with `root_run`), `hostsim_crash_test` (a `DIE` at every write point of a call: one answer or none,
 replay `SAME`), `hostsim_space_test` (low space holds requests; they are served in order when room returns),
-`hostsim_quiet_test` (quiescence under the dense clock lands on pinned points, on this fixture, J1 and one club
-start, section Quiescence; a pending wake, a far wake and a refusal to the clock, on `tests/wake.c`: one system that posts `clock.wake`),
+`hostsim_quiet_test` (a pending wake, a far wake and a refusal to the clock, on `tests/wake.c`: one system that posts
+`clock.wake`; the pinned dense quiescence points went with the dense clock),
 `hostsim_asked_test` (on `tests/wake.c` with `tests/asked.c`, a desk module that asks for its own ticks: the simulated
 clock drives the asked clock; a settle runs three owed seconds in two seconds after the first tick (which takes the
 first, ruling CT1) and stops; a settle stops short of a wake two seconds away; a calm settle leaves a wake one
-second away (CU2); a dense settle; no gap while every need is asked, a gap when the module forgets its wake, none in
-dense mode; a client
+second away (CU2); no gap while every need is asked, a gap when the module forgets its wake; a client
 reset as a step of `hostsim_asked_fuzz`, which runs runs, settles, resets, restarts and turns and fails on any gap),
-`hostsim_cadence_test` (the club's root with the dense clock, the fallback of P751 while it lasts, on its configured
-disk, after a quiescence at a whole second `W`: ten seconds of `hostsim_run_for` give each of the fifteen clock bindings
-ten ticks stamped `W` to `W + 9` (`W + 1` to `W + 10` before CU3, when the loop slept with the tick queued), `at_s` one apart,
-`missed` and `asked_s` 0; it needs every system's inbox to take all its ticks of a second: Venue's and Money's five inputs, rulings
-CG1 and CI1).
+The fixture binds Front's `clock.wake` to the clock too, so `signin.fetch` and `outcall` ask for their own ticks;
+`tests/storm.c` reads seconds from the wall clock and the starts from `start_s`, because counted seconds lag between
+asked ticks. `hostsim_cadence_test` (the dense cadence of every binding) went with the dense clock (P751, 12-15).
 
 The key fetch of section 8 (ruling AR2), on the same fixture and the fixture's keys:
 
 | File | What it proves |
 |---|---|
 | `hostsim_fetch_test` | `a_fetch_follows_every_start` (a stop, a crash and a restart each fetch again, reason `START`), `the_keys_are_empty_after_a_start_until_its_fetch` (J5), `tokens_are_no_keys_until_a_fetch_succeeds` (verdict 5 after a failed fetch, signed in after the next one), `a_fixture_token_signs_a_caller_in`, `a_fetch_answered_from_a_blob_fills_the_keys` (a document of 65,450 bytes, above the driver's inline limit), `a_keys_answer_stored_as_a_blob_reaches_the_demo_front` (the same answer counted in `outcall.blobs`) |
-| `hostsim_storm_test` | `keysync_storm_test.c`'s token cases: a burst of 16 unknown-key calls starts one fetch, unknown keys every 30 seconds fetch once a minute and then, since the fetch marks (P737), every 90 seconds (a call exactly 60 seconds after a marked start finds its age at 59), an unknown key at 59 seconds waits and one at 60 fetches, a start is never paced |
+| `hostsim_storm_test` | `keysync_storm_test.c`'s token cases on the asked clock: a burst of 16 unknown-key calls starts one fetch, unknown keys every 30 seconds fetch every 90 seconds (a call 60 seconds after a start finds its age at 59, the start's second not counted, P737), an unknown key at age 59 waits and one at 60 fetches (61 wall seconds after the start), a start is never paced |
 | `hostsim_echo_test` | `an_answer_refused_by_the_echo_check_is_said_once` (a secret held for the issuer host echoed in the keys answer: one line `hostsim: https: <host>: answer refused (<n> bytes): ...` captured through `say`, the secret itself in no line) |
 | `hostsim_backoff_test` | its back-off cases: 60, 120, 240, 480, 900, 900; the hourly fetch after a success that follows failures (3,601 seconds after its end since the success mark, P737); `Retry-After` 1800, 7200 (capped at 3600), 0 and 30 (60) |
 

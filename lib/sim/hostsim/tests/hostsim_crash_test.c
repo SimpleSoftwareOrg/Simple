@@ -8,7 +8,7 @@
 enum { POINTS_MOST = 64 };
 
 static bool serving(void) {
-    return fix_init() && fix_start() == HOSTSIM_RUNNING && hostsim_quiesce(&fix_sim) == HOSTSIM_RUNNING;
+    return fix_init() && fix_start() == HOSTSIM_RUNNING && hostsim_settle(&fix_sim) == HOSTSIM_RUNNING;
 }
 
 static uint64_t data_steps(void) {
@@ -19,7 +19,7 @@ static uint64_t points_of_a_call(void) {
     uint64_t before;
     if (!serving()) return 0;
     before = data_steps();
-    if (fix_call(hostsim_now(&fix_sim), NULL) == 0 || hostsim_quiesce(&fix_sim) != HOSTSIM_RUNNING) return 0;
+    if (fix_call(hostsim_now(&fix_sim), NULL) == 0 || hostsim_settle(&fix_sim) != HOSTSIM_RUNNING) return 0;
     return data_steps() - before;
 }
 
@@ -40,9 +40,9 @@ static int crash_at(uint64_t point, uint32_t *client) {
     int code;
     if (!serving() || !hostsim_fault(&fix_sim, HOSTSIM_PLACE_DATA, &fault)) return ROOT_EXIT_FAILED;
     *client = fix_call(hostsim_now(&fix_sim), NULL);
-    code = hostsim_quiesce(&fix_sim);
+    code = hostsim_settle(&fix_sim);
     if (code == HOSTSIM_CRASHED) code = fix_start();
-    if (code == HOSTSIM_RUNNING) code = hostsim_quiesce(&fix_sim);
+    if (code == HOSTSIM_RUNNING) code = hostsim_settle(&fix_sim);
     return code;
 }
 
@@ -72,7 +72,7 @@ static void t_a_death_at_the_first_write_point_crashes_the_process(ctest_t *test
     CHECK(test, serving());
     CHECK(test, hostsim_fault(&fix_sim, HOSTSIM_PLACE_DATA, &fault));
     client = fix_call(hostsim_now(&fix_sim), NULL);
-    CHECK_EQ_I64(test, hostsim_quiesce(&fix_sim), HOSTSIM_CRASHED);
+    CHECK_EQ_I64(test, hostsim_settle(&fix_sim), HOSTSIM_CRASHED);
     CHECK(test, !hostsim_running(&fix_sim));
     CHECK(test, hostsim_client_of(&fix_sim, client)->dropped);
     CHECK_EQ_U64(test, hostsim_answer_of(&fix_sim, client).len, 0);
@@ -89,7 +89,7 @@ static int fetch_crashed_at(uint64_t point, bool *crashed) {
     *crashed = code == HOSTSIM_CRASHED;
     if (!*crashed) return code;
     code = fix_start();
-    if (code == HOSTSIM_RUNNING) code = hostsim_quiesce(&fix_sim);
+    if (code == HOSTSIM_RUNNING) code = hostsim_settle(&fix_sim);
     return code;
 }
 
@@ -135,10 +135,10 @@ static void t_a_death_of_a_callers_data_place_is_a_crash(ctest_t *test) {
     config.data = simfs_port(&own_place);
     config.data_place = &own_place;
     CHECK(test, fix_init_with(&config) && fix_start() == HOSTSIM_RUNNING);
-    CHECK(test, hostsim_quiesce(&fix_sim) == HOSTSIM_RUNNING);
+    CHECK(test, hostsim_settle(&fix_sim) == HOSTSIM_RUNNING);
     CHECK(test, hostsim_fault(&fix_sim, HOSTSIM_PLACE_DATA, &fault));
     (void)fix_call(hostsim_now(&fix_sim), NULL);
-    CHECK_EQ_I64(test, hostsim_quiesce(&fix_sim), HOSTSIM_CRASHED);
+    CHECK_EQ_I64(test, hostsim_settle(&fix_sim), HOSTSIM_CRASHED);
     CHECK(test, data_dead());
     CHECK_EQ_I64(test, fix_start(), HOSTSIM_RUNNING);
     CHECK(test, !data_dead());

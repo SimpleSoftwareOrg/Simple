@@ -15,8 +15,7 @@ static drvclock_config good_config(uint16_t count) {
                                          .tick_kind = (uint16_t)(scope * EV_SCOPE_KINDS),
                                          .wake_kind = (uint16_t)(scope * EV_SCOPE_KINDS + 1u)};
     }
-    return (drvclock_config){.host = &clock_kit_host, .mono = kit_mono_port(), .bindings = rows, .binding_count = count,
-                             .mode = DRVCLOCK_ASKED};
+    return (drvclock_config){.host = &clock_kit_host, .mono = kit_mono_port(), .bindings = rows, .binding_count = count};
 }
 
 static bool refused_and_zeroed(const drvclock_config *config) {
@@ -42,11 +41,6 @@ static void t_a_config_without_its_ports_is_refused(ctest_t *test) {
     CHECK(test, refused_and_zeroed(&config));
     config.mono = (ports_clock_t){.ops = &(ports_clock_ops_t){.now_ms = NULL}, .ctx = NULL};
     CHECK(test, refused_and_zeroed(&config));
-    config = good_config(1);
-    config.mode = DRVCLOCK_ASKED + 1u;
-    CHECK(test, refused_and_zeroed(&config));
-    config.mode = DRVCLOCK_DENSE;
-    CHECK(test, drvclock_init(&subject, &config));
 }
 
 static void t_thirty_two_bindings_are_accepted_and_thirty_three_refused(ctest_t *test) {

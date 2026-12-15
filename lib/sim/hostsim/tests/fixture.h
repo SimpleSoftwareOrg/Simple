@@ -30,7 +30,8 @@ enum {
     FIX_RESULT,
     FIX_DONE,
     FIX_REQUEST,
-    FIX_ANSWERED
+    FIX_ANSWERED,
+    FIX_WAKE
 };
 
 enum {
@@ -45,7 +46,7 @@ enum {
     FIX_TABLE_KINDS = 64,
     FIX_TABLE_REFS = 128,
     FIX_TABLE_INSTANCES = 8,
-    FIX_BINDINGS = 5
+    FIX_BINDINGS = 6
 };
 
 typedef struct fix_book {

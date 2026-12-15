@@ -28,7 +28,7 @@ application makes in phase 3 is the key fetch of `signin.fetch`, answered by `ho
 Results: `E_ARG` (a NULL argument, a runner without files, a case without steps), `E_OPEN` (the host did not start:
 `hostsim_init` or the root's start refused, a damaged file), `E_TOKEN` (a `token:` name the key fixture does not hold),
 `E_BODY` (a scripted answer's body that cannot be read), `E_HOST` (the host ended during a step or did not stop at the
-end), `E_SETTLE` (the host did not come to rest: `hostsim_quiesce` found it busy for 600 s, Front's declarations were
+end), `E_SETTLE` (the host did not come to rest: `hostsim_settle` found it busy for 600 s, Front's declarations were
 not complete 30 ticks after a start, a request was not answered,
 or no client slot was free), `E_FULL` (a request, a reply, the transcript or the scripted answers did not fit), `E_SEED`
 (the converter refused the seed log).
@@ -64,11 +64,10 @@ or no client slot was free), `E_FULL` (a request, a reply, the transcript or the
   wall back. The runner records each step's case second and the second it ran at (`runner->settle`), and
   `parity_new_settles_text` writes them as one line, `settles <case> <case second>:<landed second> ...` (equal
   neighbours once), then one `boot:<case second>:<boot second>:<rest end>` word per fresh start that booted early
-  (CU6), and one `restart:<second>` word per restart of the run (CU7), and, when a start booted early, one `zone:<seconds east of UTC>` word, the venue offset at the first boot (CU11, for formatted minutes); every kit harness prints that line before a failing comparison's report, for `tools/parity/settle`. The dense clock keeps the rule above: it still sets the wall back after its 2 s rest.
-- **Rest.** After every step, the start and every restart the host runs to rest (`hostsim_quiesce`): every queued
-  input, routed record and driver request is handled, and the host stayed calm for 2 seconds of simulated time. The
-  seconds spent coming to rest are counted by ticks like any others, as the loop counts them; the wall clock is set
-  back to the case's time at the next step. The runner replays nothing: replay checks every state after every step
+  (CU6), and one `restart:<second>` word per restart of the run (CU7), and, when a start booted early, one `zone:<seconds east of UTC>` word, the venue offset at the first boot (CU11, for formatted minutes); every kit harness prints that line before a failing comparison's report, for `tools/parity/settle`.
+- **Rest.** After every step, the start and every restart the host settles (`hostsim_settle` and its bounded forms,
+  below): every queued input, routed record and driver request is handled and every clock second owed within the
+  settle's horizon is ticked. The runner replays nothing: replay checks every state after every step
   (ruling AW4) and stays off the step path.
 - **Requests.** Byte for byte the requests of the old runner: `POST /mcp` with `Host: localhost`, `Content-Type:
   application/json`, `Accept: application/json, text/event-stream`, `MCP-Protocol-Version: 2025-11-25`, JSON-RPC id 1;
@@ -99,7 +98,7 @@ or no client slot was free), `E_FULL` (a request, a reply, the transcript or the
   (ruling CU5): it ends when the host is calm, before the clock reaches a wake the step left, so a call costs no
   simulated second and a `crash` step after a call lands after the call's change is durable and before its push
   leaves (CU2). A call still unanswered when the host is calm (a parked call waiting for a tick) settles on with
-  `hostsim_settle_until` 600 s on, until its answer. In dense mode every settle is the quiescence. The caller gives a blob store of `PARITY_NEW_BLOB_STORE_BYTES` with `parity_new_outside_blobs`; the blob place is then the push mark and `PARITY_NEW_FILE_ROOM` (`hostsim` `blobs`), since the 8 MiB default is below the push mark the blobs driver keeps free. When the caller gave a store and the push mark plus `PARITY_NEW_FILE_ROOM` does not fit it, the start fails with `PARITY_NEW_E_FULL` instead of falling back to the 8 MiB default (F512: Front's 4 MiB step and Trade's raised the club's mark to 90,276,224 bytes, past the old 100,728,832-byte store; it is 117,506,048 now).
+  `hostsim_settle_until` 600 s on, until its answer. The caller gives a blob store of `PARITY_NEW_BLOB_STORE_BYTES` with `parity_new_outside_blobs`; the blob place is then the push mark and `PARITY_NEW_FILE_ROOM` (`hostsim` `blobs`), since the 8 MiB default is below the push mark the blobs driver keeps free. When the caller gave a store and the push mark plus `PARITY_NEW_FILE_ROOM` does not fit it, the start fails with `PARITY_NEW_E_FULL` instead of falling back to the 8 MiB default (F512: Front's 4 MiB step and Trade's raised the club's mark to 90,276,224 bytes, past the old 100,728,832-byte store; it is 117,506,048 now).
 - **End.** A case that ran to its end stops the host (`hostsim_stop`, the root's exit path), so the file is closed as a
   process that ended would leave it. Under the asked clock the host first settles once more with `hostsim_settle_until` 600 s on (ruling CU6):
   a host that keeps running does the work already due before its state is read, bounded like a start's settle; a steady

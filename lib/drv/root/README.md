@@ -50,7 +50,7 @@ before any data directory, lock or file is touched. Then each row of `root_confi
 6, `lib/drv/rootsetup/rootsetting.h`) runs its `make` on the loaded store without a state: `ROOT_SETTING_REFUSED`
 prints `<program>: the configuration value is invalid: <problem>` and exits 1, also before the open. 3. Wiring: each binding must fit its driver (a misfit is
 `the binding <system> <kind> does not fit the application`); the front system's `http.received`, `http.refused` and
-`http.closed` inputs give the socket rows. The clock (slot 0, `lib/drv/clock`; `root_config.clock_mode`, 0 dense, the default, or `DRVCLOCK_ASKED`) takes three
+`http.closed` inputs give the socket rows. The clock (slot 0, `lib/drv/clock`, the asked clock of P751) takes three
 kinds: a `clock.tick` input (by entry, not by size) is a clock row `{system, tick_kind}`, at most one per subsystem;
 a `clock.wake` outlet joins the row of its subsystem and is a loop binding to slot 0, at most one per subsystem;
 kind 0 (`rt.step_refused`) is a loop binding to slot 0 and may also be bound to the socket, so a refusal of the
@@ -97,7 +97,7 @@ it did, so a failure before any connect (no socket, a refused request, a passed 
 - An application with no outcall rows or no blob rows gets an idle stand-in in that driver slot.
 - The lock is tried once; its deadline is not used.
 - The slots are clock 0, console, blobs, HTTPS, drop, socket: the clock turns first (P722) and the socket last, so
-  the socket alone gets the loop's wait. The loop's own tick part (`drv_tick`) gets no rows; P724 removes it. The
+  the socket alone gets the loop's wait. The loop has no tick part (P724). The
   clock's rows are `root_wiring.clocks` (`tick_count` of them), in the order the bindings first name a subsystem.
 - `cannot start: the clock driver did not initialise` is the line when `drvclock_init` refuses the rows; the
   wiring's own checks come first, so it is not expected.
@@ -114,8 +114,8 @@ misfits), `root_drop_test` (the drop binding, `the_exit_line_counts_dropped_deli
 `root_settings_test` (a posted setting folded after the issuer, a setting equal to its state posts nothing, a
 restart makes against the replayed state, a refusal before any place opens, a refusal or an oversized payload against
 the state, an unreadable state, an unsound setting list), `root_open_test` (poison, lock, cut line), `root_start_test` (issuer push, at most four exchanges before
-the listen, endpoint table, a declared table of sixty rows on a new file via `fx_use_rows`, port in use), `root_space_test`, `root_clock_test` (dense ticks as
-the loop's but with `at_s`, an asked clock from the config, the dense default, an unknown mode, a refusal of the front at the socket and the clock, wakes bound to the clock, an unbound
+the listen, endpoint table, a declared table of sixty rows on a new file via `fx_use_rows`, port in use), `root_space_test`, `root_clock_test` (one tick unasked at
+the first turn and nothing due after it, a refusal of the front at the socket and the clock, wakes bound to the clock, an unbound
 wake outlet, misbound ticks and wakes, through `tests/fixture_beat.c`: a one-system application and a scripted
 one-client listener), `root_exit_test` (`the_store_is_zero_at_every_exit`
 over twelve exits, `a_refused_push_reports_its_cause`), `root_console_test`, `root_lock_test` (real `flock` in `$TMPDIR`), `root_transport_test`
@@ -127,8 +127,10 @@ wiring: the exit, the line, the loop bindings, the clock rows, the HTTPS rows an
 answers-only one). `tests/mutate.sh` runs the wiring guards' mutants against `root_clock_test`,
 `root_bindings_test`, `root_store_test` and `root_wiring_fuzz`, and the blob driver's row and match mutants against
 `blobs_rows_test`, `blobs_init_test`, `blobs_parts_test` and `blobs_rows_fuzz` (each fuzz run
-`setarch -R <bin> -seed=1 -runs=200000 -reload=0 -rss_limit_mb=2048`), and Venue's inbox of five inputs (ruling CG1) back
-at four against `lib/sim/hostsim`'s `hostsim_cadence_test` alone (no fuzz). Every fuzz run there starts from the
+`setarch -R <bin> -seed=1 -runs=200000 -reload=0 -rss_limit_mb=2048`). Venue's inbox mutant (ruling CG1, an inbox
+of four inputs again) is killed under the asked clock by `apps/club/app`'s `club_host_test`
+(`every_system_inbox_holds_its_clock_ticks`: each system's inbox holds a tick of every clock binding it has); its
+dense killer, `hostsim_cadence_test`, went with the dense clock (P751). Every fuzz run there starts from the
 inputs of `<package>/tests/seeds/<fuzz>/` (`-seed_inputs`, ruling CG3): `tests/seeds/root_wiring_fuzz/` here and
 `lib/drv/blobs/tests/seeds/blobs_rows_fuzz/`, one input per mutant named after it (`call_needs_no_blob_stored`: a call
 binding in a scope without `io.blob_stored`; `call_after_a_store_drops_its_writes`: a call binding after a store binding

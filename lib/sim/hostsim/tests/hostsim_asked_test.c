@@ -11,9 +11,8 @@ enum { ASKED_BINDING = 0, PERIOD_S = 5, OWED = 3, SECOND_MS = 1000, BACKLOG = 70
 
 static const hostsim_probe probes[] = {{.module = &asked_module, .probe = &asked_probe}};
 
-static bool started(bool asked, uint32_t owed, uint32_t period_s, bool forget) {
+static bool started(uint32_t owed, uint32_t period_s, bool forget) {
     memset(&wake_given, 0, sizeof wake_given);
-    wake_given.asked = asked;
     asked_given = (asked_plan){.owed = owed, .period_s = period_s, .forget = forget};
     return wake_init() && hostsim_start(&wake_sim) == HOSTSIM_RUNNING;
 }
@@ -24,8 +23,7 @@ static bool gap_now(hostsim_gap *gap) {
 
 static void t_the_sim_clock_drives_the_clock_driver(ctest_t *test) {
     uint32_t due;
-    CHECK(test, started(true, 0, PERIOD_S, false));
-    CHECK_EQ_U64(test, wake_sim.memory.clock.config.mode, DRVCLOCK_ASKED);
+    CHECK(test, started(0, PERIOD_S, false));
     due = drvclock_due(&wake_sim.memory.clock, ASKED_BINDING);
     CHECK(test, due != 0);
     CHECK_EQ_U64(test, asked_desk.acts, 0);
@@ -39,7 +37,7 @@ static void t_the_sim_clock_drives_the_clock_driver(ctest_t *test) {
 static void t_a_settle_runs_the_owed_work_a_second_a_link(ctest_t *test) {
     uint64_t before;
     uint32_t second;
-    CHECK(test, started(true, OWED, 0, false));
+    CHECK(test, started(OWED, 0, false));
     second = hostsim_second(&wake_sim);
     CHECK_EQ_I64(test, hostsim_settle(&wake_sim), HOSTSIM_RUNNING);
     CHECK_EQ_U64(test, asked_desk.acts, OWED);
@@ -51,14 +49,14 @@ static void t_a_settle_runs_the_owed_work_a_second_a_link(ctest_t *test) {
 }
 
 static void t_a_backlog_past_the_cap_is_not_quiet(ctest_t *test) {
-    CHECK(test, started(true, BACKLOG, 0, false));
+    CHECK(test, started(BACKLOG, 0, false));
     CHECK_EQ_I64(test, hostsim_settle(&wake_sim), HOSTSIM_NOT_QUIET);
     CHECK(test, asked_desk.acts < BACKLOG);
 }
 
 static void t_a_settle_until_leaves_a_steady_backlog_owed(ctest_t *test) {
     uint64_t until;
-    CHECK(test, started(true, BACKLOG, 0, false));
+    CHECK(test, started(BACKLOG, 0, false));
     until = hostsim_now(&wake_sim) + HOSTSIM_QUIESCE_MOST_MS;
     CHECK_EQ_I64(test, hostsim_settle_until(&wake_sim, until), HOSTSIM_RUNNING);
     CHECK(test, hostsim_now(&wake_sim) < until);
@@ -72,7 +70,7 @@ static void t_a_settle_until_leaves_a_steady_backlog_owed(ctest_t *test) {
 
 static void t_a_settle_stops_short_of_a_wake_two_seconds_away(ctest_t *test) {
     uint32_t second;
-    CHECK(test, started(true, 0, 2, false));
+    CHECK(test, started(0, 2, false));
     second = hostsim_second(&wake_sim);
     CHECK_EQ_U64(test, drvclock_due(&wake_sim.memory.clock, ASKED_BINDING), second + 1u);
     CHECK_EQ_I64(test, hostsim_settle(&wake_sim), HOSTSIM_RUNNING);
@@ -83,7 +81,7 @@ static void t_a_settle_stops_short_of_a_wake_two_seconds_away(ctest_t *test) {
 
 static void t_a_calm_settle_leaves_a_wake_one_second_away(ctest_t *test) {
     uint32_t second;
-    CHECK(test, started(true, 0, 2, false));
+    CHECK(test, started(0, 2, false));
     second = hostsim_second(&wake_sim);
     CHECK_EQ_I64(test, hostsim_settle_calm(&wake_sim), HOSTSIM_RUNNING);
     CHECK_EQ_U64(test, hostsim_second(&wake_sim), second);
@@ -91,17 +89,9 @@ static void t_a_calm_settle_leaves_a_wake_one_second_away(ctest_t *test) {
     CHECK_EQ_U64(test, drvclock_due(&wake_sim.memory.clock, ASKED_BINDING), second + 1u);
 }
 
-static void t_a_dense_settle_is_the_quiet_window(ctest_t *test) {
-    uint64_t before;
-    CHECK(test, started(false, 0, 0, false));
-    before = hostsim_now(&wake_sim);
-    CHECK_EQ_I64(test, hostsim_settle(&wake_sim), HOSTSIM_RUNNING);
-    CHECK(test, hostsim_now(&wake_sim) - before >= HOSTSIM_QUIET_MS);
-}
-
 static void t_every_need_asked_for_leaves_no_gap(ctest_t *test) {
     hostsim_gap gap;
-    CHECK(test, started(true, 0, PERIOD_S, false));
+    CHECK(test, started(0, PERIOD_S, false));
     CHECK(test, !gap_now(&gap));
     for (uint32_t second = 0; second <= 3u * PERIOD_S; second++) {
         CHECK_EQ_I64(test, hostsim_run_for(&wake_sim, SECOND_MS), HOSTSIM_RUNNING);
@@ -113,7 +103,7 @@ static void t_every_need_asked_for_leaves_no_gap(ctest_t *test) {
 static void t_a_module_that_forgets_its_wake_is_a_gap(ctest_t *test) {
     hostsim_gap gap;
     memset(&gap, 0, sizeof gap);
-    CHECK(test, started(true, 0, PERIOD_S, true));
+    CHECK(test, started(0, PERIOD_S, true));
     CHECK(test, !gap_now(&gap));
     CHECK_EQ_I64(test, hostsim_run_for(&wake_sim, (uint64_t)(PERIOD_S + 1) * SECOND_MS), HOSTSIM_RUNNING);
     CHECK_EQ_U64(test, asked_desk.acts, 0);
@@ -122,13 +112,6 @@ static void t_a_module_that_forgets_its_wake_is_a_gap(ctest_t *test) {
     CHECK_EQ_U64(test, gap.binding, ASKED_BINDING);
     CHECK_EQ_U64(test, gap.need_s, PERIOD_S - 1u);
     CHECK_EQ_U64(test, gap.due_s, 0);
-}
-
-static void t_the_check_is_off_in_dense_mode(ctest_t *test) {
-    hostsim_gap gap;
-    CHECK(test, started(false, 0, PERIOD_S, true));
-    CHECK_EQ_I64(test, hostsim_run_for(&wake_sim, (uint64_t)(PERIOD_S + 1) * SECOND_MS), HOSTSIM_RUNNING);
-    CHECK(test, !gap_now(&gap));
 }
 
 static void t_a_client_reset_is_a_fuzz_step(ctest_t *test) {
@@ -152,7 +135,5 @@ CTEST_SUITE("hostsim_asked",
             {"a_settle_until_leaves_a_steady_backlog_owed", t_a_settle_until_leaves_a_steady_backlog_owed},
             {"a_settle_stops_short_of_a_wake_two_seconds_away", t_a_settle_stops_short_of_a_wake_two_seconds_away},
             {"a_calm_settle_leaves_a_wake_one_second_away", t_a_calm_settle_leaves_a_wake_one_second_away},
-            {"a_dense_settle_is_the_quiet_window", t_a_dense_settle_is_the_quiet_window},
             {"every_need_asked_for_leaves_no_gap", t_every_need_asked_for_leaves_no_gap},
-            {"a_module_that_forgets_its_wake_is_a_gap", t_a_module_that_forgets_its_wake_is_a_gap},
-            {"the_check_is_off_in_dense_mode", t_the_check_is_off_in_dense_mode})
+            {"a_module_that_forgets_its_wake_is_a_gap", t_a_module_that_forgets_its_wake_is_a_gap})

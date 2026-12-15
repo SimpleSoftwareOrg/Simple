@@ -3,7 +3,7 @@
 #include <string.h>
 
 #include "ctest/ctest.h"
-#include "lib/drv/root/tests/fixture.h"
+#include "lib/drv/root/tests/fixture_beat.h"
 
 enum { FAULT_TURN = 3, SERVE_TURNS = 40 };
 
@@ -58,7 +58,15 @@ static void outlet_unbound(void) { (void)fx_drop_binding(FX_REQUEST); }
 static void no_endpoint(void) { fx_set_endpoint(NULL, false); }
 static void port_in_use(void) { fx_port_in_use = true; }
 static void signal_while_serving(void) {}
-static void host_fails(void) { fx_on_turn = fsync_fails; }
+static void ticking(void) {
+    beat_use();
+    beat_wake_after = 1;
+}
+
+static void host_fails(void) {
+    ticking();
+    fx_on_turn = fsync_fails;
+}
 static void low_space_then_signal(void) { fx_on_turn = space_runs_low; }
 
 static const exit_case CASES[] = {
@@ -107,6 +115,7 @@ static void t_the_store_is_zero_at_every_exit(ctest_t *test) {
 static void t_a_host_failure_exits_3_and_a_restart_replays(ctest_t *test) {
     root_fx_reset();
     faults_armed = 0;
+    ticking();
     fx_on_turn = fsync_fails;
     CHECK_EQ_I64(test, fx_serve(SERVE_TURNS), ROOT_EXIT_HOST);
     CHECK(test, fx_said_error("demo: appending to the event log failed; stopping so that a restart replays the log"));

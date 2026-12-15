@@ -143,22 +143,8 @@ c_library(
     visibility = ["//tools/clockcheck/..."],
 )
 
-c_test(name = "hostsim_cadence_test", srcs = ["tests/hostsim_cadence_test.c"], deps = [
-    ":hostsim",
-    "//apps/club/app:disk",
-    "//apps/club/clubd:root",
-])
-
 c_test(name = "hostsim_asked_test", srcs = ["tests/hostsim_asked_test.c"], deps = [":hostsim", ":hostsim_wake_kit"])
 
 c_fuzz(name = "hostsim_asked_fuzz", srcs = ["tests/hostsim_asked_fuzz.c"], deps = [":hostsim", ":hostsim_wake_kit"])
 
-c_test(name = "hostsim_quiet_test", srcs = ["tests/hostsim_quiet_test.c"], deps = [
-    ":hostsim",
-    ":hostsim_j1_kit",
-    ":hostsim_kit",
-    ":hostsim_wake_kit",
-    "//apps/club/app:app",
-    "//apps/club/app:disk",
-    "//systems/front/mcp/catalog:catalog",
-])
+c_test(name = "hostsim_quiet_test", srcs = ["tests/hostsim_quiet_test.c"], deps = [":hostsim", ":hostsim_wake_kit"])

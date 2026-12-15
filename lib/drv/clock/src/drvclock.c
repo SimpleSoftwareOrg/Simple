@@ -6,7 +6,7 @@
 #include "lib/drv/clock/src/drvclock_internal.h"
 
 static bool ports_valid(const drvclock_config *config) {
-    if (config->host == NULL || config->mode > DRVCLOCK_ASKED) return false;
+    if (config->host == NULL) return false;
     return config->mono.ops != NULL && config->mono.ops->now_ms != NULL;
 }
 

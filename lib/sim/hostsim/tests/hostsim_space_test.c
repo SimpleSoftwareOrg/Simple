@@ -10,7 +10,7 @@ static void t_low_space_holds_requests_until_room_returns(ctest_t *test) {
     uint32_t second;
     CHECK(test, fix_init());
     CHECK_EQ_I64(test, fix_start(), HOSTSIM_RUNNING);
-    CHECK_EQ_I64(test, hostsim_quiesce(&fix_sim), HOSTSIM_RUNNING);
+    CHECK_EQ_I64(test, hostsim_settle(&fix_sim), HOSTSIM_RUNNING);
     hostsim_room(&fix_sim, fix_sim.memory.push_mark - 1u);
     CHECK_EQ_I64(test, hostsim_turn(&fix_sim), HOSTSIM_RUNNING);
     first = fix_call(hostsim_now(&fix_sim), NULL);
@@ -21,7 +21,7 @@ static void t_low_space_holds_requests_until_room_returns(ctest_t *test) {
     CHECK_EQ_U64(test, hostsim_answer_of(&fix_sim, second).len, 0);
     CHECK_EQ_U64(test, fix_book_of()->received, 0);
     hostsim_room_back(&fix_sim);
-    CHECK_EQ_I64(test, hostsim_quiesce(&fix_sim), HOSTSIM_RUNNING);
+    CHECK_EQ_I64(test, hostsim_settle(&fix_sim), HOSTSIM_RUNNING);
     CHECK_EQ_U64(test, hostsim_said(&fix_sim, "hostsim: disk space recovered"), 1);
     CHECK(test, fix_answer_has(first, "present 0 verdict 00"));
     CHECK(test, fix_answer_has(second, "present 0 verdict 00"));
