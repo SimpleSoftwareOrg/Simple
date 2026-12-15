@@ -1,0 +1,67 @@
+#!/usr/bin/env bash
+# .github/ci/select-test.sh: select.sh on changes committed in a throwaway tree of HEAD. The answer for a changed header of a library is held
+# to another query of Buck2, the reverse dependencies of the header's owners: every package and fuzz smoke among them, and no other. Then
+# what selects nothing (documentation), what selects everything (gate pin, configuration, CI file, a file no target owns), and
+# a deleted source file, a new package and a comment in a BUCK file. Run from Simple's root after setup.sh; `checks` runs it when the
+# selection or what it rests on changed.
+set -euo pipefail
+export LC_ALL=C GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@localhost GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@localhost
+root="$PWD" work="$(mktemp -d)"
+tree="$work/tree" out="$work/out"
+done_() {
+  for at in "$tree" "$out/base"; do [ ! -d "$at" ] || (cd "$at" && GIT_DIR=/nonexistent "$root/gate/tools/buck2" kill > /dev/null 2>&1) || true; done
+  rm -rf "$work"
+  git -C "$root" worktree prune
+}
+trap done_ EXIT
+git worktree add -q --detach "$tree" HEAD
+rmdir "$tree/gate" && cp -a gate "$tree/gate"
+cp .github/ci/select.sh "$work/select.sh"
+cd "$tree"
+start="$(git rev-parse HEAD)" bad=0
+say() { if [ "$1" = ok ]; then echo "select-test: $2: ok"; else echo "select-test: $2: WRONG: $3"; bad=1; fi; }
+change() { # change NAME SCOPE: commits the tree's changes, selects against HEAD, expects SCOPE; leaves the answer in OUT
+  local answer
+  git add -A -- . ':!gate' && git commit -q --no-verify -m "$1"
+  answer="$("$work/select.sh" "$start" "$out")"
+  if [ "$(cat "$out/scope")" = "$2" ]; then say ok "$1: $answer"; else say no "$1" "$answer"; fi
+}
+back() { git reset -q --hard "$start"; }
+dependents() { # dependents MODE FILE: the targets that depend on FILE's owners, by cquery
+  GIT_DIR=/nonexistent gate/tools/buck2 cquery --config-file .github/ci/local.buckconfig --target-platforms "toolchains//:linux_$1" \
+    "rdeps(simple//..., owner('$2'))" 2> /dev/null | sed 's/ (.*//' | sort -u
+}
+same() { # same NAME WANT GOT: files with the same, not empty, lines
+  if [ -s "$2" ] && cmp -s "$2" "$3"; then say ok "$1 ($(wc -l < "$2"))"; else say no "$1" "$(diff "$2" "$3" | head -n 5 | tr '\n' ' ')"; fi
+}
+GIT_DIR=/nonexistent gate/tools/buck2 uquery --config-file .github/ci/local.buckconfig 'kind(fuzz_run, simple//...)' 2> /dev/null | sort > "$work/smokes"
+for header in lib/base/core/arena.h lib/fmt/cred/cred.h; do
+  echo '/* changed */' >> "$header"
+  change "$header changed" some
+  for mode in release san; do
+    dependents "$mode" "$header" | sed -n 's#^simple//\(.*\):.*#\1#p' | sort -u > "$work/want"
+    same "every $mode package that depends on $header" "$work/want" "$out/$mode"
+  done
+  dependents fuzz "$header" | comm -12 - "$work/smokes" > "$work/want"
+  same "every fuzz smoke that depends on $header" "$work/want" "$out/fuzz"
+  back
+done
+gone="$(git ls-files 'lib/fmt/cred/src/*.c' | head -n 1)"
+dependents release "$gone" | sed -n 's#^simple//\(.*\):.*#\1#p' | sort -u > "$work/want"
+git rm -q "$gone"
+change "$gone deleted" some
+same "every release package that depended on $gone" "$work/want" "$out/release"
+back
+echo changed >> docs/ci.md && change "documentation changed" none && back
+echo '# changed' >> lib/fmt/cred/BUCK && change "comment in a BUCK file" none && back
+echo '# changed' >> .buckconfig && change "root configuration changed" all && back
+echo '# changed' >> .github/ci/test.sh && change "CI file changed" all && back
+echo changed > tools/unowned.txt && change "file that no target owns" all && back
+echo changed > lib/fmt/cred/unowned.txt && change "file in a package that no target owns" all && back
+git update-index --cacheinfo 160000,0123456789012345678901234567890123456789,gate && change "gate pin changed" all && back
+mkdir lib/fmt/cred_new && cp lib/fmt/cred/cred.h lib/fmt/cred_new/new.h
+printf 'load("@gate//rules:c.bzl", "c_library")\n\nc_library(\n    name = "new",\n    srcs = [],\n    headers = ["new.h"],\n    deps = [],\n)\n' > lib/fmt/cred_new/BUCK
+change "new package" some
+echo lib/fmt/cred_new > "$work/want" && same "only the new package" "$work/want" "$out/release"
+back
+exit "$bad"
