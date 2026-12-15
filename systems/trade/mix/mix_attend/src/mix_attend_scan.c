@@ -29,23 +29,49 @@ static mix_attend_price *price_of(mix_attend_totals *totals, const mix_sales_lin
     return found;
 }
 
-static void take_paid(mix_attend_totals *totals, mix_attend_sums *sums, const mix_sales_line *line) {
+static void add_visitors(const mix_scheme_visitors *each, int64_t quantity_milli, int64_t sums[2]) {
+    sums[0] += quantity_milli * each->low;
+    sums[1] += quantity_milli * each->high;
+}
+
+static mix_scheme_visitors visitors_of(const mix_attend_run *run, const mix_sales_row *row, const mix_sales_line *line) {
+    const mix_scheme_entry *entry = run->scratch->totals.picks[row->night - run->query.first].entry;
+    const mix_sales_item *item = mix_sales_item_at(run->book, line->item);
+    if (entry == NULL) return (mix_scheme_visitors){.low = 1, .high = 1};
+    return mix_scheme_count(entry, item == NULL ? 0u : item->pos_id, line->unit_cents);
+}
+
+static void take_paid(mix_attend_totals *totals, mix_attend_sums *sums, const mix_sales_line *line, mix_scheme_visitors each) {
     mix_attend_price *price = price_of(totals, line);
-    sums->paid_milli += line->quantity_milli;
+    int64_t visitors[2] = {0, 0};
+    add_visitors(&each, line->quantity_milli, visitors);
+    sums->tickets_milli += line->quantity_milli;
+    sums->paid_milli += visitors[0];
+    sums->paid_most_milli += visitors[1];
     sums->paid_cents += line->line_cents;
     if (price == NULL) {
         totals->prices_dropped++;
         return;
     }
+    price->visitors = each;
     price->quantity_milli += line->quantity_milli;
     price->cents += line->line_cents;
 }
 
-static void take_line(mix_attend_totals *totals, mix_attend_sums *sums, const mix_sales_row *row, const mix_sales_line *line) {
+static void take_comp(mix_attend_sums *sums, const mix_sales_line *line, mix_scheme_visitors each) {
+    int64_t visitors[2] = {0, 0};
+    add_visitors(&each, line->quantity_milli, visitors);
+    sums->comps_milli += visitors[0];
+    sums->comps_most_milli += visitors[1];
+}
+
+static void take_line(const mix_attend_run *run, const mix_sales_row *row, const mix_sales_line *line) {
+    mix_attend_totals *totals = &run->scratch->totals;
+    mix_attend_sums *sums = &totals->nights[row->night - run->query.first];
     bool entry = line->item <= MIX_SALES_ITEMS && totals->entry[line->item] != 0u;
     if (!mix_sales_line_counts(line) || (line->flags & MIX_LINE_TIP) != 0u) return;
-    if (entry && line->line_cents != 0) take_paid(totals, sums, line);
-    else if (entry && row->reg == MIX_REG_DOOR) sums->comps_milli += line->quantity_milli;
+    if (entry && line->line_cents != 0) take_paid(totals, sums, line, visitors_of(run, row, line));
+    else if (entry && row->reg == MIX_REG_DOOR) take_comp(sums, line, visitors_of(run, row, line));
     else if (line->line_cents == 0) sums->free_milli += line->quantity_milli;
 }
 
@@ -56,9 +82,8 @@ static void take_amounts(mix_attend_sums *sums, const mix_sales_row *row, const 
     sums->discount_cents += amounts->discount_cents;
 }
 
-static void take_row(mix_attend_run *run, const mix_sales_row *row) {
-    mix_attend_totals *totals = &run->scratch->totals;
-    mix_attend_sums *sums = &totals->nights[row->night - run->query.first];
+static void take_row(const mix_attend_run *run, const mix_sales_row *row) {
+    mix_attend_sums *sums = &run->scratch->totals.nights[row->night - run->query.first];
     mix_sales_amounts amounts;
     sums->receipts++;
     if (!mix_sales_amounts_of(run->book, row, &amounts)) {
@@ -67,14 +92,17 @@ static void take_row(mix_attend_run *run, const mix_sales_row *row) {
     }
     take_amounts(sums, row, &amounts);
     for (uint32_t index = 0; index < row->line_count; index++) {
-        take_line(totals, sums, row, mix_sales_line_at(run->book, row->line_first + index));
+        take_line(run, row, mix_sales_line_at(run->book, row->line_first + index));
     }
 }
 
 static void add_sums(mix_attend_sums *into, const mix_attend_sums *from) {
+    into->tickets_milli += from->tickets_milli;
     into->paid_milli += from->paid_milli;
+    into->paid_most_milli += from->paid_most_milli;
     into->paid_cents += from->paid_cents;
     into->comps_milli += from->comps_milli;
+    into->comps_most_milli += from->comps_most_milli;
     into->free_milli += from->free_milli;
     into->income_cents += from->income_cents;
     into->bar_cents += from->bar_cents;
@@ -84,10 +112,17 @@ static void add_sums(mix_attend_sums *into, const mix_attend_sums *from) {
     into->paid_only += from->paid_only;
 }
 
+static void pick_schemes(const mix_attend_run *run) {
+    for (int32_t night = run->query.first; night <= run->query.last; night++) {
+        run->scratch->totals.picks[night - run->query.first] = mix_scheme_on(run->schemes, night);
+    }
+}
+
 void mix_attend_scan(mix_attend_run *run) {
     mix_attend_totals *totals = &run->scratch->totals;
     memset(totals, 0, sizeof *totals);
     mix_attend_mark(run);
+    pick_schemes(run);
     for (uint32_t place = 0; place < MIX_SALES_ROWS; place++) {
         const mix_sales_row *row = &run->book->rows[place];
         if (!asked(row, &run->query)) continue;

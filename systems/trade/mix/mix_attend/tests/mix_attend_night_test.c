@@ -18,6 +18,7 @@ static void t_the_category_rule_counts_paid_entries_per_price_and_comps(ctest_t 
     CHECK_EQ_STR(test, answer.text,
                  "Attendance, night of 2026-01-09: 7 visitors (4 paid, 3 comps)\n"
                  "Entry products: the category \xd0\x92\xd1\x85\xd0\xbe\xd0\xb4: 3 products.\n"
+                 "No price scheme: each ticket counts as 1 visitor.\n"
                  "Entry early at 6.00 EUR: 1 for 6.00 EUR\n"
                  "Entry early at 8.00 EUR: 2 for 16.00 EUR\n"
                  "Entry late at 10.00 EUR: 1 for 10.00 EUR\n"
@@ -45,6 +46,7 @@ static void t_an_hour_narrows_to_its_receipts(ctest_t *test) {
     CHECK_EQ_STR(test, answer.text,
                  "Attendance, night of 2026-01-09, hour 23: 5 visitors (2 paid, 3 comps)\n"
                  "Entry products: the category \xd0\x92\xd1\x85\xd0\xbe\xd0\xb4: 3 products.\n"
+                 "No price scheme: each ticket counts as 1 visitor.\n"
                  "Entry early at 6.00 EUR: 1 for 6.00 EUR\n"
                  "Entry late at 10.00 EUR: 1 for 10.00 EUR\n"
                  "Sales: income 31.00 EUR, bar 15.00 EUR, 4 receipts; per visitor income 6.20 EUR, bar 3.00 EUR, receipts 0.80\n");
@@ -59,6 +61,7 @@ static void t_an_explicit_list_adds_to_the_category(ctest_t *test) {
     CHECK_EQ_STR(test, answer.text,
                  "Attendance, night of 2026-01-09: 12 visitors (9 paid, 3 comps)\n"
                  "Entry products: the category \xd0\x92\xd1\x85\xd0\xbe\xd0\xb4 plus 2 set with set_sales_entries: 4 products.\n"
+                 "No price scheme: each ticket counts as 1 visitor.\n"
                  "Entry early at 6.00 EUR: 1 for 6.00 EUR\n"
                  "Entry early at 8.00 EUR: 2 for 16.00 EUR\n"
                  "Entry late at 10.00 EUR: 1 for 10.00 EUR\n"
@@ -87,6 +90,7 @@ static void t_a_night_without_sales_has_no_visitors(ctest_t *test) {
     CHECK_EQ_STR(test, answer.text,
                  "Attendance, night of 2026-02-01: 0 visitors (0 paid, 0 comps)\n"
                  "Entry products: the category \xd0\x92\xd1\x85\xd0\xbe\xd0\xb4: 3 products.\n"
+                 "No price scheme: each ticket counts as 1 visitor.\n"
                  "Sales: income 0.00 EUR, bar 0.00 EUR, 0 receipts; no visitors\n");
 }
 

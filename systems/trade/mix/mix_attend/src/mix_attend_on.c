@@ -37,7 +37,7 @@ static bool well_asked(const mix_attend_run *run, const ev_view *view, uint32_t 
     uint32_t tail_bytes = 0;
     (void)ev_view_tail(view, &tail_bytes);
     if (run->call->ticket.reserved != 0u || tail_bytes != run->call->args_bytes || tail_bytes > CALL_ARGS_MAX) return false;
-    if (run->book == NULL || run->entries == NULL || run->scratch == NULL) return false;
+    if (run->book == NULL || run->entries == NULL || run->schemes == NULL || run->scratch == NULL) return false;
     return scratch_bytes >= sizeof *run->scratch;
 }
 
@@ -92,7 +92,7 @@ void mix_attend_on_call_asked(const ev_view *view, const ev_head *head, const ca
     uint32_t scratch_bytes = 0;
     mix_attend_work work;
     mix_attend_run run = {.call = event, .book = mix_attend_read_book(view), .entries = mix_attend_read_entries(view),
-                          .scratch = ev_scratch(out, &scratch_bytes), .reader = &work.reader};
+                          .schemes = mix_attend_read_schemes(view), .scratch = ev_scratch(out, &scratch_bytes), .reader = &work.reader};
     const char *refused = NULL;
     (void)head;
     if (!asked_here(event)) return;

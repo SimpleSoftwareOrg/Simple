@@ -1,6 +1,6 @@
 # mix.attend
 
-The module of `trade.mix` that answers the attendance tools (feature plan R-6, F516). It reads `mix.book` (`mix.sales`)
+The module of `trade.mix` that answers the attendance tools (feature plan R-6, F516). It reads `mix.book` (`mix.sales`) and `mix.schemes` (`mix.scheme`)
 and keeps one selector, `mix.entries`: the explicit list of entry products, folded from `mix.entries_set`, which it emits
 itself. It leaves every other tool alone, and the other modules leave these three alone. `money list` is not changed
 (decision D6); `list_sales_nights` is the range view.
@@ -22,7 +22,12 @@ itself. It leaves every other tool alone, and the other modules leave these thre
 - Paid: entry-product lines with a non-zero line total, per product and unit price (the first 64 product-price pairs of
   the answer; further pairs are counted in the totals and said). Comps: entry-product lines of 0 cents on the door till.
   Other free lines: every other line of 0 cents (an entry product at 0 on the bar till, a free non-entry product).
-- Visitors = paid + comps, by quantity. Income and bar income are receipt totals without the
+- Each paid ticket stands for the visitors its night's price scheme gives it (`mix.scheme`): the night's own scheme, else the
+  scheme of the series of the one event on that night. Where two rows fit a ticket equally, the visitors are a range and
+  so are the figures per visitor. A ticket no row fits counts 1 and is marked "not in the price scheme"; with no scheme,
+  or with two events whose series each have one, every ticket counts 1 and the answer says so. A comp counts 1 unless a row
+  names its product. A returned ticket takes its visitors back. The schemes are today's, so past nights follow them too.
+- Visitors = paid + comps. Income and bar income are receipt totals without the
   tips (`mix_sales_amounts_of`); whole-receipt discounts are said on their own line. A deleted line counts nowhere.
 - Per visitor: income and bar income in EUR and receipts, in hundredths, rounded down; with no visitors the answer says
   "no visitors" instead.
@@ -42,11 +47,13 @@ itself. It leaves every other tool alone, and the other modules leave these thre
 | `src/mix_attend_on.c` | the checks, the argument reader, the dispatch and the reply |
 | `src/mix_attend_args.c` | the arguments of each tool |
 | `src/mix_attend_entries.c` | the fold of `mix.entries_set`, the entry products of the menu and the rule line |
+| `src/mix_attend_scheme.c` | the scheme line of a night, the visitors per ticket of a price, the count of nights without a scheme |
 | `src/mix_attend_scan.c` | the sums over the nights, per night and per product and price |
 | `src/mix_attend_answers.c`, `src/mix_attend_text.c` | the three answers and their shared pieces of text |
 | `src/mix_attend_glue.c` | the tables, the reads and the emit helpers |
-| `tests/mix_attend_bench.*` | the bench (`mix.sales` and `mix.attend`, the book preset) and an invented night with a `Вход` category |
+| `tests/mix_attend_bench.*` | the bench (`mix.sales`, `mix.attend` and `mix.scheme`, the book preset) and an invented night with a `Вход` category |
 | `tests/mix_attend_night_test.c` | attendance by value: the category, an hour, a list added to the category, no entry product, an empty night, lines out of the ring, a part quantity |
 | `tests/mix_attend_range_test.c` | nights by value with the total, one night, no sales, 62 nights allowed and 63 refused, lines out of the ring, a listed product outside the category |
 | `tests/mix_attend_set_test.c` | the book layout, a set sent, named and folded, the fold driving the next answer, an empty list, callers, refusals, malformed lists left out |
+| `tests/mix_attend_scheme_test.c` | visitors per ticket from a night's and a series' scheme, the night winning, a range, two events, a returned ticket, a comp, the range view |
 | `tests/mix_attend_args_test.c` | every refusal of the two views with its text; other tools not answered; readers may read |

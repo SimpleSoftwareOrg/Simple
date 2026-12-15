@@ -43,30 +43,55 @@ void mix_attend_put_item(rows *builder, const mix_sales_item *item) {
     rows_text(builder, MIX_ATTEND_KEY_NAME, bounded(item->inventory, sizeof item->inventory));
 }
 
+static void put_span(rows *builder, int64_t least_milli, int64_t most_milli) {
+    mix_attend_put_quantity(builder, least_milli);
+    if (least_milli == most_milli) return;
+    rows_literal(builder, " to ");
+    mix_attend_put_quantity(builder, most_milli);
+}
+
+static int64_t most_visitors(const mix_attend_sums *sums) {
+    return sums->paid_most_milli + sums->comps_most_milli;
+}
+
 void mix_attend_put_visitors(rows *builder, const mix_attend_sums *sums) {
-    int64_t visitors = sums->paid_milli + sums->comps_milli;
-    mix_attend_put_quantity(builder, visitors);
-    rows_literal(builder, visitors == MILLI_PER_UNIT ? " visitor (" : " visitors (");
-    mix_attend_put_quantity(builder, sums->paid_milli);
+    int64_t most = most_visitors(sums);
+    put_span(builder, sums->paid_milli + sums->comps_milli, most);
+    rows_literal(builder, most == MILLI_PER_UNIT ? " visitor (" : " visitors (");
+    put_span(builder, sums->paid_milli, sums->paid_most_milli);
     rows_literal(builder, " paid, ");
-    mix_attend_put_quantity(builder, sums->comps_milli);
-    rows_literal(builder, sums->comps_milli == MILLI_PER_UNIT ? " comp)" : " comps)");
+    put_span(builder, sums->comps_milli, sums->comps_most_milli);
+    rows_literal(builder, sums->comps_most_milli == MILLI_PER_UNIT ? " comp)" : " comps)");
+}
+
+static void put_share(rows *builder, const mix_attend_sums *sums, int64_t cents) {
+    int64_t least = cents * MILLI_PER_UNIT / most_visitors(sums);
+    int64_t most = cents * MILLI_PER_UNIT / (sums->paid_milli + sums->comps_milli);
+    if (least != most) {
+        words_put_euro(builder, MIX_ATTEND_KEY_CENTS, least);
+        rows_literal(builder, " to ");
+    }
+    words_put_euro(builder, MIX_ATTEND_KEY_CENTS, most);
 }
 
 static void put_per_visitor(rows *builder, const mix_attend_sums *sums, bool with_receipts) {
+    int64_t receipts = sums->receipts * (int64_t)HUNDREDTHS_MILLI;
     int64_t visitors = sums->paid_milli + sums->comps_milli;
-    int64_t receipts = sums->receipts;
-    if (visitors <= 0) {
+    if (visitors <= 0 || most_visitors(sums) <= 0) {
         rows_literal(builder, "no visitors");
         return;
     }
     rows_literal(builder, "per visitor income ");
-    words_put_euro(builder, MIX_ATTEND_KEY_CENTS, sums->income_cents * MILLI_PER_UNIT / visitors);
+    put_share(builder, sums, sums->income_cents);
     rows_literal(builder, ", bar ");
-    words_put_euro(builder, MIX_ATTEND_KEY_CENTS, sums->bar_cents * MILLI_PER_UNIT / visitors);
+    put_share(builder, sums, sums->bar_cents);
     if (!with_receipts) return;
     rows_literal(builder, ", receipts ");
-    rows_cents(builder, MIX_ATTEND_KEY_COUNT, receipts * HUNDREDTHS_MILLI / visitors);
+    if (visitors != most_visitors(sums)) {
+        rows_cents(builder, MIX_ATTEND_KEY_COUNT, receipts / most_visitors(sums));
+        rows_literal(builder, " to ");
+    }
+    rows_cents(builder, MIX_ATTEND_KEY_COUNT, receipts / visitors);
 }
 
 void mix_attend_put_sums(rows *builder, const mix_attend_sums *sums, bool with_receipts) {

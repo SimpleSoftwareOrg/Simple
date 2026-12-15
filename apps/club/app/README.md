@@ -80,8 +80,9 @@ goes to the later delivery). Its history (every record of its kind from the firs
 range included) arrives once and after newer records (`lib/rt/evlink/README.md`, Route history). A request-like route (a call, an ask, a verdict,
 anything a target acts on once) must never get the flag: no catalog marks a kind as a request yet, so nothing in the
 build refuses it. The flagged routes: Venue's five into Trade that `supply.staff` folds (F525: `staff.shifts_row_set`,
-`shifts_row_dropped`, `shifts_event_frozen`, `calendar.event_set`, `event_removed`), Money's `sales_receipt_set` into Trade
-(F520), which `mix.sales` folds by receipt, and Venue's 13 fact routes into House (five people, seven calendar, one staff);
+`shifts_row_dropped`, `shifts_event_frozen`, `calendar.event_set`, `event_removed`), Venue's `calendar.event_series_set` and
+`event_named` into Trade (F522), which `mix.scheme` folds by event, Money's `sales_receipt_set` into Trade (F520), which
+`mix.sales` folds by receipt, and Venue's 13 fact routes into House (five people, seven calendar, one staff);
 `club_routes_test` names them (`takes_history`).
 
 To regenerate, run `buck2 run //apps/club/app:club_shape_print > apps/club/app/tests/club_shape.lock` and commit the
@@ -132,9 +133,9 @@ T605f found), `cross-system-without-link` or `event-without-subscriber` for ever
 
 ## The plan
 
-`evplan_need`: 603 kinds, 1198 references, 157 instances (`CLUB_PLAN_KINDS`, `_REFS`, `_INSTANCES`), for 178 routes, 58 bindings and
+`evplan_need`: 604 kinds, 1204 references, 158 instances (`CLUB_PLAN_KINDS`, `_REFS`, `_INSTANCES`), for 178 routes, 58 bindings and
 16 tool tables. The measured step bounds of the strict plan: Venue 2,333,016, Money 4,071,864, Outside 697,016, Front 2,179,944,
-Trade 789,072, House 513,760, each below its budget with a refusal and above half of it (Venue, Money and Front 4,194,304, Outside
+Trade 790,000, House 513,760, each below its budget with a refusal and above half of it (Venue, Money and Front 4,194,304, Outside
 1,048,576, Trade 819,200, House 524,288; rulings AU2, AY1).
 
 ## The bindings and the template
@@ -238,6 +239,12 @@ F516 added the `mix.attend` module (its selector `mix.entries`, a read of `mix.b
 131..133, after the knowhow rows) and the internal kind `mix.entries_set`: the plan has 603 kinds, 1,198 refs, 157
 instances and 178 routes (no route: the kind stays in Trade), after F533. Trade's bound stayed 789,072. A fresh start with 8
 steps a group makes 456 syncs (446 before); crash points (232), the marks and memory did not move.
+
+F522 added the `mix.scheme` module (its selector `mix.schemes`; reads of it by `mix.scheme` and `mix.attend`), the tools
+`set_sales_scheme` and `list_sales_schemes` with Front's `set_scheme` and `schemes` actions (appended last, 134 and 135), the
+internal kind `mix.scheme_set`, and the `backfill` flag on Venue's `calendar.event_series_set` and `event_named` into Trade:
+the plan has 604 kinds, 1,204 refs, 158 instances and 178 routes. Trade's bound went to 790,000 (a scheme's rows; still below
+its 819,200), and a fresh start with 8 steps a group makes 460 syncs (456 before).
 
 `D` is `evhost_drain_bytes(&club_host)`: Front's `http.closed` may wait (P703, ruling BS2), so Front counts one input more than its 4.
 `P` passes `hostsim`'s default data area (`HOSTSIM_DATA_BYTES`, 48 MiB), so every test here and in `apps/club/clubd` that starts

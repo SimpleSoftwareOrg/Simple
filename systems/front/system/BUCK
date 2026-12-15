@@ -38,6 +38,7 @@ c_library(
         "front_actions_attend.h",
         "front_actions_house.h",
         "front_actions_restock.h",
+        "front_actions_scheme.h",
         "front_actions_stock.h",
         "front_actions_supply.h",
         "front_actions_trade.h",

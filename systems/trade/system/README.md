@@ -4,7 +4,7 @@ The system declaration of `trade`, system 5 of the club application (feature pla
 
 | Part | Content |
 |---|---|
-| subsystems | `mix` (slot 1, `trade.mix`) with nine instances: `mix.sales`, `mix.tally`, `mix.status`, `declare.rows`, `call_5`, `mix.sold` (F513), `mix.views` (F514), `mix.backfill` (F515), `mix.attend` (F516) |
+| subsystems | `mix` (slot 1, `trade.mix`) with ten instances: `mix.sales`, `mix.tally`, `mix.status`, `declare.rows`, `call_5`, `mix.sold` (F513), `mix.views` (F514), `mix.backfill` (F515), `mix.attend` (F516), `mix.scheme` (F522) |
 | foreign catalog | `trade.foreign`: the known kinds routed in from Outside, Venue, Front and Money (F512) |
 | inputs, outlets | the clock tick in, the clock wake out; `inbox_bytes` 4,096 for the one input |
 | budgets | `step_bytes` 819,200 (`TRADE_STEP_BYTES`) |
@@ -26,7 +26,7 @@ F525 adds the report instances. `recipes.drained` is the recipes subsystem's six
 `mix.night_sold` like `recipes.sold`'s; it emits `recipes.night_drained`, the first external kind of `trade.recipes`.
 `supply` gains `supply.staff` (folding the staff and calendar kinds of `trade.foreign`), `supply.nights` (its slot 0 bound
 to `recipes.night_drained`, the bind from `recipes` to `supply`) and `supply.report` (the three report tools), seven
-instances in all. Trade's largest bound is 789,072; `step_bytes` stays 819,200.
+instances in all. Trade's largest bound is 789,072 (790,000 with F522's `mix.scheme`); `step_bytes` stays 819,200.
 
 Trade is appended after Front, so an older build (from F500, forward reading) opens a file this build wrote and carries the
 system forward as a future system. New instances go after the last one.

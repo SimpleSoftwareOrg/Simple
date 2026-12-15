@@ -1,0 +1,47 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "mix_scheme",
+    srcs = glob(["src/*.c"]),
+    headers = ["mix_scheme.h"] + glob(["src/*.h"]),
+    deps = [
+        "//lib/base/core:core",
+        "//lib/fmt/eutime:eutime",
+        "//lib/fmt/jdom:jdom",
+        "//lib/rt/evcontract:evcontract",
+        "//lib/view/argday:argday",
+        "//lib/view/argnum:argnum",
+        "//lib/view/args:args",
+        "//lib/view/argtext:argtext",
+        "//lib/view/rows:rows",
+        "//lib/view/words:words",
+        "//systems/trade/foreign:foreign",
+        "//systems/trade/mix/mix_sales:mix_sales",
+        "//systems/trade/shared/trade_text:trade_text",
+    ],
+    exported_deps = [
+        "//lib/mod/call/catalog:catalog",
+        "//lib/rt/evdecl:evdecl",
+        "//systems/trade/mix/catalog:catalog",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_test(
+    name = "mix_scheme_book_test",
+    srcs = ["tests/mix_scheme_book_test.c"],
+    deps = [
+        ":mix_scheme",
+        "//lib/rt/evcontract:evcontract",
+        "//lib/view/args:args",
+        "//lib/view/rows:rows",
+        "//systems/trade/foreign:foreign",
+        "//systems/trade/mix/mix_attend:bench",
+    ],
+)
+
+c_test(
+    name = "mix_scheme_ask_test",
+    srcs = ["tests/mix_scheme_ask_test.c"],
+    deps = ["//systems/trade/mix/mix_attend:bench"],
+)

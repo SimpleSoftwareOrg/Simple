@@ -23,7 +23,8 @@ static void t_each_night_with_sales_has_a_line_and_the_range_a_total(ctest_t *te
                  "per visitor income 22.00 EUR, bar 12.00 EUR\n"
                  "2026-01-11: 0 visitors (0 paid, 0 comps); income 4.50 EUR, bar 4.50 EUR, 1 receipt; no visitors\n"
                  "Total: 8 visitors (5 paid, 3 comps); income 87.00 EUR, bar 45.00 EUR, 9 receipts; "
-                 "per visitor income 10.87 EUR, bar 5.62 EUR\n");
+                 "per visitor income 10.87 EUR, bar 5.62 EUR\n"
+                 "Nights with no price scheme, each ticket 1 visitor: 2\n");
 }
 
 static void t_one_night_is_a_range_of_one(ctest_t *test) {
@@ -34,7 +35,8 @@ static void t_one_night_is_a_range_of_one(ctest_t *test) {
                  "2026-01-10: 1 visitor (1 paid, 0 comps); income 22.00 EUR, bar 12.00 EUR, 2 receipts; "
                  "per visitor income 22.00 EUR, bar 12.00 EUR\n"
                  "Total: 1 visitor (1 paid, 0 comps); income 22.00 EUR, bar 12.00 EUR, 2 receipts; "
-                 "per visitor income 22.00 EUR, bar 12.00 EUR\n");
+                 "per visitor income 22.00 EUR, bar 12.00 EUR\n"
+                 "Nights with no price scheme, each ticket 1 visitor: 1\n");
 }
 
 static void t_a_range_without_sales_says_so(ctest_t *test) {

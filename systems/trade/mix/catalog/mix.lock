@@ -43,4 +43,10 @@ range field from_night 10957 47481
 range field to_night 10957 47481
 8 mix.entries_set a801624d80c1a49ce4ff788459b64eaf9f738fcc01d4217c7c81dfeac63f58f2
 range field count 0 8
-head 9 52b1943291d8c4af84474603b4a12adfd60a25f143f281bb60d49fc29423a8e2
+9 mix.scheme_set 96c448e1c7276b9b256ffda3e7c3838e008e35366943819938cfa6ad7294bd0f
+range field night 0 47481
+range field from_night 0 47481
+range field count 0 8
+range record price_cents -1 100000
+range record visitors 1 10
+head 10 0c5029435fc5229e85141fab564f7ba14946ae07049623eb8f7a9a1bb4eeed24

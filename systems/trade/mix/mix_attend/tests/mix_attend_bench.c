@@ -8,7 +8,7 @@
 #include "lib/view/rows/rows.h"
 #include "systems/trade/foreign/trade_foreign.h"
 
-enum { AREA_BYTES = 8388608, JOURNAL_BYTES = 8388608, TRADE_NUMBER = 5, CONN = 77, SENT_BYTES = 4096, SECONDS = 60 };
+enum { AREA_BYTES = 8388608, JOURNAL_BYTES = 8388608, TRADE_NUMBER = 5, CONN = 77, SENT_BYTES = 4096, SECONDS = 60, EVENING_S = 36000, ASKED_DAY = 20462 };
 
 static _Alignas(8) unsigned char area[AREA_BYTES];
 static _Alignas(8) unsigned char journal[JOURNAL_BYTES];
@@ -16,6 +16,9 @@ static char rendered[ROWS_TEXT_MAX + 1];
 static mix_sales_state sales_state;
 static mix_attend_state attend_state;
 static mix_attend_scratch scratch;
+static mix_scheme_state scheme_state;
+static uint16_t attend_instance;
+static uint16_t scheme_instance;
 static evtest_kit kit;
 static bool opened;
 
@@ -45,10 +48,11 @@ static const attend_receipt night_receipts[] = {
 static const ev_instance instances[] = {
     {.module = &mix_sales_module, .state = &sales_state, .state_bytes = sizeof sales_state},
     {.module = &mix_attend_module, .state = &attend_state, .state_bytes = sizeof attend_state},
+    {.module = &mix_scheme_module, .state = &scheme_state, .state_bytes = sizeof scheme_state},
 };
 
 static const ev_subsystem subsystems[] = {
-    {.name = "mix", .catalog = &mix_catalog, .instances = instances, .instance_count = 2},
+    {.name = "mix", .catalog = &mix_catalog, .instances = instances, .instance_count = 3},
 };
 
 static bool seat(void) {
@@ -57,8 +61,10 @@ static bool seat(void) {
         evplan_instance *found = evplan_instance_at(&kit.bench.plan, 0, number);
         if (found == NULL) return false;
         found->view.system = TRADE_NUMBER;
-        if (found->module == &mix_attend_module) kit.bench.instance = number;
+        if (found->module == &mix_attend_module) attend_instance = number;
+        if (found->module == &mix_scheme_module) scheme_instance = number;
     }
+    kit.bench.instance = attend_instance;
     return kit.bench.instance != EVPLAN_NONE;
 }
 
@@ -133,9 +139,49 @@ bool attend_reset(const mix_sales_book *book) {
     return evtest_kit_preset(&kit, "mix.book", book, sizeof *book) == EVTEST_OK;
 }
 
-bool attend_fold_entries(const mix_entries_set *event, int64_t time_us) {
-    evtest_event folded = {.kind = MIX_ENTRIES_SET, .len = sizeof *event, .payload = event, .time_us = time_us, .stored = true};
+bool attend_fold(uint16_t kind, const void *payload, uint32_t bytes, int64_t time_us) {
+    evtest_event folded = {.kind = kind, .len = bytes, .payload = payload, .time_us = time_us, .stored = true};
     return evtest_kit_fold(&kit, &folded) == EVTEST_OK;
+}
+
+bool attend_fold_entries(const mix_entries_set *event, int64_t time_us) {
+    return attend_fold(MIX_ENTRIES_SET, event, sizeof *event, time_us);
+}
+
+bool attend_event(uint8_t event, uint8_t series, int32_t night, const char *name) {
+    static unsigned char named[sizeof(calendar_put_name) + CALENDAR_TEXT_MAX];
+    calendar_event_set core = {.event_id = {event}, .brand = 1, .status = 1};
+    calendar_put_event_series link = {.event_id = {event}, .series_id = {series}};
+    calendar_put_name head = {.event_id = {event}, .text_bytes = strlen(name) & UINT16_MAX};
+    core.start_utc = eutime_night_start_utc(night, MIX_SCHEME_UTC_OFFSET_S) + EVENING_S;
+    core.end_utc = core.start_utc + EVENING_S;
+    memcpy(named, &head, sizeof head);
+    memcpy(named + sizeof head, name, head.text_bytes);
+    return attend_fold(TRADE_FOREIGN_CALENDAR_EVENT_SET, &core, sizeof core, 10) &&
+           attend_fold(TRADE_FOREIGN_CALENDAR_EVENT_SERIES_SET, &link, sizeof link, 10) &&
+           attend_fold(TRADE_FOREIGN_CALENDAR_EVENT_NAMED, named, sizeof head + head.text_bytes, 10);
+}
+
+bool attend_scheme(uint8_t series, int32_t night, int32_t from_night, const mix_scheme_row rows[2]) {
+    unsigned char payload[sizeof(mix_scheme_set) + 2 * sizeof(mix_scheme_row)];
+    mix_scheme_set head = {.series = {series}, .night = night, .from_night = from_night, .count = rows == NULL ? 0 : 2};
+    memcpy(payload, &head, sizeof head);
+    if (rows != NULL) memcpy(payload + sizeof head, rows, 2 * sizeof rows[0]);
+    return attend_fold(MIX_SCHEME_SET, payload, sizeof head + head.count * sizeof(mix_scheme_row), 20);
+}
+
+bool attend_fold_outputs(void) {
+    return evtest_kit_fold_outputs(&kit) == EVTEST_OK;
+}
+
+const mix_scheme_book *attend_schemes(void) {
+    uint32_t bytes = 0;
+    const void *state = evtest_state(&kit.bench, "mix.schemes", &bytes);
+    return bytes == sizeof(mix_scheme_book) ? state : NULL;
+}
+
+static int64_t asked_at(void) {
+    return (eutime_night_start_utc(ASKED_DAY, MIX_SCHEME_UTC_OFFSET_S) + EVENING_S) * 1000000;
 }
 
 static bool deliver(uint16_t tool, uint8_t caller, const char *args) {
@@ -144,10 +190,11 @@ static bool deliver(uint16_t tool, uint8_t caller, const char *args) {
     while (length < SENT_BYTES && args[length] != 0) length++;
     call_request request = {.ticket = {.conn = CONN, .person = 9, .tool = tool, .caller = caller},
                             .address = {.system = TRADE_NUMBER, .slot = 1}, .args_bytes = length};
-    evtest_event event = {.kind = MIX_CALL_ASKED, .len = CALL_REQUEST_BYTES + length, .payload = sent, .time_us = 1000, .stored = true};
+    evtest_event event = {.kind = MIX_CALL_ASKED, .len = CALL_REQUEST_BYTES + length, .payload = sent, .time_us = asked_at(), .stored = true};
     if (length + sizeof request > sizeof sent) return false;
     memcpy(sent, &request, sizeof request);
     memcpy(sent + sizeof request, args, length);
+    kit.bench.instance = tool >= MIX_TOOL_SET_SCHEME ? scheme_instance : attend_instance;
     return evtest_kit_deliver(&kit, &event) == EVTEST_OK;
 }
 
@@ -170,6 +217,7 @@ static void collect(attend_answer *answer) {
     for (uint32_t index = 0; index < answer->outputs; index++) {
         if (!evtest_output(&kit.bench, index, &head, &payload)) return;
         if (head.kind == MIX_CALL_REPLY) render(answer, payload);
+        if (head.kind == MIX_SCHEME_SET) answer->scheme_sent = true;
         if (head.kind == MIX_ENTRIES_SET && head.len == sizeof answer->entries) {
             memcpy(&answer->entries, payload, sizeof answer->entries);
             answer->entries_sent = true;
@@ -178,7 +226,7 @@ static void collect(attend_answer *answer) {
 }
 
 attend_answer attend_ask(uint16_t tool, uint8_t caller, const char *args) {
-    attend_answer answer = {.replied = false, .is_error = false, .entries_sent = false, .outputs = 0, .text = ""};
+    attend_answer answer = {.replied = false, .is_error = false, .entries_sent = false, .scheme_sent = false, .outputs = 0, .text = ""};
     if (!opened || !deliver(tool, caller, args)) return answer;
     collect(&answer);
     return answer;

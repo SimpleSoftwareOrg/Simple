@@ -39,6 +39,7 @@ static const ev_selector mix_attend_selectors[] = {
 static const ev_read mix_attend_reads[] = {
     {.selector = "mix.entries", .bytes = sizeof(mix_attend_book)},
     {.selector = "mix.book", .bytes = sizeof(mix_sales_book)},
+    {.selector = "mix.schemes", .bytes = sizeof(mix_scheme_book)},
 };
 
 const ev_module mix_attend_module = {
@@ -59,6 +60,10 @@ const mix_attend_book *mix_attend_read_entries(const ev_view *view) {
 
 const mix_sales_book *mix_attend_read_book(const ev_view *view) {
     return ev_view_state(view, 1, sizeof(mix_sales_book));
+}
+
+const mix_scheme_book *mix_attend_read_schemes(const ev_view *view) {
+    return ev_view_state(view, 2, sizeof(mix_scheme_book));
 }
 
 bool mix_attend_emit_entries_set(ev_out *out, const mix_entries_set *event) {

@@ -20,10 +20,11 @@ enum {
     MIX_CLOCK_WAKE = MIX_SCOPE * EV_SCOPE_KINDS + 5,
     MIX_NIGHT_SOLD = MIX_SCOPE * EV_SCOPE_KINDS + 6,
     MIX_BACKFILL_WANTED = MIX_SCOPE * EV_SCOPE_KINDS + 7,
-    MIX_ENTRIES_SET = MIX_SCOPE * EV_SCOPE_KINDS + 8
+    MIX_ENTRIES_SET = MIX_SCOPE * EV_SCOPE_KINDS + 8,
+    MIX_SCHEME_SET = MIX_SCOPE * EV_SCOPE_KINDS + 9
 };
 
-enum { MIX_ENTRY_COUNT = 9, MIX_LIBRARY_COUNT = 3, MIX_TOOLS = 9 };
+enum { MIX_ENTRY_COUNT = 10, MIX_LIBRARY_COUNT = 3, MIX_TOOLS = 11 };
 
 enum {
     MIX_TOOL_STATUS = 0,
@@ -35,7 +36,9 @@ enum {
     MIX_TOOL_ATTENDANCE = 6,
     MIX_TOOL_NIGHTS = 7,
     MIX_TOOL_ENTRIES = 8,
-    MIX_TOOL_COUNT = 9
+    MIX_TOOL_SET_SCHEME = 9,
+    MIX_TOOL_SCHEMES = 10,
+    MIX_TOOL_COUNT = 11
 };
 
 enum {
@@ -53,7 +56,14 @@ enum {
     MIX_BACKFILL_NIGHTS_MAX = 92,
     MIX_BACKFILL_WANTED_BYTES = 8,
     MIX_ENTRIES_MAX = 8,
-    MIX_ENTRIES_SET_BYTES = 36
+    MIX_ENTRIES_SET_BYTES = 36,
+    MIX_SCHEME_SET_BYTES = 32,
+    MIX_SCHEME_ROWS_MAX = 8,
+    MIX_SCHEME_WHO_BYTES = 32,
+    MIX_SCHEME_VISITORS_MAX = 10,
+    MIX_SCHEME_ANY_PRICE = -1,
+    MIX_SCHEME_PRICE_MAX = 100000,
+    MIX_SERIES_BYTES = 16
 };
 
 enum { MIX_REG_DOOR = 1, MIX_REG_BAR = 2, MIX_REG_OTHER = 3 };
@@ -115,6 +125,24 @@ typedef struct mix_entries_set {
     uint8_t reserved[3];
 } mix_entries_set;
 
+typedef struct mix_scheme_set {
+    uint8_t series[MIX_SERIES_BYTES];
+    int32_t night;
+    int32_t from_night;
+    uint8_t count;
+    uint8_t reserved[7];
+} mix_scheme_set;
+
+typedef struct mix_scheme_row {
+    char who[MIX_SCHEME_WHO_BYTES];
+    uint32_t pos_id;
+    int32_t price_cents;
+    uint8_t visitors;
+    uint8_t reserved[3];
+} mix_scheme_row;
+
+_Static_assert(sizeof(mix_scheme_set) == MIX_SCHEME_SET_BYTES, "mix_scheme_set is 32 bytes");
+_Static_assert(sizeof(mix_scheme_row) == 44, "mix_scheme_row is 44 bytes");
 _Static_assert(sizeof(mix_entries_set) == MIX_ENTRIES_SET_BYTES, "mix_entries_set is 36 bytes");
 _Static_assert(offsetof(mix_entries_set, count) == 32, "count is at 32");
 _Static_assert(sizeof(mix_backfill_wanted) == MIX_BACKFILL_WANTED_BYTES, "mix_backfill_wanted is 8 bytes");
@@ -127,6 +155,7 @@ extern const ev_entry mix_put_receipt_lines_entry;
 extern const ev_entry mix_night_sold_entry;
 extern const ev_entry mix_backfill_wanted_entry;
 extern const ev_entry mix_entries_set_entry;
+extern const ev_entry mix_scheme_set_entry;
 extern const ev_catalog mix_catalog;
 
 extern const declare_tool mix_rows[MIX_TOOLS];
