@@ -23,7 +23,7 @@ static void t_the_whole_page_and_script_are_served(ctest_t *test) {
     CHECK(test, clubd_root_config.media_script.bytes == clubd_media_script);
 }
 
-static const char *const never[] = {"<style", "style=", "onclick", "http:", "https:", "innerHTML", "eval("};
+static const char *const never[] = {"<style", "style=", "onclick", "http:", "https:", "innerHTML", "eval(", "location.", " download", "blob:"};
 
 static void t_the_page_loads_only_its_own_script(ctest_t *test) {
     CHECK(test, has(clubd_root_config.media_page, "<script src=\"/media/app.js\" defer></script>"));
@@ -33,6 +33,14 @@ static void t_the_page_loads_only_its_own_script(ctest_t *test) {
     }
 }
 
+static const char brands[] = "[\"isom\", \"iso2\", \"iso3\", \"iso4\", \"iso5\", \"iso6\", \"mp41\", \"mp42\", \"avc1\", \"M4V \", "
+                             "\"MSNV\", \"3gp4\", \"3gp5\", \"qt  \"]";
+
+static void t_the_script_knows_the_stores_video_brands(ctest_t *test) {
+    CHECK(test, has(clubd_root_config.media_script, brands));
+}
+
 CTEST_SUITE("clubd_page",
             {"the_whole_page_and_script_are_served", t_the_whole_page_and_script_are_served},
-            {"the_page_loads_only_its_own_script", t_the_page_loads_only_its_own_script})
+            {"the_page_loads_only_its_own_script", t_the_page_loads_only_its_own_script},
+            {"the_script_knows_the_stores_video_brands", t_the_script_knows_the_stores_video_brands})

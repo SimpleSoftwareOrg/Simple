@@ -3,7 +3,7 @@
 
 #include "lib/drv/root/root.h"
 
-enum { CLUBD_PAGE_BYTES = 1237, CLUBD_SCRIPT_BYTES = 5699 };
+enum { CLUBD_PAGE_BYTES = 1508, CLUBD_SCRIPT_BYTES = 7823 };
 
 extern const root_config clubd_root_config;
 

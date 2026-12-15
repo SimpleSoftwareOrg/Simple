@@ -5,14 +5,19 @@ const MOST_BYTES = { image: 8 * PART_BYTES, video: 64 * PART_BYTES };
 const TRIES = 4;
 const WAIT_MS = 2000;
 const LOOK_FIRST = "The end was not confirmed. The file may have been added: look at the case before you send it again.";
+const BAD_TYPE = "Only JPEG, PNG and WebP pictures and MP4, MOV and WebM videos can be added.";
+const IPHONE_PICTURE = "This picture is in the iPhone format HEIC, which most browsers cannot show. Choose it from Photos, not from Files.";
+const VIDEO_BRANDS = ["isom", "iso2", "iso3", "iso4", "iso5", "iso6", "mp41", "mp42", "avc1", "M4V ", "MSNV", "3gp4", "3gp5", "qt  "];
+const IPHONE_BRANDS = ["heic", "heix", "heim", "heis", "hevc", "hevx", "mif1", "msf1"];
 const SIGNED_OUT = "You are signed out. Load this page again.";
+const NOT_SHOWN = "The file cannot be shown. You may no longer see it, the connection was lost, or this browser cannot play it: try Safari.";
 const REFUSALS = {
   401: SIGNED_OUT,
   403: SIGNED_OUT,
   404: "Not found, or you may not add files to this case.",
   409: "Some parts did not arrive. Send the file again.",
   413: "This file is too large.",
-  415: "Only JPEG, PNG and WebP pictures and MP4 or WebM videos can be added.",
+  415: BAD_TYPE,
   429: "Too many requests. Wait a minute and try again.",
   503: "The server is busy. Try again in a moment.",
   507: "There is no room for more files. Tell the owner.",
@@ -25,7 +30,10 @@ form { border: 1px solid #8886; border-radius: .75rem; padding: 0 1rem 1rem; mar
 h1 { font-size: 1.5rem; } h2 { font-size: 1.15rem; }
 label { display: block; margin: .75rem 0 .25rem; }
 input, button { font: inherit; box-sizing: border-box; width: 100%; min-height: 2.75rem; }
-button { margin-top: 1rem; } progress { width: 100%; margin-top: 1rem; }
+button { margin-top: 1rem; }
+img, video { display: block; width: 100%; max-height: 75vh; object-fit: contain; margin-top: 1rem; }
+[hidden] { display: none; }
+progress { width: 100%; margin-top: 1rem; }
 `;
 
 const byId = (name) => document.getElementById(name);
@@ -83,9 +91,20 @@ async function finish(upload) {
   }
 }
 
+async function kindOf(file) {
+  const bytes = new Uint8Array(await file.slice(0, 12).arrayBuffer());
+  const text = String.fromCharCode(...bytes);
+  if (text.startsWith("\xff\xd8\xff") || text.startsWith("\x89PNG\r\n\x1a\n")) return "image";
+  if (text.startsWith("RIFF") && text.endsWith("WEBP")) return "image";
+  if (text.startsWith("\x1a\x45\xdf\xa3")) return "video";
+  if (text.slice(4, 8) !== "ftyp") throw new Refused(BAD_TYPE);
+  if (VIDEO_BRANDS.includes(text.slice(8))) return "video";
+  throw new Refused(IPHONE_BRANDS.includes(text.slice(8)) ? IPHONE_PICTURE : BAD_TYPE);
+}
+
 async function addFile(caseNumber, file) {
-  const kind = file.type.startsWith("video/") ? "video" : "image";
   if (file.size === 0) throw new Refused("This file is empty.");
+  const kind = await kindOf(file);
   if (file.size > MOST_BYTES[kind]) throw refusal(413);
   const asked = JSON.stringify({ kind, bytes: file.size, scope: "case", case: caseNumber });
   const opened = await sendAgain("POST", "/media/open", asked, true);
@@ -97,12 +116,34 @@ async function addFile(caseNumber, file) {
   return (await finish(opened.upload)).media;
 }
 
+function hide() {
+  const video = byId("video");
+  byId("shown").hidden = true;
+  byId("picture").removeAttribute("src");
+  video.removeAttribute("src");
+  video.load();
+}
+
+function show(path, type) {
+  const isVideo = type.startsWith("video/");
+  byId("picture").hidden = isVideo;
+  byId("video").hidden = !isVideo;
+  byId(isVideo ? "video" : "picture").src = path;
+  byId("shown").hidden = false;
+}
+
+function stopped(text) {
+  if (byId("shown").hidden) return;
+  hide();
+  byId("view-note").textContent = text;
+}
+
 async function openFile(number) {
   const path = `/media/${number}`;
   const answer = await ask(path, { headers: { Range: "bytes=0-0" } });
   if (answer.status === 404) throw new Refused("No such file, or you may not see it.");
   if (!answer.ok) throw refusal(answer.status);
-  location.assign(path);
+  show(path, answer.headers.get("Content-Type") || "");
 }
 
 function onSubmit(form, note, work) {
@@ -123,8 +164,9 @@ function onSubmit(form, note, work) {
 async function view() {
   const number = numberIn("file-number");
   if (number === 0) throw new Refused("Give the number of the file, as the case shows it.");
+  hide();
   await openFile(number);
-  return "The file is being downloaded.";
+  return `File ${number}`;
 }
 
 async function add() {
@@ -150,5 +192,12 @@ function dress() {
 }
 
 dress();
+byId("close").addEventListener("click", () => stopped(""));
+byId("picture").addEventListener("error", () => stopped(NOT_SHOWN));
+byId("video").addEventListener("error", () => stopped(NOT_SHOWN));
+byId("video").addEventListener("loadedmetadata", () => {
+  if (byId("video").videoWidth === 0) stopped(NOT_SHOWN);
+});
+window.addEventListener("pagehide", hide);
 onSubmit("view", "view-note", view);
 onSubmit("add", "add-note", add);
