@@ -30,6 +30,7 @@ catalog front 15 front.foreign 4
 system 5 trade
 catalog trade 0 rt 2
 catalog trade 1 trade.mix 7
+catalog trade 2 trade.recipes 8
 catalog trade 15 trade.foreign 21
 system 6 house
 catalog house 0 rt 2
@@ -188,6 +189,8 @@ route money money.invoices 2 invoices.corrected trade trade.foreign 20 invoices.
 route trade trade.mix 3 call.reply front front.mcp 26 call.reply
 route trade trade.mix 4 declare.row front front.mcp 27 declare.row
 route outside outside.foreign 73 mix.put_receipt_lines trade trade.mix 0 mix.put_receipt_lines
+route trade trade.recipes 5 call.reply front front.mcp 26 call.reply
+route trade trade.recipes 6 declare.row front front.mcp 27 declare.row
 route front front.mcp 14 call.request_6 house house.foreign 0 call.request_6
 route front front.mcp 28 endpoints.verdict house house.foreign 1 endpoints.verdict
 route front front.notify 1 notify.opened house house.foreign 2 notify.opened
@@ -323,6 +326,7 @@ declare front 4 1 family 13 monthend
 declare front 4 1 family 14 labour
 declare front 4 1 family 15 sales
 declare front 4 1 family 16 knowhow
+declare front 4 1 family 17 recipes
 declare front 4 1 action 0 calendar upcoming
 declare front 4 1 action 1 calendar find
 declare front 4 1 action 2 calendar series
@@ -428,6 +432,11 @@ declare front 4 1 action 101 sales products
 declare front 4 1 action 102 sales categories
 declare front 4 1 action 103 sales hours
 declare front 4 1 action 104 knowhow status
+declare front 4 1 action 105 recipes list
+declare front 4 1 action 106 recipes get
+declare front 4 1 action 107 recipes set
+declare front 4 1 action 108 recipes remove
+declare front 4 1 action 109 recipes set_size
 declare front 4 1 server 0 simple-club
 declare front 4 1 endpoint 0 /mcp
 declare trade 5 1 tool 0 get_sales_status
@@ -435,4 +444,9 @@ declare trade 5 1 tool 1 list_sales_receipts
 declare trade 5 1 tool 2 list_sales_products
 declare trade 5 1 tool 3 list_sales_categories
 declare trade 5 1 tool 4 list_sales_hours
+declare trade 5 2 tool 0 list_recipes
+declare trade 5 2 tool 1 get_recipe
+declare trade 5 2 tool 2 set_recipe
+declare trade 5 2 tool 3 remove_recipe
+declare trade 5 2 tool 4 set_stock_size
 declare house 6 1 tool 0 get_knowhow_status

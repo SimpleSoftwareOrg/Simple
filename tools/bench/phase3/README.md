@@ -22,7 +22,7 @@ its rounds.
 
 ## Tests
 
-- C: `phase3_plan_test` (the pinned bounds and marks, seventeen tick bindings, a name for every kind),
+- C: `phase3_plan_test` (the pinned bounds and marks, eighteen tick bindings, a name for every kind),
   `phase3_replay_test` (on `tests/data/small.raw`, written by the new runner from `tests/data/small.case`, and
   `small-prev.raw`, below), `phase3_new_program_test`. `small.raw` replays only on the
   application that wrote it (ruling BF2): after any change of `apps/club/app` or a system's subsystems it is written
@@ -65,6 +65,9 @@ its rounds.
   - seq references only (Outside's 11 records, the verdicts, and 5 signin and outcall records that only changed place).
   Venue's, Money's and Trade's events are byte-identical, the sales views included. The F514 file (433,488 bytes, 1,747
   records) is `small-prev.raw` now, and the F512/F513 file is dropped.
+  With Trade's `recipes` subsystem (F521, after House) it was written again: 479,768 bytes, 2,094 records (2,093 folded),
+  and the 260,000-byte prefix holds 653; `small-prev.raw` is now F532's file (463,440 bytes, 2,004 records), which this
+  build folds `EVREPLAY_SAME` and refolds `EVHOST_OK`.
 
 ## Layout
 

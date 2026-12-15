@@ -6,12 +6,12 @@
 #include "tools/parity/golden/tools_list.h"
 #include "tools/parity/new/tests/newkit.h"
 
-enum { ARENA_BYTES = 4194304, ENTRY_BYTES = 262144, LEGACY = 15, PRESENT = 17, BODY_AT = 4 };
+enum { ARENA_BYTES = 4194304, ENTRY_BYTES = 262144, LEGACY = 15, PRESENT = 18, BODY_AT = 4 };
 
 static const char *const present_names[PRESENT] = {"calendar", "people", "sync",          "feedback", "money",
                                                    "pos",      "reservations", "shifts", "cash",     "notifications",
                                                    "bank",     "invoices", "books",  "monthend", "labour",
-                                                   "sales",    "knowhow"};
+                                                   "sales",    "knowhow", "recipes"};
 
 static _Alignas(16) unsigned char golden_room[ARENA_BYTES];
 static _Alignas(16) unsigned char new_room[ARENA_BYTES];
