@@ -1,43 +1,6 @@
 1	13	cyclomatic-complexity	//lib/base/core:buf_test	lib/base/core/tests/buf_test.c	t_put_u64_capacity_boundaries	{"limit":10}
 1	14	cyclomatic-complexity	//lib/base/core:str_test	lib/base/core/tests/str_test.c	t_eq_unequal_cases	{"limit":10}
 1	12	cyclomatic-complexity	//lib/base/core:str_test	lib/base/core/tests/str_test.c	t_starts_with	{"limit":10}
-1	18	cyclomatic-complexity	//lib/ds/dset:dset_api_test	lib/ds/dset/tests/dset_api_test.c	t_arm_cancel_basic	{"limit":10}
-1	13	cyclomatic-complexity	//lib/ds/dset:dset_api_test	lib/ds/dset/tests/dset_api_test.c	t_cap1	{"limit":10}
-1	20	cyclomatic-complexity	//lib/ds/dset:dset_api_test	lib/ds/dset/tests/dset_api_test.c	t_extreme_deadlines	{"limit":10}
-1	16	cyclomatic-complexity	//lib/ds/dset:dset_api_test	lib/ds/dset/tests/dset_api_test.c	t_failed_calls_leave_state	{"limit":10}
-1	19	cyclomatic-complexity	//lib/ds/dset:dset_api_test	lib/ds/dset/tests/dset_api_test.c	t_id_out_of_range	{"limit":10}
-1	18	cyclomatic-complexity	//lib/ds/dset:dset_api_test	lib/ds/dset/tests/dset_api_test.c	t_init_bad_args	{"limit":10}
-1	13	cyclomatic-complexity	//lib/ds/dset:dset_api_test	lib/ds/dset/tests/dset_api_test.c	t_init_discards_previous_contents	{"limit":10}
-1	13	cyclomatic-complexity	//lib/ds/dset:dset_api_test	lib/ds/dset/tests/dset_api_test.c	t_next_and_pop_outputs	{"limit":10}
-1	13	cyclomatic-complexity	//lib/ds/dset:dset_api_test	lib/ds/dset/tests/dset_api_test.c	t_null_and_uninitialised	{"limit":10}
-1	13	cyclomatic-complexity	//lib/ds/dset:dset_api_test	lib/ds/dset/tests/dset_api_test.c	t_pop_due_boundaries	{"limit":10}
-1	26	cyclomatic-complexity	//lib/ds/dset:dset_api_test	lib/ds/dset/tests/dset_api_test.c	t_rearm	{"limit":10}
-1	12	cyclomatic-complexity	//lib/ds/dset:dset_model_test	lib/ds/dset/tests/dset_model_test.c	op_pop	{"limit":10}
-1	17	cyclomatic-complexity	//lib/ds/dset:dset_order_test	lib/ds/dset/tests/dset_order_test.c	fill_and_drain	{"limit":10}
-1	11	cyclomatic-complexity	//lib/ds/dset:dset_order_test	lib/ds/dset/tests/dset_order_test.c	t_cap65535_cancel_half	{"limit":10}
-1	16	cyclomatic-complexity	//lib/ds/dset:dset_order_test	lib/ds/dset/tests/dset_order_test.c	t_tie_after_cancel_and_rearm	{"limit":10}
-1	23	cyclomatic-complexity	//lib/ds/ring:ring_api_test	lib/ds/ring/tests/ring_api_test.c	t_at_bounds_and_stability	{"limit":10}
-1	14	cyclomatic-complexity	//lib/ds/ring:ring_api_test	lib/ds/ring/tests/ring_api_test.c	t_cap1	{"limit":10}
-1	11	cyclomatic-complexity	//lib/ds/ring:ring_api_test	lib/ds/ring/tests/ring_api_test.c	t_cap2	{"limit":10}
-1	13	cyclomatic-complexity	//lib/ds/ring:ring_api_test	lib/ds/ring/tests/ring_api_test.c	t_clear	{"limit":10}
-1	16	cyclomatic-complexity	//lib/ds/ring:ring_api_test	lib/ds/ring/tests/ring_api_test.c	t_elem_sizes_and_unaligned_storage	{"limit":10}
-1	30	cyclomatic-complexity	//lib/ds/ring:ring_api_test	lib/ds/ring/tests/ring_api_test.c	t_init_bad_elem_and_bytes	{"limit":10}
-1	12	cyclomatic-complexity	//lib/ds/ring:ring_api_test	lib/ds/ring/tests/ring_api_test.c	t_init_discards_previous_contents	{"limit":10}
-1	11	cyclomatic-complexity	//lib/ds/ring:ring_api_test	lib/ds/ring/tests/ring_api_test.c	t_interleaved_fifo	{"limit":10}
-1	12	cyclomatic-complexity	//lib/ds/ring:ring_api_test	lib/ds/ring/tests/ring_api_test.c	t_pop_empty_leaves_out	{"limit":10}
-1	11	cyclomatic-complexity	//lib/ds/ring:ring_api_test	lib/ds/ring/tests/ring_api_test.c	t_pop_out_null_drops	{"limit":10}
-1	12	cyclomatic-complexity	//lib/ds/ring:ring_api_test	lib/ds/ring/tests/ring_api_test.c	t_push_evict_mixed_with_push_pop	{"limit":10}
-1	13	cyclomatic-complexity	//lib/ds/ring:ring_api_test	lib/ds/ring/tests/ring_api_test.c	t_push_evict_not_full	{"limit":10}
-1	15	cyclomatic-complexity	//lib/ds/ring:ring_api_test	lib/ds/ring/tests/ring_api_test.c	t_push_evict_order	{"limit":10}
-1	13	cyclomatic-complexity	//lib/ds/ring:ring_api_test	lib/ds/ring/tests/ring_api_test.c	t_push_full_fails_unchanged	{"limit":10}
-1	17	cyclomatic-complexity	//lib/ds/ring:ring_api_test	lib/ds/ring/tests/ring_api_test.c	t_push_null_elem	{"limit":10}
-1	11	cyclomatic-complexity	//lib/ds/ring:ring_api_test	lib/ds/ring/tests/ring_api_test.c	t_push_pop_fifo	{"limit":10}
-1	26	cyclomatic-complexity	//lib/ds/ring:ring_api_test	lib/ds/ring/tests/ring_api_test.c	t_uninitialised_ring_is_total	{"limit":10}
-1	12	cyclomatic-complexity	//lib/ds/ring:ring_model_test	lib/ds/ring/tests/ring_model_test.c	agree	{"limit":10}
-1	26	cyclomatic-complexity	//lib/ds/ring:ring_model_test	lib/ds/ring/tests/ring_model_test.c	step	{"limit":10}
-1	14	cyclomatic-complexity	//lib/ds/ring:ring_model_test	lib/ds/ring/tests/ring_model_test.c	t_long_run_plain_init	{"limit":10}
-1	16	cyclomatic-complexity	//lib/ds/ring:ring_model_test	lib/ds/ring/tests/ring_model_test.c	t_model_cap_65536	{"limit":10}
-1	13	cyclomatic-complexity	//lib/ds/ring:ring_model_test	lib/ds/ring/tests/ring_model_test.c	t_wrap_head_before_tail	{"limit":10}
 1	11	cyclomatic-complexity	//lib/fmt/eutime:eutime	lib/fmt/eutime/src/eutime.c	eutime_month_from_text	{"limit":10}
 1	15	cyclomatic-complexity	//lib/fmt/eutime:month_text_test	lib/fmt/eutime/tests/month_text_test.c	t_anything_but_exactly_yyyy_mm_is_rejected	{"limit":10}
 1	15	cyclomatic-complexity	//lib/fmt/eutime:text_test	lib/fmt/eutime/tests/text_test.c	t_anything_but_exactly_yyyy_mm_dd_is_rejected	{"limit":10}
@@ -176,44 +139,6 @@
 1	26	cyclomatic-complexity	//lib/io/posix_net:real_test	lib/io/posix_net/tests/real_test.c	t_real_table_primitives	{"limit":10}
 1	12	cyclomatic-complexity	//lib/io/tls_stream:alert_test	lib/io/tls_stream/tests/kit_net.c	t_wait	{"limit":10}
 1	14	cyclomatic-complexity	//lib/io/tls_stream:tls_stream	lib/io/tls_stream/src/tls_stream.c	config_ok	{"limit":10}
-1	12	cyclomatic-complexity	//lib/rt/elog:elog_api_test	lib/rt/elog/tests/elog_api_test.c	t_append_stores_verbatim	{"limit":10}
-1	11	cyclomatic-complexity	//lib/rt/elog:elog_api_test	lib/rt/elog/tests/elog_api_test.c	t_full_log_evicts_oldest	{"limit":10}
-1	13	cyclomatic-complexity	//lib/rt/elog:elog_hash_test	lib/rt/elog/tests/elog_hash_test.c	t_sensitive_to_every_byte	{"limit":10}
-1	22	cyclomatic-complexity	//lib/rt/elog:elog_model_test	lib/rt/elog/tests/elog_model_test.c	agree	{"limit":10}
-1	13	cyclomatic-complexity	//lib/rt/elog:elog_model_test	lib/rt/elog/tests/elog_model_test.c	step	{"limit":10}
-1	11	cyclomatic-complexity	//lib/rt/elog:elog_since_test	lib/rt/elog/tests/elog_since_test.c	t_ephemeral_is_absent_from_iteration	{"limit":10}
-1	14	cyclomatic-complexity	//lib/rt/elog:elog_since_test	lib/rt/elog/tests/elog_since_test.c	t_iterators_are_independent	{"limit":10}
-1	11	cyclomatic-complexity	//lib/rt/elog:elog_since_test	lib/rt/elog/tests/elog_since_test.c	t_partial_log_boundaries	{"limit":10}
-1	11	cyclomatic-complexity	//lib/rt/mbox:mbox	lib/rt/mbox/src/mbox.c	mbox_init	{"limit":10}
-1	12	cyclomatic-complexity	//lib/rt/mbox:mbox	lib/rt/mbox/src/mbox.c	mbox_take	{"limit":10}
-1	15	cyclomatic-complexity	//lib/rt/mbox:mbox_latest_test	lib/rt/mbox/tests/mbox_latest_test.c	t_publish_during_read	{"limit":10}
-1	11	cyclomatic-complexity	//lib/rt/mbox:mbox_latest_test	lib/rt/mbox/tests/mbox_latest_test.c	t_read_during_publish	{"limit":10}
-1	13	cyclomatic-complexity	//lib/rt/mbox:mbox_latest_test	lib/rt/mbox/tests/mbox_latest_test.c	t_versions_newest_only	{"limit":10}
-1	13	cyclomatic-complexity	//lib/rt/rx:rx	lib/rt/rx/src/rx.c	rx_init	{"limit":10}
-1	12	cyclomatic-complexity	//lib/rt/rx:rx	lib/rt/rx/src/rx.c	slices_ok	{"limit":10}
-1	11	cyclomatic-complexity	//lib/rt/rx:rx_by_call_test	lib/rt/rx/tests/rxfx.c	fx_react	{"limit":10}
-1	13	cyclomatic-complexity	//lib/rt/rx:rx_order_test	lib/rt/rx/tests/rx_order_test.c	t_queue_full	{"limit":10}
-1	12	cyclomatic-complexity	//lib/rt/rx:rx_shape_test	lib/rt/rx/tests/rx_shape_test.c	t_emit_helper	{"limit":10}
-1	11	cyclomatic-complexity	//lib/rt/rx:rx_trace_test	lib/rt/rx/tests/rx_trace_test.c	model	{"limit":10}
-1	13	cyclomatic-complexity	//lib/rt/rxindex:rxwire_index_test	lib/rt/rxindex/tests/rxwire_index_test.c	check_all	{"limit":10}
-1	14	cyclomatic-complexity	//lib/rt/rxindex:rxwire_index_test	lib/rt/rxindex/tests/rxwire_index_test.c	mk_defect	{"limit":10}
-1	20	cyclomatic-complexity	//lib/rt/rxindex:rxwire_index_test	lib/rt/rxindex/tests/rxwire_index_test.c	side_case	{"limit":10}
-1	13	cyclomatic-complexity	//lib/rt/rxindex:rxwire_index_test	lib/rt/rxindex/tests/rxwire_index_test.c	t_index_exact_fit_empty_sides	{"limit":10}
-1	13	cyclomatic-complexity	//lib/rt/rxindex:rxwire_index_test	lib/rt/rxindex/tests/rxwire_index_test.c	t_index_lookups_that_fail	{"limit":10}
-1	11	cyclomatic-complexity	//lib/rt/rxindex:rxwire_index_test	lib/rt/rxindex/tests/rxwire_index_test.c	t_index_random	{"limit":10}
-1	18	cyclomatic-complexity	//lib/rt/rxindex:rxwire_index_test	lib/rt/rxindex/tests/rxwire_index_test.c	t_index_shuffled_rows	{"limit":10}
-1	11	cyclomatic-complexity	//lib/rt/rxwire:rxwire	lib/rt/rxwire/src/rxwire.c	rxwire_well_formed	{"limit":10}
-1	25	cyclomatic-complexity	//lib/rt/rxwire:rxwire_args_test	lib/rt/rxwire/tests/rxwire_args_test.c	t_arg_positions	{"limit":10}
-1	11	cyclomatic-complexity	//lib/rt/rxwire:rxwire_bound_test	lib/rt/rxwire/tests/rxwire_bound_test.c	ref_depth	{"limit":10}
-1	19	cyclomatic-complexity	//lib/rt/rxwire:rxwire_full_test	lib/rt/rxwire/tests/rxwire_full_test.c	index_full	{"limit":10}
-1	27	cyclomatic-complexity	//lib/rt/rxwire:rxwire_random_test	lib/rt/rxwire/tests/rxwire_random_test.c	gen	{"limit":10}
-1	11	cyclomatic-complexity	//lib/rt/rxwire:rxwire_random_test	lib/rt/rxwire/tests/rxwire_random_test.c	ref_depth	{"limit":10}
-1	16	cyclomatic-complexity	//lib/rt/rxwire:rxwire_table_test	lib/rt/rxwire/tests/rxwire_table_test.c	index_of	{"limit":10}
-1	31	cyclomatic-complexity	//lib/rt/sel:sel_model_test	lib/rt/sel/tests/sel_model_test.c	t_chain_a_b_c	{"limit":10}
-1	16	cyclomatic-complexity	//lib/rt/sel:sel_model_test	lib/rt/sel/tests/sel_model_test.c	t_chain_wide_fan_in	{"limit":10}
-1	13	cyclomatic-complexity	//lib/rt/sel:sel_model_test	lib/rt/sel/tests/sel_model_test.c	t_chain_with_extra_direct_input	{"limit":10}
-1	12	cyclomatic-complexity	//lib/rt/sel:sel_model_test	lib/rt/sel/tests/sel_model_test.c	t_random_script_matches_model	{"limit":10}
-1	11	cyclomatic-complexity	//lib/rt/sel:sel_model_test	lib/rt/sel/tests/sel_model_test.c	t_wraparound_input_near_max	{"limit":10}
 1	11	cyclomatic-complexity	//lib/sim/simclock:simclock_port_shape_test	lib/sim/simclock/tests/simclock_port_shape_test.c	t_mono_port	{"limit":10}
 1	15	cyclomatic-complexity	//lib/sim/simclock:simclock_port_shape_test	lib/sim/simclock/tests/simclock_port_shape_test.c	t_null_object_ports	{"limit":10}
 1	11	cyclomatic-complexity	//lib/sim/simclock:simclock_port_shape_test	lib/sim/simclock/tests/simclock_port_shape_test.c	t_wall_port	{"limit":10}
@@ -228,59 +153,7 @@
 1	17	cyclomatic-complexity	//lib/sim/simfs_tab:simfs_tab_test	lib/sim/simfs_tab/tests/simfs_tab_test.c	t_model	{"limit":10}
 1	13	cyclomatic-complexity	//lib/sim/simfs_tab:simfs_tab_test	lib/sim/simfs_tab/tests/simfs_tab_test.c	t_order_first_ge_high	{"limit":10}
 1	14	cyclomatic-complexity	//lib/sim/simfs_tab:simfs_tab_test	lib/sim/simfs_tab/tests/simfs_tab_test.c	t_sorted_insert_and_search	{"limit":10}
-1	15	cyclomatic-complexity	//lib/sim/simhost:simhost_cond_test	lib/sim/simhost/tests/simhost_cond_test.c	t_broadcast_wakes_all	{"limit":10}
-1	13	cyclomatic-complexity	//lib/sim/simhost:simhost_cond_test	lib/sim/simhost/tests/simhost_cond_test.c	t_deadlock_in_host_context	{"limit":10}
-1	16	cyclomatic-complexity	//lib/sim/simhost:simhost_cond_test	lib/sim/simhost/tests/simhost_cond_test.c	t_each_signal_wakes_a_new_waiter	{"limit":10}
-1	18	cyclomatic-complexity	//lib/sim/simhost:simhost_cond_test	lib/sim/simhost/tests/simhost_cond_test.c	t_host_context_wait	{"limit":10}
-1	11	cyclomatic-complexity	//lib/sim/simhost:simhost_cond_test	lib/sim/simhost/tests/simhost_cond_test.c	t_signal_after_deadline_is_too_late	{"limit":10}
-1	11	cyclomatic-complexity	//lib/sim/simhost:simhost_cond_test	lib/sim/simhost/tests/simhost_cond_test.c	t_signal_before_wait_is_lost	{"limit":10}
-1	16	cyclomatic-complexity	//lib/sim/simhost:simhost_cond_test	lib/sim/simhost/tests/simhost_cond_test.c	t_signal_wakes_oldest_only	{"limit":10}
-1	14	cyclomatic-complexity	//lib/sim/simhost:simhost_cond_test	lib/sim/simhost/tests/simhost_cond_test.c	t_wake_latency_beats_deadline	{"limit":10}
-1	14	cyclomatic-complexity	//lib/sim/simhost:simhost_cond_test	lib/sim/simhost/tests/simhost_cond_test.c	t_wake_latency_fixed	{"limit":10}
-1	36	cyclomatic-complexity	//lib/sim/simhost:simhost_cond_test	lib/sim/simhost/tests/simhost_cond_test.c	t_wake_latency_seeded_range	{"limit":10}
-1	13	cyclomatic-complexity	//lib/sim/simhost:simhost_due_test	lib/sim/simhost/tests/simhost_due_test.c	t_due_before_now_is_runnable	{"limit":10}
-1	14	cyclomatic-complexity	//lib/sim/simhost:simhost_gap_test	lib/sim/simhost/tests/simhost_gap_test.c	t_hash_large_ids_and_clock	{"limit":10}
-1	18	cyclomatic-complexity	//lib/sim/simhost:simhost_gap_test	lib/sim/simhost/tests/simhost_gap_test.c	t_immediate_timeout_runs_nothing	{"limit":10}
-1	28	cyclomatic-complexity	//lib/sim/simhost:simhost_gap_test	lib/sim/simhost/tests/simhost_gap_test.c	t_latency_upper_bound_drawn	{"limit":10}
-1	15	cyclomatic-complexity	//lib/sim/simhost:simhost_gap_test	lib/sim/simhost/tests/simhost_gap_test.c	t_slot_bounds_canary	{"limit":10}
-1	16	cyclomatic-complexity	//lib/sim/simhost:simhost_gap_test	lib/sim/simhost/tests/simhost_gap_test.c	t_spare_slots_past_cap	{"limit":10}
-1	15	cyclomatic-complexity	//lib/sim/simhost:simhost_init_test	lib/sim/simhost/tests/simhost_init_test.c	t_add_ids_names_wake	{"limit":10}
-1	19	cyclomatic-complexity	//lib/sim/simhost:simhost_init_test	lib/sim/simhost/tests/simhost_init_test.c	t_reinit_resets	{"limit":10}
-1	17	cyclomatic-complexity	//lib/sim/simhost:simhost_mbox_test	lib/sim/simhost/tests/simhost_mbox_test.c	t_close_drains_before_closed	{"limit":10}
-1	23	cyclomatic-complexity	//lib/sim/simhost:simhost_mbox_test	lib/sim/simhost/tests/simhost_mbox_test.c	t_latest_slot_on_cooperative_table	{"limit":10}
-1	14	cyclomatic-complexity	//lib/sim/simhost:simhost_mbox_test	lib/sim/simhost/tests/simhost_mbox_test.c	t_pipeline_is_deterministic	{"limit":10}
-1	13	cyclomatic-complexity	//lib/sim/simhost:simhost_mbox_test	lib/sim/simhost/tests/simhost_mbox_test.c	t_wake_latency_delays_the_taker	{"limit":10}
-1	16	cyclomatic-complexity	//lib/sim/simhost:simhost_osal_test	lib/sim/simhost/tests/simhost_osal_test.c	t_join_deadlock	{"limit":10}
-1	13	cyclomatic-complexity	//lib/sim/simhost:simhost_osal_test	lib/sim/simhost/tests/simhost_osal_test.c	t_join_runs_the_thread_and_bad_handles	{"limit":10}
-1	14	cyclomatic-complexity	//lib/sim/simhost:simhost_osal_test	lib/sim/simhost/tests/simhost_osal_test.c	t_mutex_owner_across_steps	{"limit":10}
-1	19	cyclomatic-complexity	//lib/sim/simhost:simhost_osal_test	lib/sim/simhost/tests/simhost_osal_test.c	t_prio_recorded_and_host_context	{"limit":10}
-1	15	cyclomatic-complexity	//lib/sim/simhost:simhost_osal_test	lib/sim/simhost/tests/simhost_osal_test.c	t_prio_rules_in_a_task	{"limit":10}
-1	24	cyclomatic-complexity	//lib/sim/simhost:simhost_osal_test	lib/sim/simhost/tests/simhost_osal_test.c	t_table_shape	{"limit":10}
-1	11	cyclomatic-complexity	//lib/sim/simhost:simhost_osal_test	lib/sim/simhost/tests/simhost_osal_test.c	t_thread_runs_once_and_join	{"limit":10}
-1	29	cyclomatic-complexity	//lib/sim/simhost:simhost_sched_test	lib/sim/simhost/tests/simhost_sched_test.c	t_log_and_hash	{"limit":10}
-1	11	cyclomatic-complexity	//lib/sim/simhost:simhost_sched_test	lib/sim/simhost/tests/simhost_sched_test.c	t_script_times_exact	{"limit":10}
-1	14	cyclomatic-complexity	//lib/sim/simhost:simhost_sched_test	lib/sim/simhost/tests/simhost_sched_test.c	t_simultaneous_both_run	{"limit":10}
-1	13	cyclomatic-complexity	//lib/sim/simhost:simhost_sched_test	lib/sim/simhost/tests/simhost_sched_test.c	t_sleep_codes_and_wake	{"limit":10}
-1	11	cyclomatic-complexity	//lib/sim/simhost:simhost_sched_test	lib/sim/simhost/tests/simhost_sched_test.c	t_wake_early_and_errors	{"limit":10}
-1	15	cyclomatic-complexity	//lib/sim/simhost:simhost_sched_test	lib/sim/simhost/tests/simhost_sched_test.c	t_wake_times_are_honoured	{"limit":10}
-1	12	cyclomatic-complexity	//lib/sim/simhost:simhost_sched_test	lib/sim/simhost/tests/simhost_sched_test.c	t_yield_forms	{"limit":10}
-1	14	cyclomatic-complexity	//lib/sim/simhost:simhost_seed_test	lib/sim/simhost/tests/simhost_seed_test.c	t_distinct_orderings_floor	{"limit":10}
-1	11	cyclomatic-complexity	//lib/sim/simhost:simhost_seed_test	lib/sim/simhost/tests/simhost_seed_test.c	t_same_seed_same_schedule	{"limit":10}
-1	13	cyclomatic-complexity	//lib/sim/simhost:simhost_wait_test	lib/sim/simhost/tests/simhost_wait_test.c	t_signalled_waiter_without_deadline_resumes_at_its_wake_up	{"limit":10}
-1	11	cyclomatic-complexity	//lib/sim/simnet:simnet	lib/sim/simnet/src/simnet.c	cfg_ok	{"limit":10}
-1	11	cyclomatic-complexity	//lib/sim/simnet:simnet	lib/sim/simnet/src/simnet.c	pull	{"limit":10}
-1	14	cyclomatic-complexity	//lib/sim/simnet:simnet	lib/sim/simnet/src/simnet.c	st_read	{"limit":10}
-1	27	cyclomatic-complexity	//lib/sim/simnet:simnet_api_test	lib/sim/simnet/tests/peerkit.c	p_emit	{"limit":10}
-1	19	cyclomatic-complexity	//lib/sim/simnet:simnet_api_test	lib/sim/simnet/tests/simnet_api_test.c	t_init_rejects_invalid	{"limit":10}
-1	13	cyclomatic-complexity	//lib/sim/simnet:simnet_api_test	lib/sim/simnet/tests/simnet_api_test.c	t_port_shape	{"limit":10}
-1	21	cyclomatic-complexity	//lib/sim/simnet:simnet_seed_test	lib/sim/simnet/tests/simnet_seed_test.c	t_p4_random_faults	{"limit":10}
-1	15	cyclomatic-complexity	//lib/sim/simnet:simnet_seed_test	lib/sim/simnet/tests/simnet_seed_test.c	t_random_ranges_and_coverage	{"limit":10}
 1	11	cyclomatic-complexity	//lib/sim/simrng:simrng_port_shape_test	lib/sim/simrng/tests/simrng_port_shape_test.c	t_port	{"limit":10}
-1	11	cyclomatic-complexity	//lib/sim/trace:trace	lib/sim/trace/src/trace.c	trace_first_diff	{"limit":10}
-1	17	cyclomatic-complexity	//lib/sim/trace:trace_diff_test	lib/sim/trace/tests/trace_diff_test.c	t_diff_of_real_traces	{"limit":10}
-1	11	cyclomatic-complexity	//lib/sim/trace:trace_fail_test	lib/sim/trace/tests/trace_fail_test.c	t_overflow_boundary_all_kinds	{"limit":10}
-1	11	cyclomatic-complexity	//lib/sim/trace:trace_fail_test	lib/sim/trace/tests/trace_fail_test.c	t_tiny_caps_never_fit	{"limit":10}
-1	17	cyclomatic-complexity	//lib/sim/trace:trace_hash_test	lib/sim/trace/tests/trace_hash_test.c	t_hash_sensitive_to_content_and_order	{"limit":10}
 1	0	duplicate-definition			bench_account	{"locations":["systems/money/books/ask_lines/tests/ask_lines_bench.c","systems/money/books/bankbook/tests/bankbook_build.c"]}
 1	0	duplicate-definition			bench_answer_blob	{"locations":["systems/outside/icash/icash_parse_menu/tests/icash_parse_menu_bench.c","systems/outside/icash/icash_parse_receipts/tests/icash_parse_receipts_bench.c"]}
 1	0	duplicate-definition			bench_answer_inline	{"locations":["systems/outside/icash/icash_parse_menu/tests/icash_parse_menu_bench.c","systems/outside/icash/icash_parse_receipts/tests/icash_parse_receipts_bench.c"]}
@@ -517,15 +390,11 @@
 1	0	duplicate-definition			model_tick_holds	{"locations":["systems/outside/icash/icash_parse_menu/tests/icash_parse_menu_fuzz_model.c","systems/outside/icash/icash_parse_receipts/tests/icash_parse_receipts_fuzz_model.c"]}
 1	0	duplicate-definition			model_truncate	{"locations":["systems/money/books/view_lines/tests/view_lines_model_text.c","systems/money/books/view_match/tests/view_match_model_text.c"]}
 1	0	duplicate-definition			model_u64	{"locations":["systems/money/books/view_lines/tests/view_lines_model_text.c","systems/money/books/view_match/tests/view_match_model_text.c"]}
-1	533	file-length	//lib/ds/ring:ring_api_test	lib/ds/ring/tests/ring_api_test.c		{"limit":500}
 1	536	file-length	//lib/fmt/httphdr:httphdr_test	lib/fmt/httphdr/tests/httphdr_test.c		{"limit":500}
 1	720	file-length	//lib/fmt/jlex:jlex_test	lib/fmt/jlex/tests/jlex_test.c		{"limit":500}
 1	623	file-length	//lib/fmt/jw:writer_test	lib/fmt/jw/tests/writer_test.c		{"limit":500}
 1	1025	file-length	//lib/io/osal:osal_test	lib/io/osal/tests/osal_test.c		{"limit":500}
 1	623	file-length	//lib/io/posix_clock:clock_test	lib/io/posix_clock/tests/clock_test.c		{"limit":500}
-1	1019	file-length	//lib/rt/rxindex:rxwire_index_test	lib/rt/rxindex/tests/rxwire_index_test.c		{"limit":500}
-1	697	file-length	//lib/rt/rxwire:rxwire_edge_test	lib/rt/rxwire/tests/rxwire_edge_test.c		{"limit":500}
-1	592	file-length	//lib/rt/rxwire:rxwire_red_test	lib/rt/rxwire/tests/rxwire_red_test.c		{"limit":500}
 1	642	file-length	//lib/sim/simfs_tab:simfs_tab_test	lib/sim/simfs_tab/tests/simfs_tab_test.c		{"limit":500}
 1	25	function-length	//apps/demo/exit:exit_kit	apps/demo/exit/tests/exit_rig.c	config_in	{"limit":20}
 1	22	function-length	//apps/demo/exit:exit_kit	apps/demo/exit/tests/exit_walk.c	keep_record	{"limit":20}
@@ -543,13 +412,6 @@
 1	21	function-length	//lib/drv/secrets:secrets_fuzz_kit	lib/drv/secrets/tests/secrets_fuzz_model.c	model_take	{"limit":20}
 1	27	function-length	//lib/drv/socket:socket_kit	lib/drv/socket/tests/fixture_host.c	host_config	{"limit":20}
 1	21	function-length	//lib/drv/socket:socket_kit	lib/drv/socket/tests/fixture_host.c	kit_restore	{"limit":20}
-1	31	function-length	//lib/ds/dset:dset_api_test	lib/ds/dset/tests/dset_api_test.c	t_arm_cancel_basic	{"limit":30}
-1	35	function-length	//lib/ds/dset:dset_api_test	lib/ds/dset/tests/dset_api_test.c	t_extreme_deadlines	{"limit":30}
-1	49	function-length	//lib/ds/dset:dset_api_test	lib/ds/dset/tests/dset_api_test.c	t_rearm	{"limit":30}
-1	35	function-length	//lib/ds/dset:dset_order_test	lib/ds/dset/tests/dset_order_test.c	fill_and_drain	{"limit":30}
-1	37	function-length	//lib/ds/ring:ring_api_test	lib/ds/ring/tests/ring_api_test.c	t_uninitialised_ring_is_total	{"limit":30}
-1	52	function-length	//lib/ds/ring:ring_model_test	lib/ds/ring/tests/ring_model_test.c	step	{"limit":30}
-1	35	function-length	//lib/ds/ring:ring_model_test	lib/ds/ring/tests/ring_model_test.c	t_wrap_head_before_tail	{"limit":30}
 1	21	function-length	//lib/ds/textparts:textparts	lib/ds/textparts/src/textparts.c	lead_len	{"limit":20}
 1	21	function-length	//lib/edge/access:kit	lib/edge/access/tests/edgekit_read.c	read_received	{"limit":20}
 1	22	function-length	//lib/fmt/claims:claims	lib/fmt/claims/src/claims.c	parse_i64	{"limit":20}
@@ -741,42 +603,9 @@
 1	21	function-length	//lib/mod/endpoints:bench	lib/mod/endpoints/tests/endpoints_bench.c	mark_menu	{"limit":20}
 1	22	function-length	//lib/mod/mcpserve:bench	lib/mod/mcpserve/tests/mcpserve_bench.c	bench_pack	{"limit":20}
 1	21	function-length	//lib/mod/outcall:bench	lib/mod/outcall/tests/outcall_codec.c	codec_on_go	{"limit":20}
-1	34	function-length	//lib/rt/elog:elog_api_test	lib/rt/elog/tests/elog_api_test.c	t_uninitialised_and_null	{"limit":30}
-1	36	function-length	//lib/rt/ev:ev_get_test	lib/rt/ev/tests/ev_get_test.c	t_mismatch_table	{"limit":30}
 1	25	function-length	//lib/rt/evhost:host_kit	lib/rt/evhost/tests/kit.c	config_in	{"limit":20}
 1	21	function-length	//lib/rt/evhost:host_kit	lib/rt/evhost/tests/kit_file.c	keep_record	{"limit":20}
-1	21	function-length	//lib/rt/mbox:mbox	lib/rt/mbox/src/mbox.c	mbox_latest_read	{"limit":20}
-1	44	function-length	//lib/rt/mbox:mbox	lib/rt/mbox/src/mbox.c	mbox_take	{"limit":20}
-1	31	function-length	//lib/rt/mbox:mbox_latest_test	lib/rt/mbox/tests/mbox_latest_test.c	t_publish_during_read	{"limit":30}
 1	21	function-length	//lib/rt/rawfile:rawfile_side	lib/rt/rawfile/tests/rawfile_side.c	side_read	{"limit":20}
-1	25	function-length	//lib/rt/rx:rx	lib/rt/rx/src/rx.c	rx_init	{"limit":20}
-1	21	function-length	//lib/rt/rx:rx	lib/rt/rx/src/rx_step.c	process	{"limit":20}
-1	35	function-length	//lib/rt/rx:rx_effects_test	lib/rt/rx/tests/rx_effects_test.c	t_effect_order_and_bytes	{"limit":30}
-1	47	function-length	//lib/rt/rx:rx_effects_test	lib/rt/rx/tests/rx_effects_test.c	t_log_contents	{"limit":30}
-1	54	function-length	//lib/rt/rx:rx_init_test	lib/rt/rx/tests/rx_init_test.c	t_init_refusals_storage	{"limit":30}
-1	36	function-length	//lib/rt/rx:rx_shape_test	lib/rt/rx/tests/rx_shape_test.c	t_emit_helper	{"limit":30}
-1	21	function-length	//lib/rt/rxindex:rxindex	lib/rt/rxindex/src/rxindex.c	build	{"limit":20}
-1	21	function-length	//lib/rt/rxindex:rxindex	lib/rt/rxindex/src/rxindex.c	rxwire_lookup	{"limit":20}
-1	36	function-length	//lib/rt/rxindex:rxwire_index_test	lib/rt/rxindex/tests/rxwire_index_test.c	check_all	{"limit":30}
-1	41	function-length	//lib/rt/rxindex:rxwire_index_test	lib/rt/rxindex/tests/rxwire_index_test.c	side_case	{"limit":30}
-1	34	function-length	//lib/rt/rxindex:rxwire_index_test	lib/rt/rxindex/tests/rxwire_index_test.c	t_index_bytes_grid	{"limit":30}
-1	57	function-length	//lib/rt/rxindex:rxwire_index_test	lib/rt/rxindex/tests/rxwire_index_test.c	t_index_bytes_pinned	{"limit":30}
-1	36	function-length	//lib/rt/rxindex:rxwire_index_test	lib/rt/rxindex/tests/rxwire_index_test.c	t_index_exact_canaries	{"limit":30}
-1	50	function-length	//lib/rt/rxindex:rxwire_index_test	lib/rt/rxindex/tests/rxwire_index_test.c	t_index_exact_fit_empty_sides	{"limit":30}
-1	46	function-length	//lib/rt/rxindex:rxwire_index_test	lib/rt/rxindex/tests/rxwire_index_test.c	t_index_lookups_that_fail	{"limit":30}
-1	44	function-length	//lib/rt/rxindex:rxwire_index_test	lib/rt/rxindex/tests/rxwire_index_test.c	t_index_random	{"limit":30}
-1	43	function-length	//lib/rt/rxindex:rxwire_index_test	lib/rt/rxindex/tests/rxwire_index_test.c	t_index_shuffled_rows	{"limit":30}
-1	34	function-length	//lib/rt/rxwire:rxwire_args_test	lib/rt/rxwire/tests/rxwire_args_test.c	t_arg_positions	{"limit":30}
-1	53	function-length	//lib/rt/rxwire:rxwire_edge_test	lib/rt/rxwire/tests/rxwire_edge_test.c	t_pe_fold_table	{"limit":30}
-1	43	function-length	//lib/rt/rxwire:rxwire_edge_test	lib/rt/rxwire/tests/rxwire_edge_test.c	t_pe_reactor_table	{"limit":30}
-1	38	function-length	//lib/rt/rxwire:rxwire_edge_test	lib/rt/rxwire/tests/rxwire_edge_test.c	t_pe_type_table	{"limit":30}
-1	33	function-length	//lib/rt/rxwire:rxwire_edge_test	lib/rt/rxwire/tests/rxwire_edge_test.c	t_pos_undeclared_first_entries	{"limit":30}
-1	46	function-length	//lib/rt/rxwire:rxwire_full_test	lib/rt/rxwire/tests/rxwire_full_test.c	index_full	{"limit":30}
-1	52	function-length	//lib/rt/rxwire:rxwire_random_test	lib/rt/rxwire/tests/rxwire_random_test.c	gen	{"limit":30}
-1	36	function-length	//lib/rt/rxwire:rxwire_table_test	lib/rt/rxwire/tests/rxwire_table_test.c	index_of	{"limit":30}
-1	56	function-length	//lib/rt/sel:sel_model_test	lib/rt/sel/tests/sel_model_test.c	t_chain_a_b_c	{"limit":30}
-1	32	function-length	//lib/rt/sel:sel_model_test	lib/rt/sel/tests/sel_model_test.c	t_chain_wide_fan_in	{"limit":30}
-1	32	function-length	//lib/rt/sel:sel_model_test	lib/rt/sel/tests/sel_model_test.c	t_random_script_matches_model	{"limit":30}
 1	22	function-length	//lib/sim/simfs:simfs	lib/sim/simfs/src/simfs.c	kfs_append	{"limit":20}
 1	22	function-length	//lib/sim/simfs:simfs	lib/sim/simfs/src/simfs.c	kfs_list	{"limit":20}
 1	27	function-length	//lib/sim/simfs:simfs	lib/sim/simfs/src/simfs.c	kfs_read_all	{"limit":20}
@@ -792,30 +621,7 @@
 1	42	function-length	//lib/sim/simfs_tab:simfs_tab_test	lib/sim/simfs_tab/tests/simfs_tab_test.c	t_insert_and_mode	{"limit":30}
 1	60	function-length	//lib/sim/simfs_tab:simfs_tab_test	lib/sim/simfs_tab/tests/simfs_tab_test.c	t_model	{"limit":30}
 1	47	function-length	//lib/sim/simfs_tab:simfs_tab_test	lib/sim/simfs_tab/tests/simfs_tab_test.c	t_sorted_insert_and_search	{"limit":30}
-1	30	function-length	//lib/sim/simhost:simhost	lib/sim/simhost/src/host.c	simhost_init	{"limit":20}
-1	24	function-length	//lib/sim/simhost:simhost	lib/sim/simhost/src/host.c	simhost_run_until	{"limit":20}
-1	24	function-length	//lib/sim/simhost:simhost	lib/sim/simhost/src/sync.c	sh_cond_wait	{"limit":20}
-1	24	function-length	//lib/sim/simhost:simhost	lib/sim/simhost/src/thread.c	sh_prio_apply	{"limit":20}
-1	23	function-length	//lib/sim/simhost:simhost	lib/sim/simhost/src/thread.c	sh_thread_start	{"limit":20}
-1	33	function-length	//lib/sim/simhost:simhost_cond_test	lib/sim/simhost/tests/simhost_cond_test.c	t_wake_latency_seeded_range	{"limit":30}
-1	39	function-length	//lib/sim/simhost:simhost_osal_test	lib/sim/simhost/tests/simhost_osal_test.c	prio_body	{"limit":30}
-1	31	function-length	//lib/sim/simhost:simhost_osal_test	lib/sim/simhost/tests/simhost_osal_test.c	t_thread_start_args	{"limit":30}
-1	32	function-length	//lib/sim/simhost:simhost_sched_test	lib/sim/simhost/tests/simhost_sched_test.c	t_log_and_hash	{"limit":30}
-1	34	function-length	//lib/sim/simhost:simhost_sched_test	lib/sim/simhost/tests/simhost_sched_test.c	t_script_times_exact	{"limit":30}
-1	21	function-length	//lib/sim/simnet:simnet	lib/sim/simnet/src/simnet.c	connect_phase	{"limit":20}
-1	30	function-length	//lib/sim/simnet:simnet	lib/sim/simnet/src/simnet.c	pull	{"limit":20}
-1	21	function-length	//lib/sim/simnet:simnet	lib/sim/simnet/src/simnet.c	simnet_init	{"limit":20}
-1	28	function-length	//lib/sim/simnet:simnet	lib/sim/simnet/src/simnet.c	st_connect	{"limit":20}
-1	30	function-length	//lib/sim/simnet:simnet	lib/sim/simnet/src/simnet.c	st_read	{"limit":20}
-1	26	function-length	//lib/sim/simnet:simnet	lib/sim/simnet/src/simnet.c	st_write	{"limit":20}
-1	28	function-length	//lib/sim/simnet:simnet	lib/sim/simnet/src/simnet.c	take_data_fault	{"limit":20}
-1	47	function-length	//lib/sim/simnet:simnet_api_test	lib/sim/simnet/tests/peerkit.c	p_emit	{"limit":30}
-1	32	function-length	//lib/sim/simnet:simnet_api_test	lib/sim/simnet/tests/simnet_api_test.c	t_init_rejects_invalid	{"limit":30}
-1	31	function-length	//lib/sim/simnet:simnet_seed_test	lib/sim/simnet/tests/simnet_seed_test.c	scenario	{"limit":30}
-1	38	function-length	//lib/sim/simnet:simnet_seed_test	lib/sim/simnet/tests/simnet_seed_test.c	t_p4_good_client_every_fault_kind	{"limit":30}
-1	38	function-length	//lib/sim/simnet:simnet_seed_test	lib/sim/simnet/tests/simnet_seed_test.c	t_p4_random_faults	{"limit":30}
 1	21	function-length	//lib/sim/simrng:simrng	lib/sim/simrng/src/simrng.c	port_fill	{"limit":20}
-1	21	function-length	//lib/sim/trace:trace	lib/sim/trace/src/trace.c	trace_event	{"limit":20}
 1	23	function-length	//lib/view/argpick:kit	lib/view/argpick/tests/kit.c	kit_prepare	{"limit":20}
 1	24	function-length	//systems/demo_front/system:rig	systems/demo_front/system/tests/front_rig.c	make_config	{"limit":20}
 1	24	function-length	//systems/demo_front/system:rig	systems/demo_front/system/tests/front_rig.c	pack_call	{"limit":20}
@@ -1526,7 +1332,6 @@
 1	165	line-length	//lib/io/rs256:rs256	gate/third_party/mbedtls/gate_mbedtls_config.h		{"limit":160}
 1	165	line-length	//lib/rt/evcat:evcat	gate/third_party/mbedtls/gate_mbedtls_config.h		{"limit":160}
 1	185	line-length	//lib/sim/hostsim:hostsim	lib/io/posix_listen/posix_listen.h		{"limit":160}
-1	168	line-length	//lib/sim/simnet:simnet_fault_conn_test	lib/sim/simnet/tests/simnet_fault_conn_test.c		{"limit":160}
 1	165	line-length	//lib/view/declare:declare	gate/third_party/mbedtls/gate_mbedtls_config.h		{"limit":160}
 1	185	line-length	//systems/club/root/clubd:clubd	lib/io/posix_listen/posix_listen.h		{"limit":160}
 1	0	multiple-side-effects	//apps/club/app:kit	apps/club/app/tests/club_kit.c		{}
@@ -1568,7 +1373,6 @@
 1	0	multiple-side-effects	//lib/rt/evtest:rest	lib/rt/evtest/tests/rest_host.c		{}
 1	0	multiple-side-effects	//lib/rt/rawfile:rawfile	lib/rt/rawfile/src/rawfile_poison.c		{}
 1	0	multiple-side-effects	//lib/rt/rawfile:rawfile_side	lib/rt/rawfile/tests/rawfile_side.c		{}
-1	0	multiple-side-effects	//lib/rt/rxwire:rxwire	lib/rt/rxwire/src/rxwire.c		{}
 3	0	multiple-side-effects	//lib/sim/hostsim:hostsim	lib/sim/hostsim/src/hostsim_clients.c		{}
 1	0	multiple-side-effects	//lib/sim/hostsim:hostsim	lib/sim/hostsim/src/hostsim_world.c		{}
 1	0	multiple-side-effects	//lib/sim/simrng:simrng	lib/sim/simrng/src/simrng.c		{}
@@ -1736,9 +1540,6 @@
 1	0	multiple-side-effects	//systems/venue/staff/view_shifts:model	systems/venue/staff/view_shifts/tests/view_shifts_model_lists.c		{}
 1	0	multiple-side-effects	//systems/venue/staff/view_shifts:model	systems/venue/staff/view_shifts/tests/view_shifts_model_writes.c		{}
 2	0	multiple-side-effects	//systems/venue/staff/view_shifts:view_shifts	systems/venue/staff/view_shifts/src/view_shifts_person.c		{}
-1	4	nesting-depth	//lib/ds/ring:ring_model_test	lib/ds/ring/tests/ring_model_test.c	step	{"limit":3}
-1	4	nesting-depth	//lib/ds/ring:ring_model_test	lib/ds/ring/tests/ring_model_test.c	t_long_run_plain_init	{"limit":3}
-1	4	nesting-depth	//lib/ds/ring:ring_model_test	lib/ds/ring/tests/ring_model_test.c	t_wrap_head_before_tail	{"limit":3}
 1	4	nesting-depth	//lib/fmt/httpresp:parse_split_test	lib/fmt/httpresp/tests/parse_split_test.c	t_double_mutations_are_split_invariant	{"limit":3}
 1	4	nesting-depth	//lib/fmt/jdom:survivor_keys_test	lib/fmt/jdom/tests/survivor_keys_test.c	t_tree_every_repeat_of_every_prefix	{"limit":3}
 1	4	nesting-depth	//lib/fmt/jkidx:jkidx_test	lib/fmt/jkidx/tests/jkidx_test.c	t_larger_trees	{"limit":3}
@@ -1748,31 +1549,12 @@
 1	6	nesting-depth	//lib/fmt/jutf8:jutf8_test	lib/fmt/jutf8/tests/jutf8_test.c	t_sample_4	{"limit":3}
 1	4	nesting-depth	//lib/fmt/pct:url_pct_test	lib/fmt/pct/tests/url_pct_test.c	t_roundtrip_random_bytes	{"limit":3}
 1	5	nesting-depth	//lib/io/osal:osal_test	lib/io/osal/tests/osal_test.c	t_mutex_init_error_at_each_seam_call	{"limit":3}
-1	4	nesting-depth	//lib/rt/elog:elog_hash_test	lib/rt/elog/tests/elog_hash_test.c	t_sensitive_to_every_byte	{"limit":3}
-1	4	nesting-depth	//lib/rt/mbox:mbox_latest_test	lib/rt/mbox/tests/mbox_latest_test.c	t_publish_during_read	{"limit":3}
-1	4	nesting-depth	//lib/rt/rxindex:rxwire_index_test	lib/rt/rxindex/tests/rxwire_index_test.c	check_all	{"limit":3}
-1	4	nesting-depth	//lib/rt/rxindex:rxwire_index_test	lib/rt/rxindex/tests/rxwire_index_test.c	t_index_random	{"limit":3}
-1	4	nesting-depth	//lib/rt/rxwire:rxwire	lib/rt/rxwire/src/rxwire.c	chk_rank	{"limit":3}
-1	5	nesting-depth	//lib/rt/rxwire:rxwire_bound_test	lib/rt/rxwire/tests/rxwire_bound_test.c	ref_depth	{"limit":3}
-1	4	nesting-depth	//lib/rt/rxwire:rxwire_full_test	lib/rt/rxwire/tests/rxwire_full_test.c	index_full	{"limit":3}
-1	4	nesting-depth	//lib/rt/rxwire:rxwire_random_test	lib/rt/rxwire/tests/rxwire_random_test.c	gen	{"limit":3}
-1	5	nesting-depth	//lib/rt/rxwire:rxwire_random_test	lib/rt/rxwire/tests/rxwire_random_test.c	ref_cycle	{"limit":3}
-1	5	nesting-depth	//lib/rt/rxwire:rxwire_random_test	lib/rt/rxwire/tests/rxwire_random_test.c	ref_depth	{"limit":3}
-1	4	nesting-depth	//lib/rt/rxwire:rxwire_table_test	lib/rt/rxwire/tests/rxwire_table_test.c	index_of	{"limit":3}
-1	5	nesting-depth	//lib/rt/sel:sel_model_test	lib/rt/sel/tests/sel_model_test.c	t_random_script_matches_model	{"limit":3}
-1	4	nesting-depth	//lib/sim/simhost:simhost_gap_test	lib/sim/simhost/tests/simhost_gap_test.c	t_latency_upper_bound_drawn	{"limit":3}
-1	4	nesting-depth	//lib/sim/simhost:simhost_gap_test	lib/sim/simhost/tests/simhost_gap_test.c	t_spare_slots_past_cap	{"limit":3}
 1	6	parameter-count	//lib/base/core:buf_truncate_test	lib/base/core/tests/buf_truncate_test.c	start	{"limit":4}
 1	6	parameter-count	//lib/base/ports:ports_compile_test	lib/base/ports/tests/ports_compile_test.c	k_list	{"limit":4}
 1	5	parameter-count	//lib/base/ports:ports_compile_test	lib/base/ports/tests/ports_compile_test.c	k_read	{"limit":4}
 1	6	parameter-count	//lib/base/ports:ports_compile_test	lib/base/ports/tests/ports_compile_test.c	k_read_at	{"limit":4}
 1	5	parameter-count	//lib/base/ports:ports_compile_test	lib/base/ports/tests/ports_compile_test.c	k_replace	{"limit":4}
 1	6	parameter-count	//lib/base/ports:ports_compile_test	lib/base/ports/tests/ports_compile_test.c	o_tstart	{"limit":4}
-1	7	parameter-count	//lib/ds/dset:dset_model_test	lib/ds/dset/tests/dset_model_test.c	md_open	{"limit":4}
-1	9	parameter-count	//lib/ds/dset:dset_model_test	lib/ds/dset/tests/dset_model_test.c	run	{"limit":4}
-1	5	parameter-count	//lib/ds/ring:ring	lib/ds/ring/src/ring.c	ring_init_at	{"limit":4}
-1	5	parameter-count	//lib/ds/ring:ring_model_test	lib/ds/ring/tests/ring_model_test.c	open_ring	{"limit":4}
-1	6	parameter-count	//lib/ds/ring:ring_model_test	lib/ds/ring/tests/ring_model_test.c	run	{"limit":4}
 1	7	parameter-count	//lib/fmt/claims:claims	lib/fmt/claims/src/claims.c	claims_has_string	{"limit":4}
 1	6	parameter-count	//lib/fmt/claims:claims	lib/fmt/claims/src/claims.c	claims_i64	{"limit":4}
 1	8	parameter-count	//lib/fmt/claims:claims	lib/fmt/claims/src/claims.c	claims_string	{"limit":4}
@@ -1919,34 +1701,10 @@
 1	6	parameter-count	//lib/io/tls_stream:cert_test	lib/io/tls_stream/tests/cert_test.c	run	{"limit":4}
 1	5	parameter-count	//lib/io/tls_stream:host_test	lib/io/tls_stream/tests/host_test.c	ask	{"limit":4}
 1	5	parameter-count	//lib/io/tls_stream:wall_bound_test	lib/io/tls_stream/tests/wall_bound_test.c	run	{"limit":4}
-1	5	parameter-count	//lib/rt/dlog:dlog	lib/rt/dlog/src/dlog.c	batch_args_valid	{"limit":4}
-1	5	parameter-count	//lib/rt/dlog:dlog	lib/rt/dlog/src/dlog.c	dlog_append_batch	{"limit":4}
-1	10	parameter-count	//lib/rt/dlog:dlog	lib/rt/dlog/src/dlog.c	dlog_open	{"limit":4}
-1	7	parameter-count	//lib/rt/dlog:dlog	lib/rt/dlog/src/dlog.c	open_args_valid	{"limit":4}
-1	5	parameter-count	//lib/rt/dlog:dlog_replay_test	lib/rt/dlog/tests/dlog_replay_test.c	open_with	{"limit":4}
-1	6	parameter-count	//lib/rt/elog:elog_hash_test	lib/rt/elog/tests/elog_hash_test.c	fill	{"limit":4}
-1	5	parameter-count	//lib/rt/elog:elog_model_test	lib/rt/elog/tests/elog_model_test.c	run_case	{"limit":4}
-1	5	parameter-count	//lib/rt/mbox:mbox	lib/rt/mbox/src/mbox.c	mbox_take	{"limit":4}
-1	6	parameter-count	//lib/rt/mbox:mbox_init_test	lib/rt/mbox/tests/mbox_fake.c	f_tstart	{"limit":4}
 1	6	parameter-count	//lib/rt/rawfile:rawfile_fixture	lib/rt/rawfile/tests/rawfile_fixture.c	tear_list	{"limit":4}
 1	5	parameter-count	//lib/rt/rawfile:rawfile_fixture	lib/rt/rawfile/tests/rawfile_fixture.c	tear_read_all	{"limit":4}
 1	6	parameter-count	//lib/rt/rawfile:rawfile_fixture	lib/rt/rawfile/tests/rawfile_fixture.c	tear_read_at	{"limit":4}
 1	5	parameter-count	//lib/rt/rawfile:rawfile_fixture	lib/rt/rawfile/tests/rawfile_fixture.c	tear_replace	{"limit":4}
-1	7	parameter-count	//lib/rt/rx:rx_by_call_test	lib/rt/rx/tests/rxfx.c	fx_build	{"limit":4}
-1	9	parameter-count	//lib/rt/rxindex:rxwire_index_test	lib/rt/rxindex/tests/rxwire_index_test.c	fx_react	{"limit":4}
-1	10	parameter-count	//lib/rt/rxwire:rxwire_args_test	lib/rt/rxwire/tests/rxwire_args_test.c	check_rep	{"limit":4}
-1	9	parameter-count	//lib/rt/rxwire:rxwire_args_test	lib/rt/rxwire/tests/rxwire_args_test.c	fx_react	{"limit":4}
-1	10	parameter-count	//lib/rt/rxwire:rxwire_bound_test	lib/rt/rxwire/tests/rxwire_bound_test.c	check_rep	{"limit":4}
-1	9	parameter-count	//lib/rt/rxwire:rxwire_bound_test	lib/rt/rxwire/tests/rxwire_bound_test.c	fx_react	{"limit":4}
-1	10	parameter-count	//lib/rt/rxwire:rxwire_edge_test	lib/rt/rxwire/tests/rxwire_edge_test.c	check_rep	{"limit":4}
-1	9	parameter-count	//lib/rt/rxwire:rxwire_edge_test	lib/rt/rxwire/tests/rxwire_edge_test.c	fx_react	{"limit":4}
-1	10	parameter-count	//lib/rt/rxwire:rxwire_full_test	lib/rt/rxwire/tests/rxwire_full_test.c	check_rep	{"limit":4}
-1	9	parameter-count	//lib/rt/rxwire:rxwire_full_test	lib/rt/rxwire/tests/rxwire_full_test.c	fx_react	{"limit":4}
-1	10	parameter-count	//lib/rt/rxwire:rxwire_random_test	lib/rt/rxwire/tests/rxwire_random_test.c	check_rep	{"limit":4}
-1	9	parameter-count	//lib/rt/rxwire:rxwire_random_test	lib/rt/rxwire/tests/rxwire_random_test.c	fx_react	{"limit":4}
-1	6	parameter-count	//lib/rt/rxwire:rxwire_random_test	lib/rt/rxwire/tests/rxwire_random_test.c	gen	{"limit":4}
-1	10	parameter-count	//lib/rt/rxwire:rxwire_red_test	lib/rt/rxwire/tests/rxwire_red_test.c	check_rep	{"limit":4}
-1	9	parameter-count	//lib/rt/rxwire:rxwire_red_test	lib/rt/rxwire/tests/rxwire_red_test.c	fx_react	{"limit":4}
 1	6	parameter-count	//lib/sim/simfs:simfs	lib/sim/simfs/src/simfs.c	kfs_list	{"limit":4}
 1	5	parameter-count	//lib/sim/simfs:simfs	lib/sim/simfs/src/simfs.c	kfs_read_all	{"limit":4}
 1	6	parameter-count	//lib/sim/simfs:simfs	lib/sim/simfs/src/simfs.c	kfs_read_at	{"limit":4}
@@ -1958,15 +1716,7 @@
 1	5	parameter-count	//lib/sim/simfs:simfs_list_test	lib/sim/simfs/tests/simfs_list_test.c	lst	{"limit":4}
 1	5	parameter-count	//lib/sim/simfs:simfs_model_test	lib/sim/simfs/tests/simfs_model_test.c	run_model	{"limit":4}
 1	5	parameter-count	//lib/sim/simfs_tab:simfs_tab	lib/sim/simfs_tab/src/simfs_tab.c	simtab_set_data	{"limit":4}
-1	6	parameter-count	//lib/sim/simhost:simhost	lib/sim/simhost/src/thread.c	sh_thread_start	{"limit":4}
-1	5	parameter-count	//lib/sim/simnet:simnet_api_test	lib/sim/simnet/tests/peerkit.c	setup	{"limit":4}
-1	5	parameter-count	//lib/sim/simnet:simnet_seed_test	lib/sim/simnet/tests/simnet_seed_test.c	tr	{"limit":4}
 1	5	parameter-count	//lib/sim/simrng:simrng_below_test	lib/sim/simrng/tests/simrng_below_test.c	check_uniform	{"limit":4}
-1	6	parameter-count	//lib/sim/trace:trace_args_test	lib/sim/trace/tests/trace_args_test.c	mk_ev	{"limit":4}
-1	6	parameter-count	//lib/sim/trace:trace_diff_test	lib/sim/trace/tests/trace_diff_test.c	mk_ev	{"limit":4}
-1	6	parameter-count	//lib/sim/trace:trace_fail_test	lib/sim/trace/tests/trace_fail_test.c	mk_ev	{"limit":4}
-1	6	parameter-count	//lib/sim/trace:trace_golden_test	lib/sim/trace/tests/trace_golden_test.c	mk_ev	{"limit":4}
-1	6	parameter-count	//lib/sim/trace:trace_hash_test	lib/sim/trace/tests/trace_hash_test.c	mk_ev	{"limit":4}
 2	0	plain-char-arithmetic	//apps/club/clubd:kit	apps/club/clubd/tests/kit.c		{}
 1	0	plain-char-arithmetic	//apps/demo/exit:demo_bench	apps/demo/exit/bench/demo_bench.c		{}
 2	0	plain-char-arithmetic	//apps/demo/root:kit	apps/demo/root/tests/kit.c		{}
@@ -3466,21 +3216,7 @@
 1	0	pointer-cast	//lib/rt/evtest:evtest	lib/rt/evtest/src/evtest_open.c		{"cast":"pointer-to-integer","source":"const void *","target":"unsigned long"}
 1	0	pointer-cast	//lib/rt/rawfile:rawfile	lib/rt/rawfile/src/rawfile_bytes.c		{"cast":"pointer-to-integer","source":"const void *","target":"unsigned long"}
 2	0	pointer-cast	//lib/rt/rawfile:rawfile_fixture	lib/rt/rawfile/tests/rawfile_fixture.c		{"cast":"byte-to-object","source":"void *","target":"tear_state *"}
-1	0	pointer-cast	//lib/rt/rxindex:rxindex	lib/rt/rxindex/src/rxindex.c		{"cast":"byte-to-object","source":"char *","target":"uint16_t *"}
-1	0	pointer-cast	//lib/rt/rxindex:rxindex	lib/rt/rxindex/src/rxindex.c		{"cast":"byte-to-object","source":"const char *","target":"const uint16_t *"}
-1	0	pointer-cast	//lib/rt/rxindex:rxindex	lib/rt/rxindex/src/rxindex.c		{"cast":"byte-to-object","source":"const void *","target":"const ix_hdr_t *"}
-1	0	pointer-cast	//lib/rt/rxindex:rxindex	lib/rt/rxindex/src/rxindex.c		{"cast":"byte-to-object","source":"void *","target":"ix_hdr_t *"}
-1	0	pointer-cast	//lib/rt/rxindex:rxindex	lib/rt/rxindex/src/rxindex.c		{"cast":"pointer-to-integer","source":"void *","target":"unsigned long"}
 1	0	pointer-cast	//lib/sim/simfs:simfs	lib/sim/simfs/src/simfs.c		{"cast":"pointer-to-integer","source":"void *","target":"unsigned long"}
-1	0	pointer-cast	//lib/sim/simhost:simhost	lib/sim/simhost/src/host.c		{"cast":"unrelated-object","source":"const simhost_t *","target":"const sh_t *"}
-1	0	pointer-cast	//lib/sim/simhost:simhost	lib/sim/simhost/src/host.c		{"cast":"unrelated-object","source":"simhost_slot_t *","target":"sh_slot_t *"}
-2	0	pointer-cast	//lib/sim/simhost:simhost	lib/sim/simhost/src/host.c		{"cast":"unrelated-object","source":"simhost_t *","target":"sh_t *"}
-2	0	pointer-cast	//lib/sim/simhost:simhost	lib/sim/simhost/src/sync.c		{"cast":"unrelated-object","source":"ports_cond_t *","target":"cv_t *"}
-2	0	pointer-cast	//lib/sim/simhost:simhost	lib/sim/simhost/src/sync.c		{"cast":"unrelated-object","source":"ports_mutex_t *","target":"mx_t *"}
-1	0	pointer-cast	//lib/sim/simhost:simhost	lib/sim/simhost/src/thread.c		{"cast":"unrelated-object","source":"const ports_thread_t *","target":"const th_t *"}
-3	0	pointer-cast	//lib/sim/simhost:simhost	lib/sim/simhost/src/thread.c		{"cast":"unrelated-object","source":"ports_thread_t *","target":"th_t *"}
-2	0	pointer-cast	//lib/sim/simnet:simnet	lib/sim/simnet/src/simnet.c		{"cast":"unrelated-object","source":"const simnet_t *","target":"const impl_t *"}
-1	0	pointer-cast	//lib/sim/simnet:simnet	lib/sim/simnet/src/simnet.c		{"cast":"unrelated-object","source":"simnet_t *","target":"impl_t *"}
 1	0	pointer-cast	//lib/view/argpick:kit	lib/view/argpick/tests/kit.c		{"cast":"byte-to-object","source":"const void *","target":"const argpick_choice *"}
 1	0	pointer-cast	//lib/view/argpick:kit	lib/view/argpick/tests/kit.c		{"cast":"byte-to-object","source":"const void *","target":"const argpick_ids *"}
 1	0	pointer-cast	//lib/view/argpick:kit	lib/view/argpick/tests/kit.c		{"cast":"byte-to-object","source":"const void *","target":"const argpick_list *"}
@@ -3639,11 +3375,6 @@
 1	23	statement-count	//lib/drv/https:https_kit	lib/drv/https/tests/fixture_host.c	host_config	{"limit":20}
 1	23	statement-count	//lib/drv/loop:loop_kit	lib/drv/loop/tests/fixture_host.c	host_config	{"limit":20}
 1	25	statement-count	//lib/drv/socket:socket_kit	lib/drv/socket/tests/fixture_host.c	host_config	{"limit":20}
-1	33	statement-count	//lib/ds/dset:dset_api_test	lib/ds/dset/tests/dset_api_test.c	t_extreme_deadlines	{"limit":30}
-1	42	statement-count	//lib/ds/dset:dset_api_test	lib/ds/dset/tests/dset_api_test.c	t_rearm	{"limit":30}
-1	34	statement-count	//lib/ds/dset:dset_order_test	lib/ds/dset/tests/dset_order_test.c	fill_and_drain	{"limit":30}
-1	36	statement-count	//lib/ds/ring:ring_api_test	lib/ds/ring/tests/ring_api_test.c	t_uninitialised_ring_is_total	{"limit":30}
-1	53	statement-count	//lib/ds/ring:ring_model_test	lib/ds/ring/tests/ring_model_test.c	step	{"limit":30}
 1	22	statement-count	//lib/fmt/httphdr:httphdr	lib/fmt/httphdr/src/header.c	http_header_line	{"limit":20}
 1	34	statement-count	//lib/fmt/httphdr:httphdr_test	lib/fmt/httphdr/tests/httphdr_test.c	t_content_length_rules	{"limit":30}
 1	36	statement-count	//lib/fmt/httphdr:httphdr_test	lib/fmt/httphdr/tests/httphdr_test.c	t_event_fields	{"limit":30}
@@ -3712,29 +3443,8 @@
 1	21	statement-count	//lib/io/tls_stream:tls_stream	lib/io/tls_stream/src/tls_stream.c	port_write	{"limit":20}
 1	22	statement-count	//lib/mod/mcpserve:bench	lib/mod/mcpserve/tests/mcpserve_bench.c	bench_pack	{"limit":20}
 1	25	statement-count	//lib/mod/signin/fetch:bench	lib/mod/signin/fetch/tests/signin_fetch_bench.c	note_one	{"limit":20}
-1	31	statement-count	//lib/rt/elog:elog_api_test	lib/rt/elog/tests/elog_api_test.c	t_uninitialised_and_null	{"limit":30}
-1	34	statement-count	//lib/rt/elog:elog_model_test	lib/rt/elog/tests/elog_model_test.c	agree	{"limit":30}
 1	23	statement-count	//lib/rt/evhost:host_kit	lib/rt/evhost/tests/kit.c	config_in	{"limit":20}
 1	21	statement-count	//lib/rt/evhost:host_kit	lib/rt/evhost/tests/kit_file.c	keep_record	{"limit":20}
-1	34	statement-count	//lib/rt/mbox:mbox	lib/rt/mbox/src/mbox.c	mbox_take	{"limit":20}
-1	32	statement-count	//lib/rt/mbox:mbox_init_test	lib/rt/mbox/tests/mbox_fake.c	fk_port_nulled	{"limit":30}
-1	30	statement-count	//lib/rt/rx:rx	lib/rt/rx/src/rx.c	rx_init	{"limit":20}
-1	41	statement-count	//lib/rt/rx:rx_effects_test	lib/rt/rx/tests/rx_effects_test.c	t_log_contents	{"limit":30}
-1	50	statement-count	//lib/rt/rx:rx_init_test	lib/rt/rx/tests/rx_init_test.c	t_init_refusals_storage	{"limit":30}
-1	35	statement-count	//lib/rt/rx:rx_shape_test	lib/rt/rx/tests/rx_shape_test.c	t_emit_helper	{"limit":30}
-1	44	statement-count	//lib/rt/rxindex:rxwire_index_test	lib/rt/rxindex/tests/rxwire_index_test.c	mk_defect	{"limit":30}
-1	46	statement-count	//lib/rt/rxindex:rxwire_index_test	lib/rt/rxindex/tests/rxwire_index_test.c	t_index_bytes_pinned	{"limit":30}
-1	37	statement-count	//lib/rt/rxindex:rxwire_index_test	lib/rt/rxindex/tests/rxwire_index_test.c	t_index_exact_fit_empty_sides	{"limit":30}
-1	40	statement-count	//lib/rt/rxindex:rxwire_index_test	lib/rt/rxindex/tests/rxwire_index_test.c	t_index_lookups_that_fail	{"limit":30}
-1	33	statement-count	//lib/rt/rxindex:rxwire_index_test	lib/rt/rxindex/tests/rxwire_index_test.c	t_index_random	{"limit":30}
-1	32	statement-count	//lib/rt/rxindex:rxwire_index_test	lib/rt/rxindex/tests/rxwire_index_test.c	t_index_shuffled_rows	{"limit":30}
-1	79	statement-count	//lib/rt/rxwire:rxwire_args_test	lib/rt/rxwire/tests/rxwire_args_test.c	t_arg_positions	{"limit":30}
-1	46	statement-count	//lib/rt/rxwire:rxwire_edge_test	lib/rt/rxwire/tests/rxwire_edge_test.c	t_pe_fold_table	{"limit":30}
-1	37	statement-count	//lib/rt/rxwire:rxwire_edge_test	lib/rt/rxwire/tests/rxwire_edge_test.c	t_pe_reactor_table	{"limit":30}
-1	33	statement-count	//lib/rt/rxwire:rxwire_edge_test	lib/rt/rxwire/tests/rxwire_edge_test.c	t_pe_type_table	{"limit":30}
-1	34	statement-count	//lib/rt/rxwire:rxwire_full_test	lib/rt/rxwire/tests/rxwire_full_test.c	index_full	{"limit":30}
-1	35	statement-count	//lib/rt/rxwire:rxwire_random_test	lib/rt/rxwire/tests/rxwire_random_test.c	gen	{"limit":30}
-1	49	statement-count	//lib/rt/sel:sel_model_test	lib/rt/sel/tests/sel_model_test.c	t_chain_a_b_c	{"limit":30}
 1	31	statement-count	//lib/sim/simclock:simclock_wall_test	lib/sim/simclock/tests/simclock_wall_test.c	t_backward_jump	{"limit":30}
 1	32	statement-count	//lib/sim/simclock:simclock_wall_test	lib/sim/simclock/tests/simclock_wall_test.c	t_set_ms_carries	{"limit":30}
 1	38	statement-count	//lib/sim/simclock:simclock_wall_test	lib/sim/simclock/tests/simclock_wall_test.c	t_set_reads_back	{"limit":30}
@@ -3752,35 +3462,6 @@
 1	40	statement-count	//lib/sim/simfs_tab:simfs_tab_test	lib/sim/simfs_tab/tests/simfs_tab_test.c	t_insert_and_mode	{"limit":30}
 1	51	statement-count	//lib/sim/simfs_tab:simfs_tab_test	lib/sim/simfs_tab/tests/simfs_tab_test.c	t_model	{"limit":30}
 1	37	statement-count	//lib/sim/simfs_tab:simfs_tab_test	lib/sim/simfs_tab/tests/simfs_tab_test.c	t_sorted_insert_and_search	{"limit":30}
-1	25	statement-count	//lib/sim/simhost:simhost	lib/sim/simhost/src/host.c	simhost_init	{"limit":20}
-1	35	statement-count	//lib/sim/simhost:simhost_cond_test	lib/sim/simhost/tests/simhost_cond_test.c	t_host_context_wait	{"limit":30}
-1	31	statement-count	//lib/sim/simhost:simhost_cond_test	lib/sim/simhost/tests/simhost_cond_test.c	t_signal_wakes_waiter	{"limit":30}
-1	33	statement-count	//lib/sim/simhost:simhost_cond_test	lib/sim/simhost/tests/simhost_cond_test.c	t_wake_latency_fixed	{"limit":30}
-1	55	statement-count	//lib/sim/simhost:simhost_cond_test	lib/sim/simhost/tests/simhost_cond_test.c	t_wake_latency_seeded_range	{"limit":30}
-1	46	statement-count	//lib/sim/simhost:simhost_gap_test	lib/sim/simhost/tests/simhost_gap_test.c	t_latency_upper_bound_drawn	{"limit":30}
-1	34	statement-count	//lib/sim/simhost:simhost_gap_test	lib/sim/simhost/tests/simhost_gap_test.c	t_spare_slots_past_cap	{"limit":30}
-1	32	statement-count	//lib/sim/simhost:simhost_init_test	lib/sim/simhost/tests/simhost_init_test.c	t_add_ids_names_wake	{"limit":30}
-1	41	statement-count	//lib/sim/simhost:simhost_init_test	lib/sim/simhost/tests/simhost_init_test.c	t_init_bad_args	{"limit":30}
-1	35	statement-count	//lib/sim/simhost:simhost_init_test	lib/sim/simhost/tests/simhost_init_test.c	t_reinit_resets	{"limit":30}
-1	31	statement-count	//lib/sim/simhost:simhost_mbox_test	lib/sim/simhost/tests/simhost_mbox_test.c	t_host_takes_with_deadlines	{"limit":30}
-1	39	statement-count	//lib/sim/simhost:simhost_mbox_test	lib/sim/simhost/tests/simhost_mbox_test.c	t_latest_slot_on_cooperative_table	{"limit":30}
-1	42	statement-count	//lib/sim/simhost:simhost_osal_test	lib/sim/simhost/tests/simhost_osal_test.c	prio_body	{"limit":30}
-1	31	statement-count	//lib/sim/simhost:simhost_osal_test	lib/sim/simhost/tests/simhost_osal_test.c	t_mutex_owner_across_steps	{"limit":30}
-1	34	statement-count	//lib/sim/simhost:simhost_osal_test	lib/sim/simhost/tests/simhost_osal_test.c	t_prio_recorded_and_host_context	{"limit":30}
-1	33	statement-count	//lib/sim/simhost:simhost_osal_test	lib/sim/simhost/tests/simhost_osal_test.c	t_thread_runs_once_and_join	{"limit":30}
-1	33	statement-count	//lib/sim/simhost:simhost_osal_test	lib/sim/simhost/tests/simhost_osal_test.c	t_thread_start_args	{"limit":30}
-1	57	statement-count	//lib/sim/simhost:simhost_sched_test	lib/sim/simhost/tests/simhost_sched_test.c	t_log_and_hash	{"limit":30}
-1	40	statement-count	//lib/sim/simhost:simhost_sched_test	lib/sim/simhost/tests/simhost_sched_test.c	t_script_times_exact	{"limit":30}
-1	34	statement-count	//lib/sim/simhost:simhost_sched_test	lib/sim/simhost/tests/simhost_sched_test.c	t_sleep_codes_and_wake	{"limit":30}
-1	32	statement-count	//lib/sim/simhost:simhost_sched_test	lib/sim/simhost/tests/simhost_sched_test.c	t_wake_times_are_honoured	{"limit":30}
-1	21	statement-count	//lib/sim/simnet:simnet	lib/sim/simnet/src/simnet.c	pull	{"limit":20}
-1	21	statement-count	//lib/sim/simnet:simnet	lib/sim/simnet/src/simnet.c	st_connect	{"limit":20}
-1	21	statement-count	//lib/sim/simnet:simnet	lib/sim/simnet/src/simnet.c	st_read	{"limit":20}
-1	22	statement-count	//lib/sim/simnet:simnet	lib/sim/simnet/src/simnet.c	take_data_fault	{"limit":20}
-1	49	statement-count	//lib/sim/simnet:simnet_api_test	lib/sim/simnet/tests/peerkit.c	p_emit	{"limit":30}
-1	68	statement-count	//lib/sim/simnet:simnet_api_test	lib/sim/simnet/tests/simnet_api_test.c	t_init_rejects_invalid	{"limit":30}
-1	34	statement-count	//lib/sim/simnet:simnet_seed_test	lib/sim/simnet/tests/simnet_seed_test.c	t_p4_random_faults	{"limit":30}
-1	21	statement-count	//lib/sim/trace:trace	lib/sim/trace/src/trace.c	trace_event	{"limit":20}
 1	24	statement-count	//lib/view/argpick:kit	lib/view/argpick/tests/kit.c	kit_prepare	{"limit":20}
 1	22	statement-count	//systems/demo_front/system:rig	systems/demo_front/system/tests/front_rig.c	make_config	{"limit":20}
 1	22	statement-count	//systems/demo_front/system:rig	systems/demo_front/system/tests/front_rig.c	pack_call	{"limit":20}
@@ -3975,8 +3656,6 @@
 2	0	unchecked-narrowing-cast	//lib/drv/socket:socket_kit	lib/drv/socket/tests/fixture_net.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned int"}
 1	0	unchecked-narrowing-cast	//lib/drv/socket:socket_kit	lib/drv/socket/tests/fixture_requests.c		{"cast":"narrowing","source":"unsigned int","target":"char"}
 3	0	unchecked-narrowing-cast	//lib/drv/socket:socket_kit	lib/drv/socket/tests/fixture_requests.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned int"}
-5	0	unchecked-narrowing-cast	//lib/ds/dset:dset	lib/ds/dset/src/dset.c		{"cast":"narrowing","source":"int","target":"unsigned short"}
-1	0	unchecked-narrowing-cast	//lib/ds/dset:dset	lib/ds/dset/src/dset.c		{"cast":"narrowing","source":"unsigned int","target":"unsigned short"}
 1	0	unchecked-narrowing-cast	//lib/ds/textparts:textparts	lib/ds/textparts/src/textparts.c		{"cast":"narrowing","source":"int","target":"unsigned char"}
 3	0	unchecked-narrowing-cast	//lib/ds/textparts:textparts	lib/ds/textparts/src/textparts.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned char"}
 1	0	unchecked-narrowing-cast	//lib/ds/textparts:textparts	lib/ds/textparts/src/textparts.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned short"}
@@ -4173,9 +3852,6 @@
 1	0	unchecked-narrowing-cast	//lib/mod/signin:bench	lib/mod/signin/tests/signin_model.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned int"}
 1	0	unchecked-narrowing-cast	//lib/mod/signin:signin	lib/mod/signin/src/signin_on.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned short"}
 2	0	unchecked-narrowing-cast	//lib/mod/signin:signin	lib/mod/signin/src/signin_rules.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned int"}
-1	0	unchecked-narrowing-cast	//lib/rt/dlog:dlog	lib/rt/dlog/src/dlog.c		{"cast":"narrowing","source":"unsigned int","target":"unsigned char"}
-4	0	unchecked-narrowing-cast	//lib/rt/dlog:dlog	lib/rt/dlog/src/dlog.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned int"}
-3	0	unchecked-narrowing-cast	//lib/rt/elog:elog	lib/rt/elog/src/elog.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned int"}
 1	0	unchecked-narrowing-cast	//lib/rt/evcat:evcat	lib/rt/evcat/src/evcat_entry.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned int"}
 1	0	unchecked-narrowing-cast	//lib/rt/evcat:evcat	lib/rt/evcat/src/evcat_lock_check.c		{"cast":"narrowing","source":"unsigned int","target":"unsigned short"}
 2	0	unchecked-narrowing-cast	//lib/rt/evcat:evcat	lib/rt/evcat/src/evcat_lock_check.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned short"}
@@ -4292,7 +3968,6 @@
 2	0	unchecked-narrowing-cast	//lib/rt/evwire:evwire	lib/rt/evwire/src/evwire_lookup.c		{"cast":"narrowing","source":"unsigned int","target":"unsigned short"}
 3	0	unchecked-narrowing-cast	//lib/rt/evwire:evwire	lib/rt/evwire/src/evwire_slots.c		{"cast":"narrowing","source":"int","target":"unsigned short"}
 1	0	unchecked-narrowing-cast	//lib/rt/evwire:evwire	lib/rt/evwire/src/evwire_walk.c		{"cast":"narrowing","source":"unsigned int","target":"unsigned short"}
-1	0	unchecked-narrowing-cast	//lib/rt/mbox:mbox	lib/rt/mbox/src/mbox.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned int"}
 1	0	unchecked-narrowing-cast	//lib/rt/rawfile:rawfile	lib/rt/rawfile/src/rawfile_bytes.c		{"cast":"narrowing","source":"int","target":"unsigned char"}
 5	0	unchecked-narrowing-cast	//lib/rt/rawfile:rawfile	lib/rt/rawfile/src/rawfile_bytes.c		{"cast":"narrowing","source":"unsigned int","target":"unsigned char"}
 1	0	unchecked-narrowing-cast	//lib/rt/rawfile:rawfile	lib/rt/rawfile/src/rawfile_bytes.c		{"cast":"narrowing","source":"unsigned int","target":"unsigned short"}
@@ -4309,11 +3984,6 @@
 4	0	unchecked-narrowing-cast	//lib/rt/rawfile:rawfile_fixture	lib/rt/rawfile/tests/rawfile_fixture.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned int"}
 1	0	unchecked-narrowing-cast	//lib/rt/rawfile:rawfile_side	lib/rt/rawfile/tests/rawfile_side.c		{"cast":"narrowing","source":"unsigned int","target":"unsigned char"}
 2	0	unchecked-narrowing-cast	//lib/rt/rawfile:rawfile_side	lib/rt/rawfile/tests/rawfile_side.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned int"}
-1	0	unchecked-narrowing-cast	//lib/rt/rx:rx	lib/rt/rx/src/rx.c		{"cast":"narrowing","source":"unsigned int","target":"unsigned char"}
-3	0	unchecked-narrowing-cast	//lib/rt/rxindex:rxindex	lib/rt/rxindex/src/rxindex.c		{"cast":"narrowing","source":"int","target":"unsigned short"}
-2	0	unchecked-narrowing-cast	//lib/rt/rxindex:rxindex	lib/rt/rxindex/src/rxindex.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned short"}
-1	0	unchecked-narrowing-cast	//lib/rt/rxwire:rxwire	lib/rt/rxwire/src/rxwire.c		{"cast":"narrowing","source":"unsigned int","target":"unsigned char"}
-1	0	unchecked-narrowing-cast	//lib/rt/rxwire:rxwire	lib/rt/rxwire/src/rxwire.c		{"cast":"narrowing","source":"unsigned int","target":"unsigned short"}
 2	0	unchecked-narrowing-cast	//lib/sim/hostsim:hostsim	lib/sim/hostsim/src/hostsim_clients.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned int"}
 1	0	unchecked-narrowing-cast	//lib/sim/hostsim:hostsim	lib/sim/hostsim/src/hostsim_file.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned int"}
 1	0	unchecked-narrowing-cast	//lib/sim/hostsim:hostsim	lib/sim/hostsim/src/hostsim_https.c		{"cast":"narrowing","source":"long","target":"unsigned int"}
@@ -4330,11 +4000,6 @@
 1	0	unchecked-narrowing-cast	//lib/sim/simclock:simclock	lib/sim/simclock/src/simclock.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned int"}
 1	0	unchecked-narrowing-cast	//lib/sim/simfs_tab:simfs_tab	lib/sim/simfs_tab/src/simfs_tab.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned char"}
 1	0	unchecked-narrowing-cast	//lib/sim/simfs_tab:simfs_tab	lib/sim/simfs_tab/src/simfs_tab.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned int"}
-2	0	unchecked-narrowing-cast	//lib/sim/simhost:simhost	lib/sim/simhost/src/host.c		{"cast":"narrowing","source":"unsigned int","target":"unsigned short"}
-1	0	unchecked-narrowing-cast	//lib/sim/simhost:simhost	lib/sim/simhost/src/host.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned char"}
-1	0	unchecked-narrowing-cast	//lib/sim/simhost:simhost	lib/sim/simhost/src/host.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned int"}
-1	0	unchecked-narrowing-cast	//lib/sim/simnet:simnet	lib/sim/simnet/src/simnet.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned char"}
-2	0	unchecked-narrowing-cast	//lib/sim/simnet:simnet	lib/sim/simnet/src/simnet.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned int"}
 1	0	unchecked-narrowing-cast	//lib/sim/simrng:simrng	lib/sim/simrng/src/simrng.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned char"}
 1	0	unchecked-narrowing-cast	//lib/view/argcode:argcode	lib/view/argcode/src/argcode_common.c		{"cast":"narrowing","source":"int","target":"char"}
 1	0	unchecked-narrowing-cast	//lib/view/argcode:kit	lib/view/argcode/tests/kit.c		{"cast":"narrowing","source":"int","target":"char"}
@@ -5804,91 +5469,10 @@
 1	0	union-not-allowed	//lib/io/httpsx:httpsx	lib/io/httpsx/httpsx.h		{}
 1	0	union-not-allowed	//lib/io/httpsx:httpsx	lib/io/tls_stream/tls_stream.h		{}
 1	0	union-not-allowed	//lib/io/tls_stream:tls_stream	lib/io/tls_stream/tls_stream.h		{}
-1	0	union-not-allowed	//lib/rt/dlog:dlog	lib/rt/ev/ev.h		{}
-1	0	union-not-allowed	//lib/rt/elog:elog	lib/rt/ev/ev.h		{}
-1	0	union-not-allowed	//lib/rt/ev:ev	lib/rt/ev/ev.h		{}
-1	0	union-not-allowed	//lib/rt/mbox:mbox	lib/rt/ev/ev.h		{}
-1	0	union-not-allowed	//lib/rt/rx:rx	lib/rt/ev/ev.h		{}
-1	0	union-not-allowed	//lib/rt/rxindex:rxindex	lib/rt/ev/ev.h		{}
-1	0	union-not-allowed	//lib/rt/rxwire:rxwire	lib/rt/ev/ev.h		{}
 1	0	union-not-allowed	//lib/sim/hostsim:hostsim_j1_kit	lib/sim/hostsim/tests/j1_run.c		{}
-1	0	union-not-allowed	//lib/sim/trace:trace	lib/rt/ev/ev.h		{}
 1	0	union-not-allowed	//lib/view/argpick:kit	lib/view/argpick/tests/kit.c		{}
 1	0	union-not-allowed	//lib/view/argpick:kit	lib/view/argpick/tests/kit.h		{}
-1	0	union-not-allowed	//systems/club/access/keysync:keysync	lib/rt/ev/ev.h		{}
-1	0	union-not-allowed	//systems/club/access/keywire:keywire	lib/rt/ev/ev.h		{}
-1	0	union-not-allowed	//systems/club/access/tokencheck:tokencheck	lib/rt/ev/ev.h		{}
-1	0	union-not-allowed	//systems/club/bank/banktool:banktool	lib/rt/ev/ev.h		{}
-1	0	union-not-allowed	//systems/club/bank/banktool:bkfx	lib/rt/ev/ev.h		{}
-1	0	union-not-allowed	//systems/club/bank/cardpay:cardpay	lib/rt/ev/ev.h		{}
-1	0	union-not-allowed	//systems/club/bank/cardpay:cpfx	lib/rt/ev/ev.h		{}
-1	0	union-not-allowed	//systems/club/bank/cardpay:cpmodel	lib/rt/ev/ev.h		{}
-1	0	union-not-allowed	//systems/club/bank/payreq:payreq	lib/rt/ev/ev.h		{}
-1	0	union-not-allowed	//systems/club/bank/payreq:prfx	lib/rt/ev/ev.h		{}
-1	0	union-not-allowed	//systems/club/bank/wallet:wallet	lib/rt/ev/ev.h		{}
-1	0	union-not-allowed	//systems/club/base/hub:hub	lib/rt/ev/ev.h		{}
-1	0	union-not-allowed	//systems/club/base/kit:kit	lib/rt/ev/ev.h		{}
-1	0	union-not-allowed	//systems/club/books/bankbook:bankbook	lib/rt/ev/ev.h		{}
-1	0	union-not-allowed	//systems/club/books/bankbook:bbfx	lib/rt/ev/ev.h		{}
-1	0	union-not-allowed	//systems/club/books/booktool:booktool	lib/rt/ev/ev.h		{}
-1	0	union-not-allowed	//systems/club/books/booktool:btfx	lib/rt/ev/ev.h		{}
-1	0	union-not-allowed	//systems/club/books/closetool:closetool	lib/rt/ev/ev.h		{}
-1	0	union-not-allowed	//systems/club/books/closetool:ctfx	lib/rt/ev/ev.h		{}
-1	0	union-not-allowed	//systems/club/books/fiscal:fifx	lib/rt/ev/ev.h		{}
-1	0	union-not-allowed	//systems/club/books/fiscal:fiscal	lib/rt/ev/ev.h		{}
-1	0	union-not-allowed	//systems/club/books/monthcheck:mcfx	lib/rt/ev/ev.h		{}
-1	0	union-not-allowed	//systems/club/books/monthcheck:monthcheck	lib/rt/ev/ev.h		{}
-1	0	union-not-allowed	//systems/club/books/monthend:mefx	lib/rt/ev/ev.h		{}
-1	0	union-not-allowed	//systems/club/books/monthend:monthend	lib/rt/ev/ev.h		{}
-1	0	union-not-allowed	//systems/club/books/recon:rcfx	lib/rt/ev/ev.h		{}
-1	0	union-not-allowed	//systems/club/books/recon:recon	lib/rt/ev/ev.h		{}
-1	0	union-not-allowed	//systems/club/calendar/cal:cal	lib/rt/ev/ev.h		{}
-1	0	union-not-allowed	//systems/club/calendar/caltool:caltool	lib/rt/ev/ev.h		{}
-1	0	union-not-allowed	//systems/club/d1/d1sync:d1sync	lib/rt/ev/ev.h		{}
-1	0	union-not-allowed	//systems/club/d1/d1wire:d1fx	lib/rt/ev/ev.h		{}
-1	0	union-not-allowed	//systems/club/d1/d1wire:d1wire	lib/rt/ev/ev.h		{}
-1	0	union-not-allowed	//systems/club/feedback/reqtool:reqtool	lib/rt/ev/ev.h		{}
-1	0	union-not-allowed	//systems/club/feedback/requests:requests	lib/rt/ev/ev.h		{}
-1	0	union-not-allowed	//systems/club/icash/icashsync:icashsync	lib/rt/ev/ev.h		{}
-1	0	union-not-allowed	//systems/club/icash/icashwire:icashwire	lib/rt/ev/ev.h		{}
-1	0	union-not-allowed	//systems/club/invoices/invoices:invfx	lib/rt/ev/ev.h		{}
-1	0	union-not-allowed	//systems/club/invoices/invoices:invoices	lib/rt/ev/ev.h		{}
-1	0	union-not-allowed	//systems/club/invoices/invtool:invtool	lib/rt/ev/ev.h		{}
-1	0	union-not-allowed	//systems/club/invoices/invtool:itfx	lib/rt/ev/ev.h		{}
-1	0	union-not-allowed	//systems/club/money/forecast:forecast	lib/rt/ev/ev.h		{}
-1	0	union-not-allowed	//systems/club/money/ledger:ledger	lib/rt/ev/ev.h		{}
-1	0	union-not-allowed	//systems/club/money/ledger:lgfx	lib/rt/ev/ev.h		{}
-1	0	union-not-allowed	//systems/club/money/ledger:lgmodel	lib/rt/ev/ev.h		{}
-1	0	union-not-allowed	//systems/club/money/ledgertool:ledgertool	lib/rt/ev/ev.h		{}
-1	0	union-not-allowed	//systems/club/money/ledgertool:ltfx	lib/rt/ev/ev.h		{}
-1	0	union-not-allowed	//systems/club/money/moneytool:moneytool	lib/rt/ev/ev.h		{}
-1	0	union-not-allowed	//systems/club/money/sales:sales	lib/rt/ev/ev.h		{}
-1	0	union-not-allowed	//systems/club/notify/alerts:alerts	lib/rt/ev/ev.h		{}
-1	0	union-not-allowed	//systems/club/notify/alerts:nfx	lib/rt/ev/ev.h		{}
-1	0	union-not-allowed	//systems/club/notify/alerttool:alerttool	lib/rt/ev/ev.h		{}
-1	0	union-not-allowed	//systems/club/notify/alerttool:atfx	lib/rt/ev/ev.h		{}
-1	0	union-not-allowed	//systems/club/people/people:people	lib/rt/ev/ev.h		{}
-1	0	union-not-allowed	//systems/club/people/peopletool:peopletool	lib/rt/ev/ev.h		{}
-1	0	union-not-allowed	//systems/club/pos/catalog:catalog	lib/rt/ev/ev.h		{}
-1	0	union-not-allowed	//systems/club/pos/postool:postool	lib/rt/ev/ev.h		{}
-1	0	union-not-allowed	//systems/club/reservations/resv:resv	lib/rt/ev/ev.h		{}
-1	0	union-not-allowed	//systems/club/reservations/resv:rvfx	lib/rt/ev/ev.h		{}
-1	0	union-not-allowed	//systems/club/reservations/resvtool:resvtool	lib/rt/ev/ev.h		{}
-1	0	union-not-allowed	//systems/club/root/app:app	lib/rt/ev/ev.h		{}
-1	0	union-not-allowed	//systems/club/root/app:netfx	lib/rt/ev/ev.h		{}
 1	0	union-not-allowed	//systems/club/root/clubd:clubd	lib/io/httpsx/httpsx.h		{}
-1	0	union-not-allowed	//systems/club/root/clubd:clubd	lib/rt/ev/ev.h		{}
-1	0	union-not-allowed	//systems/club/root/clubd:lisfx	lib/rt/ev/ev.h		{}
-1	0	union-not-allowed	//systems/club/root/clubd:server	lib/rt/ev/ev.h		{}
-1	0	union-not-allowed	//systems/club/root/synctool:synctool	lib/rt/ev/ev.h		{}
-1	0	union-not-allowed	//systems/club/staff/contracts:cfx	lib/rt/ev/ev.h		{}
-1	0	union-not-allowed	//systems/club/staff/contracts:contracts	lib/rt/ev/ev.h		{}
-1	0	union-not-allowed	//systems/club/staff/labourtool:labourtool	lib/rt/ev/ev.h		{}
-1	0	union-not-allowed	//systems/club/staff/labourtool:ltfx	lib/rt/ev/ev.h		{}
-1	0	union-not-allowed	//systems/club/staff/shifts:shifts	lib/rt/ev/ev.h		{}
-1	0	union-not-allowed	//systems/club/staff/shifttool:shifttool	lib/rt/ev/ev.h		{}
-1	0	union-not-allowed	//systems/club/viva/vivasync:vivasync	lib/rt/ev/ev.h		{}
-1	0	union-not-allowed	//systems/club/viva/vivawire:vivawire	lib/rt/ev/ev.h		{}
 1	0	union-not-allowed	//systems/money/bank/wallet:model	systems/money/bank/wallet/tests/wallet_model_fold.c		{}
 1	0	union-not-allowed	//systems/money/books/monthend:model	systems/money/books/monthend/tests/monthend_fuzz.h		{}
 1	0	variadic-definition	//systems/money/money/view_cash_books:model	systems/money/money/view_cash_books/tests/view_cash_books_model.c	model_put	{"type":"unsigned_long ( char * , unsigned_long , char * , ... )"}
