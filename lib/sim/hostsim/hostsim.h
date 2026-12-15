@@ -208,6 +208,7 @@ int32_t hostsim_run_for(hostsim *sim, uint64_t millis);
 int32_t hostsim_quiesce(hostsim *sim);
 int32_t hostsim_settle(hostsim *sim);
 int32_t hostsim_settle_calm(hostsim *sim);
+int32_t hostsim_settle_until(hostsim *sim, uint64_t until_ms);
 int32_t hostsim_stop(hostsim *sim);
 void hostsim_crash(hostsim *sim);
 bool hostsim_running(const hostsim *sim);

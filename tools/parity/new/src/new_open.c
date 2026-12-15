@@ -55,8 +55,16 @@ parity_new_rc new_settle(parity_new_runner *runner) {
     return counted_settle(runner, hostsim_settle_calm(&runner->sim));
 }
 
+static uint64_t steady_until(const parity_new_runner *runner, uint64_t until) {
+    return until != 0 ? until : hostsim_now(&runner->sim) + HOSTSIM_QUIESCE_MOST_MS;
+}
+
+static parity_new_rc settle_by(parity_new_runner *runner, uint64_t until) {
+    return counted_settle(runner, hostsim_settle_until(&runner->sim, steady_until(runner, until)));
+}
+
 parity_new_rc new_settle_chasing(parity_new_runner *runner) {
-    return counted_settle(runner, hostsim_settle(&runner->sim));
+    return settle_by(runner, 0);
 }
 
 static bool declared(const parity_new_runner *runner) {
@@ -70,8 +78,8 @@ static bool declared(const parity_new_runner *runner) {
     return endpoints_complete(table, front);
 }
 
-static parity_new_rc rest_until_declared(parity_new_runner *runner) {
-    parity_new_rc result = new_settle_chasing(runner);
+static parity_new_rc rest_until_declared(parity_new_runner *runner, uint64_t until) {
+    parity_new_rc result = settle_by(runner, until);
     uint64_t began = hostsim_now(&runner->sim);
     int code = HOSTSIM_RUNNING;
     while (result == PARITY_NEW_OK && code == HOSTSIM_RUNNING && !declared(runner)) {
@@ -90,7 +98,7 @@ static void record_restart(parity_new_runner *runner) {
     runner->restart_count++;
 }
 
-static parity_new_rc boot(parity_new_runner *runner) {
+static parity_new_rc boot_by(parity_new_runner *runner, uint64_t until) {
     int code;
     runner->counts.starts++;
     record_restart(runner);
@@ -102,7 +110,11 @@ static parity_new_rc boot(parity_new_runner *runner) {
     if (code != HOSTSIM_RUNNING) {
         return PARITY_NEW_E_OPEN;
     }
-    return rest_until_declared(runner);
+    return rest_until_declared(runner, until);
+}
+
+static parity_new_rc boot(parity_new_runner *runner) {
+    return boot_by(runner, 0);
 }
 
 static void record_boot(parity_new_runner *runner, int64_t now) {
@@ -116,7 +128,7 @@ static parity_new_rc boot_ahead(parity_new_runner *runner, int64_t now) {
     int64_t target = now * PARITY_NEW_SECOND_MS;
     parity_new_rc result;
     hostsim_wall_set(&runner->sim, now - NEW_START_LEAD_S);
-    result = boot(runner);
+    result = boot_by(runner, hostsim_now(&runner->sim) + (uint64_t)NEW_START_LEAD_S * PARITY_NEW_SECOND_MS);
     if (result != PARITY_NEW_OK) return result;
     if (hostsim_wall_ms(&runner->sim) > target) return PARITY_NEW_E_SETTLE;
     record_boot(runner, now);
@@ -162,7 +174,7 @@ parity_new_rc new_restart(parity_new_runner *runner) {
 
 static parity_new_rc settle_before_stop(parity_new_runner *runner) {
     if (!hostsim_asked(&runner->sim)) return PARITY_NEW_OK;
-    return settled(hostsim_settle(&runner->sim));
+    return settled(hostsim_settle_until(&runner->sim, steady_until(runner, 0)));
 }
 
 parity_new_rc new_stop(parity_new_runner *runner) {

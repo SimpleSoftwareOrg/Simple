@@ -59,7 +59,8 @@ or no client slot was free), `E_FULL` (a request, a reply, the transcript or the
   a step later than the wall moves both clocks forward to it, a step at or before the wall (after a restart's rest)
   runs at the wall, where that rest ended. Under CU5 only `ticks`, a forward `at` and a start's or restart's rest move
   the wall: a forward `at` stalls the host to the step and settles calm there; a start's rest chases the wakes the start
-  asks (`hostsim_settle`). Only an explicit backward `at` sets the
+  asks (`hostsim_settle_until` the first step: a fresh start's owed seconds never pass the step, a restart's never pass
+  600 s from its rest; a steady backlog left owed there runs on in the case's own seconds, as on the old side). Only an explicit backward `at` sets the
   wall back. The runner records each step's case second and the second it ran at (`runner->settle`), and
   `parity_new_settles_text` writes them as one line, `settles <case> <case second>:<landed second> ...` (equal
   neighbours once), then one `boot:<case second>:<boot second>:<rest end>` word per fresh start that booted early
@@ -98,11 +99,11 @@ or no client slot was free), `E_FULL` (a request, a reply, the transcript or the
   (ruling CU5): it ends when the host is calm, before the clock reaches a wake the step left, so a call costs no
   simulated second and a `crash` step after a call lands after the call's change is durable and before its push
   leaves (CU2). A call still unanswered when the host is calm (a parked call waiting for a tick) settles on with
-  `hostsim_settle` until its answer. In dense mode every settle is the quiescence. The caller gives a blob store of `PARITY_NEW_BLOB_STORE_BYTES` with `parity_new_outside_blobs`; the blob place is then the push mark and `PARITY_NEW_FILE_ROOM` (`hostsim` `blobs`), since the 8 MiB default is below the push mark the blobs driver keeps free.
+  `hostsim_settle_until` 600 s on, until its answer. In dense mode every settle is the quiescence. The caller gives a blob store of `PARITY_NEW_BLOB_STORE_BYTES` with `parity_new_outside_blobs`; the blob place is then the push mark and `PARITY_NEW_FILE_ROOM` (`hostsim` `blobs`), since the 8 MiB default is below the push mark the blobs driver keeps free.
 - **End.** A case that ran to its end stops the host (`hostsim_stop`, the root's exit path), so the file is closed as a
-  process that ended would leave it. Under the asked clock the host first settles once more with `hostsim_settle` (ruling CU6): a
-  host that keeps running does the work already due before its state is read, bounded like a start's settle, and a case
-  that does not settle within that bound stops with `E_SETTLE`.
+  process that ended would leave it. Under the asked clock the host first settles once more with `hostsim_settle_until` 600 s on (ruling CU6):
+  a host that keeps running does the work already due before its state is read, bounded like a start's settle; a steady
+  backlog still owed at the bound is left owed, and a case whose host is not calm within it stops with `E_SETTLE`.
 
 ## Choices where the contract is silent
 

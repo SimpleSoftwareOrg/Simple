@@ -7,7 +7,7 @@
 #include "lib/sim/hostsim/tests/asked_steps.h"
 #include "lib/sim/hostsim/tests/wake.h"
 
-enum { ASKED_BINDING = 0, PERIOD_S = 5, OWED = 3, SECOND_MS = 1000 };
+enum { ASKED_BINDING = 0, PERIOD_S = 5, OWED = 3, SECOND_MS = 1000, BACKLOG = 700 };
 
 static const hostsim_probe probes[] = {{.module = &asked_module, .probe = &asked_probe}};
 
@@ -48,6 +48,26 @@ static void t_a_settle_runs_the_owed_work_a_second_a_link(ctest_t *test) {
     before = hostsim_now(&wake_sim);
     CHECK_EQ_I64(test, hostsim_settle(&wake_sim), HOSTSIM_RUNNING);
     CHECK_EQ_U64(test, hostsim_now(&wake_sim), before);
+}
+
+static void t_a_backlog_past_the_cap_is_not_quiet(ctest_t *test) {
+    CHECK(test, started(true, BACKLOG, 0, false));
+    CHECK_EQ_I64(test, hostsim_settle(&wake_sim), HOSTSIM_NOT_QUIET);
+    CHECK(test, asked_desk.acts < BACKLOG);
+}
+
+static void t_a_settle_until_leaves_a_steady_backlog_owed(ctest_t *test) {
+    uint64_t until;
+    CHECK(test, started(true, BACKLOG, 0, false));
+    until = hostsim_now(&wake_sim) + HOSTSIM_QUIESCE_MOST_MS;
+    CHECK_EQ_I64(test, hostsim_settle_until(&wake_sim, until), HOSTSIM_RUNNING);
+    CHECK(test, hostsim_now(&wake_sim) < until);
+    CHECK(test, asked_desk.acts > 0 && asked_desk.acts < BACKLOG);
+    CHECK(test, drvclock_due(&wake_sim.memory.clock, ASKED_BINDING) != 0);
+    CHECK_EQ_I64(test, hostsim_settle_until(&wake_sim, hostsim_now(&wake_sim) + HOSTSIM_QUIESCE_MOST_MS),
+                 HOSTSIM_RUNNING);
+    CHECK_EQ_U64(test, asked_desk.acts, BACKLOG);
+    CHECK_EQ_U64(test, drvclock_due(&wake_sim.memory.clock, ASKED_BINDING), 0);
 }
 
 static void t_a_settle_stops_short_of_a_wake_two_seconds_away(ctest_t *test) {
@@ -128,6 +148,8 @@ CTEST_SUITE("hostsim_asked",
             {"a_client_reset_is_a_fuzz_step", t_a_client_reset_is_a_fuzz_step},
             {"the_sim_clock_drives_the_clock_driver", t_the_sim_clock_drives_the_clock_driver},
             {"a_settle_runs_the_owed_work_a_second_a_link", t_a_settle_runs_the_owed_work_a_second_a_link},
+            {"a_backlog_past_the_cap_is_not_quiet", t_a_backlog_past_the_cap_is_not_quiet},
+            {"a_settle_until_leaves_a_steady_backlog_owed", t_a_settle_until_leaves_a_steady_backlog_owed},
             {"a_settle_stops_short_of_a_wake_two_seconds_away", t_a_settle_stops_short_of_a_wake_two_seconds_away},
             {"a_calm_settle_leaves_a_wake_one_second_away", t_a_calm_settle_leaves_a_wake_one_second_away},
             {"a_dense_settle_is_the_quiet_window", t_a_dense_settle_is_the_quiet_window},
