@@ -197,7 +197,7 @@ published event of the next hour comes within `ICASH_RUNNING_LEAD_S` (a data tim
 | `src/icash_sync_absent.c` | which records move the absent table (`icash_absent`) and when a receipt is gone from iCash (the void itself is in `_done.c`) |
 | `src/icash_sync_need.c`, `_wake.c`, `_lift.c` | the need, the wakes after each step, the wake-only handlers |
 | `tests/icash_sync_bench*.c`, `.h` | the kit bench, records, Money and venue fixtures, the scene host |
-| `tests/icash_sync_*_test.c` | 18 test files, 224 tests (`icash_sync_gone_test.c`: the receipts gone from iCash) |
+| `tests/icash_sync_*_test.c` | 19 test files, 226 tests (`icash_sync_gone_test.c`: the receipts gone from iCash; `icash_sync_lift_test.c`: every linked input, stepped as a stored record, asks a wake in a second) |
 | `tests/icash_sync_fuzz*.c`, `.h` | `icash_sync_fuzz`: a raw state, up to 12 stored records with extreme fields (some tied to the state's call, operation, book or change) through every fold row, then one tick, done, listing or routed refusal to its handler, each fold and the outputs checked against independent models |
 
 The fuzz calls the handlers through a small host of its own (the view's three reads over an empty or a seeded world, an
