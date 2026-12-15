@@ -49,7 +49,8 @@ typedef struct d1_seen_rows {
     uint8_t overflow;
     uint8_t readers;
     uint8_t page_opens[D1_SEEN_FAMILIES];
-    uint8_t reserved[2];
+    uint8_t whole_table;
+    uint8_t reserved;
     d1_seen_row rows[D1_SEEN_CAP];
     uint32_t booking_count;
     uint32_t reserved_count;
@@ -94,6 +95,7 @@ uint32_t d1_seen_held_inside(const outside_venue_venue *venue, const d1_seen_spa
 bool d1_seen_same(const d1_seen_view *seen, const d1_seen_span *span, uint64_t digest);
 const d1_seen_booking *d1_seen_booking_find(const d1_seen_rows *seen, const uint8_t ident[D1_ID_BYTES]);
 bool d1_seen_booking_same(const d1_seen_view *seen, const d1_seen_resv *put);
+bool d1_seen_booking_held(const d1_seen_view *seen, const d1_seen_resv *put);
 bool d1_seen_lately(int64_t put_at_us, int64_t now_us);
 uint32_t d1_seen_copies(const d1_seen_view *seen, const d1_seen_span *span);
 

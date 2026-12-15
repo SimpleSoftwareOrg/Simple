@@ -19,6 +19,12 @@ The module is pure and changes state only in the folds of records (AE1).
 
 - Families: events (`D1_OP_EVENTS`), series (`D1_OP_SERIES`) and the hourly listing of all reservations
   (`D1_OP_RESV_ALL`). The stream of changed reservations, checks and pushes are never left out; their puts are noted.
+- **The read after a start.** The cursor of the changed stream is not kept, so the first pull after a start reads the
+  whole table (`D1_OP_RESV_CHANGED`, page 0, cursor 0; `whole_table` marks it until the next page 0). It counts as a
+  listing of all reservations: the same full listings every six hours, the same end. A row of it is left out only while
+  Venue holds it as put (`d1_seen_booking_held`); the hour of grace for a row put lately does not apply, so a refused
+  text is put at every start. What changed on the website while the service was stopped differs from the last put and is
+  put. A requested sync between two of its pages ends the mark: the rest is put and the next listing is full.
 - **A reservation** is left out only when the digest of its put (with its texts) and its cancel time equal the seen ones,
   the listing is not full, Outside's copy of Venue holds the same event, table, times, party, status, language and text
   marks, and Venue's last `reservations.set` of it, before or after the put, says the same with every text (`held`).
@@ -37,16 +43,18 @@ The module is pure and changes state only in the folds of records (AE1).
 - A start keeps every row, the times of the last full listings and the overflow flag: the table is the fold of the
   puts the file holds, so a restart with the same rows emits none of them.
 - **New readers.** A target that a new build newly routes the puts to starts at the end of the file, so it has to be
-  given every row once. The parser writes `D1_SEEN_READERS` into the result of each listing page
+  given every row once. The parser writes `D1_SEEN_READERS` into the result of each page of a listing
   (`d1_done_page.readers`); when it is not the number seen before, the next listing of each family is full, unless this
   page opened a full one. **Raise the number in the pull request that routes one of the puts to another system**:
-  `apps/club/app/tests/club_readers_test.c` pins the number and the systems together. An older build wrote 0.
+  `apps/club/app/tests/club_readers_test.c` pins the number and the systems together. An older build wrote 0. The read
+  after a start carries no number and comes before the first page that does, so a new reader gets the reservations at the
+  listing after it, at most an hour later.
 - A full listing: the first of its family after a `pull_again`, a requested sync (`sync.run_wanted` for the website), an
   overflow or a clock that went back, the first at least six hours (`D1_SEEN_FULL_EVERY_S`) after the last full one, and
   the first after a page of a full listing whose `outcall.result` was not OK. The fold of an `outcall.go` with page 0
   decides, by the record's time. A full listing counts as done, and its time is kept, only at its sweep-end gap (the gap
   reaching the highest id, which the last page of a listing emits once it is OK), or for reservations at the result of a
-  page with fewer than 25 rows; a listing cut by a start between pages has neither, so the next listing is full again. A listing that never reaches its sweep end (the page cap, rows
+  page with fewer than 25 rows (a first page with no row at all does not count); a listing cut by a start between pages has neither, so the next listing is full again. A listing that never reaches its sweep end (the page cap, rows
   out of order) leaves every later listing full: more puts, never fewer.
 - The gap folds mirror Venue's rule (`cal_gap.c`): a `drop_event_gap` or `drop_series_gap` drops at most 8 seen rows
   of its family inside it, lowest first, with the same bounds flags. The 8 is `CALENDAR_GAP_REMOVES_MAX` of the

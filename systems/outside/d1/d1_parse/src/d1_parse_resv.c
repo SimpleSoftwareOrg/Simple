@@ -56,13 +56,20 @@ static bool put_resv(d1_parse_walker *walker, const d1_seen_resv *put) {
     return d1_parse_issue(walker, D1_PARSE_PUT_CANCELLED, &cancelled, (core_str_t){NULL, 0});
 }
 
+static bool left_out(const d1_parse_walker *walker, const d1_seen_resv *put) {
+    const d1_seen_view *seen = &walker->slice.seen;
+    if (walker->operation == D1_OP_RESV_ALL) return d1_seen_booking_same(seen, put);
+    if (walker->operation != D1_OP_RESV_CHANGED || seen->rows == NULL || seen->rows->whole_table == 0) return false;
+    return d1_seen_booking_held(seen, put);
+}
+
 static bool issue_resv(d1_parse_walker *walker) {
     reservations_core core;
     d1_seen_resv put = {.core = &core, .cancelled_utc = cancelled_at(&walker->row)};
     bool issued;
     core_of(&walker->row, &core);
     put.texts = (ev_bytes){.bytes = walker->packed, .len = pack_texts(walker, &core)};
-    walker->slice.quiet = walker->operation == D1_OP_RESV_ALL && d1_seen_booking_same(&walker->slice.seen, &put);
+    walker->slice.quiet = left_out(walker, &put);
     issued = put_resv(walker, &put);
     walker->slice.quiet = false;
     return issued;
