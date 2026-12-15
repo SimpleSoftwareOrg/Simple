@@ -17,7 +17,7 @@ static void t_the_system_builds_strict(ctest_t *test) {
     CHECK(test, bench.plan.built);
     CHECK_EQ_U64(test, bench.report.finding, EVWIRE_OK);
     CHECK_EQ_U64(test, evplan_system_count(&bench.plan), OUTSIDE_BENCH_SYSTEMS);
-    CHECK_EQ_U64(test, evplan_instance_count(&bench.plan, OUTSIDE_BENCH_OUTSIDE), 22);
+    CHECK_EQ_U64(test, evplan_instance_count(&bench.plan, OUTSIDE_BENCH_OUTSIDE), 23);
 }
 
 static void t_the_system_builds_in_bench_mode(ctest_t *test) {

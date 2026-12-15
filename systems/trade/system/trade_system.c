@@ -8,11 +8,13 @@
 #include "systems/trade/mix/tally/tally.h"
 #include "systems/trade/mix/mix_sales/mix_sales.h"
 #include "systems/trade/mix/mix_status/mix_status.h"
+#include "systems/trade/mix/mix_sold/mix_sold.h"
 
 static mix_sales_state trade_mix_sales_state;
 static tally_state trade_tally_state;
 static declare_state trade_mix_declare_state;
 static call_state trade_mix_call_state;
+static mix_sold_state trade_mix_sold_state;
 
 static const declare_state trade_mix_declare_initial = {
     .table = {.tools = mix_rows, .tool_count = MIX_TOOLS},
@@ -25,6 +27,7 @@ static const ev_instance trade_mix_instances[TRADE_MIX_INSTANCES] = {
     {.module = &declare_module, .state = &trade_mix_declare_state, .initial = &trade_mix_declare_initial,
      .state_bytes = sizeof trade_mix_declare_state},
     {.module = &call_5_module, .state = &trade_mix_call_state, .state_bytes = sizeof trade_mix_call_state},
+    {.module = &mix_sold_module, .state = &trade_mix_sold_state, .state_bytes = sizeof trade_mix_sold_state},
 };
 
 static const ev_subsystem trade_subsystems[] = {

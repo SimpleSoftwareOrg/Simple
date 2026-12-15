@@ -33,4 +33,9 @@ range field row_kind 1 5
 range field row 0 191
 range field wire_bytes 0 32768
 5 clock.wake 126082e466c2ca5e92926095df476974ca91dfa885ae225492a808ba66ffb803
-head 6 0828c4d6f97a23f2338d5f76f8843bf3d20f95551423a6a8d1d4214ab48a875d
+6 mix.night_sold 6b7702c8557b500560322089064293cf36c376d16dd86811576dfac3bffb4efc
+range field night 10957 47481
+range field count 0 256
+range field final 0 1
+range record pos_id 1 4294967295
+head 7 63323a2e933552abfc4c7a14793d34f92b70b80418b5da506d38c84fbd944c21

@@ -196,6 +196,7 @@ static const club_wanted wanted_routes[CLUB_ROUTES] = {
     {CLUB_MONEY, INVOICES_CORRECTED, CLUB_TRADE, TRADE_FOREIGN_INVOICES_CORRECTED, &invoices_corrected_entry},
     {CLUB_TRADE, MIX_CALL_REPLY, CLUB_FRONT, MCP_CALL_REPLY, &call_reply_entry},
     {CLUB_TRADE, MIX_DECLARE_ROW, CLUB_FRONT, MCP_DECLARE_ROW, &declare_row_entry},
+    {CLUB_OUTSIDE, OUTSIDE_FOREIGN_MIX_PUT_RECEIPT_LINES, CLUB_TRADE, MIX_PUT_RECEIPT_LINES, &mix_put_receipt_lines_entry},
 };
 
 static const evwire_finding removed_finding[CLUB_ROUTES] = {
@@ -218,12 +219,13 @@ static const evwire_finding removed_finding[CLUB_ROUTES] = {
     FINE, LINK, LINK, LINK, LINK, LINK, LINK, LINK,
     LINK, LINK, LINK, LINK, LINK, LINK, LINK, LINK,
     LINK, LINK, LINK, LINK, LINK, LINK, HEARD, FINE,
+    LINK,
 };
 
 static const uint16_t pair_routes[CLUB_SYSTEMS][CLUB_SYSTEMS] = {
     {0, 14, 13, 18, 7},
     {2, 0, 21, 11, 4},
-    {13, 19, 0, 4, 6},
+    {13, 19, 0, 4, 7},
     {5, 4, 5, 0, 4},
     {0, 0, 0, 2, 0},
 };

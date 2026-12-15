@@ -15,9 +15,10 @@ enum {
     MONEY_BENCH_MONEY = 1,
     MONEY_BENCH_OUTSIDE = 2,
     MONEY_BENCH_FRONT = 3,
+    MONEY_BENCH_TRADE = 4,
     MONEY_BENCH_ROUTES = 71,
-    MONEY_BENCH_STANDINS = 8,
-    MONEY_BENCH_SYSTEMS = 4
+    MONEY_BENCH_STANDINS = 9,
+    MONEY_BENCH_SYSTEMS = 5
 };
 
 typedef struct money_bench_standin {
@@ -35,6 +36,7 @@ typedef struct money_bench {
     ev_system venue;
     ev_system outside;
     ev_system front;
+    ev_system trade;
     const ev_system *systems[MONEY_BENCH_SYSTEMS];
     ev_application application;
     evplan plan;

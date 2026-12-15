@@ -119,12 +119,14 @@ room, so no doubling). The inbox holds the largest input record (24 bytes, a tic
 
 ## Tests
 
-`tests/money_bench.c` builds the application `bench` of four systems in the order of the club application (Venue 1, Money 2,
-Outside 3, Front 4): the real `money_system` and three stand-ins made from the route table `tests/money_routes.c`. A stand-in
-system has one source module per subsystem (catalog of the real owner; Venue's `calendar`, `people`, `reservations`, `staff`,
-Outside's `icash`, `d1`, Front's `mcp`, `notify`), which emits every kind routed out of its system at `rt.started` and handles every
-kind routed into it, so that strict wiring finds every route fed and read; the stand-in systems carry the real `venue_foreign` and
-`outside_foreign` catalogs, because strict wiring wants each foreign entry owned by another system.
+`tests/money_bench.c` builds the application `bench` of five systems in the order of the club application (Venue 1, Money 2,
+Outside 3, Front 4, Trade 5): the real `money_system` and four stand-ins made from the route table `tests/money_routes.c`. A
+stand-in system has one source module per subsystem (catalog of the real owner; Venue's `calendar`, `people`, `reservations`,
+`staff`, Outside's `icash`, `d1`, Front's `mcp`, `notify`, Trade's `mix`), which emits every kind routed out of its system at
+`rt.started` and handles every kind routed into it, so that strict wiring finds every route fed and read; the stand-in systems
+carry the real `venue_foreign` and `outside_foreign` catalogs, because strict wiring wants each foreign entry owned by another
+system. Trade's stand-in has no route with Money; it owns `trade.mix`, whose `mix.put_receipt_lines` is in `outside_foreign`
+since F513.
 
 | Test file | Proves |
 |---|---|

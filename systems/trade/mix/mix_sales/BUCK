@@ -22,6 +22,7 @@ c_library(
     headers = ["tests/mix_sales_kit.h"],
     deps = ["//lib/fmt/eutime:eutime"],
     exported_deps = [":mix_sales"],
+    visibility = ["//systems/trade/mix/..."],
 )
 
 c_test(

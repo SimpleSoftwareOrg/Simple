@@ -107,7 +107,7 @@ T605f found), `cross-system-without-link` or `event-without-subscriber` for ever
 
 ## The plan
 
-`evplan_need`: 540 kinds, 1052 references, 131 instances (`CLUB_PLAN_KINDS`, `_REFS`, `_INSTANCES`). The measured step bounds of the
+`evplan_need`: 542 kinds, 1065 references, 133 instances (`CLUB_PLAN_KINDS`, `_REFS`, `_INSTANCES`). The measured step bounds of the
 strict plan: Venue 2,333,016, Money 3,882,496, Outside 697,016, Front 2,048,840, each below its budget with a refusal and above half
 of it (Venue and Money 4,194,304, Outside 1,048,576, Front 2,097,152; rulings AU2, AY1).
 
@@ -146,6 +146,9 @@ derived by hand). 4.8's figures are predictions with Money at 8,388,608 and Outs
 F512 added Trade (system 5, `step_bytes` 524,288, bound 263,032) and its envelope bind on Front, whose bound went to
 2,114,392 and `step_bytes` to 4,194,304: `F` +2,629,672, `D` +11,010,048 (Front's five inputs at the larger step, Trade's
 one), memory +73,728.
+
+F513 added the route Outside → Trade for `mix.put_receipt_lines` and the `mix.sold` module: Trade's bound went to 267,240
+(the `mix.night_sold` emission, at most 4,104 bytes, on its clock tick). The marks and memory did not move.
 
 `D` is `evhost_drain_bytes(&club_host)`: Front's `http.closed` may wait (P703, ruling BS2), so Front counts one input more than its 4.
 `P` passes `hostsim`'s default data area (`HOSTSIM_DATA_BYTES`, 48 MiB), so every test here and in `apps/club/clubd` that starts

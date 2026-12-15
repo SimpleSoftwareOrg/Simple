@@ -5,6 +5,8 @@ The catalog of the `mix` subsystem of `trade` (system 5, slot 1; feature plan R-
 | Index | Entry | Border | Use |
 |---|---|---|---|
 | 0 | `mix.put_receipt_lines` | external | the lines of one iCash receipt, emitted by Outside's `icash.parse_lines` (F513) from a stored `get-operation` answer read with `icash_lines` |
+| 1 to 5 | `clock.tick`, `call.asked`, `call.reply`, `declare.row`, `clock.wake` | external | the libraries' entries |
+| 6 | `mix.night_sold` | external | one night's sales per product, emitted by `mix.sold` (F513); `recipes` folds it (F522) |
 
 ## `mix.put_receipt_lines`
 
@@ -27,6 +29,12 @@ Fixed part, 32 bytes (`mix_put_receipt_lines`):
 Tail: `line_count` records of 36 bytes (`mix_receipt_line`): `inventory` char[20] (NUL-padded), `quantity_milli` i32
 ±1,000,000, `unit_cents` i32 ±100,000,000, `line_cents` i32 ±1,000,000,000, `line_status` u8 1..5, `line_flags` u8 0..1 (bit 0: a tip line, by the venue's tip inventory numbers), `reserved` u8[2].
 The bounds are `icash_lines`'s.
+
+## `mix.night_sold`
+
+Fixed part, 8 bytes (`mix_night_sold`): `night` i32 10,957..47,481, `count` u16 0..256 (the tail count), `final` u8 0..1,
+`reserved` u8. Tail: `count` records of 16 bytes (`mix_sold_product`): `pos_id` u32 1..4,294,967,295, `quantity_milli` i32,
+`cents` i64. The plan's order of the fixed fields (`final` before `count`) is changed so that `count` is aligned.
 
 ## Rulings (lead, 2026-12-14)
 

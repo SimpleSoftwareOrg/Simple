@@ -8,6 +8,7 @@
 #include "systems/money/bank/catalog/bank_catalog.h"
 #include "systems/money/money/catalog/money_catalog.h"
 #include "systems/money/pos/catalog/pos_catalog.h"
+#include "systems/trade/mix/catalog/mix_catalog.h"
 #include "systems/venue/calendar/catalog/calendar_catalog.h"
 #include "systems/venue/reservations/catalog/reservations_catalog.h"
 
@@ -85,7 +86,8 @@ enum {
     OUTSIDE_FOREIGN_NOTIFY_REJECTED = OUTSIDE_FOREIGN_SCOPE * EV_SCOPE_KINDS + 69,
     OUTSIDE_FOREIGN_POS_ITEM_SET = OUTSIDE_FOREIGN_SCOPE * EV_SCOPE_KINDS + 70,
     OUTSIDE_FOREIGN_POS_ITEM_GONE = OUTSIDE_FOREIGN_SCOPE * EV_SCOPE_KINDS + 71,
-    OUTSIDE_FOREIGN_POS_ITEM_DROPPED = OUTSIDE_FOREIGN_SCOPE * EV_SCOPE_KINDS + 72
+    OUTSIDE_FOREIGN_POS_ITEM_DROPPED = OUTSIDE_FOREIGN_SCOPE * EV_SCOPE_KINDS + 72,
+    OUTSIDE_FOREIGN_MIX_PUT_RECEIPT_LINES = OUTSIDE_FOREIGN_SCOPE * EV_SCOPE_KINDS + 73
 };
 
 extern const ev_catalog outside_foreign;

@@ -49,8 +49,33 @@ const ev_entry mix_put_receipt_lines_entry = {
     .tail_record_bytes = sizeof(mix_receipt_line), .tail_fields = mix_receipt_line_fields,
     .tail_field_count = sizeof mix_receipt_line_fields / sizeof mix_receipt_line_fields[0]};
 
-static const ev_entry *const mix_entries[] = {
-    &mix_put_receipt_lines_entry, &clock_tick_entry, &call_asked_entry, &call_reply_entry, &declare_row_entry, &clock_wake_entry};
+static const ev_field mix_night_sold_fields[] = {
+    {.name = "night", .scalar = EV_I32, .offset = offsetof(mix_night_sold, night), .count = 1,
+     .bounded = true, .low = MIX_NIGHT_MIN, .high = MIX_NIGHT_MAX},
+    {.name = "count", .scalar = EV_U16, .role = EV_TAIL_COUNT, .offset = offsetof(mix_night_sold, count), .count = 1,
+     .bounded = true, .low = 0, .high = MIX_SOLD_MAX},
+    {.name = "final", .scalar = EV_U8, .offset = offsetof(mix_night_sold, final), .count = 1, .bounded = true, .low = 0, .high = 1},
+    {.name = "reserved", .scalar = EV_U8, .role = EV_RESERVED, .offset = offsetof(mix_night_sold, reserved), .count = 1},
+};
+
+static const ev_field mix_sold_product_fields[] = {
+    {.name = "pos_id", .scalar = EV_U32, .offset = offsetof(mix_sold_product, pos_id), .count = 1,
+     .bounded = true, .low = 1, .high = UINT32_MAX},
+    {.name = "quantity_milli", .scalar = EV_I32, .offset = offsetof(mix_sold_product, quantity_milli), .count = 1},
+    {.name = "cents", .scalar = EV_I64, .offset = offsetof(mix_sold_product, cents), .count = 1},
+};
+
+const ev_entry mix_night_sold_entry = {
+    .name = "mix.night_sold", .border = EV_EXTERNAL, .use = EV_CONSUMED,
+    .fixed_bytes = sizeof(mix_night_sold),
+    .fields = mix_night_sold_fields,
+    .field_count = sizeof mix_night_sold_fields / sizeof mix_night_sold_fields[0],
+    .tail = EV_TAIL_RECORDS, .tail_max_bytes = MIX_SOLD_MAX * sizeof(mix_sold_product),
+    .tail_record_bytes = sizeof(mix_sold_product), .tail_fields = mix_sold_product_fields,
+    .tail_field_count = sizeof mix_sold_product_fields / sizeof mix_sold_product_fields[0]};
+
+static const ev_entry *const mix_entries[] = {&mix_put_receipt_lines_entry, &clock_tick_entry, &call_asked_entry, &call_reply_entry,
+                                              &declare_row_entry, &clock_wake_entry, &mix_night_sold_entry};
 
 static const ev_catalog *const mix_libraries[] = {&clock_library, &call_library, &declare_library};
 

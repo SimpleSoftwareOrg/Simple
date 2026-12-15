@@ -10,6 +10,7 @@
 #include "systems/outside/foreign/outside_foreign.h"
 #include "systems/outside/sync/catalog/sync_catalog.h"
 #include "systems/outside/system/tests/outside_bench.h"
+#include "systems/trade/mix/catalog/mix_catalog.h"
 #include "systems/venue/calendar/catalog/calendar_catalog.h"
 #include "systems/venue/reservations/catalog/reservations_catalog.h"
 
@@ -164,4 +165,6 @@ const ev_route outside_bench_routes[OUTSIDE_BENCH_ROUTES] = {
      .into = OUTSIDE_BENCH_FRONT, .into_kind = MCP_SIGNIN_FETCH_NOW, .entry = &signin_fetch_now_entry},
     {.from = OUTSIDE_BENCH_FRONT, .from_kind = MCP_SIGNIN_FETCH_STATUS,
      .into = OUTSIDE_BENCH_OUTSIDE, .into_kind = SYNC_SIGNIN_FETCH_STATUS, .entry = &signin_fetch_status_entry},
+    {.from = OUTSIDE_BENCH_OUTSIDE, .from_kind = OUTSIDE_FOREIGN_MIX_PUT_RECEIPT_LINES,
+     .into = OUTSIDE_BENCH_TRADE, .into_kind = MIX_PUT_RECEIPT_LINES, .entry = &mix_put_receipt_lines_entry},
 };

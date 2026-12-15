@@ -21,7 +21,7 @@ catalog outside 1 outside.icash 19
 catalog outside 2 outside.d1 16
 catalog outside 3 outside.viva 18
 catalog outside 4 outside.sync 9
-catalog outside 15 outside.foreign 73
+catalog outside 15 outside.foreign 74
 system 4 front
 catalog front 0 rt 2
 catalog front 1 front.mcp 50
@@ -29,7 +29,7 @@ catalog front 2 front.notify 8
 catalog front 15 front.foreign 4
 system 5 trade
 catalog trade 0 rt 2
-catalog trade 1 trade.mix 6
+catalog trade 1 trade.mix 7
 catalog trade 15 trade.foreign 21
 route front front.mcp 9 call.request_1 venue venue.foreign 0 call.request_1
 route front front.mcp 28 endpoints.verdict venue venue.foreign 1 endpoints.verdict
@@ -183,3 +183,4 @@ route money money.invoices 1 invoices.reading_set trade trade.foreign 19 invoice
 route money money.invoices 2 invoices.corrected trade trade.foreign 20 invoices.corrected
 route trade trade.mix 3 call.reply front front.mcp 26 call.reply
 route trade trade.mix 4 declare.row front front.mcp 27 declare.row
+route outside outside.foreign 73 mix.put_receipt_lines trade trade.mix 0 mix.put_receipt_lines
