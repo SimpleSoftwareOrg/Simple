@@ -4,7 +4,7 @@
 
 #include "lib/rt/rawfile/rawfile.h"
 
-enum { ALIGN_MASK = 7 };
+enum { ALIGN_MASK = 15 };
 
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size);
 

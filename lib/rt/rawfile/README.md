@@ -278,10 +278,10 @@ start, and `window_bytes` is then 0. `record.group` is `window_at`. Move a curso
 
 | File | Proves |
 |---|---|
-| `src/rawfile_crc.c`, `src/rawfile_crc_table.c` | `rawfile_crc32c` is slicing-by-8: eight bytes a step through `rawfile_load32` and eight 256-entry const tables (Castagnoli, reflected polynomial `0x82F63B78`), the tail byte by byte; the output is that of the byte-wise loop for every input |
+| `src/rawfile_crc.c`, `src/rawfile_crc_table.c` | `rawfile_crc32c` is slicing-by-16: sixteen bytes a step, four words through `rawfile_load32`, and sixteen 256-entry const tables (Castagnoli, reflected polynomial `0x82F63B78`; generated, ten entries a line to stay under 500 lines), the tail of up to fifteen bytes byte by byte; the output is that of the byte-wise loop, and of the slicing-by-8 it replaced, for every input; about 3.6 GB/s against 2.8 GB/s for slicing-by-8 on a 1 MB buffer at `-O2` |
 | `tests/rawfile_crc_test.c` | the CRC-32C vector `"123456789"` = `0xE3069283` and the four RFC 3720 vectors (32 zero bytes, 32 `0xFF` bytes, ascending, descending) |
-| `tests/rawfile_crc_slicing_test.c` | all eight tables regenerated from the polynomial and compared entry by entry; every length 0 to 64 at every start offset 0 to 7, constant-byte buffers, lengths up to 65,536 and every byte value at every position of two words, each against a bitwise reference kept in the test |
-| `tests/rawfile_crc_fuzz.c` | `rawfile_crc32c` of the input (from a start offset taken from its first byte) equals a bitwise reference; the function does not chain, so there is no split |
+| `tests/rawfile_crc_slicing_test.c` | all sixteen tables regenerated from the polynomial and compared entry by entry; every length 0 to 64 at every start offset 0 to 15, constant-byte buffers, lengths up to 70,000 and every byte value at every position of two steps (32 bytes), each against a bitwise reference kept in the test; a copy of the old slicing-by-8 kept in the test (checked against the bitwise reference) against `rawfile_crc32c` on fresh random buffers of every length 0 to 1,024 and of 300 random lengths up to 70,000 and 70,000 itself, each at every start offset 0 to 15 |
+| `tests/rawfile_crc_fuzz.c` | `rawfile_crc32c` of the input (from a start offset 0 to 15 taken from its first byte) equals a bitwise reference; the function does not chain, so there is no split |
 | `tests/rawfile_layout_test.c` | header, EVENT, RECEIVED, OPEN, IMPORT, COMMIT and the begun group byte by byte; `rawfile_event_bytes`; constants |
 | `tests/rawfile_put_test.c` | put, body and seal with their caps and refusals |
 | `tests/rawfile_parse_test.c` | every structural check of a record, the COMMIT's bytes 16 to 40 |
@@ -315,12 +315,14 @@ apps' group-size tests use it (P753).
 Every row of the table of section 8.9 is a test of the same name.
 
 The fuzz targets run repeatably with the built binary (`setarch -R <bin> -seed=1 -runs=200000 -reload=0
--rss_limit_mb=2048`). `tests/mutate.sh` (from the repository root) applies each mutant of `rawfile_resolve` named
-in format2.md 5.1 and checks that a directed test and that fuzz run both kill it. The CRC mutants (every step size,
-shift, mask, slice index, start and finish value and a digit of the tables) are killed by `rawfile_crc_test`,
-`rawfile_crc_slicing_test` and `rawfile_crc_fuzz` with the same command; two mutants that only widen the table
-(`RAWFILE_CRC_SLICES` or `RAWFILE_CRC_ENTRIES` plus one) change no output and are killed by the shape test alone, and
-`>=` to `>` in the loop condition is equivalent (the tail handles the last eight bytes to the same value).
+-rss_limit_mb=2048`). `tests/mutate.sh` (from the repository root) applies each mutant of `rawfile_resolve` named in
+format2.md 5.1 and checks that a directed test and that fuzz run both kill it. The CRC mutants (every other step size,
+the word size, shift, mask, slice index, start and finish value and a digit of the tables) are killed by
+`rawfile_crc_test`, `rawfile_crc_slicing_test` and `rawfile_crc_fuzz` with the same command; two mutants that only
+widen the table (`RAWFILE_CRC_SLICES` or `RAWFILE_CRC_ENTRIES` plus one) change no output and are killed by the shape
+test alone, and `>=` to `>` in the loop condition is equivalent (the tail handles the last sixteen bytes to the same
+value), and so is a step of 8 bytes (that is slicing-by-8 on the first eight tables, the same output, slower).
 
-The SSE4.2 `crc32` instruction is not used: it needs inline assembly or `__builtin_ia32_crc32di` with `-msse4.2` for the
-unit, which the build rules do not give, and the wasm build cannot use it.
+The SSE4.2 `crc32` instruction is not used: the gate's builtin policy forbids what it needs (`_mm_crc32_*`,
+`__builtin_ia32_crc32di`, `<cpuid.h>`, inline assembly and `__attribute__((target))`), and the wasm build could not
+use it anyway.
