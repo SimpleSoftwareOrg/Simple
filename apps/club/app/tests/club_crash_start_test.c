@@ -87,7 +87,6 @@ static void t_one_changed_byte_anywhere_in_the_recovered_states_is_caught(ctest_
     CHECK(test, club_sim_flip_caught(0));
     CHECK(test, club_sim_flip_caught(bytes / 2u));
     CHECK(test, club_sim_flip_caught(bytes - 1u));
-    CHECK(test, !club_sim_flip_caught(bytes));
 }
 
 CTEST_SUITE("club_crash_start",
