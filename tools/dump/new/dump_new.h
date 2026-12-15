@@ -26,7 +26,13 @@ typedef enum {
     DUMP_NEW_UNCLASSIFIED
 } dump_new_rc;
 
-typedef enum { DUMP_NEW_COMPARED = 1, DUMP_NEW_DERIVED, DUMP_NEW_STARTING_EMPTY, DUMP_NEW_NOT_COMPARED_YET } dump_new_class;
+typedef enum {
+    DUMP_NEW_COMPARED = 1,
+    DUMP_NEW_DERIVED,
+    DUMP_NEW_STARTING_EMPTY,
+    DUMP_NEW_NOT_COMPARED_YET,
+    DUMP_NEW_NEW_ONLY
+} dump_new_class;
 
 typedef struct dump_new_sink {
     void *context;
@@ -95,6 +101,8 @@ typedef struct dump_new_row {
     dump_new_class kind;
     const char *printed;
     const char *compared_by;
+    const char *system;
+    const char *checked_by;
 } dump_new_row;
 
 typedef bool (*dump_new_visit_fn)(void *context, const dump_new_selector *selector);

@@ -3,7 +3,7 @@ load("@gate//rules:c.bzl", "c_library", "c_test")
 c_library(
     name = "system",
     srcs = ["front_system.c"],
-    headers = ["front_system.h"],
+    headers = ["front_binds_house.h", "front_binds_trade.h", "front_system.h"],
     deps = [
         ":table",
         "//lib/mod/caller:caller",
@@ -89,6 +89,7 @@ c_library(
     srcs = ["tests/front_rig.c", "tests/front_standin.c"],
     headers = ["tests/front_rig.h", "tests/front_standin.h"],
     deps = [
+        ":golden",
         "//lib/mod/call:call",
         "//lib/mod/call/catalog:catalog",
         "//lib/mod/caller/catalog:catalog",
@@ -138,7 +139,9 @@ c_test(name = "front_initial_test", srcs = ["tests/front_initial_test.c"], deps 
 
 c_test(name = "front_own_test", srcs = ["tests/front_own_test.c"], deps = _DEPS + ["//lib/mod/declare:declare", "//lib/mod/endpoints:endpoints"])
 
-c_test(name = "front_plan_test", srcs = ["tests/front_plan_test.c"], deps = _DEPS)
+c_test(name = "front_plan_test", srcs = ["tests/front_plan_test.c"], deps = _DEPS + [":golden", "//lib/mod/declare:declare"])
+
+c_test(name = "front_trade_rows_test", srcs = ["tests/front_trade_rows_test.c"], deps = _DEPS + [":golden"])
 
 c_test(name = "front_declaring_test", srcs = ["tests/front_declaring_test.c"], deps = _DEPS + ["//lib/mod/declare:declare"])
 

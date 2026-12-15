@@ -82,7 +82,7 @@ static void check_trace(ctest_t *test, const tick_trace *trace) {
 
 static void t_every_clock_binding_ticks_once_a_second_from_a_whole_second(ctest_t *test) {
     CHECK(test, run_ten_seconds());
-    CHECK_EQ_U64(test, cadence_sim.memory.clock.config.binding_count, 15);
+    CHECK_EQ_U64(test, cadence_sim.memory.clock.config.binding_count, 16);
     CHECK_EQ_U64(test, cadence_sim.memory.clock.config.mode, DRVCLOCK_DENSE);
     for (uint16_t index = 0; index < cadence_sim.memory.clock.config.binding_count; index++) {
         check_trace(test, &seen.traces[index]);

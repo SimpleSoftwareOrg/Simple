@@ -1,0 +1,19 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "tally",
+    srcs = glob(["src/*.c"]),
+    headers = ["tally.h"] + glob(["src/*.h"]),
+    deps = [
+        "//lib/rt/evcontract:evcontract",
+        "//systems/trade/foreign:foreign",
+    ],
+    exported_deps = ["//lib/rt/evdecl:evdecl"],
+    visibility = ["PUBLIC"],
+)
+
+c_test(
+    name = "tally_test",
+    srcs = ["tests/tally_test.c"],
+    deps = [":tally", "//systems/trade/foreign:foreign"],
+)

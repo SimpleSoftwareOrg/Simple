@@ -9,7 +9,9 @@ statements (`else if` stays flat) and bare blocks, the body being depth 0; cyclo
 
 A file under both a checked and an exempt path of [limits] is placed by the longer path. A [[limits.allow]] entry
 raises one measure's limit for one function of one file to its `allowed` value; an entry that no checked function
-needs is `allow-stale`, and every run prints how many entries are in use.
+needs is `allow-stale`, and every run prints how many entries are in use. A header named in [limits] fragments holds
+only initializer rows that another file includes inside an array (the append-only extension points of F502); it is
+not parsed, and a listed path that is not a file of the tree is `fragment-without-file`.
 
 Exit 0: everything named in the summary line was checked and nothing was found.
 Exit 1: findings, one line each: `<finding> <file>:<line>: <detail>`.
@@ -69,10 +71,11 @@ Directive = collections.namedtuple("Directive", "line name words")
 Declarator = collections.namedtuple("Declarator", "name line params")
 Name = collections.namedtuple("Name", "text line role owner position")
 Function = collections.namedtuple("Function", "name line params body_lines statements nesting cyclomatic")
-Scope = collections.namedtuple("Scope", "checked exempt allows")
+Scope = collections.namedtuple("Scope", "checked exempt allows fragments", defaults=((),))
 Allow = collections.namedtuple("Allow", "file function measure allowed reason")
 ALLOW_KEYS = Allow._fields
 ALLOW_FILE = re.compile(r"[a-z0-9_]+(?:/[a-z0-9_]+)*\.[ch]")
+FRAGMENT = re.compile(r"[a-z0-9_]+(?:/[a-z0-9_]+)*\.h")
 Macro = collections.namedtuple("Macro", "decisions functions")
 
 
@@ -834,6 +837,15 @@ def path_list(table, key):
     return value
 
 
+def fragment_list(table):
+    value = table.get("fragments", [])
+    if not isinstance(value, list) or not all(isinstance(item, str) and FRAGMENT.fullmatch(item) for item in value):
+        raise InputError(f"{SCOPE_FILE}: [limits] fragments must be a list of headers of the form {FRAGMENT.pattern}")
+    if len(set(value)) != len(value):
+        raise InputError(f"{SCOPE_FILE}: [limits] fragments lists a header twice")
+    return value
+
+
 def allow_entry(value, measures):
     """One [[limits.allow]] entry: a function whose signature or shape an interface it does not own fixes."""
     if not isinstance(value, dict) or set(value) != set(ALLOW_KEYS):
@@ -871,10 +883,11 @@ def load_scope(root):
         table = tomllib.loads(text).get("limits")
     except tomllib.TOMLDecodeError as error:
         raise InputError(f"{SCOPE_FILE}: {error}") from error
-    if not isinstance(table, dict) or not {"checked", "exempt"} <= set(table) <= {"checked", "exempt", "allow"}:
+    keys = {"checked", "exempt", "allow", "fragments"}
+    if not isinstance(table, dict) or not {"checked", "exempt"} <= set(table) <= keys:
         raise InputError(f"{SCOPE_FILE}: needs a [limits] table with the lists 'checked' and 'exempt' and, at most, "
-                         f"[[limits.allow]] entries")
-    scope = Scope(path_list(table, "checked"), path_list(table, "exempt"), allow_entries(table))
+                         f"a list 'fragments' and [[limits.allow]] entries")
+    scope = Scope(path_list(table, "checked"), path_list(table, "exempt"), allow_entries(table), fragment_list(table))
     if not scope.checked:
         raise InputError(f"{SCOPE_FILE}: [limits] checked is empty, so nothing would be checked")
     both = sorted(set(scope.checked) & set(scope.exempt))
@@ -916,7 +929,13 @@ def run(root, base):
     scope = load_scope(root)
     context, old = Context(root, ctest_macros(root), Allows(scope.allows)), base_files(root, base)
     findings, counts = [], collections.Counter()
-    for path in tree_files(root):
+    files = tree_files(root)
+    findings += [Finding("fragment-without-file", SCOPE_FILE, f"[limits] fragments lists {path}, which is not a "
+                         f"C header of the tree") for path in scope.fragments if path not in files]
+    for path in files:
+        if path in scope.fragments:
+            counts["fragment"] += 1
+            continue
         place = place_of(path, scope)
         counts[place or ("unscoped" if path in old else "added")] += 1
         if place == "checked":
@@ -927,7 +946,8 @@ def run(root, base):
     findings += context.allows.stale()
     summary = (f"evlimits: {counts['checked']} files under checked paths ({context.tests} in tests/) with "
                f"{context.functions} function definitions checked; {counts['exempt']} files under exempt paths and "
-               f"{counts['unscoped']} unscoped files of base {base} not checked; {len(context.allows.used)} of "
+               f"{counts['unscoped']} unscoped files of base {base} not checked; {counts['fragment']} of "
+               f"{len(scope.fragments)} listed fragments not parsed; {len(context.allows.used)} of "
                f"{len(scope.allows)} allow entries in use; {len(findings)} findings")
     return findings, summary
 

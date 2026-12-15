@@ -1,0 +1,60 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "system",
+    srcs = ["trade_system.c"],
+    headers = ["trade_system.h"],
+    deps = [
+        "//lib/mod/call:call",
+        "//lib/mod/clock/catalog:catalog",
+        "//lib/mod/declare:declare",
+        "//systems/trade/foreign:foreign",
+        "//systems/trade/mix/catalog:catalog",
+        "//systems/trade/mix/tally:tally",
+        "//systems/trade/mix/mix_sales:mix_sales",
+        "//systems/trade/mix/mix_status:mix_status",
+    ],
+    exported_deps = ["//lib/rt/evdecl:evdecl"],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "bench",
+    srcs = ["tests/trade_bench.c", "tests/trade_routes.c"],
+    headers = ["tests/trade_bench.h"],
+    deps = [
+        "//lib/mod/call/catalog:catalog",
+        "//lib/mod/declare/catalog:catalog",
+        "//systems/front/mcp/catalog:catalog",
+        "//systems/front/notify/catalog:catalog",
+        "//systems/money/invoices/catalog:catalog",
+        "//systems/money/money/catalog:catalog",
+        "//systems/money/pos/catalog:catalog",
+        "//systems/trade/foreign:foreign",
+        "//systems/trade/mix/catalog:catalog",
+        "//systems/venue/calendar/catalog:catalog",
+        "//systems/venue/staff/catalog:catalog",
+    ],
+    exported_deps = [
+        ":system",
+        "//lib/rt/evplan:evplan",
+        "//lib/rt/evwire:evwire",
+    ],
+)
+
+c_test(
+    name = "trade_system_test",
+    srcs = ["tests/trade_system_test.c"],
+    deps = [
+        ":bench",
+        ":system",
+        "//lib/mod/call:call",
+        "//lib/mod/declare:declare",
+        "//lib/rt/evwire:evwire",
+        "//systems/trade/foreign:foreign",
+        "//systems/trade/mix/catalog:catalog",
+        "//systems/trade/mix/tally:tally",
+        "//systems/trade/mix/mix_sales:mix_sales",
+        "//systems/trade/mix/mix_status:mix_status",
+    ],
+)

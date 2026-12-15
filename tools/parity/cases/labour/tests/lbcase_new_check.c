@@ -37,16 +37,38 @@ static casecmp_verdict compare(core_str_t case_id, const lbcase_block *golden, c
     return verdict;
 }
 
+typedef struct object_scan {
+    size_t depth;
+    bool quoted;
+    bool escaped;
+} object_scan;
+
+static bool closes_object(object_scan *scan, char letter) {
+    if (scan->escaped) scan->escaped = false;
+    else if (scan->quoted && letter == '\\') scan->escaped = true;
+    else if (letter == '"') scan->quoted = !scan->quoted;
+    else if (!scan->quoted && letter == '{') scan->depth++;
+    else if (!scan->quoted && letter == '}' && scan->depth > 0) return --scan->depth == 0;
+    return false;
+}
+
+static size_t object_length(core_str_t text) {
+    object_scan scan = {0, false, false};
+    for (size_t index = 0; index < text.len; index++) {
+        if (closes_object(&scan, text.ptr[index])) return index + 1;
+    }
+    return CORE_NPOS;
+}
+
 static bool entry_of(core_str_t line, core_str_t *entry) {
     size_t begin = core_str_find(line, core_str_from_cstr("{\"name\":\"labour\",\"title\""));
     core_str_t rest;
-    size_t next;
-    if (begin == CORE_NPOS) {
-        return false;
-    }
-    rest = (core_str_t){line.ptr + begin + 1, line.len - begin - 1};
-    next = core_str_find(rest, core_str_from_cstr(",{\"name\":\""));
-    *entry = (core_str_t){line.ptr + begin, next == CORE_NPOS ? line.len - begin : next + 1};
+    size_t length;
+    if (begin == CORE_NPOS) return false;
+    rest = (core_str_t){line.ptr + begin, line.len - begin};
+    length = object_length(rest);
+    if (length == CORE_NPOS) return false;
+    *entry = (core_str_t){rest.ptr, length};
     return true;
 }
 

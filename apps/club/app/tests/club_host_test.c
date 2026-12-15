@@ -3,6 +3,7 @@
 #include <string.h>
 
 #include "apps/club/app/club_app.h"
+#include "apps/club/app/club_trade.h"
 #include "apps/club/app/tests/club_kit.h"
 #include "apps/demo/app/demo_app.h"
 #include "ctest/ctest.h"
@@ -20,7 +21,7 @@
 #include "systems/outside/system/outside_system.h"
 #include "systems/venue/system/venue_system.h"
 
-enum { MARK_F = 15810864, MARK_S = 20013400, MARK_D = 56623104, MARK_P = 76636504 };
+enum { MARK_F = 18440536, MARK_S = 22643072, MARK_D = 67633152, MARK_P = 90276224 };
 
 static uint64_t slack(void) {
     return 2u * (uint64_t)club_host.block_bytes;
@@ -163,11 +164,12 @@ static void t_every_tick_input_has_a_clock_binding(ctest_t *test) {
     for (uint16_t system = 0; system < club_application.system_count; system++) {
         CHECK_EQ_U64(test, inputs_of(system, &clock_tick_entry, false), 0);
     }
-    CHECK_EQ_U64(test, clocks, 15);
+    CHECK_EQ_U64(test, clocks, 16);
     CHECK_EQ_U64(test, inputs_of(CLUB_VENUE, &clock_tick_entry, true), 5);
     CHECK_EQ_U64(test, inputs_of(CLUB_MONEY, &clock_tick_entry, true), 5);
     CHECK_EQ_U64(test, inputs_of(CLUB_OUTSIDE, &clock_tick_entry, true), 4);
     CHECK_EQ_U64(test, inputs_of(CLUB_FRONT, &clock_tick_entry, true), 1);
+    CHECK_EQ_U64(test, inputs_of(CLUB_TRADE, &clock_tick_entry, true), 1);
 }
 
 static uint16_t clock_bindings_of(const ev_application *application, const root_binding *bindings, uint16_t count,
@@ -213,10 +215,10 @@ static void t_the_marks_are_computed_from_the_declared_budgets(ctest_t *test) {
 }
 
 static void t_the_marks_differ_from_the_predictions_as_the_readme_lists(ctest_t *test) {
-    CHECK_EQ_U64(test, 24199472u - MARK_F, 8388608);
-    CHECK_EQ_U64(test, 32596312u - MARK_S, 12582912);
-    CHECK_EQ_U64(test, 62914560u - MARK_D, 6291456);
-    CHECK_EQ_U64(test, 95510872u - MARK_P, 18874368);
+    CHECK_EQ_U64(test, 24199472u - MARK_F, 5758936);
+    CHECK_EQ_U64(test, 32596312u - MARK_S, 9953240);
+    CHECK_EQ_U64(test, MARK_D - 62914560u, 4718592);
+    CHECK_EQ_U64(test, 95510872u - MARK_P, 5234648);
 }
 
 static void t_the_group_is_the_largest_step_budget(ctest_t *test) {
@@ -260,7 +262,7 @@ static void t_the_template_memory_fits_a_replay(ctest_t *test) {
     config.window_bytes = club_host.window_bytes;
     CHECK(test, evreplay_memory_bytes(&config) > 0);
     CHECK(test, evreplay_memory_bytes(&config) <= club_host.memory.size);
-    CHECK_EQ_U64(test, club_host.memory.size, 8757328);
+    CHECK_EQ_U64(test, club_host.memory.size, 8831056);
 }
 
 static void t_only_fronts_close_may_wait(ctest_t *test) {

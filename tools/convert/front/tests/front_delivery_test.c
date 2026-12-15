@@ -6,10 +6,13 @@
 #include "ctest/ctest.h"
 #include "systems/money/foreign/money_foreign.h"
 #include "systems/outside/foreign/outside_foreign.h"
+#include "systems/trade/foreign/trade_foreign.h"
 #include "systems/venue/foreign/venue_foreign.h"
 #include "systems/venue/staff/labourwatch/labourwatch.h"
 #include "tools/convert/front/tests/front_build.h"
 #include "tools/convert/front/tests/front_kit.h"
+
+enum { TRADE_SYSTEM = 4 };
 
 static convert_report report;
 
@@ -19,10 +22,11 @@ static bool converted(ctest_t *test) {
 }
 
 static void check_routes_out(ctest_t *test) {
-    CHECK_EQ_U64(test, report.deliveries, 3);
+    CHECK_EQ_U64(test, report.deliveries, 4);
     CHECK_EQ_U64(test, convert_front_kit_count(RAWFILE_RECEIVED, CLUB_VENUE, VENUE_FOREIGN_NOTIFY_OPENED), 1);
     CHECK_EQ_U64(test, convert_front_kit_count(RAWFILE_RECEIVED, CLUB_MONEY, MONEY_FOREIGN_NOTIFY_OPENED), 1);
     CHECK_EQ_U64(test, convert_front_kit_count(RAWFILE_RECEIVED, CLUB_OUTSIDE, OUTSIDE_FOREIGN_NOTIFY_OPENED), 1);
+    CHECK_EQ_U64(test, convert_front_kit_count(RAWFILE_RECEIVED, TRADE_SYSTEM, TRADE_FOREIGN_NOTIFY_OPENED), 1);
 }
 
 static const labourwatch_raises *raises_of(ctest_t *test) {

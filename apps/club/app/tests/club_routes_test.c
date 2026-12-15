@@ -2,6 +2,7 @@
 #include <stdint.h>
 
 #include "apps/club/app/club_app.h"
+#include "apps/club/app/club_trade.h"
 #include "apps/club/app/tests/club_bench.h"
 #include "ctest/ctest.h"
 #include "lib/mod/call/catalog/call_catalog.h"
@@ -172,6 +173,29 @@ static const club_wanted wanted_routes[CLUB_ROUTES] = {
     {CLUB_OUTSIDE, SYNC_DECLARE_ROW, CLUB_FRONT, MCP_DECLARE_ROW, &declare_row_entry},
     {CLUB_OUTSIDE, SYNC_SIGNIN_FETCH_NOW, CLUB_FRONT, MCP_SIGNIN_FETCH_NOW, &signin_fetch_now_entry},
     {CLUB_FRONT, MCP_SIGNIN_FETCH_STATUS, CLUB_OUTSIDE, SYNC_SIGNIN_FETCH_STATUS, &signin_fetch_status_entry},
+    {CLUB_FRONT, MCP_CALL_REQUEST_5, CLUB_TRADE, TRADE_FOREIGN_CALL_REQUEST_5, &call_request_5_entry},
+    {CLUB_FRONT, MCP_ENDPOINTS_VERDICT, CLUB_TRADE, TRADE_FOREIGN_ENDPOINTS_VERDICT, &endpoints_verdict_entry},
+    {CLUB_MONEY, MONEY_SALES_RECEIPT_SET, CLUB_TRADE, TRADE_FOREIGN_MONEY_SALES_RECEIPT_SET, &money_sales_receipt_set_entry},
+    {CLUB_OUTSIDE, OUTSIDE_FOREIGN_POS_PUT_ITEM, CLUB_TRADE, TRADE_FOREIGN_POS_PUT_ITEM, &pos_put_item_entry},
+    {CLUB_OUTSIDE, OUTSIDE_FOREIGN_POS_PUT_ITEM_NAME, CLUB_TRADE, TRADE_FOREIGN_POS_PUT_ITEM_NAME, &pos_put_item_name_entry},
+    {CLUB_OUTSIDE, OUTSIDE_FOREIGN_POS_PUT_CATEGORY, CLUB_TRADE, TRADE_FOREIGN_POS_PUT_CATEGORY, &pos_put_category_entry},
+    {CLUB_OUTSIDE, OUTSIDE_FOREIGN_POS_PUT_CATEGORY_NAME, CLUB_TRADE, TRADE_FOREIGN_POS_PUT_CATEGORY_NAME, &pos_put_category_name_entry},
+    {CLUB_OUTSIDE, OUTSIDE_FOREIGN_POS_CATEGORIES_COMPLETE, CLUB_TRADE, TRADE_FOREIGN_POS_CATEGORIES_COMPLETE, &pos_categories_complete_entry},
+    {CLUB_OUTSIDE, OUTSIDE_FOREIGN_POS_PULL_COMPLETE, CLUB_TRADE, TRADE_FOREIGN_POS_PULL_COMPLETE, &pos_pull_complete_entry},
+    {CLUB_VENUE, STAFF_SHIFTS_ROW_SET, CLUB_TRADE, TRADE_FOREIGN_STAFF_SHIFTS_ROW_SET, &staff_shifts_row_set_entry},
+    {CLUB_VENUE, STAFF_SHIFTS_ROW_DROPPED, CLUB_TRADE, TRADE_FOREIGN_STAFF_SHIFTS_ROW_DROPPED, &staff_shifts_row_dropped_entry},
+    {CLUB_VENUE, STAFF_SHIFTS_EVENT_FROZEN, CLUB_TRADE, TRADE_FOREIGN_STAFF_SHIFTS_EVENT_FROZEN, &staff_shifts_event_frozen_entry},
+    {CLUB_VENUE, CALENDAR_EVENT_SET, CLUB_TRADE, TRADE_FOREIGN_CALENDAR_EVENT_SET, &calendar_event_set_entry},
+    {CLUB_VENUE, CALENDAR_EVENT_REMOVED, CLUB_TRADE, TRADE_FOREIGN_CALENDAR_EVENT_REMOVED, &calendar_event_removed_entry},
+    {CLUB_VENUE, CALENDAR_EVENT_SERIES_SET, CLUB_TRADE, TRADE_FOREIGN_CALENDAR_EVENT_SERIES_SET, &calendar_event_series_set_entry},
+    {CLUB_VENUE, CALENDAR_EVENT_NAMED, CLUB_TRADE, TRADE_FOREIGN_CALENDAR_EVENT_NAMED, &calendar_event_named_entry},
+    {CLUB_FRONT, NOTIFY_OPENED, CLUB_TRADE, TRADE_FOREIGN_NOTIFY_OPENED, &notify_opened_entry},
+    {CLUB_FRONT, NOTIFY_REJECTED, CLUB_TRADE, TRADE_FOREIGN_NOTIFY_REJECTED, &notify_rejected_entry},
+    {CLUB_MONEY, MONEY_SALES_NIGHT_FIGURES, CLUB_TRADE, TRADE_FOREIGN_MONEY_SALES_NIGHT_FIGURES, &money_sales_night_figures_entry},
+    {CLUB_MONEY, INVOICES_READING_SET, CLUB_TRADE, TRADE_FOREIGN_INVOICES_READING_SET, &invoices_reading_set_entry},
+    {CLUB_MONEY, INVOICES_CORRECTED, CLUB_TRADE, TRADE_FOREIGN_INVOICES_CORRECTED, &invoices_corrected_entry},
+    {CLUB_TRADE, MIX_CALL_REPLY, CLUB_FRONT, MCP_CALL_REPLY, &call_reply_entry},
+    {CLUB_TRADE, MIX_DECLARE_ROW, CLUB_FRONT, MCP_DECLARE_ROW, &declare_row_entry},
 };
 
 static const evwire_finding removed_finding[CLUB_ROUTES] = {
@@ -183,7 +207,7 @@ static const evwire_finding removed_finding[CLUB_ROUTES] = {
     LINK, LINK, LINK, LINK, LINK, LINK, LINK, LINK,
     LINK, LINK, LINK, LINK, LINK, LINK, LINK, LINK,
     LINK, LINK, LINK, LINK, LINK, LINK, LINK, LINK,
-    LINK, LINK, LINK, LINK, LINK, LINK, LINK, LINK,
+    FINE, FINE, LINK, FINE, FINE, FINE, FINE, LINK,
     LINK, LINK, LINK, LINK, LINK, LINK, LINK, LINK,
     LINK, LINK, LINK, HEARD, HEARD, HEARD, HEARD, HEARD,
     FINE, FINE, FINE, FINE, FINE, LINK, LINK, LINK,
@@ -191,14 +215,17 @@ static const evwire_finding removed_finding[CLUB_ROUTES] = {
     LINK, LINK, LINK, LINK, LINK, LINK, LINK, LINK,
     LINK, LINK, LINK, LINK, LINK, LINK, LINK, LINK,
     LINK, LINK, LINK, LINK, LINK, HEARD, FINE, HEARD,
-    FINE,
+    FINE, LINK, LINK, LINK, LINK, LINK, LINK, LINK,
+    LINK, LINK, LINK, LINK, LINK, LINK, LINK, LINK,
+    LINK, LINK, LINK, LINK, LINK, LINK, HEARD, FINE,
 };
 
 static const uint16_t pair_routes[CLUB_SYSTEMS][CLUB_SYSTEMS] = {
-    {0, 14, 13, 18},
-    {2, 0, 21, 11},
-    {13, 19, 0, 4},
-    {5, 4, 5, 0},
+    {0, 14, 13, 18, 7},
+    {2, 0, 21, 11, 4},
+    {13, 19, 0, 4, 6},
+    {5, 4, 5, 0, 4},
+    {0, 0, 0, 2, 0},
 };
 
 static void check_route(ctest_t *test, uint16_t index, const club_wanted *want) {
@@ -268,6 +295,7 @@ static void t_each_bound_serve_slot_reaches_its_system(ctest_t *test) {
     CHECK(test, request_routed(MCP_CALL_REQUEST_1, CLUB_VENUE, &call_request_1_entry));
     CHECK(test, request_routed(MCP_CALL_REQUEST_2, CLUB_MONEY, &call_request_2_entry));
     CHECK(test, request_routed(MCP_CALL_REQUEST_3, CLUB_OUTSIDE, &call_request_3_entry));
+    CHECK(test, request_routed(MCP_CALL_REQUEST_5, CLUB_TRADE, &call_request_5_entry));
     for (uint16_t into = 0; into < CLUB_SYSTEMS; into++) CHECK(test, !request_routed(MCP_CALL_REQUEST_4, into, &call_request_4_entry));
 }
 

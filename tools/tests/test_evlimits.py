@@ -17,6 +17,14 @@ TEST = "lib/mod/sample/tests/sample_case_test.c"
 SCOPES = "tools/evscopes.toml"
 CHECKED = 'checked = ["lib/rt/evcat", "lib/mod", "apps"]'
 EXEMPT = 'exempt = ["lib/rt/ev", "gate"]'
+FRAGMENT = "apps/demo/app/demo_rows_more.h"
+FRAGMENT_ROWS = ("#ifndef APPS_DEMO_APP_DEMO_ROWS_MORE_H\n#define APPS_DEMO_APP_DEMO_ROWS_MORE_H\n\n"
+                 "    {.name = \"more\", .order = 15},\n    &demo_system,\n\n#endif\n")
+
+
+def fragments(*paths):
+    """An edit that lists `paths` in [limits] fragments."""
+    return edit(SCOPES, EXEMPT, EXEMPT + "\nfragments = " + json.dumps(list(paths)))
 
 
 def case(name):
@@ -153,6 +161,10 @@ INPUT_ERRORS = [
     [allow(file=SOURCE, function="sample_scale", measure="parameter-count", allowed=5),
      allow(file=SOURCE, function="sample_scale", measure="parameter-count", allowed=6)],
     [edit(SCOPES, EXEMPT, EXEMPT + '\nallow = 1')],
+    [edit(SCOPES, EXEMPT, EXEMPT + '\nfragments = "apps/demo/app/demo_rows_more.h"')],
+    [fragments("apps/demo/app/demo_rows_more.c")],
+    [fragments("../apps/demo_rows_more.h")],
+    [fragments(FRAGMENT, FRAGMENT)],
     [("remove", "gate/ctest/ctest.h")],
     [("write", "gate/ctest/ctest.h", "#ifndef CTEST_H\n#define CTEST_H\n#endif\n")],
     [("write", SOURCE, "int sample_\u00e9t\u00e9(void);\n")],
@@ -183,8 +195,8 @@ class Findings(unittest.TestCase):
             code, output = run_main(evlimits.main, ["--root", built.root, "base"])
             self.assertEqual(code, evlock.EXIT_CLEAN, output)
             self.assertIn("evlimits: 5 files under checked paths (1 in tests/) with 4 function definitions checked; "
-                          "3 files under exempt paths and 1 unscoped files of base base not checked; 0 of 0 allow entries in "
-                          "use; 0 findings",
+                          "3 files under exempt paths and 1 unscoped files of base base not checked; 0 of 0 listed fragments "
+                          "not parsed; 0 of 0 allow entries in use; 0 findings",
                           output)
 
     def test_a_finding_names_the_function_its_measure_value_and_limit(self):
@@ -249,6 +261,35 @@ class Findings(unittest.TestCase):
         inner_exempt = edit(SCOPES, EXEMPT, 'exempt = ["lib/rt/ev", "gate", "lib/mod/sample/src"]')
         with limits_tree([inner_exempt, place("lib/mod/sample/src/sample_more.c", "comment_line.c")]) as built:
             self.assertEqual(check(built)[0], [])
+
+
+class Fragments(unittest.TestCase):
+
+    def test_a_listed_fragment_of_rows_is_not_parsed_and_passes(self):
+        with limits_tree([("write", FRAGMENT, FRAGMENT_ROWS), fragments(FRAGMENT)]) as built:
+            code, output = run_main(evlimits.main, ["--root", built.root, "base"])
+            self.assertEqual(code, evlock.EXIT_CLEAN, output)
+            self.assertIn("1 of 1 listed fragments not parsed", output)
+
+    def test_an_unlisted_header_of_rows_cannot_be_parsed(self):
+        with limits_tree([("write", FRAGMENT, FRAGMENT_ROWS)]) as built:
+            code, output = run_main(evlimits.main, ["--root", built.root, "base"])
+            self.assertEqual(code, evlock.EXIT_ERROR, output)
+            self.assertIn(f"evlimits: error: {FRAGMENT}:4: cannot parse", output)
+
+    def test_a_listed_fragment_that_is_not_in_the_tree_is_a_finding(self):
+        with limits_tree([fragments(FRAGMENT)]) as built:
+            findings, _ = check(built)
+            self.assertEqual(names(findings), {"fragment-without-file"}, findings)
+            self.assertEqual(run_main(evlimits.main, ["--root", built.root, "base"])[0], evlock.EXIT_FINDINGS)
+
+    def test_a_listed_fragment_beside_an_unlisted_one_still_fails_the_unlisted(self):
+        other = "apps/demo/app/demo_rows_other.h"
+        edits = [("write", FRAGMENT, FRAGMENT_ROWS), ("write", other, FRAGMENT_ROWS), fragments(FRAGMENT)]
+        with limits_tree(edits) as built:
+            code, output = run_main(evlimits.main, ["--root", built.root, "base"])
+            self.assertEqual(code, evlock.EXIT_ERROR, output)
+            self.assertIn(f"evlimits: error: {other}:4: cannot parse", output)
 
 
 class Allowed(unittest.TestCase):

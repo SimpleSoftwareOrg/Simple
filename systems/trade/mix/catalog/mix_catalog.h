@@ -1,0 +1,83 @@
+#ifndef SYSTEMS_TRADE_MIX_CATALOG_MIX_CATALOG_H
+#define SYSTEMS_TRADE_MIX_CATALOG_MIX_CATALOG_H
+
+#include <stddef.h>
+#include <stdint.h>
+
+#include "lib/mod/call/catalog/call_catalog.h"
+#include "lib/mod/clock/catalog/clock_catalog.h"
+#include "lib/mod/declare/catalog/declare_catalog.h"
+#include "lib/rt/evdecl/evdecl.h"
+#include "lib/view/declare/declare.h"
+
+enum {
+    MIX_SCOPE = 1,
+    MIX_PUT_RECEIPT_LINES = MIX_SCOPE * EV_SCOPE_KINDS + 0,
+    MIX_CLOCK_TICK = MIX_SCOPE * EV_SCOPE_KINDS + 1,
+    MIX_CALL_ASKED = MIX_SCOPE * EV_SCOPE_KINDS + 2,
+    MIX_CALL_REPLY = MIX_SCOPE * EV_SCOPE_KINDS + 3,
+    MIX_DECLARE_ROW = MIX_SCOPE * EV_SCOPE_KINDS + 4,
+    MIX_CLOCK_WAKE = MIX_SCOPE * EV_SCOPE_KINDS + 5
+};
+
+enum { MIX_ENTRY_COUNT = 6, MIX_LIBRARY_COUNT = 3, MIX_TOOLS = 1 };
+
+enum { MIX_TOOL_STATUS = 0, MIX_TOOL_COUNT = 1 };
+
+enum {
+    MIX_LINES_MAX = 64,
+    MIX_INVENTORY_BYTES = 20,
+    MIX_QUANTITY_MILLI_MAX = 1000000,
+    MIX_UNIT_CENTS_MAX = 100000000,
+    MIX_LINE_CENTS_MAX = 1000000000,
+    MIX_TOTAL_CENTS_MAX = 1000000000,
+    MIX_PARTS_MAX = 16,
+    MIX_NIGHT_MIN = 10957,
+    MIX_NIGHT_MAX = 47481
+};
+
+enum { MIX_REG_DOOR = 1, MIX_REG_BAR = 2, MIX_REG_OTHER = 3 };
+
+enum { MIX_STATUS_NORMAL = 1, MIX_STATUS_DELETED = 2, MIX_STATUS_POS_OPEN = 3, MIX_STATUS_TEMP = 4, MIX_STATUS_OTHER = 5 };
+
+enum { MIX_KIND_SALE = 1, MIX_KIND_REFUND = 2, MIX_KIND_OTHER = 3 };
+
+enum { MIX_FLAG_TOTAL_KNOWN = 1, MIX_FLAG_MORE = 2, MIX_FLAGS_ALL = 3 };
+
+enum { MIX_LINE_TIP = 1, MIX_LINE_FLAGS_ALL = 1 };
+
+typedef struct mix_put_receipt_lines {
+    uint32_t receipt;
+    int32_t night;
+    int64_t complete_utc;
+    int32_t total_cents;
+    uint8_t cash_register;
+    uint8_t status;
+    uint8_t kind;
+    uint8_t flags;
+    uint8_t part;
+    uint8_t parts;
+    uint8_t line_count;
+    uint8_t reserved[5];
+} mix_put_receipt_lines;
+
+typedef struct mix_receipt_line {
+    char inventory[MIX_INVENTORY_BYTES];
+    int32_t quantity_milli;
+    int32_t unit_cents;
+    int32_t line_cents;
+    uint8_t line_status;
+    uint8_t line_flags;
+    uint8_t reserved[2];
+} mix_receipt_line;
+
+_Static_assert(sizeof(mix_put_receipt_lines) == 32, "mix_put_receipt_lines is 32 bytes");
+_Static_assert(sizeof(mix_receipt_line) == 36, "mix_receipt_line is 36 bytes");
+
+extern const ev_entry mix_put_receipt_lines_entry;
+extern const ev_catalog mix_catalog;
+
+extern const declare_tool mix_rows[MIX_TOOLS];
+extern const declare_table mix_table;
+
+#endif

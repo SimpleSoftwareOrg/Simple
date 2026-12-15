@@ -19,7 +19,6 @@ typedef struct rig_part {
     uint8_t last;
 } rig_part;
 
-extern const ev_application rig_application;
 extern const declare_table rig_standin_table;
 extern const char rig_standin_text[];
 extern const char rig_call_body[];
@@ -27,6 +26,8 @@ extern const char rig_refuse_body[];
 extern const char rig_notify_body[];
 extern const char rig_mark_body[];
 
+const ev_system *rig_front(void);
+const ev_application *rig_app(void);
 bool rig_open(void);
 bool rig_open_as(const ev_application *application, bool declared);
 bool rig_reopen(const ev_application *application);

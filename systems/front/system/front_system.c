@@ -20,7 +20,7 @@
 #include "systems/front/shared/front_people/front_people.h"
 #include "systems/front/system/front_table.h"
 
-enum { FRONT_STEP_BYTES = 2097152, FRONT_INBOX_BYTES = 131072, FRONT_INBOX_INPUTS = 4 };
+enum { FRONT_STEP_BYTES = 4194304, FRONT_INBOX_BYTES = 131072, FRONT_INBOX_INPUTS = 4 };
 
 static mcpserve_state front_serve_state;
 static caller_state front_caller_state;
@@ -45,7 +45,10 @@ static const outcall_state front_outcall_initial = {.blobs = {.system = FRONT_SY
 static const ev_bind front_serve_binds[] = {{MCPSERVE_ENVELOPE_SLOT_FIRST, MCP_CALL_REQUEST_1},
                                             {MCPSERVE_ENVELOPE_SLOT_FIRST + 1, MCP_CALL_REQUEST_2},
                                             {MCPSERVE_ENVELOPE_SLOT_FIRST + 2, MCP_CALL_REQUEST_3},
-                                            {MCPSERVE_ENVELOPE_SLOT_FIRST + 3, MCP_CALL_REQUEST_4}};
+                                            {MCPSERVE_ENVELOPE_SLOT_FIRST + 3, MCP_CALL_REQUEST_4},
+#include "systems/front/system/front_binds_trade.h"
+#include "systems/front/system/front_binds_house.h"
+};
 
 static const ev_instance front_instances[FRONT_INSTANCES] = {
     {.module = &http_module},

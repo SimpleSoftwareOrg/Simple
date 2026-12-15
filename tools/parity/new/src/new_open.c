@@ -146,7 +146,7 @@ parity_new_rc new_start(parity_new_runner *runner, int64_t now) {
     return new_start_on(runner, &clubd_root_config, now);
 }
 
-parity_new_rc new_start_on(parity_new_runner *runner, const root_config *root, int64_t now) {
+static parity_new_rc open_sim(parity_new_runner *runner, const root_config *root) {
     hostsim_config config = {.root = root,
                              .data = runner->files,
                              .credentials = new_outside_credentials(runner),
@@ -154,10 +154,13 @@ parity_new_rc new_start_on(parity_new_runner *runner, const root_config *root, i
                              .serve_context = runner,
                              .blobs = new_outside_blobs(runner, root),
                              .data_place = runner->crash.place};
-    parity_new_rc result;
-    if (!hostsim_init(&runner->sim, &config)) {
-        return PARITY_NEW_E_OPEN;
-    }
+    if (!new_outside_blobs_fit(runner, root)) return PARITY_NEW_E_FULL;
+    return hostsim_init(&runner->sim, &config) ? PARITY_NEW_OK : PARITY_NEW_E_OPEN;
+}
+
+parity_new_rc new_start_on(parity_new_runner *runner, const root_config *root, int64_t now) {
+    parity_new_rc result = open_sim(runner, root);
+    if (result != PARITY_NEW_OK) return result;
     hostsim_wall_set(&runner->sim, now);
     runner->case_now = now;
     runner->answer_count = 0;

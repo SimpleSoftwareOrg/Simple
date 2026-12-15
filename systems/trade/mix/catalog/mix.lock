@@ -1,0 +1,36 @@
+lock 1 trade.mix 1
+0 mix.put_receipt_lines f3143d7f95ff5526a01754af6e098a002b49a30b04a87e11085aa867398a980d
+range field receipt 1 4294967295
+range field night 10957 47481
+range field total_cents -1000000000 1000000000
+range field cash_register 1 3
+range field status 1 5
+range field kind 1 3
+range field flags 0 3
+range field part 0 15
+range field parts 1 16
+range field line_count 0 64
+range record quantity_milli -1000000 1000000
+range record unit_cents -100000000 100000000
+range record line_cents -1000000000 1000000000
+range record line_status 1 5
+range record line_flags 0 1
+1 clock.tick 10114b5fba110f46a3959a4e70096c54f80fd9780913ebeb8b4cac8856aa7c75
+2 call.asked 9850136c1a5c4ea36bef23c3c071fef7293e6e1adedd85c57cb163f0c0b31018
+range field ticket.tool 0 159
+range field ticket.caller 1 3
+range field address.system 1 16
+range field address.slot 1 5
+range field args_bytes 0 65472
+3 call.reply 0347b3077ce31be7c80bf2b4209acb4d74ecf5f0d90389bfbc716cf622de170f
+range field is_error 0 1
+range field overflow 0 1
+range field bytes 0 65488
+4 declare.row 69c55a27836dbf97f4493c3b8f5c5803dd426261e398ac399169279a738b832b
+range field address.system 1 16
+range field address.slot 1 5
+range field row_kind 1 5
+range field row 0 191
+range field wire_bytes 0 32768
+5 clock.wake 126082e466c2ca5e92926095df476974ca91dfa885ae225492a808ba66ffb803
+head 6 0828c4d6f97a23f2338d5f76f8843bf3d20f95551423a6a8d1d4214ab48a875d

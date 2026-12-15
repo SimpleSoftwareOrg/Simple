@@ -1,0 +1,64 @@
+#include "systems/trade/mix/catalog/mix_catalog.h"
+
+static const ev_field mix_put_receipt_lines_fields[] = {
+    {.name = "receipt", .scalar = EV_U32, .offset = offsetof(mix_put_receipt_lines, receipt), .count = 1,
+     .bounded = true, .low = 1, .high = UINT32_MAX},
+    {.name = "night", .scalar = EV_I32, .offset = offsetof(mix_put_receipt_lines, night), .count = 1,
+     .bounded = true, .low = MIX_NIGHT_MIN, .high = MIX_NIGHT_MAX},
+    {.name = "complete_utc", .scalar = EV_I64, .offset = offsetof(mix_put_receipt_lines, complete_utc), .count = 1},
+    {.name = "total_cents", .scalar = EV_I32, .offset = offsetof(mix_put_receipt_lines, total_cents), .count = 1,
+     .bounded = true, .low = -MIX_TOTAL_CENTS_MAX, .high = MIX_TOTAL_CENTS_MAX},
+    {.name = "cash_register", .scalar = EV_U8, .offset = offsetof(mix_put_receipt_lines, cash_register), .count = 1,
+     .bounded = true, .low = MIX_REG_DOOR, .high = MIX_REG_OTHER},
+    {.name = "status", .scalar = EV_U8, .offset = offsetof(mix_put_receipt_lines, status), .count = 1,
+     .bounded = true, .low = MIX_STATUS_NORMAL, .high = MIX_STATUS_OTHER},
+    {.name = "kind", .scalar = EV_U8, .offset = offsetof(mix_put_receipt_lines, kind), .count = 1,
+     .bounded = true, .low = MIX_KIND_SALE, .high = MIX_KIND_OTHER},
+    {.name = "flags", .scalar = EV_U8, .offset = offsetof(mix_put_receipt_lines, flags), .count = 1,
+     .bounded = true, .low = 0, .high = MIX_FLAGS_ALL},
+    {.name = "part", .scalar = EV_U8, .offset = offsetof(mix_put_receipt_lines, part), .count = 1,
+     .bounded = true, .low = 0, .high = MIX_PARTS_MAX - 1},
+    {.name = "parts", .scalar = EV_U8, .offset = offsetof(mix_put_receipt_lines, parts), .count = 1,
+     .bounded = true, .low = 1, .high = MIX_PARTS_MAX},
+    {.name = "line_count", .scalar = EV_U8, .role = EV_TAIL_COUNT, .offset = offsetof(mix_put_receipt_lines, line_count),
+     .count = 1, .bounded = true, .low = 0, .high = MIX_LINES_MAX},
+    {.name = "reserved", .scalar = EV_U8, .role = EV_RESERVED, .offset = offsetof(mix_put_receipt_lines, reserved), .count = 5},
+};
+
+static const ev_field mix_receipt_line_fields[] = {
+    {.name = "inventory", .scalar = EV_CHAR, .offset = offsetof(mix_receipt_line, inventory), .count = MIX_INVENTORY_BYTES},
+    {.name = "quantity_milli", .scalar = EV_I32, .offset = offsetof(mix_receipt_line, quantity_milli), .count = 1,
+     .bounded = true, .low = -MIX_QUANTITY_MILLI_MAX, .high = MIX_QUANTITY_MILLI_MAX},
+    {.name = "unit_cents", .scalar = EV_I32, .offset = offsetof(mix_receipt_line, unit_cents), .count = 1,
+     .bounded = true, .low = -MIX_UNIT_CENTS_MAX, .high = MIX_UNIT_CENTS_MAX},
+    {.name = "line_cents", .scalar = EV_I32, .offset = offsetof(mix_receipt_line, line_cents), .count = 1,
+     .bounded = true, .low = -MIX_LINE_CENTS_MAX, .high = MIX_LINE_CENTS_MAX},
+    {.name = "line_status", .scalar = EV_U8, .offset = offsetof(mix_receipt_line, line_status), .count = 1,
+     .bounded = true, .low = MIX_STATUS_NORMAL, .high = MIX_STATUS_OTHER},
+    {.name = "line_flags", .scalar = EV_U8, .offset = offsetof(mix_receipt_line, line_flags), .count = 1,
+     .bounded = true, .low = 0, .high = MIX_LINE_FLAGS_ALL},
+    {.name = "reserved", .scalar = EV_U8, .role = EV_RESERVED, .offset = offsetof(mix_receipt_line, reserved), .count = 2},
+};
+
+const ev_entry mix_put_receipt_lines_entry = {
+    .name = "mix.put_receipt_lines", .border = EV_EXTERNAL, .use = EV_CONSUMED,
+    .fixed_bytes = sizeof(mix_put_receipt_lines),
+    .fields = mix_put_receipt_lines_fields,
+    .field_count = sizeof mix_put_receipt_lines_fields / sizeof mix_put_receipt_lines_fields[0],
+    .tail = EV_TAIL_RECORDS, .tail_max_bytes = MIX_LINES_MAX * sizeof(mix_receipt_line),
+    .tail_record_bytes = sizeof(mix_receipt_line), .tail_fields = mix_receipt_line_fields,
+    .tail_field_count = sizeof mix_receipt_line_fields / sizeof mix_receipt_line_fields[0]};
+
+static const ev_entry *const mix_entries[] = {
+    &mix_put_receipt_lines_entry, &clock_tick_entry, &call_asked_entry, &call_reply_entry, &declare_row_entry, &clock_wake_entry};
+
+static const ev_catalog *const mix_libraries[] = {&clock_library, &call_library, &declare_library};
+
+const ev_catalog mix_catalog = {
+    .name = "trade.mix",
+    .scope = MIX_SCOPE,
+    .entries = mix_entries,
+    .entry_count = sizeof mix_entries / sizeof mix_entries[0],
+    .libraries = mix_libraries,
+    .library_count = sizeof mix_libraries / sizeof mix_libraries[0],
+};

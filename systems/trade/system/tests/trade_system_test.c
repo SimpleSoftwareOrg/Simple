@@ -1,0 +1,95 @@
+#include <stdint.h>
+
+#include "ctest/ctest.h"
+#include "lib/mod/call/call.h"
+#include "lib/mod/declare/declare.h"
+#include "lib/rt/evwire/evwire.h"
+#include "systems/trade/foreign/trade_foreign.h"
+#include "systems/trade/mix/catalog/mix_catalog.h"
+#include "systems/trade/mix/tally/tally.h"
+#include "systems/trade/mix/mix_sales/mix_sales.h"
+#include "systems/trade/mix/mix_status/mix_status.h"
+#include "systems/trade/system/tests/trade_bench.h"
+#include "systems/trade/system/trade_system.h"
+
+static trade_bench bench;
+static evwire_report report;
+
+static void t_trade_declares_mix_with_its_five_instances(ctest_t *test) {
+    static const ev_module *const modules[TRADE_MIX_INSTANCES] = {&mix_sales_module, &tally_module, &mix_status_module,
+                                                                   &declare_module, &call_5_module};
+    CHECK_EQ_STR(test, trade_system.name, "trade");
+    CHECK_EQ_U64(test, trade_system.subsystem_count, 1);
+    CHECK_EQ_STR(test, trade_system.subsystems[0].name, "mix");
+    CHECK(test, trade_system.subsystems[0].catalog == &mix_catalog);
+    CHECK_EQ_U64(test, trade_system.subsystems[0].instance_count, 5);
+    for (uint16_t index = 0; index < TRADE_MIX_INSTANCES; index++) {
+        CHECK(test, trade_system.subsystems[0].instances[index].module == modules[index]);
+    }
+    CHECK_EQ_U64(test, TRADE_MIX_SLOT, 1);
+    CHECK_EQ_U64(test, TRADE_SYSTEM_NUMBER, 5);
+    CHECK(test, trade_system.foreign == &trade_foreign);
+}
+
+static void t_trade_takes_the_mix_tick_and_sends_its_wake(ctest_t *test) {
+    CHECK_EQ_U64(test, trade_system.input_count, 1);
+    CHECK_EQ_U64(test, trade_system.inputs[0].kind, MIX_CLOCK_TICK);
+    CHECK_EQ_U64(test, trade_system.outlet_count, 1);
+    CHECK_EQ_U64(test, trade_system.outlets[0].kind, MIX_CLOCK_WAKE);
+}
+
+static void t_trade_budgets_are_pinned(ctest_t *test) {
+    CHECK_EQ_U64(test, trade_system.step_bytes, 524288);
+    CHECK_EQ_U64(test, trade_system.inbox_bytes, 4096);
+    CHECK_EQ_U64(test, trade_system.inbox_inputs, 1);
+}
+
+static void t_trade_with_its_sources_passes_the_wiring_check(ctest_t *test) {
+    trade_bench_describe(&bench);
+    CHECK_EQ_U64(test, trade_bench_check(&bench, EVWIRE_BENCH, &report), EVWIRE_OK);
+    CHECK_EQ_U64(test, trade_bench_check(&bench, EVWIRE_STRICT, &report), EVWIRE_OK);
+    CHECK_EQ_U64(test, report.kind, EVWIRE_NONE);
+}
+
+static void t_trade_with_its_sources_plan_builds_in_both_modes(ctest_t *test) {
+    trade_bench_describe(&bench);
+    CHECK_EQ_U64(test, trade_bench_build(&bench, EVWIRE_BENCH, &report), EVPLAN_OK);
+    CHECK(test, bench.plan.built);
+    trade_bench_describe(&bench);
+    CHECK_EQ_U64(test, trade_bench_build(&bench, EVWIRE_STRICT, &report), EVPLAN_OK);
+    CHECK(test, bench.plan.built);
+}
+
+static ev_route kept[TRADE_BENCH_ROUTES];
+
+static void keep_all_but(uint16_t removed) {
+    uint16_t count = 0;
+    for (uint16_t index = 0; index < TRADE_BENCH_ROUTES; index++) {
+        if (index != removed) kept[count++] = trade_bench_routes[index];
+    }
+    bench.application.routes = kept;
+    bench.application.route_count = count;
+}
+
+static void t_each_route_but_declare_row_removed_fails_strict(ctest_t *test) {
+    uint16_t passed = TRADE_BENCH_ROUTES;
+    uint16_t count = 0;
+    for (uint16_t index = 0; index < TRADE_BENCH_ROUTES; index++) {
+        trade_bench_describe(&bench);
+        keep_all_but(index);
+        if (trade_bench_build(&bench, EVWIRE_STRICT, &report) == EVPLAN_OK) {
+            passed = index;
+            count++;
+        }
+    }
+    CHECK_EQ_U64(test, count, 1);
+    CHECK_EQ_U64(test, trade_bench_routes[passed].from_kind, MIX_DECLARE_ROW);
+}
+
+CTEST_SUITE("trade_system",
+            {"trade_declares_mix_with_its_five_instances", t_trade_declares_mix_with_its_five_instances},
+            {"trade_takes_the_mix_tick_and_sends_its_wake", t_trade_takes_the_mix_tick_and_sends_its_wake},
+            {"trade_budgets_are_pinned", t_trade_budgets_are_pinned},
+            {"trade_with_its_sources_passes_the_wiring_check", t_trade_with_its_sources_passes_the_wiring_check},
+            {"trade_with_its_sources_plan_builds_in_both_modes", t_trade_with_its_sources_plan_builds_in_both_modes},
+            {"each_route_but_declare_row_removed_fails_strict", t_each_route_but_declare_row_removed_fails_strict})

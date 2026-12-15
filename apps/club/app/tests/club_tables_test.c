@@ -3,6 +3,7 @@
 #include <string.h>
 
 #include "apps/club/app/club_app.h"
+#include "apps/club/app/club_trade.h"
 #include "apps/club/app/tests/club_kit.h"
 #include "ctest/ctest.h"
 #include "lib/mod/endpoints/endpoints.h"
@@ -45,6 +46,7 @@ static void t_every_tool_is_declared_once_and_run_by_one_action(ctest_t *test) {
     CHECK_EQ_U64(test, money_table.tool_count + pos_table.tool_count + bank_table.tool_count + invoices_table.tool_count +
                            books_table.tool_count, 57);
     CHECK_EQ_U64(test, sync_table.tool_count, 2);
+    CHECK_EQ_U64(test, mix_table.tool_count, 1);
     CHECK_EQ_U64(test, front_table.tool_count, 2);
     CHECK_EQ_U64(test, front_table.family_count, FRONT_FAMILIES);
     CHECK_EQ_U64(test, front_table.action_count, FRONT_ACTIONS);
@@ -62,15 +64,19 @@ static void t_the_table_list_is_every_declare_rows_table(ctest_t *test) {
 
 static const declare_table *const listed_tables[CLUB_TABLES] = {
     &calendar_table, &people_table, &reservations_tool_table, &staff_tool_table, &feedback_table, &money_table,
-    &pos_table,      &bank_table,   &invoices_table,          &books_table,      &sync_table,     &front_table};
+    &pos_table,      &bank_table,   &invoices_table,          &books_table,      &sync_table,     &front_table,
+    &mix_table};
 
 static void t_the_list_names_each_systems_tables_in_system_order(ctest_t *test) {
     for (uint16_t index = 0; index < CLUB_TABLES; index++) CHECK(test, club_tables[index] == listed_tables[index]);
 }
 
 static const uint16_t rows_system[CLUB_TABLES] = {CLUB_VENUE, CLUB_VENUE, CLUB_VENUE, CLUB_VENUE, CLUB_VENUE, CLUB_MONEY,
-                                                  CLUB_MONEY, CLUB_MONEY, CLUB_MONEY, CLUB_MONEY, CLUB_OUTSIDE, CLUB_FRONT};
-static const uint16_t rows_slot[CLUB_TABLES] = {1, 2, 3, 4, 5, 1, 2, 3, 4, 5, OUTSIDE_SYNC_SLOT, 1};
+                                                  CLUB_MONEY, CLUB_MONEY, CLUB_MONEY, CLUB_MONEY, CLUB_OUTSIDE, CLUB_FRONT,
+                                                  CLUB_TRADE};
+static const uint16_t rows_slot[CLUB_TABLES] = {1, 2, 3, 4, 5, 1, 2, 3, 4, 5, OUTSIDE_SYNC_SLOT, 1, TRADE_MIX_SLOT};
+
+enum { FRONT_ROWS_INDEX = 11 };
 
 static void t_the_declare_rows_name_their_systems_by_number(ctest_t *test) {
     club_rows rows[CLUB_TABLES + 2];
@@ -84,6 +90,7 @@ static void t_the_declare_rows_name_their_systems_by_number(ctest_t *test) {
     CHECK_EQ_U64(test, MONEY_SYSTEM_NUMBER, CLUB_MONEY + 1u);
     CHECK_EQ_U64(test, OUTSIDE_SYSTEM_NUMBER, CLUB_OUTSIDE + 1u);
     CHECK_EQ_U64(test, VENUE_SYSTEM_NUMBER, CLUB_VENUE + 1u);
+    CHECK_EQ_U64(test, TRADE_SYSTEM_NUMBER, CLUB_TRADE + 1u);
 }
 
 static const ev_instance *instance_of(const ev_system *system, const ev_module *module) {
@@ -105,7 +112,7 @@ static void t_fronts_three_addresses_name_system_4(ctest_t *test) {
     CHECK(test, endpoints != NULL && outcall != NULL);
     if (endpoints == NULL || outcall == NULL) return;
     CHECK_EQ_U64(test, ((const endpoints_state *)endpoints->initial)->own.system, 4);
-    CHECK_EQ_U64(test, rows[CLUB_TABLES - 1].state->progress.own.system, 4);
+    CHECK_EQ_U64(test, rows[FRONT_ROWS_INDEX].state->progress.own.system, 4);
     CHECK_EQ_U64(test, ((const outcall_state *)outcall->initial)->blobs.system, 4);
 }
 

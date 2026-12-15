@@ -1,0 +1,39 @@
+# mix.sales
+
+The fold module of Trade's `mix` subsystem (feature plan R-5, F513). It keeps the receipts with their lines, the menu that names
+them and a sum per night, in one selector, `mix.book`. It has no handlers and emits nothing.
+
+## Inputs
+
+| Kind | From | Fold |
+|---|---|---|
+| `mix.put_receipt_lines` | Outside's `icash.parse_lines` | takes the receipt's row (or the oldest one of the ring), takes back its earlier lines, writes the head and the lines |
+| `money.sales_receipt_set` | Money | the payment split, tip and Money's status on the same row; night, time, register and kind only while the row has no lines |
+| `pos.put_item` | Outside's iCash pulls | inventory number to item slot, `pos_id`, price, first category |
+| `pos.put_item_name` | the same | the item's name, by `pos_id` |
+| `pos.put_category_name` | the same | the category's name, by group |
+
+## `mix.book`
+
+| Part | Size | Content |
+|---|---|---|
+| `items` | 512 × 92 B | inventory number, name, `pos_id`, price, category group; a line with an unknown inventory number adds an item without `pos_id` |
+| `categories` | 32 × 60 B | group and name |
+| `rows` | ring of 16,384 × 48 B | one receipt: night, time, local hour, register, status, kind, total, cash, card, other, tip, Money's status, its line range |
+| `index` | 32,768 × 4 B | receipt number to row, open addressing; an evicted row leaves with backward-shift deletion |
+| `lines` | ring of 65,536 × 20 B | item slot, quantity, unit price, line total, hour, tip flag, category slot at fold time |
+| `nights` | ring of 1,024 × 552 B | receipts, unknown lines, door comps, tips, and quantity and cents per category plus the uncategorised |
+
+The whole state is 2,842,536 bytes. A duplicate receipt replaces the earlier one: its lines and its count leave the night first,
+unless those lines have already left the ring (`unsubtracted` counts that). A receipt evicted from `rows` keeps its night sums
+(`evicted` counts it). Only part 0 is kept; later parts, a short tail and receipt 0 count in `parts_dropped`. The hour is local
+(`eutime_offset_s` with base 7200).
+
+Deviations from the plan, for the lead to rule on: one selector instead of `mix.menu`, `mix.receipts`, `mix.lines` and `mix.nights`,
+because a fold sees only its own selector and lines need the menu's slot and the row's night; rows are 48 B and lines 20 B (the
+register, the category slot and Money's half needed room). `mix.night_sold` and its debounce come in the next step of F513.
+
+| File | Pins |
+|---|---|
+| `tests/mix_sales_fold_test.c` | one receipt end to end, a duplicate counted once, tips and door comps, Money before and after the lines, the menu and categories, dropped parts |
+| `tests/mix_sales_ring_test.c` | 21,384 receipts through the 16,384 rows with the index whole, the line ring and the take-back it can no longer do, a night 1,024 later, 512 items and 32 categories, the limits and state size by value |

@@ -1,0 +1,67 @@
+#include "systems/trade/mix/mix_sales/tests/mix_sales_kit.h"
+
+#include <string.h>
+
+#include "lib/fmt/eutime/eutime.h"
+
+static mix_sales_state kit_state;
+static unsigned char kit_payload[sizeof(mix_put_receipt_lines) + MIX_LINES_MAX * sizeof(mix_receipt_line)];
+
+mix_sales_book *kit_reset(void) {
+    memset(&kit_state, 0, sizeof kit_state);
+    return &kit_state.book;
+}
+
+void kit_fold(uint16_t kind, const void *payload, uint32_t bytes) {
+    const ev_selector *selector = &mix_sales_module.selectors[0];
+    ev_head head = {.len = bytes, .kind = kind, .seq = 1};
+    for (uint16_t index = 0; index < selector->fold_count; index++) {
+        if (selector->folds[index].kind == kind) selector->folds[index].fold(&kit_state, &head, payload);
+    }
+}
+
+int64_t kit_utc(int32_t night, int32_t hour) {
+    return eutime_night_start_utc(night, MIX_SALES_UTC_OFFSET_S) + ((int64_t)hour + 12) * 3600;
+}
+
+void kit_lines_raw(const mix_put_receipt_lines *head, uint32_t bytes) {
+    memcpy(kit_payload, head, sizeof *head);
+    kit_fold(MIX_PUT_RECEIPT_LINES, kit_payload, bytes);
+}
+
+void kit_lines(const mix_kit_receipt *receipt) {
+    mix_put_receipt_lines head = {.receipt = receipt->receipt, .night = receipt->night, .complete_utc = kit_utc(receipt->night, 2),
+                                  .cash_register = receipt->reg, .status = 1, .kind = 1, .parts = 1, .line_count = receipt->count};
+    for (uint8_t index = 0; index < receipt->count; index++) {
+        mix_receipt_line line = {.quantity_milli = receipt->lines[index].quantity_milli, .line_cents = receipt->lines[index].line_cents,
+                                 .line_status = 1, .line_flags = receipt->lines[index].flags};
+        strncpy(line.inventory, receipt->lines[index].inventory, sizeof line.inventory - 1);
+        memcpy(kit_payload + sizeof head + index * sizeof line, &line, sizeof line);
+    }
+    memcpy(kit_payload, &head, sizeof head);
+    kit_fold(MIX_PUT_RECEIPT_LINES, kit_payload, sizeof head + receipt->count * sizeof(mix_receipt_line));
+}
+
+void kit_money(uint32_t receipt, int32_t night, int32_t cash_cents, int32_t tip_cents) {
+    money_sales_receipt event = {.receipt = receipt, .night = night, .complete_utc = kit_utc(night, 3), .cash_cents = cash_cents,
+                                 .tip_cents = tip_cents, .reg = 2, .status = 1, .kind = 1};
+    kit_fold(TRADE_FOREIGN_MONEY_SALES_RECEIPT_SET, &event, sizeof event);
+}
+
+void kit_item(const char *inventory, uint32_t pos_id, uint32_t group) {
+    pos_put_item event = {.pos_id = pos_id, .price_cents = 450, .groups = {group}, .n_groups = group != 0 ? 1 : 0, .status = 1};
+    strncpy(event.inv, inventory, sizeof event.inv - 1);
+    kit_fold(TRADE_FOREIGN_POS_PUT_ITEM, &event, sizeof event);
+}
+
+void kit_item_name(uint32_t pos_id, const char *name) {
+    pos_put_name event = {.pos_id = pos_id};
+    strncpy(event.name, name, sizeof event.name - 1);
+    kit_fold(TRADE_FOREIGN_POS_PUT_ITEM_NAME, &event, sizeof event);
+}
+
+void kit_category(uint32_t group, const char *name) {
+    pos_group event = {.group = group};
+    strncpy(event.name, name, sizeof event.name - 1);
+    kit_fold(TRADE_FOREIGN_POS_PUT_CATEGORY_NAME, &event, sizeof event);
+}

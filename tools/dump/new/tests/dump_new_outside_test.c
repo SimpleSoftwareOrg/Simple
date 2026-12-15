@@ -19,7 +19,7 @@ enum {
 
 typedef struct outside_tally {
     size_t outside;
-    size_t by_class[DUMP_NEW_NOT_COMPARED_YET + 1];
+    size_t by_class[DUMP_NEW_NEW_ONLY + 1];
 } outside_tally;
 
 static char expected[LINE_BYTES];

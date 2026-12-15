@@ -56,7 +56,7 @@ The load average is written beside every timed figure into `<work>/load.txt`.
 - `tests/test_processes.py`: `test_old_and_new_run_as_two_processes` (two pids, both pinned to the core, old before
   new), old and new code never in one program, a failing program or a refused call stops the measurement.
 - `tests/test_eventfile.py`, `tests/test_cases.py`: calls, steps and COMMIT shares; the workloads.
-- C: `phase3_plan_test` (the pinned bounds and marks, fifteen tick bindings, a name for every kind),
+- C: `phase3_plan_test` (the pinned bounds and marks, sixteen tick bindings, a name for every kind),
   `phase3_replay_test` and `phase3_old_test` (on `tests/data/small.raw` and `small.dlog`, written by the two runners
   from `tests/data/small.case`), `phase3_new_program_test`, `phase3_old_program_test`. `small.raw` replays only on the
   application that wrote it (ruling BF2): after any change of `apps/club/app` or a system's subsystems it is written
@@ -70,6 +70,15 @@ The load average is written beside every timed figure into `<work>/load.txt`.
   the file) and then, as the same-twice check, the file's first 260,000 bytes in the same room: a cut inside a group, so
   the replay stops at the last whole commit, 516 records; both `SAME`, the same in release and san. The fold-only
   replay runs last: run first, it doubled the verifying replay after it (2.1 to 4.0 s in release).
+  With the Trade system (F512) it was written again: 423,560 bytes, 1,691 records (1,690 folded), and the 260,000-byte
+  prefix holds 578. Against the CW8 file, Venue's and Money's own events are byte-identical. Every system receives 3
+  more `endpoints.verdict` copies, because Front's declared rows now include Trade's, and Front's `declare.row` grows
+  from 118 to 120. Outside's outcall records differ only in seq references, moved by those inserted records. The
+  file it replaces is kept as `tests/data/small-prev.raw` (395,424 bytes, 1,451 records), the file of the previous
+  build. `the_file_of_the_previous_build_folds_same_and_refolds` (lead ruling, F512) reads it with the new build
+  exactly as production does on a deploy: fold-only `EVREPLAY_SAME` with every record, and a refold through
+  `evhost_open` that is `EVHOST_OK`. Each later rewrite moves the replaced `small.raw` to `small-prev.raw`, so this
+  cross-version check stays.
 
 Python tests: `TMPDIR=<directory under /data> python3 -I -B -m unittest discover -s tools/bench/phase3/tests`.
 

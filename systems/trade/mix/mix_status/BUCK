@@ -1,0 +1,31 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "mix_status",
+    srcs = glob(["src/*.c"]),
+    headers = ["mix_status.h"] + glob(["src/*.h"]),
+    deps = [
+        "//lib/mod/call/catalog:catalog",
+        "//lib/rt/evcontract:evcontract",
+        "//lib/view/rows:rows",
+        "//systems/trade/mix/catalog:catalog",
+        "//systems/trade/mix/mix_sales:mix_sales",
+    ],
+    exported_deps = ["//lib/rt/evdecl:evdecl"],
+    visibility = ["PUBLIC"],
+)
+
+c_test(
+    name = "mix_status_test",
+    srcs = ["tests/mix_status_test.c"],
+    deps = [
+        ":mix_status",
+        "//lib/base/core:core",
+        "//lib/mod/call/catalog:catalog",
+        "//lib/rt/evtest:evtest",
+        "//lib/view/rows:rows",
+        "//systems/trade/foreign:foreign",
+        "//systems/trade/mix/catalog:catalog",
+        "//systems/trade/mix/mix_sales:mix_sales",
+    ],
+)
