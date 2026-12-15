@@ -2,7 +2,7 @@
 
 The system-scope selector of Outside that holds what the status of the outside systems is made of: for each connector
 (iCash, the website database `d1`, Viva) and for the key fetch of Front, the open call, the last success, the last
-failure, the outcome of that failure and the count of skipped records (`plan/wave5/port.md` sections 2.1 and 2.2 row 27,
+failure, the outcome of that failure and the count of skipped records, and for iCash the receipts voided as gone (`plan/wave5/port.md` sections 2.1 and 2.2 row 27,
 4.5 and 4.7, decisions D20, D39, D14, ruling F and the T671c row of section 11.5; rulings T1, AE1, AE2). It is fold-only:
 no handler, no read, no slot, no scratch. It replaces the `status()` of the four old adapters (`icash_status`,
 `d1sync_status`, `viva_status`, `keysync_status`), which `synctool` read. `sync_ask` (T675a) and `sync_view` (T675b) read
@@ -12,13 +12,13 @@ here.
 | Part | Content |
 |---|---|
 | module name | `outside.status`; descriptor `outside_status_module`; C prefix `outside_status` (D50) |
-| selector | `outside.status` (`outside_status_status`, 160 bytes), the one member of `outside_status_state`: four `outside_status_adapter` of 40 bytes, in the old registry order `ICASH` 0, `ACCESS` 1, `D1` 2, `VIVA` 3 |
+| selector | `outside.status` (`outside_status_status`, 176 bytes), the one member of `outside_status_state`: four `outside_status_adapter` of 40 bytes, in the old registry order `ICASH` 0, `ACCESS` 1, `D1` 2, `VIVA` 3, then `gone` (`outside_status_gone`, 16 bytes: `last_s`, `count`) |
 | folds | the 8 entries below, in this order, each external in its catalog |
 | reads | none |
 
 | Entry | Kind | Effect |
 |---|---|---|
-| `rt.started` | `EV_KIND_STARTED` | every adapter is emptied except an open call and its start time (D14) |
+| `rt.started` | `EV_KIND_STARTED` | every adapter is emptied except an open call and its start time (D14); `gone` is kept |
 | `icash.started`, `d1.started`, `viva.started` | `ICASH_STARTED`, `D1_STARTED`, `VIVA_STARTED` | the call opens: `call` and `started_s` (the head time in whole seconds) |
 | `icash.ended`, `d1.ended`, `viva.ended` | `ICASH_ENDED`, `D1_ENDED`, `VIVA_ENDED` | for the open call only: it closes, and the record is judged (below) |
 | `signin.fetch_status` | `SYNC_SIGNIN_FETCH_STATUS` | phase 1 opens the fetch, phase 2 closes the open fetch and is judged: outcome 0 is a success, any other a failure; any other phase changes nothing |
@@ -34,6 +34,15 @@ An `ended` for a call that is not the open one (or when no call is open, or its 
 the head time of the `ended` in whole seconds (`time_us / 1,000,000`); when that time is unknown (`INT64_MIN`) it is the
 start time of the call, as the old folds took `started_utc`; an unknown start time is 0, which the view prints as
 "never" (old: time 0 is never). No record holds a time: the head carries it (4.7).
+
+## Receipts voided as gone from iCash
+
+`icash.sync` voids an open receipt that iCash no longer knows (its README, "Receipts gone from iCash") and ends that
+`RECEIPT` call `OK` with `done.status` `VOID` and `done.skipped` above 0, a pair no other answer has (a receipt read as
+void has `skipped` 0). An `icash.ended` of the open iCash call with operation `RECEIPT`, outcome `OK` and that pair adds
+one to `gone.count` (saturating) and sets `gone.last_s` to its time (the head time in whole seconds, or the start time of
+the call when unknown); it is then judged as any other `ended`, so its `skipped` is still counted. `gone` survives
+`rt.started`, unlike the adapters, so the count is that of the whole log.
 
 ## What an `ended` is judged as
 
@@ -79,7 +88,7 @@ Both take `const outside_status_status *` and treat NULL as unavailable.
 | Function | Old | Returns |
 |---|---|---|
 | `outside_status_adapter_of` | the `sync_slice` | the adapter at an index, NULL for an index past 3 |
-| `outside_status_line_of` | `status()` | `last_ok_utc`, `last_failure_utc`, `last_outcome`, `in_flight`, `skipped_records` (saturated to 16 bits) of an adapter; false for NULL or an index past 3 |
+| `outside_status_line_of` | `status()` | `last_ok_utc`, `last_failure_utc`, `last_outcome`, `in_flight`, `skipped_records` (saturated to 16 bits) of an adapter, and for `ICASH` `gone_count` and `gone_last_utc` (0 for the others); false for NULL or an index past 3 |
 
 ## Files
 
@@ -88,14 +97,15 @@ Both take `const outside_status_status *` and treat NULL as unavailable.
 | `outside_status.h` | types, constants, selector functions, `outside_status_module` |
 | `src/outside_status_glue.h`, `.c` | the fold thunks, the table, the descriptor |
 | `src/outside_status_status.c` | the eight folds, each handing its record to the book |
-| `src/outside_status_book.c` | open, close, restart, the seconds of a head time |
-| `src/outside_status_judge.c`, `_judge_d1.c` | what an `ended` is judged as |
+| `src/outside_status_book.c` | open, close, restart, the gone count, the seconds of a head time |
+| `src/outside_status_judge.c`, `_judge_d1.c` | what an `ended` is judged as; whether it is a receipt voided as gone |
 | `src/outside_status_select.c` | the two selectors |
 | `src/outside_status_part.h` | what the files of the module share |
 | `tests/outside_status_bench.*`, `_bench_records.c` | the bench (a test kit): an Outside with the four subsystem catalogs and this module as a system-scope instance; record builders |
 | `tests/outside_status_module_test.c` | the descriptor, the empty state, the selectors |
 | `tests/outside_status_entry_test.c` | one test per status entry |
 | `tests/outside_status_judge_test.c`, `_d1_test.c` | the rules above |
+| `tests/outside_status_gone_test.c` | the gone count: a voided receipt counts with its time, an absent or read void receipt does not, a call not open does not, the count survives a restart, only the iCash line has it |
 | `tests/outside_status_restart_test.c` | `starts_empty_after_rt_started` and the open call at a restart |
 | `tests/outside_status_backfill_test.c` | iCash records of operations 0, 11, 12, 255 and 65,535 change nothing; a failing live pull stays visible through 80 backfill successes; 1 and 10 are live |
 | `tests/outside_status_stored_test.c` | calls not open, call 0, unknown and extreme times, phases, saturation, extreme stored fields, refold |

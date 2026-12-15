@@ -11,8 +11,8 @@ the budgets. The BUCK target is `system`. It does not wire Outside into the club
 |---|---|
 | subsystems | `icash` (slot 1), `d1` (2), `viva` (3), `sync` (4), each with its own catalog |
 | foreign catalog | `outside_foreign` (73 entries: `call.request_3`, `endpoints.verdict`, the copied facts, the mirror inputs, the three `notify.*`) |
-| shared (3) | `outside.venue` 520,752 bytes, `outside.money` 248,784, `outside.status` 160, each with its state object |
-| `icash` (6) | `icash.sync` 4,536 bytes, `icash.request` 72 (scratch 6,672), `icash.parse_menu` 624 (scratch 7,168), `icash.parse_receipts` 848 (scratch 7,168), `outcall.queue` 1,656, `icash.seen` 12,304 (folds only) |
+| shared (3) | `outside.venue` 520,752 bytes, `outside.money` 248,784, `outside.status` 176, each with its state object |
+| `icash` (6) | `icash.sync` 4,928 bytes (scratch 5,120), `icash.request` 72 (scratch 6,672), `icash.parse_menu` 624 (scratch 7,168), `icash.parse_receipts` 848 (scratch 7,168), `outcall.queue` 1,656, `icash.seen` 12,304 (folds only) |
 | `d1` (5) | `d1.sync` 600 (scratch 640), `d1.request` (stateless, scratch 40,728), `d1.parse` 1,448 (scratch 14,616), `outcall.queue`, `d1.seen` 24,632 (folds only) |
 | `viva` (4) | `viva.sync` 552 (scratch 1,024), `viva.request` (stateless, scratch 1,248), `viva.parse` 744 (scratch 26,400), `outcall.queue` |
 | `sync` (4) | `sync.ask` (stateless, scratch 262,400), `sync.view` (stateless), `declare.rows` 21,616 (scratch 32,768), `call.unwrap_3` (`call_3_module`, 8) |
@@ -66,13 +66,13 @@ the plan carries both across (`outside_front_test`); that the real `front_system
 
 | Start kind | Bound in bytes |
 |---|---|
-| `clock.tick` of `icash` | 677,392 |
+| `clock.tick` of `icash` | 680,648 |
 | `clock.tick` of `d1` | 697,016 (the largest) |
 | `clock.tick` of `viva` | 573,992 |
 | `clock.tick` of `sync` | 262,976 |
-| `outcall.answered` of `icash`, `d1`, `viva` | 128,960, 221,656, 101,832 |
+| `outcall.answered` of `icash`, `d1`, `viva` | 129,136, 221,656, 101,832 |
 | `io.blob_stored` (each) | 104 |
-| `rt.started` | 288,648 |
+| `rt.started` | 290,112 |
 | routed `call.request_3` | 197,744 |
 | routed `reservations.set`, `reservations.requested` | 1,648, 1,640 |
 | routed `notify.opened`, `notify.rejected` | 184, 144 |

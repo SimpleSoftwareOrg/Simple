@@ -28,6 +28,7 @@ bool icash_sync_emit_change_done(ev_out *out, const pos_change_done *event);
 bool icash_sync_emit_change_refused(ev_out *out, const pos_failure *event);
 bool icash_sync_emit_category_done(ev_out *out, const pos_category_done *event);
 bool icash_sync_emit_category_refused(ev_out *out, const pos_failure *event);
+bool icash_sync_emit_put_receipt(ev_out *out, const money_sales_receipt *event);
 
 void icash_sync_on_clock_tick(const ev_view *view, const ev_head *head, const clock_tick *event, ev_out *out);
 void icash_sync_on_outcall_done(const ev_view *view, const ev_head *head, const outcall_done *event, ev_out *out);
@@ -69,6 +70,7 @@ void icash_sync_after_unsure(ev_out *out, const icash_unsure *event);
 void icash_sync_sync_on_started(icash_sync_sync *state, const ev_head *head, const icash_started *event);
 void icash_sync_sync_on_ended(icash_sync_sync *state, const ev_head *head, const icash_ended *event);
 void icash_sync_sync_on_queued(icash_sync_sync *state, const ev_head *head, const icash_queued *event);
+void icash_sync_sync_on_listed(icash_sync_sync *state, const ev_head *head, const icash_listed *event);
 void icash_sync_sync_on_unsure(icash_sync_sync *state, const ev_head *head, const icash_unsure *event);
 void icash_sync_sync_on_refusal_text(icash_sync_sync *state, const ev_head *head, const icash_refusal_text *event);
 void icash_sync_sync_on_pull_again(icash_sync_sync *state, const ev_head *head, const icash_pull_again *event);

@@ -81,7 +81,8 @@ void icash_sync_on_outcall_done(const ev_view *view, const ev_head *head, const 
 }
 
 void icash_sync_on_listed(const ev_view *view, const ev_head *head, const icash_listed *event, ev_out *out) {
-    (void)icash_sync_begin(view, head, out);
+    icash_sync_after *after = icash_sync_begin(view, head, out);
+    if (after != NULL) icash_sync_sync_on_listed(&after->sync, head, event);
     icash_sync_listed_decide(view, head, event, out);
     post_step(view, head, out);
 }

@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "systems/money/money/catalog/money_catalog.h"
 #include "systems/outside/shared/outside_status/src/outside_status_part.h"
 
 static void succeed(outside_status_verdict *verdict, uint32_t skipped) {
@@ -55,4 +56,11 @@ void outside_status_judge_fetch(const signin_fetch_status *event, outside_status
     } else {
         fail(verdict, event->outcome);
     }
+}
+
+bool outside_status_gone_of(const icash_ended *ended) {
+    icash_done done;
+    memcpy(&done, ended->done, sizeof done);
+    if (ended->operation != ICASH_OP_RECEIPT || ended->outcome != OUTCALL_OUTCOME_OK) return false;
+    return done.status == MONEY_RECEIPT_VOID && done.skipped > 0;
 }

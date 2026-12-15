@@ -84,6 +84,26 @@ static void end_call(const icash_sync_sync *sync, const outcall_done *done, uint
     if (icash_sync_emit_ended(out, &ended)) icash_sync_after_ended(out, &ended);
 }
 
+static bool void_gone(const icash_sync_sync *sync, const outside_money_money *money, ev_out *out) {
+    const money_sales_receipt *kept = outside_money_receipt(money, sync->arg.item_id);
+    money_sales_receipt gone;
+    if (kept == NULL || kept->status != MONEY_RECEIPT_OPEN) return false;
+    memset(&gone, 0, sizeof gone);
+    gone.receipt = sync->arg.item_id;
+    gone.night = kept->night;
+    gone.reg = kept->reg;
+    gone.status = MONEY_RECEIPT_VOID;
+    gone.kind = kept->kind;
+    return icash_sync_emit_put_receipt(out, &gone);
+}
+
+static void mark_gone(outcall_done *done) {
+    icash_done result;
+    memcpy(&result, done->done_arg, sizeof result);
+    result.status = MONEY_RECEIPT_VOID;
+    memcpy(done->done_arg, &result, sizeof result);
+}
+
 static bool answers_the_open_call(const icash_sync_sync *sync, const outcall_done *done) {
     if (!icash_sync_operation_known(sync->operation) || done->service != ICASH_SYNC_SERVICE) return false;
     return done->call == sync->call && done->operation == sync->operation;
@@ -93,8 +113,10 @@ void icash_sync_done_decide(const ev_view *view, const ev_head *head, const outc
     const icash_sync_sync *sync = icash_sync_read_sync(view);
     const outside_money_money *money = icash_sync_read_money(view);
     uint8_t outcome = icash_sync_outcome_of(event->outcome);
-    (void)head;
+    outcall_done done;
     if (sync == NULL || money == NULL || !answers_the_open_call(sync, event)) return;
+    done = *event;
     forward_result(sync, event, outcome, out);
-    end_call(sync, event, note_of(sync, money, event, outcome), out);
+    if (icash_sync_gone_now(sync, event, icash_sync_seconds(head->time_us)) && void_gone(sync, money, out)) mark_gone(&done);
+    end_call(sync, &done, note_of(sync, money, event, outcome), out);
 }

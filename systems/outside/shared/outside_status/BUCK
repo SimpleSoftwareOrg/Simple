@@ -4,7 +4,10 @@ c_library(
     name = "outside_status",
     srcs = glob(["src/*.c"]),
     headers = ["outside_status.h"] + glob(["src/*.h"]),
-    deps = ["//lib/rt/evcontract:evcontract"],
+    deps = [
+        "//lib/rt/evcontract:evcontract",
+        "//systems/money/money/catalog:catalog",
+    ],
     exported_deps = [
         "//lib/rt/evdecl:evdecl",
         "//systems/outside/d1/catalog:catalog",
@@ -47,6 +50,15 @@ c_test(
     name = "outside_status_d1_test",
     srcs = ["tests/outside_status_d1_test.c"],
     deps = [":bench"],
+)
+
+c_test(
+    name = "outside_status_gone_test",
+    srcs = ["tests/outside_status_gone_test.c"],
+    deps = [
+        ":bench",
+        "//systems/money/money/catalog:catalog",
+    ],
 )
 
 c_test(

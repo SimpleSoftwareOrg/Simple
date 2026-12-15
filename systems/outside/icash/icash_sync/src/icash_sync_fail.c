@@ -78,6 +78,7 @@ static void after_failure(icash_sync_sync *sync, uint16_t operation, uint8_t out
 void icash_sync_fail(icash_sync_sync *sync, const icash_ended *ended, uint8_t outcome, int64_t seconds) {
     icash_sync_stamp(&sync->last_failure_utc, seconds);
     sync->last_outcome = outcome;
+    if (ended->operation == ICASH_OP_RECEIPT) icash_sync_absent_clear(sync, sync->arg.item_id);
     if (outcome == OUTCALL_OUTCOME_LIMITED) {
         back_off_limited(sync, ended->operation, ended->retry_after_s, seconds);
         return;

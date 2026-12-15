@@ -35,6 +35,19 @@ static void sync_view_put_counts(rows *builder, const outside_status_line *line,
     rows_unsigned(builder, SYNC_VIEW_KEY_SKIPPED, line->skipped_records);
 }
 
+static void sync_view_put_gone(rows *builder, const outside_status_line *line) {
+    if (line->gone_count == 0u) return;
+    rows_literal(builder, "; receipts voided as gone from iCash: ");
+    rows_unsigned(builder, SYNC_VIEW_KEY_GONE, line->gone_count);
+    rows_literal(builder, " (last ");
+    if (line->gone_last_utc == 0) {
+        rows_literal(builder, "never");
+    } else {
+        words_put_time(builder, SYNC_VIEW_KEY_TIME, line->gone_last_utc, SYNC_VIEW_UTC_OFFSET_S);
+    }
+    rows_literal(builder, ")");
+}
+
 void sync_view_put_line(rows *builder, const sync_view_subject *subject, unsigned adapter) {
     outside_status_line line;
     rows_begin(builder, SYNC_VIEW_SHAPE_LINE);
@@ -46,6 +59,7 @@ void sync_view_put_line(rows *builder, const sync_view_subject *subject, unsigne
     sync_view_put_pull(builder, line.last_ok_utc);
     sync_view_put_failure(builder, &line);
     sync_view_put_counts(builder, &line, sync_view_counts_of(subject, adapter));
+    sync_view_put_gone(builder, &line);
     rows_literal(builder, line.in_flight != 0u ? "; a call is running now.\n" : "; idle.\n");
 }
 

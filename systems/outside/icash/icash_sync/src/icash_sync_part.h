@@ -42,6 +42,14 @@ bool icash_sync_push_moved_on(const outside_money_money *money, uint16_t operati
 
 void icash_sync_fail(icash_sync_sync *sync, const icash_ended *ended, uint8_t outcome, int64_t seconds);
 void icash_sync_succeed(icash_sync_sync *sync, const icash_done *done, int64_t seconds);
+void icash_sync_absent_track(icash_sync_sync *sync, const icash_queued *queued);
+void icash_sync_absent_seen(icash_sync_sync *sync, const icash_listed *listed);
+void icash_sync_absent_clear(icash_sync_sync *sync, uint32_t receipt);
+void icash_sync_absent_answered(icash_sync_sync *sync, const icash_done *done, int64_t seconds);
+bool icash_sync_absent_answer(const icash_done *done);
+bool icash_sync_absent_pending(const icash_sync_sync *sync, uint32_t receipt);
+bool icash_sync_gone_now(const icash_sync_sync *sync, const outcall_done *done, int64_t seconds);
+
 void icash_sync_book_forward(icash_sync_sync *sync, const ev_head *head, uint32_t change, uint16_t kind);
 
 #endif
