@@ -126,12 +126,13 @@ static void t_a_requested_sync_puts_every_reservation_once(ctest_t *test) {
 }
 
 static void t_the_changed_stream_puts_every_row(ctest_t *test) {
-    uint8_t arg[D1_ARG_BYTES];
+    d1_arg_changed arg;
     fx_row changed = fx_changed_row(fx_quoted(fx_resv_one), "\"2027-01-14T09:07:00.250\"");
-    memset(arg, 0, sizeof arg);
+    memset(&arg, 0, sizeof arg);
+    arg.from_ms = 1;
     CHECK(test, d1_parse_bench_open());
     for (uint32_t pull = 0; pull < 2; pull++) {
-        CHECK_EQ_U64(test, d1_parse_bench_call(D1_OP_RESV_CHANGED, arg, BENCH_HTTP_OK, fx_answer(&changed, 1)), OUTCALL_OUTCOME_OK);
+        CHECK_EQ_U64(test, d1_parse_bench_call(D1_OP_RESV_CHANGED, &arg, BENCH_HTTP_OK, fx_answer(&changed, 1)), OUTCALL_OUTCOME_OK);
         CHECK_EQ_U64(test, puts_made(), 1);
         CHECK(test, venue_says(0, false));
     }

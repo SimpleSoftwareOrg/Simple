@@ -192,15 +192,51 @@ static void t_a_row_is_the_same_only_while_venue_holds_it_and_no_gap(ctest_t *te
     CHECK(test, !d1_seen_same(&view, &span, digest));
 }
 
-static void t_the_stream_of_changed_reservations_is_never_tracked(ctest_t *test) {
+static void t_the_stream_of_changes_from_a_cursor_is_never_tracked(ctest_t *test) {
     ev_head head = {.time_us = 1, .seq = 7};
     outcall_go changed = go_of(D1_OP_RESV_CHANGED, 0);
+    d1_arg_changed arg = {.from_ms = 1};
+    memcpy(changed.arg, &arg, sizeof arg);
     memset(&loose, 0, sizeof loose);
     CHECK_EQ_U64(test, d1_seen_family_of(D1_OP_RESV_ALL), D1_SEEN_BOOKING);
     CHECK_EQ_U64(test, d1_seen_family_of(D1_OP_RESV_CHANGED), D1_SEEN_NONE);
     CHECK_EQ_U64(test, d1_seen_family_of(D1_OP_CHECK), D1_SEEN_NONE);
     d1_seen_rows_on_go(&loose, &head, &changed);
     for (uint32_t family = 0; family < D1_SEEN_FAMILIES; family++) CHECK_EQ_U64(test, loose.full[family] + loose.page_go[family], 0);
+}
+
+static void walk_page(uint16_t operation, int64_t from_ms, uint16_t page, int64_t time_us) {
+    ev_head head = {.time_us = time_us, .seq = 7};
+    outcall_go sent = {.operation = operation};
+    d1_arg_changed arg = {.from_ms = from_ms, .page = page};
+    d1_done_changed done = {.rows = 1};
+    outcall_result result = {.go_seq = 7, .outcome = OUTCALL_OUTCOME_OK};
+    if (operation == D1_OP_RESV_CHANGED) memcpy(sent.arg, &arg, sizeof arg);
+    memcpy(result.done_arg, &done, sizeof done);
+    d1_seen_rows_on_go(&loose, &head, &sent);
+    d1_seen_rows_on_result(&loose, &head, &result);
+}
+
+static void t_a_read_of_the_whole_table_is_a_listing_of_reservations(ctest_t *test) {
+    sync_run_wanted wanted = {.adapter = SYNC_ADAPTER_D1};
+    ev_head head = {.time_us = 1};
+    memset(&loose, 0, sizeof loose);
+    loose.readers = D1_SEEN_READERS;
+    walk_page(D1_OP_RESV_CHANGED, 0, 0, 5);
+    CHECK_EQ_U64(test, loose.whole_table, 1);
+    CHECK_EQ_I64(test, loose.full_at_us[D1_SEEN_BOOKING], 5);
+    CHECK_EQ_U64(test, loose.readers, D1_SEEN_READERS);
+    walk_page(D1_OP_RESV_CHANGED, 9, 1, 6);
+    CHECK_EQ_U64(test, loose.whole_table, 1);
+    CHECK_EQ_I64(test, loose.full_at_us[D1_SEEN_BOOKING], 6);
+    walk_page(D1_OP_RESV_CHANGED, 9, 0, 7);
+    CHECK_EQ_U64(test, loose.whole_table, 0);
+    CHECK_EQ_I64(test, loose.full_at_us[D1_SEEN_BOOKING], 6);
+    walk_page(D1_OP_RESV_CHANGED, 0, 0, 8);
+    CHECK_EQ_U64(test, loose.full[D1_SEEN_BOOKING], 0);
+    d1_seen_rows_on_run_wanted(&loose, &head, &wanted);
+    CHECK_EQ_U64(test, loose.whole_table, 0);
+    CHECK_EQ_I64(test, loose.full_at_us[D1_SEEN_BOOKING], 0);
 }
 
 static void t_copies_cover_what_venue_holds_inside_8_at_a_time_8_most(ctest_t *test) {
@@ -391,8 +427,10 @@ CTEST_SUITE("d1_seen",
             {"a_row_is_the_same_only_with_its_digest_and_an_empty_gap", t_a_row_is_the_same_only_with_its_digest_and_an_empty_gap},
             {"a_row_is_the_same_only_while_venue_holds_it_and_no_gap",
              t_a_row_is_the_same_only_while_venue_holds_it_and_no_gap},
-            {"the_stream_of_changed_reservations_is_never_tracked",
-             t_the_stream_of_changed_reservations_is_never_tracked},
+            {"the_stream_of_changes_from_a_cursor_is_never_tracked",
+             t_the_stream_of_changes_from_a_cursor_is_never_tracked},
+            {"a_read_of_the_whole_table_is_a_listing_of_reservations",
+             t_a_read_of_the_whole_table_is_a_listing_of_reservations},
             {"copies_cover_what_venue_holds_inside_8_at_a_time_8_most",
              t_copies_cover_what_venue_holds_inside_8_at_a_time_8_most},
             {"a_failed_page_of_a_full_listing_makes_the_next_one_full",
