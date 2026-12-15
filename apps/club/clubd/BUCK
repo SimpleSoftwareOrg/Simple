@@ -78,6 +78,17 @@ c_test(
 c_test(name = "main_test", srcs = ["tests/main_test.c"], deps = [":root"])
 
 c_test(
+    name = "status_newer_test",
+    srcs = ["tests/status_newer_test.c"],
+    deps = [
+        ":kit",
+        ":status",
+        "//apps/club/app:app",
+        "//lib/rt/rawfile:rawfile",
+    ],
+)
+
+c_test(
     name = "status_test",
     srcs = ["tests/status_test.c"],
     deps = [

@@ -81,7 +81,7 @@ dump_new_rc dump_new_run(const dump_new_config *config, dump_new_report *report)
     if (!arguments_valid(config, report)) return DUMP_NEW_ARG;
     replay = replay_config(config);
     config->work->guard.poisoned = false;
-    if (evreplay_run(&config->work->replay, &replay, &report->replay) != EVREPLAY_SAME) {
+    if (evreplay_run(&config->work->replay, &replay, &report->replay) != EVREPLAY_SAME || report->replay.skipped > 0) {
         report->result = DUMP_NEW_REPLAY;
         return report->result;
     }

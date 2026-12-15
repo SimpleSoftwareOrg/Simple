@@ -13,9 +13,9 @@ static evhost_config config;
 static evhost_report report;
 static unsigned char g_before[FILE_CAP];
 static unsigned char g_after[FILE_CAP];
+static evreplay replay;
 
-static evreplay_rc replay_with(const ev_application *application, evreplay_report *replayed) {
-    static evreplay replay;
+static evreplay_rc replay_as(const ev_application *application, bool fold_only, evreplay_report *replayed) {
     static rawfile_guard guard;
     static _Alignas(8) unsigned char memory[REPLAY_MEMORY];
     static _Alignas(8) unsigned char scratch[REPLAY_SCRATCH];
@@ -26,9 +26,15 @@ static evreplay_rc replay_with(const ev_application *application, evreplay_repor
                                      .guard = &guard, .tables = {kinds, REPLAY_ROWS, refs, REPLAY_ROWS, instances, 8},
                                      .memory = memory, .memory_bytes = sizeof memory, .scratch = scratch,
                                      .scratch_bytes = sizeof scratch, .group_bytes = KIT_GROUP_BYTES,
-                                     .window_bytes = KIT_WINDOW_BYTES};
+                                     .window_bytes = KIT_WINDOW_BYTES, .fold_only = fold_only};
     replay_config.files = simfs_port(&kit_fs);
     return evreplay_run(&replay, &replay_config, replayed);
+}
+
+static bool folded_equals(uint16_t system, const char *name, const void *wanted, uint32_t size) {
+    uint32_t bytes = 0;
+    const void *state = evreplay_state(&replay, system, evreplay_selector(&replay, system, name), &bytes);
+    return state != NULL && bytes == size && memcmp(state, wanted, size) == 0;
 }
 
 static uint64_t file_bytes(unsigned char *into) {
@@ -135,7 +141,7 @@ static void t_the_newer_build_returns_and_delivers_the_backlog_into_its_system(c
     CHECK_EQ_U64(test, evlink_pending(&kit_host.links, AUDIT), 0);
     CHECK_EQ_U64(test, evlink_pending(&kit_host.links, BACK), 0);
     evhost_close(&kit_host);
-    CHECK_EQ_I64(test, replay_with(&pair_application, &replayed), EVREPLAY_SYSTEMS);
+    CHECK_EQ_I64(test, replay_as(&pair_application, false, &replayed), EVREPLAY_SYSTEMS);
 }
 
 static void t_a_pending_newer_record_into_a_known_system_is_dropped(ctest_t *test) {
@@ -231,6 +237,64 @@ static void t_a_crash_at_every_step_of_an_older_open_loses_nothing(ctest_t *test
     }
 }
 
+static void t_a_fold_by_an_older_build_skips_what_its_host_skips(ctest_t *test) {
+    evreplay_report replayed;
+    desk_tally front;
+    work_sum back;
+    uint32_t count;
+    newer_file(test);
+    CHECK_EQ_I64(test, kit_open_app(&pair_application), EVHOST_OK);
+    CHECK_EQ_I64(test, kit_ask(5, ACT_ORDER), EVHOST_OK);
+    CHECK_EQ_I64(test, kit_drain(NULL), EVHOST_IDLE);
+    front = *pair_front_state();
+    back = *pair_back_state();
+    evhost_close(&kit_host);
+    count = kit_walk();
+    CHECK_EQ_I64(test, replay_as(&pair_application, true, &replayed), EVREPLAY_SAME);
+    CHECK(test, newer_records(count) >= 5);
+    CHECK_EQ_U64(test, replayed.skipped, newer_records(count));
+    CHECK_EQ_U64(test, replayed.records, count);
+    CHECK_EQ_U64(test, replayed.future_systems, 1);
+    CHECK_EQ_U64(test, replayed.ahead_catalogs, 2);
+    CHECK_EQ_U64(test, front.asks, 2);
+    CHECK(test, folded_equals(FRONT, "desk.tally", &front, sizeof front));
+    CHECK(test, folded_equals(BACK, "work.sum", &back, sizeof back));
+}
+
+static void t_a_fold_by_the_newer_build_skips_nothing(ctest_t *test) {
+    evreplay_report replayed;
+    newer_file(test);
+    CHECK_EQ_I64(test, replay_as(pair_after_application(), true, &replayed), EVREPLAY_SAME);
+    CHECK_EQ_U64(test, replayed.skipped, 0);
+    CHECK_EQ_U64(test, replayed.future_systems, 0);
+    CHECK_EQ_U64(test, replayed.ahead_catalogs, 0);
+}
+
+static uint64_t newer_next_seq(ctest_t *test) {
+    uint64_t seq;
+    newer_file(test);
+    CHECK_EQ_I64(test, kit_open_app(pair_after_application()), EVHOST_OK);
+    seq = evhost_next_seq(&kit_host, FRONT);
+    evhost_close(&kit_host);
+    return seq;
+}
+
+static void t_a_fold_refuses_what_the_host_refuses(ctest_t *test) {
+    evreplay_report replayed;
+    uint64_t seq = newer_next_seq(test);
+    CHECK_EQ_I64(test, kit_craft_event(FRONT + 1, FLAG_RAISED + 1, seq, 9), RAWFILE_OK);
+    CHECK_EQ_I64(test, replay_as(&pair_application, true, &replayed), EVREPLAY_SEQUENCE);
+    seq = newer_next_seq(test);
+    CHECK_EQ_I64(test, kit_craft_event(FRONT + 1, FLAG_RAISED, seq + 1, 9), RAWFILE_OK);
+    CHECK_EQ_I64(test, replay_as(&pair_application, true, &replayed), EVREPLAY_SEQUENCE);
+    (void)newer_next_seq(test);
+    CHECK_EQ_I64(test, kit_craft_event(AUDIT + 2, LOG_MARK, 1, 9), RAWFILE_OK);
+    CHECK_EQ_I64(test, replay_as(&pair_application, true, &replayed), EVREPLAY_SYSTEMS);
+    seq = newer_next_seq(test);
+    CHECK_EQ_I64(test, kit_craft_event(FRONT + 1, FLAG_RAISED, seq, 9), RAWFILE_OK);
+    CHECK_EQ_I64(test, replay_as(&pair_application, true, &replayed), EVREPLAY_SAME);
+}
+
 CTEST_SUITE("evhost_forward",
             {"an_older_build_opens_a_newer_file_and_skips_its_records",
              t_an_older_build_opens_a_newer_file_and_skips_its_records},
@@ -244,4 +308,8 @@ CTEST_SUITE("evhost_forward",
             {"the_newer_build_reopens_its_own_file_with_nothing_skipped",
              t_the_newer_build_reopens_its_own_file_with_nothing_skipped},
             {"a_crash_at_every_step_of_an_older_open_loses_nothing",
-             t_a_crash_at_every_step_of_an_older_open_loses_nothing})
+             t_a_crash_at_every_step_of_an_older_open_loses_nothing},
+            {"a_fold_by_an_older_build_skips_what_its_host_skips",
+             t_a_fold_by_an_older_build_skips_what_its_host_skips},
+            {"a_fold_by_the_newer_build_skips_nothing", t_a_fold_by_the_newer_build_skips_nothing},
+            {"a_fold_refuses_what_the_host_refuses", t_a_fold_refuses_what_the_host_refuses})

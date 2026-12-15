@@ -148,6 +148,8 @@ static evreplay_rc walk(evreplay *replay) {
     if (result == RAWFILE_REFUSED) return replay->report.result;
     if (result != RAWFILE_OK) return evreplay_of_file(result);
     replay->report.torn_bytes = opened.torn_bytes;
+    replay->report.future_systems = evlink_future_systems(&replay->links);
+    replay->report.ahead_catalogs = evlink_ahead_catalogs(&replay->links);
     return evreplay_after_walk(replay);
 }
 

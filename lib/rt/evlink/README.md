@@ -216,7 +216,8 @@ has the route until the target has taken everything the route carries (`evlink_p
 
 A build that adds a catalog entry, a subsystem or a system writes an OPEN the build before it does not know. Recovery
 mode reads such a file instead of refusing it, so a deploy can be rolled back. Replay mode stays strict: `evreplay`
-of a newer file with an older build is `SYSTEMS` or `CATALOG`, as before.
+of a newer file with an older build is `SYSTEMS` or `CATALOG`, as before. With `fold_only`, `evreplay` runs `evlink` in
+recovery mode and skips the newer records as the host does.
 
 - FR1, systems past the build's count: framing only (name zero-terminated in 48 bytes, catalogs framed as below,
   outlets in bounds). The raw system record is kept (at most `EVLINK_FUTURE_BYTES`, 19,456: 16 systems of the
