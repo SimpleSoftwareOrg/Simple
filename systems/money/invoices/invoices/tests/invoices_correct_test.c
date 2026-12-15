@@ -11,6 +11,7 @@ enum {
     CURRENCY = 1u << (MONEY_INVOICES_FIELD_CURRENCY - 1),
     PRINTED = 1u << (MONEY_INVOICES_FIELD_PRINTED_PAID - 1),
     SUPPLIER = 1u << (INVOICES_FIELD_SUPPLIER - 1),
+    NUMBER = 1u << (INVOICES_FIELD_NUMBER - 1),
     VAT_NO = 1u << (INVOICES_FIELD_VAT_NO - 1),
     EIK = 1u << (INVOICES_FIELD_EIK - 1)
 };
@@ -71,6 +72,15 @@ static void t_a_text_field_is_set_and_cleared(ctest_t *test) {
     CHECK_EQ_U64(test, money_invoices_text_of(bench_invoices(), 1, INVOICES_FIELD_SUPPLIER).len, 0);
     CHECK_EQ_U64(test, money_invoices_text_of(bench_invoices(), 1, INVOICES_FIELD_VAT_NO).len, 0);
     CHECK(test, bench_text_is(money_invoices_text_of(bench_invoices(), 1, INVOICES_FIELD_NUMBER), "VS-2026-0042"));
+}
+
+static void t_the_invoice_number_text_is_corrected(ctest_t *test) {
+    bench_correction correction = bench_correction_of(1, NUMBER);
+    CHECK(test, invoices_bench_open());
+    CHECK_EQ_U64(test, bench_add_read(1), 1);
+    correction.number = "VS-2026-0043";
+    expect_corrected(test, &correction);
+    CHECK(test, bench_text_is(money_invoices_text_of(bench_invoices(), 1, INVOICES_FIELD_NUMBER), "VS-2026-0043"));
 }
 
 static void t_a_code_field_is_expected_with_its_bit_and_cleared_without(ctest_t *test) {
@@ -246,6 +256,7 @@ static void t_dates_amounts_unknown_in_check_order(ctest_t *test) {
 CTEST_SUITE("invoices_correct",
     {"a_number_field_is_set_and_cleared", t_a_number_field_is_set_and_cleared},
     {"a_text_field_is_set_and_cleared", t_a_text_field_is_set_and_cleared},
+    {"the_invoice_number_text_is_corrected", t_the_invoice_number_text_is_corrected},
     {"a_code_field_is_expected_with_its_bit_and_cleared_without", t_a_code_field_is_expected_with_its_bit_and_cleared_without},
     {"paid_on_document_sets_its_flag_and_keeps_claude", t_paid_on_document_sets_its_flag_and_keeps_claude},
     {"a_correction_clears_exactly_its_review_bits", t_a_correction_clears_exactly_its_review_bits},
