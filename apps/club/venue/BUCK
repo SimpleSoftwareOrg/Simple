@@ -32,20 +32,6 @@ c_library(
     visibility = ["PUBLIC"],
 )
 
-c_library(
-    name = "parity_kit",
-    srcs = ["tests/venue_old.c", "tests/venue_parity.c"],
-    headers = ["tests/venue_old.h", "tests/venue_parity.h"],
-    deps = [
-        "//lib/fmt/jpull:jpull",
-        "//lib/fmt/jw:jw",
-        "//systems/club/d1/d1wire:d1wire",
-        "//systems/club/icash/icashwire:icashwire",
-        "//systems/club/viva/vivawire:vivawire",
-    ],
-    exported_deps = [":venue"],
-)
-
 c_test(name = "club_venue_icash_test", srcs = ["tests/club_venue_icash_test.c"], deps = [":venue"])
 
 c_test(name = "club_venue_viva_test", srcs = ["tests/club_venue_viva_test.c"], deps = [":venue"])
@@ -66,6 +52,6 @@ c_test(
     ],
 )
 
-c_test(name = "club_venue_parity_test", srcs = ["tests/club_venue_parity_test.c"], deps = [":parity_kit"])
+c_test(name = "club_venue_pinned_test", srcs = ["tests/club_venue_pinned_test.c"], deps = [":venue"])
 
-c_fuzz(name = "club_venue_fuzz", srcs = ["tests/club_venue_fuzz.c"], deps = [":parity_kit"])
+c_fuzz(name = "club_venue_fuzz", srcs = ["tests/club_venue_fuzz.c"], deps = [":venue"])

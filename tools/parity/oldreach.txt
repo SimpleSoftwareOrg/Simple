@@ -40,6 +40,3 @@
 //tools/convert/front:front_layout_test T698b the vendored layout against notify/alerts
 //lib/fmt/keyset:keyset_differential_* T697a against the old access keywire (section 9, step 5)
 //lib/fmt/euro:euro_differential_* T698a against the old invoices_to_euro (section 9, step 7)
-//apps/club/venue:parity_kit T697a the outside wire parity against the old d1, icash and viva wires
-//apps/club/venue:club_venue_parity_test T697a on parity_kit
-//apps/club/venue:club_venue_fuzz T697a on parity_kit

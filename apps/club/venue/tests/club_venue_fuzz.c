@@ -3,7 +3,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-#include "apps/club/venue/tests/venue_parity.h"
+#include "apps/club/venue/club_venue.h"
 
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size);
 
@@ -150,24 +150,75 @@ static void fill_one(fuzz_reader *reader, size_t index, uint8_t shape) {
     values[index] = (core_str_t){rooms[index], length};
 }
 
-static venue_parity_verdict one_case(fuzz_reader *reader, uint8_t parser) {
+static bool any_present(size_t count) {
+    for (size_t index = 0; index < count; index++) {
+        if (club_venue_present(values[index])) return true;
+    }
+    return false;
+}
+
+static bool settled(const void *result, const void *again, size_t bytes, bool zero_needed) {
+    static const uint8_t zero[sizeof(club_venue_brands)];
+    if (memcmp(result, again, bytes) != 0) return false;
+    return !zero_needed || memcmp(result, zero, bytes) == 0;
+}
+
+static bool tills_hold(void) {
+    static icash_tills_set tills;
+    static icash_tills_set again;
+    club_venue_rule rule = club_venue_tills(values, &tills).rule;
+    club_venue_tills(values, &again);
+    if (!settled(&tills, &again, sizeof tills, rule != VENUE_OK || !any_present(CLUB_VENUE_ICASH_KEYS))) return false;
+    return tills.door_count <= ICASH_TILLS_IDS && tills.bar_count <= ICASH_TILLS_IDS && tills.tip_count <= ICASH_TILLS_TIPS;
+}
+
+static bool viva_holds(void) {
+    static viva_config_set config;
+    static viva_config_set again;
+    club_venue_rule rule = club_venue_viva(values[0], values[1], &config).rule;
+    club_venue_viva(values[0], values[1], &again);
+    if (!settled(&config, &again, sizeof config, rule != VENUE_OK || !any_present(2))) return false;
+    return config.terminal_count <= VIVA_CONFIG_TERMINALS && config.start_set <= 1;
+}
+
+static bool rows_hold(const club_venue_brands *brands) {
+    uint8_t last = 0;
+    for (uint8_t index = 0; index < brands->fixed.count; index++) {
+        const d1_brand_row *row = &brands->rows[index];
+        if (row->brand <= last || row->brand > CLUB_VENUE_BRAND_KEYS) return false;
+        if (row->url_bytes == 0 || row->url_bytes > D1_BRAND_URL_MAX || row->name_bytes > D1_BRAND_NAME_MAX) return false;
+        last = row->brand;
+    }
+    return true;
+}
+
+static bool brands_hold(void) {
+    static club_venue_brands brands;
+    static club_venue_brands again;
+    club_venue_rule rule = club_venue_brands_parse(values, &brands).rule;
+    club_venue_brands_parse(values, &again);
+    if (!settled(&brands, &again, sizeof brands, rule != VENUE_OK || !any_present(CLUB_VENUE_BRAND_KEYS))) return false;
+    return brands.fixed.count <= CLUB_VENUE_BRAND_KEYS && rows_hold(&brands);
+}
+
+static bool one_case(fuzz_reader *reader, uint8_t parser) {
     if (parser == 0) {
         for (size_t index = 0; index < CLUB_VENUE_ICASH_KEYS - 1u; index++) fill_one(reader, index, SHAPE_IDS);
         fill_one(reader, CLUB_VENUE_ICASH_KEYS - 1u, SHAPE_TIPS);
-        return venue_parity_tills(values);
+        return tills_hold();
     }
     if (parser == 1) {
         fill_one(reader, 0, SHAPE_IDS);
         fill_one(reader, 1, SHAPE_DAY);
-        return venue_parity_viva(values[0], values[1]);
+        return viva_holds();
     }
     for (size_t index = 0; index < CLUB_VENUE_BRAND_KEYS; index++) fill_one(reader, index, SHAPE_BRAND);
-    return venue_parity_brands(values);
+    return brands_hold();
 }
 
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     fuzz_reader reader = {data, size, 0};
     if (size == 0) return 0;
-    if (one_case(&reader, (uint8_t)(next(&reader) % 3u)) == PARITY_DIFFERENT) abort();
+    if (!one_case(&reader, (uint8_t)(next(&reader) % 3u))) abort();
     return 0;
 }

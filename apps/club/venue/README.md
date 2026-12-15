@@ -54,8 +54,8 @@ register, pay type or tip.
 | `src/club_venue_settings.c` | the five `make` functions and `club_settings` |
 | `tests/club_venue_icash_test.c`, `_viva_test.c`, `_d1_test.c` | every format, edge and refusal by value |
 | `tests/club_venue_settings_test.c` | the rows, posting without a state, nothing posted for an equal state, refusal texts |
-| `tests/venue_old.c`, `venue_parity.c`, `club_venue_parity_test.c` | parity with the old loaders (`icash_map_load`, `viva_terminals_parse`, `viva_start_day`, `d1_config_read` with `d1_session_load`) on synthetic values |
-| `tests/club_venue_fuzz.c` | shaped values for each parser compared with the old loaders (id lists with edge numbers and long runs of distinct ids, names with control and delete bytes) |
+| `tests/club_venue_pinned_test.c` | the values and refusals of the old loaders (`icash_map_load`, `viva_terminals_parse`, `viva_start_day`, `d1_config_read` with `d1_session_load`) on synthetic values, pinned by value; the differential test against those loaders proved them equal until phase 6 deleted the old code (tag `wave5-old-final`) |
+| `tests/club_venue_fuzz.c` | shaped values for each parser (id lists with edge numbers and long runs of distinct ids, names with control and delete bytes): the same answer twice, a refusal or an unconfigured map leaves the result all zero, counts and rows within their limits |
 
 The start itself is tested in `apps/club/app/tests/club_venue_start_test.c` (posted once, replay, the same file twice,
 a changed value, removed keys, no keys, an invalid value).
