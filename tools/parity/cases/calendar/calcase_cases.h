@@ -48,6 +48,6 @@ extern const char *const calcase_groups[CALCASE_GROUPS];
 
 bool calcase_case_text(const calcase_case_def *def, core_buf_t *out);
 bool calcase_case_id(core_str_t text, core_str_t *case_id);
-bool calcase_seed_log(calcase_seed seed, core_str_t *log);
+bool calcase_seed_raw(calcase_seed seed, core_str_t *raw);
 
 #endif

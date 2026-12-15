@@ -34,10 +34,6 @@ static size_t read_case(const char *path) {
 }
 
 static void explain(const bocase_new_work *run) {
-    const convert_report *report = &run->runner.seeder.report;
-    fprintf(stderr, "convert: result %d seq %llu type 0x%04x system %u kind %u field %s value %llu\n", (int)report->result,
-            (unsigned long long)report->old_seq, (unsigned)report->old_type, (unsigned)report->system, (unsigned)report->kind,
-            report->field == NULL ? "-" : report->field, (unsigned long long)report->value);
     fprintf(stderr, "runner: %s\n", parity_new_rc_text(run->run_result));
 }
 

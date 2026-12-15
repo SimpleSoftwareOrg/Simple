@@ -4,7 +4,8 @@ The new side of the parity proof of `plan/wave5/port.md` section 6.1: it runs on
 club application (`apps/club/app`, through `clubd`'s root configuration) in `lib/sim/hostsim`, with the real host, the
 real drivers and simulated surroundings, and writes the case's transcript in the form `tools/parity/old` writes it. It
 keeps the raw event file it wrote, may start from an old seed log converted by `tools/convert` (frame and Venue
-mapping), and runs on `simfs` or on a real directory. Contract: the T600c row of port.md 11.1, section 6.1, decisions
+mapping) or from an event file placed as it is (`parity_new_place`; the case kits place seeds recorded from their
+conversions on 2026-12-15, so they no longer link a converter), and runs on `simfs` or on a real directory. Contract: the T600c row of port.md 11.1, section 6.1, decisions
 D18, D23 and D39, rulings S2, AR1, AR2, AS1, AW4, AZ1 and AI4. It never links the old code: the two runners are two
 programs.
 
@@ -19,6 +20,7 @@ application makes in phase 3 is the key fetch of `signin.fetch`, answered by `ho
 | `parity_new_run(runner, file, transcript)` | Runs a case read by `case_read` and appends its transcript; `PARITY_NEW_OK` or the first failure (below), the transcript then holding the lines written so far |
 | `parity_new_drop_listed(runner, old_files, old_name)` | Writes `seed.dlog` (`parity_new_seed_name()`) into `runner->files`: the old log without the records of the list of ruling BA1, renumbered (below); false when a file could not be read or written |
 | `parity_new_seed(runner, old_files, old_name)` | Converts the old log `old_name` of `old_files` into `events.raw` of `runner->files`, which must hold none, after dropping the old records of the list of ruling BA1 (below); the frame's report stays in `runner->seeder.report`, the count of dropped records in `runner->seeder.filter.dropped` |
+| `parity_new_place(runner, raw)` | Writes `raw` as `events.raw` of `runner->files` (replacing any), the file the next run starts from; false on a missing runner, files or bytes, or a failed write |
 | `parity_new_reply(response, tool_call, arena, text)` | The transcript text of one HTTP answer (below); true when it is an error |
 | `parity_new_crash_place(runner, place)`, `parity_new_crash_watch(runner, service, operation)`, `parity_new_crash_arm(runner, die_at)` | The crash hook (T677a): `place` is the `simfs` behind `files`; `die_at` arms a `DIE` at that step of it (counted from its `simfs_init`) at the start, and a crash it makes is a restart of the host, run on: a crash inside a `ticks` step restarts and then runs the seconds of the step still to come (P751), so a crash at any point of a step leaves the rest of the case its time. The runner counts in `runner->crash` the crashes, the requests sent again byte for byte (`repeats`, every service; `watched_repeats`, the watched operation only, for a service whose reads repeat byte for byte after a restart, as D1's do), the times the watched operation was sent and the step of its first sending (`served`, `served_at`), and the calls still open in the watched service's queue at the stop (`open_calls`) |
 | `parity_new_rc_text(result)` | The words of a result |
@@ -167,7 +169,8 @@ holds; a disk that would pass it is refused at the kit's `simfs_init`. `the_disk
 
 - `new_run_test`: `a_case_runs_on_the_new_app` (the texts of the old runner's case, the `http.received` times are the
   case's, forward and set back), `same_case_twice_same_transcript` (and the same file, byte for byte),
-  `keeps_the_new_file`, `an_unknown_token_stops_the_case`, `a_runner_without_files_refuses_the_case`.
+  `keeps_the_new_file`, `a_placed_file_is_where_the_next_run_starts` (the file of one run, placed on fresh files, is
+  where the next run starts), `an_unknown_token_stops_the_case`, `a_runner_without_files_refuses_the_case`.
 - `new_clock_test`: `runs_to_quiescence_between_steps` (a `tools/list` right after the start and after a crash lists both
   families; a call right after a crash is signed in; one key fetch per start; every client settled),
   `ticks_carry_missed_seconds_as_the_case_moves_the_clock` (after the stall, one Front and one `people` tick carry at

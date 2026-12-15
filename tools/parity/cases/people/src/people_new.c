@@ -3,11 +3,7 @@
 #include <string.h>
 
 #include "apps/club/app/club_app.h"
-#include "tools/dump/new/golden/seed_log.h"
-
-enum { LOG_MODE = 0600 };
-
-static const char old_log_name[] = "club.dlog";
+#include "tools/parity/seeds/full_venue.h"
 
 static people_new_rc read_case(people_new_work *work, const people_case_def *def) {
     core_buf_t why;
@@ -21,24 +17,13 @@ static people_new_rc read_case(people_new_work *work, const people_case_def *def
     return case_read(&work->file, core_buf_str(&work->text), &why) == CASE_OK ? PEOPLE_NEW_OK : PEOPLE_NEW_TEXT;
 }
 
-static bool seed_files(people_new_work *work) {
-    ports_kfs_t old_files = simfs_port(&work->old_files);
-    core_str_t name = core_str_from_cstr(old_log_name);
-    if (!simfs_init(&work->old_files, work->old_store, sizeof work->old_store, PEOPLE_NEW_OLD_FILES, PEOPLE_NEW_OLD_DATA_BYTES)) {
-        return false;
-    }
-    if (old_files.ops->replace(old_files.ctx, name, golden_seed_log, golden_seed_log_len, LOG_MODE) != PORTS_KFS_OK) {
-        return false;
-    }
-    return parity_new_seed(&work->runner, old_files, name) == PARITY_NEW_OK;
-}
-
 static people_new_rc open_files(people_new_work *work, const people_case_def *def) {
     if (!simfs_init(&work->files, work->files_store, sizeof work->files_store, PEOPLE_NEW_FILES, parity_new_disk_bytes())) {
         return PEOPLE_NEW_FILES_FAILED;
     }
     parity_new_prepare(&work->runner, simfs_port(&work->files), (parity_new_bodies){NULL, NULL});
-    if (def->seed == PEOPLE_SEED_FULL && !seed_files(work)) {
+    if (def->seed == PEOPLE_SEED_FULL &&
+        !parity_new_place(&work->runner, (core_str_t){(const char *)parity_seed_full_venue, parity_seed_full_venue_len})) {
         return PEOPLE_NEW_SEED;
     }
     return PEOPLE_NEW_OK;

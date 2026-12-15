@@ -25,8 +25,8 @@ c_embed(name = "base_typical", src = "data/base_typical.dump", symbol = "pscase_
 c_embed(name = "base_full", src = "data/base_full.dump", symbol = "pscase_base_full", max_bytes = 4194304)
 c_embed(name = "base_menu", src = "data/base_menu.dump", symbol = "pscase_base_menu", max_bytes = 4194304)
 c_embed(name = "base_bulk", src = "data/base_bulk.dump", symbol = "pscase_base_bulk", max_bytes = 4194304)
-c_embed(name = "seed_menu", src = "data/seed_menu.dlog", symbol = "pscase_seed_menu", max_bytes = 4194304)
-c_embed(name = "seed_bulk", src = "data/seed_bulk.dlog", symbol = "pscase_seed_bulk", max_bytes = 4194304)
+c_embed(name = "seed_menu", src = "data/seed_menu.raw", symbol = "pscase_seed_menu", max_bytes = 4194304)
+c_embed(name = "seed_bulk", src = "data/seed_bulk.raw", symbol = "pscase_seed_bulk", max_bytes = 4194304)
 c_embed(name = "golden_empty", src = "data/golden/empty.old", symbol = "pscase_golden_empty", max_bytes = 8388608)
 c_embed(name = "golden_notes", src = "data/golden/notes.old", symbol = "pscase_golden_notes", max_bytes = 8388608)
 c_embed(name = "golden_tools", src = "data/golden/tools.old", symbol = "pscase_golden_tools", max_bytes = 8388608)
@@ -73,8 +73,9 @@ c_library(
         ":base_bulk",
         ":seed_menu",
         ":seed_bulk",
-        "//tools/dump/new/golden:seed_log",
         "//tools/parity/golden:tools_list",
+        "//tools/parity/seeds:full",
+        "//tools/parity/seeds:typical",
         "//tools/parity/sweep:sweep",
     ],
     exported_deps = ["//lib/base/core:core"],
@@ -116,16 +117,11 @@ c_library(
 c_library(
     name = "new_side",
     srcs = [
-        "src/pscase_convert.c",
         "src/pscase_new.c",
     ],
     headers = ["pscase_new.h"],
     deps = [
         "//apps/club/app:app",
-        "//tools/convert/front:front",
-        "//tools/convert/front:old",
-        "//tools/convert/money:money",
-        "//tools/convert/venue:venue",
         "//tools/dump/new/money:money",
     ],
     exported_deps = [

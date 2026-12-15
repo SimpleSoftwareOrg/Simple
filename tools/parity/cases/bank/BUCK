@@ -46,9 +46,9 @@ c_embed(name = "base_full", src = "data/base_full.dump", symbol = "bkcase_base_f
 c_embed(name = "base_story", src = "data/base_story.dump", symbol = "bkcase_base_story", max_bytes = 4194304)
 c_embed(name = "base_bare", src = "data/base_bare.dump", symbol = "bkcase_base_bare", max_bytes = 4194304)
 c_embed(name = "base_many", src = "data/base_many.dump", symbol = "bkcase_base_many", max_bytes = 4194304)
-c_embed(name = "seed_story", src = "data/seed_story.dlog", symbol = "bkcase_seed_story", max_bytes = 4194304)
-c_embed(name = "seed_bare", src = "data/seed_bare.dlog", symbol = "bkcase_seed_bare", max_bytes = 4194304)
-c_embed(name = "seed_many", src = "data/seed_many.dlog", symbol = "bkcase_seed_many", max_bytes = 4194304)
+c_embed(name = "seed_story", src = "data/seed_story.raw", symbol = "bkcase_seed_story", max_bytes = 4194304)
+c_embed(name = "seed_bare", src = "data/seed_bare.raw", symbol = "bkcase_seed_bare", max_bytes = 4194304)
+c_embed(name = "seed_many", src = "data/seed_many.raw", symbol = "bkcase_seed_many", max_bytes = 4194304)
 c_embed(name = "golden_empty", src = "data/golden/empty.old", symbol = "bkcase_golden_empty", max_bytes = 8388608)
 c_embed(name = "golden_bare", src = "data/golden/bare.old", symbol = "bkcase_golden_bare", max_bytes = 8388608)
 c_embed(name = "golden_sweep_empty_a", src = "data/golden/sweep_empty_a.old", symbol = "bkcase_golden_sweep_empty_a", max_bytes = 8388608)
@@ -128,8 +128,9 @@ c_library(
         ":seed_story",
         ":seed_bare",
         ":seed_many",
-        "//tools/dump/new/golden:seed_log",
         "//tools/parity/golden:tools_list",
+        "//tools/parity/seeds:full",
+        "//tools/parity/seeds:typical",
         "//tools/parity/sweep:sweep",
     ],
     exported_deps = ["//lib/base/core:core"],
@@ -182,17 +183,11 @@ c_library(
 c_library(
     name = "new_side",
     srcs = [
-        "src/bkcase_convert.c",
         "src/bkcase_new.c",
     ],
     headers = ["bkcase_new.h"],
     deps = [
         "//apps/club/app:app",
-        "//tools/convert/front:front",
-        "//tools/convert/books:books",
-        "//tools/convert/front:old",
-        "//tools/convert/money:money",
-        "//tools/convert/venue:venue",
         "//tools/dump/new/money:money",
     ],
     exported_deps = [

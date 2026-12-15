@@ -32,7 +32,7 @@ extern const char *const fbcase_seed_names[3];
 
 bool fbcase_case_text(const fbcase_def *def, core_buf_t *out);
 bool fbcase_case_id(core_str_t text, core_str_t *case_id);
-bool fbcase_seed_log(fbcase_seed seed, core_str_t *log);
+bool fbcase_seed_raw(fbcase_seed seed, core_str_t *raw);
 bool fbcase_seed_base(fbcase_seed seed, core_str_t *dump);
 bool fbcase_has_group(const char *group);
 

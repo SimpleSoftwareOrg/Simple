@@ -32,7 +32,7 @@ extern const char *const pscase_seed_names[5];
 
 bool pscase_case_text(const pscase_def *def, core_buf_t *out);
 bool pscase_case_id(core_str_t text, core_str_t *case_id);
-bool pscase_seed_log(pscase_seed seed, core_str_t *log);
+bool pscase_seed_raw(pscase_seed seed, core_str_t *raw);
 bool pscase_seed_base(pscase_seed seed, core_str_t *dump);
 bool pscase_has_group(const char *group);
 

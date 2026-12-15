@@ -32,7 +32,7 @@ extern const char *const lbcase_seed_names[5];
 
 bool lbcase_case_text(const lbcase_def *def, core_buf_t *out);
 bool lbcase_case_id(core_str_t text, core_str_t *case_id);
-bool lbcase_seed_log(lbcase_seed seed, core_str_t *log);
+bool lbcase_seed_raw(lbcase_seed seed, core_str_t *raw);
 bool lbcase_seed_base(lbcase_seed seed, core_str_t *dump);
 bool lbcase_has_group(const char *group);
 

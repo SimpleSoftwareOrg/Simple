@@ -18,7 +18,7 @@ delta against the old dump of the seed (`data/base_<seed>.dump`; `=n` keeps n li
 
 - `bank_old_<group>_test` links the old runner and old dump, regenerates every case of the group and requires the committed transcript and dump byte for byte.
   `bank_old_seeds_test` proves the seeds and each base dump.
-- `bank_new_<group>_test` links the new runner and dump, converts the same seed with the Venue, Front, Money and Books mappings (`ntcase`-style `bkcase_convert.c`),
+- `bank_new_<group>_test` links the new runner and dump, starts from the same seed's event file, recorded on 2026-12-15 byte for byte from the conversion it ran before (Venue, Front, Money and Books mappings; `typical` and `full` are `tools/parity/seeds`, the others `data/seed_<seed>.raw`),
   runs the case and passes the old golden and the new result through `casecmp_run` with an empty list of accepted differences.
 - To write the goldens again: build `bkcase_golden_old`; `bkcase_golden_old base <seed>` writes a base dump (write the bases first and build again, the program
   embeds them), `bkcase_golden_old group <group>` a group's bundle. `bkcase_try_old <case> <seed>` and `bkcase_try_new <case> <seed>` run one case file by hand.
@@ -42,12 +42,12 @@ Every transcript line of every case is equal on both sides.
 `empty`, `typical` (first 600 records of the phase 3 seed) and `full` are the phase 3 seeds. Three more are committed as data and proven by `bank_old_seeds_test`,
 all written with the old types of `systems/club/{bank,money,invoices}` (`bkcase_facts*.c`):
 
-- `story` (`data/seed_story.dlog`): the typical seed plus 2,046 facts: a week of card nights with receipts and the Viva and receipt read marks (final nights, a not
+- `story` (`data/seed_story.raw`): the typical seed plus 2,046 facts: a week of card nights with receipts and the Viva and receipt read marks (final nights, a not
   final Sunday with a tipped, an "other source" and a refunded payment), a night of 71 paired payments, a summer and a winter night, a night of 1,025 payments
   (paging) and a night of 200 payments with 600 receipts; two wallets, four beneficiaries (one archived, one with equal names, one gone) and three wallet transactions;
   ten invoices (unread, credit note, payable, no IBAN, other IBAN, printed paid, four payable).
-- `bare` (`data/seed_bare.dlog`): the typical seed plus one receipt and no Viva read (a side never read).
-- `many` (`data/seed_many.dlog`): the typical seed plus 128 beneficiaries (the cap).
+- `bare` (`data/seed_bare.raw`): the typical seed plus one receipt and no Viva read (a side never read).
+- `many` (`data/seed_many.raw`): the typical seed plus 128 beneficiaries (the cap).
 
 The case clock is 2026-11-30 14:30 local (`at 1796041800`), the old test fixtures' time, the sweeps included. Cases use absolute `at` lines only (`at +n` is not
 a step, and `bkcase_coverage.c` counts it as one). A jump of days makes the old server refuse sign-ins (key age), so the overdue case moves by hours.

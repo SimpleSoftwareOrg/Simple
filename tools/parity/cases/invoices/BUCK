@@ -139,8 +139,9 @@ c_library(
         ":base_empty",
         ":base_typical",
         ":base_full",
-        "//tools/dump/new/golden:seed_log",
         "//tools/parity/golden:tools_list",
+        "//tools/parity/seeds:full",
+        "//tools/parity/seeds:typical",
         "//tools/parity/sweep:sweep",
     ],
     exported_deps = ["//lib/base/core:core"],
@@ -194,17 +195,11 @@ c_library(
 c_library(
     name = "new_side",
     srcs = [
-        "src/ivcase_convert.c",
         "src/ivcase_new.c",
     ],
     headers = ["ivcase_new.h"],
     deps = [
         "//apps/club/app:app",
-        "//tools/convert/front:front",
-        "//tools/convert/books:books",
-        "//tools/convert/money:money",
-        "//tools/convert/front:old",
-        "//tools/convert/venue:venue",
     ],
     exported_deps = [
         ":cases",

@@ -16,9 +16,6 @@ enum {
     CALCASE_NEW_FILES = 8,
     CALCASE_NEW_DATA_BYTES = PARITY_NEW_KIT_DATA,
     CALCASE_NEW_STORE_BYTES = CALCASE_NEW_DATA_BYTES + 65536,
-    CALCASE_NEW_OLD_FILES = 2,
-    CALCASE_NEW_OLD_DATA_BYTES = 1048576,
-    CALCASE_NEW_OLD_STORE_BYTES = CALCASE_NEW_OLD_DATA_BYTES + 65536,
     CALCASE_NEW_REPLAY_BYTES = 9437184
 };
 
@@ -35,7 +32,6 @@ typedef enum {
 typedef struct calcase_new_work {
     parity_new_runner runner;
     simfs_t files;
-    simfs_t old_files;
     case_file file;
     core_buf_t text;
     core_buf_t transcript;
@@ -48,7 +44,6 @@ typedef struct calcase_new_work {
     char why_room[1024];
     char dump_room[CALCASE_DUMP_BYTES];
     _Alignas(16) unsigned char files_store[CALCASE_NEW_STORE_BYTES];
-    _Alignas(16) unsigned char old_store[CALCASE_NEW_OLD_STORE_BYTES];
     _Alignas(16) unsigned char replay_memory[CALCASE_NEW_REPLAY_BYTES];
 } calcase_new_work;
 

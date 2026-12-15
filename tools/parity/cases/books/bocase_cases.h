@@ -32,7 +32,7 @@ extern const char *const bocase_seed_names[4];
 
 bool bocase_case_text(const bocase_def *def, core_buf_t *out);
 bool bocase_case_id(core_str_t text, core_str_t *case_id);
-bool bocase_seed_log(bocase_seed seed, core_str_t *log);
+bool bocase_seed_raw(bocase_seed seed, core_str_t *raw);
 bool bocase_seed_base(bocase_seed seed, core_str_t *dump);
 bool bocase_has_group(const char *group);
 

@@ -4,10 +4,6 @@
 
 #include "apps/club/app/club_app.h"
 
-enum { LOG_MODE = 0600 };
-
-static const char old_log_name[] = "club.dlog";
-
 static rvcase_new_rc read_case(rvcase_new_work *work, core_str_t text) {
     core_buf_t why;
     if (!core_buf_init(&why, work->why_room, sizeof work->why_room)) {
@@ -16,25 +12,13 @@ static rvcase_new_rc read_case(rvcase_new_work *work, core_str_t text) {
     return case_read(&work->file, text, &why) == CASE_OK ? RVCASE_NEW_OK : RVCASE_NEW_TEXT;
 }
 
-static bool seed_files(rvcase_new_work *work, core_str_t log) {
-    ports_kfs_t old_files = simfs_port(&work->old_files);
-    core_str_t name = core_str_from_cstr(old_log_name);
-    if (!simfs_init(&work->old_files, work->old_store, sizeof work->old_store, RVCASE_NEW_OLD_FILES, RVCASE_NEW_OLD_DATA_BYTES)) {
-        return false;
-    }
-    if (old_files.ops->replace(old_files.ctx, name, (const unsigned char *)log.ptr, log.len, LOG_MODE) != PORTS_KFS_OK) {
-        return false;
-    }
-    return parity_new_seed(&work->runner, old_files, name) == PARITY_NEW_OK;
-}
-
 static rvcase_new_rc open_files(rvcase_new_work *work, rvcase_seed seed) {
-    core_str_t log;
+    core_str_t raw;
     if (!simfs_init(&work->files, work->files_store, sizeof work->files_store, RVCASE_NEW_FILES, parity_new_disk_bytes())) {
         return RVCASE_NEW_FILES_FAILED;
     }
     parity_new_prepare(&work->runner, simfs_port(&work->files), (parity_new_bodies){NULL, NULL});
-    if (rvcase_seed_log(seed, &log) && !seed_files(work, log)) {
+    if (rvcase_seed_raw(seed, &raw) && !parity_new_place(&work->runner, raw)) {
         return RVCASE_NEW_SEED;
     }
     return RVCASE_NEW_OK;

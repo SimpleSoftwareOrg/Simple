@@ -24,7 +24,7 @@ both dumps, so a forecast that `set_forecast` stores is compared line by line (`
 
 - `money_old_<group>_test` links the old runner and old dump, regenerates every case of the group and requires the committed transcript and dump byte for byte.
   `money_old_seeds_test` proves the seeds and each `data/base_*.dump`.
-- `money_new_<group>_test` links the new runner and dump, converts the same seed with the Venue, Front and Money mappings (`mocase_convert.c`), runs the case and passes the old
+- `money_new_<group>_test` links the new runner and dump, starts from the same seed's event file, recorded on 2026-12-15 byte for byte from the conversion it ran before (Venue, Front, Money and Books mappings; `typical` and `full` are `tools/parity/seeds`, the others `data/seed_<seed>.raw`), runs the case and passes the old
   golden and the new result through `casecmp_run` with an empty list of accepted differences.
 - To write the goldens again: build `mocase_golden_old`; `mocase_golden_old group <group>` prints a group's bundle, `mocase_golden_old base <seed>` a base dump (write the bases
   first and build again, the program embeds them). `mocase_try_old <case> <seed>` and `mocase_try_new <case> <seed>` run one case file by hand and print the transcript and the
@@ -36,7 +36,7 @@ both dumps, so a forecast that `set_forecast` stores is compared line by line (`
 `empty`, `typical` (the first 600 records of the phase 3 seed) and `full` are the phase 3 seeds. Four more are committed as data and proven by `money_old_seeds_test`
 (`mocase_walk.c`, `mocase_week.c`, `mocase_crowd.c`, `mocase_notice.c`: old facts of `calendar`, `sales`, `forecast` and `notify`, written with the old types):
 
-- `week` (`data/seed_week.dlog`, 328 facts): typical plus, in December 2026, Friday 12-04 (118 receipts, 2 voided) and Saturday 12-05 (131 receipts, 3 voided, 2 open) with their
+- `week` (`data/seed_week.raw`, 328 facts): typical plus, in December 2026, Friday 12-04 (118 receipts, 2 voided) and Saturday 12-05 (131 receipts, 3 voided, 2 open) with their
   events and forecasts, imported night totals (2025-03-14, 2026-11-30), a night whose imported totals a receipt replaced (12-03), receipts on 12-01, 12-06 and 12-08, a
   night of six events (12-08) and one of three (12-12: one cancelled, one unnamed), forecasts for 12-07 and 12-12, the text nights of November (a refund above sales, 3 receipts of
   100000 euro, five nights whose difference rounds, a forecast of 0, a summer night in 2027) and the mark "receipts taken up to 2026-12-06 12:00".

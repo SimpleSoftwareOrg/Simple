@@ -107,13 +107,13 @@ iccase_new_rc iccase_new_crash(iccase_new_work *work, const iccase_def *def, con
     return work->run_result == PARITY_NEW_OK ? ICCASE_NEW_OK : ICCASE_NEW_STOPPED;
 }
 
-iccase_new_rc iccase_new_converted(iccase_new_work *work, const iccase_def *def, core_str_t old_log) {
+iccase_new_rc iccase_new_placed(iccase_new_work *work, const iccase_def *def, core_str_t raw) {
     iccase_new_rc result;
-    if (work == NULL || def == NULL || old_log.len == 0) return ICCASE_NEW_ARG;
+    if (work == NULL || def == NULL || raw.len == 0) return ICCASE_NEW_ARG;
     result = read_case(work, def);
     if (result == ICCASE_NEW_OK) result = open_files(work, def);
     if (result != ICCASE_NEW_OK) return result;
-    if (!iccase_new_seed(&work->runner, old_log)) return ICCASE_NEW_SEED;
+    if (!parity_new_place(&work->runner, raw)) return ICCASE_NEW_SEED;
     if (!core_buf_init(&work->transcript, work->transcript_room, sizeof work->transcript_room)) return ICCASE_NEW_ARG;
     work->run_result = parity_new_run(&work->runner, &work->file, &work->transcript);
     return work->run_result == PARITY_NEW_OK ? ICCASE_NEW_OK : ICCASE_NEW_STOPPED;
@@ -147,6 +147,6 @@ uint64_t iccase_new_file_bytes(iccase_new_work *work) {
 const char *iccase_new_rc_text(iccase_new_rc result) {
     static const char *const texts[] = {"ok", "bad argument", "the case text is not a case", "the files did not open",
                                         "the new runner stopped", "the new dump failed",
-                                        "the old log was not converted"};
+                                        "the seed file was not placed"};
     return (size_t)result < sizeof texts / sizeof texts[0] ? texts[result] : "unknown";
 }

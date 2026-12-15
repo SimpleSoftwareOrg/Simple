@@ -20,7 +20,7 @@ n, `+text` adds one). The old dumps hold the Venue, notification and Money famil
 
 - `cash_old_<group>_test` links the old runner and old dump, regenerates every case of the group and requires the committed transcript and dump byte for byte.
   `cash_old_seeds_test` proves the ledger seed and each `data/base_*.dump`.
-- `cash_new_<group>_test` converts the same seed with the Venue, Front and Money mappings (`cscase_convert.c`, as in the notifications kit), runs the case and passes the old golden and the
+- `cash_new_<group>_test` starts from the same seed's event file, recorded on 2026-12-15 byte for byte from the conversion it ran before (Venue, Front, Money and Books mappings; `typical` and `full` are `tools/parity/seeds`, the others `data/seed_<seed>.raw`), runs the case and passes the old golden and the
   new result through `casecmp_run` with an empty list of accepted differences.
 - To write the goldens again: build `cscase_golden_old`; `cscase_golden_old group <group>` prints a group's bundle, `cscase_golden_old base <seed>` a base dump (write the bases
   first and build again, the program embeds them). `cscase_try_old <case> <seed>` and `cscase_try_new <case> <seed>` run one case file by hand. `coverage.py <repository root>` checks
@@ -37,7 +37,7 @@ every entry, void and count as well.
 
 `empty`, `typical` (the first 600 records of the phase 3 seed) and `full` are the phase 3 seeds. One more is committed as data and proven by `cash_old_seeds_test`:
 
-- `ledger` (`data/seed_ledger.dlog`): the typical seed plus 29 old facts (`cscase_story.c`, `cscase_facts.c`, written with the old types of `systems/club/money/{ledger,sales}`): 8 ledger
+- `ledger` (`data/seed_ledger.raw`): the typical seed plus 29 old facts (`cscase_story.c`, `cscase_facts.c`, written with the old types of `systems/club/money/{ledger,sales}`): 8 ledger
   entries (an opening, an imported entry, a count correction, door and bar till income, a staff advance, one entry voided), 2 counts (one imported, one with pieces and coins),
   1 void, 6 receipts on two nights (one final with a refund and an other-register receipt, one not final with an open receipt), the totals of one imported night and the
   taken-up-to mark. Only one night with receipts is final: Venue's staffing rule raises one finding per tick, and the new host ticks more often than the old runner in a step

@@ -23,7 +23,7 @@ The old and new sides cannot be one program, so the old side's answer is committ
 
 - `feedback_old_<group>_test` links the old runner and old dump (`tools/dump/new/golden:golden_old`), regenerates every case of the group and
   requires the committed transcript and dump byte for byte. `feedback_old_seeds_test` proves each `data/base_*.dump` against its seed.
-- `feedback_new_<group>_test` links the new runner and dump, converts the same seed (BA1's list), runs the case and passes the old golden and the
+- `feedback_new_<group>_test` links the new runner and dump, starts from the same seed's event file, recorded on 2026-12-15 byte for byte from the conversion it ran before (BA1's list, Venue mapping; `typical` and `full` are `tools/parity/seeds`' `_venue` files, the others `data/seed_<seed>.raw`), runs the case and passes the old golden and the
   new result through `casecmp_run` with an empty list of accepted differences.
 - To write the goldens again: build `fbcase_golden_old`; `fbcase_golden_old group <group>` prints a group's bundle, `fbcase_golden_old base <seed>` a base dump
   (write the bases first and build again, the program embeds them).

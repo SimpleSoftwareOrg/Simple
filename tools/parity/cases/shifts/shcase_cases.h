@@ -32,7 +32,7 @@ extern const char *const shcase_seed_names[6];
 
 bool shcase_case_text(const shcase_def *def, core_buf_t *out);
 bool shcase_case_id(core_str_t text, core_str_t *case_id);
-bool shcase_seed_log(shcase_seed seed, core_str_t *log);
+bool shcase_seed_raw(shcase_seed seed, core_str_t *raw);
 bool shcase_seed_base(shcase_seed seed, core_str_t *dump);
 bool shcase_has_group(const char *group);
 

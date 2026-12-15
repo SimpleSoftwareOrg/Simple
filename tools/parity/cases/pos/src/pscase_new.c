@@ -16,12 +16,12 @@ static pscase_new_rc read_case(pscase_new_work *work, core_str_t text) {
 }
 
 static pscase_new_rc open_files(pscase_new_work *work, pscase_seed seed) {
-    core_str_t log;
+    core_str_t raw;
     if (!simfs_init(&work->files, work->files_store, sizeof work->files_store, PSCASE_NEW_FILES, parity_new_disk_bytes())) {
         return PSCASE_NEW_FILES_FAILED;
     }
     parity_new_prepare(&work->runner, simfs_port(&work->files), (parity_new_bodies){NULL, NULL});
-    if (pscase_seed_log(seed, &log) && !pscase_new_seed(&work->runner, log)) {
+    if (pscase_seed_raw(seed, &raw) && !parity_new_place(&work->runner, raw)) {
         return PSCASE_NEW_SEED;
     }
     return PSCASE_NEW_OK;

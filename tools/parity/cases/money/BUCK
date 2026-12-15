@@ -39,10 +39,10 @@ c_embed(name = "base_week", src = "data/base_week.dump", symbol = "mocase_base_w
 c_embed(name = "base_running", src = "data/base_running.dump", symbol = "mocase_base_running", max_bytes = 4194304)
 c_embed(name = "base_unmarked", src = "data/base_unmarked.dump", symbol = "mocase_base_unmarked", max_bytes = 4194304)
 c_embed(name = "base_crowd", src = "data/base_crowd.dump", symbol = "mocase_base_crowd", max_bytes = 4194304)
-c_embed(name = "seed_week", src = "data/seed_week.dlog", symbol = "mocase_seed_week", max_bytes = 4194304)
-c_embed(name = "seed_running", src = "data/seed_running.dlog", symbol = "mocase_seed_running", max_bytes = 4194304)
-c_embed(name = "seed_unmarked", src = "data/seed_unmarked.dlog", symbol = "mocase_seed_unmarked", max_bytes = 4194304)
-c_embed(name = "seed_crowd", src = "data/seed_crowd.dlog", symbol = "mocase_seed_crowd", max_bytes = 4194304)
+c_embed(name = "seed_week", src = "data/seed_week.raw", symbol = "mocase_seed_week", max_bytes = 4194304)
+c_embed(name = "seed_running", src = "data/seed_running.raw", symbol = "mocase_seed_running", max_bytes = 4194304)
+c_embed(name = "seed_unmarked", src = "data/seed_unmarked.raw", symbol = "mocase_seed_unmarked", max_bytes = 4194304)
+c_embed(name = "seed_crowd", src = "data/seed_crowd.raw", symbol = "mocase_seed_crowd", max_bytes = 4194304)
 c_embed(name = "golden_empty", src = "data/golden/empty.old", symbol = "mocase_golden_empty", max_bytes = 8388608)
 c_embed(name = "golden_sweep_empty", src = "data/golden/sweep_empty.old", symbol = "mocase_golden_sweep_empty", max_bytes = 8388608)
 c_embed(name = "golden_sweep_typical", src = "data/golden/sweep_typical.old", symbol = "mocase_golden_sweep_typical", max_bytes = 8388608)
@@ -107,8 +107,9 @@ c_library(
         ":seed_running",
         ":seed_unmarked",
         ":seed_crowd",
-        "//tools/dump/new/golden:seed_log",
         "//tools/parity/golden:tools_list",
+        "//tools/parity/seeds:full",
+        "//tools/parity/seeds:typical",
         "//tools/parity/sweep:sweep",
     ],
     exported_deps = ["//lib/base/core:core"],
@@ -153,16 +154,11 @@ c_library(
 c_library(
     name = "new_side",
     srcs = [
-        "src/mocase_convert.c",
         "src/mocase_new.c",
     ],
     headers = ["mocase_new.h"],
     deps = [
         "//apps/club/app:app",
-        "//tools/convert/front:front",
-        "//tools/convert/front:old",
-        "//tools/convert/money:money",
-        "//tools/convert/venue:venue",
     ],
     exported_deps = [
         ":cases",

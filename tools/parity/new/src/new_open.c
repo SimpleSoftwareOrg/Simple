@@ -5,7 +5,7 @@
 #include "lib/mod/endpoints/catalog/endpoints_complete.h"
 #include "tools/parity/new/src/new_internal.h"
 
-enum { NEW_DECLARING_TICKS = 30, NEW_START_LEAD_S = 60 };
+enum { NEW_DECLARING_TICKS = 30, NEW_START_LEAD_S = 60, NEW_PLACED_MODE = 0600 };
 
 static const char file_name[] = "events.raw";
 
@@ -28,6 +28,15 @@ void parity_new_prepare(parity_new_runner *runner, ports_kfs_t files, parity_new
     new_outside_clear(runner);
     new_crash_clear(runner);
     case_values_clear(&runner->values);
+}
+
+bool parity_new_place(parity_new_runner *runner, core_str_t raw) {
+    ports_kfs_t files;
+    if (runner == NULL || runner->files.ops == NULL || raw.ptr == NULL) {
+        return false;
+    }
+    files = runner->files;
+    return files.ops->replace(files.ctx, parity_new_file_name(), raw.ptr, raw.len, NEW_PLACED_MODE) == PORTS_KFS_OK;
 }
 
 static parity_new_rc settled(int code) {

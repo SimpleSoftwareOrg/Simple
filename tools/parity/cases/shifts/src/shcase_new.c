@@ -4,9 +4,7 @@
 
 #include "apps/club/app/club_app.h"
 
-enum { LOG_MODE = 0600, KEY_ROOM = 64 };
-
-static const char old_log_name[] = "club.dlog";
+enum { KEY_ROOM = 64 };
 
 static shcase_new_rc read_case(shcase_new_work *work, core_str_t text) {
     core_buf_t why;
@@ -16,25 +14,13 @@ static shcase_new_rc read_case(shcase_new_work *work, core_str_t text) {
     return case_read(&work->file, text, &why) == CASE_OK ? SHCASE_NEW_OK : SHCASE_NEW_TEXT;
 }
 
-static bool seed_files(shcase_new_work *work, core_str_t log) {
-    ports_kfs_t old_files = simfs_port(&work->old_files);
-    core_str_t name = core_str_from_cstr(old_log_name);
-    if (!simfs_init(&work->old_files, work->old_store, sizeof work->old_store, SHCASE_NEW_OLD_FILES, SHCASE_NEW_OLD_DATA_BYTES)) {
-        return false;
-    }
-    if (old_files.ops->replace(old_files.ctx, name, (const unsigned char *)log.ptr, log.len, LOG_MODE) != PORTS_KFS_OK) {
-        return false;
-    }
-    return parity_new_seed(&work->runner, old_files, name) == PARITY_NEW_OK;
-}
-
 static shcase_new_rc open_files(shcase_new_work *work, shcase_seed seed) {
-    core_str_t log;
+    core_str_t raw;
     if (!simfs_init(&work->files, work->files_store, sizeof work->files_store, SHCASE_NEW_FILES, parity_new_disk_bytes())) {
         return SHCASE_NEW_FILES_FAILED;
     }
     parity_new_prepare(&work->runner, simfs_port(&work->files), (parity_new_bodies){NULL, NULL});
-    if (shcase_seed_log(seed, &log) && !seed_files(work, log)) {
+    if (shcase_seed_raw(seed, &raw) && !parity_new_place(&work->runner, raw)) {
         return SHCASE_NEW_SEED;
     }
     return SHCASE_NEW_OK;

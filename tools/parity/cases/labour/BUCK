@@ -106,9 +106,9 @@ c_embed(name = "base_scene", src = "data/base_scene.dump", symbol = "lbcase_base
 
 c_embed(name = "base_busy", src = "data/base_busy.dump", symbol = "lbcase_base_busy", max_bytes = 4194304)
 
-c_embed(name = "seed_scene", src = "data/seed_scene.dlog", symbol = "lbcase_seed_scene", max_bytes = 4194304)
+c_embed(name = "seed_scene", src = "data/seed_scene.raw", symbol = "lbcase_seed_scene", max_bytes = 4194304)
 
-c_embed(name = "seed_busy", src = "data/seed_busy.dlog", symbol = "lbcase_seed_busy", max_bytes = 4194304)
+c_embed(name = "seed_busy", src = "data/seed_busy.raw", symbol = "lbcase_seed_busy", max_bytes = 4194304)
 
 c_embed(name = "golden_empty", src = "data/golden/empty.old", symbol = "lbcase_golden_empty", max_bytes = 8388608)
 
@@ -207,8 +207,9 @@ c_library(
         ":base_typical",
         ":seed_busy",
         ":seed_scene",
-        "//tools/dump/new/golden:seed_log",
         "//tools/parity/golden:tools_list",
+        "//tools/parity/seeds:full_venue",
+        "//tools/parity/seeds:typical_venue",
         "//tools/parity/sweep:sweep",
     ],
     exported_deps = ["//lib/base/core:core"],

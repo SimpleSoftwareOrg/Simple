@@ -32,7 +32,7 @@ extern const char *const bkcase_seed_names[6];
 
 bool bkcase_case_text(const bkcase_def *def, core_buf_t *out);
 bool bkcase_case_id(core_str_t text, core_str_t *case_id);
-bool bkcase_seed_log(bkcase_seed seed, core_str_t *log);
+bool bkcase_seed_raw(bkcase_seed seed, core_str_t *raw);
 bool bkcase_seed_base(bkcase_seed seed, core_str_t *dump);
 bool bkcase_has_group(const char *group);
 

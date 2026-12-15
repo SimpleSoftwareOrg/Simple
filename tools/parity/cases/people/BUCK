@@ -128,7 +128,7 @@ c_library(
     headers = ["people_new.h"],
     deps = [
         "//apps/club/app:app",
-        "//tools/dump/new/golden:seed_log",
+        "//tools/parity/seeds:full_venue",
     ],
     exported_deps = [
         ":cases",

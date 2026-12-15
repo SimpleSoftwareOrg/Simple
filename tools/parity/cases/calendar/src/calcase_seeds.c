@@ -1,41 +1,34 @@
-#include "tools/dump/new/golden/seed_log.h"
+#include "tools/parity/seeds/typical_venue.h"
 #include "tools/parity/cases/calendar/calcase_cases.h"
-#include "tools/parity/cases/calendar/calcase_seed_facts.h"
-#include "tools/parity/cases/calendar/calcase_seed_worlds.h"
+#include "tools/parity/cases/calendar/seed_bad_name.h"
+#include "tools/parity/cases/calendar/seed_bad_series.h"
+#include "tools/parity/cases/calendar/seed_conformance.h"
+#include "tools/parity/cases/calendar/seed_nights.h"
+#include "tools/parity/cases/calendar/seed_pages.h"
+#include "tools/parity/cases/calendar/seed_series.h"
+#include "tools/parity/cases/calendar/seed_upcoming.h"
 
-enum { LOG_HEADER_BYTES = 32, LOG_RECORD_BYTES = 104 };
-
-typedef struct world_row {
+static const struct {
     calcase_seed seed;
-    void (*build)(void);
-} world_row;
-
-static const world_row worlds[] = {
-    {CALCASE_SEED_NIGHTS, seed_world_nights},
-    {CALCASE_SEED_UPCOMING, seed_world_upcoming},
-    {CALCASE_SEED_SERIES, seed_world_series},
-    {CALCASE_SEED_PAGES, seed_world_pages},
-    {CALCASE_SEED_BAD_NAME, seed_world_bad_name},
-    {CALCASE_SEED_BAD_SERIES, seed_world_bad_series},
-    {CALCASE_SEED_CONFORMANCE, seed_world_conformance},
+    const unsigned char *bytes;
+    const size_t *length;
+} raws[] = {
+    {CALCASE_SEED_TYPICAL, parity_seed_typical_venue, &parity_seed_typical_venue_len},
+    {CALCASE_SEED_NIGHTS, calcase_seed_nights, &calcase_seed_nights_len},
+    {CALCASE_SEED_UPCOMING, calcase_seed_upcoming, &calcase_seed_upcoming_len},
+    {CALCASE_SEED_SERIES, calcase_seed_series, &calcase_seed_series_len},
+    {CALCASE_SEED_PAGES, calcase_seed_pages, &calcase_seed_pages_len},
+    {CALCASE_SEED_BAD_NAME, calcase_seed_bad_name, &calcase_seed_bad_name_len},
+    {CALCASE_SEED_BAD_SERIES, calcase_seed_bad_series, &calcase_seed_bad_series_len},
+    {CALCASE_SEED_CONFORMANCE, calcase_seed_conformance, &calcase_seed_conformance_len},
 };
 
-static bool world_log(calcase_seed seed, core_str_t *log) {
-    size_t bytes = 0;
-    for (size_t index = 0; index < sizeof worlds / sizeof worlds[0]; index++) {
-        if (worlds[index].seed == seed) {
-            worlds[index].build();
-            *log = (core_str_t){(const char *)seed_image_of(&bytes), bytes};
+bool calcase_seed_raw(calcase_seed seed, core_str_t *raw) {
+    for (size_t index = 0; index < sizeof raws / sizeof raws[0]; index++) {
+        if (raws[index].seed == seed) {
+            *raw = (core_str_t){(const char *)raws[index].bytes, *raws[index].length};
             return true;
         }
     }
     return false;
-}
-
-bool calcase_seed_log(calcase_seed seed, core_str_t *log) {
-    if (seed == CALCASE_SEED_TYPICAL) {
-        *log = (core_str_t){(const char *)golden_seed_log, LOG_HEADER_BYTES + LOG_RECORD_BYTES * CALCASE_SEED_RECORDS};
-        return true;
-    }
-    return world_log(seed, log);
 }

@@ -168,6 +168,7 @@ bool parity_new_crash_watch(parity_new_runner *runner, const char *service, core
 bool parity_new_crash_arm(parity_new_runner *runner, uint64_t die_at);
 parity_new_rc parity_new_run(parity_new_runner *runner, const case_file *file, core_buf_t *transcript);
 parity_new_rc parity_new_seed(parity_new_runner *runner, ports_kfs_t old_files, core_str_t old_name);
+bool parity_new_place(parity_new_runner *runner, core_str_t raw);
 bool parity_new_reply(core_str_t response, bool tool_call, core_arena_t *arena, core_buf_t *text);
 const char *parity_new_rc_text(parity_new_rc result);
 core_str_t parity_new_file_name(void);

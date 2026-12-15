@@ -32,7 +32,7 @@ extern const char *const rvcase_seed_names[5];
 
 bool rvcase_case_text(const rvcase_def *def, core_buf_t *out);
 bool rvcase_case_id(core_str_t text, core_str_t *case_id);
-bool rvcase_seed_log(rvcase_seed seed, core_str_t *log);
+bool rvcase_seed_raw(rvcase_seed seed, core_str_t *raw);
 bool rvcase_seed_base(rvcase_seed seed, core_str_t *dump);
 bool rvcase_has_group(const char *group);
 

@@ -52,6 +52,5 @@ mocase_new_rc mocase_new_run(mocase_new_work *work, const mocase_def *def);
 mocase_new_rc mocase_new_run_text(mocase_new_work *work, mocase_seed seed, core_str_t text);
 mocase_block mocase_new_block(const mocase_new_work *work);
 const char *mocase_new_rc_text(mocase_new_rc result);
-bool mocase_new_seed(parity_new_runner *runner, core_str_t log);
 
 #endif

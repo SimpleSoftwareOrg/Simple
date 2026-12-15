@@ -16,9 +16,6 @@ enum {
     PEOPLE_NEW_FILES = 8,
     PEOPLE_NEW_DATA_BYTES = PARITY_NEW_KIT_DATA,
     PEOPLE_NEW_STORE_BYTES = PEOPLE_NEW_DATA_BYTES + 65536,
-    PEOPLE_NEW_OLD_FILES = 2,
-    PEOPLE_NEW_OLD_DATA_BYTES = 1048576,
-    PEOPLE_NEW_OLD_STORE_BYTES = PEOPLE_NEW_OLD_DATA_BYTES + 65536,
     PEOPLE_NEW_REPLAY_BYTES = 9437184
 };
 
@@ -35,7 +32,6 @@ typedef enum {
 typedef struct people_new_work {
     parity_new_runner runner;
     simfs_t files;
-    simfs_t old_files;
     case_file file;
     core_buf_t text;
     core_buf_t transcript;
@@ -48,7 +44,6 @@ typedef struct people_new_work {
     char why_room[1024];
     char dump_room[PEOPLE_DUMP_BYTES];
     _Alignas(16) unsigned char files_store[PEOPLE_NEW_STORE_BYTES];
-    _Alignas(16) unsigned char old_store[PEOPLE_NEW_OLD_STORE_BYTES];
     _Alignas(16) unsigned char replay_memory[PEOPLE_NEW_REPLAY_BYTES];
 } people_new_work;
 

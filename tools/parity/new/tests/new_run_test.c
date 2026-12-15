@@ -86,6 +86,23 @@ static void t_same_case_twice_same_transcript(ctest_t *test) {
     CHECK_EQ_U64(test, newkit_runner()->counts.starts, 2);
 }
 
+static unsigned char placed[FILE_ROOM];
+
+static void t_a_placed_file_is_where_the_next_run_starts(ctest_t *test) {
+    ports_kfs_t files;
+    size_t length = 0;
+    CHECK_EQ_I64(test, newkit_run(simulated_case), PARITY_NEW_OK);
+    files = newkit_files();
+    CHECK_EQ_I64(test, files.ops->read_all(files.ctx, parity_new_file_name(), placed, sizeof placed, &length), PORTS_KFS_OK);
+    CHECK(test, newkit_fresh_files());
+    newkit_prepare();
+    CHECK(test, !parity_new_place(NULL, (core_str_t){(const char *)placed, length}));
+    CHECK(test, parity_new_place(newkit_runner(), (core_str_t){(const char *)placed, length}));
+    CHECK_EQ_U64(test, newkit_file_bytes(), length);
+    CHECK_EQ_I64(test, newkit_run_again("case later\nat 1760000000\ncall token:caller04 people.list {}\n"), PARITY_NEW_OK);
+    CHECK(test, newkit_line_holds(1, "person 2: Ann B; email ann@example.org"));
+}
+
 static void t_keeps_the_new_file(ctest_t *test) {
     size_t file_bytes;
     CHECK_EQ_I64(test, newkit_run(simulated_case), PARITY_NEW_OK);
@@ -157,5 +174,6 @@ CTEST_SUITE("new_run",
             {"a_case_runs_on_the_new_app", t_a_case_runs_on_the_new_app},
             {"same_case_twice_same_transcript", t_same_case_twice_same_transcript},
             {"keeps_the_new_file", t_keeps_the_new_file},
+            {"a_placed_file_is_where_the_next_run_starts", t_a_placed_file_is_where_the_next_run_starts},
             {"an_unknown_token_stops_the_case", t_an_unknown_token_stops_the_case},
             {"a_runner_without_files_refuses_the_case", t_a_runner_without_files_refuses_the_case})

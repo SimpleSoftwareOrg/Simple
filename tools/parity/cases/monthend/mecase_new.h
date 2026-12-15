@@ -52,6 +52,5 @@ mecase_new_rc mecase_new_run(mecase_new_work *work, const mecase_def *def);
 mecase_new_rc mecase_new_run_text(mecase_new_work *work, mecase_seed seed, core_str_t text);
 mecase_block mecase_new_block(const mecase_new_work *work);
 const char *mecase_new_rc_text(mecase_new_rc result);
-bool mecase_new_seed(parity_new_runner *runner, core_str_t log);
 
 #endif

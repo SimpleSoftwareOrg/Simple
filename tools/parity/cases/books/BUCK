@@ -74,7 +74,7 @@ c_embed(name = "base_empty", src = "data/base_empty.dump", symbol = "bocase_base
 c_embed(name = "base_typical", src = "data/base_typical.dump", symbol = "bocase_base_typical", max_bytes = 4194304)
 c_embed(name = "base_full", src = "data/base_full.dump", symbol = "bocase_base_full", max_bytes = 4194304)
 c_embed(name = "base_story", src = "data/base_story.dump", symbol = "bocase_base_story", max_bytes = 4194304)
-c_embed(name = "seed_story", src = "data/seed_story.dlog", symbol = "bocase_seed_story", max_bytes = 4194304)
+c_embed(name = "seed_story", src = "data/seed_story.raw", symbol = "bocase_seed_story", max_bytes = 4194304)
 c_embed(name = "golden_account", src = "data/golden/account.old", symbol = "bocase_golden_account", max_bytes = 8388608)
 c_embed(name = "golden_statement_a", src = "data/golden/statement_a.old", symbol = "bocase_golden_statement_a", max_bytes = 8388608)
 c_embed(name = "golden_statement_b", src = "data/golden/statement_b.old", symbol = "bocase_golden_statement_b", max_bytes = 8388608)
@@ -189,8 +189,9 @@ c_library(
         ":base_full",
         ":base_story",
         ":seed_story",
-        "//tools/dump/new/golden:seed_log",
         "//tools/parity/golden:tools_list",
+        "//tools/parity/seeds:full",
+        "//tools/parity/seeds:typical",
         "//tools/parity/sweep:sweep",
     ],
     exported_deps = ["//lib/base/core:core"],
@@ -253,17 +254,11 @@ c_library(
 c_library(
     name = "new_side",
     srcs = [
-        "src/bocase_convert.c",
         "src/bocase_new.c",
     ],
     headers = ["bocase_new.h"],
     deps = [
         "//apps/club/app:app",
-        "//tools/convert/books:books",
-        "//tools/convert/front:front",
-        "//tools/convert/front:old",
-        "//tools/convert/money:money",
-        "//tools/convert/venue:venue",
         "//tools/dump/new/money:money",
     ],
     exported_deps = [

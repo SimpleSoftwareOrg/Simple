@@ -32,7 +32,7 @@ extern const char *const ntcase_seed_names[5];
 
 bool ntcase_case_text(const ntcase_def *def, core_buf_t *out);
 bool ntcase_case_id(core_str_t text, core_str_t *case_id);
-bool ntcase_seed_log(ntcase_seed seed, core_str_t *log);
+bool ntcase_seed_raw(ntcase_seed seed, core_str_t *raw);
 bool ntcase_seed_base(ntcase_seed seed, core_str_t *dump);
 bool ntcase_has_group(const char *group);
 

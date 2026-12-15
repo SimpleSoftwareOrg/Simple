@@ -15,7 +15,7 @@ read their tests: the `module` claims and counts below are its last result.
 
 `data/golden/<group>.old` holds, per case, the old transcript and the old dump as a delta against `data/base_<seed>.dump` (`=n` keep, `-n` drop, `+text` add). The old dumps hold
 the Venue, notification and Money families. `monthend_old_<group>_test` regenerates every case on the old runner and requires the golden byte for byte;
-`monthend_new_<group>_test` converts the same seed (Venue, Front, Money mappings), runs the case on the new runner with `DUMP_NEW_VENUE | DUMP_NEW_NOTIFY | DUMP_NEW_MONEY`
+`monthend_new_<group>_test` starts from the same seed's event file, recorded on 2026-12-15 byte for byte from the conversion it ran before (Venue, Front, Money and Books mappings; `typical` and `full` are `tools/parity/seeds`, the others `data/seed_<seed>.raw`), runs the case on the new runner with `DUMP_NEW_VENUE | DUMP_NEW_NOTIFY | DUMP_NEW_MONEY`
 (`config.money = dump_money_print`) and passes the golden and the result through `casecmp_run` with the accepted list `tools/parity/accepted/monthend.txt` (one entry, ruling CL, below). **The Money families are
 compared line for line (T651d): there is no `unprinted_prefixes` and no state probe is needed for them**; the probe (`status`, `devices`, `fiscal`, `pnl`, `export` of
 2026-11) stays as a transcript check.

@@ -52,6 +52,5 @@ cscase_new_rc cscase_new_run(cscase_new_work *work, const cscase_def *def);
 cscase_new_rc cscase_new_run_text(cscase_new_work *work, cscase_seed seed, core_str_t text);
 cscase_block cscase_new_block(const cscase_new_work *work);
 const char *cscase_new_rc_text(cscase_new_rc result);
-bool cscase_new_seed(parity_new_runner *runner, core_str_t log);
 
 #endif
