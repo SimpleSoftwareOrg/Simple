@@ -81,6 +81,8 @@ bool bench_unstaffed_final_night(void);
 
 evtest_rc labourwatch_bench_tick(int64_t now_s);
 evtest_rc labourwatch_bench_step(uint16_t kind, const void *payload, uint32_t bytes, int64_t time_us);
+uint16_t labourwatch_bench_lift_count(void);
+evtest_rc labourwatch_bench_lift(uint16_t index, int64_t time_us);
 evtest_rc labourwatch_bench_start(int64_t time_us);
 uint16_t labourwatch_bench_event_set_kind(void);
 clockwake_need labourwatch_bench_need(int64_t time_us);
