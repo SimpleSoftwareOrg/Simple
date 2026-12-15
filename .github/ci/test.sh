@@ -3,7 +3,7 @@
 # (in-image.sh). With CI_CACHE=on every action is looked up in the job's build cache first and its result uploaded (cache.sh wrote
 # .buckconfig.local); otherwise every action runs with no cache (.github/ci/local.buckconfig). Everything but the test runs
 # (<name>_results) builds first with all processors; the test runs then build $TEST_JOBS at a time, so a test's fixed 10 s limit is not
-# spent waiting for a processor. Neither build asks for the cxx_test targets themselves (in cache-only mode the results run <name>__bin). A build that failed on a download from the cache is built again by a fresh daemon, then once more with no
+# spent waiting for a processor. Neither build asks for a cxx_test whose results run <name>__bin instead (cache-only mode, except san once the gate drops its twin there); any other cxx_test links in the first build. A build that failed on a download from the cache is built again by a fresh daemon, then once more with no
 # cache (cache_off), so a bad cache costs time, never a verdict. Writes OUT.phases (seconds of each
 # phase), OUT.listing (the --show-full-output listing of the second build) and OUT.actions (the action-end events of both builds, for
 # timings.sh); Buck2's console goes to stderr. Exit status: that of the first build that failed.
@@ -40,14 +40,15 @@ build() { # build LISTING ARG...: buck2 build ARG... with stdout to LISTING; onc
   return "$status"
 }
 start=$SECONDS
-mapfile -t targets < <(gate/tools/buck2 cquery "set($*) - kind(cxx_test, set($*))" "${flags[@]}" 2> /dev/null | sed -E 's/ \(.*//')
+mapfile -t targets < <(gate/tools/buck2 cquery "set($*)" "${flags[@]}" 2> /dev/null | sed -E 's/ \(.*//' |
+  awk '{ name[NR] = $0; seen[$0] = 1 } END { for (i = 1; i <= NR; i++) if (!((name[i] "__bin") in seen)) print name[i] }')
 mapfile -t builds < <(printf '%s\n' "${targets[@]}" | grep -v -e '_results$' -e '^$')
 if [ "${#builds[@]}" -gt 0 ]; then
   build /dev/null --skip-incompatible-targets "${builds[@]}" || code=$?
   actions
 fi
 built=$SECONDS
-# A cxx_test's own link is never uploaded, so asking for it would link every test on every build; its results need only <name>__bin.
+# A cxx_test's own link is never uploaded, so where <name>__bin exists asking for the cxx_test would link every test once more.
 if [ "${#targets[@]}" -gt 0 ]; then set -- --skip-incompatible-targets "${targets[@]}"; fi
 build "$out.listing" -j "$TEST_JOBS" --show-full-output "$@" || { status=$?; [ "$code" != 0 ] || code=$status; }
 tested=$SECONDS
