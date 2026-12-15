@@ -9,9 +9,12 @@ static bool kept(const cases_file_show_bans *list, const cases_file_outcome *out
     return found != NULL && found->erased == 0u && profile != NULL && profile->erased == 0u;
 }
 
+static bool not_over(const cases_file_show_bans *list, const cases_file_outcome *outcome) {
+    return cases_file_ban_holds(outcome) && outcome->ban_to >= list->tonight && kept(list, outcome);
+}
+
 static bool active(const cases_file_show_bans *list, const cases_file_outcome *outcome) {
-    if (!cases_file_ban_holds(outcome) || outcome->ban_from > list->tonight || outcome->ban_to < list->tonight) return false;
-    return kept(list, outcome);
+    return outcome->ban_from <= list->tonight && not_over(list, outcome);
 }
 
 static void put_ban(rows *builder, const cases_file_show_bans *list, const cases_file_outcome *outcome) {
@@ -65,4 +68,18 @@ void cases_file_show_count_bans(cases_file_show_bans *list) {
     }
     if (list->total > list->offset) list->shown = list->total - list->offset;
     if (list->shown > CASES_WORDS_PAGE) list->shown = CASES_WORDS_PAGE;
+}
+
+cases_file_ending_bans cases_file_show_ending_bans(const cases_file_show_bans *list, uint32_t case_id, uint32_t profile) {
+    const cases_actions *actions = list->actions;
+    uint32_t count = cases_file_bounded(actions->outcome_count, CASES_FILE_OUTCOMES);
+    cases_file_ending_bans ending = {0};
+    for (uint32_t index = 0; index < count; index++) {
+        const cases_file_outcome *outcome = &actions->outcomes[index];
+        bool wanted = case_id != 0u ? outcome->case_id == case_id : outcome->profile == profile;
+        if (!wanted || !not_over(list, outcome)) continue;
+        if (ending.count == 0u || outcome->ban_to > ending.last) ending.last = outcome->ban_to;
+        ending.count++;
+    }
+    return ending;
 }

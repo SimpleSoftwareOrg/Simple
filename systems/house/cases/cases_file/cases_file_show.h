@@ -26,6 +26,11 @@ typedef struct cases_file_show_bans {
     uint32_t total;
 } cases_file_show_bans;
 
+typedef struct cases_file_ending_bans {
+    uint32_t count;
+    int32_t last;
+} cases_file_ending_bans;
+
 void cases_file_show_put_role(rows *builder, uint8_t role);
 void cases_file_show_put_outcome(rows *builder, const cases_file_outcome *outcome);
 void cases_file_show_put_told(rows *builder, core_str_t authority, core_str_t reference);
@@ -34,6 +39,7 @@ void cases_file_show_put_alias(rows *builder, const cases_people *people, uint32
 bool cases_file_show_series(core_str_t text, uint8_t *series, uint8_t *count);
 void cases_file_show_tables(rows *builder, const cases_file_books *books);
 void cases_file_show_count_bans(cases_file_show_bans *list);
+cases_file_ending_bans cases_file_show_ending_bans(const cases_file_show_bans *list, uint32_t case_id, uint32_t profile);
 void cases_file_show_fill_bans(rows *builder, const void *subject);
 
 #endif

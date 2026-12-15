@@ -103,7 +103,10 @@ person and night into one record after 64, and the separate refusal ring are F53
   filters `case`, `profile`, `person`, `from`, `until`. The view is itself audited.
 - `erase_case_data` (owners): one `case` or one `profile`, with a `reason` of 1..512 bytes and
   `confirm`, exactly `erase case <id>` or `erase profile <id>`; writes `cases.erased`. Without that text nothing is erased, the
-  refusal says which text it needs, and the call is audited as invalid. Every read treats the target as absent from then on.
+  refusal says which text it needs, and the call is audited as invalid. An erased row leaves the door list, so its bans end
+  with it: the refusal states how many bans that are active or still to come would end and until which night the last one
+  runs (or none), and the reply how many ended. Both count by the club night, as the door list does, a profile's over all
+  its kept cases, and neither names an alias. Every read treats the target as absent from then on.
   The reply says that the record stays in the event log and its backups: both keep the erased texts, the reason and every
   audit record, and `tools/lake/cases/case_trail.py` still lists them. Nothing erases by itself: only a person's call to this
   tool writes `cases.erased` (`only_a_call_can_erase` in `house_system_test`).
@@ -124,7 +127,8 @@ status warning at 820 cases and not at 819), `cases_ask_people_test` (profiles, 
 full profile, role, link and text tables), `cases_ask_entries_test` (entries within a grant, paging, the full entry and
 action tables) and `cases_ask_outcome_test` (outcomes, texts left out and cleared, bans for the door, the full
 outcome table), `cases_ask_correct_test` (an outcome set again: what stays, what a new kind drops,
-the refusals) and `cases_ask_nights_test` (a ban around midnight and noon on its first and last night, and on both
+the refusals), `cases_ask_erase_bans_test` (no ban, an active one, one still to come, one over at the noon after its last
+night, a profile banned in two cases) and `cases_ask_nights_test` (a ban around midnight and noon on its first and last night, and on both
 nights when summer time changes) pin every reply and
 every `viewed` record by value; `cases_ask_fuzz` sends random arguments (with seeds for every tool) to
 random tools as random callers and checks that each call writes one reply and one `viewed` record last, at most three

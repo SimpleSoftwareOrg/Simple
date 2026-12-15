@@ -5,6 +5,7 @@ c_library(
     srcs = glob(["src/*.c"]),
     headers = ["cases_ask.h"] + glob(["src/*.h"]),
     deps = [
+        "//lib/fmt/eutime:eutime",
         "//lib/rt/evcontract:evcontract",
     ],
     exported_deps = [
@@ -115,6 +116,16 @@ c_test(
 c_test(
     name = "cases_ask_nights_test",
     srcs = ["tests/cases_ask_nights_test.c"],
+    deps = [
+        ":bench",
+        "//systems/house/cases/cases_file:kit",
+        "//systems/house/cases/cases_keep:kit",
+    ],
+)
+
+c_test(
+    name = "cases_ask_erase_bans_test",
+    srcs = ["tests/cases_ask_erase_bans_test.c"],
     deps = [
         ":bench",
         "//systems/house/cases/cases_file:kit",
