@@ -67,8 +67,8 @@ static void t_step_mode_watches_nothing(ctest_t *test) {
 }
 
 static void t_a_far_write_left_in_place_reruns_and_reports_the_step_refusal(ctest_t *test) {
-    evreplay_report steps;
-    evreplay_report groups;
+    static evreplay_report steps;
+    static evreplay_report groups;
     CHECK(test, padded_file());
     CHECK_EQ_I64(test, replay_padded(true, true, &steps), EVREPLAY_DIFFERENT);
     CHECK_EQ_I64(test, replay_padded(false, true, &groups), EVREPLAY_DIFFERENT);

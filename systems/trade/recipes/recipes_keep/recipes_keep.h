@@ -7,6 +7,7 @@
 #include "lib/rt/evdecl/evdecl.h"
 #include "systems/trade/recipes/catalog/recipes_catalog.h"
 #include "systems/trade/recipes/trade_drain/trade_drain.h"
+#include "systems/trade/supply/catalog/supply_catalog.h"
 
 enum {
     RECIPES_KEEP_RECIPES = 512,
@@ -14,7 +15,9 @@ enum {
     RECIPES_KEEP_ITEMS = 512,
     RECIPES_KEEP_CATEGORIES = 64,
     RECIPES_KEEP_GROUPS = 4,
-    RECIPES_KEEP_NAME_BYTES = 56
+    RECIPES_KEEP_NAME_BYTES = 56,
+    RECIPES_KEEP_LINKS = 512,
+    RECIPES_KEEP_BIND_ARTICLE = 0
 };
 
 static const uint32_t RECIPES_KEEP_NONE = UINT32_MAX;
@@ -33,11 +36,20 @@ typedef struct recipes_category {
     char name[RECIPES_KEEP_NAME_BYTES];
 } recipes_category;
 
+typedef struct recipes_link {
+    uint32_t stock;
+    int32_t pack_milli;
+    char eik[SUPPLY_EIK_BYTES];
+    char code[SUPPLY_CODE_BYTES];
+    uint8_t reserved[3];
+} recipes_link;
+
 typedef struct recipes_book {
     trade_drain_recipe recipes[RECIPES_KEEP_RECIPES];
     trade_drain_size sizes[RECIPES_KEEP_SIZES];
     recipes_item items[RECIPES_KEEP_ITEMS];
     recipes_category categories[RECIPES_KEEP_CATEGORIES];
+    recipes_link links[RECIPES_KEEP_LINKS];
     uint32_t recipe_count;
     uint32_t size_count;
     uint32_t item_count;
@@ -46,7 +58,17 @@ typedef struct recipes_book {
     uint32_t sizes_full;
     uint32_t menu_full;
     uint32_t refused;
+    uint32_t link_count;
+    uint32_t links_full;
 } recipes_book;
+
+typedef struct recipes_tables {
+    trade_drain_recipe recipes[TRADE_DRAIN_SOLD_MAX];
+    trade_drain_size sizes[RECIPES_KEEP_SIZES];
+    uint32_t recipe_count;
+    uint32_t size_count;
+    uint32_t own_count;
+} recipes_tables;
 
 typedef struct recipes_keep_state {
     recipes_book book;
@@ -56,7 +78,9 @@ _Static_assert(sizeof(trade_drain_recipe) == 72, "a recipe is 72 bytes");
 _Static_assert(sizeof(trade_drain_size) == 12, "a size is 12 bytes");
 _Static_assert(sizeof(recipes_item) == 80, "a menu item is 80 bytes");
 _Static_assert(sizeof(recipes_category) == 60, "a category is 60 bytes");
-_Static_assert(sizeof(recipes_book) == 84768, "the book is 84,768 bytes");
+_Static_assert(sizeof(recipes_link) == 48, "a link is 48 bytes");
+_Static_assert(sizeof(recipes_book) == 109352, "the book is 109,352 bytes");
+_Static_assert(sizeof(recipes_tables) == 21516, "the tables of a night are 21,516 bytes");
 _Static_assert(RECIPES_KEEP_RECIPES == TRADE_DRAIN_RECIPES_MAX && RECIPES_KEEP_SIZES == TRADE_DRAIN_SIZES_MAX, "drain limits");
 _Static_assert(RECIPES_PARTS_MAX == TRADE_DRAIN_PARTS_MAX, "a recipe holds as many parts as trade_drain takes");
 
@@ -68,5 +92,7 @@ const recipes_item *recipes_book_item(const recipes_book *book, uint32_t pos_id)
 const recipes_category *recipes_book_category(const recipes_book *book, uint32_t group);
 bool recipes_book_is_stock(const recipes_book *book, const recipes_item *item);
 uint32_t recipes_book_users(const recipes_book *book, uint32_t stock);
+const recipes_link *recipes_book_link(const recipes_book *book, uint32_t product);
+trade_drain_input recipes_book_tables(const recipes_book *book, const trade_drain_sold *sold, uint32_t sold_count, recipes_tables *tables);
 
 #endif

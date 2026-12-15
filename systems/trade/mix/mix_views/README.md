@@ -35,6 +35,33 @@ and keeps no state. `mix.status` answers `get_sales_status` and `mix.backfill` a
 - The plan's "share of bar income" per product is a share of the total instead: door products have no bar income.
   `event_id` for receipts waits for the calendar link.
 
+## Operations (F517)
+
+All sales detail is read through the connector's `sales` actions; only `backfill` and `set_entries` change anything.
+
+- **Detail starts at the deploy.** Receipt lines are kept only for nights read since sales detail went live. An
+  earlier night shows its payments alone: `receipts` marks them "payment only" (or "known from Money only" when voided
+  or still open), and the other views say how many receipts have no lines read. Ask `backfill` with `from` and `to` (at
+  most 92 nights, the last one over), then read `status` ("Backfill nights with lines: N of M") until every night is in.
+  It reads one call every 6 s, never while an event runs, so about 400 receipts take under an hour; it changes no money
+  figure. A new request replaces the one running.
+- **A night is complete** when `receipts` for that night lists as many receipts as Money's `get` or `list` counts for
+  it (voided and open receipts are listed but not summed).
+- **Checking a night against Money** (`money get` or `money list`, same night):
+  - income and bar income in `attendance`, and the bar income in `products`, are receipt totals without tips and equal
+    Money's;
+  - the sums per product, category and hour are at line prices. Where they are higher, a "Discounts" line gives the
+    amount, the receipts per till and the rates, and "Income by receipt totals" gives the figure to compare;
+  - a discount is an ordinary sale. DJs get 50% off at the bar, so receipts at 50% are expected. A receipt shows only
+    its rate: the point of sale records no reason and no customer, so the answer never says whose discount it was;
+  - `products` shows a mismatch line only when the bar's receipt totals and its payments disagree; `receipts` with
+    `register` `bar` finds the receipt;
+  - Money's cash + card + other is income plus tips, and Money's tips equal the tip lines `categories` lists apart.
+- **Attendance** counts every product with a point-of-sale category named exactly `Вход`, in any of its first four,
+  plus the products listed with `set_entries` (`mix.attend`). The categories are today's: moving a product into or out
+  of `Вход` changes past nights too. Comps are entry products at 0 on the door till; other free lines are shown apart.
+  `nights` is the range view; Money's `list` is not changed (decision D6).
+
 ## Files
 
 | File | Content |

@@ -14,6 +14,7 @@ c_library(
         "//systems/trade/recipes/recipes_keep:recipes_keep",
         "//systems/trade/recipes/recipes_sold:recipes_sold",
         "//systems/trade/recipes/trade_drain:trade_drain",
+        "//systems/trade/supply/catalog:catalog",
     ],
     visibility = ["PUBLIC"],
 )

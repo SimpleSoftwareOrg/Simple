@@ -71,6 +71,10 @@ void recipes_drained_on_size_set(const ev_view *view, const ev_head *head, const
     wake_after_change(view, head, out);
 }
 
+void recipes_drained_on_article(const ev_view *view, const ev_head *head, const supply_article_set *event, ev_out *out) {
+    if (event->stock != 0 && event->unit == SUPPLY_UNIT_PIECE) wake_after_change(view, head, out);
+}
+
 void recipes_drained_on_started(const ev_view *view, const ev_head *head, const ev_started *event, ev_out *out) {
     recipes_drained_books books = books_of(view);
     recipes_drained_scratch *scratch = scratch_of(out, recipes_drained_read_drained(view));

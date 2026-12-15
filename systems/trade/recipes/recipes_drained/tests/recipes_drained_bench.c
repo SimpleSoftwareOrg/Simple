@@ -111,6 +111,13 @@ void drained_bench_change(uint16_t kind, uint32_t key, int64_t time_s) {
     fold(kind, payload, sizeof payload, time_s);
 }
 
+void drained_bench_article(uint32_t product, int32_t pack_milli, int64_t time_s) {
+    supply_article_set event = {.unit = SUPPLY_UNIT_PIECE, .pack_milli = pack_milli, .stock = product};
+    staged_recipes.links[staged_recipes.link_count] = (recipes_link){.stock = product, .pack_milli = pack_milli};
+    staged_recipes.link_count++;
+    fold(recipes_drained_module.selectors[0].folds[8].kind, &event, sizeof event, time_s);
+}
+
 static unsigned char *reserve(ev_out *out, uint16_t kind, uint32_t len) {
     drained_bench_run *into = out->host;
     drained_bench_emit *emit;

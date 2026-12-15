@@ -7,7 +7,7 @@ night, and the report tools read only that.
 
 It folds `mix.night_sold` through a bound slot (slot 0, `RECIPES_DRAINED_BIND_NIGHT_SOLD`, bound by `trade_system` to
 `MIX_NIGHT_SOLD`, as `recipes.sold` does), the recipes' own changes (`recipes.recipe_set`, `recipes.recipe_dropped`,
-`recipes.size_set`) and its own `recipes.night_drained`. It reads `recipes.drained`, `recipes.book` and `recipes.sold`.
+`recipes.size_set`), `supply.article_set` through slot 1 (`RECIPES_DRAINED_BIND_ARTICLE`) and its own `recipes.night_drained`. It reads `recipes.drained`, `recipes.book` and `recipes.sold`.
 
 ## `recipes.drained`
 
@@ -29,6 +29,10 @@ products changed, and the night is sent again whatever it sold. A tick sends at 
 wakes the clock again for the rest; when the last affected night is sent, `settled_gen` moves to `gen`, so older changes
 are not looked at again. A step that is refused retries after 60 s.
 
+An article in pieces that names a product (F526) counts as a change of that product, so the nights that sold it are sent again with
+the product draining itself (`recipes.keep`). An article moved away from a product sends nothing: the nights keep the
+product's line until they are sent again, and the reports show it as not costed, because they price by the articles of today.
+
 A night older than `recipes.sold`'s window is not sent again: it keeps the recipes it was sent with.
 
 ## `recipes.night_drained`
@@ -41,5 +45,5 @@ are incomplete.
 
 | File | Pins |
 |---|---|
-| `tests/recipes_drained_test.c` | the module by value; a sold night sent with its stock, gross and entries, and not again unchanged; new sales sent again; a recipe edit and a size edit send again the nights they affect after the quiet time; at most 4 a wake and settling on the last; a night past the window stays as sent; more than 64 changes send every night; older and malformed events not taken |
+| `tests/recipes_drained_test.c` | the module by value; a sold night sent with its stock, gross and entries, and not again unchanged; new sales sent again; a recipe edit and a size edit send again the nights they affect after the quiet time; at most 4 a wake and settling on the last; a night past the window stays as sent; more than 64 changes send every night; older and malformed events not taken; a product its own article restocks sent in pieces, a recipe winning over it, a new article sending its nights again |
 | `tests/recipes_drained_fuzz.c` | any sequence of sales, changes, ticks and time keeps every night in its own slot, `settled_gen` at most `gen`, at most 4 nights a tick, each sending well formed, each wake within 1..3,600 s, and the book settles within 128 ticks 61 s apart |

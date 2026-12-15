@@ -35,13 +35,11 @@ void d1_seen_rows_on_put_series(d1_seen_rows *seen, const ev_head *head, const c
 }
 
 void d1_seen_rows_on_drop_event_gap(d1_seen_rows *seen, const ev_head *head, const calendar_drop_event_gap *event) {
-    (void)head;
-    d1_seen_drop_gap(seen, D1_SEEN_EVENT, event);
+    d1_seen_drop_gap(seen, D1_SEEN_EVENT, event, head->time_us);
 }
 
 void d1_seen_rows_on_drop_series_gap(d1_seen_rows *seen, const ev_head *head, const calendar_drop_event_gap *event) {
-    (void)head;
-    d1_seen_drop_gap(seen, D1_SEEN_SERIES, event);
+    d1_seen_drop_gap(seen, D1_SEEN_SERIES, event, head->time_us);
 }
 
 void d1_seen_rows_on_pull_again(d1_seen_rows *seen, const ev_head *head, const d1_pull_again *event) {

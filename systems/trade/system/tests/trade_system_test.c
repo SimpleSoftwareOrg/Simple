@@ -52,8 +52,6 @@ static void t_trade_declares_mix_with_its_ten_instances(ctest_t *test) {
 static void t_trade_declares_recipes_second_with_its_six_instances(ctest_t *test) {
     static const ev_module *const modules[TRADE_RECIPES_INSTANCES] = {&recipes_keep_module, &recipes_ask_module,  &declare_module,
                                                                        &call_5_module,       &recipes_sold_module, &recipes_drained_module};
-    const ev_instance *sold = &trade_system.subsystems[1].instances[4];
-    const ev_instance *drained = &trade_system.subsystems[1].instances[5];
     CHECK_EQ_STR(test, trade_system.subsystems[1].name, "recipes");
     CHECK(test, trade_system.subsystems[1].catalog == &recipes_catalog);
     CHECK_EQ_U64(test, trade_system.subsystems[1].instance_count, 6);
@@ -61,8 +59,19 @@ static void t_trade_declares_recipes_second_with_its_six_instances(ctest_t *test
         CHECK(test, trade_system.subsystems[1].instances[index].module == modules[index]);
     }
     CHECK_EQ_U64(test, TRADE_RECIPES_SLOT, 2);
-    CHECK(test, sold->bind_count == 1 && sold->binds[0].slot == RECIPES_SOLD_BIND_NIGHT_SOLD && sold->binds[0].kind == MIX_NIGHT_SOLD);
-    CHECK(test, drained->bind_count == 1 && drained->binds[0].kind == MIX_NIGHT_SOLD);
+}
+
+static bool bound_to(const ev_instance *instance, uint16_t bind, uint16_t slot, uint16_t kind) {
+    return bind < instance->bind_count && instance->binds[bind].slot == slot && instance->binds[bind].kind == kind;
+}
+
+static void t_recipes_binds_the_sales_and_the_articles(ctest_t *test) {
+    const ev_instance *instances = trade_system.subsystems[1].instances;
+    CHECK(test, instances[0].bind_count == 1 && bound_to(&instances[0], 0, RECIPES_KEEP_BIND_ARTICLE, SUPPLY_ARTICLE_SET));
+    CHECK(test, instances[4].bind_count == 1 && bound_to(&instances[4], 0, RECIPES_SOLD_BIND_NIGHT_SOLD, MIX_NIGHT_SOLD));
+    CHECK_EQ_U64(test, instances[5].bind_count, 2);
+    CHECK(test, bound_to(&instances[5], 0, RECIPES_DRAINED_BIND_NIGHT_SOLD, MIX_NIGHT_SOLD));
+    CHECK(test, bound_to(&instances[5], 1, RECIPES_DRAINED_BIND_ARTICLE, SUPPLY_ARTICLE_SET));
 }
 
 static void t_trade_declares_supply_third_with_its_seven_instances(ctest_t *test) {
@@ -140,6 +149,7 @@ static void t_each_route_but_the_declare_rows_removed_fails_strict(ctest_t *test
 CTEST_SUITE("trade_system",
             {"trade_declares_mix_with_its_ten_instances", t_trade_declares_mix_with_its_ten_instances},
             {"trade_declares_recipes_second_with_its_six_instances", t_trade_declares_recipes_second_with_its_six_instances},
+            {"recipes_binds_the_sales_and_the_articles", t_recipes_binds_the_sales_and_the_articles},
             {"trade_declares_supply_third_with_its_seven_instances", t_trade_declares_supply_third_with_its_seven_instances},
             {"trade_takes_the_ticks_and_sends_the_wakes", t_trade_takes_the_ticks_and_sends_the_wakes},
             {"trade_budgets_are_pinned", t_trade_budgets_are_pinned},

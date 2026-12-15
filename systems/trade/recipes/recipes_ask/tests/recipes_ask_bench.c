@@ -28,8 +28,11 @@ static const ev_selector sold_selectors[] = {{.name = "recipes.sold", .bytes = s
 static const ev_module sold_standin = {.name = "recipes.sold", .selectors = sold_selectors, .selector_count = 1,
                                        .state_bytes = sizeof(recipes_sold_state)};
 
+static ev_selector keep_selector;
+static ev_module keep_standin;
+
 static const ev_instance instances[] = {
-    {.module = &recipes_keep_module, .state = &keep_state, .state_bytes = sizeof keep_state},
+    {.module = &keep_standin, .state = &keep_state, .state_bytes = sizeof keep_state},
     {.module = &recipes_ask_module},
     {.module = &sold_standin, .state = &sold_state, .state_bytes = sizeof sold_state},
 };
@@ -40,12 +43,22 @@ static const ev_kind_ref inputs[] = {
     {RECIPES_CALL_ASKED, &call_asked_entry},
 };
 
+static void stand_in_for_keep(void) {
+    keep_selector = recipes_keep_module.selectors[0];
+    keep_selector.fold_count = keep_selector.fold_count - 1u;
+    keep_standin = recipes_keep_module;
+    keep_standin.selectors = &keep_selector;
+    keep_standin.slots = NULL;
+    keep_standin.slot_count = 0;
+}
+
 static bool bench_open(void) {
     evtest_config config = {.system_name = "trade", .subsystem = &subsystem, .foreign = &trade_foreign, .module = "recipes.ask",
                             .area = area, .area_bytes = sizeof area, .scratch = scratch, .scratch_bytes = sizeof scratch,
                             .system_number = BENCH_SYSTEM};
     evtest_kit_config extra = {.journal = journal, .journal_bytes = sizeof journal, .inputs = inputs,
                                .input_count = sizeof inputs / sizeof inputs[0]};
+    stand_in_for_keep();
     return evtest_kit_open(&kit, &config, &extra, NULL) == EVTEST_OK;
 }
 
@@ -115,6 +128,11 @@ void bench_category(uint32_t group, const char *name) {
 void bench_size(uint32_t stock, uint8_t unit, int32_t size_milli) {
     recipes_size_set event = {.stock = stock, .unit = unit, .size_milli = size_milli};
     bench_fold(RECIPES_SIZE_SET, &event, sizeof event);
+}
+
+void bench_article(uint32_t product, int32_t pack_milli) {
+    staged.book.links[staged.book.link_count] = (recipes_link){.stock = product, .pack_milli = pack_milli};
+    staged.book.link_count++;
 }
 
 void bench_recipe(uint32_t product, uint8_t count, const recipes_part *parts) {

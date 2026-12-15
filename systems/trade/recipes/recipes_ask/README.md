@@ -8,7 +8,7 @@ answers it with one `call.reply` (`lib/view/rows`); a write that holds also emit
 | handles | `call.asked` (`RECIPES_CALL_ASKED`, with its tail: the arguments object) |
 | emits | `recipes.recipe_set`, `recipes.recipe_dropped` or `recipes.size_set` (at most 1), then `call.reply` (1) |
 | reads | `recipes.book`, `recipes.sold` |
-| state | none; scratch `recipes_ask_scratch` (arena 229,376, text 4,096 and two `trade_drain_output`, 262,160 bytes) |
+| state | none; scratch `recipes_ask_scratch` (arena 229,376, text 4,096 two `trade_drain_output` and a `recipes_tables`, 283,680 bytes) |
 | tool index | the row of `recipes_table`: 0 `list_recipes`, 1 `get_recipe`, 2 `set_recipe`, 3 `remove_recipe`, 4 `set_stock_size`, 5 `list_missing_recipes`, 6 `get_stock_drain` |
 
 ## Order of checks
@@ -35,19 +35,19 @@ Ids are POS ids as a number or a string (`argtext_product_id`); `new-N` products
 | `set_recipe` | `Recipe set: ` and the recipe as `get_recipe` shows it |
 | `remove_recipe` | `Recipe removed: ` and the head line |
 | `set_stock_size` | `Size set: ` and the head line with the new size |
-| `list_missing_recipes` | the nights' head line, then `- id \| name \| category: 5 sold` per product sold without a recipe, or `Every product sold has a recipe.` |
-| `get_stock_drain` | the nights' head line, then per `Stock: ` category (in group order) its stock items, `- 201 \| House gin: 800 ml, 1 bottle of 700 ml and 100 ml` or `, no size yet`, and `Total <category>: ... ml and ... pieces`; stock in no `Stock: ` category last; the number of products sold without a recipe |
+| `list_missing_recipes` | the nights' head line, then `- id \| name \| category: 5 sold` per product sold with neither a recipe nor a supplier article of its own, or `Every product sold has a recipe.`; when products that drain themselves were left out, a last line says so |
+| `get_stock_drain` | the nights' head line, then per `Stock: ` category (in group order) its stock items, `- 201 \| House gin: 800 ml, 1 bottle of 700 ml and 100 ml` or `, no size yet`, and `Total <category>: ... ml and ... pieces`; stock in no `Stock: ` category last, where the products that drain themselves are, in pieces and the packs of their article; the number of products sold with neither a recipe nor an article |
 
 Nights for the last two: `date`, or `from` and `to` (`YYYY-MM-DD`, at most 400 nights, as the ring of `recipes.sold`).
 A `date` or `from` before the ring's oldest night is refused: `from must be on or after 2025-11-01: only the last 400
 nights of sales are kept`.
-Each night of the range that `recipes.sold` holds is drained with `trade_drain_run` by today's recipes and sizes and
+Each night of the range that `recipes.sold` holds is drained with `trade_drain_run` by today's recipes, sizes and own articles (`recipes_book_tables` of `recipes.keep`) and
 added with `trade_drain_add`; more than 256 stock items or products in the sum, or a sum beyond 64 bits, fails with a
 text that asks for fewer nights. Answers past 24,576 shown bytes end with a "not shown" line.
 
 | File | Pins |
 |---|---|
 | `tests/recipes_ask_read_test.c` | the list, its filters, offsets and the cut, `get_recipe` for products, stock items and products off the menu, the argument texts, broken calls |
-| `tests/recipes_ask_sold_test.c` | the drain of a night and a range, refunds, stock without a size or category, nights without sales, nights older than the ring, the missing list, the night arguments, 400 nights, the 256 limit |
+| `tests/recipes_ask_sold_test.c` | the drain of a night and a range, refunds, stock without a size or category, nights without sales, nights older than the ring, the missing list, a product its own article restocks, the night arguments, 400 nights, the 256 limit |
 | `tests/recipes_ask_write_test.c` | the facts by value with their answers, decimals, limits, every refusal text, full tables, person 0 |
 | `tests/recipes_ask_fuzz.c` | random books and nights and random or generated arguments: one answer, at most one valid fact only for a signed-in person, and a book that stays sorted and drainable after the facts fold |

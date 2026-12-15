@@ -63,17 +63,8 @@ bool recipes_ask_read_nights(const recipes_ask_run *run, recipes_ask_nights *nig
     return !args_failing(run->reader);
 }
 
-static uint32_t bounded(uint32_t count, uint32_t cap) {
-    return count < cap ? count : cap;
-}
-
 static trade_drain_rc drain_night(const recipes_ask_run *run, const recipes_sold_night *night) {
-    trade_drain_input input = {.recipes = run->book->recipes,
-                               .recipe_count = bounded(run->book->recipe_count, RECIPES_KEEP_RECIPES),
-                               .sizes = run->book->sizes,
-                               .size_count = bounded(run->book->size_count, RECIPES_KEEP_SIZES),
-                               .sold = night->lines,
-                               .sold_count = bounded(night->count, RECIPES_SOLD_PRODUCTS)};
+    trade_drain_input input = recipes_book_tables(run->book, night->lines, night->count, &run->scratch->tables);
     trade_drain_rc result = trade_drain_run(&input, &run->scratch->night);
     if (result != TRADE_DRAIN_OK) return result;
     return trade_drain_add(&run->scratch->total, &run->scratch->night);
@@ -101,6 +92,7 @@ bool recipes_ask_drained(const recipes_ask_run *run, recipes_ask_nights *nights)
             return false;
         }
         nights->found++;
+        nights->own = nights->own || run->scratch->tables.own_count > 0u;
     }
     return true;
 }

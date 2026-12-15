@@ -202,17 +202,23 @@ static void t_copies_cover_what_venue_holds_inside_8_at_a_time_8_most(ctest_t *t
     CHECK_EQ_U64(test, d1_seen_copies(&view, &span), D1_SEEN_COPIES_MAX);
 }
 
+static void sweep_ends(int64_t time_us) {
+    ev_head head = {.time_us = time_us};
+    calendar_drop_event_gap gap = gap_of(0, 0, CALENDAR_GAP_FROM_LOWEST | CALENDAR_GAP_TO_HIGHEST);
+    d1_seen_rows_on_drop_event_gap(&loose, &head, &gap);
+}
+
 static void t_a_failed_page_of_a_full_listing_makes_the_next_one_full(ctest_t *test) {
-    ev_head head = {.time_us = hour_us, .seq = 40};
+    ev_head head = {.time_us = hour_us + 1, .seq = 40};
     outcall_go events_go = go_of(D1_OP_EVENTS, 0);
     outcall_go next_page = go_of(D1_OP_EVENTS, 1);
     outcall_result result;
     memset(&loose, 0, sizeof loose);
     memset(&result, 0, sizeof result);
+    loose.full_at_us[D1_SEEN_EVENT] = 1;
     d1_seen_rows_on_go(&loose, &head, &events_go);
     result.go_seq = 40;
     d1_seen_rows_on_result(&loose, &head, &result);
-    CHECK_EQ_U64(test, loose.full_at_us[D1_SEEN_EVENT], hour_us);
     head.seq = 41;
     d1_seen_rows_on_go(&loose, &head, &next_page);
     CHECK_EQ_U64(test, loose.full_go[D1_SEEN_EVENT], 41);
@@ -224,6 +230,44 @@ static void t_a_failed_page_of_a_full_listing_makes_the_next_one_full(ctest_t *t
     head.time_us += 600000000;
     d1_seen_rows_on_go(&loose, &head, &events_go);
     CHECK_EQ_U64(test, loose.full[D1_SEEN_EVENT], 1);
+}
+
+static void t_a_full_listing_counts_from_its_sweep_end(ctest_t *test) {
+    ev_head head = {.time_us = hour_us};
+    outcall_go events_go = go_of(D1_OP_EVENTS, 0);
+    calendar_drop_event_gap inside = gap_of(1, 3, 0);
+    memset(&loose, 0, sizeof loose);
+    d1_seen_rows_on_go(&loose, &head, &events_go);
+    d1_seen_rows_on_drop_event_gap(&loose, &head, &inside);
+    CHECK_EQ_U64(test, loose.full_at_us[D1_SEEN_EVENT], 0);
+    sweep_ends(hour_us + 5);
+    CHECK_EQ_U64(test, loose.full_at_us[D1_SEEN_EVENT], hour_us + 5);
+    head.time_us += 10;
+    d1_seen_rows_on_go(&loose, &head, &events_go);
+    CHECK_EQ_U64(test, loose.full[D1_SEEN_EVENT], 0);
+    sweep_ends(hour_us + 20);
+    CHECK_EQ_U64(test, loose.full_at_us[D1_SEEN_EVENT], hour_us + 5);
+}
+
+static void t_a_start_between_pages_of_a_full_listing_keeps_it_full(ctest_t *test) {
+    ev_head head = {.time_us = hour_us};
+    outcall_go events_go = go_of(D1_OP_EVENTS, 0);
+    ev_started started;
+    memset(&loose, 0, sizeof loose);
+    memset(&started, 0, sizeof started);
+    d1_seen_rows_on_go(&loose, &head, &events_go);
+    sweep_ends(hour_us);
+    head.time_us += hour_us;
+    d1_seen_rows_on_go(&loose, &head, &events_go);
+    CHECK_EQ_U64(test, loose.full[D1_SEEN_EVENT], 1);
+    d1_seen_rows_on_rt_started(&loose, &head, &started);
+    head.time_us += 1;
+    d1_seen_rows_on_go(&loose, &head, &events_go);
+    CHECK_EQ_U64(test, loose.full[D1_SEEN_EVENT], 1);
+    sweep_ends(head.time_us);
+    head.time_us += 1;
+    d1_seen_rows_on_go(&loose, &head, &events_go);
+    CHECK_EQ_U64(test, loose.full[D1_SEEN_EVENT], 0);
 }
 
 static void t_a_clock_that_went_back_or_is_unknown_makes_listings_full(ctest_t *test) {
@@ -251,6 +295,7 @@ static void t_each_listing_is_full_first_and_again_an_hour_later(ctest_t *test) 
     memset(&loose, 0, sizeof loose);
     d1_seen_rows_on_go(&loose, &head, &events_go);
     CHECK_EQ_U64(test, loose.full[D1_SEEN_EVENT], 1);
+    sweep_ends(head.time_us);
     head.time_us += hour_us - 1;
     d1_seen_rows_on_go(&loose, &head, &events_go);
     CHECK_EQ_U64(test, loose.full[D1_SEEN_EVENT], 0);
@@ -326,6 +371,9 @@ CTEST_SUITE("d1_seen",
              t_copies_cover_what_venue_holds_inside_8_at_a_time_8_most},
             {"a_failed_page_of_a_full_listing_makes_the_next_one_full",
              t_a_failed_page_of_a_full_listing_makes_the_next_one_full},
+            {"a_full_listing_counts_from_its_sweep_end", t_a_full_listing_counts_from_its_sweep_end},
+            {"a_start_between_pages_of_a_full_listing_keeps_it_full",
+             t_a_start_between_pages_of_a_full_listing_keeps_it_full},
             {"a_clock_that_went_back_or_is_unknown_makes_listings_full",
              t_a_clock_that_went_back_or_is_unknown_makes_listings_full},
             {"each_listing_is_full_first_and_again_an_hour_later", t_each_listing_is_full_first_and_again_an_hour_later},

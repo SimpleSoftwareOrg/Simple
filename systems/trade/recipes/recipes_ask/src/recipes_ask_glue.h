@@ -29,7 +29,8 @@ typedef struct recipes_ask_nights {
     int32_t until;
     uint32_t found;
     bool one;
-    uint8_t reserved[3];
+    bool own;
+    uint8_t reserved[2];
 } recipes_ask_nights;
 
 typedef struct recipes_ask_shown {

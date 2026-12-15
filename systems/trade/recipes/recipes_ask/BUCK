@@ -14,12 +14,13 @@ c_library(
         "//lib/view/argtext:argtext",
         "//lib/view/rows:rows",
         "//systems/trade/foreign:foreign",
-        "//systems/trade/recipes/recipes_keep:recipes_keep",
         "//systems/trade/recipes/recipes_sold:recipes_sold",
     ],
     exported_deps = [
         "//lib/rt/evdecl:evdecl",
         "//systems/trade/recipes/catalog:catalog",
+        "//systems/trade/recipes/recipes_keep:recipes_keep",
+        "//systems/trade/recipes/trade_drain:trade_drain",
     ],
     visibility = ["PUBLIC"],
 )

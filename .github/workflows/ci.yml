@@ -302,6 +302,9 @@ jobs:
       - name: The tests of the repository's own checkers, when a checker or its tests changed (.github/ci/tool-tests.sh)
         if: env.TESTED != 'true'
         run: .github/ci/tool-tests.sh "$BASE"
+      - name: The files of checks-only.txt are read by no target and no other job (.github/ci/checks-only-test.sh)
+        if: env.TESTED != 'true'
+        run: .github/ci/checks-only-test.sh
       - name: A pull request's selection reaches all that depends on a change (.github/ci/select-test.sh, when it or the gate changed)
         if: env.TESTED != 'true'
         run: |

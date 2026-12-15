@@ -21,7 +21,7 @@ dump_new_rc result = dump_new_run(&config, &report);
 ```
 
 `memory` holds a replay (`evreplay_memory_bytes`, 8,757,328 bytes for the club template). `sink.line(context, text)` receives
-each line without its newline and returns false to stop (`DUMP_NEW_SINK`). `DUMP_NEW_REPLAY`: the replay did not end `SAME`
+each line without its newline and returns false to stop (`DUMP_NEW_SINK`). `DUMP_NEW_REPLAY`: the replay did not end `SAME`, or it skipped records of a newer build (`report.replay.skipped`; a dump must hold the whole file)
 (`report.replay.result` says why). `DUMP_NEW_UNCLASSIFIED`: a selector of the application is in no class (`report.system`,
 `report.selector`). `DUMP_NEW_SELECTOR`: a selector did not resolve through `evreplay_selector`/`evreplay_state` or has another
 size than its declaration. `DUMP_NEW_LINE_TOO_LONG`: a line above 8,192 bytes (never cut).

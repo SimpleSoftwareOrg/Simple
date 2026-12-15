@@ -19,7 +19,7 @@
 #include "systems/venue/system/venue_system.h"
 
 enum { VENUE_BOUND = 2333016, MONEY_BOUND = 4071864, OUTSIDE_BOUND = 697016, FRONT_BOUND = 2179944,
-       TRADE_BOUND = 790000, HOUSE_BOUND = 661720 };
+       TRADE_BOUND = 790056, HOUSE_BOUND = 661720 };
 
 static club_bench bench;
 static evwire_report report;
@@ -57,7 +57,7 @@ static void t_plan_need_equals_the_three_declared_sizes(ctest_t *test) {
 
 static void t_plan_sizes_are_pinned(ctest_t *test) {
     CHECK_EQ_U64(test, CLUB_PLAN_KINDS, 622);
-    CHECK_EQ_U64(test, CLUB_PLAN_REFS, 1232);
+    CHECK_EQ_U64(test, CLUB_PLAN_REFS, 1235);
     CHECK_EQ_U64(test, CLUB_PLAN_INSTANCES, 162);
     CHECK_EQ_U64(test, CLUB_ROUTES, 180);
     CHECK_EQ_U64(test, CLUB_BINDINGS, 60);

@@ -133,9 +133,9 @@ T605f found), `cross-system-without-link` or `event-without-subscriber` for ever
 
 ## The plan
 
-`evplan_need`: 622 kinds, 1232 references, 162 instances (`CLUB_PLAN_KINDS`, `_REFS`, `_INSTANCES`), for 180 routes, 60 bindings and
+`evplan_need`: 622 kinds, 1235 references, 162 instances (`CLUB_PLAN_KINDS`, `_REFS`, `_INSTANCES`), for 180 routes, 60 bindings and
 17 tool tables. The measured step bounds of the strict plan: Venue 2,333,016, Money 4,071,864, Outside 697,016, Front 2,179,944,
-Trade 790,000, House 661,720, each below its budget with a refusal and above half of it (Venue, Money and Front 4,194,304, Outside
+Trade 790,056, House 661,720, each below its budget with a refusal and above half of it (Venue, Money and Front 4,194,304, Outside
 1,048,576, Trade 819,200, House 1,048,576 since F536; rulings AU2, AY1).
 
 ## The bindings and the template
@@ -258,10 +258,14 @@ step), `D` +1,572,864 (two tick inputs at the new step instead of one at the old
 4.8's prediction. The cases state is 352,296 bytes. A fresh start has 252 crash points and makes 126 syncs (490 with 8 steps
 a group), a restart after 120 people 24 (56).
 
+F526 binds `supply.article_set` (now external) to two modules of Trade's `recipes`: `recipes.keep` folds it, `recipes.drained`
+folds and handles it, so the plan has 1,229 refs. `recipes.book` grew to 109,352 bytes. No kind, route, instance, binding or table was
+added; Trade's bound, the marks, the crash points and the syncs did not move.
+
 F522 added the `mix.scheme` module (its selector `mix.schemes`; reads of it by `mix.scheme` and `mix.attend`), the tools
 `set_sales_scheme` and `list_sales_schemes` with Front's `set_scheme` and `schemes` actions (appended last, 145 and 146), the
 internal kind `mix.scheme_set`, and the `backfill` flag on Venue's `calendar.event_series_set` and `event_named` into Trade:
-the plan has 622 kinds, 1,232 refs, 162 instances and 180 routes, after F536. Trade's bound went to 790,000 (a scheme's
+the plan has 622 kinds, 1,235 refs, 162 instances and 180 routes, after F526. Trade's bound went to 790,056 (a scheme's
 rows; still below its 819,200). A fresh start makes 496 syncs with 8 steps a group (490 before); its crash points (252), its
 126 syncs and the marks did not move.
 

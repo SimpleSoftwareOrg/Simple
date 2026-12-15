@@ -67,11 +67,14 @@ static const declare_state trade_recipes_declare_initial = {
     .progress = {.own = {.system = TRADE_SYSTEM_NUMBER, .slot = TRADE_RECIPES_SLOT}}};
 
 static const ev_bind trade_recipes_sold_binds[] = {{RECIPES_SOLD_BIND_NIGHT_SOLD, MIX_NIGHT_SOLD}};
-static const ev_bind trade_recipes_drained_binds[] = {{RECIPES_DRAINED_BIND_NIGHT_SOLD, MIX_NIGHT_SOLD}};
+static const ev_bind trade_recipes_drained_binds[] = {{RECIPES_DRAINED_BIND_NIGHT_SOLD, MIX_NIGHT_SOLD},
+                                                      {RECIPES_DRAINED_BIND_ARTICLE, SUPPLY_ARTICLE_SET}};
+static const ev_bind trade_recipes_keep_binds[] = {{RECIPES_KEEP_BIND_ARTICLE, SUPPLY_ARTICLE_SET}};
 static const ev_bind trade_supply_nights_binds[] = {{SUPPLY_NIGHTS_BIND_DRAINED, RECIPES_NIGHT_DRAINED}};
 
 static const ev_instance trade_recipes_instances[TRADE_RECIPES_INSTANCES] = {
-    {.module = &recipes_keep_module, .state = &trade_recipes_keep_state, .state_bytes = sizeof trade_recipes_keep_state},
+    {.module = &recipes_keep_module, .state = &trade_recipes_keep_state, .state_bytes = sizeof trade_recipes_keep_state,
+     .binds = trade_recipes_keep_binds, .bind_count = sizeof trade_recipes_keep_binds / sizeof trade_recipes_keep_binds[0]},
     {.module = &recipes_ask_module},
     {.module = &declare_module, .state = &trade_recipes_declare_state, .initial = &trade_recipes_declare_initial,
      .state_bytes = sizeof trade_recipes_declare_state},

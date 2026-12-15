@@ -19,7 +19,8 @@ enum {
     RECIPES_DRAINED_QUIET_S = 60,
     RECIPES_DRAINED_RETRY_S = 60,
     RECIPES_DRAINED_PER_WAKE = 4,
-    RECIPES_DRAINED_BIND_NIGHT_SOLD = 0
+    RECIPES_DRAINED_BIND_NIGHT_SOLD = 0,
+    RECIPES_DRAINED_BIND_ARTICLE = 1
 };
 
 enum { RECIPES_CHANGED_PRODUCT = 1, RECIPES_CHANGED_STOCK = 2 };
@@ -68,6 +69,7 @@ typedef struct recipes_drained_scratch {
     recipes_drained_book after;
     recipes_drained_keys keys;
     trade_drain_output drained;
+    recipes_tables tables;
 } recipes_drained_scratch;
 
 typedef struct recipes_drained_books {

@@ -11,7 +11,7 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size);
 enum { STEP_BYTES = 4, LINES_MAX = 16, SETTLE_TICKS = 128, SETTLE_GAP_S = 61, START_S = 1800000000 };
 
 static const uint16_t change_kinds[3] = {RECIPES_RECIPE_SET, RECIPES_RECIPE_DROPPED, RECIPES_SIZE_SET};
-static const uint32_t products[3] = {DRAINED_BENCH_GIN_TONIC, DRAINED_BENCH_TICKET, DRAINED_BENCH_GIN};
+static const uint32_t products[4] = {DRAINED_BENCH_GIN_TONIC, DRAINED_BENCH_TICKET, DRAINED_BENCH_GIN, DRAINED_BENCH_BEER};
 static int64_t now_s;
 
 static bool night_is_sound(const recipes_drained_book *book, uint32_t place) {
@@ -48,13 +48,14 @@ static void sell(const uint8_t *step) {
     int32_t night = DRAINED_BENCH_NIGHT + step[1] * 3;
     const recipes_sold_night *slot = &drained_bench_sold()->nights[recipes_sold_slot(night)];
     if (slot->night != night || slot->count < LINES_MAX) {
-        drained_bench_sold_line(night, products[step[2] % 3u], 1 + step[3] * 1000, step[3]);
+        drained_bench_sold_line(night, products[step[2] % 4u], 1 + step[3] * 1000, step[3]);
     }
     drained_bench_night_sold(night, now_s);
 }
 
 static void change(const uint8_t *step) {
     recipes_book *recipes = drained_bench_recipes();
+    if (step[1] % 4u == 3u && recipes->link_count < LINES_MAX) drained_bench_article(DRAINED_BENCH_BEER, 1 + step[2] * 1000, now_s);
     recipes->recipes[0].parts[0].amount_milli = 1 + step[2] * 1000;
     drained_bench_change(change_kinds[step[1] % 3u], products[step[3] % 3u], now_s);
 }

@@ -67,6 +67,10 @@ void recipes_drained_book_on_size_set(recipes_drained_book *book, const ev_head 
     note_change(book, head, event->stock, RECIPES_CHANGED_STOCK);
 }
 
+void recipes_drained_book_on_article(recipes_drained_book *book, const ev_head *head, const supply_article_set *event) {
+    if (event->stock != 0 && event->unit == SUPPLY_UNIT_PIECE) note_change(book, head, event->stock, RECIPES_CHANGED_PRODUCT);
+}
+
 void recipes_drained_book_on_night_drained(recipes_drained_book *book, const ev_head *head, const recipes_night_drained *event) {
     uint32_t place = recipes_drained_slot(event->night);
     recipes_drained_night *slot;

@@ -66,6 +66,9 @@ typedef struct evreplay_report {
     uint64_t step_seq;
     uint64_t offset;
     uint32_t byte;
+    uint16_t future_systems;
+    uint16_t ahead_catalogs;
+    uint64_t skipped;
 } evreplay_report;
 
 typedef struct evreplay {

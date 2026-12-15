@@ -8,6 +8,8 @@
 #include "systems/trade/foreign/trade_foreign.h"
 #include "systems/trade/recipes/recipes_keep/recipes_keep.h"
 
+enum { RECIPES_KEEP_SLOT_ARTICLE = EV_SCOPE_SLOT * EV_SCOPE_KINDS + RECIPES_KEEP_BIND_ARTICLE };
+
 typedef struct recipes_keep_span {
     void *base;
     uint32_t *count;
@@ -27,5 +29,6 @@ void recipes_keep_book_on_size_set(recipes_book *book, const ev_head *head, cons
 void recipes_keep_book_on_put_item(recipes_book *book, const ev_head *head, const pos_put_item *event);
 void recipes_keep_book_on_put_item_name(recipes_book *book, const ev_head *head, const pos_put_name *event);
 void recipes_keep_book_on_category_name(recipes_book *book, const ev_head *head, const pos_group *event);
+void recipes_keep_book_on_article_set(recipes_book *book, const ev_head *head, const supply_article_set *event);
 
 #endif

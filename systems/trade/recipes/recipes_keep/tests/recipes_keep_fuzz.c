@@ -8,7 +8,7 @@
 
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size);
 
-enum { KEY_POOL = 24, ACTIONS = 6, PART_BYTES = sizeof(recipes_part) };
+enum { KEY_POOL = 24, ACTIONS = 7, PART_BYTES = sizeof(recipes_part) };
 
 typedef struct fuzz_reader {
     const uint8_t *data;
@@ -73,13 +73,23 @@ static void fuzz_names(fuzz_reader *reader, uint8_t action) {
     if (action == 5u) keep_category(key, stock ? "Stock: Gin" : "Drinks");
 }
 
+static void fuzz_article(fuzz_reader *reader) {
+    char code[] = "A";
+    uint32_t stock = next_key(reader);
+    uint8_t unit = 1u + next_byte(reader) % 2u;
+    int32_t pack = next_milli(reader);
+    code[0] = (char)('A' + next_byte(reader) % 16u);
+    keep_article(code, unit, pack, stock);
+}
+
 static void fuzz_step(fuzz_reader *reader) {
     uint8_t action = next_byte(reader) % ACTIONS;
     if (action == 0u) fuzz_recipe(reader);
     if (action == 1u) keep_drop(next_key(reader));
     if (action == 2u) fuzz_size(reader);
     if (action == 3u) fuzz_menu(reader);
-    if (action >= 4u) fuzz_names(reader, action);
+    if (action == 4u || action == 5u) fuzz_names(reader, action);
+    if (action == 6u) fuzz_article(reader);
 }
 
 static bool names_end(const recipes_book *book) {
@@ -97,7 +107,7 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     const recipes_book *book = keep_reset();
     while (reader.place < reader.size) {
         fuzz_step(&reader);
-        if (!keep_sorted(book) || !keep_drainable(book) || !names_end(book)) abort();
+        if (!keep_sorted(book) || !keep_drainable(book) || !keep_linked(book) || !names_end(book)) abort();
     }
     return 0;
 }
