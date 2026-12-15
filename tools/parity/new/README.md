@@ -176,7 +176,9 @@ holds; a disk that would pass it is refused at the kit's `simfs_init`. `the_disk
   T616b batch had added),
   `initialize_equals_golden` (byte for byte).
 - `new_program_test`: `takes_a_real_directory` (`hostsim` on the real-file port, R5: two runs on one directory, the file
-  kept and opened again, a body read beside the case file),
+  kept and opened again, a body read beside the case file). The test runs the real-file port through
+  `parity_new_program_on` with a `posix_fs` table whose `fsync` does nothing: with every write flushed, the two boots
+  took most of the 10 s ctest limit under san on a loaded runner, and without the flushes they take a tenth of a second,
   `runs_on_the_simulated_files_and_keeps_the_file` (from no file, then from the file it wrote; a missing start file is a
   usage error), `a_bad_command_line_is_refused`,
   `recorded_answers_meet_the_given_credentials` (a Viva answer carrying the merchant id is taken; the routes file holds

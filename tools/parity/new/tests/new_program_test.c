@@ -59,6 +59,20 @@ static const char pass_case[] =
 
 static const char empty_sales[] = "{\"Transactions\":[],\"ErrorCode\":0,\"ErrorText\":null,\"Success\":true}";
 
+static posix_fs_sys_t unflushed;
+
+static int64_t no_flush(void *context, int descriptor) {
+    (void)context;
+    (void)descriptor;
+    return 0;
+}
+
+static const posix_fs_sys_t *unflushed_files(void) {
+    unflushed = posix_fs_sys_libc;
+    unflushed.fsync = no_flush;
+    return &unflushed;
+}
+
 static void place(int slot, const char *name) {
     const char *directory = getenv("TMPDIR");
     (void)snprintf(paths[slot], PATH_BYTES, "%s/%s", directory == NULL ? "/tmp" : directory, name);
@@ -95,7 +109,7 @@ static parity_new_exit program(int count, const char *command, int first, int se
     if (!core_buf_init(&report, report_room, sizeof report_room)) {
         return PARITY_NEW_EXIT_USAGE;
     }
-    return parity_new_program(count, arguments, &report);
+    return parity_new_program_on(count, arguments, &report, unflushed_files());
 }
 
 static parity_new_exit recorded(void) {
