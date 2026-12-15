@@ -18,18 +18,23 @@ static bool rendered(const ev_view *view, const call_reply *event, core_buf_t *r
     return rows_render(tail, bytes, render) == ROWS_RENDERED;
 }
 
+static bool answer_rendered(reply_work *work, const reply_call *call, const core_buf_t *render, uint8_t is_error) {
+    const reply_verdict verdict = {core_buf_str(render), is_error, 0u, {0}};
+    uint32_t replaced = reply_mend(work->scratch->answer, verdict.text.len);
+    return reply_answer_call(work, call, &verdict) && reply_note_mended(work, &call->pending, replaced);
+}
+
 void reply_on_call_reply(const ev_view *view, const ev_head *head, const call_reply *event, ev_out *out) {
     reply_work work;
     core_buf_t render;
-    reply_verdict verdict = internal_failure;
     uint32_t index = REPLY_CALLS_MAX;
     (void)head;
     if (!reply_work_open(&work, view, out)) return;
     index = reply_call_of(work.calls, event->conn);
     if (index >= REPLY_CALLS_MAX || !reply_call_sent(&work.calls->calls[index])) return;
     if (!core_buf_init(&render, work.scratch->answer, REPLY_TEXT_BYTES)) return;
-    if (rendered(view, event, &render)) verdict = (reply_verdict){core_buf_str(&render), event->is_error, 0u, {0}};
-    (void)reply_answer_call(&work, &work.calls->calls[index], &verdict);
+    if (rendered(view, event, &render)) (void)answer_rendered(&work, &work.calls->calls[index], &render, event->is_error);
+    else (void)reply_answer_call(&work, &work.calls->calls[index], &internal_failure);
 }
 
 void reply_on_tick(const ev_view *view, const ev_head *head, const clock_tick *event, ev_out *out) {

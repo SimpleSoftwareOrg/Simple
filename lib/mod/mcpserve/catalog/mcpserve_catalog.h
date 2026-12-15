@@ -19,6 +19,8 @@ enum { MCPSERVE_RESUMED_RESERVED_BYTES = 3 };
 
 enum { MCPSERVE_KEPT_NOTE_BYTES = 48, MCPSERVE_KEPT_HASH_BYTES = 32, MCPSERVE_KEPT_RESERVED_BYTES = 3, MCPSERVE_KEPT_MAX = 1048576 };
 
+enum { MCPSERVE_MENDED_NOTE_BYTES = 16, MCPSERVE_MENDED_MAX = 32768 };
+
 enum { MCPSERVE_KEPT_SEEN = 1, MCPSERVE_KEPT_STREAMED = 2, MCPSERVE_KEPT_BY_BLOB = 3 };
 
 typedef struct mcpserve_pending {
@@ -54,6 +56,13 @@ typedef struct mcpserve_answer_kept {
     uint8_t hash[MCPSERVE_KEPT_HASH_BYTES];
 } mcpserve_answer_kept;
 
+typedef struct mcpserve_answer_mended {
+    uint64_t conn;
+    uint32_t replaced;
+    uint16_t family;
+    uint16_t action;
+} mcpserve_answer_mended;
+
 _Static_assert(sizeof(mcpserve_pending) == MCPSERVE_PENDING_BYTES, "mcpserve_pending is 40 bytes");
 _Static_assert(offsetof(mcpserve_pending, conn) == 0, "mcpserve_pending.conn is at 0");
 _Static_assert(offsetof(mcpserve_pending, due_us) == 8, "mcpserve_pending.due_us is at 8");
@@ -85,9 +94,16 @@ _Static_assert(offsetof(mcpserve_answer_kept, how) == 12, "mcpserve_answer_kept.
 _Static_assert(offsetof(mcpserve_answer_kept, reserved) == 13, "mcpserve_answer_kept.reserved is at 13");
 _Static_assert(offsetof(mcpserve_answer_kept, hash) == 16, "mcpserve_answer_kept.hash is at 16");
 
+_Static_assert(sizeof(mcpserve_answer_mended) == MCPSERVE_MENDED_NOTE_BYTES, "mcpserve_answer_mended is 16 bytes");
+_Static_assert(offsetof(mcpserve_answer_mended, conn) == 0, "mcpserve_answer_mended.conn is at 0");
+_Static_assert(offsetof(mcpserve_answer_mended, replaced) == 8, "mcpserve_answer_mended.replaced is at 8");
+_Static_assert(offsetof(mcpserve_answer_mended, family) == 12, "mcpserve_answer_mended.family is at 12");
+_Static_assert(offsetof(mcpserve_answer_mended, action) == 14, "mcpserve_answer_mended.action is at 14");
+
 extern const ev_entry mcpserve_pending_entry;
 extern const ev_entry mcpserve_resumed_entry;
 extern const ev_entry mcpserve_answer_kept_entry;
+extern const ev_entry mcpserve_answer_mended_entry;
 extern const ev_catalog mcpserve_library;
 
 #endif

@@ -62,7 +62,7 @@ A part longer than 0 bytes with its bit clear is refused by the reader. `mcpserv
 byte as `headers` at offset 34 (`u8`, range 0..7, a second `range field headers 0 7` in `mcp.lock`, after its
 `email_bytes` line), followed by one reserved byte at 35; the record is still 40 bytes. The kind table above is unchanged.
 
-Totals: 10 libraries, 50 entries (limits: 16 libraries, 4,095 entries, 4,096 kinds per scope).
+Totals: 10 libraries, 51 entries (limits: 16 libraries, 4,095 entries, 4,096 kinds per scope).
 
 ## `clock.wake`
 
@@ -94,6 +94,13 @@ moves; the lock grew by its line and a new head (`head 50`). `mcpserve.serve` em
 `bytes`, `how` 1..3, the SHA-256 name) for each direct answer of 16 KB or more, so `mcpserve.kept` stores an answer
 only on its second sighting and learns which conn a blob went to. An older build skips these records like
 `http.send_blob`.
+
+## `mcpserve.answer_mended`
+
+`mcpserve.answer_mended` (`MCP_MCPSERVE_ANSWER_MENDED` 4146, index 50) is appended after `mcpserve.answer_kept`, so no
+kind moves; the lock grew by its line and a new head (`head 51`). `mcpserve.reply` emits it (16 bytes: `conn`,
+`replaced`, `family`, `action`) when it sent `?` for bytes of an answer that were not UTF-8; it is recorded only. An
+older build skips these records like `http.send_blob`.
 
 ## Files
 

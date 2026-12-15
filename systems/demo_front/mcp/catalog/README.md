@@ -62,7 +62,7 @@ A part longer than 0 bytes with its bit clear is refused by the reader. `mcpserv
 byte as `headers` at offset 34 (`u8`, range 0..7, a second `range field headers 0 7` in `mcp.lock`, after its
 `email_bytes` line), followed by one reserved byte at 35; the record is still 40 bytes. The kind table above is unchanged.
 
-Totals: 10 libraries, 48 entries (limits: 16 libraries, 4,095 entries, 4,096 kinds per scope).
+Totals: 10 libraries, 50 entries (limits: 16 libraries, 4,095 entries, 4,096 kinds per scope).
 
 ## `clock.wake`
 
