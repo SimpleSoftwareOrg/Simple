@@ -86,5 +86,13 @@ void mcpserve_kept_on_closed(mcpserve_kept *state, const ev_head *head, const ht
 void mcpserve_kept_on_started(mcpserve_kept *state, const ev_head *head, const ev_started *event) {
     (void)head;
     (void)event;
-    memset(state, 0, sizeof *state);
+    state->failed = 0;
+    for (uint32_t index = 0; index < MCPSERVE_KEPT_ROWS; index++) {
+        mcpserve_kept_row *row = &state->rows[index];
+        if (row->phase == MCPSERVE_KEPT_STORED) {
+            row->conn = 0;
+        } else {
+            memset(row, 0, sizeof *row);
+        }
+    }
 }
