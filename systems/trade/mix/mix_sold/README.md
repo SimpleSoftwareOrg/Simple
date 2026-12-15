@@ -47,4 +47,5 @@ menu does not know). Each product's `cents` is the sum of its line totals. Its `
 | `src/mix_sold_on.c` | the handlers |
 | `src/mix_sold_glue.c` | the tables, reads and the emit helper |
 | `tests/mix_sold_book_test.c` | folds, due times, finality, the slot rule and the wake |
+| `tests/mix_sold_glue_test.c` | the module's fold rows of `mix.put_receipt_lines` and `mix.night_sold`, each a stored record with a tail, reach the book |
 | `tests/mix_sold_tick_test.c` | the module in the bench: a due night's records, a final night, a quiet night's ask, the ask after new lines |
