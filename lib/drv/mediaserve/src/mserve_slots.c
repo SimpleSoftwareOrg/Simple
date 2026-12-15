@@ -1,0 +1,73 @@
+#include <stdbool.h>
+#include <stdint.h>
+#include <string.h>
+
+#include "lib/drv/mediaserve/src/mserve_internal.h"
+
+enum { CONN_SHIFT = 32 };
+
+uint64_t mserve_now(const mserve *driver) {
+    return driver->config.mono.ops->now_ms(driver->config.mono.ctx);
+}
+
+uint64_t mserve_later(uint64_t moment, uint64_t span) {
+    return moment > UINT64_MAX - span ? UINT64_MAX : moment + span;
+}
+
+uint32_t mserve_find(const mserve *driver, uint64_t conn) {
+    for (uint32_t index = 0; index < MSERVE_CONNECTIONS; index++) {
+        if (driver->slots[index].phase != MSERVE_FREE && driver->slots[index].conn == conn) return index;
+    }
+    return MSERVE_CONNECTIONS;
+}
+
+static void clear(mserve_slot *slot) {
+    memset(slot, 0, sizeof *slot);
+}
+
+void mserve_close(mserve *driver, uint32_t index) {
+    mserve_stream_end(driver, index, MBOOK_END_PART);
+    (void)plis_close_conn(driver->config.listener, index);
+    clear(&driver->slots[index]);
+}
+
+static bool open_slot(mserve *driver, uint32_t handle) {
+    mserve_slot *slot;
+    if (handle >= MSERVE_CONNECTIONS || driver->slots[handle].phase != MSERVE_FREE) {
+        (void)plis_close_conn(driver->config.listener, handle);
+        return false;
+    }
+    slot = &driver->slots[handle];
+    driver->counter++;
+    slot->conn = driver->starts << CONN_SHIFT | driver->counter;
+    slot->phase = MSERVE_READING;
+    slot->deadline_ms = mserve_later(mserve_now(driver), MSERVE_REQUEST_MS);
+    return true;
+}
+
+static bool slot_free(const mserve *driver) {
+    for (uint32_t index = 0; index < MSERVE_CONNECTIONS; index++) {
+        if (driver->slots[index].phase == MSERVE_FREE) return true;
+    }
+    return false;
+}
+
+void mserve_accept(mserve *driver) {
+    uint32_t handle = 0;
+    if (driver->starts == 0) return;
+    while (slot_free(driver) && driver->counter < UINT32_MAX && plis_accept(driver->config.listener, &handle) == PLIS_OK) {
+        if (!open_slot(driver, handle)) return;
+        mserve_service(driver, handle);
+    }
+}
+
+void mserve_restart(mserve *driver, uint64_t starts) {
+    for (uint32_t index = 0; index < MSERVE_CONNECTIONS; index++) {
+        if (driver->slots[index].phase != MSERVE_FREE) mserve_close(driver, index);
+    }
+    memset(&driver->permits, 0, sizeof driver->permits);
+    memset(&driver->rates, 0, sizeof driver->rates);
+    memset(driver->flights, 0, sizeof driver->flights);
+    driver->starts = starts;
+    driver->counter = 0;
+}

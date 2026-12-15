@@ -1,0 +1,138 @@
+#include <stddef.h>
+#include <stdint.h>
+#include <string.h>
+
+#include "lib/drv/mediaserve/tests/porter.h"
+
+enum { INBOX_BYTES = 2048, RULE_FIELDS = 2, ENTRIES = 9 };
+
+porter_state porter_book;
+porter_item porter_items[PORTER_ITEMS];
+
+static const ev_field rule_fields[] = {
+    {.name = "starts", .scalar = EV_U64, .offset = offsetof(porter_rule, starts), .count = 1},
+    {.name = "conn", .scalar = EV_U64, .offset = offsetof(porter_rule, conn), .count = 1},
+};
+
+static const ev_entry rule_entry = {.name = "porter.rule", .border = EV_INTERNAL, .use = EV_CONSUMED,
+                                    .fixed_bytes = sizeof(porter_rule), .fields = rule_fields, .field_count = RULE_FIELDS};
+
+static const ev_entry *const entries[] = {&upload_asked_entry, &upload_part_put_entry, &upload_finished_entry,
+                                          &upload_answer_entry, &upload_serve_entry, &upload_sent_entry,
+                                          &upload_revoked_entry, &upload_sweep_entry, &rule_entry};
+static const ev_catalog *const libraries[] = {&upload_library};
+static const ev_catalog catalog = {.name = "house.porter", .scope = 1, .entries = entries, .entry_count = ENTRIES,
+                                   .libraries = libraries, .library_count = 1};
+
+static void emit(ev_out *out, uint16_t kind, const void *record, uint32_t bytes) {
+    unsigned char *reserved = ev_reserve(out, kind, bytes);
+    if (reserved == NULL) return;
+    memcpy(reserved, record, bytes);
+    ev_commit(out);
+}
+
+static const porter_item *item_of(uint32_t number) {
+    for (uint32_t index = 0; index < PORTER_ITEMS; index++) {
+        if (porter_items[index].number == number) return &porter_items[index];
+    }
+    return NULL;
+}
+
+static void refuse(const upload_asked *asked, ev_out *out) {
+    upload_answer answer = {.starts = asked->starts, .conn = asked->conn, .status = MEDIA_STATUS_NOT_FOUND};
+    emit(out, KIND_ANSWER, &answer, sizeof answer);
+}
+
+static void grant(const upload_asked *asked, const porter_item *item, ev_out *out) {
+    unsigned char record[UPLOAD_SERVE_BYTES + 3 * UPLOAD_HASH_BYTES];
+    upload_serve serve = {.starts = asked->starts, .conn = asked->conn, .bytes = item->bytes, .media = item->number,
+                          .type = item->type, .store = item->store, .parts = item->parts};
+    uint32_t tail = (uint32_t)item->parts * UPLOAD_HASH_BYTES;
+    memcpy(record, &serve, sizeof serve);
+    memcpy(record + sizeof serve, item->hashes, tail);
+    emit(out, KIND_SERVE, record, UPLOAD_SERVE_BYTES + tail);
+}
+
+static void on_asked(const ev_view *view, const ev_head *head, const unsigned char *payload, ev_out *out) {
+    upload_asked asked;
+    const porter_item *item;
+    (void)view;
+    (void)head;
+    memcpy(&asked, payload, sizeof asked);
+    if (asked.number == PORTER_SILENT) return;
+    if (asked.number == PORTER_BROKEN) {
+        emit(out, KIND_SENT, &asked, sizeof(upload_sent));
+        return;
+    }
+    item = item_of(asked.number);
+    if (item == NULL || (item->store == UPLOAD_STORE_EXPORTS) != (asked.route == UPLOAD_ASK_EXPORT)) {
+        refuse(&asked, out);
+        return;
+    }
+    grant(&asked, item, out);
+}
+
+static void on_rule(const ev_view *view, const ev_head *head, const unsigned char *payload, ev_out *out) {
+    upload_revoked revoked;
+    (void)view;
+    (void)head;
+    memcpy(&revoked, payload, sizeof revoked);
+    emit(out, KIND_REVOKED, &revoked, sizeof revoked);
+}
+
+static void fold_asked(void *context, const ev_head *head, const unsigned char *payload) {
+    porter_state *state = context;
+    upload_asked asked;
+    (void)head;
+    memcpy(&asked, payload, sizeof asked);
+    state->asked++;
+    state->exports += asked.route == UPLOAD_ASK_EXPORT ? 1u : 0u;
+    state->last_conn = asked.conn;
+    state->last_number = asked.number;
+    state->email_bytes = asked.email_bytes;
+}
+
+static void fold_sent(void *context, const ev_head *head, const unsigned char *payload) {
+    porter_state *state = context;
+    upload_sent sent;
+    (void)head;
+    memcpy(&sent, payload, sizeof sent);
+    state->sent++;
+    state->sent_bytes = sent.bytes;
+    state->last_outcome = sent.outcome;
+}
+
+static const ev_emit asked_emits[] = {{.kind = KIND_ANSWER, .most = 1, .entry = &upload_answer_entry},
+                                      {.kind = KIND_SERVE, .most = 1, .entry = &upload_serve_entry}};
+static const ev_emit rule_emits[] = {{.kind = KIND_REVOKED, .most = 1, .entry = &upload_revoked_entry}};
+
+static const ev_handler handlers[] = {
+    {.kind = KIND_ASKED, .least = sizeof(upload_asked), .entry = &upload_asked_entry, .handle = on_asked, .emits = asked_emits, .emit_count = 2},
+    {.kind = KIND_RULE, .least = sizeof(porter_rule), .entry = &rule_entry, .handle = on_rule, .emits = rule_emits, .emit_count = 1}};
+
+static const ev_fold folds[] = {
+    {.kind = KIND_ASKED, .least = sizeof(upload_asked), .entry = &upload_asked_entry, .fold = fold_asked},
+    {.kind = KIND_SENT, .least = sizeof(upload_sent), .entry = &upload_sent_entry, .fold = fold_sent}};
+
+static const ev_selector selectors[] = {
+    {.name = "porter.book", .offset = 0, .bytes = sizeof(porter_state), .folds = folds, .fold_count = 2}};
+
+static const ev_module porter = {.name = "porter.keeper", .handlers = handlers, .handler_count = 2,
+                                 .selectors = selectors, .selector_count = 1, .state_bytes = sizeof(porter_state)};
+static const ev_instance instances[] = {{.module = &porter, .state = &porter_book, .state_bytes = sizeof porter_book}};
+static const ev_subsystem subsystems[] = {{.name = "porter", .catalog = &catalog, .instances = instances, .instance_count = 1}};
+static const ev_kind_ref inputs[] = {{.kind = KIND_ASKED, .entry = &upload_asked_entry},
+                                     {.kind = KIND_SENT, .entry = &upload_sent_entry},
+                                     {.kind = KIND_RULE, .entry = &rule_entry}};
+static const ev_kind_ref outlets[] = {{.kind = KIND_ASKED, .entry = &upload_asked_entry},
+                                      {.kind = KIND_SENT, .entry = &upload_sent_entry},
+                                      {.kind = KIND_ANSWER, .entry = &upload_answer_entry},
+                                      {.kind = KIND_SERVE, .entry = &upload_serve_entry},
+                                      {.kind = KIND_REVOKED, .entry = &upload_revoked_entry}};
+
+static const ev_system house = {.name = "house", .subsystems = subsystems, .subsystem_count = 1, .inputs = inputs, .input_count = 3,
+                                .outlets = outlets, .outlet_count = 5, .step_bytes = PORTER_STEP_BYTES, .inbox_bytes = INBOX_BYTES,
+                                .inbox_inputs = PORTER_INBOX};
+static const ev_system *const systems[] = {&house};
+
+const ev_application porter_application = {.name = "porter", .systems = systems, .system_count = 1};
