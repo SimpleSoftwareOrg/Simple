@@ -7,6 +7,7 @@ c_library(
     deps = [
         "//apps/club/app:app",
         "//apps/club/venue:venue",
+        "//lib/mod/mcpserve:mcpserve",
         "//systems/front/mcp/catalog:catalog",
     ],
     exported_deps = ["//lib/drv/root:root"],
@@ -63,6 +64,16 @@ c_test(name = "start_test", srcs = ["tests/start_test.c"], deps = [":kit"])
 c_test(name = "exit_test", srcs = ["tests/exit_test.c"], deps = [":kit"])
 
 c_test(name = "people_test", srcs = ["tests/people_test.c"], deps = [":kit"])
+
+c_test(
+    name = "kept_test",
+    srcs = ["tests/kept_test.c"],
+    deps = [
+        ":kit",
+        "//apps/club/app:app",
+        "//lib/mod/mcpserve:mcpserve",
+    ],
+)
 
 c_test(name = "main_test", srcs = ["tests/main_test.c"], deps = [":root"])
 

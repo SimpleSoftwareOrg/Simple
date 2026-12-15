@@ -108,10 +108,12 @@ keep send inline and note nothing). `mcpserve.kept` holds 16 rows, round robin: 
 `FAILED`), plus a count of failures. A start keeps the `STORED` rows (their conn set to 0) and clears every other
 row and the count: a stored answer is found again only by the SHA-256 of the answer's bytes, so a new build whose
 answer differs (a changed menu) goes inline and is stored anew, and a blob missing from the store after a restart
-takes the `SEND_FAILED` path of point 3. Cost until the start repair of the blob store lands: when `blobs/` is lost
-or a stored blob is damaged across a start (a restore, a copied data directory, a new machine), the first request for
-each `STORED` answer (at most 16, and each concurrent request in that window) gets the socket driver's bare 500 before
-the row goes back to `ONCE`; the next request is answered inline and the bytes are stored again. Every such answer ends with one `mcpserve.answer_kept`
+takes the `SEND_FAILED` path of point 3. A start checks the blob of every `STORED` row before it serves: the root
+(`lib/drv/rootserve`, `root_kept_mend`) asks `blobs_mend` for each one, which rebuilds a blob that is missing or
+damaged (a restore, a copied data directory, a new machine) from the row's `io.blob_part` records in `events.raw`, so
+those answers are still sent whole (`apps/club/clubd/tests/kept_test.c`). Only a blob whose parts are not in the file
+either still costs one bare 500 for its first request (the socket driver's refusal) before the row goes back to `ONCE`
+and the next request is answered inline and stored again. Every such answer ends with one `mcpserve.answer_kept`
 (`conn`, `bytes`, `how`, the name), and only that record, `io.blob_stored` and `http.closed` change the rows.
 
 1. No row for the name (first sighting): the answer goes inline and is noted `seen`, which takes a row as `ONCE`.

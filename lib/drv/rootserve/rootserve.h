@@ -12,6 +12,7 @@ void root_hosting_prepare(const root_crew *crew, const evhost_config *template);
 uint64_t root_push_mark(const evhost_config *hosting);
 int32_t root_drivers_init(const root_crew *crew);
 int32_t root_events_open(const root_crew *crew);
+void root_kept_mend(const root_crew *crew);
 int32_t root_settle(const root_crew *crew, uint16_t issuer_kind);
 int32_t root_settings_check(const root_crew *crew);
 int32_t root_settings_push(const root_crew *crew);

@@ -22,7 +22,7 @@ Source files, by concern:
 | `src/evhost_run.c` | `evhost_run`: free space, readiness, the order rule |
 | `src/evhost_push.c` | `evhost_push` |
 | `src/evhost_wait.c` | inputs that may wait: the mark list, the pushed-time bookkeeping, the one-second bound |
-| `src/evhost_query.c` | close, fail, `evhost_set_blobs`, `evhost_blob` (a driver's read through the blob window set: NULL and 0 without one or for a NULL argument), the accessors, `evhost_space_read` |
+| `src/evhost_query.c` | close, fail, `evhost_set_blobs`, `evhost_blob` (a driver's read through the blob window set: NULL and 0 without one or for a NULL argument), the accessors, `evhost_space_read`, `evhost_scan` (every record from the header on, in file order, through the spare window, until the visit says stop; `EVHOST_NOT_OPEN` on a closed host, `EVHOST_ARG` with no visit or inside a delivery) |
 
 System numbers: `evhost_input.system`, `evhost_delivery.system` and `report.system` are system indices, 0-based, in
 the order of `application->systems`. The file stores numbers (index + 1).
@@ -410,7 +410,7 @@ declared removal, then a rollback to the build that still has the route).
 
 `evhost_open_test`, `evhost_sequence_test`, `evhost_order_test`, `evhost_time_test`, `evhost_push_test`,
 `evhost_space_test`, `evhost_fail_test`, `evhost_refusal_test`, `evhost_damage_test`, `evhost_outlet_test`,
-`evhost_link_test`, `evhost_removed_test`, `evhost_same_test` (for every system, every kind and both forms of the `wide`, `pair` and `pair_roomy` plans, the group's fit threshold and the engine's room check are the same byte), `evhost_reserve_test` (the reservation by start kind on the fixture
+`evhost_link_test`, `evhost_removed_test`, `evhost_scan_test` (a scan visits every record in file order, the same records a read-only walk finds; it stops when the visit says so; it needs an open host and a visit), `evhost_same_test` (for every system, every kind and both forms of the `wide`, `pair` and `pair_roomy` plans, the group's fit threshold and the engine's room check are the same byte), `evhost_reserve_test` (the reservation by start kind on the fixture
 `tests/wide.c`: ticks sharing a group, a step cut at one byte past the room, a step at exactly its bound, the start
 group), `evhost_replay_test` (a committed file `tests/data/wide_before.raw` written by the host before P714 replays
 `SAME`, alone and continued after it), `evhost_crash_wide_test` (groups holding steps of both systems cut at every

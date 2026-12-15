@@ -4,6 +4,7 @@ c_library(
     name = "blobs",
     srcs = [
         "src/blobs_answer.c",
+        "src/blobs_mend.c",
         "src/blobs_names.c",
         "src/blobs_parts.c",
         "src/blobs_store.c",
@@ -84,6 +85,8 @@ c_test(name = "blobs_crash_test", srcs = ["tests/blobs_crash_test.c"], deps = _D
 c_test(name = "blobs_tear_test", srcs = ["tests/blobs_tear_test.c"], deps = _DEPS)
 
 c_test(name = "blobs_answers_test", srcs = ["tests/blobs_answers_test.c"], deps = _DEPS)
+
+c_test(name = "blobs_mend_test", srcs = ["tests/blobs_mend_test.c"], deps = _DEPS)
 
 c_fuzz(name = "blobs_fuzz", srcs = ["tests/blobs_fuzz.c"], deps = _DEPS)
 
