@@ -77,6 +77,8 @@ uint32_t bench_open_due(int32_t due_day);
 evtest_rc payreq_bench_mark(uint32_t request, int32_t paid_day, bool stored);
 evtest_rc payreq_bench_cancel(uint32_t request, bool stored);
 evtest_rc payreq_bench_step_at(uint16_t kind, const void *payload, uint32_t bytes, int64_t time_us);
+uint16_t payreq_bench_lift_count(void);
+evtest_rc payreq_bench_lift(uint16_t index, int64_t time_us);
 evtest_rc payreq_bench_tick(int64_t now_s);
 evtest_rc payreq_bench_fold(uint16_t kind, const void *payload, uint32_t bytes, bool stored);
 evtest_rc bench_opened(uint16_t kind, uint32_t subject);

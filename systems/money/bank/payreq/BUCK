@@ -66,6 +66,8 @@ c_test(name = "payreq_module_test", srcs = ["tests/payreq_module_test.c"], deps 
 
 c_test(name = "payreq_wake_test", srcs = ["tests/payreq_wake_test.c"], deps = [":bench"])
 
+c_test(name = "payreq_lift_test", srcs = ["tests/payreq_lift_test.c"], deps = [":bench"])
+
 c_test(name = "payreq_request_test", srcs = ["tests/payreq_request_test.c"], deps = [":bench"])
 
 c_test(name = "payreq_link_test", srcs = ["tests/payreq_link_test.c"], deps = [":bench"])
