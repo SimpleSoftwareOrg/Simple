@@ -112,3 +112,9 @@ c_test(
     srcs = ["tests/view_match_words_test.c"],
     deps = [":bench"],
 )
+
+c_test(
+    name = "view_match_suggest_test",
+    srcs = ["tests/view_match_suggest_test.c"],
+    deps = [":bench", ":model", "//lib/fmt/eutime:eutime"],
+)
