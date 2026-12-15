@@ -35,7 +35,7 @@ catalog trade 3 trade.supply 8
 catalog trade 15 trade.foreign 22
 system 6 house
 catalog house 0 rt 2
-catalog house 1 house.knowhow 17
+catalog house 1 house.knowhow 18
 catalog house 15 house.foreign 17
 route front front.mcp 9 call.request_1 venue venue.foreign 0 call.request_1
 route front front.mcp 28 endpoints.verdict venue venue.foreign 1 endpoints.verdict
@@ -487,6 +487,11 @@ declare front 4 1 action 130 knowhow restore
 declare front 4 1 action 131 sales attendance
 declare front 4 1 action 132 sales nights
 declare front 4 1 action 133 sales set_entries
+declare front 4 1 action 134 knowhow link
+declare front 4 1 action 135 knowhow check
+declare front 4 1 action 136 knowhow archive
+declare front 4 1 action 137 knowhow require
+declare front 4 1 action 138 knowhow read
 declare front 4 1 server 0 simple-club
 declare front 4 1 endpoint 0 /mcp
 declare trade 5 1 tool 0 get_sales_status
@@ -522,3 +527,8 @@ declare house 6 1 tool 4 list_knowhow_articles
 declare house 6 1 tool 5 search_knowhow
 declare house 6 1 tool 6 get_knowhow_history
 declare house 6 1 tool 7 restore_knowhow_version
+declare house 6 1 tool 8 link_knowhow_articles
+declare house 6 1 tool 9 check_knowhow_article
+declare house 6 1 tool 10 archive_knowhow_article
+declare house 6 1 tool 11 require_knowhow_reading
+declare house 6 1 tool 12 mark_knowhow_read

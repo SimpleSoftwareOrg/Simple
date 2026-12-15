@@ -20,6 +20,7 @@ typedef struct knowhow_ask_facts {
     const house_roles_book *roles;
     const knowhow_book *book;
     const knowhow_text *text;
+    const knowhow_receipts *receipts;
 } knowhow_ask_facts;
 
 typedef struct knowhow_ask_run {
@@ -43,8 +44,22 @@ typedef struct knowhow_ask_shown {
     const knowhow_keep_version *version;
     knowhow_keep_parts parts;
     uint32_t offset;
-    uint32_t reserved;
+    int32_t today;
+    house_caller caller;
 } knowhow_ask_shown;
+
+typedef struct knowhow_ask_required {
+    const knowhow_keep_article *article;
+    knowhow_keep_marks wanted;
+} knowhow_ask_required;
+
+typedef struct knowhow_ask_note {
+    const char *head;
+    const char *middle;
+    const char *tail;
+    uint32_t first;
+    uint32_t second;
+} knowhow_ask_note;
 
 unsigned char *knowhow_ask_emit_call_reply(ev_out *out, const call_reply *event, uint32_t tail_bytes);
 unsigned char *knowhow_ask_emit_article_set(ev_out *out, const knowhow_article_set *event, uint32_t tail_bytes);
@@ -52,9 +67,16 @@ unsigned char *knowhow_ask_emit_io_blob_part(ev_out *out, const io_blob_part *ev
 bool knowhow_ask_emit_io_blob_close(ev_out *out, const io_blob_close *event);
 bool knowhow_ask_emit_body_stored(ev_out *out, const knowhow_body_stored *event);
 bool knowhow_ask_emit_version_wanted(ev_out *out, const knowhow_version_wanted *event);
+bool knowhow_ask_emit_linked(ev_out *out, const knowhow_linked *event);
+bool knowhow_ask_emit_checked(ev_out *out, const knowhow_checked *event);
+bool knowhow_ask_emit_archived(ev_out *out, const knowhow_archived *event);
+bool knowhow_ask_emit_required_set(ev_out *out, const knowhow_required_set *event);
+bool knowhow_ask_emit_read(ev_out *out, const knowhow_read *event);
+bool knowhow_ask_emit_readers_set(ev_out *out, const knowhow_readers_set *event);
 const house_roles_book *knowhow_ask_read_roles(const ev_view *view);
 const knowhow_book *knowhow_ask_read_book(const ev_view *view);
 const knowhow_text *knowhow_ask_read_text(const ev_view *view);
+const knowhow_receipts *knowhow_ask_read_receipts(const ev_view *view);
 
 void knowhow_ask_on_call_asked(const ev_view *view, const ev_head *head, const call_request *event, ev_out *out);
 void knowhow_ask_on_io_blob_stored(const ev_view *view, const ev_head *head, const io_blob_stored *event, ev_out *out);
@@ -67,6 +89,12 @@ void knowhow_ask_list(const knowhow_ask_run *run);
 void knowhow_ask_search(const knowhow_ask_run *run);
 void knowhow_ask_history(const knowhow_ask_run *run);
 void knowhow_ask_restore(const knowhow_ask_run *run);
+void knowhow_ask_link(const knowhow_ask_run *run);
+void knowhow_ask_check(const knowhow_ask_run *run);
+void knowhow_ask_archive(const knowhow_ask_run *run);
+void knowhow_ask_require(const knowhow_ask_run *run);
+void knowhow_ask_require_now(const knowhow_ask_run *run, const knowhow_ask_required *ask);
+void knowhow_ask_mark_read(const knowhow_ask_run *run);
 
 void knowhow_ask_reply(ev_out *out, uint64_t conn, const rows_reply *reply);
 void knowhow_ask_say(ev_out *out, uint64_t conn, const char *text, uint8_t is_error);
@@ -76,6 +104,7 @@ const knowhow_keep_article *knowhow_ask_article(const knowhow_ask_run *run, uint
 bool knowhow_ask_allowed(const knowhow_ask_run *run, uint8_t action);
 bool knowhow_ask_may_see(const knowhow_ask_run *run, const knowhow_keep_article *article);
 void knowhow_ask_fail_number(args_reader *reader, const char *head, uint64_t number, const char *rest);
+void knowhow_ask_noted(const knowhow_ask_run *run, const knowhow_ask_note *note);
 
 args_rc knowhow_ask_id(args_reader *reader, const char *name, bool required, uint32_t *value);
 args_rc knowhow_ask_offset(args_reader *reader, uint32_t *value);
@@ -94,6 +123,11 @@ void knowhow_ask_fill_article(rows *builder, const void *subject);
 uint32_t knowhow_ask_boundary(core_str_t text, uint32_t place);
 const char *knowhow_ask_store_state(const knowhow_book *book, const knowhow_keep_version *version, int64_t now_us);
 bool knowhow_ask_open(const ev_view *view, const ev_head *head, ev_out *out, knowhow_ask_run *run);
+int32_t knowhow_ask_today(int64_t time_us);
+bool knowhow_ask_stale(const knowhow_keep_article *article, int32_t today);
+void knowhow_ask_put_day(rows *builder, int32_t day);
+void knowhow_ask_put_required(rows *builder, const house_roles_book *people, const knowhow_keep_marks *marks);
+void knowhow_ask_put_about(rows *builder, const knowhow_ask_shown *shown);
 bool knowhow_ask_split(const knowhow_keep_version *version, const unsigned char *bytes, uint32_t length,
                        knowhow_keep_parts *parts);
 

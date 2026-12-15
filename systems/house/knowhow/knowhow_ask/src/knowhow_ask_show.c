@@ -90,6 +90,7 @@ void knowhow_ask_fill_article(rows *builder, const void *subject) {
     const knowhow_ask_shown *shown = subject;
     put_head(builder, shown);
     if (shown->offset == 0u) {
+        knowhow_ask_put_about(builder, shown);
         put_tags(builder, shown->parts.parts[KNOWHOW_PART_TAGS]);
         put_steps(builder, shown->parts.parts[KNOWHOW_PART_STEPS]);
     }

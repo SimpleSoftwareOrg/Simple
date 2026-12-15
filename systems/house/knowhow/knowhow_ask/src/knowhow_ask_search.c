@@ -32,7 +32,8 @@ static knowhow_ask_match match_of(const search_subject *search, uint32_t index) 
     knowhow_ask_match match = {.index = index & UINT16_MAX};
     knowhow_keep_parts parts;
     uint32_t *offsets = search->run->scratch->offsets;
-    if (!knowhow_ask_may_see(search->run, article) || !text_of(search->run, article, &parts)) return match;
+    if (article->marks.archived != 0u || !knowhow_ask_may_see(search->run, article)) return match;
+    if (!text_of(search->run, article, &parts)) return match;
     match.hits = textfind_all(slice_of(&parts), search->needle, offsets, KNOWHOW_ASK_HITS);
     for (uint32_t hit = 0; hit < match.hits; hit++) {
         if (offsets[hit] < parts.parts[KNOWHOW_PART_TITLE].len) match.title++;

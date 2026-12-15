@@ -53,6 +53,7 @@ fragments = [
     "systems/front/system/front_actions_attend.h",
     "systems/front/system/front_actions_backfill.h",
     "systems/front/system/front_actions_f533.h",
+    "systems/front/system/front_actions_f534.h",
     "systems/front/system/front_actions_house.h",
     "systems/front/system/front_actions_restock.h",
     "systems/front/system/front_actions_stock.h",

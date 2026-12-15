@@ -93,6 +93,15 @@ its rounds.
   `endpoints.verdict` copies; no other count moves and no kind is new (`mix.entries_set` is only emitted on a call).
   `small-prev.raw` is now F533's file (546,800 bytes, 2,432 records), which this build folds `EVREPLAY_SAME` and refolds
   `EVHOST_OK`.
+  With the know-how marks (F534, after F516: links, check, archive, required reading of everyone, named people, roles or
+  positions, read marks) it was written again: 570,656 bytes, 2,556 records (2,555 folded), and the prefix holds 609.
+  Against main's own rewrite (equal to its file) the changes are only: House's `declare.row` (the `get` and `list` rows
+  rewritten, 5 tools added), one House `clock.tick` payload, and Front's received copies (+7 -2); Front's own
+  `declare.row` (the `list` action's summary rewritten, actions 134 to 138 added) and its declare ticks (+2 -1
+  `clock.tick`, 3 more `clock.wake`); 10 more `endpoints.verdict` (+13 -3), so every system receives 10 more copies; and
+  seq-only shifts (12 Trade records, one House `clock.wake`, the verdicts and their copies). Venue's, Money's and
+  Outside's own records are byte-identical. `small-prev.raw` is now F516's file (555,600 bytes, 2,477 records), which this
+  build folds `EVREPLAY_SAME` and refolds `EVHOST_OK`.
 
 ## Layout
 

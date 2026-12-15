@@ -4,7 +4,7 @@
     {.family = "knowhow", .name = "create", .summary = "Write a new article (owners).", .tool = "create_knowhow_article"},
     {.family = "knowhow", .name = "update", .summary = "Make a new version of an article (owners).", .tool = "update_knowhow_article"},
     {.family = "knowhow", .name = "get", .summary = "Read an article or an earlier version.", .tool = "get_knowhow_article"},
-    {.family = "knowhow", .name = "list", .summary = "The articles, by category or tag.", .tool = "list_knowhow_articles"},
+    {.family = "knowhow", .name = "list", .summary = "The articles, by category, tag or staleness.", .tool = "list_knowhow_articles"},
     {.family = "knowhow", .name = "search", .summary = "Find a text in the articles.", .tool = "search_knowhow"},
     {.family = "knowhow", .name = "history", .summary = "An article's versions and who changed them.", .tool = "get_knowhow_history"},
     {.family = "knowhow", .name = "restore", .summary = "Bring back an earlier version (owners).", .tool = "restore_knowhow_version"},

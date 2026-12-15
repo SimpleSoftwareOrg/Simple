@@ -91,6 +91,19 @@ static const ev_field knowhow_required_set_fields[] = {
     {.name = "reserved", .scalar = EV_U8, .role = EV_RESERVED, .offset = offsetof(knowhow_required_set, reserved), .count = 3},
 };
 
+static const ev_field knowhow_readers_set_fields[] = {
+    {.name = "article", .scalar = EV_U32, .offset = offsetof(knowhow_readers_set, article), .count = 1,
+     .bounded = true, .low = 1, .high = UINT32_MAX},
+    {.name = "editor", .scalar = EV_U32, .offset = offsetof(knowhow_readers_set, editor), .count = 1,
+     .bounded = true, .low = 1, .high = UINT32_MAX},
+    {.name = "everyone", .scalar = EV_U8, .offset = offsetof(knowhow_readers_set, everyone), .count = 1,
+     .bounded = true, .low = 0, .high = 1},
+    {.name = "count", .scalar = EV_U8, .offset = offsetof(knowhow_readers_set, count), .count = 1,
+     .bounded = true, .low = 0, .high = KNOWHOW_READERS_PEOPLE},
+    {.name = "reserved", .scalar = EV_U8, .role = EV_RESERVED, .offset = offsetof(knowhow_readers_set, reserved), .count = 2},
+    {.name = "people", .scalar = EV_U32, .offset = offsetof(knowhow_readers_set, people), .count = KNOWHOW_READERS_PEOPLE},
+};
+
 static const ev_field knowhow_read_fields[] = {
     {.name = "article", .scalar = EV_U32, .offset = offsetof(knowhow_read, article), .count = 1,
      .bounded = true, .low = 1, .high = UINT32_MAX},
@@ -164,12 +177,16 @@ const ev_entry knowhow_version_wanted_entry = {
     .fields = knowhow_version_wanted_fields,
     .field_count = sizeof knowhow_version_wanted_fields / sizeof knowhow_version_wanted_fields[0]};
 
+const ev_entry knowhow_readers_set_entry = {
+    .name = "knowhow.readers_set", .border = EV_INTERNAL, .use = EV_CONSUMED, .fixed_bytes = sizeof(knowhow_readers_set),
+    .fields = knowhow_readers_set_fields, .field_count = sizeof knowhow_readers_set_fields / sizeof knowhow_readers_set_fields[0]};
+
 static const ev_entry *const knowhow_entries[] = {
     &knowhow_article_set_entry, &knowhow_body_stored_entry, &knowhow_media_attached_entry, &knowhow_linked_entry,
     &knowhow_checked_entry,     &knowhow_archived_entry,    &knowhow_required_set_entry,   &knowhow_read_entry,
     &clock_tick_entry,          &call_asked_entry,          &call_reply_entry,             &declare_row_entry,
     &clock_wake_entry,          &io_blob_part_entry,        &io_blob_close_entry,          &io_blob_stored_entry,
-    &knowhow_version_wanted_entry};
+    &knowhow_version_wanted_entry, &knowhow_readers_set_entry};
 
 static const ev_catalog *const knowhow_libraries[] = {&clock_library, &call_library, &declare_library, &io_library};
 

@@ -6,7 +6,7 @@
 
 #include "systems/house/knowhow/knowhow_keep/knowhow_keep.h"
 
-enum { KIT_PAYLOAD_BYTES = 61440 };
+enum { KIT_PAYLOAD_BYTES = 61440, KIT_EDITOR = 9 };
 
 extern const int64_t knowhow_kit_time_us;
 
@@ -28,5 +28,11 @@ void knowhow_kit_started(knowhow_keep_state *state, uint64_t starts);
 void knowhow_kit_at(int64_t time_us);
 void knowhow_kit_hash(uint32_t article, uint32_t version, uint8_t *hash);
 bool knowhow_kit_sound(const knowhow_keep_state *state);
+void knowhow_kit_link(knowhow_keep_state *state, uint32_t article, uint32_t target, uint8_t linked);
+void knowhow_kit_checked(knowhow_keep_state *state, uint32_t article, uint32_t version, int32_t day);
+void knowhow_kit_archived(knowhow_keep_state *state, uint32_t article, uint8_t archived);
+void knowhow_kit_required(knowhow_keep_state *state, uint32_t article, uint32_t positions, uint8_t roles);
+void knowhow_kit_readers(knowhow_keep_state *state, const knowhow_readers_set *event);
+void knowhow_kit_read(knowhow_keep_state *state, uint32_t article, uint32_t version, uint32_t person);
 
 #endif

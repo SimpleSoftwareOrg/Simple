@@ -3,6 +3,10 @@
 The catalog of the `knowhow` subsystem of `house` (system 6, slot 1; feature plan R-9, F532). Scope 1, kinds from 4,096.
 F532 declares the catalog and the system around it; the modules that emit and fold these facts come with F533 (create,
 update, get, list, search, history, restore), F534 (links, check, stale, archive, require, read) and F535 (attach).
+`knowhow.required_set` carries Venue staff positions and the roles of `staff.contracts_role_set`; there is no
+person-to-contract route into House (lead ruling). `knowhow.readers_set` (F534, entry 17) carries required reading of
+everyone or of up to 16 named directory people (the person numbers of `house.roles`), so required reading works while
+no role is set (live House has none until an owner sets them with labour `set_role`).
 
 | Index | Kind | Entry | Border | Fixed part | Tail (most) |
 |---|---|---|---|---|---|
@@ -17,6 +21,7 @@ update, get, list, search, history, restore), F534 (links, check, stale, archive
 | 8 to 12 | 4104 to 4108 | `clock.tick`, `call.asked`, `call.reply`, `declare.row`, `clock.wake` | library | | |
 | 13 to 15 | 4109 to 4111 | `io.blob_part`, `io.blob_close`, `io.blob_stored` | library | | |
 | 16 | `KNOWHOW_VERSION_WANTED` 4112 | `knowhow.version_wanted` | internal | 64 (`knowhow_version_wanted`) | none |
+| 17 | `KNOWHOW_READERS_SET` 4113 | `knowhow.readers_set` | internal | 76 (`knowhow_readers_set`) | none |
 
 Libraries: `clock`, `call`, `declare`, `io`. The `io` entries are for the article texts written as blobs (F533): the
 blob row of the root takes `io.blob_part` and `io.blob_close` with the `io.blob_stored` reply of this scope.
@@ -36,6 +41,7 @@ of Venue `people`) is 1..4,294,967,295. Every `reserved` field is zero.
 | `knowhow.archived` | `article`, `editor`, `archived` u8 0 back in use, 1 archived, `reserved` u8[3] |
 | `knowhow.required_set` | `article`, `editor`, `positions` u32 (bit p-1: staff position p, Venue `staff` positions 1..32), `roles` u8 0..3 (bit 0 bar, bit 1 door: the staff roles of `staff.contracts_role_set`), `reserved` u8[3] |
 | `knowhow.read` | `article`, `version`, `person` |
+| `knowhow.readers_set` | `article`, `editor`, `everyone` u8 0..1, `count` u8 0..16, `reserved` u8[2], `people` u32[16] (the first `count` are distinct directory people, the rest zero); replaces the article's everyone flag and named readers |
 | `knowhow.version_wanted` | `ticket` (the asking call's `call_ticket`: `conn` u64, `person` u32 1.., `tool` u16 0..159, `caller` u8 1..3, `reserved` u8), `article`, `version`, `offset` u32 0..60,000 (where the shown body starts), `bytes` u32 1..60,000 (the blob's length), `hash` u8[32] (the blob of that version) |
 
 ## Rulings and choices (F532)
@@ -57,10 +63,11 @@ The lock is produced by `python3 -I -B tools/evlock.py write systems/house/knowh
 
 ## The tool table
 
-`knowhow_table` holds eight tools: row 0 `get_knowhow_status` (read-only), answered by `knowhow.status` (F532), and the
-article tools F533 appended, answered by `knowhow.ask`: 1 `create_knowhow_article`, 2 `update_knowhow_article`, 3
+`knowhow_table` holds thirteen tools: row 0 `get_knowhow_status` (read-only), answered by `knowhow.status` (F532), and the
+article tools F533 and F534 appended, answered by `knowhow.ask`: 1 `create_knowhow_article`, 2 `update_knowhow_article`, 3
 `get_knowhow_article` (read-only), 4 `list_knowhow_articles` (read-only), 5 `search_knowhow` (read-only), 6
-`get_knowhow_history` (read-only), 7 `restore_knowhow_version`.
+`get_knowhow_history` (read-only), 7 `restore_knowhow_version`, 8 `link_knowhow_articles`, 9 `check_knowhow_article`, 10
+`archive_knowhow_article`, 11 `require_knowhow_reading`, 12 `mark_knowhow_read`. F534 added no entry.
 
 ## Files
 
