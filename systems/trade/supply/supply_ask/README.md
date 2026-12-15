@@ -1,7 +1,8 @@
 # supply.ask
 
-The tool module of `trade.supply` (F524). It handles `call.asked` for the six tools of `supply_table`, reads `supply.book`, and
-emits at most one fact and one `call.reply`. Changes need a signed-in person; a refusal emits only the reply.
+The tool module of `trade.supply` (F524). It handles `call.asked` for the first six tools of `supply_table` (rows 6 to 8,
+the report tools, are `supply.report`'s since F525), reads `supply.book`, and emits at most one fact and one `call.reply`.
+Changes need a signed-in person; a refusal emits only the reply.
 
 | Tool | Arguments | Emits |
 |---|---|---|

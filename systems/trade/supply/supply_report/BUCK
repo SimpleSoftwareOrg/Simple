@@ -1,0 +1,61 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "supply_report",
+    srcs = glob(["src/*.c"]),
+    headers = ["supply_report.h"] + glob(["src/*.h"]),
+    deps = [
+        "//lib/base/core:core",
+        "//lib/fmt/eutime:eutime",
+        "//lib/mod/call/catalog:catalog",
+        "//lib/rt/evcontract:evcontract",
+        "//lib/view/argday:argday",
+        "//lib/view/args:args",
+        "//lib/view/rows:rows",
+        "//systems/trade/supply/catalog:catalog",
+    ],
+    exported_deps = [
+        "//lib/rt/evdecl:evdecl",
+        "//systems/trade/supply/supply_keep:supply_keep",
+        "//systems/trade/supply/supply_nights:supply_nights",
+        "//systems/trade/supply/supply_staff:supply_staff",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "bench",
+    srcs = ["tests/supply_report_bench.c"],
+    headers = ["tests/supply_report_bench.h"],
+    deps = [
+        "//lib/base/core:core",
+        "//lib/mod/call/catalog:catalog",
+        "//lib/rt/evcontract:evcontract",
+        "//lib/view/rows:rows",
+    ],
+    exported_deps = [":supply_report"],
+)
+
+c_test(
+    name = "supply_report_restock_test",
+    srcs = ["tests/supply_report_restock_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "supply_report_contribution_test",
+    srcs = ["tests/supply_report_contribution_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "supply_report_order_test",
+    srcs = ["tests/supply_report_order_test.c"],
+    deps = [":bench"],
+)
+
+c_fuzz(
+    name = "supply_report_fuzz",
+    srcs = ["tests/supply_report_fuzz.c"],
+    deps = [":bench"],
+)

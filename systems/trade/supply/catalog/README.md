@@ -42,6 +42,9 @@ Invoice prices are not written as `prices_set`: `supply.keep` folds Money's `inv
 | 3 | `set_article` | idempotent |
 | 4 | `submit_prices` | idempotent |
 | 5 | `get_prices` | read-only |
+| 6 | `get_restock_cost` | read-only (F525, answered by `supply.report`) |
+| 7 | `get_contribution` | read-only (F525) |
+| 8 | `get_restock_order` | read-only (F525) |
 
 `supply.lock` is written by `python3 -I -B tools/evlock.py --root . write systems/trade/supply/catalog > systems/trade/supply/catalog/supply.lock`.
 Tests: `supply_lock_test` (layout and lock), `supply_entries_test` (kinds, table, the tail limit and the value bounds at their

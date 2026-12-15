@@ -1,0 +1,89 @@
+#include <stdint.h>
+
+#include "ctest/ctest.h"
+#include "systems/trade/supply/supply_staff/tests/supply_staff_kit.h"
+
+enum { NIGHT = 20820, NEXT = 20821 };
+
+static void t_the_module_is_pinned(ctest_t *test) {
+    const ev_selector *selector = &supply_staff_module.selectors[0];
+    CHECK_EQ_STR(test, supply_staff_module.name, "supply.staff");
+    CHECK_EQ_STR(test, selector->name, "supply.staff");
+    CHECK_EQ_U64(test, supply_staff_module.state_bytes, 90128);
+    CHECK_EQ_U64(test, selector->fold_count, 5);
+    CHECK_EQ_U64(test, selector->folds[0].kind, TRADE_FOREIGN_STAFF_SHIFTS_ROW_SET);
+    CHECK_EQ_U64(test, selector->folds[4].kind, TRADE_FOREIGN_CALENDAR_EVENT_REMOVED);
+}
+
+static void t_shift_pay_adds_up_per_event_night(ctest_t *test) {
+    staff_kit_reset();
+    staff_kit_event(1, NIGHT);
+    staff_kit_event(2, NEXT);
+    staff_kit_shift_set(&(staff_kit_shift){.event = 1, .position = 1, .slot = 1, .pay_cents = 8000});
+    staff_kit_shift_set(&(staff_kit_shift){.event = 1, .position = 2, .slot = 1, .pay_cents = 6500});
+    staff_kit_shift_set(&(staff_kit_shift){.event = 2, .position = 1, .slot = 1, .pay_cents = 7000});
+    supply_staff_pay pay = supply_staff_pay_on(staff_kit_book(), NIGHT);
+    CHECK_EQ_I64(test, pay.cents, 14500);
+    CHECK_EQ_U64(test, pay.shifts, 2);
+    CHECK_EQ_U64(test, pay.events, 1);
+    CHECK_EQ_I64(test, supply_staff_pay_on(staff_kit_book(), NEXT).cents, 7000);
+    CHECK_EQ_I64(test, supply_staff_pay_on(staff_kit_book(), NEXT + 1).cents, 0);
+}
+
+static void t_a_row_set_again_replaces_and_a_drop_removes(ctest_t *test) {
+    staff_kit_reset();
+    staff_kit_event(1, NIGHT);
+    staff_kit_shift_set(&(staff_kit_shift){.event = 1, .position = 1, .slot = 1, .pay_cents = 8000});
+    staff_kit_shift_set(&(staff_kit_shift){.event = 1, .position = 1, .slot = 2, .pay_cents = 5000});
+    staff_kit_shift_set(&(staff_kit_shift){.event = 1, .position = 1, .slot = 1, .pay_cents = 9000});
+    CHECK_EQ_I64(test, supply_staff_pay_on(staff_kit_book(), NIGHT).cents, 14000);
+    staff_kit_shift_dropped(1, 1, 2);
+    staff_kit_shift_dropped(1, 3, 3);
+    CHECK_EQ_I64(test, supply_staff_pay_on(staff_kit_book(), NIGHT).cents, 9000);
+    CHECK_EQ_U64(test, staff_kit_book()->row_count, 1);
+}
+
+static void t_rows_before_their_event_count_once_it_is_placed(ctest_t *test) {
+    staff_kit_reset();
+    staff_kit_shift_set(&(staff_kit_shift){.event = 4, .position = 1, .slot = 1, .pay_cents = 4000});
+    CHECK_EQ_I64(test, supply_staff_pay_on(staff_kit_book(), NIGHT).cents, 0);
+    staff_kit_frozen(4, NIGHT);
+    CHECK_EQ_I64(test, supply_staff_pay_on(staff_kit_book(), NIGHT).cents, 4000);
+    staff_kit_event(4, NEXT);
+    CHECK_EQ_I64(test, supply_staff_pay_on(staff_kit_book(), NIGHT).cents, 0);
+    CHECK_EQ_I64(test, supply_staff_pay_on(staff_kit_book(), NEXT).cents, 4000);
+}
+
+static void t_a_removed_event_pays_nothing_until_set_again(ctest_t *test) {
+    staff_kit_reset();
+    staff_kit_event(1, NIGHT);
+    staff_kit_shift_set(&(staff_kit_shift){.event = 1, .position = 1, .slot = 1, .pay_cents = 8000});
+    staff_kit_removed(1);
+    staff_kit_removed(9);
+    CHECK_EQ_I64(test, supply_staff_pay_on(staff_kit_book(), NIGHT).cents, 0);
+    CHECK_EQ_U64(test, supply_staff_pay_on(staff_kit_book(), NIGHT).events, 0);
+    staff_kit_event(1, NIGHT);
+    CHECK_EQ_I64(test, supply_staff_pay_on(staff_kit_book(), NIGHT).cents, 8000);
+}
+
+static void t_rows_without_a_place_and_rows_past_the_caps_are_counted(ctest_t *test) {
+    staff_kit_reset();
+    staff_kit_shift_set(&(staff_kit_shift){.event = 1, .position = 0, .slot = 1, .pay_cents = 100});
+    CHECK_EQ_U64(test, staff_kit_book()->unapplied, 1);
+    staff_kit_book()->event_count = SUPPLY_STAFF_EVENTS;
+    staff_kit_shift_set(&(staff_kit_shift){.event = 2, .position = 1, .slot = 1, .pay_cents = 100});
+    CHECK_EQ_U64(test, staff_kit_book()->unapplied, 3);
+    staff_kit_reset();
+    staff_kit_event(1, NIGHT);
+    staff_kit_book()->row_count = SUPPLY_STAFF_ROWS;
+    staff_kit_shift_set(&(staff_kit_shift){.event = 1, .position = 1, .slot = 1, .pay_cents = 100});
+    CHECK_EQ_U64(test, staff_kit_book()->unapplied, 1);
+    CHECK_EQ_U64(test, staff_kit_book()->row_count, SUPPLY_STAFF_ROWS);
+}
+
+CTEST_SUITE("supply_staff", {"the_module_is_pinned", t_the_module_is_pinned},
+            {"shift_pay_adds_up_per_event_night", t_shift_pay_adds_up_per_event_night},
+            {"a_row_set_again_replaces_and_a_drop_removes", t_a_row_set_again_replaces_and_a_drop_removes},
+            {"rows_before_their_event_count_once_it_is_placed", t_rows_before_their_event_count_once_it_is_placed},
+            {"a_removed_event_pays_nothing_until_set_again", t_a_removed_event_pays_nothing_until_set_again},
+            {"rows_without_a_place_and_rows_past_the_caps_are_counted", t_rows_without_a_place_and_rows_past_the_caps_are_counted})

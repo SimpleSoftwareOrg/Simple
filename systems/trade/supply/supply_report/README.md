@@ -1,0 +1,37 @@
+# supply.report
+
+The tool module of Trade's `supply` subsystem that answers the three report tools (feature plan R-7 and R-8, F525):
+`get_restock_cost` (`SUPPLY_TOOL_RESTOCK`), `get_contribution` (`SUPPLY_TOOL_CONTRIBUTION`) and `get_restock_order`
+(`SUPPLY_TOOL_ORDER`). `supply.ask` answers the other six and is silent on these. It keeps no state and emits only its replies.
+
+It reads three selectors of its own subsystem: `supply.book` (suppliers, articles and prices, `supply.keep`),
+`supply.staff` (the staff pay of each night) and `supply.nights` (what each night drained, its gross sales and entries, as
+`recipes.drained` last sent it). It reads nothing of another subsystem (evwire finding 18): the drain is computed in
+`recipes` and sent over as `recipes.night_drained`.
+
+## The tools
+
+A call names one night (`date`) or a span (`from`, `to`, at most 62 nights); `get_restock_order` needs the span and a
+supplier.
+
+| Tool | Answer |
+|---|---|
+| `get_restock_cost` | per night, per stock item: the drained amount, the article it is bought as (the first article of a supplier with that stock item and a unit that fits), its net pack price effective on or before the night, the cost net and with VAT; the night's total and the span's total |
+| `get_contribution` | per night: net income (gross ÷ 1.20, D9), staff pay, restock cost (net) and what remains, also per visitor (the night's entries); the span's totals |
+| `get_restock_order` | per article of the supplier: the drained amount over the span in whole packs rounded up, and the cost at its latest net pack price |
+
+A stock item is named by the first supplier article that restocks it ("stock 201 | House gin 0.7"). A stock item no
+supplier article restocks shows its id and a hint to add one with `set_article` (its name and price come from that
+article). One without an article, without a price or whose cost would overflow is listed as not costed and counted. A night `supply.nights` does
+not hold shows as without sales; a night older than the 256 it keeps, when it is full, shows as not available and is left
+out of the totals; a night sent with its lines incomplete (`RECIPES_DRAINED_PARTIAL` or `SUPPLY_NIGHT_CAPPED`) is noted.
+The drained amounts are the recipes' as they were when the night was last sent (see `recipes/recipes_drained`).
+
+| File | Pins |
+|---|---|
+| `tests/supply_report_restock_test.c` | one night costed at its prices; each night at the price effective on it; a night without sales; items without an article or too large; an article of another unit; older and incomplete nights noted; the span checked; other tools and broken calls |
+| `tests/supply_report_contribution_test.c` | a night's net income less staff and restock; a span and its totals; removed events and uncosted items; an empty night and span; a night older than the kept nights |
+| `tests/supply_report_order_test.c` | whole packs covering the drained amount; an unpriced article; only the first article of a stock item ordered; a supplier with nothing drained; the supplier and span checked |
+| `tests/supply_report_fuzz.c` | random books, nights and calls: every call gets one reply with text, and the same call answers the same |
+
+The kit `tests/supply_report_bench.c` stages the three selectors and runs a call.

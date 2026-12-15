@@ -8,6 +8,7 @@ The catalog of the `recipes` subsystem of `trade` (system 5, slot 2; feature pla
 | 1 | `recipes.recipe_dropped` | internal | a product's recipe removed (`remove_recipe`) |
 | 2 | `recipes.size_set` | internal | a stock item's bottle or pack size (`set_stock_size`) |
 | 3 to 7 | `clock.tick`, `call.asked`, `call.reply`, `declare.row`, `clock.wake` | library | the tool plumbing, as in `trade.mix` |
+| 8 | `recipes.night_drained` | external (F525) | what one night drained, emitted by `recipes.drained`, folded by `supply.nights` in the `supply` subsystem |
 
 ## `recipes.recipe_set`
 
@@ -24,6 +25,15 @@ uses no stock: it is no longer "sold without a recipe". The parts' unit is the s
 
 12 bytes (`recipes_size_set`): `stock` u32 1..4,294,967,295, `unit` u8 1 ml or 2 piece, `reserved` u8[3] zero, `size_milli` i32
 1..100,000,000 (the bottle in ml or the pack in pieces, times 1,000).
+
+## `recipes.night_drained`
+
+Fixed part, 32 bytes (`recipes_night_drained`): `night` i32 10,957..47,481 (days since 1970, 2000-01-01 to 2099-12-31),
+`count` u16 0..256 (the tail count), `flags` u8 0..1 (1 `RECIPES_DRAINED_PARTIAL`: the drain could not be computed and the
+tail is empty), `reserved` u8 zero, `gen` u32 and `settled_gen` u32 (the sender's change counts), `gross_cents` i64 (the
+night's sales), `entries_milli` i64 (the quantity of the products in the menu category "Вход", times 1,000). Tail: `count`
+records of 16 bytes (`recipes_drained_stock`): `stock` u32 1..4,294,967,295, `unit` u8 0..2 (none, ml, piece), `reserved`
+u8[3] zero, `amount_milli` i64. A night may be sent again: the latest sending holds.
 
 ## Tools (`recipes_table`, `src` `recipes_table.c`)
 

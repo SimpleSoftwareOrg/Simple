@@ -22,6 +22,12 @@ declare instance sending its rows in one step makes Trade's largest bound 789,01
 of 4,096, room for the mix kinds still to come). `trade.foreign` gains `invoices.lines_set` (entry 21), routed in from
 Money and folded by `supply.keep`.
 
+F525 adds the report instances. `recipes.drained` is the recipes subsystem's sixth instance, its slot 0 bound to
+`mix.night_sold` like `recipes.sold`'s; it emits `recipes.night_drained`, the first external kind of `trade.recipes`.
+`supply` gains `supply.staff` (folding the staff and calendar kinds of `trade.foreign`), `supply.nights` (its slot 0 bound
+to `recipes.night_drained`, the bind from `recipes` to `supply`) and `supply.report` (the three report tools), seven
+instances in all. Trade's largest bound is 789,072; `step_bytes` stays 819,200.
+
 Trade is appended after Front, so an older build (from F500, forward reading) opens a file this build wrote and carries the
 system forward as a future system. New instances go after the last one.
 

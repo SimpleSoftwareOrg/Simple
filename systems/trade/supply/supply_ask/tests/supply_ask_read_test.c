@@ -84,8 +84,19 @@ static void t_prices_show_the_history_or_the_latest(ctest_t *test) {
                                  "code: the supplier has no article with this code."));
 }
 
+static void t_the_report_tools_are_left_to_supply_report(ctest_t *test) {
+    CHECK(test, supply_bench_reset());
+    for (uint16_t tool = SUPPLY_TOOL_RESTOCK; tool <= SUPPLY_TOOL_ORDER; tool++) {
+        CHECK_EQ_U64(test, supply_bench_ask(tool, "{}"), EVTEST_OK);
+        CHECK_EQ_U64(test, supply_bench_outputs(), 0);
+    }
+    CHECK_EQ_U64(test, supply_bench_ask(SUPPLY_TOOL_PRICES, "{}"), EVTEST_OK);
+    CHECK_EQ_U64(test, supply_bench_outputs(), 1);
+}
+
 CTEST_SUITE("supply_ask_read", {"the_module_is_pinned", t_the_module_is_pinned},
             {"suppliers_are_listed", t_suppliers_are_listed},
             {"articles_show_the_pack_the_stock_and_the_latest_price", t_articles_show_the_pack_the_stock_and_the_latest_price},
             {"a_long_article_list_is_cut_with_the_next_offset", t_a_long_article_list_is_cut_with_the_next_offset},
-            {"prices_show_the_history_or_the_latest", t_prices_show_the_history_or_the_latest})
+            {"prices_show_the_history_or_the_latest", t_prices_show_the_history_or_the_latest},
+            {"the_report_tools_are_left_to_supply_report", t_the_report_tools_are_left_to_supply_report})

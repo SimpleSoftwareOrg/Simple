@@ -1,0 +1,36 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "supply_staff",
+    srcs = glob(["src/*.c"]),
+    headers = ["supply_staff.h"] + glob(["src/*.h"]),
+    deps = [
+        "//lib/fmt/eutime:eutime",
+        "//lib/rt/evcontract:evcontract",
+    ],
+    exported_deps = [
+        "//lib/rt/evdecl:evdecl",
+        "//systems/trade/foreign:foreign",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "kit",
+    srcs = ["tests/supply_staff_kit.c"],
+    headers = ["tests/supply_staff_kit.h"],
+    deps = ["//lib/fmt/eutime:eutime"],
+    exported_deps = [":supply_staff"],
+)
+
+c_test(
+    name = "supply_staff_test",
+    srcs = ["tests/supply_staff_test.c"],
+    deps = [":kit"],
+)
+
+c_fuzz(
+    name = "supply_staff_fuzz",
+    srcs = ["tests/supply_staff_fuzz.c"],
+    deps = [":kit"],
+)

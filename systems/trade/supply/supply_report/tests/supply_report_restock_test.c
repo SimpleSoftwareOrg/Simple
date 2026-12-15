@@ -1,0 +1,120 @@
+#include <string.h>
+
+#include "ctest/ctest.h"
+#include "systems/trade/supply/supply_report/tests/supply_report_bench.h"
+
+static const char one_night[] = "{\"date\":\"2027-01-02\"}";
+static const char three_nights[] = "{\"from\":\"2027-01-01\",\"to\":\"2027-01-05\"}";
+
+static void drink_night(int32_t night) {
+    report_bench_drain(night, REPORT_BENCH_GIN, SUPPLY_UNIT_ML, 1000000);
+    report_bench_drain(night, REPORT_BENCH_TONIC, SUPPLY_UNIT_PIECE, 20000);
+}
+
+static void two_nights(void) {
+    report_bench_reset();
+    report_bench_bar();
+    report_bench_price(0, 0, REPORT_BENCH_NIGHT + 1, 1400);
+    drink_night(REPORT_BENCH_NIGHT);
+    drink_night(REPORT_BENCH_NIGHT + 1);
+}
+
+static void t_one_night_costs_each_stock_item_at_its_price(ctest_t *test) {
+    two_nights();
+    CHECK(test, report_bench_answer_is(SUPPLY_TOOL_RESTOCK, one_night,
+                                       "Restock cost on the night of 2027-01-02:\n"
+                                       "- stock 201 | House gin 0.7: 1000 ml, 17.86 EUR net, 21.43 EUR with VAT (B-07 of First Drinks Ltd)\n"
+                                       "- stock 202 | Tonic crate: 20 pieces, not costed: no price on or before the night\n"
+                                       "Total: 17.86 EUR net, 21.43 EUR with VAT; 1 stock item not fully costed.\n"));
+}
+
+static void t_each_night_takes_the_price_effective_on_it(ctest_t *test) {
+    two_nights();
+    report_bench_price(0, 1, REPORT_BENCH_NIGHT, 960);
+    CHECK(test, report_bench_answer_is(SUPPLY_TOOL_RESTOCK, three_nights,
+                                       "Restock cost on the nights 2027-01-01 to 2027-01-05, 2 nights with sales:\n"
+                                       "- stock 201 | House gin 0.7: 2000 ml, 37.86 EUR net, 45.43 EUR with VAT (B-07 of First Drinks Ltd)\n"
+                                       "- stock 202 | Tonic crate: 40 pieces, 16.00 EUR net, 19.20 EUR with VAT (T-24 of First Drinks Ltd)\n"
+                                       "Total: 53.86 EUR net, 64.63 EUR with VAT.\n"));
+}
+
+static void t_a_night_without_sales_says_so(ctest_t *test) {
+    report_bench_reset();
+    report_bench_bar();
+    CHECK(test, report_bench_answer_is(SUPPLY_TOOL_RESTOCK, one_night, "Restock cost on the night of 2027-01-02: no sales are kept for it.\n"));
+    CHECK(test, report_bench_answer_is(SUPPLY_TOOL_RESTOCK, three_nights,
+                                       "Restock cost on the nights 2027-01-01 to 2027-01-05, 0 nights with sales.\n"));
+}
+
+static void t_items_without_article_or_too_large_stay_uncosted(ctest_t *test) {
+    report_bench_reset();
+    report_bench_bar();
+    report_bench_drain(REPORT_BENCH_NIGHT, REPORT_BENCH_GIN, SUPPLY_UNIT_ML, 100000000000);
+    report_bench_drain(REPORT_BENCH_NIGHT, REPORT_BENCH_TONIC, SUPPLY_UNIT_PIECE, 2000000000);
+    report_bench_drain(REPORT_BENCH_NIGHT, REPORT_BENCH_LEMON, 0, 2000);
+    report_bench_price(0, 0, REPORT_BENCH_NIGHT, 100000000);
+    CHECK(test, report_bench_answer_is(SUPPLY_TOOL_RESTOCK, one_night,
+                                       "Restock cost on the night of 2027-01-02:\n"
+                                       "- stock 201 | House gin 0.7: 100000000 ml, not costed: too large to cost\n"
+                                       "- stock 202 | Tonic crate: 2000000 pieces, not costed: no price on or before the night\n"
+                                       "- stock 402 (no supplier article: add one with set_article to see its name and price): 2 (no unit), not costed\n"
+                                       "Total: 0.00 EUR net, 0.00 EUR with VAT; 3 stock items not fully costed.\n"));
+}
+
+static void t_an_article_of_another_unit_does_not_restock(ctest_t *test) {
+    two_nights();
+    report_bench_supply()->suppliers[0].articles[0].unit = SUPPLY_UNIT_PIECE;
+    CHECK(test, report_bench_answer_is(SUPPLY_TOOL_RESTOCK, one_night,
+                                       "Restock cost on the night of 2027-01-02:\n"
+                                       "- stock 201 | House gin 0.7: 1000 ml, not costed: no supplier article in its unit restocks it\n"
+                                       "- stock 202 | Tonic crate: 20 pieces, not costed: no price on or before the night\n"
+                                       "Total: 0.00 EUR net, 0.00 EUR with VAT; 2 stock items not fully costed.\n"));
+}
+
+static void t_older_and_incomplete_nights_are_noted(ctest_t *test) {
+    two_nights();
+    report_bench_nights()->nights[1].flags = RECIPES_DRAINED_PARTIAL;
+    for (int32_t night = 2; night < SUPPLY_NIGHTS; night++) (void)report_bench_night(REPORT_BENCH_NIGHT + 10 + night, 0, 0);
+    report_bench_nights()->nights[0].night = REPORT_BENCH_NIGHT + 9;
+    CHECK(test, report_bench_answer_is(SUPPLY_TOOL_RESTOCK, three_nights,
+                                       "Restock cost on the nights 2027-01-01 to 2027-01-05, 1 night with sales:\n"
+                                       "- stock 201 | House gin 0.7: 1000 ml, 20.00 EUR net, 24.00 EUR with VAT (B-07 of First Drinks Ltd)\n"
+                                       "- stock 202 | Tonic crate: 20 pieces, not costed: no price on or before the night\n"
+                                       "Total: 20.00 EUR net, 24.00 EUR with VAT; 1 stock item not fully costed.\n"
+                                       "2 nights not counted: older than the 256 nights with sales that are kept.\n"
+                                       "1 night with stock lines left out (too many products or too large amounts).\n"));
+}
+
+static void t_the_span_is_checked(ctest_t *test) {
+    report_bench_reset();
+    CHECK(test, report_bench_refused_is(SUPPLY_TOOL_RESTOCK, "{}", "date, or from and to, is required\n"));
+    CHECK(test, report_bench_refused_is(SUPPLY_TOOL_RESTOCK, "{\"date\":\"2027-01-02\",\"from\":\"2027-01-01\"}",
+                                        "give date, or from and to, not both\n"));
+    CHECK(test, report_bench_refused_is(SUPPLY_TOOL_RESTOCK, "{\"from\":\"2027-01-03\",\"to\":\"2027-01-01\"}",
+                                        "to must not be before from\n"));
+    CHECK(test, report_bench_refused_is(SUPPLY_TOOL_RESTOCK, "{\"to\":\"2027-01-01\"}", "from is required with to\n"));
+    CHECK(test, report_bench_refused_is(SUPPLY_TOOL_RESTOCK, "{\"date\":\"tomorrow\"}", "date must be a day such as 2026-12-05\n"));
+    CHECK(test, report_bench_refused_is(SUPPLY_TOOL_RESTOCK, "{\"from\":\"2027-01-01\",\"to\":\"2027-03-30\"}",
+                                        "from to to spans at most 62 nights\n"));
+    CHECK(test, report_bench_answer_is(SUPPLY_TOOL_RESTOCK, "{\"from\":\"2027-01-01\",\"to\":\"2027-03-03\"}",
+                                       "Restock cost on the nights 2027-01-01 to 2027-03-03, 0 nights with sales.\n"));
+}
+
+static void t_other_tools_and_broken_calls(ctest_t *test) {
+    report_bench_reset();
+    CHECK(test, report_bench_silent(SUPPLY_TOOL_RESTOCK - 1, "{}"));
+    CHECK(test, report_bench_silent(SUPPLY_TOOL_ORDER + 1, "{}"));
+    CHECK(test, report_bench_refused_is(SUPPLY_TOOL_RESTOCK, "[1]", "Failed: the recipes, sales or supplier prices are not available.\n"));
+    report_bench_read_count(2);
+    CHECK(test, report_bench_refused_is(SUPPLY_TOOL_RESTOCK, "{}", "Failed: the recipes, sales or supplier prices are not available.\n"));
+}
+
+CTEST_SUITE("supply_report_restock",
+            {"one_night_costs_each_stock_item_at_its_price", t_one_night_costs_each_stock_item_at_its_price},
+            {"each_night_takes_the_price_effective_on_it", t_each_night_takes_the_price_effective_on_it},
+            {"a_night_without_sales_says_so", t_a_night_without_sales_says_so},
+            {"items_without_article_or_too_large_stay_uncosted", t_items_without_article_or_too_large_stay_uncosted},
+            {"an_article_of_another_unit_does_not_restock", t_an_article_of_another_unit_does_not_restock},
+            {"older_and_incomplete_nights_are_noted", t_older_and_incomplete_nights_are_noted},
+            {"the_span_is_checked", t_the_span_is_checked},
+            {"other_tools_and_broken_calls", t_other_tools_and_broken_calls})

@@ -19,10 +19,11 @@ enum {
     RECIPES_CALL_ASKED = RECIPES_SCOPE * EV_SCOPE_KINDS + 4,
     RECIPES_CALL_REPLY = RECIPES_SCOPE * EV_SCOPE_KINDS + 5,
     RECIPES_DECLARE_ROW = RECIPES_SCOPE * EV_SCOPE_KINDS + 6,
-    RECIPES_CLOCK_WAKE = RECIPES_SCOPE * EV_SCOPE_KINDS + 7
+    RECIPES_CLOCK_WAKE = RECIPES_SCOPE * EV_SCOPE_KINDS + 7,
+    RECIPES_NIGHT_DRAINED = RECIPES_SCOPE * EV_SCOPE_KINDS + 8
 };
 
-enum { RECIPES_ENTRY_COUNT = 8, RECIPES_LIBRARY_COUNT = 3, RECIPES_TOOLS = 7 };
+enum { RECIPES_ENTRY_COUNT = 9, RECIPES_LIBRARY_COUNT = 3, RECIPES_TOOLS = 7 };
 
 enum {
     RECIPES_TOOL_LIST = 0,
@@ -39,7 +40,12 @@ enum {
     RECIPES_AMOUNT_MILLI_MAX = 10000000,
     RECIPES_SIZE_MILLI_MAX = 100000000,
     RECIPES_UNIT_ML = 1,
-    RECIPES_UNIT_PIECE = 2
+    RECIPES_UNIT_PIECE = 2,
+    RECIPES_DRAINED_MAX = 256,
+    RECIPES_NIGHT_MIN = 10957,
+    RECIPES_NIGHT_MAX = 47481,
+    RECIPES_DRAINED_PARTIAL = 1,
+    RECIPES_NIGHT_DRAINED_BYTES = 32
 };
 
 typedef struct recipes_recipe_set {
@@ -64,14 +70,35 @@ typedef struct recipes_size_set {
     int32_t size_milli;
 } recipes_size_set;
 
+typedef struct recipes_night_drained {
+    int32_t night;
+    uint16_t count;
+    uint8_t flags;
+    uint8_t reserved;
+    uint32_t gen;
+    uint32_t settled_gen;
+    int64_t gross_cents;
+    int64_t entries_milli;
+} recipes_night_drained;
+
+typedef struct recipes_drained_stock {
+    uint32_t stock;
+    uint8_t unit;
+    uint8_t reserved[3];
+    int64_t amount_milli;
+} recipes_drained_stock;
+
 _Static_assert(sizeof(recipes_recipe_set) == 8, "recipes_recipe_set is 8 bytes");
 _Static_assert(sizeof(recipes_part) == 8, "recipes_part is 8 bytes");
 _Static_assert(sizeof(recipes_recipe_dropped) == 4, "recipes_recipe_dropped is 4 bytes");
 _Static_assert(sizeof(recipes_size_set) == 12, "recipes_size_set is 12 bytes");
+_Static_assert(sizeof(recipes_night_drained) == RECIPES_NIGHT_DRAINED_BYTES, "recipes_night_drained is 32 bytes");
+_Static_assert(sizeof(recipes_drained_stock) == 16, "recipes_drained_stock is 16 bytes");
 
 extern const ev_entry recipes_recipe_set_entry;
 extern const ev_entry recipes_recipe_dropped_entry;
 extern const ev_entry recipes_size_set_entry;
+extern const ev_entry recipes_night_drained_entry;
 extern const ev_catalog recipes_catalog;
 
 extern const declare_tool recipes_rows[RECIPES_TOOLS];
