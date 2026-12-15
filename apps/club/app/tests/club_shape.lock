@@ -36,6 +36,7 @@ catalog trade 15 trade.foreign 22
 system 6 house
 catalog house 0 rt 2
 catalog house 1 house.knowhow 18
+catalog house 2 house.cases 17
 catalog house 15 house.foreign 17
 route front front.mcp 9 call.request_1 venue venue.foreign 0 call.request_1
 route front front.mcp 28 endpoints.verdict venue venue.foreign 1 endpoints.verdict
@@ -215,6 +216,8 @@ route venue venue.calendar 18 calendar.series_removed house house.foreign 15 cal
 route venue venue.staff 17 staff.contracts_role_set house house.foreign 16 staff.contracts_role_set
 route house house.knowhow 10 call.reply front front.mcp 26 call.reply
 route house house.knowhow 11 declare.row front front.mcp 27 declare.row
+route house house.cases 14 call.reply front front.mcp 26 call.reply
+route house house.cases 15 declare.row front front.mcp 27 declare.row
 backfill venue venue.staff 11 staff.shifts_row_set trade trade.foreign 9 staff.shifts_row_set
 backfill venue venue.staff 12 staff.shifts_row_dropped trade trade.foreign 10 staff.shifts_row_dropped
 backfill venue venue.staff 14 staff.shifts_event_frozen trade trade.foreign 11 staff.shifts_event_frozen
@@ -353,6 +356,7 @@ declare front 4 1 family 15 sales
 declare front 4 1 family 16 knowhow
 declare front 4 1 family 17 recipes
 declare front 4 1 family 18 supply
+declare front 4 1 family 19 cases
 declare front 4 1 action 0 calendar upcoming
 declare front 4 1 action 1 calendar find
 declare front 4 1 action 2 calendar series
@@ -492,6 +496,12 @@ declare front 4 1 action 135 knowhow check
 declare front 4 1 action 136 knowhow archive
 declare front 4 1 action 137 knowhow require
 declare front 4 1 action 138 knowhow read
+declare front 4 1 action 139 cases open
+declare front 4 1 action 140 cases get
+declare front 4 1 action 141 cases list
+declare front 4 1 action 142 cases grant
+declare front 4 1 action 143 cases revoke
+declare front 4 1 action 144 cases status
 declare front 4 1 server 0 simple-club
 declare front 4 1 endpoint 0 /mcp
 declare trade 5 1 tool 0 get_sales_status
@@ -532,3 +542,9 @@ declare house 6 1 tool 9 check_knowhow_article
 declare house 6 1 tool 10 archive_knowhow_article
 declare house 6 1 tool 11 require_knowhow_reading
 declare house 6 1 tool 12 mark_knowhow_read
+declare house 6 2 tool 0 open_case
+declare house 6 2 tool 1 get_case
+declare house 6 2 tool 2 list_cases
+declare house 6 2 tool 3 grant_case_access
+declare house 6 2 tool 4 revoke_case_access
+declare house 6 2 tool 5 get_cases_status

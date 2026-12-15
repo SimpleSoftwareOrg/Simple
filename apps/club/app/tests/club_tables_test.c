@@ -68,7 +68,7 @@ static void t_the_table_list_is_every_declare_rows_table(ctest_t *test) {
 static const declare_table *const listed_tables[CLUB_TABLES] = {
     &calendar_table, &people_table, &reservations_tool_table, &staff_tool_table, &feedback_table, &money_table,
     &pos_table,      &bank_table,   &invoices_table,          &books_table,      &sync_table,     &front_table,
-    &mix_table,      &recipes_table, &supply_table, &knowhow_table};
+    &mix_table,      &recipes_table, &supply_table, &knowhow_table, &cases_table};
 
 static void t_the_list_names_each_systems_tables_in_system_order(ctest_t *test) {
     for (uint16_t index = 0; index < CLUB_TABLES; index++) CHECK(test, club_tables[index] == listed_tables[index]);
@@ -76,9 +76,9 @@ static void t_the_list_names_each_systems_tables_in_system_order(ctest_t *test) 
 
 static const uint16_t rows_system[CLUB_TABLES] = {CLUB_VENUE, CLUB_VENUE, CLUB_VENUE, CLUB_VENUE, CLUB_VENUE, CLUB_MONEY,
                                                   CLUB_MONEY, CLUB_MONEY, CLUB_MONEY, CLUB_MONEY, CLUB_OUTSIDE, CLUB_FRONT,
-                                                  CLUB_TRADE, CLUB_TRADE, CLUB_TRADE, CLUB_HOUSE};
+                                                  CLUB_TRADE, CLUB_TRADE, CLUB_TRADE, CLUB_HOUSE, CLUB_HOUSE};
 static const uint16_t rows_slot[CLUB_TABLES] = {1, 2, 3, 4, 5, 1, 2, 3, 4, 5, OUTSIDE_SYNC_SLOT, 1, TRADE_MIX_SLOT,
-                                                TRADE_RECIPES_SLOT, TRADE_SUPPLY_SLOT, HOUSE_KNOWHOW_SLOT};
+                                                TRADE_RECIPES_SLOT, TRADE_SUPPLY_SLOT, HOUSE_KNOWHOW_SLOT, HOUSE_CASES_SLOT};
 
 enum { FRONT_ROWS_INDEX = 11 };
 

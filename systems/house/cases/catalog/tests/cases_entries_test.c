@@ -1,0 +1,224 @@
+#include <string.h>
+
+#include "ctest/ctest.h"
+#include "lib/rt/evcat/evcat.h"
+#include "systems/house/cases/catalog/cases_catalog.h"
+
+enum { CASE_BYTES = 48, PAYLOAD_ROOM = 104 + 32001 };
+
+static unsigned char payload[PAYLOAD_ROOM];
+
+static const ev_entry *const listed[CASES_ENTRY_COUNT] = {
+    &cases_case_set_entry,    &cases_related_entry,    &cases_person_set_entry,  &cases_person_role_entry,
+    &cases_entry_added_entry, &cases_action_set_entry, &cases_action_done_entry, &cases_outcome_set_entry,
+    &cases_access_set_entry,  &cases_viewed_entry,     &cases_erased_entry,      &cases_exported_entry,
+    &clock_tick_entry,        &call_asked_entry,       &call_reply_entry,        &declare_row_entry,
+    &clock_wake_entry};
+
+static const char *const own_names[CASES_OWN_COUNT] = {
+    "cases.case_set",   "cases.related",     "cases.person_set", "cases.person_role", "cases.entry_added", "cases.action_set",
+    "cases.action_done", "cases.outcome_set", "cases.access_set", "cases.viewed",      "cases.erased",      "cases.exported"};
+
+static const uint32_t own_bytes[CASES_OWN_COUNT] = {48, 16, 32, 16, 56, 24, 16, 104, 20, 32, 16, 48};
+
+static const uint32_t own_most[CASES_OWN_COUNT] = {48 + 16160, 16, 32 + 4064, 16, 56 + 32000, 24 + 500,
+                                                   16 + 2000,  104 + 320, 20, 32, 16 + 512, 48};
+
+static const ev_use own_use[CASES_OWN_COUNT] = {EV_CONSUMED,      EV_RECORDED_ONLY, EV_RECORDED_ONLY, EV_RECORDED_ONLY,
+                                                EV_RECORDED_ONLY, EV_RECORDED_ONLY, EV_RECORDED_ONLY, EV_RECORDED_ONLY,
+                                                EV_CONSUMED,      EV_RECORDED_ONLY, EV_CONSUMED,      EV_RECORDED_ONLY};
+
+static const char *const tool_names[CASES_TOOLS] = {"open_case", "get_case", "list_cases", "grant_case_access",
+                                                    "revoke_case_access", "get_cases_status"};
+
+static const uint32_t tool_annotations[CASES_TOOLS] = {0, DECLARE_READ_ONLY, DECLARE_READ_ONLY, 0, 0, DECLARE_READ_ONLY};
+
+static void t_the_catalog_is_house_cases_with_its_entries_in_order(ctest_t *test) {
+    CHECK_EQ_STR(test, cases_catalog.name, "house.cases");
+    CHECK_EQ_U64(test, cases_catalog.scope, 2);
+    CHECK_EQ_U64(test, cases_catalog.entry_count, 17);
+    for (uint16_t index = 0; index < 17; index++) CHECK(test, evcat_entry(&cases_catalog, 8192 + index) == listed[index]);
+    CHECK(test, evcat_entry(&cases_catalog, 8192 + 17) == NULL);
+    CHECK_EQ_U64(test, CASES_CASE_SET, 8192);
+    CHECK_EQ_U64(test, CASES_EXPORTED, 8203);
+    CHECK_EQ_U64(test, CASES_CLOCK_TICK, 8204);
+    CHECK_EQ_U64(test, CASES_CALL_REPLY, 8206);
+    CHECK_EQ_U64(test, CASES_CLOCK_WAKE, 8208);
+}
+
+static void t_the_libraries_are_clock_call_and_declare(ctest_t *test) {
+    CHECK_EQ_U64(test, cases_catalog.library_count, 3);
+    CHECK(test, cases_catalog.libraries[0] == &clock_library);
+    CHECK(test, cases_catalog.libraries[1] == &call_library);
+    CHECK(test, cases_catalog.libraries[2] == &declare_library);
+}
+
+static void t_the_own_entries_are_internal_and_sized(ctest_t *test) {
+    for (uint16_t index = 0; index < 12; index++) {
+        const ev_entry *entry = listed[index];
+        CHECK_EQ_STR(test, entry->name, own_names[index]);
+        CHECK_EQ_I64(test, entry->border, EV_INTERNAL);
+        CHECK_EQ_I64(test, entry->use, own_use[index]);
+        CHECK_EQ_U64(test, entry->fixed_bytes, own_bytes[index]);
+        CHECK_EQ_U64(test, evcat_payload_max(entry), own_most[index]);
+    }
+}
+
+static void t_the_table_holds_the_five_tools(ctest_t *test) {
+    CHECK_EQ_U64(test, cases_table.tool_count, 6);
+    CHECK(test, cases_table.tools == cases_rows);
+    for (uint32_t tool = 0; tool < 6; tool++) {
+        CHECK_EQ_STR(test, cases_rows[tool].name, tool_names[tool]);
+        CHECK_EQ_U64(test, cases_rows[tool].annotations, tool_annotations[tool]);
+    }
+}
+
+static uint32_t case_with(uint16_t title, uint16_t description) {
+    cases_case_set head = {.case_id = 7, .number = 2026001, .editor = 3, .status = 1, .place = 1, .reason = 1,
+                           .title_bytes = title, .description_bytes = description};
+    memset(payload, 'a', sizeof payload);
+    memcpy(payload, &head, sizeof head);
+    return CASE_BYTES + (uint32_t)title + description;
+}
+
+static void t_a_case_holds_a_title_and_a_description_up_to_their_limits(ctest_t *test) {
+    CHECK_EQ_I64(test, evcat_values(&cases_case_set_entry, payload, case_with(1, 0)), EVCAT_VALID);
+    CHECK_EQ_I64(test, evcat_values(&cases_case_set_entry, payload, case_with(160, 16000)), EVCAT_VALID);
+    CHECK(test, evcat_layout(&cases_case_set_entry, payload, case_with(160, 16001)) != EVCAT_VALID);
+    CHECK(test, evcat_values(&cases_case_set_entry, payload, case_with(0, 5)) != EVCAT_VALID);
+    CHECK(test, evcat_values(&cases_case_set_entry, payload, case_with(161, 0)) != EVCAT_VALID);
+    CHECK(test, evcat_layout(&cases_case_set_entry, payload, case_with(1, 4) - 1u) != EVCAT_VALID);
+}
+
+static bool case_value_valid(size_t offset, const void *value, size_t bytes) {
+    uint32_t length = case_with(4, 0);
+    memcpy(payload + offset, value, bytes);
+    return evcat_values(&cases_case_set_entry, payload, length) == EVCAT_VALID;
+}
+
+static void t_case_values_are_bounded_at_their_limits(ctest_t *test) {
+    static const uint8_t statuses[] = {1, 4, 0, 5};
+    static const uint8_t places[] = {1, 2, 0, 3};
+    static const uint8_t reasons[] = {1, 2, 0, 3};
+    static const uint32_t numbers[] = {2000001, 2099999, 2000000, 2100000};
+    static const int32_t nights[] = {0, 47481, -1, 47482};
+    static const uint32_t ids[] = {1, UINT32_MAX, 0, 0};
+    for (uint32_t index = 0; index < 4; index++) {
+        CHECK(test, case_value_valid(offsetof(cases_case_set, status), &statuses[index], 1) == (index < 2));
+        CHECK(test, case_value_valid(offsetof(cases_case_set, place), &places[index], 1) == (index < 2));
+        CHECK(test, case_value_valid(offsetof(cases_case_set, reason), &reasons[index], 1) == (index < 2));
+        CHECK(test, case_value_valid(offsetof(cases_case_set, number), &numbers[index], 4) == (index < 2));
+        CHECK(test, case_value_valid(offsetof(cases_case_set, night), &nights[index], 4) == (index < 2));
+        CHECK(test, case_value_valid(offsetof(cases_case_set, case_id), &ids[index], 4) == (index < 2));
+        CHECK(test, case_value_valid(offsetof(cases_case_set, editor), &ids[index], 4) == (index < 2));
+    }
+}
+
+static bool fixed_valid(const ev_entry *entry, const void *value, size_t bytes) {
+    memset(payload, 0, sizeof payload);
+    memcpy(payload, value, bytes);
+    return evcat_values(entry, payload, entry->fixed_bytes) == EVCAT_VALID;
+}
+
+static void t_a_grant_names_a_case_a_person_a_level_and_an_end_day(ctest_t *test) {
+    cases_access_set grant = {.case_id = 1, .person = 1, .editor = 1, .end_day = 47481, .level = 2};
+    CHECK(test, fixed_valid(&cases_access_set_entry, &grant, sizeof grant));
+    grant.level = 3;
+    CHECK(test, !fixed_valid(&cases_access_set_entry, &grant, sizeof grant));
+    grant.level = 0;
+    grant.end_day = 47482;
+    CHECK(test, !fixed_valid(&cases_access_set_entry, &grant, sizeof grant));
+    grant.end_day = 0;
+    CHECK(test, fixed_valid(&cases_access_set_entry, &grant, sizeof grant));
+    grant.person = 0;
+    CHECK(test, !fixed_valid(&cases_access_set_entry, &grant, sizeof grant));
+}
+
+static void t_a_view_record_names_an_action_an_outcome_and_a_caller(ctest_t *test) {
+    cases_viewed seen = {.conn = UINT64_MAX, .person = 0, .action = 20, .outcome = 4, .caller = 3};
+    CHECK(test, fixed_valid(&cases_viewed_entry, &seen, sizeof seen));
+    seen.action = 21;
+    CHECK(test, !fixed_valid(&cases_viewed_entry, &seen, sizeof seen));
+    seen.action = 0;
+    CHECK(test, !fixed_valid(&cases_viewed_entry, &seen, sizeof seen));
+    seen.action = 1;
+    seen.outcome = 5;
+    CHECK(test, !fixed_valid(&cases_viewed_entry, &seen, sizeof seen));
+    seen.outcome = 0;
+    CHECK(test, !fixed_valid(&cases_viewed_entry, &seen, sizeof seen));
+    seen.outcome = 1;
+    seen.caller = 4;
+    CHECK(test, !fixed_valid(&cases_viewed_entry, &seen, sizeof seen));
+}
+
+static void t_profiles_roles_and_relations_are_bounded(ctest_t *test) {
+    cases_person_role role = {.case_id = 1, .profile = 1, .editor = 1, .role = 5};
+    cases_related related = {.case_id = 1, .other = 2, .editor = 1, .related = 1};
+    cases_person_set head = {.profile = 1, .editor = 1, .alias_bytes = 64, .description_bytes = 3000, .contacts_bytes = 1000,
+                             .photo_count = 4};
+    CHECK(test, fixed_valid(&cases_person_role_entry, &role, sizeof role));
+    role.role = 6;
+    CHECK(test, !fixed_valid(&cases_person_role_entry, &role, sizeof role));
+    CHECK(test, fixed_valid(&cases_related_entry, &related, sizeof related));
+    related.related = 2;
+    CHECK(test, !fixed_valid(&cases_related_entry, &related, sizeof related));
+    memset(payload, 'p', sizeof payload);
+    memcpy(payload, &head, sizeof head);
+    CHECK_EQ_I64(test, evcat_values(&cases_person_set_entry, payload, 32 + 4064), EVCAT_VALID);
+    head.photo_count = 5;
+    memcpy(payload, &head, sizeof head);
+    CHECK(test, evcat_values(&cases_person_set_entry, payload, 32 + 4064) != EVCAT_VALID);
+    head = (cases_person_set){.profile = 1, .editor = 1, .alias_bytes = 0};
+    memcpy(payload, &head, sizeof head);
+    CHECK(test, evcat_values(&cases_person_set_entry, payload, 32) != EVCAT_VALID);
+}
+
+static void t_entries_actions_and_outcomes_are_bounded(ctest_t *test) {
+    cases_entry_added entry = {.case_id = 1, .entry = 1, .recorder = 1, .source = 5, .media_count = 8};
+    cases_action_done done = {.case_id = 1, .action = 1, .editor = 1, .done = 1};
+    cases_outcome_set outcome = {.case_id = 1, .profile = 1, .editor = 1, .day = 10957, .outcome = 4, .ban_scope = 2,
+                                 .series_count = 4};
+    CHECK(test, fixed_valid(&cases_entry_added_entry, &entry, sizeof entry));
+    entry.media_count = 9;
+    CHECK(test, !fixed_valid(&cases_entry_added_entry, &entry, sizeof entry));
+    entry.media_count = 0;
+    entry.source = 0;
+    CHECK(test, !fixed_valid(&cases_entry_added_entry, &entry, sizeof entry));
+    CHECK(test, fixed_valid(&cases_action_done_entry, &done, sizeof done));
+    done.done = 2;
+    CHECK(test, !fixed_valid(&cases_action_done_entry, &done, sizeof done));
+    CHECK(test, fixed_valid(&cases_outcome_set_entry, &outcome, sizeof outcome));
+    outcome.series_count = 5;
+    CHECK(test, !fixed_valid(&cases_outcome_set_entry, &outcome, sizeof outcome));
+    outcome.series_count = 0;
+    outcome.day = 10956;
+    CHECK(test, !fixed_valid(&cases_outcome_set_entry, &outcome, sizeof outcome));
+}
+
+static void t_an_erase_needs_a_reason_of_at_most_512_bytes(ctest_t *test) {
+    cases_erased head = {.target = 1, .editor = 1, .target_kind = 2, .reason_bytes = 512};
+    memset(payload, 'r', sizeof payload);
+    memcpy(payload, &head, sizeof head);
+    CHECK_EQ_I64(test, evcat_values(&cases_erased_entry, payload, 16 + 512), EVCAT_VALID);
+    head.reason_bytes = 0;
+    memcpy(payload, &head, sizeof head);
+    CHECK(test, evcat_values(&cases_erased_entry, payload, 16) != EVCAT_VALID);
+    head.reason_bytes = 1;
+    head.target_kind = 3;
+    memcpy(payload, &head, sizeof head);
+    CHECK(test, evcat_values(&cases_erased_entry, payload, 17) != EVCAT_VALID);
+}
+
+CTEST_SUITE("cases_entries",
+            {"the_catalog_is_house_cases_with_its_entries_in_order", t_the_catalog_is_house_cases_with_its_entries_in_order},
+            {"the_libraries_are_clock_call_and_declare", t_the_libraries_are_clock_call_and_declare},
+            {"the_own_entries_are_internal_and_sized", t_the_own_entries_are_internal_and_sized},
+            {"the_table_holds_the_five_tools", t_the_table_holds_the_five_tools},
+            {"a_case_holds_a_title_and_a_description_up_to_their_limits",
+             t_a_case_holds_a_title_and_a_description_up_to_their_limits},
+            {"case_values_are_bounded_at_their_limits", t_case_values_are_bounded_at_their_limits},
+            {"a_grant_names_a_case_a_person_a_level_and_an_end_day", t_a_grant_names_a_case_a_person_a_level_and_an_end_day},
+            {"a_view_record_names_an_action_an_outcome_and_a_caller", t_a_view_record_names_an_action_an_outcome_and_a_caller},
+            {"profiles_roles_and_relations_are_bounded", t_profiles_roles_and_relations_are_bounded},
+            {"entries_actions_and_outcomes_are_bounded", t_entries_actions_and_outcomes_are_bounded},
+            {"an_erase_needs_a_reason_of_at_most_512_bytes", t_an_erase_needs_a_reason_of_at_most_512_bytes})

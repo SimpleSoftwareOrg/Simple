@@ -4,6 +4,9 @@
 #include "lib/mod/clock/catalog/clock_catalog.h"
 #include "lib/mod/declare/declare.h"
 #include "lib/mod/io/catalog/io_catalog.h"
+#include "systems/house/cases/cases_ask/cases_ask.h"
+#include "systems/house/cases/cases_keep/cases_keep.h"
+#include "systems/house/cases/catalog/cases_catalog.h"
 #include "systems/house/foreign/house_foreign.h"
 #include "systems/house/knowhow/catalog/knowhow_catalog.h"
 #include "systems/house/knowhow/knowhow_ask/knowhow_ask.h"
@@ -17,10 +20,17 @@ static knowhow_tally_state house_knowhow_tally_state;
 static knowhow_keep_state house_knowhow_keep_state;
 static declare_state house_knowhow_declare_state;
 static call_state house_knowhow_call_state;
+static cases_keep_state house_cases_keep_state;
+static declare_state house_cases_declare_state;
+static call_state house_cases_call_state;
 
 static const declare_state house_knowhow_declare_initial = {
     .table = {.tools = knowhow_rows, .tool_count = KNOWHOW_TOOLS},
     .progress = {.own = {.system = HOUSE_SYSTEM_NUMBER, .slot = HOUSE_KNOWHOW_SLOT}}};
+
+static const declare_state house_cases_declare_initial = {
+    .table = {.tools = cases_rows, .tool_count = CASES_TOOLS},
+    .progress = {.own = {.system = HOUSE_SYSTEM_NUMBER, .slot = HOUSE_CASES_SLOT}}};
 
 static const ev_instance house_knowhow_instances[HOUSE_KNOWHOW_INSTANCES] = {
     {.module = &knowhow_tally_module, .state = &house_knowhow_tally_state, .state_bytes = sizeof house_knowhow_tally_state},
@@ -32,6 +42,14 @@ static const ev_instance house_knowhow_instances[HOUSE_KNOWHOW_INSTANCES] = {
     {.module = &call_6_module, .state = &house_knowhow_call_state, .state_bytes = sizeof house_knowhow_call_state},
 };
 
+static const ev_instance house_cases_instances[HOUSE_CASES_INSTANCES] = {
+    {.module = &cases_keep_module, .state = &house_cases_keep_state, .state_bytes = sizeof house_cases_keep_state},
+    {.module = &cases_ask_module},
+    {.module = &declare_module, .state = &house_cases_declare_state, .initial = &house_cases_declare_initial,
+     .state_bytes = sizeof house_cases_declare_state},
+    {.module = &call_6_module, .state = &house_cases_call_state, .state_bytes = sizeof house_cases_call_state},
+};
+
 static const ev_instance house_shared[HOUSE_SHARED_INSTANCES] = {
     {.module = &house_roles_module, .state = &house_roles_shared_state, .state_bytes = sizeof house_roles_shared_state},
 };
@@ -39,17 +57,20 @@ static const ev_instance house_shared[HOUSE_SHARED_INSTANCES] = {
 static const ev_subsystem house_subsystems[] = {
     {.name = "knowhow", .catalog = &knowhow_catalog, .instances = house_knowhow_instances,
      .instance_count = HOUSE_KNOWHOW_INSTANCES},
+    {.name = "cases", .catalog = &cases_catalog, .instances = house_cases_instances, .instance_count = HOUSE_CASES_INSTANCES},
 };
 
 static const ev_kind_ref house_inputs[] = {
     {KNOWHOW_CLOCK_TICK, &clock_tick_entry},
     {KNOWHOW_IO_BLOB_STORED, &io_blob_stored_entry},
+    {CASES_CLOCK_TICK, &clock_tick_entry},
 };
 
 static const ev_kind_ref house_outlets[] = {
     {KNOWHOW_CLOCK_WAKE, &clock_wake_entry},
     {KNOWHOW_IO_BLOB_PART, &io_blob_part_entry},
     {KNOWHOW_IO_BLOB_CLOSE, &io_blob_close_entry},
+    {CASES_CLOCK_WAKE, &clock_wake_entry},
 };
 
 const ev_system house_system = {

@@ -1,0 +1,78 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "cases_ask",
+    srcs = glob(["src/*.c"]),
+    headers = ["cases_ask.h"] + glob(["src/*.h"]),
+    deps = [
+        "//lib/fmt/eutime:eutime",
+        "//lib/fmt/jutf8:jutf8",
+        "//lib/rt/evcontract:evcontract",
+    ],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//lib/mod/call/catalog:catalog",
+        "//lib/rt/evdecl:evdecl",
+        "//lib/view/args:args",
+        "//lib/view/rows:rows",
+        "//systems/house/cases/catalog:catalog",
+        "//systems/house/cases/cases_keep:cases_keep",
+        "//systems/house/shared/house_access:house_access",
+        "//systems/house/shared/house_roles:house_roles",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "bench",
+    srcs = ["tests/cases_ask_bench.c"],
+    headers = ["tests/cases_ask_bench.h"],
+    deps = [
+        "//lib/view/rows:rows",
+        "//systems/house/foreign:foreign",
+        "//systems/house/shared/house_roles:house_roles",
+    ],
+    exported_deps = [
+        ":cases_ask",
+        "//lib/mod/call/catalog:catalog",
+        "//lib/rt/evtest:evtest",
+        "//systems/house/cases/catalog:catalog",
+        "//systems/house/cases/cases_keep:cases_keep",
+    ],
+)
+
+c_test(
+    name = "cases_ask_open_test",
+    srcs = ["tests/cases_ask_open_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "cases_ask_read_test",
+    srcs = ["tests/cases_ask_read_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "cases_ask_grant_test",
+    srcs = ["tests/cases_ask_grant_test.c"],
+    deps = [
+        ":bench",
+        "//systems/house/cases/cases_keep:kit",
+    ],
+)
+
+c_test(
+    name = "cases_ask_full_test",
+    srcs = ["tests/cases_ask_full_test.c"],
+    deps = [
+        ":bench",
+        "//systems/house/cases/cases_keep:kit",
+    ],
+)
+
+c_fuzz(
+    name = "cases_ask_fuzz",
+    srcs = ["tests/cases_ask_fuzz.c"],
+    deps = [":bench"],
+)

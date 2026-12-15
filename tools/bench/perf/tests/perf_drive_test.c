@@ -5,7 +5,7 @@
 #include "lib/sim/simfs/simfs.h"
 #include "tools/bench/perf/perf.h"
 
-enum { SIM_FILES = 8, SIM_STORE = 167772160, REPORT_BYTES = 1024, SHARED_GROUP = 8388608 };
+enum { SIM_FILES = 8, SIM_STORE = 176160768, REPORT_BYTES = 1024, SHARED_GROUP = 8388608 };
 
 static perf_drive_room room;
 static case_file file;
