@@ -177,6 +177,13 @@ holds; a disk that would pass it is refused at the kit's `simfs_init`. `the_disk
   `every_cash_read_answers_in_full` (`list`, `balance`, `summary`, `counts`) and
   `every_invoices_read_answers_in_full` (`list_files`, `list`, `get`): a short invented story through Front and
   Money, then one whole reply per read tool, byte for byte. A change of one of these texts changes the pinned reply here.
+- `new_books_writes_test`, `new_cash_writes_test`, `new_invoices_writes_test`: each write through the whole application,
+  its reply and a read tool's whole reply after it. `every_books_match_write_is_read_back` (`match`, `unmatch`,
+  `apply_suggestions`, `void`), `a_service_without_the_right_changes_no_line` (a service token that is not allowed is
+  refused a `match`, and the next `lines` shows every line unmatched), `a_voided_cash_entry_is_read_back`,
+  `till_cash_of_a_pulled_receipt_is_booked_and_read_back` (an invented receipt comes in through the icash pull with
+  scripted answers, then `book_till`), `every_invoices_write_is_read_back` (`correct`, `link_payment`, `unlink_payment`,
+  `mark_not_invoice`).
 - `new_program_test`: `takes_a_real_directory` (`hostsim` on the real-file port, R5: two runs on one directory, the file
   kept and opened again, a body read beside the case file). The test runs the real-file port through
   `parity_new_program_on` with a `posix_fs` table whose `fsync` does nothing: with every write flushed, the two boots
@@ -194,4 +201,4 @@ holds; a disk that would pass it is refused at the kit's `simfs_init`. `the_disk
 `src/new_fixture.c`: the key fixture's files. `src/new_answers.c`: scripted answers as `hostsim` rules.
 `src/new_request.c`: requests, clients and forms. `src/new_reply.c`: transcript texts. `src/new_run.c`: the steps.
 `src/new_program.c`, `src/new_files.c`, `src/parity_new_main.c`: the program.
-`tests/newkit.*`: the test kit (a runner on `simfs`).
+`tests/newkit.*`: the test kit (a runner on `simfs`; `newkit_run_icash` plays a case whose icash answers the test gives).

@@ -124,6 +124,12 @@ c_embed(name = "golden_listed", src = "golden/listed.txt", symbol = "parity_gold
 
 c_test(name = "new_reads_test", srcs = ["tests/new_reads_test.c"], deps = _KIT)
 
+c_test(name = "new_books_writes_test", srcs = ["tests/new_books_writes_test.c"], deps = _KIT)
+
+c_test(name = "new_cash_writes_test", srcs = ["tests/new_cash_writes_test.c"], deps = _KIT)
+
+c_test(name = "new_invoices_writes_test", srcs = ["tests/new_invoices_writes_test.c"], deps = _KIT)
+
 c_test(name = "new_program_test", srcs = ["tests/new_program_test.c"], deps = [":program"])
 
 c_test(name = "new_reply_test", srcs = ["tests/new_reply_test.c"], deps = [":new"])
