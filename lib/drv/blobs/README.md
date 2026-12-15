@@ -19,6 +19,7 @@ type.
 | `src/blobs_parts.c` | the port's `take`: parts, closes, the stream table, failure answers, the end of an idle stream |
 | `src/blobs_answer.c` | `io.blob_stored` pushes and the waiting answers, `blobs_put`, the port's `turn`, `idle_ms`, `busy` |
 | `src/blobs_window.c` | `blobs_window` |
+| `src/blobs_mend.c` | `blobs_mend`: a blob a start still needs, checked and, when missing or damaged, rebuilt from the file |
 | `src/blobs_names.c` | SHA-256, file names, kind rows |
 
 ## Files
@@ -161,6 +162,14 @@ deadline and its `rt.started` rule for an answer that is lost, and simply stops 
   and leaves no file under the final name; a put returns false and pushes nothing. A failed removal of a staging
   file after the answer leaves it for the next start.
   The driver keeps serving reads and later stores, and `take` stays true: no disk failure closes the host.
+- **Mend** (`blobs_mend(store, wanted)`): for a blob that a module's state still names after the open (the root asks
+  for each; `blobs_wanted`: stream, bytes, system, hash), `BLOBS_HELD` when `blobs_window` reads it right at that
+  size; else one walk of the file (`evhost_scan`) for that system's part kind and stream, taking a run from index 0
+  with one `starts` and consecutive indexes until it holds `bytes` bytes, in the `work` buffer; the first such run
+  whose SHA-256 is the name is kept as a store would (`replace`, the same free-space rule) and `BLOBS_MENDED`; no run,
+  a size of 0 or above 1 MB, a store that did not start or a failed write is `BLOBS_LOST`. It pushes no record and
+  writes nothing to the file, so a mend changes no fold and no replay. It is called before the loop runs, never from
+  a delivery.
 
 ## What the owner of a stream must do (ruling V2, 6.7)
 
@@ -205,6 +214,7 @@ HTTPS driver in the loop's array (left to `lib/drv/root`). No function has more 
 | `tests/blobs_rows_test.c` | `a_row_without_writes_matches_no_part_or_close` (a `stored_only` row whose part and close kinds equal the pushed ones takes nothing, its stored kind still matches, a writing row beside it still stores), `a_part_for_a_system_without_part_kind_is_refused` (the row the root makes for an HTTPS call: parts and closes of any kind, 0 included, stage, store and answer nothing), `a_row_without_writes_needs_only_its_stored_kind` (which kinds of such a row are compared at `blobs_init`) |
 | `tests/blobs_rows_fuzz.c` | any rows (systems, kinds from a small pool so they collide, `stored_only` or not, 0 to 17 rows) and any pushes: `blobs_init` is true exactly when a model that never calls the driver says the kinds each system uses all differ, and `blobs_row_taking` (row and close or part) and `blobs_row_storing` match the model's first writing row with that part or close kind and the row with that stored kind |
 | `tests/blobs_init_test.c` | every configuration refusal, the most kind rows and one more, staging files removed at start and nothing else, across listing pages, a start that cannot clear them |
+| `tests/blobs_mend_test.c` | a held blob left alone; a missing and a damaged blob rebuilt from their parts in the file and then read right; a stream, size or system with no whole run in the file is lost and writes nothing; a size of 0 or above 1 MB, or a NULL argument, is lost |
 | `tests/blobs_window_test.c` | the read rule case by case, the window's lifetime, `blobs_window` installed with no adapter, a handler reading through the host, a handler that reads two windows and checks both after the second read, and a handler that asks for three blobs through a real host: the driver is asked twice, the step is refused with reason 10 naming the handled kind, and no output carries a byte of the third blob; `BLOBS_WINDOWS >= EVSTEP_BLOB_WINDOWS` at compile time |
 | `tests/blobs_disk_test.c` | each failing write, sync, rename and directory sync of a part and a close answered `DISK`, and of a put (false, no answer); reads go on |
 | `tests/blobs_again_test.c` | "again" ignored; after a crash the owner sees "not stored" at `rt.started` and storing again answers without a write |

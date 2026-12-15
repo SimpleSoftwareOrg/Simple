@@ -1,8 +1,26 @@
 #include "apps/club/clubd/clubd_root.h"
 
+#include <string.h>
+
 #include "apps/club/app/club_app.h"
 #include "apps/club/venue/club_venue.h"
+#include "lib/mod/mcpserve/mcpserve.h"
 #include "systems/front/mcp/catalog/mcp_catalog.h"
+
+_Static_assert(MCPSERVE_HASH_BYTES == IO_HASH_BYTES, "a kept answer is named as a blob is");
+
+static bool club_kept_wanted(const void *state, uint32_t row, blobs_wanted *wanted) {
+    const mcpserve_kept *kept = state;
+    const mcpserve_kept_row *line;
+    if (row >= MCPSERVE_KEPT_ROWS) return false;
+    line = &kept->rows[row];
+    if (line->phase != MCPSERVE_KEPT_STORED) return false;
+    memset(wanted, 0, sizeof *wanted);
+    wanted->stream = line->stream;
+    wanted->bytes = line->bytes;
+    memcpy(wanted->hash, line->hash, IO_HASH_BYTES);
+    return true;
+}
 
 const root_config clubd_root_config = {
     .host = &club_host,
@@ -18,4 +36,6 @@ const root_config clubd_root_config = {
     .pace_selector = "signin.pace",
     .settings = club_settings,
     .setting_count = CLUB_SETTINGS,
+    .kept = {.selector = "mcpserve.kept", .wanted = club_kept_wanted, .state_bytes = sizeof(mcpserve_kept),
+             .rows = MCPSERVE_KEPT_ROWS},
 };

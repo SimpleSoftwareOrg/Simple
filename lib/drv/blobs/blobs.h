@@ -92,9 +92,20 @@ typedef struct blobs_put_request {
     uint64_t len;
 } blobs_put_request;
 
+typedef struct blobs_wanted {
+    uint64_t stream;
+    uint32_t bytes;
+    uint16_t system;
+    uint16_t reserved;
+    unsigned char hash[IO_HASH_BYTES];
+} blobs_wanted;
+
+typedef enum blobs_mend_rc { BLOBS_HELD, BLOBS_MENDED, BLOBS_LOST } blobs_mend_rc;
+
 bool blobs_init(blobs *store, const blobs_config *config);
 drv blobs_driver(blobs *store);
 bool blobs_put(blobs *store, const blobs_put_request *put, unsigned char *hash);
 const unsigned char *blobs_window(void *context, const unsigned char *hash, uint32_t *bytes);
+blobs_mend_rc blobs_mend(blobs *store, const blobs_wanted *wanted);
 
 #endif

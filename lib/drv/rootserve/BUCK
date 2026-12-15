@@ -4,6 +4,7 @@ c_library(
     name = "rootserve",
     srcs = [
         "src/rootserve_drivers.c",
+        "src/rootserve_mend.c",
         "src/rootserve_open.c",
         "src/rootserve_places.c",
         "src/rootserve_settings.c",

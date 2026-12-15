@@ -191,5 +191,6 @@ typedef struct evhost_space {
 } evhost_space;
 
 bool evhost_space_read(const evhost *host, evhost_space *space);
+evhost_rc evhost_scan(evhost *host, rawfile_visit_fn visit, void *context);
 
 #endif

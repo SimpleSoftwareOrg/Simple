@@ -89,3 +89,18 @@ bool evhost_space_read(const evhost *host, evhost_space *space) {
     space->push_mark = host->push_mark;
     return true;
 }
+
+evhost_rc evhost_scan(evhost *host, rawfile_visit_fn visit, void *context) {
+    rawfile_cursor cursor;
+    rawfile_record record;
+    if (visit == NULL) return EVHOST_ARG;
+    if (!evhost_is_open(host)) return EVHOST_NOT_OPEN;
+    if (host->delivering) return EVHOST_ARG;
+    if (!rawfile_cursor_init(&cursor, host->spare_window, host->config.window_bytes, RAWFILE_HEADER_BYTES)) return EVHOST_IO;
+    for (;;) {
+        rawfile_rc read = rawfile_next(&host->file, &cursor, &record);
+        if (read == RAWFILE_END) return EVHOST_OK;
+        if (read != RAWFILE_OK) return read == RAWFILE_CORRUPT ? EVHOST_CORRUPT : EVHOST_IO;
+        if (!visit(context, &record)) return EVHOST_OK;
+    }
+}

@@ -1,8 +1,10 @@
 #ifndef LIB_DRV_ROOTSETUP_ROOTSETTING_H
 #define LIB_DRV_ROOTSETUP_ROOTSETTING_H
 
+#include <stdbool.h>
 #include <stdint.h>
 
+#include "lib/drv/blobs/blobs.h"
 #include "lib/drv/secrets/secrets.h"
 
 enum { ROOT_SETTINGS = 6, ROOT_SETTING_BYTES = 1024 };
@@ -29,5 +31,14 @@ typedef struct root_setting {
     uint16_t system;
     uint16_t kind;
 } root_setting;
+
+typedef bool (*root_wanted_fn)(const void *state, uint32_t row, blobs_wanted *wanted);
+
+typedef struct root_kept {
+    const char *selector;
+    root_wanted_fn wanted;
+    uint32_t state_bytes;
+    uint32_t rows;
+} root_kept;
 
 #endif

@@ -87,6 +87,7 @@ typedef struct root_access {
     const char *keys_selector;
     const char *endpoints_selector;
     const char *pace_selector;
+    root_kept kept;
     uint16_t front;
     uint8_t mode;
     uint8_t reserved[5];

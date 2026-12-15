@@ -73,6 +73,7 @@ static void keep_front(root_job *job) {
     access->keys_selector = job->config->keys_selector;
     access->endpoints_selector = job->config->endpoints_selector;
     access->pace_selector = job->config->pace_selector;
+    access->kept = job->config->kept;
 }
 
 static int32_t start_drivers(root_job *job) {
@@ -82,6 +83,7 @@ static int32_t start_drivers(root_job *job) {
     keep_front(job);
     code = root_drivers_init(&crew);
     if (code == ROOT_GOING) code = root_events_open(&crew);
+    if (code == ROOT_GOING) root_kept_mend(&crew);
     if (code == ROOT_GOING) code = root_outlets_bound(job);
     if (code == ROOT_GOING) code = root_settle(&crew, job->config->issuer_kind);
     return code;
