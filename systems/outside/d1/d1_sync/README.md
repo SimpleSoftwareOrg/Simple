@@ -130,5 +130,5 @@ The probe is `d1_sync_clock_probe` on `d1.sync`, `wake_s`.
 | `src/d1_sync_fold_call.c`, `_fold_marks.c` | the folds |
 | `src/d1_sync_end.c`, `_verdict.c`, `_count.c` | the ended fold by outcome and verdict; counts and tables |
 | `tests/d1_sync_bench*.c` | the kit bench, records, Venue facts, the scene and its fake website |
-| `tests/d1_sync_*_test.c` | directed tests and scenes; `d1_sync_wake_test.c` the wake (P746's names, an outbound change, `rt.started`, unknown time, the probe); the kit judges every step's wake against `d1_sync_need`, with `sync.run_wanted` and the five reservation facts as cross kinds |
+| `tests/d1_sync_*_test.c` | directed tests and scenes; `d1_sync_wake_test.c` the wake (P746's names, an outbound change, `rt.started`, unknown time, the probe); the kit judges every step's wake against `d1_sync_need`, with `sync.run_wanted` and the five reservation facts as cross kinds; `d1_sync_lift_test.c` steps each of them as a stored record (a wake in a second) and pins when a paged `resv_missing` pull is work now |
 | `tests/d1_sync_fuzz*.c` | the fuzz target, its direct host, the model of the folds and outputs, the ties |
