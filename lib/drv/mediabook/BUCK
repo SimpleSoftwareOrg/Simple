@@ -1,0 +1,25 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "mediabook",
+    srcs = [
+        "src/mbook_permits.c",
+        "src/mbook_permits_end.c",
+        "src/mbook_rates.c",
+        "src/mbook_uploads.c",
+    ],
+    headers = ["mediabook.h"],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//lib/mod/upload/catalog:catalog",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+_DEPS = [":mediabook"]
+
+c_test(name = "mbook_permits_test", srcs = ["tests/mbook_permits_test.c"], deps = _DEPS)
+
+c_test(name = "mbook_uploads_test", srcs = ["tests/mbook_uploads_test.c"], deps = _DEPS)
+
+c_test(name = "mbook_rates_test", srcs = ["tests/mbook_rates_test.c"], deps = _DEPS)
