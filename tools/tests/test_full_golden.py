@@ -10,7 +10,7 @@ from fixturetree import REPOSITORY
 
 SCRIPT = os.path.join(REPOSITORY, "tools", "dump", "golden", "full.sh")
 HASHES = os.path.join(REPOSITORY, "tools", "dump", "golden", "full.sha256")
-PROGRAMS = ("convert_check", "check_dump_new", "parity_new")
+PROGRAMS = ("check_dump_new", "parity_new")
 
 
 def run(bin_dir, golden):
@@ -63,7 +63,7 @@ class FullGoldenTest(unittest.TestCase):
     def test_every_hashed_file_lies_under_one_of_the_two_logs(self):
         with open(HASHES, encoding="utf-8") as handle:
             names = [line.split(None, 1)[1].strip() for line in handle if line.strip()]
-        self.assertEqual(len(names), 62)
+        self.assertEqual(len(names), 64)
         self.assertTrue(all(name.startswith(("./days365/", "./fill/")) for name in names), names)
 
 

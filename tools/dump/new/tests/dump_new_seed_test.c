@@ -2,23 +2,19 @@
 
 #include "ctest/ctest.h"
 #include "tools/dump/new/golden/seed_dump.h"
-#include "tools/dump/new/golden/seed_log.h"
 #include "tools/dump/new/tests/dumpkit.h"
+#include "tools/parity/seeds/full_venue.h"
 
 enum { SEED_EVENTS = 20, SEED_PEOPLE = 128, SEED_RESERVATIONS = 2000 };
 
-static convert_report converted;
-
-static bool convert_the_seed(void) {
-    return dumpkit_reset() && dumpkit_write_seed(golden_seed_log, golden_seed_log_len) &&
-           dumpkit_convert(&converted) == CONVERT_OK;
+static bool place_the_seed(void) {
+    return dumpkit_reset() && dumpkit_place(parity_seed_full_venue, parity_seed_full_venue_len);
 }
 
 static void t_old_and_new_dumps_of_the_phase3_seed_are_equal(ctest_t *test) {
     dump_new_report report;
     size_t difference;
-    CHECK(test, convert_the_seed());
-    CHECK_EQ_I64(test, converted.result, CONVERT_OK);
+    CHECK(test, place_the_seed());
     CHECK_EQ_I64(test, dumpkit_dump_new(&report), DUMP_NEW_OK);
     difference = dumpkit_first_difference(golden_seed_dump, golden_seed_dump_len);
     if (difference != dumpkit_no_difference()) {
@@ -29,7 +25,7 @@ static void t_old_and_new_dumps_of_the_phase3_seed_are_equal(ctest_t *test) {
 
 static void t_the_seed_has_its_counts_and_every_start_is_initial(ctest_t *test) {
     dump_new_report report;
-    CHECK(test, convert_the_seed());
+    CHECK(test, place_the_seed());
     CHECK_EQ_I64(test, dumpkit_dump_new(&report), DUMP_NEW_OK);
     CHECK_EQ_U64(test, dumpkit_count_prefix("calendar.event "), SEED_EVENTS);
     CHECK_EQ_U64(test, dumpkit_count_prefix("people.person "), SEED_PEOPLE);

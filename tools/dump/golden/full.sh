@@ -1,10 +1,11 @@
 #!/usr/bin/env bash
 # tools/dump/golden/full.sh BIN [GOLDEN]: the new side against the full-size old goldens of phase 6 (plan/wave5/port.md
-# section 9, T694a). BIN holds release builds of convert_check and check_dump_new (//tools/convert/check) and parity_new
+# section 9, T694a). BIN holds release builds of check_dump_new (//tools/dump/new:check_dump_new) and parity_new
 # (//tools/parity/new). GOLDEN (default $SIMPLE_GOLDEN, else /data/simple-cache/golden) holds the files that
 # tools/dump/golden/full.sha256 names, recorded from the tag wave5-old-final (README.md). Local and nightly evidence only:
 # without GOLDEN the check is skipped (exit 77, one line saying so), never passed. For each log (days365, fill): its files
-# match full.sha256; the old log converts (result OK); the new dump of the converted file equals the old dump; every read
+# match full.sha256; the new dump of the converted file (<log>/new/events.raw, recorded with tools/convert before it was
+# deleted on 2026-12-15) equals the old dump; every read
 # sweep case gives the old transcript on parity_new (with the text room of a "nearly full" warning masked on both sides,
 # ruling CR, and the stamps of a sync status reply a minute earlier, the new runner's boot lead, ruling CU6 (2)); a day of ticks gives the old transcript and the old dump after it. Work files go under $TMPDIR.
 # FULL_GOLDEN_LOGS picks the logs (default "days365 fill").
@@ -19,7 +20,7 @@ if [ ! -d "$golden/days365" ] && [ ! -d "$golden/fill" ]; then
     echo "full-golden: SKIP: no full-size goldens at $golden (local and nightly evidence only; see tools/dump/golden/README.md)"
     exit 77
 fi
-for program in convert_check check_dump_new parity_new; do
+for program in check_dump_new parity_new; do
     [ -x "$bin/$program" ] || { echo "full-golden: $bin/$program is not an executable program" >&2; exit 2; }
 done
 (cd "$golden" && sha256sum --quiet --strict -c "$here/full.sha256") || {
@@ -60,8 +61,7 @@ same() { # same NAME OLD NEW: the two files equal or differ only by the boot lea
 one_log() { # one_log NAME
     local name="$1" g="$golden/$1" w="$work/$1" case
     mkdir -p "$w/new" "$w/out"
-    "$bin/convert_check" "$g/log" club.dlog "$w/new" events.raw > "$w/convert.out" 2>&1
-    grep -q '^result OK' "$w/convert.out" || { fail "$name: the conversion did not end OK"; cat "$w/convert.out"; return; }
+    install -m 0600 "$g/new/events.raw" "$w/new/events.raw" || { fail "$name: no converted file"; return; }
     "$bin/check_dump_new" "$w/new" events.raw "$w/derived" > "$w/new.dump" 2> "$w/dump.err" || fail "$name: check_dump_new failed"
     same "$name dump" "$g/old.dump" "$w/new.dump"
     for case in "$g"/sweep/cases/*.case; do

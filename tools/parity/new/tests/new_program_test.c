@@ -5,9 +5,8 @@
 
 #include "ctest/ctest.h"
 #include "tools/parity/new/parity_new_program.h"
-#include "tools/parity/new/tests/seedlog.h"
 
-enum { SLOTS = 17, PATH_BYTES = 1024, READ_BYTES = 1 << 20, REPORT_BYTES = 8192, ARGUMENTS = 6, DIRECTORY_MODE = 0700 };
+enum { SLOTS = 14, PATH_BYTES = 1024, READ_BYTES = 1 << 20, REPORT_BYTES = 8192, ARGUMENTS = 6, DIRECTORY_MODE = 0700 };
 
 enum {
     CASE_PATH,
@@ -15,11 +14,8 @@ enum {
     DIRECTORY,
     TRANSCRIPT,
     EVENT_FILE,
-    SEED_LOG,
+    START_FILE,
     FILE_IN_DIRECTORY,
-    OLD_DIRECTORY,
-    OLD_IN_DIRECTORY,
-    FILE_IN_OLD_DIRECTORY,
     CREDENTIALS,
     RECORDED_CASE,
     WALLETS,
@@ -125,17 +121,12 @@ static bool prepare(void) {
     place(DIRECTORY, "parity_new_real");
     place(TRANSCRIPT, "parity_new_transcript.txt");
     place(EVENT_FILE, "parity_new_sim.raw");
-    place(SEED_LOG, "parity_new_seed.dlog");
+    place(START_FILE, "parity_new_start.raw");
     place(FILE_IN_DIRECTORY, "parity_new_real/events.raw");
-    place(OLD_DIRECTORY, "parity_new_old");
-    place(OLD_IN_DIRECTORY, "parity_new_old/club.dlog");
-    place(FILE_IN_OLD_DIRECTORY, "parity_new_old/events.raw");
     (void)remove(paths[FILE_IN_DIRECTORY]);
-    (void)remove(paths[FILE_IN_OLD_DIRECTORY]);
     (void)remove(paths[EVENT_FILE]);
-    seedlog_people();
-    return write_text(paths[CASE_PATH], real_case) && write_text(paths[BODY_PATH], "{\"keys\":[]}") &&
-           write_bytes(paths[SEED_LOG], seedlog_bytes().ptr, seedlog_bytes().len);
+    (void)remove(paths[START_FILE]);
+    return write_text(paths[CASE_PATH], real_case) && write_text(paths[BODY_PATH], "{\"keys\":[]}");
 }
 
 static void t_takes_a_real_directory(ctest_t *test) {
@@ -154,31 +145,27 @@ static void t_takes_a_real_directory(ctest_t *test) {
     CHECK(test, read_length > first_file);
 }
 
-static void t_converts_the_old_log_of_a_directory(ctest_t *test) {
-    CHECK(test, prepare());
-    (void)mkdir(paths[OLD_DIRECTORY], DIRECTORY_MODE);
-    CHECK(test, write_bytes(paths[OLD_IN_DIRECTORY], seedlog_bytes().ptr, seedlog_bytes().len));
-    CHECK_EQ_I64(test, program(5, "run", CASE_PATH, OLD_DIRECTORY), PARITY_NEW_EXIT_OK);
-    CHECK(test, strstr(read_text(paths[TRANSCRIPT]), "1 0 Added.\\nperson 4: Cy Example; no email; active") != NULL);
-    (void)read_text(paths[FILE_IN_OLD_DIRECTORY]);
-    CHECK(test, read_length > 0);
-    CHECK_EQ_I64(test, program(5, "run", CASE_PATH, OLD_DIRECTORY), PARITY_NEW_EXIT_OK);
-    CHECK(test, strstr(read_text(paths[TRANSCRIPT]), "1 0 Added.\\nperson 5: Cy Example; no email; active") != NULL);
+static parity_new_exit sim_from_nothing(void) {
+    if (snprintf(paths[START_FILE], PATH_BYTES, "-") != 1) {
+        return PARITY_NEW_EXIT_USAGE;
+    }
+    return program(6, "sim", CASE_PATH, START_FILE);
 }
 
 static void t_runs_on_the_simulated_files_and_keeps_the_file(ctest_t *test) {
     CHECK(test, prepare());
-    CHECK_EQ_I64(test, program(6, "sim", CASE_PATH, SEED_LOG), PARITY_NEW_EXIT_OK);
-    CHECK(test, strstr(read_text(paths[TRANSCRIPT]), "1 0 Added.\\nperson 4: Cy Example; no email; active") != NULL);
+    CHECK_EQ_I64(test, sim_from_nothing(), PARITY_NEW_EXIT_OK);
+    CHECK(test, strstr(read_text(paths[TRANSCRIPT]), "1 0 Added.\\nperson 2: Cy Example; no email; active") != NULL);
     (void)read_text(paths[EVENT_FILE]);
     CHECK(test, read_length > 64);
-    CHECK(test, write_bytes(paths[SEED_LOG], seedlog_bytes().ptr, 8));
-    CHECK_EQ_I64(test, program(6, "sim", CASE_PATH, SEED_LOG), PARITY_NEW_EXIT_FAIL);
-    CHECK_EQ_STR(test, report_room, "the case stopped: the seed log could not be converted\n");
-    paths[SEED_LOG][0] = '-';
-    paths[SEED_LOG][1] = '\0';
-    CHECK_EQ_I64(test, program(6, "sim", CASE_PATH, SEED_LOG), PARITY_NEW_EXIT_OK);
-    CHECK(test, strstr(read_text(paths[TRANSCRIPT]), "1 0 Added.\\nperson 2: Cy Example; no email; active") != NULL);
+    place(START_FILE, "parity_new_start.raw");
+    CHECK(test, write_bytes(paths[START_FILE], read_room, read_length));
+    CHECK_EQ_I64(test, program(6, "sim", CASE_PATH, START_FILE), PARITY_NEW_EXIT_OK);
+    CHECK(test, strstr(read_text(paths[TRANSCRIPT]), "1 0 Added.\\nperson 3: Cy Example; no email; active") != NULL);
+    place(START_FILE, "parity_new_absent.raw");
+    (void)remove(paths[START_FILE]);
+    CHECK_EQ_I64(test, program(6, "sim", CASE_PATH, START_FILE), PARITY_NEW_EXIT_USAGE);
+    CHECK(test, strncmp(report_room, "cannot load the start event file ", 33) == 0);
 }
 
 static void t_a_bad_command_line_is_refused(ctest_t *test) {
@@ -197,7 +184,7 @@ static void t_a_bad_command_line_is_refused(ctest_t *test) {
 
 static void t_recorded_answers_meet_the_given_credentials(ctest_t *test) {
     CHECK(test, prepare());
-    CHECK_EQ_I64(test, program(6, "sim", CASE_PATH, SEED_LOG), PARITY_NEW_EXIT_OK);
+    CHECK_EQ_I64(test, sim_from_nothing(), PARITY_NEW_EXIT_OK);
     CHECK(test, prepare_recorded("[{\"WalletId\":1,\"MerchantId\":\"0b7e3c1a-6d2f-4e8a-9c5b-1a2b3c4d5e6f\"}]"));
     CHECK_EQ_I64(test, recorded(), PARITY_NEW_EXIT_OK);
     CHECK(test, strstr(report_room, "recorded: answers left 0, ") != NULL);
@@ -208,7 +195,7 @@ static void t_recorded_answers_meet_the_given_credentials(ctest_t *test) {
 
 static void t_a_recorded_answer_the_driver_refuses_fails(ctest_t *test) {
     CHECK(test, prepare());
-    CHECK_EQ_I64(test, program(6, "sim", CASE_PATH, SEED_LOG), PARITY_NEW_EXIT_OK);
+    CHECK_EQ_I64(test, sim_from_nothing(), PARITY_NEW_EXIT_OK);
     CHECK(test, prepare_recorded("[{\"WalletId\":1,\"Note\":\"Fake/ApiKey+Value-0001\"}]"));
     CHECK_EQ_I64(test, recorded(), PARITY_NEW_EXIT_FAIL);
     CHECK(test, strstr(report_room, "answer refused") != NULL);
@@ -218,7 +205,7 @@ static void t_a_recorded_answer_the_driver_refuses_fails(ctest_t *test) {
 
 static void t_without_account_keys_a_whole_pass_asks_no_token(ctest_t *test) {
     CHECK(test, prepare());
-    CHECK_EQ_I64(test, program(6, "sim", CASE_PATH, SEED_LOG), PARITY_NEW_EXIT_OK);
+    CHECK_EQ_I64(test, sim_from_nothing(), PARITY_NEW_EXIT_OK);
     CHECK(test, prepare_recorded("[]"));
     place(PAYEES, "parity_new_payees.json");
     place(SALES, "parity_new_sales.json");
@@ -241,7 +228,6 @@ static void t_recorded_needs_a_readable_credentials_file(ctest_t *test) {
 
 CTEST_SUITE("new_program",
             {"takes_a_real_directory", t_takes_a_real_directory},
-            {"converts_the_old_log_of_a_directory", t_converts_the_old_log_of_a_directory},
             {"runs_on_the_simulated_files_and_keeps_the_file", t_runs_on_the_simulated_files_and_keeps_the_file},
             {"a_bad_command_line_is_refused", t_a_bad_command_line_is_refused},
             {"recorded_answers_meet_the_given_credentials", t_recorded_answers_meet_the_given_credentials},

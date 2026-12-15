@@ -119,6 +119,14 @@ modules; 7.3 names modules (`caller.directory`, `outcall.queue`), not selectors,
 
 ## Tests
 
+The test logs are no longer converted. On 2026-12-15, when the owner closed the rollback window, each world the kit
+prepares (empty, Venue, notify, Money, rich, and the Viva raises of 3 and of 64 nights) was converted once by
+`tools/convert` and the event file recorded byte for byte as `tests/data/world_<name>.raw`; then `tools/convert` and
+`fixture/` were deleted. The kit places the recorded file (`dumpkit_place`), and the seed test places
+`tools/parity/seeds/full_venue.raw`, which equals the kit's conversion of `golden/seed.dlog` byte for byte; `seed.dlog` went with the converter (the old
+dump of it, `golden/seed.dump`, stays). Where a row
+below says a log is converted by `tools/convert`, read: the recorded file of that conversion. The goldens are unchanged.
+
 | Target | Proves |
 |---|---|
 | `dump_new_line_test` | the writer (the old writer's cases) |
@@ -136,7 +144,7 @@ modules; 7.3 names modules (`caller.directory`, `outcall.queue`), not selectors,
 | `golden/golden_old_test` (deleted in phase 6, T695b) | proved, until the tag `wave5-old-final`, that every golden of `golden/` (`seed.dlog`, `seed.dump`, `rich.dump`, `venue.dump`, `notify.dump`, `viva.dump`, `money.dump`) is what the old runner and the old dump produce; the goldens are frozen since |
 
 The old and the new `resv` cannot be linked into one program, so the old half is a committed golden (the precedent of
-`tools/parity/golden`): `golden/seed.dlog` (what `parity_old seed <directory>` writes, 449,104 bytes), `golden/seed.dump` (the old
+`tools/parity/golden`): `golden/seed.dlog` (what `parity_old seed <directory>` writes, 449,104 bytes; deleted 2026-12-15), `golden/seed.dump` (the old
 dump of it) and `golden/rich.dump` (the old dump of `fixture/`'s log). The new tests link no old code and compare with
 them. The old programs that wrote and proved them (`golden_old_main`, `golden_old_test`, `tools/parity/old`,
 `tools/dump/old`) were deleted in phase 6 (T695b); the goldens are the old code's as of the tag `wave5-old-final` and
@@ -157,8 +165,12 @@ convert the seed meet the same record.
 (every selector), `src/dump_new_initial.c` (classification and `initial` lines), `src/dump_new_state.c` (a state by name),
 `src/dump_new_calendar.c`, `_people.c`, `_reservations.c`, `_feedback.c`, `_shifts.c`, `_roster.c`, `_contracts.c`, `_labour.c`, `_money.c` (printers; `src/dump_new_staff.h` is shared by the two roster files), `src/dump_new_sync.c`, `src/dump_new_run.c`.
 `money/` (T651d) holds Money's printers in a package of its own (it keeps `dump_new` under the module size; read `money/README.md`).
-`fixture/` is the log builder of the rich test and the notify strip (and of Money's log, `dumpfixture_money.c`, `_pos.c`, `_bank.c`, `_books.c`, `_recon.c`, `_close.c`), `golden/` the goldens and their old half, `tests/` the new tests
-and `tests/dumpkit.c`, the test kit (converts a log into a simulated file, dumps it, compares with a golden).
+`golden/` the goldens and their old half, `tests/` the new tests, `tests/data/` the recorded worlds (above),
+and `tests/dumpkit.c`, the test kit (places a recorded world on a simulated file, dumps it, compares with a golden).
+`src/check_dump_new_main.c` is the program `check_dump_new <directory> <event file name> [<derived lines file>]`: the dump
+with the same families (Money through `dump_money_print`); a line with no old counterpart (a derived selector) goes to
+the optional file instead, the `initial` lines are counted on stderr (`initial lines N, of them initial=1 M`). It was
+`tools/convert/check`'s until 2026-12-15; `tools/dump/golden/full.sh` runs it.
 
 ## Venue's families (T617c)
 

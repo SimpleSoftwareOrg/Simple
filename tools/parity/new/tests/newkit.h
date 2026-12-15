@@ -30,7 +30,5 @@ bool newkit_line_holds(uint32_t step, const char *needle);
 size_t newkit_file_bytes(void);
 size_t newkit_records(uint16_t system, uint16_t kind, newkit_record *records, size_t capacity);
 
-ports_kfs_t newkit_old_files(void);
-core_str_t newkit_old_name(void);
 
 #endif

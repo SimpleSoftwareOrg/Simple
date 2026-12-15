@@ -3,30 +3,26 @@
 
 #include "apps/club/app/club_app.h"
 #include "lib/sim/simfs/simfs.h"
-#include "lib/sim/simrng/simrng.h"
-#include "tools/convert/books/books_convert.h"
-#include "tools/convert/front/front_convert.h"
-#include "tools/convert/money/money_convert.h"
-#include "tools/convert/venue/venue_convert.h"
-#include "tools/dump/new/fixture/dumpfixture.h"
 #include "tools/dump/new/money/dump_money.h"
 #include "tools/dump/new/tests/dumpkit.h"
+#include "tools/dump/new/world_empty.h"
+#include "tools/dump/new/world_money.h"
+#include "tools/dump/new/world_notify.h"
+#include "tools/dump/new/world_rich.h"
+#include "tools/dump/new/world_venue.h"
+#include "tools/dump/new/world_viva_3.h"
+#include "tools/dump/new/world_viva_64.h"
 
 enum {
     FILES = 4,
     DATA_BYTES = 16777216,
     STORAGE_BYTES = DATA_BYTES + 65536,
-    CONVERT_BYTES = 18874368,
-    MOVED_BYTES = 8388608,
     REPLAY_BYTES = 9437184,
     STORE_TEXT = 4194304,
     STORE_LINES = 16384,
-    RNG_SEED = 29,
-    LOG_HEADER_BYTES = 32,
-    LOG_MODE = 0600,
+    FILE_MODE = 0600,
     STORE_LINE_BYTES = 8193,
-    SEED_ROOM_BYTES = 1048576,
-    MAPPINGS = 4
+    READ_BYTES = 8388608
 };
 
 typedef struct line_store {
@@ -37,16 +33,8 @@ typedef struct line_store {
     bool overflow;
 } line_store;
 
-static convert frame;
-static venue_convert venue;
-static front_convert notifications;
-static money_convert money;
 static bool money_printer = true;
-static books_convert books;
-static simfs_t old_fs;
 static simfs_t new_fs;
-static simrng_t rng;
-static convert_mapping mappings[MAPPINGS];
 static dump_new_work work;
 static line_store new_lines;
 static line_store derived_lines;
@@ -55,89 +43,29 @@ static size_t initial_lines;
 static size_t initial_equal;
 static size_t outside_initial;
 static size_t outside_initial_equal;
-static _Alignas(16) unsigned char old_storage[STORAGE_BYTES];
 static _Alignas(16) unsigned char new_storage[STORAGE_BYTES];
-static _Alignas(16) unsigned char convert_memory[CONVERT_BYTES];
-static _Alignas(16) unsigned char moved[MOVED_BYTES];
 static _Alignas(16) unsigned char replay_memory[REPLAY_BYTES];
+static _Alignas(16) unsigned char read_room[READ_BYTES];
 static const char new_name[] = "events";
-static const char old_name[] = "club.dlog";
 static char golden_line[STORE_LINE_BYTES];
-static unsigned char seed_room[SEED_ROOM_BYTES];
 
 static core_str_t name_of(const char *text) {
     return (core_str_t){text, strlen(text)};
 }
 
 bool dumpkit_reset(void) {
-    bool ready = simfs_init(&old_fs, old_storage, sizeof old_storage, FILES, DATA_BYTES);
-    ready = simfs_init(&new_fs, new_storage, sizeof new_storage, FILES, DATA_BYTES) && ready;
-    simrng_seed(&rng, RNG_SEED);
-    venue_convert_reset(&venue);
-    mappings[0] = venue_convert_mapping(&venue);
     dump_families = DUMP_NEW_PHASE3;
-    front_convert_reset(&notifications, FRONT_CONVERT_SYSTEM);
-    mappings[1] = front_convert_mapping(&notifications);
-    money_convert_reset(&money);
-    mappings[2] = money_convert_mapping(&money);
-    books_convert_reset(&books);
-    mappings[3] = books_convert_mapping(&books);
-    return ready;
-}
-
-ports_kfs_t dumpkit_old_files(void) {
-    return simfs_port(&old_fs);
+    return simfs_init(&new_fs, new_storage, sizeof new_storage, FILES, DATA_BYTES);
 }
 
 ports_kfs_t dumpkit_new_files(void) {
     return simfs_port(&new_fs);
 }
 
-bool dumpkit_write_seed(const unsigned char *log, size_t bytes) {
-    size_t kept = fixture_without_notify_head(log, bytes, seed_room, sizeof seed_room);
-    return kept != 0 && dumpkit_write_old_log(seed_room, kept);
-}
 
-bool dumpkit_write_old_log(const void *bytes, size_t count) {
-    ports_kfs_t files = simfs_port(&old_fs);
-    return files.ops->replace(files.ctx, name_of(old_name), bytes, count, LOG_MODE) == PORTS_KFS_OK;
-}
-
-static ports_kfs_err_t move_file(void *context, core_str_t source, core_str_t target) {
-    ports_kfs_t files = simfs_port(context);
-    size_t bytes = 0;
-    ports_kfs_err_t result = files.ops->read_all(files.ctx, source, moved, sizeof moved, &bytes);
-    if (result == PORTS_KFS_OK) result = files.ops->replace(files.ctx, target, moved, bytes, LOG_MODE);
-    if (result == PORTS_KFS_OK) result = files.ops->remove(files.ctx, source);
-    return result;
-}
-
-static convert_config convert_settings(void) {
-    convert_config config;
-    memset(&config, 0, sizeof config);
-    config.application = &club_application;
-    config.old_files = simfs_port(&old_fs);
-    config.old_name = name_of(old_name);
-    config.files = simfs_port(&new_fs);
-    config.name = name_of(new_name);
-    config.mover = (convert_mover){move_file, &new_fs};
-    config.random = simrng_port(&rng);
-    config.mappings = mappings;
-    config.mapping_count = MAPPINGS;
-    config.group_bytes = club_host.group_bytes;
-    config.window_bytes = club_host.window_bytes;
-    config.tables = club_host.tables;
-    config.scratch = club_host.scratch;
-    config.scratch_bytes = club_host.scratch_bytes;
-    config.memory = convert_memory;
-    config.memory_bytes = convert_memory_bytes(&config);
-    return config;
-}
-
-convert_rc dumpkit_convert(convert_report *report) {
-    convert_config config = convert_settings();
-    if (config.memory_bytes == 0 || config.memory_bytes > sizeof convert_memory) return CONVERT_ARG;
-    return convert_run(&frame, &config, report);
+bool dumpkit_place(const unsigned char *raw, size_t bytes) {
+    ports_kfs_t files = simfs_port(&new_fs);
+    return files.ops->replace(files.ctx, name_of(new_name), raw, bytes, FILE_MODE) == PORTS_KFS_OK;
 }
 
 static void clear_store(line_store *store) {
@@ -222,63 +150,31 @@ const evreplay *dumpkit_replay(void) {
     return &work.replay;
 }
 
-static bool convert_fixture(void) {
-    convert_report report;
-    size_t bytes = 0;
-    const void *image = fixture_image(&bytes);
-    return dumpkit_reset() && dumpkit_write_old_log(image, bytes) && dumpkit_convert(&report) == CONVERT_OK;
-}
 
 bool dumpkit_prepare_empty(void) {
-    dump_fixture_start();
-    return convert_fixture();
+    return dumpkit_reset() && dumpkit_place(dump_world_empty, dump_world_empty_len);
 }
 
 bool dumpkit_prepare_venue(void) {
-    dump_fixture_start();
-    fixture_people();
-    fixture_feedback();
-    fixture_shifts();
-    fixture_contracts();
-    fixture_notifications();
-    if (!convert_fixture()) return false;
+    if (!dumpkit_reset() || !dumpkit_place(dump_world_venue, dump_world_venue_len)) return false;
     dump_families = DUMP_NEW_VENUE;
     return true;
 }
 
 bool dumpkit_prepare_notify(void) {
-    dump_fixture_start();
-    fixture_people();
-    fixture_notifications();
-    fixture_notify_states();
-    if (!convert_fixture()) return false;
+    if (!dumpkit_reset() || !dumpkit_place(dump_world_notify, dump_world_notify_len)) return false;
     dump_families = DUMP_NEW_NOTIFY;
     return true;
 }
 
 bool dumpkit_prepare_money(void) {
-    dump_fixture_start();
-    fixture_sales();
-    fixture_ledger();
-    fixture_pos();
-    fixture_bank();
-    fixture_invoices();
-    fixture_books();
-    fixture_recon();
-    fixture_month_end();
-    fixture_money_raises();
-    if (!convert_fixture()) return false;
+    if (!dumpkit_reset() || !dumpkit_place(dump_world_money, dump_world_money_len)) return false;
     dump_families = DUMP_NEW_NOTIFY | DUMP_NEW_MONEY;
     return true;
 }
 
 bool dumpkit_prepare_rich(void) {
-    dump_fixture_start();
-    fixture_calendar();
-    fixture_people();
-    fixture_reservations();
-    fixture_changes();
-    return convert_fixture();
+    return dumpkit_reset() && dumpkit_place(dump_world_rich, dump_world_rich_len);
 }
 
 dump_new_rc dumpkit_dump_new(dump_new_report *report) {
@@ -325,10 +221,24 @@ size_t dumpkit_outside_initial_equal_count(void) {
     return outside_initial_equal;
 }
 
+static const struct {
+    uint32_t nights;
+    const unsigned char *bytes;
+    const size_t *length;
+} viva_worlds[] = {
+    {3, dump_world_viva_3, &dump_world_viva_3_len},
+    {64, dump_world_viva_64, &dump_world_viva_64_len},
+};
+
+static bool place_viva(uint32_t nights) {
+    for (size_t index = 0; index < sizeof viva_worlds / sizeof viva_worlds[0]; index++) {
+        if (viva_worlds[index].nights == nights) return dumpkit_place(viva_worlds[index].bytes, *viva_worlds[index].length);
+    }
+    return false;
+}
+
 bool dumpkit_prepare_viva(uint32_t nights) {
-    dump_fixture_start();
-    fixture_viva_raises(nights);
-    if (!convert_fixture()) return false;
+    if (!dumpkit_reset() || !place_viva(nights)) return false;
     dump_families = DUMP_NEW_NOTIFY | DUMP_NEW_OUTSIDE;
     return true;
 }
@@ -393,8 +303,8 @@ size_t dumpkit_count_prefix(const char *prefix) {
 uint32_t dumpkit_new_checksum(size_t *bytes) {
     ports_kfs_t files = simfs_port(&new_fs);
     *bytes = 0;
-    if (files.ops->read_all(files.ctx, name_of(new_name), moved, sizeof moved, bytes) != PORTS_KFS_OK) return 0;
-    return rawfile_crc32c(moved, *bytes);
+    if (files.ops->read_all(files.ctx, name_of(new_name), read_room, sizeof read_room, bytes) != PORTS_KFS_OK) return 0;
+    return rawfile_crc32c(read_room, *bytes);
 }
 
 bool dumpkit_append_to_new(const void *bytes, size_t count) {

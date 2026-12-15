@@ -3,9 +3,9 @@
 The new side of the parity proof of `plan/wave5/port.md` section 6.1: it runs one case of `tools/parity/case` on the
 club application (`apps/club/app`, through `clubd`'s root configuration) in `lib/sim/hostsim`, with the real host, the
 real drivers and simulated surroundings, and writes the case's transcript in the form `tools/parity/old` writes it. It
-keeps the raw event file it wrote, may start from an old seed log converted by `tools/convert` (frame and Venue
-mapping) or from an event file placed as it is (`parity_new_place`; the case kits place seeds recorded from their
-conversions on 2026-12-15, so they no longer link a converter), and runs on `simfs` or on a real directory. Contract: the T600c row of port.md 11.1, section 6.1, decisions
+keeps the raw event file it wrote, may start from an event file placed as it is (`parity_new_place`; the case kits
+place seeds recorded on 2026-12-15 from the conversions `tools/convert` made of the old seed logs, before the
+converters were deleted), and runs on `simfs` or on a real directory. Contract: the T600c row of port.md 11.1, section 6.1, decisions
 D18, D23 and D39, rulings S2, AR1, AR2, AS1, AW4, AZ1 and AI4. It never links the old code: the two runners are two
 programs.
 
@@ -18,8 +18,6 @@ application makes in phase 3 is the key fetch of `signin.fetch`, answered by `ho
 |---|---|
 | `parity_new_prepare(runner, files, bodies)` | Binds a runner (caller storage, over 80 MB) to the data directory of the host (`files`, any `ports_kfs_t`: `simfs` or a real directory) and to the reader of scripted answer bodies; resets the counts |
 | `parity_new_run(runner, file, transcript)` | Runs a case read by `case_read` and appends its transcript; `PARITY_NEW_OK` or the first failure (below), the transcript then holding the lines written so far |
-| `parity_new_drop_listed(runner, old_files, old_name)` | Writes `seed.dlog` (`parity_new_seed_name()`) into `runner->files`: the old log without the records of the list of ruling BA1, renumbered (below); false when a file could not be read or written |
-| `parity_new_seed(runner, old_files, old_name)` | Converts the old log `old_name` of `old_files` into `events.raw` of `runner->files`, which must hold none, after dropping the old records of the list of ruling BA1 (below); the frame's report stays in `runner->seeder.report`, the count of dropped records in `runner->seeder.filter.dropped` |
 | `parity_new_place(runner, raw)` | Writes `raw` as `events.raw` of `runner->files` (replacing any), the file the next run starts from; false on a missing runner, files or bytes, or a failed write |
 | `parity_new_reply(response, tool_call, arena, text)` | The transcript text of one HTTP answer (below); true when it is an error |
 | `parity_new_crash_place(runner, place)`, `parity_new_crash_watch(runner, service, operation)`, `parity_new_crash_arm(runner, die_at)` | The crash hook (T677a): `place` is the `simfs` behind `files`; `die_at` arms a `DIE` at that step of it (counted from its `simfs_init`) at the start, and a crash it makes is a restart of the host, run on: a crash inside a `ticks` step restarts and then runs the seconds of the step still to come (P751), so a crash at any point of a step leaves the rest of the case its time. The runner counts in `runner->crash` the crashes, the requests sent again byte for byte (`repeats`, every service; `watched_repeats`, the watched operation only, for a service whose reads repeat byte for byte after a restart, as D1's do), the times the watched operation was sent and the step of its first sending (`served`, `served_at`), and the calls still open in the watched service's queue at the stop (`open_calls`) |
@@ -32,8 +30,7 @@ Results: `E_ARG` (a NULL argument, a runner without files, a case without steps)
 `E_BODY` (a scripted answer's body that cannot be read), `E_HOST` (the host ended during a step or did not stop at the
 end), `E_SETTLE` (the host did not come to rest: `hostsim_settle` found it busy for 600 s, Front's declarations were
 not complete 30 ticks after a start, a request was not answered,
-or no client slot was free), `E_FULL` (a request, a reply, the transcript or the scripted answers did not fit), `E_SEED`
-(the converter refused the seed log).
+or no client slot was free), `E_FULL` (a request, a reply, the transcript or the scripted answers did not fit).
 
 ## How a case runs
 
@@ -116,36 +113,28 @@ or no client slot was free), `E_FULL` (a request, a reply, the transcript or the
 - The seconds a step spends coming to rest are not in the case's clock. They make the new side count about two more
   seconds per step than the old side's wall clock shows; only timing can differ by it (accepted differences 4 and 7 of
   6.4), never a text, as long as a case does not place a step within two seconds of a deadline counted in seconds.
-- The seed log is filtered first (ruling BA1): the phase 3 seed begins with an old notify record (kind `0x0B40`) of a
-  system not yet ported, which the Venue mapping rightly refuses. The runner copies the old log to `seed.dlog` in the
-  data directory without the records whose kind is in a fixed list (today `0x0B40` alone), renumbers the records after
-  each dropped one (`seq`, the trailer, and the `corr` of a call run, which is its `club.called`'s `seq`) and converts
-  the copy; `seed.dlog` is removed afterwards, whatever the result. Every other unmapped kind still stops the conversion
-  (`CONVERT_UNMAPPED`). From the first record whose trailer or `seq` is not as the old log's layout says, the rest is
-  copied unchanged, so the converter judges a damaged or torn log exactly as it would the original. `tools/convert` is
-  not changed; phase 4 removes the list when Front's mapping (T635a) merges.
-- The seed log is converted with the frame's own checks and a verification replay before the move; the mover copies the
-  temporary file in 64 KiB pieces with `append_sync` and removes it (`ports_kfs_t` has no rename). The converter's
-  random source is `simrng` with a fixed seed, so a seed converts to the same bytes every time.
+- Until 2026-12-15 the runner also converted an old seed log (`parity_new_seed`, after dropping the records of ruling
+  BA1's list, `parity_new_drop_listed`); both went with `tools/convert`. The case kits' seeds are the event files those
+  conversions wrote, recorded byte for byte (`tools/parity/seeds`, each kit's `data/seed_<seed>.raw`).
 
 ## The program
 
 ```
 parity_new run <case file> <directory> <transcript file>
-parity_new sim <case file> <seed log or -> <transcript file> <event file>
-parity_new outside <services 1-7> <venue file or -> <case file> <seed log or -> <transcript file> <event file> <exchanges file>
-parity_new recorded <credentials file> <case file> <converted event file> <transcript file> <event file> <exchanges file>
+parity_new sim <case file> <start event file or -> <transcript file> <event file>
+parity_new outside <services 1-7> <venue file or -> <case file> <start event file or -> <transcript file> <event file> <exchanges file>
+parity_new recorded <credentials file> <case file> <start event file> <transcript file> <event file> <exchanges file>
 ```
 
-`run` uses a real directory (`lib/io/posix_fs`, as `clubd`): an `events.raw` already there is opened, and when there is
-none but an old log `club.dlog`, the log is converted first; the file stays there. `sim` runs on `simfs` (64 MiB),
-converts the seed log first unless it is `-`, and writes the event file it ends with to `<event file>`. Exit 0, 1 when
+`run` uses a real directory (`lib/io/posix_fs`, as `clubd`): an `events.raw` already there is opened, else a new one
+is made; the file stays there. `sim` runs on `simfs` (64 MiB), starts from a copy of the start event file unless it is
+`-`, and writes the event file it ends with to `<event file>`. Exit 0, 1 when
 a case stopped (the transcript so far is written), 2 for usage or a file that cannot be read or written; messages go
 to standard error. `outside` is `sim` with the outside services of `tools/parity/outside` and writes the exchange
 log to `<exchanges file>`.
 
 `recorded` (CW7, the recorded-answer step of the cutover rehearsal) is `outside` with all three services, started on a
-converted event file instead of a seed log, and with the given credentials file in place of the invented one: its lines
+given event file, and with the given credentials file in place of the invented one: its lines
 other than comments and `ACCESS_*` follow the simulator's own access lines (at most 32 KiB). Its exchanges file holds
 only the step, service, route and status of each exchange (never a request, which carries secrets). It reports the
 driver's `https:` lines and `recorded: answers left N, requests unanswered N, ...` on standard error, and exits 1 when
@@ -161,8 +150,8 @@ The `simfs` data area of the test kits (`tests/newkit.c`, the case kits under `t
 `parity_new_disk_bytes()`: the club application's push mark `P` as `hostsim_push_mark(&clubd_root_config)` computes it from the
 configuration (76,636,504 bytes with Money and Outside; with less free space the host takes no request, host 7.3) plus
 `PARITY_NEW_FILE_ROOM`, 16 MiB for the files of a case: its event file (the largest, `changes_full` on the full seed, 4,129,648
-bytes), one cut side file (at most a group and its head, 4,194,392 bytes) and the converter's temporary and moved copies of the
-seed (2 × 481,240 bytes), 9,286,520 bytes in all. The storage behind it is `PARITY_NEW_KIT_DATA` (128 MiB), the most a kit
+bytes), one cut side file (at most a group and its head, 4,194,392 bytes) and, until 2026-12-15, the converter's temporary and
+moved copies of the seed (2 × 481,240 bytes), 9,286,520 bytes in all; the room is kept, so no case's disk changed. The storage behind it is `PARITY_NEW_KIT_DATA` (128 MiB), the most a kit
 holds; a disk that would pass it is refused at the kit's `simfs_init`. `the_disk_is_the_push_mark_and_the_file_room` pins the rule.
 
 ## Proof
@@ -181,23 +170,15 @@ holds; a disk that would pass it is refused at the kit's `simfs_init`. `the_disk
   key's JWKS served to the key fetch lets its token in and locks the first key out; two key fetches, the start's and
   the trigger's, and none a second later: the paced refusals stay refusals), `an_unread_body_stops_the_case`,
   `an_answer_for_another_service_is_kept`.
-- `new_seed_test`: `starts_from_a_converted_seed` (an old log of two people, converted, then listed and extended),
-  `a_seed_is_converted_once`, `a_damaged_seed_is_refused`, `drops_the_old_notify_record_before_converting` (one at
-  the head, one before a call run), `another_unmapped_kind_still_stops` (`0x0B41`),
-  `a_damaged_record_after_a_notice_still_stops` (`CONVERT_OLD_CORRUPT`).
-- `new_seed_fuzz`: `parity_new_drop_listed` on old logs shaped from fuzz bytes (notify records, people records, calls,
-  damaged records, other unmapped kinds) or on the raw bytes: the old log is never changed; the copy has the same
-  header; a model walk of the sealed records finds every listed record dropped and counted, every other one kept in
-  order with its bytes, sealed under its new `seq` and, at the head of a call run, its new `corr`; from the first record
-  that is not sealed the copy equals the old log byte for byte.
 - `new_golden_test`: `the_first_tools_list_after_complete_equals_the_golden` (the first `tools/list` of a case, with
   no `ticks` step: the seven present families in the golden order, each equal to its golden entry as `jdom` writes
   it, with and without a caller, the two answers byte for byte the same; ruling BN2 removed the `ticks 2` the
   T616b batch had added),
   `initialize_equals_golden` (byte for byte).
 - `new_program_test`: `takes_a_real_directory` (`hostsim` on the real-file port, R5: two runs on one directory, the file
-  kept and opened again, a body read beside the case file), `converts_the_old_log_of_a_directory`,
-  `runs_on_the_simulated_files_and_keeps_the_file`, `a_bad_command_line_is_refused`,
+  kept and opened again, a body read beside the case file),
+  `runs_on_the_simulated_files_and_keeps_the_file` (from no file, then from the file it wrote; a missing start file is a
+  usage error), `a_bad_command_line_is_refused`,
   `recorded_answers_meet_the_given_credentials` (a Viva answer carrying the merchant id is taken; the routes file holds
   no path), `a_recorded_answer_the_driver_refuses_fails` (an answer echoing the API key; the report names no value),
   `recorded_needs_a_readable_credentials_file`.
@@ -205,8 +186,8 @@ holds; a disk that would pass it is refused at the kit's `simfs_init`. `the_disk
 
 ## Layout
 
-`parity_new.h`, `parity_new_program.h`: the interfaces. `src/new_open.c`: start, crash, stop, clock, ticks, rest.
+`parity_new.h`, `parity_new_program.h`: the interfaces. `src/new_open.c`: start, crash, stop, clock, ticks, rest, placing a start file.
 `src/new_fixture.c`: the key fixture's files. `src/new_answers.c`: scripted answers as `hostsim` rules.
 `src/new_request.c`: requests, clients and forms. `src/new_reply.c`: transcript texts. `src/new_run.c`: the steps.
-`src/new_seed.c`: the seed conversion. `src/new_filter.c`: the list of ruling BA1. `src/new_program.c`, `src/new_files.c`, `src/parity_new_main.c`: the program.
-`tests/newkit.*`: the test kit (a runner on `simfs`); `tests/seedlog.*`: old logs written by hand for the seed tests.
+`src/new_program.c`, `src/new_files.c`, `src/parity_new_main.c`: the program.
+`tests/newkit.*`: the test kit (a runner on `simfs`).
