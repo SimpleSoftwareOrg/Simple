@@ -25,6 +25,7 @@ enum {
 
 enum {
     MEDIA_STATUS_OK = 200,
+    MEDIA_STATUS_PART = 206,
     MEDIA_STATUS_BAD_REQUEST = 400,
     MEDIA_STATUS_UNAUTHORIZED = 401,
     MEDIA_STATUS_FORBIDDEN = 403,
@@ -34,8 +35,11 @@ enum {
     MEDIA_STATUS_LENGTH_REQUIRED = 411,
     MEDIA_STATUS_TOO_LARGE = 413,
     MEDIA_STATUS_MEDIA_TYPE = 415,
+    MEDIA_STATUS_PAST_END = 416,
+    MEDIA_STATUS_TOO_MANY = 429,
     MEDIA_STATUS_HEAD_TOO_LARGE = 431,
     MEDIA_STATUS_INTERNAL = 500,
+    MEDIA_STATUS_TRY_AGAIN = 503,
     MEDIA_STATUS_NO_ROOM = 507
 };
 
@@ -48,7 +52,8 @@ typedef enum media_route {
     MEDIA_ROUTE_OPEN = 3,
     MEDIA_ROUTE_PART = 4,
     MEDIA_ROUTE_DONE = 5,
-    MEDIA_ROUTE_ITEM = 6
+    MEDIA_ROUTE_ITEM = 6,
+    MEDIA_ROUTE_EXPORT = 7
 } media_route;
 
 typedef enum media_method { MEDIA_METHOD_OTHER = 0, MEDIA_METHOD_GET = 1, MEDIA_METHOD_POST = 2, MEDIA_METHOD_PUT = 3 } media_method;
@@ -59,7 +64,8 @@ typedef enum media_type {
     MEDIA_TYPE_PNG = 2,
     MEDIA_TYPE_WEBP = 3,
     MEDIA_TYPE_MP4 = 4,
-    MEDIA_TYPE_WEBM = 5
+    MEDIA_TYPE_WEBM = 5,
+    MEDIA_TYPE_MARKDOWN = 6
 } media_type;
 
 typedef enum media_head_rc { MEDIA_HEAD_NEED_MORE = 0, MEDIA_HEAD_ADMITTED = 1, MEDIA_HEAD_REFUSED = 2 } media_head_rc;
@@ -81,6 +87,22 @@ typedef enum media_answer_kind {
     MEDIA_ANSWER_MEDIA = 3,
     MEDIA_ANSWER_ERROR = 4
 } media_answer_kind;
+
+typedef enum media_range_form { MEDIA_RANGE_NONE = 0, MEDIA_RANGE_FROM = 1, MEDIA_RANGE_LAST = 2 } media_range_form;
+
+typedef struct media_range {
+    media_range_form form;
+    uint64_t first;
+    uint64_t last;
+} media_range;
+
+typedef enum media_reach { MEDIA_REACH_WHOLE = 0, MEDIA_REACH_PART = 1, MEDIA_REACH_PAST = 2 } media_reach;
+
+typedef struct media_span {
+    media_reach reach;
+    uint64_t first;
+    uint64_t bytes;
+} media_span;
 
 typedef struct media_path {
     media_route route;
@@ -113,6 +135,7 @@ typedef struct media_request {
     uint16_t email_len;
     size_t head_bytes;
     size_t body_bytes;
+    media_range range;
     char email[EDGETOKEN_EMAIL_BYTES];
 } media_request;
 
@@ -173,12 +196,18 @@ typedef struct media_answer {
     media_method allow;
     uint16_t status;
     bool closing;
+    uint32_t number;
     uint64_t body_bytes;
+    uint64_t first;
+    uint64_t total;
 } media_answer;
 
 media_route media_path_parse(const unsigned char *bytes, size_t len, media_path *path);
 
 media_head_rc media_head_check(const media_site *site, media_head *head, media_work *work, media_request *request);
+
+media_range media_range_parse(const unsigned char *bytes, size_t len);
+media_span media_range_apply(media_range range, uint64_t total);
 
 media_type media_sniff(const unsigned char *bytes, size_t len);
 bool media_type_is_image(media_type type);

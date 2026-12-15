@@ -207,6 +207,24 @@ static void t_a_sent_keeps_its_ranges(ctest_t *test) {
     CHECK_EQ_I64(test, verdict(&upload_sent_entry, 32), EVCAT_OUT_OF_RANGE);
 }
 
+static void t_a_revoked_has_exactly_its_length(ctest_t *test) {
+    upload_revoked fixed = {.starts = 4, .conn = 77};
+    uint32_t len = 16;
+    place(&fixed, sizeof fixed);
+    CHECK_EQ_I64(test, verdict(&upload_revoked_entry, len), EVCAT_VALID);
+    CHECK(test, verdict(&upload_revoked_entry, len - 1) != EVCAT_VALID);
+    CHECK(test, verdict(&upload_revoked_entry, len + 1) != EVCAT_VALID);
+}
+
+static void t_a_sweep_has_exactly_its_length(ctest_t *test) {
+    upload_sweep fixed = {.starts = 4};
+    uint32_t len = 8;
+    place(&fixed, sizeof fixed);
+    CHECK_EQ_I64(test, verdict(&upload_sweep_entry, len), EVCAT_VALID);
+    CHECK(test, verdict(&upload_sweep_entry, len - 1) != EVCAT_VALID);
+    CHECK(test, verdict(&upload_sweep_entry, len + 1) != EVCAT_VALID);
+}
+
 static void t_the_longest_tails_fit(ctest_t *test) {
     upload_asked asked = {.starts = 4, .conn = 77, .email_bytes = UPLOAD_EMAIL_MAX, .route = UPLOAD_ASK_EXPORT};
     upload_serve serve = {.starts = 4, .conn = 77, .media = 1, .type = UPLOAD_TYPE_MARKDOWN, .store = UPLOAD_STORE_EXPORTS, .parts = HASHES};
@@ -229,4 +247,6 @@ CTEST_SUITE("upload_payload",
             {"a_serve_keeps_its_ranges", t_a_serve_keeps_its_ranges},
             {"a_sent_has_exactly_its_length", t_a_sent_has_exactly_its_length},
             {"a_sent_keeps_its_ranges", t_a_sent_keeps_its_ranges},
+            {"a_revoked_has_exactly_its_length", t_a_revoked_has_exactly_its_length},
+            {"a_sweep_has_exactly_its_length", t_a_sweep_has_exactly_its_length},
             {"the_longest_tails_fit", t_the_longest_tails_fit})

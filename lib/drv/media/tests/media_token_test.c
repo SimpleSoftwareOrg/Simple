@@ -116,8 +116,6 @@ static void t_a_get_takes_same_origin_or_a_typed_address(ctest_t *test) {
 }
 
 static void t_a_get_refuses_any_other_fetch_site(ctest_t *test) {
-    CHECK_EQ_U64(test, with_origin(NULL, NULL), 403);
-    CHECK_EQ_U64(test, with_origin(mediakit_origin, NULL), 403);
     CHECK_EQ_U64(test, with_origin(NULL, "cross-site"), 403);
     CHECK_EQ_U64(test, with_origin(mediakit_origin, "cross-site"), 403);
     CHECK_EQ_U64(test, with_origin(NULL, "same-site"), 403);
@@ -126,6 +124,44 @@ static void t_a_get_refuses_any_other_fetch_site(ctest_t *test) {
     CHECK_EQ_U64(test, with_origin(NULL, "none "), 200);
     CHECK_EQ_U64(test, with_origin(NULL, "nonesuch"), 403);
     CHECK_EQ_U64(test, with_origin(NULL, ""), 403);
+}
+
+static uint16_t reading(const char *target, const char *origin, const char *fetch_site) {
+    mediakit_head spec = mediakit_get(target);
+    spec.origin = origin;
+    spec.fetch_site = fetch_site;
+    return mediakit_status(&spec);
+}
+
+static void t_a_media_file_is_read_without_a_fetch_site(ctest_t *test) {
+    CHECK_EQ_U64(test, reading("/media/5", NULL, NULL), 200);
+    CHECK_EQ_U64(test, reading("/media/5", mediakit_origin, NULL), 200);
+    CHECK_EQ_U64(test, reading("/media/5", NULL, "same-origin"), 200);
+    CHECK_EQ_U64(test, reading("/media/5", NULL, "none"), 200);
+    CHECK_EQ_U64(test, reading("/media/5", NULL, "same-site"), 403);
+    CHECK_EQ_U64(test, reading("/media/5", NULL, "cross-site"), 403);
+    CHECK_EQ_U64(test, reading("/media/5", NULL, ""), 403);
+    CHECK_EQ_U64(test, reading("/media/5", "https://evil.example.org", NULL), 403);
+}
+
+static void t_only_a_media_file_may_leave_the_fetch_site_out(ctest_t *test) {
+    const char *const targets[] = {"/media", "/media/app.js", "/media/export/5", "/media/open", "/media/5/1", "/media/0", "/media/x"};
+    for (size_t index = 0; index < sizeof targets / sizeof targets[0]; index++) {
+        CHECK_EQ_U64(test, reading(targets[index], NULL, NULL), 403);
+    }
+}
+
+static void t_a_media_file_without_a_fetch_site_needs_its_token(ctest_t *test) {
+    mediakit_head spec = mediakit_get("/media/5");
+    spec.origin = NULL;
+    spec.fetch_site = NULL;
+    spec.token = NULL;
+    CHECK_EQ_U64(test, mediakit_status(&spec), 401);
+    spec.token = mediakit_service_token;
+    CHECK_EQ_U64(test, mediakit_status(&spec), 403);
+    spec.token = mediakit_email_token;
+    spec.method = "HEAD";
+    CHECK_EQ_U64(test, mediakit_status(&spec), 403);
 }
 
 static void t_a_get_refuses_a_repeated_fetch_site(ctest_t *test) {
@@ -239,6 +275,9 @@ CTEST_SUITE("media_token",
             {"missing_or_stale_keys_are_401", t_missing_or_stale_keys_are_401},
             {"a_get_takes_same_origin_or_a_typed_address", t_a_get_takes_same_origin_or_a_typed_address},
             {"a_get_refuses_any_other_fetch_site", t_a_get_refuses_any_other_fetch_site},
+            {"a_media_file_is_read_without_a_fetch_site", t_a_media_file_is_read_without_a_fetch_site},
+            {"only_a_media_file_may_leave_the_fetch_site_out", t_only_a_media_file_may_leave_the_fetch_site_out},
+            {"a_media_file_without_a_fetch_site_needs_its_token", t_a_media_file_without_a_fetch_site_needs_its_token},
             {"a_get_refuses_a_repeated_fetch_site", t_a_get_refuses_a_repeated_fetch_site},
             {"a_get_origin_when_present_must_equal_the_configured_one", t_a_get_origin_when_present_must_equal_the_configured_one},
             {"every_get_route_follows_the_get_rule", t_every_get_route_follows_the_get_rule},

@@ -94,6 +94,15 @@ static const ev_field upload_sent_fields[] = {
     {.name = "reserved", .scalar = EV_U8, .role = EV_RESERVED, .offset = offsetof(upload_sent, reserved), .count = UPLOAD_SENT_RESERVED},
 };
 
+static const ev_field upload_revoked_fields[] = {
+    {.name = "starts", .scalar = EV_U64, .offset = offsetof(upload_revoked, starts), .count = 1},
+    {.name = "conn", .scalar = EV_U64, .offset = offsetof(upload_revoked, conn), .count = 1},
+};
+
+static const ev_field upload_sweep_fields[] = {
+    {.name = "starts", .scalar = EV_U64, .offset = offsetof(upload_sweep, starts), .count = 1},
+};
+
 const ev_entry upload_asked_entry = {
     .name = "upload.asked", .border = EV_EXTERNAL, .use = EV_CONSUMED, .fixed_bytes = sizeof(upload_asked),
     .fields = upload_asked_fields, .field_count = sizeof upload_asked_fields / sizeof upload_asked_fields[0],
@@ -125,6 +134,14 @@ const ev_entry upload_sent_entry = {
     .name = "upload.sent", .border = EV_EXTERNAL, .use = EV_CONSUMED, .fixed_bytes = sizeof(upload_sent),
     .fields = upload_sent_fields, .field_count = sizeof upload_sent_fields / sizeof upload_sent_fields[0]};
 
+const ev_entry upload_revoked_entry = {
+    .name = "upload.revoked", .border = EV_EXTERNAL, .use = EV_CONSUMED, .fixed_bytes = sizeof(upload_revoked),
+    .fields = upload_revoked_fields, .field_count = sizeof upload_revoked_fields / sizeof upload_revoked_fields[0]};
+
+const ev_entry upload_sweep_entry = {
+    .name = "upload.sweep", .border = EV_EXTERNAL, .use = EV_CONSUMED, .fixed_bytes = sizeof(upload_sweep),
+    .fields = upload_sweep_fields, .field_count = sizeof upload_sweep_fields / sizeof upload_sweep_fields[0]};
+
 static const ev_entry *const upload_entries[] = {
     &upload_asked_entry,
     &upload_part_put_entry,
@@ -132,6 +149,8 @@ static const ev_entry *const upload_entries[] = {
     &upload_answer_entry,
     &upload_serve_entry,
     &upload_sent_entry,
+    &upload_revoked_entry,
+    &upload_sweep_entry,
 };
 
 const ev_catalog upload_library = {

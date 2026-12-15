@@ -25,7 +25,8 @@ static const media_rule RULES[] = {
     [MEDIA_ROUTE_NONE] = {MEDIA_METHOD_OTHER, 0, false},       [MEDIA_ROUTE_PAGE] = {MEDIA_METHOD_GET, 0, false},
     [MEDIA_ROUTE_SCRIPT] = {MEDIA_METHOD_GET, 0, false},       [MEDIA_ROUTE_OPEN] = {MEDIA_METHOD_POST, MEDIA_JSON_BYTES_MAX, true},
     [MEDIA_ROUTE_PART] = {MEDIA_METHOD_PUT, MEDIA_PART_BYTES_MAX, false},
-    [MEDIA_ROUTE_DONE] = {MEDIA_METHOD_POST, MEDIA_JSON_BYTES_MAX, true}, [MEDIA_ROUTE_ITEM] = {MEDIA_METHOD_GET, 0, false}};
+    [MEDIA_ROUTE_DONE] = {MEDIA_METHOD_POST, MEDIA_JSON_BYTES_MAX, true}, [MEDIA_ROUTE_ITEM] = {MEDIA_METHOD_GET, 0, false},
+    [MEDIA_ROUTE_EXPORT] = {MEDIA_METHOD_GET, 0, false}};
 
 static const char TERMINATOR[] = "\r\n\r\n";
 static const char SAME_ORIGIN[] = "same-origin";
@@ -65,16 +66,23 @@ static bool fields_single(const media_fields *fields, bool reading) {
     if (fields->field[MEDIA_FIELD_TRANSFER].count != 0 || fields->field[MEDIA_FIELD_EXPECT].count != 0) return false;
     for (uint32_t index = 0; index < MEDIA_FIELD_COUNT; index++) {
         if (reading && index == MEDIA_FIELD_FETCH_SITE) continue;
+        if (index == MEDIA_FIELD_RANGE || index == MEDIA_FIELD_IF_RANGE) continue;
         if (fields->field[index].count > 1) return false;
     }
     return true;
 }
 
+static bool asks_for_media(const media_check *check) {
+    media_path path;
+    return media_path_parse(check->fields.target.bytes, check->fields.target.len, &path) == MEDIA_ROUTE_ITEM;
+}
+
 static bool reading_origin_ok(const media_check *check) {
     const media_field *origin = &check->fields.field[MEDIA_FIELD_ORIGIN];
     const media_field *fetch_site = &check->fields.field[MEDIA_FIELD_FETCH_SITE];
-    if (fetch_site->count != 1) return false;
+    if (fetch_site->count > 1) return false;
     if (origin->count != 0 && !media_bytes_equal(origin->value, check->site->origin)) return false;
+    if (fetch_site->count == 0) return asks_for_media(check);
     if (media_bytes_equal(fetch_site->value, core_str_from_cstr(SAME_ORIGIN))) return true;
     return media_bytes_equal(fetch_site->value, core_str_from_cstr(TYPED_ADDRESS));
 }
@@ -132,6 +140,13 @@ static uint16_t body_status(media_check *check, const media_rule *rule) {
     return 0;
 }
 
+static media_range range_asked(const media_check *check) {
+    const media_field *range = &check->fields.field[MEDIA_FIELD_RANGE];
+    if (check->request->path.route != MEDIA_ROUTE_ITEM || range->count != 1) return (media_range){.form = MEDIA_RANGE_NONE};
+    if (check->fields.field[MEDIA_FIELD_IF_RANGE].count != 0) return (media_range){.form = MEDIA_RANGE_NONE};
+    return media_range_parse(range->value.bytes, range->value.len);
+}
+
 static uint16_t route_status(media_check *check) {
     media_request *request = check->request;
     media_route route = media_path_parse(check->fields.target.bytes, check->fields.target.len, &request->path);
@@ -139,6 +154,7 @@ static uint16_t route_status(media_check *check) {
     if (route == MEDIA_ROUTE_NONE) return MEDIA_STATUS_NOT_FOUND;
     request->allow = RULES[route].method;
     if (request->method != request->allow) return MEDIA_STATUS_METHOD;
+    request->range = range_asked(check);
     return body_status(check, &RULES[route]);
 }
 

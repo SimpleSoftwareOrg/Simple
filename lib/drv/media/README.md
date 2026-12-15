@@ -46,6 +46,7 @@ for everything else; on `NONE` the path is all zero.
 | `/media/<upload>/<part>` | `PART` 4 | upload | part |
 | `/media/<upload>/done` | `DONE` 5 | upload | 0 |
 | `/media/<media>` | `ITEM` 6 | media | 0 |
+| `/media/export/<export>` | `EXPORT` 7 | export | 0 |
 
 A number is 1 to 10 decimal digits without a leading zero, value 1..4,294,967,295; a part is 0..63 (`0` itself is
 the one number with a leading zero). There is no decoding: `%`, `.` segments, `//`, a query, a fragment, a trailing
@@ -68,7 +69,7 @@ Then the first row that holds decides; a refusal writes only `status` (and `allo
 | 0 | `site`, `head`, `head->bytes` or `work` NULL, an empty origin, or a token configuration `edgetoken_config_ok` refuses (a NULL `request` is `REFUSED` with nothing written) | 500 |
 | 1 | request line `token SP target SP HTTP/1.1 CRLF` (single spaces, target bytes 0x21..0x7E); header lines `token ":" OWS value OWS CRLF`, value bytes HTAB, 0x20..0x7E or above 0x7F; every line ends in CRLF (a bare CR or LF, NUL, a control byte, obsolete folding, a blank before the colon all fail) | 400 |
 | 2 | any `Transfer-Encoding` or `Expect` line, or a second `Content-Length`, `Content-Type`, `Origin` or `Cf-Access-Jwt-Assertion` line, or a second `Sec-Fetch-Site` line on a method other than GET (names in any case) | 400 |
-| 3 | GET: `Sec-Fetch-Site` missing, repeated, or neither `same-origin` nor `none` (`none` is an address typed or a bookmark); `Origin`, when present, not byte-equal to `site->origin`. Every other method (POST, PUT and the rest): `Origin` missing or not byte-equal to `site->origin`, or `Sec-Fetch-Site` missing or not exactly `same-origin` | 403 |
+| 3 | GET: `Sec-Fetch-Site` missing (except for `/media/<media>`, see below), repeated, or neither `same-origin` nor `none` (`none` is an address typed or a bookmark); `Origin`, when present, not byte-equal to `site->origin`. Every other method (POST, PUT and the rest): `Origin` missing or not byte-equal to `site->origin`, or `Sec-Fetch-Site` missing or not exactly `same-origin` | 403 |
 | 4 | `Cf-Access-Jwt-Assertion` missing; `edgetoken_run` (enforce, always: no log mode) not `EDGETOKEN_OK` (forged, stale, unknown keys, unsynchronised clock: `now_utc` 0 or below) | 401 |
 | 5 | the token passes but names no email (a service token) | 403 |
 | 6 | the target is not one of the paths above | 404 |
@@ -78,7 +79,19 @@ Then the first row that holds decides; a refusal writes only `status` (and `allo
 | 10 | `Content-Length` not plain digits, with a leading zero, or 0 | 400 |
 | 11 | `Content-Length` above 512 (POST) or 1,048,576 (PUT) | 413 |
 | 12 | POST without `Content-Type: application/json` (case-insensitive, no parameters) | 415 |
-| | otherwise `MEDIA_HEAD_ADMITTED`, status 200, with route, numbers, method, `head_bytes`, `body_bytes` and the verified email (`email`, `email_len`, NUL-terminated) | |
+| | otherwise `MEDIA_HEAD_ADMITTED`, status 200, with route, numbers, method, `range`, `head_bytes`, `body_bytes` and the verified email (`email`, `email_len`, NUL-terminated) | |
+
+A GET of a media file may come without `Sec-Fetch-Site`: older iPhones do not send it, and it is not certain that
+Safari's video player does. A GET changes nothing, still needs a valid token and the module's decision, and every answer
+carries `Cross-Origin-Resource-Policy: same-origin`, so another site cannot use it. A header that is there and says
+`same-site` or `cross-site` is refused. The page, the script, exports, POST and PUT always need the header.
+
+## Byte ranges
+
+`request.range` is read for `/media/<media>` only. `media_range_parse` takes one range of the unit `bytes`
+(`bytes=2-9`, `bytes=2-`, `bytes=-7`); anything else (malformed, several ranges, another unit), a repeated `Range` and
+any `If-Range` (no answer carries a validator) is no range, so the whole file is sent. `media_range_apply(range, total)`
+gives `WHOLE`, `PART` with `first` and `bytes` (cut at the end of the file) or `PAST`, which is answered 416.
 
 A PUT's `Content-Type` is not read: the sniffed type decides. The status is chosen from these fixed numbers only and
 no request byte is ever copied into an answer. Ordering choice: everything structural and the origin come before the
@@ -160,12 +173,13 @@ no-referrer` and `Connection: keep-alive` or `close`. The body is the caller's.
 | `PAGE` | 200 | `text/html; charset=utf-8`, CSP `default-src 'self'; script-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'` |
 | `SCRIPT` | 200 | `text/javascript; charset=utf-8`, CSP `default-src 'none'; frame-ancestors 'none'` |
 | `JSON` | 200 | `application/json`, CSP `default-src 'none'; frame-ancestors 'none'` |
-| `MEDIA` | 200 | `Content-Type` from the type code only, CSP `default-src 'none'; sandbox`, `Content-Disposition: inline` for images, `attachment` for videos |
-| `ERROR` | 400, 401, 403, 404, 405, 409, 411, 413, 415, 431, 500, 507 | CSP `default-src 'none'; frame-ancestors 'none'`, no body; 405 adds `Allow` with the one allowed method |
+| `MEDIA` | 200, 206 | `Content-Type` from the type code only, CSP `default-src 'none'; sandbox`, always `Content-Disposition: attachment` with a file name made of the number and the type (`media-123.jpg`, `export-123.md`), `Accept-Ranges: bytes` (an export: `none`); 206 adds `Content-Range: bytes <first>-<last>/<total>` |
+| `ERROR` | 400, 401, 403, 404, 405, 409, 411, 413, 415, 416, 429, 431, 500, 503, 507 | CSP `default-src 'none'; frame-ancestors 'none'`, no body; 405 adds `Allow` with the one allowed method, 416 `Content-Range: bytes */<total>`, 503 `Retry-After: 2`, 429 `Retry-After: 60` |
 
 Refused: an unknown kind, type, method or status; a status other than 200 for a non-error or 200 for an error; an
-error with a body; `allow` set without 405 or 405 without `allow`; a media answer without a known type or a type on
-any other kind.
+error with a body; `allow` set without 405 or 405 without `allow`; a media answer without a known type or a
+number, a type or a number on any other kind, a 206 that does
+not lie within `total`, is empty or is an export's, a 416 without `total`, and `first` or `total` on any other status.
 
 ## For the next task (the listener)
 
@@ -194,22 +208,24 @@ POST and PUT change state and keep the strict rule: `Origin` equal to `site->ori
 
 | File | Proves |
 |---|---|
-| `tests/media_path_test.c` | the six shapes; numbers 1 and 4,294,967,295 found, 0 and 4,294,967,296 not; parts 0..63 and not 64; leading zeros, signs, escapes, dots, `//`, queries, fragments, trailing slashes, other words and depths not found |
+| `tests/media_path_test.c` | the seven shapes; numbers 1 and 4,294,967,295 found, 0 and 4,294,967,296 not; parts 0..63 and not 64; leading zeros, signs, escapes, dots, `//`, queries, fragments, trailing slashes, other words and depths not found |
 | `tests/media_head_test.c` | grammar: admitted heads, `NEED_MORE` for every prefix, 8,192 admitted and 8,193 refused 431, 8,191 bytes without an end wait and 8,192 are 431, the head ends at the first blank line, every broken request and header line |
 | `tests/media_rules_test.c` | each route and its method, 405 with `allow`, 404, the JSON and part lengths at 1, the cap and one past, 0, missing, non-digits; the JSON type; GET with a length; `Transfer-Encoding`, `Expect`; repeated fields; the fixed order of the checks |
-| `tests/media_token_test.c` | the verified email; a service token 403; missing, empty, changed tokens 401; `exp` + 59 / + 60 and `nbf` - 60 / - 61; unknown clock; missing and stale keys; GET with `same-origin` or `none` and with or without `Origin`, GET refusing other, missing and repeated fetch-site values and a wrong `Origin` on every GET route, POST and PUT keeping the strict rule, other methods strict; the head and the result wiped; bytes waiting untouched; bad arguments 500 |
+| `tests/media_token_test.c` | the verified email; a service token 403; missing, empty, changed tokens 401; `exp` + 59 / + 60 and `nbf` - 60 / - 61; unknown clock; missing and stale keys; GET with `same-origin` or `none` and with or without `Origin`, GET refusing other, missing and repeated fetch-site values, a media file alone read without the header (but never without the token) and a wrong `Origin` on every GET route, POST and PUT keeping the strict rule, other methods strict; the head and the result wiped; bytes waiting untouched; bad arguments 500 |
+| `tests/media_range_test.c` | a range at the start, in the middle, at the end, past the end, malformed, several, longer than 64 bits; only a media file's request carries one; a repeated or conditional range left out |
 | `tests/media_sniff_test.c` | each signature, at its exact length and one byte short, one changed byte, the free bytes of WebP and MP4, HTML and SVG unknown, images vs videos |
 | `tests/media_store_test.c` | init limits (`part_bytes` 1, 1,048,576 and 1,048,577), missing port entries, a store not started, staging names and mode, rewrite, part sizes at the cap and one past, upload and part bounds, the reserve at the byte, a full or failing disk |
 | `tests/media_done_test.c` | hashes and counts; the sniffed type; two full 1 MiB parts; 64 parts and not 65; missing or misfit parts write nothing; parts past the count; the same content again writes nothing; a damaged final is replaced; no room for a final keeps the staging; failing writes and removals; the read rule case by case, a file above the window |
 | `tests/media_sweep_test.c` | removal without an open set, open uploads kept, foreign `part-` names removed, listing pages, refusals and a failing disk |
 | `tests/media_space_test.c` | the cap at the byte with stored files and open uploads, the floor at the byte with two copies, 16 open uploads and not 17, no part without an admission or past it, the same content counted once, a new count at init, drop (again, failing), clear over two listing pages with a foreign name kept, orphans counted and kept |
 | `tests/media_crash_test.c` | `SIMFS_FAULT_DIE` at every step of `done` (12 steps: two `replace`, two `remove`), of a part write (a new and an existing name) of a sweep (3 removals), a drop and a clear: after reopening no final is unsound, staging parts are whole (old or new) or gone, and `done` or the sweep run again finish the work |
-| `tests/media_answer_test.c` | every head byte for byte, every error line, `Allow` for each method, every refusal, a buffer one byte short |
+| `tests/media_answer_test.c` | every head byte for byte, every error line, `Allow` for each method, `Content-Range` and `Retry-After`, every refusal, a buffer one byte short |
 
 Fuzz targets (each run once on `toolchains//:linux_fuzz` as the `c_fuzz` test, `-seed=1 -runs=200000`):
 
 | Target | Checks |
 |---|---|
+| `media_range_fuzz` | any bytes and any length: no range is the whole, a part is not empty and lies within the file, past is past |
 | `media_path_fuzz` | any bytes: a found path renders back to exactly the input; a refused one is all zero |
 | `media_head_fuzz` | raw head bytes, alone or with a request line, header lines or a target put into a valid head: `NEED_MORE` exactly when no blank line ends within the first 8,192 bytes of a shorter input (bytes untouched); otherwise a known status, an admitted request consistent with its route, method, lengths and the fixture's email, the head (or all bytes on 431) zeroed and nothing after it changed, scratch and result zero |
 | `media_sniff_fuzz` | any bytes against an independent model of the five signatures |
@@ -217,4 +233,4 @@ Fuzz targets (each run once on `toolchains//:linux_fuzz` as the `c_fuzz` test, `
 
 A run repeats only from the locally built binary with address randomisation off:
 `setarch -R buck-out/.../media_store_fuzz__bin -seed=1 -runs=200000 -reload=0 -artifact_prefix=<scratch>/` (the same
-for `media_path_fuzz__bin`, `media_head_fuzz__bin`, `media_sniff_fuzz__bin`).
+for `media_range_fuzz__bin`, `media_path_fuzz__bin`, `media_head_fuzz__bin`, `media_sniff_fuzz__bin`).
