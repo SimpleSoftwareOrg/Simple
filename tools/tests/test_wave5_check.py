@@ -2,6 +2,7 @@
 repository exactly the findings of repository_findings.txt."""
 
 import collections
+import concurrent.futures
 import os
 import re
 import subprocess
@@ -39,6 +40,11 @@ def run_script(directory, *arguments, environment=None):
     return result.returncode, result.stdout + result.stderr
 
 
+def failing_run(edits):
+    with tree(edits, committed=True) as built:
+        return run_script(built.root, "base", environment=NO_GATE)
+
+
 def without_line(finding):
     """`<finding> <where>: <detail>` with the line number dropped from <where>, so that an edit above a finding
     does not change it."""
@@ -68,9 +74,10 @@ class Wave5Check(unittest.TestCase):
             self.assertIn("0 of 0 allow entries in use; 0 findings", output)
 
     def test_every_failing_fixture_makes_the_script_exit_non_zero(self):
-        for position, (finding, edits) in enumerate(FAILING):
-            with self.subTest(case=position, finding=finding), tree(edits, committed=True) as built:
-                code, output = run_script(built.root, "base", environment=NO_GATE)
+        with concurrent.futures.ThreadPoolExecutor(os.cpu_count()) as pool:
+            results = list(pool.map(failing_run, [edits for _, edits in FAILING]))
+        for position, ((finding, _), (code, output)) in enumerate(zip(FAILING, results, strict=True)):
+            with self.subTest(case=position, finding=finding):
                 self.assertNotEqual(code, 0, output)
                 self.assertIn("checks failed against base", output)
                 if finding != "error":
@@ -109,8 +116,7 @@ class Wave5Check(unittest.TestCase):
         self.assertNotIn("error:", output)
         self.assertNotIn("Traceback", output)
         self.assertNotRegex(output, r"exited [^1]")
-        self.assertIn("lib/rt/ev, lib/rt/elog, lib/rt/dlog, lib/rt/mbox, lib/rt/rx, lib/rt/rxindex, lib/rt/rxwire, "
-                      "lib/rt/sel not checked", output)
+        self.assertIn("; 0 legacy packages under no legacy root not checked; ", output)
         message = ("the findings on this repository differ from tools/tests/repository_findings.txt.\nMissing: "
                    f"{sorted((known - actual).elements())}\nNew: {sorted((actual - known).elements())}\nThe whole "
                    "current list:\n" + "\n".join(sorted(actual.elements())))
