@@ -101,6 +101,40 @@ static void t_missing_lists_the_products_without_a_recipe(ctest_t *test) {
                                 "Every product sold has a recipe.\n"));
 }
 
+static void beer_sales(void) {
+    static const mix_sold_product sold[] = {{BENCH_BEER, 30000, 9000}, {BENCH_ENTRY, 5000, 5000}};
+    bench_item(BENCH_BEER, BENCH_GROUP_DRINKS, "Beer 0.33");
+    bench_article(BENCH_BEER, 24000);
+    bench_night(BENCH_NIGHT, 2, sold);
+}
+
+static void t_a_product_its_own_article_restocks_drains_itself(ctest_t *test) {
+    CHECK(test, bench_reset());
+    beer_sales();
+    CHECK(test, bench_menu());
+    CHECK(test, bench_answer_is(RECIPES_TOOL_DRAIN, "{\"date\":\"2026-12-05\"}",
+                                "Stock drained on the night of 2026-12-05:\n"
+                                "Not in a Stock: category\n"
+                                "- 119 | Beer 0.33: 30 pieces, 1 pack of 24 pieces and 6 pieces\n"
+                                "Total Not in a Stock: category: 30 pieces\n"
+                                "1 product was sold without a recipe and drained nothing here; see list_missing_recipes.\n"));
+}
+
+static void t_missing_lists_what_has_neither_a_recipe_nor_an_article(ctest_t *test) {
+    CHECK(test, bench_reset());
+    beer_sales();
+    CHECK(test, bench_menu());
+    CHECK(test, bench_answer_is(RECIPES_TOOL_MISSING, "{\"date\":\"2026-12-05\"}",
+                                "Sold without a recipe on the night of 2026-12-05:\n- 118 | Entry 10 | Door: 5 sold\n"
+                                "Left out: products a supplier article restocks by the piece; one sold is one drained, see get_stock_drain.\n"));
+    bench_recipe(BENCH_ENTRY, 0, NULL);
+    CHECK(test, bench_preset());
+    CHECK(test, bench_answer_is(RECIPES_TOOL_MISSING, "{\"date\":\"2026-12-05\"}",
+                                "Sold without a recipe on the night of 2026-12-05:\n"
+                                "Every product sold has a recipe or a supplier article of its own.\n"
+                                "Left out: products a supplier article restocks by the piece; one sold is one drained, see get_stock_drain.\n"));
+}
+
 static void t_the_nights_are_checked(ctest_t *test) {
     CHECK(test, with_sales());
     CHECK(test, bench_refused_is(RECIPES_TOOL_DRAIN, "{}", "date, or from and to, is required\n"));
@@ -156,4 +190,6 @@ CTEST_SUITE("recipes_ask_sold", {"drain_shows_one_night_per_stock_category", t_d
             {"the_nights_are_checked", t_the_nights_are_checked},
             {"a_range_of_400_nights_is_taken", t_a_range_of_400_nights_is_taken},
             {"nights_older_than_the_ring_are_refused", t_nights_older_than_the_ring_are_refused},
-            {"too_many_stock_items_fail", t_too_many_stock_items_fail})
+            {"too_many_stock_items_fail", t_too_many_stock_items_fail},
+            {"a_product_its_own_article_restocks_drains_itself", t_a_product_its_own_article_restocks_drains_itself},
+            {"missing_lists_what_has_neither_a_recipe_nor_an_article", t_missing_lists_what_has_neither_a_recipe_nor_an_article})

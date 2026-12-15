@@ -20,6 +20,9 @@ supplier.
 | `get_contribution` | per night: net income (gross ÷ 1.20, D9), staff pay, restock cost (net) and what remains, also per visitor (the night's entries); the span's totals |
 | `get_restock_order` | per article of the supplier: the drained amount over the span in whole packs rounded up, and the cost at its latest net pack price |
 
+A product without a recipe that an article in pieces names drains itself (F526), so it is a stock item here like any other: 30 bottles
+sold of a case of 24 cost 30/24 of the case, and the order asks for 2 cases.
+
 A stock item is named by the first supplier article that restocks it ("stock 201 | House gin 0.7"). A stock item no
 supplier article restocks shows its id and a hint to add one with `set_article` (its name and price come from that
 article). One without an article, without a price or whose cost would overflow is listed as not costed and counted. A night `supply.nights` does

@@ -13,6 +13,7 @@ c_library(
         "//systems/trade/foreign:foreign",
         "//systems/trade/recipes/catalog:catalog",
         "//systems/trade/recipes/trade_drain:trade_drain",
+        "//systems/trade/supply/catalog:catalog",
     ],
     visibility = ["PUBLIC"],
 )

@@ -68,6 +68,25 @@ void keep_drop(uint32_t product) {
     keep_fold(RECIPES_RECIPE_DROPPED, &event, sizeof event);
 }
 
+void keep_article(const char *code, uint8_t unit, int32_t pack_milli, uint32_t stock) {
+    const ev_selector *selector = &recipes_keep_module.selectors[0];
+    supply_article_set event = {.unit = unit, .pack_milli = pack_milli, .stock = stock};
+    memcpy(event.eik, "175000001", sizeof "175000001");
+    full_text(event.code, code, sizeof event.code);
+    keep_fold(selector->folds[selector->fold_count - 1u].kind, &event, sizeof event);
+}
+
+bool keep_linked(const recipes_book *book) {
+    if (book->link_count > RECIPES_KEEP_LINKS) return false;
+    for (uint32_t index = 0; index < book->link_count; index++) {
+        if (book->links[index].stock == 0u || book->links[index].pack_milli <= 0) return false;
+        for (uint32_t earlier = 0; earlier < index; earlier++) {
+            if (memcmp(book->links[index].eik, book->links[earlier].eik, SUPPLY_EIK_BYTES + SUPPLY_CODE_BYTES) == 0) return false;
+        }
+    }
+    return true;
+}
+
 static bool keys_rise(const void *base, uint32_t count, uint32_t stride) {
     uint32_t earlier = 0;
     for (uint32_t index = 0; index < count; index++) {

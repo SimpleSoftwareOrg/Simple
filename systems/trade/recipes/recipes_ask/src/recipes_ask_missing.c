@@ -8,6 +8,10 @@ typedef struct recipes_ask_unsold {
     const recipes_ask_nights *nights;
 } recipes_ask_unsold;
 
+static const char every_text[] = "Every product sold has a recipe.\n";
+static const char every_own_text[] = "Every product sold has a recipe or a supplier article of its own.\n";
+static const char own_text[] = "Left out: products a supplier article restocks by the piece; one sold is one drained, see get_stock_drain.\n";
+
 static void fill_product(rows *builder, const recipes_book *book, const trade_drain_missing *missing) {
     rows_begin(builder, RECIPES_ASK_SHAPE_LINE);
     rows_literal(builder, "- ");
@@ -32,7 +36,8 @@ static void fill_missing(rows *builder, const void *subject) {
         }
         fill_product(builder, unsold->run->book, &total->unrecipied[index]);
     }
-    if (count == 0u) recipes_ask_line(builder, "Every product sold has a recipe.\n");
+    if (count == 0u) recipes_ask_line(builder, unsold->nights->own ? every_own_text : every_text);
+    if (unsold->nights->own) recipes_ask_line(builder, own_text);
 }
 
 void recipes_ask_missing(const recipes_ask_run *run) {

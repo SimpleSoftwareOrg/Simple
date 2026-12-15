@@ -5,7 +5,7 @@ The catalog of the `supply` subsystem of `trade` (system 5, slot 3; feature plan
 | Index | Entry | Border | Use |
 |---|---|---|---|
 | 0 | `supply.supplier_set` | internal | a supplier added or renamed, emitted by `supply.ask` (`set_supplier`), folded by `supply.keep` |
-| 1 | `supply.article_set` | internal | one article of a supplier added or changed (`set_article`) |
+| 1 | `supply.article_set` | external (F526) | one article of a supplier added or changed (`set_article`); folded by `supply.keep`, and in the `recipes` subsystem by `recipes.keep` and `recipes.drained` |
 | 2 | `supply.prices_set` | internal | net pack prices of a supplier's articles from a day on (`submit_prices`) |
 | 3 to 7 | `clock.tick`, `call.asked`, `call.reply`, `declare.row`, `clock.wake` | library | the tool plumbing, as in `trade.recipes` |
 
@@ -20,7 +20,7 @@ Text fields are zero-padded bytes, not zero-terminated when full. An EIK is 9 or
 96 bytes (`supply_article_set`): `eik` char[13] (the supplier), `code` char[24] (the supplier's article code, as on its invoices
 and price lists), `name` char[48], `unit` u8 1 ml or 2 piece, `reserved` u8[2] zero, `pack_milli` i32 1..100,000,000 (what one
 pack holds in that unit, times 1,000: a 0.7 l bottle is 700,000; a crate of 24 is 24,000), `stock` u32 (the POS id of the stock
-item it restocks, 0 for none).
+item it restocks, 0 for none; a product sold as it is bought, such as a bottle of beer, may be named itself).
 
 ## `supply.prices_set`
 
