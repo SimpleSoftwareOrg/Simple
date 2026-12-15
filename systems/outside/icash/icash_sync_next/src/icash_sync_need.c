@@ -1,4 +1,4 @@
-#include "systems/outside/icash/icash_sync/src/icash_sync_part.h"
+#include "systems/outside/icash/icash_sync_next/src/icash_sync_plan.h"
 
 enum { ALL_FRESH = (1u << ICASH_SYNC_COUNTS) - 1u };
 

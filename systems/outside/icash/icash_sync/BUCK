@@ -17,6 +17,7 @@ c_library(
         "//systems/outside/icash/icash_absent:icash_absent",
         "//systems/outside/icash/icash_backfill:icash_backfill",
         "//systems/outside/icash/icash_running:icash_running",
+        "//systems/outside/icash/icash_sync_next:icash_sync_next",
         "//systems/outside/icash/icash_wait:icash_wait",
         "//systems/outside/shared/outside_money:outside_money",
         "//systems/outside/shared/outside_venue:outside_venue",
