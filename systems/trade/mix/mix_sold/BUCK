@@ -25,6 +25,12 @@ c_test(
 )
 
 c_test(
+    name = "mix_sold_glue_test",
+    srcs = ["tests/mix_sold_glue_test.c"],
+    deps = [":mix_sold", "//lib/fmt/eutime:eutime"],
+)
+
+c_test(
     name = "mix_sold_tick_test",
     srcs = ["tests/mix_sold_tick_test.c"],
     deps = [
