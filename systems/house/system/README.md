@@ -4,11 +4,12 @@ The system declaration of `house`, system 6 of the club application (feature pla
 
 | Part | Content |
 |---|---|
-| subsystems | `knowhow` (slot 1, `house.knowhow`): `knowhow.tally`, `knowhow.status`, `declare.rows` (initial table `knowhow_rows`, own address 6/1), `call.unwrap_6` |
+| shared | `house.roles` (the people book every subsystem reads, F533) |
+| subsystems | `knowhow` (slot 1, `house.knowhow`): `knowhow.tally`, `knowhow.keep`, `knowhow.status`, `knowhow.ask` (F533), `declare.rows` (initial table `knowhow_rows`, own address 6/1), `call.unwrap_6` |
 | foreign catalog | `house.foreign` (scope 15): the 17 kinds routed in |
 | inputs | `knowhow`'s `clock.tick` and `io.blob_stored` |
 | outlets | `knowhow`'s `clock.wake`, `io.blob_part`, `io.blob_close` |
-| budgets | `step_bytes` 524,288 (measured bound 263,032 in the club), `inbox_bytes` 4,096, `inbox_inputs` 1 (one tick) |
+| budgets | `step_bytes` 524,288 (measured bound 513,760 in the club since F533), `inbox_bytes` 4,096, `inbox_inputs` 1 (one tick) |
 
 House is appended after Trade, so an older build (from F500, forward reading) opens a file this build wrote and carries the
 system forward as a future system. Its later subsystems (`cases`, `media`) are new scopes of a known system and their routes

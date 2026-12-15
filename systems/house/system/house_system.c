@@ -6,10 +6,15 @@
 #include "lib/mod/io/catalog/io_catalog.h"
 #include "systems/house/foreign/house_foreign.h"
 #include "systems/house/knowhow/catalog/knowhow_catalog.h"
+#include "systems/house/knowhow/knowhow_ask/knowhow_ask.h"
+#include "systems/house/knowhow/knowhow_keep/knowhow_keep.h"
 #include "systems/house/knowhow/knowhow_status/knowhow_status.h"
 #include "systems/house/knowhow/knowhow_tally/knowhow_tally.h"
+#include "systems/house/shared/house_roles/house_roles.h"
 
+static house_roles_state house_roles_shared_state;
 static knowhow_tally_state house_knowhow_tally_state;
+static knowhow_keep_state house_knowhow_keep_state;
 static declare_state house_knowhow_declare_state;
 static call_state house_knowhow_call_state;
 
@@ -19,10 +24,16 @@ static const declare_state house_knowhow_declare_initial = {
 
 static const ev_instance house_knowhow_instances[HOUSE_KNOWHOW_INSTANCES] = {
     {.module = &knowhow_tally_module, .state = &house_knowhow_tally_state, .state_bytes = sizeof house_knowhow_tally_state},
+    {.module = &knowhow_keep_module, .state = &house_knowhow_keep_state, .state_bytes = sizeof house_knowhow_keep_state},
     {.module = &knowhow_status_module},
+    {.module = &knowhow_ask_module},
     {.module = &declare_module, .state = &house_knowhow_declare_state, .initial = &house_knowhow_declare_initial,
      .state_bytes = sizeof house_knowhow_declare_state},
     {.module = &call_6_module, .state = &house_knowhow_call_state, .state_bytes = sizeof house_knowhow_call_state},
+};
+
+static const ev_instance house_shared[HOUSE_SHARED_INSTANCES] = {
+    {.module = &house_roles_module, .state = &house_roles_shared_state, .state_bytes = sizeof house_roles_shared_state},
 };
 
 static const ev_subsystem house_subsystems[] = {
@@ -46,6 +57,8 @@ const ev_system house_system = {
     .subsystems = house_subsystems,
     .subsystem_count = sizeof house_subsystems / sizeof house_subsystems[0],
     .foreign = &house_foreign,
+    .shared = house_shared,
+    .shared_count = HOUSE_SHARED_INSTANCES,
     .inputs = house_inputs,
     .input_count = sizeof house_inputs / sizeof house_inputs[0],
     .outlets = house_outlets,

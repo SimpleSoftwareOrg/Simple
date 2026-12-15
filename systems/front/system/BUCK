@@ -34,6 +34,7 @@ c_library(
     srcs = ["front_table.c"],
     headers = [
         "front_actions_backfill.h",
+        "front_actions_f533.h",
         "front_actions_house.h",
         "front_actions_restock.h",
         "front_actions_stock.h",
@@ -154,6 +155,8 @@ c_test(name = "front_house_rows_test", srcs = ["tests/front_house_rows_test.c"],
 c_test(name = "front_recipes_rows_test", srcs = ["tests/front_recipes_rows_test.c"], deps = _DEPS + [":golden"])
 
 c_test(name = "front_supply_rows_test", srcs = ["tests/front_supply_rows_test.c"], deps = _DEPS)
+
+c_test(name = "front_f533_rows_test", srcs = ["tests/front_f533_rows_test.c"], deps = _DEPS)
 
 c_test(name = "front_declaring_test", srcs = ["tests/front_declaring_test.c"], deps = _DEPS + ["//lib/mod/declare:declare"])
 

@@ -97,14 +97,14 @@ static bool reply(bool *is_error) {
     return true;
 }
 
-static void t_the_status_says_not_open_yet_and_counts_what_arrived(ctest_t *test) {
+static void t_the_status_says_open_and_counts_what_arrived(ctest_t *test) {
     bool is_error = true;
     CHECK(test, open_with(1));
     CHECK_EQ_I64(test, ask(KNOWHOW_TOOL_STATUS, CALL_CALLER_PERSON), EVTEST_OK);
     CHECK(test, reply(&is_error));
     CHECK(test, !is_error);
     CHECK_EQ_STR(test, rendered,
-                 "The know-how base is not open yet: articles come in a later release.\n"
+                 "The know-how base is open: create, update, get, list, search, history and restore.\n"
                  "People facts received: 25\nCalendar facts received: 77\nStaff role facts received: 15\n"
                  "Notification answers received: 3\nTexts stored: 16\n");
 }
@@ -134,7 +134,18 @@ static void t_another_tool_or_a_bad_caller_fails_politely(ctest_t *test) {
     CHECK(test, is_error);
 }
 
+static void t_the_article_tools_are_left_to_knowhow_ask(ctest_t *test) {
+    bool is_error = false;
+    for (uint16_t tool = KNOWHOW_TOOL_CREATE; tool <= KNOWHOW_TOOL_RESTORE; tool++) {
+        CHECK(test, open_with(1));
+        CHECK_EQ_I64(test, ask(tool, CALL_CALLER_PERSON), EVTEST_OK);
+        CHECK_EQ_U64(test, evtest_output_count(&kit.bench), 0);
+        CHECK(test, !reply(&is_error));
+    }
+}
+
 CTEST_SUITE("knowhow_status",
-            {"the_status_says_not_open_yet_and_counts_what_arrived", t_the_status_says_not_open_yet_and_counts_what_arrived},
+            {"the_status_says_open_and_counts_what_arrived", t_the_status_says_open_and_counts_what_arrived},
+            {"the_article_tools_are_left_to_knowhow_ask", t_the_article_tools_are_left_to_knowhow_ask},
             {"a_fresh_house_counts_nothing", t_a_fresh_house_counts_nothing},
             {"another_tool_or_a_bad_caller_fails_politely", t_another_tool_or_a_bad_caller_fails_politely})

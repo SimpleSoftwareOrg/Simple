@@ -73,6 +73,9 @@ const dump_new_row dump_new_rows[] = {
     {"supply.nights", DUMP_NEW_NEW_ONLY, NULL, NULL, "trade", "//systems/trade/supply/supply_nights:supply_nights_test"},
     {"knowhow.tally", DUMP_NEW_NEW_ONLY, NULL, NULL, "house", "//systems/house/knowhow/knowhow_tally:knowhow_tally_test"},
     {"mix.backfill", DUMP_NEW_NEW_ONLY, NULL, NULL, "trade", "//systems/trade/mix/mix_backfill:mix_backfill_book_test"},
+    {"knowhow.book", DUMP_NEW_NEW_ONLY, NULL, NULL, "house", "//systems/house/knowhow/knowhow_keep:knowhow_keep_test"},
+    {"knowhow.text", DUMP_NEW_NEW_ONLY, NULL, NULL, "house", "//systems/house/knowhow/knowhow_keep:knowhow_keep_test"},
+    {"house.roles", DUMP_NEW_NEW_ONLY, NULL, NULL, "house", "//systems/house/shared/house_roles:house_roles_test"},
 };
 
 const size_t dump_new_row_count = sizeof dump_new_rows / sizeof dump_new_rows[0];

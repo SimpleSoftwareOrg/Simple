@@ -80,8 +80,14 @@ its rounds.
   With F525's report instances (`recipes.drained`, `supply.staff`, `supply.nights`, `supply.report`), three more supply
   tools and Venue's staff and calendar routes into Trade taking their history, it was written again: 526,736 bytes, 2,323 records
   (2,322 folded), and the prefix holds 594; the embed bound `max_bytes` and the damage test's copy room went from 524,288 to
-  1,048,576. `small-prev.raw` is now F515's file (516,600 bytes, 2,274 records), which this build folds `EVREPLAY_SAME` and
-  refolds `EVHOST_OK`. Trade's bound is 789,072.
+  1,048,576. `small-prev.raw` was F515's file then. Trade's bound is 789,072.
+  With the know-how article tools (F533, after F525) it was written again: 546,800 bytes, 2,432 records (2,431 folded),
+  and the prefix holds 601. Against F525's own rewrite (equal to its file) the changes are only: House's `declare.row`
+  (the status row rewritten, 7 tools added) and Front's received copies; Front's own `declare.row` (the `knowhow` family
+  summary rewritten, 7 actions added) and its declare ticks (one more `clock.tick`, one at another second, 3 more
+  `clock.wake`); 14 more `endpoints.verdict`, so every system receives 14 more copies; and seq-only shifts (Outside's 11
+  records and the verdict copies). Venue's, Money's and Trade's own records are byte-identical. `small-prev.raw` is now
+  F525's file (526,736 bytes, 2,323 records), which this build folds `EVREPLAY_SAME` and refolds `EVHOST_OK`.
 
 ## Layout
 

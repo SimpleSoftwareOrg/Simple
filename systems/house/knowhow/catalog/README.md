@@ -57,8 +57,10 @@ The lock is produced by `python3 -I -B tools/evlock.py write systems/house/knowh
 
 ## The tool table
 
-`knowhow_table` holds one tool, `get_knowhow_status` (read-only), answered by `knowhow.status` (F532). F533 appends the
-article tools.
+`knowhow_table` holds eight tools: row 0 `get_knowhow_status` (read-only), answered by `knowhow.status` (F532), and the
+article tools F533 appended, answered by `knowhow.ask`: 1 `create_knowhow_article`, 2 `update_knowhow_article`, 3
+`get_knowhow_article` (read-only), 4 `list_knowhow_articles` (read-only), 5 `search_knowhow` (read-only), 6
+`get_knowhow_history` (read-only), 7 `restore_knowhow_version`.
 
 ## Files
 

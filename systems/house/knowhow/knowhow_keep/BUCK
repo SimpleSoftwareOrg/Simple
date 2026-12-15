@@ -1,0 +1,34 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "knowhow_keep",
+    srcs = glob(["src/*.c"]),
+    headers = ["knowhow_keep.h"] + glob(["src/*.h"]),
+    deps = ["//lib/rt/evcontract:evcontract"],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//lib/rt/evdecl:evdecl",
+        "//systems/house/knowhow/catalog:catalog",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "kit",
+    srcs = ["tests/knowhow_keep_kit.c"],
+    headers = ["tests/knowhow_keep_kit.h"],
+    exported_deps = [":knowhow_keep"],
+    visibility = ["//systems/house/..."],
+)
+
+c_test(
+    name = "knowhow_keep_test",
+    srcs = ["tests/knowhow_keep_test.c"],
+    deps = [":kit"],
+)
+
+c_fuzz(
+    name = "knowhow_keep_fuzz",
+    srcs = ["tests/knowhow_keep_fuzz.c"],
+    deps = [":kit"],
+)
