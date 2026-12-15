@@ -36,6 +36,34 @@ ends with fragments, one per owning system, included in a fixed order. These are
 
 Owners: `club_trade*.h` lanes B and C, `club_house*.h` lane D; everything else in this directory lane A.
 
+## The shape lock (F501)
+
+`tests/club_shape.lock` is the club's shape as text, one line per fact:
+- `shape club`;
+- each system in order (`system <number> <name>`);
+- each system's catalogs (`catalog <system> <scope> <name> <entries>`);
+- each route as a name tuple (`route <system> <catalog> <index> <entry>`, once for the source kind and once for the
+  target kind);
+- each retired route, in the same form.
+
+`club_shape_test` judges `club_application` against it and fails when:
+
+| Finding | When |
+|---|---|
+| `CLUB_SHAPE_SYSTEMS` | a system of the lock is missing, renamed or moved |
+| `CLUB_SHAPE_UNSAFE` | a route the lock lacks has a source kind that the lock already had (system, catalog, index below its count) and a target system the lock already had: an older build would refuse the file (`EVLINK_UNSAFE`, ruling CX) |
+| `CLUB_SHAPE_REMOVED` | a route of the lock is gone and is not in `club_application.retired`, even when its kind still routes elsewhere: `route removed: <from system> <from kind> -> <into system>; declare it retired or keep it`. It passes only once the route is listed in `retired` (then the lock is only stale) |
+| `CLUB_SHAPE_RETIRED` | a retired route of the lock is no longer retired (the list is append-only) |
+| `CLUB_SHAPE_STALE` | anything else differs, such as a new kind, catalog, system, route from a new kind, route into a new system, or declared removal: regenerate the lock |
+
+The checks run in that order, and the first finding is reported. `club_shape_say` turns it into one line, and
+`the_lock_is_current` prints that line when it fails.
+
+To regenerate, run `buck2 run //apps/club/app:club_shape_print > apps/club/app/tests/club_shape.lock` and commit the
+lock with the change. Lane A reviews a lock diff. A widened range shows in the catalog's own lock (`tools/evlock.py
+grows`), not here. The lock lives under `tests/` so that `tools/evlock.py` treats it as a fixture and not as a catalog
+lock.
+
 ## Systems (ruling AZ1)
 
 | System | Index (`CLUB_*`) | Number | Subsystems |

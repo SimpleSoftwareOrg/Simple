@@ -1,0 +1,215 @@
+#include <stdbool.h>
+#include <stddef.h>
+#include <stdint.h>
+
+#include "apps/club/app/club_shape.h"
+#include "lib/base/core/buf.h"
+#include "lib/base/core/str.h"
+
+enum { DIGIT_ZERO = '0', DIGIT_NINE = '9', DECIMAL = 10 };
+
+enum { FROM_SYSTEM = 1, FROM_CATALOG = 2, FROM_INDEX = 3, FROM_ENTRY = 4, INTO_SYSTEM = 5, CATALOG_NAME = 3, CATALOG_COUNT = 4 };
+
+typedef struct shape_text {
+    core_str_t lines[CLUB_SHAPE_LINES];
+    uint32_t count;
+} shape_text;
+
+static char g_built[CLUB_SHAPE_BYTES];
+static shape_text g_lock;
+static shape_text g_build;
+
+static bool split_lines(core_str_t text, shape_text *into) {
+    core_str_t rest = text;
+    into->count = 0;
+    while (rest.len > 0) {
+        core_str_t line;
+        bool more = core_str_split_once(rest, core_str_from_cstr("\n"), &line, &rest);
+        if (!more) return false;
+        if (into->count == CLUB_SHAPE_LINES) return false;
+        into->lines[into->count] = line;
+        into->count++;
+    }
+    return true;
+}
+
+static core_str_t word(core_str_t line, uint16_t wanted) {
+    core_str_t rest = line;
+    core_str_t head = rest;
+    for (uint16_t index = 0; index <= wanted; index++) {
+        if (rest.len == 0) return (core_str_t){NULL, 0};
+        (void)core_str_split_once(rest, core_str_from_cstr(" "), &head, &rest);
+    }
+    return head;
+}
+
+static bool word_is(core_str_t line, uint16_t wanted, const char *text) {
+    return core_str_eq(word(line, wanted), core_str_from_cstr(text));
+}
+
+static uint64_t number(core_str_t text) {
+    uint64_t value = 0;
+    for (size_t index = 0; index < text.len; index++) {
+        uint8_t digit = (uint8_t)text.ptr[index];
+        if (digit < DIGIT_ZERO || digit > DIGIT_NINE) break;
+        if (value < UINT32_MAX) value = value * DECIMAL + (uint64_t)(digit - DIGIT_ZERO);
+    }
+    return value;
+}
+
+static bool listed(const shape_text *text, core_str_t line) {
+    for (uint32_t index = 0; index < text->count; index++) {
+        if (core_str_eq(text->lines[index], line)) return true;
+    }
+    return false;
+}
+
+static core_str_t after(core_str_t line, size_t skip) {
+    if (line.len < skip) return (core_str_t){NULL, 0};
+    return (core_str_t){line.ptr + skip, line.len - skip};
+}
+
+static bool replaced(const shape_text *text, core_str_t route) {
+    core_str_t tuple = after(route, sizeof "route" - 1u);
+    for (uint32_t index = 0; index < text->count; index++) {
+        core_str_t other = text->lines[index];
+        if (word_is(other, 0, "retired") && core_str_eq(after(other, sizeof "retired" - 1u), tuple)) return true;
+    }
+    return false;
+}
+
+static bool kind_known(const shape_text *lock, core_str_t route) {
+    core_str_t system = word(route, FROM_SYSTEM);
+    core_str_t catalog = word(route, FROM_CATALOG);
+    uint64_t index = number(word(route, FROM_INDEX));
+    for (uint32_t line = 0; line < lock->count; line++) {
+        core_str_t row = lock->lines[line];
+        if (!word_is(row, 0, "catalog") || !core_str_eq(word(row, 1), system)) continue;
+        if (core_str_eq(word(row, CATALOG_NAME), catalog)) return index < number(word(row, CATALOG_COUNT));
+    }
+    return false;
+}
+
+static bool system_known(const shape_text *lock, core_str_t name) {
+    for (uint32_t line = 0; line < lock->count; line++) {
+        if (word_is(lock->lines[line], 0, "system") && core_str_eq(word(lock->lines[line], 2), name)) return true;
+    }
+    return false;
+}
+
+static club_shape_finding fail(club_shape_report *report, club_shape_finding finding, uint32_t line, core_str_t row) {
+    report->finding = finding;
+    report->line = line + 1u;
+    report->row = row.ptr;
+    report->row_bytes = row.len;
+    return finding;
+}
+
+static club_shape_finding judge_systems(club_shape_report *report) {
+    uint32_t seen = 0;
+    for (uint32_t line = 0; line < g_lock.count; line++) {
+        core_str_t row = g_lock.lines[line];
+        if (!word_is(row, 0, "system")) continue;
+        while (seen < g_build.count && !word_is(g_build.lines[seen], 0, "system")) seen++;
+        if (seen == g_build.count || !core_str_eq(g_build.lines[seen], row)) return fail(report, CLUB_SHAPE_SYSTEMS, line, row);
+        seen++;
+    }
+    return CLUB_SHAPE_SAME;
+}
+
+static club_shape_finding judge_new_routes(club_shape_report *report) {
+    for (uint32_t line = 0; line < g_build.count; line++) {
+        core_str_t row = g_build.lines[line];
+        if (!word_is(row, 0, "route") || listed(&g_lock, row)) continue;
+        if (kind_known(&g_lock, row) && system_known(&g_lock, word(row, INTO_SYSTEM))) {
+            return fail(report, CLUB_SHAPE_UNSAFE, line, row);
+        }
+    }
+    return CLUB_SHAPE_SAME;
+}
+
+static club_shape_finding judge_gone(club_shape_report *report) {
+    for (uint32_t line = 0; line < g_lock.count; line++) {
+        core_str_t row = g_lock.lines[line];
+        if (word_is(row, 0, "route") && !listed(&g_build, row) && !replaced(&g_build, row)) {
+            return fail(report, CLUB_SHAPE_REMOVED, line, row);
+        }
+        if (word_is(row, 0, "retired") && !listed(&g_build, row)) return fail(report, CLUB_SHAPE_RETIRED, line, row);
+    }
+    return CLUB_SHAPE_SAME;
+}
+
+static club_shape_finding judge_stale(club_shape_report *report) {
+    uint32_t line = 0;
+    while (line < g_lock.count && line < g_build.count && core_str_eq(g_lock.lines[line], g_build.lines[line])) line++;
+    if (line == g_lock.count && line == g_build.count) return CLUB_SHAPE_SAME;
+    return fail(report, CLUB_SHAPE_STALE, line, line < g_build.count ? g_build.lines[line] : (core_str_t){"", 0});
+}
+
+club_shape_finding club_shape_judge(const ev_application *application, const char *lock, size_t bytes,
+                                    club_shape_report *report) {
+    size_t built = club_shape_write(application, g_built, sizeof g_built);
+    club_shape_finding finding;
+    *report = (club_shape_report){CLUB_SHAPE_SAME, 0, "", 0};
+    if (built == 0 || !split_lines((core_str_t){g_built, built}, &g_build)) return fail(report, CLUB_SHAPE_ROOM, 0, (core_str_t){"", 0});
+    if (lock == NULL || !split_lines((core_str_t){lock, bytes}, &g_lock)) return fail(report, CLUB_SHAPE_LOCK, 0, (core_str_t){"", 0});
+    if (g_lock.count == 0 || !word_is(g_lock.lines[0], 0, "shape")) return fail(report, CLUB_SHAPE_LOCK, 0, (core_str_t){"", 0});
+    finding = judge_systems(report);
+    if (finding == CLUB_SHAPE_SAME) finding = judge_new_routes(report);
+    if (finding == CLUB_SHAPE_SAME) finding = judge_gone(report);
+    if (finding == CLUB_SHAPE_SAME) finding = judge_stale(report);
+    return finding;
+}
+
+static const char *const g_advice[] = {
+    [CLUB_SHAPE_SAME] = "the shape matches the lock",
+    [CLUB_SHAPE_STALE] = "the lock is stale; regenerate it with club_shape_print (apps/club/app README)",
+    [CLUB_SHAPE_SYSTEMS] = "systems are append-only: never remove, rename or reorder one",
+    [CLUB_SHAPE_UNSAFE] = "not rollback-safe (EVLINK_UNSAFE): a known kind newly routed into a known system",
+    [CLUB_SHAPE_REMOVED] = "declare it retired or keep it",
+    [CLUB_SHAPE_RETIRED] = "the retired list is append-only",
+    [CLUB_SHAPE_LOCK] = "the lock is not a shape",
+    [CLUB_SHAPE_ROOM] = "the shape does not fit CLUB_SHAPE_BYTES or CLUB_SHAPE_LINES",
+};
+
+static const char *const g_heads[] = {
+    [CLUB_SHAPE_UNSAFE] = "route added",
+    [CLUB_SHAPE_REMOVED] = "route removed",
+    [CLUB_SHAPE_RETIRED] = "retired route gone",
+    [CLUB_SHAPE_ROOM] = NULL,
+};
+
+static void put_text(core_buf_t *out, const char *text) {
+    core_buf_put_str(out, core_str_from_cstr(text));
+}
+
+static void put_route(core_buf_t *out, const char *head, core_str_t row) {
+    put_text(out, head);
+    put_text(out, ": ");
+    core_buf_put_str(out, word(row, FROM_SYSTEM));
+    core_buf_put_char(out, ' ');
+    core_buf_put_str(out, word(row, FROM_ENTRY));
+    put_text(out, " -> ");
+    core_buf_put_str(out, word(row, INTO_SYSTEM));
+    put_text(out, "; ");
+}
+
+static void put_line(core_buf_t *out, const club_shape_report *report) {
+    put_text(out, "line ");
+    core_buf_put_u64(out, report->line);
+    put_text(out, ": ");
+    core_buf_put_str(out, (core_str_t){report->row, report->row_bytes});
+    put_text(out, "; ");
+}
+
+size_t club_shape_say(const club_shape_report *report, char *out, size_t cap) {
+    core_buf_t text;
+    core_str_t row;
+    if (report == NULL || out == NULL || (uint32_t)report->finding > CLUB_SHAPE_ROOM) return 0;
+    if (!core_buf_init(&text, out, cap)) return 0;
+    row = (core_str_t){report->row, report->row_bytes};
+    if (g_heads[report->finding] != NULL) put_route(&text, g_heads[report->finding], row);
+    if (report->finding == CLUB_SHAPE_SYSTEMS || report->finding == CLUB_SHAPE_STALE) put_line(&text, report);
+    put_text(&text, g_advice[report->finding]);
+    return core_buf_overflow(&text) ? 0 : core_buf_len(&text);
+}

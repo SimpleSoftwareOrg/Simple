@@ -1,0 +1,158 @@
+shape club
+system 1 venue
+catalog venue 0 rt 2
+catalog venue 1 venue.calendar 25
+catalog venue 2 venue.people 20
+catalog venue 3 venue.reservations 25
+catalog venue 4 venue.staff 30
+catalog venue 5 venue.feedback 15
+catalog venue 15 venue.foreign 7
+system 2 money
+catalog money 0 rt 2
+catalog money 1 money.money 28
+catalog money 2 money.pos 40
+catalog money 3 money.bank 30
+catalog money 4 money.invoices 22
+catalog money 5 money.books 45
+catalog money 15 money.foreign 19
+system 3 outside
+catalog outside 0 rt 2
+catalog outside 1 outside.icash 19
+catalog outside 2 outside.d1 16
+catalog outside 3 outside.viva 18
+catalog outside 4 outside.sync 9
+catalog outside 15 outside.foreign 73
+system 4 front
+catalog front 0 rt 2
+catalog front 1 front.mcp 48
+catalog front 2 front.notify 8
+catalog front 15 front.foreign 4
+route front front.mcp 9 call.request_1 venue venue.foreign 0 call.request_1
+route front front.mcp 28 endpoints.verdict venue venue.foreign 1 endpoints.verdict
+route front front.mcp 29 caller.ask venue venue.people 15 caller.ask
+route venue venue.people 13 call.reply front front.mcp 26 call.reply
+route venue venue.reservations 22 call.reply front front.mcp 26 call.reply
+route venue venue.people 14 declare.row front front.mcp 27 declare.row
+route venue venue.reservations 23 declare.row front front.mcp 27 declare.row
+route venue venue.people 16 caller.known front front.mcp 30 caller.known
+route venue venue.people 17 caller.gone front front.mcp 31 caller.gone
+route venue venue.people 18 caller.refused front front.mcp 32 caller.refused
+route venue venue.calendar 22 call.reply front front.mcp 26 call.reply
+route venue venue.staff 27 call.reply front front.mcp 26 call.reply
+route venue venue.feedback 12 call.reply front front.mcp 26 call.reply
+route venue venue.calendar 23 declare.row front front.mcp 27 declare.row
+route venue venue.staff 28 declare.row front front.mcp 27 declare.row
+route venue venue.feedback 13 declare.row front front.mcp 27 declare.row
+route money money.money 7 money.sales_night_figures venue venue.foreign 2 money.sales_night_figures
+route money money.books 10 books.fiscal_device_set venue venue.foreign 3 books.fiscal_device_set
+route front front.notify 1 notify.opened venue venue.foreign 5 notify.opened
+route front front.notify 2 notify.rejected venue venue.foreign 6 notify.rejected
+route venue venue.foreign 4 notify.raise front front.notify 0 notify.raise
+route venue venue.people 3 people.added front front.foreign 0 people.added
+route venue venue.people 4 people.named front front.foreign 1 people.named
+route venue venue.people 5 people.email_set front front.foreign 2 people.email_set
+route venue venue.people 6 people.removed front front.foreign 3 people.removed
+route front front.mcp 10 call.request_2 money money.foreign 0 call.request_2
+route front front.mcp 28 endpoints.verdict money money.foreign 1 endpoints.verdict
+route venue venue.calendar 10 calendar.event_set money money.foreign 2 calendar.event_set
+route venue venue.calendar 11 calendar.event_named money money.foreign 3 calendar.event_named
+route venue venue.calendar 12 calendar.event_slugged money money.foreign 4 calendar.event_slugged
+route venue venue.calendar 14 calendar.event_removed money money.foreign 5 calendar.event_removed
+route venue venue.calendar 16 calendar.event_series_set money money.foreign 6 calendar.event_series_set
+route venue venue.people 3 people.added money money.foreign 7 people.added
+route venue venue.people 4 people.named money money.foreign 8 people.named
+route venue venue.people 5 people.email_set money money.foreign 9 people.email_set
+route venue venue.people 6 people.removed money money.foreign 10 people.removed
+route venue venue.staff 9 staff.shifts_position_set money money.foreign 11 staff.shifts_position_set
+route venue venue.staff 10 staff.shifts_defaults_set money money.foreign 12 staff.shifts_defaults_set
+route venue venue.staff 11 staff.shifts_row_set money money.foreign 13 staff.shifts_row_set
+route venue venue.staff 12 staff.shifts_row_dropped money money.foreign 14 staff.shifts_row_dropped
+route venue venue.staff 14 staff.shifts_event_frozen money money.foreign 15 staff.shifts_event_frozen
+route front front.notify 1 notify.opened money money.foreign 17 notify.opened
+route front front.notify 2 notify.rejected money money.foreign 18 notify.rejected
+route money money.pos 20 pos.group_set outside outside.foreign 15 pos.group_set
+route money money.pos 21 pos.group_dropped outside outside.foreign 16 pos.group_dropped
+route money money.pos 22 pos.change_set outside outside.foreign 17 pos.change_set
+route money money.pos 23 pos.change_named outside outside.foreign 18 pos.change_named
+route money money.pos 24 pos.change_applied outside outside.foreign 19 pos.change_applied
+route money money.pos 25 pos.change_failed outside outside.foreign 20 pos.change_failed
+route money money.pos 27 pos.category_set outside outside.foreign 21 pos.category_set
+route money money.pos 28 pos.category_gone outside outside.foreign 22 pos.category_gone
+route money money.pos 29 pos.category_change_set outside outside.foreign 23 pos.category_change_set
+route money money.pos 30 pos.category_applied outside outside.foreign 24 pos.category_applied
+route money money.pos 31 pos.category_failed outside outside.foreign 25 pos.category_failed
+route money money.pos 32 pos.category_dropped outside outside.foreign 26 pos.category_dropped
+route money money.money 2 money.sales_receipt_set outside outside.foreign 27 money.sales_receipt_set
+route money money.money 5 money.sales_taken_up_to outside outside.foreign 28 money.sales_taken_up_to
+route money money.bank 2 bank.cardpay_sale_set outside outside.foreign 29 bank.cardpay_sale_set
+route money money.bank 3 bank.cardpay_taken_up_to outside outside.foreign 30 bank.cardpay_taken_up_to
+route money money.bank 9 bank.wallet_balance_set outside outside.foreign 31 bank.wallet_balance_set
+route money money.bank 12 bank.wallet_txn_set outside outside.foreign 32 bank.wallet_txn_set
+route money money.pos 16 pos.item_set outside outside.foreign 70 pos.item_set
+route money money.pos 18 pos.item_gone outside outside.foreign 71 pos.item_gone
+route money money.pos 19 pos.item_dropped outside outside.foreign 72 pos.item_dropped
+route outside outside.foreign 48 pos.put_item money money.pos 0 pos.put_item
+route outside outside.foreign 49 pos.put_item_name money money.pos 1 pos.put_item_name
+route outside outside.foreign 50 pos.put_group money money.pos 2 pos.put_group
+route outside outside.foreign 51 pos.pull_complete money money.pos 3 pos.pull_complete
+route outside outside.foreign 52 pos.put_category money money.pos 4 pos.put_category
+route outside outside.foreign 53 pos.put_category_name money money.pos 5 pos.put_category_name
+route outside outside.foreign 54 pos.categories_complete money money.pos 6 pos.categories_complete
+route outside outside.foreign 55 pos.change_done money money.pos 7 pos.change_done
+route outside outside.foreign 56 pos.change_refused money money.pos 8 pos.change_refused
+route outside outside.foreign 57 pos.category_done money money.pos 9 pos.category_done
+route outside outside.foreign 58 pos.category_refused money money.pos 10 pos.category_refused
+route outside outside.foreign 59 money.sales_put_receipt money money.money 0 money.sales_put_receipt
+route outside outside.foreign 60 money.sales_put_taken_up_to money money.money 1 money.sales_put_taken_up_to
+route outside outside.foreign 61 bank.cardpay_put_sale money money.bank 0 bank.cardpay_put_sale
+route outside outside.foreign 62 bank.cardpay_put_taken_up_to money money.bank 1 bank.cardpay_put_taken_up_to
+route outside outside.foreign 63 bank.wallet_put_balance money money.bank 5 bank.wallet_put_balance
+route outside outside.foreign 64 bank.wallet_put_beneficiary money money.bank 6 bank.wallet_put_beneficiary
+route outside outside.foreign 65 bank.wallet_put_beneficiary_name money money.bank 7 bank.wallet_put_beneficiary_name
+route outside outside.foreign 66 bank.wallet_put_txn money money.bank 8 bank.wallet_put_txn
+route money money.money 25 call.reply front front.mcp 26 call.reply
+route money money.pos 37 call.reply front front.mcp 26 call.reply
+route money money.bank 27 call.reply front front.mcp 26 call.reply
+route money money.invoices 19 call.reply front front.mcp 26 call.reply
+route money money.books 42 call.reply front front.mcp 26 call.reply
+route money money.money 26 declare.row front front.mcp 27 declare.row
+route money money.pos 38 declare.row front front.mcp 27 declare.row
+route money money.bank 28 declare.row front front.mcp 27 declare.row
+route money money.invoices 20 declare.row front front.mcp 27 declare.row
+route money money.books 43 declare.row front front.mcp 27 declare.row
+route money money.foreign 16 notify.raise front front.notify 0 notify.raise
+route front front.mcp 11 call.request_3 outside outside.foreign 0 call.request_3
+route front front.mcp 28 endpoints.verdict outside outside.foreign 1 endpoints.verdict
+route venue venue.calendar 10 calendar.event_set outside outside.foreign 2 calendar.event_set
+route venue venue.calendar 11 calendar.event_named outside outside.foreign 3 calendar.event_named
+route venue venue.calendar 12 calendar.event_slugged outside outside.foreign 4 calendar.event_slugged
+route venue venue.calendar 14 calendar.event_removed outside outside.foreign 5 calendar.event_removed
+route venue venue.calendar 16 calendar.event_series_set outside outside.foreign 6 calendar.event_series_set
+route venue venue.calendar 17 calendar.series_set outside outside.foreign 7 calendar.series_set
+route venue venue.calendar 18 calendar.series_removed outside outside.foreign 8 calendar.series_removed
+route venue venue.reservations 10 reservations.requested outside outside.foreign 9 reservations.requested
+route venue venue.reservations 11 reservations.applied outside outside.foreign 10 reservations.applied
+route venue venue.reservations 12 reservations.failed outside outside.foreign 11 reservations.failed
+route venue venue.reservations 13 reservations.change_forgotten outside outside.foreign 12 reservations.change_forgotten
+route venue venue.reservations 5 reservations.set outside outside.foreign 13 reservations.set
+route venue venue.reservations 8 reservations.removed outside outside.foreign 14 reservations.removed
+route outside outside.foreign 33 calendar.put_event venue venue.calendar 0 calendar.put_event
+route outside outside.foreign 34 calendar.put_name venue venue.calendar 1 calendar.put_name
+route outside outside.foreign 35 calendar.put_slug venue venue.calendar 2 calendar.put_slug
+route outside outside.foreign 36 calendar.put_brand venue venue.calendar 3 calendar.put_brand
+route outside outside.foreign 38 calendar.put_event_series venue venue.calendar 5 calendar.put_event_series
+route outside outside.foreign 39 calendar.put_series venue venue.calendar 6 calendar.put_series
+route outside outside.foreign 41 calendar.drop_event_gap venue venue.calendar 8 calendar.drop_event_gap
+route outside outside.foreign 42 calendar.drop_series_gap venue venue.calendar 9 calendar.drop_series_gap
+route outside outside.foreign 43 reservations.put venue venue.reservations 0 reservations.put
+route outside outside.foreign 44 reservations.put_cancelled venue venue.reservations 1 reservations.put_cancelled
+route outside outside.foreign 45 reservations.drop venue venue.reservations 2 reservations.drop
+route outside outside.foreign 46 reservations.apply venue venue.reservations 3 reservations.apply
+route outside outside.foreign 47 reservations.fail venue venue.reservations 4 reservations.fail
+route outside outside.foreign 67 notify.raise front front.notify 0 notify.raise
+route front front.notify 1 notify.opened outside outside.foreign 68 notify.opened
+route front front.notify 2 notify.rejected outside outside.foreign 69 notify.rejected
+route outside outside.sync 4 call.reply front front.mcp 26 call.reply
+route outside outside.sync 5 declare.row front front.mcp 27 declare.row
+route outside outside.sync 6 signin.fetch_now front front.mcp 37 signin.fetch_now
+route front front.mcp 38 signin.fetch_status outside outside.sync 7 signin.fetch_status
