@@ -13,13 +13,10 @@ typedef enum { IVCASE_EMPTY = 0, IVCASE_TYPICAL = 1, IVCASE_FULL = 2 } ivcase_se
 
 typedef enum { IVCASE_FROM_FILE = 1, IVCASE_FROM_SWEEP = 2 } ivcase_origin;
 
-typedef enum { IVCASE_COMPARE_STEPS = 1, IVCASE_COMPARE_TOOLS_LIST = 2 } ivcase_compare;
-
 typedef struct ivcase_def {
     const char *group;
     ivcase_seed seed;
     ivcase_origin origin;
-    ivcase_compare compare;
     const unsigned char *file;
     const size_t *file_length;
     const char *action;

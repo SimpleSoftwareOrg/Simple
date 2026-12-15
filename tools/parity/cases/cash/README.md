@@ -49,7 +49,7 @@ The case clock is 2026-12-01 10:00 local (`at 1796119200`), the sweeps included 
 
 ## Groups and cases (`cases/<directory>/<name>.case`, id `<name with dashes><suffix>`)
 
-- `empty` (seed `empty`): `empty_ledger`, `tools_and_initialize` (the listing check: the `cash` entry of the old `tools/list` is in the new one, byte for byte)
+- `empty` (seed `empty`): `empty_ledger`, `tools_and_initialize` (compared byte for byte like every case since 2026-12-15; editing the last byte of any line of its golden transcript or dump must fail the comparison)
 - `sweep_empty`, `sweep_typical`, `sweep_ledger`: the eight actions of the golden `tools/list` on that seed
 - `sweep_full_lists`, `sweep_full_sums`, `sweep_full_entries`, `sweep_full_counts`: the eight actions on the full seed, two a group (the full seed takes seconds to load in the sanitizer build)
 - `writes` (seed `typical`): `entry_rules`, `counts_and_corrections`, `before_count_and_voids`, `long_notes`
