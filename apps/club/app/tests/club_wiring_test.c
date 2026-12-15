@@ -56,9 +56,9 @@ static void t_plan_need_equals_the_three_declared_sizes(ctest_t *test) {
 }
 
 static void t_plan_sizes_are_pinned(ctest_t *test) {
-    CHECK_EQ_U64(test, CLUB_PLAN_KINDS, 602);
-    CHECK_EQ_U64(test, CLUB_PLAN_REFS, 1196);
-    CHECK_EQ_U64(test, CLUB_PLAN_INSTANCES, 156);
+    CHECK_EQ_U64(test, CLUB_PLAN_KINDS, 603);
+    CHECK_EQ_U64(test, CLUB_PLAN_REFS, 1198);
+    CHECK_EQ_U64(test, CLUB_PLAN_INSTANCES, 157);
     CHECK_EQ_U64(test, CLUB_ROUTES, 178);
     CHECK_EQ_U64(test, CLUB_BINDINGS, 58);
     CHECK_EQ_U64(test, CLUB_TABLES, 16);

@@ -76,6 +76,7 @@ const dump_new_row dump_new_rows[] = {
     {"knowhow.book", DUMP_NEW_NEW_ONLY, NULL, NULL, "house", "//systems/house/knowhow/knowhow_keep:knowhow_keep_test"},
     {"knowhow.text", DUMP_NEW_NEW_ONLY, NULL, NULL, "house", "//systems/house/knowhow/knowhow_keep:knowhow_keep_test"},
     {"house.roles", DUMP_NEW_NEW_ONLY, NULL, NULL, "house", "//systems/house/shared/house_roles:house_roles_test"},
+    {"mix.entries", DUMP_NEW_NEW_ONLY, NULL, NULL, "trade", "//systems/trade/mix/mix_attend:mix_attend_set_test"},
 };
 
 const size_t dump_new_row_count = sizeof dump_new_rows / sizeof dump_new_rows[0];

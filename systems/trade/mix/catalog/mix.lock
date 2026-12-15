@@ -41,4 +41,6 @@ range record pos_id 1 4294967295
 7 mix.backfill_wanted 7a85ee7ecff3fb8e04cb05ad67f875ed3bc5a7d620d353c7fe6c137f48036c1c
 range field from_night 10957 47481
 range field to_night 10957 47481
-head 8 cebba540192ecc78db5b7473608bbadf70ec72648818e2c122de7bdc8e7c3bfa
+8 mix.entries_set a801624d80c1a49ce4ff788459b64eaf9f738fcc01d4217c7c81dfeac63f58f2
+range field count 0 8
+head 9 52b1943291d8c4af84474603b4a12adfd60a25f143f281bb60d49fc29423a8e2

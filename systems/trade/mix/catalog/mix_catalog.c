@@ -87,9 +87,22 @@ const ev_entry mix_backfill_wanted_entry = {
     .fields = mix_backfill_wanted_fields,
     .field_count = sizeof mix_backfill_wanted_fields / sizeof mix_backfill_wanted_fields[0]};
 
+static const ev_field mix_entries_set_fields[] = {
+    {.name = "pos_ids", .scalar = EV_U32, .offset = offsetof(mix_entries_set, pos_ids), .count = MIX_ENTRIES_MAX},
+    {.name = "count", .scalar = EV_U8, .offset = offsetof(mix_entries_set, count), .count = 1, .bounded = true, .low = 0,
+     .high = MIX_ENTRIES_MAX},
+    {.name = "reserved", .scalar = EV_U8, .role = EV_RESERVED, .offset = offsetof(mix_entries_set, reserved), .count = 3},
+};
+
+const ev_entry mix_entries_set_entry = {
+    .name = "mix.entries_set", .border = EV_INTERNAL, .use = EV_CONSUMED,
+    .fixed_bytes = sizeof(mix_entries_set),
+    .fields = mix_entries_set_fields,
+    .field_count = sizeof mix_entries_set_fields / sizeof mix_entries_set_fields[0]};
+
 static const ev_entry *const mix_entries[] = {&mix_put_receipt_lines_entry, &clock_tick_entry, &call_asked_entry, &call_reply_entry,
                                               &declare_row_entry, &clock_wake_entry, &mix_night_sold_entry,
-                                              &mix_backfill_wanted_entry};
+                                              &mix_backfill_wanted_entry, &mix_entries_set_entry};
 
 static const ev_catalog *const mix_libraries[] = {&clock_library, &call_library, &declare_library};
 

@@ -1,0 +1,87 @@
+#include <string.h>
+
+#include "systems/trade/mix/mix_attend/src/mix_attend_part.h"
+
+static bool counted(const mix_sales_row *row, const mix_attend_query *query) {
+    if (row->receipt == 0u || row->night < query->first || row->night > query->last) return false;
+    if ((row->flags & MIX_ROW_LINES) == 0u || row->status != MIX_STATUS_NORMAL) return false;
+    return query->hour_given == 0u || row->hour == query->hour;
+}
+
+static bool before(const mix_attend_price *price, const mix_sales_line *line) {
+    if (price->item != line->item) return price->item < line->item;
+    return price->unit_cents < line->unit_cents;
+}
+
+static mix_attend_price *price_of(mix_attend_totals *totals, const mix_sales_line *line) {
+    uint32_t place = 0;
+    mix_attend_price *found = NULL;
+    while (place < totals->price_count && before(&totals->prices[place], line)) place++;
+    found = &totals->prices[place];
+    if (place < totals->price_count && found->item == line->item && found->unit_cents == line->unit_cents) return found;
+    if (totals->price_count >= MIX_ATTEND_PRICES) return NULL;
+    memmove(found + 1, found, (totals->price_count - place) * sizeof *found);
+    *found = (mix_attend_price){.item = line->item, .unit_cents = line->unit_cents};
+    totals->price_count++;
+    return found;
+}
+
+static void take_paid(mix_attend_totals *totals, mix_attend_sums *sums, const mix_sales_line *line) {
+    mix_attend_price *price = price_of(totals, line);
+    sums->paid_milli += line->quantity_milli;
+    sums->paid_cents += line->line_cents;
+    if (price == NULL) {
+        totals->prices_dropped++;
+        return;
+    }
+    price->quantity_milli += line->quantity_milli;
+    price->cents += line->line_cents;
+}
+
+static void take_line(mix_attend_totals *totals, mix_attend_sums *sums, const mix_sales_row *row, const mix_sales_line *line) {
+    bool entry = line->item <= MIX_SALES_ITEMS && totals->entry[line->item] != 0u;
+    if ((line->flags & MIX_LINE_TIP) != 0u) return;
+    sums->income_cents += line->line_cents;
+    if (row->reg == MIX_REG_BAR) sums->bar_cents += line->line_cents;
+    if (entry && line->line_cents != 0) take_paid(totals, sums, line);
+    else if (entry && row->reg == MIX_REG_DOOR) sums->comps_milli += line->quantity_milli;
+    else if (line->line_cents == 0) sums->free_milli += line->quantity_milli;
+}
+
+static void take_row(mix_attend_run *run, const mix_sales_row *row) {
+    mix_attend_totals *totals = &run->scratch->totals;
+    mix_attend_sums *sums = &totals->nights[row->night - run->query.first];
+    sums->receipts++;
+    for (uint32_t index = 0; index < row->line_count; index++) {
+        const mix_sales_line *line = mix_sales_line_at(run->book, row->line_first + index);
+        if (line == NULL) {
+            sums->lines_gone++;
+            return;
+        }
+        take_line(totals, sums, row, line);
+    }
+}
+
+static void add_sums(mix_attend_sums *into, const mix_attend_sums *from) {
+    into->paid_milli += from->paid_milli;
+    into->paid_cents += from->paid_cents;
+    into->comps_milli += from->comps_milli;
+    into->free_milli += from->free_milli;
+    into->income_cents += from->income_cents;
+    into->bar_cents += from->bar_cents;
+    into->receipts += from->receipts;
+    into->lines_gone += from->lines_gone;
+}
+
+void mix_attend_scan(mix_attend_run *run) {
+    mix_attend_totals *totals = &run->scratch->totals;
+    memset(totals, 0, sizeof *totals);
+    mix_attend_mark(run);
+    for (uint32_t place = 0; place < MIX_SALES_ROWS; place++) {
+        const mix_sales_row *row = &run->book->rows[place];
+        if (counted(row, &run->query)) take_row(run, row);
+    }
+    for (int32_t night = run->query.first; night <= run->query.last; night++) {
+        add_sums(&totals->all, &totals->nights[night - run->query.first]);
+    }
+}

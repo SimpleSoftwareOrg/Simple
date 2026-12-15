@@ -1,0 +1,50 @@
+# mix.attend
+
+The module of `trade.mix` that answers the attendance tools (feature plan R-6, F516). It reads `mix.book` (`mix.sales`)
+and keeps one selector, `mix.entries`: the explicit list of entry products, folded from `mix.entries_set`, which it emits
+itself. It leaves every other tool alone, and the other modules leave these three alone. `money list` is not changed
+(decision D6); `list_sales_nights` is the range view.
+
+| Tool | Arguments | Answer |
+|---|---|---|
+| `list_sales_attendance` | `date` (required), `hour` 0..23 | the visitors (paid and comps); which entry products count; per entry product and unit price, the paid quantity and revenue; other free lines; income, bar income and receipts, and each per visitor |
+| `list_sales_nights` | `from` and `to` (required, at most 62 nights) | one line per night with counted receipts: visitors (paid, comps), income, bar income, receipts, income and bar income per visitor; then the total over the range |
+| `set_sales_entries` | `products`: a list of 0..8 distinct point-of-sale product numbers (required) | emits `mix.entries_set` and names each product, or says it is not in the menu; the list replaces the one set before; an empty list leaves the category alone |
+
+## Rules
+
+- Entry products (decision D5): every menu item whose first point-of-sale category is named exactly `Вход`, plus the menu
+  items whose point-of-sale numbers are in the list set with `set_sales_entries`. Each answer says how many were listed
+  and how many products count, and says plainly when no entry product is known.
+- The sums count the night's receipt rows with lines and status normal (as `mix.views`); tip lines are left out of
+  everything. With `hour`, only the receipts completed in that hour count.
+- Paid: entry-product lines with a non-zero line total, per product and unit price (the first 64 product-price pairs of
+  the answer; further pairs are counted in the totals and said). Comps: entry-product lines of 0 cents on the door till.
+  Other free lines: every other line of 0 cents (an entry product at 0 on the bar till, a free non-entry product).
+- Visitors = paid + comps, by quantity. Income is every non-tip line total; bar income the bar till's non-tip line totals.
+- Per visitor: income and bar income in EUR and receipts, in hundredths, rounded down; with no visitors the answer says
+  "no visitors" instead.
+- A receipt whose lines have left the line ring is counted as a receipt, its lines are left out of the sums, and the
+  answer says how many receipts that was.
+- A nights answer stops its night lines before it passes 24,000 characters and says the night to ask again from; the total
+  always covers the whole range.
+- Only a person may set the entry products; a reader or a logged caller may read both views.
+- The fold leaves out a stored list whose count is above 8 or that holds a zero or repeated number in its first `count`
+  places.
+
+## Files
+
+| File | Content |
+|---|---|
+| `mix_attend.h` | the entries book (48 bytes, pinned), the totals, the scratch and the module |
+| `src/mix_attend_on.c` | the checks, the argument reader, the dispatch and the reply |
+| `src/mix_attend_args.c` | the arguments of each tool |
+| `src/mix_attend_entries.c` | the fold of `mix.entries_set`, the entry products of the menu and the rule line |
+| `src/mix_attend_scan.c` | the sums over the nights, per night and per product and price |
+| `src/mix_attend_answers.c`, `src/mix_attend_text.c` | the three answers and their shared pieces of text |
+| `src/mix_attend_glue.c` | the tables, the reads and the emit helpers |
+| `tests/mix_attend_bench.*` | the bench (`mix.sales` and `mix.attend`, the book preset) and an invented night with a `Вход` category |
+| `tests/mix_attend_night_test.c` | attendance by value: the category, an hour, a list added to the category, no entry product, an empty night, lines out of the ring, a part quantity |
+| `tests/mix_attend_range_test.c` | nights by value with the total, one night, no sales, 62 nights allowed and 63 refused, lines out of the ring, a listed product outside the category |
+| `tests/mix_attend_set_test.c` | the book layout, a set sent, named and folded, the fold driving the next answer, an empty list, callers, refusals, malformed lists left out |
+| `tests/mix_attend_args_test.c` | every refusal of the two views with its text; other tools not answered; readers may read |

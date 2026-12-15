@@ -8,7 +8,7 @@
 #include "systems/front/system/tests/golden_rows.h"
 
 enum { TRADE_FAMILY_INDEX = 15, TRADE_ACTION_INDEX = 99, TRADE_ACTIONS = 5, BACKFILL_ACTION_INDEX = 120, BACKFILL_ACTION_ROWS = 1,
-       TRADE_BIND_INDEX = 4, TRADE_SERVE_INSTANCE = 1 };
+       ATTEND_ACTION_INDEX = 131, ATTEND_ACTIONS = 3, TRADE_BIND_INDEX = 4, TRADE_SERVE_INSTANCE = 1 };
 
 static void t_the_sales_family_row_is_pinned(ctest_t *test) {
     const declare_family *family = &front_table.families[TRADE_FAMILY_INDEX];
@@ -37,7 +37,7 @@ static uint32_t sales_action_count(void) {
 
 static void t_the_sales_action_rows_are_pinned(ctest_t *test) {
     CHECK_EQ_U64(test, TRADE_ACTION_INDEX, FRONT_LEGACY_ACTIONS);
-    CHECK_EQ_U64(test, sales_action_count(), TRADE_ACTIONS + BACKFILL_ACTION_ROWS);
+    CHECK_EQ_U64(test, sales_action_count(), TRADE_ACTIONS + BACKFILL_ACTION_ROWS + ATTEND_ACTIONS);
     for (uint32_t index = 0; index < TRADE_ACTIONS; index++) {
         const declare_action *action = &front_table.actions[TRADE_ACTION_INDEX + index];
         CHECK_EQ_STR(test, action->family, sales_actions[index].family);
@@ -56,6 +56,24 @@ static void t_the_backfill_action_follows_the_supply_rows(ctest_t *test) {
     CHECK_EQ_STR(test, action->tool, "backfill_sales_lines");
 }
 
+static const declare_action attend_actions[ATTEND_ACTIONS] = {
+    {.family = "sales", .name = "attendance", .summary = "One night's visitors by entry price, with comps.", .tool = "list_sales_attendance"},
+    {.family = "sales", .name = "nights", .summary = "Visitors and spend per visitor, night by night.", .tool = "list_sales_nights"},
+    {.family = "sales", .name = "set_entries", .summary = "Add products to the entry products.", .tool = "set_sales_entries"},
+};
+
+static void t_the_attendance_actions_are_the_last_rows(ctest_t *test) {
+    CHECK_EQ_U64(test, FRONT_ACTIONS, ATTEND_ACTION_INDEX + ATTEND_ACTIONS);
+    CHECK_EQ_STR(test, front_table.actions[ATTEND_ACTION_INDEX - 1u].tool, "restore_knowhow_version");
+    for (uint32_t index = 0; index < ATTEND_ACTIONS; index++) {
+        const declare_action *action = &front_table.actions[ATTEND_ACTION_INDEX + index];
+        CHECK_EQ_STR(test, action->family, attend_actions[index].family);
+        CHECK_EQ_STR(test, action->name, attend_actions[index].name);
+        CHECK_EQ_STR(test, action->summary, attend_actions[index].summary);
+        CHECK_EQ_STR(test, action->tool, attend_actions[index].tool);
+    }
+}
+
 static void t_the_trade_serve_bind_is_slot_5_to_call_request_5(ctest_t *test) {
     const ev_instance *serve = &front_system.subsystems[0].instances[TRADE_SERVE_INSTANCE];
     CHECK_EQ_U64(test, TRADE_BIND_INDEX, FRONT_LEGACY_SERVE_BINDS);
@@ -67,5 +85,6 @@ static void t_the_trade_serve_bind_is_slot_5_to_call_request_5(ctest_t *test) {
 
 CTEST_SUITE("front_trade_rows", {"the_sales_family_row_is_pinned", t_the_sales_family_row_is_pinned},
             {"the_backfill_action_follows_the_supply_rows", t_the_backfill_action_follows_the_supply_rows},
+            {"the_attendance_actions_are_the_last_rows", t_the_attendance_actions_are_the_last_rows},
             {"the_sales_action_rows_are_pinned", t_the_sales_action_rows_are_pinned},
             {"the_trade_serve_bind_is_slot_5_to_call_request_5", t_the_trade_serve_bind_is_slot_5_to_call_request_5})

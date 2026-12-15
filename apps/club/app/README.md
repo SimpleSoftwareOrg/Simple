@@ -124,7 +124,7 @@ T605f found), `cross-system-without-link` or `event-without-subscriber` for ever
 
 ## The plan
 
-`evplan_need`: 602 kinds, 1196 references, 156 instances (`CLUB_PLAN_KINDS`, `_REFS`, `_INSTANCES`), for 178 routes, 58 bindings and
+`evplan_need`: 603 kinds, 1198 references, 157 instances (`CLUB_PLAN_KINDS`, `_REFS`, `_INSTANCES`), for 178 routes, 58 bindings and
 16 tool tables. The measured step bounds of the strict plan: Venue 2,333,016, Money 4,071,864, Outside 697,016, Front 2,179,944,
 Trade 789,072, House 513,760, each below its budget with a refusal and above half of it (Venue, Money and Front 4,194,304, Outside
 1,048,576, Trade 819,200, House 524,288; rulings AU2, AY1).
@@ -224,6 +224,12 @@ F533 added House's `knowhow.ask`, `knowhow.keep` and the shared `house.roles` (t
 (its `call.asked` may write an article, its blob part and close and a reply in one step), still below its 524,288 budget. No
 kind, route, binding or table was added: 602 kinds, 1,196 references, 156 instances (after F525); a fresh start has 232 crash
 points and makes 116 syncs (446 with 8 steps a group). The marks did not move.
+
+F516 added the `mix.attend` module (its selector `mix.entries`, a read of `mix.book`), the tools `list_sales_attendance`,
+`list_sales_nights` and `set_sales_entries` with Front's `attendance`, `nights` and `set_entries` actions (appended last,
+131..133, after the knowhow rows) and the internal kind `mix.entries_set`: the plan has 603 kinds, 1,198 refs, 157
+instances and 178 routes (no route: the kind stays in Trade), after F533. Trade's bound stayed 789,072. A fresh start with 8
+steps a group makes 456 syncs (446 before); crash points (232), the marks and memory did not move.
 
 `D` is `evhost_drain_bytes(&club_host)`: Front's `http.closed` may wait (P703, ruling BS2), so Front counts one input more than its 4.
 `P` passes `hostsim`'s default data area (`HOSTSIM_DATA_BYTES`, 48 MiB), so every test here and in `apps/club/clubd` that starts

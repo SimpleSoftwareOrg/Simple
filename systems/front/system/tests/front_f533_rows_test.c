@@ -27,12 +27,11 @@ static void t_the_article_actions_follow_the_restock_actions(ctest_t *test) {
     }
 }
 
-static void t_the_front_totals_end_with_the_article_actions(ctest_t *test) {
+static void t_the_front_families_end_with_supply(ctest_t *test) {
     CHECK_EQ_U64(test, FRONT_FAMILIES, SUPPLY_FAMILY_INDEX + 1u);
-    CHECK_EQ_U64(test, FRONT_ACTIONS, F533_ACTION_INDEX + F533_ACTIONS);
     CHECK_EQ_STR(test, front_table.families[FRONT_FAMILIES - 1u].name, "supply");
     CHECK_EQ_U64(test, front_table.action_count, FRONT_ACTIONS);
 }
 
 CTEST_SUITE("front_f533_rows", {"the_article_actions_follow_the_restock_actions", t_the_article_actions_follow_the_restock_actions},
-            {"the_front_totals_end_with_the_article_actions", t_the_front_totals_end_with_the_article_actions})
+            {"the_front_families_end_with_supply", t_the_front_families_end_with_supply})

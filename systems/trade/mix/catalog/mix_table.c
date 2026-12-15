@@ -51,6 +51,36 @@ const declare_tool mix_rows[MIX_TOOLS] = {
                "night, YYYY-MM-DD\"},\"to\":{\"type\":\"string\",\"description\":\"the last night, YYYY-MM-DD\"}},"
                "\"required\":[\"from\",\"to\"],\"additionalProperties\":false}",
      .annotations = DECLARE_IDEMPOTENT},
+    {.name = "list_sales_attendance",
+     .title = "Show one night's attendance by entry price and comps",
+     .description = "Shows, for one night (date) or one hour of it (hour), the visitors counted from the entry products: per "
+                    "product and price the paid entries and their revenue, the comps (entry products at 0 on the door till), "
+                    "the total, and income, bar income and receipts per visitor. Entry products are every product of the "
+                    "point-of-sale category named \xd0\x92\xd1\x85\xd0\xbe\xd0\xb4 plus those set with set_sales_entries. "
+                    "Read-only.",
+     .schema = "{\"type\":\"object\",\"properties\":{\"date\":{\"type\":\"string\",\"description\":\"the night, "
+               "YYYY-MM-DD\"},\"hour\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":23}},\"required\":[\"date\"],"
+               "\"additionalProperties\":false}",
+     .annotations = DECLARE_READ_ONLY},
+    {.name = "list_sales_nights",
+     .title = "Show attendance and income per night",
+     .description = "Shows, for each night from and to (YYYY-MM-DD, at most 62 nights) that has sales, the paid entries, the "
+                    "comps, the visitors, income, bar income, receipts and income and bar income per visitor, then the "
+                    "totals over the range. It counts entry products as list_sales_attendance does. Read-only.",
+     .schema = "{\"type\":\"object\",\"properties\":{\"from\":{\"type\":\"string\",\"description\":\"the first "
+               "night, YYYY-MM-DD\"},\"to\":{\"type\":\"string\",\"description\":\"the last night, YYYY-MM-DD\"}},"
+               "\"required\":[\"from\",\"to\"],\"additionalProperties\":false}",
+     .annotations = DECLARE_READ_ONLY},
+    {.name = "set_sales_entries",
+     .title = "Set which products are entries",
+     .description = "Sets the products the attendance views count as entries in addition to every product of the "
+                    "point-of-sale category named \xd0\x92\xd1\x85\xd0\xbe\xd0\xb4, by their point-of-sale product numbers "
+                    "(at most 8, each once); the list replaces the one set before. An empty list leaves the category alone. "
+                    "It changes no sales figure.",
+     .schema = "{\"type\":\"object\",\"properties\":{\"products\":{\"type\":\"array\",\"maxItems\":8,\"uniqueItems\":"
+               "true,\"items\":{\"type\":\"integer\",\"minimum\":1,\"maximum\":4294967295}}},\"required\":[\"products\"],"
+               "\"additionalProperties\":false}",
+     .annotations = DECLARE_IDEMPOTENT},
 };
 
 const declare_table mix_table = {
