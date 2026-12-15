@@ -280,7 +280,7 @@ know) to Front, in the same change. The plan has 623 kinds, 1,251 refs, 165 inst
 fresh start has 264 crash points and makes 132 syncs (528 with 8 steps a group).
 
 F538 added `cases.audit` to House's `cases` subsystem and two `cases` tools with Front's next two actions (`audit`, `erase`).
-The plan has 1,253 refs and 166 instances; kinds and routes are unchanged. House's bound went to 701,784, 67% of its step. A
+The plan has 1,267 refs and 166 instances; kinds and routes are unchanged. House's bound went to 701,784, 67% of its step. A
 fresh start still has 264 crash points and 132 syncs (534 with 8 steps a group, 528 before).
 
 `D` is `evhost_drain_bytes(&club_host)`: Front's `http.closed` may wait (P703, ruling BS2), so Front counts one input more than its 4.
