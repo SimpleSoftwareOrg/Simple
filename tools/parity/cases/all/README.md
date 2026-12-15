@@ -31,7 +31,8 @@ application (`//apps/club/app:app` and `//apps/club/clubd:root`): every system l
 | total | 416 | 237 | 520 |
 
 On 2026-12-15 the `calendar`, `feedback`, `money`, `people` and `reservations` kits were deleted (lead's decision, item 3
-(c)). A coverage run in cov mode of every test of the tree showed that they reach no line of `apps/`, `lib/` or
+(c)), and then `bank`, `notifications` and `viva`: every line those three reach that the other tests miss is also reached
+by a kit that stays, so the ten kits left keep all 719 such lines. A coverage run in cov mode of every test of the tree showed that they reach no line of `apps/`, `lib/` or
 `systems/` that the tree's other tests (the parity kits aside) do not already reach. Together they cost 329 s of release
 action time. The table above is as measured on 2026-12-11.
 

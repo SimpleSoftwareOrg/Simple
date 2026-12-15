@@ -1,7 +1,7 @@
 # tools/parity/cases/cash: the cash parity cases (T652b)
 
 The cash family of the parity proof of `plan/wave5/port.md` section 6 (6.1 to 6.4, rulings AI4, BA1, BB1, BB2), in the form of
-`tools/parity/cases/notifications` (T636a): every test of the old `ledgertool` settled by a module test, a case block or a note, the sweeps of the eight
+the notifications kit (T636a, deleted on 2026-12-15): every test of the old `ledgertool` settled by a module test, a case block or a note, the sweeps of the eight
 `cash` actions on four seeds, scripted sessions of the ledger, and a state probe after every case. No case touches the network, a deployed server, its log or its
 credentials; callers are the fixture emails of `tools/parity/keys` (`caller01` to `caller06`). The package has no accepted difference: no entry is needed in
 `tools/parity/accepted`, and no difference was found between the old and the new application in any of its cases.
@@ -41,7 +41,7 @@ every entry, void and count as well.
   entries (an opening, an imported entry, a count correction, door and bar till income, a staff advance, one entry voided), 2 counts (one imported, one with pieces and coins),
   1 void, 6 receipts on two nights (one final with a refund and an other-register receipt, one not final with an open receipt), the totals of one imported night and the
   taken-up-to mark. Only one night with receipts is final: Venue's staffing rule raises one finding per tick, and the new host ticks more often than the old runner in a step
-  (the tick scheduling difference of `tools/parity/cases/notifications`, the held case), so a seed with two final nights would differ in the raised time of the second finding.
+  (the tick scheduling difference of the notifications kit, the held case), so a seed with two final nights would differ in the raised time of the second finding.
 
 The case clock is 2026-12-01 10:00 local (`at 1796119200`), the sweeps included (`SWEEP_CLOCK` is replaced as in the notifications kit).
 

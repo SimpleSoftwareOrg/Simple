@@ -1,6 +1,6 @@
 # tools/parity/cases/invoices: the invoices parity cases (T652e)
 
-The invoices cases of the parity proof of `plan/wave5/port.md` section 6, in the form of `tools/parity/cases/notifications` (T636a): every test of the old `invtool`
+The invoices cases of the parity proof of `plan/wave5/port.md` section 6, in the form of the notifications kit (T636a, deleted on 2026-12-15): every test of the old `invtool`
 ported to cases, settled by a case block or noted unreachable, the sweeps of the nine `invoices` actions, and the state compared after every case. No case touches the
 network, a deployed server, its log or its credentials; callers are the fixture emails of `tools/parity/keys` (`caller01` to `caller06`). All values are invented.
 The package has no accepted difference: no entry is needed in `tools/parity/accepted`. One difference is held (below), not accepted.

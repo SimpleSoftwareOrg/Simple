@@ -2,16 +2,13 @@
 
 #include "ctest/ctest.h"
 #include "lib/base/core/str.h"
-#include "tools/parity/accepted/bank.h"
 #include "tools/parity/accepted/books.h"
 #include "tools/parity/accepted/cash.h"
 #include "tools/parity/accepted/d1.h"
 #include "tools/parity/accepted/icash.h"
 #include "tools/parity/accepted/invoices.h"
 #include "tools/parity/accepted/monthend.h"
-#include "tools/parity/accepted/notifications.h"
 #include "tools/parity/accepted/sync.h"
-#include "tools/parity/accepted/viva.h"
 
 typedef struct accepted_file {
     const unsigned char *bytes;
@@ -51,16 +48,13 @@ static void leads_in(core_str_t text, lead_cases *cases) {
 
 static void t_lead_entries_in_the_trial_name_at_most_five_cases(ctest_t *test) {
     const accepted_file files[] = {
-        {parity_accepted_bank, parity_accepted_bank_len},
         {parity_accepted_books, parity_accepted_books_len},
         {parity_accepted_cash, parity_accepted_cash_len},
         {parity_accepted_d1, parity_accepted_d1_len},
         {parity_accepted_icash, parity_accepted_icash_len},
         {parity_accepted_invoices, parity_accepted_invoices_len},
         {parity_accepted_monthend, parity_accepted_monthend_len},
-        {parity_accepted_notifications, parity_accepted_notifications_len},
         {parity_accepted_sync, parity_accepted_sync_len},
-        {parity_accepted_viva, parity_accepted_viva_len},
     };
     static lead_cases cases;
     cases.count = 0;
