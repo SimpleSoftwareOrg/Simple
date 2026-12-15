@@ -27,6 +27,10 @@ catalog front 0 rt 2
 catalog front 1 front.mcp 48
 catalog front 2 front.notify 8
 catalog front 15 front.foreign 4
+system 5 trade
+catalog trade 0 rt 2
+catalog trade 1 trade.mix 6
+catalog trade 15 trade.foreign 21
 route front front.mcp 9 call.request_1 venue venue.foreign 0 call.request_1
 route front front.mcp 28 endpoints.verdict venue venue.foreign 1 endpoints.verdict
 route front front.mcp 29 caller.ask venue venue.people 15 caller.ask
@@ -156,3 +160,26 @@ route outside outside.sync 4 call.reply front front.mcp 26 call.reply
 route outside outside.sync 5 declare.row front front.mcp 27 declare.row
 route outside outside.sync 6 signin.fetch_now front front.mcp 37 signin.fetch_now
 route front front.mcp 38 signin.fetch_status outside outside.sync 7 signin.fetch_status
+route front front.mcp 13 call.request_5 trade trade.foreign 0 call.request_5
+route front front.mcp 28 endpoints.verdict trade trade.foreign 1 endpoints.verdict
+route money money.money 2 money.sales_receipt_set trade trade.foreign 2 money.sales_receipt_set
+route outside outside.foreign 48 pos.put_item trade trade.foreign 3 pos.put_item
+route outside outside.foreign 49 pos.put_item_name trade trade.foreign 4 pos.put_item_name
+route outside outside.foreign 52 pos.put_category trade trade.foreign 5 pos.put_category
+route outside outside.foreign 53 pos.put_category_name trade trade.foreign 6 pos.put_category_name
+route outside outside.foreign 54 pos.categories_complete trade trade.foreign 7 pos.categories_complete
+route outside outside.foreign 51 pos.pull_complete trade trade.foreign 8 pos.pull_complete
+route venue venue.staff 11 staff.shifts_row_set trade trade.foreign 9 staff.shifts_row_set
+route venue venue.staff 12 staff.shifts_row_dropped trade trade.foreign 10 staff.shifts_row_dropped
+route venue venue.staff 14 staff.shifts_event_frozen trade trade.foreign 11 staff.shifts_event_frozen
+route venue venue.calendar 10 calendar.event_set trade trade.foreign 12 calendar.event_set
+route venue venue.calendar 14 calendar.event_removed trade trade.foreign 13 calendar.event_removed
+route venue venue.calendar 16 calendar.event_series_set trade trade.foreign 14 calendar.event_series_set
+route venue venue.calendar 11 calendar.event_named trade trade.foreign 15 calendar.event_named
+route front front.notify 1 notify.opened trade trade.foreign 16 notify.opened
+route front front.notify 2 notify.rejected trade trade.foreign 17 notify.rejected
+route money money.money 7 money.sales_night_figures trade trade.foreign 18 money.sales_night_figures
+route money money.invoices 1 invoices.reading_set trade trade.foreign 19 invoices.reading_set
+route money money.invoices 2 invoices.corrected trade trade.foreign 20 invoices.corrected
+route trade trade.mix 3 call.reply front front.mcp 26 call.reply
+route trade trade.mix 4 declare.row front front.mcp 27 declare.row
