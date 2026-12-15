@@ -46,7 +46,7 @@ the pass, `DELETED` and `OPEN` their side passes, and `RECEIPT` puts the receipt
 The open listing queues the receipts that `outside.money` holds as open and that are no longer in iCash's open list
 (`icash.queued` with listing `OPEN`). iCash answers "no such operation" for some of them: the parse module ends the
 `RECEIPT` call `OK` with `done.status` 0, `done.skipped` 1 and `done.flags` `ICASH_SYNC_NO_SUCH_RECEIPT` (the value of
-`ICASH_DONE_END`, which no other `RECEIPT` answer sets). Only such an answer is an absent answer: a receipt the parser
+`ICASH_DONE_NO_SUCH`, 8, a bit of its own that no other answer sets). Only such an answer is an absent answer: a receipt the parser
 read but could not keep (bad data, a bad row, another id, an unknown status) also ends with status 0 and skipped 1, but
 with `flags` 0, and counts nothing. Records written before the mark existed have `flags` 0 too, so a replay of an older
 log counts no row. A receipt is settled as void only after three absent answers whose first and last are at least two

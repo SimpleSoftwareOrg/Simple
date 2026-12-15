@@ -74,6 +74,7 @@ static void t_flag_bits_are_the_old_ones(ctest_t *test) {
     CHECK_EQ_U64(test, ICASH_ARG_SORT_OFF, 1);
     CHECK_EQ_U64(test, ICASH_ARG_UNSORTED, 2);
     CHECK_EQ_U64(test, ICASH_DONE_END, 1);
+    CHECK_EQ_U64(test, ICASH_DONE_NO_SUCH, 8);
     CHECK_EQ_U64(test, ICASH_DONE_UNSORTED, 2);
 }
 
