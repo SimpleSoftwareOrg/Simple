@@ -37,7 +37,8 @@ and keeps no state. `mix.status` answers `get_sales_status` and `mix.backfill` a
 
 ## Operations (F517)
 
-All sales detail is read through the connector's `sales` actions; only `backfill` and `set_entries` change anything.
+All sales detail is read through the connector's `sales` actions; only `backfill`, `set_entries` and
+`set_scheme` change anything.
 
 - **Detail starts at the deploy.** Receipt lines are kept only for nights read since sales detail went live. An
   earlier night shows its payments alone: `receipts` marks them "payment only" (or "known from Money only" when voided
@@ -61,6 +62,10 @@ All sales detail is read through the connector's `sales` actions; only `backfill
   plus the products listed with `set_entries` (`mix.attend`). The categories are today's: moving a product into or out
   of `Вход` changes past nights too. Comps are entry products at 0 on the door till; other free lines are shown apart.
   `nights` is the range view; Money's `list` is not changed (decision D6).
+- **Visitors per ticket** follow the price schemes (`mix.scheme`): `schemes` lists them and the coming series without one,
+  `set_scheme` sets one for a series or for one night, and an empty `rows` removes it. A night's scheme wins over its
+  series. It changes the visitors counted, on past nights too, and no sales figure. Two rows with the same price and no
+  product cannot be told apart, so the count is a range: give each its own product. Without a scheme a ticket is 1 visitor.
 
 ## Files
 

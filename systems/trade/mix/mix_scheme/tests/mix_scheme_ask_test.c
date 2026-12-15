@@ -45,6 +45,10 @@ static void t_a_night_scheme_and_a_later_series_scheme_are_named(ctest_t *test) 
     CHECK(test, start_series());
     answer = set_scheme("{\"date\":\"2026-01-09\",\"rows\":[{\"price\":10,\"visitors\":3,\"who\":\"3 for 2\"}]}");
     CHECK_EQ_STR(test, answer.text, "Price scheme set, night of 2026-01-09:\n  10.00 EUR = 3 visitors (3 for 2)\n");
+    answer = set_scheme("{\"date\":\"2026-01-09\",\"rows\":[]}");
+    CHECK_EQ_STR(test, answer.text,
+                 "Price scheme set, night of 2026-01-09: none of its own; the series' scheme counts if there is one, "
+                 "otherwise 1 visitor per ticket\n");
     answer = set_scheme("{\"series\":\"08000000-0000-0000-0000-000000000000\",\"from\":\"2026-02-01\",\"rows\":[{\"product\":701,\"visitors\":1}]}");
     CHECK(test, strstr(answer.text, ") from 2026-02-01:\n  Entry early = 1 visitor\n") != NULL);
 }
