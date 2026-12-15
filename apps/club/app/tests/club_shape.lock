@@ -30,7 +30,7 @@ catalog front 15 front.foreign 4
 system 5 trade
 catalog trade 0 rt 2
 catalog trade 1 trade.mix 8
-catalog trade 2 trade.recipes 8
+catalog trade 2 trade.recipes 9
 catalog trade 3 trade.supply 8
 catalog trade 15 trade.foreign 22
 system 6 house
@@ -215,6 +215,11 @@ route venue venue.calendar 18 calendar.series_removed house house.foreign 15 cal
 route venue venue.staff 17 staff.contracts_role_set house house.foreign 16 staff.contracts_role_set
 route house house.knowhow 10 call.reply front front.mcp 26 call.reply
 route house house.knowhow 11 declare.row front front.mcp 27 declare.row
+backfill venue venue.staff 11 staff.shifts_row_set trade trade.foreign 9 staff.shifts_row_set
+backfill venue venue.staff 12 staff.shifts_row_dropped trade trade.foreign 10 staff.shifts_row_dropped
+backfill venue venue.staff 14 staff.shifts_event_frozen trade trade.foreign 11 staff.shifts_event_frozen
+backfill venue venue.calendar 10 calendar.event_set trade trade.foreign 12 calendar.event_set
+backfill venue venue.calendar 14 calendar.event_removed trade trade.foreign 13 calendar.event_removed
 declare venue 1 1 tool 0 list_upcoming_events
 declare venue 1 1 tool 1 find_events
 declare venue 1 1 tool 2 list_series
@@ -456,6 +461,9 @@ declare front 4 1 action 117 supply set_article
 declare front 4 1 action 118 supply submit_prices
 declare front 4 1 action 119 supply prices
 declare front 4 1 action 120 sales backfill
+declare front 4 1 action 121 supply restock
+declare front 4 1 action 122 supply contribution
+declare front 4 1 action 123 supply order
 declare front 4 1 server 0 simple-club
 declare front 4 1 endpoint 0 /mcp
 declare trade 5 1 tool 0 get_sales_status
@@ -477,4 +485,7 @@ declare trade 5 3 tool 2 list_articles
 declare trade 5 3 tool 3 set_article
 declare trade 5 3 tool 4 submit_prices
 declare trade 5 3 tool 5 get_prices
+declare trade 5 3 tool 6 get_restock_cost
+declare trade 5 3 tool 7 get_contribution
+declare trade 5 3 tool 8 get_restock_order
 declare house 6 1 tool 0 get_knowhow_status

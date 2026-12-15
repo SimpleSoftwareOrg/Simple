@@ -44,9 +44,9 @@ c_binary(
     deps = [":new_program"],
 )
 
-c_embed(name = "small_raw", src = "tests/data/small.raw", symbol = "phase3_small_raw", max_bytes = 524288)
+c_embed(name = "small_raw", src = "tests/data/small.raw", symbol = "phase3_small_raw", max_bytes = 1048576)
 
-c_embed(name = "small_prev_raw", src = "tests/data/small-prev.raw", symbol = "phase3_small_prev_raw", max_bytes = 524288)
+c_embed(name = "small_prev_raw", src = "tests/data/small-prev.raw", symbol = "phase3_small_prev_raw", max_bytes = 1048576)
 
 c_test(name = "phase3_plan_test", srcs = ["tests/phase3_plan_test.c"], deps = [":new"])
 

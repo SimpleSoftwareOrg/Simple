@@ -40,10 +40,11 @@ static void t_the_catalog_is_trade_supply_with_its_entries_and_the_libraries(cte
     CHECK(test, supply_catalog.libraries[2] == &declare_library);
 }
 
-static void t_the_table_holds_the_six_supply_tools(ctest_t *test) {
-    static const char *const names[SUPPLY_TOOLS] = {"list_suppliers", "set_supplier",  "list_articles",
-                                                    "set_article",    "submit_prices", "get_prices"};
-    CHECK_EQ_U64(test, supply_table.tool_count, 6);
+static void t_the_table_holds_the_nine_supply_tools(ctest_t *test) {
+    static const char *const names[SUPPLY_TOOLS] = {"list_suppliers", "set_supplier",     "list_articles",
+                                                    "set_article",    "submit_prices",    "get_prices",
+                                                    "get_restock_cost", "get_contribution", "get_restock_order"};
+    CHECK_EQ_U64(test, supply_table.tool_count, 9);
     CHECK(test, supply_table.tools == supply_rows);
     for (uint16_t index = 0; index < SUPPLY_TOOLS; index++) CHECK_EQ_STR(test, supply_rows[index].name, names[index]);
 }
@@ -77,6 +78,6 @@ static void t_values_outside_the_ranges_are_refused(ctest_t *test) {
 CTEST_SUITE("supply_entries",
             {"the_catalog_is_trade_supply_with_its_entries_and_the_libraries",
              t_the_catalog_is_trade_supply_with_its_entries_and_the_libraries},
-            {"the_table_holds_the_six_supply_tools", t_the_table_holds_the_six_supply_tools},
+            {"the_table_holds_the_nine_supply_tools", t_the_table_holds_the_nine_supply_tools},
             {"a_price_list_holds_0_to_64_rows", t_a_price_list_holds_0_to_64_rows},
             {"values_outside_the_ranges_are_refused", t_values_outside_the_ranges_are_refused})

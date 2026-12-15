@@ -39,6 +39,18 @@ static const char supply_get_prices_schema[] =
     "articles. A list cut at the size limit ends with the offset of the next one.\"}},\"required\":[\"supplier\"],"
     "\"additionalProperties\":false}";
 
+static const char supply_range_schema[] =
+    "{\"type\":\"object\",\"properties\":{\"date\":{\"type\":\"string\",\"description\":\"One night, YYYY-MM-DD.\"},"
+    "\"from\":{\"type\":\"string\",\"description\":\"The first night, YYYY-MM-DD; with to, instead of date.\"},\"to\":"
+    "{\"type\":\"string\",\"description\":\"The last night, YYYY-MM-DD; at most 62 nights from from.\"}},"
+    "\"additionalProperties\":false}";
+
+static const char supply_order_schema[] =
+    "{\"type\":\"object\",\"properties\":{\"supplier\":{\"type\":\"string\",\"description\":\"The supplier's EIK.\"},"
+    "\"from\":{\"type\":\"string\",\"description\":\"The first night whose drain to restock, YYYY-MM-DD.\"},\"to\":"
+    "{\"type\":\"string\",\"description\":\"The last night, YYYY-MM-DD; at most 62 nights from from.\"}},"
+    "\"required\":[\"supplier\",\"from\",\"to\"],\"additionalProperties\":false}";
+
 const declare_tool supply_rows[SUPPLY_TOOLS] = {
     {.name = "list_suppliers",
      .title = "List suppliers",
@@ -74,6 +86,33 @@ const declare_tool supply_rows[SUPPLY_TOOLS] = {
      .description = "Shows one article's kept prices (at most 8, newest first, from price lists and invoices), or each "
                     "article's latest price for a supplier. Read-only.",
      .schema = supply_get_prices_schema,
+     .annotations = DECLARE_READ_ONLY},
+    {.name = "get_restock_cost",
+     .title = "Restock cost",
+     .description = "What the stock drained on a night or nights costs to restock: per stock item the drained amount "
+                    "times the article's latest net pack price effective on or before each night, net and with VAT; "
+                    "items without an article or a price are named and not costed. Drained amounts come from the "
+                    "recipes as they were when the night was last sent: a recipe or size change sends again the nights "
+                    "of the last 400 days that it affects, and older nights keep the recipes they were sent with. The "
+                    "last 256 nights with sales are kept; older ones are counted as not available. Read-only.",
+     .schema = supply_range_schema,
+     .annotations = DECLARE_READ_ONLY},
+    {.name = "get_contribution",
+     .title = "Contribution",
+     .description = "Per night and in total: net income (the night's sales of known menu items without tips, divided "
+                    "by 1.20), staff pay (the shift rows of the night's event), restock cost (net, as get_restock_cost) "
+                    "and what remains, also per visitor (the quantity of products in the menu category "
+                    "\"\xd0\x92\xd1\x85\xd0\xbe\xd0\xb4\""
+                    ", comps included). The last 256 nights with sales are kept; an older night shows as not available and "
+                    "is left out of the totals. Read-only.",
+     .schema = supply_range_schema,
+     .annotations = DECLARE_READ_ONLY},
+    {.name = "get_restock_order",
+     .title = "Restock order",
+     .description = "What to order from one supplier to restock the nights from to to: per article mapped to a stock item, "
+                    "the drained amount in whole packs rounded up, and the cost at its latest net pack price. "
+                    "Read-only.",
+     .schema = supply_order_schema,
      .annotations = DECLARE_READ_ONLY},
 };
 

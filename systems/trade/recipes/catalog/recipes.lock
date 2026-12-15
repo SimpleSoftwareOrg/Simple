@@ -28,4 +28,10 @@ range field row_kind 1 5
 range field row 0 191
 range field wire_bytes 0 32768
 7 clock.wake 126082e466c2ca5e92926095df476974ca91dfa885ae225492a808ba66ffb803
-head 8 55aa01a5b554a87a8252fd9cf2fcb3b3119c76004c04c666a7c0833ef866774f
+8 recipes.night_drained 85cf6d960ad4cb14231faf0c3e57a5e5029da987aa7559c090032e974b59a488
+range field night 10957 47481
+range field count 0 256
+range field flags 0 1
+range record stock 1 4294967295
+range record unit 0 2
+head 9 6877f12360ac912d7403d8991bfee2ded50929b04ea7ced2fce676d16a8ba845

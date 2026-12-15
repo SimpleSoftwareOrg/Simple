@@ -47,9 +47,8 @@ static void t_the_sales_action_rows_are_pinned(ctest_t *test) {
     }
 }
 
-static void t_the_backfill_action_is_the_last_row(ctest_t *test) {
+static void t_the_backfill_action_follows_the_supply_rows(ctest_t *test) {
     const declare_action *action = &front_table.actions[BACKFILL_ACTION_INDEX];
-    CHECK_EQ_U64(test, FRONT_ACTIONS, BACKFILL_ACTION_INDEX + BACKFILL_ACTION_ROWS);
     CHECK_EQ_STR(test, front_table.actions[BACKFILL_ACTION_INDEX - 1u].family, "supply");
     CHECK_EQ_STR(test, action->family, "sales");
     CHECK_EQ_STR(test, action->name, "backfill");
@@ -67,6 +66,6 @@ static void t_the_trade_serve_bind_is_slot_5_to_call_request_5(ctest_t *test) {
 }
 
 CTEST_SUITE("front_trade_rows", {"the_sales_family_row_is_pinned", t_the_sales_family_row_is_pinned},
-            {"the_backfill_action_is_the_last_row", t_the_backfill_action_is_the_last_row},
+            {"the_backfill_action_follows_the_supply_rows", t_the_backfill_action_follows_the_supply_rows},
             {"the_sales_action_rows_are_pinned", t_the_sales_action_rows_are_pinned},
             {"the_trade_serve_bind_is_slot_5_to_call_request_5", t_the_trade_serve_bind_is_slot_5_to_call_request_5})

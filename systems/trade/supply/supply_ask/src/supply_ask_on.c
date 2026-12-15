@@ -6,7 +6,7 @@
 
 typedef void (*supply_ask_fn)(const supply_ask_run *run);
 
-static const supply_ask_fn supply_ask_tools[SUPPLY_TOOLS] = {supply_ask_suppliers, supply_ask_set_supplier, supply_ask_articles,
+static const supply_ask_fn supply_ask_tools[SUPPLY_TOOL_RESTOCK] = {supply_ask_suppliers, supply_ask_set_supplier, supply_ask_articles,
                                                               supply_ask_set_article, supply_ask_submit_prices, supply_ask_prices};
 
 static const char supply_ask_broken_text[] = "Failed: the supplier prices are not available.";
@@ -70,7 +70,7 @@ static bool envelope_holds(const call_request *call) {
 static bool open_reader(supply_ask_work *work, const call_request *call, const ev_view *view, supply_ask_scratch *scratch) {
     uint32_t tail_bytes = 0;
     const unsigned char *tail = ev_view_tail(view, &tail_bytes);
-    if (call->ticket.tool >= SUPPLY_TOOLS || tail_bytes != call->args_bytes) return false;
+    if (tail_bytes != call->args_bytes) return false;
     (void)core_arena_init(&work->arena, scratch->arena, sizeof scratch->arena);
     (void)core_buf_init(&work->text, scratch->text, sizeof scratch->text);
     return args_open(&work->reader, &work->arena, (core_str_t){.ptr = (const char *)tail, .len = tail_bytes}, &work->text);
@@ -83,7 +83,7 @@ void supply_ask_on_call_asked(const ev_view *view, const ev_head *head, const ca
     supply_ask_run run = {.call = event, .reader = &work.reader, .book = supply_ask_read_book(view), .scratch = scratch, .out = out};
     core_str_t broken = core_str_from_cstr(supply_ask_broken_text);
     (void)head;
-    if (!envelope_holds(event)) return;
+    if (!envelope_holds(event) || event->ticket.tool >= SUPPLY_TOOL_RESTOCK) return;
     if (run.book == NULL || scratch == NULL || scratch_bytes < sizeof *scratch || !open_reader(&work, event, view, scratch)) {
         supply_ask_reply(&run, fill_text, &broken, 1);
         return;

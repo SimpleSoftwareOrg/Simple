@@ -35,6 +35,7 @@ c_library(
     headers = [
         "front_actions_backfill.h",
         "front_actions_house.h",
+        "front_actions_restock.h",
         "front_actions_stock.h",
         "front_actions_supply.h",
         "front_actions_trade.h",

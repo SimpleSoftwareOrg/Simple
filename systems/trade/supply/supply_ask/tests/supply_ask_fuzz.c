@@ -92,7 +92,7 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     fuzz_reader reader = {data, size, 0};
     if (!supply_bench_reset() || !supply_bench_shelf()) abort();
     for (uint8_t call = 0; call < CALLS_MAX && reader.place < size; call++) {
-        uint16_t tool = next_byte(&reader) % SUPPLY_TOOLS;
+        uint16_t tool = next_byte(&reader) % SUPPLY_TOOL_RESTOCK;
         build(&reader);
         if (supply_bench_ask(tool, json) != EVTEST_OK || !outputs_hold()) abort();
         if (supply_bench_fold_outputs() != EVTEST_OK) abort();

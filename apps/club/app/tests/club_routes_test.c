@@ -259,6 +259,11 @@ static const uint16_t pair_routes[CLUB_SYSTEMS][CLUB_SYSTEMS] = {
     {0, 0, 0, 2, 0, 0},
 };
 
+static bool takes_history(const club_wanted *want) {
+    if (want->from != CLUB_VENUE || want->into != CLUB_TRADE) return false;
+    return want->into_kind != TRADE_FOREIGN_CALENDAR_EVENT_SERIES_SET && want->into_kind != TRADE_FOREIGN_CALENDAR_EVENT_NAMED;
+}
+
 static void check_route(ctest_t *test, uint16_t index, const club_wanted *want) {
     const ev_route *route = &club_application.routes[index];
     CHECK_EQ_U64(test, route->from, want->from);
@@ -266,7 +271,7 @@ static void check_route(ctest_t *test, uint16_t index, const club_wanted *want) 
     CHECK_EQ_U64(test, route->into, want->into);
     CHECK_EQ_U64(test, route->into_kind, want->into_kind);
     CHECK(test, route->entry == want->entry);
-    CHECK(test, !route->backfill);
+    CHECK_EQ_U64(test, route->backfill, takes_history(want));
 }
 
 static void t_the_routes_are_section_2_3s(ctest_t *test) {

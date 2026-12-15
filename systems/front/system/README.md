@@ -25,7 +25,9 @@ The existing families and actions in `front_table.c` stay byte-identical and in 
 fragments included at the end of each array, in this fixed order:
 - `front_families`: `front_families_trade.h`, then `front_families_house.h`, then `front_families_stock.h`, then
   `front_families_supply.h`;
-- `front_actions`: `front_actions_trade.h`, then `front_actions_house.h`, then `front_actions_stock.h`, then `front_actions_supply.h`.
+- `front_actions`: `front_actions_trade.h`, then `front_actions_house.h`, then `front_actions_stock.h`, then `front_actions_supply.h`, then
+  `front_actions_backfill.h` (the sales backfill, F515), then `front_actions_restock.h` (supply's restock, contribution and
+  order, F525).
 
 A row's index is stored (`declare.row`, the shape lock), so a fragment never grows once a later one has rows: Trade's
 `recipes` rows came after House's, so they are in `front_*_stock.h`, not in `front_*_trade.h`.

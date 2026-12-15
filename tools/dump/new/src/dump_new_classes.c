@@ -67,7 +67,10 @@ const dump_new_row dump_new_rows[] = {
     {"mix.sold", DUMP_NEW_NEW_ONLY, NULL, NULL, "trade", "//systems/trade/mix/mix_sold:mix_sold_book_test"},
     {"recipes.book", DUMP_NEW_NEW_ONLY, NULL, NULL, "trade", "//systems/trade/recipes/recipes_keep:recipes_keep_test"},
     {"recipes.sold", DUMP_NEW_NEW_ONLY, NULL, NULL, "trade", "//systems/trade/recipes/recipes_sold:recipes_sold_test"},
+    {"recipes.drained", DUMP_NEW_NEW_ONLY, NULL, NULL, "trade", "//systems/trade/recipes/recipes_drained:recipes_drained_test"},
     {"supply.book", DUMP_NEW_NEW_ONLY, NULL, NULL, "trade", "//systems/trade/supply/supply_keep:supply_keep_test"},
+    {"supply.staff", DUMP_NEW_NEW_ONLY, NULL, NULL, "trade", "//systems/trade/supply/supply_staff:supply_staff_test"},
+    {"supply.nights", DUMP_NEW_NEW_ONLY, NULL, NULL, "trade", "//systems/trade/supply/supply_nights:supply_nights_test"},
     {"knowhow.tally", DUMP_NEW_NEW_ONLY, NULL, NULL, "house", "//systems/house/knowhow/knowhow_tally:knowhow_tally_test"},
     {"mix.backfill", DUMP_NEW_NEW_ONLY, NULL, NULL, "trade", "//systems/trade/mix/mix_backfill:mix_backfill_book_test"},
 };

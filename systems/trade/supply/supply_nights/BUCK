@@ -1,0 +1,19 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "supply_nights",
+    srcs = glob(["src/*.c"]),
+    headers = ["supply_nights.h"] + glob(["src/*.h"]),
+    deps = ["//lib/rt/evcontract:evcontract"],
+    exported_deps = [
+        "//lib/rt/evdecl:evdecl",
+        "//systems/trade/recipes/catalog:catalog",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_test(
+    name = "supply_nights_test",
+    srcs = ["tests/supply_nights_test.c"],
+    deps = [":supply_nights"],
+)

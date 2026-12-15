@@ -1,0 +1,90 @@
+#include <string.h>
+
+#include "ctest/ctest.h"
+#include "systems/trade/supply/supply_report/tests/supply_report_bench.h"
+
+static const char one_night[] = "{\"date\":\"2027-01-02\"}";
+static const char three_nights[] = "{\"from\":\"2027-01-01\",\"to\":\"2027-01-05\"}";
+
+static void drink_night(int32_t night) {
+    report_bench_drain(night, REPORT_BENCH_GIN, SUPPLY_UNIT_ML, 1000000);
+    report_bench_drain(night, REPORT_BENCH_TONIC, SUPPLY_UNIT_PIECE, 20000);
+    (void)report_bench_night(night, 19000, 3000);
+}
+
+static void two_nights(void) {
+    report_bench_reset();
+    report_bench_bar();
+    report_bench_price(0, 0, REPORT_BENCH_NIGHT + 1, 1400);
+    report_bench_price(0, 1, REPORT_BENCH_NIGHT, 960);
+    drink_night(REPORT_BENCH_NIGHT);
+    drink_night(REPORT_BENCH_NIGHT + 1);
+    report_bench_shift(REPORT_BENCH_NIGHT, 1, 6000);
+    report_bench_shift(REPORT_BENCH_NIGHT, 2, 4000);
+    report_bench_shift(REPORT_BENCH_NIGHT + 2, 1, 4000);
+}
+
+static void t_a_night_nets_income_less_staff_and_restock(ctest_t *test) {
+    two_nights();
+    CHECK(test, report_bench_answer_is(SUPPLY_TOOL_CONTRIBUTION, one_night,
+                                       "Contribution on the night of 2027-01-02:\n"
+                                       "- 2027-01-02: net income 158.33 EUR, staff 100.00 EUR (2 shifts), restock 25.86 EUR, "
+                                       "contribution 32.47 EUR; 3 visitors, 10.82 EUR a visitor\n"));
+}
+
+static void t_a_span_lists_nights_with_sales_or_shifts_and_totals(ctest_t *test) {
+    two_nights();
+    CHECK(test, report_bench_answer_is(SUPPLY_TOOL_CONTRIBUTION, three_nights,
+                                       "Contribution on the nights 2027-01-01 to 2027-01-05, 2 nights with sales:\n"
+                                       "- 2027-01-02: net income 158.33 EUR, staff 100.00 EUR (2 shifts), restock 25.86 EUR, "
+                                       "contribution 32.47 EUR; 3 visitors, 10.82 EUR a visitor\n"
+                                       "- 2027-01-03: net income 158.33 EUR, staff 0.00 EUR (0 shifts), restock 28.00 EUR, "
+                                       "contribution 130.33 EUR; 3 visitors, 43.44 EUR a visitor\n"
+                                       "- 2027-01-04: net income 0.00 EUR, staff 40.00 EUR (1 shift), restock 0.00 EUR, "
+                                       "contribution -40.00 EUR; 0 visitors\n"
+                                       "Total of 3 nights: net income 316.66 EUR, staff 140.00 EUR, restock 53.86 EUR, "
+                                       "contribution 122.80 EUR; 6 visitors, 20.47 EUR a visitor.\n"));
+}
+
+static void t_removed_events_and_uncosted_items_show(ctest_t *test) {
+    two_nights();
+    report_bench_staff()->events[0].removed = 1;
+    report_bench_drain(REPORT_BENCH_NIGHT, REPORT_BENCH_LEMON, 0, 2000);
+    report_bench_nights()->nights[0].flags = RECIPES_DRAINED_PARTIAL;
+    CHECK(test, report_bench_answer_is(SUPPLY_TOOL_CONTRIBUTION, one_night,
+                                       "Contribution on the night of 2027-01-02:\n"
+                                       "- 2027-01-02: net income 158.33 EUR, staff 0.00 EUR (0 shifts), restock 25.86 EUR "
+                                       "(1 stock item not costed) (stock lines incomplete), contribution 132.47 EUR; 3 visitors, "
+                                       "44.16 EUR a visitor\n"));
+}
+
+static void t_an_empty_night_and_span(ctest_t *test) {
+    report_bench_reset();
+    CHECK(test, report_bench_answer_is(SUPPLY_TOOL_CONTRIBUTION, one_night,
+                                       "Contribution on the night of 2027-01-02:\n"
+                                       "- 2027-01-02: net income 0.00 EUR, staff 0.00 EUR (0 shifts), restock 0.00 EUR, "
+                                       "contribution 0.00 EUR; 0 visitors\n"));
+    CHECK(test, report_bench_answer_is(SUPPLY_TOOL_CONTRIBUTION, three_nights,
+                                       "Contribution on the nights 2027-01-01 to 2027-01-05, 0 nights with sales.\n"
+                                       "Total of 0 nights: net income 0.00 EUR, staff 0.00 EUR, restock 0.00 EUR, "
+                                       "contribution 0.00 EUR; 0 visitors.\n"));
+}
+
+static void t_a_night_older_than_the_kept_nights_is_not_available(ctest_t *test) {
+    two_nights();
+    for (int32_t night = 2; night < SUPPLY_NIGHTS; night++) (void)report_bench_night(REPORT_BENCH_NIGHT + 10 + night, 0, 0);
+    report_bench_nights()->nights[0].night = REPORT_BENCH_NIGHT + 9;
+    CHECK(test, report_bench_answer_is(SUPPLY_TOOL_CONTRIBUTION, one_night,
+                                       "Contribution on the night of 2027-01-02:\n"
+                                       "- 2027-01-02: not available (older than the 256 nights with sales that are kept)\n"));
+    CHECK(test, strstr(report_bench_ask(SUPPLY_TOOL_CONTRIBUTION, three_nights)->text,
+                       "Total of 2 nights: net income 158.33 EUR, staff 40.00 EUR, restock 28.00 EUR, contribution 90.33 EUR; "
+                       "3 visitors, 30.11 EUR a visitor; nights not available are left out.\n") != NULL);
+}
+
+CTEST_SUITE("supply_report_contribution",
+            {"a_night_nets_income_less_staff_and_restock", t_a_night_nets_income_less_staff_and_restock},
+            {"a_span_lists_nights_with_sales_or_shifts_and_totals", t_a_span_lists_nights_with_sales_or_shifts_and_totals},
+            {"removed_events_and_uncosted_items_show", t_removed_events_and_uncosted_items_show},
+            {"an_empty_night_and_span", t_an_empty_night_and_span},
+            {"a_night_older_than_the_kept_nights_is_not_available", t_a_night_older_than_the_kept_nights_is_not_available})
