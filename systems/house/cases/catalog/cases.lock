@@ -1,0 +1,97 @@
+lock 1 house.cases 2
+0 cases.case_set 4314b126a1ee733dec16b7d34d8264d783babac113b227e9880358599563e395
+range field case_id 1 4294967295
+range field number 2000001 2099999
+range field editor 1 4294967295
+range field night 0 47481
+range field status 1 4
+range field place 1 2
+range field reason 1 2
+range field title_bytes 1 160
+range field description_bytes 0 16000
+1 cases.related 81c58be66b19022dbd92754f264042db746276aa49d76c6ebbce2dc5ed11d40a
+range field case_id 1 4294967295
+range field other 1 4294967295
+range field editor 1 4294967295
+range field related 0 1
+2 cases.person_set e12abebe12a72d35bfc86e4169d9cba9344d374af1ed17f1105da01d8397a2a7
+range field profile 1 4294967295
+range field editor 1 4294967295
+range field alias_bytes 1 64
+range field description_bytes 0 3000
+range field contacts_bytes 0 1000
+range field photo_count 0 4
+3 cases.person_role 917327d0907f23da936de5512bb7ddddd7bf08b1e698abd83527e92acc02ca47
+range field case_id 1 4294967295
+range field profile 1 4294967295
+range field editor 1 4294967295
+range field role 0 5
+4 cases.entry_added 37151149d063233a3cd00c54117c2feb57f21c970cf180e9b26693835b336745
+range field case_id 1 4294967295
+range field entry 1 4294967295
+range field recorder 1 4294967295
+range field text_bytes 0 32000
+range field source 1 5
+range field media_count 0 8
+5 cases.action_set da3748b5ade603f47e101779f9e8c14c03d6808b8ffae186584db9794f3bfff4
+range field case_id 1 4294967295
+range field action 1 4294967295
+range field editor 1 4294967295
+range field due 0 47481
+range field what_bytes 1 500
+6 cases.action_done 5e92c1af9160b976176275dfa9132560c5dc33cf0f486b02ad92bb8378a3345d
+range field case_id 1 4294967295
+range field action 1 4294967295
+range field editor 1 4294967295
+range field result_bytes 0 2000
+range field done 0 1
+7 cases.outcome_set 45a58d0059b449ea2112aa1decfc1a19044b59509d631b8aba6ef9201370cbb5
+range field case_id 1 4294967295
+range field profile 1 4294967295
+range field editor 1 4294967295
+range field ban_from 0 47481
+range field ban_to 0 47481
+range field day 10957 47481
+range field authority_bytes 0 160
+range field reference_bytes 0 160
+range field outcome 0 4
+range field ban_scope 0 2
+range field series_count 0 4
+8 cases.access_set 072b06dd947ce0f90bed2e378a05fe5f43e1fcd909827f7b47872b994b85e7c8
+range field case_id 1 4294967295
+range field person 1 4294967295
+range field editor 1 4294967295
+range field end_day 0 47481
+range field level 0 2
+9 cases.viewed c8bec05de8b809378793d16ba1b8163f7ed7a4d2a2417459412b61f4272680e1
+range field action 1 20
+range field outcome 1 4
+range field caller 1 3
+10 cases.erased b7b679961db740db31e323b8d7def890e30c94e23e70cf4263157ff0628a8c5c
+range field target 1 4294967295
+range field editor 1 4294967295
+range field target_kind 1 2
+range field reason_bytes 1 512
+11 cases.exported 3eca2c679d62ec133d94900b75049c83c0de6e399f78c276a6570410c5ceb61c
+range field case_id 1 4294967295
+range field editor 1 4294967295
+range field bytes 1 16777216
+12 clock.tick 10114b5fba110f46a3959a4e70096c54f80fd9780913ebeb8b4cac8856aa7c75
+13 call.asked 9850136c1a5c4ea36bef23c3c071fef7293e6e1adedd85c57cb163f0c0b31018
+range field ticket.tool 0 159
+range field ticket.caller 1 3
+range field address.system 1 16
+range field address.slot 1 5
+range field args_bytes 0 65472
+14 call.reply 0347b3077ce31be7c80bf2b4209acb4d74ecf5f0d90389bfbc716cf622de170f
+range field is_error 0 1
+range field overflow 0 1
+range field bytes 0 65488
+15 declare.row 69c55a27836dbf97f4493c3b8f5c5803dd426261e398ac399169279a738b832b
+range field address.system 1 16
+range field address.slot 1 5
+range field row_kind 1 5
+range field row 0 191
+range field wire_bytes 0 32768
+16 clock.wake 126082e466c2ca5e92926095df476974ca91dfa885ae225492a808ba66ffb803
+head 17 e53b873797031a90637e0a911b40d242df3142dce528795399f84067541991f7

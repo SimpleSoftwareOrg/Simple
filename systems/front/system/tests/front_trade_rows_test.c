@@ -8,7 +8,7 @@
 #include "systems/front/system/tests/golden_rows.h"
 
 enum { TRADE_FAMILY_INDEX = 15, TRADE_ACTION_INDEX = 99, TRADE_ACTIONS = 5, BACKFILL_ACTION_INDEX = 120, BACKFILL_ACTION_ROWS = 1,
-       ATTEND_ACTION_INDEX = 131, ATTEND_ACTIONS = 3, SCHEME_ACTION_INDEX = 139, SCHEME_ACTIONS = 2, TRADE_BIND_INDEX = 4, TRADE_SERVE_INSTANCE = 1 };
+       ATTEND_ACTION_INDEX = 131, ATTEND_ACTIONS = 3, SCHEME_ACTION_INDEX = 145, SCHEME_ACTIONS = 2, TRADE_BIND_INDEX = 4, TRADE_SERVE_INSTANCE = 1 };
 
 static void t_the_sales_family_row_is_pinned(ctest_t *test) {
     const declare_family *family = &front_table.families[TRADE_FAMILY_INDEX];

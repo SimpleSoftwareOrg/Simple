@@ -22,7 +22,7 @@ its rounds.
 
 ## Tests
 
-- C: `phase3_plan_test` (the pinned bounds and marks, nineteen tick bindings, a name for every kind),
+- C: `phase3_plan_test` (the pinned bounds and marks, twenty tick bindings, a name for every kind),
   `phase3_replay_test` (on `tests/data/small.raw`, written by the new runner from `tests/data/small.case`, and
   `small-prev.raw`, below), `phase3_new_program_test`. `small.raw` replays only on the
   application that wrote it (ruling BF2): after any change of `apps/club/app` or a system's subsystems it is written
@@ -102,6 +102,17 @@ its rounds.
   seq-only shifts (12 Trade records, one House `clock.wake`, the verdicts and their copies). Venue's, Money's and
   Outside's own records are byte-identical. `small-prev.raw` is now F516's file (555,600 bytes, 2,477 records), which this
   build folds `EVREPLAY_SAME` and refolds `EVHOST_OK`.
+  With the case files (F536, after F534) it was written again: 589,344 bytes, 2,661 records (2,660 folded), and the
+  260,000-byte prefix holds 543. The changes are only: House's own records (6 `declare.row` of `cases`, 2 more `clock.tick`,
+  2 more `clock.wake`) and Front's 6 received copies; Front's own `declare.row` (the `cases` family and actions 139 to 144)
+  and its declare ticks (+2 -1 `clock.tick`, 3 more `clock.wake`); 13 more `endpoints.verdict`, so every system receives 13
+  more copies; and seq-only shifts (Outside's 11 records, the verdicts and their copies). No other payload changed.
+  `small-prev.raw` was F534's file (570,656 bytes, 2,556 records) then.
+  With the price schemes (F522's `mix.scheme`, after F536) it was written again: 596,328 bytes, 2,691 records (2,690 folded),
+  and the prefix holds 545. Front declares two more rows, Trade two more, and every system receives 4 more
+  `endpoints.verdict` copies; no other count moves and no kind is new (`mix.scheme_set` is only emitted on a call).
+  `small-prev.raw` is now F536's file (589,344 bytes, 2,661 records), which this build folds `EVREPLAY_SAME` and refolds
+  `EVHOST_OK`.
 
 ## Layout
 

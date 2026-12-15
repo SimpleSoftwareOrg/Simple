@@ -78,6 +78,8 @@ const dump_new_row dump_new_rows[] = {
     {"knowhow.receipts", DUMP_NEW_NEW_ONLY, NULL, NULL, "house", "//systems/house/knowhow/knowhow_keep:knowhow_keep_marks_test"},
     {"house.roles", DUMP_NEW_NEW_ONLY, NULL, NULL, "house", "//systems/house/shared/house_roles:house_roles_test"},
     {"mix.entries", DUMP_NEW_NEW_ONLY, NULL, NULL, "trade", "//systems/trade/mix/mix_attend:mix_attend_set_test"},
+    {"cases.book", DUMP_NEW_NEW_ONLY, NULL, NULL, "house", "//systems/house/cases/cases_keep:cases_keep_grants_test"},
+    {"cases.text", DUMP_NEW_NEW_ONLY, NULL, NULL, "house", "//systems/house/cases/cases_keep:cases_keep_test"},
     {"mix.schemes", DUMP_NEW_NEW_ONLY, NULL, NULL, "trade", "//systems/trade/mix/mix_scheme:mix_scheme_book_test"},
 };
 

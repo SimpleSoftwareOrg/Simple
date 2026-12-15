@@ -171,8 +171,8 @@ holds; a disk that would pass it is refused at the kit's `simfs_init`. `the_disk
   the trigger's, and none a second later: the paced refusals stay refusals), `an_unread_body_stops_the_case`,
   `an_answer_for_another_service_is_kept`.
 - `new_golden_test`: `the_first_tools_list_after_complete_equals_the_golden` (the first `tools/list` of a case, with
-  no `ticks` step: the 17 present families in order, the 15 legacy ones each equal to its golden entry as `jdom` writes
-  it, then Trade's `sales` (F512) and House's `knowhow` (F532), with and without a caller, the two answers byte for byte the same; ruling BN2 removed the `ticks 2` the
+  no `ticks` step: the 20 present families in order, the 15 legacy ones each equal to its golden entry as `jdom` writes
+  it, then `sales`, `recipes` and `supply` (Trade) and `knowhow` and `cases` (House), with and without a caller, the two answers byte for byte the same; ruling BN2 removed the `ticks 2` the
   T616b batch had added),
   `initialize_equals_golden` (byte for byte).
 - `new_program_test`: `takes_a_real_directory` (`hostsim` on the real-file port, R5: two runs on one directory, the file

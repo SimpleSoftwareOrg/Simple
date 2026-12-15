@@ -39,5 +39,9 @@
      .entry = &call_reply_entry},
     {.from = CLUB_HOUSE, .from_kind = KNOWHOW_DECLARE_ROW, .into = CLUB_FRONT, .into_kind = MCP_DECLARE_ROW,
      .entry = &declare_row_entry},
+    {.from = CLUB_HOUSE, .from_kind = CASES_CALL_REPLY, .into = CLUB_FRONT, .into_kind = MCP_CALL_REPLY,
+     .entry = &call_reply_entry},
+    {.from = CLUB_HOUSE, .from_kind = CASES_DECLARE_ROW, .into = CLUB_FRONT, .into_kind = MCP_DECLARE_ROW,
+     .entry = &declare_row_entry},
 
 #endif

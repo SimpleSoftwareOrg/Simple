@@ -41,14 +41,14 @@ static void t_the_plan_gives_the_pinned_step_bounds(ctest_t *test) {
     CHECK(test, has_line(text, "system 2 money step_bytes 4194304 inbox_inputs 5 bound 4071864"));
     CHECK(test, has_line(text, "system 3 outside step_bytes 1048576 inbox_inputs 4 bound 697016"));
     CHECK(test, has_line(text, "system 4 front step_bytes 4194304 inbox_inputs 4 bound 2179944"));
-    CHECK(test, has_line(text, "system 5 trade step_bytes 819200 inbox_inputs 3 bound 789072"));
-    CHECK(test, has_line(text, "system 6 house step_bytes 524288 inbox_inputs 1 bound 514208"));
+    CHECK(test, has_line(text, "system 5 trade step_bytes 819200 inbox_inputs 3 bound 790000"));
+    CHECK(test, has_line(text, "system 6 house step_bytes 1048576 inbox_inputs 2 bound 661720"));
     CHECK_EQ_U64(test, lines_starting(text, "system "), CLUB_SYSTEMS);
 }
 
 static void t_the_marks_are_the_computed_ones(ctest_t *test) {
     phase3_marks marks = phase3_marks_of();
-    CHECK(test, has_line(printed(), "marks floor 19267968 step 23470504 drain 70090752 push 93561256"));
+    CHECK(test, has_line(printed(), "marks floor 19792256 step 23994792 drain 71663616 push 95658408"));
     CHECK_EQ_U64(test, marks.push, marks.step + marks.drain);
 }
 
@@ -56,12 +56,12 @@ static const char *const tick_lines[] = {"tick 1 calendar", "tick 1 people",   "
                                          "tick 1 feedback", "tick 2 money",    "tick 2 pos",          "tick 2 bank",
                                          "tick 2 invoices", "tick 2 books",    "tick 3 icash",        "tick 3 d1",
                                          "tick 3 viva",     "tick 3 sync",     "tick 4 mcp",          "tick 5 mix",     "tick 5 recipes",
-                                         "tick 5 supply",   "tick 6 knowhow"};
+                                         "tick 5 supply",   "tick 6 knowhow", "tick 6 cases"};
 
-static void t_the_nineteen_tick_bindings_are_named(ctest_t *test) {
+static void t_the_twenty_tick_bindings_are_named(ctest_t *test) {
     core_str_t text = printed();
     for (size_t index = 0; index < sizeof tick_lines / sizeof tick_lines[0]; index++) CHECK(test, has_line(text, tick_lines[index]));
-    CHECK_EQ_U64(test, lines_starting(text, "tick "), 19);
+    CHECK_EQ_U64(test, lines_starting(text, "tick "), 20);
 }
 
 static void t_every_kind_of_the_plan_has_a_name(ctest_t *test) {
@@ -82,6 +82,6 @@ static void t_a_short_buffer_is_refused(ctest_t *test) {
 CTEST_SUITE("phase3_plan",
             {"the_plan_gives_the_pinned_step_bounds", t_the_plan_gives_the_pinned_step_bounds},
             {"the_marks_are_the_computed_ones", t_the_marks_are_the_computed_ones},
-            {"the_nineteen_tick_bindings_are_named", t_the_nineteen_tick_bindings_are_named},
+            {"the_twenty_tick_bindings_are_named", t_the_twenty_tick_bindings_are_named},
             {"every_kind_of_the_plan_has_a_name", t_every_kind_of_the_plan_has_a_name},
             {"a_short_buffer_is_refused", t_a_short_buffer_is_refused})
