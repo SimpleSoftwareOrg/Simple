@@ -1,0 +1,19 @@
+# Files that only the job `checks` reads (docs/ci.md). A pull request that changes one and nothing else that a target reads runs no
+# test or fuzz leg (select.sh); any other file that no target owns runs everything. One file per line, no pattern and no directory.
+# checks-only-test.sh fails when a line names no file, or when a target, a source file or a script of another CI job reads one.
+tools/debt/baseline.tsv
+tools/debtcheck.sh
+tools/evborders.py
+tools/evlimits.py
+tools/evlock.py
+tools/evscopes.toml
+tools/tagtypedefs.py
+tools/tests/fixturetree.py
+tools/tests/repository_findings.txt
+tools/tests/test_debtcheck.py
+tools/tests/test_evborders.py
+tools/tests/test_evlimits.py
+tools/tests/test_evlock.py
+tools/tests/test_tagtypedefs.py
+tools/tests/test_wave5_check.py
+tools/wave5-check.sh

@@ -4,7 +4,7 @@
 # it depends on (`targets --show-target-hash`), per platform (release, san, fuzz), so a changed header selects all its dependents.
 # Writes OUT/scope: `some`, `none` (only documentation changed: no leg runs) or `all`; with `some` also OUT/release and OUT/san (packages,
 # as plan.sh names them) and OUT/fuzz (fuzz_run targets). Says on stdout what it chose and why. `all` is the answer to every doubt: a change of
-# the gate pin, the root configuration, a macro or a CI file, a changed file that no changed target owns (documentation aside), a graph
+# the gate pin, the root configuration, a macro or a CI file, a changed file that no changed target owns (documentation and the files of checks-only.txt aside), a graph
 # Buck2 cannot read. Only pull requests use this: the merge queue and main run everything. Run from Simple's root after setup.sh, with
 # BASE's commit fetched. Leaves BASE's tree in OUT/base and the Buck2 daemons running (a throwaway runner). Tested by select-test.sh.
 set -uo pipefail
@@ -44,10 +44,12 @@ for mode in release san fuzz; do
 done
 cat "$work"/changed.* "$work"/old.* | sort -u > "$work/changed"
 { owners "$work/files" && (cd "$tree" && owners "$work/files"); } > "$work/owners" || finish all "Buck2 cannot name the owners of the changed files"
+grep -vE '^(#|$)' .github/ci/checks-only.txt > "$work/checks"
 lost="$(awk -F'\t' 'FILENAME == ARGV[1] { changed[$1] = 1; next } FILENAME == ARGV[2] { if ($2 in changed) placed[$1] = 1; else if (!($1 in placed)) owned[$1] = 1; next }
+  FILENAME == ARGV[3] { checks[$0] = 1; next }
   ($0 in placed) || /(^|\/)BUCK$/ { next }
-  !($0 in owned) && (/^(docs|plan)\// || /\.md$/ || /^(LICENSE|NOTICE)$/) { next }
-  { print }' "$work/changed" "$work/owners" "$work/files")"
+  !($0 in owned) && (($0 in checks) || /^(docs|plan)\// || /\.md$/ || /^(LICENSE|NOTICE)$/) { next }
+  { print }' "$work/changed" "$work/owners" "$work/checks" "$work/files")"
 [ -z "$lost" ] || finish all "$(wc -l <<< "$lost") changed files that no changed target owns: $(head -n 5 <<< "$lost" | tr '\n' ' ')"
 for mode in release san; do sed -n 's#^simple//\(.*\):.*#\1#p' "$work/changed.$mode" | sort -u > "$out/$mode"; done
 buck uquery --config-file .github/ci/local.buckconfig 'kind(fuzz_run, simple//...)' 2> "$work/err" | sort > "$work/smokes" && [ -s "$work/smokes" ] ||

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # .github/ci/select-test.sh: select.sh on changes committed in a throwaway tree of HEAD. The answer for a changed header of a library is held
 # to another query of Buck2, the reverse dependencies of the header's owners: every package and fuzz smoke among them, and no other. Then
-# what selects nothing (documentation), what selects everything (gate pin, configuration, CI file, a file no target owns), and
+# what selects nothing (documentation, a file that only `checks` reads), what selects everything (gate pin, configuration, CI file, a file no target owns), and
 # a deleted source file, a new package and a comment in a BUCK file. Run from Simple's root after setup.sh; `checks` runs it when the
 # selection or what it rests on changed.
 set -euo pipefail
@@ -53,6 +53,8 @@ change "$gone deleted" some
 same "every release package that depended on $gone" "$work/want" "$out/release"
 back
 echo changed >> docs/ci.md && change "documentation changed" none && back
+echo '# changed' >> tools/evscopes.toml && change "file that only checks reads" none && back
+echo '# changed' >> tools/evscopes.toml && echo changed > tools/unowned.txt && change "file that only checks reads, and one that no target owns" all && back
 echo '# changed' >> lib/fmt/cred/BUCK && change "comment in a BUCK file" none && back
 echo '# changed' >> .buckconfig && change "root configuration changed" all && back
 echo '# changed' >> .github/ci/test.sh && change "CI file changed" all && back
