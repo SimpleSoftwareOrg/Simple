@@ -316,8 +316,6 @@ release	tools/dump/old	14.0
 release	tools/lake/print	4.5
 release	tools/loggen	14.1
 release	tools/parity/case	4.5
-release	tools/parity/cases/books	89.2
-release	tools/parity/cases/cash	52.4
 release	tools/parity/cases/d1	52.2
 release	tools/parity/cases/icash	48.3
 release	tools/parity/cases/invoices	90.7
@@ -646,8 +644,6 @@ san	tools/dump/old	25.7
 san	tools/lake/print	5.7
 san	tools/loggen	27.9
 san	tools/parity/case	6.1
-san	tools/parity/cases/books	202.1
-san	tools/parity/cases/cash	86.8
 san	tools/parity/cases/d1	67.3
 san	tools/parity/cases/icash	66.1
 san	tools/parity/cases/invoices	131.4
