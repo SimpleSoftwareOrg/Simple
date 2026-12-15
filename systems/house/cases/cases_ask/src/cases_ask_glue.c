@@ -14,6 +14,13 @@ static const ev_emit cases_ask_call_asked_emits[] = {
     {.kind = CASES_ACCESS_SET, .most = 1, .entry = &cases_access_set_entry},
     {.kind = CASES_CALL_REPLY, .most = 1, .entry = &call_reply_entry},
     {.kind = CASES_VIEWED, .most = 1, .entry = &cases_viewed_entry},
+    {.kind = CASES_PERSON_SET, .most = 1, .entry = &cases_person_set_entry},
+    {.kind = CASES_PERSON_ROLE, .most = 1, .entry = &cases_person_role_entry},
+    {.kind = CASES_RELATED, .most = 1, .entry = &cases_related_entry},
+    {.kind = CASES_ENTRY_ADDED, .most = 1, .entry = &cases_entry_added_entry},
+    {.kind = CASES_ACTION_SET, .most = 1, .entry = &cases_action_set_entry},
+    {.kind = CASES_ACTION_DONE, .most = 1, .entry = &cases_action_done_entry},
+    {.kind = CASES_OUTCOME_SET, .most = 1, .entry = &cases_outcome_set_entry},
 };
 
 static const ev_handler cases_ask_handlers[] = {
@@ -26,6 +33,9 @@ static const ev_read cases_ask_reads[] = {
     {.selector = "house.roles", .bytes = sizeof(house_roles_book)},
     {.selector = "cases.book", .bytes = sizeof(cases_book)},
     {.selector = "cases.text", .bytes = sizeof(cases_text)},
+    {.selector = "cases.people", .bytes = sizeof(cases_people)},
+    {.selector = "cases.entries", .bytes = sizeof(cases_entries)},
+    {.selector = "cases.actions", .bytes = sizeof(cases_actions)},
 };
 
 const ev_module cases_ask_module = {
@@ -68,6 +78,55 @@ bool cases_ask_emit_viewed(ev_out *out, const cases_viewed *event) {
     return true;
 }
 
+unsigned char *cases_ask_emit_person_set(ev_out *out, const cases_person_set *event, uint32_t tail_bytes) {
+    unsigned char *payload = ev_reserve(out, CASES_PERSON_SET, CASES_ASK_PERSON_BYTES + tail_bytes);
+    if (payload == NULL) return NULL;
+    memcpy(payload, event, sizeof *event);
+    return payload + sizeof *event;
+}
+
+unsigned char *cases_ask_emit_person_role(ev_out *out, const cases_person_role *event, uint32_t tail_bytes) {
+    unsigned char *payload = ev_reserve(out, CASES_PERSON_ROLE, CASES_ASK_ROLE_BYTES + tail_bytes);
+    if (payload == NULL) return NULL;
+    memcpy(payload, event, sizeof *event);
+    return payload + sizeof *event;
+}
+
+unsigned char *cases_ask_emit_related(ev_out *out, const cases_related *event, uint32_t tail_bytes) {
+    unsigned char *payload = ev_reserve(out, CASES_RELATED, CASES_ASK_RELATED_BYTES + tail_bytes);
+    if (payload == NULL) return NULL;
+    memcpy(payload, event, sizeof *event);
+    return payload + sizeof *event;
+}
+
+unsigned char *cases_ask_emit_entry_added(ev_out *out, const cases_entry_added *event, uint32_t tail_bytes) {
+    unsigned char *payload = ev_reserve(out, CASES_ENTRY_ADDED, CASES_ASK_ENTRY_BYTES + tail_bytes);
+    if (payload == NULL) return NULL;
+    memcpy(payload, event, sizeof *event);
+    return payload + sizeof *event;
+}
+
+unsigned char *cases_ask_emit_action_set(ev_out *out, const cases_action_set *event, uint32_t tail_bytes) {
+    unsigned char *payload = ev_reserve(out, CASES_ACTION_SET, CASES_ASK_ACTION_BYTES + tail_bytes);
+    if (payload == NULL) return NULL;
+    memcpy(payload, event, sizeof *event);
+    return payload + sizeof *event;
+}
+
+unsigned char *cases_ask_emit_action_done(ev_out *out, const cases_action_done *event, uint32_t tail_bytes) {
+    unsigned char *payload = ev_reserve(out, CASES_ACTION_DONE, CASES_ASK_DONE_BYTES + tail_bytes);
+    if (payload == NULL) return NULL;
+    memcpy(payload, event, sizeof *event);
+    return payload + sizeof *event;
+}
+
+unsigned char *cases_ask_emit_outcome_set(ev_out *out, const cases_outcome_set *event, uint32_t tail_bytes) {
+    unsigned char *payload = ev_reserve(out, CASES_OUTCOME_SET, CASES_ASK_OUTCOME_BYTES + tail_bytes);
+    if (payload == NULL) return NULL;
+    memcpy(payload, event, sizeof *event);
+    return payload + sizeof *event;
+}
+
 const house_roles_book *cases_ask_read_roles(const ev_view *view) {
     return ev_view_state(view, 0, sizeof(house_roles_book));
 }
@@ -78,4 +137,16 @@ const cases_book *cases_ask_read_book(const ev_view *view) {
 
 const cases_text *cases_ask_read_text(const ev_view *view) {
     return ev_view_state(view, 2, sizeof(cases_text));
+}
+
+const cases_people *cases_ask_read_people(const ev_view *view) {
+    return ev_view_state(view, 3, sizeof(cases_people));
+}
+
+const cases_entries *cases_ask_read_entries(const ev_view *view) {
+    return ev_view_state(view, 4, sizeof(cases_entries));
+}
+
+const cases_actions *cases_ask_read_actions(const ev_view *view) {
+    return ev_view_state(view, 5, sizeof(cases_actions));
 }

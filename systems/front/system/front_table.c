@@ -345,6 +345,7 @@ const declare_action front_actions[FRONT_ACTIONS] = {
 #include "systems/front/system/front_actions_f534.h"
 #include "systems/front/system/front_actions_f536.h"
 #include "systems/front/system/front_actions_scheme.h"
+#include "systems/front/system/front_actions_f537.h"
 };
 
 const declare_endpoint front_endpoints[FRONT_ENDPOINTS] = {

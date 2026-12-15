@@ -9,7 +9,7 @@ enum { GRANT_KEYS = 4, REVOKE_KEYS = 2, LEVELS = 2 };
 static const char *const grant_keys[GRANT_KEYS] = {"case", "person", "level", "until"};
 static const char *const revoke_keys[REVOKE_KEYS] = {"case", "person"};
 static const char *const level_words[LEVELS] = {"view", "contribute"};
-static const cases_ask_choice level_choice = {.name = "level", .words = level_words, .wrong = "level must be view or contribute",
+static const cases_words_choice level_choice = {.name = "level", .words = level_words, .wrong = "level must be view or contribute",
                                               .count = LEVELS, .first = CASES_LEVEL_VIEW};
 
 typedef struct grant_draft {
@@ -19,11 +19,11 @@ typedef struct grant_draft {
 
 static void read_grant(const cases_ask_run *run, grant_draft *draft) {
     cases_access_set *event = &draft->event;
-    (void)cases_ask_id(run->reader, "case", true, &event->case_id);
-    (void)cases_ask_id(run->reader, "person", true, &event->person);
-    event->level = cases_ask_pick(run->reader, &level_choice);
+    (void)cases_words_id(run->reader, "case", true, &event->case_id);
+    (void)cases_words_id(run->reader, "person", true, &event->person);
+    event->level = cases_words_pick(run->reader, &level_choice);
     if (event->level == 0u && !args_failing(run->reader)) args_fail(run->reader, "level is required: view or contribute");
-    if (cases_ask_day(run, "until", &event->end_day) == ARGS_GIVEN && event->end_day < run->today) {
+    if (cases_words_day(run->reader, "until", &event->end_day) == ARGS_GIVEN && event->end_day < run->today) {
         args_fail(run->reader, "until must be today or later");
     }
     if (args_failing(run->reader) || house_roles_active(run->facts.roles, event->person)) return;
@@ -34,14 +34,14 @@ static void fill_granted(rows *builder, const void *subject) {
     const grant_draft *draft = subject;
     rows_begin(builder, CASES_ASK_SHAPE_LINE);
     rows_literal(builder, "Granted ");
-    cases_ask_put_level(builder, draft->event.level);
+    cases_words_put_level(builder, draft->event.level);
     rows_literal(builder, " access to case ");
     rows_unsigned(builder, CASES_ASK_KEY_NUMBER, draft->event.case_id);
     rows_literal(builder, " for person ");
     rows_unsigned(builder, CASES_ASK_KEY_NUMBER, draft->event.person);
     if (draft->event.end_day != 0) {
         rows_literal(builder, " until ");
-        cases_ask_put_day(builder, draft->event.end_day);
+        cases_words_put_day(builder, draft->event.end_day);
     }
     rows_literal(builder, ". Every view is recorded in the case audit.\n");
 }
@@ -84,8 +84,8 @@ void cases_ask_revoke(const cases_ask_run *run) {
     cases_access_set event = {.editor = run->caller.person, .level = CASES_LEVEL_REVOKED};
     house_case_ask ask = {.action = HOUSE_CASE_REVOKE};
     cases_ask_known(run, revoke_keys, REVOKE_KEYS);
-    (void)cases_ask_id(run->reader, "case", true, &event.case_id);
-    (void)cases_ask_id(run->reader, "person", true, &event.person);
+    (void)cases_words_id(run->reader, "case", true, &event.case_id);
+    (void)cases_words_id(run->reader, "person", true, &event.person);
     ask.grant.person = event.person;
     (void)cases_ask_case(run, event.case_id, &ask);
     if (cases_ask_refused(run)) return;

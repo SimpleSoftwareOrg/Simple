@@ -45,7 +45,7 @@ static void t_raise_kind_is_one_of_the_known_range(ctest_t *test) {
     CHECK_EQ_I64(test, judge_raise(0x0600, 3, 0), EVCAT_OUT_OF_RANGE);
     CHECK_EQ_I64(test, judge_raise(0x0601, 3, 0), EVCAT_VALID);
     CHECK_EQ_I64(test, judge_raise(0x1005, 3, 0), EVCAT_VALID);
-    CHECK_EQ_I64(test, judge_raise(0x1006, 3, 0), EVCAT_OUT_OF_RANGE);
+    CHECK_EQ_I64(test, judge_raise(0x1104, 3, 0), EVCAT_OUT_OF_RANGE);
     CHECK_EQ_I64(test, judge_raise(0, 3, 0), EVCAT_OUT_OF_RANGE);
     CHECK_EQ_I64(test, judge_raise(UINT16_MAX, 3, 0), EVCAT_OUT_OF_RANGE);
 }
@@ -99,7 +99,7 @@ static void t_rejected_kind_is_one_of_the_known_range(ctest_t *test) {
     CHECK_EQ_I64(test, judge_rejected(0x0601, 1), EVCAT_VALID);
     CHECK_EQ_I64(test, judge_rejected(0x1005, 1), EVCAT_VALID);
     CHECK_EQ_I64(test, judge_rejected(0, 1), EVCAT_OUT_OF_RANGE);
-    CHECK_EQ_I64(test, judge_rejected(0x1006, 1), EVCAT_OUT_OF_RANGE);
+    CHECK_EQ_I64(test, judge_rejected(0x1104, 1), EVCAT_OUT_OF_RANGE);
     CHECK_EQ_I64(test, judge_rejected(UINT16_MAX, 1), EVCAT_OUT_OF_RANGE);
 }
 

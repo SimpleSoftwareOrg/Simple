@@ -37,7 +37,7 @@ system 6 house
 catalog house 0 rt 2
 catalog house 1 house.knowhow 18
 catalog house 2 house.cases 17
-catalog house 15 house.foreign 17
+catalog house 15 house.foreign 18
 route front front.mcp 9 call.request_1 venue venue.foreign 0 call.request_1
 route front front.mcp 28 endpoints.verdict venue venue.foreign 1 endpoints.verdict
 route front front.mcp 29 caller.ask venue venue.people 15 caller.ask
@@ -218,6 +218,7 @@ route house house.knowhow 10 call.reply front front.mcp 26 call.reply
 route house house.knowhow 11 declare.row front front.mcp 27 declare.row
 route house house.cases 14 call.reply front front.mcp 26 call.reply
 route house house.cases 15 declare.row front front.mcp 27 declare.row
+route house house.foreign 17 notify.raise front front.notify 0 notify.raise
 backfill money money.money 2 money.sales_receipt_set trade trade.foreign 2 money.sales_receipt_set
 backfill venue venue.staff 11 staff.shifts_row_set trade trade.foreign 9 staff.shifts_row_set
 backfill venue venue.staff 12 staff.shifts_row_dropped trade trade.foreign 10 staff.shifts_row_dropped
@@ -507,6 +508,17 @@ declare front 4 1 action 143 cases revoke
 declare front 4 1 action 144 cases status
 declare front 4 1 action 145 sales set_scheme
 declare front 4 1 action 146 sales schemes
+declare front 4 1 action 147 cases set_person
+declare front 4 1 action 148 cases person
+declare front 4 1 action 149 cases people
+declare front 4 1 action 150 cases role
+declare front 4 1 action 151 cases relate
+declare front 4 1 action 152 cases entry
+declare front 4 1 action 153 cases entries
+declare front 4 1 action 154 cases action
+declare front 4 1 action 155 cases done
+declare front 4 1 action 156 cases outcome
+declare front 4 1 action 157 cases bans
 declare front 4 1 server 0 simple-club
 declare front 4 1 endpoint 0 /mcp
 declare trade 5 1 tool 0 get_sales_status
@@ -555,3 +567,14 @@ declare house 6 2 tool 2 list_cases
 declare house 6 2 tool 3 grant_case_access
 declare house 6 2 tool 4 revoke_case_access
 declare house 6 2 tool 5 get_cases_status
+declare house 6 2 tool 6 set_case_person
+declare house 6 2 tool 7 get_case_person
+declare house 6 2 tool 8 list_case_people
+declare house 6 2 tool 9 set_case_role
+declare house 6 2 tool 10 relate_cases
+declare house 6 2 tool 11 add_case_entry
+declare house 6 2 tool 12 list_case_entries
+declare house 6 2 tool 13 set_case_action
+declare house 6 2 tool 14 complete_case_action
+declare house 6 2 tool 15 set_case_outcome
+declare house 6 2 tool 16 list_case_bans

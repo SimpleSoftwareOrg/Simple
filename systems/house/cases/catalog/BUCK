@@ -2,8 +2,8 @@ load("@gate//rules:c.bzl", "c_embed", "c_library", "c_test")
 
 c_library(
     name = "catalog",
-    srcs = ["cases_catalog.c", "cases_table.c"],
-    headers = ["cases_catalog.h"],
+    srcs = ["cases_catalog.c", "cases_schemas.c", "cases_table.c"],
+    headers = ["cases_catalog.h", "cases_schemas.h"],
     exported_deps = [
         "//lib/mod/call/catalog:catalog",
         "//lib/mod/clock/catalog:catalog",
