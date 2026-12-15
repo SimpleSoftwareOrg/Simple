@@ -123,9 +123,21 @@ static void t_a_payees_pull_wanted_or_cut_by_a_restart_is_due_at_once(ctest_t *t
     CHECK_EQ_U64(test, state()->left_s[VIVA_SYNC_COUNT_BENEFICIARIES], 0);
     CHECK(test, viva_sync_bench_reset() && viva_sync_bench_quiet());
     CHECK(test, bench_pull_again(VIVA_OP_BENEFICIARIES, &none) && bench_call(VIVA_OP_BENEFICIARIES));
-    CHECK(test, state()->left_s[VIVA_SYNC_COUNT_BENEFICIARIES] > 0);
     CHECK_EQ_I64(test, viva_sync_bench_start(), EVTEST_OK);
     CHECK_EQ_U64(test, state()->operation, VIVA_OP_BENEFICIARIES);
+    CHECK_EQ_U64(test, state()->left_s[VIVA_SYNC_COUNT_BENEFICIARIES], 0);
+}
+
+static void t_a_failed_payees_pull_is_due_after_the_retry_wait(ctest_t *test) {
+    viva_arg none = {0};
+    CHECK(test, viva_sync_bench_reset() && viva_sync_bench_quiet());
+    CHECK(test, bench_pull_again(VIVA_OP_BENEFICIARIES, &none) && bench_call(VIVA_OP_BENEFICIARIES));
+    CHECK_EQ_I64(test, bench_answer(OUTCALL_OUTCOME_UNREACHABLE, NULL), EVTEST_OK);
+    CHECK_EQ_U64(test, state()->left_s[VIVA_SYNC_COUNT_BENEFICIARIES], 0);
+    CHECK_EQ_U64(test, state()->left_s[VIVA_SYNC_COUNT_RETRY], VIVA_SYNC_RETRY_BASE_S);
+    CHECK_EQ_U64(test, bench_picked_in(VIVA_SYNC_RETRY_BASE_S - 1), VIVA_OP_NONE);
+    CHECK_EQ_U64(test, bench_picked_in(VIVA_SYNC_RETRY_BASE_S + 2), VIVA_OP_BENEFICIARIES);
+    CHECK_EQ_I64(test, viva_sync_bench_start(), EVTEST_OK);
     CHECK_EQ_U64(test, state()->left_s[VIVA_SYNC_COUNT_BENEFICIARIES], 0);
 }
 
@@ -204,6 +216,7 @@ CTEST_SUITE("viva_sync_conversation",
             {"a_restart_keeps_the_time_of_the_next_payees_pull", t_a_restart_keeps_the_time_of_the_next_payees_pull},
             {"a_payees_pull_wanted_or_cut_by_a_restart_is_due_at_once",
              t_a_payees_pull_wanted_or_cut_by_a_restart_is_due_at_once},
+            {"a_failed_payees_pull_is_due_after_the_retry_wait", t_a_failed_payees_pull_is_due_after_the_retry_wait},
             {"a_want_queued_at_a_restart_is_matched_to_its_done", t_a_want_queued_at_a_restart_is_matched_to_its_done},
             {"an_outcome_this_module_does_not_know_is_handled_as_unknown",
              t_an_outcome_this_module_does_not_know_is_handled_as_unknown},

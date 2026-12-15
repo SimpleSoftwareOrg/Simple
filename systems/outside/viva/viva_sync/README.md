@@ -42,11 +42,13 @@ without the keys; a fold of keys 0 also ends an open account pull. `rt.started` 
 `rt.started` clears every count except two: the open call's and `BENEFICIARIES`. The list is always put in full and
 Money changes nothing for a row it already holds, so reading it again after each start only adds the same rows to the
 log. The kept count makes the list due six hours of running time after its last success, however many starts lie
-between; the time the service was stopped is not counted. The count is kept as 0, so the list is read right after the
-start, when a read was wanted (`sync.run_wanted`, `viva.pull_again`) or was in flight and had not ended. A failed read
-leaves the count as it was: at 0 when the list was due. A row Money refused is put again by the next read.
+between; the time the service was stopped is not counted. `viva.started` of a read sets the
+count to 0 and only a success sets it again, so a read that failed, or was cut by a start, is due again after `RETRY`
+(60 s doubling to 900) or at the start, also when it was asked for before the six hours were over. A start with a read
+still wanted (`sync.run_wanted`, `viva.pull_again`) keeps the count as 0. A log with no successful read has a count of
+0, so its first start reads the list. A row Money refused is put again by the next read.
 (`restarts_every_two_hours_leave_four_payees_pulls_a_day`, `a_restart_keeps_the_time_of_the_next_payees_pull`,
-`a_payees_pull_wanted_or_cut_by_a_restart_is_due_at_once`.)
+`a_payees_pull_wanted_or_cut_by_a_restart_is_due_at_once`, `a_failed_payees_pull_is_due_after_the_retry_wait`.)
 
 ## The token
 

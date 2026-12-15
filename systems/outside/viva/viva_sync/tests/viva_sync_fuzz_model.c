@@ -57,7 +57,7 @@ static bool wake_holds(const viva_sync_sync *before, const viva_sync_sync *after
 
 static void expect_counts(const viva_sync_sync *before) {
     uint16_t bits = fuzz_known(before->operation) ? CALL_BIT : 0;
-    if (before->beneficiaries_wanted == 0 && before->operation != VIVA_OP_BENEFICIARIES) {
+    if (before->beneficiaries_wanted == 0) {
         expected.left_s[VIVA_SYNC_COUNT_BENEFICIARIES] = before->left_s[VIVA_SYNC_COUNT_BENEFICIARIES];
         bits = bits != 0 ? CALL_BIT | PAYEES_BIT : PAYEES_BIT;
     }

@@ -35,13 +35,9 @@ typedef struct viva_sync_kept {
     uint8_t reserved[7];
 } viva_sync_kept;
 
-static bool payees_listed(const viva_sync_sync *state) {
-    return state->beneficiaries_wanted == 0 && state->operation != VIVA_OP_BENEFICIARIES;
-}
-
 static uint16_t bits_kept(const viva_sync_sync *state) {
     bool call = viva_sync_operation_known(state->operation);
-    if (!payees_listed(state)) return call ? CALL_BIT : 0;
+    if (state->beneficiaries_wanted != 0) return call ? CALL_BIT : 0;
     return call ? CALL_BIT | PAYEES_BIT : PAYEES_BIT;
 }
 
@@ -55,7 +51,7 @@ static void keep(const viva_sync_sync *state, viva_sync_kept *kept) {
     kept->operation = state->operation;
     kept->fresh = (uint16_t)(state->fresh & bits_kept(state));
     kept->account_keys = state->account_keys;
-    if (payees_listed(state)) kept->payees_left = state->left_s[VIVA_SYNC_COUNT_BENEFICIARIES];
+    if (state->beneficiaries_wanted == 0) kept->payees_left = state->left_s[VIVA_SYNC_COUNT_BENEFICIARIES];
 }
 
 void viva_sync_sync_on_rt_started(viva_sync_sync *state, const ev_head *head, const ev_started *event) {
