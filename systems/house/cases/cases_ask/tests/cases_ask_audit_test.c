@@ -62,7 +62,30 @@ static void t_the_audit_is_for_owners_only(ctest_t *test) {
     CHECK(test, ask_bench_seen_is(HOUSE_CASE_AUDIT, CASES_SEEN_REFUSED, 9u, 0));
 }
 
+static void file_seen(uint32_t person, uint8_t act, uint8_t why) {
+    cases_media_seen seen = {.conn = 5, .person = person, .media = 70, .owner = 9, .owner_kind = CASES_OWNER_CASE, .act = act,
+                             .why = why};
+    (void)ask_bench_fold(CASES_MEDIA_SEEN, &seen, sizeof seen);
+}
+
+static void t_the_audit_shows_file_requests_and_why_one_was_refused(ctest_t *test) {
+    CHECK(test, ask_bench_reset());
+    file_seen(ASK_BENCH_STAFF, CASES_MEDIA_GET, CASES_WHY_ALLOWED);
+    file_seen(ASK_BENCH_STAFF, CASES_MEDIA_STORE, CASES_WHY_ALLOWED);
+    file_seen(ASK_BENCH_OTHER, CASES_MEDIA_GET, CASES_WHY_NO_ACCESS);
+    file_seen(0, CASES_MEDIA_GET, CASES_WHY_TWO_PEOPLE);
+    file_seen(ASK_BENCH_OWNER, CASES_MEDIA_GET, CASES_WHY_ERASED);
+    asked(test, CASES_TOOL_AUDIT, ASK_BENCH_OWNER, "{}");
+    CHECK(test, reply_has(" | staff-a | media get | case 9 | file 70 | allowed\n"));
+    CHECK(test, reply_has(" | staff-a | media attach | case 9 | file 70 | allowed\n"));
+    asked(test, CASES_TOOL_AUDIT, ASK_BENCH_OWNER, "{\"show\":\"refused\"}");
+    CHECK(test, reply_has(" | staff-b | media get | case 9 | file 70 | refused: no access\n"));
+    CHECK(test, reply_has(" | case 9 | file 70 | refused: more than one person has the email\n"));
+    CHECK(test, reply_has(" | owner-a | media get | case 9 | file 70 | refused: erased\n"));
+}
+
 CTEST_SUITE("cases_ask_audit",
             {"the_audit_shows_an_allowed_call_and_keeps_refusals_apart", t_the_audit_shows_an_allowed_call_and_keeps_refusals_apart},
             {"the_audit_of_one_case_says_what_it_leaves_out", t_the_audit_of_one_case_says_what_it_leaves_out},
-            {"the_audit_is_for_owners_only", t_the_audit_is_for_owners_only})
+            {"the_audit_is_for_owners_only", t_the_audit_is_for_owners_only},
+            {"the_audit_shows_file_requests_and_why_one_was_refused", t_the_audit_shows_file_requests_and_why_one_was_refused})

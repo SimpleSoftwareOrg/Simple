@@ -12,6 +12,7 @@
 #include "systems/house/cases/cases_audit/cases_audit_show.h"
 #include "systems/house/cases/cases_file/cases_file_show.h"
 #include "systems/house/cases/cases_keep/cases_keep.h"
+#include "systems/house/cases/cases_media/cases_media_show.h"
 #include "systems/house/cases/cases_words/cases_words.h"
 #include "systems/house/shared/house_roles/house_roles.h"
 
@@ -48,6 +49,7 @@ typedef struct cases_ask_facts {
     const cases_entries *entries;
     const cases_actions *actions;
     const cases_audit_book *audit;
+    const cases_media_book *media;
 } cases_ask_facts;
 
 typedef struct cases_ask_run {
@@ -69,6 +71,8 @@ typedef struct cases_ask_note {
     const char *tail;
     uint32_t first;
     uint32_t second;
+    const char *last;
+    uint32_t third;
 } cases_ask_note;
 
 typedef struct cases_ask_record {
@@ -98,6 +102,7 @@ const cases_people *cases_ask_read_people(const ev_view *view);
 const cases_entries *cases_ask_read_entries(const ev_view *view);
 const cases_actions *cases_ask_read_actions(const ev_view *view);
 const cases_audit_book *cases_ask_read_audit(const ev_view *view);
+const cases_media_book *cases_ask_read_media(const ev_view *view);
 
 void cases_ask_on_call_asked(const ev_view *view, const ev_head *head, const call_request *event, ev_out *out);
 
@@ -138,7 +143,6 @@ bool cases_ask_may_see(const cases_ask_run *run, const cases_keep_case *found);
 bool cases_ask_allowed(const cases_ask_run *run, uint8_t action);
 void cases_ask_limit(const cases_ask_run *run, const char *text);
 const house_case_facts *cases_ask_facts_of(const cases_ask_run *run, const cases_keep_case *found);
-void cases_ask_fill_facts(const cases_ask_run *run, uint32_t case_id, house_case_facts *facts);
 bool cases_ask_profile(const cases_ask_run *run, uint32_t profile, uint8_t action, const cases_file_profile **found);
 bool cases_ask_may_see_profile(const cases_ask_run *run, const cases_file_profile *found);
 bool cases_ask_may_see_id(const cases_ask_run *run, uint32_t case_id);

@@ -43,7 +43,7 @@ asks `cases_keep_room` first and refuses such an open. An erase cuts the case's 
 `cases_keep_accepts`, `cases_keep_count`, `cases_keep_grant_count` (both read a stored count past the cap as the cap),
 `cases_keep_find`, `cases_keep_grant_of`, `cases_keep_case_grants`, `cases_keep_text_of`, `cases_keep_room`,
 `cases_keep_new_id` (a random unused nonzero id, 16 tries), `cases_keep_next_number(book, year)` (0 once 999 is used),
-`cases_keep_mix`.
+`cases_keep_mix`, `cases_keep_facts` (a case's facts for `house_access`; `cases.ask` and `cases.gate` decide on the same ones).
 
 ## Tests
 

@@ -1,0 +1,73 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "cases_gate",
+    srcs = glob(["src/*.c"]),
+    headers = ["cases_gate.h"] + glob(["src/*.h"]),
+    deps = [
+        "//lib/base/core:core",
+        "//lib/rt/evcontract:evcontract",
+        "//systems/house/cases/cases_keep:cases_keep",
+        "//systems/house/cases/cases_media:cases_media",
+        "//systems/house/cases/cases_words:cases_words",
+        "//systems/house/cases/catalog:catalog",
+        "//systems/house/foreign:foreign",
+        "//systems/house/shared/house_access:house_access",
+        "//systems/house/shared/house_roles:house_roles",
+    ],
+    exported_deps = ["//lib/rt/evdecl:evdecl"],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "bench",
+    srcs = ["tests/cases_gate_bench.c"],
+    headers = ["tests/cases_gate_bench.h"],
+    deps = [
+        "//systems/house/cases/cases_keep:cases_keep",
+        "//systems/house/shared/house_roles:house_roles",
+    ],
+    exported_deps = [
+        ":cases_gate",
+        "//lib/rt/evtest:evtest",
+        "//systems/house/cases/cases_media:cases_media",
+        "//systems/house/cases/catalog:catalog",
+        "//systems/house/foreign:foreign",
+    ],
+)
+
+c_test(
+    name = "cases_gate_upload_test",
+    srcs = ["tests/cases_gate_upload_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "cases_gate_get_test",
+    srcs = ["tests/cases_gate_get_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "cases_gate_recheck_test",
+    srcs = ["tests/cases_gate_recheck_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "cases_gate_fate_test",
+    srcs = ["tests/cases_gate_fate_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "cases_gate_log_test",
+    srcs = ["tests/cases_gate_log_test.c"],
+    deps = [":bench"],
+)
+
+c_fuzz(
+    name = "cases_gate_fuzz",
+    srcs = ["tests/cases_gate_fuzz.c"],
+    deps = [":bench"],
+)

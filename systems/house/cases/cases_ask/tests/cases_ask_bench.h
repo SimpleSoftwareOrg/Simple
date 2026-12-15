@@ -10,6 +10,7 @@
 #include "systems/house/cases/catalog/cases_catalog.h"
 #include "systems/house/cases/cases_file/cases_file.h"
 #include "systems/house/cases/cases_keep/cases_keep.h"
+#include "systems/house/cases/cases_media/cases_media.h"
 
 enum { ASK_BENCH_SYSTEM = 6, ASK_BENCH_SLOT = 2, ASK_BENCH_CONN = 77, ASK_BENCH_STARTS = 3, ASK_BENCH_TAIL_MAX = 65472 };
 
@@ -31,6 +32,7 @@ bool ask_bench_viewed(cases_viewed *seen);
 bool ask_bench_answer_is(uint16_t tool, uint32_t person, const char *arguments, const char *text);
 bool ask_bench_refused_is(uint16_t tool, uint32_t person, const char *arguments, const char *text);
 bool ask_bench_seen_is(uint8_t action, uint8_t outcome, uint32_t case_id, uint16_t items);
+evtest_rc ask_bench_fold(uint16_t kind, const void *payload, uint32_t bytes);
 evtest_rc ask_bench_fold_outputs(void);
 uint32_t ask_bench_open(const char *arguments);
 uint32_t ask_bench_length(const char *text);

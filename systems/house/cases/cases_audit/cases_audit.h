@@ -27,7 +27,9 @@ typedef struct cases_audit_row {
     uint8_t outcome;
     uint8_t caller;
     uint8_t rest;
-    uint8_t reserved[6];
+    uint8_t why;
+    uint8_t reserved;
+    uint32_t media;
 } cases_audit_row;
 
 typedef struct cases_audit_older {

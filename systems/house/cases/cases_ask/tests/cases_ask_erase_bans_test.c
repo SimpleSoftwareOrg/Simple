@@ -41,7 +41,8 @@ static bool ready(void) {
 static bool asks_first(const char *kind, uint32_t target, const char *bans) {
     (void)snprintf(args, sizeof args, "{\"%s\":%u,\"reason\":\"a mistake\"}", kind, (unsigned)target);
     (void)snprintf(want, sizeof want,
-                   "Nothing is erased yet. Bans that are active or still to come and would end with it: %s. Tell the owner this and "
+                   "Nothing is erased yet. Bans that are active or still to come and would end with it: %s. Uploaded files that would "
+                   "go with it: 0. Tell the owner this and "
                    "ask first; after a clear yes, call again with confirm: erase %s %u; it cannot be undone.\n",
                    bans, kind, (unsigned)target);
     return ask_bench_refused_is(CASES_TOOL_ERASE, ASK_BENCH_OWNER, args, want) && ask_bench_count_of(CASES_ERASED) == 0u;
@@ -51,8 +52,9 @@ static bool erased_says(const char *kind, uint32_t target, uint32_t bans) {
     (void)snprintf(args, sizeof args, "{\"%s\":%u,\"reason\":\"a mistake\",\"confirm\":\"erase %s %u\"}", kind, (unsigned)target, kind,
                    (unsigned)target);
     (void)snprintf(want, sizeof want,
-                   "Erased %s %u. Bans that ended with it: %u. No tool shows it any more and this cannot be undone; the record stays "
-                   "in the event log and its backups.\n",
+                   "Erased %s %u. Bans that ended with it: %u. Uploaded files that went with it: 0. No tool shows it any more and "
+                   "this cannot be undone; the record stays in the event log and its backups, and copies of its files stay in the "
+                   "backups.\n",
                    kind, (unsigned)target, (unsigned)bans);
     return ask_bench_answer_is(CASES_TOOL_ERASE, ASK_BENCH_OWNER, args, want) && ask_bench_count_of(CASES_ERASED) == 1u;
 }

@@ -14,7 +14,7 @@ static const house_profile_facts *profile_facts(const cases_ask_run *run, const 
     for (uint32_t index = 0; index < count && links->profile.link_count < CASES_ASK_PROFILE_CASES; index++) {
         uint32_t held = links->profile.link_count;
         if (people->links[index].profile != found->profile) continue;
-        cases_ask_fill_facts(run, people->links[index].case_id, &links->facts[held]);
+        cases_keep_facts(run->facts.book, people->links[index].case_id, &links->facts[held]);
         links->pointers[held] = &links->facts[held];
         links->profile.link_count = held + 1u;
     }

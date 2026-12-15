@@ -36,7 +36,7 @@ catalog trade 15 trade.foreign 22
 system 6 house
 catalog house 0 rt 2
 catalog house 1 house.knowhow 18
-catalog house 2 house.cases 17
+catalog house 2 house.cases 28
 catalog house 15 house.foreign 18
 route front front.mcp 9 call.request_1 venue venue.foreign 0 call.request_1
 route front front.mcp 28 endpoints.verdict venue venue.foreign 1 endpoints.verdict
