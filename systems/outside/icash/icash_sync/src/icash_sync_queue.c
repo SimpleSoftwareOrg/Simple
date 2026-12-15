@@ -77,5 +77,5 @@ bool icash_sync_needs_fetch(const icash_sync_sync *sync, const outside_money_mon
         return !complete_in_sales(money, receipt) && !fetched_as(sync, receipt, settles_a_completed_row);
     }
     if (status != MONEY_RECEIPT_OPEN) return false;
-    return !fetched_as(sync, receipt, settles_a_left_open_receipt) || icash_sync_absent_count(sync, receipt) > 0;
+    return !fetched_as(sync, receipt, settles_a_left_open_receipt) || icash_absent_count(&sync->absent, receipt) > 0;
 }

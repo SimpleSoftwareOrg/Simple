@@ -8,6 +8,7 @@
 #include "lib/mod/clock/catalog/clockwake.h"
 #include "lib/rt/evdecl/evdecl.h"
 #include "systems/outside/icash/catalog/icash_catalog.h"
+#include "systems/outside/icash/icash_absent/icash_absent.h"
 #include "systems/outside/shared/outside_money/outside_money.h"
 #include "systems/outside/shared/outside_venue/outside_venue.h"
 
@@ -15,9 +16,6 @@ enum {
     ICASH_SYNC_QUEUE_CAP = 512,
     ICASH_SYNC_FETCHED_CAP = 256,
     ICASH_SYNC_BOOK_CAP = 8,
-    ICASH_SYNC_ABSENT_CAP = 16,
-    ICASH_SYNC_GONE_ANSWERS = 3,
-    ICASH_SYNC_GONE_SPAN_S = 7200,
     ICASH_SYNC_SERVICE = 1,
     ICASH_SYNC_ATTEMPTS = 1,
     ICASH_SYNC_BUDGET_LIST_MS = 15000,
@@ -86,13 +84,6 @@ typedef struct icash_sync_sent {
     uint8_t reserved;
 } icash_sync_sent;
 
-typedef struct icash_sync_absent {
-    int64_t first_utc;
-    int64_t last_utc;
-    uint32_t receipt;
-    uint32_t count;
-} icash_sync_absent;
-
 typedef struct icash_sync_sync {
     icash_arg arg;
     int64_t last_ok_utc;
@@ -153,9 +144,7 @@ typedef struct icash_sync_sync {
     icash_sync_fetched fetched[ICASH_SYNC_FETCHED_CAP];
     uint32_t wake_s;
     uint32_t wake_reserved;
-    icash_sync_absent absent[ICASH_SYNC_ABSENT_CAP];
-    uint32_t absent_next;
-    uint32_t absent_reserved;
+    icash_absent absent;
 } icash_sync_sync;
 
 typedef struct icash_sync_state {
@@ -175,7 +164,6 @@ typedef struct icash_sync_world {
 
 _Static_assert(sizeof(icash_sync_fetched) == 8, "a fetched entry is 8 bytes");
 _Static_assert(sizeof(icash_sync_sent) == 16, "a book entry is 16 bytes");
-_Static_assert(sizeof(icash_sync_absent) == 24, "an absent row is 24 bytes");
 _Static_assert(offsetof(icash_sync_sync, last_ok_utc) == 56, "icash_sync_sync has no implicit padding");
 _Static_assert(offsetof(icash_sync_sync, left_s) == 120, "icash_sync_sync has no implicit padding");
 _Static_assert(offsetof(icash_sync_sync, call) == 160, "icash_sync_sync has no implicit padding");
@@ -201,7 +189,6 @@ bool icash_sync_needs_fetch(const icash_sync_sync *sync, const outside_money_mon
 uint32_t icash_sync_queue_head(const icash_sync_sync *sync);
 uint32_t icash_sync_queue_len(const icash_sync_sync *sync);
 uint32_t icash_sync_skipped(const icash_sync_sync *sync);
-const icash_sync_absent *icash_sync_absent_of(const icash_sync_sync *sync, uint32_t receipt);
 clockwake_need icash_sync_need(const icash_sync_sync *sync, const outside_money_money *money,
                                const outside_venue_venue *venue, int64_t time_us);
 clockwake_need icash_sync_need_view(const ev_view *view, int64_t time_us);

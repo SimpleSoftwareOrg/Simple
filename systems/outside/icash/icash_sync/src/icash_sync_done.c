@@ -95,7 +95,7 @@ static void settle_gone(const icash_sync_sync *sync, const outside_money_money *
     const money_sales_receipt *kept = outside_money_receipt(money, sync->arg.item_id);
     if (kept == NULL) return;
     if (kept->status == MONEY_RECEIPT_OPEN) put_void(sync, kept, out);
-    if (kept->status != MONEY_RECEIPT_VOID || icash_sync_absent_count(sync, sync->arg.item_id) < ICASH_SYNC_GONE_ANSWERS) return;
+    if (kept->status != MONEY_RECEIPT_VOID || icash_absent_count(&sync->absent, sync->arg.item_id) < ICASH_ABSENT_ANSWERS) return;
     done->done_arg[offsetof(icash_done, status)] = MONEY_RECEIPT_VOID;
 }
 
