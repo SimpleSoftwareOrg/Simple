@@ -125,12 +125,6 @@ static void icash_sync_sync_thunk_queued(void *state, const ev_head *head, const
     icash_sync_sync_on_queued(state, head, &event);
 }
 
-static void icash_sync_sync_thunk_listed(void *state, const ev_head *head, const unsigned char *payload) {
-    icash_listed event;
-    memcpy(&event, payload, sizeof event);
-    icash_sync_sync_on_listed(state, head, &event);
-}
-
 static void icash_sync_sync_thunk_backfill_wanted(void *state, const ev_head *head, const unsigned char *payload) {
     mix_backfill_wanted event;
     memcpy(&event, payload, sizeof event);
@@ -311,7 +305,6 @@ static const ev_fold icash_sync_sync_folds[] = {
      .fold = icash_sync_sync_thunk_category_done},
     {.kind = OUTSIDE_FOREIGN_POS_CATEGORY_REFUSED, .least = sizeof(pos_failure), .entry = &pos_category_refused_entry,
      .fold = icash_sync_sync_thunk_category_refused},
-    {.kind = ICASH_LISTED, .least = sizeof(icash_listed), .entry = &icash_listed_entry, .fold = icash_sync_sync_thunk_listed},
     {.kind = OUTSIDE_FOREIGN_MIX_BACKFILL_WANTED, .least = sizeof(mix_backfill_wanted), .entry = &mix_backfill_wanted_entry,
      .fold = icash_sync_sync_thunk_backfill_wanted},
 };

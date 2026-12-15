@@ -121,10 +121,10 @@ static void t_the_backfill_request_posts_one_wake(ctest_t *test) {
     CHECK(test, handles(OUTSIDE_FOREIGN_MIX_BACKFILL_WANTED, 1));
 }
 
-static void t_the_fold_owns_the_sync_selector_and_takes_seventeen_kinds(ctest_t *test) {
+static void t_the_fold_owns_the_sync_selector_and_takes_sixteen_kinds(ctest_t *test) {
     CHECK_EQ_U64(test, icash_sync_module.selector_count, 1);
     CHECK(test, strcmp(icash_sync_module.selectors[0].name, "icash.sync") == 0);
-    CHECK_EQ_U64(test, icash_sync_module.selectors[0].fold_count, 17);
+    CHECK_EQ_U64(test, icash_sync_module.selectors[0].fold_count, 16);
     CHECK_EQ_U64(test, icash_sync_module.state_bytes, sizeof(icash_sync_state));
 }
 
@@ -197,8 +197,8 @@ CTEST_SUITE("icash_sync_layout",
              t_the_module_handles_fourteen_kinds_and_reads_three_selectors},
             {"the_wake_only_handlers_post_one_wake", t_the_wake_only_handlers_post_one_wake},
             {"the_backfill_request_posts_one_wake", t_the_backfill_request_posts_one_wake},
-            {"the_fold_owns_the_sync_selector_and_takes_seventeen_kinds",
-             t_the_fold_owns_the_sync_selector_and_takes_seventeen_kinds},
+            {"the_fold_owns_the_sync_selector_and_takes_sixteen_kinds",
+             t_the_fold_owns_the_sync_selector_and_takes_sixteen_kinds},
             {"the_wiring_opens_in_the_bench_with_its_neighbours", t_the_wiring_opens_in_the_bench_with_its_neighbours},
             {"every_cell_of_the_table_emits_what_it_should", t_every_cell_of_the_table_emits_what_it_should},
             {"no_cell_emits_more_than_three", t_no_cell_emits_more_than_three})

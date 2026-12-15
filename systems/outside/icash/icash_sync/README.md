@@ -13,7 +13,7 @@ F515 it also runs Trade's backfill of past nights (`mix.backfill_wanted`, see "T
 | module | `icash.sync`; descriptor `icash_sync_module`; C prefix `icash_sync` |
 | selector | `icash.sync` (`icash_sync_sync`, 21,360 bytes: 4,536 of the live sync, the absent receipts at 4,536 and the backfill's 16,432 at 4,928), the one member of `icash_sync_state`; scratch 21,432 (a copy of the selector and the head, P748) |
 | handlers | `clock.tick` → `icash.started` + `outcall.want`, or `icash.ended` (give-up); `outcall.done` → result (at most one) or `money.sales_put_receipt` (a receipt gone from iCash) + `icash.ended`; `icash.listed` → `icash.queued` (nothing for the backfill listing); `rt.step_refused` → `icash.unsure`; each of these and `rt.started`, `icash.pull_again`, the slot `sync.run_wanted` and seven foreign facts (with `mix.backfill_wanted`) → at most one `clock.wake` (P748) |
-| folds | `icash.started`, `icash.ended`, `icash.queued`, `icash.listed`, `icash.unsure`, `icash.refusal_text`, `icash.pull_again`, `clock.tick`, `clock.wake`, `rt.started`, the slot `sync.run_wanted`, and `pos.change_done`, `pos.change_refused`, `pos.category_done`, `pos.category_refused` (the book, D40), and `mix.backfill_wanted` for the backfill (17 rows; `icash.listed` also feeds the backfill) |
+| folds | `icash.started`, `icash.ended`, `icash.queued`, `icash.listed`, `icash.unsure`, `icash.refusal_text`, `icash.pull_again`, `clock.tick`, `clock.wake`, `rt.started`, the slot `sync.run_wanted`, and `pos.change_done`, `pos.change_refused`, `pos.category_done`, `pos.category_refused` (the book, D40), and `mix.backfill_wanted` for the backfill (16 rows; `icash.listed` also feeds the backfill) |
 | reads | `icash.sync`, `outside.money`, `outside.venue` |
 | slot | `sync.run_wanted` (fold only; the binding is T676b's) |
 
@@ -60,7 +60,7 @@ hours apart (`ICASH_ABSENT_ANSWERS`, `ICASH_ABSENT_SPAN_S`; the table and its ro
 | `icash.ended` `RECEIPT`, done status `VOID` with skipped above 0 | the row is dropped and the receipt is marked `VOID` in the fetched ring (a confirmed void, below) |
 | `icash.ended` `RECEIPT`, any other success | the row is dropped (the receipt was read, or the parser could not keep it) |
 | `icash.ended` `RECEIPT`, any failure | the row's count and times are cleared |
-| `icash.listed` (either listing) | the rows of the listed ids are dropped (the receipt is back) |
+| `icash.listed` (any listing, the backfill's included) | the rows of the listed ids are dropped (the receipt is back) |
 | `rt.started` | nothing: the table survives a restart |
 
 The clock is the head time. A clock that goes back (an answer before the row's last time) is not due at that answer and

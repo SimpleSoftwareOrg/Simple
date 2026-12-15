@@ -89,6 +89,7 @@ void icash_sync_listed_decide(const ev_view *view, const ev_head *head, const ic
 
 void icash_sync_sync_on_listed(icash_sync_sync *state, const ev_head *head, const icash_listed *event) {
     (void)head;
+    icash_sync_absent_seen(state, event);
     if (event->listing != ICASH_LISTING_BACKFILL || !listed_ok(event)) return;
     if (state->operation != ICASH_OP_BACKFILL || !icash_sync_backfill_current(state)) return;
     for (uint32_t index = 0; index < event->count && index < ICASH_LISTED_IDS; index++) {
