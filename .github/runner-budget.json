@@ -1,5 +1,6 @@
 {
-  "caps": {"linux": 60, "macos": 20},
-  "pools": {"prod": {"linux": 36}, "pr": {"linux": 24}},
+  "note": "owner 2026-12-15: Simple borrows the gate's 60 while the gate is idle; hand them back when gate work resumes (linux 60, pr 24)",
+  "caps": {"linux": 120, "macos": 20},
+  "pools": {"prod": {"linux": 36}, "pr": {"linux": 84}},
   "replace_pending": ["ci.yml#cache"]
 }
