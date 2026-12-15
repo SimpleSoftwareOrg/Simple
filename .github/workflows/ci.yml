@@ -2,7 +2,7 @@
 # Simple's pinned worker image; no farm, no secret. `ci green` is the one check to require. Build cache: each build job runs bazel-remote
 # on the runner (.github/ci/cache.sh) over a directory restored with actions/cache from the newest entry of main; only the `cache` job
 # (pushes to main, the nightly, manual runs) saves one, so a pull request can read the cache but never write it. Repository variable
-# CI_CACHE=off, or an open issue labelled ci:cache-divergence, turns reading it off. The nightly (03:00 UTC) builds every shard twice, through
+# CI_CACHE=off, or an open issue labelled ci:cache-divergence, turns reading it off. The nightly (02:37 UTC, off the hour because GitHub drops top-of-hour schedules under load) builds every shard twice, through
 # the cache and without it, and opens that issue when a test's status differs (nightly-compare); it also saves a cache from nothing.
 name: ci
 on:
@@ -13,7 +13,7 @@ on:
   push:
     branches: [main]
   schedule:
-    - cron: "0 3 * * *"
+    - cron: "37 2 * * *"
   workflow_dispatch:
     inputs:
       nightly:
