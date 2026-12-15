@@ -5,13 +5,22 @@
 
 enum { MS_PER_S = 1000 };
 
+static const uint16_t fixed_bytes[D1_PARSE_PUTS] = {
+    sizeof(calendar_put_event), sizeof(calendar_put_name), sizeof(calendar_put_name), sizeof(calendar_put_brand),
+    sizeof(calendar_put_event_series), sizeof(calendar_put_series), sizeof(calendar_drop_event_gap),
+    sizeof(calendar_drop_event_gap), sizeof(reservations_core), sizeof(reservations_cancelled), sizeof(reservations_removal)};
+
 uint16_t d1_parse_one_more(uint16_t count) { return count == UINT16_MAX ? count : (uint16_t)(count + 1); }
 
 bool d1_parse_issue(d1_parse_walker *walker, int put, const void *fixed, core_str_t tail) {
     d1_parse_span *slice = &walker->slice;
     if (walker->envelope.stopped) return false;
+    if (slice->tracing) {
+        walker->trace = d1_seen_mix(d1_seen_mix(walker->trace, fixed, fixed_bytes[put]), tail.ptr, tail.len);
+        return true;
+    }
     if (slice->issued < UINT32_MAX) slice->issued++;
-    if (!slice->live) return true;
+    if (!slice->live || slice->quiet) return true;
     if (d1_parse_put(slice->out, put, fixed, tail)) return true;
     slice->emit_failed = true;
     walker->envelope.stopped = true;
@@ -33,6 +42,35 @@ static void track_order(d1_parse_walker *walker) {
     page->has_prev = true;
 }
 
+void d1_parse_hush(d1_parse_walker *walker, uint8_t family, bool (*issue)(d1_parse_walker *walker)) {
+    d1_parse_page *page = &walker->page;
+    d1_seen_span span = {family, (page->flags & D1_PAGE_ISSUED_ANY) != 0 ? page->after_issued : NULL, walker->row.ident};
+    if (walker->slice.seen.rows == NULL || !walker->slice.live || d1_seen_family_of(walker->operation) != family) return;
+    walker->trace = d1_seen_start;
+    walker->slice.tracing = true;
+    (void)issue(walker);
+    walker->slice.tracing = false;
+    walker->slice.quiet = d1_seen_same(&walker->slice.seen, &span, walker->trace);
+    if (walker->slice.quiet) walker->slice.spare_gaps++;
+}
+
+static bool issue_gap(d1_parse_walker *walker, int put, const calendar_drop_event_gap *gap, uint8_t family) {
+    d1_parse_span *slice = &walker->slice;
+    d1_seen_span span = {family, (gap->bounds & CALENDAR_GAP_FROM_LOWEST) != 0 ? NULL : gap->after,
+                         (gap->bounds & CALENDAR_GAP_TO_HIGHEST) != 0 ? NULL : gap->before};
+    uint32_t copies = slice->quiet || !slice->live ? 1u : d1_seen_copies(&slice->seen, &span);
+    for (uint32_t copy = 0; copy < copies; copy++) {
+        if (copy > 0 && slice->spare_gaps == 0) return true;
+        if (copy > 0) slice->spare_gaps--;
+        if (!d1_parse_issue(walker, put, gap, (core_str_t){NULL, 0})) return false;
+    }
+    return true;
+}
+
+static uint8_t family_of_gap(int put) {
+    return put == D1_PARSE_PUT_SERIES_GAP ? D1_SEEN_SERIES : D1_SEEN_EVENT;
+}
+
 static void mark_issued(d1_parse_walker *walker, int put) {
     d1_parse_page *page = &walker->page;
     calendar_drop_event_gap gap;
@@ -41,7 +79,7 @@ static void mark_issued(d1_parse_walker *walker, int put) {
         if ((page->flags & D1_PAGE_ISSUED_ANY) != 0) memcpy(gap.after, page->after_issued, D1_ID_BYTES);
         else gap.bounds = CALENDAR_GAP_FROM_LOWEST;
         memcpy(gap.before, walker->row.ident, D1_ID_BYTES);
-        if (!d1_parse_issue(walker, put, &gap, (core_str_t){NULL, 0})) return;
+        if (!issue_gap(walker, put, &gap, family_of_gap(put))) return;
     }
     memcpy(page->after_issued, walker->row.ident, D1_ID_BYTES);
     page->flags |= D1_PAGE_ISSUED_ANY;
@@ -61,7 +99,7 @@ bool d1_parse_sweep_end(d1_parse_walker *walker, int put, uint8_t *verdict) {
         *verdict = D1_DONE_EMPTY_REFUSED;
         return true;
     }
-    return d1_parse_issue(walker, put, &gap, (core_str_t){NULL, 0});
+    return issue_gap(walker, put, &gap, family_of_gap(put));
 }
 
 static bool issue_event_texts(d1_parse_walker *walker, int64_t start_utc) {
@@ -73,7 +111,7 @@ static bool issue_event_texts(d1_parse_walker *walker, int64_t start_utc) {
     memcpy(text.event_id, row->ident, D1_ID_BYTES);
     text.text_bytes = row->name_len;
     if (!d1_parse_issue(walker, D1_PARSE_PUT_NAME, &text, (core_str_t){row->name, text.text_bytes})) return false;
-    text.text_bytes = (uint16_t)d1_parse_slug_join(row, day, slug);
+    text.text_bytes = (uint16_t)d1_text_slug_join((core_str_t){row->slug_body, row->slug_len}, row->slug_fits, day, slug);
     return d1_parse_issue(walker, D1_PARSE_PUT_SLUG, &text, (core_str_t){slug, text.text_bytes});
 }
 
@@ -103,22 +141,28 @@ static void event_end(d1_parse_walker *walker) {
         walker->page.skipped = d1_parse_one_more(walker->page.skipped);
         return;
     }
+    d1_parse_hush(walker, D1_SEEN_EVENT, issue_event);
     if (issue_event(walker)) mark_issued(walker, D1_PARSE_PUT_EVENT_GAP);
+    walker->slice.quiet = false;
+}
+
+static bool issue_series(d1_parse_walker *walker) {
+    calendar_put_series series;
+    memset(&series, 0, sizeof series);
+    memcpy(series.series_id, walker->row.ident, D1_ID_BYTES);
+    series.name_bytes = walker->row.name_len;
+    return d1_parse_issue(walker, D1_PARSE_PUT_SERIES, &series, (core_str_t){walker->row.name, series.name_bytes});
 }
 
 static void series_end(d1_parse_walker *walker) {
-    calendar_put_series series;
     track_order(walker);
     if (!row_valid(walker, walker->columns)) {
         walker->page.skipped = d1_parse_one_more(walker->page.skipped);
         return;
     }
-    memset(&series, 0, sizeof series);
-    memcpy(series.series_id, walker->row.ident, D1_ID_BYTES);
-    series.name_bytes = walker->row.name_len;
-    if (d1_parse_issue(walker, D1_PARSE_PUT_SERIES, &series, (core_str_t){walker->row.name, series.name_bytes})) {
-        mark_issued(walker, D1_PARSE_PUT_SERIES_GAP);
-    }
+    d1_parse_hush(walker, D1_SEEN_SERIES, issue_series);
+    if (issue_series(walker)) mark_issued(walker, D1_PARSE_PUT_SERIES_GAP);
+    walker->slice.quiet = false;
 }
 
 static bool id_known(const d1_parse_page *page, const uint8_t ident[D1_ID_BYTES]) {

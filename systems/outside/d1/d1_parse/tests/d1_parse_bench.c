@@ -26,6 +26,8 @@ static _Alignas(8) unsigned char bench_log[BENCH_LOG_BYTES];
 static _Alignas(8) unsigned char bench_record_room[BENCH_RECORD_BYTES];
 static d1_parse_scratch bench_scratch;
 static d1_parse_state bench_state;
+static d1_seen_state bench_seen_state;
+static outside_venue_state bench_venue_state;
 static d1_parse_state bench_initial;
 static evtest_kit kit;
 static taken taken_list[BENCH_TAKEN_MAX];
@@ -40,10 +42,15 @@ static unsigned char blob_hash[OUTCALL_HASH_BYTES];
 
 static const ev_instance bench_instances[] = {
     {.module = &d1_parse_module, .state = &bench_state, .initial = &bench_initial, .state_bytes = sizeof bench_state},
+    {.module = &d1_seen_module, .state = &bench_seen_state, .state_bytes = sizeof bench_seen_state},
+};
+
+static const ev_instance bench_shared[] = {
+    {.module = &outside_venue_module, .state = &bench_venue_state, .state_bytes = sizeof bench_venue_state},
 };
 
 static const ev_subsystem bench_subsystem = {.name = "d1", .catalog = &d1_catalog, .instances = bench_instances,
-                                             .instance_count = 1};
+                                             .instance_count = 2};
 
 static const ev_kind_ref bench_inputs[] = {
     {.kind = D1_CLOCK_TICK, .entry = &clock_tick_entry},
@@ -73,6 +80,7 @@ static const evtest_need_config bench_need_config = {.need = bench_need, .wake_s
 
 static bool open_kit(void) {
     evtest_config config = {.system_name = "outside", .subsystem = &bench_subsystem, .foreign = &outside_foreign,
+                            .shared = bench_shared, .shared_count = 1,
                             .module = "d1.parse", .area = bench_area, .area_bytes = sizeof bench_area,
                             .scratch = &bench_scratch, .scratch_bytes = sizeof bench_scratch,
                             .system_number = BENCH_SYSTEM};
@@ -122,6 +130,16 @@ bool d1_parse_bench_open(void) {
 }
 
 evtest_kit *d1_parse_bench_kit(void) { return &kit; }
+
+bool d1_parse_bench_restart(void) {
+    static uint64_t starts;
+    starts++;
+    return evtest_kit_start(&kit, starts, bench_clock) == EVTEST_OK;
+}
+
+void d1_parse_bench_later(int64_t seconds) { bench_clock += seconds * BENCH_SECOND; }
+
+const d1_seen_rows *d1_parse_bench_seen(void) { return evtest_state(&kit.bench, "d1.seen", NULL); }
 
 const d1_parse_walk *d1_parse_bench_walk(void) { return evtest_state(&kit.bench, "d1.walk", NULL); }
 

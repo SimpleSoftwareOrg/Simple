@@ -169,6 +169,8 @@ static const ev_selector d1_parse_selectors[] = {
 static const ev_read d1_parse_reads[] = {
     {.selector = "d1.walk", .bytes = sizeof(d1_parse_walk)},
     {.selector = "d1.brands", .bytes = sizeof(d1_parse_brands)},
+    {.selector = "d1.seen", .bytes = sizeof(d1_seen_rows)},
+    {.selector = "outside.venue", .bytes = sizeof(outside_venue_venue)},
 };
 
 const ev_module d1_parse_module = {
@@ -189,6 +191,14 @@ const d1_parse_walk *d1_parse_read_walk(const ev_view *view) {
 
 const d1_parse_brands *d1_parse_read_brands(const ev_view *view) {
     return ev_view_state(view, 1, sizeof(d1_parse_brands));
+}
+
+const d1_seen_rows *d1_parse_read_seen(const ev_view *view) {
+    return ev_view_state(view, 2, sizeof(d1_seen_rows));
+}
+
+const outside_venue_venue *d1_parse_read_venue(const ev_view *view) {
+    return ev_view_state(view, 3, sizeof(outside_venue_venue));
 }
 
 bool d1_parse_emit_calendar_put_event(ev_out *out, const calendar_put_event *event) {

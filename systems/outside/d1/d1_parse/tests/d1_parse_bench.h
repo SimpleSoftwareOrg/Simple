@@ -11,6 +11,7 @@
 #include "lib/rt/evtest/evtest.h"
 #include "systems/outside/d1/catalog/d1_catalog.h"
 #include "systems/outside/d1/d1_parse/d1_parse.h"
+#include "systems/outside/d1/d1_seen/d1_seen.h"
 #include "systems/outside/foreign/outside_foreign.h"
 #include "systems/venue/calendar/catalog/calendar_catalog.h"
 #include "systems/venue/reservations/catalog/reservations_catalog.h"
@@ -65,6 +66,9 @@ extern const char fx_resv_two[];
 
 bool d1_parse_bench_open(void);
 evtest_kit *d1_parse_bench_kit(void);
+bool d1_parse_bench_restart(void);
+void d1_parse_bench_later(int64_t seconds);
+const d1_seen_rows *d1_parse_bench_seen(void);
 void bench_set_brands(const d1_parse_brands *brands);
 void bench_default_brands(d1_parse_brands *brands);
 const d1_parse_walk *d1_parse_bench_walk(void);

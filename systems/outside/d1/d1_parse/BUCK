@@ -18,6 +18,7 @@ c_library(
         "//lib/rt/evdecl:evdecl",
         "//lib/mod/outcall/catalog:catalog",
         "//systems/outside/d1/catalog:catalog",
+        "//systems/outside/d1/d1_seen:d1_seen",
         "//systems/outside/d1/d1_text:d1_text",
         "//systems/venue/calendar/catalog:catalog",
         "//systems/venue/reservations/catalog:catalog",
@@ -47,6 +48,12 @@ c_test(
 c_test(
     name = "d1_parse_brands_test",
     srcs = ["tests/d1_parse_brands_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "d1_parse_seen_test",
+    srcs = ["tests/d1_parse_seen_test.c"],
     deps = [":bench"],
 )
 

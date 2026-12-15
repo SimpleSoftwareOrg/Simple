@@ -12,6 +12,8 @@
 
 const d1_parse_walk *d1_parse_read_walk(const ev_view *view);
 const d1_parse_brands *d1_parse_read_brands(const ev_view *view);
+const d1_seen_rows *d1_parse_read_seen(const ev_view *view);
+const outside_venue_venue *d1_parse_read_venue(const ev_view *view);
 
 bool d1_parse_emit_calendar_put_event(ev_out *out, const calendar_put_event *event);
 unsigned char *d1_parse_emit_calendar_put_name(ev_out *out, const calendar_put_name *event, uint32_t tail_bytes);

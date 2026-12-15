@@ -46,7 +46,7 @@ bool d1_parse_name_decode(d1_parse_walker *walker, const jpull_tok_t *tok) {
     cut = d1_text_cut(trimmed, D1_PARSE_NAME_MAX);
     if (cut.len > 0) memcpy(walker->row.name, cut.ptr, cut.len);
     walker->row.name_len = (uint8_t)cut.len;
-    walker->row.slug_len = (uint8_t)d1_parse_slug_body(trimmed, walker->row.slug_body, &walker->row.slug_fits);
+    walker->row.slug_len = (uint8_t)d1_text_slug_body(trimmed, walker->row.slug_body, &walker->row.slug_fits);
     return true;
 }
 

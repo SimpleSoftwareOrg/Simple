@@ -12,7 +12,8 @@ arithmetic.
 
 | File | Content |
 |---|---|
-| `d1_text.h` | the readers and `D1_TEXT_ID_BYTES` |
+| `d1_text.h` | the readers, `D1_TEXT_ID_BYTES` and the name and slug sizes |
 | `src/d1_text_time.c` | times, row keys and arrival times |
 | `src/d1_text.c` | UUIDs, zero ids, the notes hash and cutting |
+| `src/d1_text_slug.c` | the slug body of a name and the slug with its day (moved from `d1_parse`; cases in `d1_parse_text_test`) |
 | `tests/d1_text_test.c` | the named cases (time shapes, leap years and edges, keys, arrivals, UUIDs, hash, cuts) |

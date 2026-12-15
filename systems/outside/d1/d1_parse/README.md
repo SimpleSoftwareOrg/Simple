@@ -21,7 +21,12 @@ token are `d1_request`'s templates (D47). The old `d1sync` and `d1wire` parsing 
 
 Puts: `calendar.put_event`, `put_name`, `put_slug`, `put_brand`, `put_event_series`, `put_series`, `drop_event_gap`,
 `drop_series_gap`, `reservations.put`, `put_cancelled`, `drop`. The scratch (`d1_parse_scratch`, 20 KiB) holds the room:
-the walker and a copy of the walk (14,584 bytes).
+the walker and a copy of the walk (14,616 bytes).
+
+Reads besides its own selectors: `d1.seen` and `outside.venue`. An event or series row that `d1.seen` says is unchanged
+and that Venue holds is left out (reservations never are): its puts are not emitted, the gap before it is not emitted, and the room it frees pays for extra
+copies of a later gap whose span Venue still holds rows in (at most 8 copies). The rules are in
+`systems/outside/d1/d1_seen/README.md`; the tests are `tests/d1_parse_seen_test.c`.
 
 Go table (ruling BH2): the fold of `outcall.go` keeps the last four calls of operations 1..7 (`go_seq`, call,
 operation, window; the oldest is replaced). An `outcall.answered` is claimed only when its `go_seq` is in the table,
@@ -58,7 +63,9 @@ reads `a_restart_ends_the_walk_and_posts_nothing` here.
 
 The wakes would have taken the package over the 2,000 code lines of evborders, so the pure text readers (ISO times,
 row keys, arrival times, UUIDs, the notes hash and cutting on a character boundary) moved to the helper
-`systems/outside/d1/d1_text` (ruling BU1, as `viva_text`) with their named tests; the slug rules stay here.
+`systems/outside/d1/d1_text` (ruling BU1, as `viva_text`) with their named tests. The mirror rows (`d1.seen`) would
+have done the same, so the slug rules (`d1_text_slug_body`, `_join`) moved there too; their cases stay in
+`tests/d1_parse_text_test.c`.
 
 ## Refusals
 
@@ -90,7 +97,6 @@ other modules (ticks and anything else numbered then); a refusal of one of those
 | `src/d1_parse_fold.c` | folds of `d1.walk`, the clock's included |
 | `src/d1_parse_brands.c` | the fold of `d1.brands_set` into `d1.brands` |
 | `src/d1_parse_setup.c`, `walk.c`, `rows.c`, `fields.c`, `resv.c`, `finish.c`, `error.c`, `issue.c`, `emit.c` | the JSON walk, rows, records and verdicts |
-| `src/d1_parse_text.c` | slug rules (the other text readers are `d1_text`) |
 | `src/d1_parse_glue.c`, `glue.h` | declarations, thunks and emits in the evborders templates |
 | `tests/d1_parse_bench.c` | the evtest kit bench; `d1_parse_direct.c` a direct harness with the blob rule and the slice cascade; `d1_parse_fx.c` invented fixtures |
 | `tests/*_test.c` | one suite per behaviour family; `d1_parse_wake_test.c` the wakes |

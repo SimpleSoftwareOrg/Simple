@@ -16,8 +16,8 @@ static core_str_t view(const char *text) { return core_str_from_cstr(text); }
 static size_t slug_of(const char *name, int64_t start_utc, char out[D1_PARSE_NAME_MAX]) {
     static d1_parse_row row;
     memset(&row, 0, sizeof row);
-    row.slug_len = (uint8_t)d1_parse_slug_body(core_str_trim(view(name)), row.slug_body, &row.slug_fits);
-    return d1_parse_slug_join(&row, eutime_local_day(start_utc, D1_PARSE_UTC_OFFSET_S), out);
+    row.slug_len = (uint8_t)d1_text_slug_body(core_str_trim(view(name)), row.slug_body, &row.slug_fits);
+    return d1_text_slug_join((core_str_t){row.slug_body, row.slug_len}, row.slug_fits, eutime_local_day(start_utc, D1_PARSE_UTC_OFFSET_S), out);
 }
 
 static bool slug_is(const char *name, int64_t start_utc, const char *want) {
