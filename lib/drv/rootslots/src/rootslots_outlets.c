@@ -5,6 +5,7 @@
 #include "lib/drv/rootslots/rootslots.h"
 #include "lib/drv/rootslots/src/rootslots_internal.h"
 #include "lib/mod/clock/catalog/clock_catalog.h"
+#include "lib/mod/export/catalog/export_catalog.h"
 #include "lib/mod/http/catalog/http_catalog.h"
 #include "lib/mod/io/catalog/io_catalog.h"
 #include "lib/mod/outcall/catalog/outcall_catalog.h"
@@ -72,10 +73,29 @@ bool root_wire_media(root_wiring *wiring, const ev_system *system, const root_wi
     return root_slot_add(wiring, wish, ROOT_SLOT_MEDIA);
 }
 
+bool root_exports_bound(const root_wiring *wiring) {
+    return wiring->exports.write_kind != 0;
+}
+
+static bool export_entry(const ev_entry *entry) {
+    return entry == &export_write_entry || entry == &export_drop_entry;
+}
+
+bool root_wire_exports(root_wiring *wiring, const ev_system *system, const root_wish *wish) {
+    exports_kinds kinds = {.system = wish->system, .write_kind = outlet_of(system, &export_write_entry),
+                           .written_kind = input_of(system, &export_written_entry),
+                           .drop_kind = outlet_of(system, &export_drop_entry)};
+    if (!export_entry(root_entry_of(system, wish->kind))) return false;
+    if (root_exports_bound(wiring) && wiring->exports.system != wish->system) return false;
+    if (kinds.write_kind == EVHOST_NONE || kinds.written_kind == EVHOST_NONE || kinds.drop_kind == EVHOST_NONE) return false;
+    wiring->exports = kinds;
+    return root_slot_add(wiring, wish, ROOT_SLOT_EXPORTS);
+}
+
 static bool driven_entry(const ev_entry *entry) {
     return entry == &outcall_request_entry || entry == &io_blob_part_entry || entry == &io_blob_close_entry ||
            entry == &io_line_entry || entry == &clock_wake_entry || root_socket_entry(entry) ||
-           media_entry(entry);
+           media_entry(entry) || export_entry(entry);
 }
 
 static bool front_kind(const root_wiring *wiring, const root_wish *wish) {

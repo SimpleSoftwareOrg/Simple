@@ -48,6 +48,7 @@ simfs_t drv_root_fx_blob_fs;
 simfs_t fx_secret_fs;
 uint8_t fx_refused_place;
 ports_kfs_t fx_media_files;
+ports_kfs_t fx_export_files;
 char fx_credentials_dir[FX_LINE_BYTES];
 
 static _Alignas(16) unsigned char data_storage[DATA_STORAGE_BYTES];
@@ -68,21 +69,23 @@ static const char CREDENTIALS[] = "ACCESS_ISSUER=https://issuer.example\n"
 static const char *const SERVE_WORDS[] = {"demo", "serve", "--dir", "/srv/demo", "--port", "8080",
                                           "--credentials", "/etc/demo/credentials"};
 
+static void keep_credentials_dir(const char *path) {
+    memset(fx_credentials_dir, 0, sizeof fx_credentials_dir);
+    for (size_t index = 0; index + 1u < sizeof fx_credentials_dir && path[index] != '\0'; index++) {
+        fx_credentials_dir[index] = path[index];
+    }
+}
+
 static bool open_place(void *context, uint8_t place, const char *path, ports_kfs_t *files) {
+    const ports_kfs_t places[] = {[ROOT_PLACE_DATA] = simfs_port(&fx_data_fs), [ROOT_PLACE_BLOBS] = simfs_port(&drv_root_fx_blob_fs),
+                                  [ROOT_PLACE_CREDENTIALS] = simfs_port(&fx_secret_fs), [ROOT_PLACE_MEDIA] = fx_media_files,
+                                  [ROOT_PLACE_EXPORTS] = fx_export_files};
     (void)context;
     fx_opens++;
-    if (place == ROOT_PLACE_CREDENTIALS) {
-        memset(fx_credentials_dir, 0, sizeof fx_credentials_dir);
-        for (size_t index = 0; index + 1u < sizeof fx_credentials_dir && path[index] != '\0'; index++) {
-            fx_credentials_dir[index] = path[index];
-        }
-    }
-    if (place == fx_refused_place) return false;
-    if (place == ROOT_PLACE_DATA) *files = simfs_port(&fx_data_fs);
-    if (place == ROOT_PLACE_BLOBS) *files = simfs_port(&drv_root_fx_blob_fs);
-    if (place == ROOT_PLACE_CREDENTIALS) *files = simfs_port(&fx_secret_fs);
-    if (place == ROOT_PLACE_MEDIA) *files = fx_media_files;
-    return place >= ROOT_PLACE_DATA && place <= ROOT_PLACE_MEDIA;
+    if (place == ROOT_PLACE_CREDENTIALS) keep_credentials_dir(path);
+    if (place == fx_refused_place || place < ROOT_PLACE_DATA || place > ROOT_PLACE_EXPORTS) return false;
+    *files = places[place];
+    return true;
 }
 
 const ev_application *fx_serving = &fx_application;
@@ -153,6 +156,7 @@ static void reset_counters(void) {
     fx_opens = 0;
     fx_refused_place = 0;
     fx_media_files = (ports_kfs_t){NULL, NULL};
+    fx_export_files = (ports_kfs_t){NULL, NULL};
     fx_turns = 0;
     fx_turns_left = 0;
     fx_on_turn = NULL;

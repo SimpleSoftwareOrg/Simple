@@ -13,7 +13,7 @@ static uint32_t failed_push(const drv_inlet *inlet) {
 
 static uint32_t stop_cause(const root_memory *memory) {
     const drv_inlet *inlets[] = {&memory->clock.inlet, &memory->sockets.inlet, &memory->calls.inlet, &memory->stores.inlet,
-                                 &memory->issuer_inlet};
+                                 &memory->media.maker.inlet, &memory->issuer_inlet};
     uint32_t result = memory->loop.host_rc;
     if (result != EVHOST_OK && result != EVHOST_NOT_OPEN) return result;
     for (size_t index = 0; index < sizeof inlets / sizeof inlets[0]; index++) {

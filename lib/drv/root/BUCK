@@ -23,6 +23,7 @@ c_library(
         "//lib/base/core:core",
         "//lib/base/ports:ports",
         "//lib/drv/blobs:blobs",
+        "//lib/drv/exports:exports",
         "//lib/drv/https:https",
         "//lib/drv/loop:loop",
         "//lib/drv/media:media",
@@ -106,6 +107,11 @@ c_test(
     name = "root_media_test",
     srcs = ["tests/root_media_test.c"],
     deps = _DEPS + ["//lib/drv/mediaserve:porter"],
+)
+c_test(
+    name = "root_exports_test",
+    srcs = ["tests/root_exports_test.c"],
+    deps = _DEPS + ["//lib/drv/exports:exports_kit"],
 )
 c_test(name = "root_drop_test", srcs = ["tests/root_drop_test.c"], deps = _DEPS)
 c_test(name = "root_space_test", srcs = ["tests/root_space_test.c"], deps = _DEPS)

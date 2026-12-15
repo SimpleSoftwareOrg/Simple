@@ -14,7 +14,8 @@ static bool kinds_apart(const exports_kinds *kinds) {
 
 static bool config_valid(const exports_config *config) {
     if (config == NULL || config->host == NULL || config->store == NULL) return false;
-    if (config->source.make == NULL || config->store->config.part_bytes < EXPORT_BYTES_LIMIT) return false;
+    if (config->source.make == NULL) return false;
+    if (config->store->ready && config->store->config.part_bytes < EXPORT_BYTES_LIMIT) return false;
     return kinds_apart(&config->kinds);
 }
 
@@ -24,8 +25,9 @@ bool exports_init(exports *driver, const exports_config *config) {
     if (!config_valid(config)) return false;
     driver->config = *config;
     driver->inlet = (drv_inlet){.host = config->host, .bytes = driver->held, .capacity = EXPORT_WRITTEN_BYTES};
-    driver->ready = media_clear(config->store) == MEDIA_OK;
-    return driver->ready;
+    driver->usable = config->store->ready && media_clear(config->store) == MEDIA_OK;
+    driver->ready = true;
+    return true;
 }
 
 bool exports_full(const exports *driver) {

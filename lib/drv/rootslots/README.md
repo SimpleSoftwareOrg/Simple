@@ -10,7 +10,7 @@ one binding at a time as a `root_wish {system, kind, reply}` and prints every fi
 |---|---|
 | `rootslots.h` | the slot numbers `ROOT_SLOT_*`, `root_wish`, `root_wiring` (the loop's drivers and bindings, the clock's bindings, the HTTPS, blob and socket kind rows), `root_counter`, `root_hold`, the calls |
 | `src/rootslots_wire.c` | `root_entry_of`; one `root_wire_*` per driver: socket, HTTPS (with its blob row), blobs, console, clock (ticks, wakes, kind 0); `root_clock_misfit` |
-| `src/rootslots_outlets.c` | `root_wire_front` (the front system's three http inputs), `root_wire_drop`, `root_wire_media`, `root_unbound_outlet` |
+| `src/rootslots_outlets.c` | `root_wire_front` (the front system's three http inputs), `root_wire_drop`, `root_wire_media`, `root_wire_exports`, `root_unbound_outlet` |
 | `src/rootslots_drivers.c` | the idle driver (a slot with no rows), the drop driver, the exchange counter, the lock hold |
 
 ## Rules
@@ -27,6 +27,8 @@ one binding at a time as a `root_wish {system, kind, reply}` and prints every fi
   `upload.asked` and `upload.sent` must be inputs and outlets of the system (the handler frees its place in the inbox when
   it sees its own event come back), `upload.answer`, `upload.serve` and `upload.revoked` outlets. Otherwise the binding does
   not fit. `upload.sweep` and `upload.finished` can be bound, the handler does nothing with them yet.
+- `root_wire_exports` takes `export.write` and `export.drop` of one system that has both as outlets and `export.written`
+  as an input.
 - `root_wire_drop` refuses the entries another driver takes (`outcall.request`, `io.blob_part`, `io.blob_close`,
   `io.line`, `clock.wake`, `http.send`, `http.received`, `http.refused`, `rt.step_refused`) and the front's three http inputs.
 - `root_wire_call` takes `outcall.request` with its `outcall.answered` reply in the same scope and needs only

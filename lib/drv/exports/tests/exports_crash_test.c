@@ -52,7 +52,7 @@ static void t_a_stop_before_the_request_is_taken_ends_it_as_unknown(ctest_t *tes
     desk_reset();
     CHECK(test, desk_start());
     ask.starts = evhost_starts(&desk_host);
-    desk_driver.ready = false;
+    desk_stopped = true;
     CHECK(test, desk_push(&ask));
     (void)desk_run();
     expect_clean_start(test);

@@ -74,6 +74,7 @@ int32_t root_drivers_init(const root_crew *crew) {
     if (!init_calls(crew)) return root_fail(crew, "cannot start: the HTTPS driver did not initialise");
     if (!init_sockets(crew)) return root_fail(crew, "cannot start: the socket driver did not initialise");
     if (!root_media_init(crew)) return root_fail(crew, "cannot start: the media driver did not initialise");
+    if (!root_exports_init(crew)) return root_fail(crew, "cannot start: the export driver did not initialise");
     if (!init_clock(crew)) return root_fail(crew, "cannot start: the clock driver did not initialise");
     if (!root_loop_init(crew)) return root_fail(crew, "cannot start: the driver loop did not initialise");
     return ROOT_GOING;
