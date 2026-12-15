@@ -4,6 +4,7 @@
 #include "apps/club/app/club_app.h"
 #include "apps/club/app/tests/club_bench.h"
 #include "ctest/ctest.h"
+#include "lib/mod/mcpserve/mcpserve.h"
 #include "lib/rt/evplan/evplan.h"
 #include "lib/rt/evwire/evwire.h"
 #include "systems/front/foreign/front_foreign.h"
@@ -158,9 +159,31 @@ static void t_the_budgets_are_the_phase_4_ones(ctest_t *test) {
     CHECK_EQ_U64(test, front_system.inbox_bytes, 131072);
 }
 
+enum { CLUB_SERVED_SYSTEMS = 0x1e };
+
+static const evplan_instance *serve_instance(void) {
+    for (uint16_t number = 0; number < CLUB_PLAN_INSTANCES; number++) {
+        const evplan_instance *instance = evplan_instance_at(&bench.plan, CLUB_FRONT, number);
+        if (instance == NULL) return NULL;
+        if (instance->module == &mcpserve_module) return instance;
+    }
+    return NULL;
+}
+
+static void t_front_serves_the_tools_of_systems_1_to_4(ctest_t *test) {
+    const evplan_instance *serve = NULL;
+    club_bench_describe(&bench);
+    CHECK_EQ_U64(test, club_bench_build(&bench, EVWIRE_STRICT, &report), EVPLAN_OK);
+    serve = serve_instance();
+    CHECK(test, serve != NULL);
+    if (serve == NULL) return;
+    CHECK_EQ_U64(test, mcpserve_served_systems(&serve->view), CLUB_SERVED_SYSTEMS);
+}
+
 CTEST_SUITE("club_wiring",
             {"plan_need_equals_the_three_declared_sizes", t_plan_need_equals_the_three_declared_sizes},
             {"plan_sizes_are_pinned", t_plan_sizes_are_pinned},
+            {"front_serves_the_tools_of_systems_1_to_4", t_front_serves_the_tools_of_systems_1_to_4},
             {"the_systems_are_venue_money_outside_and_front", t_the_systems_are_venue_money_outside_and_front},
             {"strict_wiring_check_finds_nothing", t_strict_wiring_check_finds_nothing},
             {"strict_plan_builds_in_both_modes", t_strict_plan_builds_in_both_modes},

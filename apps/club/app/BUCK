@@ -152,7 +152,7 @@ c_library(
     ],
 )
 
-c_test(name = "club_wiring_test", srcs = ["tests/club_wiring_test.c"], deps = _DEPS)
+c_test(name = "club_wiring_test", srcs = ["tests/club_wiring_test.c"], deps = _DEPS + ["//lib/mod/mcpserve:mcpserve"])
 
 c_test(name = "club_clock_bindings_test", srcs = ["tests/club_clock_bindings_test.c"], deps = _DEPS + [
     "//lib/drv/root:clockbind_kit",
