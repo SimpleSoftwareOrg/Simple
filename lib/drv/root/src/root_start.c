@@ -79,6 +79,7 @@ static void keep_front(root_job *job) {
     access->kept = job->config->kept;
     job->memory->media.page = job->config->media_page;
     job->memory->media.script = job->config->media_script;
+    job->memory->media.fate = job->config->media_fate;
     job->memory->media.source = job->config->exports;
 }
 
