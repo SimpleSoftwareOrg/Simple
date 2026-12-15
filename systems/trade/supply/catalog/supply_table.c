@@ -20,7 +20,9 @@ static const char supply_article_schema[] =
     "\"name\":{\"type\":\"string\",\"description\":\"The article's name, 1 to 48 bytes.\"},\"unit\":{\"type\":\"string\",\"enum\":"
     "[\"ml\",\"piece\"]},\"pack\":{\"type\":[\"number\",\"string\"],\"description\":\"What one pack holds in that unit: more than 0, "
     "at most 100000, at most three decimals (a 0.7 l bottle is 700 ml; a crate of 24 is 24 pieces).\"},\"stock\":{\"type\":"
-    "[\"integer\",\"string\"],\"description\":\"The POS product id of the stock item it restocks; absent for none.\"}},"
+    "[\"integer\",\"string\"],\"description\":\"The POS product id of the stock item it restocks, or of the drink "
+    "itself when it is sold as bought: then one sold drains one piece. What the POS does not have gets an id of your own from "
+    "1000000000, for recipes to name. Absent for none.\"}},"
     "\"required\":[\"supplier\",\"code\",\"name\",\"unit\",\"pack\"],\"additionalProperties\":false}";
 
 static const char supply_prices_schema[] =
