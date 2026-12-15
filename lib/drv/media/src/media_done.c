@@ -83,6 +83,7 @@ media_outcome media_done(media_store *store, uint32_t upload, uint32_t part_coun
         memset(stored, 0, sizeof *stored);
         return outcome;
     }
+    media_release(store, upload);
     stored->bytes = finish.total;
     stored->part_count = part_count;
     stored->staging_left = !staging_removed(&finish);

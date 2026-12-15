@@ -124,6 +124,9 @@ static const notify_view_layout notify_view_layouts[] = {
     {NOTIFY_KIND_LABOUR_FINDING, NOTIFY_VIEW_PERSON_WEEK_RULE_BYTES, notify_view_put_person_week_rule},
     {NOTIFY_KIND_SCHEDULE_UNAPPROVED, NOTIFY_VIEW_MONTH_BYTES, notify_view_put_month},
     {NOTIFY_KIND_COVERAGE, NOTIFY_VIEW_NIGHT_BYTES, notify_view_put_night},
+    {NOTIFY_KIND_CASE_DUE, NOTIFY_VIEW_NIGHT_BYTES, notify_view_put_night},
+    {NOTIFY_KIND_BAN_STARTS, NOTIFY_VIEW_NIGHT_BYTES, notify_view_put_night},
+    {NOTIFY_KIND_BAN_ENDED, NOTIFY_VIEW_NIGHT_BYTES, notify_view_put_night},
 };
 
 static const notify_view_layout *notify_view_layout_of(uint16_t kind) {

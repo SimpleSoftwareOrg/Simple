@@ -1,9 +1,10 @@
 # cases.ask
 
-The handler module of the case files' tools (house system 6, `cases` slot 2; feature plan R-10, F536). It handles
-`call.asked` of the subsystem's `call.unwrap_6` and answers in the same step. It reads `house.roles` (17,680 bytes),
-`cases.book` and `cases.text`; it has no state and a scratch of 102,608 bytes (a 96 KiB argument arena, a 4,096-byte
-message and the `house_case_facts` it builds for each decision).
+The handler module of the case files' tools (house system 6, `cases` slot 2; feature plan R-10, F536 and F537). It
+handles `call.asked` of the subsystem's `call.unwrap_6` and answers in the same step. It reads `house.roles` (17,680
+bytes), `cases.book`, `cases.text` and, from F537, `cases.people`, `cases.entries` and `cases.actions` of `cases.file`;
+it has no state and a scratch of 109,408 bytes (a 96 KiB argument arena, a 4,096-byte message, the `house_case_facts` it
+builds for each decision and the facts of up to 32 linked cases for a profile decision).
 
 | Tool | Action (`house_access`) | Emits |
 |---|---|---|
@@ -13,13 +14,24 @@ message and the `house_case_facts` it builds for each decision).
 | `grant_case_access` | `grant` 15 | `cases.access_set`, `call.reply`, `cases.viewed` |
 | `revoke_case_access` | `revoke` 16 | `cases.access_set` (when there is a grant), `call.reply`, `cases.viewed` |
 | `get_cases_status` | `list` 1 | `call.reply`, `cases.viewed` |
+| `set_case_person` | `set_person` 14 (owners; a new profile has no facts) | `cases.person_set`, `call.reply`, `cases.viewed` |
+| `get_case_person` | `person` 13 (through the cases the profile is part of) | `call.reply`, `cases.viewed` |
+| `list_case_people` | `people` 12 (rows filtered with `person`) | `call.reply`, `cases.viewed` |
+| `set_case_role` | `update` 5 | `cases.person_role` (unless nothing changes), `call.reply`, `cases.viewed` |
+| `relate_cases` | `update` 5 on `case` | `cases.related`, `call.reply`, `cases.viewed` |
+| `add_case_entry` | `add_entry` 6 (contribute) | `cases.entry_added`, `call.reply`, `cases.viewed` |
+| `list_case_entries` | `get` 3 | `call.reply`, `cases.viewed` |
+| `set_case_action` | `add_action` 7 (contribute) | `cases.action_set`, `call.reply`, `cases.viewed` |
+| `complete_case_action` | `complete_action` 8 (contribute) | `cases.action_done`, `call.reply`, `cases.viewed` |
+| `set_case_outcome` | `set_outcome` 9 (owners) | `cases.outcome_set`, `call.reply`, `cases.viewed` |
+| `list_case_bans` | `bans` 10 (the door: every active staff member) | `call.reply`, `cases.viewed` |
 
 At most one of each, so a step either writes the change, the reply and its audit record together or, refused by the
 runtime, none of them.
 
 ## The order of a call
 
-1. The envelope: a tool of the six, a caller class 1..3, the address and the argument bytes. A broken envelope is
+1. The envelope: a tool of the seventeen, a caller class 1..3, the address and the argument bytes. A broken envelope is
    dropped without a reply (`call.unwrap_6` checked it already).
 2. The class check, first: only a person (class 1) who is active in the directory and staff or owner goes on. Anyone
    else is refused with one text and audited as refused.
@@ -48,13 +60,58 @@ person and night into one record after 64, and the separate refusal ring are F53
 - `get_cases_status`: no arguments. Owners see the cases (of 1,024), the grants (of 512) and the case text bytes (of
   262,144), each with a warning from 80% full (820 cases, 410 grants, 209,716 bytes); others see how many cases they may
   see. A full table refuses a new case or grant with a clear text, audited as invalid, and never removes or overwrites an
-  old one: cases are kept indefinitely as legal evidence.
+  old one: cases are kept indefinitely as legal evidence. From F537 owners also see the profiles (of 512), profile roles
+  (1,024), links between cases (256), profile text bytes (65,536), entries (1,024), entry text bytes (131,072), actions
+  (512), outcomes (256) and action and outcome text bytes (32,768), each with the same 80% warning.
+- `get_case` (F537) adds the people of the case with their roles and outcomes, the related cases the caller may see, the
+  actions and the number of entries; sections over the page budget end with `- and more`.
+- `set_case_person`: `profile` (none makes a new one with a random id), `alias` 1..64 bytes (required for a new one),
+  `description` 0..3,000, `contacts` 0..1,000; an omitted text keeps the old one. Profiles hold aliases, never real names.
+  Nothing can check that, so `open_case`, the tools that write free text and their replies tell the writer to use an alias,
+  never a real name.
+  Only owners make or change them.
+- `get_case_person`: the alias, the description and the cases the caller may see with the role and outcome in each;
+  contacts are shown to owners only. Staff see a profile only through a case they may view; any other profile is not
+  found (audited as refused).
+- `list_case_people`: 50 a page from `offset`; owners see every profile, staff the ones they may see.
+- `set_case_role`: `case`, `profile`, `role` subject, victim, witness, reporter, staff or none (none removes the profile
+  from the case). A profile is part of at most 32 cases; the files hold 1,024 roles.
+- `relate_cases`: `case`, `other`, `related` (default true); at most 256 links.
+- `add_case_entry`: `case`, `text` 1..32,000 bytes, `source` staff (default), guest, camera, authority or other. Owners
+  and contributors only, so a viewer is refused and a person without a grant does not find the case. Entries are never
+  changed or removed; the files hold 1,024 entries and 131,072 text bytes.
+- `list_case_entries`: oldest first from `offset`, 50 a page and at most about 24,000 text bytes, so a long entry comes
+  alone; `items` is the entries shown.
+- `set_case_action`: `case`, `number` (the action's number; none adds the next one), `what` 1..500 bytes (required for a new one), `due`
+  YYYY-MM-DD, `assignee` an active directory person; at most 512 actions.
+- `complete_case_action`: `case`, `number`, `result` 0..2,000 bytes, `done` (default true; false opens it again).
+- `set_case_outcome`: `case`, `profile` (part of the case), `outcome` withdrawn, talked, warned, banned or reported, `day`
+  (default today), `authority` and `reference` 0..160 bytes each: left out, the old text stays; empty, it is cleared. A
+  ban needs `from` and `until`, its first and last club night, both included. A night is `eutime_night`'s, as in Trade
+  and Money: local noon to the next local noon, named by the date it starts on, so a ban until Friday still holds at
+  01:00 on Saturday and one from Saturday does not hold yet. Any other outcome ends the ban. A
+  ban has `scope` all (every event, the default) or series with `series` 1 to 4 calendar series ids of 32 hex digits.
+  One outcome per profile and case, changed in place; at most 256.
+- `list_case_bans`: the bans active this club night of kept cases and profiles: the alias, the last night and the
+  scope, never the case. Every active staff member may ask, as the door needs it.
+
+The text pools are shared by many rows; a text that does not fit is refused with a clear text, audited as invalid, and
+nothing is overwritten or evicted. No argument is named `action`: Front's family `cases` already uses that name to
+choose the tool, so an action's number is `number`. The argument readers and the plain words of a reply (days, times,
+numbers, status, place and level) are the helper library `cases_words` (F537), kept apart so this module stays under its
+2,000 code lines; each recorded kind has its own emit in `cases_ask_glue.c`. Media on
+entries, ban photos (F540/F541), export, the audit selector, erase and flood protection (F538) are not here.
 
 ## Tests
 
-`tests/cases_ask_bench.c` runs the module under `evtest` with `cases.keep` and `house.roles` and invented people
+`tests/cases_ask_bench.c` runs the module under `evtest` with `cases.keep`, `cases.file` and `house.roles` and invented people
 (`owner-a`, `staff-a`, `staff-b`, `staff-gone`, `example.com` addresses). `cases_ask_open_test`, `cases_ask_read_test`,
 `cases_ask_grant_test` and `cases_ask_full_test` (the full book, grants and texts refuse and keep the old ones; the
-status warning at 820 cases and not at 819) pin every reply and every `viewed` record by value; `cases_ask_fuzz` sends random arguments to
+status warning at 820 cases and not at 819), `cases_ask_people_test` (profiles, roles, links, who sees a profile, the
+full profile, role, link and text tables), `cases_ask_entries_test` (entries within a grant, paging, the full entry and
+action tables) and `cases_ask_outcome_test` (outcomes, texts left out and cleared, bans for the door, the full
+outcome table) and `cases_ask_nights_test` (a ban around midnight and noon on its first and last night, and on both
+nights when summer time changes) pin every reply and
+every `viewed` record by value; `cases_ask_fuzz` sends random arguments (with seeds for every tool) to
 random tools as random callers and checks that each call writes one reply and one `viewed` record last, at most three
 records, and that they fold.

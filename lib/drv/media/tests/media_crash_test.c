@@ -6,7 +6,9 @@
 #include "ctest/ctest.h"
 #include "lib/drv/media/tests/mediakit.h"
 
-enum { PART = MEDIAKIT_SMALL_PART, LAST = 7, UPLOAD = 12, OTHER = 13, PART_STEPS = 4, DONE_STEPS = 12, FINAL_STEPS = 8, SWEEP_STEPS = 6 };
+enum { PART = MEDIAKIT_SMALL_PART, LAST = 7, UPLOAD = 12, OTHER = 13, PART_STEPS = 4, DONE_STEPS = 12, FINAL_STEPS = 8 };
+
+enum { SWEEP_STEPS = 6, DROP_STEPS = 2, CLEAR_STEPS = 6 };
 
 static unsigned char first[PART];
 static unsigned char second[LAST];
@@ -65,6 +67,7 @@ static void crash_rewrite_at(ctest_t *test, uint64_t point) {
     CHECK(test, prepare());
     CHECK(test, mediakit_fault(SIMFS_FAULT_DIE, point));
     mediakit_fill(mediakit_body, PART, 3);
+    mediakit_let(UPLOAD);
     outcome = media_part_write(&mediakit_store, (media_part_id){.upload = UPLOAD, .part = 0}, mediakit_body, PART);
     CHECK_EQ_U64(test, outcome == MEDIA_OK, point > PART_STEPS);
     CHECK(test, restarted());
@@ -75,6 +78,7 @@ static void crash_new_part_at(ctest_t *test, uint64_t point) {
     media_outcome outcome;
     CHECK(test, prepare());
     CHECK(test, mediakit_fault(SIMFS_FAULT_DIE, point));
+    mediakit_let(50);
     outcome = media_part_write(&mediakit_store, (media_part_id){.upload = 50, .part = 1}, older, PART);
     CHECK_EQ_U64(test, outcome == MEDIA_OK, point > PART_STEPS);
     CHECK(test, restarted());
@@ -104,9 +108,45 @@ static void t_a_crash_at_every_step_of_a_sweep_leaves_whole_files(ctest_t *test)
     }
 }
 
+static bool counted_right(void) {
+    mediakit_census census = mediakit_count();
+    return census.unsound == 0 && census.finals == mediakit_store.used.files && census.final_bytes == mediakit_store.used.bytes;
+}
+
+static void t_a_crash_at_every_step_of_a_drop_leaves_the_file_whole_or_gone(ctest_t *test) {
+    for (uint64_t point = 1; point <= DROP_STEPS + 1u; point++) {
+        unsigned char hash[MEDIA_HASH_BYTES];
+        CHECK(test, prepare());
+        CHECK_EQ_U64(test, media_done(&mediakit_store, UPLOAD, 2, &mediakit_stored), MEDIA_OK);
+        memcpy(hash, mediakit_stored.parts[0], sizeof hash);
+        CHECK(test, mediakit_fault(SIMFS_FAULT_DIE, point));
+        CHECK(test, (media_drop(&mediakit_store, hash) == MEDIA_OK) == (point > DROP_STEPS));
+        CHECK(test, restarted() && counted_right());
+        CHECK_EQ_U64(test, media_drop(&mediakit_store, hash), MEDIA_OK);
+        CHECK(test, counted_right());
+        CHECK_EQ_U64(test, mediakit_count().finals, 1);
+    }
+}
+
+static void t_a_crash_at_every_step_of_a_clear_is_finished_by_the_next(ctest_t *test) {
+    for (uint64_t point = 1; point <= CLEAR_STEPS + 1u; point++) {
+        CHECK(test, prepare());
+        CHECK_EQ_U64(test, media_done(&mediakit_store, UPLOAD, 2, &mediakit_stored), MEDIA_OK);
+        CHECK(test, mediakit_fault(SIMFS_FAULT_DIE, point));
+        CHECK(test, (media_clear(&mediakit_store) == MEDIA_OK) == (point > CLEAR_STEPS));
+        CHECK(test, restarted() && counted_right());
+        CHECK_EQ_U64(test, media_clear(&mediakit_store), MEDIA_OK);
+        CHECK_EQ_U64(test, mediakit_count().finals + mediakit_count().stagings, 0);
+    }
+}
+
 CTEST_SUITE("media_crash",
             {"done_takes_twelve_steps", t_done_takes_twelve_steps},
             {"a_crash_at_every_step_of_done_leaves_sound_files", t_a_crash_at_every_step_of_done_leaves_sound_files},
             {"a_crash_at_every_step_of_a_part_write_leaves_it_whole_or_old",
              t_a_crash_at_every_step_of_a_part_write_leaves_it_whole_or_old},
-            {"a_crash_at_every_step_of_a_sweep_leaves_whole_files", t_a_crash_at_every_step_of_a_sweep_leaves_whole_files})
+            {"a_crash_at_every_step_of_a_sweep_leaves_whole_files", t_a_crash_at_every_step_of_a_sweep_leaves_whole_files},
+            {"a_crash_at_every_step_of_a_drop_leaves_the_file_whole_or_gone",
+             t_a_crash_at_every_step_of_a_drop_leaves_the_file_whole_or_gone},
+            {"a_crash_at_every_step_of_a_clear_is_finished_by_the_next",
+             t_a_crash_at_every_step_of_a_clear_is_finished_by_the_next})

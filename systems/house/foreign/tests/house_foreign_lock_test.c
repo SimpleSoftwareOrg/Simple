@@ -24,12 +24,13 @@ static const ev_entry *const listed[HOUSE_FOREIGN_COUNT] = {
     &calendar_event_series_set_entry,
     &calendar_series_removed_entry,
     &staff_contracts_role_set_entry,
+    &notify_raise_entry,
 };
 
 static void t_the_catalog_lists_the_owner_entries_in_order(ctest_t *test) {
     CHECK_EQ_STR(test, house_foreign.name, "house.foreign");
     CHECK_EQ_U64(test, house_foreign.scope, EV_SCOPE_FOREIGN);
-    CHECK_EQ_U64(test, house_foreign.entry_count, 17);
+    CHECK_EQ_U64(test, house_foreign.entry_count, 18);
     CHECK_EQ_U64(test, HOUSE_FOREIGN_CALL_REQUEST_6, 61440);
     CHECK_EQ_U64(test, HOUSE_FOREIGN_STAFF_CONTRACTS_ROLE_SET, 61456);
     for (uint16_t index = 0; index < HOUSE_FOREIGN_COUNT; index++) {
@@ -37,7 +38,8 @@ static void t_the_catalog_lists_the_owner_entries_in_order(ctest_t *test) {
         CHECK(test, evcat_entry(&house_foreign, HOUSE_FOREIGN_CALL_REQUEST_6 + index) == listed[index]);
         CHECK_EQ_I64(test, listed[index]->border, EV_EXTERNAL);
     }
-    CHECK(test, evcat_entry(&house_foreign, HOUSE_FOREIGN_STAFF_CONTRACTS_ROLE_SET + 1) == NULL);
+    CHECK_EQ_U64(test, HOUSE_FOREIGN_NOTIFY_RAISE, 61457);
+    CHECK(test, evcat_entry(&house_foreign, HOUSE_FOREIGN_NOTIFY_RAISE + 1) == NULL);
 }
 
 static void t_the_layout_holds_and_the_lock_matches(ctest_t *test) {

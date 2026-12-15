@@ -1,0 +1,30 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "cases_words",
+    srcs = glob(["src/*.c"]),
+    headers = ["cases_words.h"],
+    deps = [
+        "//lib/fmt/eutime:eutime",
+        "//lib/fmt/jutf8:jutf8",
+    ],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//lib/view/args:args",
+        "//lib/view/rows:rows",
+        "//systems/house/shared/house_roles:house_roles",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_test(
+    name = "cases_words_test",
+    srcs = ["tests/cases_words_test.c"],
+    deps = [":cases_words"],
+)
+
+c_fuzz(
+    name = "cases_words_fuzz",
+    srcs = ["tests/cases_words_fuzz.c"],
+    deps = [":cases_words"],
+)

@@ -20,6 +20,7 @@
 #include "systems/outside/icash/icash_sync/icash_sync.h"
 #include "systems/outside/shared/outside_money/outside_money.h"
 #include "systems/outside/shared/outside_status/outside_status.h"
+#include "systems/outside/shared/outside_steady/outside_steady.h"
 #include "systems/outside/shared/outside_venue/outside_venue.h"
 #include "systems/outside/sync/catalog/sync_catalog.h"
 #include "systems/outside/sync/sync_ask/sync_ask.h"
@@ -152,3 +153,11 @@ const ev_system outside_system = {
     .inbox_bytes = OUTSIDE_INBOX_BYTES,
     .inbox_inputs = OUTSIDE_INBOX_INPUTS,
 };
+
+size_t outside_settle_icash(unsigned char *bytes, size_t len) {
+    return outside_steady_icash(bytes, len);
+}
+
+size_t outside_settle_d1(unsigned char *bytes, size_t len) {
+    return outside_steady_d1(bytes, len);
+}

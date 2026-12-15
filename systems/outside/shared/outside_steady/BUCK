@@ -1,0 +1,26 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "outside_steady",
+    srcs = [
+        "src/steady_d1.c",
+        "src/steady_icash.c",
+        "src/steady_reader.c",
+    ],
+    headers = [
+        "outside_steady.h",
+        "src/outside_steady_internal.h",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "steadyfx",
+    srcs = ["tests/steadyfx.c"],
+    headers = ["tests/steadyfx.h"],
+    exported_deps = [":outside_steady"],
+)
+
+c_test(name = "outside_steady_test", srcs = ["tests/outside_steady_test.c"], deps = [":steadyfx"])
+
+c_fuzz(name = "outside_steady_fuzz", srcs = ["tests/outside_steady_fuzz.c"], deps = [":steadyfx"])

@@ -130,7 +130,66 @@ static void t_a_blob_that_cannot_be_kept_is_no_room(ctest_t *test) {
     CHECK(test, fx_work_zero());
 }
 
+static size_t settle_calls;
+
+static size_t drops_the_first_byte(unsigned char *bytes, size_t len) {
+    settle_calls++;
+    if (len == 0) return 0;
+    memmove(bytes, bytes + 1, len - 1u);
+    return len - 1u;
+}
+
+static size_t claims_more(unsigned char *bytes, size_t len) {
+    settle_calls++;
+    (void)bytes;
+    return len + 1u;
+}
+
+static bool serve_settled(https_settle_fn settle, uint8_t to_blob, const fx_script *script) {
+    fx_call call;
+    if (!https_fx_start()) return false;
+    settle_calls = 0;
+    https_fx_kinds[0].settle = settle;
+    call = fx_get("alpha.example", 7);
+    call.to_blob = to_blob;
+    return https_fx_serve(&call, script);
+}
+
+static void t_the_rows_settle_shapes_what_the_blob_holds(ctest_t *test) {
+    fx_script script = fx_bytes(200, large, 100);
+    make_large(101);
+    memmove(large, large + 1, 100);
+    CHECK(test, serve_settled(drops_the_first_byte, 1, &script));
+    CHECK_EQ_U64(test, settle_calls, 1);
+    memmove(large, large + 1, 99);
+    CHECK(test, blob_holds(FIRST, 99));
+    CHECK(test, fx_answer_is(FIRST, HTTPS_ANSWERED, 1));
+    CHECK(test, fx_work_zero());
+}
+
+static void t_only_a_200_blob_is_settled(ctest_t *test) {
+    fx_script script = fx_bytes(500, large, 100);
+    make_large(100);
+    CHECK(test, serve_settled(drops_the_first_byte, 1, &script));
+    CHECK(test, blob_holds(FIRST, 100));
+    script = fx_bytes(200, large, 100);
+    CHECK(test, serve_settled(drops_the_first_byte, 0, &script));
+    CHECK(test, core_str_eq(fx_answer_tail(FIRST), (core_str_t){(const char *)large, 100}));
+    CHECK_EQ_U64(test, settle_calls, 0);
+}
+
+static void t_a_settle_never_makes_a_body_longer(ctest_t *test) {
+    fx_script script = fx_bytes(200, large, 100);
+    make_large(100);
+    CHECK(test, serve_settled(claims_more, 1, &script));
+    CHECK_EQ_U64(test, settle_calls, 1);
+    CHECK(test, blob_holds(FIRST, 100));
+}
+
 CTEST_SUITE("https_blob",
+            {"the_rows_settle_shapes_what_the_blob_holds", t_the_rows_settle_shapes_what_the_blob_holds},
+            {"only_a_200_blob_is_settled", t_only_a_200_blob_is_settled},
+            {"a_settle_never_makes_a_body_longer", t_a_settle_never_makes_a_body_longer},
             {"a_body_above_the_inline_maximum_goes_to_the_asking_subsystem",
              t_a_body_above_the_inline_maximum_goes_to_the_asking_subsystem},
             {"the_inline_maximum_stays_inline_and_one_more_byte_is_a_blob",

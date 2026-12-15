@@ -66,11 +66,14 @@ typedef struct https_transport {
     https_outcome (*exchange)(void *context, const https_exchange *exchange, https_reply *reply);
 } https_transport;
 
+typedef size_t (*https_settle_fn)(unsigned char *bytes, size_t len);
+
 typedef struct https_kinds {
     uint16_t system;
     uint16_t answered_kind;
     uint16_t stored_kind;
     uint16_t reserved;
+    https_settle_fn settle;
 } https_kinds;
 
 typedef struct https_sink {

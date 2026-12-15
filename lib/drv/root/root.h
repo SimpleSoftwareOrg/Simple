@@ -4,6 +4,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+#include "lib/drv/https/https.h"
 #include "lib/drv/rootsetup/rootsetting.h"
 #include "lib/rt/evhost/evhost.h"
 
@@ -22,6 +23,7 @@ typedef struct root_binding {
     uint16_t reply;
     uint8_t driver;
     uint8_t reserved;
+    https_settle_fn settle;
 } root_binding;
 
 typedef bool (*root_check_fn)(void *context, char *problem, uint32_t capacity);

@@ -27,6 +27,7 @@ typedef struct root_wish {
     uint16_t kind;
     uint16_t reply;
     uint16_t reserved;
+    https_settle_fn settle;
 } root_wish;
 
 typedef struct root_wiring {

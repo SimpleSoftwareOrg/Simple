@@ -9,13 +9,13 @@
 static unsigned char expected[MEDIA_PART_BYTES_MAX + 1];
 
 static bool init_with(size_t part_bytes) {
-    media_store_config config = {.files = mediakit_files(), .reserve_bytes = 0, .part_bytes = part_bytes};
+    media_store_config config = {.files = mediakit_files(), .reserve_bytes = 0, .cap_bytes = MEDIAKIT_CAP_BYTES, .part_bytes = part_bytes};
     return media_store_init(&mediakit_store, &config);
 }
 
 static bool init_without(uint32_t entry) {
     static ports_kfs_ops_t ops;
-    media_store_config config = {.files = mediakit_files(), .reserve_bytes = 0, .part_bytes = 16};
+    media_store_config config = {.files = mediakit_files(), .reserve_bytes = 0, .cap_bytes = MEDIAKIT_CAP_BYTES, .part_bytes = 16};
     ops = *config.files.ops;
     if (entry == 0) ops.read_all = NULL;
     if (entry == 1) ops.read_at = NULL;
@@ -47,7 +47,7 @@ static void t_a_part_size_runs_from_1_to_1048576(ctest_t *test) {
 }
 
 static void t_a_port_with_a_missing_entry_or_no_config_is_refused(ctest_t *test) {
-    media_store_config config = {.files = {.ops = NULL, .ctx = NULL}, .reserve_bytes = 0, .part_bytes = 16};
+    media_store_config config = {.files = {.ops = NULL, .ctx = NULL}, .reserve_bytes = 0, .cap_bytes = MEDIAKIT_CAP_BYTES, .part_bytes = 16};
     CHECK(test, mediakit_start(16, 0));
     for (uint32_t entry = 0; entry < 6; entry++) CHECK(test, !init_without(entry));
     CHECK(test, init_without(6));
@@ -147,6 +147,8 @@ static void t_outcome_numbers_are_pinned(ctest_t *test) {
     CHECK_EQ_U64(test, MEDIA_INCOMPLETE, 2);
     CHECK_EQ_U64(test, MEDIA_NO_ROOM, 3);
     CHECK_EQ_U64(test, MEDIA_DISK, 4);
+    CHECK_EQ_U64(test, MEDIA_FULL, 5);
+    CHECK_EQ_U64(test, MEDIA_BUSY, 6);
 }
 
 CTEST_SUITE("media_store",

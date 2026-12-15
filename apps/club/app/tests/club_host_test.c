@@ -83,6 +83,19 @@ static void t_a_binding_to_the_wrong_driver_does_not_fit(ctest_t *test) {
     CHECK(test, !club_binding_fits(&binding));
 }
 
+static void t_only_the_icash_and_d1_answers_are_settled(ctest_t *test) {
+    uint32_t settled = 0;
+    for (uint16_t index = 0; index < CLUB_BINDINGS; index++) {
+        const root_binding *binding = &club_bindings[index];
+        if (binding->settle == NULL) continue;
+        settled++;
+        CHECK_EQ_U64(test, binding->driver, ROOT_DRIVER_HTTPS);
+        if (binding->reply == ICASH_OUTCALL_ANSWERED) CHECK(test, binding->settle == outside_settle_icash);
+        else CHECK(test, binding->reply == D1_OUTCALL_ANSWERED && binding->settle == outside_settle_d1);
+    }
+    CHECK_EQ_U64(test, settled, 2);
+}
+
 static void t_fronts_refusal_outlet_is_bound_to_the_socket(ctest_t *test) {
     CHECK(test, club_outlet_of(club_application.systems[CLUB_FRONT], MCP_HTTP_REFUSED));
     for (uint16_t index = 0; index < CLUB_BINDINGS; index++) {
@@ -319,6 +332,7 @@ CTEST_SUITE("club_host",
             {"every_outlet_has_a_binding", t_every_outlet_has_a_binding},
             {"every_binding_fits_the_root", t_every_binding_fits_the_root},
             {"a_binding_to_the_wrong_driver_does_not_fit", t_a_binding_to_the_wrong_driver_does_not_fit},
+            {"only_the_icash_and_d1_answers_are_settled", t_only_the_icash_and_d1_answers_are_settled},
             {"fronts_refusal_outlet_is_bound_to_the_socket", t_fronts_refusal_outlet_is_bound_to_the_socket},
             {"fronts_blob_notice_is_an_input_and_needs_no_binding",
              t_fronts_blob_notice_is_an_input_and_needs_no_binding},

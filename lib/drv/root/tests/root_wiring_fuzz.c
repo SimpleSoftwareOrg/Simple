@@ -16,6 +16,7 @@ enum {
     FUZZ_SCOPES = 3,
     FUZZ_BINDINGS_MOST = 32,
     FUZZ_DRIVERS = 8,
+    FUZZ_SETTLE = 0x80,
     FUZZ_SYSTEM_CHOICES = 3,
     FUZZ_LINE_BYTES = 128,
     FUZZ_FULL_FLAG = 0x80,
@@ -262,7 +263,7 @@ static bool model_call(const root_binding *binding, uint8_t tag) {
     if (model.call_count == HTTPS_SYSTEMS || stored == EVHOST_NONE) return false;
     if (!model_keep((blobs_kinds){.system = binding->system, .stored_kind = stored, .stored_only = true})) return false;
     model.calls[model.call_count] = (https_kinds){.system = binding->system, .answered_kind = binding->reply,
-                                                  .stored_kind = stored};
+                                                  .stored_kind = stored, .settle = binding->settle};
     model.call_count++;
     return model_bind(binding, ROOT_SLOT_HTTPS);
 }
@@ -286,6 +287,7 @@ static const model_fn MODEL_BY_DRIVER[FUZZ_DRIVERS] = {
 static bool model_one(const root_binding *binding) {
     model_fn fit;
     if (binding->system >= FUZZ_SYSTEMS) return false;
+    if (binding->settle != NULL && binding->driver != ROOT_DRIVER_HTTPS) return false;
     fit = MODEL_BY_DRIVER[binding->driver];
     if (fit == NULL) return false;
     return fit(binding, tag_of(binding->system, binding->kind));
@@ -352,6 +354,11 @@ static void model_run(void) {
     if (model_after()) model_outlets();
 }
 
+static size_t settle_nothing(unsigned char *bytes, size_t len) {
+    (void)bytes;
+    return len;
+}
+
 static void take_bindings(const uint8_t *data, size_t size) {
     uint16_t count = 0;
     if ((data[0] & FUZZ_FULL_FLAG) != 0) {
@@ -363,7 +370,8 @@ static void take_bindings(const uint8_t *data, size_t size) {
         given[count] = (root_binding){.system = (uint16_t)(data[at_byte] % FUZZ_SYSTEM_CHOICES),
                                       .kind = KINDS[data[at_byte + 1u] % (sizeof KINDS / sizeof KINDS[0])],
                                       .reply = KINDS[data[at_byte + 3u] % (sizeof KINDS / sizeof KINDS[0])],
-                                      .driver = (uint8_t)(data[at_byte + 2u] % FUZZ_DRIVERS)};
+                                      .driver = (uint8_t)(data[at_byte + 2u] % FUZZ_DRIVERS),
+                                      .settle = data[at_byte + 2u] >= FUZZ_SETTLE ? settle_nothing : NULL};
         count++;
     }
     config.binding_count = count;

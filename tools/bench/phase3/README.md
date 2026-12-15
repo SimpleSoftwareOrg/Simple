@@ -114,8 +114,13 @@ its rounds.
   `small-prev.raw` was F536's file (589,344 bytes, 2,661 records) then.
   With the texts for supplier articles as recipe parts (F526) it was written again: 597,144 bytes and the same 2,691 records
   (2,690 folded), and the prefix still holds 545. Only three of Trade's `declare.row` (`set_recipe`, `list_missing_recipes`,
-  `set_article`) and Front's copies of them changed. `small-prev.raw` is now F522's file (596,328 bytes, 2,691 records), which
-  this build folds `EVREPLAY_SAME` and refolds `EVHOST_OK`.
+  `set_article`) and Front's copies of them changed. `small-prev.raw` was F522's file (596,328 bytes, 2,691 records) then.
+  With the case people, entries, actions, outcomes and bans (F537) it was written again: 631,968
+  bytes, 2,865 records (2,864 folded), and the 260,000-byte prefix holds 556. The changes are only: House's own records (the `open_case`
+  row rewritten, 11 `declare.row` added, its ticks and wakes: `cases.due` now asks for the next midnight or noon) and Front's received
+  copies of the rows; Front's own `declare.row` (actions 147 to 157) and its declare ticks; 22 more `endpoints.verdict`, so
+  every system receives 22 more copies; and seq-only shifts. `small-prev.raw` is now the file before it (597,144
+  bytes, 2,691 records), which this build folds `EVREPLAY_SAME` and refolds `EVHOST_OK`.
 
 ## Layout
 

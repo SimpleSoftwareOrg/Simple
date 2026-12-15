@@ -37,7 +37,8 @@ by a kit that stays, so the ten kits left keep all 719 such lines. A coverage ru
 `systems/` that the tree's other tests (the parity kits aside) do not already reach. Together they cost 329 s of release
 action time. Later the same day the lift tests of monthchange, monthcheck and labourwatch came to reach the lines only `labour`, `monthend` and `shifts` had reached, and those three kits went too (212 s of
 release action time). A coverage run at main 9fc9eb54 then found `pos` and `sync` reaching no line the other tests miss, and
-they went as well (61 s of release action time). The table above is as measured on 2026-12-11.
+they went as well (61 s of release action time). With the lift tests of #135 to #138, #148 and #149 no kit reached such a
+line any more at main 0ab8eb8a, and `books` and `cash` went next (142 s). The table above is as measured on 2026-12-11.
 
 Case files outnumber golden files where a golden file holds a group of cases or a sweep writes its cases. The
 D1, Viva and sync kits (T677b-d) join this table when they land.

@@ -56,16 +56,23 @@ optional. Days are local days 10,957..47,481 (2000-01-01..2099-12-31), 0 for non
   pattern); the record head has no hash chain, so the seed follows the log instead.
 - The case number counts up within a year from the newest number of that year; the 1,000th case of a year is refused.
 - No content goes into a notification: no kind here is routed out but `call.reply` and `declare.row`.
-- `notify.raise` from House is appended to `house.foreign` with its route by the first task that raises one (F537).
+- `notify.raise` from House is appended to `house.foreign` with its route by the first task that raises one: F537 did,
+  for `cases.due` (index 17, routed House to Front). The raise carries no case content.
+- F537 folds `related`, `person_set`, `person_role`, `entry_added`, `action_set`, `action_done` and `outcome_set` in
+  `cases.file` without a new kind or a changed entry.
 - The export's file write needs lane A's media driver (F542); its library entries come with F538 and that binding.
 
 The lock is produced by `python3 -I -B tools/evlock.py write systems/house/cases/catalog`.
 
 ## The tool table
 
-`cases_table` (6 rows, `cases_rows`): `open_case`, `get_case` (read only), `list_cases` (read only), `grant_case_access`,
-`revoke_case_access`, `get_cases_status` (read only). Front runs them as the family `cases` (order 17) with the actions
-`open`, `get`, `list`, `grant`, `revoke` and `status`.
+`cases_table` (17 rows, `cases_rows`): `open_case`, `get_case` (read only), `list_cases` (read only), `grant_case_access`,
+`revoke_case_access`, `get_cases_status` (read only), and from F537 `set_case_person`, `get_case_person` (read only),
+`list_case_people` (read only), `set_case_role`, `relate_cases`, `add_case_entry`, `list_case_entries` (read only),
+`set_case_action`, `complete_case_action`, `set_case_outcome` and `list_case_bans` (read only). Their argument schemas are
+in `cases_schemas.c`. Front runs them as the family `cases` (order 17) with the actions `open`, `get`, `list`, `grant`,
+`revoke`, `status`, `set_person`, `person`, `people`, `role`, `relate`, `entry`, `entries`, `action`, `done`, `outcome`
+and `bans`.
 
 ## Tests
 

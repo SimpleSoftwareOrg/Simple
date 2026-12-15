@@ -175,6 +175,9 @@ holds; a disk that would pass it is refused at the kit's `simfs_init`. `the_disk
   it, then `sales`, `recipes` and `supply` (Trade) and `knowhow` and `cases` (House), with and without a caller, the two answers byte for byte the same; ruling BN2 removed the `ticks 2` the
   T616b batch had added),
   `initialize_equals_golden` (byte for byte).
+- `new_reads_test`: `every_books_read_answers_in_full` (`accounts`, `lines`, `suggest`) and
+  `every_cash_read_answers_in_full` (`list`, `balance`, `summary`, `counts`): a short invented story through Front and
+  Money, then one whole reply per read tool, byte for byte. A change of one of these texts changes the pinned reply here.
 - `new_program_test`: `takes_a_real_directory` (`hostsim` on the real-file port, R5: two runs on one directory, the file
   kept and opened again, a body read beside the case file). The test runs the real-file port through
   `parity_new_program_on` with a `posix_fs` table whose `fsync` does nothing: with every write flushed, the two boots

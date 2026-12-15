@@ -26,6 +26,9 @@ static const alerts_kind_row alerts_kind_rows[] = {
     {NOTIFY_KIND_LABOUR_FINDING, "labour rule broken", "person"},
     {NOTIFY_KIND_SCHEDULE_UNAPPROVED, "schedule not approved", "month"},
     {NOTIFY_KIND_COVERAGE, "staffing rule failed", "night"},
+    {NOTIFY_KIND_CASE_DUE, "case action due", "day"},
+    {NOTIFY_KIND_BAN_STARTS, "door ban starts", "night"},
+    {NOTIFY_KIND_BAN_ENDED, "door ban ended", "night"},
 };
 
 static const alerts_kind_row *alerts_kind_row_of(uint16_t kind) {

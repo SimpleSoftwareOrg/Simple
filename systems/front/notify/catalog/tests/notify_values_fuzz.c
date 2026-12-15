@@ -35,7 +35,7 @@ static bool model_raise(uint32_t length) {
     notify_raise raise;
     if (length < sizeof raise) return false;
     memcpy(&raise, buffer, sizeof raise);
-    return raise.kind >= 0x0601 && raise.kind <= 0x1005 && raise.title_bytes >= 1 && raise.title_bytes <= 32 &&
+    return raise.kind >= 0x0601 && raise.kind <= 0x1103 && raise.title_bytes >= 1 && raise.title_bytes <= 32 &&
            raise.night >= 0 && length == sizeof raise + raise.title_bytes;
 }
 
@@ -43,7 +43,7 @@ static bool model_opened(uint32_t length) {
     notify_opened opened;
     if (length < sizeof opened) return false;
     memcpy(&opened, buffer, sizeof opened);
-    return opened.kind >= 0x0601 && opened.kind <= 0x1005 && opened.title_bytes >= 1 && opened.title_bytes <= 32 &&
+    return opened.kind >= 0x0601 && opened.kind <= 0x1103 && opened.title_bytes >= 1 && opened.title_bytes <= 32 &&
            opened.night >= 0 && length == sizeof opened + opened.title_bytes;
 }
 
@@ -51,7 +51,7 @@ static bool model_rejected(uint32_t length) {
     notify_rejected rejected;
     if (length != sizeof rejected) return false;
     memcpy(&rejected, buffer, sizeof rejected);
-    return rejected.kind >= 0x0601 && rejected.kind <= 0x1005 && rejected.reason >= 1 && rejected.reason <= 9 &&
+    return rejected.kind >= 0x0601 && rejected.kind <= 0x1103 && rejected.reason >= 1 && rejected.reason <= 9 &&
            rejected.reserved == 0;
 }
 
