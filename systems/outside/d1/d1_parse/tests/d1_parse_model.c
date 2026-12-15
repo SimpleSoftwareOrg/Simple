@@ -1,6 +1,7 @@
 #include <string.h>
 
 #include "lib/mod/outcall/catalog/outcall_catalog.h"
+#include "systems/outside/d1/d1_seen/d1_seen.h"
 #include "systems/outside/d1/d1_parse/tests/d1_parse_model.h"
 #include "systems/outside/foreign/outside_foreign.h"
 #include "systems/venue/calendar/catalog/calendar_catalog.h"
@@ -107,6 +108,7 @@ static void finish(model_walk *walk, model_result *result) {
     d1_done_page done;
     memset(&done, 0, sizeof done);
     done.verdict = D1_DONE_ROWS;
+    done.readers = D1_SEEN_READERS;
     if (walk->rows >= MODEL_LIMIT && !walk->last_good) return;
     if (walk->rows < MODEL_LIMIT && (walk->flags & D1_PAGE_GAPS_OK) != 0) {
         if ((walk->flags & D1_PAGE_ISSUED_ANY) != 0) add_gap(result, walk->after_issued, NULL, GAP_TO_HIGHEST);
