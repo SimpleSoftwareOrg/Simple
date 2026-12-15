@@ -1,7 +1,8 @@
 # CI of Simple on GitHub-hosted runners (docs/ci.md). Plain Buck2, the pinned client, runs every action on the runner itself, inside
 # Simple's pinned worker image; no farm, no secret. `ci green` is the one check to require. No build cache and no Actions cache: every job
-# builds what it needs from nothing, so every run builds and tests the whole tree. The nightly (02:37 UTC, off the hour because GitHub
-# drops top-of-hour schedules under load) runs everything on main, with clubd's two builds, and refreshes the timings the shards are cut by.
+# builds what it needs from nothing. A pull request builds and tests what its changes reach in the build graph (.github/ci/select.sh);
+# the merge queue, main and the nightly the whole tree. The nightly (02:37 UTC, off the hour because GitHub drops top-of-hour schedules
+# under load) also builds clubd twice and refreshes the timings the shards are cut by.
 name: ci
 on:
   pull_request:
@@ -68,6 +69,8 @@ jobs:
     outputs:
       matrix: ${{ steps.plan.outputs.matrix }}
       tested: ${{ steps.tested.outputs.tested }}
+      test: ${{ steps.plan.outputs.test }}
+      fuzz: ${{ steps.select.outputs.fuzz }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -91,6 +94,23 @@ jobs:
         run: .github/ci/timings-fetch.sh "$RUNNER_TEMP/timings.tsv"
       - name: Gate and pinned Buck2
         run: .github/ci/setup.sh
+      - name: What to build and test (a pull request, what its changes reach in the build graph, .github/ci/select.sh; every other run, everything)
+        id: select
+        env:
+          EVENT: ${{ github.event_name }}
+        run: |
+          out="$RUNNER_TEMP/select"
+          mkdir -p "$out"
+          if [ "$EVENT" = pull_request ]; then .github/ci/select.sh "$(git rev-parse HEAD^1)" "$out" | tee -a "$GITHUB_STEP_SUMMARY"
+          else echo all > "$out/scope"; echo "select: all: a $EVENT run"; fi
+          case "$(cat "$out/scope")" in
+            all) fuzz=all ;;
+            none) fuzz=none ;;
+            some) fuzz="$(tr '\n' ' ' < "$out/fuzz")"; fuzz="${fuzz% }"; fuzz="${fuzz:-none}"
+              echo "release packages:"; sed 's/^/  /' "$out/release"; echo "san packages:"; sed 's/^/  /' "$out/san"; echo "fuzz smokes: $fuzz" ;;
+            *) exit 1 ;;
+          esac
+          echo "fuzz=$fuzz" >> "$GITHUB_OUTPUT"
       - name: Shards per mode (3 release and 7 san in the merge queue and on a push, else 3 and 5; repository variable CI_SHARDS overrides)
         id: width
         env:
@@ -108,7 +128,9 @@ jobs:
           SHARDS: ${{ steps.width.outputs.shards }}
           PR: ${{ github.event.pull_request.number }}
         run: |
-          matrix="$(.github/ci/plan.sh "$SHARDS" "$RUNNER_TEMP/timings.tsv")"
+          matrix="$(.github/ci/plan.sh "$SHARDS" "$RUNNER_TEMP/timings.tsv" "$RUNNER_TEMP/select")"
+          legs="$(jq '.include | length' <<< "$matrix")"
+          echo "test=$([ "$legs" = 0 ] && echo false || echo true)" >> "$GITHUB_OUTPUT"
           # A merge queue or push leg's slot is its index mod 10 (the test job's concurrency group); a pull request run takes one of
           # 2 lanes of 8 slots, its run id mod 2 (matrix.lane) and its index mod 8 (matrix.slot), so two pull requests at once mostly
           # hold separate slots. plan.sh lists release, then san; odd pull requests (the number of the pull request, or of the merge
@@ -117,13 +139,16 @@ jobs:
           [[ "$GITHUB_REF" =~ ^refs/heads/gh-readonly-queue/[^/]+/pr-([0-9]+)- ]] && number="${BASH_REMATCH[1]}"
           [[ "$number" =~ ^[0-9]+$ ]] || number="$GITHUB_RUN_NUMBER"
           [ $((number % 2)) = 0 ] || matrix="$(jq -c '{include: (.include | reverse)}' <<< "$matrix")"
-          # The pull request lane of every leg, the run id mod 2, and its slot in the lane, its index mod 8 (the test job's group).
-          matrix="$(jq -c --argjson lane "$((GITHUB_RUN_ID % 2))" '{include: [.include | to_entries[] | .value + {lane: $lane, slot: (.key % 8)}]}' <<< "$matrix")"
+          # The pull request slot of every leg (the test job's group): a full run starts at its lane's first slot, a selection of fewer
+          # than 8 legs at any of the 16, by its run id, so small runs fit beside others.
+          first=$((GITHUB_RUN_ID % 2 * 8))
+          [ "$legs" -ge 8 ] || first=$((GITHUB_RUN_ID % 16))
+          matrix="$(jq -c --argjson first "$first" '{include: [.include | to_entries[] | (($first + .key) % 16) as $at | .value + {lane: ($at / 8 | floor), slot: ($at % 8)}]}' <<< "$matrix")"
           echo "matrix=$matrix" >> "$GITHUB_OUTPUT"
 
   test:
     needs: plan
-    if: needs.plan.outputs.tested != 'true'
+    if: needs.plan.outputs.tested != 'true' && needs.plan.outputs.test != 'false'
     runs-on: ubuntu-24.04
     permissions:
       contents: read
@@ -277,6 +302,12 @@ jobs:
       - name: The tests of the repository's own checkers, when a checker or its tests changed (.github/ci/tool-tests.sh)
         if: env.TESTED != 'true'
         run: .github/ci/tool-tests.sh "$BASE"
+      - name: A pull request's selection reaches all that depends on a change (.github/ci/select-test.sh, when it or the gate changed)
+        if: env.TESTED != 'true'
+        run: |
+          if git diff --quiet "$BASE" HEAD -- .github/ci/select.sh .github/ci/select-test.sh .github/ci/local.buckconfig .buckconfig gate; then
+            echo "nothing the selection rests on changed"
+          else .github/ci/select-test.sh; fi
       - name: Does the gate-debt ratchet judge this change (a file of lib, apps or systems changed)
         id: debt
         if: env.TESTED != 'true'
@@ -299,7 +330,7 @@ jobs:
 
   fuzz-plan:
     needs: plan
-    if: needs.plan.outputs.tested != 'true'
+    if: needs.plan.outputs.tested != 'true' && needs.plan.outputs.fuzz != 'none'
     runs-on: ubuntu-24.04
     concurrency:
       group: rb-${{ (github.event_name == 'merge_group' || github.event_name == 'push') && 'prod' || 'pr' }}-fuzz-plan
@@ -317,19 +348,28 @@ jobs:
         run: .github/ci/guard.sh
       - name: Gate and pinned Buck2
         run: .github/ci/setup.sh
-      - name: Every c_fuzz target, in contiguous shards
+      - name: Every c_fuzz target, or those plan selected, in contiguous shards
         id: plan
+        env:
+          SELECTED: ${{ needs.plan.outputs.fuzz }}
         run: |
           "$BUCK2" uquery 'kind(fuzz_run, simple//...)' 2> /dev/null | sort > "$RUNNER_TEMP/fuzz.txt"
           "$BUCK2" kill > /dev/null 2>&1 || true
           total="$(wc -l < "$RUNNER_TEMP/fuzz.txt")"
           [ "$total" -gt 0 ] || { echo "no c_fuzz target found" >&2; exit 1; }
-          matrix="$(jq -R -s -c --argjson count "$FUZZ_SHARDS" --argjson lane "$((GITHUB_RUN_ID % 2))" '
-            [split("\n")[] | select(. != "")] as $all | ($all | length) as $n | (($n + $count - 1) / $count | floor) as $size
-            | {include: [range(0; $n; $size) as $at | {shard: ($at / $size + 1), lane: $lane, slot: ($at / $size % 5), targets: ($all[$at:$at + $size] | join(" "))}]}' \
+          size=$(((total + FUZZ_SHARDS - 1) / FUZZ_SHARDS))
+          [ "$SELECTED" = all ] || tr ' ' '\n' <<< "$SELECTED" > "$RUNNER_TEMP/fuzz.txt"
+          chosen="$(wc -l < "$RUNNER_TEMP/fuzz.txt")"
+          # The pull request slots as in plan: a full run takes its lane's 5, a selection starts at any of the 10.
+          first=$((GITHUB_RUN_ID % 2 * 5))
+          [ "$chosen" = "$total" ] || first=$((GITHUB_RUN_ID % 10))
+          matrix="$(jq -R -s -c --argjson size "$size" --argjson first "$first" '
+            [split("\n")[] | select(. != "")] as $all | ($all | length) as $n
+            | {include: [range(0; $n; $size) as $at | ($at / $size) as $index | (($first + $index) % 10) as $slot
+                | {shard: ($index + 1), lane: ($slot / 5 | floor), slot: ($slot % 5), targets: ($all[$at:$at + $size] | join(" "))}]}' \
             "$RUNNER_TEMP/fuzz.txt")"
           echo "matrix=$matrix" >> "$GITHUB_OUTPUT"
-          echo "fuzz: $total targets in $(jq '.include | length' <<< "$matrix") shards"
+          echo "fuzz: $chosen of $total targets in $(jq '.include | length' <<< "$matrix") shards"
 
   fuzz:
     needs: [plan, fuzz-plan]
@@ -554,9 +594,11 @@ jobs:
           NEEDS: ${{ toJSON(needs) }}
           EVENT: ${{ github.event_name }}
           TESTED: ${{ needs.plan.outputs.tested }}
+          UNREACHED: ${{ needs.plan.outputs.test == 'false' && 'test ' || '' }}${{ needs.plan.outputs.fuzz == 'none' && 'fuzz' || '' }}
         run: |
-          # Skips forgiven: clubd's jobs outside merge groups; test and fuzz legs on a push the merge queue tested (needs.sh).
-          .github/ci/green.sh "$RUNNER_TEMP/report" .github/ci/quarantine.txt "$(.github/ci/needs.sh "$EVENT" "$TESTED" "$NEEDS")"
+          # Skips forgiven: clubd's jobs outside merge groups; test and fuzz legs on a push the merge queue tested, or on a pull request
+          # whose changes reach none of them (needs.sh).
+          .github/ci/green.sh "$RUNNER_TEMP/report" .github/ci/quarantine.txt "$(.github/ci/needs.sh "$EVENT" "$TESTED" "$NEEDS" "$UNREACHED")"
 
   promote:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'

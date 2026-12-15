@@ -6,15 +6,22 @@ here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 fail=0
 all="$(jq -c -n '[("plan", "test", "checks", "fuzz-plan", "fuzz", "release", "release-twin", "reproducible") | {(.): {result: "skipped"}}]
   | add | .plan.result = "success"')"
-case_() { # case_ NAME EVENT TESTED NEEDS WANT: WANT is the sorted keys needs.sh must keep
+case_() { # case_ NAME EVENT TESTED NEEDS WANT [UNREACHED]: WANT is the sorted keys needs.sh must keep
   local got
-  got="$("$here/needs.sh" "$2" "$3" "$4" | jq -r 'keys | join(" ")')"
+  got="$("$here/needs.sh" "$2" "$3" "$4" "${6:-}" | jq -r 'keys | join(" ")')"
   if [ "$got" = "$5" ]; then echo "needs-check: $1: ok"; else echo "needs-check: $1: kept '$got', want '$5'"; fail=1; fi
 }
 case_ "tested push forgives skipped test and fuzz legs and clubd, never checks" push true "$all" "checks plan"
 case_ "untested push requires every leg" push false "$all" "checks fuzz fuzz-plan plan test"
 case_ "pull request forgives clubd only" pull_request false "$all" "checks fuzz fuzz-plan plan test"
 case_ "pull request never forgives legs, even if told tested" pull_request true "$all" "checks fuzz fuzz-plan plan test"
+case_ "pull request that reaches no test or smoke" pull_request false "$all" "checks plan" "test fuzz"
+case_ "pull request that reaches no smoke" pull_request false "$all" "checks plan test" "fuzz"
+case_ "pull request that reaches no test" pull_request false "$all" "checks fuzz fuzz-plan plan" "test "
+case_ "pull request never forgives checks or plan" pull_request false "$all" "checks fuzz fuzz-plan plan test" "checks plan"
+case_ "an unreached leg that failed still fails" pull_request false '{"test":{"result":"failure"},"fuzz":{"result":"cancelled"}}' "fuzz test" "test fuzz"
+case_ "merge group forgives no unreached leg" merge_group false "$all" "checks fuzz fuzz-plan plan release release-twin reproducible test" "test fuzz"
+case_ "push forgives no unreached leg" push false "$all" "checks fuzz fuzz-plan plan test" "test fuzz"
 case_ "merge group requires everything" merge_group false "$all" "checks fuzz fuzz-plan plan release release-twin reproducible test"
 case_ "merge group requires everything, even if told tested" merge_group true "$all" "checks fuzz fuzz-plan plan release release-twin reproducible test"
 case_ "manual run never forgives legs, even if told tested" workflow_dispatch true "$all" "checks fuzz fuzz-plan plan test"
@@ -40,7 +47,7 @@ if checks.get("env", {}).get("TESTED") != "${{ needs.plan.outputs.tested }}":
 for st in checks["steps"]:
     name, cond = st.get("name", ""), str(st.get("if", ""))
     gated = "env.TESTED != 'true'" in cond
-    if any(k in name for k in ("Runner labels", "Runner budget", "needs-check.sh", "shape.sh", "tool-tests.sh", "wave5-check.sh", "Does the gate-debt")) and not gated:
+    if any(k in name for k in ("Runner labels", "Runner budget", "needs-check.sh", "shape.sh", "tool-tests.sh", "select-test.sh", "wave5-check.sh", "Does the gate-debt")) and not gated:
         bad.append(f"checks step '{name}' must run only if env.TESTED != 'true'")
 plan = jobs["plan"]
 if plan.get("outputs", {}).get("tested") != "${{ steps.tested.outputs.tested }}":
