@@ -47,6 +47,17 @@ static void t_the_cash_since_the_last_count_is_summed_without_voids(ctest_t *tes
         "Since then: in 0.00 EUR in 0 entries, out 10.00 EUR in 1 entry.\n"));
 }
 
+static void t_cash_in_after_the_last_count_is_summed_as_in(ctest_t *test) {
+    money_answered_cash_books answered = now_balance();
+    books_entry entry = books_entry_of("2026-12-06", LEDGER_SHARED_IN, 2500);
+    const char *text;
+    CHECK(test, books_story(1));
+    CHECK(test, books_add(&entry) != 0u);
+    text = books_text(&answered, &(bool){false});
+    CHECK(test, strstr(text, "Book balance now: 1874.30 EUR; the last line is on night 2026-12-06.\n") != NULL);
+    CHECK(test, strstr(text, "Since then: in 25.00 EUR in 1 entry, out 0.00 EUR in 0 entries.\n") != NULL);
+}
+
 static void t_the_balance_of_an_imported_count_says_imported(ctest_t *test) {
     money_answered_cash_books answered = dated_balance("2026-09-03");
     CHECK(test, books_story_imported());
@@ -109,6 +120,7 @@ CTEST_SUITE("view_cash_books_balance",
              t_a_dated_balance_names_the_night_and_the_count_before_it},
             {"the_cash_since_the_last_count_is_summed_without_voids",
              t_the_cash_since_the_last_count_is_summed_without_voids},
+            {"cash_in_after_the_last_count_is_summed_as_in", t_cash_in_after_the_last_count_is_summed_as_in},
             {"the_balance_of_an_imported_count_says_imported", t_the_balance_of_an_imported_count_says_imported},
             {"a_date_before_every_line_has_no_count", t_a_date_before_every_line_has_no_count},
             {"an_empty_ledger_says_so", t_an_empty_ledger_says_so},
