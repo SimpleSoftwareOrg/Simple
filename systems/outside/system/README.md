@@ -104,6 +104,12 @@ given mode.
 Known gap, as T605f noted: strict wiring does not report a missing `declare.row` route, so the test of removed routes skips that
 one and `a_missing_declare_row_route_is_not_reported_by_strict_wiring` pins the gap.
 
+## New routes and mirror history
+
+The seen tables (`icash.seen`, `d1.seen`) keep their rows across a start, and a new route's cursor starts at the end of the
+file, so a target that a release newly routes the mirror puts to gets its first rows at the next full pull, up to an hour
+later. A release that adds such a route and needs the mirror history at once triggers `pull_again` after its deploy.
+
 ## Left to T676c and the connectors' configuration
 
 The three constants of D49 (`d1.brands`, `viva.config`, `icash.tills`) are the instances' `initial` of their parse modules. They are

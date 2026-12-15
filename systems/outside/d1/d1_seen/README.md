@@ -9,7 +9,7 @@ refused or that drifted. The sweep-end gap, results and the walk records are emi
 | Part | Content |
 |---|---|
 | module | `d1.seen`; descriptor `d1_seen_module`; C prefix `d1_seen`; one instance, last in the `d1` subsystem |
-| selector | `d1.seen` (`d1_seen_rows`, 24,632 bytes): up to 768 rows of `{family, id, digest}` sorted by family then id, per family the time of the last full listing, its `full` flag and the `go` of its current page, and the `overflow` flag |
+| selector | `d1.seen` (`d1_seen_rows`, 24,632 bytes): up to 768 rows of `{family, id, digest}` sorted by family then id, per family the time the last full listing finished, its `full` flag and the `go` of its current page, and the `overflow` flag |
 | handlers | none; `d1.parse` reads `d1.seen` and `outside.venue` and asks `d1_seen_same` and `d1_seen_copies` |
 | folds | `outcall.go`, `outcall.result`, the five calendar puts and the two gaps above, `d1.pull_again`, `rt.started` (it changes nothing; kept so the plan is unchanged) |
 
@@ -30,7 +30,11 @@ The module is pure and changes state only in the folds of records (AE1).
   last one.
 - A full listing: the first of its family after a `pull_again`, after an overflow, after a clock that
   went back, the first at least an hour after the last full one, and the first after a page of a full listing whose
-  `outcall.result` was not OK. The fold of an `outcall.go` with page 0 decides, by the record's time.
+  `outcall.result` was not OK. The fold of an `outcall.go` with page 0 decides, by the record's time. A full listing
+  counts as done, and its time is kept, only at its sweep-end gap (the gap reaching the highest id, which the last
+  page of a listing emits once it is OK); a listing cut by a start between pages has no sweep-end gap, so the next
+  listing is full again. A listing that never reaches its sweep end (the page cap, rows out of order) leaves every
+  later listing full: more puts, never fewer.
 - The gap folds mirror Venue's rule (`cal_gap.c`): a `drop_event_gap` or `drop_series_gap` drops at most 8 seen rows
   of its family inside it, lowest first, with the same bounds flags. The 8 is `CALENDAR_GAP_REMOVES_MAX` of the
   calendar catalog, which Venue's `CAL_REMOVES_MAX` is.

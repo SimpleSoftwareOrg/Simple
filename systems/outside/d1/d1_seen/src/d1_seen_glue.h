@@ -17,7 +17,7 @@ typedef struct d1_seen_part {
 } d1_seen_part;
 
 void d1_seen_note(d1_seen_rows *seen, const d1_seen_part *part);
-void d1_seen_drop_gap(d1_seen_rows *seen, uint8_t family, const calendar_drop_event_gap *gap);
+void d1_seen_drop_gap(d1_seen_rows *seen, uint8_t family, const calendar_drop_event_gap *gap, int64_t time_us);
 uint32_t d1_seen_above(const d1_seen_rows *seen, uint8_t family, const uint8_t *ident);
 uint32_t d1_seen_first_of(const d1_seen_rows *seen, uint8_t family);
 void d1_seen_bounds(const d1_seen_rows *seen, const d1_seen_span *span, uint32_t *from, uint32_t *upto);
