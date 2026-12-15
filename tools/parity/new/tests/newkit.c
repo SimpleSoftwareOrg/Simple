@@ -24,8 +24,10 @@ typedef struct kit_search {
 
 static parity_new_runner runner;
 static case_file file;
+static parity_outside_setup setup;
 static simfs_t sim;
 static _Alignas(16) unsigned char store[KIT_STORE];
+static _Alignas(16) unsigned char blob_store[PARITY_NEW_BLOB_STORE_BYTES];
 static char transcript_room[KIT_TRANSCRIPT];
 static core_buf_t transcript;
 static char line_room[NEWKIT_LINE_BYTES];
@@ -63,14 +65,29 @@ void newkit_prepare(void) {
     parity_new_prepare(&runner, simfs_port(&sim), (parity_new_bodies){NULL, read_body});
 }
 
-parity_new_rc newkit_run_again(const char *text) {
+static parity_new_rc play(const char *text) {
     core_buf_t why;
-    newkit_prepare();
     if (!core_buf_init(&why, why_room, sizeof why_room) || !core_buf_init(&transcript, transcript_room, sizeof transcript_room) ||
         case_read(&file, core_str_from_cstr(text), &why) != CASE_OK) {
         return PARITY_NEW_E_ARG;
     }
     return parity_new_run(&runner, &file, &transcript);
+}
+
+parity_new_rc newkit_run_again(const char *text) {
+    newkit_prepare();
+    return play(text);
+}
+
+parity_new_rc newkit_run_icash(const char *text, const char *venue, newkit_read_fn read) {
+    if (!newkit_fresh_files() || !parity_outside_setup_venue(&setup, PARITY_OUTSIDE_ICASH, core_str_from_cstr(venue))) {
+        return PARITY_NEW_E_ARG;
+    }
+    parity_new_prepare(&runner, simfs_port(&sim), (parity_new_bodies){NULL, read});
+    if (!parity_new_outside(&runner, &setup, NULL) || !parity_new_outside_blobs(&runner, blob_store, sizeof blob_store)) {
+        return PARITY_NEW_E_ARG;
+    }
+    return play(text);
 }
 
 parity_new_rc newkit_run(const char *text) {

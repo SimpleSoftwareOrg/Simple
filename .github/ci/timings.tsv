@@ -318,7 +318,6 @@ release	tools/loggen	14.1
 release	tools/parity/case	4.5
 release	tools/parity/cases/d1	52.2
 release	tools/parity/cases/icash	48.3
-release	tools/parity/cases/invoices	90.7
 release	tools/parity/golden	6.6
 release	tools/parity/keys	7.9
 release	tools/parity/new	12.8
@@ -646,7 +645,6 @@ san	tools/loggen	27.9
 san	tools/parity/case	6.1
 san	tools/parity/cases/d1	67.3
 san	tools/parity/cases/icash	66.1
-san	tools/parity/cases/invoices	131.4
 san	tools/parity/golden	8.0
 san	tools/parity/keys	5.4
 san	tools/parity/new	20.2
