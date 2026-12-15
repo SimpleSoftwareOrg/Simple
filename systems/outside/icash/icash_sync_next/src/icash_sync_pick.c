@@ -1,6 +1,6 @@
 #include <string.h>
 
-#include "systems/outside/icash/icash_sync/src/icash_sync_part.h"
+#include "systems/outside/icash/icash_sync_next/src/icash_sync_plan.h"
 
 static bool may_start(const icash_sync_sync *sync, const icash_sync_clock *clock) {
     if (clock->now_utc <= 0 || sync->operation != ICASH_SYNC_OPERATION_NONE) return false;
@@ -30,7 +30,7 @@ bool icash_sync_running(const icash_sync_sync *sync, const outside_venue_venue *
 }
 
 static uint8_t sort_flags(const icash_sync_sync *sync, bool unsorted) {
-    return (uint8_t)((sync->sort_off != 0 ? ICASH_ARG_SORT_OFF : 0) | (unsorted ? ICASH_ARG_UNSORTED : 0));
+    return (sync->sort_off != 0 ? ICASH_ARG_SORT_OFF : 0) | (unsorted ? ICASH_ARG_UNSORTED : 0);
 }
 
 static bool next_page(const icash_sync_sync *sync, icash_sync_plan *pick) {
@@ -40,7 +40,7 @@ static bool next_page(const icash_sync_sync *sync, icash_sync_plan *pick) {
     arg->offset = sync->pull_offset;
     arg->prev_id = sync->pull_prev;
     arg->count = sync->pull_count;
-    if (groups) arg->flags = sync->pull_unsorted != 0 ? (uint8_t)ICASH_ARG_UNSORTED : 0;
+    if (groups) arg->flags = sync->pull_unsorted != 0 ? ICASH_ARG_UNSORTED : 0;
     else arg->flags = sort_flags(sync, sync->pull_unsorted != 0);
     return true;
 }
@@ -77,7 +77,7 @@ static bool open_list(icash_sync_plan *pick, uint32_t offset, uint32_t prev, boo
     pick->operation = ICASH_OP_OPEN;
     arg->offset = offset;
     arg->prev_id = prev;
-    arg->flags = unsorted ? (uint8_t)ICASH_ARG_UNSORTED : 0;
+    arg->flags = unsorted ? ICASH_ARG_UNSORTED : 0;
     return true;
 }
 

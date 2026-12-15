@@ -1,0 +1,25 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "icash_sync_next",
+    srcs = glob(["src/*.c"]),
+    headers = ["icash_sync_next.h"] + glob(["src/*.h"]),
+    exported_deps = [
+        "//lib/mod/clock/catalog:wake",
+        "//lib/mod/outcall/catalog:catalog",
+        "//systems/outside/icash/catalog:catalog",
+        "//systems/outside/icash/icash_absent:icash_absent",
+        "//systems/outside/icash/icash_backfill:icash_backfill",
+        "//systems/outside/icash/icash_running:icash_running",
+        "//systems/outside/icash/icash_wait:icash_wait",
+        "//systems/outside/shared/outside_money:outside_money",
+        "//systems/outside/shared/outside_venue:outside_venue",
+    ],
+    visibility = ["//systems/outside/icash/..."],
+)
+
+c_test(
+    name = "icash_sync_next_test",
+    srcs = ["tests/icash_sync_next_test.c"],
+    deps = [":icash_sync_next"],
+)
