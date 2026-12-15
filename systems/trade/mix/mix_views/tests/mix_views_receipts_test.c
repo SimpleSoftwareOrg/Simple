@@ -73,6 +73,15 @@ static void t_lines_out_of_the_ring_are_said(ctest_t *test) {
     CHECK(test, strstr(answer.text, "22:05 door receipt 42: 10.00 EUR (payment not known yet)\n  (lines no longer kept)\n") != NULL);
 }
 
+static void t_a_deleted_line_is_listed_as_deleted(ctest_t *test) {
+    static const mix_kit_line lines[] = {{"1001", 1000, 450, 0}, {"1002", 1000, 600, MIX_KEPT_VOID}};
+    mix_sales_book *book = stock_menu();
+    views_sell(&(views_receipt){.receipt = 7, .night = NIGHT, .minutes_after_noon = 600, .reg = MIX_REG_BAR,
+                                .status = MIX_STATUS_NORMAL, .count = 2, .lines = lines});
+    CHECK(test, strstr(views_ask(book, MIX_TOOL_RECEIPTS, "{\"date\":\"2026-01-09\"}").text, "= 6.00 EUR, deleted\n") != NULL);
+    CHECK(test, strstr(views_ask(book, MIX_TOOL_PRODUCTS, "{\"date\":\"2026-01-09\"}").text, "Rum") == NULL);
+}
+
 static void t_other_tools_are_not_answered_here(ctest_t *test) {
     views_answer answer = views_ask(stock_night(), MIX_TOOL_STATUS, "{}");
     CHECK_EQ_U64(test, answer.outputs, 0);
@@ -88,4 +97,5 @@ CTEST_SUITE("mix_views_receipts",
             {"an_offset_skips_the_first_receipts", t_an_offset_skips_the_first_receipts},
             {"a_long_night_comes_in_pages", t_a_long_night_comes_in_pages},
             {"lines_out_of_the_ring_are_said", t_lines_out_of_the_ring_are_said},
+            {"a_deleted_line_is_listed_as_deleted", t_a_deleted_line_is_listed_as_deleted},
             {"other_tools_are_not_answered_here", t_other_tools_are_not_answered_here})

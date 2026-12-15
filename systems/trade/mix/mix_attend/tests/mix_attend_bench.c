@@ -113,8 +113,9 @@ void attend_sell(const attend_receipt *receipt) {
     head.complete_utc = eutime_night_start_utc(receipt->night, MIX_SALES_UTC_OFFSET_S) + receipt->minutes_after_noon * SECONDS;
     for (uint8_t index = 0; index < receipt->count; index++) {
         const mix_kit_line *given = &receipt->lines[index];
-        mix_receipt_line line = {.quantity_milli = given->quantity_milli, .line_cents = given->line_cents, .line_status = 1,
-                                 .line_flags = given->flags};
+        mix_receipt_line line = {.quantity_milli = given->quantity_milli, .line_cents = given->line_cents,
+                                 .line_status = kit_line_status(given->flags),
+                                 .line_flags = given->flags & MIX_LINE_FLAGS_ALL};
         line.unit_cents = given->quantity_milli != 0 ? given->line_cents * 1000 / given->quantity_milli : 0;
         strncpy(line.inventory, given->inventory, sizeof line.inventory - 1);
         memcpy(payload + sizeof head + index * sizeof line, &line, sizeof line);

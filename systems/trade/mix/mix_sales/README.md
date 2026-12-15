@@ -29,6 +29,11 @@ unless those lines have already left the ring (`unsubtracted` counts that). A re
 (`evicted` counts it). Only part 0 is kept; later parts, a short tail and receipt 0 count in `parts_dropped`. The hour is local
 (`eutime_offset_s` with base 7200).
 
+A line the point of sale deleted is kept, marked (`MIX_KEPT_VOID`), and counts nowhere (`mix_sales_line_counts`).
+`mix_sales_amounts_of` gives a receipt's amounts: its lines, the tips among them, its total (the lines when the total is not
+known), and the gap between lines and total as a whole-receipt discount or, the other way, an amount above the lines. Signs
+stay as sent, so a refund takes back its discount. It gives nothing when a line has left the ring.
+
 Deviations from the plan, for the lead to rule on: one selector instead of `mix.menu`, `mix.receipts`, `mix.lines` and `mix.nights`,
 because a fold sees only its own selector and lines need the menu's slot and the row's night; rows are 48 B and lines 20 B (the
 register, the category slot and Money's half needed room). `mix.night_sold` and its debounce come in the next step of F513.
@@ -36,4 +41,5 @@ register, the category slot and Money's half needed room). `mix.night_sold` and 
 | File | Pins |
 |---|---|
 | `tests/mix_sales_fold_test.c` | one receipt end to end, a duplicate counted once, tips and door comps, Money before and after the lines, the menu and categories, dropped parts |
+| `tests/mix_sales_amounts_test.c` | equal, lower and higher totals, a refund with a discount, a deleted line, no total, lines out of the ring |
 | `tests/mix_sales_ring_test.c` | 21,384 receipts through the 16,384 rows with the index whole, the line ring and the take-back it can no longer do, a night 1,024 later, 512 items and 64 categories, the limits and state size by value |

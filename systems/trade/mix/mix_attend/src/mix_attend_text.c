@@ -81,6 +81,14 @@ void mix_attend_put_sums(rows *builder, const mix_attend_sums *sums, bool with_r
     rows_literal(builder, "\n");
 }
 
+void mix_attend_put_discount(rows *builder, int64_t cents) {
+    if (cents == 0) return;
+    rows_begin(builder, MIX_ATTEND_SHAPE_LINE);
+    rows_literal(builder, "Discounts: ");
+    words_put_euro(builder, MIX_ATTEND_KEY_CENTS, cents);
+    rows_literal(builder, ", already taken off the income.\n");
+}
+
 void mix_attend_put_gone(rows *builder, uint32_t receipts) {
     if (receipts == 0u) return;
     rows_begin(builder, MIX_ATTEND_SHAPE_LINE);

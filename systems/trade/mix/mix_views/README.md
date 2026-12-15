@@ -16,9 +16,15 @@ and keeps no state. `mix.status` answers `get_sales_status` and `mix.backfill` a
 - A night is `eutime_night` with base offset 7,200 (Money's nights). Dates are YYYY-MM-DD, nights 2000-01-01..2099-12-31.
 - The sums count receipt rows with lines and status normal; deleted, open, temporary and other receipts are listed by
   `list_sales_receipts` but not summed. Tip lines are summed apart, as tips.
-- Bar income is the sum of the bar till's line totals (tips left out). When the bar receipts that have both lines and
-  Money's payment disagree (all their lines, tips included, against cash + card + other), the products view adds a
-  mismatch line. F517 checks this against a real night.
+- Income and bar income are receipt totals without the tips (`mix_sales_amounts_of`); a receipt whose total is not known
+  counts its lines. Products, categories and hours stay at line prices. When whole-receipt discounts make the two differ,
+  products, categories and hours say the discounts, on how many receipts of which till, how many at each rate (the discount
+  over the receipt's lines without tips, to the nearest percent), and the income by receipt totals. A discount is an
+  ordinary sale, not a mismatch; the answer gives its rate, never whose it was. A total
+  above its lines (an answer cut at 64 lines, a surcharge) is said apart.
+- A deleted line is listed as deleted and counts nowhere.
+- When the bar receipts that have both lines and Money's payment disagree (the receipt totals, tips included, against
+  cash + card + other, which include the tip too), the products view adds a mismatch line.
 - Comps are door-till lines of 0 cents, counted by quantity.
 - A receipt whose lines have left the line ring is said ("lines no longer kept") and left out of the sums, with a count.
 - Shares are hundredths of a percent, rounded down. A quantity that is whole shows as a whole number, else with two places.

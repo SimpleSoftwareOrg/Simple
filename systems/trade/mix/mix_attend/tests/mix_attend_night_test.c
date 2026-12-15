@@ -100,6 +100,18 @@ static void t_lines_out_of_the_ring_are_counted(ctest_t *test) {
                                     "Lines no longer kept for 6 receipts; the sums leave them out.\n") != NULL);
 }
 
+static void t_a_receipt_discount_is_taken_off_the_income(ctest_t *test) {
+    static const mix_kit_line round[] = {{"1001", 2000, 900, 0}, {"1002", 1000, 600, MIX_KEPT_VOID}};
+    mix_sales_book *book = attend_menu(entry_word);
+    attend_sell(&(attend_receipt){.receipt = 9, .night = NIGHT, .minutes_after_noon = 600, .reg = MIX_REG_BAR,
+                                  .status = MIX_STATUS_NORMAL, .count = 2, .lines = round});
+    book->rows[0].total_cents = 450;
+    CHECK(test, attend_reset(book));
+    CHECK(test, strstr(attend_ask(MIX_TOOL_ATTENDANCE, CALL_CALLER_PERSON, "{\"date\":\"2026-01-09\"}").text,
+                       "Sales: income 4.50 EUR, bar 4.50 EUR, 1 receipt; no visitors\n"
+                       "Discounts: 4.50 EUR, already taken off the income.\n") != NULL);
+}
+
 static void t_a_part_quantity_shows_two_places(ctest_t *test) {
     static const mix_kit_line half[] = {{"2002", 500, 500, 0}};
     mix_sales_book *book = attend_menu(entry_word);
@@ -121,4 +133,5 @@ CTEST_SUITE("mix_attend_night",
             {"no_entry_product_is_said_plainly", t_no_entry_product_is_said_plainly},
             {"a_night_without_sales_has_no_visitors", t_a_night_without_sales_has_no_visitors},
             {"lines_out_of_the_ring_are_counted", t_lines_out_of_the_ring_are_counted},
+            {"a_receipt_discount_is_taken_off_the_income", t_a_receipt_discount_is_taken_off_the_income},
             {"a_part_quantity_shows_two_places", t_a_part_quantity_shows_two_places})

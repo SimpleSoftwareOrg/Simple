@@ -50,6 +50,7 @@ static bool unknown(const mix_sales_book *book, uint32_t item) {
 
 void mix_sales_night_add(mix_sales_book *book, const mix_sales_row *row, const mix_sales_line *line, int64_t sign) {
     mix_sales_night *night = night_for(book, row->night);
+    if (!mix_sales_line_counts(line)) return;
     if ((line->flags & MIX_LINE_TIP) != 0) {
         night->tip_cents += sign * line->line_cents;
         return;

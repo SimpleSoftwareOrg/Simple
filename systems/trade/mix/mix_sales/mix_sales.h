@@ -20,6 +20,8 @@ enum {
     MIX_SALES_UTC_OFFSET_S = 7200
 };
 
+enum { MIX_KEPT_VOID = 2 };
+
 enum { MIX_ROW_LINES = 1, MIX_ROW_MONEY = 2, MIX_ROW_MORE = 4, MIX_ROW_TOTAL = 8 };
 
 typedef struct mix_sales_item {
@@ -71,6 +73,14 @@ typedef struct mix_sales_sum {
     int64_t quantity_milli;
 } mix_sales_sum;
 
+typedef struct mix_sales_amounts {
+    int64_t lines_cents;
+    int64_t tip_cents;
+    int64_t total_cents;
+    int64_t discount_cents;
+    int64_t above_cents;
+} mix_sales_amounts;
+
 typedef struct mix_sales_night {
     int32_t night;
     uint32_t receipts;
@@ -113,6 +123,8 @@ extern const ev_module mix_sales_module;
 
 const mix_sales_row *mix_sales_row_of(const mix_sales_book *book, uint32_t receipt);
 const mix_sales_line *mix_sales_line_at(const mix_sales_book *book, uint32_t absolute);
+bool mix_sales_line_counts(const mix_sales_line *line);
+bool mix_sales_amounts_of(const mix_sales_book *book, const mix_sales_row *row, mix_sales_amounts *amounts);
 const mix_sales_item *mix_sales_item_at(const mix_sales_book *book, uint32_t item);
 const mix_sales_night *mix_sales_night_of(const mix_sales_book *book, int32_t night);
 
