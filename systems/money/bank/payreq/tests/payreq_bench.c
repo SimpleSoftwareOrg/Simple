@@ -13,7 +13,9 @@ enum {
     HANDLERS_MAX = 24,
     EMITS_MAX = 8,
     CROSS_FIXED = 3,
-    INPUT_SALES_MARK = 7
+    CROSS_COUNT = 8,
+    BASE_INPUTS = 6,
+    LIFT_BYTES = 4096
 };
 
 static _Alignas(8) unsigned char bench_area[AREA_BYTES];
@@ -35,7 +37,7 @@ static ev_emit variant_request_emits[EMITS_MAX];
 static ev_module variant_module;
 static payreq_sales_foreign bench_foreign;
 static int64_t step_time_us;
-static uint16_t cross_kinds[] = {BANK_CARDPAY_SALE_SET, BANK_CARDPAY_TAKEN_UP_TO, BANK_CARDPAY_REJECTED, 0, 0, 0, 0, 0};
+static uint16_t cross_kinds[CROSS_COUNT] = {BANK_CARDPAY_SALE_SET, BANK_CARDPAY_TAKEN_UP_TO, BANK_CARDPAY_REJECTED, 0, 0, 0, 0, 0};
 
 clockwake_need payreq_bench_need(int64_t time_us) {
     payreq_world world = {.raises = &bench_payreq_state.raises, .bank = &bench_bank_state.bank,
@@ -100,16 +102,21 @@ static const ev_instance bench_shared[] = {
 static const ev_subsystem bench_subsystem = {.name = "bank", .catalog = &bank_catalog, .instances = bench_instances,
                                              .instance_count = 2};
 
-static ev_kind_ref bench_inputs[] = {
+static const ev_entry *const cross_entries[CROSS_COUNT] = {
+    &bank_cardpay_sale_set_entry,         &bank_cardpay_taken_up_to_entry,     &bank_cardpay_rejected_entry,
+    &money_sales_receipt_set_entry,       &money_sales_night_totals_set_entry, &money_sales_night_totals_dropped_entry,
+    &money_sales_taken_up_to_entry,       &money_sales_rejected_entry};
+
+static ev_kind_ref bench_inputs[BASE_INPUTS + CROSS_COUNT] = {
     {BANK_PAYREQ_REQUEST, &bank_payreq_request_entry},
     {BANK_PAYREQ_MARK_PAID, &bank_payreq_mark_paid_entry},
     {BANK_PAYREQ_CANCEL, &bank_payreq_cancel_entry},
     {BANK_CLOCK_TICK, &clock_tick_entry},
     {MONEY_FOREIGN_NOTIFY_OPENED, &notify_opened_entry},
     {MONEY_FOREIGN_NOTIFY_REJECTED, &notify_rejected_entry},
-    {BANK_CARDPAY_TAKEN_UP_TO, &bank_cardpay_taken_up_to_entry},
-    {0, &money_sales_taken_up_to_entry},
 };
+
+static _Alignas(8) const unsigned char lift_zeros[LIFT_BYTES];
 
 static void build_variant(void) {
     uint16_t kept = 0;
@@ -132,7 +139,9 @@ static bool foreign_open(void) {
     for (uint16_t bind = PAYREQ_BIND_RECEIPT_SET; bind <= PAYREQ_BIND_SALES_REJECTED; bind++) {
         cross_kinds[CROSS_FIXED - PAYREQ_BIND_RECEIPT_SET + bind] = payreq_sales_kind(&bench_foreign, bind);
     }
-    bench_inputs[INPUT_SALES_MARK].kind = payreq_sales_kind(&bench_foreign, PAYREQ_BIND_TAKEN_UP_TO);
+    for (uint16_t index = 0; index < CROSS_COUNT; index++) {
+        bench_inputs[BASE_INPUTS + index] = (ev_kind_ref){cross_kinds[index], cross_entries[index]};
+    }
     return true;
 }
 
@@ -156,6 +165,19 @@ bool payreq_bench_open(void) {
 evtest_rc payreq_bench_kit_step(const evtest_event *event) {
     step_time_us = event->time_us;
     return evtest_kit_step(&kit, event);
+}
+
+uint16_t payreq_bench_lift_count(void) {
+    return CROSS_COUNT;
+}
+
+evtest_rc payreq_bench_lift(uint16_t index, int64_t time_us) {
+    evtest_event event = {.kind = 0, .len = 0, .payload = lift_zeros, .time_us = time_us, .stored = true};
+    if (index >= CROSS_COUNT || cross_entries[index]->fixed_bytes > sizeof lift_zeros) return EVTEST_ARG;
+    event.kind = cross_kinds[index];
+    event.len = cross_entries[index]->fixed_bytes;
+    step_time_us = time_us;
+    return evtest_kit_step(&kit, &event);
 }
 
 evtest_rc payreq_bench_start(int64_t time_us) {
