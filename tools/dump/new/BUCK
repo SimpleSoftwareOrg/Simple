@@ -1,4 +1,4 @@
-load("@gate//rules:c.bzl", "c_library", "c_test")
+load("@gate//rules:c.bzl", "c_binary", "c_embed", "c_library", "c_test")
 
 c_library(
     name = "dump_new",
@@ -52,6 +52,14 @@ c_library(
     visibility = ["PUBLIC"],
 )
 
+c_embed(name = "world_empty", src = "tests/data/world_empty.raw", symbol = "dump_world_empty", max_bytes = 65536)
+c_embed(name = "world_venue", src = "tests/data/world_venue.raw", symbol = "dump_world_venue", max_bytes = 65536)
+c_embed(name = "world_notify", src = "tests/data/world_notify.raw", symbol = "dump_world_notify", max_bytes = 65536)
+c_embed(name = "world_money", src = "tests/data/world_money.raw", symbol = "dump_world_money", max_bytes = 65536)
+c_embed(name = "world_rich", src = "tests/data/world_rich.raw", symbol = "dump_world_rich", max_bytes = 65536)
+c_embed(name = "world_viva_3", src = "tests/data/world_viva_3.raw", symbol = "dump_world_viva_3", max_bytes = 65536)
+c_embed(name = "world_viva_64", src = "tests/data/world_viva_64.raw", symbol = "dump_world_viva_64", max_bytes = 65536)
+
 c_library(
     name = "dump_kit",
     srcs = ["tests/dumpkit.c"],
@@ -60,19 +68,18 @@ c_library(
         "//apps/club/app:app",
         "//lib/rt/rawfile:rawfile",
         "//lib/sim/simfs:simfs",
-        "//lib/sim/simrng:simrng",
-        "//tools/convert/books:books",
-        "//tools/convert/front:front",
-        "//tools/convert/front:old",
-        "//tools/convert/money:money",
-        "//tools/convert/venue:venue",
-        "//tools/dump/new/fixture:fixture",
         "//tools/dump/new/money:money",
+        ":world_empty",
+        ":world_venue",
+        ":world_notify",
+        ":world_money",
+        ":world_rich",
+        ":world_viva_3",
+        ":world_viva_64",
     ],
     exported_deps = [
         ":dump_new",
         "//lib/base/ports:ports",
-        "//tools/convert/frame:frame",
     ],
 )
 
@@ -110,7 +117,7 @@ c_test(
     srcs = ["tests/dump_new_seed_test.c"],
     deps = _TEST_DEPS + [
         "//tools/dump/new/golden:seed_dump",
-        "//tools/dump/new/golden:seed_log",
+        "//tools/parity/seeds:full_venue",
     ],
 )
 
@@ -157,4 +164,15 @@ c_test(
     name = "dump_new_outside_copy_test",
     srcs = ["tests/dump_new_outside_copy_test.c"],
     deps = _TEST_DEPS + ["//tools/dump/new/golden:money_dump", "//tools/dump/new/golden:rich_dump"],
+)
+
+c_binary(
+    name = "check_dump_new",
+    srcs = ["src/check_dump_new_main.c"],
+    deps = [
+        ":dump_new",
+        "//apps/club/app:app",
+        "//lib/io/posix_fs:posix_fs",
+        "//tools/dump/new/money:money",
+    ],
 )

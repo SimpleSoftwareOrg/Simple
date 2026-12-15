@@ -11,9 +11,6 @@
 #include "lib/base/ports/ports.h"
 #include "lib/sim/hostsim/hostsim.h"
 #include "lib/sim/simfs/simfs.h"
-#include "lib/sim/simrng/simrng.h"
-#include "tools/convert/frame/convert.h"
-#include "tools/convert/venue/venue_convert.h"
 #include "tools/parity/case/case.h"
 #include "tools/parity/outside/parity_outside.h"
 
@@ -23,8 +20,6 @@ enum {
     PARITY_NEW_JSON_BYTES = 8388608,
     PARITY_NEW_ANSWERS = 8,
     PARITY_NEW_ANSWER_BYTES = 131072,
-    PARITY_NEW_CONVERT_BYTES = 18874368,
-    PARITY_NEW_MOVE_BYTES = 65536,
     PARITY_NEW_SECOND_MS = 1000,
     PARITY_NEW_UTC_OFFSET_S = 7200,
     PARITY_NEW_FILE_ROOM = 16777216,
@@ -44,8 +39,7 @@ typedef enum {
     PARITY_NEW_E_BODY,
     PARITY_NEW_E_HOST,
     PARITY_NEW_E_SETTLE,
-    PARITY_NEW_E_FULL,
-    PARITY_NEW_E_SEED
+    PARITY_NEW_E_FULL
 } parity_new_rc;
 
 typedef struct parity_new_bodies {
@@ -72,26 +66,6 @@ typedef struct parity_new_answer {
     uint32_t reserved;
     char body[PARITY_NEW_ANSWER_BYTES];
 } parity_new_answer;
-
-typedef struct parity_new_filter {
-    uint64_t old_seq;
-    uint64_t new_seq;
-    uint32_t run_old;
-    uint32_t run_new;
-    uint32_t dropped;
-    bool intact;
-    size_t read_bytes;
-} parity_new_filter;
-
-typedef struct parity_new_seeder {
-    convert frame;
-    convert_report report;
-    venue_convert venue;
-    simrng_t random;
-    parity_new_filter filter;
-    _Alignas(16) unsigned char memory[PARITY_NEW_CONVERT_BYTES];
-    unsigned char chunk[PARITY_NEW_MOVE_BYTES];
-} parity_new_seeder;
 
 enum { PARITY_NEW_CRASH_PRINTS = 512 };
 
@@ -149,7 +123,6 @@ typedef struct parity_new_runner {
     core_str_t given_credentials;
     hostsim_place blobs;
     parity_new_crash crash;
-    parity_new_seeder seeder;
     case_values values;
     core_arena_t arena;
     core_buf_t text;
@@ -167,13 +140,10 @@ bool parity_new_crash_place(parity_new_runner *runner, simfs_t *place);
 bool parity_new_crash_watch(parity_new_runner *runner, const char *service, core_str_t operation);
 bool parity_new_crash_arm(parity_new_runner *runner, uint64_t die_at);
 parity_new_rc parity_new_run(parity_new_runner *runner, const case_file *file, core_buf_t *transcript);
-parity_new_rc parity_new_seed(parity_new_runner *runner, ports_kfs_t old_files, core_str_t old_name);
 bool parity_new_place(parity_new_runner *runner, core_str_t raw);
 bool parity_new_reply(core_str_t response, bool tool_call, core_arena_t *arena, core_buf_t *text);
 const char *parity_new_rc_text(parity_new_rc result);
 core_str_t parity_new_file_name(void);
-bool parity_new_drop_listed(parity_new_runner *runner, ports_kfs_t old_files, core_str_t old_name);
-core_str_t parity_new_seed_name(void);
 size_t parity_new_disk_bytes(void);
 const char *parity_new_settles_text(const parity_new_runner *runner, core_str_t case_id, char *room, size_t size);
 

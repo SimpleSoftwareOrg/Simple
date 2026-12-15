@@ -6,17 +6,13 @@
 #include <stdint.h>
 
 #include "lib/base/ports/ports.h"
-#include "tools/convert/frame/convert.h"
 #include "tools/dump/new/dump_new.h"
 
 size_t dumpkit_no_difference(void);
 
 bool dumpkit_reset(void);
-ports_kfs_t dumpkit_old_files(void);
 ports_kfs_t dumpkit_new_files(void);
-bool dumpkit_write_old_log(const void *bytes, size_t count);
-bool dumpkit_write_seed(const unsigned char *log, size_t bytes);
-convert_rc dumpkit_convert(convert_report *report);
+bool dumpkit_place(const unsigned char *raw, size_t bytes);
 
 dump_new_config dumpkit_new_config(ports_kfs_t files);
 dump_new_rc dumpkit_run_config(const dump_new_config *config, dump_new_report *report);

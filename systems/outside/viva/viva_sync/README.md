@@ -60,7 +60,7 @@ Not configured and account-off answers never raise.
 
 **The 64-night cap (ruling CM1).** The raised book holds 64 nights and replaces the oldest; the old `vivasync` asked the notify
 slice (`notify_raised`), which holds every notification. So a log with more than 64 distinct adapter-4 "Viva sync failing" nights
-would leave a raised set smaller than the old one. The cap is accepted, never silently: `tools/convert/front` stops with
+would leave a raised set smaller than the old one. The cap is accepted, never silently: `tools/convert/front` (deleted 2026-12-15, after the cutover) stopped with
 `CONVERT_MAPPING`, field `viva_failing_nights`, value 65, on the 65th distinct night (`a_sixty_fifth_viva_failing_night_stops`;
 64 convert and are all raised, `sixty_four_viva_failing_nights_convert`), so for every log the converter accepts the raised set
 equals the old one (port.md 7.3, `tools/dump/new`'s `viva_syncs_raised_set_is_derived_and_equals_notify_raised`).

@@ -2124,15 +2124,15 @@ else
 fi
 
 # --------------------------------------------------------------------------
-# 13. The calendar import. `clubd import` is gone in wave 5 (ruling CQ2): its replacement is the converter
-#     (tools/convert), which carries an old log into the new event file before the first start.
+# 13. The calendar import. `clubd import` is gone in wave 5 (ruling CQ2); the converter that replaced it for the
+#     cutover (tools/convert) was deleted when the owner closed the rollback window (2026-12-15).
 # --------------------------------------------------------------------------
 EVENT_ID=00000000-0000-0000-0000-0000c0f0e001
 SERIES_ID=00000000-0000-0000-0000-0000c0f05e51
 SERIES_NAME="Conformance Series"
 EVENT_NAME="Conformance Night"
 IMPORTED=0
-skip "[import] clubd import" "gone in wave 5; the converter (tools/convert) replaces it"
+skip "[import] clubd import" "gone in wave 5 (ruling CQ2)"
 
 if [ "$IMPORTED" = 1 ]; then
   tcall im-up "$A" list_upcoming_events '{}'

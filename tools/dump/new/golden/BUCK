@@ -1,7 +1,5 @@
 load("@gate//rules:c.bzl", "c_binary", "c_embed", "c_library", "c_test")
 
-c_embed(name = "seed_log", src = "seed.dlog", symbol = "golden_seed_log", max_bytes = 2097152, visibility = ["PUBLIC"])
-
 c_embed(name = "seed_dump", src = "seed.dump", symbol = "golden_seed_dump", max_bytes = 2097152, visibility = ["PUBLIC"])
 
 c_embed(name = "rich_dump", src = "rich.dump", symbol = "golden_rich_dump", max_bytes = 262144, visibility = ["PUBLIC"])

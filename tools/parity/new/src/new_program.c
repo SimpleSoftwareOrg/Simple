@@ -7,7 +7,6 @@
 
 enum {
     SIM_STORE = PARITY_NEW_KIT_DATA + 1048576,
-    OLD_STORE = PARITY_NEW_OLD_DATA + 1048576,
     DIRECTORY_MODE = 0700,
     GIVEN_BYTES = 32768
 };
@@ -17,9 +16,7 @@ static case_file file;
 static char case_room[CASE_BYTES + 1];
 static char transcript_room[PARITY_NEW_TRANSCRIPT_BYTES];
 static _Alignas(16) unsigned char sim_store[SIM_STORE];
-static _Alignas(16) unsigned char old_store[OLD_STORE];
 static simfs_t sim;
-static simfs_t old_sim;
 static posix_fs_t directory;
 static char case_directory[PARITY_NEW_PATH_BYTES];
 static parity_outside_setup outside;
@@ -33,14 +30,12 @@ static core_str_t given;
 static char all_services[] = "7";
 static char no_venue[] = "-";
 
-static const char old_log_name[] = "club.dlog";
-
 static const char usage_text[] =
     "usage: parity_new run <case file> <directory> <transcript file>\n"
-    "       parity_new sim <case file> <seed log or -> <transcript file> <event file>\n"
-    "       parity_new outside <services 1-7> <venue file or -> <case file> <seed log or -> <transcript file> <event file>\n"
+    "       parity_new sim <case file> <start event file or -> <transcript file> <event file>\n"
+    "       parity_new outside <services 1-7> <venue file or -> <case file> <start event file or -> <transcript file> <event file>\n"
     "                          <exchanges file>\n"
-    "       parity_new recorded <credentials file> <case file> <converted event file> <transcript file> <event file>\n"
+    "       parity_new recorded <credentials file> <case file> <start event file> <transcript file> <event file>\n"
     "                           <exchanges file>\n";
 
 static parity_new_exit say(core_buf_t *report, const char *lead, const char *detail, parity_new_exit code) {
@@ -48,10 +43,6 @@ static parity_new_exit say(core_buf_t *report, const char *lead, const char *det
     core_buf_put_str(report, core_str_from_cstr(detail));
     core_buf_put_char(report, '\n');
     return code;
-}
-
-static core_str_t old_name(void) {
-    return (core_str_t){old_log_name, sizeof old_log_name - 1u};
 }
 
 static bool read_case(const char *path, core_buf_t *report) {
@@ -67,15 +58,7 @@ static bool read_case(const char *path, core_buf_t *report) {
     return new_files_directory_of(path, case_directory, sizeof case_directory);
 }
 
-static parity_new_rc seed_if_old(ports_kfs_t old_files) {
-    if (new_files_has(runner.files, parity_new_file_name()) || !new_files_has(old_files, old_name())) {
-        return PARITY_NEW_OK;
-    }
-    return parity_new_seed(&runner, old_files, old_name());
-}
-
-static parity_new_rc run_case(ports_kfs_t files, ports_kfs_t old_files, core_buf_t *transcript) {
-    parity_new_rc result;
+static parity_new_rc run_case(ports_kfs_t files, core_buf_t *transcript) {
     parity_new_prepare(&runner, files, (parity_new_bodies){case_directory, new_files_body});
     if (outside_on && (!parity_new_outside(&runner, &outside, &exchanges) ||
                        !parity_new_outside_blobs(&runner, outside_blobs, sizeof outside_blobs))) {
@@ -85,8 +68,7 @@ static parity_new_rc run_case(ports_kfs_t files, ports_kfs_t old_files, core_buf
     if (!core_buf_init(transcript, transcript_room, sizeof transcript_room)) {
         return PARITY_NEW_E_ARG;
     }
-    result = seed_if_old(old_files);
-    return result == PARITY_NEW_OK ? parity_new_run(&runner, &file, transcript) : result;
+    return parity_new_run(&runner, &file, transcript);
 }
 
 static parity_new_exit finish(parity_new_rc result, core_buf_t *transcript, const char *path, core_buf_t *report) {
@@ -110,23 +92,18 @@ static parity_new_exit run_real(char **arguments, core_buf_t *report) {
         return say(report, "cannot open the directory ", arguments[3], PARITY_NEW_EXIT_USAGE);
     }
     files = posix_fs_port(&directory);
-    result = run_case(files, files, &transcript);
+    result = run_case(files, &transcript);
     posix_fs_close(&directory);
     return finish(result, &transcript, arguments[4], report);
 }
 
-static bool open_simulated(const char *seed) {
+static bool open_simulated(const char *start) {
     size_t disk = parity_new_disk_bytes();
     size_t need = disk == 0 ? 0 : simfs_storage_bytes(PARITY_NEW_SIM_FILES, disk);
-    size_t old_need = simfs_storage_bytes(PARITY_NEW_OLD_FILES, PARITY_NEW_OLD_DATA);
-    if (need == 0 || need > sizeof sim_store || old_need == 0 || old_need > sizeof old_store) {
+    if (need == 0 || need > sizeof sim_store || !simfs_init(&sim, sim_store, need, PARITY_NEW_SIM_FILES, disk)) {
         return false;
     }
-    if (!simfs_init(&sim, sim_store, need, PARITY_NEW_SIM_FILES, disk) ||
-        !simfs_init(&old_sim, old_store, old_need, PARITY_NEW_OLD_FILES, PARITY_NEW_OLD_DATA)) {
-        return false;
-    }
-    return strcmp(seed, "-") == 0 || new_files_load(simfs_port(&old_sim), old_name(), seed);
+    return strcmp(start, "-") == 0 || new_files_load(simfs_port(&sim), parity_new_file_name(), start);
 }
 
 static parity_new_exit run_simulated(char **arguments, core_buf_t *report) {
@@ -137,9 +114,9 @@ static parity_new_exit run_simulated(char **arguments, core_buf_t *report) {
         return PARITY_NEW_EXIT_USAGE;
     }
     if (!open_simulated(arguments[3])) {
-        return say(report, "cannot load the seed log ", arguments[3], PARITY_NEW_EXIT_USAGE);
+        return say(report, "cannot load the start event file ", arguments[3], PARITY_NEW_EXIT_USAGE);
     }
-    result = run_case(simfs_port(&sim), simfs_port(&old_sim), &transcript);
+    result = run_case(simfs_port(&sim), &transcript);
     code = finish(result, &transcript, arguments[4], report);
     if (new_files_has(simfs_port(&sim), parity_new_file_name()) &&
         !new_files_save(simfs_port(&sim), parity_new_file_name(), arguments[5])) {
@@ -218,10 +195,10 @@ static parity_new_exit recorded_case(char **arguments, core_buf_t *report) {
     core_buf_t transcript;
     parity_new_exit code;
     if (!read_case(arguments[3], report)) return PARITY_NEW_EXIT_USAGE;
-    if (!open_simulated(no_venue) || !new_files_load(simfs_port(&sim), parity_new_file_name(), arguments[4])) {
-        return say(report, "cannot load the converted file ", arguments[4], PARITY_NEW_EXIT_USAGE);
+    if (!open_simulated(arguments[4])) {
+        return say(report, "cannot load the start event file ", arguments[4], PARITY_NEW_EXIT_USAGE);
     }
-    code = finish(run_case(simfs_port(&sim), simfs_port(&old_sim), &transcript), &transcript, arguments[5], report);
+    code = finish(run_case(simfs_port(&sim), &transcript), &transcript, arguments[5], report);
     if (new_files_has(simfs_port(&sim), parity_new_file_name()) &&
         !new_files_save(simfs_port(&sim), parity_new_file_name(), arguments[6])) {
         return say(report, "cannot write ", arguments[6], PARITY_NEW_EXIT_USAGE);

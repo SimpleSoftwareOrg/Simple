@@ -150,8 +150,7 @@ const char *parity_new_rc_text(parity_new_rc result) {
                                         "a scripted answer's body could not be read",
                                         "the new host stopped during a step",
                                         "the new host did not come to rest, or Front's declarations were not complete 30 ticks after a start",
-                                        "a request, a reply or the transcript did not fit",
-                                        "the seed log could not be converted"};
+                                        "a request, a reply or the transcript did not fit"};
     size_t index = (size_t)result;
     return index < sizeof texts / sizeof texts[0] ? texts[index] : "unknown result";
 }

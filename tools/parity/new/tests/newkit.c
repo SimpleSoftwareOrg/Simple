@@ -5,15 +5,11 @@
 #include "lib/sim/simfs/simfs.h"
 #include "tools/parity/keys/other_jwks.h"
 #include "tools/parity/new/tests/newkit.h"
-#include "tools/parity/new/tests/seedlog.h"
 
 enum {
     KIT_FILES = 8,
     KIT_DATA = PARITY_NEW_KIT_DATA,
     KIT_STORE = KIT_DATA + 65536,
-    KIT_OLD_FILES = 2,
-    KIT_OLD_DATA = 262144,
-    KIT_OLD_STORE = KIT_OLD_DATA + 65536,
     KIT_TRANSCRIPT = 4194304,
     KIT_WHY = 1024
 };
@@ -29,15 +25,12 @@ typedef struct kit_search {
 static parity_new_runner runner;
 static case_file file;
 static simfs_t sim;
-static simfs_t old_sim;
 static _Alignas(16) unsigned char store[KIT_STORE];
-static _Alignas(16) unsigned char old_store[KIT_OLD_STORE];
 static char transcript_room[KIT_TRANSCRIPT];
 static core_buf_t transcript;
 static char line_room[NEWKIT_LINE_BYTES];
 static char why_room[KIT_WHY];
 static const char empty_keys[] = "{\"keys\":[]}";
-static const char old_log_name[] = "club.dlog";
 
 static bool read_body(void *context, core_str_t path, core_buf_t *into) {
     (void)context;
@@ -145,21 +138,4 @@ size_t newkit_records(uint16_t system, uint16_t kind, newkit_record *records, si
         return 0;
     }
     return search.count;
-}
-
-core_str_t newkit_old_name(void) {
-    return (core_str_t){old_log_name, sizeof old_log_name - 1u};
-}
-
-ports_kfs_t newkit_old_files(void) {
-    ports_kfs_t files;
-    size_t need = simfs_storage_bytes(KIT_OLD_FILES, KIT_OLD_DATA);
-    if (need == 0 || need > sizeof old_store || !simfs_init(&old_sim, old_store, need, KIT_OLD_FILES, KIT_OLD_DATA)) {
-        return (ports_kfs_t){NULL, NULL};
-    }
-    files = simfs_port(&old_sim);
-    if (files.ops->replace(files.ctx, newkit_old_name(), seedlog_bytes().ptr, seedlog_bytes().len, 0600) != PORTS_KFS_OK) {
-        return (ports_kfs_t){NULL, NULL};
-    }
-    return files;
 }

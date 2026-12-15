@@ -5,14 +5,12 @@ c_library(
     srcs = [
         "src/new_answers.c",
         "src/new_crash.c",
-        "src/new_filter.c",
         "src/new_fixture.c",
         "src/new_open.c",
         "src/new_outside.c",
         "src/new_reply.c",
         "src/new_request.c",
         "src/new_run.c",
-        "src/new_seed.c",
         "src/new_settles.c",
     ],
     headers = [
@@ -36,9 +34,6 @@ c_library(
         "//lib/base/core:core",
         "//lib/base/ports:ports",
         "//lib/sim/hostsim:hostsim",
-        "//lib/sim/simrng:simrng",
-        "//tools/convert/frame:frame",
-        "//tools/convert/venue:venue",
         "//tools/parity/case:case",
         "//tools/parity/outside:outside",
     ],
@@ -71,22 +66,10 @@ c_binary(
 )
 
 c_library(
-    name = "seedlog",
-    srcs = ["tests/seedlog.c"],
-    headers = ["tests/seedlog.h"],
-    deps = [
-        "//lib/rt/rawfile:rawfile",
-        "//tools/convert/venue:old",
-    ],
-    exported_deps = ["//lib/base/core:core"],
-)
-
-c_library(
     name = "newkit",
     srcs = ["tests/newkit.c"],
     headers = ["tests/newkit.h"],
     deps = [
-        ":seedlog",
         "//lib/mod/clock/catalog:catalog",
         "//lib/rt/rawfile:rawfile",
         "//lib/sim/simfs:simfs",
@@ -125,15 +108,6 @@ c_test(
 )
 
 c_test(
-    name = "new_seed_test",
-    srcs = ["tests/new_seed_test.c"],
-    deps = _KIT + [
-        ":seedlog",
-        "//tools/convert/venue:old",
-    ],
-)
-
-c_test(
     name = "new_golden_test",
     srcs = ["tests/new_golden_test.c"],
     deps = _KIT + [
@@ -143,20 +117,8 @@ c_test(
     ],
 )
 
-c_test(name = "new_program_test", srcs = ["tests/new_program_test.c"], deps = [":program", ":seedlog"])
+c_test(name = "new_program_test", srcs = ["tests/new_program_test.c"], deps = [":program"])
 
 c_test(name = "new_reply_test", srcs = ["tests/new_reply_test.c"], deps = [":new"])
 
 c_fuzz(name = "new_reply_fuzz", srcs = ["tests/new_reply_fuzz.c"], deps = [":new"])
-
-c_fuzz(
-    name = "new_seed_fuzz",
-    srcs = ["tests/new_seed_fuzz.c"],
-    deps = [
-        ":new",
-        ":seedlog",
-        "//lib/rt/rawfile:rawfile",
-        "//lib/sim/simfs:simfs",
-        "//tools/convert/venue:old",
-    ],
-)

@@ -61,7 +61,7 @@ prefix rule.
 
 Speed of the name rules (P756). Every `convert_run` checks its application's wiring two or three times
 (`check_wiring`, then `evreach_check` inside each `evreplay_run`), and each wiring check runs `evcat_check` on every
-catalog, so the name rules dominate the convert fuzzers (`tools/convert/venue`, `money`, `books`). The rules are
+catalog, so the name rules dominated the convert fuzzers (`tools/convert/venue`, `money`, `books`, deleted 2026-12-15). The rules are
 unchanged; only their cost is: `evcat_name_bytes` and `evwire_name_bytes` find the end with one `memchr` of at most
 48 bytes, `evcat_name_words` classifies each byte through a 256-entry table, and `evcat_same_name` and
 `evwire_same_name` return false on a differing first byte or length before `memcmp`. A differential check of the

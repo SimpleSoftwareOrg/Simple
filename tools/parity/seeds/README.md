@@ -1,7 +1,7 @@
 # tools/parity/seeds: the shared seed event files of the parity kits
 
 The parity case kits (`tools/parity/cases/*`) start a case from a seed. Until 2026-12-15 each kit converted the old seed
-log (`tools/dump/new/golden/seed.dlog`, the phase 3 seed) at every case with `tools/convert`. These four files are those
+log (`tools/dump/new/golden/seed.dlog`, the phase 3 seed, deleted with the converters) at every case with `tools/convert`. These four files are those
 conversions, recorded byte for byte, so the kits place them (`parity_new_place`) and link no converter:
 
 | File | Symbol | Converted from | Used by |

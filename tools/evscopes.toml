@@ -37,7 +37,7 @@ roots = []
 [limits]
 checked = ["apps", "systems", "lib/rt", "lib/mod", "lib/drv", "lib/edge", "lib/view", "lib/fmt/keyset",
            "lib/fmt/httproute", "lib/fmt/credfile", "lib/fmt/cred", "lib/fmt/mcpwrap", "lib/fmt/euro", "tools/parity",
-           "tools/dump", "tools/convert", "tools/bench", "tools/lake", "tools/loggen", "tools/clockcheck"]
+           "tools/dump", "tools/bench", "tools/lake", "tools/loggen", "tools/clockcheck"]
 exempt = ["gate", "lib/base", "lib/ds", "lib/fmt", "lib/io", "lib/sim", "tools/tests/fixtures"]
 # The append-only extension points of F502: headers of initializer rows included inside an array, never parsed alone.
 # Their rows are checked by the tests of the arrays that include them and by each fragment's own pin test (F502f).
