@@ -36,7 +36,7 @@ static void t_an_answer_refused_by_the_echo_check_is_said_once(ctest_t *test) {
     CHECK(test, init_with_secret());
     CHECK_EQ_U64(test, echoing_rule(), 1);
     CHECK_EQ_I64(test, fix_start(), HOSTSIM_RUNNING);
-    CHECK_EQ_I64(test, hostsim_quiesce(&fix_sim), HOSTSIM_RUNNING);
+    CHECK_EQ_I64(test, hostsim_settle(&fix_sim), HOSTSIM_RUNNING);
     CHECK_EQ_U64(test, hostsim_rule_used(&fix_sim, 1), 1);
     CHECK_EQ_U64(test, hostsim_said(&fix_sim, "answer refused"), 1);
     CHECK_EQ_U64(test, hostsim_said(&fix_sim, "hostsim: https: "), 1);

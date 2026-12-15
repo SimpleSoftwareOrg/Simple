@@ -8,7 +8,6 @@ enum { SPACE_LEFT = 100 };
 
 static void t_low_space_is_reported_and_the_next_turn_tries_again(ctest_t *test) {
     loop_fx_reset();
-    fx_settings.tick_count = 0;
     CHECK(test, fx_open());
     fake_script(&fake_drivers[0], TOCK, ACT_LEFT, 4);
     fx_space_left(SPACE_LEFT);
@@ -33,7 +32,6 @@ static void t_low_space_is_reported_and_the_next_turn_tries_again(ctest_t *test)
 
 static void t_a_driver_push_below_the_push_mark_is_held_not_lost(ctest_t *test) {
     loop_fx_reset();
-    fx_settings.tick_count = 0;
     CHECK(test, fx_open());
     fx_space_left(SPACE_LEFT);
     CHECK_EQ_I64(test, drvloop_turn(&fx_loop), DRVLOOP_LOW_SPACE);
@@ -50,31 +48,8 @@ static void t_a_driver_push_below_the_push_mark_is_held_not_lost(ctest_t *test) 
     CHECK_EQ_U64(test, fake_drivers[0].seen_count, 1);
 }
 
-static void t_ticks_coalesce_while_space_is_low_and_no_second_is_lost(ctest_t *test) {
-    loop_fx_reset();
-    CHECK(test, fx_open());
-    CHECK_EQ_I64(test, drvloop_turn(&fx_loop), DRVLOOP_OK);
-    fx_space_left(SPACE_LEFT);
-    fx_advance(1000);
-    CHECK_EQ_I64(test, drvloop_turn(&fx_loop), DRVLOOP_LOW_SPACE);
-    CHECK_EQ_I64(test, loop_fx_turns(4, 1000), DRVLOOP_LOW_SPACE);
-    CHECK(test, fx_loop.tick_inlets[0].holding);
-    CHECK_EQ_U64(test, fixture_tock.ticks, 1);
-    fx_space_back();
-    CHECK_EQ_I64(test, drvloop_turn(&fx_loop), DRVLOOP_OK);
-    CHECK_EQ_U64(test, fixture_tock.ticks, 2);
-    CHECK(test, fx_loop.tick_inlets[0].holding);
-    CHECK_EQ_I64(test, drvloop_turn(&fx_loop), DRVLOOP_OK);
-    CHECK(test, !fx_loop.tick_inlets[0].holding);
-    CHECK_EQ_U64(test, fixture_tock.ticks, 3);
-    CHECK_EQ_U64(test, fixture_tock.last_missed, 3);
-    CHECK_EQ_U64(test, fixture_tock.seconds, 6);
-    CHECK_EQ_U64(test, fixture_tock.bad_ticks, 0);
-}
-
 static void open_low_with_both_drivers_holding(ctest_t *test) {
     loop_fx_reset();
-    fx_settings.tick_count = 0;
     CHECK(test, fx_open());
     fx_space_left(SPACE_LEFT);
     CHECK_EQ_I64(test, drvloop_turn(&fx_loop), DRVLOOP_LOW_SPACE);
@@ -123,8 +98,6 @@ static void t_space_returning_clears_low_space_and_the_held_inputs_go_in_order(c
 CTEST_SUITE("drvloop_space",
             {"low_space_is_reported_and_the_next_turn_tries_again", t_low_space_is_reported_and_the_next_turn_tries_again},
             {"a_driver_push_below_the_push_mark_is_held_not_lost", t_a_driver_push_below_the_push_mark_is_held_not_lost},
-            {"ticks_coalesce_while_space_is_low_and_no_second_is_lost",
-             t_ticks_coalesce_while_space_is_low_and_no_second_is_lost},
             {"low_space_is_seen_in_one_turn_with_nothing_ready", t_low_space_is_seen_in_one_turn_with_nothing_ready},
             {"space_returning_clears_low_space_and_the_held_inputs_go_in_order",
              t_space_returning_clears_low_space_and_the_held_inputs_go_in_order})

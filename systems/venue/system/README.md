@@ -29,9 +29,10 @@ The order of instances follows the tables of 4.3, 4.4 and 4.5: domain modules, a
 slots of `staff.labourwatch` (`notify.raise`, `notify.opened`, `notify.rejected`) resolve through `venue_foreign`. No route is
 bound here: Money and Front do not send Venue their facts yet in the club application (T616c).
 
-Five tick inputs and `inbox_inputs` 5: all five ticks of a second fit in the inbox, so every subsystem ticks at every
-whole second (`lib/sim/hostsim` `hostsim_cadence_test`). With 4 (D42, ruling W6) the fifth tick was held each second and,
-offered first at the next turn, took the place of another, so two subsystems ticked every other second (P723).
+Five tick inputs and `inbox_inputs` 5: the five ticks of one second (each subsystem asked for it) fit in the inbox
+together. With 4 (D42, ruling W6) under the dense clock the fifth tick was held each second and, offered first at the
+next turn, took the place of another, so two subsystems ticked every other second (P723). The dense clock and the test
+that pinned that cadence (`hostsim_cadence_test`) went with P751 on 12-15.
 
 ## Measured bounds (`evplan_step_bound`, bench mode, Venue with a Front and a Money stand-in)
 

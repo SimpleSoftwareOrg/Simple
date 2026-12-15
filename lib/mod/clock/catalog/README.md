@@ -28,8 +28,8 @@ time `INT64_MIN`, and every module ignores it.
 | 8 | `asked_s` | u32 | the due second it answers, `at_s` unless held; 0 when none was asked |
 | 12 | `reserved` | u32 | zero |
 
-Until the clock driver exists, the loop writes `{.missed, .reserved = 0}` (`drvloop_ticks.c`), so `at_s` and `asked_s`
-are 0 in every tick: a dense tick answers no request. No module reads them yet.
+The clock driver (`lib/drv/clock`) writes every field. Files written before it (the loop's tick part, removed in P724)
+and by the dense clock (removed with P751) hold ticks with `asked_s` 0: a dense tick answers no request.
 
 ## clock.wake
 

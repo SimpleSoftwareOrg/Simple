@@ -40,7 +40,7 @@ checked request `signin` posts 1 as its access-log window opens and 60 at the ne
 `mcpserve` posts 1 as the call opens. Since the asked clock (P751), Front is not ticked during a request when nothing
 is due, so the two `clock.wake` records that each Front tick step re-posts for its pending wakes (in these runs 59 s and
 3,597 s ahead, the hourly fetch's; 112 bytes a tick) are gone: 4 fewer records for the rows the dense clock ticked twice, 2 fewer for the counter
-rows it ticked once. The dense clock (the config fallback) still gives 8, 8, 23, 17, 17, 16, 8, 8 and 7 records.
+rows it ticked once. The dense clock (removed on 12-15) gave 8, 8, 23, 17, 17, 16, 8, 8 and 7 records.
 
 | Request | Records | Bytes |
 |---|---|---|

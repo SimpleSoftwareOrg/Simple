@@ -90,7 +90,6 @@ static void observe_turn(drvloop_rc code, int64_t started_at, uint64_t steps) {
         restart();
         return;
     }
-    require(fx_watch.late == 0);
     require(fx_loop.work_left == (fx_loop.host_rc == EVHOST_OK));
     require(!fx_loop.work_left || drvloop_wait_ms(&fx_loop) == 0);
     require(fx_loop.low_space == (code == DRVLOOP_LOW_SPACE));
@@ -120,7 +119,6 @@ static void deliver_extreme(fuzz_bytes *bytes) {
     delivery.again = (next_byte(bytes) & 1u) != 0;
     delivery.payload = (const unsigned char *)&note;
     result = drvloop_deliver(&fx_loop, &delivery);
-    watch_releases();
     if (delivery.system >= EV_MAX_SYSTEMS) require(!result && before == fake_drivers[0].seen_count + fake_drivers[1].seen_count);
 }
 
@@ -240,20 +238,14 @@ static void drain(void) {
     calm_drivers();
     for (uint32_t turn = 0; turn < DRAIN_TURNS && !model.stopped; turn++) {
         turn_watched();
-        if (!model.stopped && ticks_settled()) return;
+        if (!model.stopped && loop_settled()) return;
     }
     require(model.stopped);
 }
 
-static void check_seconds(void) {
-    uint64_t expected;
+static void check_settled(void) {
     if (model.stopped || !model.started) return;
-    require(ticks_settled());
-    expected = (uint64_t)(model.latest - model.first) / 1000u + 1u;
-    require(fixture_tock.seconds == expected);
-    require(fixture_echo.seconds == expected);
-    require(fixture_lone.seconds == expected);
-    require(fixture_tock.bad_ticks == 0 && fixture_echo.bad_ticks == 0 && fixture_lone.bad_ticks == 0);
+    require(loop_settled());
     require(fixture_calm.inputs == fixture_calm.asks);
 }
 
@@ -265,8 +257,6 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     model.first_holds = (next_byte(&bytes) & 1u) != 0;
     fake_drivers[0].offer_first = model.first_holds;
     fake_drivers[1].offer_first = true;
-    fx_settings.ticks[fx_settings.tick_count++] = (drv_tick){.system = ECHO, .kind = ECHO_TICK};
-    fx_settings.ticks[fx_settings.tick_count++] = (drv_tick){.system = LONE, .kind = LONE_TICK};
     fx_ring_to(1);
     fx_settings.check_states = false;
     require(fx_open());
@@ -274,6 +264,6 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     for (uint32_t index = 0; index < OPERATIONS_MAX && bytes.position < bytes.size; index++) operate(&bytes);
     drain();
     check_drivers();
-    check_seconds();
+    check_settled();
     return 0;
 }

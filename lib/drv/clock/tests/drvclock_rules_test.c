@@ -162,9 +162,9 @@ static void t_the_clock_reads_only_its_port_and_holds_a_backward_reading(ctest_t
 
 static void t_seconds_stop_at_the_top_of_u32(ctest_t *test) {
     clock_kit_reset();
-    kit_mode(DRVCLOCK_DENSE);
     CHECK(test, clock_kit_open());
     CHECK_EQ_I64(test, clock_kit_turn(), DRVLOOP_OK);
+    CHECK(test, kit_take(kit_wake(BAND, BEAT_WAKE, 1, 0)));
     kit_advance(((uint64_t)UINT32_MAX + 9u) * 1000u);
     CHECK_EQ_I64(test, clock_kit_turn(), DRVLOOP_OK);
     CHECK_EQ_U64(test, kit_tallies[BEAT].last.at_s, UINT32_MAX);

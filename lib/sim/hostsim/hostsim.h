@@ -46,7 +46,6 @@ enum {
     HOSTSIM_CLOCK_START_MS = 5000,
     HOSTSIM_WALL_START = 1800000000,
     HOSTSIM_RANDOM_SEED = 61,
-    HOSTSIM_QUIET_MS = 2000,
     HOSTSIM_QUIESCE_MOST_MS = 600000,
     HOSTSIM_STUCK_TURNS = 100000,
     HOSTSIM_LISTENER_HANDLE = 3,
@@ -205,7 +204,6 @@ bool hostsim_init(hostsim *sim, const hostsim_config *config);
 int32_t hostsim_start(hostsim *sim);
 int32_t hostsim_turn(hostsim *sim);
 int32_t hostsim_run_for(hostsim *sim, uint64_t millis);
-int32_t hostsim_quiesce(hostsim *sim);
 int32_t hostsim_settle(hostsim *sim);
 int32_t hostsim_settle_calm(hostsim *sim);
 int32_t hostsim_settle_until(hostsim *sim, uint64_t until_ms);
@@ -216,7 +214,6 @@ void hostsim_advance(hostsim *sim, uint64_t millis);
 uint64_t hostsim_now(const hostsim *sim);
 void hostsim_wall_set(hostsim *sim, int64_t utc_seconds);
 int64_t hostsim_wall_ms(const hostsim *sim);
-bool hostsim_asked(const hostsim *sim);
 
 uint32_t hostsim_client_at(hostsim *sim, uint64_t at_ms, const void *bytes, uint32_t len);
 bool hostsim_client_more(hostsim *sim, uint32_t client, uint64_t at_ms, core_str_t bytes);

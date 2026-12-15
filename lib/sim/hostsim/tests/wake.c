@@ -171,8 +171,7 @@ bool wake_init(void) {
     hosting_init();
     wake_root = (root_config){.host = &hosting, .program = "wakedemo", .bindings = wake_bindings,
                               .binding_count = WAKE_BINDINGS, .front = 0, .issuer_kind = WAKE_ISSUER,
-                              .keys_selector = "desk.keys", .endpoints_selector = "desk.table",
-                              .clock_mode = wake_given.asked ? DRVCLOCK_ASKED : DRVCLOCK_DENSE};
+                              .keys_selector = "desk.keys", .endpoints_selector = "desk.table"};
     memset(&desk_state, 0, sizeof desk_state);
     memset(&asked_desk, 0, sizeof asked_desk);
     if (evhost_memory_bytes(&hosting) > sizeof room.memory) return false;

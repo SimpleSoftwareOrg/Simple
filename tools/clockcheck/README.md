@@ -45,9 +45,10 @@ arrives:
 | L5 | a tick is asked for: a wake since the previous tick with due at or below `asked_s + 1`, or a refusal stored in its system since then |
 | L6 | after a refusal (a kind-0 record with a cause) placed at `R`, every binding of its system has a tick with `asked_s ≤ R + 2`; one still owed when the process lived more than one second past `R + 2` fails |
 
-A binding's first tick in a process, `{missed = at_s, asked_s = 0}`, is the first-turn tick of both modes (ruling CT1,
+A binding's first tick in a process, `{missed = at_s, asked_s = 0}`, is the first-turn tick (ruling CT1,
 driver rule D0): it is counted in `report.first_ticks`, judged by no rule, and serves every wake and refusal before it.
-Later Dense stretches (ticks with `asked_s` 0) are skipped with `clockcheck: process <p>, system <name>, scope <s>: dense,
+Later dense stretches (ticks with `asked_s` 0, written by builds before P751; the dense clock was removed on 12-15)
+are skipped with `clockcheck: process <p>, system <name>, scope <s>: dense,
 <n> ticks skipped`. A process past the 4,096th has no survey row and is treated as unsure.
 
 `clockcheck_begin`, `clockcheck_survey`, `clockcheck_rewind`, `clockcheck_feed` and `clockcheck_end` are the same
@@ -59,8 +60,8 @@ passes over events the caller supplies (`clockcheck_classify` turns a record int
 `a_hold_is_reported_not_failed`, `a_skipped_l3_fails_under_a_controlled_clock`, a dense stretch, `a_first_turn_tick_serves_the_start_wake`) on
 `tests/clockkit.c`, a two-binding application whose events the test writes. `clockcheck_file_test` reads real logs of
 the hostsim fixture `lib/sim/hostsim/tests/asked.c`: an asked run passes with exact counts, a restart makes two
-processes, a dense run is skipped, a module that stops asking leaves a sound log (that is `hostsim_clock_gap`'s
+processes, a module that stops asking leaves a sound log (that is `hostsim_clock_gap`'s
 case, not the log's), and a missing file is `CLOCKCHECK_FILE`.
 
-Wiring the check into the parity runner, both benches and the demo's exit checks comes with the switch (P751), when
-their logs turn asked; until then every log is dense and would only print skip lines.
+Every log written since P751 is asked; the reader keeps the dense skip for files written before, and
+`clockcheck_rules_test`'s dense stretch (events the test writes) covers it, since no build writes dense ticks now.

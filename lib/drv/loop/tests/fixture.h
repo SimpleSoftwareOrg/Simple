@@ -136,28 +136,22 @@ typedef struct step_record {
 typedef struct fixture_settings {
     drv_binding bindings[DRVLOOP_BINDINGS];
     uint16_t binding_count;
-    drv_tick ticks[DRVLOOP_TICKS];
-    uint16_t tick_count;
     uint8_t driver_count;
     uint16_t group_steps;
     uint16_t refusal_limit;
     bool check_states;
 } fixture_settings;
 
-typedef struct tick_watch {
-    bool held_after[DRVLOOP_TICKS];
-    bool excused;
-    uint32_t late;
-    uint32_t held;
+typedef struct turn_watch {
     uint32_t checks;
     uint32_t turns;
     uint32_t bounded;
     uint64_t most_steps;
     uint64_t steps_before;
-} tick_watch;
+} turn_watch;
 
 extern const ev_application loop_fixture_application;
-extern tick_watch fx_watch;
+extern turn_watch fx_watch;
 extern tock_state fixture_tock;
 extern calm_state fixture_calm;
 extern tock_state fixture_echo;
@@ -208,11 +202,9 @@ drvloop_rc loop_fx_turns(uint32_t count, uint64_t step_ms);
 void watch_start(void);
 drvloop_rc watch_turn(uint64_t step_ms);
 drvloop_rc watch_turns(uint32_t count, uint64_t step_ms);
-void watch_releases(void);
-bool ticks_settled(void);
+bool loop_settled(void);
 bool drain_quiet(uint32_t most_turns);
 void fake_flood_and_spin(uint8_t number, uint16_t system);
 void fx_ring_to(uint8_t number);
-uint64_t fx_seconds_so_far(void);
 
 #endif

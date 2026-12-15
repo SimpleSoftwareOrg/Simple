@@ -20,10 +20,10 @@ muts = [
  ('refusal ticks every system', 'drvclock_take.c', 'if (clock_driver->bindings[index].system == delivery->system) lower_due', 'lower_due'),
  ('refusal two seconds on', 'drvclock_take.c', 'drvclock_sum(delivery_second(clock_driver), 1)', 'drvclock_sum(delivery_second(clock_driver), 2)'),
  ('backward reading not held', 'drvclock.c', 'return reading > clock_driver->reading_ms ? reading : clock_driver->reading_ms;', 'return reading;'),
- ('first dense tick misses second 0', 'drvclock_turn.c', 'uint32_t counted = state->ticked || !dense ? 1u : 0u;', 'uint32_t counted = 1u;'),
+ ('first tick misses second 0', 'drvclock_turn.c', 'uint32_t counted = state->ticked ? 1u : 0u;', 'uint32_t counted = 1u;'),
  ('full inbox beside stops the run', 'drvclock_turn.c', '    if (result == EVHOST_FULL) return DRV_HELD;\n', ''),
 ]
-TESTS = ['init', 'wake', 'turn', 'hold', 'refusal', 'dense', 'rules']
+TESTS = ['init', 'wake', 'turn', 'hold', 'refusal', 'rules']
 BUCK = 'GIT_DIR=/nonexistent-for-buck2-identity gate/tools/buck2 build %s --target-platforms toolchains//:%s --console simple --show-full-output 2>/dev/null'
 def run(cmd):
     return subprocess.run(cmd, shell=True, capture_output=True, text=True).stdout

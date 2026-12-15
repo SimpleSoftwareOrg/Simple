@@ -56,7 +56,7 @@ static void on_tick(const ev_view *view, const ev_head *head, const unsigned cha
     (void)view;
     (void)head;
     memcpy(&tick, payload, sizeof tick);
-    if (beat_wake_after != 0 && tick.at_s != 0) emit_wake(out, tick.at_s);
+    if (beat_wake_after != 0) emit_wake(out, tick.at_s);
 }
 
 static void on_request(const ev_view *view, const ev_head *head, const unsigned char *payload, ev_out *out) {

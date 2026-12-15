@@ -167,7 +167,7 @@ parity_new_rc new_start_on(parity_new_runner *runner, const root_config *root, i
     new_crash_arm_now(runner);
     result = new_serve_keys(runner);
     if (result != PARITY_NEW_OK) return result;
-    return hostsim_asked(&runner->sim) ? boot_ahead(runner, now) : boot(runner);
+    return boot_ahead(runner, now);
 }
 
 parity_new_rc new_restart(parity_new_runner *runner) {
@@ -176,7 +176,6 @@ parity_new_rc new_restart(parity_new_runner *runner) {
 }
 
 static parity_new_rc settle_before_stop(parity_new_runner *runner) {
-    if (!hostsim_asked(&runner->sim)) return PARITY_NEW_OK;
     return settled(hostsim_settle_until(&runner->sim, steady_until(runner, 0)));
 }
 
@@ -187,23 +186,13 @@ parity_new_rc new_stop(parity_new_runner *runner) {
     return hostsim_stop(&runner->sim) == ROOT_EXIT_OK ? PARITY_NEW_OK : PARITY_NEW_E_HOST;
 }
 
-static parity_new_rc move_dense(parity_new_runner *runner, int64_t now) {
-    if (now > runner->case_now) {
-        hostsim_advance(&runner->sim, (uint64_t)(now - runner->case_now) * PARITY_NEW_SECOND_MS);
-        runner->counts.stalls++;
-    }
-    hostsim_wall_set(&runner->sim, now);
-    runner->case_now = now;
-    return PARITY_NEW_OK;
-}
-
 static void record_settle(parity_new_runner *runner, int64_t now) {
     if (runner->settle_count >= CASE_STEPS) return;
     runner->settle[runner->settle_count] = (parity_new_settle){now, hostsim_wall_ms(&runner->sim) / PARITY_NEW_SECOND_MS};
     runner->settle_count++;
 }
 
-static parity_new_rc move_asked(parity_new_runner *runner, int64_t now) {
+parity_new_rc new_move_clock(parity_new_runner *runner, int64_t now) {
     int64_t wall = hostsim_wall_ms(&runner->sim);
     int64_t target = now * PARITY_NEW_SECOND_MS;
     parity_new_rc result = PARITY_NEW_OK;
@@ -217,13 +206,6 @@ static parity_new_rc move_asked(parity_new_runner *runner, int64_t now) {
     runner->case_now = now;
     record_settle(runner, now);
     return result;
-}
-
-parity_new_rc new_move_clock(parity_new_runner *runner, int64_t now) {
-    if (hostsim_asked(&runner->sim)) {
-        return move_asked(runner, now);
-    }
-    return move_dense(runner, now);
 }
 
 static int run_rest(parity_new_runner *runner, uint64_t until, parity_new_rc *result) {

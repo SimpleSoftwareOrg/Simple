@@ -85,8 +85,6 @@ static void default_settings(void) {
     memset(&fx_settings, 0, sizeof fx_settings);
     memcpy(fx_settings.bindings, bindings, sizeof bindings);
     fx_settings.binding_count = sizeof bindings / sizeof bindings[0];
-    fx_settings.ticks[0] = (drv_tick){.system = TOCK, .kind = TOCK_TICK};
-    fx_settings.tick_count = 1;
     fx_settings.driver_count = FIXTURE_DRIVERS;
     fx_settings.group_steps = FIXTURE_GROUP_STEPS;
     fx_settings.refusal_limit = FIXTURE_REFUSAL_LIMIT;
@@ -157,10 +155,8 @@ drvloop_config fx_loop_config(void) {
     config.mono = (ports_clock_t){.ops = &mono_ops, .ctx = NULL};
     config.drivers = drivers;
     config.bindings = fx_settings.bindings;
-    config.ticks = fx_settings.ticks;
     config.driver_count = fx_settings.driver_count;
     config.binding_count = fx_settings.binding_count;
-    config.tick_count = fx_settings.tick_count;
     return config;
 }
 

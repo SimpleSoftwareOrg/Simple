@@ -63,12 +63,9 @@ static drvloop_rc finish_turn(drvloop *loop, evhost_rc result) {
 }
 
 drvloop_rc drvloop_turn(drvloop *loop) {
-    drvloop_rc code;
     if (loop == NULL || loop->config.host == NULL) return DRVLOOP_ARG;
     if (loop->stopped) return drvloop_stopped_code(loop->host_rc);
     if (!evhost_is_open(loop->config.host)) return drvloop_stop(loop, EVHOST_NOT_OPEN);
-    code = drvloop_push_ticks(loop);
-    if (code != DRVLOOP_OK) return code;
     if (!turn_drivers(loop)) return drvloop_stop(loop, EVHOST_NOT_OPEN);
     return finish_turn(loop, run_bounded(loop));
 }

@@ -4,22 +4,38 @@
 
 #include "lib/sim/hostsim/tests/storm.h"
 
-enum { TURNS_PER_SECOND = 8, TURNS_SPARE = 1000, BETWEEN_TICKS_MS = 500 };
+enum { TURNS_PER_SECOND = 8, TURNS_SPARE = 1000, BETWEEN_TICKS_MS = 500, SECOND_MS = 1000 };
 
 static const char KEYS_PATH[] = "/cdn-cgi/access/certs";
 
 storm_starts storm_log;
 
 uint64_t storm_seconds(void) {
-    const fix_book *book = fix_book_of();
-    return book == NULL ? UINT64_MAX : book->seconds;
+    int64_t wall_ms = hostsim_wall_ms(&fix_sim);
+    return wall_ms <= 0 ? 0 : (uint64_t)wall_ms / SECOND_MS;
+}
+
+static uint64_t lag_of(const signin_pace *pace) {
+    return pace->reason != SIGNIN_SCHEDULE && pace->reason != SIGNIN_MANUAL ? 1u : 0u;
+}
+
+static uint64_t age_of(const signin_pace *pace) {
+    uint64_t now = storm_seconds();
+    uint64_t from = (uint64_t)pace->start_s + lag_of(pace);
+    uint64_t timed = pace->start_s != 0 && now > from ? now - from : 0;
+    return timed > pace->start_age_s ? timed : pace->start_age_s;
+}
+
+uint64_t storm_start_age(void) {
+    const signin_pace *pace = fix_pace();
+    return pace == NULL ? UINT64_MAX : age_of(pace);
 }
 
 static void note_end(const signin_pace *pace) {
-    uint32_t age = pace->failures == 0 ? pace->ok_age_s : pace->failure_age_s;
+    uint64_t ended = pace->failures == 0 ? pace->ok_s : storm_seconds();
     if (pace->fetches == storm_log.fetches) return;
     storm_log.fetches = pace->fetches;
-    if (storm_log.ends < STORM_STARTS) storm_log.ended[storm_log.ends] = storm_seconds() - age;
+    if (storm_log.ends < STORM_STARTS) storm_log.ended[storm_log.ends] = ended;
     storm_log.ends++;
 }
 
@@ -28,7 +44,7 @@ void storm_note(void) {
     if (pace != NULL) note_end(pace);
     if (pace == NULL || pace->last_call == storm_log.seen) return;
     storm_log.seen = pace->last_call;
-    if (storm_log.count < STORM_STARTS) storm_log.seconds[storm_log.count] = storm_seconds() - pace->start_age_s;
+    if (storm_log.count < STORM_STARTS) storm_log.seconds[storm_log.count] = pace->start_s;
     storm_log.count++;
 }
 
@@ -46,34 +62,41 @@ uint32_t storm_failing(uint16_t status, uint32_t retry_after_s, uint32_t times) 
     return hostsim_rule_add(&fix_sim, &answer);
 }
 
-static void call_when_due(const storm_calls *calls, uint64_t elapsed, uint32_t *posted) {
-    if (calls == NULL || *posted >= calls->count) return;
-    if (elapsed < calls->first_s + calls->every_s * *posted) return;
-    (void)fix_call(hostsim_now(&fix_sim) + BETWEEN_TICKS_MS, calls->token);
-    *posted += 1u;
+static uint64_t mono_at(uint64_t wall_ms) {
+    int64_t now_wall = hostsim_wall_ms(&fix_sim);
+    uint64_t now = hostsim_now(&fix_sim);
+    return now_wall >= 0 && wall_ms > (uint64_t)now_wall ? now + (wall_ms - (uint64_t)now_wall) : now;
+}
+
+static void post_calls(const storm_calls *calls) {
+    if (calls == NULL) return;
+    for (uint32_t index = 0; index < calls->count; index++) {
+        uint64_t second = storm_log.seconds[0] + calls->first_s + calls->every_s * index;
+        (void)fix_call(mono_at(second * SECOND_MS + BETWEEN_TICKS_MS), calls->token);
+    }
 }
 
 bool storm_run(uint64_t seconds, const storm_calls *calls) {
     uint64_t from = storm_seconds();
     uint64_t turns = seconds * TURNS_PER_SECOND + TURNS_SPARE;
-    uint32_t posted = 0;
+    post_calls(calls);
     while (storm_seconds() - from < seconds) {
         if (turns == 0 || hostsim_turn(&fix_sim) != HOSTSIM_RUNNING) return false;
         turns--;
         storm_note();
-        call_when_due(calls, storm_seconds() - storm_log.seconds[0], &posted);
     }
     return true;
 }
 
 bool storm_turn_to_age(uint32_t age_s) {
-    uint32_t turns = age_s * TURNS_PER_SECOND + TURNS_SPARE;
-    while (fix_pace() != NULL && fix_pace()->start_age_s < age_s) {
-        if (turns == 0 || hostsim_turn(&fix_sim) != HOSTSIM_RUNNING) return false;
-        turns--;
-        storm_note();
-    }
-    return fix_pace() != NULL && fix_pace()->start_age_s == age_s;
+    const signin_pace *pace = fix_pace();
+    uint64_t target;
+    if (pace == NULL) return false;
+    target = ((uint64_t)pace->start_s + lag_of(pace) + age_s) * SECOND_MS;
+    if (hostsim_settle_until(&fix_sim, mono_at(target)) != HOSTSIM_RUNNING) return false;
+    storm_note();
+    hostsim_advance(&fix_sim, mono_at(target) - hostsim_now(&fix_sim));
+    return storm_start_age() == age_s;
 }
 
 uint64_t storm_gap(uint32_t index) {

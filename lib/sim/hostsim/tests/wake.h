@@ -21,8 +21,7 @@ typedef struct wake_plan {
     uint32_t refuse_at_s;
     bool every_tick;
     bool refuse;
-    bool asked;
-    uint8_t reserved[5];
+    uint8_t reserved[6];
 } wake_plan;
 
 extern hostsim wake_sim;

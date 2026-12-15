@@ -29,6 +29,7 @@ extern storm_starts storm_log;
 bool storm_serving(void);
 uint32_t storm_failing(uint16_t status, uint32_t retry_after_s, uint32_t times);
 uint64_t storm_seconds(void);
+uint64_t storm_start_age(void);
 void storm_note(void);
 bool storm_run(uint64_t seconds, const storm_calls *calls);
 bool storm_turn_to_age(uint32_t age_s);

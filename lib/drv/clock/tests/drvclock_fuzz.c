@@ -66,7 +66,6 @@ typedef struct fuzz_model {
     uint32_t now;
     uint32_t refusals;
     uint16_t front;
-    uint8_t mode;
     uint8_t restarts;
     bool started;
     bool refused;
@@ -189,15 +188,13 @@ static void queue_asks(fuzz_bytes *bytes) {
 
 static bool offered(const model_binding *binding) {
     if (binding->held || !binding->ticked) return true;
-    if (model.mode == DRVCLOCK_DENSE) return model.now > binding->last;
     return binding->due != 0 && binding->due <= model.now && model.now > binding->last;
 }
 
 static clock_tick expected_tick(const model_binding *binding) {
-    bool dense = model.mode == DRVCLOCK_DENSE;
     uint32_t counted = binding->ticked ? 1u : 0u;
-    clock_tick tick = {.missed = model.now - binding->last - counted, .at_s = model.now, .asked_s = 0};
-    if (!dense) tick.asked_s = binding->held ? binding->asked : model.now;
+    uint32_t asked = binding->held ? binding->asked : model.now;
+    clock_tick tick = {.missed = model.now - binding->last - counted, .at_s = model.now, .asked_s = asked};
     return tick;
 }
 
@@ -205,7 +202,7 @@ static void went_in(uint16_t index) {
     model_binding *binding = &model.bindings[index];
     clock_tick tick = expected_tick(binding);
     require(memcmp(&tick, kit_tick_at((uint8_t)index, binding->seen), sizeof tick) == 0);
-    require(model.mode == DRVCLOCK_DENSE || ((tick.asked_s > binding->last || !binding->ticked) && tick.asked_s <= tick.at_s));
+    require((tick.asked_s > binding->last || !binding->ticked) && tick.asked_s <= tick.at_s);
     binding->seen++;
     binding->sum += 1u + (uint64_t)tick.missed;
     binding->last = model.now;
@@ -327,7 +324,6 @@ static void check_sums(void) {
 }
 
 static void restart(void) {
-    uint8_t mode = model.mode;
     uint8_t restarts = model.restarts;
     uint32_t refusals = model.refusals;
     uint32_t every = kit_drum_every_s;
@@ -338,7 +334,6 @@ static void restart(void) {
     require(clock_kit_restart());
     kit_drum_every_s = every;
     memset(&model, 0, sizeof model);
-    model.mode = mode;
     model.restarts = (uint8_t)(restarts + 1u);
     model.refusals = refusals;
     model.front = NO_FRONT;
@@ -379,8 +374,6 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     model.front = NO_FRONT;
     clock_kit_reset();
     first = next_byte(&bytes);
-    model.mode = (first & 1u) != 0 ? DRVCLOCK_DENSE : DRVCLOCK_ASKED;
-    kit_mode(model.mode);
     kit_drum_every_s = AFTERS[(first >> 1) % PICKS];
     clock_kit_set.check_states = false;
     require(clock_kit_open());

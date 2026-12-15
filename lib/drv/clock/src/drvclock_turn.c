@@ -8,16 +8,14 @@
 static bool decides(const drvclock *clock_driver, const drvclock_state *state) {
     uint32_t second = clock_driver->now_s;
     if (!state->ticked) return true;
-    if (clock_driver->config.mode == DRVCLOCK_DENSE) return second > state->last_s;
     return state->due_s != 0 && state->due_s <= second && second > state->last_s;
 }
 
 static clock_tick tick_of(const drvclock *clock_driver, const drvclock_state *state) {
-    bool dense = clock_driver->config.mode == DRVCLOCK_DENSE;
     uint32_t counted = state->ticked ? 1u : 0u;
+    uint32_t asked = state->holding ? state->asked_s : clock_driver->now_s;
     clock_tick tick = {.missed = clock_driver->now_s - state->last_s - counted, .at_s = clock_driver->now_s,
-                       .asked_s = 0, .reserved = 0};
-    if (!dense) tick.asked_s = state->holding ? state->asked_s : clock_driver->now_s;
+                       .asked_s = asked, .reserved = 0};
     return tick;
 }
 
@@ -84,10 +82,9 @@ void drvclock_turn(void *self, const drv_turn *turn) {
     }
 }
 
-static uint32_t acting_second(const drvclock *clock_driver, const drvclock_state *state, uint32_t second) {
+static uint32_t acting_second(const drvclock_state *state, uint32_t second) {
     if (state->holding) return drvclock_sum(second, 1);
     if (!state->ticked) return 0;
-    if (clock_driver->config.mode == DRVCLOCK_DENSE) return drvclock_sum(state->last_s, 1);
     if (state->due_s == 0) return UINT32_MAX;
     return state->due_s > state->last_s ? state->due_s : drvclock_sum(state->last_s, 1);
 }
@@ -110,7 +107,7 @@ uint32_t drvclock_idle_ms(const void *self) {
     second = drvclock_second_at(clock_driver, reading);
     for (uint16_t index = 0; index < clock_driver->config.binding_count; index++) {
         drvclock_state state = drvclock_state_of(clock_driver, index);
-        uint32_t acting = acting_second(clock_driver, &state, second);
+        uint32_t acting = acting_second(&state, second);
         least = acting < least ? acting : least;
     }
     return least == UINT32_MAX ? UINT32_MAX : wait_until(clock_driver, least, reading);

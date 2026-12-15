@@ -45,6 +45,7 @@ static void bindings_init(void) {
                                      .driver = ROOT_DRIVER_HTTPS};
     fix_bindings[3] = (root_binding){.system = FIX_FRONT, .kind = FIX_LINE, .driver = ROOT_DRIVER_CONSOLE};
     fix_bindings[4] = (root_binding){.system = FIX_FRONT, .kind = FIX_TICK, .driver = ROOT_DRIVER_CLOCK};
+    fix_bindings[5] = (root_binding){.system = FIX_FRONT, .kind = FIX_WAKE, .driver = ROOT_DRIVER_CLOCK};
 }
 
 static void root_init(void) {

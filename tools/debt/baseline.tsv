@@ -1874,7 +1874,6 @@
 1	0	plain-integer-type	//apps/club/clubd:kit	lib/drv/root/src/root_internal.h	root_turn	{"type":"int","where":"return"}
 1	0	plain-integer-type	//apps/club/clubd:kit	lib/drv/root/src/root_internal.h	root_wire	{"type":"int","where":"return"}
 1	0	plain-integer-type	//apps/club/clubd:kit	lib/sim/hostsim/hostsim.h	code	{"type":"int","where":"member"}
-1	0	plain-integer-type	//apps/club/clubd:kit	lib/sim/hostsim/hostsim.h	hostsim_quiesce	{"type":"int","where":"return"}
 1	0	plain-integer-type	//apps/club/clubd:kit	lib/sim/hostsim/hostsim.h	hostsim_run_for	{"type":"int","where":"return"}
 1	0	plain-integer-type	//apps/club/clubd:kit	lib/sim/hostsim/hostsim.h	hostsim_start	{"type":"int","where":"return"}
 1	0	plain-integer-type	//apps/club/clubd:kit	lib/sim/hostsim/hostsim.h	hostsim_stop	{"type":"int","where":"return"}
@@ -1925,7 +1924,6 @@
 1	0	plain-integer-type	//apps/demo/root:kit	lib/drv/root/src/root_internal.h	root_turn	{"type":"int","where":"return"}
 1	0	plain-integer-type	//apps/demo/root:kit	lib/drv/root/src/root_internal.h	root_wire	{"type":"int","where":"return"}
 1	0	plain-integer-type	//apps/demo/root:kit	lib/sim/hostsim/hostsim.h	code	{"type":"int","where":"member"}
-1	0	plain-integer-type	//apps/demo/root:kit	lib/sim/hostsim/hostsim.h	hostsim_quiesce	{"type":"int","where":"return"}
 1	0	plain-integer-type	//apps/demo/root:kit	lib/sim/hostsim/hostsim.h	hostsim_run_for	{"type":"int","where":"return"}
 1	0	plain-integer-type	//apps/demo/root:kit	lib/sim/hostsim/hostsim.h	hostsim_start	{"type":"int","where":"return"}
 1	0	plain-integer-type	//apps/demo/root:kit	lib/sim/hostsim/hostsim.h	hostsim_stop	{"type":"int","where":"return"}
@@ -2103,12 +2101,10 @@
 1	0	plain-integer-type	//lib/sim/hostsim:hostsim	lib/drv/root/src/root_internal.h	root_turn	{"type":"int","where":"return"}
 1	0	plain-integer-type	//lib/sim/hostsim:hostsim	lib/drv/root/src/root_internal.h	root_wire	{"type":"int","where":"return"}
 1	0	plain-integer-type	//lib/sim/hostsim:hostsim	lib/sim/hostsim/hostsim.h	code	{"type":"int","where":"member"}
-1	0	plain-integer-type	//lib/sim/hostsim:hostsim	lib/sim/hostsim/hostsim.h	hostsim_quiesce	{"type":"int","where":"return"}
 1	0	plain-integer-type	//lib/sim/hostsim:hostsim	lib/sim/hostsim/hostsim.h	hostsim_run_for	{"type":"int","where":"return"}
 1	0	plain-integer-type	//lib/sim/hostsim:hostsim	lib/sim/hostsim/hostsim.h	hostsim_start	{"type":"int","where":"return"}
 1	0	plain-integer-type	//lib/sim/hostsim:hostsim	lib/sim/hostsim/hostsim.h	hostsim_stop	{"type":"int","where":"return"}
 1	0	plain-integer-type	//lib/sim/hostsim:hostsim	lib/sim/hostsim/hostsim.h	hostsim_turn	{"type":"int","where":"return"}
-1	0	plain-integer-type	//lib/sim/hostsim:hostsim	lib/sim/hostsim/src/hostsim_life.c	hostsim_quiesce	{"type":"int","where":"return"}
 1	0	plain-integer-type	//lib/sim/hostsim:hostsim	lib/sim/hostsim/src/hostsim_life.c	hostsim_run_for	{"type":"int","where":"return"}
 1	0	plain-integer-type	//lib/sim/hostsim:hostsim	lib/sim/hostsim/src/hostsim_life.c	hostsim_start	{"type":"int","where":"return"}
 1	0	plain-integer-type	//lib/sim/hostsim:hostsim	lib/sim/hostsim/src/hostsim_life.c	hostsim_stop	{"type":"int","where":"return"}
@@ -2131,7 +2127,6 @@
 1	0	plain-integer-type	//lib/sim/hostsim:hostsim_j1_kit	lib/drv/root/src/root_internal.h	root_turn	{"type":"int","where":"return"}
 1	0	plain-integer-type	//lib/sim/hostsim:hostsim_j1_kit	lib/drv/root/src/root_internal.h	root_wire	{"type":"int","where":"return"}
 1	0	plain-integer-type	//lib/sim/hostsim:hostsim_j1_kit	lib/sim/hostsim/hostsim.h	code	{"type":"int","where":"member"}
-1	0	plain-integer-type	//lib/sim/hostsim:hostsim_j1_kit	lib/sim/hostsim/hostsim.h	hostsim_quiesce	{"type":"int","where":"return"}
 1	0	plain-integer-type	//lib/sim/hostsim:hostsim_j1_kit	lib/sim/hostsim/hostsim.h	hostsim_run_for	{"type":"int","where":"return"}
 1	0	plain-integer-type	//lib/sim/hostsim:hostsim_j1_kit	lib/sim/hostsim/hostsim.h	hostsim_start	{"type":"int","where":"return"}
 1	0	plain-integer-type	//lib/sim/hostsim:hostsim_j1_kit	lib/sim/hostsim/hostsim.h	hostsim_stop	{"type":"int","where":"return"}
@@ -2154,7 +2149,6 @@
 1	0	plain-integer-type	//lib/sim/hostsim:hostsim_kit	lib/drv/root/src/root_internal.h	root_turn	{"type":"int","where":"return"}
 1	0	plain-integer-type	//lib/sim/hostsim:hostsim_kit	lib/drv/root/src/root_internal.h	root_wire	{"type":"int","where":"return"}
 1	0	plain-integer-type	//lib/sim/hostsim:hostsim_kit	lib/sim/hostsim/hostsim.h	code	{"type":"int","where":"member"}
-1	0	plain-integer-type	//lib/sim/hostsim:hostsim_kit	lib/sim/hostsim/hostsim.h	hostsim_quiesce	{"type":"int","where":"return"}
 1	0	plain-integer-type	//lib/sim/hostsim:hostsim_kit	lib/sim/hostsim/hostsim.h	hostsim_run_for	{"type":"int","where":"return"}
 1	0	plain-integer-type	//lib/sim/hostsim:hostsim_kit	lib/sim/hostsim/hostsim.h	hostsim_start	{"type":"int","where":"return"}
 1	0	plain-integer-type	//lib/sim/hostsim:hostsim_kit	lib/sim/hostsim/hostsim.h	hostsim_stop	{"type":"int","where":"return"}
@@ -3624,8 +3618,6 @@
 6	0	unchecked-narrowing-cast	//lib/drv/https:https_kit	lib/drv/https/tests/fixture_net.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned short"}
 1	0	unchecked-narrowing-cast	//lib/drv/loop:loop	lib/drv/loop/src/drvloop.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned int"}
 1	0	unchecked-narrowing-cast	//lib/drv/loop:loop	lib/drv/loop/src/drvloop_run.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned int"}
-1	0	unchecked-narrowing-cast	//lib/drv/loop:loop	lib/drv/loop/src/drvloop_ticks.c		{"cast":"narrowing","source":"long","target":"unsigned int"}
-2	0	unchecked-narrowing-cast	//lib/drv/loop:loop	lib/drv/loop/src/drvloop_ticks.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned int"}
 3	0	unchecked-narrowing-cast	//lib/drv/loop:loop	lib/drv/loop/src/drvport.c		{"cast":"narrowing","source":"evhost_rc","target":"unsigned char"}
 1	0	unchecked-narrowing-cast	//lib/drv/loop:loop_kit	lib/drv/loop/tests/fixture_app.c		{"cast":"narrowing","source":"unsigned int","target":"unsigned char"}
 1	0	unchecked-narrowing-cast	//lib/drv/loop:loop_kit	lib/drv/loop/tests/fixture_drivers.c		{"cast":"narrowing","source":"unsigned int","target":"unsigned char"}

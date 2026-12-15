@@ -10,7 +10,6 @@ static unsigned char second_file[FIXTURE_FILE_BYTES];
 
 static bool open_quiet(void) {
     loop_fx_reset();
-    fx_settings.tick_count = 0;
     return fx_open();
 }
 
@@ -40,19 +39,6 @@ static void t_only_the_last_driver_waits_and_for_the_least_idle_time(ctest_t *te
     CHECK_EQ_I64(test, drvloop_turn(&fx_loop), DRVLOOP_OK);
     CHECK_EQ_U64(test, fake_drivers[1].turns[2].wait_ms, DRVLOOP_WAIT_MAX_MS);
     CHECK_EQ_U64(test, drvloop_wait_ms(&fx_loop), DRVLOOP_WAIT_MAX_MS);
-}
-
-static void t_the_wait_ends_at_the_next_tick(ctest_t *test) {
-    loop_fx_reset();
-    CHECK(test, fx_open());
-    fake_drivers[0].spend_ms = 300;
-    CHECK_EQ_I64(test, drvloop_turn(&fx_loop), DRVLOOP_OK);
-    CHECK_EQ_U64(test, fake_drivers[1].turns[0].wait_ms, 0);
-    CHECK_EQ_U64(test, drvloop_wait_ms(&fx_loop), 700);
-    CHECK_EQ_I64(test, drvloop_turn(&fx_loop), DRVLOOP_OK);
-    CHECK_EQ_U64(test, fake_drivers[1].turns[1].wait_ms, 400);
-    fx_advance(1000);
-    CHECK_EQ_U64(test, drvloop_wait_ms(&fx_loop), 0);
 }
 
 static void t_an_input_queued_in_a_turn_is_handled_in_that_turn_without_a_wait(ctest_t *test) {
@@ -161,7 +147,6 @@ static void t_inputs_pushed_in_a_turn_are_stepped_in_that_turn(ctest_t *test) {
 
 static void t_the_loop_runs_the_host_until_idle(ctest_t *test) {
     loop_fx_reset();
-    fx_settings.tick_count = 0;
     fx_settings.group_steps = 1;
     CHECK(test, fx_open());
     for (uint64_t value = 1; value <= FIXTURE_INBOX_INPUTS; value++) fake_script(&fake_drivers[0], TOCK, ACT_LEFT, value);
@@ -219,7 +204,6 @@ CTEST_SUITE("drvloop_turn",
             {"each_driver_turns_once_per_loop_turn_in_array_order", t_each_driver_turns_once_per_loop_turn_in_array_order},
             {"only_the_last_driver_waits_and_for_the_least_idle_time",
              t_only_the_last_driver_waits_and_for_the_least_idle_time},
-            {"the_wait_ends_at_the_next_tick", t_the_wait_ends_at_the_next_tick},
             {"an_input_queued_in_a_turn_is_handled_in_that_turn_without_a_wait",
              t_an_input_queued_in_a_turn_is_handled_in_that_turn_without_a_wait},
             {"an_idle_loop_waits_its_whole_time_at_every_turn", t_an_idle_loop_waits_its_whole_time_at_every_turn},

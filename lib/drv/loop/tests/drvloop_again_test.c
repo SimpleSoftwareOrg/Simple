@@ -7,7 +7,6 @@
 
 static bool open_quiet(void) {
     loop_fx_reset();
-    fx_settings.tick_count = 0;
     return fx_open();
 }
 

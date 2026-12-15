@@ -46,11 +46,6 @@ typedef struct drv_binding {
     uint8_t reserved[3];
 } drv_binding;
 
-typedef struct drv_tick {
-    uint16_t system;
-    uint16_t kind;
-} drv_tick;
-
 drv_push_rc drv_inlet_push(drv_inlet *inlet, const evhost_input *input);
 drv_push_rc drv_inlet_retry(drv_inlet *inlet);
 bool drv_inlet_holding(const drv_inlet *inlet);

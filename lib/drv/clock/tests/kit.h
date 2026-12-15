@@ -65,8 +65,8 @@ typedef struct kit_seen_tick {
 typedef struct kit_settings {
     drvclock_binding bindings[DRVCLOCK_BINDINGS];
     uint16_t binding_count;
-    uint8_t mode;
     bool check_states;
+    drv beside;
 } kit_settings;
 
 extern const ev_application clock_kit_application;
@@ -87,7 +87,6 @@ extern evhost_rc kit_opened;
 void kit_reset_states(void);
 void kit_reset_log(void);
 void clock_kit_reset(void);
-void kit_mode(uint8_t mode);
 bool clock_kit_open(void);
 bool clock_kit_restart(void);
 void kit_advance(uint64_t milliseconds);

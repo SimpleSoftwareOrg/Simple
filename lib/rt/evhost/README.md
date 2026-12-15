@@ -213,7 +213,7 @@ the close that waits in Front's inbox (`a_close_never_delays_a_reply`), and a cl
 for the next one.
 
 What bounds the wait. Rule 1 covers every group: the next request, a routed record, the next second's ticks
-(dense today: Front's `mcp` tick every second). Rule 2 covers a close with nothing after it; it needs an
+(the seconds modules asked for, P751). Rule 2 covers a close with nothing after it; it needs an
 `evhost_run` at or after the second, which the driver loop gives at least every `DRVLOOP_WAIT_MAX_MS` (1,000 ms):
 the close is written at the first loop turn at or after 1,000 ms by the stamp source, so at most about 2 s after
 its push if the loop was woken just before the second, about 1 s in the simulations (`socket_wait_test`). After
