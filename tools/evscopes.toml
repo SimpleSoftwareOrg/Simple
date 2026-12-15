@@ -54,6 +54,7 @@ fragments = [
     "systems/front/system/front_actions_backfill.h",
     "systems/front/system/front_actions_f533.h",
     "systems/front/system/front_actions_f534.h",
+    "systems/front/system/front_actions_f536.h",
     "systems/front/system/front_actions_house.h",
     "systems/front/system/front_actions_restock.h",
     "systems/front/system/front_actions_stock.h",
@@ -64,6 +65,7 @@ fragments = [
     "systems/front/system/front_families_house.h",
     "systems/front/system/front_families_stock.h",
     "systems/front/system/front_families_supply.h",
+    "systems/front/system/front_families_f536.h",
     "systems/front/system/front_families_trade.h",
 ]
 

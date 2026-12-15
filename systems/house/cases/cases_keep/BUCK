@@ -1,0 +1,44 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "cases_keep",
+    srcs = glob(["src/*.c"]),
+    headers = ["cases_keep.h"] + glob(["src/*.h"]),
+    deps = [
+        "//lib/rt/evcontract:evcontract",
+        "//systems/house/foreign:foreign",
+    ],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//lib/rt/evdecl:evdecl",
+        "//systems/house/cases/catalog:catalog",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "kit",
+    srcs = ["tests/cases_keep_kit.c"],
+    headers = ["tests/cases_keep_kit.h"],
+    deps = ["//systems/house/foreign:foreign"],
+    exported_deps = [":cases_keep"],
+    visibility = ["//systems/house/..."],
+)
+
+c_test(
+    name = "cases_keep_test",
+    srcs = ["tests/cases_keep_test.c"],
+    deps = [":kit"],
+)
+
+c_test(
+    name = "cases_keep_grants_test",
+    srcs = ["tests/cases_keep_grants_test.c"],
+    deps = [":kit"],
+)
+
+c_fuzz(
+    name = "cases_keep_fuzz",
+    srcs = ["tests/cases_keep_fuzz.c"],
+    deps = [":kit"],
+)

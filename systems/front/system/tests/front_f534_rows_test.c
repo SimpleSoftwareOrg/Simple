@@ -3,7 +3,7 @@
 #include "ctest/ctest.h"
 #include "systems/front/system/front_table.h"
 
-enum { SUPPLY_FAMILY_INDEX = 18, F534_ACTION_INDEX = 134, F534_ACTIONS = 5, ENTRIES_ACTION_INDEX = 133 };
+enum { F534_ACTION_INDEX = 134, F534_ACTIONS = 5, ENTRIES_ACTION_INDEX = 133 };
 
 static const declare_action knowhow_actions[F534_ACTIONS] = {
     {.family = "knowhow", .name = "link", .summary = "Link an article to another (owners).", .tool = "link_knowhow_articles"},
@@ -25,12 +25,4 @@ static void t_the_mark_actions_follow_the_attendance_actions(ctest_t *test) {
     }
 }
 
-static void t_the_front_totals_end_with_the_mark_actions(ctest_t *test) {
-    CHECK_EQ_U64(test, FRONT_FAMILIES, SUPPLY_FAMILY_INDEX + 1u);
-    CHECK_EQ_U64(test, FRONT_ACTIONS, F534_ACTION_INDEX + F534_ACTIONS);
-    CHECK_EQ_STR(test, front_table.families[FRONT_FAMILIES - 1u].name, "supply");
-    CHECK_EQ_U64(test, front_table.action_count, FRONT_ACTIONS);
-}
-
-CTEST_SUITE("front_f534_rows", {"the_mark_actions_follow_the_attendance_actions", t_the_mark_actions_follow_the_attendance_actions},
-            {"the_front_totals_end_with_the_mark_actions", t_the_front_totals_end_with_the_mark_actions})
+CTEST_SUITE("front_f534_rows", {"the_mark_actions_follow_the_attendance_actions", t_the_mark_actions_follow_the_attendance_actions})

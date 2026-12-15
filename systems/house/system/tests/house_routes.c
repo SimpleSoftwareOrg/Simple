@@ -1,6 +1,7 @@
 #include "lib/mod/call/catalog/call_catalog.h"
 #include "lib/mod/declare/catalog/declare_catalog.h"
 #include "systems/front/mcp/catalog/mcp_catalog.h"
+#include "systems/house/cases/catalog/cases_catalog.h"
 #include "systems/house/foreign/house_foreign.h"
 #include "systems/house/knowhow/catalog/knowhow_catalog.h"
 #include "systems/house/system/tests/house_bench.h"
@@ -43,5 +44,9 @@ const ev_route house_bench_routes[HOUSE_BENCH_ROUTES] = {
     {.from = HOUSE_BENCH_HOUSE, .from_kind = KNOWHOW_CALL_REPLY, .into = HOUSE_BENCH_FRONT, .into_kind = MCP_CALL_REPLY,
      .entry = &call_reply_entry},
     {.from = HOUSE_BENCH_HOUSE, .from_kind = KNOWHOW_DECLARE_ROW, .into = HOUSE_BENCH_FRONT, .into_kind = MCP_DECLARE_ROW,
+     .entry = &declare_row_entry},
+    {.from = HOUSE_BENCH_HOUSE, .from_kind = CASES_CALL_REPLY, .into = HOUSE_BENCH_FRONT, .into_kind = MCP_CALL_REPLY,
+     .entry = &call_reply_entry},
+    {.from = HOUSE_BENCH_HOUSE, .from_kind = CASES_DECLARE_ROW, .into = HOUSE_BENCH_FRONT, .into_kind = MCP_DECLARE_ROW,
      .entry = &declare_row_entry},
 };
