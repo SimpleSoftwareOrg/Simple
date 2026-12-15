@@ -127,8 +127,10 @@ wiring: the exit, the line, the loop bindings, the clock rows, the HTTPS rows an
 answers-only one). `tests/mutate.sh` runs the wiring guards' mutants against `root_clock_test`,
 `root_bindings_test`, `root_store_test` and `root_wiring_fuzz`, and the blob driver's row and match mutants against
 `blobs_rows_test`, `blobs_init_test`, `blobs_parts_test` and `blobs_rows_fuzz` (each fuzz run
-`setarch -R <bin> -seed=1 -runs=200000 -reload=0 -rss_limit_mb=2048`). Venue's inbox mutant (ruling CG1) went with
-`hostsim_cadence_test` and the dense clock (P751). Every fuzz run there starts from the
+`setarch -R <bin> -seed=1 -runs=200000 -reload=0 -rss_limit_mb=2048`). Venue's inbox mutant (ruling CG1, an inbox
+of four inputs again) is killed under the asked clock by `apps/club/app`'s `club_host_test`
+(`every_system_inbox_holds_its_clock_ticks`: each system's inbox holds a tick of every clock binding it has); its
+dense killer, `hostsim_cadence_test`, went with the dense clock (P751). Every fuzz run there starts from the
 inputs of `<package>/tests/seeds/<fuzz>/` (`-seed_inputs`, ruling CG3): `tests/seeds/root_wiring_fuzz/` here and
 `lib/drv/blobs/tests/seeds/blobs_rows_fuzz/`, one input per mutant named after it (`call_needs_no_blob_stored`: a call
 binding in a scope without `io.blob_stored`; `call_after_a_store_drops_its_writes`: a call binding after a store binding

@@ -30,10 +30,12 @@ muts = [
  ('blobs', 'part may equal close', 'blobs_store.c', '    if (row->part_kind == row->close_kind) return false;\n', ''),
  ('blobs', 'an answer row takes parts', 'blobs_names.c', 'if (row->system != system || row->stored_only) continue;', 'if (row->system != system) continue;'),
  ('blobs', 'a close is taken as a part', 'blobs_names.c', '        *is_close = row->close_kind == kind;', '        *is_close = false;'),
+ ('venue', 'venue inbox of four inputs again', 'venue_system.h', 'VENUE_INBOX_INPUTS = 5,', 'VENUE_INBOX_INPUTS = 4,'),
 ]
 GROUPS = {
  'root': ('lib/drv/rootslots/src/', 'lib/drv/root', ['root_clock_test', 'root_bindings_test', 'root_store_test'], 'root_wiring_fuzz'),
  'blobs': ('lib/drv/blobs/src/', 'lib/drv/blobs', ['blobs_rows_test', 'blobs_init_test', 'blobs_parts_test'], 'blobs_rows_fuzz'),
+ 'venue': ('systems/venue/system/', 'apps/club/app', ['club_host_test'], None),
 }
 BUCK = 'GIT_DIR=/nonexistent-for-buck2-identity gate/tools/buck2 build %s --target-platforms toolchains//:%s --console simple --show-full-output 2>/dev/null'
 def run(cmd):
