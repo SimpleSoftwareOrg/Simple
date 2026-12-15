@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # .github/ci/deploy-result-test.sh: the exit code result_code (deploy-result.sh) gives each kind of result line of the VM's forced
-# command, old and new forms; an unknown or malformed line must never read as deployed. Run by the `checks` job.
+# command, old and new forms; an unknown or malformed line must never read as deployed; and close_failed closes each open
+# deploy:failed issue (through a stand-in gh) and goes on when gh fails. Run by the `checks` job.
 set -euo pipefail
 . "$(dirname "$0")/deploy-result.sh"
 s=8e8312ce27cdc4f575057457943d8439bb85b66c9e0251be2838bb06bd3dc71b
@@ -64,4 +65,24 @@ done << 'EOF'
 9|
 EOF
 [ "$bad" = 0 ] && echo "deploy-result: $n result lines read as expected"
+
+calls="$(mktemp)"
+trap 'rm -f "$calls"' EXIT
+gh() {
+  printf '%s\n' "$*" >> "$calls"
+  case "$1 $2" in
+    "issue list") printf '91\n93\n' ;;
+    "issue close") [ "$3" != 93 ] ;;
+  esac
+}
+said="$(close_failed o/r "result=deployed sha=$s reason=ok" https://run 2> /dev/null)"
+closes="$(grep -c '^issue close' "$calls" || true)"
+listed="$(grep -c -e '^issue list -R o/r --label deploy:failed --state open' "$calls" || true)"
+if [ "$closes" != 2 ] || [ "$listed" != 1 ] || [ "$said" != "deploy: closed issue #91 (deploy:failed)" ] ||
+  ! grep -q -e "^issue close 91 -R o/r --comment A later deploy ended deployed" "$calls"; then
+  echo "deploy-result: close_failed: $closes closes, $listed lists, said '$said'"; bad=1
+fi
+gh() { return 1; }
+close_failed o/r "result=deployed" https://run > /dev/null 2>&1 || { echo "deploy-result: close_failed failed when gh fails"; bad=1; }
+[ "$bad" = 0 ] && echo "deploy-result: close_failed closes each open deploy:failed issue"
 exit "$bad"
