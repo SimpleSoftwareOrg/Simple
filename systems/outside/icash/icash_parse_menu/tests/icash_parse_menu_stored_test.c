@@ -3,7 +3,7 @@
 #include "ctest/ctest.h"
 #include "systems/outside/icash/icash_parse_menu/tests/icash_parse_menu_bench.h"
 
-enum { FULL_PAGE = 100, LONG_PAGE = 200 };
+enum { FULL_PAGE = 100, LONG_PAGE = 200, UNKNOWN_GAP = 1000 };
 
 static icash_parse_menu_menu image;
 static icash_parse_menu_menu expected;
@@ -111,6 +111,17 @@ static void t_a_stored_walk_of_another_operation_is_not_read(ctest_t *test) {
     CHECK(test, walk_failed());
 }
 
+static void t_a_stored_result_of_an_unknown_call_changes_nothing(ctest_t *test) {
+    outcall_result result;
+    evtest_event event = {.kind = ICASH_OUTCALL_RESULT, .len = sizeof result, .payload = &result, .stored = true};
+    CHECK(test, walk_open());
+    before = *menu_bench_menu();
+    memset(&result, 0, sizeof result);
+    result.go_seq = before.walk.go_seq + UNKNOWN_GAP;
+    CHECK_EQ_U64(test, evtest_kit_fold(menu_bench_kit(), &event), EVTEST_OK);
+    CHECK(test, memcmp(menu_bench_menu(), &before, sizeof before) == 0);
+}
+
 static void t_refold_gives_the_same_state(ctest_t *test) {
     icash_arg arg = menu_bench_arg();
     CHECK(test, walk_open());
@@ -129,4 +140,5 @@ CTEST_SUITE("icash_parse_menu_stored",
             {"rows_on_a_stored_walk_past_the_page_is_refused", t_rows_on_a_stored_walk_past_the_page_is_refused},
             {"a_stored_walk_past_the_record_ranges_asks_no_slice", t_a_stored_walk_past_the_record_ranges_asks_no_slice},
             {"a_stored_walk_of_another_operation_is_not_read", t_a_stored_walk_of_another_operation_is_not_read},
+            {"a_stored_result_of_an_unknown_call_changes_nothing", t_a_stored_result_of_an_unknown_call_changes_nothing},
             {"refold_gives_the_same_state", t_refold_gives_the_same_state})
