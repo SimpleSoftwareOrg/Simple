@@ -71,12 +71,16 @@ static void t_backfill_route_into_new_system_starts_after_import(ctest_t *test) 
     CHECK_EQ_U64(test, g_host.links.targets[BETA].next, imported);
 }
 
-static void t_backfill_route_into_known_system_is_refused(ctest_t *test) {
-    uint64_t size;
-    pair_file_with_notes(test);
-    size = link_kit_file_size();
-    CHECK_EQ_U64(test, evlink_kit_open(&g_host, kit_plan(1, &pair_mark_backfill_application)), EVLINK_BACKFILL);
-    CHECK_EQ_U64(test, link_kit_file_size(), size);
+static void t_backfill_route_into_known_system_rewinds_it(ctest_t *test) {
+    uint64_t end = pair_file_with_notes(test);
+    CHECK_EQ_U64(test, evlink_kit_open(&g_host, kit_plan(1, &pair_mark_backfill_application)), EVLINK_OK);
+    CHECK_EQ_U64(test, g_host.links.route_count, 3);
+    CHECK_EQ_U64(test, g_host.links.routes[0].since, 64);
+    CHECK_EQ_U64(test, g_host.links.routes[1].since, end);
+    CHECK_EQ_U64(test, g_host.links.routes[2].from_kind, ALPHA_MARK);
+    CHECK_EQ_U64(test, g_host.links.routes[2].into_kind, EV_NO_KIND);
+    CHECK(test, g_host.links.routes[2].since > 64 && g_host.links.routes[2].since < g_host.events[2].offset);
+    CHECK_EQ_U64(test, g_host.links.targets[BETA].next, 64);
 }
 
 static void t_backfill_route_into_known_system_is_kept_once_listed(ctest_t *test) {
@@ -181,7 +185,7 @@ CTEST_SUITE("evlink_begin", {"known_route_keeps_its_since", t_known_route_keeps_
              t_backfill_route_into_new_system_starts_at_first_record},
             {"backfill_route_into_new_system_starts_after_import",
              t_backfill_route_into_new_system_starts_after_import},
-            {"backfill_route_into_known_system_is_refused", t_backfill_route_into_known_system_is_refused},
+            {"backfill_route_into_known_system_rewinds_it", t_backfill_route_into_known_system_rewinds_it},
             {"backfill_route_into_known_system_is_kept_once_listed",
              t_backfill_route_into_known_system_is_kept_once_listed},
             {"begin_grows_starts_by_one", t_begin_grows_starts_by_one},

@@ -44,6 +44,7 @@ typedef struct evlink_outlets {
 
 typedef struct evlink_target {
     uint64_t next;
+    uint64_t listed_at;
     rawfile_cursor cursor;
     rawfile_record record;
     uint16_t kind;

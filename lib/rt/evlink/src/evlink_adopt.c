@@ -43,6 +43,7 @@ static evlink_rc adopt_system(evlink_pass *pass, const evlink_listed *listed) {
     bool keep = links->args.replay && target->known && target->next > listed->position;
     if (listed->index >= evlink_system_total(links)) return evlink_future_adopt(links, listed);
     if (!keep) target->next = listed->position;
+    target->listed_at = listed->position;
     target->known = true;
     target->ready = false;
     adopt_outlets(links, listed);
@@ -59,9 +60,11 @@ static evlink_rc adopt_route(evlink_pass *pass, const evlink_route *route) {
 }
 
 evlink_rc evlink_open_apply(evlink *links, const rawfile_record *record) {
-    evlink_pass pass = {links, record, adopt_head, adopt_system, adopt_route, {0, 0, 0}, 0, 0, 0};
+    evlink_pass pass = {links, record, adopt_head, adopt_system, adopt_route, {0, 0, 0}, 0, 0, 0, 0, 0};
     evlink_rc result = evlink_open_check(links, record);
     if (result == EVLINK_OK && links->args.replay) result = evlink_open_skips(links, record);
     if (result != EVLINK_OK) return result;
-    return evlink_open_walk(&pass);
+    result = evlink_open_walk(&pass);
+    if (result == EVLINK_OK && links->args.replay) evlink_history_rewind(links);
+    return result;
 }

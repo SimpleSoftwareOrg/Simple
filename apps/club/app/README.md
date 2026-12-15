@@ -44,6 +44,7 @@ Owners: `club_trade*.h` lanes B and C, `club_house*.h` lane D; everything else i
 - each system's catalogs (`catalog <system> <scope> <name> <entries>`);
 - each route as a name tuple (`route <system> <catalog> <index> <entry>`, once for the source kind and once for the
   target kind);
+- each backfill route again (`backfill <system> <catalog> <index> <entry> ...`, same tuple), after the routes;
 - each retired route, in the same form;
 - each row of every declare table (`declare <system> <own system> <own slot> <tool|family|action|server|endpoint>
   <index> <name>`; an action is `<family> <name>`, an action whose name is empty is `retired`), found through every
@@ -64,6 +65,14 @@ Owners: `club_trade*.h` lanes B and C, `club_house*.h` lane D; everything else i
 The checks run in that order, and the first finding is reported. `club_shape_say` turns it into one line, and
 `the_lock_is_current` prints that line when it fails. `club_shape_rows_test` checks the row cases on a one-system
 application and that the lock holds every row of `club_tables`.
+
+A `backfill` line is new or gone only as `CLUB_SHAPE_STALE`; the reviewer of the lock diff judges it. The flag is for a
+fact route only: an event that states what is now true of a key, into a target that folds it idempotently by key and
+keeps the value with the newest origin `time_us` (the head's; imported records may carry 0, which is oldest, and a tie
+goes to the later delivery). Its history (every record of its kind from the first record of the file, the imported
+range included) arrives once and after newer records (`lib/rt/evlink/README.md`, Route history). A request-like route (a call, an ask, a verdict,
+anything a target acts on once) must never get the flag: no catalog marks a kind as a request yet, so nothing in the
+build refuses it.
 
 To regenerate, run `buck2 run //apps/club/app:club_shape_print > apps/club/app/tests/club_shape.lock` and commit the
 lock with the change. Lane A reviews a lock diff. A widened range shows in the catalog's own lock (`tools/evlock.py

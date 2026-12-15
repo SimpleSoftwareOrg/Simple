@@ -61,7 +61,9 @@ static evlink_rc check_removed(evlink_pass *pass, const evlink_route *route) {
     uint64_t start;
     uint64_t found = 0;
     evlink_rc result;
-    if (evlink_build_has(links, route) || evlink_is_future(links, route->into)) return EVLINK_OK;
+    if (evlink_is_marker(route) || evlink_build_has(links, route) || evlink_is_future(links, route->into)) {
+        return EVLINK_OK;
+    }
     if (route->into >= total || route->from >= EV_MAX_SYSTEMS) return EVLINK_CORRUPT;
     start = links->targets[route->into].next;
     if (route->since > start) start = route->since;
@@ -85,7 +87,7 @@ static evlink_rc walk_last_open(evlink *links) {
     read = rawfile_next(links->args.file, &cursor, &open);
     if (read != RAWFILE_OK) return evlink_file_rc(read);
     if (open.type != RAWFILE_OPEN || open.offset != links->opened_at) return EVLINK_CORRUPT;
-    pass = (evlink_pass){links, &open, NULL, NULL, check_removed, {0, 0, 0}, 0, 0, 0};
+    pass = (evlink_pass){links, &open, NULL, NULL, check_removed, {0, 0, 0}, 0, 0, 0, 0, 0};
     return evlink_open_walk(&pass);
 }
 

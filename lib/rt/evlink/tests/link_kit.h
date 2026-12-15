@@ -39,6 +39,8 @@ typedef struct kit_host {
     uint32_t pending_events;
     uint32_t used;
     uint32_t delivered;
+    int64_t clock_us;
+    bool timeless;
 } kit_host;
 
 typedef struct kit_received {
@@ -60,6 +62,7 @@ typedef struct kit_record {
     uint64_t offset;
     uint64_t group;
     rawfile_origin origin;
+    int64_t time_us;
 } kit_record;
 
 typedef enum { KIT_OPEN = 1, KIT_EMIT, KIT_DELIVER, KIT_REFUSE, KIT_DRAIN } kit_operation;

@@ -11,6 +11,7 @@ c_library(
         "src/evlink_decl.c",
         "src/evlink_dropped.c",
         "src/evlink_heads.c",
+        "src/evlink_history.c",
         "src/evlink_identity.c",
         "src/evlink_import.c",
         "src/evlink_links.c",
@@ -78,6 +79,8 @@ c_test(name = "evlink_model_test", srcs = ["tests/evlink_model_test.c"], deps = 
 c_test(name = "evlink_dropped_test", srcs = ["tests/evlink_dropped_test.c"], deps = _TEST_DEPS)
 
 c_test(name = "evlink_forward_test", srcs = ["tests/evlink_forward_test.c"], deps = _TEST_DEPS)
+
+c_test(name = "evlink_history_test", srcs = ["tests/evlink_history_test.c"], deps = _TEST_DEPS)
 
 c_test(name = "evlink_crash_test", srcs = ["tests/evlink_crash_test.c"], deps = _TEST_DEPS)
 

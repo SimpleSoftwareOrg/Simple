@@ -4,9 +4,10 @@
 
 #include "lib/rt/evlink/src/evlink_internal.h"
 
-static bool origin_end(const evlink *links, const rawfile_record *record, uint64_t *end) {
+static bool origin_end(const evlink *links, const rawfile_record *record, uint16_t target, uint64_t *end) {
     uint64_t bytes = EV_RECORD_EVENT_OVERHEAD + evlink_round8(record->head.len);
-    if (record->origin.offset < evlink_floor(links) || record->origin.offset > UINT64_MAX - bytes) return false;
+    uint64_t lowest = evlink_history_target(links, target) ? EVLINK_FIRST_RECORD : evlink_floor(links);
+    if (record->origin.offset < lowest || record->origin.offset > UINT64_MAX - bytes) return false;
     *end = record->origin.offset + bytes;
     return *end <= record->group;
 }
@@ -14,7 +15,7 @@ static bool origin_end(const evlink *links, const rawfile_record *record, uint64
 evlink_rc evlink_recover_received(evlink *links, const rawfile_record *record, uint16_t target) {
     evlink_target *slot = &links->targets[target];
     uint64_t end = 0;
-    if (!origin_end(links, record, &end)) return EVLINK_CORRUPT;
+    if (!origin_end(links, record, target, &end)) return EVLINK_CORRUPT;
     if (end > slot->next) {
         slot->next = end;
         slot->ready = false;

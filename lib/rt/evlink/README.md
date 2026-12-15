@@ -13,7 +13,7 @@ Source files, by concern: `src/evlink_bytes.c` (little-endian loads, bounds-chec
 `src/evlink_open.c` (OPEN body walk and checks), `src/evlink_identity.c` (names and catalog heads, section 8.5),
 `src/evlink_heads.c` (the caller's table of catalog heads),
 `src/evlink_adopt.c` (taking a checked OPEN), `src/evlink_routes.c` (route tables, `evlink_begin` placement,
-`evlink_routed`), `src/evlink_dropped.c` (the removed-route search of `evlink_begin`, `evlink_dropped_at`), `src/evlink_ahead.c` (future systems and ahead catalogs of a newer file), `src/evlink_cursor.c` (`evlink_peek`, `evlink_take`, `evlink_pending`), `src/evlink_model.c`
+`evlink_routed`), `src/evlink_dropped.c` (the removed-route search of `evlink_begin`, `evlink_dropped_at`), `src/evlink_history.c` (route history: markers, rewind, done mark), `src/evlink_ahead.c` (future systems and ahead catalogs of a newer file), `src/evlink_cursor.c` (`evlink_peek`, `evlink_take`, `evlink_pending`), `src/evlink_model.c`
 (RECEIVED in both modes), `src/evlink_import.c` (IMPORT marks), `src/evlink_links.c` (`evlink_init`,
 `evlink_apply`, `evlink_begin`, accessors, `evlink_prior_outlet`).
 
@@ -83,10 +83,12 @@ In order; nothing changes unless every check passes.
    (`CATALOG`); a listed catalog the build lacks, or one longer than the build's, is ahead (below; replay: `CATALOG`);
    the position is 8-aligned and in `[max(64, import_end), record group]` (`CORRUPT`). Each system past the build's
    count (recovery only, below): framing only.
-4. Each route: `since` in the same bounds (`CORRUPT`).
+4. Each route: `since` in the same bounds (`CORRUPT`). A position or `since` in `[64, import_end)` (route history,
+   below) is kept only for a target that has a marker row in this OPEN, else `CORRUPT`.
 5. Replay only: for every target the model knows, no routed record lies between its model position and the stored
    position (`SKIPPED`).
-6. Adopt: start number, positions (recovery: the stored one; replay: the model's own, never moved back), routes
+6. Adopt: start number, positions (recovery: the stored one; replay: the model's own, moved back only to the stored
+   one of a target with an open history marker in this OPEN, see Route history), routes
    (recovery: matched to this build's routes by the tuple, unmatched ones stay unknown; replay: the stored table),
    outlet sets (`latest` copied to `prior` first when a step group came since the previous OPEN).
 
@@ -100,12 +102,72 @@ In order; nothing changes unless every check passes.
 | new route into a target the last OPEN listed | `E` | kept |
 | new route into a target the last OPEN did not list | `E` | `E` |
 | backfill route into a target the last OPEN did not list | `max(64, import_end)` | smallest `since` of its backfill routes |
-| backfill route into a target the last OPEN listed, route not listed | refused, `EVLINK_BACKFILL` | |
-| backfill route listed in the last OPEN | kept, like any listed route | kept |
+| backfill route into a target the last OPEN listed, route not listed | `E`, then route history (below) | rewound to the floor by route history |
+| backfill route listed in the last OPEN with `since` above `max(64, import_end)` | kept, then route history (below) | rewound to the floor by route history |
+| backfill route listed in the last OPEN with `since` at `max(64, import_end)` | kept, like any listed route | kept |
 | first OPEN of a converted file | every route and target is new, so `E` (after the ended mark) | `E`, or `import_end` for backfill |
 | begun mark without an ended mark | refused, `EVLINK_IMPORT`, nothing changes | |
 
+After placement `evlink_begin` ends finished route histories, then starts new ones (next section).
 `evlink_begin` in replay mode is `EVLINK_ARG`, as before. It grows `starts` by 1; `evlink_body` writes that number.
+
+## Route history: a backfill route into a listed target
+
+A backfill route `R` (A → B) into a target B that is already listed gets the records of its `from_kind` that came
+before `R` routed them, once, after B has taken everything else.
+
+Who may set the flag: only a fact route (an event that states what is now true of a key, such as a person added or a
+calendar event set) whose target folds it idempotently by key and keeps, per key, the value with the newest origin
+`time_us` (a tie goes to the later delivery). History arrives after records B already folded, from `R` itself (the
+newer values of the same keys) and from other routes, so a target that folds in arrival order would end stale. A
+request-like route (a call, an ask, a verdict: anything a target acts on once) must never be flagged: its history
+would act on old requests again. `ev_entry` has no request marking yet, so `evlink` cannot refuse such a flag; the
+reviewer of the lock diff does (each backfill route has a `backfill` line in the club's shape lock).
+
+Rule for every new flag: the build that first flags a route may deploy only after a build with route history (this
+section) is live with `reason=ok`. A file that has had route history cannot be opened by an older build (below), so
+the deploy gate reports the flagging deploy as one-way (`oneway=yes`) and refuses it while the live build is older.
+
+The history marker. `evlink_begin`, for each listed target B with no open marker, takes every backfill route `R` of the
+build into B whose `since` `S0` is above the floor `max(64, import_end)` (a new route is placed at `E` first). With `P`
+B's position after recovery, it adds a marker row per such route and moves B's position to 64, the first record: the
+history includes the imported range. The marker row is `from` = R's `from`, `from_kind` = R's `from_kind`, `into` = B,
+`into_kind` = `0xFFFF` (no kind), `since` = `P`, the gate. No other `since` changes. A marker is open while its
+route's `since` is above 64.
+
+The imported range. Ordinary links never start below `import_end`: the import carried its own deliveries. A route
+listed after the import (`S0` above the floor) had nothing delivered from the range, so its history takes the range's
+records too; a route already listed at the import end (`S0` at the floor) starts no history, so the import's own
+deliveries are never repeated. A target with a marker row may hold a position, and its RECEIVED records origins, in
+`[64, import_end)`; any other target may not (`CORRUPT`).
+
+Routing while B has an open marker (gate `P`): a record at `p` goes to B through route Q when `since(Q) <= p` and
+`p >= P`, or when Q has an open marker and `64 <= p < since(Q)` (the history). `rt.step_refused` goes to B only at
+`p >= P`. So R's records before `S0` arrive once; R's records in `[S0, P)`, which R had delivered already, and every
+other route's records and refusals before `P`, which B had taken already, are not routed again. When B lagged
+(`P < S0`) R's records in `[P, S0)` are history too, so none is lost.
+
+Done mark. At a later `evlink_begin`, when B has no routed record left before the gate, each open marker into B is
+closed: its route's `since` becomes 64. Recovery leaves the position at the end of the last delivered history
+record, so the check reads on from there to the next routed record (one read up to the gate, once) and moves the
+position to it. The marker row stays in every later OPEN: a closed marker routes nothing, and a flagged route at
+64 starts nothing, so history never runs twice. A crash in the catch-up starts again from the recovered position.
+A build without the flag but with route history goes on with the catch-up the marker describes.
+
+Older builds. To a build without route history a marker is a route between a known kind and a known system that the
+build lacks: `evlink_begin` refuses it (`EVLINK_UNSAFE`, `cannot open the event file: EVHOST_LINKS`), and the deploy
+gate's one-way probe reports `oneway=yes`. On a converted file such a build meets a position or `since` below
+`import_end` first and refuses the OPEN as `CORRUPT` (`EVHOST_CORRUPT`); the probe then reports `oneway=unknown`
+(`live_not_started`), which the gate also refuses. That is on purpose and stays so after the catch-up: such a build's
+replay (`clubd status`) cannot follow the rewound position and would fail on the file.
+
+Replay. At an OPEN whose route table has an open marker into B and whose stored position for B is behind the model's,
+the model takes the stored position (the rewind), then checks each RECEIVED in B against the routing above. The check
+that the stored position did not jump over a routed record is not made for that OPEN.
+
+Cost. One extra pass over the file for B from 64, delivering only the history records; every record before the
+gate that no route takes is read and skipped once. A routed record costs one scan of the route table for the gate.
+Capacity: one marker row per flagged route, for good; a table already at 256 rows is `EVLINK_BACKFILL`.
 
 ## A removed route with undelivered records (`EVLINK_DROPPED`)
 
@@ -186,7 +248,8 @@ like a newer file to the build without it, so it is carried; F501's CI check cat
 2. The host calls `evlink_peek(links, B)`. The cursor of B, started lazily at B's position in B's window, reads the
    committed records from its position; each record not routed into B moves the position past it.
 3. `e` is routed into B when it is an EVENT of a system other than B, and either it is `rt.step_refused` whose
-   payload's `origin_system` is B's number, or a route A → B with from kind `k` has `since <= p`. Its kind for B is
+   payload's `origin_system` is B's number, or a route A → B with from kind `k` has `since <= p` (while B has an open
+   history marker: also `p` at or past its gate, or `64 <= p < since` for a route with an open marker). Its kind for B is
    `rt.step_refused` or the route's `into_kind`. `peek` returns it, holds it, and sets the position to `p`.
 4. `evstep_run` writes a RECEIVED record in B: origin (A's number, `e.seq`, `p`), `len`, `time_us` and payload of
    `e`, kind the mapped kind. The host calls `evlink_take`: B's position moves to `p + 48 + round8(len)`.
@@ -204,7 +267,8 @@ OPEN in force. For each RECEIVED in B, `evlink_apply` requires all of:
 - the origin record ends at or before the RECEIVED record's group, so it was committed earlier.
 
 Then the model takes the record. At an OPEN, step 5 above checks that the stored position did not jump over a routed
-record; a stored position behind the model is accepted and the model keeps its own. `evlink_pending` counts what is
+record; a stored position behind the model is accepted and the model keeps its own, except for a target that a
+open history marker in that OPEN: there the model takes the stored position. `evlink_pending` counts what is
 routed and not yet delivered.
 
 ## Why delivery is exactly once across a crash
@@ -218,7 +282,7 @@ moved past the origin of every later RECEIVED in B. Each crash point:
 | after the records' sync, before the COMMIT | same: no COMMIT frame, torn tail cut | same |
 | after the COMMIT is synced | the RECEIVED is committed | recovery moves the position past `e`: never delivered again |
 | while the OPEN group is written | torn OPEN cut, or the OPEN committed with the positions recovery computed | the same positions either way; an OPEN never moves a position past an undelivered record (the model checks it) |
-| inside the imported range | links never start before `import_end` | nothing of the range is delivered or redelivered |
+| inside the imported range | links never start before `import_end`; only route history reads it | nothing of the range is delivered or redelivered, but once to a route listed after the import that starts history |
 
 Order is file order: a cursor only moves forward and each RECEIVED must be the model's next routed record.
 `evlink_crash_test` runs a 14-delivery scenario of three systems, kills the file system at every one of its steps,
@@ -234,11 +298,12 @@ exactly one RECEIVED, and that replay is clean with nothing pending.
   array and length, computed on a miss and written to the first free row; a full table, or none (`NULL`, the default),
   computes every time. The table is the caller's and outlives the `evlink` value, so a process hashes each catalog
   once (`evlink_heads_test`, `a_head_table_keeps_the_body_and_fills_one_row_a_catalog`).
-- A stored position or `since` must be 8-aligned and in `[max(64, import_end), OPEN group]`; outside is `CORRUPT`.
+- A stored position or `since` must be 8-aligned and in `[max(64, import_end), OPEN group]`, or in `[64, import_end)`
+  for a target with a marker row in the same OPEN; outside is `CORRUPT`.
 - An OPEN listing fewer systems than an earlier OPEN is `SYSTEMS` (systems only grow).
 - A record body cannot both list a system this build has under another name and be newer: the name check runs first.
 - The start number must be exactly the previous one plus 1 (`CORRUPT`).
-- Recovery: a RECEIVED whose origin lies before `max(64, import_end)` or ends after the record's group is `CORRUPT`;
+- Recovery: a RECEIVED whose origin lies before `max(64, import_end)` (64 for a target with a marker row) or ends after the record's group is `CORRUPT`;
   a RECEIVED of a system outside the build is `SYSTEMS`.
 - Records inside the imported range are not looked at: no position moves and no step group.
 - `evlink_prior_outlet` is false when no OPEN came before the last step group; `rt.step_refused` is true otherwise.
@@ -248,7 +313,12 @@ exactly one RECEIVED, and that replay is clean with nothing pending.
 ## Tests
 
 `evlink_body_test` (sizes 16, 416 / 432, 17,808, byte pins, round trip), `evlink_identity_test` (section 8.5 and
-every OPEN refusal), `evlink_begin_test` (route and target placement, backfill, `init`), `evlink_import_test`
+every OPEN refusal), `evlink_begin_test` (route and target placement, backfill, `init`), `evlink_history_test`
+(route history: every record once after the route delivered live records, refusals not taken twice, a crash in the
+catch-up, a build without the flag, the done mark, a later flag, a second history beside a closed one, a fold by
+newest origin time ending in the latest state; the imported range once through a crash, a rollback and a roll
+forward, a plain route never below the import end, an imported time-0 fact losing to a later live one),
+`evlink_import_test`
 (marks, order, `import_end`), `evlink_outlets_test` (prior outlets, last step group), `evlink_cursor_test` (peek,
 take, many-to-one, two routes out, refusals routed back, pending), `evlink_model_test` (duplicate, skip, changed
 byte, kind, time, length, origin, stored positions), `evlink_crash_test` (exactly once at every crash step, new
