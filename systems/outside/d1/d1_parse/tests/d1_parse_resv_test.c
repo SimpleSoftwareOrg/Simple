@@ -70,6 +70,7 @@ static void t_the_same_row_twice_puts_the_same_bytes(ctest_t *test) {
     CHECK(test, d1_parse_bench_open());
     rows[0] = fx_resv_row(fx_quoted(fx_resv_one));
     CHECK_EQ_U64(test, parse_all(fx_answer(rows, 1), &done), OUTCALL_OUTCOME_OK);
+    d1_parse_bench_later(D1_SEEN_AGAIN_S);
     CHECK_EQ_U64(test, parse_all(fx_answer(rows, 1), &done), OUTCALL_OUTCOME_OK);
     CHECK(test, d1_parse_bench_is(0, &(bench_expect){OUTSIDE_FOREIGN_RESERVATIONS_PUT, sizeof core, &core, fx_text(default_texts)}));
 }
@@ -113,8 +114,8 @@ static void t_a_cancel_time_is_put_only_for_a_cancelled_row(ctest_t *test) {
 static void t_a_language_that_is_not_two_letters_reads_as_none(ctest_t *test) {
     const char *langs[LANGS] = {"\"EN\"", "\"bul\"", "null", "7"};
     d1_done_page done;
-    CHECK(test, d1_parse_bench_open());
     for (size_t place = 0; place < LANGS; place++) {
+        CHECK(test, d1_parse_bench_open());
         rows[0] = fx_resv_row(fx_quoted(fx_resv_one));
         rows[0].value[FX_COL_LANG] = langs[place];
         CHECK_EQ_U64(test, parse_all(fx_answer(rows, 1), &done), OUTCALL_OUTCOME_OK);

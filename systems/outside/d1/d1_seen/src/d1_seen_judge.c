@@ -8,9 +8,9 @@ static bool open_for(const d1_seen_view *seen, const d1_seen_span *span) {
     return rows->full[span->family] == 0 && rows->overflow == 0;
 }
 
-static bool put_lately(const d1_seen_row *row, int64_t now_us) {
-    if (row->put_at_us <= 0 || now_us < row->put_at_us) return false;
-    return now_us - row->put_at_us < D1_SEEN_AGAIN_S * us_per_s;
+bool d1_seen_lately(int64_t put_at_us, int64_t now_us) {
+    if (put_at_us <= 0 || now_us < put_at_us) return false;
+    return now_us - put_at_us < D1_SEEN_AGAIN_S * us_per_s;
 }
 
 bool d1_seen_same(const d1_seen_view *seen, const d1_seen_span *span, uint64_t digest) {
@@ -19,7 +19,7 @@ bool d1_seen_same(const d1_seen_view *seen, const d1_seen_span *span, uint64_t d
     row = d1_seen_find(seen->rows, span->family, span->before);
     if (row == NULL || row->digest != digest) return false;
     if (d1_seen_inside(seen->rows, span) != 0 || d1_seen_held_inside(seen->venue, span) != 0) return false;
-    return d1_seen_venue_has(seen->venue, row) || put_lately(row, seen->now_us);
+    return d1_seen_venue_has(seen->venue, row) || d1_seen_lately(row->put_at_us, seen->now_us);
 }
 
 uint32_t d1_seen_copies(const d1_seen_view *seen, const d1_seen_span *span) {

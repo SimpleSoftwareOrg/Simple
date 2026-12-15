@@ -63,6 +63,40 @@ static void d1_seen_rows_thunk_drop_series_gap(void *state, const ev_head *head,
     d1_seen_rows_on_drop_series_gap(state, head, &event);
 }
 
+static void d1_seen_rows_thunk_put_resv(void *state, const ev_head *head, const unsigned char *payload) {
+    reservations_core event;
+    memcpy(&event, payload, sizeof event);
+    uint32_t fixed = sizeof event;
+    ev_bytes tail = {.bytes = payload + fixed, .len = head->len - fixed};
+    d1_seen_rows_on_put_resv(state, head, &event, tail);
+}
+
+static void d1_seen_rows_thunk_put_cancelled(void *state, const ev_head *head, const unsigned char *payload) {
+    reservations_cancelled event;
+    memcpy(&event, payload, sizeof event);
+    d1_seen_rows_on_put_cancelled(state, head, &event);
+}
+
+static void d1_seen_rows_thunk_resv_set(void *state, const ev_head *head, const unsigned char *payload) {
+    reservations_core event;
+    memcpy(&event, payload, sizeof event);
+    uint32_t fixed = sizeof event;
+    ev_bytes tail = {.bytes = payload + fixed, .len = head->len - fixed};
+    d1_seen_rows_on_resv_set(state, head, &event, tail);
+}
+
+static void d1_seen_rows_thunk_resv_drop(void *state, const ev_head *head, const unsigned char *payload) {
+    reservations_removal event;
+    memcpy(&event, payload, sizeof event);
+    d1_seen_rows_on_resv_drop(state, head, &event);
+}
+
+static void d1_seen_rows_thunk_resv_removed(void *state, const ev_head *head, const unsigned char *payload) {
+    reservations_removal event;
+    memcpy(&event, payload, sizeof event);
+    d1_seen_rows_on_resv_removed(state, head, &event);
+}
+
 static void d1_seen_rows_thunk_pull_again(void *state, const ev_head *head, const unsigned char *payload) {
     d1_pull_again event;
     memcpy(&event, payload, sizeof event);
@@ -102,6 +136,16 @@ static const ev_fold d1_seen_rows_folds[] = {
      .fold = d1_seen_rows_thunk_drop_event_gap},
     {.kind = OUTSIDE_FOREIGN_CALENDAR_DROP_SERIES_GAP, .least = sizeof(calendar_drop_event_gap), .entry = &calendar_drop_series_gap_entry,
      .fold = d1_seen_rows_thunk_drop_series_gap},
+    {.kind = OUTSIDE_FOREIGN_RESERVATIONS_PUT, .least = sizeof(reservations_core), .entry = &reservations_put_entry,
+     .fold = d1_seen_rows_thunk_put_resv},
+    {.kind = OUTSIDE_FOREIGN_RESERVATIONS_PUT_CANCELLED, .least = sizeof(reservations_cancelled), .entry = &reservations_put_cancelled_entry,
+     .fold = d1_seen_rows_thunk_put_cancelled},
+    {.kind = OUTSIDE_FOREIGN_RESERVATIONS_DROP, .least = sizeof(reservations_removal), .entry = &reservations_drop_entry,
+     .fold = d1_seen_rows_thunk_resv_drop},
+    {.kind = OUTSIDE_FOREIGN_RESERVATIONS_SET, .least = sizeof(reservations_core), .entry = &reservations_set_entry,
+     .fold = d1_seen_rows_thunk_resv_set},
+    {.kind = OUTSIDE_FOREIGN_RESERVATIONS_REMOVED, .least = sizeof(reservations_removal), .entry = &reservations_removed_entry,
+     .fold = d1_seen_rows_thunk_resv_removed},
     {.kind = D1_PULL_AGAIN, .least = sizeof(d1_pull_again), .entry = &d1_pull_again_entry,
      .fold = d1_seen_rows_thunk_pull_again},
     {.kind = EV_KIND_STARTED, .least = sizeof(ev_started), .entry = &ev_rt_started_entry,

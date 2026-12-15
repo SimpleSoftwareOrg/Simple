@@ -192,18 +192,15 @@ static void t_a_row_is_the_same_only_while_venue_holds_it_and_no_gap(ctest_t *te
     CHECK(test, !d1_seen_same(&view, &span, digest));
 }
 
-static void t_reservation_listings_are_never_tracked(ctest_t *test) {
+static void t_the_stream_of_changed_reservations_is_never_tracked(ctest_t *test) {
     ev_head head = {.time_us = 1, .seq = 7};
-    outcall_go all = go_of(D1_OP_RESV_ALL, 0);
     outcall_go changed = go_of(D1_OP_RESV_CHANGED, 0);
     memset(&loose, 0, sizeof loose);
-    CHECK_EQ_U64(test, d1_seen_family_of(D1_OP_RESV_ALL), D1_SEEN_NONE);
+    CHECK_EQ_U64(test, d1_seen_family_of(D1_OP_RESV_ALL), D1_SEEN_BOOKING);
     CHECK_EQ_U64(test, d1_seen_family_of(D1_OP_RESV_CHANGED), D1_SEEN_NONE);
     CHECK_EQ_U64(test, d1_seen_family_of(D1_OP_CHECK), D1_SEEN_NONE);
-    d1_seen_rows_on_go(&loose, &head, &all);
     d1_seen_rows_on_go(&loose, &head, &changed);
-    CHECK_EQ_U64(test, loose.full[D1_SEEN_EVENT] + loose.full[D1_SEEN_SERIES], 0);
-    CHECK_EQ_U64(test, loose.page_go[D1_SEEN_EVENT] + loose.page_go[D1_SEEN_SERIES], 0);
+    for (uint32_t family = 0; family < D1_SEEN_FAMILIES; family++) CHECK_EQ_U64(test, loose.full[family] + loose.page_go[family], 0);
 }
 
 static void t_copies_cover_what_venue_holds_inside_8_at_a_time_8_most(ctest_t *test) {
@@ -394,7 +391,8 @@ CTEST_SUITE("d1_seen",
             {"a_row_is_the_same_only_with_its_digest_and_an_empty_gap", t_a_row_is_the_same_only_with_its_digest_and_an_empty_gap},
             {"a_row_is_the_same_only_while_venue_holds_it_and_no_gap",
              t_a_row_is_the_same_only_while_venue_holds_it_and_no_gap},
-            {"reservation_listings_are_never_tracked", t_reservation_listings_are_never_tracked},
+            {"the_stream_of_changed_reservations_is_never_tracked",
+             t_the_stream_of_changed_reservations_is_never_tracked},
             {"copies_cover_what_venue_holds_inside_8_at_a_time_8_most",
              t_copies_cover_what_venue_holds_inside_8_at_a_time_8_most},
             {"a_failed_page_of_a_full_listing_makes_the_next_one_full",

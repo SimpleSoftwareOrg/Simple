@@ -20,8 +20,9 @@ void d1_seen_rows_on_go(d1_seen_rows *seen, const ev_head *head, const outcall_g
     if (family == D1_SEEN_NONE) return;
     seen->page_opens[family] = listing_starts(event->arg);
     if (seen->page_opens[family] != 0) {
-        seen->full[family] = seen->overflow != 0 || full_due(seen->full_at_us[family], head->time_us);
-        if (seen->full[family] != 0) seen->overflow = 0;
+        bool whole = seen->overflow != 0 && family != D1_SEEN_BOOKING;
+        seen->full[family] = whole || full_due(seen->full_at_us[family], head->time_us);
+        if (whole) seen->overflow = 0;
     }
     seen->page_go[family] = head->seq;
 }
@@ -30,23 +31,28 @@ static void list_all_again(d1_seen_rows *seen) {
     memset(seen->full_at_us, 0, sizeof seen->full_at_us);
 }
 
-static void note_readers(d1_seen_rows *seen, uint8_t family, const outcall_result *event) {
-    d1_done_page done;
-    memcpy(&done, event->done_arg, sizeof done);
-    if (done.readers == seen->readers) return;
-    seen->readers = done.readers;
+static void note_readers(d1_seen_rows *seen, uint8_t family, uint8_t readers) {
+    if (readers == seen->readers) return;
+    seen->readers = readers;
     for (uint8_t other = D1_SEEN_EVENT; other < D1_SEEN_FAMILIES; other++) {
         bool whole = other == family && seen->page_opens[family] != 0 && seen->full[family] != 0;
         if (!whole) seen->full_at_us[other] = 0;
     }
 }
 
+static void note_page(d1_seen_rows *seen, uint8_t family, const outcall_result *event, int64_t time_us) {
+    d1_done_page done;
+    memcpy(&done, event->done_arg, sizeof done);
+    note_readers(seen, family, done.readers);
+    if (family != D1_SEEN_BOOKING || seen->full[family] == 0 || done.rows >= D1_SEEN_BOOKING_PAGE) return;
+    seen->full_at_us[family] = time_us;
+}
+
 void d1_seen_rows_on_result(d1_seen_rows *seen, const ev_head *head, const outcall_result *event) {
-    (void)head;
     for (uint8_t family = D1_SEEN_EVENT; family < D1_SEEN_FAMILIES; family++) {
         if (seen->page_go[family] == 0 || seen->page_go[family] != event->go_seq) continue;
         seen->page_go[family] = 0;
-        if (event->outcome == OUTCALL_OUTCOME_OK) note_readers(seen, family, event);
+        if (event->outcome == OUTCALL_OUTCOME_OK) note_page(seen, family, event, head->time_us);
         else if (seen->full[family] != 0) seen->full_at_us[family] = 0;
     }
 }
