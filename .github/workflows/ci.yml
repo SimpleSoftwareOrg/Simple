@@ -328,6 +328,9 @@ jobs:
           echo "shape lock in $((SECONDS - start)) s"
       - name: Gate
         run: .github/ci/setup.sh
+      - name: The tests of the repository's own checkers, when a checker or its tests changed (.github/ci/tool-tests.sh)
+        if: env.TESTED != 'true'
+        run: .github/ci/tool-tests.sh "$BASE"
       - name: Does the gate-debt ratchet judge this change (a file of lib, apps or systems changed)
         id: debt
         run: |
