@@ -62,8 +62,7 @@ static const declare_action attend_actions[ATTEND_ACTIONS] = {
     {.family = "sales", .name = "set_entries", .summary = "Add products to the entry products.", .tool = "set_sales_entries"},
 };
 
-static void t_the_attendance_actions_are_the_last_rows(ctest_t *test) {
-    CHECK_EQ_U64(test, FRONT_ACTIONS, ATTEND_ACTION_INDEX + ATTEND_ACTIONS);
+static void t_the_attendance_actions_follow_the_article_actions(ctest_t *test) {
     CHECK_EQ_STR(test, front_table.actions[ATTEND_ACTION_INDEX - 1u].tool, "restore_knowhow_version");
     for (uint32_t index = 0; index < ATTEND_ACTIONS; index++) {
         const declare_action *action = &front_table.actions[ATTEND_ACTION_INDEX + index];
@@ -85,6 +84,6 @@ static void t_the_trade_serve_bind_is_slot_5_to_call_request_5(ctest_t *test) {
 
 CTEST_SUITE("front_trade_rows", {"the_sales_family_row_is_pinned", t_the_sales_family_row_is_pinned},
             {"the_backfill_action_follows_the_supply_rows", t_the_backfill_action_follows_the_supply_rows},
-            {"the_attendance_actions_are_the_last_rows", t_the_attendance_actions_are_the_last_rows},
+            {"the_attendance_actions_follow_the_article_actions", t_the_attendance_actions_follow_the_article_actions},
             {"the_sales_action_rows_are_pinned", t_the_sales_action_rows_are_pinned},
             {"the_trade_serve_bind_is_slot_5_to_call_request_5", t_the_trade_serve_bind_is_slot_5_to_call_request_5})

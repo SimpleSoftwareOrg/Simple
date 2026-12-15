@@ -13,6 +13,9 @@ static const args_field article_field = {.name = "article", .missing = "article 
 static const args_field version_field = {.name = "version", .missing = "version is required",
                                          .wrong = "version must be a version number such as 2",
                                          .bad = "version must be a version number such as 2", .low = 1, .high = UINT32_MAX};
+static const args_field target_field = {.name = "target", .missing = "target is required",
+                                        .wrong = "target must be an article number such as 1234567",
+                                        .bad = "target must be an article number such as 1234567", .low = 1, .high = UINT32_MAX};
 static const args_field offset_field = {.name = "offset", .wrong = "offset must be a number from 0 to 60000",
                                         .bad = "offset must be a number from 0 to 60000", .low = 0, .high = KNOWHOW_TEXT_MAX};
 
@@ -34,8 +37,14 @@ bool knowhow_ask_text_holds(core_str_t text, bool body) {
     return true;
 }
 
+static args_field id_field(const char *name) {
+    if (strcmp(name, "version") == 0) return version_field;
+    if (strcmp(name, "target") == 0) return target_field;
+    return article_field;
+}
+
 args_rc knowhow_ask_id(args_reader *reader, const char *name, bool required, uint32_t *value) {
-    args_field field = strcmp(name, "version") == 0 ? version_field : article_field;
+    args_field field = id_field(name);
     uint64_t read = 0;
     args_rc result = ARGS_ABSENT;
     if (!required) field.missing = NULL;

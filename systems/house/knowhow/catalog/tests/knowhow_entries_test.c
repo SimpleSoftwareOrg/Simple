@@ -13,22 +13,24 @@ static const ev_entry *const listed[KNOWHOW_ENTRY_COUNT] = {
     &knowhow_checked_entry,     &knowhow_archived_entry,    &knowhow_required_set_entry,   &knowhow_read_entry,
     &clock_tick_entry,          &call_asked_entry,          &call_reply_entry,             &declare_row_entry,
     &clock_wake_entry,          &io_blob_part_entry,        &io_blob_close_entry,          &io_blob_stored_entry,
-    &knowhow_version_wanted_entry};
+    &knowhow_version_wanted_entry, &knowhow_readers_set_entry};
 
 static const char *const own_names[KNOWHOW_OWN_COUNT] = {
     "knowhow.article_set", "knowhow.body_stored", "knowhow.media_attached", "knowhow.linked",
-    "knowhow.checked",     "knowhow.archived",    "knowhow.required_set",   "knowhow.read", "knowhow.version_wanted"};
+    "knowhow.checked",     "knowhow.archived",    "knowhow.required_set",   "knowhow.read", "knowhow.version_wanted", "knowhow.readers_set"};
 
-static const uint32_t own_bytes[KNOWHOW_OWN_COUNT] = {24, 48, 16, 16, 16, 12, 16, 12, 64};
+static const uint32_t own_bytes[KNOWHOW_OWN_COUNT] = {24, 48, 16, 16, 16, 12, 16, 12, 64, 76};
 
-static const uint16_t own_places[KNOWHOW_OWN_COUNT] = {0, 1, 2, 3, 4, 5, 6, 7, 16};
+static const uint16_t own_places[KNOWHOW_OWN_COUNT] = {0, 1, 2, 3, 4, 5, 6, 7, 16, 17};
 
 static const char *const tool_names[KNOWHOW_TOOLS] = {
     "get_knowhow_status",    "create_knowhow_article", "update_knowhow_article", "get_knowhow_article",
-    "list_knowhow_articles", "search_knowhow",         "get_knowhow_history",    "restore_knowhow_version"};
+    "list_knowhow_articles", "search_knowhow",         "get_knowhow_history",    "restore_knowhow_version",
+    "link_knowhow_articles", "check_knowhow_article",  "archive_knowhow_article", "require_knowhow_reading",
+    "mark_knowhow_read"};
 
 static const uint32_t tool_annotations[KNOWHOW_TOOLS] = {
-    DECLARE_READ_ONLY, 0, 0, DECLARE_READ_ONLY, DECLARE_READ_ONLY, DECLARE_READ_ONLY, DECLARE_READ_ONLY, 0};
+    DECLARE_READ_ONLY, 0, 0, DECLARE_READ_ONLY, DECLARE_READ_ONLY, DECLARE_READ_ONLY, DECLARE_READ_ONLY, 0, 0, 0, 0, 0, 0};
 
 static void t_the_catalog_is_house_knowhow_with_its_entries_in_order(ctest_t *test) {
     CHECK_EQ_STR(test, knowhow_catalog.name, "house.knowhow");
@@ -43,6 +45,7 @@ static void t_the_catalog_is_house_knowhow_with_its_entries_in_order(ctest_t *te
     CHECK_EQ_U64(test, KNOWHOW_CLOCK_TICK, 4104);
     CHECK_EQ_U64(test, KNOWHOW_IO_BLOB_STORED, 4111);
     CHECK_EQ_U64(test, KNOWHOW_VERSION_WANTED, 4112);
+    CHECK_EQ_U64(test, KNOWHOW_READERS_SET, 4113);
 }
 
 static void t_the_libraries_are_clock_call_declare_and_io(ctest_t *test) {
@@ -66,9 +69,9 @@ static void t_the_own_entries_are_internal_consumed_and_sized(ctest_t *test) {
     CHECK_EQ_U64(test, evcat_payload_max(&knowhow_read_entry), 12);
 }
 
-static void t_the_table_holds_the_eight_tools(ctest_t *test) {
+static void t_the_table_holds_the_thirteen_tools(ctest_t *test) {
     CHECK_EQ_U64(test, knowhow_table.tool_count, KNOWHOW_TOOLS);
-    CHECK_EQ_U64(test, KNOWHOW_TOOLS, 8);
+    CHECK_EQ_U64(test, KNOWHOW_TOOLS, 13);
     CHECK(test, knowhow_table.tools == knowhow_rows);
     for (uint32_t tool = 0; tool < KNOWHOW_TOOLS; tool++) {
         CHECK_EQ_STR(test, knowhow_rows[tool].name, tool_names[tool]);
@@ -188,7 +191,7 @@ CTEST_SUITE("knowhow_entries",
             {"the_catalog_is_house_knowhow_with_its_entries_in_order", t_the_catalog_is_house_knowhow_with_its_entries_in_order},
             {"the_libraries_are_clock_call_declare_and_io", t_the_libraries_are_clock_call_declare_and_io},
             {"the_own_entries_are_internal_consumed_and_sized", t_the_own_entries_are_internal_consumed_and_sized},
-            {"the_table_holds_the_eight_tools", t_the_table_holds_the_eight_tools},
+            {"the_table_holds_the_thirteen_tools", t_the_table_holds_the_thirteen_tools},
             {"an_article_holds_its_four_texts_up_to_sixty_thousand_bytes",
              t_an_article_holds_its_four_texts_up_to_sixty_thousand_bytes},
             {"article_values_are_bounded_at_their_limits", t_article_values_are_bounded_at_their_limits},

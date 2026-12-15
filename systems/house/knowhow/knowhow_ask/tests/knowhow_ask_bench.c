@@ -132,6 +132,11 @@ const knowhow_text *bench_text(void) {
     return evtest_state(&kit.bench, "knowhow.text", &bytes);
 }
 
+const knowhow_receipts *bench_receipts(void) {
+    uint32_t bytes = 0;
+    return evtest_state(&kit.bench, "knowhow.receipts", &bytes);
+}
+
 evtest_rc bench_send(const call_request *call, const void *tail, uint32_t tail_bytes) {
     evtest_event event = {.kind = KNOWHOW_CALL_ASKED, .len = CALL_REQUEST_BYTES + tail_bytes, .payload = sent, .time_us = now_us,
                           .stored = true};
@@ -208,6 +213,15 @@ bool bench_answer_is(uint16_t tool, const char *arguments, const char *text) {
 
 bool bench_refused_is(uint16_t tool, uint32_t person_number, const char *arguments, const char *text) {
     return answer_with(tool, person_number, arguments, text) && last_error && bench_outputs() == 1u;
+}
+
+bool bench_done_is(uint16_t tool, uint32_t person_number, const char *arguments, const char *text) {
+    if (!answer_with(tool, person_number, arguments, text) || last_error) return false;
+    return evtest_kit_fold_outputs(&kit) == EVTEST_OK;
+}
+
+bool bench_preset_receipts(const knowhow_receipts *receipts) {
+    return evtest_kit_preset(&kit, "knowhow.receipts", receipts, sizeof *receipts) == EVTEST_OK;
 }
 
 evtest_rc bench_fold_outputs(void) {

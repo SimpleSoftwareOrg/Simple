@@ -11,6 +11,7 @@ static _Alignas(8) unsigned char journal[JOURNAL_BYTES];
 static house_roles_state roles_state;
 static evtest_kit kit;
 static _Alignas(8) unsigned char payload[PAYLOAD_BYTES];
+static int64_t fold_time_us = TIME_US;
 
 static const ev_instance shared[] = {
     {.module = &house_roles_module, .state = &roles_state, .state_bytes = sizeof roles_state},
@@ -25,6 +26,7 @@ bool roles_bench_open(void) {
     evtest_kit_config extra = {.journal = journal, .journal_bytes = sizeof journal};
     memset(&kit, 0, sizeof kit);
     memset(&roles_state, 0, sizeof roles_state);
+    fold_time_us = TIME_US;
     return evtest_kit_open(&kit, &config, &extra, NULL) == EVTEST_OK;
 }
 
@@ -33,8 +35,12 @@ const house_roles_book *roles_bench_book(void) {
 }
 
 evtest_rc roles_bench_fold(uint16_t kind, const void *bytes, uint32_t length) {
-    evtest_event event = {.kind = kind, .len = length, .payload = bytes, .time_us = TIME_US, .stored = true};
+    evtest_event event = {.kind = kind, .len = length, .payload = bytes, .time_us = fold_time_us, .stored = true};
     return evtest_kit_fold(&kit, &event);
+}
+
+void roles_bench_at(int64_t time_us) {
+    fold_time_us = time_us;
 }
 
 static uint16_t length_of(const char *text) {

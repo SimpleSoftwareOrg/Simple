@@ -1,6 +1,7 @@
 #ifndef SYSTEMS_HOUSE_SHARED_HOUSE_ROLES_HOUSE_ROLES_H
 #define SYSTEMS_HOUSE_SHARED_HOUSE_ROLES_HOUSE_ROLES_H
 
+#include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
 
@@ -11,14 +12,19 @@
 
 enum { HOUSE_ROLES_PEOPLE = 128, HOUSE_ROLES_OWNERS = 4, HOUSE_ROLES_TEXT = 64, HOUSE_ROLES_OWNER_EMAIL_MIN = 3 };
 
-enum { HOUSE_ROLES_PERSON_BYTES = 136, HOUSE_ROLES_BOOK_BYTES = 17680 };
+enum { HOUSE_ROLES_PERSON_BYTES = 160, HOUSE_ROLES_BOOK_BYTES = 20760 };
+
+enum { HOUSE_ROLES_HAS_NAME = 1, HOUSE_ROLES_HAS_EMAIL = 2, HOUSE_ROLES_HAS_ACTIVE = 4 };
 
 typedef struct house_roles_person {
     uint32_t number;
     uint8_t active;
     uint8_t name_bytes;
     uint8_t email_bytes;
-    uint8_t reserved;
+    uint8_t held;
+    int64_t name_us;
+    int64_t email_us;
+    int64_t active_us;
     char name[HOUSE_ROLES_TEXT];
     char email[HOUSE_ROLES_TEXT];
 } house_roles_person;
@@ -29,21 +35,24 @@ typedef struct house_roles_book {
     uint8_t owner_bytes[HOUSE_ROLES_OWNERS];
     uint32_t owner_count;
     uint32_t unapplied;
-    uint32_t reserved;
+    uint32_t owners_held;
+    int64_t owners_us;
 } house_roles_book;
 
 typedef struct house_roles_state {
     house_roles_book book;
 } house_roles_state;
 
-_Static_assert(sizeof(house_roles_person) == HOUSE_ROLES_PERSON_BYTES, "a person of the roles book is 136 bytes");
-_Static_assert(offsetof(house_roles_person, name) == 8, "house_roles_person.name is at 8");
-_Static_assert(sizeof(house_roles_book) == HOUSE_ROLES_BOOK_BYTES, "the roles book is 17,680 bytes");
-_Static_assert(offsetof(house_roles_book, owner_bytes) == 17664, "house_roles_book.owner_bytes is at 17,664");
+_Static_assert(sizeof(house_roles_person) == HOUSE_ROLES_PERSON_BYTES, "a person of the roles book is 160 bytes");
+_Static_assert(offsetof(house_roles_person, name) == 32, "house_roles_person.name is at 32");
+_Static_assert(sizeof(house_roles_book) == HOUSE_ROLES_BOOK_BYTES, "the roles book is 20,760 bytes");
+_Static_assert(offsetof(house_roles_book, owner_bytes) == 20736, "house_roles_book.owner_bytes is at 20,736");
+_Static_assert(offsetof(house_roles_book, owners_us) == 20752, "house_roles_book.owners_us is at 20,752");
 
 extern const ev_module house_roles_module;
 
 house_caller house_roles_caller(const house_roles_book *book, const call_ticket *ticket);
 core_str_t house_roles_name(const house_roles_book *book, uint32_t person);
+bool house_roles_active(const house_roles_book *book, uint32_t person);
 
 #endif

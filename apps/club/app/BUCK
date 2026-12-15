@@ -56,7 +56,9 @@ c_library(
         "//systems/outside/sync/catalog:catalog",
         "//systems/outside/system:system",
         "//systems/outside/viva/catalog:catalog",
-        "//systems/house/foreign:foreign",
+        "//systems/house/cases/catalog:catalog",
+        "//systems/house/cases/catalog:catalog",
+    "//systems/house/foreign:foreign",
         "//systems/house/knowhow/catalog:catalog",
         "//systems/house/system:system",
         "//systems/trade/foreign:foreign",
@@ -123,6 +125,7 @@ _DEPS = [
     "//systems/outside/icash/catalog:catalog",
     "//systems/outside/sync/catalog:catalog",
     "//systems/outside/system:system",
+    "//systems/house/cases/catalog:catalog",
     "//systems/house/foreign:foreign",
     "//systems/house/knowhow/catalog:catalog",
     "//systems/house/system:system",
@@ -244,6 +247,12 @@ c_test(
 c_test(
     name = "club_crash_start_test",
     srcs = ["tests/club_crash_start_test.c", "tests/club_sim.c", "tests/club_sim_run.c"],
+    deps = [":sim_kit"],
+)
+
+c_test(
+    name = "club_crash_replay_test",
+    srcs = ["tests/club_crash_replay_test.c", "tests/club_sim.c", "tests/club_sim_run.c"],
     deps = [":sim_kit"],
 )
 

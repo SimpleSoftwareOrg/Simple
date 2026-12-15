@@ -24,15 +24,17 @@ The tool rows of Money's and Outside's subsystems belong to those subsystems (D3
 The existing families and actions in `front_table.c` stay byte-identical and in order. New rows go only in the
 fragments included at the end of each array, in this fixed order:
 - `front_families`: `front_families_trade.h`, then `front_families_house.h`, then `front_families_stock.h`, then
-  `front_families_supply.h`;
+  `front_families_supply.h`, then `front_families_f536.h` (`cases`, index 19, F536);
 - `front_actions`: `front_actions_trade.h`, then `front_actions_house.h`, then `front_actions_stock.h`, then `front_actions_supply.h`, then
   `front_actions_backfill.h` (the sales backfill, F515), then `front_actions_restock.h` (supply's restock, contribution and
   order, F525), then `front_actions_f533.h` (the seven `knowhow` article actions, 124 to 130,
-  F533).
+  F533), then `front_actions_attend.h` (the three `sales` attendance actions, 131 to 133, F516), then
+  `front_actions_f534.h` (the five `knowhow` mark actions `link`, `check`, `archive`, `require`, `read`, 134 to 138,
+  F534), then `front_actions_f536.h` (the six `cases` actions, 139 to 144, F536).
 
 A row's index is stored (`declare.row`, the shape lock), so a fragment never grows once a later one has rows: Trade's
 `recipes` rows came after House's, so they are in `front_*_stock.h`, not in `front_*_trade.h`. Likewise each
-later task adds its own fragments (`front_actions_f533.h`), so a family's later actions follow the rows appended before
+later task adds its own fragments (`front_actions_f533.h`, `front_actions_f534.h`), so a family's later actions follow the rows appended before
 them (`knowhow`'s article actions come after `supply`'s restock actions).
 - `front_serve_binds` in `front_system.c` (F502c): `front_binds_trade.h`, then `front_binds_house.h`. A system numbered
   N serves its tools through envelope slot `MCPSERVE_ENVELOPE_SLOT_FIRST + N - 1`, so its fragment row binds that slot
@@ -56,8 +58,9 @@ How the tests treat fragment rows (F502b):
 - Every fragment carries its own by-value pin test, added by the lane that fills it in the same PR: each row's name,
   title or summary, order, family and tool. Nothing under `tools/parity/golden` changes for a fragment row.
 - One test pins the totals: `FRONT_FAMILIES` is the last family's index + 1 and `FRONT_ACTIONS` the last fragment's first
-  action + its count. It lives in the pin test of the last fragment (`front_f533_rows_test` since F533), and the task
-  that appends moves it there.
+  action + its count. It lives in the pin test of the last fragment (`front_f536_rows_test` since F536), and the task
+  that appends moves it there. Summaries are presentation: F534 rewrote the `list` action's summary in place in
+  `front_actions_f533.h` (its index and name stay).
 
 ## Tests of the table
 

@@ -29,8 +29,10 @@ static const char knowhow_get_schema[] =
 
 static const char knowhow_list_schema[] =
     "{\"type\":\"object\",\"properties\":{\"category\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":255},\"tag\":{\"type\":"
-    "\"string\",\"description\":\"Only articles with this tag, ignoring the case of A to Z.\"},\"offset\":{\"type\":\"integer\","
-    "\"minimum\":0,\"default\":0}},\"additionalProperties\":false}";
+    "\"string\",\"description\":\"Only articles with this tag, ignoring the case of A to Z.\"},\"stale\":{\"type\":\"boolean\","
+    "\"default\":false,\"description\":\"Only the articles not checked for 180 days or more.\"},\"archived\":{\"type\":"
+    "\"boolean\",\"default\":false,\"description\":\"The archived articles instead of the ones in use.\"},\"offset\":{\"type\":"
+    "\"integer\",\"minimum\":0,\"default\":0}},\"additionalProperties\":false}";
 
 static const char knowhow_search_schema[] =
     "{\"type\":\"object\",\"properties\":{\"text\":{\"type\":\"string\",\"description\":\"1 to 256 bytes, found in titles, "
@@ -45,6 +47,36 @@ static const char knowhow_restore_schema[] =
     "{\"type\":\"object\",\"properties\":{\"article\":{\"type\":\"integer\"},\"version\":{\"type\":\"integer\",\"description\":"
     "\"The earlier version whose text becomes the new version.\"}},\"required\":[\"article\",\"version\"],"
     "\"additionalProperties\":false}";
+
+static const char knowhow_link_schema[] =
+    "{\"type\":\"object\",\"properties\":{\"article\":{\"type\":\"integer\",\"description\":\"The article that links.\"},"
+    "\"target\":{\"type\":\"integer\",\"description\":\"The article it links to.\"},\"linked\":{\"type\":\"boolean\","
+    "\"default\":true,\"description\":\"false removes the link.\"}},\"required\":[\"article\",\"target\"],"
+    "\"additionalProperties\":false}";
+
+static const char knowhow_check_schema[] =
+    "{\"type\":\"object\",\"properties\":{\"article\":{\"type\":\"integer\",\"description\":\"The article number.\"}},"
+    "\"required\":[\"article\"],\"additionalProperties\":false}";
+
+static const char knowhow_archive_schema[] =
+    "{\"type\":\"object\",\"properties\":{\"article\":{\"type\":\"integer\",\"description\":\"The article number.\"},"
+    "\"archived\":{\"type\":\"boolean\",\"default\":true,\"description\":\"false brings the article back into use.\"}},"
+    "\"required\":[\"article\"],\"additionalProperties\":false}";
+
+static const char knowhow_require_schema[] =
+    "{\"type\":\"object\",\"properties\":{\"article\":{\"type\":\"integer\",\"description\":\"The article number.\"},"
+    "\"everyone\":{\"type\":\"boolean\",\"default\":false,\"description\":\"Everyone in the people list must read it.\"},"
+    "\"people\":{\"type\":\"array\",\"maxItems\":16,\"items\":{\"type\":\"integer\",\"minimum\":1},\"description\":"
+    "\"The person numbers from the people list who must read it.\"},"
+    "\"roles\":{\"type\":\"array\",\"maxItems\":2,\"items\":{\"type\":\"string\",\"enum\":[\"bar\",\"door\"]},"
+    "\"description\":\"The staff roles that must read it; roles are set with labour set_role.\"},\"positions\":{\"type\":\"array\",\"maxItems\":32,\"items\":"
+    "{\"type\":\"integer\",\"minimum\":1,\"maximum\":32},\"description\":\"The staff positions that must read it.\"}},"
+    "\"required\":[\"article\"],\"additionalProperties\":false}";
+
+static const char knowhow_read_schema[] =
+    "{\"type\":\"object\",\"properties\":{\"article\":{\"type\":\"integer\",\"description\":\"The article number.\"},"
+    "\"version\":{\"type\":\"integer\",\"description\":\"The version you read; refused when it is no longer the current "
+    "one.\"}},\"required\":[\"article\"],\"additionalProperties\":false}";
 
 const declare_tool knowhow_rows[KNOWHOW_TOOLS] = {
     {.name = "get_knowhow_status",
@@ -65,14 +97,16 @@ const declare_tool knowhow_rows[KNOWHOW_TOOLS] = {
      .schema = knowhow_update_schema},
     {.name = "get_knowhow_article",
      .title = "Show a know-how article",
-     .description = "Shows an article: title, version, tags, numbered steps and body, or an earlier version. Staff and "
-                    "owners; owners-only articles are shown to owners only. Read-only.",
+     .description = "Shows an article: title, version, tags, numbered steps and body, or an earlier version, with its last "
+                    "check, required reading, read marks and links. Staff and owners; owners-only articles are shown to owners "
+                    "only. Read-only.",
      .schema = knowhow_get_schema,
      .annotations = DECLARE_READ_ONLY},
     {.name = "list_knowhow_articles",
      .title = "List know-how articles",
      .description = "Lists the articles you may read, oldest first: number | title | category | access | version | "
-                    "changed, by category or tag. Read-only.",
+                    "changed, flagged stale (not checked for 180 days), archived or required reading; by category, tag or "
+                    "staleness. Archived articles are listed only when asked for. Read-only.",
      .schema = knowhow_list_schema,
      .annotations = DECLARE_READ_ONLY},
     {.name = "search_knowhow",
@@ -92,6 +126,30 @@ const declare_tool knowhow_rows[KNOWHOW_TOOLS] = {
      .description = "Makes a stored earlier version's text the new current version; nothing is deleted. Owners only. "
                     "Immediate.",
      .schema = knowhow_restore_schema},
+    {.name = "link_knowhow_articles",
+     .title = "Link know-how articles",
+     .description = "Links one article to another (at most 16 links each), or removes the link. Owners only. Immediate.",
+     .schema = knowhow_link_schema},
+    {.name = "check_knowhow_article",
+     .title = "Mark a know-how article checked",
+     .description = "Records that an owner checked the current version today. An article not checked for 180 days is "
+                    "stale. Owners only. Immediate.",
+     .schema = knowhow_check_schema},
+    {.name = "archive_knowhow_article",
+     .title = "Archive a know-how article",
+     .description = "Archives an article, so list and search leave it out, or brings it back. Nothing is deleted. Owners "
+                    "only. Immediate.",
+     .schema = knowhow_archive_schema},
+    {.name = "require_knowhow_reading",
+     .title = "Set an article's required reading",
+     .description = "Sets who must read an article: everyone, named people from the people list, staff roles (bar, door) "
+                    "or staff positions; what is left out is cleared. Works with no roles set; roles are set with labour "
+                    "set_role. Owners only. Immediate.",
+     .schema = knowhow_require_schema},
+    {.name = "mark_knowhow_read",
+     .title = "Mark a know-how article read",
+     .description = "Records that you read the current version of an article. Staff and owners. Immediate.",
+     .schema = knowhow_read_schema},
 };
 
 const declare_table knowhow_table = {

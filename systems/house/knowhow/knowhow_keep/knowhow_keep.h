@@ -15,7 +15,9 @@ enum {
     KNOWHOW_KEEP_POOL_BYTES = 2097152,
     KNOWHOW_KEEP_PARTS = 4,
     KNOWHOW_KEEP_GAPS = 3,
-    KNOWHOW_KEEP_ID_TRIES = 16
+    KNOWHOW_KEEP_ID_TRIES = 16,
+    KNOWHOW_KEEP_LINKS = 16,
+    KNOWHOW_KEEP_READERS = 64
 };
 
 enum { KNOWHOW_PART_TITLE = 0, KNOWHOW_PART_BODY = 1, KNOWHOW_PART_STEPS = 2, KNOWHOW_PART_TAGS = 3 };
@@ -24,10 +26,13 @@ enum { KNOWHOW_KEEP_WAITING = 0, KNOWHOW_KEEP_STORED = 1 };
 
 enum {
     KNOWHOW_KEEP_VERSION_BYTES = 80,
-    KNOWHOW_KEEP_ARTICLE_BYTES = 2592,
-    KNOWHOW_KEEP_BOOK_BYTES = 1327128,
+    KNOWHOW_KEEP_MARKS_BYTES = 152,
+    KNOWHOW_KEEP_ARTICLE_BYTES = 2744,
+    KNOWHOW_KEEP_BOOK_BYTES = 1404952,
     KNOWHOW_KEEP_ENTRY_BYTES = 24,
-    KNOWHOW_KEEP_TEXT_BYTES = 2109456
+    KNOWHOW_KEEP_TEXT_BYTES = 2109456,
+    KNOWHOW_KEEP_RECEIPT_BYTES = 16,
+    KNOWHOW_KEEP_RECEIPTS_BYTES = 8464
 };
 
 typedef struct knowhow_keep_version {
@@ -43,6 +48,21 @@ typedef struct knowhow_keep_version {
     uint8_t hash[KNOWHOW_HASH_BYTES];
 } knowhow_keep_version;
 
+typedef struct knowhow_keep_marks {
+    uint32_t links[KNOWHOW_KEEP_LINKS];
+    uint32_t checked_version;
+    uint32_t checker;
+    int32_t checked_day;
+    uint32_t positions;
+    uint8_t roles;
+    uint8_t archived;
+    uint8_t link_count;
+    uint8_t everyone;
+    uint8_t reader_count;
+    uint8_t reserved[3];
+    uint32_t readers[KNOWHOW_READERS_PEOPLE];
+} knowhow_keep_marks;
+
 typedef struct knowhow_keep_article {
     uint32_t article;
     uint32_t latest;
@@ -53,6 +73,7 @@ typedef struct knowhow_keep_article {
     int64_t created_us;
     int64_t changed_us;
     knowhow_keep_version versions[KNOWHOW_KEEP_VERSIONS];
+    knowhow_keep_marks marks;
 } knowhow_keep_article;
 
 typedef struct knowhow_book {
@@ -80,9 +101,25 @@ typedef struct knowhow_text {
     char pool[KNOWHOW_KEEP_POOL_BYTES];
 } knowhow_text;
 
+typedef struct knowhow_receipt {
+    uint32_t article;
+    uint32_t version;
+    uint64_t readers;
+} knowhow_receipt;
+
+typedef struct knowhow_receipts {
+    uint32_t count;
+    uint32_t reader_count;
+    uint32_t unapplied;
+    uint32_t reserved;
+    uint32_t readers[KNOWHOW_KEEP_READERS];
+    knowhow_receipt receipts[KNOWHOW_KEEP_ARTICLES];
+} knowhow_receipts;
+
 typedef struct knowhow_keep_state {
     knowhow_book book;
     knowhow_text text;
+    knowhow_receipts receipts;
 } knowhow_keep_state;
 
 typedef struct knowhow_keep_parts {
@@ -91,11 +128,15 @@ typedef struct knowhow_keep_parts {
 
 _Static_assert(sizeof(knowhow_keep_version) == KNOWHOW_KEEP_VERSION_BYTES, "a kept version is 80 bytes");
 _Static_assert(offsetof(knowhow_keep_version, hash) == 48, "knowhow_keep_version.hash is at 48");
-_Static_assert(sizeof(knowhow_keep_article) == KNOWHOW_KEEP_ARTICLE_BYTES, "a kept article is 2,592 bytes");
+_Static_assert(sizeof(knowhow_keep_marks) == KNOWHOW_KEEP_MARKS_BYTES, "the marks of an article are 152 bytes");
+_Static_assert(sizeof(knowhow_keep_article) == KNOWHOW_KEEP_ARTICLE_BYTES, "a kept article is 2,744 bytes");
 _Static_assert(offsetof(knowhow_keep_article, versions) == 32, "knowhow_keep_article.versions is at 32");
-_Static_assert(sizeof(knowhow_book) == KNOWHOW_KEEP_BOOK_BYTES, "knowhow.book is 1,327,128 bytes");
+_Static_assert(offsetof(knowhow_keep_article, marks) == 2592, "knowhow_keep_article.marks is at 2,592");
+_Static_assert(sizeof(knowhow_book) == KNOWHOW_KEEP_BOOK_BYTES, "knowhow.book is 1,404,952 bytes");
 _Static_assert(sizeof(knowhow_text_entry) == KNOWHOW_KEEP_ENTRY_BYTES, "a text entry is 24 bytes");
 _Static_assert(sizeof(knowhow_text) == KNOWHOW_KEEP_TEXT_BYTES, "knowhow.text is 2,109,456 bytes");
+_Static_assert(sizeof(knowhow_receipt) == KNOWHOW_KEEP_RECEIPT_BYTES, "a receipt is 16 bytes");
+_Static_assert(sizeof(knowhow_receipts) == KNOWHOW_KEEP_RECEIPTS_BYTES, "knowhow.receipts is 8,464 bytes");
 
 extern const ev_module knowhow_keep_module;
 
@@ -111,5 +152,13 @@ bool knowhow_keep_text_of(const knowhow_text *text, uint32_t article, const know
 uint32_t knowhow_keep_room(const knowhow_text *text, uint32_t article);
 uint32_t knowhow_keep_new_id(const knowhow_book *book, uint64_t salt);
 uint64_t knowhow_keep_mix(uint64_t value);
+uint32_t knowhow_keep_links(const knowhow_keep_article *article);
+bool knowhow_keep_linked(const knowhow_keep_article *article, uint32_t target);
+bool knowhow_keep_required(const knowhow_keep_article *article);
+bool knowhow_keep_named(const knowhow_keep_article *article, uint32_t person);
+const knowhow_receipt *knowhow_keep_receipt(const knowhow_receipts *receipts, uint32_t article);
+uint32_t knowhow_keep_reader(const knowhow_receipts *receipts, uint32_t person);
+bool knowhow_keep_has_read(const knowhow_receipts *receipts, uint32_t article, uint32_t version, uint32_t person);
+bool knowhow_keep_reader_room(const knowhow_receipts *receipts, uint32_t person);
 
 #endif

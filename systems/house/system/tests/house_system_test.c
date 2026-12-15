@@ -4,6 +4,9 @@
 #include "lib/mod/call/call.h"
 #include "lib/mod/declare/declare.h"
 #include "lib/rt/evwire/evwire.h"
+#include "systems/house/cases/cases_ask/cases_ask.h"
+#include "systems/house/cases/cases_keep/cases_keep.h"
+#include "systems/house/cases/catalog/cases_catalog.h"
 #include "systems/house/foreign/house_foreign.h"
 #include "systems/house/knowhow/catalog/knowhow_catalog.h"
 #include "systems/house/knowhow/knowhow_ask/knowhow_ask.h"
@@ -23,7 +26,7 @@ static void t_house_declares_knowhow_with_its_six_instances_and_the_roles(ctest_
                                                                        &knowhow_status_module, &knowhow_ask_module,
                                                                        &declare_module, &call_6_module};
     CHECK_EQ_STR(test, house_system.name, "house");
-    CHECK_EQ_U64(test, house_system.subsystem_count, 1);
+    CHECK_EQ_U64(test, house_system.subsystem_count, 2);
     CHECK_EQ_STR(test, house_system.subsystems[0].name, "knowhow");
     CHECK(test, house_system.subsystems[0].catalog == &knowhow_catalog);
     CHECK_EQ_U64(test, house_system.subsystems[0].instance_count, 6);
@@ -37,20 +40,37 @@ static void t_house_declares_knowhow_with_its_six_instances_and_the_roles(ctest_
     CHECK(test, house_system.foreign == &house_foreign);
 }
 
+static void t_house_declares_cases_in_slot_two_with_four_instances(ctest_t *test) {
+    static const ev_module *const modules[HOUSE_CASES_INSTANCES] = {&cases_keep_module, &cases_ask_module, &declare_module,
+                                                                     &call_6_module};
+    const declare_state *initial = house_system.subsystems[1].instances[2].initial;
+    CHECK_EQ_STR(test, house_system.subsystems[1].name, "cases");
+    CHECK(test, house_system.subsystems[1].catalog == &cases_catalog);
+    CHECK_EQ_U64(test, house_system.subsystems[1].instance_count, 4);
+    for (uint16_t index = 0; index < HOUSE_CASES_INSTANCES; index++) {
+        CHECK(test, house_system.subsystems[1].instances[index].module == modules[index]);
+    }
+    CHECK_EQ_U64(test, HOUSE_CASES_SLOT, 2);
+    CHECK(test, initial != NULL && initial->table.tools == cases_rows && initial->table.tool_count == 6u);
+    CHECK(test, initial != NULL && initial->progress.own.system == 6u && initial->progress.own.slot == 2u);
+}
+
 static void t_house_takes_tick_and_stored_blob_and_sends_wake_and_blob_writes(ctest_t *test) {
-    CHECK_EQ_U64(test, house_system.input_count, 2);
+    CHECK_EQ_U64(test, house_system.input_count, 3);
     CHECK_EQ_U64(test, house_system.inputs[0].kind, KNOWHOW_CLOCK_TICK);
     CHECK_EQ_U64(test, house_system.inputs[1].kind, KNOWHOW_IO_BLOB_STORED);
-    CHECK_EQ_U64(test, house_system.outlet_count, 3);
+    CHECK_EQ_U64(test, house_system.inputs[2].kind, CASES_CLOCK_TICK);
+    CHECK_EQ_U64(test, house_system.outlet_count, 4);
     CHECK_EQ_U64(test, house_system.outlets[0].kind, KNOWHOW_CLOCK_WAKE);
     CHECK_EQ_U64(test, house_system.outlets[1].kind, KNOWHOW_IO_BLOB_PART);
     CHECK_EQ_U64(test, house_system.outlets[2].kind, KNOWHOW_IO_BLOB_CLOSE);
+    CHECK_EQ_U64(test, house_system.outlets[3].kind, CASES_CLOCK_WAKE);
 }
 
 static void t_house_budgets_are_pinned(ctest_t *test) {
-    CHECK_EQ_U64(test, house_system.step_bytes, 524288);
+    CHECK_EQ_U64(test, house_system.step_bytes, 1048576);
     CHECK_EQ_U64(test, house_system.inbox_bytes, 4096);
-    CHECK_EQ_U64(test, house_system.inbox_inputs, 1);
+    CHECK_EQ_U64(test, house_system.inbox_inputs, 2);
 }
 
 static void t_house_with_its_sources_passes_the_wiring_check(ctest_t *test) {
@@ -89,25 +109,28 @@ static void t_each_route_but_declare_row_removed_fails_strict(ctest_t *test) {
             count++;
         }
     }
-    CHECK_EQ_U64(test, count, 1);
-    CHECK_EQ_U64(test, house_bench_routes[passed].from_kind, KNOWHOW_DECLARE_ROW);
+    CHECK_EQ_U64(test, count, 2);
+    CHECK_EQ_U64(test, house_bench_routes[passed].from_kind, CASES_DECLARE_ROW);
 }
 
-static void t_the_routes_are_seventeen_in_and_two_out(ctest_t *test) {
+static void t_the_routes_are_seventeen_in_and_four_out(ctest_t *test) {
     uint16_t into = 0;
     for (uint16_t index = 0; index < HOUSE_BENCH_ROUTES; index++) {
         if (house_bench_routes[index].into == HOUSE_BENCH_HOUSE) into++;
     }
     CHECK_EQ_U64(test, into, 17);
-    CHECK_EQ_U64(test, HOUSE_BENCH_ROUTES - into, 2);
+    CHECK_EQ_U64(test, HOUSE_BENCH_ROUTES - into, 4);
+    CHECK_EQ_U64(test, house_bench_routes[19].from_kind, CASES_CALL_REPLY);
+    CHECK_EQ_U64(test, house_bench_routes[20].from_kind, CASES_DECLARE_ROW);
 }
 
 CTEST_SUITE("house_system",
             {"house_declares_knowhow_with_its_six_instances_and_the_roles",
              t_house_declares_knowhow_with_its_six_instances_and_the_roles},
+            {"house_declares_cases_in_slot_two_with_four_instances", t_house_declares_cases_in_slot_two_with_four_instances},
             {"house_takes_tick_and_stored_blob_and_sends_wake_and_blob_writes", t_house_takes_tick_and_stored_blob_and_sends_wake_and_blob_writes},
             {"house_budgets_are_pinned", t_house_budgets_are_pinned},
             {"house_with_its_sources_passes_the_wiring_check", t_house_with_its_sources_passes_the_wiring_check},
             {"house_with_its_sources_plan_builds_in_both_modes", t_house_with_its_sources_plan_builds_in_both_modes},
             {"each_route_but_declare_row_removed_fails_strict", t_each_route_but_declare_row_removed_fails_strict},
-            {"the_routes_are_seventeen_in_and_two_out", t_the_routes_are_seventeen_in_and_two_out})
+            {"the_routes_are_seventeen_in_and_four_out", t_the_routes_are_seventeen_in_and_four_out})

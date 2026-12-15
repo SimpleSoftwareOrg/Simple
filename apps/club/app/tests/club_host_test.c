@@ -22,7 +22,7 @@
 #include "systems/outside/system/outside_system.h"
 #include "systems/venue/system/venue_system.h"
 
-enum { MARK_F = 19267968, MARK_S = 23470504, MARK_D = 70090752, MARK_P = 93561256 };
+enum { MARK_F = 19792256, MARK_S = 23994792, MARK_D = 71663616, MARK_P = 95658408 };
 
 static uint64_t slack(void) {
     return 2u * (uint64_t)club_host.block_bytes;
@@ -192,13 +192,13 @@ static void t_every_tick_input_has_a_clock_binding(ctest_t *test) {
     for (uint16_t system = 0; system < club_application.system_count; system++) {
         CHECK_EQ_U64(test, inputs_of(system, &clock_tick_entry, false), 0);
     }
-    CHECK_EQ_U64(test, clocks, 19);
+    CHECK_EQ_U64(test, clocks, 20);
     CHECK_EQ_U64(test, inputs_of(CLUB_VENUE, &clock_tick_entry, true), 5);
     CHECK_EQ_U64(test, inputs_of(CLUB_MONEY, &clock_tick_entry, true), 5);
     CHECK_EQ_U64(test, inputs_of(CLUB_OUTSIDE, &clock_tick_entry, true), 4);
     CHECK_EQ_U64(test, inputs_of(CLUB_FRONT, &clock_tick_entry, true), 1);
     CHECK_EQ_U64(test, inputs_of(CLUB_TRADE, &clock_tick_entry, true), 3);
-    CHECK_EQ_U64(test, inputs_of(CLUB_HOUSE, &clock_tick_entry, true), 1);
+    CHECK_EQ_U64(test, inputs_of(CLUB_HOUSE, &clock_tick_entry, true), 2);
 }
 
 static uint16_t clock_bindings_of(const ev_application *application, const root_binding *bindings, uint16_t count,
@@ -244,10 +244,10 @@ static void t_the_marks_are_computed_from_the_declared_budgets(ctest_t *test) {
 }
 
 static void t_the_marks_differ_from_the_predictions_as_the_readme_lists(ctest_t *test) {
-    CHECK_EQ_U64(test, 24199472u - MARK_F, 4931504);
-    CHECK_EQ_U64(test, 32596312u - MARK_S, 9125808);
-    CHECK_EQ_U64(test, MARK_D - 62914560u, 7176192);
-    CHECK_EQ_U64(test, 95510872u - MARK_P, 1949616);
+    CHECK_EQ_U64(test, 24199472u - MARK_F, 4407216);
+    CHECK_EQ_U64(test, 32596312u - MARK_S, 8601520);
+    CHECK_EQ_U64(test, MARK_D - 62914560u, 8749056);
+    CHECK_EQ_U64(test, MARK_P - 95510872u, 147536);
 }
 
 static void t_the_group_is_the_largest_step_budget(ctest_t *test) {

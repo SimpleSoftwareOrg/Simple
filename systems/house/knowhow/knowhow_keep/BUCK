@@ -27,6 +27,12 @@ c_test(
     deps = [":kit"],
 )
 
+c_test(
+    name = "knowhow_keep_marks_test",
+    srcs = ["tests/knowhow_keep_marks_test.c"],
+    deps = [":kit"],
+)
+
 c_fuzz(
     name = "knowhow_keep_fuzz",
     srcs = ["tests/knowhow_keep_fuzz.c"],

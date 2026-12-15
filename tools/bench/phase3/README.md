@@ -22,7 +22,7 @@ its rounds.
 
 ## Tests
 
-- C: `phase3_plan_test` (the pinned bounds and marks, nineteen tick bindings, a name for every kind),
+- C: `phase3_plan_test` (the pinned bounds and marks, twenty tick bindings, a name for every kind),
   `phase3_replay_test` (on `tests/data/small.raw`, written by the new runner from `tests/data/small.case`, and
   `small-prev.raw`, below), `phase3_new_program_test`. `small.raw` replays only on the
   application that wrote it (ruling BF2): after any change of `apps/club/app` or a system's subsystems it is written
@@ -92,6 +92,22 @@ its rounds.
   prefix holds 604. Front declares three more rows, Trade three more, and every system receives 6 more
   `endpoints.verdict` copies; no other count moves and no kind is new (`mix.entries_set` is only emitted on a call).
   `small-prev.raw` is now F533's file (546,800 bytes, 2,432 records), which this build folds `EVREPLAY_SAME` and refolds
+  `EVHOST_OK`.
+  With the know-how marks (F534, after F516: links, check, archive, required reading of everyone, named people, roles or
+  positions, read marks) it was written again: 570,656 bytes, 2,556 records (2,555 folded), and the prefix holds 609.
+  Against main's own rewrite (equal to its file) the changes are only: House's `declare.row` (the `get` and `list` rows
+  rewritten, 5 tools added), one House `clock.tick` payload, and Front's received copies (+7 -2); Front's own
+  `declare.row` (the `list` action's summary rewritten, actions 134 to 138 added) and its declare ticks (+2 -1
+  `clock.tick`, 3 more `clock.wake`); 10 more `endpoints.verdict` (+13 -3), so every system receives 10 more copies; and
+  seq-only shifts (12 Trade records, one House `clock.wake`, the verdicts and their copies). Venue's, Money's and
+  Outside's own records are byte-identical. `small-prev.raw` is now F516's file (555,600 bytes, 2,477 records), which this
+  build folds `EVREPLAY_SAME` and refolds `EVHOST_OK`.
+  With the case files (F536, after F534) it was written again: 589,344 bytes, 2,661 records (2,660 folded), and the
+  260,000-byte prefix holds 543. The changes are only: House's own records (6 `declare.row` of `cases`, 2 more `clock.tick`,
+  2 more `clock.wake`) and Front's 6 received copies; Front's own `declare.row` (the `cases` family and actions 139 to 144)
+  and its declare ticks (+2 -1 `clock.tick`, 3 more `clock.wake`); 13 more `endpoints.verdict`, so every system receives 13
+  more copies; and seq-only shifts (Outside's 11 records, the verdicts and their copies). No other payload changed.
+  `small-prev.raw` is now F534's file (570,656 bytes, 2,556 records), which this build folds `EVREPLAY_SAME` and refolds
   `EVHOST_OK`.
 
 ## Layout

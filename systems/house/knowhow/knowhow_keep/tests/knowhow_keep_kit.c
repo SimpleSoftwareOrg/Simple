@@ -36,8 +36,7 @@ void knowhow_kit_fold(knowhow_keep_state *state, uint16_t kind, const void *payl
     kit_seq++;
     for (uint16_t index = 0; index < knowhow_keep_module.selector_count; index++) {
         const ev_selector *selector = &knowhow_keep_module.selectors[index];
-        void *place = &state->book;
-        if (index != 0u) place = &state->text;
+        void *place = (unsigned char *)state + selector->offset;
         for (uint16_t fold = 0; fold < selector->fold_count; fold++) {
             if (selector->folds[fold].kind == kind) selector->folds[fold].fold(place, &head, payload);
         }
@@ -78,16 +77,108 @@ static bool entries_sound(const knowhow_text *text) {
     return total == text->used;
 }
 
+static bool fields_sound(const knowhow_keep_article *article) {
+    const knowhow_keep_marks *marks = &article->marks;
+    if (marks->link_count > KNOWHOW_KEEP_LINKS || marks->archived > 1u || marks->roles > KNOWHOW_ROLES_ALL) return false;
+    if (marks->checked_day == 0) return marks->checked_version == 0u && marks->checker == 0u;
+    if (marks->checked_day < KNOWHOW_DAY_MIN || marks->checked_day > KNOWHOW_DAY_MAX) return false;
+    return marks->checked_version >= 1u && marks->checked_version <= article->latest && marks->checker != 0u;
+}
+
+static bool named_sound(const knowhow_keep_marks *marks) {
+    if (marks->everyone > 1u || marks->reader_count > KNOWHOW_READERS_PEOPLE) return false;
+    for (uint32_t place = 0; place < KNOWHOW_READERS_PEOPLE; place++) {
+        bool listed = place < marks->reader_count;
+        if (listed != (marks->readers[place] != 0u)) return false;
+        for (uint32_t other = 0; listed && other < place; other++) {
+            if (marks->readers[other] == marks->readers[place]) return false;
+        }
+    }
+    return true;
+}
+
+static bool link_sound(const knowhow_book *book, const knowhow_keep_article *article, uint32_t place) {
+    uint32_t target = article->marks.links[place];
+    if (place >= article->marks.link_count) return target == 0u;
+    if (target == article->article || knowhow_keep_find(book, target) == NULL) return false;
+    for (uint32_t other = 0; other < place; other++) {
+        if (article->marks.links[other] == target) return false;
+    }
+    return true;
+}
+
+static bool marks_sound(const knowhow_book *book, const knowhow_keep_article *article) {
+    if (!fields_sound(article) || !named_sound(&article->marks)) return false;
+    for (uint32_t place = 0; place < KNOWHOW_KEEP_LINKS; place++) {
+        if (!link_sound(book, article, place)) return false;
+    }
+    return true;
+}
+
 static bool book_sound(const knowhow_book *book) {
     if (book->count > KNOWHOW_KEEP_ARTICLES) return false;
     for (uint32_t index = 0; index < book->count; index++) {
         const knowhow_keep_article *article = &book->articles[index];
         if (article->article == 0u || article->kept == 0u || article->kept > KNOWHOW_KEEP_VERSIONS) return false;
         if (article->versions[article->kept - 1u].number != article->latest) return false;
+        if (!marks_sound(book, article)) return false;
+    }
+    return true;
+}
+
+static bool readers_sound(const knowhow_receipts *receipts) {
+    if (receipts->reader_count > KNOWHOW_KEEP_READERS) return false;
+    for (uint32_t place = 0; place < receipts->reader_count; place++) {
+        if (receipts->readers[place] == 0u) return false;
+        for (uint32_t other = 0; other < place; other++) {
+            if (receipts->readers[other] == receipts->readers[place]) return false;
+        }
+    }
+    return true;
+}
+
+static bool receipts_sound(const knowhow_receipts *receipts) {
+    uint64_t known = 0;
+    if (receipts->count > KNOWHOW_KEEP_ARTICLES || !readers_sound(receipts)) return false;
+    known = receipts->reader_count == KNOWHOW_KEEP_READERS ? UINT64_MAX : (((uint64_t)1u << receipts->reader_count) - 1u);
+    for (uint32_t index = 0; index < receipts->count; index++) {
+        const knowhow_receipt *receipt = &receipts->receipts[index];
+        if (receipt->article == 0u || receipt->version == 0u || receipt->readers == 0u) return false;
+        if ((receipt->readers & ~known) != 0u) return false;
     }
     return true;
 }
 
 bool knowhow_kit_sound(const knowhow_keep_state *state) {
+    if (!receipts_sound(&state->receipts)) return false;
     return book_sound(&state->book) && entries_sound(&state->text) && state->book.count == state->text.count;
+}
+
+void knowhow_kit_link(knowhow_keep_state *state, uint32_t article, uint32_t target, uint8_t linked) {
+    knowhow_linked event = {.article = article, .target = target, .editor = KIT_EDITOR, .linked = linked};
+    knowhow_kit_fold(state, KNOWHOW_LINKED, &event, sizeof event);
+}
+
+void knowhow_kit_checked(knowhow_keep_state *state, uint32_t article, uint32_t version, int32_t day) {
+    knowhow_checked event = {.article = article, .version = version, .checker = KIT_EDITOR, .day = day};
+    knowhow_kit_fold(state, KNOWHOW_CHECKED, &event, sizeof event);
+}
+
+void knowhow_kit_archived(knowhow_keep_state *state, uint32_t article, uint8_t archived) {
+    knowhow_archived event = {.article = article, .editor = KIT_EDITOR, .archived = archived};
+    knowhow_kit_fold(state, KNOWHOW_ARCHIVED, &event, sizeof event);
+}
+
+void knowhow_kit_required(knowhow_keep_state *state, uint32_t article, uint32_t positions, uint8_t roles) {
+    knowhow_required_set event = {.article = article, .editor = KIT_EDITOR, .positions = positions, .roles = roles};
+    knowhow_kit_fold(state, KNOWHOW_REQUIRED_SET, &event, sizeof event);
+}
+
+void knowhow_kit_readers(knowhow_keep_state *state, const knowhow_readers_set *event) {
+    knowhow_kit_fold(state, KNOWHOW_READERS_SET, event, sizeof *event);
+}
+
+void knowhow_kit_read(knowhow_keep_state *state, uint32_t article, uint32_t version, uint32_t person) {
+    knowhow_read event = {.article = article, .version = version, .person = person};
+    knowhow_kit_fold(state, KNOWHOW_READ, &event, sizeof event);
 }

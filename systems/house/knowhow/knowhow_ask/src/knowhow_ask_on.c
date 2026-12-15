@@ -21,11 +21,22 @@ static bool envelope_holds(const call_request *call) {
     return call->address.slot >= 1u && call->address.slot <= CALL_SLOT_MAX;
 }
 
+static void dispatch_mark(uint16_t tool, const knowhow_ask_run *run) {
+    switch (tool) {
+    case KNOWHOW_TOOL_LINK: knowhow_ask_link(run); break;
+    case KNOWHOW_TOOL_CHECK: knowhow_ask_check(run); break;
+    case KNOWHOW_TOOL_ARCHIVE: knowhow_ask_archive(run); break;
+    case KNOWHOW_TOOL_REQUIRE: knowhow_ask_require(run); break;
+    default: knowhow_ask_mark_read(run); break;
+    }
+}
+
 static void dispatch_write(uint16_t tool, const knowhow_ask_run *run) {
     switch (tool) {
     case KNOWHOW_TOOL_CREATE: knowhow_ask_create(run); break;
     case KNOWHOW_TOOL_UPDATE: knowhow_ask_update(run); break;
-    default: knowhow_ask_restore(run); break;
+    case KNOWHOW_TOOL_RESTORE: knowhow_ask_restore(run); break;
+    default: dispatch_mark(tool, run); break;
     }
 }
 
@@ -45,9 +56,10 @@ bool knowhow_ask_open(const ev_view *view, const ev_head *head, ev_out *out, kno
     run->out = out;
     run->scratch = ev_scratch(out, &scratch_bytes);
     run->facts = (knowhow_ask_facts){.roles = knowhow_ask_read_roles(view), .book = knowhow_ask_read_book(view),
-                                     .text = knowhow_ask_read_text(view)};
+                                     .text = knowhow_ask_read_text(view), .receipts = knowhow_ask_read_receipts(view)};
     if (run->scratch == NULL || scratch_bytes < sizeof *run->scratch) return false;
-    return run->facts.roles != NULL && run->facts.book != NULL && run->facts.text != NULL;
+    if (run->facts.roles == NULL || run->facts.receipts == NULL) return false;
+    return run->facts.book != NULL && run->facts.text != NULL;
 }
 
 static bool open_reader(knowhow_ask_work *work, const ev_view *view, knowhow_ask_run *run) {
@@ -103,6 +115,24 @@ bool knowhow_ask_refused(const knowhow_ask_run *run) {
 void knowhow_ask_known(const knowhow_ask_run *run, const char *const *names, uint8_t count) {
     args_keys keys = {.names = names, .count = count, .echo = ARGS_ECHO_MARK_CUT, .before = "unknown argument: ", .after = "."};
     (void)args_known(run->reader, &keys);
+}
+
+static void fill_note(rows *builder, const void *subject) {
+    const knowhow_ask_note *note = subject;
+    rows_begin(builder, KNOWHOW_ASK_SHAPE_LINE);
+    rows_literal(builder, note->head);
+    rows_unsigned(builder, KNOWHOW_ASK_KEY_NUMBER, note->first);
+    if (note->middle != NULL) {
+        rows_literal(builder, note->middle);
+        rows_unsigned(builder, KNOWHOW_ASK_KEY_NUMBER, note->second);
+    }
+    rows_literal(builder, note->tail);
+    rows_literal(builder, "\n");
+}
+
+void knowhow_ask_noted(const knowhow_ask_run *run, const knowhow_ask_note *note) {
+    rows_reply reply = {.fill = fill_note, .subject = note};
+    knowhow_ask_reply(run->out, run->call->ticket.conn, &reply);
 }
 
 void knowhow_ask_fail_number(args_reader *reader, const char *head, uint64_t number, const char *rest) {

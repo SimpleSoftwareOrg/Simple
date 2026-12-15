@@ -94,6 +94,7 @@ const declare_family front_families[FRONT_FAMILIES] = {
 #include "systems/front/system/front_families_house.h"
 #include "systems/front/system/front_families_stock.h"
 #include "systems/front/system/front_families_supply.h"
+#include "systems/front/system/front_families_f536.h"
 };
 
 const declare_action front_actions[FRONT_ACTIONS] = {
@@ -341,6 +342,8 @@ const declare_action front_actions[FRONT_ACTIONS] = {
 #include "systems/front/system/front_actions_restock.h"
 #include "systems/front/system/front_actions_f533.h"
 #include "systems/front/system/front_actions_attend.h"
+#include "systems/front/system/front_actions_f534.h"
+#include "systems/front/system/front_actions_f536.h"
 };
 
 const declare_endpoint front_endpoints[FRONT_ENDPOINTS] = {

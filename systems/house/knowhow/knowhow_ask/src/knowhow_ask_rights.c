@@ -8,17 +8,28 @@ static const char outsider_write_text[] =
     "Refused: the know-how base is for staff and owners signed in as a person; nothing was changed.";
 static const char staff_write_text[] = "Refused: only owners can create, update or restore know-how articles; nothing was changed.";
 
+static const char *staff_text(uint8_t action) {
+    switch (action) {
+    case HOUSE_KNOWHOW_LINK: return "Refused: only owners can link know-how articles; nothing was changed.";
+    case HOUSE_KNOWHOW_CHECK: return "Refused: only owners can mark know-how articles checked; nothing was changed.";
+    case HOUSE_KNOWHOW_ARCHIVE: return "Refused: only owners can archive know-how articles or bring them back; nothing was changed.";
+    case HOUSE_KNOWHOW_REQUIRE: return "Refused: only owners can set the required reading of know-how articles; nothing was changed.";
+    default: return staff_write_text;
+    }
+}
+
 static bool admitted(const house_caller *caller) {
     if (caller->caller_class != HOUSE_CALLER_PERSON || caller->person == 0u || !caller->active) return false;
     return caller->role == HOUSE_ROLE_STAFF || caller->role == HOUSE_ROLE_OWNER;
 }
 
 static void fail_refused(const knowhow_ask_run *run, uint8_t action) {
+    bool writes = action >= HOUSE_KNOWHOW_CREATE || action == HOUSE_KNOWHOW_READ;
     if (admitted(&run->caller)) {
-        args_fail(run->reader, staff_write_text);
+        args_fail(run->reader, staff_text(action));
         return;
     }
-    args_fail(run->reader, action >= HOUSE_KNOWHOW_CREATE ? outsider_write_text : outsider_read_text);
+    args_fail(run->reader, writes ? outsider_write_text : outsider_read_text);
 }
 
 static void fail_missing(const knowhow_ask_run *run, uint32_t article) {
