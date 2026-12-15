@@ -17,7 +17,7 @@ enum {
     SOCK_PHASE_NOTICE
 };
 
-enum { SOCK_STATE_BITS = 0x0F, SOCK_PEER_DONE = 0x10, SOCK_LAST_SEEN = 0x20, SOCK_DRAIN_AFTER = 0x40 };
+enum { SOCK_STATE_BITS = 0x0F, SOCK_PEER_DONE = 0x10, SOCK_LAST_SEEN = 0x20, SOCK_DRAIN_AFTER = 0x40, SOCK_BLOB_REFUSED = 0x80 };
 
 enum { SOCK_POLL_READS = 4, SOCK_IDLE_MAX_MS = 1000, SOCK_NONE = SOCK_CONNECTIONS };
 
@@ -55,6 +55,7 @@ bool sock_can_accept(const sock *driver, const drv_turn *turn);
 void sock_wait(sock *driver, const drv_turn *turn, uint32_t timeout);
 
 void sock_take_send(sock *driver, const evhost_delivery *delivery);
+void sock_take_send_blob(sock *driver, const evhost_delivery *delivery);
 void sock_take_received(sock *driver, const evhost_delivery *delivery);
 void sock_take_refusal(sock *driver, const ev_head *head);
 sock_write sock_flush(sock *driver, uint32_t index);

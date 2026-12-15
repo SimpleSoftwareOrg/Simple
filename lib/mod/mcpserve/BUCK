@@ -7,6 +7,7 @@ c_library(
     deps = [
         "//lib/fmt/httproute:httproute",
         "//lib/fmt/mcp:mcp",
+        "//lib/fmt/sha256:sha256",
         "//lib/view/caller:caller",
     ],
     exported_deps = [
@@ -20,6 +21,7 @@ c_library(
         "//lib/mod/endpoints/catalog:catalog",
         "//lib/mod/endpoints/catalog:complete",
         "//lib/mod/http/catalog:catalog",
+        "//lib/mod/io/catalog:catalog",
         "//lib/mod/mcpserve/catalog:catalog",
         "//lib/rt/evcontract:evcontract",
         "//lib/rt/evdecl:evdecl",
@@ -30,7 +32,7 @@ c_library(
 
 c_library(
     name = "bench",
-    srcs = ["tests/mcpserve_bench.c", "tests/mcpserve_menu.c"],
+    srcs = ["tests/mcpserve_bench.c", "tests/mcpserve_blobs.c", "tests/mcpserve_menu.c"],
     headers = ["tests/mcpserve_bench.h", "tests/mcpserve_menu.h"],
     deps = [
         "//lib/fmt/httpsrv:httpsrv",
@@ -47,6 +49,7 @@ c_library(
         "//lib/mod/declare/catalog:catalog",
         "//lib/mod/endpoints/catalog:catalog",
         "//lib/mod/http/catalog:catalog",
+        "//lib/mod/io/catalog:catalog",
         "//lib/mod/mcpserve/catalog:catalog",
         "//lib/rt/evtest:evtest",
     ],
@@ -93,3 +96,9 @@ c_test(name = "mcpserve_parts_test", srcs = ["tests/mcpserve_parts_test.c"], dep
 c_test(name = "mcpserve_stored_test", srcs = ["tests/mcpserve_stored_test.c"], deps = [":bench", "//lib/rt/evtest:evtest"])
 
 c_fuzz(name = "mcpserve_fuzz", srcs = ["tests/mcpserve_fuzz.c"], deps = [":bench", "//lib/rt/evtest:evtest"])
+
+c_test(
+    name = "mcpserve_keep_test",
+    srcs = ["tests/mcpserve_keep_test.c"],
+    deps = [":bench", "//lib/fmt/sha256:sha256", "//lib/rt/evtest:evtest"],
+)

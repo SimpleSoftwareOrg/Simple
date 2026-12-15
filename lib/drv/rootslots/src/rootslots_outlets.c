@@ -16,12 +16,20 @@ static uint16_t input_of(const ev_system *system, const ev_entry *entry) {
     return EVHOST_NONE;
 }
 
+static uint16_t outlet_of(const ev_system *system, const ev_entry *entry) {
+    for (uint16_t index = 0; index < system->outlet_count; index++) {
+        if (system->outlets[index].entry == entry) return system->outlets[index].kind;
+    }
+    return EVHOST_NONE;
+}
+
 bool root_wire_front(root_wiring *wiring, const ev_system *front, uint16_t index) {
     sock_kinds *kinds = &wiring->sockets;
     kinds->system = index;
     kinds->received_kind = input_of(front, &http_received_entry);
     kinds->refused_kind = input_of(front, &http_refused_entry);
     kinds->closed_kind = input_of(front, &http_closed_entry);
+    kinds->send_blob_kind = outlet_of(front, &http_send_blob_entry);
     return kinds->received_kind != EVHOST_NONE && kinds->refused_kind != EVHOST_NONE &&
            kinds->closed_kind != EVHOST_NONE;
 }

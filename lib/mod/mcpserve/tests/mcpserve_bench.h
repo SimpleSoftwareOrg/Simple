@@ -9,6 +9,7 @@
 #include "lib/mod/clock/catalog/clock_catalog.h"
 #include "lib/mod/endpoints/catalog/endpoints_catalog.h"
 #include "lib/mod/http/catalog/http_catalog.h"
+#include "lib/mod/io/catalog/io_catalog.h"
 #include "lib/mod/mcpserve/catalog/mcpserve_catalog.h"
 #include "lib/mod/mcpserve/mcpserve.h"
 #include "lib/mod/mcpserve/tests/mcpserve_menu.h"
@@ -33,7 +34,12 @@ enum {
     BENCH_CALLER_REFUSED = 4124,
     BENCH_PENDING = 4125,
     BENCH_RESUMED = 4126,
-    BENCH_WAKE = 4127
+    BENCH_WAKE = 4127,
+    BENCH_BLOB_PART = 4128,
+    BENCH_BLOB_CLOSE = 4129,
+    BENCH_BLOB_STORED = 4130,
+    BENCH_SEND_BLOB = 4131,
+    BENCH_ANSWER_KEPT = 4132
 };
 
 enum { BENCH_FRONT = 3, BENCH_REFUSE_PENDING = 1, BENCH_REFUSE_RESUMED = 2, BENCH_REFUSE_ASK = 4 };
@@ -73,6 +79,9 @@ bool mcpserve_bench_open(void);
 bool mcpserve_bench_reset(void);
 bool bench_open_with(const endpoints_state *table);
 bool bench_front(const declare_table *table);
+bool bench_open_keeping(const endpoints_state *table);
+void bench_hold_blob(const unsigned char *hash, const void *bytes, uint32_t length);
+const unsigned char *bench_window(void *context, const unsigned char *hash, uint32_t *bytes);
 const ev_catalog *bench_catalog_of(void);
 evtest_kit *mcpserve_bench_kit(void);
 endpoints_state *mcpserve_bench_table(void);

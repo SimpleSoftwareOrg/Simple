@@ -57,7 +57,8 @@ static void check_listed(ctest_t *test, const ev_entry *library_entry, size_t in
 }
 
 static bool late(const ev_entry *entry) {
-    return entry == &clock_wake_entry || entry == &signin_hold_entry;
+    return entry == &clock_wake_entry || entry == &signin_hold_entry || entry == &http_send_blob_entry ||
+           entry == &mcpserve_answer_kept_entry;
 }
 
 static void t_libraries_are_listed_in_order_with_the_late_entries_last(ctest_t *test) {
@@ -68,6 +69,8 @@ static void t_libraries_are_listed_in_order_with_the_late_entries_last(ctest_t *
                 check_listed(test, libraries[library]->entries[entry], index++);
     check_listed(test, &clock_wake_entry, index++);
     check_listed(test, &signin_hold_entry, index++);
+    check_listed(test, &http_send_blob_entry, index++);
+    check_listed(test, &mcpserve_answer_kept_entry, index++);
     CHECK_EQ_U64(test, index, mcp_catalog.entry_count);
 }
 
@@ -80,7 +83,7 @@ static void t_the_listed_libraries_are_the_libraries_themselves(ctest_t *test) {
 }
 
 static void t_the_library_sizes_add_up_to_the_catalog_entries(ctest_t *test) {
-    const size_t sizes[] = {2, 4, 4, 18, 1, 1, 4, 2, 6, 6};
+    const size_t sizes[] = {2, 4, 5, 18, 1, 1, 4, 3, 6, 6};
     size_t total = 0;
     for (size_t library = 0; library < 10; library++) {
         CHECK_EQ_U64(test, libraries[library]->entry_count, sizes[library]);

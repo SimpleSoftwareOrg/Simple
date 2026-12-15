@@ -39,6 +39,17 @@ static const ev_field mcpserve_resumed_fields[] = {
      .count = MCPSERVE_RESUMED_RESERVED_BYTES},
 };
 
+static const ev_field mcpserve_answer_kept_fields[] = {
+    {.name = "conn", .scalar = EV_U64, .offset = offsetof(mcpserve_answer_kept, conn), .count = 1},
+    {.name = "bytes", .scalar = EV_U32, .offset = offsetof(mcpserve_answer_kept, bytes), .count = 1,
+     .bounded = true, .low = 1, .high = MCPSERVE_KEPT_MAX},
+    {.name = "how", .scalar = EV_U8, .offset = offsetof(mcpserve_answer_kept, how), .count = 1,
+     .bounded = true, .low = MCPSERVE_KEPT_SEEN, .high = MCPSERVE_KEPT_BY_BLOB},
+    {.name = "reserved", .scalar = EV_U8, .role = EV_RESERVED, .offset = offsetof(mcpserve_answer_kept, reserved),
+     .count = MCPSERVE_KEPT_RESERVED_BYTES},
+    {.name = "hash", .scalar = EV_U8, .offset = offsetof(mcpserve_answer_kept, hash), .count = MCPSERVE_KEPT_HASH_BYTES},
+};
+
 const ev_entry mcpserve_pending_entry = {
     .name = "mcpserve.pending", .border = EV_EXTERNAL, .use = EV_CONSUMED, .fixed_bytes = sizeof(mcpserve_pending),
     .fields = mcpserve_pending_fields, .field_count = sizeof mcpserve_pending_fields / sizeof mcpserve_pending_fields[0],
@@ -48,7 +59,13 @@ const ev_entry mcpserve_resumed_entry = {
     .name = "mcpserve.resumed", .border = EV_EXTERNAL, .use = EV_CONSUMED, .fixed_bytes = sizeof(mcpserve_resumed),
     .fields = mcpserve_resumed_fields, .field_count = sizeof mcpserve_resumed_fields / sizeof mcpserve_resumed_fields[0]};
 
-static const ev_entry *const mcpserve_entries[] = {&mcpserve_pending_entry, &mcpserve_resumed_entry};
+const ev_entry mcpserve_answer_kept_entry = {
+    .name = "mcpserve.answer_kept", .border = EV_EXTERNAL, .use = EV_CONSUMED, .fixed_bytes = sizeof(mcpserve_answer_kept),
+    .fields = mcpserve_answer_kept_fields,
+    .field_count = sizeof mcpserve_answer_kept_fields / sizeof mcpserve_answer_kept_fields[0]};
+
+static const ev_entry *const mcpserve_entries[] = {&mcpserve_pending_entry, &mcpserve_resumed_entry,
+                                                   &mcpserve_answer_kept_entry};
 
 const ev_catalog mcpserve_library = {
     .name = "mcpserve",

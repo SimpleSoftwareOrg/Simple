@@ -154,6 +154,24 @@ static void t_blobs_set_on_an_open_host_do_nothing(ctest_t *test) {
     CHECK_EQ_U64(test, kit_outlet.seen[0].value, BLOB_ASK * 1000u);
 }
 
+static void t_a_driver_reads_a_blob_through_the_host(ctest_t *test) {
+    static const unsigned char other[sizeof hash] = {1};
+    uint32_t bytes = 1;
+    kit_reset();
+    window_calls = 0;
+    CHECK(test, evhost_blob(&kit_host, hash, &bytes) == NULL);
+    CHECK_EQ_U64(test, bytes, 0);
+    evhost_set_blobs(&kit_host, blob_window, &window_calls);
+    CHECK(test, evhost_blob(&kit_host, hash, &bytes) == blob);
+    CHECK_EQ_U64(test, bytes, sizeof blob);
+    CHECK(test, evhost_blob(&kit_host, other, &bytes) == NULL);
+    CHECK(test, evhost_blob(&kit_host, NULL, &bytes) == NULL);
+    CHECK(test, evhost_blob(NULL, hash, &bytes) == NULL);
+    CHECK(test, evhost_blob(&kit_host, hash, NULL) == NULL);
+    CHECK_EQ_U64(test, window_calls, 2);
+    evhost_set_blobs(&kit_host, NULL, NULL);
+}
+
 CTEST_SUITE("evhost_outlet",
             {"outlet_is_delivered_after_the_second_sync_with_again_false",
              t_outlet_is_delivered_after_the_second_sync_with_again_false},
@@ -164,4 +182,5 @@ CTEST_SUITE("evhost_outlet",
             {"outlet_effect_is_counted_once_and_never_again_in_one_process",
              t_outlet_effect_is_counted_once_and_never_again_in_one_process},
             {"blobs_set_before_open_reach_the_engine", t_blobs_set_before_open_reach_the_engine},
-            {"blobs_set_on_an_open_host_do_nothing", t_blobs_set_on_an_open_host_do_nothing})
+            {"blobs_set_on_an_open_host_do_nothing", t_blobs_set_on_an_open_host_do_nothing},
+            {"a_driver_reads_a_blob_through_the_host", t_a_driver_reads_a_blob_through_the_host})

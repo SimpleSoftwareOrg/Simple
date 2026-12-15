@@ -17,7 +17,7 @@ record layouts (section 3.1).
 | `src/socket_accept.c` | accepting, the wait for readiness (`plis_wait_some` over what the turn reads) |
 | `src/socket_read.c` | reading a request, the edge, the request push |
 | `src/socket_serve.c` | per-state service: deadlines, peer end, sending, drain |
-| `src/socket_send.c` | `http.send` parts, the `http.received` outlet, `rt.step_refused` and the 500 |
+| `src/socket_send.c` | `http.send` parts, `http.send_blob`, the `http.received` outlet, `rt.step_refused` and the 500 |
 | `src/socket_close.c` | pushes, the held input, `http.closed` notices, closing |
 
 ## Life of a connection
@@ -130,6 +130,21 @@ layout, of another start, or marked `again` is not counted.
 `http.refused` outlet of this start, ruling AX3) gets today's bare 500 (`httproute_write_bare(500)`), drained and closed as in step 7. A
 refusal with `cause` 0 (routed back), of another step, or after the reply began changes nothing.
 
+## A reply by blob (`http.send_blob`)
+
+When `send_blob_kind` is set (the app binds `http.send_blob` to the driver), a delivery of that kind is the whole
+reply for its `conn`, named by its SHA-256 instead of carried. It is taken only when the record is exactly 48 bytes,
+`reserved` is 0, `bytes` is 1 to 1,048,576, the conn is of this start and its slot has taken no part and sent nothing.
+The driver asks the host's blob window (`evhost_blob`, which the blobs driver answers only for content that hashes to
+the name) and copies the bytes into the send buffer in pieces of at most 65,504, making room as for parts; the reply
+is then complete (`last`). A missing blob, a blob of
+another length or no blob function never sends other bytes: the slot gets the bare 500 of a refused step and
+`sock.blobs_refused` counts it (saturating; read by tests). Its `http.closed` then says `SEND_FAILED`, not `SENT`,
+so the module that named the blob learns the answer did not go out (mcpserve then sends that answer inline again and
+re-stores it). A copy that fails after the head was
+written closes the connection with `SEND_FAILED`. A bad record, a record of another start, one after a part, or one
+marked `again` changes nothing.
+
 ## Deliveries marked "again"
 
 A delivery marked `again` (the redelivery after an open, D23) is dropped whatever its kind: its connection belonged
@@ -178,7 +193,7 @@ make it return at once. With nothing to watch the call sleeps the timeout (`wait
 
 ## Tests
 
-`socket_serve`, `socket_read`, `socket_push`, `socket_send`, `socket_again`, `socket_tls`, `socket_memory`,
+`socket_serve`, `socket_read`, `socket_push`, `socket_send`, `socket_blob` (a reply by blob: whole, 200 KB, missing, closed as send-failed after a refusal, another length, no blob function, bad records, after a part or `again`), `socket_again`, `socket_tls`, `socket_memory`,
 `socket_init`, `socket_spin`, `socket_hold`, `socket_wait`, `socket_keys` (P767, with the edge kit's tokens and key
 store) and `socket_cases` (today's outcomes pinned as data) run on `socket_kit`: a simulated
 `plis` network with scheduled chunks, ends, resets and send windows, a real `evhost` on `simfs` with one Front

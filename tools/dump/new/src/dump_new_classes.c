@@ -18,6 +18,7 @@ const dump_new_row dump_new_rows[] = {
     {"outcall.calls", DUMP_NEW_STARTING_EMPTY, NULL, NULL, NULL, NULL},
     {"outcall.blobs", DUMP_NEW_STARTING_EMPTY, NULL, NULL, NULL, NULL},
     {"mcpserve.calls", DUMP_NEW_STARTING_EMPTY, NULL, NULL, NULL, NULL},
+    {"mcpserve.kept", DUMP_NEW_STARTING_EMPTY, NULL, NULL, NULL, NULL},
     {"feedback.book", DUMP_NEW_COMPARED, "feedback.counts", NULL, NULL, NULL},
     {"venue.money", DUMP_NEW_DERIVED, "money.venue_counts", NULL, NULL, NULL},
     {"staff.contracts", DUMP_NEW_COMPARED, "contracts.counts", NULL, NULL, NULL},

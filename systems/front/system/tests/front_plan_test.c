@@ -95,7 +95,7 @@ static evplan_rc build_without(uint16_t first_kind, uint16_t second_kind) {
 
 static void t_mcpserve_slots_bind_the_present_systems(ctest_t *test) {
     const ev_instance *serve = &front_system.subsystems[0].instances[1];
-    CHECK_EQ_U64(test, serve->bind_count, FRONT_SERVE_BINDS);
+    CHECK_EQ_U64(test, serve->bind_count, FRONT_SERVE_BINDS + FRONT_BLOB_BINDS);
     CHECK_EQ_U64(test, rig_front()->subsystems[0].instances[1].bind_count, FRONT_LEGACY_SERVE_BINDS);
     CHECK(test, rig_front()->subsystems[0].instances[1].binds == serve->binds);
     const declare_state *declared = rig_front()->subsystems[0].instances[RIG_DECLARE_INSTANCE].initial;

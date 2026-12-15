@@ -12,11 +12,11 @@ merged catalogs `lib/mod/mcpserve/catalog`, `http`, `call`, `caller`, `clock` an
 |---|---|
 | module name | `mcpserve.serve`; descriptor `mcpserve_module` |
 | handles | `http.received`, `caller.known`, `caller.refused`, `clock.tick` (all through slots), a routed `rt.step_refused` |
-| emits | `http.send` (at most 5 per request, 1 per known or tick, 4 per refusal), `mcpserve.pending` 1, `caller.ask` 1, `mcpserve.resumed` (1, or 4 per refusal), one envelope `call.request_<n>` through the open slot of system `n` (1 to 12), at most one `clock.wake` |
-| folds | `http.received` (damage count), `http.send` with `last`, `http.closed`, `clock.tick`, `caller.ask`, `mcpserve.pending`, `mcpserve.resumed`, its own `call.request_1` to `_13`, its own `clock.wake`, `rt.step_refused`, `rt.started` into `mcpserve.calls` |
-| reads | `endpoints.table`, `caller.emails`, `mcpserve.calls`, `declare.table` (Front's own table, ruling BN2) |
-| slots | 0 received, 1 closed, 2 send, 3 tick, 4 ask, 5 known, 6 refused, 7 pending, 8 resumed, 9 to 21 `call.request_1` to `_13` (named, folded), 22 to 34 the envelope of system 1 to 13 (open; the subsystem binds each to its `call.request_<n>`; slot 34 is no longer emitted), 35 `clock.wake` |
-| state | `mcpserve_state`: one `mcpserve_calls` of 262,224 bytes (`mcpserve.h`): `wake_s` at 262,216 and `held_timeouts` at 262,220 follow the calls |
+| emits | `http.send` (at most 5 per request, 1 per known or tick, 4 per refusal), `mcpserve.pending` 1, `caller.ask` 1, `mcpserve.resumed` (1, or 4 per refusal), one envelope `call.request_<n>` through the open slot of system `n` (1 to 12), at most one `clock.wake`; for a kept answer (below) one `http.send_blob` instead of the parts, or after the parts (second sighting) up to 5 `io.blob_part` and one `io.blob_close`; then one `mcpserve.answer_kept` |
+| folds | `http.received` (damage count), `http.send` with `last`, `http.closed`, `clock.tick`, `caller.ask`, `mcpserve.pending`, `mcpserve.resumed`, its own `call.request_1` to `_13`, its own `clock.wake`, `rt.step_refused`, `rt.started` into `mcpserve.calls`; `mcpserve.answer_kept`, `io.blob_stored`, `http.closed` and `rt.started` into `mcpserve.kept` |
+| reads | `endpoints.table`, `caller.emails`, `mcpserve.calls`, `declare.table` (Front's own table, ruling BN2), `mcpserve.kept` |
+| slots | 0 received, 1 closed, 2 send, 3 tick, 4 ask, 5 known, 6 refused, 7 pending, 8 resumed, 9 to 21 `call.request_1` to `_13` (named, folded), 22 to 34 the envelope of system 1 to 13 (open; the subsystem binds each to its `call.request_<n>`; slot 34 is no longer emitted), 35 `clock.wake`, 36 `io.blob_part` and 37 `io.blob_close` (open; Front binds them), 38 `io.blob_stored` (named, folded), 39 `http.send_blob` (open; Front binds it), 40 `mcpserve.answer_kept` (named, folded) |
+| state | `mcpserve_state`, 263,128 bytes: one `mcpserve_calls` of 262,224 bytes (`mcpserve.h`): `wake_s` at 262,216 and `held_timeouts` at 262,220 follow the calls; then `mcpserve_kept` (904 bytes) at 262,224 |
 | scratch | `mcpserve_scratch`, 1,697,024 bytes: arena 1 MiB, text 32,768, body 262,144, arguments 65,536, answer 262,400 and the server view |
 
 The module is pure: no writable data, no I/O, no allocation, no recursion. Handlers see the state before their own
@@ -98,11 +98,43 @@ No scratch copy is needed: each handler knows which call its own records open, m
 `http.closed` with `HTTP_CLOSED_TIMEOUT` on a call still open counts `held_timeouts` (perf-ticks 5.4 (d)); it
 survives `rt.started`, so a check at the end of a run sees every held call.
 
+## Kept answers (`http.send_blob`)
+
+A direct answer (`MCPWRAP_ANSWERED`: `tools/list`, `initialize` and the like, never a tool call's result) of 16,384
+bytes (`MCPSERVE_KEPT_LEAST`) up to the answer room is named by its SHA-256 (`lib/fmt/sha256`; the blob driver's name
+for content), when the three open slots 36, 37 and 39 are bound (Front binds them; the demo and benches that do not
+keep send inline and note nothing). `mcpserve.kept` holds 16 rows, round robin: the first 8 bytes of the name as
+`stream`, the conn of its last blob send, the bytes, the name and a phase (`ONCE`, `STREAMING`, `STORED` or
+`FAILED`), plus a count of failures; a start clears it. Every such answer ends with one `mcpserve.answer_kept`
+(`conn`, `bytes`, `how`, the name), and only that record, `io.blob_stored` and `http.closed` change the rows.
+
+1. No row for the name (first sighting): the answer goes inline and is noted `seen`, which takes a row as `ONCE`.
+   Nothing goes to the blob driver, so an answer seen once (the body holds the JSON-RPC id) never reaches the disk.
+2. A `ONCE` row with the same bytes and name (second sighting): inline again, then the same bytes go to the blob
+   driver as `io.blob_part` records of at most `IO_BLOB_PART_MAX` (`stream` = the name's first 8 bytes, `starts` of
+   the call table) and one `io.blob_close`, noted `streamed` (row `STREAMING`). The driver's `io.blob_stored` with
+   source `PARTS` for a `STREAMING` row makes it `STORED` when the outcome is OK and the stored length and name are
+   the row's; otherwise `FAILED` and counted. A stored record of source `DRIVER`, or for a stream with no
+   `STREAMING` row, changes nothing.
+3. A `STORED` row with the same bytes and the same 32-byte name: the answer is one `http.send_blob` (48 bytes:
+   `conn`, `bytes`, the name) and nothing else, noted `by blob` (the row keeps its conn). The socket driver reads
+   the blob through the host; when it is missing or of another length it sends the bare 500 and closes with
+   `SEND_FAILED`. That `http.closed` for the row's conn puts the row back to `ONCE` (counted), so the next sighting
+   goes inline and stores the bytes again (the blob driver replaces a damaged copy). Other reasons change nothing.
+   `failed` counts these closes and failed stores together. A client that hangs up while its blob is being written
+   also closes with `SEND_FAILED`, so `failed` counts those hangups too, and that answer is stored once more (the
+   blob driver finds the same bytes already kept and writes nothing).
+4. A `STREAMING` or `FAILED` row: inline, and nothing is streamed (a failed store is not retried in this start).
+
+The module never reads a blob back: a step may only open blobs its input names, so the name is computed from the
+bytes it is about to send, and the blob driver serves only content that hashes to its name.
+
 ## Limits and choices
 
-- Twelve systems, not sixteen: the `http.received` handler declares 12 envelope rows besides `pending`, `ask`, `send`
-  and `clock.wake`, and a handler may declare at most 16 emits (`EV_MAX_EMITS`). It was 13 before the wake (ruling
-  CS1); the highest system number any application uses is 4.
+- Twelve systems, not sixteen: the `http.received` handler declares 12 envelope rows besides `pending`, `ask`, `send`,
+  `clock.wake` and the four rows of kept answers, and a handler may declare at most 20 emits (`EV_MAX_EMITS`): the
+  `http.received` handler is at that cap, so a new emit there needs a row freed or the cap raised. It was
+  13 before the wake (ruling CS1); the highest system number any application uses is 4.
 - Four calls at once: a tick or a refusal answers at most four (7.3), and each call holds its 65,464-byte tail.
 - A resumed call is sent as caller 1 or 2: `mcpserve.pending` carries no log-mode flag.
 - A reader on a server with no people list is sent with person 0; a signed-in person there gets the "no people
@@ -122,6 +154,7 @@ survives `rt.started`, so a check at the end of a run sees every held call.
 | `tests/mcpserve_refused_test.c` | refused steps leave every conversation open; routed refusals mark the call |
 | `tests/mcpserve_table_test.c` | closing, restarts, busy connections, tools of systems past the slots hidden (13, 16, 255), a family keeping only its served actions, no people list, broken tables |
 | `tests/mcpserve_parts_test.c` | the largest body in five parts, one byte more is a bare 500 |
+| `tests/mcpserve_keep_test.c` | the first sighting only noted, the second inline and streamed (parts, close, stream), one-off answers never streamed, a stored answer as one `http.send_blob` noted with its conn, a refused blob (`SEND_FAILED` close) answered inline and stored again, other closes or conns change nothing, a store of other bytes or another name never sent, a failed store inline and never streamed again, no stored record inline, a start forgets, small answers and unwired benches note nothing, a `DRIVER` or unknown record not kept, at most 16 rows |
 | `tests/mcpserve_stored_test.c` | stored records with extreme values (T1), saturating counters |
 | `tests/mcpserve_declaring_test.c` | ruling BN2: before complete a call and a list are not routed, parked, asked or stored; the same call is routed once complete |
 | `tests/mcpserve_pair_test.c` | `http.route` and `mcpserve.serve` in one subsystem: for every state the pair fuzz draws (3 Front tables, 5 endpoint tables, 5 paths, 5 verbs, known and unknown time, stored or not, 3 bodies: 4,500 records) exactly one of them answers, or the catalog refuses the record before either sees it (a verb out of range not stored); each state twice, through the kits and with both handlers called directly on one view |

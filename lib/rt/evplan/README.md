@@ -120,7 +120,7 @@ kind rows per system, W = 64 handler rows + 8 × 64 fold rows per instance, 65 k
 | instances and reads | S × N × 16 reads × N × 8 selectors × 48 bytes |
 | references | 2 × S × N × W × 65, plus S × K offsets |
 | link rules | S × K × R + R + S × 256 |
-| bound | per system at most K + 1 passes, each over K rows and their N × 64 × 16 emits; the cycle walk K steps |
+| bound | per system at most K + 1 passes, each over K rows and their N × 64 × 20 emits; the cycle walk K steps |
 | budget, inbox | S × K |
 | accessors | `evplan_selector_named`, `evplan_state`, `evplan_clear_states`: N × 8 selectors × 48 bytes |
 
