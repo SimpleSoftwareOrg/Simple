@@ -56,11 +56,12 @@ evlink_rc evlink_begin(evlink *links) {
     result = evlink_routes_dropped(links);
     if (result != EVLINK_OK) return result;
     end = rawfile_synced_end(links->args.file);
-    result = evlink_routes_place(links, end);
-    if (result != EVLINK_OK) return result;
+    evlink_routes_place(links, end);
     evlink_targets_place(links, end);
-    links->starts++;
-    return EVLINK_OK;
+    evlink_history_done(links);
+    result = evlink_history_start(links);
+    if (result == EVLINK_OK) links->starts++;
+    return result;
 }
 
 uint64_t evlink_starts(const evlink *links) {

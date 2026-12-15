@@ -70,6 +70,18 @@ static void t_a_known_kind_newly_routed_into_a_known_system_is_unsafe(ctest_t *t
     CHECK(test, g_report.line > 0);
 }
 
+static void t_a_backfill_flag_is_its_own_line_and_only_stale(ctest_t *test) {
+    ev_application *application = variant();
+    size_t bytes;
+    g_routes[0].backfill = !g_routes[0].backfill;
+    CHECK_EQ_U64(test, against_lock(application), CLUB_SHAPE_STALE);
+    g_routes[0].backfill = true;
+    bytes = club_shape_write(application, g_text, sizeof g_text);
+    CHECK(test, bytes > 0 && bytes < sizeof g_text);
+    g_text[bytes] = 0;
+    CHECK(test, strstr(g_text, "\nbackfill front front.mcp 9 call.request_1 venue venue.foreign 0 call.request_1\n") != NULL);
+}
+
 static void t_a_route_from_a_new_kind_is_only_stale(ctest_t *test) {
     const ev_route *first = &club_application.routes[0];
     uint16_t past = (uint16_t)(first->from_kind + EV_SCOPE_KINDS - 1u - first->from_kind % EV_SCOPE_KINDS);
@@ -164,6 +176,7 @@ CTEST_SUITE("club_shape", {"the_lock_is_current", t_the_lock_is_current},
             {"the_shape_is_written_the_same_twice", t_the_shape_is_written_the_same_twice},
             {"a_known_kind_newly_routed_into_a_known_system_is_unsafe",
              t_a_known_kind_newly_routed_into_a_known_system_is_unsafe},
+            {"a_backfill_flag_is_its_own_line_and_only_stale", t_a_backfill_flag_is_its_own_line_and_only_stale},
             {"a_route_from_a_new_kind_is_only_stale", t_a_route_from_a_new_kind_is_only_stale},
             {"a_route_into_a_new_system_is_only_stale", t_a_route_into_a_new_system_is_only_stale},
             {"a_renamed_system_is_refused", t_a_renamed_system_is_refused},

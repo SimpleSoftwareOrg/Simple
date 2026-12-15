@@ -202,7 +202,8 @@ static bool collect_visit(void *context, const rawfile_record *record) {
     if (collect->count >= collect->cap) return false;
     collect->records[collect->count] = (kit_record){record->type, record->system, record->head.kind,
                                                     refusal_origin_of(record), record->size, record->head.seq,
-                                                    record->offset, record->group, record->origin};
+                                                    record->offset, record->group, record->origin,
+                                                    record->head.time_us};
     collect->count++;
     return true;
 }

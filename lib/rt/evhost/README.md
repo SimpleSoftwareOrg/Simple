@@ -114,7 +114,7 @@ without a push or a port call.
    the walk.
 5. The group limit: the file's `group_max` above `group_bytes`, or a `step_bytes` above `group_max`:
    `EVHOST_GROUP`.
-6. `evlink_begin` (`EVHOST_LINKS` for an unfinished import, a bad backfill, or a removed route with an undelivered record: `report.links` is `EVLINK_DROPPED`, nothing is written and the host is not open).
+6. `evlink_begin` (`EVHOST_LINKS` for an unfinished import, a route table with no room for a history marker, or a removed route with an undelivered record: `report.links` is `EVLINK_DROPPED`, nothing is written and the host is not open).
 7. `free_bytes`, kept for the push mark and copied to `report.free_bytes` (`EVHOST_IO` on failure).
 8. The OPEN group: `evlink_body` into the spare window, one OPEN record, `rawfile_commit`. The host is open from
    here: pushes and accessors work; inside `deliver`, `evhost_run` is `EVHOST_ARG` and `evhost_close` does
@@ -284,7 +284,7 @@ before delivery), `evhost_push` works, `evhost_run` is `EVHOST_ARG` and `evhost_
 | `EVHOST_CORRUPT` | open, run | a bad record in the file, a file with no verifying COMMIT and more than 32,824 bytes after its header, a bad routed record, or a routed input the step engine cannot take |
 | `EVHOST_DAMAGED` | open, run, push | `RAWFILE_DAMAGED`; the `check_states` digest differs; an inbox entry is unreadable or its step cannot be written; an inbox whose `evinbox_sound` is false (below) |
 | `EVHOST_CATALOG`, `EVHOST_SYSTEMS` | open | the file's catalogs or systems are not this build's (a newer file's are read, below; a record in a system no OPEN listed is `SYSTEMS`) |
-| `EVHOST_LINKS` | open | IMPORT marks out of order, an unfinished import, a backfill into a listed target, a retired route the last OPEN listed while a record of it is undelivered (`report.links` `EVLINK_DROPPED`, the file unchanged), a route between a kind and a system this build knows that it lacks and does not declare retired (`report.links` `EVLINK_UNSAFE`, the file unchanged) |
+| `EVHOST_LINKS` | open | IMPORT marks out of order, an unfinished import, no room for a history marker (`evlink` README, Route history), a retired route the last OPEN listed while a record of it is undelivered (`report.links` `EVLINK_DROPPED`, the file unchanged), a route between a kind and a system this build knows that it lacks and does not declare retired (`report.links` `EVLINK_UNSAFE`, the file unchanged) |
 | `EVHOST_SEQUENCE` | open | a stored record out of sequence, of an unknown kind, or failing its layout |
 | `EVHOST_OUTLET` | open, run | `deliver` returned false |
 | `EVHOST_REFUSALS` | open, run | `refusal_limit` refusals since open |

@@ -60,6 +60,15 @@ static void put_route(core_buf_t *out, const char *head, const ev_application *a
     core_buf_put_char(out, '\n');
 }
 
+static void put_routes(core_buf_t *out, const ev_application *application) {
+    for (uint16_t index = 0; index < application->route_count; index++) {
+        put_route(out, "route", application, &application->routes[index]);
+    }
+    for (uint16_t index = 0; index < application->route_count; index++) {
+        if (application->routes[index].backfill) put_route(out, "backfill", application, &application->routes[index]);
+    }
+}
+
 size_t club_shape_write(const ev_application *application, char *out, size_t cap) {
     core_buf_t text;
     if (application == NULL || !core_buf_init(&text, out, cap)) return 0;
@@ -69,9 +78,7 @@ size_t club_shape_write(const ev_application *application, char *out, size_t cap
     for (uint16_t index = 0; index < application->system_count; index++) {
         put_system(&text, application->systems[index], index + 1u);
     }
-    for (uint16_t index = 0; index < application->route_count; index++) {
-        put_route(&text, "route", application, &application->routes[index]);
-    }
+    put_routes(&text, application);
     for (uint16_t index = 0; application->retired != NULL && index < application->retired_count; index++) {
         put_route(&text, "retired", application, &application->retired[index]);
     }

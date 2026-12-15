@@ -58,7 +58,7 @@ static bool newer_source(const evlink *links, const evlink_route *stored) {
 evlink_rc evlink_route_keep(evlink *links, const evlink_route *stored) {
     evlink_route *slot;
     if (evlink_route_match(links, stored) || evlink_retired(links, stored)) return EVLINK_OK;
-    if (!evlink_is_future(links, stored->into) && !newer_source(links, stored)) {
+    if (!evlink_is_marker(stored) && !evlink_is_future(links, stored->into) && !newer_source(links, stored)) {
         if (links->unsafe < UINT16_MAX) links->unsafe++;
         return EVLINK_OK;
     }
@@ -80,18 +80,13 @@ static bool known_target(const evlink *links, uint16_t target) {
     return target < EV_MAX_SYSTEMS && links->targets[target].known;
 }
 
-evlink_rc evlink_routes_place(evlink *links, uint64_t end) {
+void evlink_routes_place(evlink *links, uint64_t end) {
     uint16_t index;
-    for (index = 0; index < links->route_count; index++) {
-        const evlink_route *route = &links->routes[index];
-        if (!route->known && is_backfill(links, index) && known_target(links, route->into)) return EVLINK_BACKFILL;
-    }
     for (index = 0; index < links->route_count; index++) {
         evlink_route *route = &links->routes[index];
         if (route->known) continue;
-        route->since = is_backfill(links, index) ? evlink_floor(links) : end;
+        route->since = is_backfill(links, index) && !known_target(links, route->into) ? evlink_floor(links) : end;
     }
-    return EVLINK_OK;
 }
 
 static uint64_t backfill_start(const evlink *links, uint16_t target, uint64_t end) {
@@ -115,6 +110,11 @@ void evlink_targets_place(evlink *links, uint64_t end) {
     }
 }
 
+static bool takes(const evlink *links, const evlink_route *route, uint64_t offset) {
+    if (route->since <= offset) return offset >= evlink_history_gate(links, route->into);
+    return evlink_in_history(links, route, offset);
+}
+
 static bool refusal_for(const rawfile_record *record, uint16_t target) {
     if (record->head.kind != EV_KIND_STEP_REFUSED || record->payload == NULL) return false;
     if (record->head.len < EVLINK_REFUSAL_ORIGIN_AT + 2u) return false;
@@ -127,8 +127,8 @@ static bool route_for(const evlink *links, const rawfile_record *record, uint16_
     for (index = 0; index < links->route_count && index < EV_MAX_ROUTES; index++) {
         const evlink_route *route = &links->routes[index];
         if (route->carried || route->from != from || route->from_kind != record->head.kind) continue;
-        if (route->into != target) continue;
-        if (route->since > record->offset) continue;
+        if (route->into != target || evlink_is_marker(route)) continue;
+        if (!takes(links, route, record->offset)) continue;
         *kind = route->into_kind;
         return true;
     }
@@ -140,7 +140,7 @@ bool evlink_routed(const evlink *links, const rawfile_record *record, uint16_t t
     if (record->type != RAWFILE_EVENT || record->system == 0 || (uint32_t)record->system == (uint32_t)target + 1u) return false;
     if (refusal_for(record, target)) {
         *kind = EV_KIND_STEP_REFUSED;
-        return true;
+        return record->offset >= evlink_history_gate(links, target);
     }
     return route_for(links, record, target, kind);
 }

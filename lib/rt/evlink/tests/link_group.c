@@ -43,6 +43,11 @@ static void log_event(kit_host *host, const rawfile_event *event, uint64_t offse
     host->pending_events++;
 }
 
+static int64_t event_time(const kit_host *host, uint16_t system, uint64_t seq) {
+    if (host->timeless) return 0;
+    return host->clock_us != 0 ? host->clock_us : kit_event_time(system, seq);
+}
+
 static bool put_event(kit_host *host, uint16_t system, uint16_t kind, const unsigned char *payload) {
     rawfile_event event;
     uint64_t offset = rawfile_synced_end(&host->file) + host->used;
@@ -51,8 +56,9 @@ static bool put_event(kit_host *host, uint16_t system, uint16_t kind, const unsi
     event.head.len = kind == EV_KIND_STEP_REFUSED ? KIT_REFUSAL_BYTES : kit_event_len(host->next_seq[system]);
     event.head.kind = kind;
     event.head.seq = host->next_seq[system];
-    event.head.time_us = kit_event_time(system, event.head.seq);
+    event.head.time_us = event_time(host, system, event.head.seq);
     if (!put_record(host, &event, payload)) return false;
+    if (host->clock_us != 0) host->clock_us += 1000;
     log_event(host, &event, offset);
     host->next_seq[system]++;
     return true;

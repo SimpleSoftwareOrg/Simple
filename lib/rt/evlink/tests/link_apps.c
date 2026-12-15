@@ -109,6 +109,10 @@ static const ev_route mark_backfill_routes[] = {
     {ALPHA, ALPHA_NOTE, BETA, BETA_NOTE, &src_note_entry, false},
     {ALPHA, ALPHA_MARK, BETA, BETA_MARK, &src_mark_entry, true},
 };
+static const ev_route both_backfill_routes[] = {
+    {ALPHA, ALPHA_NOTE, BETA, BETA_NOTE, &src_note_entry, true},
+    {ALPHA, ALPHA_MARK, BETA, BETA_MARK, &src_mark_entry, true},
+};
 static const ev_route trio_routes[] = {
     {ALPHA, ALPHA_NOTE, BETA, BETA_NOTE, &src_note_entry, false},
     {ALPHA, ALPHA_NOTE, GAMMA, GAMMA_NOTE, &src_note_entry, false},
@@ -158,6 +162,9 @@ const ev_application pair_marked_application = {.name = "pair", .systems = pair_
                                                 .routes = marked_routes, .route_count = 2};
 const ev_application pair_mark_backfill_application = {.name = "pair", .systems = pair_systems, .system_count = 2,
                                                        .routes = mark_backfill_routes, .route_count = 2};
+const ev_application pair_both_backfill_application = {.name = "pair", .systems = pair_systems, .system_count = 2,
+                                                       .routes = both_backfill_routes, .route_count = 2};
+const ev_application pair_routeless_application = {.name = "pair", .systems = pair_systems, .system_count = 2};
 const ev_application pair_noted_application = {.name = "pair", .systems = noted_systems, .system_count = 2,
                                                .routes = pair_routes, .route_count = 1};
 const ev_application pair_grown_application = {.name = "pair", .systems = grown_systems, .system_count = 2,
