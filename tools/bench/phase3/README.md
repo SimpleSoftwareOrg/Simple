@@ -22,7 +22,7 @@ its rounds.
 
 ## Tests
 
-- C: `phase3_plan_test` (the pinned bounds and marks, eighteen tick bindings, a name for every kind),
+- C: `phase3_plan_test` (the pinned bounds and marks, nineteen tick bindings, a name for every kind),
   `phase3_replay_test` (on `tests/data/small.raw`, written by the new runner from `tests/data/small.case`, and
   `small-prev.raw`, below), `phase3_new_program_test`. `small.raw` replays only on the
   application that wrote it (ruling BF2): after any change of `apps/club/app` or a system's subsystems it is written
@@ -71,6 +71,9 @@ its rounds.
   With `recipes.sold` (F522) it was written again: 485,808 bytes, 2,124 records (2,123 folded), and the 260,000-byte
   prefix holds 581; `small-prev.raw` is now F521's file (479,768 bytes, 2,094 records), which this build folds
   `EVREPLAY_SAME` and refolds `EVHOST_OK`.
+  With invoice lines (F523) and Trade's `supply` subsystem (F524) it was written again: 513,448 bytes, 2,259 records
+  (2,258 folded), and the 260,000-byte prefix holds 590; `small-prev.raw` is now F522's file (485,808 bytes, 2,124
+  records), which this build folds `EVREPLAY_SAME` and refolds `EVHOST_OK`.
 
 ## Layout
 

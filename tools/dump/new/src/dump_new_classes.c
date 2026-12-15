@@ -51,6 +51,7 @@ const dump_new_row dump_new_rows[] = {
     {"icash.tills", DUMP_NEW_STARTING_EMPTY, NULL, NULL, NULL, NULL},
     {"icash.seen", DUMP_NEW_STARTING_EMPTY, NULL, NULL, NULL, NULL},
     {"icash.lines", DUMP_NEW_STARTING_EMPTY, NULL, NULL, NULL, NULL},
+    {"invoices.lines", DUMP_NEW_STARTING_EMPTY, NULL, NULL, NULL, NULL},
     {"d1.sync", DUMP_NEW_STARTING_EMPTY, NULL, NULL, NULL, NULL},
     {"d1.walk", DUMP_NEW_STARTING_EMPTY, NULL, NULL, NULL, NULL},
     {"d1.seen", DUMP_NEW_STARTING_EMPTY, NULL, NULL, NULL, NULL},
@@ -66,6 +67,7 @@ const dump_new_row dump_new_rows[] = {
     {"mix.sold", DUMP_NEW_NEW_ONLY, NULL, NULL, "trade", "//systems/trade/mix/mix_sold:mix_sold_book_test"},
     {"recipes.book", DUMP_NEW_NEW_ONLY, NULL, NULL, "trade", "//systems/trade/recipes/recipes_keep:recipes_keep_test"},
     {"recipes.sold", DUMP_NEW_NEW_ONLY, NULL, NULL, "trade", "//systems/trade/recipes/recipes_sold:recipes_sold_test"},
+    {"supply.book", DUMP_NEW_NEW_ONLY, NULL, NULL, "trade", "//systems/trade/supply/supply_keep:supply_keep_test"},
     {"knowhow.tally", DUMP_NEW_NEW_ONLY, NULL, NULL, "house", "//systems/house/knowhow/knowhow_tally:knowhow_tally_test"},
 };
 
