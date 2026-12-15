@@ -5,7 +5,7 @@ The system declaration of `house`, system 6 of the club application (feature pla
 | Part | Content |
 |---|---|
 | shared | `house.roles` (the people book every subsystem reads, F533) |
-| subsystems | `knowhow` (slot 1, `house.knowhow`): `knowhow.tally`, `knowhow.keep`, `knowhow.status`, `knowhow.ask` (F533), `declare.rows` (initial table `knowhow_rows`, own address 6/1), `call.unwrap_6` |
+| subsystems | `knowhow` (slot 1, `house.knowhow`): `knowhow.tally`, `knowhow.keep`, `knowhow.status`, `knowhow.ask` (F533), `declare.rows` (initial table `knowhow_rows`, own address 6/1), `call.unwrap_6`, `knowhow.store` (F530 part 2: writes the texts of unconfirmed versions again after a start) |
 | | `cases` (slot 2, `house.cases`, F536): `cases.keep`, `cases.ask`, `declare.rows` (initial table `cases_rows`, own address 6/2), `call.unwrap_6` |
 | foreign catalog | `house.foreign` (scope 15): the 17 kinds routed in |
 | inputs | `knowhow`'s `clock.tick` and `io.blob_stored`, `cases`' `clock.tick` |

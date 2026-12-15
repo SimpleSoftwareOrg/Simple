@@ -12,6 +12,7 @@
 #include "systems/house/knowhow/knowhow_ask/knowhow_ask.h"
 #include "systems/house/knowhow/knowhow_keep/knowhow_keep.h"
 #include "systems/house/knowhow/knowhow_status/knowhow_status.h"
+#include "systems/house/knowhow/knowhow_store/knowhow_store.h"
 #include "systems/house/knowhow/knowhow_tally/knowhow_tally.h"
 #include "systems/house/shared/house_roles/house_roles.h"
 #include "systems/house/system/house_system.h"
@@ -21,15 +22,15 @@ static house_bench bench;
 static evwire_report report;
 static ev_route kept[HOUSE_BENCH_ROUTES];
 
-static void t_house_declares_knowhow_with_its_six_instances_and_the_roles(ctest_t *test) {
+static void t_house_declares_knowhow_with_its_seven_instances_and_the_roles(ctest_t *test) {
     static const ev_module *const modules[HOUSE_KNOWHOW_INSTANCES] = {&knowhow_tally_module, &knowhow_keep_module,
                                                                        &knowhow_status_module, &knowhow_ask_module,
-                                                                       &declare_module, &call_6_module};
+                                                                       &declare_module, &call_6_module, &knowhow_store_module};
     CHECK_EQ_STR(test, house_system.name, "house");
     CHECK_EQ_U64(test, house_system.subsystem_count, 2);
     CHECK_EQ_STR(test, house_system.subsystems[0].name, "knowhow");
     CHECK(test, house_system.subsystems[0].catalog == &knowhow_catalog);
-    CHECK_EQ_U64(test, house_system.subsystems[0].instance_count, 6);
+    CHECK_EQ_U64(test, house_system.subsystems[0].instance_count, 7);
     CHECK_EQ_U64(test, house_system.shared_count, 1);
     CHECK(test, house_system.shared[0].module == &house_roles_module);
     for (uint16_t index = 0; index < HOUSE_KNOWHOW_INSTANCES; index++) {
@@ -125,8 +126,8 @@ static void t_the_routes_are_seventeen_in_and_four_out(ctest_t *test) {
 }
 
 CTEST_SUITE("house_system",
-            {"house_declares_knowhow_with_its_six_instances_and_the_roles",
-             t_house_declares_knowhow_with_its_six_instances_and_the_roles},
+            {"house_declares_knowhow_with_its_seven_instances_and_the_roles",
+             t_house_declares_knowhow_with_its_seven_instances_and_the_roles},
             {"house_declares_cases_in_slot_two_with_four_instances", t_house_declares_cases_in_slot_two_with_four_instances},
             {"house_takes_tick_and_stored_blob_and_sends_wake_and_blob_writes", t_house_takes_tick_and_stored_blob_and_sends_wake_and_blob_writes},
             {"house_budgets_are_pinned", t_house_budgets_are_pinned},

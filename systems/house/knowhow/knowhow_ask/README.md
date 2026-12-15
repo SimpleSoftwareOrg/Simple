@@ -43,8 +43,9 @@ Bounds (T1): 16 links an article (the 17th is refused); 2 roles and 32 positions
 control characters (the body allows new line and tab); arguments are refused by name, the first failure wins.
 
 The blob of each version is stored by the host; `io.blob_stored` with outcome OK from the same start and within 60 s of the
-version becomes `knowhow.body_stored`. A version whose blob never came stays "not stored": its current text is still shown
-from the pool, an earlier one cannot be shown or restored.
+version becomes `knowhow.body_stored`. A version whose blob was not confirmed is "not stored" until the next start, which
+writes it again (`knowhow_store`): until then its current text is shown from the pool, an earlier one cannot be shown or
+restored.
 
 Files: `knowhow_ask.h`, `src/knowhow_ask_glue.c` (handlers, reads, emits), `src/knowhow_ask_on.c` (the envelope, the
 dispatch and the one-line notes), `_rights.c`, `_args.c`, `_draft.c`, `_write.c` (create, update), `_get.c`, `_restore.c`
