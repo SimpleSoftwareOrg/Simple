@@ -47,7 +47,7 @@ static void t_every_tool_is_declared_once_and_run_by_one_action(ctest_t *test) {
     CHECK_EQ_U64(test, money_table.tool_count + pos_table.tool_count + bank_table.tool_count + invoices_table.tool_count +
                            books_table.tool_count, 59);
     CHECK_EQ_U64(test, sync_table.tool_count, 2);
-    CHECK_EQ_U64(test, mix_table.tool_count, 6);
+    CHECK_EQ_U64(test, mix_table.tool_count, 9);
     CHECK_EQ_U64(test, recipes_table.tool_count, 7);
     CHECK_EQ_U64(test, supply_table.tool_count, 9);
     CHECK_EQ_U64(test, front_table.tool_count, 2);

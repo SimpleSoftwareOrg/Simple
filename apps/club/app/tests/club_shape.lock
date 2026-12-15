@@ -29,7 +29,7 @@ catalog front 2 front.notify 8
 catalog front 15 front.foreign 4
 system 5 trade
 catalog trade 0 rt 2
-catalog trade 1 trade.mix 8
+catalog trade 1 trade.mix 9
 catalog trade 2 trade.recipes 9
 catalog trade 3 trade.supply 8
 catalog trade 15 trade.foreign 22
@@ -484,6 +484,9 @@ declare front 4 1 action 127 knowhow list
 declare front 4 1 action 128 knowhow search
 declare front 4 1 action 129 knowhow history
 declare front 4 1 action 130 knowhow restore
+declare front 4 1 action 131 sales attendance
+declare front 4 1 action 132 sales nights
+declare front 4 1 action 133 sales set_entries
 declare front 4 1 server 0 simple-club
 declare front 4 1 endpoint 0 /mcp
 declare trade 5 1 tool 0 get_sales_status
@@ -492,6 +495,9 @@ declare trade 5 1 tool 2 list_sales_products
 declare trade 5 1 tool 3 list_sales_categories
 declare trade 5 1 tool 4 list_sales_hours
 declare trade 5 1 tool 5 backfill_sales_lines
+declare trade 5 1 tool 6 list_sales_attendance
+declare trade 5 1 tool 7 list_sales_nights
+declare trade 5 1 tool 8 set_sales_entries
 declare trade 5 2 tool 0 list_recipes
 declare trade 5 2 tool 1 get_recipe
 declare trade 5 2 tool 2 set_recipe

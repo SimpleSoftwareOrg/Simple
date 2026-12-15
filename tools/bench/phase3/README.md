@@ -88,6 +88,11 @@ its rounds.
   `clock.wake`); 14 more `endpoints.verdict`, so every system receives 14 more copies; and seq-only shifts (Outside's 11
   records and the verdict copies). Venue's, Money's and Trade's own records are byte-identical. `small-prev.raw` is now
   F525's file (526,736 bytes, 2,323 records), which this build folds `EVREPLAY_SAME` and refolds `EVHOST_OK`.
+  With the attendance tools (F516, after F533) it was written again: 555,600 bytes, 2,477 records (2,476 folded), and the
+  prefix holds 604. Front declares three more rows, Trade three more, and every system receives 6 more
+  `endpoints.verdict` copies; no other count moves and no kind is new (`mix.entries_set` is only emitted on a call).
+  `small-prev.raw` is now F533's file (546,800 bytes, 2,432 records), which this build folds `EVREPLAY_SAME` and refolds
+  `EVHOST_OK`.
 
 ## Layout
 
