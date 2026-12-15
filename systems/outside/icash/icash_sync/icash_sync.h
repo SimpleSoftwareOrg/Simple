@@ -9,6 +9,8 @@
 #include "lib/rt/evdecl/evdecl.h"
 #include "systems/outside/icash/catalog/icash_catalog.h"
 #include "systems/outside/icash/icash_absent/icash_absent.h"
+#include "systems/outside/icash/icash_running/icash_running.h"
+#include "systems/outside/icash/icash_wait/icash_wait.h"
 #include "systems/outside/shared/outside_money/outside_money.h"
 #include "systems/outside/shared/outside_venue/outside_venue.h"
 
@@ -28,8 +30,6 @@ enum {
     ICASH_SYNC_OVERLAP_S = 1800,
     ICASH_SYNC_COMPLETE_LAG_S = 120,
     ICASH_SYNC_ACTIVE_S = 1800,
-    ICASH_SYNC_EVENT_LEAD_S = 3600,
-    ICASH_SYNC_EVENT_TAIL_S = 3600,
     ICASH_SYNC_RETRY_BASE_S = 60,
     ICASH_SYNC_RETRY_CAP_S = 900,
     ICASH_SYNC_LIMITED_BASE_S = 10,
@@ -46,8 +46,6 @@ enum {
     ICASH_SYNC_RELOGINS_MAX = 3,
     ICASH_SYNC_HEAD_ATTEMPTS_MAX = 3,
     ICASH_SYNC_RETRY_AFTER_MAX_S = 3600,
-    ICASH_SYNC_STREAK_MAX = 8,
-    ICASH_SYNC_EVENTS_SCAN = 16,
     ICASH_SYNC_OPEN_SCAN = 64,
     ICASH_SYNC_REASON_BYTES = ICASH_REASON_BYTES,
     ICASH_SYNC_SCRATCH_BYTES = 5120

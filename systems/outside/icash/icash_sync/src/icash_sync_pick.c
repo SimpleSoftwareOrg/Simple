@@ -2,8 +2,6 @@
 
 #include "systems/outside/icash/icash_sync/src/icash_sync_part.h"
 
-enum { CALENDAR_PUBLISHED = 1, CALENDAR_COMPLETED = 2 };
-
 static bool may_start(const icash_sync_sync *sync, const icash_sync_clock *clock) {
     if (clock->now_utc <= 0 || sync->operation != ICASH_SYNC_OPERATION_NONE) return false;
     if (!icash_sync_count_over(sync, ICASH_SYNC_COUNT_RETRY, clock->step_s)) return false;
@@ -25,40 +23,10 @@ static bool page_waits_for_details(const icash_sync_sync *sync, const icash_sync
     return sync->queue_len > room && icash_sync_detail_due(sync, clock);
 }
 
-static bool event_started(const calendar_event_set *core, int64_t now_utc) {
-    if (core->start_utc < INT64_MIN + ICASH_SYNC_EVENT_LEAD_S) return true;
-    return now_utc >= core->start_utc - ICASH_SYNC_EVENT_LEAD_S;
-}
-
-static bool event_not_over(const calendar_event_set *core, int64_t now_utc) {
-    if (core->end_utc > INT64_MAX - ICASH_SYNC_EVENT_TAIL_S) return true;
-    return now_utc < core->end_utc + ICASH_SYNC_EVENT_TAIL_S;
-}
-
-static bool event_open(const calendar_event_set *core, int64_t now_utc) {
-    if (core->brand == 0) return false;
-    if (core->status != CALENDAR_PUBLISHED && core->status != CALENDAR_COMPLETED) return false;
-    return event_started(core, now_utc) && event_not_over(core, now_utc);
-}
-
-static bool calendar_open(const outside_venue_venue *venue, int64_t now_utc) {
-    const outside_venue_event *found[ICASH_SYNC_EVENTS_SCAN];
-    outside_venue_span span;
-    size_t count;
-    if (now_utc == INT64_MAX) return false;
-    span.from_utc = now_utc;
-    span.to_utc = now_utc + 1;
-    count = outside_venue_events_between(venue, &span, found, ICASH_SYNC_EVENTS_SCAN);
-    for (size_t index = 0; index < count; index++) {
-        if (event_open(&found[index]->core, now_utc)) return true;
-    }
-    return false;
-}
-
 bool icash_sync_running(const icash_sync_sync *sync, const outside_venue_venue *venue, int64_t now_utc) {
     if (sync == NULL || now_utc <= 0) return false;
     if (sync->newest_utc > 0 && now_utc - sync->newest_utc < ICASH_SYNC_ACTIVE_S) return true;
-    return venue != NULL && calendar_open(venue, now_utc);
+    return icash_running_open(venue, now_utc);
 }
 
 static uint8_t sort_flags(const icash_sync_sync *sync, bool unsorted) {

@@ -210,10 +210,10 @@ static bool running_at(int64_t now_s) {
 static void t_a_published_event_runs_from_an_hour_before_to_an_hour_after(ctest_t *test) {
     int64_t start = BENCH_EVENING, end = BENCH_EVENING + 6 * 3600;
     CHECK(test, bench_reset() && icash_sync_bench_cal_event(1, start, end, BENCH_CAL_PUBLISHED));
-    CHECK(test, !running_at(start - ICASH_SYNC_EVENT_LEAD_S - 1));
-    CHECK(test, running_at(start - ICASH_SYNC_EVENT_LEAD_S));
-    CHECK(test, running_at(end + ICASH_SYNC_EVENT_TAIL_S - 1));
-    CHECK(test, !running_at(end + ICASH_SYNC_EVENT_TAIL_S));
+    CHECK(test, !running_at(start - ICASH_RUNNING_LEAD_S - 1));
+    CHECK(test, running_at(start - ICASH_RUNNING_LEAD_S));
+    CHECK(test, running_at(end + ICASH_RUNNING_TAIL_S - 1));
+    CHECK(test, !running_at(end + ICASH_RUNNING_TAIL_S));
 }
 
 static void t_a_completed_event_runs_and_a_cancelled_one_does_not(ctest_t *test) {

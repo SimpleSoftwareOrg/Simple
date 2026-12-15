@@ -100,10 +100,10 @@ static void t_doubling_on_a_stored_streak_past_the_limit_is_refused(ctest_t *tes
     image.head_attempts = UINT8_MAX;
     CHECK(test, bench_preset(&image) && bench_finish(&done, OUTCALL_OUTCOME_TIMEOUT));
     CHECK_EQ_U64(test, state()->left_s[ICASH_SYNC_COUNT_RETRY], ICASH_SYNC_RETRY_CAP_S);
-    CHECK_EQ_U64(test, state()->fail_streak, ICASH_SYNC_STREAK_MAX);
+    CHECK_EQ_U64(test, state()->fail_streak, ICASH_WAIT_STREAK_MAX);
     CHECK(test, start(ICASH_OP_OPEN, 0) && icash_sync_bench_limited(0));
     CHECK_EQ_U64(test, state()->left_s[ICASH_SYNC_COUNT_RETRY], ICASH_SYNC_RETRY_CAP_S);
-    CHECK_EQ_U64(test, state()->limited_streak, ICASH_SYNC_STREAK_MAX);
+    CHECK_EQ_U64(test, state()->limited_streak, ICASH_WAIT_STREAK_MAX);
     done.answer = ICASH_ANSWER_SESSION_LOST;
     CHECK(test, start(ICASH_OP_OPEN, 0) && bench_finish(&done, OUTCALL_OUTCOME_REFUSED));
     CHECK_EQ_U64(test, state()->relogins, 0);

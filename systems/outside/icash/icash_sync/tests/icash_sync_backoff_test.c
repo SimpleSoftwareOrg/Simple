@@ -45,7 +45,7 @@ static void t_failures_back_off_from_one_minute_doubling_to_fifteen(ctest_t *tes
         all = all && retry_left() == waits[index] && state()->last_failure_utc == now;
     }
     CHECK(test, all);
-    CHECK_EQ_U64(test, state()->fail_streak, ICASH_SYNC_STREAK_MAX);
+    CHECK_EQ_U64(test, state()->fail_streak, ICASH_WAIT_STREAK_MAX);
     CHECK_EQ_U64(test, state()->last_outcome, OUTCALL_OUTCOME_UNREACHABLE);
     CHECK_EQ_U64(test, state()->retry_set, 1);
 }

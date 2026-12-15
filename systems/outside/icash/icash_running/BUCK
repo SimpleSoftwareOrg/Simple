@@ -1,0 +1,15 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "icash_running",
+    srcs = glob(["src/*.c"]),
+    headers = ["icash_running.h"],
+    exported_deps = ["//systems/outside/shared/outside_venue:outside_venue"],
+    visibility = ["//systems/outside/icash/..."],
+)
+
+c_test(
+    name = "icash_running_test",
+    srcs = ["tests/icash_running_test.c"],
+    deps = [":icash_running"],
+)
