@@ -36,7 +36,6 @@ static core_str_t answer_of(uint16_t operation, const listing *list) {
         const char *ident = fx_quoted(fx_numbered_id(prefix, list->numbers[index]));
         if (operation == D1_OP_EVENTS) rows[index] = fx_event_row(ident);
         if (operation == D1_OP_SERIES) rows[index] = fx_series_row(ident, "\"Серия\"");
-        if (operation == D1_OP_RESV_ALL) rows[index] = fx_resv_row(ident);
         if (list->numbers[index] == list->changed) rows[index].value[FX_COL_NAME] = "\"Друго име\"";
     }
     return fx_answer(rows, list->count);
@@ -73,9 +72,8 @@ static uint8_t pull_page(core_str_t answer, d1_arg_page *arg) {
 }
 
 static bool venue_fact(uint16_t kind, uint32_t number) {
-    static unsigned char fact[sizeof(reservations_core)];
-    uint32_t bytes = kind == OUTSIDE_FOREIGN_RESERVATIONS_SET ? sizeof(reservations_core)
-                     : kind == OUTSIDE_FOREIGN_CALENDAR_SERIES_SET ? sizeof(calendar_put_series)
+    static unsigned char fact[sizeof(calendar_event_set)];
+    uint32_t bytes = kind == OUTSIDE_FOREIGN_CALENDAR_SERIES_SET ? sizeof(calendar_put_series)
                      : kind == OUTSIDE_FOREIGN_CALENDAR_EVENT_SET ? sizeof(calendar_event_set)
                                                                   : sizeof(calendar_drop_event);
     memset(fact, 0, sizeof fact);
@@ -84,8 +82,7 @@ static bool venue_fact(uint16_t kind, uint32_t number) {
 }
 
 static uint16_t held_kind(uint16_t operation) {
-    if (operation == D1_OP_SERIES) return OUTSIDE_FOREIGN_CALENDAR_SERIES_SET;
-    return operation == D1_OP_RESV_ALL ? OUTSIDE_FOREIGN_RESERVATIONS_SET : OUTSIDE_FOREIGN_CALENDAR_EVENT_SET;
+    return operation == D1_OP_SERIES ? OUTSIDE_FOREIGN_CALENDAR_SERIES_SET : OUTSIDE_FOREIGN_CALENDAR_EVENT_SET;
 }
 
 static bool venue_holds(uint16_t operation, uint32_t first, uint32_t last) {
@@ -122,8 +119,7 @@ static bool venue_takes_event(uint32_t nth) {
 }
 
 static bool venue_takes(void) {
-    bool taken = venue_takes_kind(OUTSIDE_FOREIGN_CALENDAR_PUT_SERIES, OUTSIDE_FOREIGN_CALENDAR_SERIES_SET) &&
-                 venue_takes_kind(OUTSIDE_FOREIGN_RESERVATIONS_PUT, OUTSIDE_FOREIGN_RESERVATIONS_SET);
+    bool taken = venue_takes_kind(OUTSIDE_FOREIGN_CALENDAR_PUT_SERIES, OUTSIDE_FOREIGN_CALENDAR_SERIES_SET);
     for (uint32_t nth = 0; nth < bench_count(OUTSIDE_FOREIGN_CALENDAR_PUT_EVENT); nth++) taken = taken && venue_takes_event(nth);
     return taken;
 }
@@ -131,8 +127,8 @@ static bool venue_takes(void) {
 static bool settled(uint16_t operation, const listing *list) {
     bool opened = d1_parse_bench_open() && pull(operation, list) == OUTCALL_OUTCOME_OK && venue_takes();
     d1_parse_bench_later(HOUR_S / 6);
-    return opened && bench_count(OUTSIDE_FOREIGN_CALENDAR_PUT_EVENT) + bench_count(OUTSIDE_FOREIGN_CALENDAR_PUT_SERIES) +
-                         bench_count(OUTSIDE_FOREIGN_RESERVATIONS_PUT) == list->count;
+    return opened && bench_count(OUTSIDE_FOREIGN_CALENDAR_PUT_EVENT) + bench_count(OUTSIDE_FOREIGN_CALENDAR_PUT_SERIES) ==
+                         list->count;
 }
 
 static uint32_t event_puts(void) {
@@ -342,17 +338,6 @@ static void t_series_skip_unchanged_rows_too(ctest_t *test) {
     CHECK_EQ_U64(test, bench_count(OUTSIDE_FOREIGN_CALENDAR_DROP_SERIES_GAP), 1);
 }
 
-static void t_a_refused_reservation_text_is_put_again_at_the_next_listing(ctest_t *test) {
-    listing list = run_of(1, 4);
-    CHECK(test, settled(D1_OP_RESV_ALL, &list));
-    CHECK_EQ_U64(test, pull(D1_OP_RESV_ALL, &list), OUTCALL_OUTCOME_OK);
-    CHECK_EQ_U64(test, bench_count(OUTSIDE_FOREIGN_RESERVATIONS_PUT), 4);
-    d1_parse_bench_later(HOUR_S);
-    CHECK_EQ_U64(test, pull(D1_OP_RESV_ALL, &list), OUTCALL_OUTCOME_OK);
-    CHECK_EQ_U64(test, bench_count(OUTSIDE_FOREIGN_RESERVATIONS_PUT), 4);
-    CHECK_EQ_U64(test, d1_parse_bench_seen()->count, 0);
-}
-
 static void t_a_new_event_venue_refused_is_put_again_an_hour_later(ctest_t *test) {
     listing list = run_of(1, 4);
     CHECK(test, d1_parse_bench_open());
@@ -454,8 +439,6 @@ CTEST_SUITE("d1_parse_seen",
             {"a_requested_sync_puts_every_row", t_a_requested_sync_puts_every_row},
             {"a_build_with_other_readers_puts_every_row_once", t_a_build_with_other_readers_puts_every_row_once},
             {"series_skip_unchanged_rows_too", t_series_skip_unchanged_rows_too},
-            {"a_refused_reservation_text_is_put_again_at_the_next_listing",
-             t_a_refused_reservation_text_is_put_again_at_the_next_listing},
             {"a_new_event_venue_refused_is_put_again_an_hour_later",
              t_a_new_event_venue_refused_is_put_again_an_hour_later},
             {"a_wide_venue_gap_after_a_pull_again_is_put_until_venue_drops_it",

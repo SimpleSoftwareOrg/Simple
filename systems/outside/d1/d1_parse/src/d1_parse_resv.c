@@ -43,18 +43,29 @@ static void core_of(const d1_parse_row *row, reservations_core *core) {
     memcpy(core->lang, row->lang, sizeof core->lang);
 }
 
-static bool issue_resv(d1_parse_walker *walker) {
-    const d1_parse_row *row = &walker->row;
-    reservations_core core;
-    reservations_cancelled cancelled;
-    uint32_t used;
-    core_of(row, &core);
-    used = pack_texts(walker, &core);
-    if (!d1_parse_issue(walker, D1_PARSE_PUT_RESV, &core, (core_str_t){(const char *)walker->packed, used})) return false;
-    if (row->status != RESERVATIONS_STATUS_CANCELLED || !row->cancelled_set) return true;
-    memcpy(cancelled.reservation, row->ident, D1_ID_BYTES);
-    cancelled.cancelled_utc = row->cancelled_ms / MS_PER_S;
+static int64_t cancelled_at(const d1_parse_row *row) {
+    return row->status == RESERVATIONS_STATUS_CANCELLED && row->cancelled_set ? row->cancelled_ms / MS_PER_S : 0;
+}
+
+static bool put_resv(d1_parse_walker *walker, const d1_seen_resv *put) {
+    core_str_t texts = {(const char *)walker->packed, put->texts.len};
+    reservations_cancelled cancelled = {.cancelled_utc = put->cancelled_utc};
+    if (!d1_parse_issue(walker, D1_PARSE_PUT_RESV, put->core, texts)) return false;
+    if (cancelled.cancelled_utc == 0) return true;
+    memcpy(cancelled.reservation, walker->row.ident, D1_ID_BYTES);
     return d1_parse_issue(walker, D1_PARSE_PUT_CANCELLED, &cancelled, (core_str_t){NULL, 0});
+}
+
+static bool issue_resv(d1_parse_walker *walker) {
+    reservations_core core;
+    d1_seen_resv put = {.core = &core, .cancelled_utc = cancelled_at(&walker->row)};
+    bool issued;
+    core_of(&walker->row, &core);
+    put.texts = (ev_bytes){.bytes = walker->packed, .len = pack_texts(walker, &core)};
+    walker->slice.quiet = walker->operation == D1_OP_RESV_ALL && d1_seen_booking_same(&walker->slice.seen, &put);
+    issued = put_resv(walker, &put);
+    walker->slice.quiet = false;
+    return issued;
 }
 
 static bool paging_key(d1_parse_walker *walker) {
