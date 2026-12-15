@@ -1,6 +1,5 @@
 #!/usr/bin/env bash
-# .github/ci/needs-check.sh: checks that a push to main skips test and fuzz legs (and the checks in `checks`, which still saves main's
-# debt tools) only when plan's tested.sh said so, and that `ci green` then forgives exactly those skips (needs.sh), against fixed cases
+# .github/ci/needs-check.sh: checks that a push to main skips test and fuzz legs (and the checks in `checks`) only when plan's tested.sh said so, and that `ci green` then forgives exactly those skips (needs.sh), against fixed cases
 # and the workflow file. Needs bash, jq and python3 (yaml).
 set -euo pipefail
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -35,16 +34,14 @@ if "fuzz-plan" not in jobs["fuzz"].get("needs", []) or "always()" in str(jobs["f
     bad.append("fuzz must need fuzz-plan and must not run always()")
 checks = jobs["checks"]
 if "plan" not in ([checks["needs"]] if isinstance(checks.get("needs"), str) else checks.get("needs", [])) or "if" in checks:
-    bad.append("checks must need plan and always run (it saves main's debt tools)")
+    bad.append("checks must need plan and always run (ci green never forgives it)")
 if checks.get("env", {}).get("TESTED") != "${{ needs.plan.outputs.tested }}":
     bad.append("checks must take TESTED from plan")
 for st in checks["steps"]:
     name, cond = st.get("name", ""), str(st.get("if", ""))
     gated = "env.TESTED != 'true'" in cond
-    if any(k in name for k in ("Runner labels", "Runner budget", "needs-check.sh", "wave5-check.sh")) and not gated:
+    if any(k in name for k in ("Runner labels", "Runner budget", "needs-check.sh", "shape.sh", "tool-tests.sh", "wave5-check.sh", "Does the gate-debt")) and not gated:
         bad.append(f"checks step '{name}' must run only if env.TESTED != 'true'")
-    if "Save the gate-debt tools" in name and "TESTED" in cond:
-        bad.append("checks must save the debt tools on every push, tested or not")
 plan = jobs["plan"]
 if plan.get("outputs", {}).get("tested") != "${{ steps.tested.outputs.tested }}":
     bad.append("plan must output tested from its step tested")

@@ -92,11 +92,13 @@ static void put_void(const icash_sync_sync *sync, const money_sales_receipt *kep
 }
 
 static void settle_gone(const icash_sync_sync *sync, const outside_money_money *money, outcall_done *done, ev_out *out) {
-    const money_sales_receipt *kept = outside_money_receipt(money, sync->arg.item_id);
-    if (kept == NULL) return;
-    if (kept->status == MONEY_RECEIPT_OPEN) put_void(sync, kept, out);
-    if (kept->status != MONEY_RECEIPT_VOID || icash_absent_count(&sync->absent, sync->arg.item_id) < ICASH_ABSENT_ANSWERS) return;
-    done->done_arg[offsetof(icash_done, status)] = MONEY_RECEIPT_VOID;
+    uint32_t receipt = sync->arg.item_id;
+    const money_sales_receipt *kept = outside_money_receipt(money, receipt);
+    bool open = kept != NULL && kept->status == MONEY_RECEIPT_OPEN;
+    bool voided = kept != NULL && kept->status == MONEY_RECEIPT_VOID;
+    bool counted = icash_absent_count(&sync->absent, receipt) >= ICASH_ABSENT_ANSWERS;
+    if (open && !icash_absent_spent(&sync->absent, receipt)) put_void(sync, kept, out);
+    else if (open || (voided && counted)) done->done_arg[offsetof(icash_done, status)] = kept->status;
 }
 
 static bool answers_the_open_call(const icash_sync_sync *sync, const outcall_done *done) {

@@ -1,9 +1,7 @@
 # CI of Simple on GitHub-hosted runners (docs/ci.md). Plain Buck2, the pinned client, runs every action on the runner itself, inside
-# Simple's pinned worker image; no farm, no secret. `ci green` is the one check to require. Build cache: each build job runs bazel-remote
-# on the runner (.github/ci/cache.sh) over a directory restored with actions/cache from the newest entry of main; only the `cache` job
-# (pushes to main, the nightly, manual runs) saves one, so a pull request can read the cache but never write it. Repository variable
-# CI_CACHE=off, or an open issue labelled ci:cache-divergence, turns reading it off. The nightly (02:37 UTC, off the hour because GitHub drops top-of-hour schedules under load) builds every shard twice, through
-# the cache and without it, and opens that issue when a test's status differs (nightly-compare); it also saves a cache from nothing.
+# Simple's pinned worker image; no farm, no secret. `ci green` is the one check to require. No build cache and no Actions cache: every job
+# builds what it needs from nothing, so every run builds and tests the whole tree. The nightly (02:37 UTC, off the hour because GitHub
+# drops top-of-hour schedules under load) runs everything on main, with clubd's two builds, and refreshes the timings the shards are cut by.
 name: ci
 on:
   pull_request:
@@ -17,11 +15,7 @@ on:
   workflow_dispatch:
     inputs:
       nightly:
-        description: Run as the nightly (every shard with and without the cache, compared; a cache saved from nothing)
-        type: boolean
-        default: false
-      inject:
-        description: With nightly, the self-test of the comparison (one warm verdict flipped, so it must report a divergence)
+        description: Run as the nightly (its timings become those the shards are cut by)
         type: boolean
         default: false
 permissions:
@@ -30,10 +24,8 @@ concurrency:
   group: ci-${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number) || github.run_id }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 env:
-  FUZZ_SHARDS: 8
+  FUZZ_SHARDS: 5
   FUZZ_RUNS: 20000
-  CI_CACHE: ${{ vars.CI_CACHE == 'off' && 'off' || 'on' }}
-  NIGHTLY: ${{ (github.event_name == 'schedule' || inputs.nightly) && 'true' || 'false' }}
 defaults:
   run:
     shell: bash --noprofile --norc -euo pipefail {0}
@@ -73,10 +65,8 @@ jobs:
     permissions:
       contents: read
       actions: read
-      issues: read
     outputs:
       matrix: ${{ steps.plan.outputs.matrix }}
-      cache: ${{ steps.cache.outputs.cache }}
       tested: ${{ steps.tested.outputs.tested }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -101,29 +91,16 @@ jobs:
         run: .github/ci/timings-fetch.sh "$RUNNER_TEMP/timings.tsv"
       - name: Gate and pinned Buck2
         run: .github/ci/setup.sh
-      - name: Read the cache or not (CI_CACHE, an open issue labelled ci:cache-divergence)
-        id: cache
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          cache="$CI_CACHE"
-          open="$(gh issue list -R "$GITHUB_REPOSITORY" --label ci:cache-divergence --state open --json number --jq 'map(.number) | join(" ")' 2> /dev/null || true)"
-          if [ -n "$open" ]; then cache=off; echo "the nightly found a divergence (issue $open): no job reads the cache until it is closed"; fi
-          echo "cache: $cache"
-          echo "cache=$cache" >> "$GITHUB_OUTPUT"
-      - name: Shards per mode (2 release and 5 san for a pull request, 3 and 7 for a merge group, that reads the cache; else 16, or 32 for a wide change; repository variable CI_SHARDS overrides)
+      - name: Shards per mode (3 release and 7 san in the merge queue and on a push, else 3 and 5; repository variable CI_SHARDS overrides)
         id: width
         env:
           EVENT: ${{ github.event_name }}
-          BEFORE: ${{ github.event.before }}
           FIXED: ${{ vars.CI_SHARDS }}
-          CACHE: ${{ steps.cache.outputs.cache }}
         run: |
-          if [[ "$FIXED" =~ ^[1-9][0-9]*$ ]]; then shards=$(( FIXED < 32 ? FIXED : 32 )); echo "shards: $shards (CI_SHARDS $FIXED, at most 32)"
-          elif [ "$NIGHTLY" = true ]; then shards=32; echo "shards: 32 (nightly)"
-          elif [ "$CACHE" = on ] && { [ "$EVENT" = pull_request ] || [ "$EVENT" = merge_group ]; }; then if [ "$EVENT" = pull_request ]; then shards=2,5; else shards=3,7; fi
-            echo "shards: $shards release,san ($EVENT reads the cache: one leg per test slot of a lane or of the queue's 10; a warm san leg does about 2.8 times a release leg's work)"
-          else shards="$(.github/ci/width.sh "$(.github/ci/base.sh "$EVENT" "$BEFORE")")"; fi
+          shards=3,5
+          case "$EVENT" in merge_group | push) shards=3,7 ;; esac
+          if [[ "$FIXED" =~ ^[1-9][0-9]?(,[1-9][0-9]?)?$ ]]; then shards="$FIXED"; fi
+          echo "shards: $shards (release,san)"
           echo "shards=$shards" >> "$GITHUB_OUTPUT"
       - name: Plan
         id: plan
@@ -133,18 +110,15 @@ jobs:
         run: |
           matrix="$(.github/ci/plan.sh "$SHARDS" "$RUNNER_TEMP/timings.tsv")"
           # A merge queue or push leg's slot is its index mod 10 (the test job's concurrency group); a pull request run takes one of
-          # 2 lanes of 7 slots, its run id mod 2 (matrix.lane) and its index mod 7 (matrix.slot), so two pull requests at once mostly
-          # hold separate slots (owner 2026-12-15 evening: back to 60 Linux runners). plan.sh lists release, then san, so every run's san legs would
-          # take the same slots of a lane while the release slots idle. Odd pull requests (the number of the pull request,
-          # or of the merge queue entry pr-<N>; else the run number) list san first.
+          # 2 lanes of 8 slots, its run id mod 2 (matrix.lane) and its index mod 8 (matrix.slot), so two pull requests at once mostly
+          # hold separate slots. plan.sh lists release, then san; odd pull requests (the number of the pull request, or of the merge
+          # queue entry pr-<N>; else the run number) list san first, so two runs in one lane do not wait for each other's long legs.
           number="$PR"
           [[ "$GITHUB_REF" =~ ^refs/heads/gh-readonly-queue/[^/]+/pr-([0-9]+)- ]] && number="${BASH_REMATCH[1]}"
           [[ "$number" =~ ^[0-9]+$ ]] || number="$GITHUB_RUN_NUMBER"
           [ $((number % 2)) = 0 ] || matrix="$(jq -c '{include: (.include | reverse)}' <<< "$matrix")"
-          # The pull request lane of every leg, the run id mod 2, and its slot in the lane, its index mod 7 (the test job's group).
-          matrix="$(jq -c --argjson lane "$((GITHUB_RUN_ID % 2))" '{include: [.include | to_entries[] | .value + {lane: $lane, slot: (.key % 7)}]}' <<< "$matrix")"
-          # The nightly builds every shard twice: through the cache (as a pull request does) and with no cache at all.
-          [ "$NIGHTLY" != true ] || matrix="$(jq -c '{include: (.include + [.include[] | . + {cold: true}])}' <<< "$matrix")"
+          # The pull request lane of every leg, the run id mod 2, and its slot in the lane, its index mod 8 (the test job's group).
+          matrix="$(jq -c --argjson lane "$((GITHUB_RUN_ID % 2))" '{include: [.include | to_entries[] | .value + {lane: $lane, slot: (.key % 8)}]}' <<< "$matrix")"
           echo "matrix=$matrix" >> "$GITHUB_OUTPUT"
 
   test:
@@ -155,15 +129,13 @@ jobs:
       contents: read
       actions: read
     concurrency:
-      group: rb-${{ (github.event_name == 'merge_group' || github.event_name == 'push') && 'prod' || 'pr' }}-test-${{ (github.event_name == 'merge_group' || github.event_name == 'push') && (endsWith(format('{0}', strategy.job-index), '1') && '1' || endsWith(format('{0}', strategy.job-index), '2') && '2' || endsWith(format('{0}', strategy.job-index), '3') && '3' || endsWith(format('{0}', strategy.job-index), '4') && '4' || endsWith(format('{0}', strategy.job-index), '5') && '5' || endsWith(format('{0}', strategy.job-index), '6') && '6' || endsWith(format('{0}', strategy.job-index), '7') && '7' || endsWith(format('{0}', strategy.job-index), '8') && '8' || endsWith(format('{0}', strategy.job-index), '9') && '9' || '0') || format('{0}-{1}', matrix.lane == 1 && '1' || '0', matrix.slot == 1 && '1' || matrix.slot == 2 && '2' || matrix.slot == 3 && '3' || matrix.slot == 4 && '4' || matrix.slot == 5 && '5' || matrix.slot == 6 && '6' || '0') }}
+      group: rb-${{ (github.event_name == 'merge_group' || github.event_name == 'push') && 'prod' || 'pr' }}-test-${{ (github.event_name == 'merge_group' || github.event_name == 'push') && (endsWith(format('{0}', strategy.job-index), '1') && '1' || endsWith(format('{0}', strategy.job-index), '2') && '2' || endsWith(format('{0}', strategy.job-index), '3') && '3' || endsWith(format('{0}', strategy.job-index), '4') && '4' || endsWith(format('{0}', strategy.job-index), '5') && '5' || endsWith(format('{0}', strategy.job-index), '6') && '6' || endsWith(format('{0}', strategy.job-index), '7') && '7' || endsWith(format('{0}', strategy.job-index), '8') && '8' || endsWith(format('{0}', strategy.job-index), '9') && '9' || '0') || format('{0}-{1}', matrix.lane == 1 && '1' || '0', matrix.slot == 1 && '1' || matrix.slot == 2 && '2' || matrix.slot == 3 && '3' || matrix.slot == 4 && '4' || matrix.slot == 5 && '5' || matrix.slot == 6 && '6' || matrix.slot == 7 && '7' || '0') }}
       queue: max
     timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
-    name: test ${{ matrix.mode }} ${{ matrix.shard }}${{ matrix.cold && ' cold' || '' }}
-    env:
-      CI_CACHE: ${{ matrix.cold && 'off' || needs.plan.outputs.cache }}
+    name: test ${{ matrix.mode }} ${{ matrix.shard }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -178,28 +150,6 @@ jobs:
           .github/ci/setup.sh
           .github/ci/image.sh
           echo "set up in $((SECONDS - start)) s"
-          echo "SET_UP=$(date +%s)" >> "$GITHUB_ENV"
-      - name: Build cache (newest of main, read only)
-        id: restore
-        if: env.CI_CACHE == 'on'
-        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ${{ runner.temp }}/bcache
-          key: bcache-v1-${{ matrix.mode }}-${{ github.sha }}
-          restore-keys: bcache-v1-${{ matrix.mode }}-
-      - name: Wait for the build cache when the first read found none (a cache job between deleting and saving; .github/ci/cache-wait.sh)
-        id: wait
-        if: env.CI_CACHE == 'on' && steps.restore.outputs.cache-matched-key == ''
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: .github/ci/cache-wait.sh "${{ matrix.mode }}" >> "$GITHUB_OUTPUT"
-      - name: Build cache, second read
-        if: steps.wait.outputs.found == 'true'
-        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ${{ runner.temp }}/bcache
-          key: bcache-v1-${{ matrix.mode }}-${{ github.sha }}
-          restore-keys: bcache-v1-${{ matrix.mode }}-
       - name: Build and test ${{ matrix.mode }} shard ${{ matrix.shard }} (estimated ${{ matrix.seconds }} s)
         env:
           MODE: ${{ matrix.mode }}
@@ -207,22 +157,18 @@ jobs:
           PACKAGES: ${{ matrix.packages }}
         run: |
           start=$SECONDS
-          restore=$(($(date +%s) - SET_UP))
           out="$RUNNER_TEMP/out/$MODE"
           mkdir -p "$RUNNER_TEMP/out"
-          [ "$CI_CACHE" != on ] || .github/ci/cache.sh start "$MODE"
           code=0
           # shellcheck disable=SC2086 # PACKAGES is a list of target patterns
           .github/ci/in-image.sh .github/ci/test.sh "$MODE" "$out" $PACKAGES 2> "$out.err" || code=$?
           echo "build exit $code in $((SECONDS - start)) s"
-          grep -E 'Commands:|Cache hits:' "$out.err" || true
-          cat "$out.phases" "$out.retries" 2> /dev/null || true
+          grep -E 'Commands:' "$out.err" || true
+          cat "$out.phases" 2> /dev/null || true
           if [ "$code" != 0 ]; then grep -E -A 12 'Action failed|BUILD FAILED|^Error|Command failed' "$out.err" | head -n 200 || true; fi
           echo "build $code $((SECONDS - start))" > "$out.build"
-          [ "$CI_CACHE" != on ] || .github/ci/cache.sh log
-          hits="$(grep -E 'Cache hits:' "$out.err" | sed -E 's/.*Cache hits: //' | tr '\n' ' ')"
-          echo "::notice title=metrics::mode=$MODE shard=$SHARD cache=$CI_CACHE restore=${restore}s build=$((SECONDS - start))s hits=[${hits% }] $(tr '\n' ' ' < "$out.phases" 2> /dev/null)"
-          .github/ci/results.sh "$out.listing" .github/ci/quarantine.txt "$out.report" "$out.verdicts" && [ "$code" = 0 ]
+          echo "::notice title=metrics::mode=$MODE shard=$SHARD build=$((SECONDS - start))s $(tr '\n' ' ' < "$out.phases" 2> /dev/null)"
+          .github/ci/results.sh "$out.listing" .github/ci/quarantine.txt "$out.report" && [ "$code" = 0 ]
       - name: Report and timings
         if: always()
         env:
@@ -235,14 +181,13 @@ jobs:
           [ -f "$out.report" ] && cp "$out.report" "$dir/$MODE-$SHARD.report"
           [ -f "$out.build" ] && cp "$out.build" "$dir/$MODE-$SHARD.build"
           [ -f "$out.phases" ] && cp "$out.phases" "$dir/$MODE-$SHARD.phases"
-          [ "$NIGHTLY" != true ] || [ ! -f "$out.verdicts" ] || cp "$out.verdicts" "$dir/$MODE-$SHARD.verdicts"
           [ -s "$out.actions" ] && .github/ci/timings.sh "$MODE" "$out.actions" > "$dir/$MODE-$SHARD.timings"
           group="/sys/fs/cgroup$(sed -n 's/^0:://p' /proc/self/cgroup)"
           echo "disk: $(df -h / | sed 1d), peak memory $(( $(cat "$group/memory.peak" 2> /dev/null || echo 0) / 1048576 )) MiB"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
-          name: ${{ matrix.cold && 'cold-' || '' }}report-${{ matrix.mode }}-${{ matrix.shard }}
+          name: report-${{ matrix.mode }}-${{ matrix.shard }}
           path: ${{ runner.temp }}/report
           retention-days: 30
           if-no-files-found: ignore
@@ -266,7 +211,7 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()
         with:
-          name: ${{ matrix.cold && 'cold-' || '' }}failed-${{ matrix.mode }}-${{ matrix.shard }}
+          name: failed-${{ matrix.mode }}-${{ matrix.shard }}
           path: ${{ runner.temp }}/failed
           retention-days: 14
           if-no-files-found: ignore
@@ -274,12 +219,16 @@ jobs:
   checks:
     needs: plan
     runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      actions: read
+      pull-requests: read
     concurrency:
       group: rb-${{ (github.event_name == 'merge_group' || github.event_name == 'push') && 'prod' || 'pr' }}-checks
       queue: max
     timeout-minutes: 30
     env:
-      # On a push the merge queue tested (plan's tested.sh) the checks ran in its merge group; only main's debt-tools save runs here.
+      # On a push the merge queue tested (plan's tested.sh) the checks ran in its merge group.
       TESTED: ${{ needs.plan.outputs.tested }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -309,10 +258,28 @@ jobs:
           base="$(.github/ci/base.sh "$EVENT" "$BEFORE")"
           echo "BASE=$base" >> "$GITHUB_ENV"
           echo "checking $(git rev-parse HEAD) against $base"
+      - name: The club's shape lock against the base's, and its cases (.github/ci/shape.sh; the label oneway:ok lets an intended change through)
+        if: env.TESTED != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT: ${{ github.event_name }}
+          PR: ${{ github.event.pull_request.number }}
+          REF: ${{ github.ref }}
+          SHA: ${{ github.sha }}
+        run: |
+          start=$SECONDS
+          .github/ci/shape-test.sh
+          .github/ci/shape.sh "$BASE"
+          echo "shape lock in $((SECONDS - start)) s"
       - name: Gate
+        if: env.TESTED != 'true'
         run: .github/ci/setup.sh
+      - name: The tests of the repository's own checkers, when a checker or its tests changed (.github/ci/tool-tests.sh)
+        if: env.TESTED != 'true'
+        run: .github/ci/tool-tests.sh "$BASE"
       - name: Does the gate-debt ratchet judge this change (a file of lib, apps or systems changed)
         id: debt
+        if: env.TESTED != 'true'
         run: |
           if git diff --quiet "$BASE" HEAD -- lib apps systems; then
             echo "no file of lib, apps or systems changed: tools/debtcheck.sh has nothing to judge"
@@ -320,25 +287,12 @@ jobs:
           else
             echo "needed=true" >> "$GITHUB_OUTPUT"
           fi
-      - name: Gate-debt tools (saved by main, read only)
-        id: tools
-        if: steps.debt.outputs.needed == 'true'
-        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ${{ runner.temp }}/debt
-          key: debt-tools-v1-${{ hashFiles('.github/ci/debt-tools.sh', 'gate/toolchains/BUCK', 'gate/third_party/mbedtls/BUCK') }}
       - name: Tools of the gate-debt ratchet
         if: steps.debt.outputs.needed == 'true'
         run: |
           start=$SECONDS
           .github/ci/debt-tools.sh
           echo "debt tools in $((SECONDS - start)) s"
-      - name: Save the gate-debt tools (push to main only)
-        if: steps.debt.outputs.needed == 'true' && steps.tools.outputs.cache-hit != 'true' && github.event_name == 'push'
-        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ${{ runner.temp }}/debt
-          key: debt-tools-v1-${{ hashFiles('.github/ci/debt-tools.sh', 'gate/toolchains/BUCK', 'gate/third_party/mbedtls/BUCK') }}
       - name: tools/wave5-check.sh (locks, growth, borders, limits, gate debt, tagged typedefs)
         if: env.TESTED != 'true'
         run: DEBTCHECK_BASE="$BASE" tools/wave5-check.sh "$BASE"
@@ -363,8 +317,6 @@ jobs:
         run: .github/ci/guard.sh
       - name: Gate and pinned Buck2
         run: .github/ci/setup.sh
-      - name: Every test's cached twin is the test (twins.sh)
-        run: .github/ci/twins.sh
       - name: Every c_fuzz target, in contiguous shards
         id: plan
         run: |
@@ -372,9 +324,9 @@ jobs:
           "$BUCK2" kill > /dev/null 2>&1 || true
           total="$(wc -l < "$RUNNER_TEMP/fuzz.txt")"
           [ "$total" -gt 0 ] || { echo "no c_fuzz target found" >&2; exit 1; }
-          matrix="$(jq -R -s -c --argjson count "$FUZZ_SHARDS" '
+          matrix="$(jq -R -s -c --argjson count "$FUZZ_SHARDS" --argjson lane "$((GITHUB_RUN_ID % 2))" '
             [split("\n")[] | select(. != "")] as $all | ($all | length) as $n | (($n + $count - 1) / $count | floor) as $size
-            | {include: [range(0; $n; $size) as $at | {shard: ($at / $size + 1), targets: ($all[$at:$at + $size] | join(" "))}]}' \
+            | {include: [range(0; $n; $size) as $at | {shard: ($at / $size + 1), lane: $lane, slot: ($at / $size % 5), targets: ($all[$at:$at + $size] | join(" "))}]}' \
             "$RUNNER_TEMP/fuzz.txt")"
           echo "matrix=$matrix" >> "$GITHUB_OUTPUT"
           echo "fuzz: $total targets in $(jq '.include | length' <<< "$matrix") shards"
@@ -386,15 +338,13 @@ jobs:
       contents: read
       actions: read
     concurrency:
-      group: rb-${{ (github.event_name == 'merge_group' || github.event_name == 'push') && 'prod' || 'pr' }}-fuzz-${{ (github.event_name == 'merge_group' || github.event_name == 'push') && (endsWith(format('{0}', strategy.job-index), '1') && '1' || endsWith(format('{0}', strategy.job-index), '2') && '2' || endsWith(format('{0}', strategy.job-index), '3') && '3' || endsWith(format('{0}', strategy.job-index), '4') && '4' || endsWith(format('{0}', strategy.job-index), '5') && '5' || endsWith(format('{0}', strategy.job-index), '6') && '6' || endsWith(format('{0}', strategy.job-index), '7') && '7' || endsWith(format('{0}', strategy.job-index), '8') && '8' || endsWith(format('{0}', strategy.job-index), '9') && '9' || '0') || ((endsWith(format('{0}', strategy.job-index), '1') || endsWith(format('{0}', strategy.job-index), '3') || endsWith(format('{0}', strategy.job-index), '5') || endsWith(format('{0}', strategy.job-index), '7') || endsWith(format('{0}', strategy.job-index), '9')) && '1' || '0') }}
+      group: rb-${{ (github.event_name == 'merge_group' || github.event_name == 'push') && 'prod-fuzz' || matrix.lane == 1 && 'pr-fuzz-1' || 'pr-fuzz-0' }}-${{ matrix.slot == 1 && '1' || matrix.slot == 2 && '2' || matrix.slot == 3 && '3' || matrix.slot == 4 && '4' || '0' }}
       queue: max
     timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix: ${{ fromJSON(needs.fuzz-plan.outputs.matrix) }}
     name: fuzz ${{ matrix.shard }}
-    env:
-      CI_CACHE: ${{ (github.event_name == 'schedule' || inputs.nightly) && 'off' || needs.plan.outputs.cache }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -407,45 +357,19 @@ jobs:
         run: |
           .github/ci/setup.sh
           .github/ci/image.sh
-          echo "SET_UP=$(date +%s)" >> "$GITHUB_ENV"
-      - name: Build cache (newest of main, read only; the nightly runs every smoke)
-        id: restore
-        if: env.CI_CACHE == 'on'
-        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ${{ runner.temp }}/bcache
-          key: bcache-v1-fuzz-${{ github.sha }}
-          restore-keys: bcache-v1-fuzz-
-      - name: Wait for the build cache when the first read found none (a cache job between deleting and saving; .github/ci/cache-wait.sh)
-        id: wait
-        if: env.CI_CACHE == 'on' && steps.restore.outputs.cache-matched-key == ''
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: .github/ci/cache-wait.sh "fuzz" >> "$GITHUB_OUTPUT"
-      - name: Build cache, second read
-        if: steps.wait.outputs.found == 'true'
-        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ${{ runner.temp }}/bcache
-          key: bcache-v1-fuzz-${{ github.sha }}
-          restore-keys: bcache-v1-fuzz-
       - name: Fuzz smoke, shard ${{ matrix.shard }}
         env:
           TARGETS: ${{ matrix.targets }}
         run: |
           start=$SECONDS
-          restore=$(($(date +%s) - SET_UP))
           mkdir -p "$RUNNER_TEMP/fuzz"
-          [ "$CI_CACHE" != on ] || .github/ci/cache.sh start fuzz
           code=0
           # shellcheck disable=SC2086 # TARGETS is a list of targets
           .github/ci/in-image.sh .github/ci/fuzz.sh "$RUNNER_TEMP/fuzz/out" $TARGETS 2> "$RUNNER_TEMP/fuzz/build.err" || code=$?
-          grep -E 'Commands:|Cache hits:' "$RUNNER_TEMP/fuzz/build.err" || true
-          [ "$CI_CACHE" != on ] || .github/ci/cache.sh log
+          grep -E 'Commands:' "$RUNNER_TEMP/fuzz/build.err" || true
           if [ "$code" != 0 ]; then grep -E -A 12 'Action failed|BUILD FAILED|^Error|Command failed' "$RUNNER_TEMP/fuzz/build.err" | head -n 100 || true; fi
           echo "fuzz shard in $((SECONDS - start)) s, exit $code"
-          hits="$(grep -E 'Cache hits:' "$RUNNER_TEMP/fuzz/build.err" | sed -E 's/.*Cache hits: //' | tr '\n' ' ')"
-          echo "::notice title=metrics::mode=fuzz shard=${{ matrix.shard }} cache=$CI_CACHE restore=${restore}s build=$((SECONDS - start))s hits=[${hits% }]"
+          echo "::notice title=metrics::mode=fuzz shard=${{ matrix.shard }} build=$((SECONDS - start))s"
           exit "$code"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()
@@ -482,31 +406,9 @@ jobs:
         run: |
           .github/ci/setup.sh
           .github/ci/image.sh
-      - name: Build cache (newest of main, read only)
-        id: restore
-        if: env.CI_CACHE == 'on'
-        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ${{ runner.temp }}/bcache
-          key: bcache-v1-release-${{ github.sha }}
-          restore-keys: bcache-v1-release-
-      - name: Wait for the build cache when the first read found none (a cache job between deleting and saving; .github/ci/cache-wait.sh)
-        id: wait
-        if: env.CI_CACHE == 'on' && steps.restore.outputs.cache-matched-key == ''
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: .github/ci/cache-wait.sh "release" >> "$GITHUB_OUTPUT"
-      - name: Build cache, second read
-        if: steps.wait.outputs.found == 'true'
-        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ${{ runner.temp }}/bcache
-          key: bcache-v1-release-${{ github.sha }}
-          restore-keys: bcache-v1-release-
-      - name: Build clubd (release), through the build cache
+      - name: Build clubd (release)
         id: build
         run: |
-          [ "$CI_CACHE" != on ] || .github/ci/cache.sh start release
           .github/ci/in-image.sh .github/ci/release.sh "$RUNNER_TEMP/clubd"
           echo "sha256=$(cut -c1-64 "$RUNNER_TEMP/clubd/clubd.sha256")" >> "$GITHUB_OUTPUT"
       - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
@@ -537,8 +439,6 @@ jobs:
       group: rb-${{ (github.event_name == 'merge_group' || github.event_name == 'push') && 'prod' || 'pr' }}-release-twin
       queue: max
     timeout-minutes: 30
-    env:
-      CI_CACHE: 'off'
     outputs:
       sha256: ${{ steps.build.outputs.sha256 }}
     steps:
@@ -553,7 +453,7 @@ jobs:
         run: |
           .github/ci/setup.sh
           .github/ci/image.sh
-      - name: Build clubd (release) a second time, on another runner, with no cache
+      - name: Build clubd (release) a second time, on another runner
         id: build
         run: |
           .github/ci/in-image.sh .github/ci/release.sh "$RUNNER_TEMP/clubd"
@@ -581,117 +481,8 @@ jobs:
           FIRST: ${{ needs.release.outputs.sha256 }}
           SECOND: ${{ needs.release-twin.outputs.sha256 }}
         run: |
-          echo "clubd sha256: $FIRST (attested build, through the cache), $SECOND (twin build, no cache)" | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "clubd sha256: $FIRST (attested build), $SECOND (twin build)" | tee -a "$GITHUB_STEP_SUMMARY"
           [ -n "$FIRST" ] && [ "$FIRST" = "$SECOND" ]
-
-  cache:
-    if: (github.event_name == 'push' || github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && vars.CI_CACHE != 'off'
-    runs-on: ubuntu-24.04
-    timeout-minutes: 120
-    permissions:
-      contents: read
-      actions: write
-    strategy:
-      fail-fast: false
-      matrix:
-        mode: [release, san, fuzz]
-    concurrency:
-      group: rb-prod-cache-${{ matrix.mode }}
-      cancel-in-progress: false
-    name: cache ${{ matrix.mode }}
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - name: Standard free runner
-        env:
-          PRIVATE: ${{ github.event.repository.private }}
-        run: .github/ci/guard.sh
-      - name: Gate, pinned Buck2, pinned worker image
-        run: |
-          .github/ci/setup.sh
-          .github/ci/image.sh
-      - name: Build cache (newest of this branch or main; the nightly starts from nothing)
-        if: env.NIGHTLY != 'true'
-        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ${{ runner.temp }}/bcache
-          key: bcache-v1-${{ matrix.mode }}-${{ github.sha }}
-          restore-keys: bcache-v1-${{ matrix.mode }}-
-      - name: Build and test the whole tree (${{ matrix.mode }}) through the cache
-        id: build
-        env:
-          MODE: ${{ matrix.mode }}
-        run: |
-          start=$SECONDS
-          out="$RUNNER_TEMP/out/$MODE"
-          mkdir -p "$RUNNER_TEMP/out"
-          if [ "$MODE" = fuzz ]; then
-            mapfile -t packages < <("$BUCK2" uquery 'kind(fuzz_run, simple//...)' 2> /dev/null | sort)
-            "$BUCK2" kill > /dev/null 2>&1 || true
-          else
-            mapfile -t packages < <(git ls-files '*BUCK' | grep -v '^gate/' | sed -n 's#^\(.*\)/BUCK$#simple//\1:#p' | sort -u)
-          fi
-          .github/ci/cache.sh start "$MODE"
-          code=0 tests=0
-          if [ "$MODE" = fuzz ]; then
-            .github/ci/in-image.sh .github/ci/fuzz.sh "$out" "${packages[@]}" 2> "$out.err" > "$out.results" || code=$?
-          else
-            .github/ci/in-image.sh .github/ci/test.sh "$MODE" "$out" "${packages[@]}" 2> "$out.err" || code=$?
-          fi
-          grep -E 'Commands:|Cache hits:' "$out.err" || true
-          cat "$out.phases" "$out.retries" 2> /dev/null || true
-          .github/ci/cache.sh stop
-          if [ "$code" != 0 ]; then grep -E -A 12 'Action failed|BUILD FAILED|^Error|Command failed' "$out.err" | head -n 100 || true; fi
-          [ "$MODE" = fuzz ] || .github/ci/results.sh "$out.listing" .github/ci/quarantine.txt "$out.report" > "$out.results" 2>&1 || tests=$?
-          tail -n 5 "$out.results"
-          echo "whole tree, ${#packages[@]} targets or packages, $MODE: build exit $code, results exit $tests, in $((SECONDS - start)) s"
-          hits="$(grep -E 'Cache hits:' "$out.err" | sed -E 's/.*Cache hits: //' | tr '\n' ' ')"
-          echo "::notice title=metrics::mode=$MODE job=cache build=$((SECONDS - start))s hits=[${hits% }] $(du -sh "$RUNNER_TEMP/bcache" | cut -f1) $(tr '\n' ' ' < "$out.phases" 2> /dev/null)"
-          echo "red=$([ "$code" = 0 ] && [ "$tests" = 0 ] && echo false || echo true)" >> "$GITHUB_OUTPUT"
-      - name: Room to save (the repository's Actions cache stays at most 9.5 GB; .github/ci/cache-room.sh)
-        id: room
-        env:
-          GH_TOKEN: ${{ github.token }}
-          MODE: ${{ matrix.mode }}
-          REF: ${{ github.ref }}
-        run: .github/ci/cache-room.sh "$MODE" "$REF" "$RUNNER_TEMP/bcache" >> "$GITHUB_OUTPUT"
-      - name: Delete this mode's entries on this branch before saving (two entries of a mode never coexist; the 10 GB stays clear)
-        if: steps.room.outputs.ok == 'true'
-        env:
-          GH_TOKEN: ${{ github.token }}
-          MODE: ${{ matrix.mode }}
-          REF: ${{ github.ref }}
-        run: |
-          gh cache list -R "$GITHUB_REPOSITORY" --ref "$REF" --key "bcache-v1-$MODE-" --sort created_at --order desc --limit 100 \
-            --json id,key | jq -r '.[] | "\(.id) \(.key)"' | while read -r id key; do
-            echo "delete $key"
-            gh cache delete -R "$GITHUB_REPOSITORY" "$id" || true
-          done
-      - name: Save the cache
-        id: save
-        if: steps.room.outputs.ok == 'true'
-        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ${{ runner.temp }}/bcache
-          key: bcache-v1-${{ matrix.mode }}-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
-      - name: Cache usage
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          gh api "repos/$GITHUB_REPOSITORY/actions/cache/usage" --jq '"cache usage: \(.active_caches_size_in_bytes / 1e9 * 100 | round / 100) GB in \(.active_caches_count) entries"'
-      - name: Saved (no room under 9.5 GB fails the job; the mode's previous entry is kept)
-        if: steps.room.outputs.ok != 'true'
-        run: |
-          echo "::error title=cache::no room to save the $MATRIX_MODE entry under 9.5 GB of Actions cache; see the step 'Room to save'" >&2
-          exit 1
-        env:
-          MATRIX_MODE: ${{ matrix.mode }}
-      - name: The whole tree is green
-        if: steps.build.outputs.red == 'true'
-        run: |
-          echo "the whole tree is red in this mode: see the step that built it" >&2
-          exit 1
 
   timings:
     needs: test
@@ -714,18 +505,18 @@ jobs:
         run: .github/ci/guard.sh
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          pattern: ${{ env.NIGHTLY == 'true' && 'cold-report-*' || 'report-*' }}
+          pattern: report-*
           path: ${{ runner.temp }}/report
           merge-multiple: true
-      - name: Merge this run's timings over the last ones (a push keeps each package's largest time; the nightly's cold shards replace them)
+      - name: Merge this run's timings over the last ones (a package keeps its old time only when this run has none)
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           .github/ci/timings-fetch.sh "$RUNNER_TEMP/previous.tsv"
           mkdir -p "$RUNNER_TEMP/timings"
-          cat "$RUNNER_TEMP"/report/*.timings 2> /dev/null | awk -F'\t' -v OFS='\t' -v fresh="$NIGHTLY" '
+          cat "$RUNNER_TEMP"/report/*.timings 2> /dev/null | awk -F'\t' -v OFS='\t' '
             FILENAME == ARGV[1] { old[$1 OFS $2] = $3; next } { k = $1 OFS $2; if (!(k in new) || $3 + 0 > new[k] + 0) new[k] = $3 }
-            END { for (k in old) if (!(k in new) || (fresh != "true" && old[k] + 0 > new[k] + 0)) new[k] = old[k]; for (k in new) print k, new[k] }' "$RUNNER_TEMP/previous.tsv" - \
+            END { for (k in old) if (!(k in new)) new[k] = old[k]; for (k in new) print k, new[k] }' "$RUNNER_TEMP/previous.tsv" - \
             | sort > "$RUNNER_TEMP/timings/timings.tsv"
           echo "timings of $(wc -l < "$RUNNER_TEMP/timings/timings.tsv") mode-package pairs"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -734,57 +525,6 @@ jobs:
           path: ${{ runner.temp }}/timings/timings.tsv
           retention-days: 90
           if-no-files-found: error
-
-  nightly-compare:
-    needs: test
-    if: always() && needs.test.result != 'skipped' && (github.event_name == 'schedule' || inputs.nightly)
-    runs-on: ubuntu-24.04
-    concurrency:
-      group: rb-${{ (github.event_name == 'merge_group' || github.event_name == 'push') && 'prod' || 'pr' }}-after-test
-      queue: max
-    timeout-minutes: 10
-    permissions:
-      contents: read
-      issues: write
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - name: Standard free runner
-        env:
-          PRIVATE: ${{ github.event.repository.private }}
-        run: .github/ci/guard.sh
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          pattern: report-*
-          path: ${{ runner.temp }}/warm
-          merge-multiple: true
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          pattern: cold-report-*
-          path: ${{ runner.temp }}/cold
-          merge-multiple: true
-      - name: Every test has the same status through the cache and without it (else an issue labelled ci:cache-divergence)
-        env:
-          GH_TOKEN: ${{ github.token }}
-          INJECT: ${{ inputs.inject && 'true' || 'false' }}
-          RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
-        run: |
-          code=0
-          .github/ci/compare.sh "$RUNNER_TEMP/warm" "$RUNNER_TEMP/cold" > "$RUNNER_TEMP/compare.txt" || code=$?
-          cat "$RUNNER_TEMP/compare.txt" | tee -a "$GITHUB_STEP_SUMMARY"
-          [ "$code" != 0 ] || exit 0
-          [ "$code" = 1 ] || { echo "the nightly could not compare: a side has no verdicts"; exit 1; }
-          label=ci:cache-divergence
-          gh label create "$label" -R "$GITHUB_REPOSITORY" --color B60205 \
-            --description "The nightly found a test whose status differs through the build cache and without it" 2> /dev/null || true
-          { echo "The nightly run $RUN ($GITHUB_SHA$([ "$INJECT" = true ] && echo ', self-test with an injected divergence')) found tests whose status differs through the build cache (warm) and without it (cold)."
-            echo "While an issue with this label is open, no CI job reads the cache. Close it when the cause is fixed."
-            echo; echo '```'; cat "$RUNNER_TEMP/compare.txt"; echo '```'; } > "$RUNNER_TEMP/issue.md"
-          open="$(gh issue list -R "$GITHUB_REPOSITORY" --label "$label" --state open --json number --jq '.[0].number // empty')"
-          if [ -n "$open" ]; then gh issue comment "$open" -R "$GITHUB_REPOSITORY" --body-file "$RUNNER_TEMP/issue.md"
-          else gh issue create -R "$GITHUB_REPOSITORY" --label "$label" --title "Nightly: a test's status differs with and without the build cache" --body-file "$RUNNER_TEMP/issue.md"; fi
-          exit 1
 
   ci-green:
     name: ci green

@@ -56,11 +56,18 @@ Owners: `club_trade*.h` lanes B and C, `club_house*.h` lane D; everything else i
 | Finding | When |
 |---|---|
 | `CLUB_SHAPE_SYSTEMS` | a system of the lock is missing, renamed or moved |
-| `CLUB_SHAPE_UNSAFE` | a route the lock lacks has a source kind that the lock already had (system, catalog, index below its count) and a target system the lock already had: an older build would refuse the file (`EVLINK_UNSAFE`, ruling CX) |
+| `CLUB_SHAPE_CATALOG` | a catalog of the lock is missing, renamed, renumbered or has fewer entries (more is only stale). `evlink` cannot see this: a smaller build takes the file for a newer one's |
+| `CLUB_SHAPE_UNSAFE` | a route the lock lacks, and does not list as retired, has a source kind that the lock already had (system, catalog, index below its count) and a target system the lock already had: an older build would refuse the file (`EVLINK_UNSAFE`, ruling CX) |
 | `CLUB_SHAPE_UNSAFE` (rows) | a declare row of the lock is not in the build: a row was inserted before it, removed, renamed or moved to another owner. Only emptying an action's name in place (retiring it) passes, as stale. `club_shape_say` gives `line <n>: <row>; declare rows are append-only: ...` |
 | `CLUB_SHAPE_REMOVED` | a route of the lock is gone and is not in `club_application.retired`, even when its kind still routes elsewhere: `route removed: <from system> <from kind> -> <into system>; declare it retired or keep it`. It passes only once the route is listed in `retired` (then the lock is only stale) |
 | `CLUB_SHAPE_RETIRED` | a retired route of the lock is no longer retired (the list is append-only) |
 | `CLUB_SHAPE_STALE` | anything else differs, such as a new kind, catalog, system, route from a new kind, route into a new system, declared removal, a declare row appended after the last of its kind or an action retired in place: regenerate the lock |
+
+CI also judges the lock at HEAD against the base's with the same code (`.github/ci/shape.sh`, `club_shape_diff`), so a
+regenerated lock hides nothing; `docs/architecture.md` 6.4 has the steps and the label `oneway:ok`.
+`club_shape_evlink_test` runs `evlink` forwards and back over every pair of its test applications and requires the judge to
+pass exactly the pairs that deploy and roll back, less the shrinking and the forgotten retired routes `evlink` cannot see.
+A changed entry layout is not in the lock; `tools/evlock.py grows` catches it.
 
 The checks run in that order, and the first finding is reported. `club_shape_say` turns it into one line, and
 `the_lock_is_current` prints that line when it fails. `club_shape_rows_test` checks the row cases on a one-system
@@ -72,10 +79,10 @@ keeps the value with the newest origin `time_us` (the head's; imported records m
 goes to the later delivery). Its history (every record of its kind from the first record of the file, the imported
 range included) arrives once and after newer records (`lib/rt/evlink/README.md`, Route history). A request-like route (a call, an ask, a verdict,
 anything a target acts on once) must never get the flag: no catalog marks a kind as a request yet, so nothing in the
-build refuses it. The flagged routes (F525): Venue's five into Trade that `supply.staff` folds (`staff.shifts_row_set`,
-`shifts_row_dropped`, `shifts_event_frozen`, `calendar.event_set`, `event_removed`), and Money's `sales_receipt_set` into
-Trade (F520), which `mix.sales` folds by receipt; `club_routes_test` names them
-(`takes_history`).
+build refuses it. The flagged routes: Venue's five into Trade that `supply.staff` folds (F525: `staff.shifts_row_set`,
+`shifts_row_dropped`, `shifts_event_frozen`, `calendar.event_set`, `event_removed`), Money's `sales_receipt_set` into Trade
+(F520), which `mix.sales` folds by receipt, and Venue's 13 fact routes into House (five people, seven calendar, one staff);
+`club_routes_test` names them (`takes_history`).
 
 To regenerate, run `buck2 run //apps/club/app:club_shape_print > apps/club/app/tests/club_shape.lock` and commit the
 lock with the change. Lane A reviews a lock diff. A widened range shows in the catalog's own lock (`tools/evlock.py

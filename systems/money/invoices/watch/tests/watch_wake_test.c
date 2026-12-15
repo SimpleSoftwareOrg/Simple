@@ -60,6 +60,16 @@ static evtest_rc step_list_answer(void) {
     return watch_bench_step_at(INVOICES_ANSWERED_LIST, &answer, sizeof answer, now_us());
 }
 
+static evtest_rc step_files_answer(void) {
+    invoices_answered_files answer;
+    memset(&answer, 0, sizeof answer);
+    answer.call.ticket.caller = CALL_CALLER_PERSON;
+    answer.call.address.system = 1;
+    answer.call.address.slot = 1;
+    answer.outcome = INVOICES_OUTCOME_READ;
+    return watch_bench_step_at(INVOICES_ANSWERED_FILES, &answer, sizeof answer, now_us());
+}
+
 static void t_the_next_rule_wake_is_at_most_3600(ctest_t *test) {
     clockwake_need need;
     CHECK(test, watch_bench_open());
@@ -148,6 +158,16 @@ static void t_a_list_answer_posts_the_need_it_leaves(ctest_t *test) {
     CHECK_EQ_U64(test, wake_now(), 1);
 }
 
+static void t_a_files_answer_posts_the_need_it_leaves(ctest_t *test) {
+    CHECK(test, watch_bench_open());
+    CHECK_EQ_I64(test, watch_bench_tick(BENCH_NOW_S), EVTEST_OK);
+    CHECK_EQ_I64(test, step_files_answer(), EVTEST_OK);
+    CHECK_EQ_U64(test, wake_now(), HOUR_S);
+    CHECK_EQ_U64(test, bench_overdue(), 1);
+    CHECK_EQ_I64(test, step_files_answer(), EVTEST_OK);
+    CHECK_EQ_U64(test, wake_now(), 1);
+}
+
 static void t_an_unprintable_title_owes_no_raise(ctest_t *test) {
     bench_words words = bench_words_of();
     invoices_reading_set reading;
@@ -183,5 +203,6 @@ CTEST_SUITE("watch_wake", {"the_next_rule_wake_is_at_most_3600", t_the_next_rule
             {"a_ledger_void_posts_1", t_a_ledger_void_posts_1},
             {"a_bank_change_behind_a_wake_of_1_posts_nothing", t_a_bank_change_behind_a_wake_of_1_posts_nothing},
             {"a_list_answer_posts_the_need_it_leaves", t_a_list_answer_posts_the_need_it_leaves},
+            {"a_files_answer_posts_the_need_it_leaves", t_a_files_answer_posts_the_need_it_leaves},
             {"an_unprintable_title_owes_no_raise", t_an_unprintable_title_owes_no_raise},
             {"the_probe_names_the_raise_book_and_its_wake", t_the_probe_names_the_raise_book_and_its_wake})

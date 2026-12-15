@@ -434,6 +434,11 @@ def shared_helper_rule(target, dep, other):
     return None
 
 
+def own_catalog(place, other):
+    """Ruling BU1b: a helper may depend on the catalog of its own subsystem, for its types and constants."""
+    return place.kind == "helper" and other == Place("catalog", place.system, place.subsystem)
+
+
 def system_rule(target, place, dep, scopes):
     """Systems are compared by root, which the scope file maps one to one onto names; findings print the name."""
     if not dep.startswith("systems/"):
@@ -446,8 +451,10 @@ def system_rule(target, place, dep, scopes):
         return "helper-used-outside", f"'{dep}' is a helper of {other.system}/{other.subsystem}, used outside its subsystem"
     if other.system != place.system and shared_helper_rule(target, dep, other):
         return shared_helper_rule(target, dep, other)
-    if place.kind == "helper" and not is_test(target) and other.kind in ("module", "catalog", "foreign", "system"):
-        return "helper-depends-on-module", f"'{dep}' is a {other.kind}, not a lib/ library or a shared module"
+    if place.kind == "helper" and not is_test(target) and other.kind in ("module", "catalog", "foreign", "system") and \
+            not own_catalog(place, other):
+        return "helper-depends-on-module", (f"'{dep}' is a {other.kind}, not a lib/ library, a shared module or the "
+                                            f"catalog of its own subsystem")
     if place.kind in ("module", "shared", "helper", "shared-helper") and is_test(target):
         return test_rule(place, other, shown)
     if place.kind in ("module", "shared", "catalog", "foreign", "system", "helper", "shared-helper") and \
@@ -577,6 +584,76 @@ def raw_call_findings(root, package, sources):
         for number, line in enumerate(text.split("\n"), 1):
             if RAW_CALL.search(line):
                 findings.append(Finding("raw-contract-call", f"{path}:{number}", line.strip()))
+    return findings
+
+
+NAME = re.compile(r"[A-Za-z_]\w*")
+TAG_WORDS = {"struct", "union", "enum"}
+DECLARATION_WORDS = {"extern", "static", "inline", "const", "volatile", "_Noreturn", "_Thread_local", "_Atomic"}
+
+
+def without_braces(tokens):
+    """The tokens outside every '{...}': a declaration without its struct body, enum body, initializer or body."""
+    kept, depth = [], 0
+    for token in tokens:
+        depth += token.text == "{"
+        if depth == 0:
+            kept.append(token)
+        depth -= token.text == "}"
+    return kept
+
+
+def declarator_name(tokens):
+    """The function or object one declarator names, or None: `struct s`, `enum { A }` and the like name neither."""
+    texts = evlock.words(tokens)
+    stop = next((index for index, text in enumerate(texts) if text in ("(", "[", "=")), len(texts))
+    if texts[stop:stop + 2] == ["(", "*"]:
+        return next((text for text in texts[stop + 2:] if NAME.fullmatch(text)), None)
+    found = [text for index, text in enumerate(texts[:stop]) if NAME.fullmatch(text) and
+             text not in TAG_WORDS | DECLARATION_WORDS and (index == 0 or texts[index - 1] not in TAG_WORDS)]
+    return found[-1] if found else None
+
+
+def is_scalar_constant(texts):
+    """`static const <type> NAME = <expression>;`, which C spells as an object and the catalogs use as a constant."""
+    return {"static", "const"} <= set(texts[:2]) and "=" in texts and not {"{", "["} & set(texts) and \
+        "(" not in texts[:texts.index("=")]
+
+
+def declared_names(statement, header):
+    """The functions and tables a top-level statement of a catalog file makes known outside it; a static one is
+    known outside its file only from a header."""
+    texts = evlock.words(statement)
+    if texts[0] in ("typedef", "_Static_assert") or ("static" in texts[:3] and not header) or is_scalar_constant(texts):
+        return set()
+    return {declarator_name(part) for part in evlock.split_top(without_braces(statement), ",")} - {None}
+
+
+def catalog_names(root, directories):
+    """Every function and table the catalogs under systems/ declare, with its catalog. Types, constants (of an enum or
+    a scalar `static const`) and preprocessor lines are not among them."""
+    found = {}
+    for directory in directories:
+        for path in module_sources(root, directory) if directory.startswith("systems/") else []:
+            for statement in evlock.parse_file(root, path)[0]:
+                found.update({name: directory for name in declared_names(statement, path.endswith(".h"))})
+    return found
+
+
+def blank_outside_code(match):
+    return re.sub(r"[^\n]", " ", match.group(0))
+
+
+def catalog_use_findings(context, package):
+    """helper-uses-catalog-table (ruling BU1b): a helper takes types and constants from a catalog, never a function or
+    a table. Textual: any use of such a name in the helper's own sources counts, also a local one of the same name."""
+    findings = []
+    for path in module_sources(context.root, package):
+        text = evlock.ascii_text(evlock.read_bytes(os.path.join(context.root, path)), path)
+        for number, line in enumerate(COMMENT_OR_LITERAL.sub(blank_outside_code, text).split("\n"), 1):
+            findings += [Finding("helper-uses-catalog-table", f"{path}:{number}", f"'{name}' is a function or table of "
+                                 f"{context.catalog_names()[name]}; a helper may use its types and constants only")
+                         for name in sorted(set(NAME.findall(line)) & context.catalog_names().keys())]
     return findings
 
 
@@ -906,6 +983,12 @@ class Context:
 
     def __init__(self, root, scopes):
         self.root, self.scopes, self.index, self.glue_files, self.sizes = root, scopes, None, 0, []
+        self.names = None
+
+    def catalog_names(self):
+        if self.names is None:
+            self.names = catalog_names(self.root, catalog_directories(self.root, self.scopes))
+        return self.names
 
     def structs(self):
         self.glue_files += 1
@@ -931,6 +1014,8 @@ def package_findings(context, package, targets):
         findings += raw_call_findings(context.root, package, sources)
         findings += glue_findings(context.root, package, place, context)
         findings += declaration_findings(context.root, package, sources)
+    if place.kind == "helper":
+        findings += catalog_use_findings(context, package)
     return findings
 
 

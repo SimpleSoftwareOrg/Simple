@@ -19,5 +19,6 @@ bool outside_status_line_of(const outside_status_status *state, unsigned adapter
     if (adapter != OUTSIDE_STATUS_ICASH) return true;
     line->gone_count = state->gone.count;
     line->gone_last_utc = state->gone.last_s;
+    line->void_refused = state->gone.refused;
     return true;
 }

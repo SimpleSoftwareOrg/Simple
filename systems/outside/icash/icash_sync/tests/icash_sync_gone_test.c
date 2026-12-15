@@ -235,6 +235,51 @@ static void t_money_refusing_the_void_fetches_the_receipt_again(ctest_t *test) {
     CHECK_EQ_U64(test, count_of(GONE), 4);
 }
 
+static bool refused_every_time(void) {
+    if (!put_after_three_answers()) return false;
+    for (int64_t put = 1; put < ICASH_ABSENT_PUTS; put++) {
+        if (!open_pass() || icash_sync_queue_head(state()) != GONE) return false;
+        if (!absent_at(GONE, FIRST_S + (2 + put) * HOUR_S) || !put_void(GONE)) return false;
+    }
+    return true;
+}
+
+static bool given_up(void) {
+    return refused_every_time() && open_pass() && absent_at(GONE, FIRST_S + (2 + ICASH_ABSENT_PUTS) * HOUR_S);
+}
+
+static void t_a_void_refused_five_times_is_given_up(ctest_t *test) {
+    money_sales_receipt put;
+    CHECK(test, given_up());
+    CHECK(test, !bench_output(OUTSIDE_FOREIGN_MONEY_SALES_PUT_RECEIPT, &put, sizeof put));
+    CHECK_EQ_U64(test, ended_status(), MONEY_RECEIPT_OPEN);
+    CHECK(test, !icash_sync_needs_fetch(state(), bench_money(), GONE, MONEY_RECEIPT_OPEN));
+    CHECK(test, open_pass());
+    CHECK_EQ_U64(test, icash_sync_queue_len(state()), 0);
+}
+
+static void t_a_given_up_receipt_stays_given_up_over_a_restart(ctest_t *test) {
+    ev_started started = {.starts = 2};
+    CHECK(test, given_up());
+    CHECK_EQ_I64(test, bench_fold(EV_KIND_STARTED, &started, sizeof started, false), EVTEST_OK);
+    CHECK(test, !icash_sync_needs_fetch(state(), bench_money(), GONE, MONEY_RECEIPT_OPEN));
+}
+
+static void t_a_given_up_receipt_seen_in_icash_again_starts_anew(ctest_t *test) {
+    const uint32_t receipt = GONE;
+    icash_listed listed = bench_listed(ICASH_LISTING_COMPLETED, &receipt, 1, ICASH_LISTED_END);
+    CHECK(test, given_up());
+    CHECK(test, icash_sync_needs_fetch(state(), bench_money(), GONE, MONEY_RECEIPT_COMPLETE));
+    CHECK_EQ_I64(test, bench_fold(ICASH_LISTED, &listed, sizeof listed, false), EVTEST_OK);
+    CHECK(test, icash_absent_of(&state()->absent, GONE) == NULL);
+}
+
+static void t_a_void_accepted_at_the_last_try_is_confirmed(ctest_t *test) {
+    CHECK(test, refused_every_time());
+    CHECK(test, bench_sales_receipt(GONE, MONEY_RECEIPT_VOID, 0) && open_pass());
+    CHECK(test, absent_at(GONE, FIRST_S + (2 + ICASH_ABSENT_PUTS) * HOUR_S) && confirmed());
+}
+
 static void t_an_answer_without_the_no_such_mark_counts_nothing(ctest_t *test) {
     CHECK(test, ready(GONE));
     for (int64_t hour = 0; hour < 4; hour++) CHECK(test, unkept_at(GONE, FIRST_S + hour * HOUR_S) && sent_nothing());
@@ -309,8 +354,7 @@ static void t_a_fold_only_replay_of_a_log_holding_a_void_gives_the_same_state(ct
 }
 
 CTEST_SUITE("icash_sync_gone",
-            {"an_open_receipt_absent_three_times_over_two_hours_is_put_as_void",
-             t_an_open_receipt_absent_three_times_over_two_hours_is_put_as_void},
+            {"an_open_receipt_absent_three_times_over_two_hours_is_put_as_void", t_an_open_receipt_absent_three_times_over_two_hours_is_put_as_void},
             {"three_absent_answers_within_two_hours_settle_nothing", t_three_absent_answers_within_two_hours_settle_nothing},
             {"two_absent_answers_settle_nothing", t_two_absent_answers_settle_nothing},
             {"a_fetched_answer_drops_the_absent_row", t_a_fetched_answer_drops_the_absent_row},
@@ -321,17 +365,18 @@ CTEST_SUITE("icash_sync_gone",
             {"an_absent_receipt_is_fetched_again_until_settled", t_an_absent_receipt_is_fetched_again_until_settled},
             {"a_fetched_left_open_receipt_is_not_fetched_again", t_a_fetched_left_open_receipt_is_not_fetched_again},
             {"a_listed_id_drops_its_absent_row", t_a_listed_id_drops_its_absent_row},
-            {"a_voided_receipt_comes_back_through_the_completed_pass",
-             t_a_voided_receipt_comes_back_through_the_completed_pass},
+            {"a_voided_receipt_comes_back_through_the_completed_pass", t_a_voided_receipt_comes_back_through_the_completed_pass},
             {"a_voided_receipt_left_open_again_starts_a_new_count", t_a_voided_receipt_left_open_again_starts_a_new_count},
-            {"money_accepting_the_void_is_confirmed_by_the_next_open_pass",
-             t_money_accepting_the_void_is_confirmed_by_the_next_open_pass},
+            {"money_accepting_the_void_is_confirmed_by_the_next_open_pass", t_money_accepting_the_void_is_confirmed_by_the_next_open_pass},
             {"money_refusing_the_void_fetches_the_receipt_again", t_money_refusing_the_void_fetches_the_receipt_again},
+            {"a_void_refused_five_times_is_given_up", t_a_void_refused_five_times_is_given_up},
+            {"a_given_up_receipt_stays_given_up_over_a_restart", t_a_given_up_receipt_stays_given_up_over_a_restart},
+            {"a_given_up_receipt_seen_in_icash_again_starts_anew", t_a_given_up_receipt_seen_in_icash_again_starts_anew},
+            {"a_void_accepted_at_the_last_try_is_confirmed", t_a_void_accepted_at_the_last_try_is_confirmed},
             {"an_answer_without_the_no_such_mark_counts_nothing", t_an_answer_without_the_no_such_mark_counts_nothing},
             {"an_answer_without_the_no_such_mark_drops_the_count", t_an_answer_without_the_no_such_mark_drops_the_count},
             {"a_clock_gone_back_restarts_the_span", t_a_clock_gone_back_restarts_the_span},
-            {"a_clock_back_then_forward_counts_the_span_from_the_step_back",
-             t_a_clock_back_then_forward_counts_the_span_from_the_step_back},
+            {"a_clock_back_then_forward_counts_the_span_from_the_step_back", t_a_clock_back_then_forward_counts_the_span_from_the_step_back},
             {"a_new_row_takes_the_place_of_an_uncounted_row_first", t_a_new_row_takes_the_place_of_an_uncounted_row_first},
             {"a_full_table_of_counted_rows_reuses_the_oldest", t_a_full_table_of_counted_rows_reuses_the_oldest},
             {"a_fold_only_replay_of_a_log_holding_a_void_gives_the_same_state",

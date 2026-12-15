@@ -41,13 +41,19 @@ void icash_absent_drop(icash_absent *table, uint32_t receipt) {
 
 void icash_absent_clear(icash_absent *table, uint32_t receipt) {
     icash_absent_row *row = row_of(table, receipt);
-    if (row != NULL) *row = (icash_absent_row){.receipt = receipt};
+    if (row != NULL) *row = (icash_absent_row){.receipt = receipt, .puts = row->puts};
+}
+
+void icash_absent_give_up(icash_absent *table, uint32_t receipt) {
+    icash_absent_row *row = row_of(table, receipt);
+    if (row != NULL) row->puts = ICASH_ABSENT_GIVEN_UP;
 }
 
 void icash_absent_note(icash_absent *table, uint32_t receipt, int64_t seconds) {
     icash_absent_row *row = row_of(table, receipt);
     if (row == NULL) return;
-    if (row->count < UINT32_MAX) row->count++;
+    if (icash_absent_due(table, receipt, seconds) && row->puts < ICASH_ABSENT_PUTS) row->puts++;
+    if (row->count < UINT16_MAX) row->count++;
     if (seconds <= 0) return;
     if (row->first_utc == 0 || seconds < row->last_utc) row->first_utc = seconds;
     row->last_utc = seconds;

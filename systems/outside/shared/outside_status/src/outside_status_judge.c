@@ -64,3 +64,10 @@ bool outside_status_gone_of(const icash_ended *ended) {
     if (ended->operation != ICASH_OP_RECEIPT || ended->outcome != OUTCALL_OUTCOME_OK) return false;
     return done.status == MONEY_RECEIPT_VOID && done.skipped > 0;
 }
+
+bool outside_status_void_refused_of(const icash_ended *ended) {
+    icash_done done;
+    memcpy(&done, ended->done, sizeof done);
+    if (ended->operation != ICASH_OP_RECEIPT || ended->outcome != OUTCALL_OUTCOME_OK) return false;
+    return done.status == MONEY_RECEIPT_OPEN && done.skipped > 0 && (done.flags & ICASH_DONE_NO_SUCH) != 0;
+}

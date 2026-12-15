@@ -86,14 +86,28 @@ static bool no_such_receipt(const icash_sync_sync *sync, const icash_done *resul
            (result->flags & ICASH_SYNC_NO_SUCH_RECEIPT) != 0;
 }
 
+static bool spent(const icash_sync_sync *sync) {
+    for (uint32_t row = 0; row < ICASH_ABSENT_CAP; row++) {
+        const icash_absent_row *line = &sync->absent.rows[row];
+        if (line->receipt != 0 && line->receipt == sync->arg.item_id) return line->puts >= ICASH_ABSENT_PUTS;
+    }
+    return false;
+}
+
+static bool marked_as(outcall_done *marked, const icash_sync_sync *sync, uint8_t status) {
+    icash_done result;
+    memcpy(&result, marked->done_arg, sizeof result);
+    result.status = status;
+    memcpy(marked->done_arg, &result, sizeof result);
+    return ended_output_matches(sync, marked);
+}
+
 static bool marked_holds(const icash_sync_sync *sync, const outcall_done *done) {
     outcall_done marked = *done;
     icash_done result;
     memcpy(&result, marked.done_arg, sizeof result);
     if (!no_such_receipt(sync, &result)) return false;
-    result.status = MONEY_RECEIPT_VOID;
-    memcpy(marked.done_arg, &result, sizeof result);
-    return ended_output_matches(sync, &marked);
+    return marked_as(&marked, sync, MONEY_RECEIPT_VOID) || (spent(sync) && marked_as(&marked, sync, MONEY_RECEIPT_OPEN));
 }
 
 static bool two_outputs_hold(const icash_sync_sync *sync, const outcall_done *done) {
@@ -101,7 +115,7 @@ static bool two_outputs_hold(const icash_sync_sync *sync, const outcall_done *do
     icash_done result;
     memcpy(&result, done->done_arg, sizeof result);
     if (icash_sync_fuzz_output(OUTSIDE_FOREIGN_MONEY_SALES_PUT_RECEIPT, &put, sizeof put)) {
-        return no_such_receipt(sync, &result) && put.receipt == sync->arg.item_id && put.status == MONEY_RECEIPT_VOID &&
+        return no_such_receipt(sync, &result) && !spent(sync) && put.receipt == sync->arg.item_id && put.status == MONEY_RECEIPT_VOID &&
                ended_output_matches(sync, done);
     }
     if (!result_kind(icash_sync_fuzz_output_kind(0)) || done->outcome > OUTCALL_OUTCOME_REFUSED) return false;
