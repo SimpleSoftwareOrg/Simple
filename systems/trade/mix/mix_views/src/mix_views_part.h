@@ -53,6 +53,7 @@ void mix_views_put_item(rows *builder, const mix_sales_book *book, uint32_t item
 void mix_views_put_group(rows *builder, const mix_sales_book *book, uint32_t group);
 void mix_views_put_sum(rows *builder, const mix_sales_book *book, uint32_t group, const mix_views_sum *sum);
 void mix_views_put_gone(rows *builder, uint32_t receipts);
+void mix_views_put_paid_only(rows *builder, uint32_t receipts);
 
 void mix_views_on_call_asked(const ev_view *view, const ev_head *head, const call_request *event, ev_out *out);
 const mix_sales_book *mix_views_read_book(const ev_view *view);

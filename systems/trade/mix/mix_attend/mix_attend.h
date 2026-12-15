@@ -40,6 +40,8 @@ typedef struct mix_attend_sums {
     int64_t discount_cents;
     uint32_t receipts;
     uint32_t lines_gone;
+    uint32_t paid_only;
+    uint32_t reserved;
 } mix_attend_sums;
 
 typedef struct mix_attend_price {

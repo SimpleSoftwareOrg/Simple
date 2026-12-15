@@ -111,6 +111,7 @@ void mix_views_scan(mix_views_run *run) {
     for (uint32_t place = 0; place < MIX_SALES_ROWS; place++) {
         const mix_sales_row *row = &run->book->rows[place];
         if (mix_views_counted(row, run->query.first, run->query.last)) take_row(run, row);
+        if (row->night >= run->query.first && row->night <= run->query.last && mix_sales_only_paid(row)) run->scratch->totals.paid_only++;
     }
     mix_views_sort_items(run);
 }

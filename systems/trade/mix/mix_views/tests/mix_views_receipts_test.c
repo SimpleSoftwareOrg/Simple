@@ -73,6 +73,18 @@ static void t_lines_out_of_the_ring_are_said(ctest_t *test) {
     CHECK(test, strstr(answer.text, "22:05 door receipt 42: 10.00 EUR (payment not known yet)\n  (lines no longer kept)\n") != NULL);
 }
 
+static void t_a_receipt_with_a_payment_and_no_lines_says_so(ctest_t *test) {
+    static const char voided[] = ", voided\n  (known from Money only: no lines were read)\n";
+    static const char only[] = " bar receipt 90 (cash 5.00 EUR)\n"
+                               "  (payment only: its lines were never read; backfill_sales_lines reads a past night)\n";
+    mix_sales_book *book = stock_night();
+    kit_money_at(90, 500, 0);
+    CHECK(test, strstr(views_ask(book, MIX_TOOL_RECEIPTS, "{\"date\":\"2026-01-09\"}").text, only) != NULL);
+    CHECK(test, strstr(views_ask(book, MIX_TOOL_PRODUCTS, "{\"date\":\"2026-01-09\"}").text, ": total 27.50 EUR") != NULL);
+    book->rows[book->row_count - 1u].money_status = 3;
+    CHECK(test, strstr(views_ask(book, MIX_TOOL_RECEIPTS, "{\"date\":\"2026-01-09\"}").text, voided) != NULL);
+}
+
 static void t_a_deleted_line_is_listed_as_deleted(ctest_t *test) {
     static const mix_kit_line lines[] = {{"1001", 1000, 450, 0}, {"1002", 1000, 600, MIX_KEPT_VOID}};
     mix_sales_book *book = stock_menu();
@@ -97,5 +109,6 @@ CTEST_SUITE("mix_views_receipts",
             {"an_offset_skips_the_first_receipts", t_an_offset_skips_the_first_receipts},
             {"a_long_night_comes_in_pages", t_a_long_night_comes_in_pages},
             {"lines_out_of_the_ring_are_said", t_lines_out_of_the_ring_are_said},
+            {"a_receipt_with_a_payment_and_no_lines_says_so", t_a_receipt_with_a_payment_and_no_lines_says_so},
             {"a_deleted_line_is_listed_as_deleted", t_a_deleted_line_is_listed_as_deleted},
             {"other_tools_are_not_answered_here", t_other_tools_are_not_answered_here})

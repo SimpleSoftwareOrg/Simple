@@ -55,6 +55,7 @@ void mix_attend_fill_night(rows *builder, const void *subject) {
     mix_attend_put_sums(builder, &totals->all, true);
     mix_attend_put_discount(builder, totals->all.discount_cents);
     mix_attend_put_gone(builder, totals->all.lines_gone);
+    mix_attend_put_paid_only(builder, totals->all.paid_only);
 }
 
 static void put_line(rows *builder, const char *label, int32_t night, const mix_attend_sums *sums) {
@@ -99,12 +100,14 @@ void mix_attend_fill_range(rows *builder, const void *subject) {
     mix_attend_put_rule(builder, run);
     if (!put_nights(builder, run)) {
         rows_begin(builder, MIX_ATTEND_SHAPE_LINE);
-        rows_literal(builder, "No sales.\n");
+        rows_literal(builder, all->paid_only == 0u ? "No sales.\n" : "No sales detail.\n");
+        mix_attend_put_paid_only(builder, all->paid_only);
         return;
     }
     put_line(builder, "Total", 0, all);
     mix_attend_put_discount(builder, all->discount_cents);
     mix_attend_put_gone(builder, all->lines_gone);
+    mix_attend_put_paid_only(builder, all->paid_only);
 }
 
 static const mix_sales_item *item_of_pos(const mix_sales_book *book, uint32_t pos_id) {

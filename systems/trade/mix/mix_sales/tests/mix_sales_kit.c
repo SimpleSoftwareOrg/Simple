@@ -13,8 +13,12 @@ mix_sales_book *kit_reset(void) {
 }
 
 void kit_fold(uint16_t kind, const void *payload, uint32_t bytes) {
+    kit_fold_at(kind, payload, bytes, 0);
+}
+
+void kit_fold_at(uint16_t kind, const void *payload, uint32_t bytes, int64_t time_us) {
     const ev_selector *selector = &mix_sales_module.selectors[0];
-    ev_head head = {.len = bytes, .kind = kind, .seq = 1};
+    ev_head head = {.len = bytes, .kind = kind, .seq = 1, .time_us = time_us};
     for (uint16_t index = 0; index < selector->fold_count; index++) {
         if (selector->folds[index].kind == kind) selector->folds[index].fold(&kit_state, &head, payload);
     }
@@ -50,6 +54,12 @@ void kit_lines(const mix_kit_receipt *receipt) {
     }
     memcpy(kit_payload, &head, sizeof head);
     kit_fold(MIX_PUT_RECEIPT_LINES, kit_payload, sizeof head + receipt->count * sizeof(mix_receipt_line));
+}
+
+void kit_money_at(uint32_t receipt, int32_t cash_cents, int64_t time_us) {
+    money_sales_receipt event = {.receipt = receipt, .night = 20462, .complete_utc = kit_utc(20462, 3), .cash_cents = cash_cents,
+                                 .reg = 2, .status = 2, .kind = 1};
+    kit_fold_at(TRADE_FOREIGN_MONEY_SALES_RECEIPT_SET, &event, sizeof event, time_us);
 }
 
 void kit_money(uint32_t receipt, int32_t night, int32_t cash_cents, int32_t tip_cents) {

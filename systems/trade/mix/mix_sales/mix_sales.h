@@ -41,6 +41,7 @@ typedef struct mix_sales_row {
     uint32_t receipt;
     int32_t night;
     int64_t complete_utc;
+    int64_t money_us;
     int32_t total_cents;
     int32_t cash_cents;
     int32_t card_cents;
@@ -115,7 +116,7 @@ typedef struct mix_sales_state {
 } mix_sales_state;
 
 _Static_assert(sizeof(mix_sales_item) == 100, "a menu item is 100 bytes");
-_Static_assert(sizeof(mix_sales_row) == 48, "a receipt row is 48 bytes");
+_Static_assert(sizeof(mix_sales_row) == 56, "a receipt row is 56 bytes");
 _Static_assert(sizeof(mix_sales_line) == 20, "a line is 20 bytes");
 _Static_assert(sizeof(mix_sales_night) == 1064, "a night is 1,064 bytes");
 
@@ -124,6 +125,7 @@ extern const ev_module mix_sales_module;
 const mix_sales_row *mix_sales_row_of(const mix_sales_book *book, uint32_t receipt);
 const mix_sales_line *mix_sales_line_at(const mix_sales_book *book, uint32_t absolute);
 bool mix_sales_line_counts(const mix_sales_line *line);
+bool mix_sales_only_paid(const mix_sales_row *row);
 bool mix_sales_amounts_of(const mix_sales_book *book, const mix_sales_row *row, mix_sales_amounts *amounts);
 const mix_sales_item *mix_sales_item_at(const mix_sales_book *book, uint32_t item);
 const mix_sales_night *mix_sales_night_of(const mix_sales_book *book, int32_t night);

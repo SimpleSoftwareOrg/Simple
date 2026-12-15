@@ -263,6 +263,7 @@ static const uint16_t pair_routes[CLUB_SYSTEMS][CLUB_SYSTEMS] = {
 
 static bool takes_history(const club_wanted *want) {
     if (want->from == CLUB_VENUE && want->into == CLUB_HOUSE) return true;
+    if (want->from == CLUB_MONEY && want->into_kind == TRADE_FOREIGN_MONEY_SALES_RECEIPT_SET) return want->into == CLUB_TRADE;
     if (want->from != CLUB_VENUE || want->into != CLUB_TRADE) return false;
     return want->into_kind != TRADE_FOREIGN_CALENDAR_EVENT_SERIES_SET && want->into_kind != TRADE_FOREIGN_CALENDAR_EVENT_NAMED;
 }

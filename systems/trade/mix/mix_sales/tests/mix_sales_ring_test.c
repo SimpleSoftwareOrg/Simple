@@ -86,7 +86,7 @@ static void t_the_limits_are_pinned(ctest_t *test) {
     CHECK_EQ_U64(test, MIX_SALES_INDEX, 32768);
     CHECK_EQ_U64(test, MIX_SALES_LINES, 65536);
     CHECK_EQ_U64(test, MIX_SALES_NIGHTS, 1024);
-    CHECK_EQ_U64(test, sizeof(mix_sales_state), 3372840);
+    CHECK_EQ_U64(test, sizeof(mix_sales_state), 3503912);
     CHECK_EQ_U64(test, mix_sales_module.state_bytes, sizeof(mix_sales_state));
 }
 

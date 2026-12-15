@@ -1,8 +1,12 @@
 #include "lib/view/words/words.h"
 #include "systems/trade/mix/mix_views/src/mix_views_part.h"
 
+enum { MONEY_NAMES = 4 };
+
 static const char *const register_names[] = {"", "door", "bar", "other"};
 static const char *const status_names[] = {"", "", ", deleted", ", still open", ", temporary", ", other status"};
+
+static const char *const money_names[] = {"", ", still open", "", ", voided"};
 
 static void put_header(rows *builder, const mix_views_run *run) {
     rows_begin(builder, MIX_VIEWS_SHAPE_LINE);
@@ -60,6 +64,7 @@ static void put_head(rows *builder, const mix_sales_row *row) {
     put_payment(builder, row);
     if (row->kind == MIX_KIND_REFUND) rows_literal(builder, ", refund");
     rows_literal(builder, status_names[row->status <= MIX_STATUS_OTHER ? row->status : 0u]);
+    if ((row->flags & MIX_ROW_LINES) == 0u) rows_literal(builder, money_names[row->money_status < MONEY_NAMES ? row->money_status : 0u]);
     rows_literal(builder, "\n");
 }
 
@@ -80,10 +85,18 @@ static void put_line(rows *builder, const mix_sales_book *book, const mix_sales_
     rows_literal(builder, mix_sales_line_counts(line) ? "\n" : ", deleted\n");
 }
 
+static void put_no_lines(rows *builder, const mix_sales_row *row) {
+    rows_begin(builder, MIX_VIEWS_SHAPE_LINE);
+    if (mix_sales_only_paid(row)) {
+        rows_literal(builder, "  (payment only: its lines were never read; backfill_sales_lines reads a past night)\n");
+    } else {
+        rows_literal(builder, "  (known from Money only: no lines were read)\n");
+    }
+}
+
 static void put_lines(rows *builder, const mix_sales_book *book, const mix_sales_row *row) {
     if ((row->flags & MIX_ROW_LINES) == 0u) {
-        rows_begin(builder, MIX_VIEWS_SHAPE_LINE);
-        rows_literal(builder, "  (lines not pulled yet)\n");
+        put_no_lines(builder, row);
         return;
     }
     for (uint32_t index = 0; index < row->line_count; index++) {

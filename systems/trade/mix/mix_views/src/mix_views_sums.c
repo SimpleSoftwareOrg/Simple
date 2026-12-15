@@ -9,8 +9,8 @@ static int64_t group_total(const mix_views_sum *groups) {
     return total;
 }
 
-static void put_none(rows *builder, uint32_t count) {
-    if (count > 0u) return;
+static void put_none(rows *builder, const mix_views_totals *totals, uint32_t count) {
+    if (count + totals->paid_only > 0u) return;
     rows_begin(builder, MIX_VIEWS_SHAPE_LINE);
     rows_literal(builder, "No sales.\n");
 }
@@ -81,6 +81,11 @@ static void put_gap(rows *builder, const mix_views_totals *totals) {
     rows_literal(builder, ".\n");
 }
 
+static void put_left_out(rows *builder, const mix_views_totals *totals) {
+    mix_views_put_gone(builder, totals->lines_gone);
+    mix_views_put_paid_only(builder, totals->paid_only);
+}
+
 static void put_product(rows *builder, const mix_views_run *run, uint32_t item) {
     const mix_views_sum *sum = &run->scratch->totals.items[item];
     rows_begin(builder, MIX_VIEWS_SHAPE_LINE);
@@ -108,10 +113,10 @@ void mix_views_fill_products(rows *builder, const void *subject) {
     }
     rows_literal(builder, "\n");
     for (uint32_t place = 0; place < run->count; place++) put_product(builder, run, run->scratch->order[place]);
-    put_none(builder, run->count);
+    put_none(builder, &run->scratch->totals, run->count);
     put_gap(builder, &run->scratch->totals);
     put_mismatch(builder, &run->scratch->totals);
-    mix_views_put_gone(builder, run->scratch->totals.lines_gone);
+    put_left_out(builder, &run->scratch->totals);
 }
 
 static void put_counted(rows *builder, const char *label, const mix_views_sum *sum) {
@@ -154,11 +159,11 @@ void mix_views_fill_categories(rows *builder, const void *subject) {
     rows_literal(builder, ": total ");
     words_put_euro(builder, MIX_VIEWS_KEY_CENTS, total);
     rows_literal(builder, "\n");
-    put_none(builder, put_groups(builder, run, total));
+    put_none(builder, totals, put_groups(builder, run, total));
     put_counted(builder, "Comps at the door: ", &totals->comps);
     put_tips(builder, totals->tips_cents);
     put_gap(builder, totals);
-    mix_views_put_gone(builder, totals->lines_gone);
+    put_left_out(builder, totals);
 }
 
 static void put_hour(rows *builder, const mix_views_run *run, uint32_t hour) {
@@ -200,7 +205,7 @@ void mix_views_fill_hours(rows *builder, const void *subject) {
         put_hour(builder, run, hour);
         shown++;
     }
-    put_none(builder, shown);
+    put_none(builder, &run->scratch->totals, shown);
     put_gap(builder, &run->scratch->totals);
-    mix_views_put_gone(builder, run->scratch->totals.lines_gone);
+    put_left_out(builder, &run->scratch->totals);
 }

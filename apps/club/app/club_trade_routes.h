@@ -6,7 +6,7 @@
     {.from = CLUB_FRONT, .from_kind = MCP_ENDPOINTS_VERDICT, .into = CLUB_TRADE, .into_kind = TRADE_FOREIGN_ENDPOINTS_VERDICT,
      .entry = &endpoints_verdict_entry},
     {.from = CLUB_MONEY, .from_kind = MONEY_SALES_RECEIPT_SET, .into = CLUB_TRADE, .into_kind = TRADE_FOREIGN_MONEY_SALES_RECEIPT_SET,
-     .entry = &money_sales_receipt_set_entry},
+     .entry = &money_sales_receipt_set_entry, .backfill = true},
     {.from = CLUB_OUTSIDE, .from_kind = OUTSIDE_FOREIGN_POS_PUT_ITEM, .into = CLUB_TRADE, .into_kind = TRADE_FOREIGN_POS_PUT_ITEM,
      .entry = &pos_put_item_entry},
     {.from = CLUB_OUTSIDE, .from_kind = OUTSIDE_FOREIGN_POS_PUT_ITEM_NAME, .into = CLUB_TRADE, .into_kind = TRADE_FOREIGN_POS_PUT_ITEM_NAME,
