@@ -493,7 +493,8 @@ deploy. The log also gives `ahead=`, the number of records the live binary skipp
 `checks` job therefore also compares the lock with the base's (`.github/ci/shape.sh`, the same judge): additions and
 growing catalog counts pass, and anything the table calls not rollback-safe fails with the row and the step to take. An
 intended one passes only with the label `oneway:ok` on the pull request, which the lead sets after reading it, and after
-the owner agrees when it blocks a rollback. The label does not reach the deploy gate, which keeps its own approval.
+the owner agrees when it blocks a rollback. A later push voids the label: it must be newer than the last push, so the
+lead reads again, removes it and sets it anew. The label does not reach the deploy gate, which keeps its own approval.
 Rows go in the F502 fragment headers (`apps/club/app` README, "Where new rows go"), never between existing rows.
 
 ## 7. Buses, ordering and placement

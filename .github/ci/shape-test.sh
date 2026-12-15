@@ -1,17 +1,22 @@
 #!/usr/bin/env bash
 # .github/ci/shape-test.sh: shape.sh on small locks in a throwaway repository, with a stand-in gh: what passes, what is refused, and that
-# only the label oneway:ok of the right pull request lets a refused change through. Run by the `checks` job.
+# only the label oneway:ok of the right pull request, newer than its last push, lets a refused change through. Run by the `checks` job.
 set -euo pipefail
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
 lock=apps/club/app/tests/club_shape.lock
 mkdir -p "$work/bin" "$work/repo/$(dirname "$lock")"
+# LABELS: the labels of #7. PUSHES: the created_at of its head's pull_request runs. LABELED: when oneway:ok was set, each time.
 cat > "$work/bin/gh" << 'GH'
 #!/usr/bin/env bash
-case "$2" in
-  */commits/*/pulls) echo 7 ;;
-  */issues/7/labels*) [ "$LABELS" != fail ] || exit 1; printf '%s\n' "$LABELS" ;;
+sha=0123456789012345678901234567890123456789
+case "$*" in
+  *commits/*/pulls*) echo 7 ;;
+  *issues/7/labels*) [ "$LABELS" != fail ] || exit 1; printf '%s\n' "$LABELS" ;;
+  *pulls/7*) echo "$sha" ;;
+  *"actions/runs?head_sha=$sha&event=pull_request"*) [ "$PUSHES" != fail ] || exit 1; printf '%s' "$PUSHES" | tr ' ' '\n' ;;
+  *issues/7/events*) [ "$LABELED" != fail ] || exit 1; printf '%s' "$LABELED" | tr ' ' '\n' ;;
   *) echo "unexpected gh $*" >&2; exit 1 ;;
 esac
 GH
@@ -32,6 +37,8 @@ declare venue 1 1 action 0 home look
 LOCK
 git add . && git commit -qm base
 base="$(git rev-parse HEAD)" bad=0 n=0
+early=2026-12-15T09:00:00Z push=2026-12-15T10:00:00Z late=2026-12-15T11:00:00Z later=2026-12-15T12:00:00Z
+export PUSHES="$push" LABELED="$late"
 try() { # try NAME WANT TEXT EVENT LABELS SED: the exit code and a piece of the output
   local got=0 out
   git checkout -q "$base"
@@ -66,5 +73,13 @@ try "the label on a pull request" 0 "let through by the label" pull_request $'bu
 try "the label in the merge queue" 0 "let through by the label oneway:ok on #7" merge_group oneway:ok "$unsafe"
 try "no label in the merge queue" 1 "refused" merge_group "" "$unsafe"
 try "the label after a direct merge" 0 "let through by the label oneway:ok on #7" push oneway:ok "$unsafe"
+PUSHES="$push $later" try "a push after the label" 1 "the lead reads it again" pull_request oneway:ok "$unsafe"
+PUSHES="$push $later" try "a push after the label, in the merge queue" 1 "the lead reads it again" merge_group oneway:ok "$unsafe"
+PUSHES="$late" try "a push in the same second" 1 "the lead reads it again" pull_request oneway:ok "$unsafe"
+PUSHES="$push $late" LABELED="$early $later" try "the label set anew after a push" 0 "let through" pull_request oneway:ok "$unsafe"
+PUSHES='' try "a head with no run" 1 "could not tell" pull_request oneway:ok "$unsafe"
+PUSHES=fail try "the runs cannot be read" 1 "could not tell" pull_request oneway:ok "$unsafe"
+LABELED='' try "a label with no event" 1 "could not tell" pull_request oneway:ok "$unsafe"
+LABELED=fail try "the events cannot be read" 1 "could not tell" pull_request oneway:ok "$unsafe"
 [ "$bad" = 0 ] || exit 1
 echo "shape-test: $n of $n cases ok"
