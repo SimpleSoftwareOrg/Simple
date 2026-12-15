@@ -39,12 +39,9 @@ static void sync_view_put_gone(rows *builder, const outside_status_line *line) {
     if (line->gone_count == 0u) return;
     rows_literal(builder, "; receipts voided as gone from iCash: ");
     rows_unsigned(builder, SYNC_VIEW_KEY_GONE, line->gone_count);
+    if (line->gone_last_utc == 0) return;
     rows_literal(builder, " (last ");
-    if (line->gone_last_utc == 0) {
-        rows_literal(builder, "never");
-    } else {
-        words_put_time(builder, SYNC_VIEW_KEY_TIME, line->gone_last_utc, SYNC_VIEW_UTC_OFFSET_S);
-    }
+    words_put_time(builder, SYNC_VIEW_KEY_TIME, line->gone_last_utc, SYNC_VIEW_UTC_OFFSET_S);
     rows_literal(builder, ")");
 }
 

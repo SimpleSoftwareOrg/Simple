@@ -73,12 +73,16 @@ static bool ended_output_matches(const icash_sync_sync *sync, const outcall_done
     return icash_sync_fuzz_output(ICASH_ENDED, &ended, sizeof ended) && ended_matches(sync, done, &ended);
 }
 
-static bool gone_holds(const icash_sync_sync *sync, const outcall_done *done, const money_sales_receipt *put) {
+static bool no_such_receipt(const icash_sync_sync *sync, const icash_done *result) {
+    return sync->operation == ICASH_OP_RECEIPT && result->status == 0 && result->skipped != 0 &&
+           (result->flags & ICASH_SYNC_NO_SUCH_RECEIPT) != 0;
+}
+
+static bool marked_holds(const icash_sync_sync *sync, const outcall_done *done) {
     outcall_done marked = *done;
     icash_done result;
     memcpy(&result, marked.done_arg, sizeof result);
-    if (sync->operation != ICASH_OP_RECEIPT || result.status != 0 || result.skipped == 0) return false;
-    if (put->receipt != sync->arg.item_id || put->status != MONEY_RECEIPT_VOID) return false;
+    if (!no_such_receipt(sync, &result)) return false;
     result.status = MONEY_RECEIPT_VOID;
     memcpy(marked.done_arg, &result, sizeof result);
     return ended_output_matches(sync, &marked);
@@ -86,7 +90,12 @@ static bool gone_holds(const icash_sync_sync *sync, const outcall_done *done, co
 
 static bool two_outputs_hold(const icash_sync_sync *sync, const outcall_done *done) {
     money_sales_receipt put;
-    if (icash_sync_fuzz_output(OUTSIDE_FOREIGN_MONEY_SALES_PUT_RECEIPT, &put, sizeof put)) return gone_holds(sync, done, &put);
+    icash_done result;
+    memcpy(&result, done->done_arg, sizeof result);
+    if (icash_sync_fuzz_output(OUTSIDE_FOREIGN_MONEY_SALES_PUT_RECEIPT, &put, sizeof put)) {
+        return no_such_receipt(sync, &result) && put.receipt == sync->arg.item_id && put.status == MONEY_RECEIPT_VOID &&
+               ended_output_matches(sync, done);
+    }
     if (!result_kind(icash_sync_fuzz_output_kind(0)) || done->outcome > OUTCALL_OUTCOME_REFUSED) return false;
     return ended_output_matches(sync, done);
 }
@@ -98,7 +107,7 @@ static bool done_outputs_hold(const icash_sync_sync *sync, const fuzz_record *re
     if (!answers(sync, &done)) return outputs == 0;
     if (outputs < 1 || outputs > 2 || icash_sync_fuzz_output_kind(outputs - 1u) != ICASH_ENDED) return false;
     if (outputs == 2) return two_outputs_hold(sync, &done);
-    return ended_output_matches(sync, &done);
+    return ended_output_matches(sync, &done) || marked_holds(sync, &done);
 }
 
 static bool listed_valid(const icash_listed *listed) {

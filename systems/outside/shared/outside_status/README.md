@@ -37,8 +37,9 @@ start time of the call, as the old folds took `started_utc`; an unknown start ti
 
 ## Receipts voided as gone from iCash
 
-`icash.sync` voids an open receipt that iCash no longer knows (its README, "Receipts gone from iCash") and ends that
-`RECEIPT` call `OK` with `done.status` `VOID` and `done.skipped` above 0, a pair no other answer has (a receipt read as
+`icash.sync` puts a void for an open receipt that iCash no longer knows (its README, "Receipts gone from iCash") and,
+once Money holds it as `VOID` (the void was accepted), ends a later `RECEIPT` call for it `OK` with `done.status` `VOID`
+and `done.skipped` above 0, a pair no other answer has (a receipt read as
 void has `skipped` 0). An `icash.ended` of the open iCash call with operation `RECEIPT`, outcome `OK` and that pair adds
 one to `gone.count` (saturating) and sets `gone.last_s` to its time (the head time in whole seconds, or the start time of
 the call when unknown); it is then judged as any other `ended`, so its `skipped` is still counted. `gone` survives

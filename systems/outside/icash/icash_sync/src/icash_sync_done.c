@@ -1,3 +1,4 @@
+#include <stddef.h>
 #include <string.h>
 
 #include "systems/outside/icash/icash_sync/src/icash_sync_part.h"
@@ -84,24 +85,18 @@ static void end_call(const icash_sync_sync *sync, const outcall_done *done, uint
     if (icash_sync_emit_ended(out, &ended)) icash_sync_after_ended(out, &ended);
 }
 
-static bool void_gone(const icash_sync_sync *sync, const outside_money_money *money, ev_out *out) {
-    const money_sales_receipt *kept = outside_money_receipt(money, sync->arg.item_id);
-    money_sales_receipt gone;
-    if (kept == NULL || kept->status != MONEY_RECEIPT_OPEN) return false;
-    memset(&gone, 0, sizeof gone);
-    gone.receipt = sync->arg.item_id;
-    gone.night = kept->night;
-    gone.reg = kept->reg;
-    gone.status = MONEY_RECEIPT_VOID;
-    gone.kind = kept->kind;
-    return icash_sync_emit_put_receipt(out, &gone);
+static void put_void(const icash_sync_sync *sync, const money_sales_receipt *kept, ev_out *out) {
+    money_sales_receipt gone = {.receipt = sync->arg.item_id, .night = kept->night, .reg = kept->reg,
+                                .status = MONEY_RECEIPT_VOID, .kind = kept->kind};
+    (void)icash_sync_emit_put_receipt(out, &gone);
 }
 
-static void mark_gone(outcall_done *done) {
-    icash_done result;
-    memcpy(&result, done->done_arg, sizeof result);
-    result.status = MONEY_RECEIPT_VOID;
-    memcpy(done->done_arg, &result, sizeof result);
+static void settle_gone(const icash_sync_sync *sync, const outside_money_money *money, outcall_done *done, ev_out *out) {
+    const money_sales_receipt *kept = outside_money_receipt(money, sync->arg.item_id);
+    if (kept == NULL) return;
+    if (kept->status == MONEY_RECEIPT_OPEN) put_void(sync, kept, out);
+    if (kept->status != MONEY_RECEIPT_VOID || icash_sync_absent_count(sync, sync->arg.item_id) < ICASH_SYNC_GONE_ANSWERS) return;
+    done->done_arg[offsetof(icash_done, status)] = MONEY_RECEIPT_VOID;
 }
 
 static bool answers_the_open_call(const icash_sync_sync *sync, const outcall_done *done) {
@@ -117,6 +112,6 @@ void icash_sync_done_decide(const ev_view *view, const ev_head *head, const outc
     if (sync == NULL || money == NULL || !answers_the_open_call(sync, event)) return;
     done = *event;
     forward_result(sync, event, outcome, out);
-    if (icash_sync_gone_now(sync, event, icash_sync_seconds(head->time_us)) && void_gone(sync, money, out)) mark_gone(&done);
+    if (icash_sync_gone_now(sync, event, icash_sync_seconds(head->time_us))) settle_gone(sync, money, &done, out);
     end_call(sync, &done, note_of(sync, money, event, outcome), out);
 }

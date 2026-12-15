@@ -18,15 +18,20 @@ static icash_sync_absent *row_of(icash_sync_sync *sync, uint32_t receipt) {
     return place < ICASH_SYNC_ABSENT_CAP ? &sync->absent[place] : NULL;
 }
 
-static void track(icash_sync_sync *sync, uint32_t receipt) {
+static uint32_t spare_place(icash_sync_sync *sync) {
     uint32_t place = place_of(sync, 0);
-    if (receipt == 0 || row_of(sync, receipt) != NULL || !icash_sync_is_queued(sync, receipt)) return;
-    if (place >= ICASH_SYNC_ABSENT_CAP) {
-        place = sync->absent_next % ICASH_SYNC_ABSENT_CAP;
-        sync->absent_next = (place + 1u) % ICASH_SYNC_ABSENT_CAP;
+    for (uint32_t index = 0; index < ICASH_SYNC_ABSENT_CAP && place >= ICASH_SYNC_ABSENT_CAP; index++) {
+        if (sync->absent[index].count == 0) place = index;
     }
-    memset(&sync->absent[place], 0, sizeof sync->absent[place]);
-    sync->absent[place].receipt = receipt;
+    if (place < ICASH_SYNC_ABSENT_CAP) return place;
+    place = sync->absent_next % ICASH_SYNC_ABSENT_CAP;
+    sync->absent_next = (place + 1u) % ICASH_SYNC_ABSENT_CAP;
+    return place;
+}
+
+static void track(icash_sync_sync *sync, uint32_t receipt) {
+    if (receipt == 0 || row_of(sync, receipt) != NULL || !icash_sync_is_queued(sync, receipt)) return;
+    sync->absent[spare_place(sync)] = (icash_sync_absent){.receipt = receipt};
 }
 
 void icash_sync_absent_track(icash_sync_sync *sync, const icash_queued *queued) {
@@ -45,13 +50,11 @@ void icash_sync_absent_seen(icash_sync_sync *sync, const icash_listed *listed) {
 
 void icash_sync_absent_clear(icash_sync_sync *sync, uint32_t receipt) {
     icash_sync_absent *row = row_of(sync, receipt);
-    if (row == NULL) return;
-    memset(row, 0, sizeof *row);
-    row->receipt = receipt;
+    if (row != NULL) *row = (icash_sync_absent){.receipt = receipt};
 }
 
 bool icash_sync_absent_answer(const icash_done *done) {
-    return done->status == 0 && done->skipped > 0;
+    return done->status == 0 && done->skipped > 0 && (done->flags & ICASH_SYNC_NO_SUCH_RECEIPT) != 0;
 }
 
 static void settle_fetched(icash_sync_sync *sync, uint32_t receipt) {
@@ -69,19 +72,20 @@ void icash_sync_absent_answered(icash_sync_sync *sync, const icash_done *done, i
         return;
     }
     row->count = icash_sync_add(row->count, 1);
-    if (seconds > 0 && row->first_utc == 0) row->first_utc = seconds;
-    if (seconds > 0) row->last_utc = seconds;
+    if (seconds <= 0) return;
+    if (row->first_utc == 0 || seconds < row->last_utc) row->first_utc = seconds;
+    row->last_utc = seconds;
 }
 
-bool icash_sync_absent_pending(const icash_sync_sync *sync, uint32_t receipt) {
+uint32_t icash_sync_absent_count(const icash_sync_sync *sync, uint32_t receipt) {
     const icash_sync_absent *row = icash_sync_absent_of(sync, receipt);
-    return row != NULL && row->count > 0;
+    return row == NULL ? 0u : row->count;
 }
 
 static bool due(const icash_sync_sync *sync, uint32_t receipt, int64_t seconds) {
     const icash_sync_absent *row = icash_sync_absent_of(sync, receipt);
-    if (row == NULL || row->count < ICASH_SYNC_GONE_ANSWERS - 1u || row->first_utc <= 0 || seconds <= 0) return false;
-    return seconds - row->first_utc >= ICASH_SYNC_GONE_SPAN_S;
+    if (row == NULL || row->count < ICASH_SYNC_GONE_ANSWERS - 1u || row->first_utc <= 0) return false;
+    return seconds >= row->last_utc && seconds - row->first_utc >= ICASH_SYNC_GONE_SPAN_S;
 }
 
 bool icash_sync_gone_now(const icash_sync_sync *sync, const outcall_done *done, int64_t seconds) {

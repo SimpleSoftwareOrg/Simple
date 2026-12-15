@@ -36,6 +36,7 @@ static uint8_t settled_absent(receipts_run *run) {
     first_done(run);
     run->done.status = 0;
     run->done.skipped = 1;
+    run->done.flags = ICASH_PARSE_RECEIPTS_NO_SUCH_RECEIPT;
     return RECEIPTS_SLICE_DONE;
 }
 

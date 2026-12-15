@@ -22,7 +22,7 @@ The tool is `call.ticket.tool`: 0 `get_sync_status`, 1 `sync_now` (`SYNC_TOOL_*`
 | anything else | `Failed: the sync status is not available.` | 1 |
 
 The status line is `<name>: last successful pull <time|never>; last failure <none|<time>: <words>|<words>>; waiting changes <w>;
-failed changes <f>[; skipped records <s>][; receipts voided as gone from iCash: <n> (last <time|never>)]; <idle|a call is running
+failed changes <f>[; skipped records <s>][; receipts voided as gone from iCash: <n>[ (last <time>)]]; <idle|a call is running
 now>.\n`, written as the old one was (the gone part is new: only `pos` has it, only when `n` is not 0, with the time of
 the last such void): time 0 is `never`, a
 failure with no time and an outcome other than `not configured` is `none`, times are local time `YYYY-MM-DD HH:MM` (base offset
@@ -67,6 +67,6 @@ module had stored at its last tick, so a change made in the same second can show
 | `src/sync_view_counts.c` | waiting and failed changes of each system |
 | `src/sync_view_glue.h`, `src/sync_view_glue.c` | the glue of `runtime.md` 5.2: thunk, emit row, handler row, read rows, descriptor, emit function, read accessors |
 | `tests/sync_view_bench.*` | the bench (a test kit): Outside with the four connector catalogs, `outside.foreign`, the three shared modules and this module; a direct harness |
-| `tests/sync_view_gone_test.c` | the receipts voided as gone: shown with their last time, after the skipped records, nothing when 0, `never` without a time |
+| `tests/sync_view_gone_test.c` | the receipts voided as gone: shown with their last time, after the skipped records, nothing when 0, no time part without a time |
 | `tests/sync_view_status_test.c`, `_requested_`, `_counts_`, `_args_`, `_broken_`, `_stored_`, `_text_`, `_reply_` | the cases of the old status and now tests, per rule |
 | `tests/sync_view_model*.c`, `sync_view_fuzz.c` | a model in standard C (its own date and summer-time arithmetic) and the fuzz target |

@@ -48,11 +48,11 @@ static void t_no_receipts_voided_as_gone_shows_nothing(ctest_t *test) {
     CHECK(test, status_is("pos: last successful pull never; last failure none; waiting changes 0; failed changes 0; idle.\n"));
 }
 
-static void t_a_gone_count_without_a_time_says_never(ctest_t *test) {
+static void t_a_gone_count_without_a_time_shows_no_time(ctest_t *test) {
     CHECK(test, sync_view_bench_open());
     view_bench_status()->gone.count = 3;
     CHECK(test, status_is("pos: last successful pull never; last failure none; waiting changes 0; failed changes 0; "
-                          "receipts voided as gone from iCash: 3 (last never); idle.\n"));
+                          "receipts voided as gone from iCash: 3; idle.\n"));
 }
 
 CTEST_SUITE("sync_view_gone",
@@ -60,4 +60,4 @@ CTEST_SUITE("sync_view_gone",
              t_receipts_voided_as_gone_are_shown_with_the_last_time},
             {"receipts_voided_as_gone_follow_the_skipped_records", t_receipts_voided_as_gone_follow_the_skipped_records},
             {"no_receipts_voided_as_gone_shows_nothing", t_no_receipts_voided_as_gone_shows_nothing},
-            {"a_gone_count_without_a_time_says_never", t_a_gone_count_without_a_time_says_never})
+            {"a_gone_count_without_a_time_shows_no_time", t_a_gone_count_without_a_time_shows_no_time})
