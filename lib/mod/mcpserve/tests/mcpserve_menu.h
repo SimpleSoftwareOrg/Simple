@@ -8,6 +8,7 @@
 #include "lib/base/core/str.h"
 #include "lib/fmt/mcp/mcp.h"
 #include "lib/mod/endpoints/catalog/endpoints_catalog.h"
+#include "lib/view/declare/declare.h"
 
 enum { MENU_TOOLS = 4, MENU_FAMILIES = 3, MENU_ACTIONS = 4, MENU_ARGS_ROOM = 70000, MENU_ANSWER_ROOM = 263000 };
 
@@ -49,6 +50,8 @@ void menu_action(endpoints_state *table, uint16_t slot, const menu_action_row *r
 void menu_endpoint(endpoints_state *table, uint16_t row, const char *path, uint8_t verbs);
 void menu_default(endpoints_state *table);
 const menu_tool_row *menu_tool_of(uint16_t slot);
+
+const declare_table *menu_reader_front(uint8_t has_directory);
 
 void menu_oracle_every(bool every);
 const mcp_server_t *menu_oracle(void);
