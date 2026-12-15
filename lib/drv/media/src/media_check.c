@@ -31,6 +31,8 @@ static const media_rule RULES[] = {
 static const char TERMINATOR[] = "\r\n\r\n";
 static const char SAME_ORIGIN[] = "same-origin";
 static const char TYPED_ADDRESS[] = "none";
+static const char SAME_SITE[] = "same-site";
+static const char OTHER_SITE[] = "cross-site";
 static const char JSON_TYPE[] = "application/json";
 typedef struct media_method_word {
     media_method method;
@@ -72,9 +74,13 @@ static bool fields_single(const media_fields *fields, bool reading) {
     return true;
 }
 
-static bool asks_for_media(const media_check *check) {
+static bool asks_for(const media_check *check, media_route route) {
     media_path path;
-    return media_path_parse(check->fields.target.bytes, check->fields.target.len, &path) == MEDIA_ROUTE_ITEM;
+    return media_path_parse(check->fields.target.bytes, check->fields.target.len, &path) == route;
+}
+
+static bool from_elsewhere(media_bytes fetch_site) {
+    return media_bytes_equal(fetch_site, core_str_from_cstr(SAME_SITE)) || media_bytes_equal(fetch_site, core_str_from_cstr(OTHER_SITE));
 }
 
 static bool reading_origin_ok(const media_check *check) {
@@ -82,9 +88,10 @@ static bool reading_origin_ok(const media_check *check) {
     const media_field *fetch_site = &check->fields.field[MEDIA_FIELD_FETCH_SITE];
     if (fetch_site->count > 1) return false;
     if (origin->count != 0 && !media_bytes_equal(origin->value, check->site->origin)) return false;
-    if (fetch_site->count == 0) return asks_for_media(check);
+    if (fetch_site->count == 0) return asks_for(check, MEDIA_ROUTE_ITEM);
     if (media_bytes_equal(fetch_site->value, core_str_from_cstr(SAME_ORIGIN))) return true;
-    return media_bytes_equal(fetch_site->value, core_str_from_cstr(TYPED_ADDRESS));
+    if (media_bytes_equal(fetch_site->value, core_str_from_cstr(TYPED_ADDRESS))) return true;
+    return from_elsewhere(fetch_site->value) && asks_for(check, MEDIA_ROUTE_PAGE);
 }
 
 static bool same_origin(const media_check *check, bool reading) {

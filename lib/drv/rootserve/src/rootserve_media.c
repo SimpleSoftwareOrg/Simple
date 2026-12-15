@@ -9,7 +9,7 @@ static const char EXPORTS_SUFFIX[] = "/exports";
 static const char NO_EXPORTS[] = "cannot use the export directory, so no case can be exported: ";
 static const char NO_FILES[] = "cannot use the media directory, so no media file can be served: ";
 static const char NO_PORT[] = "cannot listen for media on 127.0.0.1; going on without it";
-static const uint64_t MEDIA_CAP_BYTES = 20ull * 1024u * 1024u * 1024u;
+static const uint64_t MEDIA_CAP_BYTES = 10ull * 1024u * 1024u * 1024u;
 static const uint64_t EXPORTS_CAP_BYTES = 256ull * 1024u * 1024u;
 static const uint64_t MEDIA_FLOOR_BYTES = 20ull * 1024u * 1024u * 1024u;
 
