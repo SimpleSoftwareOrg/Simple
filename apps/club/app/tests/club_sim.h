@@ -37,6 +37,8 @@ uint64_t club_sim_points(void);
 uint64_t club_sim_syncs(void);
 bool club_sim_recovered(void);
 bool club_sim_replays_same(void);
+uint64_t club_sim_state_bytes(void);
+bool club_sim_flip_caught(uint64_t place);
 bool club_sim_until(bool restart, uint64_t point);
 uint64_t club_sim_clean_points(bool restart);
 club_sim_left club_sim_crash_left(uint16_t system, uint16_t effect_kind);
