@@ -28,7 +28,8 @@ static const ev_entry *const mcp_entries[] = {
     &signin_keys_fetched_entry,
     &outcall_want_entry, &outcall_go_entry, &outcall_result_entry,
     &outcall_done_entry, &outcall_request_entry, &outcall_answered_entry, &clock_wake_entry,
-    &signin_hold_entry, &mcpserve_answer_kept_entry};
+    &signin_hold_entry, &mcpserve_answer_kept_entry,
+    &mcpserve_answer_mended_entry};
 
 static const ev_catalog *const mcp_libraries[] = {
     &clock_library, &io_library, &http_library, &call_library,

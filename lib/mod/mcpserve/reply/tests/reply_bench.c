@@ -29,7 +29,8 @@ static const ev_entry *const bench_entries[] = {
     &call_request_12_entry, &call_request_13_entry, &call_request_14_entry, &call_request_15_entry,
     &call_request_16_entry, &call_asked_entry,      &call_reply_entry,      &declare_row_entry,
     &endpoints_verdict_entry, &caller_ask_entry,    &caller_known_entry,    &caller_gone_entry,
-    &caller_refused_entry,  &mcpserve_pending_entry, &mcpserve_resumed_entry};
+    &caller_refused_entry,  &mcpserve_pending_entry, &mcpserve_resumed_entry,
+    &mcpserve_answer_mended_entry};
 
 static const ev_catalog *const bench_libraries[] = {&clock_library,     &http_library,   &call_library,
                                                     &declare_library,   &endpoints_library, &caller_library,

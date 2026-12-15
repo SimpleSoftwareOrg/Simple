@@ -44,6 +44,7 @@ static fuzz_text rendered(const media_path *path) {
     add(&text, "/media");
     if (path->route == MEDIA_ROUTE_SCRIPT) add(&text, "/app.js");
     if (path->route == MEDIA_ROUTE_OPEN) add(&text, "/open");
+    if (path->route == MEDIA_ROUTE_EXPORT) add(&text, "/export");
     if (path->route >= MEDIA_ROUTE_PART) {
         add(&text, "/");
         add_number(&text, path->number);
@@ -58,7 +59,7 @@ static fuzz_text rendered(const media_path *path) {
 
 static void check_found(const uint8_t *data, size_t size, const media_path *path) {
     fuzz_text text = rendered(path);
-    require(path->route <= MEDIA_ROUTE_ITEM);
+    require(path->route <= MEDIA_ROUTE_EXPORT);
     require(text.len == size && memcmp(text.bytes, data, size) == 0);
     require(path->part < MEDIA_PARTS_MAX);
     require(path->route < MEDIA_ROUTE_PART || path->number >= 1);

@@ -2,16 +2,19 @@
 
 The `mcpserve` library catalog (`EV_SCOPE_LIBRARY`): the events inside the MCP serving modules, a call that is sent
 or parked while its caller is looked up, and a parked call that is resumed. It defines no kind numbers; a subsystem
-catalog that lists an entry gives it a kind. Every entry is external and consumed. The fixed parts and the tails below
+catalog that lists an entry gives it a kind. Every entry is external; all but
+`mcpserve.answer_mended` (recorded only) are consumed. The fixed parts and the tails below
 are the structs of `mcpserve_catalog.h`.
 
-The two entries of `plan/wave5/host.md` section 3.6 and `mcpserve.answer_kept`. None crosses a subsystem border.
+The two entries of `plan/wave5/host.md` section 3.6, `mcpserve.answer_kept` and
+`mcpserve.answer_mended`. None crosses a subsystem border.
 
 | Index | Entry | Fixed part | Tail (most) |
 |---|---|---|---|
 | 0 | `mcpserve.pending` | 40 bytes | text, 65,464 |
 | 1 | `mcpserve.resumed` | 16 bytes | none |
 | 2 | `mcpserve.answer_kept` | 48 bytes | none |
+| 3 | `mcpserve.answer_mended` | 16 bytes | none |
 
 ## mcpserve.pending
 
@@ -72,5 +75,19 @@ Emitted by `mcpserve.serve` for each direct answer of 16,384 bytes or more when 
 | 12 | `how` | u8, 1..3 | 1 seen (inline, first sighting), 2 streamed (inline and sent to the blob driver), 3 sent by blob |
 | 13 | `reserved` | u8[3] | zero |
 | 16 | `hash` | u8[32] | SHA-256 of the answer |
+
+No tail.
+
+## mcpserve.answer_mended
+
+Emitted by `mcpserve.reply` after the answer of a call whose rendered text held bytes that are not UTF-8, each of which
+was sent as `?`; nothing folds it. It carries no text: the stored `call.reply` just before it holds the original bytes.
+
+| Offset | Field | Type | Role |
+|---|---|---|---|
+| 0 | `conn` | u64 | connection |
+| 8 | `replaced` | u32, 1..32,768 | bytes sent as `?` |
+| 12 | `family` | u16, 0..23 | the call's index into `endpoints.rows` |
+| 14 | `action` | u16, 0..191 | the call's index into `endpoints.rows` |
 
 No tail.

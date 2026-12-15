@@ -30,5 +30,10 @@
 [parser]
   target_platform_detector_spec = target:simple//...->toolchains//:linux_release
 
+# Simple's programs load no library of the machine but glibc: a target that declares another system library (X11) does not load
+# (gate/docs/toolchain.md, "Known limits").
+[rigor]
+  glibc_only = true
+
 # The remote-execution farm is configured per machine in .buckconfig.local
 # (section [buck2_re_client]), which is not committed. See docs/dev.md.

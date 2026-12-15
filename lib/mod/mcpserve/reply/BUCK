@@ -6,6 +6,7 @@ c_library(
     headers = ["reply.h"] + glob(["src/*.h"]),
     deps = [
         "//lib/fmt/httproute:httproute",
+        "//lib/fmt/jutf8:jutf8",
         "//lib/fmt/mcp:mcp",
         "//lib/rt/evcontract:evcontract",
         "//lib/view/rows:rows",
@@ -59,6 +60,8 @@ c_test(
 )
 
 c_test(name = "reply_flag_test", srcs = ["tests/reply_flag_test.c"], deps = _DEPS)
+
+c_test(name = "reply_mend_test", srcs = ["tests/reply_mend_test.c"], deps = _DEPS)
 
 c_test(name = "reply_refused_test", srcs = ["tests/reply_refused_test.c"], deps = _DEPS)
 

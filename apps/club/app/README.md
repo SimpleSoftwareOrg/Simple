@@ -133,8 +133,8 @@ T605f found), `cross-system-without-link` or `event-without-subscriber` for ever
 
 ## The plan
 
-`evplan_need`: 623 kinds, 1265 references, 165 instances (`CLUB_PLAN_KINDS`, `_REFS`, `_INSTANCES`), for 181 routes, 60 bindings and
-17 tool tables. The measured step bounds of the strict plan: Venue 2,333,016, Money 4,071,864, Outside 697,016, Front 2,179,944,
+`evplan_need`: 624 kinds, 1265 references, 165 instances (`CLUB_PLAN_KINDS`, `_REFS`, `_INSTANCES`), for 181 routes, 60 bindings and
+17 tool tables. The measured step bounds of the strict plan: Venue 2,333,016, Money 4,071,864, Outside 697,016, Front 2,180,072,
 Trade 790,056, House 701,208, each below its budget with a refusal and above half of it (Venue, Money and Front 4,194,304, Outside
 1,048,576, Trade 819,200, House 1,048,576 since F536; rulings AU2, AY1).
 
@@ -185,7 +185,7 @@ F514 added the `mix.views` module and four `sales` tools: a fresh start declares
 points); the plan has 134 instances and 1,067 refs (after F513 and F531).
 
 F532 added House (system 6, `step_bytes` 524,288, bound 263,032) and its envelope bind on Front (slot 5 to `call.request_6`),
-whose bound went to 2,179,944 (one more bind of 65,552): `F` +532,520, `D` +524,288 (House's one input), memory +73,728. Its 19
+whose bound went to 2,180,072 (one more bind of 65,552): `F` +532,520, `D` +524,288 (House's one input), memory +73,728. Its 19
 routes: `call.request_6`, `endpoints.verdict`, `notify.opened` and `notify.rejected` from Front; `people.added`, `named`,
 `email_set`, `removed`, `owners_seeded`, `calendar.event_set`, `event_named`, `event_slugged`, `event_removed`, `series_set`,
 `event_series_set` and `series_removed`, and `staff.contracts_role_set` from Venue; `knowhow`'s `call.reply` and `declare.row` to

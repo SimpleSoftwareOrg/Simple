@@ -51,16 +51,22 @@ static void t_the_script_and_json_answers_allow_nothing(ctest_t *test) {
     check_written(test, &answer, expected);
 }
 
-static void t_images_are_inline_and_videos_attachments_in_a_sandbox(ctest_t *test) {
-    static const char *const types[] = {"", "image/jpeg", "image/png", "image/webp", "video/mp4", "video/webm"};
+static void t_every_download_is_a_named_attachment_in_a_sandbox(ctest_t *test) {
+    static const char *const types[] = {"", "image/jpeg", "image/png", "image/webp", "video/mp4", "video/webm",
+                                        "text/markdown; charset=utf-8"};
+    static const char *const names[] = {"", "media-4294967295.jpg", "media-4294967295.png", "media-4294967295.webp",
+                                        "media-4294967295.mp4", "media-4294967295.webm", "export-4294967295.md"};
     static char expected[1024];
-    for (uint32_t type = MEDIA_TYPE_JPEG; type <= MEDIA_TYPE_WEBM; type++) {
+    for (uint32_t type = MEDIA_TYPE_JPEG; type <= MEDIA_TYPE_MARKDOWN; type++) {
         media_answer answer = answer_of(MEDIA_ANSWER_MEDIA, 200, 67108864);
         answer.type = type;
+        answer.number = UINT32_MAX;
         strcpy(expected, "HTTP/1.1 200 OK\r\nContent-Type: ");
         strcat(expected, types[type]);
-        strcat(expected, "\r\nContent-Security-Policy: default-src 'none'; sandbox\r\nContent-Disposition: ");
-        strcat(expected, type >= MEDIA_TYPE_MP4 ? "attachment" : "inline");
+        strcat(expected, "\r\nContent-Security-Policy: default-src 'none'; sandbox\r\nContent-Disposition: attachment; filename=\"");
+        strcat(expected, names[type]);
+        strcat(expected, "\"\r\nAccept-Ranges: ");
+        strcat(expected, type == MEDIA_TYPE_MARKDOWN ? "none" : "bytes");
         strcat(expected, "\r\nContent-Length: 67108864\r\n");
         strcat(expected, COMMON);
         strcat(expected, "Connection: keep-alive\r\n\r\n");
@@ -84,6 +90,88 @@ static void t_an_error_has_no_body_and_its_fixed_line(ctest_t *test) {
         strcat(expected, "Connection: close\r\n\r\n");
         check_written(test, &answer, expected);
     }
+}
+
+static media_answer part_of(uint64_t first, uint64_t bytes, uint64_t total) {
+    media_answer answer = answer_of(MEDIA_ANSWER_MEDIA, 206, bytes);
+    answer.type = MEDIA_TYPE_MP4;
+    answer.number = 7;
+    answer.first = first;
+    answer.total = total;
+    return answer;
+}
+
+static void check_content_range(ctest_t *test, const media_answer *answer, const char *range_line) {
+    static char expected[1024];
+    strcpy(expected, "HTTP/1.1 206 Partial Content\r\nContent-Type: video/mp4\r\n"
+                     "Content-Security-Policy: default-src 'none'; sandbox\r\n"
+                     "Content-Disposition: attachment; filename=\"media-7.mp4\"\r\nAccept-Ranges: bytes\r\n");
+    strcat(expected, range_line);
+    strcat(expected, COMMON);
+    strcat(expected, "Connection: keep-alive\r\n\r\n");
+    check_written(test, answer, expected);
+}
+
+static void t_a_part_says_where_it_lies(ctest_t *test) {
+    media_answer answer = part_of(0, 2, 67108864);
+    check_content_range(test, &answer, "Content-Range: bytes 0-1/67108864\r\nContent-Length: 2\r\n");
+    answer = part_of(500, 100, 1000);
+    check_content_range(test, &answer, "Content-Range: bytes 500-599/1000\r\nContent-Length: 100\r\n");
+    answer = part_of(999, 1, 1000);
+    check_content_range(test, &answer, "Content-Range: bytes 999-999/1000\r\nContent-Length: 1\r\n");
+}
+
+static void t_a_range_past_the_end_names_the_length(ctest_t *test) {
+    media_answer answer = answer_of(MEDIA_ANSWER_ERROR, 416, 0);
+    static char expected[1024];
+    answer.total = 1000;
+    strcpy(expected, "HTTP/1.1 416 Range Not Satisfiable\r\n"
+                     "Content-Security-Policy: default-src 'none'; frame-ancestors 'none'\r\nContent-Range: bytes */1000\r\n"
+                     "Content-Length: 0\r\n");
+    strcat(expected, COMMON);
+    strcat(expected, "Connection: keep-alive\r\n\r\n");
+    check_written(test, &answer, expected);
+}
+
+static void check_unsound(ctest_t *test, media_answer answer) {
+    CHECK_EQ_U64(test, media_answer_write(&answer, out, sizeof out), 0);
+}
+
+static void t_a_range_that_does_not_fit_writes_nothing(ctest_t *test) {
+    media_answer answer = part_of(0, 5, 1000);
+    check_unsound(test, part_of(1000, 1, 1000));
+    check_unsound(test, part_of(999, 2, 1000));
+    check_unsound(test, part_of(0, 0, 1000));
+    check_unsound(test, part_of(0, 5, 0));
+    check_unsound(test, part_of(UINT64_MAX, UINT64_MAX, UINT64_MAX));
+    answer.type = MEDIA_TYPE_MARKDOWN;
+    check_unsound(test, answer);
+    answer = part_of(0, 5, 1000);
+    answer.status = 200;
+    check_unsound(test, answer);
+    check_unsound(test, answer_of(MEDIA_ANSWER_ERROR, 416, 0));
+    check_unsound(test, answer_of(MEDIA_ANSWER_ERROR, 206, 0));
+    check_unsound(test, answer_of(MEDIA_ANSWER_JSON, 206, 5));
+    answer = answer_of(MEDIA_ANSWER_ERROR, 404, 0);
+    answer.total = 1000;
+    check_unsound(test, answer);
+}
+
+static void check_retry(ctest_t *test, uint16_t status, const char *line, const char *seconds) {
+    media_answer answer = answer_of(MEDIA_ANSWER_ERROR, status, 0);
+    static char expected[1024];
+    strcpy(expected, line);
+    strcat(expected, "Content-Security-Policy: default-src 'none'; frame-ancestors 'none'\r\nRetry-After: ");
+    strcat(expected, seconds);
+    strcat(expected, "\r\nContent-Length: 0\r\n");
+    strcat(expected, COMMON);
+    strcat(expected, "Connection: keep-alive\r\n\r\n");
+    check_written(test, &answer, expected);
+}
+
+static void t_a_refusal_for_now_says_when_to_try_again(ctest_t *test) {
+    check_retry(test, 503, "HTTP/1.1 503 Service Unavailable\r\n", "2");
+    check_retry(test, 429, "HTTP/1.1 429 Too Many Requests\r\n", "60");
 }
 
 static void t_a_405_names_the_allowed_method(ctest_t *test) {
@@ -116,18 +204,28 @@ static void t_an_answer_that_does_not_hold_together_writes_nothing(ctest_t *test
     answer = answer_of(MEDIA_ANSWER_ERROR, 404, 0);
     answer.allow = MEDIA_METHOD_GET;
     CHECK_EQ_U64(test, media_answer_write(&answer, out, sizeof out), 0);
-    answer = answer_of(MEDIA_ANSWER_MEDIA, 200, 5);
-    CHECK_EQ_U64(test, media_answer_write(&answer, out, sizeof out), 0);
-    answer = answer_of(MEDIA_ANSWER_JSON, 200, 5);
-    answer.type = MEDIA_TYPE_PNG;
-    CHECK_EQ_U64(test, media_answer_write(&answer, out, sizeof out), 0);
-    answer.type = 6;
-    answer.kind = MEDIA_ANSWER_MEDIA;
-    CHECK_EQ_U64(test, media_answer_write(&answer, out, sizeof out), 0);
     answer = answer_of(5, 200, 0);
     CHECK_EQ_U64(test, media_answer_write(&answer, out, sizeof out), 0);
     answer = answer_of(MEDIA_ANSWER_ERROR, 405, 0);
     answer.allow = 4;
+    CHECK_EQ_U64(test, media_answer_write(&answer, out, sizeof out), 0);
+}
+
+static void t_a_type_and_a_number_belong_to_a_file(ctest_t *test) {
+    media_answer answer = answer_of(MEDIA_ANSWER_MEDIA, 200, 5);
+    CHECK_EQ_U64(test, media_answer_write(&answer, out, sizeof out), 0);
+    answer = answer_of(MEDIA_ANSWER_JSON, 200, 5);
+    answer.type = MEDIA_TYPE_PNG;
+    CHECK_EQ_U64(test, media_answer_write(&answer, out, sizeof out), 0);
+    answer.type = MEDIA_TYPE_MARKDOWN + 1;
+    answer.kind = MEDIA_ANSWER_MEDIA;
+    answer.number = 1;
+    CHECK_EQ_U64(test, media_answer_write(&answer, out, sizeof out), 0);
+    answer.type = MEDIA_TYPE_PNG;
+    answer.number = 0;
+    CHECK_EQ_U64(test, media_answer_write(&answer, out, sizeof out), 0);
+    answer = answer_of(MEDIA_ANSWER_ERROR, 404, 0);
+    answer.number = 1;
     CHECK_EQ_U64(test, media_answer_write(&answer, out, sizeof out), 0);
 }
 
@@ -145,8 +243,13 @@ static void t_a_small_buffer_or_null_writes_nothing(ctest_t *test) {
 CTEST_SUITE("media_answer",
             {"the_page_carries_its_policy", t_the_page_carries_its_policy},
             {"the_script_and_json_answers_allow_nothing", t_the_script_and_json_answers_allow_nothing},
-            {"images_are_inline_and_videos_attachments_in_a_sandbox", t_images_are_inline_and_videos_attachments_in_a_sandbox},
+            {"every_download_is_a_named_attachment_in_a_sandbox", t_every_download_is_a_named_attachment_in_a_sandbox},
+            {"a_part_says_where_it_lies", t_a_part_says_where_it_lies},
+            {"a_range_past_the_end_names_the_length", t_a_range_past_the_end_names_the_length},
+            {"a_range_that_does_not_fit_writes_nothing", t_a_range_that_does_not_fit_writes_nothing},
+            {"a_refusal_for_now_says_when_to_try_again", t_a_refusal_for_now_says_when_to_try_again},
             {"an_error_has_no_body_and_its_fixed_line", t_an_error_has_no_body_and_its_fixed_line},
             {"a_405_names_the_allowed_method", t_a_405_names_the_allowed_method},
             {"an_answer_that_does_not_hold_together_writes_nothing", t_an_answer_that_does_not_hold_together_writes_nothing},
+            {"a_type_and_a_number_belong_to_a_file", t_a_type_and_a_number_belong_to_a_file},
             {"a_small_buffer_or_null_writes_nothing", t_a_small_buffer_or_null_writes_nothing})

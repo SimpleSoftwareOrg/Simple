@@ -17,4 +17,8 @@ range field outcome 1 2
 2 mcpserve.answer_kept 25452f6f57ec306b527a7e20b66128e35182ad015f69082bdb3aa251841cd4fe
 range field bytes 1 1048576
 range field how 1 3
-head 3 8354d06047bee37935073d06888553e84956b058277c9dd56248859ab73e12c8
+3 mcpserve.answer_mended cdd0bea8e931a86c2735ab1f9c73078fffb6c2003a5a00550f76c216c9889c05
+range field replaced 1 32768
+range field family 0 23
+range field action 0 191
+head 4 425035e6fd99bb93455348225fea08e4d9ec41c48636c5960bf2e2cf75e1255d
