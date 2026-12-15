@@ -61,6 +61,10 @@ static const ev_kind_ref bench_inputs[] = {
     {VIVA_OUTCALL_DONE, &outcall_done_entry},
     {VIVA_PULL_AGAIN, &viva_pull_again_entry},
     {BENCH_RUN_WANTED, &sync_run_wanted_entry},
+    {OUTSIDE_FOREIGN_BANK_CARDPAY_SALE_SET, &bank_cardpay_sale_set_entry},
+    {OUTSIDE_FOREIGN_BANK_CARDPAY_TAKEN_UP_TO, &bank_cardpay_taken_up_to_entry},
+    {OUTSIDE_FOREIGN_CALENDAR_EVENT_SET, &calendar_event_set_entry},
+    {OUTSIDE_FOREIGN_CALENDAR_EVENT_REMOVED, &calendar_event_removed_entry},
 };
 
 static evtest_need bench_need(const evtest *bench, void *context, bool time_known) {
