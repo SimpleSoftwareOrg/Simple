@@ -111,6 +111,7 @@ void icash_sync_succeed(icash_sync_sync *sync, const icash_done *done, int64_t s
     sync->not_configured = 0;
     sync->relogins = 0;
     sync->skipped = icash_sync_add(sync->skipped, done->skipped);
+    if (sync->operation == ICASH_OP_RECEIPT) icash_sync_absent_answered(sync, done, seconds);
     apply_operation(sync, done);
     if (icash_sync_is_write(sync->operation)) sync->pull_wanted = 1;
 }

@@ -16,5 +16,8 @@ bool outside_status_line_of(const outside_status_status *state, unsigned adapter
     line->last_outcome = found->last_outcome;
     line->in_flight = found->call != 0 ? 1u : 0u;
     line->skipped_records = found->skipped < OUTSIDE_STATUS_SKIPPED_MAX ? (uint16_t)found->skipped : OUTSIDE_STATUS_SKIPPED_MAX;
+    if (adapter != OUTSIDE_STATUS_ICASH) return true;
+    line->gone_count = state->gone.count;
+    line->gone_last_utc = state->gone.last_s;
     return true;
 }

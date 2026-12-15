@@ -15,6 +15,9 @@ enum {
     ICASH_SYNC_QUEUE_CAP = 512,
     ICASH_SYNC_FETCHED_CAP = 256,
     ICASH_SYNC_BOOK_CAP = 8,
+    ICASH_SYNC_ABSENT_CAP = 16,
+    ICASH_SYNC_GONE_ANSWERS = 3,
+    ICASH_SYNC_GONE_SPAN_S = 7200,
     ICASH_SYNC_SERVICE = 1,
     ICASH_SYNC_ATTEMPTS = 1,
     ICASH_SYNC_BUDGET_LIST_MS = 15000,
@@ -49,7 +52,7 @@ enum {
     ICASH_SYNC_EVENTS_SCAN = 16,
     ICASH_SYNC_OPEN_SCAN = 64,
     ICASH_SYNC_REASON_BYTES = ICASH_REASON_BYTES,
-    ICASH_SYNC_SCRATCH_BYTES = 4608
+    ICASH_SYNC_SCRATCH_BYTES = 5120
 };
 
 enum {
@@ -67,7 +70,7 @@ enum {
 
 enum { ICASH_SYNC_OPERATION_NONE = 0, ICASH_SYNC_PHASE_GROUPS = 0, ICASH_SYNC_PHASE_ITEMS = 1 };
 
-enum { ICASH_SYNC_FETCHED_SKIPPED = 0 };
+enum { ICASH_SYNC_FETCHED_SKIPPED = 0, ICASH_SYNC_NO_SUCH_RECEIPT = ICASH_DONE_NO_SUCH };
 
 typedef struct icash_sync_fetched {
     uint32_t receipt;
@@ -82,6 +85,13 @@ typedef struct icash_sync_sent {
     uint8_t open;
     uint8_t reserved;
 } icash_sync_sent;
+
+typedef struct icash_sync_absent {
+    int64_t first_utc;
+    int64_t last_utc;
+    uint32_t receipt;
+    uint32_t count;
+} icash_sync_absent;
 
 typedef struct icash_sync_sync {
     icash_arg arg;
@@ -143,6 +153,9 @@ typedef struct icash_sync_sync {
     icash_sync_fetched fetched[ICASH_SYNC_FETCHED_CAP];
     uint32_t wake_s;
     uint32_t wake_reserved;
+    icash_sync_absent absent[ICASH_SYNC_ABSENT_CAP];
+    uint32_t absent_next;
+    uint32_t absent_reserved;
 } icash_sync_sync;
 
 typedef struct icash_sync_state {
@@ -162,6 +175,7 @@ typedef struct icash_sync_world {
 
 _Static_assert(sizeof(icash_sync_fetched) == 8, "a fetched entry is 8 bytes");
 _Static_assert(sizeof(icash_sync_sent) == 16, "a book entry is 16 bytes");
+_Static_assert(sizeof(icash_sync_absent) == 24, "an absent row is 24 bytes");
 _Static_assert(offsetof(icash_sync_sync, last_ok_utc) == 56, "icash_sync_sync has no implicit padding");
 _Static_assert(offsetof(icash_sync_sync, left_s) == 120, "icash_sync_sync has no implicit padding");
 _Static_assert(offsetof(icash_sync_sync, call) == 160, "icash_sync_sync has no implicit padding");
@@ -172,8 +186,9 @@ _Static_assert(offsetof(icash_sync_sync, book) == 304, "icash_sync_sync has no i
 _Static_assert(offsetof(icash_sync_sync, queue) == 432, "icash_sync_sync has no implicit padding");
 _Static_assert(offsetof(icash_sync_sync, fetched) == 2480, "icash_sync_sync has no implicit padding");
 _Static_assert(offsetof(icash_sync_sync, wake_s) == 4528, "icash_sync_sync has no implicit padding");
-_Static_assert(sizeof(icash_sync_sync) == 4536, "the sync selector is 4,536 bytes");
-_Static_assert(sizeof(icash_sync_state) == 4536, "the module state is the selector");
+_Static_assert(offsetof(icash_sync_sync, absent) == 4536, "icash_sync_sync has no implicit padding");
+_Static_assert(sizeof(icash_sync_sync) == 4928, "the sync selector is 4,928 bytes");
+_Static_assert(sizeof(icash_sync_state) == 4928, "the module state is the selector");
 
 extern const ev_module icash_sync_module;
 
@@ -186,6 +201,7 @@ bool icash_sync_needs_fetch(const icash_sync_sync *sync, const outside_money_mon
 uint32_t icash_sync_queue_head(const icash_sync_sync *sync);
 uint32_t icash_sync_queue_len(const icash_sync_sync *sync);
 uint32_t icash_sync_skipped(const icash_sync_sync *sync);
+const icash_sync_absent *icash_sync_absent_of(const icash_sync_sync *sync, uint32_t receipt);
 clockwake_need icash_sync_need(const icash_sync_sync *sync, const outside_money_money *money,
                                const outside_venue_venue *venue, int64_t time_us);
 clockwake_need icash_sync_need_view(const ev_view *view, int64_t time_us);

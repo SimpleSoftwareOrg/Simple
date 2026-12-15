@@ -27,6 +27,11 @@ static void record(outside_status_adapter *adapter, int64_t moment, const outsid
     }
 }
 
+void outside_status_count_gone(outside_status_gone *gone, const outside_status_adapter *adapter, const ev_head *head) {
+    gone->count = add_saturating(gone->count, 1);
+    gone->last_s = head->time_us == INT64_MIN ? adapter->started_s : outside_status_seconds_of(head->time_us);
+}
+
 void outside_status_close(outside_status_adapter *adapter, const ev_head *head, uint32_t call,
                           const outside_status_verdict *verdict) {
     int64_t moment = head->time_us == INT64_MIN ? adapter->started_s : outside_status_seconds_of(head->time_us);

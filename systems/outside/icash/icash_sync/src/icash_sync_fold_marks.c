@@ -1,3 +1,4 @@
+#include <stddef.h>
 #include <string.h>
 
 #include "systems/outside/icash/icash_sync/src/icash_sync_part.h"
@@ -15,6 +16,12 @@ void icash_sync_sync_on_queued(icash_sync_sync *state, const ev_head *head, cons
         icash_sync_queue_push(state, receipt);
     }
     if (event->listing == ICASH_LISTING_COMPLETED && (event->overflow != 0 || dropped)) state->pass_overflow = 1;
+    icash_sync_absent_track(state, event);
+}
+
+void icash_sync_sync_on_listed(icash_sync_sync *state, const ev_head *head, const icash_listed *event) {
+    (void)head;
+    icash_sync_absent_seen(state, event);
 }
 
 static void fetch_again(icash_sync_sync *sync, uint32_t receipt) {
@@ -52,7 +59,7 @@ void icash_sync_sync_on_rt_started(icash_sync_sync *state, const ev_head *head, 
     (void)head;
     (void)event;
     memcpy(book, state->book, sizeof book);
-    memset(state, 0, sizeof *state);
+    memset(state, 0, offsetof(icash_sync_sync, absent));
     memcpy(state->book, book, sizeof book);
     state->book_next = book_next;
     if (!icash_sync_operation_known(operation)) return;

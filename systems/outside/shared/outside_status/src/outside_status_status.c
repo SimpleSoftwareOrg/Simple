@@ -12,9 +12,13 @@ void outside_status_status_on_icash_started(outside_status_status *state, const 
 
 void outside_status_status_on_icash_ended(outside_status_status *state, const ev_head *head, const icash_ended *event) {
     outside_status_verdict verdict;
+    outside_status_adapter *adapter = &state->adapters[OUTSIDE_STATUS_ICASH];
     if (!icash_live(event->operation)) return;
     outside_status_judge_icash(event, &verdict);
-    outside_status_close(&state->adapters[OUTSIDE_STATUS_ICASH], head, event->call, &verdict);
+    if (adapter->call != 0 && adapter->call == event->call && outside_status_gone_of(event)) {
+        outside_status_count_gone(&state->gone, adapter, head);
+    }
+    outside_status_close(adapter, head, event->call, &verdict);
 }
 
 void outside_status_status_on_d1_started(outside_status_status *state, const ev_head *head, const d1_started *event) {

@@ -4,15 +4,15 @@ The sync module of the `icash` subsystem of Outside (T672a; `plan/wave5/port.md`
 rulings T1, T3, T4, D14, D39, D40, BG). It is the old `icashsync` (pick, react, ended, group hub) as one pure module: it
 chooses the next call on each `clock.tick`, emits `icash.started` with its `outcall.want`, ends the call on its
 `outcall.done` with `icash.ended` (and the result of a write as `pos.change_done`, `pos.change_refused`,
-`pos.category_done` or `pos.category_refused`), turns an `icash.listed` page into `icash.queued`, and answers a routed
-refusal of its own write result with `icash.unsure`. Everything else happens in the folds of its own records.
+`pos.category_done` or `pos.category_refused`), turns an `icash.listed` page into `icash.queued`, answers a routed
+refusal of its own write result with `icash.unsure`, and voids an open receipt that is gone from iCash (below). Everything else happens in the folds of its own records.
 
 | Part | Content |
 |---|---|
 | module | `icash.sync`; descriptor `icash_sync_module`; C prefix `icash_sync` |
-| selector | `icash.sync` (`icash_sync_sync`, 4,536 bytes), the one member of `icash_sync_state`; scratch 4,608 (a copy of the selector, P748) |
-| handlers | `clock.tick` → `icash.started` + `outcall.want`, or `icash.ended` (give-up); `outcall.done` → result (at most one) + `icash.ended`; `icash.listed` → `icash.queued`; `rt.step_refused` → `icash.unsure`; each of these and `rt.started`, `icash.pull_again`, the slot `sync.run_wanted` and six foreign facts → at most one `clock.wake` (P748) |
-| folds | `icash.started`, `icash.ended`, `icash.queued`, `icash.unsure`, `icash.refusal_text`, `icash.pull_again`, `clock.tick`, `clock.wake`, `rt.started`, the slot `sync.run_wanted`, and `pos.change_done`, `pos.change_refused`, `pos.category_done`, `pos.category_refused` (the book, D40) |
+| selector | `icash.sync` (`icash_sync_sync`, 4,928 bytes), the one member of `icash_sync_state`; scratch 5,120 (a copy of the selector, P748) |
+| handlers | `clock.tick` → `icash.started` + `outcall.want`, or `icash.ended` (give-up); `outcall.done` → result (at most one) or `money.sales_put_receipt` (a receipt gone from iCash) + `icash.ended`; `icash.listed` → `icash.queued`; `rt.step_refused` → `icash.unsure`; each of these and `rt.started`, `icash.pull_again`, the slot `sync.run_wanted` and six foreign facts → at most one `clock.wake` (P748) |
+| folds | `icash.started`, `icash.ended`, `icash.queued`, `icash.listed`, `icash.unsure`, `icash.refusal_text`, `icash.pull_again`, `clock.tick`, `clock.wake`, `rt.started`, the slot `sync.run_wanted`, and `pos.change_done`, `pos.change_refused`, `pos.category_done`, `pos.category_refused` (the book, D40) |
 | reads | `icash.sync`, `outside.money`, `outside.venue` |
 | slot | `sync.run_wanted` (fold only; the binding is T676b's) |
 
@@ -26,7 +26,7 @@ or of an unknown operation changes nothing. The call number goes up by one and w
 `outcall.done` answers the open call only when its service, call and operation match; any other done changes nothing
 (T4). Its outcome above `LOST` (10) is handled as `UNKNOWN` (T3: `an_outcome_this_module_does_not_know_is_handled_as_unknown`).
 The result of a write is emitted before `icash.ended`; the fold of `icash.ended` closes the call and does the rest.
-`rt.started` keeps the open call and the book and clears the rest (D14); the call then ends either by its done
+`rt.started` keeps the open call, the book and the absent table and clears the rest (D14); the call then ends either by its done
 (`UNKNOWN` from the host for a call in flight at a restart, or `LOST`) or by the give-up of 60 s, which a tick emits as
 `icash.ended` with note `GIVEN_UP` and outcome `TIMEOUT`.
 
@@ -40,6 +40,50 @@ The result of a write is emitted before `icash.ended`; the fold of `icash.ended`
 
 `icash.pull_again` (the parse module's "again") asks the listing once more: `ITEMS` and `GROUPS` the pull, `COMPLETED`
 the pass, `DELETED` and `OPEN` their side passes, and `RECEIPT` puts the receipt back in the queue.
+
+## Receipts gone from iCash
+
+The open listing queues the receipts that `outside.money` holds as open and that are no longer in iCash's open list
+(`icash.queued` with listing `OPEN`). iCash answers "no such operation" for some of them: the parse module ends the
+`RECEIPT` call `OK` with `done.status` 0, `done.skipped` 1 and `done.flags` `ICASH_SYNC_NO_SUCH_RECEIPT` (the value of
+`ICASH_DONE_NO_SUCH`, 8, a bit of its own that no other answer sets). Only such an answer is an absent answer: a receipt the parser
+read but could not keep (bad data, a bad row, another id, an unknown status) also ends with status 0 and skipped 1, but
+with `flags` 0, and counts nothing. Records written before the mark existed have `flags` 0 too, so a replay of an older
+log counts no row. A receipt is settled as void only after three absent answers whose first and last are at least two
+hours apart (`ICASH_SYNC_GONE_ANSWERS`, `ICASH_SYNC_GONE_SPAN_S`).
+
+| Record | Effect on the absent table (16 rows: receipt, count, first and last time; `absent_next`) |
+|---|---|
+| `icash.queued` of `OPEN` | a row for each id that is now in the queue; a known id keeps its row; a full table takes a free row, then a row with count 0, then the next counted row round robin (so a new uncounted row is the first to go again) |
+| `icash.ended` `RECEIPT`, an absent answer | the row of `arg.item_id` counts one more and its last time is the head time; the first time is set by the first answer and again by an answer whose time is before the last time |
+| `icash.ended` `RECEIPT`, done status `VOID` with skipped above 0 | the row is dropped and the receipt is marked `VOID` in the fetched ring (a confirmed void, below) |
+| `icash.ended` `RECEIPT`, any other success | the row is dropped (the receipt was read, or the parser could not keep it) |
+| `icash.ended` `RECEIPT`, any failure | the row's count and times are cleared |
+| `icash.listed` (either listing) | the rows of the listed ids are dropped (the receipt is back) |
+| `rt.started` | nothing: the table survives a restart |
+
+The clock is the head time. A clock that goes back (an answer before the row's last time) is not due at that answer and
+restarts the two hours from it, so a backward step never shortens the span; the count is kept. A clock that jumps
+forward cannot be told from time that passed: the three answers still have to come from separate fetches.
+
+The handler of `outcall.done` decides, for an absent answer to the open `RECEIPT` call whose row then has three answers
+over two hours (and whose time is not before the row's last time), by the receipt `outside.money` holds:
+
+| Money holds it | Handler |
+|---|---|
+| open | emits `money.sales_put_receipt` with status `VOID` (the fields of the deleted pass: receipt, night, register and kind of the receipt Money holds, no amounts) and ends the call unchanged, so the row keeps counting |
+| `VOID`, and the row had three answers before (a void was put) | ends the call with `done.status` `VOID` instead of 0: the void is confirmed |
+| anything else, or nothing | ends the call unchanged |
+
+Money's answer to the put comes back only as its receipt: `money.sales_rejected` is not routed to Outside. If Money
+accepted the void, it holds the receipt as `VOID`; each sorted open listing then also queues the receipts of rows with
+three answers that Money holds as `VOID`, and the next absent answer for one of them confirms the void. The fold of that
+`icash.ended` drops the row and marks the receipt `VOID` in the fetched ring, so a later completed listing fetches it
+again; `outside.status` counts only these confirmed ends. If Money refused the void, it still holds the receipt open,
+the row still counts, and each later open pass fetches it again and puts the void again (`icash_sync_needs_fetch` for an
+open receipt with a counted row). A receipt read, confirmed void or skipped after three failed fetches is not fetched
+again, as before. After a void, the receipt comes back through the normal passes: the open listing puts it open again,
+the completed listing queues it.
 
 ## The book (D40)
 
@@ -149,9 +193,10 @@ published event of the next hour comes within `ICASH_SYNC_EVENT_LEAD_S` (a data 
 | `src/icash_sync_fold_call.c`, `_fold_marks.c` | the folds |
 | `src/icash_sync_succeed.c`, `_fail.c` | the ended fold by outcome |
 | `src/icash_sync_count.c`, `_queue.c`, `_part.h` | counts, queue and fetched ring, book |
+| `src/icash_sync_absent.c` | the absent table and when a receipt is gone from iCash (the void itself is in `_done.c`) |
 | `src/icash_sync_need.c`, `_wake.c`, `_lift.c` | the need, the wakes after each step, the wake-only handlers |
 | `tests/icash_sync_bench*.c`, `.h` | the kit bench, records, Money and venue fixtures, the scene host |
-| `tests/icash_sync_*_test.c` | 17 test files, 202 tests |
+| `tests/icash_sync_*_test.c` | 18 test files, 224 tests (`icash_sync_gone_test.c`: the receipts gone from iCash) |
 | `tests/icash_sync_fuzz*.c`, `.h` | `icash_sync_fuzz`: a raw state, up to 12 stored records with extreme fields (some tied to the state's call, operation, book or change) through every fold row, then one tick, done, listing or routed refusal to its handler, each fold and the outputs checked against independent models |
 
 The fuzz calls the handlers through a small host of its own (the view's three reads over an empty or a seeded world, an

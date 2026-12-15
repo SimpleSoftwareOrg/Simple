@@ -120,6 +120,9 @@ static bool restart_holds(const icash_sync_sync *before, const icash_sync_sync *
     memset(&expected, 0, sizeof expected);
     memcpy(expected.book, before->book, sizeof expected.book);
     expected.book_next = before->book_next;
+    memcpy(expected.absent, before->absent, sizeof expected.absent);
+    expected.absent_next = before->absent_next;
+    expected.absent_reserved = before->absent_reserved;
     if (icash_sync_fuzz_known(before->operation)) {
         expected.arg = before->arg;
         expected.call = before->call;
@@ -212,6 +215,18 @@ static bool calls_hold(const icash_sync_sync *before, const icash_sync_sync *aft
     return forward_holds(before, after, entry, record);
 }
 
+static bool listed_holds(const icash_sync_sync *before, const icash_sync_sync *after, const unsigned char *payload) {
+    icash_listed listed;
+    memcpy(&listed, payload, sizeof listed);
+    expected = *before;
+    for (uint32_t index = 0; index < listed.count && index < ICASH_LISTED_IDS; index++) {
+        for (uint32_t row = 0; row < ICASH_SYNC_ABSENT_CAP && listed.ids[index] != 0; row++) {
+            if (expected.absent[row].receipt == listed.ids[index]) memset(&expected.absent[row], 0, sizeof expected.absent[row]);
+        }
+    }
+    return same(after);
+}
+
 bool icash_sync_fuzz_fold_holds(const icash_sync_sync *before, const icash_sync_sync *after, const ev_entry *entry,
                      const fuzz_record *record) {
     if (entry == &clock_tick_entry) return tick_holds(before, after, record->payload);
@@ -220,5 +235,6 @@ bool icash_sync_fuzz_fold_holds(const icash_sync_sync *before, const icash_sync_
     if (entry == &sync_run_wanted_entry) return wanted_holds(before, after, record->payload);
     if (entry == &icash_queued_entry) return queued_holds(before, after, record->payload);
     if (entry == &icash_pull_again_entry) return again_holds(before, after, record->payload);
+    if (entry == &icash_listed_entry) return listed_holds(before, after, record->payload);
     return calls_hold(before, after, entry, record);
 }

@@ -78,7 +78,8 @@ static bool put_as(const receipt_spec *spec, const money_sales_receipt *expected
 static bool skipped(const receipt_spec *spec, uint32_t wanted_id) {
     bench_parsed parsed = fetch(spec, wanted_id);
     return parsed.outcome == OUTCALL_OUTCOME_OK && parsed.done.answer == ICASH_ANSWER_DATA && parsed.commands == 0 &&
-           parsed.done.skipped == 1 && parsed.done.status == 0 && parsed.done.put == 0 && receipts_bench_count() == 0;
+           parsed.done.skipped == 1 && parsed.done.status == 0 && parsed.done.put == 0 && parsed.done.flags == 0 &&
+           receipts_bench_count() == 0;
 }
 
 static void t_cash_and_card_come_from_the_pay_type_mapping(ctest_t *test) {
@@ -273,6 +274,12 @@ static void t_bad_payments_or_repeated_fields_skip_the_receipt(ctest_t *test) {
     CHECK(test, skipped(&spec, 5021));
 }
 
+static void t_an_unreadable_payed_sum_skips_without_the_no_such_mark(ctest_t *test) {
+    receipt_spec spec = base();
+    spec.extra = ",'OperationPayedSum':'twelve'";
+    CHECK(test, skipped(&spec, 5021));
+}
+
 static void t_a_long_unknown_string_is_validated_and_ignored(ctest_t *test) {
     receipt_spec spec = base();
     money_sales_receipt expected = complete();
@@ -299,6 +306,7 @@ static void t_an_unknown_operation_id_is_an_absent_receipt(ctest_t *test) {
     CHECK_EQ_U64(test, parsed.done.skipped, 1);
     CHECK_EQ_U64(test, parsed.done.status, 0);
     CHECK_EQ_U64(test, parsed.done.put, 0);
+    CHECK_EQ_U64(test, parsed.done.flags, ICASH_PARSE_RECEIPTS_NO_SUCH_RECEIPT);
     CHECK_EQ_U64(test, parsed.commands, 0);
     parsed = fetched_raw(ICASH_OP_DELETED, unknown_id);
     CHECK_EQ_U64(test, parsed.outcome, OUTCALL_OUTCOME_REFUSED);
@@ -327,4 +335,5 @@ CTEST_SUITE("icash_parse_receipts_receipt",
             {"another_id_or_a_data_that_is_no_object_is_skipped", t_another_id_or_a_data_that_is_no_object_is_skipped},
             {"bad_payments_or_repeated_fields_skip_the_receipt", t_bad_payments_or_repeated_fields_skip_the_receipt},
             {"a_long_unknown_string_is_validated_and_ignored", t_a_long_unknown_string_is_validated_and_ignored},
+            {"an_unreadable_payed_sum_skips_without_the_no_such_mark", t_an_unreadable_payed_sum_skips_without_the_no_such_mark},
             {"an_unknown_operation_id_is_an_absent_receipt", t_an_unknown_operation_id_is_an_absent_receipt})

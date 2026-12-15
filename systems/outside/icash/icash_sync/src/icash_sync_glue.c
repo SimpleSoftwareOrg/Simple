@@ -106,6 +106,12 @@ static void icash_sync_sync_thunk_ended(void *state, const ev_head *head, const 
     icash_sync_sync_on_ended(state, head, &event);
 }
 
+static void icash_sync_sync_thunk_listed(void *state, const ev_head *head, const unsigned char *payload) {
+    icash_listed event;
+    memcpy(&event, payload, sizeof event);
+    icash_sync_sync_on_listed(state, head, &event);
+}
+
 static void icash_sync_sync_thunk_queued(void *state, const ev_head *head, const unsigned char *payload) {
     icash_queued event;
     memcpy(&event, payload, sizeof event);
@@ -192,6 +198,7 @@ static const ev_emit icash_sync_tick_emits[] = {
 };
 
 static const ev_emit icash_sync_done_emits[] = {
+    {.kind = OUTSIDE_FOREIGN_MONEY_SALES_PUT_RECEIPT, .most = 1, .entry = &money_sales_put_receipt_entry},
     {.kind = OUTSIDE_FOREIGN_POS_CHANGE_DONE, .most = 1, .entry = &pos_change_done_entry},
     {.kind = OUTSIDE_FOREIGN_POS_CHANGE_REFUSED, .most = 1, .entry = &pos_change_refused_entry},
     {.kind = OUTSIDE_FOREIGN_POS_CATEGORY_DONE, .most = 1, .entry = &pos_category_done_entry},
@@ -258,6 +265,8 @@ static const ev_fold icash_sync_sync_folds[] = {
     {.kind = ICASH_ENDED, .least = sizeof(icash_ended), .entry = &icash_ended_entry, .fold = icash_sync_sync_thunk_ended},
     {.kind = ICASH_QUEUED, .least = sizeof(icash_queued), .entry = &icash_queued_entry,
      .fold = icash_sync_sync_thunk_queued},
+    {.kind = ICASH_LISTED, .least = sizeof(icash_listed), .entry = &icash_listed_entry,
+     .fold = icash_sync_sync_thunk_listed},
     {.kind = ICASH_UNSURE, .least = sizeof(icash_unsure), .entry = &icash_unsure_entry,
      .fold = icash_sync_sync_thunk_unsure},
     {.kind = ICASH_REFUSAL_TEXT, .least = sizeof(icash_refusal_text), .entry = &icash_refusal_text_entry,
@@ -385,6 +394,14 @@ bool icash_sync_emit_category_done(ev_out *out, const pos_category_done *event) 
 
 bool icash_sync_emit_category_refused(ev_out *out, const pos_failure *event) {
     unsigned char *payload = ev_reserve(out, OUTSIDE_FOREIGN_POS_CATEGORY_REFUSED, sizeof *event);
+    if (payload == NULL) return false;
+    memcpy(payload, event, sizeof *event);
+    ev_commit(out);
+    return true;
+}
+
+bool icash_sync_emit_put_receipt(ev_out *out, const money_sales_receipt *event) {
+    unsigned char *payload = ev_reserve(out, OUTSIDE_FOREIGN_MONEY_SALES_PUT_RECEIPT, sizeof *event);
     if (payload == NULL) return false;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
