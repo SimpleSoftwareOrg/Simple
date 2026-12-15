@@ -129,7 +129,8 @@ Phase 6 (T695a) deleted the tests that ran chains on the old runner with the old
 (`same_seed_same_log`), `loggen_chain_test`, the four `fill_*_test` shards (`fill_variant_reaches_every_cap`),
 `loggen_count_test` (`fill_chain_reaches_<cap>_by_count`) and `loggen_caps_test`. The caps table above is their
 record; the full-size logs of seed 7 (365 days, normal, and the fill chain), their old dumps, read sweeps and a day of
-ticks are kept as golden files outside the repository and checked by `tools/dump/golden` (`full.sha256`).
+ticks were kept as golden files outside the repository and checked by `tools/dump/golden` until 2026-12-15, when the
+lead retired that check (local only, and it broke on every new tool).
 
 ## Layout
 
