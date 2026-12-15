@@ -8,7 +8,8 @@ and `tools/parity/cases/reservations` (T608b): hand-made cases for the three `ca
 **Phase 6 (T695a).** The old half of this package (the old runner's kit `old_side`, `old_check`, the `*_old_*` tests,
 the golden writers and the fact and seed tools) was deleted with `tools/parity/old` and `tools/dump/old`. The committed
 golden files are the old runner's answers as of the tag `wave5-old-final` and can no longer be written again; text below
-that names the deleted targets tells how they were made.
+that names the deleted targets tells how they were made. With the old tool modules (T696b) went `coverage.py`, which
+read their tests: the `module` claims and counts below are its last result.
 
 ## How a case is judged (BB2)
 
