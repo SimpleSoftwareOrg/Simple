@@ -54,3 +54,17 @@ result_code() {
     *) echo 9 ;;
   esac
 }
+
+# close_failed REPO LINE RUN_URL: after a deploy that ended deployed, closes every open issue labelled deploy:failed (an unreachable
+# VM, a rollback, no result) with a comment giving the deployed result line and the run; production is fine again, the issue keeps
+# the record. deploy:blocked and deploy:urgent are left open for a person. Failures of gh are reported and ignored.
+close_failed() {
+  local repo="$1" line="$2" run="$3" number body
+  body="$(printf 'A later deploy ended deployed, so this failure no longer holds:\n\n```\n%s\n```\n\nrun %s' "$line" "$run")"
+  for number in $(gh issue list -R "$repo" --label deploy:failed --state open --limit 20 --json number --jq '.[].number' 2> /dev/null ||
+    true); do
+    [[ "$number" =~ ^[0-9]+$ ]] || continue
+    if gh issue close "$number" -R "$repo" --comment "$body" > /dev/null 2>&1; then echo "deploy: closed issue #$number (deploy:failed)"
+    else echo "deploy: could not close issue #$number (deploy:failed)" >&2; fi
+  done
+}

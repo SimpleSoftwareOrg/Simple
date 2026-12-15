@@ -8,9 +8,10 @@
 # The VM's exit codes: 0 deployed, 2 bad command, 3 refused, 4 blocked (format change; production untouched), 5 rolled back,
 # 6 rolled back but the old binary's pulls were not seen, 7 rolled back and the old binary is unhealthy, 8 busy, 9 no result (the
 # connection broke; the deploy goes on). 8 is retried for up to RETRY_SECONDS. An ssh that never reached the VM (connect timeout,
-# closed before login: nothing ran there) is tried again after 20, 60 and 120 s, then reported as "deploy: VM unreachable". 9, and
-# any other ssh failure (the deploy may have started), is followed by `status` until the VM's last result changes; it is never sent
-# again. 4 opens or updates an issue `deploy:blocked`, 2/3/5/6, no result and unreachable `deploy:failed`, 7 `deploy:urgent`.
+# closed before login: nothing ran there) is tried again after 20, 60, 120, 240 and 180 s (10 min; REACH_WAITS), then reported as
+# "deploy: VM unreachable". 9, and any other ssh failure (the deploy may have started), is followed by `status` until the VM's last
+# result changes; it is never sent again. 4 opens or updates an issue `deploy:blocked`, 2/3/5/6, no result and unreachable `deploy:failed`, 7 `deploy:urgent`. A
+# deploy that ends deployed closes every open `deploy:failed` issue with a comment naming it (close_failed, deploy-result.sh).
 # A commit older than main's head (a later push deploys that) or than the live one is not deployed. The job log of a public
 # repository is public: only the VM's own lines are printed (the VM composes them from checked numbers and fixed words) and the host
 # is masked.
@@ -18,6 +19,9 @@ set -euo pipefail
 dir="$1" commit="$2"
 : "${DEPLOY_KEY:?}" "${DEPLOY_KNOWN_HOSTS:?}" "${DEPLOY_HOST:?}" "${DEPLOY_PORT:?}" "${DEPLOY_USER:?}"
 retry_seconds="${RETRY_SECONDS:-900}"
+read -r -a reach_waits <<< "${REACH_WAITS:-20 60 120 240 180}"
+reach_total=0
+for reach in "${reach_waits[@]}"; do reach_total=$((reach_total + reach)); done
 poll_seconds="${POLL_SECONDS:-2700}"
 repo="${GITHUB_REPOSITORY:-SimpleSoftwareOrg/Simple}"
 run_url="${GITHUB_SERVER_URL:-https://github.com}/$repo/actions/runs/${GITHUB_RUN_ID:-0}"
@@ -68,7 +72,7 @@ blocked_why() {
 report() {
   local code="$1" line="$2"
   case "$code" in
-    0) say_summary "$line" "${3:-}"; exit 0 ;;
+    0) close_failed "$repo" "$line" "$run_url"; say_summary "$line" "${3:-}"; exit 0 ;;
     4) issue deploy:blocked "Deploy blocked: $(blocked_why "$line") (production untouched)" "$line" ;;
     unreachable) issue deploy:failed "deploy: VM unreachable" "$line" ;;
     7) issue deploy:urgent "URGENT: deploy rolled back and the old clubd is not healthy: a person must look now" "$line" ;;
@@ -118,11 +122,11 @@ not_connected() {
     -e '^Connection (closed|reset) by .* port' "$1"
 }
 
-# status OUT: the VM's status into OUT. A connection that never reached the VM is tried again after 20, 60 and 120 s; then 254 (the
-# VM is unreachable).
+# status OUT: the VM's status into OUT. A connection that never reached the VM is tried again after each of reach_waits; then 254
+# (the VM is unreachable).
 status() {
   local wait rc
-  for wait in 0 20 60 120; do
+  for wait in 0 "${reach_waits[@]}"; do
     [ "$wait" = 0 ] || { echo "deploy: the VM is not reachable; status again in $wait s"; sleep "$wait"; }
     rc=0
     ssh_vm status < /dev/null > "$1" 2> "$work/status.err" || rc=$?
@@ -134,7 +138,7 @@ status() {
 
 rc=0
 status "$work/before" || rc=$?
-[ "$rc" != 254 ] || fail "the VM is not reachable (status, 4 tries over 200 s)" unreachable unreachable
+[ "$rc" != 254 ] || fail "the VM is not reachable (status, ${#reach_waits[@]} retries over $reach_total s)" unreachable unreachable
 [ "$rc" = 0 ] || fail "status before the deploy failed (exit $rc)" 3 status_failed
 cat "$work/before"
 last_before="$(sed -n 's/^last: //p' "$work/before")"
@@ -173,8 +177,8 @@ while :; do
   if [ "$rc" = 255 ] && not_connected "$work/err"; then
     tail -n 3 "$work/err" >&2
     connects=$((connects + 1))
-    [ "$connects" -le 3 ] || fail "the VM is not reachable (deploy, 4 tries)" unreachable unreachable
-    wait=$((connects == 1 ? 20 : connects == 2 ? 60 : 120))
+    [ "$connects" -le "${#reach_waits[@]}" ] || fail "the VM is not reachable (deploy, ${#reach_waits[@]} retries)" unreachable unreachable
+    wait="${reach_waits[$((connects - 1))]}"
     echo "deploy: the connection never reached the VM (nothing ran there); again in $wait s"
     sleep "$wait"
     continue
