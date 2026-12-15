@@ -30,6 +30,11 @@ application (`//apps/club/app:app` and `//apps/club/clubd:root`): every system l
 | `shifts` | 65 | 17 | 38 |
 | total | 416 | 237 | 520 |
 
+On 2026-12-15 the `calendar`, `feedback`, `money`, `people` and `reservations` kits were deleted (lead's decision, item 3
+(c)). A coverage run in cov mode of every test of the tree showed that they reach no line of `apps/`, `lib/` or
+`systems/` that the tree's other tests (the parity kits aside) do not already reach. Together they cost 329 s of release
+action time. The table above is as measured on 2026-12-11.
+
 Case files outnumber golden files where a golden file holds a group of cases or a sweep writes its cases. The
 D1, Viva and sync kits (T677b-d) join this table when they land.
 

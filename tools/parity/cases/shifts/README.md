@@ -1,7 +1,7 @@
 # tools/parity/cases/shifts: the shifts parity cases (T618b)
 
 The shifts cases of the parity proof of `plan/wave5/port.md` section 6 (6.1 to 6.4, rulings AI4, BA1, BB1, BB2), in the form of
-`tools/parity/cases/people` (T608a) and `tools/parity/cases/reservations` (T608b): every test of the old `shifttool` ported to cases, the
+the people (T608a) and reservations (T608b) kits, deleted on 2026-12-15: every test of the old `shifttool` ported to cases, the
 sweeps of the ten `shifts` actions, the state compared after every case, and the coverage of the old tests. No case touches the network,
 a deployed server, its log or its credentials; callers are the fixture emails of `tools/parity/keys` (`caller01` to `caller05`; `raw:garbage`
 and no credential for two identity checks). The package has no accepted difference: no entry is needed in `tools/parity/accepted`.
