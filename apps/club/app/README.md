@@ -132,7 +132,7 @@ T605f found), `cross-system-without-link` or `event-without-subscriber` for ever
 
 ## The plan
 
-`evplan_need`: 621 kinds, 1226 references, 161 instances (`CLUB_PLAN_KINDS`, `_REFS`, `_INSTANCES`), for 180 routes, 60 bindings and
+`evplan_need`: 621 kinds, 1229 references, 161 instances (`CLUB_PLAN_KINDS`, `_REFS`, `_INSTANCES`), for 180 routes, 60 bindings and
 17 tool tables. The measured step bounds of the strict plan: Venue 2,333,016, Money 4,071,864, Outside 697,016, Front 2,179,944,
 Trade 789,072, House 661,720, each below its budget with a refusal and above half of it (Venue, Money and Front 4,194,304, Outside
 1,048,576, Trade 819,200, House 1,048,576 since F536; rulings AU2, AY1).
@@ -256,6 +256,10 @@ refs, 161 instances, 180 routes, 60 bindings and 17 tables. Ruling (lead, 2026-1
 step), `D` +1,572,864 (two tick inputs at the new step instead of one at the old), `P` +2,097,152: `P` is now 147,536 above
 4.8's prediction. The cases state is 352,296 bytes. A fresh start has 252 crash points and makes 126 syncs (490 with 8 steps
 a group), a restart after 120 people 24 (56).
+
+F526 binds `supply.article_set` (now external) to two modules of Trade's `recipes`: `recipes.keep` folds it, `recipes.drained`
+folds and handles it, so the plan has 1,229 refs. `recipes.book` grew to 109,352 bytes. No kind, route, instance, binding or table was
+added; Trade's bound, the marks, the crash points and the syncs did not move.
 
 `D` is `evhost_drain_bytes(&club_host)`: Front's `http.closed` may wait (P703, ruling BS2), so Front counts one input more than its 4.
 `P` passes `hostsim`'s default data area (`HOSTSIM_DATA_BYTES`, 48 MiB), so every test here and in `apps/club/clubd` that starts

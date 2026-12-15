@@ -31,10 +31,9 @@ static int64_t entries_of(const recipes_book *recipes, const recipes_sold_night 
     return entries;
 }
 
-static uint16_t drain(const recipes_book *recipes, const recipes_sold_night *sold, trade_drain_output *output, uint8_t *flags) {
-    trade_drain_input input = {.recipes = recipes->recipes, .recipe_count = bounded(recipes->recipe_count, RECIPES_KEEP_RECIPES),
-                               .sizes = recipes->sizes, .size_count = bounded(recipes->size_count, RECIPES_KEEP_SIZES),
-                               .sold = sold->lines, .sold_count = bounded(sold->count, RECIPES_SOLD_PRODUCTS)};
+static uint16_t drain(const recipes_book *recipes, const recipes_sold_night *sold, recipes_drained_scratch *scratch, uint8_t *flags) {
+    trade_drain_output *output = &scratch->drained;
+    trade_drain_input input = recipes_book_tables(recipes, sold->lines, bounded(sold->count, RECIPES_SOLD_PRODUCTS), &scratch->tables);
     trade_drain_clear(output);
     if (trade_drain_run(&input, output) != TRADE_DRAIN_OK) {
         *flags = RECIPES_DRAINED_PARTIAL;
@@ -56,7 +55,7 @@ bool recipes_drained_send(ev_out *out, const recipes_drained_books *books, recip
     const recipes_drained_night *slot = recipes_drained_night_of(&scratch->after, head->night);
     unsigned char *tail;
     if (sold == NULL || slot == NULL) return false;
-    head->count = drain(books->recipes, sold, &scratch->drained, &head->flags);
+    head->count = drain(books->recipes, sold, scratch, &head->flags);
     head->gross_cents = slot->gross_cents;
     head->entries_milli = entries_of(books->recipes, sold);
     tail = recipes_drained_emit_night_drained(out, head, (uint32_t)head->count * sizeof(recipes_drained_stock));

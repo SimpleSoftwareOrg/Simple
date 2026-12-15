@@ -46,7 +46,7 @@ const ev_entry supply_supplier_set_entry = {
     .field_count = sizeof supply_supplier_set_fields / sizeof supply_supplier_set_fields[0]};
 
 const ev_entry supply_article_set_entry = {
-    .name = "supply.article_set", .border = EV_INTERNAL, .use = EV_CONSUMED,
+    .name = "supply.article_set", .border = EV_EXTERNAL, .use = EV_CONSUMED,
     .fixed_bytes = sizeof(supply_article_set),
     .fields = supply_article_set_fields,
     .field_count = sizeof supply_article_set_fields / sizeof supply_article_set_fields[0]};

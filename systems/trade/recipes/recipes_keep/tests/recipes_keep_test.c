@@ -9,14 +9,16 @@ static const uint32_t gin_group[] = {7};
 static const uint32_t two_groups[] = {3, 7};
 
 static void t_the_book_is_pinned_by_value(ctest_t *test) {
-    CHECK_EQ_U64(test, sizeof(recipes_book), 84768);
+    CHECK_EQ_U64(test, sizeof(recipes_book), 109352);
     CHECK_EQ_U64(test, RECIPES_KEEP_RECIPES, 512);
     CHECK_EQ_U64(test, RECIPES_KEEP_SIZES, 256);
     CHECK_EQ_U64(test, RECIPES_KEEP_ITEMS, 512);
     CHECK_EQ_U64(test, RECIPES_KEEP_CATEGORIES, 64);
+    CHECK_EQ_U64(test, RECIPES_KEEP_LINKS, 512);
     CHECK_EQ_STR(test, recipes_keep_module.name, "recipes.keep");
     CHECK_EQ_STR(test, recipes_keep_module.selectors[0].name, "recipes.book");
-    CHECK_EQ_U64(test, recipes_keep_module.selectors[0].fold_count, 6);
+    CHECK_EQ_U64(test, recipes_keep_module.selectors[0].fold_count, 7);
+    CHECK_EQ_U64(test, recipes_keep_module.slot_count, 1);
 }
 
 static void t_the_menu_copy_keeps_items_sorted_with_names_and_groups(ctest_t *test) {
@@ -169,6 +171,70 @@ static void t_counts_beyond_the_tables_are_read_as_full(ctest_t *test) {
     CHECK_EQ_U64(test, recipes_book_users(book, 1), 0);
 }
 
+static void t_a_piece_article_links_its_product(ctest_t *test) {
+    recipes_book *book = keep_reset();
+    keep_article("B-07", SUPPLY_UNIT_PIECE, 24000, 601);
+    keep_article("B-08", SUPPLY_UNIT_PIECE, 12000, 602);
+    keep_article("G-01", SUPPLY_UNIT_ML, 700000, 603);
+    keep_article("W-01", SUPPLY_UNIT_PIECE, 6000, 0);
+    CHECK_EQ_U64(test, book->link_count, 2);
+    CHECK(test, recipes_book_link(book, 601) != NULL && recipes_book_link(book, 601)->pack_milli == 24000);
+    CHECK(test, recipes_book_link(book, 603) == NULL && recipes_book_link(book, 0) == NULL);
+    keep_article("B-07", SUPPLY_UNIT_PIECE, 20000, 604);
+    CHECK_EQ_U64(test, book->link_count, 2);
+    CHECK(test, recipes_book_link(book, 601) == NULL && recipes_book_link(book, 604)->pack_milli == 20000);
+    keep_article("B-07", SUPPLY_UNIT_PIECE, 20000, 0);
+    keep_article("B-08", SUPPLY_UNIT_ML, 500000, 602);
+    CHECK_EQ_U64(test, book->link_count, 0);
+    CHECK_EQ_U64(test, book->links[0].stock + book->links[1].stock, 0);
+}
+
+static void t_a_product_measured_in_ml_has_no_link(ctest_t *test) {
+    recipes_book *book = keep_reset();
+    keep_article("B-07", SUPPLY_UNIT_PIECE, 24000, 601);
+    keep_size(601, SUPPLY_UNIT_ML, 330000);
+    CHECK(test, recipes_book_link(book, 601) == NULL);
+    keep_size(601, SUPPLY_UNIT_PIECE, 24000);
+    CHECK(test, recipes_book_link(book, 601) != NULL);
+}
+
+static void t_full_links_count_what_they_could_not_keep(ctest_t *test) {
+    recipes_book *book = keep_reset();
+    char code[] = "000";
+    for (uint32_t index = 0; index <= RECIPES_KEEP_LINKS; index++) {
+        code[0] = (char)('0' + index / 100u);
+        code[1] = (char)('0' + index / 10u % 10u);
+        code[2] = (char)('0' + index % 10u);
+        keep_article(code, SUPPLY_UNIT_PIECE, 1000, 1u + index);
+    }
+    CHECK_EQ_U64(test, book->link_count, 512);
+    CHECK_EQ_U64(test, book->links_full, 1);
+    keep_article("005", SUPPLY_UNIT_PIECE, 2000, 6);
+    CHECK_EQ_U64(test, book->links_full, 1);
+    CHECK(test, keep_linked(book) && recipes_book_link(book, 6)->pack_milli == 2000);
+}
+
+static void t_the_tables_of_a_night_hold_only_what_it_sold(ctest_t *test) {
+    static const recipes_part gin[] = {{201, 50000}};
+    static const trade_drain_sold sold[] = {{101, 2000}, {601, 3000}, {101, 1000}, {602, 1000}, {103, 1000}};
+    static recipes_tables tables;
+    recipes_book *book = keep_reset();
+    keep_recipe(101, 1, gin);
+    keep_recipe(102, 1, gin);
+    keep_recipe(602, 1, gin);
+    keep_size(201, SUPPLY_UNIT_ML, 700000);
+    keep_article("B-07", SUPPLY_UNIT_PIECE, 24000, 601);
+    keep_article("B-08", SUPPLY_UNIT_PIECE, 24000, 602);
+    trade_drain_input input = recipes_book_tables(book, sold, 5, &tables);
+    CHECK_EQ_U64(test, input.recipe_count, 3);
+    CHECK_EQ_U64(test, input.size_count, 2);
+    CHECK_EQ_U64(test, tables.own_count, 1);
+    CHECK_EQ_U64(test, tables.recipes[1].product, 601);
+    CHECK(test, tables.recipes[1].count == 1 && tables.recipes[1].parts[0].stock == 601 && tables.recipes[1].parts[0].amount_milli == 1000);
+    CHECK_EQ_U64(test, tables.recipes[2].parts[0].stock, 201);
+    CHECK(test, tables.sizes[1].stock == 601 && tables.sizes[1].unit == SUPPLY_UNIT_PIECE && tables.sizes[1].size_milli == 24000);
+}
+
 CTEST_SUITE("recipes_keep",
             {"the_book_is_pinned_by_value", t_the_book_is_pinned_by_value},
             {"the_menu_copy_keeps_items_sorted_with_names_and_groups", t_the_menu_copy_keeps_items_sorted_with_names_and_groups},
@@ -179,4 +245,8 @@ CTEST_SUITE("recipes_keep",
             {"a_bad_recipe_is_counted_and_not_kept", t_a_bad_recipe_is_counted_and_not_kept},
             {"a_full_book_counts_what_it_could_not_keep", t_a_full_book_counts_what_it_could_not_keep},
             {"sizes_are_kept_by_stock_and_checked", t_sizes_are_kept_by_stock_and_checked},
-            {"counts_beyond_the_tables_are_read_as_full", t_counts_beyond_the_tables_are_read_as_full})
+            {"counts_beyond_the_tables_are_read_as_full", t_counts_beyond_the_tables_are_read_as_full},
+            {"a_piece_article_links_its_product", t_a_piece_article_links_its_product},
+            {"a_product_measured_in_ml_has_no_link", t_a_product_measured_in_ml_has_no_link},
+            {"full_links_count_what_they_could_not_keep", t_full_links_count_what_they_could_not_keep},
+            {"the_tables_of_a_night_hold_only_what_it_sold", t_the_tables_of_a_night_hold_only_what_it_sold})

@@ -33,6 +33,12 @@ static void recipes_drained_thunk_size_set(const ev_view *view, const ev_head *h
     recipes_drained_on_size_set(view, head, &event, out);
 }
 
+static void recipes_drained_thunk_article(const ev_view *view, const ev_head *head, const unsigned char *payload, ev_out *out) {
+    supply_article_set event;
+    memcpy(&event, payload, sizeof event);
+    recipes_drained_on_article(view, head, &event, out);
+}
+
 static void recipes_drained_thunk_started(const ev_view *view, const ev_head *head, const unsigned char *payload, ev_out *out) {
     ev_started event;
     memcpy(&event, payload, sizeof event);
@@ -71,6 +77,12 @@ static void recipes_drained_book_thunk_size_set(void *state, const ev_head *head
     recipes_drained_book_on_size_set(state, head, &event);
 }
 
+static void recipes_drained_book_thunk_article(void *state, const ev_head *head, const unsigned char *payload) {
+    supply_article_set event;
+    memcpy(&event, payload, sizeof event);
+    recipes_drained_book_on_article(state, head, &event);
+}
+
 static void recipes_drained_book_thunk_night_drained(void *state, const ev_head *head, const unsigned char *payload) {
     recipes_night_drained event;
     memcpy(&event, payload, sizeof event);
@@ -95,7 +107,7 @@ static void recipes_drained_book_thunk_clock_wake(void *state, const ev_head *he
     recipes_drained_book_on_clock_wake(state, head, &event);
 }
 
-static const ev_entry *const recipes_drained_slots[] = {&mix_night_sold_entry};
+static const ev_entry *const recipes_drained_slots[] = {&mix_night_sold_entry, &supply_article_set_entry};
 
 static const ev_emit recipes_drained_tick_emits[] = {
     {.kind = RECIPES_NIGHT_DRAINED, .most = RECIPES_DRAINED_PER_WAKE, .entry = &recipes_night_drained_entry},
@@ -126,6 +138,9 @@ static const ev_handler recipes_drained_handlers[] = {
     {.kind = EV_KIND_STEP_REFUSED, .least = sizeof(ev_step_refused), .entry = &ev_rt_step_refused_entry,
      .handle = recipes_drained_thunk_step_refused, .emits = recipes_drained_wake_emits,
      .emit_count = sizeof recipes_drained_wake_emits / sizeof recipes_drained_wake_emits[0]},
+    {.kind = RECIPES_DRAINED_SLOT_ARTICLE, .least = sizeof(supply_article_set), .entry = &supply_article_set_entry,
+     .handle = recipes_drained_thunk_article, .emits = recipes_drained_wake_emits,
+     .emit_count = sizeof recipes_drained_wake_emits / sizeof recipes_drained_wake_emits[0]},
 };
 
 static const ev_fold recipes_drained_book_folds[] = {
@@ -142,6 +157,8 @@ static const ev_fold recipes_drained_book_folds[] = {
     {.kind = EV_KIND_STARTED, .least = sizeof(ev_started), .entry = &ev_rt_started_entry, .fold = recipes_drained_book_thunk_started},
     {.kind = RECIPES_CLOCK_TICK, .least = sizeof(clock_tick), .entry = &clock_tick_entry, .fold = recipes_drained_book_thunk_clock_tick},
     {.kind = RECIPES_CLOCK_WAKE, .least = sizeof(clock_wake), .entry = &clock_wake_entry, .fold = recipes_drained_book_thunk_clock_wake},
+    {.kind = RECIPES_DRAINED_SLOT_ARTICLE, .least = sizeof(supply_article_set), .entry = &supply_article_set_entry,
+     .fold = recipes_drained_book_thunk_article},
 };
 
 static const ev_selector recipes_drained_selectors[] = {

@@ -28,6 +28,9 @@ F525 adds the report instances. `recipes.drained` is the recipes subsystem's six
 to `recipes.night_drained`, the bind from `recipes` to `supply`) and `supply.report` (the three report tools), seven
 instances in all. Trade's largest bound is 789,072; `step_bytes` stays 819,200.
 
+F526 binds `supply.article_set` to slot 0 of `recipes.keep` and slot 1 of `recipes.drained`, the bind from `supply` to
+`recipes`, so a product sold as it is bought drains itself. It is the first external kind of `trade.supply`.
+
 Trade is appended after Front, so an older build (from F500, forward reading) opens a file this build wrote and carries the
 system forward as a future system. New instances go after the last one.
 

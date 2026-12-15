@@ -14,8 +14,8 @@ static void one_night(int32_t night, int32_t drinks_milli) {
 static void t_the_module_is_pinned(ctest_t *test) {
     CHECK_EQ_STR(test, recipes_drained_module.name, "recipes.drained");
     CHECK_EQ_U64(test, recipes_drained_module.state_bytes, 10400);
-    CHECK_EQ_U64(test, recipes_drained_module.handler_count, 7);
-    CHECK_EQ_U64(test, recipes_drained_module.selectors[0].fold_count, 8);
+    CHECK_EQ_U64(test, recipes_drained_module.handler_count, 8);
+    CHECK_EQ_U64(test, recipes_drained_module.selectors[0].fold_count, 9);
     CHECK_EQ_U64(test, recipes_drained_module.read_count, 3);
     CHECK_EQ_U64(test, recipes_drained_module.handlers[0].emits[0].most, 4);
     CHECK_EQ_STR(test, recipes_drained_clock_probe.selector, "recipes.drained");
@@ -157,6 +157,57 @@ static void t_older_and_malformed_sales_are_not_taken(ctest_t *test) {
     CHECK_EQ_U64(test, drained_bench_book()->refused, 1);
 }
 
+static void beer_night(void) {
+    drained_bench_reset();
+    drained_bench_menu();
+    drained_bench_sold_line(NIGHT, DRAINED_BENCH_BEER, 30000, 90000);
+    drained_bench_sold_line(NIGHT, DRAINED_BENCH_TICKET, 3000, 3000);
+    drained_bench_night_sold(NIGHT, NOW);
+}
+
+static void t_a_product_its_own_article_restocks_drains_one_piece_a_sale(ctest_t *test) {
+    recipes_night_drained head;
+    recipes_drained_stock first;
+    beer_night();
+    drained_bench_article(DRAINED_BENCH_BEER, 24000, NOW);
+    const drained_bench_run *got = drained_bench_tick(NOW);
+    CHECK(test, drained_bench_night(got, 0, &head, &first));
+    CHECK_EQ_U64(test, head.count, 1);
+    CHECK_EQ_U64(test, head.flags, 0);
+    CHECK_EQ_U64(test, first.stock, DRAINED_BENCH_BEER);
+    CHECK_EQ_U64(test, first.unit, RECIPES_UNIT_PIECE);
+    CHECK_EQ_I64(test, first.amount_milli, 30000);
+}
+
+static void t_a_recipe_wins_over_the_products_own_article(ctest_t *test) {
+    recipes_night_drained head;
+    recipes_drained_stock first;
+    beer_night();
+    drained_bench_article(DRAINED_BENCH_BEER, 24000, NOW);
+    drained_bench_recipe(DRAINED_BENCH_BEER, DRAINED_BENCH_GIN, 1000);
+    const drained_bench_run *got = drained_bench_tick(NOW);
+    CHECK(test, drained_bench_night(got, 0, &head, &first));
+    CHECK_EQ_U64(test, head.count, 1);
+    CHECK_EQ_U64(test, first.stock, DRAINED_BENCH_GIN);
+    CHECK_EQ_I64(test, first.amount_milli, 30000);
+}
+
+static void t_a_new_article_resends_the_nights_that_sold_its_product(ctest_t *test) {
+    recipes_night_drained head;
+    recipes_drained_stock first;
+    clock_wake wake;
+    beer_night();
+    const drained_bench_run *got = drained_bench_tick(NOW);
+    CHECK(test, drained_bench_night(got, 0, &head, &first) && head.count == 0);
+    drained_bench_article(DRAINED_BENCH_TONIC, 24000, NOW);
+    CHECK_EQ_U64(test, drained_bench_sent(drained_bench_tick(NOW + 60)), 0);
+    drained_bench_article(DRAINED_BENCH_BEER, 24000, NOW + 100);
+    CHECK(test, !drained_bench_wake(drained_bench_handle(7, NOW + 100), &wake));
+    got = drained_bench_tick(NOW + 160);
+    CHECK(test, drained_bench_night(got, 0, &head, &first));
+    CHECK(test, head.count == 1 && first.stock == DRAINED_BENCH_BEER && first.amount_milli == 30000);
+}
+
 CTEST_SUITE("recipes_drained", {"the_module_is_pinned", t_the_module_is_pinned},
             {"a_sold_night_is_sent_with_its_stock_gross_and_entries", t_a_sold_night_is_sent_with_its_stock_gross_and_entries},
             {"a_sent_night_is_not_sent_again_unchanged", t_a_sent_night_is_not_sent_again_unchanged},
@@ -167,4 +218,7 @@ CTEST_SUITE("recipes_drained", {"the_module_is_pinned", t_the_module_is_pinned},
             {"resends_are_bounded_per_wake_and_settle_on_the_last", t_resends_are_bounded_per_wake_and_settle_on_the_last},
             {"a_night_beyond_the_window_stays_as_sent", t_a_night_beyond_the_window_stays_as_sent},
             {"lost_changes_resend_every_sent_night", t_lost_changes_resend_every_sent_night},
-            {"older_and_malformed_sales_are_not_taken", t_older_and_malformed_sales_are_not_taken})
+            {"older_and_malformed_sales_are_not_taken", t_older_and_malformed_sales_are_not_taken},
+            {"a_product_its_own_article_restocks_drains_one_piece_a_sale", t_a_product_its_own_article_restocks_drains_one_piece_a_sale},
+            {"a_recipe_wins_over_the_products_own_article", t_a_recipe_wins_over_the_products_own_article},
+            {"a_new_article_resends_the_nights_that_sold_its_product", t_a_new_article_resends_the_nights_that_sold_its_product})
