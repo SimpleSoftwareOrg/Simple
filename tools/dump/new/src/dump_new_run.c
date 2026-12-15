@@ -55,6 +55,7 @@ static void print_outside(dump_new_writer *writer) {
     dump_new_viva(writer);
     dump_new_outside_venue(writer);
     dump_new_outside_money(writer);
+    dump_new_d1_seen(writer);
 }
 
 dump_new_rc dump_new_print(dump_new_writer *writer, const ev_application *application, dump_new_report *report) {

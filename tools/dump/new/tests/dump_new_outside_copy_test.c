@@ -208,8 +208,21 @@ static void t_the_money_copy_counts_equal_the_old_counts(ctest_t *test) {
     check_counts(test, (counts_case){golden, "outside_money.counts "}, pairs, sizeof pairs / sizeof pairs[0]);
 }
 
+static void t_the_website_seen_rows_hold_only_the_converted_reservations(ctest_t *test) {
+    static const count_pair pairs[] = {{"records", "reservations.counts ", "records"}};
+    dump_new_report report;
+    golden_text golden = {golden_rich_dump, golden_rich_dump_len};
+    CHECK(test, dumpkit_prepare_rich());
+    dumpkit_set_families(DUMP_NEW_OUTSIDE);
+    CHECK_EQ_I64(test, dumpkit_dump_new(&report), DUMP_NEW_OK);
+    check_counts(test, (counts_case){golden, "d1_seen.counts "}, pairs, sizeof pairs / sizeof pairs[0]);
+    CHECK(test, strstr(derived_starting("d1_seen.counts "), " put=0 rest_initial=1") != NULL);
+}
+
 CTEST_SUITE("dump_new_outside_copy",
             {"the_venue_copy_of_outside_matches_the_old_venue_lines", t_the_venue_copy_of_outside_matches_the_old_venue_lines},
             {"the_money_copy_of_outside_matches_the_old_money_lines", t_the_money_copy_of_outside_matches_the_old_money_lines},
             {"the_venue_copy_counts_equal_the_old_counts", t_the_venue_copy_counts_equal_the_old_counts},
-            {"the_money_copy_counts_equal_the_old_counts", t_the_money_copy_counts_equal_the_old_counts})
+            {"the_money_copy_counts_equal_the_old_counts", t_the_money_copy_counts_equal_the_old_counts},
+            {"the_website_seen_rows_hold_only_the_converted_reservations",
+             t_the_website_seen_rows_hold_only_the_converted_reservations})
