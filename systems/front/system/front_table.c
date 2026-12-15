@@ -341,6 +341,7 @@ const declare_action front_actions[FRONT_ACTIONS] = {
 #include "systems/front/system/front_actions_restock.h"
 #include "systems/front/system/front_actions_f533.h"
 #include "systems/front/system/front_actions_attend.h"
+#include "systems/front/system/front_actions_f534.h"
 #include "systems/front/system/front_actions_scheme.h"
 };
 

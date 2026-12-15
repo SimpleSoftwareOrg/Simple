@@ -1,4 +1,4 @@
-#include "systems/outside/icash/icash_sync/src/icash_sync_part.h"
+#include "systems/outside/icash/icash_sync_next/icash_sync_next.h"
 
 enum { MICROS_PER_SECOND = 1000000 };
 
@@ -12,17 +12,18 @@ uint32_t icash_sync_add(uint32_t total, uint32_t more) {
 }
 
 uint8_t icash_sync_up(uint8_t count) {
-    return count < UINT8_MAX ? (uint8_t)(count + 1u) : count;
+    if (count < UINT8_MAX) count++;
+    return count;
 }
 
 static uint16_t bit_of(uint32_t count) {
-    return (uint16_t)(1u << count);
+    return (1u << count) & UINT16_MAX;
 }
 
 void icash_sync_set_count(icash_sync_sync *sync, uint32_t count, uint32_t seconds) {
     if (count >= ICASH_SYNC_COUNTS) return;
     sync->left_s[count] = seconds;
-    sync->fresh = (uint16_t)(sync->fresh | bit_of(count));
+    sync->fresh |= bit_of(count);
 }
 
 static uint32_t left_after(uint32_t left_s, bool fresh, uint32_t step_s) {
@@ -51,7 +52,7 @@ uint32_t icash_sync_step_of(uint32_t missed) {
 }
 
 uint8_t icash_sync_outcome_of(uint8_t outcome) {
-    return outcome > OUTCALL_OUTCOME_LOST ? (uint8_t)OUTCALL_OUTCOME_UNKNOWN : outcome;
+    return outcome > OUTCALL_OUTCOME_LOST ? OUTCALL_OUTCOME_UNKNOWN : outcome;
 }
 
 void icash_sync_stamp(int64_t *stamp, int64_t seconds) {

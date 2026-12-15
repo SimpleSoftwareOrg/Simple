@@ -21,6 +21,7 @@ bool bench_reset(void);
 void bench_at(int64_t time_us);
 const knowhow_book *bench_book(void);
 const knowhow_text *bench_text(void);
+const knowhow_receipts *bench_receipts(void);
 evtest_rc bench_fold(uint16_t kind, const void *payload, uint32_t bytes);
 evtest_rc bench_send(const call_request *call, const void *tail, uint32_t tail_bytes);
 evtest_rc bench_ask_as(uint16_t tool, uint32_t person, const char *arguments);
@@ -32,6 +33,8 @@ bool bench_output_payload(uint32_t index, const unsigned char **payload, uint32_
 const char *bench_reply(bool *is_error);
 bool bench_answer_is(uint16_t tool, const char *arguments, const char *text);
 bool bench_refused_is(uint16_t tool, uint32_t person, const char *arguments, const char *text);
+bool bench_done_is(uint16_t tool, uint32_t person, const char *arguments, const char *text);
+bool bench_preset_receipts(const knowhow_receipts *receipts);
 evtest_rc bench_fold_outputs(void);
 uint32_t bench_create(const char *arguments);
 evtest_rc bench_store(uint8_t outcome);

@@ -36,10 +36,14 @@ static bool current_is(uint32_t article, const char *title, const char *body) {
 
 static void t_the_sizes_and_limits_are_pinned(ctest_t *test) {
     CHECK_EQ_U64(test, sizeof(knowhow_keep_version), 80);
-    CHECK_EQ_U64(test, sizeof(knowhow_keep_article), 2592);
-    CHECK_EQ_U64(test, sizeof(knowhow_book), 1327128);
+    CHECK_EQ_U64(test, sizeof(knowhow_keep_marks), 152);
+    CHECK_EQ_U64(test, sizeof(knowhow_keep_article), 2744);
+    CHECK_EQ_U64(test, sizeof(knowhow_book), 1404952);
     CHECK_EQ_U64(test, sizeof(knowhow_text_entry), 24);
     CHECK_EQ_U64(test, sizeof(knowhow_text), 2109456);
+    CHECK_EQ_U64(test, sizeof(knowhow_receipts), 8464);
+    CHECK_EQ_U64(test, KNOWHOW_KEEP_LINKS, 16);
+    CHECK_EQ_U64(test, KNOWHOW_KEEP_READERS, 64);
     CHECK_EQ_U64(test, KNOWHOW_KEEP_ARTICLES, 512);
     CHECK_EQ_U64(test, KNOWHOW_KEEP_VERSIONS, 32);
     CHECK_EQ_U64(test, KNOWHOW_KEEP_POOL_BYTES, 2097152);

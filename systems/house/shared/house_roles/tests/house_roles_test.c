@@ -12,8 +12,8 @@ static bool fresh(void) {
 }
 
 static void t_the_sizes_are_pinned(ctest_t *test) {
-    CHECK_EQ_U64(test, sizeof(house_roles_person), 136);
-    CHECK_EQ_U64(test, sizeof(house_roles_book), 17680);
+    CHECK_EQ_U64(test, sizeof(house_roles_person), 160);
+    CHECK_EQ_U64(test, sizeof(house_roles_book), 20760);
     CHECK_EQ_U64(test, HOUSE_ROLES_PEOPLE, 128);
     CHECK_EQ_U64(test, HOUSE_ROLES_OWNERS, 4);
     CHECK_EQ_U64(test, HOUSE_ROLES_TEXT, 64);
@@ -79,8 +79,49 @@ static void t_names_follow_added_and_named(ctest_t *test) {
     CHECK_EQ_U64(test, name.len, 8);
     CHECK(test, memcmp(name.ptr, "Di Other", 8) == 0);
     CHECK_EQ_U64(test, house_roles_name(roles_bench_book(), 9).len, 0);
-    CHECK_EQ_I64(test, roles_bench_named(9, "Nobody"), EVTEST_OK);
+    CHECK_EQ_I64(test, roles_bench_named(9, "Later Example"), EVTEST_OK);
+    CHECK_EQ_U64(test, house_roles_name(roles_bench_book(), 9).len, 13);
+    CHECK_EQ_U64(test, roles_bench_caller(9, CALL_CALLER_PERSON).role, HOUSE_ROLE_NONE);
+    CHECK_EQ_I64(test, roles_bench_named(129, "Nobody"), EVTEST_OK);
     CHECK_EQ_U64(test, roles_bench_book()->unapplied, 1);
+}
+
+static void t_an_older_fact_arriving_later_changes_nothing_newer(ctest_t *test) {
+    CHECK(test, fresh());
+    roles_bench_at(5000);
+    CHECK_EQ_I64(test, roles_bench_named(3, "New Name"), EVTEST_OK);
+    CHECK_EQ_I64(test, roles_bench_removed(4), EVTEST_OK);
+    roles_bench_at(2000);
+    CHECK_EQ_I64(test, roles_bench_added(3, "Old Name", "three@example.com"), EVTEST_OK);
+    CHECK_EQ_I64(test, roles_bench_added(4, "Gone Example", "four@example.com"), EVTEST_OK);
+    CHECK_EQ_I64(test, roles_bench_named(3, "Older Name"), EVTEST_OK);
+    CHECK(test, memcmp(house_roles_name(roles_bench_book(), 3).ptr, "New Name", 8) == 0);
+    CHECK_EQ_U64(test, roles_bench_caller(3, CALL_CALLER_PERSON).role, HOUSE_ROLE_STAFF);
+    CHECK_EQ_U64(test, roles_bench_caller(4, CALL_CALLER_PERSON).role, HOUSE_ROLE_NONE);
+    CHECK(test, !house_roles_active(roles_bench_book(), 4));
+    CHECK_EQ_U64(test, roles_bench_book()->unapplied, 0);
+}
+
+static void t_time_zero_is_oldest_and_a_tie_goes_to_the_later_delivery(ctest_t *test) {
+    static const char *const first[] = {"first@example.com"};
+    static const char *const second[] = {"second@example.com"};
+    CHECK(test, fresh());
+    roles_bench_at(0);
+    CHECK_EQ_I64(test, roles_bench_added(7, "Import Example", "first@example.com"), EVTEST_OK);
+    CHECK_EQ_I64(test, roles_bench_owners(1, first), EVTEST_OK);
+    CHECK_EQ_I64(test, roles_bench_removed(7), EVTEST_OK);
+    CHECK_EQ_I64(test, roles_bench_added(7, "Import Again", "second@example.com"), EVTEST_OK);
+    CHECK_EQ_I64(test, roles_bench_owners(1, second), EVTEST_OK);
+    CHECK_EQ_U64(test, roles_bench_caller(7, CALL_CALLER_PERSON).role, HOUSE_ROLE_OWNER);
+    roles_bench_at(1);
+    CHECK_EQ_I64(test, roles_bench_removed(7), EVTEST_OK);
+    CHECK_EQ_I64(test, roles_bench_owners(1, second), EVTEST_OK);
+    roles_bench_at(0);
+    CHECK_EQ_I64(test, roles_bench_added(7, "Import Late", "second@example.com"), EVTEST_OK);
+    CHECK_EQ_I64(test, roles_bench_owners(1, first), EVTEST_OK);
+    CHECK_EQ_U64(test, roles_bench_caller(7, CALL_CALLER_PERSON).role, HOUSE_ROLE_NONE);
+    CHECK(test, memcmp(house_roles_name(roles_bench_book(), 7).ptr, "Import Late", 11) == 0);
+    CHECK(test, memcmp(roles_bench_book()->owners[0], "second@example.com", 18) == 0);
 }
 
 static void t_texts_longer_than_64_bytes_are_not_applied(ctest_t *test) {
@@ -117,6 +158,8 @@ CTEST_SUITE("house_roles", {"the_sizes_are_pinned", t_the_sizes_are_pinned},
             {"an_unknown_or_out_of_range_person_has_no_role", t_an_unknown_or_out_of_range_person_has_no_role},
             {"the_class_is_passed_on_for_the_access_decision", t_the_class_is_passed_on_for_the_access_decision},
             {"names_follow_added_and_named", t_names_follow_added_and_named},
+            {"an_older_fact_arriving_later_changes_nothing_newer", t_an_older_fact_arriving_later_changes_nothing_newer},
+            {"time_zero_is_oldest_and_a_tie_goes_to_the_later_delivery", t_time_zero_is_oldest_and_a_tie_goes_to_the_later_delivery},
             {"texts_longer_than_64_bytes_are_not_applied", t_texts_longer_than_64_bytes_are_not_applied},
             {"a_bad_owner_list_is_not_applied_and_a_new_one_replaces_the_old",
              t_a_bad_owner_list_is_not_applied_and_a_new_one_replaces_the_old})

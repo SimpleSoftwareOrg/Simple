@@ -75,6 +75,7 @@ const dump_new_row dump_new_rows[] = {
     {"mix.backfill", DUMP_NEW_NEW_ONLY, NULL, NULL, "trade", "//systems/trade/mix/mix_backfill:mix_backfill_book_test"},
     {"knowhow.book", DUMP_NEW_NEW_ONLY, NULL, NULL, "house", "//systems/house/knowhow/knowhow_keep:knowhow_keep_test"},
     {"knowhow.text", DUMP_NEW_NEW_ONLY, NULL, NULL, "house", "//systems/house/knowhow/knowhow_keep:knowhow_keep_test"},
+    {"knowhow.receipts", DUMP_NEW_NEW_ONLY, NULL, NULL, "house", "//systems/house/knowhow/knowhow_keep:knowhow_keep_marks_test"},
     {"house.roles", DUMP_NEW_NEW_ONLY, NULL, NULL, "house", "//systems/house/shared/house_roles:house_roles_test"},
     {"mix.entries", DUMP_NEW_NEW_ONLY, NULL, NULL, "trade", "//systems/trade/mix/mix_attend:mix_attend_set_test"},
     {"mix.schemes", DUMP_NEW_NEW_ONLY, NULL, NULL, "trade", "//systems/trade/mix/mix_scheme:mix_scheme_book_test"},

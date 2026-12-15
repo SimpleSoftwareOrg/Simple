@@ -50,3 +50,8 @@ core_str_t house_roles_name(const house_roles_book *book, uint32_t person) {
     if (record == NULL || record->name_bytes > HOUSE_ROLES_TEXT) return (core_str_t){NULL, 0};
     return (core_str_t){record->name, record->name_bytes};
 }
+
+bool house_roles_active(const house_roles_book *book, uint32_t person) {
+    const house_roles_person *record = person_of(book, person);
+    return record != NULL && record->active == 1u;
+}

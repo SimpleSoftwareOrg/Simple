@@ -28,6 +28,12 @@ static const ev_emit knowhow_ask_call_asked_emits[] = {
     {.kind = KNOWHOW_IO_BLOB_PART, .most = 1, .entry = &io_blob_part_entry},
     {.kind = KNOWHOW_IO_BLOB_CLOSE, .most = 1, .entry = &io_blob_close_entry},
     {.kind = KNOWHOW_VERSION_WANTED, .most = 1, .entry = &knowhow_version_wanted_entry},
+    {.kind = KNOWHOW_LINKED, .most = 1, .entry = &knowhow_linked_entry},
+    {.kind = KNOWHOW_CHECKED, .most = 1, .entry = &knowhow_checked_entry},
+    {.kind = KNOWHOW_ARCHIVED, .most = 1, .entry = &knowhow_archived_entry},
+    {.kind = KNOWHOW_REQUIRED_SET, .most = 1, .entry = &knowhow_required_set_entry},
+    {.kind = KNOWHOW_READ, .most = 1, .entry = &knowhow_read_entry},
+    {.kind = KNOWHOW_READERS_SET, .most = 1, .entry = &knowhow_readers_set_entry},
     {.kind = KNOWHOW_CALL_REPLY, .most = 1, .entry = &call_reply_entry},
 };
 
@@ -57,6 +63,7 @@ static const ev_read knowhow_ask_reads[] = {
     {.selector = "house.roles", .bytes = sizeof(house_roles_book)},
     {.selector = "knowhow.book", .bytes = sizeof(knowhow_book)},
     {.selector = "knowhow.text", .bytes = sizeof(knowhow_text)},
+    {.selector = "knowhow.receipts", .bytes = sizeof(knowhow_receipts)},
 };
 
 const ev_module knowhow_ask_module = {
@@ -114,6 +121,55 @@ bool knowhow_ask_emit_version_wanted(ev_out *out, const knowhow_version_wanted *
     return true;
 }
 
+bool knowhow_ask_emit_linked(ev_out *out, const knowhow_linked *event) {
+    unsigned char *payload = ev_reserve(out, KNOWHOW_LINKED, sizeof *event);
+    if (payload == NULL) return false;
+    memcpy(payload, event, sizeof *event);
+    ev_commit(out);
+    return true;
+}
+
+bool knowhow_ask_emit_checked(ev_out *out, const knowhow_checked *event) {
+    unsigned char *payload = ev_reserve(out, KNOWHOW_CHECKED, sizeof *event);
+    if (payload == NULL) return false;
+    memcpy(payload, event, sizeof *event);
+    ev_commit(out);
+    return true;
+}
+
+bool knowhow_ask_emit_archived(ev_out *out, const knowhow_archived *event) {
+    unsigned char *payload = ev_reserve(out, KNOWHOW_ARCHIVED, sizeof *event);
+    if (payload == NULL) return false;
+    memcpy(payload, event, sizeof *event);
+    ev_commit(out);
+    return true;
+}
+
+bool knowhow_ask_emit_required_set(ev_out *out, const knowhow_required_set *event) {
+    unsigned char *payload = ev_reserve(out, KNOWHOW_REQUIRED_SET, sizeof *event);
+    if (payload == NULL) return false;
+    memcpy(payload, event, sizeof *event);
+    ev_commit(out);
+    return true;
+}
+
+bool knowhow_ask_emit_readers_set(ev_out *out, const knowhow_readers_set *event) {
+    unsigned char *payload = ev_reserve(out, KNOWHOW_READERS_SET, sizeof *event);
+    if (payload == NULL) return false;
+    memcpy(payload, event, sizeof *event);
+    ev_commit(out);
+    return true;
+}
+
+bool knowhow_ask_emit_read(ev_out *out, const knowhow_read *event) {
+    unsigned char *payload = ev_reserve(out, KNOWHOW_READ, sizeof *event);
+    if (payload == NULL) return false;
+    memcpy(payload, event, sizeof *event);
+    ev_commit(out);
+    return true;
+}
+
+
 const house_roles_book *knowhow_ask_read_roles(const ev_view *view) {
     return ev_view_state(view, 0, sizeof(house_roles_book));
 }
@@ -124,4 +180,8 @@ const knowhow_book *knowhow_ask_read_book(const ev_view *view) {
 
 const knowhow_text *knowhow_ask_read_text(const ev_view *view) {
     return ev_view_state(view, 2, sizeof(knowhow_text));
+}
+
+const knowhow_receipts *knowhow_ask_read_receipts(const ev_view *view) {
+    return ev_view_state(view, 3, sizeof(knowhow_receipts));
 }
