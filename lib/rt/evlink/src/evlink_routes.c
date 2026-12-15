@@ -80,12 +80,16 @@ static bool known_target(const evlink *links, uint16_t target) {
     return target < EV_MAX_SYSTEMS && links->targets[target].known;
 }
 
+static uint64_t new_since(const evlink *links, uint16_t index, uint64_t end) {
+    bool after_import = links->opened && evlink_floor(links) > EVLINK_FIRST_RECORD;
+    if (!is_backfill(links, index) || known_target(links, links->routes[index].into) || after_import) return end;
+    return evlink_floor(links);
+}
+
 void evlink_routes_place(evlink *links, uint64_t end) {
     uint16_t index;
     for (index = 0; index < links->route_count; index++) {
-        evlink_route *route = &links->routes[index];
-        if (route->known) continue;
-        route->since = is_backfill(links, index) && !known_target(links, route->into) ? evlink_floor(links) : end;
+        if (!links->routes[index].known) links->routes[index].since = new_since(links, index, end);
     }
 }
 

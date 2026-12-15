@@ -102,9 +102,10 @@ In order; nothing changes unless every check passes.
 | route listed in the last OPEN (same tuple) | kept | kept, moved past the origin of every later RECEIVED |
 | new route into a target the last OPEN listed | `E` | kept |
 | new route into a target the last OPEN did not list | `E` | `E` |
-| backfill route into a target the last OPEN did not list | `max(64, import_end)` | smallest `since` of its backfill routes |
-| backfill route into a target the last OPEN listed, route not listed | `E`, then route history (below) | rewound to the floor by route history |
-| backfill route listed in the last OPEN with `since` above `max(64, import_end)` | kept, then route history (below) | rewound to the floor by route history |
+| backfill route into a target the last OPEN did not list, no OPEN after an import | `max(64, import_end)` | smallest `since` of its backfill routes |
+| backfill route into a target the last OPEN did not list, a converted file opened before | `E`, then route history (below) | `E`, rewound to 64 by route history |
+| backfill route into a target the last OPEN listed, route not listed | `E`, then route history (below) | rewound to 64 by route history |
+| backfill route listed in the last OPEN with `since` above `max(64, import_end)` | kept, then route history (below) | rewound to 64 by route history |
 | backfill route listed in the last OPEN with `since` at `max(64, import_end)` | kept, like any listed route | kept |
 | first OPEN of a converted file | every route and target is new, so `E` (after the ended mark) | `E`, or `import_end` for backfill |
 | begun mark without an ended mark | refused, `EVLINK_IMPORT`, nothing changes | |
@@ -139,7 +140,8 @@ history includes the imported range. The marker row is `from` = R's `from`, `fro
 The imported range. Ordinary links never start below `import_end`: the import carried its own deliveries. A route
 listed after the import (`S0` above the floor) had nothing delivered from the range, so its history takes the range's
 records too; a route already listed at the import end (`S0` at the floor) starts no history, so the import's own
-deliveries are never repeated. A target with an open marker may hold a position in `[64, import_end)`, and a target
+deliveries are never repeated. A target listed for the first time after the import's first OPEN is no different: its
+backfill routes are placed at `E` and start history at once, so a new system takes the imported facts too. A target with an open marker may hold a position in `[64, import_end)`, and a target
 with any marker row RECEIVED records with origins there; any other target may not (`CORRUPT`).
 
 Routing while B has an open marker (gate `P`): a record at `p` goes to B through route Q when `since(Q) <= p` and
@@ -324,7 +326,8 @@ catch-up, a build without the flag, the done mark, a later flag, a second histor
 newest origin time ending in the latest state; the imported range once through a crash, a rollback and a roll
 forward, a plain route never below the import end, an imported time-0 fact losing to a later live one, a done mark
 over plain records then replay, a plain route retired in the catch-up dropping nothing, the history route retired in
-the catch-up being dropped, a route listed again leaving its closed marker shut),
+the catch-up being dropped, a route listed again leaving its closed marker shut, a new target taking the imported
+range once),
 `evlink_import_test`
 (marks, order, `import_end`), `evlink_outlets_test` (prior outlets, last step group), `evlink_cursor_test` (peek,
 take, many-to-one, two routes out, refusals routed back, pending), `evlink_model_test` (duplicate, skip, changed

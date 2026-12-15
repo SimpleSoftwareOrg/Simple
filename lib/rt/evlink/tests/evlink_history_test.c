@@ -379,6 +379,36 @@ static void t_a_relisted_route_leaves_its_closed_marker_shut(ctest_t *test) {
     check_replay(test);
 }
 
+static uint32_t received_into(uint16_t target) {
+    uint32_t count = 0;
+    uint32_t index;
+    for (index = 0; index < g_count; index++) {
+        if (g_records[index].type == RAWFILE_RECEIVED && g_records[index].system == target + 1u) count++;
+    }
+    return count;
+}
+
+static void t_a_new_target_takes_the_imported_range_once(ctest_t *test) {
+    CHECK(test, link_kit_start());
+    CHECK_EQ_U64(test, kit_create_import(&g_host), RAWFILE_OK);
+    CHECK_EQ_U64(test, kit_emit(&g_host, ALPHA, ALPHA_NOTE, 3), RAWFILE_OK);
+    CHECK_EQ_U64(test, kit_end_import(&g_host, 2), RAWFILE_OK);
+    CHECK_EQ_U64(test, evlink_kit_open(&g_host, kit_plan(0, &evlink_pair_application)), EVLINK_OK);
+    CHECK_EQ_U64(test, kit_emit(&g_host, ALPHA, ALPHA_NOTE, 2), RAWFILE_OK);
+    CHECK_EQ_U64(test, kit_deliver(&g_host, BETA, 16), RAWFILE_OK);
+    CHECK_EQ_U64(test, evlink_kit_open(&g_host, kit_plan(1, &evlink_trio_backfill_application)), EVLINK_OK);
+    CHECK_EQ_U64(test, evlink_pending(&g_host.links, GAMMA), 5);
+    CHECK_EQ_U64(test, kit_deliver(&g_host, GAMMA, 2), RAWFILE_OK);
+    CHECK_EQ_U64(test, evlink_kit_open(&g_host, kit_plan(1, &evlink_trio_backfill_application)), EVLINK_OK);
+    CHECK_EQ_U64(test, kit_deliver(&g_host, GAMMA, 16), RAWFILE_OK);
+    CHECK_EQ_U64(test, evlink_kit_open(&g_host, kit_plan(1, &evlink_trio_backfill_application)), EVLINK_OK);
+    CHECK_EQ_U64(test, evlink_pending(&g_host.links, GAMMA), 0);
+    collect(test);
+    CHECK_EQ_U64(test, received_into(GAMMA), 5);
+    CHECK_EQ_U64(test, received_into(BETA), 2);
+    CHECK_EQ_U64(test, link_kit_replay(&g_host, kit_plan(1, &evlink_trio_backfill_application)), EVLINK_OK);
+}
+
 CTEST_SUITE("evlink_history", {"history_reaches_every_record_once", t_history_reaches_every_record_once},
             {"history_does_not_deliver_a_refusal_twice", t_history_does_not_deliver_a_refusal_twice},
             {"history_goes_on_after_a_crash", t_history_goes_on_after_a_crash},
@@ -395,4 +425,5 @@ CTEST_SUITE("evlink_history", {"history_reaches_every_record_once", t_history_re
             {"a_done_mark_over_plain_records_replays", t_a_done_mark_over_plain_records_replays},
             {"a_plain_route_retired_in_the_catch_up_drops_nothing", t_a_plain_route_retired_in_the_catch_up_drops_nothing},
             {"the_history_route_retired_in_the_catch_up_is_dropped", t_the_history_route_retired_in_the_catch_up_is_dropped},
-            {"a_relisted_route_leaves_its_closed_marker_shut", t_a_relisted_route_leaves_its_closed_marker_shut})
+            {"a_relisted_route_leaves_its_closed_marker_shut", t_a_relisted_route_leaves_its_closed_marker_shut},
+            {"a_new_target_takes_the_imported_range_once", t_a_new_target_takes_the_imported_range_once})

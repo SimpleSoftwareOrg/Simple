@@ -53,7 +53,7 @@ static void t_backfill_route_into_new_system_starts_at_first_record(ctest_t *tes
     CHECK_EQ_U64(test, g_host.links.targets[GAMMA].next, 64);
 }
 
-static void t_backfill_route_into_new_system_starts_after_import(ctest_t *test) {
+static void t_backfill_route_into_new_system_takes_the_import(ctest_t *test) {
     uint64_t imported;
     CHECK(test, link_kit_start());
     CHECK_EQ_U64(test, kit_create_import(&g_host), RAWFILE_OK);
@@ -66,8 +66,12 @@ static void t_backfill_route_into_new_system_starts_after_import(ctest_t *test) 
     CHECK_EQ_U64(test, evlink_import_end(&g_host.links), imported);
     CHECK(test, imported < rawfile_synced_end(&g_host.file));
     CHECK_EQ_U64(test, g_host.links.routes[0].since, imported);
-    CHECK_EQ_U64(test, g_host.links.routes[1].since, imported);
-    CHECK_EQ_U64(test, g_host.links.targets[GAMMA].next, imported);
+    CHECK(test, g_host.links.routes[1].since > imported);
+    CHECK_EQ_U64(test, g_host.links.route_count, 3);
+    CHECK_EQ_U64(test, g_host.links.routes[2].into, GAMMA);
+    CHECK_EQ_U64(test, g_host.links.routes[2].into_kind, EV_NO_KIND);
+    CHECK_EQ_U64(test, g_host.links.routes[2].since, g_host.links.routes[1].since);
+    CHECK_EQ_U64(test, g_host.links.targets[GAMMA].next, 64);
     CHECK_EQ_U64(test, g_host.links.targets[BETA].next, imported);
 }
 
@@ -183,8 +187,8 @@ CTEST_SUITE("evlink_begin", {"known_route_keeps_its_since", t_known_route_keeps_
             {"new_target_starts_at_end_of_file", t_new_target_starts_at_end_of_file},
             {"backfill_route_into_new_system_starts_at_first_record",
              t_backfill_route_into_new_system_starts_at_first_record},
-            {"backfill_route_into_new_system_starts_after_import",
-             t_backfill_route_into_new_system_starts_after_import},
+            {"backfill_route_into_new_system_takes_the_import",
+             t_backfill_route_into_new_system_takes_the_import},
             {"backfill_route_into_known_system_rewinds_it", t_backfill_route_into_known_system_rewinds_it},
             {"backfill_route_into_known_system_is_kept_once_listed",
              t_backfill_route_into_known_system_is_kept_once_listed},
