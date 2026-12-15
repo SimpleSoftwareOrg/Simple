@@ -25,11 +25,12 @@ the walker and a copy of the walk (14,624 bytes).
 
 Reads besides its own selectors: `d1.seen` and `outside.venue`. A row that `d1.seen` says is unchanged and that Venue
 holds as it was put is left out: an event or series of its listing, and a reservation of the hourly listing of all
-(`D1_OP_RESV_ALL`; the stream of changed ones puts every row). For an event or series the gap before it is not emitted
+(`D1_OP_RESV_ALL`) or of the read of the whole table after a start (the stream of changed ones from cursor 0; from any
+other cursor it puts every row). For an event or series the gap before it is not emitted
 either, and the room it frees pays for extra copies of a later gap whose span Venue still holds rows in (at most 8
 copies). A row or a text Venue refused is put again at most once an hour. Each page's result carries `D1_SEEN_READERS`.
 The rules are in `systems/outside/d1/d1_seen/README.md`; the tests are `tests/d1_parse_seen_test.c` (events and series)
-and `tests/d1_parse_quiet_test.c` (reservations).
+`tests/d1_parse_quiet_test.c` (the hourly listing) and `tests/d1_parse_start_test.c` (the read after a start).
 
 Go table (ruling BH2): the fold of `outcall.go` keeps the last four calls of operations 1..7 (`go_seq`, call,
 operation, window; the oldest is replaced). An `outcall.answered` is claimed only when its `go_seq` is in the table,
