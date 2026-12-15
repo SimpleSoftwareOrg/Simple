@@ -3,7 +3,7 @@
 
 #include "systems/outside/viva/viva_sync/src/viva_sync_part.h"
 
-enum { CALL_BIT = 1u << VIVA_SYNC_COUNT_CALL };
+enum { CALL_BIT = 1u << VIVA_SYNC_COUNT_CALL, PAYEES_BIT = 1u << VIVA_SYNC_COUNT_BENEFICIARIES };
 
 void viva_sync_sync_on_clock_tick(viva_sync_sync *state, const ev_head *head, const clock_tick *event) {
     (void)head;
@@ -28,21 +28,34 @@ typedef struct viva_sync_kept {
     uint32_t call_left;
     uint32_t n_raised;
     uint32_t n_ignored;
+    uint32_t payees_left;
     uint16_t operation;
     uint16_t fresh;
     uint8_t account_keys;
-    uint8_t reserved[3];
+    uint8_t reserved[7];
 } viva_sync_kept;
 
+static bool payees_listed(const viva_sync_sync *state) {
+    return state->beneficiaries_wanted == 0 && state->operation != VIVA_OP_BENEFICIARIES;
+}
+
+static uint16_t bits_kept(const viva_sync_sync *state) {
+    bool call = viva_sync_operation_known(state->operation);
+    if (!payees_listed(state)) return call ? CALL_BIT : 0;
+    return call ? CALL_BIT | PAYEES_BIT : PAYEES_BIT;
+}
+
 static void keep(const viva_sync_sync *state, viva_sync_kept *kept) {
+    memset(kept, 0, sizeof *kept);
     kept->arg = state->arg;
     kept->call = state->call;
     kept->call_left = state->left_s[VIVA_SYNC_COUNT_CALL];
     kept->n_raised = state->n_raised;
     kept->n_ignored = state->n_ignored;
     kept->operation = state->operation;
-    kept->fresh = (uint16_t)(state->fresh & CALL_BIT);
+    kept->fresh = (uint16_t)(state->fresh & bits_kept(state));
     kept->account_keys = state->account_keys;
+    if (payees_listed(state)) kept->payees_left = state->left_s[VIVA_SYNC_COUNT_BENEFICIARIES];
 }
 
 void viva_sync_sync_on_rt_started(viva_sync_sync *state, const ev_head *head, const ev_started *event) {
@@ -56,11 +69,12 @@ void viva_sync_sync_on_rt_started(viva_sync_sync *state, const ev_head *head, co
     state->n_raised = kept.n_raised;
     state->n_ignored = kept.n_ignored;
     state->account_keys = kept.account_keys;
+    state->left_s[VIVA_SYNC_COUNT_BENEFICIARIES] = kept.payees_left;
+    state->fresh = kept.fresh;
     if (!viva_sync_operation_known(kept.operation)) return;
     state->arg = kept.arg;
     state->operation = kept.operation;
     state->left_s[VIVA_SYNC_COUNT_CALL] = kept.call_left;
-    state->fresh = kept.fresh;
 }
 
 void viva_sync_sync_on_account_set(viva_sync_sync *state, const ev_head *head, const viva_account_set *event) {

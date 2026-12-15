@@ -5,7 +5,12 @@
 
 #include "systems/outside/viva/viva_sync/tests/viva_sync_fuzz.h"
 
-enum { CALL_BIT = 1, AGE_BIT = 1u << VIVA_SYNC_COUNTS, SPAN_MOST = 4 * 86400 };
+enum {
+    CALL_BIT = 1,
+    PAYEES_BIT = 1u << VIVA_SYNC_COUNT_BENEFICIARIES,
+    AGE_BIT = 1u << VIVA_SYNC_COUNTS,
+    SPAN_MOST = 4 * 86400
+};
 
 static viva_sync_sync expected;
 
@@ -50,6 +55,15 @@ static bool wake_holds(const viva_sync_sync *before, const viva_sync_sync *after
     return same(after);
 }
 
+static void expect_counts(const viva_sync_sync *before) {
+    uint16_t bits = fuzz_known(before->operation) ? CALL_BIT : 0;
+    if (before->beneficiaries_wanted == 0 && before->operation != VIVA_OP_BENEFICIARIES) {
+        expected.left_s[VIVA_SYNC_COUNT_BENEFICIARIES] = before->left_s[VIVA_SYNC_COUNT_BENEFICIARIES];
+        bits = bits != 0 ? CALL_BIT | PAYEES_BIT : PAYEES_BIT;
+    }
+    expected.fresh = (uint16_t)(before->fresh & bits);
+}
+
 static bool restart_holds(const viva_sync_sync *before, const viva_sync_sync *after) {
     memset(&expected, 0, sizeof expected);
     expected.account_keys = before->account_keys;
@@ -59,11 +73,11 @@ static bool restart_holds(const viva_sync_sync *before, const viva_sync_sync *af
     expected.call = before->call;
     expected.n_raised = before->n_raised;
     expected.n_ignored = before->n_ignored;
+    expect_counts(before);
     if (fuzz_known(before->operation)) {
         expected.arg = before->arg;
         expected.operation = before->operation;
         expected.left_s[VIVA_SYNC_COUNT_CALL] = before->left_s[VIVA_SYNC_COUNT_CALL];
-        expected.fresh = (uint16_t)(before->fresh & CALL_BIT);
     }
     return same(after);
 }
