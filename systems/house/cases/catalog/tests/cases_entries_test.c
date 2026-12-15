@@ -13,20 +13,26 @@ static const ev_entry *const listed[CASES_ENTRY_COUNT] = {
     &cases_entry_added_entry, &cases_action_set_entry, &cases_action_done_entry, &cases_outcome_set_entry,
     &cases_access_set_entry,  &cases_viewed_entry,     &cases_erased_entry,      &cases_exported_entry,
     &clock_tick_entry,        &call_asked_entry,       &call_reply_entry,        &declare_row_entry,
-    &clock_wake_entry};
+    &clock_wake_entry,        &cases_media_set_entry,  &cases_media_seen_entry,  &cases_upload_opened_entry,
+    &cases_rights_changed_entry, &upload_asked_entry,  &upload_finished_entry,   &upload_answer_entry,
+    &upload_serve_entry,      &upload_sent_entry,      &upload_revoked_entry,    &upload_sweep_entry};
+
+static const uint16_t own_at[CASES_OWN_COUNT] = {0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 17, 18, 19, 20};
 
 static const char *const own_names[CASES_OWN_COUNT] = {
     "cases.case_set",   "cases.related",     "cases.person_set", "cases.person_role", "cases.entry_added", "cases.action_set",
-    "cases.action_done", "cases.outcome_set", "cases.access_set", "cases.viewed",      "cases.erased",      "cases.exported"};
+    "cases.action_done", "cases.outcome_set", "cases.access_set", "cases.viewed",      "cases.erased",      "cases.exported",
+    "cases.media_set",  "cases.media_seen",  "cases.upload_opened", "cases.rights_changed"};
 
-static const uint32_t own_bytes[CASES_OWN_COUNT] = {48, 16, 32, 16, 56, 24, 16, 104, 20, 32, 16, 48};
+static const uint32_t own_bytes[CASES_OWN_COUNT] = {48, 16, 32, 16, 56, 24, 16, 104, 20, 32, 16, 48, 56, 24, 32, 8};
 
 static const uint32_t own_most[CASES_OWN_COUNT] = {48 + 16160, 16, 32 + 4064, 16, 56 + 32000, 24 + 500,
-                                                   16 + 2000,  104 + 320, 20, 32, 16 + 512, 48};
+                                                   16 + 2000,  104 + 320, 20, 32, 16 + 512, 48, 56 + 2048, 24, 32, 8};
 
 static const ev_use own_use[CASES_OWN_COUNT] = {EV_CONSUMED,      EV_RECORDED_ONLY, EV_RECORDED_ONLY, EV_RECORDED_ONLY,
                                                 EV_RECORDED_ONLY, EV_RECORDED_ONLY, EV_RECORDED_ONLY, EV_RECORDED_ONLY,
-                                                EV_CONSUMED,      EV_RECORDED_ONLY, EV_CONSUMED,      EV_RECORDED_ONLY};
+                                                EV_CONSUMED,      EV_RECORDED_ONLY, EV_CONSUMED,      EV_RECORDED_ONLY,
+                                                EV_CONSUMED,      EV_CONSUMED,      EV_CONSUMED,      EV_CONSUMED};
 
 static const char *const tool_names[CASES_TOOLS] = {
     "open_case",      "get_case",          "list_cases",      "grant_case_access", "revoke_case_access", "get_cases_status",
@@ -42,26 +48,29 @@ static const uint32_t tool_annotations[CASES_TOOLS] = {0, DECLARE_READ_ONLY, DEC
 static void t_the_catalog_is_house_cases_with_its_entries_in_order(ctest_t *test) {
     CHECK_EQ_STR(test, cases_catalog.name, "house.cases");
     CHECK_EQ_U64(test, cases_catalog.scope, 2);
-    CHECK_EQ_U64(test, cases_catalog.entry_count, 17);
-    for (uint16_t index = 0; index < 17; index++) CHECK(test, evcat_entry(&cases_catalog, 8192 + index) == listed[index]);
-    CHECK(test, evcat_entry(&cases_catalog, 8192 + 17) == NULL);
+    CHECK_EQ_U64(test, cases_catalog.entry_count, 28);
+    for (uint16_t index = 0; index < 28; index++) CHECK(test, evcat_entry(&cases_catalog, 8192 + index) == listed[index]);
+    CHECK(test, evcat_entry(&cases_catalog, 8192 + 28) == NULL);
     CHECK_EQ_U64(test, CASES_CASE_SET, 8192);
     CHECK_EQ_U64(test, CASES_EXPORTED, 8203);
     CHECK_EQ_U64(test, CASES_CLOCK_TICK, 8204);
     CHECK_EQ_U64(test, CASES_CALL_REPLY, 8206);
     CHECK_EQ_U64(test, CASES_CLOCK_WAKE, 8208);
+    CHECK_EQ_U64(test, CASES_UPLOAD_OPENED, 8211);
+    CHECK_EQ_U64(test, CASES_UPLOAD_SWEEP, 8219);
 }
 
-static void t_the_libraries_are_clock_call_and_declare(ctest_t *test) {
-    CHECK_EQ_U64(test, cases_catalog.library_count, 3);
+static void t_the_libraries_are_the_four_of_the_drivers(ctest_t *test) {
+    CHECK_EQ_U64(test, cases_catalog.library_count, 4);
     CHECK(test, cases_catalog.libraries[0] == &clock_library);
     CHECK(test, cases_catalog.libraries[1] == &call_library);
     CHECK(test, cases_catalog.libraries[2] == &declare_library);
+    CHECK(test, cases_catalog.libraries[3] == &upload_library);
 }
 
 static void t_the_own_entries_are_internal_and_sized(ctest_t *test) {
-    for (uint16_t index = 0; index < 12; index++) {
-        const ev_entry *entry = listed[index];
+    for (uint16_t index = 0; index < CASES_OWN_COUNT; index++) {
+        const ev_entry *entry = listed[own_at[index]];
         CHECK_EQ_STR(test, entry->name, own_names[index]);
         CHECK_EQ_I64(test, entry->border, EV_INTERNAL);
         CHECK_EQ_I64(test, entry->use, own_use[index]);
@@ -216,9 +225,40 @@ static void t_an_erase_needs_a_reason_of_at_most_512_bytes(ctest_t *test) {
     CHECK(test, evcat_values(&cases_erased_entry, payload, 17) != EVCAT_VALID);
 }
 
+static void t_an_item_lists_one_hash_for_each_of_its_parts(ctest_t *test) {
+    cases_media_set item = {.bytes = 5, .media = 1, .owner = 1, .editor = 1, .owner_kind = 2, .scope = 3, .type = 5, .parts = 64};
+    memset(payload, 'h', sizeof payload);
+    memcpy(payload, &item, sizeof item);
+    CHECK_EQ_I64(test, evcat_values(&cases_media_set_entry, payload, 56 + 2048), EVCAT_VALID);
+    CHECK(test, evcat_layout(&cases_media_set_entry, payload, 56 + 2016) != EVCAT_VALID);
+    item.parts = 0;
+    memcpy(payload, &item, sizeof item);
+    CHECK(test, evcat_values(&cases_media_set_entry, payload, 56) != EVCAT_VALID);
+    item.parts = 1;
+    item.type = 6;
+    memcpy(payload, &item, sizeof item);
+    CHECK(test, evcat_values(&cases_media_set_entry, payload, 88) != EVCAT_VALID);
+}
+
+static void t_a_file_request_names_what_was_asked_and_why(ctest_t *test) {
+    cases_media_seen seen = {.act = 5, .why = 9};
+    cases_upload_opened opened = {.upload = 1, .owner = 1, .person = 1, .owner_kind = 1, .scope = 1, .kind = 2, .parts = 64};
+    CHECK(test, fixed_valid(&cases_media_seen_entry, &seen, sizeof seen));
+    seen.why = 10;
+    CHECK(test, !fixed_valid(&cases_media_seen_entry, &seen, sizeof seen));
+    seen = (cases_media_seen){.act = 6, .why = 1};
+    CHECK(test, !fixed_valid(&cases_media_seen_entry, &seen, sizeof seen));
+    CHECK(test, fixed_valid(&cases_upload_opened_entry, &opened, sizeof opened));
+    opened.parts = 65;
+    CHECK(test, !fixed_valid(&cases_upload_opened_entry, &opened, sizeof opened));
+    opened.parts = 1;
+    opened.person = 0;
+    CHECK(test, !fixed_valid(&cases_upload_opened_entry, &opened, sizeof opened));
+}
+
 CTEST_SUITE("cases_entries",
             {"the_catalog_is_house_cases_with_its_entries_in_order", t_the_catalog_is_house_cases_with_its_entries_in_order},
-            {"the_libraries_are_clock_call_and_declare", t_the_libraries_are_clock_call_and_declare},
+            {"the_libraries_are_the_four_of_the_drivers", t_the_libraries_are_the_four_of_the_drivers},
             {"the_own_entries_are_internal_and_sized", t_the_own_entries_are_internal_and_sized},
             {"the_table_holds_the_nineteen_tools", t_the_table_holds_the_nineteen_tools},
             {"a_case_holds_a_title_and_a_description_up_to_their_limits",
@@ -228,4 +268,6 @@ CTEST_SUITE("cases_entries",
             {"a_view_record_names_an_action_an_outcome_and_a_caller", t_a_view_record_names_an_action_an_outcome_and_a_caller},
             {"profiles_roles_and_relations_are_bounded", t_profiles_roles_and_relations_are_bounded},
             {"entries_actions_and_outcomes_are_bounded", t_entries_actions_and_outcomes_are_bounded},
-            {"an_erase_needs_a_reason_of_at_most_512_bytes", t_an_erase_needs_a_reason_of_at_most_512_bytes})
+            {"an_erase_needs_a_reason_of_at_most_512_bytes", t_an_erase_needs_a_reason_of_at_most_512_bytes},
+            {"an_item_lists_one_hash_for_each_of_its_parts", t_an_item_lists_one_hash_for_each_of_its_parts},
+            {"a_file_request_names_what_was_asked_and_why", t_a_file_request_names_what_was_asked_and_why})

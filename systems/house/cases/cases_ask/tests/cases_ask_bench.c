@@ -25,6 +25,7 @@ static char formatted[FORMAT_ROOM];
 static cases_keep_state keep_state;
 static cases_file_state file_state;
 static cases_audit_state audit_state;
+static cases_media_state media_state;
 static house_roles_state roles_state;
 static int64_t now_us;
 static evtest_kit kit;
@@ -34,6 +35,7 @@ static const ev_instance instances[] = {
     {.module = &cases_keep_module, .state = &keep_state, .state_bytes = sizeof keep_state},
     {.module = &cases_file_module, .state = &file_state, .state_bytes = sizeof file_state},
     {.module = &cases_audit_module, .state = &audit_state, .state_bytes = sizeof audit_state},
+    {.module = &cases_media_module, .state = &media_state, .state_bytes = sizeof media_state},
     {.module = &cases_ask_module},
 };
 
@@ -41,7 +43,7 @@ static const ev_instance shared[] = {
     {.module = &house_roles_module, .state = &roles_state, .state_bytes = sizeof roles_state},
 };
 
-static const ev_subsystem subsystem = {.name = "cases", .catalog = &cases_catalog, .instances = instances, .instance_count = 4};
+static const ev_subsystem subsystem = {.name = "cases", .catalog = &cases_catalog, .instances = instances, .instance_count = 5};
 
 static const ev_kind_ref inputs[] = {
     {CASES_CALL_ASKED, &call_asked_entry},
@@ -62,7 +64,7 @@ uint32_t ask_bench_length(const char *text) {
     return length;
 }
 
-static evtest_rc ask_bench_fold(uint16_t kind, const void *payload, uint32_t bytes) {
+evtest_rc ask_bench_fold(uint16_t kind, const void *payload, uint32_t bytes) {
     evtest_event event = {.kind = kind, .len = bytes, .payload = payload, .time_us = now_us, .stored = true};
     return evtest_kit_fold(&kit, &event);
 }

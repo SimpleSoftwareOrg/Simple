@@ -20,6 +20,7 @@ unlisted lengths and the reserved bytes are zero and the lengths add up to the t
 | Function | Gives |
 |---|---|
 | `house_roles_caller(book, ticket)` | the `house_caller` that `house_access` decides on: the ticket's person and caller class, its door, and the role: owner when the person is active and their email matches an owner email (ASCII case ignored), staff when active, none when removed or unknown |
+| `house_roles_by_email(book, email, &person)` | how many active people have the email (ASCII case ignored); `person` is set only when it is exactly one, else 0. An empty email or one over 64 bytes matches nobody, also not a person without an email |
 | `house_roles_name(book, person)` | the person's name, empty when unknown |
 | `house_roles_active(book, person)` | whether the person is in the book and not removed |
 

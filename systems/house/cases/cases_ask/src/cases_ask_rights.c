@@ -1,6 +1,5 @@
 #include <stdbool.h>
 #include <stdint.h>
-#include <string.h>
 
 #include "systems/house/cases/cases_ask/src/cases_ask_glue.h"
 
@@ -28,24 +27,8 @@ uint8_t cases_ask_action_of(uint16_t tool) {
     return tool < CASES_TOOLS ? tool_actions[tool] : HOUSE_CASE_GET;
 }
 
-void cases_ask_fill_facts(const cases_ask_run *run, uint32_t case_id, house_case_facts *facts) {
-    const cases_book *book = run->facts.book;
-    const cases_keep_case *found = cases_keep_find(book, case_id);
-    uint32_t count = cases_keep_grant_count(book);
-    memset(facts, 0, sizeof *facts);
-    facts->case_id = case_id;
-    facts->erased = found == NULL || found->erased != 0u;
-    for (uint32_t index = 0; index < count && facts->grant_count < HOUSE_GRANTS_MAX; index++) {
-        const cases_keep_grant *grant = &book->grants[index];
-        if (grant->case_id != case_id) continue;
-        facts->grants[facts->grant_count] = (house_grant){.person = grant->person, .end_day = grant->end_day, .level = grant->level,
-                                                          .ends = grant->end_day != 0};
-        facts->grant_count++;
-    }
-}
-
 const house_case_facts *cases_ask_facts_of(const cases_ask_run *run, const cases_keep_case *found) {
-    cases_ask_fill_facts(run, found->case_id, &run->scratch->facts);
+    cases_keep_facts(run->facts.book, found->case_id, &run->scratch->facts);
     return &run->scratch->facts;
 }
 

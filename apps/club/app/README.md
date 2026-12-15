@@ -133,9 +133,9 @@ T605f found), `cross-system-without-link` or `event-without-subscriber` for ever
 
 ## The plan
 
-`evplan_need`: 624 kinds, 1267 references, 166 instances (`CLUB_PLAN_KINDS`, `_REFS`, `_INSTANCES`), for 181 routes, 60 bindings and
+`evplan_need`: 635 kinds, 1284 references, 168 instances (`CLUB_PLAN_KINDS`, `_REFS`, `_INSTANCES`), for 181 routes, 68 bindings and
 17 tool tables. The measured step bounds of the strict plan: Venue 2,333,016, Money 4,071,864, Outside 697,016, Front 2,180,072,
-Trade 790,056, House 701,784, each below its budget with a refusal and above half of it (Venue, Money and Front 4,194,304, Outside
+Trade 790,056, House 706,048, each below its budget with a refusal and above half of it (Venue, Money and Front 4,194,304, Outside
 1,048,576, Trade 819,200, House 1,048,576 since F536; rulings AU2, AY1).
 
 ## The bindings and the template
@@ -171,8 +171,8 @@ derived by hand). 4.8's figures are predictions with Money at 8,388,608 and Outs
 |---|---|---|---|
 | `F` | 19,792,256 | 24,199,472 | 10,576,176 |
 | `S` | 23,994,792 | 32,596,312 | 14,778,712 |
-| `D` | 71,663,616 | 62,914,560 | 31,457,280 |
-| `P` | 95,658,408 | 95,510,872 | 46,235,992 |
+| `D` | 73,760,768 | 62,914,560 | 31,457,280 |
+| `P` | 97,755,560 | 95,510,872 | 46,235,992 |
 
 F512 added Trade (system 5, `step_bytes` 524,288, bound 263,032) and its envelope bind on Front, whose bound went to
 2,114,392 and `step_bytes` to 4,194,304: `F` +2,629,672, `D` +11,010,048 (Front's five inputs at the larger step, Trade's
@@ -283,6 +283,12 @@ F538 added `cases.audit` to House's `cases` subsystem and two `cases` tools with
 The plan has 1,267 refs and 166 instances; kinds and routes are unchanged. House's bound went to 701,784, 67% of its step. A
 fresh start still has 264 crash points and 132 syncs (534 with 8 steps a group, 528 before).
 
+F540 added `cases.media` and `cases.gate` to House's `cases` subsystem, 4 kinds of its own and the `upload` library (7 kinds), and
+binds them to the media handler with 8 rows (`ROOT_DRIVER_MEDIA`): the plan has 635 kinds, 1,284 refs, 168 instances and 68
+bindings, the routes are unchanged. Without `--media-port` the handler does not listen and the rows do nothing. House's inbox went
+from 2 inputs and 4,096 bytes to 4 and 8,192 (the two ticks and the two events the handler may have waiting), so `D` and
+`P` went up by two House steps, 2,097,152. House's bound went to 706,048, 67% of its step.
+
 `D` is `evhost_drain_bytes(&club_host)`: Front's `http.closed` may wait (P703, ruling BS2), so Front counts one input more than its 4.
 `P` passes `hostsim`'s default data area (`HOSTSIM_DATA_BYTES`, 48 MiB), so every test here and in `apps/club/clubd` that starts
 the club gives the simulator its own data area from the test kit `:disk` (`tests/club_disk.c`): `hostsim_push_mark` of the
@@ -303,6 +309,7 @@ put the simulator's disk faults on that area (`the_simulated_disk_is_the_push_ma
 | `club_crash_start_test` | a crash at every file step of a fresh start and of a restart: the file left is a committed prefix of the clean run's records, every HTTPS exchange that left has its `outcall.request` in it, it reopens to the same states as a fold-only replay, byte for byte; 264 crash points in a fresh start (252 before F537; 240 before F536; 232 before F534; 220 before F533; 212 before F525; 200 before F523/F524; 188 before F521; 180 before House, F532; 172 before the sales views, F514; 164 before Trade, F512) and 52 in a restart, pinned under the asked clock (80 and 60 dense on the CU3 loop, 84 and 64 before CU3 of P751), the sweeps cut in cases of at most 12 points (`a_crash_at_points_1_to_12_of_a_fresh_start_recovers_a_prefix` to `_253_to_264_`, and `_1_to_12_` to `_49_to_60_` of a restart; 24 points a case before) to stay well within the 10 s a test may take; `the_split_sweeps_cover_every_crash_point_once` checks that the cases cover each crash point exactly once (`club_sim_ranges_cover`) |
 | `club_crash_replay_test` | (cut from `club_crash_start_test` with F534) one file recovered from a crashed start replays `SAME`; `one_changed_byte_anywhere_in_the_recovered_states_is_caught` (the first, middle and last byte of the kept states) |
 | `club_crash_call_test` | `a_reply_never_leaves_before_its_commit`: a crash at every file step of a `people` call; whenever the client got an answer, the file left holds Front's `http.send`; 24 crash points in cases `_at_points_1_to_10` (not every crash is answered), `_11_to_22` and `_23_to_34` (some are), and `the_split_sweeps_cover_every_crash_point_of_a_call_once` |
+| `club_media_test` | the whole club with an owner, a person and a case, and the handler's events pushed into House: a file from the upload to a view, a grant taken away in the middle, the erase and the sweep, each record written once and the log replays the same; both of the handler's places full for 8 rounds of half a day, while every tick and every `cases` call goes on and no step is refused |
 | `club_viva_echo_test` | the real Viva templates (`viva_request` bench) through the real HTTPS driver (CW5): a transaction list carrying the merchant id, also upper case, is stored for sales, wallets and bank accounts; an answer echoing the API key or a piece of the Basic form is refused and logs no value |
 | `club_group_fuzz` | `group_fuzz_one` (`lib/rt/evhost`) with `CLUB_GROUP_STEPS` and a literal bound of 64 |
 

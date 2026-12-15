@@ -5,6 +5,7 @@
 #include "lib/mod/http/catalog/http_catalog.h"
 #include "lib/mod/io/catalog/io_catalog.h"
 #include "lib/mod/outcall/catalog/outcall_catalog.h"
+#include "lib/mod/upload/catalog/upload_catalog.h"
 
 static const ev_catalog *catalog_of(const ev_system *system, uint16_t scope) {
     if (scope == EV_SCOPE_FOREIGN) return system->foreign;
@@ -70,6 +71,22 @@ static bool clock_fits(const ev_system *system, const root_binding *binding, con
     return entry == &clock_tick_entry && club_input_of(system, binding->kind);
 }
 
+static bool media_entry(const ev_entry *entry) {
+    const ev_entry *const all[] = {&upload_asked_entry, &upload_finished_entry, &upload_sent_entry, &upload_answer_entry,
+                                   &upload_serve_entry, &upload_revoked_entry,  &upload_sweep_entry};
+    for (size_t index = 0; index < sizeof all / sizeof all[0]; index++) {
+        if (all[index] == entry) return true;
+    }
+    return false;
+}
+
+static bool media_fits(const ev_system *system, const root_binding *binding, const ev_entry *entry) {
+    bool told = entry == &upload_asked_entry || entry == &upload_finished_entry || entry == &upload_sent_entry;
+    if (binding->reply != 0u) return false;
+    if (entry == &ev_rt_step_refused_entry) return true;
+    return media_entry(entry) && (!told || club_input_of(system, binding->kind));
+}
+
 static bool by_driver(const ev_system *system, const root_binding *binding) {
     const ev_entry *entry = club_entry_of(system, binding->kind);
     if (entry == NULL) return false;
@@ -79,6 +96,7 @@ static bool by_driver(const ev_system *system, const root_binding *binding) {
         case ROOT_DRIVER_CONSOLE: return entry == &io_line_entry;
         case ROOT_DRIVER_BLOBS: return store_fits(system, binding, entry);
         case ROOT_DRIVER_CLOCK: return clock_fits(system, binding, entry);
+        case ROOT_DRIVER_MEDIA: return media_fits(system, binding, entry);
         default: return false;
     }
 }

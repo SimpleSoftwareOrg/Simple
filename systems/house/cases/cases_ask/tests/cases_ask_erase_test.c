@@ -37,7 +37,8 @@ static void t_an_erased_case_is_gone_from_every_read(ctest_t *test) {
     CHECK(test, ask_bench_reset());
     case_id = ask_bench_open(fight);
     asked(test, CASES_TOOL_ERASE, ASK_BENCH_OWNER, sure("case", case_id, "case"));
-    CHECK(test, reply_has("No tool shows it any more and this cannot be undone; the record stays in the event log and its backups."));
+    CHECK(test, reply_has("No tool shows it any more and this cannot be undone; the record stays in the event log and its backups, and copies of its "
+                          "files stay in the backups."));
     CHECK_EQ_U64(test, ask_bench_count_of(CASES_ERASED), 1);
     CHECK(test, ask_bench_seen_is(HOUSE_CASE_ERASE, CASES_SEEN_ALLOWED, case_id, 1));
     CHECK_EQ_I64(test, ask_bench_fold_outputs(), EVTEST_OK);

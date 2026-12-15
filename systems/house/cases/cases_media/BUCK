@@ -1,0 +1,42 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "cases_media",
+    srcs = glob(["src/*.c"]),
+    headers = [
+        "cases_media.h",
+        "cases_media_show.h",
+    ] + glob(["src/*.h"]),
+    deps = [
+        "//lib/rt/evcontract:evcontract",
+        "//systems/house/cases/cases_words:cases_words",
+    ],
+    exported_deps = [
+        "//lib/rt/evdecl:evdecl",
+        "//lib/view/rows:rows",
+        "//systems/house/cases/cases_keep:cases_keep",
+        "//systems/house/cases/catalog:catalog",
+        "//systems/house/shared/house_roles:house_roles",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "kit",
+    srcs = ["tests/cases_media_kit.c"],
+    headers = ["tests/cases_media_kit.h"],
+    exported_deps = [":cases_media"],
+    visibility = ["//systems/house/..."],
+)
+
+c_test(
+    name = "cases_media_book_test",
+    srcs = ["tests/cases_media_book_test.c"],
+    deps = [":kit"],
+)
+
+c_fuzz(
+    name = "cases_media_fuzz",
+    srcs = ["tests/cases_media_fuzz.c"],
+    deps = [":kit"],
+)

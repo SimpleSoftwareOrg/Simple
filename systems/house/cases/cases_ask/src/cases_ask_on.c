@@ -51,10 +51,10 @@ static bool open_run(const ev_view *view, const ev_head *head, ev_out *out, case
     run->facts = (cases_ask_facts){.roles = cases_ask_read_roles(view), .book = cases_ask_read_book(view),
                                    .text = cases_ask_read_text(view), .people = cases_ask_read_people(view),
                                    .entries = cases_ask_read_entries(view), .actions = cases_ask_read_actions(view),
-                                   .audit = cases_ask_read_audit(view)};
+                                   .audit = cases_ask_read_audit(view), .media = cases_ask_read_media(view)};
     if (run->scratch == NULL || scratch_bytes < sizeof *run->scratch) return false;
     if (run->facts.people == NULL || run->facts.entries == NULL || run->facts.actions == NULL) return false;
-    if (run->facts.audit == NULL) return false;
+    if (run->facts.audit == NULL || run->facts.media == NULL) return false;
     return run->facts.roles != NULL && run->facts.book != NULL && run->facts.text != NULL;
 }
 
@@ -139,6 +139,10 @@ static void fill_note(rows *builder, const void *subject) {
     if (note->middle != NULL) {
         rows_literal(builder, note->middle);
         rows_unsigned(builder, CASES_ASK_KEY_NUMBER, note->second);
+    }
+    if (note->last != NULL) {
+        rows_literal(builder, note->last);
+        rows_unsigned(builder, CASES_ASK_KEY_NUMBER, note->third);
     }
     rows_literal(builder, note->tail);
     rows_literal(builder, "\n");

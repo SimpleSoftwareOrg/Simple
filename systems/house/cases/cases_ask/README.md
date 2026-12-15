@@ -106,7 +106,8 @@ person and night into one record after 64, and the separate refusal ring are F53
   refusal says which text it needs, and the call is audited as invalid. An erased row leaves the door list, so its bans end
   with it: the refusal states how many bans that are active or still to come would end and until which night the last one
   runs (or none), and the reply how many ended. Both count by the club night, as the door list does, a profile's over all
-  its kept cases, and neither names an alias. Every read treats the target as absent from then on.
+  its kept cases, and neither names an alias. Both also say how many uploaded files go with a case (F540). `cases.gate` then asks
+  the media store to remove the ones no other file shares; copies stay in the backups. Every read treats the target as absent from then on.
   The reply says that the record stays in the event log and its backups: both keep the erased texts, the reason and every
   audit record, and `tools/lake/cases/case_trail.py` still lists them. Nothing erases by itself: only a person's call to this
   tool writes `cases.erased` (`only_a_call_can_erase` in `house_system_test`).
@@ -115,19 +116,20 @@ The text pools are shared by many rows; a text that does not fit is refused with
 nothing is overwritten or evicted. No argument is named `action`: Front's family `cases` already uses that name to
 choose the tool, so an action's number is `number`. The argument readers and the plain words of a reply (days, times,
 numbers, status, place and level) are the helper library `cases_words` (F537), kept apart so this module stays under its
-2,000 code lines; each recorded kind has its own emit in `cases_ask_glue.c`. Media on entries and ban photos (F540/F541) and the case export are not here yet;
+2,000 code lines; each recorded kind has its own emit in `cases_ask_glue.c`. `get_case` lists the case's uploaded files (`cases_media_show.h`, F540); files on
+entries, ban photos and the case export are not here yet;
 the audit rows themselves are the selector of `cases_audit`.
 
 ## Tests
 
-`tests/cases_ask_bench.c` runs the module under `evtest` with `cases.keep`, `cases.file` and `house.roles` and invented people
+`tests/cases_ask_bench.c` runs the module under `evtest` with `cases.keep`, `cases.file`, `cases.media` and `house.roles` and invented people
 (`owner-a`, `staff-a`, `staff-b`, `staff-gone`, `example.com` addresses). `cases_ask_open_test`, `cases_ask_read_test`,
 `cases_ask_grant_test` and `cases_ask_full_test` (the full book, grants and texts refuse and keep the old ones; the
 status warning at 820 cases and not at 819), `cases_ask_people_test` (profiles, roles, links, who sees a profile, the
 full profile, role, link and text tables), `cases_ask_entries_test` (entries within a grant, paging, the full entry and
 action tables) and `cases_ask_outcome_test` (outcomes, texts left out and cleared, bans for the door, the full
 outcome table), `cases_ask_correct_test` (an outcome set again: what stays, what a new kind drops,
-the refusals), `cases_ask_erase_bans_test` (no ban, an active one, one still to come, one over at the noon after its last
+the refusals), `cases_ask_files_test` (a case's own files, newest first, 20 at most; the count when erasing), `cases_ask_erase_bans_test` (no ban, an active one, one still to come, one over at the noon after its last
 night, a profile banned in two cases) and `cases_ask_nights_test` (a ban around midnight and noon on its first and last night, and on both
 nights when summer time changes) pin every reply and
 every `viewed` record by value; `cases_ask_fuzz` sends random arguments (with seeds for every tool) to

@@ -12,6 +12,7 @@ c_library(
         "//lib/base/core:core",
         "//lib/rt/evdecl:evdecl",
         "//systems/house/cases/catalog:catalog",
+        "//systems/house/shared/house_access:house_access",
     ],
     visibility = ["PUBLIC"],
 )

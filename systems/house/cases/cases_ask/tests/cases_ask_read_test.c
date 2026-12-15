@@ -35,7 +35,7 @@ static void t_an_owner_gets_the_whole_case_and_the_view_is_audited(ctest_t *test
     strcat(wanted, " (2026-001): Fight at the door\nStatus open; outside\nOpened 2026-12-11 16:40 by owner-a; changed "
                    "2026-12-11 16:40\nKept indefinitely; reason: legal evidence\nAccess: the owners\n- staff-a (person 2): view "
                    "until 2026-12-31\n\nguest-a pushed guest-b.\nDoor saw it.\n\nPeople: none\nRelated cases: none\nActions: none\n"
-                   "Entries: 0; list_case_entries shows them.\n");
+                   "Entries: 0; list_case_entries shows them.\nFiles: none\n");
     CHECK(test, ask_bench_answer_is(CASES_TOOL_GET, ASK_BENCH_OWNER, ask_case(case_id), wanted));
     CHECK(test, ask_bench_seen_is(HOUSE_CASE_GET, CASES_SEEN_ALLOWED, case_id, 1));
     CHECK_EQ_U64(test, ask_bench_outputs(), 2);
@@ -51,7 +51,7 @@ static void t_a_grantee_sees_the_case_without_its_number_or_other_grants(ctest_t
     strcpy(wanted, ask_bench_join("Case ", case_id, ""));
     strcat(wanted, ": Spilled drink\nStatus open; inside\nOpened 2026-12-11 16:40 by owner-a; changed 2026-12-11 16:40; assigned to "
                    "staff-a\nKept indefinitely; reason: legal evidence\nYour access:\n- staff-a (person 2): contribute\nPeople: none\n"
-                   "Related cases: none\nActions: none\nEntries: 0; list_case_entries shows them.\n");
+                   "Related cases: none\nActions: none\nEntries: 0; list_case_entries shows them.\nFiles: none\n");
     CHECK(test, ask_bench_answer_is(CASES_TOOL_GET, ASK_BENCH_STAFF, ask_case(case_id), wanted));
     CHECK(test, ask_bench_seen_is(HOUSE_CASE_GET, CASES_SEEN_ALLOWED, case_id, 1));
 }

@@ -189,6 +189,67 @@ static const ev_field cases_exported_fields[] = {
     {.name = "hash", .scalar = EV_U8, .offset = offsetof(cases_exported, hash), .count = CASES_HASH_BYTES},
 };
 
+static const ev_field cases_media_set_fields[] = {
+    {.name = "bytes", .scalar = EV_U64, .offset = offsetof(cases_media_set, bytes), .count = 1},
+    {.name = "media", .scalar = EV_U32, .offset = offsetof(cases_media_set, media), .count = 1,
+     .bounded = true, .low = 1, .high = UINT32_MAX},
+    {.name = "owner", .scalar = EV_U32, .offset = offsetof(cases_media_set, owner), .count = 1,
+     .bounded = true, .low = 1, .high = UINT32_MAX},
+    {.name = "editor", .scalar = EV_U32, .offset = offsetof(cases_media_set, editor), .count = 1,
+     .bounded = true, .low = 1, .high = UINT32_MAX},
+    {.name = "owner_kind", .scalar = EV_U8, .offset = offsetof(cases_media_set, owner_kind), .count = 1,
+     .bounded = true, .low = CASES_OWNER_CASE, .high = CASES_OWNER_ARTICLE},
+    {.name = "scope", .scalar = EV_U8, .offset = offsetof(cases_media_set, scope), .count = 1,
+     .bounded = true, .low = CASES_SCOPE_STAFF, .high = CASES_SCOPE_CASE},
+    {.name = "type", .scalar = EV_U8, .offset = offsetof(cases_media_set, type), .count = 1,
+     .bounded = true, .low = CASES_TYPE_JPEG, .high = CASES_TYPE_WEBM},
+    {.name = "parts", .scalar = EV_U8, .role = EV_TAIL_COUNT, .offset = offsetof(cases_media_set, parts), .count = 1,
+     .bounded = true, .low = 1, .high = CASES_MEDIA_PARTS},
+    {.name = "hash", .scalar = EV_U8, .offset = offsetof(cases_media_set, hash), .count = CASES_HASH_BYTES},
+};
+
+static const ev_field cases_media_part_fields[] = {
+    {.name = "hash", .scalar = EV_U8, .offset = offsetof(cases_media_part, hash), .count = CASES_HASH_BYTES},
+};
+
+static const ev_field cases_media_seen_fields[] = {
+    {.name = "conn", .scalar = EV_U64, .offset = offsetof(cases_media_seen, conn), .count = 1},
+    {.name = "person", .scalar = EV_U32, .offset = offsetof(cases_media_seen, person), .count = 1},
+    {.name = "media", .scalar = EV_U32, .offset = offsetof(cases_media_seen, media), .count = 1},
+    {.name = "owner", .scalar = EV_U32, .offset = offsetof(cases_media_seen, owner), .count = 1},
+    {.name = "owner_kind", .scalar = EV_U8, .offset = offsetof(cases_media_seen, owner_kind), .count = 1,
+     .bounded = true, .low = 0, .high = CASES_OWNER_ARTICLE},
+    {.name = "act", .scalar = EV_U8, .offset = offsetof(cases_media_seen, act), .count = 1,
+     .bounded = true, .low = CASES_MEDIA_OPEN, .high = CASES_MEDIA_EXPORT},
+    {.name = "why", .scalar = EV_U8, .offset = offsetof(cases_media_seen, why), .count = 1,
+     .bounded = true, .low = CASES_WHY_ALLOWED, .high = CASES_WHY_FAILED},
+    {.name = "reserved", .scalar = EV_U8, .role = EV_RESERVED, .offset = offsetof(cases_media_seen, reserved), .count = 1},
+};
+
+static const ev_field cases_upload_opened_fields[] = {
+    {.name = "conn", .scalar = EV_U64, .offset = offsetof(cases_upload_opened, conn), .count = 1},
+    {.name = "bytes", .scalar = EV_U64, .offset = offsetof(cases_upload_opened, bytes), .count = 1},
+    {.name = "upload", .scalar = EV_U32, .offset = offsetof(cases_upload_opened, upload), .count = 1,
+     .bounded = true, .low = 1, .high = UINT32_MAX},
+    {.name = "owner", .scalar = EV_U32, .offset = offsetof(cases_upload_opened, owner), .count = 1,
+     .bounded = true, .low = 1, .high = UINT32_MAX},
+    {.name = "person", .scalar = EV_U32, .offset = offsetof(cases_upload_opened, person), .count = 1,
+     .bounded = true, .low = 1, .high = UINT32_MAX},
+    {.name = "owner_kind", .scalar = EV_U8, .offset = offsetof(cases_upload_opened, owner_kind), .count = 1,
+     .bounded = true, .low = CASES_OWNER_CASE, .high = CASES_OWNER_ARTICLE},
+    {.name = "scope", .scalar = EV_U8, .offset = offsetof(cases_upload_opened, scope), .count = 1,
+     .bounded = true, .low = CASES_SCOPE_STAFF, .high = CASES_SCOPE_CASE},
+    {.name = "kind", .scalar = EV_U8, .offset = offsetof(cases_upload_opened, kind), .count = 1,
+     .bounded = true, .low = CASES_UPLOAD_IMAGE, .high = CASES_UPLOAD_VIDEO},
+    {.name = "parts", .scalar = EV_U8, .offset = offsetof(cases_upload_opened, parts), .count = 1,
+     .bounded = true, .low = 1, .high = CASES_MEDIA_PARTS},
+};
+
+static const ev_field cases_rights_changed_fields[] = {
+    {.name = "case_id", .scalar = EV_U32, .offset = offsetof(cases_rights_changed, case_id), .count = 1},
+    {.name = "person", .scalar = EV_U32, .offset = offsetof(cases_rights_changed, person), .count = 1},
+};
+
 const ev_entry cases_case_set_entry = {
     .name = "cases.case_set", .border = EV_INTERNAL, .use = EV_CONSUMED, .fixed_bytes = sizeof(cases_case_set),
     .fields = cases_case_set_fields, .field_count = sizeof cases_case_set_fields / sizeof cases_case_set_fields[0],
@@ -244,14 +305,36 @@ const ev_entry cases_exported_entry = {
     .name = "cases.exported", .border = EV_INTERNAL, .use = EV_RECORDED_ONLY, .fixed_bytes = sizeof(cases_exported),
     .fields = cases_exported_fields, .field_count = sizeof cases_exported_fields / sizeof cases_exported_fields[0]};
 
+const ev_entry cases_media_set_entry = {
+    .name = "cases.media_set", .border = EV_INTERNAL, .use = EV_CONSUMED, .fixed_bytes = sizeof(cases_media_set),
+    .fields = cases_media_set_fields, .field_count = sizeof cases_media_set_fields / sizeof cases_media_set_fields[0],
+    .tail = EV_TAIL_RECORDS, .tail_max_bytes = CASES_MEDIA_HASHES, .tail_record_bytes = sizeof(cases_media_part),
+    .tail_fields = cases_media_part_fields,
+    .tail_field_count = sizeof cases_media_part_fields / sizeof cases_media_part_fields[0]};
+
+const ev_entry cases_media_seen_entry = {
+    .name = "cases.media_seen", .border = EV_INTERNAL, .use = EV_CONSUMED, .fixed_bytes = sizeof(cases_media_seen),
+    .fields = cases_media_seen_fields, .field_count = sizeof cases_media_seen_fields / sizeof cases_media_seen_fields[0]};
+
+const ev_entry cases_upload_opened_entry = {
+    .name = "cases.upload_opened", .border = EV_INTERNAL, .use = EV_CONSUMED, .fixed_bytes = sizeof(cases_upload_opened),
+    .fields = cases_upload_opened_fields, .field_count = sizeof cases_upload_opened_fields / sizeof cases_upload_opened_fields[0]};
+
+const ev_entry cases_rights_changed_entry = {
+    .name = "cases.rights_changed", .border = EV_INTERNAL, .use = EV_CONSUMED, .fixed_bytes = sizeof(cases_rights_changed),
+    .fields = cases_rights_changed_fields,
+    .field_count = sizeof cases_rights_changed_fields / sizeof cases_rights_changed_fields[0]};
+
 static const ev_entry *const cases_entries[] = {
     &cases_case_set_entry,    &cases_related_entry,    &cases_person_set_entry,  &cases_person_role_entry,
     &cases_entry_added_entry, &cases_action_set_entry, &cases_action_done_entry, &cases_outcome_set_entry,
     &cases_access_set_entry,  &cases_viewed_entry,     &cases_erased_entry,      &cases_exported_entry,
     &clock_tick_entry,        &call_asked_entry,       &call_reply_entry,        &declare_row_entry,
-    &clock_wake_entry};
+    &clock_wake_entry,        &cases_media_set_entry,  &cases_media_seen_entry,  &cases_upload_opened_entry,
+    &cases_rights_changed_entry, &upload_asked_entry,  &upload_finished_entry,   &upload_answer_entry,
+    &upload_serve_entry,      &upload_sent_entry,      &upload_revoked_entry,    &upload_sweep_entry};
 
-static const ev_catalog *const cases_libraries[] = {&clock_library, &call_library, &declare_library};
+static const ev_catalog *const cases_libraries[] = {&clock_library, &call_library, &declare_library, &upload_library};
 
 const ev_catalog cases_catalog = {
     .name = "house.cases",

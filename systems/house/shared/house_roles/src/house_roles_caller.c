@@ -45,6 +45,21 @@ house_caller house_roles_caller(const house_roles_book *book, const call_ticket 
     return caller;
 }
 
+uint32_t house_roles_by_email(const house_roles_book *book, core_str_t email, uint32_t *person) {
+    uint32_t matches = 0;
+    *person = 0;
+    if (book == NULL || email.ptr == NULL || email.len > HOUSE_ROLES_TEXT) return 0;
+    for (uint32_t index = 0; index < HOUSE_ROLES_PEOPLE; index++) {
+        const house_roles_person *record = person_of(book, index + 1u);
+        if (record == NULL || record->active != 1u) continue;
+        if (!same_email(record->email, record->email_bytes, email.ptr, email.len & UINT32_MAX)) continue;
+        *person = record->number;
+        matches++;
+    }
+    if (matches != 1u) *person = 0;
+    return matches;
+}
+
 core_str_t house_roles_name(const house_roles_book *book, uint32_t person) {
     const house_roles_person *record = person_of(book, person);
     if (record == NULL || record->name_bytes > HOUSE_ROLES_TEXT) return (core_str_t){NULL, 0};

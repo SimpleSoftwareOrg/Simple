@@ -7,7 +7,8 @@ static const args_field offset_field = {.name = "offset", .wrong = "offset must 
                                         .bad = "offset must be a number from 0 to 8192", .low = 0,
                                         .high = CASES_AUDIT_ALLOWED_ROWS};
 
-enum { SHOWN = 2, ACTIONS = HOUSE_CASE_MEDIA_ATTACH + 1, OUTCOMES = CASES_SEEN_INVALID + 1 };
+enum { SHOWN = 2, ACTIONS = HOUSE_CASE_MEDIA_ATTACH + 1, OUTCOMES = CASES_SEEN_INVALID + 1,
+       REASONS = CASES_WHY_FAILED + 1 };
 
 static const char *const show_words[SHOWN] = {"allowed", "refused"};
 static const cases_words_choice show_choice = {.name = "show", .words = show_words, .wrong = "show must be allowed or refused",
@@ -16,6 +17,9 @@ static const char *const action_words[ACTIONS] = {
     "unknown", "list", "search", "get", "open", "update", "add entry", "add action", "complete action", "set outcome", "bans",
     "export", "people", "person", "set person", "grant", "revoke", "audit", "erase", "media get", "media attach"};
 static const char *const outcome_words[OUTCOMES] = {"unknown", "allowed", "refused", "not found", "invalid"};
+static const char *const why_words[REASONS] = {
+    NULL, NULL, "no such file", "no access", "erased", "no active person has the email", "more than one person has the email",
+    "no free place", "the request or the file does not fit", "the file was not stored"};
 
 static void put_target(rows *builder, const cases_audit_row *row) {
     if (row->case_id != 0u) {
@@ -26,6 +30,21 @@ static void put_target(rows *builder, const cases_audit_row *row) {
         rows_literal(builder, " | profile ");
         rows_unsigned(builder, CASES_WORDS_KEY_NUMBER, row->profile);
     }
+    if (row->media != 0u) {
+        rows_literal(builder, " | file ");
+        rows_unsigned(builder, CASES_WORDS_KEY_NUMBER, row->media);
+    }
+}
+
+static void put_outcome(rows *builder, const cases_audit_row *row) {
+    const char *why = row->why < REASONS ? why_words[row->why] : NULL;
+    rows_literal(builder, " | ");
+    rows_literal(builder, outcome_words[row->outcome < OUTCOMES ? row->outcome : 0u]);
+    if (why != NULL) {
+        rows_literal(builder, ": ");
+        rows_literal(builder, why);
+    }
+    rows_literal(builder, "\n");
 }
 
 static void put_rest(rows *builder, const cases_audit_row *row) {
@@ -48,9 +67,7 @@ static void put_row(rows *builder, const cases_audit_trail *list, const cases_au
     }
     rows_literal(builder, action_words[row->action < ACTIONS ? row->action : 0u]);
     put_target(builder, row);
-    rows_literal(builder, " | ");
-    rows_literal(builder, outcome_words[row->outcome < OUTCOMES ? row->outcome : 0u]);
-    rows_literal(builder, "\n");
+    put_outcome(builder, row);
 }
 
 static void put_steps(rows *builder, uint32_t steps) {

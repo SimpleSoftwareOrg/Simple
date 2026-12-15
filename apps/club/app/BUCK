@@ -164,6 +164,7 @@ c_library(
         "//lib/mod/http/catalog:catalog",
         "//lib/mod/io/catalog:catalog",
         "//lib/mod/outcall/catalog:catalog",
+        "//lib/mod/upload/catalog:catalog",
     ],
     exported_deps = [
         ":app",
@@ -269,6 +270,18 @@ c_test(
         "//systems/outside/d1/d1_parse:d1_parse",
         "//systems/outside/icash/icash_parse_receipts:icash_parse_receipts",
         "//systems/outside/viva/viva_parse:viva_parse",
+    ],
+)
+
+c_test(
+    name = "club_media_test",
+    srcs = ["tests/club_media_test.c", "tests/club_sim.c", "tests/club_sim_run.c"],
+    deps = [
+        ":sim_kit",
+        "//systems/house/cases/cases_keep:cases_keep",
+        "//systems/house/cases/cases_media:cases_media",
+        "//systems/house/knowhow/catalog:catalog",
+        "//systems/house/system:system",
     ],
 )
 

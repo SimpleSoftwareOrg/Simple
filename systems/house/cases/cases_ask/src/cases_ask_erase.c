@@ -16,7 +16,8 @@ static const char bans_text[] = "Nothing is erased yet. Bans that are active or 
 static const char case_text[] = ". Tell the owner this and ask first; after a clear yes, call again with confirm: erase case ";
 static const char profile_text[] = ". Tell the owner this and ask first; after a clear yes, call again with confirm: erase profile ";
 static const char gone_text[] =
-    ". No tool shows it any more and this cannot be undone; the record stays in the event log and its backups.";
+    ". No tool shows it any more and this cannot be undone; the record stays in the event log and its backups, and "
+    "copies of its files stay in the backups.";
 
 static void pick_target(const cases_ask_run *run, cases_erased *event) {
     uint32_t case_id = 0;
@@ -68,12 +69,18 @@ static void put_bans(core_buf_t *text, const cases_file_ending_bans *bans) {
     core_buf_put_str(text, core_str_from_cstr(", included"));
 }
 
+static uint32_t files_of(const cases_ask_run *run, const cases_erased *event) {
+    return event->target_kind == CASES_TARGET_CASE ? cases_media_case_files(run->facts.media, event->target) : 0u;
+}
+
 static void check_confirmed(const cases_ask_run *run, const cases_erased *event, const cases_file_ending_bans *bans) {
     core_buf_t *text = run->reader->text;
     if (args_failing(run->reader) || confirmed(run, event)) return;
     cases_ask_outcome(run, CASES_SEEN_INVALID);
     args_fail(run->reader, bans_text);
     put_bans(text, bans);
+    core_buf_put_str(text, core_str_from_cstr(". Uploaded files that would go with it: "));
+    core_buf_put_u64(text, files_of(run, event));
     core_buf_put_str(text, core_str_from_cstr(event->target_kind == CASES_TARGET_CASE ? case_text : profile_text));
     core_buf_put_u64(text, event->target);
     core_buf_put_str(text, core_str_from_cstr("; it cannot be undone."));
@@ -83,7 +90,7 @@ void cases_ask_erase(const cases_ask_run *run) {
     core_str_t reason = {0};
     cases_erased event = {.editor = run->caller.person};
     cases_ask_record record = {.kind = CASES_ERASED, .fixed = &event};
-    cases_ask_note note = {.head = "Erased case ", .middle = ". Bans that ended with it: ", .tail = gone_text};
+    cases_ask_note note = {.head = "Erased case ", .middle = ". Bans that ended with it: ", .last = ". Uploaded files that went with it: ", .tail = gone_text};
     cases_file_ending_bans bans;
     cases_ask_known(run, erase_keys, ERASE_KEYS);
     pick_target(run, &event);
@@ -95,5 +102,6 @@ void cases_ask_erase(const cases_ask_run *run) {
     record.parts[0] = reason;
     if (event.target_kind == CASES_TARGET_PROFILE) note.head = "Erased profile ";
     if (cases_ask_refused(run) || !cases_ask_emit(run, &record)) return;
+    note.third = files_of(run, &event);
     cases_ask_saved(run, &note, event.target, bans.count);
 }
