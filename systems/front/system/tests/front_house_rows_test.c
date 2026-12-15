@@ -12,7 +12,6 @@ enum { HOUSE_FAMILY_INDEX = 16, HOUSE_ACTION_INDEX = 104, TRADE_ACTION_ROWS = 5,
 static void t_the_knowhow_family_row_is_pinned(ctest_t *test) {
     const declare_family *family = &front_table.families[HOUSE_FAMILY_INDEX];
     CHECK_EQ_U64(test, HOUSE_FAMILY_INDEX, FRONT_LEGACY_FAMILIES + 1u);
-    CHECK_EQ_U64(test, FRONT_FAMILIES, HOUSE_FAMILY_INDEX + 1u);
     CHECK_EQ_STR(test, family->name, "knowhow");
     CHECK_EQ_STR(test, family->title, "Know-how");
     CHECK_EQ_STR(test, family->summary, "The venue's how-to articles for staff and owners. Not open yet: shows what has arrived.");
@@ -22,7 +21,6 @@ static void t_the_knowhow_family_row_is_pinned(ctest_t *test) {
 static void t_the_knowhow_status_action_row_is_pinned(ctest_t *test) {
     const declare_action *action = &front_table.actions[HOUSE_ACTION_INDEX];
     CHECK_EQ_U64(test, HOUSE_ACTION_INDEX, FRONT_LEGACY_ACTIONS + TRADE_ACTION_ROWS);
-    CHECK_EQ_U64(test, FRONT_ACTIONS, HOUSE_ACTION_INDEX + 1u);
     CHECK_EQ_STR(test, action->family, "knowhow");
     CHECK_EQ_STR(test, action->name, "status");
     CHECK_EQ_STR(test, action->summary, "Whether the know-how base is open and what it has received.");

@@ -1,0 +1,31 @@
+lock 1 trade.recipes 2
+0 recipes.recipe_set 89932c9defb2dc62c3e1e7eb3a689b0c4168ff337f9241c364f4fb6962beee79
+range field product 1 4294967295
+range field count 0 8
+range record stock 1 4294967295
+range record amount_milli 1 10000000
+1 recipes.recipe_dropped 0a9209fde7411b27ec0acea46f58062533f68804c8b49493691a65fa13f03d86
+range field product 1 4294967295
+2 recipes.size_set 635314313bc5f08f572dbab5bb5e1126393ebafe2d616e63d954f086fde26c25
+range field stock 1 4294967295
+range field unit 1 2
+range field size_milli 1 100000000
+3 clock.tick 10114b5fba110f46a3959a4e70096c54f80fd9780913ebeb8b4cac8856aa7c75
+4 call.asked 9850136c1a5c4ea36bef23c3c071fef7293e6e1adedd85c57cb163f0c0b31018
+range field ticket.tool 0 159
+range field ticket.caller 1 3
+range field address.system 1 16
+range field address.slot 1 5
+range field args_bytes 0 65472
+5 call.reply 0347b3077ce31be7c80bf2b4209acb4d74ecf5f0d90389bfbc716cf622de170f
+range field is_error 0 1
+range field overflow 0 1
+range field bytes 0 65488
+6 declare.row 69c55a27836dbf97f4493c3b8f5c5803dd426261e398ac399169279a738b832b
+range field address.system 1 16
+range field address.slot 1 5
+range field row_kind 1 5
+range field row 0 191
+range field wire_bytes 0 32768
+7 clock.wake 126082e466c2ca5e92926095df476974ca91dfa885ae225492a808ba66ffb803
+head 8 55aa01a5b554a87a8252fd9cf2fcb3b3119c76004c04c666a7c0833ef866774f

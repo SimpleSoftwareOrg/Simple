@@ -1,3 +1,4 @@
+#include <stdbool.h>
 #include <string.h>
 
 #include "systems/front/mcp/catalog/mcp_catalog.h"
@@ -45,6 +46,21 @@ static trade_bench_standin *standin_of(trade_bench *bench, uint16_t system, uint
     return NULL;
 }
 
+static bool handles(const trade_bench_standin *standin, uint16_t kind) {
+    for (uint16_t index = 0; index < standin->handler_count; index++) {
+        if (standin->handlers[index].kind == kind) return true;
+    }
+    return false;
+}
+
+static void place_into(trade_bench *bench, const ev_route *route) {
+    trade_bench_standin *standin = standin_of(bench, route->into, route->into_kind);
+    if (handles(standin, route->into_kind)) return;
+    standin->handlers[standin->handler_count] = (ev_handler){
+        .kind = route->into_kind, .least = route->entry->fixed_bytes, .entry = route->entry, .handle = handle_nothing};
+    standin->handler_count++;
+}
+
 static void place_routes(trade_bench *bench) {
     for (uint16_t index = 0; index < TRADE_BENCH_ROUTES; index++) {
         const ev_route *route = &trade_bench_routes[index];
@@ -54,12 +70,7 @@ static void place_routes(trade_bench *bench) {
             standin->emits[standin->emit_count] = (ev_emit){.kind = route->from_kind, .most = 1, .entry = route->entry};
             standin->emit_count++;
         }
-        if (route->into != TRADE_BENCH_TRADE) {
-            standin = standin_of(bench, route->into, route->into_kind);
-            standin->handlers[standin->handler_count] = (ev_handler){
-                .kind = route->into_kind, .least = route->entry->fixed_bytes, .entry = route->entry, .handle = handle_nothing};
-            standin->handler_count++;
-        }
+        if (route->into != TRADE_BENCH_TRADE) place_into(bench, route);
     }
 }
 

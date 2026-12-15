@@ -3,7 +3,7 @@
 
 #include "lib/view/declare/declare.h"
 
-enum { FRONT_FAMILIES = 17, FRONT_ACTIONS = 105, FRONT_ENDPOINTS = 1, FRONT_TOOLS = 2 };
+enum { FRONT_FAMILIES = 18, FRONT_ACTIONS = 110, FRONT_ENDPOINTS = 1, FRONT_TOOLS = 2 };
 
 extern const declare_server front_server;
 extern const declare_tool front_tools[];

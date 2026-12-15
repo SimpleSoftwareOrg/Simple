@@ -34,8 +34,10 @@ c_library(
     srcs = ["front_table.c"],
     headers = [
         "front_actions_house.h",
+        "front_actions_stock.h",
         "front_actions_trade.h",
         "front_families_house.h",
+        "front_families_stock.h",
         "front_families_trade.h",
         "front_table.h",
     ],
@@ -144,6 +146,8 @@ c_test(name = "front_plan_test", srcs = ["tests/front_plan_test.c"], deps = _DEP
 c_test(name = "front_trade_rows_test", srcs = ["tests/front_trade_rows_test.c"], deps = _DEPS + [":golden"])
 
 c_test(name = "front_house_rows_test", srcs = ["tests/front_house_rows_test.c"], deps = _DEPS + [":golden"])
+
+c_test(name = "front_recipes_rows_test", srcs = ["tests/front_recipes_rows_test.c"], deps = _DEPS + [":golden"])
 
 c_test(name = "front_declaring_test", srcs = ["tests/front_declaring_test.c"], deps = _DEPS + ["//lib/mod/declare:declare"])
 

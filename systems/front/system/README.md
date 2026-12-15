@@ -23,8 +23,11 @@ The tool rows of Money's and Outside's subsystems belong to those subsystems (D3
 
 The existing families and actions in `front_table.c` stay byte-identical and in order. New rows go only in the
 fragments included at the end of each array, in this fixed order:
-- `front_families`: `front_families_trade.h`, then `front_families_house.h`;
-- `front_actions`: `front_actions_trade.h`, then `front_actions_house.h`.
+- `front_families`: `front_families_trade.h`, then `front_families_house.h`, then `front_families_stock.h`;
+- `front_actions`: `front_actions_trade.h`, then `front_actions_house.h`, then `front_actions_stock.h`.
+
+A row's index is stored (`declare.row`, the shape lock), so a fragment never grows once a later one has rows: Trade's
+`recipes` rows came after House's, so they are in `front_*_stock.h`, not in `front_*_trade.h`.
 - `front_serve_binds` in `front_system.c` (F502c): `front_binds_trade.h`, then `front_binds_house.h`. A system numbered
   N serves its tools through envelope slot `MCPSERVE_ENVELOPE_SLOT_FIRST + N - 1`, so its fragment row binds that slot
   to its `call.request_N` kind. The lane bumps `FRONT_SERVE_BINDS` in `front_system.h` in the same PR; the first

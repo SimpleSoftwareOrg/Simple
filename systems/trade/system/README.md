@@ -9,6 +9,10 @@ The system declaration of `trade`, system 5 of the club application (feature pla
 | inputs, outlets | the clock tick in, the clock wake out; `inbox_bytes` 4,096 for the one input |
 | budgets | `step_bytes` 524,288 (`TRADE_STEP_BYTES`) |
 
+F521 adds the `recipes` subsystem (slot 2, `trade.recipes`): `recipes.keep`, `recipes.ask`, its own `declare` and
+`call_5` instances, its clock tick (an input) and wake (an outlet), so `inbox_inputs` is 2. Each declare instance may send
+its rows in one step, so Trade's largest bound is 526,048 and its `step_bytes` 532,480 (130 blocks of 4,096).
+
 Trade is appended after Front, so an older build (from F500, forward reading) opens a file this build wrote and carries the
 system forward as a future system. New instances go after the last one.
 
