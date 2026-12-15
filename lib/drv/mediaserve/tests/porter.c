@@ -34,6 +34,10 @@ enum {
 evhost porter_host;
 mserve porter_driver;
 bool porter_wall_known;
+bool porter_uploads;
+porter_mood porter_mind;
+upload_hash porter_used;
+upload_hash porter_erased;
 
 static _Alignas(16) unsigned char event_storage[EVENT_STORAGE_BYTES];
 static _Alignas(16) unsigned char export_storage[EXPORT_STORAGE_BYTES];
@@ -115,12 +119,21 @@ static mserve_text text_of(const char *text) {
     return (mserve_text){.bytes = mediakit_bytes(text), .len = strlen(text)};
 }
 
+static uint32_t fate_of(const void *context, const unsigned char *hash) {
+    (void)context;
+    if (memcmp(porter_used.hash, hash, UPLOAD_HASH_BYTES) == 0) return MSERVE_FATE_USED;
+    return memcmp(porter_erased.hash, hash, UPLOAD_HASH_BYTES) == 0 ? MSERVE_FATE_ERASED : MSERVE_FATE_UNKNOWN;
+}
+
 mserve_config porter_config(void) {
     mserve_config config = {.host = &porter_host, .listener = &listener, .mono = simclock_port(&ticks), .wall = {.ops = &wall_ops},
                             .keys = keys_of, .media = &mediakit_store, .exports = &exports};
     config.site = *mediakit_site();
     config.kinds = (mserve_kinds){.system = 0, .asked_kind = KIND_ASKED, .sent_kind = KIND_SENT, .answer_kind = KIND_ANSWER,
-                                  .serve_kind = KIND_SERVE, .revoked_kind = KIND_REVOKED};
+                                  .serve_kind = KIND_SERVE, .revoked_kind = KIND_REVOKED,
+                                  .finished_kind = KIND_FINISHED, .sweep_kind = KIND_SWEEP};
+    config.fate.of = fate_of;
+    config.uploads = porter_uploads;
     config.page = text_of("<!doctype html><title>Media</title>");
     config.script = text_of("'use strict';");
     return config;
@@ -182,6 +195,10 @@ bool porter_start(void) {
     simclock_wall_set(&ticks, MEDIAKIT_NOW, 0);
     simrng_seed(&rng, RANDOM_SEED);
     porter_wall_known = true;
+    porter_uploads = true;
+    porter_mind = PORTER_AGREES;
+    memset(&porter_used, 0, sizeof porter_used);
+    memset(&porter_erased, 0, sizeof porter_erased);
     porter_net_reset();
     return stores_start() && process_start();
 }
@@ -228,6 +245,17 @@ bool porter_rule_push(uint64_t conn) {
     return evhost_push(&porter_host, &input) == EVHOST_OK;
 }
 
+bool porter_sweep_push(uint64_t starts) {
+    upload_sweep sweep = {.starts = starts};
+    evhost_input input = {.system = 0, .kind = KIND_SWEEP, .len = sizeof sweep, .payload = &sweep};
+    return evhost_push(&porter_host, &input) == EVHOST_OK;
+}
+
 uint32_t porter_queued(void) {
     return evinbox_count(&porter_host.inboxes[0]);
+}
+
+bool porter_log_dies(uint64_t step) {
+    simfs_fault_t fault = {.kind = SIMFS_FAULT_DIE, .arg = step};
+    return simfs_fault(&event_files, &fault);
 }

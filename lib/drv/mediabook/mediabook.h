@@ -66,12 +66,25 @@ typedef struct mbook_file {
 
 typedef enum mbook_end { MBOOK_END_PART = 0, MBOOK_END_WHOLE = 1, MBOOK_END_MISSING = 2 } mbook_end;
 
+typedef enum mbook_stage {
+    MBOOK_STAGE_FREE = 0,
+    MBOOK_STAGE_ASKED = 1,
+    MBOOK_STAGE_TAKING = 2,
+    MBOOK_STAGE_ENDING = 3,
+    MBOOK_STAGE_STORING = 4,
+    MBOOK_STAGE_TELLING = 5,
+    MBOOK_STAGE_WAITING = 6,
+    MBOOK_STAGE_CLEARING = 7
+} mbook_stage;
+
 typedef struct mbook_upload {
-    uint64_t opened_ms;
+    uint64_t since_ms;
     uint64_t bytes;
     uint64_t stored;
+    uint64_t conn;
     uint32_t upload;
     uint32_t parts;
+    mbook_stage stage;
     mbook_email email;
 } mbook_upload;
 
@@ -114,6 +127,10 @@ void mbook_permit_free(mbook_permits *permits, uint32_t index);
 uint32_t mbook_permits_taken(const mbook_permits *permits);
 
 uint32_t mbook_upload_open(mbook_uploads *uploads, const mbook_upload *upload);
+bool mbook_upload_named(mbook_uploads *uploads, uint32_t index, uint32_t number);
+uint32_t mbook_upload_of(const mbook_uploads *uploads, uint64_t conn);
+uint32_t mbook_upload_at(const mbook_uploads *uploads, mbook_stage stage);
+uint32_t mbook_upload_part_bytes(const mbook_uploads *uploads, uint32_t index, uint32_t part);
 uint32_t mbook_upload_find(const mbook_uploads *uploads, uint32_t upload, const mbook_email *email);
 bool mbook_upload_mark(mbook_uploads *uploads, uint32_t index, uint32_t part);
 bool mbook_upload_complete(const mbook_uploads *uploads, uint32_t index);

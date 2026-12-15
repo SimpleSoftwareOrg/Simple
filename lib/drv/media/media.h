@@ -18,6 +18,7 @@ enum {
     MEDIA_JSON_BYTES_MAX = 512,
     MEDIA_HASH_BYTES = 32,
     MEDIA_LISTING = 256,
+    MEDIA_REAP_DROPS = 8,
     MEDIA_OPENS_MAX = 16,
     MEDIA_CHUNK_BYTES = 4096,
     MEDIA_HASH_STATE_BYTES = 128,
@@ -167,6 +168,12 @@ typedef struct media_index {
     bool (*known)(const void *context, const unsigned char *hash);
 } media_index;
 
+typedef struct media_reap {
+    bool running;
+    size_t from_len;
+    char from[PORTS_KFS_NAME_MAX + 1];
+} media_reap;
+
 typedef struct media_store {
     media_store_config config;
     bool ready;
@@ -185,6 +192,7 @@ typedef struct media_part_id {
 typedef struct media_stored {
     uint64_t bytes;
     uint32_t part_count;
+    uint64_t added;
     media_type type;
     bool staging_left;
     unsigned char whole[MEDIA_HASH_BYTES];
@@ -234,6 +242,8 @@ bool media_finish_ended(const media_finish *finish);
 media_outcome media_sweep(media_store *store, const uint32_t *open, uint32_t open_count);
 bool media_part_read(const media_store *store, const unsigned char *hash, media_window *window, size_t *bytes);
 media_outcome media_drop(media_store *store, const unsigned char *hash);
+void media_reap_begin(media_reap *reap);
+media_outcome media_reap_step(media_store *store, media_reap *reap, const media_index *unwanted);
 media_outcome media_clear(media_store *store);
 media_outcome media_orphans(media_store *store, const media_index *index, media_usage *orphans);
 

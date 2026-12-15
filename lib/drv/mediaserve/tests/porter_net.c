@@ -57,13 +57,22 @@ static int64_t net_accept(void *context, int handle) {
     return PORTER_FIRST_FD + (int64_t)next_client++;
 }
 
+static int64_t more_recv(porter_client *client, void *buffer, size_t capacity) {
+    size_t give = client->more_len < capacity ? client->more_len : capacity;
+    if (give == 0) return client->gone ? 0 : -NET_AGAIN;
+    memcpy(buffer, client->more, give);
+    client->more += give;
+    client->more_len -= give;
+    return (int64_t)give;
+}
+
 static int64_t net_recv(void *context, int handle, void *buffer, size_t capacity) {
     porter_client *client = client_of(handle);
     size_t give;
     (void)context;
     if (client == NULL || client->closed) return -NET_BADF;
+    if (client->taken == client->given_len) return more_recv(client, buffer, capacity);
     give = client->given_len - client->taken;
-    if (give == 0) return client->gone ? 0 : -NET_AGAIN;
     give = give < capacity ? give : capacity;
     memcpy(buffer, client->given + client->taken, give);
     client->taken += give;

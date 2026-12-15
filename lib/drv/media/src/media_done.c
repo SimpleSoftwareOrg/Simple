@@ -66,8 +66,17 @@ static media_outcome part_read(media_store *store, const media_finish *finish, u
     return *got == size_of_part(store, finish, part) ? MEDIA_OK : MEDIA_INCOMPLETE;
 }
 
+static media_outcome parts_kept(media_store *store, const media_finish *finish, media_stored *stored) {
+    if (!hash_end(finish, stored->whole)) return MEDIA_DISK;
+    media_release(store, finish->upload);
+    stored->bytes = finish->total;
+    stored->part_count = finish->count;
+    return MEDIA_OK;
+}
+
 static media_outcome part_kept(media_store *store, media_finish *finish, media_stored *stored) {
     uint32_t part = finish->stored;
+    uint64_t files = store->used.files;
     size_t got = 0;
     media_outcome outcome = part_read(store, finish, part, &got);
     if (outcome != MEDIA_OK) return outcome;
@@ -75,13 +84,9 @@ static media_outcome part_kept(media_store *store, media_finish *finish, media_s
     if (part == 0) stored->type = media_sniff(store->work.bytes, got);
     outcome = media_keep(store, store->work.bytes, got, stored->parts[part]);
     if (outcome != MEDIA_OK) return outcome;
+    if (store->used.files > files) stored->added |= UINT64_C(1) << part;
     finish->stored++;
-    if (finish->stored < finish->count) return MEDIA_OK;
-    if (!hash_end(finish, stored->whole)) return MEDIA_DISK;
-    media_release(store, finish->upload);
-    stored->bytes = finish->total;
-    stored->part_count = finish->count;
-    return MEDIA_OK;
+    return finish->stored < finish->count ? MEDIA_OK : parts_kept(store, finish, stored);
 }
 
 static void staging_removed(const media_store *store, media_finish *finish, media_stored *stored) {
@@ -110,15 +115,12 @@ bool media_finish_ended(const media_finish *finish) {
 }
 
 media_outcome media_finish_step(media_store *store, media_finish *finish, media_stored *stored) {
-    media_outcome outcome = MEDIA_OK;
     if (media_finish_ended(finish)) return MEDIA_OK;
     if (finish->stored == finish->count) {
         staging_removed(store, finish, stored);
         return MEDIA_OK;
     }
-    outcome = part_kept(store, finish, stored);
-    if (outcome != MEDIA_OK) memset(stored, 0, sizeof *stored);
-    return outcome;
+    return part_kept(store, finish, stored);
 }
 
 media_outcome media_done(media_store *store, uint32_t upload, uint32_t part_count, media_stored *stored) {
@@ -127,5 +129,6 @@ media_outcome media_done(media_store *store, uint32_t upload, uint32_t part_coun
     if (stored == NULL) return MEDIA_REFUSED;
     outcome = media_finish_begin(store, &finish, stored);
     while (outcome == MEDIA_OK && !media_finish_ended(&finish)) outcome = media_finish_step(store, &finish, stored);
+    if (outcome != MEDIA_OK) memset(stored, 0, sizeof *stored);
     return outcome;
 }

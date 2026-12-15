@@ -3,14 +3,42 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/buf.h"
 #include "lib/drv/mediaserve/tests/porter.h"
 
-enum { HEAD_END_BYTES = 4, SEEDS = 7 };
+enum { HEAD_END_BYTES = 4, SEEDS = 7, LENGTH_BYTES = 24 };
 
 porter_client *porter_ask(const mediakit_head *spec) {
     static unsigned char built[PORTER_HEAD_BYTES];
     size_t len = mediakit_build(spec, built, sizeof built);
     return len == 0 ? NULL : porter_connect(built, len);
+}
+
+static const char *length_text(size_t len) {
+    static char text[LENGTH_BYTES];
+    core_buf_t buf;
+    (void)core_buf_init(&buf, text, sizeof text);
+    core_buf_put_u64(&buf, len);
+    return core_buf_cstr(&buf);
+}
+
+porter_client *porter_put(const char *target, const unsigned char *bytes, size_t len) {
+    mediakit_head spec = mediakit_put(target, length_text(len));
+    porter_client *client = porter_ask(&spec);
+    if (client == NULL) return NULL;
+    client->more = bytes;
+    client->more_len = len;
+    return client;
+}
+
+porter_client *porter_post(const char *target, const char *body) {
+    size_t len = strlen(body);
+    mediakit_head spec = mediakit_post(target, length_text(len));
+    porter_client *client = porter_ask(&spec);
+    if (client == NULL) return NULL;
+    client->more = mediakit_bytes(body);
+    client->more_len = len;
+    return client;
 }
 
 porter_client *porter_get(const char *target, const char *extra) {
