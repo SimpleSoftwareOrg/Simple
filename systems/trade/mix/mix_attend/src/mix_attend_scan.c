@@ -2,10 +2,13 @@
 
 #include "systems/trade/mix/mix_attend/src/mix_attend_part.h"
 
-static bool counted(const mix_sales_row *row, const mix_attend_query *query) {
+static bool asked(const mix_sales_row *row, const mix_attend_query *query) {
     if (row->receipt == 0u || row->night < query->first || row->night > query->last) return false;
-    if ((row->flags & MIX_ROW_LINES) == 0u || row->status != MIX_STATUS_NORMAL) return false;
     return query->hour_given == 0u || row->hour == query->hour;
+}
+
+static bool counted(const mix_sales_row *row) {
+    return (row->flags & MIX_ROW_LINES) != 0u && row->status == MIX_STATUS_NORMAL;
 }
 
 static bool before(const mix_attend_price *price, const mix_sales_line *line) {
@@ -78,6 +81,7 @@ static void add_sums(mix_attend_sums *into, const mix_attend_sums *from) {
     into->discount_cents += from->discount_cents;
     into->receipts += from->receipts;
     into->lines_gone += from->lines_gone;
+    into->paid_only += from->paid_only;
 }
 
 void mix_attend_scan(mix_attend_run *run) {
@@ -86,7 +90,9 @@ void mix_attend_scan(mix_attend_run *run) {
     mix_attend_mark(run);
     for (uint32_t place = 0; place < MIX_SALES_ROWS; place++) {
         const mix_sales_row *row = &run->book->rows[place];
-        if (counted(row, &run->query)) take_row(run, row);
+        if (!asked(row, &run->query)) continue;
+        if (counted(row)) take_row(run, row);
+        if (mix_sales_only_paid(row)) totals->nights[row->night - run->query.first].paid_only++;
     }
     for (int32_t night = run->query.first; night <= run->query.last; night++) {
         add_sums(&totals->all, &totals->nights[night - run->query.first]);

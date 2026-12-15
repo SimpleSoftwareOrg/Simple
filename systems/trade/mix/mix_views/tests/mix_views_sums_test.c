@@ -54,6 +54,19 @@ static void t_a_receipt_discount_is_taken_off_the_income_and_said(ctest_t *test)
     CHECK(test, strstr(answer.text, gap) != NULL);
 }
 
+static void t_a_night_with_payments_only_is_not_called_empty(ctest_t *test) {
+    const mix_sales_book *book = stock_menu();
+    static const char one[] = "1 receipt has a payment but no lines read; not in these sums.\n";
+    views_answer answer;
+    kit_money_at(90, 500, 0);
+    answer = views_ask(book, MIX_TOOL_PRODUCTS, "{\"date\":\"2026-01-09\"}");
+    CHECK(test, strstr(answer.text, one) != NULL);
+    CHECK(test, strstr(answer.text, "No sales.") == NULL);
+    CHECK(test, strstr(views_ask(book, MIX_TOOL_CATEGORIES, "{\"date\":\"2026-01-09\"}").text, one) != NULL);
+    CHECK(test, strstr(views_ask(book, MIX_TOOL_HOURS, "{\"date\":\"2026-01-09\"}").text, one) != NULL);
+    CHECK(test, strstr(views_ask(book, MIX_TOOL_PRODUCTS, "{\"date\":\"2026-01-10\"}").text, "No sales.") != NULL);
+}
+
 static void t_discounts_are_counted_by_till_and_rate(ctest_t *test) {
     mix_sales_book *book = stock_night();
     discount(book, 41, 850);
@@ -136,6 +149,7 @@ CTEST_SUITE("mix_views_sums",
             {"a_category_narrows_the_products", t_a_category_narrows_the_products},
             {"bar_payments_that_differ_from_the_lines_are_said", t_bar_payments_that_differ_from_the_lines_are_said},
             {"a_receipt_discount_is_taken_off_the_income_and_said", t_a_receipt_discount_is_taken_off_the_income_and_said},
+            {"a_night_with_payments_only_is_not_called_empty", t_a_night_with_payments_only_is_not_called_empty},
             {"discounts_are_counted_by_till_and_rate", t_discounts_are_counted_by_till_and_rate},
             {"a_discounted_receipt_that_is_deleted_counts_nowhere", t_a_discounted_receipt_that_is_deleted_counts_nowhere},
             {"a_total_above_its_lines_is_said", t_a_total_above_its_lines_is_said},

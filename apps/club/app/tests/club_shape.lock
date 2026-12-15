@@ -215,6 +215,7 @@ route venue venue.calendar 18 calendar.series_removed house house.foreign 15 cal
 route venue venue.staff 17 staff.contracts_role_set house house.foreign 16 staff.contracts_role_set
 route house house.knowhow 10 call.reply front front.mcp 26 call.reply
 route house house.knowhow 11 declare.row front front.mcp 27 declare.row
+backfill money money.money 2 money.sales_receipt_set trade trade.foreign 2 money.sales_receipt_set
 backfill venue venue.staff 11 staff.shifts_row_set trade trade.foreign 9 staff.shifts_row_set
 backfill venue venue.staff 12 staff.shifts_row_dropped trade trade.foreign 10 staff.shifts_row_dropped
 backfill venue venue.staff 14 staff.shifts_event_frozen trade trade.foreign 11 staff.shifts_event_frozen

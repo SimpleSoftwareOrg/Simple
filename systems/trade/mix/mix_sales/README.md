@@ -8,7 +8,7 @@ them and a sum per night, in one selector, `mix.book`. It has no handlers and em
 | Kind | From | Fold |
 |---|---|---|
 | `mix.put_receipt_lines` | Outside's `icash.parse_lines` | takes the receipt's row (or the oldest one of the ring), takes back its earlier lines, writes the head and the lines |
-| `money.sales_receipt_set` | Money | the payment split, tip and Money's status on the same row; night, time, register and kind only while the row has no lines |
+| `money.sales_receipt_set` | Money | the payment split, tip and Money's status on the same row; night, time, register and kind only while the row has no lines. The newest origin time wins and a tie goes to the later delivery, because the route carries the `backfill` flag: payments from before it was listed arrive once, after newer ones |
 | `pos.put_item` | Outside's iCash pulls | inventory number to item slot, `pos_id`, price, first four groups |
 | `pos.put_item_name` | the same | the item's name, by `pos_id` |
 | `pos.put_category_name` | the same | the category's name, by group |
@@ -19,12 +19,12 @@ them and a sum per night, in one selector, `mix.book`. It has no handlers and em
 |---|---|---|
 | `items` | 512 × 100 B | inventory number, name, `pos_id`, price, its first four groups (a line counts under the first); a line with an unknown inventory number adds an item without `pos_id` |
 | `categories` | 64 × 60 B | group and name; every name and inventory number is cut on a whole letter (`trade_text_keep`) |
-| `rows` | ring of 16,384 × 48 B | one receipt: night, time, local hour, register, status, kind, total, cash, card, other, tip, Money's status, its line range |
+| `rows` | ring of 16,384 × 56 B | one receipt: night, time, local hour, when Money said its payment, register, status, kind, total, cash, card, other, tip, Money's status, its line range |
 | `index` | 32,768 × 4 B | receipt number to row, open addressing; an evicted row leaves with backward-shift deletion |
 | `lines` | ring of 65,536 × 20 B | item slot, quantity, unit price, line total, hour, tip flag, category slot at fold time |
 | `nights` | ring of 1,024 × 1,064 B | receipts, unknown lines, door comps, tips, and quantity and cents per category plus the uncategorised |
 
-The whole state is 3,372,840 bytes. A duplicate receipt replaces the earlier one: its lines and its count leave the night first,
+The whole state is 3,503,912 bytes. A duplicate receipt replaces the earlier one: its lines and its count leave the night first,
 unless those lines have already left the ring (`unsubtracted` counts that). A receipt evicted from `rows` keeps its night sums
 (`evicted` counts it). Only part 0 is kept; later parts, a short tail and receipt 0 count in `parts_dropped`. The hour is local
 (`eutime_offset_s` with base 7200).
@@ -35,7 +35,7 @@ known), and the gap between lines and total as a whole-receipt discount or, the 
 stay as sent, so a refund takes back its discount. It gives nothing when a line has left the ring.
 
 Deviations from the plan, for the lead to rule on: one selector instead of `mix.menu`, `mix.receipts`, `mix.lines` and `mix.nights`,
-because a fold sees only its own selector and lines need the menu's slot and the row's night; rows are 48 B and lines 20 B (the
+because a fold sees only its own selector and lines need the menu's slot and the row's night; rows are 56 B and lines 20 B (the
 register, the category slot and Money's half needed room). `mix.night_sold` and its debounce come in the next step of F513.
 
 | File | Pins |

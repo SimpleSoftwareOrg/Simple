@@ -73,7 +73,8 @@ goes to the later delivery). Its history (every record of its kind from the firs
 range included) arrives once and after newer records (`lib/rt/evlink/README.md`, Route history). A request-like route (a call, an ask, a verdict,
 anything a target acts on once) must never get the flag: no catalog marks a kind as a request yet, so nothing in the
 build refuses it. The flagged routes (F525): Venue's five into Trade that `supply.staff` folds (`staff.shifts_row_set`,
-`shifts_row_dropped`, `shifts_event_frozen`, `calendar.event_set`, `event_removed`); `club_routes_test` names them
+`shifts_row_dropped`, `shifts_event_frozen`, `calendar.event_set`, `event_removed`), and Money's `sales_receipt_set` into
+Trade (F520), which `mix.sales` folds by receipt; `club_routes_test` names them
 (`takes_history`).
 
 To regenerate, run `buck2 run //apps/club/app:club_shape_print > apps/club/app/tests/club_shape.lock` and commit the

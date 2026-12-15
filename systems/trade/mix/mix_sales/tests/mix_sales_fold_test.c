@@ -77,6 +77,22 @@ static void t_money_then_lines_keep_both_halves(ctest_t *test) {
     CHECK_EQ_U64(test, book->row_count, 1);
 }
 
+static void t_the_newest_payment_stays_whatever_comes_last(ctest_t *test) {
+    mix_sales_book *book = kit_reset();
+    kit_money_at(41, 1250, 500);
+    kit_money_at(41, 900, 0);
+    kit_money_at(41, 800, 499);
+    CHECK_EQ_I64(test, mix_sales_row_of(book, 41)->cash_cents, 1250);
+    kit_money_at(41, 700, 500);
+    CHECK_EQ_I64(test, mix_sales_row_of(book, 41)->cash_cents, 700);
+    kit_money_at(42, 300, 0);
+    CHECK_EQ_I64(test, mix_sales_row_of(book, 42)->cash_cents, 300);
+    kit_lines(&(mix_kit_receipt){.receipt = 41, .night = NIGHT, .reg = MIX_REG_BAR, .count = 2, .lines = bar_lines});
+    kit_money_at(41, 600, 100);
+    CHECK_EQ_I64(test, mix_sales_row_of(book, 41)->cash_cents, 700);
+    CHECK_EQ_U64(test, book->row_count, 2);
+}
+
 static void t_the_menu_names_items_and_sorts_lines_into_categories(ctest_t *test) {
     mix_sales_book *book = kit_reset();
     const mix_sales_night *night;
@@ -149,6 +165,7 @@ CTEST_SUITE("mix_sales_fold",
             {"a_duplicate_receipt_replaces_and_counts_once", t_a_duplicate_receipt_replaces_and_counts_once},
             {"tips_and_door_comps_are_counted_apart", t_tips_and_door_comps_are_counted_apart},
             {"money_then_lines_keep_both_halves", t_money_then_lines_keep_both_halves},
+            {"the_newest_payment_stays_whatever_comes_last", t_the_newest_payment_stays_whatever_comes_last},
             {"the_menu_names_items_and_sorts_lines_into_categories", t_the_menu_names_items_and_sorts_lines_into_categories},
             {"a_full_name_ends_on_a_whole_letter", t_a_full_name_ends_on_a_whole_letter},
             {"a_full_inventory_ends_on_a_whole_letter", t_a_full_inventory_ends_on_a_whole_letter},

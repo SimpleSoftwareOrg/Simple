@@ -34,10 +34,14 @@ mix_sales_row *mix_sales_take_row(mix_sales_book *book, uint32_t receipt) {
     return found != 0 ? &book->rows[found - 1u] : fresh_row(book, receipt);
 }
 
+static bool older_money(const mix_sales_row *row, const ev_head *head) {
+    return (row->flags & MIX_ROW_MONEY) != 0 && head->time_us < row->money_us;
+}
+
 void mix_sales_book_on_receipt_set(mix_sales_book *book, const ev_head *head, const money_sales_receipt *event) {
     mix_sales_row *row = mix_sales_take_row(book, event->receipt);
-    (void)head;
-    if (row == NULL) return;
+    if (row == NULL || older_money(row, head)) return;
+    row->money_us = head->time_us;
     row->cash_cents = event->cash_cents;
     row->card_cents = event->card_cents;
     row->other_cents = event->other_cents;
@@ -55,4 +59,8 @@ void mix_sales_book_on_receipt_set(mix_sales_book *book, const ev_head *head, co
 const mix_sales_row *mix_sales_row_of(const mix_sales_book *book, uint32_t receipt) {
     uint32_t found = book != NULL && receipt != 0 ? mix_sales_find(book, receipt) : 0u;
     return found != 0 ? &book->rows[found - 1u] : NULL;
+}
+
+bool mix_sales_only_paid(const mix_sales_row *row) {
+    return (row->flags & (MIX_ROW_LINES | MIX_ROW_MONEY)) == MIX_ROW_MONEY && row->money_status == MONEY_RECEIPT_COMPLETE;
 }
