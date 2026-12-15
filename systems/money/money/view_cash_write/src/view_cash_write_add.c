@@ -70,6 +70,17 @@ void view_cash_write_fill_added(rows *builder, const void *subject) {
     view_cash_write_put_entry_after(builder, view_subject, answered->subject);
 }
 
+static void view_cash_write_put_not_final(rows *builder, int64_t taken_up_to) {
+    if (taken_up_to <= 0) {
+        rows_literal(builder, "The night is not final yet: not known yet up to when receipts are taken in; later receipts "
+                              "are not included.\n");
+        return;
+    }
+    rows_literal(builder, "The night is not final yet: receipts taken in up to ");
+    words_put_time(builder, VIEW_CASH_WRITE_KEY_TIME, view_cash_write_clamped_utc(taken_up_to), VIEW_CASH_WRITE_UTC_OFFSET_S);
+    rows_literal(builder, "; later receipts are not included.\n");
+}
+
 static void view_cash_write_put_booked(rows *builder, const view_cash_write_subject *subject,
                                        const money_ledger_shared_record *record) {
     rows_literal(builder, "Booked entry ");
@@ -82,10 +93,7 @@ static void view_cash_write_put_booked(rows *builder, const view_cash_write_subj
     view_cash_write_put_weekday(builder, record->night);
     rows_literal(builder, ").\n");
     if (money_sales_shared_night_final(subject->sales, record->night)) return;
-    rows_literal(builder, "The night is not final yet: receipts taken in up to ");
-    words_put_time(builder, VIEW_CASH_WRITE_KEY_TIME, view_cash_write_clamped_utc(money_sales_shared_taken_up_to(subject->sales)),
-                   VIEW_CASH_WRITE_UTC_OFFSET_S);
-    rows_literal(builder, "; later receipts are not included.\n");
+    view_cash_write_put_not_final(builder, money_sales_shared_taken_up_to(subject->sales));
 }
 
 void view_cash_write_fill_booked(rows *builder, const void *subject) {

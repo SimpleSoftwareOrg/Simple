@@ -151,12 +151,14 @@ static void t_stored_receipt_counts_and_marks_are_bounded(ctest_t *test) {
     added.request.till = LEDGER_SHARED_TILL_BOTH;
     added.counterparty = "POS cash";
     added.note = "Cash of 8589934590 POS receipts of night 2026-12-03, refunds subtracted, tips recorded at the POS "
-                 "included. Night not final: receipts taken in up to 1970-01-01 02:00.";
+                 "included. Night not final: not known yet up to when receipts are taken in.";
     CHECK(test, night != NULL);
     if (night == NULL) return;
     night->receipts = UINT32_MAX;
     night->refunds = UINT32_MAX;
     cash_bench_sales()->taken_up_to_utc = INT64_MIN;
+    CHECK(test, cash_bench_adds(TILL, "{\"date\":\"2026-12-03\"}", &added));
+    cash_bench_sales()->taken_up_to_utc = 0;
     CHECK(test, cash_bench_adds(TILL, "{\"date\":\"2026-12-03\"}", &added));
     cash_bench_sales()->taken_up_to_utc = INT64_MAX;
     added.note = "Cash of 8589934590 POS receipts of night 2026-12-03, refunds subtracted, tips recorded at the POS "
