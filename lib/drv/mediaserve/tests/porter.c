@@ -132,7 +132,7 @@ mserve_config porter_config(void) {
     config.kinds = (mserve_kinds){.system = 0, .asked_kind = KIND_ASKED, .sent_kind = KIND_SENT, .answer_kind = KIND_ANSWER,
                                   .serve_kind = KIND_SERVE, .revoked_kind = KIND_REVOKED,
                                   .finished_kind = KIND_FINISHED, .sweep_kind = KIND_SWEEP};
-    config.fate.of = fate_of;
+    config.fate.look = fate_of;
     config.uploads = porter_uploads;
     config.page = text_of("<!doctype html><title>Media</title>");
     config.script = text_of("'use strict';");

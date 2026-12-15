@@ -30,12 +30,15 @@ static bool texts_sound(const mserve_config *config) {
     return config->script.bytes != NULL && config->script.len > 0;
 }
 
+static bool stores_sound(const mserve_config *config) {
+    if (config->media == NULL || config->exports == NULL) return false;
+    return !config->uploads || config->fate.look != NULL;
+}
+
 static bool config_sound(const mserve_config *config) {
     if (config->host == NULL || config->listener == NULL || config->keys == NULL) return false;
-    if (config->media == NULL || config->exports == NULL) return false;
-    if (config->uploads && config->fate.of == NULL) return false;
     if (config->site.origin.ptr == NULL || config->site.origin.len == 0) return false;
-    return texts_sound(config) && ports_sound(config) && kinds_sound(&config->kinds);
+    return stores_sound(config) && texts_sound(config) && ports_sound(config) && kinds_sound(&config->kinds);
 }
 
 bool mserve_init(mserve *driver, const mserve_config *config) {

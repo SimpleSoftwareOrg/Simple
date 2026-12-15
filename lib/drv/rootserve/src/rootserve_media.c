@@ -64,7 +64,7 @@ bool root_media_init(const root_crew *crew) {
 
 static bool known(const void *context, const unsigned char *hash) {
     const mserve_fate *fate = context;
-    return fate->of(fate->context, hash) != MSERVE_FATE_UNKNOWN;
+    return fate->look(fate->context, hash) != MSERVE_FATE_UNKNOWN;
 }
 
 static void say_strays(const root_crew *crew) {
@@ -72,7 +72,7 @@ static void say_strays(const root_crew *crew) {
     const media_index index = {.context = &media->fate, .known = known};
     media_usage strays;
     core_buf_t line;
-    if (media->fate.of == NULL || media_orphans(&media->stored, &index, &strays) != MEDIA_OK || strays.files == 0) return;
+    if (media->fate.look == NULL || media_orphans(&media->stored, &index, &strays) != MEDIA_OK || strays.files == 0) return;
     root_line_open(crew, &line);
     root_line_put(&line, "media files that no record knows, left in place: ");
     core_buf_put_u64(&line, strays.files);

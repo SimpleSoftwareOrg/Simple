@@ -187,7 +187,7 @@ static void t_files_that_no_record_knows_are_counted_and_left(ctest_t *test) {
     uint32_t finals;
     CHECK(test, prepare());
     finals = mediakit_count().finals;
-    fx_config.media_fate = (mserve_fate){.context = &nobody, .of = fate_of};
+    fx_config.media_fate = (mserve_fate){.context = &nobody, .look = fate_of};
     CHECK_EQ_I64(test, serve_media(), ROOT_EXIT_OK);
     CHECK_EQ_U64(test, finals, 4);
     CHECK(test, fx_said_error("demo: media files that no record knows, left in place: 4 with 2100252 bytes"));
@@ -197,7 +197,7 @@ static void t_files_that_no_record_knows_are_counted_and_left(ctest_t *test) {
 static void t_erased_files_are_swept_at_the_start(ctest_t *test) {
     static const uint32_t erased = MSERVE_FATE_ERASED;
     CHECK(test, prepare());
-    fx_config.media_fate = (mserve_fate){.context = &erased, .of = fate_of};
+    fx_config.media_fate = (mserve_fate){.context = &erased, .look = fate_of};
     CHECK_EQ_I64(test, serve_media(), ROOT_EXIT_OK);
     CHECK(test, !fx_said_error("no record knows"));
     CHECK_EQ_U64(test, mediakit_count().finals, 0);

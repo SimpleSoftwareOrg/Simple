@@ -34,7 +34,7 @@ typedef const signin_store *(*mserve_keys_fn)(void *context);
 
 typedef struct mserve_fate {
     const void *context;
-    uint32_t (*of)(const void *context, const unsigned char *hash);
+    uint32_t (*look)(const void *context, const unsigned char *hash);
 } mserve_fate;
 
 typedef struct mserve_kinds {

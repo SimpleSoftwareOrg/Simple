@@ -7,7 +7,7 @@
 
 static uint32_t fate_of(const mserve *driver, const unsigned char *hash) {
     const mserve_fate *fate = &driver->config.fate;
-    return fate->of == NULL ? MSERVE_FATE_USED : fate->of(fate->context, hash);
+    return fate->look == NULL ? MSERVE_FATE_USED : fate->look(fate->context, hash);
 }
 
 static bool job_holds(const mserve_job *job, const unsigned char *hash) {
@@ -95,5 +95,5 @@ void mserve_store_turn(mserve *driver) {
 void mserve_store_restart(mserve *driver) {
     memset(&driver->uploads, 0, sizeof driver->uploads);
     (void)media_sweep(driver->config.media, NULL, 0);
-    if (driver->config.fate.of != NULL) media_reap_begin(&driver->reap);
+    if (driver->config.fate.look != NULL) media_reap_begin(&driver->reap);
 }

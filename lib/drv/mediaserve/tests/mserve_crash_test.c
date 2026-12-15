@@ -61,16 +61,20 @@ static void t_a_dying_media_disk_never_leaves_a_record_without_its_files(ctest_t
     CHECK_EQ_U64(test, failed, 2 * 4);
 }
 
+static ending dying_log_at(ctest_t *test, uint64_t point) {
+    uint32_t upload;
+    CHECK(test, porter_start());
+    upload = porter_loaded(BYTES, 1);
+    CHECK(test, upload != 0 && porter_log_dies(point));
+    return finish_and_start_again(test, porter_done(upload));
+}
+
 static void t_a_dying_log_never_confirms_what_it_did_not_keep(ctest_t *test) {
     uint32_t failed = 0;
     uint32_t silent = 0;
     ending seen = {.told = false, .recorded = false};
     for (uint64_t point = 1; point <= POINTS && !seen.told; point++) {
-        uint32_t upload;
-        CHECK(test, porter_start());
-        upload = porter_loaded(BYTES, 1);
-        CHECK(test, upload != 0 && porter_log_dies(point));
-        seen = finish_and_start_again(test, porter_done(upload));
+        seen = dying_log_at(test, point);
         failed += seen.recorded ? 0u : 1u;
         silent += seen.recorded && !seen.told ? 1u : 0u;
     }

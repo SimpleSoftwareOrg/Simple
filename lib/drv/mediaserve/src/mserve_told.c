@@ -131,9 +131,11 @@ uint32_t mserve_told_write(mserve *driver, uint32_t row) {
         record.parts = job->stored.part_count & UINT8_MAX;
         record.type = TYPES[job->stored.type];
         memcpy(record.hash, job->stored.whole, sizeof record.hash);
-        hashes = job->stored.part_count * UPLOAD_HASH_BYTES;
+        for (uint32_t part = 0; part < job->stored.part_count; part++) {
+            memcpy(driver->told + sizeof record + hashes, job->stored.parts[part], UPLOAD_HASH_BYTES);
+            hashes += UPLOAD_HASH_BYTES;
+        }
     }
     memcpy(driver->told, &record, sizeof record);
-    memcpy(driver->told + sizeof record, job->stored.parts, hashes);
     return UPLOAD_FINISHED_BYTES + hashes;
 }

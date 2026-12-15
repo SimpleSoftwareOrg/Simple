@@ -17,13 +17,8 @@ static void route(mserve *driver, uint32_t index) {
     case MEDIA_ROUTE_EXPORT:
         mserve_want_file(driver, index);
         break;
-    case MEDIA_ROUTE_OPEN:
-    case MEDIA_ROUTE_PART:
-    case MEDIA_ROUTE_DONE:
-        mserve_upload_want(driver, index);
-        break;
     default:
-        mserve_refuse(driver, index, MEDIA_STATUS_NOT_FOUND);
+        mserve_upload_want(driver, index);
         break;
     }
 }

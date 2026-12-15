@@ -55,7 +55,8 @@ static void grant(const upload_asked *asked, const porter_item *item, ev_out *ou
 }
 
 static void answer(const upload_asked *asked, uint16_t status, ev_out *out) {
-    uint32_t number = asked->route == UPLOAD_ASK_OPEN ? FIRST_UPLOAD + (uint32_t)(asked->conn & NUMBER_MASK) : asked->number;
+    uint32_t fresh = asked->conn & NUMBER_MASK;
+    uint32_t number = asked->route == UPLOAD_ASK_OPEN ? FIRST_UPLOAD + fresh : asked->number;
     upload_answer record = {.starts = asked->starts, .conn = asked->conn, .upload = number, .status = status};
     emit(out, KIND_ANSWER, &record, sizeof record);
 }
@@ -82,31 +83,26 @@ static void on_finished(const ev_view *view, const ev_head *head, const unsigned
     emit(out, porter_mind == PORTER_BREAKS_RECORD ? KIND_SENT : KIND_ANSWER, &record, sizeof record);
 }
 
+static void on_file(const upload_asked *asked, ev_out *out) {
+    const porter_item *item = item_of(asked->number);
+    if (asked->number == PORTER_SILENT) return;
+    if (asked->number == PORTER_BROKEN) {
+        emit(out, KIND_SENT, asked, sizeof(upload_sent));
+    } else if (item == NULL || (item->store == UPLOAD_STORE_EXPORTS) != (asked->route == UPLOAD_ASK_EXPORT)) {
+        refuse(asked, out);
+    } else {
+        grant(asked, item, out);
+    }
+}
+
 static void on_asked(const ev_view *view, const ev_head *head, const unsigned char *payload, ev_out *out) {
     upload_asked asked;
-    const porter_item *item;
     (void)view;
     (void)head;
     memcpy(&asked, payload, sizeof asked);
-    if (asked.route == UPLOAD_ASK_OPEN) {
-        on_open(&asked, out);
-        return;
-    }
-    if (asked.route == UPLOAD_ASK_DONE) {
-        on_done(&asked, out);
-        return;
-    }
-    if (asked.number == PORTER_SILENT) return;
-    if (asked.number == PORTER_BROKEN) {
-        emit(out, KIND_SENT, &asked, sizeof(upload_sent));
-        return;
-    }
-    item = item_of(asked.number);
-    if (item == NULL || (item->store == UPLOAD_STORE_EXPORTS) != (asked.route == UPLOAD_ASK_EXPORT)) {
-        refuse(&asked, out);
-        return;
-    }
-    grant(&asked, item, out);
+    if (asked.route == UPLOAD_ASK_OPEN) on_open(&asked, out);
+    else if (asked.route == UPLOAD_ASK_DONE) on_done(&asked, out);
+    else on_file(&asked, out);
 }
 
 static void on_rule(const ev_view *view, const ev_head *head, const unsigned char *payload, ev_out *out) {

@@ -219,7 +219,7 @@ static void take_sweep(mserve *driver, const evhost_delivery *delivery) {
     upload_sweep record;
     if (delivery->head.len != sizeof record) return;
     memcpy(&record, delivery->payload, sizeof record);
-    if (record.starts == driver->starts && driver->config.fate.of != NULL) media_reap_begin(&driver->reap);
+    if (record.starts == driver->starts && driver->config.fate.look != NULL) media_reap_begin(&driver->reap);
 }
 
 static bool own_kind(const mserve_kinds *kinds, uint16_t kind) {
