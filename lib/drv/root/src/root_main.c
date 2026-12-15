@@ -17,9 +17,11 @@ typedef struct root_production {
     posix_fs_t data;
     posix_fs_t blobs;
     posix_fs_t credentials;
+    posix_fs_t media;
     posix_fs_sys_t credentials_sys;
     posix_clock_t clock;
     plis_t listener;
+    plis_t media_listener;
     root_flock lock;
     root_httpsx transport;
 } root_production;
@@ -45,6 +47,7 @@ static posix_fs_t *place_of(root_production *self, uint8_t place, const posix_fs
     *sys = &posix_fs_sys_libc;
     if (place == ROOT_PLACE_DATA) return &self->data;
     if (place == ROOT_PLACE_BLOBS) return &self->blobs;
+    if (place == ROOT_PLACE_MEDIA) return &self->media;
     self->credentials_sys = posix_fs_sys_libc;
     self->credentials_sys.mkdir = refuse_mkdir;
     *sys = &self->credentials_sys;
@@ -83,7 +86,8 @@ static bool stopping(void *context) {
 
 static bool production_init(root_production *self) {
     root_world *world = &self->world;
-    if (!posix_clock_init_real(&self->clock) || !plis_init_real(&self->listener)) return false;
+    if (!posix_clock_init_real(&self->clock)) return false;
+    if (!plis_init_real(&self->listener) || !plis_init_real(&self->media_listener)) return false;
     world->context = self;
     world->open = open_place;
     world->say = say_line;
@@ -93,6 +97,7 @@ static bool production_init(root_production *self) {
     world->random = prand_port();
     world->lock = root_flock_port(&self->lock);
     world->listener = &self->listener;
+    world->media_listener = &self->media_listener;
     if (!root_httpsx_init(&self->transport, &pnet_sys_libc, world->mono, world->wall)) return false;
     world->transport = root_httpsx_transport(&self->transport);
     return true;

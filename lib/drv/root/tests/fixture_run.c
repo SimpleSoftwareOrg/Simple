@@ -47,6 +47,7 @@ simfs_t fx_data_fs;
 simfs_t drv_root_fx_blob_fs;
 simfs_t fx_secret_fs;
 uint8_t fx_refused_place;
+ports_kfs_t fx_media_files;
 char fx_credentials_dir[FX_LINE_BYTES];
 
 static _Alignas(16) unsigned char data_storage[DATA_STORAGE_BYTES];
@@ -80,7 +81,8 @@ static bool open_place(void *context, uint8_t place, const char *path, ports_kfs
     if (place == ROOT_PLACE_DATA) *files = simfs_port(&fx_data_fs);
     if (place == ROOT_PLACE_BLOBS) *files = simfs_port(&drv_root_fx_blob_fs);
     if (place == ROOT_PLACE_CREDENTIALS) *files = simfs_port(&fx_secret_fs);
-    return place >= ROOT_PLACE_DATA && place <= ROOT_PLACE_CREDENTIALS;
+    if (place == ROOT_PLACE_MEDIA) *files = fx_media_files;
+    return place >= ROOT_PLACE_DATA && place <= ROOT_PLACE_MEDIA;
 }
 
 const ev_application *fx_serving = &fx_application;
@@ -150,6 +152,7 @@ static void reset_counters(void) {
     fx_port_in_use = false;
     fx_opens = 0;
     fx_refused_place = 0;
+    fx_media_files = (ports_kfs_t){NULL, NULL};
     fx_turns = 0;
     fx_turns_left = 0;
     fx_on_turn = NULL;

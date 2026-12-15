@@ -16,6 +16,7 @@ c_library(
         "//lib/mod/http/catalog:catalog",
         "//lib/mod/io/catalog:catalog",
         "//lib/mod/outcall/catalog:catalog",
+        "//lib/mod/upload/catalog:catalog",
     ],
     exported_deps = [
         "//lib/base/ports:ports",
@@ -23,6 +24,7 @@ c_library(
         "//lib/drv/clock:clock",
         "//lib/drv/https:https",
         "//lib/drv/loop:loop",
+        "//lib/drv/mediaserve:mediaserve",
         "//lib/drv/socket:socket",
         "//lib/rt/evhost:evhost",
     ],

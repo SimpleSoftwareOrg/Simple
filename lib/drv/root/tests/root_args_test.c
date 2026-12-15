@@ -103,6 +103,26 @@ static void t_odd_words_are_refused(ctest_t *test) {
     refused(test, missing_serve, 1);
 }
 
+static void t_media_needs_a_port_of_its_own_and_an_origin(ctest_t *test) {
+    static const char *const whole[] = {"demo", "serve", "--media-origin", "https://media.example", "--dir", "/a",
+                                        "--media-port", "81", "--port", "80", "--media-port", "82"};
+    static const char *const no_origin[] = {"demo", "serve", "--dir", "/a", "--port", "80", "--media-port", "81"};
+    static const char *const no_port[] = {"demo", "serve", "--dir", "/a", "--port", "80", "--media-origin", "https://a"};
+    static const char *const same_port[] = {"demo", "serve", "--dir", "/a", "--port", "80", "--media-port", "80",
+                                            "--media-origin", "https://a"};
+    static const char *const twice[] = {"demo", "serve", "--dir", "/a", "--port", "80", "--media-port", "81",
+                                        "--media-origin", "https://a", "--media-origin", "https://b"};
+    CHECK(test, parses(whole, 10));
+    CHECK_EQ_U64(test, args.media_port, 81);
+    CHECK(test, core_str_eq(args.media_origin, core_str_from_cstr("https://media.example")));
+    CHECK_EQ_U64(test, args.origin_count, 0);
+    refused(test, whole, 12);
+    refused(test, no_origin, 8);
+    refused(test, no_port, 8);
+    refused(test, same_port, 10);
+    refused(test, twice, 12);
+}
+
 static void t_null_and_overlong_words_are_refused(ctest_t *test) {
     const char *words[] = {"demo", "serve", "--dir", NULL, "--port", "8080"};
     refused(test, words, 6);
@@ -124,7 +144,7 @@ static void t_bad_words_print_the_usage_and_exit_2(ctest_t *test) {
     CHECK_EQ_U64(test, fx_line_count(), 1);
     CHECK(test, fx_line_at(0)->error);
     CHECK_EQ_STR(test, fx_line_at(0)->text,
-                 "usage: demo serve --dir D --port P [--origin O]... [--credentials PATH]");
+                 "usage: demo serve --dir D --port P [--origin O]... [--credentials PATH] [--media-port P --media-origin O]");
     CHECK_EQ_U64(test, fx_opens, 0);
     CHECK(test, fx_store_zero());
 }
@@ -135,5 +155,6 @@ CTEST_SUITE("root_args",
             {"eight_origins_fit_and_a_ninth_does_not", t_eight_origins_fit_and_a_ninth_does_not},
             {"a_bad_port_is_refused", t_a_bad_port_is_refused},
             {"odd_words_are_refused", t_odd_words_are_refused},
+            {"media_needs_a_port_of_its_own_and_an_origin", t_media_needs_a_port_of_its_own_and_an_origin},
             {"null_and_overlong_words_are_refused", t_null_and_overlong_words_are_refused},
             {"bad_words_print_the_usage_and_exit_2", t_bad_words_print_the_usage_and_exit_2})
