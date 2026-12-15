@@ -22,7 +22,8 @@
 #include "systems/outside/system/outside_system.h"
 #include "systems/venue/system/venue_system.h"
 
-enum { MARK_F = 19792256, MARK_S = 23994792, MARK_D = 71663616, MARK_P = 95658408 };
+enum { MEDIA_PLACES = 2 };
+enum { MARK_F = 19792256, MARK_S = 23994792, MARK_D = 73760768, MARK_P = 97755560 };
 
 static uint64_t slack(void) {
     return 2u * (uint64_t)club_host.block_bytes;
@@ -247,6 +248,25 @@ static void t_every_system_inbox_holds_its_clock_ticks(ctest_t *test) {
     check_inboxes(test, &demo_served_application, demo_served_bindings, DEMO_SERVED_BINDINGS);
 }
 
+static void t_the_media_rows_are_houses_and_fit_its_inbox(ctest_t *test) {
+    uint16_t rows = 0;
+    uint16_t ticking = clock_bindings_of(&club_application, club_bindings, CLUB_BINDINGS, CLUB_HOUSE);
+    root_binding binding = {.system = CLUB_HOUSE, .kind = CASES_UPLOAD_ASKED, .driver = ROOT_DRIVER_MEDIA};
+    for (uint16_t index = 0; index < CLUB_BINDINGS; index++) {
+        if (club_bindings[index].driver != ROOT_DRIVER_MEDIA) continue;
+        CHECK_EQ_U64(test, club_bindings[index].system, CLUB_HOUSE);
+        rows++;
+    }
+    CHECK_EQ_U64(test, rows, 8);
+    CHECK_EQ_U64(test, club_application.systems[CLUB_HOUSE]->inbox_inputs, ticking + MEDIA_PLACES);
+    CHECK(test, club_binding_fits(&binding));
+    binding.kind = KNOWHOW_CLOCK_WAKE;
+    CHECK(test, !club_binding_fits(&binding));
+    binding.kind = CASES_UPLOAD_ASKED;
+    binding.system = CLUB_TRADE;
+    CHECK(test, !club_binding_fits(&binding));
+}
+
 static void t_the_marks_are_computed_from_the_declared_budgets(ctest_t *test) {
     uint64_t group = group_with_commit();
     CHECK_EQ_U64(test, mark_f(), MARK_F);
@@ -259,8 +279,8 @@ static void t_the_marks_are_computed_from_the_declared_budgets(ctest_t *test) {
 static void t_the_marks_differ_from_the_predictions_as_the_readme_lists(ctest_t *test) {
     CHECK_EQ_U64(test, 24199472u - MARK_F, 4407216);
     CHECK_EQ_U64(test, 32596312u - MARK_S, 8601520);
-    CHECK_EQ_U64(test, MARK_D - 62914560u, 8749056);
-    CHECK_EQ_U64(test, MARK_P - 95510872u, 147536);
+    CHECK_EQ_U64(test, MARK_D - 62914560u, 10846208);
+    CHECK_EQ_U64(test, MARK_P - 95510872u, 2244688);
 }
 
 static void t_the_group_is_the_largest_step_budget(ctest_t *test) {
@@ -342,6 +362,7 @@ CTEST_SUITE("club_host",
             {"every_outcall_answer_comes_from_an_https_binding", t_every_outcall_answer_comes_from_an_https_binding},
             {"every_tick_input_has_a_clock_binding", t_every_tick_input_has_a_clock_binding},
             {"every_system_inbox_holds_its_clock_ticks", t_every_system_inbox_holds_its_clock_ticks},
+            {"the_media_rows_are_houses_and_fit_its_inbox", t_the_media_rows_are_houses_and_fit_its_inbox},
             {"the_marks_are_computed_from_the_declared_budgets", t_the_marks_are_computed_from_the_declared_budgets},
             {"the_marks_differ_from_the_predictions_as_the_readme_lists",
              t_the_marks_differ_from_the_predictions_as_the_readme_lists},

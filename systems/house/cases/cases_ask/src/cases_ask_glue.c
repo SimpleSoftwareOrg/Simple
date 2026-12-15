@@ -38,6 +38,7 @@ static const ev_read cases_ask_reads[] = {
     {.selector = "cases.entries", .bytes = sizeof(cases_entries)},
     {.selector = "cases.actions", .bytes = sizeof(cases_actions)},
     {.selector = "cases.audit", .bytes = sizeof(cases_audit_book)},
+    {.selector = "cases.media", .bytes = sizeof(cases_media_book)},
 };
 
 const ev_module cases_ask_module = {
@@ -162,4 +163,8 @@ const cases_actions *cases_ask_read_actions(const ev_view *view) {
 
 const cases_audit_book *cases_ask_read_audit(const ev_view *view) {
     return ev_view_state(view, 6, sizeof(cases_audit_book));
+}
+
+const cases_media_book *cases_ask_read_media(const ev_view *view) {
+    return ev_view_state(view, 7, sizeof(cases_media_book));
 }

@@ -6,11 +6,11 @@ The system declaration of `house`, system 6 of the club application (feature pla
 |---|---|
 | shared | `house.roles` (the people book every subsystem reads, F533) |
 | subsystems | `knowhow` (slot 1, `house.knowhow`): `knowhow.tally`, `knowhow.keep`, `knowhow.status`, `knowhow.ask` (F533), `declare.rows` (initial table `knowhow_rows`, own address 6/1), `call.unwrap_6`, `knowhow.store` (F530 part 2: writes the texts of unconfirmed versions again after a start) |
-| | `cases` (slot 2, `house.cases`, F536): `cases.keep`, `cases.file` (F537), `cases.ask`, `cases.due` (F537), `declare.rows` (initial table `cases_rows`, own address 6/2), `call.unwrap_6` |
+| | `cases` (slot 2, `house.cases`, F536): `cases.keep`, `cases.file` (F537), `cases.media` (F540), `cases.audit` (F538), `cases.ask`, `cases.gate` (F540), `cases.due` (F537), `declare.rows` (initial table `cases_rows`, own address 6/2), `call.unwrap_6` |
 | foreign catalog | `house.foreign` (scope 15): the 17 kinds routed in and, from F537, `notify.raise` (index 17) routed out |
-| inputs | `knowhow`'s `clock.tick` and `io.blob_stored`, `cases`' `clock.tick` |
-| outlets | `knowhow`'s `clock.wake`, `io.blob_part`, `io.blob_close`, `cases`' `clock.wake` |
-| budgets | `step_bytes` 1,048,576 (measured bound 701,784 in the club since F538; 701,208 with F537; 661,720 with F536), `inbox_bytes` 4,096, `inbox_inputs` 2 (two ticks) |
+| inputs | `knowhow`'s `clock.tick` and `io.blob_stored`, `cases`' `clock.tick`, `upload.asked`, `upload.finished`, `upload.sent` |
+| outlets | `knowhow`'s `clock.wake`, `io.blob_part`, `io.blob_close`, `cases`' `clock.wake`, `upload.answer`, `upload.serve`, `upload.revoked`, `upload.sweep`; also its three `upload` inputs, because a driver sees only outlets and the media handler counts its waiting events by seeing them come back |
+| budgets | `step_bytes` 1,048,576 (measured bound 706,048 in the club since F540; 701,784 with F538; 701,208 with F537; 661,720 with F536), `inbox_bytes` 8,192, `inbox_inputs` 4 (two ticks and the two events the media handler may have waiting) |
 
 House is appended after Trade, so an older build (from F500, forward reading) opens a file this build wrote and carries the
 system forward as a future system. Its later subsystems (`cases` since F536, `media`) are new scopes of a known system and their routes
@@ -34,6 +34,12 @@ so the route needs no one-way step; the raise carries no case content.
 
 Bindings (club): the two ticks, the two wakes and House's `rt.step_refused` to the clock; `io.blob_part` and `io.blob_close` with the
 reply `io.blob_stored` to the blob store.
+
+`house_media_fate(context, hash)` answers for the media store's sweep whether a stored part is unknown (0), used (1) or held only by
+erased files (2), from `cases.media`. The store removes a part only for 2; `club_media_test` checks the three answers.
+
+`tests/house_inbox_test.c`: with the media handler's two places taken by its largest events both ticks still fit, a third media
+event is refused, and a waiting call from another system goes every second step. A refused tick would stop the application.
 
 `tests/house_system_test.c`: the declaration and budgets by value; with stand-ins for Front (`mcp`, `notify`) and Venue
 (`calendar`, `people`, `staff`) and the 22 routes (`tests/house_routes.c`), the wiring check and the plan in bench and

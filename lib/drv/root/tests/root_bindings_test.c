@@ -56,7 +56,8 @@ static void t_a_binding_that_does_not_fit_is_refused_first(ctest_t *test) {
     misfit_is_refused(test, (root_binding){.system = FX_FRONT, .kind = FX_LINE, .driver = ROOT_DRIVER_CLOCK + 1});
     misfit_is_refused(test, (root_binding){.system = FX_FRONT, .kind = FX_LINE, .driver = ROOT_DRIVER_MEDIA});
     misfit_is_refused(test, (root_binding){.system = FX_FRONT, .kind = EV_KIND_STEP_REFUSED, .driver = ROOT_DRIVER_MEDIA});
-    misfit_is_refused(test, (root_binding){.system = FX_FRONT, .kind = FX_LINE, .driver = ROOT_DRIVER_MEDIA + 1});
+    misfit_is_refused(test, (root_binding){.system = FX_FRONT, .kind = FX_LINE, .driver = ROOT_DRIVER_EXPORTS});
+    misfit_is_refused(test, (root_binding){.system = FX_FRONT, .kind = FX_LINE, .driver = ROOT_DRIVER_EXPORTS + 1});
     misfit_is_refused(test, (root_binding){.system = 1, .kind = FX_LINE, .driver = ROOT_DRIVER_CONSOLE});
     misfit_is_refused(test, (root_binding){.system = FX_FRONT, .kind = EV_SCOPE_KINDS + 40, .driver = ROOT_DRIVER_CONSOLE});
     misfit_is_refused(test, (root_binding){.system = FX_FRONT, .kind = 2 * EV_SCOPE_KINDS + 1, .driver = ROOT_DRIVER_CONSOLE});

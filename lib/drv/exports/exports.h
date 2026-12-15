@@ -49,8 +49,9 @@ typedef struct exports {
     uint32_t pending_first;
     uint32_t pending_count;
     bool ready;
+    bool usable;
     bool low_space;
-    uint8_t reserved[6];
+    uint8_t reserved[5];
     media_stored stored;
     _Alignas(16) unsigned char text[EXPORT_BYTES_LIMIT];
 } exports;

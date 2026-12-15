@@ -11,17 +11,18 @@ static mbook_uploads uploads;
 static mbook_upload upload;
 static mbook_email other;
 
-static const mbook_upload *upload_of(uint32_t number, uint32_t parts) {
-    upload.opened_ms = OPENED;
+static const mbook_upload *upload_of(uint64_t conn, uint32_t parts) {
+    upload.since_ms = OPENED;
     upload.bytes = (uint64_t)parts * PART;
-    upload.upload = number;
-    upload.parts = parts;
+    upload.conn = conn;
     (void)mbook_email_set(&upload.email, core_str_from_cstr("ana@example.com"));
     return &upload;
 }
 
 static uint32_t opened(uint32_t number, uint32_t parts) {
-    return mbook_upload_open(&uploads, upload_of(number, parts));
+    uint32_t index = mbook_upload_open(&uploads, upload_of(number, parts));
+    if (index != MBOOK_NONE) (void)mbook_upload_named(&uploads, index, number);
+    return index;
 }
 
 static void fresh(void) {
@@ -92,16 +93,58 @@ static void t_an_upload_that_does_not_hold_together_is_refused(ctest_t *test) {
     check_refused(test, upload_of(0, 1));
     check_refused(test, upload_of(1, 0));
     check_refused(test, upload_of(1, UPLOAD_PARTS_MAX + 1));
-    (void)upload_of(1, 2);
-    upload.bytes = PART;
-    check_refused(test, &upload);
-    upload.bytes = 2 * PART + 1;
-    check_refused(test, &upload);
-    upload.bytes = PART + 1;
+    (void)upload_of(1, 1);
     upload.email.len = 0;
     check_refused(test, &upload);
     CHECK_EQ_U64(test, opened(1, 2), 0);
     check_refused(test, upload_of(1, 2));
+}
+
+static void t_a_number_comes_once_and_only_after_the_question(ctest_t *test) {
+    fresh();
+    CHECK_EQ_U64(test, mbook_upload_open(&uploads, upload_of(50, 1)), 0);
+    CHECK_EQ_U64(test, mbook_upload_open(&uploads, upload_of(51, 1)), 1);
+    CHECK_EQ_U64(test, mbook_upload_of(&uploads, 51), 1);
+    CHECK_EQ_U64(test, mbook_upload_of(&uploads, 52), MBOOK_NONE);
+    CHECK(test, !mbook_upload_named(&uploads, 0, 0));
+    CHECK(test, !mbook_upload_named(&uploads, 2, 7));
+    CHECK(test, !mbook_upload_named(&uploads, MBOOK_NONE, 7));
+    CHECK(test, mbook_upload_named(&uploads, 0, 7));
+    CHECK(test, !mbook_upload_named(&uploads, 0, 8));
+    CHECK(test, !mbook_upload_named(&uploads, 1, 7));
+    CHECK_EQ_U64(test, mbook_upload_at(&uploads, MBOOK_STAGE_TAKING), 0);
+    CHECK_EQ_U64(test, mbook_upload_at(&uploads, MBOOK_STAGE_ASKED), 1);
+    CHECK_EQ_U64(test, mbook_upload_at(&uploads, MBOOK_STAGE_STORING), MBOOK_NONE);
+}
+
+static void t_every_part_has_one_size(ctest_t *test) {
+    fresh();
+    (void)upload_of(9, 2);
+    upload.bytes = 2 * PART + 5;
+    CHECK_EQ_U64(test, mbook_upload_open(&uploads, &upload), 0);
+    CHECK_EQ_U64(test, uploads.rows[0].parts, 3);
+    CHECK_EQ_U64(test, mbook_upload_part_bytes(&uploads, 0, 0), PART);
+    CHECK_EQ_U64(test, mbook_upload_part_bytes(&uploads, 0, 1), PART);
+    CHECK_EQ_U64(test, mbook_upload_part_bytes(&uploads, 0, 2), 5);
+    CHECK_EQ_U64(test, mbook_upload_part_bytes(&uploads, 0, 3), 0);
+    CHECK_EQ_U64(test, mbook_upload_part_bytes(&uploads, MBOOK_NONE, 0), 0);
+    CHECK_EQ_U64(test, opened(10, 2), 1);
+    CHECK_EQ_U64(test, mbook_upload_part_bytes(&uploads, 1, 1), PART);
+}
+
+static void t_only_an_upload_that_waits_for_somebody_gets_stale(ctest_t *test) {
+    static const mbook_stage busy[] = {MBOOK_STAGE_STORING, MBOOK_STAGE_TELLING, MBOOK_STAGE_CLEARING};
+    static const mbook_stage waits[] = {MBOOK_STAGE_ASKED, MBOOK_STAGE_TAKING, MBOOK_STAGE_ENDING, MBOOK_STAGE_WAITING};
+    fresh();
+    (void)opened(1, 1);
+    for (uint32_t index = 0; index < sizeof busy / sizeof busy[0]; index++) {
+        uploads.rows[0].stage = busy[index];
+        CHECK_EQ_U64(test, mbook_upload_stale(&uploads, OPENED + MBOOK_UPLOAD_MS), MBOOK_NONE);
+    }
+    for (uint32_t index = 0; index < sizeof waits / sizeof waits[0]; index++) {
+        uploads.rows[0].stage = waits[index];
+        CHECK_EQ_U64(test, mbook_upload_stale(&uploads, OPENED + MBOOK_UPLOAD_MS), 0);
+    }
 }
 
 CTEST_SUITE("mbook_uploads",
@@ -109,4 +152,7 @@ CTEST_SUITE("mbook_uploads",
             {"an_upload_is_complete_when_every_part_is_stored", t_an_upload_is_complete_when_every_part_is_stored},
             {"an_upload_is_stale_after_an_hour", t_an_upload_is_stale_after_an_hour},
             {"there_are_16_places", t_there_are_16_places},
-            {"an_upload_that_does_not_hold_together_is_refused", t_an_upload_that_does_not_hold_together_is_refused})
+            {"an_upload_that_does_not_hold_together_is_refused", t_an_upload_that_does_not_hold_together_is_refused},
+            {"a_number_comes_once_and_only_after_the_question", t_a_number_comes_once_and_only_after_the_question},
+            {"every_part_has_one_size", t_every_part_has_one_size},
+            {"only_an_upload_that_waits_for_somebody_gets_stale", t_only_an_upload_that_waits_for_somebody_gets_stale})

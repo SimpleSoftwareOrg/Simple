@@ -42,13 +42,13 @@ static void t_the_plan_gives_the_pinned_step_bounds(ctest_t *test) {
     CHECK(test, has_line(text, "system 3 outside step_bytes 1048576 inbox_inputs 4 bound 697016"));
     CHECK(test, has_line(text, "system 4 front step_bytes 4194304 inbox_inputs 4 bound 2180072"));
     CHECK(test, has_line(text, "system 5 trade step_bytes 819200 inbox_inputs 3 bound 790056"));
-    CHECK(test, has_line(text, "system 6 house step_bytes 1048576 inbox_inputs 2 bound 701784"));
+    CHECK(test, has_line(text, "system 6 house step_bytes 1048576 inbox_inputs 4 bound 706048"));
     CHECK_EQ_U64(test, lines_starting(text, "system "), CLUB_SYSTEMS);
 }
 
 static void t_the_marks_are_the_computed_ones(ctest_t *test) {
     phase3_marks marks = phase3_marks_of();
-    CHECK(test, has_line(printed(), "marks floor 19792256 step 23994792 drain 71663616 push 95658408"));
+    CHECK(test, has_line(printed(), "marks floor 19792256 step 23994792 drain 73760768 push 97755560"));
     CHECK_EQ_U64(test, marks.push, marks.step + marks.drain);
 }
 

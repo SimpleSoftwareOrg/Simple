@@ -1,7 +1,8 @@
 # cases.audit
 
 The folding module behind the case audit (house system 6, `cases` slot 2; feature plan R-10, F538). It has no handler and
-emits nothing. It folds `cases.viewed`, the record every `cases` call writes in the same step as its answer, and counts
+emits nothing. It folds `cases.viewed`, the record every `cases` call writes in the same step as its answer, and
+`cases.media_seen` (F540), the same record of a request for an uploaded file, with the file's number and the reason of a refusal, and counts
 `rt.step_refused` of House (a refused step answered no one, so it has no `cases.viewed`).
 
 Selector `cases.audit`, 499,752 bytes, two windows of 48-byte rows:
@@ -28,6 +29,8 @@ no case, so it matches every case and profile filter.
 ## Its text side
 
 `cases_audit_show.h` reads the filters of `get_case_audit` and writes its rows, 50 a page, with how far back they reach.
+A file request reads `media get`, `media attach` or `export`, the case, `file <number>` and, when refused, why. The browser got the
+same 404 for all of those reasons; only this view tells them apart.
 `cases.ask` checks the rights and the filters' case and profile first. `cases_ask_audit_test` tests it end to end.
 
 ## Tests

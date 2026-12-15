@@ -52,6 +52,7 @@ _Static_assert(offsetof(house_roles_book, owners_us) == 20752, "house_roles_book
 extern const ev_module house_roles_module;
 
 house_caller house_roles_caller(const house_roles_book *book, const call_ticket *ticket);
+uint32_t house_roles_by_email(const house_roles_book *book, core_str_t email, uint32_t *person);
 core_str_t house_roles_name(const house_roles_book *book, uint32_t person);
 bool house_roles_active(const house_roles_book *book, uint32_t person);
 

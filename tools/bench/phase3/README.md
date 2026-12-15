@@ -123,8 +123,12 @@ its rounds.
   2,691 records) then.
   With the case audit and erase (F538, after F537) it was written again: 640,176 bytes, 2,895 records (2,894 folded), and the
   prefix holds 556. The changes are only: two more `declare.row` of House and of Front (actions 158 and 159) with their ticks,
-  4 more `endpoints.verdict`, so every system receives 4 more copies, and seq-only shifts. `small-prev.raw` is now F537's file
-  (631,968 bytes, 2,865 records), which this build folds `EVREPLAY_SAME` and refolds `EVHOST_OK`.
+  4 more `endpoints.verdict`, so every system receives 4 more copies, and seq-only shifts. `small-prev.raw` was F537's file
+  (631,968 bytes, 2,865 records) then.
+  With the files of the case files (F540, after F538) it was written again: 640,192 bytes and the same 2,895 records. The list of
+  catalogs at its head is 16 bytes longer (the `cases` catalog holds more kinds); no record was added, removed or given another
+  payload. `small-prev.raw` is now F538's file (640,176 bytes, 2,895 records), which this build folds `EVREPLAY_SAME` and refolds
+  `EVHOST_OK`.
 
 ## Layout
 

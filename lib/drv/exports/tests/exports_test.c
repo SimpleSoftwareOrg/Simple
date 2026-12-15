@@ -135,6 +135,33 @@ static void t_the_same_export_again_is_one_file(ctest_t *test) {
     expect_files(test, 1);
 }
 
+static const char LEFT_OVER[] = "00112233445566778899aabbccddeeff00112233445566778899aabbccddeeff";
+
+static void expect_disk_answer(ctest_t *test) {
+    const uint8_t hash[EXPORT_HASH_BYTES] = {1};
+    CHECK(test, desk_start());
+    CHECK(test, desk_export(1, DESK_CASE));
+    CHECK_EQ_U64(test, desk.waiting, 0);
+    CHECK_EQ_U64(test, desk.failed, 1);
+    CHECK_EQ_U64(test, desk.last.outcome, EXPORT_DISK);
+    CHECK_EQ_U64(test, desk_made, 0);
+    CHECK(test, desk_erase(hash));
+}
+
+static void t_a_directory_that_cannot_be_read_is_answered_with_disk(ctest_t *test) {
+    desk_reset();
+    CHECK(test, desk_fault(SIMFS_FAULT_DIE, 1));
+    CHECK(test, simfs_append_sync(&desk_files, core_str_from_cstr("last"), "x", 1) != PORTS_KFS_OK);
+    expect_disk_answer(test);
+}
+
+static void t_a_directory_that_cannot_be_emptied_is_answered_with_disk(ctest_t *test) {
+    desk_reset();
+    CHECK_EQ_U64(test, simfs_append_sync(&desk_files, core_str_from_cstr(LEFT_OVER), "x", 1), PORTS_KFS_OK);
+    CHECK(test, desk_fault(SIMFS_FAULT_DIE, 1));
+    expect_disk_answer(test);
+}
+
 CTEST_SUITE("exports",
             {"an_export_is_made_stored_and_answered", t_an_export_is_made_stored_and_answered},
             {"the_text_is_wiped_after_the_write", t_the_text_is_wiped_after_the_write},
@@ -144,4 +171,6 @@ CTEST_SUITE("exports",
             {"the_cap_counts_every_export", t_the_cap_counts_every_export},
             {"the_floor_of_the_disk_is_kept", t_the_floor_of_the_disk_is_kept},
             {"a_drop_removes_the_file_and_can_be_repeated", t_a_drop_removes_the_file_and_can_be_repeated},
-            {"the_same_export_again_is_one_file", t_the_same_export_again_is_one_file})
+            {"the_same_export_again_is_one_file", t_the_same_export_again_is_one_file},
+            {"a_directory_that_cannot_be_read_is_answered_with_disk", t_a_directory_that_cannot_be_read_is_answered_with_disk},
+            {"a_directory_that_cannot_be_emptied_is_answered_with_disk", t_a_directory_that_cannot_be_emptied_is_answered_with_disk})

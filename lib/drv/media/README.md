@@ -17,7 +17,7 @@ to be the composition root's `static`s.
 | request head check | `media_head_check` | `src/media_head.c` (grammar), `src/media_check.c` (rules, token) |
 | sniffing | `media_sniff`, `media_type_is_image`, `media_type_is_video` | `src/media_sniff.c` |
 | store | `media_store_init`, `media_part_write`, `media_done`, `media_sweep`, `media_part_read` | `src/media_store.c`, `src/media_done.c`, `src/media_sweep.c`, `src/media_names.c` |
-| room and removal | `media_admit`, `media_release`, `media_drop`, `media_clear`, `media_orphans` | `src/media_space.c`, `src/media_walk.c` |
+| room and removal | `media_admit`, `media_release`, `media_drop`, `media_clear`, `media_orphans`, `media_reap_step` | `src/media_space.c`, `src/media_walk.c`, `src/media_reap.c` |
 | response heads | `media_answer_write` | `src/media_answer.c` |
 
 ## Caps
@@ -136,7 +136,13 @@ from request bytes:
   anything else under the name is replaced (damage), after the same free-space check. Only then are the staging
   files removed; a removal that fails sets `stored.staging_left` and the sweep takes the file later. `stored` gets
   the part hashes, the whole-file hash, the byte count, the part count and the sniffed type of part 0. On any
-  outcome but `MEDIA_OK`, `stored` is all zero. Staging parts past `part_count` are left for the sweep.
+  outcome but `MEDIA_OK`, `stored` is all zero. `stored.added` has a bit for each part whose file was
+  not there before. Staging parts past `part_count` are left for the sweep.
+- `media_finish_begin(store, &finish, &stored)` and `media_finish_step`: the same in steps, for a server with one thread.
+  `finish` names the upload and its part count. `begin` probes the parts. Each step then stores one part, or removes one
+  staging file once all are stored, until `media_finish_ended`. `stored` is complete (`part_count` not 0) after the last
+  part. The caller lets nobody write parts of this upload in between. A step that fails leaves the hashes and `added` of the
+  first `finish.stored` parts, so the caller can drop them. `media_done` is a loop over these steps.
 - `media_sweep(store, open, count)`: removes every `part-` file whose upload is not in `open[0 .. count)`, and every
   `part-` name the store never writes (wrong length, upper-case or non-hex digits, upload 0, part above 63). Run it at
   start (with the open set the module re-issues) and on idle expiry. Other names are untouched.
@@ -146,6 +152,9 @@ from request bytes:
 
 - `media_drop(store, hash)`: removes the file of that hash and gives its room back; a file that is not there is
   `MEDIA_OK`, so a drop can be repeated. The store doesn't know who still uses the file: see "For the next task".
+- `media_reap_begin(&reap)`, `media_reap_step(store, &reap, unwanted)`: one pass over the stored files in steps of 256 names.
+  It drops each file whose hash `unwanted->known` confirms, asked right before the drop, at most 8 in a step. Staging files and
+  other names are left alone. `reap.running` is false after the last step or a failure.
 - `media_clear(store)`: removes every stored and staging file and every admission, and leaves other names alone. It is
   for exports, which are emptied at every start.
 - `media_orphans(store, index, &usage)`: counts the stored files (and their bytes) whose hash `index->known` doesn't
@@ -217,6 +226,7 @@ POST and PUT change state and keep the strict rule: `Origin` equal to `site->ori
 | `tests/media_store_test.c` | init limits (`part_bytes` 1, 1,048,576 and 1,048,577), missing port entries, a store not started, staging names and mode, rewrite, part sizes at the cap and one past, upload and part bounds, the reserve at the byte, a full or failing disk |
 | `tests/media_done_test.c` | hashes and counts; the sniffed type; two full 1 MiB parts; 64 parts and not 65; missing or misfit parts write nothing; parts past the count; the same content again writes nothing; a damaged final is replaced; no room for a final keeps the staging; failing writes and removals; the read rule case by case, a file above the window |
 | `tests/media_sweep_test.c` | removal without an open set, open uploads kept, foreign `part-` names removed, listing pages, refusals and a failing disk |
+| `tests/media_reap_test.c` | only confirmed files are dropped, 8 in a step, listing pages, a failing disk ends the pass; the files an upload added |
 | `tests/media_space_test.c` | the cap at the byte with stored files and open uploads, the floor at the byte with two copies, 16 open uploads and not 17, no part without an admission or past it, the same content counted once, a new count at init, drop (again, failing), clear over two listing pages with a foreign name kept, orphans counted and kept |
 | `tests/media_crash_test.c` | `SIMFS_FAULT_DIE` at every step of `done` (12 steps: two `replace`, two `remove`), of a part write (a new and an existing name) of a sweep (3 removals), a drop and a clear: after reopening no final is unsound, staging parts are whole (old or new) or gone, and `done` or the sweep run again finish the work |
 | `tests/media_answer_test.c` | every head byte for byte, every error line, `Allow` for each method, `Content-Range` and `Retry-After`, every refusal, a buffer one byte short |

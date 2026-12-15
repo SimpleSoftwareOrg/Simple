@@ -83,6 +83,7 @@ extern bool fx_port_in_use;
 extern uint32_t fx_opens;
 extern uint8_t fx_refused_place;
 extern ports_kfs_t fx_media_files;
+extern ports_kfs_t fx_export_files;
 extern char fx_credentials_dir[FX_LINE_BYTES];
 extern uint32_t fx_turns;
 extern uint32_t fx_turns_left;

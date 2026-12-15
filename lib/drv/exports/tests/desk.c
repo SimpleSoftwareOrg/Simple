@@ -30,6 +30,7 @@ enum {
     WALL_SECONDS = 1800000000
 };
 
+bool desk_stopped;
 evhost desk_host;
 simfs_t desk_files;
 media_store desk_store;
@@ -73,7 +74,7 @@ static const ports_lock_ops_t lock_ops = {.acquire = lock_acquire, .release = lo
 
 static bool outlet_deliver(void *context, const evhost_delivery *delivery) {
     (void)context;
-    return exports_take(&desk_driver, delivery);
+    return !desk_stopped && exports_take(&desk_driver, delivery);
 }
 
 static const evplan_tables host_tables = {table_kinds, TABLE_KINDS, table_refs, TABLE_REFS, table_instances, TABLE_INSTANCES};
@@ -106,6 +107,7 @@ static void process_gone(void) {
     memset(&desk_store, 0, sizeof desk_store);
     guard.poisoned = false;
     lock_taken = false;
+    desk_stopped = false;
 }
 
 void desk_reset(void) {
@@ -134,7 +136,8 @@ bool desk_start(void) {
     media_store_config storing = desk_store_config();
     exports_config config = desk_config();
     evhost_config hosting = host_config();
-    if (!media_store_init(&desk_store, &storing) || !exports_init(&desk_driver, &config)) return false;
+    (void)media_store_init(&desk_store, &storing);
+    if (!exports_init(&desk_driver, &config)) return false;
     return evhost_open(&desk_host, &hosting, NULL) == EVHOST_OK;
 }
 

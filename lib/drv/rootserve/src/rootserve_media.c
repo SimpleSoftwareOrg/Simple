@@ -5,37 +5,81 @@
 #include "lib/drv/rootserve/rootserve.h"
 
 static const char MEDIA_SUFFIX[] = "/media";
+static const char EXPORTS_SUFFIX[] = "/exports";
+static const char NO_EXPORTS[] = "cannot use the export directory, so no case can be exported: ";
 static const char NO_FILES[] = "cannot use the media directory, so no media file can be served: ";
 static const char NO_PORT[] = "cannot listen for media on 127.0.0.1; going on without it";
 static const uint64_t MEDIA_CAP_BYTES = 20ull * 1024u * 1024u * 1024u;
+static const uint64_t EXPORTS_CAP_BYTES = 256ull * 1024u * 1024u;
 static const uint64_t MEDIA_FLOOR_BYTES = 20ull * 1024u * 1024u * 1024u;
 
-static void open_media(const root_crew *crew) {
+typedef struct root_shelf {
+    const char *suffix;
+    const char *problem;
+    media_store *store;
+    uint64_t cap_bytes;
+    uint8_t place;
+} root_shelf;
+
+static void open_shelf(const root_crew *crew, const root_shelf *shelf) {
     const root_world *world = crew->world;
     root_memory *memory = crew->memory;
-    media_store_config config = {.reserve_bytes = MEDIA_FLOOR_BYTES, .cap_bytes = MEDIA_CAP_BYTES,
+    media_store_config config = {.reserve_bytes = MEDIA_FLOOR_BYTES, .cap_bytes = shelf->cap_bytes,
                                  .part_bytes = MEDIA_PART_BYTES_MAX};
-    if (root_path_with(memory->path, memory->args.dir, MEDIA_SUFFIX) &&
-        world->open(world->context, ROOT_PLACE_MEDIA, memory->path, &config.files) &&
-        media_store_init(&memory->media.stored, &config)) {
+    if (root_path_with(memory->path, memory->args.dir, shelf->suffix) &&
+        world->open(world->context, shelf->place, memory->path, &config.files) &&
+        media_store_init(shelf->store, &config)) {
         return;
     }
-    (void)root_fail_on(crew, NO_FILES, core_str_from_cstr(memory->path));
+    (void)root_fail_on(crew, shelf->problem, core_str_from_cstr(memory->path));
+}
+
+bool root_exports_init(const root_crew *crew) {
+    root_memory *memory = crew->memory;
+    const root_shelf shelf = {.suffix = EXPORTS_SUFFIX, .problem = NO_EXPORTS, .store = &memory->media.kept_exports,
+                              .cap_bytes = EXPORTS_CAP_BYTES, .place = ROOT_PLACE_EXPORTS};
+    exports_config config = {.host = &memory->host, .store = &memory->media.kept_exports, .source = memory->media.source,
+                             .kinds = memory->wiring.exports};
+    if (!root_exports_bound(&memory->wiring)) return true;
+    open_shelf(crew, &shelf);
+    return exports_init(&memory->media.maker, &config);
 }
 
 bool root_media_init(const root_crew *crew) {
     root_memory *memory = crew->memory;
     const edge_access_config *edge = &memory->access.edge;
+    const root_shelf shelf = {.suffix = MEDIA_SUFFIX, .problem = NO_FILES, .store = &memory->media.stored,
+                              .cap_bytes = MEDIA_CAP_BYTES, .place = ROOT_PLACE_MEDIA};
     mserve_config config = {.host = &memory->host, .listener = crew->world->media_listener, .mono = crew->world->mono,
                             .wall = crew->world->wall, .keys = root_keys_of, .keys_context = memory,
                             .kinds = memory->wiring.media, .media = &memory->media.stored,
-                            .exports = &memory->media.exports, .page = memory->media.page,
-                            .script = memory->media.script};
+                            .exports = &memory->media.kept_exports, .page = memory->media.page,
+                            .script = memory->media.script, .fate = memory->media.fate};
     if (memory->args.media_port == 0 || !root_media_bound(&memory->wiring)) return true;
     config.site.origin = memory->args.media_origin;
     config.site.token = (edgetoken_config_t){edge->issuer, edge->audience};
-    open_media(crew);
+    open_shelf(crew, &shelf);
     return mserve_init(&memory->media.server, &config);
+}
+
+static bool known(const void *context, const unsigned char *hash) {
+    const mserve_fate *fate = context;
+    return fate->look(fate->context, hash) != MSERVE_FATE_UNKNOWN;
+}
+
+static void say_strays(const root_crew *crew) {
+    root_media *media = &crew->memory->media;
+    const media_index index = {.context = &media->fate, .known = known};
+    media_usage strays;
+    core_buf_t line;
+    if (media->fate.look == NULL || media_orphans(&media->stored, &index, &strays) != MEDIA_OK || strays.files == 0) return;
+    root_line_open(crew, &line);
+    root_line_put(&line, "media files that no record knows, left in place: ");
+    core_buf_put_u64(&line, strays.files);
+    root_line_put(&line, " with ");
+    core_buf_put_u64(&line, strays.bytes);
+    root_line_put(&line, " bytes");
+    root_line_say(crew, &line, true);
 }
 
 void root_media_listen(const root_crew *crew) {
@@ -43,6 +87,7 @@ void root_media_listen(const root_crew *crew) {
     uint16_t port = crew->memory->args.media_port;
     core_buf_t line;
     if (media->server.config.host == NULL) return;
+    say_strays(crew);
     media->listening = mserve_listen(&media->server, &port);
     if (!media->listening) {
         (void)root_fail(crew, NO_PORT);

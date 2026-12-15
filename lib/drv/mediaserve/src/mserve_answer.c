@@ -1,6 +1,7 @@
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
+#include <string.h>
 
 #include "lib/drv/mediaserve/src/mserve_internal.h"
 
@@ -25,6 +26,21 @@ void mserve_refuse(mserve *driver, uint32_t index, uint16_t status) {
     const mserve_slot *slot = &driver->slots[index];
     media_answer answer = {.kind = MEDIA_ANSWER_ERROR, .status = status, .closing = true};
     if (status == MEDIA_STATUS_METHOD) answer.allow = slot->request.allow;
+    mserve_answer(driver, index, &answer);
+}
+
+void mserve_said(mserve *driver, uint32_t index, uint16_t status) {
+    if (status == MEDIA_STATUS_NOT_FOUND) mbook_note(&driver->rates, &driver->slots[index].email, MBOOK_ACT_MISS, mserve_now(driver));
+    mserve_refuse(driver, index, status);
+}
+
+void mserve_json(mserve *driver, uint32_t index, const core_buf_t *text) {
+    mserve_slot *slot = &driver->slots[index];
+    core_str_t reply = core_buf_str(text);
+    media_answer answer = {.kind = MEDIA_ANSWER_JSON, .status = MEDIA_STATUS_OK, .closing = true, .body_bytes = reply.len};
+    memcpy(slot->window.bytes, reply.ptr, reply.len);
+    slot->body = slot->window.bytes;
+    slot->body_len = reply.len;
     mserve_answer(driver, index, &answer);
 }
 

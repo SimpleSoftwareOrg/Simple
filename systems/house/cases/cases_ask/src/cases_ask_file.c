@@ -112,4 +112,5 @@ void cases_ask_put_file(rows *builder, const cases_ask_run *run, const cases_kee
     rows_literal(builder, "Entries: ");
     rows_unsigned(builder, CASES_ASK_KEY_NUMBER, cases_file_entry_count(run->facts.entries, found->case_id));
     rows_literal(builder, "; list_case_entries shows them.\n");
+    cases_media_show_files(builder, run->facts.media, run->facts.roles, found->case_id);
 }

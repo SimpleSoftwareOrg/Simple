@@ -8,6 +8,7 @@ c_library(
         "//lib/mod/call/catalog:catalog",
         "//lib/mod/clock/catalog:catalog",
         "//lib/mod/declare/catalog:catalog",
+        "//lib/mod/upload/catalog:catalog",
         "//lib/rt/evdecl:evdecl",
         "//lib/view/declare:declare",
     ],
