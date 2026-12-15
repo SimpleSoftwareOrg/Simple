@@ -1,0 +1,25 @@
+load("@gate//rules:c.bzl", "c_embed", "c_library", "c_test")
+
+c_library(
+    name = "foreign",
+    srcs = ["house_foreign.c"],
+    headers = ["house_foreign.h"],
+    exported_deps = [
+        "//lib/mod/call/catalog:catalog",
+        "//lib/mod/endpoints/catalog:catalog",
+        "//lib/rt/evdecl:evdecl",
+        "//systems/front/notify/catalog:catalog",
+        "//systems/venue/calendar/catalog:catalog",
+        "//systems/venue/people/catalog:catalog",
+        "//systems/venue/staff/catalog:catalog",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_embed(name = "house_foreign_lock", src = "house_foreign.lock", symbol = "house_foreign_lock", max_bytes = 65536)
+
+c_test(
+    name = "house_foreign_lock_test",
+    srcs = ["tests/house_foreign_lock_test.c"],
+    deps = [":foreign", ":house_foreign_lock", "//lib/rt/evcat:evcat"],
+)

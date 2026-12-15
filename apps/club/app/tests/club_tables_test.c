@@ -3,6 +3,7 @@
 #include <string.h>
 
 #include "apps/club/app/club_app.h"
+#include "apps/club/app/club_house.h"
 #include "apps/club/app/club_trade.h"
 #include "apps/club/app/tests/club_kit.h"
 #include "ctest/ctest.h"
@@ -65,7 +66,7 @@ static void t_the_table_list_is_every_declare_rows_table(ctest_t *test) {
 static const declare_table *const listed_tables[CLUB_TABLES] = {
     &calendar_table, &people_table, &reservations_tool_table, &staff_tool_table, &feedback_table, &money_table,
     &pos_table,      &bank_table,   &invoices_table,          &books_table,      &sync_table,     &front_table,
-    &mix_table};
+    &mix_table,      &knowhow_table};
 
 static void t_the_list_names_each_systems_tables_in_system_order(ctest_t *test) {
     for (uint16_t index = 0; index < CLUB_TABLES; index++) CHECK(test, club_tables[index] == listed_tables[index]);
@@ -73,8 +74,9 @@ static void t_the_list_names_each_systems_tables_in_system_order(ctest_t *test) 
 
 static const uint16_t rows_system[CLUB_TABLES] = {CLUB_VENUE, CLUB_VENUE, CLUB_VENUE, CLUB_VENUE, CLUB_VENUE, CLUB_MONEY,
                                                   CLUB_MONEY, CLUB_MONEY, CLUB_MONEY, CLUB_MONEY, CLUB_OUTSIDE, CLUB_FRONT,
-                                                  CLUB_TRADE};
-static const uint16_t rows_slot[CLUB_TABLES] = {1, 2, 3, 4, 5, 1, 2, 3, 4, 5, OUTSIDE_SYNC_SLOT, 1, TRADE_MIX_SLOT};
+                                                  CLUB_TRADE, CLUB_HOUSE};
+static const uint16_t rows_slot[CLUB_TABLES] = {1, 2, 3, 4, 5, 1, 2, 3, 4, 5, OUTSIDE_SYNC_SLOT, 1, TRADE_MIX_SLOT,
+                                                HOUSE_KNOWHOW_SLOT};
 
 enum { FRONT_ROWS_INDEX = 11 };
 
@@ -91,6 +93,7 @@ static void t_the_declare_rows_name_their_systems_by_number(ctest_t *test) {
     CHECK_EQ_U64(test, OUTSIDE_SYSTEM_NUMBER, CLUB_OUTSIDE + 1u);
     CHECK_EQ_U64(test, VENUE_SYSTEM_NUMBER, CLUB_VENUE + 1u);
     CHECK_EQ_U64(test, TRADE_SYSTEM_NUMBER, CLUB_TRADE + 1u);
+    CHECK_EQ_U64(test, HOUSE_SYSTEM_NUMBER, CLUB_HOUSE + 1u);
 }
 
 static const ev_instance *instance_of(const ev_system *system, const ev_module *module) {

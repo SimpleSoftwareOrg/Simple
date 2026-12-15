@@ -1,0 +1,31 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "knowhow_status",
+    srcs = glob(["src/*.c"]),
+    headers = ["knowhow_status.h"] + glob(["src/*.h"]),
+    deps = [
+        "//lib/mod/call/catalog:catalog",
+        "//lib/rt/evcontract:evcontract",
+        "//lib/view/rows:rows",
+        "//systems/house/knowhow/catalog:catalog",
+        "//systems/house/knowhow/knowhow_tally:knowhow_tally",
+    ],
+    exported_deps = ["//lib/rt/evdecl:evdecl"],
+    visibility = ["PUBLIC"],
+)
+
+c_test(
+    name = "knowhow_status_test",
+    srcs = ["tests/knowhow_status_test.c"],
+    deps = [
+        ":knowhow_status",
+        "//lib/base/core:core",
+        "//lib/mod/call/catalog:catalog",
+        "//lib/rt/evtest:evtest",
+        "//lib/view/rows:rows",
+        "//systems/house/foreign:foreign",
+        "//systems/house/knowhow/catalog:catalog",
+        "//systems/house/knowhow/knowhow_tally:knowhow_tally",
+    ],
+)

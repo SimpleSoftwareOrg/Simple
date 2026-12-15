@@ -31,6 +31,10 @@ system 5 trade
 catalog trade 0 rt 2
 catalog trade 1 trade.mix 7
 catalog trade 15 trade.foreign 21
+system 6 house
+catalog house 0 rt 2
+catalog house 1 house.knowhow 17
+catalog house 15 house.foreign 17
 route front front.mcp 9 call.request_1 venue venue.foreign 0 call.request_1
 route front front.mcp 28 endpoints.verdict venue venue.foreign 1 endpoints.verdict
 route front front.mcp 29 caller.ask venue venue.people 15 caller.ask
@@ -184,6 +188,25 @@ route money money.invoices 2 invoices.corrected trade trade.foreign 20 invoices.
 route trade trade.mix 3 call.reply front front.mcp 26 call.reply
 route trade trade.mix 4 declare.row front front.mcp 27 declare.row
 route outside outside.foreign 73 mix.put_receipt_lines trade trade.mix 0 mix.put_receipt_lines
+route front front.mcp 14 call.request_6 house house.foreign 0 call.request_6
+route front front.mcp 28 endpoints.verdict house house.foreign 1 endpoints.verdict
+route front front.notify 1 notify.opened house house.foreign 2 notify.opened
+route front front.notify 2 notify.rejected house house.foreign 3 notify.rejected
+route venue venue.people 3 people.added house house.foreign 4 people.added
+route venue venue.people 4 people.named house house.foreign 5 people.named
+route venue venue.people 5 people.email_set house house.foreign 6 people.email_set
+route venue venue.people 6 people.removed house house.foreign 7 people.removed
+route venue venue.people 20 people.owners_seeded house house.foreign 8 people.owners_seeded
+route venue venue.calendar 10 calendar.event_set house house.foreign 9 calendar.event_set
+route venue venue.calendar 11 calendar.event_named house house.foreign 10 calendar.event_named
+route venue venue.calendar 12 calendar.event_slugged house house.foreign 11 calendar.event_slugged
+route venue venue.calendar 14 calendar.event_removed house house.foreign 12 calendar.event_removed
+route venue venue.calendar 17 calendar.series_set house house.foreign 13 calendar.series_set
+route venue venue.calendar 16 calendar.event_series_set house house.foreign 14 calendar.event_series_set
+route venue venue.calendar 18 calendar.series_removed house house.foreign 15 calendar.series_removed
+route venue venue.staff 17 staff.contracts_role_set house house.foreign 16 staff.contracts_role_set
+route house house.knowhow 10 call.reply front front.mcp 26 call.reply
+route house house.knowhow 11 declare.row front front.mcp 27 declare.row
 declare venue 1 1 tool 0 list_upcoming_events
 declare venue 1 1 tool 1 find_events
 declare venue 1 1 tool 2 list_series
@@ -299,6 +322,7 @@ declare front 4 1 family 12 books
 declare front 4 1 family 13 monthend
 declare front 4 1 family 14 labour
 declare front 4 1 family 15 sales
+declare front 4 1 family 16 knowhow
 declare front 4 1 action 0 calendar upcoming
 declare front 4 1 action 1 calendar find
 declare front 4 1 action 2 calendar series
@@ -403,6 +427,7 @@ declare front 4 1 action 100 sales receipts
 declare front 4 1 action 101 sales products
 declare front 4 1 action 102 sales categories
 declare front 4 1 action 103 sales hours
+declare front 4 1 action 104 knowhow status
 declare front 4 1 server 0 simple-club
 declare front 4 1 endpoint 0 /mcp
 declare trade 5 1 tool 0 get_sales_status
@@ -410,3 +435,4 @@ declare trade 5 1 tool 1 list_sales_receipts
 declare trade 5 1 tool 2 list_sales_products
 declare trade 5 1 tool 3 list_sales_categories
 declare trade 5 1 tool 4 list_sales_hours
+declare house 6 1 tool 0 get_knowhow_status

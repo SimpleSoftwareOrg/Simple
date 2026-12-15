@@ -3,6 +3,7 @@
 #include <string.h>
 
 #include "apps/club/app/club_app.h"
+#include "apps/club/app/club_house.h"
 #include "apps/club/app/club_trade.h"
 #include "apps/club/app/tests/club_kit.h"
 #include "apps/demo/app/demo_app.h"
@@ -21,7 +22,7 @@
 #include "systems/outside/system/outside_system.h"
 #include "systems/venue/system/venue_system.h"
 
-enum { MARK_F = 18440536, MARK_S = 22643072, MARK_D = 67633152, MARK_P = 90276224 };
+enum { MARK_F = 18973056, MARK_S = 23175592, MARK_D = 68157440, MARK_P = 91333032 };
 
 static uint64_t slack(void) {
     return 2u * (uint64_t)club_host.block_bytes;
@@ -113,8 +114,9 @@ static void t_no_blob_notice_of_any_system_is_bound(ctest_t *test) {
         CHECK_EQ_U64(test, inputs_of(system, &io_blob_stored_entry, true), 0);
         notices = (uint16_t)(notices + inputs_of(system, &io_blob_stored_entry, false));
     }
-    CHECK_EQ_U64(test, notices, 4);
+    CHECK_EQ_U64(test, notices, 5);
     CHECK_EQ_U64(test, inputs_of(CLUB_OUTSIDE, &io_blob_stored_entry, false), 3);
+    CHECK_EQ_U64(test, inputs_of(CLUB_HOUSE, &io_blob_stored_entry, false), 1);
 }
 
 static bool answered_through_https(uint16_t system, uint16_t reply) {
@@ -123,6 +125,32 @@ static bool answered_through_https(uint16_t system, uint16_t reply) {
         if (binding->system == system && binding->reply == reply && binding->driver == ROOT_DRIVER_HTTPS) return true;
     }
     return false;
+}
+
+static uint16_t store_bindings_of(uint16_t system) {
+    uint16_t found = 0;
+    for (uint16_t index = 0; index < CLUB_BINDINGS; index++) {
+        if (club_bindings[index].system != system || club_bindings[index].driver != ROOT_DRIVER_BLOBS) continue;
+        if (club_bindings[index].reply == KNOWHOW_IO_BLOB_STORED) found++;
+    }
+    return found;
+}
+
+static void t_houses_blob_writes_are_bound_to_the_store(ctest_t *test) {
+    root_binding binding = {.system = CLUB_HOUSE, .kind = KNOWHOW_IO_BLOB_PART, .reply = KNOWHOW_IO_BLOB_STORED,
+                            .driver = ROOT_DRIVER_BLOBS};
+    CHECK_EQ_U64(test, store_bindings_of(CLUB_HOUSE), 2);
+    CHECK(test, club_bound(CLUB_HOUSE, KNOWHOW_IO_BLOB_PART));
+    CHECK(test, club_bound(CLUB_HOUSE, KNOWHOW_IO_BLOB_CLOSE));
+    CHECK(test, club_binding_fits(&binding));
+    binding.reply = KNOWHOW_CLOCK_WAKE;
+    CHECK(test, !club_binding_fits(&binding));
+    binding.reply = KNOWHOW_IO_BLOB_STORED;
+    binding.kind = KNOWHOW_CLOCK_WAKE;
+    CHECK(test, !club_binding_fits(&binding));
+    binding.kind = KNOWHOW_IO_BLOB_CLOSE;
+    binding.system = CLUB_TRADE;
+    CHECK(test, !club_binding_fits(&binding));
 }
 
 static void t_every_outcall_answer_comes_from_an_https_binding(ctest_t *test) {
@@ -164,12 +192,13 @@ static void t_every_tick_input_has_a_clock_binding(ctest_t *test) {
     for (uint16_t system = 0; system < club_application.system_count; system++) {
         CHECK_EQ_U64(test, inputs_of(system, &clock_tick_entry, false), 0);
     }
-    CHECK_EQ_U64(test, clocks, 16);
+    CHECK_EQ_U64(test, clocks, 17);
     CHECK_EQ_U64(test, inputs_of(CLUB_VENUE, &clock_tick_entry, true), 5);
     CHECK_EQ_U64(test, inputs_of(CLUB_MONEY, &clock_tick_entry, true), 5);
     CHECK_EQ_U64(test, inputs_of(CLUB_OUTSIDE, &clock_tick_entry, true), 4);
     CHECK_EQ_U64(test, inputs_of(CLUB_FRONT, &clock_tick_entry, true), 1);
     CHECK_EQ_U64(test, inputs_of(CLUB_TRADE, &clock_tick_entry, true), 1);
+    CHECK_EQ_U64(test, inputs_of(CLUB_HOUSE, &clock_tick_entry, true), 1);
 }
 
 static uint16_t clock_bindings_of(const ev_application *application, const root_binding *bindings, uint16_t count,
@@ -215,10 +244,10 @@ static void t_the_marks_are_computed_from_the_declared_budgets(ctest_t *test) {
 }
 
 static void t_the_marks_differ_from_the_predictions_as_the_readme_lists(ctest_t *test) {
-    CHECK_EQ_U64(test, 24199472u - MARK_F, 5758936);
-    CHECK_EQ_U64(test, 32596312u - MARK_S, 9953240);
-    CHECK_EQ_U64(test, MARK_D - 62914560u, 4718592);
-    CHECK_EQ_U64(test, 95510872u - MARK_P, 5234648);
+    CHECK_EQ_U64(test, 24199472u - MARK_F, 5226416);
+    CHECK_EQ_U64(test, 32596312u - MARK_S, 9420720);
+    CHECK_EQ_U64(test, MARK_D - 62914560u, 5242880);
+    CHECK_EQ_U64(test, 95510872u - MARK_P, 4177840);
 }
 
 static void t_the_group_is_the_largest_step_budget(ctest_t *test) {
@@ -276,7 +305,7 @@ static void t_the_template_memory_fits_a_replay(ctest_t *test) {
     config.window_bytes = club_host.window_bytes;
     CHECK(test, evreplay_memory_bytes(&config) > 0);
     CHECK(test, evreplay_memory_bytes(&config) <= club_host.memory.size);
-    CHECK_EQ_U64(test, club_host.memory.size, 8831056);
+    CHECK_EQ_U64(test, club_host.memory.size, 8904784);
 }
 
 static void t_only_fronts_close_may_wait(ctest_t *test) {
@@ -295,6 +324,7 @@ CTEST_SUITE("club_host",
              t_fronts_blob_notice_is_an_input_and_needs_no_binding},
             {"the_https_binding_names_fronts_answer", t_the_https_binding_names_fronts_answer},
             {"no_blob_notice_of_any_system_is_bound", t_no_blob_notice_of_any_system_is_bound},
+            {"houses_blob_writes_are_bound_to_the_store", t_houses_blob_writes_are_bound_to_the_store},
             {"every_outcall_answer_comes_from_an_https_binding", t_every_outcall_answer_comes_from_an_https_binding},
             {"every_tick_input_has_a_clock_binding", t_every_tick_input_has_a_clock_binding},
             {"every_system_inbox_holds_its_clock_ticks", t_every_system_inbox_holds_its_clock_ticks},

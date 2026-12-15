@@ -14,10 +14,10 @@
 enum {
     COMPARED_IN_CLUB = 19,
     DERIVED_IN_CLUB = 11,
-    STARTING_IN_CLUB = 69,
+    STARTING_IN_CLUB = 72,
     NOT_COMPARED_IN_CLUB = 0,
-    NEW_ONLY_IN_CLUB = 3,
-    SELECTORS_IN_CLUB = 102,
+    NEW_ONLY_IN_CLUB = 4,
+    SELECTORS_IN_CLUB = 106,
     VENUE_SELECTORS = 25,
     FRONT_SELECTORS = 13,
     MONEY_SELECTORS = 32,
@@ -297,7 +297,7 @@ static void t_an_unbuilt_plan_walks_nothing(ctest_t *test) {
     CHECK(test, !dump_new_walk(NULL, &demo_application, count_selector, &counts));
 }
 
-static const char *const system_names[CLUB_SYSTEMS] = {"venue", "money", "outside", "front", "trade"};
+static const char *const system_names[CLUB_SYSTEMS] = {"venue", "money", "outside", "front", "trade", "house"};
 
 static bool checked_in_its_system(const dump_new_row *row) {
     char prefix[DUMP_NEW_QUALIFIED_BYTES];
@@ -330,6 +330,7 @@ static void t_a_new_only_row_names_its_system_and_its_test_target(ctest_t *test)
     CHECK(test, dump_new_walk(dumpkit_replay(), &club_application, new_only_in_its_system, &misplaced));
     CHECK_EQ_U64(test, misplaced, 0);
     CHECK(test, strcmp(dump_new_row_of("mix.book")->system, "trade") == 0);
+    CHECK(test, strcmp(dump_new_row_of("knowhow.tally")->system, "house") == 0);
 }
 
 CTEST_SUITE("dump_new_classes", {"every_selector_is_classified", t_every_selector_is_classified},

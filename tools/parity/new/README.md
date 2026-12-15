@@ -97,7 +97,7 @@ or no client slot was free), `E_FULL` (a request, a reply, the transcript or the
   (ruling CU5): it ends when the host is calm, before the clock reaches a wake the step left, so a call costs no
   simulated second and a `crash` step after a call lands after the call's change is durable and before its push
   leaves (CU2). A call still unanswered when the host is calm (a parked call waiting for a tick) settles on with
-  `hostsim_settle_until` 600 s on, until its answer. The caller gives a blob store of `PARITY_NEW_BLOB_STORE_BYTES` with `parity_new_outside_blobs`; the blob place is then the push mark and `PARITY_NEW_FILE_ROOM` (`hostsim` `blobs`), since the 8 MiB default is below the push mark the blobs driver keeps free. When the caller gave a store and the push mark plus `PARITY_NEW_FILE_ROOM` does not fit it, the start fails with `PARITY_NEW_E_FULL` instead of falling back to the 8 MiB default (F512: Front's 4 MiB step and Trade's raised the club's mark to 90,276,224 bytes, past the old 100,728,832-byte store; it is 117,506,048 now).
+  `hostsim_settle_until` 600 s on, until its answer. The caller gives a blob store of `PARITY_NEW_BLOB_STORE_BYTES` with `parity_new_outside_blobs`; the blob place is then the push mark and `PARITY_NEW_FILE_ROOM` (`hostsim` `blobs`), since the 8 MiB default is below the push mark the blobs driver keeps free. When the caller gave a store and the push mark plus `PARITY_NEW_FILE_ROOM` does not fit it, the start fails with `PARITY_NEW_E_FULL` instead of falling back to the 8 MiB default (F512: Front's 4 MiB step and Trade's raised the club's mark to 90,276,224 bytes, past the old 100,728,832-byte store; it is 117,506,048 now. F532: House's step raised the mark to 91,333,032; with the file room that is 108,110,248, still inside the store, so it stays).
 - **End.** A case that ran to its end stops the host (`hostsim_stop`, the root's exit path), so the file is closed as a
   process that ended would leave it. Under the asked clock the host first settles once more with `hostsim_settle_until` 600 s on (ruling CU6):
   a host that keeps running does the work already due before its state is read, bounded like a start's settle; a steady
@@ -171,8 +171,8 @@ holds; a disk that would pass it is refused at the kit's `simfs_init`. `the_disk
   the trigger's, and none a second later: the paced refusals stay refusals), `an_unread_body_stops_the_case`,
   `an_answer_for_another_service_is_kept`.
 - `new_golden_test`: `the_first_tools_list_after_complete_equals_the_golden` (the first `tools/list` of a case, with
-  no `ticks` step: the seven present families in the golden order, each equal to its golden entry as `jdom` writes
-  it, with and without a caller, the two answers byte for byte the same; ruling BN2 removed the `ticks 2` the
+  no `ticks` step: the 17 present families in order, the 15 legacy ones each equal to its golden entry as `jdom` writes
+  it, then Trade's `sales` (F512) and House's `knowhow` (F532), with and without a caller, the two answers byte for byte the same; ruling BN2 removed the `ticks 2` the
   T616b batch had added),
   `initialize_equals_golden` (byte for byte).
 - `new_program_test`: `takes_a_real_directory` (`hostsim` on the real-file port, R5: two runs on one directory, the file

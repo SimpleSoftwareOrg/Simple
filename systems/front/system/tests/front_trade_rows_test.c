@@ -7,7 +7,7 @@
 #include "systems/front/system/front_table.h"
 #include "systems/front/system/tests/golden_rows.h"
 
-enum { TRADE_FAMILY_INDEX = 15, TRADE_ACTION_INDEX = 99, TRADE_ACTIONS = 5, TRADE_BIND_INDEX = 4, TRADE_SERVE_INSTANCE = 1 };
+enum { TRADE_FAMILY_INDEX = 15, TRADE_ACTION_INDEX = 99, TRADE_ACTIONS = 5, HOUSE_ACTION_ROWS = 1, TRADE_BIND_INDEX = 4, TRADE_SERVE_INSTANCE = 1 };
 
 static void t_the_sales_family_row_is_pinned(ctest_t *test) {
     const declare_family *family = &front_table.families[TRADE_FAMILY_INDEX];
@@ -28,7 +28,7 @@ static const declare_action sales_actions[TRADE_ACTIONS] = {
 
 static void t_the_sales_action_rows_are_pinned(ctest_t *test) {
     CHECK_EQ_U64(test, TRADE_ACTION_INDEX, FRONT_LEGACY_ACTIONS);
-    CHECK_EQ_U64(test, FRONT_ACTIONS, FRONT_LEGACY_ACTIONS + TRADE_ACTIONS);
+    CHECK_EQ_U64(test, FRONT_ACTIONS, FRONT_LEGACY_ACTIONS + TRADE_ACTIONS + HOUSE_ACTION_ROWS);
     for (uint32_t index = 0; index < TRADE_ACTIONS; index++) {
         const declare_action *action = &front_table.actions[TRADE_ACTION_INDEX + index];
         CHECK_EQ_STR(test, action->family, sales_actions[index].family);

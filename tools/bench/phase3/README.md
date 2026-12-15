@@ -22,7 +22,7 @@ its rounds.
 
 ## Tests
 
-- C: `phase3_plan_test` (the pinned bounds and marks, sixteen tick bindings, a name for every kind),
+- C: `phase3_plan_test` (the pinned bounds and marks, seventeen tick bindings, a name for every kind),
   `phase3_replay_test` (on `tests/data/small.raw`, written by the new runner from `tests/data/small.case`, and
   `small-prev.raw`, below), `phase3_new_program_test`. `small.raw` replays only on the
   application that wrote it (ruling BF2): after any change of `apps/club/app` or a system's subsystems it is written
@@ -50,6 +50,21 @@ its rounds.
   system receives 8 more `endpoints.verdict` copies, Front takes one more `clock.tick` and 3 more `clock.wake`, and
   Outside's outcall records differ only in seq references. The F512/F513 file (423,560 bytes, 1,691 records) is
   `small-prev.raw` now.
+  With the House system (F532) main's F514 file no longer verified, `EVREPLAY_DIFFERENT` at Front's step 243 (the tick of
+  second 41), offset 319,656, byte 4 (the record's size): there the file holds the first action row (`calendar
+  upcoming`, 208 bytes) and today's step emits the `knowhow` family row. Front declares its rows families
+  first, and House appends the family `knowhow` (index 16, after `sales`) and the action `knowhow status` (104, after the
+  sales views at 99 to 103). No index on main moves: each of main's 124 Front `declare.row` records is byte-identical
+  in the new file. It was written again: 463,440 bytes, 2,004 records (2,003 folded), and the 260,000-byte prefix holds
+  647. Main's own rewrite equals main's file byte for byte. Against it, the only differences are these:
+  - House's own records (`rt.started`, its `declare.row`, two `clock.tick` and two `clock.wake`) and the copies routed
+    to it (2 `people.added`, 1 `people.named`, 1 `notify.opened` and all 229 `endpoints.verdict`);
+  - Front's 2 added rows (`declare.row` from 124 to 126) and House's row it receives. 13 of Front's rows fall in
+    another declare tick, the same bytes, with no extra tick;
+  - `endpoints.verdict` from 226 to 229, so every system receives 3 more copies;
+  - seq references only (Outside's 11 records, the verdicts, and 5 signin and outcall records that only changed place).
+  Venue's, Money's and Trade's events are byte-identical, the sales views included. The F514 file (433,488 bytes, 1,747
+  records) is `small-prev.raw` now, and the F512/F513 file is dropped.
 
 ## Layout
 
