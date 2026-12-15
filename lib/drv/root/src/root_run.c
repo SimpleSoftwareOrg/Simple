@@ -43,7 +43,7 @@ static int32_t usage(root_job *job) {
     if (!core_buf_init(&line, job->memory->line, sizeof job->memory->line)) return ROOT_EXIT_USAGE;
     root_line_put(&line, "usage: ");
     root_line_put(&line, job->config->program);
-    root_line_put(&line, " serve --dir D --port P [--origin O]... [--credentials PATH]");
+    root_line_put(&line, " serve --dir D --port P [--origin O]... [--credentials PATH] [--media-port P --media-origin O]");
     root_line_say(&crew, &line, true);
     return ROOT_EXIT_USAGE;
 }

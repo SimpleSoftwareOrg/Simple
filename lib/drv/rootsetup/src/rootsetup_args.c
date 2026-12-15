@@ -41,6 +41,18 @@ static bool add_origin(root_args *args, core_str_t value) {
     return true;
 }
 
+static bool media_option(root_args *args, core_str_t option, core_str_t value) {
+    if (same(option, "--media-port") && args->media_port == 0) return port_of(value, &args->media_port);
+    if (!same(option, "--media-origin") || args->media_origin.ptr != NULL) return false;
+    args->media_origin = value;
+    return true;
+}
+
+static bool media_whole(const root_args *args) {
+    if (args->media_port == 0) return args->media_origin.ptr == NULL;
+    return args->media_origin.ptr != NULL && args->media_port != args->port;
+}
+
 static bool take_option(root_args *args, core_str_t option, core_str_t value) {
     if (!usable(value)) return false;
     if (same(option, "--dir") && args->dir == NULL) {
@@ -52,7 +64,8 @@ static bool take_option(root_args *args, core_str_t option, core_str_t value) {
         args->credentials = value;
         return true;
     }
-    return same(option, "--origin") && add_origin(args, value);
+    if (same(option, "--origin")) return add_origin(args, value);
+    return media_option(args, option, value);
 }
 
 static bool take_all(root_args *args, const root_words *words) {
@@ -63,7 +76,7 @@ static bool take_all(root_args *args, const root_words *words) {
         if (option.len == 0 || option.ptr[0] != '-') return false;
         if (!take_option(args, option, word_of(words->words[index + 1]))) return false;
     }
-    return args->dir != NULL && args->port != 0;
+    return args->dir != NULL && args->port != 0 && media_whole(args);
 }
 
 bool root_args_parse(const root_words *words, root_args *args) {

@@ -12,7 +12,7 @@ enum { BODY_BYTES = 1024, DECLARING_TICKS = 30, TICK_MS = 1000 };
 
 hostsim clubd_kit_sim;
 
-const char kit_usage[] = "usage: clubd serve --dir D --port P [--origin O]... [--credentials PATH]";
+const char kit_usage[] = "usage: clubd serve --dir D --port P [--origin O]... [--credentials PATH] [--media-port P --media-origin O]";
 
 static char tool_body[BODY_BYTES];
 

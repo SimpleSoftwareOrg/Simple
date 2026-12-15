@@ -7,7 +7,7 @@
 `signin.keys` and `endpoints.table`.
 
 ```
-demo serve --dir D --port P [--origin O]... [--credentials PATH]
+demo serve --dir D --port P [--origin O]... [--credentials PATH] [--media-port P --media-origin O]
 ```
 
 ## The exit tests (section 9), on `lib/sim/hostsim`

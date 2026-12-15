@@ -9,7 +9,7 @@ static const char FILE_NAME[] = "events.raw";
 static const char LOCK_SUFFIX[] = "/events.raw.lock";
 static const char BLOBS_SUFFIX[] = "/blobs";
 
-static bool path_with(char *into, const char *dir, const char *suffix) {
+bool root_path_with(char *into, const char *dir, const char *suffix) {
     size_t dir_len = strlen(dir);
     size_t suffix_len = strlen(suffix);
     if (dir_len > ROOT_WORD_MAX || dir_len + suffix_len >= ROOT_PATH_BYTES) return false;
@@ -33,7 +33,7 @@ static int32_t take_lock(const root_crew *crew) {
     root_memory *memory = crew->memory;
     core_str_t key;
     ports_lock_err_t taken;
-    if (!path_with(memory->lock_key, memory->args.dir, LOCK_SUFFIX)) {
+    if (!root_path_with(memory->lock_key, memory->args.dir, LOCK_SUFFIX)) {
         return root_fail(crew, "the data directory name is too long");
     }
     key = core_str_from_cstr(memory->lock_key);
@@ -47,7 +47,7 @@ static int32_t take_lock(const root_crew *crew) {
 static int32_t open_blobs(const root_crew *crew) {
     const root_world *world = crew->world;
     root_memory *memory = crew->memory;
-    if (!path_with(memory->path, memory->args.dir, BLOBS_SUFFIX) ||
+    if (!root_path_with(memory->path, memory->args.dir, BLOBS_SUFFIX) ||
         !world->open(world->context, ROOT_PLACE_BLOBS, memory->path, &memory->blob_files)) {
         return root_fail_on(crew, "cannot open the blob directory: ", core_str_from_cstr(memory->path));
     }

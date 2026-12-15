@@ -10,7 +10,7 @@ configuration), `status` (the `status` command and the dispatch `clubd_dispatch`
 (the test kit).
 
 ```
-clubd serve --dir D --port P [--origin O]... [--credentials PATH]
+clubd serve --dir D --port P [--origin O]... [--credentials PATH] [--media-port P --media-origin O]
 clubd status --dir D
 ```
 

@@ -3,7 +3,8 @@
 `lib/drv/mediaserve` (task F541b) answers `/media` on a listener of its own: the page, its script and the downloads of
 media files and exports. Uploads are not in it yet: their addresses answer 404. It decides nothing about access. It checks
 the request and its Access token (`lib/drv/media`, with Front's code and settings), asks the subsystem named by
-`mserve_kinds`, and does what the answer says. Nothing links it yet.
+`mserve_kinds`, and does what the answer says. `lib/drv/root` links it; it listens once a
+program binds `ROOT_DRIVER_MEDIA` and is started with `--media-port`.
 
 | File | Concern |
 |---|---|
