@@ -1,6 +1,6 @@
 # tools/parity/cases/books: the books parity cases (T652f)
 
-The books cases of the parity proof of `plan/wave5/port.md` section 6, in the form of `tools/parity/cases/bank` (T652d): every test of the old `booktool`
+The books cases of the parity proof of `plan/wave5/port.md` section 6, in the form of the bank kit (T652d, deleted on 2026-12-15): every test of the old `booktool`
 (10 actions: `accounts`, `set_account`, `submit_statement`, `submit_lines`, `lines`, `suggest`, `apply_suggestions`, `match`, `unmatch`, `void`; old tool names
 `list_bank_accounts` ... `void_bank_entry`) ported to cases or noted unreachable, the sweeps of the ten actions, and the state compared after every case. No case
 touches the network, a deployed server, its log or its credentials; callers are the fixture emails of `tools/parity/keys`. All names, hosts, IBANs and amounts

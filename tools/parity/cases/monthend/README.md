@@ -36,7 +36,7 @@ Ruling CL (T652f, the books kit) accepts this: the entry in `tools/parity/accept
 `export` after the first refused close, `status`, `export` and `reopen` after the second, and the probe after the case print the same text on both sides.
 `mecase_new_check.c` reads the accepted list for every group; no other group has an entry.
 
-Another known difference is the tick scheduling of the notifications kit (README of `tools/parity/cases/notifications`, the held case): a finding raised in the step of a
+Another known difference is the tick scheduling of the notifications kit (the held case; that kit was deleted on 2026-12-15): a finding raised in the step of a
 write is stamped two seconds later on the new side. `Fiscal 1 2026-11` (kind 4098) is raised by `set_device` once the fiscal target day has passed, so the cases that
 add a device run at 2026-12-01 10:00, before it.
 
