@@ -105,7 +105,10 @@ bytes (`MCPSERVE_KEPT_LEAST`) up to the answer room is named by its SHA-256 (`li
 for content), when the three open slots 36, 37 and 39 are bound (Front binds them; the demo and benches that do not
 keep send inline and note nothing). `mcpserve.kept` holds 16 rows, round robin: the first 8 bytes of the name as
 `stream`, the conn of its last blob send, the bytes, the name and a phase (`ONCE`, `STREAMING`, `STORED` or
-`FAILED`), plus a count of failures; a start clears it. Every such answer ends with one `mcpserve.answer_kept`
+`FAILED`), plus a count of failures. A start keeps the `STORED` rows (their conn set to 0) and clears every other
+row and the count: a stored answer is found again only by the SHA-256 of the answer's bytes, so a new build whose
+answer differs (a changed menu) goes inline and is stored anew, and a blob missing from the store after a restart
+takes the `SEND_FAILED` path of point 3. Every such answer ends with one `mcpserve.answer_kept`
 (`conn`, `bytes`, `how`, the name), and only that record, `io.blob_stored` and `http.closed` change the rows.
 
 1. No row for the name (first sighting): the answer goes inline and is noted `seen`, which takes a row as `ONCE`.
@@ -154,7 +157,7 @@ bytes it is about to send, and the blob driver serves only content that hashes t
 | `tests/mcpserve_refused_test.c` | refused steps leave every conversation open; routed refusals mark the call |
 | `tests/mcpserve_table_test.c` | closing, restarts, busy connections, tools of systems past the slots hidden (13, 16, 255), a family keeping only its served actions, no people list, broken tables |
 | `tests/mcpserve_parts_test.c` | the largest body in five parts, one byte more is a bare 500 |
-| `tests/mcpserve_keep_test.c` | the first sighting only noted, the second inline and streamed (parts, close, stream), one-off answers never streamed, a stored answer as one `http.send_blob` noted with its conn, a refused blob (`SEND_FAILED` close) answered inline and stored again, other closes or conns change nothing, a store of other bytes or another name never sent, a failed store inline and never streamed again, no stored record inline, a start forgets, small answers and unwired benches note nothing, a `DRIVER` or unknown record not kept, at most 16 rows |
+| `tests/mcpserve_keep_test.c` | the first sighting only noted, the second inline and streamed (parts, close, stream), one-off answers never streamed, a stored answer as one `http.send_blob` noted with its conn, a refused blob (`SEND_FAILED` close) answered inline and stored again, other closes or conns change nothing, a store of other bytes or another name never sent, a failed store inline and never streamed again, no stored record inline, a start forgets rows not yet stored and keeps a stored one, a menu changed across a start sent and stored anew, a blob missing after a start answered inline and stored again, small answers and unwired benches note nothing, a `DRIVER` or unknown record not kept, at most 16 rows |
 | `tests/mcpserve_stored_test.c` | stored records with extreme values (T1), saturating counters |
 | `tests/mcpserve_declaring_test.c` | ruling BN2: before complete a call and a list are not routed, parked, asked or stored; the same call is routed once complete |
 | `tests/mcpserve_pair_test.c` | `http.route` and `mcpserve.serve` in one subsystem: for every state the pair fuzz draws (3 Front tables, 5 endpoint tables, 5 paths, 5 verbs, known and unknown time, stored or not, 3 bodies: 4,500 records) exactly one of them answers, or the catalog refuses the record before either sees it (a verb out of range not stored); each state twice, through the kits and with both handlers called directly on one view |

@@ -17,12 +17,16 @@ static const char initialize_body[] =
 static char summary[BIG_SUMMARY];
 static char answer[BENCH_ANSWER_ROOM];
 
-static bool open_big(bool keeping) {
+static bool open_big_as(bool keeping, char fill) {
     endpoints_state *table = mcpserve_bench_table();
     menu_default(table);
-    memset(summary, 's', sizeof summary);
+    memset(summary, fill, sizeof summary);
     table->menu.families[1].summary = menu_put(table, summary, sizeof summary);
     return keeping ? bench_open_keeping(table) : bench_open_with(table);
+}
+
+static bool open_big(bool keeping) {
+    return open_big_as(keeping, 's');
 }
 
 static uint32_t ask(uint64_t conn, const char *body) {
@@ -228,18 +232,91 @@ static void t_without_a_stored_record_every_answer_stays_inline(ctest_t *test) {
     }
 }
 
-static void t_a_start_forgets_the_kept_answers(ctest_t *test) {
+static bool started_again(void) {
     ev_started started = {2};
+    return mcpserve_bench_fold(EV_KIND_STARTED, &started, sizeof started) == EVTEST_OK;
+}
+
+static void t_a_start_forgets_answers_not_yet_stored(ctest_t *test) {
     uint8_t hash[SHA256_BYTES];
     uint32_t bytes = 0;
     CHECK(test, open_big(true));
-    bytes = list_and_store(test, hash);
-    CHECK_EQ_U64(test, mcpserve_bench_fold(EV_KIND_STARTED, &started, sizeof started), EVTEST_OK);
+    bytes = list_twice(test, hash);
+    CHECK(test, started_again());
     CHECK_EQ_U64(test, kept()->rows[0].phase, MCPSERVE_KEPT_FREE);
     CHECK_EQ_U64(test, ask(113, list_body), bytes);
     CHECK_EQ_U64(test, mcpserve_bench_count(BENCH_BLOB_PART), 0);
     CHECK_EQ_U64(test, mcpserve_bench_count(BENCH_SEND_BLOB), 0);
     CHECK_EQ_U64(test, nth_note(0).how, MCPSERVE_KEPT_SEEN);
+}
+
+static void t_a_start_keeps_a_stored_answer(ctest_t *test) {
+    uint8_t hash[SHA256_BYTES];
+    uint32_t bytes = 0;
+    CHECK(test, open_big(true));
+    bytes = list_and_store(test, hash);
+    CHECK_EQ_U64(test, ask(113, list_body), 0);
+    CHECK(test, started_again());
+    CHECK_EQ_U64(test, kept()->rows[0].phase, MCPSERVE_KEPT_STORED);
+    CHECK_EQ_U64(test, kept()->rows[0].conn, 0);
+    CHECK_EQ_U64(test, ask(114, list_body), 0);
+    CHECK_EQ_U64(test, mcpserve_bench_count(BENCH_SEND), 0);
+    CHECK_EQ_U64(test, mcpserve_bench_count(BENCH_BLOB_PART), 0);
+    CHECK_EQ_U64(test, mcpserve_bench_count(BENCH_SEND_BLOB), 1);
+    CHECK_EQ_U64(test, nth_note(0).bytes, bytes);
+}
+
+static bool fold_note(const uint8_t *hash, uint32_t bytes, uint8_t how) {
+    mcpserve_answer_kept note;
+    memset(&note, 0, sizeof note);
+    note.conn = 111;
+    note.bytes = bytes;
+    note.how = how;
+    memcpy(note.hash, hash, sizeof note.hash);
+    return mcpserve_bench_fold(BENCH_ANSWER_KEPT, &note, sizeof note) == EVTEST_OK;
+}
+
+static bool restart_with_store_of(const uint8_t *hash, uint32_t bytes) {
+    if (!fold_note(hash, bytes, MCPSERVE_KEPT_SEEN) || !fold_note(hash, bytes, MCPSERVE_KEPT_STREAMED)) return false;
+    return stored_as(hash, bytes, IO_STORED_OK, IO_SOURCE_PARTS) && started_again();
+}
+
+static void t_a_changed_menu_after_a_start_is_sent_and_stored_anew(ctest_t *test) {
+    uint8_t old_hash[SHA256_BYTES];
+    uint8_t hash[SHA256_BYTES];
+    uint32_t old_bytes = 0;
+    uint32_t bytes = 0;
+    CHECK(test, open_big(true));
+    old_bytes = list_and_store(test, old_hash);
+    CHECK(test, open_big_as(true, 't'));
+    CHECK(test, restart_with_store_of(old_hash, old_bytes));
+    CHECK_EQ_U64(test, kept()->rows[0].phase, MCPSERVE_KEPT_STORED);
+    bytes = ask(113, list_body);
+    CHECK(test, bytes >= MCPSERVE_KEPT_LEAST && sha256_of(answer, bytes, hash));
+    CHECK(test, memcmp(hash, old_hash, sizeof hash) != 0);
+    CHECK_EQ_U64(test, mcpserve_bench_count(BENCH_SEND_BLOB), 0);
+    CHECK_EQ_U64(test, nth_note(0).how, MCPSERVE_KEPT_SEEN);
+    CHECK_EQ_U64(test, ask(114, list_body), bytes);
+    CHECK_EQ_U64(test, mcpserve_bench_count(BENCH_BLOB_PART), 1);
+    CHECK_EQ_U64(test, nth_note(0).how, MCPSERVE_KEPT_STREAMED);
+}
+
+static void t_a_blob_missing_after_a_start_is_answered_inline_and_stored_again(ctest_t *test) {
+    uint8_t hash[SHA256_BYTES];
+    uint32_t bytes = 0;
+    CHECK(test, open_big(true));
+    bytes = list_and_store(test, hash);
+    CHECK(test, started_again());
+    CHECK_EQ_U64(test, ask(113, list_body), 0);
+    CHECK(test, closed_as(113, HTTP_CLOSED_SEND_FAILED));
+    CHECK_EQ_U64(test, kept()->rows[0].phase, MCPSERVE_KEPT_ONCE);
+    CHECK_EQ_U64(test, kept()->failed, 1);
+    CHECK_EQ_U64(test, ask(114, list_body), bytes);
+    CHECK_EQ_U64(test, mcpserve_bench_count(BENCH_SEND_BLOB), 0);
+    CHECK_EQ_U64(test, mcpserve_bench_count(BENCH_BLOB_PART), 1);
+    CHECK(test, stored_as(hash, bytes, IO_STORED_OK, IO_SOURCE_PARTS));
+    CHECK_EQ_U64(test, ask(115, list_body), 0);
+    CHECK_EQ_U64(test, mcpserve_bench_count(BENCH_SEND_BLOB), 1);
 }
 
 static void t_small_answers_and_unwired_benches_stream_nothing(ctest_t *test) {
@@ -294,7 +371,10 @@ CTEST_SUITE("mcpserve_keep",
             {"a_store_of_other_bytes_is_never_sent", t_a_store_of_other_bytes_is_never_sent},
             {"a_failed_store_answers_inline_and_streams_no_more", t_a_failed_store_answers_inline_and_streams_no_more},
             {"without_a_stored_record_every_answer_stays_inline", t_without_a_stored_record_every_answer_stays_inline},
-            {"a_start_forgets_the_kept_answers", t_a_start_forgets_the_kept_answers},
+            {"a_start_forgets_answers_not_yet_stored", t_a_start_forgets_answers_not_yet_stored},
+            {"a_start_keeps_a_stored_answer", t_a_start_keeps_a_stored_answer},
+            {"a_changed_menu_after_a_start_is_sent_and_stored_anew", t_a_changed_menu_after_a_start_is_sent_and_stored_anew},
+            {"a_blob_missing_after_a_start_is_stored_again", t_a_blob_missing_after_a_start_is_answered_inline_and_stored_again},
             {"small_answers_and_unwired_benches_stream_nothing", t_small_answers_and_unwired_benches_stream_nothing},
             {"a_stored_record_of_a_driver_or_unknown_answer_is_not_kept",
              t_a_stored_record_of_a_driver_or_unknown_answer_is_not_kept},
