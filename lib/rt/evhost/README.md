@@ -375,6 +375,23 @@ which it ends as "no answer", never repeats an effect whose outcome is unknown o
 subsystem's rule, and only where the outside operation is safe to repeat), and treats a late or duplicate answer as
 changing nothing.
 
+The rule holds for the request too, not only for its answer. The host delivers the last step group's outlets a second
+time with `again` true, but no driver acts on such a delivery: `lib/drv/https` answers `AGAIN` (outcome unknown) and
+sends nothing; the blob, clock, console and socket drivers drop it. A request of a kind only a newer build knows is
+not even delivered again after a rollback (`lib/rt/evlink/README.md`, "Outlets are redelivered only by the build that
+wrote them"). So a process that dies between a group's commit and its delivery has lost the group's requests, and
+**every module recovers its own unfinished requests at `rt.started`**. Read from the code on 2026-12-15, not tested
+module by module:
+
+| Requests | Recovery at a start |
+|---|---|
+| `outcall.request` through `outcall.queue` (`d1_sync`, `icash_sync`, `viva_sync`, `signin.fetch`) | the queue ends each call in flight as `UNKNOWN` and the owner asks again by its own rule; `d1_sync` checks the website before it writes again |
+| `clock.wake` of every module | the clock driver ticks every binding on the first turn |
+| `http.send`, `http.send_blob` | none needed: the connection is gone and the client asks again |
+| the blob of an answer `mcpserve` keeps | `root_kept_mend` rebuilds it from the parts in the file |
+| `io.line` | none: an operator line can be lost |
+| `io.blob_part`, `io.blob_close` of `knowhow_ask` | **none yet**: a version not confirmed in the run that wrote it stays "not stored" |
+
 ## What a driver may assume
 
 - An outlet it receives is stored and synced; its group will never be cut.
