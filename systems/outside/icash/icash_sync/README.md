@@ -50,9 +50,9 @@ The open listing queues the receipts that `outside.money` holds as open and that
 read but could not keep (bad data, a bad row, another id, an unknown status) also ends with status 0 and skipped 1, but
 with `flags` 0, and counts nothing. Records written before the mark existed have `flags` 0 too, so a replay of an older
 log counts no row. A receipt is settled as void only after three absent answers whose first and last are at least two
-hours apart (`ICASH_SYNC_GONE_ANSWERS`, `ICASH_SYNC_GONE_SPAN_S`).
+hours apart (`ICASH_ABSENT_ANSWERS`, `ICASH_ABSENT_SPAN_S`; the table and its rows are the helper `icash_absent`).
 
-| Record | Effect on the absent table (16 rows: receipt, count, first and last time; `absent_next`) |
+| Record | Effect on the absent table (`icash_absent`: 16 rows of receipt, count, first and last time; `next`) |
 |---|---|
 | `icash.queued` of `OPEN` | a row for each id that is now in the queue; a known id keeps its row; a full table takes a free row, then a row with count 0, then the next counted row round robin (so a new uncounted row is the first to go again) |
 | `icash.ended` `RECEIPT`, an absent answer | the row of `arg.item_id` counts one more and its last time is the head time; the first time is set by the first answer and again by an answer whose time is before the last time |
@@ -193,7 +193,7 @@ published event of the next hour comes within `ICASH_SYNC_EVENT_LEAD_S` (a data 
 | `src/icash_sync_fold_call.c`, `_fold_marks.c` | the folds |
 | `src/icash_sync_succeed.c`, `_fail.c` | the ended fold by outcome |
 | `src/icash_sync_count.c`, `_queue.c`, `_part.h` | counts, queue and fetched ring, book |
-| `src/icash_sync_absent.c` | the absent table and when a receipt is gone from iCash (the void itself is in `_done.c`) |
+| `src/icash_sync_absent.c` | which records move the absent table (`icash_absent`) and when a receipt is gone from iCash (the void itself is in `_done.c`) |
 | `src/icash_sync_need.c`, `_wake.c`, `_lift.c` | the need, the wakes after each step, the wake-only handlers |
 | `tests/icash_sync_bench*.c`, `.h` | the kit bench, records, Money and venue fixtures, the scene host |
 | `tests/icash_sync_*_test.c` | 18 test files, 224 tests (`icash_sync_gone_test.c`: the receipts gone from iCash) |

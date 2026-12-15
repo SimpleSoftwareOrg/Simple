@@ -47,7 +47,7 @@ static bool unkept_at(uint32_t receipt, int64_t at_s) {
 }
 
 static uint32_t count_of(uint32_t receipt) {
-    const icash_sync_absent *row = icash_sync_absent_of(state(), receipt);
+    const icash_absent_row *row = icash_absent_of(&state()->absent, receipt);
     return row == NULL ? UINT32_MAX : row->count;
 }
 
@@ -121,7 +121,7 @@ static void t_a_fetched_answer_drops_the_absent_row(ctest_t *test) {
     CHECK(test, ready(GONE));
     CHECK(test, absent_at(GONE, FIRST_S) && absent_at(GONE, FIRST_S + HOUR_S));
     CHECK(test, fetch(GONE, FIRST_S + 2 * HOUR_S, OUTCALL_OUTCOME_OK, &found) && sent_nothing());
-    CHECK(test, icash_sync_absent_of(state(), GONE) == NULL);
+    CHECK(test, icash_absent_of(&state()->absent, GONE) == NULL);
     CHECK(test, absent_at(GONE, FIRST_S + 3 * HOUR_S) && sent_nothing());
 }
 
@@ -133,7 +133,7 @@ static void t_a_failed_fetch_clears_the_absent_count(ctest_t *test) {
     CHECK_EQ_U64(test, count_of(GONE), 0);
     CHECK(test, absent_at(GONE, FIRST_S + 3 * HOUR_S) && sent_nothing());
     CHECK_EQ_U64(test, count_of(GONE), 1);
-    CHECK_EQ_I64(test, icash_sync_absent_of(state(), GONE)->first_utc, FIRST_S + 3 * HOUR_S);
+    CHECK_EQ_I64(test, icash_absent_of(&state()->absent, GONE)->first_utc, FIRST_S + 3 * HOUR_S);
 }
 
 static void t_an_absent_receipt_not_left_open_is_never_voided(ctest_t *test) {
@@ -143,7 +143,7 @@ static void t_an_absent_receipt_not_left_open_is_never_voided(ctest_t *test) {
     for (int64_t hour = 0; hour < 4; hour++) {
         CHECK(test, absent_at(OTHER, FIRST_S + hour * HOUR_S) && sent_nothing());
     }
-    CHECK(test, icash_sync_absent_of(state(), OTHER) == NULL);
+    CHECK(test, icash_absent_of(&state()->absent, OTHER) == NULL);
 }
 
 static void t_a_receipt_money_no_longer_holds_open_is_not_voided(ctest_t *test) {
@@ -188,7 +188,7 @@ static void t_a_listed_id_drops_its_absent_row(ctest_t *test) {
     CHECK(test, ready(GONE));
     CHECK(test, absent_at(GONE, FIRST_S) && absent_at(GONE, FIRST_S + HOUR_S));
     CHECK_EQ_I64(test, bench_fold(ICASH_LISTED, &listed, sizeof listed, false), EVTEST_OK);
-    CHECK(test, icash_sync_absent_of(state(), GONE) == NULL);
+    CHECK(test, icash_absent_of(&state()->absent, GONE) == NULL);
     CHECK(test, absent_at(GONE, FIRST_S + 2 * HOUR_S) && sent_nothing());
 }
 
@@ -220,7 +220,7 @@ static void t_a_voided_receipt_left_open_again_starts_a_new_count(ctest_t *test)
 
 static void t_money_accepting_the_void_is_confirmed_by_the_next_open_pass(ctest_t *test) {
     CHECK(test, voided_after_three_answers());
-    CHECK(test, icash_sync_absent_of(state(), GONE) == NULL);
+    CHECK(test, icash_absent_of(&state()->absent, GONE) == NULL);
     CHECK(test, !icash_sync_needs_fetch(state(), bench_money(), GONE, MONEY_RECEIPT_OPEN));
     CHECK(test, open_pass());
     CHECK_EQ_U64(test, icash_sync_queue_len(state()), 0);
@@ -238,21 +238,21 @@ static void t_money_refusing_the_void_fetches_the_receipt_again(ctest_t *test) {
 static void t_an_answer_without_the_no_such_mark_counts_nothing(ctest_t *test) {
     CHECK(test, ready(GONE));
     for (int64_t hour = 0; hour < 4; hour++) CHECK(test, unkept_at(GONE, FIRST_S + hour * HOUR_S) && sent_nothing());
-    CHECK(test, icash_sync_absent_of(state(), GONE) == NULL);
+    CHECK(test, icash_absent_of(&state()->absent, GONE) == NULL);
     CHECK(test, !icash_sync_needs_fetch(state(), bench_money(), GONE, MONEY_RECEIPT_OPEN));
 }
 
 static void t_an_answer_without_the_no_such_mark_drops_the_count(ctest_t *test) {
     CHECK(test, ready(GONE) && absent_at(GONE, FIRST_S) && absent_at(GONE, FIRST_S + HOUR_S));
     CHECK(test, unkept_at(GONE, FIRST_S + 2 * HOUR_S) && sent_nothing());
-    CHECK(test, icash_sync_absent_of(state(), GONE) == NULL);
+    CHECK(test, icash_absent_of(&state()->absent, GONE) == NULL);
 }
 
 static void t_a_clock_gone_back_restarts_the_span(ctest_t *test) {
     CHECK(test, ready(GONE));
     CHECK(test, absent_at(GONE, FIRST_S) && absent_at(GONE, FIRST_S + HOUR_S));
     CHECK(test, absent_at(GONE, FIRST_S - 3 * HOUR_S) && sent_nothing());
-    CHECK_EQ_I64(test, icash_sync_absent_of(state(), GONE)->first_utc, FIRST_S - 3 * HOUR_S);
+    CHECK_EQ_I64(test, icash_absent_of(&state()->absent, GONE)->first_utc, FIRST_S - 3 * HOUR_S);
     CHECK(test, absent_at(GONE, FIRST_S - HOUR_S - 1) && sent_nothing());
     CHECK(test, absent_at(GONE, FIRST_S - HOUR_S) && put_void(GONE));
 }
@@ -261,7 +261,7 @@ static void t_a_clock_back_then_forward_counts_the_span_from_the_step_back(ctest
     CHECK(test, ready(GONE));
     CHECK(test, absent_at(GONE, FIRST_S) && absent_at(GONE, FIRST_S + 3 * HOUR_S));
     CHECK(test, absent_at(GONE, FIRST_S + 2 * HOUR_S) && sent_nothing());
-    CHECK_EQ_I64(test, icash_sync_absent_of(state(), GONE)->first_utc, FIRST_S + 2 * HOUR_S);
+    CHECK_EQ_I64(test, icash_absent_of(&state()->absent, GONE)->first_utc, FIRST_S + 2 * HOUR_S);
     CHECK(test, absent_at(GONE, FIRST_S + 3 * HOUR_S) && sent_nothing());
     CHECK(test, absent_at(GONE, FIRST_S + 4 * HOUR_S) && put_void(GONE));
 }
@@ -280,8 +280,8 @@ static void t_a_new_row_takes_the_place_of_an_uncounted_row_first(ctest_t *test)
     const uint32_t extra = 900;
     CHECK(test, sixteen_rows(ICASH_LISTED_IDS - 1u));
     CHECK(test, bench_queued(ICASH_LISTING_OPEN, &extra, 1, 0));
-    CHECK(test, icash_sync_absent_of(state(), extra) != NULL);
-    CHECK(test, icash_sync_absent_of(state(), 815) == NULL);
+    CHECK(test, icash_absent_of(&state()->absent, extra) != NULL);
+    CHECK(test, icash_absent_of(&state()->absent, 815) == NULL);
     for (uint32_t receipt = 800; receipt < 815; receipt++) CHECK_EQ_U64(test, count_of(receipt), 1);
 }
 
@@ -290,10 +290,10 @@ static void t_a_full_table_of_counted_rows_reuses_the_oldest(ctest_t *test) {
     CHECK(test, sixteen_rows(ICASH_LISTED_IDS));
     CHECK(test, bench_queued(ICASH_LISTING_OPEN, &first, 1, 0));
     CHECK_EQ_U64(test, count_of(first), 0);
-    CHECK(test, icash_sync_absent_of(state(), 800) == NULL);
+    CHECK(test, icash_absent_of(&state()->absent, 800) == NULL);
     CHECK_EQ_U64(test, count_of(801), 1);
     CHECK(test, bench_queued(ICASH_LISTING_OPEN, &second, 1, 0));
-    CHECK(test, icash_sync_absent_of(state(), first) == NULL);
+    CHECK(test, icash_absent_of(&state()->absent, first) == NULL);
     CHECK_EQ_U64(test, count_of(second), 0);
     CHECK_EQ_U64(test, count_of(801), 1);
 }

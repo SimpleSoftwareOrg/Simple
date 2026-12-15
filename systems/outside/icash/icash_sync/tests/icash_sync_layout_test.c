@@ -21,7 +21,7 @@ static icash_sync_sync image;
 
 static void t_selector_sizes_and_offsets_are_pinned(ctest_t *test) {
     CHECK_EQ_U64(test, sizeof(icash_sync_sync), 4928);
-    CHECK_EQ_U64(test, sizeof(icash_sync_absent), 24);
+    CHECK_EQ_U64(test, sizeof(icash_absent_row), 24);
     CHECK_EQ_U64(test, sizeof(icash_sync_fetched), 8);
     CHECK_EQ_U64(test, sizeof(icash_sync_sent), 16);
     CHECK_EQ_U64(test, offsetof(icash_sync_sync, arg), 0);
@@ -36,7 +36,7 @@ static void t_selector_sizes_and_offsets_are_pinned(ctest_t *test) {
     CHECK_EQ_U64(test, offsetof(icash_sync_sync, fetched), 2480);
     CHECK_EQ_U64(test, offsetof(icash_sync_sync, wake_s), 4528);
     CHECK_EQ_U64(test, offsetof(icash_sync_sync, absent), 4536);
-    CHECK_EQ_U64(test, offsetof(icash_sync_sync, absent_next), 4920);
+    CHECK_EQ_U64(test, offsetof(icash_sync_sync, absent.next), 4920);
     CHECK_EQ_U64(test, offsetof(icash_sync_fetched, status), 4);
 }
 
@@ -52,9 +52,9 @@ static void t_constants_match_the_contract(ctest_t *test) {
     CHECK_EQ_U64(test, ICASH_SYNC_BUDGET_LIST_MS, 15000);
     CHECK_EQ_U64(test, ICASH_SYNC_BUDGET_MS, 10000);
     CHECK_EQ_U64(test, ICASH_SYNC_REASON_BYTES, POS_REASON_BYTES);
-    CHECK_EQ_U64(test, ICASH_SYNC_ABSENT_CAP, 16);
-    CHECK_EQ_U64(test, ICASH_SYNC_GONE_ANSWERS, 3);
-    CHECK_EQ_U64(test, ICASH_SYNC_GONE_SPAN_S, 7200);
+    CHECK_EQ_U64(test, ICASH_ABSENT_CAP, 16);
+    CHECK_EQ_U64(test, ICASH_ABSENT_ANSWERS, 3);
+    CHECK_EQ_U64(test, ICASH_ABSENT_SPAN_S, 7200);
 }
 
 static bool handles(uint16_t kind, uint16_t emits) {

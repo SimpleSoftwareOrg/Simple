@@ -120,9 +120,7 @@ static bool restart_holds(const icash_sync_sync *before, const icash_sync_sync *
     memset(&expected, 0, sizeof expected);
     memcpy(expected.book, before->book, sizeof expected.book);
     expected.book_next = before->book_next;
-    memcpy(expected.absent, before->absent, sizeof expected.absent);
-    expected.absent_next = before->absent_next;
-    expected.absent_reserved = before->absent_reserved;
+    expected.absent = before->absent;
     if (icash_sync_fuzz_known(before->operation)) {
         expected.arg = before->arg;
         expected.call = before->call;
@@ -220,8 +218,9 @@ static bool listed_holds(const icash_sync_sync *before, const icash_sync_sync *a
     memcpy(&listed, payload, sizeof listed);
     expected = *before;
     for (uint32_t index = 0; index < listed.count && index < ICASH_LISTED_IDS; index++) {
-        for (uint32_t row = 0; row < ICASH_SYNC_ABSENT_CAP && listed.ids[index] != 0; row++) {
-            if (expected.absent[row].receipt == listed.ids[index]) memset(&expected.absent[row], 0, sizeof expected.absent[row]);
+        for (uint32_t row = 0; row < ICASH_ABSENT_CAP && listed.ids[index] != 0; row++) {
+            icash_absent_row *line = &expected.absent.rows[row];
+            if (line->receipt == listed.ids[index]) memset(line, 0, sizeof *line);
         }
     }
     return same(after);

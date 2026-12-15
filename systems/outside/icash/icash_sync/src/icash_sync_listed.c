@@ -53,10 +53,10 @@ static bool left_open(const icash_listed *listed, uint32_t receipt) {
 
 static void queue_voided(const icash_sync_sync *sync, const outside_money_money *money, icash_queued *queued) {
     uint32_t room = room_of(sync);
-    for (uint32_t index = 0; index < ICASH_SYNC_ABSENT_CAP; index++) {
-        uint32_t receipt = sync->absent[index].receipt;
+    for (uint32_t index = 0; index < ICASH_ABSENT_CAP; index++) {
+        uint32_t receipt = sync->absent.rows[index].receipt;
         const money_sales_receipt *kept = outside_money_receipt(money, receipt);
-        if (kept == NULL || kept->status != MONEY_RECEIPT_VOID || icash_sync_absent_count(sync, receipt) < ICASH_SYNC_GONE_ANSWERS) continue;
+        if (kept == NULL || kept->status != MONEY_RECEIPT_VOID || icash_absent_count(&sync->absent, receipt) < ICASH_ABSENT_ANSWERS) continue;
         if (!icash_sync_is_queued(sync, receipt)) offer(queued, room, receipt);
     }
 }
