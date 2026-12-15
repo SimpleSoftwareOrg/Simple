@@ -33,7 +33,7 @@ the start step does. A want still queued at a restart goes after it (W2), and th
 | Record | Condition | Emits | Fold of `signin.pace` |
 |---|---|---|---|
 | `signin.issuer` | the host is accepted by `keyset_issuer_host` (after `https://`), nothing in flight | start, `START` 2 | issuer replaced when its part is inside the tail (0 bytes clears it) |
-| `clock.tick` | issuer known, nothing in flight, due with the ages this tick leaves | start, `MANUAL` 5 when asked, else `SCHEDULE` 1 | every age plus `1 + missed`, saturating |
+| `clock.tick` | issuer known, nothing in flight, due with the ages this tick leaves | start, `MANUAL` 5 when asked, else `SCHEDULE` 1 | every age plus `1 + missed`, saturating; the start age then at most the wall seconds since `start_s` (below) |
 | `signin.keys_wanted` | reason 3 or 4, issuer known, nothing in flight, may trigger | start with that reason | none |
 | `signin.fetch_now` | | nothing | `asked` 1 |
 | `outcall.go` | service 1, call in flight | `outcall.request` | `go_seq` = the go's `seq` (same condition) |
@@ -63,8 +63,17 @@ the first, at most 900; `wait` is 0 without failures, else `max(backoff, min(ret
   the counted age and the wall seconds since `start_s` or `ok_s`, less the one second a mark would not count (`ok`
   always, a start of reason 2, 3 or 4). An unknown time on either side leaves the counted age.
 
-No stamp is compared in a tick step, and a wall clock set back never shortens an age: a tick of unknown time
-counts like any other, and the first tick after a long stall carries the missed seconds and makes every wait due.
+In a tick step the start age is at most the wall seconds from `start_s` to the tick's time, in the fold and in the
+tick handler alike. Under the asked clock a tick's `missed` counts the seconds since that binding's last tick, which
+can be before a start that folded between ticks (a token's trigger); the bound keeps those seconds out. Before it,
+a start set by a token at second S and the tick an outcall wake brought at S + 1 left `start_age_s` at the seconds
+since the tick before S (30 s after a start in `hostsim_storm_test`, so forged keys fetched 30 s apart, and 1 s
+apart in `new_access_test`'s scripted case). An unknown time on either side, or a tick time before the stamp (a
+wall clock set back past it), leaves the counted age; a wall clock set back by less shortens the age to the wall
+seconds, which can delay a triggered or backed-off fetch by at most the set-back seconds. The ok age is not
+bounded: `signin.check` counts its `age_s` from the same ticks, and the two must cross their marks together (P767). A tick of unknown
+time counts like any other, and the first tick after a long stall carries the missed seconds and makes every wait
+due.
 
 ## The wake (P751, `plan/wave5/perf-ticks.md`)
 
@@ -156,7 +165,7 @@ three modules' needs (`posters` 3).
 | File | What it proves |
 |---|---|
 | `signin_fetch_flow_test.c` | `starts_a_fetch_after_every_start`, the request and the want, a document filling `signin.keys`, `no_time_in_any_payload` |
-| `signin_fetch_pace_test.c` | every case of `keysync_pace_test.c` on ages: `backoff_doubles_to_900`, `retry_after_capped_at_3600`, due after an hour, asked, the one-minute trigger, `keys_wanted_spaced_one_a_minute`, `a_trigger_counts_the_seconds_that_passed_without_ticks` (CT3), `fetch_now_starts_at_the_next_tick`, no issuer |
+| `signin_fetch_pace_test.c` | every case of `keysync_pace_test.c` on ages: `backoff_doubles_to_900`, `retry_after_capped_at_3600`, due after an hour, asked, the one-minute trigger, `keys_wanted_spaced_one_a_minute`, `a_trigger_counts_the_seconds_that_passed_without_ticks` (CT3), `a_tick_after_a_triggered_start_counts_only_the_seconds_since_it` (the wall bound; without it the start age is 90 for 1 and the next trigger starts a fetch 30 s after the last), `fetch_now_starts_at_the_next_tick`, no issuer |
 | `signin_fetch_react_test.c` | `keysync_react_test.c`'s state and input table, the order of the start's records, call numbers, the ended record, a success |
 | `signin_fetch_answer_test.c` | every response row of `keywire`'s `parse_test.c` with its outcome, the driver outcomes, `Retry-After`, a body over 65,536 bytes, `body_from_a_blob`, a blob not held |
 | `signin_fetch_keys_test.c` | `refuses_keys_not_whole_records`, only the records read, `a_failed_fetch_keeps_the_keys`, `a_withdrawn_key_is_dropped` |
