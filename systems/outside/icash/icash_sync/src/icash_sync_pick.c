@@ -136,15 +136,9 @@ static bool pick_backfill(const icash_sync_sync *sync, const icash_sync_world *w
                           icash_sync_plan *pick) {
     const icash_backfill *backfill = &sync->backfill;
     if (!icash_sync_backfill_due(sync, world->venue, clock->now_utc, clock->step_s)) return false;
-    if (backfill->queue_len > 0) {
-        pick->operation = ICASH_OP_LINES;
-        pick->arg.item_id = icash_sync_backfill_head(sync);
-        return true;
-    }
-    pick->operation = ICASH_OP_BACKFILL;
-    pick->arg.from_utc = backfill->from_utc;
-    pick->arg.mark_utc = backfill->until_utc - 1;
-    pick->arg.offset = backfill->offset;
+    pick->operation = backfill->queue_len > 0 ? ICASH_OP_LINES : ICASH_OP_BACKFILL;
+    if (backfill->queue_len > 0) pick->arg.item_id = icash_backfill_head(backfill);
+    else icash_backfill_page(backfill, &pick->arg.from_utc, &pick->arg.mark_utc, &pick->arg.offset);
     return true;
 }
 

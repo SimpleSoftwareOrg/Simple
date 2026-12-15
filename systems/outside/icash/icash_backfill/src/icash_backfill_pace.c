@@ -66,3 +66,8 @@ void icash_backfill_unreadable(icash_backfill *backfill, bool page) {
     icash_backfill_pop(backfill);
     backfill->dropped = plus_one(backfill->dropped);
 }
+
+void icash_backfill_refused(icash_backfill *backfill, bool counted, bool page) {
+    icash_backfill_failed(backfill);
+    if (counted) icash_backfill_unreadable(backfill, page);
+}

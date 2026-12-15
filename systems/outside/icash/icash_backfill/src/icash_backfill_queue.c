@@ -87,3 +87,9 @@ bool icash_backfill_open(icash_backfill *backfill, int32_t from_night, int32_t t
     restart(backfill, from_utc, until_utc);
     return true;
 }
+
+void icash_backfill_page(const icash_backfill *backfill, int64_t *from_utc, int64_t *mark_utc, uint32_t *offset) {
+    *from_utc = backfill->from_utc;
+    *mark_utc = backfill->until_utc - 1;
+    *offset = backfill->offset;
+}

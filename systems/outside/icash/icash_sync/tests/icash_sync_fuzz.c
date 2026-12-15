@@ -87,7 +87,7 @@ static void seed_backfill(fuzz_reader *reader) {
         sync_state.arg.mark_utc = backfill->until_utc > INT64_MIN ? backfill->until_utc - 1 : 0;
         sync_state.arg.offset = backfill->offset;
     }
-    if ((mode & 16u) != 0) sync_state.arg.item_id = icash_sync_backfill_head(&sync_state);
+    if ((mode & 16u) != 0) sync_state.arg.item_id = icash_backfill_head(&sync_state.backfill);
 }
 
 static void widen(fuzz_reader *reader, unsigned char *bytes, uint32_t length) {

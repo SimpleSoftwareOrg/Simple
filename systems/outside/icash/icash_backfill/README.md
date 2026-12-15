@@ -14,9 +14,9 @@ It came out of `icash_sync` in F515, when the backfill would have taken that pac
 | File | Content |
 |---|---|
 | `icash_backfill.h` | constants, `icash_backfill` (16,432 bytes), the rules |
-| `src/icash_backfill_queue.c` | the window, the ring, the page check, the work test |
-| `src/icash_backfill_pace.c` | pace, tick, waits, streak, pages and lines done, attempts |
-| `tests/icash_backfill_test.c` | 7 tests: the window, the ring and its wrap, doubling and waits, the pace, pages and lines, attempts |
+| `src/icash_backfill_queue.c` | the window, the ring, the page check and the next page, the work test |
+| `src/icash_backfill_pace.c` | pace, tick, waits, streak, pages and lines done, attempts, a refusal |
+| `tests/icash_backfill_test.c` | 8 tests: the window, the ring and its wrap, doubling and waits, the pace, pages and lines, attempts, a refusal and the next page |
 
 `icash_sync`'s tests (`icash_sync_backfill_test`, `icash_sync_backfill_pick_test`, the fuzz) drive the same rules
 through the module's records.

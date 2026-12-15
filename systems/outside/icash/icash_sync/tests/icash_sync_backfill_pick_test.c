@@ -127,7 +127,7 @@ static void t_nothing_starts_while_an_event_runs(ctest_t *test) {
     CHECK(test, icash_sync_bench_tick(0));
     CHECK_EQ_U64(test, op_now(), ICASH_SYNC_OPERATION_NONE);
     CHECK(test, need_now().seconds >= ICASH_BACKFILL_EVENT_S);
-    icash_sync_bench_at(BENCH_EVENING + SIX_HOURS + ICASH_SYNC_EVENT_TAIL_S + 1);
+    icash_sync_bench_at(BENCH_EVENING + SIX_HOURS + ICASH_RUNNING_TAIL_S + 1);
     CHECK(test, icash_sync_bench_tick(0));
     CHECK_EQ_U64(test, op_now(), ICASH_OP_LINES);
 }

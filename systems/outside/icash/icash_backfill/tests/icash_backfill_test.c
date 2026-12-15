@@ -103,6 +103,24 @@ static void t_three_unreadable_answers_end_the_page_or_drop_the_head(ctest_t *te
     CHECK_EQ_U64(test, backfill.listing, 0);
 }
 
+static void t_a_refusal_waits_and_counts_an_attempt_only_when_asked(ctest_t *test) {
+    int64_t from_utc = 0;
+    int64_t mark_utc = 0;
+    uint32_t offset = 1;
+    opened();
+    icash_backfill_page(&backfill, &from_utc, &mark_utc, &offset);
+    CHECK_EQ_I64(test, from_utc, backfill.from_utc);
+    CHECK_EQ_I64(test, mark_utc, backfill.until_utc - 1);
+    CHECK_EQ_U64(test, offset, 0);
+    icash_backfill_refused(&backfill, false, true);
+    CHECK_EQ_U64(test, backfill.streak, 1);
+    CHECK_EQ_U64(test, backfill.pace_s, ICASH_BACKFILL_BASE_S);
+    CHECK_EQ_U64(test, backfill.attempts, 0);
+    icash_backfill_refused(&backfill, true, true);
+    CHECK_EQ_U64(test, backfill.attempts, 1);
+    CHECK_EQ_U64(test, backfill.pace_s, 2 * ICASH_BACKFILL_BASE_S);
+}
+
 CTEST_SUITE("icash_backfill",
             {"a_window_runs_from_the_first_night_to_the_start_after_the_last",
              t_a_window_runs_from_the_first_night_to_the_start_after_the_last},
@@ -113,4 +131,6 @@ CTEST_SUITE("icash_backfill",
             {"the_pace_holds_one_fresh_tick", t_the_pace_holds_one_fresh_tick},
             {"pages_and_lines_move_the_backfill", t_pages_and_lines_move_the_backfill},
             {"three_unreadable_answers_end_the_page_or_drop_the_head",
-             t_three_unreadable_answers_end_the_page_or_drop_the_head})
+             t_three_unreadable_answers_end_the_page_or_drop_the_head},
+            {"a_refusal_waits_and_counts_an_attempt_only_when_asked",
+             t_a_refusal_waits_and_counts_an_attempt_only_when_asked})

@@ -59,5 +59,7 @@ void icash_backfill_failed(icash_backfill *backfill);
 void icash_backfill_page_done(icash_backfill *backfill, bool last, uint32_t rows);
 void icash_backfill_lines_done(icash_backfill *backfill);
 void icash_backfill_unreadable(icash_backfill *backfill, bool page);
+void icash_backfill_refused(icash_backfill *backfill, bool counted, bool page);
+void icash_backfill_page(const icash_backfill *backfill, int64_t *from_utc, int64_t *mark_utc, uint32_t *offset);
 
 #endif

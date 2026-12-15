@@ -192,7 +192,6 @@ bool icash_sync_needs_fetch(const icash_sync_sync *sync, const outside_money_mon
 uint32_t icash_sync_queue_head(const icash_sync_sync *sync);
 uint32_t icash_sync_queue_len(const icash_sync_sync *sync);
 uint32_t icash_sync_skipped(const icash_sync_sync *sync);
-uint32_t icash_sync_backfill_head(const icash_sync_sync *sync);
 bool icash_sync_backfill_due(const icash_sync_sync *sync, const outside_venue_venue *venue, int64_t now_utc,
                              uint32_t step_s);
 clockwake_need icash_sync_need(const icash_sync_sync *sync, const outside_money_money *money,

@@ -1,9 +1,5 @@
 #include "systems/outside/icash/icash_sync/src/icash_sync_part.h"
 
-uint32_t icash_sync_backfill_head(const icash_sync_sync *sync) {
-    return sync == NULL ? 0u : icash_backfill_head(&sync->backfill);
-}
-
 bool icash_sync_is_backfill(uint16_t operation) {
     return operation == ICASH_OP_BACKFILL || operation == ICASH_OP_LINES;
 }
@@ -14,13 +10,9 @@ bool icash_sync_backfill_current(const icash_sync_sync *sync) {
     return icash_backfill_page_is(&sync->backfill, sync->arg.from_utc, sync->arg.mark_utc, sync->arg.offset);
 }
 
-static bool night_known(int32_t night) {
-    return night >= MIX_NIGHT_MIN && night <= MIX_NIGHT_MAX;
-}
-
 void icash_sync_sync_on_backfill_wanted(icash_sync_sync *state, const ev_head *head, const mix_backfill_wanted *event) {
     (void)head;
-    if (!night_known(event->from_night) || !night_known(event->to_night)) return;
+    if (event->from_night < MIX_NIGHT_MIN || event->to_night > MIX_NIGHT_MAX) return;
     (void)icash_backfill_open(&state->backfill, event->from_night, event->to_night);
 }
 

@@ -109,7 +109,7 @@ static void t_listed_ids_queue_once_while_their_page_is_open(ctest_t *test) {
     CHECK(test, page_open() && listed(ids, 3));
     CHECK_EQ_U64(test, backfill()->queue_len, 2);
     CHECK_EQ_U64(test, backfill()->listed, 2);
-    CHECK_EQ_U64(test, icash_sync_backfill_head(bench_sync()), FIRST_ID);
+    CHECK_EQ_U64(test, icash_backfill_head(&bench_sync()->backfill), FIRST_ID);
     CHECK_EQ_U64(test, bench_sync()->queue_len, 0);
     CHECK_EQ_I64(test, bench_deliver(ICASH_LISTED, &(icash_listed){.listing = ICASH_LISTING_BACKFILL, .count = 1,
                                                                     .ids = {FIRST_ID + 9}}, sizeof(icash_listed), false),
@@ -144,7 +144,7 @@ static void t_a_lines_call_pops_the_head_and_counts_it(ctest_t *test) {
     icash_done done = bench_done(ICASH_ANSWER_DATA, 0, 0);
     CHECK(test, queued_two() && lines_open(FIRST_ID) && bench_finish(&done, OUTCALL_OUTCOME_OK));
     CHECK_EQ_U64(test, backfill()->fetched, 1);
-    CHECK_EQ_U64(test, icash_sync_backfill_head(bench_sync()), FIRST_ID + 1);
+    CHECK_EQ_U64(test, icash_backfill_head(&bench_sync()->backfill), FIRST_ID + 1);
     CHECK(test, lines_open(FIRST_ID + 7) && bench_finish(&done, OUTCALL_OUTCOME_OK));
     CHECK_EQ_U64(test, backfill()->fetched, 1);
     CHECK_EQ_U64(test, backfill()->queue_len, 1);
@@ -190,10 +190,10 @@ static void t_not_configured_waits_without_the_live_counts(ctest_t *test) {
 static void t_three_unreadable_answers_drop_the_head_or_end_the_listing(ctest_t *test) {
     CHECK(test, queued_two());
     for (uint32_t turn = 0; turn < ICASH_SYNC_HEAD_ATTEMPTS_MAX; turn++) {
-        CHECK_EQ_U64(test, icash_sync_backfill_head(bench_sync()), FIRST_ID);
+        CHECK_EQ_U64(test, icash_backfill_head(&bench_sync()->backfill), FIRST_ID);
         CHECK(test, lines_open(FIRST_ID) && bench_finish(NULL, OUTCALL_OUTCOME_BAD_ANSWER));
     }
-    CHECK_EQ_U64(test, icash_sync_backfill_head(bench_sync()), FIRST_ID + 1);
+    CHECK_EQ_U64(test, icash_backfill_head(&bench_sync()->backfill), FIRST_ID + 1);
     CHECK_EQ_U64(test, backfill()->dropped, 1);
     for (uint32_t turn = 0; turn < ICASH_SYNC_HEAD_ATTEMPTS_MAX; turn++) {
         CHECK_EQ_U64(test, backfill()->listing, 1);
@@ -217,7 +217,7 @@ static void t_a_lost_session_never_moves_the_backfill(ctest_t *test) {
     CHECK_EQ_U64(test, backfill()->streak, ICASH_SYNC_HEAD_ATTEMPTS_MAX);
     CHECK_EQ_U64(test, backfill()->pace_s, 240);
     CHECK_EQ_U64(test, backfill()->attempts, 0);
-    CHECK_EQ_U64(test, icash_sync_backfill_head(bench_sync()), FIRST_ID);
+    CHECK_EQ_U64(test, icash_backfill_head(&bench_sync()->backfill), FIRST_ID);
     CHECK_EQ_U64(test, backfill()->fetched, 0);
     CHECK(test, live_untouched());
 }
@@ -257,7 +257,7 @@ static void t_a_restart_keeps_the_backfill_and_its_open_call(ctest_t *test) {
     CHECK(test, bench_finish(&(icash_done){.answer = ICASH_ANSWER_DATA}, OUTCALL_OUTCOME_OK));
     CHECK_EQ_U64(test, backfill()->fetched, 1);
     CHECK_EQ_I64(test, icash_sync_bench_start(), EVTEST_OK);
-    CHECK_EQ_U64(test, icash_sync_backfill_head(bench_sync()), FIRST_ID + 1);
+    CHECK_EQ_U64(test, icash_backfill_head(&bench_sync()->backfill), FIRST_ID + 1);
     CHECK_EQ_U64(test, backfill()->offset, 100);
 }
 
