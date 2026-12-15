@@ -168,6 +168,10 @@ static void book_note(const model_run *run, int32_t night, model_line *line) {
     ask_cash_model_put(line, receipts == 1u ? " POS receipt" : " POS receipts");
     night_text(line, " of night ", night, ", refunds subtracted, tips recorded at the POS included.");
     if (money_sales_shared_night_final(run->world->sales, night)) return;
+    if (money_sales_shared_taken_up_to(run->world->sales) <= 0) {
+        ask_cash_model_put(line, " Night not final: not known yet up to when receipts are taken in.");
+        return;
+    }
     ask_cash_model_put(line, " Night not final: receipts taken in up to ");
     model_put_local_time(line, money_sales_shared_taken_up_to(run->world->sales));
     ask_cash_model_put(line, ".");

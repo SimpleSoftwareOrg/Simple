@@ -79,6 +79,16 @@ static void ask_cash_put_receipts(core_buf_t *text, uint64_t receipts) {
     ask_cash_put(text, receipts == 1u ? " POS receipt" : " POS receipts");
 }
 
+static void ask_cash_put_not_final(core_buf_t *text, int64_t taken_up_to) {
+    if (taken_up_to <= 0) {
+        ask_cash_put(text, " Night not final: not known yet up to when receipts are taken in.");
+        return;
+    }
+    ask_cash_put(text, " Night not final: receipts taken in up to ");
+    ask_cash_put_local_time(text, taken_up_to);
+    ask_cash_put(text, ".");
+}
+
 static core_str_t ask_cash_note(const ask_cash_run *run, int32_t night, const money_sales_shared_night *record) {
     uint64_t receipts = (uint64_t)record->receipts + record->refunds;
     core_buf_truncate(run->text, 0);
@@ -86,9 +96,7 @@ static core_str_t ask_cash_note(const ask_cash_run *run, int32_t night, const mo
     ask_cash_put_receipts(run->text, receipts);
     ask_cash_night_line(run->text, " of night ", night, ", refunds subtracted, tips recorded at the POS included.");
     if (!money_sales_shared_night_final(run->sales, night)) {
-        ask_cash_put(run->text, " Night not final: receipts taken in up to ");
-        ask_cash_put_local_time(run->text, money_sales_shared_taken_up_to(run->sales));
-        ask_cash_put(run->text, ".");
+        ask_cash_put_not_final(run->text, money_sales_shared_taken_up_to(run->sales));
     }
     if (core_buf_overflow(run->text) || core_buf_len(run->text) > MONEY_NOTE_MAX) return (core_str_t){NULL, 0};
     return core_buf_str(run->text);
