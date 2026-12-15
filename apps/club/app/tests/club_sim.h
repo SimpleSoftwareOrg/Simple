@@ -9,7 +9,7 @@
 #include "lib/rt/rawfile/tests/walk_kit.h"
 #include "lib/sim/hostsim/hostsim.h"
 
-enum { CLUB_SIM_RUN_STEPS = 64, CLUB_SIM_PEOPLE = 120, CLUB_SIM_ROOM = 1864248 };
+enum { CLUB_SIM_RUN_STEPS = 64, CLUB_SIM_PEOPLE = 120, CLUB_SIM_ROOM = 1864248, CLUB_SIM_RANGE_POINTS = 12 };
 
 typedef enum {
     CLUB_SIM_SOUND = 0,
@@ -19,6 +19,11 @@ typedef enum {
     CLUB_SIM_EFFECT_UNCOMMITTED,
     CLUB_SIM_NOT_RECOVERED
 } club_sim_left;
+
+typedef struct club_sim_range {
+    uint64_t first;
+    uint64_t last;
+} club_sim_range;
 
 extern hostsim club_sim_host;
 extern walk_kit_file club_sim_clean;
@@ -43,5 +48,6 @@ bool club_sim_until(bool restart, uint64_t point);
 uint64_t club_sim_clean_points(bool restart);
 club_sim_left club_sim_crash_left(uint16_t system, uint16_t effect_kind);
 void club_sim_groups(uint32_t bound, walk_kit_groups *groups);
+uint64_t club_sim_ranges_cover(const club_sim_range *ranges, uint32_t count, uint64_t points);
 
 #endif

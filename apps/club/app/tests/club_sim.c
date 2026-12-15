@@ -112,3 +112,17 @@ void club_sim_groups(uint32_t bound, walk_kit_groups *groups) {
     walk_kit_rule rule = {.bound = bound, .room = CLUB_SIM_ROOM, .set_aside = {EV_KIND_STARTED, EV_KIND_STEP_REFUSED}};
     walk_kit_group_steps(&club_sim_walked, &rule, groups);
 }
+
+static bool range_fits(club_sim_range range, uint64_t next, uint64_t points) {
+    if (range.first != next || range.last < range.first) return false;
+    return range.last - range.first < CLUB_SIM_RANGE_POINTS && range.first <= points;
+}
+
+uint64_t club_sim_ranges_cover(const club_sim_range *ranges, uint32_t count, uint64_t points) {
+    uint64_t next = 1;
+    for (uint32_t index = 0; index < count; index++) {
+        if (!range_fits(ranges[index], next, points)) return 0;
+        next = ranges[index].last + 1u;
+    }
+    return next > points ? points : 0;
+}
