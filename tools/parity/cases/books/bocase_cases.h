@@ -13,13 +13,10 @@ typedef enum { BOCASE_EMPTY = 0, BOCASE_TYPICAL = 1, BOCASE_FULL = 2, BOCASE_STO
 
 typedef enum { BOCASE_FROM_FILE = 1, BOCASE_FROM_SWEEP = 2 } bocase_origin;
 
-typedef enum { BOCASE_COMPARE_STEPS = 1, BOCASE_COMPARE_TOOLS_LIST = 2 } bocase_compare;
-
 typedef struct bocase_def {
     const char *group;
     bocase_seed seed;
     bocase_origin origin;
-    bocase_compare compare;
     const unsigned char *file;
     const size_t *file_length;
     const char *action;

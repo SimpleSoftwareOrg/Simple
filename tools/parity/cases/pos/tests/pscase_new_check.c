@@ -7,7 +7,15 @@
 #include "tools/parity/cases/pos/pscase_goldens.h"
 #include "tools/parity/cases/pos/pscase_new.h"
 
-enum { REPORT_BYTES = 1048576, WHY_BYTES = 512 };
+enum { REPORT_BYTES = 1048576, WHY_BYTES = 512, FEWEST_EDITS = 3 };
+
+typedef enum { EDIT_TRANSCRIPT = 0, EDIT_DUMP = 1 } edit_side;
+
+typedef struct edit_run {
+    core_str_t case_id;
+    const pscase_block *golden;
+    const pscase_block *fresh;
+} edit_run;
 
 static pscase_new_work work;
 static casecmp_accepted accepted;
@@ -15,63 +23,61 @@ static char report_room[REPORT_BYTES];
 static char why_room[WHY_BYTES];
 static char settles_room[PARITY_NEW_SETTLES_BYTES];
 static char dump_room[PSCASE_DUMP_BYTES];
+static char edited_room[PSCASE_TRANSCRIPT_BYTES];
+static core_buf_t report;
 
-static casecmp_verdict compare(core_str_t case_id, const pscase_block *golden, const pscase_block *fresh) {
+static casecmp_verdict judged(core_str_t case_id, const pscase_block *golden, const pscase_block *fresh) {
     casecmp_input input = {case_id, {golden->transcript, fresh->transcript}, {golden->dump, fresh->dump}};
     casecmp_counts counts;
-    core_buf_t report;
     core_buf_t why;
-    core_str_t entries = core_str_from_cstr("");
-    casecmp_verdict verdict;
     if (!core_buf_init(&report, report_room, sizeof report_room) || !core_buf_init(&why, why_room, sizeof why_room)) {
         return CASECMP_E_ARG;
     }
-    if (casecmp_read(&accepted, entries, &why) != CASE_OK) {
+    if (casecmp_read(&accepted, core_str_from_cstr(""), &why) != CASE_OK) {
         return CASECMP_E_ARG;
     }
-    verdict = casecmp_run(&input, &accepted, &counts, &report);
-    if (verdict != CASECMP_PASS) fprintf(stderr, "%s", parity_new_settles_text(&work.runner, case_id, settles_room, sizeof settles_room));
+    return casecmp_run(&input, &accepted, &counts, &report);
+}
+
+static casecmp_verdict compare(core_str_t case_id, const pscase_block *golden, const pscase_block *fresh) {
+    casecmp_verdict verdict = judged(case_id, golden, fresh);
     if (verdict != CASECMP_PASS) {
+        fprintf(stderr, "%s", parity_new_settles_text(&work.runner, case_id, settles_room, sizeof settles_room));
         fprintf(stderr, "%.*s\n", (int)core_buf_len(&report), core_buf_cstr(&report));
     }
     return verdict;
 }
 
-static bool entry_of(core_str_t line, core_str_t *entry) {
-    size_t begin = core_str_find(line, core_str_from_cstr("{\"name\":\"pos\",\"title\""));
-    core_str_t rest;
-    size_t next;
-    if (begin == CORE_NPOS) {
-        return false;
-    }
-    rest = (core_str_t){line.ptr + begin + 1, line.len - begin - 1};
-    next = core_str_find(rest, core_str_from_cstr(",{\"name\":\""));
-    *entry = (core_str_t){line.ptr + begin, next == CORE_NPOS ? line.len - begin : next + 1};
-    return true;
-}
-
-static void check_step(ctest_t *test, core_str_t old_line, core_str_t new_line) {
-    core_str_t entry;
-    bool listing = core_str_find(old_line, core_str_from_cstr("\"tools\":[")) != CORE_NPOS;
-    if (!listing) {
-        CHECK(test, core_str_eq(old_line, new_line));
+static void check_edits(ctest_t *test, const edit_run *run, edit_side side) {
+    core_str_t text = side == EDIT_DUMP ? run->golden->dump : run->golden->transcript;
+    pscase_block edited = *run->golden;
+    size_t edits = 0;
+    CHECK(test, text.len <= sizeof edited_room);
+    if (text.len > sizeof edited_room) {
         return;
     }
-    CHECK(test, entry_of(old_line, &entry));
-    CHECK(test, core_str_find(new_line, entry) != CORE_NPOS);
+    memcpy(edited_room, text.ptr, text.len);
+    *(side == EDIT_DUMP ? &edited.dump : &edited.transcript) = (core_str_t){edited_room, text.len};
+    for (size_t position = 1; position < text.len; position++) {
+        if (text.ptr[position] != '\n' || text.ptr[position - 1] == '\n') {
+            continue;
+        }
+        edited_room[position - 1] = (char)(text.ptr[position - 1] ^ 1);
+        CHECK_EQ_I64(test, judged(run->case_id, &edited, run->fresh), CASECMP_FAIL);
+        edited_room[position - 1] = text.ptr[position - 1];
+        edits++;
+    }
+    CHECK(test, edits >= FEWEST_EDITS);
 }
 
-static void check_tools_list(ctest_t *test, const pscase_block *golden, const pscase_block *fresh, core_str_t case_id) {
-    size_t steps = 0;
-    pscase_block same = {fresh->transcript, golden->dump};
-    while (pscase_line_of(golden->transcript, steps + 2).len > 0) {
-        steps++;
+static void check_every_line_counts(ctest_t *test, core_str_t case_id, const pscase_block *golden,
+                                    const pscase_block *fresh) {
+    if (core_str_find(golden->transcript, core_str_from_cstr("\"tools\":[")) == CORE_NPOS) {
+        return;
     }
-    CHECK(test, steps > 0);
-    for (size_t step = 0; step < steps; step++) {
-        check_step(test, pscase_line_of(golden->transcript, step + 2), pscase_line_of(fresh->transcript, step + 2));
-    }
-    CHECK_EQ_I64(test, compare(case_id, &same, fresh), CASECMP_PASS);
+    edit_run run = {case_id, golden, fresh};
+    check_edits(test, &run, EDIT_TRANSCRIPT);
+    check_edits(test, &run, EDIT_DUMP);
 }
 
 static bool run_case(const pscase_def *def, core_str_t bundle, core_str_t *case_id, pscase_block *golden) {
@@ -94,11 +100,8 @@ static void check_case(ctest_t *test, const pscase_def *def, core_str_t bundle) 
     pscase_block fresh;
     CHECK(test, run_case(def, bundle, &case_id, &golden));
     fresh = pscase_new_block(&work);
-    if (def->compare == PSCASE_COMPARE_STEPS) {
-        CHECK_EQ_I64(test, compare(case_id, &golden, &fresh), CASECMP_PASS);
-    } else {
-        check_tools_list(test, &golden, &fresh, case_id);
-    }
+    CHECK_EQ_I64(test, compare(case_id, &golden, &fresh), CASECMP_PASS);
+    check_every_line_counts(test, case_id, &golden, &fresh);
 }
 
 void pscase_new_check_group(ctest_t *test, const char *group) {

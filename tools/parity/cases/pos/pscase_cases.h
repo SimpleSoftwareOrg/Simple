@@ -13,13 +13,10 @@ typedef enum { PSCASE_EMPTY = 0, PSCASE_TYPICAL = 1, PSCASE_FULL = 2, PSCASE_MEN
 
 typedef enum { PSCASE_FROM_FILE = 1, PSCASE_FROM_SWEEP = 2 } pscase_origin;
 
-typedef enum { PSCASE_COMPARE_STEPS = 1, PSCASE_COMPARE_TOOLS_LIST = 2 } pscase_compare;
-
 typedef struct pscase_def {
     const char *group;
     pscase_seed seed;
     pscase_origin origin;
-    pscase_compare compare;
     const unsigned char *file;
     const size_t *file_length;
     const char *action;

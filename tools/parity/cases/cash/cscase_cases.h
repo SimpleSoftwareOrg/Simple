@@ -13,13 +13,10 @@ typedef enum { CSCASE_EMPTY = 0, CSCASE_TYPICAL = 1, CSCASE_FULL = 2, CSCASE_LED
 
 typedef enum { CSCASE_FROM_FILE = 1, CSCASE_FROM_SWEEP = 2 } cscase_origin;
 
-typedef enum { CSCASE_COMPARE_STEPS = 1, CSCASE_COMPARE_TOOLS_LIST = 2 } cscase_compare;
-
 typedef struct cscase_def {
     const char *group;
     cscase_seed seed;
     cscase_origin origin;
-    cscase_compare compare;
     const unsigned char *file;
     const size_t *file_length;
     const char *action;

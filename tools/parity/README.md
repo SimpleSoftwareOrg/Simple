@@ -40,5 +40,11 @@ The script builds each kit's `record` program (release), runs every case of the 
 `data/golden/<group or case>.old`. Commit the goldens in the same PR as the change, and say in the PR which lines moved
 and why. A run with no change rewrites the same bytes.
 
+Every case compares its whole transcript and dump with the golden byte for byte. Until 2026-12-15 the
+`tools_and_initialize` cases of books, cash, invoices and pos checked only their kit's own `tools/list` entry and
+compared the transcript with itself, so a tool added to the application passed unseen. That mode is gone: in each of
+those cases, editing the last byte of any line of the golden transcript or dump must fail the comparison (the
+`*_new_check.c` helpers check this every run).
+
 A new case needs a golden to exist before `record` writes it. Add the case and an empty `data/golden/<group or
 case>.old` with its `c_embed` and table row, then run the script.
