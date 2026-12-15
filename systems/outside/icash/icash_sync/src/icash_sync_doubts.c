@@ -67,7 +67,7 @@ void icash_sync_sync_on_category_held(icash_sync_sync *state, const ev_head *hea
 }
 
 static void put_word(uint8_t *place, uint32_t value) {
-    for (uint32_t index = 0; index < WORD_BYTES; index++) place[index] = (uint8_t)(value >> (BYTE_BITS * index));
+    for (uint32_t index = 0; index < WORD_BYTES; index++) place[index] = (value >> (BYTE_BITS * index)) & UINT8_MAX;
 }
 
 static void raise_stop(ev_out *out, uint32_t which, const icash_sync_doubtful *found) {
@@ -75,7 +75,7 @@ static void raise_stop(ev_out *out, uint32_t which, const icash_sync_doubtful *f
     notify_raise raise = {.kind = NOTIFY_KIND_POS_UNCONFIRMED};
     unsigned char *tail;
     title.len = icash_text_cut(title, NOTIFY_TITLE_MAX);
-    raise.title_bytes = (uint16_t)title.len;
+    raise.title_bytes = title.len & UINT16_MAX;
     put_word(raise.subject, found->change);
     put_word(raise.subject + WHICH_AT, which + 1u);
     put_word(raise.subject + REV_AT, found->rev);

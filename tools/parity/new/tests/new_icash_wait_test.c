@@ -70,7 +70,7 @@ static void check_the_next_goes_on(ctest_t *test, icashfake_change change) {
     CHECK(test, icashfake_stopped() && icashfake_behind_shown() && !icashfake_shown_once());
 }
 
-static void t_after_the_stop_the_next_add_goes_and_a_restart_sends_nothing_again(ctest_t *test) {
+static void t_after_the_stop_only_the_next_add_is_sent(ctest_t *test) {
     check_the_next_goes_on(test, ICASHFAKE_ITEM_ADD);
     check_the_next_goes_on(test, ICASHFAKE_GROUP_ADD);
 }
@@ -82,5 +82,5 @@ CTEST_SUITE("new_icash_wait",
             {"a_lost_add_is_sent_again_after_two_listings", t_a_lost_add_is_sent_again_after_two_listings},
             {"sync_now_does_not_shorten_the_wait", t_sync_now_does_not_shorten_the_wait},
             {"an_add_lost_twice_stops_with_one_notification", t_an_add_lost_twice_stops_with_one_notification},
-            {"after_the_stop_the_next_add_goes_and_a_restart_sends_nothing_again",
-             t_after_the_stop_the_next_add_goes_and_a_restart_sends_nothing_again})
+            {"after_the_stop_only_the_next_add_is_sent",
+             t_after_the_stop_only_the_next_add_is_sent})
