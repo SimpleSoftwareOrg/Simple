@@ -18,8 +18,9 @@ A pull request builds and tests only the packages its changes reach (`.github/ci
 attributes, its source files' contents and everything it depends on, for the release, san and fuzz platforms, on the base and on the
 merge of the pull request; a target whose hash differs, or that is new, selects its package (a fuzz smoke, itself). A changed header of a
 library therefore selects all its dependents. Everything runs when the change touches the gate pin, the root configuration, a macro
-or a CI file, when a changed file belongs to no changed target (the checkers in `tools/`, for one), or when Buck2 cannot read either graph.
-Documentation that no target reads selects nothing: only `checks` runs. `plan` prints the scope, the reason and the packages, also in the
+or a CI file, when a changed file belongs to no changed target, or when Buck2 cannot read either graph.
+Documentation that no target reads, and the files listed one by one in `.github/ci/checks-only.txt`, select nothing: only `checks` runs, and its
+`.github/ci/checks-only-test.sh` fails when a target, a source file or another job reads one of those files. `plan` prints the scope, the reason and the packages, also in the
 job summary. `.github/ci/select-test.sh` holds the selection of a changed header to Buck2's reverse dependencies.
 
 **Runners.** At most 60 Linux jobs at once (`.github/runner-budget.json`): each job takes one value of a concurrency group, and a job
