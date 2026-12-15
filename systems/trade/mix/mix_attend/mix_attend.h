@@ -8,6 +8,7 @@
 #include "lib/rt/evdecl/evdecl.h"
 #include "systems/trade/mix/catalog/mix_catalog.h"
 #include "systems/trade/mix/mix_sales/mix_sales.h"
+#include "systems/trade/mix/mix_scheme/mix_scheme.h"
 
 enum {
     MIX_ATTEND_BOOK_BYTES = 48,
@@ -31,9 +32,12 @@ typedef struct mix_attend_state {
 } mix_attend_state;
 
 typedef struct mix_attend_sums {
+    int64_t tickets_milli;
     int64_t paid_milli;
+    int64_t paid_most_milli;
     int64_t paid_cents;
     int64_t comps_milli;
+    int64_t comps_most_milli;
     int64_t free_milli;
     int64_t income_cents;
     int64_t bar_cents;
@@ -49,11 +53,14 @@ typedef struct mix_attend_price {
     int64_t cents;
     uint32_t item;
     int32_t unit_cents;
+    mix_scheme_visitors visitors;
+    uint32_t reserved;
 } mix_attend_price;
 
 typedef struct mix_attend_totals {
     mix_attend_sums nights[MIX_ATTEND_NIGHTS_MAX];
     mix_attend_sums all;
+    mix_scheme_pick picks[MIX_ATTEND_NIGHTS_MAX];
     mix_attend_price prices[MIX_ATTEND_PRICES];
     uint32_t price_count;
     uint32_t prices_dropped;

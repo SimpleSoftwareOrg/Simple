@@ -39,7 +39,7 @@ static void t_each_refusal_has_its_text(ctest_t *test) {
 
 static void t_other_tools_are_not_answered_here(ctest_t *test) {
     CHECK(test, attend_reset(attend_menu("x")));
-    for (uint16_t tool = MIX_TOOL_STATUS; tool <= MIX_TOOL_COUNT; tool++) {
+    for (uint16_t tool = MIX_TOOL_STATUS; tool < MIX_TOOL_SET_SCHEME; tool++) {
         attend_answer answer;
         if (tool >= MIX_TOOL_ATTENDANCE && tool <= MIX_TOOL_ENTRIES) continue;
         answer = attend_ask(tool, CALL_CALLER_PERSON, "{\"date\":\"2026-01-09\"}");

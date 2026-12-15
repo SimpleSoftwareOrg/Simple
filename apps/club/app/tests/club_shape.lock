@@ -29,7 +29,7 @@ catalog front 2 front.notify 8
 catalog front 15 front.foreign 4
 system 5 trade
 catalog trade 0 rt 2
-catalog trade 1 trade.mix 9
+catalog trade 1 trade.mix 10
 catalog trade 2 trade.recipes 9
 catalog trade 3 trade.supply 8
 catalog trade 15 trade.foreign 22
@@ -224,6 +224,8 @@ backfill venue venue.staff 12 staff.shifts_row_dropped trade trade.foreign 10 st
 backfill venue venue.staff 14 staff.shifts_event_frozen trade trade.foreign 11 staff.shifts_event_frozen
 backfill venue venue.calendar 10 calendar.event_set trade trade.foreign 12 calendar.event_set
 backfill venue venue.calendar 14 calendar.event_removed trade trade.foreign 13 calendar.event_removed
+backfill venue venue.calendar 16 calendar.event_series_set trade trade.foreign 14 calendar.event_series_set
+backfill venue venue.calendar 11 calendar.event_named trade trade.foreign 15 calendar.event_named
 backfill venue venue.people 3 people.added house house.foreign 4 people.added
 backfill venue venue.people 4 people.named house house.foreign 5 people.named
 backfill venue venue.people 5 people.email_set house house.foreign 6 people.email_set
@@ -503,6 +505,8 @@ declare front 4 1 action 141 cases list
 declare front 4 1 action 142 cases grant
 declare front 4 1 action 143 cases revoke
 declare front 4 1 action 144 cases status
+declare front 4 1 action 145 sales set_scheme
+declare front 4 1 action 146 sales schemes
 declare front 4 1 server 0 simple-club
 declare front 4 1 endpoint 0 /mcp
 declare trade 5 1 tool 0 get_sales_status
@@ -514,6 +518,8 @@ declare trade 5 1 tool 5 backfill_sales_lines
 declare trade 5 1 tool 6 list_sales_attendance
 declare trade 5 1 tool 7 list_sales_nights
 declare trade 5 1 tool 8 set_sales_entries
+declare trade 5 1 tool 9 set_sales_scheme
+declare trade 5 1 tool 10 list_sales_schemes
 declare trade 5 2 tool 0 list_recipes
 declare trade 5 2 tool 1 get_recipe
 declare trade 5 2 tool 2 set_recipe

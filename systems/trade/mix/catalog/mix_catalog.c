@@ -100,9 +100,39 @@ const ev_entry mix_entries_set_entry = {
     .fields = mix_entries_set_fields,
     .field_count = sizeof mix_entries_set_fields / sizeof mix_entries_set_fields[0]};
 
+static const ev_field mix_scheme_set_fields[] = {
+    {.name = "series", .scalar = EV_U8, .offset = offsetof(mix_scheme_set, series), .count = MIX_SERIES_BYTES},
+    {.name = "night", .scalar = EV_I32, .offset = offsetof(mix_scheme_set, night), .count = 1, .bounded = true, .low = 0,
+     .high = MIX_NIGHT_MAX},
+    {.name = "from_night", .scalar = EV_I32, .offset = offsetof(mix_scheme_set, from_night), .count = 1, .bounded = true, .low = 0,
+     .high = MIX_NIGHT_MAX},
+    {.name = "count", .scalar = EV_U8, .role = EV_TAIL_COUNT, .offset = offsetof(mix_scheme_set, count), .count = 1,
+     .bounded = true, .low = 0, .high = MIX_SCHEME_ROWS_MAX},
+    {.name = "reserved", .scalar = EV_U8, .role = EV_RESERVED, .offset = offsetof(mix_scheme_set, reserved), .count = 7},
+};
+
+static const ev_field mix_scheme_row_fields[] = {
+    {.name = "who", .scalar = EV_CHAR, .offset = offsetof(mix_scheme_row, who), .count = MIX_SCHEME_WHO_BYTES},
+    {.name = "pos_id", .scalar = EV_U32, .offset = offsetof(mix_scheme_row, pos_id), .count = 1},
+    {.name = "price_cents", .scalar = EV_I32, .offset = offsetof(mix_scheme_row, price_cents), .count = 1, .bounded = true,
+     .low = MIX_SCHEME_ANY_PRICE, .high = MIX_SCHEME_PRICE_MAX},
+    {.name = "visitors", .scalar = EV_U8, .offset = offsetof(mix_scheme_row, visitors), .count = 1, .bounded = true, .low = 1,
+     .high = MIX_SCHEME_VISITORS_MAX},
+    {.name = "reserved", .scalar = EV_U8, .role = EV_RESERVED, .offset = offsetof(mix_scheme_row, reserved), .count = 3},
+};
+
+const ev_entry mix_scheme_set_entry = {
+    .name = "mix.scheme_set", .border = EV_INTERNAL, .use = EV_CONSUMED,
+    .fixed_bytes = sizeof(mix_scheme_set),
+    .fields = mix_scheme_set_fields,
+    .field_count = sizeof mix_scheme_set_fields / sizeof mix_scheme_set_fields[0],
+    .tail = EV_TAIL_RECORDS, .tail_max_bytes = MIX_SCHEME_ROWS_MAX * sizeof(mix_scheme_row),
+    .tail_record_bytes = sizeof(mix_scheme_row), .tail_fields = mix_scheme_row_fields,
+    .tail_field_count = sizeof mix_scheme_row_fields / sizeof mix_scheme_row_fields[0]};
+
 static const ev_entry *const mix_entries[] = {&mix_put_receipt_lines_entry, &clock_tick_entry, &call_asked_entry, &call_reply_entry,
                                               &declare_row_entry, &clock_wake_entry, &mix_night_sold_entry,
-                                              &mix_backfill_wanted_entry, &mix_entries_set_entry};
+                                              &mix_backfill_wanted_entry, &mix_entries_set_entry, &mix_scheme_set_entry};
 
 static const ev_catalog *const mix_libraries[] = {&clock_library, &call_library, &declare_library};
 

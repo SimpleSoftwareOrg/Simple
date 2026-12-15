@@ -37,7 +37,7 @@ static void t_a_list_is_sent_named_and_folded(ctest_t *test) {
     CHECK_EQ_U64(test, book->count, 3);
     CHECK_EQ_U64(test, book->sets, 1);
     CHECK_EQ_U64(test, book->pos_ids[1], LAGER);
-    CHECK_EQ_I64(test, book->set_us, 1000);
+    CHECK_EQ_I64(test, book->set_us, 1767988800000000);
 }
 
 static void t_the_folded_list_drives_the_next_answer(ctest_t *test) {

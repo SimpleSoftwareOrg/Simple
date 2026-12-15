@@ -24,6 +24,7 @@ typedef struct mix_attend_run {
     const call_request *call;
     const mix_sales_book *book;
     const mix_attend_book *entries;
+    const mix_scheme_book *schemes;
     mix_attend_scratch *scratch;
     args_reader *reader;
     mix_attend_query query;
@@ -44,6 +45,9 @@ void mix_attend_fill_set(rows *builder, const void *subject);
 
 void mix_attend_put_rule(rows *builder, const mix_attend_run *run);
 void mix_attend_put_category(rows *builder);
+void mix_attend_put_scheme(rows *builder, const mix_attend_run *run);
+void mix_attend_put_plain_nights(rows *builder, const mix_attend_run *run);
+void mix_attend_put_each(rows *builder, const mix_attend_run *run, const mix_attend_price *price);
 void mix_attend_put_range(rows *builder, const mix_attend_query *query);
 void mix_attend_put_quantity(rows *builder, int64_t quantity_milli);
 void mix_attend_put_item(rows *builder, const mix_sales_item *item);
@@ -58,6 +62,7 @@ void mix_attend_entries_on_entries_set(mix_attend_book *book, const ev_head *hea
 
 const mix_attend_book *mix_attend_read_entries(const ev_view *view);
 const mix_sales_book *mix_attend_read_book(const ev_view *view);
+const mix_scheme_book *mix_attend_read_schemes(const ev_view *view);
 bool mix_attend_emit_entries_set(ev_out *out, const mix_entries_set *event);
 unsigned char *mix_attend_emit_call_reply(ev_out *out, const call_reply *event, uint32_t tail_bytes);
 

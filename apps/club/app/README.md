@@ -80,8 +80,9 @@ goes to the later delivery). Its history (every record of its kind from the firs
 range included) arrives once and after newer records (`lib/rt/evlink/README.md`, Route history). A request-like route (a call, an ask, a verdict,
 anything a target acts on once) must never get the flag: no catalog marks a kind as a request yet, so nothing in the
 build refuses it. The flagged routes: Venue's five into Trade that `supply.staff` folds (F525: `staff.shifts_row_set`,
-`shifts_row_dropped`, `shifts_event_frozen`, `calendar.event_set`, `event_removed`), Money's `sales_receipt_set` into Trade
-(F520), which `mix.sales` folds by receipt, and Venue's 13 fact routes into House (five people, seven calendar, one staff);
+`shifts_row_dropped`, `shifts_event_frozen`, `calendar.event_set`, `event_removed`), Venue's `calendar.event_series_set` and
+`event_named` into Trade (F522), which `mix.scheme` folds by event, Money's `sales_receipt_set` into Trade (F520), which
+`mix.sales` folds by receipt, and Venue's 13 fact routes into House (five people, seven calendar, one staff);
 `club_routes_test` names them (`takes_history`).
 
 To regenerate, run `buck2 run //apps/club/app:club_shape_print > apps/club/app/tests/club_shape.lock` and commit the
@@ -132,9 +133,9 @@ T605f found), `cross-system-without-link` or `event-without-subscriber` for ever
 
 ## The plan
 
-`evplan_need`: 621 kinds, 1229 references, 161 instances (`CLUB_PLAN_KINDS`, `_REFS`, `_INSTANCES`), for 180 routes, 60 bindings and
+`evplan_need`: 622 kinds, 1235 references, 162 instances (`CLUB_PLAN_KINDS`, `_REFS`, `_INSTANCES`), for 180 routes, 60 bindings and
 17 tool tables. The measured step bounds of the strict plan: Venue 2,333,016, Money 4,071,864, Outside 697,016, Front 2,179,944,
-Trade 789,072, House 661,720, each below its budget with a refusal and above half of it (Venue, Money and Front 4,194,304, Outside
+Trade 790,056, House 661,720, each below its budget with a refusal and above half of it (Venue, Money and Front 4,194,304, Outside
 1,048,576, Trade 819,200, House 1,048,576 since F536; rulings AU2, AY1).
 
 ## The bindings and the template
@@ -261,6 +262,13 @@ F526 binds `supply.article_set` (now external) to two modules of Trade's `recipe
 folds and handles it, so the plan has 1,229 refs. `recipes.book` grew to 109,352 bytes. No kind, route, instance, binding or table was
 added; Trade's bound, the marks, the crash points and the syncs did not move.
 
+F522 added the `mix.scheme` module (its selector `mix.schemes`; reads of it by `mix.scheme` and `mix.attend`), the tools
+`set_sales_scheme` and `list_sales_schemes` with Front's `set_scheme` and `schemes` actions (appended last, 145 and 146), the
+internal kind `mix.scheme_set`, and the `backfill` flag on Venue's `calendar.event_series_set` and `event_named` into Trade:
+the plan has 622 kinds, 1,235 refs, 162 instances and 180 routes, after F526. Trade's bound went to 790,056 (a scheme's
+rows; still below its 819,200). A fresh start makes 496 syncs with 8 steps a group (490 before); its crash points (252), its
+126 syncs and the marks did not move.
+
 `D` is `evhost_drain_bytes(&club_host)`: Front's `http.closed` may wait (P703, ruling BS2), so Front counts one input more than its 4.
 `P` passes `hostsim`'s default data area (`HOSTSIM_DATA_BYTES`, 48 MiB), so every test here and in `apps/club/clubd` that starts
 the club gives the simulator its own data area from the test kit `:disk` (`tests/club_disk.c`): `hostsim_push_mark` of the
@@ -277,7 +285,7 @@ put the simulator's disk faults on that area (`the_simulated_disk_is_the_push_ma
 | `club_host_test` | `every_outlet_has_a_binding`, each binding through the root's rules, `http.refused`, the blob notices, House's blob writes to the store, the HTTPS answers, the clock inputs, `every_system_inbox_holds_its_clock_ticks` (for the club and the served demo: each system's `inbox_inputs` at least its `ROOT_DRIVER_CLOCK` bindings, both read from the tables; Venue 5 of 5, Money 5 of 5 since ruling CI1, Outside 4 of 4, Front 4 of 1), the marks, the template's sizes, `the_template_memory_fits_a_replay` |
 | `club_start_test` | the disk from the configuration, the template and bindings start under `hostsim`, stop, and the file replays the same |
 | `club_venue_start_test` | the venue settings through a whole start under `hostsim` with synthetic keys (T679a): each configured setting posted once and folded, the log replays the same, the same file twice posts nothing, a changed value posts once, removed keys post the unconfigured value once, no keys post nothing, an invalid value exits 1 and leaves the log |
-| `club_syncs_test` | only the clock slot ticks (20 bindings; the loop's tick part is gone, P724); the group size by value (64); syncs pinned by value under the asked clock: a fresh start 126 (490 with 8 steps a group; 120 and 470 before F536; 116 and 456 before F534; 110 and 424 before F533; 106 and 414 before F525; 412 before the backfill tool, F515; 100 and 386 before F523/F524; 100 and 382 before F522; 94 and 364 before F521; 90 and 302 before House, F532; 86 and 290 before the sales views, F514; 82 and 236 before Trade, F512), a restart 26 (28), a restart after 120 people 24 (56; 54 before F536) (dense on the CU3 loop: 40 (158), 30 (60), 24 (42); a fresh start now also declares every Front row and a restart re-sends the whole people directory before it is calm, see the P751 notes; 42 (168), 32 (68) and 22 (44) before CU3 of P751: the loop no longer sleeps with a tick queued, so a start is calm a second sooner and a tick is stepped in its own run, not in the next input's), with Money and Outside and Money's inbox of five inputs (P753 had 18, 14 and 10 for Venue and Front); that restart's groups reach 64 steps, none above, none closed short while a step fitted (`CLUB_SIM_ROOM` 1,864,248, the group less Venue's largest reservation), and with 8 steps they close short |
+| `club_syncs_test` | only the clock slot ticks (20 bindings; the loop's tick part is gone, P724); the group size by value (64); syncs pinned by value under the asked clock: a fresh start 126 (496 with 8 steps a group; 490 before the price schemes; 120 and 470 before F536; 116 and 456 before F534; 110 and 424 before F533; 106 and 414 before F525; 412 before the backfill tool, F515; 100 and 386 before F523/F524; 100 and 382 before F522; 94 and 364 before F521; 90 and 302 before House, F532; 86 and 290 before the sales views, F514; 82 and 236 before Trade, F512), a restart 26 (28), a restart after 120 people 24 (56; 54 before F536) (dense on the CU3 loop: 40 (158), 30 (60), 24 (42); a fresh start now also declares every Front row and a restart re-sends the whole people directory before it is calm, see the P751 notes; 42 (168), 32 (68) and 22 (44) before CU3 of P751: the loop no longer sleeps with a tick queued, so a start is calm a second sooner and a tick is stepped in its own run, not in the next input's), with Money and Outside and Money's inbox of five inputs (P753 had 18, 14 and 10 for Venue and Front); that restart's groups reach 64 steps, none above, none closed short while a step fitted (`CLUB_SIM_ROOM` 1,864,248, the group less Venue's largest reservation), and with 8 steps they close short |
 | `club_crash_start_test` | a crash at every file step of a fresh start and of a restart: the file left is a committed prefix of the clean run's records, every HTTPS exchange that left has its `outcall.request` in it, it reopens to the same states as a fold-only replay, byte for byte; 252 crash points in a fresh start (240 before F536; 232 before F534; 220 before F533; 212 before F525; 200 before F523/F524; 188 before F521; 180 before House, F532; 172 before the sales views, F514; 164 before Trade, F512) and 52 in a restart, pinned under the asked clock (80 and 60 dense on the CU3 loop, 84 and 64 before CU3 of P751), the sweeps cut in cases of at most 12 points (`a_crash_at_points_1_to_12_of_a_fresh_start_recovers_a_prefix` to `_221_to_232_`, `_217_to_220_`, `_233_to_240_` and `_241_to_252_`, and `_1_to_12_` to `_49_to_60_` of a restart; 24 points a case before) to stay well within the 10 s a test may take; `the_split_sweeps_cover_every_crash_point_once` checks that the cases cover each crash point exactly once (`club_sim_ranges_cover`) |
 | `club_crash_replay_test` | (cut from `club_crash_start_test` with F534) one file recovered from a crashed start replays `SAME`; `one_changed_byte_anywhere_in_the_recovered_states_is_caught` (the first, middle and last byte of the kept states) |
 | `club_crash_call_test` | `a_reply_never_leaves_before_its_commit`: a crash at every file step of a `people` call; whenever the client got an answer, the file left holds Front's `http.send`; 24 crash points in cases `_at_points_1_to_10` (not every crash is answered), `_11_to_22` and `_23_to_34` (some are), and `the_split_sweeps_cover_every_crash_point_of_a_call_once` |

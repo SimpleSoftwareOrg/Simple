@@ -18,6 +18,7 @@ c_library(
         "//lib/rt/evdecl:evdecl",
         "//systems/trade/mix/catalog:catalog",
         "//systems/trade/mix/mix_sales:mix_sales",
+        "//systems/trade/mix/mix_scheme:mix_scheme",
     ],
     visibility = ["PUBLIC"],
 )
@@ -36,7 +37,9 @@ c_library(
     exported_deps = [
         ":mix_attend",
         "//systems/trade/mix/mix_sales:kit",
+        "//systems/trade/mix/mix_scheme:mix_scheme",
     ],
+    visibility = ["//systems/trade/mix/..."],
 )
 
 c_test(
@@ -60,5 +63,11 @@ c_test(
 c_test(
     name = "mix_attend_args_test",
     srcs = ["tests/mix_attend_args_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "mix_attend_scheme_test",
+    srcs = ["tests/mix_attend_scheme_test.c"],
     deps = [":bench"],
 )

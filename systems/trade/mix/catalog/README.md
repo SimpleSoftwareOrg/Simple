@@ -9,6 +9,7 @@ The catalog of the `mix` subsystem of `trade` (system 5, slot 1; feature plan R-
 | 6 | `mix.night_sold` | external | one night's sales per product, emitted by `mix.sold` (F513); `recipes` folds it (F522) |
 | 7 | `mix.backfill_wanted` | external | a request to read past nights' receipt lines again, emitted by `mix.backfill` (F515) and routed to Outside, where `icash.sync` folds it |
 | 8 | `mix.entries_set` | internal | the explicit list of entry products, emitted and folded by `mix.attend` (F516) |
+| 9 | `mix.scheme_set` | internal | the visitors per entry ticket of one series or one night, emitted and folded by `mix.scheme` (F522) |
 
 ## `mix.put_receipt_lines`
 
@@ -49,6 +50,14 @@ Fixed, 36 bytes (`mix_entries_set`): `pos_ids` u32[8] (point-of-sale product num
 0..8 (`MIX_ENTRIES_MAX`), `reserved` u8[3]. The list adds to the products of the category `Вход`; a `count` of 0 leaves the category alone. The catalog bounds only `count`;
 `mix.attend` leaves out a list with a zero or repeated number in its first `count` places.
 
+## `mix.scheme_set`
+
+Fixed part, 32 bytes (`mix_scheme_set`): `series` u8[16] (a calendar series id; all zero for a night), `night` i32 0..47,481
+(0 for a series), `from_night` i32 0..47,481 (the first night a series scheme holds; 0 from the start), `count` u8 0..8 (the
+tail count), `reserved` u8[7]. Tail: `count` records of 44 bytes (`mix_scheme_row`): `who` char[32] (NUL-padded), `pos_id` u32
+(0 for any product), `price_cents` i32 -1..100,000 (-1 for any price), `visitors` u8 1..10, `reserved` u8[3]. It replaces the
+scheme with the same series, night and first night; a `count` of 0 ends it.
+
 ## Rulings (lead, 2026-12-14)
 
 Departures from the feature plan, accepted by the lead:
@@ -69,8 +78,10 @@ The lock is produced by `python3 -I -B tools/evlock.py write systems/trade/mix/c
 | 1 `list_sales_receipts`, 2 `list_sales_products`, 3 `list_sales_categories`, 4 `list_sales_hours` | `mix.views` (F514) |
 | 5 `backfill_sales_lines` | `mix.backfill` (F515) |
 | 6 `list_sales_attendance`, 7 `list_sales_nights`, 8 `set_sales_entries` | `mix.attend` (F516) |
+| 9 `set_sales_scheme`, 10 `list_sales_schemes` | `mix.scheme` (F522) |
 
-Front's `sales` family runs each with one action (`status`, `receipts`, `products`, `categories`, `hours`).
+Front's `sales` family runs each with one action (`status`, `receipts`, `products`, `categories`, `hours`,
+`backfill`, `attendance`, `nights`, `set_entries`, `set_scheme`, `schemes`).
 
 ## Files
 

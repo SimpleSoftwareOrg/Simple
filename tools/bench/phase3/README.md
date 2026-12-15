@@ -107,7 +107,11 @@ its rounds.
   2 more `clock.wake`) and Front's 6 received copies; Front's own `declare.row` (the `cases` family and actions 139 to 144)
   and its declare ticks (+2 -1 `clock.tick`, 3 more `clock.wake`); 13 more `endpoints.verdict`, so every system receives 13
   more copies; and seq-only shifts (Outside's 11 records, the verdicts and their copies). No other payload changed.
-  `small-prev.raw` is now F534's file (570,656 bytes, 2,556 records), which this build folds `EVREPLAY_SAME` and refolds
+  `small-prev.raw` was F534's file (570,656 bytes, 2,556 records) then.
+  With the price schemes (F522's `mix.scheme`, after F536) it was written again: 596,328 bytes, 2,691 records (2,690 folded),
+  and the prefix holds 545. Front declares two more rows, Trade two more, and every system receives 4 more
+  `endpoints.verdict` copies; no other count moves and no kind is new (`mix.scheme_set` is only emitted on a call).
+  `small-prev.raw` is now F536's file (589,344 bytes, 2,661 records), which this build folds `EVREPLAY_SAME` and refolds
   `EVHOST_OK`.
 
 ## Layout

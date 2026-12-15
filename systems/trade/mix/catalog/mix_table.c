@@ -81,6 +81,31 @@ const declare_tool mix_rows[MIX_TOOLS] = {
                "true,\"items\":{\"type\":\"integer\",\"minimum\":1,\"maximum\":4294967295}}},\"required\":[\"products\"],"
                "\"additionalProperties\":false}",
      .annotations = DECLARE_IDEMPOTENT},
+    {.name = "set_sales_scheme",
+     .title = "Set the visitors per entry ticket for a series or a night",
+     .description = "Sets how many visitors each entry ticket stands for, for every event of a calendar series (series, the id "
+                    "the calendar tools show) or for one night (date). Each row has a product (a point-of-sale product "
+                    "number), a price in euro or both, the visitors one ticket stands for (1 to 10) and who it is for. A "
+                    "night's scheme wins over its series; a row with a product wins over a row with a price alone. from "
+                    "starts a series scheme on a later night and keeps the older one before it. The rows replace the ones set "
+                    "before; an empty list removes the scheme. It changes no sales figure, only the visitors counted, on past "
+                    "nights too.",
+     .schema = "{\"type\":\"object\",\"properties\":{\"series\":{\"type\":\"string\",\"description\":\"a series id; give "
+               "this or date\"},\"date\":{\"type\":\"string\",\"description\":\"one night, YYYY-MM-DD\"},\"from\":{\"type\":"
+               "\"string\",\"description\":\"with series: the first night it holds, YYYY-MM-DD\"},\"rows\":{\"type\":\"array\","
+               "\"maxItems\":8,\"items\":{\"type\":\"object\",\"properties\":{\"who\":{\"type\":\"string\",\"description\":"
+               "\"who the ticket is for, at most 31 bytes\"},\"product\":{\"type\":\"integer\",\"minimum\":1,\"maximum\":"
+               "4294967295},\"price\":{\"type\":[\"number\",\"string\"],\"description\":\"euro, 0 to 1000\"},\"visitors\":"
+               "{\"type\":\"integer\",\"minimum\":1,\"maximum\":10}},\"required\":[\"visitors\"],\"additionalProperties\":"
+               "false}}},\"required\":[\"rows\"],\"additionalProperties\":false}",
+     .annotations = DECLARE_IDEMPOTENT},
+    {.name = "list_sales_schemes",
+     .title = "Show the price schemes of the door",
+     .description = "Shows every price scheme set with set_sales_scheme (the visitors one entry ticket stands for), per series "
+                    "and per night, and the series with an event in the last 30 or the next 60 days that have none. "
+                    "Read-only.",
+     .schema = "{\"type\":\"object\",\"properties\":{},\"additionalProperties\":false}",
+     .annotations = DECLARE_READ_ONLY},
 };
 
 const declare_table mix_table = {

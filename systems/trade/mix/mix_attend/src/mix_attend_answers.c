@@ -10,6 +10,7 @@ static void put_price(rows *builder, const mix_attend_run *run, const mix_attend
     mix_attend_put_quantity(builder, price->quantity_milli);
     rows_literal(builder, " for ");
     words_put_euro(builder, MIX_ATTEND_KEY_CENTS, price->cents);
+    mix_attend_put_each(builder, run, price);
     rows_literal(builder, "\n");
 }
 
@@ -47,6 +48,7 @@ void mix_attend_fill_night(rows *builder, const void *subject) {
     const mix_attend_totals *totals = &run->scratch->totals;
     put_head(builder, run);
     mix_attend_put_rule(builder, run);
+    mix_attend_put_scheme(builder, run);
     for (uint32_t place = 0; place < totals->price_count; place++) put_price(builder, run, &totals->prices[place]);
     put_dropped(builder, totals->prices_dropped);
     put_free(builder, totals->all.free_milli);
@@ -105,6 +107,7 @@ void mix_attend_fill_range(rows *builder, const void *subject) {
         return;
     }
     put_line(builder, "Total", 0, all);
+    mix_attend_put_plain_nights(builder, run);
     mix_attend_put_discount(builder, all->discount_cents);
     mix_attend_put_gone(builder, all->lines_gone);
     mix_attend_put_paid_only(builder, all->paid_only);
