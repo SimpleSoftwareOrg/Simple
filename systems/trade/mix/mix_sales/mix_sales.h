@@ -9,7 +9,8 @@
 
 enum {
     MIX_SALES_ITEMS = 512,
-    MIX_SALES_CATEGORIES = 32,
+    MIX_SALES_CATEGORIES = 64,
+    MIX_SALES_GROUPS = 4,
     MIX_SALES_ROWS = 16384,
     MIX_SALES_INDEX = 32768,
     MIX_SALES_LINES = 65536,
@@ -26,8 +27,7 @@ typedef struct mix_sales_item {
     char name[MIX_SALES_NAME_BYTES];
     uint32_t pos_id;
     int32_t price_cents;
-    uint32_t category;
-    uint32_t reserved;
+    uint32_t groups[MIX_SALES_GROUPS];
 } mix_sales_item;
 
 typedef struct mix_sales_category {
@@ -104,10 +104,10 @@ typedef struct mix_sales_state {
     mix_sales_book book;
 } mix_sales_state;
 
-_Static_assert(sizeof(mix_sales_item) == 92, "a menu item is 92 bytes");
+_Static_assert(sizeof(mix_sales_item) == 100, "a menu item is 100 bytes");
 _Static_assert(sizeof(mix_sales_row) == 48, "a receipt row is 48 bytes");
 _Static_assert(sizeof(mix_sales_line) == 20, "a line is 20 bytes");
-_Static_assert(sizeof(mix_sales_night) == 552, "a night is 552 bytes");
+_Static_assert(sizeof(mix_sales_night) == 1064, "a night is 1,064 bytes");
 
 extern const ev_module mix_sales_module;
 

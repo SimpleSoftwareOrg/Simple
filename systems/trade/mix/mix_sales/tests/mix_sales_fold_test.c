@@ -113,6 +113,22 @@ static void t_a_full_inventory_ends_on_a_whole_letter(ctest_t *test) {
     CHECK_EQ_U64(test, book->item_count, 1);
 }
 
+static void t_an_item_keeps_its_groups_and_counts_under_the_first(ctest_t *test) {
+    static const uint32_t four[] = {31, 30, 32, 33};
+    static const uint32_t one[] = {30};
+    mix_sales_book *book = kit_reset();
+    kit_category(30, "Drinks");
+    kit_category(31, "House");
+    kit_item_groups("7001", 501, 4, four);
+    CHECK_EQ_U64(test, mix_sales_item_at(book, 1)->groups[0], 31);
+    CHECK_EQ_U64(test, mix_sales_item_at(book, 1)->groups[3], 33);
+    kit_lines(&(mix_kit_receipt){.receipt = 41, .night = NIGHT, .reg = MIX_REG_BAR, .count = 1, .lines = bar_lines});
+    CHECK_EQ_U64(test, mix_sales_line_at(book, 0)->category, 1);
+    kit_item_groups("7001", 501, 1, one);
+    CHECK_EQ_U64(test, mix_sales_item_at(book, 1)->groups[0], 30);
+    CHECK_EQ_U64(test, mix_sales_item_at(book, 1)->groups[1], 0);
+}
+
 static void t_a_later_part_or_a_short_event_is_dropped(ctest_t *test) {
     mix_sales_book *book = kit_reset();
     mix_put_receipt_lines head = {.receipt = 5, .night = NIGHT, .part = 1, .parts = 2, .line_count = 0};
@@ -136,4 +152,5 @@ CTEST_SUITE("mix_sales_fold",
             {"the_menu_names_items_and_sorts_lines_into_categories", t_the_menu_names_items_and_sorts_lines_into_categories},
             {"a_full_name_ends_on_a_whole_letter", t_a_full_name_ends_on_a_whole_letter},
             {"a_full_inventory_ends_on_a_whole_letter", t_a_full_inventory_ends_on_a_whole_letter},
+            {"an_item_keeps_its_groups_and_counts_under_the_first", t_an_item_keeps_its_groups_and_counts_under_the_first},
             {"a_later_part_or_a_short_event_is_dropped", t_a_later_part_or_a_short_event_is_dropped})

@@ -13,9 +13,10 @@ itself. It leaves every other tool alone, and the other modules leave these thre
 
 ## Rules
 
-- Entry products (decision D5): every menu item whose first point-of-sale category is named exactly `Вход`, plus the menu
+- Entry products (decision D5): every menu item with a point-of-sale category named exactly `Вход` among its first four, plus the menu
   items whose point-of-sale numbers are in the list set with `set_sales_entries`. Each answer says how many were listed
-  and how many products count, and says plainly when no entry product is known.
+  and how many products count, and says plainly when no entry product is known. The menu is the current one: moving a
+  product into or out of `Вход` changes the attendance of past nights too.
 - The sums count the night's receipt rows with lines and status normal (as `mix.views`); tip lines are left out of
   everything. With `hour`, only the receipts completed in that hour count.
 - Paid: entry-product lines with a non-zero line total, per product and unit price (the first 64 product-price pairs of

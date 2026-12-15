@@ -25,6 +25,21 @@ static void t_the_category_rule_counts_paid_entries_per_price_and_comps(ctest_t 
                  "Sales: income 60.50 EUR, bar 28.50 EUR, 6 receipts; per visitor income 8.64 EUR, bar 4.07 EUR, receipts 0.85\n");
 }
 
+static void t_any_group_named_exactly_so_makes_an_entry(ctest_t *test) {
+    static const uint32_t last[] = {BEER, SPIRITS, 77, ENTRY_GROUP};
+    static const uint32_t longer[] = {78};
+    static const mix_kit_line tickets[] = {{"2002", 1000, 1000, 0}, {"2003", 1000, 500, 0}};
+    mix_sales_book *book = attend_menu(entry_word);
+    kit_category(78, "\xd0\x92\xd1\x85\xd0\xbe\xd0\xb4 Hardline");
+    kit_item_groups("2002", LATE, 4, last);
+    kit_item_groups("2003", GUEST, 1, longer);
+    attend_sell(&(attend_receipt){.receipt = 9, .night = NIGHT, .minutes_after_noon = 600, .reg = MIX_REG_DOOR,
+                                  .status = MIX_STATUS_NORMAL, .count = 2, .lines = tickets});
+    CHECK(test, attend_reset(book));
+    CHECK(test, strstr(attend_ask(MIX_TOOL_ATTENDANCE, CALL_CALLER_PERSON, "{\"date\":\"2026-01-09\"}").text,
+                       ": 1 visitor (1 paid, 0 comps)\n") != NULL);
+}
+
 static void t_an_hour_narrows_to_its_receipts(ctest_t *test) {
     attend_answer answer = night_with(entry_word, "{\"date\":\"2026-01-09\",\"hour\":23}");
     CHECK_EQ_STR(test, answer.text,
@@ -100,6 +115,7 @@ static void t_a_part_quantity_shows_two_places(ctest_t *test) {
 
 CTEST_SUITE("mix_attend_night",
             {"the_category_rule_counts_paid_entries_per_price_and_comps", t_the_category_rule_counts_paid_entries_per_price_and_comps},
+            {"any_group_named_exactly_so_makes_an_entry", t_any_group_named_exactly_so_makes_an_entry},
             {"an_hour_narrows_to_its_receipts", t_an_hour_narrows_to_its_receipts},
             {"an_explicit_list_adds_to_the_category", t_an_explicit_list_adds_to_the_category},
             {"no_entry_product_is_said_plainly", t_no_entry_product_is_said_plainly},

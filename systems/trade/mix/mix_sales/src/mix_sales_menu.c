@@ -40,7 +40,9 @@ void mix_sales_book_on_put_item(mix_sales_book *book, const ev_head *head, const
     found = &book->items[item - 1u];
     found->pos_id = event->pos_id;
     found->price_cents = event->price_cents;
-    found->category = event->n_groups > 0 ? event->groups[0] : 0u;
+    for (uint8_t group = 0; group < MIX_SALES_GROUPS; group++) {
+        found->groups[group] = group < event->n_groups ? event->groups[group] : 0u;
+    }
 }
 
 void mix_sales_book_on_put_item_name(mix_sales_book *book, const ev_head *head, const pos_put_name *event) {
