@@ -100,7 +100,7 @@ bool root_wire_socket(root_wiring *wiring, const ev_system *system, const root_w
 
 bool root_wire_call(root_wiring *wiring, const ev_system *system, const root_wish *wish) {
     https_kinds row = {.system = wish->system, .answered_kind = wish->reply,
-                       .stored_kind = kind_in_scope(system, wish->kind, &io_blob_stored_entry)};
+                       .stored_kind = kind_in_scope(system, wish->kind, &io_blob_stored_entry), .settle = wish->settle};
     if (root_entry_of(system, wish->kind) != &outcall_request_entry) return false;
     if (!answered_by(system, wish, &outcall_answered_entry) || wiring->call_count >= HTTPS_SYSTEMS) return false;
     if (!add_answer_store(wiring, system, wish)) return false;

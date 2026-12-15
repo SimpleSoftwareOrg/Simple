@@ -1,6 +1,8 @@
 #ifndef SYSTEMS_OUTSIDE_SYSTEM_OUTSIDE_SYSTEM_H
 #define SYSTEMS_OUTSIDE_SYSTEM_OUTSIDE_SYSTEM_H
 
+#include <stddef.h>
+
 #include "lib/rt/evdecl/evdecl.h"
 
 enum {
@@ -21,5 +23,8 @@ enum {
 enum { OUTSIDE_STEP_BYTES = 1048576, OUTSIDE_INBOX_BYTES = 196608, OUTSIDE_INBOX_INPUTS = 4, OUTSIDE_SCRATCH_BYTES = 262400 };
 
 extern const ev_system outside_system;
+
+size_t outside_settle_icash(unsigned char *bytes, size_t len);
+size_t outside_settle_d1(unsigned char *bytes, size_t len);
 
 #endif

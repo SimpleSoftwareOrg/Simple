@@ -20,6 +20,7 @@ the budgets. The BUCK target is `system`. It does not wire Outside into the club
 | initial | `declare.rows`: `table.tools` = `sync_rows` (`SYNC_TOOLS` 2), `progress.own` {3, 4}; each `outcall.queue`: `blobs.system` 3 |
 | inputs (14) | `clock.tick` of `icash`, `d1`, `viva`, `sync`; `outcall.answered` of `icash`, `d1`, `viva`; `io.blob_stored` of `icash`, `d1`, `viva`; the venue settings `icash.tills_set`, `d1.brands_set`, `viva.config_set` (T679a, posted by the club's start), `viva.account_set` (CW8: whether both Viva account keys are given) |
 | outlets (7) | `outcall.request` of `icash`, `d1`, `viva` (no `io.blob_part` or `io.blob_close`, D46), then the `clock.wake` of `icash`, `d1`, `viva`, `sync` (P751, bound to the clock driver; emitted once the modules post wakes); `rt.step_refused` is not listed |
+| `outside_settle_icash`, `outside_settle_d1` | the functions of `shared/outside_steady` for the `settle` of the two HTTPS bindings; an application may name a system package, not a shared helper |
 | budgets | `inbox_inputs` 4, `inbox_bytes` 196,608, `step_bytes` 1,048,576 (below) |
 | scratch | `OUTSIDE_SCRATCH_BYTES` 262,400, the largest `scratch_bytes` of any module (`sync.ask`) |
 

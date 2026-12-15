@@ -5,6 +5,8 @@
 
 #include "lib/drv/https/src/https_internal.h"
 
+enum { HTTPS_STATUS_OK = 200 };
+
 void https_answered(const https_call *call, uint8_t outcome, outcall_answered *fixed) {
     memset(fixed, 0, sizeof *fixed);
     fixed->go_seq = call->request.fixed.go_seq;
@@ -43,9 +45,18 @@ static void answer_inline(https_call *call, size_t body_len) {
     https_wipe(driver->answer, sizeof fixed + body_len);
 }
 
-static void answer_blob(https_call *call, size_t body_len) {
+static size_t settled_len(const https_call *call, size_t body_len) {
+    const https_kinds *row = &call->driver->config.kinds[call->row];
+    size_t len;
+    if (row->settle == NULL || call->status != HTTPS_STATUS_OK) return body_len;
+    len = row->settle(call->driver->answer, body_len);
+    return len < body_len ? len : body_len;
+}
+
+static void answer_blob(https_call *call, size_t given_len) {
     https *driver = call->driver;
     const https_kinds *row = &driver->config.kinds[call->row];
+    size_t body_len = settled_len(call, given_len);
     blobs_put_request put = {.system = row->system, .kind = row->stored_kind, .source = IO_SOURCE_DRIVER,
                              .stream = call->request.fixed.go_seq, .bytes = driver->answer, .len = body_len};
     outcall_answered fixed;

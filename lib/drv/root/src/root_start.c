@@ -11,11 +11,13 @@ static const root_wire_fn WIRE_BY_DRIVER[] = {
 
 static bool wire_one(root_wiring *wiring, const ev_application *application, const root_binding *binding) {
     size_t drivers = sizeof WIRE_BY_DRIVER / sizeof WIRE_BY_DRIVER[0];
-    root_wish wish = {.system = binding->system, .kind = binding->kind, .reply = binding->reply};
+    root_wish wish = {.system = binding->system, .kind = binding->kind, .reply = binding->reply,
+                      .settle = binding->settle};
     const ev_system *system;
     if (binding->system >= application->system_count || binding->system >= EV_MAX_SYSTEMS) return false;
     system = application->systems[binding->system];
     if (system == NULL || binding->driver == 0 || binding->driver >= drivers) return false;
+    if (binding->settle != NULL && binding->driver != ROOT_DRIVER_HTTPS) return false;
     return WIRE_BY_DRIVER[binding->driver](wiring, system, &wish);
 }
 
