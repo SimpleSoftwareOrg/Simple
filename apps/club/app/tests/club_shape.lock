@@ -437,6 +437,8 @@ declare front 4 1 action 106 recipes get
 declare front 4 1 action 107 recipes set
 declare front 4 1 action 108 recipes remove
 declare front 4 1 action 109 recipes set_size
+declare front 4 1 action 110 recipes missing
+declare front 4 1 action 111 recipes drain
 declare front 4 1 server 0 simple-club
 declare front 4 1 endpoint 0 /mcp
 declare trade 5 1 tool 0 get_sales_status
@@ -449,4 +451,6 @@ declare trade 5 2 tool 1 get_recipe
 declare trade 5 2 tool 2 set_recipe
 declare trade 5 2 tool 3 remove_recipe
 declare trade 5 2 tool 4 set_stock_size
+declare trade 5 2 tool 5 list_missing_recipes
+declare trade 5 2 tool 6 get_stock_drain
 declare house 6 1 tool 0 get_knowhow_status

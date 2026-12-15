@@ -6,8 +6,9 @@
 
 typedef void (*recipes_ask_fn)(const recipes_ask_run *run);
 
-static const recipes_ask_fn recipes_ask_tools[RECIPES_TOOLS] = {recipes_ask_list, recipes_ask_get, recipes_ask_set,
-                                                                recipes_ask_remove, recipes_ask_set_size};
+static const recipes_ask_fn recipes_ask_tools[RECIPES_TOOLS] = {recipes_ask_list,     recipes_ask_get,     recipes_ask_set,
+                                                                recipes_ask_remove,   recipes_ask_set_size, recipes_ask_missing,
+                                                                recipes_ask_drain};
 
 static const char recipes_ask_broken_text[] = "Failed: the recipes are not available.";
 static const char recipes_ask_nobody_text[] = "Refused: you are not signed in as a person; nothing was changed.";
@@ -33,6 +34,11 @@ void recipes_ask_reply(const recipes_ask_run *run, rows_fill_fn fill, const void
     if (tail == NULL) return;
     if (bytes > 0u) rows_fill(&reply, tail, bytes);
     ev_commit(run->out);
+}
+
+void recipes_ask_fail_text(const recipes_ask_run *run, const char *text) {
+    core_str_t shown = core_str_from_cstr(text);
+    recipes_ask_reply(run, fill_text, &shown, 1);
 }
 
 bool recipes_ask_refused(const recipes_ask_run *run) {
@@ -82,11 +88,12 @@ void recipes_ask_on_call_asked(const ev_view *view, const ev_head *head, const c
     uint32_t scratch_bytes = 0;
     recipes_ask_scratch *scratch = ev_scratch(out, &scratch_bytes);
     recipes_ask_work work;
-    recipes_ask_run run = {.call = event, .reader = &work.reader, .book = recipes_ask_read_book(view), .out = out};
+    recipes_ask_run run = {.call = event, .reader = &work.reader, .book = recipes_ask_read_book(view),
+                           .sold = recipes_ask_read_sold(view), .scratch = scratch, .out = out};
     core_str_t broken = core_str_from_cstr(recipes_ask_broken_text);
     (void)head;
     if (!envelope_holds(event)) return;
-    if (run.book == NULL || scratch == NULL || scratch_bytes < sizeof *scratch || !open_reader(&work, event, view, scratch)) {
+    if (run.book == NULL || run.sold == NULL || scratch == NULL || scratch_bytes < sizeof *scratch || !open_reader(&work, event, view, scratch)) {
         recipes_ask_reply(&run, fill_text, &broken, 1);
         return;
     }

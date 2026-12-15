@@ -34,6 +34,8 @@ uses no stock: it is no longer "sold without a recipe". The parts' unit is the s
 | 2 | `set_recipe` | idempotent |
 | 3 | `remove_recipe` | destructive, idempotent |
 | 4 | `set_stock_size` | idempotent |
+| 5 | `list_missing_recipes` | read-only (F522) |
+| 6 | `get_stock_drain` | read-only (F522) |
 
 `recipes.lock` is written by `python3 -I -B tools/evlock.py write systems/trade/recipes/catalog`. Tests: `recipes_lock_test`
 (layout and lock), `recipes_entries_test` (kinds, table, tail limits and the value bounds at their edges).

@@ -1,0 +1,26 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "recipes_sold",
+    srcs = glob(["src/*.c"]),
+    headers = ["recipes_sold.h"] + glob(["src/*.h"]),
+    deps = ["//lib/rt/evcontract:evcontract"],
+    exported_deps = [
+        "//lib/rt/evdecl:evdecl",
+        "//systems/trade/mix/catalog:catalog",
+        "//systems/trade/recipes/trade_drain:trade_drain",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_test(
+    name = "recipes_sold_test",
+    srcs = ["tests/recipes_sold_test.c"],
+    deps = [":recipes_sold"],
+)
+
+c_fuzz(
+    name = "recipes_sold_fuzz",
+    srcs = ["tests/recipes_sold_fuzz.c"],
+    deps = [":recipes_sold"],
+)

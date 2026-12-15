@@ -13,6 +13,9 @@ F521 adds the `recipes` subsystem (slot 2, `trade.recipes`): `recipes.keep`, `re
 `call_5` instances, its clock tick (an input) and wake (an outlet), so `inbox_inputs` is 2. Each declare instance may send
 its rows in one step, so Trade's largest bound is 526,048 and its `step_bytes` 532,480 (130 blocks of 4,096).
 
+F522 adds `recipes.sold` as the recipes subsystem's fifth instance, its slot 0 bound to `mix.night_sold` (the only bind
+between Trade's subsystems), with 822,416 bytes of state.
+
 Trade is appended after Front, so an older build (from F500, forward reading) opens a file this build wrote and carries the
 system forward as a future system. New instances go after the last one.
 

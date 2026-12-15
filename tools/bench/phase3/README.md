@@ -66,8 +66,11 @@ its rounds.
   Venue's, Money's and Trade's events are byte-identical, the sales views included. The F514 file (433,488 bytes, 1,747
   records) is `small-prev.raw` now, and the F512/F513 file is dropped.
   With Trade's `recipes` subsystem (F521, after House) it was written again: 479,768 bytes, 2,094 records (2,093 folded),
-  and the 260,000-byte prefix holds 653; `small-prev.raw` is now F532's file (463,440 bytes, 2,004 records), which this
-  build folds `EVREPLAY_SAME` and refolds `EVHOST_OK`.
+  and the 260,000-byte prefix holds 653; `small-prev.raw` is now F532's file (463,440 bytes, 2,004 records), which the
+  F521 build folds `EVREPLAY_SAME` and refolds `EVHOST_OK`.
+  With `recipes.sold` (F522) it was written again: 485,808 bytes, 2,124 records (2,123 folded), and the 260,000-byte
+  prefix holds 581; `small-prev.raw` is now F521's file (479,768 bytes, 2,094 records), which this build folds
+  `EVREPLAY_SAME` and refolds `EVHOST_OK`.
 
 ## Layout
 
