@@ -17,7 +17,8 @@ enum {
     MEDIA_HEAD_BYTES_MAX = 8192,
     MEDIA_JSON_BYTES_MAX = 512,
     MEDIA_HASH_BYTES = 32,
-    MEDIA_LISTING = 16,
+    MEDIA_LISTING = 256,
+    MEDIA_OPENS_MAX = 16,
     MEDIA_CHUNK_BYTES = 4096,
     MEDIA_FILE_MODE = 0600
 };
@@ -68,7 +69,9 @@ typedef enum media_outcome {
     MEDIA_REFUSED = 1,
     MEDIA_INCOMPLETE = 2,
     MEDIA_NO_ROOM = 3,
-    MEDIA_DISK = 4
+    MEDIA_DISK = 4,
+    MEDIA_FULL = 5,
+    MEDIA_BUSY = 6
 } media_outcome;
 
 typedef enum media_answer_kind {
@@ -120,12 +123,31 @@ typedef struct media_window {
 typedef struct media_store_config {
     ports_kfs_t files;
     uint64_t reserve_bytes;
+    uint64_t cap_bytes;
     size_t part_bytes;
 } media_store_config;
+
+typedef struct media_usage {
+    uint64_t bytes;
+    uint64_t files;
+} media_usage;
+
+typedef struct media_promise {
+    uint64_t bytes;
+    uint32_t upload;
+    uint32_t reserved;
+} media_promise;
+
+typedef struct media_index {
+    const void *context;
+    bool (*known)(const void *context, const unsigned char *hash);
+} media_index;
 
 typedef struct media_store {
     media_store_config config;
     bool ready;
+    media_usage used;
+    media_promise promised[MEDIA_OPENS_MAX];
     ports_kfs_dirent_t listing[MEDIA_LISTING];
     unsigned char chunk[MEDIA_CHUNK_BYTES];
     media_window work;
@@ -163,10 +185,15 @@ bool media_type_is_image(media_type type);
 bool media_type_is_video(media_type type);
 
 bool media_store_init(media_store *store, const media_store_config *config);
+media_outcome media_admit(media_store *store, uint32_t upload, uint64_t bytes);
+void media_release(media_store *store, uint32_t upload);
 media_outcome media_part_write(media_store *store, media_part_id target, const unsigned char *body, size_t len);
 media_outcome media_done(media_store *store, uint32_t upload, uint32_t part_count, media_stored *stored);
 media_outcome media_sweep(media_store *store, const uint32_t *open, uint32_t open_count);
 bool media_part_read(const media_store *store, const unsigned char *hash, media_window *window, size_t *bytes);
+media_outcome media_drop(media_store *store, const unsigned char *hash);
+media_outcome media_clear(media_store *store);
+media_outcome media_orphans(media_store *store, const media_index *index, media_usage *orphans);
 
 size_t media_answer_write(const media_answer *answer, unsigned char *out, size_t capacity);
 

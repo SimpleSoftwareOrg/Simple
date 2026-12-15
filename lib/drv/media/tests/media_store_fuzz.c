@@ -6,7 +6,7 @@
 
 #include "lib/drv/media/tests/mediakit.h"
 
-enum { UPLOADS = 3, PARTS = 4, PART_BYTES = 8, OP_BYTES = 4, OPS = 5, KEPT = 16, DIE_STEPS = 9, SPACE_SLACK = 64 };
+enum { UPLOADS = 3, PARTS = 4, PART_BYTES = 8, OP_BYTES = 4, OPS = 6, KEPT = 16, DIE_STEPS = 9, SPACE_SLACK = 64 };
 
 typedef struct model_part {
     unsigned char bytes[PART_BYTES];
@@ -56,6 +56,7 @@ static void op_write(const uint8_t *step) {
     mediakit_fill(mediakit_body, len, step[3]);
     model.pending = (model_write){.upload = upload, .part = part, .attempt = {.len = valid ? len : 0}};
     if (valid) memcpy(model.pending.attempt.bytes, mediakit_body, len);
+    mediakit_let(upload + 1u);
     outcome = media_part_write(&mediakit_store, (media_part_id){.upload = upload + 1u, .part = part}, mediakit_body, len);
     if (!valid) {
         require(outcome == MEDIA_REFUSED);
@@ -123,6 +124,22 @@ static void op_sweep(const uint8_t *step) {
     }
 }
 
+static void op_drop(const uint8_t *step) {
+    unsigned char hash[MEDIA_HASH_BYTES];
+    media_outcome outcome;
+    uint32_t left = 0;
+    if (model.kept_count == 0) return;
+    memcpy(hash, model.kept[step[1] % model.kept_count], MEDIA_HASH_BYTES);
+    outcome = media_drop(&mediakit_store, hash);
+    require(outcome == MEDIA_OK || (model.dying && outcome == MEDIA_DISK));
+    for (uint32_t index = 0; index < model.kept_count; index++) {
+        if (memcmp(model.kept[index], hash, MEDIA_HASH_BYTES) == 0) continue;
+        memmove(model.kept[left], model.kept[index], MEDIA_HASH_BYTES);
+        left++;
+    }
+    model.kept_count = left;
+}
+
 static void op_fault(const uint8_t *step) {
     uint64_t free_bytes = 0;
     if (step[1] % 2u == 0) {
@@ -174,6 +191,7 @@ static void check_directory(void) {
             staged++;
         }
     }
+    require(census.finals == mediakit_store.used.files && census.final_bytes == mediakit_store.used.bytes);
     require(census.unsound == 0 && census.others == 0 && census.stagings == staged);
     for (uint32_t index = 0; index < model.kept_count; index++) {
         require(media_part_read(&mediakit_store, model.kept[index], &mediakit_window, &bytes));
@@ -195,6 +213,9 @@ static void run_op(const uint8_t *step) {
     case 3:
         op_fault(step);
         return;
+    case 4:
+        op_drop(step);
+        break;
     default:
         restart();
         break;

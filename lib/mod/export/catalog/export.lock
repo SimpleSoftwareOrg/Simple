@@ -1,0 +1,8 @@
+lock 1 export library
+0 export.write 5227fe6fb8903e7b246f963f659f22892142a363b3602f5bc750c1cb3cdedaa1
+range field case_id 1 4294967295
+1 export.written 2615dc17a965dcc9563a71d72d0d6f38d04ee0ddc6d89c7155576bfd65c5974d
+range field bytes 0 1048576
+range field outcome 0 5
+2 export.drop 39086ef3d7ee50260b688342f8306f70427d2ee81c8c01bbf72114477b4a34f6
+head 3 c7011bdbc0c25dbd4941503eb5cebcd06a00d518b887050c6da406aff1b5b5a4
