@@ -128,8 +128,16 @@ jobs:
         id: plan
         env:
           SHARDS: ${{ steps.width.outputs.shards }}
+          PR: ${{ github.event.pull_request.number }}
         run: |
           matrix="$(.github/ci/plan.sh "$SHARDS" "$RUNNER_TEMP/timings.tsv")"
+          # A test leg's slot is its index mod 10 (the test job's concurrency group). plan.sh lists release, then san, so with 5 shards
+          # per mode every run's san legs would queue for the same 5 slots while the release slots idle. Odd pull requests (the number
+          # of the pull request, or of the merge queue entry pr-<N>; else the run number) list san first.
+          number="$PR"
+          [[ "$GITHUB_REF" =~ ^refs/heads/gh-readonly-queue/[^/]+/pr-([0-9]+)- ]] && number="${BASH_REMATCH[1]}"
+          [[ "$number" =~ ^[0-9]+$ ]] || number="$GITHUB_RUN_NUMBER"
+          [ $((number % 2)) = 0 ] || matrix="$(jq -c '{include: (.include | reverse)}' <<< "$matrix")"
           # The nightly builds every shard twice: through the cache (as a pull request does) and with no cache at all.
           [ "$NIGHTLY" != true ] || matrix="$(jq -c '{include: (.include + [.include[] | . + {cold: true}])}' <<< "$matrix")"
           echo "matrix=$matrix" >> "$GITHUB_OUTPUT"
