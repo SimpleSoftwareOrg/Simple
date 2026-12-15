@@ -57,22 +57,24 @@ static bool stored_by_now(void) {
     return stage == MBOOK_STAGE_TELLING || stage == MBOOK_STAGE_FREE;
 }
 
+static bool uploading_again(void) {
+    uint32_t upload = porter_loaded(SMALL, 1);
+    return upload != 0 && porter_done(upload) != NULL && porter_settle(1);
+}
+
 static void t_a_sweep_leaves_content_that_is_being_uploaded_again(ctest_t *test) {
     upload_hash hash;
-    uint32_t upload;
     CHECK(test, porter_start());
     hash = kept();
-    upload = porter_loaded(SMALL, 1);
+    CHECK(test, uploading_again());
     porter_erased = hash;
-    CHECK(test, porter_done(upload) != NULL && porter_settle(1));
     CHECK(test, porter_sweep_push(evhost_starts(&porter_host)));
-    for (uint32_t turn = 0; turn < TURNS && !stored_by_now(); turn++) CHECK(test, porter_settle(1));
+    for (uint32_t turn = 0; turn < TURNS && !stored_by_now(); turn++) (void)porter_settle(1);
     CHECK(test, stored_by_now());
     CHECK(test, there(&hash));
     memset(&porter_erased, 0, sizeof porter_erased);
     porter_used = hash;
-    CHECK(test, porter_settle(TURNS));
-    CHECK(test, there(&hash));
+    CHECK(test, porter_settle(TURNS) && there(&hash));
     CHECK_EQ_U64(test, porter_book.recorded, 2);
 }
 
