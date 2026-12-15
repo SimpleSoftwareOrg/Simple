@@ -85,10 +85,18 @@ static void put_line(rows *builder, const mix_sales_book *book, const mix_sales_
     rows_literal(builder, mix_sales_line_counts(line) ? "\n" : ", deleted\n");
 }
 
+static void put_no_lines(rows *builder, const mix_sales_row *row) {
+    rows_begin(builder, MIX_VIEWS_SHAPE_LINE);
+    if (mix_sales_only_paid(row)) {
+        rows_literal(builder, "  (payment only: its lines were never read; backfill_sales_lines reads a past night)\n");
+    } else {
+        rows_literal(builder, "  (known from Money only: no lines were read)\n");
+    }
+}
+
 static void put_lines(rows *builder, const mix_sales_book *book, const mix_sales_row *row) {
     if ((row->flags & MIX_ROW_LINES) == 0u) {
-        rows_begin(builder, MIX_VIEWS_SHAPE_LINE);
-        rows_literal(builder, "  (payment only: its lines were never read; backfill_sales_lines reads a past night)\n");
+        put_no_lines(builder, row);
         return;
     }
     for (uint32_t index = 0; index < row->line_count; index++) {

@@ -27,7 +27,8 @@ and keeps no state. `mix.status` answers `get_sales_status` and `mix.backfill` a
   cash + card + other, which include the tip too), the products view adds a mismatch line.
 - Comps are door-till lines of 0 cents, counted by quantity.
 - A receipt with a completed payment and no lines read (a night before the sales detail began) is counted on its own line and
-  in no sum; "No sales" is said only when there is neither.
+  in no sum; "No sales" is said only when there is neither. A voided or open receipt with no lines is listed as known from
+  Money only and is not counted.
 - A receipt whose lines have left the line ring is said ("lines no longer kept") and left out of the sums, with a count.
 - Shares are hundredths of a percent, rounded down. A quantity that is whole shows as a whole number, else with two places.
 - A receipts answer stops before it passes 24,000 characters and says the offset to continue with.

@@ -74,6 +74,7 @@ static void t_lines_out_of_the_ring_are_said(ctest_t *test) {
 }
 
 static void t_a_receipt_with_a_payment_and_no_lines_says_so(ctest_t *test) {
+    static const char voided[] = ", voided\n  (known from Money only: no lines were read)\n";
     static const char only[] = " bar receipt 90 (cash 5.00 EUR)\n"
                                "  (payment only: its lines were never read; backfill_sales_lines reads a past night)\n";
     mix_sales_book *book = stock_night();
@@ -81,7 +82,7 @@ static void t_a_receipt_with_a_payment_and_no_lines_says_so(ctest_t *test) {
     CHECK(test, strstr(views_ask(book, MIX_TOOL_RECEIPTS, "{\"date\":\"2026-01-09\"}").text, only) != NULL);
     CHECK(test, strstr(views_ask(book, MIX_TOOL_PRODUCTS, "{\"date\":\"2026-01-09\"}").text, ": total 27.50 EUR") != NULL);
     book->rows[book->row_count - 1u].money_status = 3;
-    CHECK(test, strstr(views_ask(book, MIX_TOOL_RECEIPTS, "{\"date\":\"2026-01-09\"}").text, ", voided\n") != NULL);
+    CHECK(test, strstr(views_ask(book, MIX_TOOL_RECEIPTS, "{\"date\":\"2026-01-09\"}").text, voided) != NULL);
 }
 
 static void t_a_deleted_line_is_listed_as_deleted(ctest_t *test) {
