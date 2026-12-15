@@ -111,7 +111,7 @@ jobs:
           if [ -n "$open" ]; then cache=off; echo "the nightly found a divergence (issue $open): no job reads the cache until it is closed"; fi
           echo "cache: $cache"
           echo "cache=$cache" >> "$GITHUB_OUTPUT"
-      - name: Shards per mode (5 for a pull request or merge group that reads the cache, else 16, or 32 for a wide change; repository variable CI_SHARDS overrides)
+      - name: Shards per mode (3 release and 7 san for a pull request or merge group that reads the cache, else 16, or 32 for a wide change; repository variable CI_SHARDS overrides)
         id: width
         env:
           EVENT: ${{ github.event_name }}
@@ -121,7 +121,7 @@ jobs:
         run: |
           if [[ "$FIXED" =~ ^[1-9][0-9]*$ ]]; then shards=$(( FIXED < 32 ? FIXED : 32 )); echo "shards: $shards (CI_SHARDS $FIXED, at most 32)"
           elif [ "$NIGHTLY" = true ]; then shards=32; echo "shards: 32 (nightly)"
-          elif [ "$CACHE" = on ] && { [ "$EVENT" = pull_request ] || [ "$EVENT" = merge_group ]; }; then shards=5; echo "shards: 5 ($EVENT reads the cache: one leg per pull request test slot)"
+          elif [ "$CACHE" = on ] && { [ "$EVENT" = pull_request ] || [ "$EVENT" = merge_group ]; }; then shards=3,7; echo "shards: 3 release, 7 san ($EVENT reads the cache: one leg per test slot of a lane; a warm san leg does about twice a release leg's work)"
           else shards="$(.github/ci/width.sh "$(.github/ci/base.sh "$EVENT" "$BEFORE")")"; fi
           echo "shards=$shards" >> "$GITHUB_OUTPUT"
       - name: Plan
@@ -133,8 +133,8 @@ jobs:
           matrix="$(.github/ci/plan.sh "$SHARDS" "$RUNNER_TEMP/timings.tsv")"
           # A test leg's slot is its index mod 10 (the test job's concurrency group); a pull request run also takes one of 7 lanes of
           # 10 slots, its run id mod 7 (matrix.lane), so concurrent pull requests mostly hold separate slots (owner
-          # 2026-12-15: the gate's idle runners). plan.sh lists release, then san, so with 5 shards per mode every run's san legs
-          # would queue for the same 5 slots of a lane while the release slots idle. Odd pull requests (the number of the pull request,
+          # 2026-12-15: the gate's idle runners). plan.sh lists release, then san, so every run's san legs would
+          # take the same slots of a lane while the release slots idle. Odd pull requests (the number of the pull request,
           # or of the merge queue entry pr-<N>; else the run number) list san first.
           number="$PR"
           [[ "$GITHUB_REF" =~ ^refs/heads/gh-readonly-queue/[^/]+/pr-([0-9]+)- ]] && number="${BASH_REMATCH[1]}"

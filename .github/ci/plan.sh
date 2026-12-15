@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# .github/ci/plan.sh SHARDS [TIMINGS]: the matrix of the test jobs, as JSON on stdout:
+# .github/ci/plan.sh SHARDS [TIMINGS]: the matrix of the test jobs, as JSON on stdout (SHARDS is N for N shards per mode, or
+# R,S for R release and S san shards):
 #   {"include": [{"mode": M, "shard": N, "packages": "simple//a: simple//b: ...", "seconds": S}, ...]}
 # Every package of Simple (a directory with a BUCK file, gate/ excluded) is put into SHARDS shards per mode (release, san), the heaviest
 # first, each to the lightest shard. A package weighs its seconds of action time in TIMINGS (lines "MODE<TAB>PACKAGE<TAB>SECONDS", from
@@ -8,8 +9,9 @@
 # Run from the root of Simple. A summary per mode goes to stderr.
 set -euo pipefail
 export LC_ALL=C
-[ $# -ge 1 ] && [ $# -le 2 ] && [[ "$1" =~ ^[1-9][0-9]*$ ]] || { echo "usage: .github/ci/plan.sh SHARDS [TIMINGS]" >&2; exit 2; }
-count="$1"
+[ $# -ge 1 ] && [ $# -le 2 ] && [[ "$1" =~ ^[1-9][0-9]*(,[1-9][0-9]*)?$ ]] || { echo "usage: .github/ci/plan.sh SHARDS|R,S [TIMINGS]" >&2; exit 2; }
+release_count="${1%,*}"
+san_count="${1#*,}"
 timings="${2:-/dev/null}"
 [ -r "$timings" ] || timings=/dev/null
 
@@ -19,8 +21,8 @@ cfiles="$(git ls-files '*.c' | grep -v '^gate/' | awk 'NR == FNR { package[$0] =
   { path = $0; while (index(path, "/") > 0) { sub(/\/[^\/]*$/, "", path); if (path in package) { count[path]++; next } } }
   END { for (p in count) print p "\t" count[p] }' <(printf '%s\n' "$packages") -)"
 
-shard() { # shard MODE: "SHARD<TAB>PACKAGE<TAB>WEIGHT" lines
-  awk -F'\t' -v mode="$1" -v count="$count" '
+shard() { # shard MODE COUNT: "SHARD<TAB>PACKAGE<TAB>WEIGHT" lines
+  awk -F'\t' -v mode="$1" -v count="$2" '
     FILENAME == ARGV[1] { if ($1 == mode && $3 + 0 > 0) seconds[$2] = $3 + 0; next }
     FILENAME == ARGV[2] { cfiles[$1] = $2; next }
     { name[++n] = $0 }
@@ -41,7 +43,9 @@ shard() { # shard MODE: "SHARD<TAB>PACKAGE<TAB>WEIGHT" lines
 }
 
 for mode in release san; do
-  shard "$mode" | jq -R -s -c --arg mode "$mode" '
+  count="$release_count"
+  [ "$mode" = release ] || count="$san_count"
+  shard "$mode" "$count" | jq -R -s -c --arg mode "$mode" '
     [split("\n")[] | select(. != "") | split("\t") | {shard: (.[0] | tonumber), package: .[1], weight: (.[2] | tonumber)}]
     | group_by(.shard)
     | map({mode: $mode, shard: .[0].shard, packages: (map("simple//" + .package + ":") | join(" ")), seconds: (map(.weight) | add | floor)})'
