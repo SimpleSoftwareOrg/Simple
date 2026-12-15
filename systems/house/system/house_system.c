@@ -12,12 +12,14 @@
 #include "systems/house/knowhow/knowhow_ask/knowhow_ask.h"
 #include "systems/house/knowhow/knowhow_keep/knowhow_keep.h"
 #include "systems/house/knowhow/knowhow_status/knowhow_status.h"
+#include "systems/house/knowhow/knowhow_store/knowhow_store.h"
 #include "systems/house/knowhow/knowhow_tally/knowhow_tally.h"
 #include "systems/house/shared/house_roles/house_roles.h"
 
 static house_roles_state house_roles_shared_state;
 static knowhow_tally_state house_knowhow_tally_state;
 static knowhow_keep_state house_knowhow_keep_state;
+static knowhow_store_state house_knowhow_store_state;
 static declare_state house_knowhow_declare_state;
 static call_state house_knowhow_call_state;
 static cases_keep_state house_cases_keep_state;
@@ -40,6 +42,7 @@ static const ev_instance house_knowhow_instances[HOUSE_KNOWHOW_INSTANCES] = {
     {.module = &declare_module, .state = &house_knowhow_declare_state, .initial = &house_knowhow_declare_initial,
      .state_bytes = sizeof house_knowhow_declare_state},
     {.module = &call_6_module, .state = &house_knowhow_call_state, .state_bytes = sizeof house_knowhow_call_state},
+    {.module = &knowhow_store_module, .state = &house_knowhow_store_state, .state_bytes = sizeof house_knowhow_store_state},
 };
 
 static const ev_instance house_cases_instances[HOUSE_CASES_INSTANCES] = {

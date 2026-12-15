@@ -133,7 +133,7 @@ T605f found), `cross-system-without-link` or `event-without-subscriber` for ever
 
 ## The plan
 
-`evplan_need`: 622 kinds, 1235 references, 162 instances (`CLUB_PLAN_KINDS`, `_REFS`, `_INSTANCES`), for 180 routes, 60 bindings and
+`evplan_need`: 622 kinds, 1239 references, 163 instances (`CLUB_PLAN_KINDS`, `_REFS`, `_INSTANCES`), for 180 routes, 60 bindings and
 17 tool tables. The measured step bounds of the strict plan: Venue 2,333,016, Money 4,071,864, Outside 697,016, Front 2,179,944,
 Trade 790,056, House 661,720, each below its budget with a refusal and above half of it (Venue, Money and Front 4,194,304, Outside
 1,048,576, Trade 819,200, House 1,048,576 since F536; rulings AU2, AY1).
@@ -268,6 +268,10 @@ internal kind `mix.scheme_set`, and the `backfill` flag on Venue's `calendar.eve
 the plan has 622 kinds, 1,235 refs, 162 instances and 180 routes, after F526. Trade's bound went to 790,056 (a scheme's
 rows; still below its 819,200). A fresh start makes 496 syncs with 8 steps a group (490 before); its crash points (252), its
 126 syncs and the marks did not move.
+
+F530 (part 2) added House's `knowhow.store` (one instance, last in `knowhow`), which writes the texts of unconfirmed article
+versions again after a start, so the plan has 1,239 refs and 163 instances. No kind, route, binding or table was added;
+House's bound, the marks, the crash points and the syncs did not move. Its state is 525,328 bytes.
 
 `D` is `evhost_drain_bytes(&club_host)`: Front's `http.closed` may wait (P703, ruling BS2), so Front counts one input more than its 4.
 `P` passes `hostsim`'s default data area (`HOSTSIM_DATA_BYTES`, 48 MiB), so every test here and in `apps/club/clubd` that starts
