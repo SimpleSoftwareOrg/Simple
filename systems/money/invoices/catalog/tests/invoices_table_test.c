@@ -125,8 +125,8 @@ static golden_tally read_golden(golden_file file, uint16_t first) {
 static void t_tool_rows_equal_golden_invoices(ctest_t *test) {
     golden_file file = {golden_rows_invoices, golden_rows_invoices_len};
     golden_tally tally = read_golden(file, 0);
-    CHECK_EQ_U64(test, tally.tools, INVOICES_TOOLS);
-    CHECK_EQ_U64(test, tally.fields, 5 * INVOICES_TOOLS);
+    CHECK_EQ_U64(test, tally.tools, INVOICES_TOOL_SUBMIT_LINES);
+    CHECK_EQ_U64(test, tally.fields, 5 * INVOICES_TOOL_SUBMIT_LINES);
     CHECK_EQ_U64(test, tally.wrong, 0);
 }
 
@@ -152,6 +152,14 @@ static void t_annotations_follow_the_old_flags(ctest_t *test) {
     CHECK_EQ_U64(test, invoices_table.tools[6].annotations, 0);
     CHECK_EQ_U64(test, invoices_table.tools[7].annotations, DECLARE_DESTRUCTIVE);
     CHECK_EQ_U64(test, invoices_table.tools[8].annotations, DECLARE_DESTRUCTIVE);
+}
+
+static void t_the_two_lines_tools_follow_the_nine(ctest_t *test) {
+    CHECK_EQ_U64(test, INVOICES_TOOL_SUBMIT_LINES, 9);
+    CHECK_EQ_STR(test, invoices_table.tools[INVOICES_TOOL_SUBMIT_LINES].name, "submit_invoice_lines");
+    CHECK_EQ_STR(test, invoices_table.tools[INVOICES_TOOL_GET_LINES].name, "get_invoice_lines");
+    CHECK_EQ_U64(test, invoices_table.tools[INVOICES_TOOL_SUBMIT_LINES].annotations, DECLARE_IDEMPOTENT);
+    CHECK_EQ_U64(test, invoices_table.tools[INVOICES_TOOL_GET_LINES].annotations, DECLARE_READ_ONLY);
 }
 
 static void t_the_tool_count_enum_equals_the_table_count(ctest_t *test) {
@@ -190,6 +198,7 @@ CTEST_SUITE("invoices_table",
             {"the_nine_invoices_tools_come_in_toolset_order", t_the_nine_invoices_tools_come_in_toolset_order},
             {"annotations_follow_the_old_flags",
              t_annotations_follow_the_old_flags},
+            {"the_two_lines_tools_follow_the_nine", t_the_two_lines_tools_follow_the_nine},
             {"the_tool_count_enum_equals_the_table_count", t_the_tool_count_enum_equals_the_table_count},
             {"the_table_holds_tool_rows_only", t_the_table_holds_tool_rows_only},
             {"the_tool_rows_pass_declare_table_check", t_the_tool_rows_pass_declare_table_check},

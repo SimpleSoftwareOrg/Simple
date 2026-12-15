@@ -121,7 +121,7 @@ static void t_the_file_tools_are_the_first_three_rows_of_the_table(ctest_t *test
     CHECK_EQ_U64(test, VIEW_FILES_TOOL_LIST_FILES, 1);
     CHECK_EQ_U64(test, VIEW_FILES_TOOL_SUBMIT_READING, 2);
     CHECK_EQ_U64(test, VIEW_LIST_TOOL_LIST, VIEW_FILES_TOOL_SUBMIT_READING + 1u);
-    CHECK_EQ_U64(test, VIEW_LIST_TOOL_MARK + 1u, INVOICES_TOOLS);
+    CHECK_EQ_U64(test, VIEW_LIST_TOOL_MARK + 1u, INVOICES_TOOL_SUBMIT_LINES);
 }
 
 CTEST_SUITE("view_files_module",

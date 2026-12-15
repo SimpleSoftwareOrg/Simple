@@ -67,7 +67,7 @@ static void t_the_state_of_all_instances_adds_up(ctest_t *test) {
     for (uint16_t sub = 0; sub < money_system.subsystem_count; sub++) {
         total += sum_state(money_system.subsystems[sub].instances, money_system.subsystems[sub].instance_count);
     }
-    CHECK_EQ_U64(test, total, 11483848);
+    CHECK_EQ_U64(test, total, 11705048);
 }
 
 static bool state_seen_before(const ev_instance *instances, uint16_t count, const void *state) {

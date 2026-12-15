@@ -1,0 +1,33 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "supply_keep",
+    srcs = glob(["src/*.c"]),
+    headers = ["supply_keep.h"] + glob(["src/*.h"]),
+    deps = ["//lib/rt/evcontract:evcontract"],
+    exported_deps = [
+        "//lib/rt/evdecl:evdecl",
+        "//systems/trade/foreign:foreign",
+        "//systems/trade/supply/catalog:catalog",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "kit",
+    srcs = ["tests/supply_keep_kit.c"],
+    headers = ["tests/supply_keep_kit.h"],
+    exported_deps = [":supply_keep"],
+)
+
+c_test(
+    name = "supply_keep_test",
+    srcs = ["tests/supply_keep_test.c"],
+    deps = [":kit"],
+)
+
+c_fuzz(
+    name = "supply_keep_fuzz",
+    srcs = ["tests/supply_keep_fuzz.c"],
+    deps = [":kit"],
+)

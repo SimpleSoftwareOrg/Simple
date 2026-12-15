@@ -1,0 +1,25 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "lines_book",
+    srcs = glob(["src/*.c"]),
+    headers = ["lines_book.h"] + glob(["src/*.h"]),
+    deps = ["//lib/rt/evcontract:evcontract"],
+    exported_deps = [
+        "//lib/rt/evdecl:evdecl",
+        "//systems/money/invoices/catalog:catalog",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_test(
+    name = "lines_book_test",
+    srcs = ["tests/lines_book_test.c"],
+    deps = [":lines_book"],
+)
+
+c_fuzz(
+    name = "lines_book_fuzz",
+    srcs = ["tests/lines_book_fuzz.c"],
+    deps = [":lines_book"],
+)

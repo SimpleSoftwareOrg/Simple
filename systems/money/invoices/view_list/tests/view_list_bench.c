@@ -30,6 +30,8 @@ static money_invoices_slice staged_invoices;
 static money_ledger_shared_ledger staged_ledger;
 static money_bank_bank staged_bank;
 static money_venue_venue staged_venue;
+static lines_book_state lines_instance;
+static lines_book_book staged_lines;
 static int64_t now_us;
 static bool holding;
 static evtest_kit kit;
@@ -53,16 +55,20 @@ static const ev_instance shared[] = {
     {.module = &venue_stand_in, .state = &venue_instance, .state_bytes = sizeof venue_instance},
 };
 
-static const ev_instance instances[] = {{.module = &view_list_module}};
+static const ev_instance instances[] = {
+    {.module = &view_list_module},
+    {.module = &lines_book_module, .state = &lines_instance, .state_bytes = sizeof lines_instance},
+};
 
 static const ev_subsystem subsystem = {.name = "invoices", .catalog = &invoices_catalog, .instances = instances,
-                                       .instance_count = 1};
+                                       .instance_count = 2};
 
 static void clear_staged(void) {
     memset(&staged_invoices, 0, sizeof staged_invoices);
     memset(&staged_ledger, 0, sizeof staged_ledger);
     memset(&staged_bank, 0, sizeof staged_bank);
     memset(&staged_venue, 0, sizeof staged_venue);
+    memset(&staged_lines, 0, sizeof staged_lines);
     now_us = 0;
 }
 
@@ -107,6 +113,10 @@ money_venue_venue *vlb_venue(void) {
     return &staged_venue;
 }
 
+lines_book_book *vlb_lines_book(void) {
+    return &staged_lines;
+}
+
 static evtest_rc publish(void) {
     evtest_rc result;
     kit.journal_used = 0;
@@ -116,6 +126,8 @@ static evtest_rc publish(void) {
     result = evtest_kit_preset(&kit, "money.ledger_shared", &staged_ledger, sizeof staged_ledger);
     if (result != EVTEST_OK) return result;
     result = evtest_kit_preset(&kit, "money.bank", &staged_bank, sizeof staged_bank);
+    if (result != EVTEST_OK) return result;
+    result = evtest_kit_preset(&kit, "invoices.lines", &staged_lines, sizeof staged_lines);
     if (result != EVTEST_OK) return result;
     return evtest_kit_preset(&kit, "money.venue", &staged_venue, sizeof staged_venue);
 }
@@ -199,6 +211,18 @@ evtest_rc vlb_deliver_bytes(const invoices_answered_list *answered, const unsign
     memset(sent, 0, sizeof sent);
     memcpy(sent, answered, sizeof *answered);
     if (length > 0) memcpy(sent + sizeof *answered, tail, length);
+    return evtest_kit_deliver(&kit, &event);
+}
+
+evtest_rc vlb_deliver_lines(const invoices_answered_lines *answered, const char *text) {
+    uint32_t length = text == NULL ? 0u : strlen(text) & UINT32_MAX;
+    evtest_event event = {.kind = INVOICES_ANSWERED_LINES, .len = sizeof *answered + length, .payload = sent,
+                          .time_us = now_us, .stored = true};
+    evtest_rc result = holding ? EVTEST_OK : publish();
+    if (result != EVTEST_OK || length > VLB_TEXT_MAX) return result != EVTEST_OK ? result : EVTEST_ARG;
+    memset(sent, 0, sizeof sent);
+    memcpy(sent, answered, sizeof *answered);
+    if (length > 0) memcpy(sent + sizeof *answered, text, length);
     return evtest_kit_deliver(&kit, &event);
 }
 

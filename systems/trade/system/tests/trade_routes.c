@@ -4,6 +4,7 @@
 #include "systems/trade/foreign/trade_foreign.h"
 #include "systems/trade/mix/catalog/mix_catalog.h"
 #include "systems/trade/recipes/catalog/recipes_catalog.h"
+#include "systems/trade/supply/catalog/supply_catalog.h"
 #include "systems/trade/system/tests/trade_bench.h"
 
 const ev_route trade_bench_routes[TRADE_BENCH_ROUTES] = {
@@ -49,6 +50,8 @@ const ev_route trade_bench_routes[TRADE_BENCH_ROUTES] = {
      .entry = &invoices_reading_set_entry},
     {.from = TRADE_BENCH_MONEY, .from_kind = INVOICES_CORRECTED, .into = TRADE_BENCH_TRADE, .into_kind = TRADE_FOREIGN_INVOICES_CORRECTED,
      .entry = &invoices_corrected_entry},
+    {.from = TRADE_BENCH_MONEY, .from_kind = INVOICES_LINES_SET, .into = TRADE_BENCH_TRADE, .into_kind = TRADE_FOREIGN_INVOICES_LINES_SET,
+     .entry = &invoices_lines_set_entry},
     {.from = TRADE_BENCH_TRADE, .from_kind = MIX_CALL_REPLY, .into = TRADE_BENCH_FRONT, .into_kind = MCP_CALL_REPLY,
      .entry = &call_reply_entry},
     {.from = TRADE_BENCH_TRADE, .from_kind = MIX_DECLARE_ROW, .into = TRADE_BENCH_FRONT, .into_kind = MCP_DECLARE_ROW,
@@ -56,5 +59,9 @@ const ev_route trade_bench_routes[TRADE_BENCH_ROUTES] = {
     {.from = TRADE_BENCH_TRADE, .from_kind = RECIPES_CALL_REPLY, .into = TRADE_BENCH_FRONT, .into_kind = MCP_CALL_REPLY,
      .entry = &call_reply_entry},
     {.from = TRADE_BENCH_TRADE, .from_kind = RECIPES_DECLARE_ROW, .into = TRADE_BENCH_FRONT, .into_kind = MCP_DECLARE_ROW,
+     .entry = &declare_row_entry},
+    {.from = TRADE_BENCH_TRADE, .from_kind = SUPPLY_CALL_REPLY, .into = TRADE_BENCH_FRONT, .into_kind = MCP_CALL_REPLY,
+     .entry = &call_reply_entry},
+    {.from = TRADE_BENCH_TRADE, .from_kind = SUPPLY_DECLARE_ROW, .into = TRADE_BENCH_FRONT, .into_kind = MCP_DECLARE_ROW,
      .entry = &declare_row_entry},
 };

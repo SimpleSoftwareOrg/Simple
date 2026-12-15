@@ -34,6 +34,12 @@ typedef struct ask_bench_scene {
     uint8_t reads;
 } ask_bench_scene;
 
+typedef struct ask_bench_closing {
+    uint16_t kind;
+    uint32_t fixed;
+    uint32_t outcome_at;
+} ask_bench_closing;
+
 typedef struct ask_bench_record {
     uint16_t kind;
     const void *fixed;
@@ -51,6 +57,7 @@ void ask_bench_checksum_of(uint32_t invoice, uint8_t checksum[INVOICES_CHECKSUM_
 const char *invoices_ask_bench_repeat(const char *piece, uint32_t times);
 
 call_request invoices_ask_bench_call(uint16_t tool, uint32_t args_bytes);
+ask_bench_closing ask_bench_closing_of(uint16_t tool);
 evtest_rc invoices_ask_bench_send(const call_request *call, const void *tail, uint32_t tail_bytes, bool stored);
 evtest_rc invoices_ask_bench_ask(uint16_t tool, const char *arguments);
 uint32_t invoices_ask_bench_outputs(void);

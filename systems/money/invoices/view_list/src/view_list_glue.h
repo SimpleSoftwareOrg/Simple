@@ -9,6 +9,7 @@
 #include "lib/rt/evcontract/evcontract.h"
 #include "lib/view/rows/rows.h"
 #include "systems/money/invoices/invoices_lines/invoices_lines.h"
+#include "systems/money/invoices/lines_book/lines_book.h"
 #include "systems/money/invoices/view_list/view_list.h"
 #include "systems/money/shared/money_bank/money_bank.h"
 #include "systems/money/shared/money_invoices/money_invoices.h"
@@ -52,6 +53,8 @@ const money_invoices_slice *view_list_read_invoices(const ev_view *view);
 const money_ledger_shared_ledger *view_list_read_ledger(const ev_view *view);
 const money_bank_bank *view_list_read_bank(const ev_view *view);
 const money_venue_venue *view_list_read_venue(const ev_view *view);
+const lines_book_book *view_list_read_lines(const ev_view *view);
+void view_list_on_answered_lines(const ev_view *view, const ev_head *head, const invoices_answered_lines *event, ev_out *out);
 
 void view_list_on_answered_list(const ev_view *view, const ev_head *head, const invoices_answered_list *event, ev_out *out);
 view_list_plan view_list_plan_for(const view_list_subject *subject, uint32_t tail_bytes);

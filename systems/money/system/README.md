@@ -13,10 +13,10 @@ Front (T650d); the placeholder of `apps/club/app/club_placeholders.c` (BN1) is T
 | subsystems | `money` (slot 1), `pos` (2), `bank` (3), `invoices` (4), `books` (5), each with its own catalog |
 | foreign catalog | `money_foreign` (19 entries: `call.request_2`, `endpoints.verdict`, 14 Venue facts, the three `notify.*`) |
 | shared (5) | `money.sales_shared` 819,232 bytes, `money.ledger_shared` 578,592, `money.bank` 868,408, `money.invoices` 2,134,048, `money.venue` 323,624 |
-| instances | 50 in the subsystems (10, 7, 8, 7, 18) and 5 shared; the order of 4.5: domain modules, ask, views, then `declare.rows` and `call.unwrap_2` (`call_2_module`, ruling AP2) |
+| instances | 51 in the subsystems (10, 7, 8, 8, 18) and 5 shared; the order of 4.5: domain modules, ask, views, then `declare.rows` and `call.unwrap_2` (`call_2_module`, ruling AP2) |
 | helper libraries | `bank_lines`, `books_labels`, `invoices_lines` (BU1) are libraries of the modules, not instances |
 | binds | `payreq` (5: the `money.sales_*` facts), `watch` (5: the `bank.payreq_*` and ledger facts), `monthcheck` (7: the ledger and sales facts) and `monthchange` (11: the ledger, invoice and sales facts); the other slots of `call.unwrap_2` and of `payreq`, `watch`, `monthcheck`, `monthchange` resolve through `money_foreign` |
-| initial | five `declare.rows`: `table.tools` = `money_rows` (`MONEY_TOOLS` 11), `pos_rows` (10), `bank_rows` (6), `invoices_rows` (9), `books_rows` (21), `progress.own` {2, 1} to {2, 5} (AT1) |
+| initial | five `declare.rows`: `table.tools` = `money_rows` (`MONEY_TOOLS` 11), `pos_rows` (10), `bank_rows` (6), `invoices_rows` (11), `books_rows` (21), `progress.own` {2, 1} to {2, 5} (AT1) |
 | inputs (5) | `clock.tick` of `money`, `pos`, `bank`, `invoices`, `books`; the inbox takes all five each second (`inbox_inputs` 5, ruling CI1, as CG1 for Venue; with 4, `invoices` and `books` ticked every 2 s with `missed` 1) |
 | outlets | none (`rt.step_refused` is not listed) |
 | budgets | `inbox_inputs` 5, `inbox_bytes` 4,096, `step_bytes` 4,194,304 (below) |
@@ -49,7 +49,8 @@ Reads are the selectors a module declares (`money.*` and the shared ones are sys
 | invoices | `invoices` | 0 | 0 | `money.invoices`, `money.ledger_shared`, `money.bank` |
 | | `watch` | 1,552 (`invoices.watch_raises`) | 0 | the raises, `money.invoices`, `money.bank`, `money.ledger_shared` |
 | | `invoices_ask` | 0 | 266,240 | `money.invoices`, `money.ledger_shared` |
-| | `view_list`, `view_files` | 0 | 12,288, 0 | `money.invoices`, `money.ledger_shared`, `money.bank`, `money.venue` |
+| | `view_list`, `view_files` | 0 | 12,288, 0 | `money.invoices`, `money.ledger_shared`, `money.bank`, `money.venue`, plus `invoices.lines` (list) |
+| | `lines_book` (F523) | 221,200 (`invoices.lines`) | 0 | none: it folds `invoices.lines_set` |
 | books | `bankbook` | 2,558,048 (`books.book`) | 5,184 | `books.book` |
 | | `recon` | 3,245,984 (`books.matches`) | 0 | none |
 | | `fiscal` | 74,472 (`books.fiscal`) | 0 | `books.fiscal` |
@@ -131,7 +132,7 @@ since F513.
 | Test file | Proves |
 |---|---|
 | `money_instances_test` | five subsystems in slot order with their catalogs, each one's instances in order with `state_bytes` and no bind but the binds of `payreq`, `watch`, `monthcheck` and `monthchange`, the five shared instances |
-| `money_budget_test` | the state sizes pinned, their sum 11,483,848, no state object shared, the five tick inputs, the five `clock.wake` outlets (P751), budgets, `the_scratch_is_the_largest_need_of_any_module` |
+| `money_budget_test` | the state sizes pinned, their sum 11,705,048, no state object shared, the five tick inputs, the five `clock.wake` outlets (P751), budgets, `the_scratch_is_the_largest_need_of_any_module` |
 | `money_initial_test` | `the_initial_table_equals_<table>` for the five tables (AT1), tools only, own addresses {2, 1} to {2, 5}, no other initial |
 | `money_wiring_test` | `the_system_builds_strict`, bench mode, Money alone only in bench mode, each route removed fails strict (three parts), the declare-row gap, every foreign kind routed, route counts per pair |
 | `money_plan_test` | `declare_rows_own_address_matches_the_plan` x5, `call.unwrap_2` slots x5, the notify slots of the four raising modules, every selector read declared with its size, the handlers of the ticks, the refusal, the copies |

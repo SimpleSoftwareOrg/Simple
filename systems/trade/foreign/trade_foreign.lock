@@ -97,4 +97,14 @@ range field text_missing 0 31
 range field eik_len 0 13
 range field bic_len 0 11
 range field iban_len 0 34
-head 21 506b82b1599f138cf7771e1af3d1b62bcb2af1f8475c8b4b132c6725075ec253
+21 invoices.lines_set d5968997e3885f018e0d45a647c02ad441d38de7f8bafd39e585aaa21bde0cb4
+range field invoice 1 8192
+range field part 0 7
+range field parts 1 8
+range field count 0 32
+range field issued 10957 47481
+range record quantity_milli -1000000000 1000000000
+range record net_unit_cents -100000000 100000000
+range record vat_permille 0 1000
+range record unit 1 4
+head 22 b5c43bb3ee7c636702971ffd9637d5c0cb387cf6e85e723dfa766211ef14522f

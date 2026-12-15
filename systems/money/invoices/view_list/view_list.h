@@ -40,7 +40,7 @@ typedef struct view_list_scratch {
 
 _Static_assert(sizeof(view_list_group) == 24, "a supplier group is 24 bytes");
 _Static_assert(sizeof(view_list_scratch) == 12288, "the view scratch is 12,288 bytes");
-_Static_assert(VIEW_LIST_TOOL_MARK + 1 == INVOICES_TOOLS, "one reply per tool row of invoices_table");
+_Static_assert(VIEW_LIST_TOOL_MARK + 1 == INVOICES_TOOL_SUBMIT_LINES, "one reply per tool row of invoices_table up to the lines tools");
 _Static_assert(VIEW_LIST_GROUPS_SHOWN <= VIEW_LIST_GROUPS_CAP, "the shown groups are kept groups");
 _Static_assert(VIEW_LIST_NOT_SHOWN_RESERVE + VIEW_LIST_TOTALS_RESERVE < VIEW_LIST_TEXT_BUDGET, "a page keeps room for lines");
 

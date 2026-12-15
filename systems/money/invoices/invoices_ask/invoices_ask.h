@@ -16,7 +16,10 @@ enum {
     INVOICES_ASK_LINK = 6,
     INVOICES_ASK_UNLINK = 7,
     INVOICES_ASK_MARK = 8,
-    INVOICES_ASK_FIRST_LIST = INVOICES_ASK_LIST
+    INVOICES_ASK_SUBMIT_LINES = 9,
+    INVOICES_ASK_GET_LINES = 10,
+    INVOICES_ASK_FIRST_LIST = INVOICES_ASK_LIST,
+    INVOICES_ASK_FIRST_LINES = INVOICES_ASK_SUBMIT_LINES
 };
 
 typedef struct invoices_ask_scratch {
@@ -26,7 +29,8 @@ typedef struct invoices_ask_scratch {
 
 _Static_assert(sizeof(invoices_ask_scratch) == 266240, "the ask scratch is 266,240 bytes");
 _Static_assert(INVOICES_ASK_TEXT_BYTES <= INVOICES_ANSWERED_TEXT_MAX, "the reader's text fits the answer's tail");
-_Static_assert(INVOICES_ASK_MARK + 1 == INVOICES_TOOLS, "one ask per tool row of invoices_table");
+_Static_assert(INVOICES_ASK_GET_LINES + 1 == INVOICES_TOOLS, "one ask per tool row of invoices_table");
+_Static_assert(INVOICES_ASK_SUBMIT_LINES == INVOICES_TOOL_SUBMIT_LINES, "the lines tools follow the nine");
 
 extern const ev_module invoices_ask_module;
 

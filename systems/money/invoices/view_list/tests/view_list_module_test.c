@@ -8,16 +8,19 @@
 static void t_the_module_declares_its_handler_reads_and_scratch(ctest_t *test) {
     const ev_module *module = &view_list_module;
     CHECK_EQ_STR(test, module->name, "invoices.view_list");
-    CHECK_EQ_U64(test, module->handler_count, 1);
+    CHECK_EQ_U64(test, module->handler_count, 2);
+    CHECK_EQ_U64(test, module->handlers[1].kind, INVOICES_ANSWERED_LINES);
+    CHECK_EQ_U64(test, module->handlers[1].emits[0].kind, INVOICES_CALL_REPLY);
     CHECK_EQ_U64(test, module->handlers[0].kind, INVOICES_ANSWERED_LIST);
     CHECK_EQ_U64(test, module->handlers[0].emit_count, 1);
     CHECK_EQ_U64(test, module->handlers[0].emits[0].kind, INVOICES_CALL_REPLY);
     CHECK_EQ_U64(test, module->handlers[0].emits[0].most, 1);
-    CHECK_EQ_U64(test, module->read_count, 4);
+    CHECK_EQ_U64(test, module->read_count, 5);
     CHECK_EQ_STR(test, module->reads[0].selector, "money.invoices");
     CHECK_EQ_STR(test, module->reads[1].selector, "money.ledger_shared");
     CHECK_EQ_STR(test, module->reads[2].selector, "money.bank");
     CHECK_EQ_STR(test, module->reads[3].selector, "money.venue");
+    CHECK_EQ_STR(test, module->reads[4].selector, "invoices.lines");
     CHECK_EQ_U64(test, module->scratch_bytes, sizeof(view_list_scratch));
     CHECK_EQ_U64(test, module->state_bytes, 0);
     CHECK_EQ_U64(test, module->selector_count, 0);

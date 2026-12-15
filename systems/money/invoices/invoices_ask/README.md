@@ -21,6 +21,8 @@ in exactly one output:
 | 6 `link_payment` | `invoices.answered_list` | `invoices.link_payment` (tail: note) |
 | 7 `unlink_payment` | `invoices.answered_list` | `invoices.unlink_payment` |
 | 8 `mark_not_invoice` | `invoices.answered_list` | `invoices.mark_not_invoice` (tail: reason) |
+| 9 `submit_invoice_lines` | `invoices.answered_lines` | `invoices.submit_lines` (tail: the lines, 96 bytes each) |
+| 10 `get_invoice_lines` | `invoices.answered_lines` (`READ`, invoice) | - |
 
 A refused call answers `BAD_ARGUMENTS` with the old error text (without its line break) in the tail.
 
@@ -29,8 +31,8 @@ A refused call answers `BAD_ARGUMENTS` with the old error text (without its line
 1. An envelope out of range (tool above `CALL_TOOL_MAX`, a reserved byte, a caller, system or slot out of range, `args_bytes`
    above `CALL_ARGS_MAX`) is dropped with no output.
 2. A missing or short scratch, a tool from `INVOICES_TOOLS` up, a tail whose length is not `args_bytes`, or arguments that are
-   not one JSON object answer `BROKEN` with "the invoice list is not available.". Tools 0 to 2 answer on `answered_files`, the
-   rest on `answered_list`.
+   not one JSON object answer `BROKEN` with "the invoice list is not available.". Tools 0 to 2 answer on `answered_files`, 9 and
+   10 on `answered_lines`, the rest (and tools past the table) on `answered_list`.
 3. Unknown argument names: "unknown argument: NAME.", the name cut on a character boundary.
 4. Each field in the old schema order: presence, type and range first, then the rules that join fields (`reason` unless the
    outcome is `read`, reading fields only with `read`, `to_date` not before `from_date`, either `invoice_id` or `md5`, at
@@ -117,3 +119,13 @@ test and the fuzz (`-seed=1 -runs=200000`, run locally on the fuzz-mode binary):
 ## Kind words (T705a)
 
 The kind words are not held here: `invoices_ask_kind` collects `money_invoices_kind_name(k)` for k = 1 up to the first kind with no name (at most 8) and lets `argpick_exact_word` choose among them, so the spellings are exactly the table's (exact case, no alias; as before). `tests/mutate.sh <worktree>` (`ONLY=<regex>`) applies two mutants of that loop (stops early, starts late); each fails a directed test and the fuzz (`setarch -R <fuzz binary> -seed=1 -runs=200000 -reload=0`).
+
+## Invoice lines (F523)
+
+`submit_invoice_lines` takes `invoice_id` and `lines`, a list of at most 256 objects with `code` (optional, at most 24 bytes),
+`name` (1 to 48 bytes), `quantity` (at most three decimals, at most 1,000,000 either way), `unit` (piece, pack, litre or
+kilogram), `net_unit_price` (EUR, two decimals, at most 1,000,000 either way) and `vat_percent` (0 to 100, one decimal). A wrong
+line is named by its place: "lines[3].unit: give piece, pack, litre or kilogram.", "unknown argument: lines[3].colour.". The
+lines are read into the arena, so the scratch did not grow. An empty list is allowed: it clears the invoice's lines. Whether the
+invoice can carry lines (read, with an EIK and an issue day) is the handler's check. `get_invoice_lines` takes `invoice_id` and
+asks `view_list`, which reads `invoices.lines`.

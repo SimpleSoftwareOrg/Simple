@@ -205,4 +205,38 @@ range field row_kind 1 5
 range field row 0 191
 range field wire_bytes 0 32768
 21 clock.wake 126082e466c2ca5e92926095df476974ca91dfa885ae225492a808ba66ffb803
-head 22 b3a2d74e0de8711f65aa9f158fcf6373210cc179e4fa174ff5648a743d6cb2f8
+22 invoices.lines_set d5968997e3885f018e0d45a647c02ad441d38de7f8bafd39e585aaa21bde0cb4
+range field invoice 1 8192
+range field part 0 7
+range field parts 1 8
+range field count 0 32
+range field issued 10957 47481
+range record quantity_milli -1000000000 1000000000
+range record net_unit_cents -100000000 100000000
+range record vat_permille 0 1000
+range record unit 1 4
+23 invoices.submit_lines 4761010d8c0a0cb83b5698d79a9bd0647e215232a1d1f2f55f65306ce4165cf2
+range field call.ticket.tool 0 159
+range field call.ticket.caller 1 3
+range field call.address.system 1 16
+range field call.address.slot 1 5
+range field call.args_bytes 0 65472
+range field invoice 1 8192
+range field count 0 256
+range record quantity_milli -1000000000 1000000000
+range record net_unit_cents -100000000 100000000
+range record vat_permille 0 1000
+range record unit 1 4
+24 invoices.answered_lines e43f05ec72ad3c118de69136c1429ebdb712e5ffaff06097e25a414f8b9a9baa
+range field call.ticket.tool 0 159
+range field call.ticket.caller 1 3
+range field call.address.system 1 16
+range field call.address.slot 1 5
+range field call.args_bytes 0 65472
+range field invoice 0 8192
+range field count 0 256
+range field text_bytes 0 4096
+range field outcome 1 5
+range field result 0 2
+range field refusal 0 4
+head 25 4682c612b175033fc41daf8a885b395ae4eeaf03eaf62910e2fd7a0b0b437a92

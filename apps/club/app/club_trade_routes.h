@@ -43,11 +43,15 @@
      .entry = &invoices_reading_set_entry},
     {.from = CLUB_MONEY, .from_kind = INVOICES_CORRECTED, .into = CLUB_TRADE, .into_kind = TRADE_FOREIGN_INVOICES_CORRECTED,
      .entry = &invoices_corrected_entry},
+    {.from = CLUB_MONEY, .from_kind = INVOICES_LINES_SET, .into = CLUB_TRADE, .into_kind = TRADE_FOREIGN_INVOICES_LINES_SET,
+     .entry = &invoices_lines_set_entry},
     {.from = CLUB_TRADE, .from_kind = MIX_CALL_REPLY, .into = CLUB_FRONT, .into_kind = MCP_CALL_REPLY, .entry = &call_reply_entry},
     {.from = CLUB_TRADE, .from_kind = MIX_DECLARE_ROW, .into = CLUB_FRONT, .into_kind = MCP_DECLARE_ROW, .entry = &declare_row_entry},
     {.from = CLUB_OUTSIDE, .from_kind = OUTSIDE_FOREIGN_MIX_PUT_RECEIPT_LINES, .into = CLUB_TRADE, .into_kind = MIX_PUT_RECEIPT_LINES,
      .entry = &mix_put_receipt_lines_entry},
     {.from = CLUB_TRADE, .from_kind = RECIPES_CALL_REPLY, .into = CLUB_FRONT, .into_kind = MCP_CALL_REPLY, .entry = &call_reply_entry},
     {.from = CLUB_TRADE, .from_kind = RECIPES_DECLARE_ROW, .into = CLUB_FRONT, .into_kind = MCP_DECLARE_ROW, .entry = &declare_row_entry},
+    {.from = CLUB_TRADE, .from_kind = SUPPLY_CALL_REPLY, .into = CLUB_FRONT, .into_kind = MCP_CALL_REPLY, .entry = &call_reply_entry},
+    {.from = CLUB_TRADE, .from_kind = SUPPLY_DECLARE_ROW, .into = CLUB_FRONT, .into_kind = MCP_DECLARE_ROW, .entry = &declare_row_entry},
 
 #endif

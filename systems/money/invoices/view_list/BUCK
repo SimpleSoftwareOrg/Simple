@@ -16,6 +16,7 @@ c_library(
         "//lib/rt/evdecl:evdecl",
         "//systems/money/invoices/catalog:catalog",
         "//systems/money/invoices/invoices_lines:invoices_lines",
+        "//systems/money/invoices/lines_book:lines_book",
         "//systems/money/shared/money_bank:money_bank",
         "//systems/money/shared/money_invoices:money_invoices",
         "//systems/money/shared/money_ledger_shared:money_ledger_shared",
@@ -91,6 +92,12 @@ c_test(
 c_test(
     name = "view_list_filter_test",
     srcs = ["tests/view_list_filter_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "view_list_lines_test",
+    srcs = ["tests/view_list_lines_test.c"],
     deps = [":bench"],
 )
 

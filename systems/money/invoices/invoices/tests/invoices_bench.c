@@ -50,7 +50,7 @@ static const ev_kind_ref inputs[] = {
     {INVOICES_SUBMIT_FILE, &invoices_submit_file_entry},     {INVOICES_SUBMIT_READING, &invoices_submit_reading_entry},
     {INVOICES_CORRECT, &invoices_correct_entry},             {INVOICES_LINK_PAYMENT, &invoices_link_payment_entry},
     {INVOICES_UNLINK_PAYMENT, &invoices_unlink_payment_entry}, {INVOICES_MARK_NOT_INVOICE, &invoices_mark_not_invoice_entry},
-    {INVOICES_SET_PAYMENT, &invoices_set_payment_entry},
+    {INVOICES_SET_PAYMENT, &invoices_set_payment_entry},       {INVOICES_SUBMIT_LINES, &invoices_submit_lines_entry},
 };
 
 static void bench_reset(bool direct) {

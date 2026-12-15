@@ -178,12 +178,27 @@ bool ask_bench_record_is(uint16_t tool, const char *arguments, const ask_bench_r
     return invoices_ask_bench_only(record);
 }
 
+ask_bench_closing ask_bench_closing_of(uint16_t tool) {
+    if (tool >= INVOICES_ASK_FIRST_LINES && tool < INVOICES_TOOLS) {
+        return (ask_bench_closing){INVOICES_ANSWERED_LINES, sizeof(invoices_answered_lines),
+                                   offsetof(invoices_answered_lines, outcome)};
+    }
+    if (tool >= INVOICES_ASK_FIRST_LIST) {
+        return (ask_bench_closing){INVOICES_ANSWERED_LIST, sizeof(invoices_answered_list), offsetof(invoices_answered_list, outcome)};
+    }
+    return (ask_bench_closing){INVOICES_ANSWERED_FILES, sizeof(invoices_answered_files), offsetof(invoices_answered_files, outcome)};
+}
+
 static bool closing_is(uint16_t tool, const char *arguments, uint8_t outcome, const char *text) {
     call_request call = invoices_ask_bench_call(tool, (uint32_t)strlen(arguments));
-    invoices_answered_files filed = {.call = call, .outcome = outcome, .text_bytes = (uint16_t)part_length(text)};
-    invoices_answered_list listed = {.call = call, .outcome = outcome, .text_bytes = (uint16_t)part_length(text)};
+    uint16_t length = (uint16_t)part_length(text);
+    invoices_answered_files filed = {.call = call, .outcome = outcome, .text_bytes = length};
+    invoices_answered_list listed = {.call = call, .outcome = outcome, .text_bytes = length};
+    invoices_answered_lines lined = {.call = call, .outcome = outcome, .text_bytes = length};
+    ask_bench_closing closing = ask_bench_closing_of(tool);
     ask_bench_record record = {INVOICES_ANSWERED_FILES, &filed, sizeof filed, {text, NULL, NULL, NULL}};
-    if (tool >= INVOICES_ASK_FIRST_LIST) record = (ask_bench_record){INVOICES_ANSWERED_LIST, &listed, sizeof listed, {text}};
+    if (closing.kind == INVOICES_ANSWERED_LIST) record = (ask_bench_record){INVOICES_ANSWERED_LIST, &listed, sizeof listed, {text}};
+    if (closing.kind == INVOICES_ANSWERED_LINES) record = (ask_bench_record){INVOICES_ANSWERED_LINES, &lined, sizeof lined, {text}};
     return ask_bench_record_is(tool, arguments, &record);
 }
 

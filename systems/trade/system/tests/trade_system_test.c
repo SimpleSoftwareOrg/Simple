@@ -15,6 +15,9 @@
 #include "systems/trade/recipes/recipes_ask/recipes_ask.h"
 #include "systems/trade/recipes/recipes_keep/recipes_keep.h"
 #include "systems/trade/recipes/recipes_sold/recipes_sold.h"
+#include "systems/trade/supply/catalog/supply_catalog.h"
+#include "systems/trade/supply/supply_ask/supply_ask.h"
+#include "systems/trade/supply/supply_keep/supply_keep.h"
 #include "systems/trade/system/tests/trade_bench.h"
 #include "systems/trade/system/trade_system.h"
 
@@ -26,7 +29,7 @@ static void t_trade_declares_mix_with_its_seven_instances(ctest_t *test) {
                                                                    &declare_module, &call_5_module, &mix_sold_module,
                                                                    &mix_views_module};
     CHECK_EQ_STR(test, trade_system.name, "trade");
-    CHECK_EQ_U64(test, trade_system.subsystem_count, 2);
+    CHECK_EQ_U64(test, trade_system.subsystem_count, 3);
     CHECK_EQ_STR(test, trade_system.subsystems[0].name, "mix");
     CHECK(test, trade_system.subsystems[0].catalog == &mix_catalog);
     CHECK_EQ_U64(test, trade_system.subsystems[0].instance_count, 7);
@@ -52,19 +55,33 @@ static void t_trade_declares_recipes_second_with_its_five_instances(ctest_t *tes
     CHECK(test, sold->bind_count == 1 && sold->binds[0].slot == RECIPES_SOLD_BIND_NIGHT_SOLD && sold->binds[0].kind == MIX_NIGHT_SOLD);
 }
 
+static void t_trade_declares_supply_third_with_its_four_instances(ctest_t *test) {
+    static const ev_module *const modules[TRADE_SUPPLY_INSTANCES] = {&supply_keep_module, &supply_ask_module, &declare_module,
+                                                                      &call_5_module};
+    CHECK_EQ_STR(test, trade_system.subsystems[2].name, "supply");
+    CHECK(test, trade_system.subsystems[2].catalog == &supply_catalog);
+    CHECK_EQ_U64(test, trade_system.subsystems[2].instance_count, 4);
+    for (uint16_t index = 0; index < TRADE_SUPPLY_INSTANCES; index++) {
+        CHECK(test, trade_system.subsystems[2].instances[index].module == modules[index]);
+    }
+    CHECK_EQ_U64(test, TRADE_SUPPLY_SLOT, 3);
+}
+
 static void t_trade_takes_the_ticks_and_sends_the_wakes(ctest_t *test) {
-    CHECK_EQ_U64(test, trade_system.input_count, 2);
+    CHECK_EQ_U64(test, trade_system.input_count, 3);
     CHECK_EQ_U64(test, trade_system.inputs[0].kind, MIX_CLOCK_TICK);
     CHECK_EQ_U64(test, trade_system.inputs[1].kind, RECIPES_CLOCK_TICK);
-    CHECK_EQ_U64(test, trade_system.outlet_count, 2);
+    CHECK_EQ_U64(test, trade_system.inputs[2].kind, SUPPLY_CLOCK_TICK);
+    CHECK_EQ_U64(test, trade_system.outlet_count, 3);
     CHECK_EQ_U64(test, trade_system.outlets[0].kind, MIX_CLOCK_WAKE);
     CHECK_EQ_U64(test, trade_system.outlets[1].kind, RECIPES_CLOCK_WAKE);
+    CHECK_EQ_U64(test, trade_system.outlets[2].kind, SUPPLY_CLOCK_WAKE);
 }
 
 static void t_trade_budgets_are_pinned(ctest_t *test) {
-    CHECK_EQ_U64(test, trade_system.step_bytes, 532480);
+    CHECK_EQ_U64(test, trade_system.step_bytes, 819200);
     CHECK_EQ_U64(test, trade_system.inbox_bytes, 4096);
-    CHECK_EQ_U64(test, trade_system.inbox_inputs, 2);
+    CHECK_EQ_U64(test, trade_system.inbox_inputs, 3);
 }
 
 static void t_trade_with_its_sources_passes_the_wiring_check(ctest_t *test) {
@@ -102,14 +119,16 @@ static void t_each_route_but_the_declare_rows_removed_fails_strict(ctest_t *test
         keep_all_but(index);
         if (trade_bench_build(&bench, EVWIRE_STRICT, &report) == EVPLAN_OK) passed[count++] = index;
     }
-    CHECK_EQ_U64(test, count, 2);
+    CHECK_EQ_U64(test, count, 3);
     CHECK_EQ_U64(test, trade_bench_routes[passed[0]].from_kind, MIX_DECLARE_ROW);
     CHECK_EQ_U64(test, trade_bench_routes[passed[1]].from_kind, RECIPES_DECLARE_ROW);
+    CHECK_EQ_U64(test, trade_bench_routes[passed[2]].from_kind, SUPPLY_DECLARE_ROW);
 }
 
 CTEST_SUITE("trade_system",
             {"trade_declares_mix_with_its_seven_instances", t_trade_declares_mix_with_its_seven_instances},
             {"trade_declares_recipes_second_with_its_five_instances", t_trade_declares_recipes_second_with_its_five_instances},
+            {"trade_declares_supply_third_with_its_four_instances", t_trade_declares_supply_third_with_its_four_instances},
             {"trade_takes_the_ticks_and_sends_the_wakes", t_trade_takes_the_ticks_and_sends_the_wakes},
             {"trade_budgets_are_pinned", t_trade_budgets_are_pinned},
             {"trade_with_its_sources_passes_the_wiring_check", t_trade_with_its_sources_passes_the_wiring_check},

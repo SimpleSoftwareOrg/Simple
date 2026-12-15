@@ -32,6 +32,7 @@
 #include "systems/money/invoices/catalog/invoices_catalog.h"
 #include "systems/money/invoices/invoices/invoices.h"
 #include "systems/money/invoices/invoices_ask/invoices_ask.h"
+#include "systems/money/invoices/lines_book/lines_book.h"
 #include "systems/money/invoices/view_files/view_files.h"
 #include "systems/money/invoices/view_list/view_list.h"
 #include "systems/money/invoices/watch/watch.h"
@@ -78,6 +79,7 @@ static call_state money_bank_call_object;
 static watch_state money_watch_object;
 static declare_state money_invoices_declare_object;
 static call_state money_invoices_call_object;
+static lines_book_state money_lines_book_object;
 
 static bankbook_state money_bankbook_object;
 static recon_state money_recon_object;
@@ -198,6 +200,7 @@ static const ev_instance money_invoices_instances[MONEY_INVOICES_INSTANCES] = {
     {.module = &invoices_ask_module},
     {.module = &view_list_module},
     {.module = &view_files_module},
+    {.module = &lines_book_module, .state = &money_lines_book_object, .state_bytes = sizeof money_lines_book_object},
     {.module = &declare_module, .state = &money_invoices_declare_object, .initial = &money_invoices_declare_initial,
      .state_bytes = sizeof money_invoices_declare_object},
     {.module = &call_2_module, .state = &money_invoices_call_object, .state_bytes = sizeof money_invoices_call_object},

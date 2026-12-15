@@ -24,6 +24,15 @@ a read tool), a status outside 1 to 4 or dates out of order on `list`, an unknow
 record, a refusal reason out of range, a `correct` that changed nothing given, and any nonzero `supplier_bytes` outside `list`
 are all answered with the unavailable text, as the old tool would not have produced them.
 
+## Invoice lines (F523)
+
+The module also handles `invoices.answered_lines` (tools 9 and 10) and reads a fifth selector, `invoices.lines`
+(`lines_book`). `get_invoice_lines` prints the head (invoice, issue day, supplier EIK, line count, "not every part arrived" when
+parts are missing), one line per article (code, name, quantity and unit, net unit price, VAT, net line amount, rounded half
+away from zero) and the net total; past 23,872 shown bytes the remaining lines are counted, not shown, and still totalled. A
+submission answers "Lines kept for invoice N: K lines." or "Lines cleared for invoice N.", a refusal names its reason, bad
+arguments are the text plus a line end, and anything else is the unavailable text.
+
 ## Choices
 
 - Stored values may be anything (T1): every record index, text reference, pool offset, day, time, amount and enumeration read from

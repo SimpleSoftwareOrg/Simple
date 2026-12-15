@@ -3,5 +3,6 @@
 
     &mix_table,
     &recipes_table,
+    &supply_table,
 
 #endif
