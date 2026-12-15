@@ -3,9 +3,9 @@
 #include "ctest/ctest.h"
 #include "systems/outside/d1/d1_parse/tests/d1_parse_bench.h"
 
-enum { CELLS = 5, CHANGE = 4242 };
+enum { CELLS = 6, CHANGE = 4242 };
 
-enum { ROW_NONE, ROW_ACTIVE, ROW_CANCELLED, ROW_INVALID, ROW_OTHER };
+enum { ROW_NONE, ROW_ACTIVE, ROW_CANCELLED, ROW_INVALID, ROW_OTHER, ROW_TABLE };
 
 static const char notes[] = "Тиха маса в ъгъла";
 
@@ -47,6 +47,7 @@ static core_str_t answer_with(uint8_t row) {
     if (row == ROW_CANCELLED) row_room.value[FX_COL_STATUS] = "\"cancelled\"";
     if (row == ROW_INVALID) row_room.value[FX_COL_PARTY] = "0";
     if (row == ROW_OTHER) row_room.value[FX_COL_NOTES] = "\"Друга маса\"";
+    if (row == ROW_TABLE) row_room.value[FX_COL_TBL] = "\"M3\"";
     return fx_answer(&row_room, row == ROW_NONE ? 0 : 1);
 }
 
@@ -87,6 +88,7 @@ static void t_check_judges_every_cell_of_an_update(ctest_t *test) {
                                {ROW_CANCELLED, D1_DONE_FAILED, "website: reservation is cancelled"},
                                {ROW_ACTIVE, D1_DONE_APPLIED, ""},
                                {ROW_OTHER, D1_DONE_NOT_APPLIED, ""},
+                               {ROW_TABLE, D1_DONE_NOT_APPLIED, ""},
                                {ROW_INVALID, D1_DONE_NOT_APPLIED, ""}};
     run_cells(test, RESERVATIONS_KIND_UPDATE, cells, CELLS);
 }
