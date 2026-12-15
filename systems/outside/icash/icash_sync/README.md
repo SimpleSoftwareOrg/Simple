@@ -242,16 +242,16 @@ published event of the next hour comes within `ICASH_RUNNING_LEAD_S` (a data tim
 
 | File | Content |
 |---|---|
-| `icash_sync.h` | constants, the state, the module, the selectors |
+| `icash_sync.h` | the module and the selectors (the state and its constants are in the helper `../icash_sync_next`) |
 | `src/icash_sync_glue.c`, `.h` | declarations, thunks, emits |
-| `src/icash_sync_pick.c`, `_push.c`, `_tick.c` | the choice of the next call; the tick handler |
+| `src/icash_sync_tick.c` | the tick handler (the choice of the next call is in `../icash_sync_next`) |
 | `src/icash_sync_done.c`, `_listed.c`, `_refused.c` | the other handlers |
 | `src/icash_sync_fold_call.c`, `_fold_marks.c` | the folds |
 | `src/icash_sync_succeed.c`, `_fail.c` | the ended fold by outcome |
-| `src/icash_sync_count.c`, `_queue.c`, `_part.h` | counts, queue and fetched ring, book |
+| `src/icash_sync_part.h` | what the files of the module share |
 | `src/icash_sync_absent.c` | which records move the absent table (`icash_absent`) and when a receipt is gone from iCash (the void itself is in `_done.c`) |
-| `src/icash_sync_need.c`, `_wake.c`, `_lift.c` | the need, the wakes after each step, the wake-only handlers |
-| `src/icash_sync_backfill.c`, `_backfill_end.c` | the backfill's request, current call and due test; its `icash.ended` (the state and the pure rules are the helper `../icash_backfill`, which keeps this package under the 2,000-line limit) |
+| `src/icash_sync_wake.c`, `_lift.c` | the wakes after each step, the wake-only handlers (the need is in `../icash_sync_next`) |
+| `src/icash_sync_backfill.c`, `_backfill_end.c` | the backfill's request and current call; its `icash.ended` (the state and the pure rules are the helper `../icash_backfill`, which keeps this package under the 2,000-line limit) |
 | `tests/icash_sync_bench*.c`, `.h` | the kit bench, records, Money and venue fixtures, the scene host |
 | `tests/icash_sync_*_test.c` | 21 test files, 254 tests (`icash_sync_gone_test.c`: the receipts gone from iCash; `icash_sync_lift_test.c`: every linked input, stepped as a stored record, asks a wake in a second; `_backfill_test.c` the backfill folds, `_backfill_pick_test.c` its pick and need) |
 | `tests/icash_sync_fuzz*.c`, `.h` | `icash_sync_fuzz`: a raw state, up to 12 stored records with extreme fields (some tied to the state's call, operation, book or change) through every fold row, then one tick, done, listing or routed refusal to its handler, each fold and the outputs checked against independent models (`_fuzz_backfill.c` models the backfill rows and its pick) |

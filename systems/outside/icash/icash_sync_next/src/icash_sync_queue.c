@@ -1,4 +1,4 @@
-#include "systems/outside/icash/icash_sync/src/icash_sync_part.h"
+#include "systems/outside/icash/icash_sync_next/icash_sync_next.h"
 
 static uint32_t length_of(const icash_sync_sync *sync) {
     return sync->queue_len < ICASH_SYNC_QUEUE_CAP ? sync->queue_len : ICASH_SYNC_QUEUE_CAP;
@@ -26,15 +26,15 @@ void icash_sync_queue_pop(icash_sync_sync *sync) {
     uint32_t head = sync->queue_head % ICASH_SYNC_QUEUE_CAP;
     if (sync->queue_len == 0) return;
     sync->queue[head] = 0;
-    sync->queue_head = (uint16_t)((head + 1u) % ICASH_SYNC_QUEUE_CAP);
-    sync->queue_len = (uint16_t)(length_of(sync) - 1u);
+    sync->queue_head = (head + 1u) % ICASH_SYNC_QUEUE_CAP;
+    sync->queue_len = (length_of(sync) - 1u) & UINT16_MAX;
 }
 
 void icash_sync_remember(icash_sync_sync *sync, uint32_t receipt, uint8_t status) {
     uint32_t place = sync->fetched_next % ICASH_SYNC_FETCHED_CAP;
     sync->fetched[place].receipt = receipt;
     sync->fetched[place].status = status;
-    sync->fetched_next = (uint16_t)((place + 1u) % ICASH_SYNC_FETCHED_CAP);
+    sync->fetched_next = (place + 1u) % ICASH_SYNC_FETCHED_CAP;
 }
 
 uint32_t icash_sync_queue_head(const icash_sync_sync *sync) {
