@@ -3,6 +3,8 @@
 #include <string.h>
 
 #include "apps/club/app/club_app.h"
+#include "apps/club/clubd/media_page.h"
+#include "apps/club/clubd/media_script.h"
 #include "apps/club/venue/club_venue.h"
 #include "lib/mod/mcpserve/mcpserve.h"
 #include "systems/front/mcp/catalog/mcp_catalog.h"
@@ -38,4 +40,6 @@ const root_config clubd_root_config = {
     .setting_count = CLUB_SETTINGS,
     .kept = {.selector = "mcpserve.kept", .wanted = club_kept_wanted, .state_bytes = sizeof(mcpserve_kept),
              .rows = MCPSERVE_KEPT_ROWS},
+    .media_page = {.bytes = clubd_media_page, .len = CLUBD_PAGE_BYTES},
+    .media_script = {.bytes = clubd_media_script, .len = CLUBD_SCRIPT_BYTES},
 };
