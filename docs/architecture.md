@@ -489,9 +489,12 @@ deploy. The log also gives `ahead=`, the number of records the live binary skipp
 | A changed money, books or monthend read answer | the read gate is always strict for these (`gate.py` `STRICT_FAMILIES`) | blocked: avoid it, or plan a deploy with an owner ruling |
 
 `apps/club/app/tests/club_shape_test` names an unsafe route, a moved system or a removed route that is missing from
-`retired` before merge. It compares the build with the lock in the same tree, so regenerating the lock silences it: read
-its finding first, and review every lock diff against this table. The deploy gate is what enforces the table. Rows go
-in the F502 fragment headers (`apps/club/app` README, "Where new rows go"), never between existing rows.
+`retired` before merge. It compares the build with the lock in the same tree, so regenerating the lock silences it. CI's
+`checks` job therefore also compares the lock with the base's (`.github/ci/shape.sh`, the same judge): additions and
+growing catalog counts pass, and anything the table calls not rollback-safe fails with the row and the step to take. An
+intended one passes only with the label `oneway:ok` on the pull request, which the lead sets after reading it, and after
+the owner agrees when it blocks a rollback. The label does not reach the deploy gate, which keeps its own approval.
+Rows go in the F502 fragment headers (`apps/club/app` README, "Where new rows go"), never between existing rows.
 
 ## 7. Buses, ordering and placement
 

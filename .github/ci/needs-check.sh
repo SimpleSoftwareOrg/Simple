@@ -41,7 +41,7 @@ if checks.get("env", {}).get("TESTED") != "${{ needs.plan.outputs.tested }}":
 for st in checks["steps"]:
     name, cond = st.get("name", ""), str(st.get("if", ""))
     gated = "env.TESTED != 'true'" in cond
-    if any(k in name for k in ("Runner labels", "Runner budget", "needs-check.sh", "wave5-check.sh")) and not gated:
+    if any(k in name for k in ("Runner labels", "Runner budget", "needs-check.sh", "shape.sh", "wave5-check.sh")) and not gated:
         bad.append(f"checks step '{name}' must run only if env.TESTED != 'true'")
     if "Save the gate-debt tools" in name and "TESTED" in cond:
         bad.append("checks must save the debt tools on every push, tested or not")

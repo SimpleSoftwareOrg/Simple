@@ -274,6 +274,9 @@ jobs:
   checks:
     needs: plan
     runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      pull-requests: read
     concurrency:
       group: rb-${{ (github.event_name == 'merge_group' || github.event_name == 'push') && 'prod' || 'pr' }}-checks
       queue: max
@@ -309,6 +312,19 @@ jobs:
           base="$(.github/ci/base.sh "$EVENT" "$BEFORE")"
           echo "BASE=$base" >> "$GITHUB_ENV"
           echo "checking $(git rev-parse HEAD) against $base"
+      - name: The club's shape lock against the base's, and its cases (.github/ci/shape.sh; the label oneway:ok lets an intended change through)
+        if: env.TESTED != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT: ${{ github.event_name }}
+          PR: ${{ github.event.pull_request.number }}
+          REF: ${{ github.ref }}
+          SHA: ${{ github.sha }}
+        run: |
+          start=$SECONDS
+          .github/ci/shape-test.sh
+          .github/ci/shape.sh "$BASE"
+          echo "shape lock in $((SECONDS - start)) s"
       - name: Gate
         run: .github/ci/setup.sh
       - name: Does the gate-debt ratchet judge this change (a file of lib, apps or systems changed)
