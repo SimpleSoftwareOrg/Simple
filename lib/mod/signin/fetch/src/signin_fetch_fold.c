@@ -72,8 +72,7 @@ void fetch_pace_on_go(signin_pace *state, const ev_head *head, const outcall_go 
 }
 
 void fetch_pace_on_tick(signin_pace *state, const ev_head *head, const clock_tick *event) {
-    (void)head;
-    signin_pace_count(state, event->missed);
+    signin_pace_count(state, event->missed, head->time_us);
     state->wake_s = 0;
 }
 

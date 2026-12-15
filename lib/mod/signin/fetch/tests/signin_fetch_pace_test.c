@@ -6,7 +6,12 @@
 #include "lib/mod/signin/fetch/tests/signin_fetch_bench.h"
 #include "lib/mod/signin/fetch/tests/signin_fetch_doc.h"
 
-enum { VERDICT_NO_KEYS = 5, VERDICT_KID_UNKNOWN = 7 };
+enum {
+    VERDICT_NO_KEYS = 5,
+    VERDICT_KID_UNKNOWN = 7,
+    BETWEEN_TRIGGERS_S = 90,
+    TICK_AFTER_S = 30
+};
 
 static signin_fetch_doc doc;
 static signin_pace first;
@@ -159,6 +164,35 @@ static void t_a_trigger_counts_the_seconds_that_passed_without_ticks(ctest_t *te
     CHECK_EQ_U64(test, signin_fetch_bench_book()->last_started.reason, SIGNIN_UNKNOWN_KEY);
 }
 
+static void begin_with_keys(ctest_t *test) {
+    static const char *const kids[] = {"key-one"};
+    CHECK(test, signin_fetch_bench_begin());
+    signin_fetch_doc_of(&doc, kids, 1);
+    CHECK_EQ_I64(test, signin_fetch_bench_answer(200, doc.text, doc.bytes), EVTEST_OK);
+}
+
+static void t_a_tick_after_a_triggered_start_counts_only_the_seconds_since_it(ctest_t *test) {
+    begin_with_keys(test);
+    signin_fetch_bench_pass(BETWEEN_TRIGGERS_S);
+    CHECK_EQ_I64(test, signin_fetch_bench_token(VERDICT_KID_UNKNOWN), EVTEST_OK);
+    CHECK_EQ_U64(test, signin_fetch_bench_book()->started, 2);
+    signin_fetch_bench_pass(1);
+    CHECK_EQ_I64(test, signin_fetch_bench_tick_at(signin_fetch_bench_now(), BETWEEN_TRIGGERS_S), EVTEST_OK);
+    CHECK_EQ_U64(test, signin_fetch_bench_pace()->start_age_s, 1);
+    CHECK(test, signin_fetch_bench_in_flight());
+    CHECK_EQ_I64(test, signin_fetch_bench_answer(200, doc.text, doc.bytes), EVTEST_OK);
+    CHECK(test, !signin_fetch_bench_in_flight());
+    signin_fetch_bench_pass(TICK_AFTER_S - 1u);
+    CHECK_EQ_I64(test, signin_fetch_bench_token(VERDICT_KID_UNKNOWN), EVTEST_OK);
+    CHECK_EQ_U64(test, signin_fetch_bench_book()->started, 2);
+    signin_fetch_bench_pass(SIGNIN_PACE_TRIGGER_GAP_S - TICK_AFTER_S);
+    CHECK_EQ_I64(test, signin_fetch_bench_token(VERDICT_KID_UNKNOWN), EVTEST_OK);
+    CHECK_EQ_U64(test, signin_fetch_bench_book()->started, 2);
+    signin_fetch_bench_pass(1);
+    CHECK_EQ_I64(test, signin_fetch_bench_token(VERDICT_KID_UNKNOWN), EVTEST_OK);
+    CHECK_EQ_U64(test, signin_fetch_bench_book()->started, 3);
+}
+
 static void t_fetch_now_starts_at_the_next_tick(ctest_t *test) {
     CHECK(test, signin_fetch_bench_open());
     CHECK_EQ_I64(test, signin_fetch_bench_preset(fresh_keys(&first, 5)), EVTEST_OK);
@@ -200,5 +234,7 @@ CTEST_SUITE("signin_fetch_pace", {"backoff_doubles_to_900", t_backoff_doubles_to
             {"trigger_waits_for_the_backoff_when_it_is_longer", t_trigger_waits_for_the_backoff_when_it_is_longer},
             {"keys_wanted_spaced_one_a_minute", t_keys_wanted_spaced_one_a_minute},
             {"a_trigger_counts_the_seconds_that_passed_without_ticks", t_a_trigger_counts_the_seconds_that_passed_without_ticks},
+            {"a_tick_after_a_triggered_start_counts_only_the_seconds_since_it",
+             t_a_tick_after_a_triggered_start_counts_only_the_seconds_since_it},
             {"fetch_now_starts_at_the_next_tick", t_fetch_now_starts_at_the_next_tick},
             {"no_fetch_without_a_known_issuer", t_no_fetch_without_a_known_issuer})

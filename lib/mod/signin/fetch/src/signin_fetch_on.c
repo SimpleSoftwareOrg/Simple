@@ -25,9 +25,8 @@ static void start(const signin_pace *pace, uint8_t reason, ev_out *out) {
 void fetch_tick_decide(const ev_view *view, const ev_head *head, const clock_tick *event, ev_out *out) {
     const signin_pace *pace = fetch_read_pace(view);
     signin_pace_ages aged;
-    (void)head;
     if (pace == NULL || pace->in_flight != 0u || !signin_pace_issuer_known(pace)) return;
-    aged = signin_pace_ages_after(pace, event->missed);
+    aged = signin_pace_ages_after(pace, event->missed, head->time_us);
     if (!signin_pace_due(pace, &aged)) return;
     start(pace, pace->asked != 0u ? (uint8_t)SIGNIN_MANUAL : (uint8_t)SIGNIN_SCHEDULE, out);
 }

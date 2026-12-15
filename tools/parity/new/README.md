@@ -176,7 +176,8 @@ holds; a disk that would pass it is refused at the kit's `simfs_init`. `the_disk
   none; the call times are the case's).
 - `new_access_test`: `a_fixture_token_signs_a_caller_in` (by name and by email; an expired token; no token; the reserved
   reader email; a raw header), `a_token_of_another_key_is_refused`, `scripted_answers_reach_the_key_fetch` (the second
-  key's JWKS served to the key fetch lets its token in and locks the first key out), `an_unread_body_stops_the_case`,
+  key's JWKS served to the key fetch lets its token in and locks the first key out; two key fetches, the start's and
+  the trigger's, and none a second later: the paced refusals stay refusals), `an_unread_body_stops_the_case`,
   `an_answer_for_another_service_is_kept`.
 - `new_seed_test`: `starts_from_a_converted_seed` (an old log of two people, converted, then listed and extended),
   `a_seed_is_converted_once`, `a_damaged_seed_is_refused`, `drops_the_old_notify_record_before_converting` (one at
