@@ -20,6 +20,7 @@ enum {
     MEDIA_LISTING = 256,
     MEDIA_OPENS_MAX = 16,
     MEDIA_CHUNK_BYTES = 4096,
+    MEDIA_HASH_STATE_BYTES = 128,
     MEDIA_FILE_MODE = 0600
 };
 
@@ -190,6 +191,15 @@ typedef struct media_stored {
     unsigned char parts[MEDIA_PARTS_MAX][MEDIA_HASH_BYTES];
 } media_stored;
 
+typedef struct media_finish {
+    uint64_t total;
+    uint32_t upload;
+    uint32_t count;
+    uint32_t stored;
+    uint32_t removed;
+    _Alignas(8) unsigned char hashing[MEDIA_HASH_STATE_BYTES];
+} media_finish;
+
 typedef struct media_answer {
     media_answer_kind kind;
     media_type type;
@@ -218,6 +228,9 @@ media_outcome media_admit(media_store *store, uint32_t upload, uint64_t bytes);
 void media_release(media_store *store, uint32_t upload);
 media_outcome media_part_write(media_store *store, media_part_id target, const unsigned char *body, size_t len);
 media_outcome media_done(media_store *store, uint32_t upload, uint32_t part_count, media_stored *stored);
+media_outcome media_finish_begin(media_store *store, media_finish *finish, media_stored *stored);
+media_outcome media_finish_step(media_store *store, media_finish *finish, media_stored *stored);
+bool media_finish_ended(const media_finish *finish);
 media_outcome media_sweep(media_store *store, const uint32_t *open, uint32_t open_count);
 bool media_part_read(const media_store *store, const unsigned char *hash, media_window *window, size_t *bytes);
 media_outcome media_drop(media_store *store, const unsigned char *hash);

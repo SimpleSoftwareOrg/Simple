@@ -137,6 +137,10 @@ from request bytes:
   files removed; a removal that fails sets `stored.staging_left` and the sweep takes the file later. `stored` gets
   the part hashes, the whole-file hash, the byte count, the part count and the sniffed type of part 0. On any
   outcome but `MEDIA_OK`, `stored` is all zero. Staging parts past `part_count` are left for the sweep.
+- `media_finish_begin(store, &finish, &stored)` and `media_finish_step`: the same in steps, for a server with one thread.
+  `finish` names the upload and its part count. `begin` probes the parts. Each step then stores one part, or removes one
+  staging file once all are stored, until `media_finish_ended`. `stored` is complete (`part_count` not 0) after the last
+  part. The caller lets nobody write parts of this upload in between. `media_done` is a loop over these steps.
 - `media_sweep(store, open, count)`: removes every `part-` file whose upload is not in `open[0 .. count)`, and every
   `part-` name the store never writes (wrong length, upper-case or non-hex digits, upload 0, part above 63). Run it at
   start (with the open set the module re-issues) and on idle expiry. Other names are untouched.

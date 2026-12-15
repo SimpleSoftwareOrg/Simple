@@ -7,7 +7,6 @@
 
 #include "lib/base/core/str.h"
 #include "lib/drv/media/media.h"
-#include "mbedtls/sha256.h"
 
 enum { MEDIA_FINAL_NAME_BYTES = 64, MEDIA_STAGING_NAME_BYTES = 16, MEDIA_STAGING_PREFIX_BYTES = 5 };
 
@@ -50,15 +49,6 @@ typedef struct media_visitor {
     void *context;
     media_page (*visit)(void *context, const ports_kfs_dirent_t *entry);
 } media_visitor;
-
-typedef struct media_finish {
-    media_store *store;
-    media_stored *stored;
-    uint32_t upload;
-    uint32_t count;
-    uint64_t total;
-    mbedtls_sha256_context whole;
-} media_finish;
 
 uint16_t media_head_scan(const unsigned char *bytes, size_t end, media_fields *fields);
 bool media_bytes_equal(media_bytes bytes, core_str_t text);

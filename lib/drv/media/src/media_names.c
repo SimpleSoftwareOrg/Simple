@@ -4,6 +4,7 @@
 #include <string.h>
 
 #include "lib/drv/media/src/media_internal.h"
+#include "mbedtls/sha256.h"
 
 enum {
     SHA256_NOT_224 = 0,
