@@ -113,6 +113,7 @@ typedef struct mbook_rates {
 } mbook_rates;
 
 bool mbook_email_set(mbook_email *email, core_str_t text);
+bool mbook_email_same(const mbook_email *left, const mbook_email *right);
 
 uint32_t mbook_permit_open(mbook_permits *permits, const mbook_grant *grant, uint64_t now_ms);
 uint32_t mbook_permit_find(const mbook_permits *permits, const mbook_file *file, uint64_t now_ms);

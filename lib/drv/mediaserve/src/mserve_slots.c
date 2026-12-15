@@ -21,6 +21,17 @@ uint32_t mserve_find(const mserve *driver, uint64_t conn) {
     return MSERVE_CONNECTIONS;
 }
 
+bool mserve_crowded(const mserve *driver, uint32_t index) {
+    const mbook_email *email = &driver->slots[index].email;
+    uint32_t count = 0;
+    for (uint32_t other = 0; other < MSERVE_CONNECTIONS; other++) {
+        const mserve_slot *slot = &driver->slots[other];
+        bool serving = other != index && slot->phase != MSERVE_FREE && slot->phase != MSERVE_DRAINING;
+        if (serving && mbook_email_same(&slot->email, email)) count++;
+    }
+    return count >= MSERVE_PERSON_CONNECTIONS;
+}
+
 static void clear(mserve_slot *slot) {
     memset(slot, 0, sizeof *slot);
 }

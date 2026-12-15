@@ -34,6 +34,10 @@ static void admitted(mserve *driver, uint32_t index) {
         mserve_refuse(driver, index, known ? MEDIA_STATUS_BAD_REQUEST : MEDIA_STATUS_FORBIDDEN);
         return;
     }
+    if (mserve_crowded(driver, index)) {
+        mserve_refuse(driver, index, MEDIA_STATUS_TRY_AGAIN);
+        return;
+    }
     route(driver, index);
 }
 
