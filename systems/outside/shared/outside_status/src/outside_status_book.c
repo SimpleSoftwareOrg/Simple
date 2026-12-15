@@ -32,6 +32,10 @@ void outside_status_count_gone(outside_status_gone *gone, const outside_status_a
     gone->last_s = head->time_us == INT64_MIN ? adapter->started_s : outside_status_seconds_of(head->time_us);
 }
 
+void outside_status_count_refused(outside_status_gone *gone) {
+    gone->refused = add_saturating(gone->refused, 1);
+}
+
 void outside_status_close(outside_status_adapter *adapter, const ev_head *head, uint32_t call,
                           const outside_status_verdict *verdict) {
     int64_t moment = head->time_us == INT64_MIN ? adapter->started_s : outside_status_seconds_of(head->time_us);

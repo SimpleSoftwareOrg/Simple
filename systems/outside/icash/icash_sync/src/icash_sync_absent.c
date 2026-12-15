@@ -17,7 +17,12 @@ void icash_sync_absent_seen(icash_sync_sync *sync, const icash_listed *listed) {
 }
 
 bool icash_sync_absent_answer(const icash_done *done) {
-    return done->status == 0 && done->skipped > 0 && (done->flags & ICASH_SYNC_NO_SUCH_RECEIPT) != 0;
+    bool kept = done->status == 0 || done->status == MONEY_RECEIPT_OPEN;
+    return kept && done->skipped > 0 && (done->flags & ICASH_SYNC_NO_SUCH_RECEIPT) != 0;
+}
+
+static bool gives_up(const icash_done *done) {
+    return done->status == MONEY_RECEIPT_OPEN && icash_sync_absent_answer(done);
 }
 
 static void settle_fetched(icash_sync_sync *sync, uint32_t receipt) {
@@ -31,6 +36,9 @@ void icash_sync_absent_answered(icash_sync_sync *sync, const icash_done *done, i
     if (icash_absent_of(&sync->absent, receipt) == NULL) return;
     if (icash_sync_absent_answer(done)) {
         icash_absent_note(&sync->absent, receipt, seconds);
+        if (!gives_up(done)) return;
+        icash_absent_give_up(&sync->absent, receipt);
+        settle_fetched(sync, receipt);
         return;
     }
     if (done->status == MONEY_RECEIPT_VOID && done->skipped > 0) settle_fetched(sync, receipt);
@@ -43,5 +51,5 @@ bool icash_sync_gone_now(const icash_sync_sync *sync, const outcall_done *done, 
     memcpy(&result, done->done_arg, sizeof result);
     if (result.answer == ICASH_ANSWER_LOGGED_IN || result.answer == ICASH_ANSWER_SESSION_LOST) return false;
     if (result.answer == ICASH_ANSWER_SORT_REFUSED || result.answer == ICASH_ANSWER_CHANGE_REFUSED) return false;
-    return icash_sync_absent_answer(&result) && icash_absent_due(&sync->absent, sync->arg.item_id, seconds);
+    return result.status == 0 && icash_sync_absent_answer(&result) && icash_absent_due(&sync->absent, sync->arg.item_id, seconds);
 }

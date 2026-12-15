@@ -15,8 +15,9 @@ void outside_status_status_on_icash_ended(outside_status_status *state, const ev
     outside_status_adapter *adapter = &state->adapters[OUTSIDE_STATUS_ICASH];
     if (!icash_live(event->operation)) return;
     outside_status_judge_icash(event, &verdict);
-    if (adapter->call != 0 && adapter->call == event->call && outside_status_gone_of(event)) {
-        outside_status_count_gone(&state->gone, adapter, head);
+    if (adapter->call != 0 && adapter->call == event->call) {
+        if (outside_status_gone_of(event)) outside_status_count_gone(&state->gone, adapter, head);
+        if (outside_status_void_refused_of(event)) outside_status_count_refused(&state->gone);
     }
     outside_status_close(adapter, head, event->call, &verdict);
 }

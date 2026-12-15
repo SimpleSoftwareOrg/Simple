@@ -55,9 +55,22 @@ static void t_a_gone_count_without_a_time_shows_no_time(ctest_t *test) {
                           "receipts voided as gone from iCash: 3; idle.\n"));
 }
 
+static void t_refused_voids_are_shown_after_the_voided_receipts(ctest_t *test) {
+    CHECK(test, sync_view_bench_open());
+    view_bench_status()->gone.count = 3;
+    view_bench_status()->gone.refused = 2;
+    CHECK(test, status_is("pos: last successful pull never; last failure none; waiting changes 0; failed changes 0; "
+                          "receipts voided as gone from iCash: 3; void refused: 2; idle.\n"));
+    CHECK(test, sync_view_bench_open());
+    view_bench_status()->gone.refused = 1;
+    CHECK(test, status_is("pos: last successful pull never; last failure none; waiting changes 0; failed changes 0; "
+                          "void refused: 1; idle.\n"));
+}
+
 CTEST_SUITE("sync_view_gone",
             {"receipts_voided_as_gone_are_shown_with_the_last_time",
              t_receipts_voided_as_gone_are_shown_with_the_last_time},
             {"receipts_voided_as_gone_follow_the_skipped_records", t_receipts_voided_as_gone_follow_the_skipped_records},
             {"no_receipts_voided_as_gone_shows_nothing", t_no_receipts_voided_as_gone_shows_nothing},
-            {"a_gone_count_without_a_time_shows_no_time", t_a_gone_count_without_a_time_shows_no_time})
+            {"a_gone_count_without_a_time_shows_no_time", t_a_gone_count_without_a_time_shows_no_time},
+            {"refused_voids_are_shown_after_the_voided_receipts", t_refused_voids_are_shown_after_the_voided_receipts})

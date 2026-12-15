@@ -45,6 +45,12 @@ static void sync_view_put_gone(rows *builder, const outside_status_line *line) {
     rows_literal(builder, ")");
 }
 
+static void sync_view_put_void_refused(rows *builder, const outside_status_line *line) {
+    if (line->void_refused == 0u) return;
+    rows_literal(builder, "; void refused: ");
+    rows_unsigned(builder, SYNC_VIEW_KEY_VOID_REFUSED, line->void_refused);
+}
+
 void sync_view_put_line(rows *builder, const sync_view_subject *subject, unsigned adapter) {
     outside_status_line line;
     rows_begin(builder, SYNC_VIEW_SHAPE_LINE);
@@ -57,6 +63,7 @@ void sync_view_put_line(rows *builder, const sync_view_subject *subject, unsigne
     sync_view_put_failure(builder, &line);
     sync_view_put_counts(builder, &line, sync_view_counts_of(subject, adapter));
     sync_view_put_gone(builder, &line);
+    sync_view_put_void_refused(builder, &line);
     rows_literal(builder, line.in_flight != 0u ? "; a call is running now.\n" : "; idle.\n");
 }
 

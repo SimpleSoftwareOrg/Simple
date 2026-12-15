@@ -36,7 +36,7 @@ typedef struct outside_status_adapter {
 typedef struct outside_status_gone {
     int64_t last_s;
     uint32_t count;
-    uint32_t reserved;
+    uint32_t refused;
 } outside_status_gone;
 
 typedef struct outside_status_status {
@@ -56,6 +56,8 @@ typedef struct outside_status_line {
     uint16_t skipped_records;
     uint32_t gone_count;
     int64_t gone_last_utc;
+    uint32_t void_refused;
+    uint32_t reserved;
 } outside_status_line;
 
 _Static_assert(sizeof(outside_status_adapter) == OUTSIDE_STATUS_ADAPTER_BYTES, "an adapter status is 40 bytes");
@@ -65,7 +67,7 @@ _Static_assert(sizeof(outside_status_gone) == 16, "the gone count is 16 bytes");
 _Static_assert(offsetof(outside_status_status, gone) == 160, "the gone count follows the four adapters");
 _Static_assert(sizeof(outside_status_status) == OUTSIDE_STATUS_STATE_BYTES, "the selector is 176 bytes");
 _Static_assert(sizeof(outside_status_state) == OUTSIDE_STATUS_STATE_BYTES, "the module state is the selector");
-_Static_assert(sizeof(outside_status_line) == 32, "outside_status_line has no implicit padding");
+_Static_assert(sizeof(outside_status_line) == 40, "outside_status_line has no implicit padding");
 
 extern const ev_module outside_status_module;
 
