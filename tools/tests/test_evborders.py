@@ -339,6 +339,24 @@ DESK_DEPS = 'deps = ["//lib/rt/evcontract:evcontract"],'
 APP_DEPS = "exported_deps = [\"//lib/rt/evdecl:evdecl\"],"
 
 
+OWN_CATALOG = "//systems/demo_tally/counts/catalog:catalog"
+COUNTS_HEADER = "systems/demo_tally/counts/catalog/counts_catalog.h"
+COUNTS_SOURCE = "systems/demo_tally/counts/catalog/counts_catalog.c"
+OTHER_CATALOG_BUCK = 'load("@gate//rules:c.bzl", "c_library")\n\nc_library(name = "catalog", srcs = [], deps = [])\n'
+
+
+def helper_dep(label):
+    return edit(f"{HELPER}/BUCK", 'deps = ["//lib/base/core:core"]', f'deps = ["//lib/base/core:core", "{label}"]')
+
+
+def helper_source(text):
+    return ("write", f"{HELPER}/src/format.c", text)
+
+
+def in_catalog(text):
+    return edit(COUNTS_HEADER, "extern const ev_catalog counts_catalog;", f"extern const ev_catalog counts_catalog;\n{text}")
+
+
 def helper_findings(edits):
     with tree(HELPER_FILES + edits) as built:
         return evborders.run(built.root)[0]
@@ -373,11 +391,58 @@ class Helper(unittest.TestCase):
             findings = helper_findings([edit_])
             self.assertIn("helper-used-outside", names(findings), findings)
 
-    def test_a_helper_depending_on_a_module_or_a_catalog_is_helper_depends_on_module(self):
-        for label in ("//systems/demo_tally/counts/counter:counter", "//systems/demo_tally/counts/catalog:catalog"):
-            edits = [edit(f"{HELPER}/BUCK", 'deps = ["//lib/base/core:core"]', f'deps = ["//lib/base/core:core", "{label}"]')]
-            findings = helper_findings(edits)
-            self.assertEqual(names(findings), {"helper-depends-on-module"}, findings)
+    def test_a_helper_may_use_the_types_and_constants_of_its_own_subsystems_catalog(self):
+        self.assertEqual(helper_findings([helper_dep(OWN_CATALOG), helper_source(
+            "counts_added format_added = {.counter = COUNTS_REFUSED_FULL};\n")]), [])
+
+    def test_a_helper_calling_a_function_of_the_catalog_is_helper_uses_catalog_table(self):
+        for declared in ("bool counts_valid(uint32_t counter);", "static inline bool counts_valid(uint32_t counter) { return counter > 0; }",
+                         "extern bool (*counts_valid)(uint32_t counter);"):
+            findings = helper_findings([helper_dep(OWN_CATALOG), in_catalog(declared),
+                                        helper_source("int format_line(void) {\n    return counts_valid(1);\n}\n")])
+            self.assertEqual([(found.name, found.where) for found in findings],
+                             [("helper-uses-catalog-table", f"{HELPER}/src/format.c:2")], findings)
+
+    def test_a_helper_naming_a_table_of_the_catalog_is_helper_uses_catalog_table(self):
+        for name in ("counts_add_entry", "counts_catalog", "counts_rows", "counts_row"):
+            findings = helper_findings([
+                helper_dep(OWN_CATALOG), in_catalog("extern const uint32_t counts_rows[4], counts_row;"),
+                helper_source(f"const void *format_table(void) {{\n    return &{name};\n}}\n")])
+            self.assertEqual(names(findings), {"helper-uses-catalog-table"}, (name, findings))
+
+    def test_a_table_the_helper_declares_itself_from_the_catalogs_source_is_helper_uses_catalog_table(self):
+        edits = [edit(COUNTS_SOURCE, "const ev_entry counts_add_entry", "const uint32_t counts_hidden[1] = {1};\n\nconst ev_entry counts_add_entry"),
+                 helper_source("extern const uint32_t counts_hidden[1];\n")]
+        self.assertEqual(names(helper_findings(edits)), {"helper-uses-catalog-table"})
+
+    def test_a_helper_naming_another_catalogs_table_without_the_dependency_is_helper_uses_catalog_table(self):
+        self.assertEqual(names(helper_findings([helper_source("extern const ev_catalog desk_catalog;\n")])),
+                         {"helper-uses-catalog-table"})
+
+    def test_a_catalogs_scalar_constant_type_or_static_name_is_no_table(self):
+        edits = [helper_dep(OWN_CATALOG),
+                 in_catalog("static const uint32_t COUNTS_LOCAL = (1u << 31);\nstruct counts_open;\nstruct counts_held { uint32_t counter; };"),
+                 edit(COUNTS_SOURCE, "const ev_entry counts_add_entry", "static int counts_private(void) { return 1; }\n\nconst ev_entry counts_add_entry"),
+                 helper_source("struct counts_open;\nstruct counts_held format_held = {.counter = COUNTS_LOCAL};\nint counts_private;\n")]
+        self.assertEqual(helper_findings(edits), [])
+
+    def test_a_catalogs_table_named_in_a_comment_or_a_string_is_no_use(self):
+        self.assertEqual(helper_findings([helper_dep(OWN_CATALOG), helper_source(
+            '/* counts_add_entry\n   counts_catalog */\nconst char *format_note = "counts_catalog";\n')]), [])
+
+    def test_a_module_may_still_name_its_catalogs_tables(self):
+        edits = [("write", f"{COUNTER}/src/counter_more.c", "extern const ev_catalog counts_catalog;\n")]
+        self.assertEqual(helper_findings(edits), [])
+
+    def test_a_helper_depending_on_anything_else_of_a_system_is_helper_depends_on_module(self):
+        other = [("write", "systems/demo_tally/other/catalog/BUCK", OTHER_CATALOG_BUCK)]
+        for label, more in (("//systems/demo_tally/counts/counter:counter", []), ("//systems/demo_tally/other/catalog:catalog", other),
+                            ("//systems/demo_kiosk/desk/catalog:catalog", []), ("//systems/demo_kiosk/foreign:foreign", []),
+                            ("//systems/demo_tally/system:tally", [])):
+            findings = helper_findings(more + [helper_dep(label)])
+            self.assertIn("helper-depends-on-module", names(findings), (label, findings))
+            self.assertEqual([found.name for found in findings if found.where.startswith(HELPER)],
+                             ["helper-depends-on-module"], (label, findings))
 
     def test_a_helper_may_depend_on_a_lib_library_and_its_own_test_may_use_a_catalog(self):
         edits = [("edit", f"{HELPER}/BUCK", "\n)\n", "\n)\n\nc_library(name = \"bench\", srcs = [\"tests/bench.c\"], "

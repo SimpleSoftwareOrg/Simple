@@ -1713,6 +1713,20 @@ used from another system or from an application it is the finding `shared-helper
 system reaching it stays `test-reaches-component`. `tools/evborders.py` gives it the place kind `shared-helper` and
 counts it in `module-basename-twice`. The first is `systems/house/shared/house_access` (F536a).
 
+**BU1b (lead, 2026-12-15, from the split of `icash_sync`): a helper may use its own subsystem's catalog (extends
+BU1).** A helper library `systems/<system>/<subsystem>/<name>/` may depend on `systems/<system>/<subsystem>/catalog`,
+for its types and constants only. Why: the catalog is declared data that the whole subsystem shares, so using its
+structs and numbers ties the helper to nothing the subsystem's modules are not tied to already, and the helper still
+holds no rule of its own: the module that calls it owns the rule, the state and the events. Everything else of BU1
+stays: a module, another subsystem's catalog, a foreign or a system package is still `helper-depends-on-module`.
+`tools/evborders.py` checks "types and constants only" as `helper-uses-catalog-table`: no source of a helper may name
+a function or a table that a catalog under `systems/` declares, whichever way the helper reached its header. An enum
+constant, a type and a scalar `static const` (`POS_GROUP_LOCAL`) are allowed. The check is textual, and these are not
+checked, so a review looks for them: a catalog macro (the catalogs have none today), a table or function that the
+caller hands to the helper as a pointer, and whether the helper holds a rule. The types of other catalogs that a
+shared module's own header brings in (as `outside_money.h` does) stay usable, as before. Pure shared helpers (BU1a)
+gain nothing: they still name no catalog.
+
 **BU2 (lead, 2026-12-06, from T649f).** The reply formatters (date, month, clock, EUR amount, amount with currency,
 count with its noun, number) are written privately in about twenty view packages of Venue, Money and Front
 (`<view>_put_date`, `_put_euro`, `_put_count` ...), and the copies are not all identical. One rule in one place: task
