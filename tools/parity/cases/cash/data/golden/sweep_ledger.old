@@ -71,7 +71,7 @@ case sweep-cash-list-ledger
 == sweep-cash-list-ledger dump
 =297
 -1
-+notify.record id=2 kind=1539 state=1 raised=1796119200 done=0 amount=0 night=20784 done_by=0 subject=30510000000000000000000000000000 title="Staffing 2026-11-27" note=""
++notify.record id=2 kind=1539 state=1 raised=1796119140 done=0 amount=0 night=20784 done_by=0 subject=30510000000000000000000000000000 title="Staffing 2026-11-27" note=""
 +notify.counts records=2 open=2 rejected=0 ignored=0
 =42
 == sweep-cash-balance-ledger transcript
@@ -98,7 +98,7 @@ case sweep-cash-balance-ledger
 == sweep-cash-balance-ledger dump
 =297
 -1
-+notify.record id=2 kind=1539 state=1 raised=1796119200 done=0 amount=0 night=20784 done_by=0 subject=30510000000000000000000000000000 title="Staffing 2026-11-27" note=""
++notify.record id=2 kind=1539 state=1 raised=1796119140 done=0 amount=0 night=20784 done_by=0 subject=30510000000000000000000000000000 title="Staffing 2026-11-27" note=""
 +notify.counts records=2 open=2 rejected=0 ignored=0
 =42
 == sweep-cash-summary-ledger transcript
@@ -146,7 +146,7 @@ case sweep-cash-summary-ledger
 == sweep-cash-summary-ledger dump
 =297
 -1
-+notify.record id=2 kind=1539 state=1 raised=1796119200 done=0 amount=0 night=20784 done_by=0 subject=30510000000000000000000000000000 title="Staffing 2026-11-27" note=""
++notify.record id=2 kind=1539 state=1 raised=1796119140 done=0 amount=0 night=20784 done_by=0 subject=30510000000000000000000000000000 title="Staffing 2026-11-27" note=""
 +notify.counts records=2 open=2 rejected=0 ignored=0
 =42
 == sweep-cash-counts-ledger transcript
@@ -192,7 +192,7 @@ case sweep-cash-counts-ledger
 == sweep-cash-counts-ledger dump
 =297
 -1
-+notify.record id=2 kind=1539 state=1 raised=1796119200 done=0 amount=0 night=20784 done_by=0 subject=30510000000000000000000000000000 title="Staffing 2026-11-27" note=""
++notify.record id=2 kind=1539 state=1 raised=1796119140 done=0 amount=0 night=20784 done_by=0 subject=30510000000000000000000000000000 title="Staffing 2026-11-27" note=""
 +notify.counts records=2 open=2 rejected=0 ignored=0
 =42
 == sweep-cash-add-ledger transcript
@@ -302,7 +302,7 @@ case sweep-cash-add-ledger
 == sweep-cash-add-ledger dump
 =297
 -1
-+notify.record id=2 kind=1539 state=1 raised=1796119200 done=0 amount=0 night=20784 done_by=0 subject=30510000000000000000000000000000 title="Staffing 2026-11-27" note=""
++notify.record id=2 kind=1539 state=1 raised=1796119140 done=0 amount=0 night=20784 done_by=0 subject=30510000000000000000000000000000 title="Staffing 2026-11-27" note=""
 +notify.counts records=2 open=2 rejected=0 ignored=0
 =28
 -1
@@ -350,7 +350,7 @@ case sweep-cash-void-ledger
 == sweep-cash-void-ledger dump
 =297
 -1
-+notify.record id=2 kind=1539 state=1 raised=1796119200 done=0 amount=0 night=20784 done_by=0 subject=30510000000000000000000000000000 title="Staffing 2026-11-27" note=""
++notify.record id=2 kind=1539 state=1 raised=1796119140 done=0 amount=0 night=20784 done_by=0 subject=30510000000000000000000000000000 title="Staffing 2026-11-27" note=""
 +notify.counts records=2 open=2 rejected=0 ignored=0
 =28
 -1
@@ -419,7 +419,7 @@ case sweep-cash-count-ledger
 == sweep-cash-count-ledger dump
 =297
 -1
-+notify.record id=2 kind=1539 state=1 raised=1796119200 done=0 amount=0 night=20784 done_by=0 subject=30510000000000000000000000000000 title="Staffing 2026-11-27" note=""
++notify.record id=2 kind=1539 state=1 raised=1796119140 done=0 amount=0 night=20784 done_by=0 subject=30510000000000000000000000000000 title="Staffing 2026-11-27" note=""
 +notify.counts records=2 open=2 rejected=0 ignored=0
 =25
 +cash.entry id=9 night=20788 amount=63750 recorded_by=1 recorded=1796119200 import_key=0 direction=2 kind=5 category=10 till=0 flags=4 counterparty="" note=""
@@ -460,6 +460,6 @@ case sweep-cash-book_till-ledger
 == sweep-cash-book_till-ledger dump
 =297
 -1
-+notify.record id=2 kind=1539 state=1 raised=1796119200 done=0 amount=0 night=20784 done_by=0 subject=30510000000000000000000000000000 title="Staffing 2026-11-27" note=""
++notify.record id=2 kind=1539 state=1 raised=1796119140 done=0 amount=0 night=20784 done_by=0 subject=30510000000000000000000000000000 title="Staffing 2026-11-27" note=""
 +notify.counts records=2 open=2 rejected=0 ignored=0
 =42

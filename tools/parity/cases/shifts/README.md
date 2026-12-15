@@ -1,5 +1,7 @@
 # tools/parity/cases/shifts: the shifts parity cases (T618b)
 
+**Since 2026-12-15 the goldens are the new side's own output.** `tools/parity/rerecord.sh` (see `tools/parity/README.md`) writes them, there are no accepted entries (`tools/parity/accepted` and `tools/parity/settle` were retired), and this kit is an end-to-end regression test of the whole application. Where this README speaks of the old side, an accepted entry or a held difference, read it as the history of the parity proof.
+
 The shifts cases of the parity proof of `plan/wave5/port.md` section 6 (6.1 to 6.4, rulings AI4, BA1, BB1, BB2), in the form of
 the people (T608a) and reservations (T608b) kits, deleted on 2026-12-15: every test of the old `shifttool` ported to cases, the
 sweeps of the ten `shifts` actions, the state compared after every case, and the coverage of the old tests. No case touches the network,

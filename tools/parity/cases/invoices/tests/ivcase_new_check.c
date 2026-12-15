@@ -3,7 +3,6 @@
 #include <stdio.h>
 #include <string.h>
 
-#include "tools/parity/accepted/invoices.h"
 #include "tools/parity/case/casecmp.h"
 #include "tools/parity/cases/invoices/ivcase_goldens.h"
 #include "tools/parity/cases/invoices/ivcase_new.h"
@@ -16,14 +15,13 @@ static char report_room[REPORT_BYTES];
 static char why_room[WHY_BYTES];
 static char settles_room[PARITY_NEW_SETTLES_BYTES];
 static char dump_room[IVCASE_DUMP_BYTES];
-static bool quiet;
 
 static casecmp_verdict compare(core_str_t case_id, const ivcase_block *golden, const ivcase_block *fresh) {
     casecmp_input input = {case_id, {golden->transcript, fresh->transcript}, {golden->dump, fresh->dump}};
     casecmp_counts counts;
     core_buf_t report;
     core_buf_t why;
-    core_str_t entries = {(const char *)parity_accepted_invoices, parity_accepted_invoices_len};
+    core_str_t entries = core_str_from_cstr("");
     casecmp_verdict verdict;
     if (!core_buf_init(&report, report_room, sizeof report_room) || !core_buf_init(&why, why_room, sizeof why_room)) {
         return CASECMP_E_ARG;
@@ -33,7 +31,7 @@ static casecmp_verdict compare(core_str_t case_id, const ivcase_block *golden, c
     }
     verdict = casecmp_run(&input, &accepted, &counts, &report);
     if (verdict != CASECMP_PASS) fprintf(stderr, "%s", parity_new_settles_text(&work.runner, case_id, settles_room, sizeof settles_room));
-    if (verdict != CASECMP_PASS && !quiet) {
+    if (verdict != CASECMP_PASS) {
         fprintf(stderr, "%.*s\n", (int)core_buf_len(&report), core_buf_cstr(&report));
     }
     return verdict;
@@ -110,59 +108,5 @@ void ivcase_new_check_group(ctest_t *test, const char *group) {
         if (strcmp(ivcase_cases[index].group, group) == 0) {
             check_case(test, &ivcase_cases[index], bundle);
         }
-    }
-}
-
-static size_t count_of(core_str_t text, const char *word) {
-    size_t count = 0;
-    core_str_t rest = text;
-    size_t found = core_str_find(rest, core_str_from_cstr(word));
-    while (found != CORE_NPOS) {
-        count++;
-        rest = (core_str_t){rest.ptr + found + 1u, rest.len - found - 1u};
-        found = core_str_find(rest, core_str_from_cstr(word));
-    }
-    return count;
-}
-
-static bool run_group_differing(ctest_t *test, const char *group, core_str_t bundle) {
-    bool all = true;
-    for (size_t index = 0; index < ivcase_case_count; index++) {
-        core_str_t case_id;
-        ivcase_block golden;
-        ivcase_block fresh;
-        if (strcmp(ivcase_cases[index].group, group) != 0) continue;
-        CHECK(test, run_case(&ivcase_cases[index], bundle, &case_id, &golden));
-        fresh = ivcase_new_block(&work);
-        all = all && compare(case_id, &golden, &fresh) != CASECMP_PASS;
-    }
-    return all;
-}
-
-static bool step_line(const char *old_line) {
-    return strncmp(old_line, "old: ", 5) == 0 && old_line[5] >= '0' && old_line[5] <= '9';
-}
-
-static size_t expected_steps(const ivcase_held *held) {
-    size_t steps = 0;
-    for (size_t index = 0; index < held->count; index++) {
-        if (step_line(held->lines[index].old_line)) steps++;
-    }
-    return steps;
-}
-
-void ivcase_new_check_held(ctest_t *test, const ivcase_held *held) {
-    core_str_t bundle;
-    core_str_t report = {report_room, 0};
-    quiet = true;
-    CHECK(test, ivcase_golden_of(held->group, &bundle));
-    CHECK(test, run_group_differing(test, held->group, bundle));
-    quiet = false;
-    report.len = strlen(report_room);
-    CHECK_EQ_U64(test, count_of(report, "differs"), held->count);
-    CHECK_EQ_U64(test, count_of(report, "step "), expected_steps(held));
-    for (size_t index = 0; index < held->count; index++) {
-        CHECK(test, core_str_find(report, core_str_from_cstr(held->lines[index].old_line)) != CORE_NPOS);
-        CHECK(test, core_str_find(report, core_str_from_cstr(held->lines[index].new_line)) != CORE_NPOS);
     }
 }

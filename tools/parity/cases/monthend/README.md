@@ -1,5 +1,7 @@
 # tools/parity/cases/monthend: the month-end parity cases (T652g)
 
+**Since 2026-12-15 the goldens are the new side's own output.** `tools/parity/rerecord.sh` (see `tools/parity/README.md`) writes them, there are no accepted entries (`tools/parity/accepted` and `tools/parity/settle` were retired), and this kit is an end-to-end regression test of the whole application. Where this README speaks of the old side, an accepted entry or a held difference, read it as the history of the parity proof.
+
 The `monthend` family of the parity proof of `plan/wave5/port.md` section 6 (6.1 to 6.4, rulings AI4, BA1, BB1, BB2), in the form of `tools/parity/cases/cash` (T652b):
 every test of the old `closetool` settled by a module test, a case block or a note, the sweeps of the eleven `monthend` actions on three seeds, scripted sessions of
 devices, fiscal reports, supplier classes, the profit and loss, the close, the package and the reopen, and a state probe after every case. No case touches the network,

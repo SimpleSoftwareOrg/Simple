@@ -315,7 +315,6 @@ release	tools/dump/new/money	2.3
 release	tools/dump/old	14.0
 release	tools/lake/print	4.5
 release	tools/loggen	14.1
-release	tools/parity/accepted	10.0
 release	tools/parity/case	4.5
 release	tools/parity/cases/books	89.2
 release	tools/parity/cases/cash	52.4
@@ -333,7 +332,6 @@ release	tools/parity/new	12.8
 release	tools/parity/old	9.0
 release	tools/parity/outside	1.8
 release	tools/parity/readsweep	1.7
-release	tools/parity/settle	1.8
 release	tools/parity/sweep	6.8
 san	apps/club/app	75.6
 san	apps/club/clubd	17.4
@@ -652,7 +650,6 @@ san	tools/dump/new/money	3.8
 san	tools/dump/old	25.7
 san	tools/lake/print	5.7
 san	tools/loggen	27.9
-san	tools/parity/accepted	5.8
 san	tools/parity/case	6.1
 san	tools/parity/cases/books	202.1
 san	tools/parity/cases/cash	86.8
@@ -670,5 +667,4 @@ san	tools/parity/new	20.2
 san	tools/parity/old	14.7
 san	tools/parity/outside	2.4
 san	tools/parity/readsweep	2.1
-san	tools/parity/settle	2.6
 san	tools/parity/sweep	8.5

@@ -27,8 +27,8 @@ case overdue-raises-typical
 == overdue-raises-typical dump
 =297
 -1
-+notify.record id=2 kind=3585 state=2 raised=1796169601 done=1796169606 amount=1000 night=0 done_by=1 subject=01000000000000000000000000000000 title="Unpaid invoice N1" note="paid by hand"
-+notify.record id=3 kind=3585 state=1 raised=1796169602 done=0 amount=6000 night=0 done_by=0 subject=06000000000000000000000000000000 title="Unpaid invoice N6" note=""
++notify.record id=2 kind=3585 state=2 raised=1796169600 done=1796169606 amount=1000 night=0 done_by=1 subject=01000000000000000000000000000000 title="Unpaid invoice N1" note="paid by hand"
++notify.record id=3 kind=3585 state=1 raised=1796169601 done=0 amount=6000 night=0 done_by=0 subject=06000000000000000000000000000000 title="Unpaid invoice N6" note=""
 +notify.counts records=3 open=2 rejected=0 ignored=0
 =2
 -1

@@ -1,5 +1,7 @@
 # tools/parity/cases/cash: the cash parity cases (T652b)
 
+**Since 2026-12-15 the goldens are the new side's own output.** `tools/parity/rerecord.sh` (see `tools/parity/README.md`) writes them, there are no accepted entries (`tools/parity/accepted` and `tools/parity/settle` were retired), and this kit is an end-to-end regression test of the whole application. Where this README speaks of the old side, an accepted entry or a held difference, read it as the history of the parity proof.
+
 The cash family of the parity proof of `plan/wave5/port.md` section 6 (6.1 to 6.4, rulings AI4, BA1, BB1, BB2), in the form of
 the notifications kit (T636a, deleted on 2026-12-15): every test of the old `ledgertool` settled by a module test, a case block or a note, the sweeps of the eight
 `cash` actions on four seeds, scripted sessions of the ledger, and a state probe after every case. No case touches the network, a deployed server, its log or its

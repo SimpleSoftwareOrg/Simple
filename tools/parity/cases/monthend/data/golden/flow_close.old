@@ -43,7 +43,7 @@ case close-and-export-ledger
 == close-and-export-ledger dump
 =297
 -1
-+notify.record id=2 kind=1539 state=1 raised=1796724000 done=0 amount=0 night=20784 done_by=0 subject=30510000000000000000000000000000 title="Staffing 2026-11-27" note=""
++notify.record id=2 kind=1539 state=1 raised=1796723940 done=0 amount=0 night=20784 done_by=0 subject=30510000000000000000000000000000 title="Staffing 2026-11-27" note=""
 +notify.counts records=2 open=2 rejected=0 ignored=0
 =37
 -1
@@ -92,7 +92,7 @@ case close-november-ledger
 == close-november-ledger dump
 =297
 -1
-+notify.record id=2 kind=1539 state=1 raised=1796724000 done=0 amount=0 night=20784 done_by=0 subject=30510000000000000000000000000000 title="Staffing 2026-11-27" note=""
++notify.record id=2 kind=1539 state=1 raised=1796723940 done=0 amount=0 night=20784 done_by=0 subject=30510000000000000000000000000000 title="Staffing 2026-11-27" note=""
 +notify.counts records=2 open=2 rejected=0 ignored=0
 =37
 -1

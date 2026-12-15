@@ -313,3 +313,12 @@ c_test(name = "labour_bundle_test", srcs = ["tests/labour_bundle_test.c"], deps 
 c_test(name = "labour_cases_test", srcs = ["tests/labour_cases_test.c"], deps = [":cases", "//tools/parity/case:case"])
 
 c_test(name = "labour_coverage_test", srcs = ["tests/labour_coverage_test.c"], deps = [":coverage", ":labourtool_names"])
+
+c_binary(
+    name = "record",
+    srcs = ["src/lbcase_record_main.c"],
+    deps = [
+        ":cases",
+        ":new_side",
+    ],
+)

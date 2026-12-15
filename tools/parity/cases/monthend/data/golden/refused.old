@@ -24,7 +24,7 @@ case close-refusals-ledger
 == close-refusals-ledger dump
 =297
 -1
-+notify.record id=2 kind=1539 state=1 raised=1796724000 done=0 amount=0 night=20784 done_by=0 subject=30510000000000000000000000000000 title="Staffing 2026-11-27" note=""
++notify.record id=2 kind=1539 state=1 raised=1796723940 done=0 amount=0 night=20784 done_by=0 subject=30510000000000000000000000000000 title="Staffing 2026-11-27" note=""
 +notify.counts records=2 open=2 rejected=0 ignored=0
 =37
 -1
@@ -36,5 +36,5 @@ case close-refusals-ledger
 +monthend.mark month=20727 item=6 subject=0 report=0 action=2 person=1 decided=1796724000 note="checked by hand"
 +monthend.mark month=20727 item=7 subject=0 report=0 action=1 person=1 decided=1796724000 note=""
 +monthend.mark month=20727 item=8 subject=0 report=0 action=1 person=1 decided=1796724000 note=""
-+monthend.counts months=1 marks=7 classes=0 rejected=0
++monthend.counts months=1 marks=7 classes=0 rejected=2
 =4

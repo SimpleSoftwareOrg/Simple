@@ -164,3 +164,12 @@ c_test(name = "pos_new_sweep_menu_test", srcs = ["tests/pos_new_sweep_menu_test.
 c_test(name = "pos_bundle_test", srcs = ["tests/pos_bundle_test.c"], deps = [":cases"])
 c_test(name = "pos_cases_test", srcs = ["tests/pos_cases_test.c"], deps = [":cases", "//tools/parity/case:case"])
 c_test(name = "pos_coverage_test", srcs = ["tests/pos_coverage_test.c"], deps = [":coverage", ":oldtool_names"])
+
+c_binary(
+    name = "record",
+    srcs = ["src/pscase_record_main.c"],
+    deps = [
+        ":cases",
+        ":new_side",
+    ],
+)

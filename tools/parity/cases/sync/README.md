@@ -1,5 +1,7 @@
 # tools/parity/cases/sync: the sync family parity kit (T677d)
 
+**Since 2026-12-15 the goldens are the new side's own output.** `tools/parity/rerecord.sh` (see `tools/parity/README.md`) writes them, there are no accepted entries (`tools/parity/accepted` and `tools/parity/settle` were retired), and this kit is an end-to-end regression test of the whole application. Where this README speaks of the old side, an accepted entry or a held difference, read it as the history of the parity proof.
+
 The parity proof of `plan/wave5/port.md` (T677d) for Outside's `sync` family (`get_sync_status`, `sync_now`) with all
 three connectors configured at once (iCash, D1, Viva), scripted answers for each, and the Outside border check. No case
 touches the network; `venue.txt` joins the three kits' invented venues and the bodies are copies of theirs

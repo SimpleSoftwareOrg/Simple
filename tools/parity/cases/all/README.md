@@ -9,7 +9,8 @@ The T678a row of `plan/wave5/port.md` (section 11.1): every case file on the who
 There is no second runner here. Every family kit runs its new side on `tools/parity/new`, which links the whole
 application (`//apps/club/app:app` and `//apps/club/clubd:root`): every system live, outside services scripted
 (`tools/parity/outside`, T677a), no stand-in. Each kit compares the transcript and the dump after every case
-(ruling AI4) with its golden old side and its accepted entries (`tools/parity/accepted`).
+(ruling AI4) with its golden old side and its accepted entries (`tools/parity/accepted`). Since 2026-12-15 the goldens are
+the new side's own output (`tools/parity/rerecord.sh`) and there are no accepted entries.
 
 | Kit | Case files | Golden files | Test targets |
 |---|---|---|---|
