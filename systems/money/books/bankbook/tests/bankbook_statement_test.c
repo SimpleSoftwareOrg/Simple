@@ -137,6 +137,18 @@ static void t_bad_days_inactive_days_and_bad_balances_are_refused(ctest_t *test)
     CHECK_EQ_U64(test, put(&statement), BENCH_ACCEPTED);
 }
 
+static void t_a_statement_running_past_the_closed_day_names_its_last_day(ctest_t *test) {
+    books_set_account closing = bench_account("main-bank", BENCH_EUR, bench_day("2026-01-01"));
+    books_submit_statement statement =
+        bench_statement(1, bench_day("2026-11-20"), bench_day("2026-12-05"), (bench_balance){0, 0});
+    CHECK(test, october());
+    closing.account = 1;
+    closing.closed_day = bench_day("2026-11-30");
+    CHECK_EQ_U64(test, bench_put_account(&closing), BENCH_ACCEPTED);
+    CHECK_EQ_U64(test, put(&statement), BOOKS_BANKBOOK_REJECT_NOT_ACTIVE);
+    CHECK_EQ_U64(test, bankbook_bench_answered().from_day, bench_day("2026-12-05"));
+}
+
 static void t_a_statement_touching_a_closed_month_is_refused(ctest_t *test) {
     books_submit_statement statement = bench_statement(1, bench_day("2026-09-25"), bench_day("2026-10-05"), (bench_balance){9, 9});
     CHECK(test, october());
@@ -182,6 +194,8 @@ static void t_a_request_of_a_bad_call_or_id_is_dropped(ctest_t *test) {
 }
 
 CTEST_SUITE("bankbook_statement",
+    {"a_statement_running_past_the_closed_day_names_its_last_day",
+     t_a_statement_running_past_the_closed_day_names_its_last_day},
     {"a_new_statement_gets_the_next_id_and_a_retry_makes_nothing",
      t_a_new_statement_gets_the_next_id_and_a_retry_makes_nothing},
     {"a_file_is_attached_also_in_a_closed_month", t_a_file_is_attached_also_in_a_closed_month},

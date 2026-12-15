@@ -113,6 +113,17 @@ static void t_a_closed_day_before_a_held_statement_is_refused(ctest_t *test) {
     CHECK_EQ_U64(test, put(&request), BENCH_ACCEPTED);
 }
 
+static void t_a_voided_line_outside_the_new_days_still_refuses(ctest_t *test) {
+    books_set_account request = main_bank();
+    CHECK(test, bankbook_bench_open());
+    CHECK(test, bench_october());
+    CHECK_EQ_U64(test, bench_void(BOOKS_VOID_STATEMENT, 1, BOOKS_VOID_WRONG_IMPORT), BENCH_ACCEPTED);
+    request.account = 1;
+    request.closed_day = bench_day("2026-10-15");
+    CHECK_EQ_U64(test, put(&request), BOOKS_BANKBOOK_REJECT_HAS_LINES);
+    CHECK_EQ_U64(test, bankbook_bench_answered().from_day, bench_day("2026-10-16"));
+}
+
 static uint8_t put_broken(void (*spoil)(books_set_account *)) {
     books_set_account request = main_bank();
     spoil(&request);
@@ -249,6 +260,7 @@ CTEST_SUITE("bankbook_account",
     {"kind_currency_and_iban_are_fixed", t_kind_currency_and_iban_are_fixed},
     {"a_closed_day_before_a_held_line_is_refused", t_a_closed_day_before_a_held_line_is_refused},
     {"a_closed_day_before_a_held_statement_is_refused", t_a_closed_day_before_a_held_statement_is_refused},
+    {"a_voided_line_outside_the_new_days_still_refuses", t_a_voided_line_outside_the_new_days_still_refuses},
     {"bad_fields_are_refused", t_bad_fields_are_refused},
     {"reserved_bytes_are_refused_by_the_wire_and_the_handler",
      t_reserved_bytes_are_refused_by_the_wire_and_the_handler},
