@@ -13,9 +13,11 @@ event, only sizes, types and hashes. Nothing emits or consumes these entries yet
 | 3 | `upload.answer` | 40 bytes | none | module to handler |
 | 4 | `upload.serve` | 32 bytes | records of 32, 2,048 | module to handler |
 | 5 | `upload.sent` | 32 bytes | none | handler to module |
+| 6 | `upload.revoked` | 16 bytes | none | module to handler |
+| 7 | `upload.sweep` | 8 bytes | none | module to handler |
 
 Every entry starts with `starts` (u64 at 0, the start count in which it was made; both sides ignore another start) and
-`conn` (u64 at 8, the request it belongs to; a number is never used again). `reserved` bytes are zero.
+`conn` (u64 at 8, the request it belongs to; a number is never used again), only `upload.sweep` has no `conn`. `reserved` bytes are zero.
 
 Codes, one name per value in the header: `UPLOAD_ASK_*` (the route asked for), `UPLOAD_KIND_*`, `UPLOAD_SCOPE_*` (who may
 see an item), `UPLOAD_PUT_*` (what became of a part or an upload), `UPLOAD_TYPE_*` (1..5 are those of
@@ -23,7 +25,8 @@ see an item), `UPLOAD_PUT_*` (what became of a part or an upload), `UPLOAD_TYPE_
 
 ## upload.asked
 
-A request that passed the head check, with the verified email. Every request asks, also every download.
+A request that passed the head check, with the verified email. Opening and finishing an upload ask, and the first request
+for a file; parts and later requests under a permit do not.
 
 | Offset | Field | Type | Role |
 |---|---|---|---|
@@ -38,6 +41,8 @@ A request that passed the head check, with the verified email. Every request ask
 | 38 | `reserved` | u8[2] | zero |
 
 ## upload.part_put
+
+Not used for now: parts are the handler's own business until the upload is finished.
 
 | Offset | Field | Type | Role |
 |---|---|---|---|
@@ -77,7 +82,7 @@ The answer to a request that gets no file. A "no" to a download is a 404, whatev
 
 ## upload.serve
 
-Permission to send one file once. The audit record is written in the same step. The handler builds the download name from
+A permit: the email that asked may read this file for at most 10 minutes. The audit record is written in the same step. The handler builds the download name from
 the number and the type alone (`media-123.jpg`, `export-123.md`).
 
 | Offset | Field | Type | Role |
@@ -91,9 +96,20 @@ the number and the type alone (`media-123.jpg`, `export-123.md`).
 
 ## upload.sent
 
+Exactly one for every `upload.serve`, when the permit ends, with all bytes sent under it.
+
 | Offset | Field | Type | Role |
 |---|---|---|---|
 | 16 | `bytes` | u64 | bytes sent |
 | 24 | `media` | u32, 1.. | as in `upload.serve` |
 | 28 | `outcome` | u8, 0..2 | whole, cut off, a part was missing |
 | 29 | `reserved` | u8[3] | zero |
+
+## upload.revoked
+
+Ends the permit that the request `conn` got, and every answer running under it. Nothing beyond `starts` and `conn`.
+
+## upload.sweep
+
+Sent after something with files was erased: the handler walks the stored uploads and removes those whose content only erased
+items have. It does the same once at every start, so there is no answer. Nothing beyond `starts`.

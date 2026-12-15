@@ -10,7 +10,8 @@ enum { FOLD_OFFSET = 32, HTAB = 9, SPACE = 32, TILDE = 126, DELETE = 127, VERSIO
 static const unsigned char TOKEN_SIGNS[] = "!#$%&'*+-.^_`|~";
 static const char VERSION[] = "HTTP/1.1";
 static const char *const FIELD_NAMES[MEDIA_FIELD_COUNT] = {
-    "content-length", "content-type", "origin", "sec-fetch-site", "cf-access-jwt-assertion", "transfer-encoding", "expect"};
+    "content-length", "content-type", "origin", "sec-fetch-site", "cf-access-jwt-assertion", "transfer-encoding", "expect",
+    "range", "if-range"};
 
 static uint32_t folded(uint32_t code) {
     if (code >= 'A' && code <= 'Z') return code + FOLD_OFFSET;

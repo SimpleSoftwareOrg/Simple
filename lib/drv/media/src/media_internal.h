@@ -19,6 +19,8 @@ typedef enum media_field_index {
     MEDIA_FIELD_TOKEN,
     MEDIA_FIELD_TRANSFER,
     MEDIA_FIELD_EXPECT,
+    MEDIA_FIELD_RANGE,
+    MEDIA_FIELD_IF_RANGE,
     MEDIA_FIELD_COUNT
 } media_field_index;
 

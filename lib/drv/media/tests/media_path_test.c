@@ -27,13 +27,14 @@ static void check_not_found(ctest_t *test, const char *text) {
     check_shape(test, text, (media_path){.route = MEDIA_ROUTE_NONE, .number = 0, .part = 0});
 }
 
-static void t_the_six_shapes_are_found(ctest_t *test) {
+static void t_the_seven_shapes_are_found(ctest_t *test) {
     check_route(test, "/media", MEDIA_ROUTE_PAGE, 0);
     check_route(test, "/media/app.js", MEDIA_ROUTE_SCRIPT, 0);
     check_route(test, "/media/open", MEDIA_ROUTE_OPEN, 0);
     check_part(test, "/media/17/3", 17, 3);
     check_route(test, "/media/17/done", MEDIA_ROUTE_DONE, 17);
     check_route(test, "/media/17", MEDIA_ROUTE_ITEM, 17);
+    check_route(test, "/media/export/17", MEDIA_ROUTE_EXPORT, 17);
 }
 
 static void t_route_numbers_are_pinned(ctest_t *test) {
@@ -44,6 +45,7 @@ static void t_route_numbers_are_pinned(ctest_t *test) {
     CHECK_EQ_U64(test, MEDIA_ROUTE_PART, 4);
     CHECK_EQ_U64(test, MEDIA_ROUTE_DONE, 5);
     CHECK_EQ_U64(test, MEDIA_ROUTE_ITEM, 6);
+    CHECK_EQ_U64(test, MEDIA_ROUTE_EXPORT, 7);
 }
 
 static void t_numbers_run_from_one_to_the_largest_u32(ctest_t *test) {
@@ -131,6 +133,24 @@ static void t_other_words_and_depths_are_not_found(ctest_t *test) {
     check_not_found(test, "/x/media/5");
 }
 
+static void t_an_export_has_one_number_and_nothing_else(ctest_t *test) {
+    check_route(test, "/media/export/1", MEDIA_ROUTE_EXPORT, 1);
+    check_route(test, "/media/export/4294967295", MEDIA_ROUTE_EXPORT, 4294967295u);
+    check_not_found(test, "/media/export");
+    check_not_found(test, "/media/export/");
+    check_not_found(test, "/media/export/0");
+    check_not_found(test, "/media/export/01");
+    check_not_found(test, "/media/export/4294967296");
+    check_not_found(test, "/media/export/17/");
+    check_not_found(test, "/media/export/17/1");
+    check_not_found(test, "/media/export/17/done");
+    check_not_found(test, "/media/export/x");
+    check_not_found(test, "/media/export//17");
+    check_not_found(test, "/media/Export/17");
+    check_not_found(test, "/media/exports/17");
+    check_not_found(test, "/media/17/export");
+}
+
 static void t_a_null_argument_is_not_found(ctest_t *test) {
     media_path path = {.route = MEDIA_ROUTE_PAGE, .number = 7, .part = 7};
     CHECK_EQ_U64(test, media_path_parse(NULL, 6, &path), MEDIA_ROUTE_NONE);
@@ -152,7 +172,7 @@ static void t_the_length_given_is_the_whole_path(ctest_t *test) {
 }
 
 CTEST_SUITE("media_path",
-            {"the_six_shapes_are_found", t_the_six_shapes_are_found},
+            {"the_seven_shapes_are_found", t_the_seven_shapes_are_found},
             {"route_numbers_are_pinned", t_route_numbers_are_pinned},
             {"numbers_run_from_one_to_the_largest_u32", t_numbers_run_from_one_to_the_largest_u32},
             {"parts_run_from_zero_to_sixty_three", t_parts_run_from_zero_to_sixty_three},
@@ -161,6 +181,7 @@ CTEST_SUITE("media_path",
             {"escapes_dots_and_double_slashes_are_not_found", t_escapes_dots_and_double_slashes_are_not_found},
             {"queries_fragments_and_trailing_slashes_are_not_found", t_queries_fragments_and_trailing_slashes_are_not_found},
             {"other_words_and_depths_are_not_found", t_other_words_and_depths_are_not_found},
+            {"an_export_has_one_number_and_nothing_else", t_an_export_has_one_number_and_nothing_else},
             {"a_null_argument_is_not_found", t_a_null_argument_is_not_found},
             {"a_refused_path_leaves_no_number", t_a_refused_path_leaves_no_number},
             {"the_length_given_is_the_whole_path", t_the_length_given_is_the_whole_path})

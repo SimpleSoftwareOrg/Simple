@@ -11,6 +11,7 @@ static const unsigned char PREFIX[] = "/media";
 static const char SCRIPT_WORD[] = "app.js";
 static const char OPEN_WORD[] = "open";
 static const char DONE_WORD[] = "done";
+static const char EXPORT_WORD[] = "export/";
 
 static bool segment_is(media_bytes segment, const char *word, size_t word_len) {
     return segment.len == word_len && memcmp(segment.bytes, word, word_len) == 0;
@@ -56,6 +57,17 @@ static media_route numbered(media_bytes rest, media_path *path) {
     return second_segment((media_bytes){.bytes = rest.bytes + cut + 1u, .len = rest.len - cut - 1u}, path);
 }
 
+static bool starts_with(media_bytes segment, const char *word, size_t word_len) {
+    return segment.len >= word_len && memcmp(segment.bytes, word, word_len) == 0;
+}
+
+static media_route exported(media_bytes rest, media_path *path) {
+    size_t skipped = sizeof EXPORT_WORD - 1u;
+    media_bytes digits = {.bytes = rest.bytes + skipped, .len = rest.len - skipped};
+    if (!number_of(digits, 1, UINT32_MAX, &path->number)) return MEDIA_ROUTE_NONE;
+    return found(path, MEDIA_ROUTE_EXPORT);
+}
+
 static media_route parsed(const unsigned char *bytes, size_t len, media_path *path) {
     media_bytes rest;
     if (bytes == NULL || len < PREFIX_BYTES || memcmp(bytes, PREFIX, PREFIX_BYTES) != 0) return MEDIA_ROUTE_NONE;
@@ -64,6 +76,7 @@ static media_route parsed(const unsigned char *bytes, size_t len, media_path *pa
     rest = (media_bytes){.bytes = bytes + PREFIX_BYTES + 1u, .len = len - PREFIX_BYTES - 1u};
     if (segment_is(rest, SCRIPT_WORD, sizeof SCRIPT_WORD - 1u)) return found(path, MEDIA_ROUTE_SCRIPT);
     if (segment_is(rest, OPEN_WORD, sizeof OPEN_WORD - 1u)) return found(path, MEDIA_ROUTE_OPEN);
+    if (starts_with(rest, EXPORT_WORD, sizeof EXPORT_WORD - 1u)) return exported(rest, path);
     return numbered(rest, path);
 }
 

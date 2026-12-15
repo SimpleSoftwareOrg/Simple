@@ -12,7 +12,9 @@ enum {
     UPLOAD_FINISHED_BYTES = 64,
     UPLOAD_ANSWER_BYTES = 40,
     UPLOAD_SERVE_BYTES = 32,
-    UPLOAD_SENT_BYTES = 32
+    UPLOAD_SENT_BYTES = 32,
+    UPLOAD_REVOKED_BYTES = 16,
+    UPLOAD_SWEEP_BYTES = 8
 };
 
 enum {
@@ -135,6 +137,15 @@ typedef struct upload_sent {
     uint8_t reserved[UPLOAD_SENT_RESERVED];
 } upload_sent;
 
+typedef struct upload_revoked {
+    uint64_t starts;
+    uint64_t conn;
+} upload_revoked;
+
+typedef struct upload_sweep {
+    uint64_t starts;
+} upload_sweep;
+
 _Static_assert(sizeof(upload_hash) == UPLOAD_HASH_BYTES, "upload_hash is 32 bytes");
 
 _Static_assert(sizeof(upload_asked) == UPLOAD_ASKED_BYTES, "upload_asked is 40 bytes");
@@ -199,12 +210,21 @@ _Static_assert(offsetof(upload_sent, media) == 24, "upload_sent.media is at 24")
 _Static_assert(offsetof(upload_sent, outcome) == 28, "upload_sent.outcome is at 28");
 _Static_assert(offsetof(upload_sent, reserved) == 29, "upload_sent.reserved is at 29");
 
+_Static_assert(sizeof(upload_revoked) == UPLOAD_REVOKED_BYTES, "upload_revoked is 16 bytes");
+_Static_assert(offsetof(upload_revoked, starts) == 0, "upload_revoked.starts is at 0");
+_Static_assert(offsetof(upload_revoked, conn) == 8, "upload_revoked.conn is at 8");
+
+_Static_assert(sizeof(upload_sweep) == UPLOAD_SWEEP_BYTES, "upload_sweep is 8 bytes");
+_Static_assert(offsetof(upload_sweep, starts) == 0, "upload_sweep.starts is at 0");
+
 extern const ev_entry upload_asked_entry;
 extern const ev_entry upload_part_put_entry;
 extern const ev_entry upload_finished_entry;
 extern const ev_entry upload_answer_entry;
 extern const ev_entry upload_serve_entry;
 extern const ev_entry upload_sent_entry;
+extern const ev_entry upload_revoked_entry;
+extern const ev_entry upload_sweep_entry;
 extern const ev_catalog upload_library;
 
 #endif
