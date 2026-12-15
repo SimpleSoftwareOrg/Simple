@@ -35,15 +35,15 @@ static void restart_groups(ctest_t *test, const root_config *config) {
 static void t_only_the_clock_slot_ticks(ctest_t *test) {
     CHECK(test, club_sim_fresh(club_sim_root(0)));
     CHECK(test, club_sim_host.memory.loop.drivers[ROOT_SLOT_CLOCK].self == &club_sim_host.memory.clock);
-    CHECK_EQ_U64(test, club_sim_host.memory.clock.config.binding_count, 18);
+    CHECK_EQ_U64(test, club_sim_host.memory.clock.config.binding_count, 19);
 }
 
 static void t_the_club_groups_take_one_loop_run_of_64_steps(ctest_t *test) {
     CHECK_EQ_U64(test, club_host.group_steps, 64);
 }
 
-static void t_a_fresh_club_start_makes_100_syncs(ctest_t *test) {
-    CHECK_EQ_U64(test, syncs_of_a_fresh_start(club_sim_root(0)), 100);
+static void t_a_fresh_club_start_makes_106_syncs(ctest_t *test) {
+    CHECK_EQ_U64(test, syncs_of_a_fresh_start(club_sim_root(0)), 106);
 }
 
 static void t_a_club_restart_makes_26_syncs(ctest_t *test) {
@@ -51,8 +51,8 @@ static void t_a_club_restart_makes_26_syncs(ctest_t *test) {
     CHECK_EQ_U64(test, syncs_of_a_restart(), 26);
 }
 
-static void t_with_8_steps_a_group_the_starts_made_386_and_28_syncs(ctest_t *test) {
-    CHECK_EQ_U64(test, syncs_of_a_fresh_start(club_sim_root(NARROW_STEPS)), 386);
+static void t_with_8_steps_a_group_the_starts_made_412_and_28_syncs(ctest_t *test) {
+    CHECK_EQ_U64(test, syncs_of_a_fresh_start(club_sim_root(NARROW_STEPS)), 412);
     CHECK_EQ_U64(test, syncs_of_a_restart(), 28);
 }
 
@@ -81,10 +81,10 @@ static void t_a_restart_of_120_people_makes_24_syncs_54_with_8_steps(ctest_t *te
 CTEST_SUITE("club_syncs",
             {"only_the_clock_slot_ticks", t_only_the_clock_slot_ticks},
             {"the_club_groups_take_one_loop_run_of_64_steps", t_the_club_groups_take_one_loop_run_of_64_steps},
-            {"a_fresh_club_start_makes_100_syncs", t_a_fresh_club_start_makes_100_syncs},
+            {"a_fresh_club_start_makes_106_syncs", t_a_fresh_club_start_makes_106_syncs},
             {"a_club_restart_makes_26_syncs", t_a_club_restart_makes_26_syncs},
-            {"with_8_steps_a_group_the_starts_made_386_and_28_syncs",
-             t_with_8_steps_a_group_the_starts_made_386_and_28_syncs},
+            {"with_8_steps_a_group_the_starts_made_412_and_28_syncs",
+             t_with_8_steps_a_group_the_starts_made_412_and_28_syncs},
             {"a_restart_with_120_people_fills_its_groups_to_64_steps",
              t_a_restart_with_120_people_fills_its_groups_to_64_steps},
             {"with_8_steps_the_restart_with_120_people_closed_groups_short",

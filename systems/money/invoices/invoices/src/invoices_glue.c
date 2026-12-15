@@ -46,6 +46,17 @@ static void invoices_thunk_set_payment(const ev_view *view, const ev_head *head,
     invoices_on_set_payment(view, head, &event, out);
 }
 
+static void invoices_thunk_submit_lines(const ev_view *view, const ev_head *head, const unsigned char *payload, ev_out *out) {
+    invoices_submit_lines event;
+    memcpy(&event, payload, sizeof event);
+    invoices_on_submit_lines(view, head, &event, out);
+}
+
+static const ev_emit invoices_submit_lines_emits[] = {
+    {.kind = INVOICES_LINES_SET, .most = INVOICES_LINES_PARTS_MAX, .entry = &invoices_lines_set_entry},
+    {.kind = INVOICES_ANSWERED_LINES, .most = 1, .entry = &invoices_answered_lines_entry},
+};
+
 static const ev_emit invoices_submit_file_emits[] = {
     {.kind = INVOICES_FILE_ADDED, .most = 1, .entry = &invoices_file_added_entry},
     {.kind = INVOICES_TEXT_SET, .most = 2, .entry = &invoices_text_set_entry},
@@ -110,6 +121,9 @@ static const ev_handler invoices_handlers[] = {
     {.kind = INVOICES_SET_PAYMENT, .least = sizeof(invoices_set_payment), .entry = &invoices_set_payment_entry,
      .handle = invoices_thunk_set_payment, .emits = invoices_set_payment_emits,
      .emit_count = sizeof invoices_set_payment_emits / sizeof invoices_set_payment_emits[0]},
+    {.kind = INVOICES_SUBMIT_LINES, .least = sizeof(invoices_submit_lines), .entry = &invoices_submit_lines_entry,
+     .handle = invoices_thunk_submit_lines, .emits = invoices_submit_lines_emits,
+     .emit_count = sizeof invoices_submit_lines_emits / sizeof invoices_submit_lines_emits[0]},
 };
 
 static const ev_read invoices_reads[] = {
@@ -198,6 +212,21 @@ bool invoices_emit_rejected(ev_out *out, const invoices_rejected *event) {
 
 bool invoices_emit_answered_list(ev_out *out, const invoices_answered_list *event) {
     unsigned char *payload = ev_reserve(out, INVOICES_ANSWERED_LIST, sizeof *event);
+    if (payload == NULL) return false;
+    memcpy(payload, event, sizeof *event);
+    ev_commit(out);
+    return true;
+}
+
+unsigned char *invoices_emit_lines_set(ev_out *out, const invoices_lines_set *event, uint32_t tail_bytes) {
+    unsigned char *payload = ev_reserve(out, INVOICES_LINES_SET, INVOICES_FIXED_LINES_SET + tail_bytes);
+    if (payload == NULL) return NULL;
+    memcpy(payload, event, sizeof *event);
+    return payload + sizeof *event;
+}
+
+bool invoices_emit_answered_lines(ev_out *out, const invoices_answered_lines *event) {
+    unsigned char *payload = ev_reserve(out, INVOICES_ANSWERED_LINES, sizeof *event);
     if (payload == NULL) return false;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);

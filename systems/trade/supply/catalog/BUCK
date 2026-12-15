@@ -1,0 +1,29 @@
+load("@gate//rules:c.bzl", "c_embed", "c_library", "c_test")
+
+c_library(
+    name = "catalog",
+    srcs = ["supply_catalog.c", "supply_table.c"],
+    headers = ["supply_catalog.h"],
+    exported_deps = [
+        "//lib/mod/call/catalog:catalog",
+        "//lib/mod/clock/catalog:catalog",
+        "//lib/mod/declare/catalog:catalog",
+        "//lib/rt/evdecl:evdecl",
+        "//lib/view/declare:declare",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_embed(name = "supply_lock", src = "supply.lock", symbol = "supply_lock", max_bytes = 65536)
+
+c_test(
+    name = "supply_lock_test",
+    srcs = ["tests/supply_lock_test.c"],
+    deps = [":catalog", ":supply_lock", "//lib/rt/evcat:evcat"],
+)
+
+c_test(
+    name = "supply_entries_test",
+    srcs = ["tests/supply_entries_test.c"],
+    deps = [":catalog", "//lib/rt/evcat:evcat"],
+)

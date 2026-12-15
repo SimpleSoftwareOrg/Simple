@@ -19,7 +19,8 @@ enum {
     INVOICES_FIXED_TEXT_SET = 8,
     INVOICES_FIXED_MARKED = 16,
     INVOICES_FIXED_PAYMENT_SET = 16,
-    INVOICES_FIXED_ANSWERED_FILES = 56
+    INVOICES_FIXED_ANSWERED_FILES = 56,
+    INVOICES_FIXED_LINES_SET = 32
 };
 
 _Static_assert(sizeof(invoices_file_added) == INVOICES_FIXED_FILE_ADDED, "the fixed part of file_added");
@@ -29,6 +30,7 @@ _Static_assert(sizeof(invoices_text_set) == INVOICES_FIXED_TEXT_SET, "the fixed 
 _Static_assert(sizeof(invoices_marked) == INVOICES_FIXED_MARKED, "the fixed part of marked");
 _Static_assert(sizeof(invoices_payment_set) == INVOICES_FIXED_PAYMENT_SET, "the fixed part of payment_set");
 _Static_assert(sizeof(invoices_answered_files) == INVOICES_FIXED_ANSWERED_FILES, "the fixed part of answered_files");
+_Static_assert(sizeof(invoices_lines_set) == INVOICES_FIXED_LINES_SET, "the fixed part of lines_set");
 
 typedef struct invoices_sources {
     const money_invoices_slice *invoices;
@@ -68,6 +70,9 @@ unsigned char *invoices_emit_payment_set(ev_out *out, const invoices_payment_set
 unsigned char *invoices_emit_answered_files(ev_out *out, const invoices_answered_files *event, uint32_t tail_bytes);
 bool invoices_emit_rejected(ev_out *out, const invoices_rejected *event);
 bool invoices_emit_answered_list(ev_out *out, const invoices_answered_list *event);
+unsigned char *invoices_emit_lines_set(ev_out *out, const invoices_lines_set *event, uint32_t tail_bytes);
+bool invoices_emit_answered_lines(ev_out *out, const invoices_answered_lines *event);
+void invoices_on_submit_lines(const ev_view *view, const ev_head *head, const invoices_submit_lines *event, ev_out *out);
 
 void invoices_on_submit_file(const ev_view *view, const ev_head *head, const invoices_submit_file *event, ev_out *out);
 void invoices_on_submit_reading(const ev_view *view, const ev_head *head, const invoices_submit_reading *event, ev_out *out);

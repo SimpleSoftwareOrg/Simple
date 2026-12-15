@@ -12,7 +12,7 @@ catalog money 0 rt 2
 catalog money 1 money.money 28
 catalog money 2 money.pos 40
 catalog money 3 money.bank 30
-catalog money 4 money.invoices 22
+catalog money 4 money.invoices 25
 catalog money 5 money.books 45
 catalog money 15 money.foreign 19
 system 3 outside
@@ -31,7 +31,8 @@ system 5 trade
 catalog trade 0 rt 2
 catalog trade 1 trade.mix 7
 catalog trade 2 trade.recipes 8
-catalog trade 15 trade.foreign 21
+catalog trade 3 trade.supply 8
+catalog trade 15 trade.foreign 22
 system 6 house
 catalog house 0 rt 2
 catalog house 1 house.knowhow 17
@@ -186,11 +187,14 @@ route front front.notify 2 notify.rejected trade trade.foreign 17 notify.rejecte
 route money money.money 7 money.sales_night_figures trade trade.foreign 18 money.sales_night_figures
 route money money.invoices 1 invoices.reading_set trade trade.foreign 19 invoices.reading_set
 route money money.invoices 2 invoices.corrected trade trade.foreign 20 invoices.corrected
+route money money.invoices 22 invoices.lines_set trade trade.foreign 21 invoices.lines_set
 route trade trade.mix 3 call.reply front front.mcp 26 call.reply
 route trade trade.mix 4 declare.row front front.mcp 27 declare.row
 route outside outside.foreign 73 mix.put_receipt_lines trade trade.mix 0 mix.put_receipt_lines
 route trade trade.recipes 5 call.reply front front.mcp 26 call.reply
 route trade trade.recipes 6 declare.row front front.mcp 27 declare.row
+route trade trade.supply 5 call.reply front front.mcp 26 call.reply
+route trade trade.supply 6 declare.row front front.mcp 27 declare.row
 route front front.mcp 14 call.request_6 house house.foreign 0 call.request_6
 route front front.mcp 28 endpoints.verdict house house.foreign 1 endpoints.verdict
 route front front.notify 1 notify.opened house house.foreign 2 notify.opened
@@ -284,6 +288,8 @@ declare money 2 4 tool 5 correct_invoice
 declare money 2 4 tool 6 link_invoice_payment
 declare money 2 4 tool 7 unlink_invoice_payment
 declare money 2 4 tool 8 mark_not_an_invoice
+declare money 2 4 tool 9 submit_invoice_lines
+declare money 2 4 tool 10 get_invoice_lines
 declare money 2 5 tool 0 list_bank_accounts
 declare money 2 5 tool 1 set_bank_account
 declare money 2 5 tool 2 submit_bank_statement
@@ -327,6 +333,7 @@ declare front 4 1 family 14 labour
 declare front 4 1 family 15 sales
 declare front 4 1 family 16 knowhow
 declare front 4 1 family 17 recipes
+declare front 4 1 family 18 supply
 declare front 4 1 action 0 calendar upcoming
 declare front 4 1 action 1 calendar find
 declare front 4 1 action 2 calendar series
@@ -439,6 +446,14 @@ declare front 4 1 action 108 recipes remove
 declare front 4 1 action 109 recipes set_size
 declare front 4 1 action 110 recipes missing
 declare front 4 1 action 111 recipes drain
+declare front 4 1 action 112 supply set_invoice_lines
+declare front 4 1 action 113 supply invoice_lines
+declare front 4 1 action 114 supply suppliers
+declare front 4 1 action 115 supply set_supplier
+declare front 4 1 action 116 supply articles
+declare front 4 1 action 117 supply set_article
+declare front 4 1 action 118 supply submit_prices
+declare front 4 1 action 119 supply prices
 declare front 4 1 server 0 simple-club
 declare front 4 1 endpoint 0 /mcp
 declare trade 5 1 tool 0 get_sales_status
@@ -453,4 +468,10 @@ declare trade 5 2 tool 3 remove_recipe
 declare trade 5 2 tool 4 set_stock_size
 declare trade 5 2 tool 5 list_missing_recipes
 declare trade 5 2 tool 6 get_stock_drain
+declare trade 5 3 tool 0 list_suppliers
+declare trade 5 3 tool 1 set_supplier
+declare trade 5 3 tool 2 list_articles
+declare trade 5 3 tool 3 set_article
+declare trade 5 3 tool 4 submit_prices
+declare trade 5 3 tool 5 get_prices
 declare house 6 1 tool 0 get_knowhow_status

@@ -108,6 +108,23 @@ it, as today.
 byte; `invoices_rows` is exported with `INVOICES_TOOLS` (ruling AT1) and is the `initial` content of Money's invoices
 `declare.rows` instance (T650b). `tool_rows_equal_golden_invoices` compares them with `tools/parity/golden/rows/invoices.txt`.
 
+## Invoice lines (F523)
+
+R-8 prices restocking from what suppliers charged, so a read invoice can carry its article lines. Three entries are appended
+after `clock.wake` (indices 22 to 24, kinds 16406 to 16408), so no listed kind moves and the lock was produced again:
+
+| Index | Entry | Border | What |
+|---|---|---|---|
+| 22 | `lines_set` | external | one part (at most 32 lines) of the lines of one invoice: `invoice`, `part` of `parts` (at most 8), `count`, the `issued` day and the supplier `eik` (9 or 13 digits, from the invoice), then the lines as tail records |
+| 23 | `submit_lines` | internal | the request of `submit_invoice_lines`: the invoice and at most 256 lines as tail records |
+| 24 | `answered_lines` | internal | closes `submit_invoice_lines` and `get_invoice_lines`: outcome, result, `refusal` (unknown invoice, not read, no EIK, no issue day), the invoice, the line `count` and a text tail |
+
+A line (96 bytes) is the supplier's article `code` (0..24 bytes), its `name` (1..48), the `quantity` in thousandths (at most
+1,000,000 either way: a negative line is a return), the `unit` (piece, pack, litre, kilogram), the net unit price in cents (at
+most 1,000,000 EUR either way) and the VAT rate in tenths of a percent (0..1,000). `lines_set` is a fact others may fold:
+Trade's `supply` folds it into price observations (F524). The two tools are rows 9 and 10 of `invoices_table`, after the nine
+old rows; `tool_rows_equal_golden_invoices` still compares the nine (`the_two_lines_tools_follow_the_nine`).
+
 ## `clock.wake`
 
 `clock.wake` (`INVOICES_CLOCK_WAKE` 16405, index 21) is appended after the last entry, so no kind listed before it
@@ -126,6 +143,7 @@ lock was produced again with `tools/evlock.py write`. `tests/invoices_wake_test.
 | `invoices_file_entries.c`, `invoices_reading_entries.c` | the facts: file, text, mark, payment, rejection; reading and correction |
 | `invoices_request_entries.c`, `invoices_link_entries.c` | the requests: file, reading, correction; link, unlink, mark, `set_payment` |
 | `invoices_answered_entries.c` | the two answers and `raise_refused` |
+| `invoices_line_entries.c` | `lines_set`, `submit_lines`, `answered_lines` |
 | `invoices_catalog.c`, `invoices_table.c` | the entry list and catalog; the tool rows |
 | `invoices.lock` | produced by `python3 -I -B tools/evlock.py write systems/money/invoices/catalog` |
 | `tests/invoices_kit.c` | payload builder and a standard-C model of the layout and value checks |

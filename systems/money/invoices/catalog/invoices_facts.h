@@ -106,6 +106,27 @@ typedef struct invoices_rejected {
     uint32_t reserved;
 } invoices_rejected;
 
+typedef struct invoices_lines_set {
+    uint32_t invoice;
+    uint8_t part;
+    uint8_t parts;
+    uint8_t count;
+    uint8_t reserved;
+    int32_t issued;
+    char eik[INVOICES_EIK_MAX];
+    uint8_t reserved_tail[7];
+} invoices_lines_set;
+
+typedef struct invoices_line {
+    char code[INVOICES_LINE_CODE_MAX];
+    char name[INVOICES_LINE_NAME_MAX];
+    int64_t quantity_milli;
+    int32_t net_unit_cents;
+    uint16_t vat_permille;
+    uint8_t unit;
+    uint8_t reserved[9];
+} invoices_line;
+
 _Static_assert(sizeof(invoices_file_added) == 40, "invoices_file_added is 40 bytes");
 _Static_assert(sizeof(invoices_reading_set) == 128, "invoices_reading_set is 128 bytes");
 _Static_assert(sizeof(invoices_corrected) == 112, "invoices_corrected is 112 bytes");
@@ -113,5 +134,7 @@ _Static_assert(sizeof(invoices_text_set) == 8, "invoices_text_set is 8 bytes");
 _Static_assert(sizeof(invoices_marked) == 16, "invoices_marked is 16 bytes");
 _Static_assert(sizeof(invoices_payment_set) == 16, "invoices_payment_set is 16 bytes");
 _Static_assert(sizeof(invoices_rejected) == 16, "invoices_rejected is 16 bytes");
+_Static_assert(sizeof(invoices_lines_set) == 32, "invoices_lines_set is 32 bytes");
+_Static_assert(sizeof(invoices_line) == 96, "invoices_line is 96 bytes");
 
 #endif

@@ -11,7 +11,8 @@ typedef void (*invoices_ask_tool)(const invoices_ask_run *run);
 static const invoices_ask_tool invoices_ask_tools[INVOICES_TOOLS] = {
     invoices_ask_submit_file, invoices_ask_list_files, invoices_ask_submit_reading,
     invoices_ask_list,        invoices_ask_get,        invoices_ask_correct,
-    invoices_ask_link,        invoices_ask_unlink,     invoices_ask_mark};
+    invoices_ask_link,        invoices_ask_unlink,     invoices_ask_mark,
+    invoices_ask_submit_lines, invoices_ask_get_lines};
 
 static const char invoices_ask_internal_failure[] = "the invoice list is not available.";
 
@@ -32,8 +33,13 @@ void invoices_ask_commit(ev_out *out, unsigned char *tail, const core_str_t *par
 }
 
 static void invoices_ask_closing(const call_request *call, uint8_t outcome, core_str_t text, ev_out *out) {
-    invoices_answered_list listed = {.call = *call, .outcome = outcome, .text_bytes = (uint16_t)text.len};
+    invoices_answered_list listed = {.call = *call, .outcome = outcome, .text_bytes = text.len & UINT16_MAX};
     invoices_answered_files filed = {.call = *call, .outcome = outcome, .text_bytes = (uint16_t)text.len};
+    invoices_answered_lines lined = {.call = *call, .outcome = outcome, .text_bytes = (uint16_t)text.len};
+    if (call->ticket.tool >= INVOICES_ASK_FIRST_LINES && call->ticket.tool < INVOICES_TOOLS) {
+        invoices_ask_commit(out, invoices_ask_emit_lines_answer(out, &lined, text.len & UINT32_MAX), &text, 1);
+        return;
+    }
     if (call->ticket.tool >= INVOICES_ASK_FIRST_LIST) {
         invoices_ask_commit(out, invoices_ask_emit_invoices_answered_list(out, &listed, (uint32_t)text.len), &text, 1);
         return;
@@ -101,7 +107,7 @@ void invoices_ask_on_call_asked(const ev_view *view, const ev_head *head, const 
     invoices_ask_scratch *scratch = ev_scratch(out, &scratch_bytes);
     invoices_ask_work work;
     invoices_ask_run run = {.call = event, .reader = &work.reader, .invoices = invoices_ask_read_invoices(view),
-                            .ledger = invoices_ask_read_ledger(view), .out = out};
+                            .ledger = invoices_ask_read_ledger(view), .out = out, .arena = &work.arena};
     (void)head;
     if (!invoices_ask_envelope_holds(event)) return;
     if (scratch == NULL || scratch_bytes < sizeof *scratch || !invoices_ask_open(&work, event, view, scratch)) {

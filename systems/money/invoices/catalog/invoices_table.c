@@ -156,6 +156,34 @@ const declare_tool invoices_rows[INVOICES_TOOLS] = {
                "\":\"The file's invoice id.\"},\"reason\":{\"type\":\"string\",\"description\":\"Why it is not an invoice, at most 160"
                " bytes.\"}},\"required\":[\"invoice_id\",\"reason\"],\"additionalProperties\":false}",
      .annotations = DECLARE_DESTRUCTIVE},
+    {.name = "submit_invoice_lines",
+     .title = "Submit the line items of an invoice",
+     .description = "Records the line items a reader read from one invoice that was already read (invoice_id from list_invoices or get_invoic"
+                    "e): for each line the supplier's article code (at most 24 bytes), its name (at most 48 bytes), the quantity (up to three"
+                    " decimals), the unit (piece, pack, litre or kilogram), the net unit price in EUR (two decimals) and the VAT rate in perc"
+                    "ent (one decimal). At most 256 lines; an empty list clears the lines kept. The invoice must have been read as an invoice"
+                    " with the supplier's EIK and its issue date: the lines carry both, so supplier prices can be learned from them. Sending "
+                    "lines again replaces the lines kept for that invoice. The change is immediate and lives only in this system; nothing is "
+                    "read from Drive here.",
+     .schema = "{\"type\":\"object\",\"properties\":{\"invoice_id\":{\"type\":\"integer\",\"minimum\":1,\"maximum\":8192,\"description\""
+               ":\"The invoice the lines belong to.\"},\"lines\":{\"type\":\"array\",\"maxItems\":256,\"description\":\"The line items i"
+               "n the order printed.\",\"items\":{\"type\":\"object\",\"properties\":{\"code\":{\"type\":\"string\",\"description\":\"Th"
+               "e supplier's article code, at most 24 bytes; empty when none is printed.\"},\"name\":{\"type\":\"string\",\"description\""
+               ":\"The article name as printed, at most 48 bytes.\"},\"quantity\":{\"type\":\"number\",\"description\":\"Quantity, up to"
+               " three decimals; negative for a return.\"},\"unit\":{\"type\":\"string\",\"enum\":[\"piece\",\"pack\",\"litre\",\"kilogr"
+               "am\"],\"description\":\"The unit of the quantity.\"},\"net_unit_price\":{\"type\":\"number\",\"description\":\"Net price"
+               " of one unit in EUR, two decimals.\"},\"vat_percent\":{\"type\":\"number\",\"minimum\":0,\"maximum\":100,\"description\""
+               ":\"VAT rate in percent, one decimal.\"}},\"required\":[\"name\",\"quantity\",\"unit\",\"net_unit_price\",\"vat_percent\""
+               "],\"additionalProperties\":false}}},\"required\":[\"invoice_id\",\"lines\"],\"additionalProperties\":false}",
+     .annotations = DECLARE_IDEMPOTENT},
+    {.name = "get_invoice_lines",
+     .title = "Get the line items of an invoice",
+     .description = "Shows the line items kept for one invoice: the issue date and supplier EIK they carry, then each line's code, name, quan"
+                    "tity and unit, net unit price, VAT rate and net line total, and the net total of the lines. Lines are kept for the most "
+                    "recent invoices only (2,048 lines in all); older ones say they are no longer kept. Reads only; changes nothing.",
+     .schema = "{\"type\":\"object\",\"properties\":{\"invoice_id\":{\"type\":\"integer\",\"minimum\":1,\"maximum\":8192,\"description\""
+               ":\"The invoice whose lines are shown.\"}},\"required\":[\"invoice_id\"],\"additionalProperties\":false}",
+     .annotations = DECLARE_READ_ONLY},
 };
 
 const declare_table invoices_table = {

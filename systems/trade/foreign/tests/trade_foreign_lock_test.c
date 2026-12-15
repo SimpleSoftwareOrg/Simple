@@ -28,12 +28,13 @@ static const ev_entry *const listed[TRADE_FOREIGN_COUNT] = {
     &money_sales_night_figures_entry,
     &invoices_reading_set_entry,
     &invoices_corrected_entry,
+    &invoices_lines_set_entry,
 };
 
 static void t_the_catalog_lists_the_owner_entries_in_order(ctest_t *test) {
     CHECK_EQ_STR(test, trade_foreign.name, "trade.foreign");
     CHECK_EQ_U64(test, trade_foreign.scope, EV_SCOPE_FOREIGN);
-    CHECK_EQ_U64(test, trade_foreign.entry_count, 21);
+    CHECK_EQ_U64(test, trade_foreign.entry_count, 22);
     CHECK_EQ_U64(test, TRADE_FOREIGN_CALL_REQUEST_5, 61440);
     CHECK_EQ_U64(test, TRADE_FOREIGN_INVOICES_CORRECTED, 61460);
     for (uint16_t index = 0; index < TRADE_FOREIGN_COUNT; index++) {
@@ -41,7 +42,8 @@ static void t_the_catalog_lists_the_owner_entries_in_order(ctest_t *test) {
         CHECK(test, evcat_entry(&trade_foreign, TRADE_FOREIGN_CALL_REQUEST_5 + index) == listed[index]);
         CHECK_EQ_I64(test, listed[index]->border, EV_EXTERNAL);
     }
-    CHECK(test, evcat_entry(&trade_foreign, TRADE_FOREIGN_INVOICES_CORRECTED + 1) == NULL);
+    CHECK_EQ_U64(test, TRADE_FOREIGN_INVOICES_LINES_SET, 61461);
+    CHECK(test, evcat_entry(&trade_foreign, TRADE_FOREIGN_INVOICES_LINES_SET + 1) == NULL);
 }
 
 static void t_the_layout_holds_and_the_lock_matches(ctest_t *test) {

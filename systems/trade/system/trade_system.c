@@ -14,6 +14,9 @@
 #include "systems/trade/recipes/recipes_ask/recipes_ask.h"
 #include "systems/trade/recipes/recipes_keep/recipes_keep.h"
 #include "systems/trade/recipes/recipes_sold/recipes_sold.h"
+#include "systems/trade/supply/catalog/supply_catalog.h"
+#include "systems/trade/supply/supply_ask/supply_ask.h"
+#include "systems/trade/supply/supply_keep/supply_keep.h"
 
 static mix_sales_state trade_mix_sales_state;
 static tally_state trade_tally_state;
@@ -24,6 +27,9 @@ static recipes_keep_state trade_recipes_keep_state;
 static declare_state trade_recipes_declare_state;
 static call_state trade_recipes_call_state;
 static recipes_sold_state trade_recipes_sold_state;
+static supply_keep_state trade_supply_keep_state;
+static declare_state trade_supply_declare_state;
+static call_state trade_supply_call_state;
 
 static const declare_state trade_mix_declare_initial = {
     .table = {.tools = mix_rows, .tool_count = MIX_TOOLS},
@@ -56,19 +62,34 @@ static const ev_instance trade_recipes_instances[TRADE_RECIPES_INSTANCES] = {
      .binds = trade_recipes_sold_binds, .bind_count = sizeof trade_recipes_sold_binds / sizeof trade_recipes_sold_binds[0]},
 };
 
+static const declare_state trade_supply_declare_initial = {
+    .table = {.tools = supply_rows, .tool_count = SUPPLY_TOOLS},
+    .progress = {.own = {.system = TRADE_SYSTEM_NUMBER, .slot = TRADE_SUPPLY_SLOT}}};
+
+static const ev_instance trade_supply_instances[TRADE_SUPPLY_INSTANCES] = {
+    {.module = &supply_keep_module, .state = &trade_supply_keep_state, .state_bytes = sizeof trade_supply_keep_state},
+    {.module = &supply_ask_module},
+    {.module = &declare_module, .state = &trade_supply_declare_state, .initial = &trade_supply_declare_initial,
+     .state_bytes = sizeof trade_supply_declare_state},
+    {.module = &call_5_module, .state = &trade_supply_call_state, .state_bytes = sizeof trade_supply_call_state},
+};
+
 static const ev_subsystem trade_subsystems[] = {
     {.name = "mix", .catalog = &mix_catalog, .instances = trade_mix_instances, .instance_count = TRADE_MIX_INSTANCES},
     {.name = "recipes", .catalog = &recipes_catalog, .instances = trade_recipes_instances, .instance_count = TRADE_RECIPES_INSTANCES},
+    {.name = "supply", .catalog = &supply_catalog, .instances = trade_supply_instances, .instance_count = TRADE_SUPPLY_INSTANCES},
 };
 
 static const ev_kind_ref trade_inputs[] = {
     {MIX_CLOCK_TICK, &clock_tick_entry},
     {RECIPES_CLOCK_TICK, &clock_tick_entry},
+    {SUPPLY_CLOCK_TICK, &clock_tick_entry},
 };
 
 static const ev_kind_ref trade_outlets[] = {
     {MIX_CLOCK_WAKE, &clock_wake_entry},
     {RECIPES_CLOCK_WAKE, &clock_wake_entry},
+    {SUPPLY_CLOCK_WAKE, &clock_wake_entry},
 };
 
 const ev_system trade_system = {

@@ -16,14 +16,12 @@ static void run_directly(const call_request *call, const char *arguments, uint8_
 }
 
 static bool closed_directly(const call_request *call, uint8_t outcome, const char *text) {
-    bool listing = call->ticket.tool >= INVOICES_ASK_FIRST_LIST;
-    uint32_t fixed = listing ? sizeof(invoices_answered_list) : sizeof(invoices_answered_files);
-    size_t outcome_at = listing ? offsetof(invoices_answered_list, outcome) : offsetof(invoices_answered_files, outcome);
+    ask_bench_closing closing = ask_bench_closing_of(call->ticket.tool);
     uint32_t length = (uint32_t)strlen(text);
-    if (book.commits != 1u || book.reserved_bytes != fixed + length) return false;
-    if (book.reserved_kind != (listing ? INVOICES_ANSWERED_LIST : INVOICES_ANSWERED_FILES)) return false;
-    if (memcmp(book.bytes, call, sizeof *call) != 0 || book.bytes[outcome_at] != outcome) return false;
-    return memcmp(book.bytes + fixed, text, length) == 0;
+    if (book.commits != 1u || book.reserved_bytes != closing.fixed + length) return false;
+    if (book.reserved_kind != closing.kind) return false;
+    if (memcmp(book.bytes, call, sizeof *call) != 0 || book.bytes[closing.outcome_at] != outcome) return false;
+    return memcmp(book.bytes + closing.fixed, text, length) == 0;
 }
 
 static bool broken_directly(uint16_t tool, const char *arguments, uint8_t reads, uint32_t scratch_bytes) {
@@ -146,11 +144,12 @@ static void t_every_tool_answers_with_one_record(ctest_t *test) {
                                     "\"size_bytes\":1,\"mime_type\":\"\"}";
     static const char *const arguments[INVOICES_TOOLS] = {
         file_call, "{}", "{\"invoice_id\":1,\"outcome\":\"read\"}", "{}", "{\"invoice_id\":1}", "{\"invoice_id\":1,\"net\":1}",
-        "{\"invoice_id\":1,\"cash_entry_id\":1}", "{\"invoice_id\":1}", "{\"invoice_id\":1,\"reason\":\"r\"}"};
+        "{\"invoice_id\":1,\"cash_entry_id\":1}", "{\"invoice_id\":1}", "{\"invoice_id\":1,\"reason\":\"r\"}",
+        "{\"invoice_id\":1,\"lines\":[]}", "{\"invoice_id\":1}"};
     static const uint16_t kinds[INVOICES_TOOLS] = {
         INVOICES_SUBMIT_FILE, INVOICES_ANSWERED_FILES, INVOICES_SUBMIT_READING, INVOICES_ANSWERED_LIST,
         INVOICES_ANSWERED_LIST, INVOICES_CORRECT, INVOICES_LINK_PAYMENT, INVOICES_UNLINK_PAYMENT,
-        INVOICES_MARK_NOT_INVOICE};
+        INVOICES_MARK_NOT_INVOICE, INVOICES_SUBMIT_LINES, INVOICES_ANSWERED_LINES};
     uint16_t kind = 0;
     const unsigned char *payload = NULL;
     uint32_t bytes = 0;

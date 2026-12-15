@@ -144,7 +144,10 @@ static const ev_fold *direct_folder(uint16_t kind) {
 bool invoices_direct_fold(const bench_record *record, int64_t time_us) {
     const ev_fold *fold = direct_folder(record->kind);
     ev_head head = {.len = record->length, .kind = record->kind, .seq = direct_seq++, .time_us = time_us};
-    if (fold == NULL) return record->kind == INVOICES_ANSWERED_FILES || record->kind == INVOICES_ANSWERED_LIST;
+    if (fold == NULL) {
+        return record->kind == INVOICES_ANSWERED_FILES || record->kind == INVOICES_ANSWERED_LIST ||
+               record->kind == INVOICES_ANSWERED_LINES || record->kind == INVOICES_LINES_SET;
+    }
     if (record->length < fold->least) return false;
     fold->fold((unsigned char *)&direct_state + money_invoices_module.selectors[0].offset, &head, record->bytes);
     direct_mark();

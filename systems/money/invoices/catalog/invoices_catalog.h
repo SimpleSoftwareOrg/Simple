@@ -33,10 +33,15 @@ enum {
     INVOICES_CALL_ASKED = INVOICES_SCOPE * EV_SCOPE_KINDS + 18,
     INVOICES_CALL_REPLY = INVOICES_SCOPE * EV_SCOPE_KINDS + 19,
     INVOICES_DECLARE_ROW = INVOICES_SCOPE * EV_SCOPE_KINDS + 20,
-    INVOICES_CLOCK_WAKE = INVOICES_SCOPE * EV_SCOPE_KINDS + 21
+    INVOICES_CLOCK_WAKE = INVOICES_SCOPE * EV_SCOPE_KINDS + 21,
+    INVOICES_LINES_SET = INVOICES_SCOPE * EV_SCOPE_KINDS + 22,
+    INVOICES_SUBMIT_LINES = INVOICES_SCOPE * EV_SCOPE_KINDS + 23,
+    INVOICES_ANSWERED_LINES = INVOICES_SCOPE * EV_SCOPE_KINDS + 24
 };
 
-enum { INVOICES_OWN_ENTRIES = 17, INVOICES_LIBRARIES = 3, INVOICES_ENTRIES = 22, INVOICES_FACTS = 7, INVOICES_TOOLS = 9 };
+enum { INVOICES_OWN_ENTRIES = 17, INVOICES_LIBRARIES = 3, INVOICES_ENTRIES = 25, INVOICES_FACTS = 7, INVOICES_TOOLS = 11 };
+
+enum { INVOICES_LINES_ENTRIES = 3, INVOICES_TOOL_SUBMIT_LINES = 9, INVOICES_TOOL_GET_LINES = 10 };
 
 extern const ev_entry invoices_file_added_entry;
 extern const ev_entry invoices_reading_set_entry;
@@ -55,6 +60,9 @@ extern const ev_entry invoices_set_payment_entry;
 extern const ev_entry invoices_answered_files_entry;
 extern const ev_entry invoices_answered_list_entry;
 extern const ev_entry invoices_raise_refused_entry;
+extern const ev_entry invoices_lines_set_entry;
+extern const ev_entry invoices_submit_lines_entry;
+extern const ev_entry invoices_answered_lines_entry;
 extern const ev_catalog invoices_catalog;
 extern const declare_tool invoices_rows[];
 extern const declare_table invoices_table;

@@ -19,6 +19,8 @@ static const ev_emit invoices_ask_call_asked_emits[] = {
     {.kind = INVOICES_MARK_NOT_INVOICE, .most = 1, .entry = &invoices_mark_not_invoice_entry},
     {.kind = INVOICES_ANSWERED_FILES, .most = 1, .entry = &invoices_answered_files_entry},
     {.kind = INVOICES_ANSWERED_LIST, .most = 1, .entry = &invoices_answered_list_entry},
+    {.kind = INVOICES_SUBMIT_LINES, .most = 1, .entry = &invoices_submit_lines_entry},
+    {.kind = INVOICES_ANSWERED_LINES, .most = 1, .entry = &invoices_answered_lines_entry},
 };
 
 static const ev_handler invoices_ask_handlers[] = {
@@ -110,4 +112,19 @@ const money_invoices_slice *invoices_ask_read_invoices(const ev_view *view) {
 
 const money_ledger_shared_ledger *invoices_ask_read_ledger(const ev_view *view) {
     return ev_view_state(view, 1, sizeof(money_ledger_shared_ledger));
+}
+
+unsigned char *invoices_ask_emit_lines_submit(ev_out *out, const invoices_submit_lines *event, uint32_t tail_bytes) {
+    unsigned char *payload = ev_reserve(out, INVOICES_SUBMIT_LINES, INVOICES_ASK_FIXED_SUBMIT_LINES + tail_bytes);
+    if (payload == NULL) return NULL;
+    memcpy(payload, event, sizeof *event);
+    return payload + sizeof *event;
+}
+
+unsigned char *invoices_ask_emit_lines_answer(ev_out *out, const invoices_answered_lines *event,
+                                                         uint32_t tail_bytes) {
+    unsigned char *payload = ev_reserve(out, INVOICES_ANSWERED_LINES, INVOICES_ASK_FIXED_ANSWERED_LINES + tail_bytes);
+    if (payload == NULL) return NULL;
+    memcpy(payload, event, sizeof *event);
+    return payload + sizeof *event;
 }

@@ -52,11 +52,13 @@ fragments = [
     "apps/club/app/club_trade_tables.h",
     "systems/front/system/front_actions_house.h",
     "systems/front/system/front_actions_stock.h",
+    "systems/front/system/front_actions_supply.h",
     "systems/front/system/front_actions_trade.h",
     "systems/front/system/front_binds_house.h",
     "systems/front/system/front_binds_trade.h",
     "systems/front/system/front_families_house.h",
     "systems/front/system/front_families_stock.h",
+    "systems/front/system/front_families_supply.h",
     "systems/front/system/front_families_trade.h",
 ]
 

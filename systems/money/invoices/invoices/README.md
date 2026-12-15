@@ -27,6 +27,12 @@ is not voided. The list filters and `cash_candidates` of the old module serve on
 | `invoices.link_payment`, `invoices.unlink_payment` | `payment_set` 1, `rejected` 1 | `answered_list` |
 | `invoices.mark_not_invoice` | `marked` 1, `rejected` 1 | `answered_list` |
 | `invoices.set_payment` (external: `payreq`, books) | `payment_set` 1, `rejected` 1 | none (catalog README) |
+| `invoices.submit_lines` | `lines_set` 8 | `answered_lines` |
+
+`submit_lines` (F523) refuses an unknown invoice, one not read as an invoice, one without a 9- or 13-digit EIK and one without
+an issue day, with no fact (`rejected` keeps its locked ranges). Otherwise it emits the lines in parts of 32 (one empty part for
+an empty list), each carrying the EIK and issue day, then `answered_lines` with the count. A request whose tail is not its count
+of lines never reaches the handler (the layout check refuses it); the handler checks again and drops it.
 
 A request whose `call_request` is outside the catalog's ranges (tool, caller, reserved byte, argument bytes, system,
 slot) is dropped with no output, as the ledger module does. A refusal is the fact `rejected` (the old `command` ordinal:
@@ -105,6 +111,7 @@ pool room by `money_invoices_space_of`, a text slot's room by `money_invoices_te
 | `src/invoices_glue.c`, `src/invoices_glue.h` | the glue of runtime.md 5.2 and the internal declarations |
 | `src/invoices_file.c`, `src/invoices_reading.c`, `src/invoices_correct.c` | file, reading and correction |
 | `src/invoices_payment.c`, `src/invoices_link.c`, `src/invoices_mark.c` | the payment rules; link, unlink, `set_payment`; mark |
+| `src/invoices_items.c` | `submit_lines`: the checks and the `lines_set` parts (F523) |
 | `src/invoices_common.c`, `src/invoices_texts.c`, `src/invoices_answer.c` | reads, call, tail, pool and link helpers; text and code shapes; answers |
 | `tests/invoices_bench.*`, `invoices_build.c`, `invoices_flows.c` | the kit bench (the real `money.invoices` as a shared instance, fold-less stand-ins for `money.ledger_shared` and `money.bank` that tests preset) and builders |
 | `tests/invoices_direct.*` | a direct `ev_view`/`ev_out` sink that calls the handlers and the shared folds (the fuzz's fast path) |

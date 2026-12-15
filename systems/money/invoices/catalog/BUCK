@@ -6,6 +6,7 @@ c_library(
         "invoices_answered_entries.c",
         "invoices_catalog.c",
         "invoices_file_entries.c",
+        "invoices_line_entries.c",
         "invoices_link_entries.c",
         "invoices_reading_entries.c",
         "invoices_request_entries.c",

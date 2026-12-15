@@ -148,6 +148,24 @@ typedef struct invoices_raise_refused {
     uint8_t reserved[6];
 } invoices_raise_refused;
 
+typedef struct invoices_submit_lines {
+    call_request call;
+    uint32_t invoice;
+    uint16_t count;
+    uint8_t reserved[2];
+} invoices_submit_lines;
+
+typedef struct invoices_answered_lines {
+    call_request call;
+    uint32_t invoice;
+    uint16_t count;
+    uint16_t text_bytes;
+    uint8_t outcome;
+    uint8_t result;
+    uint8_t refusal;
+    uint8_t reserved[5];
+} invoices_answered_lines;
+
 _Static_assert(sizeof(invoices_submit_file) == 72, "invoices_submit_file is 72 bytes");
 _Static_assert(sizeof(invoices_submit_reading) == 160, "invoices_submit_reading is 160 bytes");
 _Static_assert(sizeof(invoices_correct) == 136, "invoices_correct is 136 bytes");
@@ -158,5 +176,7 @@ _Static_assert(sizeof(invoices_set_payment) == 16, "invoices_set_payment is 16 b
 _Static_assert(sizeof(invoices_answered_files) == 56, "invoices_answered_files is 56 bytes");
 _Static_assert(sizeof(invoices_answered_list) == 88, "invoices_answered_list is 88 bytes");
 _Static_assert(sizeof(invoices_raise_refused) == 24, "invoices_raise_refused is 24 bytes");
+_Static_assert(sizeof(invoices_submit_lines) == 40, "invoices_submit_lines is 40 bytes");
+_Static_assert(sizeof(invoices_answered_lines) == 48, "invoices_answered_lines is 48 bytes");
 
 #endif

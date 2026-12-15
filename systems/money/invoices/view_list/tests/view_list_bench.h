@@ -8,6 +8,7 @@
 #include "lib/base/core/str.h"
 #include "lib/rt/evtest/evtest.h"
 #include "lib/view/rows/rows.h"
+#include "systems/money/invoices/lines_book/lines_book.h"
 #include "systems/money/invoices/view_list/view_list.h"
 #include "systems/money/shared/money_bank/money_bank.h"
 #include "systems/money/shared/money_invoices/money_invoices.h"
@@ -105,6 +106,7 @@ money_invoices_slice *vlb_invoices(void);
 money_ledger_shared_ledger *vlb_ledger(void);
 money_bank_bank *vlb_bank(void);
 money_venue_venue *vlb_venue(void);
+lines_book_book *vlb_lines_book(void);
 
 int32_t vlb_day(const char *date);
 int64_t vlb_local(const char *date, int32_t hour, int32_t minute);
@@ -141,6 +143,7 @@ invoices_answered_list vlb_done(uint16_t tool, uint32_t invoice);
 invoices_answered_list vlb_refused(uint16_t tool, uint32_t invoice, uint8_t reason);
 
 evtest_rc vlb_deliver(const invoices_answered_list *answered, const char *text, const char *supplier);
+evtest_rc vlb_deliver_lines(const invoices_answered_lines *answered, const char *text);
 evtest_rc vlb_deliver_bytes(const invoices_answered_list *answered, const unsigned char *tail, uint32_t length);
 bool vlb_rendered(core_str_t *text, bool *is_error);
 const char *vlb_run(const invoices_answered_list *answered, const char *text, bool *is_error);

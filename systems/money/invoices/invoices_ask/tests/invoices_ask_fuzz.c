@@ -150,10 +150,10 @@ static void check_record(const delivered *seen) {
 }
 
 static void check_broken(const delivered *seen, uint16_t tool) {
-    uint32_t fixed = tool >= INVOICES_ASK_FIRST_LIST ? sizeof(invoices_answered_list) : sizeof(invoices_answered_files);
-    require(seen->kind == (tool >= INVOICES_ASK_FIRST_LIST ? INVOICES_ANSWERED_LIST : INVOICES_ANSWERED_FILES));
-    require(seen->bytes == fixed + sizeof internal_failure - 1u);
-    require(memcmp(seen->payload + fixed, internal_failure, sizeof internal_failure - 1u) == 0);
+    ask_bench_closing closing = ask_bench_closing_of(tool);
+    require(seen->kind == closing.kind);
+    require(seen->bytes == closing.fixed + sizeof internal_failure - 1u);
+    require(memcmp(seen->payload + closing.fixed, internal_failure, sizeof internal_failure - 1u) == 0);
 }
 
 static void run_mismatched(const call_request *prefix, const sending *send, bool longer) {

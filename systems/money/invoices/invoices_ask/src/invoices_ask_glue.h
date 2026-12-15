@@ -5,6 +5,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
+#include "lib/base/core/arena.h"
 #include "lib/base/core/str.h"
 #include "lib/rt/evcontract/evcontract.h"
 #include "lib/view/args/args.h"
@@ -20,6 +21,8 @@ enum {
     INVOICES_ASK_FIXED_MARK_NOT_INVOICE = 40,
     INVOICES_ASK_FIXED_ANSWERED_FILES = 56,
     INVOICES_ASK_FIXED_ANSWERED_LIST = 88,
+    INVOICES_ASK_FIXED_SUBMIT_LINES = 40,
+    INVOICES_ASK_FIXED_ANSWERED_LINES = 48,
     INVOICES_ASK_WORDS = 6,
     INVOICES_ASK_DAYS = 3,
     INVOICES_ASK_AMOUNTS = 3
@@ -32,6 +35,8 @@ _Static_assert(sizeof(invoices_link_payment) == INVOICES_ASK_FIXED_LINK_PAYMENT,
 _Static_assert(sizeof(invoices_mark_not_invoice) == INVOICES_ASK_FIXED_MARK_NOT_INVOICE, "the fixed part of the mark");
 _Static_assert(sizeof(invoices_answered_files) == INVOICES_ASK_FIXED_ANSWERED_FILES, "the fixed part of answered_files");
 _Static_assert(sizeof(invoices_answered_list) == INVOICES_ASK_FIXED_ANSWERED_LIST, "the fixed part of answered_list");
+_Static_assert(sizeof(invoices_submit_lines) == INVOICES_ASK_FIXED_SUBMIT_LINES, "the fixed part of submit_lines");
+_Static_assert(sizeof(invoices_answered_lines) == INVOICES_ASK_FIXED_ANSWERED_LINES, "the fixed part of answered_lines");
 
 typedef struct invoices_ask_run {
     const call_request *call;
@@ -39,6 +44,7 @@ typedef struct invoices_ask_run {
     const money_invoices_slice *invoices;
     const money_ledger_shared_ledger *ledger;
     ev_out *out;
+    core_arena_t *arena;
 } invoices_ask_run;
 
 typedef struct invoices_ask_values {
@@ -71,6 +77,9 @@ unsigned char *invoices_ask_emit_invoices_answered_files(ev_out *out, const invo
                                                          uint32_t tail_bytes);
 unsigned char *invoices_ask_emit_invoices_answered_list(ev_out *out, const invoices_answered_list *event,
                                                         uint32_t tail_bytes);
+unsigned char *invoices_ask_emit_lines_submit(ev_out *out, const invoices_submit_lines *event, uint32_t tail_bytes);
+unsigned char *invoices_ask_emit_lines_answer(ev_out *out, const invoices_answered_lines *event,
+                                                         uint32_t tail_bytes);
 const money_invoices_slice *invoices_ask_read_invoices(const ev_view *view);
 const money_ledger_shared_ledger *invoices_ask_read_ledger(const ev_view *view);
 
@@ -85,6 +94,9 @@ void invoices_ask_correct(const invoices_ask_run *run);
 void invoices_ask_link(const invoices_ask_run *run);
 void invoices_ask_unlink(const invoices_ask_run *run);
 void invoices_ask_mark(const invoices_ask_run *run);
+void invoices_ask_submit_lines(const invoices_ask_run *run);
+void invoices_ask_get_lines(const invoices_ask_run *run);
+void invoices_ask_read_line(const invoices_ask_run *run, const json_value_t *item, uint32_t index, invoices_line *line);
 
 bool invoices_ask_settled(const invoices_ask_run *run);
 void invoices_ask_answer_files(const invoices_ask_run *run, invoices_answered_files *answered);

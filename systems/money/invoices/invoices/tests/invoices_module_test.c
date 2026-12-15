@@ -9,7 +9,7 @@ static money_invoices_slice before;
 
 static void t_the_module_declares_its_handlers_and_reads(ctest_t *test) {
     CHECK_EQ_STR(test, invoices_module.name, "invoices.invoices");
-    CHECK_EQ_U64(test, invoices_module.handler_count, 7);
+    CHECK_EQ_U64(test, invoices_module.handler_count, 8);
     CHECK_EQ_U64(test, invoices_module.read_count, 3);
     CHECK_EQ_U64(test, invoices_module.state_bytes, 0);
     CHECK_EQ_U64(test, invoices_module.selector_count, 0);
@@ -19,6 +19,8 @@ static void t_the_module_declares_its_handlers_and_reads(ctest_t *test) {
     CHECK_EQ_U64(test, invoices_module.reads[0].bytes, sizeof(money_invoices_slice));
     CHECK_EQ_U64(test, invoices_module.handlers[6].kind, INVOICES_SET_PAYMENT);
     CHECK_EQ_U64(test, invoices_module.handlers[6].emit_count, 2);
+    CHECK_EQ_U64(test, invoices_module.handlers[7].kind, INVOICES_SUBMIT_LINES);
+    CHECK_EQ_U64(test, invoices_module.handlers[7].emit_count, 2);
 }
 
 static void t_the_module_opens_in_the_kit_with_the_shared_invoices(ctest_t *test) {

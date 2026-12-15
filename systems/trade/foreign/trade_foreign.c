@@ -22,6 +22,7 @@ static const ev_entry *const trade_foreign_entries[] = {
     &money_sales_night_figures_entry,
     &invoices_reading_set_entry,
     &invoices_corrected_entry,
+    &invoices_lines_set_entry,
 };
 
 const ev_catalog trade_foreign = {

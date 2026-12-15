@@ -33,6 +33,7 @@
 #include "systems/money/invoices/catalog/invoices_catalog.h"
 #include "systems/money/invoices/invoices/invoices.h"
 #include "systems/money/invoices/invoices_ask/invoices_ask.h"
+#include "systems/money/invoices/lines_book/lines_book.h"
 #include "systems/money/invoices/view_files/view_files.h"
 #include "systems/money/invoices/view_list/view_list.h"
 #include "systems/money/invoices/watch/watch.h"
@@ -78,7 +79,8 @@ static const ev_module *const bank_order[] = {&cardpay_module, &wallet_module, &
                                               &view_card_module, &view_requests_module, &declare_module, &call_2_module};
 
 static const ev_module *const invoices_order[] = {&invoices_module, &watch_module, &invoices_ask_module,
-                                                  &view_list_module, &view_files_module, &declare_module, &call_2_module};
+                                                  &view_list_module, &view_files_module, &lines_book_module,
+                                                  &declare_module, &call_2_module};
 
 static const ev_module *const books_order[] = {
     &bankbook_module, &recon_module, &fiscal_module, &monthend_module, &monthcheck_module, &monthchange_module, &rules_module,
