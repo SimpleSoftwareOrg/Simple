@@ -31,7 +31,7 @@ runtime, none of them.
 
 ## The order of a call
 
-1. The envelope: a tool of the seventeen, a caller class 1..3, the address and the argument bytes. A broken envelope is
+1. The envelope: a tool of the nineteen, a caller class 1..3, the address and the argument bytes. A broken envelope is
    dropped without a reply (`call.unwrap_6` checked it already).
 2. The class check, first: only a person (class 1) who is active in the directory and staff or owner goes on. Anyone
    else is refused with one text and audited as refused.
@@ -86,21 +86,37 @@ person and night into one record after 64, and the separate refusal ring are F53
   YYYY-MM-DD, `assignee` an active directory person; at most 512 actions.
 - `complete_case_action`: `case`, `number`, `result` 0..2,000 bytes, `done` (default true; false opens it again).
 - `set_case_outcome`: `case`, `profile` (part of the case), `outcome` withdrawn, talked, warned, banned or reported, `day`
-  (default today), `authority` and `reference` 0..160 bytes each: left out, the old text stays; empty, it is cleared. A
+  (a new outcome's default is today), `authority` and `reference` 0..160 bytes each: left out, the old text stays; empty,
+  it is cleared. A
   ban needs `from` and `until`, its first and last club night, both included. A night is `eutime_night`'s, as in Trade
   and Money: local noon to the next local noon, named by the date it starts on, so a ban until Friday still holds at
-  01:00 on Saturday and one from Saturday does not hold yet. Any other outcome ends the ban. A
-  ban has `scope` all (every event, the default) or series with `series` 1 to 4 calendar series ids of 32 hex digits.
+  01:00 on Saturday and one from Saturday does not hold yet. Any other outcome ends the ban, and
+  carries over the two texts only. The same outcome again is a correction: `day`, `from`, `until`, `scope` and `series`
+  left out stay as they were, so only `scope` all widens a ban for a series to every event. The reply states the outcome
+  in full: the nights, the events, both texts and the day.
+  A new ban has `scope` all (every event, the default) or series with `series` 1 to 4 calendar series ids of 32 hex digits.
   One outcome per profile and case, changed in place; at most 256.
 - `list_case_bans`: the bans active this club night of kept cases and profiles: the alias, the last night and the
   scope, never the case. Every active staff member may ask, as the door needs it.
+- A call that fails after its access check, on an argument or a full table, is audited as invalid, not as allowed.
+- `get_case_audit` (owners): the rows of `cases.audit`, newest first, 50 a page; `show` allowed (default) or refused,
+  filters `case`, `profile`, `person`, `from`, `until`. The view is itself audited.
+- `erase_case_data` (owners): one `case` or one `profile`, with a `reason` of 1..512 bytes and
+  `confirm`, exactly `erase case <id>` or `erase profile <id>`; writes `cases.erased`. Without that text nothing is erased, the
+  refusal says which text it needs, and the call is audited as invalid. An erased row leaves the door list, so its bans end
+  with it: the refusal states how many bans that are active or still to come would end and until which night the last one
+  runs (or none), and the reply how many ended. Both count by the club night, as the door list does, a profile's over all
+  its kept cases, and neither names an alias. Every read treats the target as absent from then on.
+  The reply says that the record stays in the event log and its backups: both keep the erased texts, the reason and every
+  audit record, and `tools/lake/cases/case_trail.py` still lists them. Nothing erases by itself: only a person's call to this
+  tool writes `cases.erased` (`only_a_call_can_erase` in `house_system_test`).
 
 The text pools are shared by many rows; a text that does not fit is refused with a clear text, audited as invalid, and
 nothing is overwritten or evicted. No argument is named `action`: Front's family `cases` already uses that name to
 choose the tool, so an action's number is `number`. The argument readers and the plain words of a reply (days, times,
 numbers, status, place and level) are the helper library `cases_words` (F537), kept apart so this module stays under its
-2,000 code lines; each recorded kind has its own emit in `cases_ask_glue.c`. Media on
-entries, ban photos (F540/F541), export, the audit selector, erase and flood protection (F538) are not here.
+2,000 code lines; each recorded kind has its own emit in `cases_ask_glue.c`. Media on entries and ban photos (F540/F541) and the case export are not here yet;
+the audit rows themselves are the selector of `cases_audit`.
 
 ## Tests
 
@@ -110,7 +126,9 @@ entries, ban photos (F540/F541), export, the audit selector, erase and flood pro
 status warning at 820 cases and not at 819), `cases_ask_people_test` (profiles, roles, links, who sees a profile, the
 full profile, role, link and text tables), `cases_ask_entries_test` (entries within a grant, paging, the full entry and
 action tables) and `cases_ask_outcome_test` (outcomes, texts left out and cleared, bans for the door, the full
-outcome table) and `cases_ask_nights_test` (a ban around midnight and noon on its first and last night, and on both
+outcome table), `cases_ask_correct_test` (an outcome set again: what stays, what a new kind drops,
+the refusals), `cases_ask_erase_bans_test` (no ban, an active one, one still to come, one over at the noon after its last
+night, a profile banned in two cases) and `cases_ask_nights_test` (a ban around midnight and noon on its first and last night, and on both
 nights when summer time changes) pin every reply and
 every `viewed` record by value; `cases_ask_fuzz` sends random arguments (with seeds for every tool) to
 random tools as random callers and checks that each call writes one reply and one `viewed` record last, at most three

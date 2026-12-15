@@ -11,5 +11,7 @@ extern const char cases_entries_schema[];
 extern const char cases_action_schema[];
 extern const char cases_done_schema[];
 extern const char cases_outcome_schema[];
+extern const char cases_audit_schema[];
+extern const char cases_erase_schema[];
 
 #endif

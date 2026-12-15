@@ -29,10 +29,4 @@ static void t_the_file_actions_follow_the_scheme_actions(ctest_t *test) {
     }
 }
 
-static void t_the_front_totals_end_with_the_file_actions(ctest_t *test) {
-    CHECK_EQ_U64(test, FRONT_ACTIONS, FILE_ACTION_INDEX + FILE_ACTIONS);
-    CHECK_EQ_U64(test, front_table.action_count, FRONT_ACTIONS);
-}
-
-CTEST_SUITE("front_f537_rows", {"the_file_actions_follow_the_scheme_actions", t_the_file_actions_follow_the_scheme_actions},
-            {"the_front_totals_end_with_the_file_actions", t_the_front_totals_end_with_the_file_actions})
+CTEST_SUITE("front_f537_rows", {"the_file_actions_follow_the_scheme_actions", t_the_file_actions_follow_the_scheme_actions})

@@ -119,8 +119,12 @@ its rounds.
   bytes, 2,865 records (2,864 folded), and the 260,000-byte prefix holds 556. The changes are only: House's own records (the `open_case`
   row rewritten, 11 `declare.row` added, its ticks and wakes: `cases.due` now asks for the next midnight or noon) and Front's received
   copies of the rows; Front's own `declare.row` (actions 147 to 157) and its declare ticks; 22 more `endpoints.verdict`, so
-  every system receives 22 more copies; and seq-only shifts. `small-prev.raw` is now the file before it (597,144
-  bytes, 2,691 records), which this build folds `EVREPLAY_SAME` and refolds `EVHOST_OK`.
+  every system receives 22 more copies; and seq-only shifts. `small-prev.raw` was the file before it (597,144 bytes,
+  2,691 records) then.
+  With the case audit and erase (F538, after F537) it was written again: 640,176 bytes, 2,895 records (2,894 folded), and the
+  prefix holds 556. The changes are only: two more `declare.row` of House and of Front (actions 158 and 159) with their ticks,
+  4 more `endpoints.verdict`, so every system receives 4 more copies, and seq-only shifts. `small-prev.raw` is now F537's file
+  (631,968 bytes, 2,865 records), which this build folds `EVREPLAY_SAME` and refolds `EVHOST_OK`.
 
 ## Layout
 

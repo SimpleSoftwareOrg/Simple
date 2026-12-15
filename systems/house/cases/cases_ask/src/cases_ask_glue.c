@@ -21,6 +21,7 @@ static const ev_emit cases_ask_call_asked_emits[] = {
     {.kind = CASES_ACTION_SET, .most = 1, .entry = &cases_action_set_entry},
     {.kind = CASES_ACTION_DONE, .most = 1, .entry = &cases_action_done_entry},
     {.kind = CASES_OUTCOME_SET, .most = 1, .entry = &cases_outcome_set_entry},
+    {.kind = CASES_ERASED, .most = 1, .entry = &cases_erased_entry},
 };
 
 static const ev_handler cases_ask_handlers[] = {
@@ -36,6 +37,7 @@ static const ev_read cases_ask_reads[] = {
     {.selector = "cases.people", .bytes = sizeof(cases_people)},
     {.selector = "cases.entries", .bytes = sizeof(cases_entries)},
     {.selector = "cases.actions", .bytes = sizeof(cases_actions)},
+    {.selector = "cases.audit", .bytes = sizeof(cases_audit_book)},
 };
 
 const ev_module cases_ask_module = {
@@ -127,6 +129,13 @@ unsigned char *cases_ask_emit_outcome_set(ev_out *out, const cases_outcome_set *
     return payload + sizeof *event;
 }
 
+unsigned char *cases_ask_emit_erased(ev_out *out, const cases_erased *event, uint32_t tail_bytes) {
+    unsigned char *payload = ev_reserve(out, CASES_ERASED, CASES_ASK_ERASED_BYTES + tail_bytes);
+    if (payload == NULL) return NULL;
+    memcpy(payload, event, sizeof *event);
+    return payload + sizeof *event;
+}
+
 const house_roles_book *cases_ask_read_roles(const ev_view *view) {
     return ev_view_state(view, 0, sizeof(house_roles_book));
 }
@@ -149,4 +158,8 @@ const cases_entries *cases_ask_read_entries(const ev_view *view) {
 
 const cases_actions *cases_ask_read_actions(const ev_view *view) {
     return ev_view_state(view, 5, sizeof(cases_actions));
+}
+
+const cases_audit_book *cases_ask_read_audit(const ev_view *view) {
+    return ev_view_state(view, 6, sizeof(cases_audit_book));
 }

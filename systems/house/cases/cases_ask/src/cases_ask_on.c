@@ -33,7 +33,8 @@ static const cases_ask_tool_fn tools[CASES_TOOLS] = {
     [CASES_TOOL_RELATE] = cases_ask_relate,   [CASES_TOOL_ENTRY] = cases_ask_entry,
     [CASES_TOOL_ENTRIES] = cases_ask_entries, [CASES_TOOL_ACTION] = cases_ask_action,
     [CASES_TOOL_DONE] = cases_ask_done,       [CASES_TOOL_OUTCOME] = cases_ask_set_outcome,
-    [CASES_TOOL_BANS] = cases_ask_bans,
+    [CASES_TOOL_BANS] = cases_ask_bans,       [CASES_TOOL_AUDIT] = cases_ask_audit,
+    [CASES_TOOL_ERASE] = cases_ask_erase,
 };
 
 static void dispatch(uint16_t tool, const cases_ask_run *run) {
@@ -49,9 +50,11 @@ static bool open_run(const ev_view *view, const ev_head *head, ev_out *out, case
     run->scratch = ev_scratch(out, &scratch_bytes);
     run->facts = (cases_ask_facts){.roles = cases_ask_read_roles(view), .book = cases_ask_read_book(view),
                                    .text = cases_ask_read_text(view), .people = cases_ask_read_people(view),
-                                   .entries = cases_ask_read_entries(view), .actions = cases_ask_read_actions(view)};
+                                   .entries = cases_ask_read_entries(view), .actions = cases_ask_read_actions(view),
+                                   .audit = cases_ask_read_audit(view)};
     if (run->scratch == NULL || scratch_bytes < sizeof *run->scratch) return false;
     if (run->facts.people == NULL || run->facts.entries == NULL || run->facts.actions == NULL) return false;
+    if (run->facts.audit == NULL) return false;
     return run->facts.roles != NULL && run->facts.book != NULL && run->facts.text != NULL;
 }
 
@@ -117,6 +120,7 @@ bool cases_ask_refused(const cases_ask_run *run) {
     core_str_t text;
     rows_reply reply = {.fill = cases_words_fill_line, .subject = &text, .is_error = 1};
     if (!args_failing(run->reader)) return false;
+    if (run->seen->outcome == CASES_SEEN_ALLOWED) cases_ask_outcome(run, CASES_SEEN_INVALID);
     text = core_buf_str(run->reader->text);
     cases_ask_reply(run, &reply);
     return true;

@@ -5,6 +5,7 @@
 #include "lib/mod/declare/declare.h"
 #include "lib/rt/evwire/evwire.h"
 #include "systems/house/cases/cases_ask/cases_ask.h"
+#include "systems/house/cases/cases_audit/cases_audit.h"
 #include "systems/house/cases/cases_due/cases_due.h"
 #include "systems/house/cases/cases_file/cases_file.h"
 #include "systems/house/cases/cases_keep/cases_keep.h"
@@ -43,19 +44,42 @@ static void t_house_declares_knowhow_with_its_seven_instances_and_the_roles(ctes
     CHECK(test, house_system.foreign == &house_foreign);
 }
 
-static void t_house_declares_cases_in_slot_two_with_six_instances(ctest_t *test) {
-    static const ev_module *const modules[HOUSE_CASES_INSTANCES] = {&cases_keep_module, &cases_file_module, &cases_ask_module,
-                                                                     &cases_due_module, &declare_module, &call_6_module};
-    const declare_state *initial = house_system.subsystems[1].instances[4].initial;
+static void t_house_declares_cases_in_slot_two_with_seven_instances(ctest_t *test) {
+    static const ev_module *const modules[HOUSE_CASES_INSTANCES] = {&cases_keep_module, &cases_file_module, &cases_audit_module,
+                                                                     &cases_ask_module, &cases_due_module, &declare_module, &call_6_module};
+    const declare_state *initial = house_system.subsystems[1].instances[5].initial;
     CHECK_EQ_STR(test, house_system.subsystems[1].name, "cases");
     CHECK(test, house_system.subsystems[1].catalog == &cases_catalog);
-    CHECK_EQ_U64(test, house_system.subsystems[1].instance_count, 6);
+    CHECK_EQ_U64(test, house_system.subsystems[1].instance_count, 7);
     for (uint16_t index = 0; index < HOUSE_CASES_INSTANCES; index++) {
         CHECK(test, house_system.subsystems[1].instances[index].module == modules[index]);
     }
     CHECK_EQ_U64(test, HOUSE_CASES_SLOT, 2);
-    CHECK(test, initial != NULL && initial->table.tools == cases_rows && initial->table.tool_count == 17u);
+    CHECK(test, initial != NULL && initial->table.tools == cases_rows && initial->table.tool_count == 19u);
     CHECK(test, initial != NULL && initial->progress.own.system == 6u && initial->progress.own.slot == 2u);
+}
+
+static uint32_t erases(const ev_handler *handler) {
+    for (uint16_t index = 0; index < handler->emit_count; index++) {
+        if (handler->emits[index].kind == CASES_ERASED) return 1;
+    }
+    return 0;
+}
+
+static uint32_t erasing_handlers(const ev_module *module) {
+    uint32_t found = 0;
+    for (uint16_t index = 0; index < module->handler_count; index++) found += erases(&module->handlers[index]);
+    return found;
+}
+
+static void t_only_a_call_can_erase(ctest_t *test) {
+    const ev_subsystem *cases = &house_system.subsystems[1];
+    uint32_t found = 0;
+    for (uint16_t index = 0; index < cases->instance_count; index++) found += erasing_handlers(cases->instances[index].module);
+    CHECK_EQ_U64(test, found, 1);
+    CHECK_EQ_U64(test, erasing_handlers(&cases_ask_module), 1);
+    CHECK_EQ_U64(test, cases_ask_module.handler_count, 1);
+    CHECK_EQ_U64(test, cases_ask_module.handlers[0].kind, CASES_CALL_ASKED);
 }
 
 static void t_house_takes_tick_and_stored_blob_and_sends_wake_and_blob_writes(ctest_t *test) {
@@ -132,7 +156,8 @@ static void t_the_routes_are_seventeen_in_and_five_out(ctest_t *test) {
 CTEST_SUITE("house_system",
             {"house_declares_knowhow_with_its_seven_instances_and_the_roles",
              t_house_declares_knowhow_with_its_seven_instances_and_the_roles},
-            {"house_declares_cases_in_slot_two_with_six_instances", t_house_declares_cases_in_slot_two_with_six_instances},
+            {"house_declares_cases_in_slot_two_with_seven_instances", t_house_declares_cases_in_slot_two_with_seven_instances},
+            {"only_a_call_can_erase", t_only_a_call_can_erase},
             {"house_takes_tick_and_stored_blob_and_sends_wake_and_blob_writes", t_house_takes_tick_and_stored_blob_and_sends_wake_and_blob_writes},
             {"house_budgets_are_pinned", t_house_budgets_are_pinned},
             {"house_with_its_sources_passes_the_wiring_check", t_house_with_its_sources_passes_the_wiring_check},

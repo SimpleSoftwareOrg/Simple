@@ -1,0 +1,49 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "cases_audit",
+    srcs = glob(["src/*.c"]),
+    headers = [
+        "cases_audit.h",
+        "cases_audit_show.h",
+    ] + glob(["src/*.h"]),
+    deps = [
+        "//lib/fmt/eutime:eutime",
+        "//lib/rt/evcontract:evcontract",
+    ],
+    exported_deps = [
+        "//lib/rt/evdecl:evdecl",
+        "//lib/view/args:args",
+        "//lib/view/rows:rows",
+        "//systems/house/cases/catalog:catalog",
+        "//systems/house/cases/cases_words:cases_words",
+        "//systems/house/shared/house_access:house_access",
+        "//systems/house/shared/house_roles:house_roles",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "kit",
+    srcs = ["tests/cases_audit_kit.c"],
+    headers = ["tests/cases_audit_kit.h"],
+    exported_deps = [
+        ":cases_audit",
+        "//lib/rt/evcontract:evcontract",
+    ],
+)
+
+c_test(
+    name = "cases_audit_test",
+    srcs = ["tests/cases_audit_test.c"],
+    deps = [
+        ":kit",
+        "//systems/house/shared/house_access:house_access",
+    ],
+)
+
+c_fuzz(
+    name = "cases_audit_fuzz",
+    srcs = ["tests/cases_audit_fuzz.c"],
+    deps = [":kit"],
+)

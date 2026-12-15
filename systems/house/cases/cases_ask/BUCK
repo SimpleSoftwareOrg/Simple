@@ -5,6 +5,7 @@ c_library(
     srcs = glob(["src/*.c"]),
     headers = ["cases_ask.h"] + glob(["src/*.h"]),
     deps = [
+        "//lib/fmt/eutime:eutime",
         "//lib/rt/evcontract:evcontract",
     ],
     exported_deps = [
@@ -14,6 +15,7 @@ c_library(
         "//lib/view/args:args",
         "//lib/view/rows:rows",
         "//systems/house/cases/catalog:catalog",
+        "//systems/house/cases/cases_audit:cases_audit",
         "//systems/house/cases/cases_file:cases_file",
         "//systems/house/cases/cases_keep:cases_keep",
         "//systems/house/cases/cases_words:cases_words",
@@ -37,9 +39,22 @@ c_library(
         "//lib/mod/call/catalog:catalog",
         "//lib/rt/evtest:evtest",
         "//systems/house/cases/catalog:catalog",
+        "//systems/house/cases/cases_audit:cases_audit",
         "//systems/house/cases/cases_file:cases_file",
         "//systems/house/cases/cases_keep:cases_keep",
     ],
+)
+
+c_test(
+    name = "cases_ask_audit_test",
+    srcs = ["tests/cases_ask_audit_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "cases_ask_erase_test",
+    srcs = ["tests/cases_ask_erase_test.c"],
+    deps = [":bench"],
 )
 
 c_test(
@@ -101,6 +116,26 @@ c_test(
 c_test(
     name = "cases_ask_nights_test",
     srcs = ["tests/cases_ask_nights_test.c"],
+    deps = [
+        ":bench",
+        "//systems/house/cases/cases_file:kit",
+        "//systems/house/cases/cases_keep:kit",
+    ],
+)
+
+c_test(
+    name = "cases_ask_erase_bans_test",
+    srcs = ["tests/cases_ask_erase_bans_test.c"],
+    deps = [
+        ":bench",
+        "//systems/house/cases/cases_file:kit",
+        "//systems/house/cases/cases_keep:kit",
+    ],
+)
+
+c_test(
+    name = "cases_ask_correct_test",
+    srcs = ["tests/cases_ask_correct_test.c"],
     deps = [
         ":bench",
         "//systems/house/cases/cases_file:kit",

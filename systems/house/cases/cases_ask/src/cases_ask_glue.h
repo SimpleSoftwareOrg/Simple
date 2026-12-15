@@ -9,6 +9,7 @@
 #include "lib/view/args/args.h"
 #include "lib/view/rows/rows.h"
 #include "systems/house/cases/cases_ask/cases_ask.h"
+#include "systems/house/cases/cases_audit/cases_audit_show.h"
 #include "systems/house/cases/cases_file/cases_file_show.h"
 #include "systems/house/cases/cases_keep/cases_keep.h"
 #include "systems/house/cases/cases_words/cases_words.h"
@@ -22,7 +23,8 @@ enum {
     CASES_ASK_ENTRY_BYTES = sizeof(cases_entry_added),
     CASES_ASK_ACTION_BYTES = sizeof(cases_action_set),
     CASES_ASK_DONE_BYTES = sizeof(cases_action_done),
-    CASES_ASK_OUTCOME_BYTES = sizeof(cases_outcome_set)
+    CASES_ASK_OUTCOME_BYTES = sizeof(cases_outcome_set),
+    CASES_ASK_ERASED_BYTES = sizeof(cases_erased)
 };
 
 enum {
@@ -35,6 +37,7 @@ _Static_assert(CASES_ASK_UTC_OFFSET_S == CASES_WORDS_UTC_OFFSET_S, "the ask and 
 _Static_assert(CASES_STATUS_CLOSED + 1 == CASES_WORDS_STATUSES && CASES_PLACE_OUTSIDE + 1 == CASES_WORDS_PLACES, "a word a value");
 _Static_assert(CASES_LEVEL_CONTRIBUTE + 1 == CASES_WORDS_LEVELS && CASES_KEEP_CASES == CASES_WORDS_OFFSET_MOST, "a word a value");
 _Static_assert(CASES_DAY_MIN == CASES_WORDS_DAY_MIN && CASES_DAY_MAX == CASES_WORDS_DAY_MAX, "the words read the catalog's days");
+_Static_assert(CASES_ASK_LIST_PAGE == CASES_WORDS_PAGE, "every list has one page size");
 _Static_assert(CASES_ASK_PROFILE_CASES == CASES_FILE_PROFILE_CASES, "the ask holds every case of a profile");
 
 typedef struct cases_ask_facts {
@@ -44,6 +47,7 @@ typedef struct cases_ask_facts {
     const cases_people *people;
     const cases_entries *entries;
     const cases_actions *actions;
+    const cases_audit_book *audit;
 } cases_ask_facts;
 
 typedef struct cases_ask_run {
@@ -84,6 +88,7 @@ unsigned char *cases_ask_emit_entry_added(ev_out *out, const cases_entry_added *
 unsigned char *cases_ask_emit_action_set(ev_out *out, const cases_action_set *event, uint32_t tail_bytes);
 unsigned char *cases_ask_emit_action_done(ev_out *out, const cases_action_done *event, uint32_t tail_bytes);
 unsigned char *cases_ask_emit_outcome_set(ev_out *out, const cases_outcome_set *event, uint32_t tail_bytes);
+unsigned char *cases_ask_emit_erased(ev_out *out, const cases_erased *event, uint32_t tail_bytes);
 bool cases_ask_emit(const cases_ask_run *run, const cases_ask_record *record);
 void cases_ask_saved(const cases_ask_run *run, cases_ask_note *note, uint32_t first, uint32_t second);
 const house_roles_book *cases_ask_read_roles(const ev_view *view);
@@ -92,6 +97,7 @@ const cases_text *cases_ask_read_text(const ev_view *view);
 const cases_people *cases_ask_read_people(const ev_view *view);
 const cases_entries *cases_ask_read_entries(const ev_view *view);
 const cases_actions *cases_ask_read_actions(const ev_view *view);
+const cases_audit_book *cases_ask_read_audit(const ev_view *view);
 
 void cases_ask_on_call_asked(const ev_view *view, const ev_head *head, const call_request *event, ev_out *out);
 
@@ -112,8 +118,10 @@ void cases_ask_action(const cases_ask_run *run);
 void cases_ask_done(const cases_ask_run *run);
 void cases_ask_set_outcome(const cases_ask_run *run);
 void cases_ask_bans(const cases_ask_run *run);
+void cases_ask_audit(const cases_ask_run *run);
+void cases_ask_erase(const cases_ask_run *run);
+void cases_ask_put_case(rows *builder, const cases_keep_case *found, bool owner);
 void cases_ask_put_file(rows *builder, const cases_ask_run *run, const cases_keep_case *found);
-bool cases_ask_nearly_full(uint32_t used, uint32_t most);
 
 void cases_ask_reply(const cases_ask_run *run, const rows_reply *reply);
 void cases_ask_say(const cases_ask_run *run, const char *text, uint8_t is_error);
@@ -134,12 +142,5 @@ void cases_ask_fill_facts(const cases_ask_run *run, uint32_t case_id, house_case
 bool cases_ask_profile(const cases_ask_run *run, uint32_t profile, uint8_t action, const cases_file_profile **found);
 bool cases_ask_may_see_profile(const cases_ask_run *run, const cases_file_profile *found);
 bool cases_ask_may_see_id(const cases_ask_run *run, uint32_t case_id);
-
-
-void cases_ask_put_case(rows *builder, const cases_keep_case *found, bool owner);
-void cases_ask_put_role(rows *builder, uint8_t role);
-void cases_ask_put_outcome(rows *builder, const cases_file_outcome *outcome);
-void cases_ask_put_series(rows *builder, const cases_file_outcome *outcome);
-void cases_ask_put_alias(rows *builder, const cases_ask_run *run, uint32_t profile);
 
 #endif
