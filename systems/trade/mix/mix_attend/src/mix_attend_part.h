@@ -49,6 +49,7 @@ void mix_attend_put_quantity(rows *builder, int64_t quantity_milli);
 void mix_attend_put_item(rows *builder, const mix_sales_item *item);
 void mix_attend_put_sums(rows *builder, const mix_attend_sums *sums, bool with_receipts);
 void mix_attend_put_visitors(rows *builder, const mix_attend_sums *sums);
+void mix_attend_put_discount(rows *builder, int64_t cents);
 void mix_attend_put_gone(rows *builder, uint32_t receipts);
 
 void mix_attend_on_call_asked(const ev_view *view, const ev_head *head, const call_request *event, ev_out *out);

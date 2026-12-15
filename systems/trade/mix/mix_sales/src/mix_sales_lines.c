@@ -47,7 +47,8 @@ static void put_line(mix_sales_book *book, const mix_sales_row *row, const mix_r
     into->unit_cents = line->unit_cents;
     into->line_cents = line->line_cents;
     into->hour = row->hour;
-    into->flags = line->line_flags;
+    into->flags = line->line_flags & MIX_LINE_FLAGS_ALL;
+    if (line->line_status != MIX_STATUS_NORMAL) into->flags |= MIX_KEPT_VOID;
     into->category = mix_sales_category_slot(book, into->item);
     book->lines_written++;
     mix_sales_night_add(book, row, into, 1);

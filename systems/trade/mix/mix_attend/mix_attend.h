@@ -37,6 +37,7 @@ typedef struct mix_attend_sums {
     int64_t free_milli;
     int64_t income_cents;
     int64_t bar_cents;
+    int64_t discount_cents;
     uint32_t receipts;
     uint32_t lines_gone;
 } mix_attend_sums;

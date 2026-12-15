@@ -22,7 +22,8 @@ itself. It leaves every other tool alone, and the other modules leave these thre
 - Paid: entry-product lines with a non-zero line total, per product and unit price (the first 64 product-price pairs of
   the answer; further pairs are counted in the totals and said). Comps: entry-product lines of 0 cents on the door till.
   Other free lines: every other line of 0 cents (an entry product at 0 on the bar till, a free non-entry product).
-- Visitors = paid + comps, by quantity. Income is every non-tip line total; bar income the bar till's non-tip line totals.
+- Visitors = paid + comps, by quantity. Income and bar income are receipt totals without the
+  tips (`mix_sales_amounts_of`); whole-receipt discounts are said on their own line. A deleted line counts nowhere.
 - Per visitor: income and bar income in EUR and receipts, in hundredths, rounded down; with no visitors the answer says
   "no visitors" instead.
 - A receipt whose lines have left the line ring is counted as a receipt, its lines are left out of the sums, and the

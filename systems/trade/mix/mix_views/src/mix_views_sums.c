@@ -16,12 +16,68 @@ static void put_none(rows *builder, uint32_t count) {
 }
 
 static void put_mismatch(rows *builder, const mix_views_totals *totals) {
-    if (totals->paired_lines_cents == totals->paired_money_cents) return;
+    if (totals->paired_total_cents == totals->paired_money_cents) return;
     rows_begin(builder, MIX_VIEWS_SHAPE_LINE);
-    rows_literal(builder, "Mismatch at the bar: receipt lines ");
-    words_put_euro(builder, MIX_VIEWS_KEY_CENTS, totals->paired_lines_cents);
+    rows_literal(builder, "Mismatch at the bar: receipts ");
+    words_put_euro(builder, MIX_VIEWS_KEY_CENTS, totals->paired_total_cents);
     rows_literal(builder, ", payments ");
     words_put_euro(builder, MIX_VIEWS_KEY_CENTS, totals->paired_money_cents);
+    rows_literal(builder, ".\n");
+}
+
+static void put_discount_tills(rows *builder, const mix_views_totals *totals) {
+    static const char *const tills[MIX_VIEWS_TILLS] = {" unknown-till receipt", " door receipt", " bar receipt", " other-till receipt"};
+    bool first = true;
+    for (uint32_t till = 0; till < MIX_VIEWS_TILLS; till++) {
+        uint32_t count = totals->discount_tills[till];
+        if (count == 0u) continue;
+        if (!first) rows_literal(builder, ", ");
+        rows_unsigned(builder, MIX_VIEWS_KEY_COUNT, count);
+        rows_literal(builder, tills[till]);
+        if (count != 1u) rows_literal(builder, "s");
+        first = false;
+    }
+}
+
+static void put_discount_rates(rows *builder, const mix_views_totals *totals) {
+    bool first = true;
+    for (uint32_t rate = 0; rate < MIX_VIEWS_RATES; rate++) {
+        if (totals->discount_rates[rate] == 0u) continue;
+        rows_literal(builder, first ? " (" : ", ");
+        rows_unsigned(builder, MIX_VIEWS_KEY_COUNT, rate);
+        rows_literal(builder, "%: ");
+        rows_unsigned(builder, MIX_VIEWS_KEY_COUNT, totals->discount_rates[rate]);
+        first = false;
+    }
+    rows_literal(builder, ")");
+}
+
+static void put_discounts(rows *builder, const mix_views_totals *totals) {
+    if (totals->discounts == 0u) return;
+    rows_begin(builder, MIX_VIEWS_SHAPE_LINE);
+    rows_literal(builder, "Discounts: ");
+    words_put_euro(builder, MIX_VIEWS_KEY_CENTS, totals->discount_cents);
+    rows_literal(builder, " on ");
+    put_discount_tills(builder, totals);
+    put_discount_rates(builder, totals);
+    rows_literal(builder, ", not taken off the sales above.\n");
+}
+
+static void put_above(rows *builder, const mix_views_totals *totals) {
+    if (totals->above_cents == 0) return;
+    rows_begin(builder, MIX_VIEWS_SHAPE_LINE);
+    rows_literal(builder, "Receipt totals above their lines: ");
+    words_put_euro(builder, MIX_VIEWS_KEY_CENTS, totals->above_cents);
+    rows_literal(builder, ", not in the sales above.\n");
+}
+
+static void put_gap(rows *builder, const mix_views_totals *totals) {
+    put_discounts(builder, totals);
+    put_above(builder, totals);
+    if (totals->discounts == 0u && totals->above_cents == 0) return;
+    rows_begin(builder, MIX_VIEWS_SHAPE_LINE);
+    rows_literal(builder, "Income by receipt totals: ");
+    words_put_euro(builder, MIX_VIEWS_KEY_CENTS, totals->income_cents);
     rows_literal(builder, ".\n");
 }
 
@@ -45,7 +101,7 @@ void mix_views_fill_products(rows *builder, const void *subject) {
     rows_literal(builder, ": total ");
     words_put_euro(builder, MIX_VIEWS_KEY_CENTS, group_total(run->scratch->totals.groups));
     rows_literal(builder, ", bar income ");
-    words_put_euro(builder, MIX_VIEWS_KEY_CENTS, run->scratch->totals.bar_lines_cents);
+    words_put_euro(builder, MIX_VIEWS_KEY_CENTS, run->scratch->totals.bar_cents);
     if (run->query.category != 0u) {
         rows_literal(builder, "; category ");
         mix_views_put_group(builder, run->book, run->query.category - 1u);
@@ -53,6 +109,7 @@ void mix_views_fill_products(rows *builder, const void *subject) {
     rows_literal(builder, "\n");
     for (uint32_t place = 0; place < run->count; place++) put_product(builder, run, run->scratch->order[place]);
     put_none(builder, run->count);
+    put_gap(builder, &run->scratch->totals);
     put_mismatch(builder, &run->scratch->totals);
     mix_views_put_gone(builder, run->scratch->totals.lines_gone);
 }
@@ -100,6 +157,7 @@ void mix_views_fill_categories(rows *builder, const void *subject) {
     put_none(builder, put_groups(builder, run, total));
     put_counted(builder, "Comps at the door: ", &totals->comps);
     put_tips(builder, totals->tips_cents);
+    put_gap(builder, totals);
     mix_views_put_gone(builder, totals->lines_gone);
 }
 
@@ -143,5 +201,6 @@ void mix_views_fill_hours(rows *builder, const void *subject) {
         shown++;
     }
     put_none(builder, shown);
+    put_gap(builder, &run->scratch->totals);
     mix_views_put_gone(builder, run->scratch->totals.lines_gone);
 }

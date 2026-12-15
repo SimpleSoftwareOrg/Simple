@@ -40,25 +40,31 @@ static void take_paid(mix_attend_totals *totals, mix_attend_sums *sums, const mi
 
 static void take_line(mix_attend_totals *totals, mix_attend_sums *sums, const mix_sales_row *row, const mix_sales_line *line) {
     bool entry = line->item <= MIX_SALES_ITEMS && totals->entry[line->item] != 0u;
-    if ((line->flags & MIX_LINE_TIP) != 0u) return;
-    sums->income_cents += line->line_cents;
-    if (row->reg == MIX_REG_BAR) sums->bar_cents += line->line_cents;
+    if (!mix_sales_line_counts(line) || (line->flags & MIX_LINE_TIP) != 0u) return;
     if (entry && line->line_cents != 0) take_paid(totals, sums, line);
     else if (entry && row->reg == MIX_REG_DOOR) sums->comps_milli += line->quantity_milli;
     else if (line->line_cents == 0) sums->free_milli += line->quantity_milli;
 }
 
+static void take_amounts(mix_attend_sums *sums, const mix_sales_row *row, const mix_sales_amounts *amounts) {
+    int64_t income = amounts->total_cents - amounts->tip_cents;
+    sums->income_cents += income;
+    if (row->reg == MIX_REG_BAR) sums->bar_cents += income;
+    sums->discount_cents += amounts->discount_cents;
+}
+
 static void take_row(mix_attend_run *run, const mix_sales_row *row) {
     mix_attend_totals *totals = &run->scratch->totals;
     mix_attend_sums *sums = &totals->nights[row->night - run->query.first];
+    mix_sales_amounts amounts;
     sums->receipts++;
+    if (!mix_sales_amounts_of(run->book, row, &amounts)) {
+        sums->lines_gone++;
+        return;
+    }
+    take_amounts(sums, row, &amounts);
     for (uint32_t index = 0; index < row->line_count; index++) {
-        const mix_sales_line *line = mix_sales_line_at(run->book, row->line_first + index);
-        if (line == NULL) {
-            sums->lines_gone++;
-            return;
-        }
-        take_line(totals, sums, row, line);
+        take_line(totals, sums, row, mix_sales_line_at(run->book, row->line_first + index));
     }
 }
 
@@ -69,6 +75,7 @@ static void add_sums(mix_attend_sums *into, const mix_attend_sums *from) {
     into->free_milli += from->free_milli;
     into->income_cents += from->income_cents;
     into->bar_cents += from->bar_cents;
+    into->discount_cents += from->discount_cents;
     into->receipts += from->receipts;
     into->lines_gone += from->lines_gone;
 }

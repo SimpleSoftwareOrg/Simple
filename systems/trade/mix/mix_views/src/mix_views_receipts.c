@@ -77,7 +77,7 @@ static void put_line(rows *builder, const mix_sales_book *book, const mix_sales_
     words_put_euro(builder, MIX_VIEWS_KEY_CENTS, line->unit_cents);
     rows_literal(builder, " = ");
     words_put_euro(builder, MIX_VIEWS_KEY_CENTS, line->line_cents);
-    rows_literal(builder, "\n");
+    rows_literal(builder, mix_sales_line_counts(line) ? "\n" : ", deleted\n");
 }
 
 static void put_lines(rows *builder, const mix_sales_book *book, const mix_sales_row *row) {

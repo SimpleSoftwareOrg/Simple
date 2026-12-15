@@ -34,12 +34,17 @@ void kit_lines_raw(const mix_put_receipt_lines *head, uint32_t bytes) {
     kit_fold(MIX_PUT_RECEIPT_LINES, kit_payload, bytes);
 }
 
+uint8_t kit_line_status(uint8_t flags) {
+    return (flags & MIX_KEPT_VOID) != 0u ? MIX_STATUS_DELETED : MIX_STATUS_NORMAL;
+}
+
 void kit_lines(const mix_kit_receipt *receipt) {
     mix_put_receipt_lines head = {.receipt = receipt->receipt, .night = receipt->night, .complete_utc = kit_utc(receipt->night, 2),
                                   .cash_register = receipt->reg, .status = 1, .kind = 1, .parts = 1, .line_count = receipt->count};
     for (uint8_t index = 0; index < receipt->count; index++) {
         mix_receipt_line line = {.quantity_milli = receipt->lines[index].quantity_milli, .line_cents = receipt->lines[index].line_cents,
-                                 .line_status = 1, .line_flags = receipt->lines[index].flags};
+                                 .line_status = kit_line_status(receipt->lines[index].flags),
+                                 .line_flags = receipt->lines[index].flags & MIX_LINE_FLAGS_ALL};
         full_text(line.inventory, receipt->lines[index].inventory, sizeof line.inventory);
         memcpy(kit_payload + sizeof head + index * sizeof line, &line, sizeof line);
     }

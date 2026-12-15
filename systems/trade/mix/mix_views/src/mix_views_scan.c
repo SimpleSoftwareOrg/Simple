@@ -2,6 +2,8 @@
 
 #include "systems/trade/mix/mix_views/src/mix_views_part.h"
 
+enum { PERCENT = 100 };
+
 bool mix_views_counted(const mix_sales_row *row, int32_t first, int32_t last) {
     if (row->receipt == 0u || row->night < first || row->night > last) return false;
     return (row->flags & MIX_ROW_LINES) != 0u && row->status == MIX_STATUS_NORMAL;
@@ -24,11 +26,11 @@ static bool unknown_item(const mix_sales_book *book, uint32_t item) {
 static void take_line(const mix_views_run *run, const mix_sales_row *row, const mix_sales_line *line) {
     mix_views_totals *totals = &run->scratch->totals;
     uint32_t group = group_of(line);
+    if (!mix_sales_line_counts(line)) return;
     if ((line->flags & MIX_LINE_TIP) != 0u) {
         totals->tips_cents += line->line_cents;
         return;
     }
-    if (row->reg == MIX_REG_BAR) totals->bar_lines_cents += line->line_cents;
     if (run->query.category != 0u && group + 1u != run->query.category) return;
     if (line->item <= MIX_SALES_ITEMS) add(&totals->items[line->item], line);
     add(&totals->groups[group], line);
@@ -37,26 +39,53 @@ static void take_line(const mix_views_run *run, const mix_sales_row *row, const 
     if (row->reg == MIX_REG_DOOR && line->line_cents == 0) add(&totals->comps, line);
 }
 
-static void take_pair(mix_views_totals *totals, const mix_sales_row *row, int64_t lines_cents) {
+static void take_pair(mix_views_totals *totals, const mix_sales_row *row, int64_t total_cents) {
     if (row->reg != MIX_REG_BAR || (row->flags & MIX_ROW_MONEY) == 0u) return;
-    totals->paired_lines_cents += lines_cents;
+    totals->paired_total_cents += total_cents;
     totals->paired_money_cents += (int64_t)row->cash_cents + row->card_cents + row->other_cents;
+}
+
+static int64_t size_of(int64_t cents) {
+    return cents < 0 ? -cents : cents;
+}
+
+static uint32_t rate_of(const mix_sales_amounts *amounts) {
+    int64_t whole = size_of(amounts->lines_cents - amounts->tip_cents);
+    int64_t off = size_of(amounts->discount_cents) * PERCENT;
+    uint32_t rate = 0;
+    while (rate < MIX_VIEWS_RATES - 1u && (off - whole * rate) * 2 >= whole) rate++;
+    return rate;
+}
+
+static void take_discount(mix_views_totals *totals, const mix_sales_row *row, const mix_sales_amounts *amounts) {
+    if (amounts->discount_cents == 0) return;
+    totals->discount_cents += amounts->discount_cents;
+    totals->discounts++;
+    totals->discount_tills[row->reg < MIX_VIEWS_TILLS ? row->reg : 0u]++;
+    totals->discount_rates[rate_of(amounts)]++;
+}
+
+static void take_amounts(mix_views_totals *totals, const mix_sales_row *row, const mix_sales_amounts *amounts) {
+    int64_t income = amounts->total_cents - amounts->tip_cents;
+    totals->income_cents += income;
+    if (row->reg == MIX_REG_BAR) totals->bar_cents += income;
+    take_discount(totals, row, amounts);
+    totals->above_cents += amounts->above_cents;
+    take_pair(totals, row, amounts->total_cents);
 }
 
 static void take_row(const mix_views_run *run, const mix_sales_row *row) {
     mix_views_totals *totals = &run->scratch->totals;
-    int64_t lines_cents = 0;
+    mix_sales_amounts amounts;
     totals->receipts++;
-    for (uint32_t index = 0; index < row->line_count; index++) {
-        const mix_sales_line *line = mix_sales_line_at(run->book, row->line_first + index);
-        if (line == NULL) {
-            totals->lines_gone++;
-            return;
-        }
-        lines_cents += line->line_cents;
-        take_line(run, row, line);
+    if (!mix_sales_amounts_of(run->book, row, &amounts)) {
+        totals->lines_gone++;
+        return;
     }
-    take_pair(totals, row, lines_cents);
+    take_amounts(totals, row, &amounts);
+    for (uint32_t index = 0; index < row->line_count; index++) {
+        take_line(run, row, mix_sales_line_at(run->book, row->line_first + index));
+    }
 }
 
 static bool sells_more(const mix_views_totals *totals, uint32_t first, uint32_t second) {

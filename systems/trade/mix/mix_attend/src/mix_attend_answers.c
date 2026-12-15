@@ -53,6 +53,7 @@ void mix_attend_fill_night(rows *builder, const void *subject) {
     rows_begin(builder, MIX_ATTEND_SHAPE_LINE);
     rows_literal(builder, "Sales: ");
     mix_attend_put_sums(builder, &totals->all, true);
+    mix_attend_put_discount(builder, totals->all.discount_cents);
     mix_attend_put_gone(builder, totals->all.lines_gone);
 }
 
@@ -102,6 +103,7 @@ void mix_attend_fill_range(rows *builder, const void *subject) {
         return;
     }
     put_line(builder, "Total", 0, all);
+    mix_attend_put_discount(builder, all->discount_cents);
     mix_attend_put_gone(builder, all->lines_gone);
 }
 

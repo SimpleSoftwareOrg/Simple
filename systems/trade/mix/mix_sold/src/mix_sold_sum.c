@@ -13,7 +13,7 @@ static int32_t saturated(int32_t sum, int32_t add) {
 }
 
 static void add_line(mix_sold_sum *sums, const mix_sales_line *line) {
-    if (line == NULL || (line->flags & MIX_LINE_TIP) != 0) return;
+    if (!mix_sales_line_counts(line) || (line->flags & MIX_LINE_TIP) != 0) return;
     if (line->item == 0 || line->item > MIX_SALES_ITEMS) return;
     sums[line->item].cents += line->line_cents;
     sums[line->item].quantity_milli = saturated(sums[line->item].quantity_milli, line->quantity_milli);

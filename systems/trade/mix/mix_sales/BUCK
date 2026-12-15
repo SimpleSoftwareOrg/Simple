@@ -27,6 +27,12 @@ c_library(
 )
 
 c_test(
+    name = "mix_sales_amounts_test",
+    srcs = ["tests/mix_sales_amounts_test.c"],
+    deps = [":kit"],
+)
+
+c_test(
     name = "mix_sales_fold_test",
     srcs = ["tests/mix_sales_fold_test.c"],
     deps = [":kit"],

@@ -23,6 +23,7 @@ typedef struct mix_kit_receipt {
 
 mix_sales_book *kit_reset(void);
 void kit_fold(uint16_t kind, const void *payload, uint32_t bytes);
+uint8_t kit_line_status(uint8_t flags);
 void kit_lines(const mix_kit_receipt *receipt);
 void kit_lines_raw(const mix_put_receipt_lines *head, uint32_t bytes);
 void kit_money(uint32_t receipt, int32_t night, int32_t cash_cents, int32_t tip_cents);
