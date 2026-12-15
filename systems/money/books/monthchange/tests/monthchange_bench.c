@@ -10,7 +10,8 @@ enum {
     JOURNAL_BYTES = 33554432,
     MICROS = 1000000,
     BASE_CAP = 128,
-    CROSS_COUNT = 19
+    CROSS_COUNT = 19,
+    BASE_INPUTS = 5
 };
 
 static _Alignas(8) unsigned char area[AREA_BYTES];
@@ -126,14 +127,27 @@ static const ev_instance shared[] = {
 static const ev_subsystem subsystem = {.name = "books", .catalog = &books_catalog, .instances = instances,
                                        .instance_count = 6};
 
-static ev_kind_ref inputs[] = {
+static const ev_entry *const cross_entries[] = {
+    &calendar_event_set_entry,          &calendar_event_removed_entry,       &calendar_event_series_set_entry,
+    &staff_shifts_position_set_entry,   &staff_shifts_defaults_set_entry,    &staff_shifts_row_set_entry,
+    &staff_shifts_row_dropped_entry,    &staff_shifts_event_frozen_entry};
+
+static ev_kind_ref inputs[BASE_INPUTS + CROSS_COUNT] = {
     {BOOKS_CLOCK_TICK, &clock_tick_entry},
     {MONEY_FOREIGN_NOTIFY_OPENED, &notify_opened_entry},
     {MONEY_FOREIGN_NOTIFY_REJECTED, &notify_rejected_entry},
-    {MONEY_FOREIGN_CALENDAR_EVENT_REMOVED, &calendar_event_removed_entry},
     {BOOKS_ANSWERED_STATUS, &books_answered_status_entry},
-    {0, &money_sales_taken_up_to_entry},
+    {BOOKS_ANSWERED_BATCH, &books_answered_batch_entry},
 };
+
+static void cross_inputs(void) {
+    for (uint16_t bind = 0; bind < MONTHCHANGE_BIND_COUNT; bind++) {
+        inputs[BASE_INPUTS + bind] = (ev_kind_ref){cross_kinds[bind], bound_entries[bind]};
+    }
+    for (uint16_t index = MONTHCHANGE_BIND_COUNT; index < CROSS_COUNT; index++) {
+        inputs[BASE_INPUTS + index] = (ev_kind_ref){cross_kinds[index], cross_entries[index - MONTHCHANGE_BIND_COUNT]};
+    }
+}
 
 static bool foreign_open(void) {
     uint16_t count = money_foreign.entry_count;
@@ -148,11 +162,12 @@ static bool foreign_open(void) {
     first_bound += count;
     for (uint16_t bind = 0; bind < MONTHCHANGE_BIND_COUNT; bind++) cross_kinds[bind] = first_bound + bind;
     memcpy(cross_kinds + MONTHCHANGE_BIND_COUNT, foreign_cross, sizeof foreign_cross);
-    inputs[sizeof inputs / sizeof inputs[0] - 1].kind = monthchange_bench_bound_kind(MONTHCHANGE_BIND_TAKEN_UP_TO);
+    cross_inputs();
     return true;
 }
 
 _Static_assert(MONTHCHANGE_BIND_COUNT + sizeof foreign_cross / sizeof foreign_cross[0] == CROSS_COUNT, "the lifts");
+_Static_assert(sizeof cross_entries / sizeof cross_entries[0] == sizeof foreign_cross / sizeof foreign_cross[0], "one entry per lift");
 
 uint16_t monthchange_bench_bound_kind(uint16_t bind) {
     uint16_t kind = first_bound;
@@ -214,6 +229,12 @@ evtest_rc monthchange_bench_tick(int64_t now_s) {
 
 evtest_rc monthchange_bench_step(uint16_t kind, const void *payload, uint32_t length, int64_t time_us) {
     evtest_event event = {.kind = kind, .len = length, .payload = payload, .time_us = time_us, .stored = false};
+    step_time_us = event.time_us;
+    return evtest_kit_step(&kit, &event);
+}
+
+evtest_rc monthchange_bench_link(uint16_t kind, const void *payload, uint32_t length, int64_t time_us) {
+    evtest_event event = {.kind = kind, .len = length, .payload = payload, .time_us = time_us, .stored = true};
     step_time_us = event.time_us;
     return evtest_kit_step(&kit, &event);
 }
