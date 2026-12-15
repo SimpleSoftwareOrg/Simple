@@ -1,4 +1,4 @@
-load("@gate//rules:c.bzl", "c_binary", "c_fuzz", "c_library", "c_test")
+load("@gate//rules:c.bzl", "c_binary", "c_embed", "c_fuzz", "c_library", "c_test")
 
 c_library(
     name = "new",
@@ -113,11 +113,14 @@ c_test(
     name = "new_golden_test",
     srcs = ["tests/new_golden_test.c"],
     deps = _KIT + [
-        "//lib/fmt/jdom:jdom",
-        "//tools/parity/golden:initialize",
-        "//tools/parity/golden:tools_list",
+        ":golden_listed",
+        ":listed_case",
     ],
 )
+
+c_embed(name = "listed_case", src = "golden/listed.case", symbol = "parity_listed_case", max_bytes = 4096, nul = True)
+
+c_embed(name = "golden_listed", src = "golden/listed.txt", symbol = "parity_golden_listed", max_bytes = 1048576)
 
 c_test(name = "new_reads_test", srcs = ["tests/new_reads_test.c"], deps = _KIT)
 
