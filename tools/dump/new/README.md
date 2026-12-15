@@ -170,7 +170,7 @@ and `tests/dumpkit.c`, the test kit (places a recorded world on a simulated file
 `src/check_dump_new_main.c` is the program `check_dump_new <directory> <event file name> [<derived lines file>]`: the dump
 with the same families (Money through `dump_money_print`); a line with no old counterpart (a derived selector) goes to
 the optional file instead, the `initial` lines are counted on stderr (`initial lines N, of them initial=1 M`). It was
-`tools/convert/check`'s until 2026-12-15; `tools/dump/golden/full.sh` runs it.
+`tools/convert/check`'s until 2026-12-15.
 
 ## Venue's families (T617c)
 
