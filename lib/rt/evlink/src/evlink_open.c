@@ -84,9 +84,9 @@ static bool offset_fits(const evlink_pass *pass, uint64_t offset) {
     return offset >= evlink_floor(pass->links) && offset <= pass->record->group;
 }
 
-static bool fits_or_low(evlink_pass *pass, uint64_t offset, uint16_t target) {
+static bool fits_or_low(const evlink_pass *pass, uint64_t offset, uint16_t target, uint32_t *low) {
     if (offset >= evlink_floor(pass->links) || target >= EV_MAX_SYSTEMS) return offset_fits(pass, offset);
-    pass->low |= 1u << target;
+    *low |= 1u << target;
     return offset >= EVLINK_FIRST_RECORD && offset % EVLINK_ALIGN == 0;
 }
 
@@ -116,20 +116,22 @@ static evlink_rc check_identity(const evlink_pass *pass, const evlink_listed *li
 static evlink_rc check_system(evlink_pass *pass, const evlink_listed *listed) {
     const ev_system *system = evlink_system_decl(pass->links, listed->index);
     evlink_rc result = check_identity(pass, listed, system);
-    if (result == EVLINK_OK && !fits_or_low(pass, listed->position, listed->index)) result = EVLINK_CORRUPT;
+    if (result == EVLINK_OK && !fits_or_low(pass, listed->position, listed->index, &pass->low)) result = EVLINK_CORRUPT;
     if (result == EVLINK_OK) result = evlink_check_catalogs(pass, system, listed);
     return result;
 }
 
 static evlink_rc check_route(evlink_pass *pass, const evlink_route *route) {
-    if (evlink_is_marker(route) && route->into < EV_MAX_SYSTEMS) pass->marked |= 1u << route->into;
-    return fits_or_low(pass, route->since, route->into) ? EVLINK_OK : EVLINK_CORRUPT;
+    bool marker = evlink_is_marker(route) && route->into < EV_MAX_SYSTEMS;
+    if (marker) pass->marked |= 1u << route->into;
+    if (marker && route->since > EVLINK_FIRST_RECORD) pass->open |= 1u << route->into;
+    return fits_or_low(pass, route->since, route->into, &pass->low_since) ? EVLINK_OK : EVLINK_CORRUPT;
 }
 
 evlink_rc evlink_open_check(evlink *links, const rawfile_record *record) {
-    evlink_pass pass = {links, record, check_head, check_system, check_route, {0, 0, 0}, listed_before(links), 0, 0, 0, 0};
+    evlink_pass pass = {links, record, check_head, check_system, check_route, {0, 0, 0}, listed_before(links), 0, 0, 0, 0, 0, 0};
     evlink_rc result = evlink_open_walk(&pass);
-    if (result == EVLINK_OK && (pass.low & ~pass.marked) != 0) return EVLINK_CORRUPT;
+    if (result == EVLINK_OK && ((pass.low & ~pass.open) | (pass.low_since & ~pass.marked)) != 0) return EVLINK_CORRUPT;
     return result;
 }
 
@@ -140,6 +142,6 @@ static evlink_rc skip_system(evlink_pass *pass, const evlink_listed *listed) {
 }
 
 evlink_rc evlink_open_skips(evlink *links, const rawfile_record *record) {
-    evlink_pass pass = {links, record, NULL, skip_system, NULL, {0, 0, 0}, 0, 0, 0, 0, 0};
+    evlink_pass pass = {links, record, NULL, skip_system, NULL, {0, 0, 0}, 0, 0, 0, 0, 0, 0, 0};
     return evlink_open_walk(&pass);
 }

@@ -83,8 +83,9 @@ In order; nothing changes unless every check passes.
    (`CATALOG`); a listed catalog the build lacks, or one longer than the build's, is ahead (below; replay: `CATALOG`);
    the position is 8-aligned and in `[max(64, import_end), record group]` (`CORRUPT`). Each system past the build's
    count (recovery only, below): framing only.
-4. Each route: `since` in the same bounds (`CORRUPT`). A position or `since` in `[64, import_end)` (route history,
-   below) is kept only for a target that has a marker row in this OPEN, else `CORRUPT`.
+4. Each route: `since` in the same bounds (`CORRUPT`). In `[64, import_end)` (route history, below) a position is kept
+   only for a target with an open marker in this OPEN, a `since` only for a target with any marker row (a closed
+   history leaves its route and marker at 64), else `CORRUPT`.
 5. Replay only: for every target the model knows, no routed record lies between its model position and the stored
    position (`SKIPPED`).
 6. Adopt: start number, positions (recovery: the stored one; replay: the model's own, moved back only to the stored
@@ -132,14 +133,14 @@ The history marker. `evlink_begin`, for each listed target B with no open marker
 build into B whose `since` `S0` is above the floor `max(64, import_end)` (a new route is placed at `E` first). With `P`
 B's position after recovery, it adds a marker row per such route and moves B's position to 64, the first record: the
 history includes the imported range. The marker row is `from` = R's `from`, `from_kind` = R's `from_kind`, `into` = B,
-`into_kind` = `0xFFFF` (no kind), `since` = `P`, the gate. No other `since` changes. A marker is open while its
-route's `since` is above 64.
+`into_kind` = `0xFFFF` (no kind), `since` = `P`, the gate. No other `since` changes. A marker is open while its own
+`since` is above 64.
 
 The imported range. Ordinary links never start below `import_end`: the import carried its own deliveries. A route
 listed after the import (`S0` above the floor) had nothing delivered from the range, so its history takes the range's
 records too; a route already listed at the import end (`S0` at the floor) starts no history, so the import's own
-deliveries are never repeated. A target with a marker row may hold a position, and its RECEIVED records origins, in
-`[64, import_end)`; any other target may not (`CORRUPT`).
+deliveries are never repeated. A target with an open marker may hold a position in `[64, import_end)`, and a target
+with any marker row RECEIVED records with origins there; any other target may not (`CORRUPT`).
 
 Routing while B has an open marker (gate `P`): a record at `p` goes to B through route Q when `since(Q) <= p` and
 `p >= P`, or when Q has an open marker and `64 <= p < since(Q)` (the history). `rt.step_refused` goes to B only at
@@ -148,10 +149,12 @@ other route's records and refusals before `P`, which B had taken already, are no
 (`P < S0`) R's records in `[P, S0)` are history too, so none is lost.
 
 Done mark. At a later `evlink_begin`, when B has no routed record left before the gate, each open marker into B is
-closed: its route's `since` becomes 64. Recovery leaves the position at the end of the last delivered history
+closed: its own `since` and its route's `since` become 64. Recovery leaves the position at the end of the last delivered history
 record, so the check reads on from there to the next routed record (one read up to the gate, once) and moves the
-position to it. The marker row stays in every later OPEN: a closed marker routes nothing, and a flagged route at
-64 starts nothing, so history never runs twice. A crash in the catch-up starts again from the recovered position.
+position to it. The marker row stays in every later OPEN: a closed marker routes nothing and never opens again, and
+a flagged route with a marker row, open or closed, starts no history, so history never runs twice. A route retired
+and listed again later is placed at `E` like any new route: its old closed marker stays shut, it gets no second
+history (that would repeat what it delivered before), and its records from while it was retired are not delivered. A crash in the catch-up starts again from the recovered position.
 A build without the flag but with route history goes on with the catch-up the marker describes.
 
 Older builds. To a build without route history a marker is a route between a known kind and a known system that the
@@ -178,7 +181,9 @@ build's `retired` list has that tuple) would, once the build drops it, leave the
 unrouted: the target's position passes over them and nothing reports it. `evlink_begin` in live mode therefore
 looks first, before it places any route or target. For each such route, in the order the last OPEN lists them, it
 reads the file from the larger of the route's `since` and its target's position (the position already moved past the
-origin of every later RECEIVED) up to the synced end, and looks for an EVENT of the route's `from_kind` in the
+origin of every later RECEIVED) up to the synced end (while the target has an open history marker: from the gate on
+for any other route, whose records below the gate the target took before the rewind; for the route of that marker,
+from the position, skipping its records in `[since, gate)`), and looks for an EVENT of the route's `from_kind` in the
 route's source system. If there is one, `evlink_begin` returns `EVLINK_DROPPED` and changes nothing else: `starts`,
 routes and targets stay as recovery left them, so a second call answers the same. `evlink_dropped_at(links, &route,
 &offset)` then gives the route's index in the last OPEN (0-based, in the order of the stored table) and the offset of
@@ -299,7 +304,7 @@ exactly one RECEIVED, and that replay is clean with nothing pending.
   computes every time. The table is the caller's and outlives the `evlink` value, so a process hashes each catalog
   once (`evlink_heads_test`, `a_head_table_keeps_the_body_and_fills_one_row_a_catalog`).
 - A stored position or `since` must be 8-aligned and in `[max(64, import_end), OPEN group]`, or in `[64, import_end)`
-  for a target with a marker row in the same OPEN; outside is `CORRUPT`.
+  for a target with a marker row in the same OPEN (a position: an open marker); outside is `CORRUPT`.
 - An OPEN listing fewer systems than an earlier OPEN is `SYSTEMS` (systems only grow).
 - A record body cannot both list a system this build has under another name and be newer: the name check runs first.
 - The start number must be exactly the previous one plus 1 (`CORRUPT`).
@@ -317,7 +322,9 @@ every OPEN refusal), `evlink_begin_test` (route and target placement, backfill, 
 (route history: every record once after the route delivered live records, refusals not taken twice, a crash in the
 catch-up, a build without the flag, the done mark, a later flag, a second history beside a closed one, a fold by
 newest origin time ending in the latest state; the imported range once through a crash, a rollback and a roll
-forward, a plain route never below the import end, an imported time-0 fact losing to a later live one),
+forward, a plain route never below the import end, an imported time-0 fact losing to a later live one, a done mark
+over plain records then replay, a plain route retired in the catch-up dropping nothing, the history route retired in
+the catch-up being dropped, a route listed again leaving its closed marker shut),
 `evlink_import_test`
 (marks, order, `import_end`), `evlink_outlets_test` (prior outlets, last step group), `evlink_cursor_test` (peek,
 take, many-to-one, two routes out, refusals routed back, pending), `evlink_model_test` (duplicate, skip, changed

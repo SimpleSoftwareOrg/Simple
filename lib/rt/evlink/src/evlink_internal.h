@@ -79,7 +79,9 @@ struct evlink_pass {
     uint16_t route_index;
     uint16_t ahead;
     uint32_t low;
+    uint32_t low_since;
     uint32_t marked;
+    uint32_t open;
 };
 
 uint16_t evlink_load16(const unsigned char *bytes);
@@ -140,6 +142,7 @@ void evlink_routes_place(evlink *links, uint64_t end);
 bool evlink_is_marker(const evlink_route *route);
 bool evlink_in_history(const evlink *links, const evlink_route *route, uint64_t offset);
 bool evlink_history_target(const evlink *links, uint16_t target);
+bool evlink_history_open(const evlink *links, const evlink_route *route);
 uint64_t evlink_history_gate(const evlink *links, uint16_t target);
 void evlink_history_done(evlink *links);
 evlink_rc evlink_history_start(evlink *links);
