@@ -4,6 +4,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
+#include "lib/base/core/buf.h"
 #include "lib/rt/evdecl/evdecl.h"
 
 enum { CLUB_SHAPE_BYTES = 65536, CLUB_SHAPE_LINES = 1024 };
@@ -29,6 +30,9 @@ typedef struct club_shape_report {
 size_t club_shape_write(const ev_application *application, char *out, size_t cap);
 club_shape_finding club_shape_judge(const ev_application *application, const char *lock, size_t bytes,
                                     club_shape_report *report);
+void club_shape_put_word(core_buf_t *out, const char *word);
+void club_shape_put_number(core_buf_t *out, uint64_t number);
+void club_shape_put_rows(core_buf_t *out, const ev_application *application);
 size_t club_shape_say(const club_shape_report *report, char *out, size_t cap);
 
 #endif
