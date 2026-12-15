@@ -5,19 +5,23 @@
 
 #include "apps/club/app/tests/club_sim.h"
 
-enum { STATES = 512, SELECTORS = 128 };
+enum { STATES = 512, SELECTORS = 128, SNAPSHOT_BYTES = 33554432, FLIP = 1 };
 
 typedef struct sim_states {
-    uint32_t digests[STATES];
+    uint32_t sizes[STATES];
     uint32_t count;
-    bool overflow;
+    uint64_t used;
+    bool broken;
 } sim_states;
+
+typedef void (*sim_state_fn)(sim_states *states, const unsigned char *bytes, uint32_t size);
 
 static const char FILE_NAME[] = "events.raw";
 
 hostsim club_sim_host;
 walk_kit_file club_sim_clean;
 walk_kit_file club_sim_walked;
+static unsigned char snapshot[SNAPSHOT_BYTES];
 static sim_states live_states;
 static sim_states replay_states;
 
@@ -62,17 +66,32 @@ uint64_t club_sim_syncs(void) {
     return club_disk_fsyncs();
 }
 
-static void keep_digest(sim_states *states, const void *bytes, uint32_t size) {
-    if (states->count >= STATES) {
-        states->overflow = true;
+static void keep_state(sim_states *states, const unsigned char *bytes, uint32_t size) {
+    if (states->count >= STATES || size > SNAPSHOT_BYTES - states->used) {
+        states->broken = true;
         return;
     }
-    states->digests[states->count] = rawfile_crc32c(bytes, size);
+    memcpy(snapshot + states->used, bytes, size);
+    states->sizes[states->count] = size;
+    states->used += size;
     states->count++;
 }
 
-static void digest_states(sim_states *states, bool replayed) {
+static void match_state(sim_states *states, const unsigned char *bytes, uint32_t size) {
+    uint32_t index = states->count;
+    if (index >= live_states.count || live_states.sizes[index] != size) {
+        states->broken = true;
+        return;
+    }
+    if (memcmp(snapshot + states->used, bytes, size) != 0) states->broken = true;
+    states->sizes[index] = size;
+    states->used += size;
+    states->count++;
+}
+
+static void visit_states(sim_states *states, bool replayed) {
     uint16_t systems = club_sim_host.config.root->host->application->system_count;
+    sim_state_fn visit = replayed ? match_state : keep_state;
     memset(states, 0, sizeof *states);
     for (uint16_t system = 0; system < systems; system++) {
         for (uint16_t selector = 0; selector < SELECTORS; selector++) {
@@ -80,15 +99,14 @@ static void digest_states(sim_states *states, bool replayed) {
             const void *bytes = replayed ? evreplay_state(&club_sim_host.replay, system, selector, &size)
                                          : evhost_state(&club_sim_host.memory.host, system, selector, &size);
             if (bytes == NULL) break;
-            keep_digest(states, bytes, size);
+            visit(states, bytes, size);
         }
     }
 }
 
 static bool states_equal(void) {
-    if (live_states.overflow || replay_states.overflow || live_states.count != replay_states.count) return false;
-    if (live_states.count == 0) return false;
-    return memcmp(live_states.digests, replay_states.digests, live_states.count * sizeof live_states.digests[0]) == 0;
+    if (live_states.broken || replay_states.broken || live_states.count == 0) return false;
+    return replay_states.count == live_states.count;
 }
 
 static evreplay_rc fold(evreplay_report *report) {
@@ -113,10 +131,25 @@ bool club_sim_recovered(void) {
     evreplay_report report;
     memset(&report, 0, sizeof report);
     if (!club_sim_again()) return false;
-    digest_states(&live_states, false);
+    visit_states(&live_states, false);
     if (!club_sim_stopped() || fold(&report) != EVREPLAY_SAME) return false;
-    digest_states(&replay_states, true);
+    visit_states(&replay_states, true);
     return states_equal();
+}
+
+uint64_t club_sim_state_bytes(void) {
+    return live_states.broken ? 0 : live_states.used;
+}
+
+bool club_sim_flip_caught(uint64_t place) {
+    bool caught;
+    if (place >= club_sim_state_bytes()) return false;
+    snapshot[place] ^= FLIP;
+    visit_states(&replay_states, true);
+    caught = !states_equal();
+    snapshot[place] ^= FLIP;
+    visit_states(&replay_states, true);
+    return caught && states_equal();
 }
 
 bool club_sim_replays_same(void) {
