@@ -120,7 +120,7 @@ void icash_seen_rows_on_pull_again(icash_seen_rows *seen, const ev_head *head,
 }
 
 void icash_seen_rows_on_rt_started(icash_seen_rows *seen, const ev_head *head, const ev_started *event) {
+    (void)seen;
     (void)head;
     (void)event;
-    forget_all(seen);
 }

@@ -267,7 +267,7 @@ static void t_each_listing_is_full_first_and_again_an_hour_later(ctest_t *test) 
     CHECK_EQ_U64(test, loose.full[D1_SEEN_EVENT], 1);
 }
 
-static void t_a_full_table_overflows_and_a_start_or_pull_again_forgets_it(ctest_t *test) {
+static void t_a_full_table_overflows_and_a_pull_again_forgets_it(ctest_t *test) {
     ev_head head = {.time_us = 1};
     ev_started started = {.starts = 2};
     d1_pull_again again;
@@ -278,11 +278,11 @@ static void t_a_full_table_overflows_and_a_start_or_pull_again_forgets_it(ctest_
     CHECK_EQ_U64(test, loose.overflow, 1);
     CHECK(test, !holds(D1_SEEN_EVENT, D1_SEEN_CAP + 1u));
     d1_seen_rows_on_rt_started(&loose, &head, &started);
-    CHECK_EQ_U64(test, loose.count, 0);
-    CHECK_EQ_U64(test, loose.overflow, 0);
-    events(1, 3);
+    CHECK_EQ_U64(test, loose.count, D1_SEEN_CAP);
+    CHECK_EQ_U64(test, loose.overflow, 1);
     d1_seen_rows_on_pull_again(&loose, &head, &again);
     CHECK_EQ_U64(test, loose.count, 0);
+    CHECK_EQ_U64(test, loose.overflow, 0);
 }
 
 static void t_a_full_listing_clears_an_overflow(ctest_t *test) {
@@ -329,7 +329,7 @@ CTEST_SUITE("d1_seen",
             {"a_clock_that_went_back_or_is_unknown_makes_listings_full",
              t_a_clock_that_went_back_or_is_unknown_makes_listings_full},
             {"each_listing_is_full_first_and_again_an_hour_later", t_each_listing_is_full_first_and_again_an_hour_later},
-            {"a_full_table_overflows_and_a_start_or_pull_again_forgets_it",
-             t_a_full_table_overflows_and_a_start_or_pull_again_forgets_it},
+            {"a_full_table_overflows_and_a_pull_again_forgets_it",
+             t_a_full_table_overflows_and_a_pull_again_forgets_it},
             {"a_full_listing_clears_an_overflow", t_a_full_listing_clears_an_overflow},
             {"any_change_to_one_byte_of_a_put_changes_its_digest", t_any_change_to_one_byte_of_a_put_changes_its_digest})
