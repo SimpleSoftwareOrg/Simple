@@ -170,7 +170,8 @@ configured) and the work, at least 1; none without work. The work is 0 while a l
 the end of the detail window, a data time, once the budget of 900 is spent), the pull, the receipts pass and the
 deleted and open passes (each 0 when wanted, else its count). The pass waits `left_s[PASS_RUNNING]` while the venue
 runs, else the lesser of `left_s[PASS_IDLE]` and the larger of `left_s[PASS_RUNNING]` and the time until the next
-published event of the next hour comes within `ICASH_SYNC_EVENT_LEAD_S` (a data time). The probe is
+published event of the next hour comes within `ICASH_RUNNING_LEAD_S` (a data time). The calendar rules are the helper
+`icash_running` and the wait arithmetic (and the back-off doubling) the helper `icash_wait`. The probe is
 `icash_sync_clock_probe` on `icash.sync`, `wake_s`.
 
 - A tick posts the need of the state after its own fold, its `icash.started` or its give-up `icash.ended`.

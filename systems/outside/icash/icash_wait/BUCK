@@ -1,0 +1,15 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "icash_wait",
+    srcs = glob(["src/*.c"]),
+    headers = ["icash_wait.h"],
+    deps = ["//lib/mod/clock/catalog:wake"],
+    visibility = ["//systems/outside/icash/..."],
+)
+
+c_test(
+    name = "icash_wait_test",
+    srcs = ["tests/icash_wait_test.c"],
+    deps = [":icash_wait", "//lib/mod/clock/catalog:wake"],
+)

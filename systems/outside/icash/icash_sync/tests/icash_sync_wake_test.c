@@ -80,9 +80,9 @@ static void t_a_waiting_change_posts_1(ctest_t *test) {
 }
 
 static void t_an_event_ahead_shortens_the_idle_wait(ctest_t *test) {
-    int64_t opens = icash_sync_bench_now() + ICASH_SYNC_EVENT_LEAD_S + OPENS_IN;
+    int64_t opens = icash_sync_bench_now() + ICASH_RUNNING_LEAD_S + OPENS_IN;
     CHECK(test, bench_reset() && bench_quiet());
-    CHECK(test, icash_sync_bench_cal_event(EVENT_TAG, opens, opens + ICASH_SYNC_EVENT_TAIL_S, 1));
+    CHECK(test, icash_sync_bench_cal_event(EVENT_TAG, opens, opens + ICASH_RUNNING_TAIL_S, 1));
     image = *bench_sync();
     image.left_s[ICASH_SYNC_COUNT_PASS_RUNNING] = 0;
     image.left_s[ICASH_SYNC_COUNT_PASS_IDLE] = IDLE_LEFT;

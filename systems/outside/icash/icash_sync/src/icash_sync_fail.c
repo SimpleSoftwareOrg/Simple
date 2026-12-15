@@ -1,16 +1,5 @@
 #include "systems/outside/icash/icash_sync/src/icash_sync_part.h"
 
-static uint32_t doubling_delay(uint32_t base, uint8_t streak, uint32_t cap) {
-    uint8_t shift = streak > ICASH_SYNC_STREAK_MAX ? (uint8_t)(ICASH_SYNC_STREAK_MAX - 1u)
-                                                  : (uint8_t)(streak > 0 ? streak - 1u : 0u);
-    uint32_t delay = base << shift;
-    return delay < cap ? delay : cap;
-}
-
-static uint8_t next_streak(uint8_t streak) {
-    return streak < ICASH_SYNC_STREAK_MAX ? (uint8_t)(streak + 1u) : (uint8_t)ICASH_SYNC_STREAK_MAX;
-}
-
 static uint32_t window_left(const icash_sync_sync *sync, int64_t seconds) {
     int64_t left;
     if (seconds <= 0 || sync->detail_window_utc < seconds - ICASH_SYNC_DETAIL_WINDOW_S) return 0;
@@ -29,8 +18,8 @@ static void back_off_limited(icash_sync_sync *sync, uint16_t operation, uint32_t
         icash_sync_set_count(sync, ICASH_SYNC_COUNT_RETRY, ICASH_SYNC_LIMITED_BASE_S);
         return;
     }
-    sync->limited_streak = next_streak(sync->limited_streak);
-    if (wait == 0) wait = doubling_delay(ICASH_SYNC_LIMITED_BASE_S, sync->limited_streak, ICASH_SYNC_RETRY_CAP_S);
+    sync->limited_streak = icash_wait_streak(sync->limited_streak);
+    if (wait == 0) wait = icash_wait_doubled(ICASH_SYNC_LIMITED_BASE_S, sync->limited_streak, ICASH_SYNC_RETRY_CAP_S);
     icash_sync_set_count(sync, ICASH_SYNC_COUNT_RETRY, wait);
 }
 
@@ -83,9 +72,9 @@ void icash_sync_fail(icash_sync_sync *sync, const icash_ended *ended, uint8_t ou
         back_off_limited(sync, ended->operation, ended->retry_after_s, seconds);
         return;
     }
-    sync->fail_streak = next_streak(sync->fail_streak);
+    sync->fail_streak = icash_wait_streak(sync->fail_streak);
     sync->retry_set = 1;
     icash_sync_set_count(sync, ICASH_SYNC_COUNT_RETRY,
-                         doubling_delay(ICASH_SYNC_RETRY_BASE_S, sync->fail_streak, ICASH_SYNC_RETRY_CAP_S));
+                         icash_wait_doubled(ICASH_SYNC_RETRY_BASE_S, sync->fail_streak, ICASH_SYNC_RETRY_CAP_S));
     after_failure(sync, ended->operation, outcome, ended->note);
 }
