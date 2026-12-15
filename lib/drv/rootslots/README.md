@@ -24,9 +24,9 @@ one binding at a time as a `root_wish {system, kind, reply}` and prints every fi
   `root_clock_misfit` names the first row with a wake and no tick, then the first kind-0 clock binding of a system
   with no tick.
 - `root_wire_media` takes the `upload.*` entries and kind 0 of one system. It finds the handler's kinds by their entries:
-  `upload.asked` and `upload.sent` must be inputs and outlets of the system (the handler frees its place in the inbox when
-  it sees its own event come back), `upload.answer`, `upload.serve` and `upload.revoked` outlets. Otherwise the binding does
-  not fit. `upload.sweep` and `upload.finished` can be bound, the handler does nothing with them yet.
+  `upload.asked`, `upload.sent` and `upload.finished` must be inputs and outlets of the system (the handler frees its place
+  in the inbox when it sees its own event come back), `upload.answer`, `upload.serve`, `upload.revoked` and `upload.sweep`
+  outlets. Otherwise the binding does not fit.
 - `root_wire_exports` takes `export.write` and `export.drop` of one system that has both as outlets and `export.written`
   as an input.
 - `root_wire_drop` refuses the entries another driver takes (`outcall.request`, `io.blob_part`, `io.blob_close`,

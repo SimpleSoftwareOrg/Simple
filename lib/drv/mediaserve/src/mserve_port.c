@@ -7,7 +7,8 @@
 enum { DISCARDS = 16 };
 
 static bool kinds_sound(const mserve_kinds *kinds) {
-    const uint16_t all[] = {kinds->asked_kind, kinds->sent_kind, kinds->answer_kind, kinds->serve_kind, kinds->revoked_kind};
+    const uint16_t all[] = {kinds->asked_kind,   kinds->sent_kind,     kinds->answer_kind, kinds->serve_kind,
+                            kinds->revoked_kind, kinds->finished_kind, kinds->sweep_kind};
     const uint32_t count = sizeof all / sizeof all[0];
     if (kinds->system >= EV_MAX_SYSTEMS) return false;
     for (uint32_t index = 0; index < count; index++) {
@@ -29,11 +30,15 @@ static bool texts_sound(const mserve_config *config) {
     return config->script.bytes != NULL && config->script.len > 0;
 }
 
+static bool stores_sound(const mserve_config *config) {
+    if (config->media == NULL || config->exports == NULL) return false;
+    return !config->uploads || config->fate.look != NULL;
+}
+
 static bool config_sound(const mserve_config *config) {
     if (config->host == NULL || config->listener == NULL || config->keys == NULL) return false;
-    if (config->media == NULL || config->exports == NULL) return false;
     if (config->site.origin.ptr == NULL || config->site.origin.len == 0) return false;
-    return texts_sound(config) && ports_sound(config) && kinds_sound(&config->kinds);
+    return stores_sound(config) && texts_sound(config) && ports_sound(config) && kinds_sound(&config->kinds);
 }
 
 bool mserve_init(mserve *driver, const mserve_config *config) {
@@ -68,10 +73,22 @@ static bool late(const mserve *driver, uint32_t index) {
 }
 
 static void wait_for_answer(mserve *driver, uint32_t index) {
-    if (late(driver, index)) {
-        mserve_refuse(driver, index, MEDIA_STATUS_TRY_AGAIN);
-    } else if (discard(driver, index) == HEARD_END) {
+    const mserve_slot *slot = &driver->slots[index];
+    bool ended = !late(driver, index) && discard(driver, index) == HEARD_END;
+    if (!ended && !late(driver, index)) return;
+    if (!slot->pushed) mserve_upload_unasked(driver, slot->conn);
+    if (ended) {
         mserve_close(driver, index);
+    } else {
+        mserve_refuse(driver, index, MEDIA_STATUS_TRY_AGAIN);
+    }
+}
+
+static void receive(mserve *driver, uint32_t index) {
+    if (late(driver, index) || mserve_now(driver) >= driver->slots[index].until_ms) {
+        mserve_close(driver, index);
+    } else {
+        mserve_body_read(driver, index);
     }
 }
 
@@ -97,6 +114,7 @@ void mserve_service(mserve *driver, uint32_t index) {
             mserve_read(driver, index);
         }
     }
+    if (phase == MSERVE_RECEIVING) receive(driver, index);
     if (phase == MSERVE_ASKING) wait_for_answer(driver, index);
     if (phase == MSERVE_SENDING) send_on(driver, index);
     if (phase == MSERVE_DRAINING) drain(driver, index);
@@ -106,6 +124,8 @@ static uint32_t idle_for(const void *self) {
     const mserve *driver = self;
     bool active = false;
     if (driver == NULL || driver->config.host == NULL) return UINT32_MAX;
+    if (mserve_storing(driver)) return 0;
+    active = mbook_upload_at(&driver->uploads, MBOOK_STAGE_TELLING) != MBOOK_NONE;
     for (uint32_t index = 0; index < MSERVE_CONNECTIONS; index++) {
         const mserve_slot *slot = &driver->slots[index];
         if (slot->phase == MSERVE_SENDING && !slot->blocked) return 0;
@@ -135,6 +155,7 @@ static void turn_driver(void *self, const drv_turn *turn) {
     mbook_permits_age(&driver->permits, mserve_now(driver));
     for (uint32_t index = 0; index < MSERVE_CONNECTIONS; index++) mserve_service(driver, index);
     mserve_accept(driver);
+    mserve_store_turn(driver);
     if (turn->accept && !turn->low_space) mserve_push_waiting(driver);
 }
 

@@ -4,88 +4,131 @@
 #include <string.h>
 
 #include "lib/drv/media/src/media_internal.h"
+#include "mbedtls/sha256.h"
 
 enum { SHA256_NOT_224 = 0 };
 
-static bool size_fits(const media_finish *finish, uint32_t part, size_t size) {
-    size_t part_bytes = finish->store->config.part_bytes;
+_Static_assert(sizeof(mbedtls_sha256_context) <= MEDIA_HASH_STATE_BYTES, "a running hash fits media_finish");
+
+static bool size_fits(const media_store *store, const media_finish *finish, uint32_t part, size_t size) {
+    size_t part_bytes = store->config.part_bytes;
     if (part + 1u < finish->count) return size == part_bytes;
     return size >= 1u && size <= part_bytes;
 }
 
-static media_outcome part_present(media_finish *finish, uint32_t part) {
-    ports_kfs_t files = finish->store->config.files;
+static media_outcome part_present(const media_store *store, media_finish *finish, uint32_t part) {
+    ports_kfs_t files = store->config.files;
     media_name name;
     size_t size = 0;
     ports_kfs_err_t probe = files.ops->read_all(files.ctx, media_staging_name(&name, finish->upload, part), NULL, 0, &size);
     if (probe == PORTS_KFS_E_NOT_FOUND) return MEDIA_INCOMPLETE;
     if (probe != PORTS_KFS_OK && probe != PORTS_KFS_E_TOO_BIG) return MEDIA_DISK;
-    if (!size_fits(finish, part, size)) return MEDIA_INCOMPLETE;
+    if (!size_fits(store, finish, part, size)) return MEDIA_INCOMPLETE;
     finish->total += size;
     return MEDIA_OK;
 }
 
-static size_t size_of_part(const media_finish *finish, uint32_t part) {
-    size_t part_bytes = finish->store->config.part_bytes;
+static size_t size_of_part(const media_store *store, const media_finish *finish, uint32_t part) {
+    size_t part_bytes = store->config.part_bytes;
     if (part + 1u < finish->count) return part_bytes;
     return finish->total - (finish->count - 1u) * part_bytes;
 }
 
-static media_outcome part_kept(media_finish *finish, uint32_t part) {
-    media_store *store = finish->store;
-    ports_kfs_t files = store->config.files;
-    unsigned char *hash = finish->stored->parts[part];
-    media_name name;
-    size_t got = 0;
-    core_str_t staging = media_staging_name(&name, finish->upload, part);
-    ports_kfs_err_t read = files.ops->read_all(files.ctx, staging, store->work.bytes, store->config.part_bytes, &got);
-    if (read == PORTS_KFS_E_NOT_FOUND || read == PORTS_KFS_E_TOO_BIG) return MEDIA_INCOMPLETE;
-    if (read != PORTS_KFS_OK) return MEDIA_DISK;
-    if (got != size_of_part(finish, part)) return MEDIA_INCOMPLETE;
-    if (!media_hash(store->work.bytes, got, hash)) return MEDIA_DISK;
-    if (mbedtls_sha256_update(&finish->whole, store->work.bytes, got) != 0) return MEDIA_DISK;
-    if (part == 0) finish->stored->type = media_sniff(store->work.bytes, got);
-    return media_keep(store, store->work.bytes, got, hash);
+static bool hash_begin(media_finish *finish) {
+    mbedtls_sha256_context whole;
+    mbedtls_sha256_init(&whole);
+    if (mbedtls_sha256_starts(&whole, SHA256_NOT_224) != 0) return false;
+    memcpy(finish->hashing, &whole, sizeof whole);
+    return true;
 }
 
-static media_outcome parts_kept(media_finish *finish) {
-    media_outcome outcome = MEDIA_OK;
-    for (uint32_t part = 0; part < finish->count && outcome == MEDIA_OK; part++) outcome = part_present(finish, part);
-    if (outcome != MEDIA_OK) return outcome;
-    if (mbedtls_sha256_starts(&finish->whole, SHA256_NOT_224) != 0) return MEDIA_DISK;
-    for (uint32_t part = 0; part < finish->count && outcome == MEDIA_OK; part++) outcome = part_kept(finish, part);
-    if (outcome != MEDIA_OK) return outcome;
-    if (mbedtls_sha256_finish(&finish->whole, finish->stored->whole) != 0) return MEDIA_DISK;
+static bool hash_add(media_finish *finish, const unsigned char *bytes, size_t len) {
+    mbedtls_sha256_context whole;
+    memcpy(&whole, finish->hashing, sizeof whole);
+    if (mbedtls_sha256_update(&whole, bytes, len) != 0) return false;
+    memcpy(finish->hashing, &whole, sizeof whole);
+    return true;
+}
+
+static bool hash_end(const media_finish *finish, unsigned char *hash) {
+    mbedtls_sha256_context whole;
+    memcpy(&whole, finish->hashing, sizeof whole);
+    return mbedtls_sha256_finish(&whole, hash) == 0;
+}
+
+static media_outcome part_read(media_store *store, const media_finish *finish, uint32_t part, size_t *got) {
+    ports_kfs_t files = store->config.files;
+    media_name name;
+    core_str_t staging = media_staging_name(&name, finish->upload, part);
+    ports_kfs_err_t read = files.ops->read_all(files.ctx, staging, store->work.bytes, store->config.part_bytes, got);
+    if (read == PORTS_KFS_E_NOT_FOUND || read == PORTS_KFS_E_TOO_BIG) return MEDIA_INCOMPLETE;
+    if (read != PORTS_KFS_OK) return MEDIA_DISK;
+    return *got == size_of_part(store, finish, part) ? MEDIA_OK : MEDIA_INCOMPLETE;
+}
+
+static media_outcome parts_kept(media_store *store, const media_finish *finish, media_stored *stored) {
+    if (!hash_end(finish, stored->whole)) return MEDIA_DISK;
+    media_release(store, finish->upload);
+    stored->bytes = finish->total;
+    stored->part_count = finish->count;
     return MEDIA_OK;
 }
 
-static bool staging_removed(const media_finish *finish) {
-    ports_kfs_t files = finish->store->config.files;
-    bool removed = true;
-    for (uint32_t part = 0; part < finish->count; part++) {
-        media_name name;
-        ports_kfs_err_t gone = files.ops->remove(files.ctx, media_staging_name(&name, finish->upload, part));
-        if (gone != PORTS_KFS_OK && gone != PORTS_KFS_E_NOT_FOUND) removed = false;
+static media_outcome part_kept(media_store *store, media_finish *finish, media_stored *stored) {
+    uint32_t part = finish->stored;
+    uint64_t files = store->used.files;
+    size_t got = 0;
+    media_outcome outcome = part_read(store, finish, part, &got);
+    if (outcome != MEDIA_OK) return outcome;
+    if (!media_hash(store->work.bytes, got, stored->parts[part]) || !hash_add(finish, store->work.bytes, got)) return MEDIA_DISK;
+    if (part == 0) stored->type = media_sniff(store->work.bytes, got);
+    outcome = media_keep(store, store->work.bytes, got, stored->parts[part]);
+    if (outcome != MEDIA_OK) return outcome;
+    if (store->used.files > files) stored->added |= UINT64_C(1) << part;
+    finish->stored++;
+    return finish->stored < finish->count ? MEDIA_OK : parts_kept(store, finish, stored);
+}
+
+static void staging_removed(const media_store *store, media_finish *finish, media_stored *stored) {
+    ports_kfs_t files = store->config.files;
+    media_name name;
+    ports_kfs_err_t gone = files.ops->remove(files.ctx, media_staging_name(&name, finish->upload, finish->removed));
+    if (gone != PORTS_KFS_OK && gone != PORTS_KFS_E_NOT_FOUND) stored->staging_left = true;
+    finish->removed++;
+}
+
+media_outcome media_finish_begin(media_store *store, media_finish *finish, media_stored *stored) {
+    media_outcome outcome = MEDIA_OK;
+    memset(stored, 0, sizeof *stored);
+    if (store == NULL || !store->ready || finish->upload == 0) return MEDIA_REFUSED;
+    if (finish->count == 0 || finish->count > MEDIA_PARTS_MAX) return MEDIA_REFUSED;
+    finish->total = 0;
+    finish->stored = 0;
+    finish->removed = 0;
+    for (uint32_t part = 0; part < finish->count && outcome == MEDIA_OK; part++) outcome = part_present(store, finish, part);
+    if (outcome != MEDIA_OK) return outcome;
+    return hash_begin(finish) ? MEDIA_OK : MEDIA_DISK;
+}
+
+bool media_finish_ended(const media_finish *finish) {
+    return finish->stored == finish->count && finish->removed == finish->count;
+}
+
+media_outcome media_finish_step(media_store *store, media_finish *finish, media_stored *stored) {
+    if (media_finish_ended(finish)) return MEDIA_OK;
+    if (finish->stored == finish->count) {
+        staging_removed(store, finish, stored);
+        return MEDIA_OK;
     }
-    return removed;
+    return part_kept(store, finish, stored);
 }
 
 media_outcome media_done(media_store *store, uint32_t upload, uint32_t part_count, media_stored *stored) {
-    media_finish finish = {.store = store, .stored = stored, .upload = upload, .count = part_count, .total = 0};
+    media_finish finish = {.upload = upload, .count = part_count};
     media_outcome outcome;
-    if (stored != NULL) memset(stored, 0, sizeof *stored);
-    if (store == NULL || !store->ready || stored == NULL || upload == 0) return MEDIA_REFUSED;
-    if (part_count == 0 || part_count > MEDIA_PARTS_MAX) return MEDIA_REFUSED;
-    mbedtls_sha256_init(&finish.whole);
-    outcome = parts_kept(&finish);
-    mbedtls_sha256_free(&finish.whole);
-    if (outcome != MEDIA_OK) {
-        memset(stored, 0, sizeof *stored);
-        return outcome;
-    }
-    media_release(store, upload);
-    stored->bytes = finish.total;
-    stored->part_count = part_count;
-    stored->staging_left = !staging_removed(&finish);
-    return MEDIA_OK;
+    if (stored == NULL) return MEDIA_REFUSED;
+    outcome = media_finish_begin(store, &finish, stored);
+    while (outcome == MEDIA_OK && !media_finish_ended(&finish)) outcome = media_finish_step(store, &finish, stored);
+    if (outcome != MEDIA_OK) memset(stored, 0, sizeof *stored);
+    return outcome;
 }

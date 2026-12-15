@@ -8,7 +8,7 @@
 #include "lib/drv/mediaserve/tests/porter.h"
 #include "lib/drv/root/tests/fixture.h"
 
-enum { HOUSE = 1, ROWS = 6, ASK_AT_TURN = 2, TURNS = 40, WORDS = 12, CREDENTIALS_BYTES = 512 };
+enum { HOUSE = 1, ROWS = 8, ASK_AT_TURN = 2, TURNS = 40, WORDS = 12, CREDENTIALS_BYTES = 512 };
 
 static const ev_system *systems[2];
 static ev_application application;
@@ -17,11 +17,13 @@ static plis_t media_listener;
 static plis_sys_t shut_table;
 static porter_client *asked;
 static const char *target;
+static bool posts;
 
 static const char *const MEDIA_WORDS[WORDS] = {"demo", "serve", "--dir", "/srv/demo", "--port", "8080", "--credentials",
                                                "/etc/demo/credentials", "--media-port", "18090", "--media-origin",
                                                "https://media.example.com"};
-static const uint16_t MEDIA_KINDS[ROWS] = {KIND_ASKED, KIND_SENT, KIND_ANSWER, KIND_SERVE, KIND_REVOKED, EV_KIND_STEP_REFUSED};
+static const uint16_t MEDIA_KINDS[ROWS] = {KIND_ASKED, KIND_SENT, KIND_ANSWER, KIND_SERVE, KIND_REVOKED,
+                                             KIND_FINISHED, KIND_SWEEP, EV_KIND_STEP_REFUSED};
 static const char PAGE[] = "<!doctype html><title>Root media</title>";
 static const char SCRIPT[] = "'use strict';";
 
@@ -45,7 +47,8 @@ static void bind_media(void) {
 }
 
 static void ask_once(uint32_t turn) {
-    if (turn == ASK_AT_TURN) asked = porter_get(target, NULL);
+    if (turn != ASK_AT_TURN) return;
+    asked = posts ? porter_post(target, "{\"kind\":\"image\",\"scope\":\"case\",\"case\":7,\"bytes\":9}") : porter_get(target, NULL);
 }
 
 static bool prepare(void) {
@@ -61,6 +64,7 @@ static bool prepare(void) {
     simclock_wall_set(&fx_clock, MEDIAKIT_NOW, 0);
     bind_media();
     asked = NULL;
+    posts = false;
     target = "/media/1";
     fx_on_turn = ask_once;
     fx_world.media_listener = &media_listener;
@@ -168,6 +172,44 @@ static void t_the_kinds_are_found_by_their_entries(ctest_t *test) {
     CHECK_EQ_U64(test, kinds->answer_kind, KIND_ANSWER);
     CHECK_EQ_U64(test, kinds->serve_kind, KIND_SERVE);
     CHECK_EQ_U64(test, kinds->revoked_kind, KIND_REVOKED);
+    CHECK_EQ_U64(test, kinds->finished_kind, KIND_FINISHED);
+    CHECK_EQ_U64(test, kinds->sweep_kind, KIND_SWEEP);
+}
+
+static uint32_t fate_of(const void *context, const unsigned char *hash) {
+    const uint32_t *fate = context;
+    (void)hash;
+    return *fate;
+}
+
+static void t_files_that_no_record_knows_are_counted_and_left(ctest_t *test) {
+    static const uint32_t nobody = MSERVE_FATE_UNKNOWN;
+    uint32_t finals;
+    CHECK(test, prepare());
+    finals = mediakit_count().finals;
+    fx_config.media_fate = (mserve_fate){.context = &nobody, .look = fate_of};
+    CHECK_EQ_I64(test, serve_media(), ROOT_EXIT_OK);
+    CHECK_EQ_U64(test, finals, 4);
+    CHECK(test, fx_said_error("demo: media files that no record knows, left in place: 4 with 2100252 bytes"));
+    CHECK_EQ_U64(test, mediakit_count().finals, finals);
+}
+
+static void t_erased_files_are_swept_at_the_start(ctest_t *test) {
+    static const uint32_t erased = MSERVE_FATE_ERASED;
+    CHECK(test, prepare());
+    fx_config.media_fate = (mserve_fate){.context = &erased, .look = fate_of};
+    CHECK_EQ_I64(test, serve_media(), ROOT_EXIT_OK);
+    CHECK(test, !fx_said_error("no record knows"));
+    CHECK_EQ_U64(test, mediakit_count().finals, 0);
+}
+
+static void t_uploads_are_off_in_the_root(ctest_t *test) {
+    CHECK(test, prepare());
+    target = "/media/open";
+    posts = true;
+    CHECK_EQ_I64(test, serve_media(), ROOT_EXIT_OK);
+    CHECK_EQ_U64(test, porter_status(asked), MEDIA_STATUS_NOT_FOUND);
+    CHECK_EQ_U64(test, porter_book.asked, 0);
 }
 
 static void t_a_program_without_a_page_does_not_start(ctest_t *test) {
@@ -186,4 +228,7 @@ CTEST_SUITE("root_media",
             {"a_media_directory_that_cannot_be_listed_stops_nobody", t_a_media_directory_that_cannot_be_listed_stops_nobody},
             {"a_taken_media_port_stops_nobody", t_a_taken_media_port_stops_nobody},
             {"the_kinds_are_found_by_their_entries", t_the_kinds_are_found_by_their_entries},
+            {"files_that_no_record_knows_are_counted_and_left", t_files_that_no_record_knows_are_counted_and_left},
+            {"erased_files_are_swept_at_the_start", t_erased_files_are_swept_at_the_start},
+            {"uploads_are_off_in_the_root", t_uploads_are_off_in_the_root},
             {"a_program_without_a_page_does_not_start", t_a_program_without_a_page_does_not_start})

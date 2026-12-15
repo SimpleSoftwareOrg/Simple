@@ -104,7 +104,9 @@ it did, so a failure before any connect (no socket, a refused request, a passed 
 - `ROOT_DRIVER_MEDIA` (7) binds the `/media` handler (`lib/drv/mediaserve`) to one system. It serves only with
   `--media-port P --media-origin O` (both or neither, `P` not the main port; `O` is the page's origin, `https://` and a
   host, without a slash at the end). Its token check uses the issuer and the audience of the credentials file and always
-  enforces. The program gives the page and the script in `root_config`. The handler keeps 4 windows of 1 MiB.
+  enforces. The program gives the page and the script in `root_config`. The handler keeps 4 windows of 1 MiB. With
+  `root_config.media_fate` (what House knows of a file's hash) the files of erased items are swept at the start and after
+  `upload.sweep`, and files that no record knows are counted in one line on standard error and left. Uploads are off.
 - `ROOT_DRIVER_EXPORTS` (8) binds the export driver (`lib/drv/exports`) to one system. The program gives the function
   that makes the text (`root_config.exports`). The `/media` handler reads exports from the same store.
 - `ROOT_DRIVER_DROP` (6) takes an outlet that has no driver in the binary: the loop counts each delivery in

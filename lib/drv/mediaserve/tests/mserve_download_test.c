@@ -88,21 +88,10 @@ static void t_the_page_and_its_script_make_no_event(ctest_t *test) {
     CHECK_EQ_U64(test, porter_book.asked, 0);
 }
 
-static void t_uploads_do_not_exist_yet(ctest_t *test) {
-    mediakit_head spec = mediakit_post("/media/open", "2");
-    porter_client *client;
-    CHECK(test, porter_start());
-    client = porter_ask(&spec);
-    CHECK(test, porter_settle(4));
-    CHECK(test, porter_says(client, "HTTP/1.1 404 Not Found\r\n"));
-    CHECK_EQ_U64(test, porter_book.asked, 0);
-}
-
 CTEST_SUITE("mserve_download",
             {"a_photo_is_served_after_the_house_says_yes", t_a_photo_is_served_after_the_house_says_yes},
             {"a_file_of_three_parts_arrives_whole", t_a_file_of_three_parts_arrives_whole},
             {"an_export_comes_from_its_own_store_and_whole", t_an_export_comes_from_its_own_store_and_whole},
             {"every_no_looks_the_same", t_every_no_looks_the_same},
             {"no_event_before_the_token_is_checked", t_no_event_before_the_token_is_checked},
-            {"the_page_and_its_script_make_no_event", t_the_page_and_its_script_make_no_event},
-            {"uploads_do_not_exist_yet", t_uploads_do_not_exist_yet})
+            {"the_page_and_its_script_make_no_event", t_the_page_and_its_script_make_no_event})

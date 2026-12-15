@@ -49,6 +49,7 @@ typedef struct root_config {
     root_kept kept;
     mserve_text media_page;
     mserve_text media_script;
+    mserve_fate media_fate;
     exports_source exports;
 } root_config;
 

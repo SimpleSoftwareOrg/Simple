@@ -1,0 +1,123 @@
+#include <stdbool.h>
+#include <stddef.h>
+#include <stdint.h>
+#include <string.h>
+
+#include "ctest/ctest.h"
+#include "lib/drv/media/tests/mediakit.h"
+
+enum { MANY = 300, TURNS = 100 };
+
+typedef struct unwanted_set {
+    uint32_t asked;
+    bool all;
+    unsigned char hash[MEDIA_HASH_BYTES];
+} unwanted_set;
+
+static unwanted_set wanted_gone;
+static uint32_t asked_about;
+static media_reap reap;
+
+static bool is_unwanted(const void *context, const unsigned char *hash) {
+    const unwanted_set *set = context;
+    asked_about++;
+    return set->all || memcmp(set->hash, hash, MEDIA_HASH_BYTES) == 0;
+}
+
+static const media_index *unwanted(void) {
+    static const media_index index = {.context = &wanted_gone, .known = is_unwanted};
+    return &index;
+}
+
+static bool keep(uint32_t upload, uint32_t seed) {
+    if (mediakit_write(upload, 0, 8, seed) != MEDIA_OK) return false;
+    return media_done(&mediakit_store, upload, 1, &mediakit_stored) == MEDIA_OK;
+}
+
+static uint32_t run_out(void) {
+    uint32_t turns = 0;
+    while (reap.running && turns < TURNS) {
+        turns++;
+        if (media_reap_step(&mediakit_store, &reap, unwanted()) != MEDIA_OK) return TURNS;
+    }
+    return turns;
+}
+
+static bool fresh(void) {
+    memset(&wanted_gone, 0, sizeof wanted_gone);
+    asked_about = 0;
+    return mediakit_start(16, 0);
+}
+
+static void t_only_the_files_nobody_wants_are_removed(ctest_t *test) {
+    CHECK(test, fresh());
+    CHECK(test, keep(1, 1) && keep(2, 2) && keep(3, 3));
+    memcpy(wanted_gone.hash, mediakit_stored.parts[0], MEDIA_HASH_BYTES);
+    CHECK_EQ_U64(test, mediakit_write(4, 0, 8, 4), MEDIA_OK);
+    CHECK(test, mediakit_put_file(core_str_from_cstr("notes"), mediakit_body, 3));
+    media_reap_begin(&reap);
+    CHECK_EQ_U64(test, run_out(), 2);
+    CHECK_EQ_U64(test, asked_about, 3);
+    CHECK_EQ_U64(test, mediakit_count().finals, 2);
+    CHECK(test, !mediakit_exists(mediakit_hash_name(wanted_gone.hash)));
+    CHECK(test, mediakit_staging_exists(4, 0) && mediakit_exists(core_str_from_cstr("notes")));
+    CHECK_EQ_U64(test, mediakit_store.used.files, 2);
+}
+
+static void t_a_turn_removes_at_most_eight_files(ctest_t *test) {
+    CHECK(test, fresh());
+    for (uint32_t upload = 1; upload <= 20; upload++) CHECK(test, keep(upload, upload));
+    wanted_gone.all = true;
+    media_reap_begin(&reap);
+    CHECK_EQ_U64(test, media_reap_step(&mediakit_store, &reap, unwanted()), MEDIA_OK);
+    CHECK_EQ_U64(test, mediakit_count().finals, 20 - MEDIA_REAP_DROPS);
+    CHECK(test, reap.running);
+    CHECK(test, run_out() < TURNS);
+    CHECK_EQ_U64(test, mediakit_count().finals, 0);
+    CHECK_EQ_U64(test, mediakit_store.used.bytes, 0);
+}
+
+static void t_a_pass_crosses_listing_pages(ctest_t *test) {
+    CHECK(test, fresh());
+    for (uint32_t upload = 1; upload <= MANY; upload++) CHECK(test, keep(upload, upload));
+    memcpy(wanted_gone.hash, mediakit_stored.parts[0], MEDIA_HASH_BYTES);
+    media_reap_begin(&reap);
+    CHECK_EQ_U64(test, run_out(), 3);
+    CHECK_EQ_U64(test, asked_about, MANY);
+    CHECK_EQ_U64(test, mediakit_count().finals, MANY - 1);
+}
+
+static void t_a_pass_that_cannot_go_on_ends(ctest_t *test) {
+    const media_index nobody = {.context = NULL, .known = NULL};
+    CHECK(test, fresh());
+    CHECK(test, keep(1, 1));
+    wanted_gone.all = true;
+    CHECK_EQ_U64(test, media_reap_step(&mediakit_store, &reap, unwanted()), MEDIA_OK);
+    CHECK_EQ_U64(test, mediakit_count().finals, 1);
+    media_reap_begin(&reap);
+    CHECK_EQ_U64(test, media_reap_step(&mediakit_store, &reap, &nobody), MEDIA_REFUSED);
+    CHECK(test, !reap.running);
+    media_reap_begin(&reap);
+    CHECK_EQ_U64(test, media_reap_step(NULL, &reap, unwanted()), MEDIA_REFUSED);
+    media_reap_begin(&reap);
+    CHECK(test, mediakit_fault(SIMFS_FAULT_FSYNC_IO, 1));
+    CHECK_EQ_U64(test, media_reap_step(&mediakit_store, &reap, unwanted()), MEDIA_DISK);
+    CHECK(test, !reap.running);
+}
+
+static void t_a_finish_tells_which_files_it_added(ctest_t *test) {
+    CHECK(test, fresh());
+    CHECK(test, keep(1, 1));
+    CHECK_EQ_U64(test, mediakit_stored.added, 1);
+    CHECK_EQ_U64(test, mediakit_write(2, 0, 16, 5), MEDIA_OK);
+    CHECK_EQ_U64(test, mediakit_write(2, 1, 8, 1), MEDIA_OK);
+    CHECK_EQ_U64(test, mediakit_write(2, 2, 8, 6), MEDIA_OK);
+    CHECK_EQ_U64(test, media_done(&mediakit_store, 2, 2, &mediakit_stored), MEDIA_OK);
+    CHECK_EQ_U64(test, mediakit_stored.added, 1);
+}
+
+CTEST_SUITE("media_reap", {"only_the_files_nobody_wants_are_removed", t_only_the_files_nobody_wants_are_removed},
+            {"a_turn_removes_at_most_eight_files", t_a_turn_removes_at_most_eight_files},
+            {"a_pass_crosses_listing_pages", t_a_pass_crosses_listing_pages},
+            {"a_pass_that_cannot_go_on_ends", t_a_pass_that_cannot_go_on_ends},
+            {"a_finish_tells_which_files_it_added", t_a_finish_tells_which_files_it_added})

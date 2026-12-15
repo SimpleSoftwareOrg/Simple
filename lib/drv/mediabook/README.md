@@ -33,9 +33,13 @@ bytes were sent as the file has, else `CUT`: ranges may overlap, so `WHOLE` does
 
 ## Uploads (16)
 
-An upload is known by its number and the email that opened it: `mbook_upload_find` answers `MBOOK_NONE` for another email
-just as for an unknown number. `mbook_upload_mark` notes a stored part, `mbook_upload_complete` is true when every part
-is there, `mbook_upload_stale` names one that was opened an hour ago.
+A place is taken when the question is asked (`mbook_upload_open`, stage `ASKED`) and gets its number with the answer
+(`mbook_upload_named`, stage `TAKING`). From then on an upload is known by its number and the email that opened it:
+`mbook_upload_find` answers `MBOOK_NONE` for another email just as for an unknown number. `conn` is the request that waits
+for House (`mbook_upload_of`). `mbook_upload_part_bytes` is the one size a part may have, `mbook_upload_mark` notes a stored
+part, `mbook_upload_complete` is true when every part is there. The later stages belong to the handler: `ENDING` (done is
+asked), `STORING`, `TELLING` and `WAITING` (the result goes to House), `CLEARING`. `mbook_upload_stale` names one that has
+waited an hour for its client or for House.
 
 ## Counts (64 people)
 

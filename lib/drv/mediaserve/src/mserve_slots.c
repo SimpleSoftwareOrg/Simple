@@ -68,6 +68,7 @@ void mserve_restart(mserve *driver, uint64_t starts) {
     memset(&driver->permits, 0, sizeof driver->permits);
     memset(&driver->rates, 0, sizeof driver->rates);
     memset(driver->flights, 0, sizeof driver->flights);
+    mserve_store_restart(driver);
     driver->starts = starts;
     driver->counter = 0;
 }

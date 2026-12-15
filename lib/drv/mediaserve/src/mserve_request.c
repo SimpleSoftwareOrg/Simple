@@ -18,7 +18,7 @@ static void route(mserve *driver, uint32_t index) {
         mserve_want_file(driver, index);
         break;
     default:
-        mserve_refuse(driver, index, MEDIA_STATUS_NOT_FOUND);
+        mserve_upload_want(driver, index);
         break;
     }
 }
@@ -27,10 +27,11 @@ static void admitted(mserve *driver, uint32_t index) {
     mserve_slot *slot = &driver->slots[index];
     core_str_t email = {.ptr = slot->request.email, .len = slot->request.email_len};
     bool known = mbook_email_set(&slot->email, email);
+    bool sound = mserve_body_early(slot);
     memset(slot->head, 0, sizeof slot->head);
     slot->head_len = 0;
-    if (!known) {
-        mserve_refuse(driver, index, MEDIA_STATUS_FORBIDDEN);
+    if (!known || !sound) {
+        mserve_refuse(driver, index, known ? MEDIA_STATUS_BAD_REQUEST : MEDIA_STATUS_FORBIDDEN);
         return;
     }
     route(driver, index);
@@ -73,6 +74,13 @@ void mserve_read(mserve *driver, uint32_t index) {
     }
 }
 
+void mserve_ask(mserve *driver, uint32_t index) {
+    mserve_slot *slot = &driver->slots[index];
+    slot->phase = MSERVE_ASKING;
+    slot->pushed = false;
+    slot->deadline_ms = mserve_later(mserve_now(driver), MSERVE_ANSWER_MS);
+}
+
 static uint8_t store_of(const mserve_slot *slot) {
     return slot->request.path.route == MEDIA_ROUTE_EXPORT ? UPLOAD_STORE_EXPORTS : UPLOAD_STORE_MEDIA;
 }
@@ -90,8 +98,6 @@ void mserve_want_file(mserve *driver, uint32_t index) {
         mserve_refuse(driver, index, MEDIA_STATUS_TRY_AGAIN);
     } else {
         mbook_note(&driver->rates, &slot->email, MBOOK_ACT_READ, now);
-        slot->phase = MSERVE_ASKING;
-        slot->pushed = false;
-        slot->deadline_ms = mserve_later(now, MSERVE_ANSWER_MS);
+        mserve_ask(driver, index);
     }
 }

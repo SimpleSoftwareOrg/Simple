@@ -19,12 +19,23 @@ enum {
     MSERVE_ANSWER_MS = 10000,
     MSERVE_STALL_MS = 10000,
     MSERVE_STREAM_MS = 600000,
+    MSERVE_RECEIVE_MS = 120000,
+    MSERVE_STORE_MS = 60000,
     MSERVE_DRAIN_MS = 2000,
     MSERVE_LISTEN_MS = 50,
-    MSERVE_POLL_MS = 10
+    MSERVE_POLL_MS = 10,
+    MSERVE_TELLS = 3,
+    MSERVE_TOLD_BYTES = UPLOAD_FINISHED_BYTES + UPLOAD_PARTS_MAX * UPLOAD_HASH_BYTES
 };
 
+enum { MSERVE_FATE_UNKNOWN = 0, MSERVE_FATE_USED = 1, MSERVE_FATE_ERASED = 2 };
+
 typedef const signin_store *(*mserve_keys_fn)(void *context);
+
+typedef struct mserve_fate {
+    const void *context;
+    uint32_t (*look)(const void *context, const unsigned char *hash);
+} mserve_fate;
 
 typedef struct mserve_kinds {
     uint16_t system;
@@ -33,6 +44,8 @@ typedef struct mserve_kinds {
     uint16_t answer_kind;
     uint16_t serve_kind;
     uint16_t revoked_kind;
+    uint16_t finished_kind;
+    uint16_t sweep_kind;
 } mserve_kinds;
 
 typedef struct mserve_text {
@@ -49,8 +62,10 @@ typedef struct mserve_config {
     mserve_keys_fn keys;
     void *keys_context;
     mserve_kinds kinds;
-    const media_store *media;
+    media_store *media;
     const media_store *exports;
+    mserve_fate fate;
+    bool uploads;
     mserve_text page;
     mserve_text script;
 } mserve_config;
@@ -60,7 +75,8 @@ typedef enum mserve_phase {
     MSERVE_READING = 1,
     MSERVE_ASKING = 2,
     MSERVE_SENDING = 3,
-    MSERVE_DRAINING = 4
+    MSERVE_DRAINING = 4,
+    MSERVE_RECEIVING = 5
 } mserve_phase;
 
 typedef struct mserve_stream {
@@ -72,6 +88,13 @@ typedef struct mserve_stream {
     uint64_t left;
 } mserve_stream;
 
+typedef struct mserve_wish {
+    uint64_t bytes;
+    uint32_t case_id;
+    uint8_t kind;
+    uint8_t scope;
+} mserve_wish;
+
 typedef struct mserve_slot {
     uint64_t conn;
     uint64_t deadline_ms;
@@ -82,10 +105,12 @@ typedef struct mserve_slot {
     bool blocked;
     size_t head_len;
     size_t head_sent;
+    size_t received;
     const unsigned char *body;
     size_t body_len;
     mserve_stream stream;
     media_request request;
+    mserve_wish wish;
     mbook_email email;
     unsigned char head[MEDIA_HEAD_BYTES_MAX];
     media_window window;
@@ -100,6 +125,15 @@ typedef struct mserve_flight {
     mbook_email email;
 } mserve_flight;
 
+typedef struct mserve_job {
+    media_finish finish;
+    media_stored stored;
+    uint32_t cleared;
+    uint8_t outcome;
+    uint8_t tells;
+    bool begun;
+} mserve_job;
+
 typedef struct mserve {
     mserve_config config;
     uint64_t starts;
@@ -108,6 +142,10 @@ typedef struct mserve {
     mserve_flight flights[MSERVE_INBOX];
     mbook_permits permits;
     mbook_rates rates;
+    mbook_uploads uploads;
+    mserve_job jobs[MBOOK_UPLOADS];
+    media_reap reap;
+    unsigned char told[MSERVE_TOLD_BYTES];
     media_work work;
     mserve_slot slots[MSERVE_CONNECTIONS];
 } mserve;

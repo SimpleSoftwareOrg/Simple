@@ -106,6 +106,7 @@ typedef struct root_media {
     media_store kept_exports;
     exports maker;
     exports_source source;
+    mserve_fate fate;
     mserve_text page;
     mserve_text script;
     bool listening;

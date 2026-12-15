@@ -54,7 +54,7 @@ bool root_media_init(const root_crew *crew) {
                             .wall = crew->world->wall, .keys = root_keys_of, .keys_context = memory,
                             .kinds = memory->wiring.media, .media = &memory->media.stored,
                             .exports = &memory->media.kept_exports, .page = memory->media.page,
-                            .script = memory->media.script};
+                            .script = memory->media.script, .fate = memory->media.fate};
     if (memory->args.media_port == 0 || !root_media_bound(&memory->wiring)) return true;
     config.site.origin = memory->args.media_origin;
     config.site.token = (edgetoken_config_t){edge->issuer, edge->audience};
@@ -62,11 +62,32 @@ bool root_media_init(const root_crew *crew) {
     return mserve_init(&memory->media.server, &config);
 }
 
+static bool known(const void *context, const unsigned char *hash) {
+    const mserve_fate *fate = context;
+    return fate->look(fate->context, hash) != MSERVE_FATE_UNKNOWN;
+}
+
+static void say_strays(const root_crew *crew) {
+    root_media *media = &crew->memory->media;
+    const media_index index = {.context = &media->fate, .known = known};
+    media_usage strays;
+    core_buf_t line;
+    if (media->fate.look == NULL || media_orphans(&media->stored, &index, &strays) != MEDIA_OK || strays.files == 0) return;
+    root_line_open(crew, &line);
+    root_line_put(&line, "media files that no record knows, left in place: ");
+    core_buf_put_u64(&line, strays.files);
+    root_line_put(&line, " with ");
+    core_buf_put_u64(&line, strays.bytes);
+    root_line_put(&line, " bytes");
+    root_line_say(crew, &line, true);
+}
+
 void root_media_listen(const root_crew *crew) {
     root_media *media = &crew->memory->media;
     uint16_t port = crew->memory->args.media_port;
     core_buf_t line;
     if (media->server.config.host == NULL) return;
+    say_strays(crew);
     media->listening = mserve_listen(&media->server, &port);
     if (!media->listening) {
         (void)root_fail(crew, NO_PORT);

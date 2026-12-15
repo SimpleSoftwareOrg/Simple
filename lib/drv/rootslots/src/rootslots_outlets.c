@@ -51,9 +51,15 @@ static bool own_seen(const ev_system *system, const ev_entry *entry) {
 }
 
 static bool media_fits(const ev_system *system) {
-    if (!own_seen(system, &upload_asked_entry) || !own_seen(system, &upload_sent_entry)) return false;
-    if (outlet_of(system, &upload_answer_entry) == EVHOST_NONE) return false;
-    return outlet_of(system, &upload_serve_entry) != EVHOST_NONE && outlet_of(system, &upload_revoked_entry) != EVHOST_NONE;
+    const ev_entry *const own[] = {&upload_asked_entry, &upload_sent_entry, &upload_finished_entry};
+    const ev_entry *const heard[] = {&upload_answer_entry, &upload_serve_entry, &upload_revoked_entry, &upload_sweep_entry};
+    for (size_t index = 0; index < sizeof own / sizeof own[0]; index++) {
+        if (!own_seen(system, own[index])) return false;
+    }
+    for (size_t index = 0; index < sizeof heard / sizeof heard[0]; index++) {
+        if (outlet_of(system, heard[index]) == EVHOST_NONE) return false;
+    }
+    return true;
 }
 
 bool root_media_bound(const root_wiring *wiring) {
@@ -69,7 +75,9 @@ bool root_wire_media(root_wiring *wiring, const ev_system *system, const root_wi
                                    .sent_kind = input_of(system, &upload_sent_entry),
                                    .answer_kind = outlet_of(system, &upload_answer_entry),
                                    .serve_kind = outlet_of(system, &upload_serve_entry),
-                                   .revoked_kind = outlet_of(system, &upload_revoked_entry)};
+                                   .revoked_kind = outlet_of(system, &upload_revoked_entry),
+                                   .finished_kind = input_of(system, &upload_finished_entry),
+                                   .sweep_kind = outlet_of(system, &upload_sweep_entry)};
     return root_slot_add(wiring, wish, ROOT_SLOT_MEDIA);
 }
 
