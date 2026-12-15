@@ -166,7 +166,9 @@ announced code in the old shape (ruling CJ6); the digest is unchanged and the in
 - A text cut off inside a group (fewer parts than declared) is not an error: the record is written with the text missing. Only
   a lone text cut at the end of the log stops.
 - Differential test against the old code (120 seeds of the fuzz generator in a valid mode: small fiscal amounts, earlier months, a
-  fiscal device logged first):
+  fiscal device logged first). Phase 6 (T698a) deleted its old halves with the old code (`books_invoices_direct_test`,
+  `books_codes_test`, `books_old_digest_test` and their kits); `books_new_digest_test` still checks the pinned digest they
+  agreed on:
   - invoices: direct. The old `invoices` library and the new `money_invoices` link into one binary (`books_invoices_direct_test`;
     two translation units, because the two headers clash on enumerators). Every invoice that exists on either side is compared:
     state, gross, date, due day, found day, IBAN, twin, check fields, problems and seven text fields. Invoices that exist on

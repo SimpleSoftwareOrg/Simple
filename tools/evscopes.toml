@@ -23,11 +23,12 @@ edge_may_use = ["lib/fmt", "lib/io/rs256", "lib/view/caller", "lib/mod/*/catalog
 view_may_use = ["lib/fmt", "lib/base", "lib/mod/*/catalog", "lib/rt/evcontract"]
 runtime_may_use = ["lib/base"]
 
-# Code that predates wave 5 lies outside the new scopes until phase 6 (ruling G9): its targets are counted, not
-# checked. A legacy root is a whole system or application root that is not declared above, or lib/rt/<word>.
+# Code that predates wave 5 lies outside the new scopes (ruling G9): its targets are counted, not checked. A legacy
+# root is a whole system or application root that is not declared above, or lib/rt/<word>. Phase 6 deleted
+# systems/club; the lib/rt roots go when nothing uses them (T699a).
 [legacy]
-roots = ["systems/club", "lib/rt/ev", "lib/rt/elog", "lib/rt/dlog", "lib/rt/mbox", "lib/rt/rx", "lib/rt/rxindex",
-         "lib/rt/rxwire", "lib/rt/sel"]
+roots = ["lib/rt/ev", "lib/rt/elog", "lib/rt/dlog", "lib/rt/mbox", "lib/rt/rx", "lib/rt/rxindex", "lib/rt/rxwire",
+         "lib/rt/sel"]
 
 # The limits check's scope, plan/wave5.md section 2 (tools/evlimits.py). A path is a prefix of whole path parts:
 # lib/rt/ev covers lib/rt/ev/... and never lib/rt/evcat. When a file lies under a checked and an exempt path, the
@@ -38,7 +39,7 @@ roots = ["systems/club", "lib/rt/ev", "lib/rt/elog", "lib/rt/dlog", "lib/rt/mbox
 checked = ["apps", "systems", "lib/rt", "lib/mod", "lib/drv", "lib/edge", "lib/view", "lib/fmt/keyset",
            "lib/fmt/httproute", "lib/fmt/credfile", "lib/fmt/cred", "lib/fmt/mcpwrap", "lib/fmt/euro", "tools/parity",
            "tools/dump", "tools/convert", "tools/bench", "tools/lake", "tools/loggen", "tools/clockcheck"]
-exempt = ["systems/club", "gate", "lib/base", "lib/ds", "lib/fmt", "lib/io", "lib/sim", "lib/rt/ev", "lib/rt/elog",
+exempt = ["gate", "lib/base", "lib/ds", "lib/fmt", "lib/io", "lib/sim", "lib/rt/ev", "lib/rt/elog",
           "lib/rt/dlog", "lib/rt/mbox", "lib/rt/rx", "lib/rt/rxindex", "lib/rt/rxwire", "lib/rt/sel",
           "tools/tests/fixtures"]
 # The append-only extension points of F502: headers of initializer rows included inside an array, never parsed alone.

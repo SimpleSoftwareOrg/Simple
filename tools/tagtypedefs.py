@@ -15,7 +15,7 @@ typedefs that declare only a pointer or an array, and every array typedef (`type
 tag can make readable.
 
 Paths are files or directories relative to --root; directories are walked for `.c` and `.h` files. The tags of
-every file walked decide a refusal. `gate/`, `systems/club/` and `tools/tests/fixtures/` are never read.
+every file walked decide a refusal. `gate/` and `tools/tests/fixtures/` are never read.
 
 Exit 0: nothing refused (with --check: no untagged aggregate typedef left).
 Exit 1: refusals (with --check: the untagged aggregate typedefs, one line each).
@@ -29,7 +29,7 @@ import re
 import sys
 
 EXIT_CLEAN, EXIT_FINDINGS, EXIT_ERROR = 0, 1, 2
-EXCLUDED = ("gate", "systems/club", "tools/tests/fixtures")
+EXCLUDED = ("gate", "tools/tests/fixtures")
 SKIPPED_DIRECTORIES = frozenset(("buck-out", ".git"))
 SUFFIXES = (".c", ".h")
 AGGREGATES = frozenset(("struct", "union", "enum"))
