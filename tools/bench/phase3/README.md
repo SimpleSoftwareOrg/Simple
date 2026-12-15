@@ -72,8 +72,11 @@ its rounds.
   prefix holds 581; `small-prev.raw` is now F521's file (479,768 bytes, 2,094 records), which this build folds
   `EVREPLAY_SAME` and refolds `EVHOST_OK`.
   With invoice lines (F523) and Trade's `supply` subsystem (F524) it was written again: 513,448 bytes, 2,259 records
-  (2,258 folded), and the 260,000-byte prefix holds 590; `small-prev.raw` is now F522's file (485,808 bytes, 2,124
-  records), which this build folds `EVREPLAY_SAME` and refolds `EVHOST_OK`.
+  (2,258 folded), and the 260,000-byte prefix held 590; `small-prev.raw` was F522's file then.
+  With the backfill tool (F515, after F524) it was written again: 516,600 bytes, 2,274 records (2,273 folded), and the
+  prefix holds 591. Front declares one more row (one more `declare.row` emitted, one more received), Trade one more, and
+  every system receives 2 more `endpoints.verdict` copies; no other count moves and no kind is new. `small-prev.raw` is
+  now F524's file (513,448 bytes, 2,259 records), which this build folds `EVREPLAY_SAME` and refolds `EVHOST_OK`.
 
 ## Layout
 
