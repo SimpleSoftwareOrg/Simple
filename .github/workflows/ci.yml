@@ -146,6 +146,9 @@ jobs:
     needs: plan
     if: needs.plan.outputs.tested != 'true'
     runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      actions: read
     concurrency:
       group: rb-${{ (github.event_name == 'merge_group' || github.event_name == 'push') && 'prod' || 'pr' }}-test-${{ endsWith(format('{0}', strategy.job-index), '1') && '1' || endsWith(format('{0}', strategy.job-index), '2') && '2' || endsWith(format('{0}', strategy.job-index), '3') && '3' || endsWith(format('{0}', strategy.job-index), '4') && '4' || endsWith(format('{0}', strategy.job-index), '5') && '5' || endsWith(format('{0}', strategy.job-index), '6') && '6' || endsWith(format('{0}', strategy.job-index), '7') && '7' || endsWith(format('{0}', strategy.job-index), '8') && '8' || endsWith(format('{0}', strategy.job-index), '9') && '9' || '0' }}
       queue: max
@@ -172,7 +175,21 @@ jobs:
           echo "set up in $((SECONDS - start)) s"
           echo "SET_UP=$(date +%s)" >> "$GITHUB_ENV"
       - name: Build cache (newest of main, read only)
+        id: restore
         if: env.CI_CACHE == 'on'
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/bcache
+          key: bcache-v1-${{ matrix.mode }}-${{ github.sha }}
+          restore-keys: bcache-v1-${{ matrix.mode }}-
+      - name: Wait for the build cache when the first read found none (a cache job between deleting and saving; .github/ci/cache-wait.sh)
+        id: wait
+        if: env.CI_CACHE == 'on' && steps.restore.outputs.cache-matched-key == ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: .github/ci/cache-wait.sh "${{ matrix.mode }}" >> "$GITHUB_OUTPUT"
+      - name: Build cache, second read
+        if: steps.wait.outputs.found == 'true'
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ runner.temp }}/bcache
@@ -360,6 +377,9 @@ jobs:
   fuzz:
     needs: [plan, fuzz-plan]
     runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      actions: read
     concurrency:
       group: rb-${{ (github.event_name == 'merge_group' || github.event_name == 'push') && 'prod' || 'pr' }}-fuzz-${{ (github.event_name == 'merge_group' || github.event_name == 'push') && (endsWith(format('{0}', strategy.job-index), '1') && '1' || endsWith(format('{0}', strategy.job-index), '2') && '2' || endsWith(format('{0}', strategy.job-index), '3') && '3' || endsWith(format('{0}', strategy.job-index), '4') && '4' || endsWith(format('{0}', strategy.job-index), '5') && '5' || endsWith(format('{0}', strategy.job-index), '6') && '6' || endsWith(format('{0}', strategy.job-index), '7') && '7' || endsWith(format('{0}', strategy.job-index), '8') && '8' || endsWith(format('{0}', strategy.job-index), '9') && '9' || '0') || ((endsWith(format('{0}', strategy.job-index), '1') || endsWith(format('{0}', strategy.job-index), '6')) && '1' || (endsWith(format('{0}', strategy.job-index), '2') || endsWith(format('{0}', strategy.job-index), '7')) && '2' || (endsWith(format('{0}', strategy.job-index), '3') || endsWith(format('{0}', strategy.job-index), '8')) && '3' || (endsWith(format('{0}', strategy.job-index), '4') || endsWith(format('{0}', strategy.job-index), '9')) && '4' || '0') }}
       queue: max
@@ -384,7 +404,21 @@ jobs:
           .github/ci/image.sh
           echo "SET_UP=$(date +%s)" >> "$GITHUB_ENV"
       - name: Build cache (newest of main, read only; the nightly runs every smoke)
+        id: restore
         if: env.CI_CACHE == 'on'
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/bcache
+          key: bcache-v1-fuzz-${{ github.sha }}
+          restore-keys: bcache-v1-fuzz-
+      - name: Wait for the build cache when the first read found none (a cache job between deleting and saving; .github/ci/cache-wait.sh)
+        id: wait
+        if: env.CI_CACHE == 'on' && steps.restore.outputs.cache-matched-key == ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: .github/ci/cache-wait.sh "fuzz" >> "$GITHUB_OUTPUT"
+      - name: Build cache, second read
+        if: steps.wait.outputs.found == 'true'
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ runner.temp }}/bcache
@@ -426,6 +460,7 @@ jobs:
     timeout-minutes: 30
     permissions:
       contents: read
+      actions: read
       id-token: write
       attestations: write
     outputs:
@@ -443,7 +478,21 @@ jobs:
           .github/ci/setup.sh
           .github/ci/image.sh
       - name: Build cache (newest of main, read only)
+        id: restore
         if: env.CI_CACHE == 'on'
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/bcache
+          key: bcache-v1-release-${{ github.sha }}
+          restore-keys: bcache-v1-release-
+      - name: Wait for the build cache when the first read found none (a cache job between deleting and saving; .github/ci/cache-wait.sh)
+        id: wait
+        if: env.CI_CACHE == 'on' && steps.restore.outputs.cache-matched-key == ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: .github/ci/cache-wait.sh "release" >> "$GITHUB_OUTPUT"
+      - name: Build cache, second read
+        if: steps.wait.outputs.found == 'true'
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ runner.temp }}/bcache
