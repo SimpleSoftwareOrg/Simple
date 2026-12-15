@@ -72,6 +72,8 @@ c_test(name = "labourwatch_wake_test", srcs = ["tests/labourwatch_wake_test.c"],
 
 c_test(name = "labourwatch_stored_test", srcs = ["tests/labourwatch_stored_test.c"], deps = [":bench"])
 
+c_test(name = "labourwatch_lift_test", srcs = ["tests/labourwatch_lift_test.c"], deps = [":bench"])
+
 c_library(
     name = "model",
     srcs = [
