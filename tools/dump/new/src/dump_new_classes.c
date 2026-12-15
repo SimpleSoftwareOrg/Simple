@@ -65,6 +65,7 @@ const dump_new_row dump_new_rows[] = {
     {"mix.tally", DUMP_NEW_NEW_ONLY, NULL, NULL, "trade", "//systems/trade/mix/tally:tally_test"},
     {"mix.sold", DUMP_NEW_NEW_ONLY, NULL, NULL, "trade", "//systems/trade/mix/mix_sold:mix_sold_book_test"},
     {"recipes.book", DUMP_NEW_NEW_ONLY, NULL, NULL, "trade", "//systems/trade/recipes/recipes_keep:recipes_keep_test"},
+    {"recipes.sold", DUMP_NEW_NEW_ONLY, NULL, NULL, "trade", "//systems/trade/recipes/recipes_sold:recipes_sold_test"},
     {"knowhow.tally", DUMP_NEW_NEW_ONLY, NULL, NULL, "house", "//systems/house/knowhow/knowhow_tally:knowhow_tally_test"},
 };
 
