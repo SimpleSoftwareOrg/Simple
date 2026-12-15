@@ -15,10 +15,12 @@ bool media_store_init(media_store *store, const media_store_config *config) {
     if (store == NULL) return false;
     store->ready = false;
     if (config == NULL || !files_valid(config->files)) return false;
+    if (config->cap_bytes == 0) return false;
     if (config->part_bytes == 0 || config->part_bytes > MEDIA_PART_BYTES_MAX) return false;
     store->config = *config;
-    store->ready = true;
-    return true;
+    memset(store->promised, 0, sizeof store->promised);
+    store->ready = media_count(store) == MEDIA_OK;
+    return store->ready;
 }
 
 media_outcome media_written(ports_kfs_err_t written) {
@@ -40,7 +42,7 @@ media_outcome media_part_write(media_store *store, media_part_id target, const u
     media_outcome room;
     ports_kfs_t files;
     if (store == NULL || !store->ready || body == NULL || target.upload == 0 || target.part >= MEDIA_PARTS_MAX) return MEDIA_REFUSED;
-    if (len == 0 || len > store->config.part_bytes) return MEDIA_REFUSED;
+    if (len == 0 || len > store->config.part_bytes || !media_promised(store, target, len)) return MEDIA_REFUSED;
     room = media_room(store, len);
     if (room != MEDIA_OK) return room;
     files = store->config.files;
@@ -60,23 +62,24 @@ static bool same_bytes(media_store *store, core_str_t name, const unsigned char 
     return true;
 }
 
-static bool already_kept(media_store *store, core_str_t name, const unsigned char *bytes, size_t len) {
-    ports_kfs_t files = store->config.files;
-    size_t size = 0;
-    ports_kfs_err_t probe = files.ops->read_all(files.ctx, name, NULL, 0, &size);
-    if (probe != PORTS_KFS_OK && probe != PORTS_KFS_E_TOO_BIG) return false;
-    return size == len && same_bytes(store, name, bytes, len);
+static void count_kept(media_store *store, bool found, uint64_t grown) {
+    store->used.bytes += grown;
+    if (!found) store->used.files++;
 }
 
 media_outcome media_keep(media_store *store, const unsigned char *bytes, size_t len, const unsigned char *hash) {
     media_name name;
     core_str_t final_name = media_final_name(&name, hash);
     ports_kfs_t files = store->config.files;
-    media_outcome room;
-    if (already_kept(store, final_name, bytes, len)) return MEDIA_OK;
-    room = media_room(store, len);
-    if (room != MEDIA_OK) return room;
-    return media_written(files.ops->replace(files.ctx, final_name, bytes, len, MEDIA_FILE_MODE));
+    media_outcome outcome;
+    uint64_t size = 0;
+    bool found = media_size(store, final_name, &size);
+    if (found && size == len && same_bytes(store, final_name, bytes, len)) return MEDIA_OK;
+    outcome = media_room(store, len);
+    if (outcome != MEDIA_OK) return outcome;
+    outcome = media_written(files.ops->replace(files.ctx, final_name, bytes, len, MEDIA_FILE_MODE));
+    if (outcome == MEDIA_OK) count_kept(store, found, len - size);
+    return outcome;
 }
 
 static bool read_arguments_ok(const media_store *store, const unsigned char *hash, const media_window *window) {

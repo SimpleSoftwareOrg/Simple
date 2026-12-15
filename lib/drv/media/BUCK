@@ -10,8 +10,10 @@ c_library(
         "src/media_names.c",
         "src/media_path.c",
         "src/media_sniff.c",
+        "src/media_space.c",
         "src/media_store.c",
         "src/media_sweep.c",
+        "src/media_walk.c",
     ],
     headers = [
         "media.h",
@@ -64,6 +66,8 @@ c_test(name = "media_sniff_test", srcs = ["tests/media_sniff_test.c"], deps = _D
 c_test(name = "media_store_test", srcs = ["tests/media_store_test.c"], deps = _DEPS)
 
 c_test(name = "media_done_test", srcs = ["tests/media_done_test.c"], deps = _DEPS)
+
+c_test(name = "media_space_test", srcs = ["tests/media_space_test.c"], deps = _DEPS)
 
 c_test(name = "media_sweep_test", srcs = ["tests/media_sweep_test.c"], deps = _DEPS)
 

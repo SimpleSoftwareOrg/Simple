@@ -17,6 +17,7 @@ to be the composition root's `static`s.
 | request head check | `media_head_check` | `src/media_head.c` (grammar), `src/media_check.c` (rules, token) |
 | sniffing | `media_sniff`, `media_type_is_image`, `media_type_is_video` | `src/media_sniff.c` |
 | store | `media_store_init`, `media_part_write`, `media_done`, `media_sweep`, `media_part_read` | `src/media_store.c`, `src/media_done.c`, `src/media_sweep.c`, `src/media_names.c` |
+| room and removal | `media_admit`, `media_release`, `media_drop`, `media_clear`, `media_orphans` | `src/media_space.c`, `src/media_walk.c` |
 | response heads | `media_answer_write` | `src/media_answer.c` |
 
 ## Caps
@@ -26,6 +27,9 @@ to be the composition root's `static`s.
 | part body (`MEDIA_PART_BYTES_MAX`, and the largest `part_bytes` of a store) | 1,048,576 bytes | admitted, stored | 413 at the head; `MEDIA_REFUSED` at `media_part_write`; `media_store_init` false |
 | parts per upload (`MEDIA_PARTS_MAX`) | 64 (part numbers 0..63) | `media_done` of 64 parts | part 64 is "not found" (404); `media_done` of 65 is `MEDIA_REFUSED` |
 | whole upload (`MEDIA_TOTAL_BYTES_MAX`) | 67,108,864 bytes | | follows from the two caps above: every part but the last is exactly `part_bytes`, so an upload is at most 64 x 1 MiB (a compile-time check pins it) |
+| open uploads of a store (`MEDIA_OPENS_MAX`) | 16 | admitted | `MEDIA_BUSY` |
+| all files of a store with the open uploads (`cap_bytes`) | set by the root, above 0 | admitted | `MEDIA_FULL`, no byte stored |
+| free space after every open upload is stored twice (`reserve_bytes`) | set by the root | admitted | `MEDIA_NO_ROOM`, no byte stored |
 | request head (`MEDIA_HEAD_BYTES_MAX`) | 8,192 bytes, request line through the blank line's CRLF | admitted | 431 |
 | JSON body of `open` and `done` (`MEDIA_JSON_BYTES_MAX`) | 512 bytes | admitted | 413 |
 
@@ -101,9 +105,15 @@ from request bytes:
 | a stored part | the 64 lower-case hex digits of its SHA-256 | the part's bytes, written only with `replace`, mode 0600 |
 
 - `media_store_init(store, config)`: every port entry the store uses non-NULL and `part_bytes` 1..1,048,576 (the
-  production value is 1 MiB; tests and fuzzing use smaller parts). A store that did not start refuses everything.
-- `media_part_write(store, {upload, part}, body, len)`: upload 1..4,294,967,295, part 0..63, len 1..`part_bytes`, else
-  `MEDIA_REFUSED`. Free space must hold `reserve_bytes + len` (`free_bytes` of the port), else `MEDIA_NO_ROOM` and
+  production value is 1 MiB; tests and fuzzing use smaller parts) and `cap_bytes` above 0. It counts the stored files
+  (`store->used`) and forgets every admission. A store that did not start refuses everything.
+- `media_admit(store, upload, bytes)`: before the first byte of an upload, with its whole size (1..64 MiB). The stored
+  files and all admitted uploads must fit `cap_bytes`, else `MEDIA_FULL`; twice the admitted bytes (a part exists as
+  staging file and as stored file until `media_done` ends) must fit the free space above `reserve_bytes`, else
+  `MEDIA_NO_ROOM`. At most 16 uploads are admitted at once, else `MEDIA_BUSY`. An upload admitted twice is
+  `MEDIA_REFUSED`. `media_done` that stored the upload, `media_release` and a restart end an admission.
+- `media_part_write(store, {upload, part}, body, len)`: upload 1..4,294,967,295, part 0..63, len 1..`part_bytes`, and the
+  part must end within the bytes admitted for the upload, else `MEDIA_REFUSED`. Free space must hold `reserve_bytes + len` (`free_bytes` of the port), else `MEDIA_NO_ROOM` and
   nothing is written. A full disk is `MEDIA_NO_ROOM`, any other port failure `MEDIA_DISK`. Writing a part again
   replaces it whole.
 - `media_done(store, upload, part_count, &stored)`: part_count 1..64. First every staging part is probed: present,
@@ -121,12 +131,22 @@ from request bytes:
   when its bytes hash to the name asked for (as `blobs_window`): a changed, short, longer, missing or larger-than-1-MiB
   file is `false` with `*bytes` 0.
 
+- `media_drop(store, hash)`: removes the file of that hash and gives its room back; a file that is not there is
+  `MEDIA_OK`, so a drop can be repeated. The store doesn't know who still uses the file: see "For the next task".
+- `media_clear(store)`: removes every stored and staging file and every admission, and leaves other names alone. It is
+  for exports, which are emptied at every start.
+- `media_orphans(store, index, &usage)`: counts the stored files (and their bytes) whose hash `index->known` doesn't
+  know. It removes nothing.
+
 Crash safety: a stored part is written only by `replace` (temp, fsync, rename, directory fsync), so after any crash a
 name never holds bytes whose SHA-256 differs from it; staging parts are written by `replace` too, so they are whole or
 absent (or the older whole body); `done` removes staging files only after every part is durable under its hash. A
 crash in the middle of `done` leaves the finals already written and the staging parts not yet removed; a later
 `done` finishes (the dedup compare writes nothing again), or reports `MEDIA_INCOMPLETE` once a staging part is gone,
 in which case every final of the upload is already durable.
+
+A crash in the middle of a drop leaves the file whole or gone, and `media_store_init` counts again; a `clear` that was
+cut off is finished by the next.
 
 ## Response heads
 
@@ -157,6 +177,14 @@ is stored), passes PUT bodies to `media_part_write`, the email to Front (never e
 GETs part by part with `media_part_read`. Memory it owns: one `media_store`, one `media_work`, a 1 MiB body buffer and
 a `media_window` per slot that streams.
 
+Two directories: `<data>/media` (uploads, in the backup) and `<data>/exports` (not in it) each get their own
+`media_store`, so neither store's sweep, clear or count can touch the other's files.
+
+Dropping a file: a drop can arrive between "the file is stored" and "the item that uses it is recorded", because the
+same content may have been uploaded again. The driver therefore keeps the hashes of every upload it has finished and not
+yet seen recorded, and answers a drop of one of them without removing it. The file then belongs to the new item; if the
+record never comes (a restart), it is an orphan, which is counted and never removed.
+
 Origin rule: browsers send no `Origin` on a same-origin GET (only CORS and non-GET requests carry it) and send
 `Sec-Fetch-Site: none` when the page is opened from the address bar or a bookmark, so a GET of the page, the script or
 media needs only `Sec-Fetch-Site` (`same-origin` or `none`) and an `Origin` that, when sent, is the configured one.
@@ -174,7 +202,8 @@ POST and PUT change state and keep the strict rule: `Origin` equal to `site->ori
 | `tests/media_store_test.c` | init limits (`part_bytes` 1, 1,048,576 and 1,048,577), missing port entries, a store not started, staging names and mode, rewrite, part sizes at the cap and one past, upload and part bounds, the reserve at the byte, a full or failing disk |
 | `tests/media_done_test.c` | hashes and counts; the sniffed type; two full 1 MiB parts; 64 parts and not 65; missing or misfit parts write nothing; parts past the count; the same content again writes nothing; a damaged final is replaced; no room for a final keeps the staging; failing writes and removals; the read rule case by case, a file above the window |
 | `tests/media_sweep_test.c` | removal without an open set, open uploads kept, foreign `part-` names removed, listing pages, refusals and a failing disk |
-| `tests/media_crash_test.c` | `SIMFS_FAULT_DIE` at every step of `done` (12 steps: two `replace`, two `remove`), of a part write (a new and an existing name) and of a sweep (3 removals): after reopening no final is unsound, staging parts are whole (old or new) or gone, and `done` or the sweep run again finish the work |
+| `tests/media_space_test.c` | the cap at the byte with stored files and open uploads, the floor at the byte with two copies, 16 open uploads and not 17, no part without an admission or past it, the same content counted once, a new count at init, drop (again, failing), clear over two listing pages with a foreign name kept, orphans counted and kept |
+| `tests/media_crash_test.c` | `SIMFS_FAULT_DIE` at every step of `done` (12 steps: two `replace`, two `remove`), of a part write (a new and an existing name) of a sweep (3 removals), a drop and a clear: after reopening no final is unsound, staging parts are whole (old or new) or gone, and `done` or the sweep run again finish the work |
 | `tests/media_answer_test.c` | every head byte for byte, every error line, `Allow` for each method, every refusal, a buffer one byte short |
 
 Fuzz targets (each run once on `toolchains//:linux_fuzz` as the `c_fuzz` test, `-seed=1 -runs=200000`):
@@ -184,7 +213,7 @@ Fuzz targets (each run once on `toolchains//:linux_fuzz` as the `c_fuzz` test, `
 | `media_path_fuzz` | any bytes: a found path renders back to exactly the input; a refused one is all zero |
 | `media_head_fuzz` | raw head bytes, alone or with a request line, header lines or a target put into a valid head: `NEED_MORE` exactly when no blank line ends within the first 8,192 bytes of a shorter input (bytes untouched); otherwise a known status, an admitted request consistent with its route, method, lengths and the fixture's email, the head (or all bytes on 431) zeroed and nothing after it changed, scratch and result zero |
 | `media_sniff_fuzz` | any bytes against an independent model of the five signatures |
-| `media_store_fuzz` | sequences of part writes, `done`, sweeps, reads, `DIE` at any of the next 9 steps and tight free space on `simfs`, against a model of the staging files: exact outcomes when nothing is armed, a reconciled model after every death, and after every operation no unsound final, no foreign name, every staging file equal to the model and every stored hash readable |
+| `media_store_fuzz` | sequences of part writes, `done`, sweeps, drops, reads, `DIE` at any of the next 9 steps and tight free space on `simfs`, against a model of the staging files: exact outcomes when nothing is armed, a reconciled model after every death, and after every operation no unsound final, no foreign name, every staging file equal to the model every stored hash readable and the count equal to the files |
 
 A run repeats only from the locally built binary with address randomisation off:
 `setarch -R buck-out/.../media_store_fuzz__bin -seed=1 -runs=200000 -reload=0 -artifact_prefix=<scratch>/` (the same

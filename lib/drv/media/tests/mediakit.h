@@ -15,7 +15,8 @@ enum {
     MEDIAKIT_HEAD_ROOM = 16384,
     MEDIAKIT_FILES = 512,
     MEDIAKIT_DATA_BYTES = 8388608,
-    MEDIAKIT_SMALL_PART = 16
+    MEDIAKIT_SMALL_PART = 16,
+    MEDIAKIT_CAP_BYTES = 1073741824
 };
 
 typedef struct mediakit_head {
@@ -34,6 +35,7 @@ typedef struct mediakit_census {
     uint32_t stagings;
     uint32_t others;
     uint32_t unsound;
+    uint64_t final_bytes;
 } mediakit_census;
 
 extern const char mediakit_origin[];
@@ -61,6 +63,7 @@ uint16_t mediakit_status(const mediakit_head *spec);
 bool mediakit_start(size_t part_bytes, uint64_t reserve_bytes);
 ports_kfs_t mediakit_files(void);
 void mediakit_fill(unsigned char *bytes, size_t len, uint32_t seed);
+void mediakit_let(uint32_t upload);
 media_outcome mediakit_write(uint32_t upload, uint32_t part, size_t len, uint32_t seed);
 bool mediakit_exists(core_str_t name);
 core_str_t mediakit_staging_name(uint32_t upload, uint32_t part);

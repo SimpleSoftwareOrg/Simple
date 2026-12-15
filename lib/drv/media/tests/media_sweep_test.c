@@ -62,8 +62,8 @@ static void t_a_staging_name_the_store_never_writes_is_removed(ctest_t *test) {
 static void t_a_sweep_crosses_listing_pages(ctest_t *test) {
     CHECK(test, mediakit_start(16, 0));
     for (uint32_t part = 0; part < 40; part++) CHECK_EQ_U64(test, mediakit_write(5, part, 2, part), MEDIA_OK);
-    for (uint32_t upload = 1; upload <= 20; upload++) CHECK_EQ_U64(test, mediakit_write(upload + 100, 0, 2, upload), MEDIA_OK);
-    CHECK_EQ_U64(test, mediakit_count().stagings, 60);
+    for (uint32_t upload = 1; upload <= 260; upload++) CHECK_EQ_U64(test, mediakit_write(upload + 100, 0, 2, upload), MEDIA_OK);
+    CHECK(test, mediakit_count().stagings > MEDIA_LISTING);
     CHECK_EQ_U64(test, media_sweep(&mediakit_store, NULL, 0), MEDIA_OK);
     CHECK_EQ_U64(test, mediakit_count().stagings, 0);
 }

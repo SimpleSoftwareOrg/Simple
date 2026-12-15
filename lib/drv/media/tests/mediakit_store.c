@@ -31,7 +31,8 @@ static const char HEX_DIGITS[] = "0123456789abcdef";
 bool mediakit_start(size_t part_bytes, uint64_t reserve_bytes) {
     media_store_config config;
     if (!simfs_init(&mediakit_fs, storage, sizeof storage, MEDIAKIT_FILES, MEDIAKIT_DATA_BYTES)) return false;
-    config = (media_store_config){.files = simfs_port(&mediakit_fs), .reserve_bytes = reserve_bytes, .part_bytes = part_bytes};
+    config = (media_store_config){.files = simfs_port(&mediakit_fs), .reserve_bytes = reserve_bytes,
+                                  .cap_bytes = MEDIAKIT_CAP_BYTES, .part_bytes = part_bytes};
     return media_store_init(&mediakit_store, &config);
 }
 
@@ -47,8 +48,15 @@ void mediakit_fill(unsigned char *bytes, size_t len, uint32_t seed) {
     }
 }
 
+void mediakit_let(uint32_t upload) {
+    media_release(&mediakit_store, upload);
+    if (mediakit_store.promised[0].upload != 0) media_release(&mediakit_store, mediakit_store.promised[0].upload);
+    mediakit_store.promised[0] = (media_promise){.bytes = MEDIA_TOTAL_BYTES_MAX, .upload = upload};
+}
+
 media_outcome mediakit_write(uint32_t upload, uint32_t part, size_t len, uint32_t seed) {
     mediakit_fill(mediakit_body, len, seed);
+    mediakit_let(upload);
     return media_part_write(&mediakit_store, (media_part_id){.upload = upload, .part = part}, mediakit_body, len);
 }
 
@@ -120,6 +128,7 @@ static bool final_sound(const ports_kfs_dirent_t *entry) {
 static void count_entry(const ports_kfs_dirent_t *entry, mediakit_census *census) {
     if (hex_name(entry)) {
         census->finals++;
+        census->final_bytes += entry->size;
         if (!final_sound(entry)) census->unsound++;
         return;
     }
@@ -132,7 +141,7 @@ static void count_entry(const ports_kfs_dirent_t *entry, mediakit_census *census
 
 mediakit_census mediakit_count(void) {
     static ports_kfs_dirent_t listing[LISTING];
-    mediakit_census census = {0, 0, 0, 0};
+    mediakit_census census = {.finals = 0};
     ports_kfs_t files = mediakit_files();
     char after[PORTS_KFS_NAME_MAX + 1] = {0};
     bool more = true;

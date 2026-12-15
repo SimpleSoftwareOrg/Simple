@@ -54,9 +54,11 @@ static void t_an_upload_is_stored_by_part_hashes(ctest_t *test) {
 static void t_the_type_is_sniffed_from_part_zero(ctest_t *test) {
     CHECK(test, mediakit_start(PART, 0));
     memcpy(mediakit_body, JPEG_START, sizeof JPEG_START);
+    mediakit_let(2);
     CHECK_EQ_U64(test, media_part_write(&mediakit_store, (media_part_id){.upload = 2, .part = 0}, mediakit_body, PART), MEDIA_OK);
     memcpy(mediakit_body, JPEG_START, sizeof JPEG_START);
     mediakit_body[0] = 0;
+    mediakit_let(3);
     CHECK_EQ_U64(test, media_part_write(&mediakit_store, (media_part_id){.upload = 3, .part = 0}, mediakit_body, PART), MEDIA_OK);
     CHECK_EQ_U64(test, media_done(&mediakit_store, 2, 1, &mediakit_stored), MEDIA_OK);
     CHECK_EQ_U64(test, mediakit_stored.type, MEDIA_TYPE_JPEG);
