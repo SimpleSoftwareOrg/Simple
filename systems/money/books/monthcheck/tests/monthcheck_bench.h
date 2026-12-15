@@ -23,6 +23,8 @@ evtest_rc monthcheck_bench_preset(const char *selector, const void *bytes, uint3
 int64_t monthcheck_bench_at(const char *day);
 evtest_rc monthcheck_bench_tick(int64_t now_s);
 evtest_rc monthcheck_bench_step(const evtest_event *event);
+uint16_t monthcheck_bench_lift_count(void);
+evtest_rc monthcheck_bench_lift(uint16_t index, int64_t time_us);
 evtest_rc monthcheck_bench_start(int64_t time_us);
 monthcheck_world monthcheck_bench_world(void);
 clockwake_need monthcheck_bench_need(int64_t time_us);

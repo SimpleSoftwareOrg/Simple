@@ -11,8 +11,8 @@ enum {
     JOURNAL_BYTES = 33554432,
     MICROS = 1000000,
     CROSS_COUNT = 7,
-    INPUT_EVENT_REMOVED = 3,
-    INPUT_TAKEN_UP_TO = 4
+    BASE_INPUTS = 5,
+    LIFT_BYTES = 4096
 };
 
 static _Alignas(8) unsigned char area[AREA_BYTES];
@@ -120,20 +120,27 @@ static const ev_instance shared[] = {
 static const ev_subsystem subsystem = {.name = "books", .catalog = &books_catalog, .instances = instances,
                                        .instance_count = 6};
 
-static ev_kind_ref inputs[] = {
+static const ev_entry *const cross_entries[CROSS_COUNT] = {
+    &money_ledger_entry_added_entry,      &money_ledger_entry_voided_entry,         &money_ledger_count_recorded_entry,
+    &money_sales_receipt_set_entry,       &money_sales_night_totals_set_entry,      &money_sales_night_totals_dropped_entry,
+    &money_sales_taken_up_to_entry};
+
+static ev_kind_ref inputs[BASE_INPUTS + CROSS_COUNT] = {
     {BOOKS_CLOCK_TICK, &clock_tick_entry},
     {MONEY_FOREIGN_NOTIFY_OPENED, &notify_opened_entry},
     {MONEY_FOREIGN_NOTIFY_REJECTED, &notify_rejected_entry},
     {MONEY_FOREIGN_CALENDAR_EVENT_REMOVED, &calendar_event_removed_entry},
-    {0, &money_sales_taken_up_to_entry},
+    {BOOKS_ANSWERED_BATCH, &books_answered_batch_entry},
 };
+
+static _Alignas(8) const unsigned char lift_zeros[LIFT_BYTES];
 
 static bool foreign_open(void) {
     if (!monthcheck_foreign_open(&bench_foreign, &money_foreign)) return false;
     for (uint16_t index = 0; index < CROSS_COUNT; index++) {
         cross_kinds[index] = monthcheck_foreign_kind(&bench_foreign, cross_binds[index]);
+        inputs[BASE_INPUTS + index] = (ev_kind_ref){cross_kinds[index], cross_entries[index]};
     }
-    inputs[INPUT_TAKEN_UP_TO].kind = monthcheck_foreign_kind(&bench_foreign, MONTHCHECK_BIND_TAKEN_UP_TO);
     return true;
 }
 
@@ -207,6 +214,19 @@ evtest_rc monthcheck_bench_tick(int64_t now_s) {
 evtest_rc monthcheck_bench_step(const evtest_event *event) {
     step_time_us = event->time_us;
     return evtest_kit_step(&kit, event);
+}
+
+uint16_t monthcheck_bench_lift_count(void) {
+    return CROSS_COUNT;
+}
+
+evtest_rc monthcheck_bench_lift(uint16_t index, int64_t time_us) {
+    evtest_event event = {.kind = 0, .len = 0, .payload = lift_zeros, .time_us = time_us, .stored = true};
+    if (index >= CROSS_COUNT || cross_entries[index]->fixed_bytes > sizeof lift_zeros) return EVTEST_ARG;
+    event.kind = cross_kinds[index];
+    event.len = cross_entries[index]->fixed_bytes;
+    step_time_us = time_us;
+    return evtest_kit_step(&kit, &event);
 }
 
 evtest_rc monthcheck_bench_start(int64_t time_us) {
