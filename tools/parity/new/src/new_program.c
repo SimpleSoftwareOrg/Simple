@@ -81,14 +81,14 @@ static parity_new_exit finish(parity_new_rc result, core_buf_t *transcript, cons
     return PARITY_NEW_EXIT_OK;
 }
 
-static parity_new_exit run_real(char **arguments, core_buf_t *report) {
+static parity_new_exit run_real(char **arguments, core_buf_t *report, const posix_fs_sys_t *system) {
     core_buf_t transcript;
     parity_new_rc result;
     ports_kfs_t files;
     if (!read_case(arguments[2], report)) {
         return PARITY_NEW_EXIT_USAGE;
     }
-    if (posix_fs_open(&directory, &posix_fs_sys_libc, NULL, arguments[3], DIRECTORY_MODE) != PORTS_KFS_OK) {
+    if (posix_fs_open(&directory, system, NULL, arguments[3], DIRECTORY_MODE) != PORTS_KFS_OK) {
         return say(report, "cannot open the directory ", arguments[3], PARITY_NEW_EXIT_USAGE);
     }
     files = posix_fs_port(&directory);
@@ -228,11 +228,15 @@ static bool command_is(int count, char **arguments, const char *name, int wanted
 }
 
 parity_new_exit parity_new_program(int count, char **arguments, core_buf_t *report) {
-    if (arguments == NULL || count < 2) {
+    return parity_new_program_on(count, arguments, report, &posix_fs_sys_libc);
+}
+
+parity_new_exit parity_new_program_on(int count, char **arguments, core_buf_t *report, const posix_fs_sys_t *system) {
+    if (arguments == NULL || count < 2 || system == NULL) {
         return say(report, usage_text, "", PARITY_NEW_EXIT_USAGE);
     }
     if (command_is(count, arguments, "run", 5)) {
-        return run_real(arguments, report);
+        return run_real(arguments, report, system);
     }
     if (command_is(count, arguments, "sim", 6)) {
         return run_simulated(arguments, report);

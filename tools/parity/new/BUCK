@@ -52,10 +52,12 @@ c_library(
     ],
     deps = [
         ":new",
-        "//lib/io/posix_fs:posix_fs",
         "//lib/sim/simfs:simfs",
     ],
-    exported_deps = ["//lib/base/core:core"],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//lib/io/posix_fs:posix_fs",
+    ],
     visibility = ["PUBLIC"],
 )
 
