@@ -8,15 +8,15 @@
 #include "tools/bench/phase3/small_raw.h"
 
 enum {
-    SMALL_RECORDS = 2274,
-    SMALL_FOLDED = 2273,
-    PREV_RECORDS = 2259,
-    PREV_FOLDED = 2258,
+    SMALL_RECORDS = 2323,
+    SMALL_FOLDED = 2322,
+    PREV_RECORDS = 2274,
+    PREV_FOLDED = 2273,
     PREFIX_BYTES = 260000,
-    PREFIX_RECORDS = 591,
+    PREFIX_RECORDS = 594,
     LINE_BYTES = 256,
     DAMAGE_AT = 20000,
-    COPY_BYTES = 524288
+    COPY_BYTES = 1048576
 };
 
 static phase3_replay_room room;
@@ -49,13 +49,13 @@ static void t_a_verifying_replay_of_a_club_file_is_same(ctest_t *test) {
     CHECK_EQ_U64(test, room.result, EVREPLAY_SAME);
     CHECK_EQ_U64(test, room.bytes, phase3_small_raw_len);
     CHECK_EQ_U64(test, room.records, SMALL_RECORDS);
-    CHECK(test, core_str_eq(printed(), core_str_from_cstr("replay verify rounds 1 bytes 516600 records 2274 result 0\n")));
+    CHECK(test, core_str_eq(printed(), core_str_from_cstr("replay verify rounds 1 bytes 526736 records 2323 result 0\n")));
     verified = room.records;
     CHECK(test, PREFIX_BYTES < phase3_small_raw_len);
     CHECK(test, phase3_replay_run(&room, small_prefix(), PHASE3_VERIFY, 1));
     CHECK_EQ_U64(test, room.result, EVREPLAY_SAME);
     CHECK_EQ_U64(test, room.records, PREFIX_RECORDS);
-    CHECK(test, core_str_eq(printed(), core_str_from_cstr("replay verify rounds 1 bytes 260000 records 591 result 0\n")));
+    CHECK(test, core_str_eq(printed(), core_str_from_cstr("replay verify rounds 1 bytes 260000 records 594 result 0\n")));
     CHECK(test, phase3_replay_run(&room, small_file(), PHASE3_FOLD_ONLY, 1));
     CHECK_EQ_U64(test, room.records, verified);
 }
@@ -97,7 +97,7 @@ static void t_the_file_of_the_previous_build_folds_same_and_refolds(ctest_t *tes
 static void t_zero_rounds_only_load_the_file(ctest_t *test) {
     CHECK(test, phase3_replay_run(&room, small_file(), PHASE3_VERIFY, 0));
     CHECK_EQ_U64(test, room.records, 0);
-    CHECK(test, core_str_eq(printed(), core_str_from_cstr("replay verify rounds 0 bytes 516600 records 0 result 0\n")));
+    CHECK(test, core_str_eq(printed(), core_str_from_cstr("replay verify rounds 0 bytes 526736 records 0 result 0\n")));
 }
 
 static void t_a_damaged_file_is_refused(ctest_t *test) {

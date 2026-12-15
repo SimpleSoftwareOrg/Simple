@@ -15,20 +15,20 @@ static uint32_t row_at(const supply_staff_book *book, uint16_t event, uint8_t po
 static supply_staff_row *newer_row(supply_staff_book *book, const ev_head *head, const uint8_t identity[SUPPLY_STAFF_ID_BYTES],
                                    const uint8_t place[2]) {
     uint16_t index = place[0] != 0 && place[1] != 0 ? supply_staff_claim(book, identity) : SUPPLY_STAFF_NOT_FOUND;
-    uint32_t at = index == SUPPLY_STAFF_NOT_FOUND ? SUPPLY_STAFF_ROWS : row_at(book, index, place[0], place[1]);
-    if (index == SUPPLY_STAFF_NOT_FOUND || (at == SUPPLY_STAFF_ROWS && book->row_count >= SUPPLY_STAFF_ROWS)) {
+    uint32_t found = index == SUPPLY_STAFF_NOT_FOUND ? SUPPLY_STAFF_ROWS : row_at(book, index, place[0], place[1]);
+    if (index == SUPPLY_STAFF_NOT_FOUND || (found == SUPPLY_STAFF_ROWS && book->row_count >= SUPPLY_STAFF_ROWS)) {
         supply_staff_count(&book->unapplied);
         return NULL;
     }
-    if (at == SUPPLY_STAFF_ROWS) {
-        at = book->row_count;
+    if (found == SUPPLY_STAFF_ROWS) {
+        found = book->row_count;
         book->row_count++;
-        book->rows[at] = (supply_staff_row){.time_us = INT64_MIN, .event = (index + 1u) & UINT16_MAX, .position = place[0],
+        book->rows[found] = (supply_staff_row){.time_us = INT64_MIN, .event = (index + 1u) & UINT16_MAX, .position = place[0],
                                             .slot = place[1]};
     }
-    if (head->time_us < book->rows[at].time_us) return NULL;
-    book->rows[at].time_us = head->time_us;
-    return &book->rows[at];
+    if (head->time_us < book->rows[found].time_us) return NULL;
+    book->rows[found].time_us = head->time_us;
+    return &book->rows[found];
 }
 
 void supply_staff_book_on_row_set(supply_staff_book *book, const ev_head *head, const staff_shift_row *event) {

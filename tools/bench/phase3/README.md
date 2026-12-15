@@ -77,6 +77,11 @@ its rounds.
   prefix holds 591. Front declares one more row (one more `declare.row` emitted, one more received), Trade one more, and
   every system receives 2 more `endpoints.verdict` copies; no other count moves and no kind is new. `small-prev.raw` is
   now F524's file (513,448 bytes, 2,259 records), which this build folds `EVREPLAY_SAME` and refolds `EVHOST_OK`.
+  With F525's report instances (`recipes.drained`, `supply.staff`, `supply.nights`, `supply.report`), three more supply
+  tools and Venue's staff and calendar routes into Trade taking their history, it was written again: 526,736 bytes, 2,323 records
+  (2,322 folded), and the prefix holds 594; the embed bound `max_bytes` and the damage test's copy room went from 524,288 to
+  1,048,576. `small-prev.raw` is now F515's file (516,600 bytes, 2,274 records), which this build folds `EVREPLAY_SAME` and
+  refolds `EVHOST_OK`. Trade's bound is 789,072.
 
 ## Layout
 
