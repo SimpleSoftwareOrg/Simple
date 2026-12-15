@@ -1,5 +1,12 @@
 #include "systems/outside/icash/icash_seen/src/icash_seen_glue.h"
 
+static const int64_t us_per_s = 1000000;
+
+bool icash_seen_lately(int64_t put_at_us, int64_t now_us) {
+    if (put_at_us <= 0 || now_us < put_at_us) return false;
+    return now_us - put_at_us < ICASH_SEEN_AGAIN_S * us_per_s;
+}
+
 static bool live_item(const outside_money_item *item) {
     unsigned state = item->flags & (POS_FLAG_PULLED | POS_FLAG_GONE | POS_FLAG_LOCAL);
     return item->key != 0 && state == POS_FLAG_PULLED;
@@ -30,11 +37,13 @@ bool icash_seen_open(const icash_seen_view *seen, uint32_t listed) {
 
 bool icash_seen_same(const icash_seen_view *seen, const pos_put_item *put, const pos_put_name *name) {
     const icash_seen_row *row = icash_seen_find(seen->rows, put->pos_id);
-    if (row == NULL || !icash_seen_live(seen->money, put->pos_id)) return false;
+    if (row == NULL) return false;
     if (icash_seen_between(seen->rows, put->prev_pos_id, put->pos_id) != 0) return false;
     if (icash_seen_live_between(seen->money, put->prev_pos_id, put->pos_id) != 0) return false;
     if (row->item != icash_seen_digest(put, sizeof *put)) return false;
-    return name == NULL || row->name == icash_seen_digest(name, sizeof *name);
+    if (name != NULL && row->name != icash_seen_digest(name, sizeof *name)) return false;
+    if (icash_seen_live(seen->money, put->pos_id) && icash_seen_taken(row, put)) return true;
+    return icash_seen_lately(row->put_at_us, seen->now_us);
 }
 
 uint32_t icash_seen_copies(const icash_seen_view *seen, const pos_put_item *put) {

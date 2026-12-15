@@ -133,7 +133,7 @@ T605f found), `cross-system-without-link` or `event-without-subscriber` for ever
 
 ## The plan
 
-`evplan_need`: 622 kinds, 1239 references, 163 instances (`CLUB_PLAN_KINDS`, `_REFS`, `_INSTANCES`), for 180 routes, 60 bindings and
+`evplan_need`: 622 kinds, 1248 references, 163 instances (`CLUB_PLAN_KINDS`, `_REFS`, `_INSTANCES`), for 180 routes, 60 bindings and
 17 tool tables. The measured step bounds of the strict plan: Venue 2,333,016, Money 4,071,864, Outside 697,016, Front 2,179,944,
 Trade 790,056, House 661,720, each below its budget with a refusal and above half of it (Venue, Money and Front 4,194,304, Outside
 1,048,576, Trade 819,200, House 1,048,576 since F536; rulings AU2, AY1).

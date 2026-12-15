@@ -18,20 +18,42 @@ static bool full_due(int64_t full_at_us, int64_t now_us) {
 void d1_seen_rows_on_go(d1_seen_rows *seen, const ev_head *head, const outcall_go *event) {
     uint8_t family = d1_seen_family_of(event->operation);
     if (family == D1_SEEN_NONE) return;
-    if (listing_starts(event->arg)) {
+    seen->page_opens[family] = listing_starts(event->arg);
+    if (seen->page_opens[family] != 0) {
         seen->full[family] = seen->overflow != 0 || full_due(seen->full_at_us[family], head->time_us);
         if (seen->full[family] != 0) seen->overflow = 0;
     }
-    seen->full_go[family] = seen->full[family] != 0 ? head->seq : 0;
+    seen->page_go[family] = head->seq;
+}
+
+static void list_all_again(d1_seen_rows *seen) {
+    memset(seen->full_at_us, 0, sizeof seen->full_at_us);
+}
+
+static void note_readers(d1_seen_rows *seen, uint8_t family, const outcall_result *event) {
+    d1_done_page done;
+    memcpy(&done, event->done_arg, sizeof done);
+    if (done.readers == seen->readers) return;
+    seen->readers = done.readers;
+    for (uint8_t other = D1_SEEN_EVENT; other < D1_SEEN_FAMILIES; other++) {
+        bool whole = other == family && seen->page_opens[family] != 0 && seen->full[family] != 0;
+        if (!whole) seen->full_at_us[other] = 0;
+    }
 }
 
 void d1_seen_rows_on_result(d1_seen_rows *seen, const ev_head *head, const outcall_result *event) {
     (void)head;
     for (uint8_t family = D1_SEEN_EVENT; family < D1_SEEN_FAMILIES; family++) {
-        if (seen->full_go[family] == 0 || seen->full_go[family] != event->go_seq) continue;
-        if (event->outcome != OUTCALL_OUTCOME_OK) seen->full_at_us[family] = 0;
-        seen->full_go[family] = 0;
+        if (seen->page_go[family] == 0 || seen->page_go[family] != event->go_seq) continue;
+        seen->page_go[family] = 0;
+        if (event->outcome == OUTCALL_OUTCOME_OK) note_readers(seen, family, event);
+        else if (seen->full[family] != 0) seen->full_at_us[family] = 0;
     }
+}
+
+void d1_seen_rows_on_run_wanted(d1_seen_rows *seen, const ev_head *head, const sync_run_wanted *event) {
+    (void)head;
+    if (event->adapter == SYNC_ADAPTER_D1) list_all_again(seen);
 }
 
 static bool place_of(const d1_seen_rows *seen, uint8_t family, const uint8_t *ident, uint32_t *place) {
@@ -86,6 +108,7 @@ static void drop_gap(d1_seen_rows *seen, uint8_t family, const calendar_drop_eve
 void d1_seen_note(d1_seen_rows *seen, const d1_seen_part *part) {
     d1_seen_row *row = part->first ? row_for(seen, part->family, part->ident) : held(seen, part->family, part->ident);
     if (row == NULL) return;
+    if (part->first) row->put_at_us = part->time_us;
     row->digest = d1_seen_mix(part->first ? d1_seen_start : row->digest, part->fixed, part->fixed_bytes);
     row->digest = d1_seen_mix(row->digest, part->tail.bytes, part->tail.len);
 }

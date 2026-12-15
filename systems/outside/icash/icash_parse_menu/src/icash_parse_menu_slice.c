@@ -58,6 +58,7 @@ static bool emit_data(ev_out *out, const outcall_result *base, const menu_run *r
     outcall_result result = *base;
     icash_done done = run->done;
     done.answer = ICASH_ANSWER_DATA;
+    done.readers = ICASH_SEEN_READERS;
     result.commands = run->commands;
     result.outcome = OUTCALL_OUTCOME_OK;
     memcpy(result.done_arg, &done, sizeof result.done_arg);

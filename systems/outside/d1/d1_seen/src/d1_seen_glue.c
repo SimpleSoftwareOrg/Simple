@@ -69,11 +69,19 @@ static void d1_seen_rows_thunk_pull_again(void *state, const ev_head *head, cons
     d1_seen_rows_on_pull_again(state, head, &event);
 }
 
+static void d1_seen_rows_thunk_run_wanted(void *state, const ev_head *head, const unsigned char *payload) {
+    sync_run_wanted event;
+    memcpy(&event, payload, sizeof event);
+    d1_seen_rows_on_run_wanted(state, head, &event);
+}
+
 static void d1_seen_rows_thunk_rt_started(void *state, const ev_head *head, const unsigned char *payload) {
     ev_started event;
     memcpy(&event, payload, sizeof event);
     d1_seen_rows_on_rt_started(state, head, &event);
 }
+
+static const ev_entry *const d1_seen_slots[] = {&sync_run_wanted_entry};
 
 static const ev_fold d1_seen_rows_folds[] = {
     {.kind = D1_OUTCALL_GO, .least = sizeof(outcall_go), .entry = &outcall_go_entry,
@@ -98,6 +106,8 @@ static const ev_fold d1_seen_rows_folds[] = {
      .fold = d1_seen_rows_thunk_pull_again},
     {.kind = EV_KIND_STARTED, .least = sizeof(ev_started), .entry = &ev_rt_started_entry,
      .fold = d1_seen_rows_thunk_rt_started},
+    {.kind = D1_SEEN_SLOT_RUN_WANTED, .least = sizeof(sync_run_wanted), .entry = &sync_run_wanted_entry,
+     .fold = d1_seen_rows_thunk_run_wanted},
 };
 
 static const ev_selector d1_seen_selectors[] = {
@@ -109,5 +119,7 @@ const ev_module d1_seen_module = {
     .name = "d1.seen",
     .selectors = d1_seen_selectors,
     .selector_count = sizeof d1_seen_selectors / sizeof d1_seen_selectors[0],
+    .slots = d1_seen_slots,
+    .slot_count = sizeof d1_seen_slots / sizeof d1_seen_slots[0],
     .state_bytes = sizeof(d1_seen_state),
 };

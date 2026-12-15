@@ -74,7 +74,7 @@ enum {
     D1_ARG_CHANGED_RESERVED_BYTES = 30,
     D1_ARG_MISSING_RESERVED_BYTES = 21,
     D1_ARG_CHANGE_RESERVED_BYTES = 5,
-    D1_DONE_PAGE_RESERVED_BYTES = 8,
+    D1_DONE_PAGE_RESERVED_BYTES = 7,
     D1_DONE_CHANGED_RESERVED_BYTES = 16,
     D1_DONE_MISSING_RESERVED_BYTES = 40,
     D1_DONE_CHANGE_RESERVED_BYTES = 3,
@@ -135,6 +135,7 @@ typedef struct d1_done_page {
     uint16_t reserved;
     uint8_t last_row[D1_ID_BYTES];
     uint8_t last_issued[D1_ID_BYTES];
+    uint8_t readers;
     uint8_t reserved_tail[D1_DONE_PAGE_RESERVED_BYTES];
 } d1_done_page;
 
@@ -257,7 +258,8 @@ _Static_assert(offsetof(d1_arg_change, reserved) == 51, "d1_arg_change.reserved 
 _Static_assert(sizeof(d1_done_page) == D1_DONE_BYTES, "d1_done_page is 48 bytes");
 _Static_assert(offsetof(d1_done_page, last_row) == 8, "d1_done_page.last_row is at 8");
 _Static_assert(offsetof(d1_done_page, last_issued) == 24, "d1_done_page.last_issued is at 24");
-_Static_assert(offsetof(d1_done_page, reserved_tail) == 40, "d1_done_page.reserved_tail is at 40");
+_Static_assert(offsetof(d1_done_page, readers) == 40, "d1_done_page.readers is at 40");
+_Static_assert(offsetof(d1_done_page, reserved_tail) == 41, "d1_done_page.reserved_tail is at 41");
 _Static_assert(sizeof(d1_done_changed) == D1_DONE_BYTES, "d1_done_changed is 48 bytes");
 _Static_assert(offsetof(d1_done_changed, last_ms) == 8, "d1_done_changed.last_ms is at 8");
 _Static_assert(offsetof(d1_done_changed, last_id) == 16, "d1_done_changed.last_id is at 16");

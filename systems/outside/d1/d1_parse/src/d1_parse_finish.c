@@ -25,6 +25,7 @@ static uint8_t finish_page(d1_parse_walker *walker, uint8_t *done) {
         return OUTCALL_OUTCOME_BAD_ANSWER;
     }
     result.flags = page->flags;
+    result.readers = D1_SEEN_READERS;
     result.rows = page->rows;
     result.skipped = page->skipped;
     memcpy(result.last_row, page->last_row, D1_ID_BYTES);

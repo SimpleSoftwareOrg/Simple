@@ -22,11 +22,45 @@ static bool inside(const d1_seen_span *span, const uint8_t *ident) {
     return above && (span->before == NULL || memcmp(ident, span->before, D1_ID_BYTES) < 0);
 }
 
-bool d1_seen_held(const outside_venue_venue *venue, uint8_t family, const uint8_t ident[D1_ID_BYTES]) {
-    if (venue == NULL || ident == NULL || zero_ident(ident)) return false;
+static uint16_t text_bytes(const char *text) {
+    uint16_t length = 0;
+    while (length < OUTSIDE_VENUE_TEXT && text[length] != 0) length++;
+    return length;
+}
+
+static uint64_t event_text(uint64_t digest, const uint8_t *ident, const char *text) {
+    calendar_put_name put;
+    memset(&put, 0, sizeof put);
+    memcpy(put.event_id, ident, D1_ID_BYTES);
+    put.text_bytes = text_bytes(text);
+    return d1_seen_mix(d1_seen_mix(digest, &put, sizeof put), text, put.text_bytes);
+}
+
+static uint64_t event_digest(const outside_venue_event *event) {
+    calendar_put_event_series series;
+    uint64_t digest = d1_seen_mix(d1_seen_start, &event->core, sizeof event->core);
+    digest = event_text(digest, event->core.event_id, event->name);
+    digest = event_text(digest, event->core.event_id, event->slug);
+    memcpy(series.event_id, event->core.event_id, D1_ID_BYTES);
+    memcpy(series.series_id, event->series, D1_ID_BYTES);
+    return d1_seen_mix(digest, &series, sizeof series);
+}
+
+static uint64_t series_digest(const outside_venue_series *series) {
+    calendar_put_series put;
+    memset(&put, 0, sizeof put);
+    memcpy(put.series_id, series->series_id, D1_ID_BYTES);
+    put.name_bytes = text_bytes(series->name);
+    return d1_seen_mix(d1_seen_mix(d1_seen_start, &put, sizeof put), series->name, put.name_bytes);
+}
+
+bool d1_seen_venue_has(const outside_venue_venue *venue, const d1_seen_row *row) {
+    if (venue == NULL || row == NULL || zero_ident(row->ident)) return false;
     for (uint32_t slot = 0; slot < OUTSIDE_VENUE_EVENTS_CAP; slot++) {
-        const uint8_t *held = venue_ident(venue, family, slot);
-        if (held != NULL && memcmp(held, ident, D1_ID_BYTES) == 0) return true;
+        const uint8_t *held = venue_ident(venue, row->family, slot);
+        if (held == NULL || memcmp(held, row->ident, D1_ID_BYTES) != 0) continue;
+        if (row->family == D1_SEEN_SERIES) return series_digest(&venue->calendar.series[slot]) == row->digest;
+        return event_digest(&venue->calendar.events[slot]) == row->digest;
     }
     return false;
 }

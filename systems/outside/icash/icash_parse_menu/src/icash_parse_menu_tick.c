@@ -53,9 +53,8 @@ void icash_parse_menu_slice_decide(const ev_view *view, const ev_head *head, con
     menu_run *run = menu != NULL && slice_of_walk(&menu->walk, event) ? run_for(out, &menu->walk) : NULL;
     uint32_t bytes = 0;
     const unsigned char *blob;
-    (void)head;
     if (run == NULL) return;
-    run->seen = (icash_seen_view){icash_parse_menu_read_seen(view), icash_parse_menu_read_money(view)};
+    run->seen = (icash_seen_view){icash_parse_menu_read_seen(view), icash_parse_menu_read_money(view), head->time_us};
     blob = ev_view_blob(view, event->hash, &bytes);
     if (blob != NULL && bytes <= ICASH_WALK_BYTES_MAX) {
         core_str_t body = {(const char *)blob, bytes};

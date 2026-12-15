@@ -75,7 +75,8 @@ static const ev_instance outside_icash_instances[OUTSIDE_ICASH_INSTANCES] = {
      .state_bytes = sizeof outside_icash_receipts_state},
     {.module = &outcall_module, .state = &outside_icash_outcall_state, .initial = &outside_outcall_initial,
      .state_bytes = sizeof outside_icash_outcall_state},
-    {.module = &icash_seen_module, .state = &outside_icash_seen_state, .state_bytes = sizeof outside_icash_seen_state},
+    {.module = &icash_seen_module, .state = &outside_icash_seen_state, .state_bytes = sizeof outside_icash_seen_state,
+     .binds = outside_run_wanted_binds, .bind_count = sizeof outside_run_wanted_binds / sizeof outside_run_wanted_binds[0]},
     {.module = &icash_parse_lines_module, .state = &outside_icash_lines_state, .state_bytes = sizeof outside_icash_lines_state},
 };
 
@@ -86,7 +87,8 @@ static const ev_instance outside_d1_instances[OUTSIDE_D1_INSTANCES] = {
     {.module = &d1_parse_module, .state = &outside_d1_parse_state, .state_bytes = sizeof outside_d1_parse_state},
     {.module = &outcall_module, .state = &outside_d1_outcall_state, .initial = &outside_outcall_initial,
      .state_bytes = sizeof outside_d1_outcall_state},
-    {.module = &d1_seen_module, .state = &outside_d1_seen_state, .state_bytes = sizeof outside_d1_seen_state},
+    {.module = &d1_seen_module, .state = &outside_d1_seen_state, .state_bytes = sizeof outside_d1_seen_state,
+     .binds = outside_run_wanted_binds, .bind_count = sizeof outside_run_wanted_binds / sizeof outside_run_wanted_binds[0]},
 };
 
 static const ev_instance outside_viva_instances[OUTSIDE_VIVA_INSTANCES] = {
