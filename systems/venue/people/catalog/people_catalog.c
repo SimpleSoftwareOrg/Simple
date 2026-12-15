@@ -112,7 +112,7 @@ static const ev_field people_rejected_fields[] = {
     {.name = "request", .scalar = EV_U8, .offset = offsetof(people_rejected, request), .count = 1,
      .bounded = true, .low = PEOPLE_REQUEST_ADD, .high = PEOPLE_REQUEST_CALLER},
     {.name = "reason", .scalar = EV_U8, .offset = offsetof(people_rejected, reason), .count = 1,
-     .bounded = true, .low = PEOPLE_REJECT_FULL, .high = PEOPLE_REJECT_REMOVED},
+     .bounded = true, .low = PEOPLE_REJECT_FULL, .high = PEOPLE_REJECT_NOT_OWNER},
     {.name = "reserved", .scalar = EV_U16, .role = EV_RESERVED, .offset = offsetof(people_rejected, reserved), .count = 1},
 };
 
@@ -138,7 +138,7 @@ static const ev_field people_answered_fields[] = {
     {.name = "outcome", .scalar = EV_U8, .offset = offsetof(people_answered, outcome), .count = 1,
      .bounded = true, .low = PEOPLE_OUTCOME_READ, .high = PEOPLE_OUTCOME_BAD_ARGUMENTS},
     {.name = "reason", .scalar = EV_U8, .offset = offsetof(people_answered, reason), .count = 1,
-     .bounded = true, .low = 0, .high = PEOPLE_REJECT_REMOVED},
+     .bounded = true, .low = 0, .high = PEOPLE_REJECT_NOT_OWNER},
     {.name = "include_removed", .scalar = EV_U8, .offset = offsetof(people_answered, include_removed), .count = 1,
      .bounded = true, .low = 0, .high = 1},
     {.name = "name_given", .scalar = EV_U8, .offset = offsetof(people_answered, name_given), .count = 1,
@@ -160,6 +160,21 @@ static const ev_field people_imported_call_fields[] = {
     {.name = "person", .scalar = EV_U32, .offset = offsetof(people_imported_call, person), .count = 1},
     {.name = "toolset", .scalar = EV_U16, .offset = offsetof(people_imported_call, toolset), .count = 1},
     {.name = "tool", .scalar = EV_U16, .offset = offsetof(people_imported_call, tool), .count = 1},
+};
+
+static const ev_field people_owners_seeded_fields[] = {
+    {.name = "count", .scalar = EV_U8, .offset = offsetof(people_owners_seeded, count), .count = 1,
+     .bounded = true, .low = 0, .high = PEOPLE_OWNERS_MAX},
+    {.name = "email_1_bytes", .scalar = EV_U8, .role = EV_TAIL_PART, .offset = offsetof(people_owners_seeded, email_1_bytes),
+     .count = 1, .bounded = true, .low = 0, .high = PEOPLE_EMAIL_MAX},
+    {.name = "email_2_bytes", .scalar = EV_U8, .role = EV_TAIL_PART, .offset = offsetof(people_owners_seeded, email_2_bytes),
+     .count = 1, .bounded = true, .low = 0, .high = PEOPLE_EMAIL_MAX},
+    {.name = "email_3_bytes", .scalar = EV_U8, .role = EV_TAIL_PART, .offset = offsetof(people_owners_seeded, email_3_bytes),
+     .count = 1, .bounded = true, .low = 0, .high = PEOPLE_EMAIL_MAX},
+    {.name = "email_4_bytes", .scalar = EV_U8, .role = EV_TAIL_PART, .offset = offsetof(people_owners_seeded, email_4_bytes),
+     .count = 1, .bounded = true, .low = 0, .high = PEOPLE_EMAIL_MAX},
+    {.name = "reserved", .scalar = EV_U8, .role = EV_RESERVED, .offset = offsetof(people_owners_seeded, reserved),
+     .count = PEOPLE_OWNERS_SEEDED_RESERVED_BYTES},
 };
 
 const ev_entry people_add_entry = {
@@ -212,12 +227,19 @@ const ev_entry people_imported_call_entry = {
     .name = "people.imported_call", .border = EV_INTERNAL, .use = EV_RECORDED_ONLY, .fixed_bytes = sizeof(people_imported_call),
     .fields = people_imported_call_fields, .field_count = sizeof people_imported_call_fields / sizeof people_imported_call_fields[0]};
 
+const ev_entry people_owners_seeded_entry = {
+    .name = "people.owners_seeded", .border = EV_INTERNAL, .use = EV_CONSUMED, .fixed_bytes = sizeof(people_owners_seeded),
+    .fields = people_owners_seeded_fields,
+    .field_count = sizeof people_owners_seeded_fields / sizeof people_owners_seeded_fields[0],
+    .tail = EV_TAIL_TEXT, .tail_max_bytes = PEOPLE_OWNERS_TAIL_MAX};
+
 static const ev_entry *const people_entries[] = {
     &people_add_entry, &people_update_entry, &people_remove_entry, &people_added_entry,
     &people_named_entry, &people_email_set_entry, &people_removed_entry, &people_rejected_entry,
     &people_answered_entry, &people_seed_next_entry, &people_imported_call_entry, &clock_tick_entry,
     &call_asked_entry, &call_reply_entry, &declare_row_entry, &caller_ask_entry,
-    &caller_known_entry, &caller_gone_entry, &caller_refused_entry, &clock_wake_entry};
+    &caller_known_entry, &caller_gone_entry, &caller_refused_entry, &clock_wake_entry,
+    &people_owners_seeded_entry};
 
 static const ev_catalog *const people_libraries[] = {&clock_library, &call_library, &declare_library, &caller_library};
 

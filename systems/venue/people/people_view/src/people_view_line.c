@@ -53,11 +53,24 @@ static void people_view_put_head(rows *builder, uint32_t all, uint32_t active, b
     rows_literal(builder, " removed).\n");
 }
 
+static void people_view_put_owners(rows *builder, const people_view_subject *view_subject) {
+    const people_owners *owners = view_subject->owners;
+    uint32_t count = owners == NULL ? 0u : owners->count;
+    bool owner;
+    if (count == 0u) return;
+    owner = people_owner_is(owners, view_subject->people, &view_subject->answered->call.ticket);
+    rows_begin(builder, PEOPLE_VIEW_SHAPE_OWNERS);
+    rows_literal(builder, "owners: ");
+    rows_unsigned(builder, PEOPLE_VIEW_KEY_OWNERS, count < PEOPLE_OWNERS_MAX ? count : PEOPLE_OWNERS_MAX);
+    rows_literal(builder, owner ? "; owner: yes\n" : "; owner: no\n");
+}
+
 void people_view_fill_list(rows *builder, const void *subject) {
     const people_view_subject *view_subject = subject;
     uint32_t count = people_view_listed(view_subject->people);
     bool include_removed = view_subject->answered->include_removed != 0;
     people_view_put_head(builder, count, people_view_active(view_subject->people, count), include_removed);
+    people_view_put_owners(builder, view_subject);
     for (uint32_t person = 1; person <= count; person++) {
         if (include_removed || venue_people_active(view_subject->people, person)) {
             people_view_put_person(builder, view_subject->people, person);

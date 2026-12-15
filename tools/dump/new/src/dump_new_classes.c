@@ -7,6 +7,7 @@ const dump_new_row dump_new_rows[] = {
     {"venue.people", DUMP_NEW_COMPARED, "people.counts", NULL, NULL, NULL},
     {"reservations.book", DUMP_NEW_COMPARED, "reservations.counts", NULL, NULL, NULL},
     {"people.seed", DUMP_NEW_STARTING_EMPTY, NULL, NULL, NULL, NULL},
+    {"people.owners", DUMP_NEW_STARTING_EMPTY, NULL, NULL, NULL, NULL},
     {"declare.table", DUMP_NEW_STARTING_EMPTY, NULL, NULL, NULL, NULL},
     {"declare.progress", DUMP_NEW_STARTING_EMPTY, NULL, NULL, NULL, NULL},
     {"call.starts", DUMP_NEW_STARTING_EMPTY, NULL, NULL, NULL, NULL},

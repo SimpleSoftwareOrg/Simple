@@ -2,7 +2,7 @@
 
 The club reads the venue's register map, Viva tills and D1 brands from the host's credentials file at every start,
 as the old app did, and hands them to Outside as events (`plan/wave5/decisions.md`, "T679a: venue configuration at
-start"). The rows are `club_settings[5]`, given to the root as `root_config.settings` (`apps/club/clubd/clubd_root.c`);
+start"). The rows are `club_settings[6]`, given to the root as `root_config.settings` (`apps/club/clubd/clubd_root.c`);
 the root runs each row's `make` twice: without a state at step 2 (a refusal exits 1 before the open) and after the
 issuer with the folded state of its selector (it posts only when the file's value differs).
 
@@ -13,6 +13,7 @@ issuer with the folded state of its selector (it posts only when the file's valu
 | 2 | `D1_BRAND_1` to `D1_BRAND_8` | `d1.brands_set` (8 bytes, then 96 per brand) | `d1.brands` |
 | 3 | none (fixed, `CLUB_HOLD_SLOTS` 1) | `signin.hold` (8 bytes) to Front | `signin.pace` |
 | 4 | `VIVA_ACCOUNT_CLIENT_ID`, `VIVA_ACCOUNT_CLIENT_SECRET` (presence only) | `viva.account_set` (8 bytes) | `viva.sync` |
+| 5 | `CLUB_OWNERS` | `people.owners_seeded` (8 bytes, then the emails) to Venue | `people.owners` |
 
 Row 3 (P767) reads no key: it sets how many requests may wait for a keys fetch in flight (one), and posts only
 while `signin.pace` `hold_slots` differs.
@@ -20,6 +21,27 @@ while `signin.pace` `hold_slots` differs.
 Row 4 (CW8) reads no value: `keys` is 1 only when both account keys are given for `accounts.vivapayments.com`
 (`secrets_for_host`), and it posts only while `viva.sync` `account_keys` differs. A file without the keys (the venue's
 today) posts nothing on a fresh log, so the account path stays off with no call, no refusal and no status line.
+
+## Owners (`CLUB_OWNERS`, F531)
+
+Row 5 is the owners row: key `CLUB_OWNERS`, event `people.owners_seeded` (8 bytes, then the emails
+concatenated) posted into Venue (`CLUB_VENUE`), selector `people.owners` (`people_owners`, 264 bytes, of
+`systems/venue/people/people`). Its `make` runs like the other rows: without a state it posts (step 2 only checks for a
+refusal); with the folded state it posts only when the parsed list differs from it byte for byte, so a fresh log without the
+key posts nothing, the same list twice posts nothing, and a removed key posts the empty list (count 0) when the state held
+owners.
+
+The credentials line is `CLUB_OWNERS=<email>[,<email>...]`, a local value (no `CLUB_OWNERS_HOSTS` line; with one the key
+counts as missing), for example `CLUB_OWNERS=owner@example.com,second.owner@example.com`. A missing key (or a value the
+parser gets empty): no owners.
+Otherwise 1 to 4 emails separated by single commas, no spaces, no empty part, each passing `people_email_ok` (3 to 64 bytes
+0x21 to 0x7E, exactly one `@`, neither first nor last), no email twice with ASCII case ignored. Checked in this order per
+part: a fifth part `lists more than 4 owners` (rule 15), a part that is not an email `is not a comma list of emails ...`
+(rule 14), a repeat `repeats an email (ASCII case ignored)` (rule 16). A refusal stops the start and names `CLUB_OWNERS`
+and the rule, never the value.
+
+It is row 5 of `club_settings` (`CLUB_SETTINGS` 6; the root takes up to `ROOT_SETTINGS` 6 rows since F531a). The start
+itself is tested in `apps/club/app/tests/club_venue_start_test.c` (a valid list posted once, an invalid one refuses the start).
 
 ## Formats and refusals
 
@@ -51,10 +73,13 @@ register, pay type or tip.
 | `club_venue.h` | keys, rules, the refusal, the brands buffer, `club_settings`, the parsers |
 | `src/club_venue_ids.c` | key names, rule texts, the id lists and the tip items |
 | `src/club_venue_icash.c`, `_viva.c`, `_d1.c` | the three parsers |
-| `src/club_venue_settings.c` | the five `make` functions and `club_settings` |
+| `src/club_venue_owners.c` | the `CLUB_OWNERS` parser (`club_venue_owners`) |
+| `src/club_venue_settings.c` | the six `make` functions and `club_settings` |
 | `tests/club_venue_icash_test.c`, `_viva_test.c`, `_d1_test.c` | every format, edge and refusal by value |
 | `tests/club_venue_settings_test.c` | the rows, posting without a state, nothing posted for an equal state, refusal texts |
 | `tests/club_venue_pinned_test.c` | the values and refusals of the old loaders (`icash_map_load`, `viva_terminals_parse`, `viva_start_day`, `d1_config_read` with `d1_session_load`) on synthetic values, pinned by value; the differential test against those loaders proved them equal until phase 6 deleted the old code (tag `wave5-old-final`) |
+| `tests/club_venue_owners_test.c` | the owners row: parse by value, 4 and 5 emails, 64 and 65 bytes, at signs, empty parts, repeats with case ignored, rule texts, posting without a state, an equal state, a fresh log, a removed key, the refusal text, a host-bound key |
+| `tests/club_venue_owners_fuzz.c` | values shaped from letters, `@`, `,`, `.`, space, 0x7F and long runs, the parser against a model written in standard C (rule, count, lengths, bytes, zero padding); repeatable run: `setarch -R <club_venue_owners_fuzz__bin> -seed=1 -runs=200000 -reload=0` |
 | `tests/club_venue_fuzz.c` | shaped values for each parser (id lists with edge numbers and long runs of distinct ids, names with control and delete bytes): the same answer twice, a refusal or an unconfigured map leaves the result all zero, counts and rows within their limits |
 
 The start itself is tested in `apps/club/app/tests/club_venue_start_test.c` (posted once, replay, the same file twice,

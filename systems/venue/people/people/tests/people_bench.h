@@ -43,6 +43,9 @@ evtest_kit *people_bench_kit(void);
 const venue_people_people *people_bench_people(void);
 const people_seed *people_bench_seed(void);
 void people_bench_refusing(bool refusing);
+void people_bench_caller(uint32_t person, uint8_t caller);
+const people_owners *people_bench_owners(void);
+evtest_rc people_bench_seed_owners(const char *const *emails, uint8_t count);
 
 evtest_rc people_bench_fold(uint16_t kind, const void *fixed, uint32_t fixed_bytes, const char *tail);
 uint32_t people_bench_person(const char *name, const char *email);
@@ -67,6 +70,7 @@ bool people_bench_named(uint32_t index, uint32_t person, const char *name);
 bool people_bench_email_set(uint32_t index, uint32_t person, const char *email);
 bool people_bench_known(uint32_t index, uint64_t conn, uint32_t person, const char *email);
 bool people_bench_gone(uint32_t index, uint32_t person);
+bool people_bench_removed_fact(uint32_t index, uint32_t person);
 bool people_bench_refused(uint32_t index, const char *email, uint8_t reason);
 bool people_bench_seed_next(uint32_t index, uint32_t next, uint8_t done);
 

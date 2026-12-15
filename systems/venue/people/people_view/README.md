@@ -9,14 +9,14 @@ with every text of `peopletool_text.c` of the old module `systems/club/people/pe
 | module name | `people.view`; descriptor `people_view_module` (`src/people_view_glue.c`) |
 | handles | `people.answered` (`PEOPLE_ANSWERED`, with its tail: the argument error text, the request's email, or the internal-failure text) |
 | emits | `call.reply` (`PEOPLE_CALL_REPLY`), exactly one per answer, `conn` the answer's `call.ticket.conn` |
-| reads | `venue.people` (`venue_people_people`, the system-scope selector of `systems/venue/shared/venue_people`) |
+| reads | `venue.people` (`venue_people_people`, the system-scope selector of `systems/venue/shared/venue_people`); `people.owners` (`people_owners` of `systems/venue/people/people`, the subsystem's owner list, F531) |
 | state, selector, scratch | none; the module is pure |
 
 The tool is `call.ticket.tool`: 0 list, 1 add, 2 update, 3 remove (`PEOPLE_TOOL_*`). The texts, in the order of the old tool:
 
 | Tool | Outcome | Text | `is_error` |
 |---|---|---|---|
-| list | `READ` | `Active people: <a>.\n`, or with `include_removed` not 0 `People: <n> (<a> active, <r> removed).\n`, then a person line for each person (the active ones, or all) in id order | 0 |
+| list | `READ` | `Active people: <a>.\n`, or with `include_removed` not 0 `People: <n> (<a> active, <r> removed).\n`, then the owner status line when at least one owner is seeded, then a person line for each person (the active ones, or all) in id order | 0 |
 | add | `CHANGED` with `person` not 0 | `Added.\n` and the person's line | 0 |
 | update | `CHANGED`, `UNCHANGED` | `Updated.\n`, `No change.\n` and the person's line | 0 |
 | remove | `CHANGED`, `UNCHANGED` | `Removed.\n`, `Already removed.\n` and the person's line | 0 |
@@ -25,10 +25,17 @@ The tool is `call.ticket.tool`: 0 list, 1 add, 2 update, 3 remove (`PEOPLE_TOOL_
 | | reason 5 | `Refused: the email <tail> already belongs to person <holder>.\n` and the holder's line | 1 |
 | | reason 6 | `Refused: there is no person <person>.\n` | 1 |
 | | reason 7 | `Refused: person <person> is removed and cannot be changed.\n` and the person's line | 1 |
-| | reason 2 and above 7 | `Refused: the change was not understood.\n` | 1 |
+| | reason 8 (`PEOPLE_REJECT_NOT_OWNER`, F531) | `Refused: only an owner can add, change or remove people.\n` | 1 |
+| | reason 2 and above 8 | `Refused: the change was not understood.\n` | 1 |
 | | reason 0 | the tail as it is (the module's internal-failure text, `host.md` 5.1's `people_ask_broken`) | 1 |
 | any | `BAD_ARGUMENTS` | the tail as it is, no newline added | 1 |
 | any other combination | | `the list of people is not available` for the list tool, else `the change could not be recorded` | 1 |
+
+The owner status line (F531) is `owners: <n>; owner: yes\n` or `owners: <n>; owner: no\n` (shape 4, key 10 for `<n>`):
+`<n>` is the owner count of `people.owners` (at most 4), and `yes` when `people_owner_is` (`systems/venue/people/people`,
+the owner gate's own match) finds the calling ticket's person among the owners: caller class 1, the person active, the
+person's email equal to an owner email with ASCII case ignored. With no owner seeded there is no such line, so the reply is byte for byte the old one. The line holds
+the count only, never an owner email; an owner who is also a person shows in the person lines as any person does.
 
 A person line is `person <id>: <name>; email <email>; active\n`, with `no email` in place of `email <email>` and `removed`
 in place of `active`; it is written only for a person the list holds (1 to the stored count, at most 128), as the old
@@ -56,8 +63,9 @@ chain cannot meet otherwise (accepted differences 1 and 2 of `port.md` 6.4).
 | `tests/people_view_table_test.c` | the table of host 5.3 |
 | `tests/people_view_list_test.c` | the cases of the old list tests, the head counts, the longest list |
 | `tests/people_view_change_test.c` | the texts of the old add, update and remove tests |
-| `tests/people_view_refusal_test.c` | the texts of the old refusal tests and of the refusals of the add, update and remove tests |
+| `tests/people_view_refusal_test.c` | the texts of the old refusal tests and of the refusals of the add, update and remove tests, the owner refusal (reason 8) |
 | `tests/people_view_broken_test.c` | stored answers no tool gives, text lengths unlike the tail, stored counts past the array |
 | `tests/people_view_text_test.c` | `user_texts_are_written_as_peopletool_wrote_them` |
+| `tests/people_view_owners_test.c` | the owner status line: no owner (no line, the old text exactly), the one owner calling, case ignored, a caller not listed, a removed owner, a caller that is not a person, 4 owners counted and none of the other owners' addresses in the reply |
 | `tests/people_view_reply_test.c` | one reply per answer, the descriptor |
-| `tests/people_view_fuzz.c` | `people.answered` with extreme fields over a stored list with extreme counts, against a model written in standard C |
+| `tests/people_view_fuzz.c` | `people.answered` with extreme fields over a stored list with extreme counts, against a model written in standard C; repeatable run: `setarch -R <people_view_fuzz__bin> -seed=1 -runs=200000 -reload=0` |

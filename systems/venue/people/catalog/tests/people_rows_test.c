@@ -77,7 +77,7 @@ static void t_rejected_rows_equal_the_struct(ctest_t *test) {
         {.name = "person", .scalar = EV_U32, .offset = 0, .count = 1},
         {.name = "holder", .scalar = EV_U32, .offset = 4, .count = 1},
         {.name = "request", .scalar = EV_U8, .offset = 8, .count = 1, .bounded = true, .low = 1, .high = 4},
-        {.name = "reason", .scalar = EV_U8, .offset = 9, .count = 1, .bounded = true, .low = 1, .high = 7},
+        {.name = "reason", .scalar = EV_U8, .offset = 9, .count = 1, .bounded = true, .low = 1, .high = 8},
         {.name = "reserved", .scalar = EV_U16, .role = EV_RESERVED, .offset = 10, .count = 1}};
     check_entry(test, &people_rejected_entry, "people.rejected", 12);
     CHECK_EQ_I64(test, people_rejected_entry.border, EV_EXTERNAL);
@@ -107,13 +107,30 @@ static void t_imported_call_is_internal_and_recorded_only(ctest_t *test) {
     CHECK_EQ_I64(test, people_imported_call_entry.use, EV_RECORDED_ONLY);
 }
 
+static void t_owners_seeded_rows_equal_the_struct(ctest_t *test) {
+    const ev_field want[] = {
+        {.name = "count", .scalar = EV_U8, .offset = 0, .count = 1, .bounded = true, .low = 0, .high = 4},
+        {.name = "email_1_bytes", .scalar = EV_U8, .role = EV_TAIL_PART, .offset = 1, .count = 1, .bounded = true, .low = 0, .high = 64},
+        {.name = "email_2_bytes", .scalar = EV_U8, .role = EV_TAIL_PART, .offset = 2, .count = 1, .bounded = true, .low = 0, .high = 64},
+        {.name = "email_3_bytes", .scalar = EV_U8, .role = EV_TAIL_PART, .offset = 3, .count = 1, .bounded = true, .low = 0, .high = 64},
+        {.name = "email_4_bytes", .scalar = EV_U8, .role = EV_TAIL_PART, .offset = 4, .count = 1, .bounded = true, .low = 0, .high = 64},
+        {.name = "reserved", .scalar = EV_U8, .role = EV_RESERVED, .offset = 5, .count = 3}};
+    check_entry(test, &people_owners_seeded_entry, "people.owners_seeded", 8);
+    CHECK_EQ_I64(test, people_owners_seeded_entry.border, EV_INTERNAL);
+    CHECK_EQ_I64(test, people_owners_seeded_entry.use, EV_CONSUMED);
+    check_rows(test, &people_owners_seeded_entry, want, 6);
+    CHECK_EQ_I64(test, people_owners_seeded_entry.tail, EV_TAIL_TEXT);
+    CHECK_EQ_U64(test, people_owners_seeded_entry.tail_max_bytes, 256);
+}
+
 static void t_the_facts_cross_the_border_and_the_requests_do_not(ctest_t *test) {
     const ev_entry *const facts[] = {&people_added_entry, &people_named_entry, &people_email_set_entry,
                                      &people_removed_entry, &people_rejected_entry};
     const ev_entry *const inside[] = {&people_add_entry, &people_update_entry, &people_remove_entry,
-                                      &people_answered_entry, &people_seed_next_entry, &people_imported_call_entry};
+                                      &people_answered_entry, &people_seed_next_entry, &people_imported_call_entry,
+                                      &people_owners_seeded_entry};
     for (size_t index = 0; index < 5; index++) CHECK_EQ_I64(test, facts[index]->border, EV_EXTERNAL);
-    for (size_t index = 0; index < 6; index++) CHECK_EQ_I64(test, inside[index]->border, EV_INTERNAL);
+    for (size_t index = 0; index < 7; index++) CHECK_EQ_I64(test, inside[index]->border, EV_INTERNAL);
 }
 
 CTEST_SUITE("people_rows",
@@ -124,4 +141,5 @@ CTEST_SUITE("people_rows",
             {"rejected_rows_equal_the_struct", t_rejected_rows_equal_the_struct},
             {"seed_next_is_internal_with_its_done_field", t_seed_next_is_internal_with_its_done_field},
             {"imported_call_is_internal_and_recorded_only", t_imported_call_is_internal_and_recorded_only},
+            {"owners_seeded_rows_equal_the_struct", t_owners_seeded_rows_equal_the_struct},
             {"the_facts_cross_the_border_and_the_requests_do_not", t_the_facts_cross_the_border_and_the_requests_do_not})

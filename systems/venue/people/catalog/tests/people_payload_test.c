@@ -41,6 +41,38 @@ static evcat_validity judge_seed(uint32_t next, uint8_t done) {
     return judge(&people_seed_next_entry, &seed, sizeof seed, sizeof seed);
 }
 
+static evcat_validity judge_owners(uint8_t count, const uint8_t lengths[4], uint32_t tail) {
+    people_owners_seeded seeded = {.count = count, .email_1_bytes = lengths[0], .email_2_bytes = lengths[1],
+                                   .email_3_bytes = lengths[2], .email_4_bytes = lengths[3]};
+    return judge(&people_owners_seeded_entry, &seeded, sizeof seeded, sizeof seeded + tail);
+}
+
+static void t_owners_seeded_count_is_zero_to_four(ctest_t *test) {
+    const uint8_t none[4] = {0, 0, 0, 0};
+    const uint8_t four[4] = {3, 64, 64, 64};
+    CHECK_EQ_I64(test, judge_owners(0, none, 0), EVCAT_VALID);
+    CHECK_EQ_I64(test, judge_owners(4, four, 195), EVCAT_VALID);
+    CHECK_EQ_I64(test, judge_owners(5, four, 195), EVCAT_OUT_OF_RANGE);
+    CHECK_EQ_I64(test, judge_owners(UINT8_MAX, none, 0), EVCAT_OUT_OF_RANGE);
+}
+
+static void t_owners_seeded_lengths_sum_to_the_tail_and_stay_at_sixty_four(ctest_t *test) {
+    const uint8_t longest[4] = {64, 64, 64, 64};
+    const uint8_t over[4] = {65, 0, 0, 0};
+    const uint8_t last_over[4] = {0, 0, 0, 65};
+    CHECK_EQ_I64(test, judge_owners(4, longest, 256), EVCAT_VALID);
+    CHECK_EQ_I64(test, judge_owners(4, longest, 255), EVCAT_TAIL_MISMATCH);
+    CHECK_EQ_I64(test, judge_owners(4, longest, 257), EVCAT_LONG);
+    CHECK_EQ_I64(test, judge_owners(1, over, 65), EVCAT_OUT_OF_RANGE);
+    CHECK_EQ_I64(test, judge_owners(1, last_over, 65), EVCAT_OUT_OF_RANGE);
+}
+
+static void t_owners_seeded_reserved_bytes_must_be_zero(ctest_t *test) {
+    people_owners_seeded seeded = {.count = 0};
+    seeded.reserved[2] = 1;
+    CHECK_EQ_I64(test, judge(&people_owners_seeded_entry, &seeded, sizeof seeded, sizeof seeded), EVCAT_NOT_ZERO);
+}
+
 static void t_added_person_and_text_ranges_at_their_edges(ctest_t *test) {
     CHECK_EQ_I64(test, judge_added(0, 0, 0, 0), EVCAT_OUT_OF_RANGE);
     CHECK_EQ_I64(test, judge_added(1, 0, 0, 0), EVCAT_VALID);
@@ -70,9 +102,10 @@ static void t_rejected_request_and_reason_ranges(ctest_t *test) {
     CHECK_EQ_I64(test, judge_rejected(0, 1), EVCAT_OUT_OF_RANGE);
     CHECK_EQ_I64(test, judge_rejected(1, 1), EVCAT_VALID);
     CHECK_EQ_I64(test, judge_rejected(4, 7), EVCAT_VALID);
+    CHECK_EQ_I64(test, judge_rejected(3, 8), EVCAT_VALID);
     CHECK_EQ_I64(test, judge_rejected(5, 7), EVCAT_OUT_OF_RANGE);
     CHECK_EQ_I64(test, judge_rejected(4, 0), EVCAT_OUT_OF_RANGE);
-    CHECK_EQ_I64(test, judge_rejected(4, 8), EVCAT_OUT_OF_RANGE);
+    CHECK_EQ_I64(test, judge_rejected(4, 9), EVCAT_OUT_OF_RANGE);
 }
 
 static void t_rejected_person_and_holder_take_any_value(ctest_t *test) {
@@ -121,4 +154,8 @@ CTEST_SUITE("people_payload",
             {"seed_next_position_and_done_ranges", t_seed_next_position_and_done_ranges},
             {"imported_call_takes_any_value", t_imported_call_takes_any_value},
             {"removed_reserved_bytes_must_be_zero", t_removed_reserved_bytes_must_be_zero},
-            {"a_short_or_long_fixed_part_is_refused", t_a_short_or_long_fixed_part_is_refused})
+            {"a_short_or_long_fixed_part_is_refused", t_a_short_or_long_fixed_part_is_refused},
+            {"owners_seeded_count_is_zero_to_four", t_owners_seeded_count_is_zero_to_four},
+            {"owners_seeded_lengths_sum_to_the_tail_and_stay_at_sixty_four",
+             t_owners_seeded_lengths_sum_to_the_tail_and_stay_at_sixty_four},
+            {"owners_seeded_reserved_bytes_must_be_zero", t_owners_seeded_reserved_bytes_must_be_zero})

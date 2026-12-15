@@ -30,7 +30,7 @@ static const expected_kind expected[] = {
     {PEOPLE_DECLARE_ROW, 8206, &declare_row_entry}, {PEOPLE_CALLER_ASK, 8207, &caller_ask_entry},
     {PEOPLE_CALLER_KNOWN, 8208, &caller_known_entry}, {PEOPLE_CALLER_GONE, 8209, &caller_gone_entry},
     {PEOPLE_CALLER_REFUSED, 8210, &caller_refused_entry},
-    {PEOPLE_CLOCK_WAKE, 8211, &clock_wake_entry}};
+    {PEOPLE_CLOCK_WAKE, 8211, &clock_wake_entry}, {PEOPLE_OWNERS_SEEDED, 8212, &people_owners_seeded_entry}};
 
 enum { EXPECTED_COUNT = sizeof expected / sizeof expected[0] };
 
@@ -49,6 +49,7 @@ static void t_catalog_is_venue_people_in_scope_two(ctest_t *test) {
     CHECK_EQ_U64(test, people_catalog.scope, 2);
     CHECK_EQ_U64(test, people_catalog.entry_count, PEOPLE_ENTRY_COUNT);
     CHECK_EQ_U64(test, people_catalog.entry_count, EXPECTED_COUNT);
+    CHECK_EQ_U64(test, people_catalog.entry_count, 21);
     CHECK_EQ_U64(test, people_catalog.library_count, PEOPLE_LIBRARY_COUNT);
 }
 
@@ -92,7 +93,8 @@ static void t_no_two_kinds_collide_and_none_lies_past_the_last(ctest_t *test) {
             CHECK(test, expected[index].kind != expected[other].kind);
             CHECK(test, expected[index].entry != expected[other].entry);
         }
-    CHECK(test, evcat_entry(&people_catalog, PEOPLE_CLOCK_WAKE + 1) == NULL);
+    CHECK(test, evcat_entry(&people_catalog, PEOPLE_OWNERS_SEEDED + 1) == NULL);
+    CHECK(test, evcat_entry(&people_catalog, 8213) == NULL);
     CHECK(test, evcat_entry(&people_catalog, 0) == NULL);
     CHECK(test, evcat_entry(&people_catalog, 3 * EV_SCOPE_KINDS) == NULL);
 }
@@ -106,12 +108,20 @@ static void t_lock_names_the_catalog_and_every_entry_once(ctest_t *test) {
     }
 }
 
-static void t_lock_ends_with_the_head_of_twenty_hashes(ctest_t *test) {
+static void t_lock_ends_with_the_head_of_twenty_one_hashes(ctest_t *test) {
     uint8_t head[EVCAT_HASH_BYTES];
     CHECK_EQ_U64(test, count_lines("head "), 1);
-    CHECK_EQ_U64(test, count_lines("head 20 665db71c063a87df831cc625171431919f3923dc602776336c31b399c90d1368\n"), 1);
-    CHECK(test, evcat_head(&people_catalog, 20, head));
-    CHECK(test, !evcat_head(&people_catalog, 21, head));
+    CHECK_EQ_U64(test, count_lines("head 21 b0a30ac538d7f3a2aa0f9e6c618c62f6eb9fdf260d6b49dff090d1de9755e822\n"), 1);
+    CHECK(test, evcat_head(&people_catalog, 21, head));
+    CHECK(test, !evcat_head(&people_catalog, 22, head));
+}
+
+static void t_the_entries_before_the_owners_keep_their_hashes(ctest_t *test) {
+    CHECK_EQ_U64(test, count_lines("7 people.rejected 44f8163f28236d77ed4ab0a4448377f59593aaf0ee7417dad5414ae578d3710f\n"), 1);
+    CHECK_EQ_U64(test, count_lines("19 clock.wake 126082e466c2ca5e92926095df476974ca91dfa885ae225492a808ba66ffb803\n"), 1);
+    CHECK_EQ_U64(test, count_lines("range field reason 1 8\n"), 1);
+    CHECK_EQ_U64(test, count_lines("range field reason 0 8\n"), 1);
+    CHECK_EQ_U64(test, count_lines("range field count 0 4\n"), 1);
 }
 
 CTEST_SUITE("people_catalog",
@@ -122,4 +132,5 @@ CTEST_SUITE("people_catalog",
             {"every_kind_has_the_number_the_design_gives", t_every_kind_has_the_number_the_design_gives},
             {"no_two_kinds_collide_and_none_lies_past_the_last", t_no_two_kinds_collide_and_none_lies_past_the_last},
             {"lock_names_the_catalog_and_every_entry_once", t_lock_names_the_catalog_and_every_entry_once},
-            {"lock_ends_with_the_head_of_twenty_hashes", t_lock_ends_with_the_head_of_twenty_hashes})
+            {"lock_ends_with_the_head_of_twenty_one_hashes", t_lock_ends_with_the_head_of_twenty_one_hashes},
+            {"the_entries_before_the_owners_keep_their_hashes", t_the_entries_before_the_owners_keep_their_hashes})

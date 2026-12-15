@@ -18,6 +18,7 @@ static const rows_fill_fn people_view_refusals[] = {
     [PEOPLE_REJECT_EMAIL_TAKEN] = people_view_fill_email_taken,
     [PEOPLE_REJECT_NO_PERSON] = people_view_fill_no_person,
     [PEOPLE_REJECT_REMOVED] = people_view_fill_removed,
+    [PEOPLE_REJECT_NOT_OWNER] = people_view_fill_not_owner,
 };
 
 static people_view_plan people_view_broken(void) {
@@ -61,6 +62,7 @@ void people_view_on_people_answered(const ev_view *view, const ev_head *head, co
     const unsigned char *tail = ev_view_tail(view, &tail_bytes);
     people_view_plan plan = people_view_plan_for(event, tail_bytes);
     people_view_subject subject = {.answered = event, .people = people_view_read_people(view),
+                                   .owners = people_view_read_owners(view),
                                    .text = {.ptr = (const char *)tail, .len = tail_bytes}, .head = plan.head};
     rows_reply reply = {.fill = plan.fill, .subject = &subject, .is_error = plan.is_error};
     call_reply fixed = {0};

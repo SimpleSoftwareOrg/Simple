@@ -10,8 +10,9 @@
 #include "systems/outside/d1/catalog/d1_catalog.h"
 #include "systems/outside/icash/catalog/icash_catalog.h"
 #include "systems/outside/viva/catalog/viva_catalog.h"
+#include "systems/venue/people/people/people.h"
 
-enum { CLUB_SETTINGS = 5, CLUB_VENUE_ICASH_KEYS = 5, CLUB_VENUE_BRAND_KEYS = 8, CLUB_HOLD_SLOTS = 1 };
+enum { CLUB_SETTINGS = 6, CLUB_VENUE_ICASH_KEYS = 5, CLUB_VENUE_BRAND_KEYS = 8, CLUB_HOLD_SLOTS = 1 };
 
 typedef enum {
     VENUE_KEY_DOOR = 0,
@@ -22,7 +23,8 @@ typedef enum {
     VENUE_KEY_TERMINALS,
     VENUE_KEY_SALES_FROM,
     VENUE_KEY_BRAND_FIRST,
-    VENUE_KEYS = VENUE_KEY_BRAND_FIRST + CLUB_VENUE_BRAND_KEYS
+    VENUE_KEY_OWNERS = VENUE_KEY_BRAND_FIRST + CLUB_VENUE_BRAND_KEYS,
+    VENUE_KEYS
 } club_venue_key;
 
 typedef enum {
@@ -40,6 +42,9 @@ typedef enum {
     VENUE_NOT_AN_ADDRESS,
     VENUE_NOT_A_NAME,
     VENUE_SAME_BRAND,
+    VENUE_NOT_EMAILS,
+    VENUE_TOO_MANY_OWNERS,
+    VENUE_REPEATED_EMAIL,
     VENUE_RULES
 } club_venue_rule;
 
@@ -64,5 +69,6 @@ club_venue_rule club_venue_ids(core_str_t text, uint32_t *ids, uint8_t most, uin
 club_venue_refusal club_venue_tills(const core_str_t values[CLUB_VENUE_ICASH_KEYS], icash_tills_set *tills);
 club_venue_refusal club_venue_viva(core_str_t terminals, core_str_t from, viva_config_set *config);
 club_venue_refusal club_venue_brands_parse(const core_str_t values[CLUB_VENUE_BRAND_KEYS], club_venue_brands *brands);
+club_venue_refusal club_venue_owners(core_str_t value, people_owners *owners);
 
 #endif

@@ -88,7 +88,8 @@ static void t_answered_outcome_and_reason_ranges(ctest_t *test) {
     CHECK_EQ_I64(test, judge_answered(1, 0, 0, 0), EVCAT_VALID);
     CHECK_EQ_I64(test, judge_answered(5, 7, 0, 0), EVCAT_VALID);
     CHECK_EQ_I64(test, judge_answered(6, 0, 0, 0), EVCAT_OUT_OF_RANGE);
-    CHECK_EQ_I64(test, judge_answered(4, 8, 0, 0), EVCAT_OUT_OF_RANGE);
+    CHECK_EQ_I64(test, judge_answered(4, 8, 0, 0), EVCAT_VALID);
+    CHECK_EQ_I64(test, judge_answered(4, 9, 0, 0), EVCAT_OUT_OF_RANGE);
 }
 
 static void t_answered_include_removed_is_zero_or_one(ctest_t *test) {

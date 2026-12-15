@@ -163,6 +163,7 @@ static const ev_kind_ref venue_inputs[] = {
     {RESERVATIONS_CLOCK_TICK, &clock_tick_entry},
     {STAFF_CLOCK_TICK, &clock_tick_entry},
     {FEEDBACK_CLOCK_TICK, &clock_tick_entry},
+    {PEOPLE_OWNERS_SEEDED, &people_owners_seeded_entry},
 };
 
 static const ev_kind_ref venue_outlets[] = {

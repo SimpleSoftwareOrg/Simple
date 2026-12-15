@@ -9,7 +9,7 @@
 #include "systems/outside/icash/icash_parse_receipts/icash_parse_receipts.h"
 #include "systems/outside/viva/viva_parse/viva_parse.h"
 
-enum { OUTSIDE_NUMBER = CLUB_OUTSIDE + 1 };
+enum { OUTSIDE_NUMBER = CLUB_OUTSIDE + 1, VENUE_NUMBER = CLUB_VENUE + 1, OWNERS_SEEDED = 8212, OWNERS_BYTES = 264 };
 
 static const char venue[] =
     "ICASH_DOOR_REGISTERS=1,5\nICASH_BAR_REGISTERS=4\nICASH_CASH_PAY_TYPES=1\nICASH_CARD_PAY_TYPES=3,7\n"
@@ -144,6 +144,36 @@ static void t_an_invalid_value_stops_the_start_and_leaves_the_log(ctest_t *test)
     CHECK_EQ_U64(test, club_sim_walked.count, records);
 }
 
+static const char owners[] = "CLUB_OWNERS=boss@example.com,second@example.com\n";
+
+static uint32_t owners_posted(void) {
+    if (!club_sim_walk(&club_sim_walked)) return UINT32_MAX;
+    return walk_kit_kinds(&club_sim_walked, VENUE_NUMBER, OWNERS_SEEDED);
+}
+
+static void t_valid_owners_are_posted_to_venue_once(ctest_t *test) {
+    uint32_t found = 0;
+    const unsigned char *state;
+    CHECK(test, first_start(""));
+    CHECK(test, restart(owners));
+    CHECK(test, restart(owners));
+    state = hostsim_state(&club_sim_host, CLUB_VENUE, "people.owners", &found);
+    CHECK_EQ_U64(test, found, OWNERS_BYTES);
+    CHECK(test, state != NULL && state[0] == 2 && state[1] == 16 && state[2] == 18);
+    CHECK(test, club_sim_stopped());
+    CHECK_EQ_U64(test, owners_posted(), 1);
+}
+
+static void t_invalid_owners_stop_the_start(ctest_t *test) {
+    CHECK(test, first_start(owners));
+    CHECK(test, club_sim_stopped());
+    CHECK(test, write_file("CLUB_OWNERS=boss@example.com,BOSS@example.com\n"));
+    CHECK_EQ_I64(test, hostsim_start(&club_sim_host), ROOT_EXIT_FAILED);
+    CHECK(test, hostsim_said(&club_sim_host, "clubd: the configuration value is invalid: CLUB_OWNERS repeats an email "
+                                             "(ASCII case ignored)") == 1);
+    CHECK_EQ_U64(test, owners_posted(), 1);
+}
+
 CTEST_SUITE("club_venue_start",
             {"a_start_posts_each_configured_setting_once", t_a_start_posts_each_configured_setting_once},
             {"the_log_of_a_configured_start_replays_the_same", t_the_log_of_a_configured_start_replays_the_same},
@@ -152,4 +182,6 @@ CTEST_SUITE("club_venue_start",
             {"removed_keys_post_the_unconfigured_value_once", t_removed_keys_post_the_unconfigured_value_once},
             {"a_file_without_venue_keys_posts_nothing", t_a_file_without_venue_keys_posts_nothing},
             {"an_invalid_value_stops_the_start_and_leaves_the_log",
-             t_an_invalid_value_stops_the_start_and_leaves_the_log})
+             t_an_invalid_value_stops_the_start_and_leaves_the_log},
+            {"valid_owners_are_posted_to_venue_once", t_valid_owners_are_posted_to_venue_once},
+            {"invalid_owners_stop_the_start", t_invalid_owners_stop_the_start})

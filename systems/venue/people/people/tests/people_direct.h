@@ -25,6 +25,7 @@ typedef struct direct_call {
     uint32_t tail_bytes;
     const venue_people_people *people;
     const people_seed *seed;
+    const people_owners *owners;
 } direct_call;
 
 void people_direct_run(const direct_call *call, direct_sink *sink);

@@ -20,6 +20,7 @@ target is `system`.
 | `feedback` instances (5) | `feedback.requests`, `feedback.ask`, `feedback.view`, `declare.rows`, `call.unwrap_1` |
 | `declare.rows` initial | `table.tools` = `calendar_rows` / `people_rows` / `reservations_tool_rows` / `staff_tool_rows` / `feedback_rows` with `CALENDAR_TOOLS` 3 / `PEOPLE_TOOLS` 4 / `RESERVATIONS_TOOLS` 6 / `STAFF_TOOLS` 17 / `FEEDBACK_TOOLS` 8 (AT1), `progress.own` {1, 1} to {1, 5} |
 | inputs | `clock.tick` of all five subsystems (D42, 4.8): each has a `declare.rows`, which handles its own subsystem's tick (it declares the unanswered rows). Besides it the tick is handled by `people.people` (the directory), `reservations.resv`, `staff.shifts` (the freeze) and `staff.labourwatch` (the watch); `calendar` and `feedback` have no domain tick handler, so their tick runs `declare.rows` only |
+| inputs (F531) | `people.owners_seeded` (8212), posted by the club root at start from `CLUB_OWNERS` and folded by `people.people` into `people.owners`; no handler, so its step bound is small and the routed request stays the largest |
 | outlets | the five `clock.wake` (calendar, people, reservations, staff, feedback; P751), bound to the clock driver (`rt.step_refused` is not listed) |
 | budgets | `inbox_inputs` 5, `inbox_bytes` 4,096, `step_bytes` 4,194,304 (AU2) |
 | scratch | `VENUE_SCRATCH_BYTES` 266,240, the largest `scratch_bytes` of any module (`people.ask`, `reservations.ask`, `calendar.ask`, `staff.ask_shifts`, `staff.ask_labour`, `feedback.ask`); `reservations.view` needs 223,296, `staff.view_report` about 148 KB |
@@ -65,7 +66,7 @@ Front, the night figures and the fiscal device fact from Money, `notify.opened` 
 
 | Test file | Proves |
 |---|---|
-| `venue_instances_test` | five subsystems in slot order, each one's instances in order with `state_bytes`, the three shared instances, the five tick inputs, budgets, `the_scratch_is_the_largest_need_of_any_module` |
+| `venue_instances_test` | five subsystems in slot order, each one's instances in order with `state_bytes`, the three shared instances, the five tick inputs and `people.owners_seeded`, budgets, `the_scratch_is_the_largest_need_of_any_module` |
 | `venue_initial_test` | `the_initial_table_equals_<table>` for `calendar_table`, `people_table`, `reservations_tool_table`, `staff_tool_table`, `feedback_table` (AT1), tools only, own addresses |
 | `venue_wiring_test` | a one-system build passes in bench mode, so does the pair; strict wiring first asks for routes (`event-without-subscriber`), the pair builds with 35 instances |
 | `venue_plan_test` | `declare_rows_own_address_matches_the_plan` for the five subsystems, `call.unwrap_1` slots, the pinned bounds, the refusal bound with labourwatch's handler, below `step_bytes`, the power of two |

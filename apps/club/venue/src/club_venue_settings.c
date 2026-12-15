@@ -95,6 +95,28 @@ static uint8_t make_account(root_setting_job *job) {
     return posted(job, &account, sizeof account, sync != NULL && sync->account_keys == account.keys);
 }
 
+static uint32_t owners_event(const people_owners *owners, unsigned char *event) {
+    people_owners_seeded fixed = {.count = owners->count, .email_1_bytes = owners->email_bytes[0],
+                                  .email_2_bytes = owners->email_bytes[1], .email_3_bytes = owners->email_bytes[2],
+                                  .email_4_bytes = owners->email_bytes[3]};
+    uint32_t used = PEOPLE_OWNERS_SEEDED_BYTES;
+    memcpy(event, &fixed, sizeof fixed);
+    for (uint32_t index = 0; index < owners->count && index < PEOPLE_OWNERS_MAX; index++) {
+        memcpy(event + used, owners->email[index], owners->email_bytes[index]);
+        used += owners->email_bytes[index];
+    }
+    return used;
+}
+
+static uint8_t make_owners(root_setting_job *job) {
+    static people_owners owners;
+    static unsigned char event[PEOPLE_OWNERS_SEEDED_BYTES + PEOPLE_OWNERS_TAIL_MAX];
+    club_venue_refusal refusal = club_venue_owners(value_of(job, VENUE_KEY_OWNERS), &owners);
+    if (refusal.rule != VENUE_OK) return refused(job, refusal);
+    return posted(job, event, owners_event(&owners, event),
+                  job->state != NULL && memcmp(&owners, job->state, sizeof owners) == 0);
+}
+
 const root_setting club_settings[CLUB_SETTINGS] = {
     {.make = make_tills, .selector = "icash.tills", .state_bytes = sizeof(icash_parse_receipts_tills),
      .system = CLUB_OUTSIDE, .kind = ICASH_TILLS_SET},
@@ -106,4 +128,6 @@ const root_setting club_settings[CLUB_SETTINGS] = {
      .system = CLUB_FRONT, .kind = MCP_SIGNIN_HOLD},
     {.make = make_account, .selector = "viva.sync", .state_bytes = sizeof(viva_sync_sync),
      .system = CLUB_OUTSIDE, .kind = VIVA_ACCOUNT_SET},
+    {.make = make_owners, .selector = "people.owners", .state_bytes = sizeof(people_owners),
+     .system = CLUB_VENUE, .kind = PEOPLE_OWNERS_SEEDED},
 };

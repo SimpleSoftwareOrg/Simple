@@ -138,14 +138,16 @@ static void t_the_shared_instances_are_calendar_people_money(ctest_t *test) {
     }
 }
 
-static void t_the_inputs_are_the_ticks_of_the_five_subsystems(ctest_t *test) {
+static void t_the_inputs_are_the_ticks_of_the_five_subsystems_and_the_owners(ctest_t *test) {
     const uint16_t ticks[] = {CALENDAR_CLOCK_TICK, PEOPLE_CLOCK_TICK, RESERVATIONS_CLOCK_TICK, STAFF_CLOCK_TICK,
                               FEEDBACK_CLOCK_TICK};
-    CHECK_EQ_U64(test, venue_system.input_count, 5);
+    CHECK_EQ_U64(test, venue_system.input_count, 6);
     for (uint16_t index = 0; index < venue_system.input_count && index < 5; index++) {
         CHECK_EQ_U64(test, venue_system.inputs[index].kind, ticks[index]);
         CHECK(test, venue_system.inputs[index].entry == &clock_tick_entry);
     }
+    CHECK_EQ_U64(test, venue_system.inputs[5].kind, 8212);
+    CHECK(test, venue_system.inputs[5].entry == &people_owners_seeded_entry);
     CHECK_EQ_U64(test, venue_system.outlet_count, 5);
     for (uint16_t index = 0; index < venue_system.outlet_count && index < 5; index++) {
         CHECK_EQ_U64(test, venue_system.outlets[index].kind / EV_SCOPE_KINDS, ticks[index] / EV_SCOPE_KINDS);
@@ -199,7 +201,8 @@ CTEST_SUITE("venue_instances",
             {"the_staff_instances_are_in_order", t_the_staff_instances_are_in_order},
             {"the_feedback_instances_are_in_order", t_the_feedback_instances_are_in_order},
             {"the_shared_instances_are_calendar_people_money", t_the_shared_instances_are_calendar_people_money},
-            {"the_inputs_are_the_ticks_of_the_five_subsystems", t_the_inputs_are_the_ticks_of_the_five_subsystems},
+            {"the_inputs_are_the_ticks_of_the_five_subsystems_and_the_owners",
+             t_the_inputs_are_the_ticks_of_the_five_subsystems_and_the_owners},
             {"every_subsystem_has_the_generic_instances_of_a_tick", t_every_subsystem_has_the_generic_instances_of_a_tick},
             {"the_budgets_are_4_8s", t_the_budgets_are_4_8s},
             {"the_scratch_is_the_largest_need_of_any_module", t_the_scratch_is_the_largest_need_of_any_module})

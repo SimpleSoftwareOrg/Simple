@@ -74,3 +74,9 @@ void people_view_fill_not_understood(rows *builder, const void *subject) {
     rows_begin(builder, PEOPLE_VIEW_SHAPE_HEAD);
     rows_literal(builder, "Refused: the change was not understood.\n");
 }
+
+void people_view_fill_not_owner(rows *builder, const void *subject) {
+    (void)subject;
+    rows_begin(builder, PEOPLE_VIEW_SHAPE_HEAD);
+    rows_literal(builder, "Refused: only an owner can add, change or remove people.\n");
+}

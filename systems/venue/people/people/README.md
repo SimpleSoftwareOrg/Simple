@@ -10,9 +10,9 @@ current: it announces every email change and sends the directory again after eve
 | module name | `people.people`; descriptor `people_module` (`src/people_glue.c`) |
 | handles | `people.add`, `people.update`, `people.remove`; `caller.ask`; `rt.started`, `clock.tick`; `people.added`, `people.email_set`, `people.removed` (the announcements) |
 | emits | `people.added`, `named`, `email_set`, `removed`, `rejected`, `answered`, `seed_next`; `caller.known`, `gone`, `refused`; `clock.wake` |
-| selector | `people.seed` (`people_seed`: `next`, `done`, `wake_s`, 12 bytes), folds `rt.started`, `people.seed_next`, `clock.tick` and `clock.wake` |
-| reads | `people.seed`, and the system-scope `venue.people` (`venue_people`, T602b) |
-| state | `people_state` (the seed alone); no scratch |
+| selectors | `people.seed` (`people_seed`: `next`, `done`, `wake_s`, 12 bytes), folds `rt.started`, `people.seed_next`, `clock.tick` and `clock.wake`; `people.owners` (`people_owners`, 264 bytes, F531), folds `people.owners_seeded` |
+| reads | `people.seed`, the system-scope `venue.people` (`venue_people`, T602b), `people.owners` (read index 2) |
+| state | `people_state` (the seed at 0, the owners at 12; 276 bytes); no scratch |
 
 The module is pure: no writable data, no I/O, no calls into another module but the selector functions of
 `venue_people`, no allocation, no recursion. The list itself lives in `venue.people`, folded from the external facts.
@@ -37,6 +37,32 @@ A refusal emits `people.rejected` (person, holder, request kind, reason) and the
 the reason, the person and the holder; for `EMAIL_TAKEN` the answer's tail is the request's email. A change answers
 `CHANGED` with the person (the new id for an add), a request that changed nothing `UNCHANGED`. The answer's `name_given`
 and `email_given` are the update request's flags (0 and 0 for the others).
+
+## Owners (F531)
+
+`people.owners` holds the owner list the club root seeds at every start from the credentials key `CLUB_OWNERS`
+(`apps/club/venue`): `count` (u8), `email_bytes[4]` (u8), 3 reserved bytes, then `email[4][64]`, each email stored as given
+and zero-padded. A fresh log holds no owner (all zero).
+
+The fold of `people.owners_seeded` replaces the whole list only when the stored record holds: `count` at most 4, the
+reserved bytes zero, each of the first `count` lengths 3 to 64, the other lengths 0, and the lengths summing to the tail.
+A record that fails any of these is ignored and the previous list stays (fail closed: a damaged record can neither open the
+tools nor drop an owner). The fold checks the record's layout and bounds only; the emails themselves are checked by the
+root's parser before posting (`people_email_ok`, no repeat).
+
+The gate (`people_owner_refused`, `src/people_owners.c`) runs in `people.add`, `people.update` and `people.remove` right
+after the call ranges (a request outside them is still dropped with no answer) and BEFORE every other check. While the list
+holds at least one email, a request is allowed only when its ticket's caller class is 1 (`CALL_CALLER_PERSON`), its person is
+active in `venue.people`, and that person's stored email equals one of the owner emails with ASCII case ignored (an owner
+length outside 3 to 64 in state matches nothing; at most the first 4 are read). Otherwise it emits `people.rejected`
+(person 0, holder 0, the request kind, reason `PEOPLE_REJECT_NOT_OWNER` 8) and `people.answered` `REFUSED` reason 8
+(person 0, holder 0, no text, the update's given flags), and nothing else. With an empty list everything is as before.
+So the service reader (class 2) and the log (class 3) are refused even with an owner's person id; a removed owner, or an
+owner whose email changes, loses the right in the next step; a seeded email nobody holds yet opens the tools to whoever
+later holds it. `caller.ask` (sign-in enrolment) is not gated and answers as before; `people.list` is answered by
+`people.ask`/`people.view` and is not gated either. The match itself is `people_owner_is` (`people.h`): the same
+caller, person and email test without the empty-list rule (an empty list makes nobody an owner); `people_owner_allows`
+is an empty list or `people_owner_is`, and `people.view` uses `people_owner_is` for the list's owner status line.
 
 ## The caller (`caller.ask`, in its own step)
 
@@ -80,7 +106,8 @@ as every log does, and judges every step against the need: 1 while `done` is 0, 
 
 `n_people` is compared with 128 before any addition and clamped to 128 before any index; every person number is checked
 by `venue_people_exists`; every tail is compared with its declared parts before a byte is read; a stored `seed_next` is
-folded as given and checked where it is read.
+folded as given and checked where it is read; a stored `owners_seeded` is checked whole before it replaces the list, and the
+owners' `count` and lengths are bounded again where the gate reads them.
 
 ## Files
 
@@ -95,7 +122,14 @@ folded as given and checked where it is read.
 | `src/people_caller.c` | `caller.ask` |
 | `src/people_announce.c` | the handlers of the facts |
 | `src/people_seed.c` | the re-send and the seed fold |
+| `src/people_owners.c` | the owners fold, the owner match (`people_owner_is`) and the owner gate |
 | `tests/people_bench.*`, `people_direct.*` | the bench on the kit, with a refusing instance, and a direct harness for tails the kit refuses to deliver (test kits) |
 | `tests/people_model.*`, `people_expect*.c` | the model of the fuzz target, in standard C |
 | `tests/people_*_test.c` | add, update, remove, values, caller, announce, seed, stored, module, direct, wake cases |
-| `tests/people_fuzz.c` | up to 12 stored facts with extreme fields, then up to 3 operations compared with the model, byte for byte |
+| `tests/people_owners_test.c` | the gate: owner allowed, staff refused, reader and log refused with an owner's id, removed owner, caller outside the list, case ignored, near emails, empty list, changed email, an email nobody holds yet, gate before every other check, sign-in not gated |
+| `tests/people_owners_fold_test.c` | the selector's size and place, 4 emails, 64 bytes stored and 65 ignored, 3 and 2, count 5 ignored, extreme stored fields, a damaged record keeps the owner, refold, reason 8 folds as reason 1 |
+| `tests/people_fuzz.c` | up to 12 stored facts with extreme fields (`owners_seeded` with any count, lengths 0 to 255 and case-flipped emails among them, the folded list checked against the model's after each), then up to 3 operations from callers of every class and person compared with the model (the gate included), byte for byte |
+
+## Fuzz
+
+`people_fuzz` repeatable run: `setarch -R <people_fuzz__bin> -seed=1 -runs=200000 -reload=0` (passed, 2026-12-14).

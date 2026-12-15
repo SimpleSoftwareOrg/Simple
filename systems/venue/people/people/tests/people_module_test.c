@@ -25,15 +25,20 @@ static void t_the_descriptor_names_what_it_handles_and_reads(ctest_t *test) {
     CHECK_EQ_STR(test, people_module.name, "people.people");
     CHECK_EQ_U64(test, people_module.handler_count, sizeof handled / sizeof handled[0]);
     for (uint32_t index = 0; index < sizeof handled / sizeof handled[0]; index++) CHECK(test, handler_of(handled[index]) != NULL);
-    CHECK_EQ_U64(test, people_module.read_count, 2);
+    CHECK_EQ_U64(test, people_module.read_count, 3);
     CHECK_EQ_STR(test, people_module.reads[0].selector, "people.seed");
     CHECK_EQ_STR(test, people_module.reads[1].selector, "venue.people");
     CHECK_EQ_U64(test, people_module.reads[1].bytes, VENUE_PEOPLE_STATE_BYTES);
+    CHECK_EQ_STR(test, people_module.reads[2].selector, "people.owners");
+    CHECK_EQ_U64(test, people_module.reads[2].bytes, 264);
     CHECK_EQ_U64(test, people_module.state_bytes, sizeof(people_state));
 }
 
-static void t_the_state_is_the_seed_alone(ctest_t *test) {
-    CHECK_EQ_U64(test, people_module.selector_count, 1);
+static void t_the_state_is_the_seed_and_the_owners(ctest_t *test) {
+    CHECK_EQ_U64(test, people_module.selector_count, 2);
+    CHECK_EQ_STR(test, people_module.selectors[1].name, "people.owners");
+    CHECK_EQ_U64(test, people_module.selectors[1].fold_count, 1);
+    CHECK_EQ_U64(test, people_module.selectors[1].folds[0].kind, PEOPLE_OWNERS_SEEDED);
     CHECK_EQ_STR(test, people_module.selectors[0].name, "people.seed");
     CHECK_EQ_U64(test, people_module.selectors[0].bytes, PEOPLE_SEED_BYTES);
     CHECK_EQ_U64(test, people_module.selectors[0].fold_count, 4);
@@ -72,7 +77,7 @@ static void t_the_announcing_handlers_emit_only_directory_records(ctest_t *test)
 
 CTEST_SUITE("people_module",
             {"the_descriptor_names_what_it_handles_and_reads", t_the_descriptor_names_what_it_handles_and_reads},
-            {"the_state_is_the_seed_alone", t_the_state_is_the_seed_alone},
+            {"the_state_is_the_seed_and_the_owners", t_the_state_is_the_seed_and_the_owners},
             {"a_resend_batch_fits_the_declared_emits", t_a_resend_batch_fits_the_declared_emits},
             {"a_request_emits_at_most_one_of_each_kind", t_a_request_emits_at_most_one_of_each_kind},
             {"the_announcing_handlers_emit_only_directory_records", t_the_announcing_handlers_emit_only_directory_records})
