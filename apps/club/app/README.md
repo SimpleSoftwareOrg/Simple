@@ -180,6 +180,9 @@ Trade's bound went to 526,048 (a second declare instance's rows at start) and it
 bound with a refusal and some room): `F` +8,192, `D` +540,672 (the second input at the new step). 587 kinds, 1,134
 references, 142 instances; a fresh start has 200 crash points and makes 100 syncs (382 with 8 steps a group).
 
+F522 added `recipes.sold` (an instance, one reference for its bound slot; 822,416 bytes of state): a fresh start has 184
+crash points and makes 92 syncs (310 with 8 steps a group). The marks did not move.
+
 `D` is `evhost_drain_bytes(&club_host)`: Front's `http.closed` may wait (P703, ruling BS2), so Front counts one input more than its 4.
 `P` passes `hostsim`'s default data area (`HOSTSIM_DATA_BYTES`, 48 MiB), so every test here and in `apps/club/clubd` that starts
 the club gives the simulator its own data area from the test kit `:disk` (`tests/club_disk.c`): `hostsim_push_mark` of the

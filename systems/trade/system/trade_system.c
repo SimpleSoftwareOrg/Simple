@@ -13,6 +13,7 @@
 #include "systems/trade/recipes/catalog/recipes_catalog.h"
 #include "systems/trade/recipes/recipes_ask/recipes_ask.h"
 #include "systems/trade/recipes/recipes_keep/recipes_keep.h"
+#include "systems/trade/recipes/recipes_sold/recipes_sold.h"
 
 static mix_sales_state trade_mix_sales_state;
 static tally_state trade_tally_state;
@@ -22,6 +23,7 @@ static mix_sold_state trade_mix_sold_state;
 static recipes_keep_state trade_recipes_keep_state;
 static declare_state trade_recipes_declare_state;
 static call_state trade_recipes_call_state;
+static recipes_sold_state trade_recipes_sold_state;
 
 static const declare_state trade_mix_declare_initial = {
     .table = {.tools = mix_rows, .tool_count = MIX_TOOLS},
@@ -42,12 +44,16 @@ static const declare_state trade_recipes_declare_initial = {
     .table = {.tools = recipes_rows, .tool_count = RECIPES_TOOLS},
     .progress = {.own = {.system = TRADE_SYSTEM_NUMBER, .slot = TRADE_RECIPES_SLOT}}};
 
+static const ev_bind trade_recipes_sold_binds[] = {{RECIPES_SOLD_BIND_NIGHT_SOLD, MIX_NIGHT_SOLD}};
+
 static const ev_instance trade_recipes_instances[TRADE_RECIPES_INSTANCES] = {
     {.module = &recipes_keep_module, .state = &trade_recipes_keep_state, .state_bytes = sizeof trade_recipes_keep_state},
     {.module = &recipes_ask_module},
     {.module = &declare_module, .state = &trade_recipes_declare_state, .initial = &trade_recipes_declare_initial,
      .state_bytes = sizeof trade_recipes_declare_state},
     {.module = &call_5_module, .state = &trade_recipes_call_state, .state_bytes = sizeof trade_recipes_call_state},
+    {.module = &recipes_sold_module, .state = &trade_recipes_sold_state, .state_bytes = sizeof trade_recipes_sold_state,
+     .binds = trade_recipes_sold_binds, .bind_count = sizeof trade_recipes_sold_binds / sizeof trade_recipes_sold_binds[0]},
 };
 
 static const ev_subsystem trade_subsystems[] = {

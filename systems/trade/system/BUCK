@@ -18,6 +18,7 @@ c_library(
         "//systems/trade/recipes/catalog:catalog",
         "//systems/trade/recipes/recipes_ask:recipes_ask",
         "//systems/trade/recipes/recipes_keep:recipes_keep",
+        "//systems/trade/recipes/recipes_sold:recipes_sold",
     ],
     exported_deps = ["//lib/rt/evdecl:evdecl"],
     visibility = ["PUBLIC"],
@@ -67,5 +68,6 @@ c_test(
         "//systems/trade/recipes/catalog:catalog",
         "//systems/trade/recipes/recipes_ask:recipes_ask",
         "//systems/trade/recipes/recipes_keep:recipes_keep",
+        "//systems/trade/recipes/recipes_sold:recipes_sold",
     ],
 )

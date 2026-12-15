@@ -24,6 +24,7 @@ static const ev_handler recipes_ask_handlers[] = {
 
 static const ev_read recipes_ask_reads[] = {
     {.selector = "recipes.book", .bytes = sizeof(recipes_book)},
+    {.selector = "recipes.sold", .bytes = sizeof(recipes_sold_book)},
 };
 
 const ev_module recipes_ask_module = {
@@ -68,4 +69,8 @@ bool recipes_ask_emit_size_set(ev_out *out, const recipes_size_set *event) {
 
 const recipes_book *recipes_ask_read_book(const ev_view *view) {
     return ev_view_state(view, 0, sizeof(recipes_book));
+}
+
+const recipes_sold_book *recipes_ask_read_sold(const ev_view *view) {
+    return ev_view_state(view, 1, sizeof(recipes_sold_book));
 }

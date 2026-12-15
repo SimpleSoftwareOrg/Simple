@@ -24,11 +24,12 @@ typedef struct fuzz_json {
     uint32_t used;
 } fuzz_json;
 
-static const char *const names[] = {"product", "components", "stock", "amount", "unit", "size",
-                                    "category", "missing_only", "offset", "x"};
+static const char *const names[] = {"product", "components", "stock", "amount", "unit", "size", "category",
+                                    "missing_only", "offset", "x", "date", "from", "to"};
 static const char *const values[] = {"1", "3", "7", "12", "\"7\"", "\"new-2\"", "0", "-1", "40", "0.5", "\"0.125\"", "10000",
                                      "10000.001", "100000", "1e3", "true", "\"ml\"", "\"piece\"", "\"cl\"", "\"Stock: Gin\"",
-                                     "\"Drinks\"", "[]", "{}", "null", "4294967295", "4294967296", "\"\""};
+                                     "\"Drinks\"", "[]", "{}", "null", "4294967295", "4294967296", "\"\"", "\"2026-12-05\"",
+                                     "\"2026-12-01\"", "\"2026-12-07\"", "\"2025-11-01\"", "\"2026-02-30\""};
 
 static fuzz_json json;
 
@@ -105,6 +106,20 @@ static void stage_item(fuzz_reader *reader, uint32_t pos_id) {
     bench_size(pos_id, unit, size);
 }
 
+static void stage_nights(fuzz_reader *reader) {
+    mix_sold_product sold[KEY_POOL];
+    uint8_t nights = next_byte(reader) % 4u;
+    for (uint8_t night = 0; night < nights; night++) {
+        uint16_t count = next_byte(reader) % (KEY_POOL + 1u);
+        for (uint16_t index = 0; index < count; index++) {
+            sold[index].pos_id = 1u + next_byte(reader) % KEY_POOL;
+            sold[index].quantity_milli = 1000 * (next_byte(reader) - 64);
+            sold[index].cents = 0;
+        }
+        bench_night(BENCH_NIGHT - 4 + night * 3, count, sold);
+    }
+}
+
 static void stage_book(fuzz_reader *reader) {
     recipes_part parts[RECIPES_PARTS_MAX] = {{1, 1000}, {2, 2000}, {3, 500}, {4, 40000}, {5, 1}, {6, 7}, {7, 9}, {8, 10}};
     bench_category(7, "Stock: Gin");
@@ -113,6 +128,7 @@ static void stage_book(fuzz_reader *reader) {
     for (uint32_t product = 1; product <= KEY_POOL; product++) {
         if (next_byte(reader) % 3u == 0u) bench_recipe(product, next_byte(reader) % (RECIPES_PARTS_MAX + 1u), parts);
     }
+    stage_nights(reader);
 }
 
 static void require(bool holds) {

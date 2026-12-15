@@ -1,0 +1,159 @@
+#include <stdbool.h>
+#include <stdint.h>
+
+#include "ctest/ctest.h"
+#include "systems/trade/recipes/recipes_ask/tests/recipes_ask_bench.h"
+
+static const recipes_part gin_tonic[] = {{BENCH_GIN, 40000}, {BENCH_TONIC, 100000}};
+static const recipes_part lemonade[] = {{BENCH_LEMON, 1000}};
+static const mix_sold_product night_sales[] = {{BENCH_GIN_TONIC, 20000, 13000}, {BENCH_LEMONADE, 3000, 1500}, {BENCH_ENTRY, 5000, 5000}};
+
+static bool with_sales(void) {
+    if (!bench_reset()) return false;
+    bench_recipe(BENCH_GIN_TONIC, 2, gin_tonic);
+    bench_recipe(BENCH_LEMONADE, 1, lemonade);
+    bench_night(BENCH_NIGHT, 3, night_sales);
+    return bench_menu();
+}
+
+static void t_drain_shows_one_night_per_stock_category(ctest_t *test) {
+    CHECK(test, with_sales());
+    CHECK(test, bench_answer_is(RECIPES_TOOL_DRAIN, "{\"date\":\"2026-12-05\"}",
+                                "Stock drained on the night of 2026-12-05:\n"
+                                "Stock: Gin\n"
+                                "- 201 | House gin: 800 ml, 1 bottle of 700 ml and 100 ml\n"
+                                "Total Stock: Gin: 800 ml\n"
+                                "Stock: Syrups & Mixers\n"
+                                "- 305 | Tonic water: 2000 ml, 2 bottles of 1000 ml\n"
+                                "- 410 | Lemon: 3 pieces, 0 packs of 24 pieces and 3 pieces\n"
+                                "Total Stock: Syrups & Mixers: 2000 ml and 3 pieces\n"
+                                "1 product was sold without a recipe and drained nothing here; see list_missing_recipes.\n"));
+    CHECK_EQ_U64(test, bench_outputs(), 1);
+}
+
+static void t_drain_adds_the_nights_of_a_range(ctest_t *test) {
+    static const mix_sold_product refund[] = {{BENCH_GIN_TONIC, -1000, -650}};
+    CHECK(test, with_sales());
+    bench_night(BENCH_NIGHT + 2, 1, refund);
+    CHECK(test, bench_preset());
+    CHECK(test, bench_answer_is(RECIPES_TOOL_DRAIN, "{\"from\":\"2026-12-04\",\"to\":\"2026-12-07\"}",
+                                "Stock drained on the nights 2026-12-04 to 2026-12-07, 2 nights with sales:\n"
+                                "Stock: Gin\n"
+                                "- 201 | House gin: 760 ml, 1 bottle of 700 ml and 60 ml\n"
+                                "Total Stock: Gin: 760 ml\n"
+                                "Stock: Syrups & Mixers\n"
+                                "- 305 | Tonic water: 1900 ml, 1 bottle of 1000 ml and 900 ml\n"
+                                "- 410 | Lemon: 3 pieces, 0 packs of 24 pieces and 3 pieces\n"
+                                "Total Stock: Syrups & Mixers: 1900 ml and 3 pieces\n"
+                                "1 product was sold without a recipe and drained nothing here; see list_missing_recipes.\n"));
+}
+
+static void t_a_refund_drains_back(ctest_t *test) {
+    static const mix_sold_product refund[] = {{BENCH_GIN_TONIC, -1500, -975}};
+    CHECK(test, bench_reset());
+    bench_recipe(BENCH_GIN_TONIC, 2, gin_tonic);
+    bench_night(BENCH_NIGHT, 1, refund);
+    CHECK(test, bench_menu());
+    CHECK(test, bench_answer_is(RECIPES_TOOL_DRAIN, "{\"date\":\"2026-12-05\"}",
+                                "Stock drained on the night of 2026-12-05:\n"
+                                "Stock: Gin\n"
+                                "- 201 | House gin: -60 ml, -1 bottle of 700 ml and 640 ml\n"
+                                "Total Stock: Gin: -60 ml\n"
+                                "Stock: Syrups & Mixers\n"
+                                "- 305 | Tonic water: -150 ml, -1 bottle of 1000 ml and 850 ml\n"
+                                "Total Stock: Syrups & Mixers: -150 ml\n"));
+}
+
+static void t_stock_without_a_size_or_category_is_flagged(ctest_t *test) {
+    static const recipes_part odd[] = {{450, 2500}, {999, 1000}};
+    static const mix_sold_product sold[] = {{BENCH_GIN_TONIC, 2000, 1300}};
+    CHECK(test, bench_reset());
+    bench_item(450, BENCH_GROUP_MIXERS, "Mint");
+    bench_recipe(BENCH_GIN_TONIC, 2, odd);
+    bench_night(BENCH_NIGHT, 1, sold);
+    CHECK(test, bench_menu());
+    CHECK(test, bench_answer_is(RECIPES_TOOL_DRAIN, "{\"date\":\"2026-12-05\"}",
+                                "Stock drained on the night of 2026-12-05:\n"
+                                "Stock: Syrups & Mixers\n"
+                                "- 450 | Mint: 5, no size yet\n"
+                                "Total Stock: Syrups & Mixers: 5 without a size\n"
+                                "Not in a Stock: category\n"
+                                "- 999 | (no name): 2, no size yet\n"
+                                "Total Not in a Stock: category: 2 without a size\n"));
+}
+
+static void t_nights_without_sales_say_so(ctest_t *test) {
+    CHECK(test, with_sales());
+    CHECK(test, bench_answer_is(RECIPES_TOOL_DRAIN, "{\"date\":\"2026-12-06\"}",
+                                "Stock drained on the night of 2026-12-06: no sales are kept for it.\n"));
+    CHECK(test, bench_answer_is(RECIPES_TOOL_MISSING, "{\"from\":\"2026-11-01\",\"to\":\"2026-11-30\"}",
+                                "Sold without a recipe on the nights 2026-11-01 to 2026-11-30, 0 nights with sales.\n"));
+}
+
+static void t_missing_lists_the_products_without_a_recipe(ctest_t *test) {
+    CHECK(test, with_sales());
+    CHECK(test, bench_answer_is(RECIPES_TOOL_MISSING, "{\"date\":\"2026-12-05\"}",
+                                "Sold without a recipe on the night of 2026-12-05:\n- 118 | Entry 10 | Door: 5 sold\n"));
+    bench_recipe(BENCH_ENTRY, 0, NULL);
+    CHECK(test, bench_preset());
+    CHECK(test, bench_answer_is(RECIPES_TOOL_MISSING, "{\"from\":\"2026-12-05\",\"to\":\"2026-12-05\"}",
+                                "Sold without a recipe on the nights 2026-12-05 to 2026-12-05, 1 night with sales:\n"
+                                "Every product sold has a recipe.\n"));
+}
+
+static void t_the_nights_are_checked(ctest_t *test) {
+    CHECK(test, with_sales());
+    CHECK(test, bench_refused_is(RECIPES_TOOL_DRAIN, "{}", "date, or from and to, is required\n"));
+    CHECK(test, bench_refused_is(RECIPES_TOOL_DRAIN, "{\"date\":\"2026-12-05\",\"to\":\"2026-12-06\"}",
+                                 "give date, or from and to, not both\n"));
+    CHECK(test, bench_refused_is(RECIPES_TOOL_DRAIN, "{\"from\":\"2026-12-05\"}", "to is required with from\n"));
+    CHECK(test, bench_refused_is(RECIPES_TOOL_MISSING, "{\"to\":\"2026-12-05\"}", "from is required with to\n"));
+    CHECK(test, bench_refused_is(RECIPES_TOOL_DRAIN, "{\"date\":\"05.12.2026\"}", "date must be a day such as 2026-12-05\n"));
+    CHECK(test, bench_refused_is(RECIPES_TOOL_DRAIN, "{\"from\":\"2026-12-05\",\"to\":\"2026-12-04\"}", "to must not be before from\n"));
+    CHECK(test, bench_refused_is(RECIPES_TOOL_MISSING, "{\"from\":\"2025-10-31\",\"to\":\"2026-12-05\"}",
+                                 "from to to spans at most 400 nights\n"));
+    CHECK(test, bench_refused_is(RECIPES_TOOL_DRAIN, "{\"date\":\"2026-12-05\",\"night\":1}", "unknown argument: night.\n"));
+}
+
+static void t_a_range_of_400_nights_is_taken(ctest_t *test) {
+    CHECK(test, with_sales());
+    CHECK(test, bench_answer_is(RECIPES_TOOL_MISSING, "{\"from\":\"2025-11-01\",\"to\":\"2026-12-05\"}",
+                                "Sold without a recipe on the nights 2025-11-01 to 2026-12-05, 1 night with sales:\n"
+                                "- 118 | Entry 10 | Door: 5 sold\n"));
+}
+
+static void t_nights_older_than_the_ring_are_refused(ctest_t *test) {
+    CHECK(test, with_sales());
+    CHECK(test, bench_refused_is(RECIPES_TOOL_DRAIN, "{\"date\":\"2025-10-31\"}",
+                                 "date must be on or after 2025-11-01: only the last 400 nights of sales are kept\n"));
+    CHECK(test, bench_refused_is(RECIPES_TOOL_MISSING, "{\"from\":\"2025-10-01\",\"to\":\"2025-11-15\"}",
+                                 "from must be on or after 2025-11-01: only the last 400 nights of sales are kept\n"));
+    CHECK(test, bench_answer_is(RECIPES_TOOL_DRAIN, "{\"date\":\"2025-11-01\"}",
+                                "Stock drained on the night of 2025-11-01: no sales are kept for it.\n"));
+}
+
+static void t_too_many_stock_items_fail(ctest_t *test) {
+    static mix_sold_product sold[33];
+    recipes_part parts[RECIPES_PARTS_MAX];
+    CHECK(test, bench_reset());
+    for (uint32_t product = 1; product <= 33u; product++) {
+        for (uint32_t part = 0; part < RECIPES_PARTS_MAX; part++) parts[part] = (recipes_part){2000u + product * 8u + part, 1000};
+        bench_recipe(product, RECIPES_PARTS_MAX, parts);
+        sold[product - 1u] = (mix_sold_product){.pos_id = product, .quantity_milli = 1000, .cents = 100};
+    }
+    bench_night(BENCH_NIGHT, 33, sold);
+    CHECK(test, bench_menu());
+    CHECK(test, bench_refused_is(RECIPES_TOOL_DRAIN, "{\"date\":\"2026-12-05\"}",
+                                 "Failed: these nights name more than 256 stock items or products; ask for fewer nights.\n"));
+}
+
+CTEST_SUITE("recipes_ask_sold", {"drain_shows_one_night_per_stock_category", t_drain_shows_one_night_per_stock_category},
+            {"drain_adds_the_nights_of_a_range", t_drain_adds_the_nights_of_a_range},
+            {"a_refund_drains_back", t_a_refund_drains_back},
+            {"stock_without_a_size_or_category_is_flagged", t_stock_without_a_size_or_category_is_flagged},
+            {"nights_without_sales_say_so", t_nights_without_sales_say_so},
+            {"missing_lists_the_products_without_a_recipe", t_missing_lists_the_products_without_a_recipe},
+            {"the_nights_are_checked", t_the_nights_are_checked},
+            {"a_range_of_400_nights_is_taken", t_a_range_of_400_nights_is_taken},
+            {"nights_older_than_the_ring_are_refused", t_nights_older_than_the_ring_are_refused},
+            {"too_many_stock_items_fail", t_too_many_stock_items_fail})

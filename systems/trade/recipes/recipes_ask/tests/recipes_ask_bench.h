@@ -10,10 +10,13 @@
 #include "systems/trade/recipes/catalog/recipes_catalog.h"
 #include "systems/trade/recipes/recipes_ask/recipes_ask.h"
 #include "systems/trade/recipes/recipes_keep/recipes_keep.h"
+#include "systems/trade/recipes/recipes_sold/recipes_sold.h"
 
 enum { BENCH_SYSTEM = 5, BENCH_SLOT = 2, BENCH_CONN = 77, BENCH_PERSON = 9, BENCH_TAIL_MAX = 65472 };
 
 enum { BENCH_GIN = 201, BENCH_TONIC = 305, BENCH_LEMON = 410, BENCH_GIN_TONIC = 101, BENCH_LEMONADE = 102, BENCH_ENTRY = 118 };
+
+enum { BENCH_NIGHT = 20792 };
 
 enum { BENCH_GROUP_GIN = 7, BENCH_GROUP_MIXERS = 8, BENCH_GROUP_DRINKS = 3, BENCH_GROUP_DOOR = 4 };
 
@@ -26,6 +29,8 @@ void bench_item(uint32_t pos_id, uint32_t group, const char *name);
 void bench_category(uint32_t group, const char *name);
 void bench_size(uint32_t stock, uint8_t unit, int32_t size_milli);
 void bench_recipe(uint32_t product, uint8_t count, const recipes_part *parts);
+void bench_night(int32_t night, uint16_t count, const mix_sold_product *lines);
+recipes_sold_book *bench_sold(void);
 
 uint32_t bench_length(const char *text);
 call_request bench_call(uint16_t tool, uint32_t args_bytes);

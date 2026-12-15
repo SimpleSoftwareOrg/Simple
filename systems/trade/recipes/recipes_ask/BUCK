@@ -6,13 +6,16 @@ c_library(
     headers = ["recipes_ask.h"] + glob(["src/*.h"]),
     deps = [
         "//lib/base/core:core",
+        "//lib/fmt/eutime:eutime",
         "//lib/mod/call/catalog:catalog",
         "//lib/rt/evcontract:evcontract",
+        "//lib/view/argday:argday",
         "//lib/view/args:args",
         "//lib/view/argtext:argtext",
         "//lib/view/rows:rows",
         "//systems/trade/foreign:foreign",
         "//systems/trade/recipes/recipes_keep:recipes_keep",
+        "//systems/trade/recipes/recipes_sold:recipes_sold",
     ],
     exported_deps = [
         "//lib/rt/evdecl:evdecl",
@@ -33,6 +36,7 @@ c_library(
         "//systems/trade/foreign:foreign",
         "//systems/trade/recipes/catalog:catalog",
         "//systems/trade/recipes/recipes_keep:recipes_keep",
+        "//systems/trade/recipes/recipes_sold:recipes_sold",
     ],
 )
 
@@ -52,4 +56,10 @@ c_fuzz(
     name = "recipes_ask_fuzz",
     srcs = ["tests/recipes_ask_fuzz.c"],
     deps = [":bench", "//lib/rt/evcat:evcat", "//systems/trade/recipes/recipes_keep:kit"],
+)
+
+c_test(
+    name = "recipes_ask_sold_test",
+    srcs = ["tests/recipes_ask_sold_test.c"],
+    deps = [":bench"],
 )

@@ -42,13 +42,17 @@ static void t_the_catalog_is_trade_recipes_with_its_entries_and_the_libraries(ct
     CHECK_EQ_U64(test, recipes_size_set_entry.border, EV_INTERNAL);
 }
 
-static void t_the_table_holds_the_five_recipe_tools(ctest_t *test) {
-    static const char *const names[RECIPES_TOOLS] = {"list_recipes", "get_recipe", "set_recipe", "remove_recipe", "set_stock_size"};
-    CHECK_EQ_U64(test, recipes_table.tool_count, 5);
+static void t_the_table_holds_the_seven_recipe_tools(ctest_t *test) {
+    static const char *const names[RECIPES_TOOLS] = {"list_recipes",   "get_recipe",           "set_recipe",
+                                                     "remove_recipe",  "set_stock_size",       "list_missing_recipes",
+                                                     "get_stock_drain"};
+    CHECK_EQ_U64(test, recipes_table.tool_count, 7);
     CHECK(test, recipes_table.tools == recipes_rows);
     for (uint16_t index = 0; index < RECIPES_TOOLS; index++) CHECK_EQ_STR(test, recipes_rows[index].name, names[index]);
     CHECK_EQ_U64(test, recipes_rows[RECIPES_TOOL_LIST].annotations, DECLARE_READ_ONLY);
     CHECK_EQ_U64(test, recipes_rows[RECIPES_TOOL_GET].annotations, DECLARE_READ_ONLY);
+    CHECK_EQ_U64(test, recipes_rows[RECIPES_TOOL_MISSING].annotations, DECLARE_READ_ONLY);
+    CHECK_EQ_U64(test, recipes_rows[RECIPES_TOOL_DRAIN].annotations, DECLARE_READ_ONLY);
     CHECK_EQ_U64(test, recipes_rows[RECIPES_TOOL_REMOVE].annotations, DECLARE_DESTRUCTIVE | DECLARE_IDEMPOTENT);
 }
 
@@ -96,7 +100,7 @@ static void t_sizes_and_units_are_bounded(ctest_t *test) {
 CTEST_SUITE("recipes_entries",
             {"the_catalog_is_trade_recipes_with_its_entries_and_the_libraries",
              t_the_catalog_is_trade_recipes_with_its_entries_and_the_libraries},
-            {"the_table_holds_the_five_recipe_tools", t_the_table_holds_the_five_recipe_tools},
+            {"the_table_holds_the_seven_recipe_tools", t_the_table_holds_the_seven_recipe_tools},
             {"a_recipe_holds_zero_to_eight_parts_of_eight_bytes", t_a_recipe_holds_zero_to_eight_parts_of_eight_bytes},
             {"amounts_and_stock_ids_are_bounded", t_amounts_and_stock_ids_are_bounded},
             {"sizes_and_units_are_bounded", t_sizes_and_units_are_bounded})

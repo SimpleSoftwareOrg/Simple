@@ -13,11 +13,9 @@ void recipes_ask_line(rows *builder, const char *literal) {
     rows_literal(builder, literal);
 }
 
-void recipes_ask_amount(rows *builder, int64_t milli) {
+static void put_decimals(rows *builder, int64_t part) {
     char digits[AMOUNT_BYTES];
     size_t used = 0;
-    int64_t part = milli % MILLI;
-    rows_signed(builder, RECIPES_ASK_KEY_NUMBER, milli / MILLI);
     if (part == 0) return;
     digits[used] = '.';
     used++;
@@ -29,13 +27,25 @@ void recipes_ask_amount(rows *builder, int64_t milli) {
     rows_text(builder, RECIPES_ASK_KEY_TEXT, (core_str_t){digits, used});
 }
 
+void recipes_ask_amount(rows *builder, int64_t milli) {
+    int64_t whole = milli / MILLI;
+    int64_t part = milli % MILLI;
+    if (milli < 0) {
+        rows_literal(builder, "-");
+        whole = -whole;
+        part = -part;
+    }
+    rows_signed(builder, RECIPES_ASK_KEY_NUMBER, whole);
+    put_decimals(builder, part);
+}
+
 size_t recipes_ask_name_bytes(const char *name) {
     size_t bytes = 0;
     while (bytes < RECIPES_KEEP_NAME_BYTES && name[bytes] != 0) bytes++;
     return bytes;
 }
 
-static void put_name(rows *builder, const char *name) {
+void recipes_ask_name(rows *builder, const char *name) {
     size_t bytes = recipes_ask_name_bytes(name);
     if (bytes == 0u) {
         rows_literal(builder, "(no name)");
@@ -51,7 +61,7 @@ static void put_category(rows *builder, const recipes_book *book, const recipes_
         rows_literal(builder, "(no category)");
         return;
     }
-    put_name(builder, category->name);
+    recipes_ask_name(builder, category->name);
 }
 
 void recipes_ask_item_head(rows *builder, const recipes_book *book, uint32_t product) {
@@ -62,12 +72,13 @@ void recipes_ask_item_head(rows *builder, const recipes_book *book, uint32_t pro
         rows_literal(builder, "(not on the POS menu)");
         return;
     }
-    put_name(builder, item->name);
+    recipes_ask_name(builder, item->name);
     put_category(builder, book, item);
 }
 
-static const char *unit_word(uint8_t unit, int64_t milli) {
+const char *recipes_ask_unit_word(uint8_t unit, int64_t milli) {
     if (unit == RECIPES_UNIT_ML) return " ml";
+    if (unit != RECIPES_UNIT_PIECE) return " (no unit)";
     return milli == MILLI ? " piece" : " pieces";
 }
 
@@ -78,16 +89,16 @@ void recipes_ask_size_text(rows *builder, const trade_drain_size *size) {
     }
     rows_literal(builder, size->unit == RECIPES_UNIT_ML ? "bottle " : "pack ");
     recipes_ask_amount(builder, size->size_milli);
-    rows_literal(builder, unit_word(size->unit, size->size_milli));
+    rows_literal(builder, recipes_ask_unit_word(size->unit, size->size_milli));
 }
 
 void recipes_ask_part(rows *builder, const recipes_book *book, const trade_drain_part *part) {
     const trade_drain_size *size = recipes_book_size(book, part->stock);
     const recipes_item *item = recipes_book_item(book, part->stock);
     recipes_ask_amount(builder, part->amount_milli);
-    rows_literal(builder, size == NULL ? " (no unit)" : unit_word(size->unit, part->amount_milli));
+    rows_literal(builder, size == NULL ? " (no unit)" : recipes_ask_unit_word(size->unit, part->amount_milli));
     rows_literal(builder, " ");
-    put_name(builder, item == NULL ? "" : item->name);
+    recipes_ask_name(builder, item == NULL ? "" : item->name);
     rows_literal(builder, " (");
     rows_unsigned(builder, RECIPES_ASK_KEY_NUMBER, part->stock);
     rows_literal(builder, ")");

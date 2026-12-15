@@ -31,6 +31,12 @@ static const char recipes_size_schema[] =
     "three decimals.\"},\"unit\":{\"type\":\"string\",\"enum\":[\"ml\",\"piece\"]}},\"required\":[\"stock\",\"size\",\"unit\"],"
     "\"additionalProperties\":false}";
 
+static const char recipes_nights_schema[] =
+    "{\"type\":\"object\",\"properties\":{\"date\":{\"type\":\"string\",\"description\":\"One night, YYYY-MM-DD (the night "
+    "that starts on that day). Instead of from and to.\"},\"from\":{\"type\":\"string\",\"description\":\"The first night, "
+    "YYYY-MM-DD.\"},\"to\":{\"type\":\"string\",\"description\":\"The last night, YYYY-MM-DD; at most 400 nights after from."
+    "\"}},\"additionalProperties\":false}";
+
 const declare_tool recipes_rows[RECIPES_TOOLS] = {
     {.name = "list_recipes",
      .title = "List recipes",
@@ -65,6 +71,20 @@ const declare_tool recipes_rows[RECIPES_TOOLS] = {
                     "person. Immediate.",
      .schema = recipes_size_schema,
      .annotations = DECLARE_IDEMPOTENT},
+    {.name = "list_missing_recipes",
+     .title = "Sold without a recipe",
+     .description = "Lists the products sold on a night or a range of nights that have no recipe, with the quantity sold, "
+                    "so their stock drain is unknown: id | name | category | sold. Sales come from the POS receipts of the "
+                    "last 400 nights. Read-only.",
+     .schema = recipes_nights_schema,
+     .annotations = DECLARE_READ_ONLY},
+    {.name = "get_stock_drain",
+     .title = "Stock drained",
+     .description = "Shows what the sales of a night or a range of nights drained from stock by today's recipes: per stock "
+                    "item the ml or pieces, in whole bottles or packs and the rest, and the totals per Stock category. "
+                    "Items without a size are flagged. Read-only.",
+     .schema = recipes_nights_schema,
+     .annotations = DECLARE_READ_ONLY},
 };
 
 const declare_table recipes_table = {

@@ -7,7 +7,9 @@
 
 enum { PART_BYTES = sizeof(recipes_part), HEAD_BYTES = sizeof(recipes_recipe_set) };
 
-enum { AREA_BYTES = 1048576, JOURNAL_BYTES = 1048576, SENT_BYTES = CALL_REQUEST_BYTES + BENCH_TAIL_MAX + 16 };
+enum { RECORD_BYTES = sizeof(mix_sold_product), NIGHT_HEAD_BYTES = sizeof(mix_night_sold) };
+
+enum { AREA_BYTES = 1048576, JOURNAL_BYTES = 8388608, SENT_BYTES = CALL_REQUEST_BYTES + BENCH_TAIL_MAX + 16 };
 
 static _Alignas(8) unsigned char area[AREA_BYTES];
 static _Alignas(8) unsigned char journal[JOURNAL_BYTES];
@@ -16,14 +18,23 @@ static _Alignas(8) unsigned char sent[SENT_BYTES];
 static char rendered[ROWS_TEXT_MAX + 1];
 static recipes_keep_state keep_state;
 static recipes_keep_state staged;
+static recipes_sold_state sold_state;
+static recipes_sold_state staged_sold;
+static unsigned char night_payload[sizeof(mix_night_sold) + MIX_SOLD_MAX * sizeof(mix_sold_product)];
 static evtest_kit kit;
+
+static const ev_selector sold_selectors[] = {{.name = "recipes.sold", .bytes = sizeof(recipes_sold_book)}};
+
+static const ev_module sold_standin = {.name = "recipes.sold", .selectors = sold_selectors, .selector_count = 1,
+                                       .state_bytes = sizeof(recipes_sold_state)};
 
 static const ev_instance instances[] = {
     {.module = &recipes_keep_module, .state = &keep_state, .state_bytes = sizeof keep_state},
     {.module = &recipes_ask_module},
+    {.module = &sold_standin, .state = &sold_state, .state_bytes = sizeof sold_state},
 };
 
-static const ev_subsystem subsystem = {.name = "recipes", .catalog = &recipes_catalog, .instances = instances, .instance_count = 2};
+static const ev_subsystem subsystem = {.name = "recipes", .catalog = &recipes_catalog, .instances = instances, .instance_count = 3};
 
 static const ev_kind_ref inputs[] = {
     {RECIPES_CALL_ASKED, &call_asked_entry},
@@ -45,11 +56,29 @@ bool bench_reset(void) {
     kit.journal_used = 0;
     kit.bench.next_seq = 1;
     memset(&staged, 0, sizeof staged);
+    memset(&staged_sold, 0, sizeof staged_sold);
     return bench_preset();
 }
 
 bool bench_preset(void) {
-    return evtest_kit_preset(&kit, "recipes.book", &staged.book, sizeof staged.book) == EVTEST_OK;
+    if (evtest_kit_preset(&kit, "recipes.book", &staged.book, sizeof staged.book) != EVTEST_OK) return false;
+    return evtest_kit_preset(&kit, "recipes.sold", &staged_sold.book, sizeof staged_sold.book) == EVTEST_OK;
+}
+
+recipes_sold_book *bench_sold(void) {
+    return &staged_sold.book;
+}
+
+void bench_night(int32_t night, uint16_t count, const mix_sold_product *lines) {
+    const ev_fold *fold = &recipes_sold_module.selectors[0].folds[0];
+    mix_night_sold event = {.night = night, .count = count, .final = 1};
+    uint32_t tail_bytes = count;
+    ev_head head;
+    tail_bytes *= RECORD_BYTES;
+    head = (ev_head){.len = NIGHT_HEAD_BYTES + tail_bytes, .kind = fold->kind, .seq = 1};
+    memcpy(night_payload, &event, sizeof event);
+    if (tail_bytes > 0u) memcpy(night_payload + sizeof event, lines, tail_bytes);
+    fold->fold(&staged_sold, &head, night_payload);
 }
 
 recipes_book *bench_book(void) {
