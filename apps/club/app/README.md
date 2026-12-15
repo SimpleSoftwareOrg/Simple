@@ -72,9 +72,9 @@ keeps the value with the newest origin `time_us` (the head's; imported records m
 goes to the later delivery). Its history (every record of its kind from the first record of the file, the imported
 range included) arrives once and after newer records (`lib/rt/evlink/README.md`, Route history). A request-like route (a call, an ask, a verdict,
 anything a target acts on once) must never get the flag: no catalog marks a kind as a request yet, so nothing in the
-build refuses it. The flagged routes (F525): Venue's five into Trade that `supply.staff` folds (`staff.shifts_row_set`,
-`shifts_row_dropped`, `shifts_event_frozen`, `calendar.event_set`, `event_removed`); `club_routes_test` names them
-(`takes_history`).
+build refuses it. The flagged routes: Venue's five into Trade that `supply.staff` folds (F525: `staff.shifts_row_set`,
+`shifts_row_dropped`, `shifts_event_frozen`, `calendar.event_set`, `event_removed`), and Venue's 13 fact routes into House
+(five people, seven calendar, one staff); `club_routes_test` names them (`takes_history`).
 
 To regenerate, run `buck2 run //apps/club/app:club_shape_print > apps/club/app/tests/club_shape.lock` and commit the
 lock with the change. Lane A reviews a lock diff. A widened range shows in the catalog's own lock (`tools/evlock.py
