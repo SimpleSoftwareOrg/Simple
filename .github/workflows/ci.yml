@@ -111,7 +111,7 @@ jobs:
           if [ -n "$open" ]; then cache=off; echo "the nightly found a divergence (issue $open): no job reads the cache until it is closed"; fi
           echo "cache: $cache"
           echo "cache=$cache" >> "$GITHUB_OUTPUT"
-      - name: Shards per mode (5 for a pull request or merge group that reads the cache, else 16, or 32 for a wide change; repository variable CI_SHARDS overrides)
+      - name: Shards per mode (2 release and 5 san for a pull request, 3 and 7 for a merge group, that reads the cache; else 16, or 32 for a wide change; repository variable CI_SHARDS overrides)
         id: width
         env:
           EVENT: ${{ github.event_name }}
@@ -121,7 +121,8 @@ jobs:
         run: |
           if [[ "$FIXED" =~ ^[1-9][0-9]*$ ]]; then shards=$(( FIXED < 32 ? FIXED : 32 )); echo "shards: $shards (CI_SHARDS $FIXED, at most 32)"
           elif [ "$NIGHTLY" = true ]; then shards=32; echo "shards: 32 (nightly)"
-          elif [ "$CACHE" = on ] && { [ "$EVENT" = pull_request ] || [ "$EVENT" = merge_group ]; }; then shards=5; echo "shards: 5 ($EVENT reads the cache: one leg per pull request test slot)"
+          elif [ "$CACHE" = on ] && { [ "$EVENT" = pull_request ] || [ "$EVENT" = merge_group ]; }; then if [ "$EVENT" = pull_request ]; then shards=2,5; else shards=3,7; fi
+            echo "shards: $shards release,san ($EVENT reads the cache: one leg per test slot of a lane or of the queue's 10; a warm san leg does about 2.8 times a release leg's work)"
           else shards="$(.github/ci/width.sh "$(.github/ci/base.sh "$EVENT" "$BEFORE")")"; fi
           echo "shards=$shards" >> "$GITHUB_OUTPUT"
       - name: Plan
@@ -131,17 +132,17 @@ jobs:
           PR: ${{ github.event.pull_request.number }}
         run: |
           matrix="$(.github/ci/plan.sh "$SHARDS" "$RUNNER_TEMP/timings.tsv")"
-          # A test leg's slot is its index mod 10 (the test job's concurrency group); a pull request run also takes one of 7 lanes of
-          # 10 slots, its run id mod 7 (matrix.lane), so concurrent pull requests mostly hold separate slots (owner
-          # 2026-12-15: the gate's idle runners). plan.sh lists release, then san, so with 5 shards per mode every run's san legs
-          # would queue for the same 5 slots of a lane while the release slots idle. Odd pull requests (the number of the pull request,
+          # A merge queue or push leg's slot is its index mod 10 (the test job's concurrency group); a pull request run takes one of
+          # 2 lanes of 7 slots, its run id mod 2 (matrix.lane) and its index mod 7 (matrix.slot), so two pull requests at once mostly
+          # hold separate slots (owner 2026-12-15 evening: back to 60 Linux runners). plan.sh lists release, then san, so every run's san legs would
+          # take the same slots of a lane while the release slots idle. Odd pull requests (the number of the pull request,
           # or of the merge queue entry pr-<N>; else the run number) list san first.
           number="$PR"
           [[ "$GITHUB_REF" =~ ^refs/heads/gh-readonly-queue/[^/]+/pr-([0-9]+)- ]] && number="${BASH_REMATCH[1]}"
           [[ "$number" =~ ^[0-9]+$ ]] || number="$GITHUB_RUN_NUMBER"
           [ $((number % 2)) = 0 ] || matrix="$(jq -c '{include: (.include | reverse)}' <<< "$matrix")"
-          # The pull request lane of every leg: the run id mod 7 (the test job's concurrency group).
-          matrix="$(jq -c --argjson lane "$((GITHUB_RUN_ID % 7))" '{include: [.include[] | . + {lane: $lane}]}' <<< "$matrix")"
+          # The pull request lane of every leg, the run id mod 2, and its slot in the lane, its index mod 7 (the test job's group).
+          matrix="$(jq -c --argjson lane "$((GITHUB_RUN_ID % 2))" '{include: [.include | to_entries[] | .value + {lane: $lane, slot: (.key % 7)}]}' <<< "$matrix")"
           # The nightly builds every shard twice: through the cache (as a pull request does) and with no cache at all.
           [ "$NIGHTLY" != true ] || matrix="$(jq -c '{include: (.include + [.include[] | . + {cold: true}])}' <<< "$matrix")"
           echo "matrix=$matrix" >> "$GITHUB_OUTPUT"
@@ -154,7 +155,7 @@ jobs:
       contents: read
       actions: read
     concurrency:
-      group: rb-${{ (github.event_name == 'merge_group' || github.event_name == 'push') && 'prod' || 'pr' }}-test-${{ github.event_name != 'merge_group' && github.event_name != 'push' && (matrix.lane == 1 && '1-' || matrix.lane == 2 && '2-' || matrix.lane == 3 && '3-' || matrix.lane == 4 && '4-' || matrix.lane == 5 && '5-' || matrix.lane == 6 && '6-' || '0-') || '' }}${{ endsWith(format('{0}', strategy.job-index), '1') && '1' || endsWith(format('{0}', strategy.job-index), '2') && '2' || endsWith(format('{0}', strategy.job-index), '3') && '3' || endsWith(format('{0}', strategy.job-index), '4') && '4' || endsWith(format('{0}', strategy.job-index), '5') && '5' || endsWith(format('{0}', strategy.job-index), '6') && '6' || endsWith(format('{0}', strategy.job-index), '7') && '7' || endsWith(format('{0}', strategy.job-index), '8') && '8' || endsWith(format('{0}', strategy.job-index), '9') && '9' || '0' }}
+      group: rb-${{ (github.event_name == 'merge_group' || github.event_name == 'push') && 'prod' || 'pr' }}-test-${{ (github.event_name == 'merge_group' || github.event_name == 'push') && (endsWith(format('{0}', strategy.job-index), '1') && '1' || endsWith(format('{0}', strategy.job-index), '2') && '2' || endsWith(format('{0}', strategy.job-index), '3') && '3' || endsWith(format('{0}', strategy.job-index), '4') && '4' || endsWith(format('{0}', strategy.job-index), '5') && '5' || endsWith(format('{0}', strategy.job-index), '6') && '6' || endsWith(format('{0}', strategy.job-index), '7') && '7' || endsWith(format('{0}', strategy.job-index), '8') && '8' || endsWith(format('{0}', strategy.job-index), '9') && '9' || '0') || format('{0}-{1}', matrix.lane == 1 && '1' || '0', matrix.slot == 1 && '1' || matrix.slot == 2 && '2' || matrix.slot == 3 && '3' || matrix.slot == 4 && '4' || matrix.slot == 5 && '5' || matrix.slot == 6 && '6' || '0') }}
       queue: max
     timeout-minutes: 45
     strategy:
@@ -385,7 +386,7 @@ jobs:
       contents: read
       actions: read
     concurrency:
-      group: rb-${{ (github.event_name == 'merge_group' || github.event_name == 'push') && 'prod' || 'pr' }}-fuzz-${{ (github.event_name == 'merge_group' || github.event_name == 'push') && (endsWith(format('{0}', strategy.job-index), '1') && '1' || endsWith(format('{0}', strategy.job-index), '2') && '2' || endsWith(format('{0}', strategy.job-index), '3') && '3' || endsWith(format('{0}', strategy.job-index), '4') && '4' || endsWith(format('{0}', strategy.job-index), '5') && '5' || endsWith(format('{0}', strategy.job-index), '6') && '6' || endsWith(format('{0}', strategy.job-index), '7') && '7' || endsWith(format('{0}', strategy.job-index), '8') && '8' || endsWith(format('{0}', strategy.job-index), '9') && '9' || '0') || ((endsWith(format('{0}', strategy.job-index), '1') || endsWith(format('{0}', strategy.job-index), '6')) && '1' || (endsWith(format('{0}', strategy.job-index), '2') || endsWith(format('{0}', strategy.job-index), '7')) && '2' || (endsWith(format('{0}', strategy.job-index), '3') || endsWith(format('{0}', strategy.job-index), '8')) && '3' || (endsWith(format('{0}', strategy.job-index), '4') || endsWith(format('{0}', strategy.job-index), '9')) && '4' || '0') }}
+      group: rb-${{ (github.event_name == 'merge_group' || github.event_name == 'push') && 'prod' || 'pr' }}-fuzz-${{ (github.event_name == 'merge_group' || github.event_name == 'push') && (endsWith(format('{0}', strategy.job-index), '1') && '1' || endsWith(format('{0}', strategy.job-index), '2') && '2' || endsWith(format('{0}', strategy.job-index), '3') && '3' || endsWith(format('{0}', strategy.job-index), '4') && '4' || endsWith(format('{0}', strategy.job-index), '5') && '5' || endsWith(format('{0}', strategy.job-index), '6') && '6' || endsWith(format('{0}', strategy.job-index), '7') && '7' || endsWith(format('{0}', strategy.job-index), '8') && '8' || endsWith(format('{0}', strategy.job-index), '9') && '9' || '0') || ((endsWith(format('{0}', strategy.job-index), '1') || endsWith(format('{0}', strategy.job-index), '3') || endsWith(format('{0}', strategy.job-index), '5') || endsWith(format('{0}', strategy.job-index), '7') || endsWith(format('{0}', strategy.job-index), '9')) && '1' || '0') }}
       queue: max
     timeout-minutes: 30
     strategy:
