@@ -4,8 +4,7 @@
 #   RIGOR_CLANG     clang 19.1.7 from the LLVM release the gate pins (gate/toolchains/BUCK, target llvm), sha256-checked;
 #   RIGOR_SYSROOT   the sysroot the gate pins (target sysroot), sha256-checked;
 #   RIGOR_MBEDTLS   the mbedTLS sources the gate pins (gate/third_party/mbedtls/BUCK), sha256-checked.
-# Run from the root of Simple after setup.sh (gate/ checked out). A directory that a cache restored is used as it is when its file .pins
-# names the same pins (only pushes to main save it).
+# Run from the root of Simple after setup.sh (gate/ checked out).
 set -euo pipefail
 DEBT_GATE=6fd600f7826e68ef1f94cfc68f7b70c3ddb548c7
 dir="$RUNNER_TEMP/debt"
@@ -30,12 +29,6 @@ names() {
   echo "RIGOR_SYSROOT=$dir/sysroot"
   echo "RIGOR_MBEDTLS=$dir/mbedtls"
 }
-pins="$DEBT_GATE $(pinned gate/toolchains/BUCK llvm sha256) $(pinned gate/toolchains/BUCK sysroot sha256) $(pinned gate/third_party/mbedtls/BUCK mbedtls sha256)"
-if [ -f "$dir/.pins" ] && [ "$(cat "$dir/.pins")" = "$pins" ] && "$dir/llvm/bin/clang-19" --version > /dev/null 2>&1; then
-  echo "debt-tools: from the cache ($pins)"
-  names >> "$GITHUB_ENV"
-  exit 0
-fi
 rm -rf "$dir"
 mkdir -p "$dir/gate" "$dir/llvm" "$dir/sysroot" "$dir/mbedtls"
 git -C "$dir/gate" init -q
@@ -51,5 +44,4 @@ fetch "$(pinned gate/toolchains/BUCK sysroot url)" "$(pinned gate/toolchains/BUC
 fetch "$(pinned gate/third_party/mbedtls/BUCK mbedtls url)" "$(pinned gate/third_party/mbedtls/BUCK mbedtls sha256)" -j "$dir/mbedtls" --strip-components=1
 wait "$builder"
 "$dir/llvm/bin/clang-19" --version | head -n 1
-echo "$pins" > "$dir/.pins"
 names >> "$GITHUB_ENV"
