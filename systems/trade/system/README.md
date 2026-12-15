@@ -4,7 +4,7 @@ The system declaration of `trade`, system 5 of the club application (feature pla
 
 | Part | Content |
 |---|---|
-| subsystems | `mix` (slot 1, `trade.mix`) with eight instances: `mix.sales`, `mix.tally`, `mix.status`, `declare.rows`, `call_5`, `mix.sold` (F513), `mix.views` (F514), `mix.backfill` (F515) |
+| subsystems | `mix` (slot 1, `trade.mix`) with nine instances: `mix.sales`, `mix.tally`, `mix.status`, `declare.rows`, `call_5`, `mix.sold` (F513), `mix.views` (F514), `mix.backfill` (F515), `mix.attend` (F516) |
 | foreign catalog | `trade.foreign`: the known kinds routed in from Outside, Venue, Front and Money (F512) |
 | inputs, outlets | the clock tick in, the clock wake out; `inbox_bytes` 4,096 for the one input |
 | budgets | `step_bytes` 819,200 (`TRADE_STEP_BYTES`) |

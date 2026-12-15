@@ -8,6 +8,7 @@ The catalog of the `mix` subsystem of `trade` (system 5, slot 1; feature plan R-
 | 1 to 5 | `clock.tick`, `call.asked`, `call.reply`, `declare.row`, `clock.wake` | external | the libraries' entries |
 | 6 | `mix.night_sold` | external | one night's sales per product, emitted by `mix.sold` (F513); `recipes` folds it (F522) |
 | 7 | `mix.backfill_wanted` | external | a request to read past nights' receipt lines again, emitted by `mix.backfill` (F515) and routed to Outside, where `icash.sync` folds it |
+| 8 | `mix.entries_set` | internal | the explicit list of entry products, emitted and folded by `mix.attend` (F516) |
 
 ## `mix.put_receipt_lines`
 
@@ -42,6 +43,12 @@ Fixed part, 8 bytes (`mix_night_sold`): `night` i32 10,957..47,481, `count` u16 
 Fixed, 8 bytes (`mix_backfill_wanted`): `from_night` and `to_night`, i32 10,957..47,481 each (Money's nights). The sender
 keeps `to_night - from_night` below `MIX_BACKFILL_NIGHTS_MAX` (92); Outside refuses a wider or reversed window.
 
+## `mix.entries_set`
+
+Fixed, 36 bytes (`mix_entries_set`): `pos_ids` u32[8] (point-of-sale product numbers, the first `count` used), `count` u8
+0..8 (`MIX_ENTRIES_MAX`), `reserved` u8[3]. The list adds to the products of the category `Вход`; a `count` of 0 leaves the category alone. The catalog bounds only `count`;
+`mix.attend` leaves out a list with a zero or repeated number in its first `count` places.
+
 ## Rulings (lead, 2026-12-14)
 
 Departures from the feature plan, accepted by the lead:
@@ -61,6 +68,7 @@ The lock is produced by `python3 -I -B tools/evlock.py write systems/trade/mix/c
 | 0 `get_sales_status` | `mix.status` |
 | 1 `list_sales_receipts`, 2 `list_sales_products`, 3 `list_sales_categories`, 4 `list_sales_hours` | `mix.views` (F514) |
 | 5 `backfill_sales_lines` | `mix.backfill` (F515) |
+| 6 `list_sales_attendance`, 7 `list_sales_nights`, 8 `set_sales_entries` | `mix.attend` (F516) |
 
 Front's `sales` family runs each with one action (`status`, `receipts`, `products`, `categories`, `hours`).
 

@@ -19,10 +19,11 @@ enum {
     MIX_DECLARE_ROW = MIX_SCOPE * EV_SCOPE_KINDS + 4,
     MIX_CLOCK_WAKE = MIX_SCOPE * EV_SCOPE_KINDS + 5,
     MIX_NIGHT_SOLD = MIX_SCOPE * EV_SCOPE_KINDS + 6,
-    MIX_BACKFILL_WANTED = MIX_SCOPE * EV_SCOPE_KINDS + 7
+    MIX_BACKFILL_WANTED = MIX_SCOPE * EV_SCOPE_KINDS + 7,
+    MIX_ENTRIES_SET = MIX_SCOPE * EV_SCOPE_KINDS + 8
 };
 
-enum { MIX_ENTRY_COUNT = 8, MIX_LIBRARY_COUNT = 3, MIX_TOOLS = 6 };
+enum { MIX_ENTRY_COUNT = 9, MIX_LIBRARY_COUNT = 3, MIX_TOOLS = 9 };
 
 enum {
     MIX_TOOL_STATUS = 0,
@@ -31,7 +32,10 @@ enum {
     MIX_TOOL_CATEGORIES = 3,
     MIX_TOOL_HOURS = 4,
     MIX_TOOL_BACKFILL = 5,
-    MIX_TOOL_COUNT = 6
+    MIX_TOOL_ATTENDANCE = 6,
+    MIX_TOOL_NIGHTS = 7,
+    MIX_TOOL_ENTRIES = 8,
+    MIX_TOOL_COUNT = 9
 };
 
 enum {
@@ -47,7 +51,9 @@ enum {
     MIX_SOLD_MAX = 256,
     MIX_NIGHT_SOLD_BYTES = 8,
     MIX_BACKFILL_NIGHTS_MAX = 92,
-    MIX_BACKFILL_WANTED_BYTES = 8
+    MIX_BACKFILL_WANTED_BYTES = 8,
+    MIX_ENTRIES_MAX = 8,
+    MIX_ENTRIES_SET_BYTES = 36
 };
 
 enum { MIX_REG_DOOR = 1, MIX_REG_BAR = 2, MIX_REG_OTHER = 3 };
@@ -103,6 +109,14 @@ typedef struct mix_backfill_wanted {
     int32_t to_night;
 } mix_backfill_wanted;
 
+typedef struct mix_entries_set {
+    uint32_t pos_ids[MIX_ENTRIES_MAX];
+    uint8_t count;
+    uint8_t reserved[3];
+} mix_entries_set;
+
+_Static_assert(sizeof(mix_entries_set) == MIX_ENTRIES_SET_BYTES, "mix_entries_set is 36 bytes");
+_Static_assert(offsetof(mix_entries_set, count) == 32, "count is at 32");
 _Static_assert(sizeof(mix_backfill_wanted) == MIX_BACKFILL_WANTED_BYTES, "mix_backfill_wanted is 8 bytes");
 _Static_assert(sizeof(mix_night_sold) == MIX_NIGHT_SOLD_BYTES, "mix_night_sold is 8 bytes");
 _Static_assert(sizeof(mix_sold_product) == 16, "mix_sold_product is 16 bytes");
@@ -112,6 +126,7 @@ _Static_assert(sizeof(mix_receipt_line) == 36, "mix_receipt_line is 36 bytes");
 extern const ev_entry mix_put_receipt_lines_entry;
 extern const ev_entry mix_night_sold_entry;
 extern const ev_entry mix_backfill_wanted_entry;
+extern const ev_entry mix_entries_set_entry;
 extern const ev_catalog mix_catalog;
 
 extern const declare_tool mix_rows[MIX_TOOLS];

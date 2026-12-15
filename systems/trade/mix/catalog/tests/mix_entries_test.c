@@ -29,10 +29,11 @@ static uint32_t receipt_with_lines(uint8_t lines) {
 static void t_the_catalog_is_trade_mix_with_its_entry_and_the_libraries(ctest_t *test) {
     static const ev_entry *const listed[MIX_ENTRY_COUNT] = {&mix_put_receipt_lines_entry, &clock_tick_entry, &call_asked_entry,
                                                             &call_reply_entry, &declare_row_entry, &clock_wake_entry,
-                                                            &mix_night_sold_entry, &mix_backfill_wanted_entry};
+                                                            &mix_night_sold_entry, &mix_backfill_wanted_entry,
+                                                            &mix_entries_set_entry};
     CHECK_EQ_STR(test, mix_catalog.name, "trade.mix");
     CHECK_EQ_U64(test, mix_catalog.scope, 1);
-    CHECK_EQ_U64(test, mix_catalog.entry_count, 8);
+    CHECK_EQ_U64(test, mix_catalog.entry_count, 9);
     for (uint16_t index = 0; index < MIX_ENTRY_COUNT; index++) CHECK(test, evcat_entry(&mix_catalog, 4096 + index) == listed[index]);
     CHECK(test, evcat_entry(&mix_catalog, 4096 + MIX_ENTRY_COUNT) == NULL);
     CHECK_EQ_U64(test, MIX_PUT_RECEIPT_LINES, 4096);
@@ -43,6 +44,7 @@ static void t_the_catalog_is_trade_mix_with_its_entry_and_the_libraries(ctest_t 
     CHECK_EQ_U64(test, MIX_CLOCK_WAKE, 4101);
     CHECK_EQ_U64(test, MIX_NIGHT_SOLD, 4102);
     CHECK_EQ_U64(test, MIX_BACKFILL_WANTED, 4103);
+    CHECK_EQ_U64(test, MIX_ENTRIES_SET, 4104);
     CHECK_EQ_U64(test, mix_catalog.library_count, 3);
     CHECK(test, mix_catalog.libraries[0] == &clock_library && mix_catalog.libraries[1] == &call_library);
     CHECK(test, mix_catalog.libraries[2] == &declare_library);
@@ -50,17 +52,22 @@ static void t_the_catalog_is_trade_mix_with_its_entry_and_the_libraries(ctest_t 
     CHECK_EQ_U64(test, mix_put_receipt_lines_entry.border, EV_EXTERNAL);
 }
 
-static void t_the_table_holds_five_read_only_sales_tools_and_the_backfill(ctest_t *test) {
+static void t_the_table_holds_seven_read_only_sales_tools_and_two_setters(ctest_t *test) {
     static const char *const names[MIX_TOOLS] = {"get_sales_status", "list_sales_receipts", "list_sales_products",
-                                                 "list_sales_categories", "list_sales_hours", "backfill_sales_lines"};
+                                                 "list_sales_categories", "list_sales_hours", "backfill_sales_lines",
+                                                 "list_sales_attendance", "list_sales_nights", "set_sales_entries"};
     CHECK_EQ_U64(test, mix_table.tool_count, MIX_TOOLS);
-    CHECK_EQ_U64(test, MIX_TOOLS, 6);
+    CHECK_EQ_U64(test, MIX_TOOLS, 9);
     CHECK_EQ_U64(test, MIX_TOOL_COUNT, MIX_TOOLS);
     CHECK_EQ_U64(test, MIX_TOOL_BACKFILL, 5);
+    CHECK_EQ_U64(test, MIX_TOOL_ATTENDANCE, 6);
+    CHECK_EQ_U64(test, MIX_TOOL_NIGHTS, 7);
+    CHECK_EQ_U64(test, MIX_TOOL_ENTRIES, 8);
     CHECK(test, mix_table.tools == mix_rows);
     for (uint16_t tool = 0; tool < MIX_TOOLS; tool++) {
+        bool setter = tool == MIX_TOOL_BACKFILL || tool == MIX_TOOL_ENTRIES;
         CHECK_EQ_STR(test, mix_rows[tool].name, names[tool]);
-        CHECK_EQ_U64(test, mix_rows[tool].annotations, tool == MIX_TOOL_BACKFILL ? DECLARE_IDEMPOTENT : DECLARE_READ_ONLY);
+        CHECK_EQ_U64(test, mix_rows[tool].annotations, setter ? DECLARE_IDEMPOTENT : DECLARE_READ_ONLY);
     }
 }
 
@@ -79,6 +86,25 @@ static void t_a_backfill_request_names_two_nights_in_money_range(ctest_t *test) 
     CHECK(test, backfill_valid(10957, 47481));
     CHECK(test, !backfill_valid(20400, 47482));
     CHECK(test, !backfill_valid(10956, 20491));
+}
+
+static bool entries_valid(uint8_t count, uint8_t reserved) {
+    mix_entries_set entries = {.pos_ids = {701, 702, UINT32_MAX}, .count = count, .reserved = {0, reserved, 0}};
+    unsigned char bytes[sizeof entries];
+    memcpy(bytes, &entries, sizeof entries);
+    if (evcat_layout(&mix_entries_set_entry, bytes, sizeof bytes) != EVCAT_VALID) return false;
+    return evcat_values(&mix_entries_set_entry, bytes, sizeof bytes) == EVCAT_VALID;
+}
+
+static void t_an_entry_list_holds_at_most_eight_products(ctest_t *test) {
+    CHECK_EQ_U64(test, sizeof(mix_entries_set), 36);
+    CHECK_EQ_U64(test, offsetof(mix_entries_set, count), 32);
+    CHECK_EQ_STR(test, mix_entries_set_entry.name, "mix.entries_set");
+    CHECK_EQ_U64(test, mix_entries_set_entry.border, EV_INTERNAL);
+    CHECK(test, entries_valid(0, 0));
+    CHECK(test, entries_valid(8, 0));
+    CHECK(test, !entries_valid(9, 0));
+    CHECK(test, !entries_valid(3, 1));
 }
 
 static void t_a_receipt_holds_zero_to_sixty_four_lines_of_thirty_six_bytes(ctest_t *test) {
@@ -141,8 +167,9 @@ static void t_parts_flags_and_receipt_are_bounded(ctest_t *test) {
 
 CTEST_SUITE("mix_entries",
             {"the_catalog_is_trade_mix_with_its_entry_and_the_libraries", t_the_catalog_is_trade_mix_with_its_entry_and_the_libraries},
-            {"the_table_holds_five_read_only_sales_tools_and_the_backfill", t_the_table_holds_five_read_only_sales_tools_and_the_backfill},
+            {"the_table_holds_seven_read_only_sales_tools_and_two_setters", t_the_table_holds_seven_read_only_sales_tools_and_two_setters},
             {"a_backfill_request_names_two_nights_in_money_range", t_a_backfill_request_names_two_nights_in_money_range},
+            {"an_entry_list_holds_at_most_eight_products", t_an_entry_list_holds_at_most_eight_products},
             {"a_receipt_holds_zero_to_sixty_four_lines_of_thirty_six_bytes",
              t_a_receipt_holds_zero_to_sixty_four_lines_of_thirty_six_bytes},
             {"line_values_are_bounded_at_their_limits", t_line_values_are_bounded_at_their_limits},
