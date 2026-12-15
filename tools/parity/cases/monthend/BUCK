@@ -129,7 +129,6 @@ c_library(
     deps = [
         ":goldens",
         ":new_side",
-        "//tools/parity/accepted:monthend",
         "//tools/parity/case:case",
     ],
     exported_deps = ["gate//ctest:ctest"],
@@ -147,3 +146,12 @@ c_test(name = "monthend_new_sweep_ledger_test", srcs = ["tests/monthend_new_swee
 c_test(name = "monthend_bundle_test", srcs = ["tests/monthend_bundle_test.c"], deps = [":cases"])
 c_test(name = "monthend_cases_test", srcs = ["tests/monthend_cases_test.c"], deps = [":cases", "//tools/parity/case:case"])
 c_test(name = "monthend_coverage_test", srcs = ["tests/monthend_coverage_test.c"], deps = [":coverage", ":closetool_names"])
+
+c_binary(
+    name = "record",
+    srcs = ["src/mecase_record_main.c"],
+    deps = [
+        ":cases",
+        ":new_side",
+    ],
+)

@@ -40,8 +40,8 @@ case example-story-typical
 == example-story-typical dump
 =297
 -1
-+notify.record id=2 kind=3585 state=1 raised=1796169601 done=0 amount=4530 night=0 done_by=0 subject=01000000000000000000000000000000 title="Unpaid invoice 81" note=""
-+notify.record id=3 kind=3585 state=1 raised=1796169602 done=0 amount=43738 night=0 done_by=0 subject=02000000000000000000000000000000 title="Unpaid invoice 0000004711" note=""
++notify.record id=2 kind=3585 state=1 raised=1796169600 done=0 amount=4530 night=0 done_by=0 subject=01000000000000000000000000000000 title="Unpaid invoice 81" note=""
++notify.record id=3 kind=3585 state=1 raised=1796169601 done=0 amount=43738 night=0 done_by=0 subject=02000000000000000000000000000000 title="Unpaid invoice 0000004711" note=""
 +notify.counts records=3 open=3 rejected=0 ignored=0
 =2
 -1

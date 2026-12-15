@@ -479,3 +479,12 @@ c_test(name = "shifts_bundle_test", srcs = ["tests/shifts_bundle_test.c"], deps 
 c_test(name = "shifts_cases_test", srcs = ["tests/shifts_cases_test.c"], deps = [":cases", "//tools/parity/case:case"])
 
 c_test(name = "shifts_coverage_test", srcs = ["tests/shifts_coverage_test.c"], deps = [":coverage", ":shifttool_names"])
+
+c_binary(
+    name = "record",
+    srcs = ["src/shcase_record_main.c"],
+    deps = [
+        ":cases",
+        ":new_side",
+    ],
+)

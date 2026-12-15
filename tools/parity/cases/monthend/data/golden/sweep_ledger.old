@@ -27,7 +27,7 @@ case sweep-monthend-status-ledger
 == sweep-monthend-status-ledger dump
 =297
 -1
-+notify.record id=2 kind=1539 state=1 raised=1796119200 done=0 amount=0 night=20784 done_by=0 subject=30510000000000000000000000000000 title="Staffing 2026-11-27" note=""
++notify.record id=2 kind=1539 state=1 raised=1796119140 done=0 amount=0 night=20784 done_by=0 subject=30510000000000000000000000000000 title="Staffing 2026-11-27" note=""
 +notify.counts records=2 open=2 rejected=0 ignored=0
 =42
 == sweep-monthend-confirm-ledger transcript
@@ -127,7 +127,7 @@ case sweep-monthend-confirm-ledger
 == sweep-monthend-confirm-ledger dump
 =297
 -1
-+notify.record id=2 kind=1539 state=1 raised=1796119200 done=0 amount=0 night=20784 done_by=0 subject=30510000000000000000000000000000 title="Staffing 2026-11-27" note=""
++notify.record id=2 kind=1539 state=1 raised=1796119140 done=0 amount=0 night=20784 done_by=0 subject=30510000000000000000000000000000 title="Staffing 2026-11-27" note=""
 +notify.counts records=2 open=2 rejected=0 ignored=0
 =42
 == sweep-monthend-devices-ledger transcript
@@ -159,7 +159,7 @@ case sweep-monthend-devices-ledger
 == sweep-monthend-devices-ledger dump
 =297
 -1
-+notify.record id=2 kind=1539 state=1 raised=1796119200 done=0 amount=0 night=20784 done_by=0 subject=30510000000000000000000000000000 title="Staffing 2026-11-27" note=""
++notify.record id=2 kind=1539 state=1 raised=1796119140 done=0 amount=0 night=20784 done_by=0 subject=30510000000000000000000000000000 title="Staffing 2026-11-27" note=""
 +notify.counts records=2 open=2 rejected=0 ignored=0
 =42
 == sweep-monthend-set_device-ledger transcript
@@ -292,7 +292,7 @@ case sweep-monthend-set_device-ledger
 == sweep-monthend-set_device-ledger dump
 =297
 -1
-+notify.record id=2 kind=1539 state=1 raised=1796119200 done=0 amount=0 night=20784 done_by=0 subject=30510000000000000000000000000000 title="Staffing 2026-11-27" note=""
++notify.record id=2 kind=1539 state=1 raised=1796119140 done=0 amount=0 night=20784 done_by=0 subject=30510000000000000000000000000000 title="Staffing 2026-11-27" note=""
 +notify.counts records=2 open=2 rejected=0 ignored=0
 =42
 == sweep-monthend-submit_fiscal_report-ledger transcript
@@ -436,7 +436,7 @@ case sweep-monthend-submit_fiscal_report-ledger
 == sweep-monthend-submit_fiscal_report-ledger dump
 =297
 -1
-+notify.record id=2 kind=1539 state=1 raised=1796119200 done=0 amount=0 night=20784 done_by=0 subject=30510000000000000000000000000000 title="Staffing 2026-11-27" note=""
++notify.record id=2 kind=1539 state=1 raised=1796119140 done=0 amount=0 night=20784 done_by=0 subject=30510000000000000000000000000000 title="Staffing 2026-11-27" note=""
 +notify.counts records=2 open=2 rejected=0 ignored=0
 =42
 == sweep-monthend-fiscal-ledger transcript
@@ -468,7 +468,7 @@ case sweep-monthend-fiscal-ledger
 == sweep-monthend-fiscal-ledger dump
 =297
 -1
-+notify.record id=2 kind=1539 state=1 raised=1796119200 done=0 amount=0 night=20784 done_by=0 subject=30510000000000000000000000000000 title="Staffing 2026-11-27" note=""
++notify.record id=2 kind=1539 state=1 raised=1796119140 done=0 amount=0 night=20784 done_by=0 subject=30510000000000000000000000000000 title="Staffing 2026-11-27" note=""
 +notify.counts records=2 open=2 rejected=0 ignored=0
 =42
 == sweep-monthend-set_supplier_class-ledger transcript
@@ -512,7 +512,7 @@ case sweep-monthend-set_supplier_class-ledger
 == sweep-monthend-set_supplier_class-ledger dump
 =297
 -1
-+notify.record id=2 kind=1539 state=1 raised=1796119200 done=0 amount=0 night=20784 done_by=0 subject=30510000000000000000000000000000 title="Staffing 2026-11-27" note=""
++notify.record id=2 kind=1539 state=1 raised=1796119140 done=0 amount=0 night=20784 done_by=0 subject=30510000000000000000000000000000 title="Staffing 2026-11-27" note=""
 +notify.counts records=2 open=2 rejected=0 ignored=0
 =42
 == sweep-monthend-pnl-ledger transcript
@@ -554,7 +554,7 @@ case sweep-monthend-pnl-ledger
 == sweep-monthend-pnl-ledger dump
 =297
 -1
-+notify.record id=2 kind=1539 state=1 raised=1796119200 done=0 amount=0 night=20784 done_by=0 subject=30510000000000000000000000000000 title="Staffing 2026-11-27" note=""
++notify.record id=2 kind=1539 state=1 raised=1796119140 done=0 amount=0 night=20784 done_by=0 subject=30510000000000000000000000000000 title="Staffing 2026-11-27" note=""
 +notify.counts records=2 open=2 rejected=0 ignored=0
 =42
 == sweep-monthend-export-ledger transcript
@@ -608,7 +608,7 @@ case sweep-monthend-export-ledger
 == sweep-monthend-export-ledger dump
 =297
 -1
-+notify.record id=2 kind=1539 state=1 raised=1796119200 done=0 amount=0 night=20784 done_by=0 subject=30510000000000000000000000000000 title="Staffing 2026-11-27" note=""
++notify.record id=2 kind=1539 state=1 raised=1796119140 done=0 amount=0 night=20784 done_by=0 subject=30510000000000000000000000000000 title="Staffing 2026-11-27" note=""
 +notify.counts records=2 open=2 rejected=0 ignored=0
 =42
 == sweep-monthend-close-ledger transcript
@@ -641,7 +641,7 @@ case sweep-monthend-close-ledger
 == sweep-monthend-close-ledger dump
 =297
 -1
-+notify.record id=2 kind=1539 state=1 raised=1796119200 done=0 amount=0 night=20784 done_by=0 subject=30510000000000000000000000000000 title="Staffing 2026-11-27" note=""
++notify.record id=2 kind=1539 state=1 raised=1796119140 done=0 amount=0 night=20784 done_by=0 subject=30510000000000000000000000000000 title="Staffing 2026-11-27" note=""
 +notify.counts records=2 open=2 rejected=0 ignored=0
 =42
 == sweep-monthend-reopen-ledger transcript
@@ -688,6 +688,6 @@ case sweep-monthend-reopen-ledger
 == sweep-monthend-reopen-ledger dump
 =297
 -1
-+notify.record id=2 kind=1539 state=1 raised=1796119200 done=0 amount=0 night=20784 done_by=0 subject=30510000000000000000000000000000 title="Staffing 2026-11-27" note=""
++notify.record id=2 kind=1539 state=1 raised=1796119140 done=0 amount=0 night=20784 done_by=0 subject=30510000000000000000000000000000 title="Staffing 2026-11-27" note=""
 +notify.counts records=2 open=2 rejected=0 ignored=0
 =42

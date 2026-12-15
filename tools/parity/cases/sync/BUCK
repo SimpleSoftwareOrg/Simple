@@ -109,8 +109,16 @@ c_test(
     deps = [
         ":goldens",
         ":new_side",
-        "//tools/parity/accepted:sync",
     ],
 )
 
 c_test(name = "sync_text_test", srcs = ["tests/sync_text_test.c"], deps = [":cases", "//tools/parity/case:case"])
+
+c_binary(
+    name = "record",
+    srcs = ["src/sycase_record_main.c"],
+    deps = [
+        ":goldens",
+        ":new_side",
+    ],
+)

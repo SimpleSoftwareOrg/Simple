@@ -172,7 +172,6 @@ c_test(
     deps = [
         ":goldens",
         ":new_side",
-        "//tools/parity/accepted:icash",
         ":windows",
     ],
 )
@@ -206,3 +205,12 @@ c_fuzz(name = "icash_windows_fuzz", srcs = ["tests/icash_windows_fuzz.c"], deps 
 c_test(name = "icash_crash_test", srcs = ["tests/icash_crash_test.c"], deps = [":new_side"])
 
 c_test(name = "icash_convert_new_test", srcs = ["tests/icash_convert_new_test.c"], deps = [":new_side", ":seed_convert_prep"])
+
+c_binary(
+    name = "record",
+    srcs = ["src/iccase_record_main.c"],
+    deps = [
+        ":goldens",
+        ":new_side",
+    ],
+)

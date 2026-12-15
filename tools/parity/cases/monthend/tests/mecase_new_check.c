@@ -3,7 +3,6 @@
 #include <stdio.h>
 #include <string.h>
 
-#include "tools/parity/accepted/monthend.h"
 #include "tools/parity/case/casecmp.h"
 #include "tools/parity/cases/monthend/mecase_goldens.h"
 #include "tools/parity/cases/monthend/mecase_new.h"
@@ -22,7 +21,7 @@ static casecmp_verdict compare(core_str_t case_id, const mecase_block *golden, c
     casecmp_counts counts;
     core_buf_t report;
     core_buf_t why;
-    core_str_t entries = {(const char *)parity_accepted_monthend, parity_accepted_monthend_len};
+    core_str_t entries = core_str_from_cstr("");
     casecmp_verdict verdict;
     if (!core_buf_init(&report, report_room, sizeof report_room) || !core_buf_init(&why, why_room, sizeof why_room)) {
         return CASECMP_E_ARG;

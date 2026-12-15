@@ -2,7 +2,6 @@
 #include <string.h>
 
 #include "ctest/ctest.h"
-#include "tools/parity/accepted/sync.h"
 #include "tools/parity/case/casecmp.h"
 #include "tools/parity/cases/sync/sycase_goldens.h"
 #include "tools/parity/cases/sync/sycase_new.h"
@@ -18,7 +17,7 @@ static char credential_room[CREDENTIAL_BYTES];
 
 static casecmp_verdict compare(core_str_t case_id, const sycase_block *golden, const sycase_block *fresh) {
     casecmp_input input = {case_id, {golden->transcript, fresh->transcript}, {golden->dump, fresh->dump}};
-    core_str_t entries = {(const char *)parity_accepted_sync, parity_accepted_sync_len};
+    core_str_t entries = core_str_from_cstr("");
     casecmp_counts counts;
     core_buf_t report;
     core_buf_t why;

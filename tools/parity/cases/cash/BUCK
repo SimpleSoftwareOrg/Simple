@@ -146,7 +146,6 @@ c_library(
         ":goldens",
         ":new_side",
         "//tools/parity/case:case",
-        "//tools/parity/accepted:cash",
     ],
     exported_deps = ["gate//ctest:ctest"],
 )
@@ -167,3 +166,12 @@ c_test(name = "cash_new_args_test", srcs = ["tests/cash_new_args_test.c"], deps 
 c_test(name = "cash_bundle_test", srcs = ["tests/cash_bundle_test.c"], deps = [":cases"])
 c_test(name = "cash_cases_test", srcs = ["tests/cash_cases_test.c"], deps = [":cases", "//tools/parity/case:case"])
 c_test(name = "cash_coverage_test", srcs = ["tests/cash_coverage_test.c"], deps = [":coverage", ":ledgertool_names"])
+
+c_binary(
+    name = "record",
+    srcs = ["src/cscase_record_main.c"],
+    deps = [
+        ":cases",
+        ":new_side",
+    ],
+)

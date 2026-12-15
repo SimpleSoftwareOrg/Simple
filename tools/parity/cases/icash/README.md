@@ -1,5 +1,7 @@
 # tools/parity/cases/icash: the iCash parity kit (T677a)
 
+**Since 2026-12-15 the goldens are the new side's own output.** `tools/parity/rerecord.sh` (see `tools/parity/README.md`) writes them, there are no accepted entries (`tools/parity/accepted` and `tools/parity/settle` were retired), and this kit is an end-to-end regression test of the whole application. Where this README speaks of the old side, an accepted entry or a held difference, read it as the history of the parity proof.
+
 The Outside parity proof of `plan/wave5/port.md` (T677a) for the iCash connector: cases that run on the old and the
 new runner with scripted iCash answers, the old side's answers committed, and the measured size of one idle day. No
 case touches the network or a real back office; the venue values (`venue.txt`) and every body under `cases/bodies/`

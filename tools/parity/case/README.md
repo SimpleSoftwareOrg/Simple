@@ -156,6 +156,10 @@ The report has one block per line that is not equal (`step 3: differs`, then `ol
 
 ## Accepted differences
 
+Since 2026-12-15 no kit passes an entry: the goldens are the new side's own output (`tools/parity/rerecord.sh`), and
+`tools/parity/accepted` and `tools/parity/settle`, which held and generated the entries, were retired. `casecmp` still
+reads a list, and the kits pass an empty one; the rules below are what the parity proof used.
+
 `tools/parity/accepted/<family>.txt` (6.4) holds entries of three lines; blank lines and `#` lines may stand between
 entries, never inside one:
 

@@ -280,7 +280,6 @@ c_library(
     deps = [
         ":goldens",
         ":new_side",
-        "//tools/parity/accepted:books",
         "//tools/parity/case:case",
     ],
     exported_deps = ["gate//ctest:ctest"],
@@ -322,3 +321,12 @@ c_test(name = "books_new_sweep_story_b_test", srcs = ["tests/books_new_sweep_sto
 c_test(name = "books_bundle_test", srcs = ["tests/books_bundle_test.c"], deps = [":cases"])
 c_test(name = "books_cases_test", srcs = ["tests/books_cases_test.c"], deps = [":cases", "//tools/parity/case:case"])
 c_test(name = "books_coverage_test", srcs = ["tests/books_coverage_test.c"], deps = [":coverage", ":booktool_names"])
+
+c_binary(
+    name = "record",
+    srcs = ["src/bocase_record_main.c"],
+    deps = [
+        ":cases",
+        ":new_side",
+    ],
+)

@@ -1,5 +1,7 @@
 # tools/parity/cases/books: the books parity cases (T652f)
 
+**Since 2026-12-15 the goldens are the new side's own output.** `tools/parity/rerecord.sh` (see `tools/parity/README.md`) writes them, there are no accepted entries (`tools/parity/accepted` and `tools/parity/settle` were retired), and this kit is an end-to-end regression test of the whole application. Where this README speaks of the old side, an accepted entry or a held difference, read it as the history of the parity proof.
+
 The books cases of the parity proof of `plan/wave5/port.md` section 6, in the form of the bank kit (T652d, deleted on 2026-12-15): every test of the old `booktool`
 (10 actions: `accounts`, `set_account`, `submit_statement`, `submit_lines`, `lines`, `suggest`, `apply_suggestions`, `match`, `unmatch`, `void`; old tool names
 `list_bank_accounts` ... `void_bank_entry`) ported to cases or noted unreachable, the sweeps of the ten actions, and the state compared after every case. No case

@@ -221,7 +221,6 @@ c_library(
     deps = [
         ":goldens",
         ":new_side",
-        "//tools/parity/accepted:invoices",
         "//tools/parity/case:case",
     ],
     exported_deps = ["gate//ctest:ctest"],
@@ -254,3 +253,12 @@ c_test(name = "invoices_new_held_iban_test", srcs = ["tests/invoices_new_held_ib
 c_test(name = "invoices_bundle_test", srcs = ["tests/invoices_bundle_test.c"], deps = [":cases"])
 c_test(name = "invoices_cases_test", srcs = ["tests/invoices_cases_test.c"], deps = [":cases", "//tools/parity/case:case"])
 c_test(name = "invoices_coverage_test", srcs = ["tests/invoices_coverage_test.c"], deps = [":coverage", ":invtool_names"])
+
+c_binary(
+    name = "record",
+    srcs = ["src/ivcase_record_main.c"],
+    deps = [
+        ":cases",
+        ":new_side",
+    ],
+)

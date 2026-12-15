@@ -111,7 +111,7 @@ case due-texts-typical
 == due-texts-typical dump
 =297
 -1
-+notify.record id=2 kind=3585 state=1 raised=1796169601 done=0 amount=1000 night=0 done_by=0 subject=01000000000000000000000000000000 title="Unpaid invoice N1" note=""
++notify.record id=2 kind=3585 state=1 raised=1796169600 done=0 amount=1000 night=0 done_by=0 subject=01000000000000000000000000000000 title="Unpaid invoice N1" note=""
 +notify.counts records=2 open=2 rejected=0 ignored=0
 =6
 -1

@@ -34,7 +34,7 @@ case lists-and-filters-ledger
 == lists-and-filters-ledger dump
 =297
 -1
-+notify.record id=2 kind=1539 state=1 raised=1796119200 done=0 amount=0 night=20784 done_by=0 subject=30510000000000000000000000000000 title="Staffing 2026-11-27" note=""
++notify.record id=2 kind=1539 state=1 raised=1796119140 done=0 amount=0 night=20784 done_by=0 subject=30510000000000000000000000000000 title="Staffing 2026-11-27" note=""
 +notify.counts records=2 open=2 rejected=0 ignored=0
 =42
 == balances-and-summaries-ledger transcript
@@ -66,6 +66,6 @@ case balances-and-summaries-ledger
 == balances-and-summaries-ledger dump
 =297
 -1
-+notify.record id=2 kind=1539 state=1 raised=1796119200 done=0 amount=0 night=20784 done_by=0 subject=30510000000000000000000000000000 title="Staffing 2026-11-27" note=""
++notify.record id=2 kind=1539 state=1 raised=1796119140 done=0 amount=0 night=20784 done_by=0 subject=30510000000000000000000000000000 title="Staffing 2026-11-27" note=""
 +notify.counts records=2 open=2 rejected=0 ignored=0
 =42

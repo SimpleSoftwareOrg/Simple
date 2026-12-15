@@ -1,5 +1,7 @@
 # tools/parity/cases/d1: the D1 parity kit (T677b)
 
+**Since 2026-12-15 the goldens are the new side's own output.** `tools/parity/rerecord.sh` (see `tools/parity/README.md`) writes them, there are no accepted entries (`tools/parity/accepted` and `tools/parity/settle` were retired), and this kit is an end-to-end regression test of the whole application. Where this README speaks of the old side, an accepted entry or a held difference, read it as the history of the parity proof.
+
 The Outside parity proof of `plan/wave5/port.md` (T677b) for the D1 connector (the website's reservations, events and
 series): cases that run on the old and the new runner with scripted D1 answers, the old side's answers committed, the
 crash points of the new side, and the measured size of one idle day. No case touches the network or a real database;
@@ -22,17 +24,10 @@ request of that stream whatever order the two sides call in. `data/golden/<case>
 `casecmp_run` and the entries of `tools/parity/accepted/d1.txt` (none today), and scans the raw file and the lake for the
 canaries, with the exchange log as a positive control. `d1case_try_new <case> [events file]` prints the new side's bundle.
 
-Two cases are judged against a new-side golden instead (F504, issue #3): `pull_cold` and `website_missing` compare with
-`data/golden/<case>.new`, which `d1case_try_new <case>` printed. The new side makes one more change read after the cold
-pull than the old side (CU11, CU12 of `plan/wave5/cutover-readiness.md`): that read is the last poll of the case, so it
-has no warm neighbour for the unanswered-repeat class, and the sync status of `pull_cold` shows the pull a minute
-earlier. A longer case would have meant re-recording the old side, which phase 6 removes. `d1_old_test` still requires
-the `.old` bundles of both. `d1_new_test`'s `only_the_accepted_cases_are_new_only` pins the list to these two and pins
-how far each `.new` is from its `.old`: 2 differing lines in `pull_cold` (the status, the extra read) and 1 in
-`website_missing` (the extra read). A change of the new side's behaviour in either case shows up as a failure against
-its `.new` bundle; regenerate one only when the change is meant:
-
-    buck2 run //tools/parity/cases/d1:d1case_try_new -- pull_cold > tools/parity/cases/d1/data/golden/pull_cold.new
+Until 2026-12-15 two cases, `pull_cold` and `website_missing`, were judged against new-side goldens (`.new`, F504, issue
+#3), because the new side makes one more change read after the cold pull than the old side (CU11, CU12 of
+`plan/wave5/cutover-readiness.md`). Every golden is now the new side's, so those two files are the `.old` goldens of the
+two cases.
 
 Each case starts with `at`, so the first change read goes out before any answer is queued and is unanswered on both
 sides; the answers of a staff change are queued before the call, because the old side sends its check in the same step.
