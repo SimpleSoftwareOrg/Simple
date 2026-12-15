@@ -1,46 +1,5 @@
 load("@gate//rules:c.bzl", "c_binary", "c_embed", "c_library", "c_test")
 
-c_library(
-    name = "story",
-    srcs = ["src/ntcase_story.c"],
-    headers = ["ntcase_story.h"],
-    deps = ["//systems/club/notify/alerts:alerts"],
-)
-
-c_library(
-    name = "facts",
-    srcs = ["src/ntcase_facts.c"],
-    headers = ["ntcase_facts.h"],
-    deps = [
-        ":story",
-        "//lib/fmt/eutime:eutime",
-        "//lib/rt/dlog:dlog",
-        "//systems/club/notify/alerts:alerts",
-    ],
-    exported_deps = [
-        "//lib/base/core:core",
-        "//lib/base/ports:ports",
-    ],
-)
-
-c_binary(
-    name = "cases_seed_facts",
-    srcs = ["src/cases_seed_facts_main.c"],
-    deps = [
-        ":facts",
-        "//lib/io/posix_fs:posix_fs",
-    ],
-)
-
-c_binary(
-    name = "cases_dump_old",
-    srcs = ["src/cases_dump_old_main.c"],
-    deps = [
-        "//lib/io/posix_fs:posix_fs",
-        "//tools/dump/old:dump_old",
-    ],
-)
-
 c_binary(
     name = "cases_dump_new",
     srcs = ["src/cases_dump_new_main.c"],
@@ -169,22 +128,6 @@ c_library(
 )
 
 c_library(
-    name = "old_side",
-    srcs = ["src/ntcase_old.c"],
-    headers = ["ntcase_old.h"],
-    exported_deps = [
-        ":cases",
-        "//lib/base/core:core",
-        "//tools/dump/new/golden:golden_old",
-        "//tools/parity/case:case",
-    ],
-)
-
-c_binary(name = "ntcase_golden_old", srcs = ["src/ntcase_golden_main.c"], deps = [":old_side"])
-
-c_binary(name = "ntcase_try_old", srcs = ["src/ntcase_try_old_main.c"], deps = [":old_side"])
-
-c_library(
     name = "new_side",
     srcs = [
         "src/ntcase_convert.c",
@@ -210,26 +153,6 @@ c_library(
 c_binary(name = "ntcase_try_new", srcs = ["src/ntcase_try_new_main.c"], deps = [":new_side"])
 
 c_library(
-    name = "report_kit",
-    srcs = ["tests/ntcase_report.c"],
-    headers = ["tests/ntcase_report.h"],
-    deps = [":cases"],
-    exported_deps = ["//lib/base/core:core"],
-)
-
-c_library(
-    name = "old_check",
-    srcs = ["tests/ntcase_old_check.c"],
-    headers = ["tests/ntcase_old_check.h"],
-    deps = [
-        ":goldens",
-        ":old_side",
-        ":report_kit",
-    ],
-    exported_deps = ["gate//ctest:ctest"],
-)
-
-c_library(
     name = "new_check",
     srcs = ["tests/ntcase_new_check.c"],
     headers = ["tests/ntcase_new_check.h"],
@@ -242,38 +165,18 @@ c_library(
     exported_deps = ["gate//ctest:ctest"],
 )
 
-c_test(name = "notifications_old_empty_test", srcs = ["tests/notifications_old_empty_test.c"], deps = [":old_check"])
 c_test(name = "notifications_new_empty_test", srcs = ["tests/notifications_new_empty_test.c"], deps = [":new_check"])
-c_test(name = "notifications_old_sweep_empty_test", srcs = ["tests/notifications_old_sweep_empty_test.c"], deps = [":old_check"])
 c_test(name = "notifications_new_sweep_empty_test", srcs = ["tests/notifications_new_sweep_empty_test.c"], deps = [":new_check"])
-c_test(name = "notifications_old_sweep_typical_test", srcs = ["tests/notifications_old_sweep_typical_test.c"], deps = [":old_check"])
 c_test(name = "notifications_new_sweep_typical_test", srcs = ["tests/notifications_new_sweep_typical_test.c"], deps = [":new_check"])
-c_test(name = "notifications_old_sweep_story_test", srcs = ["tests/notifications_old_sweep_story_test.c"], deps = [":old_check"])
 c_test(name = "notifications_new_sweep_story_test", srcs = ["tests/notifications_new_sweep_story_test.c"], deps = [":new_check"])
-c_test(name = "notifications_old_sweep_full_test", srcs = ["tests/notifications_old_sweep_full_test.c"], deps = [":old_check"])
 c_test(name = "notifications_new_sweep_full_test", srcs = ["tests/notifications_new_sweep_full_test.c"], deps = [":new_check"])
-c_test(name = "notifications_old_story_lists_test", srcs = ["tests/notifications_old_story_lists_test.c"], deps = [":old_check"])
 c_test(name = "notifications_new_story_lists_test", srcs = ["tests/notifications_new_story_lists_test.c"], deps = [":new_check"])
-c_test(name = "notifications_old_story_marks_test", srcs = ["tests/notifications_old_story_marks_test.c"], deps = [":old_check"])
 c_test(name = "notifications_new_story_marks_test", srcs = ["tests/notifications_new_story_marks_test.c"], deps = [":new_check"])
-c_test(name = "notifications_old_story_args_test", srcs = ["tests/notifications_old_story_args_test.c"], deps = [":old_check"])
 c_test(name = "notifications_new_story_args_test", srcs = ["tests/notifications_new_story_args_test.c"], deps = [":new_check"])
-c_test(name = "notifications_old_many_test", srcs = ["tests/notifications_old_many_test.c"], deps = [":old_check"])
 c_test(name = "notifications_new_many_test", srcs = ["tests/notifications_new_many_test.c"], deps = [":new_check"])
-c_test(name = "notifications_old_labour_test", srcs = ["tests/notifications_old_labour_test.c"], deps = [":old_check"])
 c_test(name = "notifications_new_labour_test", srcs = ["tests/notifications_new_labour_test.c"], deps = [":new_check"])
-c_test(name = "notifications_old_day_test", srcs = ["tests/notifications_old_day_test.c"], deps = [":old_check"])
 c_test(name = "notifications_new_day_test", srcs = ["tests/notifications_new_day_test.c"], deps = [":new_check"])
-c_test(name = "notifications_old_held_test", srcs = ["tests/notifications_old_held_test.c"], deps = [":old_check"])
 c_test(name = "notifications_new_held_test", srcs = ["tests/notifications_new_held_test.c"], deps = [":new_check"])
 c_test(name = "notifications_bundle_test", srcs = ["tests/notifications_bundle_test.c"], deps = [":cases"])
 c_test(name = "notifications_cases_test", srcs = ["tests/notifications_cases_test.c"], deps = [":cases", "//tools/parity/case:case"])
-c_test(
-    name = "notifications_old_seeds_test",
-    srcs = ["tests/notifications_old_seeds_test.c"],
-    deps = [
-        ":facts",
-        ":old_side",
-    ],
-)
 c_test(name = "notifications_coverage_test", srcs = ["tests/notifications_coverage_test.c"], deps = [":coverage", ":alerttool_names"])

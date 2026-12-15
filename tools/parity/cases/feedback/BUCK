@@ -1,15 +1,6 @@
 load("@gate//rules:c.bzl", "c_binary", "c_embed", "c_library", "c_test")
 
 c_binary(
-    name = "cases_dump_old",
-    srcs = ["src/cases_dump_old_main.c"],
-    deps = [
-        "//lib/io/posix_fs:posix_fs",
-        "//tools/dump/old:dump_old",
-    ],
-)
-
-c_binary(
     name = "cases_dump_new",
     srcs = ["src/cases_dump_new_main.c"],
     deps = [
@@ -243,20 +234,6 @@ c_library(
 )
 
 c_library(
-    name = "old_side",
-    srcs = ["src/fbcase_old.c"],
-    headers = ["fbcase_old.h"],
-    exported_deps = [
-        ":cases",
-        "//lib/base/core:core",
-        "//tools/dump/new/golden:golden_old",
-        "//tools/parity/case:case",
-    ],
-)
-
-c_binary(name = "fbcase_golden_old", srcs = ["src/fbcase_golden_main.c"], deps = [":old_side"])
-
-c_library(
     name = "new_side",
     srcs = ["src/fbcase_new.c"],
     headers = ["fbcase_new.h"],
@@ -272,26 +249,6 @@ c_library(
 )
 
 c_library(
-    name = "report_kit",
-    srcs = ["tests/fbcase_report.c"],
-    headers = ["tests/fbcase_report.h"],
-    deps = [":cases"],
-    exported_deps = ["//lib/base/core:core"],
-)
-
-c_library(
-    name = "old_check",
-    srcs = ["tests/fbcase_old_check.c"],
-    headers = ["tests/fbcase_old_check.h"],
-    deps = [
-        ":goldens",
-        ":old_side",
-        ":report_kit",
-    ],
-    exported_deps = ["gate//ctest:ctest"],
-)
-
-c_library(
     name = "new_check",
     srcs = ["tests/fbcase_new_check.c"],
     headers = ["tests/fbcase_new_check.h"],
@@ -304,35 +261,20 @@ c_library(
     exported_deps = ["gate//ctest:ctest"],
 )
 
-c_test(name = "feedback_old_empty_test", srcs = ["tests/feedback_old_empty_test.c"], deps = [":old_check"])
 c_test(name = "feedback_new_empty_test", srcs = ["tests/feedback_new_empty_test.c"], deps = [":new_check"])
-c_test(name = "feedback_old_sweep_empty_test", srcs = ["tests/feedback_old_sweep_empty_test.c"], deps = [":old_check"])
 c_test(name = "feedback_new_sweep_empty_test", srcs = ["tests/feedback_new_sweep_empty_test.c"], deps = [":new_check"])
-c_test(name = "feedback_old_sweep_typical_test", srcs = ["tests/feedback_old_sweep_typical_test.c"], deps = [":old_check"])
 c_test(name = "feedback_new_sweep_typical_test", srcs = ["tests/feedback_new_sweep_typical_test.c"], deps = [":new_check"])
-c_test(name = "feedback_old_args_test", srcs = ["tests/feedback_old_args_test.c"], deps = [":old_check"])
 c_test(name = "feedback_new_args_test", srcs = ["tests/feedback_new_args_test.c"], deps = [":new_check"])
-c_test(name = "feedback_old_create_test", srcs = ["tests/feedback_old_create_test.c"], deps = [":old_check"])
 c_test(name = "feedback_new_create_test", srcs = ["tests/feedback_new_create_test.c"], deps = [":new_check"])
-c_test(name = "feedback_old_capacity_test", srcs = ["tests/feedback_old_capacity_test.c"], deps = [":old_check"])
 c_test(name = "feedback_new_capacity_test", srcs = ["tests/feedback_new_capacity_test.c"], deps = [":new_check"])
-c_test(name = "feedback_old_list_test", srcs = ["tests/feedback_old_list_test.c"], deps = [":old_check"])
 c_test(name = "feedback_new_list_test", srcs = ["tests/feedback_new_list_test.c"], deps = [":new_check"])
-c_test(name = "feedback_old_get_test", srcs = ["tests/feedback_old_get_test.c"], deps = [":old_check"])
 c_test(name = "feedback_new_get_test", srcs = ["tests/feedback_new_get_test.c"], deps = [":new_check"])
-c_test(name = "feedback_old_status_test", srcs = ["tests/feedback_old_status_test.c"], deps = [":old_check"])
 c_test(name = "feedback_new_status_test", srcs = ["tests/feedback_new_status_test.c"], deps = [":new_check"])
-c_test(name = "feedback_old_write_test", srcs = ["tests/feedback_old_write_test.c"], deps = [":old_check"])
 c_test(name = "feedback_new_write_test", srcs = ["tests/feedback_new_write_test.c"], deps = [":new_check"])
-c_test(name = "feedback_old_sweep_full_a_test", srcs = ["tests/feedback_old_sweep_full_a_test.c"], deps = [":old_check"])
 c_test(name = "feedback_new_sweep_full_a_test", srcs = ["tests/feedback_new_sweep_full_a_test.c"], deps = [":new_check"])
-c_test(name = "feedback_old_sweep_full_b_test", srcs = ["tests/feedback_old_sweep_full_b_test.c"], deps = [":old_check"])
 c_test(name = "feedback_new_sweep_full_b_test", srcs = ["tests/feedback_new_sweep_full_b_test.c"], deps = [":new_check"])
-c_test(name = "feedback_old_sweep_full_c_test", srcs = ["tests/feedback_old_sweep_full_c_test.c"], deps = [":old_check"])
 c_test(name = "feedback_new_sweep_full_c_test", srcs = ["tests/feedback_new_sweep_full_c_test.c"], deps = [":new_check"])
-c_test(name = "feedback_old_sweep_full_d_test", srcs = ["tests/feedback_old_sweep_full_d_test.c"], deps = [":old_check"])
 c_test(name = "feedback_new_sweep_full_d_test", srcs = ["tests/feedback_new_sweep_full_d_test.c"], deps = [":new_check"])
 c_test(name = "feedback_bundle_test", srcs = ["tests/feedback_bundle_test.c"], deps = [":cases"])
 c_test(name = "feedback_cases_test", srcs = ["tests/feedback_cases_test.c"], deps = [":cases", "//tools/parity/case:case"])
-c_test(name = "feedback_old_seeds_test", srcs = ["tests/feedback_old_seeds_test.c"], deps = [":old_side"])
 c_test(name = "feedback_coverage_test", srcs = ["tests/feedback_coverage_test.c"], deps = [":coverage", ":reqtool_names"])

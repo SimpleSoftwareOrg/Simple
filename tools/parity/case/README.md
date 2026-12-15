@@ -2,7 +2,7 @@
 
 The parity proof of `plan/wave5/port.md` section 6 runs one scripted session, a **case**, on the old server
 (`tools/parity/old`, T600b) and on the new one (`tools/parity/new`, T600c). Each runner writes a **transcript**; the
-dump tools (`tools/dump/old`, `tools/dump/new`) print the state each side folded; `parity_compare` judges the case.
+dump tools (`tools/dump/old`, deleted in phase 6 with the old runner, and `tools/dump/new`) print the state each side folded; `parity_compare` judges the case.
 This package holds the case format and its parser, the transcript line writer, captures with `$NAME`
 substitution, the accepted differences of 6.4 and the comparing program. Contract: the T600a row of port.md 11.1,
 sections 6.1 and 6.4, decision D18, ruling AI4.

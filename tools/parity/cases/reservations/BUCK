@@ -1,25 +1,6 @@
 load("@gate//rules:c.bzl", "c_binary", "c_embed", "c_library", "c_test")
 
 c_binary(
-    name = "cases_dump_old",
-    srcs = ["src/cases_dump_old_main.c"],
-    deps = [
-        "//lib/io/posix_fs:posix_fs",
-        "//tools/dump/old:dump_old",
-    ],
-)
-
-c_binary(
-    name = "cases_seed_top",
-    srcs = ["src/cases_seed_top_main.c"],
-    deps = [
-        "//lib/io/posix_fs:posix_fs",
-        "//lib/rt/dlog:dlog",
-        "//systems/club/reservations/resv:resv",
-    ],
-)
-
-c_binary(
     name = "cases_dump_new",
     srcs = ["src/cases_dump_new_main.c"],
     deps = [
@@ -58,8 +39,6 @@ c_embed(name = "case_texts_do_not_fit", src = "cases/pool/texts_do_not_fit.case"
 c_embed(name = "case_tools_and_initialize", src = "cases/lists/tools_and_initialize.case", symbol = "rvcase_case_tools_and_initialize", max_bytes = 262144)
 
 c_embed(name = "case_resvtool_blocks", src = "cases/blocks/resvtool_blocks.case", symbol = "rvcase_case_resvtool_blocks", max_bytes = 262144)
-
-c_embed(name = "case_prep_pool", src = "cases/prep/pool.case", symbol = "rvcase_case_prep_pool", max_bytes = 262144)
 
 c_embed(name = "base_empty", src = "data/base_empty.dump", symbol = "rvcase_base_empty", max_bytes = 4194304)
 
@@ -203,20 +182,6 @@ c_library(
 )
 
 c_library(
-    name = "old_side",
-    srcs = ["src/rvcase_old.c"],
-    headers = ["rvcase_old.h"],
-    exported_deps = [
-        ":cases",
-        "//lib/base/core:core",
-        "//tools/dump/new/golden:golden_old",
-        "//tools/parity/case:case",
-    ],
-)
-
-c_binary(name = "rvcase_golden_old", srcs = ["src/rvcase_golden_main.c"], deps = [":old_side"])
-
-c_library(
     name = "new_side",
     srcs = ["src/rvcase_new.c"],
     headers = ["rvcase_new.h"],
@@ -232,26 +197,6 @@ c_library(
 )
 
 c_library(
-    name = "report_kit",
-    srcs = ["tests/rvcase_report.c"],
-    headers = ["tests/rvcase_report.h"],
-    deps = [":cases"],
-    exported_deps = ["//lib/base/core:core"],
-)
-
-c_library(
-    name = "old_check",
-    srcs = ["tests/rvcase_old_check.c"],
-    headers = ["tests/rvcase_old_check.h"],
-    deps = [
-        ":goldens",
-        ":old_side",
-        ":report_kit",
-    ],
-    exported_deps = ["gate//ctest:ctest"],
-)
-
-c_library(
     name = "new_check",
     srcs = ["tests/rvcase_new_check.c"],
     headers = ["tests/rvcase_new_check.h"],
@@ -264,90 +209,48 @@ c_library(
     exported_deps = ["gate//ctest:ctest"],
 )
 
-c_test(name = "reservations_old_empty_test", srcs = ["tests/reservations_old_empty_test.c"], deps = [":old_check"])
-
 c_test(name = "reservations_new_empty_test", srcs = ["tests/reservations_new_empty_test.c"], deps = [":new_check"])
-
-c_test(name = "reservations_old_sweep_empty_test", srcs = ["tests/reservations_old_sweep_empty_test.c"], deps = [":old_check"])
 
 c_test(name = "reservations_new_sweep_empty_test", srcs = ["tests/reservations_new_sweep_empty_test.c"], deps = [":new_check"])
 
-c_test(name = "reservations_old_typical_a_test", srcs = ["tests/reservations_old_typical_a_test.c"], deps = [":old_check"])
-
 c_test(name = "reservations_new_typical_a_test", srcs = ["tests/reservations_new_typical_a_test.c"], deps = [":new_check"])
-
-c_test(name = "reservations_old_typical_b_test", srcs = ["tests/reservations_old_typical_b_test.c"], deps = [":old_check"])
 
 c_test(name = "reservations_new_typical_b_test", srcs = ["tests/reservations_new_typical_b_test.c"], deps = [":new_check"])
 
-c_test(name = "reservations_old_sweep_typical_test", srcs = ["tests/reservations_old_sweep_typical_test.c"], deps = [":old_check"])
-
 c_test(name = "reservations_new_sweep_typical_test", srcs = ["tests/reservations_new_sweep_typical_test.c"], deps = [":new_check"])
-
-c_test(name = "reservations_old_full_flow_test", srcs = ["tests/reservations_old_full_flow_test.c"], deps = [":old_check"])
 
 c_test(name = "reservations_new_full_flow_test", srcs = ["tests/reservations_new_full_flow_test.c"], deps = [":new_check"])
 
-c_test(name = "reservations_old_full_forms_test", srcs = ["tests/reservations_old_full_forms_test.c"], deps = [":old_check"])
-
 c_test(name = "reservations_new_full_forms_test", srcs = ["tests/reservations_new_full_forms_test.c"], deps = [":new_check"])
-
-c_test(name = "reservations_old_full_args_test", srcs = ["tests/reservations_old_full_args_test.c"], deps = [":old_check"])
 
 c_test(name = "reservations_new_full_args_test", srcs = ["tests/reservations_new_full_args_test.c"], deps = [":new_check"])
 
-c_test(name = "reservations_old_full_every_test", srcs = ["tests/reservations_old_full_every_test.c"], deps = [":old_check"])
-
 c_test(name = "reservations_new_full_every_test", srcs = ["tests/reservations_new_full_every_test.c"], deps = [":new_check"])
-
-c_test(name = "reservations_old_full_restart_test", srcs = ["tests/reservations_old_full_restart_test.c"], deps = [":old_check"])
 
 c_test(name = "reservations_new_full_restart_test", srcs = ["tests/reservations_new_full_restart_test.c"], deps = [":new_check"])
 
-c_test(name = "reservations_old_full_ended_test", srcs = ["tests/reservations_old_full_ended_test.c"], deps = [":old_check"])
-
 c_test(name = "reservations_new_full_ended_test", srcs = ["tests/reservations_new_full_ended_test.c"], deps = [":new_check"])
-
-c_test(name = "reservations_old_full_edges_test", srcs = ["tests/reservations_old_full_edges_test.c"], deps = [":old_check"])
 
 c_test(name = "reservations_new_full_edges_test", srcs = ["tests/reservations_new_full_edges_test.c"], deps = [":new_check"])
 
-c_test(name = "reservations_old_sweep_full_a_test", srcs = ["tests/reservations_old_sweep_full_a_test.c"], deps = [":old_check"])
-
 c_test(name = "reservations_new_sweep_full_a_test", srcs = ["tests/reservations_new_sweep_full_a_test.c"], deps = [":new_check"])
-
-c_test(name = "reservations_old_sweep_full_b_test", srcs = ["tests/reservations_old_sweep_full_b_test.c"], deps = [":old_check"])
 
 c_test(name = "reservations_new_sweep_full_b_test", srcs = ["tests/reservations_new_sweep_full_b_test.c"], deps = [":new_check"])
 
-c_test(name = "reservations_old_sweep_full_c_test", srcs = ["tests/reservations_old_sweep_full_c_test.c"], deps = [":old_check"])
-
 c_test(name = "reservations_new_sweep_full_c_test", srcs = ["tests/reservations_new_sweep_full_c_test.c"], deps = [":new_check"])
-
-c_test(name = "reservations_old_full_paging_test", srcs = ["tests/reservations_old_full_paging_test.c"], deps = [":old_check"])
 
 c_test(name = "reservations_new_full_paging_test", srcs = ["tests/reservations_new_full_paging_test.c"], deps = [":new_check"])
 
-c_test(name = "reservations_old_full_changes_test", srcs = ["tests/reservations_old_full_changes_test.c"], deps = [":old_check"])
-
 c_test(name = "reservations_new_full_changes_test", srcs = ["tests/reservations_new_full_changes_test.c"], deps = [":new_check"])
-
-c_test(name = "reservations_old_full_store_test", srcs = ["tests/reservations_old_full_store_test.c"], deps = [":old_check"])
 
 c_test(name = "reservations_new_full_store_test", srcs = ["tests/reservations_new_full_store_test.c"], deps = [":new_check"])
 
-c_test(name = "reservations_old_pool_test", srcs = ["tests/reservations_old_pool_test.c"], deps = [":old_check"])
-
 c_test(name = "reservations_new_pool_test", srcs = ["tests/reservations_new_pool_test.c"], deps = [":new_check"])
-
-c_test(name = "reservations_old_top_test", srcs = ["tests/reservations_old_top_test.c"], deps = [":old_check"])
 
 c_test(name = "reservations_new_top_test", srcs = ["tests/reservations_new_top_test.c"], deps = [":new_check"])
 
 c_test(name = "reservations_bundle_test", srcs = ["tests/reservations_bundle_test.c"], deps = [":cases"])
 
 c_test(name = "reservations_cases_test", srcs = ["tests/reservations_cases_test.c"], deps = [":cases", "//tools/parity/case:case"])
-
-c_test(name = "reservations_old_seeds_test", srcs = ["tests/reservations_old_seeds_test.c"], deps = [":case_prep_pool", ":old_side"])
 
 c_test(name = "reservations_coverage_test", srcs = ["tests/reservations_coverage_test.c"], deps = [":coverage", ":resvtool_names"])

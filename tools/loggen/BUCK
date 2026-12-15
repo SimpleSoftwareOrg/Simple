@@ -81,49 +81,10 @@ c_test(
     ],
 )
 
-c_library(
-    name = "loggenkit",
-    srcs = ["tests/loggenkit.c"],
-    headers = ["tests/loggenkit.h"],
-    deps = [],
-    exported_deps = [
-        ":loggen",
-        "//tools/dump/old:dump_old",
-        "//tools/parity/old:old",
-    ],
-)
-
-c_library(
-    name = "fillkit",
-    srcs = [
-        "tests/fillcaps.c",
-        "tests/fillkit.c",
-    ],
-    headers = ["tests/fillkit.h"],
-    deps = [],
-    exported_deps = [":loggenkit", "gate//ctest:ctest"],
-)
-
-c_test(name = "loggen_same_seed_test", srcs = ["tests/loggen_same_seed_test.c"], deps = [":loggen", ":loggenkit"])
-
-c_test(name = "loggen_chain_test", srcs = ["tests/loggen_chain_test.c"], deps = [":loggen", ":loggenkit"])
-
-c_test(name = "fill_forecasts_test", srcs = ["tests/fill_forecasts_test.c"], deps = [":fillkit"])
-
-c_test(name = "fill_fiscal_test", srcs = ["tests/fill_fiscal_test.c"], deps = [":fillkit"])
-
-c_test(name = "fill_classes_test", srcs = ["tests/fill_classes_test.c"], deps = [":fillkit"])
-
-c_test(name = "fill_contracts_categories_test", srcs = ["tests/fill_contracts_categories_test.c"], deps = [":fillkit"])
-
-c_test(name = "loggen_caps_test", srcs = ["tests/loggen_caps_test.c"], deps = [":fillkit"])
-
 
 c_embed(name = "smoke_case", src = "tests/data/smoke.case", symbol = "golden_smoke_case", max_bytes = 65536)
 
 c_embed(name = "smoke_transcript", src = "tests/data/smoke.transcript", symbol = "golden_smoke_transcript", max_bytes = 65536)
-
-c_test(name = "loggen_smoke_old_test", srcs = ["tests/loggen_smoke_old_test.c"], deps = [":loggenkit", ":smoke_case", ":smoke_transcript"])
 
 c_test(
     name = "loggen_smoke_new_test",
@@ -137,6 +98,4 @@ c_test(
         "//apps/club/app:app",
     ],
 )
-
-c_test(name = "loggen_count_test", srcs = ["tests/loggen_count_test.c"], deps = [":fillkit"])
 

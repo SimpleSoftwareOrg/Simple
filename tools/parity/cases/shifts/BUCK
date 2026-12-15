@@ -1,39 +1,6 @@
 load("@gate//rules:c.bzl", "c_binary", "c_embed", "c_library", "c_test")
 
 c_binary(
-    name = "cases_dump_old",
-    srcs = ["src/cases_dump_old_main.c"],
-    deps = [
-        "//lib/io/posix_fs:posix_fs",
-        "//tools/dump/old:dump_old",
-    ],
-)
-
-c_library(
-    name = "facts",
-    srcs = ["src/shcase_facts.c"],
-    headers = ["shcase_facts.h"],
-    deps = [
-        "//lib/fmt/eutime:eutime",
-        "//lib/rt/dlog:dlog",
-        "//systems/club/calendar/cal:cal",
-    ],
-    exported_deps = [
-        "//lib/base/core:core",
-        "//lib/base/ports:ports",
-    ],
-)
-
-c_binary(
-    name = "cases_seed_facts",
-    srcs = ["src/cases_seed_facts_main.c"],
-    deps = [
-        ":facts",
-        "//lib/io/posix_fs:posix_fs",
-    ],
-)
-
-c_binary(
     name = "cases_dump_new",
     srcs = ["src/cases_dump_new_main.c"],
     deps = [
@@ -229,13 +196,7 @@ c_embed(name = "case_tools_and_initialize", src = "cases/lists/tools_and_initial
 c_embed(name = "case_unassign_by_person_or_shift", src = "cases/scene/unassign_by_person_or_shift.case", symbol = "shcase_case_unassign_by_person_or_shift", max_bytes = 262144)
 
 
-c_embed(name = "case_prep_scene", src = "cases/prep/scene.case", symbol = "shcase_case_prep_scene", max_bytes = 262144)
 
-
-c_embed(name = "case_prep_crew", src = "cases/prep/crew.case", symbol = "shcase_case_prep_crew", max_bytes = 262144)
-
-
-c_embed(name = "case_prep_gone", src = "cases/prep/gone.case", symbol = "shcase_case_prep_gone", max_bytes = 262144)
 
 
 c_embed(name = "base_empty", src = "data/base_empty.dump", symbol = "shcase_base_empty", max_bytes = 4194304)
@@ -451,20 +412,6 @@ c_library(
 )
 
 c_library(
-    name = "old_side",
-    srcs = ["src/shcase_old.c"],
-    headers = ["shcase_old.h"],
-    exported_deps = [
-        ":cases",
-        "//lib/base/core:core",
-        "//tools/dump/new/golden:golden_old",
-        "//tools/parity/case:case",
-    ],
-)
-
-c_binary(name = "shcase_golden_old", srcs = ["src/shcase_golden_main.c"], deps = [":old_side"])
-
-c_library(
     name = "new_side",
     srcs = ["src/shcase_new.c"],
     headers = ["shcase_new.h"],
@@ -480,26 +427,6 @@ c_library(
 )
 
 c_library(
-    name = "report_kit",
-    srcs = ["tests/shcase_report.c"],
-    headers = ["tests/shcase_report.h"],
-    deps = [":cases"],
-    exported_deps = ["//lib/base/core:core"],
-)
-
-c_library(
-    name = "old_check",
-    srcs = ["tests/shcase_old_check.c"],
-    headers = ["tests/shcase_old_check.h"],
-    deps = [
-        ":goldens",
-        ":old_side",
-        ":report_kit",
-    ],
-    exported_deps = ["gate//ctest:ctest"],
-)
-
-c_library(
     name = "new_check",
     srcs = ["tests/shcase_new_check.c"],
     headers = ["tests/shcase_new_check.h"],
@@ -511,71 +438,37 @@ c_library(
     exported_deps = ["gate//ctest:ctest"],
 )
 
-c_test(name = "shifts_old_empty_test", srcs = ["tests/shifts_old_empty_test.c"], deps = [":old_check"])
-
 c_test(name = "shifts_new_empty_test", srcs = ["tests/shifts_new_empty_test.c"], deps = [":new_check"])
-
-c_test(name = "shifts_old_sweep_empty_test", srcs = ["tests/shifts_old_sweep_empty_test.c"], deps = [":old_check"])
 
 c_test(name = "shifts_new_sweep_empty_test", srcs = ["tests/shifts_new_sweep_empty_test.c"], deps = [":new_check"])
 
-c_test(name = "shifts_old_sweep_typical_test", srcs = ["tests/shifts_old_sweep_typical_test.c"], deps = [":old_check"])
-
 c_test(name = "shifts_new_sweep_typical_test", srcs = ["tests/shifts_new_sweep_typical_test.c"], deps = [":new_check"])
-
-c_test(name = "shifts_old_sweep_scene_test", srcs = ["tests/shifts_old_sweep_scene_test.c"], deps = [":old_check"])
 
 c_test(name = "shifts_new_sweep_scene_test", srcs = ["tests/shifts_new_sweep_scene_test.c"], deps = [":new_check"])
 
-c_test(name = "shifts_old_scene_add_test", srcs = ["tests/shifts_old_scene_add_test.c"], deps = [":old_check"])
-
 c_test(name = "shifts_new_scene_add_test", srcs = ["tests/shifts_new_scene_add_test.c"], deps = [":new_check"])
-
-c_test(name = "shifts_old_scene_assign_test", srcs = ["tests/shifts_old_scene_assign_test.c"], deps = [":old_check"])
 
 c_test(name = "shifts_new_scene_assign_test", srcs = ["tests/shifts_new_scene_assign_test.c"], deps = [":new_check"])
 
-c_test(name = "shifts_old_scene_repeat_test", srcs = ["tests/shifts_old_scene_repeat_test.c"], deps = [":old_check"])
-
 c_test(name = "shifts_new_scene_repeat_test", srcs = ["tests/shifts_new_scene_repeat_test.c"], deps = [":new_check"])
-
-c_test(name = "shifts_old_scene_defaults_test", srcs = ["tests/shifts_old_scene_defaults_test.c"], deps = [":old_check"])
 
 c_test(name = "shifts_new_scene_defaults_test", srcs = ["tests/shifts_new_scene_defaults_test.c"], deps = [":new_check"])
 
-c_test(name = "shifts_old_scene_views_test", srcs = ["tests/shifts_old_scene_views_test.c"], deps = [":old_check"])
-
 c_test(name = "shifts_new_scene_views_test", srcs = ["tests/shifts_new_scene_views_test.c"], deps = [":new_check"])
-
-c_test(name = "shifts_old_scene_setup_test", srcs = ["tests/shifts_old_scene_setup_test.c"], deps = [":old_check"])
 
 c_test(name = "shifts_new_scene_setup_test", srcs = ["tests/shifts_new_scene_setup_test.c"], deps = [":new_check"])
 
-c_test(name = "shifts_old_scene_args_test", srcs = ["tests/shifts_old_scene_args_test.c"], deps = [":old_check"])
-
 c_test(name = "shifts_new_scene_args_test", srcs = ["tests/shifts_new_scene_args_test.c"], deps = [":new_check"])
-
-c_test(name = "shifts_old_sweep_full_a_test", srcs = ["tests/shifts_old_sweep_full_a_test.c"], deps = [":old_check"])
 
 c_test(name = "shifts_new_sweep_full_a_test", srcs = ["tests/shifts_new_sweep_full_a_test.c"], deps = [":new_check"])
 
-c_test(name = "shifts_old_sweep_full_b_test", srcs = ["tests/shifts_old_sweep_full_b_test.c"], deps = [":old_check"])
-
 c_test(name = "shifts_new_sweep_full_b_test", srcs = ["tests/shifts_new_sweep_full_b_test.c"], deps = [":new_check"])
-
-c_test(name = "shifts_old_sweep_full_c_test", srcs = ["tests/shifts_old_sweep_full_c_test.c"], deps = [":old_check"])
 
 c_test(name = "shifts_new_sweep_full_c_test", srcs = ["tests/shifts_new_sweep_full_c_test.c"], deps = [":new_check"])
 
-c_test(name = "shifts_old_sweep_full_d_test", srcs = ["tests/shifts_old_sweep_full_d_test.c"], deps = [":old_check"])
-
 c_test(name = "shifts_new_sweep_full_d_test", srcs = ["tests/shifts_new_sweep_full_d_test.c"], deps = [":new_check"])
 
-c_test(name = "shifts_old_sweep_full_e_test", srcs = ["tests/shifts_old_sweep_full_e_test.c"], deps = [":old_check"])
-
 c_test(name = "shifts_new_sweep_full_e_test", srcs = ["tests/shifts_new_sweep_full_e_test.c"], deps = [":new_check"])
-
-c_test(name = "shifts_old_orphan_test", srcs = ["tests/shifts_old_orphan_test.c"], deps = [":old_check"])
 
 c_test(name = "shifts_new_orphan_test", srcs = ["tests/shifts_new_orphan_test.c"], deps = [":new_check"])
 
@@ -583,17 +476,5 @@ c_test(name = "shifts_new_orphan_test", srcs = ["tests/shifts_new_orphan_test.c"
 c_test(name = "shifts_bundle_test", srcs = ["tests/shifts_bundle_test.c"], deps = [":cases"])
 
 c_test(name = "shifts_cases_test", srcs = ["tests/shifts_cases_test.c"], deps = [":cases", "//tools/parity/case:case"])
-
-c_test(
-    name = "shifts_old_seeds_test",
-    srcs = ["tests/shifts_old_seeds_test.c"],
-    deps = [
-        ":case_prep_crew",
-        ":case_prep_gone",
-        ":case_prep_scene",
-        ":facts",
-        ":old_side",
-    ],
-)
 
 c_test(name = "shifts_coverage_test", srcs = ["tests/shifts_coverage_test.c"], deps = [":coverage", ":shifttool_names"])

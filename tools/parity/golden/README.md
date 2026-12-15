@@ -1,6 +1,6 @@
 # tools/parity/golden: what the old server declares
 
-Written once by the old runner (`tools/parity/old`, T600b) with `parity_old golden tools/parity/golden`, from the old
+Written once by the old runner (`tools/parity/old`, T600b; deleted in phase 6, so these files are frozen) with `parity_old golden tools/parity/golden`, from the old
 app's registry as it stands (`plan/wave5/port.md` 6.1, ruling AJ1). Nothing here is edited by hand; a change of the
 old registry is followed by a new run, and `old_golden_test` and `old_rows_test` fail until it is.
 

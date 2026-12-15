@@ -123,21 +123,6 @@ c_library(
 )
 
 c_library(
-    name = "old_side",
-    srcs = ["src/people_old.c"],
-    headers = ["people_old.h"],
-    deps = ["//tools/dump/new/golden:seed_log"],
-    exported_deps = [
-        ":cases",
-        "//lib/base/core:core",
-        "//tools/dump/new/golden:golden_old",
-        "//tools/parity/case:case",
-    ],
-)
-
-c_binary(name = "people_golden_old", srcs = ["src/people_golden_main.c"], deps = [":old_side"])
-
-c_library(
     name = "new_side",
     srcs = ["src/people_new.c"],
     headers = ["people_new.h"],
@@ -156,26 +141,6 @@ c_library(
 )
 
 c_library(
-    name = "report_kit",
-    srcs = ["tests/people_report.c"],
-    headers = ["tests/people_report.h"],
-    deps = [":cases"],
-    exported_deps = ["//lib/base/core:core"],
-)
-
-c_library(
-    name = "old_check",
-    srcs = ["tests/people_old_check.c"],
-    headers = ["tests/people_old_check.h"],
-    deps = [
-        ":goldens",
-        ":old_side",
-        ":report_kit",
-    ],
-    exported_deps = ["gate//ctest:ctest"],
-)
-
-c_library(
     name = "new_check",
     srcs = ["tests/people_new_check.c"],
     headers = ["tests/people_new_check.h"],
@@ -187,26 +152,6 @@ c_library(
     ],
     exported_deps = ["gate//ctest:ctest"],
 )
-
-c_test(name = "people_old_identity_test", srcs = ["tests/people_old_identity_test.c"], deps = [":old_check"])
-
-c_test(name = "people_old_conformance_test", srcs = ["tests/people_old_conformance_test.c"], deps = [":old_check"])
-
-c_test(name = "people_old_tool_add_test", srcs = ["tests/people_old_tool_add_test.c"], deps = [":old_check"])
-
-c_test(name = "people_old_tool_args_test", srcs = ["tests/people_old_tool_args_test.c"], deps = [":old_check"])
-
-c_test(name = "people_old_tool_list_test", srcs = ["tests/people_old_tool_list_test.c"], deps = [":old_check"])
-
-c_test(name = "people_old_tool_rest_test", srcs = ["tests/people_old_tool_rest_test.c"], deps = [":old_check"])
-
-c_test(name = "people_old_sweep_list_test", srcs = ["tests/people_old_sweep_list_test.c"], deps = [":old_check"])
-
-c_test(name = "people_old_sweep_add_test", srcs = ["tests/people_old_sweep_add_test.c"], deps = [":old_check"])
-
-c_test(name = "people_old_sweep_update_test", srcs = ["tests/people_old_sweep_update_test.c"], deps = [":old_check"])
-
-c_test(name = "people_old_sweep_remove_test", srcs = ["tests/people_old_sweep_remove_test.c"], deps = [":old_check"])
 
 c_test(name = "people_new_identity_test", srcs = ["tests/people_new_identity_test.c"], deps = [":new_check"])
 

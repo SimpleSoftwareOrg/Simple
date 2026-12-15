@@ -1,50 +1,5 @@
 load("@gate//rules:c.bzl", "c_binary", "c_embed", "c_library", "c_test")
 
-c_library(
-    name = "story",
-    srcs = ["src/mecase_story.c"],
-    headers = ["mecase_story.h"],
-    deps = [
-        "//systems/club/money/ledger:ledger",
-        "//systems/club/money/sales:sales",
-    ],
-)
-
-c_library(
-    name = "facts",
-    srcs = ["src/mecase_facts.c"],
-    headers = ["mecase_facts.h"],
-    deps = [
-        ":story",
-        "//lib/fmt/eutime:eutime",
-        "//lib/rt/dlog:dlog",
-        "//systems/club/money/ledger:ledger",
-        "//systems/club/money/sales:sales",
-    ],
-    exported_deps = [
-        "//lib/base/core:core",
-        "//lib/base/ports:ports",
-    ],
-)
-
-c_binary(
-    name = "cases_seed_facts",
-    srcs = ["src/cases_seed_facts_main.c"],
-    deps = [
-        ":facts",
-        "//lib/io/posix_fs:posix_fs",
-    ],
-)
-
-c_binary(
-    name = "cases_dump_old",
-    srcs = ["src/cases_dump_old_main.c"],
-    deps = [
-        "//lib/io/posix_fs:posix_fs",
-        "//tools/dump/old:dump_old",
-    ],
-)
-
 c_binary(
     name = "cases_dump_new",
     srcs = ["src/cases_dump_new_main.c"],
@@ -145,22 +100,6 @@ c_library(
 )
 
 c_library(
-    name = "old_side",
-    srcs = ["src/mecase_old.c"],
-    headers = ["mecase_old.h"],
-    exported_deps = [
-        ":cases",
-        "//lib/base/core:core",
-        "//tools/dump/new/golden:golden_old",
-        "//tools/parity/case:case",
-    ],
-)
-
-c_binary(name = "mecase_golden_old", srcs = ["src/mecase_golden_main.c"], deps = [":old_side"])
-
-c_binary(name = "mecase_try_old", srcs = ["src/mecase_try_old_main.c"], deps = [":old_side"])
-
-c_library(
     name = "new_side",
     srcs = [
         "src/mecase_convert.c",
@@ -188,26 +127,6 @@ c_library(
 c_binary(name = "mecase_try_new", srcs = ["src/mecase_try_new_main.c"], deps = [":new_side"])
 
 c_library(
-    name = "report_kit",
-    srcs = ["tests/mecase_report.c"],
-    headers = ["tests/mecase_report.h"],
-    deps = [":cases"],
-    exported_deps = ["//lib/base/core:core"],
-)
-
-c_library(
-    name = "old_check",
-    srcs = ["tests/mecase_old_check.c"],
-    headers = ["tests/mecase_old_check.h"],
-    deps = [
-        ":goldens",
-        ":old_side",
-        ":report_kit",
-    ],
-    exported_deps = ["gate//ctest:ctest"],
-)
-
-c_library(
     name = "new_check",
     srcs = ["tests/mecase_new_check.c"],
     headers = ["tests/mecase_new_check.h"],
@@ -220,32 +139,15 @@ c_library(
     exported_deps = ["gate//ctest:ctest"],
 )
 
-c_test(name = "monthend_old_empty_test", srcs = ["tests/monthend_old_empty_test.c"], deps = [":old_check"])
 c_test(name = "monthend_new_empty_test", srcs = ["tests/monthend_new_empty_test.c"], deps = [":new_check"])
-c_test(name = "monthend_old_args_test", srcs = ["tests/monthend_old_args_test.c"], deps = [":old_check"])
 c_test(name = "monthend_new_args_test", srcs = ["tests/monthend_new_args_test.c"], deps = [":new_check"])
-c_test(name = "monthend_old_flow_devices_test", srcs = ["tests/monthend_old_flow_devices_test.c"], deps = [":old_check"])
 c_test(name = "monthend_new_flow_devices_test", srcs = ["tests/monthend_new_flow_devices_test.c"], deps = [":new_check"])
-c_test(name = "monthend_old_flow_classes_test", srcs = ["tests/monthend_old_flow_classes_test.c"], deps = [":old_check"])
 c_test(name = "monthend_new_flow_classes_test", srcs = ["tests/monthend_new_flow_classes_test.c"], deps = [":new_check"])
-c_test(name = "monthend_old_flow_close_test", srcs = ["tests/monthend_old_flow_close_test.c"], deps = [":old_check"])
 c_test(name = "monthend_new_flow_close_test", srcs = ["tests/monthend_new_flow_close_test.c"], deps = [":new_check"])
-c_test(name = "monthend_old_refused_test", srcs = ["tests/monthend_old_refused_test.c"], deps = [":old_check"])
 c_test(name = "monthend_new_refused_test", srcs = ["tests/monthend_new_refused_test.c"], deps = [":new_check"])
-c_test(name = "monthend_old_sweep_empty_test", srcs = ["tests/monthend_old_sweep_empty_test.c"], deps = [":old_check"])
 c_test(name = "monthend_new_sweep_empty_test", srcs = ["tests/monthend_new_sweep_empty_test.c"], deps = [":new_check"])
-c_test(name = "monthend_old_sweep_typical_test", srcs = ["tests/monthend_old_sweep_typical_test.c"], deps = [":old_check"])
 c_test(name = "monthend_new_sweep_typical_test", srcs = ["tests/monthend_new_sweep_typical_test.c"], deps = [":new_check"])
-c_test(name = "monthend_old_sweep_ledger_test", srcs = ["tests/monthend_old_sweep_ledger_test.c"], deps = [":old_check"])
 c_test(name = "monthend_new_sweep_ledger_test", srcs = ["tests/monthend_new_sweep_ledger_test.c"], deps = [":new_check"])
 c_test(name = "monthend_bundle_test", srcs = ["tests/monthend_bundle_test.c"], deps = [":cases"])
 c_test(name = "monthend_cases_test", srcs = ["tests/monthend_cases_test.c"], deps = [":cases", "//tools/parity/case:case"])
-c_test(
-    name = "monthend_old_seeds_test",
-    srcs = ["tests/monthend_old_seeds_test.c"],
-    deps = [
-        ":facts",
-        ":old_side",
-    ],
-)
 c_test(name = "monthend_coverage_test", srcs = ["tests/monthend_coverage_test.c"], deps = [":coverage", ":closetool_names"])

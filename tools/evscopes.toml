@@ -68,11 +68,3 @@ function = "tear_read_all"
 measure = "parameter-count"
 allowed = 5
 reason = "implements ports_kfs_ops_t.read_all"
-
-# The one below implements app_https_t.exchange (systems/club/root/app/app.h) in the old runner's scripted transport.
-[[limits.allow]]
-file = "tools/parity/old/src/old_transport.c"
-function = "scripted_exchange"
-measure = "parameter-count"
-allowed = 6
-reason = "implements app_https_t.exchange"

@@ -1,50 +1,5 @@
 load("@gate//rules:c.bzl", "c_binary", "c_embed", "c_library", "c_test")
 
-c_library(
-    name = "story",
-    srcs = ["src/cscase_story.c"],
-    headers = ["cscase_story.h"],
-    deps = [
-        "//systems/club/money/ledger:ledger",
-        "//systems/club/money/sales:sales",
-    ],
-)
-
-c_library(
-    name = "facts",
-    srcs = ["src/cscase_facts.c"],
-    headers = ["cscase_facts.h"],
-    deps = [
-        ":story",
-        "//lib/fmt/eutime:eutime",
-        "//lib/rt/dlog:dlog",
-        "//systems/club/money/ledger:ledger",
-        "//systems/club/money/sales:sales",
-    ],
-    exported_deps = [
-        "//lib/base/core:core",
-        "//lib/base/ports:ports",
-    ],
-)
-
-c_binary(
-    name = "cases_seed_facts",
-    srcs = ["src/cases_seed_facts_main.c"],
-    deps = [
-        ":facts",
-        "//lib/io/posix_fs:posix_fs",
-    ],
-)
-
-c_binary(
-    name = "cases_dump_old",
-    srcs = ["src/cases_dump_old_main.c"],
-    deps = [
-        "//lib/io/posix_fs:posix_fs",
-        "//tools/dump/old:dump_old",
-    ],
-)
-
 c_binary(
     name = "cases_dump_new",
     srcs = ["src/cases_dump_new_main.c"],
@@ -161,22 +116,6 @@ c_library(
 )
 
 c_library(
-    name = "old_side",
-    srcs = ["src/cscase_old.c"],
-    headers = ["cscase_old.h"],
-    exported_deps = [
-        ":cases",
-        "//lib/base/core:core",
-        "//tools/dump/new/golden:golden_old",
-        "//tools/parity/case:case",
-    ],
-)
-
-c_binary(name = "cscase_golden_old", srcs = ["src/cscase_golden_main.c"], deps = [":old_side"])
-
-c_binary(name = "cscase_try_old", srcs = ["src/cscase_try_old_main.c"], deps = [":old_side"])
-
-c_library(
     name = "new_side",
     srcs = [
         "src/cscase_convert.c",
@@ -204,26 +143,6 @@ c_library(
 c_binary(name = "cscase_try_new", srcs = ["src/cscase_try_new_main.c"], deps = [":new_side"])
 
 c_library(
-    name = "report_kit",
-    srcs = ["tests/cscase_report.c"],
-    headers = ["tests/cscase_report.h"],
-    deps = [":cases"],
-    exported_deps = ["//lib/base/core:core"],
-)
-
-c_library(
-    name = "old_check",
-    srcs = ["tests/cscase_old_check.c"],
-    headers = ["tests/cscase_old_check.h"],
-    deps = [
-        ":goldens",
-        ":old_side",
-        ":report_kit",
-    ],
-    exported_deps = ["gate//ctest:ctest"],
-)
-
-c_library(
     name = "new_check",
     srcs = ["tests/cscase_new_check.c"],
     headers = ["tests/cscase_new_check.h"],
@@ -236,40 +155,19 @@ c_library(
     exported_deps = ["gate//ctest:ctest"],
 )
 
-c_test(name = "cash_old_empty_test", srcs = ["tests/cash_old_empty_test.c"], deps = [":old_check"])
 c_test(name = "cash_new_empty_test", srcs = ["tests/cash_new_empty_test.c"], deps = [":new_check"])
-c_test(name = "cash_old_sweep_empty_test", srcs = ["tests/cash_old_sweep_empty_test.c"], deps = [":old_check"])
 c_test(name = "cash_new_sweep_empty_test", srcs = ["tests/cash_new_sweep_empty_test.c"], deps = [":new_check"])
-c_test(name = "cash_old_sweep_typical_test", srcs = ["tests/cash_old_sweep_typical_test.c"], deps = [":old_check"])
 c_test(name = "cash_new_sweep_typical_test", srcs = ["tests/cash_new_sweep_typical_test.c"], deps = [":new_check"])
-c_test(name = "cash_old_sweep_full_lists_test", srcs = ["tests/cash_old_sweep_full_lists_test.c"], deps = [":old_check"])
 c_test(name = "cash_new_sweep_full_lists_test", srcs = ["tests/cash_new_sweep_full_lists_test.c"], deps = [":new_check"])
-c_test(name = "cash_old_sweep_full_sums_test", srcs = ["tests/cash_old_sweep_full_sums_test.c"], deps = [":old_check"])
 c_test(name = "cash_new_sweep_full_sums_test", srcs = ["tests/cash_new_sweep_full_sums_test.c"], deps = [":new_check"])
-c_test(name = "cash_old_sweep_full_entries_test", srcs = ["tests/cash_old_sweep_full_entries_test.c"], deps = [":old_check"])
 c_test(name = "cash_new_sweep_full_entries_test", srcs = ["tests/cash_new_sweep_full_entries_test.c"], deps = [":new_check"])
-c_test(name = "cash_old_sweep_full_counts_test", srcs = ["tests/cash_old_sweep_full_counts_test.c"], deps = [":old_check"])
 c_test(name = "cash_new_sweep_full_counts_test", srcs = ["tests/cash_new_sweep_full_counts_test.c"], deps = [":new_check"])
-c_test(name = "cash_old_sweep_ledger_test", srcs = ["tests/cash_old_sweep_ledger_test.c"], deps = [":old_check"])
 c_test(name = "cash_new_sweep_ledger_test", srcs = ["tests/cash_new_sweep_ledger_test.c"], deps = [":new_check"])
-c_test(name = "cash_old_writes_test", srcs = ["tests/cash_old_writes_test.c"], deps = [":old_check"])
 c_test(name = "cash_new_writes_test", srcs = ["tests/cash_new_writes_test.c"], deps = [":new_check"])
-c_test(name = "cash_old_page_test", srcs = ["tests/cash_old_page_test.c"], deps = [":old_check"])
 c_test(name = "cash_new_page_test", srcs = ["tests/cash_new_page_test.c"], deps = [":new_check"])
-c_test(name = "cash_old_reads_test", srcs = ["tests/cash_old_reads_test.c"], deps = [":old_check"])
 c_test(name = "cash_new_reads_test", srcs = ["tests/cash_new_reads_test.c"], deps = [":new_check"])
-c_test(name = "cash_old_till_test", srcs = ["tests/cash_old_till_test.c"], deps = [":old_check"])
 c_test(name = "cash_new_till_test", srcs = ["tests/cash_new_till_test.c"], deps = [":new_check"])
-c_test(name = "cash_old_args_test", srcs = ["tests/cash_old_args_test.c"], deps = [":old_check"])
 c_test(name = "cash_new_args_test", srcs = ["tests/cash_new_args_test.c"], deps = [":new_check"])
 c_test(name = "cash_bundle_test", srcs = ["tests/cash_bundle_test.c"], deps = [":cases"])
 c_test(name = "cash_cases_test", srcs = ["tests/cash_cases_test.c"], deps = [":cases", "//tools/parity/case:case"])
-c_test(
-    name = "cash_old_seeds_test",
-    srcs = ["tests/cash_old_seeds_test.c"],
-    deps = [
-        ":facts",
-        ":old_side",
-    ],
-)
 c_test(name = "cash_coverage_test", srcs = ["tests/cash_coverage_test.c"], deps = [":coverage", ":ledgertool_names"])

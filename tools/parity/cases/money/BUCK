@@ -1,50 +1,5 @@
 load("@gate//rules:c.bzl", "c_binary", "c_embed", "c_library", "c_test")
 
-c_library(
-    name = "facts",
-    srcs = [
-        "src/mocase_crowd.c",
-        "src/mocase_facts.c",
-        "src/mocase_notice.c",
-        "src/mocase_walk.c",
-        "src/mocase_week.c",
-    ],
-    headers = [
-        "mocase_facts.h",
-        "mocase_walk.h",
-    ],
-    deps = [
-        "//lib/fmt/eutime:eutime",
-        "//lib/rt/dlog:dlog",
-        "//systems/club/calendar/cal:cal",
-        "//systems/club/money/forecast:forecast",
-        "//systems/club/money/sales:sales",
-        "//systems/club/notify/alerts:alerts",
-    ],
-    exported_deps = [
-        "//lib/base/core:core",
-        "//lib/base/ports:ports",
-    ],
-)
-
-c_binary(
-    name = "cases_seed_facts",
-    srcs = ["src/cases_seed_facts_main.c"],
-    deps = [
-        ":facts",
-        "//lib/io/posix_fs:posix_fs",
-    ],
-)
-
-c_binary(
-    name = "cases_dump_old",
-    srcs = ["src/cases_dump_old_main.c"],
-    deps = [
-        "//lib/io/posix_fs:posix_fs",
-        "//tools/dump/old:dump_old",
-    ],
-)
-
 c_binary(
     name = "cases_dump_new",
     srcs = ["src/cases_dump_new_main.c"],
@@ -196,22 +151,6 @@ c_library(
 )
 
 c_library(
-    name = "old_side",
-    srcs = ["src/mocase_old.c"],
-    headers = ["mocase_old.h"],
-    exported_deps = [
-        ":cases",
-        "//lib/base/core:core",
-        "//tools/dump/new/golden:golden_old",
-        "//tools/parity/case:case",
-    ],
-)
-
-c_binary(name = "mocase_golden_old", srcs = ["src/mocase_golden_main.c"], deps = [":old_side"])
-
-c_binary(name = "mocase_try_old", srcs = ["src/mocase_try_old_main.c"], deps = [":old_side"])
-
-c_library(
     name = "new_side",
     srcs = [
         "src/mocase_convert.c",
@@ -239,26 +178,6 @@ c_library(
 c_binary(name = "mocase_try_new", srcs = ["src/mocase_try_new_main.c"], deps = [":new_side"])
 
 c_library(
-    name = "report_kit",
-    srcs = ["tests/mocase_report.c"],
-    headers = ["tests/mocase_report.h"],
-    deps = [":cases"],
-    exported_deps = ["//lib/base/core:core"],
-)
-
-c_library(
-    name = "old_check",
-    srcs = ["tests/mocase_old_check.c"],
-    headers = ["tests/mocase_old_check.h"],
-    deps = [
-        ":goldens",
-        ":old_side",
-        ":report_kit",
-    ],
-    exported_deps = ["gate//ctest:ctest"],
-)
-
-c_library(
     name = "new_check",
     srcs = ["tests/mocase_new_check.c"],
     headers = ["tests/mocase_new_check.h"],
@@ -271,44 +190,21 @@ c_library(
     exported_deps = ["gate//ctest:ctest"],
 )
 
-c_test(name = "money_old_empty_test", srcs = ["tests/money_old_empty_test.c"], deps = [":old_check"])
 c_test(name = "money_new_empty_test", srcs = ["tests/money_new_empty_test.c"], deps = [":new_check"])
-c_test(name = "money_old_sweep_empty_test", srcs = ["tests/money_old_sweep_empty_test.c"], deps = [":old_check"])
 c_test(name = "money_new_sweep_empty_test", srcs = ["tests/money_new_sweep_empty_test.c"], deps = [":new_check"])
-c_test(name = "money_old_sweep_typical_test", srcs = ["tests/money_old_sweep_typical_test.c"], deps = [":old_check"])
 c_test(name = "money_new_sweep_typical_test", srcs = ["tests/money_new_sweep_typical_test.c"], deps = [":new_check"])
-c_test(name = "money_old_sweep_week_test", srcs = ["tests/money_old_sweep_week_test.c"], deps = [":old_check"])
 c_test(name = "money_new_sweep_week_test", srcs = ["tests/money_new_sweep_week_test.c"], deps = [":new_check"])
-c_test(name = "money_old_sweep_full_get_test", srcs = ["tests/money_old_sweep_full_get_test.c"], deps = [":old_check"])
 c_test(name = "money_new_sweep_full_get_test", srcs = ["tests/money_new_sweep_full_get_test.c"], deps = [":new_check"])
-c_test(name = "money_old_sweep_full_list_test", srcs = ["tests/money_old_sweep_full_list_test.c"], deps = [":old_check"])
 c_test(name = "money_new_sweep_full_list_test", srcs = ["tests/money_new_sweep_full_list_test.c"], deps = [":new_check"])
-c_test(name = "money_old_sweep_full_set_test", srcs = ["tests/money_old_sweep_full_set_test.c"], deps = [":old_check"])
 c_test(name = "money_new_sweep_full_set_test", srcs = ["tests/money_new_sweep_full_set_test.c"], deps = [":new_check"])
-c_test(name = "money_old_week_get_test", srcs = ["tests/money_old_week_get_test.c"], deps = [":old_check"])
 c_test(name = "money_new_week_get_test", srcs = ["tests/money_new_week_get_test.c"], deps = [":new_check"])
-c_test(name = "money_old_week_list_test", srcs = ["tests/money_old_week_list_test.c"], deps = [":old_check"])
 c_test(name = "money_new_week_list_test", srcs = ["tests/money_new_week_list_test.c"], deps = [":new_check"])
-c_test(name = "money_old_week_set_test", srcs = ["tests/money_old_week_set_test.c"], deps = [":old_check"])
 c_test(name = "money_new_week_set_test", srcs = ["tests/money_new_week_set_test.c"], deps = [":new_check"])
-c_test(name = "money_old_week_args_test", srcs = ["tests/money_old_week_args_test.c"], deps = [":old_check"])
 c_test(name = "money_new_week_args_test", srcs = ["tests/money_new_week_args_test.c"], deps = [":new_check"])
-c_test(name = "money_old_running_test", srcs = ["tests/money_old_running_test.c"], deps = [":old_check"])
 c_test(name = "money_new_running_test", srcs = ["tests/money_new_running_test.c"], deps = [":new_check"])
-c_test(name = "money_old_unmarked_test", srcs = ["tests/money_old_unmarked_test.c"], deps = [":old_check"])
 c_test(name = "money_new_unmarked_test", srcs = ["tests/money_new_unmarked_test.c"], deps = [":new_check"])
-c_test(name = "money_old_crowd_test", srcs = ["tests/money_old_crowd_test.c"], deps = [":old_check"])
 c_test(name = "money_new_crowd_test", srcs = ["tests/money_new_crowd_test.c"], deps = [":new_check"])
-c_test(name = "money_old_conformance_test", srcs = ["tests/money_old_conformance_test.c"], deps = [":old_check"])
 c_test(name = "money_new_conformance_test", srcs = ["tests/money_new_conformance_test.c"], deps = [":new_check"])
 c_test(name = "money_bundle_test", srcs = ["tests/money_bundle_test.c"], deps = [":cases"])
 c_test(name = "money_cases_test", srcs = ["tests/money_cases_test.c"], deps = [":cases", "//tools/parity/case:case"])
-c_test(
-    name = "money_old_seeds_test",
-    srcs = ["tests/money_old_seeds_test.c"],
-    deps = [
-        ":facts",
-        ":old_side",
-    ],
-)
 c_test(name = "money_coverage_test", srcs = ["tests/money_coverage_test.c"], deps = [":coverage", ":moneytool_names"])

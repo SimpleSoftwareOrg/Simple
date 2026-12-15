@@ -169,21 +169,6 @@ c_library(
 )
 
 c_library(
-    name = "old_side",
-    srcs = ["src/d1case_old.c"],
-    headers = ["d1case_old.h"],
-    exported_deps = [
-        ":cases",
-        "//lib/base/core:core",
-        "//tools/dump/new/golden:golden_old",
-        "//tools/parity/case:case",
-        "//tools/parity/outside:outside",
-    ],
-)
-
-c_binary(name = "d1case_golden", srcs = ["src/d1case_golden_main.c"], deps = [":old_side"])
-
-c_library(
     name = "new_side",
     srcs = [
         "src/d1case_new.c",
@@ -211,8 +196,6 @@ c_library(
 )
 
 c_binary(name = "d1case_try_new", srcs = ["src/d1case_try_new_main.c"], deps = [":new_side"])
-
-c_test(name = "d1_old_test", srcs = ["tests/d1_old_test.c"], deps = [":goldens", ":old_side"])
 
 c_test(
     name = "d1_new_test",

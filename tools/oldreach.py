@@ -19,7 +19,7 @@ import os
 import re
 import sys
 
-OLD_ROOTS = ("systems/club", "tools/parity/old", "tools/dump/old", "tools/bench/phase3")
+OLD_ROOTS = ("systems/club",)
 ALLOW_FILE = "tools/parity/oldreach.txt"
 SKIPPED_DIRECTORIES = {".git", "buck-out", "gate", "node_modules"}
 LABEL_KEYS = ("deps", "exported_deps", "module")

@@ -3,7 +3,7 @@
 The read sweep of `plan/wave5/port.md` section 7 (D17, the T692a row): after a full-size conversion, every read tool
 is called over every id and every night of the log, on the old runner with the old log and on the new runner with
 the converted file, and the two transcripts must be equal byte for byte. The ids come from the old state dump of the
-log (`tools/convert/check:check_dump_old` or `tools/dump/old`), so the list is fixed before either side answers.
+log (`tools/convert/check:check_dump_old` or `tools/dump/old` before phase 6; since then a golden old dump), so the list is fixed before either side answers.
 
 ## Interface
 

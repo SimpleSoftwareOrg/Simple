@@ -7,6 +7,11 @@ No case touches the network, a deployed server, its log or its credentials; call
 (`caller01` to `caller05`; `raw:garbage` and no credential for the listing checks). The package has no accepted difference: no entry is needed
 in `tools/parity/accepted`. Every case was run on the old and the new side: the transcripts and the Venue dumps are equal after every case.
 
+**Phase 6 (T695a).** The old half of this package (the old runner's kit `old_side`, `old_check`, the `*_old_*` tests,
+the golden writers and the fact and seed tools) was deleted with `tools/parity/old` and `tools/dump/old`. The committed
+golden files are the old runner's answers as of the tag `wave5-old-final` and can no longer be written again; text below
+that names the deleted targets tells how they were made.
+
 ## How a case is judged (BB2)
 
 The old and new sides cannot be one program, so the old side's answer is committed: `data/golden/<group>.old` holds, per case,

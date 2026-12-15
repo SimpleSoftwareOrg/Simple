@@ -5,6 +5,11 @@ The sweeps of `plan/wave5/port.md` section 6.2: for every action of the golden `
 which runs on the old runner (`tools/parity/old`) and later on the new one. Contract: the T600d row of port.md 11.1,
 sections 6.1 and 6.2.
 
+**Phase 6 (T695a).** The old half of this package (the old runner's kit `old_side`, `old_check`, the `*_old_*` tests,
+the golden writers and the fact and seed tools) was deleted with `tools/parity/old` and `tools/dump/old`. The committed
+golden files are the old runner's answers as of the tag `wave5-old-final` and can no longer be written again; text below
+that names the deleted targets tells how they were made.
+
 The generator reads only the golden `tools/list`. An action's arguments are the ones its line of the family
 description names (`Arguments: name (required), email.`); each argument's schema is the family's property of that name.
 
@@ -78,4 +83,4 @@ a string bound at most 4,095 letters; an action at most 32 arguments; a value at
 job record. `src/sweep_type.c`: schema types. `src/sweep_values.c`: valid values. `src/sweep_call.c`: one call line.
 `src/sweep_cases.c`: shapes, missing, wrong types, text, bounds. `src/sweep_bounds.c`, `src/sweep_number.c`: limit
 values. `src/sweep_case.c`: one case. `src/sweep_program.c`, `src/sweep_files.c`, `src/sweep_main.c`: the program.
-`tests/sweepkit.*`, `tests/sweepold.*`: the test kits.
+`tests/sweepkit.*`: the test kit.

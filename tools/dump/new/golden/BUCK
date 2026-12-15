@@ -13,37 +13,3 @@ c_embed(name = "money_dump", src = "money.dump", symbol = "golden_money_dump", m
 c_embed(name = "viva_dump", src = "viva.dump", symbol = "golden_viva_dump", max_bytes = 262144, visibility = ["PUBLIC"])
 
 c_embed(name = "notify_dump", src = "notify.dump", symbol = "golden_notify_dump", max_bytes = 262144, visibility = ["PUBLIC"])
-
-c_library(
-    name = "golden_old",
-    srcs = ["src/golden_old.c"],
-    headers = ["golden_old.h"],
-    deps = [
-        "//systems/club/root/app:app",
-        "//tools/dump/new/fixture:fixture",
-    ],
-    exported_deps = [
-        "//lib/base/ports:ports",
-        "//lib/sim/simfs:simfs",
-        "//tools/dump/old:dump_old",
-        "//tools/parity/old:old",
-    ],
-    visibility = ["PUBLIC"],
-)
-
-c_binary(name = "golden_old_main", srcs = ["src/golden_old_main.c"], deps = [":golden_old"])
-
-c_test(
-    name = "golden_old_test",
-    srcs = ["tests/golden_old_test.c"],
-    deps = [
-        ":golden_old",
-        ":rich_dump",
-        ":seed_dump",
-        ":seed_log",
-        ":money_dump",
-        ":notify_dump",
-        ":venue_dump",
-        ":viva_dump",
-    ],
-)

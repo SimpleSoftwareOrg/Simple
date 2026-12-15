@@ -1,45 +1,5 @@
 load("@gate//rules:c.bzl", "c_binary", "c_embed", "c_library", "c_test")
 
-c_library(
-    name = "menu",
-    srcs = ["src/pscase_menu.c"],
-    headers = ["pscase_menu.h"],
-    exported_deps = ["//lib/base/core:core"],
-)
-
-c_library(
-    name = "facts",
-    srcs = ["src/pscase_facts.c"],
-    headers = ["pscase_facts.h"],
-    deps = [
-        ":menu",
-        "//lib/rt/dlog:dlog",
-        "//systems/club/pos/catalog:catalog",
-    ],
-    exported_deps = [
-        "//lib/base/core:core",
-        "//lib/base/ports:ports",
-    ],
-)
-
-c_binary(
-    name = "cases_seed_facts",
-    srcs = ["src/cases_seed_facts_main.c"],
-    deps = [
-        ":facts",
-        "//lib/io/posix_fs:posix_fs",
-    ],
-)
-
-c_binary(
-    name = "cases_dump_old",
-    srcs = ["src/cases_dump_old_main.c"],
-    deps = [
-        "//lib/io/posix_fs:posix_fs",
-        "//tools/dump/old:dump_old",
-    ],
-)
-
 c_binary(
     name = "cases_dump_new",
     srcs = ["src/cases_dump_new_main.c"],
@@ -154,22 +114,6 @@ c_library(
 )
 
 c_library(
-    name = "old_side",
-    srcs = ["src/pscase_old.c"],
-    headers = ["pscase_old.h"],
-    exported_deps = [
-        ":cases",
-        "//lib/base/core:core",
-        "//tools/dump/new/golden:golden_old",
-        "//tools/parity/case:case",
-    ],
-)
-
-c_binary(name = "pscase_golden_old", srcs = ["src/pscase_golden_main.c"], deps = [":old_side"])
-
-c_binary(name = "pscase_try_old", srcs = ["src/pscase_try_old_main.c"], deps = [":old_side"])
-
-c_library(
     name = "new_side",
     srcs = [
         "src/pscase_convert.c",
@@ -197,26 +141,6 @@ c_library(
 c_binary(name = "pscase_try_new", srcs = ["src/pscase_try_new_main.c"], deps = [":new_side"])
 
 c_library(
-    name = "report_kit",
-    srcs = ["tests/pscase_report.c"],
-    headers = ["tests/pscase_report.h"],
-    deps = [":cases"],
-    exported_deps = ["//lib/base/core:core"],
-)
-
-c_library(
-    name = "old_check",
-    srcs = ["tests/pscase_old_check.c"],
-    headers = ["tests/pscase_old_check.h"],
-    deps = [
-        ":goldens",
-        ":old_side",
-        ":report_kit",
-    ],
-    exported_deps = ["gate//ctest:ctest"],
-)
-
-c_library(
     name = "new_check",
     srcs = ["tests/pscase_new_check.c"],
     headers = ["tests/pscase_new_check.h"],
@@ -229,38 +153,18 @@ c_library(
 )
 
 
-c_test(name = "pos_old_empty_test", srcs = ["tests/pos_old_empty_test.c"], deps = [":old_check"])
 c_test(name = "pos_new_empty_test", srcs = ["tests/pos_new_empty_test.c"], deps = [":new_check"])
-c_test(name = "pos_old_notes_test", srcs = ["tests/pos_old_notes_test.c"], deps = [":old_check"])
 c_test(name = "pos_new_notes_test", srcs = ["tests/pos_new_notes_test.c"], deps = [":new_check"])
-c_test(name = "pos_old_tools_test", srcs = ["tests/pos_old_tools_test.c"], deps = [":old_check"])
 c_test(name = "pos_new_tools_test", srcs = ["tests/pos_new_tools_test.c"], deps = [":new_check"])
-c_test(name = "pos_old_reads_test", srcs = ["tests/pos_old_reads_test.c"], deps = [":old_check"])
 c_test(name = "pos_new_reads_test", srcs = ["tests/pos_new_reads_test.c"], deps = [":new_check"])
-c_test(name = "pos_old_products_add_test", srcs = ["tests/pos_old_products_add_test.c"], deps = [":old_check"])
 c_test(name = "pos_new_products_add_test", srcs = ["tests/pos_new_products_add_test.c"], deps = [":new_check"])
-c_test(name = "pos_old_products_change_test", srcs = ["tests/pos_old_products_change_test.c"], deps = [":old_check"])
 c_test(name = "pos_new_products_change_test", srcs = ["tests/pos_new_products_change_test.c"], deps = [":new_check"])
-c_test(name = "pos_old_categories_test", srcs = ["tests/pos_old_categories_test.c"], deps = [":old_check"])
 c_test(name = "pos_new_categories_test", srcs = ["tests/pos_new_categories_test.c"], deps = [":new_check"])
-c_test(name = "pos_old_args_products_test", srcs = ["tests/pos_old_args_products_test.c"], deps = [":old_check"])
 c_test(name = "pos_new_args_products_test", srcs = ["tests/pos_new_args_products_test.c"], deps = [":new_check"])
-c_test(name = "pos_old_args_categories_test", srcs = ["tests/pos_old_args_categories_test.c"], deps = [":old_check"])
 c_test(name = "pos_new_args_categories_test", srcs = ["tests/pos_new_args_categories_test.c"], deps = [":new_check"])
-c_test(name = "pos_old_bulk_test", srcs = ["tests/pos_old_bulk_test.c"], deps = [":old_check"])
 c_test(name = "pos_new_bulk_test", srcs = ["tests/pos_new_bulk_test.c"], deps = [":new_check"])
-c_test(name = "pos_old_sweep_typical_test", srcs = ["tests/pos_old_sweep_typical_test.c"], deps = [":old_check"])
 c_test(name = "pos_new_sweep_typical_test", srcs = ["tests/pos_new_sweep_typical_test.c"], deps = [":new_check"])
-c_test(name = "pos_old_sweep_menu_test", srcs = ["tests/pos_old_sweep_menu_test.c"], deps = [":old_check"])
 c_test(name = "pos_new_sweep_menu_test", srcs = ["tests/pos_new_sweep_menu_test.c"], deps = [":new_check"])
 c_test(name = "pos_bundle_test", srcs = ["tests/pos_bundle_test.c"], deps = [":cases"])
 c_test(name = "pos_cases_test", srcs = ["tests/pos_cases_test.c"], deps = [":cases", "//tools/parity/case:case"])
-c_test(
-    name = "pos_old_seeds_test",
-    srcs = ["tests/pos_old_seeds_test.c"],
-    deps = [
-        ":facts",
-        ":old_side",
-    ],
-)
 c_test(name = "pos_coverage_test", srcs = ["tests/pos_coverage_test.c"], deps = [":coverage", ":oldtool_names"])

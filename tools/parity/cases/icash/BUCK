@@ -138,23 +138,6 @@ c_library(
 )
 
 c_library(
-    name = "old_side",
-    srcs = ["src/iccase_old.c"],
-    headers = ["iccase_old.h"],
-    exported_deps = [
-        ":cases",
-        "//lib/base/core:core",
-        "//tools/dump/new/golden:golden_old",
-        "//tools/parity/case:case",
-        "//tools/parity/outside:outside",
-    ],
-)
-
-c_binary(name = "iccase_golden", srcs = ["src/iccase_golden_main.c"], deps = [":old_side"])
-
-c_binary(name = "iccase_old_log", srcs = ["src/iccase_old_log_main.c"], deps = [":old_side"])
-
-c_library(
     name = "new_side",
     srcs = [
         "src/iccase_convert.c",
@@ -187,8 +170,6 @@ c_library(
 )
 
 c_binary(name = "iccase_try_new", srcs = ["src/iccase_try_new_main.c"], deps = [":new_side"])
-
-c_test(name = "icash_old_test", srcs = ["tests/icash_old_test.c"], deps = [":goldens", ":old_side"])
 
 c_test(
     name = "icash_new_test",
@@ -228,7 +209,5 @@ c_test(name = "icash_windows_test", srcs = ["tests/icash_windows_test.c"], deps 
 c_fuzz(name = "icash_windows_fuzz", srcs = ["tests/icash_windows_fuzz.c"], deps = [":windows"])
 
 c_test(name = "icash_crash_test", srcs = ["tests/icash_crash_test.c"], deps = [":new_side"])
-
-c_test(name = "icash_convert_old_test", srcs = ["tests/icash_convert_old_test.c"], deps = [":old_side", ":seed_convert_prep"])
 
 c_test(name = "icash_convert_new_test", srcs = ["tests/icash_convert_new_test.c"], deps = [":new_side", ":seed_convert_prep"])
