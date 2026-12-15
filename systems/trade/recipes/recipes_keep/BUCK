@@ -4,7 +4,10 @@ c_library(
     name = "recipes_keep",
     srcs = glob(["src/*.c"]),
     headers = ["recipes_keep.h"] + glob(["src/*.h"]),
-    deps = ["//lib/rt/evcontract:evcontract"],
+    deps = [
+        "//lib/rt/evcontract:evcontract",
+        "//systems/trade/shared/trade_text:trade_text",
+    ],
     exported_deps = [
         "//lib/rt/evdecl:evdecl",
         "//systems/trade/foreign:foreign",

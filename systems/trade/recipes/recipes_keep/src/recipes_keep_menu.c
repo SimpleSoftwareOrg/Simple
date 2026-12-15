@@ -1,14 +1,10 @@
 #include <string.h>
 
 #include "systems/trade/recipes/recipes_keep/src/recipes_keep_part.h"
+#include "systems/trade/shared/trade_text/trade_text.h"
 
 static void count_up(uint32_t *counter) {
     if (*counter < UINT32_MAX) (*counter)++;
-}
-
-static void copy_name(char name[RECIPES_KEEP_NAME_BYTES], const char *from) {
-    memcpy(name, from, RECIPES_KEEP_NAME_BYTES);
-    name[RECIPES_KEEP_NAME_BYTES - 1] = 0;
 }
 
 void recipes_keep_book_on_put_item(recipes_book *book, const ev_head *head, const pos_put_item *event) {
@@ -35,7 +31,7 @@ void recipes_keep_book_on_put_item_name(recipes_book *book, const ev_head *head,
     uint32_t count = recipes_keep_bounded(book->item_count, RECIPES_KEEP_ITEMS);
     uint32_t place = recipes_keep_find(book->items, count, sizeof book->items[0], event->pos_id);
     if (event->pos_id == 0 || place == RECIPES_KEEP_NONE) return;
-    copy_name(book->items[place].name, event->name);
+    trade_text_keep(book->items[place].name, event->name, RECIPES_KEEP_NAME_BYTES);
 }
 
 void recipes_keep_book_on_category_name(recipes_book *book, const ev_head *head, const pos_group *event) {
@@ -49,5 +45,5 @@ void recipes_keep_book_on_category_name(recipes_book *book, const ev_head *head,
         count_up(&book->menu_full);
         return;
     }
-    copy_name(book->categories[place].name, event->name);
+    trade_text_keep(book->categories[place].name, event->name, RECIPES_KEEP_NAME_BYTES);
 }

@@ -51,6 +51,15 @@ static void t_a_full_name_is_cut_and_ended(ctest_t *test) {
     CHECK_EQ_U64(test, strlen(book->items[0].name), 55);
 }
 
+static void t_a_full_name_ends_on_a_whole_letter(ctest_t *test) {
+    recipes_book *book = keep_reset();
+    keep_item(5, 0, NULL, 0);
+    keep_name(5, "ЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖ");
+    CHECK_EQ_STR(test, book->items[0].name, "ЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖ");
+    keep_category(7, "ЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖ");
+    CHECK_EQ_STR(test, recipes_book_category(book, 7)->name, "ЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖ");
+}
+
 static void t_stock_items_are_in_a_stock_category(ctest_t *test) {
     recipes_book *book = keep_reset();
     keep_category(7, "Stock: Gin");
@@ -164,6 +173,7 @@ CTEST_SUITE("recipes_keep",
             {"the_book_is_pinned_by_value", t_the_book_is_pinned_by_value},
             {"the_menu_copy_keeps_items_sorted_with_names_and_groups", t_the_menu_copy_keeps_items_sorted_with_names_and_groups},
             {"a_full_name_is_cut_and_ended", t_a_full_name_is_cut_and_ended},
+            {"a_full_name_ends_on_a_whole_letter", t_a_full_name_ends_on_a_whole_letter},
             {"stock_items_are_in_a_stock_category", t_stock_items_are_in_a_stock_category},
             {"recipes_are_set_replaced_and_dropped_in_product_order", t_recipes_are_set_replaced_and_dropped_in_product_order},
             {"a_bad_recipe_is_counted_and_not_kept", t_a_bad_recipe_is_counted_and_not_kept},

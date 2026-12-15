@@ -1,0 +1,10 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "trade_text",
+    srcs = ["src/trade_text.c"],
+    headers = ["trade_text.h"],
+    visibility = ["//systems/trade/..."],
+)
+
+c_test(name = "trade_text_test", srcs = ["tests/trade_text_test.c"], deps = [":trade_text"])

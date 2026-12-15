@@ -18,7 +18,7 @@ them and a sum per night, in one selector, `mix.book`. It has no handlers and em
 | Part | Size | Content |
 |---|---|---|
 | `items` | 512 × 92 B | inventory number, name, `pos_id`, price, category group; a line with an unknown inventory number adds an item without `pos_id` |
-| `categories` | 32 × 60 B | group and name |
+| `categories` | 32 × 60 B | group and name; every name and inventory number is cut on a whole letter (`trade_text_keep`) |
 | `rows` | ring of 16,384 × 48 B | one receipt: night, time, local hour, register, status, kind, total, cash, card, other, tip, Money's status, its line range |
 | `index` | 32,768 × 4 B | receipt number to row, open addressing; an evicted row leaves with backward-shift deletion |
 | `lines` | ring of 65,536 × 20 B | item slot, quantity, unit price, line total, hour, tip flag, category slot at fold time |

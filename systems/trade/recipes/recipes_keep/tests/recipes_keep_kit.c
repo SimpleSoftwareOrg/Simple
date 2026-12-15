@@ -27,16 +27,21 @@ void keep_item(uint32_t pos_id, uint8_t group_count, const uint32_t *groups, uin
     keep_fold(TRADE_FOREIGN_POS_PUT_ITEM, &event, sizeof event);
 }
 
+static void full_text(char *into, const char *from, size_t bytes) {
+    size_t length = strlen(from) + 1u;
+    memcpy(into, from, length < bytes ? length : bytes);
+}
+
 void keep_name(uint32_t pos_id, const char *name) {
     pos_put_name event = {.pos_id = pos_id};
     memset(event.name, 'x', sizeof event.name);
-    memcpy(event.name, name, strlen(name) < sizeof event.name ? strlen(name) + 1u : sizeof event.name);
+    full_text(event.name, name, sizeof event.name);
     keep_fold(TRADE_FOREIGN_POS_PUT_ITEM_NAME, &event, sizeof event);
 }
 
 void keep_category(uint32_t group, const char *name) {
     pos_group event = {.group = group};
-    strncpy(event.name, name, sizeof event.name - 1u);
+    full_text(event.name, name, sizeof event.name);
     keep_fold(TRADE_FOREIGN_POS_PUT_CATEGORY_NAME, &event, sizeof event);
 }
 

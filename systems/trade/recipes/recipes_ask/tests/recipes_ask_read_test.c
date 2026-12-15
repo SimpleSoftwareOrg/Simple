@@ -51,6 +51,15 @@ static void t_the_offset_skips_listed_products(ctest_t *test) {
     CHECK(test, bench_answer_is(RECIPES_TOOL_LIST, "{\"offset\":6}", "No products match.\n"));
 }
 
+static void t_a_full_length_name_is_listed_in_whole_letters(ctest_t *test) {
+    CHECK(test, bench_reset() && bench_menu());
+    bench_item(BENCH_LEMONADE, BENCH_GROUP_DRINKS, "ЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖ");
+    CHECK(test, bench_preset());
+    CHECK(test, bench_answer_is(RECIPES_TOOL_LIST, "{\"category\":\"Long drinks\"}",
+                                "101 | Gin tonic | Long drinks | no recipe\n"
+                                "102 | ЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖ | Long drinks | no recipe\n"));
+}
+
 static void t_list_arguments_are_checked(ctest_t *test) {
     CHECK(test, bench_reset() && bench_menu());
     CHECK(test, bench_refused_is(RECIPES_TOOL_LIST, "{\"colour\":1}", "unknown argument: colour.\n"));
@@ -165,6 +174,7 @@ CTEST_SUITE("recipes_ask_read",
             {"the_list_shows_recipes_and_products_without_stock", t_the_list_shows_recipes_and_products_without_stock},
             {"missing_only_lists_menu_products_without_a_recipe", t_missing_only_lists_menu_products_without_a_recipe},
             {"the_offset_skips_listed_products", t_the_offset_skips_listed_products},
+            {"a_full_length_name_is_listed_in_whole_letters", t_a_full_length_name_is_listed_in_whole_letters},
             {"list_arguments_are_checked", t_list_arguments_are_checked},
             {"a_long_list_is_cut_with_the_next_offset", t_a_long_list_is_cut_with_the_next_offset},
             {"get_shows_a_recipe_with_sizes", t_get_shows_a_recipe_with_sizes},

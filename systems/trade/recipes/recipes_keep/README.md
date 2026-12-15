@@ -20,8 +20,8 @@ in one selector, `recipes.book`. It has no handlers and emits nothing.
 |---|---|---|
 | `recipes` | 512 × 72 B | `trade_drain_recipe`, sorted by product, so `trade_drain_run` takes them as they are (F522) |
 | `sizes` | 256 × 12 B | `trade_drain_size`, sorted by stock |
-| `items` | 512 × 80 B | the menu copy: `pos_id`, four groups, their count, status, name (55 bytes and a NUL) |
-| `categories` | 64 × 60 B | group and name |
+| `items` | 512 × 80 B | the menu copy: `pos_id`, four groups, their count, status, name (at most 55 bytes of whole letters and a NUL) |
+| `categories` | 64 × 60 B | group and name, cut like an item name |
 | counters | 8 × 4 B | the four counts, `recipes_full`, `sizes_full`, `menu_full` (items and categories), `refused` |
 
 84,768 bytes. Each table is kept sorted by its first field with binary search, insert and remove (`src/recipes_keep_span.c`). A
