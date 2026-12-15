@@ -22,5 +22,6 @@ bool root_loop_init(const root_crew *crew) {
     wiring->drivers[ROOT_SLOT_SOCKET] = sock_driver(&memory->sockets);
     wiring->drivers[ROOT_SLOT_DROP] = root_drop_driver(&memory->dropped);
     wiring->drivers[ROOT_SLOT_MEDIA] = idle_unless(memory->media.server.config.host != NULL, mserve_driver(&memory->media.server));
+    wiring->drivers[ROOT_SLOT_EXPORTS] = idle_unless(root_exports_bound(wiring), exports_driver(&memory->media.maker));
     return drvloop_init(&memory->loop, &config);
 }

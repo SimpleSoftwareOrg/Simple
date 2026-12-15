@@ -29,7 +29,7 @@ static uint8_t make(exports *driver, const export_write *write, uint32_t *len) {
     exports_source source = driver->config.source;
     exports_ask ask = {.case_id = write->case_id, .editor = write->editor};
     exports_text text = {.bytes = driver->text, .capacity = EXPORT_BYTES_LIMIT, .len = 0};
-    uint8_t outcome = source.make(source.context, &ask, &text);
+    uint8_t outcome = driver->usable ? source.make(source.context, &ask, &text) : EXPORT_DISK;
     if (outcome > EXPORT_DISK) return EXPORT_DISK;
     if (outcome != EXPORT_OK) return outcome;
     if (text.len == 0) return EXPORT_DISK;
@@ -62,12 +62,12 @@ static void take_drop(exports *driver, const evhost_delivery *delivery) {
     if (delivery->head.len != EXPORT_DROP_BYTES) return;
     memcpy(&drop, delivery->payload, sizeof drop);
     if (drop.starts != evhost_starts(driver->config.host)) return;
-    (void)media_drop(driver->config.store, drop.hash);
+    if (driver->usable) (void)media_drop(driver->config.store, drop.hash);
 }
 
 bool exports_take(void *self, const evhost_delivery *delivery) {
     exports *driver = self;
-    if (driver == NULL || delivery == NULL || !driver->ready) return false;
+    if (driver == NULL || delivery == NULL || !driver->ready) return true;
     if (delivery->again || delivery->payload == NULL || delivery->system != driver->config.kinds.system) return true;
     if (delivery->head.kind == driver->config.kinds.write_kind) take_write(driver, delivery);
     if (delivery->head.kind == driver->config.kinds.drop_kind) take_drop(driver, delivery);

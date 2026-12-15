@@ -13,6 +13,7 @@ c_library(
     ],
     deps = [
         "//lib/mod/clock/catalog:catalog",
+        "//lib/mod/export/catalog:catalog",
         "//lib/mod/http/catalog:catalog",
         "//lib/mod/io/catalog:catalog",
         "//lib/mod/outcall/catalog:catalog",
@@ -22,6 +23,7 @@ c_library(
         "//lib/base/ports:ports",
         "//lib/drv/blobs:blobs",
         "//lib/drv/clock:clock",
+        "//lib/drv/exports:exports",
         "//lib/drv/https:https",
         "//lib/drv/loop:loop",
         "//lib/drv/mediaserve:mediaserve",

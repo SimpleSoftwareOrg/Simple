@@ -16,6 +16,7 @@ uint64_t root_push_mark(const evhost_config *hosting);
 int32_t root_drivers_init(const root_crew *crew);
 bool root_loop_init(const root_crew *crew);
 bool root_media_init(const root_crew *crew);
+bool root_exports_init(const root_crew *crew);
 void root_media_listen(const root_crew *crew);
 int32_t root_events_open(const root_crew *crew);
 void root_kept_mend(const root_crew *crew);

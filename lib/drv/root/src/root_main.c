@@ -18,6 +18,7 @@ typedef struct root_production {
     posix_fs_t blobs;
     posix_fs_t credentials;
     posix_fs_t media;
+    posix_fs_t exports;
     posix_fs_sys_t credentials_sys;
     posix_clock_t clock;
     plis_t listener;
@@ -48,6 +49,7 @@ static posix_fs_t *place_of(root_production *self, uint8_t place, const posix_fs
     if (place == ROOT_PLACE_DATA) return &self->data;
     if (place == ROOT_PLACE_BLOBS) return &self->blobs;
     if (place == ROOT_PLACE_MEDIA) return &self->media;
+    if (place == ROOT_PLACE_EXPORTS) return &self->exports;
     self->credentials_sys = posix_fs_sys_libc;
     self->credentials_sys.mkdir = refuse_mkdir;
     *sys = &self->credentials_sys;

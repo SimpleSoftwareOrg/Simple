@@ -102,7 +102,7 @@ static void expect_refused(ctest_t *test, const exports_config *config) {
     drv port = exports_driver(&desk_driver);
     evhost_delivery delivery = {.system = 0};
     CHECK(test, !exports_init(&desk_driver, config));
-    CHECK(test, !port.take(port.self, &delivery));
+    CHECK(test, port.take(port.self, &delivery));
     CHECK_EQ_U64(test, port.idle_ms(port.self), UINT32_MAX);
 }
 

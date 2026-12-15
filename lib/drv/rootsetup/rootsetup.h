@@ -9,6 +9,7 @@
 #include "lib/base/core/str.h"
 #include "lib/base/ports/ports.h"
 #include "lib/drv/blobs/blobs.h"
+#include "lib/drv/exports/exports.h"
 #include "lib/drv/https/https.h"
 #include "lib/drv/loop/drvloop.h"
 #include "lib/drv/media/media.h"
@@ -42,7 +43,7 @@ enum {
     ROOT_MODE_LOG = 2
 };
 
-enum { ROOT_PLACE_DATA = 1, ROOT_PLACE_BLOBS, ROOT_PLACE_CREDENTIALS, ROOT_PLACE_MEDIA };
+enum { ROOT_PLACE_DATA = 1, ROOT_PLACE_BLOBS, ROOT_PLACE_CREDENTIALS, ROOT_PLACE_MEDIA, ROOT_PLACE_EXPORTS };
 
 typedef struct root_words {
     int32_t count;
@@ -102,7 +103,9 @@ typedef struct root_access {
 typedef struct root_media {
     mserve server;
     media_store stored;
-    media_store exports;
+    media_store kept_exports;
+    exports maker;
+    exports_source source;
     mserve_text page;
     mserve_text script;
     bool listening;

@@ -53,6 +53,7 @@ extern desk_state desk;
 extern exports desk_driver;
 extern media_store desk_store;
 extern evhost desk_host;
+extern bool desk_stopped;
 extern simfs_t desk_files;
 extern uint32_t desk_len;
 extern uint32_t desk_told;

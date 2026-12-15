@@ -8,7 +8,7 @@ static const root_wire_fn WIRE_BY_DRIVER[] = {
     [ROOT_DRIVER_SOCKET] = root_wire_socket, [ROOT_DRIVER_HTTPS] = root_wire_call,
     [ROOT_DRIVER_BLOBS] = root_wire_store,   [ROOT_DRIVER_CONSOLE] = root_wire_console,
     [ROOT_DRIVER_CLOCK] = root_wire_clock,   [ROOT_DRIVER_DROP] = root_wire_drop,
-    [ROOT_DRIVER_MEDIA] = root_wire_media};
+    [ROOT_DRIVER_MEDIA] = root_wire_media, [ROOT_DRIVER_EXPORTS] = root_wire_exports};
 
 static bool wire_one(root_wiring *wiring, const ev_application *application, const root_binding *binding) {
     size_t drivers = sizeof WIRE_BY_DRIVER / sizeof WIRE_BY_DRIVER[0];
@@ -79,6 +79,7 @@ static void keep_front(root_job *job) {
     access->kept = job->config->kept;
     job->memory->media.page = job->config->media_page;
     job->memory->media.script = job->config->media_script;
+    job->memory->media.source = job->config->exports;
 }
 
 static int32_t start_drivers(root_job *job) {

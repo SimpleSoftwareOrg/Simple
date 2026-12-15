@@ -1,8 +1,8 @@
 # exports: the export driver
 
 `lib/drv/exports` makes a case's export, stores it and answers (task F542). It takes `export.write` and `export.drop`
-from one system's outlet and pushes `export.written` back; the kinds are those of `lib/mod/export/catalog`. Nothing
-links it into `clubd` yet: the composition root binds it when House has the module that asks.
+from one system's outlet and pushes `export.written` back; the kinds are those of `lib/mod/export/catalog`. `lib/drv/root`
+binds it with `ROOT_DRIVER_EXPORTS`; no program has rows for it yet, because House has no module that asks.
 
 The text of an export never enters the event log. The log holds the request and the answer: length, hash and outcome.
 
@@ -13,7 +13,7 @@ The text of an export never enters the event log. The log holds the request and 
 
 ## What the root gives it
 
-- `store`: a started `media_store` on `<data>/exports`, with `part_bytes` of 1 MiB, its own `cap_bytes` (256 MiB) and
+- `store`: a `media_store` on `<data>/exports`, with `part_bytes` of 1 MiB, its own `cap_bytes` (256 MiB) and
   `reserve_bytes` (the floor of the disk). It must not be the store of the uploads: `exports_init` empties it.
 - `source`: a pure function and its context. The driver calls `make(context, ask, text)` once for a request. It
   writes at most `text->capacity` bytes (1 MiB), sets `text->len` and returns an `EXPORT_*` outcome. The root's
@@ -28,6 +28,8 @@ The text of an export never enters the event log. The log holds the request and 
    the disk, or disk (any other fault, and a source that breaks its contract).
 3. `export.drop` removes the file at once. It can be repeated.
 4. A delivery again, a request of an earlier start and one of a wrong length are ignored, without an answer.
+5. When the store did not start or could not be emptied, nothing is made: every request is answered with disk until the
+   next start. The driver takes every delivery, so a broken directory never holds up the other drivers.
 
 Answers wait in the driver while the system's inbox is full, at most 8 and one in the inlet. A request beyond that is
 not taken and gets no answer, so the module must not have more than 8 exports open.
