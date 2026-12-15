@@ -9,7 +9,6 @@ enum { RECIPES_FAMILY_INDEX = 17, SUPPLY_FAMILY_INDEX = 18, RECIPES_ACTION_FIRST
 static void t_the_supply_family_row_is_pinned(ctest_t *test) {
     const declare_family *family = &front_table.families[SUPPLY_FAMILY_INDEX];
     CHECK_EQ_U64(test, SUPPLY_FAMILY_INDEX, RECIPES_FAMILY_INDEX + 1u);
-    CHECK_EQ_U64(test, FRONT_FAMILIES, SUPPLY_FAMILY_INDEX + 1u);
     CHECK_EQ_STR(test, family->name, "supply");
     CHECK_EQ_STR(test, family->title, "Supply and prices");
     CHECK_EQ_STR(test, family->summary,
@@ -42,14 +41,13 @@ static void t_the_supply_action_rows_are_pinned(ctest_t *test) {
     }
 }
 
-static void t_the_restock_rows_follow_the_backfill_and_close_the_table(ctest_t *test) {
+static void t_the_restock_rows_follow_the_backfill(ctest_t *test) {
     static const char *const names[RESTOCK_ACTION_COUNT] = {"restock", "contribution", "order"};
     static const char *const tools[RESTOCK_ACTION_COUNT] = {"get_restock_cost", "get_contribution", "get_restock_order"};
     static const char *const summaries[RESTOCK_ACTION_COUNT] = {
         "What some nights' drained stock costs to restock, net and with VAT.",
         "Net income less staff and restock per night, also per visitor.",
         "Whole packs to order from one supplier to restock some nights."};
-    CHECK_EQ_U64(test, FRONT_ACTIONS, RESTOCK_ACTION_FIRST + RESTOCK_ACTION_COUNT);
     CHECK_EQ_U64(test, RESTOCK_ACTION_FIRST, BACKFILL_ACTION_INDEX + 1u);
     CHECK_EQ_STR(test, front_table.actions[BACKFILL_ACTION_INDEX].name, "backfill");
     for (uint16_t index = 0; index < RESTOCK_ACTION_COUNT; index++) {
@@ -63,5 +61,4 @@ static void t_the_restock_rows_follow_the_backfill_and_close_the_table(ctest_t *
 
 CTEST_SUITE("front_supply_rows", {"the_supply_family_row_is_pinned", t_the_supply_family_row_is_pinned},
             {"the_supply_action_rows_are_pinned", t_the_supply_action_rows_are_pinned},
-            {"the_restock_rows_follow_the_backfill_and_close_the_table",
-             t_the_restock_rows_follow_the_backfill_and_close_the_table})
+            {"the_restock_rows_follow_the_backfill", t_the_restock_rows_follow_the_backfill})

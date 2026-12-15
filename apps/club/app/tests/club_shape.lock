@@ -464,6 +464,13 @@ declare front 4 1 action 120 sales backfill
 declare front 4 1 action 121 supply restock
 declare front 4 1 action 122 supply contribution
 declare front 4 1 action 123 supply order
+declare front 4 1 action 124 knowhow create
+declare front 4 1 action 125 knowhow update
+declare front 4 1 action 126 knowhow get
+declare front 4 1 action 127 knowhow list
+declare front 4 1 action 128 knowhow search
+declare front 4 1 action 129 knowhow history
+declare front 4 1 action 130 knowhow restore
 declare front 4 1 server 0 simple-club
 declare front 4 1 endpoint 0 /mcp
 declare trade 5 1 tool 0 get_sales_status
@@ -489,3 +496,10 @@ declare trade 5 3 tool 6 get_restock_cost
 declare trade 5 3 tool 7 get_contribution
 declare trade 5 3 tool 8 get_restock_order
 declare house 6 1 tool 0 get_knowhow_status
+declare house 6 1 tool 1 create_knowhow_article
+declare house 6 1 tool 2 update_knowhow_article
+declare house 6 1 tool 3 get_knowhow_article
+declare house 6 1 tool 4 list_knowhow_articles
+declare house 6 1 tool 5 search_knowhow
+declare house 6 1 tool 6 get_knowhow_history
+declare house 6 1 tool 7 restore_knowhow_version

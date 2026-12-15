@@ -1,0 +1,100 @@
+#ifndef SYSTEMS_HOUSE_KNOWHOW_KNOWHOW_ASK_SRC_KNOWHOW_ASK_GLUE_H
+#define SYSTEMS_HOUSE_KNOWHOW_KNOWHOW_ASK_SRC_KNOWHOW_ASK_GLUE_H
+
+#include <stdbool.h>
+#include <stdint.h>
+
+#include "lib/mod/call/catalog/call_catalog.h"
+#include "lib/mod/io/catalog/io_catalog.h"
+#include "lib/rt/evcontract/evcontract.h"
+#include "lib/view/args/args.h"
+#include "lib/view/rows/rows.h"
+#include "systems/house/knowhow/knowhow_ask/knowhow_ask.h"
+#include "systems/house/shared/house_roles/house_roles.h"
+
+enum { KNOWHOW_ASK_SET_BYTES = sizeof(knowhow_article_set) };
+
+enum { KNOWHOW_ASK_SHAPE_LINE = 1, KNOWHOW_ASK_KEY_TEXT = 1, KNOWHOW_ASK_KEY_NUMBER = 2 };
+
+typedef struct knowhow_ask_facts {
+    const house_roles_book *roles;
+    const knowhow_book *book;
+    const knowhow_text *text;
+} knowhow_ask_facts;
+
+typedef struct knowhow_ask_run {
+    const call_request *call;
+    const ev_head *head;
+    args_reader *reader;
+    knowhow_ask_scratch *scratch;
+    knowhow_ask_facts facts;
+    house_caller caller;
+    ev_out *out;
+} knowhow_ask_run;
+
+typedef struct knowhow_ask_draft {
+    knowhow_article_set event;
+    core_str_t parts[KNOWHOW_KEEP_PARTS];
+} knowhow_ask_draft;
+
+typedef struct knowhow_ask_shown {
+    const knowhow_ask_facts *facts;
+    const knowhow_keep_article *article;
+    const knowhow_keep_version *version;
+    knowhow_keep_parts parts;
+    uint32_t offset;
+    uint32_t reserved;
+} knowhow_ask_shown;
+
+unsigned char *knowhow_ask_emit_call_reply(ev_out *out, const call_reply *event, uint32_t tail_bytes);
+unsigned char *knowhow_ask_emit_article_set(ev_out *out, const knowhow_article_set *event, uint32_t tail_bytes);
+unsigned char *knowhow_ask_emit_io_blob_part(ev_out *out, const io_blob_part *event, uint32_t tail_bytes);
+bool knowhow_ask_emit_io_blob_close(ev_out *out, const io_blob_close *event);
+bool knowhow_ask_emit_body_stored(ev_out *out, const knowhow_body_stored *event);
+bool knowhow_ask_emit_version_wanted(ev_out *out, const knowhow_version_wanted *event);
+const house_roles_book *knowhow_ask_read_roles(const ev_view *view);
+const knowhow_book *knowhow_ask_read_book(const ev_view *view);
+const knowhow_text *knowhow_ask_read_text(const ev_view *view);
+
+void knowhow_ask_on_call_asked(const ev_view *view, const ev_head *head, const call_request *event, ev_out *out);
+void knowhow_ask_on_io_blob_stored(const ev_view *view, const ev_head *head, const io_blob_stored *event, ev_out *out);
+void knowhow_ask_on_version_wanted(const ev_view *view, const ev_head *head, const knowhow_version_wanted *event, ev_out *out);
+
+void knowhow_ask_create(const knowhow_ask_run *run);
+void knowhow_ask_update(const knowhow_ask_run *run);
+void knowhow_ask_get(const knowhow_ask_run *run);
+void knowhow_ask_list(const knowhow_ask_run *run);
+void knowhow_ask_search(const knowhow_ask_run *run);
+void knowhow_ask_history(const knowhow_ask_run *run);
+void knowhow_ask_restore(const knowhow_ask_run *run);
+
+void knowhow_ask_reply(ev_out *out, uint64_t conn, const rows_reply *reply);
+void knowhow_ask_say(ev_out *out, uint64_t conn, const char *text, uint8_t is_error);
+bool knowhow_ask_refused(const knowhow_ask_run *run);
+void knowhow_ask_known(const knowhow_ask_run *run, const char *const *names, uint8_t count);
+const knowhow_keep_article *knowhow_ask_article(const knowhow_ask_run *run, uint32_t article, uint8_t action);
+bool knowhow_ask_allowed(const knowhow_ask_run *run, uint8_t action);
+bool knowhow_ask_may_see(const knowhow_ask_run *run, const knowhow_keep_article *article);
+void knowhow_ask_fail_number(args_reader *reader, const char *head, uint64_t number, const char *rest);
+
+args_rc knowhow_ask_id(args_reader *reader, const char *name, bool required, uint32_t *value);
+args_rc knowhow_ask_offset(args_reader *reader, uint32_t *value);
+bool knowhow_ask_read_draft(const knowhow_ask_run *run, knowhow_ask_draft *draft, bool creating);
+bool knowhow_ask_text_holds(core_str_t text, bool body);
+bool knowhow_ask_send(const knowhow_ask_run *run, const knowhow_ask_draft *draft);
+bool knowhow_ask_room(const knowhow_ask_run *run, uint32_t article, uint32_t total);
+bool knowhow_ask_next_version(const knowhow_ask_run *run, const knowhow_keep_article *article, uint32_t *version);
+
+void knowhow_ask_put_name(rows *builder, const house_roles_book *roles, uint32_t person);
+void knowhow_ask_put_time(rows *builder, int64_t time_us);
+void knowhow_ask_put_access(rows *builder, uint8_t access);
+void knowhow_ask_put_plain(rows *builder, core_str_t text);
+void knowhow_ask_fill_line(rows *builder, const void *subject);
+void knowhow_ask_fill_article(rows *builder, const void *subject);
+uint32_t knowhow_ask_boundary(core_str_t text, uint32_t place);
+const char *knowhow_ask_store_state(const knowhow_book *book, const knowhow_keep_version *version, int64_t now_us);
+bool knowhow_ask_open(const ev_view *view, const ev_head *head, ev_out *out, knowhow_ask_run *run);
+bool knowhow_ask_split(const knowhow_keep_version *version, const unsigned char *bytes, uint32_t length,
+                       knowhow_keep_parts *parts);
+
+#endif

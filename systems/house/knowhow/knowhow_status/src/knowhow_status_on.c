@@ -24,7 +24,7 @@ static void fill_status(rows *builder, const void *subject) {
     const knowhow_status_subject *status = subject;
     const knowhow_tally_saw *tally = status->tally;
     rows_begin(builder, KNOWHOW_STATUS_SHAPE_LINE);
-    rows_literal(builder, "The know-how base is not open yet: articles come in a later release.\n");
+    rows_literal(builder, "The know-how base is open: create, update, get, list, search, history and restore.\n");
     put_count(builder, "People facts received: ", sum_of(tally, KNOWHOW_TALLY_PEOPLE_ADDED, KNOWHOW_TALLY_PEOPLE_OWNERS_SEEDED));
     put_count(builder, "Calendar facts received: ",
               sum_of(tally, KNOWHOW_TALLY_CALENDAR_EVENT_SET, KNOWHOW_TALLY_CALENDAR_SERIES_REMOVED));
@@ -47,7 +47,12 @@ static bool asked_holds(const call_request *call, const ev_view *view) {
     return call->ticket.caller >= CALL_CALLER_PERSON && call->ticket.caller <= CALL_CALLER_LOGGED;
 }
 
+static bool answered_elsewhere(uint16_t tool) {
+    return tool != KNOWHOW_TOOL_STATUS && tool < KNOWHOW_TOOLS;
+}
+
 void knowhow_status_on_call_asked(const ev_view *view, const ev_head *head, const call_request *event, ev_out *out) {
+    if (answered_elsewhere(event->ticket.tool)) return;
     knowhow_status_subject subject = {.tally = knowhow_status_read_tally(view)};
     bool usable = subject.tally != NULL && asked_holds(event, view);
     rows_reply reply = {.fill = usable ? fill_status : fill_broken, .subject = &subject, .is_error = usable ? 0 : 1};

@@ -1,0 +1,122 @@
+#include <stdbool.h>
+#include <stdint.h>
+#include <string.h>
+
+#include "ctest/ctest.h"
+#include "systems/house/shared/house_roles/tests/house_roles_bench.h"
+
+static const char *const owner_emails[] = {"Owner@Example.com", "boss@example.com", "third@example.com", "four@example.com"};
+
+static bool fresh(void) {
+    return roles_bench_open();
+}
+
+static void t_the_sizes_are_pinned(ctest_t *test) {
+    CHECK_EQ_U64(test, sizeof(house_roles_person), 136);
+    CHECK_EQ_U64(test, sizeof(house_roles_book), 17680);
+    CHECK_EQ_U64(test, HOUSE_ROLES_PEOPLE, 128);
+    CHECK_EQ_U64(test, HOUSE_ROLES_OWNERS, 4);
+    CHECK_EQ_U64(test, HOUSE_ROLES_TEXT, 64);
+}
+
+static void t_an_added_person_is_staff_until_an_owner_email_matches(ctest_t *test) {
+    house_caller caller;
+    CHECK(test, fresh());
+    CHECK_EQ_I64(test, roles_bench_added(3, "Ana Example", "owner@example.com"), EVTEST_OK);
+    caller = roles_bench_caller(3, CALL_CALLER_PERSON);
+    CHECK_EQ_U64(test, caller.role, HOUSE_ROLE_STAFF);
+    CHECK(test, caller.active);
+    CHECK_EQ_U64(test, caller.person, 3);
+    CHECK_EQ_U64(test, caller.caller_class, CALL_CALLER_PERSON);
+    CHECK_EQ_I64(test, roles_bench_owners(2, owner_emails), EVTEST_OK);
+    CHECK_EQ_U64(test, roles_bench_caller(3, CALL_CALLER_PERSON).role, HOUSE_ROLE_OWNER);
+    CHECK_EQ_U64(test, roles_bench_book()->owner_count, 2);
+}
+
+static void t_an_email_change_or_a_removal_drops_the_owner_role(ctest_t *test) {
+    CHECK(test, fresh());
+    CHECK_EQ_I64(test, roles_bench_owners(1, owner_emails), EVTEST_OK);
+    CHECK_EQ_I64(test, roles_bench_added(5, "Bo Example", "OWNER@example.COM"), EVTEST_OK);
+    CHECK_EQ_U64(test, roles_bench_caller(5, CALL_CALLER_PERSON).role, HOUSE_ROLE_OWNER);
+    CHECK_EQ_I64(test, roles_bench_email(5, "bo@example.com"), EVTEST_OK);
+    CHECK_EQ_U64(test, roles_bench_caller(5, CALL_CALLER_PERSON).role, HOUSE_ROLE_STAFF);
+    CHECK_EQ_I64(test, roles_bench_email(5, "owner@example.com"), EVTEST_OK);
+    CHECK_EQ_U64(test, roles_bench_caller(5, CALL_CALLER_PERSON).role, HOUSE_ROLE_OWNER);
+    CHECK_EQ_I64(test, roles_bench_removed(5), EVTEST_OK);
+    CHECK_EQ_U64(test, roles_bench_caller(5, CALL_CALLER_PERSON).role, HOUSE_ROLE_NONE);
+    CHECK(test, !roles_bench_caller(5, CALL_CALLER_PERSON).active);
+}
+
+static void t_an_unknown_or_out_of_range_person_has_no_role(ctest_t *test) {
+    CHECK(test, fresh());
+    CHECK_EQ_I64(test, roles_bench_added(128, "Last Example", "last@example.com"), EVTEST_OK);
+    CHECK_EQ_I64(test, roles_bench_added(129, "Past Example", "past@example.com"), EVTEST_OK);
+    CHECK_EQ_I64(test, roles_bench_added(0, "Zero Example", "zero@example.com"), EVTEST_OK);
+    CHECK_EQ_U64(test, roles_bench_caller(128, CALL_CALLER_PERSON).role, HOUSE_ROLE_STAFF);
+    CHECK_EQ_U64(test, roles_bench_caller(129, CALL_CALLER_PERSON).role, HOUSE_ROLE_NONE);
+    CHECK_EQ_U64(test, roles_bench_caller(0, CALL_CALLER_PERSON).role, HOUSE_ROLE_NONE);
+    CHECK_EQ_U64(test, roles_bench_caller(7, CALL_CALLER_PERSON).role, HOUSE_ROLE_NONE);
+    CHECK_EQ_U64(test, roles_bench_book()->unapplied, 2);
+}
+
+static void t_the_class_is_passed_on_for_the_access_decision(ctest_t *test) {
+    house_caller caller;
+    CHECK(test, fresh());
+    CHECK_EQ_I64(test, roles_bench_added(2, "Cy Example", "cy@example.com"), EVTEST_OK);
+    caller = roles_bench_caller(2, CALL_CALLER_READER);
+    CHECK_EQ_U64(test, caller.caller_class, CALL_CALLER_READER);
+    CHECK_EQ_U64(test, caller.role, HOUSE_ROLE_STAFF);
+    CHECK(test, !caller.door);
+    CHECK_EQ_U64(test, house_roles_caller(NULL, NULL).role, HOUSE_ROLE_NONE);
+}
+
+static void t_names_follow_added_and_named(ctest_t *test) {
+    core_str_t name;
+    CHECK(test, fresh());
+    CHECK_EQ_I64(test, roles_bench_added(4, "Di Example", "di@example.com"), EVTEST_OK);
+    CHECK_EQ_I64(test, roles_bench_named(4, "Di Other"), EVTEST_OK);
+    name = house_roles_name(roles_bench_book(), 4);
+    CHECK_EQ_U64(test, name.len, 8);
+    CHECK(test, memcmp(name.ptr, "Di Other", 8) == 0);
+    CHECK_EQ_U64(test, house_roles_name(roles_bench_book(), 9).len, 0);
+    CHECK_EQ_I64(test, roles_bench_named(9, "Nobody"), EVTEST_OK);
+    CHECK_EQ_U64(test, roles_bench_book()->unapplied, 1);
+}
+
+static void t_texts_longer_than_64_bytes_are_not_applied(ctest_t *test) {
+    char long_name[66];
+    memset(long_name, 'n', 65);
+    long_name[65] = 0;
+    CHECK(test, fresh());
+    CHECK_EQ_I64(test, roles_bench_added(1, long_name, "a@example.com"), EVTEST_OK);
+    CHECK_EQ_U64(test, roles_bench_caller(1, CALL_CALLER_PERSON).role, HOUSE_ROLE_NONE);
+    long_name[64] = 0;
+    CHECK_EQ_I64(test, roles_bench_added(1, long_name, "a@example.com"), EVTEST_OK);
+    CHECK_EQ_U64(test, roles_bench_caller(1, CALL_CALLER_PERSON).role, HOUSE_ROLE_STAFF);
+    CHECK_EQ_U64(test, house_roles_name(roles_bench_book(), 1).len, 64);
+}
+
+static void t_a_bad_owner_list_is_not_applied_and_a_new_one_replaces_the_old(ctest_t *test) {
+    static const char *const short_one[] = {"a@"};
+    CHECK(test, fresh());
+    CHECK_EQ_I64(test, roles_bench_added(6, "Ed Example", "boss@example.com"), EVTEST_OK);
+    CHECK_EQ_I64(test, roles_bench_owners(4, owner_emails), EVTEST_OK);
+    CHECK_EQ_U64(test, roles_bench_caller(6, CALL_CALLER_PERSON).role, HOUSE_ROLE_OWNER);
+    CHECK_EQ_I64(test, roles_bench_owners(1, short_one), EVTEST_OK);
+    CHECK_EQ_U64(test, roles_bench_book()->owner_count, 4);
+    CHECK_EQ_U64(test, roles_bench_book()->unapplied, 1);
+    CHECK_EQ_I64(test, roles_bench_owners(1, owner_emails), EVTEST_OK);
+    CHECK_EQ_U64(test, roles_bench_caller(6, CALL_CALLER_PERSON).role, HOUSE_ROLE_STAFF);
+    CHECK_EQ_I64(test, roles_bench_owners(0, owner_emails), EVTEST_OK);
+    CHECK_EQ_U64(test, roles_bench_book()->owner_count, 0);
+}
+
+CTEST_SUITE("house_roles", {"the_sizes_are_pinned", t_the_sizes_are_pinned},
+            {"an_added_person_is_staff_until_an_owner_email_matches", t_an_added_person_is_staff_until_an_owner_email_matches},
+            {"an_email_change_or_a_removal_drops_the_owner_role", t_an_email_change_or_a_removal_drops_the_owner_role},
+            {"an_unknown_or_out_of_range_person_has_no_role", t_an_unknown_or_out_of_range_person_has_no_role},
+            {"the_class_is_passed_on_for_the_access_decision", t_the_class_is_passed_on_for_the_access_decision},
+            {"names_follow_added_and_named", t_names_follow_added_and_named},
+            {"texts_longer_than_64_bytes_are_not_applied", t_texts_longer_than_64_bytes_are_not_applied},
+            {"a_bad_owner_list_is_not_applied_and_a_new_one_replaces_the_old",
+             t_a_bad_owner_list_is_not_applied_and_a_new_one_replaces_the_old})

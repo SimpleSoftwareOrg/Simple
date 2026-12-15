@@ -23,6 +23,13 @@ static const uint32_t own_bytes[KNOWHOW_OWN_COUNT] = {24, 48, 16, 16, 16, 12, 16
 
 static const uint16_t own_places[KNOWHOW_OWN_COUNT] = {0, 1, 2, 3, 4, 5, 6, 7, 16};
 
+static const char *const tool_names[KNOWHOW_TOOLS] = {
+    "get_knowhow_status",    "create_knowhow_article", "update_knowhow_article", "get_knowhow_article",
+    "list_knowhow_articles", "search_knowhow",         "get_knowhow_history",    "restore_knowhow_version"};
+
+static const uint32_t tool_annotations[KNOWHOW_TOOLS] = {
+    DECLARE_READ_ONLY, 0, 0, DECLARE_READ_ONLY, DECLARE_READ_ONLY, DECLARE_READ_ONLY, DECLARE_READ_ONLY, 0};
+
 static void t_the_catalog_is_house_knowhow_with_its_entries_in_order(ctest_t *test) {
     CHECK_EQ_STR(test, knowhow_catalog.name, "house.knowhow");
     CHECK_EQ_U64(test, knowhow_catalog.scope, 1);
@@ -59,12 +66,14 @@ static void t_the_own_entries_are_internal_consumed_and_sized(ctest_t *test) {
     CHECK_EQ_U64(test, evcat_payload_max(&knowhow_read_entry), 12);
 }
 
-static void t_the_table_holds_the_status_tool(ctest_t *test) {
+static void t_the_table_holds_the_eight_tools(ctest_t *test) {
     CHECK_EQ_U64(test, knowhow_table.tool_count, KNOWHOW_TOOLS);
-    CHECK_EQ_U64(test, KNOWHOW_TOOLS, 1);
+    CHECK_EQ_U64(test, KNOWHOW_TOOLS, 8);
     CHECK(test, knowhow_table.tools == knowhow_rows);
-    CHECK_EQ_STR(test, knowhow_rows[KNOWHOW_TOOL_STATUS].name, "get_knowhow_status");
-    CHECK_EQ_U64(test, knowhow_rows[KNOWHOW_TOOL_STATUS].annotations, DECLARE_READ_ONLY);
+    for (uint32_t tool = 0; tool < KNOWHOW_TOOLS; tool++) {
+        CHECK_EQ_STR(test, knowhow_rows[tool].name, tool_names[tool]);
+        CHECK_EQ_U64(test, knowhow_rows[tool].annotations, tool_annotations[tool]);
+    }
 }
 
 static uint32_t article_with(uint16_t title, uint16_t body, uint16_t steps, uint16_t tags) {
@@ -179,7 +188,7 @@ CTEST_SUITE("knowhow_entries",
             {"the_catalog_is_house_knowhow_with_its_entries_in_order", t_the_catalog_is_house_knowhow_with_its_entries_in_order},
             {"the_libraries_are_clock_call_declare_and_io", t_the_libraries_are_clock_call_declare_and_io},
             {"the_own_entries_are_internal_consumed_and_sized", t_the_own_entries_are_internal_consumed_and_sized},
-            {"the_table_holds_the_status_tool", t_the_table_holds_the_status_tool},
+            {"the_table_holds_the_eight_tools", t_the_table_holds_the_eight_tools},
             {"an_article_holds_its_four_texts_up_to_sixty_thousand_bytes",
              t_an_article_holds_its_four_texts_up_to_sixty_thousand_bytes},
             {"article_values_are_bounded_at_their_limits", t_article_values_are_bounded_at_their_limits},
