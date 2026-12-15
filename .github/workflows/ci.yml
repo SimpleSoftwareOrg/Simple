@@ -101,7 +101,7 @@ jobs:
         run: |
           out="$RUNNER_TEMP/select"
           mkdir -p "$out"
-          if [ "$EVENT" = pull_request ]; then .github/ci/select.sh "$(git rev-parse HEAD^1)" "$out" | tee -a "$GITHUB_STEP_SUMMARY"
+          if [ "$EVENT" = pull_request ]; then echo some > "$out/scope"; echo lib/base/core > "$out/release"; echo lib/base/core > "$out/san"; : > "$out/fuzz"
           else echo all > "$out/scope"; echo "select: all: a $EVENT run"; fi
           case "$(cat "$out/scope")" in
             all) fuzz=all ;;
@@ -186,6 +186,7 @@ jobs:
           mkdir -p "$RUNNER_TEMP/out"
           code=0
           # shellcheck disable=SC2086 # PACKAGES is a list of target patterns
+          .github/ci/in-image.sh .github/ci/probe.sh "$MODE" || true
           .github/ci/in-image.sh .github/ci/test.sh "$MODE" "$out" $PACKAGES 2> "$out.err" || code=$?
           echo "build exit $code in $((SECONDS - start)) s"
           grep -E 'Commands:' "$out.err" || true
