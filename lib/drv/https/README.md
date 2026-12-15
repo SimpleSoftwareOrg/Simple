@@ -98,8 +98,12 @@ with no secret and no form gives a sealed empty index, which finds nothing witho
 | capture rules not met | the same with `captured` 0 and the line `https: <host>: the capture rules were not met (<code>); nothing captured`; a body that is not one JSON object has every plain field absent |
 | a take refused (8 slots full) | `captured` 0 and the line `https: <host>: a captured value could not be kept (<code>); captured is 0` |
 | no capture rules, not `to_blob`, body up to 65,400 | `ANSWERED` with the body inline |
-| `to_blob`, or a body up to `answer_max` | `blobs_put` with the row's `stored_kind`, `IO_SOURCE_DRIVER` and the stream `go_seq` (the blob driver pushes `io.blob_stored` first), then `ANSWERED` with `in_blob` 1 and `blob_hash` |
+| `to_blob`, or a body up to `answer_max` | `blobs_put` with the row's `stored_kind`, `IO_SOURCE_DRIVER` and the stream `go_seq` (the blob driver pushes `io.blob_stored` first), then `ANSWERED` with `in_blob` 1 and `blob_hash`. With status 200 and a `settle` in the row, the blob holds what `settle` made of the body (below) |
 | a put refused | `NO_ROOM` with the status |
+
+`settle` (`https_kinds`, may be `NULL`) gets the body after the echo check and may change bytes in place and make the
+body shorter; a longer length is ignored. It exists so that an answer that says nothing new can be the blob that is
+already there. An inline body, a captured answer and every status other than 200 are never given to it.
 
 ## Kinds rows
 

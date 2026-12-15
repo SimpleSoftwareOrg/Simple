@@ -50,6 +50,11 @@ static void space_runs_low(uint32_t turn) {
 
 static void check_fails(void) { fx_config.check = failing_check; }
 static void binding_misfits(void) { fx_bindings[fx_config.binding_count++] = (root_binding){.kind = FX_SEND, .driver = ROOT_DRIVER_CONSOLE}; }
+static size_t settle_nothing(unsigned char *bytes, size_t len) {
+    (void)bytes;
+    return len;
+}
+static void settle_off_https(void) { fx_bindings[3].settle = settle_nothing; }
 static void data_refused(void) { fx_refused_place = ROOT_PLACE_DATA; }
 static void lock_busy(void) { fx_lock_busy = true; }
 static void blobs_refused(void) { fx_refused_place = ROOT_PLACE_BLOBS; }
@@ -72,6 +77,7 @@ static void low_space_then_signal(void) { fx_on_turn = space_runs_low; }
 static const exit_case CASES[] = {
     {"check", check_fails, ROOT_EXIT_FAILED, "demo: the tool table is invalid: stub"},
     {"misfit", binding_misfits, ROOT_EXIT_FAILED, "does not fit the application"},
+    {"settle", settle_off_https, ROOT_EXIT_FAILED, "does not fit the application"},
     {"data", data_refused, ROOT_EXIT_FAILED, "demo: cannot open the data directory: /srv/demo"},
     {"lock", lock_busy, ROOT_EXIT_FAILED, "demo: another server is already running on /srv/demo/events.raw.lock"},
     {"blobs", blobs_refused, ROOT_EXIT_FAILED, "demo: cannot open the blob directory: /srv/demo/blobs"},

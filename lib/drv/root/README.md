@@ -49,7 +49,7 @@ LOCK_NB)`; the root calls no `open` of its own.
 before any data directory, lock or file is touched. Then each row of `root_config.settings` (at most `ROOT_SETTINGS`
 6, `lib/drv/rootsetup/rootsetting.h`) runs its `make` on the loaded store without a state: `ROOT_SETTING_REFUSED`
 prints `<program>: the configuration value is invalid: <problem>` and exits 1, also before the open. 3. Wiring: each binding must fit its driver (a misfit is
-`the binding <system> <kind> does not fit the application`); the front system's `http.received`, `http.refused` and
+`the binding <system> <kind> does not fit the application`; `settle`, handed on to the HTTPS driver's row, fits no other driver); the front system's `http.received`, `http.refused` and
 `http.closed` inputs give the socket rows. The clock (slot 0, `lib/drv/clock`, the asked clock of P751) takes three
 kinds: a `clock.tick` input (by entry, not by size) is a clock row `{system, tick_kind}`, at most one per subsystem;
 a `clock.wake` outlet joins the row of its subsystem and is a loop binding to slot 0, at most one per subsystem;
