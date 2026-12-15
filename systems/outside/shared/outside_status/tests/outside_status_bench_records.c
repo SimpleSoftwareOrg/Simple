@@ -26,7 +26,7 @@ void outside_status_bench_start_sample(unsigned adapter, uint32_t call, outside_
 static void icash_end(const outside_status_bench_result *end, outside_status_bench_sample *sample) {
     icash_ended ended = {.call = end->call, .operation = end->operation, .note = end->note, .outcome = end->outcome,
                          .http_status = end->http_status};
-    icash_done done = {.answer = end->answer, .skipped = end->skipped, .status = end->status};
+    icash_done done = {.answer = end->answer, .skipped = end->skipped, .status = end->status, .flags = end->flags};
     memcpy(ended.done, &done, sizeof done);
     pack(sample, ICASH_ENDED, &ended, sizeof ended);
 }

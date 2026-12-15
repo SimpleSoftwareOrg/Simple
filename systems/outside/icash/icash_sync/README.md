@@ -59,7 +59,8 @@ hours apart (`ICASH_ABSENT_ANSWERS`, `ICASH_ABSENT_SPAN_S`; the table and its ro
 | `icash.ended` `RECEIPT`, an absent answer | the row of `arg.item_id` counts one more and its last time is the head time; the first time is set by the first answer and again by an answer whose time is before the last time |
 | `icash.ended` `RECEIPT`, done status `VOID` with skipped above 0 | the row is dropped and the receipt is marked `VOID` in the fetched ring (a confirmed void, below) |
 | `icash.ended` `RECEIPT`, any other success | the row is dropped (the receipt was read, or the parser could not keep it) |
-| `icash.ended` `RECEIPT`, any failure | the row's count and times are cleared |
+| `icash.ended` `RECEIPT`, done status `OPEN` with the no-such mark | the row is given up (below) and the receipt is kept as `VOID` in the fetched ring |
+| `icash.ended` `RECEIPT`, any failure | the row's count and times are cleared, its puts kept |
 | `icash.listed` (any listing, the backfill's included) | the rows of the listed ids are dropped (the receipt is back) |
 | `rt.started` | nothing: the table survives a restart |
 
@@ -73,6 +74,7 @@ over two hours (and whose time is not before the row's last time), by the receip
 | Money holds it | Handler |
 |---|---|
 | open | emits `money.sales_put_receipt` with status `VOID` (the fields of the deleted pass: receipt, night, register and kind of the receipt Money holds, no amounts) and ends the call unchanged, so the row keeps counting |
+| open, and the row has had `ICASH_ABSENT_PUTS` (5) due answers already | puts nothing and ends the call with `done.status` `OPEN`: the void is given up |
 | `VOID`, and the row had three answers before (a void was put) | ends the call with `done.status` `VOID` instead of 0: the void is confirmed |
 | anything else, or nothing | ends the call unchanged |
 
@@ -82,7 +84,9 @@ three answers that Money holds as `VOID`, and the next absent answer for one of 
 `icash.ended` drops the row and marks the receipt `VOID` in the fetched ring, so a later completed listing fetches it
 again; `outside.status` counts only these confirmed ends. If Money refused the void, it still holds the receipt open,
 the row still counts, and each later open pass fetches it again and puts the void again (`icash_sync_needs_fetch` for an
-open receipt with a counted row). A receipt read, confirmed void or skipped after three failed fetches is not fetched
+open receipt with a counted row), five puts in all. The next absent answer gives the receipt up: it is not fetched again
+by the open passes, and `outside.status` counts it once as "void refused". The row holds over a restart until iCash lists
+the receipt again, which drops it, so the rules start anew. A receipt read, confirmed void or skipped after three failed fetches is not fetched
 again, as before. After a void, the receipt comes back through the normal passes: the open listing puts it open again,
 the completed listing queues it.
 

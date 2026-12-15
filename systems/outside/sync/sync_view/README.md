@@ -9,7 +9,7 @@ text of the old `systems/club/root/synctool`.
 | module name | `sync.view`; descriptor `sync_view_module` (`src/sync_view_glue.c`) |
 | handles | `sync.answered` (`SYNC_ANSWERED`, with its tail: the argument error text) |
 | emits | `call.reply` (`SYNC_CALL_REPLY`), exactly one per answer, `conn` the answer's `call.ticket.conn` |
-| reads | `outside.status` (last success, last failure, outcome, open call, skipped, receipts voided as gone), `outside.venue` (waiting and failed reservation changes, through `outside_venue_counts`), `outside.money` (waiting and failed POS changes and category changes, through `outside_money_change_counts` and `outside_money_category_change_counts`, added saturating) |
+| reads | `outside.status` (last success, last failure, outcome, open call, skipped, receipts voided as gone, voids given up), `outside.venue` (waiting and failed reservation changes, through `outside_venue_counts`), `outside.money` (waiting and failed POS changes and category changes, through `outside_money_change_counts` and `outside_money_category_change_counts`, added saturating) |
 | state, selector, scratch | none; the module is pure |
 
 The tool is `call.ticket.tool`: 0 `get_sync_status`, 1 `sync_now` (`SYNC_TOOL_*`).
@@ -22,7 +22,7 @@ The tool is `call.ticket.tool`: 0 `get_sync_status`, 1 `sync_now` (`SYNC_TOOL_*`
 | anything else | `Failed: the sync status is not available.` | 1 |
 
 The status line is `<name>: last successful pull <time|never>; last failure <none|<time>: <words>|<words>>; waiting changes <w>;
-failed changes <f>[; skipped records <s>][; receipts voided as gone from iCash: <n>[ (last <time>)]]; <idle|a call is running
+failed changes <f>[; skipped records <s>][; receipts voided as gone from iCash: <n>[ (last <time>)]][; void refused: <n>]; <idle|a call is running
 now>.\n`, written as the old one was (the gone part is new: only `pos` has it, only when `n` is not 0, with the time of
 the last such void): time 0 is `never`, a
 failure with no time and an outcome other than `not configured` is `none`, times are local time `YYYY-MM-DD HH:MM` (base offset

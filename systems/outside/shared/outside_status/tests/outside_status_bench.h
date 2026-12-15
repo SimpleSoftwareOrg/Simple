@@ -16,6 +16,7 @@ typedef struct outside_status_bench_result {
     uint8_t outcome;
     uint8_t answer;
     uint8_t status;
+    uint8_t flags;
     uint16_t http_status;
     uint32_t skipped;
     int64_t time_us;

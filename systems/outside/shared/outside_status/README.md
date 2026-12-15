@@ -45,6 +45,10 @@ one to `gone.count` (saturating) and sets `gone.last_s` to its time (the head ti
 the call when unknown); it is then judged as any other `ended`, so its `skipped` is still counted. `gone` survives
 `rt.started`, unlike the adapters, so the count is that of the whole log.
 
+A receipt whose void Money refused every time is given up by `icash.sync`: its call ends `OK` with `done.status` `OPEN`,
+`done.skipped` above 0 and the flag `ICASH_DONE_NO_SUCH`, which no other answer has together. That adds one to
+`gone.refused` (saturating, kept over `rt.started`), shown as "void refused".
+
 ## What an `ended` is judged as
 
 Each judgement gives "success" (sets `last_ok_s`, adds the record's skipped count, saturating), "failure" (sets
@@ -89,7 +93,7 @@ Both take `const outside_status_status *` and treat NULL as unavailable.
 | Function | Old | Returns |
 |---|---|---|
 | `outside_status_adapter_of` | the `sync_slice` | the adapter at an index, NULL for an index past 3 |
-| `outside_status_line_of` | `status()` | `last_ok_utc`, `last_failure_utc`, `last_outcome`, `in_flight`, `skipped_records` (saturated to 16 bits) of an adapter, and for `ICASH` `gone_count` and `gone_last_utc` (0 for the others); false for NULL or an index past 3 |
+| `outside_status_line_of` | `status()` | `last_ok_utc`, `last_failure_utc`, `last_outcome`, `in_flight`, `skipped_records` (saturated to 16 bits) of an adapter, and for `ICASH` `gone_count`, `gone_last_utc` and `void_refused` (0 for the others); false for NULL or an index past 3 |
 
 ## Files
 
