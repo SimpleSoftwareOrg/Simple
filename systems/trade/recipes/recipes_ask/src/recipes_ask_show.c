@@ -92,13 +92,26 @@ void recipes_ask_size_text(rows *builder, const trade_drain_size *size) {
     rows_literal(builder, recipes_ask_unit_word(size->unit, size->size_milli));
 }
 
+static void put_article(rows *builder, const recipes_link *link) {
+    size_t bytes = 0;
+    while (bytes < sizeof link->code && link->code[bytes] != 0) bytes++;
+    rows_literal(builder, "supplier article ");
+    rows_text(builder, RECIPES_ASK_KEY_TEXT, (core_str_t){link->code, bytes});
+}
+
+void recipes_ask_stock_name(rows *builder, const recipes_book *book, uint32_t stock) {
+    const recipes_item *item = recipes_book_item(book, stock);
+    const recipes_link *link = item == NULL ? recipes_book_link(book, stock) : NULL;
+    if (link != NULL) put_article(builder, link);
+    else recipes_ask_name(builder, item == NULL ? "" : item->name);
+}
+
 void recipes_ask_part(rows *builder, const recipes_book *book, const trade_drain_part *part) {
-    const trade_drain_size *size = recipes_book_size(book, part->stock);
-    const recipes_item *item = recipes_book_item(book, part->stock);
+    trade_drain_size pack = recipes_book_pack(book, part->stock);
     recipes_ask_amount(builder, part->amount_milli);
-    rows_literal(builder, size == NULL ? " (no unit)" : recipes_ask_unit_word(size->unit, part->amount_milli));
+    rows_literal(builder, recipes_ask_unit_word(pack.unit, part->amount_milli));
     rows_literal(builder, " ");
-    recipes_ask_name(builder, item == NULL ? "" : item->name);
+    recipes_ask_stock_name(builder, book, part->stock);
     rows_literal(builder, " (");
     rows_unsigned(builder, RECIPES_ASK_KEY_NUMBER, part->stock);
     rows_literal(builder, ")");

@@ -71,12 +71,11 @@ static void put_whole(rows *builder, const trade_drain_line *line) {
 }
 
 static void fill_line(rows *builder, const recipes_book *book, const trade_drain_line *line) {
-    const recipes_item *item = recipes_book_item(book, line->stock);
     rows_begin(builder, RECIPES_ASK_SHAPE_LINE);
     rows_literal(builder, "- ");
     rows_unsigned(builder, RECIPES_ASK_KEY_NUMBER, line->stock);
     rows_literal(builder, " | ");
-    recipes_ask_name(builder, item == NULL ? "" : item->name);
+    recipes_ask_stock_name(builder, book, line->stock);
     rows_literal(builder, ": ");
     recipes_ask_amount(builder, line->amount_milli);
     if (!line->sized) {

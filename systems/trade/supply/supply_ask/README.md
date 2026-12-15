@@ -9,7 +9,7 @@ Changes need a signed-in person; a refusal emits only the reply.
 | `list_suppliers` | none | the reply: EIK, name, article count |
 | `set_supplier` | `eik` (9 or 13 digits), `name` (1 to 48 bytes) | `supply.supplier_set`; a fifth supplier is refused |
 | `list_articles` | `supplier`, `offset` | the reply: code, name, pack, stock item, latest price; cut near 24,576 bytes with the next offset |
-| `set_article` | `supplier`, `code` (1 to 24 bytes), `name`, `unit` (ml or piece), `pack` (above 0, at most 100,000, three decimals), `stock` (a POS id, optional) | `supply.article_set`; a 513th article is refused |
+| `set_article` | `supplier`, `code` (1 to 24 bytes), `name`, `unit` (ml or piece), `pack` (above 0, at most 100,000, three decimals), `stock` (a POS id, or an id of its own from 1,000,000,000 for what the POS does not have; optional) | `supply.article_set`; a 513th article is refused |
 | `submit_prices` | `supplier`, `effective` (YYYY-MM-DD, 2000 to 2099), `rows` (1 to 64 of `code`, `net_price` EUR with two decimals up to 1,000,000, `vat_percent` 0 to 100 with one decimal) | `supply.prices_set` with the rows whose code is an article; the others are named in the reply; none known is refused |
 | `get_prices` | `supplier`, `code` or `offset` | the reply: one article's kept prices, or each priced article's latest |
 

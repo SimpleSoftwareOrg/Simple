@@ -23,7 +23,7 @@ enum {
     RECIPES_DRAINED_BIND_ARTICLE = 1
 };
 
-enum { RECIPES_CHANGED_PRODUCT = 1, RECIPES_CHANGED_STOCK = 2 };
+enum { RECIPES_CHANGED_PRODUCT = 1, RECIPES_CHANGED_STOCK = 2, RECIPES_CHANGED_ARTICLE = 3 };
 
 typedef struct recipes_drained_night {
     int32_t night;

@@ -208,6 +208,21 @@ static void t_a_new_article_resends_the_nights_that_sold_its_product(ctest_t *te
     CHECK(test, head.count == 1 && first.stock == DRAINED_BENCH_BEER && first.amount_milli == 30000);
 }
 
+static void t_an_article_resends_the_nights_whose_recipes_use_it(ctest_t *test) {
+    recipes_night_drained head;
+    recipes_drained_stock first;
+    beer_night();
+    drained_bench_recipe(DRAINED_BENCH_BEER, DRAINED_BENCH_WINE, 90000);
+    const drained_bench_run *got = drained_bench_tick(NOW);
+    CHECK(test, drained_bench_night(got, 0, &head, &first));
+    CHECK(test, first.stock == DRAINED_BENCH_WINE && first.unit == 0);
+    drained_bench_article(DRAINED_BENCH_WINE, 750000, NOW + 100);
+    got = drained_bench_tick(NOW + 160);
+    CHECK(test, drained_bench_night(got, 0, &head, &first));
+    CHECK(test, first.stock == DRAINED_BENCH_WINE && first.unit == RECIPES_UNIT_ML);
+    CHECK_EQ_I64(test, first.amount_milli, 2700000);
+}
+
 CTEST_SUITE("recipes_drained", {"the_module_is_pinned", t_the_module_is_pinned},
             {"a_sold_night_is_sent_with_its_stock_gross_and_entries", t_a_sold_night_is_sent_with_its_stock_gross_and_entries},
             {"a_sent_night_is_not_sent_again_unchanged", t_a_sent_night_is_not_sent_again_unchanged},
@@ -221,4 +236,5 @@ CTEST_SUITE("recipes_drained", {"the_module_is_pinned", t_the_module_is_pinned},
             {"older_and_malformed_sales_are_not_taken", t_older_and_malformed_sales_are_not_taken},
             {"a_product_its_own_article_restocks_drains_one_piece_a_sale", t_a_product_its_own_article_restocks_drains_one_piece_a_sale},
             {"a_recipe_wins_over_the_products_own_article", t_a_recipe_wins_over_the_products_own_article},
-            {"a_new_article_resends_the_nights_that_sold_its_product", t_a_new_article_resends_the_nights_that_sold_its_product})
+            {"a_new_article_resends_the_nights_that_sold_its_product", t_a_new_article_resends_the_nights_that_sold_its_product},
+            {"an_article_resends_the_nights_whose_recipes_use_it", t_an_article_resends_the_nights_whose_recipes_use_it})

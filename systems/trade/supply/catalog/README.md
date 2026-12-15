@@ -20,7 +20,8 @@ Text fields are zero-padded bytes, not zero-terminated when full. An EIK is 9 or
 96 bytes (`supply_article_set`): `eik` char[13] (the supplier), `code` char[24] (the supplier's article code, as on its invoices
 and price lists), `name` char[48], `unit` u8 1 ml or 2 piece, `reserved` u8[2] zero, `pack_milli` i32 1..100,000,000 (what one
 pack holds in that unit, times 1,000: a 0.7 l bottle is 700,000; a crate of 24 is 24,000), `stock` u32 (the POS id of the stock
-item it restocks, 0 for none; a product sold as it is bought, such as a bottle of beer, may be named itself).
+item it restocks, 0 for none; a product sold as it is bought, such as a bottle of beer, may be named itself; an id of
+1,000,000,000 or more is an item of its own, which the POS does not have, for recipes to name: see `recipes.keep`).
 
 ## `supply.prices_set`
 

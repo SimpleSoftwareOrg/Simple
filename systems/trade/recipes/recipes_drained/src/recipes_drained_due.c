@@ -55,8 +55,8 @@ void recipes_drained_keys_build(const recipes_drained_book *book, const recipes_
     for (uint32_t index = 0; index < RECIPES_DRAINED_CHANGES; index++) {
         const recipes_drained_change *change = &book->changes[index];
         if (change->gen == 0 || change->gen <= book->settled_gen) continue;
-        if (change->what == RECIPES_CHANGED_PRODUCT) add_key(keys, change->key, change->gen);
-        else if (recipes != NULL) add_users(keys, recipes, change);
+        if (change->what != RECIPES_CHANGED_STOCK) add_key(keys, change->key, change->gen);
+        if (change->what != RECIPES_CHANGED_PRODUCT && recipes != NULL) add_users(keys, recipes, change);
     }
 }
 

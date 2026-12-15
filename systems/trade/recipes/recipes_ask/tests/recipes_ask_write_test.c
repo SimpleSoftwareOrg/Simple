@@ -94,6 +94,23 @@ static void t_the_component_list_is_checked(ctest_t *test) {
                                  "components[0].stock must be a POS product id such as 201\n"));
 }
 
+static void t_a_component_may_be_a_supplier_article(ctest_t *test) {
+    bool is_error = true;
+    CHECK(test, bench_reset());
+    bench_article(102, 24000);
+    bench_article(1000000001, 750000);
+    CHECK(test, bench_menu());
+    CHECK(test, bench_ask(RECIPES_TOOL_SET, "{\"product\":101,\"components\":[{\"stock\":1000000001,\"amount\":90,\"unit\":\"ml\"},"
+                                            "{\"stock\":102,\"amount\":0.4,\"unit\":\"piece\"}]}") == EVTEST_OK);
+    CHECK_EQ_U64(test, bench_outputs(), 2);
+    CHECK(test, strstr(bench_reply(&is_error), "\n- 90 ml supplier article W-75 (1000000001), bottle 750 ml\n- 0.4 pieces ") != NULL);
+    CHECK(test, strstr(bench_reply(&is_error), " (102), pack 24 pieces\n") != NULL);
+    CHECK(test, bench_refused_is(RECIPES_TOOL_SET, "{\"product\":101,\"components\":[{\"stock\":1000000001,\"amount\":1,\"unit\":\"piece\"}]}",
+                                 "components[0].unit: product 1000000001 is measured in ml\n"));
+    CHECK(test, bench_refused_is(RECIPES_TOOL_SET, "{\"product\":101,\"components\":[{\"stock\":1000000002,\"amount\":1}]}",
+                                 "components[0].stock: no supplier article restocks 1000000002; add one with set_article first\n"));
+}
+
 static void t_each_component_must_be_a_sized_stock_item_once(ctest_t *test) {
     CHECK(test, bench_reset());
     bench_item(450, BENCH_GROUP_MIXERS, "Mint");
@@ -220,6 +237,7 @@ CTEST_SUITE("recipes_ask_write",
             {"amounts_are_checked_at_their_limits", t_amounts_are_checked_at_their_limits},
             {"amounts_out_of_range_are_refused", t_amounts_out_of_range_are_refused},
             {"the_component_list_is_checked", t_the_component_list_is_checked},
+            {"a_component_may_be_a_supplier_article", t_a_component_may_be_a_supplier_article},
             {"each_component_must_be_a_sized_stock_item_once", t_each_component_must_be_a_sized_stock_item_once},
             {"the_product_must_be_on_the_menu", t_the_product_must_be_on_the_menu},
             {"a_full_book_takes_no_new_recipe_but_replaces_one", t_a_full_book_takes_no_new_recipe_but_replaces_one},

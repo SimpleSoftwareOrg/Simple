@@ -29,7 +29,8 @@ products changed, and the night is sent again whatever it sold. A tick sends at 
 wakes the clock again for the rest; when the last affected night is sent, `settled_gen` moves to `gen`, so older changes
 are not looked at again. A step that is refused retries after 60 s.
 
-An article in pieces that names a product (F526) counts as a change of that product, so the nights that sold it are sent again with
+An article linked by `recipes.keep` (F526) counts as a change of the product it names and of every recipe that uses it, so the
+nights that sold them are sent again with
 the product draining itself (`recipes.keep`). An article moved away from a product sends nothing: the nights keep the
 product's line until they are sent again, and the reports show it as not costed, because they price by the articles of today.
 

@@ -24,10 +24,11 @@ static void fill_parts(rows *builder, const recipes_ask_shown *shown) {
     uint32_t count = recipe->count < RECIPES_PARTS_MAX ? recipe->count : RECIPES_PARTS_MAX;
     if (count == 0u) recipes_ask_line(builder, "Uses no stock.\n");
     for (uint32_t index = 0; index < count; index++) {
+        trade_drain_size pack = recipes_book_pack(shown->book, recipe->parts[index].stock);
         recipes_ask_line(builder, "- ");
         recipes_ask_part(builder, shown->book, &recipe->parts[index]);
         rows_literal(builder, ", ");
-        recipes_ask_size_text(builder, recipes_book_size(shown->book, recipe->parts[index].stock));
+        recipes_ask_size_text(builder, pack.size_milli > 0 ? &pack : NULL);
         rows_literal(builder, "\n");
     }
 }

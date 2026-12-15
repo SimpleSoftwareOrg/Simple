@@ -17,7 +17,8 @@ enum {
     RECIPES_KEEP_GROUPS = 4,
     RECIPES_KEEP_NAME_BYTES = 56,
     RECIPES_KEEP_LINKS = 512,
-    RECIPES_KEEP_BIND_ARTICLE = 0
+    RECIPES_KEEP_BIND_ARTICLE = 0,
+    RECIPES_KEEP_OWN_STOCK_MIN = 1000000000
 };
 
 static const uint32_t RECIPES_KEEP_NONE = UINT32_MAX;
@@ -41,7 +42,8 @@ typedef struct recipes_link {
     int32_t pack_milli;
     char eik[SUPPLY_EIK_BYTES];
     char code[SUPPLY_CODE_BYTES];
-    uint8_t reserved[3];
+    uint8_t unit;
+    uint8_t reserved[2];
 } recipes_link;
 
 typedef struct recipes_book {
@@ -93,6 +95,8 @@ const recipes_category *recipes_book_category(const recipes_book *book, uint32_t
 bool recipes_book_is_stock(const recipes_book *book, const recipes_item *item);
 uint32_t recipes_book_users(const recipes_book *book, uint32_t stock);
 const recipes_link *recipes_book_link(const recipes_book *book, uint32_t product);
+bool recipes_keep_links(const supply_article_set *event);
+trade_drain_size recipes_book_pack(const recipes_book *book, uint32_t stock);
 trade_drain_input recipes_book_tables(const recipes_book *book, const trade_drain_sold *sold, uint32_t sold_count, recipes_tables *tables);
 
 #endif
