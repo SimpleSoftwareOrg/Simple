@@ -24,7 +24,7 @@ catalog outside 4 outside.sync 9
 catalog outside 15 outside.foreign 75
 system 4 front
 catalog front 0 rt 2
-catalog front 1 front.mcp 50
+catalog front 1 front.mcp 51
 catalog front 2 front.notify 8
 catalog front 15 front.foreign 4
 system 5 trade

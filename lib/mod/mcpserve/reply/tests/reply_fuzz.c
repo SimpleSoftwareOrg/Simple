@@ -186,6 +186,7 @@ static void check_reply_outputs(uint64_t conn) {
         require(strncmp(answer, "HTTP/1.1 500 ", 13) == 0);
     }
     require(reply_bench_count(BENCH_SEND) <= REPLY_PARTS_MAX);
+    require(reply_bench_count(BENCH_MENDED) <= sent);
 }
 
 static void deliver_tick(uint32_t missed) {

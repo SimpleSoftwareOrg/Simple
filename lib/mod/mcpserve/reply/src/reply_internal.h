@@ -2,6 +2,7 @@
 #define LIB_MOD_MCPSERVE_REPLY_SRC_REPLY_INTERNAL_H
 
 #include <stdbool.h>
+#include <stddef.h>
 #include <stdint.h>
 
 #include "lib/base/core/arena.h"
@@ -60,6 +61,9 @@ bool reply_call_due(const reply_call *call, const clock_tick *tick);
 bool reply_call_parts(const reply_call *call, reply_stored *stored);
 bool reply_headers_damaged(uint8_t headers, uint32_t version_bytes, uint32_t method_bytes, uint32_t name_bytes);
 mcp_in_t reply_request_of(uint8_t headers, const reply_stored *stored);
+
+uint32_t reply_mend(char *text, size_t bytes);
+bool reply_note_mended(const reply_work *work, const mcpserve_pending *pending, uint32_t replaced);
 
 bool reply_answer_call(reply_work *work, const reply_call *call, const reply_verdict *verdict);
 

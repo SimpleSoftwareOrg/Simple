@@ -50,6 +50,16 @@ static const ev_field mcpserve_answer_kept_fields[] = {
     {.name = "hash", .scalar = EV_U8, .offset = offsetof(mcpserve_answer_kept, hash), .count = MCPSERVE_KEPT_HASH_BYTES},
 };
 
+static const ev_field mcpserve_answer_mended_fields[] = {
+    {.name = "conn", .scalar = EV_U64, .offset = offsetof(mcpserve_answer_mended, conn), .count = 1},
+    {.name = "replaced", .scalar = EV_U32, .offset = offsetof(mcpserve_answer_mended, replaced), .count = 1,
+     .bounded = true, .low = 1, .high = MCPSERVE_MENDED_MAX},
+    {.name = "family", .scalar = EV_U16, .offset = offsetof(mcpserve_answer_mended, family), .count = 1,
+     .bounded = true, .low = 0, .high = MCPSERVE_FAMILY_MAX},
+    {.name = "action", .scalar = EV_U16, .offset = offsetof(mcpserve_answer_mended, action), .count = 1,
+     .bounded = true, .low = 0, .high = MCPSERVE_ACTION_MAX},
+};
+
 const ev_entry mcpserve_pending_entry = {
     .name = "mcpserve.pending", .border = EV_EXTERNAL, .use = EV_CONSUMED, .fixed_bytes = sizeof(mcpserve_pending),
     .fields = mcpserve_pending_fields, .field_count = sizeof mcpserve_pending_fields / sizeof mcpserve_pending_fields[0],
@@ -64,8 +74,13 @@ const ev_entry mcpserve_answer_kept_entry = {
     .fields = mcpserve_answer_kept_fields,
     .field_count = sizeof mcpserve_answer_kept_fields / sizeof mcpserve_answer_kept_fields[0]};
 
+const ev_entry mcpserve_answer_mended_entry = {
+    .name = "mcpserve.answer_mended", .border = EV_EXTERNAL, .use = EV_RECORDED_ONLY,
+    .fixed_bytes = sizeof(mcpserve_answer_mended), .fields = mcpserve_answer_mended_fields,
+    .field_count = sizeof mcpserve_answer_mended_fields / sizeof mcpserve_answer_mended_fields[0]};
+
 static const ev_entry *const mcpserve_entries[] = {&mcpserve_pending_entry, &mcpserve_resumed_entry,
-                                                   &mcpserve_answer_kept_entry};
+                                                   &mcpserve_answer_kept_entry, &mcpserve_answer_mended_entry};
 
 const ev_catalog mcpserve_library = {
     .name = "mcpserve",
