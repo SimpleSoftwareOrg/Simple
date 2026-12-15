@@ -20,14 +20,14 @@ static void t_no_answer_or_a_failed_step_is_try_again(ctest_t *test) {
 }
 
 static void t_at_most_two_events_wait_in_the_house(ctest_t *test) {
-    porter_client *clients[MSERVE_CONNECTIONS];
+    porter_client *clients[MSERVE_PERSON_CONNECTIONS];
     CHECK(test, porter_start());
-    for (uint32_t index = 0; index < MSERVE_CONNECTIONS; index++) clients[index] = porter_get("/media/1", NULL);
+    for (uint32_t index = 0; index < MSERVE_PERSON_CONNECTIONS; index++) clients[index] = porter_get("/media/1", NULL);
     porter_turn();
     porter_turn();
     CHECK_EQ_U64(test, porter_queued(), MSERVE_INBOX);
     CHECK(test, porter_settle(8));
-    for (uint32_t index = 0; index < MSERVE_CONNECTIONS; index++) {
+    for (uint32_t index = 0; index < MSERVE_PERSON_CONNECTIONS; index++) {
         CHECK(test, porter_holds(clients[index], PORTER_PHOTO, 0, PORTER_PHOTO_BYTES));
     }
 }
@@ -120,6 +120,28 @@ static void t_a_program_that_was_away_costs_no_client_its_time(ctest_t *test) {
     CHECK(test, silent->closed);
 }
 
+static void t_one_person_leaves_a_connection_for_the_others(ctest_t *test) {
+    porter_client *slow[MSERVE_PERSON_CONNECTIONS];
+    porter_client *more;
+    porter_client *later;
+    CHECK(test, porter_start());
+    for (uint32_t index = 0; index < MSERVE_PERSON_CONNECTIONS; index++) {
+        slow[index] = porter_get("/media/2", NULL);
+        slow[index]->window = 100;
+    }
+    CHECK(test, porter_settle(4));
+    more = porter_get("/media/1", NULL);
+    CHECK(test, porter_settle(2));
+    CHECK_EQ_U64(test, porter_status(more), MEDIA_STATUS_TRY_AGAIN);
+    CHECK(test, !slow[0]->closed);
+    slow[0]->gone = true;
+    porter_wait(MSERVE_DRAIN_MS);
+    CHECK(test, porter_settle(2));
+    later = porter_get("/media/1", NULL);
+    CHECK(test, porter_settle(4));
+    CHECK_EQ_U64(test, porter_status(later), MEDIA_STATUS_OK);
+}
+
 static void t_an_unknown_clock_is_try_again(ctest_t *test) {
     porter_client *client;
     CHECK(test, porter_start());
@@ -153,5 +175,6 @@ CTEST_SUITE("mserve_limits",
             {"slow_and_silent_clients_are_let_go", t_slow_and_silent_clients_are_let_go},
             {"the_wait_of_the_loop_ends_silent_clients", t_the_wait_of_the_loop_ends_silent_clients},
             {"a_program_that_was_away_costs_no_client_its_time", t_a_program_that_was_away_costs_no_client_its_time},
+            {"one_person_leaves_a_connection_for_the_others", t_one_person_leaves_a_connection_for_the_others},
             {"an_unknown_clock_is_try_again", t_an_unknown_clock_is_try_again},
             {"a_wrong_configuration_is_refused", t_a_wrong_configuration_is_refused})

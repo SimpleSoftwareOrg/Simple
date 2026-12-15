@@ -13,7 +13,7 @@ bool mbook_email_set(mbook_email *email, core_str_t text) {
     return true;
 }
 
-static bool same_email(const mbook_email *left, const mbook_email *right) {
+bool mbook_email_same(const mbook_email *left, const mbook_email *right) {
     return left->len == right->len && memcmp(left->text, right->text, left->len) == 0;
 }
 
@@ -55,7 +55,7 @@ uint32_t mbook_permit_find(const mbook_permits *permits, const mbook_file *file,
     for (uint32_t index = 0; index < MBOOK_PERMITS; index++) {
         const mbook_permit *permit = &permits->rows[index];
         if (permit->phase != MBOOK_OPEN || permit->serve.media != file->media || permit->serve.store != file->store) continue;
-        if (same_email(&permit->email, file->email) && !over(permit, now_ms)) return index;
+        if (mbook_email_same(&permit->email, file->email) && !over(permit, now_ms)) return index;
     }
     return MBOOK_NONE;
 }

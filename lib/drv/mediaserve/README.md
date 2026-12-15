@@ -63,6 +63,7 @@ nothing is removed, and uploads cannot be switched on.
 | What | Limit | Then |
 |---|---|---|
 | Connections | 4, one request each | the next waits in the listener's queue |
+| Connections of one person | 3 | 503 with `Retry-After: 2` |
 | Events waiting in the host's inbox | 2, `upload.sent` first | the others wait in the handler |
 | A question without an answer, or in a step that was refused | 10 s, or at once | 503 with `Retry-After: 2` |
 | Permits and questions under way | 32 | 503 |

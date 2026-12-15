@@ -11,6 +11,7 @@
 uint64_t mserve_now(const mserve *driver);
 uint64_t mserve_later(uint64_t moment, uint64_t span);
 uint32_t mserve_find(const mserve *driver, uint64_t conn);
+bool mserve_crowded(const mserve *driver, uint32_t index);
 void mserve_accept(mserve *driver);
 void mserve_close(mserve *driver, uint32_t index);
 void mserve_restart(mserve *driver, uint64_t starts);
