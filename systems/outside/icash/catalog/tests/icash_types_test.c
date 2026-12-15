@@ -57,6 +57,8 @@ static void t_operation_numbers_are_the_old_ones(ctest_t *test) {
     CHECK_EQ_U64(test, ICASH_OP_GROUPS, 8);
     CHECK_EQ_U64(test, ICASH_OP_GROUP_ADD, 9);
     CHECK_EQ_U64(test, ICASH_OP_GROUP_UPDATE, 10);
+    CHECK_EQ_U64(test, ICASH_OP_BACKFILL, 11);
+    CHECK_EQ_U64(test, ICASH_OP_LINES, 12);
 }
 
 static void t_notes_and_answers_are_the_old_ones(ctest_t *test) {

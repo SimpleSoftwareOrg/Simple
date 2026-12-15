@@ -33,6 +33,7 @@ c_library(
     name = "table",
     srcs = ["front_table.c"],
     headers = [
+        "front_actions_backfill.h",
         "front_actions_house.h",
         "front_actions_stock.h",
         "front_actions_supply.h",

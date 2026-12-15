@@ -22,7 +22,7 @@ static void t_another_adapter_an_unknown_op_and_no_time_are_refused(ctest_t *tes
     CHECK(test, refused_go(&outgoing));
     outgoing.service = 2;
     CHECK(test, refused_go(&outgoing));
-    CHECK(test, refused(11, &arg));
+    CHECK(test, refused(13, &arg));
     CHECK(test, refused(UINT16_MAX, &arg));
     arg.now_utc = 0;
     CHECK(test, refused(ICASH_OP_ITEMS, &arg));
@@ -48,7 +48,7 @@ static void t_a_refused_go_without_a_session_asks_for_no_login(ctest_t *test) {
     arg = icash_request_bench_arg();
     arg.reserved[0] = 1;
     CHECK(test, refused_alone(ICASH_OP_GROUPS, &arg, ICASH_REQUEST_SERVICE));
-    CHECK(test, refused_alone(11, &arg, ICASH_REQUEST_SERVICE));
+    CHECK(test, refused_alone(13, &arg, ICASH_REQUEST_SERVICE));
 }
 
 static void t_a_set_reserved_byte_of_the_argument_is_refused(ctest_t *test) {
@@ -104,6 +104,19 @@ static void t_a_date_outside_the_calendar_is_refused(ctest_t *test) {
     CHECK(test, !refused(ICASH_OP_DELETED, &arg));
 }
 
+static void t_a_backfill_without_a_window_is_refused(ctest_t *test) {
+    icash_arg arg = icash_request_bench_arg();
+    CHECK(test, icash_request_bench_open());
+    CHECK(test, refused(ICASH_OP_BACKFILL, &arg));
+    arg.from_utc = BENCH_NOW;
+    arg.mark_utc = BENCH_NOW - 1;
+    CHECK(test, refused(ICASH_OP_BACKFILL, &arg));
+    arg.mark_utc = ICASH_REQUEST_UTC_MAX;
+    CHECK(test, refused(ICASH_OP_BACKFILL, &arg));
+    arg.mark_utc = BENCH_NOW;
+    CHECK(test, !refused(ICASH_OP_BACKFILL, &arg));
+}
+
 static void t_a_refusal_sends_nothing_and_answers_once(ctest_t *test) {
     icash_arg arg = fx_push_arg(1, 1, 0);
     ev_head head;
@@ -125,4 +138,5 @@ CTEST_SUITE("icash_request_refuse",
              t_a_push_without_a_catalog_or_a_waiting_change_is_refused},
             {"a_stale_rev_or_the_wrong_kind_is_refused", t_a_stale_rev_or_the_wrong_kind_is_refused},
             {"a_date_outside_the_calendar_is_refused", t_a_date_outside_the_calendar_is_refused},
+            {"a_backfill_without_a_window_is_refused", t_a_backfill_without_a_window_is_refused},
             {"a_refusal_sends_nothing_and_answers_once", t_a_refusal_sends_nothing_and_answers_once})

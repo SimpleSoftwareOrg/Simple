@@ -30,14 +30,14 @@ static bool model_started(uint32_t length) {
     icash_started started;
     if (length != sizeof started) return false;
     memcpy(&started, buffer, sizeof started);
-    return started.operation >= 1 && started.operation <= 10 && started.reserved == 0;
+    return started.operation >= 1 && started.operation <= 12 && started.reserved == 0;
 }
 
 static bool model_ended(uint32_t length) {
     icash_ended ended;
     if (length != sizeof ended) return false;
     memcpy(&ended, buffer, sizeof ended);
-    return ended.operation >= 1 && ended.operation <= 10 && ended.note <= 3 && ended.outcome <= 10 && ended.http_status <= 599 &&
+    return ended.operation >= 1 && ended.operation <= 12 && ended.note <= 3 && ended.outcome <= 10 && ended.http_status <= 599 &&
            ended.retry_after_s <= 3600;
 }
 
@@ -45,7 +45,7 @@ static bool model_parse_next(uint32_t length) {
     icash_parse_next next;
     if (length != sizeof next) return false;
     memcpy(&next, buffer, sizeof next);
-    return next.operation >= 1 && next.operation <= 10 && next.phase <= 7 && next.reserved == 0 && next.offset <= 1048576 &&
+    return next.operation >= 1 && next.operation <= 12 && next.phase <= 7 && next.reserved == 0 && next.offset <= 1048576 &&
            next.rows <= 1048576;
 }
 
@@ -53,7 +53,7 @@ static bool model_pull_again(uint32_t length) {
     icash_pull_again again;
     if (length != sizeof again) return false;
     memcpy(&again, buffer, sizeof again);
-    return again.operation >= 1 && again.operation <= 10 && zeroes(again.reserved, sizeof again.reserved);
+    return again.operation >= 1 && again.operation <= 12 && zeroes(again.reserved, sizeof again.reserved);
 }
 
 static bool model_unsure(uint32_t length) {
@@ -67,7 +67,7 @@ static bool model_listed(uint32_t length) {
     icash_listed listed;
     if (length != sizeof listed) return false;
     memcpy(&listed, buffer, sizeof listed);
-    return listed.listing >= 1 && listed.listing <= 2 && listed.count <= 16 && listed.flags <= 3 && listed.reserved == 0;
+    return listed.listing >= 1 && listed.listing <= 3 && listed.count <= 16 && listed.flags <= 3 && listed.reserved == 0;
 }
 
 static bool model_queued(uint32_t length) {

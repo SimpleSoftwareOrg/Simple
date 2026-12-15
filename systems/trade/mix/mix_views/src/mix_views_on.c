@@ -47,7 +47,7 @@ static void fail(const call_request *call, core_str_t text, ev_out *out) {
 static bool asked_here(const call_request *call, const ev_view *view) {
     uint32_t tail_bytes = 0;
     (void)ev_view_tail(view, &tail_bytes);
-    if (call->ticket.tool < MIX_TOOL_RECEIPTS || call->ticket.tool >= MIX_TOOL_COUNT) return false;
+    if (call->ticket.tool < MIX_TOOL_RECEIPTS || call->ticket.tool > MIX_TOOL_HOURS) return false;
     if (call->ticket.reserved != 0u || tail_bytes != call->args_bytes || tail_bytes > CALL_ARGS_MAX) return false;
     return call->ticket.caller >= CALL_CALLER_PERSON && call->ticket.caller <= CALL_CALLER_LOGGED;
 }

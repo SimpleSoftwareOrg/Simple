@@ -7,7 +7,8 @@
 #include "systems/front/system/front_table.h"
 #include "systems/front/system/tests/golden_rows.h"
 
-enum { TRADE_FAMILY_INDEX = 15, TRADE_ACTION_INDEX = 99, TRADE_ACTIONS = 5, TRADE_BIND_INDEX = 4, TRADE_SERVE_INSTANCE = 1 };
+enum { TRADE_FAMILY_INDEX = 15, TRADE_ACTION_INDEX = 99, TRADE_ACTIONS = 5, BACKFILL_ACTION_INDEX = 120, BACKFILL_ACTION_ROWS = 1,
+       TRADE_BIND_INDEX = 4, TRADE_SERVE_INSTANCE = 1 };
 
 static void t_the_sales_family_row_is_pinned(ctest_t *test) {
     const declare_family *family = &front_table.families[TRADE_FAMILY_INDEX];
@@ -36,7 +37,7 @@ static uint32_t sales_action_count(void) {
 
 static void t_the_sales_action_rows_are_pinned(ctest_t *test) {
     CHECK_EQ_U64(test, TRADE_ACTION_INDEX, FRONT_LEGACY_ACTIONS);
-    CHECK_EQ_U64(test, sales_action_count(), TRADE_ACTIONS);
+    CHECK_EQ_U64(test, sales_action_count(), TRADE_ACTIONS + BACKFILL_ACTION_ROWS);
     for (uint32_t index = 0; index < TRADE_ACTIONS; index++) {
         const declare_action *action = &front_table.actions[TRADE_ACTION_INDEX + index];
         CHECK_EQ_STR(test, action->family, sales_actions[index].family);
@@ -44,6 +45,16 @@ static void t_the_sales_action_rows_are_pinned(ctest_t *test) {
         CHECK_EQ_STR(test, action->summary, sales_actions[index].summary);
         CHECK_EQ_STR(test, action->tool, sales_actions[index].tool);
     }
+}
+
+static void t_the_backfill_action_is_the_last_row(ctest_t *test) {
+    const declare_action *action = &front_table.actions[BACKFILL_ACTION_INDEX];
+    CHECK_EQ_U64(test, FRONT_ACTIONS, BACKFILL_ACTION_INDEX + BACKFILL_ACTION_ROWS);
+    CHECK_EQ_STR(test, front_table.actions[BACKFILL_ACTION_INDEX - 1u].family, "supply");
+    CHECK_EQ_STR(test, action->family, "sales");
+    CHECK_EQ_STR(test, action->name, "backfill");
+    CHECK_EQ_STR(test, action->summary, "Read past nights' receipt lines again from the point of sale.");
+    CHECK_EQ_STR(test, action->tool, "backfill_sales_lines");
 }
 
 static void t_the_trade_serve_bind_is_slot_5_to_call_request_5(ctest_t *test) {
@@ -56,5 +67,6 @@ static void t_the_trade_serve_bind_is_slot_5_to_call_request_5(ctest_t *test) {
 }
 
 CTEST_SUITE("front_trade_rows", {"the_sales_family_row_is_pinned", t_the_sales_family_row_is_pinned},
+            {"the_backfill_action_is_the_last_row", t_the_backfill_action_is_the_last_row},
             {"the_sales_action_rows_are_pinned", t_the_sales_action_rows_are_pinned},
             {"the_trade_serve_bind_is_slot_5_to_call_request_5", t_the_trade_serve_bind_is_slot_5_to_call_request_5})

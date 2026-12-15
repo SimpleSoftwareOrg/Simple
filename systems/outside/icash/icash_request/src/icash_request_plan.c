@@ -17,7 +17,7 @@ static bool reserved_clear(const icash_arg *arg) {
 
 bool icash_request_go_valid(const outcall_go *event) {
     icash_arg arg = icash_request_arg_of(event);
-    if (event->service != ICASH_REQUEST_SERVICE || event->operation > ICASH_OP_GROUP_UPDATE) return false;
+    if (event->service != ICASH_REQUEST_SERVICE || event->operation > ICASH_OP_LINES) return false;
     return arg.now_utc > 0 && reserved_clear(&arg);
 }
 
@@ -55,7 +55,8 @@ bool icash_request_is_list(uint16_t operation) {
     case ICASH_OP_COMPLETED:
     case ICASH_OP_DELETED:
     case ICASH_OP_OPEN:
-    case ICASH_OP_GROUPS: return true;
+    case ICASH_OP_GROUPS:
+    case ICASH_OP_BACKFILL: return true;
     default: return false;
     }
 }

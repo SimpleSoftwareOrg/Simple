@@ -15,7 +15,7 @@ typedef struct fuzz_reader {
     size_t offset;
 } fuzz_reader;
 
-static const uint16_t operations[] = {5, 2, 3, 4, 4, 2, 3, 5, 0, 1, 8};
+static const uint16_t operations[] = {5, 2, 3, 4, 4, 2, 3, 5, 0, 1, 8, 11, 12, 11, 12};
 static const uint16_t statuses[] = {200, 200, 200, 200, 429, 401, 403, 500, 204, 0, 299};
 static icash_parse_receipts_receipts state;
 static icash_parse_receipts_receipts model;
@@ -363,8 +363,8 @@ static void refuse_after(bool elsewhere) {
 }
 
 static void run_page(fuzz_reader *reader, uint8_t choice) {
-    static const uint16_t pages[] = {ICASH_OP_COMPLETED, ICASH_OP_OPEN, ICASH_OP_OPEN, ICASH_OP_DELETED};
-    uint16_t operation = pages[take_byte(reader) % 4u];
+    static const uint16_t pages[] = {ICASH_OP_COMPLETED, ICASH_OP_OPEN, ICASH_OP_OPEN, ICASH_OP_DELETED, ICASH_OP_BACKFILL};
+    uint16_t operation = pages[take_byte(reader) % (sizeof pages / sizeof pages[0])];
     memset(&state, 0, sizeof state);
     model = state;
     body_length = fuzz_page(reader->data + reader->offset, (uint32_t)(reader->size - reader->offset), operation, body);

@@ -167,4 +167,6 @@ const ev_route outside_bench_routes[OUTSIDE_BENCH_ROUTES] = {
      .into = OUTSIDE_BENCH_OUTSIDE, .into_kind = SYNC_SIGNIN_FETCH_STATUS, .entry = &signin_fetch_status_entry},
     {.from = OUTSIDE_BENCH_OUTSIDE, .from_kind = OUTSIDE_FOREIGN_MIX_PUT_RECEIPT_LINES,
      .into = OUTSIDE_BENCH_TRADE, .into_kind = MIX_PUT_RECEIPT_LINES, .entry = &mix_put_receipt_lines_entry},
+    {.from = OUTSIDE_BENCH_TRADE, .from_kind = MIX_BACKFILL_WANTED,
+     .into = OUTSIDE_BENCH_OUTSIDE, .into_kind = OUTSIDE_FOREIGN_MIX_BACKFILL_WANTED, .entry = &mix_backfill_wanted_entry},
 };

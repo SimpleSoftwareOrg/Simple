@@ -41,11 +41,12 @@ static evcat_validity judge_unsure(uint16_t operation) {
     return judge(&icash_unsure_entry, &unsure, sizeof unsure, sizeof unsure);
 }
 
-static void t_started_op_is_one_to_ten(ctest_t *test) {
+static void t_started_op_is_one_to_twelve(ctest_t *test) {
     CHECK_EQ_I64(test, judge_started(0), EVCAT_OUT_OF_RANGE);
     CHECK_EQ_I64(test, judge_started(1), EVCAT_VALID);
-    CHECK_EQ_I64(test, judge_started(10), EVCAT_VALID);
-    CHECK_EQ_I64(test, judge_started(11), EVCAT_OUT_OF_RANGE);
+    CHECK_EQ_I64(test, judge_started(ICASH_OP_BACKFILL), EVCAT_VALID);
+    CHECK_EQ_I64(test, judge_started(ICASH_OP_LINES), EVCAT_VALID);
+    CHECK_EQ_I64(test, judge_started(13), EVCAT_OUT_OF_RANGE);
     CHECK_EQ_I64(test, judge_started(UINT16_MAX), EVCAT_OUT_OF_RANGE);
 }
 
@@ -101,7 +102,9 @@ static void t_parse_next_op_and_reserved_byte(ctest_t *test) {
 static void t_pull_again_op_and_reserved_bytes(ctest_t *test) {
     icash_pull_again again = {.operation = ICASH_OP_GROUPS};
     CHECK_EQ_I64(test, judge(&icash_pull_again_entry, &again, sizeof again, sizeof again), EVCAT_VALID);
-    again.operation = 11;
+    again.operation = ICASH_OP_LINES;
+    CHECK_EQ_I64(test, judge(&icash_pull_again_entry, &again, sizeof again, sizeof again), EVCAT_VALID);
+    again.operation = 13;
     CHECK_EQ_I64(test, judge(&icash_pull_again_entry, &again, sizeof again, sizeof again), EVCAT_OUT_OF_RANGE);
     again.operation = ICASH_OP_ITEMS;
     again.reserved[ICASH_PULL_AGAIN_RESERVED_BYTES - 1] = 1;
@@ -131,8 +134,9 @@ static evcat_validity judge_queued(uint8_t listing, uint8_t count, uint8_t overf
 static void t_listed_listing_count_and_flags_at_their_edges(ctest_t *test) {
     CHECK_EQ_I64(test, judge_listed(1, 0, 0), EVCAT_VALID);
     CHECK_EQ_I64(test, judge_listed(2, 16, 3), EVCAT_VALID);
+    CHECK_EQ_I64(test, judge_listed(ICASH_LISTING_BACKFILL, 16, 3), EVCAT_VALID);
     CHECK_EQ_I64(test, judge_listed(0, 0, 0), EVCAT_OUT_OF_RANGE);
-    CHECK_EQ_I64(test, judge_listed(3, 0, 0), EVCAT_OUT_OF_RANGE);
+    CHECK_EQ_I64(test, judge_listed(4, 0, 0), EVCAT_OUT_OF_RANGE);
     CHECK_EQ_I64(test, judge_listed(1, 17, 0), EVCAT_OUT_OF_RANGE);
     CHECK_EQ_I64(test, judge_listed(1, 0, 4), EVCAT_OUT_OF_RANGE);
 }
@@ -224,7 +228,7 @@ static void t_tills_set_is_exactly_224_bytes(ctest_t *test) {
 CTEST_SUITE("icash_payload",
             {"tills_set_counts_and_lengths_at_their_edges", t_tills_set_counts_and_lengths_at_their_edges},
             {"tills_set_is_exactly_224_bytes", t_tills_set_is_exactly_224_bytes},
-            {"started_op_is_one_to_ten", t_started_op_is_one_to_ten},
+            {"started_op_is_one_to_twelve", t_started_op_is_one_to_twelve},
             {"started_arg_takes_any_bytes", t_started_arg_takes_any_bytes},
             {"ended_note_and_outcome_ranges", t_ended_note_and_outcome_ranges},
             {"ended_status_and_retry_after_ranges", t_ended_status_and_retry_after_ranges},

@@ -197,7 +197,8 @@ uint32_t fuzz_document(const uint8_t *data, uint32_t size, unsigned char *body, 
 
 uint32_t fuzz_page(const uint8_t *data, uint32_t size, uint16_t operation, unsigned char *body) {
     doc_writer writer = writer_for(data, size, body, FUZZ_BODY_BYTES);
-    uint32_t status = operation == ICASH_OP_COMPLETED ? 0u : operation == ICASH_OP_OPEN ? 1u : 2u;
+    bool normal = operation == ICASH_OP_COMPLETED || operation == ICASH_OP_BACKFILL;
+    uint32_t status = normal ? 0u : operation == ICASH_OP_OPEN ? 1u : 2u;
     writer.clean = draw(&writer, 4) != 0;
     put(&writer, "{'status':1,'data':{");
     if (draw(&writer, 8) == 0) put_rows(&writer, statuses[status], LONG_LEAST, LONG_MOST);

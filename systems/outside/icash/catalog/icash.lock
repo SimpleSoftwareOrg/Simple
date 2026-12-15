@@ -1,19 +1,19 @@
 lock 1 outside.icash 1
 0 icash.started 1c03f9b0792fa3408ec06ebb854c3e9bb9e6e3d8adcae1277e4354142addb5f9
-range field operation 1 10
+range field operation 1 12
 1 icash.ended 629fa60133fff6e289850ca40b811963fd2ab52552eff6d331d51511c8fcf716
-range field operation 1 10
+range field operation 1 12
 range field note 0 3
 range field outcome 0 10
 range field http_status 0 599
 range field retry_after_s 0 3600
 2 icash.parse_next 3a29712c72e89a3e9f14f6047488d959234cf39ced63a65c2ec791c143bfe9e7
-range field operation 1 10
+range field operation 1 12
 range field phase 0 7
 range field offset 0 1048576
 range field rows 0 1048576
 3 icash.pull_again ae6355881695674d90c0e6bfbd09d7736d7dafc0628ce5f6dc6dfb82df8ee0af
-range field operation 1 10
+range field operation 1 12
 4 icash.unsure dd390a26b7037b2935d73a7d6e4987bfd3ebcdd3eac1a9d20c7283a5e91d7798
 range field operation 6 10
 5 clock.tick 10114b5fba110f46a3959a4e70096c54f80fd9780913ebeb8b4cac8856aa7c75
@@ -56,7 +56,7 @@ range field plain_bytes_2 0 256
 range field plain_bytes_3 0 256
 range field plain_bytes_4 0 256
 13 icash.listed 98b3e25321c3addb76bbe864efc4589b44096c09a07ca7b693d5bf73d096d839
-range field listing 1 2
+range field listing 1 3
 range field count 0 16
 range field flags 0 3
 14 icash.queued 7a51e8f5c77072c335f971aa3750474d23ab101410a5d9f1f75f092f2dae4357

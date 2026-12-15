@@ -4,7 +4,7 @@
 
 enum {
     OP_LOGIN = 0,
-    OP_LAST = 10,
+    OP_LAST = 12,
     ANSWER_LOGGED_IN = 4,
     ANSWER_SESSION_LOST = 5,
     ANSWER_BAD_SIGNATURE = 8,

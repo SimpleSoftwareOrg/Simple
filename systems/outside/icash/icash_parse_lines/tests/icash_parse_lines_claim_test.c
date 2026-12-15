@@ -23,12 +23,24 @@ static void t_only_receipt_gos_of_the_icash_service_are_kept(ctest_t *test) {
     CHECK(test, lines_bench_reset());
     CHECK(test, lines_bench_go(ICASH_PARSE_LINES_SERVICE, ICASH_OP_COMPLETED, LINES_BENCH_RECEIPT) != 0);
     CHECK(test, lines_bench_go(2, ICASH_OP_RECEIPT, LINES_BENCH_RECEIPT) != 0);
-    CHECK(test, lines_bench_go(ICASH_PARSE_LINES_SERVICE, ICASH_OP_GROUP_UPDATE + 1, LINES_BENCH_RECEIPT) != 0);
+    CHECK(test, lines_bench_go(ICASH_PARSE_LINES_SERVICE, ICASH_OP_BACKFILL, LINES_BENCH_RECEIPT) != 0);
+    CHECK(test, lines_bench_go(ICASH_PARSE_LINES_SERVICE, ICASH_OP_LINES + 1, LINES_BENCH_RECEIPT) != 0);
     CHECK_EQ_U64(test, lines_bench_gos()->next, 0);
     CHECK_EQ_U64(test, lines_bench_gos()->gos[0].open, 0);
     CHECK(test, lines_bench_go(ICASH_PARSE_LINES_SERVICE, ICASH_OP_RECEIPT, LINES_BENCH_RECEIPT) != 0);
     CHECK_EQ_U64(test, lines_bench_gos()->next, 1);
     CHECK_EQ_U64(test, lines_bench_gos()->gos[0].receipt, LINES_BENCH_RECEIPT);
+}
+
+static void t_a_lines_go_is_kept_and_its_answer_emits_the_lines(ctest_t *test) {
+    uint64_t go_seq;
+    CHECK(test, lines_bench_reset());
+    go_seq = lines_bench_go(ICASH_PARSE_LINES_SERVICE, ICASH_OP_LINES, LINES_BENCH_RECEIPT);
+    CHECK_EQ_U64(test, lines_bench_gos()->next, 1);
+    CHECK_EQ_U64(test, lines_bench_gos()->gos[0].receipt, LINES_BENCH_RECEIPT);
+    plain();
+    CHECK_EQ_I64(test, answered_with(go_seq, ICASH_PARSE_LINES_DRIVER_ANSWERED, 200), EVTEST_OK);
+    CHECK_EQ_U64(test, lines_bench_outputs(), 1);
 }
 
 static void t_an_answer_to_a_go_not_kept_emits_nothing(ctest_t *test) {
@@ -101,6 +113,7 @@ static void t_the_ring_keeps_the_last_four_gos(ctest_t *test) {
 
 CTEST_SUITE("icash_parse_lines_claim",
             {"only_receipt_gos_of_the_icash_service_are_kept", t_only_receipt_gos_of_the_icash_service_are_kept},
+            {"a_lines_go_is_kept_and_its_answer_emits_the_lines", t_a_lines_go_is_kept_and_its_answer_emits_the_lines},
             {"an_answer_to_a_go_not_kept_emits_nothing", t_an_answer_to_a_go_not_kept_emits_nothing},
             {"a_failed_call_or_status_emits_nothing", t_a_failed_call_or_status_emits_nothing},
             {"a_second_answer_after_the_lines_emits_nothing", t_a_second_answer_after_the_lines_emits_nothing},

@@ -3,7 +3,7 @@
 The receipts parser of the `icash` subsystem of Outside (T672d; `plan/wave5/port.md` 4.7 and the T672d row; rulings
 BG1, BG3, BH1, BH2, T1, T3, T4, D25, D40, D46). It is the receipt half of the old `icashwire` codec (`icash_parse`,
 `icash_parse_receipt`, `icash_parse_lists`) as one pure module. It reads the driver's `outcall.answered` for the calls
-it owns (`RECEIPT`, `COMPLETED`, `OPEN`, `DELETED`) and answers each with exactly one `outcall.result`; a listing page
+it owns (`RECEIPT`, `COMPLETED`, `OPEN`, `DELETED`, and F515's `BACKFILL` and `LINES`) and answers each with exactly one `outcall.result`; a listing page
 becomes the Money inputs `money.sales_put_receipt` and `money.sales_put_taken_up_to` and the subsystem's own
 `icash.listed`, in slices of at most 64 records of each kind per step, read from the stored blob one window per call.
 
@@ -27,7 +27,7 @@ the old `icash_map_load` did and posts the set (4.8).
 
 ## Which answers it claims (BH2)
 
-The fold of `outcall.go` keeps the go's `seq`, `call`, `operation` and argument in a ring of 4 for the four operations
+The fold of `outcall.go` keeps the go's `seq`, `call`, `operation` and argument in a ring of 4 for the six operations
 above. `outcall.answered` is claimed only when its `go_seq` is a kept go that is not yet taken; the folds of the
 module's own `outcall.result` and `icash.parse_next` take it, so a second answer, an answer after a stored result, an
 answer to a go never kept (T672c's operations among them) and an answer after a restart change nothing (T4).
@@ -37,9 +37,10 @@ answer to a go never kept (T672c's operations among them) and an answer after a 
 | driver outcome not `ANSWERED` | mapped as in T672c: `UNREACHABLE`/`TLS` → `UNREACHABLE`, `TIMEOUT`, `TOO_LARGE`/`NO_ROOM` → `TOO_LARGE`, `BAD_ANSWER`, `NO_SECRET` → `NOT_CONFIGURED`, `BUSY` → `LIMITED`, `AGAIN` and anything above 9 → `UNKNOWN` (T3) |
 | status other than 200 | `HTTP_ERROR`: 429 `LIMITED`, 401 and 403 `UNAUTHORIZED`, else `BAD_ANSWER` |
 | status 0 in the body | `SESSION_LOST` `REFUSED`, `ACCESS_DENIED` and `BAD_SIGNATURE` `UNAUTHORIZED`, else `API_ERROR` `REFUSED` (the old message classes) |
-| status 0 with `error_message` exactly `Wrong value for OperationID`, `get-operation` only | the receipt does not exist (any more): `DATA` `OK` with `skipped` 1, `status` 0, `flags` `ICASH_PARSE_RECEIPTS_NO_SUCH_RECEIPT` (`ICASH_DONE_NO_SUCH`, 8, a bit no other answer sets: a receipt the parser cannot keep has `flags` 0) and nothing issued, as an answer without the receipt's row, so `icash_sync` settles it at once with no fail back-off (ruling CW6); for every other operation it stays `API_ERROR` `REFUSED` |
+| status 0 with `error_message` exactly `Wrong value for OperationID`, `get-operation` only (`RECEIPT` and `LINES`) | the receipt does not exist (any more): `DATA` `OK` with `skipped` 1, `status` 0, `flags` `ICASH_PARSE_RECEIPTS_NO_SUCH_RECEIPT` (`ICASH_DONE_NO_SUCH`, 8, a bit no other answer sets: a receipt the parser cannot keep has `flags` 0) and nothing issued, as an answer without the receipt's row, so `icash_sync` settles it at once with no fail back-off (ruling CW6); only a `RECEIPT` answer counts toward voiding a receipt gone from iCash, a `LINES` answer of the backfill never does; for every other operation it stays `API_ERROR` `REFUSED` |
 | `RECEIPT` | the old `icash_parse_receipt`: one `money.sales_put_receipt` when the receipt is the asked id and usable, else `DATA` with `skipped` 1 |
-| `COMPLETED`, `OPEN`, `DELETED` | the page (below): `DATA` `OK` when the walk ends, `MALFORMED` `BAD_ANSWER` when it cannot |
+| `LINES` (F515) | the `RECEIPT` path without the put: `DATA` `OK` with the receipt's `status`, `put` 0 and nothing issued; its lines are `icash_parse_lines`' |
+| `COMPLETED`, `OPEN`, `DELETED`, `BACKFILL` | the page (below): `DATA` `OK` when the walk ends, `MALFORMED` `BAD_ANSWER` when it cannot |
 
 A document that is not one object with `status` 0 or 1, known keys once each and nothing after it is `MALFORMED`;
 `MALFORMED` zeroes `done`. `commands` counts every record the answer emitted for Money and Outside.
@@ -49,7 +50,9 @@ then the ids of `NORMAL` sales and refunds with a complete time as `icash.listed
 the newest complete time in `done.newest_utc`; `OPEN` emits per `POS_OPEN` row a `money.sales_put_receipt {OPEN}` (paid
 sum as `other_cents`) and its id in `icash.listed {OPEN}` chunks with `prev_id` chaining, `UNSORTED` and the `END` flag
 of the last chunk; `DELETED` emits `money.sales_put_receipt {VOID}`. Other statuses, types, times, repeated keys and
-non-objects skip the row. The page ends (`done.flags` `END`) when it is shorter than 100 rows or reaches `TotalRecords`.
+non-objects skip the row. `BACKFILL` (F515) reads its rows as `COMPLETED` does but emits only `icash.listed {BACKFILL}`
+(listing code 3): no mark, no receipt and no `done.newest_utc`, so it never moves Money's sales or `icash_sync`'s
+mark. The page ends (`done.flags` `END`) when it is shorter than 100 rows or reaches `TotalRecords`.
 
 ## The walk (D25, ruling BH1)
 

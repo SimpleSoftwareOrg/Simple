@@ -5,7 +5,8 @@
 
 static const uint16_t every_operation[] = {ICASH_OP_LOGIN,  ICASH_OP_ITEMS,  ICASH_OP_COMPLETED, ICASH_OP_DELETED,
                                            ICASH_OP_OPEN,   ICASH_OP_RECEIPT, ICASH_OP_ADD,      ICASH_OP_UPDATE,
-                                           ICASH_OP_GROUPS, ICASH_OP_GROUP_ADD, ICASH_OP_GROUP_UPDATE};
+                                           ICASH_OP_GROUPS, ICASH_OP_GROUP_ADD, ICASH_OP_GROUP_UPDATE, ICASH_OP_BACKFILL,
+                                           ICASH_OP_LINES};
 
 static void t_the_module_handles_go_and_folds_its_session(ctest_t *test) {
     const ev_handler *handler = &icash_request_module.handlers[0];
@@ -50,6 +51,8 @@ static icash_arg arg_for(uint16_t operation) {
     if (operation == ICASH_OP_UPDATE) arg.item_id = 2;
     if (operation == ICASH_OP_GROUP_ADD) arg.item_id = 3;
     if (operation == ICASH_OP_GROUP_UPDATE) arg = fx_push_arg(4, 1, FX_COFFEE);
+    if (operation == ICASH_OP_BACKFILL) arg.from_utc = arg.now_utc - 1;
+    if (operation == ICASH_OP_BACKFILL) arg.mark_utc = arg.now_utc;
     return arg;
 }
 
@@ -61,7 +64,7 @@ static bool categories(void) {
            fx_category(&rename, POS_CHANGE_UPDATE, "Чай");
 }
 
-static const uint8_t listing_of[] = {0, 1, 1, 1, 1, 0, 0, 0, 1, 0, 0};
+static const uint8_t listing_of[] = {0, 1, 1, 1, 1, 0, 0, 0, 1, 0, 0, 1, 0};
 
 _Static_assert(sizeof listing_of == sizeof every_operation / sizeof every_operation[0], "one mark per operation");
 

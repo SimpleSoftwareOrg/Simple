@@ -11,10 +11,11 @@ static const char session_name[] = "data.session_id";
 static const char *const method_names[] = {
     "login",           "get-sale-items",   "operations-list",      "operations-list",
     "operations-list", "get-operation",    "add-sale-item",        "update-sale-item",
-    "get-sale-item-groups", "add-sale-item-group", "add-sale-item-group",
+    "get-sale-item-groups", "add-sale-item-group", "add-sale-item-group", "operations-list",
+    "get-operation",
 };
 
-_Static_assert(sizeof method_names / sizeof method_names[0] == ICASH_OP_GROUP_UPDATE + 1, "one method name per op");
+_Static_assert(sizeof method_names / sizeof method_names[0] == ICASH_OP_LINES + 1, "one method name per op");
 
 static core_str_t text(const char *value) { return core_str_from_cstr(value); }
 
@@ -29,7 +30,7 @@ static bool finished(const cred_writer *writer) { return !core_buf_overflow(writ
 
 static bool path_template(icash_request_work *work) {
     cred_writer *writer = writer_over(work, &work->path, work->path_room, sizeof work->path_room);
-    if (writer == NULL || work->operation > ICASH_OP_GROUP_UPDATE) return false;
+    if (writer == NULL || work->operation > ICASH_OP_LINES) return false;
     cred_put_literal(writer, text(path_prefix));
     cred_put_literal(writer, text(method_names[work->operation]));
     return finished(writer);

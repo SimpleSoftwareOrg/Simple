@@ -5,14 +5,15 @@ rulings T1, T3, T4, D14, D39, D40, BG). It is the old `icashsync` (pick, react, 
 chooses the next call on each `clock.tick`, emits `icash.started` with its `outcall.want`, ends the call on its
 `outcall.done` with `icash.ended` (and the result of a write as `pos.change_done`, `pos.change_refused`,
 `pos.category_done` or `pos.category_refused`), turns an `icash.listed` page into `icash.queued`, answers a routed
-refusal of its own write result with `icash.unsure`, and voids an open receipt that is gone from iCash (below). Everything else happens in the folds of its own records.
+refusal of its own write result with `icash.unsure`, and voids an open receipt that is gone from iCash (below). Everything else happens in the folds of its own records. Since
+F515 it also runs Trade's backfill of past nights (`mix.backfill_wanted`, see "The backfill").
 
 | Part | Content |
 |---|---|
 | module | `icash.sync`; descriptor `icash_sync_module`; C prefix `icash_sync` |
-| selector | `icash.sync` (`icash_sync_sync`, 4,928 bytes), the one member of `icash_sync_state`; scratch 5,120 (a copy of the selector, P748) |
-| handlers | `clock.tick` → `icash.started` + `outcall.want`, or `icash.ended` (give-up); `outcall.done` → result (at most one) or `money.sales_put_receipt` (a receipt gone from iCash) + `icash.ended`; `icash.listed` → `icash.queued`; `rt.step_refused` → `icash.unsure`; each of these and `rt.started`, `icash.pull_again`, the slot `sync.run_wanted` and six foreign facts → at most one `clock.wake` (P748) |
-| folds | `icash.started`, `icash.ended`, `icash.queued`, `icash.listed`, `icash.unsure`, `icash.refusal_text`, `icash.pull_again`, `clock.tick`, `clock.wake`, `rt.started`, the slot `sync.run_wanted`, and `pos.change_done`, `pos.change_refused`, `pos.category_done`, `pos.category_refused` (the book, D40) |
+| selector | `icash.sync` (`icash_sync_sync`, 21,360 bytes: 4,536 of the live sync, the absent receipts at 4,536 and the backfill's 16,432 at 4,928), the one member of `icash_sync_state`; scratch 21,432 (a copy of the selector and the head, P748) |
+| handlers | `clock.tick` → `icash.started` + `outcall.want`, or `icash.ended` (give-up); `outcall.done` → result (at most one) or `money.sales_put_receipt` (a receipt gone from iCash) + `icash.ended`; `icash.listed` → `icash.queued` (nothing for the backfill listing); `rt.step_refused` → `icash.unsure`; each of these and `rt.started`, `icash.pull_again`, the slot `sync.run_wanted` and seven foreign facts (with `mix.backfill_wanted`) → at most one `clock.wake` (P748) |
+| folds | `icash.started`, `icash.ended`, `icash.queued`, `icash.listed`, `icash.unsure`, `icash.refusal_text`, `icash.pull_again`, `clock.tick`, `clock.wake`, `rt.started`, the slot `sync.run_wanted`, and `pos.change_done`, `pos.change_refused`, `pos.category_done`, `pos.category_refused` (the book, D40), and `mix.backfill_wanted` for the backfill (16 rows; `icash.listed` also feeds the backfill) |
 | reads | `icash.sync`, `outside.money`, `outside.venue` |
 | slot | `sync.run_wanted` (fold only; the binding is T676b's) |
 
@@ -59,7 +60,7 @@ hours apart (`ICASH_ABSENT_ANSWERS`, `ICASH_ABSENT_SPAN_S`; the table and its ro
 | `icash.ended` `RECEIPT`, done status `VOID` with skipped above 0 | the row is dropped and the receipt is marked `VOID` in the fetched ring (a confirmed void, below) |
 | `icash.ended` `RECEIPT`, any other success | the row is dropped (the receipt was read, or the parser could not keep it) |
 | `icash.ended` `RECEIPT`, any failure | the row's count and times are cleared |
-| `icash.listed` (either listing) | the rows of the listed ids are dropped (the receipt is back) |
+| `icash.listed` (any listing, the backfill's included) | the rows of the listed ids are dropped (the receipt is back) |
 | `rt.started` | nothing: the table survives a restart |
 
 The clock is the head time. A clock that goes back (an answer before the row's last time) is not due at that answer and
@@ -136,13 +137,62 @@ guard of the call (`ICASH_CLOCK_BACK_S`) is gone.
   done flag `LOGIN_ASKED`: that is the request module asking for a login it has not made yet, and a failed login never
   counted in the old module (F1 of T677a). A relogin loop counts once per lost session here, twice in the old module.
 
+## The backfill (F515)
+
+Trade's `sales.backfill` emits `mix.backfill_wanted` (`from_night`, `to_night`), routed to Outside. Its fold sets the
+window in `backfill`: `from_utc` the start of `from_night` and `until_utc` the start of the night after `to_night`
+(`eutime_night_start_utc`, offset 7,200 with the EU summer rule); a reversed request, nights outside Mix's range or more
+than 92 nights (`ICASH_BACKFILL_NIGHTS_MAX`) change nothing. A new request replaces the old one: offset, queue and
+the counters `listed`, `fetched`, `dropped` and `asked` start again and the listing runs (`listing` 1).
+
+- Live calls always win (the lead's F515 ruling). The pick takes backfill work only when nothing live runs or is due
+  (`pick_running` and `pick_due` choose nothing), no live listing or detail is open (`icash_sync_live_open`: no pull,
+  receipts pass, deleted or open listing active and the live detail queue empty, even while its budget or pause holds
+  it), the usual gates are open (no call open, no retry count left, so no live `Retry-After` or back-off, and no config
+  count), the detail pause (`left_s[PAUSE]`) is over, no event runs (`icash_sync_running`) and the backfill's own pace
+  (`pace_s`) is over. At most one backfill call per 6 s (600 an hour, against iCash's budget of about 900 detail calls
+  an hour for the live sync); a live call that falls due during the pace starts at once. It then asks `LINES` (12) for the
+  head of the backfill queue, else, while the listing runs and the queue has room for a page of 100, the next page of
+  `BACKFILL` (11): `from_utc`, `mark_utc` = `until_utc` - 1 (the request's upper bound is inclusive), `offset`. The call
+  takes the next call number like every other.
+- `icash.started` of 11 or 12 counts `asked` and sets the pace to 6 s (`ICASH_BACKFILL_PACE_S`), fresh: like the
+  counts, the next tick does not lower it, later ticks lower it by their step.
+- `icash.listed` with listing 3 (`BACKFILL`), while that very page is open, pushes its ids onto the backfill queue of
+  4,096 (`queue`, `queue_head`, `queue_len`), each once; ids that find it full count in `dropped`. It emits no
+  `icash.queued`, and the live queue and Money's sales are never touched.
+- `icash.ended` of 11 or 12 closes the call but touches only `backfill`, never the live retry count, streaks,
+  `last_ok_utc`, `last_failure_utc`, relogins or the config count. `OK` of the open page moves the offset by its rows,
+  or ends the listing on the last page; `OK` of the head's lines pops it and counts `fetched`. `LIMITED` waits its
+  `Retry-After` (at most 3,600) or 600; `NOT_CONFIGURED` waits 900; any other failure raises the backfill's own streak
+  and waits 60 doubling to 900; an unreadable answer (refused, bad, too large) of the open page or head counts an
+  attempt, and the third ends the listing or drops the head (`dropped`). `SESSION_LOST` or `LOGGED_IN` never moves the
+  offset or the queue: with `LOGIN_ASKED` it changes nothing (the call is asked again after the pace), without it the
+  backfill's streak and back-off grow but no attempt is counted (the live relogin count is not touched).
+- The tick lowers the pace like a count; `rt.started` keeps `backfill` whole, so a restart resumes where it stopped (the
+  open call ends by its done or give-up as any other).
+- Need: with backfill work and nothing live open, the larger of the pace, the detail pause and, while an event runs, 300 s
+  (`ICASH_BACKFILL_EVENT_S`); 1 while the pace is fresh. `mix.backfill_wanted` has a handler whose only emit is a
+  wake of 1.
+
+Departures from the plan, each on purpose:
+
+- A new request keeps `pace_s`, `pace_fresh` and `streak`, so a request cannot skip a `Retry-After` or a back-off.
+- Three unreadable answers of a listing page end the listing pass (the plan only named the lines head): skipping a page
+  could lose receipts quietly, ending shows in the counters, and a new request starts over.
+- The detail pause also holds the backfill: when iCash has limited `get-operation`, the backfill's `LINES` wait too.
+- Only the open call's page or head is acted on (the window, `mark_utc` and offset, or the head id, must match), so a
+  replaced request's late answer changes nothing but the pace and streak.
+- `outside_status` still counts operations 1 to 10 only: the backfill's calls are not live sync and stay out of its
+  status counts; Trade shows the backfill's progress.
+
 ## Unknown operations (F514a)
 
-The known operations are 1 (`ITEMS`) to 10 (`GROUP_UPDATE`). A newer build may add one (the backfill's `LINES`), and after a
-rollback this build meets its records in the log. Replay checks a record's layout, not its ranges, so an `icash.*`
-record with an operation above 10 reaches the folds. `tests/icash_sync_unknown_op_test.c` pins that this module ignores
-it: a replayed `icash.started`, `icash.ended`, `icash.unsure` or `icash.pull_again` with operation 11, 12, 255 or
-65,535 leaves `icash.sync` byte for byte as it was, idle or with a call open, and an `outcall.done` of such an operation
+The known operations are 1 (`ITEMS`) to 12 (`LINES`). A newer build may add one, and after a rollback this build meets
+its records in the log. Replay checks a record's layout, not its ranges, so an `icash.*` record with an operation above
+12 reaches the folds (a build before F515 ignored 11 and 12 the same way, which F514a proved).
+`tests/icash_sync_unknown_op_test.c` pins that this module ignores it: a replayed `icash.started`, `icash.ended`,
+`icash.unsure` or `icash.pull_again` with operation 13, 14, 255 or 65,535 leaves `icash.sync` byte for byte as it
+was, idle or with a call open, and an `outcall.done` of such an operation
 emits nothing. One rule binds the newer build: `icash.ended` is matched by call number alone, so a call of a new
 operation must never take the number of a call that is open.
 
@@ -165,7 +215,8 @@ operation must never take the number of a call that is open.
 `icash_sync_need(sync, money, venue, time)` is the need of the tick's choice (`icash_sync_pick`): none without
 `icash.sync`; 1 while a count is fresh; while a call is open the give-up count (`left_s[CALL]`, at least 1); 60 seconds
 for an unknown time; else, when there is work, the larger of the gate (`left_s[RETRY]`, and `left_s[CONFIG]` while not
-configured) and the work, at least 1; none without work. The work is 0 while a listing is open or a write waits in
+configured) and the work, at least 1; none without work. The backfill's work (see "The backfill") joins the least.
+The work is 0 while a listing is open or a write waits in
 `outside.money` (a category or a push the pick would take), else the least of the detail queue (`left_s[PAUSE]`, and
 the end of the detail window, a data time, once the budget of 900 is spent), the pull, the receipts pass and the
 deleted and open passes (each 0 when wanted, else its count). The pass waits `left_s[PASS_RUNNING]` while the venue
@@ -196,9 +247,10 @@ published event of the next hour comes within `ICASH_RUNNING_LEAD_S` (a data tim
 | `src/icash_sync_count.c`, `_queue.c`, `_part.h` | counts, queue and fetched ring, book |
 | `src/icash_sync_absent.c` | which records move the absent table (`icash_absent`) and when a receipt is gone from iCash (the void itself is in `_done.c`) |
 | `src/icash_sync_need.c`, `_wake.c`, `_lift.c` | the need, the wakes after each step, the wake-only handlers |
+| `src/icash_sync_backfill.c`, `_backfill_end.c` | the backfill's request, current call and due test; its `icash.ended` (the state and the pure rules are the helper `../icash_backfill`, which keeps this package under the 2,000-line limit) |
 | `tests/icash_sync_bench*.c`, `.h` | the kit bench, records, Money and venue fixtures, the scene host |
-| `tests/icash_sync_*_test.c` | 19 test files, 226 tests (`icash_sync_gone_test.c`: the receipts gone from iCash; `icash_sync_lift_test.c`: every linked input, stepped as a stored record, asks a wake in a second) |
-| `tests/icash_sync_fuzz*.c`, `.h` | `icash_sync_fuzz`: a raw state, up to 12 stored records with extreme fields (some tied to the state's call, operation, book or change) through every fold row, then one tick, done, listing or routed refusal to its handler, each fold and the outputs checked against independent models |
+| `tests/icash_sync_*_test.c` | 21 test files, 254 tests (`icash_sync_gone_test.c`: the receipts gone from iCash; `icash_sync_lift_test.c`: every linked input, stepped as a stored record, asks a wake in a second; `_backfill_test.c` the backfill folds, `_backfill_pick_test.c` its pick and need) |
+| `tests/icash_sync_fuzz*.c`, `.h` | `icash_sync_fuzz`: a raw state, up to 12 stored records with extreme fields (some tied to the state's call, operation, book or change) through every fold row, then one tick, done, listing or routed refusal to its handler, each fold and the outputs checked against independent models (`_fuzz_backfill.c` models the backfill rows and its pick) |
 
 The fuzz calls the handlers through a small host of its own (the view's three reads over an empty or a seeded world, an
 `ev_out` that holds the handler to its emit table and checks each output's layout and values), because a kit step sums

@@ -19,11 +19,6 @@ void icash_sync_sync_on_queued(icash_sync_sync *state, const ev_head *head, cons
     icash_sync_absent_track(state, event);
 }
 
-void icash_sync_sync_on_listed(icash_sync_sync *state, const ev_head *head, const icash_listed *event) {
-    (void)head;
-    icash_sync_absent_seen(state, event);
-}
-
 static void fetch_again(icash_sync_sync *sync, uint32_t receipt) {
     if (receipt == 0 || icash_sync_is_queued(sync, receipt)) return;
     icash_sync_queue_push(sync, receipt);
@@ -43,6 +38,7 @@ void icash_sync_sync_on_pull_again(icash_sync_sync *state, const ev_head *head, 
 void icash_sync_sync_on_clock_tick(icash_sync_sync *state, const ev_head *head, const clock_tick *event) {
     (void)head;
     icash_sync_count_down(state, icash_sync_step_of(event->missed));
+    icash_backfill_tick(&state->backfill, icash_sync_step_of(event->missed));
     state->wake_s = 0;
 }
 

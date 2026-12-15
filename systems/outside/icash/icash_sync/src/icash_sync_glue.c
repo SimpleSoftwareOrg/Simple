@@ -87,6 +87,13 @@ static void icash_sync_thunk_event_set(const ev_view *view, const ev_head *head,
     icash_sync_on_event_set(view, head, &event, out);
 }
 
+static void icash_sync_thunk_backfill_wanted(const ev_view *view, const ev_head *head, const unsigned char *payload,
+                                             ev_out *out) {
+    mix_backfill_wanted event;
+    memcpy(&event, payload, sizeof event);
+    icash_sync_on_backfill_wanted(view, head, &event, out);
+}
+
 static void icash_sync_thunk_step_refused(const ev_view *view, const ev_head *head, const unsigned char *payload,
                                           ev_out *out) {
     ev_step_refused event;
@@ -116,6 +123,12 @@ static void icash_sync_sync_thunk_queued(void *state, const ev_head *head, const
     icash_queued event;
     memcpy(&event, payload, sizeof event);
     icash_sync_sync_on_queued(state, head, &event);
+}
+
+static void icash_sync_sync_thunk_backfill_wanted(void *state, const ev_head *head, const unsigned char *payload) {
+    mix_backfill_wanted event;
+    memcpy(&event, payload, sizeof event);
+    icash_sync_sync_on_backfill_wanted(state, head, &event);
 }
 
 static void icash_sync_sync_thunk_unsure(void *state, const ev_head *head, const unsigned char *payload) {
@@ -257,6 +270,9 @@ static const ev_handler icash_sync_handlers[] = {
     {.kind = OUTSIDE_FOREIGN_CALENDAR_EVENT_SET, .least = sizeof(calendar_event_set), .entry = &calendar_event_set_entry,
      .handle = icash_sync_thunk_event_set, .emits = icash_sync_wake_emits,
      .emit_count = sizeof icash_sync_wake_emits / sizeof icash_sync_wake_emits[0]},
+    {.kind = OUTSIDE_FOREIGN_MIX_BACKFILL_WANTED, .least = sizeof(mix_backfill_wanted), .entry = &mix_backfill_wanted_entry,
+     .handle = icash_sync_thunk_backfill_wanted, .emits = icash_sync_wake_emits,
+     .emit_count = sizeof icash_sync_wake_emits / sizeof icash_sync_wake_emits[0]},
 };
 
 static const ev_fold icash_sync_sync_folds[] = {
@@ -289,6 +305,8 @@ static const ev_fold icash_sync_sync_folds[] = {
      .fold = icash_sync_sync_thunk_category_done},
     {.kind = OUTSIDE_FOREIGN_POS_CATEGORY_REFUSED, .least = sizeof(pos_failure), .entry = &pos_category_refused_entry,
      .fold = icash_sync_sync_thunk_category_refused},
+    {.kind = OUTSIDE_FOREIGN_MIX_BACKFILL_WANTED, .least = sizeof(mix_backfill_wanted), .entry = &mix_backfill_wanted_entry,
+     .fold = icash_sync_sync_thunk_backfill_wanted},
 };
 
 static const ev_selector icash_sync_selectors[] = {

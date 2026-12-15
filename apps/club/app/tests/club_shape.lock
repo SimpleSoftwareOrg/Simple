@@ -21,7 +21,7 @@ catalog outside 1 outside.icash 19
 catalog outside 2 outside.d1 16
 catalog outside 3 outside.viva 18
 catalog outside 4 outside.sync 9
-catalog outside 15 outside.foreign 74
+catalog outside 15 outside.foreign 75
 system 4 front
 catalog front 0 rt 2
 catalog front 1 front.mcp 50
@@ -29,7 +29,7 @@ catalog front 2 front.notify 8
 catalog front 15 front.foreign 4
 system 5 trade
 catalog trade 0 rt 2
-catalog trade 1 trade.mix 7
+catalog trade 1 trade.mix 8
 catalog trade 2 trade.recipes 8
 catalog trade 3 trade.supply 8
 catalog trade 15 trade.foreign 22
@@ -195,6 +195,7 @@ route trade trade.recipes 5 call.reply front front.mcp 26 call.reply
 route trade trade.recipes 6 declare.row front front.mcp 27 declare.row
 route trade trade.supply 5 call.reply front front.mcp 26 call.reply
 route trade trade.supply 6 declare.row front front.mcp 27 declare.row
+route trade trade.mix 7 mix.backfill_wanted outside outside.foreign 74 mix.backfill_wanted
 route front front.mcp 14 call.request_6 house house.foreign 0 call.request_6
 route front front.mcp 28 endpoints.verdict house house.foreign 1 endpoints.verdict
 route front front.notify 1 notify.opened house house.foreign 2 notify.opened
@@ -454,6 +455,7 @@ declare front 4 1 action 116 supply articles
 declare front 4 1 action 117 supply set_article
 declare front 4 1 action 118 supply submit_prices
 declare front 4 1 action 119 supply prices
+declare front 4 1 action 120 sales backfill
 declare front 4 1 server 0 simple-club
 declare front 4 1 endpoint 0 /mcp
 declare trade 5 1 tool 0 get_sales_status
@@ -461,6 +463,7 @@ declare trade 5 1 tool 1 list_sales_receipts
 declare trade 5 1 tool 2 list_sales_products
 declare trade 5 1 tool 3 list_sales_categories
 declare trade 5 1 tool 4 list_sales_hours
+declare trade 5 1 tool 5 backfill_sales_lines
 declare trade 5 2 tool 0 list_recipes
 declare trade 5 2 tool 1 get_recipe
 declare trade 5 2 tool 2 set_recipe

@@ -31,6 +31,14 @@ static icash_wait detail_wait(const icash_sync_sync *sync, int64_t now_utc) {
     return icash_wait_larger(pause, icash_wait_data(window, now_utc));
 }
 
+static icash_wait backfill_wait(const icash_sync_sync *sync, const icash_sync_world *world, int64_t now_utc) {
+    icash_wait wait = icash_wait_plain(sync->backfill.pace_s);
+    if (!icash_backfill_work(&sync->backfill) || icash_sync_live_open(sync)) return icash_wait_plain(no_work);
+    wait = icash_wait_larger(wait, icash_wait_plain(sync->left_s[ICASH_SYNC_COUNT_PAUSE]));
+    if (icash_sync_running(sync, world->venue, now_utc)) wait = icash_wait_larger(wait, icash_wait_plain(ICASH_BACKFILL_EVENT_S));
+    return wait;
+}
+
 static bool write_waiting(const icash_sync_sync *sync, const outside_money_money *money) {
     icash_sync_plan pick;
     if (money == NULL) return false;
@@ -48,7 +56,8 @@ static icash_wait work_of(const icash_sync_sync *sync, const icash_sync_world *w
     work = icash_wait_smaller(work, left_or_wanted(sync, sync->pull_wanted, ICASH_SYNC_COUNT_PULL));
     work = icash_wait_smaller(work, pass_wait(sync, world, now_utc));
     work = icash_wait_smaller(work, left_or_wanted(sync, sync->deleted_wanted, ICASH_SYNC_COUNT_DELETED));
-    return icash_wait_smaller(work, left_or_wanted(sync, sync->open_wanted, ICASH_SYNC_COUNT_OPEN));
+    work = icash_wait_smaller(work, left_or_wanted(sync, sync->open_wanted, ICASH_SYNC_COUNT_OPEN));
+    return icash_wait_smaller(work, backfill_wait(sync, world, now_utc));
 }
 
 static icash_wait gate_of(const icash_sync_sync *sync) {
@@ -66,7 +75,7 @@ static icash_wait need_of(const icash_sync_sync *sync, const icash_sync_world *w
     int64_t now_utc = icash_sync_seconds(time_us);
     icash_wait work;
     if (sync == NULL) return icash_wait_plain(no_work);
-    if ((sync->fresh & ALL_FRESH) != 0u) return icash_wait_plain(1);
+    if ((sync->fresh & ALL_FRESH) != 0u || sync->backfill.pace_fresh != 0) return icash_wait_plain(1);
     if (icash_sync_operation_known(sync->operation)) return icash_wait_larger(icash_wait_plain(1), call_of(sync));
     if (time_us == INT64_MIN || now_utc <= 0) return unknown;
     work = work_of(sync, world, now_utc);

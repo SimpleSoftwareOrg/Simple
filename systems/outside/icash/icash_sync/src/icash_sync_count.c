@@ -59,7 +59,8 @@ void icash_sync_stamp(int64_t *stamp, int64_t seconds) {
 }
 
 bool icash_sync_is_list(uint16_t operation) {
-    return (operation >= ICASH_OP_ITEMS && operation <= ICASH_OP_OPEN) || operation == ICASH_OP_GROUPS;
+    if (operation >= ICASH_OP_ITEMS && operation <= ICASH_OP_OPEN) return true;
+    return operation == ICASH_OP_GROUPS || operation == ICASH_OP_BACKFILL;
 }
 
 bool icash_sync_is_group_write(uint16_t operation) {
@@ -75,5 +76,5 @@ bool icash_sync_is_write(uint16_t operation) {
 }
 
 bool icash_sync_operation_known(uint16_t operation) {
-    return operation >= ICASH_OP_ITEMS && operation <= ICASH_OP_GROUP_UPDATE;
+    return operation >= ICASH_OP_ITEMS && operation <= ICASH_OP_LINES;
 }

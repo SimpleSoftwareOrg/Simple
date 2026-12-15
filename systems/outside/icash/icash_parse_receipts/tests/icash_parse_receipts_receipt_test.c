@@ -40,7 +40,7 @@ static void field(const char *key, const char *value) {
     bench_doc_put(value);
 }
 
-static bench_parsed fetch(const receipt_spec *spec, uint32_t wanted_id) {
+static bench_parsed fetch_by(const receipt_spec *spec, uint32_t wanted_id, uint16_t operation) {
     icash_arg arg = receipts_bench_arg();
     arg.item_id = wanted_id;
     bench_doc_begin();
@@ -56,7 +56,11 @@ static bench_parsed fetch(const receipt_spec *spec, uint32_t wanted_id) {
     field("OperationSaleItems", spec->lines);
     if (spec->extra != NULL) bench_doc_put(spec->extra);
     bench_doc_put("}}");
-    return receipts_bench_parse(ICASH_OP_RECEIPT, &arg, bench_doc());
+    return receipts_bench_parse(operation, &arg, bench_doc());
+}
+
+static bench_parsed fetch(const receipt_spec *spec, uint32_t wanted_id) {
+    return fetch_by(spec, wanted_id, ICASH_OP_RECEIPT);
 }
 
 static money_sales_receipt complete(void) {
@@ -317,6 +321,24 @@ static void t_an_unknown_operation_id_is_an_absent_receipt(ctest_t *test) {
     CHECK_EQ_U64(test, parsed.outcome, OUTCALL_OUTCOME_REFUSED);
 }
 
+static void t_a_lines_call_answers_the_status_and_puts_nothing(ctest_t *test) {
+    receipt_spec spec = base();
+    bench_parsed parsed = fetch_by(&spec, 5021, ICASH_OP_LINES);
+    CHECK_EQ_U64(test, parsed.outcome, OUTCALL_OUTCOME_OK);
+    CHECK_EQ_U64(test, parsed.done.answer, ICASH_ANSWER_DATA);
+    CHECK_EQ_U64(test, parsed.done.status, MONEY_RECEIPT_COMPLETE);
+    CHECK_EQ_U64(test, parsed.done.put, 0);
+    CHECK_EQ_U64(test, parsed.done.skipped, 0);
+    CHECK_EQ_U64(test, parsed.commands, 0);
+    CHECK_EQ_U64(test, receipts_bench_count(), 0);
+    parsed = fetched_raw(ICASH_OP_LINES, unknown_id);
+    CHECK_EQ_U64(test, parsed.outcome, OUTCALL_OUTCOME_OK);
+    CHECK_EQ_U64(test, parsed.done.skipped, 1);
+    CHECK_EQ_U64(test, parsed.commands, 0);
+    parsed = fetched_raw(ICASH_OP_LINES, "{'status':0,'error_message':'Wrong value for WareHouseID'}");
+    CHECK_EQ_U64(test, parsed.outcome, OUTCALL_OUTCOME_REFUSED);
+}
+
 CTEST_SUITE("icash_parse_receipts_receipt",
             {"cash_and_card_come_from_the_pay_type_mapping", t_cash_and_card_come_from_the_pay_type_mapping},
             {"registers_map_and_a_null_register_is_other", t_registers_map_and_a_null_register_is_other},
@@ -336,4 +358,5 @@ CTEST_SUITE("icash_parse_receipts_receipt",
             {"bad_payments_or_repeated_fields_skip_the_receipt", t_bad_payments_or_repeated_fields_skip_the_receipt},
             {"a_long_unknown_string_is_validated_and_ignored", t_a_long_unknown_string_is_validated_and_ignored},
             {"an_unreadable_payed_sum_skips_without_the_no_such_mark", t_an_unreadable_payed_sum_skips_without_the_no_such_mark},
-            {"an_unknown_operation_id_is_an_absent_receipt", t_an_unknown_operation_id_is_an_absent_receipt})
+            {"an_unknown_operation_id_is_an_absent_receipt", t_an_unknown_operation_id_is_an_absent_receipt},
+            {"a_lines_call_answers_the_status_and_puts_nothing", t_a_lines_call_answers_the_status_and_puts_nothing})

@@ -45,6 +45,8 @@ void icash_sync_on_category_change_set(const ev_view *view, const ev_head *head,
 void icash_sync_on_category_applied(const ev_view *view, const ev_head *head, const pos_category_applied *event,
                                     ev_out *out);
 void icash_sync_on_event_set(const ev_view *view, const ev_head *head, const calendar_event_set *event, ev_out *out);
+void icash_sync_on_backfill_wanted(const ev_view *view, const ev_head *head, const mix_backfill_wanted *event,
+                                   ev_out *out);
 
 void icash_sync_tick_decide(const ev_view *view, const ev_head *head, const clock_tick *event, ev_out *out);
 void icash_sync_done_decide(const ev_view *view, const ev_head *head, const outcall_done *event, ev_out *out);
@@ -71,6 +73,7 @@ void icash_sync_sync_on_started(icash_sync_sync *state, const ev_head *head, con
 void icash_sync_sync_on_ended(icash_sync_sync *state, const ev_head *head, const icash_ended *event);
 void icash_sync_sync_on_queued(icash_sync_sync *state, const ev_head *head, const icash_queued *event);
 void icash_sync_sync_on_listed(icash_sync_sync *state, const ev_head *head, const icash_listed *event);
+void icash_sync_sync_on_backfill_wanted(icash_sync_sync *state, const ev_head *head, const mix_backfill_wanted *event);
 void icash_sync_sync_on_unsure(icash_sync_sync *state, const ev_head *head, const icash_unsure *event);
 void icash_sync_sync_on_refusal_text(icash_sync_sync *state, const ev_head *head, const icash_refusal_text *event);
 void icash_sync_sync_on_pull_again(icash_sync_sync *state, const ev_head *head, const icash_pull_again *event);

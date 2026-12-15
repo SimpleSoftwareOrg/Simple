@@ -68,6 +68,7 @@ static const ev_kind_ref bench_inputs[] = {
     {OUTSIDE_FOREIGN_POS_CATEGORY_CHANGE_SET, &pos_category_change_set_entry},
     {OUTSIDE_FOREIGN_POS_CATEGORY_APPLIED, &pos_category_applied_entry},
     {OUTSIDE_FOREIGN_CALENDAR_EVENT_SET, &calendar_event_set_entry},
+    {OUTSIDE_FOREIGN_MIX_BACKFILL_WANTED, &mix_backfill_wanted_entry},
 };
 
 static evtest_need bench_need(const evtest *bench, void *context, bool time_known) {
@@ -81,7 +82,8 @@ static evtest_need bench_need(const evtest *bench, void *context, bool time_know
 
 static const uint16_t bench_cross_kinds[] = {
     BENCH_RUN_WANTED, OUTSIDE_FOREIGN_POS_GROUP_SET, OUTSIDE_FOREIGN_POS_CHANGE_SET, OUTSIDE_FOREIGN_POS_CATEGORY_SET,
-    OUTSIDE_FOREIGN_POS_CATEGORY_CHANGE_SET, OUTSIDE_FOREIGN_POS_CATEGORY_APPLIED, OUTSIDE_FOREIGN_CALENDAR_EVENT_SET};
+    OUTSIDE_FOREIGN_POS_CATEGORY_CHANGE_SET, OUTSIDE_FOREIGN_POS_CATEGORY_APPLIED, OUTSIDE_FOREIGN_CALENDAR_EVENT_SET,
+    OUTSIDE_FOREIGN_MIX_BACKFILL_WANTED};
 
 static const evtest_need_config bench_need_config = {
     .need = bench_need, .context = &bench_now_s, .wake_selector = "icash.sync",

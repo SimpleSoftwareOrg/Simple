@@ -9,8 +9,18 @@ static const char *const op_keys[RECEIPTS_OP_KEYS] = {
 
 static const receipts_fields op_fields = {op_keys, RECEIPTS_OP_KEYS, icash_parse_receipts_op_field};
 
+static bool completed_like(uint16_t operation) {
+    return operation == ICASH_OP_COMPLETED || operation == ICASH_OP_BACKFILL;
+}
+
 static bool lists_ids(uint16_t operation) {
-    return operation == ICASH_OP_COMPLETED || operation == ICASH_OP_OPEN;
+    return completed_like(operation) || operation == ICASH_OP_OPEN;
+}
+
+static uint8_t listing_code(uint16_t operation) {
+    if (operation == ICASH_OP_OPEN) return ICASH_LISTING_OPEN;
+    if (operation == ICASH_OP_COMPLETED) return ICASH_LISTING_COMPLETED;
+    return operation == ICASH_OP_BACKFILL ? ICASH_LISTING_BACKFILL : 0;
 }
 
 static bool puts_receipts(uint16_t operation) {
@@ -18,14 +28,14 @@ static bool puts_receipts(uint16_t operation) {
 }
 
 static uint8_t wanted_status(uint16_t operation) {
-    if (operation == ICASH_OP_COMPLETED) return RECEIPTS_ROW_NORMAL;
+    if (completed_like(operation)) return RECEIPTS_ROW_NORMAL;
     if (operation == ICASH_OP_DELETED) return RECEIPTS_ROW_DELETED;
     return RECEIPTS_ROW_POS_OPEN;
 }
 
 static bool timed(const receipts_run *run) {
     const receipts_op_row *row = &run->row.base;
-    if (run->operation == ICASH_OP_COMPLETED) return row->complete_ok;
+    if (completed_like(run->operation)) return row->complete_ok;
     if (run->operation == ICASH_OP_DELETED) return row->complete_ok || row->create_ok;
     return row->create_ok;
 }
@@ -116,7 +126,7 @@ bool icash_parse_receipts_chunk_add(receipts_run *run, uint32_t receipt) {
 static uint32_t carried_commands(const receipts_run *run) {
     const icash_done *done = &run->done;
     uint64_t ids = 0, total;
-    if (run->operation == ICASH_OP_COMPLETED && done->rows >= done->skipped) ids = done->rows - done->skipped;
+    if (completed_like(run->operation) && done->rows >= done->skipped) ids = done->rows - done->skipped;
     if (run->operation == ICASH_OP_OPEN) ids = done->put;
     total = (uint64_t)done->put + ids / ICASH_LISTED_IDS;
     if (run->operation == ICASH_OP_COMPLETED && run->arg.mark_utc > 0) total++;
@@ -128,7 +138,7 @@ static void listing_open(receipts_run *run) {
     bool open = run->operation == ICASH_OP_OPEN;
     uint8_t unsorted = run->resumed ? (uint8_t)(run->done.flags & ICASH_DONE_UNSORTED) : (uint8_t)(run->arg.flags & ICASH_ARG_UNSORTED);
     memset(chunk, 0, sizeof *chunk);
-    chunk->listing = (uint8_t)(open ? ICASH_LISTING_OPEN : run->operation == ICASH_OP_COMPLETED ? ICASH_LISTING_COMPLETED : 0);
+    chunk->listing = listing_code(run->operation);
     chunk->prev = run->done.last_id;
     chunk->last = run->done.last_id;
     chunk->unsorted = open && unsorted != 0;

@@ -58,7 +58,7 @@ static void t_started_with_an_old_call_number_or_no_op_is_ignored(ctest_t *test)
     memset(&none, 0, sizeof none);
     none.call = 10;
     CHECK_EQ_I64(test, bench_fold(ICASH_STARTED, &none, sizeof none, true), EVTEST_OK);
-    none.operation = ICASH_OP_GROUP_UPDATE + 1u;
+    none.operation = ICASH_OP_LINES + 1u;
     CHECK_EQ_I64(test, bench_fold(ICASH_STARTED, &none, sizeof none, true), EVTEST_OK);
     CHECK_EQ_U64(test, state()->operation, 0);
     CHECK_EQ_U64(test, state()->call, 9);

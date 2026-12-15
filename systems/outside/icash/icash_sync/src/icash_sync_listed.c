@@ -3,7 +3,7 @@
 #include "systems/outside/icash/icash_sync/src/icash_sync_part.h"
 
 static bool listed_ok(const icash_listed *listed) {
-    if (listed->listing != ICASH_LISTING_COMPLETED && listed->listing != ICASH_LISTING_OPEN) return false;
+    if (listed->listing < ICASH_LISTING_COMPLETED || listed->listing > ICASH_LISTING_BACKFILL) return false;
     if (listed->count > ICASH_LISTED_IDS || listed->reserved != 0) return false;
     if ((listed->flags & ~(ICASH_LISTED_END | ICASH_LISTED_UNSORTED)) != 0) return false;
     for (uint32_t index = 0; index < ICASH_LISTED_IDS; index++) {
@@ -78,11 +78,21 @@ void icash_sync_listed_decide(const ev_view *view, const ev_head *head, const ic
     const outside_money_money *money = icash_sync_read_money(view);
     icash_queued queued;
     (void)head;
-    if (sync == NULL || money == NULL || !listed_ok(event)) return;
+    if (sync == NULL || money == NULL || !listed_ok(event) || event->listing == ICASH_LISTING_BACKFILL) return;
     memset(&queued, 0, sizeof queued);
     queued.listing = event->listing;
     if (event->listing == ICASH_LISTING_COMPLETED) queue_completed(sync, money, event, &queued);
     else if ((event->flags & ICASH_LISTED_UNSORTED) == 0) queue_left_open(sync, money, event, &queued);
     if (queued.count == 0 && queued.overflow == 0) return;
     if (icash_sync_emit_queued(out, &queued)) icash_sync_after_queued(out, &queued);
+}
+
+void icash_sync_sync_on_listed(icash_sync_sync *state, const ev_head *head, const icash_listed *event) {
+    (void)head;
+    icash_sync_absent_seen(state, event);
+    if (event->listing != ICASH_LISTING_BACKFILL || !listed_ok(event)) return;
+    if (state->operation != ICASH_OP_BACKFILL || !icash_sync_backfill_current(state)) return;
+    for (uint32_t index = 0; index < event->count && index < ICASH_LISTED_IDS; index++) {
+        icash_backfill_push(&state->backfill, event->ids[index]);
+    }
 }

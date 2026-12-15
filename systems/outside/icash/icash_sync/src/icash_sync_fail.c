@@ -30,7 +30,7 @@ static bool may_have_landed(uint8_t outcome, uint8_t note) {
            outcome == OUTCALL_OUTCOME_UNKNOWN || outcome == OUTCALL_OUTCOME_LOST;
 }
 
-static bool unreadable(uint8_t outcome) {
+bool icash_sync_unreadable(uint8_t outcome) {
     return outcome == OUTCALL_OUTCOME_REFUSED || outcome == OUTCALL_OUTCOME_BAD_ANSWER ||
            outcome == OUTCALL_OUTCOME_TOO_LARGE;
 }
@@ -60,8 +60,8 @@ static void ask_before_push(icash_sync_sync *sync, uint16_t operation) {
 
 static void after_failure(icash_sync_sync *sync, uint16_t operation, uint8_t outcome, uint8_t note) {
     if (may_have_landed(outcome, note)) ask_before_push(sync, operation);
-    if (operation == ICASH_OP_GROUPS && unreadable(outcome)) enter_items(sync);
-    if (operation == ICASH_OP_RECEIPT && unreadable(outcome)) count_head_attempt(sync);
+    if (operation == ICASH_OP_GROUPS && icash_sync_unreadable(outcome)) enter_items(sync);
+    if (operation == ICASH_OP_RECEIPT && icash_sync_unreadable(outcome)) count_head_attempt(sync);
 }
 
 void icash_sync_fail(icash_sync_sync *sync, const icash_ended *ended, uint8_t outcome, int64_t seconds) {

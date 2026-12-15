@@ -32,13 +32,16 @@ written as a `lib/fmt/cred` template so that no secret is in any event (`no_secr
 | `ADD`, `UPDATE` | `add-sale-item`, `update-sale-item` | the change of `outside.money`, as the old builder | no |
 | `GROUPS` | `get-sale-item-groups` | page by `SaleItemGroupID` | yes |
 | `GROUP_ADD`, `GROUP_UPDATE` | `add-sale-item-group` | the category push of `outside.money`, as the old builder | no |
+| `BACKFILL` (11, F515) | `operations-list` | `NORMAL`, `Sell,ReturnClient`, `OperationCompleteDateFrom` = `from_utc`, `OperationCompleteDateTo` = `mark_utc`, page by `OperationCompleteDate` | yes |
+| `LINES` (12, F515) | `get-operation` | `OperationID`, as `RECEIPT` | no |
 
 Every call but the login carries `&ses=<PERCENT(TAKEN data.session_id)>`. Dates are local time (UTC+2 with the EU
 summer rule) as `YYYY-MM-DD HH:MM:SS`; a `from_utc` of 0 means `now_utc` minus 7 days (`COMPLETED`) or 1 day
-(`DELETED`). The budget is capped at 15 s; `starts` is copied from the go.
+(`DELETED`). `BACKFILL` reuses `mark_utc` as the upper bound of its window; both bounds are inclusive, and a
+`from_utc` that is not positive or a `mark_utc` before it is refused (there is no default window). The budget is capped at 15 s; `starts` is copied from the go.
 
 A go is answered with one `outcall.result` `REFUSED` (`exchanged` 0, everything else zero, nothing sent) when its
-service is not 1, its operation is above 10, its `now_utc` is not positive, a reserved byte of its argument is not
+service is not 1, its operation is above 12, its `now_utc` is not positive, a reserved byte of its argument is not
 zero, a date is outside `0 < utc < 7258032000`, the nonce cannot advance, the body does not fit, a read is absent or
 the scratch is short, or the change or category is not one to send (not `WAITING`, another rev, a local group, the
 wrong kind or `pos_id` for the operation, not pushable). Only when the engine refuses the reservation of an output

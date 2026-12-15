@@ -53,5 +53,7 @@
     {.from = CLUB_TRADE, .from_kind = RECIPES_DECLARE_ROW, .into = CLUB_FRONT, .into_kind = MCP_DECLARE_ROW, .entry = &declare_row_entry},
     {.from = CLUB_TRADE, .from_kind = SUPPLY_CALL_REPLY, .into = CLUB_FRONT, .into_kind = MCP_CALL_REPLY, .entry = &call_reply_entry},
     {.from = CLUB_TRADE, .from_kind = SUPPLY_DECLARE_ROW, .into = CLUB_FRONT, .into_kind = MCP_DECLARE_ROW, .entry = &declare_row_entry},
+    {.from = CLUB_TRADE, .from_kind = MIX_BACKFILL_WANTED, .into = CLUB_OUTSIDE, .into_kind = OUTSIDE_FOREIGN_MIX_BACKFILL_WANTED,
+     .entry = &mix_backfill_wanted_entry},
 
 #endif
