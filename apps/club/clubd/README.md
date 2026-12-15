@@ -34,6 +34,11 @@ empties `outside.status`, a `last_ok_utc` above 0 is a successful pull of the se
 this is what the deploy path (`simple-private` `deploy/vm`) reads from a copy of the live file to see that a new binary pulls.
 A server started on a copy could not show it, as its own start empties the status.
 
+When the file holds records of a newer build, they are skipped as the server skips them, and one line on standard error
+says so: `clubd status: newer build: <s> systems, <c> catalogs ahead, <r> records skipped`. Standard output keeps its five
+lines and the exit code is 0: the deploy path accepts only that exact form, so nothing may be added to it before
+the deploy path on the VM accepts it.
+
 Nothing is written: a fold-only replay only reads (`tools/dump/new`'s `no_side_file_is_written`, and `never_writes_the_data_directory`
 here), and the directory is opened with `clubd_status_table`, the libc table of `lib/io/posix_fs` with every call that makes a
 directory or changes a file refused (`mkdir`, `write`, `ftruncate`, `fchmod`, `renameat`, `unlinkat`: `-EROFS`; `openat` stays
@@ -63,6 +68,7 @@ transport; `tests/kit.c` stops the process on its first turn after it listens) a
 | `kept_test` | with a blob place as large as the data disk, `tools/list` asked three times leaves a `STORED` row; after a stop, `blobs/` emptied or each blob overwritten, the restart answers `tools/list` three times with status 200 and the first answer's bytes and says the rebuild once; with `blobs/` whole it rebuilds nothing |
 | `people_test` | `serves_people_over_mcp_in_simulation`: a fixture token of `hostsim` (`tools/parity/keys`, S2) signs `caller01` in; `people list`, `people add` and `people list` are answered over MCP and the file replays `SAME` |
 | `main_test` | the production `root_main` with this configuration: `import` is usage (exit 2); an unreadable credentials directory exits 1 and makes no directory |
+| `status_newer_test` | `a_newer_log_is_read_and_the_skipped_records_are_said`: a served file with an added OPEN whose first catalog lists one more kind, and two records of that kind: exit 0, the line on standard error, the five lines on standard output |
 | `status_test` | `prints_each_systems_last_pull_as_the_server_folded_it` (a served file with the key fetch: each line equals the running server's own `outside.status`, `access` above 0, `pos` and `viva` 0), `never_writes_the_data_directory` (names, sizes and the file's bytes unchanged), `reports_a_torn_tail_and_keeps_it` (5 torn bytes reported, the file unchanged), `a_missing_event_file_is_a_failure` (exit 1, one error line, no file made), `a_sink_that_refuses_a_line_is_a_failure`, `odd_status_command_lines_are_usage` (exit 2), `a_missing_directory_is_a_failure_and_not_made` (exit 1), `the_read_only_table_refuses_every_change` (-30 for each changing call; `openat` and the read calls are libc's) |
 
 ## Refusals of today's `clubd` that this binary does not carry

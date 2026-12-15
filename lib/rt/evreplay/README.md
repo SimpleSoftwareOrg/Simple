@@ -60,7 +60,7 @@ All are zero when `evreplay_run` starts, whatever the handle held before.
    not build); zero the step area; start `evlink` in replay mode (recovery mode with `fold_only`).
 2. Open the file with `rawfile_open`, `read_only`, `group_max` = `group_bytes`; `rawfile` checks the header, the
    records and the group commits, and visits each record of a committed group after its COMMIT.
-3. For each EVENT or RECEIVED record: its system must be in the build (`SYSTEMS`); its kind must have an entry
+3. For each EVENT or RECEIVED record (with `fold_only`, except a newer build's, below): its system must be in the build (`SYSTEMS`); its kind must have an entry
    there and pass `evcat_layout`, and its `seq` must be the system's next number (`SEQUENCE`).
 4. Inside a step: compare the record with the next produced record, bytes 4 onward first and the CRC last
    (`DIFFERENT` with the first differing byte); a record of another group is `DIFFERENT` at byte 0. Then apply it to
@@ -142,6 +142,17 @@ With `fold_only`, every record is treated as imported: checked, folded, never re
 (identities and IMPORT order still checked, delivery not), and an unfinished import is not an error. The states it
 ends with are the states a host recovers, so `fold_only` answers "what does this file hold" for files replay
 cannot judge yet.
+
+### A file a newer build wrote
+
+With `fold_only`, a record of a system or kind that only a newer build has is skipped by the host's rule
+(`lib/rt/evhost/README.md` "A file a newer build wrote"): `evlink_is_future` or `evlink_ahead_covers` says so from the
+OPEN in force, the record's `seq` must still be the system's next number, its links are applied, and it is not folded.
+`report.skipped` counts these records (`records` includes them), and `report.future_systems` and
+`report.ahead_catalogs` say what the last OPEN carried. The result is `SAME`, so a caller that needs the whole file
+must check that `skipped` is 0. A kind past the count an ahead catalog carries is still `SEQUENCE`, and a system no OPEN
+listed is still `SYSTEMS`. Without `fold_only` nothing is skipped: a newer file is `CATALOG` or `SYSTEMS`, and
+`skipped` stays 0.
 
 ## The difference report
 

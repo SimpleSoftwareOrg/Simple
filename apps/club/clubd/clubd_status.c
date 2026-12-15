@@ -72,6 +72,21 @@ static bool say_replay(clubd_status_sink sink, const evreplay_report *report) {
     return say(sink, false, &text);
 }
 
+static bool say_newer(clubd_status_sink sink, const evreplay_report *report) {
+    char room[CLUBD_STATUS_LINE_BYTES];
+    core_buf_t text;
+    if (report->skipped == 0) return true;
+    if (!core_buf_init(&text, room, sizeof room)) return false;
+    put_word(&text, "clubd status: newer build: ");
+    core_buf_put_u64(&text, report->future_systems);
+    put_word(&text, " systems, ");
+    core_buf_put_u64(&text, report->ahead_catalogs);
+    put_word(&text, " catalogs ahead, ");
+    core_buf_put_u64(&text, report->skipped);
+    put_word(&text, " records skipped");
+    return say(sink, true, &text);
+}
+
 static bool say_system(clubd_status_sink sink, unsigned adapter, const outside_status_line *line) {
     char room[CLUBD_STATUS_LINE_BYTES];
     core_buf_t text;
@@ -116,7 +131,7 @@ int32_t clubd_status_print(ports_kfs_t files, clubd_status_sink sink, evreplay_r
     if (evreplay_run(&status_replay, &config, report) != EVREPLAY_SAME) {
         return fail(sink, "cannot read the event file: replay result ", (uint64_t)report->result);
     }
-    if (!say_replay(sink, report)) return CLUBD_STATUS_FAILED;
+    if (!say_newer(sink, report) || !say_replay(sink, report)) return CLUBD_STATUS_FAILED;
     status = folded_status();
     if (status == NULL) return fail(sink, "the event file has no outside.status of size ", sizeof(outside_status_status));
     return say_systems(sink, status);

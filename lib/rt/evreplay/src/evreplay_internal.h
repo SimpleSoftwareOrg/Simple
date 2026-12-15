@@ -27,7 +27,6 @@ uint16_t evreplay_systems(const evreplay *replay);
 bool evreplay_visit(void *context, const rawfile_record *record);
 evreplay_rc evreplay_after_walk(evreplay *replay);
 
-evreplay_rc evreplay_check_stored(evreplay *replay, const rawfile_record *record);
 evreplay_rc evreplay_link(evreplay *replay, const rawfile_record *record);
 bool evreplay_in_range(const evreplay *replay);
 evreplay_rc evreplay_unfinished_import(evreplay *replay);
