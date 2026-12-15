@@ -4,7 +4,7 @@ The `http` library catalog (`EV_SCOPE_LIBRARY`): the events the socket driver pu
 receives back. It defines no kind numbers; a subsystem catalog that lists an entry gives it a kind. Every entry is
 external and consumed. The fixed parts and the tails below are the structs of `http_catalog.h`.
 
-All four entries of `plan/wave5/host.md` section 3.1.
+The four entries of `plan/wave5/host.md` section 3.1 and `http.send_blob`.
 
 | Index | Entry | Fixed part | Tail (most) |
 |---|---|---|---|
@@ -12,6 +12,7 @@ All four entries of `plan/wave5/host.md` section 3.1.
 | 1 | `http.refused` | 48 bytes | text, 384 |
 | 2 | `http.closed` | 16 bytes | none |
 | 3 | `http.send` | 24 bytes | text, 65,480 |
+| 4 | `http.send_blob` | 48 bytes | none |
 
 `caller_check` (24 bytes) is nested in `http.received` and `http.refused`; its fields are named `check.<member>`.
 

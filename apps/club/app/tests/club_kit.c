@@ -38,8 +38,8 @@ bool club_input_of(const ev_system *system, uint16_t kind) {
 }
 
 static bool socket_entry(const ev_entry *entry) {
-    return entry == &http_send_entry || entry == &http_received_entry || entry == &http_refused_entry ||
-           entry == &ev_rt_step_refused_entry;
+    return entry == &http_send_entry || entry == &http_send_blob_entry || entry == &http_received_entry ||
+           entry == &http_refused_entry || entry == &ev_rt_step_refused_entry;
 }
 
 static bool in_scope(const ev_system *system, uint16_t scope, const ev_entry *entry) {
@@ -58,6 +58,12 @@ static bool outcall_fits(const ev_system *system, const root_binding *binding) {
     return in_scope(system, scope, &io_blob_stored_entry);
 }
 
+static bool store_fits(const ev_system *system, const root_binding *binding, const ev_entry *entry) {
+    if (entry != &io_blob_part_entry && entry != &io_blob_close_entry) return false;
+    if (binding->reply / EV_SCOPE_KINDS != binding->kind / EV_SCOPE_KINDS) return false;
+    return club_entry_of(system, binding->reply) == &io_blob_stored_entry && club_input_of(system, binding->reply);
+}
+
 static bool clock_fits(const ev_system *system, const root_binding *binding, const ev_entry *entry) {
     if (entry == &ev_rt_step_refused_entry) return true;
     if (entry == &clock_wake_entry) return club_outlet_of(system, binding->kind);
@@ -71,6 +77,7 @@ static bool by_driver(const ev_system *system, const root_binding *binding) {
         case ROOT_DRIVER_SOCKET: return socket_entry(entry);
         case ROOT_DRIVER_HTTPS: return outcall_fits(system, binding);
         case ROOT_DRIVER_CONSOLE: return entry == &io_line_entry;
+        case ROOT_DRIVER_BLOBS: return store_fits(system, binding, entry);
         case ROOT_DRIVER_CLOCK: return clock_fits(system, binding, entry);
         default: return false;
     }

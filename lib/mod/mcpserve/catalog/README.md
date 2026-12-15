@@ -5,12 +5,13 @@ or parked while its caller is looked up, and a parked call that is resumed. It d
 catalog that lists an entry gives it a kind. Every entry is external and consumed. The fixed parts and the tails below
 are the structs of `mcpserve_catalog.h`.
 
-Both entries of `plan/wave5/host.md` section 3.6. Neither crosses a subsystem border.
+The two entries of `plan/wave5/host.md` section 3.6 and `mcpserve.answer_kept`. None crosses a subsystem border.
 
 | Index | Entry | Fixed part | Tail (most) |
 |---|---|---|---|
 | 0 | `mcpserve.pending` | 40 bytes | text, 65,464 |
 | 1 | `mcpserve.resumed` | 16 bytes | none |
+| 2 | `mcpserve.answer_kept` | 48 bytes | none |
 
 ## mcpserve.pending
 
@@ -56,5 +57,20 @@ folded.
 | 8 | `person` | u32 | directory person |
 | 12 | `outcome` | u8, 1..2 | 1 sent, 2 refused |
 | 13 | `reserved` | u8[3] | zero |
+
+No tail.
+
+## mcpserve.answer_kept
+
+Emitted by `mcpserve.serve` for each direct answer of 16,384 bytes or more when the blob slots are bound, after its
+`http.send` parts or its `http.send_blob`; folded into `mcpserve.kept` (`lib/mod/mcpserve`, "Kept answers").
+
+| Offset | Field | Type | Role |
+|---|---|---|---|
+| 0 | `conn` | u64 | connection |
+| 8 | `bytes` | u32, 1..1,048,576 | answer length |
+| 12 | `how` | u8, 1..3 | 1 seen (inline, first sighting), 2 streamed (inline and sent to the blob driver), 3 sent by blob |
+| 13 | `reserved` | u8[3] | zero |
+| 16 | `hash` | u8[32] | SHA-256 of the answer |
 
 No tail.

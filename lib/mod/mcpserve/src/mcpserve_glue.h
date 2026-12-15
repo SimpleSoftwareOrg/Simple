@@ -9,6 +9,7 @@
 #include "lib/mod/clock/catalog/clock_catalog.h"
 #include "lib/mod/endpoints/catalog/endpoints_catalog.h"
 #include "lib/mod/http/catalog/http_catalog.h"
+#include "lib/mod/io/catalog/io_catalog.h"
 #include "lib/mod/mcpserve/catalog/mcpserve_catalog.h"
 #include "lib/mod/mcpserve/mcpserve.h"
 #include "lib/mod/mcpserve/src/mcpserve_directory.h"
@@ -52,19 +53,29 @@ enum {
     MCPSERVE_SLOT_ENVELOPE_11 = EV_SCOPE_SLOT * EV_SCOPE_KINDS + 32,
     MCPSERVE_SLOT_ENVELOPE_12 = EV_SCOPE_SLOT * EV_SCOPE_KINDS + 33,
     MCPSERVE_SLOT_ENVELOPE_13 = EV_SCOPE_SLOT * EV_SCOPE_KINDS + 34,
-    MCPSERVE_SLOT_WAKE = EV_SCOPE_SLOT * EV_SCOPE_KINDS + 35
+    MCPSERVE_SLOT_WAKE = EV_SCOPE_SLOT * EV_SCOPE_KINDS + 35,
+    MCPSERVE_SLOT_BLOB_PART = EV_SCOPE_SLOT * EV_SCOPE_KINDS + 36,
+    MCPSERVE_SLOT_BLOB_CLOSE = EV_SCOPE_SLOT * EV_SCOPE_KINDS + 37,
+    MCPSERVE_SLOT_BLOB_STORED = EV_SCOPE_SLOT * EV_SCOPE_KINDS + 38,
+    MCPSERVE_SLOT_SEND_BLOB = EV_SCOPE_SLOT * EV_SCOPE_KINDS + 39,
+    MCPSERVE_SLOT_ANSWER_KEPT = EV_SCOPE_SLOT * EV_SCOPE_KINDS + 40
 };
 
 const endpoints_state *mcpserve_read_table(const ev_view *view);
 const mcpserve_directory *mcpserve_read_emails(const ev_view *view);
 const mcpserve_calls *mcpserve_read_calls(const ev_view *view);
 const declare_table *mcpserve_read_front(const ev_view *view);
+const mcpserve_kept *mcpserve_read_kept(const ev_view *view);
 
 unsigned char *mcpserve_emit_slot(ev_out *out, const ev_view *view, uint16_t slot, uint32_t bytes);
 unsigned char *mcpserve_emit_pending(ev_out *out, const mcpserve_pending *event, uint32_t tail_bytes);
 bool mcpserve_emit_resumed(ev_out *out, const mcpserve_resumed *event);
 unsigned char *mcpserve_emit_ask(ev_out *out, const caller_ask *event, uint32_t tail_bytes);
 unsigned char *mcpserve_emit_send(ev_out *out, const http_send *event, uint32_t tail_bytes);
+unsigned char *mcpserve_emit_part(ev_out *out, const io_blob_part *event, uint32_t tail_bytes);
+bool mcpserve_emit_close(ev_out *out, const io_blob_close *event);
+bool mcpserve_emit_send_blob(ev_out *out, const http_send_blob *event);
+bool mcpserve_emit_answer_kept(ev_out *out, const mcpserve_answer_kept *event);
 
 void mcpserve_on_received(const ev_view *view, const ev_head *head, const http_received *event, ev_out *out);
 void mcpserve_on_known(const ev_view *view, const ev_head *head, const caller_known *event, ev_out *out);
@@ -83,5 +94,9 @@ void mcpserve_calls_on_request(mcpserve_calls *state, const ev_head *head, const
 void mcpserve_calls_on_step_refused(mcpserve_calls *state, const ev_head *head, const ev_step_refused *event);
 void mcpserve_calls_on_wake(mcpserve_calls *state, const ev_head *head, const clock_wake *event);
 void mcpserve_calls_on_started(mcpserve_calls *state, const ev_head *head, const ev_started *event);
+void mcpserve_kept_on_stored(mcpserve_kept *state, const ev_head *head, const io_blob_stored *event);
+void mcpserve_kept_on_note(mcpserve_kept *state, const ev_head *head, const mcpserve_answer_kept *event);
+void mcpserve_kept_on_closed(mcpserve_kept *state, const ev_head *head, const http_closed *event);
+void mcpserve_kept_on_started(mcpserve_kept *state, const ev_head *head, const ev_started *event);
 
 #endif

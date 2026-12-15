@@ -62,7 +62,7 @@ A part longer than 0 bytes with its bit clear is refused by the reader. `mcpserv
 byte as `headers` at offset 34 (`u8`, range 0..7, a second `range field headers 0 7` in `mcp.lock`, after its
 `email_bytes` line), followed by one reserved byte at 35; the record is still 40 bytes. The kind table above is unchanged.
 
-Totals: 10 libraries, 48 entries (limits: 16 libraries, 4,095 entries, 4,096 kinds per scope).
+Totals: 10 libraries, 50 entries (limits: 16 libraries, 4,095 entries, 4,096 kinds per scope).
 
 ## `clock.wake`
 
@@ -77,6 +77,23 @@ folds the wake yet.
 `signin.hold` (`MCP_SIGNIN_HOLD` 4143, index 47, P767) is appended after the wake, so no kind moves; the lock grew by
 its line and a new head. It is an input of Front: the root posts it as a setting and `signin.fetch` folds it into
 `signin.pace` `hold_slots`.
+
+## `http.send_blob`
+
+`http.send_blob` (`MCP_HTTP_SEND_BLOB` 4144, index 48) is appended after the hold, so no kind moves; the lock grew by
+its line and a new head (`head 49`). It is an outlet of Front bound to the socket driver: `mcpserve.serve` emits it
+for a kept answer (`lib/mod/mcpserve`, "Kept answers"), 48 bytes, `bytes` 1 to 1,048,576, the SHA-256 name of the
+body. Front's `io.blob_part` and `io.blob_close` (indices 2 and 3) are now also outlets, bound to the blobs driver;
+the blobs driver's `io.blob_stored` answers them into Front. An older build that opens a file holding `http.send_blob`
+skips those records ("newer build ... records skipped") and serves as before.
+
+## `mcpserve.answer_kept`
+
+`mcpserve.answer_kept` (`MCP_MCPSERVE_ANSWER_KEPT` 4145, index 49) is appended after `http.send_blob`, so no kind
+moves; the lock grew by its line and a new head (`head 50`). `mcpserve.serve` emits and folds it (48 bytes: `conn`,
+`bytes`, `how` 1..3, the SHA-256 name) for each direct answer of 16 KB or more, so `mcpserve.kept` stores an answer
+only on its second sighting and learns which conn a blob went to. An older build skips these records like
+`http.send_blob`.
 
 ## Files
 

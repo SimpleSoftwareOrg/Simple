@@ -95,6 +95,14 @@ static const ev_field http_send_fields[] = {
     {.name = "reserved", .scalar = EV_U8, .role = EV_RESERVED, .offset = offsetof(http_send, reserved), .count = HTTP_SEND_RESERVED_BYTES},
 };
 
+static const ev_field http_send_blob_fields[] = {
+    {.name = "conn", .scalar = EV_U64, .offset = offsetof(http_send_blob, conn), .count = 1},
+    {.name = "bytes", .scalar = EV_U32, .offset = offsetof(http_send_blob, bytes), .count = 1,
+     .bounded = true, .low = 1, .high = HTTP_SEND_BLOB_MAX},
+    {.name = "reserved", .scalar = EV_U32, .role = EV_RESERVED, .offset = offsetof(http_send_blob, reserved), .count = 1},
+    {.name = "hash", .scalar = EV_U8, .offset = offsetof(http_send_blob, hash), .count = HTTP_HASH_BYTES},
+};
+
 const ev_entry http_received_entry = {
     .name = "http.received", .border = EV_EXTERNAL, .use = EV_CONSUMED, .fixed_bytes = sizeof(http_received),
     .fields = http_received_fields, .field_count = sizeof http_received_fields / sizeof http_received_fields[0],
@@ -114,7 +122,12 @@ const ev_entry http_send_entry = {
     .fields = http_send_fields, .field_count = sizeof http_send_fields / sizeof http_send_fields[0],
     .tail = EV_TAIL_TEXT, .tail_max_bytes = HTTP_SEND_TAIL_MAX};
 
-static const ev_entry *const http_entries[] = {&http_received_entry, &http_refused_entry, &http_closed_entry, &http_send_entry};
+const ev_entry http_send_blob_entry = {
+    .name = "http.send_blob", .border = EV_EXTERNAL, .use = EV_CONSUMED, .fixed_bytes = sizeof(http_send_blob),
+    .fields = http_send_blob_fields, .field_count = sizeof http_send_blob_fields / sizeof http_send_blob_fields[0]};
+
+static const ev_entry *const http_entries[] = {&http_received_entry, &http_refused_entry, &http_closed_entry, &http_send_entry,
+                                               &http_send_blob_entry};
 
 const ev_catalog http_library = {
     .name = "http",

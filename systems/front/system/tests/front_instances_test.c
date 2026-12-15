@@ -73,7 +73,7 @@ static void t_the_serve_slots_of_systems_1_to_4_are_bound(ctest_t *test) {
     static const uint16_t kinds[] = {MCP_CALL_REQUEST_1, MCP_CALL_REQUEST_2, MCP_CALL_REQUEST_3, MCP_CALL_REQUEST_4};
     const ev_instance *serve = &front_mcp()->instances[1];
     for (uint16_t index = 0; index < FRONT_INSTANCES; index++) {
-        CHECK_EQ_U64(test, front_mcp()->instances[index].bind_count, index == 1u ? FRONT_SERVE_BINDS : 0u);
+        CHECK_EQ_U64(test, front_mcp()->instances[index].bind_count, index == 1u ? FRONT_SERVE_BINDS + FRONT_BLOB_BINDS : 0u);
     }
     for (uint16_t slot = 0; slot < FRONT_LEGACY_SERVE_BINDS; slot++) {
         CHECK_EQ_U64(test, serve->binds[slot].slot, MCPSERVE_ENVELOPE_SLOT_FIRST + slot);
@@ -85,11 +85,27 @@ static void t_fragment_binds_follow_in_slot_order_within_the_served_slots(ctest_
     const ev_instance *serve = &front_mcp()->instances[1];
     CHECK(test, FRONT_SERVE_BINDS >= FRONT_LEGACY_SERVE_BINDS);
     CHECK(test, FRONT_SERVE_BINDS <= MCPSERVE_SYSTEMS_SERVED);
-    for (uint16_t index = FRONT_LEGACY_SERVE_BINDS; index < serve->bind_count; index++) {
+    for (uint16_t index = FRONT_LEGACY_SERVE_BINDS; index < FRONT_SERVE_BINDS; index++) {
         CHECK(test, serve->binds[index].slot > serve->binds[index - 1u].slot);
         CHECK(test, serve->binds[index].slot < MCPSERVE_ENVELOPE_SLOT_FIRST + MCPSERVE_SYSTEMS_SERVED);
         CHECK(test, serve->binds[index].kind != 0);
     }
+}
+
+static void t_the_serve_send_blob_slot_is_bound_and_blobs_are_outlets(ctest_t *test) {
+    const ev_instance *serve = &front_mcp()->instances[1];
+    CHECK_EQ_U64(test, serve->binds[FRONT_SERVE_BINDS + 0u].slot, MCPSERVE_BLOB_PART_SLOT);
+    CHECK_EQ_U64(test, serve->binds[FRONT_SERVE_BINDS + 0u].kind, MCP_IO_BLOB_PART);
+    CHECK_EQ_U64(test, serve->binds[FRONT_SERVE_BINDS + 1u].slot, MCPSERVE_BLOB_CLOSE_SLOT);
+    CHECK_EQ_U64(test, serve->binds[FRONT_SERVE_BINDS + 1u].kind, MCP_IO_BLOB_CLOSE);
+    CHECK_EQ_U64(test, serve->binds[FRONT_SERVE_BINDS + 2u].slot, MCPSERVE_SEND_BLOB_SLOT);
+    CHECK_EQ_U64(test, serve->binds[FRONT_SERVE_BINDS + 2u].kind, MCP_HTTP_SEND_BLOB);
+    CHECK_EQ_U64(test, front_system.outlets[6].kind, MCP_HTTP_SEND_BLOB);
+    CHECK(test, front_system.outlets[6].entry == &http_send_blob_entry);
+    CHECK_EQ_U64(test, front_system.outlets[7].kind, MCP_IO_BLOB_PART);
+    CHECK(test, front_system.outlets[7].entry == &io_blob_part_entry);
+    CHECK_EQ_U64(test, front_system.outlets[8].kind, MCP_IO_BLOB_CLOSE);
+    CHECK(test, front_system.outlets[8].entry == &io_blob_close_entry);
 }
 
 static void t_inputs_are_the_eight_that_have_a_subscriber(ctest_t *test) {
@@ -111,7 +127,7 @@ static void t_front_declares_io_blob_stored(ctest_t *test) {
 
 static void t_outlets_are_the_five_after_ax3_and_the_clock_wake(ctest_t *test) {
     static const uint16_t kinds[] = {MCP_HTTP_SEND, MCP_HTTP_RECEIVED, MCP_IO_LINE, MCP_OUTCALL_REQUEST};
-    CHECK_EQ_U64(test, front_system.outlet_count, 6);
+    CHECK_EQ_U64(test, front_system.outlet_count, 9);
     CHECK_EQ_U64(test, front_system.outlets[5].kind, MCP_CLOCK_WAKE);
     CHECK(test, front_system.outlets[5].entry == &clock_wake_entry);
     for (uint16_t index = 0; index < 4; index++) CHECK_EQ_U64(test, front_system.outlets[index].kind, kinds[index]);
@@ -134,6 +150,8 @@ CTEST_SUITE("front_instances",
             {"each_state_object_is_as_big_as_its_module_says", t_each_state_object_is_as_big_as_its_module_says},
             {"the_serve_slots_of_systems_1_to_4_are_bound", t_the_serve_slots_of_systems_1_to_4_are_bound},
             {"fragment_binds_follow_in_slot_order_within_the_served_slots", t_fragment_binds_follow_in_slot_order_within_the_served_slots},
+            {"the_serve_send_blob_slot_is_bound_and_blobs_are_outlets",
+             t_the_serve_send_blob_slot_is_bound_and_blobs_are_outlets},
             {"the_notify_instances_are_alerts_ask_and_view", t_the_notify_instances_are_alerts_ask_and_view},
             {"the_shared_instance_is_front_people", t_the_shared_instance_is_front_people},
             {"inputs_are_the_eight_that_have_a_subscriber", t_inputs_are_the_eight_that_have_a_subscriber},

@@ -33,6 +33,7 @@ static const range_expect range_lines[] = {
     {"range field reason 1 5\n", 2},
     {"range field verb 0 8\n", 1},
     {"range field bytes 0 65480\n", 1},
+    {"range field bytes 1 1048576\n", 1},
     {"range field last 0 1\n", 1},
 };
 
@@ -62,14 +63,15 @@ static void t_http_lock_matches_catalog(ctest_t *test) {
 static void t_http_lock_names_the_library_and_each_entry_once(ctest_t *test) {
     CHECK_EQ_STR(test, http_library.name, "http");
     CHECK_EQ_U64(test, http_library.scope, EV_SCOPE_LIBRARY);
-    CHECK_EQ_U64(test, http_library.entry_count, 4);
+    CHECK_EQ_U64(test, http_library.entry_count, 5);
     CHECK_EQ_U64(test, http_library.library_count, 0);
     CHECK_EQ_U64(test, count_lines("lock 1 http library\n"), 1);
     CHECK_EQ_U64(test, count_lines("0 http.received "), 1);
     CHECK_EQ_U64(test, count_lines("1 http.refused "), 1);
     CHECK_EQ_U64(test, count_lines("2 http.closed "), 1);
     CHECK_EQ_U64(test, count_lines("3 http.send "), 1);
-    CHECK_EQ_U64(test, count_lines("head 4 "), 1);
+    CHECK_EQ_U64(test, count_lines("4 http.send_blob "), 1);
+    CHECK_EQ_U64(test, count_lines("head 5 "), 1);
 }
 
 static void t_http_lock_holds_every_range_line_as_often_as_it_applies(ctest_t *test) {
@@ -78,7 +80,7 @@ static void t_http_lock_holds_every_range_line_as_often_as_it_applies(ctest_t *t
         CHECK_EQ_U64(test, count_lines(range_lines[index].line), range_lines[index].times);
         total += range_lines[index].times;
     }
-    CHECK_EQ_U64(test, total, 31);
+    CHECK_EQ_U64(test, total, 32);
 }
 
 static void t_http_lock_head_is_the_chain_of_its_hashes(ctest_t *test) {
@@ -86,8 +88,8 @@ static void t_http_lock_head_is_the_chain_of_its_hashes(ctest_t *test) {
     uint8_t whole[EVCAT_HASH_BYTES];
     uint8_t beyond[EVCAT_HASH_BYTES];
     CHECK(test, evcat_head(&http_library, 0, first));
-    CHECK(test, evcat_head(&http_library, 4, whole));
-    CHECK(test, !evcat_head(&http_library, 5, beyond));
+    CHECK(test, evcat_head(&http_library, 5, whole));
+    CHECK(test, !evcat_head(&http_library, 6, beyond));
     CHECK(test, memcmp(first, whole, sizeof first) != 0);
 }
 

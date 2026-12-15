@@ -110,7 +110,7 @@ static void t_the_limits_have_their_declared_values(ctest_t *test) {
     CHECK_EQ_U64(test, EV_MAX_ENTRIES, 4095);
     CHECK_EQ_U64(test, EV_MAX_LIBRARIES, 16);
     CHECK_EQ_U64(test, EV_MAX_HANDLERS, 64);
-    CHECK_EQ_U64(test, EV_MAX_EMITS, 16);
+    CHECK_EQ_U64(test, EV_MAX_EMITS, 20);
     CHECK_EQ_U64(test, EV_MAX_MOST, 64);
     CHECK_EQ_U64(test, EV_MAX_READS, 16);
     CHECK_EQ_U64(test, EV_MAX_SELECTORS, 8);

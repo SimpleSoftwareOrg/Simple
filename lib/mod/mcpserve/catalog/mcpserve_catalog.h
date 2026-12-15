@@ -17,6 +17,10 @@ enum { MCPSERVE_SENT = 1, MCPSERVE_PARKED = 2, MCPSERVE_RESUMED_SENT = 1, MCPSER
 
 enum { MCPSERVE_RESUMED_RESERVED_BYTES = 3 };
 
+enum { MCPSERVE_KEPT_NOTE_BYTES = 48, MCPSERVE_KEPT_HASH_BYTES = 32, MCPSERVE_KEPT_RESERVED_BYTES = 3, MCPSERVE_KEPT_MAX = 1048576 };
+
+enum { MCPSERVE_KEPT_SEEN = 1, MCPSERVE_KEPT_STREAMED = 2, MCPSERVE_KEPT_BY_BLOB = 3 };
+
 typedef struct mcpserve_pending {
     uint64_t conn;
     int64_t due_us;
@@ -42,6 +46,14 @@ typedef struct mcpserve_resumed {
     uint8_t reserved[MCPSERVE_RESUMED_RESERVED_BYTES];
 } mcpserve_resumed;
 
+typedef struct mcpserve_answer_kept {
+    uint64_t conn;
+    uint32_t bytes;
+    uint8_t how;
+    uint8_t reserved[MCPSERVE_KEPT_RESERVED_BYTES];
+    uint8_t hash[MCPSERVE_KEPT_HASH_BYTES];
+} mcpserve_answer_kept;
+
 _Static_assert(sizeof(mcpserve_pending) == MCPSERVE_PENDING_BYTES, "mcpserve_pending is 40 bytes");
 _Static_assert(offsetof(mcpserve_pending, conn) == 0, "mcpserve_pending.conn is at 0");
 _Static_assert(offsetof(mcpserve_pending, due_us) == 8, "mcpserve_pending.due_us is at 8");
@@ -66,8 +78,16 @@ _Static_assert(offsetof(mcpserve_resumed, outcome) == 12, "mcpserve_resumed.outc
 _Static_assert(offsetof(mcpserve_resumed, reserved) == 13, "mcpserve_resumed.reserved is at 13");
 _Static_assert(sizeof(((mcpserve_resumed *)0)->reserved) == MCPSERVE_RESUMED_RESERVED_BYTES, "mcpserve_resumed.reserved is 3 bytes");
 
+_Static_assert(sizeof(mcpserve_answer_kept) == MCPSERVE_KEPT_NOTE_BYTES, "mcpserve_answer_kept is 48 bytes");
+_Static_assert(offsetof(mcpserve_answer_kept, conn) == 0, "mcpserve_answer_kept.conn is at 0");
+_Static_assert(offsetof(mcpserve_answer_kept, bytes) == 8, "mcpserve_answer_kept.bytes is at 8");
+_Static_assert(offsetof(mcpserve_answer_kept, how) == 12, "mcpserve_answer_kept.how is at 12");
+_Static_assert(offsetof(mcpserve_answer_kept, reserved) == 13, "mcpserve_answer_kept.reserved is at 13");
+_Static_assert(offsetof(mcpserve_answer_kept, hash) == 16, "mcpserve_answer_kept.hash is at 16");
+
 extern const ev_entry mcpserve_pending_entry;
 extern const ev_entry mcpserve_resumed_entry;
+extern const ev_entry mcpserve_answer_kept_entry;
 extern const ev_catalog mcpserve_library;
 
 #endif

@@ -34,7 +34,7 @@ bool mcpserve_work_fresh(mcpserve_work *work) {
     return true;
 }
 
-bool mcpserve_send_answer(mcpserve_work *work, core_str_t answer) {
+static bool send_inline(mcpserve_work *work, core_str_t answer) {
     uint32_t total = answer.len <= MCPSERVE_ANSWER_BYTES ? (uint32_t)answer.len : 0u;
     uint32_t offset = 0;
     do {
@@ -47,6 +47,13 @@ bool mcpserve_send_answer(mcpserve_work *work, core_str_t answer) {
         ev_commit(work->out);
         offset += bytes;
     } while (offset < total);
+    return true;
+}
+
+bool mcpserve_send_answer(mcpserve_work *work, core_str_t answer) {
+    if (mcpserve_send_kept(work, answer)) return true;
+    if (!send_inline(work, answer)) return false;
+    mcpserve_keep(work, answer);
     return true;
 }
 

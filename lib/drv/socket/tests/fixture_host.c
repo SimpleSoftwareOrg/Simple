@@ -158,7 +158,7 @@ sock_config socket_kit_config(void) {
     config.edge = edge_config();
     config.pace = pace_reader;
     config.kinds = (sock_kinds){.system = FRONT, .received_kind = KIND_RECEIVED, .refused_kind = KIND_REFUSED,
-                                .closed_kind = KIND_CLOSED};
+                                .closed_kind = KIND_CLOSED, .send_blob_kind = KIND_SEND_BLOB};
     return config;
 }
 

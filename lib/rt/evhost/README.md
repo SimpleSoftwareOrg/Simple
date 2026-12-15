@@ -22,7 +22,7 @@ Source files, by concern:
 | `src/evhost_run.c` | `evhost_run`: free space, readiness, the order rule |
 | `src/evhost_push.c` | `evhost_push` |
 | `src/evhost_wait.c` | inputs that may wait: the mark list, the pushed-time bookkeeping, the one-second bound |
-| `src/evhost_query.c` | close, fail, `evhost_set_blobs`, the accessors, `evhost_space_read` |
+| `src/evhost_query.c` | close, fail, `evhost_set_blobs`, `evhost_blob` (a driver's read through the blob window set: NULL and 0 without one or for a NULL argument), the accessors, `evhost_space_read` |
 
 System numbers: `evhost_input.system`, `evhost_delivery.system` and `report.system` are system indices, 0-based, in
 the order of `application->systems`. The file stores numbers (index + 1).

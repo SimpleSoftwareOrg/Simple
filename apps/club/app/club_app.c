@@ -354,6 +354,9 @@ const root_binding club_bindings[CLUB_BINDINGS] = {
     {.system = CLUB_VENUE, .kind = EV_KIND_STEP_REFUSED, .driver = ROOT_DRIVER_CLOCK},
     {.system = CLUB_MONEY, .kind = EV_KIND_STEP_REFUSED, .driver = ROOT_DRIVER_CLOCK},
     {.system = CLUB_OUTSIDE, .kind = EV_KIND_STEP_REFUSED, .driver = ROOT_DRIVER_CLOCK},
+    {.system = CLUB_FRONT, .kind = MCP_HTTP_SEND_BLOB, .driver = ROOT_DRIVER_SOCKET},
+    {.system = CLUB_FRONT, .kind = MCP_IO_BLOB_PART, .reply = MCP_IO_BLOB_STORED, .driver = ROOT_DRIVER_BLOBS},
+    {.system = CLUB_FRONT, .kind = MCP_IO_BLOB_CLOSE, .reply = MCP_IO_BLOB_STORED, .driver = ROOT_DRIVER_BLOBS},
 #include "apps/club/app/club_trade_bindings.h"
 #include "apps/club/app/club_house_bindings.h"
 };

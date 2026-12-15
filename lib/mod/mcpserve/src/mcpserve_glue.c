@@ -110,6 +110,30 @@ static void mcpserve_calls_thunk_started(void *state, const ev_head *head, const
     mcpserve_calls_on_started(state, head, &event);
 }
 
+static void mcpserve_kept_thunk_stored(void *state, const ev_head *head, const unsigned char *payload) {
+    io_blob_stored event;
+    memcpy(&event, payload, sizeof event);
+    mcpserve_kept_on_stored(state, head, &event);
+}
+
+static void mcpserve_kept_thunk_note(void *state, const ev_head *head, const unsigned char *payload) {
+    mcpserve_answer_kept event;
+    memcpy(&event, payload, sizeof event);
+    mcpserve_kept_on_note(state, head, &event);
+}
+
+static void mcpserve_kept_thunk_closed(void *state, const ev_head *head, const unsigned char *payload) {
+    http_closed event;
+    memcpy(&event, payload, sizeof event);
+    mcpserve_kept_on_closed(state, head, &event);
+}
+
+static void mcpserve_kept_thunk_started(void *state, const ev_head *head, const unsigned char *payload) {
+    ev_started event;
+    memcpy(&event, payload, sizeof event);
+    mcpserve_kept_on_started(state, head, &event);
+}
+
 static const ev_entry *const mcpserve_slots[] = {
     &http_received_entry,
     &http_closed_entry,
@@ -147,6 +171,11 @@ static const ev_entry *const mcpserve_slots[] = {
     NULL,
     NULL,
     &clock_wake_entry,
+    NULL,
+    NULL,
+    &io_blob_stored_entry,
+    NULL,
+    &mcpserve_answer_kept_entry,
 };
 
 static const ev_emit mcpserve_received_emits[] = {
@@ -166,6 +195,10 @@ static const ev_emit mcpserve_received_emits[] = {
     {.kind = MCPSERVE_SLOT_ASK, .most = 1, .entry = &caller_ask_entry},
     {.kind = MCPSERVE_SLOT_SEND, .most = MCPSERVE_PARTS_MAX, .entry = &http_send_entry},
     {.kind = MCPSERVE_SLOT_WAKE, .most = 1, .entry = &clock_wake_entry},
+    {.kind = MCPSERVE_SLOT_BLOB_PART, .most = MCPSERVE_PARTS_MAX, .entry = NULL},
+    {.kind = MCPSERVE_SLOT_BLOB_CLOSE, .most = 1, .entry = NULL},
+    {.kind = MCPSERVE_SLOT_SEND_BLOB, .most = 1, .entry = NULL},
+    {.kind = MCPSERVE_SLOT_ANSWER_KEPT, .most = 1, .entry = &mcpserve_answer_kept_entry},
 };
 
 static const ev_emit mcpserve_known_emits[] = {
@@ -257,9 +290,20 @@ static const ev_fold mcpserve_calls_folds[] = {
     {.kind = EV_KIND_STARTED, .least = sizeof(ev_started), .entry = &ev_rt_started_entry, .fold = mcpserve_calls_thunk_started},
 };
 
+static const ev_fold mcpserve_kept_folds[] = {
+    {.kind = MCPSERVE_SLOT_BLOB_STORED, .least = sizeof(io_blob_stored), .entry = &io_blob_stored_entry,
+     .fold = mcpserve_kept_thunk_stored},
+    {.kind = MCPSERVE_SLOT_ANSWER_KEPT, .least = sizeof(mcpserve_answer_kept), .entry = &mcpserve_answer_kept_entry,
+     .fold = mcpserve_kept_thunk_note},
+    {.kind = MCPSERVE_SLOT_CLOSED, .least = sizeof(http_closed), .entry = &http_closed_entry, .fold = mcpserve_kept_thunk_closed},
+    {.kind = EV_KIND_STARTED, .least = sizeof(ev_started), .entry = &ev_rt_started_entry, .fold = mcpserve_kept_thunk_started},
+};
+
 static const ev_selector mcpserve_selectors[] = {
     {.name = "mcpserve.calls", .offset = offsetof(mcpserve_state, calls), .bytes = sizeof(mcpserve_calls),
      .folds = mcpserve_calls_folds, .fold_count = sizeof mcpserve_calls_folds / sizeof mcpserve_calls_folds[0]},
+    {.name = "mcpserve.kept", .offset = offsetof(mcpserve_state, kept), .bytes = sizeof(mcpserve_kept),
+     .folds = mcpserve_kept_folds, .fold_count = sizeof mcpserve_kept_folds / sizeof mcpserve_kept_folds[0]},
 };
 
 static const ev_read mcpserve_reads[] = {
@@ -267,6 +311,7 @@ static const ev_read mcpserve_reads[] = {
     {.selector = "caller.emails", .bytes = sizeof(mcpserve_directory)},
     {.selector = "mcpserve.calls", .bytes = sizeof(mcpserve_calls)},
     {.selector = "declare.table", .bytes = sizeof(declare_table)},
+    {.selector = "mcpserve.kept", .bytes = sizeof(mcpserve_kept)},
 };
 
 const ev_module mcpserve_module = {
@@ -299,6 +344,10 @@ const declare_table *mcpserve_read_front(const ev_view *view) {
     return ev_view_state(view, 3, sizeof(declare_table));
 }
 
+const mcpserve_kept *mcpserve_read_kept(const ev_view *view) {
+    return ev_view_state(view, 4, sizeof(mcpserve_kept));
+}
+
 unsigned char *mcpserve_emit_slot(ev_out *out, const ev_view *view, uint16_t slot, uint32_t bytes) {
     return ev_reserve(out, ev_view_kind(view, slot), bytes);
 }
@@ -326,6 +375,37 @@ unsigned char *mcpserve_emit_send(ev_out *out, const http_send *event, uint32_t 
 
 bool mcpserve_emit_resumed(ev_out *out, const mcpserve_resumed *event) {
     unsigned char *payload = ev_reserve(out, MCPSERVE_SLOT_RESUMED, sizeof *event);
+    if (payload == NULL) return false;
+    memcpy(payload, event, sizeof *event);
+    ev_commit(out);
+    return true;
+}
+
+unsigned char *mcpserve_emit_part(ev_out *out, const io_blob_part *event, uint32_t tail_bytes) {
+    unsigned char *payload = ev_reserve(out, MCPSERVE_SLOT_BLOB_PART, IO_BLOB_PART_BYTES + tail_bytes);
+    if (payload == NULL) return NULL;
+    memcpy(payload, event, sizeof *event);
+    return payload + sizeof *event;
+}
+
+bool mcpserve_emit_close(ev_out *out, const io_blob_close *event) {
+    unsigned char *payload = ev_reserve(out, MCPSERVE_SLOT_BLOB_CLOSE, sizeof *event);
+    if (payload == NULL) return false;
+    memcpy(payload, event, sizeof *event);
+    ev_commit(out);
+    return true;
+}
+
+bool mcpserve_emit_send_blob(ev_out *out, const http_send_blob *event) {
+    unsigned char *payload = ev_reserve(out, MCPSERVE_SLOT_SEND_BLOB, sizeof *event);
+    if (payload == NULL) return false;
+    memcpy(payload, event, sizeof *event);
+    ev_commit(out);
+    return true;
+}
+
+bool mcpserve_emit_answer_kept(ev_out *out, const mcpserve_answer_kept *event) {
+    unsigned char *payload = ev_reserve(out, MCPSERVE_SLOT_ANSWER_KEPT, sizeof *event);
     if (payload == NULL) return false;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);

@@ -91,18 +91,18 @@ static void t_routes_inputs_and_outlets_past_256(ctest_t *test) {
     over(test, &bulk->application, 0, &routes);
 }
 
-static void t_handlers_past_64_and_emits_past_16(ctest_t *test) {
+static void t_handlers_past_64_and_emits_past_20(ctest_t *test) {
     bulk_parts *bulk = bulk_build();
-    const cap_place emits = {0, 0, NONE, 0, 17, 16};
+    const cap_place emits = {0, 0, NONE, 0, 21, 20};
     bulk->module.handler_count = 64;
     expect_passes(test, &bulk->application);
     bulk->module.handler_count = 65;
     module_over(test, &bulk->application, 65, 64);
     bulk->module.handler_count = 1;
     bulk->handlers[0].emits = bulk->emits;
-    bulk->handlers[0].emit_count = 16;
+    bulk->handlers[0].emit_count = 20;
     expect_passes(test, &bulk->application);
-    bulk->handlers[0].emit_count = 17;
+    bulk->handlers[0].emit_count = 21;
     over(test, &bulk->application, 0, &emits);
 }
 
@@ -182,7 +182,7 @@ CTEST_SUITE("evwire_caps",
             {"nine_shared_too_many_eight_pass", t_nine_shared_too_many_eight_pass},
             {"seventeen_systems_too_many_sixteen_pass", t_seventeen_systems_too_many_sixteen_pass},
             {"routes_inputs_and_outlets_past_256", t_routes_inputs_and_outlets_past_256},
-            {"handlers_past_64_and_emits_past_16", t_handlers_past_64_and_emits_past_16},
+            {"handlers_past_64_and_emits_past_20", t_handlers_past_64_and_emits_past_20},
             {"most_zero_or_past_64", t_most_zero_or_past_64},
             {"reads_past_16_and_selectors_past_8", t_reads_past_16_and_selectors_past_8},
             {"folds_past_64_in_one_selector", t_folds_past_64_in_one_selector},

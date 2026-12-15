@@ -41,13 +41,17 @@ static void serve_waiting(sock *driver, uint32_t index) {
     }
 }
 
+static sock_closed_reason answered(const sock_connection *slot) {
+    return sock_has(slot, SOCK_BLOB_REFUSED) ? SOCK_CLOSED_SEND_FAILED : SOCK_CLOSED_SENT;
+}
+
 static void serve_draining(sock *driver, uint32_t index) {
     for (uint32_t poll = 0; poll < SOCK_POLL_READS; poll++) {
         sock_heard heard = SOCK_HEARD_END;
         if (sock_now(driver) < driver->connections[index].deadline_ms) heard = listen_once(driver, index);
         if (heard == SOCK_HEARD_NOTHING) return;
         if (heard != SOCK_HEARD_BYTES) {
-            sock_close(driver, index, SOCK_CLOSED_SENT);
+            sock_close(driver, index, answered(&driver->connections[index]));
             return;
         }
     }
@@ -61,7 +65,7 @@ static void finish(sock *driver, uint32_t index) {
         serve_draining(driver, index);
         return;
     }
-    sock_close(driver, index, SOCK_CLOSED_SENT);
+    sock_close(driver, index, answered(slot));
 }
 
 static void serve_sending(sock *driver, uint32_t index) {

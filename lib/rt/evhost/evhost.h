@@ -169,6 +169,7 @@ typedef struct evhost {
 size_t evhost_memory_bytes(const evhost_config *config);
 uint64_t evhost_drain_bytes(const evhost_config *config);
 void evhost_set_blobs(evhost *host, evhost_blob_fn window, void *context);
+const unsigned char *evhost_blob(const evhost *host, const unsigned char *hash, uint32_t *bytes);
 evhost_rc evhost_open(evhost *host, const evhost_config *config, evhost_report *report);
 evhost_rc evhost_push(evhost *host, const evhost_input *input);
 evhost_rc evhost_run(evhost *host, evhost_ran *ran);

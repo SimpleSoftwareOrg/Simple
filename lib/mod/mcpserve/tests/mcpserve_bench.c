@@ -6,9 +6,9 @@
 #include "lib/view/caller/caller.h"
 
 enum {
-    AREA_BYTES = 524288,
+    AREA_BYTES = 2097152,
     JOURNAL_BYTES = 8388608,
-    STEP_BYTES = 524288,
+    STEP_BYTES = 1048576,
     DIRECTORY_CAP = 256,
     DIRECTORY_EMAIL = 64,
     PAYLOAD_ROOM = 65536
@@ -45,6 +45,7 @@ static evtest_kit kit;
 static uint32_t refusing;
 static int64_t bench_now;
 static bool storing;
+static bool keeping;
 
 static const ev_entry *const bench_entries[] = {
     &clock_tick_entry,      &http_received_entry,   &http_refused_entry,    &http_closed_entry,
@@ -54,9 +55,11 @@ static const ev_entry *const bench_entries[] = {
     &call_request_12_entry, &call_request_13_entry, &call_request_14_entry, &call_request_15_entry,
     &call_request_16_entry, &call_asked_entry,      &call_reply_entry,      &declare_row_entry,
     &endpoints_verdict_entry, &caller_ask_entry,    &caller_known_entry,    &caller_gone_entry,
-    &caller_refused_entry,  &mcpserve_pending_entry, &mcpserve_resumed_entry, &clock_wake_entry};
+    &caller_refused_entry,  &mcpserve_pending_entry, &mcpserve_resumed_entry, &clock_wake_entry,
+    &io_blob_part_entry,    &io_blob_close_entry,   &io_blob_stored_entry,  &http_send_blob_entry,
+    &mcpserve_answer_kept_entry};
 
-static const ev_catalog *const bench_libraries[] = {&clock_library,     &http_library,   &call_library,
+static const ev_catalog *const bench_libraries[] = {&clock_library,     &http_library,   &call_library,      &io_library,
                                                     &declare_library,   &endpoints_library, &caller_library,
                                                     &mcpserve_library};
 
@@ -175,7 +178,7 @@ static const ev_module front_module = {.name = "declare.rows", .selectors = fron
 static const declare_table front_owes_nothing;
 static declare_table front_state;
 
-static const ev_instance bench_instances[] = {
+static ev_instance bench_instances[] = {
     {.module = &table_module, .state = &table_state, .initial = &table_initial, .state_bytes = sizeof table_state},
     {.module = &front_module, .state = &front_state, .initial = &front_owes_nothing, .state_bytes = sizeof front_state},
     {.module = &directory_module, .state = &directory_state, .state_bytes = sizeof directory_state},
@@ -186,6 +189,12 @@ static const ev_instance bench_instances[] = {
 
 static const ev_subsystem bench_subsystem = {.name = "mcp", .catalog = &bench_catalog, .instances = bench_instances,
                                              .instance_count = sizeof bench_instances / sizeof bench_instances[0]};
+
+static const ev_bind keeping_binds[] = {{MCPSERVE_ENVELOPE_SLOT_FIRST, BENCH_REQUEST_1},
+                                        {MCPSERVE_ENVELOPE_SLOT_FIRST + 1, BENCH_REQUEST_2},
+                                        {MCPSERVE_BLOB_PART_SLOT, BENCH_BLOB_PART},
+                                        {MCPSERVE_BLOB_CLOSE_SLOT, BENCH_BLOB_CLOSE},
+                                        {MCPSERVE_SEND_BLOB_SLOT, BENCH_SEND_BLOB}};
 
 static evtest_need bench_need(const evtest *bench, void *context, bool time_known) {
     const mcpserve_calls *calls = evtest_state(bench, "mcpserve.calls", NULL);
@@ -213,8 +222,10 @@ bool bench_open_with(const endpoints_state *table) {
                             .scratch_bytes = sizeof scratch, .system_number = BENCH_FRONT};
     evtest_kit_config extra = {.journal = journal, .journal_bytes = sizeof journal, .step_bytes = STEP_BYTES,
                                .inputs = bench_inputs, .input_count = sizeof bench_inputs / sizeof bench_inputs[0],
-                               .need = &bench_need_config};
+                               .need = &bench_need_config, .blobs = bench_window};
     if (table != &table_initial) memcpy(&table_initial, table, sizeof table_initial);
+    bench_instances[3].binds = keeping ? keeping_binds : serve_binds;
+    bench_instances[3].bind_count = keeping ? sizeof keeping_binds / sizeof keeping_binds[0] : 2u;
     refusing = 0;
     storing = false;
     menu_oracle_every(false);
@@ -244,8 +255,18 @@ bool bench_front(const declare_table *table) {
 }
 
 bool mcpserve_bench_open(void) {
+    keeping = false;
     menu_default(&table_initial);
     return bench_open_with(&table_initial);
+}
+
+bool bench_open_keeping(const endpoints_state *table) {
+    bool opened = false;
+    keeping = true;
+    bench_hold_blob(NULL, NULL, 0);
+    opened = bench_open_with(table);
+    keeping = false;
+    return opened;
 }
 
 evtest_kit *mcpserve_bench_kit(void) {
@@ -429,15 +450,6 @@ const mcpserve_call *bench_call_of(uint64_t conn) {
         if (calls->calls[index].used == 1u && calls->calls[index].pending.conn == conn) return &calls->calls[index];
     }
     return NULL;
-}
-
-uint32_t bench_used(void) {
-    const mcpserve_calls *calls = bench_calls();
-    uint32_t used = 0;
-    for (uint32_t index = 0; calls != NULL && index < MCPSERVE_CALLS_MAX; index++) {
-        if (calls->calls[index].used == 1u) used++;
-    }
-    return used;
 }
 
 static core_str_t part_of(const bench_http *http, uint8_t bit, const char *text) {

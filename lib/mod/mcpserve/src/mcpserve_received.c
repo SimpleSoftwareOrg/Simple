@@ -12,6 +12,7 @@ static void serve_request(mcpserve_work *work, const http_received *event, const
     }
     switch (mcpwrap_route(&work->scratch->server, &request, &work->wrap)) {
     case MCPWRAP_ANSWERED:
+        work->keep = 1;
         (void)mcpserve_send_routed(work);
         return;
     case MCPWRAP_CALL:

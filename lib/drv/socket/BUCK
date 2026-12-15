@@ -68,6 +68,8 @@ c_test(name = "socket_push_test", srcs = ["tests/socket_push_test.c"], deps = _D
 
 c_test(name = "socket_send_test", srcs = ["tests/socket_send_test.c"], deps = _DEPS)
 
+c_test(name = "socket_blob_test", srcs = ["tests/socket_blob_test.c"], deps = _DEPS)
+
 c_test(name = "socket_again_test", srcs = ["tests/socket_again_test.c"], deps = _DEPS)
 
 c_test(name = "socket_tls_test", srcs = ["tests/socket_tls_test.c"], deps = _DEPS)

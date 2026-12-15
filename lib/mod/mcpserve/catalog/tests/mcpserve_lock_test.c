@@ -26,6 +26,8 @@ static const range_expect range_lines[] = {
     {"range field headers 0 7\n", 1},
     {"range field args_bytes 0 65464\n", 1},
     {"range field outcome 1 2\n", 1},
+    {"range field bytes 1 1048576\n", 1},
+    {"range field how 1 3\n", 1},
 };
 
 static size_t count_lines(const char *line) {
@@ -54,12 +56,13 @@ static void t_mcpserve_lock_matches_catalog(ctest_t *test) {
 static void t_mcpserve_lock_names_the_library_and_each_entry_once(ctest_t *test) {
     CHECK_EQ_STR(test, mcpserve_library.name, "mcpserve");
     CHECK_EQ_U64(test, mcpserve_library.scope, EV_SCOPE_LIBRARY);
-    CHECK_EQ_U64(test, mcpserve_library.entry_count, 2);
+    CHECK_EQ_U64(test, mcpserve_library.entry_count, 3);
     CHECK_EQ_U64(test, mcpserve_library.library_count, 0);
     CHECK_EQ_U64(test, count_lines("lock 1 mcpserve library\n"), 1);
     CHECK_EQ_U64(test, count_lines("0 mcpserve.pending "), 1);
     CHECK_EQ_U64(test, count_lines("1 mcpserve.resumed "), 1);
-    CHECK_EQ_U64(test, count_lines("head 2 "), 1);
+    CHECK_EQ_U64(test, count_lines("2 mcpserve.answer_kept "), 1);
+    CHECK_EQ_U64(test, count_lines("head 3 "), 1);
 }
 
 static void t_mcpserve_lock_holds_every_range_line_as_often_as_it_applies(ctest_t *test) {
@@ -68,7 +71,7 @@ static void t_mcpserve_lock_holds_every_range_line_as_often_as_it_applies(ctest_
         CHECK_EQ_U64(test, count_lines(range_lines[index].line), range_lines[index].times);
         total += range_lines[index].times;
     }
-    CHECK_EQ_U64(test, total, 13);
+    CHECK_EQ_U64(test, total, 15);
 }
 
 static void t_mcpserve_lock_head_is_the_chain_of_its_hashes(ctest_t *test) {
@@ -76,8 +79,8 @@ static void t_mcpserve_lock_head_is_the_chain_of_its_hashes(ctest_t *test) {
     uint8_t whole[EVCAT_HASH_BYTES];
     uint8_t beyond[EVCAT_HASH_BYTES];
     CHECK(test, evcat_head(&mcpserve_library, 0, first));
-    CHECK(test, evcat_head(&mcpserve_library, 2, whole));
-    CHECK(test, !evcat_head(&mcpserve_library, 3, beyond));
+    CHECK(test, evcat_head(&mcpserve_library, 3, whole));
+    CHECK(test, !evcat_head(&mcpserve_library, 4, beyond));
     CHECK(test, memcmp(first, whole, sizeof first) != 0);
 }
 
