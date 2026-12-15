@@ -35,7 +35,7 @@ static const ev_field upload_part_put_fields[] = {
     {.name = "part", .scalar = EV_U8, .offset = offsetof(upload_part_put, part), .count = 1,
      .bounded = true, .low = 0, .high = UPLOAD_PART_LAST},
     {.name = "type", .scalar = EV_U8, .offset = offsetof(upload_part_put, type), .count = 1,
-     .bounded = true, .low = UPLOAD_TYPE_UNKNOWN, .high = UPLOAD_TYPE_WEBM},
+     .bounded = true, .low = UPLOAD_TYPE_UNKNOWN, .high = UPLOAD_TYPE_QUICKTIME},
     {.name = "reserved", .scalar = EV_U8, .role = EV_RESERVED, .offset = offsetof(upload_part_put, reserved), .count = UPLOAD_PUT_RESERVED},
 };
 
@@ -50,7 +50,7 @@ static const ev_field upload_finished_fields[] = {
     {.name = "parts", .scalar = EV_U8, .role = EV_TAIL_COUNT, .offset = offsetof(upload_finished, parts), .count = 1,
      .bounded = true, .low = 0, .high = UPLOAD_PARTS_MAX},
     {.name = "type", .scalar = EV_U8, .offset = offsetof(upload_finished, type), .count = 1,
-     .bounded = true, .low = UPLOAD_TYPE_UNKNOWN, .high = UPLOAD_TYPE_WEBM},
+     .bounded = true, .low = UPLOAD_TYPE_UNKNOWN, .high = UPLOAD_TYPE_QUICKTIME},
     {.name = "reserved", .scalar = EV_U8, .role = EV_RESERVED, .offset = offsetof(upload_finished, reserved), .count = 1},
     {.name = "hash", .scalar = EV_U8, .offset = offsetof(upload_finished, hash), .count = UPLOAD_HASH_BYTES},
 };
@@ -75,7 +75,7 @@ static const ev_field upload_serve_fields[] = {
     {.name = "media", .scalar = EV_U32, .offset = offsetof(upload_serve, media), .count = 1,
      .bounded = true, .low = 1, .high = UINT32_MAX},
     {.name = "type", .scalar = EV_U8, .offset = offsetof(upload_serve, type), .count = 1,
-     .bounded = true, .low = UPLOAD_TYPE_JPEG, .high = UPLOAD_TYPE_MARKDOWN},
+     .bounded = true, .low = UPLOAD_TYPE_JPEG, .high = UPLOAD_TYPE_QUICKTIME},
     {.name = "store", .scalar = EV_U8, .offset = offsetof(upload_serve, store), .count = 1,
      .bounded = true, .low = UPLOAD_STORE_MEDIA, .high = UPLOAD_STORE_EXPORTS},
     {.name = "parts", .scalar = EV_U8, .role = EV_TAIL_COUNT, .offset = offsetof(upload_serve, parts), .count = 1,

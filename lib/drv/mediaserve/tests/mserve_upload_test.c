@@ -40,6 +40,23 @@ static void t_a_file_goes_up_and_comes_out_as_an_item(ctest_t *test) {
     CHECK_EQ_U64(test, mbook_upload_at(&porter_driver.uploads, MBOOK_STAGE_FREE), 0);
 }
 
+static void check_told_type(ctest_t *test, const char *brand, uint32_t type) {
+    uint32_t upload = porter_number(porter_open(SMALL), "\"upload\":");
+    memcpy(porter_content, "\0\0\0\x18" "ftyp", 8);
+    memcpy(porter_content + 8, brand, 4);
+    CHECK_EQ_U64(test, porter_status(porter_part(upload, 0, SMALL)), MEDIA_STATUS_OK);
+    (void)porter_settle_one(porter_done(upload));
+    CHECK_EQ_U64(test, porter_book.finished_type, type);
+}
+
+static void t_the_house_is_told_the_type_of_the_bytes(ctest_t *test) {
+    CHECK(test, porter_start());
+    check_told_type(test, "qt  ", UPLOAD_TYPE_QUICKTIME);
+    check_told_type(test, "mp42", UPLOAD_TYPE_MP4);
+    check_told_type(test, "heic", UPLOAD_TYPE_UNKNOWN);
+    check_told_type(test, "avif", UPLOAD_TYPE_UNKNOWN);
+}
+
 static void t_the_answers_tell_the_number_and_the_parts(ctest_t *test) {
     const porter_client *client;
     CHECK(test, porter_start());
@@ -134,6 +151,7 @@ static void t_a_body_that_never_comes_ends_the_connection(ctest_t *test) {
 }
 
 CTEST_SUITE("mserve_upload", {"a_file_goes_up_and_comes_out_as_an_item", t_a_file_goes_up_and_comes_out_as_an_item},
+            {"the_house_is_told_the_type_of_the_bytes", t_the_house_is_told_the_type_of_the_bytes},
             {"the_answers_tell_the_number_and_the_parts", t_the_answers_tell_the_number_and_the_parts},
             {"an_open_body_that_is_not_exact_is_refused", t_an_open_body_that_is_not_exact_is_refused},
             {"a_part_must_fit_its_upload", t_a_part_must_fit_its_upload},

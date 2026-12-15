@@ -15,7 +15,7 @@ static const uint8_t OUTCOMES[] = {
 static const uint8_t TYPES[] = {[MEDIA_TYPE_UNKNOWN] = UPLOAD_TYPE_UNKNOWN, [MEDIA_TYPE_JPEG] = UPLOAD_TYPE_JPEG,
                                 [MEDIA_TYPE_PNG] = UPLOAD_TYPE_PNG,         [MEDIA_TYPE_WEBP] = UPLOAD_TYPE_WEBP,
                                 [MEDIA_TYPE_MP4] = UPLOAD_TYPE_MP4,         [MEDIA_TYPE_WEBM] = UPLOAD_TYPE_WEBM,
-                                [MEDIA_TYPE_MARKDOWN] = UPLOAD_TYPE_MARKDOWN};
+                                [MEDIA_TYPE_MARKDOWN] = UPLOAD_TYPE_MARKDOWN, [MEDIA_TYPE_QUICKTIME] = UPLOAD_TYPE_QUICKTIME};
 
 static void answer_open(mserve *driver, uint32_t index, const mbook_upload *row) {
     char storage[REPLY_BYTES];

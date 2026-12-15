@@ -51,7 +51,8 @@ static const media_label LABELS[] = {
     [MEDIA_TYPE_WEBP] = {"Content-Type: image/webp\r\n", "media-", ".webp"},
     [MEDIA_TYPE_MP4] = {"Content-Type: video/mp4\r\n", "media-", ".mp4"},
     [MEDIA_TYPE_WEBM] = {"Content-Type: video/webm\r\n", "media-", ".webm"},
-    [MEDIA_TYPE_MARKDOWN] = {"Content-Type: text/markdown; charset=utf-8\r\n", "export-", ".md"}};
+    [MEDIA_TYPE_MARKDOWN] = {"Content-Type: text/markdown; charset=utf-8\r\n", "export-", ".md"},
+    [MEDIA_TYPE_QUICKTIME] = {"Content-Type: video/quicktime\r\n", "media-", ".mov"}};
 
 static const char *const ALLOW_LINES[] = {
     [MEDIA_METHOD_OTHER] = NULL,
@@ -133,7 +134,7 @@ static bool file_named(const media_answer *answer) {
 
 static bool answer_valid(const media_answer *answer) {
     bool refusal = answer->kind == MEDIA_ANSWER_ERROR;
-    if (answer->kind > MEDIA_ANSWER_ERROR || answer->type > MEDIA_TYPE_MARKDOWN || answer->allow > MEDIA_METHOD_PUT) return false;
+    if (answer->kind > MEDIA_ANSWER_ERROR || answer->type > MEDIA_TYPE_QUICKTIME || answer->allow > MEDIA_METHOD_PUT) return false;
     if (status_line(answer->status) == NULL || refusal == succeeds(answer->status)) return false;
     if ((refusal && answer->body_bytes != 0) || !range_valid(answer)) return false;
     if ((answer->status == MEDIA_STATUS_METHOD) != (answer->allow != MEDIA_METHOD_OTHER)) return false;
