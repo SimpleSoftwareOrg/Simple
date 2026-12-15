@@ -17,10 +17,12 @@ and the state dump after the case against a golden file.
 
 ## The kits
 
-Ten kits remain on 2026-12-15: `books`, `cash`, `d1`, `icash`, `invoices`, `labour`, `monthend`, `pos`, `shifts` and
-`sync`. A coverage run of every test of the tree, in cov mode, kept the smallest set of kits that still reaches every line
-of `apps/`, `lib/` and `systems/` that no other test reaches (719 lines). The others were deleted, as was any kit that
-reached no such line. When a system's own tests come to reach those lines, its kit can go too.
+Seven kits remain on 2026-12-15: `books`, `cash`, `d1`, `icash`, `invoices`, `pos` and `sync`. A coverage run of every
+test of the tree, in cov mode, kept the smallest set of kits that still reaches every line of `apps/`, `lib/` and
+`systems/` that no other test reaches (719 lines). The others were deleted, as was any kit that reached no such line.
+When a system's own tests come to reach those lines, its kit can go too: the lift tests of monthchange, monthcheck and
+labourwatch took 302 of the 719 lines, and with them `labour`, `monthend` and `shifts`
+reached none, so they went as well.
 
 ## When a change moves a golden: `rerecord.sh`
 
