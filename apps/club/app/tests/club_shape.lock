@@ -220,6 +220,19 @@ backfill venue venue.staff 12 staff.shifts_row_dropped trade trade.foreign 10 st
 backfill venue venue.staff 14 staff.shifts_event_frozen trade trade.foreign 11 staff.shifts_event_frozen
 backfill venue venue.calendar 10 calendar.event_set trade trade.foreign 12 calendar.event_set
 backfill venue venue.calendar 14 calendar.event_removed trade trade.foreign 13 calendar.event_removed
+backfill venue venue.people 3 people.added house house.foreign 4 people.added
+backfill venue venue.people 4 people.named house house.foreign 5 people.named
+backfill venue venue.people 5 people.email_set house house.foreign 6 people.email_set
+backfill venue venue.people 6 people.removed house house.foreign 7 people.removed
+backfill venue venue.people 20 people.owners_seeded house house.foreign 8 people.owners_seeded
+backfill venue venue.calendar 10 calendar.event_set house house.foreign 9 calendar.event_set
+backfill venue venue.calendar 11 calendar.event_named house house.foreign 10 calendar.event_named
+backfill venue venue.calendar 12 calendar.event_slugged house house.foreign 11 calendar.event_slugged
+backfill venue venue.calendar 14 calendar.event_removed house house.foreign 12 calendar.event_removed
+backfill venue venue.calendar 17 calendar.series_set house house.foreign 13 calendar.series_set
+backfill venue venue.calendar 16 calendar.event_series_set house house.foreign 14 calendar.event_series_set
+backfill venue venue.calendar 18 calendar.series_removed house house.foreign 15 calendar.series_removed
+backfill venue venue.staff 17 staff.contracts_role_set house house.foreign 16 staff.contracts_role_set
 declare venue 1 1 tool 0 list_upcoming_events
 declare venue 1 1 tool 1 find_events
 declare venue 1 1 tool 2 list_series
