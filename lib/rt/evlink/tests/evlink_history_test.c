@@ -310,6 +310,7 @@ static void t_a_plain_route_never_starts_below_the_import(ctest_t *test) {
     CHECK(test, g_host.links.routes[0].since >= imported);
     collect(test);
     CHECK(test, kind_received(ALPHA_NOTE, 0, imported));
+    check_replay(test);
 }
 
 static void t_an_imported_fact_loses_to_a_later_live_one(ctest_t *test) {
@@ -323,6 +324,59 @@ static void t_an_imported_fact_loses_to_a_later_live_one(ctest_t *test) {
     CHECK(test, newest != NULL && last != NULL);
     CHECK(test, newest->origin.offset > imported && newest->time_us >= CLOCK_START_US);
     CHECK(test, last->origin.offset < imported && last->time_us == 0);
+    check_replay(test);
+}
+
+static void t_a_done_mark_over_plain_records_replays(ctest_t *test) {
+    uint64_t imported = imported_then_listed(test);
+    open_flagged(test);
+    CHECK_EQ_U64(test, kit_deliver(&g_host, BETA, 16), RAWFILE_OK);
+    open_flagged(test);
+    CHECK_EQ_U64(test, g_host.links.routes[MARKER_AT].since, 64);
+    CHECK_EQ_U64(test, kit_emit(&g_host, ALPHA, ALPHA_NOTE, 1), RAWFILE_OK);
+    CHECK_EQ_U64(test, kit_deliver(&g_host, BETA, 16), RAWFILE_OK);
+    CHECK_EQ_U64(test, g_host.delivered, 1);
+    check_imported_once(test, imported);
+}
+
+static void t_a_plain_route_retired_in_the_catch_up_drops_nothing(ctest_t *test) {
+    listed_late(test);
+    open_flagged(test);
+    CHECK_EQ_U64(test, kit_deliver(&g_host, BETA, 1), RAWFILE_OK);
+    CHECK_EQ_U64(test, evlink_kit_open(&g_host, kit_plan(1, &pair_note_retired_application)), EVLINK_OK);
+    CHECK_EQ_U64(test, kit_deliver(&g_host, BETA, 16), RAWFILE_OK);
+    CHECK_EQ_U64(test, g_host.delivered, 1);
+    collect(test);
+    CHECK(test, kind_received(ALPHA_MARK, 1, UINT64_MAX));
+    CHECK_EQ_U64(test, link_kit_replay(&g_host, kit_plan(1, &pair_note_retired_application)), EVLINK_OK);
+}
+
+static void t_the_history_route_retired_in_the_catch_up_is_dropped(ctest_t *test) {
+    listed_late(test);
+    open_flagged(test);
+    CHECK_EQ_U64(test, kit_deliver(&g_host, BETA, 1), RAWFILE_OK);
+    CHECK_EQ_U64(test, evlink_kit_open(&g_host, kit_plan(1, &pair_retiring_application)), EVLINK_DROPPED);
+}
+
+static void t_a_relisted_route_leaves_its_closed_marker_shut(ctest_t *test) {
+    listed_late(test);
+    open_flagged(test);
+    CHECK_EQ_U64(test, kit_deliver(&g_host, BETA, 16), RAWFILE_OK);
+    open_flagged(test);
+    CHECK_EQ_U64(test, evlink_kit_open(&g_host, kit_plan(1, &pair_retiring_application)), EVLINK_OK);
+    CHECK_EQ_U64(test, kit_emit(&g_host, ALPHA, ALPHA_MARK, 1), RAWFILE_OK);
+    open_flagged(test);
+    CHECK_EQ_U64(test, g_host.links.routes[MARKER_AT].since, 64);
+    CHECK_EQ_U64(test, evlink_pending(&g_host.links, BETA), 0);
+    CHECK_EQ_U64(test, kit_emit(&g_host, ALPHA, ALPHA_MARK, 1), RAWFILE_OK);
+    CHECK_EQ_U64(test, kit_deliver(&g_host, BETA, 16), RAWFILE_OK);
+    CHECK_EQ_U64(test, g_host.delivered, 1);
+    open_flagged(test);
+    CHECK(test, g_host.links.routes[1].since > 64);
+    CHECK_EQ_U64(test, evlink_pending(&g_host.links, BETA), 0);
+    collect(test);
+    CHECK(test, kind_received(ALPHA_NOTE, 1, UINT64_MAX));
+    check_replay(test);
 }
 
 CTEST_SUITE("evlink_history", {"history_reaches_every_record_once", t_history_reaches_every_record_once},
@@ -337,4 +391,8 @@ CTEST_SUITE("evlink_history", {"history_reaches_every_record_once", t_history_re
             {"imported_history_goes_on_after_a_crash", t_imported_history_goes_on_after_a_crash},
             {"imported_history_survives_rollback_and_roll_forward", t_imported_history_survives_rollback_and_roll_forward},
             {"a_plain_route_never_starts_below_the_import", t_a_plain_route_never_starts_below_the_import},
-            {"an_imported_fact_loses_to_a_later_live_one", t_an_imported_fact_loses_to_a_later_live_one})
+            {"an_imported_fact_loses_to_a_later_live_one", t_an_imported_fact_loses_to_a_later_live_one},
+            {"a_done_mark_over_plain_records_replays", t_a_done_mark_over_plain_records_replays},
+            {"a_plain_route_retired_in_the_catch_up_drops_nothing", t_a_plain_route_retired_in_the_catch_up_drops_nothing},
+            {"the_history_route_retired_in_the_catch_up_is_dropped", t_the_history_route_retired_in_the_catch_up_is_dropped},
+            {"a_relisted_route_leaves_its_closed_marker_shut", t_a_relisted_route_leaves_its_closed_marker_shut})

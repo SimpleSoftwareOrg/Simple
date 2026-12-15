@@ -23,22 +23,26 @@ static uint16_t partner_index(const evlink *links, const evlink_route *marker) {
     return NO_PARTNER;
 }
 
-static bool active(const evlink *links, const evlink_route *marker) {
-    uint16_t partner = partner_index(links, marker);
-    return partner != NO_PARTNER && links->routes[partner].since > EVLINK_FIRST_RECORD;
+static bool active(const evlink_route *marker) {
+    return marker->since > EVLINK_FIRST_RECORD;
 }
 
-static bool marked(const evlink *links, const evlink_route *route) {
+static bool marked(const evlink *links, const evlink_route *route, bool open_only) {
     uint16_t index;
     for (index = 0; index < links->route_count && index < EV_MAX_ROUTES; index++) {
-        if (marks(&links->routes[index], route)) return true;
+        const evlink_route *marker = &links->routes[index];
+        if (marks(marker, route) && (!open_only || active(marker))) return true;
     }
     return false;
 }
 
+bool evlink_history_open(const evlink *links, const evlink_route *route) {
+    return marked(links, route, true);
+}
+
 bool evlink_in_history(const evlink *links, const evlink_route *route, uint64_t offset) {
     if (offset < EVLINK_FIRST_RECORD || offset >= route->since || route->since == UINT64_MAX) return false;
-    return route->since > EVLINK_FIRST_RECORD && marked(links, route);
+    return marked(links, route, true);
 }
 
 bool evlink_history_target(const evlink *links, uint16_t target) {
@@ -55,7 +59,7 @@ uint64_t evlink_history_gate(const evlink *links, uint16_t target) {
     for (index = 0; index < links->route_count && index < EV_MAX_ROUTES; index++) {
         const evlink_route *marker = &links->routes[index];
         if (!evlink_is_marker(marker) || marker->into != target || marker->since <= gate) continue;
-        if (active(links, marker)) gate = marker->since;
+        if (active(marker)) gate = marker->since;
     }
     return gate;
 }
@@ -64,7 +68,7 @@ static bool marked_target(const evlink *links, uint16_t target) {
     uint16_t index;
     for (index = 0; index < links->route_count && index < EV_MAX_ROUTES; index++) {
         const evlink_route *marker = &links->routes[index];
-        if (evlink_is_marker(marker) && marker->into == target && active(links, marker)) return true;
+        if (evlink_is_marker(marker) && marker->into == target && active(marker)) return true;
     }
     return false;
 }
@@ -86,12 +90,12 @@ static bool caught_up(evlink *links, uint16_t target) {
 void evlink_history_done(evlink *links) {
     uint16_t index;
     for (index = 0; index < links->route_count && index < EV_MAX_ROUTES; index++) {
-        const evlink_route *marker = &links->routes[index];
+        evlink_route *marker = &links->routes[index];
         uint16_t partner;
-        if (!evlink_is_marker(marker) || !marked_target(links, marker->into)) continue;
-        if (!caught_up(links, marker->into)) continue;
+        if (!evlink_is_marker(marker) || !active(marker) || !caught_up(links, marker->into)) continue;
         partner = partner_index(links, marker);
         if (partner != NO_PARTNER && !links->routes[partner].carried) links->routes[partner].since = EVLINK_FIRST_RECORD;
+        marker->since = EVLINK_FIRST_RECORD;
     }
 }
 
@@ -99,6 +103,7 @@ static bool startable(const evlink *links, uint16_t index, uint16_t target) {
     const evlink_route *route = &links->routes[index];
     const ev_route *decl = evlink_route_decl(links, index);
     if (decl == NULL || !decl->backfill || route->carried || route->into != target) return false;
+    if (marked(links, route, false)) return false;
     return route->since > evlink_floor(links) && route->since != UINT64_MAX;
 }
 

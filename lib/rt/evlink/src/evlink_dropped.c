@@ -55,19 +55,34 @@ static evlink_rc look(const evlink *links, const evlink_route *route, uint64_t s
     }
 }
 
+static uint64_t removed_start(const evlink *links, const evlink_route *route) {
+    uint64_t start = links->targets[route->into].next;
+    uint64_t gate = evlink_history_gate(links, route->into);
+    if (evlink_history_open(links, route)) return start;
+    if (route->since > start) start = route->since;
+    return gate > start ? gate : start;
+}
+
+static bool taken_before_gate(const evlink *links, const evlink_route *route, uint64_t found) {
+    return evlink_history_open(links, route) && found >= route->since && found < evlink_history_gate(links, route->into);
+}
+
+static evlink_rc look_undelivered(const evlink *links, const evlink_route *route, uint64_t *found) {
+    evlink_rc result = look(links, route, removed_start(links, route), found);
+    if (result != EVLINK_DROPPED || !taken_before_gate(links, route, *found)) return result;
+    return look(links, route, evlink_history_gate(links, route->into), found);
+}
+
 static evlink_rc check_removed(evlink_pass *pass, const evlink_route *route) {
     evlink *links = pass->links;
     uint16_t total = evlink_system_total(links);
-    uint64_t start;
     uint64_t found = 0;
     evlink_rc result;
     if (evlink_is_marker(route) || evlink_build_has(links, route) || evlink_is_future(links, route->into)) {
         return EVLINK_OK;
     }
     if (route->into >= total || route->from >= EV_MAX_SYSTEMS) return EVLINK_CORRUPT;
-    start = links->targets[route->into].next;
-    if (route->since > start) start = route->since;
-    result = look(links, route, start, &found);
+    result = look_undelivered(links, route, &found);
     if (result == EVLINK_DROPPED) {
         links->dropped_route = pass->route_index;
         links->dropped_offset = found;
@@ -87,7 +102,7 @@ static evlink_rc walk_last_open(evlink *links) {
     read = rawfile_next(links->args.file, &cursor, &open);
     if (read != RAWFILE_OK) return evlink_file_rc(read);
     if (open.type != RAWFILE_OPEN || open.offset != links->opened_at) return EVLINK_CORRUPT;
-    pass = (evlink_pass){links, &open, NULL, NULL, check_removed, {0, 0, 0}, 0, 0, 0, 0, 0};
+    pass = (evlink_pass){links, &open, NULL, NULL, check_removed, {0, 0, 0}, 0, 0, 0, 0, 0, 0, 0};
     return evlink_open_walk(&pass);
 }
 

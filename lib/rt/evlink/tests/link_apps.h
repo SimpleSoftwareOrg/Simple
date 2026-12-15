@@ -32,6 +32,7 @@ extern const ev_application pair_retiring_application;
 extern const ev_application pair_marked_application;
 extern const ev_application pair_mark_backfill_application;
 extern const ev_application pair_both_backfill_application;
+extern const ev_application pair_note_retired_application;
 extern const ev_application pair_routeless_application;
 extern const ev_application pair_noted_application;
 extern const ev_application pair_grown_application;
