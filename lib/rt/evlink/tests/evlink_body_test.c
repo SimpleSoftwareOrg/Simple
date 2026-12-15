@@ -8,7 +8,7 @@
 #include "lib/rt/evlink/tests/link_apps.h"
 #include "lib/rt/evlink/tests/link_kit.h"
 
-enum { EXPECTED_CAP = 20000, RECORDS_CAP = 64, NAME_FIELD = 48 };
+enum { EXPECTED_CAP = 20000, RECORDS_CAP = 64, NAME_FIELD = 48, HEAD_ROWS = 8 };
 
 static kit_host g_host;
 static unsigned char g_expected[EXPECTED_CAP];
@@ -104,6 +104,27 @@ static void t_open_body_of_demo_shape_is_416_bytes_and_record_432(ctest_t *test)
     CHECK_EQ_MEM(test, g_on_disk, bytes, g_expected, g_length);
 }
 
+static uint32_t rows_used(const evlink_head *rows, uint32_t cap) {
+    uint32_t used = 0;
+    while (used < cap && rows[used].catalog != NULL) used++;
+    return used;
+}
+
+static void t_a_head_table_keeps_the_body_and_fills_one_row_a_catalog(ctest_t *test) {
+    static evlink_head rows[HEAD_ROWS];
+    uint32_t bytes = written_open(test, &shape_application);
+    memset(rows, 0, sizeof rows);
+    g_host.links.args.head_rows = rows;
+    g_host.links.args.head_cap = HEAD_ROWS;
+    expect_shape();
+    CHECK_EQ_U64(test, evlink_body(&g_host.links, g_written, EXPECTED_CAP), bytes);
+    CHECK_EQ_MEM(test, g_written, bytes, g_expected, g_length);
+    CHECK_EQ_U64(test, rows_used(rows, HEAD_ROWS), 4);
+    CHECK_EQ_U64(test, evlink_body(&g_host.links, g_written, EXPECTED_CAP), bytes);
+    CHECK_EQ_MEM(test, g_written, bytes, g_expected, g_length);
+    CHECK_EQ_U64(test, rows_used(rows, HEAD_ROWS), 4);
+}
+
 static void expect_wide(void) {
     const ev_application *wide = evlink_wide_application();
     uint16_t index;
@@ -187,6 +208,8 @@ static void t_open_body_carries_the_coming_start_number(ctest_t *test) {
 
 CTEST_SUITE("evlink_body", {"open_body_of_demo_shape_is_416_bytes_and_record_432",
                             t_open_body_of_demo_shape_is_416_bytes_and_record_432},
+            {"a_head_table_keeps_the_body_and_fills_one_row_a_catalog",
+             t_a_head_table_keeps_the_body_and_fills_one_row_a_catalog},
             {"open_body_largest_is_17808_bytes", t_open_body_largest_is_17808_bytes},
             {"open_body_largest_reopens_in_its_build", t_open_body_largest_reopens_in_its_build},
             {"open_body_smallest_is_16_bytes", t_open_body_smallest_is_16_bytes},

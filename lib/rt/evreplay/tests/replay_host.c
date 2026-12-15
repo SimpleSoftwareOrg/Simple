@@ -69,7 +69,7 @@ rawfile_open_args host_file_args(bool import) {
 static bool build(const host_setup *setup) {
     evplan_args args;
     evwire_report report;
-    evlink_args links = {&host.plan, &host.file, windows, KIT_WINDOW_BYTES, false};
+    evlink_args links = {&host.plan, &host.file, windows, KIT_WINDOW_BYTES, false, NULL, 0};
     uint16_t system;
     memset(&host, 0, sizeof host);
     host.setup = *setup;

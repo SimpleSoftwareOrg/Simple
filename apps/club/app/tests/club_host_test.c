@@ -253,6 +253,20 @@ static void t_the_template_tables_and_scratch_hold_the_plan(ctest_t *test) {
     CHECK(test, club_host.scratch_bytes >= OUTSIDE_SCRATCH_BYTES);
 }
 
+static uint32_t catalogs_of(const ev_system *system) {
+    return 1u + (system->foreign != NULL ? 1u : 0u) + system->subsystem_count;
+}
+
+static void t_the_template_keeps_two_head_rows_for_every_catalog(ctest_t *test) {
+    uint32_t catalogs = 0;
+    for (uint16_t index = 0; index < club_application.system_count; index++) {
+        catalogs += catalogs_of(club_application.systems[index]);
+    }
+    CHECK(test, club_host.head_rows != NULL);
+    CHECK(test, club_host.head_cap >= 2u * catalogs);
+    CHECK(test, club_host.head_rows[0].catalog == NULL);
+}
+
 static void t_the_template_memory_fits_a_replay(ctest_t *test) {
     evreplay_config config;
     memset(&config, 0, sizeof config);
@@ -290,5 +304,6 @@ CTEST_SUITE("club_host",
             {"the_group_is_the_largest_step_budget", t_the_group_is_the_largest_step_budget},
             {"the_template_host_holds_the_application", t_the_template_host_holds_the_application},
             {"the_template_tables_and_scratch_hold_the_plan", t_the_template_tables_and_scratch_hold_the_plan},
+            {"the_template_keeps_two_head_rows_for_every_catalog", t_the_template_keeps_two_head_rows_for_every_catalog},
             {"the_template_memory_fits_a_replay", t_the_template_memory_fits_a_replay},
             {"only_fronts_close_may_wait", t_only_fronts_close_may_wait})

@@ -11,9 +11,10 @@ evlink_rc evlink_check_name(const ev_system *system, const unsigned char *stored
     return memcmp(expected, stored, EVLINK_NAME_BYTES) == 0 ? EVLINK_OK : EVLINK_SYSTEMS;
 }
 
-static evlink_rc head_matches(const ev_catalog *catalog, uint32_t entries, const unsigned char *stored) {
+static evlink_rc head_matches(const evlink *links, const ev_catalog *catalog, uint32_t entries,
+                              const unsigned char *stored) {
     uint8_t head[EVCAT_HASH_BYTES];
-    if (!evcat_head(catalog, (uint16_t)entries, head)) return EVLINK_CATALOG;
+    if (!evlink_catalog_head(links, catalog, (uint16_t)entries, head)) return EVLINK_CATALOG;
     return memcmp(head, stored, EVCAT_HASH_BYTES) == 0 ? EVLINK_OK : EVLINK_CATALOG;
 }
 
@@ -28,7 +29,7 @@ static evlink_rc check_listed(evlink_pass *pass, const ev_system *system, const 
     const ev_catalog *catalog = evlink_catalog_of(system, evlink_load16(bytes));
     uint32_t entries = evlink_load32(bytes + 4);
     if (catalog != NULL && entries <= catalog->entry_count) {
-        return head_matches(catalog, entries, bytes + EVLINK_CATALOG_HEAD_AT);
+        return head_matches(pass->links, catalog, entries, bytes + EVLINK_CATALOG_HEAD_AT);
     }
     if (pass->links->args.replay) return EVLINK_CATALOG;
     pass->ahead++;

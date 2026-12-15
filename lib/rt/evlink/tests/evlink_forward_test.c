@@ -184,7 +184,7 @@ static void t_replay_stays_strict_on_a_newer_file(ctest_t *test) {
 }
 
 static evlink_rc apply_body(const unsigned char *body, uint32_t bytes) {
-    evlink_args args = {kit_plan(1, &evlink_pair_application), &g_host.file, g_windows, KIT_WINDOW_BYTES, false};
+    evlink_args args = {kit_plan(1, &evlink_pair_application), &g_host.file, g_windows, KIT_WINDOW_BYTES, false, NULL, 0};
     rawfile_record record;
     if (!evlink_init(&g_fresh, &args)) return EVLINK_ARG;
     memset(&record, 0, sizeof record);

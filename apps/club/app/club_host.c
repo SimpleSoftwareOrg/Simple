@@ -22,7 +22,9 @@ enum {
     CLUB_INBOX_BYTES = VENUE_INBOX_BYTES + MONEY_INBOX_BYTES + OUTSIDE_INBOX_BYTES + 131072,
     CLUB_HOST_BYTES = CLUB_GROUP_BYTES + RAWFILE_COMMIT_BYTES + CLUB_WINDOWS * CLUB_WINDOW_BYTES + CLUB_INBOX_BYTES,
     CLUB_REPLAY_BYTES = 2 * (CLUB_GROUP_BYTES + RAWFILE_COMMIT_BYTES) + CLUB_WINDOWS * CLUB_WINDOW_BYTES,
-    CLUB_MEMORY_BYTES = CLUB_HOST_BYTES > CLUB_REPLAY_BYTES ? CLUB_HOST_BYTES : CLUB_REPLAY_BYTES
+    CLUB_MEMORY_BYTES = CLUB_HOST_BYTES > CLUB_REPLAY_BYTES ? CLUB_HOST_BYTES : CLUB_REPLAY_BYTES,
+    CLUB_HEAD_LENGTHS = 2,
+    CLUB_HEAD_ROWS = CLUB_SYSTEMS * EV_SCOPE_COUNT * CLUB_HEAD_LENGTHS
 };
 
 typedef union club_scratch {
@@ -42,6 +44,7 @@ static _Alignas(16) club_scratch club_room;
 static _Alignas(8) evplan_kind club_kinds[CLUB_PLAN_KINDS];
 static _Alignas(8) evplan_ref club_refs[CLUB_PLAN_REFS];
 static _Alignas(8) evplan_instance club_instances[CLUB_PLAN_INSTANCES];
+static evlink_head club_heads[CLUB_HEAD_ROWS];
 static const evhost_wait_kind club_waits[] = {{.system = CLUB_FRONT, .kind = MCP_HTTP_CLOSED}};
 
 const evhost_config club_host = {
@@ -57,4 +60,6 @@ const evhost_config club_host = {
     .group_steps = CLUB_GROUP_STEPS,
     .wait_kinds = club_waits,
     .wait_kind_count = 1,
+    .head_rows = club_heads,
+    .head_cap = CLUB_HEAD_ROWS,
 };

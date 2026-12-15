@@ -109,7 +109,7 @@ static void check_dropped(const evlink *links) {
 }
 
 static void round_trip(const rawfile_record *record) {
-    evlink_args args = {g_plan, &g_host.file, g_windows, KIT_WINDOW_BYTES, false};
+    evlink_args args = {g_plan, &g_host.file, g_windows, KIT_WINDOW_BYTES, false, NULL, 0};
     rawfile_record again = *record;
     uint64_t end = rawfile_synced_end(&g_host.file);
     uint32_t bytes;
@@ -131,7 +131,7 @@ static void round_trip(const rawfile_record *record) {
 }
 
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
-    evlink_args args = {NULL, &g_host.file, g_windows, KIT_WINDOW_BYTES, false};
+    evlink_args args = {NULL, &g_host.file, g_windows, KIT_WINDOW_BYTES, false, NULL, 0};
     rawfile_record record;
     evlink_rc result;
     uint32_t bytes;

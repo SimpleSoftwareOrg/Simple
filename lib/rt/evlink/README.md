@@ -11,6 +11,7 @@ the `evlink` value. `evlink.h` is section 3.9 of `plan/wave5/runtime.md` with th
 Source files, by concern: `src/evlink_bytes.c` (little-endian loads, bounds-checked body reader and writer),
 `src/evlink_decl.c` (systems, routes, catalogs and outlets of the build), `src/evlink_body.c` (`evlink_body`),
 `src/evlink_open.c` (OPEN body walk and checks), `src/evlink_identity.c` (names and catalog heads, section 8.5),
+`src/evlink_heads.c` (the caller's table of catalog heads),
 `src/evlink_adopt.c` (taking a checked OPEN), `src/evlink_routes.c` (route tables, `evlink_begin` placement,
 `evlink_routed`), `src/evlink_dropped.c` (the removed-route search of `evlink_begin`, `evlink_dropped_at`), `src/evlink_ahead.c` (future systems and ahead catalogs of a newer file), `src/evlink_cursor.c` (`evlink_peek`, `evlink_take`, `evlink_pending`), `src/evlink_model.c`
 (RECEIVED in both modes), `src/evlink_import.c` (IMPORT marks), `src/evlink_links.c` (`evlink_init`,
@@ -227,6 +228,12 @@ exactly one RECEIVED, and that replay is clean with nothing pending.
 ## Choices where the contract is silent
 
 - `evlink_init` also refuses a `window_bytes` that is not a multiple of 8, so each target's window stays 8-aligned.
+- Catalog heads (`evcat_head`, a SHA-256 chain over every entry's canonical lines) are the same for the life of a
+  build, yet a start checks one per catalog of every earlier OPEN and writes one per catalog in its own. The caller may
+  pass a table of `head_cap` rows (`evlink_args.head_rows`, `evlink_head`): a head is looked up by catalog, entries
+  array and length, computed on a miss and written to the first free row; a full table, or none (`NULL`, the default),
+  computes every time. The table is the caller's and outlives the `evlink` value, so a process hashes each catalog
+  once (`evlink_heads_test`, `a_head_table_keeps_the_body_and_fills_one_row_a_catalog`).
 - A stored position or `since` must be 8-aligned and in `[max(64, import_end), OPEN group]`; outside is `CORRUPT`.
 - An OPEN listing fewer systems than an earlier OPEN is `SYSTEMS` (systems only grow).
 - A record body cannot both list a system this build has under another name and be newer: the name check runs first.
