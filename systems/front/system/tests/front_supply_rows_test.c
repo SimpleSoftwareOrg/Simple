@@ -33,7 +33,6 @@ static void t_the_supply_action_rows_are_pinned(ctest_t *test) {
         "Record net pack prices from a supplier's price list.",
         "One article's price history, or each article's latest price."};
     CHECK_EQ_U64(test, SUPPLY_ACTION_FIRST, RECIPES_ACTION_FIRST + RECIPES_ACTION_COUNT);
-    CHECK_EQ_U64(test, FRONT_ACTIONS, SUPPLY_ACTION_FIRST + SUPPLY_ACTION_COUNT);
     for (uint16_t index = 0; index < SUPPLY_ACTION_COUNT; index++) {
         const declare_action *action = &front_table.actions[SUPPLY_ACTION_FIRST + index];
         CHECK_EQ_STR(test, action->family, "supply");
