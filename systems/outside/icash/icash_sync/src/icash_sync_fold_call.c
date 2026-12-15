@@ -161,7 +161,8 @@ void icash_sync_sync_on_unsure(icash_sync_sync *state, const ev_head *head, cons
         if (found) sent->open = 0;
     }
     if (!found || !icash_sync_is_write(event->operation)) return;
-    icash_sync_fail(state, &ended, OUTCALL_OUTCOME_UNKNOWN, icash_sync_seconds(head->time_us));
+    icash_sync_fail_of(state, &(icash_sync_failed){.ended = &ended, .seconds = icash_sync_seconds(head->time_us),
+                                                   .outcome = OUTCALL_OUTCOME_UNKNOWN}, event->change);
 }
 
 void icash_sync_sync_on_refusal_text(icash_sync_sync *state, const ev_head *head, const icash_refusal_text *event) {

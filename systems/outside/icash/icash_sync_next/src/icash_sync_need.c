@@ -78,6 +78,7 @@ static icash_wait need_of(const icash_sync_sync *sync, const icash_sync_world *w
     if ((sync->fresh & ALL_FRESH) != 0u || sync->backfill.pace_fresh != 0) return icash_wait_plain(1);
     if (icash_sync_operation_known(sync->operation)) return icash_wait_larger(icash_wait_plain(1), call_of(sync));
     if (time_us == INT64_MIN || now_utc <= 0) return unknown;
+    if (icash_sync_tells(sync, world->money)) return icash_wait_plain(1);
     work = work_of(sync, world, now_utc);
     if (work.seconds == no_work) return work;
     return icash_wait_larger(icash_wait_plain(1), icash_wait_larger(gate_of(sync), work));

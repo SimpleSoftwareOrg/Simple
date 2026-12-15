@@ -228,4 +228,8 @@ range record line_flags 0 1
 74 mix.backfill_wanted 7a85ee7ecff3fb8e04cb05ad67f875ed3bc5a7d620d353c7fe6c137f48036c1c
 range field from_night 10957 47481
 range field to_night 10957 47481
-head 75 96570fd638ca7414c831fe5d581a31f10e32259d56f90fa26651be9804a44ddd
+75 pos.change_held 09ecdacf68ffb95a096ed244c830425c824de3e76b51f819ef16df639401b528
+range field change 1 4294967295
+76 pos.category_held ce32cae278a4dba9dfe6cae4051c3d7cec38b574f064b6964ee38420c6babb37
+range field change 1 4294967295
+head 77 13beba9fa9b73851377d75520124068f1dbf181fef15853399a5f86d3310c504

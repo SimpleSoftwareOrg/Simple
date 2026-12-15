@@ -220,7 +220,7 @@ the plan has 601 kinds, 1,162 refs, 149 instances and 178 routes (after F524). T
 `mix.backfill` handler of `call.asked`, a request and a reply, is below the supply's start rows); a fresh start with 8 steps
 a group makes 414 syncs (412 before). Crash points, the marks and memory did not move. Outside's half (the backfill in
 `icash.sync`: its folds of `mix.backfill_wanted` and `icash.listed` and the wake-only handler of `mix.backfill_wanted`) is
-counted in those refs; `icash.sync` grew to 21,360 bytes.
+counted in those refs; `icash.sync` grew to 21,360 bytes, then to 21,408 with the unanswered adds.
 
 F525 added Trade's report instances (`recipes.drained`, `supply.staff`, `supply.nights`, `supply.report`), the kind
 `recipes.night_drained`, three supply tools with Front's actions 121 to 123, and the `backfill` flag on Venue's five routes into
@@ -288,6 +288,10 @@ fresh start still has 264 crash points and 132 syncs (534 with 8 steps a group, 
 the club gives the simulator its own data area from the test kit `:disk` (`tests/club_disk.c`): `hostsim_push_mark` of the
 configuration plus 16 MiB for the run (`club_disk_bytes`), in storage of at most 128 MiB; `club_disk_fault` and `club_disk_room`
 put the simulator's disk faults on that area (`the_simulated_disk_is_the_push_mark_and_the_run`).
+
+The unanswered adds of iCash added the kinds `pos.change_held` and `pos.category_held` with their two routes Outside → Money
+(183 routes, last in the table), Outside's foreign entries 75 and 76, and `icash.sync`'s folds and emits of them: the plan has
+628 kinds and 1,273 refs. `icash.sync` is 21,408 bytes and `outside.status` 192.
 
 ## Tests
 

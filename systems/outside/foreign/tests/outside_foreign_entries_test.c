@@ -15,12 +15,13 @@ typedef struct listed_entry {
 } listed_entry;
 
 enum {
-    LISTED_COUNT = 75,
+    LISTED_COUNT = 77,
     FIRST_FACT = 2,
     FIRST_INPUT = 33,
     FIRST_NOTIFY = 67,
     FIRST_ITEM = 70,
-    FIRST_TRADE = 73
+    FIRST_TRADE = 73,
+    FIRST_HELD = 75
 };
 
 static const listed_entry listed[LISTED_COUNT] = {
@@ -99,6 +100,8 @@ static const listed_entry listed[LISTED_COUNT] = {
     {&pos_item_dropped_entry, "pos.item_dropped"},
     {&mix_put_receipt_lines_entry, "mix.put_receipt_lines"},
     {&mix_backfill_wanted_entry, "mix.backfill_wanted"},
+    {&pos_change_held_entry, "pos.change_held"},
+    {&pos_category_held_entry, "pos.category_held"},
 };
 
 static size_t count_lines(const char *line) {
@@ -167,7 +170,7 @@ static void t_kinds_are_numbered_from_the_foreign_scope_base(ctest_t *test) {
     CHECK_EQ_U64(test, OUTSIDE_FOREIGN_POS_ITEM_SET, 15 * EV_SCOPE_KINDS + FIRST_ITEM);
     CHECK_EQ_U64(test, OUTSIDE_FOREIGN_POS_ITEM_DROPPED, 15 * EV_SCOPE_KINDS + FIRST_TRADE - 1);
     CHECK_EQ_U64(test, OUTSIDE_FOREIGN_MIX_PUT_RECEIPT_LINES, 15 * EV_SCOPE_KINDS + FIRST_TRADE);
-    CHECK_EQ_U64(test, OUTSIDE_FOREIGN_MIX_BACKFILL_WANTED, 15 * EV_SCOPE_KINDS + LISTED_COUNT - 1);
+    CHECK_EQ_U64(test, OUTSIDE_FOREIGN_POS_CATEGORY_HELD, 15 * EV_SCOPE_KINDS + LISTED_COUNT - 1);
 }
 
 static void t_each_kind_resolves_to_the_owner_entry(ctest_t *test) {
@@ -222,7 +225,10 @@ static void t_the_item_facts_then_the_trade_input_end_the_list(ctest_t *test) {
     CHECK_EQ_U64(test, FIRST_ITEM + 3, FIRST_TRADE);
     CHECK(test, outside_foreign.entries[FIRST_TRADE] == &mix_put_receipt_lines_entry);
     CHECK(test, outside_foreign.entries[FIRST_TRADE + 1] == &mix_backfill_wanted_entry);
-    CHECK_EQ_U64(test, FIRST_TRADE + 2, LISTED_COUNT);
+    CHECK_EQ_U64(test, FIRST_TRADE + 2, FIRST_HELD);
+    CHECK(test, outside_foreign.entries[FIRST_HELD] == &pos_change_held_entry);
+    CHECK(test, outside_foreign.entries[FIRST_HELD + 1] == &pos_category_held_entry);
+    CHECK_EQ_U64(test, FIRST_HELD + 2, LISTED_COUNT);
 }
 
 static void t_lock_names_the_catalog_and_every_entry_once(ctest_t *test) {
@@ -230,7 +236,7 @@ static void t_lock_names_the_catalog_and_every_entry_once(ctest_t *test) {
     for (size_t index = 0; index < LISTED_COUNT; index++) {
         CHECK(test, name_line_holds(index, listed[index].name));
     }
-    CHECK_EQ_U64(test, count_lines("head 75 "), 1);
+    CHECK_EQ_U64(test, count_lines("head 77 "), 1);
 }
 
 static void t_lock_hash_lines_equal_the_owner_entry_hashes(ctest_t *test) {

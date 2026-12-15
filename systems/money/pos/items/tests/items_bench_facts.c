@@ -27,6 +27,12 @@ bool bench_change_named(uint32_t change, const char *name) {
     return items_bench_fold(POS_CHANGE_NAMED, &named, sizeof named);
 }
 
+bool bench_change_held(uint32_t change, uint32_t rev, const char *reason) {
+    pos_failure held = {.change = change, .rev = rev};
+    bench_copy(held.reason, sizeof held.reason, reason);
+    return items_bench_fold(POS_CHANGE_HELD, &held, sizeof held);
+}
+
 bool bench_change_failed(uint32_t change, uint32_t rev, const char *reason) {
     pos_failure failed = {.change = change, .rev = rev};
     bench_copy(failed.reason, sizeof failed.reason, reason);

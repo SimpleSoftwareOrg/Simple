@@ -10,7 +10,7 @@ catalog venue 15 venue.foreign 7
 system 2 money
 catalog money 0 rt 2
 catalog money 1 money.money 28
-catalog money 2 money.pos 40
+catalog money 2 money.pos 42
 catalog money 3 money.bank 30
 catalog money 4 money.invoices 25
 catalog money 5 money.books 45
@@ -21,7 +21,7 @@ catalog outside 1 outside.icash 19
 catalog outside 2 outside.d1 16
 catalog outside 3 outside.viva 18
 catalog outside 4 outside.sync 9
-catalog outside 15 outside.foreign 75
+catalog outside 15 outside.foreign 77
 system 4 front
 catalog front 0 rt 2
 catalog front 1 front.mcp 51
@@ -219,6 +219,8 @@ route house house.knowhow 11 declare.row front front.mcp 27 declare.row
 route house house.cases 14 call.reply front front.mcp 26 call.reply
 route house house.cases 15 declare.row front front.mcp 27 declare.row
 route house house.foreign 17 notify.raise front front.notify 0 notify.raise
+route outside outside.foreign 75 pos.change_held money money.pos 40 pos.change_held
+route outside outside.foreign 76 pos.category_held money money.pos 41 pos.category_held
 backfill money money.money 2 money.sales_receipt_set trade trade.foreign 2 money.sales_receipt_set
 backfill venue venue.staff 11 staff.shifts_row_set trade trade.foreign 9 staff.shifts_row_set
 backfill venue venue.staff 12 staff.shifts_row_dropped trade trade.foreign 10 staff.shifts_row_dropped

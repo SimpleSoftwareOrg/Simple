@@ -159,6 +159,15 @@ void items_menu_on_category_failed(items_menu *state, const ev_head *head, const
     memcpy(state->categories.entries[slot].reason, event->reason, sizeof state->categories.entries[slot].reason);
 }
 
+void items_menu_on_category_held(items_menu *state, const ev_head *head, const pos_failure *event) {
+    (void)head;
+    uint32_t slot = items_category_at_change(state, event->change);
+    if (slot == ITEMS_MISSING) return;
+    items_category_entry *entry = &state->categories.entries[slot];
+    if (entry->state != POS_STATE_WAITING || entry->rev != event->rev) return;
+    memcpy(entry->reason, event->reason, sizeof entry->reason);
+}
+
 void items_menu_on_category_dropped(items_menu *state, const ev_head *head, const pos_group_id *event) {
     (void)head;
     uint32_t slot = slot_of(state, event->group);

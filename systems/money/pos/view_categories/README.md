@@ -36,7 +36,7 @@ Every text of `postool` is written as it was, without a closing line feed (the o
 
 | Answer | Text |
 |---|---|
-| `list_categories` | `<n> category.` or `<n> categories.`, ` The POS menu has not been read yet.` when none is listed and no menu was read, then one line per category that is not gone: `<id> \| <name> \| <n> on sale, <n> retired[, <n> deleted on the POS] \| no defaults or defaults: tax group <t>, unit <u> \| order <o> or - \| stand - or no stand or stand <name> \| on the POS, change waiting, last change failed: <reason> or - [\| empty][\| name shortened]`; the id is the POS id or `new-<n>`; no budget (the old list had none: 64 lines of at most about 330 bytes) |
+| `list_categories` | `<n> category.` or `<n> categories.`, ` The POS menu has not been read yet.` when none is listed and no menu was read, then one line per category that is not gone: `<id> \| <name> \| <n> on sale, <n> retired[, <n> deleted on the POS] \| no defaults or defaults: tax group <t>, unit <u> \| order <o> or - \| stand - or no stand or stand <name> \| on the POS, change waiting[: iCash didn't answer; checking whether the category is there before sending it again], last change failed: <reason> or - [\| empty][\| name shortened]`; the id is the POS id or `new-<n>`; no budget (the old list had none: 64 lines of at most about 330 bytes) |
 | `CHANGED` | `Requested; not yet on the POS.` and the category line |
 | `UNCHANGED` | `Unchanged; the category already reads so.` and the category line |
 | `DROPPED` | `Removed; the POS had refused to add it, so it never reached the POS.` |

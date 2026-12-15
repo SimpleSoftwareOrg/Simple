@@ -32,7 +32,8 @@ static const raise_row rows[] = {
     {FROM_OUTSIDE, NOTIFY_KIND_ADAPTER_FAILING, "Adapter 2 failing", 20785, 0, {2, 0, 0, 0, 0x31, 0x51}},
     {FROM_HOUSE, NOTIFY_KIND_CASE_DUE, "A case action is due", 20798, 0, {0x3E, 0x51}},
     {FROM_HOUSE, NOTIFY_KIND_BAN_STARTS, "A door ban starts", 20798, 0, {0x3E, 0x51}},
-    {FROM_HOUSE, NOTIFY_KIND_BAN_ENDED, "A door ban has ended", 20798, 0, {0x3E, 0x51}}};
+    {FROM_HOUSE, NOTIFY_KIND_BAN_ENDED, "A door ban has ended", 20798, 0, {0x3E, 0x51}},
+    {FROM_OUTSIDE, NOTIFY_KIND_POS_UNCONFIRMED, "New on iCash", 0, 0, {9, 0, 0, 0, 1, 0, 0, 0, 1}}};
 
 enum { ROW_COUNT = sizeof rows / sizeof rows[0] };
 
@@ -69,12 +70,12 @@ static void t_the_answer_to_each_raise_validates_as_opened(ctest_t *test) {
         CHECK_EQ_I64(test, judge_row(&notify_opened_entry, &rows[index]), EVCAT_VALID);
 }
 
-static void t_the_fifteen_kinds_of_four_systems_are_all_covered(ctest_t *test) {
-    CHECK_EQ_U64(test, ROW_COUNT, 15);
+static void t_the_sixteen_kinds_of_four_systems_are_all_covered(ctest_t *test) {
+    CHECK_EQ_U64(test, ROW_COUNT, 16);
     CHECK_EQ_U64(test, count_from(FROM_HOUSE), 3);
     CHECK_EQ_U64(test, count_from(FROM_VENUE), 3);
     CHECK_EQ_U64(test, count_from(FROM_MONEY), 8);
-    CHECK_EQ_U64(test, count_from(FROM_OUTSIDE), 1);
+    CHECK_EQ_U64(test, count_from(FROM_OUTSIDE), 2);
     for (size_t index = 0; index < ROW_COUNT; index++)
         for (size_t other = index + 1; other < ROW_COUNT; other++) CHECK(test, rows[index].kind != rows[other].kind);
 }
@@ -107,7 +108,7 @@ static void t_a_raise_with_an_empty_title_is_refused(ctest_t *test) {
 CTEST_SUITE("notify_raise",
             {"a_raise_from_each_system_validates", t_a_raise_from_each_system_validates},
             {"the_answer_to_each_raise_validates_as_opened", t_the_answer_to_each_raise_validates_as_opened},
-            {"the_fifteen_kinds_of_four_systems_are_all_covered", t_the_fifteen_kinds_of_four_systems_are_all_covered},
+            {"the_sixteen_kinds_of_four_systems_are_all_covered", t_the_sixteen_kinds_of_four_systems_are_all_covered},
             {"every_kind_lies_inside_the_bounds_of_the_entries", t_every_kind_lies_inside_the_bounds_of_the_entries},
             {"a_raise_of_another_kind_is_refused_whatever_system_sends_it",
              t_a_raise_of_another_kind_is_refused_whatever_system_sends_it},

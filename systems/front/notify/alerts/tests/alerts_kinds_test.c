@@ -7,7 +7,7 @@
 
 enum {
     MONTH = 20788,
-    KIND_CASES = 15,
+    KIND_CASES = 16,
     UNMATCHED_CENTS = 73415,
     SPAN = 0x0D00
 };
@@ -33,6 +33,7 @@ static const kind_case kind_cases[KIND_CASES] = {
     {NOTIFY_KIND_LABOUR_FINDING, "labour rule broken", "person", "Labour rule 255 2026-12-28"},
     {NOTIFY_KIND_SCHEDULE_UNAPPROVED, "schedule not approved", "month", "Schedule 2026-12 not approved"},
     {NOTIFY_KIND_COVERAGE, "staffing rule failed", "night", "Staffing 2026-12-31"},
+    {NOTIFY_KIND_POS_UNCONFIRMED, "not confirmed by iCash: look there; if it is missing, ask for it again", "change", "New on iCash"},
     {NOTIFY_KIND_CASE_DUE, "case action due", "day", "A case action is due"},
     {NOTIFY_KIND_BAN_STARTS, "door ban starts", "night", "A door ban starts"},
     {NOTIFY_KIND_BAN_ENDED, "door ban ended", "night", "A door ban has ended"},
@@ -84,6 +85,7 @@ static void t_each_kind_value_is_its_subsystem_base_plus_a_number(ctest_t *test)
     CHECK_EQ_U64(test, NOTIFY_KIND_LABOUR_FINDING, 0x0601);
     CHECK_EQ_U64(test, NOTIFY_KIND_SCHEDULE_UNAPPROVED, 0x0602);
     CHECK_EQ_U64(test, NOTIFY_KIND_COVERAGE, 0x0603);
+    CHECK_EQ_U64(test, NOTIFY_KIND_POS_UNCONFIRMED, 0x0701);
     CHECK_EQ_U64(test, NOTIFY_KIND_CASE_DUE, 0x1101);
     CHECK_EQ_U64(test, NOTIFY_KIND_BAN_STARTS, 0x1102);
     CHECK_EQ_U64(test, NOTIFY_KIND_BAN_ENDED, 0x1103);

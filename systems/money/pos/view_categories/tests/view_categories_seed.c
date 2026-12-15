@@ -151,6 +151,12 @@ bool vc_category_update(const vc_category_spec *spec) {
     return vc_fold(POS_CATEGORY_CHANGE_SET, &set, sizeof set);
 }
 
+bool vc_category_held(uint32_t change, const char *reason) {
+    pos_failure held = {.change = change, .rev = 1};
+    vc_copy(held.reason, sizeof held.reason, reason);
+    return vc_fold(POS_CATEGORY_HELD, &held, sizeof held);
+}
+
 bool vc_category_failed(uint32_t change, const char *reason) {
     pos_failure failed = {.change = change, .rev = 1};
     vc_copy(failed.reason, sizeof failed.reason, reason);

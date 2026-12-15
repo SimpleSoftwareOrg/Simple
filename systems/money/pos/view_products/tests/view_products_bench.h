@@ -75,6 +75,7 @@ bool vp_change(const vp_change_spec *spec);
 bool vp_add_tonic(uint8_t forbid);
 bool vp_update(uint32_t change, uint32_t pos_id, uint8_t mask, int32_t price_cents);
 bool vp_retire(uint32_t change, uint32_t pos_id, uint8_t forbid);
+bool vp_held(uint32_t change, const char *reason);
 bool vp_failed(uint32_t change, uint32_t rev, const char *reason);
 bool vp_applied(uint32_t change, uint32_t key, uint32_t pos_id);
 bool vp_local_category(uint32_t change, uint32_t local_key, const char *name);

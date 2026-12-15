@@ -17,6 +17,7 @@ static const alerts_kind_row alerts_kind_rows[] = {
     {NOTIFY_KIND_PAYMENT_OVERDUE, "payment overdue", "payment request"},
     {NOTIFY_KIND_CARD_GAP, "card income gap", "night"},
     {NOTIFY_KIND_ADAPTER_FAILING, "adapter failing", "adapter"},
+    {NOTIFY_KIND_POS_UNCONFIRMED, "not confirmed by iCash: look there; if it is missing, ask for it again", "change"},
     {NOTIFY_KIND_INVOICE_UNPAID, "invoice unpaid", "invoice"},
     {NOTIFY_KIND_STATEMENT_MISSING, "statement missing", "account"},
     {NOTIFY_KIND_FISCAL_MISSING, "fiscal reports missing", "device"},

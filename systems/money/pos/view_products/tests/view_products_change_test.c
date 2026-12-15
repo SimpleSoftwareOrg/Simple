@@ -46,6 +46,18 @@ static void t_a_retired_waiting_add_is_requested_off_sale(ctest_t *test) {
     CHECK(test, vp_changes_say(8, expected));
 }
 
+static void t_an_unanswered_add_says_what_it_waits_for(ctest_t *test) {
+    static const char waits[] = "iCash didn't answer; checking whether the item is there before sending it again";
+    CHECK(test, vp_menu() && vp_add_tonic(0) && vp_held(1, "iCash didn't answer"));
+    (void)strcpy(expected, "new-8: change waiting: ");
+    (void)strcat(strcat(expected, waits), ".\nRequested: ");
+    (void)strcat(strcat(expected, tonic_fields), ".\nnew-8 | Тоник | 3.20 EUR | Soft drinks | on sale | change waiting");
+    CHECK(test, vp_changes_say(8, expected));
+    (void)strcpy(expected, "1 change: 1 waiting, 0 failed.\nnew-8 | waiting: ");
+    (void)strcat(strcat(strcat(expected, waits), " | "), tonic_fields);
+    CHECK(test, vp_changes_say(0, expected));
+}
+
 static void t_an_add_bound_by_its_inventory_number_goes_on_as_an_update(ctest_t *test) {
     pos_put_item arrived = vp_put_of(241, 320, VP_SOFT);
     CHECK(test, vp_menu() && vp_add_tonic(0));
@@ -98,6 +110,7 @@ CTEST_SUITE("view_products_change", {"nothing_waiting_is_said_plainly", t_nothin
             {"one_change_is_counted_in_the_singular", t_one_change_is_counted_in_the_singular},
             {"update_fields_are_written_in_contract_order", t_update_fields_are_written_in_contract_order},
             {"a_retired_waiting_add_is_requested_off_sale", t_a_retired_waiting_add_is_requested_off_sale},
+            {"an_unanswered_add_says_what_it_waits_for", t_an_unanswered_add_says_what_it_waits_for},
             {"an_add_bound_by_its_inventory_number_goes_on_as_an_update",
              t_an_add_bound_by_its_inventory_number_goes_on_as_an_update},
             {"a_product_the_pos_changed_itself_says_so", t_a_product_the_pos_changed_itself_says_so},

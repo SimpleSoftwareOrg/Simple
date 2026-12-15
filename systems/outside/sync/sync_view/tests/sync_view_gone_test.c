@@ -42,6 +42,16 @@ static void t_receipts_voided_as_gone_follow_the_skipped_records(ctest_t *test) 
                           "skipped records 2; receipts voided as gone from iCash: 1 (last 2026-07-04 21:30); idle.\n"));
 }
 
+static void t_a_cut_listing_is_said_to_be_incomplete(ctest_t *test) {
+    CHECK(test, sync_view_bench_open());
+    view_bench_status()->list.cut[OUTSIDE_STATUS_LIST_ITEMS] = 1;
+    CHECK(test, status_is("pos: last successful pull never; last failure none; waiting changes 0; failed changes 0; "
+                          "the product list is incomplete; idle.\n"));
+    view_bench_status()->list.cut[OUTSIDE_STATUS_LIST_GROUPS] = 1;
+    CHECK(test, status_is("pos: last successful pull never; last failure none; waiting changes 0; failed changes 0; "
+                          "the product list is incomplete; the category list is incomplete; idle.\n"));
+}
+
 static void t_no_receipts_voided_as_gone_shows_nothing(ctest_t *test) {
     CHECK(test, sync_view_bench_open());
     view_bench_status()->gone.last_s = december_five_20_00_utc;
@@ -70,6 +80,7 @@ static void t_refused_voids_are_shown_after_the_voided_receipts(ctest_t *test) {
 CTEST_SUITE("sync_view_gone",
             {"receipts_voided_as_gone_are_shown_with_the_last_time",
              t_receipts_voided_as_gone_are_shown_with_the_last_time},
+            {"a_cut_listing_is_said_to_be_incomplete", t_a_cut_listing_is_said_to_be_incomplete},
             {"receipts_voided_as_gone_follow_the_skipped_records", t_receipts_voided_as_gone_follow_the_skipped_records},
             {"no_receipts_voided_as_gone_shows_nothing", t_no_receipts_voided_as_gone_shows_nothing},
             {"a_gone_count_without_a_time_shows_no_time", t_a_gone_count_without_a_time_shows_no_time},

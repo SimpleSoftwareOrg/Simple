@@ -31,6 +31,7 @@ The rules are the old reactor's, in the same order:
 - A full item table evicts the gone item with the lowest key. A full group table evicts the lowest unreferenced group, a gone one
   first, and never a local category or one with a change.
 - A put binds a local add by its inventory number. The bind is a `change_applied` that is still waiting.
+- `change_held` and `category_held` put their reason on a change that still waits with that revision; its state stays waiting.
 - A put of an item group binds a local category of that name. The bind is a `category_applied` that is still waiting.
 - An item group put is ignored once its category is listed.
 - `rejected.command` is the old command id (`POS_COMMAND_*`), and `reason` is the old code.

@@ -11,7 +11,7 @@ F515 it also runs Trade's backfill of past nights (`mix.backfill_wanted`, see "T
 | Part | Content |
 |---|---|
 | module | `icash.sync`; descriptor `icash_sync_module`; C prefix `icash_sync` |
-| selector | `icash.sync` (`icash_sync_sync`, 21,360 bytes: 4,536 of the live sync, the absent receipts at 4,536 and the backfill's 16,432 at 4,928), the one member of `icash_sync_state`; scratch 21,432 (a copy of the selector and the head, P748) |
+| selector | `icash.sync` (`icash_sync_sync`, 21,408 bytes: 4,536 of the live sync, the absent receipts at 4,536 and the backfill's 16,432 at 4,928, the unanswered adds' 48 at 21,360), the one member of `icash_sync_state`; scratch 21,480 (a copy of the selector and the head, P748) |
 | handlers | `clock.tick` → `icash.started` + `outcall.want`, or `icash.ended` (give-up); `outcall.done` → result (at most one) or `money.sales_put_receipt` (a receipt gone from iCash) + `icash.ended`; `icash.listed` → `icash.queued` (nothing for the backfill listing); `rt.step_refused` → `icash.unsure`; each of these and `rt.started`, `icash.pull_again`, the slot `sync.run_wanted` and seven foreign facts (with `mix.backfill_wanted`) → at most one `clock.wake` (P748) |
 | folds | `icash.started`, `icash.ended`, `icash.queued`, `icash.listed`, `icash.unsure`, `icash.refusal_text`, `icash.pull_again`, `clock.tick`, `clock.wake`, `rt.started`, the slot `sync.run_wanted`, and `pos.change_done`, `pos.change_refused`, `pos.category_done`, `pos.category_refused` (the book, D40), and `mix.backfill_wanted` for the backfill (16 rows; `icash.listed` also feeds the backfill) |
 | reads | `icash.sync`, `outside.money`, `outside.venue` |
@@ -35,12 +35,35 @@ The result of a write is emitted before `icash.ended`; the fold of `icash.ended`
 |---|---|---|---|---|---|
 | `OK` | advance the listing | detail kept | `pos.change_done` | `pos.change_done` / `pos.category_done` | `pos.category_done` |
 | `REFUSED` with a refusal answer | retry | head attempt | `pos.change_refused` with the reason of `icash.refusal_text` | `..._refused` | `pos.category_refused` |
-| `TIMEOUT`, `UNREACHABLE`, `BAD_ANSWER`, `TOO_LARGE`, `UNKNOWN`, `LOST`, give-up | retry, doubling 60 to 900 | retry; unreadable answers count a head attempt (3) | retry and `pull_before_push`: list items before any push | retry | retry and `groups_before_push` |
+| `TIMEOUT`, `UNREACHABLE`, `BAD_ANSWER`, `TOO_LARGE`, `UNKNOWN`, `LOST`, give-up | retry, doubling 60 to 900 | retry; unreadable answers count a head attempt (3) | retry and `pull_before_push`: list items before any push; the add itself waits (below) | retry | retry and `groups_before_push`; the add itself waits (below) |
 | `LIMITED` | retry 10 doubling to 900, or `Retry-After` up to 3,600 | detail pause (`Retry-After`, else the window or 600) | same as reads | same | same |
 | `NOT_CONFIGURED`, a build refusal | config count 900 | same | same (a stale push is noted `STALE`) | same | same |
 
 `icash.pull_again` (the parse module's "again") asks the listing once more: `ITEMS` and `GROUPS` the pull, `COMPLETED`
 the pass, `DELETED` and `OPEN` their side passes, and `RECEIPT` puts the receipt back in the queue.
+
+## An add without an answer
+
+`ADD` and `GROUP_ADD` are not deduplicated by iCash, and a listing may show an added item late. So an add whose outcome is
+unknown (the row above, or `icash.unsure` after a crash) is sent again only after two complete listings without it, the
+second ending at least 300 seconds after the first (`ICASH_SYNC_ADD_APART_S`). `icash_sync_doubts.c` folds this into one
+`icash_sync_doubt` for items and one for categories; they follow the fields that `rt.started` clears, so a restart keeps
+the wait.
+
+- A listing counts only when it is whole (`icash_list_whole`): iCash gave a total, every row was read, in id order when it
+  has more than one page, and they add up to the total. One cut at its limit (8 pages of items, 2 of categories) never is. Three of them in a row end the wait without a second send.
+- `sync.run_wanted` may start a listing, but the 300 seconds are measured between listings, so it cannot shorten the wait.
+- An add that a listing shows is bound by Money as before, and the wait ends with the change.
+- A second unanswered send waits the same way. After two more listings without the item nothing is sent a third time.
+- While one add waits, updates go on; other new adds of the same kind wait behind it. A new revision of the waiting change
+  waits on. After the stop, a new revision starts again with a first send.
+
+The tick tells Money and the owner, one event a tick, before it picks a call: `pos.change_held` or `pos.category_held`
+once for each revision ("iCash didn't answer"), and at the end `pos.change_refused` or `pos.category_refused` with the
+reason together with one `notify.raise` (`NOTIFY_KIND_POS_UNCONFIRMED`), which says to look
+in iCash and, if it is missing, ask for it again. The change has then failed, so only a person can send it again, and the
+adds that waited behind it go on. `tests/icash_sync_doubt_test.c` has a test for
+each rule; `tools/parity/new/tests/new_icash_wait_test.c` and `new_icash_crash_test.c` run them in the whole app.
 
 ## Receipts gone from iCash
 

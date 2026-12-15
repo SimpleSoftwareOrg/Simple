@@ -96,7 +96,7 @@ static void seed_small(void) {
                            .group = POS_GROUP_LOCAL + 1u, .name = "Gin \x01 XL"};
     pos_put_item deleted = vp_put_of(70, 300, VP_SPECIALS);
     deleted.status = POS_STATUS_DELETED;
-    require(vp_menu() && vp_local_category(1, 1, "Лятно меню") && vp_add_tonic(0) && vp_change(&move));
+    require(vp_menu() && vp_local_category(1, 1, "Лятно меню") && vp_add_tonic(0) && vp_held(1, "No \x03 answer") && vp_change(&move));
     require(vp_update(4, 22, POS_FIELD_PRICE, 220) && vp_failed(4, 1, "Item \x02 locked") && vp_retire(5, 40, 1));
     require(vp_put(&deleted, "Old punch") && vp_item(80, -350, VP_SPECIALS, "Summer punch") && vp_pull_complete(75, 1));
     require(vp_item(61, 100, 0, "Loose") && vp_group(77, ""));

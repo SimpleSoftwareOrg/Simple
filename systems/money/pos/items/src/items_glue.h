@@ -35,12 +35,14 @@ void items_menu_on_change_set(items_menu *state, const ev_head *head, const pos_
 void items_menu_on_change_named(items_menu *state, const ev_head *head, const pos_change_named *event);
 void items_menu_on_change_applied(items_menu *state, const ev_head *head, const pos_change_applied *event);
 void items_menu_on_change_failed(items_menu *state, const ev_head *head, const pos_failure *event);
+void items_menu_on_change_held(items_menu *state, const ev_head *head, const pos_failure *event);
 void items_menu_on_rejected(items_menu *state, const ev_head *head, const pos_rejected *event);
 void items_menu_on_category_set(items_menu *state, const ev_head *head, const pos_category_set *event);
 void items_menu_on_category_gone(items_menu *state, const ev_head *head, const pos_group_id *event);
 void items_menu_on_category_change_set(items_menu *state, const ev_head *head, const pos_category_change_set *event);
 void items_menu_on_category_applied(items_menu *state, const ev_head *head, const pos_category_applied *event);
 void items_menu_on_category_failed(items_menu *state, const ev_head *head, const pos_failure *event);
+void items_menu_on_category_held(items_menu *state, const ev_head *head, const pos_failure *event);
 void items_menu_on_category_dropped(items_menu *state, const ev_head *head, const pos_group_id *event);
 
 void items_menu_count_unapplied(items_menu *state);

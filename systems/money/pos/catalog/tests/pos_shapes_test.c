@@ -29,7 +29,7 @@ static const entry_shape shapes[POS_OWN_ENTRIES] = {
     {"pos.change_failed", 72, 0}, {"pos.rejected", 24, 0}, {"pos.category_set", 68, 0},
     {"pos.category_gone", 8, 0}, {"pos.category_change_set", 72, 0}, {"pos.category_applied", 24, 0},
     {"pos.category_failed", 72, 0}, {"pos.category_dropped", 8, 0}, {"pos.answered_products", 64, 4096},
-    {"pos.answered_categories", 48, 4096}};
+    {"pos.answered_categories", 48, 4096}, {"pos.change_held", 72, 0}, {"pos.category_held", 72, 0}};
 
 static const char *const call_rows[CALL_ROWS] = {
     "call.ticket.conn", "call.ticket.person", "call.ticket.tool", "call.ticket.caller", "call.ticket.reserved",

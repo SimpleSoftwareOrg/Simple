@@ -95,6 +95,7 @@ void icash_sync_sync_on_change_done(icash_sync_sync *state, const ev_head *head,
 
 void icash_sync_sync_on_change_refused(icash_sync_sync *state, const ev_head *head, const pos_failure *event) {
     icash_sync_book_forward(state, head, event->change, OUTSIDE_FOREIGN_POS_CHANGE_REFUSED);
+    icash_sync_doubt_told(state, ICASH_SYNC_ADD_ITEM, event);
 }
 
 void icash_sync_sync_on_category_done(icash_sync_sync *state, const ev_head *head, const pos_category_done *event) {
@@ -103,4 +104,5 @@ void icash_sync_sync_on_category_done(icash_sync_sync *state, const ev_head *hea
 
 void icash_sync_sync_on_category_refused(icash_sync_sync *state, const ev_head *head, const pos_failure *event) {
     icash_sync_book_forward(state, head, event->change, OUTSIDE_FOREIGN_POS_CATEGORY_REFUSED);
+    icash_sync_doubt_told(state, ICASH_SYNC_ADD_GROUP, event);
 }

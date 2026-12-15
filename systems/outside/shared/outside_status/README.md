@@ -12,7 +12,7 @@ here.
 | Part | Content |
 |---|---|
 | module name | `outside.status`; descriptor `outside_status_module`; C prefix `outside_status` (D50) |
-| selector | `outside.status` (`outside_status_status`, 176 bytes), the one member of `outside_status_state`: four `outside_status_adapter` of 40 bytes, in the old registry order `ICASH` 0, `ACCESS` 1, `D1` 2, `VIVA` 3, then `gone` (`outside_status_gone`, 16 bytes: `last_s`, `count`) |
+| selector | `outside.status` (`outside_status_status`, 192 bytes), the one member of `outside_status_state`: four `outside_status_adapter` of 40 bytes, in the old registry order `ICASH` 0, `ACCESS` 1, `D1` 2, `VIVA` 3, then `gone` (`outside_status_gone`, 16 bytes: `last_s`, `count`) and `list` (`outside_status_list`, 16 bytes) |
 | folds | the 8 entries below, in this order, each external in its catalog |
 | reads | none |
 
@@ -48,6 +48,14 @@ the call when unknown); it is then judged as any other `ended`, so its `skipped`
 A receipt whose void Money refused every time is given up by `icash.sync`: its call ends `OK` with `done.status` `OPEN`,
 `done.skipped` above 0 and the flag `ICASH_DONE_NO_SUCH`, which no other answer has together. That adds one to
 `gone.refused` (saturating, kept over `rt.started`), shown as "void refused".
+
+## Incomplete listings
+
+`list.cut` says for products and for categories that the last listing iCash answered was incomplete: it reached its limit
+(8 pages of 100 products, 2 of categories, `ICASH_LIST_*`) without an end, or the rows read do not add up to the total
+of the answer (`icash_list_whole`). The fold takes the offset from `icash.started` and the rows from `icash.ended`. A complete listing
+clears it; `rt.started` keeps it. `sync.status` prints "the product list is incomplete" or "the category list is
+incomplete". `clubd status` does not: the deploy path accepts only its exact form.
 
 ## What an `ended` is judged as
 

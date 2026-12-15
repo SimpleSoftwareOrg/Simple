@@ -97,7 +97,8 @@ static bool seed_categories(void) {
     vc_category_spec second = {.change = 2, .rev = 1, .group = POS_GROUP_LOCAL + 2u, .order = 3, .kind = POS_CHANGE_ADD,
                                .mask = POS_CATEGORY_FIELDS_ALL, .name = "Закуски"};
     pos_group_id gone = {.group = 99};
-    return vc_local_category(1, 1, "Лятно меню") && vc_category_update(&second) && vc_category_failed(2, "Group \x02 refused") &&
+    return vc_local_category(1, 1, "Лятно меню") && vc_category_held(1, "No \x03 answer") &&
+           vc_category_update(&second) && vc_category_failed(2, "Group \x02 refused") &&
            vc_category_update(&move) && vc_group(99, "Old group") && vc_fold(POS_CATEGORY_GONE, &gone, sizeof gone);
 }
 
