@@ -65,11 +65,17 @@ static void put_key(rows *builder, const mix_scheme_book *book, const mix_scheme
     words_put_date(builder, MIX_SCHEME_KEY_DAY, key->from_night);
 }
 
+static const char *after_key(const mix_scheme_set *key) {
+    if (key->count > 0u) return ":\n";
+    if (mix_scheme_of_series(key)) return ": none, each ticket counts as 1 visitor\n";
+    return ": none of its own; the series' scheme counts if there is one, otherwise 1 visitor per ticket\n";
+}
+
 static void put_entry(rows *builder, const mix_scheme_run *run, const char *label, const mix_scheme_entry *entry) {
     rows_begin(builder, MIX_SCHEME_SHAPE_LINE);
     rows_literal(builder, label);
     put_key(builder, run->book, &entry->key);
-    rows_literal(builder, entry->key.count == 0u ? ": none, each ticket counts as 1 visitor\n" : ":\n");
+    rows_literal(builder, after_key(&entry->key));
     for (uint32_t row = 0; row < entry->key.count && row < MIX_SCHEME_ROWS_MAX; row++) put_row(builder, run->sales, &entry->rows[row]);
 }
 
