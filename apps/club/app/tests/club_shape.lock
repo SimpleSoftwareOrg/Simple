@@ -184,3 +184,229 @@ route money money.invoices 2 invoices.corrected trade trade.foreign 20 invoices.
 route trade trade.mix 3 call.reply front front.mcp 26 call.reply
 route trade trade.mix 4 declare.row front front.mcp 27 declare.row
 route outside outside.foreign 73 mix.put_receipt_lines trade trade.mix 0 mix.put_receipt_lines
+declare venue 1 1 tool 0 list_upcoming_events
+declare venue 1 1 tool 1 find_events
+declare venue 1 1 tool 2 list_series
+declare venue 1 2 tool 0 list_people
+declare venue 1 2 tool 1 add_person
+declare venue 1 2 tool 2 update_person
+declare venue 1 2 tool 3 remove_person
+declare venue 1 3 tool 0 list_reservations
+declare venue 1 3 tool 1 get_reservation
+declare venue 1 3 tool 2 update_reservation
+declare venue 1 3 tool 3 cancel_reservation
+declare venue 1 3 tool 4 reinstate_reservation
+declare venue 1 3 tool 5 book_reservation
+declare venue 1 4 tool 0 list_shifts
+declare venue 1 4 tool 1 my_shifts
+declare venue 1 4 tool 2 assign_shift
+declare venue 1 4 tool 3 unassign_shift
+declare venue 1 4 tool 4 add_shift
+declare venue 1 4 tool 5 remove_shift
+declare venue 1 4 tool 6 list_default_shifts
+declare venue 1 4 tool 7 set_default_shifts
+declare venue 1 4 tool 8 list_positions
+declare venue 1 4 tool 9 set_position
+declare venue 1 4 tool 10 list_contracts
+declare venue 1 4 tool 11 set_contract
+declare venue 1 4 tool 12 set_role
+declare venue 1 4 tool 13 get_labour_report
+declare venue 1 4 tool 14 get_staff_coverage
+declare venue 1 4 tool 15 approve_schedule
+declare venue 1 4 tool 16 export_schedule
+declare venue 1 5 tool 0 request_feature
+declare venue 1 5 tool 1 report_bug
+declare venue 1 5 tool 2 list_requests
+declare venue 1 5 tool 3 get_request
+declare venue 1 5 tool 4 comment_on_request
+declare venue 1 5 tool 5 edit_request
+declare venue 1 5 tool 6 withdraw_request
+declare venue 1 5 tool 7 set_request_status
+declare money 2 1 tool 0 get_night_income
+declare money 2 1 tool 1 list_income
+declare money 2 1 tool 2 set_night_forecast
+declare money 2 1 tool 3 list_cash_ledger
+declare money 2 1 tool 4 get_cash_balance
+declare money 2 1 tool 5 get_cash_summary
+declare money 2 1 tool 6 list_cash_counts
+declare money 2 1 tool 7 add_cash_entry
+declare money 2 1 tool 8 void_cash_entry
+declare money 2 1 tool 9 record_cash_count
+declare money 2 1 tool 10 book_till_cash
+declare money 2 2 tool 0 list_products
+declare money 2 2 tool 1 list_categories
+declare money 2 2 tool 2 add_product
+declare money 2 2 tool 3 update_product
+declare money 2 2 tool 4 remove_product
+declare money 2 2 tool 5 restore_product
+declare money 2 2 tool 6 get_product_change
+declare money 2 2 tool 7 add_category
+declare money 2 2 tool 8 update_category
+declare money 2 2 tool 9 remove_category
+declare money 2 3 tool 0 get_card_income
+declare money 2 3 tool 1 get_wallet
+declare money 2 3 tool 2 request_payment
+declare money 2 3 tool 3 list_payment_requests
+declare money 2 3 tool 4 mark_payment_paid
+declare money 2 3 tool 5 cancel_payment_request
+declare money 2 4 tool 0 submit_invoice_file
+declare money 2 4 tool 1 list_invoice_files_to_read
+declare money 2 4 tool 2 submit_invoice_reading
+declare money 2 4 tool 3 list_invoices
+declare money 2 4 tool 4 get_invoice
+declare money 2 4 tool 5 correct_invoice
+declare money 2 4 tool 6 link_invoice_payment
+declare money 2 4 tool 7 unlink_invoice_payment
+declare money 2 4 tool 8 mark_not_an_invoice
+declare money 2 5 tool 0 list_bank_accounts
+declare money 2 5 tool 1 set_bank_account
+declare money 2 5 tool 2 submit_bank_statement
+declare money 2 5 tool 3 submit_bank_lines
+declare money 2 5 tool 4 list_bank_lines
+declare money 2 5 tool 5 suggest_matches
+declare money 2 5 tool 6 apply_certain_matches
+declare money 2 5 tool 7 match_money
+declare money 2 5 tool 8 dissolve_match
+declare money 2 5 tool 9 void_bank_entry
+declare money 2 5 tool 10 get_month_status
+declare money 2 5 tool 11 confirm_month_item
+declare money 2 5 tool 12 list_fiscal_devices
+declare money 2 5 tool 13 set_fiscal_device
+declare money 2 5 tool 14 submit_fiscal_report
+declare money 2 5 tool 15 get_fiscal_month
+declare money 2 5 tool 16 set_supplier_class
+declare money 2 5 tool 17 get_month_pnl
+declare money 2 5 tool 18 export_month
+declare money 2 5 tool 19 close_month
+declare money 2 5 tool 20 reopen_month
+declare outside 3 4 tool 0 get_sync_status
+declare outside 3 4 tool 1 sync_now
+declare front 4 1 tool 0 list_notifications
+declare front 4 1 tool 1 mark_notification_done
+declare front 4 1 family 0 calendar
+declare front 4 1 family 1 people
+declare front 4 1 family 2 sync
+declare front 4 1 family 3 feedback
+declare front 4 1 family 4 money
+declare front 4 1 family 5 pos
+declare front 4 1 family 6 reservations
+declare front 4 1 family 7 shifts
+declare front 4 1 family 8 cash
+declare front 4 1 family 9 notifications
+declare front 4 1 family 10 bank
+declare front 4 1 family 11 invoices
+declare front 4 1 family 12 books
+declare front 4 1 family 13 monthend
+declare front 4 1 family 14 labour
+declare front 4 1 family 15 sales
+declare front 4 1 action 0 calendar upcoming
+declare front 4 1 action 1 calendar find
+declare front 4 1 action 2 calendar series
+declare front 4 1 action 3 people list
+declare front 4 1 action 4 people add
+declare front 4 1 action 5 people update
+declare front 4 1 action 6 people remove
+declare front 4 1 action 7 sync status
+declare front 4 1 action 8 sync run
+declare front 4 1 action 9 feedback request
+declare front 4 1 action 10 feedback report
+declare front 4 1 action 11 feedback list
+declare front 4 1 action 12 feedback get
+declare front 4 1 action 13 feedback comment
+declare front 4 1 action 14 feedback edit
+declare front 4 1 action 15 feedback withdraw
+declare front 4 1 action 16 feedback set_status
+declare front 4 1 action 17 money get
+declare front 4 1 action 18 money list
+declare front 4 1 action 19 money set_forecast
+declare front 4 1 action 20 pos list_products
+declare front 4 1 action 21 pos list_categories
+declare front 4 1 action 22 pos add_product
+declare front 4 1 action 23 pos update_product
+declare front 4 1 action 24 pos remove_product
+declare front 4 1 action 25 pos restore_product
+declare front 4 1 action 26 pos check_changes
+declare front 4 1 action 27 pos add_category
+declare front 4 1 action 28 pos update_category
+declare front 4 1 action 29 pos remove_category
+declare front 4 1 action 30 reservations list
+declare front 4 1 action 31 reservations get
+declare front 4 1 action 32 reservations update
+declare front 4 1 action 33 reservations cancel
+declare front 4 1 action 34 reservations reinstate
+declare front 4 1 action 35 reservations book
+declare front 4 1 action 36 shifts list
+declare front 4 1 action 37 shifts mine
+declare front 4 1 action 38 shifts assign
+declare front 4 1 action 39 shifts unassign
+declare front 4 1 action 40 shifts add
+declare front 4 1 action 41 shifts remove
+declare front 4 1 action 42 shifts list_defaults
+declare front 4 1 action 43 shifts set_defaults
+declare front 4 1 action 44 shifts list_positions
+declare front 4 1 action 45 shifts set_position
+declare front 4 1 action 46 cash list
+declare front 4 1 action 47 cash balance
+declare front 4 1 action 48 cash summary
+declare front 4 1 action 49 cash counts
+declare front 4 1 action 50 cash add
+declare front 4 1 action 51 cash void
+declare front 4 1 action 52 cash count
+declare front 4 1 action 53 cash book_till
+declare front 4 1 action 54 notifications list
+declare front 4 1 action 55 notifications mark_done
+declare front 4 1 action 56 bank card_income
+declare front 4 1 action 57 bank wallet
+declare front 4 1 action 58 bank request_payment
+declare front 4 1 action 59 bank list_requests
+declare front 4 1 action 60 bank mark_paid
+declare front 4 1 action 61 bank cancel_request
+declare front 4 1 action 62 invoices submit_file
+declare front 4 1 action 63 invoices list_files
+declare front 4 1 action 64 invoices submit_reading
+declare front 4 1 action 65 invoices list
+declare front 4 1 action 66 invoices get
+declare front 4 1 action 67 invoices correct
+declare front 4 1 action 68 invoices link_payment
+declare front 4 1 action 69 invoices unlink_payment
+declare front 4 1 action 70 invoices mark_not_invoice
+declare front 4 1 action 71 books accounts
+declare front 4 1 action 72 books set_account
+declare front 4 1 action 73 books submit_statement
+declare front 4 1 action 74 books submit_lines
+declare front 4 1 action 75 books lines
+declare front 4 1 action 76 books suggest
+declare front 4 1 action 77 books apply_suggestions
+declare front 4 1 action 78 books match
+declare front 4 1 action 79 books unmatch
+declare front 4 1 action 80 books void
+declare front 4 1 action 81 monthend status
+declare front 4 1 action 82 monthend confirm
+declare front 4 1 action 83 monthend devices
+declare front 4 1 action 84 monthend set_device
+declare front 4 1 action 85 monthend submit_fiscal_report
+declare front 4 1 action 86 monthend fiscal
+declare front 4 1 action 87 monthend set_supplier_class
+declare front 4 1 action 88 monthend pnl
+declare front 4 1 action 89 monthend export
+declare front 4 1 action 90 monthend close
+declare front 4 1 action 91 monthend reopen
+declare front 4 1 action 92 labour contracts
+declare front 4 1 action 93 labour set_contract
+declare front 4 1 action 94 labour set_role
+declare front 4 1 action 95 labour report
+declare front 4 1 action 96 labour coverage
+declare front 4 1 action 97 labour approve_schedule
+declare front 4 1 action 98 labour export
+declare front 4 1 action 99 sales status
+declare front 4 1 action 100 sales receipts
+declare front 4 1 action 101 sales products
+declare front 4 1 action 102 sales categories
+declare front 4 1 action 103 sales hours
+declare front 4 1 server 0 simple-club
+declare front 4 1 endpoint 0 /mcp
+declare trade 5 1 tool 0 get_sales_status
+declare trade 5 1 tool 1 list_sales_receipts
+declare trade 5 1 tool 2 list_sales_products
+declare trade 5 1 tool 3 list_sales_categories
+declare trade 5 1 tool 4 list_sales_hours

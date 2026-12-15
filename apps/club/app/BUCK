@@ -168,10 +168,10 @@ c_test(name = "club_clock_bindings_test", srcs = ["tests/club_clock_bindings_tes
 
 c_library(
     name = "shape",
-    srcs = ["club_shape_judge.c", "club_shape_write.c"],
+    srcs = ["club_shape_judge.c", "club_shape_rows.c", "club_shape_write.c"],
     headers = ["club_shape.h"],
-    deps = ["//lib/base/core:core"],
-    exported_deps = ["//lib/rt/evdecl:evdecl"],
+    deps = ["//lib/mod/declare:declare"],
+    exported_deps = ["//lib/base/core:core", "//lib/rt/evdecl:evdecl"],
 )
 
 c_embed(name = "shape_lock", src = "tests/club_shape.lock", symbol = "club_shape_lock", max_bytes = 65536)
@@ -179,6 +179,8 @@ c_embed(name = "shape_lock", src = "tests/club_shape.lock", symbol = "club_shape
 c_binary(name = "club_shape_print", srcs = ["club_shape_print.c"], deps = [":app", ":shape"])
 
 c_test(name = "club_shape_test", srcs = ["tests/club_shape_test.c"], deps = [":app", ":shape", ":shape_lock"])
+
+c_test(name = "club_shape_rows_test", srcs = ["tests/club_shape_rows_test.c"], deps = [":app", ":shape", ":shape_lock", "//lib/mod/declare:declare"])
 
 c_test(name = "club_routes_test", srcs = ["tests/club_routes_test.c"], deps = _DEPS)
 

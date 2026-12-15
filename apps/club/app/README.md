@@ -44,7 +44,11 @@ Owners: `club_trade*.h` lanes B and C, `club_house*.h` lane D; everything else i
 - each system's catalogs (`catalog <system> <scope> <name> <entries>`);
 - each route as a name tuple (`route <system> <catalog> <index> <entry>`, once for the source kind and once for the
   target kind);
-- each retired route, in the same form.
+- each retired route, in the same form;
+- each row of every declare table (`declare <system> <own system> <own slot> <tool|family|action|server|endpoint>
+  <index> <name>`; an action is `<family> <name>`, an action whose name is empty is `retired`), found through every
+  instance of `declare_module` in `club_application`. Lane B confirmed a row's index and name are persisted
+  (`declare.row`, `endpoints.verdict`, `mcpserve.pending`), so a row inserted before others renumbers them one way.
 
 `club_shape_test` judges `club_application` against it and fails when:
 
@@ -52,12 +56,14 @@ Owners: `club_trade*.h` lanes B and C, `club_house*.h` lane D; everything else i
 |---|---|
 | `CLUB_SHAPE_SYSTEMS` | a system of the lock is missing, renamed or moved |
 | `CLUB_SHAPE_UNSAFE` | a route the lock lacks has a source kind that the lock already had (system, catalog, index below its count) and a target system the lock already had: an older build would refuse the file (`EVLINK_UNSAFE`, ruling CX) |
+| `CLUB_SHAPE_UNSAFE` (rows) | a declare row of the lock is not in the build: a row was inserted before it, removed, renamed or moved to another owner. Only emptying an action's name in place (retiring it) passes, as stale. `club_shape_say` gives `line <n>: <row>; declare rows are append-only: ...` |
 | `CLUB_SHAPE_REMOVED` | a route of the lock is gone and is not in `club_application.retired`, even when its kind still routes elsewhere: `route removed: <from system> <from kind> -> <into system>; declare it retired or keep it`. It passes only once the route is listed in `retired` (then the lock is only stale) |
 | `CLUB_SHAPE_RETIRED` | a retired route of the lock is no longer retired (the list is append-only) |
-| `CLUB_SHAPE_STALE` | anything else differs, such as a new kind, catalog, system, route from a new kind, route into a new system, or declared removal: regenerate the lock |
+| `CLUB_SHAPE_STALE` | anything else differs, such as a new kind, catalog, system, route from a new kind, route into a new system, declared removal, a declare row appended after the last of its kind or an action retired in place: regenerate the lock |
 
 The checks run in that order, and the first finding is reported. `club_shape_say` turns it into one line, and
-`the_lock_is_current` prints that line when it fails.
+`the_lock_is_current` prints that line when it fails. `club_shape_rows_test` checks the row cases on a one-system
+application and that the lock holds every row of `club_tables`.
 
 To regenerate, run `buck2 run //apps/club/app:club_shape_print > apps/club/app/tests/club_shape.lock` and commit the
 lock with the change. Lane A reviews a lock diff. A widened range shows in the catalog's own lock (`tools/evlock.py
