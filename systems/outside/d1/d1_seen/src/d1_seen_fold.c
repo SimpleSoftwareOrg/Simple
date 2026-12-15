@@ -20,7 +20,6 @@ void d1_seen_rows_on_go(d1_seen_rows *seen, const ev_head *head, const outcall_g
     if (family == D1_SEEN_NONE) return;
     if (listing_starts(event->arg)) {
         seen->full[family] = seen->overflow != 0 || full_due(seen->full_at_us[family], head->time_us);
-        if (seen->full[family] != 0) seen->full_at_us[family] = head->time_us;
         if (seen->full[family] != 0) seen->overflow = 0;
     }
     seen->full_go[family] = seen->full[family] != 0 ? head->seq : 0;
@@ -91,6 +90,7 @@ void d1_seen_note(d1_seen_rows *seen, const d1_seen_part *part) {
     row->digest = d1_seen_mix(row->digest, part->tail.bytes, part->tail.len);
 }
 
-void d1_seen_drop_gap(d1_seen_rows *seen, uint8_t family, const calendar_drop_event_gap *gap) {
+void d1_seen_drop_gap(d1_seen_rows *seen, uint8_t family, const calendar_drop_event_gap *gap, int64_t time_us) {
     drop_gap(seen, family, gap);
+    if ((gap->bounds & CALENDAR_GAP_TO_HIGHEST) != 0 && seen->full[family] != 0) seen->full_at_us[family] = time_us;
 }

@@ -3,7 +3,7 @@
 #include "ctest/ctest.h"
 #include "systems/outside/d1/d1_parse/tests/d1_parse_bench.h"
 
-enum { LIST_MAX = 24, HOUR_S = 3600 };
+enum { LIST_MAX = 24, PAGE_ROWS = D1_PARSE_EVENTS_PAGE, HOUR_S = 3600 };
 
 static const char prefix[] = "e1e1e1e1-2222-4333-8444-00000000";
 
@@ -13,7 +13,7 @@ typedef struct listing {
     uint32_t changed;
 } listing;
 
-static fx_row rows[LIST_MAX];
+static fx_row rows[PAGE_ROWS];
 
 static listing run_of(uint32_t first, uint32_t last) {
     listing list;
@@ -31,11 +31,7 @@ static listing without(listing list, uint32_t first, uint32_t last) {
     return kept;
 }
 
-static uint8_t pull(uint16_t operation, const listing *list) {
-    d1_arg_page arg;
-    uint8_t done[D1_DONE_BYTES];
-    memset(&arg, 0, sizeof arg);
-    arg.flags = D1_PAGE_GAPS_OK;
+static core_str_t answer_of(uint16_t operation, const listing *list) {
     for (uint32_t index = 0; index < list->count; index++) {
         const char *ident = fx_quoted(fx_numbered_id(prefix, list->numbers[index]));
         if (operation == D1_OP_EVENTS) rows[index] = fx_event_row(ident);
@@ -43,7 +39,37 @@ static uint8_t pull(uint16_t operation, const listing *list) {
         if (operation == D1_OP_RESV_ALL) rows[index] = fx_resv_row(ident);
         if (list->numbers[index] == list->changed) rows[index].value[FX_COL_NAME] = "\"Друго име\"";
     }
-    return bench_call_done(operation, &arg, fx_answer(rows, list->count), done);
+    return fx_answer(rows, list->count);
+}
+
+static d1_arg_page first_page(void) {
+    d1_arg_page arg;
+    memset(&arg, 0, sizeof arg);
+    arg.flags = D1_PAGE_GAPS_OK;
+    return arg;
+}
+
+static uint8_t pull(uint16_t operation, const listing *list) {
+    d1_arg_page arg = first_page();
+    uint8_t done[D1_DONE_BYTES];
+    return bench_call_done(operation, &arg, answer_of(operation, list), done);
+}
+
+static core_str_t full_page(void) {
+    for (uint32_t number = 1; number <= PAGE_ROWS; number++) {
+        rows[number - 1u] = fx_event_row(fx_quoted(fx_numbered_id(prefix, number)));
+    }
+    return fx_answer(rows, PAGE_ROWS);
+}
+
+static uint8_t pull_page(core_str_t answer, d1_arg_page *arg) {
+    d1_done_page done;
+    uint8_t outcome = bench_call_done(D1_OP_EVENTS, arg, answer, &done);
+    memcpy(arg->after_row, done.last_row, D1_ID_BYTES);
+    memcpy(arg->after_issued, done.last_issued, D1_ID_BYTES);
+    arg->page++;
+    arg->flags = done.flags;
+    return outcome;
 }
 
 static bool venue_fact(uint16_t kind, uint32_t number) {
@@ -185,6 +211,31 @@ static void t_a_restart_still_puts_every_row_within_the_hour(ctest_t *test) {
     d1_parse_bench_later(1);
     CHECK_EQ_U64(test, pull(D1_OP_EVENTS, &list), OUTCALL_OUTCOME_OK);
     CHECK_EQ_U64(test, event_puts(), 5 * 4);
+}
+
+static bool two_pages_settled(void) {
+    d1_arg_page arg = first_page();
+    bool done = d1_parse_bench_open() && pull_page(full_page(), &arg) == OUTCALL_OUTCOME_OK;
+    done = done && venue_holds(D1_OP_EVENTS, 1, PAGE_ROWS) && pull_page(fx_answer(rows, 0), &arg) == OUTCALL_OUTCOME_OK;
+    done = done && gaps() == 1;
+    d1_parse_bench_later(HOUR_S / 6);
+    return done;
+}
+
+static void t_a_start_between_pages_still_finishes_a_full_listing(ctest_t *test) {
+    d1_arg_page arg = first_page();
+    CHECK(test, two_pages_settled());
+    d1_parse_bench_later(HOUR_S);
+    CHECK_EQ_U64(test, pull_page(full_page(), &arg), OUTCALL_OUTCOME_OK);
+    CHECK_EQ_U64(test, event_puts(), PAGE_ROWS * 4);
+    CHECK(test, d1_parse_bench_restart());
+    arg = first_page();
+    CHECK_EQ_U64(test, pull_page(full_page(), &arg), OUTCALL_OUTCOME_OK);
+    CHECK_EQ_U64(test, event_puts(), PAGE_ROWS * 4);
+    CHECK_EQ_U64(test, pull_page(fx_answer(rows, 0), &arg), OUTCALL_OUTCOME_OK);
+    arg = first_page();
+    CHECK_EQ_U64(test, pull_page(full_page(), &arg), OUTCALL_OUTCOME_OK);
+    CHECK_EQ_U64(test, event_puts(), 0);
 }
 
 static void t_a_pull_again_puts_every_row(ctest_t *test) {
@@ -331,6 +382,8 @@ CTEST_SUITE("d1_parse_seen",
             {"a_wide_venue_gap_after_a_pull_again_is_put_until_venue_drops_it",
              t_a_wide_venue_gap_after_a_pull_again_is_put_until_venue_drops_it},
             {"a_gap_needing_many_copies_is_put_at_most_eight_times", t_a_gap_needing_many_copies_is_put_at_most_eight_times},
+            {"a_start_between_pages_still_finishes_a_full_listing",
+             t_a_start_between_pages_still_finishes_a_full_listing},
             {"a_failed_page_of_a_full_pull_leaves_the_next_one_full", t_a_failed_page_of_a_full_pull_leaves_the_next_one_full},
             {"a_clock_that_went_back_puts_every_row", t_a_clock_that_went_back_puts_every_row},
             {"an_overflowed_table_puts_every_row", t_an_overflowed_table_puts_every_row})
