@@ -111,8 +111,11 @@ its rounds.
   With the price schemes (F522's `mix.scheme`, after F536) it was written again: 596,328 bytes, 2,691 records (2,690 folded),
   and the prefix holds 545. Front declares two more rows, Trade two more, and every system receives 4 more
   `endpoints.verdict` copies; no other count moves and no kind is new (`mix.scheme_set` is only emitted on a call).
-  `small-prev.raw` is now F536's file (589,344 bytes, 2,661 records), which this build folds `EVREPLAY_SAME` and refolds
-  `EVHOST_OK`.
+  `small-prev.raw` was F536's file (589,344 bytes, 2,661 records) then.
+  With the texts for supplier articles as recipe parts (F526) it was written again: 597,144 bytes and the same 2,691 records
+  (2,690 folded), and the prefix still holds 545. Only three of Trade's `declare.row` (`set_recipe`, `list_missing_recipes`,
+  `set_article`) and Front's copies of them changed. `small-prev.raw` is now F522's file (596,328 bytes, 2,691 records), which
+  this build folds `EVREPLAY_SAME` and refolds `EVHOST_OK`.
 
 ## Layout
 
