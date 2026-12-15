@@ -7,6 +7,7 @@ c_library(
     deps = [
         "//lib/fmt/eutime:eutime",
         "//lib/rt/evcontract:evcontract",
+        "//systems/trade/shared/trade_text:trade_text",
     ],
     exported_deps = [
         "//lib/rt/evdecl:evdecl",

@@ -95,6 +95,24 @@ static void t_the_menu_names_items_and_sorts_lines_into_categories(ctest_t *test
     CHECK(test, mix_sales_item_at(book, 0) == NULL && mix_sales_item_at(book, 3) == NULL);
 }
 
+static void t_a_full_name_ends_on_a_whole_letter(ctest_t *test) {
+    mix_sales_book *book = kit_reset();
+    kit_category(30, "ББББББББББББББББББББББББББББ");
+    kit_item("7001", 501, 30);
+    kit_item_name(501, "a ЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖ");
+    CHECK_EQ_STR(test, book->categories[0].name, "БББББББББББББББББББББББББББ");
+    CHECK_EQ_STR(test, mix_sales_item_at(book, 1)->name, "a ЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖ");
+}
+
+static void t_a_full_inventory_ends_on_a_whole_letter(ctest_t *test) {
+    static const mix_kit_line unnamed[] = {{"ДДДДДДДДДД", 1000, 250, 0}};
+    mix_sales_book *book = kit_reset();
+    kit_item("ДДДДДДДДДД", 501, 30);
+    CHECK_EQ_STR(test, mix_sales_item_at(book, 1)->inventory, "ДДДДДДДДД");
+    kit_lines(&(mix_kit_receipt){.receipt = 41, .night = NIGHT, .reg = MIX_REG_BAR, .count = 1, .lines = unnamed});
+    CHECK_EQ_U64(test, book->item_count, 1);
+}
+
 static void t_a_later_part_or_a_short_event_is_dropped(ctest_t *test) {
     mix_sales_book *book = kit_reset();
     mix_put_receipt_lines head = {.receipt = 5, .night = NIGHT, .part = 1, .parts = 2, .line_count = 0};
@@ -116,4 +134,6 @@ CTEST_SUITE("mix_sales_fold",
             {"tips_and_door_comps_are_counted_apart", t_tips_and_door_comps_are_counted_apart},
             {"money_then_lines_keep_both_halves", t_money_then_lines_keep_both_halves},
             {"the_menu_names_items_and_sorts_lines_into_categories", t_the_menu_names_items_and_sorts_lines_into_categories},
+            {"a_full_name_ends_on_a_whole_letter", t_a_full_name_ends_on_a_whole_letter},
+            {"a_full_inventory_ends_on_a_whole_letter", t_a_full_inventory_ends_on_a_whole_letter},
             {"a_later_part_or_a_short_event_is_dropped", t_a_later_part_or_a_short_event_is_dropped})

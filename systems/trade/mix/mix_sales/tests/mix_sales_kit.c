@@ -24,6 +24,11 @@ int64_t kit_utc(int32_t night, int32_t hour) {
     return eutime_night_start_utc(night, MIX_SALES_UTC_OFFSET_S) + ((int64_t)hour + 12) * 3600;
 }
 
+static void full_text(char *into, const char *from, size_t bytes) {
+    size_t length = strlen(from);
+    memcpy(into, from, length < bytes ? length : bytes);
+}
+
 void kit_lines_raw(const mix_put_receipt_lines *head, uint32_t bytes) {
     memcpy(kit_payload, head, sizeof *head);
     kit_fold(MIX_PUT_RECEIPT_LINES, kit_payload, bytes);
@@ -35,7 +40,7 @@ void kit_lines(const mix_kit_receipt *receipt) {
     for (uint8_t index = 0; index < receipt->count; index++) {
         mix_receipt_line line = {.quantity_milli = receipt->lines[index].quantity_milli, .line_cents = receipt->lines[index].line_cents,
                                  .line_status = 1, .line_flags = receipt->lines[index].flags};
-        strncpy(line.inventory, receipt->lines[index].inventory, sizeof line.inventory - 1);
+        full_text(line.inventory, receipt->lines[index].inventory, sizeof line.inventory);
         memcpy(kit_payload + sizeof head + index * sizeof line, &line, sizeof line);
     }
     memcpy(kit_payload, &head, sizeof head);
@@ -50,18 +55,18 @@ void kit_money(uint32_t receipt, int32_t night, int32_t cash_cents, int32_t tip_
 
 void kit_item(const char *inventory, uint32_t pos_id, uint32_t group) {
     pos_put_item event = {.pos_id = pos_id, .price_cents = 450, .groups = {group}, .n_groups = group != 0 ? 1 : 0, .status = 1};
-    strncpy(event.inv, inventory, sizeof event.inv - 1);
+    full_text(event.inv, inventory, sizeof event.inv);
     kit_fold(TRADE_FOREIGN_POS_PUT_ITEM, &event, sizeof event);
 }
 
 void kit_item_name(uint32_t pos_id, const char *name) {
     pos_put_name event = {.pos_id = pos_id};
-    strncpy(event.name, name, sizeof event.name - 1);
+    full_text(event.name, name, sizeof event.name);
     kit_fold(TRADE_FOREIGN_POS_PUT_ITEM_NAME, &event, sizeof event);
 }
 
 void kit_category(uint32_t group, const char *name) {
     pos_group event = {.group = group};
-    strncpy(event.name, name, sizeof event.name - 1);
+    full_text(event.name, name, sizeof event.name);
     kit_fold(TRADE_FOREIGN_POS_PUT_CATEGORY_NAME, &event, sizeof event);
 }

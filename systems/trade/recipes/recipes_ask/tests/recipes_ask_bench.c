@@ -101,7 +101,7 @@ void bench_fold(uint16_t kind, const void *payload, uint32_t bytes) {
 void bench_item(uint32_t pos_id, uint32_t group, const char *name) {
     pos_put_item item = {.pos_id = pos_id, .price_cents = 650, .groups = {group}, .n_groups = group != 0u ? 1 : 0};
     pos_put_name named = {.pos_id = pos_id};
-    strncpy(named.name, name, sizeof named.name - 1u);
+    memcpy(named.name, name, strlen(name) < sizeof named.name ? strlen(name) : sizeof named.name);
     bench_fold(TRADE_FOREIGN_POS_PUT_ITEM, &item, sizeof item);
     bench_fold(TRADE_FOREIGN_POS_PUT_ITEM_NAME, &named, sizeof named);
 }

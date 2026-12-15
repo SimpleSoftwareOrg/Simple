@@ -2,6 +2,8 @@
 
 #include <string.h>
 
+#include "systems/trade/shared/trade_text/trade_text.h"
+
 static bool same_text(const char *left, const char *right, size_t bytes) {
     return strncmp(left, right, bytes) == 0;
 }
@@ -32,8 +34,7 @@ void mix_sales_book_on_put_item(mix_sales_book *book, const ev_head *head, const
     uint32_t item;
     mix_sales_item *found;
     (void)head;
-    memcpy(inventory, event->inv, sizeof inventory);
-    inventory[MIX_INVENTORY_BYTES - 1] = 0;
+    trade_text_keep(inventory, event->inv, sizeof inventory);
     item = mix_sales_item_of(book, inventory);
     if (item == 0) return;
     found = &book->items[item - 1u];
@@ -47,8 +48,7 @@ void mix_sales_book_on_put_item_name(mix_sales_book *book, const ev_head *head, 
     if (event->pos_id == 0) return;
     for (uint32_t index = 0; index < book->item_count && index < MIX_SALES_ITEMS; index++) {
         if (book->items[index].pos_id != event->pos_id) continue;
-        memcpy(book->items[index].name, event->name, MIX_SALES_NAME_BYTES);
-        book->items[index].name[MIX_SALES_NAME_BYTES - 1] = 0;
+        trade_text_keep(book->items[index].name, event->name, MIX_SALES_NAME_BYTES);
     }
 }
 
@@ -65,8 +65,7 @@ void mix_sales_book_on_category_name(mix_sales_book *book, const ev_head *head, 
     mix_sales_category *found = event->group != 0 ? category_of(book, event->group) : NULL;
     (void)head;
     if (found == NULL) return;
-    memcpy(found->name, event->name, MIX_SALES_NAME_BYTES);
-    found->name[MIX_SALES_NAME_BYTES - 1] = 0;
+    trade_text_keep(found->name, event->name, MIX_SALES_NAME_BYTES);
 }
 
 const mix_sales_item *mix_sales_item_at(const mix_sales_book *book, uint32_t item) {

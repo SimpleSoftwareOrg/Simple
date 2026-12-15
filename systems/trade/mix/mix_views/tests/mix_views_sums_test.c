@@ -65,6 +65,14 @@ static void t_lines_out_of_the_ring_are_counted(ctest_t *test) {
     CHECK(test, strstr(answer.text, "No sales.\nLines no longer kept for 4 receipts; the sums leave them out.\n") != NULL);
 }
 
+static void t_a_full_length_name_is_shown_in_whole_letters(ctest_t *test) {
+    mix_sales_book *book = stock_night();
+    views_answer answer;
+    kit_item_name(RUM, "ЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖ");
+    answer = views_ask(book, MIX_TOOL_PRODUCTS, "{\"date\":\"2026-01-09\"}");
+    CHECK(test, strstr(answer.text, "\nЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖ: 1 for 6.00 EUR") != NULL);
+}
+
 static void t_a_part_quantity_shows_two_places(ctest_t *test) {
     static const mix_kit_line half[] = {{"1002", 500, 300, 0}};
     mix_sales_book *book = stock_menu();
@@ -83,4 +91,5 @@ CTEST_SUITE("mix_views_sums",
             {"hours_run_from_noon_to_noon", t_hours_run_from_noon_to_noon},
             {"an_empty_night_says_so", t_an_empty_night_says_so},
             {"lines_out_of_the_ring_are_counted", t_lines_out_of_the_ring_are_counted},
+            {"a_full_length_name_is_shown_in_whole_letters", t_a_full_length_name_is_shown_in_whole_letters},
             {"a_part_quantity_shows_two_places", t_a_part_quantity_shows_two_places})

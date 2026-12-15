@@ -2,6 +2,8 @@
 
 #include <string.h>
 
+#include "systems/trade/shared/trade_text/trade_text.h"
+
 static uint8_t row_flags(const mix_put_receipt_lines *event) {
     uint8_t flags = MIX_ROW_LINES;
     if ((event->flags & MIX_FLAG_MORE) != 0) flags |= MIX_ROW_MORE;
@@ -38,8 +40,7 @@ static void take_back(mix_sales_book *book, const mix_sales_row *row) {
 static void put_line(mix_sales_book *book, const mix_sales_row *row, const mix_receipt_line *line) {
     mix_sales_line *into = &book->lines[book->lines_written % MIX_SALES_LINES];
     char inventory[MIX_INVENTORY_BYTES];
-    memcpy(inventory, line->inventory, sizeof inventory);
-    inventory[MIX_INVENTORY_BYTES - 1] = 0;
+    trade_text_keep(inventory, line->inventory, sizeof inventory);
     memset(into, 0, sizeof *into);
     into->item = mix_sales_item_of(book, inventory);
     into->quantity_milli = line->quantity_milli;
