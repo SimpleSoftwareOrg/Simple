@@ -51,7 +51,7 @@ void d1_seen_rows_on_pull_again(d1_seen_rows *seen, const ev_head *head, const d
 }
 
 void d1_seen_rows_on_rt_started(d1_seen_rows *seen, const ev_head *head, const ev_started *event) {
+    (void)seen;
     (void)head;
     (void)event;
-    memset(seen, 0, sizeof *seen);
 }

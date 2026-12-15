@@ -125,20 +125,27 @@ static void t_an_empty_pull_end_drops_nothing_like_money(ctest_t *test) {
     CHECK_EQ_U64(test, loose.full_at_us, 0);
 }
 
-static void t_a_start_or_a_pull_again_forgets_every_row(ctest_t *test) {
+static void t_a_start_keeps_every_row_and_the_last_full_time(ctest_t *test) {
     ev_head head = {.time_us = 1};
     ev_started started = {.starts = 2};
+    memset(&loose, 0, sizeof loose);
+    listed(1, 4);
+    loose.full_at_us = 1;
+    icash_seen_rows_on_rt_started(&loose, &head, &started);
+    CHECK_EQ_U64(test, loose.count, 4);
+    CHECK_EQ_U64(test, loose.full_at_us, 1);
+}
+
+static void t_a_pull_again_forgets_every_row(ctest_t *test) {
+    ev_head head = {.time_us = 1};
     icash_pull_again again;
     memset(&again, 0, sizeof again);
     memset(&loose, 0, sizeof loose);
     listed(1, 4);
     loose.full_at_us = 1;
-    icash_seen_rows_on_rt_started(&loose, &head, &started);
-    CHECK_EQ_U64(test, loose.count, 0);
-    CHECK_EQ_U64(test, loose.full_at_us, 0);
-    listed(1, 4);
     icash_seen_rows_on_pull_again(&loose, &head, &again);
     CHECK_EQ_U64(test, loose.count, 0);
+    CHECK_EQ_U64(test, loose.full_at_us, 0);
 }
 
 static void t_a_row_is_the_same_only_with_both_digests_and_no_gap(ctest_t *test) {
@@ -310,7 +317,8 @@ CTEST_SUITE("icash_seen",
             {"copies_cover_the_live_money_items_in_the_gap_at_most_8", t_copies_cover_the_live_money_items_in_the_gap_at_most_8},
             {"a_pull_end_drops_at_most_eight_rows_above_its_last", t_a_pull_end_drops_at_most_eight_rows_above_its_last},
             {"an_empty_pull_end_drops_nothing_like_money", t_an_empty_pull_end_drops_nothing_like_money},
-            {"a_start_or_a_pull_again_forgets_every_row", t_a_start_or_a_pull_again_forgets_every_row},
+            {"a_start_keeps_every_row_and_the_last_full_time", t_a_start_keeps_every_row_and_the_last_full_time},
+            {"a_pull_again_forgets_every_row", t_a_pull_again_forgets_every_row},
             {"a_row_is_the_same_only_with_both_digests_and_no_gap", t_a_row_is_the_same_only_with_both_digests_and_no_gap},
             {"a_row_is_the_same_only_while_money_holds_it_and_no_gap",
              t_a_row_is_the_same_only_while_money_holds_it_and_no_gap},

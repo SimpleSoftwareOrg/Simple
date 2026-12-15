@@ -166,13 +166,31 @@ static void t_the_tail_leaves_through_the_sweep_end_gap(ctest_t *test) {
     CHECK_EQ_U64(test, gaps(), 1);
 }
 
-static void t_a_restart_or_a_pull_again_puts_every_row(ctest_t *test) {
+static void t_a_restart_keeps_seen_and_puts_no_unchanged_row(ctest_t *test) {
+    listing list = run_of(1, 5);
+    CHECK(test, settled(D1_OP_EVENTS, &list));
+    CHECK(test, d1_parse_bench_restart());
+    CHECK_EQ_U64(test, d1_parse_bench_seen()->count, 5);
+    CHECK_EQ_U64(test, pull(D1_OP_EVENTS, &list), OUTCALL_OUTCOME_OK);
+    CHECK_EQ_U64(test, event_puts(), 0);
+}
+
+static void t_a_restart_still_puts_every_row_within_the_hour(ctest_t *test) {
+    listing list = run_of(1, 5);
+    CHECK(test, settled(D1_OP_EVENTS, &list));
+    CHECK(test, d1_parse_bench_restart());
+    d1_parse_bench_later(HOUR_S - HOUR_S / 6 - 1);
+    CHECK_EQ_U64(test, pull(D1_OP_EVENTS, &list), OUTCALL_OUTCOME_OK);
+    CHECK_EQ_U64(test, event_puts(), 0);
+    d1_parse_bench_later(1);
+    CHECK_EQ_U64(test, pull(D1_OP_EVENTS, &list), OUTCALL_OUTCOME_OK);
+    CHECK_EQ_U64(test, event_puts(), 5 * 4);
+}
+
+static void t_a_pull_again_puts_every_row(ctest_t *test) {
     listing list = run_of(1, 5);
     d1_pull_again again;
     CHECK(test, settled(D1_OP_EVENTS, &list));
-    CHECK(test, d1_parse_bench_restart());
-    CHECK_EQ_U64(test, pull(D1_OP_EVENTS, &list), OUTCALL_OUTCOME_OK);
-    CHECK_EQ_U64(test, event_puts(), 5 * 4);
     memset(&again, 0, sizeof again);
     again.operation = D1_OP_EVENTS;
     CHECK_EQ_U64(test, d1_parse_bench_fold(D1_PULL_AGAIN, &again, sizeof again, true), EVTEST_OK);
@@ -224,14 +242,15 @@ static void t_a_new_event_venue_refused_is_put_again_at_the_next_pull(ctest_t *t
     CHECK_EQ_U64(test, event_puts(), 0);
 }
 
-static void t_a_wide_venue_gap_after_a_restart_is_put_until_venue_drops_it(ctest_t *test) {
+static void t_a_wide_venue_gap_after_a_pull_again_is_put_until_venue_drops_it(ctest_t *test) {
     static listing list;
     static listing ends;
+    static d1_pull_again again = {.operation = D1_OP_EVENTS};
     list = run_of(1, 20);
     ends = run_of(1, 1);
     ends.numbers[ends.count++] = 20;
     CHECK(test, settled(D1_OP_EVENTS, &list));
-    CHECK(test, d1_parse_bench_restart());
+    CHECK_EQ_U64(test, d1_parse_bench_fold(D1_PULL_AGAIN, &again, sizeof again, true), EVTEST_OK);
     CHECK_EQ_U64(test, pull(D1_OP_EVENTS, &ends), OUTCALL_OUTCOME_OK);
     CHECK_EQ_U64(test, bench_count(OUTSIDE_FOREIGN_CALENDAR_PUT_EVENT), 2);
     CHECK_EQ_U64(test, pull(D1_OP_EVENTS, &ends), OUTCALL_OUTCOME_OK);
@@ -299,7 +318,9 @@ CTEST_SUITE("d1_parse_seen",
             {"a_gap_wider_than_eight_clears_in_one_pull_after_quiet_rows",
              t_a_gap_wider_than_eight_clears_in_one_pull_after_quiet_rows},
             {"the_tail_leaves_through_the_sweep_end_gap", t_the_tail_leaves_through_the_sweep_end_gap},
-            {"a_restart_or_a_pull_again_puts_every_row", t_a_restart_or_a_pull_again_puts_every_row},
+            {"a_restart_keeps_seen_and_puts_no_unchanged_row", t_a_restart_keeps_seen_and_puts_no_unchanged_row},
+            {"a_restart_still_puts_every_row_within_the_hour", t_a_restart_still_puts_every_row_within_the_hour},
+            {"a_pull_again_puts_every_row", t_a_pull_again_puts_every_row},
             {"the_first_pull_an_hour_later_puts_every_row_venue_refused",
              t_the_first_pull_an_hour_later_puts_every_row_venue_refused},
             {"series_skip_unchanged_rows_too", t_series_skip_unchanged_rows_too},
@@ -307,8 +328,8 @@ CTEST_SUITE("d1_parse_seen",
              t_a_refused_reservation_text_is_put_again_at_the_next_listing},
             {"a_new_event_venue_refused_is_put_again_at_the_next_pull",
              t_a_new_event_venue_refused_is_put_again_at_the_next_pull},
-            {"a_wide_venue_gap_after_a_restart_is_put_until_venue_drops_it",
-             t_a_wide_venue_gap_after_a_restart_is_put_until_venue_drops_it},
+            {"a_wide_venue_gap_after_a_pull_again_is_put_until_venue_drops_it",
+             t_a_wide_venue_gap_after_a_pull_again_is_put_until_venue_drops_it},
             {"a_gap_needing_many_copies_is_put_at_most_eight_times", t_a_gap_needing_many_copies_is_put_at_most_eight_times},
             {"a_failed_page_of_a_full_pull_leaves_the_next_one_full", t_a_failed_page_of_a_full_pull_leaves_the_next_one_full},
             {"a_clock_that_went_back_puts_every_row", t_a_clock_that_went_back_puts_every_row},

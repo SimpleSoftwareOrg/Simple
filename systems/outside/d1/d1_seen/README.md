@@ -11,7 +11,7 @@ refused or that drifted. The sweep-end gap, results and the walk records are emi
 | module | `d1.seen`; descriptor `d1_seen_module`; C prefix `d1_seen`; one instance, last in the `d1` subsystem |
 | selector | `d1.seen` (`d1_seen_rows`, 24,632 bytes): up to 768 rows of `{family, id, digest}` sorted by family then id, per family the time of the last full listing, its `full` flag and the `go` of its current page, and the `overflow` flag |
 | handlers | none; `d1.parse` reads `d1.seen` and `outside.venue` and asks `d1_seen_same` and `d1_seen_copies` |
-| folds | `outcall.go`, `outcall.result`, the five calendar puts and the two gaps above, `d1.pull_again`, `rt.started` |
+| folds | `outcall.go`, `outcall.result`, the five calendar puts and the two gaps above, `d1.pull_again`, `rt.started` (it changes nothing; kept so the plan is unchanged) |
 
 The module is pure and changes state only in the folds of records (AE1).
 
@@ -24,7 +24,11 @@ The module is pure and changes state only in the folds of records (AE1).
   and the row's id, the family's listing is not full and the table has not overflowed. Anything else is emitted as
   before. An event or series Venue refused is therefore put again at the next pull; a refused change of a row Venue
   holds comes back at the next full listing.
-- A full listing: the first of its family after a start or a `pull_again`, after an overflow, after a clock that
+- A start keeps every row, the times of the last full listings and the overflow flag: the table is the fold of the
+  puts the file holds, so a restart with the same rows emits none of them. A target that a new build newly routes
+  the puts to (as Trade was for iCash items) gets every row at the first full listing, at most an hour after the
+  last one.
+- A full listing: the first of its family after a `pull_again`, after an overflow, after a clock that
   went back, the first at least an hour after the last full one, and the first after a page of a full listing whose
   `outcall.result` was not OK. The fold of an `outcall.go` with page 0 decides, by the record's time.
 - The gap folds mirror Venue's rule (`cal_gap.c`): a `drop_event_gap` or `drop_series_gap` drops at most 8 seen rows

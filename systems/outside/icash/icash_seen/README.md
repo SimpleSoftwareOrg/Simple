@@ -9,7 +9,7 @@ categories, `pos.pull_complete`, results and the walk records are emitted as bef
 | module | `icash.seen`; descriptor `icash_seen_module`; C prefix `icash_seen`; one instance, last in the `icash` subsystem |
 | selector | `icash.seen` (`icash_seen_rows`, 12,304 bytes): up to 512 rows of `{pos_id, item digest, name digest}` sorted by `pos_id`, the time of the last full pull, the `full` and `overflow` flags |
 | handlers | none; `icash.parse_menu` reads `icash.seen` and `outside.money` and asks `icash_seen_same` and `_copies` |
-| folds | `outcall.go`, `icash.pull_again`, `pos.put_item`, `pos.put_item_name`, `pos.pull_complete`, `rt.started` |
+| folds | `outcall.go`, `icash.pull_again`, `pos.put_item`, `pos.put_item_name`, `pos.pull_complete`, `rt.started` (it changes nothing; kept so the plan is unchanged) |
 
 The module is pure and changes state only in the folds of records (AE1).
 
@@ -20,7 +20,10 @@ The module is pure and changes state only in the folds of records (AE1).
   lies between its `prev_pos_id` and its `pos_id`, the listing is sorted, its total is known and at most 512, and
   the pull is not full. Anything else is emitted as before. A put Money rejected for a new item is therefore put again
   at the next pull; a rejected change of a held item comes back at the next full pull.
-- A full pull: the first listing after a start or a `pull_again`, after an overflow, after a clock that went back,
+- A start keeps every row and the time of the last full pull: the table is the fold of the puts the file holds, so
+  a restart with the same rows emits none of them. A target that a new build newly routes the puts to (as Trade was)
+  gets every row at the first full pull, at most an hour after the last one.
+- A full pull: the first listing after a `pull_again`, after an overflow, after a clock that went back,
   and the first listing at least an hour after the end of the last full one. The fold of the `outcall.go` of an items
   listing from `prev_id` 0 decides; the `pos.pull_complete` of a full pull records its time, so a full pull that never
   ended leaves the next one full. A full pull emits every row.
