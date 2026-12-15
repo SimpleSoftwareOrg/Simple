@@ -19,7 +19,7 @@ as a delta against the old dump of the seed (`data/base_<seed>.dump`; `=n` keeps
 
 - `books_old_<group>_test` regenerates every case of the group on the old runner and requires the committed transcript and dump byte for byte;
   `books_old_seeds_test` proves the seeds and each base dump.
-- `books_new_<group>_test` converts the same seed with the Venue, Front, Money and Books mappings, runs the case on the new host and passes the old golden and
+- `books_new_<group>_test` starts from the same seed's event file, recorded on 2026-12-15 byte for byte from the conversion it ran before (Venue, Front, Money and Books mappings; `typical` and `full` are `tools/parity/seeds`, the others `data/seed_<seed>.raw`), runs the case on the new host and passes the old golden and
   the new result through `casecmp_run` with the entries of `tools/parity/accepted/books.txt`.
 - To write the goldens again: build `bocase_golden_old`; `bocase_golden_old base <seed>` writes a base dump (write the bases first and build again, the
   program embeds them), `bocase_golden_old group <group>` a group's bundle. `bocase_try_old <case> <seed>` and `bocase_try_new <case> <seed>` run one case
@@ -43,7 +43,7 @@ both sides (case `close_refused`); the entry accepts exactly that line. Two case
 
 ## Seeds
 
-`empty`, `typical` (first 600 records of the phase 3 seed) and `full` are the phase 3 seeds. `story` (`data/seed_story.dlog`) is the typical seed after
+`empty`, `typical` (first 600 records of the phase 3 seed) and `full` are the phase 3 seeds. `story` (`data/seed_story.raw`) is the typical seed after
 `data/script_story.case` (rule matches, an unmatch, a void and a closed month on invented books), built on the old application and proven by
 `books_old_seeds_test`. The case clock is 2026-12-10 (`T1210`) or 2026-12-01; a jump of days inside a case makes the old server refuse sign-ins, so cases keep one
 clock. Most cases build their world by calls on `empty` (accounts, statements, lines, cash, invoices, requests, a closed month), as the old tests did.

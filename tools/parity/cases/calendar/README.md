@@ -22,7 +22,9 @@ To write the goldens again, build `calcase_golden_old` and run `calcase_golden_o
 ## Seeds
 
 The tools cannot write calendar facts in phase 3, so each seed is an old-log image built in memory (`tools/dump/new/fixture`, at most 630 records) from the
-vendored `old_cal_*` structs, loaded on the old side by `golden_old_replace_log` and converted on the new side by `parity_new_seed`. Ids read
+vendored `old_cal_*` structs, loaded on the old side by `golden_old_replace_log` and converted on the new side by `parity_new_seed`. On 2026-12-15 the
+converted event files were recorded byte for byte (`data/seed_<seed>.raw`; `typical` is `tools/parity/seeds/typical_venue.raw`) and the
+builders (`calcase_seed_*.c`) deleted; the new side places the file (`parity_new_place`). Ids read
 `e1000000-0000-0000-0000-00000000000n` (events) and `5e000000-...` (series). Seeds: `empty`; `typical` (the first 600 records of the phase 3 seed: one brand,
 20 events); `nights` (night, range and argument cells, a daylight-saving cell, two series with one name); `upcoming` (windows of 7,000 s, fillers, ordering,
 brands and co-organizers, kinds, flags, urls, text edges); `series` (six series, one removed); `pages` (101, 3 and 100 events for the paging lines); `bad_name`

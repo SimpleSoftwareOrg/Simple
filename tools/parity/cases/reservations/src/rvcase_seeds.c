@@ -1,4 +1,5 @@
-#include "tools/dump/new/golden/seed_log.h"
+#include "tools/parity/seeds/full_venue.h"
+#include "tools/parity/seeds/typical_venue.h"
 #include "tools/parity/cases/reservations/base_empty.h"
 #include "tools/parity/cases/reservations/base_full.h"
 #include "tools/parity/cases/reservations/base_pool.h"
@@ -8,20 +9,27 @@
 #include "tools/parity/cases/reservations/seed_pool.h"
 #include "tools/parity/cases/reservations/seed_top.h"
 
-enum { LOG_HEADER_BYTES = 32, LOG_RECORD_BYTES = 104 };
-
 const char *const rvcase_seed_names[5] = {"empty", "typical", "full", "pool", "top"};
 
-bool rvcase_seed_log(rvcase_seed seed, core_str_t *log) {
-    switch (seed) {
-    case RVCASE_TYPICAL:
-        *log = (core_str_t){(const char *)golden_seed_log, LOG_HEADER_BYTES + LOG_RECORD_BYTES * RVCASE_SEED_RECORDS};
-        return true;
-    case RVCASE_FULL: *log = (core_str_t){(const char *)golden_seed_log, golden_seed_log_len}; return true;
-    case RVCASE_POOL: *log = (core_str_t){(const char *)rvcase_seed_pool, rvcase_seed_pool_len}; return true;
-    case RVCASE_TOP: *log = (core_str_t){(const char *)rvcase_seed_top, rvcase_seed_top_len}; return true;
-    default: return false;
+static const struct {
+    rvcase_seed seed;
+    const unsigned char *bytes;
+    const size_t *length;
+} raws[] = {
+    {RVCASE_TYPICAL, parity_seed_typical_venue, &parity_seed_typical_venue_len},
+    {RVCASE_FULL, parity_seed_full_venue, &parity_seed_full_venue_len},
+    {RVCASE_POOL, rvcase_seed_pool, &rvcase_seed_pool_len},
+    {RVCASE_TOP, rvcase_seed_top, &rvcase_seed_top_len},
+};
+
+bool rvcase_seed_raw(rvcase_seed seed, core_str_t *raw) {
+    for (size_t index = 0; index < sizeof raws / sizeof raws[0]; index++) {
+        if (raws[index].seed == seed) {
+            *raw = (core_str_t){(const char *)raws[index].bytes, *raws[index].length};
+            return true;
+        }
     }
+    return false;
 }
 
 bool rvcase_seed_base(rvcase_seed seed, core_str_t *dump) {

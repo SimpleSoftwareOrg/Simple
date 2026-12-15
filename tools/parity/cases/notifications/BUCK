@@ -32,8 +32,8 @@ c_embed(name = "base_typical", src = "data/base_typical.dump", symbol = "ntcase_
 c_embed(name = "base_full", src = "data/base_full.dump", symbol = "ntcase_base_full", max_bytes = 4194304)
 c_embed(name = "base_story", src = "data/base_story.dump", symbol = "ntcase_base_story", max_bytes = 4194304)
 c_embed(name = "base_many", src = "data/base_many.dump", symbol = "ntcase_base_many", max_bytes = 4194304)
-c_embed(name = "seed_story", src = "data/seed_story.dlog", symbol = "ntcase_seed_story", max_bytes = 4194304)
-c_embed(name = "seed_many", src = "data/seed_many.dlog", symbol = "ntcase_seed_many", max_bytes = 4194304)
+c_embed(name = "seed_story", src = "data/seed_story.raw", symbol = "ntcase_seed_story", max_bytes = 4194304)
+c_embed(name = "seed_many", src = "data/seed_many.raw", symbol = "ntcase_seed_many", max_bytes = 4194304)
 c_embed(name = "golden_empty", src = "data/golden/empty.old", symbol = "ntcase_golden_empty", max_bytes = 8388608)
 c_embed(name = "golden_sweep_empty", src = "data/golden/sweep_empty.old", symbol = "ntcase_golden_sweep_empty", max_bytes = 8388608)
 c_embed(name = "golden_sweep_typical", src = "data/golden/sweep_typical.old", symbol = "ntcase_golden_sweep_typical", max_bytes = 8388608)
@@ -87,8 +87,9 @@ c_library(
         ":base_many",
         ":seed_story",
         ":seed_many",
-        "//tools/dump/new/golden:seed_log",
         "//tools/parity/golden:tools_list",
+        "//tools/parity/seeds:full",
+        "//tools/parity/seeds:typical",
         "//tools/parity/sweep:sweep",
     ],
     exported_deps = ["//lib/base/core:core"],
@@ -130,15 +131,11 @@ c_library(
 c_library(
     name = "new_side",
     srcs = [
-        "src/ntcase_convert.c",
         "src/ntcase_new.c",
     ],
     headers = ["ntcase_new.h"],
     deps = [
         "//apps/club/app:app",
-        "//tools/convert/front:front",
-        "//tools/convert/front:old",
-        "//tools/convert/venue:venue",
     ],
     exported_deps = [
         ":cases",

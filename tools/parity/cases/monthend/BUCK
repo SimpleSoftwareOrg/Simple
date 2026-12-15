@@ -22,7 +22,7 @@ c_embed(name = "base_empty", src = "data/base_empty.dump", symbol = "mecase_base
 c_embed(name = "base_typical", src = "data/base_typical.dump", symbol = "mecase_base_typical", max_bytes = 4194304)
 c_embed(name = "base_full", src = "data/base_full.dump", symbol = "mecase_base_full", max_bytes = 4194304)
 c_embed(name = "base_ledger", src = "data/base_ledger.dump", symbol = "mecase_base_ledger", max_bytes = 4194304)
-c_embed(name = "seed_ledger", src = "data/seed_ledger.dlog", symbol = "mecase_seed_ledger", max_bytes = 4194304)
+c_embed(name = "seed_ledger", src = "data/seed_ledger.raw", symbol = "mecase_seed_ledger", max_bytes = 4194304)
 c_embed(name = "golden_empty", src = "data/golden/empty.old", symbol = "mecase_golden_empty", max_bytes = 8388608)
 c_embed(name = "golden_args", src = "data/golden/args.old", symbol = "mecase_golden_args", max_bytes = 8388608)
 c_embed(name = "golden_flow_devices", src = "data/golden/flow_devices.old", symbol = "mecase_golden_flow_devices", max_bytes = 8388608)
@@ -62,8 +62,9 @@ c_library(
         ":base_full",
         ":base_ledger",
         ":seed_ledger",
-        "//tools/dump/new/golden:seed_log",
         "//tools/parity/golden:tools_list",
+        "//tools/parity/seeds:full",
+        "//tools/parity/seeds:typical",
         "//tools/parity/sweep:sweep",
     ],
     exported_deps = ["//lib/base/core:core"],
@@ -102,16 +103,11 @@ c_library(
 c_library(
     name = "new_side",
     srcs = [
-        "src/mecase_convert.c",
         "src/mecase_new.c",
     ],
     headers = ["mecase_new.h"],
     deps = [
         "//apps/club/app:app",
-        "//tools/convert/front:front",
-        "//tools/convert/front:old",
-        "//tools/convert/money:money",
-        "//tools/convert/venue:venue",
     ],
     exported_deps = [
         ":cases",

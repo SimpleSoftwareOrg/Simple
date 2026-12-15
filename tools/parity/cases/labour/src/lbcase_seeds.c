@@ -1,4 +1,5 @@
-#include "tools/dump/new/golden/seed_log.h"
+#include "tools/parity/seeds/full_venue.h"
+#include "tools/parity/seeds/typical_venue.h"
 #include "tools/parity/cases/labour/base_empty.h"
 #include "tools/parity/cases/labour/base_full.h"
 #include "tools/parity/cases/labour/base_busy.h"
@@ -8,22 +9,31 @@
 #include "tools/parity/cases/labour/seed_scene.h"
 #include "tools/parity/cases/labour/lbcase_cases.h"
 
-enum { LOG_HEADER_BYTES = 32, LOG_RECORD_BYTES = 104 };
-
 const char *const lbcase_seed_names[5] = {"empty", "typical", "full", "scene", "busy"};
 
 static core_str_t bytes_of(const unsigned char *bytes, size_t length) {
     return (core_str_t){(const char *)bytes, length};
 }
 
-bool lbcase_seed_log(lbcase_seed seed, core_str_t *log) {
-    switch (seed) {
-    case LBCASE_TYPICAL: *log = bytes_of(golden_seed_log, LOG_HEADER_BYTES + LOG_RECORD_BYTES * LBCASE_SEED_RECORDS); return true;
-    case LBCASE_FULL: *log = bytes_of(golden_seed_log, golden_seed_log_len); return true;
-    case LBCASE_SCENE: *log = bytes_of(lbcase_seed_scene, lbcase_seed_scene_len); return true;
-    case LBCASE_BUSY: *log = bytes_of(lbcase_seed_busy, lbcase_seed_busy_len); return true;
-    default: return false;
+static const struct {
+    lbcase_seed seed;
+    const unsigned char *bytes;
+    const size_t *length;
+} raws[] = {
+    {LBCASE_TYPICAL, parity_seed_typical_venue, &parity_seed_typical_venue_len},
+    {LBCASE_FULL, parity_seed_full_venue, &parity_seed_full_venue_len},
+    {LBCASE_SCENE, lbcase_seed_scene, &lbcase_seed_scene_len},
+    {LBCASE_BUSY, lbcase_seed_busy, &lbcase_seed_busy_len},
+};
+
+bool lbcase_seed_raw(lbcase_seed seed, core_str_t *raw) {
+    for (size_t index = 0; index < sizeof raws / sizeof raws[0]; index++) {
+        if (raws[index].seed == seed) {
+            *raw = bytes_of(raws[index].bytes, *raws[index].length);
+            return true;
+        }
     }
+    return false;
 }
 
 static const struct {

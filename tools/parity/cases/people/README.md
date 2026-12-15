@@ -21,8 +21,8 @@ The old and the new runner cannot be one program (their `people` symbols clash),
   transcript and the old dump): `== <case id> transcript`, the transcript, `== <case id> dump`, the dump.
 - `people_old_<group>_test` runs the cases again on the old runner and requires the same bytes: the golden file is
   the old code's, not a hand edit.
-- `people_new_<group>_test` runs each case on the new runner (`tools/parity/new`, from the converted `seed.dlog` for a
-  full-seed case), takes the dump of the file it wrote (`tools/dump/new`, the lines `initial ...` of the
+- `people_new_<group>_test` runs each case on the new runner (`tools/parity/new`, from `tools/parity/seeds/full_venue.raw` for a
+  full-seed case: the converted `seed.dlog`, recorded on 2026-12-15 byte for byte), takes the dump of the file it wrote (`tools/dump/new`, the lines `initial ...` of the
   starting-empty selectors left out as 7.3 says) and passes it with the golden old transcript and old dump through
   `casecmp_run` (`tools/parity/case`): every transcript line and every dump line equal, or matched by one accepted entry.
   The accepted entries are read from `tools/parity/accepted/people.txt` (embedded by `tools/parity/accepted/BUCK`); it holds none today.

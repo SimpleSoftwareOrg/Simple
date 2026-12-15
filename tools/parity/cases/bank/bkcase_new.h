@@ -52,6 +52,5 @@ bkcase_new_rc bkcase_new_run(bkcase_new_work *work, const bkcase_def *def);
 bkcase_new_rc bkcase_new_run_text(bkcase_new_work *work, bkcase_seed seed, core_str_t text);
 bkcase_block bkcase_new_block(const bkcase_new_work *work);
 const char *bkcase_new_rc_text(bkcase_new_rc result);
-bool bkcase_new_seed(parity_new_runner *runner, core_str_t log);
 
 #endif

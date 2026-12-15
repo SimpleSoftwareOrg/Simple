@@ -52,6 +52,5 @@ ivcase_new_rc ivcase_new_run(ivcase_new_work *work, const ivcase_def *def);
 ivcase_new_rc ivcase_new_run_text(ivcase_new_work *work, ivcase_seed seed, core_str_t text);
 ivcase_block ivcase_new_block(const ivcase_new_work *work);
 const char *ivcase_new_rc_text(ivcase_new_rc result);
-bool ivcase_new_seed(parity_new_runner *runner, core_str_t log);
 
 #endif

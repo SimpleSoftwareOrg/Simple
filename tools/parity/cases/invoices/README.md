@@ -19,7 +19,7 @@ The dumps hold the Venue, notification and Money families (`DUMP_OLD_VENUE | DUM
 
 - `invoices_old_<group>_test` regenerates every case of the group on the old application and requires the committed transcript and dump byte for byte.
   `invoices_old_seeds_test` proves each `data/base_*.dump`.
-- `invoices_new_<group>_test` converts the same seed with the Venue, Front, Money and Books mappings (`src/ivcase_convert.c`; the first seed record is a notification), runs the case
+- `invoices_new_<group>_test` starts from the same seed's event file, recorded on 2026-12-15 byte for byte from the conversion it ran before (Venue, Front, Money and Books mappings; `typical` and `full` are `tools/parity/seeds`, the others `data/seed_<seed>.raw`), runs the case
   on the new application and passes golden and result through `casecmp_run` with an empty list of accepted differences.
 - To write the goldens again: build `ivcase_golden_old`; `ivcase_golden_old group <group>` prints a group's bundle, `ivcase_golden_old base <seed>` a base dump (write the
   bases first and build again, the program embeds them). `ivcase_try_old <case> <seed>` and `ivcase_try_new <case> <seed>` run one case file by hand.

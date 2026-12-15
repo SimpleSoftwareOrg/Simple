@@ -23,7 +23,7 @@ The old and new sides cannot be one program, so the old side's answer is committ
 
 - `labour_old_<group>_test` links the old runner and old dump (`tools/dump/new/golden:golden_old`), regenerates every case of the group and
   requires the committed transcript and dump byte for byte. `labour_old_seeds_test` proves the seeds (below) and each `data/base_*.dump`.
-- `labour_new_<group>_test` links the new runner and dump, converts the same seed (BA1's list), runs the case and passes the old golden and the
+- `labour_new_<group>_test` links the new runner and dump, starts from the same seed's event file, recorded on 2026-12-15 byte for byte from the conversion it ran before (BA1's list, Venue mapping; `typical` and `full` are `tools/parity/seeds`' `_venue` files, the others `data/seed_<seed>.raw`), runs the case and passes the old golden and the
   new result through `casecmp_run` with an empty list of accepted differences. 
 - To write the goldens again: build `lbcase_golden_old`; `lbcase_golden_old group <group>` prints a group's bundle, `lbcase_golden_old base <seed>` a base dump
   (write the bases first and build again, the program embeds them).
@@ -36,10 +36,10 @@ The old and new sides cannot be one program, so the old side's answer is committ
 The old tests have a world of nights, people, contracts and shifts that the phase 3 seed lacks, so two seeds are committed as data and proven by
 `labour_old_seeds_test`:
 
-- `scene` (`data/seed_scene.dlog`): the typical seed, plus the old calendar facts of 23 events in 2026 (`cases_seed_facts <log> <directory> scene`: the nights of
+- `scene` (`data/seed_scene.raw`): the typical seed, plus the old calendar facts of 23 events in 2026 (`cases_seed_facts <log> <directory> scene`: the nights of
   the old test worlds, at 22:00 for 8 hours, with a few evening and afternoon events), then `cases/prep/scene.case` on the old runner: people 1 to 4 named and
   three positions (`Bar`, `Door`, `Booth`). Contracts, roles and shifts are made by each case itself, so a case sees what the old test saw.
-- `busy` (`data/seed_busy.dlog`): the typical seed, plus 120 events of 4 hours from 2026-11-01 (`cases_seed_facts <log> <directory> busy`), then `cases/prep/busy.case`:
+- `busy` (`data/seed_busy.raw`): the typical seed, plus 120 events of 4 hours from 2026-11-01 (`cases_seed_facts <log> <directory> busy`), then `cases/prep/busy.case`:
   two declared people placed on every night (240 shifts), so that a report over four months is cut at its budget.
 
 The case clock is 2026-12-01 12:00 local unless a case sets its own (`at`); the invented names are `Alex Example`, `Sam Sample`, `Kim Sample` and so on, the emails

@@ -33,7 +33,7 @@ c_embed(name = "case_idle_day", src = "cases/idle_day.case", symbol = "iccase_ca
 c_embed(name = "case_idle_quarter", src = "cases/idle_quarter.case", symbol = "iccase_case_idle_quarter", max_bytes = 262144)
 c_embed(name = "case_convert_after", src = "cases/convert_after.case", symbol = "iccase_case_convert_after", max_bytes = 262144)
 c_embed(name = "case_convert_prep", src = "cases/convert_prep.case", symbol = "iccase_case_convert_prep", max_bytes = 262144)
-c_embed(name = "seed_convert_prep", src = "data/convert_prep.dlog", symbol = "iccase_seed_convert_prep", max_bytes = 65536)
+c_embed(name = "seed_convert_prep", src = "data/convert_prep.raw", symbol = "iccase_seed_convert_prep", max_bytes = 65536)
 c_embed(name = "case_convert_whole", src = "cases/convert_whole.case", symbol = "iccase_case_convert_whole", max_bytes = 262144)
 c_embed(name = "case_crash_update", src = "cases/crash/update.case", symbol = "iccase_case_crash_update", max_bytes = 262144)
 c_embed(name = "case_crash_add_late", src = "cases/crash/add_late.case", symbol = "iccase_case_crash_add_late", max_bytes = 262144)
@@ -140,7 +140,6 @@ c_library(
 c_library(
     name = "new_side",
     srcs = [
-        "src/iccase_convert.c",
         "src/iccase_new.c",
         "src/iccase_scan.c",
     ],
@@ -151,10 +150,6 @@ c_library(
     deps = [
         "//apps/club/app:app",
         "//tools/dump/new/money:money",
-        "//tools/convert/front:front",
-        "//tools/convert/front:old",
-        "//tools/convert/money:money",
-        "//tools/convert/venue:venue",
         "//tools/lake/print:print",
     ],
     exported_deps = [

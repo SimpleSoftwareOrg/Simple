@@ -131,13 +131,13 @@ static void t_the_cases_call_every_action_by_both_names(ctest_t *test) {
     }
 }
 
-static void t_every_seed_has_its_base_and_the_logs_of_the_stored_seeds(ctest_t *test) {
+static void t_every_seed_has_its_base_and_the_raws_of_the_stored_seeds(ctest_t *test) {
     core_str_t base;
-    core_str_t log;
+    core_str_t raw;
     for (int seed = FBCASE_EMPTY; seed <= FBCASE_FULL; seed++) {
         CHECK(test, fbcase_seed_base((fbcase_seed)seed, &base));
         CHECK(test, base.len > 100);
-        CHECK_EQ_U64(test, fbcase_seed_log((fbcase_seed)seed, &log), seed != FBCASE_EMPTY);
+        CHECK_EQ_U64(test, fbcase_seed_raw((fbcase_seed)seed, &raw), seed != FBCASE_EMPTY);
     }
 }
 
@@ -146,4 +146,4 @@ CTEST_SUITE("feedback_cases", {"every_case_is_a_case", t_every_case_is_a_case},
             {"every_call_is_feedback_or_people_setup_by_a_fixture_caller", t_every_call_is_feedback_or_people_setup_by_a_fixture_caller},
             {"no_case_holds_a_host_a_token_or_an_address_outside_example", t_no_case_holds_a_host_a_token_or_an_address_outside_example},
             {"the_cases_call_every_action_by_both_names", t_the_cases_call_every_action_by_both_names},
-            {"every_seed_has_its_base_and_the_logs_of_the_stored_seeds", t_every_seed_has_its_base_and_the_logs_of_the_stored_seeds})
+            {"every_seed_has_its_base_and_the_raws_of_the_stored_seeds", t_every_seed_has_its_base_and_the_raws_of_the_stored_seeds})

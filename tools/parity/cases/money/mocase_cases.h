@@ -32,7 +32,7 @@ extern const char *const mocase_seed_names[7];
 
 bool mocase_case_text(const mocase_def *def, core_buf_t *out);
 bool mocase_case_id(core_str_t text, core_str_t *case_id);
-bool mocase_seed_log(mocase_seed seed, core_str_t *log);
+bool mocase_seed_raw(mocase_seed seed, core_str_t *raw);
 bool mocase_seed_base(mocase_seed seed, core_str_t *dump);
 bool mocase_has_group(const char *group);
 

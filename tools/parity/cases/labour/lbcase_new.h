@@ -16,9 +16,6 @@ enum {
     LBCASE_NEW_FILES = 8,
     LBCASE_NEW_DATA_BYTES = PARITY_NEW_KIT_DATA,
     LBCASE_NEW_STORE_BYTES = LBCASE_NEW_DATA_BYTES + 65536,
-    LBCASE_NEW_OLD_FILES = 2,
-    LBCASE_NEW_OLD_DATA_BYTES = 2097152,
-    LBCASE_NEW_OLD_STORE_BYTES = LBCASE_NEW_OLD_DATA_BYTES + 65536,
     LBCASE_NEW_REPLAY_BYTES = 9437184
 };
 
@@ -35,7 +32,6 @@ typedef enum {
 typedef struct lbcase_new_work {
     parity_new_runner runner;
     simfs_t files;
-    simfs_t old_files;
     case_file file;
     core_buf_t text;
     core_buf_t transcript;
@@ -48,7 +44,6 @@ typedef struct lbcase_new_work {
     char why_room[1024];
     char dump_room[LBCASE_DUMP_BYTES];
     _Alignas(16) unsigned char files_store[LBCASE_NEW_STORE_BYTES];
-    _Alignas(16) unsigned char old_store[LBCASE_NEW_OLD_STORE_BYTES];
     _Alignas(16) unsigned char replay_memory[LBCASE_NEW_REPLAY_BYTES];
 } lbcase_new_work;
 

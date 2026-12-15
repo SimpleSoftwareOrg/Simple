@@ -20,8 +20,7 @@ one); lines only the new side has (`labour.*`, `money.venue_*`, `front.person`, 
 
 - `notifications_old_<group>_test` links the old runner and old dump, regenerates every case of the group and requires the committed transcript and dump byte for byte.
   `notifications_old_seeds_test` proves the seeds and each `data/base_*.dump`.
-- `notifications_new_<group>_test` links the new runner and dump, converts the same seed with the Venue and the Front mappings (`tools/convert/front`, `ntcase_convert.c`:
-  `parity_new_seed` maps only Venue and drops the notify records), runs the case and passes the old golden and the new result through `casecmp_run` with an empty list of
+- `notifications_new_<group>_test` links the new runner and dump, starts from the same seed's event file, recorded on 2026-12-15 byte for byte from the conversion it ran before (Venue, Front, Money and Books mappings; `typical` and `full` are `tools/parity/seeds`, the others `data/seed_<seed>.raw`), runs the case and passes the old golden and the new result through `casecmp_run` with an empty list of
   accepted differences.
 - To write the goldens again: build `ntcase_golden_old`; `ntcase_golden_old group <group>` prints a group's bundle, `ntcase_golden_old base <seed>` a base dump (write the
   bases first and build again, the program embeds them). `ntcase_try_old <case> <seed>` and `ntcase_try_new <case> <seed>` run one case file by hand and print the transcript
@@ -31,9 +30,9 @@ one); lines only the new side has (`labour.*`, `money.venue_*`, `front.person`, 
 
 `empty`, `typical` (the first 600 records of the phase 3 seed) and `full` are the phase 3 seeds. Two more are committed as data and proven by `notifications_old_seeds_test`:
 
-- `story` (`data/seed_story.dlog`): the typical seed plus 32 old `notify.opened` facts and 6 `notify.done` facts (`ntcase_story.c`: every kind, hex subjects, amounts, summer
+- `story` (`data/seed_story.raw`): the typical seed plus 32 old `notify.opened` facts and 6 `notify.done` facts (`ntcase_story.c`: every kind, hex subjects, amounts, summer
   and winter times, date edges, a long note in parts, two unknown people), written with the old types of `systems/club/notify/alerts`.
-- `many` (`data/seed_many.dlog`): the typical seed plus 400 open invoice notifications, for paging.
+- `many` (`data/seed_many.raw`): the typical seed plus 400 open invoice notifications, for paging.
 
 The new side converts a seed with one `corr` per logical fact; the converter refuses a cut note (`note_incomplete`), so no seed holds one.
 

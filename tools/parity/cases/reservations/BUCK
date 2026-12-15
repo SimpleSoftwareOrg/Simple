@@ -50,9 +50,9 @@ c_embed(name = "base_pool", src = "data/base_pool.dump", symbol = "rvcase_base_p
 
 c_embed(name = "base_top", src = "data/base_top.dump", symbol = "rvcase_base_top", max_bytes = 4194304)
 
-c_embed(name = "seed_pool", src = "data/seed_pool.dlog", symbol = "rvcase_seed_pool", max_bytes = 4194304)
+c_embed(name = "seed_pool", src = "data/seed_pool.raw", symbol = "rvcase_seed_pool", max_bytes = 4194304)
 
-c_embed(name = "seed_top", src = "data/seed_top.dlog", symbol = "rvcase_seed_top", max_bytes = 4194304)
+c_embed(name = "seed_top", src = "data/seed_top.raw", symbol = "rvcase_seed_top", max_bytes = 4194304)
 
 c_embed(name = "golden_empty", src = "data/golden/empty.old", symbol = "rvcase_golden_empty", max_bytes = 8388608)
 
@@ -133,8 +133,9 @@ c_library(
         ":base_typical",
         ":seed_pool",
         ":seed_top",
-        "//tools/dump/new/golden:seed_log",
         "//tools/parity/golden:tools_list",
+        "//tools/parity/seeds:full_venue",
+        "//tools/parity/seeds:typical_venue",
         "//tools/parity/sweep:sweep",
     ],
     exported_deps = ["//lib/base/core:core"],

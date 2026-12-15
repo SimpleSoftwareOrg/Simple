@@ -32,7 +32,7 @@ extern const char *const mecase_seed_names[4];
 
 bool mecase_case_text(const mecase_def *def, core_buf_t *out);
 bool mecase_case_id(core_str_t text, core_str_t *case_id);
-bool mecase_seed_log(mecase_seed seed, core_str_t *log);
+bool mecase_seed_raw(mecase_seed seed, core_str_t *raw);
 bool mecase_seed_base(mecase_seed seed, core_str_t *dump);
 bool mecase_has_group(const char *group);
 

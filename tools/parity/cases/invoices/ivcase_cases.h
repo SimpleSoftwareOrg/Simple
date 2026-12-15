@@ -32,7 +32,7 @@ extern const char *const ivcase_seed_names[3];
 
 bool ivcase_case_text(const ivcase_def *def, core_buf_t *out);
 bool ivcase_case_id(core_str_t text, core_str_t *case_id);
-bool ivcase_seed_log(ivcase_seed seed, core_str_t *log);
+bool ivcase_seed_raw(ivcase_seed seed, core_str_t *raw);
 bool ivcase_seed_base(ivcase_seed seed, core_str_t *dump);
 bool ivcase_has_group(const char *group);
 

@@ -8,9 +8,9 @@
 static iccase_new_work work;
 
 static void t_the_new_side_starts_there_on_its_first_start_after_conversion(ctest_t *test) {
-    core_str_t log = {(const char *)iccase_seed_convert_prep, iccase_seed_convert_prep_len};
+    core_str_t raw = {(const char *)iccase_seed_convert_prep, iccase_seed_convert_prep_len};
     core_str_t from;
-    CHECK_EQ_I64(test, iccase_new_converted(&work, &iccase_convert_after, log), ICCASE_NEW_OK);
+    CHECK_EQ_I64(test, iccase_new_placed(&work, &iccase_convert_after, raw), ICCASE_NEW_OK);
     from = iccase_listing_from(core_buf_str(&work.exchanges), false);
     CHECK(test, core_str_eq(from, iccase_taken_less_overlap()));
 }

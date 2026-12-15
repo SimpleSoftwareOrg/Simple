@@ -52,6 +52,5 @@ pscase_new_rc pscase_new_run(pscase_new_work *work, const pscase_def *def);
 pscase_new_rc pscase_new_run_text(pscase_new_work *work, pscase_seed seed, core_str_t text);
 pscase_block pscase_new_block(const pscase_new_work *work);
 const char *pscase_new_rc_text(pscase_new_rc result);
-bool pscase_new_seed(parity_new_runner *runner, core_str_t log);
 
 #endif

@@ -1,4 +1,5 @@
-#include "tools/dump/new/golden/seed_log.h"
+#include "tools/parity/seeds/full.h"
+#include "tools/parity/seeds/typical.h"
 #include "tools/parity/cases/cash/base_empty.h"
 #include "tools/parity/cases/cash/base_full.h"
 #include "tools/parity/cases/cash/base_ledger.h"
@@ -6,21 +7,30 @@
 #include "tools/parity/cases/cash/seed_ledger.h"
 #include "tools/parity/cases/cash/cscase_cases.h"
 
-enum { LOG_HEADER_BYTES = 32, LOG_RECORD_BYTES = 104 };
-
 const char *const cscase_seed_names[4] = {"empty", "typical", "full", "ledger"};
 
 static core_str_t bytes_of(const unsigned char *bytes, size_t length) {
     return (core_str_t){(const char *)bytes, length};
 }
 
-bool cscase_seed_log(cscase_seed seed, core_str_t *log) {
-    switch (seed) {
-    case CSCASE_TYPICAL: *log = bytes_of(golden_seed_log, LOG_HEADER_BYTES + LOG_RECORD_BYTES * CSCASE_SEED_RECORDS); return true;
-    case CSCASE_FULL: *log = bytes_of(golden_seed_log, golden_seed_log_len); return true;
-    case CSCASE_LEDGER: *log = bytes_of(cscase_seed_ledger, cscase_seed_ledger_len); return true;
-    default: return false;
+static const struct {
+    cscase_seed seed;
+    const unsigned char *bytes;
+    const size_t *length;
+} raws[] = {
+    {CSCASE_TYPICAL, parity_seed_typical, &parity_seed_typical_len},
+    {CSCASE_FULL, parity_seed_full, &parity_seed_full_len},
+    {CSCASE_LEDGER, cscase_seed_ledger, &cscase_seed_ledger_len},
+};
+
+bool cscase_seed_raw(cscase_seed seed, core_str_t *raw) {
+    for (size_t index = 0; index < sizeof raws / sizeof raws[0]; index++) {
+        if (raws[index].seed == seed) {
+            *raw = bytes_of(raws[index].bytes, *raws[index].length);
+            return true;
+        }
     }
+    return false;
 }
 
 static const struct {

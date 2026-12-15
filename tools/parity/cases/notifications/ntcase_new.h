@@ -52,6 +52,5 @@ ntcase_new_rc ntcase_new_run(ntcase_new_work *work, const ntcase_def *def);
 ntcase_new_rc ntcase_new_run_text(ntcase_new_work *work, ntcase_seed seed, core_str_t text);
 ntcase_block ntcase_new_block(const ntcase_new_work *work);
 const char *ntcase_new_rc_text(ntcase_new_rc result);
-bool ntcase_new_seed(parity_new_runner *runner, core_str_t log);
 
 #endif

@@ -52,6 +52,5 @@ bocase_new_rc bocase_new_run(bocase_new_work *work, const bocase_def *def);
 bocase_new_rc bocase_new_run_text(bocase_new_work *work, bocase_seed seed, core_str_t text);
 bocase_block bocase_new_block(const bocase_new_work *work);
 const char *bocase_new_rc_text(bocase_new_rc result);
-bool bocase_new_seed(parity_new_runner *runner, core_str_t log);
 
 #endif

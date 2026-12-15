@@ -22,7 +22,7 @@ The old and new sides cannot be one program, so the old side's answer is committ
 
 - `shifts_old_<group>_test` links the old runner and old dump (`tools/dump/new/golden:golden_old`), regenerates every case of the group and
   requires the committed transcript and dump byte for byte. `shifts_old_seeds_test` proves the seeds (below) and each `data/base_*.dump`.
-- `shifts_new_<group>_test` links the new runner and dump, converts the same seed (BA1's list), runs the case and passes the old golden and the
+- `shifts_new_<group>_test` links the new runner and dump, starts from the same seed's event file, recorded on 2026-12-15 byte for byte from the conversion it ran before (BA1's list, Venue mapping; `typical` and `full` are `tools/parity/seeds`' `_venue` files, the others `data/seed_<seed>.raw`), runs the case and passes the old golden and the
   new result through `casecmp_run` with an empty list of accepted differences.
 - To write the goldens again: build `shcase_golden_old`; `shcase_golden_old group <group>` prints a group's bundle, `shcase_golden_old base <seed>` a base dump
   (write the bases first and build again, the program embeds them).
@@ -34,11 +34,11 @@ The old and new sides cannot be one program, so the old side's answer is committ
 `empty`, `typical` (the first 600 records of the phase 3 seed) and `full` (the whole seed: 128 people, 20 events, 2,000 reservations) are the phase 3 seeds.
 The old tests have a scene of events with series, which the phase 3 seed lacks, so three seeds are committed as data and proven by `shifts_old_seeds_test`:
 
-- `scene` (`data/seed_scene.dlog`): the typical seed, plus the old calendar facts of eight events and two series (`cases_seed_facts <log> <directory> calendar`),
+- `scene` (`data/seed_scene.raw`): the typical seed, plus the old calendar facts of eight events and two series (`cases_seed_facts <log> <directory> calendar`),
   then `cases/prep/scene.case` on the old runner: people 1 to 5 named, five positions with pay, the default shifts of the series `Velvet Nights`.
-- `orphan` (`data/seed_orphan.dlog`): `scene`, then `cases/prep/crew.case` (four people placed on shifts), then the first Friday removed from the calendar
+- `orphan` (`data/seed_orphan.raw`): `scene`, then `cases/prep/crew.case` (four people placed on shifts), then the first Friday removed from the calendar
   (`cases_seed_facts <log> <directory> drop_friday`): shifts that belong to an event the calendar no longer has.
-- `gone` (`data/seed_gone.dlog`): `scene`, then `cases/prep/gone.case` (a person placed on the first Friday, the clock past its start), then the Friday removed.
+- `gone` (`data/seed_gone.raw`): `scene`, then `cases/prep/gone.case` (a person placed on the first Friday, the clock past its start), then the Friday removed.
 
 The case clock is 2026-12-01 12:00 local; the invented names are `Alex Example`, `Sam Sample` and so on, the emails `callerNN@example.org`.
 

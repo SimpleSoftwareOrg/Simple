@@ -16,9 +16,6 @@ enum {
     RVCASE_NEW_FILES = 8,
     RVCASE_NEW_DATA_BYTES = PARITY_NEW_KIT_DATA,
     RVCASE_NEW_STORE_BYTES = RVCASE_NEW_DATA_BYTES + 65536,
-    RVCASE_NEW_OLD_FILES = 2,
-    RVCASE_NEW_OLD_DATA_BYTES = 2097152,
-    RVCASE_NEW_OLD_STORE_BYTES = RVCASE_NEW_OLD_DATA_BYTES + 65536,
     RVCASE_NEW_REPLAY_BYTES = 9437184
 };
 
@@ -35,7 +32,6 @@ typedef enum {
 typedef struct rvcase_new_work {
     parity_new_runner runner;
     simfs_t files;
-    simfs_t old_files;
     case_file file;
     core_buf_t text;
     core_buf_t transcript;
@@ -48,7 +44,6 @@ typedef struct rvcase_new_work {
     char why_room[1024];
     char dump_room[RVCASE_DUMP_BYTES];
     _Alignas(16) unsigned char files_store[RVCASE_NEW_STORE_BYTES];
-    _Alignas(16) unsigned char old_store[RVCASE_NEW_OLD_STORE_BYTES];
     _Alignas(16) unsigned char replay_memory[RVCASE_NEW_REPLAY_BYTES];
 } rvcase_new_work;
 

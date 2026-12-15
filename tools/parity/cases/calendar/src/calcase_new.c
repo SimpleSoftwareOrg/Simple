@@ -4,10 +4,6 @@
 
 #include "apps/club/app/club_app.h"
 
-enum { LOG_MODE = 0600 };
-
-static const char old_log_name[] = "club.dlog";
-
 static calcase_new_rc read_case(calcase_new_work *work, const calcase_case_def *def) {
     core_buf_t why;
     if (!core_buf_init(&work->text, work->text_room, sizeof work->text_room) ||
@@ -20,25 +16,13 @@ static calcase_new_rc read_case(calcase_new_work *work, const calcase_case_def *
     return case_read(&work->file, core_buf_str(&work->text), &why) == CASE_OK ? CALCASE_NEW_OK : CALCASE_NEW_TEXT;
 }
 
-static bool seed_files(calcase_new_work *work, core_str_t log) {
-    ports_kfs_t old_files = simfs_port(&work->old_files);
-    core_str_t name = core_str_from_cstr(old_log_name);
-    if (!simfs_init(&work->old_files, work->old_store, sizeof work->old_store, CALCASE_NEW_OLD_FILES, CALCASE_NEW_OLD_DATA_BYTES)) {
-        return false;
-    }
-    if (old_files.ops->replace(old_files.ctx, name, (const unsigned char *)log.ptr, log.len, LOG_MODE) != PORTS_KFS_OK) {
-        return false;
-    }
-    return parity_new_seed(&work->runner, old_files, name) == PARITY_NEW_OK;
-}
-
 static calcase_new_rc open_files(calcase_new_work *work, const calcase_case_def *def) {
-    core_str_t log;
+    core_str_t raw;
     if (!simfs_init(&work->files, work->files_store, sizeof work->files_store, CALCASE_NEW_FILES, parity_new_disk_bytes())) {
         return CALCASE_NEW_FILES_FAILED;
     }
     parity_new_prepare(&work->runner, simfs_port(&work->files), (parity_new_bodies){NULL, NULL});
-    if (calcase_seed_log(def->seed, &log) && !seed_files(work, log)) {
+    if (calcase_seed_raw(def->seed, &raw) && !parity_new_place(&work->runner, raw)) {
         return CALCASE_NEW_SEED;
     }
     return CALCASE_NEW_OK;

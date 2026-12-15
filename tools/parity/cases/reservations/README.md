@@ -21,9 +21,9 @@ full seed out of the repository once per case.
 
 - `reservations_old_<group>_test` links the old runner and old dump (`tools/dump/new/golden:golden_old`), regenerates every case of the group and
   requires the committed transcript and dump byte for byte. `reservations_old_seeds_test` proves the seeds: the `pool` seed is what
-  `cases/prep/pool.case` makes on the old runner from the full seed (committed as `data/seed_pool.dlog`), the `top` seed is the typical seed
-  and one stored `requested` fact (committed as `data/seed_top.dlog`, made by `cases_seed_top`), and each `data/base_*.dump` is the old dump of its seed.
-- `reservations_new_<group>_test` links the new runner and dump, converts the same seed (BA1's list), runs the case and passes the old golden and the
+  `cases/prep/pool.case` makes on the old runner from the full seed (committed as `data/seed_pool.raw`), the `top` seed is the typical seed
+  and one stored `requested` fact (committed as `data/seed_top.raw`, made by `cases_seed_top`), and each `data/base_*.dump` is the old dump of its seed.
+- `reservations_new_<group>_test` links the new runner and dump, starts from the same seed's event file, recorded on 2026-12-15 byte for byte from the conversion it ran before (BA1's list, Venue mapping; `typical` and `full` are `tools/parity/seeds`' `_venue` files, the others `data/seed_<seed>.raw`), runs the case and passes the old golden and the
   new result through `casecmp_run` with the entries of `tools/parity/accepted/reservations.txt` (embedded by `tools/parity/accepted/BUCK`).
 - To write the goldens again: build `rvcase_golden_old`; `rvcase_golden_old group <group>` prints a group's bundle, `rvcase_golden_old base <seed>` a base dump.
 - `run.sh` (with `listcheck.py`, `cases_dump_old`, `cases_dump_new`) runs the same cases from shell on the two runner programs; a convenience, not the proof.

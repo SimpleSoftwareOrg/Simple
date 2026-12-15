@@ -1,4 +1,5 @@
-#include "tools/dump/new/golden/seed_log.h"
+#include "tools/parity/seeds/full.h"
+#include "tools/parity/seeds/typical.h"
 #include "tools/parity/cases/money/base_empty.h"
 #include "tools/parity/cases/money/base_full.h"
 #include "tools/parity/cases/money/base_crowd.h"
@@ -12,8 +13,6 @@
 #include "tools/parity/cases/money/seed_week.h"
 #include "tools/parity/cases/money/mocase_cases.h"
 
-enum { LOG_HEADER_BYTES = 32, LOG_RECORD_BYTES = 104 };
-
 const char *const mocase_seed_names[7] = {"empty", "typical", "full", "week", "running", "unmarked", "crowd"};
 
 static core_str_t bytes_of(const unsigned char *bytes, size_t length) {
@@ -21,25 +20,26 @@ static core_str_t bytes_of(const unsigned char *bytes, size_t length) {
 }
 
 static const struct {
+    mocase_seed seed;
     const unsigned char *bytes;
     const size_t *length;
-    size_t limit;
-} logs[] = {
-    {NULL, NULL, 0},
-    {golden_seed_log, &golden_seed_log_len, LOG_HEADER_BYTES + LOG_RECORD_BYTES * MOCASE_SEED_RECORDS},
-    {golden_seed_log, &golden_seed_log_len, 0},
-    {mocase_seed_week, &mocase_seed_week_len, 0},
-    {mocase_seed_running, &mocase_seed_running_len, 0},
-    {mocase_seed_unmarked, &mocase_seed_unmarked_len, 0},
-    {mocase_seed_crowd, &mocase_seed_crowd_len, 0},
+} raws[] = {
+    {MOCASE_TYPICAL, parity_seed_typical, &parity_seed_typical_len},
+    {MOCASE_FULL, parity_seed_full, &parity_seed_full_len},
+    {MOCASE_WEEK, mocase_seed_week, &mocase_seed_week_len},
+    {MOCASE_RUNNING, mocase_seed_running, &mocase_seed_running_len},
+    {MOCASE_UNMARKED, mocase_seed_unmarked, &mocase_seed_unmarked_len},
+    {MOCASE_CROWD, mocase_seed_crowd, &mocase_seed_crowd_len},
 };
 
-bool mocase_seed_log(mocase_seed seed, core_str_t *log) {
-    if ((int)seed <= 0 || (size_t)seed >= sizeof logs / sizeof logs[0]) {
-        return false;
+bool mocase_seed_raw(mocase_seed seed, core_str_t *raw) {
+    for (size_t index = 0; index < sizeof raws / sizeof raws[0]; index++) {
+        if (raws[index].seed == seed) {
+            *raw = bytes_of(raws[index].bytes, *raws[index].length);
+            return true;
+        }
     }
-    *log = bytes_of(logs[seed].bytes, logs[seed].limit != 0 ? logs[seed].limit : *logs[seed].length);
-    return true;
+    return false;
 }
 
 static const struct {

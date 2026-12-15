@@ -217,13 +217,13 @@ c_embed(name = "base_orphan", src = "data/base_orphan.dump", symbol = "shcase_ba
 c_embed(name = "base_gone", src = "data/base_gone.dump", symbol = "shcase_base_gone", max_bytes = 4194304)
 
 
-c_embed(name = "seed_scene", src = "data/seed_scene.dlog", symbol = "shcase_seed_scene", max_bytes = 4194304)
+c_embed(name = "seed_scene", src = "data/seed_scene.raw", symbol = "shcase_seed_scene", max_bytes = 4194304)
 
 
-c_embed(name = "seed_orphan", src = "data/seed_orphan.dlog", symbol = "shcase_seed_orphan", max_bytes = 4194304)
+c_embed(name = "seed_orphan", src = "data/seed_orphan.raw", symbol = "shcase_seed_orphan", max_bytes = 4194304)
 
 
-c_embed(name = "seed_gone", src = "data/seed_gone.dlog", symbol = "shcase_seed_gone", max_bytes = 4194304)
+c_embed(name = "seed_gone", src = "data/seed_gone.raw", symbol = "shcase_seed_gone", max_bytes = 4194304)
 
 
 c_embed(name = "golden_empty", src = "data/golden/empty.old", symbol = "shcase_golden_empty", max_bytes = 8388608)
@@ -366,8 +366,9 @@ c_library(
         ":seed_gone",
         ":seed_orphan",
         ":seed_scene",
-        "//tools/dump/new/golden:seed_log",
         "//tools/parity/golden:tools_list",
+        "//tools/parity/seeds:full_venue",
+        "//tools/parity/seeds:typical_venue",
         "//tools/parity/sweep:sweep",
     ],
     exported_deps = ["//lib/base/core:core"],
