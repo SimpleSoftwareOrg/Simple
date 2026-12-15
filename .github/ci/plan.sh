@@ -6,8 +6,8 @@
 # first, each to the lightest shard. A package weighs its seconds of action time in TIMINGS (lines "MODE<TAB>PACKAGE<TAB>SECONDS", from
 # timings.sh, merged by the main runs); a package TIMINGS does not have weighs its C files (one more than their number) times the
 # seconds per C file of the packages it has. Without TIMINGS every package weighs one more than its number of C files.
-# SELECTED is select.sh's OUT: with the scope `some` only its packages are planned, in as many shards as their weight needs at the weight a
-# shard of the whole tree has; with `none`, no shard.
+# SELECTED is select.sh's OUT: with the scope `some` only its packages are planned, in as many shards as their weight needs at two thirds of
+# the weight a shard of the whole tree has, never more than SHARDS; with `none`, no shard.
 # Run from the root of Simple. A summary per mode goes to stderr.
 set -euo pipefail
 export LC_ALL=C
@@ -46,7 +46,11 @@ shard() { # shard MODE COUNT: "SHARD<TAB>PACKAGE<TAB>WEIGHT" lines
       rate = files > 0 ? timed / files : 1
       for (i = 1; i <= n; i++) weight[i] = (name[i] in seconds) ? seconds[name[i]] : (1 + cfiles[name[i]]) * rate
       for (i = 1; i <= n; i++) { whole += weight[i]; if (name[i] in chosen) { part += weight[i]; order[++m] = i } }
-      if (m < n) { need = whole > 0 ? part * count / whole : 1; count = need == int(need) && need > 0 ? need : int(need) + 1 }
+      if (m < n) {
+        need = whole > 0 ? 1.5 * part * count / whole : 1
+        need = need == int(need) && need > 0 ? need : int(need) + 1
+        if (need < count) count = need
+      }
       n = m
       for (i = 2; i <= n; i++) { k = order[i]; j = i - 1; while (j > 0 && weight[order[j]] < weight[k]) { order[j + 1] = order[j]; j-- } order[j + 1] = k }
       for (i = 1; i <= n; i++) {
