@@ -4,7 +4,7 @@
 # (the build provenance bundle of the same build). The VM checks the sha256 and the provenance again (repo, ci.yml, refs/heads/main,
 # COMMIT, hosted runner), rehearses, switches, checks health and the outside systems' pulls, and rolls back on any failure.
 # Environment: DEPLOY_KEY (the private key), DEPLOY_KNOWN_HOSTS (the pinned host key), DEPLOY_HOST, DEPLOY_PORT, DEPLOY_USER, GH_TOKEN
-# (issues: write), optional MERGED_AT (ISO time of the merge, for the merge -> serving time).
+# (issues: write), optional MERGED_AT (time of the merge as `date -d` reads it, e.g. @<epoch> or ISO, for the merge -> serving time).
 # The VM's exit codes: 0 deployed, 2 bad command, 3 refused, 4 blocked (format change; production untouched), 5 rolled back,
 # 6 rolled back but the old binary's pulls were not seen, 7 rolled back and the old binary is unhealthy, 8 busy, 9 no result (the
 # connection broke; the deploy goes on). 8 is retried for up to RETRY_SECONDS. An ssh that never reached the VM (connect timeout,
@@ -196,10 +196,11 @@ fi
 if [ "$rc" = 0 ]; then
   status "$work/after" && cat "$work/after"
   note=""
-  if [ -n "${MERGED_AT:-}" ]; then
+  merged="$(date -u -d "${MERGED_AT:-}" +%s 2> /dev/null || true)"
+  if [ -n "${MERGED_AT:-}" ] && [[ "$merged" =~ ^[0-9]+$ ]]; then
     now="$(date -u +%s)"
-    note="merge -> serving: $((now - $(date -u -d "$MERGED_AT" +%s))) s"
-    note="$note (merged $MERGED_AT, result $(date -u -d "@$now" +%Y-%m-%dT%H:%M:%SZ))"
+    note="merge -> serving: $((now - merged)) s"
+    note="$note (merged $(date -u -d "@$merged" +%Y-%m-%dT%H:%M:%SZ), result $(date -u -d "@$now" +%Y-%m-%dT%H:%M:%SZ))"
     echo "$note"
   fi
   report 0 "$line" "$note"
