@@ -78,15 +78,23 @@ static uint32_t marked_after(uint32_t age_s, uint8_t fresh, uint32_t missed) {
     return fresh != 0u ? clamped((uint64_t)age_s + missed) : signin_pace_age_after(age_s, missed);
 }
 
-signin_pace_ages signin_pace_ages_after(const signin_pace *pace, uint32_t missed) {
-    signin_pace_ages ages = {.start_age_s = marked_after(pace->start_age_s, pace->start_fresh, missed),
+static uint32_t bounded(uint32_t counted, uint32_t from_s, uint32_t now_s) {
+    if (from_s == 0u || now_s < from_s) return counted;
+    return smaller(counted, now_s - from_s);
+}
+
+signin_pace_ages signin_pace_ages_after(const signin_pace *pace, uint32_t missed, int64_t time_us) {
+    uint32_t now_s = signin_pace_second_of(time_us);
+    uint32_t start_age = marked_after(pace->start_age_s, pace->start_fresh, missed);
+    signin_pace_ages ages = {.start_age_s = bounded(start_age, pace->start_s, now_s),
                              .ok_age_s = marked_after(pace->ok_age_s, pace->ok_fresh, missed)};
     return ages;
 }
 
-void signin_pace_count(signin_pace *pace, uint32_t missed) {
-    pace->start_age_s = marked_after(pace->start_age_s, pace->start_fresh, missed);
-    pace->ok_age_s = marked_after(pace->ok_age_s, pace->ok_fresh, missed);
+void signin_pace_count(signin_pace *pace, uint32_t missed, int64_t time_us) {
+    signin_pace_ages ages = signin_pace_ages_after(pace, missed, time_us);
+    pace->start_age_s = ages.start_age_s;
+    pace->ok_age_s = ages.ok_age_s;
     pace->failure_age_s = marked_after(pace->failure_age_s, pace->failure_fresh, missed);
     pace->start_fresh = 0;
     pace->ok_fresh = 0;
