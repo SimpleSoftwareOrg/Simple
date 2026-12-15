@@ -56,7 +56,7 @@ static bool open_args(mix_scheme_work *work, const ev_view *view, mix_scheme_scr
 }
 
 static bool keep(const mix_scheme_run *run, ev_out *out) {
-    uint32_t bytes = run->scratch->wanted.key.count * (uint32_t)sizeof run->scratch->wanted.rows[0];
+    uint32_t bytes = run->scratch->wanted.key.count * MIX_SCHEME_ROW_BYTES;
     unsigned char *tail = mix_scheme_emit_scheme_set(out, &run->scratch->wanted.key, bytes);
     if (tail == NULL) return false;
     if (bytes > 0u) memcpy(tail, run->scratch->wanted.rows, bytes);

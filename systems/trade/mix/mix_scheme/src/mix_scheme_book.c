@@ -20,7 +20,8 @@ static mix_scheme_event *claim(mix_scheme_book *book, const uint8_t identity[MIX
         count_dropped(book);
         return NULL;
     }
-    event = &book->events[book->event_count++];
+    event = &book->events[book->event_count];
+    book->event_count++;
     *event = (mix_scheme_event){.set_us = INT64_MIN, .series_us = INT64_MIN, .name_us = INT64_MIN};
     memcpy(event->identity, identity, MIX_SERIES_BYTES);
     return event;
@@ -67,7 +68,8 @@ static mix_scheme_entry *slot_of(mix_scheme_book *book, const mix_scheme_set *ke
         if (same_key(&book->schemes[index].key, key)) return &book->schemes[index];
     }
     if (book->scheme_count >= MIX_SCHEME_SCHEMES) return NULL;
-    return &book->schemes[book->scheme_count++];
+    book->scheme_count++;
+    return &book->schemes[book->scheme_count - 1u];
 }
 
 bool mix_scheme_has_room(const mix_scheme_book *book, const mix_scheme_set *key) {

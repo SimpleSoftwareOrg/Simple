@@ -58,6 +58,7 @@ enum {
     MIX_ENTRIES_MAX = 8,
     MIX_ENTRIES_SET_BYTES = 36,
     MIX_SCHEME_SET_BYTES = 32,
+    MIX_SCHEME_ROW_BYTES = 44,
     MIX_SCHEME_ROWS_MAX = 8,
     MIX_SCHEME_WHO_BYTES = 32,
     MIX_SCHEME_VISITORS_MAX = 10,
@@ -142,7 +143,7 @@ typedef struct mix_scheme_row {
 } mix_scheme_row;
 
 _Static_assert(sizeof(mix_scheme_set) == MIX_SCHEME_SET_BYTES, "mix_scheme_set is 32 bytes");
-_Static_assert(sizeof(mix_scheme_row) == 44, "mix_scheme_row is 44 bytes");
+_Static_assert(sizeof(mix_scheme_row) == MIX_SCHEME_ROW_BYTES, "mix_scheme_row is 44 bytes");
 _Static_assert(sizeof(mix_entries_set) == MIX_ENTRIES_SET_BYTES, "mix_entries_set is 36 bytes");
 _Static_assert(offsetof(mix_entries_set, count) == 32, "count is at 32");
 _Static_assert(sizeof(mix_backfill_wanted) == MIX_BACKFILL_WANTED_BYTES, "mix_backfill_wanted is 8 bytes");
