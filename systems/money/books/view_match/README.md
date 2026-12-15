@@ -31,7 +31,9 @@ The line state "in transit" comes from `recon_match_in_transit` in `recon`, the 
 
 ## Tests and fuzz
 
-Directed tests are in `tests/`. The fuzz `view_match_fuzz` builds a small random book and random answers (tools, outcomes,
+Directed tests are in `tests/`. `view_match_suggest_test` builds small months (own transfers, a fee, requests, invoices, card, deposit and cash) and
+checks each rule's candidate lines, certain or maybe, ties in order, partial invoice sets and no suggestion, word for word and
+against the model. The fuzz `view_match_fuzz` builds a small random book and random answers (tools, outcomes,
 tails, missing reads) and compares the module byte for byte with a plain-C model of the full reply text of the four tools (suggest, apply, match,
 unmatch, void), every outcome. The model never calls the module. Some runs seed 260 lines to reach the text budget. One input in 64 goes through the event kit. Repeat a run with:
 
