@@ -41,5 +41,6 @@ void icash_sync_tick_decide(const ev_view *view, const ev_head *head, const cloc
         if (icash_sync_count_over(sync, ICASH_SYNC_COUNT_CALL, clock.step_s)) give_up(sync, out);
         return;
     }
+    if (clock.now_utc > 0 && icash_sync_doubts_decide(sync, world.money, out)) return;
     if (icash_sync_pick(sync, &world, &clock, &started)) ask(&started, out);
 }

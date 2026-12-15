@@ -86,6 +86,23 @@ static void t_a_walk_cannot_pass_the_largest_answer(ctest_t *test) {
     CHECK_EQ_U64(test, ICASH_HASH_BYTES, OUTCALL_HASH_BYTES);
 }
 
+static void t_a_list_is_whole_when_every_listed_row_was_read_in_order(ctest_t *test) {
+    icash_done last = {.flags = ICASH_DONE_END, .rows = 50, .put = 50, .total = 250};
+    CHECK(test, icash_list_whole(&last, 200, 200));
+    CHECK(test, !icash_list_whole(&last, 200, 199));
+    CHECK(test, !icash_list_whole(&last, 100, 200));
+    last.flags = ICASH_DONE_END | ICASH_DONE_UNSORTED;
+    CHECK(test, !icash_list_whole(&last, 200, 200));
+    last.total = 50;
+    CHECK(test, icash_list_whole(&last, 0, 0));
+    last.flags = 0;
+    CHECK(test, !icash_list_whole(&last, 0, 0));
+    last = (icash_done){.flags = ICASH_DONE_END};
+    CHECK(test, !icash_list_whole(&last, 0, 0));
+    last = (icash_done){.flags = ICASH_DONE_END, .rows = 1, .put = 1, .total = 1};
+    CHECK(test, !icash_list_whole(&last, UINT32_MAX, UINT32_MAX));
+}
+
 CTEST_SUITE("icash_types",
             {"args_are_56_bytes", t_args_are_56_bytes},
             {"done_is_48_bytes", t_done_is_48_bytes},
@@ -93,5 +110,6 @@ CTEST_SUITE("icash_types",
             {"a_done_survives_a_round_trip_through_each_record", t_a_done_survives_a_round_trip_through_each_record},
             {"operation_numbers_are_the_old_ones", t_operation_numbers_are_the_old_ones},
             {"notes_and_answers_are_the_old_ones", t_notes_and_answers_are_the_old_ones},
+            {"a_list_is_whole_when_every_listed_row_was_read_in_order", t_a_list_is_whole_when_every_listed_row_was_read_in_order},
             {"flag_bits_are_the_old_ones", t_flag_bits_are_the_old_ones},
             {"a_walk_cannot_pass_the_largest_answer", t_a_walk_cannot_pass_the_largest_answer})

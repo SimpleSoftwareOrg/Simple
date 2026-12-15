@@ -76,6 +76,8 @@ static const ev_entry *const outside_foreign_entries[] = {
     &pos_item_dropped_entry,
     &mix_put_receipt_lines_entry,
     &mix_backfill_wanted_entry,
+    &pos_change_held_entry,
+    &pos_category_held_entry,
 };
 
 const ev_catalog outside_foreign = {

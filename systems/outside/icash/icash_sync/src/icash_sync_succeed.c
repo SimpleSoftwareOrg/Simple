@@ -21,13 +21,21 @@ static void move_pull_cursor(icash_sync_sync *sync, const icash_done *done) {
     if ((done->flags & ICASH_DONE_UNSORTED) != 0) sync->pull_unsorted = 1;
 }
 
-static void items_done(icash_sync_sync *sync, const icash_done *done) {
+static void judge_list(icash_sync_sync *sync, const icash_done *done, uint32_t which, int64_t seconds) {
+    if (icash_list_whole(done, sync->pull_offset, sync->pull_count)) icash_sync_doubt_listed(sync, which, seconds);
+    else icash_sync_doubt_cut(sync, which);
+}
+
+static void items_done(icash_sync_sync *sync, const icash_done *done, int64_t seconds) {
     if ((done->flags & ICASH_DONE_END) != 0) {
+        judge_list(sync, done, ICASH_SYNC_ADD_ITEM, seconds);
         finish_pull(sync);
         return;
     }
     move_pull_cursor(sync, done);
-    if (sync->pull_offset >= (uint32_t)ICASH_SYNC_PULL_PAGES_MAX * ICASH_SYNC_PAGE_ROWS) finish_pull(sync);
+    if (sync->pull_offset < (uint32_t)ICASH_SYNC_PULL_PAGES_MAX * ICASH_SYNC_PAGE_ROWS) return;
+    icash_sync_doubt_cut(sync, ICASH_SYNC_ADD_ITEM);
+    finish_pull(sync);
 }
 
 static bool group_list_concluded(const icash_sync_sync *sync, const icash_done *done) {
@@ -35,17 +43,20 @@ static bool group_list_concluded(const icash_sync_sync *sync, const icash_done *
     return (uint64_t)sync->pull_count + done->put > 0 && done->total > 0 && seen == done->total;
 }
 
-static void groups_done(icash_sync_sync *sync, const icash_done *done) {
+static void groups_done(icash_sync_sync *sync, const icash_done *done, int64_t seconds) {
     if ((done->flags & ICASH_DONE_END) != 0) {
         if (group_list_concluded(sync, done)) {
             sync->groups_listed = 1;
             sync->groups_before_push = 0;
         }
+        judge_list(sync, done, ICASH_SYNC_ADD_GROUP, seconds);
         enter_items(sync);
         return;
     }
     move_pull_cursor(sync, done);
-    if (sync->pull_offset >= (uint32_t)ICASH_SYNC_GROUP_PAGES_MAX * ICASH_SYNC_PAGE_ROWS) enter_items(sync);
+    if (sync->pull_offset < (uint32_t)ICASH_SYNC_GROUP_PAGES_MAX * ICASH_SYNC_PAGE_ROWS) return;
+    icash_sync_doubt_cut(sync, ICASH_SYNC_ADD_GROUP);
+    enter_items(sync);
 }
 
 static void end_pass(icash_sync_sync *sync) {
@@ -94,10 +105,10 @@ static void receipt_done(icash_sync_sync *sync, const icash_done *done) {
     sync->head_attempts = 0;
 }
 
-static void apply_operation(icash_sync_sync *sync, const icash_done *done) {
+static void apply_operation(icash_sync_sync *sync, const icash_done *done, int64_t seconds) {
     uint16_t operation = sync->operation;
-    if (operation == ICASH_OP_GROUPS) groups_done(sync, done);
-    if (operation == ICASH_OP_ITEMS) items_done(sync, done);
+    if (operation == ICASH_OP_GROUPS) groups_done(sync, done, seconds);
+    if (operation == ICASH_OP_ITEMS) items_done(sync, done, seconds);
     if (operation == ICASH_OP_COMPLETED) completed_done(sync, done);
     if (operation == ICASH_OP_DELETED) deleted_done(sync, done);
     if (operation == ICASH_OP_OPEN) open_done(sync, done);
@@ -111,7 +122,7 @@ void icash_sync_succeed(icash_sync_sync *sync, const icash_done *done, int64_t s
     sync->not_configured = 0;
     sync->relogins = 0;
     sync->skipped = icash_sync_add(sync->skipped, done->skipped);
-    apply_operation(sync, done);
+    apply_operation(sync, done, seconds);
     if (sync->operation == ICASH_OP_RECEIPT) icash_sync_absent_answered(sync, done, seconds);
     if (icash_sync_is_write(sync->operation)) sync->pull_wanted = 1;
 }

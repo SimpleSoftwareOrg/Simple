@@ -64,3 +64,13 @@ const ev_entry pos_change_failed_entry = {
     .name = "pos.change_failed", .border = EV_EXTERNAL, .use = EV_CONSUMED,
     .fixed_bytes = sizeof(pos_failure), .fields = pos_failed_fields,
     .field_count = sizeof pos_failed_fields / sizeof pos_failed_fields[0]};
+
+const ev_entry pos_change_held_entry = {
+    .name = "pos.change_held", .border = EV_EXTERNAL, .use = EV_CONSUMED,
+    .fixed_bytes = sizeof(pos_failure), .fields = pos_failed_fields,
+    .field_count = sizeof pos_failed_fields / sizeof pos_failed_fields[0]};
+
+const ev_entry pos_category_held_entry = {
+    .name = "pos.category_held", .border = EV_EXTERNAL, .use = EV_CONSUMED,
+    .fixed_bytes = sizeof(pos_failure), .fields = pos_failed_fields,
+    .field_count = sizeof pos_failed_fields / sizeof pos_failed_fields[0]};

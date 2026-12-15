@@ -7,13 +7,13 @@
 #include "lib/rt/evdecl/evdecl.h"
 #include "systems/outside/icash/icash_sync_next/icash_sync_next.h"
 
-enum { ICASH_SYNC_SCRATCH_BYTES = 21432 };
+enum { ICASH_SYNC_SCRATCH_BYTES = 21480 };
 
 typedef struct icash_sync_state {
     icash_sync_sync sync;
 } icash_sync_state;
 
-_Static_assert(sizeof(icash_sync_state) == 21360, "the module state is the selector");
+_Static_assert(sizeof(icash_sync_state) == 21408, "the module state is the selector");
 
 extern const ev_module icash_sync_module;
 

@@ -184,6 +184,11 @@ holds; a disk that would pass it is refused at the kit's `simfs_init`. `the_disk
   `till_cash_of_a_pulled_receipt_is_booked_and_read_back` (an invented receipt comes in through the icash pull with
   scripted answers, then `book_till`), `every_invoices_write_is_read_back` (`correct`, `link_payment`, `unlink_payment`,
   `mark_not_invoice`).
+- `new_icash_wait_test`: an add iCash did not answer, through the whole application with the stand-in of `tests/icashfake.*`
+  (it lists an added item or category, late if the story says so): listed late it is sent once; lost it is sent again only
+  after two listings at least 300 s apart, also with `sync.run` every 30 s; lost twice it stops with one notification.
+- `new_icash_crash_test`: the same stories and the updates, each with the process dying at steps of the files around the
+  send, then started again: nothing is sent twice that iCash shows, no change is lost, and the reads answer.
 - `new_program_test`: `takes_a_real_directory` (`hostsim` on the real-file port, R5: two runs on one directory, the file
   kept and opened again, a body read beside the case file). The test runs the real-file port through
   `parity_new_program_on` with a `posix_fs` table whose `fsync` does nothing: with every write flushed, the two boots
@@ -201,4 +206,4 @@ holds; a disk that would pass it is refused at the kit's `simfs_init`. `the_disk
 `src/new_fixture.c`: the key fixture's files. `src/new_answers.c`: scripted answers as `hostsim` rules.
 `src/new_request.c`: requests, clients and forms. `src/new_reply.c`: transcript texts. `src/new_run.c`: the steps.
 `src/new_program.c`, `src/new_files.c`, `src/parity_new_main.c`: the program.
-`tests/newkit.*`: the test kit (a runner on `simfs`; `newkit_run_icash` plays a case whose icash answers the test gives).
+`tests/newkit.*`: the test kit (a runner on `simfs`; `newkit_run_icash` plays a case whose icash answers the test gives). `tests/icashfake.*`: an iCash that keeps what it is sent.

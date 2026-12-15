@@ -2,9 +2,9 @@
 
 #include <string.h>
 
-enum { MODEL_ALREADY_DONE = 255, MODEL_KINDS = 15, MODEL_POOL = 131072, MODEL_SURROGATE_LOW = 0xD800, MODEL_SURROGATE_HIGH = 0xDFFF };
+enum { MODEL_ALREADY_DONE = 255, MODEL_KINDS = 16, MODEL_POOL = 131072, MODEL_SURROGATE_LOW = 0xD800, MODEL_SURROGATE_HIGH = 0xDFFF };
 
-static const uint16_t model_kinds[MODEL_KINDS] = {0x0601, 0x0602, 0x0603, 0x0C01, 0x0C02, 0x0D01,
+static const uint16_t model_kinds[MODEL_KINDS] = {0x0601, 0x0602, 0x0603, 0x0701, 0x0C01, 0x0C02, 0x0D01,
                                                   0x0E01, 0x1001, 0x1002, 0x1003, 0x1004, 0x1005,
                                                   0x1101, 0x1102, 0x1103};
 

@@ -35,7 +35,7 @@ unknown time is 0), as `resv` stores it.
 | Order | Condition | Answer |
 |---|---|---|
 | 1 | `kind` outside 0x0601 to 0x1103, or no `notify.list` view | nothing (no valid `notify.rejected` can name the kind; no raiser can have emitted it) |
-| 2 | `kind` not one of the fifteen (`NOTIFY_KIND_*`), `night` negative, subject all zero, title not 1 to 32 bytes of printable UTF-8, tail not equal to `title_bytes` | `notify.rejected` reason 1, `notification` 0 |
+| 2 | `kind` not one of the sixteen (`NOTIFY_KIND_*`), `night` negative, subject all zero, title not 1 to 32 bytes of printable UTF-8, tail not equal to `title_bytes` | `notify.rejected` reason 1, `notification` 0 |
 | 3 | the (kind, subject) pair is listed, open or done | `notify.opened` again, built from the listed record (ruling BC1, T630a note: "with the existing notification"); nothing is added |
 | 4 | 2,048 listed (a stored count above counts as full) | `notify.rejected` reason 9 |
 | 5 | else | `notify.opened` with the raise's fields and title |
@@ -62,7 +62,7 @@ in exactly one `notify.answered`, emitted last. The first failing check wins.
 ## Folds (all idempotent, all checked as stored values, ruling T1)
 
 - `opened`: ignored (`n_ignored`) unless fewer than 2,048 are listed, the tail equals `title_bytes`, the fields pass the
-  same check as a raise (kind among the fifteen, night not negative, subject not zero, printable title) and the pair is
+  same check as a raise (kind among the sixteen, night not negative, subject not zero, printable title) and the pair is
   not listed. Otherwise it becomes record `n_records + 1`, indexed, open; the raised time is the head time in seconds.
 - `done`: ignored unless the record exists and is open. It marks the record done by `person` at the head time, lowers
   `n_open` (never below 0) and copies the note into the pool when it fits (a note that does not fit is ignored and
@@ -78,7 +78,7 @@ bounds before use.
 
 ## Decisions where the design was silent
 
-- A raise whose kind is inside the catalog range but not one of the fifteen is rejected (reason 1); a kind outside the range
+- A raise whose kind is inside the catalog range but not one of the sixteen is rejected (reason 1); a kind outside the range
   is dropped, because `notify.rejected.kind` is bounded to the range and an answer would be a refused step.
 - The answer to an already raised pair is built from the listed record (its title, night, amount); if the record was
   stored with a bad title, night or kind (a preset, never a fold), the answer is built from the raise.

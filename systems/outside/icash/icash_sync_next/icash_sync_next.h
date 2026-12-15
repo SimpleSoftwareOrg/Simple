@@ -22,7 +22,7 @@ enum {
     ICASH_SYNC_ATTEMPTS = 1,
     ICASH_SYNC_BUDGET_LIST_MS = 15000,
     ICASH_SYNC_BUDGET_MS = 10000,
-    ICASH_SYNC_PAGE_ROWS = 100,
+    ICASH_SYNC_PAGE_ROWS = ICASH_LIST_PAGE_ROWS,
     ICASH_SYNC_CATALOG_S = 600,
     ICASH_SYNC_RECEIPTS_RUNNING_S = 120,
     ICASH_SYNC_RECEIPTS_IDLE_S = 900,
@@ -39,8 +39,8 @@ enum {
     ICASH_SYNC_GIVE_UP_S = 60,
     ICASH_SYNC_CONFIG_RETRY_S = 900,
     ICASH_SYNC_DELETED_WINDOW_S = 86400,
-    ICASH_SYNC_PULL_PAGES_MAX = 8,
-    ICASH_SYNC_GROUP_PAGES_MAX = 2,
+    ICASH_SYNC_PULL_PAGES_MAX = ICASH_LIST_ITEM_PAGES,
+    ICASH_SYNC_GROUP_PAGES_MAX = ICASH_LIST_GROUP_PAGES,
     ICASH_SYNC_PASS_PAGES_MAX = 20,
     ICASH_SYNC_SIDE_PAGES_MAX = 10,
     ICASH_SYNC_RELOGINS_MAX = 3,
@@ -80,6 +80,31 @@ typedef struct icash_sync_sent {
     uint8_t open;
     uint8_t reserved;
 } icash_sync_sent;
+
+enum {
+    ICASH_SYNC_ADD_ITEM = 0,
+    ICASH_SYNC_ADD_GROUP = 1,
+    ICASH_SYNC_ADDS = 2,
+    ICASH_SYNC_ADD_SENDS = 2,
+    ICASH_SYNC_ADD_LISTINGS = 2,
+    ICASH_SYNC_ADD_CUTS = 3,
+    ICASH_SYNC_ADD_APART_S = 300
+};
+
+typedef struct icash_sync_doubt {
+    int64_t absent_utc;
+    uint32_t change;
+    uint32_t told_rev;
+    uint32_t shown_rev;
+    uint8_t sends;
+    uint8_t listings;
+    uint8_t cuts;
+    uint8_t reserved;
+} icash_sync_doubt;
+
+typedef struct icash_sync_doubts {
+    icash_sync_doubt adds[ICASH_SYNC_ADDS];
+} icash_sync_doubts;
 
 typedef struct icash_sync_sync {
     icash_arg arg;
@@ -143,6 +168,7 @@ typedef struct icash_sync_sync {
     uint32_t wake_reserved;
     icash_absent absent;
     icash_backfill backfill;
+    icash_sync_doubts doubts;
 } icash_sync_sync;
 
 typedef struct icash_sync_clock {
@@ -171,7 +197,10 @@ _Static_assert(offsetof(icash_sync_sync, wake_s) == 4528, "icash_sync_sync has n
 _Static_assert(offsetof(icash_sync_sync, absent) == 4536, "icash_sync_sync has no implicit padding");
 _Static_assert(offsetof(icash_sync_sync, backfill) == 4928, "the backfill follows the absent receipts");
 _Static_assert(ICASH_BACKFILL_PAGE_ROWS == ICASH_SYNC_PAGE_ROWS, "a backfill page is a page");
-_Static_assert(sizeof(icash_sync_sync) == 21360, "the sync selector is 21,360 bytes");
+_Static_assert(sizeof(icash_sync_doubt) == 24, "an unsure add is 24 bytes");
+_Static_assert(sizeof(icash_sync_doubts) == 48, "icash_sync_doubts has no implicit padding");
+_Static_assert(offsetof(icash_sync_sync, doubts) == 21360, "the unsure adds follow the backfill");
+_Static_assert(sizeof(icash_sync_sync) == 21408, "the sync selector is 21,408 bytes");
 _Static_assert(ICASH_SYNC_COUNTS <= 16, "each count has a bit of fresh");
 _Static_assert(ICASH_SYNC_QUEUE_CAP <= UINT16_MAX && ICASH_SYNC_FETCHED_CAP <= UINT16_MAX, "a place in a ring fits 16 bits");
 _Static_assert((ICASH_ARG_SORT_OFF | ICASH_ARG_UNSORTED) <= UINT8_MAX, "the page flags fit 8 bits");
@@ -215,5 +244,18 @@ void icash_sync_remember(icash_sync_sync *sync, uint32_t receipt, uint8_t status
 
 bool icash_sync_push_moved_on(const outside_money_money *money, uint16_t operation, const icash_arg *arg);
 bool icash_sync_live_open(const icash_sync_sync *sync);
+
+typedef enum { ICASH_SYNC_TELL_NOTHING = 0, ICASH_SYNC_TELL_HELD, ICASH_SYNC_TELL_STOP } icash_sync_tell;
+
+typedef struct icash_sync_doubtful {
+    core_str_t name;
+    uint32_t change;
+    uint32_t rev;
+} icash_sync_doubtful;
+
+bool icash_sync_add_held(const icash_sync_sync *sync, const outside_money_money *money, uint32_t which);
+icash_sync_tell icash_sync_add_tell(const icash_sync_sync *sync, const outside_money_money *money, uint32_t which,
+                                    icash_sync_doubtful *found);
+bool icash_sync_tells(const icash_sync_sync *sync, const outside_money_money *money);
 
 #endif

@@ -10,9 +10,9 @@ the budgets. The BUCK target is `system`. It does not wire Outside into the club
 | Part | Content |
 |---|---|
 | subsystems | `icash` (slot 1), `d1` (2), `viva` (3), `sync` (4), each with its own catalog |
-| foreign catalog | `outside_foreign` (75 entries: `call.request_3`, `endpoints.verdict`, the copied facts, the mirror inputs, the three `notify.*`) |
-| shared (3) | `outside.venue` 520,752 bytes, `outside.money` 248,784, `outside.status` 176, each with its state object |
-| `icash` (7) | `icash.sync` 21,360 bytes (scratch 21,432; 16,432 of it the F515 backfill), `icash.request` 72 (scratch 6,672), `icash.parse_menu` 624 (scratch 7,168), `icash.parse_receipts` 848 (scratch 7,168), `outcall.queue` 1,656, `icash.seen` 26,664 (folds only), `icash.parse_lines` 72 (scratch: one `icash_lines_receipt`, F513) |
+| foreign catalog | `outside_foreign` (77 entries: `call.request_3`, `endpoints.verdict`, the copied facts, the mirror inputs, the three `notify.*`) |
+| shared (3) | `outside.venue` 520,752 bytes, `outside.money` 248,784, `outside.status` 192, each with its state object |
+| `icash` (7) | `icash.sync` 21,408 bytes (scratch 21,480; 16,432 of it the F515 backfill), `icash.request` 72 (scratch 6,672), `icash.parse_menu` 624 (scratch 7,168), `icash.parse_receipts` 848 (scratch 7,168), `outcall.queue` 1,656, `icash.seen` 26,664 (folds only), `icash.parse_lines` 72 (scratch: one `icash_lines_receipt`, F513) |
 | `d1` (5) | `d1.sync` 600 (scratch 640), `d1.request` (stateless, scratch 40,728), `d1.parse` 1,448 (scratch 14,624), `outcall.queue`, `d1.seen` 129,112 (folds only) |
 | `viva` (4) | `viva.sync` 552 (scratch 1,024), `viva.request` (stateless, scratch 1,248), `viva.parse` 744 (scratch 26,400), `outcall.queue` |
 | `sync` (4) | `sync.ask` (stateless, scratch 262,400), `sync.view` (stateless), `declare.rows` 21,616 (scratch 32,768), `call.unwrap_3` (`call_3_module`, 8) |

@@ -28,6 +28,12 @@ static void view_products_put_category_wait(rows *builder, const items_menu *men
     view_products_put_reason(builder, category.reason);
 }
 
+static void view_products_put_held(rows *builder, const items_change_info *change) {
+    if (change->reason.len == 0u) return;
+    view_products_put_reason(builder, change->reason);
+    rows_literal(builder, "; checking whether the item is there before sending it again");
+}
+
 static void view_products_put_state(rows *builder, const items_menu *menu, const items_change_info *change) {
     if (change->state == POS_STATE_FAILED) {
         rows_literal(builder, ": last change failed: ");
@@ -38,7 +44,10 @@ static void view_products_put_state(rows *builder, const items_menu *menu, const
         view_products_put_category_wait(builder, menu, change->group);
         return;
     }
-    rows_literal(builder, ": change waiting.");
+    rows_literal(builder, ": change waiting");
+    if (change->reason.len != 0u) rows_literal(builder, ": ");
+    view_products_put_held(builder, change);
+    rows_literal(builder, ".");
 }
 
 static void view_products_put_one_change(rows *builder, const view_products_subject *subject) {
@@ -69,7 +78,8 @@ static void view_products_put_change_line(rows *builder, const view_products_sub
         rows_literal(builder, " | failed: ");
         view_products_put_reason(builder, change.reason);
     } else {
-        rows_literal(builder, " | waiting");
+        rows_literal(builder, change.reason.len == 0u ? " | waiting" : " | waiting: ");
+        view_products_put_held(builder, &change);
     }
     rows_literal(builder, " | ");
     view_products_put_requested(builder, subject->menu, &change);

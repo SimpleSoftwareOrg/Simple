@@ -185,6 +185,12 @@ static void icash_sync_sync_thunk_change_refused(void *state, const ev_head *hea
     icash_sync_sync_on_change_refused(state, head, &event);
 }
 
+static void icash_sync_sync_thunk_change_held(void *state, const ev_head *head, const unsigned char *payload) {
+    pos_failure event;
+    memcpy(&event, payload, sizeof event);
+    icash_sync_sync_on_change_held(state, head, &event);
+}
+
 static void icash_sync_sync_thunk_category_done(void *state, const ev_head *head, const unsigned char *payload) {
     pos_category_done event;
     memcpy(&event, payload, sizeof event);
@@ -197,6 +203,12 @@ static void icash_sync_sync_thunk_category_refused(void *state, const ev_head *h
     icash_sync_sync_on_category_refused(state, head, &event);
 }
 
+static void icash_sync_sync_thunk_category_held(void *state, const ev_head *head, const unsigned char *payload) {
+    pos_failure event;
+    memcpy(&event, payload, sizeof event);
+    icash_sync_sync_on_category_held(state, head, &event);
+}
+
 static const ev_entry *const icash_sync_slots[] = {&sync_run_wanted_entry};
 
 static const ev_emit icash_sync_wake_emits[] = {
@@ -204,6 +216,11 @@ static const ev_emit icash_sync_wake_emits[] = {
 };
 
 static const ev_emit icash_sync_tick_emits[] = {
+    {.kind = OUTSIDE_FOREIGN_POS_CHANGE_REFUSED, .most = 1, .entry = &pos_change_refused_entry},
+    {.kind = OUTSIDE_FOREIGN_POS_CHANGE_HELD, .most = 1, .entry = &pos_change_held_entry},
+    {.kind = OUTSIDE_FOREIGN_POS_CATEGORY_REFUSED, .most = 1, .entry = &pos_category_refused_entry},
+    {.kind = OUTSIDE_FOREIGN_POS_CATEGORY_HELD, .most = 1, .entry = &pos_category_held_entry},
+    {.kind = OUTSIDE_FOREIGN_NOTIFY_RAISE, .most = 1, .entry = &notify_raise_entry},
     {.kind = ICASH_STARTED, .most = 1, .entry = &icash_started_entry},
     {.kind = ICASH_OUTCALL_WANT, .most = 1, .entry = &outcall_want_entry},
     {.kind = ICASH_ENDED, .most = 1, .entry = &icash_ended_entry},
@@ -301,10 +318,14 @@ static const ev_fold icash_sync_sync_folds[] = {
      .fold = icash_sync_sync_thunk_change_done},
     {.kind = OUTSIDE_FOREIGN_POS_CHANGE_REFUSED, .least = sizeof(pos_failure), .entry = &pos_change_refused_entry,
      .fold = icash_sync_sync_thunk_change_refused},
+    {.kind = OUTSIDE_FOREIGN_POS_CHANGE_HELD, .least = sizeof(pos_failure), .entry = &pos_change_held_entry,
+     .fold = icash_sync_sync_thunk_change_held},
     {.kind = OUTSIDE_FOREIGN_POS_CATEGORY_DONE, .least = sizeof(pos_category_done), .entry = &pos_category_done_entry,
      .fold = icash_sync_sync_thunk_category_done},
     {.kind = OUTSIDE_FOREIGN_POS_CATEGORY_REFUSED, .least = sizeof(pos_failure), .entry = &pos_category_refused_entry,
      .fold = icash_sync_sync_thunk_category_refused},
+    {.kind = OUTSIDE_FOREIGN_POS_CATEGORY_HELD, .least = sizeof(pos_failure), .entry = &pos_category_held_entry,
+     .fold = icash_sync_sync_thunk_category_held},
     {.kind = OUTSIDE_FOREIGN_MIX_BACKFILL_WANTED, .least = sizeof(mix_backfill_wanted), .entry = &mix_backfill_wanted_entry,
      .fold = icash_sync_sync_thunk_backfill_wanted},
 };
@@ -402,6 +423,14 @@ bool icash_sync_emit_change_refused(ev_out *out, const pos_failure *event) {
     return true;
 }
 
+bool icash_sync_emit_change_held(ev_out *out, const pos_failure *event) {
+    unsigned char *payload = ev_reserve(out, OUTSIDE_FOREIGN_POS_CHANGE_HELD, sizeof *event);
+    if (payload == NULL) return false;
+    memcpy(payload, event, sizeof *event);
+    ev_commit(out);
+    return true;
+}
+
 bool icash_sync_emit_category_done(ev_out *out, const pos_category_done *event) {
     unsigned char *payload = ev_reserve(out, OUTSIDE_FOREIGN_POS_CATEGORY_DONE, sizeof *event);
     if (payload == NULL) return false;
@@ -418,10 +447,25 @@ bool icash_sync_emit_category_refused(ev_out *out, const pos_failure *event) {
     return true;
 }
 
+bool icash_sync_emit_category_held(ev_out *out, const pos_failure *event) {
+    unsigned char *payload = ev_reserve(out, OUTSIDE_FOREIGN_POS_CATEGORY_HELD, sizeof *event);
+    if (payload == NULL) return false;
+    memcpy(payload, event, sizeof *event);
+    ev_commit(out);
+    return true;
+}
+
 bool icash_sync_emit_put_receipt(ev_out *out, const money_sales_receipt *event) {
     unsigned char *payload = ev_reserve(out, OUTSIDE_FOREIGN_MONEY_SALES_PUT_RECEIPT, sizeof *event);
     if (payload == NULL) return false;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
     return true;
+}
+
+unsigned char *icash_sync_emit_raise(ev_out *out, const notify_raise *event, uint32_t tail_bytes) {
+    unsigned char *payload = ev_reserve(out, OUTSIDE_FOREIGN_NOTIFY_RAISE, NOTIFY_RAISE_BYTES + tail_bytes);
+    if (payload == NULL) return NULL;
+    memcpy(payload, event, sizeof *event);
+    return payload + sizeof *event;
 }

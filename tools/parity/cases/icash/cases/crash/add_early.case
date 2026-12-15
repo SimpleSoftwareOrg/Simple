@@ -1,4 +1,5 @@
 # Crash points before the add is sent: the pull after the restart lists no Mojito, so the add goes out once.
+# A crash just as the add is sent leaves it unknown, so it goes out after two listings five minutes apart.
 case icash-crash-add-early
 at 1767225600
 answer icash login 200 bodies/login.json
@@ -17,7 +18,14 @@ answer icash get-sale-items 200 bodies/items.json
 answer icash operations-list.normal 200 bodies/empty.json
 answer icash operations-list.deleted 200 bodies/empty.json
 answer icash operations-list.pos_open 200 bodies/empty.json
-ticks 120
+answer icash get-sale-item-groups 200 bodies/groups.json
+answer icash get-sale-items 200 bodies/items.json
+answer icash get-sale-item-groups 200 bodies/groups.json
+answer icash get-sale-items 200 bodies/items_mojito.json
+answer icash operations-list.normal 200 bodies/empty.json
+answer icash operations-list.deleted 200 bodies/empty.json
+answer icash operations-list.pos_open 200 bodies/empty.json
+ticks 780
 call token:caller01@example.org pos.check_changes {}
 call token:caller01@example.org pos.list_products {}
 call token:caller01@example.org sync.status {}

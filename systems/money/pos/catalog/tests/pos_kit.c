@@ -108,7 +108,8 @@ bool pos_kit_model_valid(const ev_entry *entry, const unsigned char *bytes, uint
 }
 
 const ev_entry *pos_kit_own_entry(uint16_t index) {
-    return index < POS_OWN_ENTRIES ? pos_catalog.entries[index] : NULL;
+    if (index >= POS_OWN_ENTRIES) return NULL;
+    return pos_catalog.entries[index < POS_OWN_ENTRIES - POS_HELD ? index : index + POS_ENTRIES - POS_OWN_ENTRIES];
 }
 
 static bool judged_valid(const ev_entry *entry, uint16_t index, int64_t value) {

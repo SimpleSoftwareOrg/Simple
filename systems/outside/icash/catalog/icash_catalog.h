@@ -102,6 +102,8 @@ enum { ICASH_ARG_RESERVED_BYTES = 3, ICASH_DONE_RESERVED_BYTES = 12 };
 
 enum { ICASH_PULL_AGAIN_RESERVED_BYTES = 6, ICASH_PARSE_SLICE_RESERVED_BYTES = 7 };
 
+enum { ICASH_LIST_PAGE_ROWS = 100, ICASH_LIST_ITEM_PAGES = 8, ICASH_LIST_GROUP_PAGES = 2 };
+
 typedef struct icash_arg {
     int64_t now_utc;
     int64_t from_utc;
@@ -311,5 +313,7 @@ extern const ev_entry icash_refusal_text_entry;
 extern const ev_entry icash_parse_slice_entry;
 extern const ev_entry icash_tills_set_entry;
 extern const ev_catalog icash_catalog;
+
+bool icash_list_whole(const icash_done *last, uint32_t offset, uint32_t put_before);
 
 #endif

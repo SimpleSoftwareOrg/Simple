@@ -210,6 +210,22 @@ static void t_category_failed_stores_the_reason_of_that_change_only(ctest_t *tes
     CHECK_EQ_STR(test, entry_of(FIRST_LOCAL)->reason, "Name exists");
 }
 
+static bool held(uint32_t change, uint32_t rev, const char *reason) {
+    pos_failure fact = {.change = change, .rev = rev};
+    bench_copy(fact.reason, sizeof fact.reason, reason);
+    return items_bench_fold(POS_CATEGORY_HELD, &fact, sizeof fact);
+}
+
+static void t_a_held_category_waits_with_its_reason(ctest_t *test) {
+    CHECK(test, start());
+    CHECK(test, change_of(1, FIRST_LOCAL, POS_CHANGE_ADD, POS_CATEGORY_FIELD_NAME));
+    CHECK(test, held(7, 1, "Another change") && held(1, 2, "Another revision"));
+    CHECK_EQ_U64(test, entry_of(FIRST_LOCAL)->reason[0], 0);
+    CHECK(test, held(1, 1, "iCash didn't answer"));
+    CHECK_EQ_U64(test, entry_of(FIRST_LOCAL)->state, POS_STATE_WAITING);
+    CHECK_EQ_STR(test, entry_of(FIRST_LOCAL)->reason, "iCash didn't answer");
+}
+
 static void t_category_dropped_zeroes_the_slot_and_the_entry(ctest_t *test) {
     CHECK(test, start());
     memcpy(&before, items_bench_menu(), sizeof before);
@@ -260,6 +276,7 @@ CTEST_SUITE("items_fold_category",
     {"category_applied_for_another_change_or_ref_changes_nothing",
      t_category_applied_for_another_change_or_ref_changes_nothing},
     {"category_failed_stores_the_reason_of_that_change_only", t_category_failed_stores_the_reason_of_that_change_only},
+    {"a_held_category_waits_with_its_reason", t_a_held_category_waits_with_its_reason},
     {"category_dropped_zeroes_the_slot_and_the_entry", t_category_dropped_zeroes_the_slot_and_the_entry},
     {"group_dropped_also_zeroes_the_entry", t_group_dropped_also_zeroes_the_entry},
     {"category_facts_with_zero_ids_change_nothing", t_category_facts_with_zero_ids_change_nothing})

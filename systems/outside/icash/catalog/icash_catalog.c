@@ -184,3 +184,10 @@ const ev_catalog icash_catalog = {
     .libraries = icash_libraries,
     .library_count = sizeof icash_libraries / sizeof icash_libraries[0],
 };
+
+bool icash_list_whole(const icash_done *last, uint32_t offset, uint32_t put_before) {
+    bool in_order = offset == 0 || (last->flags & ICASH_DONE_UNSORTED) == 0;
+    uint64_t seen = (uint64_t)offset + last->rows;
+    uint64_t put = (uint64_t)put_before + last->put;
+    return (last->flags & ICASH_DONE_END) != 0 && last->total > 0 && seen == last->total && put == last->total && in_order;
+}

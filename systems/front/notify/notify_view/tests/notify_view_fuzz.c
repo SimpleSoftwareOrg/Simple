@@ -9,7 +9,7 @@
 
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size);
 
-enum { HEADER_BYTES = 16, TAIL_CAP = 255, BULK = 700, KINDS = 12, PICKS = 10, DAYS = 8, OFFSETS = 8, ROOMS = 5 };
+enum { HEADER_BYTES = 16, TAIL_CAP = 255, BULK = 700, KINDS = 13, PICKS = 10, DAYS = 8, OFFSETS = 8, ROOMS = 5 };
 
 static const uint32_t notifications[PICKS] = {0, 1, 2, 5, 6, 7, 40, 2048, 2049, UINT32_MAX};
 static const int32_t from_days[DAYS] = {0, 0, 1, 20000, 20800, INT32_MIN, 20700, 5};
@@ -20,7 +20,7 @@ static const uint16_t known_kinds[KINDS] = {NOTIFY_KIND_LABOUR_FINDING, NOTIFY_K
                                             NOTIFY_KIND_PAYMENT_OVERDUE, NOTIFY_KIND_CARD_GAP, NOTIFY_KIND_ADAPTER_FAILING,
                                             NOTIFY_KIND_INVOICE_UNPAID, NOTIFY_KIND_STATEMENT_MISSING,
                                             NOTIFY_KIND_FISCAL_MISSING, NOTIFY_KIND_UNMATCHED, NOTIFY_KIND_MONTH_OPEN,
-                                            NOTIFY_KIND_CLOSED_CHANGED};
+                                            NOTIFY_KIND_CLOSED_CHANGED, NOTIFY_KIND_POS_UNCONFIRMED};
 
 typedef struct fuzz_case {
     notify_answered answered;
@@ -36,6 +36,16 @@ static void require(bool holds) {
 
 static void put_word(uint8_t *subject, size_t offset, uint32_t value) {
     for (size_t place = 0; place < 4u; place++) subject[offset + place] = (uint8_t)(value >> (8u * place));
+}
+
+static void shape_numbered(uint8_t *subject, uint16_t kind, uint32_t number) {
+    put_word(subject, 0, number + 1u);
+    if (kind == NOTIFY_KIND_POS_UNCONFIRMED) {
+        put_word(subject, 4, number % 4u);
+        put_word(subject, 8, number % 3u);
+    } else if (number % 3u == 0u) {
+        put_word(subject, 4, 20700);
+    }
 }
 
 static void shape_subject(uint8_t *subject, uint16_t kind, uint32_t number) {
@@ -55,8 +65,7 @@ static void shape_subject(uint8_t *subject, uint16_t kind, uint32_t number) {
     } else if (kind == NOTIFY_KIND_COVERAGE) {
         put_word(subject, 0, 20750u + number % 30u);
     } else {
-        put_word(subject, 0, number + 1u);
-        if (number % 3u == 0u) put_word(subject, 4, 20700);
+        shape_numbered(subject, kind, number);
     }
 }
 

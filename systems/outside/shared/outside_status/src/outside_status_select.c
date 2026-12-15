@@ -20,5 +20,6 @@ bool outside_status_line_of(const outside_status_status *state, unsigned adapter
     line->gone_count = state->gone.count;
     line->gone_last_utc = state->gone.last_s;
     line->void_refused = state->gone.refused;
+    memcpy(line->list_cut, state->list.cut, sizeof line->list_cut);
     return true;
 }

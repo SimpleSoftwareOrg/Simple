@@ -7,6 +7,7 @@
 
 enum {
     ASKED = BENCH_NOON + 100,
+    TWO_LISTINGS_S = 800,
     NEW_POS_ID = 5003,
     CATEGORY_KEY = 1,
     LOCAL_CHANGE = 9,
@@ -40,6 +41,13 @@ static uint32_t key_of(uint32_t change) {
     return outside_money_change_get(bench_money(), change, &info) ? info.key : 0u;
 }
 
+static void answer_items(icash_ended *ended) {
+    icash_done done = bench_done(ICASH_ANSWER_DATA, ICASH_DONE_END, 1);
+    done.total = 1;
+    done.put = 1;
+    put_done(ended, &done);
+}
+
 static void answer_pos(const scene_call *call, icash_ended *ended) {
     icash_done done = bench_done(ICASH_ANSWER_CHANGE_DONE, 0, 0);
     if (failed_now(call, ended)) return;
@@ -68,6 +76,11 @@ static void answer_groups(const scene_call *call, icash_ended *ended) {
     done.put = 1;
     done.last_id = BENCH_GROUP;
     put_done(ended, &done);
+}
+
+static void answer_lists(const scene_call *call, icash_ended *ended) {
+    answer_groups(call, ended);
+    if (call->operation == ICASH_OP_ITEMS) answer_items(ended);
 }
 
 static bool warm(void) {
@@ -104,17 +117,16 @@ static void t_a_price_change_is_pushed_as_an_update_then_pulled(ctest_t *test) {
     CHECK_EQ_U64(test, outside_money_next_waiting(bench_money(), 0), 0);
 }
 
-static void t_an_add_that_timed_out_and_did_not_land_is_sent_after_pull(ctest_t *test) {
+static void t_an_add_that_timed_out_is_sent_after_two_listings(ctest_t *test) {
     CHECK(test, warm() && bench_pos_change(BENCH_CHANGE, 1, BENCH_KEY, POS_CHANGE_ADD));
     CHECK(test, fail_next(ICASH_OP_ADD, OUTCALL_OUTCOME_TIMEOUT, 1));
-    icash_sync_scene_run(ASKED, ASKED + 200, answer_groups);
+    icash_sync_scene_run(ASKED, ASKED + TWO_LISTINGS_S, answer_lists);
     CHECK_EQ_U64(test, scene_op_from(ASKED, 0), ICASH_OP_ADD);
     CHECK_EQ_U64(test, scene_op_from(ASKED, 1), ICASH_OP_GROUPS);
     CHECK_EQ_I64(test, icash_sync_scene_nth_from(ASKED, 1)->at_utc, ASKED + ICASH_SYNC_RETRY_BASE_S + 1);
     CHECK_EQ_U64(test, scene_op_from(ASKED, 2), ICASH_OP_ITEMS);
-    CHECK_EQ_U64(test, scene_op_from(ASKED, 3), ICASH_OP_ADD);
-    CHECK_EQ_U64(test, scene_op_from(ASKED, 4), ICASH_OP_GROUPS);
-    CHECK_EQ_U64(test, icash_sync_scene_between(ICASH_OP_ADD, ASKED, ASKED + 200), 2);
+    CHECK_EQ_U64(test, icash_sync_scene_between(ICASH_OP_ADD, ASKED, ASKED + ICASH_SYNC_CATALOG_S), 1);
+    CHECK_EQ_U64(test, icash_sync_scene_between(ICASH_OP_ADD, ASKED, ASKED + TWO_LISTINGS_S), 2);
     CHECK_EQ_U64(test, outside_money_next_waiting(bench_money(), 0), 0);
 }
 
@@ -170,14 +182,15 @@ static void t_a_new_category_reaches_the_pos_before_the_product_in_it(ctest_t *t
     CHECK_EQ_U64(test, outside_money_next_waiting(bench_money(), 0), 0);
 }
 
-static void t_a_lost_category_add_is_listed_before_it_is_sent_again(ctest_t *test) {
+static void t_a_lost_category_add_is_listed_twice_before_it_is_sent_again(ctest_t *test) {
     CHECK(test, warm() && new_category_with_a_product());
     CHECK(test, fail_next(ICASH_OP_GROUP_ADD, OUTCALL_OUTCOME_TIMEOUT, 1));
-    icash_sync_scene_run(ASKED, ASKED + 100, answer_groups);
+    icash_sync_scene_run(ASKED, ASKED + TWO_LISTINGS_S, answer_groups);
     CHECK_EQ_U64(test, scene_op_from(ASKED, 0), ICASH_OP_GROUP_ADD);
     CHECK_EQ_U64(test, scene_op_from(ASKED, 1), ICASH_OP_GROUPS);
     CHECK_EQ_U64(test, scene_op_from(ASKED, 2), ICASH_OP_ITEMS);
-    CHECK_EQ_U64(test, scene_op_from(ASKED, 3), ICASH_OP_GROUP_ADD);
+    CHECK_EQ_U64(test, icash_sync_scene_between(ICASH_OP_GROUP_ADD, ASKED, ASKED + ICASH_SYNC_CATALOG_S), 1);
+    CHECK_EQ_U64(test, icash_sync_scene_between(ICASH_OP_GROUP_ADD, ASKED, ASKED + TWO_LISTINGS_S), 2);
     CHECK_EQ_U64(test, icash_sync_scene_state()->groups_before_push, 0);
 }
 
@@ -226,16 +239,16 @@ static void t_a_first_start_after_the_night_reads_all_of_it_in_one_window(ctest_
 CTEST_SUITE("icash_sync_scene_push",
             {"a_new_item_is_pushed_at_once_and_pulled_right_after", t_a_new_item_is_pushed_at_once_and_pulled_right_after},
             {"a_price_change_is_pushed_as_an_update_then_pulled", t_a_price_change_is_pushed_as_an_update_then_pulled},
-            {"an_add_that_timed_out_and_did_not_land_is_sent_after_pull",
-             t_an_add_that_timed_out_and_did_not_land_is_sent_after_pull},
+            {"an_add_that_timed_out_is_sent_after_two_listings",
+             t_an_add_that_timed_out_is_sent_after_two_listings},
             {"a_push_that_keeps_failing_is_retried_with_a_growing_delay",
              t_a_push_that_keeps_failing_is_retried_with_a_growing_delay},
             {"a_refused_push_fails_the_change_without_a_back_off", t_a_refused_push_fails_the_change_without_a_back_off},
             {"a_cold_start_pulls_before_it_pushes_a_waiting_add", t_a_cold_start_pulls_before_it_pushes_a_waiting_add},
             {"a_new_category_reaches_the_pos_before_the_product_in_it",
              t_a_new_category_reaches_the_pos_before_the_product_in_it},
-            {"a_lost_category_add_is_listed_before_it_is_sent_again",
-             t_a_lost_category_add_is_listed_before_it_is_sent_again},
+            {"a_lost_category_add_is_listed_twice_before_it_is_sent_again",
+             t_a_lost_category_add_is_listed_twice_before_it_is_sent_again},
             {"a_failing_group_list_holds_back_category_pushes_only",
              t_a_failing_group_list_holds_back_category_pushes_only},
             {"a_first_start_after_the_night_reads_all_of_it_in_one_window",

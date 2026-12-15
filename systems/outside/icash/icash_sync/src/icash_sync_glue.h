@@ -7,6 +7,7 @@
 #include "lib/mod/clock/catalog/clock_catalog.h"
 #include "lib/mod/outcall/catalog/outcall_catalog.h"
 #include "lib/rt/evcontract/evcontract.h"
+#include "systems/front/notify/catalog/notify_catalog.h"
 #include "systems/money/pos/catalog/pos_catalog.h"
 #include "systems/outside/foreign/outside_foreign.h"
 #include "systems/outside/icash/icash_sync/icash_sync.h"
@@ -28,6 +29,9 @@ bool icash_sync_emit_change_done(ev_out *out, const pos_change_done *event);
 bool icash_sync_emit_change_refused(ev_out *out, const pos_failure *event);
 bool icash_sync_emit_category_done(ev_out *out, const pos_category_done *event);
 bool icash_sync_emit_category_refused(ev_out *out, const pos_failure *event);
+bool icash_sync_emit_change_held(ev_out *out, const pos_failure *event);
+bool icash_sync_emit_category_held(ev_out *out, const pos_failure *event);
+unsigned char *icash_sync_emit_raise(ev_out *out, const notify_raise *event, uint32_t tail_bytes);
 bool icash_sync_emit_put_receipt(ev_out *out, const money_sales_receipt *event);
 
 void icash_sync_on_clock_tick(const ev_view *view, const ev_head *head, const clock_tick *event, ev_out *out);
@@ -85,5 +89,7 @@ void icash_sync_sync_on_change_done(icash_sync_sync *state, const ev_head *head,
 void icash_sync_sync_on_change_refused(icash_sync_sync *state, const ev_head *head, const pos_failure *event);
 void icash_sync_sync_on_category_done(icash_sync_sync *state, const ev_head *head, const pos_category_done *event);
 void icash_sync_sync_on_category_refused(icash_sync_sync *state, const ev_head *head, const pos_failure *event);
+void icash_sync_sync_on_change_held(icash_sync_sync *state, const ev_head *head, const pos_failure *event);
+void icash_sync_sync_on_category_held(icash_sync_sync *state, const ev_head *head, const pos_failure *event);
 
 #endif

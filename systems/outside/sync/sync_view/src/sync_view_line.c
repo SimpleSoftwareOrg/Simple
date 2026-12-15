@@ -51,6 +51,11 @@ static void sync_view_put_void_refused(rows *builder, const outside_status_line 
     rows_unsigned(builder, SYNC_VIEW_KEY_VOID_REFUSED, line->void_refused);
 }
 
+static void sync_view_put_cut(rows *builder, const outside_status_line *line) {
+    if (line->list_cut[OUTSIDE_STATUS_LIST_ITEMS] != 0u) rows_literal(builder, "; the product list is incomplete");
+    if (line->list_cut[OUTSIDE_STATUS_LIST_GROUPS] != 0u) rows_literal(builder, "; the category list is incomplete");
+}
+
 void sync_view_put_line(rows *builder, const sync_view_subject *subject, unsigned adapter) {
     outside_status_line line;
     rows_begin(builder, SYNC_VIEW_SHAPE_LINE);
@@ -64,6 +69,7 @@ void sync_view_put_line(rows *builder, const sync_view_subject *subject, unsigne
     sync_view_put_counts(builder, &line, sync_view_counts_of(subject, adapter));
     sync_view_put_gone(builder, &line);
     sync_view_put_void_refused(builder, &line);
+    sync_view_put_cut(builder, &line);
     rows_literal(builder, line.in_flight != 0u ? "; a call is running now.\n" : "; idle.\n");
 }
 

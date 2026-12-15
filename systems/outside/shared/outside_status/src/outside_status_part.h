@@ -25,6 +25,8 @@ bool outside_status_gone_of(const icash_ended *ended);
 bool outside_status_void_refused_of(const icash_ended *ended);
 void outside_status_count_gone(outside_status_gone *gone, const outside_status_adapter *adapter, const ev_head *head);
 void outside_status_count_refused(outside_status_gone *gone);
+void outside_status_list_page(outside_status_list *list, const icash_started *started);
+void outside_status_list_read(outside_status_list *list, const icash_ended *ended);
 
 void outside_status_judge_icash(const icash_ended *ended, outside_status_verdict *verdict);
 void outside_status_judge_viva(const viva_ended *ended, outside_status_verdict *verdict);

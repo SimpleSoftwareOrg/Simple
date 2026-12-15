@@ -18,9 +18,12 @@ enum {
     OUTSIDE_STATUS_D1 = 2,
     OUTSIDE_STATUS_VIVA = 3,
     OUTSIDE_STATUS_ADAPTER_BYTES = 40,
-    OUTSIDE_STATUS_STATE_BYTES = 176,
+    OUTSIDE_STATUS_STATE_BYTES = 192,
     OUTSIDE_STATUS_FOLD_COUNT = 8,
-    OUTSIDE_STATUS_SKIPPED_MAX = 65535
+    OUTSIDE_STATUS_SKIPPED_MAX = 65535,
+    OUTSIDE_STATUS_LIST_ITEMS = 0,
+    OUTSIDE_STATUS_LIST_GROUPS = 1,
+    OUTSIDE_STATUS_LISTS = 2
 };
 
 typedef struct outside_status_adapter {
@@ -39,9 +42,17 @@ typedef struct outside_status_gone {
     uint32_t refused;
 } outside_status_gone;
 
+typedef struct outside_status_list {
+    uint32_t seen;
+    uint32_t put;
+    uint8_t cut[OUTSIDE_STATUS_LISTS];
+    uint8_t reserved[6];
+} outside_status_list;
+
 typedef struct outside_status_status {
     outside_status_adapter adapters[OUTSIDE_STATUS_ADAPTERS];
     outside_status_gone gone;
+    outside_status_list list;
 } outside_status_status;
 
 typedef struct outside_status_state {
@@ -57,7 +68,8 @@ typedef struct outside_status_line {
     uint32_t gone_count;
     int64_t gone_last_utc;
     uint32_t void_refused;
-    uint32_t reserved;
+    uint8_t list_cut[OUTSIDE_STATUS_LISTS];
+    uint8_t reserved[2];
 } outside_status_line;
 
 _Static_assert(sizeof(outside_status_adapter) == OUTSIDE_STATUS_ADAPTER_BYTES, "an adapter status is 40 bytes");
@@ -65,7 +77,9 @@ _Static_assert(offsetof(outside_status_adapter, call) == 24, "the open call foll
 _Static_assert(offsetof(outside_status_adapter, last_outcome) == 32, "outside_status_adapter has no implicit padding");
 _Static_assert(sizeof(outside_status_gone) == 16, "the gone count is 16 bytes");
 _Static_assert(offsetof(outside_status_status, gone) == 160, "the gone count follows the four adapters");
-_Static_assert(sizeof(outside_status_status) == OUTSIDE_STATUS_STATE_BYTES, "the selector is 176 bytes");
+_Static_assert(sizeof(outside_status_status) == OUTSIDE_STATUS_STATE_BYTES, "the selector is 192 bytes");
+_Static_assert(sizeof(outside_status_list) == 16, "the list count is 16 bytes");
+_Static_assert(offsetof(outside_status_status, list) == 176, "the list count follows the gone count");
 _Static_assert(sizeof(outside_status_state) == OUTSIDE_STATUS_STATE_BYTES, "the module state is the selector");
 _Static_assert(sizeof(outside_status_line) == 40, "outside_status_line has no implicit padding");
 

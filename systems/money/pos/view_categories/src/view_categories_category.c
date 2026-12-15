@@ -62,10 +62,18 @@ static void view_categories_put_stand(rows *builder, const items_category_info *
     view_categories_put_user(builder, VIEW_CATEGORIES_KEY_STAND, info->stand_name);
 }
 
+static void view_categories_put_held(rows *builder, const items_category_info *info) {
+    rows_literal(builder, "change waiting");
+    if (info->reason.len == 0u) return;
+    rows_literal(builder, ": ");
+    view_categories_put_reason(builder, info->reason);
+    rows_literal(builder, "; checking whether the category is there before sending it again");
+}
+
 static void view_categories_put_sync(rows *builder, const items_category_info *info) {
     rows_literal(builder, " | ");
     if (info->sync == ITEMS_SYNC_ON_POS) rows_literal(builder, "on the POS");
-    if (info->sync == ITEMS_SYNC_WAITING) rows_literal(builder, "change waiting");
+    if (info->sync == ITEMS_SYNC_WAITING) view_categories_put_held(builder, info);
     if (info->sync == ITEMS_SYNC_NONE) rows_literal(builder, "-");
     if (info->sync != ITEMS_SYNC_FAILED) return;
     rows_literal(builder, "last change failed: ");

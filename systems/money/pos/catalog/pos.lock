@@ -133,4 +133,8 @@ range field row_kind 1 5
 range field row 0 191
 range field wire_bytes 0 32768
 39 clock.wake 126082e466c2ca5e92926095df476974ca91dfa885ae225492a808ba66ffb803
-head 40 291004e7b84bfe55f176a08f3fa440996fda5d34f4f44dc2ad71a95f925d45c9
+40 pos.change_held 09ecdacf68ffb95a096ed244c830425c824de3e76b51f819ef16df639401b528
+range field change 1 4294967295
+41 pos.category_held ce32cae278a4dba9dfe6cae4051c3d7cec38b574f064b6964ee38420c6babb37
+range field change 1 4294967295
+head 42 cd1f8434587bb4c594c32fd0f1920e6077f7856b87680d7d0ca0024717b1b9e7

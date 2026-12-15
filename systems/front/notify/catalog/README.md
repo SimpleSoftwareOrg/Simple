@@ -33,7 +33,7 @@ own internal `notify.refused`, which no raiser receives, and the caller gets its
 
 | Entry | Field | Range |
 |---|---|---|
-| raise, opened | `kind` | 0x0601..0x1103 (the fifteen kinds below lie inside; the module knows the exact set; F537 widened it from 0x1005) |
+| raise, opened | `kind` | 0x0601..0x1103 (the sixteen kinds below lie inside; the module knows the exact set; F537 widened it from 0x1005) |
 | raise, opened | `title_bytes` | 1..32 |
 | raise, opened | `night` | 0..2,147,483,647 (the old check: not negative) |
 | raise, opened | `amount_cents`, `subject` | any value (a subject all zero is refused by the module, as `notify_raise_ok` did) |
@@ -51,10 +51,10 @@ own internal `notify.refused`, which no raiser receives, and the caller gets its
 The kinds of a raise, by raising system (values from `systems/club/notify/alerts`, fixed by `plan/wave3.md` section 8 and
 `plan/wave4.md` section 10): Venue `staff` 0x0601 labour finding, 0x0602 schedule unapproved, 0x0603 coverage; Money `bank`
 0x0C01 payment overdue, 0x0C02 card gap, `invoices` 0x0E01 invoice unpaid, `books` 0x1001 statement missing, 0x1002 fiscal
-missing, 0x1003 unmatched, 0x1004 month open, 0x1005 closed changed; Outside `viva` 0x0D01 adapter failing. 0x0D01 lies
+missing, 0x1003 unmatched, 0x1004 month open, 0x1005 closed changed; Outside `viva` 0x0D01 adapter failing, `icash` 0x0701 not confirmed by iCash. 0x0D01 lies
 inside the range, so the range holds all twelve. F537 adds House `cases.due` 0x1101 case action due (subject: the local
 day), 0x1102 door ban starts and 0x1103 door ban ended (subject: the club night, noon to noon), so the range now ends at
-0x1103 and holds fifteen; a range only widens, so stored records stay valid.
+0x1103 and holds sixteen; a range only widens, so stored records stay valid.
 
 ## Files
 
@@ -66,5 +66,5 @@ day), 0x1102 door ban starts and 0x1103 door ban ended (subject: the club night,
 | `tests/notify_catalog_test.c` | name, scope, no library, kind numbers, borders, lock lines and head |
 | `tests/notify_rows_test.c`, `tests/notify_call_rows_test.c` | every row against its struct, borders, tails |
 | `tests/notify_payload_test.c`, `tests/notify_call_payload_test.c` | every range at its edge and one past, lengths, reserved bytes |
-| `tests/notify_raise_test.c` | `a_raise_from_each_system_validates`: the fifteen kinds of Venue, Money, Outside and House |
+| `tests/notify_raise_test.c` | `a_raise_from_each_system_validates`: the sixteen kinds of Venue, Money, Outside and House |
 | `tests/notify_values_fuzz.c` | layout and value check of every entry against a model in standard C |

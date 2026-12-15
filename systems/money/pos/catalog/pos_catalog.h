@@ -50,10 +50,12 @@ enum {
     POS_CALL_ASKED = POS_SCOPE * EV_SCOPE_KINDS + 36,
     POS_CALL_REPLY = POS_SCOPE * EV_SCOPE_KINDS + 37,
     POS_DECLARE_ROW = POS_SCOPE * EV_SCOPE_KINDS + 38,
-    POS_CLOCK_WAKE = POS_SCOPE * EV_SCOPE_KINDS + 39
+    POS_CLOCK_WAKE = POS_SCOPE * EV_SCOPE_KINDS + 39,
+    POS_CHANGE_HELD = POS_SCOPE * EV_SCOPE_KINDS + 40,
+    POS_CATEGORY_HELD = POS_SCOPE * EV_SCOPE_KINDS + 41
 };
 
-enum { POS_OWN_ENTRIES = 35, POS_LIBRARIES = 3, POS_ENTRIES = 40, POS_INPUTS = 11, POS_REQUESTS = 5, POS_FACTS = 17 };
+enum { POS_OWN_ENTRIES = 37, POS_LIBRARIES = 3, POS_ENTRIES = 42, POS_INPUTS = 11, POS_REQUESTS = 5, POS_FACTS = 17, POS_HELD = 2 };
 
 enum {
     POS_TOOL_LIST_PRODUCTS = 0,
@@ -73,6 +75,8 @@ extern const ev_entry pos_put_item_entry;
 extern const ev_entry pos_put_item_name_entry;
 extern const ev_entry pos_put_group_entry;
 extern const ev_entry pos_pull_complete_entry;
+extern const ev_entry pos_change_held_entry;
+extern const ev_entry pos_category_held_entry;
 extern const ev_entry pos_put_category_entry;
 extern const ev_entry pos_put_category_name_entry;
 extern const ev_entry pos_categories_complete_entry;
