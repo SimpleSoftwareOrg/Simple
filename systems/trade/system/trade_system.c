@@ -9,6 +9,7 @@
 #include "systems/trade/mix/mix_sales/mix_sales.h"
 #include "systems/trade/mix/mix_status/mix_status.h"
 #include "systems/trade/mix/mix_sold/mix_sold.h"
+#include "systems/trade/mix/mix_views/mix_views.h"
 
 static mix_sales_state trade_mix_sales_state;
 static tally_state trade_tally_state;
@@ -28,6 +29,7 @@ static const ev_instance trade_mix_instances[TRADE_MIX_INSTANCES] = {
      .state_bytes = sizeof trade_mix_declare_state},
     {.module = &call_5_module, .state = &trade_mix_call_state, .state_bytes = sizeof trade_mix_call_state},
     {.module = &mix_sold_module, .state = &trade_mix_sold_state, .state_bytes = sizeof trade_mix_sold_state},
+    {.module = &mix_views_module},
 };
 
 static const ev_subsystem trade_subsystems[] = {

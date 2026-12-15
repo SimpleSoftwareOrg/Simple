@@ -40,9 +40,14 @@ static bool asked_holds(const call_request *call, const ev_view *view) {
     return call->ticket.caller >= CALL_CALLER_PERSON && call->ticket.caller <= CALL_CALLER_LOGGED;
 }
 
+static bool answered_elsewhere(uint16_t tool) {
+    return tool > MIX_TOOL_STATUS && tool < MIX_TOOL_COUNT;
+}
+
 void mix_status_on_call_asked(const ev_view *view, const ev_head *head, const call_request *event, ev_out *out) {
     mix_status_subject subject = {.book = mix_status_read_book(view)};
     bool usable = subject.book != NULL && asked_holds(event, view);
+    if (answered_elsewhere(event->ticket.tool)) return;
     rows_reply reply = {.fill = usable ? fill_status : fill_broken, .subject = &subject, .is_error = usable ? 0 : 1};
     call_reply fixed = {0};
     uint32_t bytes = rows_prepare(&reply, event->ticket.conn, &fixed);

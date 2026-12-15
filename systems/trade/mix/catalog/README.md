@@ -48,6 +48,15 @@ Departures from the feature plan, accepted by the lead:
 
 The lock is produced by `python3 -I -B tools/evlock.py write systems/trade/mix/catalog`.
 
+## Tools (`mix_table`)
+
+| Tool | Answered by |
+|---|---|
+| 0 `get_sales_status` | `mix.status` |
+| 1 `list_sales_receipts`, 2 `list_sales_products`, 3 `list_sales_categories`, 4 `list_sales_hours` | `mix.views` (F514) |
+
+Front's `sales` family runs each with one action (`status`, `receipts`, `products`, `categories`, `hours`).
+
 ## Files
 
 | File | Content |
