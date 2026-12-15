@@ -130,15 +130,15 @@ static void t_init_refuses_null_arguments(ctest_t *test) {
     evlink_args args;
     CHECK(test, link_kit_start());
     plan = kit_plan(0, &evlink_pair_application);
-    args = (evlink_args){plan, &g_closed, g_windows, KIT_WINDOW_BYTES, false};
+    args = (evlink_args){plan, &g_closed, g_windows, KIT_WINDOW_BYTES, false, NULL, 0};
     CHECK(test, evlink_init(&g_links, &args));
     CHECK(test, !evlink_init(NULL, &args));
     CHECK(test, !evlink_init(&g_links, NULL));
-    args = (evlink_args){NULL, &g_closed, g_windows, KIT_WINDOW_BYTES, false};
+    args = (evlink_args){NULL, &g_closed, g_windows, KIT_WINDOW_BYTES, false, NULL, 0};
     CHECK(test, !evlink_init(&g_links, &args));
-    args = (evlink_args){plan, NULL, g_windows, KIT_WINDOW_BYTES, false};
+    args = (evlink_args){plan, NULL, g_windows, KIT_WINDOW_BYTES, false, NULL, 0};
     CHECK(test, !evlink_init(&g_links, &args));
-    args = (evlink_args){plan, &g_closed, NULL, KIT_WINDOW_BYTES, false};
+    args = (evlink_args){plan, &g_closed, NULL, KIT_WINDOW_BYTES, false, NULL, 0};
     CHECK(test, !evlink_init(&g_links, &args));
 }
 
@@ -147,20 +147,20 @@ static void t_init_refuses_unusable_windows(ctest_t *test) {
     evlink_args args;
     CHECK(test, link_kit_start());
     plan = kit_plan(0, &evlink_pair_application);
-    args = (evlink_args){plan, &g_closed, g_windows + 4, KIT_WINDOW_BYTES, false};
+    args = (evlink_args){plan, &g_closed, g_windows + 4, KIT_WINDOW_BYTES, false, NULL, 0};
     CHECK(test, !evlink_init(&g_links, &args));
-    args = (evlink_args){plan, &g_closed, g_windows, KIT_WINDOW_BYTES - 8, false};
+    args = (evlink_args){plan, &g_closed, g_windows, KIT_WINDOW_BYTES - 8, false, NULL, 0};
     CHECK(test, !evlink_init(&g_links, &args));
-    args = (evlink_args){plan, &g_closed, g_windows, KIT_WINDOW_BYTES + 4, false};
+    args = (evlink_args){plan, &g_closed, g_windows, KIT_WINDOW_BYTES + 4, false, NULL, 0};
     CHECK(test, !evlink_init(&g_links, &args));
-    args = (evlink_args){plan, &g_closed, g_windows, KIT_WINDOW_BYTES + 8, false};
+    args = (evlink_args){plan, &g_closed, g_windows, KIT_WINDOW_BYTES + 8, false, NULL, 0};
     CHECK(test, evlink_init(&g_links, &args));
 }
 
 static void t_init_starts_every_route_and_target_unknown(ctest_t *test) {
     evlink_args args;
     CHECK(test, link_kit_start());
-    args = (evlink_args){kit_plan(0, &trio_application), &g_closed, g_windows, KIT_WINDOW_BYTES, false};
+    args = (evlink_args){kit_plan(0, &trio_application), &g_closed, g_windows, KIT_WINDOW_BYTES, false, NULL, 0};
     CHECK(test, evlink_init(&g_links, &args));
     CHECK_EQ_U64(test, g_links.route_count, 3);
     CHECK(test, !g_links.routes[0].known && !g_links.routes[2].known);

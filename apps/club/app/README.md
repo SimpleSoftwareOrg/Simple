@@ -129,7 +129,9 @@ clock and every ticking system sends its refusals there, and that leaving one ou
 `club_group.h`, `DRVLOOP_RUN_STEPS`: a group may take one loop run's steps; the value is a tuning, no promise rests on it, P753).
 Memory is the larger of the host's need (group, commit, five windows, the four inboxes) and a replay's (ruling AW2), 8,831,056
 bytes, the replay's; `the_template_memory_fits_a_replay`. Scratch is a union of the largest module scratches of Front,
-`VENUE_SCRATCH_BYTES`, `MONEY_SCRATCH_BYTES` and `OUTSIDE_SCRATCH_BYTES`.
+`VENUE_SCRATCH_BYTES`, `MONEY_SCRATCH_BYTES` and `OUTSIDE_SCRATCH_BYTES`. `club_heads` keeps the catalog heads of
+the process: two lengths for every scope of every system (`CLUB_HEAD_ROWS`, 160 rows);
+`the_template_keeps_two_head_rows_for_every_catalog`.
 
 ## Marks (ruling AY1)
 

@@ -174,7 +174,7 @@ static void t_received_into_a_target_no_open_lists_is_mismatch(ctest_t *test) {
     evlink_args args;
     three_notes(test);
     args = (evlink_args){kit_plan(1, &evlink_pair_application), &g_host.file, g_host.links.args.windows, KIT_WINDOW_BYTES,
-                         true};
+                         true, NULL, 0};
     CHECK(test, evlink_init(&g_replay.links, &args));
     memset(&record, 0, sizeof record);
     record = (rawfile_record){.type = RAWFILE_RECEIVED, .system = BETA + 1, .offset = 4096, .group = 4096};

@@ -133,7 +133,8 @@ bool evhost_layout(evhost *host) {
     unsigned char *bytes = host->config.memory.bytes;
     uint32_t window = host->config.window_bytes;
     uint64_t offset = (uint64_t)evplan_system_count(&host->plan) * window;
-    evlink_args links = {.plan = &host->plan, .file = &host->file, .windows = bytes, .window_bytes = window};
+    evlink_args links = {.plan = &host->plan, .file = &host->file, .windows = bytes, .window_bytes = window,
+                         .head_rows = host->config.head_rows, .head_cap = host->config.head_cap};
     host->spare_window = bytes + offset;
     offset += window;
     if (!inboxes_place(host, bytes, &offset)) return false;

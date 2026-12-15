@@ -132,7 +132,7 @@ static void kit_reset(kit_host *host, bool replay, bool bare) {
 }
 
 evlink_rc evlink_kit_walk(kit_host *host, const evplan *plan, bool replay) {
-    evlink_args links_args = {plan, &host->file, g_windows[replay ? 1 : 0], KIT_WINDOW_BYTES, replay};
+    evlink_args links_args = {plan, &host->file, g_windows[replay ? 1 : 0], KIT_WINDOW_BYTES, replay, NULL, 0};
     rawfile_open_args args = kit_args(&host->guard, kit_visit, host, replay);
     rawfile_opened opened;
     rawfile_rc result;

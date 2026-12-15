@@ -24,7 +24,7 @@ static void fresh_links(ctest_t *test, bool replay) {
     plan = kit_plan(0, &evlink_pair_application);
     CHECK_EQ_U64(test, evlink_kit_open(&g_host, plan), EVLINK_OK);
     g_open_bytes = evlink_body(&g_host.links, g_open, BODY_CAP);
-    args = (evlink_args){plan, &g_host.file, g_windows, KIT_WINDOW_BYTES, replay};
+    args = (evlink_args){plan, &g_host.file, g_windows, KIT_WINDOW_BYTES, replay, NULL, 0};
     CHECK(test, evlink_init(&g_links, &args));
 }
 

@@ -64,12 +64,22 @@ typedef struct evlink_ahead {
     uint8_t head[EVLINK_HEAD_BYTES];
 } evlink_ahead;
 
+typedef struct evlink_head {
+    const ev_catalog *catalog;
+    const ev_entry *const *entries;
+    uint32_t length;
+    uint8_t head[EVLINK_HEAD_BYTES];
+    uint8_t reserved[4];
+} evlink_head;
+
 typedef struct evlink_args {
     const evplan *plan;
     const rawfile *file;
     unsigned char *windows;
     uint32_t window_bytes;
     bool replay;
+    evlink_head *head_rows;
+    uint32_t head_cap;
 } evlink_args;
 
 typedef struct evlink {

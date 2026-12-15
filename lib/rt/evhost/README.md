@@ -159,6 +159,11 @@ dropped. Then one group:
   input carries its origin's `time_us`.
 - **Numbering.** A step takes its system's next `seq` when it starts; a push carries no number.
 
+## Catalog heads
+
+`evhost_config.head_rows` and `head_cap` are handed to `evlink` unchanged (see its README): a table of catalog heads that
+the caller owns and keeps across opens. `NULL` and 0, the default, hash every head at every open as before.
+
 ## Inputs that may wait (P703, ruling BS)
 
 `evhost_config.wait_kinds` lists, per system, input kinds that may wait (`{system, kind}`, at most 16;

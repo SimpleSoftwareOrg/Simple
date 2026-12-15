@@ -95,6 +95,8 @@ typedef struct evhost_config {
     bool check_states;
     const evhost_wait_kind *wait_kinds;
     uint16_t wait_kind_count;
+    evlink_head *head_rows;
+    uint32_t head_cap;
 } evhost_config;
 
 typedef struct evhost_report {

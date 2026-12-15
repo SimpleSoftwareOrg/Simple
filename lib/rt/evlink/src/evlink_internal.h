@@ -103,6 +103,7 @@ uint16_t evlink_system_total(const evlink *links);
 const ev_system *evlink_system_decl(const evlink *links, uint16_t system);
 const ev_route *evlink_route_decl(const evlink *links, uint16_t route);
 const ev_catalog *evlink_catalog_of(const ev_system *system, uint16_t scope);
+bool evlink_catalog_head(const evlink *links, const ev_catalog *catalog, uint16_t length, uint8_t *head);
 uint16_t evlink_catalog_count(const ev_system *system);
 uint16_t evlink_outlet_count(const ev_system *system);
 void evlink_name_field(const char *name, unsigned char *field);

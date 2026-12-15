@@ -120,7 +120,7 @@ static evreplay_rc prepare(evreplay *replay) {
     replay->area_cap = (uint32_t)evreplay_slot_bytes(config->group_bytes);
     memset(replay->area, 0, replay->area_cap);
     links = (evlink_args){&replay->plan, &replay->file, evreplay_windows(replay), config->window_bytes,
-                          !config->fold_only};
+                          !config->fold_only, NULL, 0};
     return evlink_init(&replay->links, &links) ? EVREPLAY_SAME : EVREPLAY_ARG;
 }
 

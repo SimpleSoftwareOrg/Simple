@@ -52,7 +52,7 @@ static uint32_t pair_body(ctest_t *test) {
     plan = kit_plan(0, &evlink_pair_application);
     CHECK_EQ_U64(test, evlink_kit_open(&g_host, plan), EVLINK_OK);
     bytes = evlink_body(&g_host.links, g_body, BODY_CAP);
-    args = (evlink_args){plan, &g_host.file, g_windows, KIT_WINDOW_BYTES, false};
+    args = (evlink_args){plan, &g_host.file, g_windows, KIT_WINDOW_BYTES, false, NULL, 0};
     CHECK(test, evlink_init(&g_fresh, &args));
     memcpy(g_damaged, g_body, bytes);
     return bytes;
@@ -119,7 +119,7 @@ static void t_open_listing_fewer_systems_than_earlier_open_is_systems(ctest_t *t
     CHECK(test, link_kit_start());
     CHECK_EQ_U64(test, evlink_kit_open(&g_host, kit_plan(0, &evlink_pair_application)), EVLINK_OK);
     solo = kit_plan(1, &solo_application);
-    args = (evlink_args){solo, &g_host.file, g_windows, KIT_WINDOW_BYTES, false};
+    args = (evlink_args){solo, &g_host.file, g_windows, KIT_WINDOW_BYTES, false, NULL, 0};
     CHECK(test, evlink_init(&g_fresh, &args));
     g_fresh.starts = 1;
     CHECK_EQ_U64(test, evlink_begin(&g_fresh), EVLINK_OK);

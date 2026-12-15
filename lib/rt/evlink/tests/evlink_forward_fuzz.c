@@ -128,7 +128,7 @@ static void check_bounds(const evlink *links) {
 }
 
 static bool apply_older(evlink *links, const unsigned char *body, uint32_t bytes, uint64_t offset) {
-    evlink_args args = {g_plans[OLDER], &g_host.file, g_windows, KIT_WINDOW_BYTES, false};
+    evlink_args args = {g_plans[OLDER], &g_host.file, g_windows, KIT_WINDOW_BYTES, false, NULL, 0};
     rawfile_record record = record_at(body, bytes, offset);
     evlink_rc result;
     require(evlink_init(links, &args));
@@ -142,7 +142,7 @@ static bool apply_older(evlink *links, const unsigned char *body, uint32_t bytes
 }
 
 static void check_newer_reads(const unsigned char *body, uint32_t bytes, uint64_t offset) {
-    evlink_args args = {g_plans[NEWER], &g_host.file, g_windows + KIT_WINDOW_BYTES, KIT_WINDOW_BYTES, false};
+    evlink_args args = {g_plans[NEWER], &g_host.file, g_windows + KIT_WINDOW_BYTES, KIT_WINDOW_BYTES, false, NULL, 0};
     rawfile_record record = record_at(body, bytes, offset);
     require(evlink_init(&g_again, &args));
     require(evlink_apply(&g_again, &record) == EVLINK_OK);

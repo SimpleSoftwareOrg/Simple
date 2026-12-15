@@ -28,9 +28,9 @@ static uint64_t body_size(const evlink *links) {
     return size;
 }
 
-static void put_catalog(evlink_writer *writer, const ev_catalog *catalog, uint16_t scope) {
+static void put_catalog(evlink_writer *writer, const evlink *links, const ev_catalog *catalog, uint16_t scope) {
     uint8_t head[EVCAT_HASH_BYTES] = {0};
-    if (!evcat_head(catalog, catalog->entry_count, head)) writer->cap = 0;
+    if (!evlink_catalog_head(links, catalog, catalog->entry_count, head)) writer->cap = 0;
     evlink_put16(writer, scope);
     evlink_put_zero(writer, 2);
     evlink_put32(writer, catalog->entry_count);
@@ -65,7 +65,7 @@ static void put_system(evlink_writer *writer, const evlink *links, uint16_t syst
         const evlink_ahead *row = evlink_ahead_find(links, system, scope);
         const ev_catalog *catalog = evlink_catalog_of(decl, scope);
         if (row != NULL) put_ahead(writer, row);
-        else if (catalog != NULL) put_catalog(writer, catalog, scope);
+        else if (catalog != NULL) put_catalog(writer, links, catalog, scope);
     }
     put_outlets(writer, decl);
 }
