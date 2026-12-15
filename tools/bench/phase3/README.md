@@ -45,6 +45,11 @@ its rounds.
   exactly as production does on a deploy: fold-only `EVREPLAY_SAME` with every record, and a refold through
   `evhost_open` that is `EVHOST_OK`. Each later rewrite moves the replaced `small.raw` to `small-prev.raw`, so this
   cross-version check stays.
+  With the sales views (F514) it was written again: 433,488 bytes, 1,747 records (1,746 folded), prefix 578 -> 582.
+  By count per system and kind, the differences are of the same kind: Front declares 4 more rows (102 received, 124 emitted `declare.row`), every
+  system receives 8 more `endpoints.verdict` copies, Front takes one more `clock.tick` and 3 more `clock.wake`, and
+  Outside's outcall records differ only in seq references. The F512/F513 file (423,560 bytes, 1,691 records) is
+  `small-prev.raw` now.
 
 ## Layout
 
