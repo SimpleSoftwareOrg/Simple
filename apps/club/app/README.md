@@ -149,10 +149,10 @@ derived by hand). 4.8's figures are predictions with Money at 8,388,608 and Outs
 
 | Mark | Computed | 4.8 | Phase 3 (Venue and Front, wave5 at 9e2dcbbb) |
 |---|---|---|---|
-| `F` | 18,973,056 | 24,199,472 | 10,576,176 |
-| `S` | 23,175,592 | 32,596,312 | 14,778,712 |
-| `D` | 68,157,440 | 62,914,560 | 31,457,280 |
-| `P` | 91,333,032 | 95,510,872 | 46,235,992 |
+| `F` | 18,981,248 | 24,199,472 | 10,576,176 |
+| `S` | 23,183,784 | 32,596,312 | 14,778,712 |
+| `D` | 68,698,112 | 62,914,560 | 31,457,280 |
+| `P` | 91,955,624 | 95,510,872 | 46,235,992 |
 
 F512 added Trade (system 5, `step_bytes` 524,288, bound 263,032) and its envelope bind on Front, whose bound went to
 2,114,392 and `step_bytes` to 4,194,304: `F` +2,629,672, `D` +11,010,048 (Front's five inputs at the larger step, Trade's
@@ -174,6 +174,10 @@ regenerated the shape lock on purpose: it adds `system 6 house`, its catalogs `r
 (17), and its 19 routes, and removes nothing. The judge found the old lock `CLUB_SHAPE_STALE`, never `UNSAFE` or `REMOVED`:
 each route from a known kind goes into the new system, and each route from House's kinds starts from kinds an older build does
 not know.
+
+F521 added Trade's `recipes` subsystem (slot 2, its own declare and `call_5` instances, its clock tick as a second input).
+Trade's bound went to 526,048 (a second declare instance's rows at start) and its `step_bytes` to 532,480 (130 blocks, the
+bound with a refusal and some room): `F` +8,192, `D` +540,672 (the second input at the new step).
 
 `D` is `evhost_drain_bytes(&club_host)`: Front's `http.closed` may wait (P703, ruling BS2), so Front counts one input more than its 4.
 `P` passes `hostsim`'s default data area (`HOSTSIM_DATA_BYTES`, 48 MiB), so every test here and in `apps/club/clubd` that starts

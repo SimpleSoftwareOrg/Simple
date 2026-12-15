@@ -1,0 +1,39 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "recipes_keep",
+    srcs = glob(["src/*.c"]),
+    headers = ["recipes_keep.h"] + glob(["src/*.h"]),
+    deps = ["//lib/rt/evcontract:evcontract"],
+    exported_deps = [
+        "//lib/rt/evdecl:evdecl",
+        "//systems/trade/foreign:foreign",
+        "//systems/trade/recipes/catalog:catalog",
+        "//systems/trade/recipes/trade_drain:trade_drain",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "kit",
+    srcs = ["tests/recipes_keep_kit.c"],
+    headers = ["tests/recipes_keep_kit.h"],
+    exported_deps = [
+        ":recipes_keep",
+        "//systems/trade/foreign:foreign",
+        "//systems/trade/recipes/trade_drain:trade_drain",
+    ],
+    visibility = ["//systems/trade/recipes/..."],
+)
+
+c_test(
+    name = "recipes_keep_test",
+    srcs = ["tests/recipes_keep_test.c"],
+    deps = [":kit"],
+)
+
+c_fuzz(
+    name = "recipes_keep_fuzz",
+    srcs = ["tests/recipes_keep_fuzz.c"],
+    deps = [":kit"],
+)

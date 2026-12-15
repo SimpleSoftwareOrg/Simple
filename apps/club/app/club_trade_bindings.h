@@ -4,5 +4,7 @@
     {.system = CLUB_TRADE, .kind = MIX_CLOCK_TICK, .driver = ROOT_DRIVER_CLOCK},
     {.system = CLUB_TRADE, .kind = MIX_CLOCK_WAKE, .driver = ROOT_DRIVER_CLOCK},
     {.system = CLUB_TRADE, .kind = EV_KIND_STEP_REFUSED, .driver = ROOT_DRIVER_CLOCK},
+    {.system = CLUB_TRADE, .kind = RECIPES_CLOCK_TICK, .driver = ROOT_DRIVER_CLOCK},
+    {.system = CLUB_TRADE, .kind = RECIPES_CLOCK_WAKE, .driver = ROOT_DRIVER_CLOCK},
 
 #endif

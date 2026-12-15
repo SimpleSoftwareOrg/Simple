@@ -1,0 +1,72 @@
+#ifndef SYSTEMS_TRADE_RECIPES_RECIPES_KEEP_RECIPES_KEEP_H
+#define SYSTEMS_TRADE_RECIPES_RECIPES_KEEP_RECIPES_KEEP_H
+
+#include <stdbool.h>
+#include <stdint.h>
+
+#include "lib/rt/evdecl/evdecl.h"
+#include "systems/trade/recipes/catalog/recipes_catalog.h"
+#include "systems/trade/recipes/trade_drain/trade_drain.h"
+
+enum {
+    RECIPES_KEEP_RECIPES = 512,
+    RECIPES_KEEP_SIZES = 256,
+    RECIPES_KEEP_ITEMS = 512,
+    RECIPES_KEEP_CATEGORIES = 64,
+    RECIPES_KEEP_GROUPS = 4,
+    RECIPES_KEEP_NAME_BYTES = 56
+};
+
+static const uint32_t RECIPES_KEEP_NONE = UINT32_MAX;
+
+typedef struct recipes_item {
+    uint32_t pos_id;
+    uint32_t groups[RECIPES_KEEP_GROUPS];
+    uint8_t group_count;
+    uint8_t status;
+    uint8_t reserved[2];
+    char name[RECIPES_KEEP_NAME_BYTES];
+} recipes_item;
+
+typedef struct recipes_category {
+    uint32_t group;
+    char name[RECIPES_KEEP_NAME_BYTES];
+} recipes_category;
+
+typedef struct recipes_book {
+    trade_drain_recipe recipes[RECIPES_KEEP_RECIPES];
+    trade_drain_size sizes[RECIPES_KEEP_SIZES];
+    recipes_item items[RECIPES_KEEP_ITEMS];
+    recipes_category categories[RECIPES_KEEP_CATEGORIES];
+    uint32_t recipe_count;
+    uint32_t size_count;
+    uint32_t item_count;
+    uint32_t category_count;
+    uint32_t recipes_full;
+    uint32_t sizes_full;
+    uint32_t menu_full;
+    uint32_t refused;
+} recipes_book;
+
+typedef struct recipes_keep_state {
+    recipes_book book;
+} recipes_keep_state;
+
+_Static_assert(sizeof(trade_drain_recipe) == 72, "a recipe is 72 bytes");
+_Static_assert(sizeof(trade_drain_size) == 12, "a size is 12 bytes");
+_Static_assert(sizeof(recipes_item) == 80, "a menu item is 80 bytes");
+_Static_assert(sizeof(recipes_category) == 60, "a category is 60 bytes");
+_Static_assert(sizeof(recipes_book) == 84768, "the book is 84,768 bytes");
+_Static_assert(RECIPES_KEEP_RECIPES == TRADE_DRAIN_RECIPES_MAX && RECIPES_KEEP_SIZES == TRADE_DRAIN_SIZES_MAX, "drain limits");
+_Static_assert(RECIPES_PARTS_MAX == TRADE_DRAIN_PARTS_MAX, "a recipe holds as many parts as trade_drain takes");
+
+extern const ev_module recipes_keep_module;
+
+const trade_drain_recipe *recipes_book_recipe(const recipes_book *book, uint32_t product);
+const trade_drain_size *recipes_book_size(const recipes_book *book, uint32_t stock);
+const recipes_item *recipes_book_item(const recipes_book *book, uint32_t pos_id);
+const recipes_category *recipes_book_category(const recipes_book *book, uint32_t group);
+bool recipes_book_is_stock(const recipes_book *book, const recipes_item *item);
+uint32_t recipes_book_users(const recipes_book *book, uint32_t stock);
+
+#endif

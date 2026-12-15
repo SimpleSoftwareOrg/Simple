@@ -5,6 +5,7 @@
 #include "lib/mod/declare/catalog/declare_catalog.h"
 #include "systems/trade/foreign/trade_foreign.h"
 #include "systems/trade/mix/catalog/mix_catalog.h"
+#include "systems/trade/recipes/catalog/recipes_catalog.h"
 #include "systems/trade/system/trade_system.h"
 
 enum { CLUB_TRADE = 4 };

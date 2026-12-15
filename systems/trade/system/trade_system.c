@@ -10,12 +10,18 @@
 #include "systems/trade/mix/mix_status/mix_status.h"
 #include "systems/trade/mix/mix_sold/mix_sold.h"
 #include "systems/trade/mix/mix_views/mix_views.h"
+#include "systems/trade/recipes/catalog/recipes_catalog.h"
+#include "systems/trade/recipes/recipes_ask/recipes_ask.h"
+#include "systems/trade/recipes/recipes_keep/recipes_keep.h"
 
 static mix_sales_state trade_mix_sales_state;
 static tally_state trade_tally_state;
 static declare_state trade_mix_declare_state;
 static call_state trade_mix_call_state;
 static mix_sold_state trade_mix_sold_state;
+static recipes_keep_state trade_recipes_keep_state;
+static declare_state trade_recipes_declare_state;
+static call_state trade_recipes_call_state;
 
 static const declare_state trade_mix_declare_initial = {
     .table = {.tools = mix_rows, .tool_count = MIX_TOOLS},
@@ -32,16 +38,31 @@ static const ev_instance trade_mix_instances[TRADE_MIX_INSTANCES] = {
     {.module = &mix_views_module},
 };
 
+static const declare_state trade_recipes_declare_initial = {
+    .table = {.tools = recipes_rows, .tool_count = RECIPES_TOOLS},
+    .progress = {.own = {.system = TRADE_SYSTEM_NUMBER, .slot = TRADE_RECIPES_SLOT}}};
+
+static const ev_instance trade_recipes_instances[TRADE_RECIPES_INSTANCES] = {
+    {.module = &recipes_keep_module, .state = &trade_recipes_keep_state, .state_bytes = sizeof trade_recipes_keep_state},
+    {.module = &recipes_ask_module},
+    {.module = &declare_module, .state = &trade_recipes_declare_state, .initial = &trade_recipes_declare_initial,
+     .state_bytes = sizeof trade_recipes_declare_state},
+    {.module = &call_5_module, .state = &trade_recipes_call_state, .state_bytes = sizeof trade_recipes_call_state},
+};
+
 static const ev_subsystem trade_subsystems[] = {
     {.name = "mix", .catalog = &mix_catalog, .instances = trade_mix_instances, .instance_count = TRADE_MIX_INSTANCES},
+    {.name = "recipes", .catalog = &recipes_catalog, .instances = trade_recipes_instances, .instance_count = TRADE_RECIPES_INSTANCES},
 };
 
 static const ev_kind_ref trade_inputs[] = {
     {MIX_CLOCK_TICK, &clock_tick_entry},
+    {RECIPES_CLOCK_TICK, &clock_tick_entry},
 };
 
 static const ev_kind_ref trade_outlets[] = {
     {MIX_CLOCK_WAKE, &clock_wake_entry},
+    {RECIPES_CLOCK_WAKE, &clock_wake_entry},
 };
 
 const ev_system trade_system = {
