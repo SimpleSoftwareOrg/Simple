@@ -20,9 +20,9 @@ enum {
     REPLY_BYTES = 16384
 };
 
-static const char crew_iban[] = "BG27EXMP40401012345678";
-static const char ice_iban[] = "BG61EXMP40411012345678";
-static const char print_iban[] = "BG05EXMP40421012345678";
+static const char crew_iban[] = "BG44EXMP40401012345678";
+static const char ice_iban[] = "BG79EXMP40411012345678";
+static const char print_iban[] = "BG17EXMP40421012345678";
 
 static bool accounts(void) {
     vm_account_seed main_account = {.label = "main", .kind = BOOKS_ACCOUNT_BANK, .currency = VM_EUR, .opened = "2026-01-01"};
