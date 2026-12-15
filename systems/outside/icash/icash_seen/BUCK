@@ -12,6 +12,7 @@ c_library(
         "//systems/outside/foreign:foreign",
         "//systems/outside/icash/catalog:catalog",
         "//systems/outside/shared/outside_money:outside_money",
+        "//systems/outside/sync/catalog:catalog",
     ],
     visibility = ["PUBLIC"],
 )
@@ -19,5 +20,11 @@ c_library(
 c_test(
     name = "icash_seen_test",
     srcs = ["tests/icash_seen_test.c"],
+    deps = [":icash_seen"],
+)
+
+c_test(
+    name = "icash_seen_groups_test",
+    srcs = ["tests/icash_seen_groups_test.c"],
     deps = [":icash_seen"],
 )

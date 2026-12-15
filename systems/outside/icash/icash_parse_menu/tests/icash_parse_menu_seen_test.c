@@ -4,7 +4,7 @@
 #include "ctest/ctest.h"
 #include "systems/outside/icash/icash_parse_menu/tests/icash_parse_menu_bench.h"
 
-enum { LIST_MAX = 24, ID_BYTES = 12, HOUR_S = 3600, MINUTES_TEN_S = 600 };
+enum { LIST_MAX = 24, ID_BYTES = 12, HOUR_S = 3600, SIX_HOURS_S = 21600, MINUTES_TEN_S = 600 };
 
 typedef struct listing {
     uint32_t ids[LIST_MAX];
@@ -103,10 +103,31 @@ static bool money_drops(uint32_t first, uint32_t last) {
     return dropped;
 }
 
-static bool money_takes(const listing *list) {
-    bool held = true;
-    for (uint32_t index = 0; index < list->count; index++) held = held && money_holds(list->ids[index], list->ids[index]);
-    return held;
+static bool money_takes(uint32_t nth) {
+    pos_put_item put;
+    pos_item_set set;
+    if (!bench_command(bench_find(OUTSIDE_FOREIGN_POS_PUT_ITEM, nth), OUTSIDE_FOREIGN_POS_PUT_ITEM, &put, sizeof put)) return false;
+    memset(&set, 0, sizeof set);
+    set.key = put.pos_id + 1000u;
+    set.pos_id = put.pos_id;
+    set.price_cents = put.price_cents;
+    set.tax_group = put.tax_group;
+    set.unit = put.unit;
+    memcpy(set.groups, put.groups, sizeof set.groups);
+    set.n_groups = put.n_groups;
+    set.status = put.status;
+    set.forbid = put.forbid;
+    set.flags = put.flags;
+    memcpy(set.inv, put.inv, sizeof set.inv);
+    return money_fact(OUTSIDE_FOREIGN_POS_ITEM_SET, &set, sizeof set);
+}
+
+static bool money_takes_all(void) {
+    pos_group group;
+    bool taken = true;
+    for (uint32_t nth = 0; nth < puts_made(); nth++) taken = taken && money_takes(nth);
+    if (!menu_bench_output(OUTSIDE_FOREIGN_POS_PUT_GROUP, &group, sizeof group)) return taken;
+    return taken && money_fact(OUTSIDE_FOREIGN_POS_GROUP_SET, &group, sizeof group);
 }
 
 static bool aborted_pull(void) {
@@ -136,10 +157,10 @@ static bool settled(const listing *list) {
     if (!menu_bench_reset()) return false;
     parsed = pull(list);
     menu_bench_at(BENCH_NOW + MINUTES_TEN_S);
-    return parsed.ended && puts_made() == list->count && money_takes(list);
+    return parsed.ended && puts_made() == list->count && money_takes_all();
 }
 
-static void t_a_second_pull_within_the_hour_puts_no_unchanged_row(ctest_t *test) {
+static void t_a_second_pull_puts_no_unchanged_row_or_group(ctest_t *test) {
     listing list = run_of(1, 5);
     bench_parsed parsed;
     CHECK(test, settled(&list));
@@ -151,7 +172,7 @@ static void t_a_second_pull_within_the_hour_puts_no_unchanged_row(ctest_t *test)
     CHECK_EQ_U64(test, puts_made(), 0);
     CHECK_EQ_U64(test, emitted(OUTSIDE_FOREIGN_POS_PUT_ITEM_NAME), 0);
     CHECK_EQ_U64(test, emitted(OUTSIDE_FOREIGN_POS_PULL_COMPLETE), 1);
-    CHECK_EQ_U64(test, emitted(OUTSIDE_FOREIGN_POS_PUT_GROUP), 1);
+    CHECK_EQ_U64(test, emitted(OUTSIDE_FOREIGN_POS_PUT_GROUP), 0);
 }
 
 static void t_a_changed_row_is_put_again_alone(ctest_t *test) {
@@ -223,14 +244,14 @@ static void t_a_restart_keeps_seen_and_puts_no_unchanged_row(ctest_t *test) {
     CHECK_EQ_U64(test, puts_made(), 0);
 }
 
-static void t_a_restart_still_puts_every_row_within_the_hour(ctest_t *test) {
+static void t_a_restart_still_puts_every_row_after_six_hours(ctest_t *test) {
     listing list = run_of(1, 5);
     CHECK(test, settled(&list));
     CHECK_EQ_U64(test, evtest_kit_start(menu_bench_kit(), 2, (BENCH_NOW + MINUTES_TEN_S) * 1000000LL), EVTEST_OK);
-    menu_bench_at(BENCH_NOW + HOUR_S - 1);
+    menu_bench_at(BENCH_NOW + SIX_HOURS_S - 1);
     CHECK(test, pull(&list).ended);
     CHECK_EQ_U64(test, puts_made(), 0);
-    menu_bench_at(BENCH_NOW + HOUR_S);
+    menu_bench_at(BENCH_NOW + SIX_HOURS_S);
     CHECK(test, pull(&list).ended);
     CHECK_EQ_U64(test, puts_made(), 5);
     CHECK_EQ_U64(test, emitted(OUTSIDE_FOREIGN_POS_PUT_ITEM_NAME), 5);
@@ -250,48 +271,75 @@ static void t_a_pull_again_forgets_seen_and_puts_every_row(ctest_t *test) {
     CHECK_EQ_U64(test, puts_made(), 5);
 }
 
-static void t_the_first_pull_after_an_hour_puts_every_row(ctest_t *test) {
+static void t_the_first_pull_after_six_hours_puts_every_row(ctest_t *test) {
     listing list = run_of(1, 5);
     CHECK(test, settled(&list));
-    menu_bench_at(BENCH_NOW + HOUR_S - 1);
+    menu_bench_at(BENCH_NOW + SIX_HOURS_S - 1);
     CHECK(test, pull(&list).ended);
     CHECK_EQ_U64(test, puts_made(), 0);
-    menu_bench_at(BENCH_NOW + HOUR_S);
+    menu_bench_at(BENCH_NOW + SIX_HOURS_S);
     CHECK(test, pull(&list).ended);
     CHECK_EQ_U64(test, puts_made(), 5);
     CHECK_EQ_U64(test, emitted(OUTSIDE_FOREIGN_POS_PUT_ITEM_NAME), 5);
-    menu_bench_at(BENCH_NOW + HOUR_S + MINUTES_TEN_S);
+    menu_bench_at(BENCH_NOW + SIX_HOURS_S + MINUTES_TEN_S);
     CHECK(test, pull(&list).ended);
     CHECK_EQ_U64(test, puts_made(), 0);
 }
 
-static void t_a_put_money_rejected_is_put_again_at_the_hourly_pull(ctest_t *test) {
-    listing list = run_of(1, 3);
+static uint32_t puts_at(const listing *list, int64_t seconds) {
+    menu_bench_at(BENCH_NOW + seconds);
+    return pull(list).ended ? puts_made() : UINT32_MAX;
+}
+
+static void t_a_change_money_refused_is_put_again_an_hour_later(ctest_t *test) {
+    static listing list;
+    list = run_of(1, 3);
     CHECK(test, settled(&list));
+    list.changed = 2;
+    CHECK_EQ_U64(test, puts_at(&list, MINUTES_TEN_S), 1);
+    CHECK_EQ_U64(test, puts_at(&list, MINUTES_TEN_S + HOUR_S - 1), 0);
+    CHECK_EQ_U64(test, puts_at(&list, MINUTES_TEN_S + HOUR_S), 1);
+    CHECK(test, put_is(0, 2, 1));
+    CHECK_EQ_U64(test, puts_at(&list, MINUTES_TEN_S + HOUR_S + 1), 0);
+    CHECK_EQ_U64(test, puts_at(&list, MINUTES_TEN_S + 2 * HOUR_S), 1);
+    CHECK(test, money_takes(0));
+    CHECK_EQ_U64(test, puts_at(&list, MINUTES_TEN_S + 3 * HOUR_S), 0);
+}
+
+static void t_a_new_row_money_refused_is_put_again_an_hour_later(ctest_t *test) {
+    static listing list;
+    list = run_of(1, 3);
+    CHECK(test, menu_bench_reset());
+    CHECK_EQ_U64(test, puts_at(&list, 0), 3);
+    CHECK(test, money_takes(0) && money_takes(2));
+    CHECK_EQ_U64(test, puts_at(&list, MINUTES_TEN_S), 0);
+    CHECK_EQ_U64(test, puts_at(&list, HOUR_S), 1);
+    CHECK(test, put_is(0, 2, 1));
+    CHECK(test, money_takes(0));
+    CHECK_EQ_U64(test, puts_at(&list, 2 * HOUR_S), 0);
+}
+
+static void t_a_price_the_club_changed_itself_is_not_put_twice(ctest_t *test) {
+    listing list = run_of(1, 3);
+    pos_change_applied applied = {.change = 5, .rev = 1, .key = 1002, .pos_id = 2, .outcome = POS_APPLIED_DONE};
+    CHECK(test, settled(&list));
+    CHECK(test, money_fact(OUTSIDE_FOREIGN_POS_CHANGE_APPLIED, &applied, sizeof applied));
     list.changed = 2;
     CHECK(test, pull(&list).ended);
     CHECK_EQ_U64(test, puts_made(), 1);
-    menu_bench_at(BENCH_NOW + 2 * MINUTES_TEN_S);
+    menu_bench_at(BENCH_NOW + MINUTES_TEN_S + HOUR_S);
     CHECK(test, pull(&list).ended);
     CHECK_EQ_U64(test, puts_made(), 0);
-    menu_bench_at(BENCH_NOW + HOUR_S);
-    CHECK(test, pull(&list).ended);
-    CHECK_EQ_U64(test, puts_made(), 3);
-    CHECK(test, put_is(1, 2, 1));
 }
 
-static void t_a_new_row_money_rejected_is_put_again_at_the_next_pull(ctest_t *test) {
-    listing list = run_of(1, 3);
-    CHECK(test, menu_bench_reset());
-    CHECK(test, pull(&list).ended);
-    CHECK(test, money_holds(1, 1) && money_holds(3, 3));
-    menu_bench_at(BENCH_NOW + MINUTES_TEN_S);
-    CHECK(test, pull(&list).ended);
-    CHECK_EQ_U64(test, puts_made(), 1);
-    CHECK(test, put_is(0, 2, 1));
-    CHECK(test, money_holds(2, 2));
-    CHECK(test, pull(&list).ended);
-    CHECK_EQ_U64(test, puts_made(), 0);
+static void t_a_requested_sync_puts_every_row_once(ctest_t *test) {
+    static listing list;
+    sync_run_wanted wanted = {.adapter = SYNC_ADAPTER_ICASH};
+    list = run_of(1, 3);
+    CHECK(test, settled(&list));
+    CHECK(test, money_fact(BENCH_RUN_WANTED, &wanted, sizeof wanted));
+    CHECK_EQ_U64(test, puts_at(&list, MINUTES_TEN_S), 3);
+    CHECK_EQ_U64(test, puts_at(&list, MINUTES_TEN_S + 1), 0);
 }
 
 static void t_a_wide_live_gap_after_a_pull_again_clears_once(ctest_t *test) {
@@ -334,9 +382,9 @@ static void t_a_gap_needing_over_64_copies_is_put_eight_times(ctest_t *test) {
 static void t_a_full_pull_that_ended_early_leaves_the_next_one_full(ctest_t *test) {
     listing list = run_of(1, 5);
     CHECK(test, settled(&list));
-    menu_bench_at(BENCH_NOW + HOUR_S);
+    menu_bench_at(BENCH_NOW + SIX_HOURS_S);
     CHECK(test, aborted_pull());
-    menu_bench_at(BENCH_NOW + HOUR_S + MINUTES_TEN_S);
+    menu_bench_at(BENCH_NOW + SIX_HOURS_S + MINUTES_TEN_S);
     CHECK(test, pull(&list).ended);
     CHECK_EQ_U64(test, puts_made(), 5);
 }
@@ -370,22 +418,23 @@ static void t_an_unsorted_listing_puts_every_row_after_the_break(ctest_t *test) 
 }
 
 CTEST_SUITE("icash_parse_menu_seen",
-            {"a_second_pull_within_the_hour_puts_no_unchanged_row", t_a_second_pull_within_the_hour_puts_no_unchanged_row},
+            {"a_second_pull_puts_no_unchanged_row_or_group", t_a_second_pull_puts_no_unchanged_row_or_group},
             {"a_changed_row_is_put_again_alone", t_a_changed_row_is_put_again_alone},
             {"a_row_deleted_mid_list_puts_the_next_row_with_the_gap", t_a_row_deleted_mid_list_puts_the_next_row_with_the_gap},
             {"a_gap_wider_than_six_is_put_until_money_drops_it_all", t_a_gap_wider_than_six_is_put_until_money_drops_it_all},
             {"the_tail_leaves_seen_eight_rows_per_pull_end_like_money",
              t_the_tail_leaves_seen_eight_rows_per_pull_end_like_money},
             {"a_restart_keeps_seen_and_puts_no_unchanged_row", t_a_restart_keeps_seen_and_puts_no_unchanged_row},
-            {"a_restart_still_puts_every_row_within_the_hour", t_a_restart_still_puts_every_row_within_the_hour},
-            {"a_new_row_money_rejected_is_put_again_at_the_next_pull",
-             t_a_new_row_money_rejected_is_put_again_at_the_next_pull},
+            {"a_restart_still_puts_every_row_after_six_hours", t_a_restart_still_puts_every_row_after_six_hours},
+            {"a_new_row_money_refused_is_put_again_an_hour_later", t_a_new_row_money_refused_is_put_again_an_hour_later},
+            {"a_price_the_club_changed_itself_is_not_put_twice", t_a_price_the_club_changed_itself_is_not_put_twice},
+            {"a_requested_sync_puts_every_row_once", t_a_requested_sync_puts_every_row_once},
             {"a_wide_live_gap_after_a_pull_again_clears_once", t_a_wide_live_gap_after_a_pull_again_clears_once},
             {"a_gap_needing_over_64_copies_is_put_eight_times", t_a_gap_needing_over_64_copies_is_put_eight_times},
             {"a_full_pull_that_ended_early_leaves_the_next_one_full", t_a_full_pull_that_ended_early_leaves_the_next_one_full},
             {"a_clock_that_went_back_puts_every_row", t_a_clock_that_went_back_puts_every_row},
             {"a_pull_again_forgets_seen_and_puts_every_row", t_a_pull_again_forgets_seen_and_puts_every_row},
-            {"the_first_pull_after_an_hour_puts_every_row", t_the_first_pull_after_an_hour_puts_every_row},
-            {"a_put_money_rejected_is_put_again_at_the_hourly_pull", t_a_put_money_rejected_is_put_again_at_the_hourly_pull},
+            {"the_first_pull_after_six_hours_puts_every_row", t_the_first_pull_after_six_hours_puts_every_row},
+            {"a_change_money_refused_is_put_again_an_hour_later", t_a_change_money_refused_is_put_again_an_hour_later},
             {"a_total_above_the_seen_capacity_puts_every_row", t_a_total_above_the_seen_capacity_puts_every_row},
             {"an_unsorted_listing_puts_every_row_after_the_break", t_an_unsorted_listing_puts_every_row_after_the_break})

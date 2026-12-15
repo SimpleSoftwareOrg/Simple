@@ -65,6 +65,7 @@ static void t_a_valid_row_puts_its_name_then_its_category(ctest_t *test) {
     done.put = 1;
     done.answer = ICASH_ANSWER_DATA;
     done.flags = ICASH_DONE_END;
+    done.readers = ICASH_SEEN_READERS;
     CHECK_EQ_U64(test, parsed.outcome, OUTCALL_OUTCOME_OK);
     CHECK(test, memcmp(&parsed.done, &done, sizeof done) == 0);
     CHECK_EQ_U64(test, parsed.commands, 3);

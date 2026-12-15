@@ -13,9 +13,12 @@
 #include "systems/outside/icash/catalog/icash_catalog.h"
 #include "systems/outside/icash/icash_parse_menu/icash_parse_menu.h"
 #include "systems/outside/icash/icash_seen/icash_seen.h"
+#include "systems/outside/sync/catalog/sync_catalog.h"
 
 enum {
     BENCH_SYSTEM = 3,
+    BENCH_FOREIGN_COUNT = 76,
+    BENCH_RUN_WANTED = OUTSIDE_FOREIGN_MIX_BACKFILL_WANTED + 1,
     BENCH_CALL = 3,
     BENCH_SERVICE = 1,
     BENCH_NOW = 1830002400,

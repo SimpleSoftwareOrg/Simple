@@ -81,6 +81,7 @@ static icash_done page_done(uint32_t rows, uint32_t total, uint32_t last_id, uin
     done.put = rows;
     done.answer = ICASH_ANSWER_DATA;
     done.flags = flags;
+    done.readers = ICASH_SEEN_READERS;
     return done;
 }
 

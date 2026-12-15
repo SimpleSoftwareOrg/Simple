@@ -36,6 +36,7 @@ c_library(
         "//lib/mod/clock/catalog:catalog",
         "//lib/rt/evtest:evtest",
         "//systems/outside/foreign:foreign",
+        "//systems/outside/sync/catalog:catalog",
     ],
 )
 

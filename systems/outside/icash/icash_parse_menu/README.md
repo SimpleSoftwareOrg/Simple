@@ -76,10 +76,14 @@ count 0.
 
 ## Unchanged rows (mirror rows)
 
-An items listing leaves out the `pos.put_item` and `pos.put_item_name` of a row that `icash.seen` says is unchanged
-(the rules are in `systems/outside/icash/icash_seen/README.md`); the row still counts in `done.put` and in the
-result's `commands`, and its groups are put as before. A put whose gap holds items Money still holds (by
-`outside.money`) is repeated `ceil(m / 6)` times, at most 8, so a slice never needs more than 8 copies of one row. The tests are `tests/icash_parse_menu_seen_test.c`.
+An items listing leaves out the `pos.put_item` and `pos.put_item_name` of a row that `icash.seen` says is unchanged, and the
+`pos.put_group` of a group Money already has; a groups listing leaves out the `pos.put_category_name` and
+`pos.put_category` of an unchanged category, but never of one with a waiting change. The rules, also for a row Money refused,
+are in `systems/outside/icash/icash_seen/README.md`. A row left out still counts in `done.put` and in the result's
+`commands`, and `pos.pull_complete` and `pos.categories_complete` are always emitted. A put whose gap holds items Money still
+holds (by `outside.money`) is repeated `ceil(m / 6)` times, at most 8, so a slice never needs more than 8 copies of one row.
+Each result carries `ICASH_SEEN_READERS`. The tests are `tests/icash_parse_menu_seen_test.c` (items) and
+`tests/icash_parse_menu_quiet_test.c` (groups and categories).
 
 ## The wake (P749, perf-ticks K)
 

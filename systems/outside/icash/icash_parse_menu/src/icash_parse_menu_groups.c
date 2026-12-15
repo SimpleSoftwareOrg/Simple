@@ -21,8 +21,6 @@ enum {
 
 enum { REQUIRED = (1u << GROUP_ID) | (1u << GROUP_NAME) | (1u << GROUP_STAND) | (1u << GROUP_ORDER) };
 
-static const uint32_t negative_limit = 2147483648u;
-
 static const char *const group_keys[GROUP_COUNT] = {
     "SaleItemGroupID",
     "SaleItemGroupName",
@@ -39,25 +37,11 @@ static const char *const group_keys[GROUP_COUNT] = {
     "SaleItemGroupCreateDate",
 };
 
-static bool signed_i32(core_str_t text, int32_t *value) {
-    core_str_t digits = text;
-    uint32_t magnitude;
-    bool negative = text.len > 0 && text.ptr[0] == '-';
-    if (negative) {
-        digits.ptr++;
-        digits.len--;
-    }
-    if (!icash_text_digits(digits, &magnitude)) return false;
-    if (magnitude > (negative ? negative_limit : (uint32_t)INT32_MAX)) return false;
-    *value = negative ? (int32_t)(-(int64_t)magnitude) : (int32_t)magnitude;
-    return true;
-}
-
 static bool order_value(const menu_reader *reader, jpull_kind_t kind, int32_t *order) {
     *order = 0;
     if (kind == JP_NULL) return true;
     if ((kind != JP_NUMBER && kind != JP_STRING) || reader->token.overlong) return false;
-    return signed_i32(reader->token.text, order);
+    return icash_text_signed(reader->token.text, order);
 }
 
 static bool id_value(const menu_reader *reader, jpull_kind_t kind, bool zero_ok, uint32_t *number) {
@@ -116,46 +100,59 @@ static bool row_valid(const menu_group_row *row, bool repeated) {
     return row->stand != 0 || row->stand_name[0] == 0;
 }
 
-static bool put_name(menu_run *run) {
-    pos_group put;
-    memset(&put, 0, sizeof put);
-    put.group = run->group.group;
-    put.flags = run->group.name_cut ? POS_FLAG_NAME_CUT : 0;
-    memcpy(put.name, run->group.name, sizeof put.name);
-    return icash_parse_menu_issue(run, MENU_KIND_PUT_CATEGORY_NAME, &put);
+static void name_of(const menu_group_row *row, pos_group *put) {
+    memset(put, 0, sizeof *put);
+    put->group = row->group;
+    put->flags = row->name_cut ? POS_FLAG_NAME_CUT : 0;
+    memcpy(put->name, row->name, sizeof put->name);
 }
 
-static bool put_category(menu_run *run, uint32_t prev) {
-    const menu_group_row *row = &run->group;
-    pos_put_category put;
-    memset(&put, 0, sizeof put);
-    put.group = row->group;
-    put.prev_group = prev;
-    put.order = row->order;
-    put.stand = row->stand;
-    if (row->extras || row->stand != 0) put.flags |= POS_CATEGORY_FLAG_EXTRAS;
-    if (row->stand_cut) put.flags |= POS_CATEGORY_FLAG_STAND_CUT;
-    memcpy(put.stand_name, row->stand_name, sizeof put.stand_name);
-    return icash_parse_menu_issue(run, MENU_KIND_PUT_CATEGORY, &put);
+static void category_of(const menu_group_row *row, uint32_t prev, pos_put_category *put) {
+    memset(put, 0, sizeof *put);
+    put->group = row->group;
+    put->prev_group = prev;
+    put->order = row->order;
+    put->stand = row->stand;
+    if (row->extras || row->stand != 0) put->flags |= POS_CATEGORY_FLAG_EXTRAS;
+    if (row->stand_cut) put->flags |= POS_CATEGORY_FLAG_STAND_CUT;
+    memcpy(put->stand_name, row->stand_name, sizeof put->stand_name);
+}
+
+static void row_of(const menu_group_row *row, uint32_t prev, icash_seen_category *put) {
+    name_of(row, &put->name);
+    category_of(row, prev, &put->row);
+}
+
+static bool unchanged(const menu_run *run, const icash_seen_category *put) {
+    return !run->order.unsorted && icash_seen_category_same(&run->seen, put);
+}
+
+static bool put_row(menu_run *run, const icash_seen_category *put) {
+    bool issued = icash_parse_menu_issue(run, MENU_KIND_PUT_CATEGORY_NAME, &put->name) &&
+                  icash_parse_menu_issue(run, MENU_KIND_PUT_CATEGORY, &put->row);
+    run->quiet = false;
+    return issued;
 }
 
 static uint8_t group_end(menu_run *run, bool repeated) {
     menu_mark mark = icash_parse_menu_mark(&run->order);
     uint32_t needs[MENU_KINDS] = {0};
+    icash_seen_category put;
     uint32_t prev = run->group.id_ok ? icash_parse_menu_note_id(&run->order, run->group.group) : 0;
     if (!row_valid(&run->group, repeated)) {
         run->done.skipped++;
         return MENU_ROW_GO_ON;
     }
-    needs[MENU_KIND_PUT_CATEGORY_NAME] = 1;
-    needs[MENU_KIND_PUT_CATEGORY] = 1;
+    row_of(&run->group, prev, &put);
+    run->quiet = unchanged(run, &put);
+    needs[MENU_KIND_PUT_CATEGORY_NAME] = run->quiet ? 0 : 1;
+    needs[MENU_KIND_PUT_CATEGORY] = needs[MENU_KIND_PUT_CATEGORY_NAME];
     if (!icash_parse_menu_room(run, needs)) {
         icash_parse_menu_back_to(&run->order, &mark);
         return MENU_ROW_STOP;
     }
-    if (!put_name(run) || !put_category(run, prev)) return MENU_ROW_FAIL;
     run->done.put++;
-    return MENU_ROW_GO_ON;
+    return put_row(run, &put) ? MENU_ROW_GO_ON : MENU_ROW_FAIL;
 }
 
 static const menu_fields group_fields = {group_keys, GROUP_COUNT, true, group_field, group_end};

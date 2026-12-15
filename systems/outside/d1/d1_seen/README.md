@@ -9,9 +9,10 @@ refused or that drifted. The sweep-end gap, results and the walk records are emi
 | Part | Content |
 |---|---|
 | module | `d1.seen`; descriptor `d1_seen_module`; C prefix `d1_seen`; one instance, last in the `d1` subsystem |
-| selector | `d1.seen` (`d1_seen_rows`, 24,632 bytes): up to 768 rows of `{family, id, digest}` sorted by family then id, per family the time the last full listing finished, its `full` flag and the `go` of its current page, and the `overflow` flag |
+| selector | `d1.seen` (`d1_seen_rows`, 30,784 bytes): up to 768 rows of `{family, id, digest, time of the last put}` sorted by family then id, per family the time the last full listing finished, its `full` flag and the `go` of its current page, the `overflow` flag and the `readers` number |
 | handlers | none; `d1.parse` reads `d1.seen` and `outside.venue` and asks `d1_seen_same` and `d1_seen_copies` |
 | folds | `outcall.go`, `outcall.result`, the five calendar puts and the two gaps above, `d1.pull_again`, `rt.started` (it changes nothing; kept so the plan is unchanged) |
+| slot | `sync.run_wanted` (fold only) |
 
 The module is pure and changes state only in the folds of records (AE1).
 
@@ -19,22 +20,27 @@ The module is pure and changes state only in the folds of records (AE1).
 
 - Families: events (`D1_OP_EVENTS`) and series (`D1_OP_SERIES`). Reservation listings, checks and pushes are never
   left out.
-- A row is left out only when the digest of all its puts equals the seen one, Venue holds it (in `outside.venue`:
-  a used event, a series), neither a seen row nor an event or series Venue holds lies between the last issued id
-  and the row's id, the family's listing is not full and the table has not overflowed. Anything else is emitted as
-  before. An event or series Venue refused is therefore put again at the next pull; a refused change of a row Venue
-  holds comes back at the next full listing.
+- A row is left out only when the digest of all its puts equals the seen one, neither a seen row nor an event or series
+  Venue holds lies between the last issued id and the row's id, the family's listing is not full and the table has not
+  overflowed, and Venue holds the row as it was put.
+- **A row Venue refused** is not taken as seen. Venue's refusal is not routed here (a known kind newly routed into a
+  known system cannot be rolled back), but `outside.venue` holds everything an event or series is put with (times,
+  brands, status, name, slug, series), so the digest of what Venue holds is compared with the digest of the puts. If they
+  differ the row is put again, at most once an hour (`D1_SEEN_AGAIN_S`) counted from its last put.
 - A start keeps every row, the times of the last full listings and the overflow flag: the table is the fold of the
-  puts the file holds, so a restart with the same rows emits none of them. A target that a new build newly routes
-  the puts to (as Trade was for iCash items) gets every row at the first full listing, at most an hour after the
-  last one.
-- A full listing: the first of its family after a `pull_again`, after an overflow, after a clock that
-  went back, the first at least an hour after the last full one, and the first after a page of a full listing whose
-  `outcall.result` was not OK. The fold of an `outcall.go` with page 0 decides, by the record's time. A full listing
-  counts as done, and its time is kept, only at its sweep-end gap (the gap reaching the highest id, which the last
-  page of a listing emits once it is OK); a listing cut by a start between pages has no sweep-end gap, so the next
-  listing is full again. A listing that never reaches its sweep end (the page cap, rows out of order) leaves every
-  later listing full: more puts, never fewer.
+  puts the file holds, so a restart with the same rows emits none of them.
+- **New readers.** A target that a new build newly routes the puts to starts at the end of the file, so it has to be
+  given every row once. The parser writes `D1_SEEN_READERS` into the result of each listing page
+  (`d1_done_page.readers`); when it is not the number seen before, the next listing of each family is full, unless this
+  page opened a full one. **Raise the number in the pull request that routes one of the puts to another system**:
+  `apps/club/app/tests/club_readers_test.c` pins the number and the systems together. An older build wrote 0.
+- A full listing: the first of its family after a `pull_again`, a requested sync (`sync.run_wanted` for the website), an
+  overflow or a clock that went back, the first at least six hours (`D1_SEEN_FULL_EVERY_S`) after the last full one, and
+  the first after a page of a full listing whose `outcall.result` was not OK. The fold of an `outcall.go` with page 0
+  decides, by the record's time. A full listing counts as done, and its time is kept, only at its sweep-end gap (the gap
+  reaching the highest id, which the last page of a listing emits once it is OK); a listing cut by a start between pages
+  has no sweep-end gap, so the next listing is full again. A listing that never reaches its sweep end (the page cap, rows
+  out of order) leaves every later listing full: more puts, never fewer.
 - The gap folds mirror Venue's rule (`cal_gap.c`): a `drop_event_gap` or `drop_series_gap` drops at most 8 seen rows
   of its family inside it, lowest first, with the same bounds flags. The 8 is `CALENDAR_GAP_REMOVES_MAX` of the
   calendar catalog, which Venue's `CAL_REMOVES_MAX` is.
@@ -54,6 +60,6 @@ The module is pure and changes state only in the folds of records (AE1).
 | `src/d1_seen_glue.c`, `.h` | the fixed-shape glue |
 | `src/d1_seen_table.c` | the digest, the family of an operation and the sorted table lookups |
 | `src/d1_seen_fold.c`, `src/d1_seen_rows.c` | the folds |
-| `src/d1_seen_venue.c` | what Venue holds, by `outside.venue` |
+| `src/d1_seen_venue.c` | what Venue holds and its digest, by `outside.venue` |
 | `src/d1_seen_judge.c` | `d1_seen_same` and `d1_seen_copies` |
 | `tests/` | the folds, the gap rule, the full listings, the Venue mirror, the copies and the digest |

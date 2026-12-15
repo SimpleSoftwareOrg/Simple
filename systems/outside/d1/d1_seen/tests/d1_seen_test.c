@@ -3,7 +3,7 @@
 #include "ctest/ctest.h"
 #include "systems/outside/d1/d1_seen/src/d1_seen_glue.h"
 
-static const int64_t hour_us = 3600000000;
+static const int64_t full_us = (int64_t)D1_SEEN_FULL_EVERY_S * 1000000;
 
 static d1_seen_rows loose;
 static outside_venue_venue venue;
@@ -16,14 +16,6 @@ static void ident_of(uint32_t number, uint8_t ident[D1_ID_BYTES]) {
     ident[D1_ID_BYTES - 1] = (uint8_t)number;
 }
 
-static void venue_holds(uint32_t first, uint32_t last) {
-    memset(&venue, 0, sizeof venue);
-    for (uint32_t number = first; number <= last && number - first < OUTSIDE_VENUE_EVENTS_CAP; number++) {
-        venue.calendar.events[number - first].used = 1;
-        ident_of(number, venue.calendar.events[number - first].core.event_id);
-    }
-}
-
 static calendar_put_event event_of(uint32_t number) {
     calendar_put_event put;
     memset(&put, 0, sizeof put);
@@ -33,12 +25,40 @@ static calendar_put_event event_of(uint32_t number) {
     return put;
 }
 
+static void venue_holds(uint32_t first, uint32_t last) {
+    memset(&venue, 0, sizeof venue);
+    for (uint32_t number = first; number <= last && number - first < OUTSIDE_VENUE_EVENTS_CAP; number++) {
+        calendar_put_event put = event_of(number);
+        venue.calendar.events[number - first].used = 1;
+        memcpy(&venue.calendar.events[number - first].core, &put, sizeof put);
+    }
+}
+
+static void put_texts(const ev_head *head, const calendar_put_event *put) {
+    calendar_put_name name;
+    calendar_put_event_series series;
+    memset(&name, 0, sizeof name);
+    memset(&series, 0, sizeof series);
+    memcpy(name.event_id, put->event_id, D1_ID_BYTES);
+    memcpy(series.event_id, put->event_id, D1_ID_BYTES);
+    d1_seen_rows_on_put_name(&loose, head, &name, none);
+    d1_seen_rows_on_put_slug(&loose, head, &name, none);
+    d1_seen_rows_on_put_event_series(&loose, head, &series);
+}
+
 static void events(uint32_t first, uint32_t last) {
     ev_head head = {.time_us = 1};
     for (uint32_t number = first; number <= last; number++) {
         calendar_put_event put = event_of(number);
         d1_seen_rows_on_put_event(&loose, &head, &put);
+        put_texts(&head, &put);
     }
+}
+
+static uint64_t digest_of(uint32_t number) {
+    uint8_t ident[D1_ID_BYTES];
+    ident_of(number, ident);
+    return d1_seen_find(&loose, D1_SEEN_EVENT, ident)->digest;
 }
 
 static bool holds(uint8_t family, uint32_t number) {
@@ -129,9 +149,10 @@ static void t_a_row_is_the_same_only_with_its_digest_and_an_empty_gap(ctest_t *t
     calendar_put_event put = event_of(5);
     uint8_t after[D1_ID_BYTES];
     d1_seen_span span = {D1_SEEN_EVENT, after, put.event_id};
-    uint64_t digest = d1_seen_mix(d1_seen_start, &put, sizeof put);
+    uint64_t digest;
     memset(&loose, 0, sizeof loose);
     events(3, 5);
+    digest = digest_of(5);
     venue_holds(3, 5);
     ident_of(4, after);
     CHECK(test, d1_seen_same(&view, &span, digest));
@@ -151,13 +172,20 @@ static void t_a_row_is_the_same_only_while_venue_holds_it_and_no_gap(ctest_t *te
     calendar_put_event put = event_of(5);
     uint8_t after[D1_ID_BYTES];
     d1_seen_span span = {D1_SEEN_EVENT, after, put.event_id};
-    uint64_t digest = d1_seen_mix(d1_seen_start, &put, sizeof put);
+    uint64_t digest;
     memset(&loose, 0, sizeof loose);
     events(3, 5);
+    digest = digest_of(5);
     venue_holds(3, 5);
     ident_of(4, after);
     CHECK(test, d1_seen_same(&view, &span, digest));
     venue.calendar.events[2].used = 0;
+    CHECK(test, !d1_seen_same(&view, &span, digest));
+    venue_holds(3, 5);
+    venue.calendar.events[2].core.start_utc++;
+    CHECK(test, !d1_seen_same(&view, &span, digest));
+    venue_holds(3, 5);
+    venue.calendar.events[2].name[0] = 'x';
     CHECK(test, !d1_seen_same(&view, &span, digest));
     venue_holds(3, 5);
     ident_of(3, after);
@@ -175,7 +203,7 @@ static void t_reservation_listings_are_never_tracked(ctest_t *test) {
     d1_seen_rows_on_go(&loose, &head, &all);
     d1_seen_rows_on_go(&loose, &head, &changed);
     CHECK_EQ_U64(test, loose.full[D1_SEEN_EVENT] + loose.full[D1_SEEN_SERIES], 0);
-    CHECK_EQ_U64(test, loose.full_go[D1_SEEN_EVENT] + loose.full_go[D1_SEEN_SERIES], 0);
+    CHECK_EQ_U64(test, loose.page_go[D1_SEEN_EVENT] + loose.page_go[D1_SEEN_SERIES], 0);
 }
 
 static void t_copies_cover_what_venue_holds_inside_8_at_a_time_8_most(ctest_t *test) {
@@ -209,7 +237,7 @@ static void sweep_ends(int64_t time_us) {
 }
 
 static void t_a_failed_page_of_a_full_listing_makes_the_next_one_full(ctest_t *test) {
-    ev_head head = {.time_us = hour_us + 1, .seq = 40};
+    ev_head head = {.time_us = full_us + 1, .seq = 40};
     outcall_go events_go = go_of(D1_OP_EVENTS, 0);
     outcall_go next_page = go_of(D1_OP_EVENTS, 1);
     outcall_result result;
@@ -221,7 +249,7 @@ static void t_a_failed_page_of_a_full_listing_makes_the_next_one_full(ctest_t *t
     d1_seen_rows_on_result(&loose, &head, &result);
     head.seq = 41;
     d1_seen_rows_on_go(&loose, &head, &next_page);
-    CHECK_EQ_U64(test, loose.full_go[D1_SEEN_EVENT], 41);
+    CHECK_EQ_U64(test, loose.page_go[D1_SEEN_EVENT], 41);
     result.go_seq = 41;
     result.outcome = OUTCALL_OUTCOME_TIMEOUT;
     d1_seen_rows_on_result(&loose, &head, &result);
@@ -233,31 +261,31 @@ static void t_a_failed_page_of_a_full_listing_makes_the_next_one_full(ctest_t *t
 }
 
 static void t_a_full_listing_counts_from_its_sweep_end(ctest_t *test) {
-    ev_head head = {.time_us = hour_us};
+    ev_head head = {.time_us = full_us};
     outcall_go events_go = go_of(D1_OP_EVENTS, 0);
     calendar_drop_event_gap inside = gap_of(1, 3, 0);
     memset(&loose, 0, sizeof loose);
     d1_seen_rows_on_go(&loose, &head, &events_go);
     d1_seen_rows_on_drop_event_gap(&loose, &head, &inside);
     CHECK_EQ_U64(test, loose.full_at_us[D1_SEEN_EVENT], 0);
-    sweep_ends(hour_us + 5);
-    CHECK_EQ_U64(test, loose.full_at_us[D1_SEEN_EVENT], hour_us + 5);
+    sweep_ends(full_us + 5);
+    CHECK_EQ_U64(test, loose.full_at_us[D1_SEEN_EVENT], full_us + 5);
     head.time_us += 10;
     d1_seen_rows_on_go(&loose, &head, &events_go);
     CHECK_EQ_U64(test, loose.full[D1_SEEN_EVENT], 0);
-    sweep_ends(hour_us + 20);
-    CHECK_EQ_U64(test, loose.full_at_us[D1_SEEN_EVENT], hour_us + 5);
+    sweep_ends(full_us + 20);
+    CHECK_EQ_U64(test, loose.full_at_us[D1_SEEN_EVENT], full_us + 5);
 }
 
 static void t_a_start_between_pages_of_a_full_listing_keeps_it_full(ctest_t *test) {
-    ev_head head = {.time_us = hour_us};
+    ev_head head = {.time_us = full_us};
     outcall_go events_go = go_of(D1_OP_EVENTS, 0);
     ev_started started;
     memset(&loose, 0, sizeof loose);
     memset(&started, 0, sizeof started);
     d1_seen_rows_on_go(&loose, &head, &events_go);
-    sweep_ends(hour_us);
-    head.time_us += hour_us;
+    sweep_ends(full_us);
+    head.time_us += full_us;
     d1_seen_rows_on_go(&loose, &head, &events_go);
     CHECK_EQ_U64(test, loose.full[D1_SEEN_EVENT], 1);
     d1_seen_rows_on_rt_started(&loose, &head, &started);
@@ -271,11 +299,11 @@ static void t_a_start_between_pages_of_a_full_listing_keeps_it_full(ctest_t *tes
 }
 
 static void t_a_clock_that_went_back_or_is_unknown_makes_listings_full(ctest_t *test) {
-    ev_head head = {.time_us = hour_us};
+    ev_head head = {.time_us = full_us};
     outcall_go events_go = go_of(D1_OP_EVENTS, 0);
     memset(&loose, 0, sizeof loose);
     d1_seen_rows_on_go(&loose, &head, &events_go);
-    head.time_us = hour_us - 1;
+    head.time_us = full_us - 1;
     d1_seen_rows_on_go(&loose, &head, &events_go);
     CHECK_EQ_U64(test, loose.full[D1_SEEN_EVENT], 1);
     head.time_us = INT64_MIN;
@@ -287,8 +315,8 @@ static void t_a_clock_that_went_back_or_is_unknown_makes_listings_full(ctest_t *
 }
 
 
-static void t_each_listing_is_full_first_and_again_an_hour_later(ctest_t *test) {
-    ev_head head = {.time_us = hour_us};
+static void t_each_listing_is_full_first_and_again_six_hours_later(ctest_t *test) {
+    ev_head head = {.time_us = full_us};
     outcall_go events_go = go_of(D1_OP_EVENTS, 0);
     outcall_go series_go = go_of(D1_OP_SERIES, 0);
     outcall_go later = go_of(D1_OP_EVENTS, 1);
@@ -296,7 +324,7 @@ static void t_each_listing_is_full_first_and_again_an_hour_later(ctest_t *test) 
     d1_seen_rows_on_go(&loose, &head, &events_go);
     CHECK_EQ_U64(test, loose.full[D1_SEEN_EVENT], 1);
     sweep_ends(head.time_us);
-    head.time_us += hour_us - 1;
+    head.time_us += full_us - 1;
     d1_seen_rows_on_go(&loose, &head, &events_go);
     CHECK_EQ_U64(test, loose.full[D1_SEEN_EVENT], 0);
     d1_seen_rows_on_go(&loose, &head, &series_go);
@@ -376,7 +404,7 @@ CTEST_SUITE("d1_seen",
              t_a_start_between_pages_of_a_full_listing_keeps_it_full},
             {"a_clock_that_went_back_or_is_unknown_makes_listings_full",
              t_a_clock_that_went_back_or_is_unknown_makes_listings_full},
-            {"each_listing_is_full_first_and_again_an_hour_later", t_each_listing_is_full_first_and_again_an_hour_later},
+            {"each_listing_is_full_first_and_again_six_hours_later", t_each_listing_is_full_first_and_again_six_hours_later},
             {"a_full_table_overflows_and_a_pull_again_forgets_it",
              t_a_full_table_overflows_and_a_pull_again_forgets_it},
             {"a_full_listing_clears_an_overflow", t_a_full_listing_clears_an_overflow},

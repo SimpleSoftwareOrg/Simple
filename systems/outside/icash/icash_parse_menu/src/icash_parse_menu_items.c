@@ -48,26 +48,12 @@ static bool inv_value(const menu_reader *reader, jpull_kind_t kind, menu_item_ro
     return icash_text_copy_cut(text, row->inv, POS_INV_BYTES, &row->inv_cut);
 }
 
-static core_str_t lead_trimmed(core_str_t text) {
-    while (text.len > 0 && text.ptr[0] == ' ') {
-        text.ptr++;
-        text.len--;
-    }
-    return text;
-}
-
-static core_str_t trim_spaces(core_str_t text) {
-    text = lead_trimmed(text);
-    while (text.len > 0 && text.ptr[text.len - 1u] == ' ') text.len--;
-    return text;
-}
-
 static bool group_list(core_str_t text, menu_item_row *row) {
     core_str_t rest = text, part;
     uint32_t group;
-    if (trim_spaces(text).len == 0) return true;
+    if (icash_text_trimmed(text).len == 0) return true;
     while (icash_text_next_part(&rest, &part)) {
-        if (!icash_text_digits(trim_spaces(part), &group) || group == 0) return false;
+        if (!icash_text_digits(icash_text_trimmed(part), &group) || group == 0) return false;
         if (group > ICASH_PARSE_MENU_GROUP_ID_MAX) return false;
         if (row->ids < POS_ITEM_GROUPS) row->groups[row->ids] = group;
         if (row->ids < UINT32_MAX) row->ids++;
@@ -99,7 +85,7 @@ static void group_names(const menu_reader *reader, jpull_kind_t kind, menu_item_
     rest = text;
     while (icash_text_next_part(&rest, &part)) {
         uint32_t slot = names->parts;
-        if (slot < POS_ITEM_GROUPS) take_part(lead_trimmed(part), names, slot);
+        if (slot < POS_ITEM_GROUPS) take_part(icash_text_lead_trimmed(part), names, slot);
         if (names->parts < UINT32_MAX) names->parts++;
     }
 }
@@ -174,19 +160,14 @@ static uint32_t new_groups(menu_order *order, const menu_item_row *row, uint32_t
     return count;
 }
 
-static bool put_groups(menu_run *run, const uint32_t slots[POS_ITEM_GROUPS], uint32_t count) {
-    for (uint32_t index = 0; index < count; index++) {
-        pos_group group;
-        const char *name = "";
-        bool cut = false;
-        (void)group_name_of(&run->item, slots[index], &name, &cut);
-        memset(&group, 0, sizeof group);
-        group.group = run->item.groups[slots[index]];
-        group.flags = cut ? POS_FLAG_NAME_CUT : 0;
-        memcpy(group.name, name, sizeof group.name);
-        if (!icash_parse_menu_issue(run, MENU_KIND_PUT_GROUP, &group)) return false;
-    }
-    return true;
+static void group_put_of(const menu_item_row *row, uint32_t slot, pos_group *put) {
+    const char *name = "";
+    bool cut = false;
+    (void)group_name_of(row, slot, &name, &cut);
+    memset(put, 0, sizeof *put);
+    put->group = row->groups[slot];
+    put->flags = cut ? POS_FLAG_NAME_CUT : 0;
+    memcpy(put->name, name, sizeof put->name);
 }
 
 typedef struct row_plan {
@@ -194,7 +175,31 @@ typedef struct row_plan {
     pos_put_name name;
     uint32_t needs[MENU_KINDS];
     uint32_t slots[POS_ITEM_GROUPS];
+    uint32_t groups;
+    bool told[POS_ITEM_GROUPS];
 } row_plan;
+
+static bool put_groups(menu_run *run, const row_plan *plan) {
+    bool issued = true;
+    for (uint32_t index = 0; index < plan->groups && issued; index++) {
+        pos_group group;
+        group_put_of(&run->item, plan->slots[index], &group);
+        run->quiet = plan->told[index];
+        issued = icash_parse_menu_issue(run, MENU_KIND_PUT_GROUP, &group);
+    }
+    run->quiet = false;
+    return issued;
+}
+
+static void plan_groups(menu_run *run, row_plan *plan) {
+    plan->groups = new_groups(&run->order, &run->item, plan->slots);
+    for (uint32_t index = 0; index < plan->groups; index++) {
+        pos_group group;
+        group_put_of(&run->item, plan->slots[index], &group);
+        plan->told[index] = icash_seen_group_told(&run->seen, &group);
+        if (!plan->told[index]) plan->needs[MENU_KIND_PUT_GROUP]++;
+    }
+}
 
 static void item_put_of(const menu_item_row *row, uint32_t prev, pos_put_item *put) {
     put->pos_id = row->pos_id;
@@ -244,14 +249,14 @@ static void plan_row(menu_run *run, uint32_t prev, row_plan *plan) {
     item_put_of(&run->item, prev, &plan->put);
     name_put_of(&run->item, &plan->name);
     same = unchanged(run, &plan->put, &plan->name);
-    plan->needs[MENU_KIND_PUT_GROUP] = new_groups(&run->order, &run->item, plan->slots);
+    plan_groups(run, plan);
     plan->needs[MENU_KIND_PUT_ITEM] = same ? 0 : icash_seen_copies(&run->seen, &plan->put);
     plan->needs[MENU_KIND_PUT_ITEM_NAME] = run->item.name_ok && !same ? 1 : 0;
 }
 
 static bool row_puts(menu_run *run, const row_plan *plan) {
     bool put;
-    if (!put_groups(run, plan->slots, plan->needs[MENU_KIND_PUT_GROUP])) return false;
+    if (!put_groups(run, plan)) return false;
     run->quiet = plan->needs[MENU_KIND_PUT_ITEM] == 0;
     put = put_item(run, &plan->put, plan->needs[MENU_KIND_PUT_ITEM]) && put_name(run, &plan->name);
     run->quiet = false;
