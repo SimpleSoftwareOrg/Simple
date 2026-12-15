@@ -16,11 +16,16 @@ static void remove_link(recipes_book *book, uint32_t count, uint32_t place) {
     book->link_count = count - 1u;
 }
 
+bool recipes_keep_links(const supply_article_set *event) {
+    if (event->stock == 0 || event->pack_milli <= 0) return false;
+    return event->unit == SUPPLY_UNIT_PIECE || (event->unit == SUPPLY_UNIT_ML && event->stock >= RECIPES_KEEP_OWN_STOCK_MIN);
+}
+
 void recipes_keep_book_on_article_set(recipes_book *book, const ev_head *head, const supply_article_set *event) {
     (void)head;
     uint32_t count = recipes_keep_bounded(book->link_count, RECIPES_KEEP_LINKS);
     uint32_t place = link_place(book, count, event);
-    if (event->stock == 0 || event->unit != SUPPLY_UNIT_PIECE || event->pack_milli <= 0) {
+    if (!recipes_keep_links(event)) {
         if (place < count) remove_link(book, count, place);
         return;
     }
@@ -29,7 +34,7 @@ void recipes_keep_book_on_article_set(recipes_book *book, const ev_head *head, c
         return;
     }
     if (place == count) book->link_count = count + 1u;
-    book->links[place] = (recipes_link){.stock = event->stock, .pack_milli = event->pack_milli};
+    book->links[place] = (recipes_link){.stock = event->stock, .pack_milli = event->pack_milli, .unit = event->unit};
     memcpy(book->links[place].eik, event->eik, sizeof event->eik);
     memcpy(book->links[place].code, event->code, sizeof event->code);
 }
@@ -42,4 +47,12 @@ const recipes_link *recipes_book_link(const recipes_book *book, uint32_t product
         if (book->links[place].stock == product) return &book->links[place];
     }
     return NULL;
+}
+
+trade_drain_size recipes_book_pack(const recipes_book *book, uint32_t stock) {
+    const trade_drain_size *size = recipes_book_size(book, stock);
+    const recipes_link *link = size == NULL ? recipes_book_link(book, stock) : NULL;
+    if (size != NULL) return *size;
+    if (link == NULL) return (trade_drain_size){.stock = stock};
+    return (trade_drain_size){.stock = stock, .unit = link->unit, .size_milli = link->pack_milli};
 }

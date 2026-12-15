@@ -9,14 +9,22 @@ static bool taken(const recipes_tables *tables, uint32_t product) {
     return false;
 }
 
+static void add_size(const recipes_book *book, uint32_t stock, recipes_tables *tables) {
+    trade_drain_size pack = recipes_book_pack(book, stock);
+    for (uint32_t index = 0; index < tables->size_count; index++) {
+        if (tables->sizes[index].stock == stock) return;
+    }
+    if (pack.size_milli <= 0 || tables->size_count >= RECIPES_KEEP_SIZES) return;
+    tables->sizes[tables->size_count] = pack;
+    tables->size_count++;
+}
+
 static void add_own(const recipes_book *book, const recipes_link *link, recipes_tables *tables) {
     tables->recipes[tables->recipe_count] =
         (trade_drain_recipe){.product = link->stock, .count = 1, .parts = {{.stock = link->stock, .amount_milli = TRADE_DRAIN_MILLI}}};
     tables->recipe_count++;
     tables->own_count++;
-    if (recipes_book_size(book, link->stock) != NULL || tables->size_count >= RECIPES_KEEP_SIZES) return;
-    tables->sizes[tables->size_count] = (trade_drain_size){.stock = link->stock, .unit = RECIPES_UNIT_PIECE, .size_milli = link->pack_milli};
-    tables->size_count++;
+    add_size(book, link->stock, tables);
 }
 
 static void take_product(const recipes_book *book, uint32_t product, recipes_tables *tables) {
@@ -27,6 +35,7 @@ static void take_product(const recipes_book *book, uint32_t product, recipes_tab
     if (recipe == NULL) return;
     tables->recipes[tables->recipe_count] = *recipe;
     tables->recipe_count++;
+    for (uint32_t part = 0; part < recipe->count && part < TRADE_DRAIN_PARTS_MAX; part++) add_size(book, recipe->parts[part].stock, tables);
 }
 
 trade_drain_input recipes_book_tables(const recipes_book *book, const trade_drain_sold *sold, uint32_t sold_count, recipes_tables *tables) {

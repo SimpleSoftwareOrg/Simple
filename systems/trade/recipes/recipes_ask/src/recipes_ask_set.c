@@ -45,17 +45,24 @@ static bool part_shape(const part_read *read, const json_value_t *item) {
     return args_known_in(read->run->reader, item, &keys, core_str_from_cstr(prefix));
 }
 
+static bool part_on_pos(const part_read *read, uint32_t stock) {
+    args_reader *reader = read->run->reader;
+    if (stock < RECIPES_KEEP_OWN_STOCK_MIN) return recipes_ask_stock(reader, read->run->book, stock, ".stock: product ") != NULL;
+    recipes_ask_fail_id(reader, ".stock: no supplier article restocks ", stock, "; add one with set_article first");
+    return false;
+}
+
 static void part_stock(const part_read *read, const trade_drain_part *part) {
     args_reader *reader = read->run->reader;
-    const trade_drain_size *size = recipes_book_size(read->run->book, part->stock);
-    if (recipes_ask_stock(reader, read->run->book, part->stock, ".stock: product ") == NULL) return;
+    trade_drain_size pack = recipes_book_pack(read->run->book, part->stock);
+    if (recipes_book_link(read->run->book, part->stock) == NULL && !part_on_pos(read, part->stock)) return;
     for (uint32_t earlier = 0; earlier < read->index; earlier++) {
         if (read->recipe->parts[earlier].stock == part->stock) recipes_ask_fail_id(reader, ".stock: product ", part->stock, " is listed twice");
     }
-    if (size == NULL) {
+    if (pack.size_milli <= 0) {
         recipes_ask_fail_id(reader, ".stock: product ", part->stock, " has no size yet; set it with set_stock_size first");
-    } else if (read->unit != 0u && read->unit != size->unit) {
-        recipes_ask_fail_id(reader, ".unit: product ", part->stock, size->unit == RECIPES_UNIT_ML ? " is measured in ml" : " is counted in pieces");
+    } else if (read->unit != 0u && read->unit != pack.unit) {
+        recipes_ask_fail_id(reader, ".unit: product ", part->stock, pack.unit == RECIPES_UNIT_ML ? " is measured in ml" : " is counted in pieces");
     }
 }
 

@@ -131,7 +131,8 @@ void bench_size(uint32_t stock, uint8_t unit, int32_t size_milli) {
 }
 
 void bench_article(uint32_t product, int32_t pack_milli) {
-    staged.book.links[staged.book.link_count] = (recipes_link){.stock = product, .pack_milli = pack_milli};
+    uint8_t unit = product >= RECIPES_KEEP_OWN_STOCK_MIN ? RECIPES_UNIT_ML : RECIPES_UNIT_PIECE;
+    staged.book.links[staged.book.link_count] = (recipes_link){.stock = product, .pack_milli = pack_milli, .code = "W-75", .unit = unit};
     staged.book.link_count++;
 }
 

@@ -79,6 +79,7 @@ static void fuzz_article(fuzz_reader *reader) {
     uint8_t unit = 1u + next_byte(reader) % 2u;
     int32_t pack = next_milli(reader);
     code[0] = (char)('A' + next_byte(reader) % 16u);
+    if (next_byte(reader) % 4u == 0u) stock += RECIPES_KEEP_OWN_STOCK_MIN;
     keep_article(code, unit, pack, stock);
 }
 

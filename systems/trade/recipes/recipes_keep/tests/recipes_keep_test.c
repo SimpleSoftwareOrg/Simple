@@ -235,6 +235,40 @@ static void t_the_tables_of_a_night_hold_only_what_it_sold(ctest_t *test) {
     CHECK(test, tables.sizes[1].stock == 601 && tables.sizes[1].unit == SUPPLY_UNIT_PIECE && tables.sizes[1].size_milli == 24000);
 }
 
+static void own_articles(void) {
+    keep_article("W-75", SUPPLY_UNIT_ML, 750000, 1000000001);
+    keep_article("B-07", SUPPLY_UNIT_PIECE, 24000, 601);
+    keep_article("G-01", SUPPLY_UNIT_ML, 700000, 999999999);
+}
+
+static bool pack_is(trade_drain_size pack, uint8_t unit, int32_t size_milli) {
+    return pack.unit == unit && pack.size_milli == size_milli;
+}
+
+static void t_an_item_of_its_own_takes_its_size_from_its_article(ctest_t *test) {
+    recipes_book *book = keep_reset();
+    own_articles();
+    CHECK_EQ_U64(test, book->link_count, 2);
+    CHECK(test, pack_is(recipes_book_pack(book, 1000000001), SUPPLY_UNIT_ML, 750000));
+    CHECK(test, pack_is(recipes_book_pack(book, 601), SUPPLY_UNIT_PIECE, 24000));
+    CHECK(test, pack_is(recipes_book_pack(book, 999999999), 0, 0));
+    keep_size(601, SUPPLY_UNIT_PIECE, 12000);
+    CHECK(test, pack_is(recipes_book_pack(book, 601), SUPPLY_UNIT_PIECE, 12000));
+}
+
+static void t_the_parts_of_a_night_take_their_articles_size(ctest_t *test) {
+    static const recipes_part spritz[] = {{1000000001, 90000}, {601, 400}};
+    static const trade_drain_sold sold[] = {{101, 2000}, {601, 3000}};
+    static recipes_tables tables;
+    recipes_book *book = keep_reset();
+    own_articles();
+    keep_recipe(101, 2, spritz);
+    trade_drain_input input = recipes_book_tables(book, sold, 2, &tables);
+    CHECK(test, input.recipe_count == 2 && input.size_count == 2 && tables.own_count == 1);
+    CHECK(test, tables.sizes[0].stock == 1000000001 && pack_is(tables.sizes[0], SUPPLY_UNIT_ML, 750000));
+    CHECK(test, tables.sizes[1].stock == 601 && pack_is(tables.sizes[1], SUPPLY_UNIT_PIECE, 24000));
+}
+
 CTEST_SUITE("recipes_keep",
             {"the_book_is_pinned_by_value", t_the_book_is_pinned_by_value},
             {"the_menu_copy_keeps_items_sorted_with_names_and_groups", t_the_menu_copy_keeps_items_sorted_with_names_and_groups},
@@ -249,4 +283,6 @@ CTEST_SUITE("recipes_keep",
             {"a_piece_article_links_its_product", t_a_piece_article_links_its_product},
             {"a_product_measured_in_ml_has_no_link", t_a_product_measured_in_ml_has_no_link},
             {"full_links_count_what_they_could_not_keep", t_full_links_count_what_they_could_not_keep},
-            {"the_tables_of_a_night_hold_only_what_it_sold", t_the_tables_of_a_night_hold_only_what_it_sold})
+            {"the_tables_of_a_night_hold_only_what_it_sold", t_the_tables_of_a_night_hold_only_what_it_sold},
+            {"an_item_of_its_own_takes_its_size_from_its_article", t_an_item_of_its_own_takes_its_size_from_its_article},
+            {"the_parts_of_a_night_take_their_articles_size", t_the_parts_of_a_night_take_their_articles_size})

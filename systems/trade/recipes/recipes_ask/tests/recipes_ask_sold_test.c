@@ -135,6 +135,21 @@ static void t_missing_lists_what_has_neither_a_recipe_nor_an_article(ctest_t *te
                                 "Left out: products a supplier article restocks by the piece; one sold is one drained, see get_stock_drain.\n"));
 }
 
+static void t_a_recipe_part_may_be_a_supplier_article(ctest_t *test) {
+    static const recipes_part spritz[] = {{1000000001, 90000}, {BENCH_BEER, 400}};
+    CHECK(test, bench_reset());
+    beer_sales();
+    bench_article(1000000001, 750000);
+    bench_recipe(BENCH_ENTRY, 2, spritz);
+    CHECK(test, bench_menu());
+    CHECK(test, bench_answer_is(RECIPES_TOOL_DRAIN, "{\"date\":\"2026-12-05\"}",
+                                "Stock drained on the night of 2026-12-05:\n"
+                                "Not in a Stock: category\n"
+                                "- 119 | Beer 0.33: 32 pieces, 1 pack of 24 pieces and 8 pieces\n"
+                                "- 1000000001 | supplier article W-75: 450 ml, 0 bottles of 750 ml and 450 ml\n"
+                                "Total Not in a Stock: category: 450 ml and 32 pieces\n"));
+}
+
 static void t_the_nights_are_checked(ctest_t *test) {
     CHECK(test, with_sales());
     CHECK(test, bench_refused_is(RECIPES_TOOL_DRAIN, "{}", "date, or from and to, is required\n"));
@@ -192,4 +207,5 @@ CTEST_SUITE("recipes_ask_sold", {"drain_shows_one_night_per_stock_category", t_d
             {"nights_older_than_the_ring_are_refused", t_nights_older_than_the_ring_are_refused},
             {"too_many_stock_items_fail", t_too_many_stock_items_fail},
             {"a_product_its_own_article_restocks_drains_itself", t_a_product_its_own_article_restocks_drains_itself},
-            {"missing_lists_what_has_neither_a_recipe_nor_an_article", t_missing_lists_what_has_neither_a_recipe_nor_an_article})
+            {"missing_lists_what_has_neither_a_recipe_nor_an_article", t_missing_lists_what_has_neither_a_recipe_nor_an_article},
+            {"a_recipe_part_may_be_a_supplier_article", t_a_recipe_part_may_be_a_supplier_article})

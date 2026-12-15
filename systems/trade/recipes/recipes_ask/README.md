@@ -18,7 +18,7 @@ answers it with one `call.reply` (`lib/view/rows`); a write that holds also emit
    `Failed: the recipes are not available.` as an error.
 3. Unknown keys first (`unknown argument: <key>.`, the key cut to 64 bytes), then the arguments in the schema's order; the first
    failure is the answer, an error, with a line end.
-4. The book's checks: a product on the menu, stock items in a `Stock: ` category with a size, a stock once per recipe, the
+4. The book's checks: a product on the menu, stock items in a `Stock: ` category with a size or the stock id of a supplier article (its pack is the size), a stock once per recipe, the
    unit given equal to the size's, room in the book (512 recipes, 256 sizes), and no unit change for a stock item recipes use.
 5. A write by person 0: `Refused: you are not signed in as a person; nothing was changed.` and no fact. Owner-only writes wait
    for lane D's roles.
@@ -48,6 +48,6 @@ text that asks for fewer nights. Answers past 24,576 shown bytes end with a "not
 | File | Pins |
 |---|---|
 | `tests/recipes_ask_read_test.c` | the list, its filters, offsets and the cut, `get_recipe` for products, stock items and products off the menu, the argument texts, broken calls |
-| `tests/recipes_ask_sold_test.c` | the drain of a night and a range, refunds, stock without a size or category, nights without sales, nights older than the ring, the missing list, a product its own article restocks, the night arguments, 400 nights, the 256 limit |
+| `tests/recipes_ask_sold_test.c` | the drain of a night and a range, refunds, stock without a size or category, nights without sales, nights older than the ring, the missing list, a product its own article restocks, a supplier article as a part, the night arguments, 400 nights, the 256 limit |
 | `tests/recipes_ask_write_test.c` | the facts by value with their answers, decimals, limits, every refusal text, full tables, person 0 |
 | `tests/recipes_ask_fuzz.c` | random books and nights and random or generated arguments: one answer, at most one valid fact only for a signed-in person, and a book that stays sorted and drainable after the facts fold |
