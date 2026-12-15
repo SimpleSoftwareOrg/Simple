@@ -3,85 +3,84 @@
 
 #include "ctest/ctest.h"
 #include "lib/ds/textparts/textparts.h"
-#include "systems/club/feedback/requests/requests.h"
 #include "tools/convert/venue/old/old_feedback.h"
 
 static void kinds(ctest_t *test) {
-    CHECK_EQ_U64(test, OLD_REQUESTS_OPEN, REQUESTS_OPEN);
-    CHECK_EQ_U64(test, OLD_REQUESTS_COMMENT, REQUESTS_COMMENT);
-    CHECK_EQ_U64(test, OLD_REQUESTS_OPENED, REQUESTS_OPENED);
-    CHECK_EQ_U64(test, OLD_REQUESTS_TITLE_PART, REQUESTS_TITLE_PART);
-    CHECK_EQ_U64(test, OLD_REQUESTS_BODY_PART, REQUESTS_BODY_PART);
-    CHECK_EQ_U64(test, OLD_REQUESTS_EDITED, REQUESTS_EDITED);
-    CHECK_EQ_U64(test, OLD_REQUESTS_STATUS_SET, REQUESTS_STATUS_SET);
-    CHECK_EQ_U64(test, OLD_REQUESTS_COMMENTED, REQUESTS_COMMENTED);
-    CHECK_EQ_U64(test, OLD_REQUESTS_COMMENT_PART, REQUESTS_COMMENT_PART);
-    CHECK_EQ_U64(test, OLD_REQUESTS_REJECTED, REQUESTS_REJECTED);
-    CHECK_EQ_U64(test, OLD_REQUESTS_FIELD_TITLE, REQUESTS_FIELD_TITLE);
-    CHECK_EQ_U64(test, OLD_REQUESTS_FIELD_BODY, REQUESTS_FIELD_BODY);
-    CHECK_EQ_U64(test, OLD_REQUESTS_FIELD_COMMENT, REQUESTS_FIELD_COMMENT);
-    CHECK_EQ_U64(test, OLD_REQUESTS_EDITS_TITLE, REQUESTS_EDITS_TITLE);
-    CHECK_EQ_U64(test, OLD_REQUESTS_EDITS_BODY, REQUESTS_EDITS_BODY);
+    CHECK_EQ_U64(test, OLD_REQUESTS_OPEN, 768);
+    CHECK_EQ_U64(test, OLD_REQUESTS_COMMENT, 772);
+    CHECK_EQ_U64(test, OLD_REQUESTS_OPENED, 832);
+    CHECK_EQ_U64(test, OLD_REQUESTS_TITLE_PART, 833);
+    CHECK_EQ_U64(test, OLD_REQUESTS_BODY_PART, 834);
+    CHECK_EQ_U64(test, OLD_REQUESTS_EDITED, 835);
+    CHECK_EQ_U64(test, OLD_REQUESTS_STATUS_SET, 836);
+    CHECK_EQ_U64(test, OLD_REQUESTS_COMMENTED, 837);
+    CHECK_EQ_U64(test, OLD_REQUESTS_COMMENT_PART, 838);
+    CHECK_EQ_U64(test, OLD_REQUESTS_REJECTED, 839);
+    CHECK_EQ_U64(test, OLD_REQUESTS_FIELD_TITLE, 1);
+    CHECK_EQ_U64(test, OLD_REQUESTS_FIELD_BODY, 2);
+    CHECK_EQ_U64(test, OLD_REQUESTS_FIELD_COMMENT, 3);
+    CHECK_EQ_U64(test, OLD_REQUESTS_EDITS_TITLE, 1);
+    CHECK_EQ_U64(test, OLD_REQUESTS_EDITS_BODY, 2);
 }
 
 static void limits(ctest_t *test) {
-    CHECK_EQ_U64(test, OLD_REQUESTS_NOTE_BYTES, REQUESTS_NOTE_MAX);
-    CHECK_EQ_U64(test, OLD_REQUESTS_TITLE_MAX, REQUESTS_TITLE_MAX);
-    CHECK_EQ_U64(test, OLD_REQUESTS_BODY_MAX, REQUESTS_BODY_MAX);
-    CHECK_EQ_U64(test, OLD_REQUESTS_COMMENT_MAX, REQUESTS_COMMENT_MAX);
-    CHECK_EQ_U64(test, OLD_REQUESTS_PART_BYTES, TEXTPARTS_PART_BYTES);
-    CHECK_EQ_U64(test, OLD_REQUESTS_OWNER_BYTES, TEXTPARTS_OWNER_BYTES);
+    CHECK_EQ_U64(test, OLD_REQUESTS_NOTE_BYTES, 48);
+    CHECK_EQ_U64(test, OLD_REQUESTS_TITLE_MAX, 160);
+    CHECK_EQ_U64(test, OLD_REQUESTS_BODY_MAX, 4096);
+    CHECK_EQ_U64(test, OLD_REQUESTS_COMMENT_MAX, 1024);
+    CHECK_EQ_U64(test, OLD_REQUESTS_PART_BYTES, 52);
+    CHECK_EQ_U64(test, OLD_REQUESTS_OWNER_BYTES, 16);
 }
 
 static void open_and_edit(ctest_t *test) {
-    CHECK_EQ_U64(test, sizeof(old_requests_open_t), sizeof(requests_open_t));
-    CHECK_EQ_U64(test, offsetof(old_requests_open_t, request_id), offsetof(requests_open_t, id));
-    CHECK_EQ_U64(test, offsetof(old_requests_open_t, author), offsetof(requests_open_t, author));
-    CHECK_EQ_U64(test, offsetof(old_requests_open_t, title_len), offsetof(requests_open_t, title_len));
-    CHECK_EQ_U64(test, offsetof(old_requests_open_t, body_len), offsetof(requests_open_t, body_len));
-    CHECK_EQ_U64(test, offsetof(old_requests_open_t, kind), offsetof(requests_open_t, kind));
-    CHECK_EQ_U64(test, offsetof(old_requests_open_t, reserved), offsetof(requests_open_t, reserved));
-    CHECK_EQ_U64(test, sizeof(old_requests_edit_t), sizeof(requests_edit_t));
-    CHECK_EQ_U64(test, offsetof(old_requests_edit_t, request), offsetof(requests_edit_t, request));
-    CHECK_EQ_U64(test, offsetof(old_requests_edit_t, person), offsetof(requests_edit_t, by));
-    CHECK_EQ_U64(test, offsetof(old_requests_edit_t, title_len), offsetof(requests_edit_t, title_len));
-    CHECK_EQ_U64(test, offsetof(old_requests_edit_t, body_len), offsetof(requests_edit_t, body_len));
-    CHECK_EQ_U64(test, offsetof(old_requests_edit_t, edits), offsetof(requests_edit_t, edits));
-    CHECK_EQ_U64(test, offsetof(old_requests_edit_t, reserved), offsetof(requests_edit_t, reserved));
+    CHECK_EQ_U64(test, sizeof(old_requests_open_t), 24);
+    CHECK_EQ_U64(test, offsetof(old_requests_open_t, request_id), 8);
+    CHECK_EQ_U64(test, offsetof(old_requests_open_t, author), 12);
+    CHECK_EQ_U64(test, offsetof(old_requests_open_t, title_len), 16);
+    CHECK_EQ_U64(test, offsetof(old_requests_open_t, body_len), 18);
+    CHECK_EQ_U64(test, offsetof(old_requests_open_t, kind), 20);
+    CHECK_EQ_U64(test, offsetof(old_requests_open_t, reserved), 21);
+    CHECK_EQ_U64(test, sizeof(old_requests_edit_t), 24);
+    CHECK_EQ_U64(test, offsetof(old_requests_edit_t, request), 8);
+    CHECK_EQ_U64(test, offsetof(old_requests_edit_t, person), 12);
+    CHECK_EQ_U64(test, offsetof(old_requests_edit_t, title_len), 16);
+    CHECK_EQ_U64(test, offsetof(old_requests_edit_t, body_len), 18);
+    CHECK_EQ_U64(test, offsetof(old_requests_edit_t, edits), 20);
+    CHECK_EQ_U64(test, offsetof(old_requests_edit_t, reserved), 21);
 }
 
 static void status(ctest_t *test) {
-    CHECK_EQ_U64(test, sizeof(old_requests_status_t), sizeof(requests_status_t));
-    CHECK_EQ_U64(test, offsetof(old_requests_status_t, request), offsetof(requests_status_t, request));
-    CHECK_EQ_U64(test, offsetof(old_requests_status_t, person), offsetof(requests_status_t, by));
-    CHECK_EQ_U64(test, offsetof(old_requests_status_t, duplicate_of), offsetof(requests_status_t, duplicate_of));
-    CHECK_EQ_U64(test, offsetof(old_requests_status_t, status), offsetof(requests_status_t, status));
-    CHECK_EQ_U64(test, offsetof(old_requests_status_t, from), offsetof(requests_status_t, from));
-    CHECK_EQ_U64(test, offsetof(old_requests_status_t, note_len), offsetof(requests_status_t, note_len));
-    CHECK_EQ_U64(test, offsetof(old_requests_status_t, reserved), offsetof(requests_status_t, reserved));
-    CHECK_EQ_U64(test, offsetof(old_requests_status_t, note), offsetof(requests_status_t, note));
+    CHECK_EQ_U64(test, sizeof(old_requests_status_t), 72);
+    CHECK_EQ_U64(test, offsetof(old_requests_status_t, request), 8);
+    CHECK_EQ_U64(test, offsetof(old_requests_status_t, person), 12);
+    CHECK_EQ_U64(test, offsetof(old_requests_status_t, duplicate_of), 16);
+    CHECK_EQ_U64(test, offsetof(old_requests_status_t, status), 20);
+    CHECK_EQ_U64(test, offsetof(old_requests_status_t, from), 21);
+    CHECK_EQ_U64(test, offsetof(old_requests_status_t, note_len), 22);
+    CHECK_EQ_U64(test, offsetof(old_requests_status_t, reserved), 23);
+    CHECK_EQ_U64(test, offsetof(old_requests_status_t, note), 24);
 }
 
 static void comment_and_rejection(ctest_t *test) {
-    CHECK_EQ_U64(test, sizeof(old_requests_comment_t), sizeof(requests_comment_t));
-    CHECK_EQ_U64(test, offsetof(old_requests_comment_t, comment_id), offsetof(requests_comment_t, id));
-    CHECK_EQ_U64(test, offsetof(old_requests_comment_t, request), offsetof(requests_comment_t, request));
-    CHECK_EQ_U64(test, offsetof(old_requests_comment_t, author), offsetof(requests_comment_t, author));
-    CHECK_EQ_U64(test, offsetof(old_requests_comment_t, len), offsetof(requests_comment_t, len));
-    CHECK_EQ_U64(test, offsetof(old_requests_comment_t, reserved), offsetof(requests_comment_t, reserved));
-    CHECK_EQ_U64(test, sizeof(old_requests_rejected_t), sizeof(requests_rejected_t));
-    CHECK_EQ_U64(test, offsetof(old_requests_rejected_t, command), offsetof(requests_rejected_t, command));
-    CHECK_EQ_U64(test, offsetof(old_requests_rejected_t, reason), offsetof(requests_rejected_t, reason));
-    CHECK_EQ_U64(test, offsetof(old_requests_rejected_t, field), offsetof(requests_rejected_t, field));
+    CHECK_EQ_U64(test, sizeof(old_requests_comment_t), 24);
+    CHECK_EQ_U64(test, offsetof(old_requests_comment_t, comment_id), 8);
+    CHECK_EQ_U64(test, offsetof(old_requests_comment_t, request), 12);
+    CHECK_EQ_U64(test, offsetof(old_requests_comment_t, author), 16);
+    CHECK_EQ_U64(test, offsetof(old_requests_comment_t, len), 20);
+    CHECK_EQ_U64(test, offsetof(old_requests_comment_t, reserved), 22);
+    CHECK_EQ_U64(test, sizeof(old_requests_rejected_t), 8);
+    CHECK_EQ_U64(test, offsetof(old_requests_rejected_t, command), 4);
+    CHECK_EQ_U64(test, offsetof(old_requests_rejected_t, reason), 6);
+    CHECK_EQ_U64(test, offsetof(old_requests_rejected_t, field), 7);
 }
 
 static void part(ctest_t *test) {
-    CHECK_EQ_U64(test, sizeof(old_requests_part_t), sizeof(textparts_part_t));
-    CHECK_EQ_U64(test, offsetof(old_requests_part_t, field), offsetof(textparts_part_t, field));
-    CHECK_EQ_U64(test, offsetof(old_requests_part_t, part), offsetof(textparts_part_t, part));
-    CHECK_EQ_U64(test, offsetof(old_requests_part_t, parts), offsetof(textparts_part_t, n_parts));
-    CHECK_EQ_U64(test, offsetof(old_requests_part_t, length), offsetof(textparts_part_t, len));
-    CHECK_EQ_U64(test, offsetof(old_requests_part_t, text), offsetof(textparts_part_t, text));
+    CHECK_EQ_U64(test, sizeof(old_requests_part_t), 72);
+    CHECK_EQ_U64(test, offsetof(old_requests_part_t, field), 16);
+    CHECK_EQ_U64(test, offsetof(old_requests_part_t, part), 17);
+    CHECK_EQ_U64(test, offsetof(old_requests_part_t, parts), 18);
+    CHECK_EQ_U64(test, offsetof(old_requests_part_t, length), 19);
+    CHECK_EQ_U64(test, offsetof(old_requests_part_t, text), 20);
 }
 
 static void t_vendored_feedback_layouts_equal_old_headers(ctest_t *test) {

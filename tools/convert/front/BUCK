@@ -102,7 +102,6 @@ c_test(
     deps = [
         ":old",
         "//lib/ds/textparts:textparts",
-        "//systems/club/notify/alerts:alerts",
     ],
 )
 

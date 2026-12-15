@@ -96,7 +96,7 @@ takes the frame's `RULES`.
 | `tests/front_delivery_test.c` | `opened_is_delivered_to_the_raiser` and its neighbours (above) |
 | `tests/front_fold_test.c` | the folded `notify.list` of the club application: numbers, fields, person, time, note text, repeated pair and second done ignored as the old fold did, refusals counted |
 | `tests/front_stops_test.c`, `tests/front_note_test.c` | every stop above with its field and value, the pool to the byte |
-| `tests/front_layout_test.c` | `vendored_layouts_equal_old_headers`: every kind number, size and offset of `old/` against the old header (ruling AJ3) |
+| `tests/front_layout_test.c` | `vendored_layouts_equal_old_headers`: every kind number, size and offset of `old/` against the old header's value, pinned by number since phase 6 deleted the header (ruling AJ3) |
 | `tests/front_fuzz.c` | up to 48 old records, raw (random bytes, a version, trailing bytes) or shaped (valid and damaged `opened`, `done` with whole, cut and misordered parts, stray parts, rejections, calls), on a Front of the `mcp` and `notify` catalogs only: the result is `OK` exactly when a model in plain C of the old behaviour (`tests/front_model.c`, written from the old reactor and fold, never calling the mapping) finds no fault, and every Front event written equals the model's in kind, bytes, payload and time |
 
 The package has 66 tests (release and san). The fuzz feeds at most 48 records, so it never reaches the 65 distinct nights of CM1;
