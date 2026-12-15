@@ -140,9 +140,10 @@ static bool never_busy(const void *self) {
 }
 
 static void charge(mserve *driver, uint32_t away_ms) {
+    uint32_t lost = away_ms > MSERVE_LISTEN_MS ? away_ms - MSERVE_LISTEN_MS : 0;
     for (uint32_t index = 0; index < MSERVE_CONNECTIONS; index++) {
         mserve_slot *slot = &driver->slots[index];
-        if (slot->phase != MSERVE_FREE) slot->deadline_ms = mserve_later(slot->deadline_ms, away_ms);
+        if (slot->phase != MSERVE_FREE) slot->deadline_ms = mserve_later(slot->deadline_ms, lost);
     }
 }
 

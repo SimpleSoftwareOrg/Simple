@@ -72,6 +72,9 @@ nothing is removed, and uploads cannot be switched on.
 | Storing after done | 60 s | 503 to the client, the upload goes on |
 | One answer | 10 minutes | closed |
 
+The limits run on the monotonic clock. The loop's `away_ms` holds its own wait for the network as well as time lost in other
+work. The handler never asks for a wait longer than 50 ms, so only what is above 50 ms in one turn is added to a client's limit.
+
 A full inbox never stops the server: the handler pushes without `drv_inlet`, keeps what does not fit and tries again. With
 little disk space left for the log, nothing is pushed.
 

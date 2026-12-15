@@ -89,6 +89,37 @@ static void t_slow_and_silent_clients_are_let_go(ctest_t *test) {
     CHECK_EQ_U64(test, porter_book.last_outcome, UPLOAD_SENT_CUT);
 }
 
+static bool turns_for(uint32_t millis, uint32_t each) {
+    drv_turn turn = {.starts = evhost_starts(&porter_host), .accept = true, .away_ms = each};
+    for (uint32_t spent = 0; spent < millis; spent += each) {
+        porter_wait(each);
+        porter_turn_as(&turn);
+        if (!porter_run()) return false;
+    }
+    return true;
+}
+
+static void t_the_wait_of_the_loop_ends_silent_clients(ctest_t *test) {
+    porter_client *silent[MSERVE_CONNECTIONS];
+    CHECK(test, porter_start());
+    for (uint32_t index = 0; index < MSERVE_CONNECTIONS; index++) silent[index] = porter_connect(porter_content, 0);
+    CHECK(test, turns_for(MSERVE_REQUEST_MS / 2, MSERVE_LISTEN_MS));
+    CHECK(test, silent[0]->accepted && !silent[0]->closed);
+    CHECK(test, turns_for(MSERVE_REQUEST_MS, MSERVE_LISTEN_MS));
+    for (uint32_t index = 0; index < MSERVE_CONNECTIONS; index++) CHECK(test, silent[index]->closed);
+}
+
+static void t_a_program_that_was_away_costs_no_client_its_time(ctest_t *test) {
+    porter_client *silent;
+    CHECK(test, porter_start());
+    silent = porter_connect(porter_content, 0);
+    CHECK(test, porter_settle(1));
+    CHECK(test, turns_for(1, 2 * MSERVE_REQUEST_MS));
+    CHECK(test, silent->accepted && !silent->closed);
+    CHECK(test, turns_for(MSERVE_REQUEST_MS + MSERVE_LISTEN_MS, MSERVE_LISTEN_MS));
+    CHECK(test, silent->closed);
+}
+
 static void t_an_unknown_clock_is_try_again(ctest_t *test) {
     porter_client *client;
     CHECK(test, porter_start());
@@ -120,5 +151,7 @@ CTEST_SUITE("mserve_limits",
             {"nothing_is_asked_while_the_disk_is_low", t_nothing_is_asked_while_the_disk_is_low},
             {"twenty_misses_end_the_questions", t_twenty_misses_end_the_questions},
             {"slow_and_silent_clients_are_let_go", t_slow_and_silent_clients_are_let_go},
+            {"the_wait_of_the_loop_ends_silent_clients", t_the_wait_of_the_loop_ends_silent_clients},
+            {"a_program_that_was_away_costs_no_client_its_time", t_a_program_that_was_away_costs_no_client_its_time},
             {"an_unknown_clock_is_try_again", t_an_unknown_clock_is_try_again},
             {"a_wrong_configuration_is_refused", t_a_wrong_configuration_is_refused})
