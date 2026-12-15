@@ -320,6 +320,61 @@ static void t_a_fold_refuses_what_the_host_refuses(ctest_t *test) {
     CHECK_EQ_I64(test, replay_as(&pair_application, true, &replayed), EVREPLAY_SAME);
 }
 
+static const ev_application *flag_outlet_application(void) {
+    static ev_system front;
+    static const ev_system *systems[3];
+    static ev_application application;
+    static ev_kind_ref outlets[3];
+    application = *pair_after_application();
+    memcpy(systems, application.systems, sizeof systems);
+    front = *systems[FRONT];
+    outlets[0] = front.outlets[0];
+    outlets[1] = front.outlets[1];
+    outlets[2] = (ev_kind_ref){FLAG_RAISED, front.subsystems[1].catalog->entries[0]};
+    front.outlets = outlets;
+    front.outlet_count = 3;
+    systems[FRONT] = &front;
+    application.systems = systems;
+    application.route_count = 3;
+    return &application;
+}
+
+static uint32_t flag_deliveries(uint64_t seq) {
+    uint32_t found = 0;
+    for (uint32_t index = 0; index < kit_outlet.count && index < KIT_SEEN; index++) {
+        const kit_seen *seen = &kit_outlet.seen[index];
+        if (seen->system == FRONT && seen->kind == FLAG_RAISED && seen->seq == seq && seen->again) found++;
+    }
+    return found;
+}
+
+static void t_a_newer_outlet_lost_in_a_crash_is_not_sent_after_a_rollback(ctest_t *test) {
+    uint64_t seq;
+    kit_reset();
+    kit_outlet.refuse_at = 1;
+    CHECK_EQ_I64(test, kit_open_app(flag_outlet_application()), EVHOST_OUTLET);
+    CHECK_EQ_U64(test, kit_outlet.seen[0].kind, FLAG_RAISED);
+    seq = kit_outlet.seen[0].seq;
+    kit_clear_outlet();
+    CHECK_EQ_I64(test, kit_open_app(&pair_application), EVHOST_OK);
+    CHECK_EQ_U64(test, kit_outlet.count, 0);
+    evhost_close(&kit_host);
+    CHECK_EQ_I64(test, kit_open_app(flag_outlet_application()), EVHOST_OK);
+    CHECK(test, kit_in_file(kit_walk(), FRONT, seq));
+    CHECK_EQ_U64(test, flag_deliveries(seq), 0);
+}
+
+static void t_a_newer_outlet_lost_in_a_crash_is_sent_again_by_its_own_build(ctest_t *test) {
+    uint64_t seq;
+    kit_reset();
+    kit_outlet.refuse_at = 1;
+    CHECK_EQ_I64(test, kit_open_app(flag_outlet_application()), EVHOST_OUTLET);
+    seq = kit_outlet.seen[0].seq;
+    kit_clear_outlet();
+    CHECK_EQ_I64(test, kit_open_app(flag_outlet_application()), EVHOST_OK);
+    CHECK_EQ_U64(test, flag_deliveries(seq), 1);
+}
+
 CTEST_SUITE("evhost_forward",
             {"an_older_build_opens_a_newer_file_and_skips_its_records",
              t_an_older_build_opens_a_newer_file_and_skips_its_records},
@@ -328,6 +383,10 @@ CTEST_SUITE("evhost_forward",
             {"a_pending_newer_record_into_a_known_system_is_dropped",
              t_a_pending_newer_record_into_a_known_system_is_dropped},
             {"a_kind_past_the_carried_count_still_refuses", t_a_kind_past_the_carried_count_still_refuses},
+            {"a_newer_outlet_lost_in_a_crash_is_not_sent_after_a_rollback",
+             t_a_newer_outlet_lost_in_a_crash_is_not_sent_after_a_rollback},
+            {"a_newer_outlet_lost_in_a_crash_is_sent_again_by_its_own_build",
+             t_a_newer_outlet_lost_in_a_crash_is_sent_again_by_its_own_build},
             {"a_gap_or_a_repeat_in_a_new_systems_skipped_records_refuses",
              t_a_gap_or_a_repeat_in_a_new_systems_skipped_records_refuses},
             {"a_record_in_a_system_no_open_listed_still_refuses", t_a_record_in_a_system_no_open_listed_still_refuses},

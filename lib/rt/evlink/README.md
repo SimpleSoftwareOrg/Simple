@@ -261,7 +261,9 @@ Outlets are redelivered only by the build that wrote them. When a newer build cr
 build that opens the file next does not redeliver that group's outlet records of a newer kind or system: it does not
 know them as outlets (`evhost_is_outlet` answers from its own plan). The newer build, when it comes back, does not
 redeliver them either, because redelivery reads only the file's last step group (`evhost_redeliver`), and that is
-then the older build's. Such an outlet record is delivered at most once.
+then the older build's. Such an outlet record is delivered at most once
+(`evhost_forward_test`, `a_newer_outlet_lost_in_a_crash_is_not_sent_after_a_rollback`; its own build alone sends it
+again, `a_newer_outlet_lost_in_a_crash_is_sent_again_by_its_own_build`). The record stays in the file.
 
 ## Delivery of one routed record, step by step
 
