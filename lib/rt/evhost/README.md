@@ -375,6 +375,23 @@ which it ends as "no answer", never repeats an effect whose outcome is unknown o
 subsystem's rule, and only where the outside operation is safe to repeat), and treats a late or duplicate answer as
 changing nothing.
 
+The rule holds for the request too, not only for its answer. The host delivers the last step group's outlets a second
+time with `again` true, but no driver acts on such a delivery: `lib/drv/https` answers `AGAIN` (outcome unknown) and
+sends nothing; the blob, clock, console and socket drivers drop it. A request of a kind only a newer build knows is
+not even delivered again after a rollback (`lib/rt/evlink/README.md`, "Outlets are redelivered only by the build that
+wrote them"). So a process that dies between a group's commit and its delivery has lost the group's requests, and
+**every module recovers its own unfinished requests at `rt.started`**. Read from the code on 2026-12-15, not tested
+module by module:
+
+| Requests | Recovery at a start |
+|---|---|
+| `outcall.request` through `outcall.queue` (`d1_sync`, `icash_sync`, `viva_sync`, `signin.fetch`) | the queue ends each call in flight as `UNKNOWN` and the owner asks again by its own rule; `d1_sync` checks the website before it writes again |
+| `clock.wake` of every module | the clock driver ticks every binding on the first turn |
+| `http.send`, `http.send_blob` | none needed: the connection is gone and the client asks again |
+| the blob of an answer `mcpserve` keeps | `root_kept_mend` rebuilds it from the parts in the file |
+| `io.line` | none: an operator line can be lost |
+| `io.blob_part`, `io.blob_close` of `knowhow_ask` | **none yet**: a version not confirmed in the run that wrote it stays "not stored" |
+
 ## What a driver may assume
 
 - An outlet it receives is stored and synced; its group will never be cut.
@@ -401,11 +418,13 @@ changing nothing.
 
 `evhost_forward_test` (an older build opens a newer file and skips its records with the states equal to a model
 of the known records; the newer build returns and delivers the backlog exactly once; a pending newer record into a
-known system is `LINKS` with the file unchanged; a kind past the carried count and a sequence gap still refuse; a
-record in a system no OPEN listed is `SYSTEMS`; refold after a refusal; the newer build reopens its own file with
+known system is `LINKS` with the file unchanged; a kind past the carried count, and a sequence gap or repeat in a
+known or a new system's skipped records, still refuse (`SEQUENCE`); a record in a system no OPEN listed is `SYSTEMS`; refold after a refusal; the newer build reopens its own file with
 nothing skipped; a crash at every file step of the older build's open, then the older and the newer build open and
 deliver exactly once) and `evhost_removed_test` (an undeclared removal is `UNSAFE` with the file unchanged; a
-declared removal, then a rollback to the build that still has the route).
+declared removal, then a rollback to the build that still has the route; a build without the application's last
+system opens with nothing pending, and with a record pending into that system it opens too, keeps the record, and the
+build that has the system delivers it when it returns).
 
 
 `evhost_open_test`, `evhost_sequence_test`, `evhost_order_test`, `evhost_time_test`, `evhost_push_test`,

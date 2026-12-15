@@ -125,6 +125,17 @@ static void t_a_known_kind_routed_into_a_known_system_is_unsafe(ctest_t *test) {
     CHECK_EQ_U64(test, link_kit_file_size(), size);
 }
 
+static void t_carrying_past_the_route_slots_is_routes_full(ctest_t *test) {
+    uint64_t size;
+    CHECK(test, link_kit_start());
+    CHECK_EQ_U64(test, evlink_kit_open(&g_host, kit_plan(0, evlink_wide_application())), EVLINK_OK);
+    size = link_kit_file_size();
+    CHECK_EQ_U64(test, begin_on(1, wide_fewer_application(false)), EVLINK_OK);
+    CHECK_EQ_U64(test, g_host.links.route_count, EV_MAX_ROUTES);
+    CHECK_EQ_U64(test, begin_on(1, wide_fewer_application(true)), EVLINK_ROUTES_FULL);
+    CHECK_EQ_U64(test, link_kit_file_size(), size);
+}
+
 static void t_an_undeclared_removal_is_unsafe(ctest_t *test) {
     CHECK(test, link_kit_start());
     CHECK_EQ_U64(test, evlink_kit_open(&g_host, kit_plan(0, &pair_marked_application)), EVLINK_OK);
@@ -243,6 +254,7 @@ CTEST_SUITE("evlink_forward",
             {"the_newer_build_returns_and_delivers_the_backlog_into_its_system",
              t_the_newer_build_returns_and_delivers_the_backlog_into_its_system},
             {"a_known_kind_routed_into_a_known_system_is_unsafe", t_a_known_kind_routed_into_a_known_system_is_unsafe},
+            {"carrying_past_the_route_slots_is_routes_full", t_carrying_past_the_route_slots_is_routes_full},
             {"an_undeclared_removal_is_unsafe", t_an_undeclared_removal_is_unsafe},
             {"a_declared_removal_with_nothing_pending_opens", t_a_declared_removal_with_nothing_pending_opens},
             {"a_declared_removal_with_records_pending_is_dropped", t_a_declared_removal_with_records_pending_is_dropped},

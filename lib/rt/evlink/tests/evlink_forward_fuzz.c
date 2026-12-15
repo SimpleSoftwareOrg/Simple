@@ -14,7 +14,7 @@ static kit_host g_host;
 static kit_host g_replay;
 static evlink g_links;
 static evlink g_again;
-static _Alignas(8) unsigned char g_windows[2 * (uint32_t)KIT_WINDOW_BYTES];
+static _Alignas(8) unsigned char g_windows[EV_MAX_SYSTEMS * (uint32_t)KIT_WINDOW_BYTES];
 static unsigned char g_body[BODY_CAP];
 static unsigned char g_written[BODY_CAP];
 static unsigned char g_rewritten[BODY_CAP];
@@ -99,6 +99,17 @@ static uint32_t newer_body(void) {
     return bytes;
 }
 
+static uint64_t write_open(uint8_t tail, uint32_t bytes) {
+    uint64_t offset = rawfile_synced_end(&g_host.file);
+    kit_group_begin(&g_host);
+    require(kit_group_body(&g_host, RAWFILE_OPEN, g_body, bytes));
+    require(kit_group_commit(&g_host) == RAWFILE_OK);
+    if ((tail & 1u) != 0) require(kit_emit(&g_host, ALPHA, ALPHA_NOTE, 1u + tail % 3u) == RAWFILE_OK);
+    if ((tail & 2u) != 0) require(kit_emit(&g_host, GAMMA, GAMMA_NOTE, 1) == RAWFILE_OK);
+    if ((tail & 4u) != 0) require(kit_emit(&g_host, ALPHA, ALPHA_EXTRA, 1) == RAWFILE_OK);
+    return offset;
+}
+
 static bool flip_body(const uint8_t *data, size_t size, uint32_t bytes) {
     size_t index;
     for (index = 0; index + 3 <= size; index += 3) {
@@ -133,16 +144,16 @@ static bool apply_older(evlink *links, const unsigned char *body, uint32_t bytes
     evlink_rc result;
     require(evlink_init(links, &args));
     result = evlink_apply(links, &record);
-    require(result <= EVLINK_UNSAFE && result != EVLINK_END && result != EVLINK_ARG);
+    require(result <= EVLINK_ROUTES_FULL && result != EVLINK_END && result != EVLINK_ARG);
     if (result != EVLINK_OK) return false;
     check_bounds(links);
     result = evlink_begin(links);
-    require(result <= EVLINK_UNSAFE && result != EVLINK_END && result != EVLINK_ARG);
+    require(result <= EVLINK_ROUTES_FULL && result != EVLINK_END && result != EVLINK_ARG);
     return result == EVLINK_OK;
 }
 
 static void check_newer_reads(const unsigned char *body, uint32_t bytes, uint64_t offset) {
-    evlink_args args = {g_plans[NEWER], &g_host.file, g_windows + KIT_WINDOW_BYTES, KIT_WINDOW_BYTES, false, NULL, 0};
+    evlink_args args = {g_plans[NEWER], &g_host.file, g_windows, KIT_WINDOW_BYTES, false, NULL, 0};
     rawfile_record record = record_at(body, bytes, offset);
     require(evlink_init(&g_again, &args));
     require(evlink_apply(&g_again, &record) == EVLINK_OK);
@@ -151,9 +162,15 @@ static void check_newer_reads(const unsigned char *body, uint32_t bytes, uint64_
 
 static void run_body(const uint8_t *data, size_t size) {
     uint32_t bytes = newer_body();
-    uint64_t offset = rawfile_synced_end(&g_host.file);
+    uint64_t offset;
     uint32_t written;
     bool flipped = flip_body(data + 1, size - 1, bytes);
+    if ((data[0] & 2u) != 0) {
+        offset = write_open((uint8_t)(data[0] >> 2), bytes);
+        (void)apply_older(&g_links, g_body, bytes, offset);
+        return;
+    }
+    offset = rawfile_synced_end(&g_host.file);
     if (!apply_older(&g_links, g_body, bytes, offset)) return;
     written = evlink_body(&g_links, g_written, BODY_CAP);
     require(written > 0);

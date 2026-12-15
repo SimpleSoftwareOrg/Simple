@@ -137,6 +137,32 @@ static void t_a_declared_removal_then_a_rollback_to_the_older_build_opens(ctest_
     CHECK(test, kit_states_match());
 }
 
+static void t_dropping_the_last_system_with_nothing_pending_opens(ctest_t *test) {
+    evhost_config config;
+    order_pending(test);
+    CHECK_EQ_I64(test, kit_open_app(&trio_late_application), EVHOST_OK);
+    CHECK_EQ_I64(test, kit_drain(NULL), EVHOST_IDLE);
+    evhost_close(&kit_host);
+    config = kit_config(&pair_application);
+    CHECK_EQ_I64(test, kit_open(&config, NULL), EVHOST_OK);
+    CHECK_EQ_U64(test, kit_host.links.future.count, 1);
+}
+
+static void t_dropping_the_last_system_keeps_its_pending_record(ctest_t *test) {
+    evhost_config config;
+    order_pending(test);
+    config = kit_config(&pair_application);
+    CHECK_EQ_I64(test, kit_open(&config, NULL), EVHOST_OK);
+    CHECK_EQ_U64(test, kit_host.links.future.count, 1);
+    CHECK_EQ_I64(test, kit_drain(NULL), EVHOST_IDLE);
+    evhost_close(&kit_host);
+    CHECK_EQ_I64(test, kit_open_app(&trio_late_application), EVHOST_OK);
+    CHECK_EQ_U64(test, evlink_pending(&kit_host.links, AUDIT), 1);
+    CHECK_EQ_I64(test, kit_drain(NULL), EVHOST_IDLE);
+    CHECK_EQ_U64(test, pair_audit_state()->orders, 1);
+    CHECK_EQ_U64(test, pair_audit_state()->order_sum, 9);
+}
+
 CTEST_SUITE("evhost_removed",
             {"removed_route_with_pending_record_is_links_file_unchanged",
              t_removed_route_with_pending_record_is_links_file_unchanged},
@@ -145,4 +171,7 @@ CTEST_SUITE("evhost_removed",
             {"a_removed_route_with_nothing_pending_opens", t_a_removed_route_with_nothing_pending_opens},
             {"an_undeclared_removal_is_unsafe_file_unchanged", t_an_undeclared_removal_is_unsafe_file_unchanged},
             {"a_declared_removal_then_a_rollback_to_the_older_build_opens",
-             t_a_declared_removal_then_a_rollback_to_the_older_build_opens})
+             t_a_declared_removal_then_a_rollback_to_the_older_build_opens},
+            {"dropping_the_last_system_with_nothing_pending_opens",
+             t_dropping_the_last_system_with_nothing_pending_opens},
+            {"dropping_the_last_system_keeps_its_pending_record", t_dropping_the_last_system_keeps_its_pending_record})
