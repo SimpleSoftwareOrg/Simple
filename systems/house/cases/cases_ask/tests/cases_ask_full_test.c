@@ -12,7 +12,11 @@ enum { LONG_TEXT = 16000, WANTED_ROOM = 1024 };
 
 static const char fight[] = "{\"title\":\"Fight at the door\",\"place\":\"outside\"}";
 static const char open_line[] =
-    "The case files are open: open, get, list, grant, revoke and status. Cases are kept indefinitely.\n";
+    "The case files are open: cases, profiles, roles, entries, actions, outcomes and bans. Cases are kept indefinitely.\n";
+static const char file_lines[] =
+    "Profiles: 0 of 512.\nProfile roles: 0 of 1024.\nLinks between cases: 0 of 256.\nProfile text bytes: 0 of 65536.\n"
+    "Entries: 0 of 1024.\nEntry text bytes: 0 of 131072.\nActions: 0 of 512.\nOutcomes: 0 of 256.\n"
+    "Action and outcome text bytes: 0 of 32768.\n";
 static const char cases_warning[] =
     "Warning: the cases are 80% full or more; when full, new ones are refused and the old ones stay.\n";
 static cases_keep_state state;
@@ -54,8 +58,8 @@ static void t_a_full_book_refuses_a_new_case_and_keeps_every_old_one(ctest_t *te
 
 static bool owner_status_is(uint32_t cases, uint32_t text_bytes, const char *warning) {
     if (!ask_bench_reset() || !ask_bench_preset(&state)) return false;
-    snprintf(wanted, sizeof wanted, "%sCases: %u of 1024.\n%sGrants: 0 of 512.\nCase text bytes: %u of 262144.\n", open_line,
-             (unsigned)cases, warning, (unsigned)text_bytes);
+    snprintf(wanted, sizeof wanted, "%sCases: %u of 1024.\n%sGrants: 0 of 512.\nCase text bytes: %u of 262144.\n%s", open_line,
+             (unsigned)cases, warning, (unsigned)text_bytes, file_lines);
     if (!ask_bench_answer_is(CASES_TOOL_STATUS, ASK_BENCH_OWNER, "{}", wanted)) return false;
     return ask_bench_seen_is(HOUSE_CASE_LIST, CASES_SEEN_ALLOWED, 0, 0);
 }

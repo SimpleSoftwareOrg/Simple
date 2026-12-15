@@ -22,26 +22,36 @@ static bool envelope_holds(const call_request *call) {
     return call->address.slot >= 1u && call->address.slot <= CALL_SLOT_MAX;
 }
 
+typedef void (*cases_ask_tool_fn)(const cases_ask_run *run);
+
+static const cases_ask_tool_fn tools[CASES_TOOLS] = {
+    [CASES_TOOL_OPEN] = cases_ask_open_case,  [CASES_TOOL_GET] = cases_ask_get,
+    [CASES_TOOL_LIST] = cases_ask_list,       [CASES_TOOL_GRANT] = cases_ask_grant,
+    [CASES_TOOL_REVOKE] = cases_ask_revoke,   [CASES_TOOL_STATUS] = cases_ask_status,
+    [CASES_TOOL_SET_PERSON] = cases_ask_set_person, [CASES_TOOL_PERSON] = cases_ask_person,
+    [CASES_TOOL_PEOPLE] = cases_ask_people,   [CASES_TOOL_ROLE] = cases_ask_role,
+    [CASES_TOOL_RELATE] = cases_ask_relate,   [CASES_TOOL_ENTRY] = cases_ask_entry,
+    [CASES_TOOL_ENTRIES] = cases_ask_entries, [CASES_TOOL_ACTION] = cases_ask_action,
+    [CASES_TOOL_DONE] = cases_ask_done,       [CASES_TOOL_OUTCOME] = cases_ask_set_outcome,
+    [CASES_TOOL_BANS] = cases_ask_bans,
+};
+
 static void dispatch(uint16_t tool, const cases_ask_run *run) {
-    switch (tool) {
-    case CASES_TOOL_OPEN: cases_ask_open_case(run); break;
-    case CASES_TOOL_GET: cases_ask_get(run); break;
-    case CASES_TOOL_LIST: cases_ask_list(run); break;
-    case CASES_TOOL_GRANT: cases_ask_grant(run); break;
-    case CASES_TOOL_REVOKE: cases_ask_revoke(run); break;
-    default: cases_ask_status(run); break;
-    }
+    if (tool < CASES_TOOLS) tools[tool](run);
 }
 
 static bool open_run(const ev_view *view, const ev_head *head, ev_out *out, cases_ask_run *run) {
     uint32_t scratch_bytes = 0;
     run->head = head;
     run->out = out;
-    run->today = cases_ask_today(head->time_us);
+    run->today = cases_words_today(head->time_us);
+    run->tonight = cases_words_tonight(head->time_us);
     run->scratch = ev_scratch(out, &scratch_bytes);
     run->facts = (cases_ask_facts){.roles = cases_ask_read_roles(view), .book = cases_ask_read_book(view),
-                                   .text = cases_ask_read_text(view)};
+                                   .text = cases_ask_read_text(view), .people = cases_ask_read_people(view),
+                                   .entries = cases_ask_read_entries(view), .actions = cases_ask_read_actions(view)};
     if (run->scratch == NULL || scratch_bytes < sizeof *run->scratch) return false;
+    if (run->facts.people == NULL || run->facts.entries == NULL || run->facts.actions == NULL) return false;
     return run->facts.roles != NULL && run->facts.book != NULL && run->facts.text != NULL;
 }
 
@@ -61,6 +71,7 @@ static void answer(const ev_view *view, cases_ask_run *run, cases_ask_work *work
         return;
     }
     run->caller = house_roles_caller(run->facts.roles, &run->call->ticket);
+    run->caller.door = run->caller.active;
     if (!cases_ask_admitted(&run->caller)) {
         cases_ask_outcome(run, CASES_SEEN_REFUSED);
         cases_ask_say(run, cases_ask_outsider_text, 1);
@@ -98,13 +109,13 @@ void cases_ask_reply(const cases_ask_run *run, const rows_reply *reply) {
 
 void cases_ask_say(const cases_ask_run *run, const char *text, uint8_t is_error) {
     core_str_t line = core_str_from_cstr(text);
-    rows_reply reply = {.fill = cases_ask_fill_line, .subject = &line, .is_error = is_error};
+    rows_reply reply = {.fill = cases_words_fill_line, .subject = &line, .is_error = is_error};
     cases_ask_reply(run, &reply);
 }
 
 bool cases_ask_refused(const cases_ask_run *run) {
     core_str_t text;
-    rows_reply reply = {.fill = cases_ask_fill_line, .subject = &text, .is_error = 1};
+    rows_reply reply = {.fill = cases_words_fill_line, .subject = &text, .is_error = 1};
     if (!args_failing(run->reader)) return false;
     text = core_buf_str(run->reader->text);
     cases_ask_reply(run, &reply);

@@ -82,6 +82,10 @@ const dump_new_row dump_new_rows[] = {
     {"cases.text", DUMP_NEW_NEW_ONLY, NULL, NULL, "house", "//systems/house/cases/cases_keep:cases_keep_test"},
     {"mix.schemes", DUMP_NEW_NEW_ONLY, NULL, NULL, "trade", "//systems/trade/mix/mix_scheme:mix_scheme_book_test"},
     {"knowhow.unstored", DUMP_NEW_NEW_ONLY, NULL, NULL, "house", "//systems/house/knowhow/knowhow_store:knowhow_store_test"},
+    {"cases.people", DUMP_NEW_NEW_ONLY, NULL, NULL, "house", "//systems/house/cases/cases_file:cases_file_people_test"},
+    {"cases.entries", DUMP_NEW_NEW_ONLY, NULL, NULL, "house", "//systems/house/cases/cases_file:cases_file_actions_test"},
+    {"cases.actions", DUMP_NEW_NEW_ONLY, NULL, NULL, "house", "//systems/house/cases/cases_file:cases_file_actions_test"},
+    {"cases.due", DUMP_NEW_NEW_ONLY, NULL, NULL, "house", "//systems/house/cases/cases_due:cases_due_test"},
 };
 
 const size_t dump_new_row_count = sizeof dump_new_rows / sizeof dump_new_rows[0];

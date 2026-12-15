@@ -5,7 +5,7 @@
 #include "ctest/ctest.h"
 #include "systems/front/notify/alerts/tests/alerts_bench.h"
 
-enum { SUBJECT = 31, UNKNOWN_KIND = 0x0C03, RANGE_BELOW = 0x0600, RANGE_ABOVE = 0x1006 };
+enum { SUBJECT = 31, UNKNOWN_KIND = 0x0C03, RANGE_BELOW = 0x0600, RANGE_ABOVE = 0x1104 };
 
 static bool answered_with(const bench_raise *spec, uint8_t reason) {
     if (alerts_bench_raise(spec, false) != EVTEST_OK || alerts_bench_count() != 1u) return false;

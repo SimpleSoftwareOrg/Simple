@@ -28,10 +28,14 @@ static const ev_use own_use[CASES_OWN_COUNT] = {EV_CONSUMED,      EV_RECORDED_ON
                                                 EV_RECORDED_ONLY, EV_RECORDED_ONLY, EV_RECORDED_ONLY, EV_RECORDED_ONLY,
                                                 EV_CONSUMED,      EV_RECORDED_ONLY, EV_CONSUMED,      EV_RECORDED_ONLY};
 
-static const char *const tool_names[CASES_TOOLS] = {"open_case", "get_case", "list_cases", "grant_case_access",
-                                                    "revoke_case_access", "get_cases_status"};
+static const char *const tool_names[CASES_TOOLS] = {
+    "open_case",      "get_case",          "list_cases",      "grant_case_access", "revoke_case_access", "get_cases_status",
+    "set_case_person", "get_case_person",  "list_case_people", "set_case_role",    "relate_cases",       "add_case_entry",
+    "list_case_entries", "set_case_action", "complete_case_action", "set_case_outcome", "list_case_bans"};
 
-static const uint32_t tool_annotations[CASES_TOOLS] = {0, DECLARE_READ_ONLY, DECLARE_READ_ONLY, 0, 0, DECLARE_READ_ONLY};
+static const uint32_t tool_annotations[CASES_TOOLS] = {0, DECLARE_READ_ONLY, DECLARE_READ_ONLY, 0, 0, DECLARE_READ_ONLY,
+                                                       0, DECLARE_READ_ONLY, DECLARE_READ_ONLY, 0, 0, 0,
+                                                       DECLARE_READ_ONLY, 0, 0, 0, DECLARE_READ_ONLY};
 
 static void t_the_catalog_is_house_cases_with_its_entries_in_order(ctest_t *test) {
     CHECK_EQ_STR(test, cases_catalog.name, "house.cases");
@@ -64,12 +68,13 @@ static void t_the_own_entries_are_internal_and_sized(ctest_t *test) {
     }
 }
 
-static void t_the_table_holds_the_five_tools(ctest_t *test) {
-    CHECK_EQ_U64(test, cases_table.tool_count, 6);
+static void t_the_table_holds_the_seventeen_tools(ctest_t *test) {
+    CHECK_EQ_U64(test, cases_table.tool_count, 17);
     CHECK(test, cases_table.tools == cases_rows);
-    for (uint32_t tool = 0; tool < 6; tool++) {
+    for (uint32_t tool = 0; tool < 17; tool++) {
         CHECK_EQ_STR(test, cases_rows[tool].name, tool_names[tool]);
         CHECK_EQ_U64(test, cases_rows[tool].annotations, tool_annotations[tool]);
+        CHECK(test, strstr(cases_rows[tool].schema, "\"action\":") == NULL);
     }
 }
 
@@ -213,7 +218,7 @@ CTEST_SUITE("cases_entries",
             {"the_catalog_is_house_cases_with_its_entries_in_order", t_the_catalog_is_house_cases_with_its_entries_in_order},
             {"the_libraries_are_clock_call_and_declare", t_the_libraries_are_clock_call_and_declare},
             {"the_own_entries_are_internal_and_sized", t_the_own_entries_are_internal_and_sized},
-            {"the_table_holds_the_five_tools", t_the_table_holds_the_five_tools},
+            {"the_table_holds_the_seventeen_tools", t_the_table_holds_the_seventeen_tools},
             {"a_case_holds_a_title_and_a_description_up_to_their_limits",
              t_a_case_holds_a_title_and_a_description_up_to_their_limits},
             {"case_values_are_bounded_at_their_limits", t_case_values_are_bounded_at_their_limits},

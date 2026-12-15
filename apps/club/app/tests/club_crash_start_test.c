@@ -13,10 +13,10 @@ static const club_sim_range fresh_ranges[FRESH_CASES] = {
     {97, 108},  {109, 120}, {121, 132}, {133, 144}, {145, 156}, {157, 168}, {169, 180}, {181, 192},
     {193, 204},
     {205, 216},
-    {217, 220},
-    {221, 232},
-    {233, 240},
+    {217, 228},
+    {229, 240},
     {241, 252},
+    {253, 264},
 };
 
 static const club_sim_range restart_ranges[RESTART_CASES] = {{1, 12}, {13, 24}, {25, 36}, {37, 48}, {49, 60}};
@@ -102,19 +102,19 @@ static void t_a_crash_at_points_205_to_216_of_a_fresh_start_recovers_a_prefix(ct
     sweep(test, false, fresh_ranges[17]);
 }
 
-static void t_a_crash_at_points_217_to_220_of_a_fresh_start_recovers_a_prefix(ctest_t *test) {
+static void t_a_crash_at_points_217_to_228_of_a_fresh_start_recovers_a_prefix(ctest_t *test) {
     sweep(test, false, fresh_ranges[18]);
 }
 
-static void t_a_crash_at_points_221_to_232_of_a_fresh_start_recovers_a_prefix(ctest_t *test) {
+static void t_a_crash_at_points_229_to_240_of_a_fresh_start_recovers_a_prefix(ctest_t *test) {
     sweep(test, false, fresh_ranges[19]);
 }
 
-static void t_a_crash_at_points_233_to_240_of_a_fresh_start_recovers_a_prefix(ctest_t *test) {
+static void t_a_crash_at_points_241_to_252_of_a_fresh_start_recovers_a_prefix(ctest_t *test) {
     sweep(test, false, fresh_ranges[20]);
 }
 
-static void t_a_crash_at_points_241_to_252_of_a_fresh_start_recovers_a_prefix(ctest_t *test) {
+static void t_a_crash_at_points_253_to_264_of_a_fresh_start_recovers_a_prefix(ctest_t *test) {
     sweep(test, false, fresh_ranges[21]);
 }
 
@@ -146,8 +146,8 @@ static void t_the_split_sweeps_cover_every_crash_point_once(ctest_t *test) {
     CHECK_EQ_U64(test, club_sim_ranges_cover(restart_ranges, RESTART_CASES, restart), restart);
 }
 
-static void t_a_fresh_start_has_252_crash_points_and_a_restart_52(ctest_t *test) {
-    CHECK_EQ_U64(test, club_sim_clean_points(false), 252);
+static void t_a_fresh_start_has_264_crash_points_and_a_restart_52(ctest_t *test) {
+    CHECK_EQ_U64(test, club_sim_clean_points(false), 264);
     CHECK_EQ_U64(test, club_sim_clean_points(true), 52);
 }
 
@@ -170,14 +170,14 @@ CTEST_SUITE("club_crash_start",
             {"a_crash_at_points_181_to_192_of_a_fresh_start_recovers_a_prefix", t_a_crash_at_points_181_to_192_of_a_fresh_start_recovers_a_prefix},
             {"a_crash_at_points_193_to_204_of_a_fresh_start_recovers_a_prefix", t_a_crash_at_points_193_to_204_of_a_fresh_start_recovers_a_prefix},
             {"a_crash_at_points_205_to_216_of_a_fresh_start_recovers_a_prefix", t_a_crash_at_points_205_to_216_of_a_fresh_start_recovers_a_prefix},
-            {"a_crash_at_points_217_to_220_of_a_fresh_start_recovers_a_prefix", t_a_crash_at_points_217_to_220_of_a_fresh_start_recovers_a_prefix},
-            {"a_crash_at_points_221_to_232_of_a_fresh_start_recovers_a_prefix", t_a_crash_at_points_221_to_232_of_a_fresh_start_recovers_a_prefix},
-            {"a_crash_at_points_233_to_240_of_a_fresh_start_recovers_a_prefix", t_a_crash_at_points_233_to_240_of_a_fresh_start_recovers_a_prefix},
+            {"a_crash_at_points_217_to_228_of_a_fresh_start_recovers_a_prefix", t_a_crash_at_points_217_to_228_of_a_fresh_start_recovers_a_prefix},
+            {"a_crash_at_points_229_to_240_of_a_fresh_start_recovers_a_prefix", t_a_crash_at_points_229_to_240_of_a_fresh_start_recovers_a_prefix},
             {"a_crash_at_points_241_to_252_of_a_fresh_start_recovers_a_prefix", t_a_crash_at_points_241_to_252_of_a_fresh_start_recovers_a_prefix},
+            {"a_crash_at_points_253_to_264_of_a_fresh_start_recovers_a_prefix", t_a_crash_at_points_253_to_264_of_a_fresh_start_recovers_a_prefix},
             {"a_crash_at_points_1_to_12_of_a_restart_recovers_a_prefix", t_a_crash_at_points_1_to_12_of_a_restart_recovers_a_prefix},
             {"a_crash_at_points_13_to_24_of_a_restart_recovers_a_prefix", t_a_crash_at_points_13_to_24_of_a_restart_recovers_a_prefix},
             {"a_crash_at_points_25_to_36_of_a_restart_recovers_a_prefix", t_a_crash_at_points_25_to_36_of_a_restart_recovers_a_prefix},
             {"a_crash_at_points_37_to_48_of_a_restart_recovers_a_prefix", t_a_crash_at_points_37_to_48_of_a_restart_recovers_a_prefix},
             {"a_crash_at_points_49_to_60_of_a_restart_recovers_a_prefix", t_a_crash_at_points_49_to_60_of_a_restart_recovers_a_prefix},
             {"the_split_sweeps_cover_every_crash_point_once", t_the_split_sweeps_cover_every_crash_point_once},
-            {"a_fresh_start_has_252_crash_points_and_a_restart_52", t_a_fresh_start_has_252_crash_points_and_a_restart_52})
+            {"a_fresh_start_has_264_crash_points_and_a_restart_52", t_a_fresh_start_has_264_crash_points_and_a_restart_52})

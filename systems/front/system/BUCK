@@ -38,6 +38,7 @@ c_library(
         "front_actions_attend.h",
         "front_actions_f534.h",
         "front_actions_f536.h",
+        "front_actions_f537.h",
         "front_actions_house.h",
         "front_actions_restock.h",
         "front_actions_scheme.h",
@@ -166,6 +167,8 @@ c_test(name = "front_f533_rows_test", srcs = ["tests/front_f533_rows_test.c"], d
 c_test(name = "front_f534_rows_test", srcs = ["tests/front_f534_rows_test.c"], deps = _DEPS)
 
 c_test(name = "front_f536_rows_test", srcs = ["tests/front_f536_rows_test.c"], deps = _DEPS)
+
+c_test(name = "front_f537_rows_test", srcs = ["tests/front_f537_rows_test.c"], deps = _DEPS)
 
 c_test(name = "front_declaring_test", srcs = ["tests/front_declaring_test.c"], deps = _DEPS + ["//lib/mod/declare:declare"])
 

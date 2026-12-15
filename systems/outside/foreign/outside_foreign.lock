@@ -188,15 +188,15 @@ range field applies 0 1
 65 bank.wallet_put_beneficiary_name f7d3844430af853cc6765f287caa5d38631d84c7f02742f1d944032adc2ad86f
 66 bank.wallet_put_txn d49ce37ae01ffb9a2850d1debbcd0639ada84837938f1576b8a78d8b0bb2ebae
 67 notify.raise 9d45380a9051b7869f950d7071da261de74b271a58cf1d47c3594e29979c635b
-range field kind 1537 4101
+range field kind 1537 4355
 range field title_bytes 1 32
 range field night 0 2147483647
 68 notify.opened 3ce54c0669c28e628dd17d288cc89130ca098e2f9bd50bf54df76c6d3359a3f6
-range field kind 1537 4101
+range field kind 1537 4355
 range field title_bytes 1 32
 range field night 0 2147483647
 69 notify.rejected dce6002b17a354d26acb9715e91bd5d92ed666a384c9750d8aceb6dbf95c173b
-range field kind 1537 4101
+range field kind 1537 4355
 range field reason 1 9
 70 pos.item_set 31df6a511bbf99388e2bc1d613c6b478f85fd544882c4a69c05c14458489fd14
 range field key 1 4294967295

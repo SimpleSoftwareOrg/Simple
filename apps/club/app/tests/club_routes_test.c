@@ -225,6 +225,7 @@ static const club_wanted wanted_routes[CLUB_ROUTES] = {
     {CLUB_HOUSE, KNOWHOW_DECLARE_ROW, CLUB_FRONT, MCP_DECLARE_ROW, &declare_row_entry},
     {CLUB_HOUSE, CASES_CALL_REPLY, CLUB_FRONT, MCP_CALL_REPLY, &call_reply_entry},
     {CLUB_HOUSE, CASES_DECLARE_ROW, CLUB_FRONT, MCP_DECLARE_ROW, &declare_row_entry},
+    {CLUB_HOUSE, HOUSE_FOREIGN_NOTIFY_RAISE, CLUB_FRONT, NOTIFY_RAISE, &notify_raise_entry},
 };
 
 static const evwire_finding removed_finding[CLUB_ROUTES] = {
@@ -249,7 +250,7 @@ static const evwire_finding removed_finding[CLUB_ROUTES] = {
     LINK, LINK, LINK, LINK, LINK, LINK, LINK, HEARD,
     FINE, LINK, HEARD, FINE, HEARD, FINE, LINK, LINK, LINK, LINK, LINK, LINK, LINK, LINK, LINK,
     LINK, LINK, LINK, LINK, LINK, LINK, LINK, LINK, LINK,
-    HEARD, FINE, HEARD, FINE,
+    HEARD, FINE, HEARD, FINE, LINK,
 };
 
 static const uint16_t pair_routes[CLUB_SYSTEMS][CLUB_SYSTEMS] = {
@@ -258,7 +259,7 @@ static const uint16_t pair_routes[CLUB_SYSTEMS][CLUB_SYSTEMS] = {
     {13, 19, 0, 4, 7, 0},
     {5, 4, 5, 0, 4, 4},
     {0, 0, 1, 6, 0, 0},
-    {0, 0, 0, 4, 0, 0},
+    {0, 0, 0, 5, 0, 0},
 };
 
 static bool takes_history(const club_wanted *want) {

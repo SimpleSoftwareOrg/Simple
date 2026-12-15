@@ -34,21 +34,44 @@ static void put_table(rows *builder, const status_table *table) {
     rows_literal(builder, " are 80% full or more; when full, new ones are refused and the old ones stay.\n");
 }
 
+static uint32_t capped(uint32_t used, uint32_t most) {
+    return used < most ? used : most;
+}
+
+static void put_file_tables(rows *builder, const cases_ask_run *run) {
+    const cases_people *people = run->facts.people;
+    const cases_entries *entries = run->facts.entries;
+    const cases_actions *actions = run->facts.actions;
+    status_table tables[] = {
+        {"Profiles: ", "the profiles", capped(people->count, CASES_FILE_PROFILES), CASES_FILE_PROFILES},
+        {"Profile roles: ", "the profile roles", capped(people->link_count, CASES_FILE_LINKS), CASES_FILE_LINKS},
+        {"Links between cases: ", "the links between cases", capped(people->pair_count, CASES_FILE_PAIRS), CASES_FILE_PAIRS},
+        {"Profile text bytes: ", "the profile texts", capped(people->used, CASES_FILE_PEOPLE_POOL), CASES_FILE_PEOPLE_POOL},
+        {"Entries: ", "the entries", capped(entries->count, CASES_FILE_ENTRIES), CASES_FILE_ENTRIES},
+        {"Entry text bytes: ", "the entry texts", capped(entries->used, CASES_FILE_ENTRY_POOL), CASES_FILE_ENTRY_POOL},
+        {"Actions: ", "the actions", capped(actions->action_count, CASES_FILE_ACTIONS), CASES_FILE_ACTIONS},
+        {"Outcomes: ", "the outcomes", capped(actions->outcome_count, CASES_FILE_OUTCOMES), CASES_FILE_OUTCOMES},
+        {"Action and outcome text bytes: ", "the action and outcome texts", capped(actions->used, CASES_FILE_ACTION_POOL),
+         CASES_FILE_ACTION_POOL},
+    };
+    for (uint32_t index = 0; index < sizeof tables / sizeof tables[0]; index++) put_table(builder, &tables[index]);
+}
+
 static void put_tables(rows *builder, const cases_ask_run *run) {
     const cases_text *text = run->facts.text;
-    uint32_t used = text->used < CASES_KEEP_POOL_BYTES ? text->used : CASES_KEEP_POOL_BYTES;
     status_table tables[] = {
         {"Cases: ", "the cases", cases_keep_count(run->facts.book), CASES_KEEP_CASES},
         {"Grants: ", "the grants", cases_keep_grant_count(run->facts.book), CASES_KEEP_GRANTS},
-        {"Case text bytes: ", "the case texts", used, CASES_KEEP_POOL_BYTES},
+        {"Case text bytes: ", "the case texts", capped(text->used, CASES_KEEP_POOL_BYTES), CASES_KEEP_POOL_BYTES},
     };
     for (uint32_t index = 0; index < sizeof tables / sizeof tables[0]; index++) put_table(builder, &tables[index]);
+    put_file_tables(builder, run);
 }
 
 static void fill_status(rows *builder, const void *subject) {
     const status_shown *shown = subject;
     rows_begin(builder, CASES_ASK_SHAPE_LINE);
-    rows_literal(builder, "The case files are open: open, get, list, grant, revoke and status. Cases are kept indefinitely.\n");
+    rows_literal(builder, "The case files are open: cases, profiles, roles, entries, actions, outcomes and bans. Cases are kept indefinitely.\n");
     if (shown->run->caller.role == HOUSE_ROLE_OWNER) {
         put_tables(builder, shown->run);
         return;

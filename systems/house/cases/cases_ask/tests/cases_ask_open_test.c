@@ -40,7 +40,7 @@ static void t_the_reply_names_the_case_and_says_it_is_kept(ctest_t *test) {
     CHECK_EQ_STR(test, reply,
                  ask_bench_join("Opened case ", case_id,
                             " (2026-001): Fight at the door. It is kept indefinitely; every view and change is recorded in the "
-                            "case audit.\n"));
+                            "case audit. Use aliases in titles and descriptions, never real names.\n"));
 }
 
 static void t_numbers_count_up_within_the_year(ctest_t *test) {

@@ -5,6 +5,8 @@
 #include "lib/mod/declare/declare.h"
 #include "lib/mod/io/catalog/io_catalog.h"
 #include "systems/house/cases/cases_ask/cases_ask.h"
+#include "systems/house/cases/cases_due/cases_due.h"
+#include "systems/house/cases/cases_file/cases_file.h"
 #include "systems/house/cases/cases_keep/cases_keep.h"
 #include "systems/house/cases/catalog/cases_catalog.h"
 #include "systems/house/foreign/house_foreign.h"
@@ -23,6 +25,8 @@ static knowhow_store_state house_knowhow_store_state;
 static declare_state house_knowhow_declare_state;
 static call_state house_knowhow_call_state;
 static cases_keep_state house_cases_keep_state;
+static cases_file_state house_cases_file_state;
+static cases_due_state house_cases_due_state;
 static declare_state house_cases_declare_state;
 static call_state house_cases_call_state;
 
@@ -47,7 +51,9 @@ static const ev_instance house_knowhow_instances[HOUSE_KNOWHOW_INSTANCES] = {
 
 static const ev_instance house_cases_instances[HOUSE_CASES_INSTANCES] = {
     {.module = &cases_keep_module, .state = &house_cases_keep_state, .state_bytes = sizeof house_cases_keep_state},
+    {.module = &cases_file_module, .state = &house_cases_file_state, .state_bytes = sizeof house_cases_file_state},
     {.module = &cases_ask_module},
+    {.module = &cases_due_module, .state = &house_cases_due_state, .state_bytes = sizeof house_cases_due_state},
     {.module = &declare_module, .state = &house_cases_declare_state, .initial = &house_cases_declare_initial,
      .state_bytes = sizeof house_cases_declare_state},
     {.module = &call_6_module, .state = &house_cases_call_state, .state_bytes = sizeof house_cases_call_state},
