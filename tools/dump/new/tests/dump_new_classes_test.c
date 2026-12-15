@@ -23,14 +23,16 @@ enum {
     MONEY_SELECTORS = 32,
     OUTSIDE_SELECTORS = 26,
     VENUE_PRINTABLE = 8,
-    FRONT_PRINTABLE = 2
+    FRONT_PRINTABLE = 2,
+    SEEN_ROWS = 128
 };
 
 typedef struct tally {
     size_t by_class[DUMP_NEW_NEW_ONLY + 1];
-    size_t seen[64];
+    size_t seen[SEEN_ROWS];
     size_t total;
     size_t unknown;
+    size_t beyond;
 } tally;
 
 static tally counts;
@@ -48,20 +50,26 @@ static bool count_selector(void *context, const dump_new_selector *selector) {
         return true;
     }
     found->by_class[row->kind]++;
+    if (row - dump_new_rows >= SEEN_ROWS) {
+        found->beyond++;
+        return true;
+    }
     found->seen[row - dump_new_rows]++;
     return true;
 }
 
-static void walk_club(void) {
+static void walk_club(ctest_t *test) {
     dump_new_report report;
+    CHECK(test, dump_new_row_count <= SEEN_ROWS);
     memset(&counts, 0, sizeof counts);
     dumpkit_dump_new(&report);
     dump_new_walk(dumpkit_replay(), &club_application, count_selector, &counts);
+    CHECK_EQ_U64(test, counts.beyond, 0);
 }
 
 static void t_every_selector_is_classified(ctest_t *test) {
     CHECK(test, dumpkit_prepare_empty());
-    walk_club();
+    walk_club(test);
     CHECK_EQ_U64(test, counts.total, SELECTORS_IN_CLUB);
     CHECK_EQ_U64(test, counts.unknown, 0);
     CHECK_EQ_U64(test, counts.by_class[DUMP_NEW_COMPARED], COMPARED_IN_CLUB);
@@ -252,8 +260,8 @@ static void t_only_a_row_not_compared_yet_names_the_task_that_compares_it(ctest_
 
 static void t_every_class_row_names_a_selector_of_the_application(ctest_t *test) {
     CHECK(test, dumpkit_prepare_empty());
-    walk_club();
-    for (size_t row = 0; row < dump_new_row_count; row++) CHECK(test, counts.seen[row] > 0);
+    walk_club(test);
+    for (size_t row = 0; row < dump_new_row_count && row < SEEN_ROWS; row++) CHECK(test, counts.seen[row] > 0);
 }
 
 static void t_a_row_is_named_once(ctest_t *test) {
@@ -318,7 +326,7 @@ static void t_a_new_only_row_names_its_system_and_its_test_target(ctest_t *test)
         if (new_only) CHECK(test, checked_in_its_system(&dump_new_rows[row]));
     }
     CHECK(test, dumpkit_prepare_empty());
-    walk_club();
+    walk_club(test);
     CHECK(test, dump_new_walk(dumpkit_replay(), &club_application, new_only_in_its_system, &misplaced));
     CHECK_EQ_U64(test, misplaced, 0);
     CHECK(test, strcmp(dump_new_row_of("mix.book")->system, "trade") == 0);
