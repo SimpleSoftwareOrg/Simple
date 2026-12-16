@@ -56,10 +56,11 @@ changes to different systems do not meet in one file. The judge reads the files 
 
 | Finding | When |
 |---|---|
-| `CLUB_SHAPE_SYSTEMS` | a system of the lock is missing, renamed or moved |
+| `CLUB_SHAPE_USED_UP` | a declare row of the lock is gone (removed, or moved to another owner), or a row that was emptied has a name again. An index that was ever live is used up, also after a rollback or a revert: keep the row with an empty name (an endpoint cannot be emptied and stays as it is) and give a new tool the next free index. Judged first, and the label `oneway:ok` does not let it through |
+| `CLUB_SHAPE_SYSTEMS` | a system of the lock is missing, renamed or moved (a missing one that declares rows is `USED_UP`) |
 | `CLUB_SHAPE_CATALOG` | a catalog of the lock is missing, renamed, renumbered or has fewer entries (more is only stale). `evlink` cannot see this: a smaller build takes the file for a newer one's |
 | `CLUB_SHAPE_UNSAFE` | a route the lock lacks, and does not list as retired, has a source kind that the lock already had (system, catalog, index below its count) and a target system the lock already had: an older build would refuse the file (`EVLINK_UNSAFE`, ruling CX) |
-| `CLUB_SHAPE_UNSAFE` (rows) | a declare row of the lock is not in the build: a row was inserted before it, removed, renamed or moved to another owner. Only emptying an action's name in place (retiring it) passes, as stale. `club_shape_say` gives `line <n>: <row>; declare rows are append-only: ...` |
+| `CLUB_SHAPE_UNSAFE` (rows) | a declare row of the lock is not in the build: a row was inserted before it or it was renamed. Only emptying a row's name in place (retiring it; any row except an endpoint) passes, as stale. `club_shape_say` gives `line <n>: <row>; declare rows are append-only: ...` |
 | `CLUB_SHAPE_REMOVED` | a route of the lock is gone and is not in `club_application.retired`, even when its kind still routes elsewhere: `route removed: <from system> <from kind> -> <into system>; declare it retired or keep it`. It passes only once the route is listed in `retired` (then the lock is only stale) |
 | `CLUB_SHAPE_RETIRED` | a retired route of the lock is no longer retired (the list is append-only) |
 | `CLUB_SHAPE_STALE` | anything else differs, such as a new kind, catalog, system, route from a new kind, route into a new system, declared removal, a declare row appended after the last of its kind or an action retired in place: regenerate the lock |
@@ -85,6 +86,11 @@ build refuses it. The flagged routes: Venue's five into Trade that `supply.staff
 `event_named` into Trade (F522), which `mix.scheme` folds by event, Money's `sales_receipt_set` into Trade (F520), which
 `mix.sales` folds by receipt, and Venue's 13 fact routes into House (five people, seven calendar, one staff);
 `club_routes_test` names them (`takes_history`).
+
+**Taking a tool out, also by a revert.** Its two rows stay, with empty names: the tool in its subsystem's table and the action that
+names it in Front's, each as `{.name = ""}` at its old place, with the counts unchanged. Empty both in the same change: an action whose
+tool is gone, or a tool without an action, fails `declare_tables_check` with `DECLARE_E_UNRUN`. After a `git revert` put the two empty
+rows back by hand, then regenerate the lock; it says `retired` for both. The tool may return later, at the next free index.
 
 To regenerate, run `buck2 run //apps/club/app:club_shape_print -- "$PWD/apps/club/app/tests/shape"` and commit the
 files with the change. A new system also needs its file in `shape_lock` (`BUCK`) and in `tests/club_shape_lock.c`. Lane A reviews a lock diff. A widened range shows in the catalog's own lock (`tools/evlock.py

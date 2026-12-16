@@ -13,6 +13,7 @@
 enum { ROWS_TOOLS = 3, ROWS_ACTIONS = 2, ROWS_SAY_BYTES = 512, ROWS_OWN_SYSTEM = 1, ROWS_OWN_SLOT = 2 };
 
 static const char ROW_RULE[] = "declare rows are append-only";
+static const char USED_RULE[] = "keep the row with an empty name";
 
 static declare_tool g_tools[ROWS_TOOLS] = {{.name = "first"}, {.name = "second"}, {.name = "third"}};
 static declare_action g_actions[ROWS_ACTIONS] = {{.family = "home", .name = "look", .tool = "first"},
@@ -45,9 +46,9 @@ static club_shape_finding judged(void) {
     return club_shape_judge(&g_application, g_lock, g_lock_bytes, &g_report);
 }
 
-static bool said_the_rule(void) {
+static bool said(const char *rule) {
     size_t bytes = club_shape_say(&g_report, g_said, sizeof g_said);
-    bool fine = bytes > 0 && memcmp(g_said, "line ", sizeof "line " - 1u) == 0 && strstr(g_said, ROW_RULE) != NULL;
+    bool fine = bytes > 0 && memcmp(g_said, "line ", sizeof "line " - 1u) == 0 && strstr(g_said, rule) != NULL;
     if (!fine) fprintf(stderr, "said: %.*s\n", (int)bytes, g_said);
     return fine;
 }
@@ -88,7 +89,7 @@ static void t_a_row_inserted_before_others_is_unsafe(ctest_t *test) {
     lock_now();
     rows(ROWS_TOOLS, ROWS_ACTIONS);
     CHECK_EQ_U64(test, judged(), CLUB_SHAPE_UNSAFE);
-    CHECK(test, said_the_rule());
+    CHECK(test, said(ROW_RULE));
 }
 
 static void t_a_renamed_row_is_unsafe(ctest_t *test) {
@@ -100,11 +101,30 @@ static void t_a_renamed_row_is_unsafe(ctest_t *test) {
     CHECK_EQ_U64(test, judged(), CLUB_SHAPE_SAME);
 }
 
-static void t_a_removed_last_row_is_unsafe(ctest_t *test) {
+static void t_a_removed_row_is_used_up(ctest_t *test) {
     rows(ROWS_TOOLS, ROWS_ACTIONS);
     lock_now();
     rows(ROWS_TOOLS, ROWS_ACTIONS - 1u);
-    CHECK_EQ_U64(test, judged(), CLUB_SHAPE_UNSAFE);
+    CHECK_EQ_U64(test, judged(), CLUB_SHAPE_USED_UP);
+    CHECK(test, said(USED_RULE));
+    rows(ROWS_TOOLS - 1u, ROWS_ACTIONS);
+    CHECK_EQ_U64(test, judged(), CLUB_SHAPE_USED_UP);
+    rows(ROWS_TOOLS, ROWS_ACTIONS);
+    CHECK_EQ_U64(test, judged(), CLUB_SHAPE_SAME);
+}
+
+static void t_an_emptied_row_stays_empty(ctest_t *test) {
+    rows(ROWS_TOOLS, ROWS_ACTIONS);
+    g_actions[1].name = "";
+    lock_now();
+    g_actions[1].name = "other";
+    CHECK_EQ_U64(test, judged(), CLUB_SHAPE_USED_UP);
+    CHECK(test, said(USED_RULE));
+    g_actions[1].name = "";
+    CHECK_EQ_U64(test, judged(), CLUB_SHAPE_SAME);
+    rows(ROWS_TOOLS, ROWS_ACTIONS - 1u);
+    CHECK_EQ_U64(test, judged(), CLUB_SHAPE_USED_UP);
+    g_actions[1].name = "keep";
 }
 
 static void t_an_action_retired_in_place_is_only_stale(ctest_t *test) {
@@ -114,20 +134,21 @@ static void t_an_action_retired_in_place_is_only_stale(ctest_t *test) {
     CHECK_EQ_U64(test, judged(), CLUB_SHAPE_STALE);
     lock_now();
     g_actions[0].name = "look";
-    CHECK_EQ_U64(test, judged(), CLUB_SHAPE_UNSAFE);
+    CHECK_EQ_U64(test, judged(), CLUB_SHAPE_USED_UP);
 }
 
 static void t_a_row_keeps_its_owner_address(ctest_t *test) {
     rows(ROWS_TOOLS, ROWS_ACTIONS);
     lock_now();
     g_declared.progress.own.slot = ROWS_OWN_SLOT + 1u;
-    CHECK_EQ_U64(test, judged(), CLUB_SHAPE_UNSAFE);
+    CHECK_EQ_U64(test, judged(), CLUB_SHAPE_USED_UP);
 }
 
 CTEST_SUITE("club_shape_rows", {"the_lock_holds_every_row_of_every_club_table", t_the_lock_holds_every_row_of_every_club_table},
             {"an_appended_row_is_only_stale", t_an_appended_row_is_only_stale},
             {"a_row_inserted_before_others_is_unsafe", t_a_row_inserted_before_others_is_unsafe},
             {"a_renamed_row_is_unsafe", t_a_renamed_row_is_unsafe},
-            {"a_removed_last_row_is_unsafe", t_a_removed_last_row_is_unsafe},
+            {"a_removed_row_is_used_up", t_a_removed_row_is_used_up},
+            {"an_emptied_row_stays_empty", t_an_emptied_row_stays_empty},
             {"an_action_retired_in_place_is_only_stale", t_an_action_retired_in_place_is_only_stale},
             {"a_row_keeps_its_owner_address", t_a_row_keeps_its_owner_address})

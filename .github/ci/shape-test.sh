@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # .github/ci/shape-test.sh: shape.sh on small locks in a throwaway repository, with a stand-in gh: what passes, what is refused, and that
-# only the label oneway:ok of the right pull request, newer than its last push, lets a refused change through. Run by the `checks` job.
+# only the label oneway:ok of the right pull request, newer than its last push, lets a refused change through, except a used-up declare row,
+# which nothing lets through. Run by the `checks` job.
 set -euo pipefail
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 work="$(mktemp -d)"
@@ -33,6 +34,7 @@ catalog venue 1 venue.calendar 3
 route venue venue.calendar 0 calendar.a trade trade.foreign 0 calendar.a
 declare venue 1 1 tool 0 find
 declare venue 1 1 action 0 home look
+declare venue 1 1 action 1 retired
 LOCK
 cat > "$parts/02-trade.lock" << 'LOCK'
 system 2 trade
@@ -50,6 +52,7 @@ catalog trade 1 trade.foreign 2
 route venue venue.calendar 0 calendar.a trade trade.foreign 0 calendar.a
 declare venue 1 1 tool 0 find
 declare venue 1 1 action 0 home look
+declare venue 1 1 action 1 retired
 LOCK
 git add . && git commit -qm "the one file of before"
 old="$(git rev-parse HEAD)"
@@ -79,10 +82,20 @@ try "a known kind into a known system" 1 "route venue venue.calendar 1 calendar.
 try "the step to take is named" 1 "docs/architecture.md 6.4: not rollback-safe" pull_request "" "$unsafe"
 try "a route goes" 1 "move the route to retired" pull_request "" '/^route/d'
 try "a tool is renamed" 1 "declare rows are append-only" pull_request "" 's/tool 0 find/tool 0 seek/'
-try "a tool is renumbered" 1 "declare rows are append-only" pull_request "" 's/tool 0 find/tool 1 find/'
-try "a row changes owner" 1 "declare rows are append-only" pull_request "" 's/venue 1 1 tool/venue 1 2 tool/'
+try "a tool is renamed with the label" 0 "let through by the label" pull_request oneway:ok 's/tool 0 find/tool 0 seek/'
+used="the label oneway:ok does not let this through: keep the row with an empty name"
+try "a live row goes" 1 "$used" pull_request "" '/action 0 home look/d'
+try "a live row goes with the label" 1 "$used" pull_request oneway:ok '/action 0 home look/d'
+try "a live row goes in the merge queue" 1 "$used" merge_group oneway:ok '/action 0 home look/d'
+try "a live row goes beside an unsafe route" 1 "$used" pull_request oneway:ok "/action 0 home look/d; $unsafe"
+try "the gone row is named" 1 "offending row: declare venue 1 1 action 0 home look" pull_request "" '/action 0 home look/d'
+try "an emptied row goes" 1 "$used" pull_request oneway:ok '/action 1 retired/d'
+try "a new tool on an emptied row" 1 "$used" pull_request oneway:ok 's/action 1 retired/action 1 home keep/'
+try "a new tool after an emptied row" 0 "additions only" pull_request "" 's/^(.*) action 1 retired$/&\n\1 action 2 home keep/'
+try "a tool is renumbered" 1 "$used" pull_request oneway:ok 's/tool 0 find/tool 1 find/'
+try "a row changes owner" 1 "$used" pull_request oneway:ok 's/venue 1 1 tool/venue 1 2 tool/'
 FROM="$old" try "one file becomes one per system" 0 "additions only" pull_request "" 's/x/x/'
-FROM="$old" try "a row lost on the way" 1 "declare rows are append-only" pull_request "" '/tool 0 find/d'
+FROM="$old" try "a row lost on the way" 1 "$used" pull_request "" '/tool 0 find/d'
 FROM="$old" try "an unsafe route added on the way" 1 "route venue venue.calendar 1 calendar.b trade" pull_request "" "$unsafe"
 try "the lock goes" 1 "restore it" pull_request oneway:ok gone
 try "the label is named" 1 "sets the label oneway:ok on #7" pull_request "" "$unsafe"

@@ -495,6 +495,10 @@ growing catalog counts pass, and anything the table calls not rollback-safe fail
 intended one passes only with the label `oneway:ok` on the pull request, which the lead sets after reading it, and after
 the owner agrees when it blocks a rollback. A later push voids the label: it must be newer than the last push, so the
 lead reads again, removes it and sets it anew. The label does not reach the deploy gate, which keeps its own approval.
+Nothing lets one change through, not even the label: a declare row that is gone, or a name on a row that was emptied.
+The log keeps a row's index, so an index that was ever live is used up, also after a revert. A change that takes a tool
+out, a revert included, keeps the row with an empty name (`apps/club/app` README, "Taking a tool out"). A rename in place
+under `oneway:ok` is for a better name of the same tool only, never for a different tool.
 Rows go in the F502 fragment headers (`apps/club/app` README, "Where new rows go"), never between existing rows.
 
 ## 7. Buses, ordering and placement

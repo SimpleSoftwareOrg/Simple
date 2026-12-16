@@ -10,9 +10,7 @@ enum { DIGIT_ZERO = '0', DIGIT_NINE = '9', DECIMAL = 10 };
 
 enum { FROM_SYSTEM = 1, FROM_CATALOG = 2, FROM_INDEX = 3, FROM_ENTRY = 4, INTO_SYSTEM = 5, CATALOG_NAME = 3, CATALOG_COUNT = 4 };
 
-enum { ROW_INDEX = 5 };
-
-static const char RETIRED_ROW[] = " retired";
+enum { ROW_SYSTEM = 2, ROW_INDEX = 5, ROW_NAME = 6 };
 
 typedef struct shape_text {
     core_str_t lines[CLUB_SHAPE_LINES];
@@ -150,23 +148,41 @@ static club_shape_finding judge_new_routes(club_shape_report *report) {
     return CLUB_SHAPE_SAME;
 }
 
-static bool retired_row(core_str_t row) {
-    core_str_t index = word(row, ROW_INDEX);
-    size_t key = index.ptr == NULL ? 0 : (size_t)(index.ptr - row.ptr) + index.len;
-    for (uint32_t line = 0; key > 0 && line < g_build.count; line++) {
-        core_str_t other = g_build.lines[line];
-        if (other.len != key + sizeof RETIRED_ROW - 1u || !core_str_eq((core_str_t){other.ptr, key}, (core_str_t){row.ptr, key})) continue;
-        if (core_str_eq(after(other, key), core_str_from_cstr(RETIRED_ROW))) return true;
+static core_str_t row_address(core_str_t row) {
+    core_str_t first = word(row, ROW_SYSTEM);
+    core_str_t last = word(row, ROW_INDEX);
+    if (first.ptr == NULL || last.ptr == NULL) return (core_str_t){NULL, 0};
+    return (core_str_t){first.ptr, (size_t)(last.ptr - first.ptr) + last.len};
+}
+
+static core_str_t row_at(const shape_text *text, core_str_t address) {
+    for (uint32_t line = 0; address.len > 0 && line < text->count; line++) {
+        core_str_t row = text->lines[line];
+        if (word_is(row, 0, "declare") && core_str_eq(row_address(row), address)) return row;
     }
-    return false;
+    return (core_str_t){NULL, 0};
+}
+
+static bool emptied(core_str_t row) {
+    return word_is(row, ROW_NAME, "retired") && word(row, ROW_NAME + 1).len == 0;
+}
+
+static club_shape_finding judge_used_rows(club_shape_report *report) {
+    for (uint32_t line = 0; line < g_lock.count; line++) {
+        core_str_t row = g_lock.lines[line];
+        core_str_t now;
+        if (!word_is(row, 0, "declare") || listed(&g_build, row)) continue;
+        now = row_at(&g_build, row_address(row));
+        if (now.len == 0 || (emptied(row) && !emptied(now))) return fail(report, CLUB_SHAPE_USED_UP, line, row);
+    }
+    return CLUB_SHAPE_SAME;
 }
 
 static club_shape_finding judge_rows(club_shape_report *report) {
     for (uint32_t line = 0; line < g_lock.count; line++) {
         core_str_t row = g_lock.lines[line];
-        if (word_is(row, 0, "declare") && !listed(&g_build, row) && !retired_row(row)) {
-            return fail(report, CLUB_SHAPE_UNSAFE, line, row);
-        }
+        if (!word_is(row, 0, "declare") || listed(&g_build, row)) continue;
+        if (!emptied(row_at(&g_build, row_address(row)))) return fail(report, CLUB_SHAPE_UNSAFE, line, row);
     }
     return CLUB_SHAPE_SAME;
 }
@@ -189,8 +205,8 @@ static club_shape_finding judge_stale(club_shape_report *report) {
     return fail(report, CLUB_SHAPE_STALE, line, line < g_build.count ? g_build.lines[line] : (core_str_t){"", 0});
 }
 
-static club_shape_finding (*const g_checks[])(club_shape_report *report) = {judge_systems, judge_catalogs, judge_new_routes,
-                                                                         judge_rows, judge_gone, judge_stale};
+static club_shape_finding (*const g_checks[])(club_shape_report *report) = {judge_used_rows, judge_systems, judge_catalogs, judge_new_routes,
+                                                                         judge_rows,      judge_gone,    judge_stale};
 
 static bool is_shape(const shape_text *text) {
     return text->count > 0 && word_is(text->lines[0], 0, "shape");
@@ -217,6 +233,7 @@ static const char *const g_advice[] = {
     [CLUB_SHAPE_UNSAFE] = "not rollback-safe (EVLINK_UNSAFE): a known kind newly routed into a known system",
     [CLUB_SHAPE_REMOVED] = "declare it retired or keep it",
     [CLUB_SHAPE_RETIRED] = "the retired list is append-only",
+    [CLUB_SHAPE_USED_UP] = "the index of a declare row that was ever live is used up: keep the row with an empty name",
     [CLUB_SHAPE_LOCK] = "the lock is not a shape",
     [CLUB_SHAPE_ROOM] = "the shape does not fit CLUB_SHAPE_BYTES or CLUB_SHAPE_LINES",
 };
@@ -227,11 +244,12 @@ static const char *const g_steps[] = {
     [CLUB_SHAPE_UNSAFE] = "not rollback-safe: route a new kind or into a new system, or plan a manual deploy",
     [CLUB_SHAPE_REMOVED] = "move the route to retired, and let the live build deliver its records first",
     [CLUB_SHAPE_RETIRED] = "put the route back in the retired list",
+    [CLUB_SHAPE_USED_UP] = "keep the row with an empty name (an endpoint as it is) and give a new tool the next free index",
     [CLUB_SHAPE_LOCK] = "restore the lock or regenerate it with club_shape_print",
     [CLUB_SHAPE_ROOM] = "regenerate the lock with club_shape_print",
 };
 
-static const char ROW_STEP[] = "keep every declare row where it is and append new ones; to retire an action, empty its name";
+static const char ROW_STEP[] = "keep every declare row where it is and append new ones; to retire a row, except an endpoint, empty its name";
 
 static const char ROW_ADVICE[] = "declare rows are append-only: a row's index and name are persisted (declare.row, "
                                  "endpoints.verdict, mcpserve.pending); append new rows after the last of their kind";
@@ -271,11 +289,13 @@ static void say_row(core_buf_t *out, const club_shape_report *report) {
     put_text(out, ROW_ADVICE);
 }
 
+static bool has_line(club_shape_finding finding) {
+    return finding == CLUB_SHAPE_SYSTEMS || finding == CLUB_SHAPE_CATALOG || finding == CLUB_SHAPE_STALE || finding == CLUB_SHAPE_USED_UP;
+}
+
 static void say_route(core_buf_t *out, const club_shape_report *report, core_str_t row) {
     if (g_heads[report->finding] != NULL) put_route(out, g_heads[report->finding], row);
-    if (report->finding == CLUB_SHAPE_SYSTEMS || report->finding == CLUB_SHAPE_CATALOG || report->finding == CLUB_SHAPE_STALE) {
-        put_line(out, report);
-    }
+    if (has_line(report->finding)) put_line(out, report);
     put_text(out, g_advice[report->finding]);
 }
 
