@@ -5,12 +5,14 @@
 #include <stdint.h>
 
 #include "lib/base/core/str.h"
+#include "lib/mod/clock/catalog/clock_catalog.h"
 #include "lib/rt/evcontract/evcontract.h"
 #include "systems/house/cases/cases_gate/cases_gate.h"
 #include "systems/house/cases/cases_keep/cases_keep.h"
 #include "systems/house/cases/cases_media/cases_media.h"
 #include "systems/house/cases/catalog/cases_catalog.h"
 #include "systems/house/foreign/house_foreign.h"
+#include "systems/house/knowhow/catalog/knowhow_catalog.h"
 #include "systems/house/shared/house_articles/house_articles.h"
 #include "systems/house/shared/house_roles/house_roles.h"
 
@@ -27,7 +29,7 @@ enum {
     CASES_GATE_NO_ROOM = 507
 };
 
-enum { CASES_GATE_SET_BYTES = 56 };
+enum { CASES_GATE_SET_BYTES = 56, CASES_GATE_SLOT_ARTICLE_SET = EV_SCOPE_SLOT * EV_SCOPE_KINDS + CASES_GATE_BIND_ARTICLE };
 
 _Static_assert(sizeof(cases_media_set) == CASES_GATE_SET_BYTES, "cases.media_set is 56 bytes");
 
@@ -75,6 +77,7 @@ bool cases_gate_emit_upload_answer(ev_out *out, const upload_answer *event);
 bool cases_gate_emit_rights_changed(ev_out *out, const cases_rights_changed *event);
 bool cases_gate_emit_upload_revoked(ev_out *out, const upload_revoked *event);
 bool cases_gate_emit_upload_sweep(ev_out *out, const upload_sweep *event);
+bool cases_gate_emit_clock_wake(ev_out *out, const clock_wake *event);
 unsigned char *cases_gate_emit_media_set(ev_out *out, const cases_media_set *event, uint32_t tail_bytes);
 unsigned char *cases_gate_emit_upload_serve(ev_out *out, const upload_serve *event, uint32_t tail_bytes);
 
@@ -88,6 +91,8 @@ void cases_gate_on_owners_seeded(const ev_view *view, const ev_head *head, const
 void cases_gate_on_rights_changed(const ev_view *view, const ev_head *head, const cases_rights_changed *event, ev_out *out);
 void cases_gate_on_upload_article_asked(const ev_view *view, const ev_head *head, const upload_article_asked *event, ev_out *out);
 void cases_gate_on_media_removed(const ev_view *view, const ev_head *head, const cases_media_removed *event, ev_out *out);
+void cases_gate_on_article_set(const ev_view *view, const ev_head *head, const knowhow_article_set *event, ev_out *out);
+void cases_gate_on_tick(const ev_view *view, const ev_head *head, const clock_tick *event, ev_out *out);
 
 bool cases_gate_start(cases_gate_run *run, const ev_view *view);
 void cases_gate_as(cases_gate_run *run, uint32_t person);

@@ -6,12 +6,14 @@ c_library(
     headers = ["cases_gate.h"] + glob(["src/*.h"]),
     deps = [
         "//lib/base/core:core",
+        "//lib/mod/clock/catalog:catalog",
         "//lib/rt/evcontract:evcontract",
         "//systems/house/cases/cases_keep:cases_keep",
         "//systems/house/cases/cases_media:cases_media",
         "//systems/house/cases/cases_words:cases_words",
         "//systems/house/cases/catalog:catalog",
         "//systems/house/foreign:foreign",
+        "//systems/house/knowhow/catalog:catalog",
         "//systems/house/shared/house_access:house_access",
         "//systems/house/shared/house_articles:house_articles",
         "//systems/house/shared/house_roles:house_roles",
@@ -25,7 +27,9 @@ c_library(
     srcs = ["tests/cases_gate_bench.c"],
     headers = ["tests/cases_gate_bench.h"],
     deps = [
+        "//lib/mod/clock/catalog:catalog",
         "//systems/house/cases/cases_keep:cases_keep",
+        "//systems/house/knowhow/catalog:catalog",
         "//systems/house/shared/house_articles:house_articles",
         "//systems/house/shared/house_roles:house_roles",
     ],
@@ -53,7 +57,10 @@ c_test(
 c_test(
     name = "cases_gate_recheck_test",
     srcs = ["tests/cases_gate_recheck_test.c"],
-    deps = [":bench"],
+    deps = [
+        ":bench",
+        "//systems/house/cases/cases_words:cases_words",
+    ],
 )
 
 c_test(

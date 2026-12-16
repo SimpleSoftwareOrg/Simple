@@ -16,16 +16,43 @@ static bool permit_refused(cases_gate_run *run, const cases_media_permit *permit
     return cases_gate_file_why(run, permit->act, cases_media_find(run->facts.media, permit->media)) != CASES_WHY_ALLOWED;
 }
 
-void cases_gate_on_rights_changed(const ev_view *view, const ev_head *head, const cases_rights_changed *event, ev_out *out) {
+static void cut_refused(const ev_view *view, const ev_head *head, ev_out *out) {
     cases_gate_run run = {.head = head, .out = out};
     const cases_media_desk *desk = NULL;
-    (void)event;
     if (!cases_gate_start(&run, view)) return;
     desk = run.facts.desk;
     for (uint32_t index = 0; index < CASES_MEDIA_PERMITS; index++) {
         upload_revoked revoked = {.starts = desk->starts, .conn = desk->permits[index].conn};
         if (permit_refused(&run, &desk->permits[index])) (void)cases_gate_emit_upload_revoked(out, &revoked);
     }
+}
+
+void cases_gate_on_rights_changed(const ev_view *view, const ev_head *head, const cases_rights_changed *event, ev_out *out) {
+    (void)event;
+    cut_refused(view, head, out);
+}
+
+void cases_gate_on_tick(const ev_view *view, const ev_head *head, const clock_tick *event, ev_out *out) {
+    (void)event;
+    cut_refused(view, head, out);
+}
+
+static bool article_in_view(const cases_media_desk *desk, const cases_media_book *book, uint32_t article) {
+    for (uint32_t index = 0; index < CASES_MEDIA_PERMITS; index++) {
+        const cases_media_permit *permit = &desk->permits[index];
+        const cases_media_item *item = permit->person == 0u || permit->cut != 0u ? NULL : cases_media_find(book, permit->media);
+        if (item != NULL && cases_media_of_article(item, article)) return true;
+    }
+    return false;
+}
+
+void cases_gate_on_article_set(const ev_view *view, const ev_head *head, const knowhow_article_set *event, ev_out *out) {
+    const cases_media_desk *desk = cases_gate_read_desk(view);
+    const cases_media_book *book = cases_gate_read_media(view);
+    clock_wake wake = {.after_s = 1};
+    (void)head;
+    if (desk == NULL || book == NULL || !article_in_view(desk, book, event->article)) return;
+    (void)cases_gate_emit_clock_wake(out, &wake);
 }
 
 static bool case_has_files(const cases_media_book *book, uint32_t case_id) {

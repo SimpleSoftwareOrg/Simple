@@ -140,9 +140,9 @@ T605f found), `cross-system-without-link` or `event-without-subscriber` for ever
 
 ## The plan
 
-`evplan_need`: 642 kinds, 1295 references, 169 instances (`CLUB_PLAN_KINDS`, `_REFS`, `_INSTANCES`), for 183 routes, 68 bindings and
+`evplan_need`: 642 kinds, 1297 references, 169 instances (`CLUB_PLAN_KINDS`, `_REFS`, `_INSTANCES`), for 183 routes, 68 bindings and
 17 tool tables. The measured step bounds of the strict plan: Venue 2,333,016, Money 4,071,864, Outside 697,016, Front 2,180,072,
-Trade 790,056, House 706,048, each below its budget with a refusal and above half of it (Venue, Money and Front 4,194,304, Outside
+Trade 790,056, House 706,160, each below its budget with a refusal and above half of it (Venue, Money and Front 4,194,304, Outside
 1,048,576, Trade 819,200, House 1,048,576 since F536; rulings AU2, AY1).
 
 ## The bindings and the template
@@ -308,7 +308,7 @@ The unanswered adds of iCash added the kinds `pos.change_held` and `pos.category
 
 F535 added the shared `house.articles` (one instance, one reference, 6,152 bytes): the plan has 1,291 refs and 169 instances. No kind,
 route, binding or table was added. The gate's rule for article files added the kinds `upload.article_asked`, `cases.article_upload` and
-`cases.media_removed` with four references: 642 kinds and 1,295 refs, the step bounds unchanged. All three have readers and no writer yet.
+`cases.media_removed`, and with the handlers that cut a running view six references: 642 kinds and 1,297 refs. House's step bound grew by 112 bytes. All three have readers and no writer yet.
 
 ## Tests
 
@@ -326,7 +326,7 @@ route, binding or table was added. The gate's rule for article files added the k
 | `club_crash_call_test` | `a_reply_never_leaves_before_its_commit`: a crash at every file step of a `people` call; whenever the client got an answer, the file left holds Front's `http.send`; 24 crash points in cases `_at_points_1_to_10` (not every crash is answered), `_11_to_22` and `_23_to_34` (some are), and `the_split_sweeps_cover_every_crash_point_of_a_call_once` |
 | `club_reads_test` | an invented log with two cases, three profiles (one erased) and three articles, and every read of `cases` and `knowhow` asked by an owner, a person with access to one case, one without, a first sign-in, the reader connection and a removed person: the answers are the files in `tests/reads` (`apps/club/reads` README; CI compares those with the base's), and no read-only action of the two families is left out |
 | `club_newer_test` | one file under this version, under one with two more tools and back again: the list is the same bytes as before and the newer tools are refused by name; forward again they are there at once; a version that has a live tool at a lower index answers `/mcp` with 503 until the older one runs again |
-| `club_article_files_test` | the whole club with a photo on an article for all, one for owners and an archived one: each of four people sees exactly the files whose article `knowhow get` answers them, also after the access is swapped and an article is archived; the log replays the same |
+| `club_article_files_test` | the whole club with the media port: a photo on an article for all, one for owners and an archived one. The owner, staff and somebody at a first sign-in each get over `/media` exactly the files whose article `knowhow get` answers them, also after the access is swapped, an article is archived and staff is taken off the people list; a view that staff has open is cut when the article becomes owners-only, and the owner's goes on |
 | `club_media_test` | the whole club with an owner, a person and a case, and the handler's events pushed into House: a file from the upload to a view, a grant taken away in the middle, the erase and the sweep, each record written once and the log replays the same; both of the handler's places full for 8 rounds of half a day, while every tick and every `cases` call goes on and no step is refused |
 | `club_viva_echo_test` | the real Viva templates (`viva_request` bench) through the real HTTPS driver (CW5): a transaction list carrying the merchant id, also upper case, is stored for sales, wallets and bank accounts; an answer echoing the API key or a piece of the Basic form is refused and logs no value |
 | `club_copies_test` | five recorded files folded by the whole club, and every state that copies another system's facts compared row by row with the owner's state, with the number of equal rows pinned per file: `front.people` with `venue.people`; `money.venue` (persons, events) with `venue.people` and `venue.calendar`; `outside.venue` (events, series, reservations, changes, their texts, counts) with `venue.calendar` and `reservations.book`; `venue.money` (hours, source, final, devices) with `money.sales_shared` and `books.fiscal`; `outside.money` (menu, categories, changes, receipts, nights, wallets, counts) with `pos.menu`, `money.sales_shared`, `money.bank` and `bank.wallet`. Of the sales nights the copy holds a part, so only its own rows are looked up. `money.venue`'s roster is not compared |

@@ -63,6 +63,20 @@ static void cases_gate_thunk_media_removed(const ev_view *view, const ev_head *h
     cases_gate_on_media_removed(view, head, &event, out);
 }
 
+static void cases_gate_thunk_article_set(const ev_view *view, const ev_head *head, const unsigned char *payload, ev_out *out) {
+    knowhow_article_set event;
+    memcpy(&event, payload, sizeof event);
+    cases_gate_on_article_set(view, head, &event, out);
+}
+
+static void cases_gate_thunk_tick(const ev_view *view, const ev_head *head, const unsigned char *payload, ev_out *out) {
+    clock_tick event;
+    memcpy(&event, payload, sizeof event);
+    cases_gate_on_tick(view, head, &event, out);
+}
+
+static const ev_entry *const cases_gate_slots[] = {&knowhow_article_set_entry};
+
 static const ev_emit cases_gate_upload_asked_emits[] = {
     {.kind = CASES_UPLOAD_OPENED, .most = 1, .entry = &cases_upload_opened_entry},
     {.kind = CASES_MEDIA_SEEN, .most = 1, .entry = &cases_media_seen_entry},
@@ -113,6 +127,14 @@ static const ev_emit cases_gate_media_removed_emits[] = {
     {.kind = CASES_UPLOAD_SWEEP, .most = 1, .entry = &upload_sweep_entry},
 };
 
+static const ev_emit cases_gate_article_set_emits[] = {
+    {.kind = CASES_CLOCK_WAKE, .most = 1, .entry = &clock_wake_entry},
+};
+
+static const ev_emit cases_gate_tick_emits[] = {
+    {.kind = CASES_UPLOAD_REVOKED, .most = CASES_MEDIA_PERMITS, .entry = &upload_revoked_entry},
+};
+
 static const ev_handler cases_gate_handlers[] = {
     {.kind = CASES_UPLOAD_ASKED, .least = sizeof(upload_asked), .entry = &upload_asked_entry, .handle = cases_gate_thunk_upload_asked,
      .emits = cases_gate_upload_asked_emits,
@@ -144,6 +166,11 @@ static const ev_handler cases_gate_handlers[] = {
     {.kind = CASES_MEDIA_REMOVED, .least = sizeof(cases_media_removed), .entry = &cases_media_removed_entry,
      .handle = cases_gate_thunk_media_removed, .emits = cases_gate_media_removed_emits,
      .emit_count = sizeof cases_gate_media_removed_emits / sizeof cases_gate_media_removed_emits[0]},
+    {.kind = CASES_GATE_SLOT_ARTICLE_SET, .least = sizeof(knowhow_article_set), .entry = &knowhow_article_set_entry,
+     .handle = cases_gate_thunk_article_set, .emits = cases_gate_article_set_emits,
+     .emit_count = sizeof cases_gate_article_set_emits / sizeof cases_gate_article_set_emits[0]},
+    {.kind = CASES_CLOCK_TICK, .least = sizeof(clock_tick), .entry = &clock_tick_entry, .handle = cases_gate_thunk_tick,
+     .emits = cases_gate_tick_emits, .emit_count = sizeof cases_gate_tick_emits / sizeof cases_gate_tick_emits[0]},
 };
 
 static const ev_read cases_gate_reads[] = {
@@ -160,6 +187,8 @@ const ev_module cases_gate_module = {
     .handler_count = sizeof cases_gate_handlers / sizeof cases_gate_handlers[0],
     .reads = cases_gate_reads,
     .read_count = sizeof cases_gate_reads / sizeof cases_gate_reads[0],
+    .slots = cases_gate_slots,
+    .slot_count = sizeof cases_gate_slots / sizeof cases_gate_slots[0],
     .state_bytes = 0,
 };
 
@@ -213,6 +242,14 @@ bool cases_gate_emit_upload_revoked(ev_out *out, const upload_revoked *event) {
 
 bool cases_gate_emit_upload_sweep(ev_out *out, const upload_sweep *event) {
     unsigned char *payload = ev_reserve(out, CASES_UPLOAD_SWEEP, sizeof *event);
+    if (payload == NULL) return false;
+    memcpy(payload, event, sizeof *event);
+    ev_commit(out);
+    return true;
+}
+
+bool cases_gate_emit_clock_wake(ev_out *out, const clock_wake *event) {
+    unsigned char *payload = ev_reserve(out, CASES_CLOCK_WAKE, sizeof *event);
     if (payload == NULL) return false;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);

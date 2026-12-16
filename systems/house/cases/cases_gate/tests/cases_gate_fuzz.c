@@ -28,7 +28,6 @@ typedef struct gate_model {
     bool active[PEOPLE];
     bool owner;
     uint8_t access;
-    bool narrowed;
     uint8_t level[CASES][PEOPLE];
 } gate_model;
 
@@ -61,22 +60,13 @@ static bool may_get(uint8_t route, uint32_t media, uint32_t person) {
     return false;
 }
 
-static bool held(uint8_t route, uint32_t media, uint32_t person) {
-    if (may_get(route, media, person)) return true;
-    for (uint32_t index = 0; index < model.count; index++) {
-        if (model.media[index] != media || model.place[index] != ARTICLE || model.removed[index]) continue;
-        return model.narrowed && route == UPLOAD_ASK_GET && model.active[person];
-    }
-    return false;
-}
-
 static void permits_hold(void) {
     const cases_media_desk *desk = gate_desk();
     require(desk != NULL && desk->dropped == 0u);
     for (uint32_t index = 0; index < CASES_MEDIA_PERMITS; index++) {
         const cases_media_permit *permit = &desk->permits[index];
         uint8_t route = permit->act == CASES_MEDIA_ORIGINAL ? UPLOAD_ASK_ORIGINAL : UPLOAD_ASK_GET;
-        if (permit->person != 0u && permit->cut == 0u) require(held(route, permit->media, permit->person));
+        if (permit->person != 0u && permit->cut == 0u) require(may_get(route, permit->media, permit->person));
     }
 }
 
@@ -123,8 +113,9 @@ static void open_article(const uint8_t *bytes) {
 
 static void change_article(const uint8_t *bytes) {
     model.access = bytes[1] % 2u == 0u ? HOUSE_ARTICLE_STAFF : HOUSE_ARTICLE_OWNERS;
-    if (model.access == HOUSE_ARTICLE_OWNERS) model.narrowed = true;
-    gate_article(GATE_ARTICLE, model.access);
+    gate_set_article(GATE_ARTICLE, model.access);
+    require(gate_count(CASES_CLOCK_WAKE) <= 1u);
+    if (gate_count(CASES_CLOCK_WAKE) == 1u) gate_tick();
 }
 
 static void remove_file(const uint8_t *bytes) {

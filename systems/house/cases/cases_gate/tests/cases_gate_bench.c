@@ -2,11 +2,14 @@
 
 #include <string.h>
 
+#include "lib/mod/clock/catalog/clock_catalog.h"
 #include "systems/house/cases/cases_keep/cases_keep.h"
 #include "systems/house/foreign/house_foreign.h"
+#include "systems/house/knowhow/catalog/knowhow_catalog.h"
 #include "systems/house/shared/house_articles/house_articles.h"
 #include "systems/house/shared/house_roles/house_roles.h"
 
+enum { ARTICLE_SET = HOUSE_FOREIGN_SCOPE * EV_SCOPE_KINDS + HOUSE_FOREIGN_COUNT, TITLE_BYTES = 8 };
 enum { AREA_BYTES = 1048576, JOURNAL_BYTES = 4194304, SENT_BYTES = 4096, EMAIL_OWNER_BYTES = 17 };
 
 const int64_t gate_time_us = 1797000000000000;
@@ -27,10 +30,15 @@ static uint64_t next_conn;
 static uint32_t taken_bytes;
 static evtest_kit kit;
 
+static const ev_entry *foreign_entries[HOUSE_FOREIGN_COUNT + 1];
+static ev_catalog foreign;
+
+static const ev_bind binds[] = {{CASES_GATE_BIND_ARTICLE, ARTICLE_SET}};
+
 static const ev_instance instances[] = {
     {.module = &cases_keep_module, .state = &keep_state, .state_bytes = sizeof keep_state},
     {.module = &cases_media_module, .state = &media_state, .state_bytes = sizeof media_state},
-    {.module = &cases_gate_module},
+    {.module = &cases_gate_module, .binds = binds, .bind_count = 1},
 };
 
 static const ev_selector articles_selector = {.name = "house.articles", .bytes = sizeof(house_articles_book)};
@@ -49,6 +57,8 @@ static const ev_kind_ref inputs[] = {
     {CASES_UPLOAD_ASKED, &upload_asked_entry},
     {CASES_UPLOAD_ARTICLE_ASKED, &upload_article_asked_entry},
     {CASES_MEDIA_REMOVED, &cases_media_removed_entry},
+    {CASES_CLOCK_TICK, &clock_tick_entry},
+    {ARTICLE_SET, &knowhow_article_set_entry},
     {CASES_UPLOAD_FINISHED, &upload_finished_entry},
     {CASES_UPLOAD_SENT, &upload_sent_entry},
     {CASES_ACCESS_SET, &cases_access_set_entry},
@@ -58,11 +68,20 @@ static const ev_kind_ref inputs[] = {
     {HOUSE_FOREIGN_PEOPLE_OWNERS_SEEDED, &people_owners_seeded_entry},
 };
 
+static void add_article_set(void) {
+    memcpy(foreign_entries, house_foreign.entries, HOUSE_FOREIGN_COUNT * sizeof foreign_entries[0]);
+    foreign_entries[HOUSE_FOREIGN_COUNT] = &knowhow_article_set_entry;
+    foreign = house_foreign;
+    foreign.entries = foreign_entries;
+    foreign.entry_count = HOUSE_FOREIGN_COUNT + 1;
+}
+
 static bool start(void) {
-    evtest_config config = {.system_name = "house", .subsystem = &subsystem, .foreign = &house_foreign, .shared = shared,
+    evtest_config config = {.system_name = "house", .subsystem = &subsystem, .foreign = &foreign, .shared = shared,
                             .shared_count = 2, .module = "cases.gate", .area = area, .area_bytes = sizeof area, .system_number = 6};
     evtest_kit_config extra = {.journal = journal, .journal_bytes = sizeof journal, .inputs = inputs,
                                .input_count = sizeof inputs / sizeof inputs[0]};
+    add_article_set();
     return evtest_kit_open(&kit, &config, &extra, NULL) == EVTEST_OK;
 }
 
@@ -184,6 +203,19 @@ void gate_article(uint32_t article, uint8_t access) {
     articles_state = articles_initial;
 }
 
+void gate_set_article(uint32_t article, uint8_t access) {
+    knowhow_article_set event = {.article = article, .version = 2, .editor = GATE_OWNER, .access = access, .title_bytes = TITLE_BYTES};
+    memcpy(sent, &event, sizeof event);
+    memset(sent + sizeof event, 't', TITLE_BYTES);
+    deliver(ARTICLE_SET, sizeof event + TITLE_BYTES);
+    gate_article(article, access);
+}
+
+void gate_tick(void) {
+    clock_tick event = {.at_s = 1, .asked_s = 1};
+    gate_deliver(CASES_CLOCK_TICK, &event, sizeof event);
+}
+
 void gate_open_article(uint32_t article, uint64_t bytes, uint8_t kind, const char *email) {
     uint32_t length = strlen(email) & UINT32_MAX;
     upload_article_asked event = {.starts = GATE_STARTS, .conn = next_conn, .bytes = bytes, .article = article,
@@ -220,6 +252,10 @@ bool gate_output(uint16_t kind, void *fixed, uint32_t bytes) {
         return true;
     }
     return false;
+}
+
+uint32_t gate_outputs(void) {
+    return evtest_output_count(&kit.bench);
 }
 
 uint32_t gate_count(uint16_t kind) {

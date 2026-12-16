@@ -12,6 +12,8 @@ Decides who may read or add an uploaded file of the case files (house system 6, 
 | `upload.asked` original | the same for owners only, with its own act in `cases.media_seen`; staff who may view get the 404 of an unknown file |
 | `upload.finished` | `cases.media_set`, `cases.media_seen` and `upload.answer` 200; access is decided again here |
 | `cases.access_set`, `cases.erased`, `people.removed`, `people.owners_seeded` | `cases.rights_changed`, only while a permit is out |
+| `knowhow.article_set` | `clock.wake` for a second later, only while a file of that article is in view |
+| `clock.tick` | the same check as `cases.rights_changed` |
 | `cases.rights_changed` | `upload.revoked` for every permit whose person may no longer read the file |
 | `people.email_set` | `upload.revoked` for every permit of that person, whatever the new email may do: the permit was given to the old one |
 | `cases.media_removed` | `cases.rights_changed` while a permit is out, and `upload.sweep`; nothing writes it yet |
@@ -22,8 +24,13 @@ Decides who may read or add an uploaded file of the case files (house system 6, 
 - Access is `house_access`'s, the rules `cases.ask` uses: owners, and people granted the case. Reading needs view, adding needs
   contribute.
 - A file of a know-how article (F535) follows the article, read from `house.articles` at each request: whoever can read the article now sees
-  the file, owners add and remove, and nobody saves the original. Archiving changes nothing, since an archived article can still be read. A view
-  that is open when an article becomes owners-only runs out by itself, at most 10 minutes later; a removal cuts it at once.
+  the file, owners add and remove, and nobody saves the original. Archiving changes nothing, since an archived article can still be read.
+- An open view of a file ends as soon as its person may no longer see the file. It ends at once when the file or its case is removed, when a
+  grant is taken away, when the person is taken off the list or gets a new email, and when somebody who is no longer an owner has no other
+  right to the file. It ends about a second later when an article becomes owners-only, and a minute after midnight when a grant ended with
+  its day. A check that finds no view to end writes nothing to the log.
+- The second is there because an article's record belongs to `knowhow`, and a module may answer another subsystem's record only with a wake
+  of its own (`lib/rt/evwire`, finding 10). The gate checks every open view at the tick. The tick after midnight is the one `cases.due` asks for.
 - An article's number never stands where a case's number is expected: it has its own request and its own record of an open upload. Only
   `cases.media_set` has one field for both, with `owner_kind` beside it, and every reader of it looks at that field.
 - An article has at most 20 files, and all articles together take at most 1,024 places of the book, removed files included. Past that the
@@ -34,8 +41,6 @@ Decides who may read or add an uploaded file of the case files (house system 6, 
   `cases.upload_opened`) and an allowed done (its record is the `cases.media_seen` of `upload.finished`).
 - A handler runs before the folds of its own event. The recheck therefore runs on `cases.rights_changed`, one event later in
   the same step, and sees the new rights.
-- A grant that ends with its day is asked again at the next request; a permit given just before midnight runs out by itself, at most 10
-  minutes later.
 - An image is at most 8 MiB, a video 64 MiB; the checked type must fit what was announced. Four open uploads a person, 16 in all,
   32 permits. Past them the answer is 503, with a full book 507.
 - An upload ends one hour after its opening and a permit after 15 minutes, by the events' own times, whatever the handler reports.

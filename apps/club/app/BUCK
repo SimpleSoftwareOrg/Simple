@@ -304,10 +304,12 @@ c_test(
 
 c_test(
     name = "club_article_files_test",
-    srcs = ["tests/club_article_files_test.c", "tests/club_reads_log.c", "tests/club_sim.c", "tests/club_sim_run.c"],
+    srcs = ["tests/club_article_files_test.c", "tests/club_files.c", "tests/club_sim.c", "tests/club_sim_run.c"],
     deps = [
-        ":reads_kit",
-        "//systems/house/cases/cases_media:cases_media",
+        ":files_kit",
+        "//lib/mod/upload/catalog:catalog",
+        "//systems/house/cases/cases_due:cases_due",
+        "//systems/house/knowhow/knowhow_keep:knowhow_keep",
     ],
 )
 

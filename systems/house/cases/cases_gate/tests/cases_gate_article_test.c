@@ -135,6 +135,37 @@ static void t_list_audit_and_sweep_tell_the_article_from_the_case(ctest_t *test)
     CHECK_EQ_U64(test, gate_count(CASES_UPLOAD_SWEEP), 0);
 }
 
+static void t_an_article_for_owners_only_cuts_the_open_view_of_staff(ctest_t *test) {
+    upload_revoked cut = {0};
+    uint64_t staff = 0;
+    uint32_t media = 0;
+    ready(test);
+    media = gate_article_item(GATE_ARTICLE, GATE_OWNER);
+    staff = gate_permit(media, GATE_STAFF);
+    CHECK(test, staff != 0u && gate_permit(media, GATE_OWNER) != 0u);
+    gate_set_article(SECRET, HOUSE_ARTICLE_OWNERS);
+    CHECK_EQ_U64(test, gate_count(CASES_CLOCK_WAKE), 0);
+    gate_set_article(GATE_ARTICLE, HOUSE_ARTICLE_OWNERS);
+    CHECK_EQ_U64(test, gate_count(CASES_CLOCK_WAKE), 1);
+    gate_tick();
+    CHECK_EQ_U64(test, gate_count(CASES_UPLOAD_REVOKED), 1);
+    CHECK(test, gate_output(CASES_UPLOAD_REVOKED, &cut, sizeof cut));
+    CHECK_EQ_U64(test, cut.conn, staff);
+    gate_tick();
+    CHECK_EQ_U64(test, gate_count(CASES_UPLOAD_REVOKED), 0);
+}
+
+static void t_a_new_article_with_the_number_of_a_case_wakes_nobody(ctest_t *test) {
+    uint32_t media = 0;
+    ready(test);
+    media = gate_item(GATE_OWNER);
+    CHECK(test, gate_permit(media, GATE_STAFF) != 0u);
+    gate_set_article(GATE_CASE, HOUSE_ARTICLE_OWNERS);
+    CHECK_EQ_U64(test, gate_count(CASES_CLOCK_WAKE), 0);
+    gate_tick();
+    CHECK_EQ_U64(test, gate_count(CASES_UPLOAD_REVOKED), 0);
+}
+
 static void t_a_removed_file_is_gone_at_once_and_only_that_file(ctest_t *test) {
     uint32_t media = 0;
     uint32_t other = 0;
@@ -178,6 +209,14 @@ static void t_nobody_saves_the_original_of_an_article_file(ctest_t *test) {
     CHECK_EQ_U64(test, gate_status(), 404);
 }
 
+static void t_the_route_for_exports_refuses_an_article_file(ctest_t *test) {
+    ready(test);
+    gate_ask(UPLOAD_ASK_EXPORT, gate_article_item(GATE_ARTICLE, GATE_OWNER), gate_emails[GATE_OWNER]);
+    (void)no_of(test, CASES_WHY_NO_FILE);
+    CHECK_EQ_U64(test, gate_status(), 404);
+    CHECK_EQ_U64(test, gate_count(CASES_UPLOAD_SERVE), 0);
+}
+
 static void t_who_is_no_owner_any_more_cannot_finish_an_upload(ctest_t *test) {
     people_owners_seeded nobody = {0};
     cases_article_upload opened = {0};
@@ -210,6 +249,9 @@ CTEST_SUITE("cases_gate_article",
             {"list_audit_and_sweep_tell_the_article_from_the_case", t_list_audit_and_sweep_tell_the_article_from_the_case},
             {"a_removed_file_is_gone_at_once_and_only_that_file", t_a_removed_file_is_gone_at_once_and_only_that_file},
             {"an_article_takes_twenty_files_and_a_removal_frees_a_place", t_an_article_takes_twenty_files_and_a_removal_frees_a_place},
+            {"the_route_for_exports_refuses_an_article_file", t_the_route_for_exports_refuses_an_article_file},
+            {"an_article_for_owners_only_cuts_the_open_view_of_staff", t_an_article_for_owners_only_cuts_the_open_view_of_staff},
+            {"a_new_article_with_the_number_of_a_case_wakes_nobody", t_a_new_article_with_the_number_of_a_case_wakes_nobody},
             {"nobody_saves_the_original_of_an_article_file", t_nobody_saves_the_original_of_an_article_file},
             {"who_is_no_owner_any_more_cannot_finish_an_upload", t_who_is_no_owner_any_more_cannot_finish_an_upload},
             {"an_older_version_shows_the_stored_file_to_owners_only", t_an_older_version_shows_the_stored_file_to_owners_only})
