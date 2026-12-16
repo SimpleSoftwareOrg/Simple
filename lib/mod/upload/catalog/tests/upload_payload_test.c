@@ -38,7 +38,7 @@ static void t_a_asked_keeps_its_ranges(ctest_t *test) {
     place(&fixed, sizeof fixed);
     CHECK_EQ_I64(test, verdict(&upload_asked_entry, 45), EVCAT_OUT_OF_RANGE);
     fixed = good;
-    fixed.route = 6;
+    fixed.route = 7;
     place(&fixed, sizeof fixed);
     CHECK_EQ_I64(test, verdict(&upload_asked_entry, 45), EVCAT_OUT_OF_RANGE);
     fixed = good;
