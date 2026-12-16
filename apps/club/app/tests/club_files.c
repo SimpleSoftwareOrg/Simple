@@ -79,16 +79,12 @@ static bool give_world(void) {
     return write_owners() && mediakit_start(MEDIA_PART_BYTES_MAX, 0);
 }
 
-static void switch_on(void) {
-    root_media *media = &club_sim_host.memory.media;
-    media->stored.config.reserve_bytes = 0;
-    media->server.config.uploads = true;
-}
+static void drop_reserve(void) { club_sim_host.memory.media.stored.config.reserve_bytes = 0; }
 
 bool club_files_again(void) {
     porter_net_reset();
     if (!plis_init(&listener, porter_net(), NULL) || !club_sim_again()) return false;
-    switch_on();
+    drop_reserve();
     return club_sim_host.memory.media.listening;
 }
 
