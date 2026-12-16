@@ -18,6 +18,7 @@ c_library(
         "//lib/rt/evdecl:evdecl",
         "//lib/mod/outcall/catalog:catalog",
         "//systems/outside/d1/catalog:catalog",
+        "//systems/outside/d1/d1_row:d1_row",
         "//systems/outside/d1/d1_seen:d1_seen",
         "//systems/outside/d1/d1_text:d1_text",
         "//systems/venue/calendar/catalog:catalog",

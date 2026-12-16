@@ -73,7 +73,7 @@ static bool row_records_at(uint32_t place, size_t number, const char *after) {
 
 static bool brand_at(uint32_t place, uint8_t number, const char *name, const char *url) {
     calendar_put_brand brand;
-    char tail[D1_PARSE_BRAND_NAME_MAX + D1_PARSE_BRAND_URL_MAX + 1];
+    char tail[D1_BRAND_NAME_MAX + D1_BRAND_URL_MAX + 1];
     memset(&brand, 0, sizeof brand);
     brand.brand = number;
     brand.name_bytes = (uint8_t)strlen(name);

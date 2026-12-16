@@ -23,7 +23,7 @@ void d1_parse_give_up(const d1_parse_job *job, uint8_t outcome, ev_out *out) {
 }
 
 static bool sliced(const d1_parse_walker *walker) {
-    return walker->family != D1_PARSE_MISSING && walker->family != D1_PARSE_NONE;
+    return walker->family != D1_ROW_MISSING && walker->family != D1_ROW_NONE;
 }
 
 static bool may_pause(const d1_parse_job *job, const d1_parse_walker *walker) {

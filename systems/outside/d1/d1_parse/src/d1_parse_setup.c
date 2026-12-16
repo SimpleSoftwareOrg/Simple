@@ -11,16 +11,16 @@ enum {
 
 enum { READ_NOTHING, READ_ANSWER, READ_ERROR };
 
-static const uint32_t event_columns = 1u << D1_PARSE_COL_ID | 1u << D1_PARSE_COL_STARTS | 1u << D1_PARSE_COL_ENDS |
-                                      1u << D1_PARSE_COL_BRAND | 1u << D1_PARSE_COL_STATUS | 1u << D1_PARSE_COL_NAME |
-                                      1u << D1_PARSE_COL_SERIES | 1u << D1_PARSE_COL_EXTRA |
-                                      1u << D1_PARSE_COL_SOLD_OUT | 1u << D1_PARSE_COL_KIND;
-static const uint32_t series_columns = 1u << D1_PARSE_COL_ID | 1u << D1_PARSE_COL_NAME;
+static const uint32_t event_columns = 1u << D1_ROW_COL_ID | 1u << D1_ROW_COL_STARTS | 1u << D1_ROW_COL_ENDS |
+                                      1u << D1_ROW_COL_BRAND | 1u << D1_ROW_COL_STATUS | 1u << D1_ROW_COL_NAME |
+                                      1u << D1_ROW_COL_SERIES | 1u << D1_ROW_COL_EXTRA |
+                                      1u << D1_ROW_COL_SOLD_OUT | 1u << D1_ROW_COL_KIND;
+static const uint32_t series_columns = 1u << D1_ROW_COL_ID | 1u << D1_ROW_COL_NAME;
 static const uint32_t resv_columns =
-    1u << D1_PARSE_COL_ID | 1u << D1_PARSE_COL_EVENT | 1u << D1_PARSE_COL_TBL | 1u << D1_PARSE_COL_PARTY |
-    1u << D1_PARSE_COL_ARRIVAL | 1u << D1_PARSE_COL_STATUS | 1u << D1_PARSE_COL_CANCELLED |
-    1u << D1_PARSE_COL_CREATED | 1u << D1_PARSE_COL_UPDATED | 1u << D1_PARSE_COL_LANG | 1u << D1_PARSE_COL_NAME |
-    1u << D1_PARSE_COL_PHONE | 1u << D1_PARSE_COL_EMAIL | 1u << D1_PARSE_COL_NOTES | 1u << D1_PARSE_COL_REASON;
+    1u << D1_ROW_COL_ID | 1u << D1_ROW_COL_EVENT | 1u << D1_ROW_COL_TBL | 1u << D1_ROW_COL_PARTY |
+    1u << D1_ROW_COL_ARRIVAL | 1u << D1_ROW_COL_STATUS | 1u << D1_ROW_COL_CANCELLED |
+    1u << D1_ROW_COL_CREATED | 1u << D1_ROW_COL_UPDATED | 1u << D1_ROW_COL_LANG | 1u << D1_ROW_COL_NAME |
+    1u << D1_ROW_COL_PHONE | 1u << D1_ROW_COL_EMAIL | 1u << D1_ROW_COL_NOTES | 1u << D1_ROW_COL_REASON;
 
 bool d1_parse_arg_ok(uint16_t operation, const uint8_t *arg) {
     d1_arg_page page;
@@ -55,13 +55,13 @@ static void setup_page(d1_parse_walker *walker, uint8_t family, uint32_t columns
 
 static void setup_unpaged(d1_parse_walker *walker) {
     if (walker->operation == D1_OP_RESV_CHANGED) {
-        walker->family = D1_PARSE_RESV;
-        walker->columns = resv_columns | 1u << D1_PARSE_COL_KEY;
+        walker->family = D1_ROW_RESV;
+        walker->columns = resv_columns | 1u << D1_ROW_COL_KEY;
         walker->page.limit = D1_PARSE_RESV_PAGE;
     }
-    if (walker->operation == D1_OP_RESV_MISSING) walker->family = D1_PARSE_MISSING;
-    if (walker->operation == D1_OP_RESV_MISSING) walker->columns = 1u << D1_PARSE_COL_ID;
-    if (walker->operation == D1_OP_CHECK) walker->family = D1_PARSE_RESV;
+    if (walker->operation == D1_OP_RESV_MISSING) walker->family = D1_ROW_MISSING;
+    if (walker->operation == D1_OP_RESV_MISSING) walker->columns = 1u << D1_ROW_COL_ID;
+    if (walker->operation == D1_OP_CHECK) walker->family = D1_ROW_RESV;
     if (walker->operation == D1_OP_CHECK) walker->columns = resv_columns;
 }
 
@@ -69,9 +69,9 @@ static void setup_operation(d1_parse_walker *walker) {
     d1_arg_change change;
     memcpy(&change, walker->arg, sizeof change);
     walker->kind = change.kind;
-    if (walker->operation == D1_OP_EVENTS) setup_page(walker, D1_PARSE_EVENT, event_columns, D1_PARSE_EVENTS_PAGE);
-    if (walker->operation == D1_OP_SERIES) setup_page(walker, D1_PARSE_SERIES, series_columns, D1_PARSE_SERIES_PAGE);
-    if (walker->operation == D1_OP_RESV_ALL) setup_page(walker, D1_PARSE_RESV, resv_columns, D1_PARSE_RESV_PAGE);
+    if (walker->operation == D1_OP_EVENTS) setup_page(walker, D1_ROW_EVENT, event_columns, D1_PARSE_EVENTS_PAGE);
+    if (walker->operation == D1_OP_SERIES) setup_page(walker, D1_ROW_SERIES, series_columns, D1_PARSE_SERIES_PAGE);
+    if (walker->operation == D1_OP_RESV_ALL) setup_page(walker, D1_ROW_RESV, resv_columns, D1_PARSE_RESV_PAGE);
     setup_unpaged(walker);
 }
 
