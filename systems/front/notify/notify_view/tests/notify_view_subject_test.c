@@ -130,6 +130,37 @@ static void t_a_failed_staffing_rule_names_the_night(ctest_t *test) {
                 "2026-11-28 | raised 2026-12-05 12:00");
 }
 
+static view_bench_raise filling(int32_t places, uint8_t table, uint8_t percent) {
+    view_bench_raise raise = raise_of(NOTIFY_KIND_TABLE_FILLING, "Notifications 80% full");
+    put_number(raise.subject, 0, places);
+    raise.subject[4] = table;
+    raise.subject[6] = percent;
+    return raise;
+}
+
+static void t_a_filling_table_names_its_level_places_and_number(ctest_t *test) {
+    view_bench_raise raise = filling(2048, 9, 80);
+    check_shown(test, &raise,
+                "1 | open | table filling up | for 80% of 2048 places used (table 9) | night - | amount - | "
+                "Notifications 80% full | raised 2026-12-05 12:00");
+}
+
+static void t_a_filling_table_of_another_level_is_shown_in_hex(ctest_t *test) {
+    view_bench_raise level = filling(2048, 9, 90);
+    view_bench_raise spare = filling(2048, 9, 80);
+    spare.subject[15] = 1;
+    CHECK(test, strstr(hex_line(&level), " | for subject 0008000009005a000000000000000000 | ") != NULL);
+    CHECK(test, strstr(hex_line(&spare), " | for subject 00080000090050000000000000000001 | ") != NULL);
+}
+
+static void t_a_notice_of_an_unknown_kind_shows_no_contents(ctest_t *test) {
+    view_bench_raise raise = filling(2048, 9, 80);
+    raise.kind = 0x0B02;
+    raise.night = view_bench_day("2026-11-28");
+    raise.amount_cents = 12550;
+    check_shown(test, &raise, "1 | open | a notice of a newer version | raised 2026-12-05 12:00");
+}
+
 static void t_an_account_or_device_zero_is_shown_in_hex(ctest_t *test) {
     view_bench_raise account = id_month(NOTIFY_KIND_STATEMENT_MISSING, 0, "2026-11-01", "Statement");
     view_bench_raise device = id_month(NOTIFY_KIND_FISCAL_MISSING, 0, "2026-11-01", "Fiscal");
@@ -213,6 +244,9 @@ CTEST_SUITE("notify_view_subject",
             {"a_labour_finding_names_the_person_week_and_rule", t_a_labour_finding_names_the_person_week_and_rule},
             {"an_unapproved_schedule_names_the_month", t_an_unapproved_schedule_names_the_month},
             {"a_failed_staffing_rule_names_the_night", t_a_failed_staffing_rule_names_the_night},
+            {"a_filling_table_names_its_level_places_and_number", t_a_filling_table_names_its_level_places_and_number},
+            {"a_filling_table_of_another_level_is_shown_in_hex", t_a_filling_table_of_another_level_is_shown_in_hex},
+            {"a_notice_of_an_unknown_kind_shows_no_contents", t_a_notice_of_an_unknown_kind_shows_no_contents},
             {"an_account_or_device_zero_is_shown_in_hex", t_an_account_or_device_zero_is_shown_in_hex},
             {"a_day_that_is_not_a_month_start_is_shown_in_hex", t_a_day_that_is_not_a_month_start_is_shown_in_hex},
             {"bytes_past_the_layout_are_shown_in_hex", t_bytes_past_the_layout_are_shown_in_hex},

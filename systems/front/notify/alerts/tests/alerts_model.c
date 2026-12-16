@@ -2,9 +2,9 @@
 
 #include <string.h>
 
-enum { MODEL_ALREADY_DONE = 255, MODEL_KINDS = 16, MODEL_POOL = 131072, MODEL_SURROGATE_LOW = 0xD800, MODEL_SURROGATE_HIGH = 0xDFFF };
+enum { MODEL_ALREADY_DONE = 255, MODEL_KINDS = 17, MODEL_POOL = 131072, MODEL_SURROGATE_LOW = 0xD800, MODEL_SURROGATE_HIGH = 0xDFFF };
 
-static const uint16_t model_kinds[MODEL_KINDS] = {0x0601, 0x0602, 0x0603, 0x0701, 0x0C01, 0x0C02, 0x0D01,
+static const uint16_t model_kinds[MODEL_KINDS] = {0x0601, 0x0602, 0x0603, 0x0701, 0x0B01, 0x0C01, 0x0C02, 0x0D01,
                                                   0x0E01, 0x1001, 0x1002, 0x1003, 0x1004, 0x1005,
                                                   0x1101, 0x1102, 0x1103};
 
@@ -64,9 +64,22 @@ static bool model_title_ok(const unsigned char *title, uint32_t length) {
 
 static bool model_fields_ok(const notify_raise *raise, const char *title, uint32_t title_bytes) {
     uint8_t zero[NOTIFY_SUBJECT_BYTES] = {0};
-    if (!model_known(raise->kind) || raise->night < 0) return false;
+    if (raise->kind < 0x0601 || raise->kind > 0x1103 || raise->night < 0) return false;
     if (memcmp(raise->subject, zero, sizeof zero) == 0) return false;
     return model_title_ok((const unsigned char *)title, title_bytes);
+}
+
+static bool model_filling_ok(const uint8_t *subject) {
+    uint32_t spare = 0;
+    for (uint32_t place = 7; place < NOTIFY_SUBJECT_BYTES; place++) spare |= subject[place];
+    if (spare != 0u || (subject[6] != 80u && subject[6] != 95u)) return false;
+    return (subject[0] | subject[1] | subject[2] | subject[3]) != 0 && (subject[4] | subject[5]) != 0;
+}
+
+static bool model_raise_ok(const notify_raise *raise, const char *title, uint32_t title_bytes) {
+    if (!model_known(raise->kind)) return false;
+    if (raise->kind == 0x0B01 && !model_filling_ok(raise->subject)) return false;
+    return model_fields_ok(raise, title, title_bytes);
 }
 
 static bool model_same_subject(const uint8_t *left, const uint8_t *right) {
@@ -116,7 +129,7 @@ void alerts_model_clear(model_list *list) {
 
 static bool model_raise_allowed(const model_list *list, const model_raise_in *input, model_output *out) {
     const notify_raise *raise = input->raise;
-    if (!model_fields_ok(raise, input->title, input->title_bytes)) {
+    if (!model_raise_ok(raise, input->title, input->title_bytes)) {
         model_reject(out, raise, NOTIFY_REJECT_BAD_FIELD);
         return false;
     }

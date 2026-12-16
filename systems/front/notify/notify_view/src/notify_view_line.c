@@ -4,7 +4,6 @@
 #include "systems/front/notify/notify_view/src/notify_view_glue.h"
 
 static void notify_view_put_about(rows *builder, const alerts_record *record) {
-    rows_literal(builder, record->state == ALERTS_STATE_DONE ? " | done | " : " | open | ");
     rows_text(builder, NOTIFY_VIEW_KEY_KIND, alerts_kind_words(record->kind));
     rows_literal(builder, " | for ");
     notify_view_put_subject(builder, record);
@@ -20,6 +19,8 @@ static void notify_view_put_about(rows *builder, const alerts_record *record) {
     } else {
         words_put_euro(builder, NOTIFY_VIEW_KEY_AMOUNT, record->amount_cents);
     }
+    rows_literal(builder, " | ");
+    rows_text(builder, NOTIFY_VIEW_KEY_TITLE, alerts_title(record));
 }
 
 static void notify_view_put_done(rows *builder, const notify_view_subject *subject, const alerts_record *record,
@@ -45,9 +46,12 @@ void notify_view_put_line(rows *builder, const notify_view_subject *subject, uin
     if (record == NULL) return;
     rows_begin(builder, NOTIFY_VIEW_SHAPE_LINE);
     rows_unsigned(builder, NOTIFY_VIEW_KEY_NOTIFICATION, notification);
-    notify_view_put_about(builder, record);
-    rows_literal(builder, " | ");
-    rows_text(builder, NOTIFY_VIEW_KEY_TITLE, alerts_title(record));
+    rows_literal(builder, record->state == ALERTS_STATE_DONE ? " | done | " : " | open | ");
+    if (alerts_kind_known(record->kind)) {
+        notify_view_put_about(builder, record);
+    } else {
+        rows_literal(builder, "a notice of a newer version");
+    }
     rows_literal(builder, " | raised ");
     notify_view_put_time(builder, record->raised_utc);
     notify_view_put_done(builder, subject, record, notification);

@@ -33,7 +33,7 @@ own internal `notify.refused`, which no raiser receives, and the caller gets its
 
 | Entry | Field | Range |
 |---|---|---|
-| raise, opened | `kind` | 0x0601..0x1103 (the sixteen kinds below lie inside; the module knows the exact set; F537 widened it from 0x1005) |
+| raise, opened | `kind` | 0x0601..0x1103 (the seventeen kinds below lie inside; the module knows the exact set; F537 widened it from 0x1005) |
 | raise, opened | `title_bytes` | 1..32 |
 | raise, opened | `night` | 0..2,147,483,647 (the old check: not negative) |
 | raise, opened | `amount_cents`, `subject` | any value (a subject all zero is refused by the module, as `notify_raise_ok` did) |
@@ -54,7 +54,21 @@ The kinds of a raise, by raising system (values from `systems/club/notify/alerts
 missing, 0x1003 unmatched, 0x1004 month open, 0x1005 closed changed; Outside `viva` 0x0D01 adapter failing, `icash` 0x0701 not confirmed by iCash. 0x0D01 lies
 inside the range, so the range holds all twelve. F537 adds House `cases.due` 0x1101 case action due (subject: the local
 day), 0x1102 door ban starts and 0x1103 door ban ended (subject: the club night, noon to noon), so the range now ends at
-0x1103 and holds sixteen; a range only widens, so stored records stay valid.
+0x1103 and holds sixteen; a range only widens, so stored records stay valid. F556 adds 0x0B01 table filling up, which any
+system raises for a table of its own; it lies inside the range.
+
+The subject of 0x0B01 is `notify_filling`, 16 bytes:
+
+| Bytes | Field | Values |
+|---|---|---|
+| 0..3 | `places` | how many entries the table can hold, at least 1 |
+| 4..5 | `table` | the number of the table, at least 1; a number is never used for another table |
+| 6 | `percent` | 80 or 95 |
+| 7..15 | `reserved` | 0 |
+
+The title names the table, as in "Notifications 80% full". A subject is raised once, ever. So a table that empties and
+fills again does not warn a second time at the same size. It warns again when `places` has changed. The status text of
+a system shows the level either way.
 
 ## Files
 

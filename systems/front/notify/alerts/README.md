@@ -35,7 +35,7 @@ unknown time is 0), as `resv` stores it.
 | Order | Condition | Answer |
 |---|---|---|
 | 1 | `kind` outside 0x0601 to 0x1103, or no `notify.list` view | nothing (no valid `notify.rejected` can name the kind; no raiser can have emitted it) |
-| 2 | `kind` not one of the sixteen (`NOTIFY_KIND_*`), `night` negative, subject all zero, title not 1 to 32 bytes of printable UTF-8, tail not equal to `title_bytes` | `notify.rejected` reason 1, `notification` 0 |
+| 2 | `kind` not one of the seventeen (`NOTIFY_KIND_*`), a table filling up whose subject is not a valid `notify_filling` (catalog README), `night` negative, subject all zero, title not 1 to 32 bytes of printable UTF-8, tail not equal to `title_bytes` | `notify.rejected` reason 1, `notification` 0 |
 | 3 | the (kind, subject) pair is listed, open or done | `notify.opened` again, built from the listed record (ruling BC1, T630a note: "with the existing notification"); nothing is added |
 | 4 | 2,048 listed (a stored count above counts as full) | `notify.rejected` reason 9 |
 | 5 | else | `notify.opened` with the raise's fields and title |
@@ -61,28 +61,39 @@ in exactly one `notify.answered`, emitted last. The first failing check wins.
 
 ## Folds (all idempotent, all checked as stored values, ruling T1)
 
-- `opened`: ignored (`n_ignored`) unless fewer than 2,048 are listed, the tail equals `title_bytes`, the fields pass the
-  same check as a raise (kind among the sixteen, night not negative, subject not zero, printable title) and the pair is
-  not listed. Otherwise it becomes record `n_records + 1`, indexed, open; the raised time is the head time in seconds.
+- `opened`: ignored (`n_ignored`) unless fewer than 2,048 are listed, the tail equals `title_bytes`, the kind is inside
+  the catalog range, night not negative, subject not zero, the title printable and the pair not listed. The kind need not
+  be one this build knows, see "Notices of a newer version". Otherwise it becomes record `n_records + 1`, indexed, open;
+  the raised time is the head time in seconds.
 - `done`: ignored unless the record exists and is open. It marks the record done by `person` at the head time, lowers
   `n_open` (never below 0) and copies the note into the pool when it fits (a note that does not fit is ignored and
   counted, the record stays done without it).
 - `rejected` counts `n_rejected`, `refused` counts `n_refused`; every counter saturates.
 
+## Notices of a newer version
+
+A notification has no number of its own in the log: its number is its place among the opened ones, and `done` names that
+number. If a build skipped a notice, every later notice would move up by one, and a stored `done` would mark the wrong
+one. So the fold keeps a notice of a kind inside the range that this build does not know, and also one whose subject this
+build would not accept in a raise. It has its number and can be marked done. `notify.view` shows it as "a notice of a
+newer version", without its contents. Builds before F556 skip such a notice. A new kind may therefore be raised only when
+the live build and the one before it both have F556 or later.
+
 ## Selectors for the view (T631c)
 
 `alerts_get`, `alerts_title`, `alerts_note`, `alerts_count`, `alerts_open_count`, `alerts_free`, `alerts_note_room`,
 `alerts_raised`, `alerts_list_page` (newest first, filter by state and local day with `ALERTS_UTC_OFFSET_S` 7,200, the
-old `CLUB_UTC_OFFSET_S`), `alerts_kind_known`, `alerts_kind_words`, `alerts_subject_words`. Each checks its index and
+old `CLUB_UTC_OFFSET_S`), `alerts_kind_known`, `alerts_kind_words`, `alerts_subject_words`, `alerts_filling_of`. Each checks its index and
 bounds before use.
 
 ## Decisions where the design was silent
 
-- A raise whose kind is inside the catalog range but not one of the sixteen is rejected (reason 1); a kind outside the range
+- A raise whose kind is inside the catalog range but not one of the seventeen is rejected (reason 1); a kind outside the range
   is dropped, because `notify.rejected.kind` is bounded to the range and an answer would be a refused step.
 - The answer to an already raised pair is built from the listed record (its title, night, amount); if the record was
   stored with a bad title, night or kind (a preset, never a fold), the answer is built from the raise.
-- The folds ignore what the handlers would refuse, so the handler and the fold share one check (D49). An old record
+- The folds ignore what the handlers would refuse, so the handler and the fold share one check (D49); the kind and the
+  subject of a filling table are checked on the raise only (F556). An old record
   (`notify.opened` of the old layout) converted by T635a passes it because the old reactor held the same rules.
 - A mark-done of an unknown time still marks the record, with `done_utc` 0 (D11); the old check "time not positive" has
   no meaning once the time is the head's.
@@ -132,6 +143,7 @@ of the same name here.
 | `src/alerts_fold.c` | the four folds |
 | `src/alerts_answer.c` | the records the handlers emit |
 | `src/alerts_index.c`, `src/alerts_select.c`, `src/alerts_text.c` | the index, the selectors, the kind table and the field rules |
+| `src/alerts_filling.c` | reads and checks the subject of a filling table |
 | `tests/alerts_bench.*` | the bench on the kit, with a refusing instance (`:bench`); `alerts_direct.*` runs a handler on a hand-made view, for tails the layout check never lets through |
 | `tests/alerts_model.*`, `tests/alerts_fuzz.c` | the model in standard C and the fuzz target |
-| `tests/alerts_*_test.c` | raise, reject, mark, fold, index, capacity, list, replay, kinds, module, stored and direct cases |
+| `tests/alerts_*_test.c` | raise, reject, mark, fold, index, capacity, list, replay, kinds, filling table, newer version, module, stored and direct cases |

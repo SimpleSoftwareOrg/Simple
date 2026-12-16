@@ -51,14 +51,12 @@ static void t_an_opened_with_a_bad_field_is_ignored(ctest_t *test) {
     CHECK_EQ_I64(test, alerts_bench_fold_opened(&spec, alerts_bench_now_us()), EVTEST_OK);
     spec = alerts_bench_spec(NOTIFY_KIND_CARD_GAP, 0);
     CHECK_EQ_I64(test, alerts_bench_fold_opened(&spec, alerts_bench_now_us()), EVTEST_OK);
-    spec = alerts_bench_spec(0x0C03, 5);
-    CHECK_EQ_I64(test, alerts_bench_fold_opened(&spec, alerts_bench_now_us()), EVTEST_OK);
     spec = alerts_bench_spec(NOTIFY_KIND_CARD_GAP, 5);
     spec.title = "";
     CHECK_EQ_I64(test, alerts_bench_fold_opened(&spec, alerts_bench_now_us()), EVTEST_OK);
     spec.title = "Bad \xD0 byte";
     CHECK_EQ_I64(test, alerts_bench_fold_opened(&spec, alerts_bench_now_us()), EVTEST_OK);
-    CHECK(test, only_counters_changed(5, 0, 0));
+    CHECK(test, only_counters_changed(4, 0, 0));
 }
 
 static void t_done_marks_the_record_and_lowers_the_open_count(ctest_t *test) {

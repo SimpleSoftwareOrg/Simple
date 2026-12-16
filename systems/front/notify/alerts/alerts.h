@@ -95,6 +95,7 @@ extern const ev_module alerts_module;
 bool alerts_kind_known(uint16_t kind);
 core_str_t alerts_kind_words(uint16_t kind);
 core_str_t alerts_subject_words(uint16_t kind);
+bool alerts_filling_of(const uint8_t subject[NOTIFY_SUBJECT_BYTES], notify_filling *filling);
 
 bool alerts_raised(const alerts_list *list, uint16_t kind, const uint8_t subject[NOTIFY_SUBJECT_BYTES]);
 const alerts_record *alerts_get(const alerts_list *list, uint32_t notification);
