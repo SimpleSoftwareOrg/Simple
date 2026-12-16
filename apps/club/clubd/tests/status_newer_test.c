@@ -3,6 +3,7 @@
 #include <string.h>
 
 #include "apps/club/app/club_app.h"
+#include "apps/club/clubd/clubd_states.h"
 #include "apps/club/clubd/clubd_status.h"
 #include "apps/club/clubd/tests/kit.h"
 #include "ctest/ctest.h"
@@ -27,6 +28,7 @@ typedef struct last_open {
 } last_open;
 
 static const char NEWER_LINE[] = "clubd status: newer build: 0 systems, 1 catalogs ahead, 2 records skipped";
+static const char STATES_LINE[] = "clubd states: newer build: 0 systems, 1 catalogs ahead, 2 records skipped";
 
 static _Alignas(8) unsigned char buffer[BUFFER_BYTES];
 static _Alignas(8) unsigned char group[RAWFILE_FIRST_GROUP_MAX];
@@ -45,10 +47,19 @@ static bool collect(void *context, bool error, core_str_t text) {
     return true;
 }
 
-static int32_t run_status(evreplay_report *report) {
+static void said_nothing(void) {
     memset(said, 0, sizeof said);
     said_count = 0;
     said_errors = 0;
+}
+
+static int32_t run_states(evreplay_report *report) {
+    said_nothing();
+    return clubd_states_print(hostsim_files(&clubd_kit_sim, HOSTSIM_PLACE_DATA), (clubd_status_sink){NULL, collect}, report);
+}
+
+static int32_t run_status(evreplay_report *report) {
+    said_nothing();
     return clubd_status_print(hostsim_files(&clubd_kit_sim, HOSTSIM_PLACE_DATA), (clubd_status_sink){NULL, collect}, report);
 }
 
@@ -121,5 +132,16 @@ static void t_a_newer_log_is_read_and_the_skipped_records_are_said(ctest_t *test
     CHECK(test, strncmp(said[5], "pull system=viva ", 17) == 0);
 }
 
+static void t_the_states_of_a_newer_log_are_refused(ctest_t *test) {
+    evreplay_report report;
+    CHECK(test, newer_file());
+    CHECK_EQ_I64(test, run_states(&report), CLUBD_STATUS_FAILED);
+    CHECK_EQ_U64(test, report.skipped, NEWER_RECORDS);
+    CHECK_EQ_U64(test, said_count, 1);
+    CHECK_EQ_U64(test, said_errors, 1);
+    CHECK_EQ_STR(test, said[0], STATES_LINE);
+}
+
 CTEST_SUITE("clubd_status_newer", {"a_newer_log_is_read_and_the_skipped_records_are_said",
-                                   t_a_newer_log_is_read_and_the_skipped_records_are_said})
+                                   t_a_newer_log_is_read_and_the_skipped_records_are_said},
+            {"the_states_of_a_newer_log_are_refused", t_the_states_of_a_newer_log_are_refused})

@@ -23,17 +23,20 @@ c_library(
 
 c_library(
     name = "status",
-    srcs = ["clubd_status.c", "clubd_status_main.c"],
-    headers = ["clubd_status.h"],
+    srcs = ["clubd_replay.c", "clubd_states.c", "clubd_status.c", "clubd_status_main.c"],
+    headers = ["clubd_replay.h", "clubd_states.h", "clubd_status.h"],
     deps = [
         ":root",
         "//apps/club/app:app",
+        "//lib/fmt/sha256:sha256",
+        "//lib/rt/evdecl:evdecl",
         "//systems/outside/shared/outside_status:outside_status",
     ],
     exported_deps = [
         "//lib/base/core:core",
         "//lib/base/ports:ports",
         "//lib/io/posix_fs:posix_fs",
+        "//lib/rt/evplan:evplan",
         "//lib/rt/evreplay:evreplay",
     ],
     visibility = ["PUBLIC"],
@@ -85,6 +88,19 @@ c_test(
 c_test(name = "main_test", srcs = ["tests/main_test.c"], deps = [":root", "//systems/house/system:system"])
 
 c_test(name = "page_test", srcs = ["tests/page_test.c"], deps = [":media_page", ":media_script", ":root"])
+
+c_test(
+    name = "states_test",
+    srcs = ["tests/states_test.c"],
+    deps = [
+        ":kit",
+        ":status",
+        "//apps/club/app:app",
+        "//lib/fmt/sha256:sha256",
+        "//lib/rt/evdecl:evdecl",
+        "//lib/rt/evplan:evplan",
+    ],
+)
 
 c_test(
     name = "status_newer_test",

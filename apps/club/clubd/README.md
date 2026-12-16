@@ -6,12 +6,14 @@ configuration and `clubd_root.c` defines it with the club application (`apps/clu
 `club_host`, the bindings `club_bindings`, the start check `club_check`, program `clubd`, front system `CLUB_FRONT`,
 issuer kind `MCP_SIGNIN_ISSUER`, the selectors `signin.keys` and `endpoints.table`, and the venue settings
 `club_settings` (`apps/club/venue`, T679a: the iCash map, Viva tills and D1 brands from the credentials file), and the `/media` page. Targets: `root` (the
-configuration), `status` (the `status` command and the dispatch `clubd_dispatch` that `main.c` calls), `clubd` (the binary), `kit`
+configuration), `status` (the commands `status` and `states` and the dispatch
+`clubd_dispatch` that `main.c` calls), `clubd` (the binary), `kit`
 (the test kit).
 
 ```
 clubd serve --dir D --port P [--origin O]... [--credentials PATH] [--media-port P --media-origin O]
 clubd status --dir D
+clubd states --dir D
 ```
 
 ## The `/media` page
@@ -64,6 +66,41 @@ never cut. Exit codes: 0 printed, 1 the directory
 or the event file cannot be read (`clubd status: cannot read the event file: replay result <evreplay_rc>` on standard error) or
 standard output failed, 2 usage (`usage: clubd status --dir D`). Any other first word goes to `root_main` unchanged.
 
+## `clubd states --dir D`
+
+Reads `D/events.raw` as `status` does (one fold-only replay, the same read-only table, no driver, no network, nothing written) and
+prints every state the application declares, one line each, in the order of the declarations:
+
+```
+replay records=<n> torn_bytes=0
+state system=<system> name=<subsystem/selector or selector> bytes=<n> sha256=<64 digits>
+state system=<system> name=<subsystem>/declare.table bytes=<n> fixed
+states total=<n> hashed=<n> fixed=<n>
+```
+
+It prints no contents. `fixed` is a state without a fold: no event can change it, so it belongs to the program and not to the log.
+That comes only from the declarations (`fold_count` 0); in the club it is `declare.table` alone, whose addresses change from run to
+run. The last line counts them, and `only_the_declared_tables_are_fixed` pins the 17. Output without the last line is not complete.
+
+Exit codes: 0 every state printed; 2 usage (`usage: clubd states --dir D`); 1 otherwise, with one line on standard error:
+
+- `clubd states: cannot read the event file: replay result <evreplay_rc> system <n> step <n> offset <n>`
+- `clubd states: newer build: <s> systems, <c> catalogs ahead, <r> records skipped`: this binary is older than the log
+- `clubd states: the event file has a torn end, bytes: <n>`: take a copy that ends on a whole group
+- `clubd states: cannot read the state system=<system> name=<name>`
+
+### Comparing two versions
+
+For a change of a fold, run the binary before and the binary after the change on the same copy of a log and compare the lines.
+
+- The PR names every state that differs and why. Any other difference is a fault until it is explained.
+- A different size is a changed layout. The same size does not prove the same layout: #209 changed `outside.status` on purpose and it
+  kept its 192 bytes. So the author names the state, not the size.
+- For a layout changed on purpose, compare the rows by themselves, field by field, as the hash says nothing there. All other
+  states must be equal.
+- **A hash of a state from the real log never goes into a public PR, a commit or a CI log**: the contents of a small state can be
+  guessed from its hash. A PR gives only the names of the states that differ, their sizes and the reason.
+
 The command line, the start-up refusals, the exit codes and the lines are those of today's `clubd`
 (`systems/club/root/clubd`) minus `import` (H12): the host's root (`lib/drv/root`) gives them. Exit codes: 0 a signal,
 1 a start failure, 2 usage, 3 an append to the event log failed. The signin access line keeps its prefix `clubd:`
@@ -86,7 +123,8 @@ transport; `tests/kit.c` stops the process on its first turn after it listens) a
 | `people_test` | `serves_people_over_mcp_in_simulation`: a fixture token of `hostsim` (`tools/e2e/keys`, S2) signs `caller01` in; `people list`, `people add` and `people list` are answered over MCP and the file replays `SAME` |
 | `main_test` | the production `root_main` with this configuration: `import` is usage (exit 2); an unreadable credentials directory exits 1 and makes no directory |
 | `page_test` | the page and its script are the two files, whole; no inline style or script, no other address |
-| `status_newer_test` | `a_newer_log_is_read_and_the_skipped_records_are_said`: a served file with an added OPEN whose first catalog lists one more kind, and two records of that kind: exit 0, the line on standard error, the five lines on standard output |
+| `status_newer_test` | `a_newer_log_is_read_and_the_skipped_records_are_said`: a served file with an added OPEN whose first catalog lists one more kind, and two records of that kind: exit 0, the line on standard error, the five lines on standard output; `the_states_of_a_newer_log_are_refused`: exit 1 and only the line |
+| `states_test` | `prints_every_declared_state_as_the_server_held_it` (each hash equals the one of the running server's own state, each line once, and the count), `only_the_declared_tables_are_fixed` (17, all `declare.table`), `the_working_memory_never_changes_a_hash`, `no_hashed_state_holds_a_memory_address`, `no_module_keeps_anything_outside_its_declared_states`; each failure exits 1 and says why: `an_unreadable_state_is_named`, `a_torn_end_is_a_failure_and_kept`, `a_failed_replay_is_a_failure`, `a_missing_event_file_is_a_failure_and_not_made`, `output_that_stops_is_a_failure` |
 | `status_test` | `prints_each_systems_last_pull_as_the_server_folded_it` (a served file with the key fetch: each line equals the running server's own `outside.status`, `access` above 0, `pos` and `viva` 0), `never_writes_the_data_directory` (names, sizes and the file's bytes unchanged), `reports_a_torn_tail_and_keeps_it` (5 torn bytes reported, the file unchanged), `a_missing_event_file_is_a_failure` (exit 1, one error line, no file made), `a_sink_that_refuses_a_line_is_a_failure`, `odd_status_command_lines_are_usage` (exit 2), `a_missing_directory_is_a_failure_and_not_made` (exit 1), `the_read_only_table_refuses_every_change` (-30 for each changing call; `openat` and the read calls are libc's) |
 
 ## Refusals of today's `clubd` that this binary does not carry

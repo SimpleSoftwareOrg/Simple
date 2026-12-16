@@ -5,11 +5,21 @@
 #include <string.h>
 
 #include "apps/club/clubd/clubd_root.h"
+#include "apps/club/clubd/clubd_states.h"
 #include "apps/club/clubd/clubd_status.h"
 
 enum { DIRECTORY_MODE = 0700 };
 
 const char clubd_status_usage[] = "usage: clubd status --dir D";
+
+const char clubd_states_usage[] = "usage: clubd states --dir D";
+
+typedef struct read_command {
+    const char *word;
+    const char *usage;
+    const char *title;
+    int32_t (*print)(ports_kfs_t files, clubd_status_sink sink);
+} read_command;
 
 static posix_fs_t status_directory;
 
@@ -78,29 +88,45 @@ static bool usage_valid(int32_t count, char **words) {
     return count == 4 && strcmp(words[2], "--dir") == 0 && words[3][0] != '\0';
 }
 
-static int32_t say_usage(void) {
-    fputs(clubd_status_usage, stderr);
-    fputc('\n', stderr);
-    return CLUBD_STATUS_USAGE;
+static int32_t say_error(const char *command, const char *problem) {
+    fprintf(stderr, "%s%s\n", command, problem);
+    return CLUBD_STATUS_FAILED;
 }
 
-int32_t clubd_status_main(int32_t count, char **words) {
-    static posix_fs_sys_t table;
+static int32_t status_of(ports_kfs_t files, clubd_status_sink sink) {
     evreplay_report report;
+    return clubd_status_print(files, sink, &report);
+}
+
+static int32_t states_of(ports_kfs_t files, clubd_status_sink sink) {
+    evreplay_report report;
+    return clubd_states_print(files, sink, &report);
+}
+
+static const read_command read_commands[] = {
+    {"status", clubd_status_usage, "clubd status", status_of},
+    {"states", clubd_states_usage, "clubd states", states_of},
+};
+
+static int32_t read_main(const read_command *command, int32_t count, char **words) {
+    static posix_fs_sys_t table;
     int32_t code;
-    if (!usage_valid(count, words)) return say_usage();
+    if (!usage_valid(count, words)) {
+        (void)say_error(command->usage, "");
+        return CLUBD_STATUS_USAGE;
+    }
     table = clubd_status_table();
     if (posix_fs_open(&status_directory, &table, NULL, words[3], DIRECTORY_MODE) != PORTS_KFS_OK) {
-        fputs("clubd status: cannot open the data directory\n", stderr);
-        return CLUBD_STATUS_FAILED;
+        return say_error(command->title, ": cannot open the data directory");
     }
-    code = clubd_status_print(posix_fs_port(&status_directory), (clubd_status_sink){NULL, print_line}, &report);
+    code = command->print(posix_fs_port(&status_directory), (clubd_status_sink){NULL, print_line});
     posix_fs_close(&status_directory);
-    if (fflush(stdout) != 0) return CLUBD_STATUS_FAILED;
-    return code;
+    return fflush(stdout) == 0 ? code : CLUBD_STATUS_FAILED;
 }
 
 int32_t clubd_dispatch(int32_t count, char **words) {
-    if (count > 1 && strcmp(words[1], "status") == 0) return clubd_status_main(count, words);
+    for (size_t index = 0; count > 1 && index < sizeof read_commands / sizeof read_commands[0]; index++) {
+        if (strcmp(words[1], read_commands[index].word) == 0) return read_main(&read_commands[index], count, words);
+    }
     return root_main(&clubd_root_config, count, words);
 }

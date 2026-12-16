@@ -5,6 +5,7 @@
 #include <string.h>
 
 #include "apps/club/app/club_app.h"
+#include "apps/club/clubd/clubd_states.h"
 #include "apps/club/clubd/clubd_status.h"
 #include "apps/club/clubd/tests/kit.h"
 #include "ctest/ctest.h"
@@ -170,6 +171,15 @@ static void t_odd_status_command_lines_are_usage(ctest_t *test) {
     CHECK_EQ_STR(test, clubd_status_usage, "usage: clubd status --dir D");
 }
 
+static void t_odd_states_command_lines_are_usage(ctest_t *test) {
+    CHECK_EQ_I64(test, dispatch("states", NULL, NULL, NULL), 2);
+    CHECK_EQ_I64(test, dispatch("states", "--dir", "", NULL), 2);
+    CHECK_EQ_I64(test, dispatch("states", "--port", "/srv/clubd", NULL), 2);
+    CHECK_EQ_I64(test, dispatch("states", "--dir", "/srv/clubd", "extra"), 2);
+    CHECK_EQ_I64(test, dispatch("states", "--dir", "/proc/clubd-states-missing", NULL), 1);
+    CHECK_EQ_STR(test, clubd_states_usage, "usage: clubd states --dir D");
+}
+
 static void t_a_missing_directory_is_a_failure_and_not_made(ctest_t *test) {
     CHECK_EQ_I64(test, dispatch("status", "--dir", "/proc/clubd-status-missing", NULL), 1);
     CHECK_EQ_I64(test, dispatch("status", "--dir", "/proc/clubd-status-missing/deeper", NULL), 1);
@@ -195,5 +205,6 @@ CTEST_SUITE("clubd_status", {"prints_each_systems_last_pull_as_the_server_folded
             {"a_missing_event_file_is_a_failure", t_a_missing_event_file_is_a_failure},
             {"a_sink_that_refuses_a_line_is_a_failure", t_a_sink_that_refuses_a_line_is_a_failure},
             {"odd_status_command_lines_are_usage", t_odd_status_command_lines_are_usage},
+            {"odd_states_command_lines_are_usage", t_odd_states_command_lines_are_usage},
             {"a_missing_directory_is_a_failure_and_not_made", t_a_missing_directory_is_a_failure_and_not_made},
             {"the_read_only_table_refuses_every_change", t_the_read_only_table_refuses_every_change})
