@@ -72,8 +72,8 @@ The port options are the only switch: uploads go on and off with the listener. T
 - [x] The page opens after the sign-in page (`cross-site`), live.
 - [x] The root asks House for the fate of a file (`mserve_config.fate`), live: without it uploads cannot start.
 - [x] File type 7 (`.mov`) is known to the handler and to House.
-- [ ] Uploads are tied to the port in the root, live.
-- [ ] The version before the live one has the page and viewing, type 7 and the question to House as well. One without the page
+- [x] Uploads are tied to the port in the root, live.
+- [x] The version before the live one has the page and viewing, type 7 and the question to House as well. One without the page
       refuses to start with the port options, and one without type 7 cannot read a log that holds a 7; either would make a
       rollback fail. It may lack uploads: their addresses then answer 404 after a rollback, and stored files are still served.
 - [ ] The joint test passes on the live version (`apps/club/app/tests/club_files_test.c`), and the version before it reads a log
