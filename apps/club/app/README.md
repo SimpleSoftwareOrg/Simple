@@ -306,6 +306,9 @@ The unanswered adds of iCash added the kinds `pos.change_held` and `pos.category
 (183 routes, last in the table), Outside's foreign entries 75 and 76, and `icash.sync`'s folds and emits of them: the plan has
 639 kinds and 1,290 refs. `icash.sync` is 21,408 bytes and `outside.status` 192.
 
+F535 added the shared `house.articles` (one instance, one reference, 6,152 bytes): the plan has 1,291 refs and 169 instances. No kind,
+route, binding or table was added.
+
 ## Tests
 
 | Target | Checks |

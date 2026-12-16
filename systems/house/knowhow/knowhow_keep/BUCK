@@ -4,7 +4,10 @@ c_library(
     name = "knowhow_keep",
     srcs = glob(["src/*.c"]),
     headers = ["knowhow_keep.h"] + glob(["src/*.h"]),
-    deps = ["//lib/rt/evcontract:evcontract"],
+    deps = [
+        "//lib/rt/evcontract:evcontract",
+        "//systems/house/shared/house_articles:house_articles",
+    ],
     exported_deps = [
         "//lib/base/core:core",
         "//lib/rt/evdecl:evdecl",
@@ -36,5 +39,8 @@ c_test(
 c_fuzz(
     name = "knowhow_keep_fuzz",
     srcs = ["tests/knowhow_keep_fuzz.c"],
-    deps = [":kit"],
+    deps = [
+        ":kit",
+        "//systems/house/shared/house_articles:house_articles",
+    ],
 )

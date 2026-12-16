@@ -20,9 +20,11 @@
 #include "systems/house/knowhow/knowhow_status/knowhow_status.h"
 #include "systems/house/knowhow/knowhow_store/knowhow_store.h"
 #include "systems/house/knowhow/knowhow_tally/knowhow_tally.h"
+#include "systems/house/shared/house_articles/house_articles.h"
 #include "systems/house/shared/house_roles/house_roles.h"
 
 static house_roles_state house_roles_shared_state;
+static house_articles_state house_articles_shared_state;
 static knowhow_tally_state house_knowhow_tally_state;
 static knowhow_keep_state house_knowhow_keep_state;
 static knowhow_store_state house_knowhow_store_state;
@@ -70,6 +72,7 @@ static const ev_instance house_cases_instances[HOUSE_CASES_INSTANCES] = {
 
 static const ev_instance house_shared[HOUSE_SHARED_INSTANCES] = {
     {.module = &house_roles_module, .state = &house_roles_shared_state, .state_bytes = sizeof house_roles_shared_state},
+    {.module = &house_articles_module, .state = &house_articles_shared_state, .state_bytes = sizeof house_articles_shared_state},
 };
 
 static const ev_subsystem house_subsystems[] = {

@@ -2,11 +2,13 @@
 #include <stdint.h>
 
 #include "systems/house/knowhow/knowhow_keep/knowhow_keep.h"
+#include "systems/house/shared/house_articles/house_articles.h"
+
+_Static_assert(KNOWHOW_KEEP_ARTICLES == HOUSE_ARTICLES_ROWS, "both books hold the same articles");
 
 static const uint64_t mix_step = 0x9e3779b97f4a7c15u;
 static const uint64_t mix_first = 0xbf58476d1ce4e5b9u;
 static const uint64_t mix_second = 0x94d049bb133111ebu;
-static const uint16_t part_limits[KNOWHOW_KEEP_PARTS] = {KNOWHOW_TITLE_MAX, KNOWHOW_TEXT_MAX, KNOWHOW_STEPS_MAX, KNOWHOW_TAGS_MAX};
 
 enum { MIX_SHIFT_FIRST = 30, MIX_SHIFT_SECOND = 27, MIX_SHIFT_LAST = 31, ID_SHIFT = 32 };
 
@@ -23,20 +25,8 @@ uint32_t knowhow_keep_total(const uint16_t *sizes) {
     return total;
 }
 
-static bool sizes_hold(const uint16_t *sizes) {
-    if (sizes[KNOWHOW_PART_TITLE] < KNOWHOW_TITLE_MIN) return false;
-    for (uint32_t part = 0; part < KNOWHOW_KEEP_PARTS; part++) {
-        if (sizes[part] > part_limits[part]) return false;
-    }
-    return knowhow_keep_total(sizes) <= KNOWHOW_TEXT_MAX;
-}
-
 bool knowhow_keep_accepts(const knowhow_article_set *event, uint32_t tail_bytes) {
-    uint16_t sizes[KNOWHOW_KEEP_PARTS] = {event->title_bytes, event->body_bytes, event->steps_bytes, event->tags_bytes};
-    if (event->article == 0u || event->version == 0u || event->editor == 0u) return false;
-    if (event->access < KNOWHOW_ACCESS_STAFF || event->access > KNOWHOW_ACCESS_OWNERS) return false;
-    if (event->category > KNOWHOW_CATEGORY_MAX || event->flags > KNOWHOW_FLAGS_ALL) return false;
-    return sizes_hold(sizes) && knowhow_keep_total(sizes) == tail_bytes;
+    return house_articles_takes(event, tail_bytes);
 }
 
 uint32_t knowhow_keep_count(const knowhow_book *book) {

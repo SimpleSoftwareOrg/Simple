@@ -60,7 +60,7 @@ static void t_the_own_entries_are_internal_consumed_and_sized(ctest_t *test) {
     for (uint16_t index = 0; index < KNOWHOW_OWN_COUNT; index++) {
         const ev_entry *entry = listed[own_places[index]];
         CHECK_EQ_STR(test, entry->name, own_names[index]);
-        CHECK_EQ_I64(test, entry->border, EV_INTERNAL);
+        CHECK_EQ_I64(test, entry->border, entry == &knowhow_article_set_entry ? EV_EXTERNAL : EV_INTERNAL);
         CHECK_EQ_I64(test, entry->use, EV_CONSUMED);
         CHECK_EQ_U64(test, entry->fixed_bytes, own_bytes[index]);
     }
