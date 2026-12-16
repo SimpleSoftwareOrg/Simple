@@ -19,6 +19,7 @@ Decides who may read or add an uploaded file of the case files (house system 6, 
 
 - Access is `house_access`'s, the rules `cases.ask` uses: owners, and people granted the case. Reading needs view, adding needs
   contribute.
+- An open upload that doesn't belong to a case is refused, at its end and when it is stored, whatever case has the same number.
 - No such file, no access, erased, nobody with the email and two people with it all get the same 404 with no other field
   set. `cases.media_seen` keeps the reason for the audit.
 - Every answered request writes its `cases.media_seen` in the same step, except an allowed open (its record is

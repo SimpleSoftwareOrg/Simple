@@ -65,7 +65,7 @@ static cases_gate_verdict stored_verdict(const cases_gate_run *run, const cases_
     if (event->outcome != UPLOAD_PUT_OK) return (cases_gate_verdict){put_statuses[event->outcome], CASES_WHY_FAILED};
     if (event->bytes != open->bytes || event->parts != open->parts) return (cases_gate_verdict){CASES_GATE_CONFLICT, CASES_WHY_INVALID};
     if (!kind_fits(open->kind, event->type)) return (cases_gate_verdict){CASES_GATE_TYPE, CASES_WHY_INVALID};
-    return (cases_gate_verdict){CASES_GATE_NONE, cases_gate_case_why(run, open->owner, HOUSE_CASE_MEDIA_ATTACH)};
+    return (cases_gate_verdict){CASES_GATE_NONE, cases_gate_upload_why(run, open)};
 }
 
 static void refuse(cases_gate_run *run, cases_gate_verdict verdict) {

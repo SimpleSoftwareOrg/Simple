@@ -34,6 +34,11 @@ uint8_t cases_gate_case_why(const cases_gate_run *run, uint32_t case_id, uint8_t
     return house_access_case(&run->caller, &ask).answer == HOUSE_ALLOWED ? CASES_WHY_ALLOWED : CASES_WHY_NO_ACCESS;
 }
 
+uint8_t cases_gate_upload_why(const cases_gate_run *run, const cases_media_upload *open) {
+    if (open->owner_kind != CASES_OWNER_CASE) return CASES_WHY_NO_ACCESS;
+    return cases_gate_case_why(run, open->owner, HOUSE_CASE_MEDIA_ATTACH);
+}
+
 uint8_t cases_gate_item_why(const cases_gate_run *run, const cases_media_item *item) {
     house_case_facts facts = {0};
     house_media_facts media = {0};

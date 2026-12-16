@@ -62,7 +62,7 @@ void cases_gate_open(cases_gate_run *run, const upload_asked *event) {
 static uint8_t done_why(const cases_gate_run *run, const cases_media_upload *open) {
     if (open == NULL) return CASES_WHY_NO_FILE;
     if (open->person != run->caller.person) return CASES_WHY_NO_ACCESS;
-    return cases_media_upload_ended(open, run->head->time_us) ? CASES_WHY_NO_FILE : cases_gate_case_why(run, open->owner, HOUSE_CASE_MEDIA_ATTACH);
+    return cases_media_upload_ended(open, run->head->time_us) ? CASES_WHY_NO_FILE : cases_gate_upload_why(run, open);
 }
 
 void cases_gate_done(cases_gate_run *run, const upload_asked *event) {
