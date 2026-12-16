@@ -17,6 +17,11 @@
 <input id="file-number" inputmode="numeric" pattern="[0-9]*" maxlength="10" autocomplete="off" required>
 <button>Open</button>
 <p id="view-note" role="status"></p>
+<div id="shown" hidden>
+<img id="picture" alt="The case file" hidden>
+<video id="video" controls playsinline preload="metadata" controlslist="nodownload" disablepictureinpicture disableremoteplayback hidden></video>
+<button type="button" id="close">Close</button>
+</div>
 </form>
 <form id="add">
 <h2>Add a file to a case</h2>
