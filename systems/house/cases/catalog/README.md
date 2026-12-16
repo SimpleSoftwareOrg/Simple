@@ -52,7 +52,7 @@ optional. Days are local days 10,957..47,481 (2000-01-01..2099-12-31), 0 for non
 | `viewed` | `conn`, `person` (the caller), `case_id`, `profile`, `items` (rows shown), `action` 1..20 (`house_access`'s case actions), `outcome` 1 allowed, 2 refused, 3 not found, 4 invalid arguments, `caller` 1..3 (the ticket's class) |
 | `erased` | `target`, `editor`, `target_kind` 1 case, 2 profile, `reason_bytes` 1..512 |
 | `exported` | `case_id`, `editor`, `bytes` 1..16,777,216, `hash` u8[32] (the export file's SHA-256 under `<data>/media`) |
-| `media_set` | a stored file: `bytes`, `media` (its number, also the upload's), `owner` and `owner_kind` (what it belongs to, 1 a case), `editor`, `scope` (3 the case's readers), `type` (the handler's checked content type), `parts` 1..64, `hash` u8[32] of the whole file |
+| `media_set` | a stored file: `bytes`, `media` (its number, also the upload's), `owner` and `owner_kind` (what it belongs to, 1 a case), `editor`, `scope` (3 the case's readers), `type` (the handler's checked content type: 1..5, or 7 for a .mov; 6 is an export and never a case's file), `parts` 1..64, `hash` u8[32] of the whole file |
 | `media_seen` | one answered request for a file: `conn`, `person` (0 when the email names nobody or two people), `media`, `owner`, `owner_kind`, `act` 1 open, 2 done, 3 store, 4 get, 5 export, `why` 1 allowed, 2 no such file, 3 no access, 4 erased, 5 no person, 6 two people, 7 full, 8 invalid, 9 not stored |
 | `upload_opened` | a started upload: `conn`, `bytes` announced, `upload`, `owner`, `person`, `owner_kind`, `scope`, `kind` 1 image, 2 video, `parts` |
 | `rights_changed` | `case_id` (0 any), `person` (0 any): access may have shrunk while somebody is downloading |

@@ -203,10 +203,33 @@ static void t_erased_files_are_swept_at_the_start(ctest_t *test) {
     CHECK_EQ_U64(test, mediakit_count().finals, 0);
 }
 
-static void t_uploads_are_off_in_the_root(ctest_t *test) {
-    CHECK(test, prepare());
+static void post_an_upload(void) {
     target = "/media/open";
     posts = true;
+}
+
+static void t_uploads_come_with_the_media_port(ctest_t *test) {
+    static const uint32_t used = MSERVE_FATE_USED;
+    CHECK(test, prepare());
+    post_an_upload();
+    fx_config.media_fate = (mserve_fate){.context = &used, .look = fate_of};
+    CHECK_EQ_I64(test, serve_media(), ROOT_EXIT_OK);
+    CHECK_EQ_U64(test, porter_book.asked, 1);
+}
+
+static void t_uploads_without_a_media_port_reach_nobody(ctest_t *test) {
+    static const uint32_t used = MSERVE_FATE_USED;
+    CHECK(test, prepare());
+    post_an_upload();
+    fx_config.media_fate = (mserve_fate){.context = &used, .look = fate_of};
+    CHECK_EQ_I64(test, fx_serve(TURNS), ROOT_EXIT_OK);
+    CHECK(test, asked != NULL && !asked->accepted);
+    CHECK_EQ_U64(test, porter_book.asked, 0);
+}
+
+static void t_uploads_stay_off_when_nobody_tells_the_fate(ctest_t *test) {
+    CHECK(test, prepare());
+    post_an_upload();
     CHECK_EQ_I64(test, serve_media(), ROOT_EXIT_OK);
     CHECK_EQ_U64(test, porter_status(asked), MEDIA_STATUS_NOT_FOUND);
     CHECK_EQ_U64(test, porter_book.asked, 0);
@@ -230,5 +253,7 @@ CTEST_SUITE("root_media",
             {"the_kinds_are_found_by_their_entries", t_the_kinds_are_found_by_their_entries},
             {"files_that_no_record_knows_are_counted_and_left", t_files_that_no_record_knows_are_counted_and_left},
             {"erased_files_are_swept_at_the_start", t_erased_files_are_swept_at_the_start},
-            {"uploads_are_off_in_the_root", t_uploads_are_off_in_the_root},
+            {"uploads_come_with_the_media_port", t_uploads_come_with_the_media_port},
+            {"uploads_without_a_media_port_reach_nobody", t_uploads_without_a_media_port_reach_nobody},
+            {"uploads_stay_off_when_nobody_tells_the_fate", t_uploads_stay_off_when_nobody_tells_the_fate},
             {"a_program_without_a_page_does_not_start", t_a_program_without_a_page_does_not_start})

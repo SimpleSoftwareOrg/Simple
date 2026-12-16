@@ -65,12 +65,9 @@ static void put_instances(core_buf_t *out, const char *system, const ev_instance
     }
 }
 
-void club_shape_put_rows(core_buf_t *out, const ev_application *application) {
-    for (uint16_t index = 0; index < application->system_count; index++) {
-        const ev_system *system = application->systems[index];
-        for (uint16_t part = 0; system->subsystems != NULL && part < system->subsystem_count; part++) {
-            put_instances(out, system->name, system->subsystems[part].instances, system->subsystems[part].instance_count);
-        }
-        put_instances(out, system->name, system->shared, system->shared_count);
+void club_shape_put_rows(core_buf_t *out, const ev_system *system) {
+    for (uint16_t part = 0; system->subsystems != NULL && part < system->subsystem_count; part++) {
+        put_instances(out, system->name, system->subsystems[part].instances, system->subsystems[part].instance_count);
     }
+    put_instances(out, system->name, system->shared, system->shared_count);
 }

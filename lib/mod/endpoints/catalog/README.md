@@ -46,17 +46,17 @@ static storage and never copies one by value.
 | `endpoints_family` | 64 | name 64, title 128, summary 1,024 | spans 0, 8, 16; `hash` 24; `row` 56; `order` 58; `accepted` 60; `reserved` x 3 at 61 |
 | `endpoints_action` | 72 | name 64, summary 1,024 | spans `family` 0, `name` 8, `summary` 16, `tool` 24; `hash` 32; `row` 64; `accepted` 66; `reserved` x 5 at 67 |
 | `endpoints_server` | 80 | version 32, instructions 8,192, email 254, service 128 | spans `name` 0, `version` 8, `instructions` 16, `service_email` 24, `service_name` 32; `hash` 40; `has_directory` 72; `accepted` 73; `reserved` x 6 at 74 |
-| `endpoints_menu` | 26,976 | 160 tools, 24 families, 192 actions | `generation` 0, `list_bytes` 4, `tool_count` 8, `family_count` 10, `action_count` 12, `ignored` 14, `server` 16, `tools` 96, `families` 11,616, `actions` 13,152 |
+| `endpoints_menu` | 29,280 | 192 tools, 24 families, 192 actions | `generation` 0, `list_bytes` 4, `tool_count` 8, `family_count` 10, `action_count` 12, `ignored` 14, `server` 16, `tools` 96, `families` 13,920, `actions` 15,456 |
 | `endpoints_texts` | 524,296 | 524,288 text bytes (`ENDPOINTS_TEXT_MAX`) | `used` u32 0, `reserved` u32 4, `bytes` 8 |
 
-The sums add up: the menu is 16 + 80 + 160 x 72 + 24 x 64 + 192 x 72 = 26,976, the texts 8 + 524,288 = 524,296.
+The sums add up: the menu is 16 + 80 + 192 x 72 + 24 x 64 + 192 x 72 = 29,280, the texts 8 + 524,288 = 524,296.
 `ENDPOINTS_ROWS_MAX` and `ENDPOINTS_PATH_MAX` equal `HTTPROUTE_ROWS_MAX` and `HTTPROUTE_PATH_MAX`, by
-`_Static_assert`. The other caps are `ENDPOINTS_LIST_MAX` 98,304 (the strings `tools/list` is built from) and the
+`_Static_assert`. The other caps are `ENDPOINTS_LIST_MAX` 131,072 (the strings `tools/list` is built from) and the
 string caps of the table above, named `ENDPOINTS_*_MAX` in the header.
 
 ### The state
 
-The endpoint table keeps one state object, `endpoints_state` (`ENDPOINTS_STATE_BYTES`, 552,120 bytes), which is one
+The endpoint table keeps one state object, `endpoints_state` (`ENDPOINTS_STATE_BYTES`, 554,424 bytes), which is one
 selector, `endpoints.table`, folded by one fold of `declare.row` (`plan/wave5/host.md` 3.4). The three part types above
 stay as they are; `endpoints_state` composes them:
 
@@ -66,10 +66,10 @@ stay as they are; `endpoints_state` composes them:
 | `reserved` | u32 | 4 | 4 | zero |
 | `rows` | `endpoints_rows` | 584 | 8 | the 8 endpoint rows |
 | `endpoint_hash` | u8 x 8 x 32 | 256 | 592 | each endpoint row's `declare_wire_hash` |
-| `menu` | `endpoints_menu` | 26,976 | 848 | the server, tool, family and action rows |
-| `texts` | `endpoints_texts` | 524,296 | 27,824 | every string of those rows, packed |
+| `menu` | `endpoints_menu` | 29,280 | 848 | the server, tool, family and action rows |
+| `texts` | `endpoints_texts` | 524,296 | 30,128 | every string of those rows, packed |
 
-Every part is 8-aligned, there is no implicit padding, and 4 + 4 + 584 + 256 + 26,976 + 524,296 = 552,120. The
+Every part is 8-aligned, there is no implicit padding, and 4 + 4 + 584 + 256 + 29,280 + 524,296 = 554,424. The
 header pins the size and each offset by `_Static_assert`; `tests/endpoints_state_test.c` pins them again and
 `tests/endpoints_state_view_test.c` fills the parts through the `declare` writers and reads them back through
 `endpoints_route_table` and `declare_wire_read` at their addresses inside the object. A state type is not an entry,

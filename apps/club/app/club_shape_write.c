@@ -60,28 +60,43 @@ static void put_route(core_buf_t *out, const char *head, const ev_application *a
     core_buf_put_char(out, '\n');
 }
 
-static void put_routes(core_buf_t *out, const ev_application *application) {
+static void put_routes(core_buf_t *out, const ev_application *application, uint16_t system) {
     for (uint16_t index = 0; index < application->route_count; index++) {
-        put_route(out, "route", application, &application->routes[index]);
+        const ev_route *route = &application->routes[index];
+        if (route->from == system) put_route(out, "route", application, route);
     }
     for (uint16_t index = 0; index < application->route_count; index++) {
-        if (application->routes[index].backfill) put_route(out, "backfill", application, &application->routes[index]);
+        const ev_route *route = &application->routes[index];
+        if (route->from == system && route->backfill) put_route(out, "backfill", application, route);
     }
+    for (uint16_t index = 0; application->retired != NULL && index < application->retired_count; index++) {
+        const ev_route *route = &application->retired[index];
+        if (route->from == system) put_route(out, "retired", application, route);
+    }
+}
+
+static void put_part(core_buf_t *out, const ev_application *application, uint16_t part) {
+    if (part == 0) {
+        core_buf_put_str(out, core_str_from_cstr("shape"));
+        club_shape_put_word(out, application->name);
+        core_buf_put_char(out, '\n');
+        return;
+    }
+    put_system(out, application->systems[part - 1u], part);
+    put_routes(out, application, part - 1u);
+    club_shape_put_rows(out, application->systems[part - 1u]);
+}
+
+size_t club_shape_write_part(const ev_application *application, uint16_t part, char *out, size_t cap) {
+    core_buf_t text;
+    if (application == NULL || part > application->system_count || !core_buf_init(&text, out, cap)) return 0;
+    put_part(&text, application, part);
+    return core_buf_overflow(&text) ? 0 : core_buf_len(&text);
 }
 
 size_t club_shape_write(const ev_application *application, char *out, size_t cap) {
     core_buf_t text;
     if (application == NULL || !core_buf_init(&text, out, cap)) return 0;
-    core_buf_put_str(&text, core_str_from_cstr("shape"));
-    club_shape_put_word(&text, application->name);
-    core_buf_put_char(&text, '\n');
-    for (uint16_t index = 0; index < application->system_count; index++) {
-        put_system(&text, application->systems[index], index + 1u);
-    }
-    put_routes(&text, application);
-    for (uint16_t index = 0; application->retired != NULL && index < application->retired_count; index++) {
-        put_route(&text, "retired", application, &application->retired[index]);
-    }
-    club_shape_put_rows(&text, application);
+    for (uint16_t part = 0; part <= application->system_count; part++) put_part(&text, application, part);
     return core_buf_overflow(&text) ? 0 : core_buf_len(&text);
 }

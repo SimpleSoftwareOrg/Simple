@@ -11,11 +11,11 @@ static void t_the_state_has_the_layout_of_the_header(ctest_t *test) {
     CHECK_EQ_U64(test, offsetof(declare_wait, seq), 32);
     CHECK_EQ_U64(test, offsetof(declare_wait, left_s), 40);
     CHECK_EQ_U64(test, offsetof(declare_wait, accepted), 49);
-    CHECK_EQ_U64(test, sizeof(declare_progress), 8 + 385 * 56);
+    CHECK_EQ_U64(test, sizeof(declare_progress), 8 + 417 * 56);
     CHECK_EQ_U64(test, offsetof(declare_progress, rows), 8);
     CHECK_EQ_U64(test, sizeof(declare_table), 48);
     CHECK_EQ_U64(test, offsetof(declare_state, progress), 48);
-    CHECK_EQ_U64(test, sizeof(declare_state), 48 + 8 + 385 * 56);
+    CHECK_EQ_U64(test, sizeof(declare_state), 48 + 8 + 417 * 56);
     CHECK_EQ_U64(test, sizeof(declare_scratch), DECLARE_WIRE_MAX);
 }
 

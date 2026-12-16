@@ -165,7 +165,22 @@ static void t_counts_limits(ctest_t *test) {
     CHECK_EQ_U64(test, clash.first_table + clash.first_row + clash.second_table + clash.second_row, 0);
 }
 
+static void t_the_list_bytes_have_a_limit(ctest_t *test) {
+    enum { FULL_SCHEMAS = ENDPOINTS_LIST_MAX / ENDPOINTS_SCHEMA_MAX };
+    static char schema[ENDPOINTS_SCHEMA_MAX + 1];
+    declare_clash clash = {0};
+    build(FULL_SCHEMAS, 2);
+    CHECK_EQ_U64(test, declare_tables_list_bytes(list, 1), 208);
+    memset(schema, 'a', ENDPOINTS_SCHEMA_MAX);
+    for (uint16_t index = 1; index < FULL_SCHEMAS; index++) pool_tools[index].schema = schema;
+    CHECK_EQ_U64(test, declare_tables_check(list, list_count, &clash), DECLARE_FINE);
+    pool_tools[0].schema = schema;
+    CHECK_EQ_U64(test, declare_tables_list_bytes(list, list_count), ENDPOINTS_LIST_MAX + 208);
+    CHECK_EQ_U64(test, declare_tables_check(list, list_count, &clash), DECLARE_E_LIST);
+}
+
 CTEST_SUITE("declare_tables",
+            {"the_list_bytes_have_a_limit", t_the_list_bytes_have_a_limit},
             {"a_tool_in_two_tables_is_shared", t_shared},
             {"a_tool_in_the_first_and_the_last_of_80_tables_is_shared", t_shared_at_both_ends},
             {"an_action_naming_no_tool_is_unrun", t_unknown_tool},

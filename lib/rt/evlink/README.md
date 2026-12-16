@@ -361,4 +361,6 @@ fuzzed OPEN is never in the file, so the search is skipped) and `evlink_model_fu
 host runs with at most one injected delivery fault; replay must report it, and only it), `evlink_forward_fuzz` (random
 runs switching between an older and a newer build, after which the newer build delivers everything and replay agrees;
 and newer OPEN bodies, mutated, applied by the older build, whose own OPEN must round trip byte for byte and, when
-unmutated, open in the newer build).
+unmutated, keep every byte but the start number and open in the newer build; the run fails when the first 1,000 bodies
+reach no round trip). `evlink_forward_body_test`
+runs the same body checks (`tests/forward_body.*`) on fixed inputs: unmutated, another start number, in the file.

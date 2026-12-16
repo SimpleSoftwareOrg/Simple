@@ -6,7 +6,7 @@
 #include "lib/mod/endpoints/tests/endpoints_rows.h"
 #include "lib/mod/endpoints/tests/endpoints_twin.h"
 
-enum { NAME_BYTES = 4, TEXT_TOOLS = 62, TEXT_TOOL_TITLE = 128, LIST_TOOLS = 6 };
+enum { NAME_BYTES = 4, TEXT_TOOLS = 62, TEXT_TOOL_TITLE = 128, LIST_TOOLS = ENDPOINTS_LIST_MAX / ENDPOINTS_SCHEMA_MAX };
 
 static bench_record record;
 
@@ -25,9 +25,11 @@ static uint8_t send_filled(uint8_t row_kind, uint16_t row, const uint16_t *lengt
     return twin_send(&record);
 }
 
+enum { TOOLS_A_SLOT = 128 };
+
 static uint8_t send_numbered_tool(uint16_t row, const uint16_t *lengths, uint32_t number) {
-    record.row.address = rows_address(2, 2);
-    record.row.row = row;
+    record.row.address = rows_address(2, row < TOOLS_A_SLOT ? 2 : 3);
+    record.row.row = row % TOOLS_A_SLOT;
     rows_filled(&record, DECLARE_TOOL, lengths, 'k');
     name_number(number);
     return twin_send(&record);
@@ -94,7 +96,7 @@ static void t_endpoint_paths_and_rows_fit_to_their_caps(ctest_t *test) {
     CHECK_EQ_U64(test, endpoints_bench_state()->rows.endpoint_count, ENDPOINTS_ROWS_MAX);
 }
 
-static void t_one_hundred_sixty_tools_fit_and_the_next_is_full(ctest_t *test) {
+static void t_one_hundred_ninety_two_tools_fit_and_the_next_is_full(ctest_t *test) {
     static const uint16_t lengths[5] = {NAME_BYTES, 1, 0, 2, 0};
     CHECK(test, twin_open_front());
     for (uint32_t number = 0; number < ENDPOINTS_TOOLS_MAX; number++) {
@@ -178,7 +180,7 @@ CTEST_SUITE("endpoints_caps",
             {"server_strings_at_their_caps_fit_one_past_is_malformed",
              t_server_strings_at_their_caps_fit_and_one_past_is_malformed},
             {"endpoint_paths_and_rows_fit_to_their_caps", t_endpoint_paths_and_rows_fit_to_their_caps},
-            {"one_hundred_sixty_tools_fit_and_the_next_is_full", t_one_hundred_sixty_tools_fit_and_the_next_is_full},
+            {"one_hundred_ninety_two_tools_fit_and_the_next_is_full", t_one_hundred_ninety_two_tools_fit_and_the_next_is_full},
             {"families_to_23_and_actions_to_191_fit", t_families_to_twenty_three_and_actions_to_one_ninety_one_fit},
             {"a_family_past_23_is_full_an_action_past_191_unanswered",
              t_family_and_action_rows_past_their_caps},

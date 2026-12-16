@@ -38,7 +38,7 @@ static void t_a_asked_keeps_its_ranges(ctest_t *test) {
     place(&fixed, sizeof fixed);
     CHECK_EQ_I64(test, verdict(&upload_asked_entry, 45), EVCAT_OUT_OF_RANGE);
     fixed = good;
-    fixed.route = 6;
+    fixed.route = 7;
     place(&fixed, sizeof fixed);
     CHECK_EQ_I64(test, verdict(&upload_asked_entry, 45), EVCAT_OUT_OF_RANGE);
     fixed = good;
@@ -86,7 +86,7 @@ static void t_a_part_put_keeps_its_ranges(ctest_t *test) {
     place(&fixed, sizeof fixed);
     CHECK_EQ_I64(test, verdict(&upload_part_put_entry, 32), EVCAT_OUT_OF_RANGE);
     fixed = good;
-    fixed.type = 6;
+    fixed.type = 8;
     place(&fixed, sizeof fixed);
     CHECK_EQ_I64(test, verdict(&upload_part_put_entry, 32), EVCAT_OUT_OF_RANGE);
 }
@@ -114,7 +114,7 @@ static void t_a_finished_keeps_its_ranges(ctest_t *test) {
     place(&fixed, sizeof fixed);
     CHECK_EQ_I64(test, verdict(&upload_finished_entry, 128), EVCAT_OUT_OF_RANGE);
     fixed = good;
-    fixed.type = 6;
+    fixed.type = 8;
     place(&fixed, sizeof fixed);
     CHECK_EQ_I64(test, verdict(&upload_finished_entry, 128), EVCAT_OUT_OF_RANGE);
 }
@@ -170,7 +170,7 @@ static void t_a_serve_keeps_its_ranges(ctest_t *test) {
     place(&fixed, sizeof fixed);
     CHECK_EQ_I64(test, verdict(&upload_serve_entry, 96), EVCAT_OUT_OF_RANGE);
     fixed = good;
-    fixed.type = 7;
+    fixed.type = 8;
     place(&fixed, sizeof fixed);
     CHECK_EQ_I64(test, verdict(&upload_serve_entry, 96), EVCAT_OUT_OF_RANGE);
     fixed = good;

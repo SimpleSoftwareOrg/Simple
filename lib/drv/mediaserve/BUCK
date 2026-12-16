@@ -55,7 +55,7 @@ c_library(
         "//lib/rt/evhost:evhost",
         "//lib/sim/simfs:simfs",
     ],
-    visibility = ["//lib/drv/mediaserve/...", "//lib/drv/root/..."],
+    visibility = ["//apps/club/app/...", "//lib/drv/mediaserve/...", "//lib/drv/root/..."],
 )
 
 _DEPS = [

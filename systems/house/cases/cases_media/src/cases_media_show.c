@@ -19,7 +19,7 @@ uint32_t cases_media_case_files(const cases_media_book *book, uint32_t case_id) 
 }
 
 static void put_file(rows *builder, const cases_media_item *item, const house_roles_book *roles) {
-    bool video = item->type == UPLOAD_TYPE_MP4 || item->type == UPLOAD_TYPE_WEBM;
+    bool video = item->type == UPLOAD_TYPE_MP4 || item->type == UPLOAD_TYPE_WEBM || item->type == UPLOAD_TYPE_QUICKTIME;
     rows_literal(builder, "\n- file ");
     rows_unsigned(builder, CASES_WORDS_KEY_NUMBER, item->media);
     rows_literal(builder, video ? ": video, " : ": picture, ");

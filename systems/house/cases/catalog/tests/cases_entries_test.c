@@ -226,7 +226,7 @@ static void t_an_erase_needs_a_reason_of_at_most_512_bytes(ctest_t *test) {
 }
 
 static void t_an_item_lists_one_hash_for_each_of_its_parts(ctest_t *test) {
-    cases_media_set item = {.bytes = 5, .media = 1, .owner = 1, .editor = 1, .owner_kind = 2, .scope = 3, .type = 5, .parts = 64};
+    cases_media_set item = {.bytes = 5, .media = 1, .owner = 1, .editor = 1, .owner_kind = 2, .scope = 3, .type = 7, .parts = 64};
     memset(payload, 'h', sizeof payload);
     memcpy(payload, &item, sizeof item);
     CHECK_EQ_I64(test, evcat_values(&cases_media_set_entry, payload, 56 + 2048), EVCAT_VALID);
@@ -235,7 +235,7 @@ static void t_an_item_lists_one_hash_for_each_of_its_parts(ctest_t *test) {
     memcpy(payload, &item, sizeof item);
     CHECK(test, evcat_values(&cases_media_set_entry, payload, 56) != EVCAT_VALID);
     item.parts = 1;
-    item.type = 6;
+    item.type = 8;
     memcpy(payload, &item, sizeof item);
     CHECK(test, evcat_values(&cases_media_set_entry, payload, 88) != EVCAT_VALID);
 }

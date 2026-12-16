@@ -1,5 +1,6 @@
 #include <stdbool.h>
 #include <stdint.h>
+#include <stdio.h>
 #include <string.h>
 
 #include "apps/club/app/club_app.h"
@@ -178,11 +179,85 @@ static void t_a_list_without_the_sync_table_stops_the_check(ctest_t *test) {
     CHECK(test, strstr(problem, "does not run from exactly one action") != NULL);
 }
 
+static uint16_t club_tools(void) {
+    uint32_t tools = 0;
+    for (uint16_t index = 0; index < CLUB_TABLES; index++) tools += club_tables[index]->tool_count;
+    return tools & UINT16_MAX;
+}
+
+static const club_list *padded(uint16_t tools) {
+    static declare_tool more_tools[ENDPOINTS_TOOLS_MAX];
+    static declare_action more_actions[ENDPOINTS_TOOLS_MAX];
+    static char names[ENDPOINTS_TOOLS_MAX][16];
+    static declare_table more;
+    static const declare_table *tables[CLUB_TABLES + 1];
+    static const club_list list = {.tables = tables, .count = CLUB_TABLES + 1};
+    uint16_t added = (tools - club_tools()) & UINT16_MAX;
+    for (uint16_t index = 0; index < added; index++) {
+        (void)snprintf(names[index], sizeof names[index], "more_%03u", (unsigned)index);
+        more_tools[index] = (declare_tool){.name = names[index], .title = "More", .description = "More.", .schema = "{\"type\":\"object\"}"};
+        more_actions[index] = (declare_action){.family = "more", .name = names[index], .summary = "More.", .tool = names[index]};
+    }
+    more = (declare_table){.tools = more_tools, .tool_count = added, .actions = more_actions, .action_count = added};
+    for (uint16_t index = 0; index < CLUB_TABLES; index++) tables[index] = club_tables[index];
+    tables[CLUB_TABLES] = &more;
+    return &list;
+}
+
+static void t_the_club_takes_192_tools_and_names_the_limit_at_193(ctest_t *test) {
+    static club_list list;
+    char problem[128] = "untouched";
+    list = *padded(192);
+    CHECK(test, club_check(&list, problem, sizeof problem));
+    CHECK_EQ_STR(test, problem, "untouched");
+    list = *padded(193);
+    CHECK(test, !club_check(&list, problem, sizeof problem));
+    CHECK_EQ_STR(test, problem, "the tool tables do not fit: tools 193 of 192, actions 193 of 192, families 20 of 24, tables 18 of 80");
+}
+
+static void t_the_start_line_counts_the_declared_rows(ctest_t *test) {
+    static const char start[] = "tools 160 of 192, actions 160 of 192, families 20 of 24, list bytes ";
+    char text[128] = "";
+    club_counts(NULL, text, sizeof text);
+    CHECK_EQ_MEM(test, text, sizeof start - 1u, start, sizeof start - 1u);
+    CHECK(test, strstr(text, " of 131072") != NULL);
+    CHECK_EQ_U64(test, club_tools(), 160);
+}
+
+static void t_the_25th_family_stops_the_check(ctest_t *test) {
+    static declare_family extra[5];
+    static char names[5][8];
+    static declare_table more = {.families = extra, .family_count = 4};
+    static const declare_table *tables[CLUB_TABLES + 1];
+    club_list list = {.tables = tables, .count = CLUB_TABLES + 1};
+    char problem[128] = "untouched";
+    for (uint16_t index = 0; index < 5; index++) {
+        (void)snprintf(names[index], sizeof names[index], "more_%u", (unsigned)index);
+        extra[index] = (declare_family){.name = names[index], .title = "More", .summary = "More."};
+    }
+    for (uint16_t index = 0; index < CLUB_TABLES; index++) tables[index] = club_tables[index];
+    tables[CLUB_TABLES] = &more;
+    CHECK(test, club_check(&list, problem, sizeof problem));
+    more.family_count = 5;
+    CHECK(test, !club_check(&list, problem, sizeof problem));
+    CHECK_EQ_STR(test, problem, "the tool tables do not fit: tools 160 of 192, actions 160 of 192, families 25 of 24, tables 18 of 80");
+}
+
+static void t_a_table_of_161_tools_stops_the_check(ctest_t *test) {
+    static declare_tool many[DECLARE_TABLE_TOOLS_MAX + 1];
+    static const declare_table big = {.tools = many, .tool_count = DECLARE_TABLE_TOOLS_MAX + 1};
+    static const declare_table *const tables[1] = {&big};
+    club_list list = {.tables = tables, .count = 1};
+    char problem[64] = "untouched";
+    CHECK(test, !club_check(&list, problem, sizeof problem));
+    CHECK_EQ_STR(test, problem, "one table has 161 tools, the most is 160");
+}
+
 static void t_no_tables_stop_the_check_as_a_count(ctest_t *test) {
     club_list list = {.tables = club_tables, .count = 0};
-    char problem[64];
+    char problem[128];
     CHECK(test, !club_check(&list, problem, sizeof problem));
-    CHECK_EQ_STR(test, problem, "the tool tables are too many or too large");
+    CHECK_EQ_STR(test, problem, "the tool tables do not fit: tools 0 of 192, actions 0 of 192, families 0 of 24, tables 0 of 80");
 }
 
 CTEST_SUITE("club_tables",
@@ -198,4 +273,8 @@ CTEST_SUITE("club_tables",
             {"a_problem_longer_than_its_room_stays_inside_it", t_a_problem_longer_than_its_room_stays_inside_it},
             {"a_list_without_a_money_table_stops_the_check", t_a_list_without_a_money_table_stops_the_check},
             {"a_list_without_the_sync_table_stops_the_check", t_a_list_without_the_sync_table_stops_the_check},
+            {"the_start_line_counts_the_declared_rows", t_the_start_line_counts_the_declared_rows},
+            {"the_25th_family_stops_the_check", t_the_25th_family_stops_the_check},
+            {"a_table_of_161_tools_stops_the_check", t_a_table_of_161_tools_stops_the_check},
+            {"the_club_takes_192_tools_and_names_the_limit_at_193", t_the_club_takes_192_tools_and_names_the_limit_at_193},
             {"no_tables_stop_the_check_as_a_count", t_no_tables_stop_the_check_as_a_count})

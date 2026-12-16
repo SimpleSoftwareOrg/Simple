@@ -351,7 +351,7 @@ jobs:
         run: .github/ci/guard.sh
       - name: Gate and pinned Buck2
         run: .github/ci/setup.sh
-      - name: Every c_fuzz target, or those plan selected, in contiguous shards
+      - name: Every c_fuzz target, or those plan selected, in jobs of about equal work (.github/ci/fuzz-cut.sh)
         id: plan
         env:
           SELECTED: ${{ needs.plan.outputs.fuzz }}
@@ -360,17 +360,19 @@ jobs:
           "$BUCK2" kill > /dev/null 2>&1 || true
           total="$(wc -l < "$RUNNER_TEMP/fuzz.txt")"
           [ "$total" -gt 0 ] || { echo "no c_fuzz target found" >&2; exit 1; }
-          size=$(((total + FUZZ_SHARDS - 1) / FUZZ_SHARDS))
-          [ "$SELECTED" = all ] || tr ' ' '\n' <<< "$SELECTED" > "$RUNNER_TEMP/fuzz.txt"
-          chosen="$(wc -l < "$RUNNER_TEMP/fuzz.txt")"
+          cp "$RUNNER_TEMP/fuzz.txt" "$RUNNER_TEMP/chosen.txt"
+          [ "$SELECTED" = all ] || tr ' ' '\n' <<< "$SELECTED" > "$RUNNER_TEMP/chosen.txt"
+          chosen="$(wc -l < "$RUNNER_TEMP/chosen.txt")"
+          .github/ci/fuzz-cut.sh "$RUNNER_TEMP/fuzz.txt" "$RUNNER_TEMP/chosen.txt" "$FUZZ_SHARDS" .github/ci/fuzz-seconds.tsv > "$RUNNER_TEMP/cut.tsv"
+          [ "$(cut -f2 "$RUNNER_TEMP/cut.tsv" | sort)" = "$(sort "$RUNNER_TEMP/chosen.txt")" ] || { echo "the fuzz jobs do not hold every chosen target once" >&2; exit 1; }
           # The pull request slots as in plan: a full run takes its lane's 5, a selection starts at any of the 10.
           first=$((GITHUB_RUN_ID % 2 * 5))
           [ "$chosen" = "$total" ] || first=$((GITHUB_RUN_ID % 10))
-          matrix="$(jq -R -s -c --argjson size "$size" --argjson first "$first" '
-            [split("\n")[] | select(. != "")] as $all | ($all | length) as $n
-            | {include: [range(0; $n; $size) as $at | ($at / $size) as $index | (($first + $index) % 10) as $slot
-                | {shard: ($index + 1), lane: ($slot / 5 | floor), slot: ($slot % 5), targets: ($all[$at:$at + $size] | join(" "))}]}' \
-            "$RUNNER_TEMP/fuzz.txt")"
+          matrix="$(jq -R -s -c --argjson first "$first" '
+            [split("\n")[] | select(. != "") | split("\t") | {shard: (.[0] | tonumber), target: .[1]}] | group_by(.shard)
+            | {include: [to_entries[] | (($first + .key) % 10) as $slot
+                | {shard: (.key + 1), lane: ($slot / 5 | floor), slot: ($slot % 5), targets: (.value | map(.target) | join(" "))}]}' \
+            "$RUNNER_TEMP/cut.tsv")"
           echo "matrix=$matrix" >> "$GITHUB_OUTPUT"
           echo "fuzz: $chosen of $total targets in $(jq '.include | length' <<< "$matrix") shards"
 
@@ -412,6 +414,10 @@ jobs:
           grep -E 'Commands:' "$RUNNER_TEMP/fuzz/build.err" || true
           if [ "$code" != 0 ]; then grep -E -A 12 'Action failed|BUILD FAILED|^Error|Command failed' "$RUNNER_TEMP/fuzz/build.err" | head -n 100 || true; fi
           echo "fuzz shard in $((SECONDS - start)) s, exit $code"
+          echo "::group::seconds per target (the lines of .github/ci/fuzz-seconds.tsv)"
+          jq -r '.Event.data.SpanEnd.data.ActionExecution | select(.name.category == "fuzz_run") | .key.owner.TargetLabel.label as $label
+            | [$label.package + ":" + ($label.name | split(" ")[0]), ((.wall_time_us // 0) / 1e5 | round / 10)] | @tsv' "$RUNNER_TEMP/fuzz/out.actions" || true
+          echo "::endgroup::"
           echo "::notice title=metrics::mode=fuzz shard=${{ matrix.shard }} build=$((SECONDS - start))s"
           exit "$code"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

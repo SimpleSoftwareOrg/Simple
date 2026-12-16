@@ -67,7 +67,8 @@ typedef enum media_type {
     MEDIA_TYPE_WEBP = 3,
     MEDIA_TYPE_MP4 = 4,
     MEDIA_TYPE_WEBM = 5,
-    MEDIA_TYPE_MARKDOWN = 6
+    MEDIA_TYPE_MARKDOWN = 6,
+    MEDIA_TYPE_QUICKTIME = 7
 } media_type;
 
 typedef enum media_head_rc { MEDIA_HEAD_NEED_MORE = 0, MEDIA_HEAD_ADMITTED = 1, MEDIA_HEAD_REFUSED = 2 } media_head_rc;

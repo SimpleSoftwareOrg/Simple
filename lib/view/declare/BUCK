@@ -21,6 +21,7 @@ c_library(
     ],
     exported_deps = [
         "//lib/base/core:core",
+        "//lib/mod/call/catalog:catalog",
         "//lib/mod/declare/catalog:catalog",
         "//lib/mod/endpoints/catalog:catalog",
     ],
