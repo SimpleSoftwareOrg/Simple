@@ -22,9 +22,8 @@ answer shown
 > Your access:
 > - staff-a (person 2): view until 2027-03-01
 > Two guests argued at the door.
-> People:
+> People: 1 erased
 > - guest-a (profile <profile-a>): subject; outcome: banned from the night of 2027-01-01 to the night of 2027-06-30, both included, every event (Invented Station One, REF-A-1)
-> - profile <profile-erased> (profile <profile-erased>): witness; outcome: banned from the night of 2027-01-01 to the night of 2027-06-30, both included, every event (Invented Station Nine, REF-GONE-77)
 > Related cases: none
 > Actions:
 > - 1. Call guest-a; due 2027-02-01; for staff-a; open
@@ -43,7 +42,7 @@ answer error
 > Not found: there is no case <case-b> that you may see.
 call cases "action":"people"
 answer shown
-> - profile <profile-a>: guest-a (cases: 2)
+> - profile <profile-a>: guest-a (cases: 1)
 > Showing 1 of 1 profiles that you may see.
 call cases "action":"person","profile":<profile-a>
 answer shown
@@ -105,8 +104,8 @@ answer shown
 call knowhow "action":"history","article":<article-staff>
 answer shown
 > History of article <article-staff>: Opening the bar (newest first; the last 32 versions are kept)
-> version 2 | 2027-01-15 10:00 | caller01 | 64 bytes | text being stored
-> version 1 | 2027-01-15 10:00 | caller01 | 39 bytes | text being stored
+> version 2 | 2027-01-15 10:00 | caller01 | 64 bytes | text stored
+> version 1 | 2027-01-15 10:00 | caller01 | 39 bytes | text stored
 call knowhow "action":"history","article":<article-owners>
 answer error
 > Not found: there is no know-how article <article-owners>.

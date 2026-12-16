@@ -84,8 +84,8 @@ answer shown
 call knowhow "action":"history","article":<article-staff>
 answer shown
 > History of article <article-staff>: Opening the bar (newest first; the last 32 versions are kept)
-> version 2 | 2027-01-15 10:00 | caller01 | 64 bytes | text not stored
-> version 1 | 2027-01-15 10:00 | caller01 | 39 bytes | text not stored
+> version 2 | 2027-01-15 10:00 | caller01 | 64 bytes | text stored
+> version 1 | 2027-01-15 10:00 | caller01 | 39 bytes | text stored
 call knowhow "action":"history","article":<article-owners>
 answer error
 > Not found: there is no know-how article <article-owners>.

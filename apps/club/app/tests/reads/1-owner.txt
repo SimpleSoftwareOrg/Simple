@@ -46,9 +46,8 @@ answer shown
 > Access: the owners
 > - staff-a (person 2): view until 2027-03-01
 > Two guests argued at the door.
-> People:
+> People: 1 erased
 > - guest-a (profile <profile-a>): subject; outcome: banned from the night of 2027-01-01 to the night of 2027-06-30, both included, every event (Invented Station One, REF-A-1)
-> - profile <profile-erased> (profile <profile-erased>): witness; outcome: banned from the night of 2027-01-01 to the night of 2027-06-30, both included, every event (Invented Station Nine, REF-GONE-77)
 > Related cases: <case-b>
 > Actions:
 > - 1. Call guest-a; due 2027-02-01; for staff-a; open
@@ -157,9 +156,9 @@ answer shown
 call knowhow "action":"history","article":<article-staff>
 answer shown
 > History of article <article-staff>: Opening the bar (newest first; the last 32 versions are kept)
-> version 2 | 2027-01-15 10:00 | caller01 | 64 bytes | text being stored
-> version 1 | 2027-01-15 10:00 | caller01 | 39 bytes | text being stored
+> version 2 | 2027-01-15 10:00 | caller01 | 64 bytes | text stored
+> version 1 | 2027-01-15 10:00 | caller01 | 39 bytes | text stored
 call knowhow "action":"history","article":<article-owners>
 answer shown
 > History of article <article-owners>: Paying the bar suppliers (newest first; the last 32 versions are kept)
-> version 1 | 2027-01-15 10:00 | caller01 | 40 bytes | text being stored
+> version 1 | 2027-01-15 10:00 | caller01 | 40 bytes | text stored
