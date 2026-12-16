@@ -30,7 +30,7 @@ with `CLUB_READS_OUT="$PWD/apps/club/app/tests/reads"`; it fails that once, as i
 | An answer shows less, or `knowhow` shows more | shown |
 | Somebody sees more in `cases`, or gets an answer to a new read there | needs the label `access:ok` |
 | A person or a read is no longer compared | needs `access:ok` |
-| The log, the people, the program that writes the answers, the judge or the script changed ("comparison changed") | needs `access:ok` |
+| `club_reads_test`, its sources, its rules in `apps/club/app/BUCK`, the judge or the script changed ("comparison changed") | needs `access:ok` |
 | An answer turned into a refusal of access ("Not found", "you may not do this") | needs `access:ok` |
 | An answer became any other error, such as "not available" or broken arguments | refused; no label |
 | A text of the erased profile is shown, or its number anywhere but in an owner's audit; its answer changed; it is no longer asked or looked for | refused; no label |

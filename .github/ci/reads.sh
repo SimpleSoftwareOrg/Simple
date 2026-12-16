@@ -3,9 +3,11 @@
 # invented log, asks every read as five people and holds the build to the files in apps/club/app/tests/reads, so a change of an answer shows
 # as a change of a file; this step compares the files with the base commit's, which the pull request cannot change. Every difference is shown.
 # An answer that became an error, or anything of the erased profile (a text of it shown, its question or its texts gone), fails and no label
-# helps. Somebody seeing more in cases, an answer that became "Not found" or a refusal of access, a person or a call that is gone, or a
-# change of the comparison itself (the files in compared below, or club_reads_test gone from its BUCK file or newly quarantined) needs the
-# label access:ok, which the lead sets after reading, for the commits read only (approved.sh). The judge is apps/club/reads.
+# helps. Somebody seeing more in cases, an answer that became "Not found" or a refusal of access, a person or a call that is gone, or any
+# change of club_reads_test, what it is built from, the judge (apps/club/reads) or this script needs the label access:ok, which the lead
+# sets after reading, for the commits read only (approved.sh). Any other changed answer is only shown.
+# While the test is quarantined a pass here does not mean "compared": the answers may go stale unnoticed, until the pull request that ends
+# the quarantine brings them up to date, shows the difference and needs the label.
 # The limit: a pull request runs its own copy of this script and of ci.yml, as with shape.sh, so a change that disarms the script itself is
 # caught only by whoever reads it.
 # Environment: that of approved.sh. Needs git, cc and gh; no Buck2. The real binary and the real log are not covered here.
@@ -16,10 +18,7 @@ answers=apps/club/app/tests/reads
 test_name=club_reads_test
 buck=apps/club/app/BUCK
 quarantine=.github/ci/quarantine.txt
-tests=apps/club/app/tests/club_reads
-compared=(.github/ci/reads.sh .github/ci/approved.sh apps/club/reads/club_reads.h apps/club/reads/club_reads_book.h
-  apps/club/reads/club_reads_book.c apps/club/reads/club_reads_compare.c apps/club/reads/club_reads_diff.c
-  "${tests}_log.c" "${tests}_log.h" "${tests}_calls.c" "${tests}_calls.h" "${tests}_answers.c" "${tests}_answers.h" "${tests}_test.c")
+compared=(':(glob)apps/club/app/tests/club_reads_*' ':(glob)apps/club/reads/*.[ch]' .github/ci/reads.sh .github/ci/approved.sh)
 source="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 
 answers_at() { # answers_at COMMIT: all answer files there, joined in name order; fails if there is none
@@ -32,6 +31,10 @@ answers_at() { # answers_at COMMIT: all answer files there, joined in name order
 unheld_at() { # unheld_at COMMIT: why a failure of the test there would not stop a merge, one reason a line; nothing if it would
   git show "$1:$buck" 2> /dev/null | grep -qxE "    name = \"$test_name\"," || echo "$buck has no $test_name"
   if git show "$1:$quarantine" 2> /dev/null | grep -v '^#' | grep -qF "$test_name"; then echo "$quarantine names $test_name"; fi
+}
+
+built_from() { # built_from COMMIT: the rules of BUCK there, blank line to blank line, that name the test, its sources or the answers
+  git show "$1:$buck" 2> /dev/null | awk -v RS= '/club_reads|tests\/reads/'
 }
 
 work="$(mktemp -d)"
@@ -53,6 +56,7 @@ if [ -n "$unheld" ]; then
   since="$(grep -vxFf "$work/unheld" <<< "$unheld" || true)"
   changed+="${changed:+${since:+$'\n'}}$since"
 fi
+if [ "$(built_from "$base")" != "$(built_from HEAD)" ]; then changed+="${changed:+$'\n'}$buck: what $test_name is built from"; fi
 code=0
 if cmp -s "$work/before" "$work/after"; then
   echo "reads: no answer changed"

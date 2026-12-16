@@ -29,7 +29,19 @@ git commit -qm "before the answers" --allow-empty
 none="$(git rev-parse HEAD)"
 asked=apps/club/app/tests/club_reads_calls.c
 for file in "$log" "$asked" .github/ci/reads.sh; do echo one > "$file"; done
-printf 'c_test(\n    name = "club_reads_test",\n)\n' > "$buck"
+cat > "$buck" << 'BUCK'
+c_embed(name = "reads_owner", src = "tests/reads/1-owner.txt", symbol = "club_reads_owner")
+
+c_test(
+    name = "club_reads_test",
+    srcs = ["tests/club_reads_log.c"],
+    deps = [
+        ":reads_owner",
+    ],
+)
+
+c_test(name = "another_test", srcs = ["tests/another_test.c"])
+BUCK
 echo "# club_reads_test is named in a comment" > "$quarantine"
 printf "never green hat\nhidden profile gone\n" > "$answers/0-never.txt"
 cat > "$answers/1-owner.txt" << 'ANSWERS'
@@ -101,6 +113,12 @@ try "a file that cannot be read" 1 "could not be compared" "$ok" owner '1s/^/wor
 for file in "$log" "$asked" .github/ci/reads.sh; do try "$file changes" 1 "$file" "" sed -i s/one/two/ "$file"; done
 try "the log changes, with the label" 0 "let through" "$ok" sed -i s/one/two/ "$log"
 try "the test goes" 1 "has no club_reads_test" "" sed -i 's/    name/    # name/' "$buck"
+elsewhere() { cp -r "$answers" "${answers}_now" && sed -i 's|tests/reads/|tests/reads_now/|' "$buck" && sed -i 's/open/open, b/' "${answers}_now/1-owner.txt"; }
+try "the test reads other answers" 1 "what club_reads_test is built from" "" elsewhere
+other_log() { cp "$log" "${log%.c}_new.c" && sed -i 's/reads_log\.c/reads_log_new.c/' "$buck"; }
+try "the test has another log" 1 "what club_reads_test is built from" "" other_log
+try "the test has another part" 1 "what club_reads_test is built from" "" sed -i 's/":reads_owner"/":other"/' "$buck"
+try "another test changes" 0 "no answer changed" "" sed -i 's/another_test\.c/other_test.c/' "$buck"
 hold_back() { echo "//apps/club/app:club_reads_test club_reads/x  slow; none" >> "$quarantine"; }
 try "the test is quarantined" 1 "names club_reads_test" "" hold_back
 try "the test is quarantined, with the label" 0 "let through" "$ok" hold_back
