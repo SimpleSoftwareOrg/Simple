@@ -75,10 +75,14 @@ static void t_the_audit_shows_file_requests_and_why_one_was_refused(ctest_t *tes
     file_seen(ASK_BENCH_OTHER, CASES_MEDIA_GET, CASES_WHY_NO_ACCESS);
     file_seen(0, CASES_MEDIA_GET, CASES_WHY_TWO_PEOPLE);
     file_seen(ASK_BENCH_OWNER, CASES_MEDIA_GET, CASES_WHY_ERASED);
+    file_seen(ASK_BENCH_OWNER, CASES_MEDIA_ORIGINAL, CASES_WHY_ALLOWED);
+    file_seen(ASK_BENCH_STAFF, CASES_MEDIA_ORIGINAL, CASES_WHY_NO_ACCESS);
     asked(test, CASES_TOOL_AUDIT, ASK_BENCH_OWNER, "{}");
     CHECK(test, reply_has(" | staff-a | media get | case 9 | file 70 | allowed\n"));
     CHECK(test, reply_has(" | staff-a | media attach | case 9 | file 70 | allowed\n"));
+    CHECK(test, reply_has(" | owner-a | save original | case 9 | file 70 | allowed\n"));
     asked(test, CASES_TOOL_AUDIT, ASK_BENCH_OWNER, "{\"show\":\"refused\"}");
+    CHECK(test, reply_has(" | staff-a | save original | case 9 | file 70 | refused: no access\n"));
     CHECK(test, reply_has(" | staff-b | media get | case 9 | file 70 | refused: no access\n"));
     CHECK(test, reply_has(" | case 9 | file 70 | refused: more than one person has the email\n"));
     CHECK(test, reply_has(" | owner-a | media get | case 9 | file 70 | refused: erased\n"));

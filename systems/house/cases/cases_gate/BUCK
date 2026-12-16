@@ -55,6 +55,12 @@ c_test(
 )
 
 c_test(
+    name = "cases_gate_original_test",
+    srcs = ["tests/cases_gate_original_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
     name = "cases_gate_fate_test",
     srcs = ["tests/cases_gate_fate_test.c"],
     deps = [":bench"],

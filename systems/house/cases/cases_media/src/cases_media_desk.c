@@ -89,7 +89,8 @@ static void add_permit(cases_media_desk *state, const ev_head *head, const cases
 void cases_media_desk_on_media_seen(cases_media_desk *state, const ev_head *head, const cases_media_seen *event) {
     bool allowed = event->why == CASES_WHY_ALLOWED;
     if (event->act == CASES_MEDIA_STORE || (event->act == CASES_MEDIA_DONE && !allowed)) end_upload(state, event->media, event->person);
-    if (event->act == CASES_MEDIA_GET && allowed && event->person != 0u) add_permit(state, head, event);
+    if (event->act < CASES_MEDIA_GET || !allowed || event->person == 0u) return;
+    add_permit(state, head, event);
 }
 
 void cases_media_desk_on_upload_sent(cases_media_desk *state, const ev_head *head, const upload_sent *event) {

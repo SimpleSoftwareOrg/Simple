@@ -5,7 +5,7 @@
 #include "systems/house/shared/house_access/tests/house_access_bench.h"
 
 static const uint8_t untargeted[] = {1, 2, 4, 10, 12, 17};
-static const uint8_t targeted[] = {3, 5, 6, 7, 8, 9, 11, 15, 16, 18, 19, 20};
+static const uint8_t targeted[] = {3, 5, 6, 7, 8, 9, 11, 15, 16, 18, 19, 20, 21};
 static const uint8_t owner_only_targeted[] = {5, 9, 11, 15, 16, 18};
 
 static void t_owner_may_do_every_action_on_a_live_case(ctest_t *test) {
@@ -39,7 +39,7 @@ static void t_untargeted_actions_ignore_an_erased_target(ctest_t *test) {
 }
 
 static void t_unknown_actions_are_refused(ctest_t *test) {
-    static const uint8_t unknown[] = {0, 21, 22, 255};
+    static const uint8_t unknown[] = {0, 22, 23, 255};
     house_caller owner = house_bench_owner();
     house_caller staff = house_bench_staff(9);
     house_case_facts *target = house_bench_case(0, 5);
@@ -93,7 +93,7 @@ static void t_hidden_case_answers_like_a_missing_one(ctest_t *test) {
 }
 
 static void t_view_grant_allows_get_and_media_get_only(ctest_t *test) {
-    static const uint8_t refused[] = {5, 6, 7, 8, 9, 11, 15, 16, 18, 20};
+    static const uint8_t refused[] = {5, 6, 7, 8, 9, 11, 15, 16, 18, 20, 21};
     house_caller staff = house_bench_staff(9);
     house_case_facts *target = house_bench_case(0, 5);
     house_bench_grant(target, 9, 1);

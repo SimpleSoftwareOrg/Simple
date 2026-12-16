@@ -32,7 +32,7 @@ static void about(cases_gate_run *run, uint32_t owner, uint8_t owner_kind) {
 static cases_gate_verdict open_verdict(const cases_gate_run *run, const upload_asked *event) {
     cases_gate_verdict verdict = {.status = open_status(event), .why = CASES_WHY_INVALID};
     if (verdict.status != CASES_GATE_OK) return verdict;
-    verdict = (cases_gate_verdict){CASES_GATE_NONE, cases_gate_case_why(run, event->case_id)};
+    verdict = (cases_gate_verdict){CASES_GATE_NONE, cases_gate_case_why(run, event->case_id, HOUSE_CASE_MEDIA_ATTACH)};
     if (verdict.why != CASES_WHY_ALLOWED) return verdict;
     if (!open_room(run, parts_of(event->bytes))) return (cases_gate_verdict){CASES_GATE_NO_ROOM, CASES_WHY_FULL};
     if (cases_media_uploads_left(run->facts.desk, run->head->time_us) == 0u) return later;
@@ -62,7 +62,7 @@ void cases_gate_open(cases_gate_run *run, const upload_asked *event) {
 static uint8_t done_why(const cases_gate_run *run, const cases_media_upload *open) {
     if (open == NULL) return CASES_WHY_NO_FILE;
     if (open->person != run->caller.person) return CASES_WHY_NO_ACCESS;
-    return cases_media_upload_ended(open, run->head->time_us) ? CASES_WHY_NO_FILE : cases_gate_case_why(run, open->owner);
+    return cases_media_upload_ended(open, run->head->time_us) ? CASES_WHY_NO_FILE : cases_gate_case_why(run, open->owner, HOUSE_CASE_MEDIA_ATTACH);
 }
 
 void cases_gate_done(cases_gate_run *run, const upload_asked *event) {
@@ -94,7 +94,7 @@ static void serve(cases_gate_run *run, const cases_media_item *item, const cases
 void cases_gate_get(cases_gate_run *run, const upload_asked *event) {
     const cases_media_item *item = cases_media_find(run->facts.media, event->number);
     const cases_media_part *parts = item == NULL ? NULL : cases_media_parts(run->facts.media, item);
-    cases_gate_verdict verdict = {CASES_GATE_NONE, cases_gate_item_why(run, item)};
+    cases_gate_verdict verdict = {CASES_GATE_NONE, cases_gate_file_why(run, run->seen.act, item)};
     if (item != NULL) about(run, item->owner, item->owner_kind);
     if (verdict.why == CASES_WHY_ALLOWED && cases_media_permits_left(run->facts.desk, run->head->time_us) == 0u) verdict = later;
     if (verdict.why == CASES_WHY_ALLOWED && parts != NULL) {

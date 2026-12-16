@@ -13,7 +13,7 @@ static void changed(const ev_view *view, ev_out *out, uint32_t case_id, uint32_t
 static bool permit_refused(cases_gate_run *run, const cases_media_permit *permit) {
     if (permit->person == 0u || permit->cut != 0u) return false;
     cases_gate_as(run, permit->person);
-    return cases_gate_item_why(run, cases_media_find(run->facts.media, permit->media)) != CASES_WHY_ALLOWED;
+    return cases_gate_file_why(run, permit->act, cases_media_find(run->facts.media, permit->media)) != CASES_WHY_ALLOWED;
 }
 
 void cases_gate_on_rights_changed(const ev_view *view, const ev_head *head, const cases_rights_changed *event, ev_out *out) {

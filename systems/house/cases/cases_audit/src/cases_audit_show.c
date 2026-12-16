@@ -7,7 +7,7 @@ static const args_field offset_field = {.name = "offset", .wrong = "offset must 
                                         .bad = "offset must be a number from 0 to 8192", .low = 0,
                                         .high = CASES_AUDIT_ALLOWED_ROWS};
 
-enum { SHOWN = 2, ACTIONS = HOUSE_CASE_MEDIA_ATTACH + 1, OUTCOMES = CASES_SEEN_INVALID + 1,
+enum { SHOWN = 2, ACTIONS = HOUSE_CASE_MEDIA_ORIGINAL + 1, OUTCOMES = CASES_SEEN_INVALID + 1,
        REASONS = CASES_WHY_FAILED + 1 };
 
 static const char *const show_words[SHOWN] = {"allowed", "refused"};
@@ -15,7 +15,7 @@ static const cases_words_choice show_choice = {.name = "show", .words = show_wor
                                              .count = SHOWN, .first = 1};
 static const char *const action_words[ACTIONS] = {
     "unknown", "list", "search", "get", "open", "update", "add entry", "add action", "complete action", "set outcome", "bans",
-    "export", "people", "person", "set person", "grant", "revoke", "audit", "erase", "media get", "media attach"};
+    "export", "people", "person", "set person", "grant", "revoke", "audit", "erase", "media get", "media attach", "save original"};
 static const char *const outcome_words[OUTCOMES] = {"unknown", "allowed", "refused", "not found", "invalid"};
 static const char *const why_words[REASONS] = {
     NULL, NULL, "no such file", "no access", "erased", "no active person has the email", "more than one person has the email",
