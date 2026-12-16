@@ -137,7 +137,7 @@ static void t_reordered_systems_are_refused(ctest_t *test) {
 static void t_a_removed_system_is_refused(ctest_t *test) {
     ev_application *application = variant();
     application->system_count = CLUB_SYSTEMS - 1;
-    CHECK_EQ_U64(test, against_lock(application), CLUB_SHAPE_SYSTEMS);
+    CHECK_EQ_U64(test, against_lock(application), CLUB_SHAPE_USED_UP);
 }
 
 static bool says(const char *expected) {
