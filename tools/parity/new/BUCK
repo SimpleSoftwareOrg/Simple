@@ -148,12 +148,19 @@ c_test(name = "new_icash_crash_test", srcs = ["tests/new_icash_crash_test.c"], d
 
 c_test(name = "new_icash_wait_test", srcs = ["tests/new_icash_wait_test.c"], deps = _KIT + [":icashfake"])
 c_library(
+    name = "tillform",
+    srcs = ["tests/tillform.c"],
+    headers = ["tests/tillform.h"],
+    deps = ["//lib/fmt/eutime:eutime"],
+    exported_deps = ["//lib/base/core:core"],
+)
+c_library(
     name = "tillfake",
     srcs = ["tests/tillfake.c"],
     headers = ["tests/tillfake.h"],
     deps = [
         ":newkit",
-        "//lib/fmt/eutime:eutime",
+        ":tillform",
         "//lib/rt/rawfile:rawfile",
         "//systems/money/money/catalog:catalog",
     ],
@@ -197,4 +204,21 @@ c_test(
     name = "new_website_crash_test",
     srcs = ["tests/new_website_crash_test.c"],
     deps = _KIT + [":sitefake"],
+)
+c_library(
+    name = "nightfake",
+    srcs = ["tests/nightfake.c"],
+    headers = ["tests/nightfake.h"],
+    deps = [
+        ":newkit",
+        ":tillform",
+        "//lib/rt/rawfile:rawfile",
+        "//systems/money/money/catalog:catalog",
+    ],
+    exported_deps = [":new"],
+)
+c_test(
+    name = "new_icash_clock_test",
+    srcs = ["tests/new_icash_clock_test.c"],
+    deps = _KIT + [":nightfake"],
 )

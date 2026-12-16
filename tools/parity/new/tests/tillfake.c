@@ -2,10 +2,10 @@
 
 #include <string.h>
 
-#include "lib/fmt/eutime/eutime.h"
 #include "lib/rt/rawfile/rawfile.h"
 #include "systems/money/money/catalog/money_catalog.h"
 #include "tools/parity/new/tests/newkit.h"
+#include "tools/parity/new/tests/tillform.h"
 
 enum {
     MONEY = 2,
@@ -20,13 +20,7 @@ enum {
     NUMBERS = 2311,
     NUMBER_STEP = 7,
     NUMBER_BASE = 10000,
-    UTC_OFFSET = 7200,
-    DAY_S = 86400,
-    HOUR_S = 3600,
-    MINUTE_S = 60,
-    TEN = 10,
-    DATE_BYTES = 10,
-    TIME_BYTES = 19
+    MINUTE_S = 60
 };
 
 typedef struct page_asked {
@@ -73,62 +67,6 @@ static uint32_t index_of(uint32_t number) {
         if (number_of(index) == number) return index;
     }
     return TILLFAKE_RECEIPTS;
-}
-
-static void put_two(core_buf_t *out, int64_t value) {
-    core_buf_put_u64(out, (uint64_t)(value / TEN));
-    core_buf_put_u64(out, (uint64_t)(value % TEN));
-}
-
-static void put_time(core_buf_t *out, int64_t utc) {
-    char day_text[DATE_BYTES + 1] = {0};
-    int32_t day = eutime_local_day(utc, UTC_OFFSET);
-    int64_t second = utc + eutime_offset_s(utc, UTC_OFFSET) - (int64_t)day * DAY_S;
-    (void)eutime_day_to_text(day, day_text, sizeof day_text);
-    put(out, day_text);
-    put(out, " ");
-    put_two(out, second / HOUR_S);
-    put(out, ":");
-    put_two(out, second % HOUR_S / MINUTE_S);
-    put(out, ":");
-    put_two(out, second % MINUTE_S);
-}
-
-static bool value_of(core_str_t form, const char *name, char *out, size_t room) {
-    core_str_t pair;
-    core_str_t key;
-    core_str_t value;
-    size_t length = 0;
-    memset(out, 0, room);
-    while (form.len > 0) {
-        (void)core_str_split_once(form, core_str_from_cstr("&"), &pair, &form);
-        if (!core_str_split_once(pair, core_str_from_cstr("="), &key, &value) || !core_str_eq(key, core_str_from_cstr(name))) continue;
-        for (size_t index = 0; index < value.len && length + 1u < room; index++) {
-            if (value.ptr[index] != '%' || index + 2u >= value.len) {
-                out[length++] = value.ptr[index];
-                continue;
-            }
-            out[length++] = value.ptr[index + 1u] == '2' ? ' ' : ':';
-            index += 2u;
-        }
-        return true;
-    }
-    return false;
-}
-
-static uint32_t number_in(const char *text) {
-    uint32_t value = 0;
-    while (*text >= '0' && *text <= '9') value = value * TEN + (uint32_t)(*text++ - '0');
-    return value;
-}
-
-static int64_t utc_in(const char *text) {
-    int32_t day = 0;
-    uint32_t hour = number_in(text + 11);
-    uint32_t minute = number_in(text + 14);
-    uint32_t second = number_in(text + 17);
-    if (!eutime_day_from_text((core_str_t){text, DATE_BYTES}, &day)) return 0;
-    return eutime_local_to_utc(day, (int32_t)(hour * HOUR_S + minute * MINUTE_S + second), UTC_OFFSET);
 }
 
 static uint32_t first_from(int64_t from) {
@@ -182,18 +120,18 @@ static void put_row(core_buf_t *out, uint32_t index) {
     put(out, "{\"OperationID\":");
     core_buf_put_u64(out, number_of(index));
     put(out, ",\"OperationStatus\":\"NORMAL\",\"OperationType\":\"Sell\",\"OperationCompleteDate\":\"");
-    put_time(out, time_of(index));
+    tillform_put_time(out, time_of(index));
     put(out, "\",\"OperationCreateDate\":\"");
-    put_time(out, time_of(index) - MINUTE_S);
+    tillform_put_time(out, time_of(index) - MINUTE_S);
     put(out, "\",\"OperationCashRegisterID\":2,\"OperationPayedSum\":\"14.00\"");
 }
 
 static void put_page(core_str_t form, core_buf_t *out) {
-    char text[TIME_BYTES + 1];
+    char text[TILLFORM_TIME_BYTES + 1];
     page_asked page = {0, 0};
     uint32_t start;
-    if (value_of(form, "OperationCompleteDateFrom", text, sizeof text)) page.from = utc_in(text);
-    if (value_of(form, "offset", text, sizeof text)) page.offset = number_in(text);
+    if (tillform_value(form, "OperationCompleteDateFrom", text, sizeof text)) page.from = tillform_utc(text);
+    if (tillform_value(form, "offset", text, sizeof text)) page.offset = tillform_number(text);
     start = first_from(page.from);
     note_page(&page, start);
     put(out, "{\"status\":1,\"data\":{\"TotalRecords\":");
@@ -208,12 +146,12 @@ static void put_page(core_str_t form, core_buf_t *out) {
 }
 
 static void put_receipt(core_str_t form, core_buf_t *out) {
-    char text[TIME_BYTES + 1];
-    uint32_t index = value_of(form, "OperationID", text, sizeof text) ? index_of(number_in(text)) : 0u;
+    char text[TILLFORM_TIME_BYTES + 1];
+    uint32_t index = tillform_value(form, "OperationID", text, sizeof text) ? index_of(tillform_number(text)) : 0u;
     put(out, "{\"status\":1,\"data\":");
     put_row(out, index < TILLFAKE_RECEIPTS ? index : 0u);
     put(out, ",\"OperationPosCompleteDate\":\"");
-    put_time(out, time_of(index));
+    tillform_put_time(out, time_of(index));
     put(out, "\",\"OperationPayments\":[{\"PaymentPayTypeID\":1,\"PaymentSum\":\"14.00000\"}],"
              "\"OperationSaleItems\":[{\"OperationSaleItemStatus\":\"NORMAL\",\"SaleItemInventoryID\":\"INV-1001\","
              "\"OperationSaleItemPMUQuantity\":\"1.00000\",\"OperationSaleItemPrice\":\"14.00000\"}]}}");

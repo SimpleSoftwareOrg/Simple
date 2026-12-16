@@ -53,6 +53,9 @@ that went back in time (`ICASH_DONE_UNSORTED`), after which the rest of the pass
   the next pass goes on from there; after an end it goes to the listing time less `ICASH_COMPLETE_LAG_S`, as before.
 - The mark does not move when the queue had no room for every receipt of the pass (`pass_overflow`) or when rows went
   back in time after the pass had gone on. The next pass then starts at the old mark.
+- iCash filters by its local time. When the clocks go back, 03:00 to 04:00 comes twice, and a start in the first one
+  would leave out receipts of the second, so a pass (and the deleted list) starts an hour earlier there. Pages
+  inside a pass keep their start, or the pass would not move forward.
 - Money is told the mark only with the queue empty, so a crash at any point lists the receipts not yet stored again.
 - More than 2,000 receipts within one second cannot be passed; `sync.status` keeps saying the list is incomplete.
 
