@@ -46,6 +46,17 @@ void alerts_bench_subject(uint8_t subject[NOTIFY_SUBJECT_BYTES], uint32_t number
     for (uint32_t place = 0; place < 4u; place++) subject[place] = (uint8_t)(number >> (8u * place));
 }
 
+void alerts_bench_subject_of(uint8_t subject[NOTIFY_SUBJECT_BYTES], uint16_t kind, uint32_t number) {
+    static const notify_filling fillings[] = {
+        {.places = 2048, .table = 9, .percent = 80}, {.places = 2048, .table = 9, .percent = 95},
+        {.places = 2048, .table = 9, .percent = 90}, {.places = 2048, .percent = 80},
+        {.table = 9, .percent = 80},                 {.places = 2048, .table = 9, .percent = 80, .reserved = {[8] = 1}},
+    };
+    alerts_bench_subject(subject, number);
+    if (kind != NOTIFY_KIND_TABLE_FILLING) return;
+    memcpy(subject, &fillings[number % (sizeof fillings / sizeof fillings[0])], NOTIFY_SUBJECT_BYTES);
+}
+
 bench_raise alerts_bench_spec(uint16_t kind, uint32_t number) {
     return (bench_raise){.kind = kind, .number = number, .night = BENCH_NIGHT, .amount = BENCH_AMOUNT,
                          .title = "Invoice 0000123 not paid"};
@@ -113,7 +124,7 @@ evtest_rc alerts_bench_deliver(uint16_t kind, const void *fixed, uint32_t fixed_
 static notify_opened opened_of(const bench_raise *spec) {
     notify_opened opened = {.kind = spec->kind, .title_bytes = (uint16_t)strlen(spec->title), .night = spec->night,
                             .amount_cents = spec->amount};
-    alerts_bench_subject(opened.subject, spec->number);
+    alerts_bench_subject_of(opened.subject, spec->kind, spec->number);
     return opened;
 }
 
@@ -165,7 +176,7 @@ evtest_rc alerts_bench_raise(const bench_raise *spec, bool step) {
     notify_raise raise = {.kind = spec->kind, .title_bytes = (uint16_t)strlen(spec->title), .night = spec->night,
                           .amount_cents = spec->amount};
     evtest_event event;
-    alerts_bench_subject(raise.subject, spec->number);
+    alerts_bench_subject_of(raise.subject, spec->kind, spec->number);
     event = event_of(NOTIFY_RAISE, pack(&raise, sizeof raise, spec->title), alerts_bench_now_us());
     return step ? evtest_kit_step(&kit, &event) : evtest_kit_deliver(&kit, &event);
 }
@@ -212,7 +223,7 @@ bool alerts_bench_opened(uint32_t index, const bench_raise *spec) {
 
 bool alerts_bench_rejected(uint32_t index, const bench_raise *spec, uint8_t reason) {
     notify_rejected rejected = {.kind = spec->kind, .reason = reason};
-    alerts_bench_subject(rejected.subject, spec->number);
+    alerts_bench_subject_of(rejected.subject, spec->kind, spec->number);
     return matches(index, &(expectation){NOTIFY_REJECTED, &rejected, sizeof rejected, NULL});
 }
 

@@ -41,6 +41,7 @@ typedef struct bench_answer {
 } bench_answer;
 
 void alerts_bench_subject(uint8_t subject[NOTIFY_SUBJECT_BYTES], uint32_t number);
+void alerts_bench_subject_of(uint8_t subject[NOTIFY_SUBJECT_BYTES], uint16_t kind, uint32_t number);
 bench_raise alerts_bench_spec(uint16_t kind, uint32_t number);
 int64_t alerts_bench_now_us(void);
 int64_t alerts_bench_later_us(void);

@@ -37,6 +37,8 @@ An argument error is shown even when a selector is missing, as the old order had
 
 ## Where the design was silent, and what was chosen
 
+- A notice of a kind this build does not know is shown as `<n> | open | a notice of a newer version | raised <time>`, with
+  the done part when it is done. Nothing of its contents is shown (F556).
 - `note incomplete` in a line now means a stored note the pool cannot hold (offset or length outside the pool); `alerts`
   never stores a half note, so a note that did not fit shows no note segment.
 - `CHANGED` and `UNCHANGED` print the record as it is, open or done, as the old tool did (`a_command_that_produces_no_fact_answers_unchanged`).

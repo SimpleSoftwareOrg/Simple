@@ -18,6 +18,7 @@ static const alerts_kind_row alerts_kind_rows[] = {
     {NOTIFY_KIND_CARD_GAP, "card income gap", "night"},
     {NOTIFY_KIND_ADAPTER_FAILING, "adapter failing", "adapter"},
     {NOTIFY_KIND_POS_UNCONFIRMED, "not confirmed by iCash: look there; if it is missing, ask for it again", "change"},
+    {NOTIFY_KIND_TABLE_FILLING, "table filling up", "table"},
     {NOTIFY_KIND_INVOICE_UNPAID, "invoice unpaid", "invoice"},
     {NOTIFY_KIND_STATEMENT_MISSING, "statement missing", "account"},
     {NOTIFY_KIND_FISCAL_MISSING, "fiscal reports missing", "device"},
@@ -37,6 +38,10 @@ static const alerts_kind_row *alerts_kind_row_of(uint16_t kind) {
         if (alerts_kind_rows[place].kind == kind) return &alerts_kind_rows[place];
     }
     return NULL;
+}
+
+bool alerts_kind_in_range(uint16_t kind) {
+    return kind >= NOTIFY_KIND_FIRST && kind <= NOTIFY_KIND_LAST;
 }
 
 bool alerts_kind_known(uint16_t kind) {
@@ -74,10 +79,17 @@ bool alerts_title_ok(core_str_t title) {
 }
 
 uint8_t alerts_fields_problem(const alerts_fields *fields) {
-    if (!alerts_kind_known(fields->kind) || fields->night < 0) return NOTIFY_REJECT_BAD_FIELD;
+    if (!alerts_kind_in_range(fields->kind) || fields->night < 0) return NOTIFY_REJECT_BAD_FIELD;
     if (alerts_all_zero(fields->subject, NOTIFY_SUBJECT_BYTES)) return NOTIFY_REJECT_BAD_FIELD;
     if (fields->title.len < 1u || fields->title.len > NOTIFY_TITLE_MAX) return NOTIFY_REJECT_BAD_FIELD;
     return alerts_title_ok(fields->title) ? 0u : NOTIFY_REJECT_BAD_FIELD;
+}
+
+uint8_t alerts_raise_problem(const alerts_fields *fields) {
+    notify_filling filling;
+    if (!alerts_kind_known(fields->kind)) return NOTIFY_REJECT_BAD_FIELD;
+    if (fields->kind == NOTIFY_KIND_TABLE_FILLING && !alerts_filling_of(fields->subject, &filling)) return NOTIFY_REJECT_BAD_FIELD;
+    return alerts_fields_problem(fields);
 }
 
 bool alerts_call_holds(const call_request *call) {

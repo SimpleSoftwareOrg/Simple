@@ -42,6 +42,7 @@ enum {
     NOTIFY_KIND_SCHEDULE_UNAPPROVED = 0x0602,
     NOTIFY_KIND_COVERAGE = 0x0603,
     NOTIFY_KIND_POS_UNCONFIRMED = 0x0701,
+    NOTIFY_KIND_TABLE_FILLING = 0x0B01,
     NOTIFY_KIND_PAYMENT_OVERDUE = 0x0C01,
     NOTIFY_KIND_CARD_GAP = 0x0C02,
     NOTIFY_KIND_ADAPTER_FAILING = 0x0D01,
@@ -57,6 +58,8 @@ enum {
     NOTIFY_KIND_FIRST = NOTIFY_KIND_LABOUR_FINDING,
     NOTIFY_KIND_LAST = NOTIFY_KIND_BAN_ENDED
 };
+
+enum { NOTIFY_FILLING_LOW_PERCENT = 80, NOTIFY_FILLING_HIGH_PERCENT = 95, NOTIFY_FILLING_RESERVED_BYTES = 9 };
 
 enum {
     NOTIFY_REQUEST_MARK_DONE = 1,
@@ -92,6 +95,19 @@ typedef struct notify_raise {
     int64_t amount_cents;
     uint8_t subject[NOTIFY_SUBJECT_BYTES];
 } notify_raise;
+
+typedef struct notify_filling {
+    uint32_t places;
+    uint16_t table;
+    uint8_t percent;
+    uint8_t reserved[NOTIFY_FILLING_RESERVED_BYTES];
+} notify_filling;
+
+_Static_assert(offsetof(notify_filling, places) == 0, "notify_filling.places is at 0");
+_Static_assert(offsetof(notify_filling, table) == 4, "notify_filling.table is at 4");
+_Static_assert(offsetof(notify_filling, percent) == 6, "notify_filling.percent is at 6");
+_Static_assert(offsetof(notify_filling, reserved) == 7, "notify_filling.reserved is at 7");
+_Static_assert(sizeof(notify_filling) == NOTIFY_SUBJECT_BYTES, "notify_filling is a whole subject");
 
 typedef struct notify_opened {
     uint16_t kind;

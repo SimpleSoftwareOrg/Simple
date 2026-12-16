@@ -100,6 +100,18 @@ c_test(
     deps = [":bench", "//lib/rt/evtest:evtest"],
 )
 
+c_test(
+    name = "alerts_filling_test",
+    srcs = ["tests/alerts_filling_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "alerts_newer_test",
+    srcs = ["tests/alerts_newer_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
 c_library(
     name = "model",
     srcs = ["tests/alerts_model.c"],

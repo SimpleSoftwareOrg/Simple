@@ -22,8 +22,8 @@ void alerts_on_raise(const ev_view *view, const ev_head *head, const notify_rais
     alerts_fields fields = {.kind = event->kind, .night = event->night, .subject = event->subject,
                             .title = alerts_view_text(view, event->title_bytes)};
     (void)head;
-    if (list == NULL || event->kind < NOTIFY_KIND_FIRST || event->kind > NOTIFY_KIND_LAST) return;
-    if (alerts_fields_problem(&fields) != 0u) {
+    if (list == NULL || !alerts_kind_in_range(event->kind)) return;
+    if (alerts_raise_problem(&fields) != 0u) {
         (void)alerts_reject(out, event, NOTIFY_REJECT_BAD_FIELD);
         return;
     }

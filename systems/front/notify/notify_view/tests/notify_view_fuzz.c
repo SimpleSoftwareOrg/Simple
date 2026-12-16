@@ -9,7 +9,7 @@
 
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size);
 
-enum { HEADER_BYTES = 16, TAIL_CAP = 255, BULK = 700, KINDS = 13, PICKS = 10, DAYS = 8, OFFSETS = 8, ROOMS = 5 };
+enum { HEADER_BYTES = 16, TAIL_CAP = 255, BULK = 700, KINDS = 15, PICKS = 10, DAYS = 8, OFFSETS = 8, ROOMS = 5 };
 
 static const uint32_t notifications[PICKS] = {0, 1, 2, 5, 6, 7, 40, 2048, 2049, UINT32_MAX};
 static const int32_t from_days[DAYS] = {0, 0, 1, 20000, 20800, INT32_MIN, 20700, 5};
@@ -20,7 +20,8 @@ static const uint16_t known_kinds[KINDS] = {NOTIFY_KIND_LABOUR_FINDING, NOTIFY_K
                                             NOTIFY_KIND_PAYMENT_OVERDUE, NOTIFY_KIND_CARD_GAP, NOTIFY_KIND_ADAPTER_FAILING,
                                             NOTIFY_KIND_INVOICE_UNPAID, NOTIFY_KIND_STATEMENT_MISSING,
                                             NOTIFY_KIND_FISCAL_MISSING, NOTIFY_KIND_UNMATCHED, NOTIFY_KIND_MONTH_OPEN,
-                                            NOTIFY_KIND_CLOSED_CHANGED, NOTIFY_KIND_POS_UNCONFIRMED};
+                                            NOTIFY_KIND_CLOSED_CHANGED, NOTIFY_KIND_POS_UNCONFIRMED,
+                                            NOTIFY_KIND_TABLE_FILLING, 0x0B02};
 
 typedef struct fuzz_case {
     notify_answered answered;
@@ -62,6 +63,10 @@ static void shape_subject(uint8_t *subject, uint16_t kind, uint32_t number) {
         subject[4] = 2;
     } else if (kind == NOTIFY_KIND_UNMATCHED || kind == NOTIFY_KIND_MONTH_OPEN || kind == NOTIFY_KIND_SCHEDULE_UNAPPROVED) {
         put_word(subject, 0, 20787);
+    } else if (kind == NOTIFY_KIND_TABLE_FILLING) {
+        put_word(subject, 0, number * 8u);
+        subject[4] = (uint8_t)(number % 4u);
+        subject[6] = (uint8_t)(80u + 5u * (number % 5u));
     } else if (kind == NOTIFY_KIND_COVERAGE) {
         put_word(subject, 0, 20750u + number % 30u);
     } else {

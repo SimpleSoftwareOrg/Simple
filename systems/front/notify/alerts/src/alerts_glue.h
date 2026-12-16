@@ -42,8 +42,10 @@ bool alerts_call_holds(const call_request *call);
 core_str_t alerts_view_text(const ev_view *view, uint32_t declared);
 int64_t alerts_seconds_of(int64_t time_us);
 bool alerts_all_zero(const uint8_t *bytes, size_t count);
+bool alerts_kind_in_range(uint16_t kind);
 bool alerts_title_ok(core_str_t title);
 uint8_t alerts_fields_problem(const alerts_fields *fields);
+uint8_t alerts_raise_problem(const alerts_fields *fields);
 uint8_t alerts_mark_problem(const alerts_list *list, const alerts_mark *mark);
 
 uint32_t alerts_index_find(const alerts_list *list, uint16_t kind, const uint8_t subject[NOTIFY_SUBJECT_BYTES]);

@@ -130,7 +130,21 @@ static bool notify_view_put_add(rows *builder, core_str_t words, const uint8_t *
     return true;
 }
 
+static bool notify_view_put_filling(rows *builder, core_str_t words, const uint8_t *subject) {
+    notify_filling filling;
+    if (!alerts_filling_of(subject, &filling)) return false;
+    rows_unsigned(builder, NOTIFY_VIEW_KEY_NUMBER, filling.percent);
+    rows_literal(builder, "% of ");
+    rows_unsigned(builder, NOTIFY_VIEW_KEY_NUMBER, filling.places);
+    rows_literal(builder, " places used (");
+    notify_view_put_words(builder, words);
+    rows_unsigned(builder, NOTIFY_VIEW_KEY_NUMBER, filling.table);
+    rows_literal(builder, ")");
+    return true;
+}
+
 static const notify_view_layout notify_view_layouts[] = {
+    {NOTIFY_KIND_TABLE_FILLING, NOTIFY_SUBJECT_BYTES, notify_view_put_filling},
     {NOTIFY_KIND_POS_UNCONFIRMED, NOTIFY_VIEW_ADD_BYTES, notify_view_put_add},
     {NOTIFY_KIND_STATEMENT_MISSING, NOTIFY_VIEW_ID_MONTH_BYTES, notify_view_put_id_month},
     {NOTIFY_KIND_FISCAL_MISSING, NOTIFY_VIEW_ID_MONTH_BYTES, notify_view_put_id_month},

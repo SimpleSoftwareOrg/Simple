@@ -59,11 +59,11 @@ static void t_a_stored_note_outside_the_pool_is_marked_incomplete(ctest_t *test)
     CHECK(test, strstr(first_line(), " | note: ok") != NULL);
 }
 
-static void t_a_kind_with_no_words_is_shown_with_empty_words_and_hex(ctest_t *test) {
+static void t_a_kind_with_no_words_is_shown_as_a_newer_version(ctest_t *test) {
     CHECK(test, seeded());
     view_bench_list_mut()->records[0].kind = 1;
     CHECK_EQ_STR(test, first_line(),
-                 "1 | open |  | for subject 01000000000000000000000000000000 | night - | amount - | T | raised 2026-12-05 12:00");
+                 "1 | open | a notice of a newer version | raised 2026-12-05 12:00");
 }
 
 static void t_a_state_that_is_neither_open_nor_done_is_shown_as_open(ctest_t *test) {
@@ -147,8 +147,8 @@ CTEST_SUITE("notify_view_stored",
              t_a_stored_title_length_past_the_field_shows_no_title},
             {"a_stored_note_outside_the_pool_is_marked_incomplete",
              t_a_stored_note_outside_the_pool_is_marked_incomplete},
-            {"a_kind_with_no_words_is_shown_with_empty_words_and_hex",
-             t_a_kind_with_no_words_is_shown_with_empty_words_and_hex},
+            {"a_kind_with_no_words_is_shown_as_a_newer_version",
+             t_a_kind_with_no_words_is_shown_as_a_newer_version},
             {"a_state_that_is_neither_open_nor_done_is_shown_as_open",
              t_a_state_that_is_neither_open_nor_done_is_shown_as_open},
             {"a_stored_count_past_the_cap_lists_only_what_exists", t_a_stored_count_past_the_cap_lists_only_what_exists},

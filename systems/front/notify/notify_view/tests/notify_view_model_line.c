@@ -25,6 +25,7 @@ static const model_kind kinds[] = {
     {NOTIFY_KIND_SCHEDULE_UNAPPROVED, "schedule not approved", "month"},
     {NOTIFY_KIND_COVERAGE, "staffing rule failed", "night"},
     {NOTIFY_KIND_POS_UNCONFIRMED, "not confirmed by iCash: look there; if it is missing, ask for it again", "change"},
+    {NOTIFY_KIND_TABLE_FILLING, "table filling up", "table"},
 };
 
 static const model_kind *kind_of(uint16_t kind) {
@@ -123,10 +124,24 @@ static bool put_add(model_text *out, const model_kind *row, const uint8_t *subje
     return true;
 }
 
+static bool put_filling(model_text *out, const uint8_t *subject) {
+    uint32_t table = (uint32_t)subject[4] | (uint32_t)subject[5] << 8;
+    if (word_at(subject, 0) == 0 || table == 0 || !zero_after(subject, 7)) return false;
+    if (subject[6] != 80 && subject[6] != 95) return false;
+    notify_view_model_put_number(out, subject[6]);
+    notify_view_model_put_text(out, "% of ");
+    notify_view_model_put_number(out, word_at(subject, 0));
+    notify_view_model_put_text(out, " places used (table ");
+    notify_view_model_put_number(out, table);
+    notify_view_model_put_text(out, ")");
+    return true;
+}
+
 static bool put_numbered(model_text *out, const model_kind *row, const alerts_record *record) {
     uint32_t number = word_at(record->subject, 0);
     uint32_t since = word_at(record->subject, 4);
     if (record->kind == NOTIFY_KIND_POS_UNCONFIRMED) return put_add(out, row, record->subject);
+    if (record->kind == NOTIFY_KIND_TABLE_FILLING) return put_filling(out, record->subject);
     if (number == 0 || !zero_after(record->subject, 8)) return false;
     notify_view_model_put_text(out, row->subject_words);
     notify_view_model_put_text(out, " ");
@@ -174,7 +189,11 @@ const alerts_record *notify_view_model_record(const model_case *current, uint32_
 static void put_about(model_text *out, const alerts_record *record) {
     const model_kind *row = kind_of(record->kind);
     notify_view_model_put_text(out, record->state == ALERTS_STATE_DONE ? " | done | " : " | open | ");
-    if (row != NULL) notify_view_model_put_text(out, row->words);
+    if (row == NULL) {
+        notify_view_model_put_text(out, "a notice of a newer version");
+        return;
+    }
+    notify_view_model_put_text(out, row->words);
     notify_view_model_put_text(out, " | for ");
     model_put_subject(out, record);
     notify_view_model_put_text(out, " | night ");
@@ -183,6 +202,8 @@ static void put_about(model_text *out, const alerts_record *record) {
     notify_view_model_put_text(out, " | amount ");
     if (record->amount_cents == 0) notify_view_model_put_text(out, "-");
     else notify_view_model_put_cents(out, record->amount_cents);
+    notify_view_model_put_text(out, " | ");
+    if (record->title_bytes <= NOTIFY_TITLE_MAX) notify_view_model_put(out, record->title, record->title_bytes);
 }
 
 static void put_done(const model_case *current, model_text *out, const alerts_record *record) {
@@ -206,8 +227,6 @@ void notify_view_model_put_line(const model_case *current, model_text *out, uint
     if (record == NULL) return;
     notify_view_model_put_number(out, notification);
     put_about(out, record);
-    notify_view_model_put_text(out, " | ");
-    if (record->title_bytes <= NOTIFY_TITLE_MAX) notify_view_model_put(out, record->title, record->title_bytes);
     notify_view_model_put_text(out, " | raised ");
     notify_view_model_put_time(out, record->raised_utc);
     put_done(current, out, record);

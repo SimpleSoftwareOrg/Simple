@@ -37,7 +37,7 @@ static uint8_t next_byte(reader *input) {
 static uint16_t known_kind(uint8_t pick) {
     static const uint16_t kinds[] = {0x0601, 0x0602, 0x0603, 0x0C01, 0x0C02, 0x0D01, 0x0E01, 0x1001, 0x1002, 0x1003,
                                      0x1004, 0x1005, 0x0D02, 0x0000, 0xFFFF, 0x0600, 0x1006,
-                                     0x1101, 0x1102, 0x1103, 0x1104};
+                                     0x1101, 0x1102, 0x1103, 0x1104, 0x0B01, 0x0B01, 0x0B02};
     return kinds[pick % (sizeof kinds / sizeof kinds[0])];
 }
 
@@ -113,7 +113,7 @@ static bench_raise raise_from(reader *input) {
 static void opened_record(const bench_raise *spec, model_record *record) {
     notify_opened opened = {.kind = spec->kind, .title_bytes = (uint16_t)strlen(spec->title), .night = spec->night,
                             .amount_cents = spec->amount};
-    alerts_bench_subject(opened.subject, spec->number);
+    alerts_bench_subject_of(opened.subject, spec->kind, spec->number);
     memcpy(record->bytes, &opened, sizeof opened);
     memcpy(record->bytes + sizeof opened, spec->title, opened.title_bytes);
     record->kind = NOTIFY_OPENED;
@@ -216,7 +216,7 @@ static void run_raise(reader *input) {
     notify_raise raise = {.kind = spec.kind, .title_bytes = (uint16_t)strlen(spec.title), .night = spec.night,
                           .amount_cents = spec.amount};
     model_raise_in given = {.raise = &raise, .title = spec.title, .title_bytes = raise.title_bytes};
-    alerts_bench_subject(raise.subject, spec.number);
+    alerts_bench_subject_of(raise.subject, spec.kind, spec.number);
     alerts_model_raise(&model, &given, &expected);
     if (direct) {
         deliver_direct(NOTIFY_RAISE, &raise, sizeof raise, spec.title);
