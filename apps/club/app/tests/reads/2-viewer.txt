@@ -90,8 +90,13 @@ answer shown
 > Tags: bar
 > Switch on the lights, then the coffee machine.
 call knowhow "action":"get","article":<article-staff>,"version":1
-answer error
-> Failed: the text of that version was not stored, so it cannot be shown.
+answer shown
+> Article <article-staff>: Opening the bar
+> Version 1 of 2, 2027-01-15 10:00 by caller01; category 0; staff
+> Required reading for staff-a, staff-b.
+> You have not marked version 2 read; mark_knowhow_read records it.
+> Tags: bar
+> Switch on the lights.
 call knowhow "action":"get","article":<article-owners>
 answer error
 > Not found: there is no know-how article <article-owners>.

@@ -140,8 +140,14 @@ answer shown
 > Tags: bar
 > Switch on the lights, then the coffee machine.
 call knowhow "action":"get","article":<article-staff>,"version":1
-answer error
-> Failed: the text of that version was not stored, so it cannot be shown.
+answer shown
+> Article <article-staff>: Opening the bar
+> Version 1 of 2, 2027-01-15 10:00 by caller01; category 0; staff
+> Required reading for staff-a, staff-b.
+> Marked read for version 2: staff-b
+> See also: <article-owners> Paying the bar suppliers
+> Tags: bar
+> Switch on the lights.
 call knowhow "action":"get","article":<article-owners>
 answer shown
 > Article <article-owners>: Paying the bar suppliers

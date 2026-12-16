@@ -17,10 +17,11 @@
 #include "systems/house/cases/catalog/cases_catalog.h"
 #include "systems/house/knowhow/catalog/knowhow_catalog.h"
 
-enum { PATH_BYTES = 4096 };
+enum { PATH_BYTES = 4096, FIRST_BYTES = 256 };
 
 static char kept_text[CLUB_READS_BYTES];
 static char made_text[CLUB_READS_BYTES];
+static char first_difference[FIRST_BYTES];
 
 static void put(core_buf_t *out, const unsigned char *bytes, size_t len) {
     core_buf_put_str(out, (core_str_t){(const char *)bytes, len});
@@ -53,8 +54,20 @@ static void say_text(core_str_t text) {
     (void)fputs(": ", stderr);
 }
 
+static void keep_first(const club_reads_finding *finding) {
+    core_buf_t out;
+    if (first_difference[0] != '\0') return;
+    (void)core_buf_init(&out, first_difference, sizeof first_difference);
+    core_buf_put_str(&out, finding->person);
+    core_buf_put_str(&out, core_str_from_cstr(", "));
+    core_buf_put_str(&out, finding->call);
+    core_buf_put_str(&out, core_str_from_cstr(": "));
+    core_buf_put_str(&out, finding->row);
+}
+
 static void say(void *context, const club_reads_finding *finding) {
     (void)context;
+    keep_first(finding);
     say_text(finding->person);
     say_text(finding->call);
     say_text(core_str_from_cstr(club_reads_say(finding->change)));
@@ -92,7 +105,8 @@ static void t_the_build_answers_as_the_files_say(ctest_t *test) {
     const char *directory = getenv("CLUB_READS_OUT");
     if (directory != NULL) CHECK(test, write_files(directory));
     CHECK(test, made_answers(&made));
-    CHECK_EQ_U64(test, club_reads_compare(kept, made, &teller), CLUB_READS_SAME);
+    (void)club_reads_compare(kept, made, &teller);
+    CHECK_EQ_STR(test, first_difference, "");
     CHECK(test, core_str_eq(kept, made));
 }
 
