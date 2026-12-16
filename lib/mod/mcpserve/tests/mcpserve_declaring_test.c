@@ -11,7 +11,7 @@ static const char list_body[] = "{\"jsonrpc\":\"2.0\",\"id\":\"list-1\",\"method
 static const char known_email[] = "member@example.test";
 static const declare_family owed_families[] = {{.name = "lamps", .title = "Lamps", .summary = "Lamps.", .order = 9}};
 static const declare_table owing = {.families = owed_families, .family_count = 1};
-static const declare_table settled;
+static const declare_table settled = {.action_count = ENDPOINTS_ACTIONS_MAX};
 static mcpserve_calls calls_before;
 
 static void open_owing(ctest_t *test) {
