@@ -13,8 +13,6 @@ RUN apt-get update -q && apt-get install -y -q --no-install-recommends ca-certif
       lbzip2=2.5-2.3 \
       unzip=6.0-28ubuntu4.1 \
       zip=3.0-13ubuntu0.3 \
-      libxml2=2.9.14+dfsg-1.3ubuntu3.10 \
-      libicu74=74.2-1ubuntu3.3 \
       libx11-6=2:1.8.7-1ubuntu0.1 \
       libx11-data=2:1.8.7-1ubuntu0.1 \
       libxcb1=1.15-1ubuntu2 \

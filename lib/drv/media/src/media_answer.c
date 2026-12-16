@@ -21,6 +21,7 @@ typedef struct media_reason {
 
 static const media_reason REASONS[] = {
     {MEDIA_STATUS_OK, "HTTP/1.1 200 OK\r\n"},
+    {MEDIA_STATUS_PART, "HTTP/1.1 206 Partial Content\r\n"},
     {MEDIA_STATUS_BAD_REQUEST, "HTTP/1.1 400 Bad Request\r\n"},
     {MEDIA_STATUS_UNAUTHORIZED, "HTTP/1.1 401 Unauthorized\r\n"},
     {MEDIA_STATUS_FORBIDDEN, "HTTP/1.1 403 Forbidden\r\n"},
@@ -30,17 +31,28 @@ static const media_reason REASONS[] = {
     {MEDIA_STATUS_LENGTH_REQUIRED, "HTTP/1.1 411 Length Required\r\n"},
     {MEDIA_STATUS_TOO_LARGE, "HTTP/1.1 413 Content Too Large\r\n"},
     {MEDIA_STATUS_MEDIA_TYPE, "HTTP/1.1 415 Unsupported Media Type\r\n"},
+    {MEDIA_STATUS_PAST_END, "HTTP/1.1 416 Range Not Satisfiable\r\n"},
+    {MEDIA_STATUS_TOO_MANY, "HTTP/1.1 429 Too Many Requests\r\n"},
     {MEDIA_STATUS_HEAD_TOO_LARGE, "HTTP/1.1 431 Request Header Fields Too Large\r\n"},
     {MEDIA_STATUS_INTERNAL, "HTTP/1.1 500 Internal Server Error\r\n"},
+    {MEDIA_STATUS_TRY_AGAIN, "HTTP/1.1 503 Service Unavailable\r\n"},
     {MEDIA_STATUS_NO_ROOM, "HTTP/1.1 507 Insufficient Storage\r\n"}};
 
-static const char *const MEDIA_TYPE_LINES[] = {
-    [MEDIA_TYPE_UNKNOWN] = NULL,
-    [MEDIA_TYPE_JPEG] = "Content-Type: image/jpeg\r\n",
-    [MEDIA_TYPE_PNG] = "Content-Type: image/png\r\n",
-    [MEDIA_TYPE_WEBP] = "Content-Type: image/webp\r\n",
-    [MEDIA_TYPE_MP4] = "Content-Type: video/mp4\r\n",
-    [MEDIA_TYPE_WEBM] = "Content-Type: video/webm\r\n"};
+typedef struct media_label {
+    const char *type_line;
+    const char *name;
+    const char *ending;
+} media_label;
+
+static const media_label LABELS[] = {
+    [MEDIA_TYPE_UNKNOWN] = {NULL, NULL, NULL},
+    [MEDIA_TYPE_JPEG] = {"Content-Type: image/jpeg\r\n", "media-", ".jpg"},
+    [MEDIA_TYPE_PNG] = {"Content-Type: image/png\r\n", "media-", ".png"},
+    [MEDIA_TYPE_WEBP] = {"Content-Type: image/webp\r\n", "media-", ".webp"},
+    [MEDIA_TYPE_MP4] = {"Content-Type: video/mp4\r\n", "media-", ".mp4"},
+    [MEDIA_TYPE_WEBM] = {"Content-Type: video/webm\r\n", "media-", ".webm"},
+    [MEDIA_TYPE_MARKDOWN] = {"Content-Type: text/plain; charset=utf-8\r\n", "export-", ".txt"},
+    [MEDIA_TYPE_QUICKTIME] = {"Content-Type: video/quicktime\r\n", "media-", ".mov"}};
 
 static const char *const ALLOW_LINES[] = {
     [MEDIA_METHOD_OTHER] = NULL,
@@ -53,16 +65,23 @@ static const char COMMON_LINES[] = "X-Content-Type-Options: nosniff\r\n"
                                    "Cross-Origin-Resource-Policy: same-origin\r\n"
                                    "Referrer-Policy: no-referrer\r\n";
 static const char PAGE_LINES[] = "Content-Type: text/html; charset=utf-8\r\n"
-                                 "Content-Security-Policy: default-src 'self'; script-src 'self'; object-src 'none'; "
-                                 "base-uri 'none'; frame-ancestors 'none'\r\n";
+                                 "Content-Security-Policy: default-src 'none'; script-src 'self'; connect-src 'self'; "
+                                 "img-src 'self'; media-src 'self'; base-uri 'none'; form-action 'none'; "
+                                 "frame-ancestors 'none'\r\n";
 static const char SCRIPT_LINES[] = "Content-Type: text/javascript; charset=utf-8\r\n"
                                    "Content-Security-Policy: default-src 'none'; frame-ancestors 'none'\r\n";
 static const char JSON_LINES[] = "Content-Type: application/json\r\n"
                                  "Content-Security-Policy: default-src 'none'; frame-ancestors 'none'\r\n";
 static const char ERROR_LINES[] = "Content-Security-Policy: default-src 'none'; frame-ancestors 'none'\r\n";
 static const char MEDIA_POLICY_LINE[] = "Content-Security-Policy: default-src 'none'; sandbox\r\n";
-static const char INLINE_LINE[] = "Content-Disposition: inline\r\n";
-static const char ATTACHMENT_LINE[] = "Content-Disposition: attachment\r\n";
+static const char SHOWN_START[] = "Content-Disposition: inline; filename=\"";
+static const char ATTACHMENT_START[] = "Content-Disposition: attachment; filename=\"";
+static const char FILE_NAME_END[] = "\"\r\n";
+static const char RANGES_LINE[] = "Accept-Ranges: bytes\r\n";
+static const char WHOLE_LINE[] = "Accept-Ranges: none\r\n";
+static const char RANGE_NAME[] = "Content-Range: bytes ";
+static const char RETRY_SOON_LINE[] = "Retry-After: 2\r\n";
+static const char RETRY_LATER_LINE[] = "Retry-After: 60\r\n";
 static const char LENGTH_NAME[] = "Content-Length: ";
 static const char LINE_END[] = "\r\n";
 static const char KEEP_LINE[] = "Connection: keep-alive\r\n";
@@ -99,13 +118,58 @@ static const char *status_line(uint16_t status) {
     return NULL;
 }
 
+static bool range_valid(const media_answer *answer) {
+    if (answer->status == MEDIA_STATUS_PAST_END) return answer->first == 0 && answer->total != 0;
+    if (answer->status != MEDIA_STATUS_PART) return answer->first == 0 && answer->total == 0;
+    if (answer->kind != MEDIA_ANSWER_MEDIA || answer->type == MEDIA_TYPE_MARKDOWN || answer->body_bytes == 0) return false;
+    return answer->first < answer->total && answer->body_bytes <= answer->total - answer->first;
+}
+
+static bool succeeds(uint16_t status) {
+    return status == MEDIA_STATUS_OK || status == MEDIA_STATUS_PART;
+}
+
+static bool file_named(const media_answer *answer) {
+    bool typed = answer->type != MEDIA_TYPE_UNKNOWN;
+    if (answer->original && (!typed || answer->status != MEDIA_STATUS_OK)) return false;
+    return typed == (answer->number != 0) && typed == (answer->kind == MEDIA_ANSWER_MEDIA);
+}
+
 static bool answer_valid(const media_answer *answer) {
     bool refusal = answer->kind == MEDIA_ANSWER_ERROR;
-    if (answer->kind > MEDIA_ANSWER_ERROR || answer->type > MEDIA_TYPE_WEBM || answer->allow > MEDIA_METHOD_PUT) return false;
-    if (status_line(answer->status) == NULL || refusal != (answer->status != MEDIA_STATUS_OK)) return false;
-    if (refusal && answer->body_bytes != 0) return false;
+    if (answer->kind > MEDIA_ANSWER_ERROR || answer->type > MEDIA_TYPE_QUICKTIME || answer->allow > MEDIA_METHOD_PUT) return false;
+    if (status_line(answer->status) == NULL || refusal == succeeds(answer->status)) return false;
+    if ((refusal && answer->body_bytes != 0) || !range_valid(answer)) return false;
     if ((answer->status == MEDIA_STATUS_METHOD) != (answer->allow != MEDIA_METHOD_OTHER)) return false;
-    return (answer->kind == MEDIA_ANSWER_MEDIA) == (answer->type != MEDIA_TYPE_UNKNOWN);
+    return file_named(answer);
+}
+
+static void put_range_line(media_writer *writer, const media_answer *answer) {
+    if (answer->total == 0) return;
+    put_text(writer, RANGE_NAME);
+    if (answer->status == MEDIA_STATUS_PART) {
+        put_decimal(writer, answer->first);
+        put_text(writer, "-");
+        put_decimal(writer, answer->first + answer->body_bytes - 1u);
+    } else {
+        put_text(writer, "*");
+    }
+    put_text(writer, "/");
+    put_decimal(writer, answer->total);
+    put_text(writer, LINE_END);
+}
+
+static void put_file_lines(media_writer *writer, const media_answer *answer) {
+    bool shown = !answer->original && (media_type_is_image(answer->type) || media_type_is_video(answer->type));
+    const media_label *label = &LABELS[answer->type];
+    put_text(writer, label->type_line);
+    put_text(writer, MEDIA_POLICY_LINE);
+    put_text(writer, shown ? SHOWN_START : ATTACHMENT_START);
+    put_text(writer, label->name);
+    put_decimal(writer, answer->number);
+    put_text(writer, label->ending);
+    put_text(writer, FILE_NAME_END);
+    put_text(writer, shown ? RANGES_LINE : WHOLE_LINE);
 }
 
 static void put_kind_lines(media_writer *writer, const media_answer *answer) {
@@ -113,10 +177,9 @@ static void put_kind_lines(media_writer *writer, const media_answer *answer) {
     if (answer->kind == MEDIA_ANSWER_SCRIPT) put_text(writer, SCRIPT_LINES);
     if (answer->kind == MEDIA_ANSWER_JSON) put_text(writer, JSON_LINES);
     if (answer->kind == MEDIA_ANSWER_ERROR) put_text(writer, ERROR_LINES);
-    if (answer->kind != MEDIA_ANSWER_MEDIA) return;
-    put_text(writer, MEDIA_TYPE_LINES[answer->type]);
-    put_text(writer, MEDIA_POLICY_LINE);
-    put_text(writer, media_type_is_video(answer->type) ? ATTACHMENT_LINE : INLINE_LINE);
+    if (answer->kind == MEDIA_ANSWER_MEDIA) put_file_lines(writer, answer);
+    if (answer->status == MEDIA_STATUS_TRY_AGAIN) put_text(writer, RETRY_SOON_LINE);
+    if (answer->status == MEDIA_STATUS_TOO_MANY) put_text(writer, RETRY_LATER_LINE);
 }
 
 size_t media_answer_write(const media_answer *answer, unsigned char *out, size_t capacity) {
@@ -124,6 +187,7 @@ size_t media_answer_write(const media_answer *answer, unsigned char *out, size_t
     if (answer == NULL || out == NULL || !answer_valid(answer)) return 0;
     put_text(&writer, status_line(answer->status));
     put_kind_lines(&writer, answer);
+    put_range_line(&writer, answer);
     put_text(&writer, LENGTH_NAME);
     put_decimal(&writer, answer->body_bytes);
     put_text(&writer, LINE_END);

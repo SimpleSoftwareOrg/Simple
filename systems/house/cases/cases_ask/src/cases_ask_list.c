@@ -16,17 +16,25 @@ typedef struct list_shown {
     uint32_t next;
 } list_shown;
 
+void cases_ask_put_case(rows *builder, const cases_keep_case *found, bool owner) {
+    rows_unsigned(builder, CASES_ASK_KEY_NUMBER, found->case_id);
+    if (!owner) return;
+    rows_literal(builder, " (");
+    cases_words_put_number(builder, found->number);
+    rows_literal(builder, ")");
+}
+
 static void put_row(rows *builder, const list_shown *list, const cases_keep_case *found) {
     cases_keep_texts texts = {0};
     rows_begin(builder, CASES_ASK_SHAPE_LINE);
     rows_literal(builder, "- case ");
     cases_ask_put_case(builder, found, list->run->caller.role == HOUSE_ROLE_OWNER);
     rows_literal(builder, ", ");
-    cases_ask_put_status(builder, found->status);
+    cases_words_put_status(builder, found->status);
     rows_literal(builder, ", changed ");
-    cases_ask_put_day(builder, cases_ask_today(found->changed_us));
+    cases_words_put_day(builder, cases_words_today(found->changed_us));
     rows_literal(builder, ": ");
-    if (cases_keep_text_of(list->run->facts.text, found, &texts)) cases_ask_put_plain(builder, texts.title);
+    if (cases_keep_text_of(list->run->facts.text, found, &texts)) cases_words_put_plain(builder, texts.title);
     rows_literal(builder, "\n");
 }
 
@@ -76,7 +84,7 @@ void cases_ask_list(const cases_ask_run *run) {
     list_shown list = {.run = run};
     rows_reply reply = {.fill = fill_list, .subject = &list};
     cases_ask_known(run, list_keys, LIST_KEYS);
-    (void)cases_ask_offset(run->reader, &list.offset);
+    (void)cases_words_offset(run->reader, &list.offset);
     if (cases_ask_allowed(run, HOUSE_CASE_LIST)) count_rows(&list);
     if (cases_ask_refused(run)) return;
     run->seen->items = list.shown & UINT16_MAX;

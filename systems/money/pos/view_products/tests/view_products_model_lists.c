@@ -29,6 +29,13 @@ void vm_list(vm_model *model) {
     }
 }
 
+static void vm_held(vm_model *model, const items_change_info *change) {
+    if (change->reason.len == 0u) return;
+    vm_words(model, ": ");
+    vm_reason(model, change->reason);
+    vm_words(model, "; checking whether the item is there before sending it again");
+}
+
 static void vm_state(vm_model *model, const items_change_info *change) {
     items_category_info category;
     bool names_group = change->kind == POS_CHANGE_ADD || (change->mask & POS_FIELD_GROUP) != 0u;
@@ -42,7 +49,9 @@ static void vm_state(vm_model *model, const items_change_info *change) {
         vm_words(model, failed ? " was not added to the POS: " : " is on the POS.");
         if (failed) vm_reason(model, category.reason);
     } else {
-        vm_words(model, ": change waiting.");
+        vm_words(model, ": change waiting");
+        vm_held(model, change);
+        vm_words(model, ".");
     }
 }
 
@@ -109,6 +118,7 @@ static void vm_change_line(vm_model *model, uint32_t item) {
         vm_reason(model, change.reason);
     } else {
         vm_words(model, " | waiting");
+        vm_held(model, &change);
     }
     vm_words(model, " | ");
     vm_requested(model, &change);

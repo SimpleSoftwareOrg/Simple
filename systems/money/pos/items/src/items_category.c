@@ -69,7 +69,7 @@ static void describe_change(const items_category_entry *entry, items_category_in
     result->state = entry->state;
     result->mask = entry->mask;
     result->sync = category_sync(entry);
-    result->reason = result->sync == ITEMS_SYNC_FAILED ? items_text(entry->reason, POS_REASON_BYTES) : items_empty_text();
+    result->reason = result->sync == ITEMS_SYNC_FAILED || result->sync == ITEMS_SYNC_WAITING ? items_text(entry->reason, POS_REASON_BYTES) : items_empty_text();
 }
 
 static void describe_listing(const items_menu *menu, uint32_t slot, items_category_info *result) {

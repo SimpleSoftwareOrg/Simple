@@ -39,14 +39,14 @@ static void t_the_call_layout_is_pinned_to_the_readme_table(ctest_t *test) {
 }
 
 static void t_the_scratch_layout_is_pinned_to_the_readme_table(ctest_t *test) {
-    CHECK_EQ_U64(test, sizeof(reply_scratch), 1697024);
+    CHECK_EQ_U64(test, sizeof(reply_scratch), 1699584);
     CHECK_EQ_U64(test, offsetof(reply_scratch, arena), 0);
     CHECK_EQ_U64(test, offsetof(reply_scratch, text), 1048576);
     CHECK_EQ_U64(test, offsetof(reply_scratch, body), 1048576 + 32768);
     CHECK_EQ_U64(test, offsetof(reply_scratch, args), 1048576 + 32768 + 262144);
     CHECK_EQ_U64(test, offsetof(reply_scratch, answer), 1048576 + 32768 + 262144 + 65536);
     CHECK_EQ_U64(test, offsetof(reply_scratch, server), 1048576 + 32768 + 262144 + 65536 + 262400);
-    CHECK_EQ_U64(test, sizeof(mcpwrap_server), 25600);
+    CHECK_EQ_U64(test, sizeof(mcpwrap_server), 28160);
 }
 
 static void t_the_module_descriptor_is_as_the_design_has_it(ctest_t *test) {
@@ -62,8 +62,10 @@ static void t_the_module_descriptor_is_as_the_design_has_it(ctest_t *test) {
 }
 
 static void t_http_send_is_declared_for_four_parts_and_four_calls(ctest_t *test) {
-    CHECK_EQ_U64(test, reply_module.handlers[0].emit_count, 1);
+    CHECK_EQ_U64(test, reply_module.handlers[0].emit_count, 2);
     CHECK_EQ_U64(test, reply_module.handlers[0].emits[0].most, 4);
+    CHECK_EQ_U64(test, reply_module.handlers[0].emits[1].most, 1);
+    CHECK(test, reply_module.handlers[0].emits[1].entry == &mcpserve_answer_mended_entry);
     CHECK_EQ_U64(test, reply_module.handlers[1].emit_count, 1);
     CHECK_EQ_U64(test, reply_module.handlers[1].emits[0].most, 4);
     CHECK_EQ_U64(test, REPLY_PART_BYTES, 65480);

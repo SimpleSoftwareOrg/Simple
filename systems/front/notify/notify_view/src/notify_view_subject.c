@@ -21,6 +21,10 @@ enum {
     NOTIFY_VIEW_PERSON_WEEK_RULE_BYTES = 9,
     NOTIFY_VIEW_NIGHT_AT = 0,
     NOTIFY_VIEW_NIGHT_BYTES = 4,
+    NOTIFY_VIEW_ADD_WHICH_AT = 4,
+    NOTIFY_VIEW_ADD_BYTES = 12,
+    NOTIFY_VIEW_ADD_PRODUCT = 1,
+    NOTIFY_VIEW_ADD_CATEGORY = 2,
     NOTIFY_VIEW_BITS_PER_BYTE = 8,
     NOTIFY_VIEW_BITS_PER_NIBBLE = 4,
     NOTIFY_VIEW_LOW_NIBBLE = 0x0F,
@@ -115,7 +119,19 @@ static bool notify_view_put_night(rows *builder, core_str_t words, const uint8_t
     return true;
 }
 
+static bool notify_view_put_add(rows *builder, core_str_t words, const uint8_t *subject) {
+    uint32_t change = notify_view_number(subject, NOTIFY_VIEW_NUMBER_AT);
+    uint32_t which = notify_view_number(subject, NOTIFY_VIEW_ADD_WHICH_AT);
+    if (change == 0 || (which != NOTIFY_VIEW_ADD_PRODUCT && which != NOTIFY_VIEW_ADD_CATEGORY)) return false;
+    if (which == NOTIFY_VIEW_ADD_PRODUCT) rows_literal(builder, "product ");
+    if (which == NOTIFY_VIEW_ADD_CATEGORY) rows_literal(builder, "category ");
+    notify_view_put_words(builder, words);
+    rows_unsigned(builder, NOTIFY_VIEW_KEY_NUMBER, change);
+    return true;
+}
+
 static const notify_view_layout notify_view_layouts[] = {
+    {NOTIFY_KIND_POS_UNCONFIRMED, NOTIFY_VIEW_ADD_BYTES, notify_view_put_add},
     {NOTIFY_KIND_STATEMENT_MISSING, NOTIFY_VIEW_ID_MONTH_BYTES, notify_view_put_id_month},
     {NOTIFY_KIND_FISCAL_MISSING, NOTIFY_VIEW_ID_MONTH_BYTES, notify_view_put_id_month},
     {NOTIFY_KIND_UNMATCHED, NOTIFY_VIEW_MONTH_BYTES, notify_view_put_month},
@@ -124,6 +140,9 @@ static const notify_view_layout notify_view_layouts[] = {
     {NOTIFY_KIND_LABOUR_FINDING, NOTIFY_VIEW_PERSON_WEEK_RULE_BYTES, notify_view_put_person_week_rule},
     {NOTIFY_KIND_SCHEDULE_UNAPPROVED, NOTIFY_VIEW_MONTH_BYTES, notify_view_put_month},
     {NOTIFY_KIND_COVERAGE, NOTIFY_VIEW_NIGHT_BYTES, notify_view_put_night},
+    {NOTIFY_KIND_CASE_DUE, NOTIFY_VIEW_NIGHT_BYTES, notify_view_put_night},
+    {NOTIFY_KIND_BAN_STARTS, NOTIFY_VIEW_NIGHT_BYTES, notify_view_put_night},
+    {NOTIFY_KIND_BAN_ENDED, NOTIFY_VIEW_NIGHT_BYTES, notify_view_put_night},
 };
 
 static const notify_view_layout *notify_view_layout_of(uint16_t kind) {

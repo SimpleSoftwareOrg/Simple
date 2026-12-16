@@ -55,14 +55,14 @@ range field position 1 32
 range field slot 1 255
 15 staff.shifts_event_frozen 787e1a0d092c7d09b7b14d1dbfe188f3fef4b218cf941aaee9eb6a518fdb506d
 16 notify.raise 9d45380a9051b7869f950d7071da261de74b271a58cf1d47c3594e29979c635b
-range field kind 1537 4101
+range field kind 1537 4355
 range field title_bytes 1 32
 range field night 0 2147483647
 17 notify.opened 3ce54c0669c28e628dd17d288cc89130ca098e2f9bd50bf54df76c6d3359a3f6
-range field kind 1537 4101
+range field kind 1537 4355
 range field title_bytes 1 32
 range field night 0 2147483647
 18 notify.rejected dce6002b17a354d26acb9715e91bd5d92ed666a384c9750d8aceb6dbf95c173b
-range field kind 1537 4101
+range field kind 1537 4355
 range field reason 1 9
 head 19 cc7415dd7a5248fbd3dc89a7c2f0dd4347cd3a9e1ffe1518092f4f6fd66fdbf7

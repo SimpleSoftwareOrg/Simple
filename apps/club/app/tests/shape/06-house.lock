@@ -1,0 +1,42 @@
+system 6 house
+catalog house 0 rt 2
+catalog house 1 house.knowhow 18
+catalog house 2 house.cases 28
+catalog house 15 house.foreign 18
+route house house.knowhow 10 call.reply front front.mcp 26 call.reply
+route house house.knowhow 11 declare.row front front.mcp 27 declare.row
+route house house.cases 14 call.reply front front.mcp 26 call.reply
+route house house.cases 15 declare.row front front.mcp 27 declare.row
+route house house.foreign 17 notify.raise front front.notify 0 notify.raise
+declare house 6 1 tool 0 get_knowhow_status
+declare house 6 1 tool 1 create_knowhow_article
+declare house 6 1 tool 2 update_knowhow_article
+declare house 6 1 tool 3 get_knowhow_article
+declare house 6 1 tool 4 list_knowhow_articles
+declare house 6 1 tool 5 search_knowhow
+declare house 6 1 tool 6 get_knowhow_history
+declare house 6 1 tool 7 restore_knowhow_version
+declare house 6 1 tool 8 link_knowhow_articles
+declare house 6 1 tool 9 check_knowhow_article
+declare house 6 1 tool 10 archive_knowhow_article
+declare house 6 1 tool 11 require_knowhow_reading
+declare house 6 1 tool 12 mark_knowhow_read
+declare house 6 2 tool 0 open_case
+declare house 6 2 tool 1 get_case
+declare house 6 2 tool 2 list_cases
+declare house 6 2 tool 3 grant_case_access
+declare house 6 2 tool 4 revoke_case_access
+declare house 6 2 tool 5 get_cases_status
+declare house 6 2 tool 6 set_case_person
+declare house 6 2 tool 7 get_case_person
+declare house 6 2 tool 8 list_case_people
+declare house 6 2 tool 9 set_case_role
+declare house 6 2 tool 10 relate_cases
+declare house 6 2 tool 11 add_case_entry
+declare house 6 2 tool 12 list_case_entries
+declare house 6 2 tool 13 set_case_action
+declare house 6 2 tool 14 complete_case_action
+declare house 6 2 tool 15 set_case_outcome
+declare house 6 2 tool 16 list_case_bans
+declare house 6 2 tool 17 get_case_audit
+declare house 6 2 tool 18 erase_case_data

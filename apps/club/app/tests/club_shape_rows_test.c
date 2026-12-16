@@ -6,7 +6,7 @@
 
 #include "apps/club/app/club_app.h"
 #include "apps/club/app/club_shape.h"
-#include "apps/club/app/shape_lock.h"
+#include "apps/club/app/tests/club_shape_lock.h"
 #include "ctest/ctest.h"
 #include "lib/mod/declare/declare.h"
 
@@ -67,10 +67,11 @@ static uint32_t table_rows(const declare_table *table) {
 }
 
 static void t_the_lock_holds_every_row_of_every_club_table(ctest_t *test) {
+    core_str_t lock = club_shape_lock();
     uint32_t total = 0;
     for (uint16_t index = 0; index < CLUB_TABLES; index++) total += table_rows(club_tables[index]);
     CHECK(test, total > 0);
-    CHECK_EQ_U64(test, declared_lines((const char *)club_shape_lock, club_shape_lock_len), total);
+    CHECK_EQ_U64(test, declared_lines(lock.ptr, lock.len), total);
 }
 
 static void t_an_appended_row_is_only_stale(ctest_t *test) {

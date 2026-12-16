@@ -5,7 +5,6 @@ c_library(
     srcs = [
         "src/outside_credentials.c",
         "src/outside_d1.c",
-        "src/outside_mask.c",
         "src/outside_queue.c",
         "src/outside_route.c",
     ],

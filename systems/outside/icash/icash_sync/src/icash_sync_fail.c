@@ -58,13 +58,21 @@ static void ask_before_push(icash_sync_sync *sync, uint16_t operation) {
     if (operation == ICASH_OP_ADD || operation == ICASH_OP_GROUP_ADD) sync->pull_wanted = 1;
 }
 
-static void after_failure(icash_sync_sync *sync, uint16_t operation, uint8_t outcome, uint8_t note) {
-    if (may_have_landed(outcome, note)) ask_before_push(sync, operation);
+static void after_failure(icash_sync_sync *sync, const icash_ended *ended, uint8_t outcome, uint32_t change) {
+    uint16_t operation = ended->operation;
+    uint8_t note = ended->note;
+    if (may_have_landed(outcome, note)) {
+        ask_before_push(sync, operation);
+        icash_sync_doubt_unanswered(sync, operation, change);
+    }
     if (operation == ICASH_OP_GROUPS && icash_sync_unreadable(outcome)) enter_items(sync);
     if (operation == ICASH_OP_RECEIPT && icash_sync_unreadable(outcome)) count_head_attempt(sync);
 }
 
-void icash_sync_fail(icash_sync_sync *sync, const icash_ended *ended, uint8_t outcome, int64_t seconds) {
+void icash_sync_fail_of(icash_sync_sync *sync, const icash_sync_failed *failed, uint32_t change) {
+    const icash_ended *ended = failed->ended;
+    uint8_t outcome = failed->outcome;
+    int64_t seconds = failed->seconds;
     icash_sync_stamp(&sync->last_failure_utc, seconds);
     sync->last_outcome = outcome;
     if (ended->operation == ICASH_OP_RECEIPT) icash_absent_clear(&sync->absent, sync->arg.item_id);
@@ -76,5 +84,10 @@ void icash_sync_fail(icash_sync_sync *sync, const icash_ended *ended, uint8_t ou
     sync->retry_set = 1;
     icash_sync_set_count(sync, ICASH_SYNC_COUNT_RETRY,
                          icash_wait_doubled(ICASH_SYNC_RETRY_BASE_S, sync->fail_streak, ICASH_SYNC_RETRY_CAP_S));
-    after_failure(sync, ended->operation, outcome, ended->note);
+    after_failure(sync, ended, outcome, change);
+}
+
+void icash_sync_fail(icash_sync_sync *sync, const icash_ended *ended, uint8_t outcome, int64_t seconds) {
+    icash_sync_failed failed = {.ended = ended, .seconds = seconds, .outcome = outcome};
+    icash_sync_fail_of(sync, &failed, sync->arg.item_id);
 }

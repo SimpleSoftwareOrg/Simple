@@ -1,4 +1,4 @@
-load("@gate//rules:c.bzl", "c_binary", "c_fuzz", "c_library", "c_test")
+load("@gate//rules:c.bzl", "c_binary", "c_embed", "c_fuzz", "c_library", "c_test")
 
 c_library(
     name = "new",
@@ -11,7 +11,6 @@ c_library(
         "src/new_reply.c",
         "src/new_request.c",
         "src/new_run.c",
-        "src/new_settles.c",
     ],
     headers = [
         "parity_new.h",
@@ -21,7 +20,6 @@ c_library(
         "//apps/club/app:app",
         "//apps/club/clubd:root",
         "//lib/drv/https:https",
-        "//lib/fmt/eutime:eutime",
         "//lib/fmt/jdom:jdom",
         "//lib/mod/endpoints/catalog:complete",
         "//lib/mod/outcall:outcall",
@@ -83,6 +81,14 @@ c_library(
     ],
 )
 
+c_library(
+    name = "icashfake",
+    srcs = ["tests/icashfake.c"],
+    headers = ["tests/icashfake.h"],
+    deps = [":newkit"],
+    exported_deps = [":new"],
+)
+
 _KIT = [
     ":new",
     ":newkit",
@@ -113,14 +119,104 @@ c_test(
     name = "new_golden_test",
     srcs = ["tests/new_golden_test.c"],
     deps = _KIT + [
-        "//lib/fmt/jdom:jdom",
-        "//tools/parity/golden:initialize",
-        "//tools/parity/golden:tools_list",
+        ":golden_listed",
+        ":listed_case",
     ],
 )
+
+c_embed(name = "listed_case", src = "golden/listed.case", symbol = "parity_listed_case", max_bytes = 4096, nul = True)
+
+c_embed(name = "golden_listed", src = "golden/listed.txt", symbol = "parity_golden_listed", max_bytes = 1048576)
+
+c_test(name = "new_reads_test", srcs = ["tests/new_reads_test.c"], deps = _KIT)
+
+c_test(name = "new_books_writes_test", srcs = ["tests/new_books_writes_test.c"], deps = _KIT)
+
+c_test(name = "new_cash_writes_test", srcs = ["tests/new_cash_writes_test.c"], deps = _KIT)
+
+c_test(name = "new_invoices_writes_test", srcs = ["tests/new_invoices_writes_test.c"], deps = _KIT)
 
 c_test(name = "new_program_test", srcs = ["tests/new_program_test.c"], deps = [":program"])
 
 c_test(name = "new_reply_test", srcs = ["tests/new_reply_test.c"], deps = [":new"])
 
 c_fuzz(name = "new_reply_fuzz", srcs = ["tests/new_reply_fuzz.c"], deps = [":new"])
+
+c_test(name = "new_icash_crash_test", srcs = ["tests/new_icash_crash_test.c"], deps = _KIT + [":icashfake"])
+
+c_test(name = "new_icash_wait_test", srcs = ["tests/new_icash_wait_test.c"], deps = _KIT + [":icashfake"])
+c_library(
+    name = "tillform",
+    srcs = ["tests/tillform.c"],
+    headers = ["tests/tillform.h"],
+    deps = ["//lib/fmt/eutime:eutime"],
+    exported_deps = ["//lib/base/core:core"],
+)
+c_library(
+    name = "tillfake",
+    srcs = ["tests/tillfake.c"],
+    headers = ["tests/tillfake.h"],
+    deps = [
+        ":newkit",
+        ":tillform",
+        "//lib/rt/rawfile:rawfile",
+        "//systems/money/money/catalog:catalog",
+    ],
+    exported_deps = [":new"],
+)
+c_test(
+    name = "new_icash_till_test",
+    srcs = ["tests/new_icash_till_test.c"],
+    deps = _KIT + [":tillfake"],
+)
+c_library(
+    name = "secretscan",
+    srcs = ["tests/secretscan.c"],
+    headers = ["tests/secretscan.h"],
+    deps = [
+        ":new",
+        ":newkit",
+        "//tools/lake/print:print",
+    ],
+    exported_deps = ["//lib/base/core:core"],
+)
+c_test(
+    name = "new_secrets_test",
+    srcs = ["tests/new_secrets_test.c"],
+    deps = _KIT + [":secretscan"],
+)
+c_test(name = "new_sync_reads_test", srcs = ["tests/new_sync_reads_test.c"], deps = _KIT)
+c_library(
+    name = "sitefake",
+    srcs = ["tests/sitefake.c"],
+    headers = ["tests/sitefake.h"],
+    deps = [":newkit"],
+    exported_deps = [":new"],
+)
+c_test(
+    name = "new_website_test",
+    srcs = ["tests/new_website_test.c"],
+    deps = _KIT + [":sitefake"],
+)
+c_test(
+    name = "new_website_crash_test",
+    srcs = ["tests/new_website_crash_test.c"],
+    deps = _KIT + [":sitefake"],
+)
+c_library(
+    name = "nightfake",
+    srcs = ["tests/nightfake.c"],
+    headers = ["tests/nightfake.h"],
+    deps = [
+        ":newkit",
+        ":tillform",
+        "//lib/rt/rawfile:rawfile",
+        "//systems/money/money/catalog:catalog",
+    ],
+    exported_deps = [":new"],
+)
+c_test(
+    name = "new_icash_clock_test",
+    srcs = ["tests/new_icash_clock_test.c"],
+    deps = _KIT + [":nightfake"],
+)

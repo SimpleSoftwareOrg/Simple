@@ -5,12 +5,19 @@
 #include <stdint.h>
 
 #include "lib/drv/rootsetup/rootsetup.h"
+#include "lib/mod/signin/catalog/signin_catalog.h"
 #include "lib/rt/evhost/evhost.h"
 
+bool root_path_with(char *into, const char *dir, const char *suffix);
+const signin_store *root_keys_of(void *context);
 int32_t root_places_open(const root_crew *crew);
 void root_hosting_prepare(const root_crew *crew, const evhost_config *template);
 uint64_t root_push_mark(const evhost_config *hosting);
 int32_t root_drivers_init(const root_crew *crew);
+bool root_loop_init(const root_crew *crew);
+bool root_media_init(const root_crew *crew);
+bool root_exports_init(const root_crew *crew);
+void root_media_listen(const root_crew *crew);
 int32_t root_events_open(const root_crew *crew);
 void root_kept_mend(const root_crew *crew);
 int32_t root_settle(const root_crew *crew, uint16_t issuer_kind);

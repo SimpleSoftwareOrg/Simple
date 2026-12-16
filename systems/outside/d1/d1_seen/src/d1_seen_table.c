@@ -17,6 +17,7 @@ uint64_t d1_seen_mix(uint64_t digest, const void *bytes, size_t count) {
 uint8_t d1_seen_family_of(uint16_t operation) {
     if (operation == D1_OP_EVENTS) return D1_SEEN_EVENT;
     if (operation == D1_OP_SERIES) return D1_SEEN_SERIES;
+    if (operation == D1_OP_RESV_ALL) return D1_SEEN_BOOKING;
     return D1_SEEN_NONE;
 }
 

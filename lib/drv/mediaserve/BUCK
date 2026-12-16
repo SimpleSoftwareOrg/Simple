@@ -1,0 +1,78 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "mediaserve",
+    srcs = [
+        "src/mserve_answer.c",
+        "src/mserve_body.c",
+        "src/mserve_events.c",
+        "src/mserve_json.c",
+        "src/mserve_keep.c",
+        "src/mserve_port.c",
+        "src/mserve_request.c",
+        "src/mserve_slots.c",
+        "src/mserve_stream.c",
+        "src/mserve_told.c",
+        "src/mserve_upload.c",
+    ],
+    headers = [
+        "mediaserve.h",
+        "src/mserve_internal.h",
+    ],
+    deps = [
+        "//lib/fmt/jnum:jnum",
+        "//lib/fmt/jpull:jpull",
+    ],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//lib/base/ports:ports",
+        "//lib/drv/loop:loop",
+        "//lib/drv/media:media",
+        "//lib/drv/mediabook:mediabook",
+        "//lib/io/posix_listen:posix_listen",
+        "//lib/mod/upload/catalog:catalog",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "porter",
+    srcs = [
+        "tests/porter.c",
+        "tests/porter_app.c",
+        "tests/porter_ask.c",
+        "tests/porter_load.c",
+        "tests/porter_net.c",
+    ],
+    headers = ["tests/porter.h"],
+    deps = [
+        "//lib/sim/simclock:simclock",
+        "//lib/sim/simrng:simrng",
+    ],
+    exported_deps = [
+        ":mediaserve",
+        "//lib/drv/media:media_kit",
+        "//lib/rt/evhost:evhost",
+        "//lib/sim/simfs:simfs",
+    ],
+    visibility = ["//apps/club/app/...", "//lib/drv/mediaserve/...", "//lib/drv/root/..."],
+)
+
+_DEPS = [
+    ":mediaserve",
+    ":porter",
+]
+
+c_test(name = "mserve_download_test", srcs = ["tests/mserve_download_test.c"], deps = _DEPS)
+
+c_test(name = "mserve_permit_test", srcs = ["tests/mserve_permit_test.c"], deps = _DEPS)
+
+c_test(name = "mserve_limits_test", srcs = ["tests/mserve_limits_test.c"], deps = _DEPS)
+
+c_test(name = "mserve_upload_test", srcs = ["tests/mserve_upload_test.c"], deps = _DEPS)
+
+c_test(name = "mserve_keep_test", srcs = ["tests/mserve_keep_test.c"], deps = _DEPS)
+
+c_test(name = "mserve_sweep_test", srcs = ["tests/mserve_sweep_test.c"], deps = _DEPS)
+
+c_test(name = "mserve_crash_test", srcs = ["tests/mserve_crash_test.c"], deps = _DEPS)

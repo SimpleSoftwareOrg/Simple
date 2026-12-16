@@ -13,12 +13,15 @@
 #include "systems/outside/d1/d1_parse/d1_parse.h"
 #include "systems/outside/d1/d1_seen/d1_seen.h"
 #include "systems/outside/foreign/outside_foreign.h"
+#include "systems/outside/sync/catalog/sync_catalog.h"
 #include "systems/venue/calendar/catalog/calendar_catalog.h"
 #include "systems/venue/reservations/catalog/reservations_catalog.h"
 
 enum {
     BENCH_HTTP_OK = 200,
     BENCH_SYSTEM = 3,
+    BENCH_FOREIGN_COUNT = 78,
+    BENCH_RUN_WANTED = OUTSIDE_FOREIGN_POS_CATEGORY_HELD + 1,
     BENCH_CALL = 41,
     BENCH_SERVICE = 1,
     BENCH_TAKEN_MAX = 8192,

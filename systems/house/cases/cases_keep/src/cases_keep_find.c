@@ -1,5 +1,6 @@
 #include <stdbool.h>
 #include <stdint.h>
+#include <string.h>
 
 #include "systems/house/cases/cases_keep/cases_keep.h"
 
@@ -95,4 +96,19 @@ uint32_t cases_keep_next_number(const cases_book *book, uint32_t year) {
         if (number / YEAR_CASES == year && number % YEAR_CASES > last) last = number % YEAR_CASES;
     }
     return last + 1u < YEAR_CASES ? year * YEAR_CASES + last + 1u : 0u;
+}
+
+void cases_keep_facts(const cases_book *book, uint32_t case_id, house_case_facts *facts) {
+    const cases_keep_case *found = cases_keep_find(book, case_id);
+    uint32_t count = cases_keep_grant_count(book);
+    memset(facts, 0, sizeof *facts);
+    facts->case_id = case_id;
+    facts->erased = found == NULL || found->erased != 0u;
+    for (uint32_t index = 0; index < count && facts->grant_count < HOUSE_GRANTS_MAX; index++) {
+        const cases_keep_grant *grant = &book->grants[index];
+        if (grant->case_id != case_id) continue;
+        facts->grants[facts->grant_count] = (house_grant){.person = grant->person, .end_day = grant->end_day, .level = grant->level,
+                                                          .ends = grant->end_day != 0};
+        facts->grant_count++;
+    }
 }

@@ -11,6 +11,7 @@ enum {
     KIT_DATA = PARITY_NEW_KIT_DATA,
     KIT_STORE = KIT_DATA + 65536,
     KIT_TRANSCRIPT = 4194304,
+    KIT_EXCHANGES = 1048576,
     KIT_WHY = 1024
 };
 
@@ -24,12 +25,17 @@ typedef struct kit_search {
 
 static parity_new_runner runner;
 static case_file file;
+static parity_outside_setup setup;
 static simfs_t sim;
 static _Alignas(16) unsigned char store[KIT_STORE];
+static _Alignas(16) unsigned char blob_store[PARITY_NEW_BLOB_STORE_BYTES];
 static char transcript_room[KIT_TRANSCRIPT];
 static core_buf_t transcript;
+static char exchange_room[KIT_EXCHANGES];
+static core_buf_t exchanges;
 static char line_room[NEWKIT_LINE_BYTES];
 static char why_room[KIT_WHY];
+static const char icash_service[] = "icash";
 static const char empty_keys[] = "{\"keys\":[]}";
 
 static bool read_body(void *context, core_str_t path, core_buf_t *into) {
@@ -63,14 +69,57 @@ void newkit_prepare(void) {
     parity_new_prepare(&runner, simfs_port(&sim), (parity_new_bodies){NULL, read_body});
 }
 
-parity_new_rc newkit_run_again(const char *text) {
+static parity_new_rc play(const char *text) {
     core_buf_t why;
-    newkit_prepare();
     if (!core_buf_init(&why, why_room, sizeof why_room) || !core_buf_init(&transcript, transcript_room, sizeof transcript_room) ||
         case_read(&file, core_str_from_cstr(text), &why) != CASE_OK) {
         return PARITY_NEW_E_ARG;
     }
     return parity_new_run(&runner, &file, &transcript);
+}
+
+parity_new_rc newkit_run_again(const char *text) {
+    newkit_prepare();
+    return play(text);
+}
+
+static bool arm(const newkit_icash *play) {
+    const char *service = play->crash_service == NULL ? icash_service : play->crash_service;
+    if (play->crash_operation == NULL) return true;
+    if (!parity_new_crash_place(&runner, &sim)) return false;
+    if (!parity_new_crash_watch(&runner, service, core_str_from_cstr(play->crash_operation))) return false;
+    return play->crash_at == 0 || parity_new_crash_arm(&runner, play->crash_at);
+}
+
+static bool connect(const newkit_icash *play) {
+    uint32_t services = play->services == 0 ? PARITY_OUTSIDE_ICASH : play->services;
+    if (!parity_outside_setup_venue(&setup, services, core_str_from_cstr(play->venue))) return false;
+    parity_new_prepare(&runner, simfs_port(&sim), (parity_new_bodies){NULL, play->read});
+    runner.serve = play->serve;
+    return parity_new_outside(&runner, &setup, &exchanges) &&
+           parity_new_outside_blobs(&runner, blob_store, sizeof blob_store) && arm(play);
+}
+
+parity_new_rc newkit_play_icash(const newkit_icash *story) {
+    if (!newkit_fresh_files()) return PARITY_NEW_E_ARG;
+    newkit_forget_exchanges();
+    return newkit_play_icash_again(story);
+}
+
+parity_new_rc newkit_play_icash_again(const newkit_icash *story) {
+    return simfs_revive(&sim) && connect(story) ? play(story->text) : PARITY_NEW_E_ARG;
+}
+
+void newkit_forget_exchanges(void) {
+    (void)core_buf_init(&exchanges, exchange_room, sizeof exchange_room);
+}
+
+core_str_t newkit_exchanges(void) {
+    return core_buf_str(&exchanges);
+}
+
+parity_new_rc newkit_run_icash(const char *text, const char *venue, newkit_read_fn read) {
+    return newkit_play_icash(&(newkit_icash){.text = text, .venue = venue, .read = read});
 }
 
 parity_new_rc newkit_run(const char *text) {

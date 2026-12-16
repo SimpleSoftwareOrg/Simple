@@ -11,7 +11,7 @@
 #include "systems/outside/viva/catalog/viva_catalog.h"
 
 enum {
-    ICASH_TICK_BOUND = 680648,
+    ICASH_TICK_BOUND = 681240,
     D1_TICK_BOUND = 697016,
     VIVA_TICK_BOUND = 573992,
     SYNC_TICK_BOUND = 263032,

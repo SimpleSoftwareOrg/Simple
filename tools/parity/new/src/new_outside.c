@@ -2,6 +2,8 @@
 
 #include "tools/parity/new/src/new_internal.h"
 
+enum { NEW_SERVED_STATUS = 200 };
+
 static const char no_body[] = "-";
 static const char keys_service[] = "signin";
 
@@ -16,6 +18,7 @@ void new_outside_clear(parity_new_runner *runner) {
     memset(&runner->outside, 0, sizeof runner->outside);
     parity_outside_queue_clear(&runner->outside_queue);
     runner->exchanges = NULL;
+    runner->serve = NULL;
     runner->given_credentials = (core_str_t){NULL, 0};
     runner->step_number = 0;
     runner->failure = PARITY_NEW_OK;
@@ -82,7 +85,7 @@ const char *new_outside_credentials(parity_new_runner *runner) {
         put_given(&text, runner->given_credentials);
         return core_buf_overflow(&text) ? NULL : core_buf_cstr(&text);
     }
-    if (!parity_outside_credentials(&text, &runner->outside, PARITY_OUTSIDE_NEW_FORM)) return NULL;
+    if (!parity_outside_credentials(&text, &runner->outside)) return NULL;
     return core_buf_cstr(&text);
 }
 
@@ -118,22 +121,42 @@ static https_outcome scripted(parity_new_runner *runner, uint32_t step_index, co
     return HTTPS_ANSWERED;
 }
 
+static https_outcome served(parity_new_runner *runner, const parity_outside_call *asked, const https_exchange *call,
+                            https_reply *reply) {
+    parity_new_asked request = {core_str_from_cstr(asked->route.service), parity_outside_operation(&asked->route),
+                                asked->request.body};
+    core_buf_t into;
+    if (!core_buf_init(&into, (char *)call->answer, call->capacity)) return HTTPS_BAD_ANSWER;
+    if (!runner->serve(&request, &into)) return HTTPS_UNREACHABLE;
+    reply->exchanged = 1;
+    if (core_buf_overflow(&into)) return HTTPS_TOO_LARGE;
+    reply->status = NEW_SERVED_STATUS;
+    reply->body_len = core_buf_len(&into);
+    return HTTPS_ANSWERED;
+}
+
+static https_outcome answered(parity_new_runner *runner, const parity_outside_call *asked, const https_exchange *call,
+                              https_reply *reply) {
+    uint32_t step_index = 0;
+    if (parity_outside_queue_take(&runner->outside_queue, runner->file, &asked->route, &step_index)) {
+        return scripted(runner, step_index, call, reply);
+    }
+    if (runner->serve != NULL) return served(runner, asked, call, reply);
+    runner->counts.unanswered++;
+    return HTTPS_UNREACHABLE;
+}
+
 static https_outcome serve(void *context, const https_exchange *call, https_reply *reply) {
     parity_new_runner *runner = context;
     const https_wire *wire = call->wire;
     parity_outside_call asked = {{wire->method, wire->host, wire->path, wire->body}, {NULL, 0, {0}}};
-    uint32_t step_index = 0;
-    https_outcome outcome = HTTPS_UNREACHABLE;
-    uint32_t status = PARITY_OUTSIDE_UNANSWERED;
+    https_outcome outcome;
+    uint32_t status;
     if (!parity_outside_route_of(&asked.request, runner->outside.services, &asked.route)) return HTTPS_UNREACHABLE;
     runner->counts.outside++;
     new_crash_served(runner, &asked);
-    if (parity_outside_queue_take(&runner->outside_queue, runner->file, &asked.route, &step_index)) {
-        outcome = scripted(runner, step_index, call, reply);
-        if (outcome == HTTPS_ANSWERED) status = reply->status;
-    } else {
-        runner->counts.unanswered++;
-    }
+    outcome = answered(runner, &asked, call, reply);
+    status = outcome == HTTPS_ANSWERED ? reply->status : PARITY_OUTSIDE_UNANSWERED;
     parity_outside_log(runner->exchanges, runner->step_number, &asked, status);
     return outcome;
 }

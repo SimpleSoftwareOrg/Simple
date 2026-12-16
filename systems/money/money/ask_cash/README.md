@@ -64,7 +64,7 @@ Every record starts with the `call.asked` fixed part copied whole; reserved byte
 | `money.answered_cash_books {BAD_ARGUMENTS}` (2), `{BROKEN}` (3) | nothing else | the text |
 | `money.answered_cash_write {NOT_BOOKED}` (3) | `reason`, `night`, `subject` | the text |
 | `money.answered_cash_write {BAD_ARGUMENTS}` (4), `{BROKEN}` (5) | nothing else | the text |
-| `money.ledger_add` | night, amount, replaces, direction, kind, category, till, `flags` `BEFORE_COUNT` (2) when asked; for `book_till_cash` the POS cash as income/operations, till both, counterparty `POS cash` and the old note (`Cash of N POS receipt(s) of night D, refunds subtracted, tips recorded at the POS included.`, and ` Night not final: receipts taken in up to <local time>.` while the night is not final) | counterparty then note |
+| `money.ledger_add` | night, amount, replaces, direction, kind, category, till, `flags` `BEFORE_COUNT` (2) when asked; for `book_till_cash` the POS cash as income/operations, till both, counterparty `POS cash` and the old note (`Cash of N POS receipt(s) of night D, refunds subtracted, tips recorded at the POS included.`, and ` Night not final: receipts taken in up to <local time>.` while the night is not final; ` Night not final: not known yet up to when receipts are taken in.` before the first mark) | counterparty then note |
 | `money.ledger_void` | `entry`, `flags` | reason |
 | `money.ledger_count` | `night`, `counted_cents`, `coins_cents`, `pieces`, `flags` (`HAS_PIECES` 1 when counted from pieces or coins, `SETTLE` 2 unless `book_difference` is false) | note |
 

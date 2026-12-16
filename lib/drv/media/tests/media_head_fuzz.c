@@ -88,19 +88,21 @@ static bool all_zero(const unsigned char *bytes, size_t len) {
 
 static void check_refused(const media_request *request) {
     require(known_status(request->status) && request->email_len == 0 && request->email[0] == 0);
+    require(request->range.form == MEDIA_RANGE_NONE);
     require(request->status == 405 || request->allow == MEDIA_METHOD_OTHER);
 }
 
 static void check_admitted(const media_request *request, size_t end) {
     static const media_method methods[] = {MEDIA_METHOD_OTHER, MEDIA_METHOD_GET, MEDIA_METHOD_GET, MEDIA_METHOD_POST,
-                                           MEDIA_METHOD_PUT,   MEDIA_METHOD_POST, MEDIA_METHOD_GET};
-    require(request->status == 200 && request->path.route != MEDIA_ROUTE_NONE && request->path.route <= MEDIA_ROUTE_ITEM);
+                                           MEDIA_METHOD_PUT,   MEDIA_METHOD_POST, MEDIA_METHOD_GET, MEDIA_METHOD_GET};
+    require(request->status == 200 && request->path.route != MEDIA_ROUTE_NONE && request->path.route <= MEDIA_ROUTE_ORIGINAL);
     require(request->method == methods[request->path.route]);
     require(strcmp(request->email, mediakit_email) == 0 && request->email_len == strlen(mediakit_email));
     require(request->head_bytes <= MEDIA_HEAD_BYTES_MAX && request->head_bytes <= input.len);
     require(request->method != MEDIA_METHOD_GET ? request->body_bytes >= 1 : request->body_bytes == 0);
     require(request->path.route != MEDIA_ROUTE_PART || request->body_bytes <= MEDIA_PART_BYTES_MAX);
     require(request->method != MEDIA_METHOD_POST || request->body_bytes <= MEDIA_JSON_BYTES_MAX);
+    require(request->range.form == MEDIA_RANGE_NONE || request->path.route == MEDIA_ROUTE_ITEM);
     require(request->head_bytes == end && request->allow == request->method);
 }
 

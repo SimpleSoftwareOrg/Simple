@@ -43,5 +43,7 @@
      .entry = &call_reply_entry},
     {.from = CLUB_HOUSE, .from_kind = CASES_DECLARE_ROW, .into = CLUB_FRONT, .into_kind = MCP_DECLARE_ROW,
      .entry = &declare_row_entry},
+    {.from = CLUB_HOUSE, .from_kind = HOUSE_FOREIGN_NOTIFY_RAISE, .into = CLUB_FRONT, .into_kind = NOTIFY_RAISE,
+     .entry = &notify_raise_entry},
 
 #endif

@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="same-origin">
+<title>Case files</title>
+<script src="/media/app.js" defer></script>
+</head>
+<body>
+<main>
+<h1>Case files</h1>
+<noscript><p>This page needs JavaScript.</p></noscript>
+<form id="view">
+<h2>Open a file</h2>
+<label for="file-number">File number</label>
+<input id="file-number" inputmode="numeric" pattern="[0-9]*" maxlength="10" autocomplete="off" required>
+<button>Open</button>
+<p id="view-note" role="status"></p>
+<div id="shown" hidden>
+<img id="picture" alt="The case file" hidden>
+<video id="video" controls playsinline preload="metadata" controlslist="nodownload" disablepictureinpicture disableremoteplayback hidden></video>
+<button type="button" id="close">Close</button>
+</div>
+</form>
+<form id="add">
+<h2>Add a file to a case</h2>
+<label for="case-number">Case number (the long one, not the one like 2026-001)</label>
+<input id="case-number" inputmode="numeric" pattern="[0-9]*" maxlength="10" autocomplete="off" required>
+<label for="chosen">Picture (up to 8 MB) or video (up to 64 MB)</label>
+<input id="chosen" type="file" accept="image/jpeg,image/png,image/webp,video/mp4,video/webm,video/quicktime" required>
+<button>Add</button>
+<progress id="sent" max="1" value="0" hidden></progress>
+<p id="add-note" role="status"></p>
+</form>
+<p>Every file opened or added is recorded with your name.</p>
+</main>
+</body>
+</html>

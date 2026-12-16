@@ -1,14 +1,14 @@
 lock 1 front.notify 2
 0 notify.raise 9d45380a9051b7869f950d7071da261de74b271a58cf1d47c3594e29979c635b
-range field kind 1537 4101
+range field kind 1537 4355
 range field title_bytes 1 32
 range field night 0 2147483647
 1 notify.opened 3ce54c0669c28e628dd17d288cc89130ca098e2f9bd50bf54df76c6d3359a3f6
-range field kind 1537 4101
+range field kind 1537 4355
 range field title_bytes 1 32
 range field night 0 2147483647
 2 notify.rejected dce6002b17a354d26acb9715e91bd5d92ed666a384c9750d8aceb6dbf95c173b
-range field kind 1537 4101
+range field kind 1537 4355
 range field reason 1 9
 3 notify.refused ec5898d9de2512c37d9c5bddfd9796722c269ae0e5a0df3a254b4365f9fd0e80
 range field request 1 2

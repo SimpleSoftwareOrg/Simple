@@ -116,7 +116,15 @@ static void t_a_changed_answer_for_a_lost_category_prints_the_head(ctest_t *test
     CHECK(test, vc_says(&unchanged, "", "Unchanged; the category already reads so.\n"));
 }
 
+static void t_an_unanswered_add_says_what_it_waits_for(ctest_t *test) {
+    CHECK(test, vc_reset() && vc_local_category(1, 1, "Specials") && vc_category_held(1, "iCash didn't answer"));
+    CHECK(test, vc_lists_categories("1 category.\nnew-1 | Specials | 0 on sale, 0 retired | no defaults | order 0 | no stand | "
+                                    "change waiting: iCash didn't answer; checking whether the category is there before "
+                                    "sending it again | empty"));
+}
+
 CTEST_SUITE("view_categories_write",
+            {"an_unanswered_add_says_what_it_waits_for", t_an_unanswered_add_says_what_it_waits_for},
             {"an_add_is_requested_and_numbered_new", t_an_add_is_requested_and_numbered_new},
             {"an_add_on_an_empty_mirror_is_listed", t_an_add_on_an_empty_mirror_is_listed},
             {"an_applied_add_takes_the_pos_id_and_keeps_new_working", t_an_applied_add_takes_the_pos_id_and_keeps_new_working},

@@ -17,6 +17,7 @@ static const alerts_kind_row alerts_kind_rows[] = {
     {NOTIFY_KIND_PAYMENT_OVERDUE, "payment overdue", "payment request"},
     {NOTIFY_KIND_CARD_GAP, "card income gap", "night"},
     {NOTIFY_KIND_ADAPTER_FAILING, "adapter failing", "adapter"},
+    {NOTIFY_KIND_POS_UNCONFIRMED, "not confirmed by iCash: look there; if it is missing, ask for it again", "change"},
     {NOTIFY_KIND_INVOICE_UNPAID, "invoice unpaid", "invoice"},
     {NOTIFY_KIND_STATEMENT_MISSING, "statement missing", "account"},
     {NOTIFY_KIND_FISCAL_MISSING, "fiscal reports missing", "device"},
@@ -26,6 +27,9 @@ static const alerts_kind_row alerts_kind_rows[] = {
     {NOTIFY_KIND_LABOUR_FINDING, "labour rule broken", "person"},
     {NOTIFY_KIND_SCHEDULE_UNAPPROVED, "schedule not approved", "month"},
     {NOTIFY_KIND_COVERAGE, "staffing rule failed", "night"},
+    {NOTIFY_KIND_CASE_DUE, "case action due", "day"},
+    {NOTIFY_KIND_BAN_STARTS, "door ban starts", "night"},
+    {NOTIFY_KIND_BAN_ENDED, "door ban ended", "night"},
 };
 
 static const alerts_kind_row *alerts_kind_row_of(uint16_t kind) {

@@ -54,9 +54,11 @@ static void t_an_upload_is_stored_by_part_hashes(ctest_t *test) {
 static void t_the_type_is_sniffed_from_part_zero(ctest_t *test) {
     CHECK(test, mediakit_start(PART, 0));
     memcpy(mediakit_body, JPEG_START, sizeof JPEG_START);
+    mediakit_let(2);
     CHECK_EQ_U64(test, media_part_write(&mediakit_store, (media_part_id){.upload = 2, .part = 0}, mediakit_body, PART), MEDIA_OK);
     memcpy(mediakit_body, JPEG_START, sizeof JPEG_START);
     mediakit_body[0] = 0;
+    mediakit_let(3);
     CHECK_EQ_U64(test, media_part_write(&mediakit_store, (media_part_id){.upload = 3, .part = 0}, mediakit_body, PART), MEDIA_OK);
     CHECK_EQ_U64(test, media_done(&mediakit_store, 2, 1, &mediakit_stored), MEDIA_OK);
     CHECK_EQ_U64(test, mediakit_stored.type, MEDIA_TYPE_JPEG);
@@ -236,6 +238,36 @@ static void t_a_file_above_the_window_is_not_read(ctest_t *test) {
     CHECK_EQ_U64(test, bytes, 1048576);
 }
 
+static void t_a_step_stores_one_part_or_removes_one_file(ctest_t *test) {
+    media_finish finish = {.upload = UPLOAD, .count = 3};
+    CHECK(test, mediakit_start(MEDIAKIT_SMALL_PART, 0));
+    for (uint32_t part = 0; part < 3; part++) CHECK_EQ_U64(test, mediakit_write(UPLOAD, part, MEDIAKIT_SMALL_PART, part), MEDIA_OK);
+    CHECK_EQ_U64(test, media_finish_begin(&mediakit_store, &finish, &mediakit_stored), MEDIA_OK);
+    for (uint32_t step = 1; step <= 6; step++) {
+        CHECK(test, !media_finish_ended(&finish));
+        CHECK_EQ_U64(test, media_finish_step(&mediakit_store, &finish, &mediakit_stored), MEDIA_OK);
+        CHECK_EQ_U64(test, mediakit_count().finals, step < 3 ? step : 3);
+        CHECK_EQ_U64(test, mediakit_count().stagings, step < 3 ? 3 : 6 - step);
+        CHECK_EQ_U64(test, mediakit_stored.part_count, step < 3 ? 0 : 3);
+    }
+    CHECK(test, media_finish_ended(&finish));
+    CHECK_EQ_U64(test, mediakit_stored.bytes, 3 * MEDIAKIT_SMALL_PART);
+    CHECK_EQ_U64(test, media_finish_step(&mediakit_store, &finish, &mediakit_stored), MEDIA_OK);
+}
+
+static void t_a_part_lost_between_steps_ends_the_upload(ctest_t *test) {
+    media_finish finish = {.upload = UPLOAD, .count = 2};
+    CHECK(test, mediakit_start(MEDIAKIT_SMALL_PART, 0));
+    CHECK_EQ_U64(test, mediakit_write(UPLOAD, 0, MEDIAKIT_SMALL_PART, 1), MEDIA_OK);
+    CHECK_EQ_U64(test, mediakit_write(UPLOAD, 1, MEDIAKIT_SMALL_PART, 2), MEDIA_OK);
+    CHECK_EQ_U64(test, media_finish_begin(&mediakit_store, &finish, &mediakit_stored), MEDIA_OK);
+    CHECK_EQ_U64(test, media_finish_step(&mediakit_store, &finish, &mediakit_stored), MEDIA_OK);
+    CHECK_EQ_U64(test, simfs_remove(&mediakit_fs, mediakit_staging_name(UPLOAD, 1)), PORTS_KFS_OK);
+    CHECK_EQ_U64(test, media_finish_step(&mediakit_store, &finish, &mediakit_stored), MEDIA_INCOMPLETE);
+    CHECK_EQ_U64(test, mediakit_stored.type, MEDIA_TYPE_UNKNOWN);
+    CHECK_EQ_U64(test, mediakit_stored.part_count, 0);
+}
+
 CTEST_SUITE("media_done",
             {"an_upload_is_stored_by_part_hashes", t_an_upload_is_stored_by_part_hashes},
             {"the_type_is_sniffed_from_part_zero", t_the_type_is_sniffed_from_part_zero},
@@ -249,4 +281,6 @@ CTEST_SUITE("media_done",
             {"a_failing_disk_at_done_is_reported", t_a_failing_disk_at_done_is_reported},
             {"a_part_is_read_only_when_its_bytes_hash_to_the_name", t_a_part_is_read_only_when_its_bytes_hash_to_the_name},
             {"a_read_with_a_missing_argument_is_refused", t_a_read_with_a_missing_argument_is_refused},
-            {"a_file_above_the_window_is_not_read", t_a_file_above_the_window_is_not_read})
+            {"a_file_above_the_window_is_not_read", t_a_file_above_the_window_is_not_read},
+            {"a_step_stores_one_part_or_removes_one_file", t_a_step_stores_one_part_or_removes_one_file},
+            {"a_part_lost_between_steps_ends_the_upload", t_a_part_lost_between_steps_ends_the_upload})

@@ -67,7 +67,8 @@ state_bytes}`; a selector that is missing or of another size is `the configurati
 exit 1): `ROOT_SETTING_SAME` posts nothing, `ROOT_SETTING_POST` pushes `{system, kind, payload}` (at most
 `ROOT_SETTING_BYTES` 1,024) through the setting's own inlet, a refusal or a longer payload exits 1 as at step 2. The
 loop runs until it would wait, with no issuer or setting held, or four exchanges ran. 8. The endpoint table must hold an accepted
-row; its path goes into `serving http://127.0.0.1:<port><path>, events replayed <n>, torn bytes cut <n>`.
+row; its path goes into `serving http://127.0.0.1:<port><path>, events replayed <n>, torn bytes cut <n>`. Before it comes
+the text of `root_config.counts` when that is not NULL; the club says how full its tool tables are: `tools 160 of 192, actions 160 of 192, families 20 of 24, list bytes 89738 of 131072`.
 
 The root takes the real lock itself before the blob sweep and hands `evhost` a hold port that answers "held" from the
 root's own `locked` flag (set when the real lock was taken), without calling the world's lock.
@@ -96,11 +97,19 @@ it did, so a failure before any connect (no socket, a refused request, a passed 
   systems) is not a root check in 4.12; it belongs to the application's wiring test.
 - An application with no outcall rows or no blob rows gets an idle stand-in in that driver slot.
 - The lock is tried once; its deadline is not used.
-- The slots are clock 0, console, blobs, HTTPS, drop, socket: the clock turns first (P722) and the socket last, so
+- The slots are clock 0, console, blobs, HTTPS, drop, media, exports, socket: the clock turns first (P722) and the socket last, so
   the socket alone gets the loop's wait. The loop has no tick part (P724). The
   clock's rows are `root_wiring.clocks` (`tick_count` of them), in the order the bindings first name a subsystem.
 - `cannot start: the clock driver did not initialise` is the line when `drvclock_init` refuses the rows; the
   wiring's own checks come first, so it is not expected.
+- `ROOT_DRIVER_MEDIA` (7) binds the `/media` handler (`lib/drv/mediaserve`) to one system. It serves only with
+  `--media-port P --media-origin O` (both or neither, `P` not the main port; `O` is the page's origin, `https://` and a
+  host, without a slash at the end). Its token check uses the issuer and the audience of the credentials file and always
+  enforces. The program gives the page and the script in `root_config`. The handler keeps 4 windows of 1 MiB. With
+  `root_config.media_fate` (what House knows of a file's hash) the files of erased items are swept at the start and after
+  `upload.sweep`, and files that no record knows are counted in one line on standard error and left. Uploads are off.
+- `ROOT_DRIVER_EXPORTS` (8) binds the export driver (`lib/drv/exports`) to one system. The program gives the function
+  that makes the text (`root_config.exports`). The `/media` handler reads exports from the same store.
 - `ROOT_DRIVER_DROP` (6) takes an outlet that has no driver in the binary: the loop counts each delivery in
   `root_memory.dropped` and drops it; nothing is pushed. `wire_one` refuses it for Front's http input kinds and for
   the entries `outcall.request`, `io.blob_part`, `io.blob_close`, `io.line`, `clock.wake`, `http.send`,

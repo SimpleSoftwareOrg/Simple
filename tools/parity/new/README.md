@@ -60,10 +60,7 @@ or no client slot was free), `E_FULL` (a request, a reply, the transcript or the
   the wall: a forward `at` stalls the host to the step and settles calm there; a start's rest chases the wakes the start
   asks (`hostsim_settle_until` the first step: a fresh start's owed seconds never pass the step, a restart's never pass
   600 s from its rest; a steady backlog left owed there runs on in the case's own seconds, as on the old side). Only an explicit backward `at` sets the
-  wall back. The runner records each step's case second and the second it ran at (`runner->settle`), and
-  `parity_new_settles_text` writes them as one line, `settles <case> <case second>:<landed second> ...` (equal
-  neighbours once), then one `boot:<case second>:<boot second>:<rest end>` word per fresh start that booted early
-  (CU6), and one `restart:<second>` word per restart of the run (CU7), and, when a start booted early, one `zone:<seconds east of UTC>` word, the venue offset at the first boot (CU11, for formatted minutes); every kit harness prints that line before a failing comparison's report, for `tools/parity/settle`.
+  wall back. The runner records each step's case second and the second it ran at (`runner->settle`).
 - **Rest.** After every step, the start and every restart the host settles (`hostsim_settle` and its bounded forms,
   below): every queued input, routed record and driver request is handled and every clock second owed within the
   settle's horizon is ticked. The runner replays nothing: replay checks every state after every step
@@ -89,7 +86,7 @@ or no client slot was free), `E_FULL` (a request, a reply, the transcript or the
   `counts.kept` and never served: in phase 3 the club application calls no other service.
 - **Outside services.** With `parity_new_outside` the host gets the canary credentials of the chosen services (with
   their `_HOSTS` lines) and the venue text; requests to them reach hostsim's `serve` hook, take the first queued
-  `answer` of their service and operation, or are `UNREACHABLE` and counted in `counts.unanswered`; each is a line
+  `answer` of their service and operation, or ask `runner->serve` when a test sets it, or are `UNREACHABLE` and counted in `counts.unanswered`; each is a line
   of the exchange log. Answer lines of an outside service that directly follow a step that calls the server, at the
   same case time (no `at` line between), are queued before that call runs (ruling CU2): they are the outside system's
   state, ready when the call's push asks, so a push that leaves inside the call's own settle finds its answer. Answers
@@ -146,7 +143,7 @@ Steps and captures as `tools/parity/case`; a request or substituted arguments 2 
 81,920 bytes; an answer 331,776 bytes (`hostsim`); JSON of a reply parsed in an 8 MiB arena; 8 scripted answers
 waiting, 128 KiB each; a transcript 8 MiB in the program.
 
-The `simfs` data area of the test kits (`tests/newkit.c`, the case kits under `tools/parity/cases/`) and of `parity_new sim` is
+The `simfs` data area of the test kits (`tests/newkit.c`) and of `parity_new sim` is
 `parity_new_disk_bytes()`: the club application's push mark `P` as `hostsim_push_mark(&clubd_root_config)` computes it from the
 configuration (76,636,504 bytes with Money and Outside; with less free space the host takes no request, host 7.3) plus
 `PARITY_NEW_FILE_ROOM`, 16 MiB for the files of a case: its event file (the largest, `changes_full` on the full seed, 4,129,648
@@ -170,11 +167,44 @@ holds; a disk that would pass it is refused at the kit's `simfs_init`. `the_disk
   key's JWKS served to the key fetch lets its token in and locks the first key out; two key fetches, the start's and
   the trigger's, and none a second later: the paced refusals stay refusals), `an_unread_body_stops_the_case`,
   `an_answer_for_another_service_is_kept`.
-- `new_golden_test`: `the_first_tools_list_after_complete_equals_the_golden` (the first `tools/list` of a case, with
-  no `ticks` step: the 20 present families in order, the 15 legacy ones each equal to its golden entry as `jdom` writes
-  it, then `sales`, `recipes` and `supply` (Trade) and `knowhow` and `cases` (House), with and without a caller, the two answers byte for byte the same; ruling BN2 removed the `ticks 2` the
-  T616b batch had added),
-  `initialize_equals_golden` (byte for byte).
+- `new_golden_test`: `tools_list_and_initialize_equal_the_golden` (the whole transcript of `golden/listed.case`, the first
+  `tools/list` of a start and `initialize`, equals `golden/listed.txt` byte for byte; a change of a tool runs
+  `tools/parity/rerecord.sh listed` and commits the golden) and `a_signed_in_caller_is_listed_the_same_tools`.
+- `new_reads_test`: `every_books_read_answers_in_full` (`accounts`, `lines`, `suggest`),
+  `every_cash_read_answers_in_full` (`list`, `balance`, `summary`, `counts`) and
+  `every_invoices_read_answers_in_full` (`list_files`, `list`, `get`): a short invented story through Front and
+  Money, then one whole reply per read tool, byte for byte. A change of one of these texts changes the pinned reply here.
+- `new_books_writes_test`, `new_cash_writes_test`, `new_invoices_writes_test`: each write through the whole application,
+  its reply and a read tool's whole reply after it. `every_books_match_write_is_read_back` (`match`, `unmatch`,
+  `apply_suggestions`, `void`), `a_service_without_the_right_changes_no_line` (a service token that is not allowed is
+  refused a `match`, and the next `lines` shows every line unmatched), `a_voided_cash_entry_is_read_back`,
+  `till_cash_of_a_pulled_receipt_is_booked_and_read_back` (an invented receipt comes in through the icash pull with
+  scripted answers, then `book_till`), `every_invoices_write_is_read_back` (`correct`, `link_payment`, `unlink_payment`,
+  `mark_not_invoice`).
+- `new_sync_reads_test`: `the_sync_tools_answer_whole`: the whole replies of `sync.status` and `sync.run`, and of
+  `pos.list_products` after an invented menu came in.
+- `new_icash_clock_test`: the nights the clocks change, with the till of `tests/nightfake.*`, which filters and sorts by its
+  local time as iCash does: a receipt every three minutes around the change, no pull or a gap of 20 to 40 minutes at seven
+  places, and every receipt stored exactly once.
+- `new_secrets_test`: a story with all outside services answering (iCash, D1, Viva with its token call), tool calls of a
+  person, of the service and of an expired token, and a restart; then every secret of `tests/secretscan.c` is looked for in
+  the event file, the lake rows (hex), the blobs, the log and the replies: API keys, the iCash session, the Viva token and its
+  Basic forms, and the claims and signatures of the Access tokens. `a_leaked_secret_is_found_*` puts each secret into each
+  place and requires the scan to find it; a log with no line or a full one, and a place that cannot be read, fail.
+- `new_icash_wait_test`: an add iCash did not answer, through the whole application with the stand-in of `tests/icashfake.*`
+  (it lists an added item or category, late if the story says so): listed late it is sent once; lost it is sent again only
+  after two listings at least 300 s apart, also with `sync.run` every 30 s; lost twice it stops with one notification.
+- `new_icash_crash_test`: the same stories and the updates, each with the process dying at steps of the files around the
+  send, then started again: nothing is sent twice that iCash shows, no change is lost, and the reads answer.
+- `new_icash_till_test`: 2,300 receipts listed by the stand-in of `tests/tillfake.*` (150 in one second, 16 with the same time
+  across the limit of 20 pages, numbers out of time order): every receipt is stored exactly once, also with the process
+  dying at the limit or at the start of the next pull, and no page is asked for twice in a row.
+- `new_website_test`: bookings against the stand-in of `tests/sitefake.*`, which keeps the website's rows, applies each
+  write and answers reads from them. `the_reads_answer_whole` pins the replies of `calendar.upcoming`, `calendar.find`,
+  `calendar.series`, `reservations.list` and `reservations.get`; a booking, a table change and a cancellation are each
+  written once and read back; a write that landed without an answer is not sent again, and a lost one is.
+- `new_website_crash_test`: the same changes with the process dying at each write step around the write, the check before it
+  or the read of changes: at the end the website holds the change once, or the caller got no answer and nothing changed.
 - `new_program_test`: `takes_a_real_directory` (`hostsim` on the real-file port, R5: two runs on one directory, the file
   kept and opened again, a body read beside the case file). The test runs the real-file port through
   `parity_new_program_on` with a `posix_fs` table whose `fsync` does nothing: with every write flushed, the two boots
@@ -192,4 +222,7 @@ holds; a disk that would pass it is refused at the kit's `simfs_init`. `the_disk
 `src/new_fixture.c`: the key fixture's files. `src/new_answers.c`: scripted answers as `hostsim` rules.
 `src/new_request.c`: requests, clients and forms. `src/new_reply.c`: transcript texts. `src/new_run.c`: the steps.
 `src/new_program.c`, `src/new_files.c`, `src/parity_new_main.c`: the program.
-`tests/newkit.*`: the test kit (a runner on `simfs`).
+`tests/newkit.*`: the test kit (a runner on `simfs`; `newkit_run_icash` plays a case whose icash answers the test gives). `tests/icashfake.*`: an iCash that keeps what it is sent. `tests/tillfake.*`: an iCash with many receipts, answering by `serve`. `tests/nightfake.*`: an iCash on the night the clocks change.
+`tests/tillform.*`: its forms and local times. `tests/sitefake.*`: the website's
+database. `tests/secretscan.*`: the search of
+`new_secrets_test`.

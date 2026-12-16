@@ -1,0 +1,62 @@
+#ifndef LIB_DRV_EXPORTS_EXPORTS_H
+#define LIB_DRV_EXPORTS_EXPORTS_H
+
+#include <stdbool.h>
+#include <stddef.h>
+#include <stdint.h>
+
+#include "lib/drv/loop/drvport.h"
+#include "lib/drv/media/media.h"
+#include "lib/mod/export/catalog/export_catalog.h"
+
+enum { EXPORTS_ANSWERS = 8 };
+
+typedef struct exports_ask {
+    uint32_t case_id;
+    uint32_t editor;
+} exports_ask;
+
+typedef struct exports_text {
+    unsigned char *bytes;
+    uint32_t capacity;
+    uint32_t len;
+} exports_text;
+
+typedef struct exports_source {
+    const void *context;
+    uint8_t (*make)(const void *context, const exports_ask *ask, exports_text *text);
+} exports_source;
+
+typedef struct exports_kinds {
+    uint16_t system;
+    uint16_t write_kind;
+    uint16_t written_kind;
+    uint16_t drop_kind;
+} exports_kinds;
+
+typedef struct exports_config {
+    evhost *host;
+    media_store *store;
+    exports_source source;
+    exports_kinds kinds;
+} exports_config;
+
+typedef struct exports {
+    exports_config config;
+    export_written pending[EXPORTS_ANSWERS];
+    drv_inlet inlet;
+    _Alignas(8) unsigned char held[EXPORT_WRITTEN_BYTES];
+    uint32_t pending_first;
+    uint32_t pending_count;
+    bool ready;
+    bool usable;
+    bool low_space;
+    uint8_t reserved[5];
+    media_stored stored;
+    _Alignas(16) unsigned char text[EXPORT_BYTES_LIMIT];
+} exports;
+
+bool exports_init(exports *driver, const exports_config *config);
+drv exports_driver(exports *driver);
+
+#endif

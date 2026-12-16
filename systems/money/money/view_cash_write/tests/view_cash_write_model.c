@@ -146,6 +146,11 @@ static const char *const weekdays[7] = {"Thu", "Fri", "Sat", "Sun", "Mon", "Tue"
 
 static void not_final(const cwm_input *input, cwm_expect *expect, int32_t night) {
     if (money_sales_shared_night_final(input->sales, night)) return;
+    if (money_sales_shared_taken_up_to(input->sales) <= 0) {
+        cwm_append(expect, "The night is not final yet: not known yet up to when receipts are taken in; later receipts are "
+                           "not included.\n");
+        return;
+    }
     cwm_append(expect, "The night is not final yet: receipts taken in up to ");
     cwm_local(expect, money_sales_shared_taken_up_to(input->sales));
     cwm_append(expect, "; later receipts are not included.\n");

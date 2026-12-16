@@ -6,6 +6,7 @@
 
 static const char fight[] = "{\"title\":\"Fight at the door\",\"place\":\"outside\",\"description\":\"guest-a pushed guest-b.\\nDoor saw it.\"}";
 static const char spill[] = "{\"title\":\"Spilled drink\",\"place\":\"inside\",\"assignee\":2}";
+static const char other_version[] = "Refused: this tool is not in the version of the server that runs now; nothing was done.\n";
 static const int64_t day_us = 86400000000;
 
 static const char *ask_case(uint32_t case_id) {
@@ -34,7 +35,8 @@ static void t_an_owner_gets_the_whole_case_and_the_view_is_audited(ctest_t *test
     strcpy(wanted, ask_bench_join("Case ", case_id, ""));
     strcat(wanted, " (2026-001): Fight at the door\nStatus open; outside\nOpened 2026-12-11 16:40 by owner-a; changed "
                    "2026-12-11 16:40\nKept indefinitely; reason: legal evidence\nAccess: the owners\n- staff-a (person 2): view "
-                   "until 2026-12-31\n\nguest-a pushed guest-b.\nDoor saw it.\n");
+                   "until 2026-12-31\n\nguest-a pushed guest-b.\nDoor saw it.\n\nPeople: none\nRelated cases: none\nActions: none\n"
+                   "Entries: 0; list_case_entries shows them.\nFiles: none\n");
     CHECK(test, ask_bench_answer_is(CASES_TOOL_GET, ASK_BENCH_OWNER, ask_case(case_id), wanted));
     CHECK(test, ask_bench_seen_is(HOUSE_CASE_GET, CASES_SEEN_ALLOWED, case_id, 1));
     CHECK_EQ_U64(test, ask_bench_outputs(), 2);
@@ -49,7 +51,8 @@ static void t_a_grantee_sees_the_case_without_its_number_or_other_grants(ctest_t
     CHECK(test, grant(case_id, ASK_BENCH_OTHER, ",\"level\":\"view\"}") == 1u);
     strcpy(wanted, ask_bench_join("Case ", case_id, ""));
     strcat(wanted, ": Spilled drink\nStatus open; inside\nOpened 2026-12-11 16:40 by owner-a; changed 2026-12-11 16:40; assigned to "
-                   "staff-a\nKept indefinitely; reason: legal evidence\nYour access:\n- staff-a (person 2): contribute\n");
+                   "staff-a\nKept indefinitely; reason: legal evidence\nYour access:\n- staff-a (person 2): contribute\nPeople: none\n"
+                   "Related cases: none\nActions: none\nEntries: 0; list_case_entries shows them.\nFiles: none\n");
     CHECK(test, ask_bench_answer_is(CASES_TOOL_GET, ASK_BENCH_STAFF, ask_case(case_id), wanted));
     CHECK(test, ask_bench_seen_is(HOUSE_CASE_GET, CASES_SEEN_ALLOWED, case_id, 1));
 }
@@ -148,7 +151,21 @@ static void t_get_refuses_bad_arguments_as_invalid(ctest_t *test) {
                                  "Refused: the arguments must be one JSON object of at most 65,472 bytes; nothing was changed.\n"));
 }
 
+static void t_a_tool_of_another_version_is_refused_at_once(ctest_t *test) {
+    static const uint16_t unknown[] = {CASES_TOOLS, CALL_TOOL_MAX};
+    CHECK(test, ask_bench_reset());
+    for (uint32_t index = 0; index < sizeof unknown / sizeof unknown[0]; index++) {
+        bool is_error = false;
+        const char *reply = NULL;
+        CHECK_EQ_U64(test, ask_bench_ask_as(unknown[index], ASK_BENCH_OWNER, "{}"), EVTEST_OK);
+        reply = ask_bench_reply(&is_error);
+        CHECK(test, reply != NULL && strcmp(reply, other_version) == 0 && is_error);
+        CHECK_EQ_U64(test, ask_bench_outputs(), 1);
+    }
+}
+
 CTEST_SUITE("cases_ask_read",
+            {"a_tool_of_another_version_is_refused_at_once", t_a_tool_of_another_version_is_refused_at_once},
             {"an_owner_gets_the_whole_case_and_the_view_is_audited", t_an_owner_gets_the_whole_case_and_the_view_is_audited},
             {"a_grantee_sees_the_case_without_its_number_or_other_grants",
              t_a_grantee_sees_the_case_without_its_number_or_other_grants},

@@ -7,8 +7,10 @@
 #include "lib/base/ports/ports.h"
 #include "lib/drv/blobs/blobs.h"
 #include "lib/drv/clock/drvclock.h"
+#include "lib/drv/exports/exports.h"
 #include "lib/drv/https/https.h"
 #include "lib/drv/loop/drvloop.h"
+#include "lib/drv/mediaserve/mediaserve.h"
 #include "lib/drv/socket/socket.h"
 #include "lib/rt/evhost/evhost.h"
 
@@ -18,6 +20,8 @@ enum {
     ROOT_SLOT_BLOBS,
     ROOT_SLOT_HTTPS,
     ROOT_SLOT_DROP,
+    ROOT_SLOT_MEDIA,
+    ROOT_SLOT_EXPORTS,
     ROOT_SLOT_SOCKET,
     ROOT_SLOTS
 };
@@ -37,6 +41,8 @@ typedef struct root_wiring {
     https_kinds calls[HTTPS_SYSTEMS];
     blobs_kinds stores[BLOBS_KINDS];
     sock_kinds sockets;
+    mserve_kinds media;
+    exports_kinds exports;
     uint16_t binding_count;
     uint16_t tick_count;
     uint16_t call_count;
@@ -73,7 +79,11 @@ bool root_wire_store(root_wiring *wiring, const ev_system *system, const root_wi
 bool root_wire_console(root_wiring *wiring, const ev_system *system, const root_wish *wish);
 bool root_wire_clock(root_wiring *wiring, const ev_system *system, const root_wish *wish);
 bool root_wire_drop(root_wiring *wiring, const ev_system *system, const root_wish *wish);
+bool root_wire_media(root_wiring *wiring, const ev_system *system, const root_wish *wish);
+bool root_wire_exports(root_wiring *wiring, const ev_system *system, const root_wish *wish);
 bool root_clock_misfit(const root_wiring *wiring, uint16_t *system, uint16_t *kind);
+bool root_media_bound(const root_wiring *wiring);
+bool root_exports_bound(const root_wiring *wiring);
 bool root_unbound_outlet(const root_wiring *wiring, const ev_application *application, uint16_t *system,
                          uint16_t *kind);
 

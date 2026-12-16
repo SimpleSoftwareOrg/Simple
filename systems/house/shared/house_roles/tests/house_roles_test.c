@@ -152,7 +152,38 @@ static void t_a_bad_owner_list_is_not_applied_and_a_new_one_replaces_the_old(cte
     CHECK_EQ_U64(test, roles_bench_book()->owner_count, 0);
 }
 
-CTEST_SUITE("house_roles", {"the_sizes_are_pinned", t_the_sizes_are_pinned},
+static uint32_t matches_of(const char *email, uint32_t *person) {
+    return house_roles_by_email(roles_bench_book(), core_str_from_cstr(email), person);
+}
+
+static void t_an_email_names_one_active_person_or_nobody(ctest_t *test) {
+    uint32_t person = 99;
+    CHECK(test, fresh());
+    CHECK_EQ_I64(test, roles_bench_added(3, "Ana Example", "ana@example.com"), EVTEST_OK);
+    CHECK_EQ_I64(test, roles_bench_added(4, "Bo Example", "bo@example.com"), EVTEST_OK);
+    CHECK_EQ_U64(test, matches_of("ANA@example.com", &person), 1);
+    CHECK_EQ_U64(test, person, 3);
+    CHECK_EQ_U64(test, matches_of("ana@example.co", &person), 0);
+    CHECK_EQ_U64(test, person, 0);
+    CHECK_EQ_I64(test, roles_bench_email(4, "Ana@Example.com"), EVTEST_OK);
+    CHECK_EQ_U64(test, matches_of("ana@example.com", &person), 2);
+    CHECK_EQ_U64(test, person, 0);
+    CHECK_EQ_I64(test, roles_bench_removed(3), EVTEST_OK);
+    CHECK_EQ_U64(test, matches_of("ana@example.com", &person), 1);
+    CHECK_EQ_U64(test, person, 4);
+}
+
+static void t_an_empty_email_never_names_a_person_without_one(ctest_t *test) {
+    uint32_t person = 99;
+    CHECK(test, fresh());
+    CHECK_EQ_I64(test, roles_bench_added(3, "Ana Example", ""), EVTEST_OK);
+    CHECK_EQ_U64(test, matches_of("", &person), 0);
+    CHECK_EQ_U64(test, person, 0);
+}
+
+CTEST_SUITE("house_roles", {"an_email_names_one_active_person_or_nobody", t_an_email_names_one_active_person_or_nobody},
+            {"an_empty_email_never_names_a_person_without_one", t_an_empty_email_never_names_a_person_without_one},
+            {"the_sizes_are_pinned", t_the_sizes_are_pinned},
             {"an_added_person_is_staff_until_an_owner_email_matches", t_an_added_person_is_staff_until_an_owner_email_matches},
             {"an_email_change_or_a_removal_drops_the_owner_role", t_an_email_change_or_a_removal_drops_the_owner_role},
             {"an_unknown_or_out_of_range_person_has_no_role", t_an_unknown_or_out_of_range_person_has_no_role},

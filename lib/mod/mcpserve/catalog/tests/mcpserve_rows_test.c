@@ -42,6 +42,13 @@ static const row_expect resumed_rows[] = {
     {"reserved", EV_U8, EV_RESERVED, offsetof(mcpserve_resumed, reserved), MCPSERVE_RESUMED_RESERVED_BYTES, false, 0, 0},
 };
 
+static const row_expect mended_rows[] = {
+    {"conn", EV_U64, EV_PLAIN, offsetof(mcpserve_answer_mended, conn), 1, false, 0, 0},
+    {"replaced", EV_U32, EV_PLAIN, offsetof(mcpserve_answer_mended, replaced), 1, true, 1, MCPSERVE_MENDED_MAX},
+    {"family", EV_U16, EV_PLAIN, offsetof(mcpserve_answer_mended, family), 1, true, 0, MCPSERVE_FAMILY_MAX},
+    {"action", EV_U16, EV_PLAIN, offsetof(mcpserve_answer_mended, action), 1, true, 0, MCPSERVE_ACTION_MAX},
+};
+
 static void expect_row(ctest_t *test, const ev_field *row, const row_expect *want) {
     CHECK_EQ_STR(test, row->name, want->name);
     CHECK_EQ_I64(test, row->scalar, want->scalar);
@@ -76,6 +83,14 @@ static void t_pending_rows_equal_the_struct(ctest_t *test) {
 
 static void t_resumed_rows_equal_the_struct(ctest_t *test) {
     expect_rows(test, &mcpserve_resumed_entry, resumed_rows, sizeof resumed_rows / sizeof resumed_rows[0]);
+}
+
+static void t_mended_rows_equal_the_struct_and_the_entry_is_recorded_only(ctest_t *test) {
+    expect_rows(test, &mcpserve_answer_mended_entry, mended_rows, sizeof mended_rows / sizeof mended_rows[0]);
+    CHECK_EQ_STR(test, mcpserve_answer_mended_entry.name, "mcpserve.answer_mended");
+    CHECK_EQ_I64(test, mcpserve_answer_mended_entry.use, EV_RECORDED_ONLY);
+    CHECK_EQ_I64(test, mcpserve_answer_mended_entry.tail, EV_TAIL_NONE);
+    CHECK_EQ_U64(test, evcat_payload_max(&mcpserve_answer_mended_entry), 16);
 }
 
 static void t_entries_carry_their_fixed_size_tail_border_and_use(ctest_t *test) {
@@ -132,6 +147,8 @@ static void t_state_and_outcome_codes_are_one_and_two(ctest_t *test) {
 CTEST_SUITE("mcpserve_rows",
             {"pending_rows_equal_the_struct", t_pending_rows_equal_the_struct},
             {"resumed_rows_equal_the_struct", t_resumed_rows_equal_the_struct},
+            {"mended_rows_equal_the_struct_and_the_entry_is_recorded_only",
+             t_mended_rows_equal_the_struct_and_the_entry_is_recorded_only},
             {"entries_carry_their_fixed_size_tail_border_and_use", t_entries_carry_their_fixed_size_tail_border_and_use},
             {"fixed_sizes_and_tail_maxima_equal_the_plan", t_fixed_sizes_and_tail_maxima_equal_the_plan},
             {"every_entry_passes_the_layout_rules", t_every_entry_passes_the_layout_rules},

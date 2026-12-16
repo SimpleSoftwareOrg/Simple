@@ -60,7 +60,7 @@ static uint32_t pack_pending(const uint8_t *bytes) {
     pending.reader = bytes[4] % 3u;
     pending.family = bytes[5] < 128u ? bytes[5] % 4u : UINT16_MAX;
     pending.action = bytes[6] < 128u ? bytes[6] % 5u : UINT16_MAX;
-    pending.tool = bytes[7] < 128u ? bytes[7] % 5u : (bytes[7] < 192u ? MCPSERVE_TOOL_MAX + 1u : UINT16_MAX);
+    pending.tool = bytes[7] < 128u ? bytes[7] % 5u : (bytes[7] < 192u ? MCPSERVE_TOOL_MAX + (bytes[7] & 1u) : UINT16_MAX);
     pending.email_bytes = (uint16_t)email_bytes;
     pending.headers = bytes[8] % 8u;
     pending.id_bytes = 1;

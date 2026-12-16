@@ -12,11 +12,11 @@ range field row_kind 1 5
 range field verdict 1 6
 range field row 0 191
 2 notify.opened 3ce54c0669c28e628dd17d288cc89130ca098e2f9bd50bf54df76c6d3359a3f6
-range field kind 1537 4101
+range field kind 1537 4355
 range field title_bytes 1 32
 range field night 0 2147483647
 3 notify.rejected dce6002b17a354d26acb9715e91bd5d92ed666a384c9750d8aceb6dbf95c173b
-range field kind 1537 4101
+range field kind 1537 4355
 range field reason 1 9
 4 people.added d119a25ebf43b8808f530a129f56062546463bb910800a65577a1a85aeb49d8d
 range field person 1 4294967295
@@ -53,4 +53,8 @@ range field name_bytes 0 56
 16 staff.contracts_role_set 1859542bd705a4072172efca72ae5eaaddc6666d38bf78d39304b6d5b7e5eddf
 range field position 1 32
 range field role 0 2
-head 17 80a111368fa13ef74d5fa5ef854a021783e8fdbd2739f2f7d733db4977bc55c8
+17 notify.raise 9d45380a9051b7869f950d7071da261de74b271a58cf1d47c3594e29979c635b
+range field kind 1537 4355
+range field title_bytes 1 32
+range field night 0 2147483647
+head 18 f95f6bdf0a13b7044f2949643dad2837a67e4aa7a222b57ff898e308da0d5f43

@@ -94,9 +94,20 @@ static void t_the_report_tools_are_left_to_supply_report(ctest_t *test) {
     CHECK_EQ_U64(test, supply_bench_outputs(), 1);
 }
 
+static void t_a_tool_of_another_version_is_refused_at_once(ctest_t *test) {
+    static const char text[] = "Refused: this tool is not in the version of the server that runs now; nothing was done.";
+    static const uint16_t unknown[] = {SUPPLY_TOOLS, CALL_TOOL_MAX};
+    CHECK(test, supply_bench_reset());
+    for (uint32_t index = 0; index < sizeof unknown / sizeof unknown[0]; index++) {
+        CHECK(test, supply_bench_refused_is(unknown[index], "{}", text));
+        CHECK_EQ_U64(test, supply_bench_outputs(), 1);
+    }
+}
+
 CTEST_SUITE("supply_ask_read", {"the_module_is_pinned", t_the_module_is_pinned},
             {"suppliers_are_listed", t_suppliers_are_listed},
             {"articles_show_the_pack_the_stock_and_the_latest_price", t_articles_show_the_pack_the_stock_and_the_latest_price},
             {"a_long_article_list_is_cut_with_the_next_offset", t_a_long_article_list_is_cut_with_the_next_offset},
             {"prices_show_the_history_or_the_latest", t_prices_show_the_history_or_the_latest},
-            {"the_report_tools_are_left_to_supply_report", t_the_report_tools_are_left_to_supply_report})
+            {"the_report_tools_are_left_to_supply_report", t_the_report_tools_are_left_to_supply_report},
+            {"a_tool_of_another_version_is_refused_at_once", t_a_tool_of_another_version_is_refused_at_once})

@@ -40,9 +40,17 @@ static const unsigned char *blob_bytes;
 static uint32_t blob_length;
 static unsigned char blob_hash[OUTCALL_HASH_BYTES];
 
+static const ev_entry *bench_foreign_entries[BENCH_FOREIGN_COUNT];
+
+static const ev_catalog bench_foreign = {.name = "outside.foreign", .scope = EV_SCOPE_FOREIGN,
+                                         .entries = bench_foreign_entries, .entry_count = BENCH_FOREIGN_COUNT};
+
+static const ev_bind bench_seen_binds[] = {{0, BENCH_RUN_WANTED}};
+
 static const ev_instance bench_instances[] = {
     {.module = &d1_parse_module, .state = &bench_state, .initial = &bench_initial, .state_bytes = sizeof bench_state},
-    {.module = &d1_seen_module, .state = &bench_seen_state, .state_bytes = sizeof bench_seen_state},
+    {.module = &d1_seen_module, .state = &bench_seen_state, .state_bytes = sizeof bench_seen_state,
+     .binds = bench_seen_binds, .bind_count = 1},
 };
 
 static const ev_instance bench_shared[] = {
@@ -55,6 +63,7 @@ static const ev_subsystem bench_subsystem = {.name = "d1", .catalog = &d1_catalo
 static const ev_kind_ref bench_inputs[] = {
     {.kind = D1_CLOCK_TICK, .entry = &clock_tick_entry},
     {.kind = D1_OUTCALL_ANSWERED, .entry = &outcall_answered_entry},
+    {.kind = BENCH_RUN_WANTED, .entry = &sync_run_wanted_entry},
 };
 
 static const unsigned char *bench_blob(void *context, const unsigned char *hash, uint32_t *bytes) {
@@ -78,8 +87,15 @@ static const evtest_need_config bench_need_config = {.need = bench_need, .wake_s
                                                      .wake_offset = offsetof(d1_parse_walk, wake_s),
                                                      .tick_kind = D1_CLOCK_TICK, .wake_kind = D1_CLOCK_WAKE};
 
+static bool fill_foreign(void) {
+    if (outside_foreign.entry_count + 1u != BENCH_FOREIGN_COUNT) return false;
+    memcpy(bench_foreign_entries, outside_foreign.entries, outside_foreign.entry_count * sizeof bench_foreign_entries[0]);
+    bench_foreign_entries[BENCH_FOREIGN_COUNT - 1] = &sync_run_wanted_entry;
+    return true;
+}
+
 static bool open_kit(void) {
-    evtest_config config = {.system_name = "outside", .subsystem = &bench_subsystem, .foreign = &outside_foreign,
+    evtest_config config = {.system_name = "outside", .subsystem = &bench_subsystem, .foreign = &bench_foreign,
                             .shared = bench_shared, .shared_count = 1,
                             .module = "d1.parse", .area = bench_area, .area_bytes = sizeof bench_area,
                             .scratch = &bench_scratch, .scratch_bytes = sizeof bench_scratch,
@@ -88,6 +104,7 @@ static bool open_kit(void) {
                                .step_bytes = BENCH_STEP_BYTES, .inputs = bench_inputs,
                                .input_count = sizeof bench_inputs / sizeof bench_inputs[0], .blobs = bench_blob,
                                .need = &bench_need_config};
+    if (!fill_foreign()) return false;
     return evtest_kit_open(&kit, &config, &extra, NULL) == EVTEST_OK;
 }
 

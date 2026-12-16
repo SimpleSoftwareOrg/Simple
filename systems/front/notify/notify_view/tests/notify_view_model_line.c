@@ -24,6 +24,7 @@ static const model_kind kinds[] = {
     {NOTIFY_KIND_LABOUR_FINDING, "labour rule broken", "person"},
     {NOTIFY_KIND_SCHEDULE_UNAPPROVED, "schedule not approved", "month"},
     {NOTIFY_KIND_COVERAGE, "staffing rule failed", "night"},
+    {NOTIFY_KIND_POS_UNCONFIRMED, "not confirmed by iCash: look there; if it is missing, ask for it again", "change"},
 };
 
 static const model_kind *kind_of(uint16_t kind) {
@@ -112,9 +113,20 @@ static bool put_night(model_text *out, const model_kind *row, const uint8_t *sub
     return true;
 }
 
+static bool put_add(model_text *out, const model_kind *row, const uint8_t *subject) {
+    uint32_t which = word_at(subject, 4);
+    if (word_at(subject, 0) == 0 || which == 0 || which > 2 || !zero_after(subject, 12)) return false;
+    notify_view_model_put_text(out, which == 1 ? "product " : "category ");
+    notify_view_model_put_text(out, row->subject_words);
+    notify_view_model_put_text(out, " ");
+    notify_view_model_put_number(out, word_at(subject, 0));
+    return true;
+}
+
 static bool put_numbered(model_text *out, const model_kind *row, const alerts_record *record) {
     uint32_t number = word_at(record->subject, 0);
     uint32_t since = word_at(record->subject, 4);
+    if (record->kind == NOTIFY_KIND_POS_UNCONFIRMED) return put_add(out, row, record->subject);
     if (number == 0 || !zero_after(record->subject, 8)) return false;
     notify_view_model_put_text(out, row->subject_words);
     notify_view_model_put_text(out, " ");

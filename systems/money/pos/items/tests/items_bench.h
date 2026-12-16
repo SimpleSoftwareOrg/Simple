@@ -46,6 +46,7 @@ items_change_info items_bench_change(uint32_t key);
 bool bench_change_set(uint32_t change, uint32_t key, uint8_t kind, uint8_t mask);
 bool bench_change_set_fact(const pos_change_set *set);
 bool bench_change_named(uint32_t change, const char *name);
+bool bench_change_held(uint32_t change, uint32_t rev, const char *reason);
 bool bench_change_failed(uint32_t change, uint32_t rev, const char *reason);
 bool bench_change_applied(uint32_t change, uint32_t key, uint32_t pos_id, uint8_t outcome);
 bool bench_local_add(uint32_t change, uint32_t key, const char *name);

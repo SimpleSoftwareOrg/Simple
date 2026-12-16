@@ -17,12 +17,30 @@ typedef struct newkit_record {
     int64_t time_us;
 } newkit_record;
 
+typedef bool (*newkit_read_fn)(void *context, core_str_t path, core_buf_t *into);
+
+typedef struct newkit_icash {
+    const char *text;
+    const char *venue;
+    newkit_read_fn read;
+    const char *crash_service;
+    const char *crash_operation;
+    uint64_t crash_at;
+    parity_new_serve_fn serve;
+    uint32_t services;
+} newkit_icash;
+
 parity_new_runner *newkit_runner(void);
 bool newkit_fresh_files(void);
 ports_kfs_t newkit_files(void);
 void newkit_prepare(void);
 parity_new_rc newkit_run(const char *text);
 parity_new_rc newkit_run_again(const char *text);
+parity_new_rc newkit_play_icash(const newkit_icash *play);
+parity_new_rc newkit_play_icash_again(const newkit_icash *play);
+core_str_t newkit_exchanges(void);
+void newkit_forget_exchanges(void);
+parity_new_rc newkit_run_icash(const char *text, const char *venue, newkit_read_fn read);
 const char *newkit_transcript(void);
 const char *newkit_line(uint32_t step);
 bool newkit_line_starts(uint32_t step, const char *start);

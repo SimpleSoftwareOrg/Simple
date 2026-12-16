@@ -11,7 +11,9 @@ c_library(
         "//systems/outside/d1/catalog:catalog",
         "//systems/outside/foreign:foreign",
         "//systems/outside/shared/outside_venue:outside_venue",
+        "//systems/outside/sync/catalog:catalog",
         "//systems/venue/calendar/catalog:catalog",
+        "//systems/venue/reservations/catalog:catalog",
     ],
     visibility = ["PUBLIC"],
 )
@@ -19,5 +21,11 @@ c_library(
 c_test(
     name = "d1_seen_test",
     srcs = ["tests/d1_seen_test.c"],
+    deps = [":d1_seen"],
+)
+
+c_test(
+    name = "d1_seen_bookings_test",
+    srcs = ["tests/d1_seen_bookings_test.c"],
     deps = [":d1_seen"],
 )

@@ -16,10 +16,12 @@ static void reply_thunk_tick(const ev_view *view, const ev_head *head, const uns
     reply_on_tick(view, head, &event, out);
 }
 
-static const ev_entry *const reply_slots[] = {&call_reply_entry, &clock_tick_entry, &http_send_entry};
+static const ev_entry *const reply_slots[] = {&call_reply_entry, &clock_tick_entry, &http_send_entry,
+                                              &mcpserve_answer_mended_entry};
 
 static const ev_emit reply_call_reply_emits[] = {
     {.kind = REPLY_SLOT_SEND, .most = REPLY_PARTS_MAX, .entry = &http_send_entry},
+    {.kind = REPLY_SLOT_ANSWER_MENDED, .most = 1, .entry = &mcpserve_answer_mended_entry},
 };
 
 static const ev_emit reply_tick_emits[] = {
@@ -65,4 +67,12 @@ unsigned char *reply_emit_send(ev_out *out, const http_send *event, uint32_t tai
     if (payload == NULL) return NULL;
     memcpy(payload, event, sizeof *event);
     return payload + sizeof *event;
+}
+
+bool reply_emit_answer_mended(ev_out *out, const mcpserve_answer_mended *event) {
+    unsigned char *payload = ev_reserve(out, REPLY_SLOT_ANSWER_MENDED, sizeof *event);
+    if (payload == NULL) return false;
+    memcpy(payload, event, sizeof *event);
+    ev_commit(out);
+    return true;
 }

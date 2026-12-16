@@ -189,6 +189,20 @@ static void t_a_night_outside_the_century_is_shown_in_hex(ctest_t *test) {
     CHECK(test, strstr(hex_line(&raise), " | for night 2099-12-31 | ") != NULL);
 }
 
+static void t_an_unconfirmed_add_names_the_product_or_category_change(ctest_t *test) {
+    view_bench_raise raise = raise_of(NOTIFY_KIND_POS_UNCONFIRMED, "Lemonade");
+    put_number(raise.subject, 0, 12);
+    put_number(raise.subject, 4, 1);
+    put_number(raise.subject, 8, 3);
+    CHECK(test, open_with(&raise));
+    CHECK(test, strstr(listed_line(), " | open | not confirmed by iCash: look there; if it is missing, ask for it again | for product change 12 | ") != NULL);
+    put_number(raise.subject, 4, 2);
+    CHECK(test, open_with(&raise));
+    CHECK(test, strstr(listed_line(), " | for category change 12 | ") != NULL);
+    put_number(raise.subject, 4, 3);
+    CHECK(test, strstr(hex_line(&raise), " | for subject ") != NULL);
+}
+
 CTEST_SUITE("notify_view_subject",
             {"a_missing_statement_names_the_account_and_month", t_a_missing_statement_names_the_account_and_month},
             {"missing_fiscal_reports_name_the_device_and_month", t_missing_fiscal_reports_name_the_device_and_month},
@@ -205,4 +219,6 @@ CTEST_SUITE("notify_view_subject",
             {"a_closed_month_without_a_close_is_shown_in_hex", t_a_closed_month_without_a_close_is_shown_in_hex},
             {"a_finding_without_person_monday_or_rule_is_shown_in_hex",
              t_a_finding_without_person_monday_or_rule_is_shown_in_hex},
-            {"a_night_outside_the_century_is_shown_in_hex", t_a_night_outside_the_century_is_shown_in_hex})
+            {"a_night_outside_the_century_is_shown_in_hex", t_a_night_outside_the_century_is_shown_in_hex},
+            {"an_unconfirmed_add_names_the_product_or_category_change",
+             t_an_unconfirmed_add_names_the_product_or_category_change})

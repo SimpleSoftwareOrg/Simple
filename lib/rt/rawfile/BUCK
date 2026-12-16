@@ -73,6 +73,14 @@ c_library(
     ],
 )
 
+c_library(
+    name = "rawfile_walk_model",
+    srcs = ["tests/rawfile_walk_model.c"],
+    headers = ["tests/rawfile_walk_model.h"],
+    deps = [":rawfile_fixture"],
+    exported_deps = [":rawfile"],
+)
+
 _TEST_DEPS = [
     ":rawfile",
     ":rawfile_fixture",
@@ -105,6 +113,12 @@ c_test(name = "rawfile_parse_test", srcs = ["tests/rawfile_parse_test.c"], deps 
 c_test(name = "rawfile_open_test", srcs = ["tests/rawfile_open_test.c"], deps = _TEST_DEPS)
 
 c_test(name = "rawfile_walk_test", srcs = ["tests/rawfile_walk_test.c"], deps = _TEST_DEPS)
+
+c_test(
+    name = "rawfile_window_test",
+    srcs = ["tests/rawfile_window_test.c"],
+    deps = _TEST_DEPS + [":rawfile_walk_model"],
+)
 
 c_test(name = "rawfile_commit_test", srcs = ["tests/rawfile_commit_test.c"], deps = _TEST_DEPS)
 
@@ -162,4 +176,10 @@ c_fuzz(
     name = "rawfile_open_fuzz",
     srcs = ["tests/rawfile_open_fuzz.c"],
     deps = [":rawfile", ":rawfile_resolve_model", ":rawfile_side", "//lib/sim/simfs:simfs", "//lib/sim/simrng:simrng"],
+)
+
+c_fuzz(
+    name = "rawfile_walk_fuzz",
+    srcs = ["tests/rawfile_walk_fuzz.c"],
+    deps = [":rawfile", ":rawfile_fixture", ":rawfile_walk_model"],
 )

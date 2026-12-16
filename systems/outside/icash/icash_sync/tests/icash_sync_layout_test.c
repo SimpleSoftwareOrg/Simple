@@ -20,7 +20,7 @@ enum { SLOT_RUN_WANTED = EV_SCOPE_SLOT * EV_SCOPE_KINDS };
 static icash_sync_sync image;
 
 static void t_selector_sizes_and_offsets_are_pinned(ctest_t *test) {
-    CHECK_EQ_U64(test, sizeof(icash_sync_sync), 21360);
+    CHECK_EQ_U64(test, sizeof(icash_sync_sync), 21408);
     CHECK_EQ_U64(test, sizeof(icash_absent_row), 24);
     CHECK_EQ_U64(test, sizeof(icash_backfill), 16432);
     CHECK_EQ_U64(test, sizeof(icash_sync_fetched), 8);
@@ -58,7 +58,7 @@ static void t_backfill_offsets_are_pinned(ctest_t *test) {
     CHECK_EQ_U64(test, offsetof(icash_backfill, streak), 46);
     CHECK_EQ_U64(test, offsetof(icash_backfill, attempts), 47);
     CHECK_EQ_U64(test, offsetof(icash_backfill, queue), 48);
-    CHECK_EQ_U64(test, ICASH_SYNC_SCRATCH_BYTES, 21432);
+    CHECK_EQ_U64(test, ICASH_SYNC_SCRATCH_BYTES, 21480);
 }
 
 static void t_constants_match_the_contract(ctest_t *test) {
@@ -93,7 +93,7 @@ static bool handles(uint16_t kind, uint16_t emits) {
 
 static void t_the_module_handles_fourteen_kinds_and_reads_three_selectors(ctest_t *test) {
     CHECK_EQ_U64(test, icash_sync_module.handler_count, 14);
-    CHECK(test, handles(ICASH_CLOCK_TICK, 4));
+    CHECK(test, handles(ICASH_CLOCK_TICK, 9));
     CHECK(test, handles(ICASH_OUTCALL_DONE, 7));
     CHECK(test, handles(ICASH_LISTED, 2));
     CHECK(test, handles(EV_KIND_STEP_REFUSED, 2));
@@ -121,10 +121,10 @@ static void t_the_backfill_request_posts_one_wake(ctest_t *test) {
     CHECK(test, handles(OUTSIDE_FOREIGN_MIX_BACKFILL_WANTED, 1));
 }
 
-static void t_the_fold_owns_the_sync_selector_and_takes_sixteen_kinds(ctest_t *test) {
+static void t_the_fold_owns_the_sync_selector_and_takes_eighteen_kinds(ctest_t *test) {
     CHECK_EQ_U64(test, icash_sync_module.selector_count, 1);
     CHECK(test, strcmp(icash_sync_module.selectors[0].name, "icash.sync") == 0);
-    CHECK_EQ_U64(test, icash_sync_module.selectors[0].fold_count, 16);
+    CHECK_EQ_U64(test, icash_sync_module.selectors[0].fold_count, 18);
     CHECK_EQ_U64(test, icash_sync_module.state_bytes, sizeof(icash_sync_state));
 }
 
@@ -197,8 +197,8 @@ CTEST_SUITE("icash_sync_layout",
              t_the_module_handles_fourteen_kinds_and_reads_three_selectors},
             {"the_wake_only_handlers_post_one_wake", t_the_wake_only_handlers_post_one_wake},
             {"the_backfill_request_posts_one_wake", t_the_backfill_request_posts_one_wake},
-            {"the_fold_owns_the_sync_selector_and_takes_sixteen_kinds",
-             t_the_fold_owns_the_sync_selector_and_takes_sixteen_kinds},
+            {"the_fold_owns_the_sync_selector_and_takes_eighteen_kinds",
+             t_the_fold_owns_the_sync_selector_and_takes_eighteen_kinds},
             {"the_wiring_opens_in_the_bench_with_its_neighbours", t_the_wiring_opens_in_the_bench_with_its_neighbours},
             {"every_cell_of_the_table_emits_what_it_should", t_every_cell_of_the_table_emits_what_it_should},
             {"no_cell_emits_more_than_three", t_no_cell_emits_more_than_three})

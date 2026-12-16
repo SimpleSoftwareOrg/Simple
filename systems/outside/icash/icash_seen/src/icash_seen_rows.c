@@ -4,7 +4,6 @@
 
 static const uint64_t digest_start = 14695981039346656037u;
 static const uint64_t digest_prime = 1099511628211u;
-static const int64_t us_per_s = 1000000;
 
 uint64_t icash_seen_digest(const void *bytes, size_t count) {
     const unsigned char *byte = bytes;
@@ -67,33 +66,17 @@ static icash_seen_row *row_for(icash_seen_rows *seen, uint32_t pos_id) {
     return &seen->rows[place];
 }
 
-static void forget_all(icash_seen_rows *seen) {
-    memset(seen, 0, sizeof *seen);
-}
-
-static bool full_due(const icash_seen_rows *seen, int64_t now_us) {
-    if (seen->full_at_us <= 0 || now_us < seen->full_at_us) return true;
-    return now_us - seen->full_at_us >= ICASH_SEEN_FULL_EVERY_S * us_per_s;
-}
-
-void icash_seen_rows_on_go(icash_seen_rows *seen, const ev_head *head, const outcall_go *event) {
-    icash_arg arg;
-    if (event->operation != ICASH_OP_ITEMS) return;
-    memcpy(&arg, event->arg, sizeof arg);
-    if (arg.prev_id != 0) return;
-    seen->full = seen->overflow != 0 || full_due(seen, head->time_us);
-    if (seen->full != 0) seen->overflow = 0;
-}
 
 void icash_seen_rows_on_put_item(icash_seen_rows *seen, const ev_head *head, const pos_put_item *event) {
     icash_seen_row *row;
-    (void)head;
     if (event->pos_id == 0) return;
     if (event->prev_pos_id < event->pos_id) {
         drop_span(seen, first_above(seen, event->prev_pos_id), first_above(seen, event->pos_id - 1u), POS_GONE_PER_PUT);
     }
     row = row_for(seen, event->pos_id);
-    if (row != NULL) row->item = icash_seen_digest(event, sizeof *event);
+    if (row == NULL) return;
+    row->item = icash_seen_digest(event, sizeof *event);
+    row->put_at_us = head->time_us;
 }
 
 void icash_seen_rows_on_put_item_name(icash_seen_rows *seen, const ev_head *head,
@@ -110,17 +93,4 @@ void icash_seen_rows_on_pull_complete(icash_seen_rows *seen, const ev_head *head
     if (event->count == 0) return;
     drop_span(seen, first_above(seen, event->last_pos_id), seen->count, POS_GONE_PER_PULL);
     if (seen->full != 0) seen->full_at_us = head->time_us;
-}
-
-void icash_seen_rows_on_pull_again(icash_seen_rows *seen, const ev_head *head,
-                                         const icash_pull_again *event) {
-    (void)head;
-    (void)event;
-    forget_all(seen);
-}
-
-void icash_seen_rows_on_rt_started(icash_seen_rows *seen, const ev_head *head, const ev_started *event) {
-    (void)seen;
-    (void)head;
-    (void)event;
 }

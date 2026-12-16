@@ -18,8 +18,8 @@
 #include "systems/venue/foreign/venue_foreign.h"
 #include "systems/venue/system/venue_system.h"
 
-enum { VENUE_BOUND = 2333016, MONEY_BOUND = 4071864, OUTSIDE_BOUND = 697016, FRONT_BOUND = 2179944,
-       TRADE_BOUND = 790056, HOUSE_BOUND = 661720 };
+enum { VENUE_BOUND = 2333016, MONEY_BOUND = 4071864, OUTSIDE_BOUND = 697016, FRONT_BOUND = 2180072,
+       TRADE_BOUND = 790056, HOUSE_BOUND = 706048 };
 
 static club_bench bench;
 static evwire_report report;
@@ -56,11 +56,11 @@ static void t_plan_need_equals_the_three_declared_sizes(ctest_t *test) {
 }
 
 static void t_plan_sizes_are_pinned(ctest_t *test) {
-    CHECK_EQ_U64(test, CLUB_PLAN_KINDS, 622);
-    CHECK_EQ_U64(test, CLUB_PLAN_REFS, 1239);
-    CHECK_EQ_U64(test, CLUB_PLAN_INSTANCES, 163);
-    CHECK_EQ_U64(test, CLUB_ROUTES, 180);
-    CHECK_EQ_U64(test, CLUB_BINDINGS, 60);
+    CHECK_EQ_U64(test, CLUB_PLAN_KINDS, 639);
+    CHECK_EQ_U64(test, CLUB_PLAN_REFS, 1290);
+    CHECK_EQ_U64(test, CLUB_PLAN_INSTANCES, 168);
+    CHECK_EQ_U64(test, CLUB_ROUTES, 183);
+    CHECK_EQ_U64(test, CLUB_BINDINGS, 68);
     CHECK_EQ_U64(test, CLUB_TABLES, 17);
 }
 
@@ -167,13 +167,13 @@ static void t_the_budgets_are_the_phase_4_ones(ctest_t *test) {
     CHECK_EQ_U64(test, outside_system.inbox_inputs, 4);
     CHECK_EQ_U64(test, front_system.inbox_inputs, 4);
     CHECK_EQ_U64(test, trade_system.inbox_inputs, 3);
-    CHECK_EQ_U64(test, house_system.inbox_inputs, 2);
+    CHECK_EQ_U64(test, house_system.inbox_inputs, 4);
     CHECK_EQ_U64(test, venue_system.inbox_bytes, 4096);
     CHECK_EQ_U64(test, money_system.inbox_bytes, 4096);
     CHECK_EQ_U64(test, outside_system.inbox_bytes, 196608);
     CHECK_EQ_U64(test, front_system.inbox_bytes, 131072);
     CHECK_EQ_U64(test, trade_system.inbox_bytes, 4096);
-    CHECK_EQ_U64(test, house_system.inbox_bytes, 4096);
+    CHECK_EQ_U64(test, house_system.inbox_bytes, 8192);
 }
 
 enum { CLUB_SERVED_SYSTEMS = 0x7e };

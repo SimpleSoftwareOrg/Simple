@@ -116,11 +116,11 @@ static uint16_t count_routes(uint16_t from, uint16_t into) {
 static void t_the_routes_of_4_8_are_counted_by_pair(ctest_t *test) {
     CHECK_EQ_U64(test, count_routes(MONEY_BENCH_FRONT, MONEY_BENCH_MONEY), 4);
     CHECK_EQ_U64(test, count_routes(MONEY_BENCH_VENUE, MONEY_BENCH_MONEY), 14);
-    CHECK_EQ_U64(test, count_routes(MONEY_BENCH_OUTSIDE, MONEY_BENCH_MONEY), 19);
+    CHECK_EQ_U64(test, count_routes(MONEY_BENCH_OUTSIDE, MONEY_BENCH_MONEY), 21);
     CHECK_EQ_U64(test, count_routes(MONEY_BENCH_MONEY, MONEY_BENCH_VENUE), 2);
     CHECK_EQ_U64(test, count_routes(MONEY_BENCH_MONEY, MONEY_BENCH_OUTSIDE), 21);
     CHECK_EQ_U64(test, count_routes(MONEY_BENCH_MONEY, MONEY_BENCH_FRONT), 11);
-    CHECK_EQ_U64(test, MONEY_BENCH_ROUTES, 71);
+    CHECK_EQ_U64(test, MONEY_BENCH_ROUTES, 73);
 }
 
 CTEST_SUITE("money_wiring",

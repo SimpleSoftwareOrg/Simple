@@ -1,0 +1,51 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "exports",
+    srcs = [
+        "src/exports.c",
+        "src/exports_make.c",
+    ],
+    headers = [
+        "exports.h",
+        "src/exports_internal.h",
+    ],
+    exported_deps = [
+        "//lib/drv/loop:loop",
+        "//lib/drv/media:media",
+        "//lib/mod/export/catalog:catalog",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "exports_kit",
+    srcs = [
+        "tests/desk.c",
+        "tests/desk_app.c",
+        "tests/desk_source.c",
+    ],
+    headers = ["tests/desk.h"],
+    deps = [
+        "gate//third_party/mbedtls:mbedtls",
+        "//lib/sim/simclock:simclock",
+        "//lib/sim/simrng:simrng",
+    ],
+    exported_deps = [
+        ":exports",
+        "//lib/rt/evhost:evhost",
+        "//lib/sim/simfs:simfs",
+    ],
+    visibility = ["//lib/drv/exports/...", "//lib/drv/root/..."],
+)
+
+_DEPS = [
+    ":exports",
+    ":exports_kit",
+]
+
+c_test(name = "exports_test", srcs = ["tests/exports_test.c"], deps = _DEPS)
+
+c_test(name = "exports_take_test", srcs = ["tests/exports_take_test.c"], deps = _DEPS)
+
+c_test(name = "exports_crash_test", srcs = ["tests/exports_crash_test.c"], deps = _DEPS)

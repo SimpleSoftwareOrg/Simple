@@ -9,8 +9,8 @@
 enum {
     LINE_BYTES = 256,
     OUTSIDE_SELECTORS = 26,
-    OUTSIDE_STARTING_EMPTY = 23,
-    OUTSIDE_DERIVED = 3,
+    OUTSIDE_STARTING_EMPTY = 22,
+    OUTSIDE_DERIVED = 4,
     OUTSIDE_WAITING = 0,
     FIXTURE_NIGHTS = 3,
     RAISED_CAP_NIGHTS = 64,
@@ -111,6 +111,7 @@ static void t_every_outside_selector_is_classified(ctest_t *test) {
     CHECK_EQ_U64(test, found.by_class[DUMP_NEW_DERIVED], OUTSIDE_DERIVED);
     CHECK_EQ_U64(test, found.by_class[DUMP_NEW_NOT_COMPARED_YET], OUTSIDE_WAITING);
     CHECK(test, dump_new_row_of("viva.sync")->kind == DUMP_NEW_DERIVED);
+    CHECK(test, dump_new_row_of("d1.seen")->kind == DUMP_NEW_DERIVED);
     CHECK(test, dump_new_row_of("outside.status")->kind == DUMP_NEW_STARTING_EMPTY);
 }
 

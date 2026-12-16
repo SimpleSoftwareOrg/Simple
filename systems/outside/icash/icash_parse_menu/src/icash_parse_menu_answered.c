@@ -91,9 +91,8 @@ void icash_parse_menu_answered_decide(const ev_view *view, const ev_head *head, 
     const icash_parse_menu_menu *menu = icash_parse_menu_read_menu(view);
     const icash_parse_menu_go *sent = menu != NULL ? icash_parse_menu_go_of(menu, event->go_seq) : NULL;
     menu_run *run = sent != NULL ? run_for(out, sent) : NULL;
-    (void)head;
     if (run == NULL) return;
-    run->seen = (icash_seen_view){icash_parse_menu_read_seen(view), icash_parse_menu_read_money(view)};
+    run->seen = (icash_seen_view){icash_parse_menu_read_seen(view), icash_parse_menu_read_money(view), head->time_us};
     base_of(event, &run->base);
     if (event->outcome != ICASH_PARSE_MENU_DRIVER_ANSWERED) {
         icash_parse_menu_verdict_of(ICASH_ANSWER_NONE, icash_parse_menu_driver_outcome(event->outcome), &run->verdict);

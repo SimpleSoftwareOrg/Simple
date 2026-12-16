@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/fmt/eutime/eutime.h"
 #include "systems/outside/icash/icash_sync_next/src/icash_sync_plan.h"
 
 static bool may_start(const icash_sync_sync *sync, const icash_sync_clock *clock) {
@@ -64,6 +65,14 @@ static bool completed(const icash_sync_sync *sync, icash_sync_plan *pick, int64_
     return true;
 }
 
+static bool next_completed(const icash_sync_sync *sync, icash_sync_plan *pick) {
+    (void)completed(sync, pick, sync->pass_from_utc, sync->pass_offset);
+    if (sync->pass_pages == 0) return true;
+    pick->arg.mark_utc = 0;
+    pick->arg.flags = ICASH_ARG_GO_ON;
+    return true;
+}
+
 static bool deleted(icash_sync_plan *pick, int64_t from_utc, uint32_t offset) {
     icash_arg *arg = &pick->arg;
     pick->operation = ICASH_OP_DELETED;
@@ -91,7 +100,7 @@ static bool pick_running(const icash_sync_sync *sync, const icash_sync_world *wo
     if (sync->pull_active != 0) return next_page(sync, pick);
     if (pick_write(sync, world, pick)) return true;
     if (sync->pass_active != 0 && !page_waits_for_details(sync, clock)) {
-        return completed(sync, pick, sync->pass_from_utc, sync->pass_offset);
+        return next_completed(sync, pick);
     }
     if (sync->pass_active != 0) return false;
     if (sync->deleted_active != 0) return deleted(pick, sync->deleted_from_utc, sync->deleted_offset);
@@ -99,10 +108,16 @@ static bool pick_running(const icash_sync_sync *sync, const icash_sync_world *wo
     return false;
 }
 
+static int64_t before_repeated_hour(int64_t from_utc) {
+    int32_t offset_s = eutime_offset_s(from_utc, ICASH_SYNC_UTC_OFFSET_S);
+    int32_t hour_later_s = eutime_offset_s(from_utc + ICASH_SYNC_REPEATED_S, ICASH_SYNC_UTC_OFFSET_S);
+    return hour_later_s < offset_s ? from_utc - ICASH_SYNC_REPEATED_S : from_utc;
+}
+
 static int64_t pass_from(const outside_money_money *money) {
     int64_t taken = outside_money_sales_taken_up_to(money);
     if (taken <= 0) return 0;
-    return taken - ICASH_SYNC_OVERLAP_S > 1 ? taken - ICASH_SYNC_OVERLAP_S : 1;
+    return taken - ICASH_SYNC_OVERLAP_S > 1 ? before_repeated_hour(taken - ICASH_SYNC_OVERLAP_S) : 1;
 }
 
 static bool pass_due(const icash_sync_sync *sync, const icash_sync_world *world, const icash_sync_clock *clock) {
@@ -126,7 +141,7 @@ static bool pick_due(const icash_sync_sync *sync, const icash_sync_world *world,
     if (side_due(sync, sync->pull_wanted, ICASH_SYNC_COUNT_PULL, clock->step_s)) return icash_sync_pull_first_page(pick);
     if (pass_due(sync, world, clock)) return completed(sync, pick, pass_from(world->money), 0);
     if (side_due(sync, sync->deleted_wanted, ICASH_SYNC_COUNT_DELETED, clock->step_s)) {
-        return deleted(pick, clock->now_utc - ICASH_SYNC_DELETED_WINDOW_S, 0);
+        return deleted(pick, before_repeated_hour(clock->now_utc - ICASH_SYNC_DELETED_WINDOW_S), 0);
     }
     if (side_due(sync, sync->open_wanted, ICASH_SYNC_COUNT_OPEN, clock->step_s)) return open_list(pick, 0, 0, false);
     return false;

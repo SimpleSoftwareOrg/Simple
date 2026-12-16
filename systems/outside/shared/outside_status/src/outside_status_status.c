@@ -7,6 +7,7 @@ static bool icash_live(uint16_t operation) {
 
 void outside_status_status_on_icash_started(outside_status_status *state, const ev_head *head, const icash_started *event) {
     if (!icash_live(event->operation)) return;
+    outside_status_list_page(&state->list, event);
     outside_status_open(&state->adapters[OUTSIDE_STATUS_ICASH], head, event->call);
 }
 
@@ -18,6 +19,7 @@ void outside_status_status_on_icash_ended(outside_status_status *state, const ev
     if (adapter->call != 0 && adapter->call == event->call) {
         if (outside_status_gone_of(event)) outside_status_count_gone(&state->gone, adapter, head);
         if (outside_status_void_refused_of(event)) outside_status_count_refused(&state->gone);
+        if (verdict.succeeded) outside_status_list_read(&state->list, event);
     }
     outside_status_close(adapter, head, event->call, &verdict);
 }

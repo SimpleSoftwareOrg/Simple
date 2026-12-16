@@ -53,6 +53,11 @@ static void vcm_sync(vcm_model *model, const items_category_info *info) {
     vcm_words(model, " | ");
     if (info->sync == ITEMS_SYNC_ON_POS) vcm_words(model, "on the POS");
     if (info->sync == ITEMS_SYNC_WAITING) vcm_words(model, "change waiting");
+    if (info->sync == ITEMS_SYNC_WAITING && info->reason.len != 0u) {
+        vcm_words(model, ": ");
+        vcm_reason(model, info->reason);
+        vcm_words(model, "; checking whether the category is there before sending it again");
+    }
     if (info->sync == ITEMS_SYNC_NONE) vcm_words(model, "-");
     if (info->sync != ITEMS_SYNC_FAILED) return;
     vcm_words(model, "last change failed: ");

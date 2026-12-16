@@ -6,7 +6,7 @@
 static icash_seen_rows loose;
 static outside_money_money money;
 static const icash_seen_view view = {.rows = &loose, .money = &money};
-static const int64_t hour_us = (int64_t)ICASH_SEEN_FULL_EVERY_S * 1000000;
+static const int64_t full_us = (int64_t)ICASH_SEEN_FULL_EVERY_S * 1000000;
 
 static icash_arg arg_of(uint32_t prev_id) {
     icash_arg arg;
@@ -195,7 +195,7 @@ static void t_skipping_is_open_only_without_full_overflow_or_a_large_total(ctest
     CHECK(test, !icash_seen_open(&view, 1));
 }
 
-static void t_the_first_listing_and_one_an_hour_after_a_full_end_are_full(ctest_t *test) {
+static void t_the_first_listing_and_one_six_hours_after_one_are_full(ctest_t *test) {
     ev_head head = {.time_us = 5000000};
     outcall_go sent = items_go(0);
     pos_pull_complete complete = {.last_pos_id = 4, .count = 4};
@@ -205,7 +205,7 @@ static void t_the_first_listing_and_one_an_hour_after_a_full_end_are_full(ctest_
     CHECK_EQ_U64(test, loose.full_at_us, 0);
     icash_seen_rows_on_pull_complete(&loose, &head, &complete);
     CHECK_EQ_U64(test, loose.full_at_us, head.time_us);
-    head.time_us += hour_us - 1;
+    head.time_us += full_us - 1;
     icash_seen_rows_on_go(&loose, &head, &sent);
     CHECK_EQ_U64(test, loose.full, 0);
     icash_seen_rows_on_pull_complete(&loose, &head, &complete);
@@ -222,7 +222,7 @@ static void t_a_full_pull_without_its_end_leaves_the_next_one_full(ctest_t *test
     memset(&loose, 0, sizeof loose);
     icash_seen_rows_on_go(&loose, &head, &sent);
     icash_seen_rows_on_pull_complete(&loose, &head, &complete);
-    head.time_us += hour_us;
+    head.time_us += full_us;
     icash_seen_rows_on_go(&loose, &head, &sent);
     CHECK_EQ_U64(test, loose.full, 1);
     head.time_us += 600000000;
@@ -324,8 +324,8 @@ CTEST_SUITE("icash_seen",
              t_a_row_is_the_same_only_while_money_holds_it_and_no_gap},
             {"skipping_is_open_only_without_full_overflow_or_a_large_total",
              t_skipping_is_open_only_without_full_overflow_or_a_large_total},
-            {"the_first_listing_and_one_an_hour_after_a_full_end_are_full",
-             t_the_first_listing_and_one_an_hour_after_a_full_end_are_full},
+            {"the_first_listing_and_one_six_hours_after_one_are_full",
+             t_the_first_listing_and_one_six_hours_after_one_are_full},
             {"a_full_pull_without_its_end_leaves_the_next_one_full", t_a_full_pull_without_its_end_leaves_the_next_one_full},
             {"a_clock_that_went_back_or_is_unknown_makes_the_pull_full",
              t_a_clock_that_went_back_or_is_unknown_makes_the_pull_full},

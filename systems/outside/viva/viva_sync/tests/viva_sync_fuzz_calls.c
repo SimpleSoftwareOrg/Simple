@@ -30,6 +30,14 @@ static void plain(uint32_t count, uint32_t seconds) {
     expected.fresh = (uint16_t)(expected.fresh & ~(1u << count));
 }
 
+static void lists_model(uint16_t operation) {
+    if (operation == VIVA_OP_WALLETS) expected.wallets_wanted = 0;
+    if (operation == VIVA_OP_BENEFICIARIES) {
+        expected.beneficiaries_wanted = 0;
+        plain(VIVA_SYNC_COUNT_BENEFICIARIES, 0);
+    }
+}
+
 static void begin_model(uint16_t operation, const viva_arg *arg) {
     if (operation == VIVA_OP_SALES && (arg->flags & VIVA_ARG_FIRST_WINDOW) != 0) {
         expected.pass_active = ((arg->flags & VIVA_ARG_LAST_WINDOW) != 0 && arg->from_utc == 0) ? 0 : 1;
@@ -46,8 +54,7 @@ static void begin_model(uint16_t operation, const viva_arg *arg) {
         expected.account_from_utc = arg->from_utc;
         expected.account_page = 1;
     }
-    if (operation == VIVA_OP_WALLETS) expected.wallets_wanted = 0;
-    if (operation == VIVA_OP_BENEFICIARIES) expected.beneficiaries_wanted = 0;
+    lists_model(operation);
 }
 
 static bool started_holds(const viva_sync_sync *before, const viva_sync_sync *after, const unsigned char *payload) {

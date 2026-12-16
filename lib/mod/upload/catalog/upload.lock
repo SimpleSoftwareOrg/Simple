@@ -1,0 +1,32 @@
+lock 1 upload library
+0 upload.asked bcb9a0ea6492bbc501b5ac5cd9e74e8e982750f09fc7eb20f56f0b33535d5495
+range field email_bytes 1 255
+range field route 1 6
+range field kind 0 2
+range field scope 0 3
+range field part 0 63
+1 upload.part_put d80aef21a0576207f0d74a256a1f4a581cabc9f0e467b0b2bb914304bfea0cdb
+range field upload 1 4294967295
+range field bytes 0 1048576
+range field outcome 0 7
+range field part 0 63
+range field type 0 7
+2 upload.finished e52256707fc3bfed748cac682f6c4a28bf4592ba65296c31183a4481af1bf513
+range field upload 1 4294967295
+range field outcome 0 7
+range field parts 0 64
+range field type 0 7
+3 upload.answer a50689f5169c957f1980a97c18e0c95894f6446bf5ecdb32d087a62e4486e3d6
+range field status 200 599
+range field parts 0 64
+4 upload.serve 9149b6516da05053b05f38901c5d51e2044e155e66217926bed8d80494f3db2a
+range field media 1 4294967295
+range field type 1 7
+range field store 1 2
+range field parts 1 64
+5 upload.sent 58632000d0a9d514b597beac33c0dde37efe44e70d139425131ea077651c056c
+range field media 1 4294967295
+range field outcome 0 2
+6 upload.revoked c8fec734c3eda0775469ef6bc6eb5472571b47f6350adc3a35f4ee717c283ef2
+7 upload.sweep 7990469f6902be6bad2092e8d67190548abed6754a5633a340f63d2548443e56
+head 8 d7105272c37a07be249513b9446f74babc84a9680acded57095416dbd7d9c746

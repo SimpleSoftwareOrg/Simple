@@ -4,11 +4,13 @@
 #include <string.h>
 
 #include "lib/drv/media/src/media_internal.h"
+#include "mbedtls/sha256.h"
 
 enum {
     SHA256_NOT_224 = 0,
     NIBBLE_BITS = 4,
     NIBBLE_MASK = 15,
+    BYTE_MASK = 255,
     HEX_BASE = 16,
     BYTE_DIGITS = 2,
     UPLOAD_DIGITS = 8,
@@ -71,6 +73,16 @@ static bool hex_run(const char *text, uint32_t digits, uint32_t *value) {
         total = total * HEX_BASE + digit;
     }
     *value = total;
+    return true;
+}
+
+bool media_final_hash(const char *text, size_t len, unsigned char *hash) {
+    if (len != MEDIA_FINAL_NAME_BYTES) return false;
+    for (uint32_t index = 0; index < MEDIA_HASH_BYTES; index++) {
+        uint32_t value = 0;
+        if (!hex_run(&text[BYTE_DIGITS * index], BYTE_DIGITS, &value)) return false;
+        hash[index] = value & BYTE_MASK;
+    }
     return true;
 }
 

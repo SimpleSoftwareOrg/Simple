@@ -15,13 +15,15 @@
 enum {
     REPLY_SLOT_CALL_REPLY = EV_SCOPE_SLOT * EV_SCOPE_KINDS + 0,
     REPLY_SLOT_TICK = EV_SCOPE_SLOT * EV_SCOPE_KINDS + 1,
-    REPLY_SLOT_SEND = EV_SCOPE_SLOT * EV_SCOPE_KINDS + 2
+    REPLY_SLOT_SEND = EV_SCOPE_SLOT * EV_SCOPE_KINDS + 2,
+    REPLY_SLOT_ANSWER_MENDED = EV_SCOPE_SLOT * EV_SCOPE_KINDS + 3
 };
 
 const endpoints_state *reply_read_table(const ev_view *view);
 const reply_calls *reply_read_calls(const ev_view *view);
 
 unsigned char *reply_emit_send(ev_out *out, const http_send *event, uint32_t tail_bytes);
+bool reply_emit_answer_mended(ev_out *out, const mcpserve_answer_mended *event);
 
 void reply_on_call_reply(const ev_view *view, const ev_head *head, const call_reply *event, ev_out *out);
 void reply_on_tick(const ev_view *view, const ev_head *head, const clock_tick *event, ev_out *out);

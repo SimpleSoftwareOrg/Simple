@@ -11,7 +11,7 @@
 
 enum { CLUB_VENUE = 0, CLUB_MONEY = 1, CLUB_OUTSIDE = 2, CLUB_FRONT = 3, CLUB_SYSTEMS = 6 };
 
-enum { CLUB_PLAN_KINDS = 622, CLUB_PLAN_REFS = 1239, CLUB_PLAN_INSTANCES = 163, CLUB_ROUTES = 180, CLUB_TABLES = 17, CLUB_BINDINGS = 60 };
+enum { CLUB_PLAN_KINDS = 639, CLUB_PLAN_REFS = 1290, CLUB_PLAN_INSTANCES = 168, CLUB_ROUTES = 183, CLUB_TABLES = 17, CLUB_BINDINGS = 68 };
 
 typedef struct club_list {
     const declare_table *const *tables;
@@ -25,5 +25,6 @@ extern const root_binding club_bindings[CLUB_BINDINGS];
 extern const evhost_config club_host;
 
 bool club_check(void *context, char *problem, uint32_t capacity);
+void club_counts(void *context, char *text, uint32_t capacity);
 
 #endif

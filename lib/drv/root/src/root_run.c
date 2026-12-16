@@ -43,7 +43,7 @@ static int32_t usage(root_job *job) {
     if (!core_buf_init(&line, job->memory->line, sizeof job->memory->line)) return ROOT_EXIT_USAGE;
     root_line_put(&line, "usage: ");
     root_line_put(&line, job->config->program);
-    root_line_put(&line, " serve --dir D --port P [--origin O]... [--credentials PATH]");
+    root_line_put(&line, " serve --dir D --port P [--origin O]... [--credentials PATH] [--media-port P --media-origin O]");
     root_line_say(&crew, &line, true);
     return ROOT_EXIT_USAGE;
 }
@@ -75,8 +75,21 @@ int32_t root_start_check(root_job *job) {
     return root_fail_on(&crew, "the tool table is invalid: ", core_str_from_cstr(problem));
 }
 
+static void say_counts(root_job *job) {
+    root_crew crew = root_crew_of(job);
+    root_memory *memory = job->memory;
+    core_buf_t line;
+    if (job->config->counts == NULL || !core_buf_init(&line, memory->line, sizeof memory->line)) return;
+    memset(memory->problem, 0, ROOT_PROBLEM_BYTES);
+    job->config->counts(job->config->check_context, memory->problem, ROOT_PROBLEM_BYTES);
+    memory->problem[ROOT_PROBLEM_BYTES - 1u] = '\0';
+    root_line_put(&line, memory->problem);
+    root_line_say(&crew, &line, false);
+}
+
 int32_t root_serve(root_job *job) {
     root_crew crew = root_crew_of(job);
+    say_counts(job);
     return root_serve_all(&crew);
 }
 

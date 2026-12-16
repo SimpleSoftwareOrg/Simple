@@ -1,0 +1,57 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "cases_file",
+    srcs = glob(["src/*.c"]),
+    headers = [
+        "cases_file.h",
+        "cases_file_show.h",
+    ] + glob(["src/*.h"]),
+    deps = [
+        "//lib/rt/evcontract:evcontract",
+    ],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//lib/rt/evdecl:evdecl",
+        "//lib/view/rows:rows",
+        "//systems/house/cases/catalog:catalog",
+        "//systems/house/cases/cases_keep:cases_keep",
+        "//systems/house/cases/cases_words:cases_words",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "kit",
+    srcs = [
+        "tests/cases_file_kit.c",
+        "tests/cases_file_kit_sound.c",
+    ],
+    headers = ["tests/cases_file_kit.h"],
+    exported_deps = [":cases_file"],
+    visibility = ["//systems/house/..."],
+)
+
+c_test(
+    name = "cases_file_people_test",
+    srcs = ["tests/cases_file_people_test.c"],
+    deps = [":kit"],
+)
+
+c_test(
+    name = "cases_file_actions_test",
+    srcs = ["tests/cases_file_actions_test.c"],
+    deps = [":kit"],
+)
+
+c_fuzz(
+    name = "cases_file_fuzz",
+    srcs = ["tests/cases_file_fuzz.c"],
+    deps = [":kit"],
+)
+
+c_test(
+    name = "cases_file_series_test",
+    srcs = ["tests/cases_file_series_test.c"],
+    deps = [":cases_file"],
+)

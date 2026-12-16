@@ -99,6 +99,19 @@ static void t_a_running_night_is_booked_and_marked_not_final(ctest_t *test) {
                              "Night not final: receipts taken in up to 2026-12-06 01:00.\n") != NULL);
 }
 
+static void t_a_night_booked_before_the_second_pull_names_no_time(ctest_t *test) {
+    const char *text = NULL;
+    CHECK(test, cwb_open());
+    cwb_now(cwb_local("2026-12-06", 1, 15));
+    CHECK(test, cwb_receipts(70, 4, "2026-12-05", &cash_ten));
+    text = cwb_ok(TILL, "{\"date\":\"2026-12-05\"}");
+    CHECK(test, text != NULL);
+    CHECK_EQ_STR(test, cwb_line(text, 1), "The night is not final yet: not known yet up to when receipts are taken in; later "
+                                          "receipts are not included.");
+    CHECK(test, strstr(text, "Night not final: not known yet up to when receipts are taken in.\n") != NULL);
+    CHECK(test, strstr(text, "1970") == NULL);
+}
+
 static void t_booking_before_a_count_works_as_for_an_entry(ctest_t *test) {
     bool is_error = false;
     CHECK(test, cwb_open() && cwb_stage_count("2026-12-04", 0, true) == 1u && cwb_publish());
@@ -120,4 +133,5 @@ CTEST_SUITE("view_cash_write_till",
             {"a_till_entry_made_by_hand_also_counts_as_booked", t_a_till_entry_made_by_hand_also_counts_as_booked},
             {"cash_above_one_entry_is_refused", t_cash_above_one_entry_is_refused},
             {"a_running_night_is_booked_and_marked_not_final", t_a_running_night_is_booked_and_marked_not_final},
+            {"a_night_booked_before_the_second_pull_names_no_time", t_a_night_booked_before_the_second_pull_names_no_time},
             {"booking_before_a_count_works_as_for_an_entry", t_booking_before_a_count_works_as_for_an_entry})

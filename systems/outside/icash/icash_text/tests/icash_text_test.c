@@ -89,7 +89,35 @@ static void t_a_copy_is_cut_and_refuses_a_nul(ctest_t *test) {
     CHECK(test, !icash_text_copy_cut(with_nul, target, sizeof target, &cut));
 }
 
+static bool signed_is(const char *literal, int32_t expected) {
+    int32_t value = 0;
+    return icash_text_signed(text(literal), &value) && value == expected;
+}
+
+static void t_a_signed_number_is_read_to_its_limits(ctest_t *test) {
+    int32_t value = 7;
+    CHECK(test, signed_is("-12", -12));
+    CHECK(test, signed_is("2147483647", INT32_MAX));
+    CHECK(test, signed_is("-2147483648", INT32_MIN));
+    CHECK(test, !icash_text_signed(text("2147483648"), &value));
+    CHECK(test, !icash_text_signed(text("-2147483649"), &value));
+    CHECK(test, !icash_text_signed(text("-"), &value));
+    CHECK(test, !icash_text_signed(text("--1"), &value));
+    CHECK(test, !icash_text_signed(text(""), &value));
+    CHECK_EQ_I64(test, value, 7);
+}
+
+static void t_trimming_takes_only_the_outer_spaces(ctest_t *test) {
+    core_str_t both = icash_text_trimmed(text("  a b  "));
+    core_str_t lead = icash_text_lead_trimmed(text("  a b  "));
+    CHECK(test, both.len == 3 && memcmp(both.ptr, "a b", 3) == 0);
+    CHECK(test, lead.len == 5 && memcmp(lead.ptr, "a b  ", 5) == 0);
+    CHECK_EQ_U64(test, icash_text_trimmed(text("   ")).len, 0);
+}
+
 CTEST_SUITE("icash_text",
+            {"a_signed_number_is_read_to_its_limits", t_a_signed_number_is_read_to_its_limits},
+            {"trimming_takes_only_the_outer_spaces", t_trimming_takes_only_the_outer_spaces},
             {"cents_round_half_away_from_zero", t_cents_round_half_away_from_zero},
             {"cents_refuse_what_the_money_pattern_does_not_match", t_cents_refuse_what_the_money_pattern_does_not_match},
             {"digits_read_a_u32_and_nothing_else", t_digits_read_a_u32_and_nothing_else},

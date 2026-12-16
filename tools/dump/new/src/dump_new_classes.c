@@ -54,7 +54,7 @@ const dump_new_row dump_new_rows[] = {
     {"invoices.lines", DUMP_NEW_STARTING_EMPTY, NULL, NULL, NULL, NULL},
     {"d1.sync", DUMP_NEW_STARTING_EMPTY, NULL, NULL, NULL, NULL},
     {"d1.walk", DUMP_NEW_STARTING_EMPTY, NULL, NULL, NULL, NULL},
-    {"d1.seen", DUMP_NEW_STARTING_EMPTY, NULL, NULL, NULL, NULL},
+    {"d1.seen", DUMP_NEW_DERIVED, "d1_seen.counts", NULL, NULL, NULL},
     {"d1.brands", DUMP_NEW_STARTING_EMPTY, NULL, NULL, NULL, NULL},
     {"viva.sync", DUMP_NEW_DERIVED, "viva_sync.counts", NULL, NULL, NULL},
     {"viva.walk", DUMP_NEW_STARTING_EMPTY, NULL, NULL, NULL, NULL},
@@ -82,6 +82,13 @@ const dump_new_row dump_new_rows[] = {
     {"cases.text", DUMP_NEW_NEW_ONLY, NULL, NULL, "house", "//systems/house/cases/cases_keep:cases_keep_test"},
     {"mix.schemes", DUMP_NEW_NEW_ONLY, NULL, NULL, "trade", "//systems/trade/mix/mix_scheme:mix_scheme_book_test"},
     {"knowhow.unstored", DUMP_NEW_NEW_ONLY, NULL, NULL, "house", "//systems/house/knowhow/knowhow_store:knowhow_store_test"},
+    {"cases.people", DUMP_NEW_NEW_ONLY, NULL, NULL, "house", "//systems/house/cases/cases_file:cases_file_people_test"},
+    {"cases.entries", DUMP_NEW_NEW_ONLY, NULL, NULL, "house", "//systems/house/cases/cases_file:cases_file_actions_test"},
+    {"cases.actions", DUMP_NEW_NEW_ONLY, NULL, NULL, "house", "//systems/house/cases/cases_file:cases_file_actions_test"},
+    {"cases.due", DUMP_NEW_NEW_ONLY, NULL, NULL, "house", "//systems/house/cases/cases_due:cases_due_test"},
+    {"cases.audit", DUMP_NEW_NEW_ONLY, NULL, NULL, "house", "//systems/house/cases/cases_audit:cases_audit_test"},
+    {"cases.media", DUMP_NEW_NEW_ONLY, NULL, NULL, "house", "//systems/house/cases/cases_media:cases_media_book_test"},
+    {"cases.desk", DUMP_NEW_NEW_ONLY, NULL, NULL, "house", "//systems/house/cases/cases_gate:cases_gate_upload_test"},
 };
 
 const size_t dump_new_row_count = sizeof dump_new_rows / sizeof dump_new_rows[0];
@@ -106,7 +113,7 @@ const char *const dump_new_no_old_keys[] = {
     "outside_venue.counts", "outside_money.item", "outside_money.group",
     "outside_money.category", "outside_money.change", "outside_money.receipt",
     "outside_money.sales_night", "outside_money.card_night", "outside_money.wallet",
-    "outside_money.counts",
+    "outside_money.counts", "d1_seen.counts",
 };
 
 const size_t dump_new_no_old_key_count = sizeof dump_new_no_old_keys / sizeof dump_new_no_old_keys[0];

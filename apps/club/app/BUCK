@@ -164,6 +164,7 @@ c_library(
         "//lib/mod/http/catalog:catalog",
         "//lib/mod/io/catalog:catalog",
         "//lib/mod/outcall/catalog:catalog",
+        "//lib/mod/upload/catalog:catalog",
     ],
     exported_deps = [
         ":app",
@@ -187,7 +188,36 @@ c_library(
     exported_deps = ["//lib/base/core:core", "//lib/rt/evdecl:evdecl"],
 )
 
-c_embed(name = "shape_lock", src = "tests/club_shape.lock", symbol = "club_shape_lock", max_bytes = 65536)
+c_embed(name = "shape_lock_club", src = "tests/shape/00-club.lock", symbol = "club_shape_lock_club", max_bytes = 65536)
+
+c_embed(name = "shape_lock_venue", src = "tests/shape/01-venue.lock", symbol = "club_shape_lock_venue", max_bytes = 65536)
+
+c_embed(name = "shape_lock_money", src = "tests/shape/02-money.lock", symbol = "club_shape_lock_money", max_bytes = 65536)
+
+c_embed(name = "shape_lock_outside", src = "tests/shape/03-outside.lock", symbol = "club_shape_lock_outside", max_bytes = 65536)
+
+c_embed(name = "shape_lock_front", src = "tests/shape/04-front.lock", symbol = "club_shape_lock_front", max_bytes = 65536)
+
+c_embed(name = "shape_lock_trade", src = "tests/shape/05-trade.lock", symbol = "club_shape_lock_trade", max_bytes = 65536)
+
+c_embed(name = "shape_lock_house", src = "tests/shape/06-house.lock", symbol = "club_shape_lock_house", max_bytes = 65536)
+
+c_library(
+    name = "shape_lock",
+    srcs = ["tests/club_shape_lock.c"],
+    headers = ["tests/club_shape_lock.h"],
+    deps = [
+        ":shape",
+        ":shape_lock_club",
+        ":shape_lock_front",
+        ":shape_lock_house",
+        ":shape_lock_money",
+        ":shape_lock_outside",
+        ":shape_lock_trade",
+        ":shape_lock_venue",
+    ],
+    exported_deps = ["//lib/base/core:core"],
+)
 
 c_binary(name = "club_shape_print", srcs = ["club_shape_print.c"], deps = [":app", ":shape"])
 
@@ -200,6 +230,11 @@ c_test(name = "club_shape_rows_test", srcs = ["tests/club_shape_rows_test.c"], d
 c_test(name = "club_shape_evlink_test", srcs = ["tests/club_shape_evlink_test.c"], deps = [":shape", "//lib/rt/evlink:link_kit"])
 
 c_test(name = "club_routes_test", srcs = ["tests/club_routes_test.c"], deps = _DEPS)
+
+c_test(name = "club_readers_test", srcs = ["tests/club_readers_test.c"], deps = _DEPS + [
+    "//systems/outside/d1/d1_seen:d1_seen",
+    "//systems/outside/icash/icash_seen:icash_seen",
+])
 
 c_test(name = "club_tables_test", srcs = ["tests/club_tables_test.c"], deps = _DEPS + [
     ":kit",
@@ -264,6 +299,49 @@ c_test(
         "//systems/outside/d1/d1_parse:d1_parse",
         "//systems/outside/icash/icash_parse_receipts:icash_parse_receipts",
         "//systems/outside/viva/viva_parse:viva_parse",
+    ],
+)
+
+c_test(
+    name = "club_media_test",
+    srcs = ["tests/club_media_test.c", "tests/club_sim.c", "tests/club_sim_run.c"],
+    deps = [
+        ":sim_kit",
+        "//systems/house/cases/cases_keep:cases_keep",
+        "//systems/house/cases/cases_media:cases_media",
+        "//systems/house/knowhow/catalog:catalog",
+        "//systems/house/system:system",
+    ],
+)
+
+c_library(
+    name = "files_kit",
+    srcs = [],
+    headers = ["tests/club_files.h"],
+    exported_deps = [
+        ":sim_kit",
+        "//lib/drv/media:media_kit",
+        "//lib/drv/mediaserve:porter",
+        "//systems/house/cases/cases_keep:cases_keep",
+        "//systems/house/cases/cases_media:cases_media",
+        "//systems/house/knowhow/catalog:catalog",
+        "//systems/house/system:system",
+    ],
+)
+
+c_test(
+    name = "club_files_test",
+    srcs = ["tests/club_files_test.c", "tests/club_files.c", "tests/club_sim.c", "tests/club_sim_run.c"],
+    deps = [":files_kit"],
+)
+
+c_test(
+    name = "club_unknown_test",
+    srcs = ["tests/club_unknown_test.c", "tests/club_files.c", "tests/club_sim.c", "tests/club_sim_run.c"],
+    deps = [
+        ":files_kit",
+        "//lib/mod/call/catalog:catalog",
+        "//lib/mod/endpoints/catalog:catalog",
     ],
 )
 

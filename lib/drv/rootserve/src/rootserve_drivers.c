@@ -5,7 +5,7 @@
 #include "lib/drv/rootserve/rootserve.h"
 #include "lib/mod/endpoints/catalog/endpoints_catalog.h"
 
-static const signin_store *keys_of(void *context) {
+const signin_store *root_keys_of(void *context) {
     root_memory *memory = context;
     return root_state_named(memory, memory->access.keys_selector, sizeof(signin_store));
 }
@@ -53,17 +53,13 @@ static bool init_sockets(const root_crew *crew) {
     root_memory *memory = crew->memory;
     sock_config config = {.host = &memory->host, .listener = crew->world->listener, .mono = crew->world->mono,
                           .wall = crew->world->wall, .edge = memory->access.edge, .kinds = memory->wiring.sockets};
-    config.edge.keys = keys_of;
+    config.edge.keys = root_keys_of;
     config.edge.keys_context = memory;
     config.edge.endpoints = rows_of;
     config.edge.endpoints_context = memory;
     config.pace = pace_of;
     config.pace_context = memory;
     return sock_init(&memory->sockets, &config);
-}
-
-static drv idle_unless(bool used, drv driver) {
-    return used ? driver : root_idle_driver();
 }
 
 static bool init_clock(const root_crew *crew) {
@@ -73,27 +69,13 @@ static bool init_clock(const root_crew *crew) {
     return drvclock_init(&memory->clock, &config);
 }
 
-static bool init_loop(const root_crew *crew) {
-    root_memory *memory = crew->memory;
-    root_wiring *wiring = &memory->wiring;
-    drvloop_config config = {.host = &memory->host, .mono = crew->world->mono, .drivers = wiring->drivers,
-                             .bindings = wiring->bindings, .driver_count = ROOT_SLOTS,
-                             .binding_count = wiring->binding_count};
-    root_console_init(&memory->console, crew->world);
-    wiring->drivers[ROOT_SLOT_CLOCK] = drvclock_driver(&memory->clock);
-    wiring->drivers[ROOT_SLOT_CONSOLE] = root_console_driver(&memory->console);
-    wiring->drivers[ROOT_SLOT_BLOBS] = idle_unless(wiring->store_count > 0, blobs_driver(&memory->stores));
-    wiring->drivers[ROOT_SLOT_HTTPS] = idle_unless(wiring->call_count > 0, https_driver(&memory->calls));
-    wiring->drivers[ROOT_SLOT_SOCKET] = sock_driver(&memory->sockets);
-    wiring->drivers[ROOT_SLOT_DROP] = root_drop_driver(&memory->dropped);
-    return drvloop_init(&memory->loop, &config);
-}
-
 int32_t root_drivers_init(const root_crew *crew) {
     if (!init_stores(crew)) return root_fail(crew, "cannot start: the blob driver did not initialise");
     if (!init_calls(crew)) return root_fail(crew, "cannot start: the HTTPS driver did not initialise");
     if (!init_sockets(crew)) return root_fail(crew, "cannot start: the socket driver did not initialise");
+    if (!root_media_init(crew)) return root_fail(crew, "cannot start: the media driver did not initialise");
+    if (!root_exports_init(crew)) return root_fail(crew, "cannot start: the export driver did not initialise");
     if (!init_clock(crew)) return root_fail(crew, "cannot start: the clock driver did not initialise");
-    if (!init_loop(crew)) return root_fail(crew, "cannot start: the driver loop did not initialise");
+    if (!root_loop_init(crew)) return root_fail(crew, "cannot start: the driver loop did not initialise");
     return ROOT_GOING;
 }

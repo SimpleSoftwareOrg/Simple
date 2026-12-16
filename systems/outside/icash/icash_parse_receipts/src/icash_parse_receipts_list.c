@@ -57,6 +57,11 @@ static void note_order(receipts_chunk *chunk, uint32_t receipt) {
     if (chunk->unsorted || receipt <= chunk->last) chunk->unsorted = true;
 }
 
+static void note_time(receipts_run *run, int64_t complete_utc) {
+    if (complete_utc < run->newest_utc) run->untimely = true;
+    else run->newest_utc = complete_utc;
+}
+
 static bool put_receipt(receipts_run *run) {
     const receipts_op_row *row = &run->row.base;
     bool open = run->operation == ICASH_OP_OPEN;
@@ -91,7 +96,7 @@ uint8_t icash_parse_receipts_listing_row(receipts_run *run, bool repeated) {
     if (!usable(run, repeated)) return skip_row(run);
     if (!fits(run)) return stop_row(run);
     run->last_read = row->receipt;
-    if (run->operation == ICASH_OP_COMPLETED && row->complete_utc > run->newest_utc) run->newest_utc = row->complete_utc;
+    if (run->operation == ICASH_OP_COMPLETED) note_time(run, row->complete_utc);
     if (puts_receipts(run->operation) && !put_receipt(run)) return RECEIPTS_ROW_FAIL;
     if (lists_ids(run->operation) && !icash_parse_receipts_chunk_add(run, row->receipt)) return RECEIPTS_ROW_FAIL;
     return RECEIPTS_ROW_GO_ON;
@@ -142,6 +147,7 @@ static void listing_open(receipts_run *run) {
     chunk->prev = run->done.last_id;
     chunk->last = run->done.last_id;
     chunk->unsorted = open && unsorted != 0;
+    run->untimely = !open && unsorted != 0;
     run->last_read = run->done.last_id;
     run->newest_utc = run->done.newest_utc;
     if (run->resumed) run->commands = carried_commands(run);
@@ -161,7 +167,7 @@ static uint8_t listing_close(receipts_run *run, bool end) {
     bool open = run->operation == ICASH_OP_OPEN;
     run->done.last_id = open ? run->chunk.last : run->last_read;
     run->done.newest_utc = run->newest_utc;
-    run->done.flags = (uint8_t)(open && run->chunk.unsorted ? ICASH_DONE_UNSORTED : 0);
+    run->done.flags = (uint8_t)((open ? run->chunk.unsorted : run->untimely) ? ICASH_DONE_UNSORTED : 0);
     if (end) run->done.flags |= ICASH_DONE_END;
     if (flush_needed(run, end) && !icash_parse_receipts_chunk_flush(run, end)) return RECEIPTS_SLICE_MALFORMED;
     return run->stopped ? RECEIPTS_SLICE_MORE : RECEIPTS_SLICE_DONE;

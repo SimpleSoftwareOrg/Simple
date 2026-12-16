@@ -255,7 +255,7 @@ static void start_op(bool refused) {
 }
 
 static fuzz_row row_of_place(uint32_t place) {
-    const uint32_t bases[] = {0, 0, 160, 184, 376, 377};
+    const uint32_t bases[] = {0, DECLARE_PLACE_TOOLS, DECLARE_PLACE_FAMILIES, DECLARE_PLACE_ACTIONS, DECLARE_PLACE_SERVER, DECLARE_PLACE_ENDPOINTS};
     uint8_t kind = DECLARE_ENDPOINT;
     while (kind > DECLARE_TOOL && place < bases[kind]) kind--;
     return (fuzz_row){kind, (uint16_t)(place - bases[kind])};

@@ -121,6 +121,12 @@ bool vp_retire(uint32_t change, uint32_t pos_id, uint8_t forbid) {
     return vp_change(&spec);
 }
 
+bool vp_held(uint32_t change, const char *reason) {
+    pos_failure held = {.change = change, .rev = 1};
+    vp_copy(held.reason, sizeof held.reason, reason);
+    return vp_fold(POS_CHANGE_HELD, &held, sizeof held);
+}
+
 bool vp_failed(uint32_t change, uint32_t rev, const char *reason) {
     pos_failure failed = {.change = change, .rev = rev};
     vp_copy(failed.reason, sizeof failed.reason, reason);

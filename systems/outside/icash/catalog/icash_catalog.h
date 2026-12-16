@@ -94,13 +94,16 @@ enum {
     ICASH_ANSWER_HTTP_ERROR = 11
 };
 
-enum { ICASH_ARG_SORT_OFF = 1, ICASH_ARG_UNSORTED = 2, ICASH_DONE_END = 1, ICASH_DONE_UNSORTED = 2, ICASH_DONE_LOGIN_ASKED = 4, ICASH_DONE_NO_SUCH = 8 };
+enum { ICASH_ARG_SORT_OFF = 1, ICASH_ARG_UNSORTED = 2, ICASH_ARG_GO_ON = 4,
+       ICASH_DONE_END = 1, ICASH_DONE_UNSORTED = 2, ICASH_DONE_LOGIN_ASKED = 4, ICASH_DONE_NO_SUCH = 8 };
 
 enum { ICASH_WALK_PHASE_MAX = 7, ICASH_WALK_BYTES_MAX = OUTCALL_ANSWER_MAX };
 
-enum { ICASH_ARG_RESERVED_BYTES = 3, ICASH_DONE_RESERVED_BYTES = 13 };
+enum { ICASH_ARG_RESERVED_BYTES = 3, ICASH_DONE_RESERVED_BYTES = 12 };
 
 enum { ICASH_PULL_AGAIN_RESERVED_BYTES = 6, ICASH_PARSE_SLICE_RESERVED_BYTES = 7 };
+
+enum { ICASH_LIST_PAGE_ROWS = 100, ICASH_LIST_ITEM_PAGES = 8, ICASH_LIST_GROUP_PAGES = 2, ICASH_LIST_PASS_PAGES = 20, ICASH_LIST_SIDE_PAGES = 10 };
 
 typedef struct icash_arg {
     int64_t now_utc;
@@ -128,6 +131,7 @@ typedef struct icash_done {
     uint8_t answer;
     uint8_t flags;
     uint8_t status;
+    uint8_t readers;
     uint8_t reserved[ICASH_DONE_RESERVED_BYTES];
 } icash_done;
 
@@ -242,7 +246,8 @@ _Static_assert(offsetof(icash_done, pos_id) == 28, "icash_done.pos_id is at 28")
 _Static_assert(offsetof(icash_done, answer) == 32, "icash_done.answer is at 32");
 _Static_assert(offsetof(icash_done, flags) == 33, "icash_done.flags is at 33");
 _Static_assert(offsetof(icash_done, status) == 34, "icash_done.status is at 34");
-_Static_assert(offsetof(icash_done, reserved) == 35, "icash_done.reserved is at 35");
+_Static_assert(offsetof(icash_done, readers) == 35, "icash_done.readers is at 35");
+_Static_assert(offsetof(icash_done, reserved) == 36, "icash_done.reserved is at 36");
 _Static_assert(sizeof(icash_started) == ICASH_STARTED_BYTES, "icash.started is 64 bytes");
 _Static_assert(offsetof(icash_started, operation) == 4, "icash_started.operation is at 4");
 _Static_assert(offsetof(icash_started, reserved) == 6, "icash_started.reserved is at 6");
@@ -309,5 +314,7 @@ extern const ev_entry icash_refusal_text_entry;
 extern const ev_entry icash_parse_slice_entry;
 extern const ev_entry icash_tills_set_entry;
 extern const ev_catalog icash_catalog;
+
+bool icash_list_whole(const icash_done *last, uint32_t offset, uint32_t put_before);
 
 #endif

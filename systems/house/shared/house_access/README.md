@@ -13,7 +13,7 @@ be anything (ruling T1): unknown values are refused or ignored, never used as an
 
 | Function | Decides |
 |---|---|
-| `house_access_case(caller, house_case_ask)` | one `cases` action (1 `list` .. 20 `media_attach`) on a case or a profile |
+| `house_access_case(caller, house_case_ask)` | one `cases` action (1 `list` .. 21 `media_original`) on a case or a profile |
 | `house_access_media_get(caller, house_media_ask)` | getting one media item by its scope |
 | `house_access_media_attach(caller, house_media_ask)` | attaching one media item to a case (`into` 1) or a know-how article (`into` 2) |
 | `house_access_knowhow(caller, house_knowhow_ask)` | one `knowhow` action (1 `list` .. 13 `require`) on an article |
@@ -47,7 +47,7 @@ pointer.
 | 10 | owner | allowed |
 | 11 | the caller's live grant level (below) is 0 | not found / refused |
 | 11a | `get`, `media_get` with level 1 or 2; `add_entry`, `add_action`, `complete_action`, `media_attach` with level 2 | allowed |
-| 11b | any other action of a grantee (`update`, `set_outcome`, `export`, `grant`, `revoke`, `erase`, or contribute actions with level 1) | refused / refused |
+| 11b | any other action of a grantee (`update`, `set_outcome`, `export`, `media_original`, `grant`, `revoke`, `erase`, or contribute actions with level 1) | refused / refused |
 | 12 | profile missing: `set_person` by an owner (a new profile) | allowed |
 | 13 | profile missing or erased | not found / not found, owners too |
 | 14 | owner | allowed |

@@ -4,17 +4,18 @@
 It answers every MCP call that `mcpserve.serve` sent or parked and that is still open in `mcpserve.calls`, and it
 answers each exactly once, with today's bytes. `plan/wave5/host.md` sections 3.5, 3.6, 3.11, 4.10, 6.3, 6.4 and 6.7 and
 rulings T1, T3, T4, V1, AE1, AE2 and AE5 are the contract. It holds no state and folds nothing: it reads
-`endpoints.table` and `mcpserve.calls` and emits `http.send`. `mcpserve.calls` is folded by `mcpserve.serve`; the fold of
+`endpoints.table` and `mcpserve.calls` and emits `http.send`
+and `mcpserve.answer_mended`. `mcpserve.calls` is folded by `mcpserve.serve`; the fold of
 an `http.send` with `last` closes the call this module just answered.
 
 | Part | Content |
 |---|---|
 | module name | `mcpserve.reply`; descriptor `reply_module` (`reply.h`) |
 | handles | `call.reply` (slot 0), `clock.tick` (slot 1) |
-| emits | `http.send` (slot 2): at most 4 per `call.reply` (a reply is at most four parts), at most 4 per `clock.tick` (one part for each of the 4 calls) |
+| emits | `http.send` (slot 2): at most 4 per `call.reply` (a reply is at most four parts), at most 4 per `clock.tick` (one part for each of the 4 calls); `mcpserve.answer_mended` (slot 3): at most 1 per `call.reply` |
 | folds | none (`state_bytes` 0) |
 | reads | `endpoints.table` (read 0), `mcpserve.calls` (read 1) |
-| scratch | `reply_scratch`, 1,697,024 bytes, the type of `mcpserve.serve` |
+| scratch | `reply_scratch`, 1,699,584 bytes, the type of `mcpserve.serve` |
 
 The border rules keep this package from including `mcpserve.h`, so `reply.h` mirrors the layout `mcpserve.h` fixes and
 `tests/reply_layout_test.c` pins every offset and size to the tables below.
@@ -69,10 +70,13 @@ restart (`rt.started` empties the table) all end without a second answer.
 
 `reply_call` is 65,544 bytes. The tail holds the parts of `mcpserve.pending` in the order id, version, method, name,
 email, arguments. `reply_scratch` is `arena` 1,048,576, `text` 32,768, `body` 262,144, `args` 65,536, `answer` 262,400 and
-the 25,600-byte `mcpwrap_server`.
+the 28,160-byte `mcpwrap_server`.
 
 ## Choices
 
+- Text that is not UTF-8 never fails an answer: `reply_mend` replaces each invalid byte of the rendered text with `?`
+  before the strict JSON writer sees it, and one `mcpserve.answer_mended` records how many and for which action. This is
+  the one place every view's rows pass through, so no view checks its own text. Error replies are mended the same way.
 - The server view of 4.10 is built again for each answer from `endpoints.table` (`src/reply_view.c` is a copy of
   `mcpserve.serve`'s: a module calls no other module and may not include its header).
 - The reply's text is rendered into the first 32,768 bytes of the `answer` buffer: `mcpwrap_answer` copies it into the
@@ -88,6 +92,7 @@ the 25,600-byte `mcpwrap_server`.
 |---|---|
 | `tests/reply_wait_test.c` | the deadline at 100 seconds counted by ticks, parked calls, the peer gone with `http.closed` left out, a restart, an answer after the wait ended, four calls at once |
 | `tests/reply_call_test.c` | rendered replies as today (error and plain, string id, modern and empty version header, the largest reply in four parts) |
+| `tests/reply_mend_test.c` | invalid bytes answered as `?` with one note, in plain and error replies; sound text unchanged and no note |
 | `tests/reply_flag_test.c` | T3 flags and malformed rows, T4 (repeated reply, never asked, after a stored answer, first reply) |
 | `tests/reply_refused_test.c` | refused steps leave the conversation open, routed refusals answered, reasons it does not know |
 | `tests/reply_clock_test.c` | the wall clock set back and forward, long stalls, unknown time |

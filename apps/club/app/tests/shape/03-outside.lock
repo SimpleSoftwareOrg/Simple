@@ -1,0 +1,54 @@
+system 3 outside
+catalog outside 0 rt 2
+catalog outside 1 outside.icash 19
+catalog outside 2 outside.d1 16
+catalog outside 3 outside.viva 18
+catalog outside 4 outside.sync 9
+catalog outside 15 outside.foreign 77
+route outside outside.foreign 48 pos.put_item money money.pos 0 pos.put_item
+route outside outside.foreign 49 pos.put_item_name money money.pos 1 pos.put_item_name
+route outside outside.foreign 50 pos.put_group money money.pos 2 pos.put_group
+route outside outside.foreign 51 pos.pull_complete money money.pos 3 pos.pull_complete
+route outside outside.foreign 52 pos.put_category money money.pos 4 pos.put_category
+route outside outside.foreign 53 pos.put_category_name money money.pos 5 pos.put_category_name
+route outside outside.foreign 54 pos.categories_complete money money.pos 6 pos.categories_complete
+route outside outside.foreign 55 pos.change_done money money.pos 7 pos.change_done
+route outside outside.foreign 56 pos.change_refused money money.pos 8 pos.change_refused
+route outside outside.foreign 57 pos.category_done money money.pos 9 pos.category_done
+route outside outside.foreign 58 pos.category_refused money money.pos 10 pos.category_refused
+route outside outside.foreign 59 money.sales_put_receipt money money.money 0 money.sales_put_receipt
+route outside outside.foreign 60 money.sales_put_taken_up_to money money.money 1 money.sales_put_taken_up_to
+route outside outside.foreign 61 bank.cardpay_put_sale money money.bank 0 bank.cardpay_put_sale
+route outside outside.foreign 62 bank.cardpay_put_taken_up_to money money.bank 1 bank.cardpay_put_taken_up_to
+route outside outside.foreign 63 bank.wallet_put_balance money money.bank 5 bank.wallet_put_balance
+route outside outside.foreign 64 bank.wallet_put_beneficiary money money.bank 6 bank.wallet_put_beneficiary
+route outside outside.foreign 65 bank.wallet_put_beneficiary_name money money.bank 7 bank.wallet_put_beneficiary_name
+route outside outside.foreign 66 bank.wallet_put_txn money money.bank 8 bank.wallet_put_txn
+route outside outside.foreign 33 calendar.put_event venue venue.calendar 0 calendar.put_event
+route outside outside.foreign 34 calendar.put_name venue venue.calendar 1 calendar.put_name
+route outside outside.foreign 35 calendar.put_slug venue venue.calendar 2 calendar.put_slug
+route outside outside.foreign 36 calendar.put_brand venue venue.calendar 3 calendar.put_brand
+route outside outside.foreign 38 calendar.put_event_series venue venue.calendar 5 calendar.put_event_series
+route outside outside.foreign 39 calendar.put_series venue venue.calendar 6 calendar.put_series
+route outside outside.foreign 41 calendar.drop_event_gap venue venue.calendar 8 calendar.drop_event_gap
+route outside outside.foreign 42 calendar.drop_series_gap venue venue.calendar 9 calendar.drop_series_gap
+route outside outside.foreign 43 reservations.put venue venue.reservations 0 reservations.put
+route outside outside.foreign 44 reservations.put_cancelled venue venue.reservations 1 reservations.put_cancelled
+route outside outside.foreign 45 reservations.drop venue venue.reservations 2 reservations.drop
+route outside outside.foreign 46 reservations.apply venue venue.reservations 3 reservations.apply
+route outside outside.foreign 47 reservations.fail venue venue.reservations 4 reservations.fail
+route outside outside.foreign 67 notify.raise front front.notify 0 notify.raise
+route outside outside.sync 4 call.reply front front.mcp 26 call.reply
+route outside outside.sync 5 declare.row front front.mcp 27 declare.row
+route outside outside.sync 6 signin.fetch_now front front.mcp 37 signin.fetch_now
+route outside outside.foreign 48 pos.put_item trade trade.foreign 3 pos.put_item
+route outside outside.foreign 49 pos.put_item_name trade trade.foreign 4 pos.put_item_name
+route outside outside.foreign 52 pos.put_category trade trade.foreign 5 pos.put_category
+route outside outside.foreign 53 pos.put_category_name trade trade.foreign 6 pos.put_category_name
+route outside outside.foreign 54 pos.categories_complete trade trade.foreign 7 pos.categories_complete
+route outside outside.foreign 51 pos.pull_complete trade trade.foreign 8 pos.pull_complete
+route outside outside.foreign 73 mix.put_receipt_lines trade trade.mix 0 mix.put_receipt_lines
+route outside outside.foreign 75 pos.change_held money money.pos 40 pos.change_held
+route outside outside.foreign 76 pos.category_held money money.pos 41 pos.category_held
+declare outside 3 4 tool 0 get_sync_status
+declare outside 3 4 tool 1 sync_now

@@ -91,6 +91,7 @@ bool vc_retire(uint32_t change, uint32_t pos_id, uint8_t forbid);
 bool vc_failed(uint32_t change, uint32_t rev, const char *reason);
 bool vc_applied(uint32_t change, uint32_t key, uint32_t pos_id);
 bool vc_local_category(uint32_t change, uint32_t local_key, const char *name);
+bool vc_category_held(uint32_t change, const char *reason);
 bool vc_category_failed(uint32_t change, const char *reason);
 bool vc_category_listed(uint32_t group, int32_t order);
 bool vc_category_stand(uint32_t group, uint32_t stand, const char *stand_name);

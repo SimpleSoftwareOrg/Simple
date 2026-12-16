@@ -125,6 +125,19 @@ static void t_change_applied_still_waiting_turns_the_change_into_an_update(ctest
     CHECK_EQ_U64(test, items_bench_menu()->n_changes, 1);
 }
 
+static void t_a_held_add_waits_with_its_reason(ctest_t *test) {
+    const items_change *change = &items_bench_menu()->changes[0];
+    CHECK(test, items_bench_open());
+    CHECK(test, bench_change_set(1, 1, POS_CHANGE_ADD, POS_FIELDS_ALL));
+    CHECK(test, bench_change_held(1, 2, "Another revision") && bench_change_held(2, 1, "Another change"));
+    CHECK_EQ_U64(test, change->reason[0], 0);
+    CHECK(test, bench_change_held(1, 1, "iCash didn't answer"));
+    CHECK_EQ_U64(test, change->state, POS_STATE_WAITING);
+    CHECK_EQ_STR(test, change->reason, "iCash didn't answer");
+    CHECK(test, bench_change_failed(1, 1, "Item is locked") && bench_change_held(1, 1, "iCash didn't answer"));
+    CHECK_EQ_STR(test, change->reason, "Item is locked");
+}
+
 static void t_change_facts_for_another_change_or_key_change_nothing(ctest_t *test) {
     static items_menu before;
     CHECK(test, items_bench_open());
@@ -138,6 +151,7 @@ static void t_change_facts_for_another_change_or_key_change_nothing(ctest_t *tes
 }
 
 CTEST_SUITE("items_fold_change",
+    {"a_held_add_waits_with_its_reason", t_a_held_add_waits_with_its_reason},
     {"change_set_of_an_add_creates_a_local_item", t_change_set_of_an_add_creates_a_local_item},
     {"change_set_again_keeps_the_name_and_clears_the_reason", t_change_set_again_keeps_the_name_and_clears_the_reason},
     {"change_set_without_room_counts_unapplied", t_change_set_without_room_counts_unapplied},

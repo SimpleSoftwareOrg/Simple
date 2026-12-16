@@ -13,7 +13,7 @@ static uint32_t failed_push(const drv_inlet *inlet) {
 
 static uint32_t stop_cause(const root_memory *memory) {
     const drv_inlet *inlets[] = {&memory->clock.inlet, &memory->sockets.inlet, &memory->calls.inlet, &memory->stores.inlet,
-                                 &memory->issuer_inlet};
+                                 &memory->media.maker.inlet, &memory->issuer_inlet};
     uint32_t result = memory->loop.host_rc;
     if (result != EVHOST_OK && result != EVHOST_NOT_OPEN) return result;
     for (size_t index = 0; index < sizeof inlets / sizeof inlets[0]; index++) {
@@ -99,6 +99,7 @@ static int32_t listen_now(const root_crew *crew) {
 
 int32_t root_serve_all(const root_crew *crew) {
     int32_t code = listen_now(crew);
+    if (code == ROOT_GOING) root_media_listen(crew);
     while (code == ROOT_GOING) code = root_turn_one(crew);
     return code;
 }
@@ -126,8 +127,10 @@ int32_t root_exit(const root_crew *crew, int32_t code) {
     wipe(memory->why, sizeof memory->why);
     evhost_close(&memory->host);
     if (memory->listening) (void)plis_close(world->listener);
+    if (memory->media.listening) (void)plis_close(world->media_listener);
     if (memory->locked) (void)world->lock.ops->release(world->lock.ctx);
     memory->listening = false;
+    memory->media.listening = false;
     memory->locked = false;
     return code;
 }

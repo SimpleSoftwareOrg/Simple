@@ -4,8 +4,14 @@
 #include "lib/mod/clock/catalog/clock_catalog.h"
 #include "lib/mod/declare/declare.h"
 #include "lib/mod/io/catalog/io_catalog.h"
+#include "lib/mod/upload/catalog/upload_catalog.h"
 #include "systems/house/cases/cases_ask/cases_ask.h"
+#include "systems/house/cases/cases_audit/cases_audit.h"
+#include "systems/house/cases/cases_due/cases_due.h"
+#include "systems/house/cases/cases_file/cases_file.h"
+#include "systems/house/cases/cases_gate/cases_gate.h"
 #include "systems/house/cases/cases_keep/cases_keep.h"
+#include "systems/house/cases/cases_media/cases_media.h"
 #include "systems/house/cases/catalog/cases_catalog.h"
 #include "systems/house/foreign/house_foreign.h"
 #include "systems/house/knowhow/catalog/knowhow_catalog.h"
@@ -23,6 +29,10 @@ static knowhow_store_state house_knowhow_store_state;
 static declare_state house_knowhow_declare_state;
 static call_state house_knowhow_call_state;
 static cases_keep_state house_cases_keep_state;
+static cases_file_state house_cases_file_state;
+static cases_media_state house_cases_media_state;
+static cases_audit_state house_cases_audit_state;
+static cases_due_state house_cases_due_state;
 static declare_state house_cases_declare_state;
 static call_state house_cases_call_state;
 
@@ -47,7 +57,12 @@ static const ev_instance house_knowhow_instances[HOUSE_KNOWHOW_INSTANCES] = {
 
 static const ev_instance house_cases_instances[HOUSE_CASES_INSTANCES] = {
     {.module = &cases_keep_module, .state = &house_cases_keep_state, .state_bytes = sizeof house_cases_keep_state},
+    {.module = &cases_file_module, .state = &house_cases_file_state, .state_bytes = sizeof house_cases_file_state},
+    {.module = &cases_media_module, .state = &house_cases_media_state, .state_bytes = sizeof house_cases_media_state},
+    {.module = &cases_audit_module, .state = &house_cases_audit_state, .state_bytes = sizeof house_cases_audit_state},
     {.module = &cases_ask_module},
+    {.module = &cases_gate_module},
+    {.module = &cases_due_module, .state = &house_cases_due_state, .state_bytes = sizeof house_cases_due_state},
     {.module = &declare_module, .state = &house_cases_declare_state, .initial = &house_cases_declare_initial,
      .state_bytes = sizeof house_cases_declare_state},
     {.module = &call_6_module, .state = &house_cases_call_state, .state_bytes = sizeof house_cases_call_state},
@@ -67,6 +82,9 @@ static const ev_kind_ref house_inputs[] = {
     {KNOWHOW_CLOCK_TICK, &clock_tick_entry},
     {KNOWHOW_IO_BLOB_STORED, &io_blob_stored_entry},
     {CASES_CLOCK_TICK, &clock_tick_entry},
+    {CASES_UPLOAD_ASKED, &upload_asked_entry},
+    {CASES_UPLOAD_FINISHED, &upload_finished_entry},
+    {CASES_UPLOAD_SENT, &upload_sent_entry},
 };
 
 static const ev_kind_ref house_outlets[] = {
@@ -74,6 +92,13 @@ static const ev_kind_ref house_outlets[] = {
     {KNOWHOW_IO_BLOB_PART, &io_blob_part_entry},
     {KNOWHOW_IO_BLOB_CLOSE, &io_blob_close_entry},
     {CASES_CLOCK_WAKE, &clock_wake_entry},
+    {CASES_UPLOAD_ASKED, &upload_asked_entry},
+    {CASES_UPLOAD_FINISHED, &upload_finished_entry},
+    {CASES_UPLOAD_SENT, &upload_sent_entry},
+    {CASES_UPLOAD_ANSWER, &upload_answer_entry},
+    {CASES_UPLOAD_SERVE, &upload_serve_entry},
+    {CASES_UPLOAD_REVOKED, &upload_revoked_entry},
+    {CASES_UPLOAD_SWEEP, &upload_sweep_entry},
 };
 
 const ev_system house_system = {
@@ -91,3 +116,8 @@ const ev_system house_system = {
     .inbox_bytes = HOUSE_INBOX_BYTES,
     .inbox_inputs = HOUSE_INBOX_INPUTS,
 };
+
+uint32_t house_media_fate(const void *context, const unsigned char *hash) {
+    (void)context;
+    return cases_media_fate(&house_cases_media_state.book, hash);
+}

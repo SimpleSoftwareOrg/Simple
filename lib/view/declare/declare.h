@@ -5,6 +5,7 @@
 #include <stdint.h>
 
 #include "lib/base/core/str.h"
+#include "lib/mod/call/catalog/call_catalog.h"
 #include "lib/mod/endpoints/catalog/endpoints_catalog.h"
 
 enum { DECLARE_READ_ONLY = 1, DECLARE_DESTRUCTIVE = 2, DECLARE_IDEMPOTENT = 4 };
@@ -88,7 +89,8 @@ typedef enum {
     DECLARE_E_WIRE,
     DECLARE_E_TWICE,
     DECLARE_E_SHARED,
-    DECLARE_E_UNRUN
+    DECLARE_E_UNRUN,
+    DECLARE_E_LIST
 } declare_problem;
 
 declare_problem declare_table_check(const declare_table *table);
@@ -98,7 +100,7 @@ bool declare_wire_read(const unsigned char *wire, uint32_t bytes, uint8_t row_ki
 void declare_wire_hash(const unsigned char *wire, uint32_t bytes, unsigned char *hash);
 bool declare_service_may(const declare_table *table, core_str_t tool);
 
-enum { DECLARE_TABLES_MAX = 80 };
+enum { DECLARE_TABLES_MAX = 80, DECLARE_TABLE_TOOLS_MAX = CALL_TOOL_MAX + 1 };
 
 typedef struct declare_clash {
     uint16_t first_table;
@@ -108,5 +110,6 @@ typedef struct declare_clash {
 } declare_clash;
 
 declare_problem declare_tables_check(const declare_table *const *tables, uint16_t count, declare_clash *clash);
+uint32_t declare_tables_list_bytes(const declare_table *const *tables, uint16_t count);
 
 #endif

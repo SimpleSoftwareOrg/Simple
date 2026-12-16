@@ -87,6 +87,12 @@ static void items_menu_thunk_change_failed(void *state, const ev_head *head, con
     items_menu_on_change_failed(state, head, &event);
 }
 
+static void items_menu_thunk_change_held(void *state, const ev_head *head, const unsigned char *payload) {
+    pos_failure event;
+    memcpy(&event, payload, sizeof event);
+    items_menu_on_change_held(state, head, &event);
+}
+
 static void items_menu_thunk_rejected(void *state, const ev_head *head, const unsigned char *payload) {
     pos_rejected event;
     memcpy(&event, payload, sizeof event);
@@ -121,6 +127,12 @@ static void items_menu_thunk_category_failed(void *state, const ev_head *head, c
     pos_failure event;
     memcpy(&event, payload, sizeof event);
     items_menu_on_category_failed(state, head, &event);
+}
+
+static void items_menu_thunk_category_held(void *state, const ev_head *head, const unsigned char *payload) {
+    pos_failure event;
+    memcpy(&event, payload, sizeof event);
+    items_menu_on_category_held(state, head, &event);
 }
 
 static void items_menu_thunk_category_dropped(void *state, const ev_head *head, const unsigned char *payload) {
@@ -175,6 +187,7 @@ static const ev_fold items_menu_folds[] = {
     {.kind = POS_CHANGE_NAMED, .least = sizeof(pos_change_named), .entry = &pos_change_named_entry, .fold = items_menu_thunk_change_named},
     {.kind = POS_CHANGE_APPLIED, .least = sizeof(pos_change_applied), .entry = &pos_change_applied_entry, .fold = items_menu_thunk_change_applied},
     {.kind = POS_CHANGE_FAILED, .least = sizeof(pos_failure), .entry = &pos_change_failed_entry, .fold = items_menu_thunk_change_failed},
+    {.kind = POS_CHANGE_HELD, .least = sizeof(pos_failure), .entry = &pos_change_held_entry, .fold = items_menu_thunk_change_held},
     {.kind = POS_REJECTED, .least = sizeof(pos_rejected), .entry = &pos_rejected_entry, .fold = items_menu_thunk_rejected},
     {.kind = POS_CATEGORY_SET, .least = sizeof(pos_category_set), .entry = &pos_category_set_entry, .fold = items_menu_thunk_category_set},
     {.kind = POS_CATEGORY_GONE, .least = sizeof(pos_group_id), .entry = &pos_category_gone_entry, .fold = items_menu_thunk_category_gone},
@@ -182,6 +195,7 @@ static const ev_fold items_menu_folds[] = {
      .fold = items_menu_thunk_category_change_set},
     {.kind = POS_CATEGORY_APPLIED, .least = sizeof(pos_category_applied), .entry = &pos_category_applied_entry, .fold = items_menu_thunk_category_applied},
     {.kind = POS_CATEGORY_FAILED, .least = sizeof(pos_failure), .entry = &pos_category_failed_entry, .fold = items_menu_thunk_category_failed},
+    {.kind = POS_CATEGORY_HELD, .least = sizeof(pos_failure), .entry = &pos_category_held_entry, .fold = items_menu_thunk_category_held},
     {.kind = POS_CATEGORY_DROPPED, .least = sizeof(pos_group_id), .entry = &pos_category_dropped_entry, .fold = items_menu_thunk_category_dropped},
 };
 

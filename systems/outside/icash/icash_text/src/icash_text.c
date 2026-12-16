@@ -14,6 +14,7 @@ enum {
     CONTINUATION_BITS = 0x80
 };
 
+static const uint32_t negative_limit = 2147483648u;
 static const char decimal_digits[] = "0123456789";
 static const uint64_t micro_scale[MICRO_DIGITS_MAX + 1] = {1000000, 100000, 10000, 1000, 100, 10, 1};
 
@@ -112,4 +113,32 @@ bool icash_text_copy_cut(core_str_t text, char *target, size_t cap, bool *cut) {
     if (keep > 0) memcpy(target, text.ptr, keep);
     *cut = keep < text.len;
     return memchr(target, 0, keep) == NULL;
+}
+
+bool icash_text_signed(core_str_t text, int32_t *value) {
+    core_str_t digits = text;
+    uint32_t magnitude;
+    bool negative = text.len > 0 && text.ptr[0] == '-';
+    if (negative) {
+        digits.ptr++;
+        digits.len--;
+    }
+    if (!icash_text_digits(digits, &magnitude)) return false;
+    if (magnitude > (negative ? negative_limit : (uint32_t)INT32_MAX)) return false;
+    *value = (int32_t)(negative ? 0u - magnitude : magnitude);
+    return true;
+}
+
+core_str_t icash_text_lead_trimmed(core_str_t text) {
+    while (text.len > 0 && text.ptr[0] == ' ') {
+        text.ptr++;
+        text.len--;
+    }
+    return text;
+}
+
+core_str_t icash_text_trimmed(core_str_t text) {
+    text = icash_text_lead_trimmed(text);
+    while (text.len > 0 && text.ptr[text.len - 1u] == ' ') text.len--;
+    return text;
 }

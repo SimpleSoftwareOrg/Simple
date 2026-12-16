@@ -100,6 +100,13 @@ void items_menu_on_change_applied(items_menu *state, const ev_head *head, const 
     memset(change->reason, 0, sizeof change->reason);
 }
 
+void items_menu_on_change_held(items_menu *state, const ev_head *head, const pos_failure *event) {
+    (void)head;
+    items_change *change = held_change(state, event->change);
+    if (change == NULL || change->state != POS_STATE_WAITING || change->rev != event->rev) return;
+    memcpy(change->reason, event->reason, sizeof change->reason);
+}
+
 void items_menu_on_change_failed(items_menu *state, const ev_head *head, const pos_failure *event) {
     (void)head;
     items_change *change = held_change(state, event->change);

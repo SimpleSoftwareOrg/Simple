@@ -31,7 +31,7 @@ static void check_rows(ctest_t *test, const ev_entry *entry, const ev_field *wan
 
 static void t_raise_rows_equal_the_struct(ctest_t *test) {
     const ev_field want[] = {
-        {.name = "kind", .scalar = EV_U16, .offset = 0, .count = 1, .bounded = true, .low = 0x0601, .high = 0x1005},
+        {.name = "kind", .scalar = EV_U16, .offset = 0, .count = 1, .bounded = true, .low = 0x0601, .high = 0x1103},
         {.name = "title_bytes", .scalar = EV_U16, .role = EV_TAIL_PART, .offset = 2, .count = 1, .bounded = true, .low = 1, .high = 32},
         {.name = "night", .scalar = EV_I32, .offset = 4, .count = 1, .bounded = true, .low = 0, .high = INT32_MAX},
         {.name = "amount_cents", .scalar = EV_I64, .offset = 8, .count = 1},
@@ -45,7 +45,7 @@ static void t_raise_rows_equal_the_struct(ctest_t *test) {
 
 static void t_opened_rows_equal_the_struct(ctest_t *test) {
     const ev_field want[] = {
-        {.name = "kind", .scalar = EV_U16, .offset = 0, .count = 1, .bounded = true, .low = 0x0601, .high = 0x1005},
+        {.name = "kind", .scalar = EV_U16, .offset = 0, .count = 1, .bounded = true, .low = 0x0601, .high = 0x1103},
         {.name = "title_bytes", .scalar = EV_U16, .role = EV_TAIL_PART, .offset = 2, .count = 1, .bounded = true, .low = 1, .high = 32},
         {.name = "night", .scalar = EV_I32, .offset = 4, .count = 1, .bounded = true, .low = 0, .high = INT32_MAX},
         {.name = "amount_cents", .scalar = EV_I64, .offset = 8, .count = 1},
@@ -59,7 +59,7 @@ static void t_opened_rows_equal_the_struct(ctest_t *test) {
 static void t_rejected_rows_equal_the_struct(ctest_t *test) {
     const ev_field want[] = {
         {.name = "notification", .scalar = EV_U32, .offset = 0, .count = 1},
-        {.name = "kind", .scalar = EV_U16, .offset = 4, .count = 1, .bounded = true, .low = 0x0601, .high = 0x1005},
+        {.name = "kind", .scalar = EV_U16, .offset = 4, .count = 1, .bounded = true, .low = 0x0601, .high = 0x1103},
         {.name = "reason", .scalar = EV_U8, .offset = 6, .count = 1, .bounded = true, .low = 1, .high = 9},
         {.name = "reserved", .scalar = EV_U8, .role = EV_RESERVED, .offset = 7, .count = 1},
         {.name = "subject", .scalar = EV_U8, .offset = 8, .count = 16}};

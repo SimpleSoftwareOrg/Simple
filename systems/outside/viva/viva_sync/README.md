@@ -24,7 +24,7 @@ table is full (`never_more_than_four_viva_calls_in_flight`; the parser's go tabl
 
 1. the running sales pass, one window at a time (1,800 s to a day; halved on `TOO_LARGE`, doubled under 100 rows);
 2. the running account page (unless the account is off);
-3. wallets (every 900 s) and beneficiaries (every 21,600 s);
+3. wallets (every 900 s) and beneficiaries (every 21,600 s, counted on across a start: see below);
 4. a new sales pass from the card mark (`outside.money` `card_taken_up_to`) to now, at most three nights: due when
    wanted, when the mark's night has settled (next night start + 6 h), or after the period (300 s while selling or
    while a calendar event is open, from 1 h before its start to 1 h after its end; 1,800 s otherwise). Without a mark
@@ -36,6 +36,19 @@ when the credentials give both `VIVA_ACCOUNT_CLIENT_ID` and `VIVA_ACCOUNT_CLIENT
 Without them no token or account call is planned and the account counts wake nothing, as the old binary never called
 without the keys; a fold of keys 0 also ends an open account pull. `rt.started` keeps `account_keys`
 (`without_account_keys_a_day_asks_no_token`, `without_account_keys_no_account_call_is_picked`).
+
+### Beneficiaries across a start
+
+`rt.started` clears every count except two: the open call's and `BENEFICIARIES`. The list is always put in full and
+Money changes nothing for a row it already holds, so reading it again after each start only adds the same rows to the
+log. The kept count makes the list due six hours of running time after its last success, however many starts lie
+between; the time the service was stopped is not counted. `viva.started` of a read sets the
+count to 0 and only a success sets it again, so a read that failed, or was cut by a start, is due again after `RETRY`
+(60 s doubling to 900) or at the start, also when it was asked for before the six hours were over. A start with a read
+still wanted (`sync.run_wanted`, `viva.pull_again`) keeps the count as 0. A log with no successful read has a count of
+0, so its first start reads the list. A row Money refused is put again by the next read.
+(`restarts_every_two_hours_leave_four_payees_pulls_a_day`, `a_restart_keeps_the_time_of_the_next_payees_pull`,
+`a_payees_pull_wanted_or_cut_by_a_restart_is_due_at_once`, `a_failed_payees_pull_is_due_after_the_retry_wait`.)
 
 ## The token
 
@@ -118,7 +131,7 @@ fold of the module's own `clock.wake` keeps the least (`clockwake_fold`). The pr
 | `outcall.done` | the outcall queue (frees an asked slot) |
 | `sync.run_wanted` | Sync (asks everything again, lifts `CONFIG`, `ACCOUNT_OFF` and, unless limited, `RETRY`) |
 | `notify.raise`, `notify.opened`, `notify.rejected` | Front (notify) |
-| `rt.step_refused` (routed), `rt.started` | the runtime; `rt.started` keeps an open call with its `CALL` count (its duty) and the asked table, pending and raised nights |
+| `rt.step_refused` (routed), `rt.started` | the runtime; `rt.started` keeps an open call with its `CALL` count (its duty), the `BENEFICIARIES` count and the asked table, pending and raised nights |
 | `outside.money`, `outside.venue` (reads) | Money (bank card pay and wallets), Venue (calendar) |
 
 ## Choices

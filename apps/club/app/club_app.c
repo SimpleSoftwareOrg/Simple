@@ -300,6 +300,10 @@ static const ev_route club_routes[CLUB_ROUTES] = {
      .entry = &signin_fetch_status_entry},
 #include "apps/club/app/club_trade_routes.h"
 #include "apps/club/app/club_house_routes.h"
+    {.from = CLUB_OUTSIDE, .from_kind = OUTSIDE_FOREIGN_POS_CHANGE_HELD, .into = CLUB_MONEY, .into_kind = POS_CHANGE_HELD,
+     .entry = &pos_change_held_entry},
+    {.from = CLUB_OUTSIDE, .from_kind = OUTSIDE_FOREIGN_POS_CATEGORY_HELD, .into = CLUB_MONEY, .into_kind = POS_CATEGORY_HELD,
+     .entry = &pos_category_held_entry},
 };
 
 const ev_application club_application = {

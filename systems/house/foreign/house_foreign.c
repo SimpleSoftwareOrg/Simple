@@ -18,6 +18,7 @@ static const ev_entry *const house_foreign_entries[] = {
     &calendar_event_series_set_entry,
     &calendar_series_removed_entry,
     &staff_contracts_role_set_entry,
+    &notify_raise_entry,
 };
 
 const ev_catalog house_foreign = {

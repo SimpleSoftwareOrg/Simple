@@ -8,6 +8,7 @@
 #include "lib/base/core/str.h"
 #include "lib/rt/evdecl/evdecl.h"
 #include "systems/house/cases/catalog/cases_catalog.h"
+#include "systems/house/shared/house_access/house_access.h"
 
 enum {
     CASES_KEEP_CASES = 1024,
@@ -109,5 +110,6 @@ uint32_t cases_keep_room(const cases_text *text, uint32_t case_id);
 uint32_t cases_keep_new_id(const cases_book *book, uint64_t salt);
 uint32_t cases_keep_next_number(const cases_book *book, uint32_t year);
 uint64_t cases_keep_mix(uint64_t value);
+void cases_keep_facts(const cases_book *book, uint32_t case_id, house_case_facts *facts);
 
 #endif

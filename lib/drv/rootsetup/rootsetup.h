@@ -9,8 +9,11 @@
 #include "lib/base/core/str.h"
 #include "lib/base/ports/ports.h"
 #include "lib/drv/blobs/blobs.h"
+#include "lib/drv/exports/exports.h"
 #include "lib/drv/https/https.h"
 #include "lib/drv/loop/drvloop.h"
+#include "lib/drv/media/media.h"
+#include "lib/drv/mediaserve/mediaserve.h"
 #include "lib/drv/rootsetup/rootsetting.h"
 #include "lib/drv/rootslots/rootslots.h"
 #include "lib/drv/secrets/secrets.h"
@@ -40,7 +43,7 @@ enum {
     ROOT_MODE_LOG = 2
 };
 
-enum { ROOT_PLACE_DATA = 1, ROOT_PLACE_BLOBS, ROOT_PLACE_CREDENTIALS };
+enum { ROOT_PLACE_DATA = 1, ROOT_PLACE_BLOBS, ROOT_PLACE_CREDENTIALS, ROOT_PLACE_MEDIA, ROOT_PLACE_EXPORTS };
 
 typedef struct root_words {
     int32_t count;
@@ -52,7 +55,9 @@ typedef struct root_args {
     core_str_t credentials;
     uint16_t port;
     uint8_t origin_count;
-    uint8_t reserved[5];
+    uint8_t reserved[3];
+    uint16_t media_port;
+    core_str_t media_origin;
     core_str_t origins[ROOT_ORIGINS];
 } root_args;
 
@@ -72,6 +77,7 @@ typedef struct root_world {
     ports_random_t random;
     ports_lock_t lock;
     plis_t *listener;
+    plis_t *media_listener;
     root_exchanger transport;
 } root_world;
 
@@ -94,6 +100,18 @@ typedef struct root_access {
     edge_access_config edge;
 } root_access;
 
+typedef struct root_media {
+    mserve server;
+    media_store stored;
+    media_store kept_exports;
+    exports maker;
+    exports_source source;
+    mserve_fate fate;
+    mserve_text page;
+    mserve_text script;
+    bool listening;
+} root_media;
+
 struct root_memory;
 
 typedef struct root_crew {
@@ -111,6 +129,7 @@ typedef struct root_memory {
     https calls;
     blobs stores;
     blobs_windows windows;
+    root_media media;
     root_console console;
     root_crew crew;
     root_counter counter;

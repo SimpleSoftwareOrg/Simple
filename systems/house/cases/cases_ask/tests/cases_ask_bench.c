@@ -6,6 +6,7 @@
 
 #include "lib/base/core/buf.h"
 #include "lib/view/rows/rows.h"
+#include "systems/house/cases/cases_audit/cases_audit.h"
 #include "systems/house/foreign/house_foreign.h"
 #include "systems/house/shared/house_roles/house_roles.h"
 
@@ -22,6 +23,9 @@ static _Alignas(8) unsigned char sent[SENT_BYTES];
 static char rendered[ROWS_TEXT_MAX + 1];
 static char formatted[FORMAT_ROOM];
 static cases_keep_state keep_state;
+static cases_file_state file_state;
+static cases_audit_state audit_state;
+static cases_media_state media_state;
 static house_roles_state roles_state;
 static int64_t now_us;
 static evtest_kit kit;
@@ -29,6 +33,9 @@ static unsigned char people_payload[PEOPLE_ROOM];
 
 static const ev_instance instances[] = {
     {.module = &cases_keep_module, .state = &keep_state, .state_bytes = sizeof keep_state},
+    {.module = &cases_file_module, .state = &file_state, .state_bytes = sizeof file_state},
+    {.module = &cases_audit_module, .state = &audit_state, .state_bytes = sizeof audit_state},
+    {.module = &cases_media_module, .state = &media_state, .state_bytes = sizeof media_state},
     {.module = &cases_ask_module},
 };
 
@@ -36,7 +43,7 @@ static const ev_instance shared[] = {
     {.module = &house_roles_module, .state = &roles_state, .state_bytes = sizeof roles_state},
 };
 
-static const ev_subsystem subsystem = {.name = "cases", .catalog = &cases_catalog, .instances = instances, .instance_count = 2};
+static const ev_subsystem subsystem = {.name = "cases", .catalog = &cases_catalog, .instances = instances, .instance_count = 5};
 
 static const ev_kind_ref inputs[] = {
     {CASES_CALL_ASKED, &call_asked_entry},
@@ -57,7 +64,7 @@ uint32_t ask_bench_length(const char *text) {
     return length;
 }
 
-static evtest_rc ask_bench_fold(uint16_t kind, const void *payload, uint32_t bytes) {
+evtest_rc ask_bench_fold(uint16_t kind, const void *payload, uint32_t bytes) {
     evtest_event event = {.kind = kind, .len = bytes, .payload = payload, .time_us = now_us, .stored = true};
     return evtest_kit_fold(&kit, &event);
 }
@@ -236,4 +243,58 @@ const char *ask_bench_more(uint32_t number, const char *tail) {
 const char *ask_bench_join(const char *head, uint32_t number, const char *tail) {
     (void)snprintf(formatted, sizeof formatted, "%s", head);
     return ask_bench_more(number, tail);
+}
+
+bool ask_bench_preset_file(const cases_file_state *state) {
+    if (evtest_kit_preset(&kit, "cases.people", &state->people, sizeof state->people) != EVTEST_OK) return false;
+    if (evtest_kit_preset(&kit, "cases.entries", &state->entries, sizeof state->entries) != EVTEST_OK) return false;
+    return evtest_kit_preset(&kit, "cases.actions", &state->actions, sizeof state->actions) == EVTEST_OK;
+}
+
+const cases_people *ask_bench_people(void) {
+    uint32_t bytes = 0;
+    return evtest_state(&kit.bench, "cases.people", &bytes);
+}
+
+const cases_entries *ask_bench_entries(void) {
+    uint32_t bytes = 0;
+    return evtest_state(&kit.bench, "cases.entries", &bytes);
+}
+
+const cases_actions *ask_bench_actions(void) {
+    uint32_t bytes = 0;
+    return evtest_state(&kit.bench, "cases.actions", &bytes);
+}
+
+uint32_t ask_bench_count_of(uint16_t kind) {
+    uint32_t found = 0;
+    for (uint32_t index = 0; index < ask_bench_outputs(); index++) {
+        if (ask_bench_output_kind(index) == kind) found++;
+    }
+    return found;
+}
+
+bool ask_bench_did(uint16_t tool, uint32_t person_number, const char *arguments) {
+    bool is_error = true;
+    if (ask_bench_ask_as(tool, person_number, arguments) != EVTEST_OK || ask_bench_outputs() != 3u) return false;
+    if (ask_bench_reply(&is_error) == NULL || is_error || ask_bench_count_of(CASES_VIEWED) != 1u) return false;
+    return ask_bench_fold_outputs() == EVTEST_OK;
+}
+
+const char *ask_bench_fill(const char *pattern, uint32_t first, uint32_t second) {
+    static char filled[FORMAT_ROOM];
+    uint32_t numbers[2] = {first, second};
+    uint32_t next = 0;
+    size_t used = 0;
+    for (const char *place = pattern; *place != 0 && used + 16u < sizeof filled; place++) {
+        if (*place != '#') {
+            filled[used] = *place;
+            used++;
+            continue;
+        }
+        used += (size_t)snprintf(filled + used, sizeof filled - used, "%u", (unsigned)numbers[next & 1u]);
+        next++;
+    }
+    filled[used] = 0;
+    return filled;
 }

@@ -9,9 +9,13 @@ c_library(
         "src/media_head.c",
         "src/media_names.c",
         "src/media_path.c",
+        "src/media_range.c",
+        "src/media_reap.c",
         "src/media_sniff.c",
+        "src/media_space.c",
         "src/media_store.c",
         "src/media_sweep.c",
+        "src/media_walk.c",
     ],
     headers = [
         "media.h",
@@ -44,6 +48,7 @@ c_library(
         ":media",
         "//lib/sim/simfs:simfs",
     ],
+    visibility = ["//apps/club/app/...", "//lib/drv/mediaserve/..."],
 )
 
 _DEPS = [
@@ -55,6 +60,8 @@ c_test(name = "media_path_test", srcs = ["tests/media_path_test.c"], deps = _DEP
 
 c_test(name = "media_head_test", srcs = ["tests/media_head_test.c"], deps = _DEPS)
 
+c_test(name = "media_range_test", srcs = ["tests/media_range_test.c"], deps = _DEPS)
+
 c_test(name = "media_rules_test", srcs = ["tests/media_rules_test.c"], deps = _DEPS)
 
 c_test(name = "media_token_test", srcs = ["tests/media_token_test.c"], deps = _DEPS)
@@ -65,13 +72,19 @@ c_test(name = "media_store_test", srcs = ["tests/media_store_test.c"], deps = _D
 
 c_test(name = "media_done_test", srcs = ["tests/media_done_test.c"], deps = _DEPS)
 
+c_test(name = "media_space_test", srcs = ["tests/media_space_test.c"], deps = _DEPS)
+
 c_test(name = "media_sweep_test", srcs = ["tests/media_sweep_test.c"], deps = _DEPS)
+
+c_test(name = "media_reap_test", srcs = ["tests/media_reap_test.c"], deps = _DEPS)
 
 c_test(name = "media_crash_test", srcs = ["tests/media_crash_test.c"], deps = _DEPS)
 
 c_test(name = "media_answer_test", srcs = ["tests/media_answer_test.c"], deps = _DEPS)
 
 c_fuzz(name = "media_path_fuzz", srcs = ["tests/media_path_fuzz.c"], deps = _DEPS)
+
+c_fuzz(name = "media_range_fuzz", srcs = ["tests/media_range_fuzz.c"], deps = _DEPS)
 
 c_fuzz(name = "media_head_fuzz", srcs = ["tests/media_head_fuzz.c"], deps = _DEPS)
 

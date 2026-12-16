@@ -21,7 +21,5 @@ bool outside_route_put_lower(parity_outside_route *route, core_str_t text);
 char outside_lower_of(char letter);
 bool outside_route_path(const parity_outside_request *request, const char *service, parity_outside_route *route);
 bool outside_d1_route(const parity_outside_request *request, parity_outside_route *route);
-core_str_t outside_canary(uint32_t index);
-uint32_t outside_canary_service(uint32_t index);
 
 #endif

@@ -159,4 +159,8 @@ const ev_route money_bench_routes[MONEY_BENCH_ROUTES] = {
      .into = MONEY_BENCH_FRONT, .into_kind = MCP_DECLARE_ROW, .entry = &declare_row_entry},
     {.from = MONEY_BENCH_MONEY, .from_kind = MONEY_FOREIGN_NOTIFY_RAISE,
      .into = MONEY_BENCH_FRONT, .into_kind = NOTIFY_RAISE, .entry = &notify_raise_entry},
+    {.from = MONEY_BENCH_OUTSIDE, .from_kind = OUTSIDE_FOREIGN_POS_CHANGE_HELD, .into = MONEY_BENCH_MONEY, .into_kind = POS_CHANGE_HELD,
+     .entry = &pos_change_held_entry},
+    {.from = MONEY_BENCH_OUTSIDE, .from_kind = OUTSIDE_FOREIGN_POS_CATEGORY_HELD, .into = MONEY_BENCH_MONEY, .into_kind = POS_CATEGORY_HELD,
+     .entry = &pos_category_held_entry},
 };

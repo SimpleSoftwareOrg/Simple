@@ -5,6 +5,7 @@
 #include <stdint.h>
 
 #include "lib/fmt/mcpwrap/mcpwrap.h"
+#include "lib/mod/endpoints/catalog/endpoints_catalog.h"
 #include "lib/mod/mcpserve/catalog/mcpserve_catalog.h"
 #include "lib/rt/evdecl/evdecl.h"
 
@@ -80,8 +81,10 @@ _Static_assert(offsetof(reply_calls, full) == 32, "reply_calls.full is at 32");
 _Static_assert(offsetof(reply_calls, calls) == 40, "reply_calls.calls is at 40");
 _Static_assert(offsetof(reply_calls, wake_s) == 262216, "reply_calls.wake_s is at 262,216");
 _Static_assert(offsetof(reply_calls, held_timeouts) == 262220, "reply_calls.held_timeouts is at 262,220");
-_Static_assert(sizeof(mcpwrap_server) == 25600, "the server view is 25,600 bytes");
-_Static_assert(sizeof(reply_scratch) == 1697024, "the scratch is 1,697,024 bytes, as mcpserve_scratch");
+_Static_assert(sizeof(mcpwrap_server) == 28160, "the server view is 28,160 bytes");
+_Static_assert(MCPWRAP_TOOLS == ENDPOINTS_TOOLS_MAX && MCPWRAP_FAMILIES == ENDPOINTS_FAMILIES_MAX && MCPWRAP_ACTIONS == ENDPOINTS_ACTIONS_MAX,
+               "the served view holds every row of the endpoint table");
+_Static_assert(sizeof(reply_scratch) == 1699584, "the scratch is 1,699,584 bytes, as mcpserve_scratch");
 
 extern const ev_module reply_module;
 
