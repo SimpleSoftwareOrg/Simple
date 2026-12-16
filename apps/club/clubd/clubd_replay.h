@@ -1,0 +1,26 @@
+#ifndef APPS_CLUB_CLUBD_CLUBD_REPLAY_H
+#define APPS_CLUB_CLUBD_CLUBD_REPLAY_H
+
+#include <stdbool.h>
+#include <stdint.h>
+
+#include "lib/base/core/buf.h"
+#include "lib/base/core/str.h"
+#include "lib/base/ports/ports.h"
+#include "lib/rt/evreplay/evreplay.h"
+
+enum { CLUBD_STATUS_OK = 0, CLUBD_STATUS_FAILED = 1, CLUBD_STATUS_USAGE = 2, CLUBD_STATUS_LINE_BYTES = 192 };
+
+typedef struct clubd_status_sink {
+    void *context;
+    bool (*line)(void *context, bool error, core_str_t text);
+} clubd_status_sink;
+
+const evreplay *clubd_replay_run(ports_kfs_t files, evreplay_report *report);
+void clubd_put_word(core_buf_t *text, const char *word);
+bool clubd_say(clubd_status_sink sink, bool error, const core_buf_t *text);
+int32_t clubd_say_failed(clubd_status_sink sink, const char *what, uint64_t code);
+bool clubd_say_newer(clubd_status_sink sink, const char *command, const evreplay_report *report);
+bool clubd_say_replay(clubd_status_sink sink, const evreplay_report *report);
+
+#endif
