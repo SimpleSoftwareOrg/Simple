@@ -62,7 +62,8 @@ Measured over today's 99 tools and 15 families of `systems/club` (`registry.c`, 
 | endpoint path | 64 (`ENDPOINTS_PATH_MAX`) | 4 |
 | a whole row | 32,768 (`DECLARE_WIRE_MAX`) | 4,138 (a tool); 24,784 with every tool string at its cap |
 
-Tables: at most 160 tools, 24 families, 192 actions, 8 endpoints. Today's whole `tools/list` answer is 61,272
+Tables: at most 160 tools in one table (`DECLARE_TABLE_TOOLS_MAX`: a call names its tool by its row, `CALL_TOOL_MAX`) and
+192 in all tables together, 24 families, 192 actions, 8 endpoints. Today's whole `tools/list` answer is 61,272
 bytes and its largest entry (the `books` family, assembled by the server from family, action and tool rows)
 8,396 bytes; no row carries that entry, so no row cap applies to it.
 
@@ -97,10 +98,12 @@ endpoints with one path. A table that passes writes every row, and the reader ac
 `declare_tables_check(tables, count, clash)` runs once over every table of an application (at most
 `DECLARE_TABLES_MAX` 80; 3.4 point (a)). In order, the first that applies is returned and `*clash` names where
 (table index and row; the `second_*` fields only for a pair, else equal to `first_*`): `DECLARE_E_COUNT` for a
-`NULL` argument, a `count` of 0 or above 80, or more than 160 tools in all; each table's own
+`NULL` argument, a `count` of 0 or above 80, or more than 192 tools, 192 actions or
+24 families in all; each table's own
 `declare_table_check` problem, with `first_table` set; `DECLARE_E_SHARED` for a tool name held by tools of two
 tables; `DECLARE_E_UNRUN` for an action whose `tool` names no declared tool, then for a tool named by no action
-or by two (the tool, and the second action). Retired rows (an empty name) are skipped; names compare byte for byte.
+or by two (the tool, and the second action); `DECLARE_E_LIST` when the strings `tools/list` is built from are more than
+`ENDPOINTS_LIST_MAX` 131,072 bytes in all (`declare_tables_list_bytes`, the same sum as the endpoint table keeps). Retired rows (an empty name) are skipped; names compare byte for byte.
 On `DECLARE_FINE` `*clash` is all zero.
 
 ## What the reader refuses

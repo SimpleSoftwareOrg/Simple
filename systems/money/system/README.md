@@ -61,7 +61,7 @@ Reads are the selectors a module declares (`money.*` and the shared ones are sys
 | | `planner` | 0 | 53,624 | the three `books.*`, `money.ledger_shared`, `money.invoices`, `money.bank` |
 | | `ask_lines`, `ask_match`, `ask_close` | 0 | 285,040, 266,240, 266,240 | `books.book`, `books.matches` / `books.months` / `books.fiscal`, `money.*` |
 | | `view_lines`, `view_match`, `view_status`, `view_pnl`, `view_devices`, `view_export` | 0 | 66,560, 2,216, 360, 2,048, 0, 2,688 | `books.*` and `money.*` per view (`money.sales_shared` for status, pnl, devices, export) |
-| each tools subsystem | `declare.rows` | 21,616 (`declare.table` 48, `declare.progress` 21,568) | 32,768 | its own two |
+| each tools subsystem | `declare.rows` | 23,408 (`declare.table` 48, `declare.progress` 23,360) | 32,768 | its own two |
 | | `call.unwrap_2` | 8 (`call.starts`) | 0 | `call.starts` |
 
 `money_venue` (the copy of Venue's calendar, people and shifts facts) is read by `ask_money`, `view_money`, the cash views,
@@ -132,7 +132,7 @@ since F513.
 | Test file | Proves |
 |---|---|
 | `money_instances_test` | five subsystems in slot order with their catalogs, each one's instances in order with `state_bytes` and no bind but the binds of `payreq`, `watch`, `monthcheck` and `monthchange`, the five shared instances |
-| `money_budget_test` | the state sizes pinned, their sum 11,705,048, no state object shared, the five tick inputs, the five `clock.wake` outlets (P751), budgets, `the_scratch_is_the_largest_need_of_any_module` |
+| `money_budget_test` | the state sizes pinned, their sum 11,714,008, no state object shared, the five tick inputs, the five `clock.wake` outlets (P751), budgets, `the_scratch_is_the_largest_need_of_any_module` |
 | `money_initial_test` | `the_initial_table_equals_<table>` for the five tables (AT1), tools only, own addresses {2, 1} to {2, 5}, no other initial |
 | `money_wiring_test` | `the_system_builds_strict`, bench mode, Money alone only in bench mode, each route removed fails strict (three parts), the declare-row gap, every foreign kind routed, route counts per pair |
 | `money_plan_test` | `declare_rows_own_address_matches_the_plan` x5, `call.unwrap_2` slots x5, the notify slots of the four raising modules, every selector read declared with its size, the handlers of the ticks, the refusal, the copies |

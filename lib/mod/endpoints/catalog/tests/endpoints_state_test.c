@@ -126,8 +126,8 @@ static void t_server_size_and_offsets_equal_the_plan(ctest_t *test) {
     CHECK_EQ_U64(test, sizeof(((endpoints_server *)0)->reserved), 6);
 }
 
-static void t_menu_parts_sit_at_0_16_96_11616_and_13152(ctest_t *test) {
-    CHECK_EQ_U64(test, sizeof(endpoints_menu), 26976);
+static void t_menu_parts_sit_at_0_16_96_13920_and_15456(ctest_t *test) {
+    CHECK_EQ_U64(test, sizeof(endpoints_menu), 29280);
     CHECK_EQ_U64(test, offsetof(endpoints_menu, generation), 0);
     CHECK_EQ_U64(test, offsetof(endpoints_menu, list_bytes), 4);
     CHECK_EQ_U64(test, offsetof(endpoints_menu, tool_count), 8);
@@ -136,17 +136,18 @@ static void t_menu_parts_sit_at_0_16_96_11616_and_13152(ctest_t *test) {
     CHECK_EQ_U64(test, offsetof(endpoints_menu, ignored), 14);
     CHECK_EQ_U64(test, offsetof(endpoints_menu, server), 16);
     CHECK_EQ_U64(test, offsetof(endpoints_menu, tools), 96);
-    CHECK_EQ_U64(test, offsetof(endpoints_menu, families), 11616);
-    CHECK_EQ_U64(test, offsetof(endpoints_menu, actions), 13152);
+    CHECK_EQ_U64(test, offsetof(endpoints_menu, families), 13920);
+    CHECK_EQ_U64(test, offsetof(endpoints_menu, actions), 15456);
 }
 
 static void t_menu_arrays_hold_the_capped_row_counts(ctest_t *test) {
-    CHECK_EQ_U64(test, sizeof(menu.tools) / sizeof(menu.tools[0]), 160);
+    CHECK_EQ_U64(test, sizeof(menu.tools) / sizeof(menu.tools[0]), 192);
     CHECK_EQ_U64(test, sizeof(menu.families) / sizeof(menu.families[0]), 24);
     CHECK_EQ_U64(test, sizeof(menu.actions) / sizeof(menu.actions[0]), 192);
-    CHECK_EQ_I64(test, ENDPOINTS_TOOLS_MAX, 160);
+    CHECK_EQ_I64(test, ENDPOINTS_TOOLS_MAX, 192);
     CHECK_EQ_I64(test, ENDPOINTS_FAMILIES_MAX, 24);
     CHECK_EQ_I64(test, ENDPOINTS_ACTIONS_MAX, 192);
+    CHECK_EQ_I64(test, ENDPOINTS_TOOLS_MAX, ENDPOINTS_ACTIONS_MAX);
     CHECK_EQ_I64(test, ENDPOINTS_ACTIONS_MAX - 1, DECLARE_ROW_MAX);
 }
 
@@ -178,15 +179,15 @@ static void t_texts_size_and_offsets_equal_the_plan(ctest_t *test) {
     CHECK_EQ_U64(test, 2 * sizeof(uint32_t) + ENDPOINTS_TEXT_MAX, sizeof(endpoints_texts));
 }
 
-static void t_state_parts_sit_at_0_8_592_848_and_27824_each_8_aligned(ctest_t *test) {
-    CHECK_EQ_U64(test, sizeof(endpoints_state), 552120);
+static void t_state_parts_sit_at_0_8_592_848_and_30128_each_8_aligned(ctest_t *test) {
+    CHECK_EQ_U64(test, sizeof(endpoints_state), 554424);
     CHECK_EQ_U64(test, ENDPOINTS_STATE_BYTES, sizeof(endpoints_state));
     CHECK_EQ_U64(test, offsetof(endpoints_state, own), 0);
     CHECK_EQ_U64(test, offsetof(endpoints_state, reserved), 4);
     CHECK_EQ_U64(test, offsetof(endpoints_state, rows), 8);
     CHECK_EQ_U64(test, offsetof(endpoints_state, endpoint_hash), 592);
     CHECK_EQ_U64(test, offsetof(endpoints_state, menu), 848);
-    CHECK_EQ_U64(test, offsetof(endpoints_state, texts), 27824);
+    CHECK_EQ_U64(test, offsetof(endpoints_state, texts), 30128);
     CHECK_EQ_U64(test, offsetof(endpoints_state, own) % 8, 0);
     CHECK_EQ_U64(test, offsetof(endpoints_state, rows) % 8, 0);
     CHECK_EQ_U64(test, offsetof(endpoints_state, endpoint_hash) % 8, 0);
@@ -258,7 +259,7 @@ static void t_text_reference_at_the_end_of_the_store_fits_its_cap(ctest_t *test)
 }
 
 static void t_string_caps_and_menu_constants_equal_the_plan(ctest_t *test) {
-    CHECK_EQ_I64(test, ENDPOINTS_LIST_MAX, 98304);
+    CHECK_EQ_I64(test, ENDPOINTS_LIST_MAX, 131072);
     CHECK_EQ_I64(test, ENDPOINTS_NAME_MAX, 64);
     CHECK_EQ_I64(test, ENDPOINTS_TITLE_MAX, 128);
     CHECK_EQ_I64(test, ENDPOINTS_DESCRIPTION_MAX, 8192);
@@ -288,7 +289,7 @@ static void t_new_size_constants_equal_the_plan(ctest_t *test) {
     CHECK_EQ_I64(test, ENDPOINTS_FAMILY_BYTES, 64);
     CHECK_EQ_I64(test, ENDPOINTS_ACTION_BYTES, 72);
     CHECK_EQ_I64(test, ENDPOINTS_SERVER_BYTES, 80);
-    CHECK_EQ_I64(test, ENDPOINTS_MENU_BYTES, 26976);
+    CHECK_EQ_I64(test, ENDPOINTS_MENU_BYTES, 29280);
     CHECK_EQ_I64(test, ENDPOINTS_TEXTS_BYTES, 524296);
 }
 
@@ -304,12 +305,12 @@ CTEST_SUITE("endpoints_state",
             {"family_size_and_offsets_equal_the_plan", t_family_size_and_offsets_equal_the_plan},
             {"action_size_and_offsets_equal_the_plan", t_action_size_and_offsets_equal_the_plan},
             {"server_size_and_offsets_equal_the_plan", t_server_size_and_offsets_equal_the_plan},
-            {"menu_parts_sit_at_0_16_96_11616_and_13152", t_menu_parts_sit_at_0_16_96_11616_and_13152},
+            {"menu_parts_sit_at_0_16_96_13920_and_15456", t_menu_parts_sit_at_0_16_96_13920_and_15456},
             {"menu_arrays_hold_the_capped_row_counts", t_menu_arrays_hold_the_capped_row_counts},
             {"menu_fills_its_size_with_no_implicit_padding", t_menu_fills_its_size_with_no_implicit_padding},
             {"rows_fill_their_size_with_no_implicit_padding_each", t_rows_fill_their_size_with_no_implicit_padding_each},
             {"texts_size_and_offsets_equal_the_plan", t_texts_size_and_offsets_equal_the_plan},
-            {"state_parts_sit_at_0_8_592_848_and_27824_each_8_aligned", t_state_parts_sit_at_0_8_592_848_and_27824_each_8_aligned},
+            {"state_parts_sit_at_0_8_592_848_and_30128_each_8_aligned", t_state_parts_sit_at_0_8_592_848_and_30128_each_8_aligned},
             {"state_fills_its_size_with_no_implicit_padding", t_state_fills_its_size_with_no_implicit_padding},
             {"state_parts_are_the_merged_part_types", t_state_parts_are_the_merged_part_types},
             {"zeroed_menu_is_the_empty_state", t_zeroed_menu_is_the_empty_state},

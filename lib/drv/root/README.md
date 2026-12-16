@@ -67,7 +67,8 @@ state_bytes}`; a selector that is missing or of another size is `the configurati
 exit 1): `ROOT_SETTING_SAME` posts nothing, `ROOT_SETTING_POST` pushes `{system, kind, payload}` (at most
 `ROOT_SETTING_BYTES` 1,024) through the setting's own inlet, a refusal or a longer payload exits 1 as at step 2. The
 loop runs until it would wait, with no issuer or setting held, or four exchanges ran. 8. The endpoint table must hold an accepted
-row; its path goes into `serving http://127.0.0.1:<port><path>, events replayed <n>, torn bytes cut <n>`.
+row; its path goes into `serving http://127.0.0.1:<port><path>, events replayed <n>, torn bytes cut <n>`. Before it comes
+the text of `root_config.counts` when that is not NULL; the club says how full its tool tables are: `tools 160 of 192, actions 160 of 192, families 20 of 24, list bytes 89738 of 131072`.
 
 The root takes the real lock itself before the blob sweep and hands `evhost` a hold port that answers "held" from the
 root's own `locked` flag (set when the real lock was taken), without calling the world's lock.

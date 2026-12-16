@@ -27,7 +27,7 @@ describes, so its `seq` minus 1 is the envelope's `seq`; folded into `mcpserve.c
 | 8 | `due_us` | i64 | step time plus 100 s, or 0 when the time is unknown |
 | 16 | `family` | u16, 0..23 | index into `endpoints.rows` |
 | 18 | `action` | u16, 0..191 | index into `endpoints.rows` |
-| 20 | `tool` | u16, 0..159 | index into `endpoints.rows` |
+| 20 | `tool` | u16, 0..191 | index into `endpoints.rows` |
 | 22 | `state` | u8, 1..2 | 1 sent, 2 parked |
 | 23 | `reader` | u8, 0..1 | 1 for the reader client |
 | 24 | `id_bytes` | u16, 0..256 | tail part 1 |

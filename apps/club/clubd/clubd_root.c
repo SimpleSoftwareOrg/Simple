@@ -31,6 +31,7 @@ const root_config clubd_root_config = {
     .bindings = club_bindings,
     .check = club_check,
     .check_context = NULL,
+    .counts = club_counts,
     .binding_count = CLUB_BINDINGS,
     .front = CLUB_FRONT,
     .issuer_kind = MCP_SIGNIN_ISSUER,

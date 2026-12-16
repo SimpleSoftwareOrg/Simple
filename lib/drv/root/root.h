@@ -31,6 +31,7 @@ typedef struct root_binding {
 } root_binding;
 
 typedef bool (*root_check_fn)(void *context, char *problem, uint32_t capacity);
+typedef void (*root_counts_fn)(void *context, char *text, uint32_t capacity);
 
 typedef struct root_config {
     const evhost_config *host;
@@ -38,6 +39,7 @@ typedef struct root_config {
     const root_binding *bindings;
     root_check_fn check;
     void *check_context;
+    root_counts_fn counts;
     uint16_t binding_count;
     uint16_t front;
     uint16_t issuer_kind;

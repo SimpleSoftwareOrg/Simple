@@ -44,10 +44,58 @@ static const char *unrun_name(const club_list *list, const declare_clash *clash)
     return table->tools[clash->first_row].name;
 }
 
+static void say_used(core_buf_t *line, const char *name, uint32_t used, uint32_t most) {
+    core_buf_put_str(line, core_str_from_cstr(name));
+    core_buf_put_u64(line, used);
+    core_buf_put_str(line, core_str_from_cstr(" of "));
+    core_buf_put_u64(line, most);
+}
+
+static void say_rows(core_buf_t *line, const club_list *list) {
+    uint32_t tools = 0;
+    uint32_t actions = 0;
+    uint32_t families = 0;
+    for (uint16_t table = 0; list->tables != NULL && table < list->count; table++) {
+        if (list->tables[table] == NULL) continue;
+        tools += list->tables[table]->tool_count;
+        actions += list->tables[table]->action_count;
+        families += list->tables[table]->family_count;
+    }
+    say_used(line, "tools ", tools, ENDPOINTS_TOOLS_MAX);
+    say_used(line, ", actions ", actions, ENDPOINTS_ACTIONS_MAX);
+    say_used(line, ", families ", families, ENDPOINTS_FAMILIES_MAX);
+}
+
+void club_counts(void *context, char *text, uint32_t capacity) {
+    const club_list *list = context == NULL ? &club_everything : context;
+    core_buf_t line;
+    if (!core_buf_init(&line, text, capacity)) return;
+    say_rows(&line, list);
+    say_used(&line, ", list bytes ", declare_tables_list_bytes(list->tables, list->count), ENDPOINTS_LIST_MAX);
+}
+
+static void say_count(core_buf_t *line, const club_list *list) {
+    core_buf_put_str(line, core_str_from_cstr("the tool tables do not fit: "));
+    say_rows(line, list);
+    say_used(line, ", tables ", list->count, DECLARE_TABLES_MAX);
+}
+
 static void say_tool(core_buf_t *line, const char *name, const char *rest) {
     core_buf_put_str(line, core_str_from_cstr("tool "));
     core_buf_put_str(line, core_str_from_cstr(name));
     core_buf_put_str(line, core_str_from_cstr(rest));
+}
+
+static bool table_too_large(const club_list *list, const declare_clash *clash) {
+    if (list->tables == NULL || clash->first_table >= list->count || list->tables[clash->first_table] == NULL) return false;
+    return list->tables[clash->first_table]->tool_count > DECLARE_TABLE_TOOLS_MAX;
+}
+
+static void say_table(core_buf_t *line, const declare_table *table) {
+    core_buf_put_str(line, core_str_from_cstr("one table has "));
+    core_buf_put_u64(line, table->tool_count);
+    core_buf_put_str(line, core_str_from_cstr(" tools, the most is "));
+    core_buf_put_u64(line, DECLARE_TABLE_TOOLS_MAX);
 }
 
 static void say_problem(core_buf_t *line, const club_list *list, declare_problem problem, const declare_clash *clash) {
@@ -55,8 +103,12 @@ static void say_problem(core_buf_t *line, const club_list *list, declare_problem
         say_tool(line, list->tables[clash->first_table]->tools[clash->first_row].name, " is declared twice");
     } else if (problem == DECLARE_E_UNRUN) {
         say_tool(line, unrun_name(list, clash), " does not run from exactly one action");
+    } else if (problem == DECLARE_E_COUNT && table_too_large(list, clash)) {
+        say_table(line, list->tables[clash->first_table]);
     } else if (problem == DECLARE_E_COUNT) {
-        core_buf_put_str(line, core_str_from_cstr("the tool tables are too many or too large"));
+        say_count(line, list);
+    } else if (problem == DECLARE_E_LIST) {
+        say_used(line, "the tool list is too large: bytes ", declare_tables_list_bytes(list->tables, list->count), ENDPOINTS_LIST_MAX);
     } else {
         core_buf_put_str(line, core_str_from_cstr("a tool table is not well formed"));
     }
