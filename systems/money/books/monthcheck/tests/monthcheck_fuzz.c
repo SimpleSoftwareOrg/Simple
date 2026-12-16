@@ -7,7 +7,7 @@
 
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size);
 
-enum { STORED_KINDS = 9, OPS = 14, STORED_FIRST_MAX = 24, OPS_MAX = 96, FULL_FROM = 216, HUGE_FROM = 240 };
+enum { STORED_KINDS = 9, OPS = 14, STORED_FIRST_MAX = 24, OPS_MAX = 96, FULL_FROM = 216, HUGE_FROM = 240, AFTER_S = 20, MICROS = 1000000 };
 
 static model_book model;
 
@@ -36,6 +36,7 @@ static void compare_book(void) {
     const monthcheck_raises *live = &world_now()->mine.raises;
     uint32_t bits = 0;
     monthcheck_fuzz_require(live->n_ignored == model.ignored && live->n_pending_full == model.full);
+    monthcheck_fuzz_require(live->full_until_s == model.full_until_s);
     for (uint32_t slot = 0; slot < MODEL_SLOTS; slot++) {
         monthcheck_pending expected;
         memset(&expected, 0, sizeof expected);
@@ -62,22 +63,26 @@ static void fold_raise(uint16_t kind, const uint8_t subject[BOOKS_SUBJECT_BYTES]
     model_raise(&model, seq, kind, subject);
 }
 
+static void fold_rejected(uint16_t kind, const uint8_t subject[BOOKS_SUBJECT_BYTES], uint8_t reason) {
+    notify_rejected rejected = {.notification = 1, .kind = kind, .reason = reason, .reserved = 0};
+    memcpy(rejected.subject, subject, BOOKS_SUBJECT_BYTES);
+    (void)world_fold(WORLD_TO_MINE, MONTHCHECK_SLOT_NOTIFY_REJECTED, &rejected, sizeof rejected);
+    if (model_rejected(&model, kind, subject)) full_list_rejected(&model.full_until_s, reason, world_time_us());
+}
+
 static void fold_answer(uint8_t pick, uint16_t kind, const uint8_t subject[BOOKS_SUBJECT_BYTES]) {
     notify_opened opened = {.kind = kind, .title_bytes = 0, .night = 0, .amount_cents = 0};
-    notify_rejected rejected = {.notification = 1, .kind = kind, .reason = 1, .reserved = 0};
     books_raise_refused refused;
     memset(&refused, 0, sizeof refused);
     refused.kind = kind;
     memcpy(refused.subject, subject, BOOKS_SUBJECT_BYTES);
     memcpy(opened.subject, subject, BOOKS_SUBJECT_BYTES);
-    memcpy(rejected.subject, subject, BOOKS_SUBJECT_BYTES);
     if (pick == 0u) {
         (void)world_fold(WORLD_TO_MINE, MONTHCHECK_SLOT_NOTIFY_OPENED, &opened, sizeof opened);
         monthcheck_model_opened(&model, kind, subject);
         return;
     }
-    if (pick == 1u) (void)world_fold(WORLD_TO_MINE, MONTHCHECK_SLOT_NOTIFY_REJECTED, &rejected, sizeof rejected);
-    if (pick == 2u) (void)world_fold(WORLD_TO_MINE, BOOKS_RAISE_REFUSED, &refused, sizeof refused);
+    (void)world_fold(WORLD_TO_MINE, BOOKS_RAISE_REFUSED, &refused, sizeof refused);
     model_release(&model, kind, subject);
 }
 
@@ -93,19 +98,31 @@ static void raise_fold(fuzz_cursor *cursor) {
     }
     if (pick == 3u) {
         fold_raise(kind, subject);
+        if (monthcheck_fuzz_byte(cursor) % 2u == 0u) fold_rejected(kind, subject, full_list_reason(monthcheck_fuzz_byte(cursor)));
+        return;
+    }
+    if (pick == 1u) {
+        fold_rejected(kind, subject, full_list_reason(monthcheck_fuzz_byte(cursor)));
         return;
     }
     fold_answer(pick, kind, subject);
 }
 
+static void time_after(fuzz_cursor *cursor) {
+    world_clock_us(world_time_us() + (int64_t)monthcheck_fuzz_byte(cursor) * AFTER_S * MICROS);
+}
+
 static void tick(fuzz_cursor *cursor) {
     const world_output *output;
     notify_raise raise;
-    bool room = model_has_room(&model);
+    clock_tick event = {.missed = 0, .reserved = 0};
+    bool may = model_has_room(&model);
     uint32_t count;
-    monthcheck_fuzz_time(cursor);
-    count = world_send(BOOKS_CLOCK_TICK, &(clock_tick){.missed = 0, .reserved = 0}, sizeof(clock_tick));
-    monthcheck_fuzz_require(count <= 1u && (room || count == 0u));
+    if (monthcheck_fuzz_byte(cursor) % 2u == 0u) time_after(cursor);
+    else monthcheck_fuzz_time(cursor);
+    may = may && full_list_left(model.full_until_s, world_time_us()) == 0u;
+    count = world_send(BOOKS_CLOCK_TICK, &event, sizeof event);
+    monthcheck_fuzz_require(count <= 1u && (may || count == 0u));
     if (count == 0u) return;
     output = world_output_at(0);
     monthcheck_fuzz_require(output->kind == MONTHCHECK_SLOT_NOTIFY_RAISE && output->length >= sizeof raise);

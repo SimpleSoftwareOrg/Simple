@@ -74,6 +74,13 @@ void payreq_model_fold_release(payreq_raises *raises, uint16_t kind, const uint8
     if (known(raises, kind, subject, &number)) release(raises, kind, number);
 }
 
+bool payreq_model_fold_rejected(payreq_raises *raises, uint16_t kind, const uint8_t *subject) {
+    uint32_t number = 0;
+    if (!known(raises, kind, subject, &number) || slot_of(raises, kind, number) == NO_SLOT) return false;
+    release(raises, kind, number);
+    return true;
+}
+
 static void refused(payreq_reasons *reasons) {
     if (reasons->n_refused < UINT32_MAX) reasons->n_refused++;
 }

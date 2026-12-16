@@ -80,6 +80,12 @@ static void fold_opened(labourwatch_raises *raises, const model_fold_input *inpu
     free_pending(raises, input->kind, input->subject);
 }
 
+static void fold_rejected(labourwatch_raises *raises, const model_fold_input *input) {
+    bool asked = pending_slot(raises, input->kind, input->subject) != NO_SLOT;
+    if (asked) full_list_rejected(&raises->full_until_s, input->reason, input->time_us);
+    free_pending(raises, input->kind, input->subject);
+}
+
 void model_fold(labourwatch_raises *raises, const model_fold_input *input) {
     if (!labour(input->kind)) return;
     if (!canonical(input->kind, input->subject)) {
@@ -88,9 +94,8 @@ void model_fold(labourwatch_raises *raises, const model_fold_input *input) {
     }
     if (input->record == MODEL_RAISE) fold_raise(raises, input);
     if (input->record == MODEL_OPENED) fold_opened(raises, input);
-    if (input->record == MODEL_REJECTED || input->record == MODEL_REFUSED) {
-        free_pending(raises, input->kind, input->subject);
-    }
+    if (input->record == MODEL_REJECTED) fold_rejected(raises, input);
+    if (input->record == MODEL_REFUSED) free_pending(raises, input->kind, input->subject);
 }
 
 model_raise model_refusal(const model_world *world, const ev_step_refused *refusal) {

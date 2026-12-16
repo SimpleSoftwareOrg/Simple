@@ -6,7 +6,7 @@
 #include "ctest/ctest.h"
 #include "systems/money/invoices/watch/tests/watch_bench.h"
 
-enum { HOUR_S = 3600, UNKNOWN_S = 60, TWENTY_MINUTES_S = 1200, REJECT_REASON = 9, REASON_BYTES = 1 };
+enum { HOUR_S = 3600, UNKNOWN_S = 60, TWENTY_MINUTES_S = 1200, REASON_BYTES = 1 };
 
 static uint32_t wake_now(void) {
     return watch_bench_raises()->wake_s;
@@ -22,7 +22,7 @@ static bool raised_and_waiting(void) {
 }
 
 static evtest_rc step_rejected(uint32_t invoice) {
-    notify_rejected rejected = {.notification = 0, .kind = INVOICES_NOTIFY_UNPAID, .reason = REJECT_REASON};
+    notify_rejected rejected = {.notification = 0, .kind = INVOICES_NOTIFY_UNPAID, .reason = NOTIFY_REJECT_BAD_FIELD};
     memcpy(rejected.subject, &invoice, sizeof invoice);
     return watch_bench_step_at(MONEY_FOREIGN_NOTIFY_REJECTED, &rejected, sizeof rejected, now_us());
 }

@@ -125,6 +125,12 @@ c_test(
 )
 
 c_test(
+    name = "monthcheck_full_test",
+    srcs = ["tests/monthcheck_full_test.c"],
+    deps = [":bench", "//systems/front/notify/catalog:full_list_kit"],
+)
+
+c_test(
     name = "monthcheck_wake_test",
     srcs = ["tests/monthcheck_wake_test.c"],
     deps = [":bench"],
@@ -168,6 +174,7 @@ c_library(
         "//lib/mod/clock/catalog:catalog",
         "//lib/rt/evcontract:evcontract",
         "//systems/front/notify/catalog:catalog",
+        "//systems/front/notify/catalog:full_list_model",
     ],
     visibility = ["//systems/money/books/monthchange/..."],
 )

@@ -60,3 +60,19 @@ c_fuzz(
     srcs = ["tests/notify_values_fuzz.c"],
     deps = [":catalog", "//lib/rt/evcat:evcat"],
 )
+
+c_library(
+    name = "full_list_kit",
+    srcs = ["tests/full_list_kit.c"],
+    headers = ["tests/full_list_kit.h"],
+    exported_deps = [":catalog", "//lib/mod/clock/catalog:catalog", "//lib/rt/evtest:evtest"],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "full_list_model",
+    srcs = ["tests/full_list_model.c"],
+    headers = ["tests/full_list_model.h"],
+    exported_deps = [":catalog"],
+    visibility = ["PUBLIC"],
+)

@@ -113,8 +113,11 @@ void payreq_raises_on_opened(payreq_raises *state, const ev_head *head, const no
 
 void payreq_raises_on_rejected(payreq_raises *state, const ev_head *head, const notify_rejected *event) {
     uint32_t subject = 0;
-    (void)head;
-    if (pair_of(state, event->kind, event->subject, &subject)) release(state, event->kind, subject);
+    if (!pair_of(state, event->kind, event->subject, &subject)) return;
+    if (event->reason == NOTIFY_REJECT_LIST_FULL && payreq_waiting(state, event->kind, subject)) {
+        state->full_until_s = clockwake_end(head->time_us, NOTIFY_FULL_WAIT_S);
+    }
+    release(state, event->kind, subject);
 }
 
 void payreq_raises_on_raise_refused(payreq_raises *state, const ev_head *head, const bank_raise_refused *event) {

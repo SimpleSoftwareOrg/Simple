@@ -69,6 +69,8 @@ lists `{.kind = <SUB>_CLOCK_WAKE, .most = 1, .entry = &clock_wake_entry}`.
 |---|---|---|
 | `clockwake_fold(wake_s, wake)` | M5 | the least nonzero of `wake_s` and `max(1, after_s)` |
 | `clockwake_data(until_s, time_known)` | M6 | a data-time need: `min(until_s, 3,600)`, at least 1; 60 while the time is unknown |
+| `clockwake_end(time_us, wait_s)` | | the second a wait that starts with this record ends; 0, no wait, without a usable time |
+| `clockwake_left(end_s, wait_s, time_us)` | | what is left of that wait at `time_us`; 0 when it is over, was never set, or the clock was set back before its start |
 | `clockwake_least(first, second)` | | the least nonzero need; its `data_time` follows it; on a tie, false wins |
 | `clockwake_after_tick(out, kind, need, tick)` | M2 | `{need, from_s = tick->at_s}` when a need exists |
 | `clockwake_after_step(out, kind, need, wake_s)` | M9 | when a need exists and `wake_s` is 0 or above it: `{1, 0}`, or `{need, 0}` for a data time |

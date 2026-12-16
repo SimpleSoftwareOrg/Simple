@@ -16,7 +16,9 @@ enum {
     HOUR_S = 3600,
     MICROS = 1000000,
     TITLE_BYTES = 28,
-    CLOSES_AT = 4
+    CLOSES_AT = 4,
+    NEAR_PICKS = 64,
+    NEAR_STEP_S = 20
 };
 
 static const int64_t december_noon_s = 1796119200;
@@ -38,6 +40,7 @@ static bool journal_full;
 static int64_t time_of(fuzz_cursor *cursor) {
     uint8_t pick = monthcheck_fuzz_byte(cursor);
     if (pick >= 250u) return odd_times_us[pick % (sizeof odd_times_us / sizeof odd_times_us[0])];
+    if (pick < NEAR_PICKS) return (december_noon_s + (int64_t)monthcheck_fuzz_byte(cursor) * NEAR_STEP_S) * MICROS;
     return (december_noon_s + (int64_t)pick * 7 * HOUR_S + monthcheck_fuzz_byte(cursor)) * MICROS;
 }
 
@@ -83,22 +86,26 @@ static void fold_raise(uint16_t kind, const uint8_t subject[BOOKS_SUBJECT_BYTES]
     change_model_raise(&model, seq, kind, subject);
 }
 
+static void fold_rejected(uint16_t kind, const uint8_t subject[BOOKS_SUBJECT_BYTES], uint8_t reason) {
+    notify_rejected rejected = {.notification = 1, .kind = kind, .reason = reason, .reserved = 0};
+    memcpy(rejected.subject, subject, BOOKS_SUBJECT_BYTES);
+    monthcheck_fuzz_require(monthchange_bench_fold(MONEY_FOREIGN_NOTIFY_REJECTED, &rejected, sizeof rejected) == EVTEST_OK);
+    if (change_model_rejected(&model, kind, subject)) full_list_rejected(&model.full_until_s, reason, monthchange_bench_at("2026-12-01") * MICROS);
+}
+
 static void fold_answer(uint8_t pick, uint16_t kind, const uint8_t subject[BOOKS_SUBJECT_BYTES]) {
     notify_opened opened = {.kind = kind, .title_bytes = 0, .night = 0, .amount_cents = 0};
-    notify_rejected rejected = {.notification = 1, .kind = kind, .reason = 1, .reserved = 0};
     books_raise_refused refused;
     memset(&refused, 0, sizeof refused);
     refused.kind = kind;
     memcpy(refused.subject, subject, BOOKS_SUBJECT_BYTES);
     memcpy(opened.subject, subject, BOOKS_SUBJECT_BYTES);
-    memcpy(rejected.subject, subject, BOOKS_SUBJECT_BYTES);
     if (pick == 0u) {
         monthcheck_fuzz_require(monthchange_bench_fold(MONEY_FOREIGN_NOTIFY_OPENED, &opened, sizeof opened) == EVTEST_OK);
         change_model_opened(&model, kind, subject);
         return;
     }
-    if (pick == 1u) monthcheck_fuzz_require(monthchange_bench_fold(MONEY_FOREIGN_NOTIFY_REJECTED, &rejected, sizeof rejected) == EVTEST_OK);
-    if (pick == 2u) monthcheck_fuzz_require(monthchange_bench_fold(BOOKS_RAISE_REFUSED, &refused, sizeof refused) == EVTEST_OK);
+    monthcheck_fuzz_require(monthchange_bench_fold(BOOKS_RAISE_REFUSED, &refused, sizeof refused) == EVTEST_OK);
     change_model_release(&model, kind, subject);
 }
 
@@ -110,6 +117,11 @@ static void raise_fold(fuzz_cursor *cursor) {
     if (pick != 3u) held_subject(cursor, subject);
     if (pick == 3u) {
         fold_raise(kind, subject);
+        if (monthcheck_fuzz_byte(cursor) % 2u == 0u) fold_rejected(kind, subject, full_list_reason(monthcheck_fuzz_byte(cursor)));
+        return;
+    }
+    if (pick == 1u) {
+        fold_rejected(kind, subject, full_list_reason(monthcheck_fuzz_byte(cursor)));
         return;
     }
     fold_answer(pick, kind, subject);
@@ -132,9 +144,15 @@ static void check_raise(const notify_raise *raise, int64_t time_us) {
     monthcheck_fuzz_require(row != NULL && row->state == MONTHEND_STATE_CLOSED && row->closes == pair.closes);
 }
 
+static void check_quiet(clockwake_need need, uint32_t left_s) {
+    monthcheck_fuzz_require(need.seconds != 1u || need.data_time);
+    if (left_s != 0u && change_model_room(&model)) monthcheck_fuzz_require(need.seconds == left_s && need.data_time);
+}
+
 static void tick(fuzz_cursor *cursor) {
     clock_tick event = {.missed = 0, .reserved = 0};
     int64_t time_us = time_of(cursor);
+    uint32_t left_s = full_list_left(model.full_until_s, time_us);
     clockwake_need need;
     ev_head head;
     const unsigned char *payload = NULL;
@@ -144,10 +162,10 @@ static void tick(fuzz_cursor *cursor) {
     monthcheck_fuzz_require(monthchange_bench_step(BOOKS_CLOCK_TICK, &event, sizeof event, time_us) == EVTEST_OK);
     monthcheck_fuzz_require(monthchange_bench_count(MONEY_FOREIGN_NOTIFY_RAISE) <= 1u);
     if (!monthchange_bench_output(MONEY_FOREIGN_NOTIFY_RAISE, 0, &head, &payload)) {
-        monthcheck_fuzz_require(need.seconds != 1u || need.data_time);
+        check_quiet(need, left_s);
         return;
     }
-    monthcheck_fuzz_require(need.seconds == 1u && !need.data_time && change_model_room(&model));
+    monthcheck_fuzz_require(need.seconds == 1u && !need.data_time && left_s == 0u && change_model_room(&model));
     monthcheck_fuzz_require(head.len == sizeof raise + TITLE_BYTES);
     memcpy(&raise, payload, sizeof raise);
     check_raise(&raise, time_us);
