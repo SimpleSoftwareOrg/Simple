@@ -13,7 +13,6 @@
 #include "lib/mod/mcpserve/reply/src/reply_glue.h"
 
 enum {
-    REPLY_NO_SLOT = UINT16_MAX,
     REPLY_STATUS_FAILED = 500,
     REPLY_HEADER_BITS = 7,
     REPLY_STORED_PARTS = 6
@@ -50,10 +49,6 @@ bool reply_work_open(reply_work *work, const ev_view *view, ev_out *out);
 bool reply_send_answer(reply_work *work, core_str_t answer);
 bool reply_send_bare(reply_work *work, uint16_t status);
 bool reply_send_reply(reply_work *work, const mcpwrap_reply *reply);
-
-bool reply_view_build(mcpwrap_server *server, const endpoints_state *table);
-bool reply_text_of(const endpoints_state *table, endpoints_text span, core_str_t *text);
-bool reply_position_of(const reply_work *work, const mcpserve_pending *pending, uint16_t *family, uint16_t *action);
 
 uint32_t reply_call_of(const reply_calls *calls, uint64_t conn);
 bool reply_call_sent(const reply_call *call);
