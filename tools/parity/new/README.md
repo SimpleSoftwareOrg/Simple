@@ -184,6 +184,13 @@ holds; a disk that would pass it is refused at the kit's `simfs_init`. `the_disk
   `till_cash_of_a_pulled_receipt_is_booked_and_read_back` (an invented receipt comes in through the icash pull with
   scripted answers, then `book_till`), `every_invoices_write_is_read_back` (`correct`, `link_payment`, `unlink_payment`,
   `mark_not_invoice`).
+- `new_sync_reads_test`: `the_sync_tools_answer_whole`: the whole replies of `sync.status` and `sync.run`, and of
+  `pos.list_products` after an invented menu came in.
+- `new_secrets_test`: a story with all outside services answering (iCash, D1, Viva with its token call), tool calls of a
+  person, of the service and of an expired token, and a restart; then every secret of `tests/secretscan.c` is looked for in
+  the event file, the lake rows (hex), the blobs, the log and the replies: API keys, the iCash session, the Viva token and its
+  Basic forms, and the claims and signatures of the Access tokens. `a_leaked_secret_is_found_*` puts each secret into each
+  place and requires the scan to find it; a log with no line or a full one, and a place that cannot be read, fail.
 - `new_icash_wait_test`: an add iCash did not answer, through the whole application with the stand-in of `tests/icashfake.*`
   (it lists an added item or category, late if the story says so): listed late it is sent once; lost it is sent again only
   after two listings at least 300 s apart, also with `sync.run` every 30 s; lost twice it stops with one notification.
@@ -192,6 +199,12 @@ holds; a disk that would pass it is refused at the kit's `simfs_init`. `the_disk
 - `new_icash_till_test`: 2,300 receipts listed by the stand-in of `tests/tillfake.*` (150 in one second, 16 with the same time
   across the limit of 20 pages, numbers out of time order): every receipt is stored exactly once, also with the process
   dying at the limit or at the start of the next pull, and no page is asked for twice in a row.
+- `new_website_test`: bookings against the stand-in of `tests/sitefake.*`, which keeps the website's rows, applies each
+  write and answers reads from them. `the_reads_answer_whole` pins the replies of `calendar.upcoming`, `calendar.find`,
+  `calendar.series`, `reservations.list` and `reservations.get`; a booking, a table change and a cancellation are each
+  written once and read back; a write that landed without an answer is not sent again, and a lost one is.
+- `new_website_crash_test`: the same changes with the process dying at each write step around the write, the check before it
+  or the read of changes: at the end the website holds the change once, or the caller got no answer and nothing changed.
 - `new_program_test`: `takes_a_real_directory` (`hostsim` on the real-file port, R5: two runs on one directory, the file
   kept and opened again, a body read beside the case file). The test runs the real-file port through
   `parity_new_program_on` with a `posix_fs` table whose `fsync` does nothing: with every write flushed, the two boots
@@ -209,4 +222,6 @@ holds; a disk that would pass it is refused at the kit's `simfs_init`. `the_disk
 `src/new_fixture.c`: the key fixture's files. `src/new_answers.c`: scripted answers as `hostsim` rules.
 `src/new_request.c`: requests, clients and forms. `src/new_reply.c`: transcript texts. `src/new_run.c`: the steps.
 `src/new_program.c`, `src/new_files.c`, `src/parity_new_main.c`: the program.
-`tests/newkit.*`: the test kit (a runner on `simfs`; `newkit_run_icash` plays a case whose icash answers the test gives). `tests/icashfake.*`: an iCash that keeps what it is sent. `tests/tillfake.*`: an iCash with many receipts, answering by `serve`.
+`tests/newkit.*`: the test kit (a runner on `simfs`; `newkit_run_icash` plays a case whose icash answers the test gives). `tests/icashfake.*`: an iCash that keeps what it is sent. `tests/tillfake.*`: an iCash with many receipts, answering by `serve`. `tests/sitefake.*`: the website's
+database. `tests/secretscan.*`: the search of
+`new_secrets_test`.

@@ -164,3 +164,37 @@ c_test(
     srcs = ["tests/new_icash_till_test.c"],
     deps = _KIT + [":tillfake"],
 )
+c_library(
+    name = "secretscan",
+    srcs = ["tests/secretscan.c"],
+    headers = ["tests/secretscan.h"],
+    deps = [
+        ":new",
+        ":newkit",
+        "//tools/lake/print:print",
+    ],
+    exported_deps = ["//lib/base/core:core"],
+)
+c_test(
+    name = "new_secrets_test",
+    srcs = ["tests/new_secrets_test.c"],
+    deps = _KIT + [":secretscan"],
+)
+c_test(name = "new_sync_reads_test", srcs = ["tests/new_sync_reads_test.c"], deps = _KIT)
+c_library(
+    name = "sitefake",
+    srcs = ["tests/sitefake.c"],
+    headers = ["tests/sitefake.h"],
+    deps = [":newkit"],
+    exported_deps = [":new"],
+)
+c_test(
+    name = "new_website_test",
+    srcs = ["tests/new_website_test.c"],
+    deps = _KIT + [":sitefake"],
+)
+c_test(
+    name = "new_website_crash_test",
+    srcs = ["tests/new_website_crash_test.c"],
+    deps = _KIT + [":sitefake"],
+)
