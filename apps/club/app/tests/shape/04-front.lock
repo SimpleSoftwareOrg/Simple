@@ -1,0 +1,211 @@
+system 4 front
+catalog front 0 rt 2
+catalog front 1 front.mcp 51
+catalog front 2 front.notify 8
+catalog front 15 front.foreign 4
+route front front.mcp 9 call.request_1 venue venue.foreign 0 call.request_1
+route front front.mcp 28 endpoints.verdict venue venue.foreign 1 endpoints.verdict
+route front front.mcp 29 caller.ask venue venue.people 15 caller.ask
+route front front.notify 1 notify.opened venue venue.foreign 5 notify.opened
+route front front.notify 2 notify.rejected venue venue.foreign 6 notify.rejected
+route front front.mcp 10 call.request_2 money money.foreign 0 call.request_2
+route front front.mcp 28 endpoints.verdict money money.foreign 1 endpoints.verdict
+route front front.notify 1 notify.opened money money.foreign 17 notify.opened
+route front front.notify 2 notify.rejected money money.foreign 18 notify.rejected
+route front front.mcp 11 call.request_3 outside outside.foreign 0 call.request_3
+route front front.mcp 28 endpoints.verdict outside outside.foreign 1 endpoints.verdict
+route front front.notify 1 notify.opened outside outside.foreign 68 notify.opened
+route front front.notify 2 notify.rejected outside outside.foreign 69 notify.rejected
+route front front.mcp 38 signin.fetch_status outside outside.sync 7 signin.fetch_status
+route front front.mcp 13 call.request_5 trade trade.foreign 0 call.request_5
+route front front.mcp 28 endpoints.verdict trade trade.foreign 1 endpoints.verdict
+route front front.notify 1 notify.opened trade trade.foreign 16 notify.opened
+route front front.notify 2 notify.rejected trade trade.foreign 17 notify.rejected
+route front front.mcp 14 call.request_6 house house.foreign 0 call.request_6
+route front front.mcp 28 endpoints.verdict house house.foreign 1 endpoints.verdict
+route front front.notify 1 notify.opened house house.foreign 2 notify.opened
+route front front.notify 2 notify.rejected house house.foreign 3 notify.rejected
+declare front 4 1 tool 0 list_notifications
+declare front 4 1 tool 1 mark_notification_done
+declare front 4 1 family 0 calendar
+declare front 4 1 family 1 people
+declare front 4 1 family 2 sync
+declare front 4 1 family 3 feedback
+declare front 4 1 family 4 money
+declare front 4 1 family 5 pos
+declare front 4 1 family 6 reservations
+declare front 4 1 family 7 shifts
+declare front 4 1 family 8 cash
+declare front 4 1 family 9 notifications
+declare front 4 1 family 10 bank
+declare front 4 1 family 11 invoices
+declare front 4 1 family 12 books
+declare front 4 1 family 13 monthend
+declare front 4 1 family 14 labour
+declare front 4 1 family 15 sales
+declare front 4 1 family 16 knowhow
+declare front 4 1 family 17 recipes
+declare front 4 1 family 18 supply
+declare front 4 1 family 19 cases
+declare front 4 1 action 0 calendar upcoming
+declare front 4 1 action 1 calendar find
+declare front 4 1 action 2 calendar series
+declare front 4 1 action 3 people list
+declare front 4 1 action 4 people add
+declare front 4 1 action 5 people update
+declare front 4 1 action 6 people remove
+declare front 4 1 action 7 sync status
+declare front 4 1 action 8 sync run
+declare front 4 1 action 9 feedback request
+declare front 4 1 action 10 feedback report
+declare front 4 1 action 11 feedback list
+declare front 4 1 action 12 feedback get
+declare front 4 1 action 13 feedback comment
+declare front 4 1 action 14 feedback edit
+declare front 4 1 action 15 feedback withdraw
+declare front 4 1 action 16 feedback set_status
+declare front 4 1 action 17 money get
+declare front 4 1 action 18 money list
+declare front 4 1 action 19 money set_forecast
+declare front 4 1 action 20 pos list_products
+declare front 4 1 action 21 pos list_categories
+declare front 4 1 action 22 pos add_product
+declare front 4 1 action 23 pos update_product
+declare front 4 1 action 24 pos remove_product
+declare front 4 1 action 25 pos restore_product
+declare front 4 1 action 26 pos check_changes
+declare front 4 1 action 27 pos add_category
+declare front 4 1 action 28 pos update_category
+declare front 4 1 action 29 pos remove_category
+declare front 4 1 action 30 reservations list
+declare front 4 1 action 31 reservations get
+declare front 4 1 action 32 reservations update
+declare front 4 1 action 33 reservations cancel
+declare front 4 1 action 34 reservations reinstate
+declare front 4 1 action 35 reservations book
+declare front 4 1 action 36 shifts list
+declare front 4 1 action 37 shifts mine
+declare front 4 1 action 38 shifts assign
+declare front 4 1 action 39 shifts unassign
+declare front 4 1 action 40 shifts add
+declare front 4 1 action 41 shifts remove
+declare front 4 1 action 42 shifts list_defaults
+declare front 4 1 action 43 shifts set_defaults
+declare front 4 1 action 44 shifts list_positions
+declare front 4 1 action 45 shifts set_position
+declare front 4 1 action 46 cash list
+declare front 4 1 action 47 cash balance
+declare front 4 1 action 48 cash summary
+declare front 4 1 action 49 cash counts
+declare front 4 1 action 50 cash add
+declare front 4 1 action 51 cash void
+declare front 4 1 action 52 cash count
+declare front 4 1 action 53 cash book_till
+declare front 4 1 action 54 notifications list
+declare front 4 1 action 55 notifications mark_done
+declare front 4 1 action 56 bank card_income
+declare front 4 1 action 57 bank wallet
+declare front 4 1 action 58 bank request_payment
+declare front 4 1 action 59 bank list_requests
+declare front 4 1 action 60 bank mark_paid
+declare front 4 1 action 61 bank cancel_request
+declare front 4 1 action 62 invoices submit_file
+declare front 4 1 action 63 invoices list_files
+declare front 4 1 action 64 invoices submit_reading
+declare front 4 1 action 65 invoices list
+declare front 4 1 action 66 invoices get
+declare front 4 1 action 67 invoices correct
+declare front 4 1 action 68 invoices link_payment
+declare front 4 1 action 69 invoices unlink_payment
+declare front 4 1 action 70 invoices mark_not_invoice
+declare front 4 1 action 71 books accounts
+declare front 4 1 action 72 books set_account
+declare front 4 1 action 73 books submit_statement
+declare front 4 1 action 74 books submit_lines
+declare front 4 1 action 75 books lines
+declare front 4 1 action 76 books suggest
+declare front 4 1 action 77 books apply_suggestions
+declare front 4 1 action 78 books match
+declare front 4 1 action 79 books unmatch
+declare front 4 1 action 80 books void
+declare front 4 1 action 81 monthend status
+declare front 4 1 action 82 monthend confirm
+declare front 4 1 action 83 monthend devices
+declare front 4 1 action 84 monthend set_device
+declare front 4 1 action 85 monthend submit_fiscal_report
+declare front 4 1 action 86 monthend fiscal
+declare front 4 1 action 87 monthend set_supplier_class
+declare front 4 1 action 88 monthend pnl
+declare front 4 1 action 89 monthend export
+declare front 4 1 action 90 monthend close
+declare front 4 1 action 91 monthend reopen
+declare front 4 1 action 92 labour contracts
+declare front 4 1 action 93 labour set_contract
+declare front 4 1 action 94 labour set_role
+declare front 4 1 action 95 labour report
+declare front 4 1 action 96 labour coverage
+declare front 4 1 action 97 labour approve_schedule
+declare front 4 1 action 98 labour export
+declare front 4 1 action 99 sales status
+declare front 4 1 action 100 sales receipts
+declare front 4 1 action 101 sales products
+declare front 4 1 action 102 sales categories
+declare front 4 1 action 103 sales hours
+declare front 4 1 action 104 knowhow status
+declare front 4 1 action 105 recipes list
+declare front 4 1 action 106 recipes get
+declare front 4 1 action 107 recipes set
+declare front 4 1 action 108 recipes remove
+declare front 4 1 action 109 recipes set_size
+declare front 4 1 action 110 recipes missing
+declare front 4 1 action 111 recipes drain
+declare front 4 1 action 112 supply set_invoice_lines
+declare front 4 1 action 113 supply invoice_lines
+declare front 4 1 action 114 supply suppliers
+declare front 4 1 action 115 supply set_supplier
+declare front 4 1 action 116 supply articles
+declare front 4 1 action 117 supply set_article
+declare front 4 1 action 118 supply submit_prices
+declare front 4 1 action 119 supply prices
+declare front 4 1 action 120 sales backfill
+declare front 4 1 action 121 supply restock
+declare front 4 1 action 122 supply contribution
+declare front 4 1 action 123 supply order
+declare front 4 1 action 124 knowhow create
+declare front 4 1 action 125 knowhow update
+declare front 4 1 action 126 knowhow get
+declare front 4 1 action 127 knowhow list
+declare front 4 1 action 128 knowhow search
+declare front 4 1 action 129 knowhow history
+declare front 4 1 action 130 knowhow restore
+declare front 4 1 action 131 sales attendance
+declare front 4 1 action 132 sales nights
+declare front 4 1 action 133 sales set_entries
+declare front 4 1 action 134 knowhow link
+declare front 4 1 action 135 knowhow check
+declare front 4 1 action 136 knowhow archive
+declare front 4 1 action 137 knowhow require
+declare front 4 1 action 138 knowhow read
+declare front 4 1 action 139 cases open
+declare front 4 1 action 140 cases get
+declare front 4 1 action 141 cases list
+declare front 4 1 action 142 cases grant
+declare front 4 1 action 143 cases revoke
+declare front 4 1 action 144 cases status
+declare front 4 1 action 145 sales set_scheme
+declare front 4 1 action 146 sales schemes
+declare front 4 1 action 147 cases set_person
+declare front 4 1 action 148 cases person
+declare front 4 1 action 149 cases people
+declare front 4 1 action 150 cases role
+declare front 4 1 action 151 cases relate
+declare front 4 1 action 152 cases entry
+declare front 4 1 action 153 cases entries
+declare front 4 1 action 154 cases action
+declare front 4 1 action 155 cases done
+declare front 4 1 action 156 cases outcome
+declare front 4 1 action 157 cases bans
+declare front 4 1 action 158 cases audit
+declare front 4 1 action 159 cases erase
+declare front 4 1 server 0 simple-club
+declare front 4 1 endpoint 0 /mcp

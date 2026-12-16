@@ -1,0 +1,107 @@
+system 2 money
+catalog money 0 rt 2
+catalog money 1 money.money 28
+catalog money 2 money.pos 42
+catalog money 3 money.bank 30
+catalog money 4 money.invoices 25
+catalog money 5 money.books 45
+catalog money 15 money.foreign 19
+route money money.money 7 money.sales_night_figures venue venue.foreign 2 money.sales_night_figures
+route money money.books 10 books.fiscal_device_set venue venue.foreign 3 books.fiscal_device_set
+route money money.pos 20 pos.group_set outside outside.foreign 15 pos.group_set
+route money money.pos 21 pos.group_dropped outside outside.foreign 16 pos.group_dropped
+route money money.pos 22 pos.change_set outside outside.foreign 17 pos.change_set
+route money money.pos 23 pos.change_named outside outside.foreign 18 pos.change_named
+route money money.pos 24 pos.change_applied outside outside.foreign 19 pos.change_applied
+route money money.pos 25 pos.change_failed outside outside.foreign 20 pos.change_failed
+route money money.pos 27 pos.category_set outside outside.foreign 21 pos.category_set
+route money money.pos 28 pos.category_gone outside outside.foreign 22 pos.category_gone
+route money money.pos 29 pos.category_change_set outside outside.foreign 23 pos.category_change_set
+route money money.pos 30 pos.category_applied outside outside.foreign 24 pos.category_applied
+route money money.pos 31 pos.category_failed outside outside.foreign 25 pos.category_failed
+route money money.pos 32 pos.category_dropped outside outside.foreign 26 pos.category_dropped
+route money money.money 2 money.sales_receipt_set outside outside.foreign 27 money.sales_receipt_set
+route money money.money 5 money.sales_taken_up_to outside outside.foreign 28 money.sales_taken_up_to
+route money money.bank 2 bank.cardpay_sale_set outside outside.foreign 29 bank.cardpay_sale_set
+route money money.bank 3 bank.cardpay_taken_up_to outside outside.foreign 30 bank.cardpay_taken_up_to
+route money money.bank 9 bank.wallet_balance_set outside outside.foreign 31 bank.wallet_balance_set
+route money money.bank 12 bank.wallet_txn_set outside outside.foreign 32 bank.wallet_txn_set
+route money money.pos 16 pos.item_set outside outside.foreign 70 pos.item_set
+route money money.pos 18 pos.item_gone outside outside.foreign 71 pos.item_gone
+route money money.pos 19 pos.item_dropped outside outside.foreign 72 pos.item_dropped
+route money money.money 25 call.reply front front.mcp 26 call.reply
+route money money.pos 37 call.reply front front.mcp 26 call.reply
+route money money.bank 27 call.reply front front.mcp 26 call.reply
+route money money.invoices 19 call.reply front front.mcp 26 call.reply
+route money money.books 42 call.reply front front.mcp 26 call.reply
+route money money.money 26 declare.row front front.mcp 27 declare.row
+route money money.pos 38 declare.row front front.mcp 27 declare.row
+route money money.bank 28 declare.row front front.mcp 27 declare.row
+route money money.invoices 20 declare.row front front.mcp 27 declare.row
+route money money.books 43 declare.row front front.mcp 27 declare.row
+route money money.foreign 16 notify.raise front front.notify 0 notify.raise
+route money money.money 2 money.sales_receipt_set trade trade.foreign 2 money.sales_receipt_set
+route money money.money 7 money.sales_night_figures trade trade.foreign 18 money.sales_night_figures
+route money money.invoices 1 invoices.reading_set trade trade.foreign 19 invoices.reading_set
+route money money.invoices 2 invoices.corrected trade trade.foreign 20 invoices.corrected
+route money money.invoices 22 invoices.lines_set trade trade.foreign 21 invoices.lines_set
+backfill money money.money 2 money.sales_receipt_set trade trade.foreign 2 money.sales_receipt_set
+declare money 2 1 tool 0 get_night_income
+declare money 2 1 tool 1 list_income
+declare money 2 1 tool 2 set_night_forecast
+declare money 2 1 tool 3 list_cash_ledger
+declare money 2 1 tool 4 get_cash_balance
+declare money 2 1 tool 5 get_cash_summary
+declare money 2 1 tool 6 list_cash_counts
+declare money 2 1 tool 7 add_cash_entry
+declare money 2 1 tool 8 void_cash_entry
+declare money 2 1 tool 9 record_cash_count
+declare money 2 1 tool 10 book_till_cash
+declare money 2 2 tool 0 list_products
+declare money 2 2 tool 1 list_categories
+declare money 2 2 tool 2 add_product
+declare money 2 2 tool 3 update_product
+declare money 2 2 tool 4 remove_product
+declare money 2 2 tool 5 restore_product
+declare money 2 2 tool 6 get_product_change
+declare money 2 2 tool 7 add_category
+declare money 2 2 tool 8 update_category
+declare money 2 2 tool 9 remove_category
+declare money 2 3 tool 0 get_card_income
+declare money 2 3 tool 1 get_wallet
+declare money 2 3 tool 2 request_payment
+declare money 2 3 tool 3 list_payment_requests
+declare money 2 3 tool 4 mark_payment_paid
+declare money 2 3 tool 5 cancel_payment_request
+declare money 2 4 tool 0 submit_invoice_file
+declare money 2 4 tool 1 list_invoice_files_to_read
+declare money 2 4 tool 2 submit_invoice_reading
+declare money 2 4 tool 3 list_invoices
+declare money 2 4 tool 4 get_invoice
+declare money 2 4 tool 5 correct_invoice
+declare money 2 4 tool 6 link_invoice_payment
+declare money 2 4 tool 7 unlink_invoice_payment
+declare money 2 4 tool 8 mark_not_an_invoice
+declare money 2 4 tool 9 submit_invoice_lines
+declare money 2 4 tool 10 get_invoice_lines
+declare money 2 5 tool 0 list_bank_accounts
+declare money 2 5 tool 1 set_bank_account
+declare money 2 5 tool 2 submit_bank_statement
+declare money 2 5 tool 3 submit_bank_lines
+declare money 2 5 tool 4 list_bank_lines
+declare money 2 5 tool 5 suggest_matches
+declare money 2 5 tool 6 apply_certain_matches
+declare money 2 5 tool 7 match_money
+declare money 2 5 tool 8 dissolve_match
+declare money 2 5 tool 9 void_bank_entry
+declare money 2 5 tool 10 get_month_status
+declare money 2 5 tool 11 confirm_month_item
+declare money 2 5 tool 12 list_fiscal_devices
+declare money 2 5 tool 13 set_fiscal_device
+declare money 2 5 tool 14 submit_fiscal_report
+declare money 2 5 tool 15 get_fiscal_month
+declare money 2 5 tool 16 set_supplier_class
+declare money 2 5 tool 17 get_month_pnl
+declare money 2 5 tool 18 export_month
+declare money 2 5 tool 19 close_month
+declare money 2 5 tool 20 reopen_month

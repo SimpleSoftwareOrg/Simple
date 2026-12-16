@@ -188,7 +188,36 @@ c_library(
     exported_deps = ["//lib/base/core:core", "//lib/rt/evdecl:evdecl"],
 )
 
-c_embed(name = "shape_lock", src = "tests/club_shape.lock", symbol = "club_shape_lock", max_bytes = 65536)
+c_embed(name = "shape_lock_club", src = "tests/shape/00-club.lock", symbol = "club_shape_lock_club", max_bytes = 65536)
+
+c_embed(name = "shape_lock_venue", src = "tests/shape/01-venue.lock", symbol = "club_shape_lock_venue", max_bytes = 65536)
+
+c_embed(name = "shape_lock_money", src = "tests/shape/02-money.lock", symbol = "club_shape_lock_money", max_bytes = 65536)
+
+c_embed(name = "shape_lock_outside", src = "tests/shape/03-outside.lock", symbol = "club_shape_lock_outside", max_bytes = 65536)
+
+c_embed(name = "shape_lock_front", src = "tests/shape/04-front.lock", symbol = "club_shape_lock_front", max_bytes = 65536)
+
+c_embed(name = "shape_lock_trade", src = "tests/shape/05-trade.lock", symbol = "club_shape_lock_trade", max_bytes = 65536)
+
+c_embed(name = "shape_lock_house", src = "tests/shape/06-house.lock", symbol = "club_shape_lock_house", max_bytes = 65536)
+
+c_library(
+    name = "shape_lock",
+    srcs = ["tests/club_shape_lock.c"],
+    headers = ["tests/club_shape_lock.h"],
+    deps = [
+        ":shape",
+        ":shape_lock_club",
+        ":shape_lock_front",
+        ":shape_lock_house",
+        ":shape_lock_money",
+        ":shape_lock_outside",
+        ":shape_lock_trade",
+        ":shape_lock_venue",
+    ],
+    exported_deps = ["//lib/base/core:core"],
+)
 
 c_binary(name = "club_shape_print", srcs = ["club_shape_print.c"], deps = [":app", ":shape"])
 
