@@ -16,6 +16,11 @@ static cases_keep_state keep;
 static cases_file_state file;
 static char args[ARGS_ROOM];
 static char want[WANT_ROOM];
+static const char typed_stays[] = "Texts that people typed, such as entries, actions and descriptions, stay and may still mention this person. ";
+static const char case_gone[] = " and this cannot be undone; the record stays in the event log and its backups, and copies of its files stay in "
+                                "the backups.";
+static const char profile_gone[] = ", but texts that people typed, such as entries, actions and descriptions, stay and may still mention this "
+                                   "person. This cannot be undone; the record stays in the event log and its backups.";
 
 static void ban(uint32_t case_id, uint32_t profile, int32_t from, int32_t until) {
     file_kit_ban made = {.case_id = case_id, .profile = profile, .from = from, .until = until, .outcome = CASES_OUTCOME_BANNED,
@@ -38,13 +43,17 @@ static bool ready(void) {
     return ask_bench_reset() && ask_bench_preset(&keep) && ask_bench_preset_file(&file);
 }
 
+static bool of_profile(const char *kind) {
+    return strcmp(kind, "profile") == 0;
+}
+
 static bool asks_first(const char *kind, uint32_t target, const char *bans) {
     (void)snprintf(args, sizeof args, "{\"%s\":%u,\"reason\":\"a mistake\"}", kind, (unsigned)target);
     (void)snprintf(want, sizeof want,
                    "Nothing is erased yet. Bans that are active or still to come and would end with it: %s. Uploaded files that would "
-                   "go with it: 0. Tell the owner this and "
+                   "go with it: 0. %sTell the owner this and "
                    "ask first; after a clear yes, call again with confirm: erase %s %u; it cannot be undone.\n",
-                   bans, kind, (unsigned)target);
+                   bans, of_profile(kind) ? typed_stays : "", kind, (unsigned)target);
     return ask_bench_refused_is(CASES_TOOL_ERASE, ASK_BENCH_OWNER, args, want) && ask_bench_count_of(CASES_ERASED) == 0u;
 }
 
@@ -52,10 +61,8 @@ static bool erased_says(const char *kind, uint32_t target, uint32_t bans) {
     (void)snprintf(args, sizeof args, "{\"%s\":%u,\"reason\":\"a mistake\",\"confirm\":\"erase %s %u\"}", kind, (unsigned)target, kind,
                    (unsigned)target);
     (void)snprintf(want, sizeof want,
-                   "Erased %s %u. Bans that ended with it: %u. Uploaded files that went with it: 0. No tool shows it any more and "
-                   "this cannot be undone; the record stays in the event log and its backups, and copies of its files stay in the "
-                   "backups.\n",
-                   kind, (unsigned)target, (unsigned)bans);
+                   "Erased %s %u. Bans that ended with it: %u. Uploaded files that went with it: 0. No tool shows it any more%s\n",
+                   kind, (unsigned)target, (unsigned)bans, of_profile(kind) ? profile_gone : case_gone);
     return ask_bench_answer_is(CASES_TOOL_ERASE, ASK_BENCH_OWNER, args, want) && ask_bench_count_of(CASES_ERASED) == 1u;
 }
 

@@ -66,7 +66,7 @@ person and night into one record after 64, and the separate refusal ring are F53
   (1,024), links between cases (256), profile text bytes (65,536), entries (1,024), entry text bytes (131,072), actions
   (512), outcomes (256) and action and outcome text bytes (32,768), each with the same 80% warning.
 - `get_case` (F537) adds the people of the case with their roles and outcomes, the related cases the caller may see, the
-  actions and the number of entries; sections over the page budget end with `- and more`.
+  actions and the number of entries; an erased person of the case is only counted (`People: 1 erased`): no number, role or outcome; sections over the page budget end with `- and more`.
 - `set_case_person`: `profile` (none makes a new one with a random id), `alias` 1..64 bytes (required for a new one),
   `description` 0..3,000, `contacts` 0..1,000; an omitted text keeps the old one. Profiles hold aliases, never real names.
   Nothing can check that, so `open_case`, the tools that write free text and their replies tell the writer to use an alias,
@@ -75,7 +75,8 @@ person and night into one record after 64, and the separate refusal ring are F53
 - `get_case_person`: the alias, the description and the cases the caller may see with the role and outcome in each;
   contacts are shown to owners only. Staff see a profile only through a case they may view; any other profile is not
   found (audited as refused).
-- `list_case_people`: 50 a page from `offset`; owners see every profile, staff the ones they may see.
+- `list_case_people`: 50 a page from `offset`; owners see every profile, staff the ones they may see. The number of cases behind
+  a profile counts only the ones the caller may see.
 - `set_case_role`: `case`, `profile`, `role` subject, victim, witness, reporter, staff or none (none removes the profile
   from the case). A profile is part of at most 32 cases; the files hold 1,024 roles.
 - `relate_cases`: `case`, `other`, `related` (default true); at most 256 links.
@@ -109,7 +110,10 @@ person and night into one record after 64, and the separate refusal ring are F53
   with it: the refusal states how many bans that are active or still to come would end and until which night the last one
   runs (or none), and the reply how many ended. Both count by the club night, as the door list does, a profile's over all
   its kept cases, and neither names an alias. Both also say how many uploaded files go with a case (F540). `cases.gate` then asks
-  the media store to remove the ones no other file shares; copies stay in the backups. Every read treats the target as absent from then on.
+  the media store to remove the ones no other file shares; copies stay in the backups. Every read treats the target as absent from then on, for owners
+  too; a case shows only how many of its people are erased, and the audit keeps the profile's number. `set_case_outcome` and `set_case_role` do not find an
+  erased profile, so its old texts are not written again. What people typed in entries, actions and descriptions stays and may still mention an erased
+  person: the refusal and the reply say so.
   The reply says that the record stays in the event log and its backups: both keep the erased texts, the reason and every
   audit record, and `tools/lake/cases/case_trail.py` still lists them. Nothing erases by itself: only a person's call to this
   tool writes `cases.erased` (`only_a_call_can_erase` in `house_system_test`).
@@ -131,7 +135,8 @@ status warning at 820 cases and not at 819), `cases_ask_people_test` (profiles, 
 full profile, role, link and text tables), `cases_ask_entries_test` (entries within a grant, paging, the full entry and
 action tables) and `cases_ask_outcome_test` (outcomes, texts left out and cleared, bans for the door, the full
 outcome table), `cases_ask_correct_test` (an outcome set again: what stays, what a new kind drops,
-the refusals), `cases_ask_files_test` (a case's own files, newest first, 20 at most; the count when erasing), `cases_ask_erase_bans_test` (no ban, an active one, one still to come, one over at the noon after its last
+the refusals), `cases_ask_files_test` (a case's own files, newest first, 20 at most; the count when erasing), `cases_ask_absent_test` (marks in every text of a person, then every answer of every tool, for an owner, a viewer and a contributor, after the
+person is erased; a new tool without a row there fails), `cases_ask_erase_bans_test` (no ban, an active one, one still to come, one over at the noon after its last
 night, a profile banned in two cases) and `cases_ask_nights_test` (a ban around midnight and noon on its first and last night, and on both
 nights when summer time changes) pin every reply and
 every `viewed` record by value; `cases_ask_fuzz` sends random arguments (with seeds for every tool) to
