@@ -95,14 +95,10 @@ typedef struct person_shown {
 } person_shown;
 
 static void put_case_line(rows *builder, const person_shown *shown, const cases_file_link *link) {
-    const cases_file_outcome *outcome = cases_file_outcome_of(shown->run->facts.actions, link->case_id, link->profile);
     rows_literal(builder, "\n- case ");
     rows_unsigned(builder, CASES_ASK_KEY_NUMBER, link->case_id);
     rows_literal(builder, ": ");
-    cases_file_show_put_role(builder, link->role);
-    if (outcome == NULL) return;
-    rows_literal(builder, "; outcome: ");
-    cases_file_show_put_outcome(builder, outcome);
+    cases_file_show_put_part(builder, shown->run->facts.actions, link, false);
 }
 
 static void put_cases(rows *builder, const person_shown *shown) {

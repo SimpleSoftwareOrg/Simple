@@ -16,7 +16,7 @@ typedef struct people_shown {
 } people_shown;
 
 static bool listed(const cases_ask_run *run, const cases_file_profile *found) {
-    return found->erased == 0u && cases_ask_may_see_profile(run, found);
+    return cases_ask_may_see_profile(run, found);
 }
 
 static void put_row(rows *builder, const people_shown *list, const cases_file_profile *found) {
@@ -26,7 +26,7 @@ static void put_row(rows *builder, const people_shown *list, const cases_file_pr
     rows_literal(builder, ": ");
     cases_file_show_put_alias(builder, list->run->facts.people, found->profile);
     rows_literal(builder, " (cases: ");
-    rows_unsigned(builder, CASES_ASK_KEY_NUMBER, cases_file_profile_links(list->run->facts.people, found->profile));
+    rows_unsigned(builder, CASES_ASK_KEY_NUMBER, cases_ask_profile_cases(list->run, found->profile));
     rows_literal(builder, ")\n");
 }
 

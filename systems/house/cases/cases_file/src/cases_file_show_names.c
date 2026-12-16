@@ -56,6 +56,29 @@ void cases_file_show_put_told(rows *builder, core_str_t authority, core_str_t re
     rows_literal(builder, ")");
 }
 
+static void put_told_of(rows *builder, const cases_actions *actions, const cases_file_outcome *outcome) {
+    core_str_t text = cases_file_outcome_text(actions, outcome);
+    if (text.len == 0u || text.len != (size_t)outcome->authority_bytes + outcome->reference_bytes) return;
+    cases_file_show_put_told(builder, (core_str_t){text.ptr, outcome->authority_bytes},
+                             (core_str_t){text.ptr + outcome->authority_bytes, outcome->reference_bytes});
+}
+
+void cases_file_show_put_part(rows *builder, const cases_actions *actions, const cases_file_link *link, bool told) {
+    const cases_file_outcome *outcome = cases_file_outcome_of(actions, link->case_id, link->profile);
+    cases_file_show_put_role(builder, link->role);
+    if (outcome == NULL) return;
+    rows_literal(builder, "; outcome: ");
+    cases_file_show_put_outcome(builder, outcome);
+    if (told) put_told_of(builder, actions, outcome);
+}
+
+void cases_file_show_put_erased(rows *builder, uint32_t erased) {
+    if (erased == 0u) return;
+    rows_literal(builder, " ");
+    rows_unsigned(builder, CASES_WORDS_KEY_NUMBER, erased);
+    rows_literal(builder, " erased");
+}
+
 void cases_file_show_put_alias(rows *builder, const cases_people *people, uint32_t profile) {
     cases_file_person_texts texts;
     const cases_file_profile *found = cases_file_profile_of(people, profile);
