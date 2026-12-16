@@ -7,6 +7,8 @@ work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
 answers=apps/club/app/tests/reads
 log=apps/club/app/tests/club_reads_log.c
+buck=apps/club/app/BUCK
+quarantine=.github/ci/quarantine.txt
 mkdir -p "$work/bin" "$work/repo/$answers" "$work/repo/apps/club/reads" "$work/repo/.github/ci"
 cat > "$work/bin/gh" << 'GH'
 #!/usr/bin/env bash
@@ -25,7 +27,10 @@ export GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@localhost GIT_COMMITTER_NAME=t GIT_C
 export PATH="$work/bin:$PATH" GITHUB_REPOSITORY=o/r GH_TOKEN=none SHA=0 EVENT=pull_request PR=7 REF=none
 git commit -qm "before the answers" --allow-empty
 none="$(git rev-parse HEAD)"
-for file in "$log" apps/club/reads/club_reads_compare.c .github/ci/reads.sh; do echo one > "$file"; done
+asked=apps/club/app/tests/club_reads_calls.c
+for file in "$log" "$asked" .github/ci/reads.sh; do echo one > "$file"; done
+printf 'c_test(\n    name = "club_reads_test",\n)\n' > "$buck"
+echo "# club_reads_test is named in a comment" > "$quarantine"
 printf "never green hat\nhidden profile gone\n" > "$answers/0-never.txt"
 cat > "$answers/1-owner.txt" << 'ANSWERS'
 person owner
@@ -84,7 +89,6 @@ try "an answer in knowhow becomes an error" 1 "the answer became an error" "$ok"
 try "a call goes" 1 "no longer compared" "" staff '/^call knowhow/,/Closing/d'
 try "a call goes, with the label" 0 "let through" "$ok" staff '/^call knowhow/,/Closing/d'
 try "a person's file goes" 1 "this person is no longer compared" "" rm "$answers/2-staff.txt"
-try "a person's file goes, with the label" 0 "let through" "$ok" rm "$answers/2-staff.txt"
 try "all answers go" 1 "restore it" "$ok" rm -r "$answers"
 try "the erased profile is shown" 1 "no label allows this" "$ok" staff 's/Opening/Opening, green hat/'
 try "the erased profile's number is shown" 1 "no label allows this" "$ok" owner 's/open/profile gone/'
@@ -94,10 +98,18 @@ try "one person no longer asks for it" 1 "no label allows this" "$ok" staff "$go
 try "a text of it is no longer looked for" 1 "no longer looked for" "$ok" sed -i 's/green/red/' "$answers/0-never.txt"
 try "its file goes" 1 "could not be compared" "$ok" rm "$answers/0-never.txt"
 try "a file that cannot be read" 1 "could not be compared" "$ok" owner '1s/^/word /'
-for file in "$log" apps/club/reads/club_reads_compare.c .github/ci/reads.sh; do
-  try "$file changes" 1 "$file" "" sed -i s/one/two/ "$file"
-  try "$file changes, with the label" 0 "let through" "$ok" sed -i s/one/two/ "$file"
-done
+for file in "$log" "$asked" .github/ci/reads.sh; do try "$file changes" 1 "$file" "" sed -i s/one/two/ "$file"; done
+try "the log changes, with the label" 0 "let through" "$ok" sed -i s/one/two/ "$log"
+try "the test goes" 1 "has no club_reads_test" "" sed -i 's/    name/    # name/' "$buck"
+hold_back() { echo "//apps/club/app:club_reads_test club_reads/x  slow; none" >> "$quarantine"; }
+try "the test is quarantined" 1 "names club_reads_test" "" hold_back
+try "the test is quarantined, with the label" 0 "let through" "$ok" hold_back
+start="$base"
+git checkout -q "$base" && hold_back && git commit -qam held && base="$(git rev-parse HEAD)"
+try "a quarantine from before is only said" 0 "nothing holds the build" "" true
+base="$start"
+git checkout -q "$base" && git mv "$answers" apps/club/app/tests/elsewhere && git commit -qm moved
+FROM="$(git rev-parse HEAD)" try "the answers were somewhere else" 1 "keep the folder" "$ok" true
 try "a changed comparison does not hide an error" 1 "no label allows this" "$ok" sed -i 's/one/two/; 3s/shown/error/' "$log" "$answers/1-owner.txt"
 [ "$bad" = 0 ] || exit 1
 echo "reads-test: $n of $n cases ok"

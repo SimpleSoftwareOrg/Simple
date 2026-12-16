@@ -4,16 +4,22 @@
 # as a change of a file; this step compares the files with the base commit's, which the pull request cannot change. Every difference is shown.
 # An answer that became an error, or anything of the erased profile (a text of it shown, its question or its texts gone), fails and no label
 # helps. Somebody seeing more in cases, an answer that became "Not found" or a refusal of access, a person or a call that is gone, or a
-# change of the comparison itself (the files in compared below) needs the label access:ok, which the lead sets after reading, for the commits read only (approved.sh). The judge is apps/club/reads.
+# change of the comparison itself (the files in compared below, or club_reads_test gone from its BUCK file or newly quarantined) needs the
+# label access:ok, which the lead sets after reading, for the commits read only (approved.sh). The judge is apps/club/reads.
+# The limit: a pull request runs its own copy of this script and of ci.yml, as with shape.sh, so a change that disarms the script itself is
+# caught only by whoever reads it.
 # Environment: that of approved.sh. Needs git, cc and gh; no Buck2. The real binary and the real log are not covered here.
 set -euo pipefail
 base="$1"
 label=access:ok
 answers=apps/club/app/tests/reads
+test_name=club_reads_test
+buck=apps/club/app/BUCK
+quarantine=.github/ci/quarantine.txt
 tests=apps/club/app/tests/club_reads
 compared=(.github/ci/reads.sh .github/ci/approved.sh apps/club/reads/club_reads.h apps/club/reads/club_reads_book.h
   apps/club/reads/club_reads_book.c apps/club/reads/club_reads_compare.c apps/club/reads/club_reads_diff.c
-  "${tests}_log.c" "${tests}_log.h" "${tests}_answers.c" "${tests}_answers.h" "${tests}_test.c")
+  "${tests}_log.c" "${tests}_log.h" "${tests}_calls.c" "${tests}_calls.h" "${tests}_answers.c" "${tests}_answers.h" "${tests}_test.c")
 source="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 
 answers_at() { # answers_at COMMIT: all answer files there, joined in name order; fails if there is none
@@ -23,11 +29,30 @@ answers_at() { # answers_at COMMIT: all answer files there, joined in name order
   while read -r file; do git show "$1:$file" || return 1; done <<< "$files"
 }
 
+unheld_at() { # unheld_at COMMIT: why a failure of the test there would not stop a merge, one reason a line; nothing if it would
+  git show "$1:$buck" 2> /dev/null | grep -qxE "    name = \"$test_name\"," || echo "$buck has no $test_name"
+  if git show "$1:$quarantine" 2> /dev/null | grep -v '^#' | grep -qF "$test_name"; then echo "$quarantine names $test_name"; fi
+}
+
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
-if ! answers_at "$base" > "$work/before"; then echo "reads: $base has no answers, so there is nothing to compare"; exit 0; fi
+if ! answers_at "$base" > "$work/before"; then
+  if git cat-file -e "$base:.github/ci/reads.sh" 2> /dev/null; then
+    echo "reads: refused; $base has no $answers, so nothing can be compared; keep the folder where it was (no label allows this)"
+    exit 1
+  fi
+  echo "reads: $base has no answers, so there is nothing to compare"
+  exit 0
+fi
 answers_at HEAD > "$work/after" || { echo "reads: $answers is gone; restore it (no label allows this)"; exit 1; }
 changed="$(git diff --name-only --no-renames "$base" HEAD -- "${compared[@]}")"
+unheld_at "$base" > "$work/unheld"
+unheld="$(unheld_at HEAD)"
+if [ -n "$unheld" ]; then
+  echo "reads: nothing holds the build to these answers: $unheld"
+  since="$(grep -vxFf "$work/unheld" <<< "$unheld" || true)"
+  changed+="${changed:+${since:+$'\n'}}$since"
+fi
 code=0
 if cmp -s "$work/before" "$work/after"; then
   echo "reads: no answer changed"
