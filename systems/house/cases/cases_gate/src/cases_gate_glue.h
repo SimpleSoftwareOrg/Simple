@@ -78,8 +78,9 @@ void cases_gate_on_rights_changed(const ev_view *view, const ev_head *head, cons
 bool cases_gate_start(cases_gate_run *run, const ev_view *view);
 void cases_gate_as(cases_gate_run *run, uint32_t person);
 void cases_gate_finish(cases_gate_run *run, cases_gate_verdict verdict);
-uint8_t cases_gate_case_why(const cases_gate_run *run, uint32_t case_id);
+uint8_t cases_gate_case_why(const cases_gate_run *run, uint32_t case_id, uint8_t action);
 uint8_t cases_gate_item_why(const cases_gate_run *run, const cases_media_item *item);
+uint8_t cases_gate_file_why(const cases_gate_run *run, uint8_t act, const cases_media_item *item);
 void cases_gate_open(cases_gate_run *run, const upload_asked *event);
 void cases_gate_done(cases_gate_run *run, const upload_asked *event);
 void cases_gate_get(cases_gate_run *run, const upload_asked *event);

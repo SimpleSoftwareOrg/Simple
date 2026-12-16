@@ -85,6 +85,7 @@ static uint8_t media_outcome_of(uint8_t why) {
 
 static uint8_t media_action_of(uint8_t act) {
     if (act == CASES_MEDIA_GET) return HOUSE_CASE_MEDIA_GET;
+    if (act == CASES_MEDIA_ORIGINAL) return HOUSE_CASE_MEDIA_ORIGINAL;
     return act == CASES_MEDIA_EXPORT ? HOUSE_CASE_EXPORT : HOUSE_CASE_MEDIA_ATTACH;
 }
 

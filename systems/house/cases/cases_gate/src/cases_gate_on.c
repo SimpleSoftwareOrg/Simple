@@ -4,9 +4,10 @@
 
 #include "systems/house/cases/cases_gate/src/cases_gate_glue.h"
 
-static const uint8_t acts[UPLOAD_ASK_EXPORT + 1] = {
+static const uint8_t acts[UPLOAD_ASK_ORIGINAL + 1] = {
     [UPLOAD_ASK_OPEN] = CASES_MEDIA_OPEN, [UPLOAD_ASK_DONE] = CASES_MEDIA_DONE,
-    [UPLOAD_ASK_GET] = CASES_MEDIA_GET, [UPLOAD_ASK_EXPORT] = CASES_MEDIA_EXPORT};
+    [UPLOAD_ASK_GET] = CASES_MEDIA_GET, [UPLOAD_ASK_EXPORT] = CASES_MEDIA_EXPORT,
+    [UPLOAD_ASK_ORIGINAL] = CASES_MEDIA_ORIGINAL};
 
 static uint8_t find_caller(cases_gate_run *run, const ev_view *view, const upload_asked *event) {
     uint32_t tail_bytes = 0;
@@ -25,7 +26,8 @@ static void answer(cases_gate_run *run, const upload_asked *event) {
     switch (event->route) {
     case UPLOAD_ASK_OPEN: cases_gate_open(run, event); break;
     case UPLOAD_ASK_DONE: cases_gate_done(run, event); break;
-    case UPLOAD_ASK_GET: cases_gate_get(run, event); break;
+    case UPLOAD_ASK_GET:
+    case UPLOAD_ASK_ORIGINAL: cases_gate_get(run, event); break;
     default: cases_gate_finish(run, (cases_gate_verdict){CASES_GATE_NONE, CASES_WHY_NO_FILE}); break;
     }
 }
@@ -34,7 +36,7 @@ void cases_gate_on_upload_asked(const ev_view *view, const ev_head *head, const 
     cases_gate_run run = {.head = head, .out = out, .answer = {.starts = event->starts, .conn = event->conn},
                           .seen = {.conn = event->conn, .media = event->number}};
     cases_gate_verdict verdict = {CASES_GATE_NONE, CASES_WHY_NO_FILE};
-    if (event->route > UPLOAD_ASK_EXPORT || acts[event->route] == 0u || !cases_gate_start(&run, view)) return;
+    if (event->route > UPLOAD_ASK_ORIGINAL || acts[event->route] == 0u || !cases_gate_start(&run, view)) return;
     if (event->starts != run.facts.desk->starts) return;
     run.seen.act = acts[event->route];
     verdict.why = find_caller(&run, view, event);
@@ -63,7 +65,7 @@ static cases_gate_verdict stored_verdict(const cases_gate_run *run, const cases_
     if (event->outcome != UPLOAD_PUT_OK) return (cases_gate_verdict){put_statuses[event->outcome], CASES_WHY_FAILED};
     if (event->bytes != open->bytes || event->parts != open->parts) return (cases_gate_verdict){CASES_GATE_CONFLICT, CASES_WHY_INVALID};
     if (!kind_fits(open->kind, event->type)) return (cases_gate_verdict){CASES_GATE_TYPE, CASES_WHY_INVALID};
-    return (cases_gate_verdict){CASES_GATE_NONE, cases_gate_case_why(run, open->owner)};
+    return (cases_gate_verdict){CASES_GATE_NONE, cases_gate_case_why(run, open->owner, HOUSE_CASE_MEDIA_ATTACH)};
 }
 
 static void refuse(cases_gate_run *run, cases_gate_verdict verdict) {
