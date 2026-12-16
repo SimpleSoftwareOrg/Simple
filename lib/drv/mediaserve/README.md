@@ -66,18 +66,19 @@ The port options are the only switch: uploads go on and off with the listener. T
 
 **Stage 1:** the port options are set, and only the owner and one person they choose know about it, with a made-up case.
 
-- [ ] The page is live, with viewing inside the page (House lane).
-- [ ] The time limits and the connection share (#201) are live.
-- [ ] Pictures and videos are sent `inline`, exports as a download, live.
-- [ ] The page opens after the sign-in page (`cross-site`), live.
-- [ ] The root asks House for the fate of a file (`mserve_config.fate`), live: without it uploads cannot start.
-- [ ] File type 7 (`.mov`) is known to the handler and to House.
+- [x] The page is live, with viewing inside the page (House lane).
+- [x] The time limits and the connection share (#201) are live.
+- [x] Pictures and videos are sent `inline`, exports as a download, live.
+- [x] The page opens after the sign-in page (`cross-site`), live.
+- [x] The root asks House for the fate of a file (`mserve_config.fate`), live: without it uploads cannot start.
+- [x] File type 7 (`.mov`) is known to the handler and to House.
 - [ ] Uploads are tied to the port in the root, live.
-- [ ] The version before the live one also has all of this. One without the page refuses to start with the port options, and one
-      without type 7 cannot read a log that holds a 7; either would make a rollback fail.
+- [ ] The version before the live one has the page and viewing, type 7 and the question to House as well. One without the page
+      refuses to start with the port options, and one without type 7 cannot read a log that holds a 7; either would make a
+      rollback fail. It may lack uploads: their addresses then answer 404 after a rollback, and stored files are still served.
 - [ ] The joint test passes on the live version (`apps/club/app/tests/club_files_test.c`), and the version before it reads a log
       with uploads in it.
-- [ ] A verified backup holds a test file (the operator).
+- [x] A verified backup held a test file, and let it go after it was removed (the operator, 2026-12-16).
 - [ ] The proxy passes `/media`, and the address shows the sign-in page to a new browser (the operator).
 - [ ] No other owner and no shared case would let somebody else in (the operator).
 - [ ] The port options are set in one place that can be removed, and the journal says `serving media on` (the operator).
