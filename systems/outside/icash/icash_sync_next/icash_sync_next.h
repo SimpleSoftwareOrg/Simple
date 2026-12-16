@@ -41,8 +41,8 @@ enum {
     ICASH_SYNC_DELETED_WINDOW_S = 86400,
     ICASH_SYNC_PULL_PAGES_MAX = ICASH_LIST_ITEM_PAGES,
     ICASH_SYNC_GROUP_PAGES_MAX = ICASH_LIST_GROUP_PAGES,
-    ICASH_SYNC_PASS_PAGES_MAX = 20,
-    ICASH_SYNC_SIDE_PAGES_MAX = 10,
+    ICASH_SYNC_PASS_PAGES_MAX = ICASH_LIST_PASS_PAGES,
+    ICASH_SYNC_SIDE_PAGES_MAX = ICASH_LIST_SIDE_PAGES,
     ICASH_SYNC_RELOGINS_MAX = 3,
     ICASH_SYNC_HEAD_ATTEMPTS_MAX = 3,
     ICASH_SYNC_RETRY_AFTER_MAX_S = 3600,
@@ -165,7 +165,9 @@ typedef struct icash_sync_sync {
     uint32_t queue[ICASH_SYNC_QUEUE_CAP];
     icash_sync_fetched fetched[ICASH_SYNC_FETCHED_CAP];
     uint32_t wake_s;
-    uint32_t wake_reserved;
+    uint16_t pass_pages;
+    uint8_t pass_untimely;
+    uint8_t pass_reserved;
     icash_absent absent;
     icash_backfill backfill;
     icash_sync_doubts doubts;
@@ -203,7 +205,7 @@ _Static_assert(offsetof(icash_sync_sync, doubts) == 21360, "the unsure adds foll
 _Static_assert(sizeof(icash_sync_sync) == 21408, "the sync selector is 21,408 bytes");
 _Static_assert(ICASH_SYNC_COUNTS <= 16, "each count has a bit of fresh");
 _Static_assert(ICASH_SYNC_QUEUE_CAP <= UINT16_MAX && ICASH_SYNC_FETCHED_CAP <= UINT16_MAX, "a place in a ring fits 16 bits");
-_Static_assert((ICASH_ARG_SORT_OFF | ICASH_ARG_UNSORTED) <= UINT8_MAX, "the page flags fit 8 bits");
+_Static_assert((ICASH_ARG_SORT_OFF | ICASH_ARG_UNSORTED | ICASH_ARG_GO_ON) <= UINT8_MAX, "the page flags fit 8 bits");
 _Static_assert(OUTCALL_OUTCOME_UNKNOWN <= UINT8_MAX, "an outcome fits 8 bits");
 
 uint32_t icash_sync_left_after(const icash_sync_sync *sync, uint32_t count, uint32_t step_s);

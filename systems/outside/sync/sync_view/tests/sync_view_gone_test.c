@@ -50,6 +50,13 @@ static void t_a_cut_listing_is_said_to_be_incomplete(ctest_t *test) {
     view_bench_status()->list.cut[OUTSIDE_STATUS_LIST_GROUPS] = 1;
     CHECK(test, status_is("pos: last successful pull never; last failure none; waiting changes 0; failed changes 0; "
                           "the product list is incomplete; the category list is incomplete; idle.\n"));
+    memset(view_bench_status()->list.cut, 0, sizeof view_bench_status()->list.cut);
+    view_bench_status()->list.cut[OUTSIDE_STATUS_LIST_COMPLETED] = 1;
+    view_bench_status()->list.cut[OUTSIDE_STATUS_LIST_DELETED] = 1;
+    view_bench_status()->list.cut[OUTSIDE_STATUS_LIST_OPEN] = 1;
+    CHECK(test, status_is("pos: last successful pull never; last failure none; waiting changes 0; failed changes 0; "
+                          "the list of completed receipts is incomplete; the list of deleted receipts is incomplete; "
+                          "the list of open receipts is incomplete; idle.\n"));
 }
 
 static void t_no_receipts_voided_as_gone_shows_nothing(ctest_t *test) {

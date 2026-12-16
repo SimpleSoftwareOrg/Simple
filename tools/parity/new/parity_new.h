@@ -47,6 +47,14 @@ typedef struct parity_new_bodies {
     bool (*read)(void *context, core_str_t path, core_buf_t *into);
 } parity_new_bodies;
 
+typedef struct parity_new_asked {
+    core_str_t service;
+    core_str_t operation;
+    core_str_t form;
+} parity_new_asked;
+
+typedef bool (*parity_new_serve_fn)(const parity_new_asked *asked, core_buf_t *into);
+
 typedef struct parity_new_counts {
     uint32_t starts;
     uint32_t quiesced;
@@ -109,6 +117,7 @@ typedef struct parity_new_runner {
     parity_outside_setup outside;
     parity_outside_queue outside_queue;
     core_buf_t *exchanges;
+    parity_new_serve_fn serve;
     uint32_t step_number;
     uint32_t queued_until;
     uint32_t settle_count;

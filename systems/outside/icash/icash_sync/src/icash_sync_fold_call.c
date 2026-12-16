@@ -32,6 +32,8 @@ static void start_pass(icash_sync_sync *sync, const icash_arg *arg) {
     sync->pass_from_utc = arg->from_utc;
     sync->pass_offset = 0;
     sync->pass_overflow = 0;
+    sync->pass_pages = 0;
+    sync->pass_untimely = 0;
     icash_sync_set_count(sync, ICASH_SYNC_COUNT_PASS_RUNNING, ICASH_SYNC_RECEIPTS_RUNNING_S);
     icash_sync_set_count(sync, ICASH_SYNC_COUNT_PASS_IDLE, ICASH_SYNC_RECEIPTS_IDLE_S);
 }
@@ -71,7 +73,7 @@ static void start_detail(icash_sync_sync *sync, int64_t now_utc) {
 static void start_cursor(icash_sync_sync *sync, uint16_t operation, const icash_arg *arg) {
     if (operation == ICASH_OP_RECEIPT) start_detail(sync, arg->now_utc);
     if (icash_sync_is_backfill(operation)) icash_backfill_started(&sync->backfill);
-    if (arg->offset != 0) return;
+    if (arg->offset != 0 || (arg->flags & ICASH_ARG_GO_ON) != 0) return;
     if (operation == ICASH_OP_GROUPS) start_groups(sync);
     if (operation == ICASH_OP_ITEMS) start_items(sync);
     if (operation == ICASH_OP_COMPLETED) start_pass(sync, arg);

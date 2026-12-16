@@ -64,6 +64,14 @@ static bool completed(const icash_sync_sync *sync, icash_sync_plan *pick, int64_
     return true;
 }
 
+static bool next_completed(const icash_sync_sync *sync, icash_sync_plan *pick) {
+    (void)completed(sync, pick, sync->pass_from_utc, sync->pass_offset);
+    if (sync->pass_pages == 0) return true;
+    pick->arg.mark_utc = 0;
+    pick->arg.flags = ICASH_ARG_GO_ON;
+    return true;
+}
+
 static bool deleted(icash_sync_plan *pick, int64_t from_utc, uint32_t offset) {
     icash_arg *arg = &pick->arg;
     pick->operation = ICASH_OP_DELETED;
@@ -91,7 +99,7 @@ static bool pick_running(const icash_sync_sync *sync, const icash_sync_world *wo
     if (sync->pull_active != 0) return next_page(sync, pick);
     if (pick_write(sync, world, pick)) return true;
     if (sync->pass_active != 0 && !page_waits_for_details(sync, clock)) {
-        return completed(sync, pick, sync->pass_from_utc, sync->pass_offset);
+        return next_completed(sync, pick);
     }
     if (sync->pass_active != 0) return false;
     if (sync->deleted_active != 0) return deleted(pick, sync->deleted_from_utc, sync->deleted_offset);

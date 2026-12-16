@@ -42,6 +42,20 @@ The result of a write is emitted before `icash.ended`; the fold of `icash.ended`
 `icash.pull_again` (the parse module's "again") asks the listing once more: `ITEMS` and `GROUPS` the pull, `COMPLETED`
 the pass, `DELETED` and `OPEN` their side passes, and `RECEIPT` puts the receipt back in the queue.
 
+## A receipts pass of many pages
+
+A completed listing is asked oldest first. A full page is followed by a page that starts one second before its last
+receipt (`pass_from_utc`, `ICASH_ARG_GO_ON`), so rows with the same time are listed again and dropped by their receipt
+number. Rows are counted (`pass_offset`) only while that would not move forward: a page within one second, or a page
+that went back in time (`ICASH_DONE_UNSORTED`), after which the rest of the pass is counted.
+
+- A pass ends after 20 pages (`ICASH_LIST_PASS_PAGES`). Its mark then goes only up to where the next page would start, so
+  the next pass goes on from there; after an end it goes to the listing time less `ICASH_COMPLETE_LAG_S`, as before.
+- The mark does not move when the queue had no room for every receipt of the pass (`pass_overflow`) or when rows went
+  back in time after the pass had gone on. The next pass then starts at the old mark.
+- Money is told the mark only with the queue empty, so a crash at any point lists the receipts not yet stored again.
+- More than 2,000 receipts within one second cannot be passed; `sync.status` keeps saying the list is incomplete.
+
 ## An add without an answer
 
 `ADD` and `GROUP_ADD` are not deduplicated by iCash, and a listing may show an added item late. So an add whose outcome is

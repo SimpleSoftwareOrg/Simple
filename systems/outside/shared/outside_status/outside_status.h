@@ -23,7 +23,10 @@ enum {
     OUTSIDE_STATUS_SKIPPED_MAX = 65535,
     OUTSIDE_STATUS_LIST_ITEMS = 0,
     OUTSIDE_STATUS_LIST_GROUPS = 1,
-    OUTSIDE_STATUS_LISTS = 2
+    OUTSIDE_STATUS_LIST_COMPLETED = 2,
+    OUTSIDE_STATUS_LIST_DELETED = 3,
+    OUTSIDE_STATUS_LIST_OPEN = 4,
+    OUTSIDE_STATUS_LISTS = 5
 };
 
 typedef struct outside_status_adapter {
@@ -46,7 +49,8 @@ typedef struct outside_status_list {
     uint32_t seen;
     uint32_t put;
     uint8_t cut[OUTSIDE_STATUS_LISTS];
-    uint8_t reserved[6];
+    uint8_t pages;
+    uint8_t reserved[2];
 } outside_status_list;
 
 typedef struct outside_status_status {
@@ -69,7 +73,7 @@ typedef struct outside_status_line {
     int64_t gone_last_utc;
     uint32_t void_refused;
     uint8_t list_cut[OUTSIDE_STATUS_LISTS];
-    uint8_t reserved[2];
+    uint8_t reserved[7];
 } outside_status_line;
 
 _Static_assert(sizeof(outside_status_adapter) == OUTSIDE_STATUS_ADAPTER_BYTES, "an adapter status is 40 bytes");
@@ -81,7 +85,7 @@ _Static_assert(sizeof(outside_status_status) == OUTSIDE_STATUS_STATE_BYTES, "the
 _Static_assert(sizeof(outside_status_list) == 16, "the list count is 16 bytes");
 _Static_assert(offsetof(outside_status_status, list) == 176, "the list count follows the gone count");
 _Static_assert(sizeof(outside_status_state) == OUTSIDE_STATUS_STATE_BYTES, "the module state is the selector");
-_Static_assert(sizeof(outside_status_line) == 40, "outside_status_line has no implicit padding");
+_Static_assert(sizeof(outside_status_line) == 48, "outside_status_line has no implicit padding");
 
 extern const ev_module outside_status_module;
 

@@ -157,6 +157,7 @@ struct receipts_run {
     uint8_t ended;
     bool resumed;
     bool total_ok;
+    bool untimely;
     bool stopped;
     bool failed;
 };

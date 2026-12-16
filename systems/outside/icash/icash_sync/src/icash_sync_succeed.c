@@ -59,13 +59,37 @@ static void groups_done(icash_sync_sync *sync, const icash_done *done, int64_t s
     enter_items(sync);
 }
 
+static void raise_mark(icash_sync_sync *sync, int64_t up_to_utc) {
+    if (sync->pass_overflow == 0 && up_to_utc > sync->mark_utc) sync->mark_utc = up_to_utc;
+}
+
+static int64_t settled_utc(const icash_sync_sync *sync) {
+    if (sync->pass_listed_utc < INT64_MIN + ICASH_SYNC_COMPLETE_LAG_S) return 0;
+    return sync->pass_listed_utc - ICASH_SYNC_COMPLETE_LAG_S;
+}
+
 static void end_pass(icash_sync_sync *sync) {
     sync->pass_active = 0;
-    if (sync->pass_listed_utc < INT64_MIN + ICASH_SYNC_COMPLETE_LAG_S) return;
-    if (sync->pass_overflow != 0) return;
-    if (sync->pass_listed_utc - ICASH_SYNC_COMPLETE_LAG_S > sync->mark_utc) {
-        sync->mark_utc = sync->pass_listed_utc - ICASH_SYNC_COMPLETE_LAG_S;
-    }
+    raise_mark(sync, settled_utc(sync));
+}
+
+static void stop_pass(icash_sync_sync *sync) {
+    int64_t settled = settled_utc(sync);
+    sync->pass_active = 0;
+    raise_mark(sync, sync->pass_from_utc < settled ? sync->pass_from_utc : settled);
+}
+
+static void note_untimely(icash_sync_sync *sync) {
+    if (sync->pass_pages > 0) sync->pass_overflow = 1;
+    sync->pass_untimely = 1;
+}
+
+static bool goes_on(icash_sync_sync *sync, const icash_done *done) {
+    if ((done->flags & ICASH_DONE_UNSORTED) != 0) note_untimely(sync);
+    if (sync->pass_untimely != 0 || done->newest_utc - 1 <= sync->pass_from_utc) return false;
+    sync->pass_from_utc = done->newest_utc - 1;
+    sync->pass_offset = 0;
+    return true;
 }
 
 static void completed_done(icash_sync_sync *sync, const icash_done *done) {
@@ -75,8 +99,9 @@ static void completed_done(icash_sync_sync *sync, const icash_done *done) {
         end_pass(sync);
         return;
     }
-    sync->pass_offset = icash_sync_add(sync->pass_offset, done->rows);
-    if (sync->pass_offset >= (uint32_t)ICASH_SYNC_PASS_PAGES_MAX * ICASH_SYNC_PAGE_ROWS) sync->pass_active = 0;
+    if (!goes_on(sync, done)) sync->pass_offset = icash_sync_add(sync->pass_offset, done->rows);
+    if (sync->pass_pages < UINT16_MAX) sync->pass_pages++;
+    if (sync->pass_pages >= ICASH_SYNC_PASS_PAGES_MAX) stop_pass(sync);
 }
 
 static void deleted_done(icash_sync_sync *sync, const icash_done *done) {
