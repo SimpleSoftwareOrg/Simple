@@ -70,8 +70,8 @@ const cases_keep_case *cases_ask_case(const cases_ask_run *run, uint32_t case_id
 }
 
 bool cases_ask_may_see(const cases_ask_run *run, const cases_keep_case *found) {
-    house_case_ask ask = {.action = HOUSE_CASE_GET};
-    return verdict_of(run, found, &ask).answer == HOUSE_ALLOWED;
+    cases_file_viewer viewer = cases_ask_viewer(run);
+    return cases_file_may_see_case(&viewer, found->case_id);
 }
 
 bool cases_ask_allowed(const cases_ask_run *run, uint8_t action) {
