@@ -5,6 +5,8 @@
 #include "ctest/ctest.h"
 #include "systems/outside/icash/icash_sync/tests/icash_sync_bench.h"
 
+enum { OCTOBER_CHANGE = 1824944400, MARCH_CHANGE = 1806195600 };
+
 static icash_sync_sync image;
 static icash_started chosen;
 static icash_arg picked;
@@ -283,6 +285,44 @@ static void t_a_pass_starts_from_the_mark_minus_the_overlap(ctest_t *test) {
     CHECK_EQ_I64(test, picked.from_utc, 0);
 }
 
+static int64_t pass_starts_at(int64_t mark_utc) {
+    if (!bench_reset() || !bench_sales_taken(mark_utc)) return 0;
+    fresh();
+    quiet();
+    image.pass_wanted = 1;
+    return op_after(1) == ICASH_OP_COMPLETED ? picked.from_utc : 0;
+}
+
+static int64_t deleted_start_at(int64_t now_utc) {
+    if (!bench_reset()) return 0;
+    icash_sync_bench_at(now_utc);
+    fresh();
+    quiet();
+    image.deleted_wanted = 1;
+    return op_after(1) == ICASH_OP_DELETED ? picked.from_utc : 0;
+}
+
+static void t_a_pass_starts_before_the_repeated_hour_of_october(ctest_t *test) {
+    const int64_t first = OCTOBER_CHANGE - ICASH_SYNC_REPEATED_S + ICASH_SYNC_OVERLAP_S;
+    const int64_t last = OCTOBER_CHANGE - 1 + ICASH_SYNC_OVERLAP_S;
+    CHECK_EQ_I64(test, pass_starts_at(first - 1), first - 1 - ICASH_SYNC_OVERLAP_S);
+    CHECK_EQ_I64(test, pass_starts_at(first), first - ICASH_SYNC_OVERLAP_S - ICASH_SYNC_REPEATED_S);
+    CHECK_EQ_I64(test, pass_starts_at(last), last - ICASH_SYNC_OVERLAP_S - ICASH_SYNC_REPEATED_S);
+    CHECK_EQ_I64(test, pass_starts_at(last + 1), OCTOBER_CHANGE);
+}
+
+static void t_a_pass_starts_as_always_around_the_hour_lost_in_march(ctest_t *test) {
+    CHECK_EQ_I64(test, pass_starts_at(MARCH_CHANGE), MARCH_CHANGE - ICASH_SYNC_OVERLAP_S);
+    CHECK_EQ_I64(test, pass_starts_at(MARCH_CHANGE + ICASH_SYNC_OVERLAP_S), MARCH_CHANGE);
+}
+
+static void t_the_deleted_list_starts_before_the_repeated_hour(ctest_t *test) {
+    const int64_t day = ICASH_SYNC_DELETED_WINDOW_S;
+    CHECK_EQ_I64(test, deleted_start_at(OCTOBER_CHANGE - 1 + day), OCTOBER_CHANGE - 1 - ICASH_SYNC_REPEATED_S);
+    CHECK_EQ_I64(test, deleted_start_at(OCTOBER_CHANGE + day), OCTOBER_CHANGE);
+    CHECK_EQ_I64(test, deleted_start_at(MARCH_CHANGE - 1 + day), MARCH_CHANGE - 1);
+}
+
 static void t_a_mark_goes_out_only_with_an_empty_queue(ctest_t *test) {
     CHECK(test, bench_reset());
     fresh();
@@ -352,6 +392,10 @@ CTEST_SUITE("icash_sync_pick",
             {"receipts_are_read_every_two_minutes_on_a_running_night",
              t_receipts_are_read_every_two_minutes_on_a_running_night},
             {"a_pass_starts_from_the_mark_minus_the_overlap", t_a_pass_starts_from_the_mark_minus_the_overlap},
+            {"a_pass_starts_before_the_repeated_hour_of_october", t_a_pass_starts_before_the_repeated_hour_of_october},
+            {"a_pass_starts_as_always_around_the_hour_lost_in_march",
+             t_a_pass_starts_as_always_around_the_hour_lost_in_march},
+            {"the_deleted_list_starts_before_the_repeated_hour", t_the_deleted_list_starts_before_the_repeated_hour},
             {"a_mark_goes_out_only_with_an_empty_queue", t_a_mark_goes_out_only_with_an_empty_queue},
             {"the_side_passes_read_the_last_day_and_the_open_list", t_the_side_passes_read_the_last_day_and_the_open_list},
             {"null_arguments", t_null_arguments})

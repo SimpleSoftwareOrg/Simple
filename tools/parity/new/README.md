@@ -186,6 +186,9 @@ holds; a disk that would pass it is refused at the kit's `simfs_init`. `the_disk
   `mark_not_invoice`).
 - `new_sync_reads_test`: `the_sync_tools_answer_whole`: the whole replies of `sync.status` and `sync.run`, and of
   `pos.list_products` after an invented menu came in.
+- `new_icash_clock_test`: the nights the clocks change, with the till of `tests/nightfake.*`, which filters and sorts by its
+  local time as iCash does: a receipt every three minutes around the change, no pull or a gap of 20 to 40 minutes at seven
+  places, and every receipt stored exactly once.
 - `new_secrets_test`: a story with all outside services answering (iCash, D1, Viva with its token call), tool calls of a
   person, of the service and of an expired token, and a restart; then every secret of `tests/secretscan.c` is looked for in
   the event file, the lake rows (hex), the blobs, the log and the replies: API keys, the iCash session, the Viva token and its
@@ -222,6 +225,7 @@ holds; a disk that would pass it is refused at the kit's `simfs_init`. `the_disk
 `src/new_fixture.c`: the key fixture's files. `src/new_answers.c`: scripted answers as `hostsim` rules.
 `src/new_request.c`: requests, clients and forms. `src/new_reply.c`: transcript texts. `src/new_run.c`: the steps.
 `src/new_program.c`, `src/new_files.c`, `src/parity_new_main.c`: the program.
-`tests/newkit.*`: the test kit (a runner on `simfs`; `newkit_run_icash` plays a case whose icash answers the test gives). `tests/icashfake.*`: an iCash that keeps what it is sent. `tests/tillfake.*`: an iCash with many receipts, answering by `serve`. `tests/sitefake.*`: the website's
+`tests/newkit.*`: the test kit (a runner on `simfs`; `newkit_run_icash` plays a case whose icash answers the test gives). `tests/icashfake.*`: an iCash that keeps what it is sent. `tests/tillfake.*`: an iCash with many receipts, answering by `serve`. `tests/nightfake.*`: an iCash on the night the clocks change.
+`tests/tillform.*`: its forms and local times. `tests/sitefake.*`: the website's
 database. `tests/secretscan.*`: the search of
 `new_secrets_test`.
