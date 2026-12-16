@@ -122,6 +122,52 @@ static void t_every_export_request_asks_the_house(ctest_t *test) {
     CHECK_EQ_U64(test, porter_book.sent, 2);
 }
 
+static void t_an_original_and_a_view_never_share_a_permit(ctest_t *test) {
+    porter_client *view;
+    porter_client *original;
+    CHECK(test, porter_start());
+    view = porter_get("/media/2", "Range: bytes=0-1\r\n");
+    CHECK(test, porter_settle(3));
+    original = porter_get("/media/2/original", NULL);
+    original->window = SMALL_WINDOW;
+    CHECK(test, porter_settle(3));
+    CHECK_EQ_U64(test, porter_book.asked, 2);
+    CHECK_EQ_U64(test, porter_book.last_route, UPLOAD_ASK_ORIGINAL);
+    CHECK(test, porter_says(view, "Content-Disposition: inline; filename=\"media-2.mp4\"\r\n"));
+    porter_wait(MBOOK_UNUSED_MS);
+    CHECK(test, porter_get("/media/2/original", NULL) != NULL);
+    CHECK(test, porter_settle(3));
+    CHECK_EQ_U64(test, porter_book.asked, 3);
+}
+
+static void t_a_view_beside_a_running_original_asks_the_house(ctest_t *test) {
+    porter_client *original;
+    porter_client *view;
+    CHECK(test, porter_start());
+    original = porter_get("/media/2/original", NULL);
+    original->window = SMALL_WINDOW;
+    CHECK(test, porter_settle(3));
+    view = porter_get("/media/2", "Range: bytes=0-1\r\n");
+    CHECK(test, porter_settle(3));
+    CHECK_EQ_U64(test, porter_book.asked, 2);
+    CHECK_EQ_U64(test, porter_book.last_route, UPLOAD_ASK_GET);
+    CHECK(test, porter_says(view, "HTTP/1.1 206 Partial Content\r\n"));
+}
+
+static void t_an_original_nobody_waits_for_serves_no_view(ctest_t *test) {
+    porter_client *client;
+    CHECK(test, porter_start());
+    client = porter_get("/media/1/original", NULL);
+    porter_turn();
+    client->gone = true;
+    porter_turn();
+    CHECK(test, client->closed);
+    CHECK(test, porter_settle(2));
+    CHECK(test, porter_get("/media/1", NULL) != NULL);
+    CHECK(test, porter_settle(4));
+    CHECK_EQ_U64(test, porter_book.asked, 2);
+}
+
 static void t_a_conflict_the_house_names_reaches_the_client(ctest_t *test) {
     porter_client *client;
     CHECK(test, porter_start());
@@ -150,5 +196,8 @@ CTEST_SUITE("mserve_permit",
             {"a_permit_nobody_used_ends_after_ten_seconds", t_a_permit_nobody_used_ends_after_ten_seconds},
             {"a_look_first_and_the_picture_are_one_opening", t_a_look_first_and_the_picture_are_one_opening},
             {"every_export_request_asks_the_house", t_every_export_request_asks_the_house},
+            {"an_original_and_a_view_never_share_a_permit", t_an_original_and_a_view_never_share_a_permit},
+            {"a_view_beside_a_running_original_asks_the_house", t_a_view_beside_a_running_original_asks_the_house},
+            {"an_original_nobody_waits_for_serves_no_view", t_an_original_nobody_waits_for_serves_no_view},
             {"a_conflict_the_house_names_reaches_the_client", t_a_conflict_the_house_names_reaches_the_client},
             {"a_restart_forgets_the_permits", t_a_restart_forgets_the_permits})

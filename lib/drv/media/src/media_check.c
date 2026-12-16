@@ -26,7 +26,7 @@ static const media_rule RULES[] = {
     [MEDIA_ROUTE_SCRIPT] = {MEDIA_METHOD_GET, 0, false},       [MEDIA_ROUTE_OPEN] = {MEDIA_METHOD_POST, MEDIA_JSON_BYTES_MAX, true},
     [MEDIA_ROUTE_PART] = {MEDIA_METHOD_PUT, MEDIA_PART_BYTES_MAX, false},
     [MEDIA_ROUTE_DONE] = {MEDIA_METHOD_POST, MEDIA_JSON_BYTES_MAX, true}, [MEDIA_ROUTE_ITEM] = {MEDIA_METHOD_GET, 0, false},
-    [MEDIA_ROUTE_EXPORT] = {MEDIA_METHOD_GET, 0, false}};
+    [MEDIA_ROUTE_EXPORT] = {MEDIA_METHOD_GET, 0, false},       [MEDIA_ROUTE_ORIGINAL] = {MEDIA_METHOD_GET, 0, false}};
 
 static const char TERMINATOR[] = "\r\n\r\n";
 static const char SAME_ORIGIN[] = "same-origin";

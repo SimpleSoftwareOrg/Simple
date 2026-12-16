@@ -48,6 +48,18 @@ static void check_ended(ctest_t *test, uint64_t bytes, uint8_t outcome) {
     CHECK_EQ_U64(test, mbook_permit_ended(&permits, &record), MBOOK_NONE);
 }
 
+static void t_an_original_is_never_found_for_a_view(ctest_t *test) {
+    static mbook_grant grant;
+    uint32_t view = MBOOK_NONE;
+    fresh();
+    grant = grant_of(CONN, ITEM);
+    grant.original = true;
+    CHECK(test, mbook_permit_open(&permits, &grant, START) != MBOOK_NONE);
+    CHECK_EQ_U64(test, found(&ana, ITEM, START), MBOOK_NONE);
+    view = opened(CONN + 1, ITEM);
+    CHECK_EQ_U64(test, found(&ana, ITEM, START), view);
+}
+
 static void t_an_email_has_1_to_255_bytes(ctest_t *test) {
     static char longest[UPLOAD_EMAIL_MAX + 2];
     mbook_email email;
@@ -208,6 +220,7 @@ static void t_the_bytes_sent_stop_at_the_largest_number(ctest_t *test) {
 }
 
 CTEST_SUITE("mbook_permits",
+            {"an_original_is_never_found_for_a_view", t_an_original_is_never_found_for_a_view},
             {"an_email_has_1_to_255_bytes", t_an_email_has_1_to_255_bytes},
             {"a_permit_is_for_one_email_and_one_file", t_a_permit_is_for_one_email_and_one_file},
             {"an_unused_permit_ends_after_ten_seconds", t_an_unused_permit_ends_after_ten_seconds},

@@ -95,7 +95,7 @@ static void check_refused(const media_request *request) {
 static void check_admitted(const media_request *request, size_t end) {
     static const media_method methods[] = {MEDIA_METHOD_OTHER, MEDIA_METHOD_GET, MEDIA_METHOD_GET, MEDIA_METHOD_POST,
                                            MEDIA_METHOD_PUT,   MEDIA_METHOD_POST, MEDIA_METHOD_GET, MEDIA_METHOD_GET};
-    require(request->status == 200 && request->path.route != MEDIA_ROUTE_NONE && request->path.route <= MEDIA_ROUTE_EXPORT);
+    require(request->status == 200 && request->path.route != MEDIA_ROUTE_NONE && request->path.route <= MEDIA_ROUTE_ORIGINAL);
     require(request->method == methods[request->path.route]);
     require(strcmp(request->email, mediakit_email) == 0 && request->email_len == strlen(mediakit_email));
     require(request->head_bytes <= MEDIA_HEAD_BYTES_MAX && request->head_bytes <= input.len);

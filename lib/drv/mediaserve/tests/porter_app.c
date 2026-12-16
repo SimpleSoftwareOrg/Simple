@@ -123,6 +123,7 @@ static void fold_asked(void *context, const ev_head *head, const unsigned char *
     state->exports += asked.route == UPLOAD_ASK_EXPORT ? 1u : 0u;
     state->last_conn = asked.conn;
     state->last_number = asked.number;
+    state->last_route = asked.route;
     state->email_bytes = asked.email_bytes;
     state->dones += asked.route == UPLOAD_ASK_DONE ? 1u : 0u;
     if (asked.route != UPLOAD_ASK_OPEN) return;

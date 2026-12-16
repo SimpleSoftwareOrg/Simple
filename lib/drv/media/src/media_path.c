@@ -12,6 +12,7 @@ static const char SCRIPT_WORD[] = "app.js";
 static const char OPEN_WORD[] = "open";
 static const char DONE_WORD[] = "done";
 static const char EXPORT_WORD[] = "export/";
+static const char ORIGINAL_WORD[] = "original";
 
 static bool segment_is(media_bytes segment, const char *word, size_t word_len) {
     return segment.len == word_len && memcmp(segment.bytes, word, word_len) == 0;
@@ -43,6 +44,7 @@ static media_route found(media_path *path, media_route route) {
 
 static media_route second_segment(media_bytes second, media_path *path) {
     if (segment_is(second, DONE_WORD, sizeof DONE_WORD - 1u)) return found(path, MEDIA_ROUTE_DONE);
+    if (segment_is(second, ORIGINAL_WORD, sizeof ORIGINAL_WORD - 1u)) return found(path, MEDIA_ROUTE_ORIGINAL);
     if (!number_of(second, 0, PART_LAST, &path->part)) return MEDIA_ROUTE_NONE;
     return found(path, MEDIA_ROUTE_PART);
 }

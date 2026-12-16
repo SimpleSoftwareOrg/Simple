@@ -47,6 +47,7 @@ typedef struct porter_state {
     uint64_t sent_bytes;
     uint64_t last_conn;
     uint32_t last_number;
+    uint32_t last_route;
     uint32_t last_outcome;
     uint32_t email_bytes;
     uint32_t case_id;

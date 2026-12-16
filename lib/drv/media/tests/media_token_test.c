@@ -145,14 +145,14 @@ static void t_a_media_file_is_read_without_a_fetch_site(ctest_t *test) {
 }
 
 static void t_only_a_media_file_may_leave_the_fetch_site_out(ctest_t *test) {
-    const char *const targets[] = {"/media", "/media/app.js", "/media/export/5", "/media/open", "/media/5/1", "/media/0", "/media/x"};
+    const char *const targets[] = {"/media", "/media/app.js", "/media/export/5", "/media/5/original", "/media/open", "/media/5/1", "/media/0", "/media/x"};
     for (size_t index = 0; index < sizeof targets / sizeof targets[0]; index++) {
         CHECK_EQ_U64(test, reading(targets[index], NULL, NULL), 403);
     }
 }
 
 static void t_only_the_page_is_opened_from_another_site(ctest_t *test) {
-    const char *const strict[] = {"/media/app.js", "/media/5", "/media/export/5", "/media/open", "/media/5/1"};
+    const char *const strict[] = {"/media/app.js", "/media/5", "/media/export/5", "/media/5/original", "/media/open", "/media/5/1"};
     CHECK_EQ_U64(test, reading("/media", NULL, "cross-site"), 200);
     CHECK_EQ_U64(test, reading("/media", NULL, "same-site"), 200);
     CHECK_EQ_U64(test, reading("/media", "https://evil.example.org", "cross-site"), 403);

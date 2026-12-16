@@ -31,8 +31,7 @@ Decides who may read or add an uploaded file of the case files (house system 6, 
   32 permits. Past them the answer is 503, with a full book 507.
 - An upload ends one hour after its opening and a permit after 15 minutes, by the events' own times, whatever the handler reports.
   A finish for an ended upload is refused like a missing file and records no file.
-- An owner who becomes staff keeps a view that a grant allows, but loses the permit for an original. The `/media` handler has no path
-  for originals yet: it may only get one when the live version and the one before both answer route 6.
+- An owner who becomes staff keeps a view that a grant allows, but loses the permit for an original.
 - The sweep after a refused finish is for a file that was already stored and whose last item was erased while this upload was
   finishing: the sweep of the erase passes over it, and the upload did not add it, so nothing else would remove it before the next start.
 - Events of an earlier start are ignored.

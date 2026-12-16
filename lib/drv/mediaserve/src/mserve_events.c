@@ -79,7 +79,8 @@ static uint32_t oldest_waiting(const mserve *driver) {
 }
 
 static const uint8_t ASKS[] = {[MEDIA_ROUTE_OPEN] = UPLOAD_ASK_OPEN, [MEDIA_ROUTE_DONE] = UPLOAD_ASK_DONE,
-                               [MEDIA_ROUTE_ITEM] = UPLOAD_ASK_GET, [MEDIA_ROUTE_EXPORT] = UPLOAD_ASK_EXPORT};
+                               [MEDIA_ROUTE_ITEM] = UPLOAD_ASK_GET, [MEDIA_ROUTE_EXPORT] = UPLOAD_ASK_EXPORT,
+                               [MEDIA_ROUTE_ORIGINAL] = UPLOAD_ASK_ORIGINAL};
 
 static uint32_t asked_write(const mserve *driver, const mserve_slot *slot, unsigned char *payload) {
     upload_asked record = {.starts = driver->starts, .conn = slot->conn, .bytes = slot->wish.bytes,
@@ -109,6 +110,7 @@ static bool push_asked(mserve *driver, mserve_flight *flight) {
     slot->pushed = true;
     launch(flight, driver->config.kinds.asked_kind, slot->conn);
     flight->email = slot->email;
+    flight->original = slot->request.path.route == MEDIA_ROUTE_ORIGINAL;
     return true;
 }
 
@@ -188,6 +190,7 @@ static bool grant_read(mserve *driver, const evhost_delivery *delivery, mbook_gr
     flight = flight_of(driver, driver->config.kinds.asked_kind, grant->serve.conn);
     if (grant->serve.starts != driver->starts || flight == NULL) return false;
     grant->email = flight->email;
+    grant->original = flight->original;
     grant->hashes = delivery->payload + UPLOAD_SERVE_BYTES;
     grant->hash_bytes = delivery->head.len - UPLOAD_SERVE_BYTES;
     return true;
