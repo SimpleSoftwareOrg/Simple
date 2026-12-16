@@ -57,3 +57,21 @@ bool cases_ask_may_see_id(const cases_ask_run *run, uint32_t case_id) {
     const cases_keep_case *found = cases_keep_find(run->facts.book, case_id);
     return found != NULL && cases_ask_may_see(run, found);
 }
+
+uint32_t cases_ask_profile_cases(const cases_ask_run *run, uint32_t profile) {
+    const cases_people *people = run->facts.people;
+    uint32_t count = cases_file_bounded(people->link_count, CASES_FILE_LINKS);
+    uint32_t seen = 0;
+    for (uint32_t index = 0; index < count; index++) {
+        if (people->links[index].profile == profile && cases_ask_may_see_id(run, people->links[index].case_id)) seen++;
+    }
+    return seen;
+}
+
+void cases_ask_kept_profile(const cases_ask_run *run, uint32_t profile) {
+    if (args_failing(run->reader)) return;
+    run->seen->profile = profile;
+    if (cases_file_profile_kept(run->facts.people, profile)) return;
+    cases_ask_outcome(run, CASES_SEEN_NOT_FOUND);
+    cases_ask_fail_number(run->reader, "Not found: there is no profile ", profile, " that you may see.");
+}

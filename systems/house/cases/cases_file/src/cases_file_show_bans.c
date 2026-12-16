@@ -5,8 +5,7 @@
 
 static bool kept(const cases_file_show_bans *list, const cases_file_outcome *outcome) {
     const cases_keep_case *found = cases_keep_find(list->book, outcome->case_id);
-    const cases_file_profile *profile = cases_file_profile_of(list->people, outcome->profile);
-    return found != NULL && found->erased == 0u && profile != NULL && profile->erased == 0u;
+    return found != NULL && found->erased == 0u && cases_file_profile_kept(list->people, outcome->profile);
 }
 
 static bool not_over(const cases_file_show_bans *list, const cases_file_outcome *outcome) {

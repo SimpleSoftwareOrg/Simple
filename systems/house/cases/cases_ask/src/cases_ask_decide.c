@@ -102,8 +102,8 @@ static void check_ban(const cases_ask_run *run, outcome_draft *draft) {
 }
 
 static void check_link(const cases_ask_run *run, const outcome_draft *draft) {
+    cases_ask_kept_profile(run, draft->event.profile);
     if (args_failing(run->reader)) return;
-    run->seen->profile = draft->event.profile;
     if (cases_file_link_of(run->facts.people, draft->event.case_id, draft->event.profile) != NULL) return;
     cases_ask_outcome(run, CASES_SEEN_INVALID);
     cases_ask_fail_number(run->reader, "profile ", draft->event.profile, " is not part of this case; set its role first");

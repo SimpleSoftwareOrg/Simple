@@ -146,5 +146,7 @@ const house_case_facts *cases_ask_facts_of(const cases_ask_run *run, const cases
 bool cases_ask_profile(const cases_ask_run *run, uint32_t profile, uint8_t action, const cases_file_profile **found);
 bool cases_ask_may_see_profile(const cases_ask_run *run, const cases_file_profile *found);
 bool cases_ask_may_see_id(const cases_ask_run *run, uint32_t case_id);
+uint32_t cases_ask_profile_cases(const cases_ask_run *run, uint32_t profile);
+void cases_ask_kept_profile(const cases_ask_run *run, uint32_t profile);
 
 #endif

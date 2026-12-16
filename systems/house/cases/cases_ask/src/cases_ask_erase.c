@@ -14,10 +14,15 @@ static const cases_words_text_rule reason_rule = {
 static const args_field confirm_field = {.name = "confirm", .wrong = "confirm must be the text the refusal asks for"};
 static const char bans_text[] = "Nothing is erased yet. Bans that are active or still to come and would end with it: ";
 static const char case_text[] = ". Tell the owner this and ask first; after a clear yes, call again with confirm: erase case ";
-static const char profile_text[] = ". Tell the owner this and ask first; after a clear yes, call again with confirm: erase profile ";
+static const char profile_text[] =
+    ". Texts that people typed, such as entries, actions and descriptions, stay and may still mention this person. "
+    "Tell the owner this and ask first; after a clear yes, call again with confirm: erase profile ";
 static const char gone_text[] =
     ". No tool shows it any more and this cannot be undone; the record stays in the event log and its backups, and "
     "copies of its files stay in the backups.";
+static const char profile_gone_text[] =
+    ". No tool shows it any more, but texts that people typed, such as entries, actions and descriptions, stay and may "
+    "still mention this person. This cannot be undone; the record stays in the event log and its backups.";
 
 static void pick_target(const cases_ask_run *run, cases_erased *event) {
     uint32_t case_id = 0;
@@ -90,7 +95,7 @@ void cases_ask_erase(const cases_ask_run *run) {
     core_str_t reason = {0};
     cases_erased event = {.editor = run->caller.person};
     cases_ask_record record = {.kind = CASES_ERASED, .fixed = &event};
-    cases_ask_note note = {.head = "Erased case ", .middle = ". Bans that ended with it: ", .last = ". Uploaded files that went with it: ", .tail = gone_text};
+    cases_ask_note note = {.middle = ". Bans that ended with it: ", .last = ". Uploaded files that went with it: "};
     cases_file_ending_bans bans;
     cases_ask_known(run, erase_keys, ERASE_KEYS);
     pick_target(run, &event);
@@ -100,8 +105,9 @@ void cases_ask_erase(const cases_ask_run *run) {
     check_confirmed(run, &event, &bans);
     event.reason_bytes = reason.len & UINT16_MAX;
     record.parts[0] = reason;
-    if (event.target_kind == CASES_TARGET_PROFILE) note.head = "Erased profile ";
     if (cases_ask_refused(run) || !cases_ask_emit(run, &record)) return;
+    note.head = event.target_kind == CASES_TARGET_CASE ? "Erased case " : "Erased profile ";
+    note.tail = event.target_kind == CASES_TARGET_CASE ? gone_text : profile_gone_text;
     note.third = files_of(run, &event);
     cases_ask_saved(run, &note, event.target, bans.count);
 }

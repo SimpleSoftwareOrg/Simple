@@ -47,6 +47,12 @@ c_library(
 )
 
 c_test(
+    name = "cases_ask_absent_test",
+    srcs = ["tests/cases_ask_absent_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
     name = "cases_ask_audit_test",
     srcs = ["tests/cases_ask_audit_test.c"],
     deps = [":bench"],
