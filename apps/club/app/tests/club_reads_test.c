@@ -4,7 +4,7 @@
 #include <string.h>
 
 #include "apps/club/app/reads_never.h"
-#include "apps/club/app/reads_outsider.h"
+#include "apps/club/app/reads_newcomer.h"
 #include "apps/club/app/reads_owner.h"
 #include "apps/club/app/reads_reader.h"
 #include "apps/club/app/reads_staff.h"
@@ -34,7 +34,7 @@ static core_str_t kept_answers(void) {
     put(&out, club_reads_owner, club_reads_owner_len);
     put(&out, club_reads_viewer, club_reads_viewer_len);
     put(&out, club_reads_staff, club_reads_staff_len);
-    put(&out, club_reads_outsider, club_reads_outsider_len);
+    put(&out, club_reads_newcomer, club_reads_newcomer_len);
     put(&out, club_reads_reader, club_reads_reader_len);
     return core_buf_str(&out);
 }

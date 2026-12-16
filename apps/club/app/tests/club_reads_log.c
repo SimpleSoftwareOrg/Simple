@@ -31,7 +31,7 @@ typedef struct log_name {
 const club_reads_person club_reads_people[CLUB_READS_PEOPLE] = {{"owner", "caller01"},
                                                                 {"viewer of case-a", "caller02"},
                                                                 {"staff without a case", "caller03"},
-                                                                {"somebody outside the people list", "caller04"},
+                                                                {"a first sign-in", "caller04"},
                                                                 {"the reader connection", "service_reader"}};
 
 const char *const club_reads_never_words[CLUB_READS_NEVER_WORDS] = {"guest-gone", "green hat", "gone@example.com", "Invented Station Nine",

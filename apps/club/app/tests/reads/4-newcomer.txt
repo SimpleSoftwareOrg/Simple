@@ -1,4 +1,4 @@
-person somebody outside the people list
+person a first sign-in
 call cases "action":"audit","case":<case-a>
 answer error
 > Refused: you may not do this; nothing was shown or changed.

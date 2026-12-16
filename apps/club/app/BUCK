@@ -343,7 +343,7 @@ c_embed(name = "reads_viewer", src = "tests/reads/2-viewer.txt", symbol = "club_
 
 c_embed(name = "reads_staff", src = "tests/reads/3-staff.txt", symbol = "club_reads_staff", max_bytes = 65536)
 
-c_embed(name = "reads_outsider", src = "tests/reads/4-outsider.txt", symbol = "club_reads_outsider", max_bytes = 65536)
+c_embed(name = "reads_newcomer", src = "tests/reads/4-newcomer.txt", symbol = "club_reads_newcomer", max_bytes = 65536)
 
 c_embed(name = "reads_reader", src = "tests/reads/5-reader.txt", symbol = "club_reads_reader", max_bytes = 65536)
 
@@ -368,7 +368,7 @@ c_test(
     deps = [
         ":reads_kit",
         ":reads_never",
-        ":reads_outsider",
+        ":reads_newcomer",
         ":reads_owner",
         ":reads_reader",
         ":reads_staff",
