@@ -6,8 +6,8 @@
 
 static void serve_request(mcpserve_work *work, const http_received *event, const mcpserve_parts *parts) {
     mcp_in_t request = mcpserve_request_of(event->headers, parts);
-    if (!mcpserve_work_fresh(work) || !mcpserve_view_build(&work->scratch->server, work->table, mcpserve_served_systems(work->view),
-                                                           mcpserve_read_front(work->view)->action_count)) {
+    if (!mcpserve_work_fresh(work) || !served_build(&work->scratch->server, work->table, mcpserve_served_systems(work->view),
+                                                    mcpserve_read_front(work->view)->action_count)) {
         (void)mcpserve_send_bare(work, MCPSERVE_STATUS_FAILED);
         return;
     }

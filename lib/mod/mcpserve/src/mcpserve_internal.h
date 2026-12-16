@@ -10,9 +10,9 @@
 #include "lib/fmt/mcp/mcp.h"
 #include "lib/fmt/mcpwrap/mcpwrap.h"
 #include "lib/mod/mcpserve/src/mcpserve_glue.h"
+#include "lib/view/served/served.h"
 
 enum {
-    MCPSERVE_NO_SLOT = UINT16_MAX,
     MCPSERVE_ID_ROOM = MCPWRAP_ID_MAX + 2,
     MCPSERVE_STATUS_FORBIDDEN = 403,
     MCPSERVE_STATUS_FAILED = 500,
@@ -69,13 +69,7 @@ typedef struct mcpserve_dispatch {
 
 bool mcpserve_work_open(mcpserve_work *work, const ev_view *view, const ev_head *head, ev_out *out);
 bool mcpserve_work_fresh(mcpserve_work *work);
-
-bool mcpserve_view_build(mcpwrap_server *server, const endpoints_state *table, uint32_t served, uint16_t known);
-bool mcpserve_text_of(const endpoints_state *table, endpoints_text span, core_str_t *text);
-uint16_t mcpserve_tool_slot(const mcpserve_work *work);
-uint16_t mcpserve_family_slot(const mcpserve_work *work);
-uint16_t mcpserve_action_slot(const mcpserve_work *work, uint16_t family_slot);
-bool mcpserve_position_of(const mcpserve_work *work, const mcpserve_pending *pending, uint16_t *family, uint16_t *action);
+served_list mcpserve_list_of(const mcpserve_work *work);
 
 bool mcpserve_parts_of(const http_received *event, const unsigned char *tail, uint32_t tail_bytes, mcpserve_parts *parts);
 bool mcpserve_headers_damaged(uint8_t headers, uint32_t version_bytes, uint32_t method_bytes, uint32_t name_bytes);

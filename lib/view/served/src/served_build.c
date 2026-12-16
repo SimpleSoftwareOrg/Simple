@@ -3,7 +3,7 @@
 #include <string.h>
 
 #include "lib/mod/declare/catalog/declare_catalog.h"
-#include "lib/mod/mcpserve/reply/src/reply_internal.h"
+#include "lib/view/served/served.h"
 
 enum { TOOL_KEY_SLOTS = 8, TOOL_KEY_ROWS = 256, FAMILY_KEY_SLOTS = 32, BITS = 8, TOOL_BYTES = ENDPOINTS_TOOLS_MAX / BITS };
 
@@ -13,14 +13,16 @@ typedef struct view_build {
     uint16_t tools;
     uint16_t actions;
     bool sound;
-    uint8_t reserved[3];
+    uint8_t reserved;
+    uint16_t known;
+    uint32_t served;
     call_address address;
     uint8_t family_of[ENDPOINTS_ACTIONS_MAX];
     uint8_t named_once[TOOL_BYTES];
     uint8_t named_twice[TOOL_BYTES];
 } view_build;
 
-bool reply_text_of(const endpoints_state *table, endpoints_text span, core_str_t *text) {
+bool served_text(const endpoints_state *table, endpoints_text span, core_str_t *text) {
     uint64_t end = (uint64_t)span.start + span.bytes;
     if (table->texts.used > ENDPOINTS_TEXT_MAX || end > table->texts.used) return false;
     *text = (core_str_t){table->texts.bytes + span.start, span.bytes};
@@ -29,7 +31,7 @@ bool reply_text_of(const endpoints_state *table, endpoints_text span, core_str_t
 
 static core_str_t text_at(view_build *build, endpoints_text span) {
     core_str_t text = {build->table->texts.bytes, 0};
-    if (!reply_text_of(build->table, span, &text)) build->sound = false;
+    if (!served_text(build->table, span, &text)) build->sound = false;
     return text;
 }
 
@@ -42,7 +44,7 @@ static bool bit_of(const uint8_t *bits, uint16_t index) {
 }
 
 static void set_bit(uint8_t *bits, uint16_t index) {
-    bits[index / BITS] = (uint8_t)(bits[index / BITS] | (1u << (index % BITS)));
+    bits[index / BITS] = (bits[index / BITS] | (1u << (index % BITS))) & UINT8_MAX;
 }
 
 static bool named_once(const view_build *build, uint16_t tool) {
@@ -53,10 +55,11 @@ static bool family_candidate(const endpoints_family *family) {
     return family->accepted == 1u && family->name.bytes > 0u;
 }
 
-static bool tool_candidate(const endpoints_tool *tool) {
+static bool tool_candidate(const view_build *build, const endpoints_tool *tool) {
     if (tool->accepted != 1u || tool->name.bytes == 0u || tool->row > DECLARE_ROW_MAX) return false;
-    return tool->address.system >= 1u && tool->address.system <= CALL_SYSTEM_MAX && tool->address.slot >= 1u &&
-           tool->address.slot <= CALL_SLOT_MAX;
+    if (tool->address.system < 1u || tool->address.system > CALL_SYSTEM_MAX) return false;
+    if ((build->served & (1u << tool->address.system)) == 0u) return false;
+    return tool->address.slot >= 1u && tool->address.slot <= CALL_SLOT_MAX;
 }
 
 static uint16_t family_named(view_build *build, endpoints_text name) {
@@ -64,39 +67,39 @@ static uint16_t family_named(view_build *build, endpoints_text name) {
         const endpoints_family *family = &build->table->menu.families[slot];
         if (family_candidate(family) && texts_equal(build, family->name, name)) return slot;
     }
-    return REPLY_NO_SLOT;
+    return SERVED_NO_SLOT;
 }
 
 static uint16_t tool_named(view_build *build, endpoints_text name) {
     for (uint16_t slot = 0; slot < ENDPOINTS_TOOLS_MAX; slot++) {
         const endpoints_tool *tool = &build->table->menu.tools[slot];
-        if (tool_candidate(tool) && texts_equal(build, tool->name, name)) return slot;
+        if (tool_candidate(build, tool) && texts_equal(build, tool->name, name)) return slot;
     }
-    return REPLY_NO_SLOT;
+    return SERVED_NO_SLOT;
 }
 
 static void mark_action(view_build *build, uint16_t slot) {
     const endpoints_action *action = &build->table->menu.actions[slot];
-    uint16_t family = REPLY_NO_SLOT;
-    uint16_t tool = REPLY_NO_SLOT;
-    if (action->accepted != 1u || action->name.bytes == 0u) return;
+    uint16_t family = SERVED_NO_SLOT;
+    uint16_t tool = SERVED_NO_SLOT;
+    if (slot >= build->known || action->accepted != 1u || action->name.bytes == 0u) return;
     family = family_named(build, action->family);
     tool = tool_named(build, action->tool);
-    if (family == REPLY_NO_SLOT || tool == REPLY_NO_SLOT) return;
-    build->family_of[slot] = (uint8_t)(family + 1u);
+    if (family == SERVED_NO_SLOT || tool == SERVED_NO_SLOT) return;
+    build->family_of[slot] = (family + 1u) & UINT8_MAX;
     if (bit_of(build->named_once, tool)) set_bit(build->named_twice, tool);
     set_bit(build->named_once, tool);
 }
 
 static void prune_action(view_build *build, uint16_t slot) {
-    uint16_t tool = REPLY_NO_SLOT;
+    uint16_t tool = SERVED_NO_SLOT;
     if (build->family_of[slot] == 0u) return;
     tool = tool_named(build, build->table->menu.actions[slot].tool);
-    if (tool == REPLY_NO_SLOT || !named_once(build, tool)) build->family_of[slot] = 0;
+    if (tool == SERVED_NO_SLOT || !named_once(build, tool)) build->family_of[slot] = 0;
 }
 
 static bool tool_served(const view_build *build, uint16_t slot) {
-    return tool_candidate(&build->table->menu.tools[slot]) && named_once(build, slot);
+    return tool_candidate(build, &build->table->menu.tools[slot]) && named_once(build, slot);
 }
 
 static bool family_served(const view_build *build, uint16_t slot) {
@@ -111,11 +114,11 @@ static uint32_t tool_key(const endpoints_tool *tool) {
 }
 
 static uint16_t next_tool(const view_build *build, uint32_t after, bool first) {
-    uint16_t best = REPLY_NO_SLOT;
+    uint16_t best = SERVED_NO_SLOT;
     for (uint16_t slot = 0; slot < ENDPOINTS_TOOLS_MAX; slot++) {
         uint32_t key = tool_key(&build->table->menu.tools[slot]);
         if (!tool_served(build, slot) || (!first && key <= after)) continue;
-        if (best == REPLY_NO_SLOT || key < tool_key(&build->table->menu.tools[best])) best = slot;
+        if (best == SERVED_NO_SLOT || key < tool_key(&build->table->menu.tools[best])) best = slot;
     }
     return best;
 }
@@ -143,7 +146,7 @@ static void fill_tools(view_build *build) {
     uint32_t last = 0;
     bool first = true;
     uint16_t slot = next_tool(build, last, first);
-    while (slot != REPLY_NO_SLOT && build->tools < MCPWRAP_TOOLS) {
+    while (slot != SERVED_NO_SLOT && build->tools < MCPWRAP_TOOLS) {
         place_tool(build, slot);
         last = tool_key(&build->table->menu.tools[slot]);
         first = false;
@@ -156,11 +159,11 @@ static uint32_t family_key(const view_build *build, uint16_t slot) {
 }
 
 static uint16_t next_family(view_build *build, uint32_t after, bool first) {
-    uint16_t best = REPLY_NO_SLOT;
+    uint16_t best = SERVED_NO_SLOT;
     for (uint16_t slot = 0; slot < ENDPOINTS_FAMILIES_MAX; slot++) {
         uint32_t key = family_key(build, slot);
         if (!family_served(build, slot) || (!first && key <= after)) continue;
-        if (best == REPLY_NO_SLOT || key < family_key(build, best)) best = slot;
+        if (best == SERVED_NO_SLOT || key < family_key(build, best)) best = slot;
     }
     return best;
 }
@@ -188,7 +191,7 @@ static void fill_families(view_build *build) {
     uint32_t last = 0;
     bool first = true;
     uint16_t slot = next_family(build, last, first);
-    while (slot != REPLY_NO_SLOT) {
+    while (slot != SERVED_NO_SLOT) {
         place_family(build, slot);
         last = family_key(build, slot);
         first = false;
@@ -244,12 +247,9 @@ static void fill_server(view_build *build) {
     server->families = build->server->families;
 }
 
-bool reply_view_build(mcpwrap_server *server, const endpoints_state *table) {
-    view_build build;
-    memset(&build, 0, sizeof build);
+bool served_build(mcpwrap_server *server, const endpoints_state *table, uint32_t systems, uint16_t actions) {
+    view_build build = {.table = table, .server = server, .known = actions, .served = systems};
     memset(&server->server, 0, sizeof server->server);
-    build.table = table;
-    build.server = server;
     build.sound = counts_hold(&table->menu);
     check_spans(&build);
     fill_server(&build);

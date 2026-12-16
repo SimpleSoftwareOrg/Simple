@@ -77,8 +77,9 @@ the 28,160-byte `mcpwrap_server`.
 - Text that is not UTF-8 never fails an answer: `reply_mend` replaces each invalid byte of the rendered text with `?`
   before the strict JSON writer sees it, and one `mcpserve.answer_mended` records how many and for which action. This is
   the one place every view's rows pass through, so no view checks its own text. Error replies are mended the same way.
-- The server view of 4.10 is built again for each answer from `endpoints.table` (`src/reply_view.c` is a copy of
-  `mcpserve.serve`'s: a module calls no other module and may not include its header).
+- The server view of 4.10 is built again for each answer from `endpoints.table` by `lib/view/served`, the same code as
+  `mcpserve.serve`'s list. Here it shows every system and every action: a call in the table was listed when it came in, and its
+  answer must still find its place.
 - The reply's text is rendered into the first 32,768 bytes of the `answer` buffer: `mcpwrap_answer` copies it into the
   body before the head and body are written over that buffer, so text and answer never overlap.
 - A call marked refused ignores a `call.reply` and is answered at the next tick; replies and refusals cannot both

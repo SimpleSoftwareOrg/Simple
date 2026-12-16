@@ -23,15 +23,15 @@ static bool stored_request(const mcpserve_call *call, mcpserve_stored *stored, m
 bool mcpserve_answer_stored(mcpserve_work *work, const mcpserve_call *call, uint8_t failed, core_str_t text) {
     mcpserve_stored stored;
     mcp_in_t request;
-    uint16_t family = 0;
-    uint16_t action = 0;
+    served_list list = mcpserve_list_of(work);
+    served_pair places = {0, 0};
     work->conn = call->pending.conn;
     if (!stored_request(call, &stored, &request) || !mcpserve_work_fresh(work) ||
-        !mcpserve_view_build(&work->scratch->server, work->table, MCPSERVE_EVERY_SYSTEM, ENDPOINTS_ACTIONS_MAX) ||
-        !mcpserve_position_of(work, &call->pending, &family, &action)) {
+        !served_build(&work->scratch->server, work->table, MCPSERVE_EVERY_SYSTEM, SERVED_EVERY_ACTION) ||
+        !served_places_of(&list, (served_pair){call->pending.family, call->pending.action}, &places)) {
         return mcpserve_send_bare(work, MCPSERVE_STATUS_FAILED);
     }
-    mcpwrap_reply reply = {request, stored.parts[MCPSERVE_PART_ID], family, action, 1u, failed, {0}, text};
+    mcpwrap_reply reply = {request, stored.parts[MCPSERVE_PART_ID], places.family, places.action, 1u, failed, {0}, text};
     return mcpserve_send_reply(work, &reply);
 }
 
