@@ -11,7 +11,7 @@
 #include "systems/house/knowhow/knowhow_keep/knowhow_keep.h"
 
 enum { NAMES = 8, BODY_BYTES = 4096, ARGUMENT_BYTES = 2048, SECRET_BYTES = 1024, NUMBER_BYTES = 16 };
-enum { OWNER = 0, VIEWER = 1, STAFF = 2 };
+enum { OWNER = 0, VIEWER = 1, STAFF = 2, REMOVED = 5 };
 enum { MAKES_NOTHING = 0, MAKES_CASE = 1, MAKES_PROFILE = 2, MAKES_ARTICLE = 3 };
 
 typedef struct log_step {
@@ -32,7 +32,8 @@ const club_reads_person club_reads_people[CLUB_READS_PEOPLE] = {{"owner", "calle
                                                                 {"viewer of case-a", "caller02"},
                                                                 {"staff without a case", "caller03"},
                                                                 {"a first sign-in", "caller04"},
-                                                                {"the reader connection", "service_reader"}};
+                                                                {"the reader connection", "service_reader"},
+                                                                {"a removed person", "caller05"}};
 
 const char *const club_reads_never_words[CLUB_READS_NEVER_WORDS] = {"guest-gone", "green hat", "gone@example.com", "Invented Station Nine",
                                                                     "REF-GONE-77"};
@@ -85,6 +86,9 @@ static const log_step steps[] = {
     {.family = "knowhow", .arguments = "\"action\":\"require\",\"article\":<article-staff>,\"people\":[2,3]"},
     {.family = "knowhow", .person = STAFF, .arguments = "\"action\":\"read\",\"article\":<article-staff>,\"version\":2"},
     {.family = "knowhow", .arguments = "\"action\":\"archive\",\"article\":<article-archived>"},
+    {.family = "people", .arguments = "\"action\":\"add\",\"name\":\"staff-c\",\"email\":\"caller05@example.org\""},
+    {.family = "knowhow", .person = REMOVED, .arguments = "\"action\":\"get\",\"article\":<article-staff>"},
+    {.family = "people", .arguments = "\"action\":\"remove\",\"person\":4"},
 };
 
 static log_name names[NAMES];

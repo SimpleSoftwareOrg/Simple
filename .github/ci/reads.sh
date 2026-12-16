@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # .github/ci/reads.sh BASE: who sees what in cases and knowhow, HEAD's answers against those at BASE. club_reads_test (apps/club/app) makes an
-# invented log, asks every read as five people and holds the build to the files in apps/club/app/tests/reads, so a change of an answer shows
+# invented log, asks every read as each of six people and holds the build to the files in apps/club/app/tests/reads, so a change of an answer shows
 # as a change of a file; this step compares the files with the base commit's, which the pull request cannot change. Every difference is shown.
 # An answer that became an error, or anything of the erased profile (a text of it shown, its question or its texts gone), fails and no label
 # helps. Somebody seeing more in cases, an answer that became "Not found" or a refusal of access, a person or a call that is gone, or any

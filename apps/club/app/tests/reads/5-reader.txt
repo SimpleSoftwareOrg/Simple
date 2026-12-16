@@ -41,7 +41,7 @@ answer error
 call knowhow "action":"status"
 answer shown
 > The know-how base is open: create, update, get, list, search, history, restore, link, check, archive, require and read.
-> People facts received: 6
+> People facts received: 8
 > Calendar facts received: 0
 > Staff role facts received: 0 (roles are set with labour set_role)
 > Notification answers received: 2

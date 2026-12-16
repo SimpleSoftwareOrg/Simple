@@ -347,6 +347,8 @@ c_embed(name = "reads_newcomer", src = "tests/reads/4-newcomer.txt", symbol = "c
 
 c_embed(name = "reads_reader", src = "tests/reads/5-reader.txt", symbol = "club_reads_reader", max_bytes = 65536)
 
+c_embed(name = "reads_removed", src = "tests/reads/6-removed.txt", symbol = "club_reads_removed", max_bytes = 65536)
+
 c_library(
     name = "reads_kit",
     srcs = [],
@@ -371,6 +373,7 @@ c_test(
         ":reads_newcomer",
         ":reads_owner",
         ":reads_reader",
+        ":reads_removed",
         ":reads_staff",
         ":reads_viewer",
         "//apps/club/reads:reads",

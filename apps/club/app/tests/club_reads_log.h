@@ -7,7 +7,7 @@
 #include "lib/base/core/buf.h"
 #include "lib/base/core/str.h"
 
-enum { CLUB_READS_PEOPLE = 5, CLUB_READS_NEVER_WORDS = 5 };
+enum { CLUB_READS_PEOPLE = 6, CLUB_READS_NEVER_WORDS = 5 };
 
 typedef struct club_reads_person {
     const char *name;
