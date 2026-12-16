@@ -39,7 +39,7 @@ action time. Later the same day the lift tests of monthchange, monthcheck and la
 release action time). A coverage run at main 9fc9eb54 then found `pos` and `sync` reaching no line the other tests miss, and
 they went as well (61 s of release action time). With the lift tests of #135 to #138, #148 and #149 no kit reached such a
 line any more at main 0ab8eb8a, and `books` and `cash` went next (142 s), then
-`invoices` (91 s). The table above is as measured on 2026-12-11.
+`invoices` (91 s), `icash` (48 s) and `d1` (52 s). The table above is as measured on 2026-12-11.
 
 Case files outnumber golden files where a golden file holds a group of cases or a sweep writes its cases. The
 D1, Viva and sync kits (T677b-d) join this table when they land.

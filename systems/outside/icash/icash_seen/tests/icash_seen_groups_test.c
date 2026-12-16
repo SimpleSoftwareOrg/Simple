@@ -174,6 +174,10 @@ static bool item_taken(uint32_t price) {
     return row != NULL && icash_seen_taken(row, &put);
 }
 
+static bool only_taken_at_100(void) {
+    return item_taken(100) && !item_taken(200);
+}
+
 static void t_an_item_is_taken_as_money_last_said(ctest_t *test) {
     ev_head head = head_at(START_US);
     pos_put_item put = {.pos_id = 3, .price_cents = 100};
@@ -183,10 +187,14 @@ static void t_an_item_is_taken_as_money_last_said(ctest_t *test) {
     icash_seen_rows_on_put_item(&loose, &head, &put);
     CHECK(test, item_taken(100) && item_taken(200));
     icash_seen_rows_on_item_set(&loose, &head, &set);
-    CHECK(test, item_taken(100) && !item_taken(200));
+    CHECK(test, only_taken_at_100());
     set.flags = POS_FLAG_PULLED;
     icash_seen_rows_on_item_set(&loose, &head, &set);
-    CHECK(test, item_taken(100) && !item_taken(200));
+    CHECK(test, only_taken_at_100());
+    applied.key = 1004;
+    icash_seen_rows_on_applied(&loose, &head, &applied);
+    CHECK(test, only_taken_at_100());
+    applied.key = 1003;
     icash_seen_rows_on_applied(&loose, &head, &applied);
     CHECK(test, item_taken(100) && item_taken(200));
 }

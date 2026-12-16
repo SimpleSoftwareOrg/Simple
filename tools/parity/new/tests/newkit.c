@@ -84,14 +84,16 @@ parity_new_rc newkit_run_again(const char *text) {
 }
 
 static bool arm(const newkit_icash *play) {
+    const char *service = play->crash_service == NULL ? icash_service : play->crash_service;
     if (play->crash_operation == NULL) return true;
     if (!parity_new_crash_place(&runner, &sim)) return false;
-    if (!parity_new_crash_watch(&runner, icash_service, core_str_from_cstr(play->crash_operation))) return false;
+    if (!parity_new_crash_watch(&runner, service, core_str_from_cstr(play->crash_operation))) return false;
     return play->crash_at == 0 || parity_new_crash_arm(&runner, play->crash_at);
 }
 
 static bool connect(const newkit_icash *play) {
-    if (!parity_outside_setup_venue(&setup, PARITY_OUTSIDE_ICASH, core_str_from_cstr(play->venue))) return false;
+    uint32_t services = play->services == 0 ? PARITY_OUTSIDE_ICASH : play->services;
+    if (!parity_outside_setup_venue(&setup, services, core_str_from_cstr(play->venue))) return false;
     parity_new_prepare(&runner, simfs_port(&sim), (parity_new_bodies){NULL, play->read});
     runner.serve = play->serve;
     return parity_new_outside(&runner, &setup, &exchanges) &&
