@@ -81,6 +81,8 @@ The port options are the only switch: uploads go on and off with the listener. T
 - [x] A verified backup held a test file, and let it go after it was removed (the operator, 2026-12-16).
 - [ ] The proxy passes `/media`, and the address shows the sign-in page to a new browser (the operator).
 - [ ] No other owner and no shared case would let somebody else in (the operator).
+- [ ] `get_case` shows nothing of an erased profile, live. The operator waits for this, or until then nobody erases a profile that
+      has an outcome.
 - [ ] The port options are set in one place that can be removed, and the journal says `serving media on` (the operator).
 
 **Stage 2:** staff are given access to cases.
