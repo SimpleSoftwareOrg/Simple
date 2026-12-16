@@ -31,7 +31,8 @@ the email, which the old `people.added` did not carry).
 
 All take `const venue_people_people *` and treat NULL as an empty list. `venue_people_by_email` compares ASCII case
 insensitively, does not trim, and finds only active people (an empty email, one above 64 bytes or a NULL pointer finds
-nobody); `venue_people_holder` is the same with one person left out. `venue_people_exists` is true for 1 to
+nobody); `venue_people_holder` is the same with one person left out. `venue_people_was_removed` is true when
+a removed person holds the email, compared in the same way, and nobody active does. `venue_people_exists` is true for 1 to
 `min(n_people, 128)`, removed people included; `_name` and `_email` give a view into the state (empty for an unknown
 person); `_count` is `n_people` as stored.
 

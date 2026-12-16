@@ -102,6 +102,16 @@ uint32_t model_holder(const venue_people_people *people, const model_span *email
     return 0;
 }
 
+bool model_was_removed(const venue_people_people *people, const model_span *email) {
+    bool removed = false;
+    if (email->bytes == 0 || model_holder(people, email, 0) != 0u) return false;
+    for (uint32_t person = 1; model_exists(people, person); person++) {
+        model_span held = model_email_of(people, person);
+        if (same_email(&held, email)) removed = true;
+    }
+    return removed;
+}
+
 static bool model_owners_fit(const people_owners_seeded *seeded, const uint32_t *lengths, uint32_t tail_bytes) {
     uint32_t sum = 0;
     bool fits = seeded->count <= 4u && seeded->reserved[0] == 0 && seeded->reserved[1] == 0 && seeded->reserved[2] == 0;
@@ -139,15 +149,20 @@ bool model_owners_match(const model_owners *owners, const people_owners *state) 
     return true;
 }
 
+bool model_owner_listed(const model_owners *owners, const model_span *email) {
+    if (owners == NULL || email->bytes == 0u) return false;
+    for (uint32_t index = 0; index < owners->count; index++) {
+        if (same_email(email, &owners->email[index])) return true;
+    }
+    return false;
+}
+
 bool model_owner_refuses(const model_case *input) {
     model_span held;
     if (input->owners == NULL || input->owners->count == 0u) return false;
     if (input->call.ticket.caller != 1u || !model_active(input->people, input->call.ticket.person)) return true;
     held = model_email_of(input->people, input->call.ticket.person);
-    for (uint32_t index = 0; index < input->owners->count; index++) {
-        if (held.bytes > 0u && same_email(&held, &input->owners->email[index])) return false;
-    }
-    return true;
+    return !model_owner_listed(input->owners, &held);
 }
 
 void model_clear(model_output *output) {

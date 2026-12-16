@@ -39,6 +39,7 @@ extern const ev_module venue_people_module;
 
 uint32_t venue_people_holder(const venue_people_people *state, core_str_t email, uint32_t except);
 uint32_t venue_people_by_email(const venue_people_people *state, core_str_t email);
+bool venue_people_was_removed(const venue_people_people *state, core_str_t email);
 bool venue_people_exists(const venue_people_people *state, uint32_t person);
 bool venue_people_active(const venue_people_people *state, uint32_t person);
 core_str_t venue_people_name(const venue_people_people *state, uint32_t person);

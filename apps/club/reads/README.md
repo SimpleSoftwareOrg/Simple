@@ -11,10 +11,11 @@ contents does not show here.
 ## How it works
 
 1. `apps/club/app/tests/club_reads_log.c` makes the log: two cases, three profiles (one of them erased), bans, entries
-   and three articles. Everything in it is invented. It also names the five who ask: an owner, a person with view access to one
-   case, a person of the staff without a case, a first sign-in, and the reader connection. The first sign-in is an email the
+   and three articles. Everything in it is invented. It also names the six who ask: an owner, a person with view access to one
+   case, a person of the staff without a case, a first sign-in, the reader connection, and a person an owner removed. The first sign-in is an email the
    people list has never held. `caller.ask` adds it as active staff on its first call, so it sees what staff without a
-   case see, the ban list and the staff articles included.
+   case see, the ban list and the staff articles included. The removed person was staff and signs in again with the same email:
+   every read is refused.
 2. `club_reads_calls.c` lists the reads; each person asks all of them. `club_reads_test` fails when a read-only action
    of either family is not in the list.
 3. The answers are kept in `apps/club/app/tests/reads`, one file a person. `club_reads_test` holds the build to them, so

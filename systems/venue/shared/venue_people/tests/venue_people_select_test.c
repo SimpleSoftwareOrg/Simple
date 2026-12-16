@@ -69,6 +69,18 @@ static void t_holder_skips_the_person_named_as_except(ctest_t *test) {
     CHECK_EQ_U64(test, venue_people_holder(NULL, text("ana@example.com"), 0), 0);
 }
 
+static void t_was_removed_until_somebody_active_holds_the_email(ctest_t *test) {
+    const venue_people_people *people = start();
+    CHECK(test, venue_people_was_removed(people, text("old@example.com")));
+    CHECK(test, venue_people_was_removed(people, text("OLD@Example.com")));
+    CHECK(test, !venue_people_was_removed(people, text("ana@example.com")));
+    CHECK(test, !venue_people_was_removed(people, text("new@example.com")));
+    CHECK(test, !venue_people_was_removed(people, text("")));
+    CHECK(test, !venue_people_was_removed(NULL, text("old@example.com")));
+    CHECK_EQ_I64(test, venue_people_bench_added(4, "Old Again", "old@example.com"), EVTEST_OK);
+    CHECK(test, !venue_people_was_removed(people, text("old@example.com")));
+}
+
 static void t_exists_and_active_for_0_removed_and_unknown(ctest_t *test) {
     const venue_people_people *people = start();
     CHECK(test, !venue_people_exists(people, 0));
@@ -131,6 +143,7 @@ CTEST_SUITE("venue_people_select",
     {"by_email_returns_0_for_empty_null_and_65_bytes", t_by_email_returns_0_for_empty_null_and_65_bytes},
     {"by_email_does_not_find_a_person_without_email", t_by_email_does_not_find_a_person_without_email},
     {"holder_skips_the_person_named_as_except", t_holder_skips_the_person_named_as_except},
+    {"was_removed_until_somebody_active_holds_the_email", t_was_removed_until_somebody_active_holds_the_email},
     {"exists_and_active_for_0_removed_and_unknown", t_exists_and_active_for_0_removed_and_unknown},
     {"exists_and_active_for_a_null_list", t_exists_and_active_for_a_null_list},
     {"name_and_email_for_0_removed_and_unknown", t_name_and_email_for_0_removed_and_unknown},

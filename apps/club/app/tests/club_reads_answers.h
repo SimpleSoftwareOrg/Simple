@@ -6,7 +6,7 @@
 
 #include "lib/base/core/buf.h"
 
-enum { CLUB_READS_FILES = 6, CLUB_READS_FILE_BYTES = 65536 };
+enum { CLUB_READS_FILES = 7, CLUB_READS_FILE_BYTES = 65536 };
 
 extern const char *const club_reads_files[CLUB_READS_FILES];
 

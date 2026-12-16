@@ -7,6 +7,7 @@
 #include "apps/club/app/reads_newcomer.h"
 #include "apps/club/app/reads_owner.h"
 #include "apps/club/app/reads_reader.h"
+#include "apps/club/app/reads_removed.h"
 #include "apps/club/app/reads_staff.h"
 #include "apps/club/app/reads_viewer.h"
 #include "apps/club/app/tests/club_reads_answers.h"
@@ -36,6 +37,7 @@ static core_str_t kept_answers(void) {
     put(&out, club_reads_staff, club_reads_staff_len);
     put(&out, club_reads_newcomer, club_reads_newcomer_len);
     put(&out, club_reads_reader, club_reads_reader_len);
+    put(&out, club_reads_removed, club_reads_removed_len);
     return core_buf_str(&out);
 }
 
