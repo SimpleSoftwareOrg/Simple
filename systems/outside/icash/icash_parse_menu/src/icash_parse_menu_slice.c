@@ -9,15 +9,15 @@ void icash_parse_menu_run_open(menu_run *run, ev_out *out, uint16_t operation, c
     memcpy(&run->arg, arg, sizeof run->arg);
 }
 
-static bool list_shape(const menu_survey *survey) {
-    return survey->data == MENU_SHAPE_OBJECT && survey->list == MENU_SHAPE_ARRAY;
+static bool list_shape(const icash_doc_survey *survey) {
+    return survey->data == ICASH_DOC_SHAPE_OBJECT && survey->list == ICASH_DOC_SHAPE_ARRAY;
 }
 
 uint8_t icash_parse_menu_slice(menu_run *run, core_str_t body) {
-    if (!icash_parse_menu_survey(&run->reader, body, &run->survey)) return MENU_SLICE_MALFORMED;
-    if (run->survey.status == MENU_STATUS_ZERO) return MENU_SLICE_REFUSED;
-    if (run->survey.status != MENU_STATUS_ONE || !list_shape(&run->survey)) return MENU_SLICE_MALFORMED;
-    if (!icash_parse_menu_reader_open(&run->reader, body)) return MENU_SLICE_MALFORMED;
+    if (!icash_doc_read_survey(&run->reader, body, &run->survey)) return MENU_SLICE_MALFORMED;
+    if (run->survey.status == ICASH_DOC_STATUS_ZERO) return MENU_SLICE_REFUSED;
+    if (run->survey.status != ICASH_DOC_STATUS_ONE || !list_shape(&run->survey)) return MENU_SLICE_MALFORMED;
+    if (!icash_doc_open(&run->reader, body)) return MENU_SLICE_MALFORMED;
     memset(&run->done, 0, sizeof run->done);
     run->done.last_id = run->arg.prev_id;
     run->done.total = run->survey.total_ok ? run->survey.total : 0;

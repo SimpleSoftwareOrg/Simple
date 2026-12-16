@@ -7,6 +7,7 @@
 
 #include "lib/base/core/str.h"
 #include "lib/fmt/jpull/jpull.h"
+#include "systems/outside/icash/icash_doc/icash_doc.h"
 #include "systems/outside/icash/icash_parse_menu/src/icash_parse_menu_glue.h"
 #include "systems/outside/icash/icash_text/icash_text.h"
 
@@ -21,46 +22,11 @@ enum {
     MENU_KINDS = 7
 };
 
-enum { MENU_STATUS_MISSING = 0, MENU_STATUS_ZERO = 1, MENU_STATUS_ONE = 2, MENU_STATUS_BAD = 3 };
-
-enum {
-    MENU_MESSAGE_OTHER = 0,
-    MENU_MESSAGE_SESSION_LOST = 1,
-    MENU_MESSAGE_ACCESS_DENIED = 2,
-    MENU_MESSAGE_BAD_SIGNATURE = 3,
-    MENU_MESSAGE_SORT_REFUSED = 4
-};
-
-enum { MENU_SHAPE_NONE = 0, MENU_SHAPE_OBJECT = 1, MENU_SHAPE_ARRAY = 2, MENU_SHAPE_OTHER = 3 };
-
-enum { MENU_MODE_MISSING = 0, MENU_MODE_CREATED = 1, MENU_MODE_UPDATED = 2, MENU_MODE_OTHER = 3 };
-
 enum { MENU_PAGE_MORE = 0, MENU_PAGE_COMPLETE = 1, MENU_PAGE_END_UNKNOWN = 2, MENU_PAGE_EMPTY_EARLY = 3 };
 
 enum { MENU_ROW_GO_ON = 0, MENU_ROW_STOP = 1, MENU_ROW_FAIL = 2 };
 
 enum { MENU_SLICE_MORE = 0, MENU_SLICE_DONE = 1, MENU_SLICE_MALFORMED = 2, MENU_SLICE_REFUSED = 3 };
-
-typedef struct menu_reader {
-    jpull_t pull;
-    jpull_tok_t token;
-    char strings[ICASH_PARSE_MENU_STRING_BYTES];
-} menu_reader;
-
-typedef struct menu_survey {
-    uint32_t total;
-    uint32_t sale_item_id;
-    uint32_t group_id;
-    uint8_t status;
-    uint8_t message;
-    uint8_t data;
-    uint8_t list;
-    uint8_t total_ok;
-    uint8_t mode;
-    uint8_t reason_len;
-    uint8_t reserved;
-    char reason[ICASH_REASON_BYTES];
-} menu_survey;
 
 typedef struct menu_verdict {
     icash_done done;
@@ -138,8 +104,8 @@ typedef struct menu_fields {
 } menu_fields;
 
 struct menu_run {
-    menu_reader reader;
-    menu_survey survey;
+    icash_doc_reader reader;
+    icash_doc_survey survey;
     icash_arg arg;
     icash_done done;
     menu_order order;
@@ -169,23 +135,9 @@ typedef struct menu_room {
 } menu_room;
 
 _Static_assert(sizeof(menu_room) <= sizeof(icash_parse_menu_scratch), "the run and a copy of the menu fit the scratch");
+_Static_assert(ICASH_PARSE_MENU_GROUP_ID_MAX == ICASH_DOC_GROUP_ID_MAX, "one greatest group id");
 
-bool icash_parse_menu_text_is(core_str_t text, const char *literal);
 int32_t icash_parse_menu_clamp(int64_t value);
-uint8_t icash_parse_menu_message_class(core_str_t text);
-uint8_t icash_parse_menu_reason(core_str_t text, char reason[ICASH_REASON_BYTES]);
-
-bool icash_parse_menu_reader_open(menu_reader *reader, core_str_t body);
-jpull_kind_t icash_parse_menu_reader_next(menu_reader *reader);
-bool icash_parse_menu_reader_skip(menu_reader *reader, jpull_kind_t first);
-uint8_t icash_parse_menu_key_index(const jpull_tok_t *token, const char *const *keys, uint8_t count);
-bool icash_parse_menu_value_u32(const menu_reader *reader, jpull_kind_t kind, bool zero_ok, uint32_t *value);
-bool icash_parse_menu_value_cents(const menu_reader *reader, jpull_kind_t kind, int64_t *cents);
-bool icash_parse_menu_value_string(const menu_reader *reader, jpull_kind_t kind, core_str_t *text);
-bool icash_parse_menu_value_blank(const menu_reader *reader, jpull_kind_t kind);
-bool icash_parse_menu_value_zero(const menu_reader *reader, jpull_kind_t kind);
-
-bool icash_parse_menu_survey(menu_reader *reader, core_str_t body, menu_survey *survey);
 
 bool icash_parse_menu_walk_rows(menu_run *run, const menu_fields *fields);
 bool icash_parse_menu_emitting(const menu_run *run);
@@ -206,8 +158,8 @@ uint8_t icash_parse_menu_slice(menu_run *run, core_str_t body);
 void icash_parse_menu_verdict_of(uint8_t answer, uint8_t outcome, menu_verdict *verdict);
 void icash_parse_menu_http(uint16_t status, menu_verdict *verdict);
 uint8_t icash_parse_menu_driver_outcome(uint8_t outcome);
-void icash_parse_menu_error(uint16_t operation, const menu_survey *survey, menu_verdict *verdict);
-void icash_parse_menu_write(uint16_t operation, const icash_arg *arg, const menu_survey *survey, menu_verdict *verdict);
+void icash_parse_menu_error(uint16_t operation, const icash_doc_survey *survey, menu_verdict *verdict);
+void icash_parse_menu_write(uint16_t operation, const icash_arg *arg, const icash_doc_survey *survey, menu_verdict *verdict);
 void icash_parse_menu_login(const outcall_answered *event, const unsigned char *tail, uint32_t tail_bytes,
                             menu_verdict *verdict);
 

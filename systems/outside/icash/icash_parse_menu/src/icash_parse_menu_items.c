@@ -26,25 +26,25 @@ static const char *const item_keys[KEY_COUNT] = {
     "SaleItemPrimaryMeasureUnitID", "SaleItemInventoryID", "SaleItemGroupID", "SaleItemGroupName", "SaleItemName",
 };
 
-static bool item_status(const menu_reader *reader, jpull_kind_t kind, uint8_t *status) {
+static bool item_status(const icash_doc_reader *reader, jpull_kind_t kind, uint8_t *status) {
     core_str_t text;
-    if (!icash_parse_menu_value_string(reader, kind, &text)) return false;
-    if (icash_parse_menu_text_is(text, "Normal")) *status = POS_STATUS_NORMAL;
-    else if (icash_parse_menu_text_is(text, "Deleted")) *status = POS_STATUS_DELETED;
+    if (!icash_doc_string(reader, kind, &text)) return false;
+    if (icash_doc_text_is(text, "Normal")) *status = POS_STATUS_NORMAL;
+    else if (icash_doc_text_is(text, "Deleted")) *status = POS_STATUS_DELETED;
     else return false;
     return true;
 }
 
-static bool flag_value(const menu_reader *reader, jpull_kind_t kind, uint8_t *flag) {
+static bool flag_value(const icash_doc_reader *reader, jpull_kind_t kind, uint8_t *flag) {
     uint32_t value;
-    if (kind == JP_NULL || !icash_parse_menu_value_u32(reader, kind, true, &value) || value > 1) return false;
+    if (kind == JP_NULL || !icash_doc_u32(reader, kind, true, &value) || value > 1) return false;
     *flag = (uint8_t)value;
     return true;
 }
 
-static bool inv_value(const menu_reader *reader, jpull_kind_t kind, menu_item_row *row) {
+static bool inv_value(const icash_doc_reader *reader, jpull_kind_t kind, menu_item_row *row) {
     core_str_t text;
-    if (!icash_parse_menu_value_string(reader, kind, &text)) return false;
+    if (!icash_doc_string(reader, kind, &text)) return false;
     return icash_text_copy_cut(text, row->inv, POS_INV_BYTES, &row->inv_cut);
 }
 
@@ -61,15 +61,15 @@ static bool group_list(core_str_t text, menu_item_row *row) {
     return true;
 }
 
-static bool group_ids(const menu_reader *reader, jpull_kind_t kind, menu_item_row *row) {
+static bool group_ids(const icash_doc_reader *reader, jpull_kind_t kind, menu_item_row *row) {
     core_str_t text;
     if (kind == JP_NULL) return true;
     if (kind == JP_NUMBER) {
         row->ids = 1;
-        return icash_parse_menu_value_u32(reader, kind, false, &row->groups[0]) &&
+        return icash_doc_u32(reader, kind, false, &row->groups[0]) &&
                row->groups[0] <= ICASH_PARSE_MENU_GROUP_ID_MAX;
     }
-    return icash_parse_menu_value_string(reader, kind, &text) && group_list(text, row);
+    return icash_doc_string(reader, kind, &text) && group_list(text, row);
 }
 
 static void take_part(core_str_t part, menu_item_names *names, uint32_t slot) {
@@ -78,9 +78,9 @@ static void take_part(core_str_t part, menu_item_names *names, uint32_t slot) {
     }
 }
 
-static void group_names(const menu_reader *reader, jpull_kind_t kind, menu_item_names *names) {
+static void group_names(const icash_doc_reader *reader, jpull_kind_t kind, menu_item_names *names) {
     core_str_t text, rest, part;
-    if (!icash_parse_menu_value_string(reader, kind, &text)) return;
+    if (!icash_doc_string(reader, kind, &text)) return;
     if (!icash_text_copy_cut(text, names->whole, POS_NAME_BYTES, &names->whole_cut)) names->whole[0] = 0;
     rest = text;
     while (icash_text_next_part(&rest, &part)) {
@@ -90,19 +90,19 @@ static void group_names(const menu_reader *reader, jpull_kind_t kind, menu_item_
     }
 }
 
-static bool item_name(const menu_reader *reader, jpull_kind_t kind, menu_item_row *row) {
+static bool item_name(const icash_doc_reader *reader, jpull_kind_t kind, menu_item_row *row) {
     core_str_t text;
-    if (!icash_parse_menu_value_string(reader, kind, &text)) return false;
+    if (!icash_doc_string(reader, kind, &text)) return false;
     row->name_ok = icash_text_copy_cut(text, row->name, POS_NAME_BYTES, &row->name_cut);
     return true;
 }
 
-static bool item_id(const menu_reader *reader, jpull_kind_t kind, menu_item_row *row) {
-    row->pos_id_ok = icash_parse_menu_value_u32(reader, kind, false, &row->pos_id);
+static bool item_id(const icash_doc_reader *reader, jpull_kind_t kind, menu_item_row *row) {
+    row->pos_id_ok = icash_doc_u32(reader, kind, false, &row->pos_id);
     return row->pos_id_ok;
 }
 
-static bool text_value(const menu_reader *reader, menu_item_row *row, uint8_t key, jpull_kind_t kind) {
+static bool text_value(const icash_doc_reader *reader, menu_item_row *row, uint8_t key, jpull_kind_t kind) {
     switch (key) {
     case KEY_INV: return inv_value(reader, kind, row);
     case KEY_GROUP_IDS: return group_ids(reader, kind, row);
@@ -111,14 +111,14 @@ static bool text_value(const menu_reader *reader, menu_item_row *row, uint8_t ke
     }
 }
 
-static bool item_value(const menu_reader *reader, menu_item_row *row, uint8_t key, jpull_kind_t kind) {
+static bool item_value(const icash_doc_reader *reader, menu_item_row *row, uint8_t key, jpull_kind_t kind) {
     switch (key) {
     case KEY_ID: return item_id(reader, kind, row);
     case KEY_STATUS: return item_status(reader, kind, &row->status);
     case KEY_FORBID: return flag_value(reader, kind, &row->forbid);
-    case KEY_PRICE: return icash_parse_menu_value_cents(reader, kind, &row->price_cents);
-    case KEY_TAX: return icash_parse_menu_value_u32(reader, kind, true, &row->tax_group);
-    case KEY_UNIT: return icash_parse_menu_value_u32(reader, kind, true, &row->unit);
+    case KEY_PRICE: return icash_doc_cents(reader, kind, &row->price_cents);
+    case KEY_TAX: return icash_doc_u32(reader, kind, true, &row->tax_group);
+    case KEY_UNIT: return icash_doc_u32(reader, kind, true, &row->unit);
     default: return text_value(reader, row, key, kind);
     }
 }

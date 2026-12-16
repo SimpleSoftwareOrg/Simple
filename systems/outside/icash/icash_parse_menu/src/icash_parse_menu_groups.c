@@ -37,41 +37,41 @@ static const char *const group_keys[GROUP_COUNT] = {
     "SaleItemGroupCreateDate",
 };
 
-static bool order_value(const menu_reader *reader, jpull_kind_t kind, int32_t *order) {
+static bool order_value(const icash_doc_reader *reader, jpull_kind_t kind, int32_t *order) {
     *order = 0;
     if (kind == JP_NULL) return true;
     if ((kind != JP_NUMBER && kind != JP_STRING) || reader->token.overlong) return false;
     return icash_text_signed(reader->token.text, order);
 }
 
-static bool id_value(const menu_reader *reader, jpull_kind_t kind, bool zero_ok, uint32_t *number) {
+static bool id_value(const icash_doc_reader *reader, jpull_kind_t kind, bool zero_ok, uint32_t *number) {
     if (kind == JP_NULL && !zero_ok) return false;
-    return icash_parse_menu_value_u32(reader, kind, zero_ok, number) && *number <= ICASH_PARSE_MENU_GROUP_ID_MAX;
+    return icash_doc_u32(reader, kind, zero_ok, number) && *number <= ICASH_PARSE_MENU_GROUP_ID_MAX;
 }
 
-static bool name_value(const menu_reader *reader, jpull_kind_t kind, menu_group_row *row) {
+static bool name_value(const icash_doc_reader *reader, jpull_kind_t kind, menu_group_row *row) {
     core_str_t text;
-    if (!icash_parse_menu_value_string(reader, kind, &text)) return false;
+    if (!icash_doc_string(reader, kind, &text)) return false;
     return icash_text_copy_cut(text, row->name, POS_NAME_BYTES, &row->name_cut);
 }
 
-static bool stand_name_value(const menu_reader *reader, jpull_kind_t kind, menu_group_row *row) {
+static bool stand_name_value(const icash_doc_reader *reader, jpull_kind_t kind, menu_group_row *row) {
     core_str_t text;
     if (kind == JP_NULL) return true;
-    if (!icash_parse_menu_value_string(reader, kind, &text)) return false;
+    if (!icash_doc_string(reader, kind, &text)) return false;
     return icash_text_copy_cut(text, row->stand_name, POS_STAND_BYTES, &row->stand_cut);
 }
 
-static bool group_id_value(const menu_reader *reader, jpull_kind_t kind, menu_group_row *row) {
+static bool group_id_value(const icash_doc_reader *reader, jpull_kind_t kind, menu_group_row *row) {
     row->id_ok = id_value(reader, kind, false, &row->group);
     return row->id_ok;
 }
 
-static bool harmless(const menu_reader *reader, jpull_kind_t kind) {
-    return icash_parse_menu_value_blank(reader, kind) || icash_parse_menu_value_zero(reader, kind);
+static bool harmless(const icash_doc_reader *reader, jpull_kind_t kind) {
+    return icash_doc_blank(reader, kind) || icash_doc_zero(reader, kind);
 }
 
-static bool group_value(const menu_reader *reader, menu_group_row *row, uint8_t key, jpull_kind_t kind) {
+static bool group_value(const icash_doc_reader *reader, menu_group_row *row, uint8_t key, jpull_kind_t kind) {
     switch (key) {
     case GROUP_ID: return group_id_value(reader, kind, row);
     case GROUP_NAME: return name_value(reader, kind, row);
@@ -81,7 +81,7 @@ static bool group_value(const menu_reader *reader, menu_group_row *row, uint8_t 
     case GROUP_CREATE_USER:
     case GROUP_CREATE_DATE: return true;
     default:
-        if (!icash_parse_menu_value_blank(reader, kind)) row->extras = true;
+        if (!icash_doc_blank(reader, kind)) row->extras = true;
         return true;
     }
 }
