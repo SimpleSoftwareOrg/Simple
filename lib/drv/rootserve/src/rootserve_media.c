@@ -54,7 +54,8 @@ bool root_media_init(const root_crew *crew) {
                             .wall = crew->world->wall, .keys = root_keys_of, .keys_context = memory,
                             .kinds = memory->wiring.media, .media = &memory->media.stored,
                             .exports = &memory->media.kept_exports, .page = memory->media.page,
-                            .script = memory->media.script, .fate = memory->media.fate};
+                            .script = memory->media.script, .fate = memory->media.fate,
+                            .uploads = memory->media.fate.look != NULL};
     if (memory->args.media_port == 0 || !root_media_bound(&memory->wiring)) return true;
     config.site.origin = memory->args.media_origin;
     config.site.token = (edgetoken_config_t){edge->issuer, edge->audience};

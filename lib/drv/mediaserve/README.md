@@ -1,8 +1,8 @@
 # mediaserve: the /media handler
 
 `lib/drv/mediaserve` (task F541b) answers `/media` on a listener of its own: the page, its script and the downloads of
-media files and exports, and uploads. Uploads are off until a program sets `mserve_config.uploads` (the root does not yet);
-until then their addresses answer 404. It decides nothing about access. It checks
+media files and exports, and uploads. Uploads are off, and their addresses answer 404, until a program sets
+`mserve_config.uploads`; the root sets it together with the media port when the program tells the fate of files. It decides nothing about access. It checks
 the request and its Access token (`lib/drv/media`, with Front's code and settings), asks the subsystem named by
 `mserve_kinds`, and does what the answer says. `lib/drv/root` links it; it listens once a
 program binds `ROOT_DRIVER_MEDIA` and is started with `--media-port`.
