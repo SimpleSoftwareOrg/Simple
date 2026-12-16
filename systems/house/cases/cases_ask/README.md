@@ -31,8 +31,10 @@ runtime, none of them.
 
 ## The order of a call
 
-1. The envelope: a tool of the nineteen, a caller class 1..3, the address and the argument bytes. A broken envelope is
-   dropped without a reply (`call.unwrap_6` checked it already).
+1. The envelope: a tool number a call can carry (0..159), a caller class 1..3, the address and the argument bytes. A
+   broken envelope is dropped without a reply (`call.unwrap_6` checked it already). A tool that is not one of the
+   nineteen (a newer version declared it, and this one runs after a rollback) is refused at once with one text; nothing
+   is read, written or audited.
 2. The class check, first: only a person (class 1) who is active in the directory and staff or owner goes on. Anyone
    else is refused with one text and audited as refused.
 3. The arguments: one JSON object, unknown names refused; a refusal here is audited as invalid (4).
