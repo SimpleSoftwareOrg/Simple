@@ -60,7 +60,7 @@ record is folded.
 `caller.known` resumes the first parked call on that email (envelope, then `mcpserve.resumed {1, person}`); each
 `clock.tick` resumes the next one whose email the people list now holds and whose count this tick does not end.
 `caller.refused` answers every call parked on that email with the refusal text of its reason (a reason it does not
-know gets the "could not be added" text, ruling T3) and `mcpserve.resumed {2}`. A known or refused that matches no
+know gets the "you are not on the people list" text, ruling T3) and `mcpserve.resumed {2}`. A known or refused that matches no
 waiting parked call is not answered (T4). A resumed call whose tool can no longer be sent gets the internal-failure
 answer and `mcpserve.resumed {2}`.
 

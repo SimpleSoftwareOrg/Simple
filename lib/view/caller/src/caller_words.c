@@ -6,7 +6,7 @@ static const char unknown_word[] = "unknown";
 static const char no_people_text[] = "Refused: this server has no people list.";
 static const char bad_email_text[] = "Refused: the sign-in email cannot be used here.";
 static const char list_full_text[] = "Refused: the caller could not be added to the people list, because it is full.";
-static const char not_added_text[] = "Refused: the caller could not be added to the people list.";
+static const char not_added_text[] = "Refused: you are not on the people list and could not be added; ask an owner to add you.";
 
 static const char *const verdict_words[CALLER_VERDICTS] = {
     "ok",        "arg",      "clock",  "shape",    "alg",   "no_keys", "kid_bad",  "kid_unknown",

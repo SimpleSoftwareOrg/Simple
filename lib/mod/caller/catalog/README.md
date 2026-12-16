@@ -61,7 +61,7 @@ Emitted by the directory system; consumed by `mcpserve.serve`, which answers eve
 |---|---|---|---|
 | 0 | `conn` | u64 | connection |
 | 8 | `email_bytes` | u16, 0..254 | tail part 1 |
-| 10 | `reason` | u8, 1..3 | 1 bad email, 2 full, 3 not added |
+| 10 | `reason` | u8, 1..3 | 1 bad email, 2 full, 3 not added: a removed person holds the email, or the add was refused |
 | 11 | `reserved` | u8[5] | zero |
 
 Tail: the email; at most 254 bytes.

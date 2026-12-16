@@ -30,18 +30,26 @@ static const venue_people_person *record_of(const venue_people_people *state, ui
     return &state->person[person - 1u];
 }
 
-uint32_t venue_people_holder(const venue_people_people *state, core_str_t email, uint32_t except) {
+static uint32_t find(const venue_people_people *state, core_str_t email, uint32_t except, bool active) {
     if (state == NULL || email.ptr == NULL || email.len == 0 || email.len > PEOPLE_EMAIL_MAX) return 0;
     for (uint32_t person = 1; person <= last_id(state); person++) {
         const venue_people_person *record = &state->person[person - 1u];
-        if (person == except || record->active == 0) continue;
+        if (person == except || (record->active != 0) != active) continue;
         if (email_equal(field_of(record->email, sizeof record->email), email)) return person;
     }
     return 0;
 }
 
+uint32_t venue_people_holder(const venue_people_people *state, core_str_t email, uint32_t except) {
+    return find(state, email, except, true);
+}
+
 uint32_t venue_people_by_email(const venue_people_people *state, core_str_t email) {
     return venue_people_holder(state, email, 0);
+}
+
+bool venue_people_was_removed(const venue_people_people *state, core_str_t email) {
+    return venue_people_by_email(state, email) == 0u && find(state, email, 0, false) != 0u;
 }
 
 bool venue_people_exists(const venue_people_people *state, uint32_t person) {

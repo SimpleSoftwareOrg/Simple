@@ -44,6 +44,7 @@ typedef struct model_case {
 bool model_name_ok(const model_span *name);
 bool model_email_ok(const model_span *email);
 uint32_t model_holder(const venue_people_people *people, const model_span *email, uint32_t except);
+bool model_was_removed(const venue_people_people *people, const model_span *email);
 bool model_active(const venue_people_people *people, uint32_t person);
 bool model_exists(const venue_people_people *people, uint32_t person);
 model_span model_email_of(const venue_people_people *people, uint32_t person);

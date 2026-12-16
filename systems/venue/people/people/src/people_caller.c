@@ -20,6 +20,7 @@ static bool people_add_fits(core_str_t name, core_str_t email) {
 }
 
 static uint8_t people_caller_limit(const venue_people_people *people, core_str_t name, core_str_t email) {
+    if (venue_people_was_removed(people, email)) return CALLER_NOT_ADDED;
     if (!people_email_ok(email)) return CALLER_BAD_EMAIL;
     if (venue_people_count(people) >= PEOPLE_CAP) return CALLER_FULL;
     if (!people_add_fits(name, email)) return CALLER_BAD_EMAIL;

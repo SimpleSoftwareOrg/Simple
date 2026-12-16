@@ -67,17 +67,19 @@ is an empty list or `people_owner_is`, and `people.view` uses `people_owner_is` 
 ## The caller (`caller.ask`, in its own step)
 
 Email first, name second in the tail. Parts above 254 and 64 bytes are dropped with no answer. In the order of today's
-`caller.c`:
+`caller.c`, with step 2 added (F553):
 
 1. an active person holds the email: `caller.known` with the holder, the ticket's `conn` and the email as stored;
-2. the email fails `people_email_ok`: `caller.refused` reason 1 with the email as given;
-3. `n_people` at 128 or more, removed people counted: reason 2;
-4. the add's own limits of `people_make_add`: a name above 64 bytes, or the stored name (empty when it equals the local
+2. a removed person holds the email (`venue_people_was_removed`): `caller.refused` reason 3 with the email as given. So a removed
+   person whose sign-in is still valid stays out until an owner adds the email again with `people.add`;
+3. the email fails `people_email_ok`: `caller.refused` reason 1 with the email as given;
+4. `n_people` at 128 or more, removed people counted: reason 2;
+5. the add's own limits of `people_make_add`: a name above 64 bytes, or the stored name (empty when it equals the local
    part) and the email above 68 bytes together: reason 1 (the reader named `Invoice reader` with an email above 54 bytes);
-5. else the add by the rules of `people.add`: a refusal emits `people.rejected` (request kind caller) and `caller.refused`
+6. else the add by the rules of `people.add`: a refusal emits `people.rejected` (request kind caller) and `caller.refused`
    reason 3; else `people.added` and `caller.known` with the ticket's `conn`.
 
-Reasons 1 and 2 store no `people.rejected`, so `n_rejected` stays as the old one.
+Only the refusal of step 6 stores a `people.rejected`, so `n_rejected` stays as the old one.
 
 ## The directory (ruling N7, the duty of T555)
 
