@@ -22,23 +22,28 @@ static bool digits_are(const char *literal, uint32_t expected) {
     return icash_text_digits(text(literal), &value) && value == expected;
 }
 
-typedef struct cents_case {
+typedef struct number_case {
     const char *literal;
-    int64_t cents;
-} cents_case;
+    int64_t value;
+} number_case;
 
-static const cents_case rounded[] = {
+static const number_case rounded[] = {
     {"6.50", 650},  {"9.000000", 900}, {"0.005", 1},   {"-0.005", -1},  {"0.0049", 0},
     {"-0.0049", 0}, {"2.345", 235},    {"12", 1200},   {"007.1", 710},  {"9999999999999.999999", 1000000000000000},
 };
 
 static const char *const refused[] = {"", "-", ".5", "5.", "+1", "1e2", "1.2345678", "12345678901234", "1,5", " 1"};
 
+static const number_case units[] = {
+    {"2.00000", 200000}, {"1.5", 150000}, {"0.000005", 1}, {"-0.000005", -1}, {"0.000004", 0}, {"3", 300000},
+    {"9999999999999.999999", 1000000000000000000},
+};
+
 static const char *const digits_refused[] = {"", "-1", "4294967296", "00000000001", "12a", " 1", "1.0", "99999999999"};
 
 static void t_cents_round_half_away_from_zero(ctest_t *test) {
     for (uint32_t index = 0; index < sizeof rounded / sizeof rounded[0]; index++) {
-        CHECK(test, cents_are(rounded[index].literal, rounded[index].cents));
+        CHECK(test, cents_are(rounded[index].literal, rounded[index].value));
     }
 }
 
@@ -46,6 +51,22 @@ static void t_cents_refuse_what_the_money_pattern_does_not_match(ctest_t *test) 
     for (uint32_t index = 0; index < sizeof refused / sizeof refused[0]; index++) {
         CHECK(test, cents_refused(refused[index]));
     }
+}
+
+static bool units_are(const char *literal, int64_t expected) {
+    int64_t value = -1;
+    return icash_text_units(text(literal), &value) && value == expected;
+}
+
+static void t_units_keep_five_places_and_refuse_the_same_texts(ctest_t *test) {
+    int64_t value = 77;
+    for (uint32_t index = 0; index < sizeof units / sizeof units[0]; index++) {
+        CHECK(test, units_are(units[index].literal, units[index].value));
+    }
+    for (uint32_t index = 0; index < sizeof refused / sizeof refused[0]; index++) {
+        CHECK(test, !icash_text_units(text(refused[index]), &value));
+    }
+    CHECK_EQ_I64(test, value, 77);
 }
 
 static void t_digits_read_a_u32_and_nothing_else(ctest_t *test) {
@@ -120,6 +141,7 @@ CTEST_SUITE("icash_text",
             {"trimming_takes_only_the_outer_spaces", t_trimming_takes_only_the_outer_spaces},
             {"cents_round_half_away_from_zero", t_cents_round_half_away_from_zero},
             {"cents_refuse_what_the_money_pattern_does_not_match", t_cents_refuse_what_the_money_pattern_does_not_match},
+            {"units_keep_five_places_and_refuse_the_same_texts", t_units_keep_five_places_and_refuse_the_same_texts},
             {"digits_read_a_u32_and_nothing_else", t_digits_read_a_u32_and_nothing_else},
             {"cut_ends_on_a_character_boundary", t_cut_ends_on_a_character_boundary},
             {"parts_split_on_commas", t_parts_split_on_commas},

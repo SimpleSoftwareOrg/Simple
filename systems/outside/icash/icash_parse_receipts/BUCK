@@ -7,8 +7,8 @@ c_library(
     deps = [
         "//lib/base/core:core",
         "//lib/fmt/eutime:eutime",
-        "//lib/fmt/jpull:jpull",
         "//lib/rt/evcontract:evcontract",
+        "//systems/outside/icash/icash_doc:icash_doc",
     ],
     exported_deps = [
         "//lib/mod/clock/catalog:catalog",
@@ -100,7 +100,11 @@ c_test(
 c_test(
     name = "icash_parse_receipts_text_test",
     srcs = ["tests/icash_parse_receipts_text_test.c"],
-    deps = [":icash_parse_receipts", "//lib/base/core:core", "//lib/fmt/eutime:eutime", "//lib/fmt/jpull:jpull"],
+    deps = [
+        ":icash_parse_receipts",
+        "//lib/base/core:core",
+        "//systems/outside/icash/icash_doc:icash_doc",
+    ],
 )
 
 c_test(

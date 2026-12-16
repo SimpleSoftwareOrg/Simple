@@ -9,15 +9,15 @@ void icash_parse_receipts_run_open(receipts_run *run, ev_out *out, uint16_t oper
     memcpy(&run->arg, arg, sizeof run->arg);
 }
 
-static bool list_shape(const receipts_survey *survey) {
-    return survey->data == RECEIPTS_SHAPE_OBJECT && survey->list == RECEIPTS_SHAPE_ARRAY;
+static bool list_shape(const icash_doc_survey *survey) {
+    return survey->data == ICASH_DOC_SHAPE_OBJECT && survey->list == ICASH_DOC_SHAPE_ARRAY;
 }
 
 static uint8_t resumed_slice(receipts_run *run, core_str_t body) {
     if (!icash_parse_receipts_is_list(run->operation)) return RECEIPTS_SLICE_MALFORMED;
     if (run->from_row == 0 || run->from_row >= run->from_offset) return RECEIPTS_SLICE_MALFORMED;
-    if (!icash_parse_receipts_reader_resume(&run->reader, body, run->from_offset)) return RECEIPTS_SLICE_MALFORMED;
-    run->shift = (uint64_t)run->from_offset - icash_parse_receipts_prefix_bytes();
+    if (!icash_doc_resume(&run->reader, body, run->from_offset)) return RECEIPTS_SLICE_MALFORMED;
+    run->shift = (uint64_t)run->from_offset - icash_doc_prefix_bytes();
     return icash_parse_receipts_listing(run);
 }
 
@@ -29,7 +29,7 @@ static void first_done(receipts_run *run) {
 }
 
 static bool no_such_receipt(const receipts_run *run) {
-    return icash_parse_receipts_is_detail(run->operation) && run->survey.message == RECEIPTS_MESSAGE_NO_SUCH_OPERATION;
+    return icash_parse_receipts_is_detail(run->operation) && run->survey.message == ICASH_DOC_MESSAGE_NO_SUCH_OPERATION;
 }
 
 static uint8_t settled_absent(receipts_run *run) {
@@ -42,11 +42,11 @@ static uint8_t settled_absent(receipts_run *run) {
 
 uint8_t icash_parse_receipts_slice(receipts_run *run, core_str_t body) {
     if (run->resumed) return resumed_slice(run, body);
-    if (!icash_parse_receipts_survey(&run->reader, body, &run->survey)) return RECEIPTS_SLICE_MALFORMED;
-    if (run->survey.status == RECEIPTS_STATUS_ZERO) {
+    if (!icash_doc_read_survey(&run->reader, body, &run->survey)) return RECEIPTS_SLICE_MALFORMED;
+    if (run->survey.status == ICASH_DOC_STATUS_ZERO) {
         return no_such_receipt(run) ? settled_absent(run) : RECEIPTS_SLICE_REFUSED;
     }
-    if (run->survey.status != RECEIPTS_STATUS_ONE || !icash_parse_receipts_reader_open(&run->reader, body)) {
+    if (run->survey.status != ICASH_DOC_STATUS_ONE || !icash_doc_open(&run->reader, body)) {
         return RECEIPTS_SLICE_MALFORMED;
     }
     first_done(run);

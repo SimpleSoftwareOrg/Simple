@@ -30,12 +30,12 @@ void icash_parse_receipts_http(uint16_t status, receipts_verdict *verdict) {
     icash_parse_receipts_verdict_of(ICASH_ANSWER_HTTP_ERROR, outcome, verdict);
 }
 
-void icash_parse_receipts_error(const receipts_survey *survey, receipts_verdict *verdict) {
-    if (survey->message == RECEIPTS_MESSAGE_SESSION_LOST) {
+void icash_parse_receipts_error(const icash_doc_survey *survey, receipts_verdict *verdict) {
+    if (survey->message == ICASH_DOC_MESSAGE_SESSION_LOST) {
         icash_parse_receipts_verdict_of(ICASH_ANSWER_SESSION_LOST, OUTCALL_OUTCOME_REFUSED, verdict);
-    } else if (survey->message == RECEIPTS_MESSAGE_ACCESS_DENIED) {
+    } else if (survey->message == ICASH_DOC_MESSAGE_ACCESS_DENIED) {
         icash_parse_receipts_verdict_of(ICASH_ANSWER_ACCESS_DENIED, OUTCALL_OUTCOME_UNAUTHORIZED, verdict);
-    } else if (survey->message == RECEIPTS_MESSAGE_BAD_SIGNATURE) {
+    } else if (survey->message == ICASH_DOC_MESSAGE_BAD_SIGNATURE) {
         icash_parse_receipts_verdict_of(ICASH_ANSWER_BAD_SIGNATURE, OUTCALL_OUTCOME_UNAUTHORIZED, verdict);
     } else {
         icash_parse_receipts_verdict_of(ICASH_ANSWER_API_ERROR, OUTCALL_OUTCOME_REFUSED, verdict);

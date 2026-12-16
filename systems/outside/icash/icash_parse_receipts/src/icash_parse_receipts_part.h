@@ -6,22 +6,10 @@
 #include <stdint.h>
 
 #include "lib/base/core/str.h"
-#include "lib/fmt/jpull/jpull.h"
+#include "systems/outside/icash/icash_doc/icash_doc.h"
 #include "systems/outside/icash/icash_parse_receipts/src/icash_parse_receipts_glue.h"
 
 enum { RECEIPTS_KIND_PUT_RECEIPT = 0, RECEIPTS_KIND_TAKEN_UP_TO = 1, RECEIPTS_KIND_LISTED = 2, RECEIPTS_KINDS = 3 };
-
-enum { RECEIPTS_STATUS_MISSING = 0, RECEIPTS_STATUS_ZERO = 1, RECEIPTS_STATUS_ONE = 2, RECEIPTS_STATUS_BAD = 3 };
-
-enum {
-    RECEIPTS_MESSAGE_OTHER = 0,
-    RECEIPTS_MESSAGE_SESSION_LOST = 1,
-    RECEIPTS_MESSAGE_ACCESS_DENIED = 2,
-    RECEIPTS_MESSAGE_BAD_SIGNATURE = 3,
-    RECEIPTS_MESSAGE_NO_SUCH_OPERATION = 4
-};
-
-enum { RECEIPTS_SHAPE_NONE = 0, RECEIPTS_SHAPE_OBJECT = 1, RECEIPTS_SHAPE_ARRAY = 2, RECEIPTS_SHAPE_OTHER = 3 };
 
 enum { RECEIPTS_ROW_GO_ON = 0, RECEIPTS_ROW_STOP = 1, RECEIPTS_ROW_FAIL = 2 };
 
@@ -48,23 +36,6 @@ enum {
     RECEIPTS_KEY_PAYED,
     RECEIPTS_OP_KEYS
 };
-
-typedef struct receipts_reader {
-    jpull_t pull;
-    jpull_tok_t token;
-    core_str_t pending;
-    char strings[ICASH_PARSE_RECEIPTS_STRING_BYTES];
-} receipts_reader;
-
-typedef struct receipts_survey {
-    uint32_t total;
-    uint8_t status;
-    uint8_t message;
-    uint8_t data;
-    uint8_t list;
-    uint8_t total_ok;
-    uint8_t reserved[3];
-} receipts_survey;
 
 typedef struct receipts_verdict {
     icash_done done;
@@ -132,8 +103,8 @@ typedef struct receipts_fields {
 } receipts_fields;
 
 struct receipts_run {
-    receipts_reader reader;
-    receipts_survey survey;
+    icash_doc_reader reader;
+    icash_doc_survey survey;
     icash_arg arg;
     icash_done done;
     receipts_chunk chunk;
@@ -170,27 +141,10 @@ typedef struct receipts_room {
 
 _Static_assert(sizeof(receipts_room) <= sizeof(icash_parse_receipts_scratch), "the run and a copy of the receipts fit the scratch");
 
-bool icash_parse_receipts_digits(core_str_t text, uint32_t *value);
-bool icash_parse_receipts_cents(core_str_t text, int64_t *cents);
-bool icash_parse_receipts_units(core_str_t text, int64_t *units);
-bool icash_parse_receipts_text_is(core_str_t text, const char *literal);
 int32_t icash_parse_receipts_clamp(int64_t value);
-uint8_t icash_parse_receipts_message_class(core_str_t text);
 bool icash_parse_receipts_local_utc(core_str_t text, int64_t *utc);
 
-bool icash_parse_receipts_reader_open(receipts_reader *reader, core_str_t body);
-bool icash_parse_receipts_reader_resume(receipts_reader *reader, core_str_t body, uint32_t offset);
-jpull_kind_t icash_parse_receipts_reader_next(receipts_reader *reader);
-bool icash_parse_receipts_reader_skip(receipts_reader *reader, jpull_kind_t first);
-uint8_t icash_parse_receipts_key_index(const jpull_tok_t *token, const char *const *keys, uint8_t count);
-bool icash_parse_receipts_value_u32(const receipts_reader *reader, jpull_kind_t kind, bool zero_ok, uint32_t *value);
-bool icash_parse_receipts_value_cents(const receipts_reader *reader, jpull_kind_t kind, int64_t *cents);
-bool icash_parse_receipts_value_string(const receipts_reader *reader, jpull_kind_t kind, core_str_t *text);
-uint32_t icash_parse_receipts_prefix_bytes(void);
-
-bool icash_parse_receipts_survey(receipts_reader *reader, core_str_t body, receipts_survey *survey);
-
-bool icash_parse_receipts_to_data(receipts_reader *reader, jpull_kind_t *kind);
+bool icash_parse_receipts_to_data(icash_doc_reader *reader, jpull_kind_t *kind);
 bool icash_parse_receipts_members(receipts_run *run, const receipts_fields *fields, bool *repeated);
 bool icash_parse_receipts_walk_rows(receipts_run *run, const receipts_fields *fields);
 bool icash_parse_receipts_issue(receipts_run *run, uint8_t which, const void *record);
@@ -223,7 +177,7 @@ uint8_t icash_parse_receipts_slice(receipts_run *run, core_str_t body);
 void icash_parse_receipts_verdict_of(uint8_t answer, uint8_t outcome, receipts_verdict *verdict);
 void icash_parse_receipts_http(uint16_t status, receipts_verdict *verdict);
 uint8_t icash_parse_receipts_driver_outcome(uint8_t outcome);
-void icash_parse_receipts_error(const receipts_survey *survey, receipts_verdict *verdict);
+void icash_parse_receipts_error(const icash_doc_survey *survey, receipts_verdict *verdict);
 
 const icash_parse_receipts_go *icash_parse_receipts_go_of(const icash_parse_receipts_receipts *receipts,
                                                           uint64_t go_seq);

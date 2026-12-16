@@ -8,6 +8,7 @@
 #include "lib/base/core/str.h"
 
 bool icash_text_cents(core_str_t text, int64_t *cents);
+bool icash_text_units(core_str_t text, int64_t *units);
 bool icash_text_digits(core_str_t text, uint32_t *value);
 bool icash_text_signed(core_str_t text, int32_t *value);
 core_str_t icash_text_lead_trimmed(core_str_t text);
