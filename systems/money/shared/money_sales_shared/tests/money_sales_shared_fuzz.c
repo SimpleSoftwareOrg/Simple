@@ -130,7 +130,8 @@ static void apply(const step_record *step) {
 
 static void compare(const money_sales_shared_sales *actual) {
     sales_shared_model_build(&expected);
-    require(memcmp(actual, &expected, sizeof expected) == 0);
+    require(memcmp(actual, &expected, offsetof(money_sales_shared_sales, by_receipt)) == 0);
+    require(slotindex_kit_sound(&actual->by_receipt, actual->kept, model_bucket));
 }
 
 static void start_state(const uint8_t *data, bool kit) {

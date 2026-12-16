@@ -34,9 +34,11 @@ uint32_t money_bank_night_index(const money_bank_bank *state, int32_t night) {
 }
 
 uint32_t money_bank_kept_index(const money_bank_bank *state, const uint8_t sale_id[BANK_ID_BYTES]) {
+    uint32_t position = slotindex_first(&state->by_sale, slotindex_of_bytes(sale_id, BANK_ID_BYTES));
     if (money_bank_id_is_zero(sale_id)) return MONEY_BANK_KEPT_ABSENT;
-    for (uint32_t position = 0; position < MONEY_BANK_KEPT_CAP; position++) {
+    for (uint32_t steps = 0; position != SLOTINDEX_NONE && steps < MONEY_BANK_KEPT_CAP; steps++) {
         if (memcmp(state->kept[position].sale_id, sale_id, BANK_ID_BYTES) == 0) return position;
+        position = slotindex_next(&state->by_sale, position);
     }
     return MONEY_BANK_KEPT_ABSENT;
 }

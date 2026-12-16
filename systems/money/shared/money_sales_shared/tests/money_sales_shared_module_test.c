@@ -39,8 +39,8 @@ static void t_the_state_keeps_the_layout_of_the_old_slice(ctest_t *test) {
     CHECK_EQ_U64(test, offsetof(money_sales_shared_night, hours), 256);
     CHECK_EQ_U64(test, sizeof(money_sales_shared_kept), 40);
     CHECK_EQ_U64(test, offsetof(money_sales_shared_sales, kept), 655360);
-    CHECK_EQ_U64(test, offsetof(money_sales_shared_sales, taken_up_to_utc), 819200);
-    CHECK_EQ_U64(test, sizeof(money_sales_shared_sales), 819232);
+    CHECK_EQ_U64(test, offsetof(money_sales_shared_sales, taken_up_to_utc), 3276800);
+    CHECK_EQ_U64(test, sizeof(money_sales_shared_sales), 3801120);
 }
 
 static void t_the_bench_plans_it_as_a_system_scope_instance(ctest_t *test) {

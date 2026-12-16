@@ -36,7 +36,10 @@ static void print_night(dump_new_writer *writer, const money_bank_night *night) 
     dump_new_end(writer);
 }
 
-static void print_sale(dump_new_writer *writer, const bank_cardpay_sale *sale) {
+_Static_assert(MONEY_BANK_KEPT_CAP <= DUMP_MONEY_ROWS_MAX, "every kept sale can be sorted");
+
+static void print_sale(dump_new_writer *writer, const void *item) {
+    const bank_cardpay_sale *sale = item;
     dump_new_begin(writer, "bank.card_sale");
     dump_new_hex(writer, "id", sale->sale_id, BANK_ID_BYTES);
     dump_new_signed(writer, "inserted", sale->ins_utc);
@@ -65,12 +68,8 @@ static void print_card_counts(dump_new_writer *writer, const money_bank_bank *ba
 static void print_card(dump_new_writer *writer, const money_bank_bank *bank) {
     size_t count = dump_money_clamp(bank->n_nights, MONEY_BANK_NIGHTS_CAP);
     dump_money_walk walk = {bank->kept, sizeof bank->kept[0], MONEY_BANK_KEPT_CAP, sale_used, sale_order};
-    const void *sale = dump_money_walk_next(&walk, NULL);
     for (size_t index = 0; index < count && dump_new_status(writer) == DUMP_NEW_OK; index++) print_night(writer, &bank->night[index]);
-    while (sale != NULL && dump_new_status(writer) == DUMP_NEW_OK) {
-        print_sale(writer, sale);
-        sale = dump_money_walk_next(&walk, sale);
-    }
+    dump_money_walk_sorted(writer, &walk, print_sale);
     print_card_counts(writer, bank);
 }
 

@@ -7,6 +7,10 @@
 
 #include "tools/dump/new/money/dump_money.h"
 
+enum { DUMP_MONEY_ROWS_MAX = 65536 };
+
+typedef void (*dump_money_row_print)(dump_new_writer *writer, const void *item);
+
 typedef struct dump_money_walk {
     const void *base;
     size_t stride;
@@ -16,6 +20,7 @@ typedef struct dump_money_walk {
 } dump_money_walk;
 
 const void *dump_money_walk_next(const dump_money_walk *walk, const void *previous);
+void dump_money_walk_sorted(dump_new_writer *writer, const dump_money_walk *walk, dump_money_row_print print);
 int dump_money_order_unsigned(uint64_t left, uint64_t right);
 int dump_money_order_signed(int64_t left, int64_t right);
 size_t dump_money_clamp(uint32_t count, size_t capacity);

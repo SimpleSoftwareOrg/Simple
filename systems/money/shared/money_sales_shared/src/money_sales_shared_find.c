@@ -29,9 +29,11 @@ uint32_t money_sales_shared_night_index(const money_sales_shared_sales *state, i
 }
 
 uint32_t money_sales_shared_kept_index(const money_sales_shared_sales *state, uint32_t receipt) {
+    uint32_t slot = slotindex_first(&state->by_receipt, slotindex_of_number(receipt));
     if (receipt == 0) return MONEY_SALES_SHARED_KEPT_ABSENT;
-    for (uint32_t slot = 0; slot < MONEY_SALES_SHARED_KEPT_CAP; slot++) {
+    for (uint32_t steps = 0; slot != SLOTINDEX_NONE && steps < MONEY_SALES_SHARED_KEPT_CAP; steps++) {
         if (state->kept[slot].receipt == receipt) return slot;
+        slot = slotindex_next(&state->by_receipt, slot);
     }
     return MONEY_SALES_SHARED_KEPT_ABSENT;
 }

@@ -3,10 +3,11 @@
 #include <string.h>
 
 #include "ctest/ctest.h"
+#include "lib/ds/slotindex/tests/slotindex_kit.h"
 #include "systems/money/shared/money_bank/tests/money_bank_invent.h"
 
 enum {
-    SALES = MONEY_BANK_KEPT_CAP + 600,
+    SALES = MONEY_BANK_KEPT_CAP + 4800,
     FIRST_NIGHT = MONEY_BANK_BENCH_NIGHT,
     NIGHTS = 30,
     CORRECTIONS_IN_TEN = 3,
@@ -100,6 +101,11 @@ static unsigned nights_matching_the_accepted_sales(void) {
     return matching;
 }
 
+static uint32_t bucket_of(const void *rows, uint32_t slot) {
+    const bank_cardpay_sale *kept = rows;
+    return kept[slot].status == 0 ? SLOTINDEX_NONE : slotindex_of_bytes(kept[slot].sale_id, BANK_ID_BYTES);
+}
+
 static void t_totals_stay_exact_and_corrections_of_evicted_sales_are_refused(ctest_t *test) {
     const money_bank_bank *state = money_bank_bench_direct();
     run_seed(3);
@@ -110,6 +116,7 @@ static void t_totals_stay_exact_and_corrections_of_evicted_sales_are_refused(cte
     CHECK(test, money_bank_frozen_up_to(state) >= FIRST_NIGHT);
     CHECK(test, money_bank_frozen_up_to(state) < FIRST_NIGHT + NIGHTS - 1);
     CHECK_EQ_U64(test, nights_matching_the_accepted_sales(), NIGHTS);
+    CHECK(test, slotindex_kit_sound(&state->by_sale, state->kept, bucket_of));
 }
 
 static void t_replaying_evictions_and_refusals_rebuilds_the_same_bytes(ctest_t *test) {

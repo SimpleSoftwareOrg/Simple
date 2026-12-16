@@ -11,7 +11,7 @@ Venue reads. It replaces the reactor of the old `systems/club/money/sales` (`sal
 | module name | `money.sales`; descriptor `sales_module` (`src/sales_glue.c`) |
 | handles | `money.sales_put_receipt`, `money.sales_put_taken_up_to` |
 | emits | receipt: `money.sales_night_totals_dropped`, `money.sales_receipt_set`, `money.sales_rejected` (at most one each), `money.sales_night_figures` (at most 2); mark: `money.sales_taken_up_to`, `money.sales_rejected` (at most one each), `money.sales_night_figures` (at most 64) |
-| reads | `money.sales_shared` (`money_sales_shared_sales`, 819,232 bytes) |
+| reads | `money.sales_shared` (`money_sales_shared_sales`, 3,801,120 bytes) |
 | state | none; no fold, no scratch |
 | exported | `sales.h`: `sales_figures` (the 8 fixed bytes and the 48 hour records, 392 bytes) and `sales_night_figures_of` |
 

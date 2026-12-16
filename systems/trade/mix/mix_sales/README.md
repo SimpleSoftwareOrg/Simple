@@ -19,12 +19,12 @@ them and a sum per night, in one selector, `mix.book`. It has no handlers and em
 |---|---|---|
 | `items` | 512 × 100 B | inventory number, name, `pos_id`, price, its first four groups (a line counts under the first); a line with an unknown inventory number adds an item without `pos_id` |
 | `categories` | 64 × 60 B | group and name; every name and inventory number is cut on a whole letter (`trade_text_keep`) |
-| `rows` | ring of 16,384 × 56 B | one receipt: night, time, local hour, when Money said its payment, register, status, kind, total, cash, card, other, tip, Money's status, its line range |
-| `index` | 32,768 × 4 B | receipt number to row, open addressing; an evicted row leaves with backward-shift deletion |
-| `lines` | ring of 65,536 × 20 B | item slot, quantity, unit price, line total, hour, tip flag, category slot at fold time |
+| `rows` | ring of 65,536 × 56 B | one receipt: night, time, local hour, when Money said its payment, register, status, kind, total, cash, card, other, tip, Money's status, its line range |
+| `index` | 131,072 × 4 B | receipt number to row, open addressing; an evicted row leaves with backward-shift deletion |
+| `lines` | ring of 131,072 × 20 B | item slot, quantity, unit price, line total, hour, tip flag, category slot at fold time |
 | `nights` | ring of 1,024 × 1,064 B | receipts, unknown lines, door comps, tips, and quantity and cents per category plus the uncategorised |
 
-The whole state is 3,503,912 bytes. A duplicate receipt replaces the earlier one: its lines and its count leave the night first,
+The whole state is 7,960,360 bytes. A duplicate receipt replaces the earlier one: its lines and its count leave the night first,
 unless those lines have already left the ring (`unsubtracted` counts that). A receipt evicted from `rows` keeps its night sums
 (`evicted` counts it). Only part 0 is kept; later parts, a short tail and receipt 0 count in `parts_dropped`. The hour is local
 (`eutime_offset_s` with base 7200).
@@ -42,4 +42,4 @@ register, the category slot and Money's half needed room). `mix.night_sold` and 
 |---|---|
 | `tests/mix_sales_fold_test.c` | one receipt end to end, a duplicate counted once, tips and door comps, Money before and after the lines, the menu and categories, dropped parts |
 | `tests/mix_sales_amounts_test.c` | equal, lower and higher totals, a refund with a discount, a deleted line, no total, lines out of the ring |
-| `tests/mix_sales_ring_test.c` | 21,384 receipts through the 16,384 rows with the index whole, the line ring and the take-back it can no longer do, a night 1,024 later, 512 items and 64 categories, the limits and state size by value |
+| `tests/mix_sales_ring_test.c` | 70,536 receipts through the 65,536 rows with the index whole, the line ring and the take-back it can no longer do, a night 1,024 later, 512 items and 64 categories, the limits and state size by value |

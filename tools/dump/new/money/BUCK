@@ -18,6 +18,7 @@ c_library(
         "src/dump_money_recon.c",
         "src/dump_money_requests.c",
         "src/dump_money_sales.c",
+        "src/dump_money_sorted.c",
         "src/dump_money_walk.c",
     ],
     headers = ["dump_money.h", "src/dump_money_parts.h"],
