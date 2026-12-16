@@ -79,7 +79,7 @@ reactor did. `staff.answered_*`: `outcome` 1 to 5, `reason` 0 to 18 (shifts) or 
 
 `staff_tool_table` (`declare_table`, tool rows only; the rows `staff_tool_rows`, count `STAFF_TOOLS`, ruling AT1) holds the 17
 tools of the old `shifttool` (10) and `labour` (7) toolsets in that order, byte for byte; the index is the call ticket's tool
-(`STAFF_TOOL_*`). `tool_rows_equal_golden` compares them with `tools/parity/golden/rows/shifts.txt` and `labour.txt`. The
+(`STAFF_TOOL_*`). `tool_rows_equal_golden` compares them with `tools/e2e/golden/rows/shifts.txt` and `labour.txt`. The
 families and actions are Front's table (T619a).
 
 ## `clock.wake`

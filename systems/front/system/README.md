@@ -11,11 +11,11 @@ exports its row arrays (`front_server`, `front_families`, `front_actions`, `fron
 
 | Rows | Content |
 |---|---|
-| server (row 0) | the old server's `name`, `version` and `instructions` as in `tools/parity/golden/rows/server.txt`; `has_directory` 1; `service_email` `invoice-reader@service.invalid` (ruling AS1); no service name |
+| server (row 0) | the old server's `name`, `version` and `instructions` as in `tools/e2e/golden/rows/server.txt`; `has_directory` 1; `service_email` `invoice-reader@service.invalid` (ruling AS1); no service name |
 | families | all 15, in registry order, the order field being the golden registry index: `calendar` (0), `people` (1), `sync` (2), `feedback` (3), `money` (4), `pos` (5), `reservations` (6), `shifts` (7), `cash` (8), `notifications` (9), `bank` (10), `invoices` (11), `books` (12), `monthend` (13), `labour` (14): Venue's (D45, T619a), Front's own `notifications` (T634b), Money's seven (T650d) and Outside's `sync` (T676d) |
 | actions | 99, in the order of the golden files: 3 `calendar`, 4 `people`, 2 `sync`, 8 `feedback`, 3 `money`, 10 `pos`, 6 `reservations`, 10 `shifts`, 8 `cash`, 2 `notifications`, 6 `bank`, 9 `invoices`, 10 `books`, 11 `monthend`, 7 `labour` |
 | endpoints | row 0: `/mcp`, `POST`, MCP, order 0 (host 5.5) |
-| tools | the two rows of the `notifications` toolset (`list_notifications`, `mark_notification_done`), equal to `tools/parity/golden/rows/notifications.txt`; the other tool rows belong to the Venue subsystems that answer them (D36) |
+| tools | the two rows of the `notifications` toolset (`list_notifications`, `mark_notification_done`), equal to `tools/e2e/golden/rows/notifications.txt`; the other tool rows belong to the Venue subsystems that answer them (D36) |
 
 The tool rows of Money's and Outside's subsystems belong to those subsystems (D36); the table holds only the two `notifications` rows.
 
@@ -59,7 +59,7 @@ How the tests treat fragment rows (F502b):
 - The total counts are not pinned as literals. The tests compare `family_count` and `action_count` with
   `FRONT_FAMILIES` and `FRONT_ACTIONS`, which the table itself declares.
 - Every fragment carries its own by-value pin test, added by the lane that fills it in the same PR: each row's name,
-  title or summary, order, family and tool. Nothing under `tools/parity/golden` changes for a fragment row.
+  title or summary, order, family and tool. Nothing under `tools/e2e/golden` changes for a fragment row.
 - One test pins the totals: `FRONT_FAMILIES` is the last family's index + 1 and `FRONT_ACTIONS` the last fragment's first
   action + its count. It lives in the pin test of the last fragment (`front_f538_rows_test` since F538), and the task
   that appends moves it there. Summaries are presentation: F534 rewrote the `list` action's summary in place in
@@ -67,7 +67,7 @@ How the tests treat fragment rows (F502b):
 
 ## Tests of the table
 
-`front_table_golden_test` compares each of the 15 families, its actions and the server row with `tools/parity/golden/rows/` (`<family>_rows_equal_golden`) and the two tool rows with the notifications toolset (`the_notification_tool_rows_equal_golden`).
+`front_table_golden_test` compares each of the 15 families, its actions and the server row with `tools/e2e/golden/rows/` (`<family>_rows_equal_golden`) and the two tool rows with the notifications toolset (`the_notification_tool_rows_equal_golden`).
 `front_table_shape_test` checks that only the present families are declared (`all_fifteen_families_are_declared`; `only_families_of_present_subsystems_are_declared`: every declared family is one of the 15 golden families, its order field its index; the count 15 and 99 actions are pinned here and in `every_declared_row_is_in_the_golden_files`), the `/mcp` endpoint row and its wire bytes,
 `declare_table_check`, and `declare_tables_check` against Front's own table (two tools) and fourteen tool tables named by the golden toolsets of the other fourteen families (97 tools).
 

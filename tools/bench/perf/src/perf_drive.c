@@ -2,7 +2,7 @@
 
 #include "tools/bench/perf/perf.h"
 #include "tools/bench/perf/src/perf_internal.h"
-#include "tools/parity/new/src/new_internal.h"
+#include "tools/e2e/app/src/new_internal.h"
 
 static perf_counts probe_now(const perf_drive_room *room) {
     if (room->probe.read == NULL) {

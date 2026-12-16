@@ -1,5 +1,5 @@
 #include "tools/bench/perf/src/perf_internal.h"
-#include "tools/parity/new/src/new_internal.h"
+#include "tools/e2e/app/src/new_internal.h"
 
 static const char request_head[] =
     "POST /mcp HTTP/1.1\r\nHost: localhost\r\nContent-Type: application/json\r\n"

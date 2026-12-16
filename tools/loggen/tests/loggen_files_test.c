@@ -2,7 +2,7 @@
 
 #include "ctest/ctest.h"
 #include "tools/loggen/loggen.h"
-#include "tools/parity/case/case.h"
+#include "tools/e2e/case/case.h"
 
 enum { FILE_ROOM = LOGGEN_FILE_BYTES + 1, WHY_ROOM = 1024, FILL_FILES = 10, FILL_STEPS = 36753 };
 

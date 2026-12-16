@@ -63,7 +63,7 @@ c_test(
 c_test(
     name = "calendar_table_test",
     srcs = ["tests/calendar_table_test.c"],
-    deps = [":catalog", "//lib/view/declare:declare", "//tools/parity/golden:rows_calendar"],
+    deps = [":catalog", "//lib/view/declare:declare", "//tools/e2e/golden:rows_calendar"],
 )
 
 c_fuzz(

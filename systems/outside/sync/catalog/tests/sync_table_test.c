@@ -6,7 +6,7 @@
 
 #include "ctest/ctest.h"
 #include "systems/outside/sync/catalog/sync_catalog.h"
-#include "tools/parity/golden/rows_sync.h"
+#include "tools/e2e/golden/rows_sync.h"
 
 enum { BLOCK_BYTES = 16384 };
 

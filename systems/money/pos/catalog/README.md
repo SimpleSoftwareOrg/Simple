@@ -86,7 +86,7 @@ subsystem's state. A view or ask task that needs a field this layout lacks repor
 `pos_table` (`declare_table`, tool rows only) holds the 10 tools of the old `postool` toolset in toolset order, byte for byte
 (non-ASCII bytes are written as octal escapes: the catalog sources are ASCII). `pos_rows` is exported with `POS_TOOLS` (ruling AT1); the
 rows are the `initial` content of Money's pos `declare.rows` instance (T650b). `tool_rows_equal_golden` compares them with
-`tools/parity/golden/rows/pos.txt`.
+`tools/e2e/golden/rows/pos.txt`.
 
 ## `clock.wake`
 

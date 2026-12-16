@@ -119,7 +119,7 @@ c_test(
     srcs = ["tests/dump_new_seed_test.c"],
     deps = _TEST_DEPS + [
         "//tools/dump/new/golden:seed_dump",
-        "//tools/parity/seeds:full_venue",
+        "//tools/e2e/seeds:full_venue",
     ],
 )
 
