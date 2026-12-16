@@ -236,7 +236,25 @@ static void t_an_answer_for_another_operation_is_not_claimed(ctest_t *test) {
     CHECK_EQ_U64(test, bench_records(), 0);
 }
 
+static void t_the_receipts_message_is_any_other_error_for_every_operation(ctest_t *test) {
+    static const uint16_t lists[] = {ICASH_OP_ITEMS, ICASH_OP_GROUPS};
+    static const uint16_t writes[] = {ICASH_OP_ADD, ICASH_OP_UPDATE, ICASH_OP_GROUP_ADD, ICASH_OP_GROUP_UPDATE};
+    const char *json = "{'status':0,'error_message':'Wrong value for OperationID'}";
+    for (uint32_t index = 0; index < sizeof lists / sizeof lists[0]; index++) {
+        CHECK(test, judged(lists[index], json, OUTCALL_OUTCOME_REFUSED, ICASH_ANSWER_API_ERROR));
+    }
+    for (uint32_t index = 0; index < sizeof writes / sizeof writes[0]; index++) {
+        bench_parsed parsed = answer(writes[index], json);
+        CHECK_EQ_U64(test, parsed.outcome, OUTCALL_OUTCOME_REFUSED);
+        CHECK_EQ_U64(test, parsed.done.answer, ICASH_ANSWER_CHANGE_REFUSED);
+        CHECK(test, bench_refusal_is(BENCH_CALL, "Wrong value for OperationID"));
+    }
+    CHECK(test, login_fails(0, "0", "Wrong value for OperationID", ICASH_ANSWER_API_ERROR));
+}
+
 CTEST_SUITE("icash_parse_menu_answer",
+            {"the_receipts_message_is_any_other_error_for_every_operation",
+             t_the_receipts_message_is_any_other_error_for_every_operation},
             {"a_429_without_a_body_is_limited_and_keeps_the_session", t_a_429_without_a_body_is_limited_and_keeps_the_session},
             {"other_http_statuses_are_judged_before_the_body", t_other_http_statuses_are_judged_before_the_body},
             {"what_is_not_one_object_with_a_status_is_malformed", t_what_is_not_one_object_with_a_status_is_malformed},
