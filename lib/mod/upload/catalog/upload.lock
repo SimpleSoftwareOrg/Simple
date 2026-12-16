@@ -29,4 +29,8 @@ range field media 1 4294967295
 range field outcome 0 2
 6 upload.revoked c8fec734c3eda0775469ef6bc6eb5472571b47f6350adc3a35f4ee717c283ef2
 7 upload.sweep 7990469f6902be6bad2092e8d67190548abed6754a5633a340f63d2548443e56
-head 8 d7105272c37a07be249513b9446f74babc84a9680acded57095416dbd7d9c746
+8 upload.article_asked a3cb165fd08b539835a8ca1735b97936470c9e50398cdf6f86bfd9a8f0c6e376
+range field article 1 4294967295
+range field email_bytes 1 255
+range field kind 1 2
+head 9 c1983d721add3c37ee8a00590abb4ac6d9d2d25c9c6d23d33989fdcced4fc879
