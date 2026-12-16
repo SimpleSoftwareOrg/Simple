@@ -34,7 +34,7 @@ for a file; parts and later requests under a permit do not.
 | 24 | `number` | u32 | the upload, the item or the export (they are numbered apart; `route` says which), 0 for an open |
 | 28 | `case_id` | u32 | the case, 0 for none |
 | 32 | `email_bytes` | u16, 1..255 | tail part: the email |
-| 34 | `route` | u8, 1..5 | open, part, done, get an item, get an export |
+| 34 | `route` | u8, 1..6 | open, part, done, get an item to look at, get an export, get an item as a file to keep |
 | 35 | `kind` | u8, 0..2 | none, image, video |
 | 36 | `scope` | u8, 0..3 | none, staff, owners, case |
 | 37 | `part` | u8, 0..63 | the part |

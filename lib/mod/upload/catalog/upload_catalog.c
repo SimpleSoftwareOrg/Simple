@@ -13,7 +13,7 @@ static const ev_field upload_asked_fields[] = {
     {.name = "email_bytes", .scalar = EV_U16, .role = EV_TAIL_PART, .offset = offsetof(upload_asked, email_bytes), .count = 1,
      .bounded = true, .low = 1, .high = UPLOAD_EMAIL_MAX},
     {.name = "route", .scalar = EV_U8, .offset = offsetof(upload_asked, route), .count = 1,
-     .bounded = true, .low = UPLOAD_ASK_OPEN, .high = UPLOAD_ASK_EXPORT},
+     .bounded = true, .low = UPLOAD_ASK_OPEN, .high = UPLOAD_ASK_ORIGINAL},
     {.name = "kind", .scalar = EV_U8, .offset = offsetof(upload_asked, kind), .count = 1,
      .bounded = true, .low = UPLOAD_KIND_NONE, .high = UPLOAD_KIND_VIDEO},
     {.name = "scope", .scalar = EV_U8, .offset = offsetof(upload_asked, scope), .count = 1,

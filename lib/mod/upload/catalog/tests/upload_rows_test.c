@@ -35,7 +35,7 @@ static const row_expect asked_rows[] = {
     {"number", EV_U32, EV_PLAIN, 24, 1, false, 0, 0},
     {"case_id", EV_U32, EV_PLAIN, 28, 1, false, 0, 0},
     {"email_bytes", EV_U16, EV_TAIL_PART, 32, 1, true, 1, 255},
-    {"route", EV_U8, EV_PLAIN, 34, 1, true, 1, 5},
+    {"route", EV_U8, EV_PLAIN, 34, 1, true, 1, 6},
     {"kind", EV_U8, EV_PLAIN, 35, 1, true, 0, 2},
     {"scope", EV_U8, EV_PLAIN, 36, 1, true, 0, 3},
     {"part", EV_U8, EV_PLAIN, 37, 1, true, 0, 63},
@@ -193,6 +193,7 @@ static void t_codes_keep_their_values_2(ctest_t *test) {
     CHECK_EQ_U64(test, UPLOAD_ASK_DONE, 3);
     CHECK_EQ_U64(test, UPLOAD_ASK_GET, 4);
     CHECK_EQ_U64(test, UPLOAD_ASK_EXPORT, 5);
+    CHECK_EQ_U64(test, UPLOAD_ASK_ORIGINAL, 6);
     CHECK_EQ_U64(test, UPLOAD_KIND_NONE, 0);
     CHECK_EQ_U64(test, UPLOAD_KIND_IMAGE, 1);
     CHECK_EQ_U64(test, UPLOAD_KIND_VIDEO, 2);
