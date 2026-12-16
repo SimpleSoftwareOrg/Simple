@@ -220,7 +220,7 @@ static const ev_field cases_media_seen_fields[] = {
     {.name = "owner_kind", .scalar = EV_U8, .offset = offsetof(cases_media_seen, owner_kind), .count = 1,
      .bounded = true, .low = 0, .high = CASES_OWNER_ARTICLE},
     {.name = "act", .scalar = EV_U8, .offset = offsetof(cases_media_seen, act), .count = 1,
-     .bounded = true, .low = CASES_MEDIA_OPEN, .high = CASES_MEDIA_EXPORT},
+     .bounded = true, .low = CASES_MEDIA_OPEN, .high = CASES_MEDIA_ORIGINAL},
     {.name = "why", .scalar = EV_U8, .offset = offsetof(cases_media_seen, why), .count = 1,
      .bounded = true, .low = CASES_WHY_ALLOWED, .high = CASES_WHY_FAILED},
     {.name = "reserved", .scalar = EV_U8, .role = EV_RESERVED, .offset = offsetof(cases_media_seen, reserved), .count = 1},

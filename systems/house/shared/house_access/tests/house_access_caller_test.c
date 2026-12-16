@@ -9,7 +9,7 @@ static const house_media_facts staff_media = {.scope_case = NULL, .scope = 1};
 
 static void check_cases_shut(ctest_t *test, const house_caller *caller) {
     const house_case_facts *target = house_bench_case(0, 5);
-    for (uint8_t action = 1; action <= 20; action++) {
+    for (uint8_t action = 1; action <= 21; action++) {
         CHECK(test, house_bench_is(house_bench_on_case(caller, action, target, 100), 2, 2));
         CHECK(test, house_bench_is(house_bench_on_case(caller, action, NULL, 100), 2, 2));
     }
@@ -34,8 +34,8 @@ static void t_case_action_values_are_fixed(ctest_t *test) {
                                      HOUSE_CASE_COMPLETE_ACTION, HOUSE_CASE_SET_OUTCOME, HOUSE_CASE_BANS,
                                      HOUSE_CASE_EXPORT, HOUSE_CASE_PEOPLE, HOUSE_CASE_PERSON, HOUSE_CASE_SET_PERSON,
                                      HOUSE_CASE_GRANT, HOUSE_CASE_REVOKE, HOUSE_CASE_AUDIT, HOUSE_CASE_ERASE,
-                                     HOUSE_CASE_MEDIA_GET, HOUSE_CASE_MEDIA_ATTACH};
-    for (int64_t index = 0; index < 20; index++) CHECK_EQ_I64(test, values[index], index + 1);
+                                     HOUSE_CASE_MEDIA_GET, HOUSE_CASE_MEDIA_ATTACH, HOUSE_CASE_MEDIA_ORIGINAL};
+    for (int64_t index = 0; index < 21; index++) CHECK_EQ_I64(test, values[index], index + 1);
 }
 
 static void t_knowhow_action_values_are_fixed(ctest_t *test) {

@@ -150,6 +150,14 @@ static void t_a_grant_names_a_case_a_person_a_level_and_an_end_day(ctest_t *test
     CHECK(test, !fixed_valid(&cases_access_set_entry, &grant, sizeof grant));
 }
 
+static void t_a_file_request_names_one_of_six_acts(ctest_t *test) {
+    cases_media_seen seen = {.conn = 1, .why = CASES_WHY_NO_FILE};
+    for (uint8_t act = 0; act < 8u; act++) {
+        seen.act = act;
+        CHECK(test, fixed_valid(&cases_media_seen_entry, &seen, sizeof seen) == (act >= CASES_MEDIA_OPEN && act <= CASES_MEDIA_ORIGINAL));
+    }
+}
+
 static void t_a_view_record_names_an_action_an_outcome_and_a_caller(ctest_t *test) {
     cases_viewed seen = {.conn = UINT64_MAX, .person = 0, .action = 20, .outcome = 4, .caller = 3};
     CHECK(test, fixed_valid(&cases_viewed_entry, &seen, sizeof seen));
@@ -246,8 +254,6 @@ static void t_a_file_request_names_what_was_asked_and_why(ctest_t *test) {
     CHECK(test, fixed_valid(&cases_media_seen_entry, &seen, sizeof seen));
     seen.why = 10;
     CHECK(test, !fixed_valid(&cases_media_seen_entry, &seen, sizeof seen));
-    seen = (cases_media_seen){.act = 6, .why = 1};
-    CHECK(test, !fixed_valid(&cases_media_seen_entry, &seen, sizeof seen));
     CHECK(test, fixed_valid(&cases_upload_opened_entry, &opened, sizeof opened));
     opened.parts = 65;
     CHECK(test, !fixed_valid(&cases_upload_opened_entry, &opened, sizeof opened));
@@ -265,6 +271,7 @@ CTEST_SUITE("cases_entries",
              t_a_case_holds_a_title_and_a_description_up_to_their_limits},
             {"case_values_are_bounded_at_their_limits", t_case_values_are_bounded_at_their_limits},
             {"a_grant_names_a_case_a_person_a_level_and_an_end_day", t_a_grant_names_a_case_a_person_a_level_and_an_end_day},
+            {"a_file_request_names_one_of_six_acts", t_a_file_request_names_one_of_six_acts},
             {"a_view_record_names_an_action_an_outcome_and_a_caller", t_a_view_record_names_an_action_an_outcome_and_a_caller},
             {"profiles_roles_and_relations_are_bounded", t_profiles_roles_and_relations_are_bounded},
             {"entries_actions_and_outcomes_are_bounded", t_entries_actions_and_outcomes_are_bounded},

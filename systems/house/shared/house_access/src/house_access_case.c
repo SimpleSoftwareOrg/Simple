@@ -9,7 +9,7 @@ typedef struct case_rule {
     uint8_t need;
 } case_rule;
 
-static const case_rule case_rules[HOUSE_CASE_MEDIA_ATTACH + 1] = {
+static const case_rule case_rules[HOUSE_CASE_MEDIA_ORIGINAL + 1] = {
     [HOUSE_CASE_LIST] = {TARGET_NONE, NEED_ANY_STAFF},
     [HOUSE_CASE_SEARCH] = {TARGET_NONE, NEED_ANY_STAFF},
     [HOUSE_CASE_GET] = {TARGET_CASE, NEED_VIEW},
@@ -30,6 +30,7 @@ static const case_rule case_rules[HOUSE_CASE_MEDIA_ATTACH + 1] = {
     [HOUSE_CASE_ERASE] = {TARGET_ERASE, NEED_OWNER},
     [HOUSE_CASE_MEDIA_GET] = {TARGET_CASE, NEED_VIEW},
     [HOUSE_CASE_MEDIA_ATTACH] = {TARGET_CASE, NEED_CONTRIBUTE},
+    [HOUSE_CASE_MEDIA_ORIGINAL] = {TARGET_CASE, NEED_OWNER},
 };
 
 static house_verdict untargeted(const house_caller *caller, uint8_t need) {
@@ -89,7 +90,7 @@ static house_verdict on_profile(const house_caller *caller, const house_case_ask
 
 house_verdict house_access_case(const house_caller *caller, const house_case_ask *ask) {
     if (ask == NULL || !house_access_admitted(caller)) return house_access_refused();
-    if (ask->action == 0 || ask->action > HOUSE_CASE_MEDIA_ATTACH) return house_access_refused();
+    if (ask->action == 0 || ask->action > HOUSE_CASE_MEDIA_ORIGINAL) return house_access_refused();
     case_rule rule = case_rules[ask->action];
     if (rule.target == TARGET_NONE) return untargeted(caller, rule.need);
     if (rule.target == TARGET_PROFILE) return on_profile(caller, ask, rule.need);

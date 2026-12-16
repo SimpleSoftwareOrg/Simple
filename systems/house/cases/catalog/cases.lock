@@ -104,7 +104,7 @@ range field type 1 7
 range field parts 1 64
 18 cases.media_seen 46b8e73d84269c694eb49db869220e4b91b590e882b9d9dbff2abff8c51dfb79
 range field owner_kind 0 2
-range field act 1 5
+range field act 1 6
 range field why 1 9
 19 cases.upload_opened c7705d5a9390f953743aad14f584879e42f7b6f5a41a376ae9cbcc5ad33038ed
 range field upload 1 4294967295

@@ -39,7 +39,8 @@ static bool may(uint32_t place, uint32_t person) {
     return model.level[place][person] != CASES_LEVEL_REVOKED;
 }
 
-static bool may_get(uint32_t media, uint32_t person) {
+static bool may_get(uint8_t route, uint32_t media, uint32_t person) {
+    if (route == UPLOAD_ASK_ORIGINAL && (person != GATE_OWNER || !model.owner)) return false;
     for (uint32_t index = 0; index < model.count; index++) {
         if (model.media[index] == media) return may(model.place[index], person);
     }
@@ -51,23 +52,25 @@ static void permits_hold(void) {
     require(desk != NULL && desk->dropped == 0u);
     for (uint32_t index = 0; index < CASES_MEDIA_PERMITS; index++) {
         const cases_media_permit *permit = &desk->permits[index];
-        if (permit->person != 0u && permit->cut == 0u) require(may_get(permit->media, permit->person));
+        uint8_t route = permit->act == CASES_MEDIA_ORIGINAL ? UPLOAD_ASK_ORIGINAL : UPLOAD_ASK_GET;
+        if (permit->person != 0u && permit->cut == 0u) require(may_get(route, permit->media, permit->person));
     }
 }
 
 static void get(const uint8_t *bytes) {
     uint32_t person = bytes[1] % PEOPLE;
     uint32_t media = model.count == 0u ? bytes[2] : model.media[bytes[2] % model.count];
+    uint8_t route = bytes[5] % 2u == 0u ? UPLOAD_ASK_GET : UPLOAD_ASK_ORIGINAL;
     upload_answer answer = {0};
     if (bytes[3] % 8u == 0u) media ^= bytes[4];
-    gate_ask(UPLOAD_ASK_GET, media, gate_emails[person]);
+    gate_ask(route, media, gate_emails[person]);
     require(gate_count(CASES_UPLOAD_ANSWER) + gate_count(CASES_UPLOAD_SERVE) == 1u && gate_count(CASES_MEDIA_SEEN) == 1u);
     if (gate_count(CASES_UPLOAD_SERVE) == 1u) {
-        require(may_get(media, person));
+        require(may_get(route, media, person));
         return;
     }
     require(gate_output(CASES_UPLOAD_ANSWER, &answer, sizeof answer));
-    require(answer.status == (may_get(media, person) ? LATER : NOT_FOUND));
+    require(answer.status == (may_get(route, media, person) ? LATER : NOT_FOUND));
     require(answer.upload == 0u && answer.media == 0u && answer.bytes == 0u && answer.parts == 0u);
 }
 
@@ -117,7 +120,7 @@ static void change_access(const uint8_t *bytes) {
 static void ask_anything(const uint8_t *bytes) {
     upload_asked asked = {.starts = bytes[5] % 2u == 0u ? GATE_STARTS : bytes[5], .bytes = (uint64_t)bytes[1] << (bytes[2] % 40u),
                           .number = bytes[3] % 2u == 0u ? model.last : bytes[3], .case_id = GATE_CASE + bytes[4] % 4u,
-                          .route = 1u + bytes[1] % 5u, .kind = 1u + bytes[3] % 2u, .scope = 1u + bytes[4] % 3u};
+                          .route = 1u + bytes[1] % 6u, .kind = 1u + bytes[3] % 2u, .scope = 1u + bytes[4] % 3u};
     gate_send(&asked, gate_emails[bytes[5] % PEOPLE]);
     require(gate_count(CASES_UPLOAD_ANSWER) + gate_count(CASES_UPLOAD_SERVE) <= 1u);
 }

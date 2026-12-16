@@ -111,7 +111,7 @@ static house_verdict model_known_action(const house_caller *caller, const house_
 
 house_verdict house_access_model_case(const house_caller *caller, const house_case_ask *ask) {
     if (ask == NULL || !usable(caller)) return say(2, 2);
-    if (ask->action < 1 || ask->action > 20) return say(2, 2);
+    if (ask->action < 1 || ask->action > 21) return say(2, 2);
     return model_known_action(caller, ask);
 }
 
