@@ -44,6 +44,9 @@ that isn't erased. Staff see one that is part of a case they may view today. An 
 The caller lends the room for the facts of 32 cases. `cases_file_access_test` has the table: owner, granted, not granted and removed, against a case
 that is open, closed, erased, not granted, granted until yesterday and until today, and a profile in two cases, in none, erased and unknown.
 
+`cases_file_profile_cases` only counts cases and doesn't look at the profile: for an erased one it still gives a number. Never show that number without asking
+`cases_file_may_see_profile` first. The list of profiles, its only caller, does: it skips an erased profile before it counts.
+
 ## Tests
 
 `tests/cases_file_kit.c` folds invented records (aliases such as `guest-a`) and checks that each pool's slices add up
