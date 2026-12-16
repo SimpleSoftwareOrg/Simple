@@ -105,6 +105,7 @@ static void t_other_requests_carry_no_range(ctest_t *test) {
     CHECK_EQ_U64(test, of_request("/media", "Range: bytes=2-9\r\n").form, MEDIA_RANGE_NONE);
     CHECK_EQ_U64(test, of_request("/media/app.js", "Range: bytes=2-9\r\n").form, MEDIA_RANGE_NONE);
     CHECK_EQ_U64(test, of_request("/media/export/5", "Range: bytes=2-9\r\n").form, MEDIA_RANGE_NONE);
+    CHECK_EQ_U64(test, of_request("/media/5/original", "Range: bytes=2-9\r\n").form, MEDIA_RANGE_NONE);
 }
 
 static void t_a_repeated_or_conditional_range_is_left_out(ctest_t *test) {

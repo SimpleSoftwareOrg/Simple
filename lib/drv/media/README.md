@@ -47,6 +47,7 @@ for everything else; on `NONE` the path is all zero.
 | `/media/<upload>/done` | `DONE` 5 | upload | 0 |
 | `/media/<media>` | `ITEM` 6 | media | 0 |
 | `/media/export/<export>` | `EXPORT` 7 | export | 0 |
+| `/media/<media>/original` | `ORIGINAL` 8 | media | 0 |
 
 A number is 1 to 10 decimal digits without a leading zero, value 1..4,294,967,295; a part is 0..63 (`0` itself is
 the one number with a leading zero). There is no decoding: `%`, `.` segments, `//`, a query, a fragment, a trailing
@@ -92,7 +93,7 @@ asks for is `same-origin`.
 
 ## Byte ranges
 
-`request.range` is read for `/media/<media>` only. `media_range_parse` takes one range of the unit `bytes`
+`request.range` is read for `/media/<media>` only, never for an original. `media_range_parse` takes one range of the unit `bytes`
 (`bytes=2-9`, `bytes=2-`, `bytes=-7`); anything else (malformed, several ranges, another unit), a repeated `Range` and
 any `If-Range` (no answer carries a validator) is no range, so the whole file is sent. `media_range_apply(range, total)`
 gives `WHOLE`, `PART` with `first` and `bytes` (cut at the end of the file) or `PAST`, which is answered 416.
@@ -189,13 +190,13 @@ no-referrer` and `Connection: keep-alive` or `close`. The body is the caller's.
 | `PAGE` | 200 | `text/html; charset=utf-8`, CSP `default-src 'none'; script-src 'self'; connect-src 'self'; img-src 'self'; media-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'` |
 | `SCRIPT` | 200 | `text/javascript; charset=utf-8`, CSP `default-src 'none'; frame-ancestors 'none'` |
 | `JSON` | 200 | `application/json`, CSP `default-src 'none'; frame-ancestors 'none'` |
-| `MEDIA` | 200, 206 | `Content-Type` from the type code only, CSP `default-src 'none'; sandbox`, `Content-Disposition` with a file name made of the number and the type: `inline` for the picture and video types of the fixed list (`media-123.jpg`), so that the page can show them without a file on the phone, `attachment` for everything else (`export-123.txt`), `Accept-Ranges: bytes` (an export: `none`); 206 adds `Content-Range: bytes <first>-<last>/<total>` |
+| `MEDIA` | 200, 206 | `Content-Type` from the type code only, CSP `default-src 'none'; sandbox`, `Content-Disposition` with a file name made of the number and the type: `inline` for the picture and video types of the fixed list (`media-123.jpg`), so that the page can show them without a file on the phone, `attachment` for everything else (`export-123.txt`) and for every original, `Accept-Ranges: bytes` (an export or an original: `none`); 206 adds `Content-Range: bytes <first>-<last>/<total>` |
 | `ERROR` | 400, 401, 403, 404, 405, 409, 411, 413, 415, 416, 429, 431, 500, 503, 507 | CSP `default-src 'none'; frame-ancestors 'none'`, no body; 405 adds `Allow` with the one allowed method, 416 `Content-Range: bytes */<total>`, 503 `Retry-After: 2`, 429 `Retry-After: 60` |
 
 Refused: an unknown kind, type, method or status; a status other than 200 for a non-error or 200 for an error; an
 error with a body; `allow` set without 405 or 405 without `allow`; a media answer without a known type or a
 number, a type or a number on any other kind, a 206 that does
-not lie within `total`, is empty or is an export's, a 416 without `total`, and `first` or `total` on any other status.
+not lie within `total`, is empty or is an export's, `original` on anything but a whole file, a 416 without `total`, and `first` or `total` on any other status.
 
 ## For the next task (the listener)
 
