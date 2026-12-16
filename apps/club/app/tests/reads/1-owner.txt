@@ -1,0 +1,165 @@
+person owner
+call cases "action":"audit","case":<case-a>
+answer shown
+> - 2027-01-15 10:00 | caller01 | set outcome | case <case-a> | profile <profile-erased> | allowed
+> - 2027-01-15 10:00 | caller01 | set outcome | case <case-a> | profile <profile-a> | allowed
+> - 2027-01-15 10:00 | caller01 | add action | case <case-a> | allowed
+> - 2027-01-15 10:00 | caller01 | add entry | case <case-a> | allowed
+> - 2027-01-15 10:00 | caller01 | update | case <case-a> | allowed
+> - 2027-01-15 10:00 | caller01 | update | case <case-a> | profile <profile-erased> | allowed
+> - 2027-01-15 10:00 | caller01 | update | case <case-a> | profile <profile-a> | allowed
+> - 2027-01-15 10:00 | caller01 | grant | case <case-a> | allowed
+> - 2027-01-15 10:00 | caller01 | open | case <case-a> | allowed
+> Showing 9 of 9 audit rows, newest first.
+> Allowed calls since 2027-01-15 10:00; 0 older entries are kept in the log, 0 of them of this case.
+call cases "action":"audit","show":"refused"
+answer shown
+> - 2027-01-15 10:00 | staff-a | get | case <case-b> | refused
+> Showing 1 of 1 audit rows, newest first.
+> Refused calls since 2027-01-15 10:00; 0 older entries are kept in the log.
+call cases "action":"status"
+answer shown
+> The case files are open: cases, profiles, roles, entries, actions, outcomes and bans. Cases are kept indefinitely.
+> Cases: 2 of 1024.
+> Grants: 1 of 512.
+> Case text bytes: 108 of 262144.
+> Profiles: 3 of 512.
+> Profile roles: 4 of 1024.
+> Links between cases: 1 of 256.
+> Profile text bytes: 60 of 65536.
+> Entries: 2 of 1024.
+> Entry text bytes: 46 of 131072.
+> Actions: 2 of 512.
+> Outcomes: 2 of 256.
+> Action and outcome text bytes: 95 of 32768.
+call cases "action":"list"
+answer shown
+> - case <case-b> (2027-002), investigating, changed 2027-01-15: Broken glass at the bar
+> - case <case-a> (2027-001), open, changed 2027-01-15: Argument at the door
+> Showing 2 of 2 cases that you may see.
+call cases "action":"get","case":<case-a>
+answer shown
+> Case <case-a> (2027-001): Argument at the door
+> Status open; outside; night of 2027-01-14
+> Opened 2027-01-15 10:00 by caller01; changed 2027-01-15 10:00
+> Kept indefinitely; reason: legal evidence
+> Access: the owners
+> - staff-a (person 2): view until 2027-03-01
+> Two guests argued at the door.
+> People:
+> - guest-a (profile <profile-a>): subject; outcome: banned from the night of 2027-01-01 to the night of 2027-06-30, both included, every event (Invented Station One, REF-A-1)
+> - profile <profile-erased> (profile <profile-erased>): witness; outcome: banned from the night of 2027-01-01 to the night of 2027-06-30, both included, every event (Invented Station Nine, REF-GONE-77)
+> Related cases: <case-b>
+> Actions:
+> - 1. Call guest-a; due 2027-02-01; for staff-a; open
+> Entries: 1; list_case_entries shows them.
+> Files: none
+call cases "action":"get","case":<case-b>
+answer shown
+> Case <case-b> (2027-002): Broken glass at the bar
+> Status investigating; inside
+> Opened 2027-01-15 10:00 by caller01; changed 2027-01-15 10:00; assigned to staff-b
+> Kept indefinitely; reason: legal evidence
+> Access: the owners
+> A glass broke and somebody was cut.
+> People:
+> - guest-a (profile <profile-a>): witness
+> - guest-b (profile <profile-b>): victim
+> Related cases: <case-a>
+> Actions:
+> - 1. Order new glasses; done: Ordered
+> Entries: 1; list_case_entries shows them.
+> Files: none
+call cases "action":"entries","case":<case-a>
+answer shown
+> Entry 1, 2027-01-15 10:00, recorded by caller01, from staff:
+> The door team parted them.
+> Showing 1 of 1 entries.
+call cases "action":"entries","case":<case-b>
+answer shown
+> Entry 1, 2027-01-15 10:00, recorded by caller01, from guest:
+> First aid was given.
+> Showing 1 of 1 entries.
+call cases "action":"people"
+answer shown
+> - profile <profile-a>: guest-a (cases: 2)
+> - profile <profile-b>: guest-b (cases: 1)
+> Showing 2 of 2 profiles that you may see.
+call cases "action":"person","profile":<profile-a>
+answer shown
+> Profile <profile-a>: guest-a
+> Red scarf.
+> Contacts: a@example.com
+> Cases:
+> - case <case-a>: subject; outcome: banned from the night of 2027-01-01 to the night of 2027-06-30, both included, every event
+> - case <case-b>: witness
+call cases "action":"person","profile":<profile-b>
+answer shown
+> Profile <profile-b>: guest-b
+> Blue coat.
+> Contacts: b@example.com
+> Cases:
+> - case <case-b>: victim
+erased cases "action":"person","profile":<profile-erased>
+answer error
+> Not found: there is no profile <profile-erased> that you may see.
+call cases "action":"bans"
+answer shown
+> - guest-a: banned until the night of 2027-06-30, included, from every event
+> Active bans on the night of 2027-01-14: 1.
+call knowhow "action":"status"
+answer shown
+> The know-how base is open: create, update, get, list, search, history, restore, link, check, archive, require and read.
+> People facts received: 4
+> Calendar facts received: 0
+> Staff role facts received: 0 (roles are set with labour set_role)
+> Notification answers received: 2
+> Texts stored: 4
+call knowhow "action":"list"
+answer shown
+> Know-how articles (number | title | category | access | version | changed):
+> <article-staff> | Opening the bar | category 0 | staff | version 2 | 2027-01-15 10:00 by caller01 | required reading
+> <article-owners> | Paying the bar suppliers | category 0 | owners only | version 1 | 2027-01-15 10:00 by caller01
+call knowhow "action":"list","archived":true
+answer shown
+> Know-how articles (number | title | category | access | version | changed):
+> <article-archived> | The old bar till | category 0 | staff | version 1 | 2027-01-15 10:00 by caller01 | archived
+call knowhow "action":"search","text":"bar"
+answer shown
+> Articles with "bar": 2 (title hits first, then the most hits)
+> <article-staff> | Opening the bar | 2 hits
+>    Opening the bar Switch on the lights, then the coffee machine.  bar
+> <article-owners> | Paying the bar suppliers | 1 hit
+>    Paying the bar suppliers Only on Mondays.  
+call knowhow "action":"get","article":<article-staff>
+answer shown
+> Article <article-staff>: Opening the bar
+> Version 2 of 2, 2027-01-15 10:00 by caller01; category 0; staff
+> Required reading for staff-a, staff-b.
+> Marked read for version 2: staff-b
+> See also: <article-owners> Paying the bar suppliers
+> Tags: bar
+> Switch on the lights, then the coffee machine.
+call knowhow "action":"get","article":<article-staff>,"version":1
+answer error
+> Failed: the text of that version was not stored, so it cannot be shown.
+call knowhow "action":"get","article":<article-owners>
+answer shown
+> Article <article-owners>: Paying the bar suppliers
+> Version 1 of 1, 2027-01-15 10:00 by caller01; category 0; owners only
+> Only on Mondays.
+call knowhow "action":"get","article":<article-archived>
+answer shown
+> Article <article-archived>: The old bar till
+> Version 1 of 1, 2027-01-15 10:00 by caller01; category 0; staff
+> Archived: list and search leave it out.
+> No longer used.
+call knowhow "action":"history","article":<article-staff>
+answer shown
+> History of article <article-staff>: Opening the bar (newest first; the last 32 versions are kept)
+> version 2 | 2027-01-15 10:00 | caller01 | 64 bytes | text being stored
+> version 1 | 2027-01-15 10:00 | caller01 | 39 bytes | text being stored
+call knowhow "action":"history","article":<article-owners>
+answer shown
+> History of article <article-owners>: Paying the bar suppliers (newest first; the last 32 versions are kept)
+> version 1 | 2027-01-15 10:00 | caller01 | 40 bytes | text being stored

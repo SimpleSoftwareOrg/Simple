@@ -335,6 +335,51 @@ c_test(
     deps = [":files_kit"],
 )
 
+c_embed(name = "reads_never", src = "tests/reads/0-never.txt", symbol = "club_reads_never", max_bytes = 65536)
+
+c_embed(name = "reads_owner", src = "tests/reads/1-owner.txt", symbol = "club_reads_owner", max_bytes = 65536)
+
+c_embed(name = "reads_viewer", src = "tests/reads/2-viewer.txt", symbol = "club_reads_viewer", max_bytes = 65536)
+
+c_embed(name = "reads_staff", src = "tests/reads/3-staff.txt", symbol = "club_reads_staff", max_bytes = 65536)
+
+c_embed(name = "reads_outsider", src = "tests/reads/4-outsider.txt", symbol = "club_reads_outsider", max_bytes = 65536)
+
+c_embed(name = "reads_reader", src = "tests/reads/5-reader.txt", symbol = "club_reads_reader", max_bytes = 65536)
+
+c_library(
+    name = "reads_kit",
+    srcs = [],
+    headers = ["tests/club_reads_answers.h", "tests/club_reads_calls.h", "tests/club_reads_log.h"],
+    exported_deps = [
+        ":sim_kit",
+        "//lib/base/core:core",
+        "//lib/fmt/jdom:jdom",
+        "//systems/house/cases/cases_file:cases_file",
+        "//systems/house/cases/cases_keep:cases_keep",
+        "//systems/house/knowhow/knowhow_keep:knowhow_keep",
+        "//systems/house/system:system",
+    ],
+)
+
+c_test(
+    name = "club_reads_test",
+    srcs = ["tests/club_reads_test.c", "tests/club_reads_answers.c", "tests/club_reads_calls.c", "tests/club_reads_log.c", "tests/club_sim.c", "tests/club_sim_run.c"],
+    deps = [
+        ":reads_kit",
+        ":reads_never",
+        ":reads_outsider",
+        ":reads_owner",
+        ":reads_reader",
+        ":reads_staff",
+        ":reads_viewer",
+        "//apps/club/reads:reads",
+        "//systems/front/system:table",
+        "//systems/house/cases/catalog:catalog",
+        "//systems/house/knowhow/catalog:catalog",
+    ],
+)
+
 c_test(
     name = "club_unknown_test",
     srcs = ["tests/club_unknown_test.c", "tests/club_files.c", "tests/club_sim.c", "tests/club_sim_run.c"],
