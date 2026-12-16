@@ -62,7 +62,7 @@ The texts (`access.c` and `caller.c`):
 | 0: a server row without a directory | `Refused: this server has no people list.` |
 | 1 `CALLER_BAD_EMAIL` | `Refused: the sign-in email cannot be used here.` |
 | 2 `CALLER_FULL` | `Refused: the caller could not be added to the people list, because it is full.` |
-| 3 `CALLER_NOT_ADDED`, and every reason 4 to 255 | `Refused: the caller could not be added to the people list.` |
+| 3 `CALLER_NOT_ADDED`, and every reason 4 to 255 | `Refused: you are not on the people list and could not be added; ask an owner to add you.` |
 
 It never returns NULL. `caller_verdict_word` gives today's `tokencheck_word`: `ok`, `arg`, `clock`, `shape`, `alg`,
 `no_keys`, `kid_bad`, `kid_unknown`, `signature`, `internal`, `issuer`, `audience`, `times`, `not_yet`, `expired`,

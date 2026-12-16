@@ -12,7 +12,8 @@
 enum { ARENA_BYTES = 1048576, JSON_BYTES = 65536, ACTION_BYTES = 64 };
 
 const char *const club_reads_files[CLUB_READS_FILES] = {"0-never.txt", "1-owner.txt",    "2-viewer.txt",
-                                                        "3-staff.txt", "4-newcomer.txt", "5-reader.txt"};
+                                                        "3-staff.txt", "4-newcomer.txt", "5-reader.txt",
+                                                        "6-removed.txt"};
 
 static _Alignas(16) unsigned char arena_bytes[ARENA_BYTES];
 static char json[JSON_BYTES];

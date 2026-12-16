@@ -66,6 +66,8 @@ void model_ask(const model_case *input, uint64_t conn, model_output *output) {
     if (holder != 0) {
         model_span held = model_email_of(input->people, holder);
         push_known(output, conn, holder, &held);
+    } else if (model_was_removed(input->people, email) && !model_owner_listed(input->owners, email)) {
+        push_refused(output, conn, email, CALLER_NOT_ADDED);
     } else if (!model_email_ok(email)) {
         push_refused(output, conn, email, CALLER_BAD_EMAIL);
     } else if (input->people->n_people >= PEOPLE_CAP) {
