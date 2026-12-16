@@ -122,8 +122,10 @@ When the walk meets the end of the file or an invalid record:
 
 So a tail that was never acknowledged (any prefix, any subset of pages, zeros, whole records without COMMIT, a
 COMMIT with another file's value, a forged COMMIT inside a payload) is cut, and damage under a real COMMIT is
-refused. The walk reads the file in windows of `group_max + 40` bytes and keeps the unread part of a window, so
-each byte is read about once.
+refused. The walk reads the file in windows of `group_max + 40` bytes. A group that its COMMIT closes inside the held
+bytes is visited from there; only when none does, the unread part moves to the front and the window is filled again,
+and the verdict is always taken on a full window. So each byte is read once, and the bytes moved at a refill are less
+than one group, however many groups a window holds.
 
 The first group of every file a host writes is its OPEN group, at most `RAWFILE_FIRST_GROUP_MAX` = `16 + 32,768 + 40`
 = 32,824 bytes, and a converted file's first group is committed by the creating `replace`. So a file in which no
@@ -288,6 +290,7 @@ start, and `window_bytes` is then 0. `record.group` is `window_at`. Move a curso
 | `tests/rawfile_open_test.c` | every argument rule of open, create, create with `import`, missing files |
 | `tests/rawfile_walk_test.c` | visits, refusal, a cursor inside a visit, bad headers, accessors |
 | `tests/rawfile_commit_test.c` | commit results, two syncs, `RAWFILE_DAMAGED`, group limits, the file value |
+| `tests/rawfile_window_test.c` | files longer than the window against `rawfile_walk_model`: small groups share a window, ends at every place around a window's end, large records, a tail torn at every byte of the last group, changed bytes, a file that grows, short and failed reads |
 | `tests/rawfile_cursor_test.c` | cursors: groups, starting offsets, the synced end, groups larger than the window, failures |
 | `tests/rawfile_crash_test.c` | the `SIMFS_FAULT_DIE` rows of section 8.9 (crash, revive, reopen with a fresh guard) |
 
@@ -310,6 +313,8 @@ apps' group-size tests use it (P753).
 | `tests/rawfile_refkit.c` | the tests' file of three groups (two EVENTs and an OPEN; a format 1 copy of the first EVENT; one more EVENT) and a counting, failing port |
 | `tests/rawfile_resolve_model.c` | the fuzz target's own model of `rawfile_resolve` (its own parse of an EVENT, the side file's CRC-32C) |
 | `tests/rawfile_open_fuzz.c` | the fuzzer's bytes, or a generated file with a fuzzed tail or damage, open the same read-only and writable, again with nothing cut, and a cursor reads what open visited; every byte of the file before the writable open is afterwards in the file or in a whole side record, and a side file exists exactly when bytes were cut. Generated groups hold EVENTs, OPENs and format 1 copies of earlier or same-group EVENTs, some with a changed `seq`, system, `len`, `time_us`, payload byte or origin offset; every visited record is resolved as it is, with its group moved to the origin's end and to the end of the file, as a reference with the right and a wrong CRC, as the origin of a reference to itself, and with one written EVENT as origin, and the result is the model's exactly; a resolve writes no byte of the window past the origin |
+| `tests/rawfile_walk_model.c` | a walk of its own over the whole image: the records, groups, end, torn bytes and verdict an open must give |
+| `tests/rawfile_walk_fuzz.c` | generated files up to eleven windows long, with changed bytes and a cut end, give the model's answer read-only and writable |
 | `tests/rawfile_parse_fuzz.c` | a parsed record is consistent and rebuilds byte for byte with put and seal |
 
 Every row of the table of section 8.9 is a test of the same name.
