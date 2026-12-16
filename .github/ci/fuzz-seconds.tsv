@@ -217,7 +217,5 @@ simple//systems/venue/staff/view_report:view_report_fuzz	6.3
 simple//systems/venue/staff/view_shifts:view_shifts_fuzz	44.9
 simple//tools/lake/print:lakeprint_marks_fuzz	1.8
 simple//tools/parity/case:case_read_fuzz	0.7
-simple//tools/parity/cases/icash:icash_windows_fuzz	0.4
 simple//tools/parity/new:new_reply_fuzz	0.5
 simple//tools/parity/outside:outside_route_fuzz	0.4
-simple//tools/parity/sweep:sweep_load_fuzz	1.4

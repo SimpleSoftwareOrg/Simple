@@ -2,18 +2,17 @@
 
 The parity kits began as the proof that wave 5's new application answers as the old one did. With the old code gone,
 they are end-to-end regression tests. Each case drives the whole application through `clubd`'s root (`tools/parity/new`,
-`hostsim`), with every system live and the outside services scripted (`tools/parity/outside`). It pins every reply text
-and the state dump after the case against a golden file.
+`hostsim`), with every system live and the outside services scripted (`tools/parity/outside`). A test
+pins the reply texts it is about.
 
 | Directory | What it holds |
 |---|---|
-| `case` | the case format, transcripts, and `casecmp`, which compares a golden with a fresh run |
-| `cases/all` | the record of the deleted kits |
+| `case` | the case format and transcripts |
 | `new` | the runner that plays a case on the new application, with the golden `tools/list` and one pinned reply per read tool |
 | `outside` | the scripted outside services (Viva, iCash, D1) |
-| `seeds` | the shared seed event files |
-| `golden` | the old server's `tools/list`, `initialize` and tool rows, frozen |
-| `keys`, `sweep`, `readsweep` | the key fixture, generated sweeps, and read sweeps |
+| `seeds` | the seed event file of the dump's tests and the speed test |
+| `golden` | the old server's tool rows, frozen |
+| `keys` | the key fixture |
 
 ## The kits
 

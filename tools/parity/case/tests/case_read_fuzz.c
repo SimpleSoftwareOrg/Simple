@@ -5,9 +5,8 @@
 #include <string.h>
 
 #include "tools/parity/case/case.h"
-#include "tools/parity/case/casecmp.h"
 
-enum { WHY_BYTES = 1024, LINE_BYTES = 5242880, SCRATCH_BYTES = 1048576, JOIN_BYTES = 1048576, SEED_COUNT = 9, SIDES = 4 };
+enum { WHY_BYTES = 1024, HEAD_BYTES = 32, LINE_BYTES = 5242880, SCRATCH_BYTES = 1048576, JOIN_BYTES = 1048576, SEED_COUNT = 7 };
 
 static const char *const seeds[SEED_COUNT] = {
     "# invented\ncase people-basic\nat 1767225600\ninitialize\ntools/list token:reader@example.com\n"
@@ -18,19 +17,13 @@ static const char *const seeds[SEED_COUNT] = {
     "case c\nat 253402300799\nticks 1\n",
     "case c\nat 1\ncall - x {$A}\n",
     "case c\nat 1\nanswer s o 200 ../x\n",
-    "case c1 step 2\nold 2 1 Refused: no.\nnew 2 1 Refused: nope.\n\ncase c1 dump people\nold people 2 Bob\nnew p 2\n",
-    "case c1 step 1\nold 1 0 a\nnew 1 0 b\n",
     "case c\nat 1\ncrash\r\n",
 };
 
-static const char split_seed[] = "case c1\n1 0 a\n2 1 b\n\0case c1\n1 0 a\n2 1 c\n\0people 1\n\0people 2\n";
-
 static case_file fuzz_file;
 static case_values values;
-static casecmp_accepted accepted;
 static char why_memory[WHY_BYTES];
 static char line_memory[LINE_BYTES];
-static char report_memory[LINE_BYTES];
 static char scratch_memory[SCRATCH_BYTES];
 static char join_memory[JOIN_BYTES];
 static bool seeded;
@@ -95,15 +88,28 @@ static void run_step(uint32_t index, core_str_t reply, core_buf_t *lines) {
     case_put_line(lines, index + 1u, (index & 1u) != 0, case_text(&fuzz_file, step->call.arguments));
 }
 
-static void compare_with_itself(core_buf_t *lines) {
-    core_buf_t report;
-    casecmp_counts counts;
-    core_str_t text = core_buf_str(lines);
-    casecmp_input input = {case_text(&fuzz_file, fuzz_file.case_id), {text, text}, {text, text}};
-    require(core_buf_init(&report, report_memory, sizeof report_memory));
-    accepted.count = 0;
-    require(casecmp_run(&input, &accepted, &counts, &report) == CASECMP_PASS);
-    require(counts.differing == 0 && counts.accepted == 0 && counts.equal == fuzz_file.step_count * 2u + 1u);
+static void check_line(uint32_t step, core_str_t line) {
+    char head_memory[HEAD_BYTES];
+    core_buf_t head;
+    require(core_buf_init(&head, head_memory, sizeof head_memory));
+    core_buf_put_u64(&head, step);
+    core_buf_put_char(&head, ' ');
+    core_buf_put_char(&head, ((step - 1u) & 1u) != 0 ? '1' : '0');
+    core_buf_put_char(&head, ' ');
+    require(core_str_starts_with(line, core_buf_str(&head)));
+}
+
+static void check_lines(core_str_t text) {
+    core_str_t line = {NULL, 0};
+    core_str_t rest = text;
+    require(core_str_split_once(rest, core_str_from_cstr("\n"), &line, &rest));
+    require(core_str_starts_with(line, core_str_from_cstr("case ")));
+    for (uint32_t step = 1; step <= fuzz_file.step_count; step++) {
+        core_str_t from = rest;
+        require(core_str_split_once(from, core_str_from_cstr("\n"), &line, &rest));
+        check_line(step, line);
+    }
+    require(rest.len == 0);
 }
 
 static void run_case(core_str_t bytes) {
@@ -125,36 +131,7 @@ static void run_case(core_str_t bytes) {
         run_step(index, bytes, &lines);
     }
     require(!core_buf_overflow(&lines) && printable(core_buf_str(&lines)));
-    compare_with_itself(&lines);
-}
-
-static void split_sides(core_str_t bytes, core_str_t sides[SIDES]) {
-    size_t start = 0;
-    for (int index = 0; index < SIDES; index++) {
-        const char *zero = start < bytes.len ? memchr(bytes.ptr + start, '\0', bytes.len - start) : NULL;
-        size_t end = zero == NULL || index == SIDES - 1 ? bytes.len : (size_t)(zero - bytes.ptr);
-        sides[index] = start < bytes.len ? (core_str_t){bytes.ptr + start, end - start} : (core_str_t){NULL, 0};
-        start = end + 1u;
-    }
-}
-
-static void run_compare(core_str_t bytes) {
-    core_buf_t report;
-    core_str_t sides[SIDES];
-    casecmp_counts counts;
-    casecmp_verdict verdict;
-    require(core_buf_init(&report, report_memory, sizeof report_memory));
-    if (casecmp_read(&accepted, bytes, &report) != CASE_OK) {
-        require(accepted.count == 0);
-        accepted.count = 0;
-    }
-    require(accepted.count <= CASECMP_ENTRIES);
-    split_sides(bytes, sides);
-    require(core_buf_init(&report, report_memory, sizeof report_memory));
-    verdict = casecmp_run(&(casecmp_input){core_str_from_cstr("c1"), {sides[0], sides[1]}, {sides[2], sides[3]}},
-                          &accepted, &counts, &report);
-    require(verdict == (counts.differing == 0 ? CASECMP_PASS : CASECMP_FAIL));
-    require(counts.accepted <= accepted.count && !core_buf_overflow(&report));
+    check_lines(core_buf_str(&lines));
 }
 
 static void run_after_a_seed(core_str_t bytes) {
@@ -169,7 +146,6 @@ static void run_after_a_seed(core_str_t bytes) {
     memcpy(join_memory, seed.ptr, seed.len);
     memcpy(join_memory + seed.len, bytes.ptr + 1, bytes.len - 1u);
     run_case((core_str_t){join_memory, seed.len + bytes.len - 1u});
-    run_compare((core_str_t){join_memory, seed.len + bytes.len - 1u});
 }
 
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
@@ -177,13 +153,10 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     if (!seeded) {
         for (size_t index = 0; index < SEED_COUNT; index++) {
             run_case(core_str_from_cstr(seeds[index]));
-            run_compare(core_str_from_cstr(seeds[index]));
         }
-        run_compare((core_str_t){split_seed, sizeof split_seed - 1u});
         seeded = true;
     }
     run_case(bytes);
-    run_compare(bytes);
     run_after_a_seed(bytes);
     return 0;
 }

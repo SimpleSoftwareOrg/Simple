@@ -8,6 +8,14 @@ format; this package shares it byte for byte) from the new states. The file is o
 `no_side_file_is_written`). The package depends on no old code, so it links into the new runner; the old dump (`dump_old`)
 is another program, because the old and the new `resv` symbols clash (port.md 6.1).
 
+## Keep it: the fold proof's tool
+
+`check_dump_new` prints the whole state of an event file as text, offline from a folder. The proof that a change of a
+fold keeps every stored log's state dumps a backup copy with the program of main and of the branch, and compares the two.
+The scripts that run it stand outside the repository, in the lanes' work folders (lane A: `foldproof.sh`, `round4.sh`,
+`round8.sh`; lane B: `proof45.sh` to `proof47.sh`), so a search here finds no user but the tests. It stays until
+`clubd dump` can do the same.
+
 ## Use
 
 ```c

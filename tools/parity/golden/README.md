@@ -6,13 +6,10 @@ old registry is followed by a new run, and `old_golden_test` and `old_rows_test`
 
 | File | Content | Target, symbol |
 |---|---|---|
-| `tools_list.json` | the body of the old server's answer to `tools/list` (legacy era, version `2025-11-25`, JSON-RPC id 1, no caller): the 15 families | `:tools_list`, `golden_tools_list` |
-| `initialize.json` | the body of its answer to `initialize` (version `2025-11-25`) | `:initialize`, `golden_initialize` |
 | `rows/<family>.txt` | one family of the old registry: its row, its actions and every tool of its toolset | `:rows_<family>`, `golden_rows_<family>` |
 | `rows/server.txt` | the server row | `:rows_server`, `golden_rows_server` |
 
-The golden `tools/list` cannot stand for the tool rows: the old server lists families, so a tool's own bytes never
-appear in it. Catalog and Front table tasks compare their rows with the `rows/` files through these `c_embed`
+Catalog and Front table tasks compare their rows with the `rows/` files through these `c_embed`
 targets (`<symbol>` and `<symbol>_len`).
 
 ## Row files

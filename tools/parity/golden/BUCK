@@ -1,9 +1,5 @@
 load("@gate//rules:c.bzl", "c_embed")
 
-c_embed(name = "tools_list", src = "tools_list.json", symbol = "golden_tools_list", max_bytes = 262144, visibility = ["PUBLIC"])
-
-c_embed(name = "initialize", src = "initialize.json", symbol = "golden_initialize", max_bytes = 65536, visibility = ["PUBLIC"])
-
 c_embed(name = "rows_bank", src = "rows/bank.txt", symbol = "golden_rows_bank", max_bytes = 262144, visibility = ["PUBLIC"])
 
 c_embed(name = "rows_books", src = "rows/books.txt", symbol = "golden_rows_books", max_bytes = 262144, visibility = ["PUBLIC"])

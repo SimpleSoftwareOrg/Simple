@@ -21,9 +21,6 @@ void parity_new_prepare(parity_new_runner *runner, ports_kfs_t files, parity_new
     runner->case_now = 0;
     runner->keys_rule = 0;
     runner->settle_count = 0;
-    runner->boot_count = 0;
-    runner->restart_count = 0;
-    runner->run_starts = 0;
     runner->answer_count = 0;
     new_outside_clear(runner);
     new_crash_clear(runner);
@@ -100,17 +97,9 @@ static parity_new_rc rest_until_declared(parity_new_runner *runner, uint64_t unt
     return result == PARITY_NEW_OK ? settled(code) : result;
 }
 
-static void record_restart(parity_new_runner *runner) {
-    runner->run_starts++;
-    if (runner->run_starts < 2u || runner->restart_count >= PARITY_NEW_RESTARTS) return;
-    runner->restart[runner->restart_count] = hostsim_wall_ms(&runner->sim) / PARITY_NEW_SECOND_MS;
-    runner->restart_count++;
-}
-
 static parity_new_rc boot_by(parity_new_runner *runner, uint64_t until) {
     int code;
     runner->counts.starts++;
-    record_restart(runner);
     code = hostsim_start(&runner->sim);
     if (code == HOSTSIM_CRASHED && runner->crash.place != NULL) {
         runner->crash.crashes++;
@@ -126,13 +115,6 @@ static parity_new_rc boot(parity_new_runner *runner) {
     return boot_by(runner, 0);
 }
 
-static void record_boot(parity_new_runner *runner, int64_t now) {
-    if (runner->boot_count >= PARITY_NEW_BOOTS) return;
-    runner->boot[runner->boot_count] =
-        (parity_new_boot){now, now - NEW_START_LEAD_S, hostsim_wall_ms(&runner->sim) / PARITY_NEW_SECOND_MS};
-    runner->boot_count++;
-}
-
 static parity_new_rc boot_ahead(parity_new_runner *runner, int64_t now) {
     int64_t target = now * PARITY_NEW_SECOND_MS;
     parity_new_rc result;
@@ -140,7 +122,6 @@ static parity_new_rc boot_ahead(parity_new_runner *runner, int64_t now) {
     result = boot_by(runner, hostsim_now(&runner->sim) + (uint64_t)NEW_START_LEAD_S * PARITY_NEW_SECOND_MS);
     if (result != PARITY_NEW_OK) return result;
     if (hostsim_wall_ms(&runner->sim) > target) return PARITY_NEW_E_SETTLE;
-    record_boot(runner, now);
     hostsim_advance(&runner->sim, (uint64_t)(target - hostsim_wall_ms(&runner->sim)));
     return PARITY_NEW_OK;
 }
