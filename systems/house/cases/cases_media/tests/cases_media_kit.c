@@ -24,7 +24,7 @@ void media_kit_fold(cases_media_state *state, uint16_t kind, const void *payload
 
 void media_kit_store(cases_media_state *state, const media_kit_item *item) {
     cases_media_set event = {.bytes = 5, .media = item->media, .owner = item->owner, .editor = MEDIA_KIT_EDITOR,
-                             .owner_kind = item->owner_kind, .scope = CASES_SCOPE_CASE, .type = CASES_TYPE_JPEG,
+                             .owner_kind = item->owner_kind, .scope = CASES_SCOPE_CASE, .type = item->type == 0u ? CASES_TYPE_JPEG : item->type,
                              .parts = item->parts};
     uint32_t bytes = sizeof event;
     memcpy(kit_payload, &event, sizeof event);

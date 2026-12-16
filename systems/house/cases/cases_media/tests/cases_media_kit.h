@@ -13,6 +13,7 @@ typedef struct media_kit_item {
     uint8_t owner_kind;
     uint8_t parts;
     uint8_t seed;
+    uint8_t type;
 } media_kit_item;
 
 void media_kit_hash(uint8_t hash[CASES_HASH_BYTES], uint8_t seed, uint32_t part);

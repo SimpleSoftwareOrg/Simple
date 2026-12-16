@@ -202,7 +202,7 @@ static const ev_field cases_media_set_fields[] = {
     {.name = "scope", .scalar = EV_U8, .offset = offsetof(cases_media_set, scope), .count = 1,
      .bounded = true, .low = CASES_SCOPE_STAFF, .high = CASES_SCOPE_CASE},
     {.name = "type", .scalar = EV_U8, .offset = offsetof(cases_media_set, type), .count = 1,
-     .bounded = true, .low = CASES_TYPE_JPEG, .high = CASES_TYPE_WEBM},
+     .bounded = true, .low = CASES_TYPE_JPEG, .high = CASES_TYPE_QUICKTIME},
     {.name = "parts", .scalar = EV_U8, .role = EV_TAIL_COUNT, .offset = offsetof(cases_media_set, parts), .count = 1,
      .bounded = true, .low = 1, .high = CASES_MEDIA_PARTS},
     {.name = "hash", .scalar = EV_U8, .offset = offsetof(cases_media_set, hash), .count = CASES_HASH_BYTES},

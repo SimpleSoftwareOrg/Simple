@@ -4,10 +4,14 @@
 
 #include "systems/house/cases/cases_media/src/cases_media_glue.h"
 
+static bool type_holds(uint8_t type) {
+    return (type >= CASES_TYPE_JPEG && type <= CASES_TYPE_WEBM) || type == CASES_TYPE_QUICKTIME;
+}
+
 static bool codes_hold(const cases_media_set *event) {
     if (event->owner_kind < CASES_OWNER_CASE || event->owner_kind > CASES_OWNER_ARTICLE) return false;
     if (event->scope < CASES_SCOPE_STAFF || event->scope > CASES_SCOPE_CASE) return false;
-    return event->type >= CASES_TYPE_JPEG && event->type <= CASES_TYPE_WEBM;
+    return type_holds(event->type);
 }
 
 static bool item_holds(const cases_media_set *event, ev_bytes tail) {

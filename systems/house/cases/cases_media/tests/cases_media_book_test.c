@@ -72,6 +72,20 @@ static void t_a_second_item_with_a_number_is_dropped(ctest_t *test) {
     CHECK_EQ_U64(test, media_kit_fate(&state, 5, 0), CASES_MEDIA_UNKNOWN);
 }
 
+static void t_only_picture_and_video_types_are_kept(ctest_t *test) {
+    media_kit_item item = {.media = 70, .owner = 1, .owner_kind = CASES_OWNER_CASE, .parts = 1, .seed = 4, .type = CASES_TYPE_QUICKTIME};
+    memset(&state, 0, sizeof state);
+    media_kit_store(&state, &item);
+    CHECK_EQ_U64(test, state.book.count, 1);
+    item.media = 71;
+    item.type = UPLOAD_TYPE_MARKDOWN;
+    media_kit_store(&state, &item);
+    item.type = CASES_TYPE_QUICKTIME + 1;
+    media_kit_store(&state, &item);
+    CHECK_EQ_U64(test, state.book.count, 1);
+    CHECK_EQ_U64(test, state.book.dropped, 2);
+}
+
 static void t_the_book_is_full_at_its_items_and_at_its_parts(ctest_t *test) {
     memset(&state, 0, sizeof state);
     for (uint32_t media = 1; media <= CASES_MEDIA_ITEMS; media++) store(media, 1, 1, 4);
@@ -102,5 +116,6 @@ CTEST_SUITE("cases_media_book",
             {"a_file_is_used_until_every_item_with_it_is_erased", t_a_file_is_used_until_every_item_with_it_is_erased},
             {"erasing_a_profile_or_a_like_numbered_article_keeps_it", t_erasing_a_profile_or_a_like_numbered_article_keeps_it},
             {"a_second_item_with_a_number_is_dropped", t_a_second_item_with_a_number_is_dropped},
+            {"only_picture_and_video_types_are_kept", t_only_picture_and_video_types_are_kept},
             {"the_book_is_full_at_its_items_and_at_its_parts", t_the_book_is_full_at_its_items_and_at_its_parts},
             {"broken_counts_read_nothing_outside_the_book", t_broken_counts_read_nothing_outside_the_book})
