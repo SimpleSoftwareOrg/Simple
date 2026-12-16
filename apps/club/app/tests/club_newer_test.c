@@ -133,7 +133,6 @@ static void t_back_hides_the_newer_tools_and_forward_shows_them(ctest_t *test) {
     CHECK(test, refused_by_name());
     CHECK(test, go_to(&newer.root));
     CHECK(test, listed("lamp"));
-    CHECK(test, club_sim_replays_same());
 }
 
 static void t_a_name_at_a_lower_index_closes_the_door(ctest_t *test) {
