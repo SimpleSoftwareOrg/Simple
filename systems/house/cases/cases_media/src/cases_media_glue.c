@@ -19,6 +19,18 @@ static void cases_media_book_thunk_erased(void *state, const ev_head *head, cons
     cases_media_book_on_erased(state, head, &event, tail);
 }
 
+static void cases_media_book_thunk_media_removed(void *state, const ev_head *head, const unsigned char *payload) {
+    cases_media_removed event;
+    memcpy(&event, payload, sizeof event);
+    cases_media_book_on_media_removed(state, head, &event);
+}
+
+static void cases_media_desk_thunk_article_upload(void *state, const ev_head *head, const unsigned char *payload) {
+    cases_article_upload event;
+    memcpy(&event, payload, sizeof event);
+    cases_media_desk_on_article_upload(state, head, &event);
+}
+
 static void cases_media_desk_thunk_started(void *state, const ev_head *head, const unsigned char *payload) {
     ev_started event;
     memcpy(&event, payload, sizeof event);
@@ -61,6 +73,8 @@ static const ev_fold cases_media_book_folds[] = {
     {.kind = CASES_MEDIA_SET, .least = sizeof(cases_media_set), .entry = &cases_media_set_entry,
      .fold = cases_media_book_thunk_media_set},
     {.kind = CASES_ERASED, .least = sizeof(cases_erased), .entry = &cases_erased_entry, .fold = cases_media_book_thunk_erased},
+    {.kind = CASES_MEDIA_REMOVED, .least = sizeof(cases_media_removed), .entry = &cases_media_removed_entry,
+     .fold = cases_media_book_thunk_media_removed},
 };
 
 static const ev_fold cases_media_desk_folds[] = {
@@ -74,6 +88,8 @@ static const ev_fold cases_media_desk_folds[] = {
     {.kind = CASES_UPLOAD_SENT, .least = sizeof(upload_sent), .entry = &upload_sent_entry, .fold = cases_media_desk_thunk_upload_sent},
     {.kind = CASES_UPLOAD_REVOKED, .least = sizeof(upload_revoked), .entry = &upload_revoked_entry,
      .fold = cases_media_desk_thunk_upload_revoked},
+    {.kind = CASES_ARTICLE_UPLOAD, .least = sizeof(cases_article_upload), .entry = &cases_article_upload_entry,
+     .fold = cases_media_desk_thunk_article_upload},
 };
 
 static const ev_selector cases_media_selectors[] = {

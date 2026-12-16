@@ -84,7 +84,7 @@ typedef struct owner_row {
 
 static const owner_row owner_rows[] = {
     {CASES_OWNER_CASE, 202, 200, CASES_WHY_ALLOWED, 1},
-    {CASES_OWNER_ARTICLE, 404, 404, CASES_WHY_NO_ACCESS, 0},
+    {CASES_OWNER_ARTICLE, 404, 404, CASES_WHY_NO_FILE, 0},
     {0, 404, 404, CASES_WHY_NO_ACCESS, 0},
 };
 

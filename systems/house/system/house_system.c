@@ -88,6 +88,7 @@ static const ev_kind_ref house_inputs[] = {
     {CASES_UPLOAD_ASKED, &upload_asked_entry},
     {CASES_UPLOAD_FINISHED, &upload_finished_entry},
     {CASES_UPLOAD_SENT, &upload_sent_entry},
+    {CASES_UPLOAD_ARTICLE_ASKED, &upload_article_asked_entry},
 };
 
 static const ev_kind_ref house_outlets[] = {

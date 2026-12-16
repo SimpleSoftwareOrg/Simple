@@ -9,12 +9,12 @@ static const uint8_t acts[UPLOAD_ASK_ORIGINAL + 1] = {
     [UPLOAD_ASK_GET] = CASES_MEDIA_GET, [UPLOAD_ASK_EXPORT] = CASES_MEDIA_EXPORT,
     [UPLOAD_ASK_ORIGINAL] = CASES_MEDIA_ORIGINAL};
 
-static uint8_t find_caller(cases_gate_run *run, const ev_view *view, const upload_asked *event) {
+static uint8_t find_caller(cases_gate_run *run, const ev_view *view, uint16_t email_bytes) {
     uint32_t tail_bytes = 0;
     uint32_t person = 0;
     uint32_t matches = 0;
     const unsigned char *tail = ev_view_tail(view, &tail_bytes);
-    if (tail == NULL || tail_bytes != event->email_bytes) return CASES_WHY_INVALID;
+    if (tail == NULL || tail_bytes != email_bytes) return CASES_WHY_INVALID;
     matches = house_roles_by_email(run->facts.roles, (core_str_t){.ptr = (const char *)tail, .len = tail_bytes}, &person);
     cases_gate_as(run, person);
     run->seen.person = person;
@@ -39,9 +39,22 @@ void cases_gate_on_upload_asked(const ev_view *view, const ev_head *head, const 
     if (event->route > UPLOAD_ASK_ORIGINAL || acts[event->route] == 0u || !cases_gate_start(&run, view)) return;
     if (event->starts != run.facts.desk->starts) return;
     run.seen.act = acts[event->route];
-    verdict.why = find_caller(&run, view, event);
+    verdict.why = find_caller(&run, view, event->email_bytes);
     if (verdict.why == CASES_WHY_ALLOWED) {
         answer(&run, event);
+    } else {
+        cases_gate_finish(&run, verdict);
+    }
+}
+
+void cases_gate_on_upload_article_asked(const ev_view *view, const ev_head *head, const upload_article_asked *event, ev_out *out) {
+    cases_gate_run run = {.head = head, .out = out, .answer = {.starts = event->starts, .conn = event->conn},
+                          .seen = {.conn = event->conn, .act = CASES_MEDIA_OPEN}};
+    cases_gate_verdict verdict = {CASES_GATE_NONE, CASES_WHY_NO_FILE};
+    if (!cases_gate_start(&run, view) || event->starts != run.facts.desk->starts) return;
+    verdict.why = find_caller(&run, view, event->email_bytes);
+    if (verdict.why == CASES_WHY_ALLOWED) {
+        cases_gate_open_article(&run, event);
     } else {
         cases_gate_finish(&run, verdict);
     }
@@ -65,7 +78,7 @@ static cases_gate_verdict stored_verdict(const cases_gate_run *run, const cases_
     if (event->outcome != UPLOAD_PUT_OK) return (cases_gate_verdict){put_statuses[event->outcome], CASES_WHY_FAILED};
     if (event->bytes != open->bytes || event->parts != open->parts) return (cases_gate_verdict){CASES_GATE_CONFLICT, CASES_WHY_INVALID};
     if (!kind_fits(open->kind, event->type)) return (cases_gate_verdict){CASES_GATE_TYPE, CASES_WHY_INVALID};
-    return (cases_gate_verdict){CASES_GATE_NONE, cases_gate_upload_why(run, open)};
+    return (cases_gate_verdict){CASES_GATE_NONE, cases_gate_add_why(run, open->owner_kind, open->owner)};
 }
 
 static void refuse(cases_gate_run *run, cases_gate_verdict verdict) {

@@ -6,6 +6,7 @@ Decides who may read or add an uploaded file of the case files (house system 6, 
 | Handles | Answers |
 |---|---|
 | `upload.asked` open | `upload.answer` 200 with the upload's number, and `cases.upload_opened` |
+| `upload.article_asked` | the same for a know-how article, with `cases.article_upload`; nothing sends it yet |
 | `upload.asked` done | `upload.answer` 202, then the handler joins the parts and reports `upload.finished` |
 | `upload.asked` get | `cases.media_seen` and `upload.serve`, a permit of at most 10 minutes |
 | `upload.asked` original | the same for owners only, with its own act in `cases.media_seen`; staff who may view get the 404 of an unknown file |
@@ -13,13 +14,20 @@ Decides who may read or add an uploaded file of the case files (house system 6, 
 | `cases.access_set`, `cases.erased`, `people.removed`, `people.owners_seeded` | `cases.rights_changed`, only while a permit is out |
 | `cases.rights_changed` | `upload.revoked` for every permit whose person may no longer read the file |
 | `people.email_set` | `upload.revoked` for every permit of that person, whatever the new email may do: the permit was given to the old one |
+| `cases.media_removed` | `cases.rights_changed` while a permit is out, and `upload.sweep`; nothing writes it yet |
 | `cases.erased` of a case with files, and every refused `upload.finished` | `upload.sweep` |
 
 ## Rules
 
 - Access is `house_access`'s, the rules `cases.ask` uses: owners, and people granted the case. Reading needs view, adding needs
   contribute.
-- An open upload that doesn't belong to a case is refused, at its end and when it is stored, whatever case has the same number.
+- A file of a know-how article (F535) follows the article, read from `house.articles` at each request: whoever can read the article now sees
+  the file, owners add and remove, and nobody saves the original. Archiving changes nothing, since an archived article can still be read. A view
+  that is open when an article becomes owners-only runs out by itself, at most 10 minutes later; a removal cuts it at once.
+- An article's number never stands where a case's number is expected: it has its own request and its own record of an open upload. Only
+  `cases.media_set` has one field for both, with `owner_kind` beside it, and every reader of it looks at that field.
+- An article has at most 20 files, and all articles together take at most 1,024 places of the book, removed files included. Past that the
+  answer is 507.
 - No such file, no access, erased, nobody with the email and two people with it all get the same 404 with no other field
   set. `cases.media_seen` keeps the reason for the audit.
 - Every answered request writes its `cases.media_seen` in the same step, except an allowed open (its record is
@@ -58,6 +66,7 @@ The route for exports answers 404 until the case export exists.
 
 ## Tests
 
+`cases_gate_article_test` has the table of who adds and sees a file of an article, and an article and a case of the same number side by side.
 `cases_gate_upload_test`, `cases_gate_get_test`, `cases_gate_recheck_test`, `cases_gate_original_test` and `cases_gate_fate_test` (what the store may remove, also
 after a full replay) run whole host steps with `cases.keep`, `cases.media` and
 `house.roles` and invented people. `cases_gate_fuzz` runs random requests, grants, erases and people changes against its own

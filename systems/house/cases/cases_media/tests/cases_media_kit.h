@@ -20,6 +20,7 @@ void media_kit_hash(uint8_t hash[CASES_HASH_BYTES], uint8_t seed, uint32_t part)
 void media_kit_fold(cases_media_state *state, uint16_t kind, const void *payload, uint32_t bytes);
 void media_kit_store(cases_media_state *state, const media_kit_item *item);
 void media_kit_erase(cases_media_state *state, uint8_t target_kind, uint32_t target);
+void media_kit_remove(cases_media_state *state, uint32_t media, uint32_t article);
 uint32_t media_kit_fate(const cases_media_state *state, uint8_t seed, uint32_t part);
 
 #endif

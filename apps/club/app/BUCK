@@ -303,6 +303,15 @@ c_test(
 )
 
 c_test(
+    name = "club_article_files_test",
+    srcs = ["tests/club_article_files_test.c", "tests/club_reads_log.c", "tests/club_sim.c", "tests/club_sim_run.c"],
+    deps = [
+        ":reads_kit",
+        "//systems/house/cases/cases_media:cases_media",
+    ],
+)
+
+c_test(
     name = "club_media_test",
     srcs = ["tests/club_media_test.c", "tests/club_sim.c", "tests/club_sim_run.c"],
     deps = [

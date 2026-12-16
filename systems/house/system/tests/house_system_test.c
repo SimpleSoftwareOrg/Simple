@@ -87,7 +87,7 @@ static void t_only_a_call_can_erase(ctest_t *test) {
 }
 
 static void t_house_takes_tick_and_stored_blob_and_sends_wake_and_blob_writes(ctest_t *test) {
-    CHECK_EQ_U64(test, house_system.input_count, 6);
+    CHECK_EQ_U64(test, house_system.input_count, 7);
     CHECK_EQ_U64(test, house_system.inputs[0].kind, KNOWHOW_CLOCK_TICK);
     CHECK_EQ_U64(test, house_system.inputs[1].kind, KNOWHOW_IO_BLOB_STORED);
     CHECK_EQ_U64(test, house_system.inputs[2].kind, CASES_CLOCK_TICK);
@@ -102,6 +102,7 @@ static void t_house_takes_and_answers_the_media_handlers_events(ctest_t *test) {
     CHECK_EQ_U64(test, house_system.inputs[3].kind, CASES_UPLOAD_ASKED);
     CHECK_EQ_U64(test, house_system.inputs[4].kind, CASES_UPLOAD_FINISHED);
     CHECK_EQ_U64(test, house_system.inputs[5].kind, CASES_UPLOAD_SENT);
+    CHECK_EQ_U64(test, house_system.inputs[6].kind, CASES_UPLOAD_ARTICLE_ASKED);
     for (uint16_t index = 0; index < 3u; index++) {
         CHECK_EQ_U64(test, house_system.outlets[4u + index].kind, house_system.inputs[3u + index].kind);
     }

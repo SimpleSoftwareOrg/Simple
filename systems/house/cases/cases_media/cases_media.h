@@ -18,6 +18,8 @@ enum { CASES_MEDIA_PERMIT_MS = 900000, CASES_MEDIA_UPLOAD_MS = 3600000 };
 
 enum { CASES_MEDIA_PERSON_UPLOADS = 4, CASES_MEDIA_ID_TRIES = 16 };
 
+enum { CASES_MEDIA_ARTICLE_FILES = 20, CASES_MEDIA_ARTICLES_FILES = 1024 };
+
 enum { CASES_MEDIA_UNKNOWN = 0, CASES_MEDIA_USED = 1, CASES_MEDIA_ERASED = 2 };
 
 typedef struct cases_media_item {
@@ -92,6 +94,8 @@ _Static_assert(sizeof(cases_media_desk) == CASES_MEDIA_DESK_BYTES, "cases.desk i
 extern const ev_module cases_media_module;
 
 const cases_media_item *cases_media_find(const cases_media_book *book, uint32_t media);
+bool cases_media_of_article(const cases_media_item *item, uint32_t article);
+bool cases_media_article_room(const cases_media_book *book, const cases_media_desk *desk, uint32_t article, int64_t now_us);
 const cases_media_part *cases_media_parts(const cases_media_book *book, const cases_media_item *item);
 bool cases_media_room(const cases_media_book *book, uint32_t items, uint32_t parts);
 uint32_t cases_media_fate(const cases_media_book *book, const uint8_t hash[CASES_HASH_BYTES]);

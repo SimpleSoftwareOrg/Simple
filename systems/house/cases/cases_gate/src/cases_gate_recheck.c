@@ -46,6 +46,18 @@ void cases_gate_on_erased(const ev_view *view, const ev_head *head, const cases_
     if (case_has_files(book, event->target)) (void)cases_gate_emit_upload_sweep(out, &sweep);
 }
 
+void cases_gate_on_media_removed(const ev_view *view, const ev_head *head, const cases_media_removed *event, ev_out *out) {
+    const cases_media_desk *desk = cases_gate_read_desk(view);
+    const cases_media_book *book = cases_gate_read_media(view);
+    const cases_media_item *item = book == NULL ? NULL : cases_media_find(book, event->media);
+    upload_sweep sweep = {0};
+    (void)head;
+    if (desk == NULL || item == NULL || !cases_media_of_article(item, event->article)) return;
+    changed(view, out, 0, 0);
+    sweep.starts = desk->starts;
+    (void)cases_gate_emit_upload_sweep(out, &sweep);
+}
+
 void cases_gate_on_access_set(const ev_view *view, const ev_head *head, const cases_access_set *event, ev_out *out) {
     (void)head;
     changed(view, out, event->case_id, event->person);

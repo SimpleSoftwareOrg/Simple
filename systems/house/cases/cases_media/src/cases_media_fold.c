@@ -57,3 +57,12 @@ void cases_media_book_on_erased(cases_media_book *state, const ev_head *head, co
         if (item->owner_kind == CASES_OWNER_CASE && item->owner == event->target) item->erased = 1;
     }
 }
+
+void cases_media_book_on_media_removed(cases_media_book *state, const ev_head *head, const cases_media_removed *event) {
+    uint32_t count = cases_media_bounded(state->count, CASES_MEDIA_ITEMS);
+    (void)head;
+    for (uint32_t index = 0; index < count; index++) {
+        cases_media_item *item = &state->items[index];
+        if (item->media == event->media && cases_media_of_article(item, event->article)) item->erased = 1;
+    }
+}

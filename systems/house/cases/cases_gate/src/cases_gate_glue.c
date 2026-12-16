@@ -51,6 +51,18 @@ static void cases_gate_thunk_rights_changed(const ev_view *view, const ev_head *
     cases_gate_on_rights_changed(view, head, &event, out);
 }
 
+static void cases_gate_thunk_upload_article_asked(const ev_view *view, const ev_head *head, const unsigned char *payload, ev_out *out) {
+    upload_article_asked event;
+    memcpy(&event, payload, sizeof event);
+    cases_gate_on_upload_article_asked(view, head, &event, out);
+}
+
+static void cases_gate_thunk_media_removed(const ev_view *view, const ev_head *head, const unsigned char *payload, ev_out *out) {
+    cases_media_removed event;
+    memcpy(&event, payload, sizeof event);
+    cases_gate_on_media_removed(view, head, &event, out);
+}
+
 static const ev_emit cases_gate_upload_asked_emits[] = {
     {.kind = CASES_UPLOAD_OPENED, .most = 1, .entry = &cases_upload_opened_entry},
     {.kind = CASES_MEDIA_SEEN, .most = 1, .entry = &cases_media_seen_entry},
@@ -90,6 +102,17 @@ static const ev_emit cases_gate_rights_changed_emits[] = {
     {.kind = CASES_UPLOAD_REVOKED, .most = CASES_MEDIA_PERMITS, .entry = &upload_revoked_entry},
 };
 
+static const ev_emit cases_gate_upload_article_asked_emits[] = {
+    {.kind = CASES_ARTICLE_UPLOAD, .most = 1, .entry = &cases_article_upload_entry},
+    {.kind = CASES_MEDIA_SEEN, .most = 1, .entry = &cases_media_seen_entry},
+    {.kind = CASES_UPLOAD_ANSWER, .most = 1, .entry = &upload_answer_entry},
+};
+
+static const ev_emit cases_gate_media_removed_emits[] = {
+    {.kind = CASES_RIGHTS_CHANGED, .most = 1, .entry = &cases_rights_changed_entry},
+    {.kind = CASES_UPLOAD_SWEEP, .most = 1, .entry = &upload_sweep_entry},
+};
+
 static const ev_handler cases_gate_handlers[] = {
     {.kind = CASES_UPLOAD_ASKED, .least = sizeof(upload_asked), .entry = &upload_asked_entry, .handle = cases_gate_thunk_upload_asked,
      .emits = cases_gate_upload_asked_emits,
@@ -115,6 +138,12 @@ static const ev_handler cases_gate_handlers[] = {
     {.kind = CASES_RIGHTS_CHANGED, .least = sizeof(cases_rights_changed), .entry = &cases_rights_changed_entry,
      .handle = cases_gate_thunk_rights_changed, .emits = cases_gate_rights_changed_emits,
      .emit_count = sizeof cases_gate_rights_changed_emits / sizeof cases_gate_rights_changed_emits[0]},
+    {.kind = CASES_UPLOAD_ARTICLE_ASKED, .least = sizeof(upload_article_asked), .entry = &upload_article_asked_entry,
+     .handle = cases_gate_thunk_upload_article_asked, .emits = cases_gate_upload_article_asked_emits,
+     .emit_count = sizeof cases_gate_upload_article_asked_emits / sizeof cases_gate_upload_article_asked_emits[0]},
+    {.kind = CASES_MEDIA_REMOVED, .least = sizeof(cases_media_removed), .entry = &cases_media_removed_entry,
+     .handle = cases_gate_thunk_media_removed, .emits = cases_gate_media_removed_emits,
+     .emit_count = sizeof cases_gate_media_removed_emits / sizeof cases_gate_media_removed_emits[0]},
 };
 
 static const ev_read cases_gate_reads[] = {
@@ -122,6 +151,7 @@ static const ev_read cases_gate_reads[] = {
     {.selector = "cases.book", .bytes = sizeof(cases_book)},
     {.selector = "cases.media", .bytes = sizeof(cases_media_book)},
     {.selector = "cases.desk", .bytes = sizeof(cases_media_desk)},
+    {.selector = "house.articles", .bytes = sizeof(house_articles_book)},
 };
 
 const ev_module cases_gate_module = {
@@ -143,6 +173,14 @@ bool cases_gate_emit_media_seen(ev_out *out, const cases_media_seen *event) {
 
 bool cases_gate_emit_upload_opened(ev_out *out, const cases_upload_opened *event) {
     unsigned char *payload = ev_reserve(out, CASES_UPLOAD_OPENED, sizeof *event);
+    if (payload == NULL) return false;
+    memcpy(payload, event, sizeof *event);
+    ev_commit(out);
+    return true;
+}
+
+bool cases_gate_emit_article_upload(ev_out *out, const cases_article_upload *event) {
+    unsigned char *payload = ev_reserve(out, CASES_ARTICLE_UPLOAD, sizeof *event);
     if (payload == NULL) return false;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
@@ -209,4 +247,8 @@ const cases_media_book *cases_gate_read_media(const ev_view *view) {
 
 const cases_media_desk *cases_gate_read_desk(const ev_view *view) {
     return ev_view_state(view, 3, sizeof(cases_media_desk));
+}
+
+const house_articles_book *cases_gate_read_articles(const ev_view *view) {
+    return ev_view_state(view, 4, sizeof(house_articles_book));
 }

@@ -40,10 +40,13 @@ enum {
     CASES_UPLOAD_SERVE = CASES_SCOPE * EV_SCOPE_KINDS + 24,
     CASES_UPLOAD_SENT = CASES_SCOPE * EV_SCOPE_KINDS + 25,
     CASES_UPLOAD_REVOKED = CASES_SCOPE * EV_SCOPE_KINDS + 26,
-    CASES_UPLOAD_SWEEP = CASES_SCOPE * EV_SCOPE_KINDS + 27
+    CASES_UPLOAD_SWEEP = CASES_SCOPE * EV_SCOPE_KINDS + 27,
+    CASES_ARTICLE_UPLOAD = CASES_SCOPE * EV_SCOPE_KINDS + 28,
+    CASES_MEDIA_REMOVED = CASES_SCOPE * EV_SCOPE_KINDS + 29,
+    CASES_UPLOAD_ARTICLE_ASKED = CASES_SCOPE * EV_SCOPE_KINDS + 30
 };
 
-enum { CASES_ENTRY_COUNT = 28, CASES_OWN_COUNT = 16, CASES_LIBRARY_COUNT = 4, CASES_TOOLS = 19 };
+enum { CASES_ENTRY_COUNT = 31, CASES_OWN_COUNT = 18, CASES_LIBRARY_COUNT = 4, CASES_TOOLS = 19 };
 
 enum {
     CASES_TOOL_OPEN = 0,
@@ -317,6 +320,23 @@ typedef struct cases_rights_changed {
     uint32_t person;
 } cases_rights_changed;
 
+typedef struct cases_article_upload {
+    uint64_t conn;
+    uint64_t bytes;
+    uint32_t upload;
+    uint32_t article;
+    uint32_t person;
+    uint8_t kind;
+    uint8_t parts;
+    uint8_t reserved[2];
+} cases_article_upload;
+
+typedef struct cases_media_removed {
+    uint32_t media;
+    uint32_t article;
+    uint32_t editor;
+} cases_media_removed;
+
 _Static_assert(sizeof(cases_case_set) == 48, "cases_case_set is 48 bytes");
 _Static_assert(sizeof(cases_related) == 16, "cases_related is 16 bytes");
 _Static_assert(sizeof(cases_person_set) == 32, "cases_person_set is 32 bytes");
@@ -334,6 +354,8 @@ _Static_assert(sizeof(cases_media_part) == CASES_HASH_BYTES, "cases_media_part i
 _Static_assert(sizeof(cases_media_seen) == 24, "cases_media_seen is 24 bytes");
 _Static_assert(sizeof(cases_upload_opened) == 32, "cases_upload_opened is 32 bytes");
 _Static_assert(sizeof(cases_rights_changed) == 8, "cases_rights_changed is 8 bytes");
+_Static_assert(sizeof(cases_article_upload) == 32, "cases_article_upload is 32 bytes");
+_Static_assert(sizeof(cases_media_removed) == 12, "cases_media_removed is 12 bytes");
 _Static_assert(offsetof(cases_case_set, event) == 28, "cases_case_set.event is at 28");
 _Static_assert(offsetof(cases_outcome_set, series) == 40, "cases_outcome_set.series is at 40");
 
@@ -353,6 +375,8 @@ extern const ev_entry cases_media_set_entry;
 extern const ev_entry cases_media_seen_entry;
 extern const ev_entry cases_upload_opened_entry;
 extern const ev_entry cases_rights_changed_entry;
+extern const ev_entry cases_article_upload_entry;
+extern const ev_entry cases_media_removed_entry;
 extern const ev_catalog cases_catalog;
 
 extern const declare_tool cases_rows[CASES_TOOLS];

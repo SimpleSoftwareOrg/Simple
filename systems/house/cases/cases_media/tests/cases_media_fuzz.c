@@ -36,6 +36,10 @@ static uint32_t model_fate(uint8_t seed, uint32_t part) {
 static void step(const uint8_t *bytes) {
     media_kit_item item = {.media = bytes[1], .owner = bytes[2] % 4u, .owner_kind = bytes[3] % 4u, .parts = bytes[4] % 70u,
                            .seed = bytes[5] % SEEDS};
+    if (bytes[0] % 8u == 4u) {
+        media_kit_remove(&state, bytes[1], bytes[2] % 4u);
+        return;
+    }
     if (bytes[0] % 4u == 0u) {
         media_kit_erase(&state, bytes[1] % 3u, bytes[2] % 4u);
         return;

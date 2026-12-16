@@ -94,6 +94,7 @@ void cases_audit_book_on_media_seen(cases_audit_book *state, const ev_head *head
                            .day = cases_audit_day(head->time_us), .items = 1, .action = media_action_of(event->act),
                            .outcome = media_outcome_of(event->why), .caller = CALL_CALLER_PERSON, .why = event->why,
                            .media = event->media};
+    if (event->owner_kind == CASES_OWNER_ARTICLE && event->act == CASES_MEDIA_GET && event->why == CASES_WHY_ALLOWED) return;
     if (event->owner_kind == CASES_OWNER_CASE) row.case_id = event->owner;
     keep_row(state, &row);
 }
