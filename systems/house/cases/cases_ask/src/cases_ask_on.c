@@ -9,6 +9,8 @@ static const char cases_ask_args_text[] = "Refused: the arguments must be one JS
 static const char cases_ask_outsider_text[] =
     "Refused: case files are for owners and the people they grant, signed in as a person; nothing was shown or changed.";
 
+static const char cases_ask_unknown_text[] = "Refused: this tool is not in the version of the server that runs now; nothing was done.";
+
 typedef struct cases_ask_work {
     core_arena_t arena;
     core_buf_t text;
@@ -16,7 +18,7 @@ typedef struct cases_ask_work {
 } cases_ask_work;
 
 static bool envelope_holds(const call_request *call) {
-    if (call->ticket.tool >= CASES_TOOLS || call->ticket.reserved != 0u || call->args_bytes > CALL_ARGS_MAX) return false;
+    if (call->ticket.tool > CALL_TOOL_MAX || call->ticket.reserved != 0u || call->args_bytes > CALL_ARGS_MAX) return false;
     if (call->ticket.caller < CALL_CALLER_PERSON || call->ticket.caller > CALL_CALLER_LOGGED) return false;
     if (call->address.system < 1u || call->address.system > CALL_SYSTEM_MAX) return false;
     return call->address.slot >= 1u && call->address.slot <= CALL_SLOT_MAX;
@@ -93,6 +95,10 @@ void cases_ask_on_call_asked(const ev_view *view, const ev_head *head, const cal
                          .action = cases_ask_action_of(event->ticket.tool), .outcome = CASES_SEEN_INVALID};
     cases_ask_run run = {.call = event, .head = head, .out = out, .seen = &seen};
     if (!envelope_holds(event)) return;
+    if (event->ticket.tool >= CASES_TOOLS) {
+        cases_ask_say(&run, cases_ask_unknown_text, 1);
+        return;
+    }
     answer(view, &run, &work);
     (void)cases_ask_emit_viewed(out, &seen);
 }

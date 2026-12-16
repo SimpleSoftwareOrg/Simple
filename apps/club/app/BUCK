@@ -336,6 +336,16 @@ c_test(
 )
 
 c_test(
+    name = "club_unknown_test",
+    srcs = ["tests/club_unknown_test.c", "tests/club_files.c", "tests/club_sim.c", "tests/club_sim_run.c"],
+    deps = [
+        ":files_kit",
+        "//lib/mod/call/catalog:catalog",
+        "//lib/mod/endpoints/catalog:catalog",
+    ],
+)
+
+c_test(
     name = "club_crash_call_test",
     srcs = ["tests/club_crash_call_test.c", "tests/club_sim.c", "tests/club_sim_run.c"],
     deps = [":sim_kit"],
