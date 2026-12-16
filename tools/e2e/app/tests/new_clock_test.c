@@ -75,7 +75,7 @@ static bool ticks_in_order(uint16_t system, uint16_t kind) {
 }
 
 static void t_runs_to_quiescence_between_steps(ctest_t *test) {
-    CHECK_EQ_I64(test, newkit_run(quiet_case), PARITY_NEW_OK);
+    CHECK_EQ_I64(test, newkit_run(quiet_case), E2E_OK);
     CHECK(test, newkit_line_holds(1, "{\"name\":\"people\""));
     CHECK(test, newkit_line_holds(1, "{\"name\":\"reservations\""));
     CHECK_EQ_STR(test, newkit_line(3), "3 0 Active people: 1.\\nperson 1: caller01; email caller01@example.org; active\\n");
@@ -90,7 +90,7 @@ static void t_runs_to_quiescence_between_steps(ctest_t *test) {
 }
 
 static void t_ticks_carry_missed_seconds_as_the_case_moves_the_clock(ctest_t *test) {
-    CHECK_EQ_I64(test, newkit_run(clock_case), PARITY_NEW_OK);
+    CHECK_EQ_I64(test, newkit_run(clock_case), E2E_OK);
     CHECK_EQ_U64(test, ticks_carrying(NEWKIT_FRONT, MCP_CLOCK_TICK, STALL), 1);
     CHECK_EQ_U64(test, ticks_carrying_at(NEWKIT_FRONT, MCP_CLOCK_TICK, (int64_t)(CASE_TIME + 1) * MICROS), 1);
     CHECK_EQ_U64(test, ticks_missing(NEWKIT_FRONT, MCP_CLOCK_TICK, 0), newkit_records(NEWKIT_FRONT, MCP_CLOCK_TICK, records, RECORDS) - 2u);
@@ -104,7 +104,7 @@ static void t_ticks_carry_missed_seconds_as_the_case_moves_the_clock(ctest_t *te
 }
 
 static void t_a_tick_after_a_restart_is_never_earlier_than_the_ticks_before(ctest_t *test) {
-    CHECK_EQ_I64(test, newkit_run(restart_case), PARITY_NEW_OK);
+    CHECK_EQ_I64(test, newkit_run(restart_case), E2E_OK);
     CHECK_EQ_U64(test, newkit_runner()->counts.starts, 2);
     CHECK(test, ticks_in_order(NEWKIT_FRONT, MCP_CLOCK_TICK));
     CHECK(test, ticks_in_order(NEWKIT_VENUE, PEOPLE_CLOCK_TICK));

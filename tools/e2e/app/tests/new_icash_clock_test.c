@@ -6,7 +6,7 @@ enum { OCTOBER = 1824944400, MARCH = 1806195600, MINUTE_S = 60, FIRST = -20, LAS
 
 static void check_night(ctest_t *test, int64_t change_utc, int32_t silent_from, int32_t minutes) {
     nightfake_night night = {change_utc, silent_from * MINUTE_S, minutes * MINUTE_S};
-    CHECK_EQ_I64(test, nightfake_run(&night), PARITY_NEW_OK);
+    CHECK_EQ_I64(test, nightfake_run(&night), E2E_OK);
     CHECK(test, nightfake_had_room());
     CHECK(test, (nightfake_refused() > 0) == (minutes > 0));
     CHECK_EQ_U64(test, nightfake_stored(), NIGHTFAKE_RECEIPTS);

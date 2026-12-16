@@ -45,14 +45,14 @@ static bool token_of(core_str_t name, core_str_t *token) {
     core_str_t row;
     core_str_t window;
     core_str_t keys;
-    if (!find_field(embedded(parity_tokens, parity_tokens_len), name, &row)) {
+    if (!find_field(embedded(e2e_tokens, e2e_tokens_len), name, &row)) {
         return false;
     }
     return split_word(row, &window, &row) && split_word(row, &keys, token) && token->len > 0;
 }
 
 static bool label_of_email(core_str_t email, core_str_t *label) {
-    core_str_t rest = embedded(parity_emails, parity_emails_len);
+    core_str_t rest = embedded(e2e_emails, e2e_emails_len);
     core_str_t line;
     core_str_t head;
     core_str_t tail;
@@ -76,7 +76,7 @@ bool new_token(core_str_t name, core_str_t *token) {
 core_str_t new_issuer_host(void) {
     core_str_t issuer = {NULL, 0};
     size_t prefix = sizeof https_prefix - 1u;
-    if (!find_field(embedded(parity_config, parity_config_len), core_str_from_cstr("issuer"), &issuer) ||
+    if (!find_field(embedded(e2e_config, e2e_config_len), core_str_from_cstr("issuer"), &issuer) ||
         !core_str_starts_with(issuer, (core_str_t){https_prefix, prefix})) {
         return (core_str_t){NULL, 0};
     }

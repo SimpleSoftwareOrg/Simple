@@ -8,8 +8,8 @@ enum { ROOM = 4096 };
 static case_file file;
 static char why_room[256];
 static char out_room[ROOM];
-static parity_outside_queue queue;
-static parity_outside_setup setup;
+static e2e_outside_queue queue;
+static e2e_outside_setup setup;
 
 static const char case_text_answers[] = "case q\nat 1767225600\nanswer icash login 200 -\nanswer icash login 401 -\n"
                                         "answer viva api.wallets 200 -\nticks 1\n";
@@ -20,8 +20,8 @@ static bool read_case(void) {
            case_read(&file, core_str_from_cstr(case_text_answers), &why) == CASE_OK;
 }
 
-static parity_outside_route route_of(const char *service, const char *operation) {
-    parity_outside_route route;
+static e2e_outside_route route_of(const char *service, const char *operation) {
+    e2e_outside_route route;
     memset(&route, 0, sizeof route);
     route.service = service;
     route.length = strlen(operation);
@@ -30,36 +30,36 @@ static parity_outside_route route_of(const char *service, const char *operation)
 }
 
 static void t_answers_are_taken_in_order_by_service_and_operation(ctest_t *test) {
-    parity_outside_route login = route_of("icash", "login");
-    parity_outside_route wallets = route_of("viva", "api.wallets");
+    e2e_outside_route login = route_of("icash", "login");
+    e2e_outside_route wallets = route_of("viva", "api.wallets");
     uint32_t taken = 99;
     CHECK(test, read_case());
-    parity_outside_queue_clear(&queue);
-    for (uint32_t index = 0; index < 3; index++) CHECK(test, parity_outside_queue_add(&queue, index));
-    CHECK(test, parity_outside_queue_take(&queue, &file, &wallets, &taken));
+    e2e_outside_queue_clear(&queue);
+    for (uint32_t index = 0; index < 3; index++) CHECK(test, e2e_outside_queue_add(&queue, index));
+    CHECK(test, e2e_outside_queue_take(&queue, &file, &wallets, &taken));
     CHECK_EQ_U64(test, taken, 2);
-    CHECK(test, parity_outside_queue_take(&queue, &file, &login, &taken));
+    CHECK(test, e2e_outside_queue_take(&queue, &file, &login, &taken));
     CHECK_EQ_U64(test, taken, 0);
-    CHECK(test, parity_outside_queue_take(&queue, &file, &login, &taken));
+    CHECK(test, e2e_outside_queue_take(&queue, &file, &login, &taken));
     CHECK_EQ_U64(test, taken, 1);
-    CHECK(test, !parity_outside_queue_take(&queue, &file, &login, &taken));
+    CHECK(test, !e2e_outside_queue_take(&queue, &file, &login, &taken));
     CHECK_EQ_U64(test, queue.count, 0);
 }
 
 static void t_a_full_queue_refuses_more(ctest_t *test) {
-    parity_outside_queue_clear(&queue);
-    for (uint32_t index = 0; index < PARITY_OUTSIDE_QUEUE; index++) CHECK(test, parity_outside_queue_add(&queue, 0));
-    CHECK(test, !parity_outside_queue_add(&queue, 0));
-    parity_outside_queue_clear(&queue);
-    CHECK(test, !parity_outside_queue_add(&queue, CASE_STEPS));
-    CHECK(test, !parity_outside_queue_add(NULL, 0));
+    e2e_outside_queue_clear(&queue);
+    for (uint32_t index = 0; index < E2E_OUTSIDE_QUEUE; index++) CHECK(test, e2e_outside_queue_add(&queue, 0));
+    CHECK(test, !e2e_outside_queue_add(&queue, 0));
+    e2e_outside_queue_clear(&queue);
+    CHECK(test, !e2e_outside_queue_add(&queue, CASE_STEPS));
+    CHECK(test, !e2e_outside_queue_add(NULL, 0));
 }
 
 static void t_the_text_holds_the_secrets_of_the_services_asked(ctest_t *test) {
     core_buf_t out;
-    CHECK(test, parity_outside_setup_venue(&setup, PARITY_OUTSIDE_ICASH, core_str_from_cstr("ICASH_TIP_ITEMS=TIP\n")));
+    CHECK(test, e2e_outside_setup_venue(&setup, E2E_OUTSIDE_ICASH, core_str_from_cstr("ICASH_TIP_ITEMS=TIP\n")));
     CHECK(test, core_buf_init(&out, out_room, sizeof out_room));
-    CHECK(test, parity_outside_credentials(&out, &setup));
+    CHECK(test, e2e_outside_credentials(&out, &setup));
     CHECK(test, core_str_find(core_buf_str(&out), core_str_from_cstr("ICASH_KEY=")) == 0);
     CHECK(test, core_str_find(core_buf_str(&out), core_str_from_cstr("D1_")) == CORE_NPOS);
     CHECK(test, core_str_find(core_buf_str(&out), core_str_from_cstr("ICASH_TIP_ITEMS=TIP\n")) != CORE_NPOS);
@@ -67,19 +67,19 @@ static void t_the_text_holds_the_secrets_of_the_services_asked(ctest_t *test) {
 
 static void t_the_text_names_the_hosts_a_key_may_go_to(ctest_t *test) {
     core_buf_t out;
-    CHECK(test, parity_outside_setup_venue(&setup, PARITY_OUTSIDE_ICASH, core_str_from_cstr("")));
+    CHECK(test, e2e_outside_setup_venue(&setup, E2E_OUTSIDE_ICASH, core_str_from_cstr("")));
     CHECK(test, core_buf_init(&out, out_room, sizeof out_room));
-    CHECK(test, parity_outside_credentials(&out, &setup));
+    CHECK(test, e2e_outside_credentials(&out, &setup));
     CHECK(test, core_str_find(core_buf_str(&out), core_str_from_cstr("ICASH_KEY_HOSTS=v5.icash.bg\n")) != CORE_NPOS);
     CHECK(test, core_str_find(core_buf_str(&out), core_str_from_cstr("_TAKEN_HOSTS=")) == CORE_NPOS);
-    CHECK(test, !parity_outside_setup_venue(&setup, 8, core_str_from_cstr("")));
+    CHECK(test, !e2e_outside_setup_venue(&setup, 8, core_str_from_cstr("")));
 }
 
 static void t_the_text_lets_the_viva_token_pass_to_the_api_host(ctest_t *test) {
     core_buf_t out;
-    CHECK(test, parity_outside_setup_venue(&setup, PARITY_OUTSIDE_VIVA, core_str_from_cstr("")));
+    CHECK(test, e2e_outside_setup_venue(&setup, E2E_OUTSIDE_VIVA, core_str_from_cstr("")));
     CHECK(test, core_buf_init(&out, out_room, sizeof out_room));
-    CHECK(test, parity_outside_credentials(&out, &setup));
+    CHECK(test, e2e_outside_credentials(&out, &setup));
     CHECK(test, core_str_find(core_buf_str(&out), core_str_from_cstr("\nVIVA_TAKEN_HOSTS=accounts.vivapayments.com,"
                                                                     "api.vivapayments.com\n")) != CORE_NPOS);
     CHECK(test, core_str_find(core_buf_str(&out), core_str_from_cstr("\nVIVA_ACCOUNT_CLIENT_SECRET_HOSTS="
@@ -90,24 +90,24 @@ static void t_the_text_lets_the_viva_token_pass_to_the_api_host(ctest_t *test) {
 
 static void t_services_are_one_digit_from_one_to_seven(ctest_t *test) {
     uint32_t services = 0;
-    CHECK(test, parity_outside_services_of("7", &services));
+    CHECK(test, e2e_outside_services_of("7", &services));
     CHECK_EQ_U64(test, services, 7);
-    CHECK(test, parity_outside_services_of("1", &services));
+    CHECK(test, e2e_outside_services_of("1", &services));
     CHECK_EQ_U64(test, services, 1);
-    CHECK(test, !parity_outside_services_of("0", &services));
-    CHECK(test, !parity_outside_services_of("8", &services));
-    CHECK(test, !parity_outside_services_of("12", &services));
-    CHECK(test, !parity_outside_services_of("", &services));
+    CHECK(test, !e2e_outside_services_of("0", &services));
+    CHECK(test, !e2e_outside_services_of("8", &services));
+    CHECK(test, !e2e_outside_services_of("12", &services));
+    CHECK(test, !e2e_outside_services_of("", &services));
 }
 
 static void t_a_log_line_names_the_step_route_and_request(ctest_t *test) {
-    parity_outside_call call = {{core_str_from_cstr("POST"), core_str_from_cstr("v5.icash.bg"),
+    e2e_outside_call call = {{core_str_from_cstr("POST"), core_str_from_cstr("v5.icash.bg"),
                                  core_str_from_cstr("/clientapi/v1/login"), core_str_from_cstr("a=1\nb")},
                                 route_of("icash", "login")};
     core_buf_t out;
     CHECK(test, core_buf_init(&out, out_room, sizeof out_room));
-    parity_outside_log(&out, 12, &call, 200);
-    parity_outside_log(&out, 12, NULL, 200);
+    e2e_outside_log(&out, 12, &call, 200);
+    e2e_outside_log(&out, 12, NULL, 200);
     CHECK_EQ_STR(test, core_buf_cstr(&out), "12 icash login 200 POST /clientapi/v1/login a=1\\nb\n");
 }
 

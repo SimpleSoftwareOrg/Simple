@@ -8,7 +8,7 @@
 enum { SEED_EVENTS = 20, SEED_PEOPLE = 128, SEED_RESERVATIONS = 2000 };
 
 static bool place_the_seed(void) {
-    return dumpkit_reset() && dumpkit_place(parity_seed_full_venue, parity_seed_full_venue_len);
+    return dumpkit_reset() && dumpkit_place(e2e_seed_full_venue, e2e_seed_full_venue_len);
 }
 
 static void t_old_and_new_dumps_of_the_phase3_seed_are_equal(ctest_t *test) {

@@ -15,44 +15,44 @@
 #include "tools/e2e/outside/e2e_outside.h"
 
 enum {
-    PARITY_NEW_REQUEST_BYTES = 2 * CASE_BYTES,
-    PARITY_NEW_TEXT_BYTES = HOSTSIM_ANSWER_BYTES + 64,
-    PARITY_NEW_JSON_BYTES = 8388608,
-    PARITY_NEW_ANSWERS = 8,
-    PARITY_NEW_ANSWER_BYTES = 131072,
-    PARITY_NEW_SECOND_MS = 1000,
-    PARITY_NEW_FILE_ROOM = 16777216,
-    PARITY_NEW_BLOB_STORE_BYTES = 117506048,
-    PARITY_NEW_KIT_DATA = 134217728,
-    PARITY_NEW_CREDENTIAL_BYTES = 8192,
-    PARITY_NEW_SETTLES_BYTES = 262144
+    E2E_REQUEST_BYTES = 2 * CASE_BYTES,
+    E2E_TEXT_BYTES = HOSTSIM_ANSWER_BYTES + 64,
+    E2E_JSON_BYTES = 8388608,
+    E2E_ANSWERS = 8,
+    E2E_ANSWER_BYTES = 131072,
+    E2E_SECOND_MS = 1000,
+    E2E_FILE_ROOM = 16777216,
+    E2E_BLOB_STORE_BYTES = 117506048,
+    E2E_KIT_DATA = 134217728,
+    E2E_CREDENTIAL_BYTES = 8192,
+    E2E_SETTLES_BYTES = 262144
 };
 
 typedef enum {
-    PARITY_NEW_OK = 0,
-    PARITY_NEW_E_ARG,
-    PARITY_NEW_E_OPEN,
-    PARITY_NEW_E_TOKEN,
-    PARITY_NEW_E_BODY,
-    PARITY_NEW_E_HOST,
-    PARITY_NEW_E_SETTLE,
-    PARITY_NEW_E_FULL
-} parity_new_rc;
+    E2E_OK = 0,
+    E2E_E_ARG,
+    E2E_E_OPEN,
+    E2E_E_TOKEN,
+    E2E_E_BODY,
+    E2E_E_HOST,
+    E2E_E_SETTLE,
+    E2E_E_FULL
+} e2e_rc;
 
-typedef struct parity_new_bodies {
+typedef struct e2e_bodies {
     void *context;
     bool (*read)(void *context, core_str_t path, core_buf_t *into);
-} parity_new_bodies;
+} e2e_bodies;
 
-typedef struct parity_new_asked {
+typedef struct e2e_asked {
     core_str_t service;
     core_str_t operation;
     core_str_t form;
-} parity_new_asked;
+} e2e_asked;
 
-typedef bool (*parity_new_serve_fn)(const parity_new_asked *asked, core_buf_t *into);
+typedef bool (*e2e_serve_fn)(const e2e_asked *asked, core_buf_t *into);
 
-typedef struct parity_new_counts {
+typedef struct e2e_counts {
     uint32_t starts;
     uint32_t quiesced;
     uint32_t requests;
@@ -62,22 +62,22 @@ typedef struct parity_new_counts {
     uint32_t kept;
     uint32_t outside;
     uint32_t unanswered;
-} parity_new_counts;
+} e2e_counts;
 
-typedef struct parity_new_answer {
+typedef struct e2e_answer {
     uint32_t rule;
     uint32_t status;
     uint32_t len;
     uint32_t reserved;
-    char body[PARITY_NEW_ANSWER_BYTES];
-} parity_new_answer;
+    char body[E2E_ANSWER_BYTES];
+} e2e_answer;
 
-enum { PARITY_NEW_CRASH_PRINTS = 512 };
+enum { E2E_CRASH_PRINTS = 512 };
 
-typedef struct parity_new_crash {
+typedef struct e2e_crash {
     simfs_t *place;
     const char *service;
-    char operation[PARITY_OUTSIDE_OPERATION_BYTES];
+    char operation[E2E_OUTSIDE_OPERATION_BYTES];
     size_t operation_length;
     uint64_t die_at;
     uint64_t served_at;
@@ -87,58 +87,58 @@ typedef struct parity_new_crash {
     uint32_t repeats;
     uint32_t open_calls;
     uint32_t watched_repeats;
-    uint64_t prints[PARITY_NEW_CRASH_PRINTS];
-} parity_new_crash;
+    uint64_t prints[E2E_CRASH_PRINTS];
+} e2e_crash;
 
-typedef struct parity_new_settle {
+typedef struct e2e_settle {
     int64_t case_s;
     int64_t landed_s;
-} parity_new_settle;
+} e2e_settle;
 
-typedef struct parity_new_runner {
+typedef struct e2e_runner {
     hostsim sim;
     ports_kfs_t files;
-    parity_new_bodies bodies;
-    parity_new_counts counts;
+    e2e_bodies bodies;
+    e2e_counts counts;
     const case_file *file;
     int64_t case_now;
     uint32_t keys_rule;
     uint32_t answer_count;
-    parity_new_answer answers[PARITY_NEW_ANSWERS];
-    parity_outside_setup outside;
-    parity_outside_queue outside_queue;
+    e2e_answer answers[E2E_ANSWERS];
+    e2e_outside_setup outside;
+    e2e_outside_queue outside_queue;
     core_buf_t *exchanges;
-    parity_new_serve_fn serve;
+    e2e_serve_fn serve;
     uint32_t step_number;
     uint32_t queued_until;
     uint32_t settle_count;
-    parity_new_settle settle[CASE_STEPS];
-    parity_new_rc failure;
-    char credentials[PARITY_NEW_CREDENTIAL_BYTES];
+    e2e_settle settle[CASE_STEPS];
+    e2e_rc failure;
+    char credentials[E2E_CREDENTIAL_BYTES];
     core_str_t given_credentials;
     hostsim_place blobs;
-    parity_new_crash crash;
+    e2e_crash crash;
     case_values values;
     core_arena_t arena;
     core_buf_t text;
-    _Alignas(16) unsigned char json_memory[PARITY_NEW_JSON_BYTES];
-    char request[PARITY_NEW_REQUEST_BYTES];
-    char substituted[PARITY_NEW_REQUEST_BYTES];
-    char arguments[PARITY_NEW_REQUEST_BYTES];
-    char text_room[PARITY_NEW_TEXT_BYTES];
-} parity_new_runner;
+    _Alignas(16) unsigned char json_memory[E2E_JSON_BYTES];
+    char request[E2E_REQUEST_BYTES];
+    char substituted[E2E_REQUEST_BYTES];
+    char arguments[E2E_REQUEST_BYTES];
+    char text_room[E2E_TEXT_BYTES];
+} e2e_runner;
 
-void parity_new_prepare(parity_new_runner *runner, ports_kfs_t files, parity_new_bodies bodies);
-bool parity_new_outside(parity_new_runner *runner, const parity_outside_setup *setup, core_buf_t *exchanges);
-bool parity_new_outside_blobs(parity_new_runner *runner, void *storage, size_t storage_bytes);
-bool parity_new_crash_place(parity_new_runner *runner, simfs_t *place);
-bool parity_new_crash_watch(parity_new_runner *runner, const char *service, core_str_t operation);
-bool parity_new_crash_arm(parity_new_runner *runner, uint64_t die_at);
-parity_new_rc parity_new_run(parity_new_runner *runner, const case_file *file, core_buf_t *transcript);
-bool parity_new_place(parity_new_runner *runner, core_str_t raw);
-bool parity_new_reply(core_str_t response, bool tool_call, core_arena_t *arena, core_buf_t *text);
-const char *parity_new_rc_text(parity_new_rc result);
-core_str_t parity_new_file_name(void);
-size_t parity_new_disk_bytes(void);
+void e2e_prepare(e2e_runner *runner, ports_kfs_t files, e2e_bodies bodies);
+bool e2e_outside(e2e_runner *runner, const e2e_outside_setup *setup, core_buf_t *exchanges);
+bool e2e_outside_blobs(e2e_runner *runner, void *storage, size_t storage_bytes);
+bool e2e_crash_place(e2e_runner *runner, simfs_t *place);
+bool e2e_crash_watch(e2e_runner *runner, const char *service, core_str_t operation);
+bool e2e_crash_arm(e2e_runner *runner, uint64_t die_at);
+e2e_rc e2e_run(e2e_runner *runner, const case_file *file, core_buf_t *transcript);
+bool e2e_place(e2e_runner *runner, core_str_t raw);
+bool e2e_reply(core_str_t response, bool tool_call, core_arena_t *arena, core_buf_t *text);
+const char *e2e_rc_text(e2e_rc result);
+core_str_t e2e_file_name(void);
+size_t e2e_disk_bytes(void);
 
 #endif

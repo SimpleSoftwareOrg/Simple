@@ -60,7 +60,7 @@ c_library(
 )
 
 c_binary(
-    name = "parity_new",
+    name = "e2e_app",
     srcs = ["src/e2e_main.c"],
     deps = [":program"],
 )
@@ -124,9 +124,9 @@ c_test(
     ],
 )
 
-c_embed(name = "listed_case", src = "golden/listed.case", symbol = "parity_listed_case", max_bytes = 4096, nul = True)
+c_embed(name = "listed_case", src = "golden/listed.case", symbol = "e2e_listed_case", max_bytes = 4096, nul = True)
 
-c_embed(name = "golden_listed", src = "golden/listed.txt", symbol = "parity_golden_listed", max_bytes = 1048576)
+c_embed(name = "golden_listed", src = "golden/listed.txt", symbol = "e2e_golden_listed", max_bytes = 1048576)
 
 c_test(name = "new_reads_test", srcs = ["tests/new_reads_test.c"], deps = _KIT)
 

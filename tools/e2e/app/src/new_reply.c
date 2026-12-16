@@ -53,7 +53,7 @@ static bool put_status(core_buf_t *text, unsigned status, core_str_t body) {
     return true;
 }
 
-bool parity_new_reply(core_str_t response, bool tool_call, core_arena_t *arena, core_buf_t *text) {
+bool e2e_reply(core_str_t response, bool tool_call, core_arena_t *arena, core_buf_t *text) {
     unsigned status = status_of(response);
     core_str_t body = body_of(response);
     const json_value_t *root = NULL;

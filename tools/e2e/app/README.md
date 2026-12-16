@@ -3,7 +3,7 @@
 The new side of the parity proof of `plan/wave5/port.md` section 6.1: it runs one case of `tools/e2e/case` on the
 club application (`apps/club/app`, through `clubd`'s root configuration) in `lib/sim/hostsim`, with the real host, the
 real drivers and simulated surroundings, and writes the case's transcript in the form `tools/parity/old` writes it. It
-keeps the raw event file it wrote, may start from an event file placed as it is (`parity_new_place`; the case kits
+keeps the raw event file it wrote, may start from an event file placed as it is (`e2e_place`; the case kits
 place seeds recorded on 2026-12-15 from the conversions `tools/convert` made of the old seed logs, before the
 converters were deleted), and runs on `simfs` or on a real directory. Contract: the T600c row of port.md 11.1, section 6.1, decisions
 D18, D23 and D39, rulings S2, AR1, AR2, AS1, AW4, AZ1 and AI4. It never links the old code: the two runners are two
@@ -16,14 +16,14 @@ application makes in phase 3 is the key fetch of `signin.fetch`, answered by `ho
 
 | Declaration | What it does |
 |---|---|
-| `parity_new_prepare(runner, files, bodies)` | Binds a runner (caller storage, over 80 MB) to the data directory of the host (`files`, any `ports_kfs_t`: `simfs` or a real directory) and to the reader of scripted answer bodies; resets the counts |
-| `parity_new_run(runner, file, transcript)` | Runs a case read by `case_read` and appends its transcript; `PARITY_NEW_OK` or the first failure (below), the transcript then holding the lines written so far |
-| `parity_new_place(runner, raw)` | Writes `raw` as `events.raw` of `runner->files` (replacing any), the file the next run starts from; false on a missing runner, files or bytes, or a failed write |
-| `parity_new_reply(response, tool_call, arena, text)` | The transcript text of one HTTP answer (below); true when it is an error |
-| `parity_new_crash_place(runner, place)`, `parity_new_crash_watch(runner, service, operation)`, `parity_new_crash_arm(runner, die_at)` | The crash hook (T677a): `place` is the `simfs` behind `files`; `die_at` arms a `DIE` at that step of it (counted from its `simfs_init`) at the start, and a crash it makes is a restart of the host, run on: a crash inside a `ticks` step restarts and then runs the seconds of the step still to come (P751), so a crash at any point of a step leaves the rest of the case its time. The runner counts in `runner->crash` the crashes, the requests sent again byte for byte (`repeats`, every service; `watched_repeats`, the watched operation only, for a service whose reads repeat byte for byte after a restart, as D1's do), the times the watched operation was sent and the step of its first sending (`served`, `served_at`), and the calls still open in the watched service's queue at the stop (`open_calls`) |
-| `parity_new_rc_text(result)` | The words of a result |
-| `parity_new_file_name()` | `events.raw`, the name the host gives its file |
-| `parity_new_program(count, arguments, report)` | The program `parity_new` (`e2e_program.h`) |
+| `e2e_prepare(runner, files, bodies)` | Binds a runner (caller storage, over 80 MB) to the data directory of the host (`files`, any `ports_kfs_t`: `simfs` or a real directory) and to the reader of scripted answer bodies; resets the counts |
+| `e2e_run(runner, file, transcript)` | Runs a case read by `case_read` and appends its transcript; `E2E_OK` or the first failure (below), the transcript then holding the lines written so far |
+| `e2e_place(runner, raw)` | Writes `raw` as `events.raw` of `runner->files` (replacing any), the file the next run starts from; false on a missing runner, files or bytes, or a failed write |
+| `e2e_reply(response, tool_call, arena, text)` | The transcript text of one HTTP answer (below); true when it is an error |
+| `e2e_crash_place(runner, place)`, `e2e_crash_watch(runner, service, operation)`, `e2e_crash_arm(runner, die_at)` | The crash hook (T677a): `place` is the `simfs` behind `files`; `die_at` arms a `DIE` at that step of it (counted from its `simfs_init`) at the start, and a crash it makes is a restart of the host, run on: a crash inside a `ticks` step restarts and then runs the seconds of the step still to come (P751), so a crash at any point of a step leaves the rest of the case its time. The runner counts in `runner->crash` the crashes, the requests sent again byte for byte (`repeats`, every service; `watched_repeats`, the watched operation only, for a service whose reads repeat byte for byte after a restart, as D1's do), the times the watched operation was sent and the step of its first sending (`served`, `served_at`), and the calls still open in the watched service's queue at the stop (`open_calls`) |
+| `e2e_rc_text(result)` | The words of a result |
+| `e2e_file_name()` | `events.raw`, the name the host gives its file |
+| `e2e_program(count, arguments, report)` | The program `e2e_app` (`e2e_program.h`) |
 
 Results: `E_ARG` (a NULL argument, a runner without files, a case without steps), `E_OPEN` (the host did not start:
 `hostsim_init` or the root's start refused, a damaged file), `E_TOKEN` (a `token:` name the key fixture does not hold),
@@ -84,7 +84,7 @@ or no client slot was free), `E_FULL` (a request, a reply, the transcript or the
   the next key fetch, oldest first (at most 8 waiting); the body is read when the step runs, through `bodies`, relative
   to the case file's directory in the program (`-` is an empty body). An answer for any other service is counted in
   `counts.kept` and never served: in phase 3 the club application calls no other service.
-- **Outside services.** With `parity_new_outside` the host gets the canary credentials of the chosen services (with
+- **Outside services.** With `e2e_outside` the host gets the canary credentials of the chosen services (with
   their `_HOSTS` lines) and the venue text; requests to them reach hostsim's `serve` hook, take the first queued
   `answer` of their service and operation, or ask `runner->serve` when a test sets it, or are `UNREACHABLE` and counted in `counts.unanswered`; each is a line
   of the exchange log. Answer lines of an outside service that directly follow a step that calls the server, at the
@@ -94,7 +94,7 @@ or no client slot was free), `E_FULL` (a request, a reply, the transcript or the
   (ruling CU5): it ends when the host is calm, before the clock reaches a wake the step left, so a call costs no
   simulated second and a `crash` step after a call lands after the call's change is durable and before its push
   leaves (CU2). A call still unanswered when the host is calm (a parked call waiting for a tick) settles on with
-  `hostsim_settle_until` 600 s on, until its answer. The caller gives a blob store of `PARITY_NEW_BLOB_STORE_BYTES` with `parity_new_outside_blobs`; the blob place is then the push mark and `PARITY_NEW_FILE_ROOM` (`hostsim` `blobs`), since the 8 MiB default is below the push mark the blobs driver keeps free. When the caller gave a store and the push mark plus `PARITY_NEW_FILE_ROOM` does not fit it, the start fails with `PARITY_NEW_E_FULL` instead of falling back to the 8 MiB default (F512: Front's 4 MiB step and Trade's raised the club's mark to 90,276,224 bytes, past the old 100,728,832-byte store; it is 117,506,048 now. F532: House's step raised the mark to 91,333,032; with the file room that is 108,110,248, still inside the store, so it stays).
+  `hostsim_settle_until` 600 s on, until its answer. The caller gives a blob store of `E2E_BLOB_STORE_BYTES` with `e2e_outside_blobs`; the blob place is then the push mark and `E2E_FILE_ROOM` (`hostsim` `blobs`), since the 8 MiB default is below the push mark the blobs driver keeps free. When the caller gave a store and the push mark plus `E2E_FILE_ROOM` does not fit it, the start fails with `E2E_E_FULL` instead of falling back to the 8 MiB default (F512: Front's 4 MiB step and Trade's raised the club's mark to 90,276,224 bytes, past the old 100,728,832-byte store; it is 117,506,048 now. F532: House's step raised the mark to 91,333,032; with the file room that is 108,110,248, still inside the store, so it stays).
 - **End.** A case that ran to its end stops the host (`hostsim_stop`, the root's exit path), so the file is closed as a
   process that ended would leave it. Under the asked clock the host first settles once more with `hostsim_settle_until` 600 s on (ruling CU6):
   a host that keeps running does the work already due before its state is read, bounded like a start's settle; a steady
@@ -110,17 +110,17 @@ or no client slot was free), `E_FULL` (a request, a reply, the transcript or the
 - The seconds a step spends coming to rest are not in the case's clock. They make the new side count about two more
   seconds per step than the old side's wall clock shows; only timing can differ by it (accepted differences 4 and 7 of
   6.4), never a text, as long as a case does not place a step within two seconds of a deadline counted in seconds.
-- Until 2026-12-15 the runner also converted an old seed log (`parity_new_seed`, after dropping the records of ruling
-  BA1's list, `parity_new_drop_listed`); both went with `tools/convert`. The case kits' seeds are the event files those
+- Until 2026-12-15 the runner also converted an old seed log (`e2e_seed`, after dropping the records of ruling
+  BA1's list, `e2e_drop_listed`); both went with `tools/convert`. The case kits' seeds are the event files those
   conversions wrote, recorded byte for byte (`tools/e2e/seeds`, each kit's `data/seed_<seed>.raw`).
 
 ## The program
 
 ```
-parity_new run <case file> <directory> <transcript file>
-parity_new sim <case file> <start event file or -> <transcript file> <event file>
-parity_new outside <services 1-7> <venue file or -> <case file> <start event file or -> <transcript file> <event file> <exchanges file>
-parity_new recorded <credentials file> <case file> <start event file> <transcript file> <event file> <exchanges file>
+e2e_app run <case file> <directory> <transcript file>
+e2e_app sim <case file> <start event file or -> <transcript file> <event file>
+e2e_app outside <services 1-7> <venue file or -> <case file> <start event file or -> <transcript file> <event file> <exchanges file>
+e2e_app recorded <credentials file> <case file> <start event file> <transcript file> <event file> <exchanges file>
 ```
 
 `run` uses a real directory (`lib/io/posix_fs`, as `clubd`): an `events.raw` already there is opened, else a new one
@@ -143,12 +143,12 @@ Steps and captures as `tools/e2e/case`; a request or substituted arguments 2 MiB
 81,920 bytes; an answer 331,776 bytes (`hostsim`); JSON of a reply parsed in an 8 MiB arena; 8 scripted answers
 waiting, 128 KiB each; a transcript 8 MiB in the program.
 
-The `simfs` data area of the test kits (`tests/newkit.c`) and of `parity_new sim` is
-`parity_new_disk_bytes()`: the club application's push mark `P` as `hostsim_push_mark(&clubd_root_config)` computes it from the
+The `simfs` data area of the test kits (`tests/newkit.c`) and of `e2e_app sim` is
+`e2e_disk_bytes()`: the club application's push mark `P` as `hostsim_push_mark(&clubd_root_config)` computes it from the
 configuration (76,636,504 bytes with Money and Outside; with less free space the host takes no request, host 7.3) plus
-`PARITY_NEW_FILE_ROOM`, 16 MiB for the files of a case: its event file (the largest, `changes_full` on the full seed, 4,129,648
+`E2E_FILE_ROOM`, 16 MiB for the files of a case: its event file (the largest, `changes_full` on the full seed, 4,129,648
 bytes), one cut side file (at most a group and its head, 4,194,392 bytes) and, until 2026-12-15, the converter's temporary and
-moved copies of the seed (2 × 481,240 bytes), 9,286,520 bytes in all; the room is kept, so no case's disk changed. The storage behind it is `PARITY_NEW_KIT_DATA` (128 MiB), the most a kit
+moved copies of the seed (2 × 481,240 bytes), 9,286,520 bytes in all; the room is kept, so no case's disk changed. The storage behind it is `E2E_KIT_DATA` (128 MiB), the most a kit
 holds; a disk that would pass it is refused at the kit's `simfs_init`. `the_disk_is_the_push_mark_and_the_file_room` pins the rule.
 
 ## Proof
@@ -207,14 +207,14 @@ holds; a disk that would pass it is refused at the kit's `simfs_init`. `the_disk
   or the read of changes: at the end the website holds the change once, or the caller got no answer and nothing changed.
 - `new_program_test`: `takes_a_real_directory` (`hostsim` on the real-file port, R5: two runs on one directory, the file
   kept and opened again, a body read beside the case file). The test runs the real-file port through
-  `parity_new_program_on` with a `posix_fs` table whose `fsync` does nothing: with every write flushed, the two boots
+  `e2e_program_on` with a `posix_fs` table whose `fsync` does nothing: with every write flushed, the two boots
   took most of the 10 s ctest limit under san on a loaded runner, and without the flushes they take a tenth of a second,
   `runs_on_the_simulated_files_and_keeps_the_file` (from no file, then from the file it wrote; a missing start file is a
   usage error), `a_bad_command_line_is_refused`,
   `recorded_answers_meet_the_given_credentials` (a Viva answer carrying the merchant id is taken; the routes file holds
   no path), `a_recorded_answer_the_driver_refuses_fails` (an answer echoing the API key; the report names no value),
   `recorded_needs_a_readable_credentials_file`.
-- `new_reply_test` and `new_reply_fuzz` (`parity_new_reply` on any bytes, alone and after an HTTP 200 head).
+- `new_reply_test` and `new_reply_fuzz` (`e2e_reply` on any bytes, alone and after an HTTP 200 head).
 
 ## Layout
 

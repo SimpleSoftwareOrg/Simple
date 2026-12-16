@@ -14,7 +14,7 @@ static bool read_reply(const char *response, bool tool_call) {
     if (!core_arena_init(&arena, arena_room, sizeof arena_room) || !core_buf_init(&text, text_room, sizeof text_room)) {
         return false;
     }
-    return parity_new_reply(core_str_from_cstr(response), tool_call, &arena, &text);
+    return e2e_reply(core_str_from_cstr(response), tool_call, &arena, &text);
 }
 
 static void t_a_tool_result_gives_its_text_and_flag(ctest_t *test) {

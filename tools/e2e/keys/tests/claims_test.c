@@ -7,7 +7,7 @@
 static keyfx_row_t g_rows[KEYFX_ROWS_MAX];
 
 static core_str_t setting(const char *name) {
-    return keyfx_setting(keyfx_file(parity_config, parity_config_len), name);
+    return keyfx_setting(keyfx_file(e2e_config, e2e_config_len), name);
 }
 
 static const keyfx_row_t *token(const char *name) {

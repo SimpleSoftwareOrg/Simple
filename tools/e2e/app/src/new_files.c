@@ -4,8 +4,8 @@
 #include "tools/e2e/app/e2e_program.h"
 #include "tools/e2e/app/src/new_files.h"
 
-static char chunk[PARITY_NEW_CHUNK_BYTES];
-static char body_path[PARITY_NEW_PATH_BYTES];
+static char chunk[E2E_CHUNK_BYTES];
+static char body_path[E2E_PATH_BYTES];
 
 static bool close_clean(FILE *stream, bool fine) {
     bool failed = ferror(stream) != 0;

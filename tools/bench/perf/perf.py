@@ -5,9 +5,9 @@ profile of a verifying replay.
 
 usage: perf.py --work <directory under /data> --core <n> --bin <directory> [--only <step>]...
 
-`--bin` holds release builds of `perf_bench` (//tools/bench/perf), `parity_new` (//tools/e2e/app) and
+`--bin` holds release builds of `perf_bench` (//tools/bench/perf), `e2e_app` (//tools/e2e/app) and
 `phase3_new` (//tools/bench/phase3). The work directory must hold `seed/events.raw` (the phase 3 seed as an event file: a copy of
-`tools/e2e/seeds/full_venue.raw`, the conversion `parity_new sim` made of the old seed log `tools/dump/new/golden/seed.dlog`
+`tools/e2e/seeds/full_venue.raw`, the conversion `e2e_app sim` made of the old seed log `tools/dump/new/golden/seed.dlog`
 until the converter and that log were deleted on 2026-12-15).
 Every program runs as its own process pinned to `--core` with `taskset`; a time is the best of five, the case's
 base (its opening, conversion and first tick) subtracted. The measures go to <work>/perf.json; the load average
@@ -82,7 +82,7 @@ class Perf:
     def sim(self, case_path, seeded, tag):
         seed = os.path.join(self.options.work, "seed", "events.raw") if seeded else "-"
         event_file = self.path("out", tag + ".raw")
-        self.run([self.program("parity_new"), "sim", case_path, seed, self.path("out", tag + ".txt"), event_file])
+        self.run([self.program("e2e_app"), "sim", case_path, seed, self.path("out", tag + ".txt"), event_file])
         with open(event_file, "rb") as handle:
             return handle.read()
 

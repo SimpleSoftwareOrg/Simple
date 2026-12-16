@@ -37,7 +37,7 @@ static bool split_row(core_str_t line, keyfx_row_t *row) {
 }
 
 size_t keyfx_rows(keyfx_row_t *rows, size_t capacity) {
-    core_str_t rest = keyfx_file(parity_tokens, parity_tokens_len);
+    core_str_t rest = keyfx_file(e2e_tokens, e2e_tokens_len);
     core_str_t line;
     size_t count = 0;
     while (count < capacity && keyfx_next_line(&rest, &line)) {

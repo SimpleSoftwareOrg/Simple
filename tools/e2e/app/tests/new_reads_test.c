@@ -151,14 +151,14 @@ static const char invoices_get[] =
     "Check: supplier_eik not read.\\n";
 
 static void t_every_books_read_answers_in_full(ctest_t *test) {
-    CHECK_EQ_I64(test, newkit_run(books_story), PARITY_NEW_OK);
+    CHECK_EQ_I64(test, newkit_run(books_story), E2E_OK);
     CHECK_EQ_STR(test, newkit_line(7), books_accounts);
     CHECK_EQ_STR(test, newkit_line(8), books_lines);
     CHECK_EQ_STR(test, newkit_line(9), books_suggest);
 }
 
 static void t_every_cash_read_answers_in_full(ctest_t *test) {
-    CHECK_EQ_I64(test, newkit_run(cash_story), PARITY_NEW_OK);
+    CHECK_EQ_I64(test, newkit_run(cash_story), E2E_OK);
     CHECK_EQ_STR(test, newkit_line(5), cash_list);
     CHECK_EQ_STR(test, newkit_line(6), cash_balance);
     CHECK_EQ_STR(test, newkit_line(7), cash_summary);
@@ -166,7 +166,7 @@ static void t_every_cash_read_answers_in_full(ctest_t *test) {
 }
 
 static void t_every_invoices_read_answers_in_full(ctest_t *test) {
-    CHECK_EQ_I64(test, newkit_run(invoices_story), PARITY_NEW_OK);
+    CHECK_EQ_I64(test, newkit_run(invoices_story), E2E_OK);
     CHECK_EQ_STR(test, newkit_line(4), invoices_list_files);
     CHECK_EQ_STR(test, newkit_line(5), invoices_list);
     CHECK_EQ_STR(test, newkit_line(6), invoices_get);

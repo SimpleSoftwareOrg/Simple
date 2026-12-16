@@ -51,7 +51,7 @@ static void check_end(ctest_t *test, const crash_row *row, bool died_stopping) {
     uint32_t sent;
     CHECK_EQ_U64(test, newkit_runner()->crash.repeats, 0);
     CHECK_EQ_U64(test, newkit_runner()->crash.open_calls, 0);
-    if (died_stopping || !icashfake_reads_answered()) CHECK_EQ_I64(test, icashfake_start_again(), PARITY_NEW_OK);
+    if (died_stopping || !icashfake_reads_answered()) CHECK_EQ_I64(test, icashfake_start_again(), E2E_OK);
     sent = icashfake_sent();
     CHECK(test, icashfake_reads_answered());
     if (icashfake_stopped()) {
@@ -68,7 +68,7 @@ static void check_end(ctest_t *test, const crash_row *row, bool died_stopping) {
 
 static uint64_t first_point(ctest_t *test, const crash_row *row) {
     uint64_t served;
-    CHECK_EQ_I64(test, icashfake_run(&row->story, 0), PARITY_NEW_OK);
+    CHECK_EQ_I64(test, icashfake_run(&row->story, 0), E2E_OK);
     CHECK_EQ_U64(test, newkit_runner()->crash.crashes, 0);
     CHECK(test, icashfake_change_answered() && icashfake_reads_answered());
     check_end(test, row, false);
@@ -86,10 +86,10 @@ static void sweep(ctest_t *test, const crash_row *row, uint64_t part) {
     uint64_t first = first_point(test, row);
     uint32_t judged = 0;
     for (uint64_t point = first + part; point < first + BEFORE + row->reach; point = next_point(point, first)) {
-        parity_new_rc result = icashfake_run(&row->story, point);
-        if (result == PARITY_NEW_OK && newkit_runner()->crash.crashes == 0) break;
-        CHECK(test, result == PARITY_NEW_OK ? newkit_runner()->crash.crashes == 1 : result == PARITY_NEW_E_HOST);
-        check_end(test, row, result == PARITY_NEW_E_HOST);
+        e2e_rc result = icashfake_run(&row->story, point);
+        if (result == E2E_OK && newkit_runner()->crash.crashes == 0) break;
+        CHECK(test, result == E2E_OK ? newkit_runner()->crash.crashes == 1 : result == E2E_E_HOST);
+        check_end(test, row, result == E2E_E_HOST);
         judged++;
     }
     CHECK(test, judged >= FEWEST);

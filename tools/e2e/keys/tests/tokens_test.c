@@ -14,7 +14,7 @@ static bool on_main(const keyfx_row_t *row) {
 static void t_every_token_verifies_against_the_jwks(ctest_t *test) {
     static keyset_store_t store;
     size_t count = keyfx_rows(g_rows, KEYFX_ROWS_MAX);
-    CHECK(test, keyfx_store(&store, keyfx_file(parity_jwks, parity_jwks_len)));
+    CHECK(test, keyfx_store(&store, keyfx_file(e2e_jwks, e2e_jwks_len)));
     CHECK(test, count >= 40u);
     for (size_t index = 0; index < count; index++) {
         if (on_main(&g_rows[index])) {
@@ -28,8 +28,8 @@ static void t_a_second_key_token_fails_the_jwks_and_passes_its_own(ctest_t *test
     static keyset_store_t other;
     size_t count = keyfx_rows(g_rows, KEYFX_ROWS_MAX);
     size_t seen = 0;
-    CHECK(test, keyfx_store(&store, keyfx_file(parity_jwks, parity_jwks_len)));
-    CHECK(test, keyfx_store(&other, keyfx_file(parity_other_jwks, parity_other_jwks_len)));
+    CHECK(test, keyfx_store(&store, keyfx_file(e2e_jwks, e2e_jwks_len)));
+    CHECK(test, keyfx_store(&other, keyfx_file(e2e_other_jwks, e2e_other_jwks_len)));
     for (size_t index = 0; index < count; index++) {
         if (on_main(&g_rows[index])) {
             continue;

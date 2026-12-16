@@ -520,7 +520,7 @@ forgets the running value and a digest without the length each fail at least one
 Step P replay on one core: `taskset -c 11 phase3_new replay w1.raw verify 1`, the release builds of `wave5` e23ce93f
 and of this change, three runs each, alternating. P714's W1 file
 no longer replays at e23ce93f with either build (`EVREPLAY_CATALOG` at record 2,320: catalogs changed since P714), so
-the W1 file was made again from the same case and seed (`parity_new sim w1.case <P714 seed>/club.dlog`; the before and
+the W1 file was made again from the same case and seed (`e2e_app sim w1.case <P714 seed>/club.dlog`; the before and
 the after build write it byte for byte the same): 1,453,160 bytes, 9,024 records, `SAME` (result 0) with both builds.
 `tools/bench/phase3/tests/data/small.raw` replays `SAME` with both; `lib/rt/evhost/tests/data/wide_before.raw` is
 replayed by `evhost_replay_test`, which passes.

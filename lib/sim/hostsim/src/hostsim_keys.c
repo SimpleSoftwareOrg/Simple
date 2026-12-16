@@ -39,17 +39,17 @@ static core_str_t field_after(core_str_t file, core_str_t name, uint32_t skip) {
 }
 
 core_str_t hostsim_jwks(void) {
-    return (core_str_t){(const char *)parity_jwks, parity_jwks_len};
+    return (core_str_t){(const char *)e2e_jwks, e2e_jwks_len};
 }
 
 core_str_t hostsim_token(const char *name) {
-    core_str_t file = {(const char *)parity_tokens, parity_tokens_len};
+    core_str_t file = {(const char *)e2e_tokens, e2e_tokens_len};
     if (name == NULL) return (core_str_t){NULL, 0};
     return field_after(file, core_str_from_cstr(name), 2);
 }
 
 core_str_t hostsim_setting(const char *name) {
-    core_str_t file = {(const char *)parity_config, parity_config_len};
+    core_str_t file = {(const char *)e2e_config, e2e_config_len};
     if (name == NULL) return (core_str_t){NULL, 0};
     return field_after(file, core_str_from_cstr(name), 0);
 }

@@ -77,7 +77,7 @@ static void answer_viva(core_str_t operation, core_buf_t *into) {
     }
 }
 
-static bool serve(const parity_new_asked *asked, core_buf_t *into) {
+static bool serve(const e2e_asked *asked, core_buf_t *into) {
     if (named(asked->service, "icash")) answer_icash(asked->operation, into);
     else if (named(asked->service, "viva")) answer_viva(asked->operation, into);
     else put(into, d1_answer);
@@ -91,8 +91,8 @@ static bool read_nothing(void *context, core_str_t path, core_buf_t *into) {
     return false;
 }
 
-static parity_new_rc run(const char *story) {
-    newkit_icash play = {.text = story, .venue = registers, .read = read_nothing, .serve = serve, .services = PARITY_OUTSIDE_ALL};
+static e2e_rc run(const char *story) {
+    newkit_icash play = {.text = story, .venue = registers, .read = read_nothing, .serve = serve, .services = E2E_OUTSIDE_ALL};
     tokens_given = 0;
     return newkit_play_icash(&play);
 }
@@ -106,7 +106,7 @@ static void check_hidden(ctest_t *test, secretscan_place place) {
 }
 
 static void t_no_secret_is_kept_anywhere(ctest_t *test) {
-    CHECK_EQ_I64(test, run(quiet_story), PARITY_NEW_OK);
+    CHECK_EQ_I64(test, run(quiet_story), E2E_OK);
     CHECK(test, tokens_given > 0);
     CHECK(test, secretscan_holds(SECRETSCAN_LOGS, core_str_from_cstr("access enforce verdict=expired")));
     for (uint32_t index = 0; index < SECRETSCAN_PLACES; index++) {
@@ -125,7 +125,7 @@ static bool asked_to_keep(core_str_t secret) {
                "\"date\":\"2026-11-20\",\"kind\":\"opening\",\"counterparty\":\"Float\",\"note\":\"");
     core_buf_put_str(&text, secret);
     put(&text, "\"}\n");
-    return !core_buf_overflow(&text) && run(core_buf_cstr(&text)) == PARITY_NEW_OK;
+    return !core_buf_overflow(&text) && run(core_buf_cstr(&text)) == E2E_OK;
 }
 
 static bool plant_blob(core_str_t secret) {

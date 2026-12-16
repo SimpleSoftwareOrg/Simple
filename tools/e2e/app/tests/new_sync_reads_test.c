@@ -62,7 +62,7 @@ static bool read_pos(void *context, core_str_t path, core_buf_t *into) {
 }
 
 static void t_the_sync_tools_answer_whole(ctest_t *test) {
-    CHECK_EQ_I64(test, newkit_run_icash(story, registers, read_pos), PARITY_NEW_OK);
+    CHECK_EQ_I64(test, newkit_run_icash(story, registers, read_pos), E2E_OK);
     CHECK_EQ_STR(test, newkit_line(9), status_reply);
     CHECK_EQ_STR(test, newkit_line(10), run_reply);
     CHECK_EQ_STR(test, newkit_line(11), products_reply);
