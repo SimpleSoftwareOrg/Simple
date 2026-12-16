@@ -93,7 +93,8 @@ void mserve_want_file(mserve *driver, uint32_t index) {
     mserve_slot *slot = &driver->slots[index];
     uint64_t now = mserve_now(driver);
     mbook_file file = {.email = &slot->email, .media = slot->request.path.number, .store = store_of(slot)};
-    uint32_t permit = mbook_permit_find(&driver->permits, &file, now);
+    bool viewing = slot->request.path.route == MEDIA_ROUTE_ITEM;
+    uint32_t permit = viewing ? mbook_permit_find(&driver->permits, &file, now) : MBOOK_NONE;
     if (permit != MBOOK_NONE) {
         mserve_stream_file(driver, index, permit);
     } else if (!mbook_allowed(&driver->rates, &slot->email, MBOOK_ACT_READ, now)) {

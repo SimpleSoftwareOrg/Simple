@@ -69,7 +69,7 @@ Then the first row that holds decides; a refusal writes only `status` (and `allo
 | 0 | `site`, `head`, `head->bytes` or `work` NULL, an empty origin, or a token configuration `edgetoken_config_ok` refuses (a NULL `request` is `REFUSED` with nothing written) | 500 |
 | 1 | request line `token SP target SP HTTP/1.1 CRLF` (single spaces, target bytes 0x21..0x7E); header lines `token ":" OWS value OWS CRLF`, value bytes HTAB, 0x20..0x7E or above 0x7F; every line ends in CRLF (a bare CR or LF, NUL, a control byte, obsolete folding, a blank before the colon all fail) | 400 |
 | 2 | any `Transfer-Encoding` or `Expect` line, or a second `Content-Length`, `Content-Type`, `Origin` or `Cf-Access-Jwt-Assertion` line, or a second `Sec-Fetch-Site` line on a method other than GET (names in any case) | 400 |
-| 3 | GET: `Sec-Fetch-Site` missing (except for `/media/<media>`, see below), repeated, or neither `same-origin` nor `none` (`none` is an address typed or a bookmark); `Origin`, when present, not byte-equal to `site->origin`. Every other method (POST, PUT and the rest): `Origin` missing or not byte-equal to `site->origin`, or `Sec-Fetch-Site` missing or not exactly `same-origin` | 403 |
+| 3 | GET: `Sec-Fetch-Site` missing (except for `/media/<media>`, see below), repeated, or neither `same-origin` nor `none` (`none` is an address typed or a bookmark; the page alone may also say `same-site` or `cross-site`, see below); `Origin`, when present, not byte-equal to `site->origin`. Every other method (POST, PUT and the rest): `Origin` missing or not byte-equal to `site->origin`, or `Sec-Fetch-Site` missing or not exactly `same-origin` | 403 |
 | 4 | `Cf-Access-Jwt-Assertion` missing; `edgetoken_run` (enforce, always: no log mode) not `EDGETOKEN_OK` (forged, stale, unknown keys, unsynchronised clock: `now_utc` 0 or below) | 401 |
 | 5 | the token passes but names no email (a service token) | 403 |
 | 6 | the target is not one of the paths above | 404 |
@@ -85,6 +85,10 @@ A GET of a media file may come without `Sec-Fetch-Site`: older iPhones do not se
 Safari's video player does. A GET changes nothing, still needs a valid token and the module's decision, and every answer
 carries `Cross-Origin-Resource-Policy: same-origin`, so another site cannot use it. A header that is there and says
 `same-site` or `cross-site` is refused. The page, the script, exports, POST and PUT always need the header.
+
+The page `/media` is also given to a request that comes from another site: a browser that returns from the sign-in page, or
+follows a link, says `cross-site`. The page holds no data, can't be framed and still needs a valid token. Everything it then
+asks for is `same-origin`.
 
 ## Byte ranges
 
@@ -182,10 +186,10 @@ no-referrer` and `Connection: keep-alive` or `close`. The body is the caller's.
 
 | Kind | Status | Lines |
 |---|---|---|
-| `PAGE` | 200 | `text/html; charset=utf-8`, CSP `default-src 'self'; script-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'` |
+| `PAGE` | 200 | `text/html; charset=utf-8`, CSP `default-src 'none'; script-src 'self'; connect-src 'self'; img-src 'self'; media-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'` |
 | `SCRIPT` | 200 | `text/javascript; charset=utf-8`, CSP `default-src 'none'; frame-ancestors 'none'` |
 | `JSON` | 200 | `application/json`, CSP `default-src 'none'; frame-ancestors 'none'` |
-| `MEDIA` | 200, 206 | `Content-Type` from the type code only, CSP `default-src 'none'; sandbox`, always `Content-Disposition: attachment` with a file name made of the number and the type (`media-123.jpg`, `export-123.md`), `Accept-Ranges: bytes` (an export: `none`); 206 adds `Content-Range: bytes <first>-<last>/<total>` |
+| `MEDIA` | 200, 206 | `Content-Type` from the type code only, CSP `default-src 'none'; sandbox`, `Content-Disposition` with a file name made of the number and the type: `inline` for the picture and video types of the fixed list (`media-123.jpg`), so that the page can show them without a file on the phone, `attachment` for everything else (`export-123.txt`), `Accept-Ranges: bytes` (an export: `none`); 206 adds `Content-Range: bytes <first>-<last>/<total>` |
 | `ERROR` | 400, 401, 403, 404, 405, 409, 411, 413, 415, 416, 429, 431, 500, 503, 507 | CSP `default-src 'none'; frame-ancestors 'none'`, no body; 405 adds `Allow` with the one allowed method, 416 `Content-Range: bytes */<total>`, 503 `Retry-After: 2`, 429 `Retry-After: 60` |
 
 Refused: an unknown kind, type, method or status; a status other than 200 for a non-error or 200 for an error; an
