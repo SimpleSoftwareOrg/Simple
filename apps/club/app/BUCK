@@ -346,6 +346,17 @@ c_test(
 )
 
 c_test(
+    name = "club_newer_test",
+    srcs = ["tests/club_newer_test.c", "tests/club_sim.c", "tests/club_sim_run.c"],
+    deps = [
+        ":sim_kit",
+        "//lib/mod/declare:declare",
+        "//systems/front/system:system",
+        "//systems/front/system:table",
+    ],
+)
+
+c_test(
     name = "club_crash_call_test",
     srcs = ["tests/club_crash_call_test.c", "tests/club_sim.c", "tests/club_sim_run.c"],
     deps = [":sim_kit"],
