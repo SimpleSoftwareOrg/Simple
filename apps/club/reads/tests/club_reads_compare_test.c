@@ -105,6 +105,13 @@ static void t_access_taken_away_needs_a_yes(ctest_t *test) {
     CHECK(test, becomes(old, "answer error\n", CLUB_READS_NEVER, CLUB_READS_ERROR));
 }
 
+static void t_the_words_of_access_are_the_real_ones(ctest_t *test) {
+    static const char list[] = "answer shown\n> 1 | Opening the bar\n> 2 | Closing the bar\n";
+    CHECK(test, becomes(list, "answer error\n> Not found: there is no know-how article 4.\n", CLUB_READS_ASK, CLUB_READS_TAKEN));
+    CHECK(test, becomes(list, "answer error\n> Refused: case files are for owners and the people they grant, signed in\n", CLUB_READS_ASK, CLUB_READS_TAKEN));
+    CHECK(test, becomes(list, "answer error\n> Not found: article 4 does not keep that version\n", CLUB_READS_NEVER, CLUB_READS_ERROR));
+}
+
 static void t_only_the_owners_audit_shows_the_number(ctest_t *test) {
     static const char audit[] = "call knowhow list\n";
     CHECK(test, becomes("open; inside", "open; profile-gone", CLUB_READS_NEVER, CLUB_READS_WORD_SEEN));
@@ -173,6 +180,7 @@ CTEST_SUITE("club_reads_compare",
             {"not_found_turning_into_anything_is_more", t_not_found_turning_into_anything_is_more},
             {"an_answer_that_became_an_error_is_refused", t_an_answer_that_became_an_error_is_refused},
             {"access_taken_away_needs_a_yes", t_access_taken_away_needs_a_yes},
+            {"the_words_of_access_are_the_real_ones", t_the_words_of_access_are_the_real_ones},
             {"only_the_owners_audit_shows_the_number", t_only_the_owners_audit_shows_the_number},
             {"more_outside_cases_is_shown", t_more_outside_cases_is_shown},
             {"new_calls", t_new_calls},

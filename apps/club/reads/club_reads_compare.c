@@ -6,8 +6,9 @@
 static const char CASES[] = "cases ";
 static const char AUDIT[] = "cases \"action\":\"audit\"";
 static const char OWNER[] = "owner";
-static const char *const access_verdicts[] = {"Not found: there is no case ", "Not found: there is no profile ", "Not found: article ",
-                                              "Refused: you may not do this", "Refused: the know-how base is for staff and owners "};
+static const char *const access_verdicts[] = {"Not found: there is no case ", "Not found: there is no profile ", "Not found: there is no know-how article ",
+                                              "Refused: you may not do this", "Refused: the know-how base is for staff and owners ",
+                                              "Refused: case files are for owners and the people they grant"};
 
 typedef struct compare_run {
     const club_reads_teller *teller;
