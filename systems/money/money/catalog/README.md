@@ -81,7 +81,7 @@ the conversion had to cut carries `text_missing` 1 and a note length of 0 (D12).
 
 `money_table` (`declare_table`, tool rows only) holds the three tools of the old `money` toolset, then the eight of `cash`, in toolset order,
 byte for byte (`MONEY_TOOLS_OF_MONEY` 3, `MONEY_TOOLS` 11). They are the `initial` content of the subsystem's `declare.rows`.
-`tool_rows_equal_golden` compares them with `tools/parity/golden/rows/money.txt` and `cash.txt`.
+`tool_rows_equal_golden` compares them with `tools/e2e/golden/rows/money.txt` and `cash.txt`.
 
 ## `clock.wake`
 

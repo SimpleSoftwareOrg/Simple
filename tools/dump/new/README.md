@@ -8,6 +8,14 @@ format; this package shares it byte for byte) from the new states. The file is o
 `no_side_file_is_written`). The package depends on no old code, so it links into the new runner; the old dump (`dump_old`)
 is another program, because the old and the new `resv` symbols clash (port.md 6.1).
 
+## Keep it: the fold proof's tool
+
+`check_dump_new` prints the whole state of an event file as text, offline from a folder. The proof that a change of a
+fold keeps every stored log's state dumps a backup copy with the program of main and of the branch, and compares the two.
+The scripts that run it stand outside the repository, in the lanes' work folders (lane A: `foldproof.sh`, `round4.sh`,
+`round8.sh`; lane B: `proof45.sh` to `proof47.sh`), so a search here finds no user but the tests. It stays until
+`clubd dump` can do the same.
+
 ## Use
 
 ```c
@@ -125,7 +133,7 @@ The test logs are no longer converted. On 2026-12-15, when the owner closed the 
 prepares (empty, Venue, notify, Money, rich, and the Viva raises of 3 and of 64 nights) was converted once by
 `tools/convert` and the event file recorded byte for byte as `tests/data/world_<name>.raw`; then `tools/convert` and
 `fixture/` were deleted. The kit places the recorded file (`dumpkit_place`), and the seed test places
-`tools/parity/seeds/full_venue.raw`, which equals the kit's conversion of `golden/seed.dlog` byte for byte; `seed.dlog` went with the converter (the old
+`tools/e2e/seeds/full_venue.raw`, which equals the kit's conversion of `golden/seed.dlog` byte for byte; `seed.dlog` went with the converter (the old
 dump of it, `golden/seed.dump`, stays). Where a row
 below says a log is converted by `tools/convert`, read: the recorded file of that conversion. The goldens are unchanged.
 
@@ -146,7 +154,7 @@ below says a log is converted by `tools/convert`, read: the recorded file of tha
 | `golden/golden_old_test` (deleted in phase 6, T695b) | proved, until the tag `wave5-old-final`, that every golden of `golden/` (`seed.dlog`, `seed.dump`, `rich.dump`, `venue.dump`, `notify.dump`, `viva.dump`, `money.dump`) is what the old runner and the old dump produce; the goldens are frozen since |
 
 The old and the new `resv` cannot be linked into one program, so the old half is a committed golden (the precedent of
-`tools/parity/golden`): `golden/seed.dlog` (what `parity_old seed <directory>` writes, 449,104 bytes; deleted 2026-12-15), `golden/seed.dump` (the old
+`tools/e2e/golden`): `golden/seed.dlog` (what `parity_old seed <directory>` writes, 449,104 bytes; deleted 2026-12-15), `golden/seed.dump` (the old
 dump of it) and `golden/rich.dump` (the old dump of `fixture/`'s log). The new tests link no old code and compare with
 them. The old programs that wrote and proved them (`golden_old_main`, `golden_old_test`, `tools/parity/old`,
 `tools/dump/old`) were deleted in phase 6 (T695b); the goldens are the old code's as of the tag `wave5-old-final` and

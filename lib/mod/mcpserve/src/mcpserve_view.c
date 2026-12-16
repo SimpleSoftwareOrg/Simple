@@ -13,7 +13,8 @@ typedef struct view_build {
     uint16_t tools;
     uint16_t actions;
     bool sound;
-    uint8_t reserved[3];
+    uint8_t reserved;
+    uint16_t known;
     uint32_t served;
     call_address address;
     uint8_t family_of[ENDPOINTS_ACTIONS_MAX];
@@ -81,7 +82,7 @@ static void mark_action(view_build *build, uint16_t slot) {
     const endpoints_action *action = &build->table->menu.actions[slot];
     uint16_t family = MCPSERVE_NO_SLOT;
     uint16_t tool = MCPSERVE_NO_SLOT;
-    if (action->accepted != 1u || action->name.bytes == 0u) return;
+    if (slot >= build->known || action->accepted != 1u || action->name.bytes == 0u) return;
     family = family_named(build, action->family);
     tool = tool_named(build, action->tool);
     if (family == MCPSERVE_NO_SLOT || tool == MCPSERVE_NO_SLOT) return;
@@ -254,13 +255,9 @@ uint32_t mcpserve_served_systems(const ev_view *view) {
     return served;
 }
 
-bool mcpserve_view_build(mcpwrap_server *server, const endpoints_state *table, uint32_t served) {
-    view_build build;
-    memset(&build, 0, sizeof build);
+bool mcpserve_view_build(mcpwrap_server *server, const endpoints_state *table, uint32_t served, uint16_t known) {
+    view_build build = {.table = table, .server = server, .known = known, .served = served};
     memset(&server->server, 0, sizeof server->server);
-    build.served = served;
-    build.table = table;
-    build.server = server;
     build.sound = counts_hold(&table->menu);
     check_spans(&build);
     fill_server(&build);

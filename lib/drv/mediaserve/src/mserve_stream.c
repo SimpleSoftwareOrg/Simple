@@ -61,8 +61,9 @@ static void past_end(mserve *driver, uint32_t index, uint64_t total) {
 
 static void begin(mserve *driver, uint32_t index, const media_span *span) {
     mserve_slot *slot = &driver->slots[index];
-    const upload_serve *serve = &driver->permits.rows[slot->stream.permit].serve;
-    media_answer answer = {.kind = MEDIA_ANSWER_MEDIA, .status = MEDIA_STATUS_OK, .closing = true,
+    const mbook_permit *permit = &driver->permits.rows[slot->stream.permit];
+    const upload_serve *serve = &permit->serve;
+    media_answer answer = {.kind = MEDIA_ANSWER_MEDIA, .status = MEDIA_STATUS_OK, .closing = true, .original = permit->original,
                            .number = slot->request.path.number, .body_bytes = span->bytes, .type = type_of(serve)};
     if (span->reach == MEDIA_REACH_PART) {
         answer.status = MEDIA_STATUS_PART;

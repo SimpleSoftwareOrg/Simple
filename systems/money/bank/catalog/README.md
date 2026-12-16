@@ -72,7 +72,7 @@ alone, as the converter writes it for a sequence without its request.
 
 `bank_table` (`declare_table`, tool rows only) holds the six tools of the old `bank` toolset in toolset order, byte for byte;
 `bank_rows` is exported with `BANK_TOOLS` (ruling AT1) and is the `initial` content of Money's bank `declare.rows` instance (T650b).
-`tool_rows_equal_golden_bank` compares them with `tools/parity/golden/rows/bank.txt`.
+`tool_rows_equal_golden_bank` compares them with `tools/e2e/golden/rows/bank.txt`.
 
 ## `clock.wake`
 

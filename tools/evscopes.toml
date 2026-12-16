@@ -36,7 +36,7 @@ roots = []
 # An exception is a [[limits.allow]] entry with file, function, measure, allowed and reason; the lead adds them.
 [limits]
 checked = ["apps", "systems", "lib/rt", "lib/mod", "lib/drv", "lib/edge", "lib/view", "lib/fmt/keyset",
-           "lib/fmt/httproute", "lib/fmt/credfile", "lib/fmt/cred", "lib/fmt/mcpwrap", "lib/fmt/euro", "tools/parity",
+           "lib/fmt/httproute", "lib/fmt/credfile", "lib/fmt/cred", "lib/fmt/mcpwrap", "lib/fmt/euro", "tools/e2e",
            "tools/dump", "tools/bench", "tools/lake", "tools/loggen", "tools/clockcheck"]
 exempt = ["gate", "lib/base", "lib/ds", "lib/fmt", "lib/io", "lib/sim", "tools/tests/fixtures"]
 # The append-only extension points of F502: headers of initializer rows included inside an array, never parsed alone.

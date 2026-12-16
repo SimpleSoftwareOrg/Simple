@@ -17,9 +17,9 @@ c_library(
         "src/hostsim_internal.h",
     ],
     deps = [
-        "//tools/parity/keys:config",
-        "//tools/parity/keys:jwks",
-        "//tools/parity/keys:tokens",
+        "//tools/e2e/keys:config",
+        "//tools/e2e/keys:jwks",
+        "//tools/e2e/keys:tokens",
     ],
     exported_deps = [
         "//lib/base/core:core",

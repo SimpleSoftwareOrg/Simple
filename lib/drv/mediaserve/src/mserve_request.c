@@ -15,6 +15,7 @@ static void route(mserve *driver, uint32_t index) {
         break;
     case MEDIA_ROUTE_ITEM:
     case MEDIA_ROUTE_EXPORT:
+    case MEDIA_ROUTE_ORIGINAL:
         mserve_want_file(driver, index);
         break;
     default:

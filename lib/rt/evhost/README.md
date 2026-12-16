@@ -578,7 +578,7 @@ average beside the drive runs was 10 to 100 before and 60 to 144 after, beside t
 `/data/simple-cache/P714/work-<side>`, `<b>` its binaries, seed `parity_old seed <w>/seed`):
 `python3 -I -B tools/bench/perf/perf.py --work <w> --core 11 --bin <b> --only entries --only bytes --only drive
 --only idle --only replay`, with `ACTIONS` cut to the seven changing actions (the `people.list`, `reservations.get`
-and `reservations.list` samples stop with "did not come to rest" in `parity_new sim` before and after alike, at
+and `reservations.list` samples stop with "did not come to rest" in `e2e_app sim` before and after alike, at
 about 26 MB of file), and `perf_bench drive <case> <dir> <1|4>` on four `people.update` or four `reservations.book`
 calls and on a case of two ticks, from the base file of the bench.
 

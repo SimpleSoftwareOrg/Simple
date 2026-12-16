@@ -131,6 +131,7 @@ static bool succeeds(uint16_t status) {
 
 static bool file_named(const media_answer *answer) {
     bool typed = answer->type != MEDIA_TYPE_UNKNOWN;
+    if (answer->original && (!typed || answer->status != MEDIA_STATUS_OK)) return false;
     return typed == (answer->number != 0) && typed == (answer->kind == MEDIA_ANSWER_MEDIA);
 }
 
@@ -159,7 +160,7 @@ static void put_range_line(media_writer *writer, const media_answer *answer) {
 }
 
 static void put_file_lines(media_writer *writer, const media_answer *answer) {
-    bool shown = media_type_is_image(answer->type) || media_type_is_video(answer->type);
+    bool shown = !answer->original && (media_type_is_image(answer->type) || media_type_is_video(answer->type));
     const media_label *label = &LABELS[answer->type];
     put_text(writer, label->type_line);
     put_text(writer, MEDIA_POLICY_LINE);

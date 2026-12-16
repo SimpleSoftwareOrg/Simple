@@ -41,6 +41,7 @@ uint32_t mbook_permit_open(mbook_permits *permits, const mbook_grant *grant, uin
     permit->granted_ms = now_ms;
     permit->serve = grant->serve;
     permit->email = grant->email;
+    permit->original = grant->original;
     permit->phase = MBOOK_OPEN;
     memcpy(permit->parts, grant->hashes, grant->hash_bytes);
     return index;
@@ -54,7 +55,7 @@ static bool over(const mbook_permit *permit, uint64_t now_ms) {
 uint32_t mbook_permit_find(const mbook_permits *permits, const mbook_file *file, uint64_t now_ms) {
     for (uint32_t index = 0; index < MBOOK_PERMITS; index++) {
         const mbook_permit *permit = &permits->rows[index];
-        if (permit->phase != MBOOK_OPEN || permit->serve.media != file->media || permit->serve.store != file->store) continue;
+        if (permit->phase != MBOOK_OPEN || permit->original || permit->serve.media != file->media || permit->serve.store != file->store) continue;
         if (mbook_email_same(&permit->email, file->email) && !over(permit, now_ms)) return index;
     }
     return MBOOK_NONE;
