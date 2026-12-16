@@ -40,6 +40,14 @@
 <button>Save the text file</button>
 <p id="export-note" role="status">For owners. Make the export first: ask for it where you open the cases.</p>
 </form>
+<form id="original">
+<h2>Save an original</h2>
+<label for="original-number">File number</label>
+<input id="original-number" inputmode="numeric" pattern="[0-9]*" maxlength="10" autocomplete="off" required>
+<button>Save the original file</button>
+<p id="original-note" role="status">For owners, to hand a file over exactly as it was stored.</p>
+<p id="sum-line" hidden>SHA-256 of the saved file, to compare with the one in the case export:<br><code id="sum"></code></p>
+</form>
 <p>Every file opened, added or saved is recorded with your name.</p>
 </main>
 </body>

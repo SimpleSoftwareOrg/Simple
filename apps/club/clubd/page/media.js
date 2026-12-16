@@ -34,6 +34,7 @@ label { display: block; margin: .75rem 0 .25rem; }
 input, button { font: inherit; box-sizing: border-box; width: 100%; min-height: 2.75rem; }
 button { margin-top: 1rem; }
 img, video { display: block; width: 100%; max-height: 75vh; object-fit: contain; margin-top: 1rem; }
+code { overflow-wrap: anywhere; }
 [hidden] { display: none; }
 progress { width: 100%; margin-top: 1rem; }
 `;
@@ -208,6 +209,32 @@ async function saveExport() {
   return `Saved as export-${number}.txt. Read it before you give it to anybody.`;
 }
 
+function nameIn(answer) {
+  const found = /filename="([a-z]+-[0-9]+\.[a-z0-9]+)"/.exec(answer.headers.get("Content-Disposition") || "");
+  if (!found) throw new Refused("The server sent something else. Load this page again.");
+  return found[1];
+}
+
+async function sumOf(bytes) {
+  const sum = await crypto.subtle.digest("SHA-256", await bytes.arrayBuffer());
+  return Array.from(new Uint8Array(sum), (byte) => byte.toString(16).padStart(2, "0")).join("");
+}
+
+async function saveOriginal() {
+  const number = numberIn("original-number");
+  byId("sum-line").hidden = true;
+  if (number === 0) throw new Refused("Give the number of the file, as the case shows it.");
+  const answer = await ask(`/media/${number}/original`, {});
+  if (answer.status === 404) throw new Refused("No such file, or you may not save it.");
+  if (!answer.ok) throw refusal(answer.status);
+  const name = nameIn(answer);
+  const bytes = await answer.blob();
+  byId("sum").textContent = await sumOf(bytes);
+  byId("sum-line").hidden = false;
+  save(bytes, name);
+  return `Saved as ${name}.`;
+}
+
 function dress() {
   if (!("adoptedStyleSheets" in document)) return;
   const sheet = new CSSStyleSheet();
@@ -226,3 +253,4 @@ window.addEventListener("pagehide", hide);
 onSubmit("view", "view-note", view);
 onSubmit("add", "add-note", add);
 onSubmit("export", "export-note", saveExport);
+onSubmit("original", "original-note", saveOriginal);

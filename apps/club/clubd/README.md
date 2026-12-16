@@ -21,6 +21,7 @@ clubd status --dir D
 picture or video to a case. The page only sends what was typed; access is decided by `cases.gate` on every request. The lengths in
 `clubd_root.h` are those of the two files: change them together (`page_test`).
 
+- "Save an original" gives owners the stored file and shows the SHA-256 of the bytes that arrived, to compare with the one in the case export.
 - Parts are sent one after the other, and a 503 is tried again 3 times after a growing wait.
 - When the end of an upload is not confirmed (the connection was lost, a 404, a 409 or a fourth 503), the page says to look at the case before
   sending the file again, as it may have been added. A 409 does not mean missing parts here: `done` is sent only after a 200 for each.
