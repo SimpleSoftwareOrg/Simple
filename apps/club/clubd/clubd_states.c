@@ -77,10 +77,11 @@ static bool say_state(states_walk *walk, const states_one *one) {
 static bool say_instance(states_walk *walk, const evplan_instance *instance) {
     states_one one = {.instance = instance};
     if (instance == NULL || instance->module == NULL) return false;
+    one.selector = instance->first_selector;
     for (uint16_t position = 0; position < instance->module->selector_count; position++) {
         one.declared = &instance->module->selectors[position];
-        one.selector = (uint16_t)(instance->first_selector + position);
         if (!say_state(walk, &one)) return false;
+        one.selector++;
     }
     return true;
 }
