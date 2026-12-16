@@ -249,7 +249,7 @@ static const char *const g_steps[] = {
     [CLUB_SHAPE_ROOM] = "regenerate the lock with club_shape_print",
 };
 
-static const char ROW_STEP[] = "keep every declare row where it is and append new ones; to retire an action, empty its name";
+static const char ROW_STEP[] = "keep every declare row where it is and append new ones; to retire a row, except an endpoint, empty its name";
 
 static const char ROW_ADVICE[] = "declare rows are append-only: a row's index and name are persisted (declare.row, "
                                  "endpoints.verdict, mcpserve.pending); append new rows after the last of their kind";
