@@ -129,7 +129,18 @@ static void t_sort_refused_only_for_items(ctest_t *test) {
     CHECK(test, judged(ICASH_OP_COMPLETED, "{'status':0}", refused, ICASH_ANSWER_API_ERROR));
 }
 
+static void t_the_menus_sort_message_is_any_other_error_for_every_operation(ctest_t *test) {
+    static const uint16_t operations[] = {ICASH_OP_COMPLETED, ICASH_OP_DELETED, ICASH_OP_OPEN,
+                                          ICASH_OP_RECEIPT,   ICASH_OP_BACKFILL, ICASH_OP_LINES};
+    for (uint32_t index = 0; index < sizeof operations / sizeof operations[0]; index++) {
+        CHECK(test, judged(operations[index], "{'status':0,'error_message':'sort must be in list: SaleItemName'}",
+                           OUTCALL_OUTCOME_REFUSED, ICASH_ANSWER_API_ERROR));
+    }
+}
+
 CTEST_SUITE("icash_parse_receipts_answer",
+            {"the_menus_sort_message_is_any_other_error_for_every_operation",
+             t_the_menus_sort_message_is_any_other_error_for_every_operation},
             {"a_429_without_a_body_is_limited_and_keeps_the_session",
              t_a_429_without_a_body_is_limited_and_keeps_the_session},
             {"other_http_statuses_are_judged_before_the_body", t_other_http_statuses_are_judged_before_the_body},

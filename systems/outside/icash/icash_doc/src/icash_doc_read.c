@@ -1,17 +1,48 @@
 #include "systems/outside/icash/icash_doc/icash_doc.h"
 #include "systems/outside/icash/icash_text/icash_text.h"
 
-bool icash_doc_open(icash_doc_reader *reader, core_str_t body) {
+static const char list_prefix[] = "{\"data\":{\"Data\":[";
+
+static bool reader_init(icash_doc_reader *reader) {
     jpull_limits_t limits = jpull_limits_default();
     limits.max_depth = ICASH_DOC_DEPTH;
     limits.skip_overlong = true;
-    if (body.ptr == NULL && body.len > 0) return false;
-    if (!jpull_init(&reader->pull, reader->strings, sizeof reader->strings, &limits)) return false;
+    reader->pending = (core_str_t){NULL, 0};
+    return jpull_init(&reader->pull, reader->strings, sizeof reader->strings, &limits);
+}
+
+bool icash_doc_open(icash_doc_reader *reader, core_str_t body) {
+    if (!reader_init(reader) || (body.ptr == NULL && body.len > 0)) return false;
     return jpull_feed(&reader->pull, body, true);
+}
+
+uint32_t icash_doc_prefix_bytes(void) { return sizeof list_prefix - 1u; }
+
+static bool after_a_comma(core_str_t body, uint32_t offset) {
+    uint32_t position = offset;
+    while (position > 0) {
+        char byte = body.ptr[--position];
+        if (byte != ' ' && byte != '\t' && byte != '\n' && byte != '\r') return byte == ',';
+    }
+    return false;
+}
+
+bool icash_doc_resume(icash_doc_reader *reader, core_str_t body, uint32_t offset) {
+    core_str_t prefix = {list_prefix, sizeof list_prefix - 1u};
+    if (body.ptr == NULL || offset < prefix.len || offset >= body.len || !after_a_comma(body, offset)) return false;
+    if (!reader_init(reader) || !jpull_feed(&reader->pull, prefix, false)) return false;
+    reader->pending = (core_str_t){body.ptr + offset, body.len - offset};
+    return true;
 }
 
 jpull_kind_t icash_doc_next(icash_doc_reader *reader) {
     jpull_kind_t kind = jpull_next(&reader->pull, &reader->token);
+    if (kind == JP_NEED_MORE && reader->pending.ptr != NULL) {
+        core_str_t rest = reader->pending;
+        reader->pending = (core_str_t){NULL, 0};
+        if (!jpull_feed(&reader->pull, rest, true)) return JP_ERROR;
+        kind = jpull_next(&reader->pull, &reader->token);
+    }
     return kind == JP_NEED_MORE ? JP_ERROR : kind;
 }
 
@@ -65,6 +96,11 @@ bool icash_doc_u32(const icash_doc_reader *reader, jpull_kind_t kind, bool zero_
 bool icash_doc_cents(const icash_doc_reader *reader, jpull_kind_t kind, int64_t *cents) {
     core_str_t text;
     return scalar_text(reader, kind, &text) && icash_text_cents(text, cents);
+}
+
+bool icash_doc_units(const icash_doc_reader *reader, jpull_kind_t kind, int64_t *units) {
+    core_str_t text;
+    return scalar_text(reader, kind, &text) && icash_text_units(text, units);
 }
 
 bool icash_doc_string(const icash_doc_reader *reader, jpull_kind_t kind, core_str_t *text) {

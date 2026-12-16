@@ -7,7 +7,9 @@ enum {
     MICRO_DIGITS_MAX = 6,
     U32_DIGITS_MAX = 10,
     MICRO_PER_CENT = 10000,
+    MICRO_PER_UNIT = 10,
     CENTS_PER_WHOLE = 100,
+    UNITS_PER_WHOLE = 100000,
     DECIMAL_BASE = 10,
     NOT_DIGIT = 10,
     CONTINUATION_MASK = 0xC0,
@@ -63,13 +65,23 @@ static bool decimal_read(core_str_t text, icash_decimal *decimal) {
     return true;
 }
 
+static int64_t rounded(const icash_decimal *decimal, uint64_t per_whole, uint64_t micro_per_unit) {
+    uint64_t magnitude = decimal->whole * per_whole + decimal->micro / micro_per_unit;
+    if ((decimal->micro % micro_per_unit) * 2u >= micro_per_unit) magnitude++;
+    return decimal->negative ? -(int64_t)magnitude : (int64_t)magnitude;
+}
+
 bool icash_text_cents(core_str_t text, int64_t *cents) {
     icash_decimal decimal;
-    uint64_t magnitude;
     if (!decimal_read(text, &decimal)) return false;
-    magnitude = decimal.whole * CENTS_PER_WHOLE + decimal.micro / MICRO_PER_CENT;
-    if ((decimal.micro % MICRO_PER_CENT) * 2u >= MICRO_PER_CENT) magnitude++;
-    *cents = decimal.negative ? -(int64_t)magnitude : (int64_t)magnitude;
+    *cents = rounded(&decimal, CENTS_PER_WHOLE, MICRO_PER_CENT);
+    return true;
+}
+
+bool icash_text_units(core_str_t text, int64_t *units) {
+    icash_decimal decimal;
+    if (!decimal_read(text, &decimal)) return false;
+    *units = rounded(&decimal, UNITS_PER_WHOLE, MICRO_PER_UNIT);
     return true;
 }
 

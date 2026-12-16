@@ -118,7 +118,7 @@ cases are the club's (`apps/club/venue`).
 | `icash_parse_receipts.h` | state, scratch and constants |
 | `src/icash_parse_receipts_glue.c`, `.h` | the fixed-shape glue |
 | `src/icash_parse_receipts_part.h` | the reader, the run, internal functions |
-| `src/icash_parse_receipts_text.c`, `_read.c`, `_survey.c` | numbers and times, the JSON reader and resume, the survey |
+| `src/icash_parse_receipts_text.c` | the POS's local times and the clamp; the JSON reader with its resume and the survey are `icash_doc`'s, the numbers `icash_text`'s |
 | `src/icash_parse_receipts_rows.c`, `_op.c`, `_list.c`, `_receipt.c` | the element walk and budget, row fields, listings, the receipt |
 | `src/icash_parse_receipts_slice.c`, `_verdict.c`, `_answered.c`, `_tick.c` | slices, verdicts, the answer, tick and slice handlers |
 | `src/icash_parse_receipts_fold.c`, `_refused.c` | the folds (the clock's included), the ranges and the refusal handler |

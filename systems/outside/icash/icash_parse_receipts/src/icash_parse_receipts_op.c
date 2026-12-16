@@ -3,42 +3,42 @@
 #include "systems/outside/icash/icash_parse_receipts/src/icash_parse_receipts_part.h"
 
 static uint8_t status_of(core_str_t text) {
-    if (icash_parse_receipts_text_is(text, "NORMAL")) return RECEIPTS_ROW_NORMAL;
-    if (icash_parse_receipts_text_is(text, "DELETED")) return RECEIPTS_ROW_DELETED;
-    if (icash_parse_receipts_text_is(text, "POS_OPEN")) return RECEIPTS_ROW_POS_OPEN;
-    if (icash_parse_receipts_text_is(text, "TEMP")) return RECEIPTS_ROW_TEMP;
+    if (icash_doc_text_is(text, "NORMAL")) return RECEIPTS_ROW_NORMAL;
+    if (icash_doc_text_is(text, "DELETED")) return RECEIPTS_ROW_DELETED;
+    if (icash_doc_text_is(text, "POS_OPEN")) return RECEIPTS_ROW_POS_OPEN;
+    if (icash_doc_text_is(text, "TEMP")) return RECEIPTS_ROW_TEMP;
     return RECEIPTS_ROW_UNKNOWN;
 }
 
 static uint8_t kind_of(core_str_t text) {
-    if (icash_parse_receipts_text_is(text, "Sell")) return MONEY_RECEIPT_SALE;
-    if (icash_parse_receipts_text_is(text, "ReturnClient")) return MONEY_RECEIPT_REFUND;
+    if (icash_doc_text_is(text, "Sell")) return MONEY_RECEIPT_SALE;
+    if (icash_doc_text_is(text, "ReturnClient")) return MONEY_RECEIPT_REFUND;
     return 0;
 }
 
-static bool time_of(const receipts_reader *reader, jpull_kind_t kind, int64_t *utc) {
+static bool time_of(const icash_doc_reader *reader, jpull_kind_t kind, int64_t *utc) {
     core_str_t text;
-    return icash_parse_receipts_value_string(reader, kind, &text) && icash_parse_receipts_local_utc(text, utc);
+    return icash_doc_string(reader, kind, &text) && icash_parse_receipts_local_utc(text, utc);
 }
 
-static bool payed_of(const receipts_reader *reader, jpull_kind_t kind, int64_t *cents) {
+static bool payed_of(const icash_doc_reader *reader, jpull_kind_t kind, int64_t *cents) {
     if (kind == JP_NULL) {
         *cents = 0;
         return true;
     }
-    if (!icash_parse_receipts_value_cents(reader, kind, cents)) return false;
+    if (!icash_doc_cents(reader, kind, cents)) return false;
     if (*cents < 0) *cents = -*cents;
     return true;
 }
 
-static void op_text(const receipts_reader *reader, receipts_op_row *row, uint8_t key, jpull_kind_t kind) {
+static void op_text(const icash_doc_reader *reader, receipts_op_row *row, uint8_t key, jpull_kind_t kind) {
     core_str_t text;
-    if (!icash_parse_receipts_value_string(reader, kind, &text)) return;
+    if (!icash_doc_string(reader, kind, &text)) return;
     if (key == RECEIPTS_KEY_STATUS) row->status = status_of(text);
     if (key == RECEIPTS_KEY_TYPE) row->kind = kind_of(text);
 }
 
-static void op_time(const receipts_reader *reader, receipts_op_row *row, uint8_t key, jpull_kind_t kind) {
+static void op_time(const icash_doc_reader *reader, receipts_op_row *row, uint8_t key, jpull_kind_t kind) {
     if (key == RECEIPTS_KEY_COMPLETE) row->complete_ok = time_of(reader, kind, &row->complete_utc);
     if (key == RECEIPTS_KEY_POS_COMPLETE) row->pos_complete_ok = time_of(reader, kind, &row->pos_complete_utc);
     if (key == RECEIPTS_KEY_CREATE) row->create_ok = time_of(reader, kind, &row->create_utc);
@@ -49,10 +49,10 @@ static bool is_time(uint8_t key) {
 }
 
 uint8_t icash_parse_receipts_op_field(receipts_run *run, uint8_t key, jpull_kind_t kind) {
-    const receipts_reader *reader = &run->reader;
+    const icash_doc_reader *reader = &run->reader;
     receipts_op_row *row = &run->row.base;
-    if (key == RECEIPTS_KEY_ID) row->receipt_ok = icash_parse_receipts_value_u32(reader, kind, false, &row->receipt);
-    else if (key == RECEIPTS_KEY_REGISTER) row->reg_ok = icash_parse_receipts_value_u32(reader, kind, false, &row->reg_id);
+    if (key == RECEIPTS_KEY_ID) row->receipt_ok = icash_doc_u32(reader, kind, false, &row->receipt);
+    else if (key == RECEIPTS_KEY_REGISTER) row->reg_ok = icash_doc_u32(reader, kind, false, &row->reg_id);
     else if (key == RECEIPTS_KEY_PAYED) row->bad = !payed_of(reader, kind, &row->payed_cents) || row->bad;
     else if (is_time(key)) op_time(reader, row, key, kind);
     else op_text(reader, row, key, kind);

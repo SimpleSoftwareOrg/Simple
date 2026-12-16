@@ -47,13 +47,14 @@ static void t_only_control_bytes_and_delete_become_spaces(ctest_t *test) {
     CHECK_EQ_U64(test, wrong, 0);
 }
 
-static void t_a_message_has_one_of_five_classes(ctest_t *test) {
+static void t_a_message_has_one_of_six_classes(ctest_t *test) {
     CHECK_EQ_U64(test, icash_doc_message_class(core_str_from_cstr("Session expired")), ICASH_DOC_MESSAGE_SESSION_LOST);
     CHECK_EQ_U64(test, icash_doc_message_class(core_str_from_cstr("Missing value for ses")), ICASH_DOC_MESSAGE_SESSION_LOST);
     CHECK_EQ_U64(test, icash_doc_message_class(core_str_from_cstr("Access denied for you")), ICASH_DOC_MESSAGE_ACCESS_DENIED);
     CHECK_EQ_U64(test, icash_doc_message_class(core_str_from_cstr("Authentication Error")), ICASH_DOC_MESSAGE_ACCESS_DENIED);
     CHECK_EQ_U64(test, icash_doc_message_class(core_str_from_cstr("Bad signature or nonce")), ICASH_DOC_MESSAGE_BAD_SIGNATURE);
     CHECK_EQ_U64(test, icash_doc_message_class(core_str_from_cstr("sort must be in list a, b")), ICASH_DOC_MESSAGE_SORT_REFUSED);
+    CHECK_EQ_U64(test, icash_doc_message_class(core_str_from_cstr("Wrong value for OperationID")), ICASH_DOC_MESSAGE_NO_SUCH_OPERATION);
     CHECK_EQ_U64(test, icash_doc_message_class(core_str_from_cstr("Session expired.")), ICASH_DOC_MESSAGE_OTHER);
     CHECK_EQ_U64(test, icash_doc_message_class(core_str_from_cstr("")), ICASH_DOC_MESSAGE_OTHER);
 }
@@ -124,6 +125,50 @@ static void t_a_number_may_be_a_text(ctest_t *test) {
     CHECK_EQ_I64(test, cents_in("[true]"), INT64_MIN);
 }
 
+static int64_t units_in(const char *body) {
+    int64_t units = 0;
+    return icash_doc_units(&reader, first_value(body), &units) ? units : INT64_MIN;
+}
+
+static void t_a_quantity_has_five_places(ctest_t *test) {
+    CHECK_EQ_I64(test, units_in("[\"0.02500\"]"), 2500);
+    CHECK_EQ_I64(test, units_in("[-2]"), -200000);
+    CHECK_EQ_I64(test, units_in("[null]"), INT64_MIN);
+    CHECK_EQ_I64(test, units_in("[\"\"]"), INT64_MIN);
+}
+
+static bool resumed_at(const char *body, const char *rest) {
+    size_t offset = strlen(body) - strlen(rest);
+    if (!icash_doc_resume(&reader, core_str_from_cstr(body), (uint32_t)offset)) return false;
+    for (uint32_t opened = 0; opened < 5; opened++) {
+        if (icash_doc_next(&reader) == JP_BEGIN_ARR) return true;
+    }
+    return false;
+}
+
+static void t_a_list_goes_on_at_an_element(ctest_t *test) {
+    const char *body = "{\"data\":{\"Data\":[{\"a\":1}, \n {\"b\":2}]},\"status\":1}";
+    const char *rest = "{\"b\":2}]},\"status\":1}";
+    CHECK(test, resumed_at(body, rest));
+    CHECK(test, icash_doc_next(&reader) == JP_BEGIN_OBJ);
+    CHECK_EQ_U64(test, reader.token.offset, icash_doc_prefix_bytes());
+    CHECK(test, icash_doc_next(&reader) == JP_KEY && icash_doc_text_is(reader.token.text, "b"));
+    CHECK(test, icash_doc_next(&reader) == JP_NUMBER && icash_doc_next(&reader) == JP_END_OBJ);
+    CHECK(test, icash_doc_next(&reader) == JP_END_ARR);
+}
+
+static void t_a_list_goes_on_only_after_a_comma(ctest_t *test) {
+    const char *body = "{\"data\":{\"Data\":[{\"a\":1},{\"b\":2}]}}";
+    core_str_t whole = core_str_from_cstr(body);
+    CHECK(test, !resumed_at(body, "{\"a\":1},{\"b\":2}]}}"));
+    CHECK(test, !resumed_at(body, ",{\"b\":2}]}}"));
+    CHECK(test, !icash_doc_resume(&reader, whole, 1));
+    CHECK(test, !icash_doc_resume(&reader, whole, (uint32_t)whole.len));
+    CHECK(test, !icash_doc_resume(&reader, (core_str_t){NULL, 90}, 30));
+    CHECK(test, icash_doc_open(&reader, core_str_from_cstr("[")));
+    CHECK(test, icash_doc_next(&reader) == JP_BEGIN_ARR && icash_doc_next(&reader) == JP_ERROR);
+}
+
 static void t_a_text_is_not_a_number_and_blank_is_empty_or_null(ctest_t *test) {
     core_str_t text;
     CHECK(test, icash_doc_string(&reader, first_value("[\"ab\"]"), &text) && icash_doc_text_is(text, "ab"));
@@ -147,10 +192,13 @@ static void t_a_skip_passes_over_one_whole_value(ctest_t *test) {
 CTEST_SUITE("icash_doc", {"a_reason_turns_control_bytes_into_spaces", t_a_reason_turns_control_bytes_into_spaces},
             {"a_long_reason_is_cut_on_a_character", t_a_long_reason_is_cut_on_a_character},
             {"only_control_bytes_and_delete_become_spaces", t_only_control_bytes_and_delete_become_spaces},
-            {"a_message_has_one_of_five_classes", t_a_message_has_one_of_five_classes},
+            {"a_message_has_one_of_six_classes", t_a_message_has_one_of_six_classes},
             {"a_survey_takes_status_message_and_data", t_a_survey_takes_status_message_and_data},
             {"a_survey_takes_ids_and_the_mode", t_a_survey_takes_ids_and_the_mode},
             {"a_survey_refuses_what_is_not_one_document", t_a_survey_refuses_what_is_not_one_document},
             {"a_number_may_be_a_text", t_a_number_may_be_a_text},
+            {"a_quantity_has_five_places", t_a_quantity_has_five_places},
+            {"a_list_goes_on_at_an_element", t_a_list_goes_on_at_an_element},
+            {"a_list_goes_on_only_after_a_comma", t_a_list_goes_on_only_after_a_comma},
             {"a_text_is_not_a_number_and_blank_is_empty_or_null", t_a_text_is_not_a_number_and_blank_is_empty_or_null},
             {"a_skip_passes_over_one_whole_value", t_a_skip_passes_over_one_whole_value})

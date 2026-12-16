@@ -8,24 +8,24 @@ static const char *const list_key[] = {"Data"};
 
 static const uint32_t most_of_kind[RECEIPTS_KINDS] = {ICASH_PARSE_RECEIPTS_EMITS_MAX, 1, ICASH_PARSE_RECEIPTS_EMITS_MAX};
 
-static bool to_key(receipts_reader *reader, const char *const *key, jpull_kind_t *kind) {
+static bool to_key(icash_doc_reader *reader, const char *const *key, jpull_kind_t *kind) {
     for (;;) {
-        jpull_kind_t found_kind = icash_parse_receipts_reader_next(reader);
+        jpull_kind_t found_kind = icash_doc_next(reader);
         bool found;
         if (found_kind != JP_KEY) return false;
-        found = icash_parse_receipts_key_index(&reader->token, key, 1) == 0;
-        *kind = icash_parse_receipts_reader_next(reader);
+        found = icash_doc_key_index(&reader->token, key, 1) == 0;
+        *kind = icash_doc_next(reader);
         if (found) return true;
-        if (!icash_parse_receipts_reader_skip(reader, *kind)) return false;
+        if (!icash_doc_skip(reader, *kind)) return false;
     }
 }
 
-bool icash_parse_receipts_to_data(receipts_reader *reader, jpull_kind_t *kind) {
-    if (icash_parse_receipts_reader_next(reader) != JP_BEGIN_OBJ) return false;
+bool icash_parse_receipts_to_data(icash_doc_reader *reader, jpull_kind_t *kind) {
+    if (icash_doc_next(reader) != JP_BEGIN_OBJ) return false;
     return to_key(reader, data_key, kind);
 }
 
-static bool to_list(receipts_reader *reader) {
+static bool to_list(icash_doc_reader *reader) {
     jpull_kind_t kind;
     if (!icash_parse_receipts_to_data(reader, &kind) || kind != JP_BEGIN_OBJ) return false;
     return to_key(reader, list_key, &kind) && kind == JP_BEGIN_ARR;
@@ -40,16 +40,16 @@ static void mark_key(uint32_t *seen, uint8_t key, uint8_t count, bool *repeated)
 bool icash_parse_receipts_members(receipts_run *run, const receipts_fields *fields, bool *repeated) {
     uint32_t seen = 0;
     for (;;) {
-        jpull_kind_t kind = icash_parse_receipts_reader_next(&run->reader);
+        jpull_kind_t kind = icash_doc_next(&run->reader);
         uint8_t key, take = RECEIPTS_TAKE_SKIP;
         if (kind == JP_END_OBJ) return true;
         if (kind != JP_KEY) return false;
-        key = icash_parse_receipts_key_index(&run->reader.token, fields->keys, fields->count);
+        key = icash_doc_key_index(&run->reader.token, fields->keys, fields->count);
         mark_key(&seen, key, fields->count, repeated);
-        kind = icash_parse_receipts_reader_next(&run->reader);
+        kind = icash_doc_next(&run->reader);
         if (key < fields->count) take = fields->field(run, key, kind);
         if (take == RECEIPTS_TAKE_FAIL) return false;
-        if (take == RECEIPTS_TAKE_SKIP && !icash_parse_receipts_reader_skip(&run->reader, kind)) return false;
+        if (take == RECEIPTS_TAKE_SKIP && !icash_doc_skip(&run->reader, kind)) return false;
     }
 }
 
@@ -73,7 +73,7 @@ static uint8_t element(receipts_run *run, jpull_kind_t kind, const receipts_fiel
     if (run->resumed && run->done.rows == run->from_row && offset != run->from_offset) return RECEIPTS_ROW_FAIL;
     run->row_offset = (uint32_t)offset;
     if (kind == JP_BEGIN_OBJ) return object_row(run, fields);
-    if (!icash_parse_receipts_reader_skip(&run->reader, kind)) return RECEIPTS_ROW_FAIL;
+    if (!icash_doc_skip(&run->reader, kind)) return RECEIPTS_ROW_FAIL;
     run->done.skipped++;
     count_row(run);
     return RECEIPTS_ROW_GO_ON;
@@ -82,7 +82,7 @@ static uint8_t element(receipts_run *run, jpull_kind_t kind, const receipts_fiel
 bool icash_parse_receipts_walk_rows(receipts_run *run, const receipts_fields *fields) {
     if (!to_list(&run->reader)) return false;
     for (;;) {
-        jpull_kind_t kind = icash_parse_receipts_reader_next(&run->reader);
+        jpull_kind_t kind = icash_doc_next(&run->reader);
         uint8_t ended;
         if (kind == JP_END_ARR) return true;
         if (kind == JP_ERROR || kind == JP_END) return false;

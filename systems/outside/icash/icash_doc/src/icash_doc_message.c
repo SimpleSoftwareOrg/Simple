@@ -23,6 +23,7 @@ uint8_t icash_doc_message_class(core_str_t text) {
     }
     if (icash_doc_text_is(text, "Bad signature or nonce")) return ICASH_DOC_MESSAGE_BAD_SIGNATURE;
     if (text_starts(text, "sort must be in list")) return ICASH_DOC_MESSAGE_SORT_REFUSED;
+    if (icash_doc_text_is(text, "Wrong value for OperationID")) return ICASH_DOC_MESSAGE_NO_SUCH_OPERATION;
     return ICASH_DOC_MESSAGE_OTHER;
 }
 

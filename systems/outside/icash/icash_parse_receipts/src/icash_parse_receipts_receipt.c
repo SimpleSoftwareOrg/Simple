@@ -24,8 +24,8 @@ static const char *const line_keys[LINE_KEYS] = {
 
 static uint8_t payment_field(receipts_run *run, uint8_t key, jpull_kind_t kind) {
     receipts_payment *payment = &run->payment;
-    if (key == PAYMENT_TYPE) payment->type_ok = icash_parse_receipts_value_u32(&run->reader, kind, false, &payment->type);
-    if (key == PAYMENT_SUM) payment->sum_ok = icash_parse_receipts_value_cents(&run->reader, kind, &payment->sum);
+    if (key == PAYMENT_TYPE) payment->type_ok = icash_doc_u32(&run->reader, kind, false, &payment->type);
+    if (key == PAYMENT_SUM) payment->sum_ok = icash_doc_cents(&run->reader, kind, &payment->sum);
     return RECEIPTS_TAKE_SKIP;
 }
 
@@ -39,19 +39,14 @@ static bool tip_item(const icash_parse_receipts_tills *tills, core_str_t text) {
     return false;
 }
 
-static bool units_of(const receipts_reader *reader, jpull_kind_t kind, int64_t *units) {
-    if ((kind != JP_NUMBER && kind != JP_STRING) || reader->token.overlong) return false;
-    return icash_parse_receipts_units(reader->token.text, units);
-}
-
 static uint8_t line_field(receipts_run *run, uint8_t key, jpull_kind_t kind) {
     receipts_line *line = &run->line;
     core_str_t text;
-    bool text_ok = icash_parse_receipts_value_string(&run->reader, kind, &text);
-    if (key == LINE_STATUS) line->normal = text_ok && icash_parse_receipts_text_is(text, "NORMAL");
+    bool text_ok = icash_doc_string(&run->reader, kind, &text);
+    if (key == LINE_STATUS) line->normal = text_ok && icash_doc_text_is(text, "NORMAL");
     if (key == LINE_INVENTORY) line->tip = text_ok && tip_item(run->tills, text);
-    if (key == LINE_QUANTITY) line->quantity_ok = units_of(&run->reader, kind, &line->quantity);
-    if (key == LINE_PRICE) line->price_ok = units_of(&run->reader, kind, &line->price);
+    if (key == LINE_QUANTITY) line->quantity_ok = icash_doc_units(&run->reader, kind, &line->quantity);
+    if (key == LINE_PRICE) line->price_ok = icash_doc_units(&run->reader, kind, &line->price);
     return RECEIPTS_TAKE_SKIP;
 }
 
@@ -109,7 +104,7 @@ static bool entry(receipts_run *run, jpull_kind_t kind, bool payments) {
     bool repeated = false;
     if (kind != JP_BEGIN_OBJ) {
         run->row.bad = true;
-        return icash_parse_receipts_reader_skip(&run->reader, kind);
+        return icash_doc_skip(&run->reader, kind);
     }
     memset(&run->payment, 0, sizeof run->payment);
     memset(&run->line, 0, sizeof run->line);
@@ -126,7 +121,7 @@ static uint8_t entries(receipts_run *run, jpull_kind_t kind, bool payments) {
         return RECEIPTS_TAKE_SKIP;
     }
     for (;;) {
-        kind = icash_parse_receipts_reader_next(&run->reader);
+        kind = icash_doc_next(&run->reader);
         if (kind == JP_END_ARR) return RECEIPTS_TAKE_DONE;
         if (!entry(run, kind, payments)) return RECEIPTS_TAKE_FAIL;
     }
@@ -138,7 +133,7 @@ static uint8_t receipt_field(receipts_run *run, uint8_t key, jpull_kind_t kind) 
 }
 
 static uint8_t receipt_key(const receipts_run *run, uint32_t *seen, bool *repeated) {
-    uint8_t key = icash_parse_receipts_key_index(&run->reader.token, receipt_keys, RECEIPT_KEYS);
+    uint8_t key = icash_doc_key_index(&run->reader.token, receipt_keys, RECEIPT_KEYS);
     if (key >= RECEIPT_KEYS) return key;
     if ((*seen & (1u << key)) != 0) *repeated = true;
     *seen |= 1u << key;
@@ -148,15 +143,15 @@ static uint8_t receipt_key(const receipts_run *run, uint32_t *seen, bool *repeat
 static bool receipt_object(receipts_run *run, bool *repeated) {
     uint32_t seen = 0;
     for (;;) {
-        jpull_kind_t kind = icash_parse_receipts_reader_next(&run->reader);
+        jpull_kind_t kind = icash_doc_next(&run->reader);
         uint8_t key, take = RECEIPTS_TAKE_SKIP;
         if (kind == JP_END_OBJ) return true;
         if (kind != JP_KEY) return false;
         key = receipt_key(run, &seen, repeated);
-        kind = icash_parse_receipts_reader_next(&run->reader);
+        kind = icash_doc_next(&run->reader);
         if (key < RECEIPT_KEYS) take = receipt_field(run, key, kind);
         if (take == RECEIPTS_TAKE_FAIL) return false;
-        if (take == RECEIPTS_TAKE_SKIP && !icash_parse_receipts_reader_skip(&run->reader, kind)) return false;
+        if (take == RECEIPTS_TAKE_SKIP && !icash_doc_skip(&run->reader, kind)) return false;
     }
 }
 
@@ -217,7 +212,7 @@ uint8_t icash_parse_receipts_receipt(receipts_run *run) {
     bool repeated = false;
     run->done.status = 0;
     run->done.skipped = 1;
-    if (run->survey.data != RECEIPTS_SHAPE_OBJECT) return RECEIPTS_SLICE_DONE;
+    if (run->survey.data != ICASH_DOC_SHAPE_OBJECT) return RECEIPTS_SLICE_DONE;
     if (!icash_parse_receipts_to_data(&run->reader, &kind) || kind != JP_BEGIN_OBJ) return RECEIPTS_SLICE_MALFORMED;
     memset(&run->row, 0, sizeof run->row);
     if (!receipt_object(run, &repeated)) return RECEIPTS_SLICE_MALFORMED;

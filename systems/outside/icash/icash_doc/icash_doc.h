@@ -17,7 +17,8 @@ enum {
     ICASH_DOC_MESSAGE_SESSION_LOST = 1,
     ICASH_DOC_MESSAGE_ACCESS_DENIED = 2,
     ICASH_DOC_MESSAGE_BAD_SIGNATURE = 3,
-    ICASH_DOC_MESSAGE_SORT_REFUSED = 4
+    ICASH_DOC_MESSAGE_SORT_REFUSED = 4,
+    ICASH_DOC_MESSAGE_NO_SUCH_OPERATION = 5
 };
 
 enum { ICASH_DOC_SHAPE_NONE = 0, ICASH_DOC_SHAPE_OBJECT = 1, ICASH_DOC_SHAPE_ARRAY = 2, ICASH_DOC_SHAPE_OTHER = 3 };
@@ -27,6 +28,7 @@ enum { ICASH_DOC_MODE_MISSING = 0, ICASH_DOC_MODE_CREATED = 1, ICASH_DOC_MODE_UP
 typedef struct icash_doc_reader {
     jpull_t pull;
     jpull_tok_t token;
+    core_str_t pending;
     char strings[ICASH_DOC_STRING_BYTES];
 } icash_doc_reader;
 
@@ -46,11 +48,14 @@ typedef struct icash_doc_survey {
 } icash_doc_survey;
 
 bool icash_doc_open(icash_doc_reader *reader, core_str_t body);
+bool icash_doc_resume(icash_doc_reader *reader, core_str_t body, uint32_t offset);
+uint32_t icash_doc_prefix_bytes(void);
 jpull_kind_t icash_doc_next(icash_doc_reader *reader);
 bool icash_doc_skip(icash_doc_reader *reader, jpull_kind_t first);
 uint8_t icash_doc_key_index(const jpull_tok_t *token, const char *const *keys, uint8_t count);
 bool icash_doc_u32(const icash_doc_reader *reader, jpull_kind_t kind, bool zero_ok, uint32_t *value);
 bool icash_doc_cents(const icash_doc_reader *reader, jpull_kind_t kind, int64_t *cents);
+bool icash_doc_units(const icash_doc_reader *reader, jpull_kind_t kind, int64_t *units);
 bool icash_doc_string(const icash_doc_reader *reader, jpull_kind_t kind, core_str_t *text);
 bool icash_doc_blank(const icash_doc_reader *reader, jpull_kind_t kind);
 bool icash_doc_zero(const icash_doc_reader *reader, jpull_kind_t kind);
