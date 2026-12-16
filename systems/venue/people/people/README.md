@@ -58,8 +58,9 @@ length outside 3 to 64 in state matches nothing; at most the first 4 are read). 
 (person 0, holder 0, the request kind, reason `PEOPLE_REJECT_NOT_OWNER` 8) and `people.answered` `REFUSED` reason 8
 (person 0, holder 0, no text, the update's given flags), and nothing else. With an empty list everything is as before.
 So the service reader (class 2) and the log (class 3) are refused even with an owner's person id; a removed owner, or an
-owner whose email changes, loses the right in the next step; a seeded email nobody holds yet opens the tools to whoever
-later holds it. `caller.ask` (sign-in enrolment) is not gated and answers as before; `people.list` is answered by
+owner whose email changes, loses the right in the next step, a removed owner only until the next sign-in with a listed email (step 2 of the
+caller below); a seeded email nobody holds yet opens the tools to whoever
+later holds it. `caller.ask` (sign-in enrolment) is not gated; `people.list` is answered by
 `people.ask`/`people.view` and is not gated either. The match itself is `people_owner_is` (`people.h`): the same
 caller, person and email test without the empty-list rule (an empty list makes nobody an owner); `people_owner_allows`
 is an empty list or `people_owner_is`, and `people.view` uses `people_owner_is` for the list's owner status line.
@@ -70,8 +71,11 @@ Email first, name second in the tail. Parts above 254 and 64 bytes are dropped w
 `caller.c`, with step 2 added (F553):
 
 1. an active person holds the email: `caller.known` with the holder, the ticket's `conn` and the email as stored;
-2. a removed person holds the email (`venue_people_was_removed`): `caller.refused` reason 3 with the email as given. So a removed
-   person whose sign-in is still valid stays out until an owner adds the email again with `people.add`;
+2. a removed person holds the email (`venue_people_was_removed`) and it is not on the owner list: `caller.refused` reason 3 with the
+   email as given. So a removed person whose sign-in is still valid stays out until an owner adds the email again with
+   `people.add`. An email on the owner list is added again: the server's own setting has the last word, and to take an owner's
+   right away `CLUB_OWNERS` is changed. The limit of this rule: an email that was changed or cleared before its person was
+   removed is held by nobody, so it counts as never seen and is added. The Cloudflare list of allowed emails is the real door;
 3. the email fails `people_email_ok`: `caller.refused` reason 1 with the email as given;
 4. `n_people` at 128 or more, removed people counted: reason 2;
 5. the add's own limits of `people_make_add`: a name above 64 bytes, or the stored name (empty when it equals the local

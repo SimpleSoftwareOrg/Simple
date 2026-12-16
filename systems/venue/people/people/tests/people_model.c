@@ -149,15 +149,20 @@ bool model_owners_match(const model_owners *owners, const people_owners *state) 
     return true;
 }
 
+bool model_owner_listed(const model_owners *owners, const model_span *email) {
+    if (owners == NULL || email->bytes == 0u) return false;
+    for (uint32_t index = 0; index < owners->count; index++) {
+        if (same_email(email, &owners->email[index])) return true;
+    }
+    return false;
+}
+
 bool model_owner_refuses(const model_case *input) {
     model_span held;
     if (input->owners == NULL || input->owners->count == 0u) return false;
     if (input->call.ticket.caller != 1u || !model_active(input->people, input->call.ticket.person)) return true;
     held = model_email_of(input->people, input->call.ticket.person);
-    for (uint32_t index = 0; index < input->owners->count; index++) {
-        if (held.bytes > 0u && same_email(&held, &input->owners->email[index])) return false;
-    }
-    return true;
+    return !model_owner_listed(input->owners, &held);
 }
 
 void model_clear(model_output *output) {

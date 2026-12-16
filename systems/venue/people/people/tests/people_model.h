@@ -54,6 +54,7 @@ bool model_same(const model_span *left, const model_span *right);
 void model_fold_owners(model_owners *owners, const people_owners_seeded *seeded, const unsigned char *tail,
                        uint32_t tail_bytes);
 bool model_owners_match(const model_owners *owners, const people_owners *state);
+bool model_owner_listed(const model_owners *owners, const model_span *email);
 bool model_owner_refuses(const model_case *input);
 
 void model_clear(model_output *output);
