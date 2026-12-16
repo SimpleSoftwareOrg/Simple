@@ -123,6 +123,7 @@ typedef struct mserve_flight {
     uint16_t kind;
     bool used;
     bool seen;
+    bool original;
     mbook_email email;
 } mserve_flight;
 

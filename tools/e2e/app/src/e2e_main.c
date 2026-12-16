@@ -1,0 +1,20 @@
+#include <stdio.h>
+
+#include "tools/e2e/app/e2e_program.h"
+
+static char report_room[E2E_REPORT_BYTES];
+
+int main(int count, char **arguments) {
+    core_buf_t report;
+    e2e_exit result;
+    size_t written;
+    if (!core_buf_init(&report, report_room, sizeof report_room)) {
+        return E2E_EXIT_USAGE;
+    }
+    result = e2e_program(count, arguments, &report);
+    written = fwrite(report_room, 1, core_buf_len(&report), stderr);
+    if (written != core_buf_len(&report) || fflush(stderr) != 0) {
+        return E2E_EXIT_USAGE;
+    }
+    return (int)result;
+}

@@ -230,6 +230,23 @@ static void t_a_type_and_a_number_belong_to_a_file(ctest_t *test) {
     CHECK_EQ_U64(test, media_answer_write(&answer, out, sizeof out), 0);
 }
 
+static void t_an_original_is_a_whole_file_to_save(ctest_t *test) {
+    media_answer answer = answer_of(MEDIA_ANSWER_MEDIA, 200, 5);
+    answer.type = MEDIA_TYPE_JPEG;
+    answer.number = 7;
+    answer.original = true;
+    out[media_answer_write(&answer, out, sizeof out - 1u)] = 0;
+    CHECK(test, strstr((const char *)out, "Content-Disposition: attachment; filename=\"media-7.jpg\"\r\n") != NULL);
+    CHECK(test, strstr((const char *)out, "Accept-Ranges: none\r\n") != NULL);
+    CHECK(test, strstr((const char *)out, "Content-Type: image/jpeg\r\n") != NULL);
+    answer.status = MEDIA_STATUS_PART;
+    answer.total = 9;
+    CHECK_EQ_U64(test, media_answer_write(&answer, out, sizeof out), 0);
+    answer = answer_of(MEDIA_ANSWER_ERROR, 404, 0);
+    answer.original = true;
+    CHECK_EQ_U64(test, media_answer_write(&answer, out, sizeof out), 0);
+}
+
 static void t_a_small_buffer_or_null_writes_nothing(ctest_t *test) {
     media_answer answer = answer_of(MEDIA_ANSWER_ERROR, 404, 0);
     size_t whole = media_answer_write(&answer, out, sizeof out);
@@ -254,4 +271,5 @@ CTEST_SUITE("media_answer",
             {"a_405_names_the_allowed_method", t_a_405_names_the_allowed_method},
             {"an_answer_that_does_not_hold_together_writes_nothing", t_an_answer_that_does_not_hold_together_writes_nothing},
             {"a_type_and_a_number_belong_to_a_file", t_a_type_and_a_number_belong_to_a_file},
+            {"an_original_is_a_whole_file_to_save", t_an_original_is_a_whole_file_to_save},
             {"a_small_buffer_or_null_writes_nothing", t_a_small_buffer_or_null_writes_nothing})

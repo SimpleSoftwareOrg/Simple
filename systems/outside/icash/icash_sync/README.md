@@ -80,7 +80,7 @@ once for each revision ("iCash didn't answer"), and at the end `pos.change_refus
 reason together with one `notify.raise` (`NOTIFY_KIND_POS_UNCONFIRMED`), which says to look
 in iCash and, if it is missing, ask for it again. The change has then failed, so only a person can send it again, and the
 adds that waited behind it go on. `tests/icash_sync_doubt_test.c` has a test for
-each rule; `tools/parity/new/tests/new_icash_wait_test.c` and `new_icash_crash_test.c` run them in the whole app.
+each rule; `tools/e2e/app/tests/new_icash_wait_test.c` and `new_icash_crash_test.c` run them in the whole app.
 
 ## Receipts gone from iCash
 

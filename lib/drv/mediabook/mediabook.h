@@ -43,6 +43,7 @@ typedef struct mbook_permit {
     uint32_t running;
     bool used;
     bool missing;
+    bool original;
     mbook_email email;
     upload_hash parts[UPLOAD_PARTS_MAX];
 } mbook_permit;
@@ -56,6 +57,7 @@ typedef struct mbook_grant {
     mbook_email email;
     const unsigned char *hashes;
     uint32_t hash_bytes;
+    bool original;
 } mbook_grant;
 
 typedef struct mbook_file {

@@ -4,7 +4,7 @@
 
 #include "lib/fmt/eutime/eutime.h"
 
-enum { OFFSET_S = 7200, NIGHTS = 1024, RING = 4096, STEP_S = 600, MOST = 64 };
+enum { OFFSET_S = 7200, NIGHTS = 1024, RING = 65536, STEP_S = 600, MOST = 64 };
 
 static sales_figures figures_before;
 static sales_figures figures_after;

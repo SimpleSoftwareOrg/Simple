@@ -6,7 +6,7 @@
 #include "ctest/ctest.h"
 #include "systems/money/bank/view_card/tests/view_card_bench.h"
 
-enum { SALES_KEPT = 4096, VIVA_KEPT = 8192, MANY = 1025, PAGE_GUARD = 40, MANY_PAYEES = 128, BUDGET = 24000 };
+enum { SALES_KEPT = 65536, VIVA_KEPT = 65536, MANY = 1025, PAGE_GUARD = 40, MANY_PAYEES = 128, BUDGET = 24000 };
 
 static bool many_receipts(const char *date) {
     for (uint32_t position = 0; position <= SALES_KEPT; position++) {

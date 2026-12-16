@@ -106,7 +106,7 @@ it, as today.
 
 `invoices_table` (`declare_table`, tool rows only) holds the nine tools of the old `invoices` toolset in toolset order, byte for
 byte; `invoices_rows` is exported with `INVOICES_TOOLS` (ruling AT1) and is the `initial` content of Money's invoices
-`declare.rows` instance (T650b). `tool_rows_equal_golden_invoices` compares them with `tools/parity/golden/rows/invoices.txt`.
+`declare.rows` instance (T650b). `tool_rows_equal_golden_invoices` compares them with `tools/e2e/golden/rows/invoices.txt`.
 
 ## Invoice lines (F523)
 

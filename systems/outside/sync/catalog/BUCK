@@ -54,7 +54,7 @@ c_test(
 c_test(
     name = "sync_table_test",
     srcs = ["tests/sync_table_test.c"],
-    deps = [":catalog", "//tools/parity/golden:rows_sync"],
+    deps = [":catalog", "//tools/e2e/golden:rows_sync"],
 )
 
 c_fuzz(

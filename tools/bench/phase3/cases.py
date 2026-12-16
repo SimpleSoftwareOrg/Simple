@@ -1,4 +1,4 @@
-"""The cases of plan/wave5/port.md 4.9, in the format of tools/parity/case, over the phase 3 seed of
+"""The cases of plan/wave5/port.md 4.9, in the format of tools/e2e/case, over the phase 3 seed of
 tools/parity/old (`parity_old seed`: 20 events from 1,800,000,000, 128 people, reservations 1 to 2,000, 100 per
 event, party 2 + n mod 5, all in sync). The reservation store holds 2,048, so a run from the seed books 48. Every case starts with one tick, so the base case `ticks 1` alone gives the
 cost of opening the seed, which the timing subtracts."""

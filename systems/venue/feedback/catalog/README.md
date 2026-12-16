@@ -66,7 +66,7 @@ and no state conversation (port 4.5: feedback holds none).
 
 ## Tool rows
 
-`feedback_table` holds the eight tool rows byte for byte as `tools/parity/golden/rows/feedback.txt` (`request_feature`,
+`feedback_table` holds the eight tool rows byte for byte as `tools/e2e/golden/rows/feedback.txt` (`request_feature`,
 `report_bug`, `list_requests`, `get_request`, `comment_on_request`, `edit_request`, `withdraw_request`,
 `set_request_status`); its row index is the call ticket's `tool` (`FEEDBACK_TOOL_*`). It has no family, action or
 endpoint row (Front's table has them).

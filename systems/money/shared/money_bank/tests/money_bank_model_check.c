@@ -66,9 +66,15 @@ static void check_nights(const model *wanted, const money_bank_bank *state) {
     require(money_bank_nights_full(state) == (wanted->n_nights >= MODEL_NIGHTS));
 }
 
+uint32_t money_bank_model_bucket(const void *rows, uint32_t slot) {
+    const bank_cardpay_sale *kept = rows;
+    return kept[slot].status == 0 ? SLOTINDEX_NONE : slotindex_of_bytes(kept[slot].sale_id, BANK_ID_BYTES);
+}
+
 void model_compare(const model *wanted, const money_bank_bank *state) {
     check_counts(wanted, state);
     check_nights(wanted, state);
     check_requests(wanted, state);
     require(memcmp(state->kept, wanted->kept, sizeof state->kept) == 0);
+    require(slotindex_kit_sound(&state->by_sale, state->kept, money_bank_model_bucket));
 }

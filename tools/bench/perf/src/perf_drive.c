@@ -2,7 +2,7 @@
 
 #include "tools/bench/perf/perf.h"
 #include "tools/bench/perf/src/perf_internal.h"
-#include "tools/parity/new/src/new_internal.h"
+#include "tools/e2e/app/src/new_internal.h"
 
 static perf_counts probe_now(const perf_drive_room *room) {
     if (room->probe.read == NULL) {
@@ -39,17 +39,17 @@ static perf_rc settle(perf_drive_room *room, uint32_t client) {
     return PERF_OK;
 }
 
-static bool answered_error(parity_new_runner *runner, uint32_t client) {
+static bool answered_error(e2e_runner *runner, uint32_t client) {
     core_str_t answer = hostsim_answer_of(&runner->sim, client);
     if (!core_arena_init(&runner->arena, runner->json_memory, sizeof runner->json_memory) ||
         !core_buf_init(&runner->text, runner->text_room, sizeof runner->text_room)) {
         return true;
     }
-    return parity_new_reply(answer, true, &runner->arena, &runner->text);
+    return e2e_reply(answer, true, &runner->arena, &runner->text);
 }
 
 static perf_rc post_call(perf_drive_room *room, const case_step *step, uint32_t *client) {
-    parity_new_runner *runner = &room->runner;
+    e2e_runner *runner = &room->runner;
     core_buf_t out;
     if (!core_buf_init(&out, runner->request, sizeof runner->request) || !perf_request_build(runner, &step->call, &out) ||
         core_buf_len(&out) > HOSTSIM_REQUEST_BYTES) {
@@ -98,10 +98,10 @@ static perf_rc call_batch(perf_drive_room *room, const case_file *file, uint32_t
 
 static perf_rc ticks_step(perf_drive_room *room, const case_step *step) {
     perf_counts before = probe_now(room);
-    parity_new_rc result = new_ticks(&room->runner, step->ticks);
+    e2e_rc result = new_ticks(&room->runner, step->ticks);
     room->report.ticks += step->ticks;
     add_since(&room->report.ticks_counts, probe_now(room), before);
-    return result == PARITY_NEW_OK ? PERF_OK : PERF_E_STEP;
+    return result == E2E_OK ? PERF_OK : PERF_E_STEP;
 }
 
 static perf_rc run_steps(perf_drive_room *room, const case_file *file) {
@@ -121,7 +121,7 @@ static perf_rc run_steps(perf_drive_room *room, const case_file *file) {
     return result;
 }
 
-static parity_new_rc start_host(perf_drive_room *room, int64_t now) {
+static e2e_rc start_host(perf_drive_room *room, int64_t now) {
     if (room->root == NULL) {
         return new_start(&room->runner, now);
     }
@@ -134,14 +134,14 @@ perf_rc perf_drive_run(perf_drive_room *room, ports_kfs_t files, const case_file
     if (room == NULL || files.ops == NULL || file == NULL || file->step_count == 0 || file->step_count > CASE_STEPS) {
         return PERF_E_ARG;
     }
-    parity_new_prepare(&room->runner, files, (parity_new_bodies){NULL, NULL});
+    e2e_prepare(&room->runner, files, (e2e_bodies){NULL, NULL});
     room->runner.file = file;
     memset(&room->report, 0, sizeof room->report);
     before = probe_now(room);
-    if (start_host(room, file->step[0].time) != PARITY_NEW_OK) {
+    if (start_host(room, file->step[0].time) != E2E_OK) {
         return PERF_E_START;
     }
     add_since(&room->report.start, probe_now(room), before);
     result = run_steps(room, file);
-    return result != PERF_OK || new_stop(&room->runner) == PARITY_NEW_OK ? result : PERF_E_STOP;
+    return result != PERF_OK || new_stop(&room->runner) == E2E_OK ? result : PERF_E_STOP;
 }

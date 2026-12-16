@@ -42,6 +42,7 @@ static void t_each_route_admits_its_method(ctest_t *test) {
     CHECK_EQ_U64(test, status_of("GET", "/media/app.js"), 200);
     CHECK_EQ_U64(test, status_of("GET", "/media/4294967295"), 200);
     CHECK_EQ_U64(test, status_of("GET", "/media/export/12"), 200);
+    CHECK_EQ_U64(test, status_of("GET", "/media/12/original"), 200);
     CHECK_EQ_U64(test, open_with_length("512"), 200);
     CHECK_EQ_U64(test, mediakit_check(&post, &request), MEDIA_HEAD_ADMITTED);
     CHECK_EQ_U64(test, request.path.route, MEDIA_ROUTE_DONE);
@@ -62,6 +63,7 @@ static void t_another_method_is_405_naming_the_allowed_one(ctest_t *test) {
     CHECK_EQ_U64(test, status_of("HEAD", "/media/5"), 405);
     CHECK_EQ_U64(test, status_of("DELETE", "/media/5"), 405);
     CHECK_EQ_U64(test, status_of("DELETE", "/media/export/5"), 405);
+    CHECK_EQ_U64(test, status_of("POST", "/media/5/original"), 405);
     CHECK_EQ_U64(test, status_of("get", "/media"), 405);
     CHECK_EQ_U64(test, allowed(&spec), MEDIA_METHOD_POST);
     spec = mediakit_get("/media/5/1");

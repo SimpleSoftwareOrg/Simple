@@ -3,7 +3,7 @@
 #include "lib/fmt/eutime/eutime.h"
 #include "systems/money/bank/cardpay/tests/cardpay_model.h"
 
-enum { OFFSET_S = 7200, OLD_NIGHTS = 2048, OLD_SALES_NIGHTS = 1024, OLD_KEPT = 8192, OLD_RECEIPTS = 4096 };
+enum { OFFSET_S = 7200, OLD_NIGHTS = 2048, OLD_SALES_NIGHTS = 1024, OLD_KEPT = 65536, OLD_RECEIPTS = 65536 };
 
 static const money_bank_night *viva_night(const model_night *night) {
     uint32_t used = night->bank->n_nights > OLD_NIGHTS ? OLD_NIGHTS : night->bank->n_nights;

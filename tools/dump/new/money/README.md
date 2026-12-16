@@ -21,7 +21,8 @@ venue. The runner calls it after the notify lines when the families hold `DUMP_N
 | `monthcheck.raised`, `monthcheck.counts` | `books.monthcheck_raises` | `src/dump_money_monthcheck.c` |
 | `money_venue.event`, `money_venue.person`, `money_venue.counts` | `money.venue` | `src/dump_money_copy.c` |
 
-Records are walked in the old order (by id, night, month or key) by `src/dump_money_walk.c`.
+Records are walked in the old order (by id, night, month or key) by `src/dump_money_walk.c`; the kept receipts and card sales, up to 65,536 rows each, are
+sorted once by `src/dump_money_sorted.c`.
 
 ## Old fields from new states
 

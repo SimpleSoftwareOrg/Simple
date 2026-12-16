@@ -54,7 +54,7 @@ carried.
 
 ## Tool rows
 
-`sync_table` holds the two rows of `tools/parity/golden/rows/sync.txt` byte for byte (name, title, description, schema,
+`sync_table` holds the two rows of `tools/e2e/golden/rows/sync.txt` byte for byte (name, title, description, schema,
 flags: `DECLARE_READ_ONLY` for `get_sync_status`, `DECLARE_IDEMPOTENT` for `sync_now`); the row index is the call
 ticket's `tool` (`SYNC_TOOL_STATUS` 0, `SYNC_TOOL_NOW` 1). The array is `extern` with the count `SYNC_TOOLS` (ruling
 AT1). The table has no family, action or endpoint row: Front's table has them (T676d).

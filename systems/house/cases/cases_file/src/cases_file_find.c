@@ -84,6 +84,26 @@ uint32_t cases_file_profile_links(const cases_people *people, uint32_t profile) 
     return held;
 }
 
+bool cases_file_profile_kept(const cases_people *people, uint32_t profile) {
+    const cases_file_profile *found = cases_file_profile_of(people, profile);
+    return found != NULL && found->erased == 0u;
+}
+
+bool cases_file_profile_erased(const cases_people *people, uint32_t profile) {
+    const cases_file_profile *found = cases_file_profile_of(people, profile);
+    return found != NULL && found->erased != 0u;
+}
+
+uint32_t cases_file_erased_links(const cases_people *people, uint32_t case_id) {
+    uint32_t count = cases_file_bounded(people->link_count, CASES_FILE_LINKS);
+    uint32_t erased = 0;
+    for (uint32_t index = 0; index < count; index++) {
+        const cases_file_link *link = &people->links[index];
+        if (link->case_id == case_id && cases_file_profile_erased(people, link->profile)) erased++;
+    }
+    return erased;
+}
+
 bool cases_file_related(const cases_people *people, uint32_t case_id, uint32_t other) {
     uint32_t count = cases_file_bounded(people->pair_count, CASES_FILE_PAIRS);
     uint32_t low = case_id < other ? case_id : other;

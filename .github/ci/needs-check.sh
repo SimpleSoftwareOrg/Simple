@@ -47,7 +47,7 @@ if checks.get("env", {}).get("TESTED") != "${{ needs.plan.outputs.tested }}":
 for st in checks["steps"]:
     name, cond = st.get("name", ""), str(st.get("if", ""))
     gated = "env.TESTED != 'true'" in cond
-    if any(k in name for k in ("Runner labels", "Runner budget", "needs-check.sh", "shape.sh", "tool-tests.sh", "checks-only-test.sh", "select-test.sh", "wave5-check.sh", "Does the gate-debt")) and not gated:
+    if any(k in name for k in ("Runner labels", "Runner budget", "needs-check.sh", "shape.sh", "reads.sh", "tool-tests.sh", "checks-only-test.sh", "select-test.sh", "wave5-check.sh", "Does the gate-debt")) and not gated:
         bad.append(f"checks step '{name}' must run only if env.TESTED != 'true'")
 plan = jobs["plan"]
 if plan.get("outputs", {}).get("tested") != "${{ steps.tested.outputs.tested }}":
@@ -56,6 +56,8 @@ step = [s for s in plan["steps"] if s.get("id") == "tested"]
 if len(step) != 1 or ".github/ci/tested.sh" not in step[0].get("run", ""):
     bad.append("plan's step tested must run .github/ci/tested.sh")
 green = jobs["ci-green"]
+if green.get("if") != "${{ !cancelled() || github.event_name != 'pull_request' }}":
+    bad.append("ci green must run unless a pull request's run was cancelled, so that no failed or skipped job hides it")
 run = " ".join(s.get("run", "") for s in green["steps"])
 env = {k: v for s in green["steps"] for k, v in s.get("env", {}).items()}
 if ".github/ci/needs.sh" not in run or env.get("TESTED") != "${{ needs.plan.outputs.tested }}":

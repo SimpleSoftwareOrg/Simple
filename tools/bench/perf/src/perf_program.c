@@ -94,7 +94,7 @@ static bool load_simulated(const char *path) {
         return false;
     }
     files = simfs_port(&simulated);
-    return empty || files.ops->append_sync(files.ctx, parity_new_file_name(), event_room, length) == PORTS_KFS_OK;
+    return empty || files.ops->append_sync(files.ctx, e2e_file_name(), event_room, length) == PORTS_KFS_OK;
 }
 
 static perf_exit drive_simulated(char **arguments, core_buf_t *out) {

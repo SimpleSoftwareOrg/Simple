@@ -18,14 +18,6 @@ static uint8_t read_role(const cases_ask_run *run) {
     return picked > 0u ? (picked - 1u) & UINT8_MAX : 0u;
 }
 
-static void check_profile(const cases_ask_run *run, uint32_t profile) {
-    const cases_file_profile *found = cases_file_profile_of(run->facts.people, profile);
-    run->seen->profile = profile;
-    if (args_failing(run->reader) || (found != NULL && found->erased == 0u)) return;
-    cases_ask_outcome(run, CASES_SEEN_NOT_FOUND);
-    cases_ask_fail_number(run->reader, "Not found: there is no profile ", profile, " that you may see.");
-}
-
 static void link_room(const cases_ask_run *run, const cases_person_role *event) {
     const cases_people *people = run->facts.people;
     if (args_failing(run->reader) || event->role == CASES_ROLE_NONE) return;
@@ -57,7 +49,8 @@ void cases_ask_role(const cases_ask_run *run) {
     (void)cases_words_id(run->reader, "profile", true, &event.profile);
     event.role = read_role(run);
     (void)cases_ask_case(run, event.case_id, &ask);
-    check_profile(run, event.profile);
+    run->seen->profile = event.profile;
+    cases_ask_kept_profile(run, event.profile);
     link_room(run, &event);
     if (cases_ask_refused(run)) return;
     if (event.role == CASES_ROLE_NONE) changed = cases_file_link_of(run->facts.people, event.case_id, event.profile) != NULL;

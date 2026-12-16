@@ -6,7 +6,7 @@
 
 #include "ctest/ctest.h"
 #include "systems/venue/people/catalog/people_catalog.h"
-#include "tools/parity/golden/rows_people.h"
+#include "tools/e2e/golden/rows_people.h"
 
 enum { BLOCK_BYTES = 16384 };
 

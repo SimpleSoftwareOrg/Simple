@@ -3,6 +3,8 @@
 #include "lib/fmt/eutime/eutime.h"
 #include "systems/outside/shared/outside_money/tests/outside_money_model.h"
 
+static uint32_t open_numbers[OUTSIDE_MONEY_KEPT_CAP];
+
 static uint32_t at_most(uint32_t count, uint32_t cap) {
     return count > cap ? cap : count;
 }
@@ -196,19 +198,34 @@ void outside_money_model_apply(outside_money_money *model, uint16_t kind, const 
     model_money_apply(model, kind, payload);
 }
 
+static size_t collect_open(const outside_money_sales *sales) {
+    size_t found = 0;
+    for (uint32_t slot = 0; slot < OUTSIDE_MONEY_KEPT_CAP; slot++) {
+        bool open = sales->kept[slot].receipt != 0 && sales->kept[slot].status == MONEY_RECEIPT_OPEN;
+        if (!open) continue;
+        open_numbers[found] = sales->kept[slot].receipt;
+        found++;
+    }
+    return found;
+}
+
+static uint32_t smallest_above(uint32_t after, size_t found) {
+    uint32_t best = 0;
+    for (size_t index = 0; index < found; index++) {
+        uint32_t receipt = open_numbers[index];
+        if (receipt > after && (best == 0 || receipt < best)) best = receipt;
+    }
+    return best;
+}
+
 size_t model_open_receipts(const outside_money_sales *sales, uint32_t *out, size_t cap) {
+    size_t found = collect_open(sales);
     size_t count = 0;
     uint32_t after = 0;
     while (count < cap) {
-        uint32_t best = 0;
-        for (uint32_t slot = 0; slot < OUTSIDE_MONEY_KEPT_CAP; slot++) {
-            uint32_t receipt = sales->kept[slot].receipt;
-            bool open = receipt != 0 && sales->kept[slot].status == MONEY_RECEIPT_OPEN && receipt > after;
-            if (open && (best == 0 || receipt < best)) best = receipt;
-        }
-        if (best == 0) break;
-        out[count++] = best;
-        after = best;
+        after = smallest_above(after, found);
+        if (after == 0) break;
+        out[count++] = after;
     }
     return count;
 }

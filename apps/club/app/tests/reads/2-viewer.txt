@@ -1,0 +1,116 @@
+person viewer of case-a
+call cases "action":"audit","case":<case-a>
+answer error
+> Refused: you may not do this; nothing was shown or changed.
+call cases "action":"audit","show":"refused"
+answer error
+> Refused: you may not do this; nothing was shown or changed.
+call cases "action":"status"
+answer shown
+> The case files are open: cases, profiles, roles, entries, actions, outcomes and bans. Cases are kept indefinitely.
+> Cases you may see: 1.
+call cases "action":"list"
+answer shown
+> - case <case-a>, open, changed 2027-01-15: Argument at the door
+> Showing 1 of 1 cases that you may see.
+call cases "action":"get","case":<case-a>
+answer shown
+> Case <case-a>: Argument at the door
+> Status open; outside; night of 2027-01-14
+> Opened 2027-01-15 10:00 by caller01; changed 2027-01-15 10:00
+> Kept indefinitely; reason: legal evidence
+> Your access:
+> - staff-a (person 2): view until 2027-03-01
+> Two guests argued at the door.
+> People: 1 erased
+> - guest-a (profile <profile-a>): subject; outcome: banned from the night of 2027-01-01 to the night of 2027-06-30, both included, every event (Invented Station One, REF-A-1)
+> Related cases: none
+> Actions:
+> - 1. Call guest-a; due 2027-02-01; for staff-a; open
+> Entries: 1; list_case_entries shows them.
+> Files: none
+call cases "action":"get","case":<case-b>
+answer error
+> Not found: there is no case <case-b> that you may see.
+call cases "action":"entries","case":<case-a>
+answer shown
+> Entry 1, 2027-01-15 10:00, recorded by caller01, from staff:
+> The door team parted them.
+> Showing 1 of 1 entries.
+call cases "action":"entries","case":<case-b>
+answer error
+> Not found: there is no case <case-b> that you may see.
+call cases "action":"people"
+answer shown
+> - profile <profile-a>: guest-a (cases: 1)
+> Showing 1 of 1 profiles that you may see.
+call cases "action":"person","profile":<profile-a>
+answer shown
+> Profile <profile-a>: guest-a
+> Red scarf.
+> Cases:
+> - case <case-a>: subject; outcome: banned from the night of 2027-01-01 to the night of 2027-06-30, both included, every event
+call cases "action":"person","profile":<profile-b>
+answer error
+> Not found: there is no profile <profile-b> that you may see.
+erased cases "action":"person","profile":<profile-erased>
+answer error
+> Not found: there is no profile <profile-erased> that you may see.
+call cases "action":"bans"
+answer shown
+> - guest-a: banned until the night of 2027-06-30, included, from every event
+> Active bans on the night of 2027-01-14: 1.
+call knowhow "action":"status"
+answer shown
+> The know-how base is open: create, update, get, list, search, history, restore, link, check, archive, require and read.
+> People facts received: 4
+> Calendar facts received: 0
+> Staff role facts received: 0 (roles are set with labour set_role)
+> Notification answers received: 2
+> Texts stored: 4
+call knowhow "action":"list"
+answer shown
+> Know-how articles (number | title | category | access | version | changed):
+> <article-staff> | Opening the bar | category 0 | staff | version 2 | 2027-01-15 10:00 by caller01 | required reading
+call knowhow "action":"list","archived":true
+answer shown
+> Know-how articles (number | title | category | access | version | changed):
+> <article-archived> | The old bar till | category 0 | staff | version 1 | 2027-01-15 10:00 by caller01 | archived
+call knowhow "action":"search","text":"bar"
+answer shown
+> Articles with "bar": 1 (title hits first, then the most hits)
+> <article-staff> | Opening the bar | 2 hits
+>    Opening the bar Switch on the lights, then the coffee machine.  bar
+call knowhow "action":"get","article":<article-staff>
+answer shown
+> Article <article-staff>: Opening the bar
+> Version 2 of 2, 2027-01-15 10:00 by caller01; category 0; staff
+> Required reading for staff-a, staff-b.
+> You have not marked version 2 read; mark_knowhow_read records it.
+> Tags: bar
+> Switch on the lights, then the coffee machine.
+call knowhow "action":"get","article":<article-staff>,"version":1
+answer shown
+> Article <article-staff>: Opening the bar
+> Version 1 of 2, 2027-01-15 10:00 by caller01; category 0; staff
+> Required reading for staff-a, staff-b.
+> You have not marked version 2 read; mark_knowhow_read records it.
+> Tags: bar
+> Switch on the lights.
+call knowhow "action":"get","article":<article-owners>
+answer error
+> Not found: there is no know-how article <article-owners>.
+call knowhow "action":"get","article":<article-archived>
+answer shown
+> Article <article-archived>: The old bar till
+> Version 1 of 1, 2027-01-15 10:00 by caller01; category 0; staff
+> Archived: list and search leave it out.
+> No longer used.
+call knowhow "action":"history","article":<article-staff>
+answer shown
+> History of article <article-staff>: Opening the bar (newest first; the last 32 versions are kept)
+> version 2 | 2027-01-15 10:00 | caller01 | 64 bytes | text stored
+> version 1 | 2027-01-15 10:00 | caller01 | 39 bytes | text stored
+call knowhow "action":"history","article":<article-owners>
+answer error
+> Not found: there is no know-how article <article-owners>.

@@ -6,7 +6,7 @@
 #include "ctest/ctest.h"
 #include "lib/view/declare/declare.h"
 #include "systems/venue/calendar/catalog/calendar_catalog.h"
-#include "tools/parity/golden/rows_calendar.h"
+#include "tools/e2e/golden/rows_calendar.h"
 
 enum { VALUE_CAP = 2048 };
 

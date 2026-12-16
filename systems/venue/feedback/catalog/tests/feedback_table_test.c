@@ -6,7 +6,7 @@
 
 #include "ctest/ctest.h"
 #include "systems/venue/feedback/catalog/feedback_catalog.h"
-#include "tools/parity/golden/rows_feedback.h"
+#include "tools/e2e/golden/rows_feedback.h"
 
 enum { BLOCK_BYTES = 16384 };
 

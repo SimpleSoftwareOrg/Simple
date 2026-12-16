@@ -175,7 +175,7 @@ static const ev_selector front_selectors[] = {{.name = "declare.table", .offset 
 static const ev_module front_module = {.name = "declare.rows", .selectors = front_selectors, .selector_count = 1,
                                        .state_bytes = sizeof(declare_table)};
 
-static const declare_table front_owes_nothing;
+static const declare_table front_owes_nothing = {.action_count = ENDPOINTS_ACTIONS_MAX};
 static declare_table front_state;
 
 static ev_instance bench_instances[] = {

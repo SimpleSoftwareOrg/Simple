@@ -55,7 +55,8 @@ typedef enum media_route {
     MEDIA_ROUTE_PART = 4,
     MEDIA_ROUTE_DONE = 5,
     MEDIA_ROUTE_ITEM = 6,
-    MEDIA_ROUTE_EXPORT = 7
+    MEDIA_ROUTE_EXPORT = 7,
+    MEDIA_ROUTE_ORIGINAL = 8
 } media_route;
 
 typedef enum media_method { MEDIA_METHOD_OTHER = 0, MEDIA_METHOD_GET = 1, MEDIA_METHOD_POST = 2, MEDIA_METHOD_PUT = 3 } media_method;
@@ -215,6 +216,7 @@ typedef struct media_answer {
     media_method allow;
     uint16_t status;
     bool closing;
+    bool original;
     uint32_t number;
     uint64_t body_bytes;
     uint64_t first;

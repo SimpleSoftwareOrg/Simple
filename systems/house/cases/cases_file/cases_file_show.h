@@ -34,6 +34,8 @@ typedef struct cases_file_ending_bans {
 void cases_file_show_put_role(rows *builder, uint8_t role);
 void cases_file_show_put_outcome(rows *builder, const cases_file_outcome *outcome);
 void cases_file_show_put_told(rows *builder, core_str_t authority, core_str_t reference);
+void cases_file_show_put_part(rows *builder, const cases_actions *actions, const cases_file_link *link, bool told);
+void cases_file_show_put_erased(rows *builder, uint32_t erased);
 void cases_file_show_put_series(rows *builder, const cases_file_outcome *outcome);
 void cases_file_show_put_alias(rows *builder, const cases_people *people, uint32_t profile);
 bool cases_file_show_series(core_str_t text, uint8_t *series, uint8_t *count);

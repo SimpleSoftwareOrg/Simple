@@ -1,6 +1,0 @@
-load("@gate//rules:c.bzl", "c_embed")
-
-c_embed(name = "typical", src = "typical.raw", symbol = "parity_seed_typical", max_bytes = 1048576, visibility = ["PUBLIC"])
-c_embed(name = "full", src = "full.raw", symbol = "parity_seed_full", max_bytes = 2097152, visibility = ["PUBLIC"])
-c_embed(name = "typical_venue", src = "typical_venue.raw", symbol = "parity_seed_typical_venue", max_bytes = 1048576, visibility = ["PUBLIC"])
-c_embed(name = "full_venue", src = "full_venue.raw", symbol = "parity_seed_full_venue", max_bytes = 2097152, visibility = ["PUBLIC"])

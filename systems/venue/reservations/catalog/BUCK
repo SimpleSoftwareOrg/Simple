@@ -74,7 +74,7 @@ c_test(
     deps = [
         ":catalog",
         "//lib/view/declare:declare",
-        "//tools/parity/golden:rows_reservations",
+        "//tools/e2e/golden:rows_reservations",
     ],
 )
 

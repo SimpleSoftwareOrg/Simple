@@ -5,7 +5,7 @@
 
 #include "apps/club/app/tests/club_sim.h"
 
-enum { STATES = 512, SELECTORS = 128, SNAPSHOT_BYTES = 33554432, FLIP = 1 };
+enum { STATES = 512, SELECTORS = 128, SNAPSHOT_BYTES = 67108864, FLIP = 1 };
 
 typedef struct sim_states {
     uint32_t sizes[STATES];
