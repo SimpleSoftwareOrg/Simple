@@ -285,6 +285,27 @@ c_test(
     ],
 )
 
+c_library(
+    name = "files_kit",
+    srcs = [],
+    headers = ["tests/club_files.h"],
+    exported_deps = [
+        ":sim_kit",
+        "//lib/drv/media:media_kit",
+        "//lib/drv/mediaserve:porter",
+        "//systems/house/cases/cases_keep:cases_keep",
+        "//systems/house/cases/cases_media:cases_media",
+        "//systems/house/knowhow/catalog:catalog",
+        "//systems/house/system:system",
+    ],
+)
+
+c_test(
+    name = "club_files_test",
+    srcs = ["tests/club_files_test.c", "tests/club_files.c", "tests/club_sim.c", "tests/club_sim_run.c"],
+    deps = [":files_kit"],
+)
+
 c_test(
     name = "club_crash_call_test",
     srcs = ["tests/club_crash_call_test.c", "tests/club_sim.c", "tests/club_sim_run.c"],
