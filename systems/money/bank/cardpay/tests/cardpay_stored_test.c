@@ -54,6 +54,7 @@ static void t_a_stored_kept_sale_of_extreme_fields_is_replaced_by_a_valid_put(ct
     image.kept[MONEY_BANK_KEPT_CAP - 1u].night = INT32_MIN;
     image.kept[MONEY_BANK_KEPT_CAP - 1u].amount_cents = INT32_MIN;
     image.frozen_up_to_night = INT32_MAX;
+    slotindex_add(&image.by_sale, slotindex_of_bytes(sale.sale_id, BANK_ID_BYTES), MONEY_BANK_KEPT_CAP - 1u);
     CHECK(test, cardpay_bench_preset(&image));
     CHECK_EQ_U64(test, cardpay_bench_put_sale(&sale), 1);
     CHECK_EQ_U64(test, cardpay_bench_kind(0), BANK_CARDPAY_SALE_SET);

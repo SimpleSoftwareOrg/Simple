@@ -1,6 +1,6 @@
 #include "systems/trade/mix/mix_sales/src/mix_sales_part.h"
 
-enum { INDEX_MASK = MIX_SALES_INDEX - 1, HASH_SHIFT = 17 };
+enum { INDEX_MASK = MIX_SALES_INDEX - 1, HASH_SHIFT = 15 };
 
 static uint32_t home_of(uint32_t receipt) {
     return (receipt * 2654435761u) >> HASH_SHIFT;

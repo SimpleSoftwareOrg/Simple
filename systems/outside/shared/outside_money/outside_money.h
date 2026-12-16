@@ -6,23 +6,24 @@
 #include <stdint.h>
 
 #include "lib/base/core/str.h"
+#include "lib/ds/slotindex/slotindex.h"
 #include "lib/rt/evdecl/evdecl.h"
 #include "systems/money/bank/catalog/bank_catalog.h"
 #include "systems/money/money/catalog/money_catalog.h"
 #include "systems/money/pos/catalog/pos_catalog.h"
 
 enum {
-    OUTSIDE_MONEY_KEPT_CAP = 4096,
+    OUTSIDE_MONEY_KEPT_CAP = SLOTINDEX_SLOTS,
     OUTSIDE_MONEY_SALES_NIGHTS_CAP = 1024,
     OUTSIDE_MONEY_CARD_NIGHTS_CAP = 2048,
     OUTSIDE_MONEY_WALLETS_CAP = 8,
     OUTSIDE_MONEY_UTC_OFFSET_S = 7200,
     OUTSIDE_MONEY_ITEM_BYTES = 32,
     OUTSIDE_MONEY_POS_BYTES = 72208,
-    OUTSIDE_MONEY_SALES_BYTES = 167960,
+    OUTSIDE_MONEY_SALES_BYTES = 3149848,
     OUTSIDE_MONEY_CARD_BYTES = 8216,
     OUTSIDE_MONEY_WALLET_BYTES = 400,
-    OUTSIDE_MONEY_STATE_BYTES = 248784
+    OUTSIDE_MONEY_STATE_BYTES = 3230672
 };
 
 typedef struct outside_money_item {
@@ -85,6 +86,7 @@ typedef struct outside_money_sales {
     uint32_t n_kept;
     uint32_t kept_next;
     uint32_t n_rejected;
+    slotindex by_receipt;
 } outside_money_sales;
 
 typedef struct outside_money_card {
@@ -120,12 +122,12 @@ _Static_assert(offsetof(outside_money_change, reason) == 88, "outside_money_chan
 _Static_assert(sizeof(outside_money_category) == 200, "a category entry is 200 bytes, as the owner's");
 _Static_assert(offsetof(outside_money_category, want_name) == 80, "outside_money_category has no implicit padding");
 _Static_assert(sizeof(outside_money_pos) == OUTSIDE_MONEY_POS_BYTES, "the pos part is 72,208 bytes");
-_Static_assert(offsetof(outside_money_sales, taken_up_to_utc) == 167936, "outside_money_sales has no implicit padding");
-_Static_assert(sizeof(outside_money_sales) == OUTSIDE_MONEY_SALES_BYTES, "the sales part is 167,960 bytes");
+_Static_assert(offsetof(outside_money_sales, taken_up_to_utc) == 2625536, "outside_money_sales has no implicit padding");
+_Static_assert(sizeof(outside_money_sales) == OUTSIDE_MONEY_SALES_BYTES, "the sales part is 3,149,848 bytes");
 _Static_assert(sizeof(outside_money_card) == OUTSIDE_MONEY_CARD_BYTES, "the card part is 8,216 bytes");
 _Static_assert(sizeof(outside_money_wallet) == OUTSIDE_MONEY_WALLET_BYTES, "the wallet part is 400 bytes");
 _Static_assert(offsetof(outside_money_money, sales) == OUTSIDE_MONEY_POS_BYTES, "the sales part follows the pos part");
-_Static_assert(sizeof(outside_money_money) == OUTSIDE_MONEY_STATE_BYTES, "the selector is 248,784 bytes");
+_Static_assert(sizeof(outside_money_money) == OUTSIDE_MONEY_STATE_BYTES, "the selector is 3,230,672 bytes");
 _Static_assert(sizeof(outside_money_state) == OUTSIDE_MONEY_STATE_BYTES, "the module state is the selector");
 
 typedef struct outside_money_change_info {

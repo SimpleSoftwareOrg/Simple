@@ -18,7 +18,7 @@ closing `money.answered_money`. It replaces the argument half of `moneytool`; th
 
 The module is pure: no writable data, no I/O, no call into another module, no allocation, no recursion. It does not
 read `money.sales_shared` (the row lists T642a): no argument check of the old tool read the sales slice, and a read
-would digest 819,232 bytes in every step for nothing (AW4). The old bind refused to start without the sales slice;
+would digest 3,801,120 bytes in every step for nothing (AW4). The old bind refused to start without the sales slice;
 the selectors a module reads are the plan's to give, so that check has no counterpart.
 
 ## Order of checks

@@ -20,6 +20,8 @@ fuzz_record outside_money_fuzz_build(const uint8_t *record, unsigned char *paylo
 fuzz_record fuzz_build_money(uint16_t kind, const uint8_t *record, unsigned char *payload);
 void fuzz_seat(outside_money_money *model, const uint8_t *header);
 void outside_money_fuzz_require(bool holds);
+void outside_money_fuzz_same(const outside_money_money *state, const outside_money_money *model);
+void outside_money_fuzz_same_rows(const outside_money_money *state, const outside_money_money *model);
 void outside_money_fuzz_check_reads(const outside_money_money *state, const outside_money_money *model, const uint8_t *bytes);
 
 #endif

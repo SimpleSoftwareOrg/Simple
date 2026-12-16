@@ -5,7 +5,7 @@
 #include "lib/fmt/eutime/eutime.h"
 #include "systems/money/shared/money_bank/tests/money_bank_bench.h"
 
-enum { BENCH_AREA_BYTES = 262144, BENCH_JOURNAL_BYTES = 4194304, BENCH_PAYLOAD_BYTES = 256, BENCH_SYSTEM = 2 };
+enum { BENCH_AREA_BYTES = 262144, BENCH_JOURNAL_BYTES = 16777216, BENCH_PAYLOAD_BYTES = 256, BENCH_SYSTEM = 2 };
 
 const char money_bank_bench_iban[] = "BG92PRQX40017766554433";
 

@@ -13,7 +13,7 @@
 #include "systems/trade/mix/mix_sales/mix_sales.h"
 #include "systems/trade/mix/mix_status/mix_status.h"
 
-enum { AREA_BYTES = 8388608, JOURNAL_BYTES = 8388608, TRADE_NUMBER = 5, CONN = 77 };
+enum { AREA_BYTES = 8388608, JOURNAL_BYTES = 16777216, TRADE_NUMBER = 5, CONN = 77 };
 
 static _Alignas(8) unsigned char area[AREA_BYTES];
 static _Alignas(8) unsigned char journal[JOURNAL_BYTES];
@@ -107,12 +107,12 @@ static bool reply(core_str_t *text, bool *is_error) {
 static void t_the_status_counts_what_is_kept(ctest_t *test) {
     core_str_t text;
     bool is_error = true;
-    CHECK(test, open_with(12, 70000));
+    CHECK(test, open_with(12, 140000));
     CHECK_EQ_I64(test, ask(MIX_TOOL_STATUS, CALL_CALLER_PERSON), EVTEST_OK);
     CHECK(test, reply(&text, &is_error));
     CHECK(test, !is_error);
     CHECK_EQ_STR(test, rendered,
-                 "Receipts kept: 12\nReceipt lines kept: 65536\nProducts known: 3\nCategories known: 2\n");
+                 "Receipts kept: 12\nReceipt lines kept: 131072\nProducts known: 3\nCategories known: 2\n");
 }
 
 static void t_fewer_lines_than_the_ring_are_all_kept(ctest_t *test) {
@@ -138,7 +138,7 @@ static void t_a_backfill_shows_its_window_and_nights_with_lines(ctest_t *test) {
     static const mix_backfill_book backfill = {.asked_us = 5, .from_night = 20790, .to_night = 20799, .requests = 2};
     core_str_t text;
     bool is_error = true;
-    CHECK(test, open_with(12, 70000));
+    CHECK(test, open_with(12, 140000));
     put_night(20789, 4);
     put_night(20790, 3);
     put_night(20791, 0);
@@ -152,7 +152,7 @@ static void t_a_backfill_shows_its_window_and_nights_with_lines(ctest_t *test) {
     CHECK(test, reply(&text, &is_error));
     CHECK(test, !is_error);
     CHECK_EQ_STR(test, rendered,
-                 "Receipts kept: 12\nReceipt lines kept: 65536\nProducts known: 3\nCategories known: 2\n"
+                 "Receipts kept: 12\nReceipt lines kept: 131072\nProducts known: 3\nCategories known: 2\n"
                  "Backfill asked: 2026-12-03 to 2026-12-12\nBackfill nights with lines: 3 of 10\n");
 }
 

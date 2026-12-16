@@ -11,6 +11,7 @@ c_library(
     ],
     exported_deps = [
         "//lib/base/core:core",
+        "//lib/ds/slotindex:slotindex",
         "//lib/rt/evdecl:evdecl",
         "//systems/money/bank/catalog:catalog",
     ],
@@ -28,7 +29,10 @@ c_library(
     ],
     headers = ["tests/money_bank_fuzz_event.h", "tests/money_bank_model.h"],
     deps = ["//lib/fmt/eutime:eutime"],
-    exported_deps = [":bench"],
+    exported_deps = [
+        ":bench",
+        "//lib/ds/slotindex:kit",
+    ],
 )
 
 c_library(
@@ -88,7 +92,10 @@ c_test(
 c_test(
     name = "money_bank_window_test",
     srcs = ["tests/money_bank_window_test.c"],
-    deps = [":bench"],
+    deps = [
+        ":bench",
+        "//lib/ds/slotindex:kit",
+    ],
 )
 
 c_test(

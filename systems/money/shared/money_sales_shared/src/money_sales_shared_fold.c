@@ -29,12 +29,14 @@ static void forget_totals(money_sales_shared_night *night) {
     night->totals_dropped = 1;
 }
 
-static uint32_t claim_ring_slot(money_sales_shared_sales *state) {
+static uint32_t claim_ring_slot(money_sales_shared_sales *state, uint32_t receipt) {
     uint32_t slot = state->kept_next % MONEY_SALES_SHARED_KEPT_CAP;
     const money_sales_shared_kept *evicted = &state->kept[slot];
     if (evicted->receipt != 0 && evicted->night > state->frozen_up_to_night) state->frozen_up_to_night = evicted->night;
     if (evicted->receipt == 0 && state->n_kept < MONEY_SALES_SHARED_KEPT_CAP) state->n_kept++;
     state->kept_next = (slot + 1u) % MONEY_SALES_SHARED_KEPT_CAP;
+    slotindex_drop(&state->by_receipt, slotindex_of_number(evicted->receipt), slot);
+    slotindex_add(&state->by_receipt, slotindex_of_number(receipt), slot);
     return slot;
 }
 
@@ -57,7 +59,7 @@ static void apply_receipt(money_sales_shared_sales *state, const money_sales_rec
     if (night->source == MONEY_SOURCE_TOTALS) forget_totals(night);
     night->source = MONEY_SOURCE_RECEIPTS;
     money_sales_shared_tally_add(night, &kept);
-    if (kept_slot == MONEY_SALES_SHARED_KEPT_ABSENT) kept_slot = claim_ring_slot(state);
+    if (kept_slot == MONEY_SALES_SHARED_KEPT_ABSENT) kept_slot = claim_ring_slot(state, receipt->receipt);
     state->kept[kept_slot] = kept;
 }
 

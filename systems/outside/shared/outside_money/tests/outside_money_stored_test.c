@@ -44,6 +44,7 @@ static bool preset_full(void) {
     if (!outside_money_bench_open()) return false;
     memset(&image, 0, sizeof image);
     fill_money(&image);
+    outside_money_bench_index(&image);
     return outside_money_bench_preset(&image) == EVTEST_OK;
 }
 

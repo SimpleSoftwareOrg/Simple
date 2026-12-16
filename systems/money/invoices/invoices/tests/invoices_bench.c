@@ -4,7 +4,7 @@
 
 #include "systems/money/invoices/invoices/tests/invoices_direct.h"
 
-enum { AREA_BYTES = 65536, JOURNAL_BYTES = 16777216 };
+enum { AREA_BYTES = 65536, JOURNAL_BYTES = 33554432 };
 
 static _Alignas(8) unsigned char area[AREA_BYTES];
 static _Alignas(8) unsigned char journal[JOURNAL_BYTES];

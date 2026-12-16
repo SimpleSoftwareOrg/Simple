@@ -5,7 +5,7 @@
 #include "lib/fmt/eutime/eutime.h"
 #include "systems/money/shared/money_sales_shared/tests/money_sales_shared_model.h"
 
-enum { OFFSET_S = 7200, NIGHTS = 1024, RING = 4096, ROWS = 160, LAST_REJECT_NIGHT_REASON = 5 };
+enum { OFFSET_S = 7200, NIGHTS = 1024, RING = 65536, ROWS = 160, LAST_REJECT_NIGHT_REASON = 5 };
 
 typedef struct model_night {
     int32_t night;
@@ -240,11 +240,17 @@ static void preset_scalars(uint8_t choice, uint32_t raw, money_sales_shared_sale
     image->taken_up_to_utc = model.taken;
 }
 
+uint32_t model_bucket(const void *rows, uint32_t slot) {
+    const money_sales_shared_kept *kept = rows;
+    return kept[slot].receipt == 0 ? SLOTINDEX_NONE : slotindex_of_number(kept[slot].receipt);
+}
+
 void model_preset(uint8_t choice, uint32_t raw, money_sales_shared_sales *image) {
     memset(image, 0, sizeof *image);
     preset_nights(choice, image);
     preset_ring(choice, raw, image);
     preset_scalars(choice, raw, image);
+    slotindex_kit_fill(&image->by_receipt, image->kept, model_bucket);
 }
 
 static void tally_time(money_sales_shared_night *record, const money_sales_receipt *fact, int64_t scale) {

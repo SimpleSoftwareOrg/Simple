@@ -8,7 +8,7 @@
 
 enum {
     AREA_BYTES = 65536,
-    JOURNAL_BYTES = 4194304,
+    JOURNAL_BYTES = 16777216,
     SENT_BYTES = sizeof(bank_answered_card) + CARD_TEXT_BYTES + 16,
     REPEAT_BYTES = 32768,
     SHARED_COUNT = 3,

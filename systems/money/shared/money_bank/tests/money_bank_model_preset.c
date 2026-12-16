@@ -136,6 +136,7 @@ void model_export(const model *wanted, money_bank_bank *state) {
     memset(state, 0, sizeof *state);
     export_nights(wanted, state);
     memcpy(state->kept, wanted->kept, sizeof state->kept);
+    slotindex_kit_fill(&state->by_sale, state->kept, money_bank_model_bucket);
     export_requests(wanted, state);
     state->taken_up_to_utc = wanted->taken_up_to;
     state->newest_utc = wanted->newest;

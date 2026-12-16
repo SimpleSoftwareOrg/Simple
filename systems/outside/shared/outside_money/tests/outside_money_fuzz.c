@@ -23,7 +23,7 @@ static void apply_direct(const uint8_t *record) {
     fuzz_record built = outside_money_fuzz_build(record, payload);
     outside_money_bench_fold_direct(&direct_state, built.kind, payload);
     outside_money_model_apply(&model, built.kind, payload);
-    outside_money_fuzz_require(memcmp(&direct_state, &model, sizeof model) == 0);
+    outside_money_fuzz_same(&direct_state, &model);
 }
 
 static void apply_kit(const uint8_t *record) {
@@ -31,7 +31,7 @@ static void apply_kit(const uint8_t *record) {
     evtest_rc result = outside_money_bench_fold(built.kind, payload, built.length);
     outside_money_fuzz_require(result == EVTEST_OK || result == EVTEST_INVALID);
     if (result == EVTEST_OK) outside_money_model_apply(&model, built.kind, payload);
-    outside_money_fuzz_require(memcmp(outside_money_bench_state(), &model, sizeof model) == 0);
+    outside_money_fuzz_same(outside_money_bench_state(), &model);
 }
 
 static size_t record_count(const uint8_t *data, size_t size) {
@@ -46,16 +46,18 @@ static void run_kit(const uint8_t *data, size_t count, const uint8_t *select) {
     fuzz_seat(&model, data);
     if (seated) outside_money_fuzz_require(outside_money_bench_preset(&model) == EVTEST_OK);
     for (size_t index = 0; index < count; index++) apply_kit(data + HEADER_BYTES + index * FUZZ_RECORD_BYTES);
+    outside_money_fuzz_same_rows(outside_money_bench_state(), &model);
     outside_money_fuzz_check_reads(outside_money_bench_state(), &model, select);
     if (seated) return;
     outside_money_fuzz_require(evtest_kit_refold(outside_money_bench_kit()) == EVTEST_OK);
-    outside_money_fuzz_require(memcmp(outside_money_bench_state(), &model, sizeof model) == 0);
+    outside_money_fuzz_same_rows(outside_money_bench_state(), &model);
 }
 
 static void run_direct(const uint8_t *data, size_t count, const uint8_t *select) {
     fuzz_seat(&model, data);
     direct_state = model;
     for (size_t index = 0; index < count; index++) apply_direct(data + HEADER_BYTES + index * FUZZ_RECORD_BYTES);
+    outside_money_fuzz_same_rows(&direct_state, &model);
     outside_money_fuzz_check_reads(&direct_state, &model, select);
 }
 

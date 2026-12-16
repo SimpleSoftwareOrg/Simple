@@ -17,13 +17,15 @@ static money_bank_night *night_or_new(money_bank_bank *state, int32_t night) {
     return &state->night[position];
 }
 
-static uint32_t claim_ring_slot(money_bank_bank *state) {
+static uint32_t claim_ring_slot(money_bank_bank *state, const bank_cardpay_sale *sale) {
     uint32_t position = state->kept_next % MONEY_BANK_KEPT_CAP;
     const bank_cardpay_sale *evicted = &state->kept[position];
     bool occupied = !money_bank_id_is_zero(evicted->sale_id);
     if (occupied && evicted->night > state->frozen_up_to_night) state->frozen_up_to_night = evicted->night;
     if (!occupied && state->n_kept < MONEY_BANK_KEPT_CAP) state->n_kept++;
     state->kept_next = (position + 1u) % MONEY_BANK_KEPT_CAP;
+    slotindex_drop(&state->by_sale, slotindex_of_bytes(evicted->sale_id, BANK_ID_BYTES), position);
+    slotindex_add(&state->by_sale, slotindex_of_bytes(sale->sale_id, BANK_ID_BYTES), position);
     return position;
 }
 
@@ -41,7 +43,7 @@ static void apply_sale(money_bank_bank *state, const bank_cardpay_sale *sale) {
     night = night_or_new(state, sale->night);
     if (night == NULL) return;
     money_bank_tally_add(night, sale);
-    if (kept_at == MONEY_BANK_KEPT_ABSENT) kept_at = claim_ring_slot(state);
+    if (kept_at == MONEY_BANK_KEPT_ABSENT) kept_at = claim_ring_slot(state, sale);
     state->kept[kept_at] = *sale;
     if (sale->ins_utc > state->newest_utc) state->newest_utc = sale->ins_utc;
 }
