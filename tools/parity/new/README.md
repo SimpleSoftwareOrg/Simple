@@ -89,7 +89,7 @@ or no client slot was free), `E_FULL` (a request, a reply, the transcript or the
   `counts.kept` and never served: in phase 3 the club application calls no other service.
 - **Outside services.** With `parity_new_outside` the host gets the canary credentials of the chosen services (with
   their `_HOSTS` lines) and the venue text; requests to them reach hostsim's `serve` hook, take the first queued
-  `answer` of their service and operation, or are `UNREACHABLE` and counted in `counts.unanswered`; each is a line
+  `answer` of their service and operation, or ask `runner->serve` when a test sets it, or are `UNREACHABLE` and counted in `counts.unanswered`; each is a line
   of the exchange log. Answer lines of an outside service that directly follow a step that calls the server, at the
   same case time (no `at` line between), are queued before that call runs (ruling CU2): they are the outside system's
   state, ready when the call's push asks, so a push that leaves inside the call's own settle finds its answer. Answers
@@ -189,6 +189,9 @@ holds; a disk that would pass it is refused at the kit's `simfs_init`. `the_disk
   after two listings at least 300 s apart, also with `sync.run` every 30 s; lost twice it stops with one notification.
 - `new_icash_crash_test`: the same stories and the updates, each with the process dying at steps of the files around the
   send, then started again: nothing is sent twice that iCash shows, no change is lost, and the reads answer.
+- `new_icash_till_test`: 2,300 receipts listed by the stand-in of `tests/tillfake.*` (150 in one second, 16 with the same time
+  across the limit of 20 pages, numbers out of time order): every receipt is stored exactly once, also with the process
+  dying at the limit or at the start of the next pull, and no page is asked for twice in a row.
 - `new_program_test`: `takes_a_real_directory` (`hostsim` on the real-file port, R5: two runs on one directory, the file
   kept and opened again, a body read beside the case file). The test runs the real-file port through
   `parity_new_program_on` with a `posix_fs` table whose `fsync` does nothing: with every write flushed, the two boots
@@ -206,4 +209,4 @@ holds; a disk that would pass it is refused at the kit's `simfs_init`. `the_disk
 `src/new_fixture.c`: the key fixture's files. `src/new_answers.c`: scripted answers as `hostsim` rules.
 `src/new_request.c`: requests, clients and forms. `src/new_reply.c`: transcript texts. `src/new_run.c`: the steps.
 `src/new_program.c`, `src/new_files.c`, `src/parity_new_main.c`: the program.
-`tests/newkit.*`: the test kit (a runner on `simfs`; `newkit_run_icash` plays a case whose icash answers the test gives). `tests/icashfake.*`: an iCash that keeps what it is sent.
+`tests/newkit.*`: the test kit (a runner on `simfs`; `newkit_run_icash` plays a case whose icash answers the test gives). `tests/icashfake.*`: an iCash that keeps what it is sent. `tests/tillfake.*`: an iCash with many receipts, answering by `serve`.

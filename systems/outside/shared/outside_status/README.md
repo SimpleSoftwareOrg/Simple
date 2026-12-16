@@ -51,11 +51,12 @@ A receipt whose void Money refused every time is given up by `icash.sync`: its c
 
 ## Incomplete listings
 
-`list.cut` says for products and for categories that the last listing iCash answered was incomplete: it reached its limit
-(8 pages of 100 products, 2 of categories, `ICASH_LIST_*`) without an end, or the rows read do not add up to the total
-of the answer (`icash_list_whole`). The fold takes the offset from `icash.started` and the rows from `icash.ended`. A complete listing
-clears it; `rt.started` keeps it. `sync.status` prints "the product list is incomplete" or "the category list is
-incomplete". `clubd status` does not: the deploy path accepts only its exact form.
+`list.cut` says for products, categories, completed, deleted and open receipts that the last listing iCash answered was
+incomplete: it reached its limit (8 pages of 100 products, 2 of categories, 20 of completed and 10 of deleted or open
+receipts, `ICASH_LIST_*`) without an end. For products and categories it also says that the rows read do not add up to the
+total of the answer (`icash_list_whole`). The fold takes the offset from `icash.started` and the rows from `icash.ended`. A complete listing
+clears it; `rt.started` keeps it. `sync.status` prints "the product list is incomplete", "the category list is
+incomplete" or "the list of completed receipts is incomplete" (or deleted, open). `clubd status` does not: the deploy path accepts only its exact form.
 
 ## What an `ended` is judged as
 

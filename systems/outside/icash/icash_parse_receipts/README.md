@@ -47,7 +47,7 @@ A document that is not one object with `status` 0 or 1, known keys once each and
 
 Listings (old `icash_parse_lists`): `COMPLETED` emits `money.sales_put_taken_up_to` first when the argument has a mark,
 then the ids of `NORMAL` sales and refunds with a complete time as `icash.listed {COMPLETED}` in chunks of 16, and keeps
-the newest complete time in `done.newest_utc`; `OPEN` emits per `POS_OPEN` row a `money.sales_put_receipt {OPEN}` (paid
+the newest complete time in `done.newest_utc` (`done.flags` `UNSORTED` when a row went back in time); `OPEN` emits per `POS_OPEN` row a `money.sales_put_receipt {OPEN}` (paid
 sum as `other_cents`) and its id in `icash.listed {OPEN}` chunks with `prev_id` chaining, `UNSORTED` and the `END` flag
 of the last chunk; `DELETED` emits `money.sales_put_receipt {VOID}`. Other statuses, types, times, repeated keys and
 non-objects skip the row. `BACKFILL` (F515) reads its rows as `COMPLETED` does but emits only `icash.listed {BACKFILL}`

@@ -93,6 +93,7 @@ static bool arm(const newkit_icash *play) {
 static bool connect(const newkit_icash *play) {
     if (!parity_outside_setup_venue(&setup, PARITY_OUTSIDE_ICASH, core_str_from_cstr(play->venue))) return false;
     parity_new_prepare(&runner, simfs_port(&sim), (parity_new_bodies){NULL, play->read});
+    runner.serve = play->serve;
     return parity_new_outside(&runner, &setup, &exchanges) &&
            parity_new_outside_blobs(&runner, blob_store, sizeof blob_store) && arm(play);
 }

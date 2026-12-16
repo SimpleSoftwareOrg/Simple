@@ -207,48 +207,6 @@ static void t_a_pull_stops_after_eight_pages(ctest_t *test) {
     CHECK_EQ_U64(test, state()->pull_offset, 800);
 }
 
-static void t_a_completed_pass_sets_the_mark_at_its_end(ctest_t *test) {
-    icash_done page = bench_done(ICASH_ANSWER_DATA, 0, 100);
-    CHECK(test, bench_reset() && start(ICASH_OP_COMPLETED, 0));
-    page.newest_utc = BENCH_EVENING - 30;
-    CHECK(test, bench_finish(&page, OUTCALL_OUTCOME_OK));
-    CHECK_EQ_U64(test, state()->pass_offset, 100);
-    CHECK_EQ_I64(test, state()->newest_utc, BENCH_EVENING - 30);
-    CHECK_EQ_I64(test, state()->mark_utc, 0);
-    icash_sync_bench_at(BENCH_EVENING + 1);
-    CHECK(test, start(ICASH_OP_COMPLETED, 100) && finish(ICASH_ANSWER_DATA, ICASH_DONE_END, 4));
-    CHECK_EQ_U64(test, state()->pass_active, 0);
-    CHECK_EQ_I64(test, state()->mark_utc, BENCH_EVENING - ICASH_SYNC_COMPLETE_LAG_S);
-    CHECK_EQ_I64(test, state()->newest_utc, BENCH_EVENING - 30);
-}
-
-static void t_an_overflowed_pass_sets_no_mark(ctest_t *test) {
-    CHECK(test, bench_reset() && start(ICASH_OP_COMPLETED, 0));
-    load();
-    image.pass_overflow = 1;
-    CHECK(test, save() && finish(ICASH_ANSWER_DATA, ICASH_DONE_END, 4));
-    CHECK_EQ_I64(test, state()->mark_utc, 0);
-}
-
-static void t_a_mark_sent_by_the_first_page_is_cleared(ctest_t *test) {
-    icash_arg arg = bench_arg(BENCH_EVENING, 0);
-    CHECK(test, bench_reset());
-    load();
-    image.mark_utc = BENCH_NOON;
-    arg.mark_utc = BENCH_NOON;
-    CHECK(test, save() && bench_in_flight(ICASH_OP_COMPLETED, &arg) && finish(ICASH_ANSWER_DATA, 0, 100));
-    CHECK_EQ_I64(test, state()->mark_utc, 0);
-}
-
-static void t_a_pass_stops_after_twenty_pages_without_a_mark(ctest_t *test) {
-    CHECK(test, bench_reset() && start(ICASH_OP_COMPLETED, 0));
-    load();
-    image.pass_offset = 1900;
-    CHECK(test, save() && finish(ICASH_ANSWER_DATA, 0, 100));
-    CHECK_EQ_U64(test, state()->pass_active, 0);
-    CHECK_EQ_I64(test, state()->mark_utc, 0);
-}
-
 static void t_deleted_and_open_passes_page_and_end(ctest_t *test) {
     icash_done page = bench_done(ICASH_ANSWER_DATA, ICASH_DONE_UNSORTED, 100);
     CHECK(test, bench_reset() && start(ICASH_OP_DELETED, 0) && bench_finish(&page, OUTCALL_OUTCOME_OK));
@@ -374,10 +332,6 @@ CTEST_SUITE("icash_sync_fold",
             {"items_pages_move_the_cursor_and_the_last_ends_the_pull",
              t_items_pages_move_the_cursor_and_the_last_ends_the_pull},
             {"a_pull_stops_after_eight_pages", t_a_pull_stops_after_eight_pages},
-            {"a_completed_pass_sets_the_mark_at_its_end", t_a_completed_pass_sets_the_mark_at_its_end},
-            {"an_overflowed_pass_sets_no_mark", t_an_overflowed_pass_sets_no_mark},
-            {"a_mark_sent_by_the_first_page_is_cleared", t_a_mark_sent_by_the_first_page_is_cleared},
-            {"a_pass_stops_after_twenty_pages_without_a_mark", t_a_pass_stops_after_twenty_pages_without_a_mark},
             {"deleted_and_open_passes_page_and_end", t_deleted_and_open_passes_page_and_end},
             {"side_passes_stop_after_ten_pages", t_side_passes_stop_after_ten_pages},
             {"a_done_push_asks_for_a_pull", t_a_done_push_asks_for_a_pull},

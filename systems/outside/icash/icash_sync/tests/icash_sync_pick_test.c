@@ -92,6 +92,23 @@ static void t_the_rows_apply_in_priority_order(ctest_t *test) {
     CHECK_EQ_U64(test, op_after(1), ICASH_SYNC_OPERATION_NONE);
 }
 
+static void t_a_later_page_goes_on_without_the_mark(ctest_t *test) {
+    CHECK(test, bench_reset());
+    fresh();
+    quiet();
+    image.pass_active = 1;
+    image.mark_utc = BENCH_NOON;
+    image.pass_from_utc = BENCH_NOON + 1;
+    CHECK_EQ_U64(test, op_after(1), ICASH_OP_COMPLETED);
+    CHECK_EQ_U64(test, picked.flags, 0);
+    CHECK_EQ_I64(test, picked.mark_utc, BENCH_NOON);
+    image.pass_pages = 1;
+    CHECK_EQ_U64(test, op_after(1), ICASH_OP_COMPLETED);
+    CHECK_EQ_U64(test, picked.flags, ICASH_ARG_GO_ON);
+    CHECK_EQ_I64(test, picked.mark_utc, 0);
+    CHECK_EQ_I64(test, picked.from_utc, BENCH_NOON + 1);
+}
+
 static void t_a_pick_numbers_the_next_call_and_carries_the_time(ctest_t *test) {
     CHECK(test, bench_reset());
     everything_running();
@@ -316,6 +333,7 @@ static void t_null_arguments(ctest_t *test) {
 
 CTEST_SUITE("icash_sync_pick",
             {"the_rows_apply_in_priority_order", t_the_rows_apply_in_priority_order},
+            {"a_later_page_goes_on_without_the_mark", t_a_later_page_goes_on_without_the_mark},
             {"a_pick_numbers_the_next_call_and_carries_the_time", t_a_pick_numbers_the_next_call_and_carries_the_time},
             {"a_running_pull_continues_with_its_cursor_and_flags", t_a_running_pull_continues_with_its_cursor_and_flags},
             {"no_push_goes_out_before_a_first_pull_or_after_a_lost_add",

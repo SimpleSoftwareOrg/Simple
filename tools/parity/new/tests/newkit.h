@@ -25,6 +25,7 @@ typedef struct newkit_icash {
     newkit_read_fn read;
     const char *crash_operation;
     uint64_t crash_at;
+    parity_new_serve_fn serve;
 } newkit_icash;
 
 parity_new_runner *newkit_runner(void);

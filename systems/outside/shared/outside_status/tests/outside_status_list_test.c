@@ -14,6 +14,7 @@ typedef struct page {
     uint32_t rows;
     uint32_t put;
     uint32_t total;
+    uint8_t asked;
 } page;
 
 static const outside_status_list *list(void) {
@@ -21,7 +22,7 @@ static const outside_status_list *list(void) {
 }
 
 static bool read_as(const page *read, uint8_t outcome) {
-    icash_arg arg = {.offset = read->offset};
+    icash_arg arg = {.offset = read->offset, .flags = read->asked};
     icash_done done = {.answer = ICASH_ANSWER_DATA, .rows = read->rows, .put = read->put, .total = read->total,
                        .flags = (uint8_t)read->flags};
     icash_started started = {.call = CALL, .operation = read->operation};
@@ -94,7 +95,47 @@ static void t_a_product_row_that_was_not_read_leaves_the_list_incomplete(ctest_t
     CHECK_EQ_U64(test, list()->cut[OUTSIDE_STATUS_LIST_ITEMS], 0);
 }
 
-CTEST_SUITE("outside_status_list", {"a_product_list_at_its_limit_is_cut", t_a_product_list_at_its_limit_is_cut},
+static bool completed_pages(uint32_t pages) {
+    page read = {.operation = ICASH_OP_COMPLETED, .rows = PAGE};
+    for (uint32_t index = 0; index < pages; index++) {
+        if (!read_as(&read, OUTCALL_OUTCOME_OK)) return false;
+        read.asked = ICASH_ARG_GO_ON;
+    }
+    return true;
+}
+
+static void t_completed_receipts_at_the_page_limit_are_cut(ctest_t *test) {
+    page last = {.operation = ICASH_OP_COMPLETED, .flags = ICASH_DONE_END, .rows = 5, .asked = ICASH_ARG_GO_ON};
+    CHECK(test, outside_status_bench_reset() && completed_pages(ICASH_LIST_PASS_PAGES - 1));
+    CHECK(test, completed_pages(ICASH_LIST_PASS_PAGES - 1));
+    CHECK_EQ_U64(test, list()->cut[OUTSIDE_STATUS_LIST_COMPLETED], 0);
+    CHECK(test, completed_pages(ICASH_LIST_PASS_PAGES));
+    CHECK_EQ_U64(test, list()->cut[OUTSIDE_STATUS_LIST_COMPLETED], 1);
+    CHECK(test, completed_pages(1) && read_as(&last, OUTCALL_OUTCOME_OK));
+    CHECK_EQ_U64(test, list()->cut[OUTSIDE_STATUS_LIST_COMPLETED], 0);
+}
+
+static void check_side_list(ctest_t *test, uint16_t operation, uint32_t which) {
+    page last = {.operation = operation, .offset = (ICASH_LIST_SIDE_PAGES - 2) * PAGE, .rows = PAGE};
+    CHECK(test, outside_status_bench_reset() && read_as(&last, OUTCALL_OUTCOME_OK));
+    CHECK_EQ_U64(test, list()->cut[which], 0);
+    last.offset += PAGE;
+    CHECK(test, read_as(&last, OUTCALL_OUTCOME_OK));
+    CHECK_EQ_U64(test, list()->cut[which], 1);
+    last.flags = ICASH_DONE_END;
+    CHECK(test, read_as(&last, OUTCALL_OUTCOME_OK));
+    CHECK_EQ_U64(test, list()->cut[which], 0);
+}
+
+static void t_deleted_and_open_receipts_at_ten_pages_are_cut(ctest_t *test) {
+    check_side_list(test, ICASH_OP_DELETED, OUTSIDE_STATUS_LIST_DELETED);
+    check_side_list(test, ICASH_OP_OPEN, OUTSIDE_STATUS_LIST_OPEN);
+}
+
+CTEST_SUITE("outside_status_list",
+            {"completed_receipts_at_the_page_limit_are_cut", t_completed_receipts_at_the_page_limit_are_cut},
+            {"deleted_and_open_receipts_at_ten_pages_are_cut", t_deleted_and_open_receipts_at_ten_pages_are_cut},
+            {"a_product_list_at_its_limit_is_cut", t_a_product_list_at_its_limit_is_cut},
             {"a_restart_keeps_the_cut_and_a_whole_list_ends_it", t_a_restart_keeps_the_cut_and_a_whole_list_ends_it},
             {"a_product_row_that_was_not_read_leaves_the_list_incomplete",
              t_a_product_row_that_was_not_read_leaves_the_list_incomplete},

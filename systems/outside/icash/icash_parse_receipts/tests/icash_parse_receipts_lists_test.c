@@ -93,6 +93,25 @@ static void t_a_full_completed_page_is_not_the_end(ctest_t *test) {
     CHECK_EQ_U64(test, parsed.steps, 1);
 }
 
+static void t_completed_rows_back_in_time_are_marked_unsorted(ctest_t *test) {
+    icash_arg arg = receipts_bench_arg();
+    bench_row early = bench_normal_row(), late = bench_normal_row();
+    bench_parsed parsed;
+    late.complete = "'2025-12-05 22:00:00'";
+    bench_list_begin();
+    bench_list_add(9, &early);
+    bench_list_add(3, &early);
+    bench_list_add(7, &late);
+    parsed = bench_list_finish(ICASH_OP_COMPLETED, &arg, NULL);
+    CHECK_EQ_U64(test, parsed.done.flags, ICASH_DONE_END);
+    bench_list_begin();
+    bench_list_add(7, &late);
+    bench_list_add(9, &early);
+    parsed = bench_list_finish(ICASH_OP_COMPLETED, &arg, NULL);
+    CHECK_EQ_U64(test, parsed.done.flags, ICASH_DONE_END | ICASH_DONE_UNSORTED);
+    CHECK_EQ_I64(test, parsed.done.newest_utc, BENCH_LATER);
+}
+
 static void t_deleted_rows_are_voids_by_completion_or_creation_night(ctest_t *test) {
     icash_arg arg = receipts_bench_arg();
     bench_row created = bench_normal_row(), completed = bench_normal_row(), neither = bench_normal_row();
@@ -250,6 +269,7 @@ static void t_a_backfill_page_lists_its_ids_without_mark_or_newest(ctest_t *test
 
 CTEST_SUITE("icash_parse_receipts_lists",
             {"the_mark_goes_first_then_the_listed_ids", t_the_mark_goes_first_then_the_listed_ids},
+            {"completed_rows_back_in_time_are_marked_unsorted", t_completed_rows_back_in_time_are_marked_unsorted},
             {"completed_ids_go_in_chunks_of_sixteen", t_completed_ids_go_in_chunks_of_sixteen},
             {"completed_rows_of_another_status_type_or_time_are_skipped",
              t_completed_rows_of_another_status_type_or_time_are_skipped},
