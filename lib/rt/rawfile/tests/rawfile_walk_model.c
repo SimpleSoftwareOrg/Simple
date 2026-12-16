@@ -44,11 +44,12 @@ uint32_t walk_model_group_bytes(uint32_t events, uint32_t len) {
 static bool put_commit(walk_model_image *image, uint32_t group_bytes, uint32_t events) {
     unsigned char *commit = image->bytes + image->size;
     memset(commit, 0, RAWFILE_COMMIT_BYTES);
+    image->number++;
     store32(commit + 4, RAWFILE_COMMIT_BYTES);
     commit[10] = RAWFILE_COMMIT;
     store32(commit + 16, group_bytes);
     store32(commit + 20, events);
-    store64(commit + 24, ++image->number);
+    store64(commit + 24, image->number);
     store64(commit + 32, image->value);
     image->size += RAWFILE_COMMIT_BYTES;
     return rawfile_seal(commit, RAWFILE_COMMIT_BYTES);
@@ -60,9 +61,10 @@ bool walk_model_group(walk_model_image *image, uint32_t events, uint32_t len) {
     if (bytes - RAWFILE_COMMIT_BYTES > image->group_max || bytes > sizeof image->bytes - first) return false;
     for (uint32_t index = 0; index < events; index++) {
         uint32_t left = first + bytes - image->size;
-        uint32_t made = fixture_put_sized(image->bytes + image->size, left, image->next_seq++, len);
+        uint32_t made = fixture_put_sized(image->bytes + image->size, left, image->next_seq, len);
         if (made == 0) return false;
         image->size += made;
+        image->next_seq++;
     }
     return put_commit(image, image->size - first, events);
 }
@@ -71,7 +73,8 @@ bool walk_model_visit(void *context, const rawfile_record *record) {
     walk_model_answer *answer = context;
     const walk_model_image *image = answer->image;
     if (answer->count >= WALK_MODEL_SEEN) return false;
-    answer->seen[answer->count++] = (walk_model_seen){record->offset, record->group, record->head.seq, record->size, record->type};
+    answer->seen[answer->count] = (walk_model_seen){record->offset, record->group, record->head.seq, record->size, record->type};
+    answer->count++;
     if (record->offset + record->size > image->size) answer->wrong_bytes++;
     else if (memcmp(record->bytes, image->bytes + record->offset, record->size) != 0) answer->wrong_bytes++;
     return true;

@@ -290,7 +290,7 @@ start, and `window_bytes` is then 0. `record.group` is `window_at`. Move a curso
 | `tests/rawfile_open_test.c` | every argument rule of open, create, create with `import`, missing files |
 | `tests/rawfile_walk_test.c` | visits, refusal, a cursor inside a visit, bad headers, accessors |
 | `tests/rawfile_commit_test.c` | commit results, two syncs, `RAWFILE_DAMAGED`, group limits, the file value |
-| `tests/rawfile_window_test.c` | files longer than the window against `rawfile_walk_model`: small groups cost one read per window, ends at every place around a window's end, large records, a tail torn at every byte of the last group, changed bytes, a file that grows, short and failed reads |
+| `tests/rawfile_window_test.c` | files longer than the window against `rawfile_walk_model`: small groups share a window, ends at every place around a window's end, large records, a tail torn at every byte of the last group, changed bytes, a file that grows, short and failed reads |
 | `tests/rawfile_cursor_test.c` | cursors: groups, starting offsets, the synced end, groups larger than the window, failures |
 | `tests/rawfile_crash_test.c` | the `SIMFS_FAULT_DIE` rows of section 8.9 (crash, revive, reopen with a fresh guard) |
 

@@ -12,39 +12,40 @@ enum {
     SMALL = FIXTURE_LEN,
     SWEEP = 320,
     MANY_GROUPS = 1200,
-    FEW_READS = 12,
-    SHORT_BY = 8
+    FEW_WINDOWS = 8
 };
 
-typedef struct read_plan {
-    uint32_t reads;
-    uint64_t bytes;
-    uint32_t grow_at;
-    uint32_t short_at;
-    uint32_t fail_at;
-    uint32_t grow_bytes;
-} read_plan;
+typedef enum { LEAVE = 0, GROW, SHORTEN, REMOVE } change_kind;
+
+typedef struct change_plan {
+    change_kind kind;
+    uint32_t in_window;
+    uint32_t bytes;
+} change_plan;
 
 static walk_model_image g_image;
 static walk_model_answer g_expected;
 static walk_model_answer g_actual;
-static read_plan g_plan;
-static ports_kfs_ops_t g_ops;
-static ports_kfs_t g_inner;
+static change_plan g_plan;
+static uint32_t g_windows;
+static uint64_t g_window_at;
 static rawfile g_file;
 
-static ports_kfs_err_t plan_read(void *ctx, core_str_t name, uint64_t offset, void *into, size_t cap, size_t *got) {
-    ports_kfs_err_t err;
-    if (offset < RAWFILE_HEADER_BYTES) return g_inner.ops->read_at(ctx, name, offset, into, cap, got);
-    g_plan.reads++;
-    if (g_plan.reads == g_plan.fail_at) return PORTS_KFS_E_IO;
-    if (g_plan.reads == g_plan.grow_at && !fixture_append_raw(g_image.bytes + g_image.size, g_plan.grow_bytes)) {
-        return PORTS_KFS_E_IO;
+static bool change_file(void) {
+    if (g_plan.kind == GROW) return fixture_append_raw(g_image.bytes + g_image.size, g_plan.bytes);
+    if (g_plan.kind == SHORTEN) return simfs_truncate(fixture_fs(), fixture_name(), g_plan.bytes) == PORTS_KFS_OK;
+    if (g_plan.kind == REMOVE) return simfs_remove(fixture_fs(), fixture_name()) == PORTS_KFS_OK;
+    return true;
+}
+
+static bool visit(void *context, const rawfile_record *record) {
+    uint64_t window_at = record->offset - (uint64_t)(record->bytes - fixture_buffer());
+    if (window_at != g_window_at) {
+        g_window_at = window_at;
+        g_windows++;
+        if (g_windows == g_plan.in_window && !change_file()) return false;
     }
-    err = g_inner.ops->read_at(ctx, name, offset, into, cap, got);
-    if (g_plan.reads == g_plan.short_at && *got >= SHORT_BY) *got -= SHORT_BY;
-    g_plan.bytes += *got;
-    return err;
+    return walk_model_visit(context, record);
 }
 
 static void open_image(bool read_only) {
@@ -52,12 +53,10 @@ static void open_image(bool read_only) {
     rawfile_open_args args = fixture_args(&guard, NULL);
     rawfile_opened opened;
     guard.poisoned = false;
-    g_inner = args.files;
-    g_ops = *g_inner.ops;
-    g_ops.read_at = plan_read;
-    args.files.ops = &g_ops;
+    g_windows = 0;
+    g_window_at = 0;
     args.read_only = read_only;
-    args.visit = walk_model_visit;
+    args.visit = visit;
     args.context = &g_actual;
     memset(&g_actual, 0, sizeof g_actual);
     g_actual.image = &g_image;
@@ -68,7 +67,7 @@ static void open_image(bool read_only) {
     rawfile_close(&g_file);
 }
 
-static void run(read_plan plan) {
+static void run(change_plan plan) {
     g_plan = plan;
     open_image(true);
 }
@@ -80,7 +79,7 @@ static bool put_image(void) {
 
 static bool answers_agree(void) {
     if (!put_image()) return false;
-    run((read_plan){0});
+    run((change_plan){LEAVE, 0, 0});
     if (!walk_model_same(&g_expected, &g_actual)) return false;
     open_image(false);
     return walk_model_same(&g_expected, &g_actual);
@@ -101,17 +100,16 @@ static bool small_groups(uint32_t count) {
     return true;
 }
 
-static void t_the_small_groups_of_a_window_cost_one_read(ctest_t *test) {
+static void t_small_groups_share_a_window(ctest_t *test) {
     CHECK(test, walk_model_start(&g_image));
     CHECK(test, small_groups(MANY_GROUPS));
     CHECK(test, g_image.size > 4 * WINDOW);
     CHECK(test, put_image());
-    run((read_plan){0});
+    run((change_plan){LEAVE, 0, 0});
     CHECK(test, walk_model_same(&g_expected, &g_actual));
     CHECK_EQ_U64(test, g_actual.groups, MANY_GROUPS);
     CHECK_EQ_U64(test, g_actual.result, RAWFILE_OK);
-    CHECK(test, g_plan.reads <= FEW_READS);
-    CHECK_EQ_U64(test, g_plan.bytes, g_image.size - RAWFILE_HEADER_BYTES);
+    CHECK(test, g_windows > 4 && g_windows <= FEW_WINDOWS);
 }
 
 static void t_groups_and_records_end_at_every_place_around_the_windows_end(ctest_t *test) {
@@ -189,11 +187,11 @@ static void t_a_changed_byte_in_the_middle_or_at_a_window_is_corrupt(ctest_t *te
 }
 
 static bool grows_the_same(uint32_t seen, uint32_t whole) {
-    for (uint32_t read = 1; read <= 3; read++) {
+    for (uint32_t window = 1; window <= 2; window++) {
         g_image.size = seen;
         if (!put_image()) return false;
-        run((read_plan){.grow_at = read, .grow_bytes = whole - seen});
-        if (g_plan.reads >= read && fixture_size() != whole) return false;
+        run((change_plan){GROW, window, whole - seen});
+        if (g_windows < window || fixture_size() != whole) return false;
         if (!walk_model_same(&g_expected, &g_actual)) return false;
     }
     return true;
@@ -212,28 +210,34 @@ static void t_a_file_that_grows_while_it_is_read_answers_for_its_first_size(ctes
     }
 }
 
-static void check_stops(ctest_t *test, read_plan plan) {
+static void check_stops(ctest_t *test, change_plan plan) {
+    CHECK(test, put_image());
     run(plan);
+    CHECK_EQ_U64(test, g_windows, plan.in_window);
     CHECK_EQ_U64(test, g_actual.result, RAWFILE_IO);
+    CHECK(test, g_actual.count > 0 && g_actual.count < g_expected.count);
     CHECK(test, walk_model_prefix(&g_expected, &g_actual));
-    CHECK(test, g_actual.count < g_expected.count);
 }
 
-static void t_a_short_or_failed_read_is_an_io_error_at_every_read(ctest_t *test) {
-    uint32_t reads = 0;
+static void t_a_short_or_failed_read_is_an_io_error_in_every_window(ctest_t *test) {
+    uint32_t windows = 0;
     CHECK(test, longer_than_a_window(3));
     CHECK(test, put_image());
-    run((read_plan){0});
-    reads = g_plan.reads;
-    CHECK(test, reads >= 3);
-    for (uint32_t read = 1; read <= reads; read++) {
-        check_stops(test, (read_plan){.short_at = read});
-        check_stops(test, (read_plan){.fail_at = read});
+    run((change_plan){LEAVE, 0, 0});
+    windows = g_windows;
+    CHECK(test, windows >= 3);
+    for (uint32_t window = 1; window < windows; window++) {
+        check_stops(test, (change_plan){REMOVE, window, 0});
+        check_stops(test, (change_plan){SHORTEN, window, RAWFILE_HEADER_BYTES});
+        check_stops(test, (change_plan){SHORTEN, window, RAWFILE_HEADER_BYTES + window * WINDOW + 8});
     }
+    CHECK(test, put_image());
+    run((change_plan){REMOVE, windows, 0});
+    CHECK(test, walk_model_same(&g_expected, &g_actual));
 }
 
 CTEST_SUITE("rawfile_window",
-            {"the_small_groups_of_a_window_cost_one_read", t_the_small_groups_of_a_window_cost_one_read},
+            {"small_groups_share_a_window", t_small_groups_share_a_window},
             {"groups_and_records_end_at_every_place_around_the_windows_end",
              t_groups_and_records_end_at_every_place_around_the_windows_end},
             {"a_group_ends_exactly_at_the_windows_end", t_a_group_ends_exactly_at_the_windows_end},
@@ -245,5 +249,5 @@ CTEST_SUITE("rawfile_window",
              t_a_changed_byte_in_the_middle_or_at_a_window_is_corrupt},
             {"a_file_that_grows_while_it_is_read_answers_for_its_first_size",
              t_a_file_that_grows_while_it_is_read_answers_for_its_first_size},
-            {"a_short_or_failed_read_is_an_io_error_at_every_read",
-             t_a_short_or_failed_read_is_an_io_error_at_every_read})
+            {"a_short_or_failed_read_is_an_io_error_in_every_window",
+             t_a_short_or_failed_read_is_an_io_error_in_every_window})
