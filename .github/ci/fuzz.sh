@@ -12,6 +12,7 @@ mkdir -p "$out.d"
 : > "$out.verdicts"
 code=0
 gate/tools/buck2 build "${flags[@]}" --show-full-output "$@" > "$out.listing" || code=1
+gate/tools/buck2 log show 2> /dev/null | grep '"SpanEnd".*"ActionExecution"' > "$out.actions" || true
 gate/tools/buck2 kill > /dev/null 2>&1 || true
 while read -r target report; do
   [ -f "$report" ] || continue

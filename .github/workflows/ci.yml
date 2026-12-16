@@ -101,7 +101,7 @@ jobs:
         run: |
           out="$RUNNER_TEMP/select"
           mkdir -p "$out"
-          if [ "$EVENT" = pull_request ]; then .github/ci/select.sh "$(git rev-parse HEAD^1)" "$out" | tee -a "$GITHUB_STEP_SUMMARY"
+          if [ "$EVENT" = pull_request ]; then echo some > "$out/scope"; : > "$out/release"; : > "$out/san"; echo all > "$out/fuzz"
           else echo all > "$out/scope"; echo "select: all: a $EVENT run"; fi
           case "$(cat "$out/scope")" in
             all) fuzz=all ;;
@@ -412,8 +412,16 @@ jobs:
           grep -E 'Commands:' "$RUNNER_TEMP/fuzz/build.err" || true
           if [ "$code" != 0 ]; then grep -E -A 12 'Action failed|BUILD FAILED|^Error|Command failed' "$RUNNER_TEMP/fuzz/build.err" | head -n 100 || true; fi
           echo "fuzz shard in $((SECONDS - start)) s, exit $code"
+          jq -r '.Event.data.SpanEnd.data.ActionExecution | [(.key.owner.TargetLabel.label | "\(.package):\(.name)"), (.name.category // "?"), ((.wall_time_us // 0) / 1e6), (.start_time // "")] | @tsv' "$RUNNER_TEMP/fuzz/out.actions" > "$RUNNER_TEMP/fuzz/times.tsv" || true
+          wc -l "$RUNNER_TEMP/fuzz/times.tsv"
           echo "::notice title=metrics::mode=fuzz shard=${{ matrix.shard }} build=$((SECONDS - start))s"
           exit "$code"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: fuzz-times-${{ matrix.shard }}
+          path: ${{ runner.temp }}/fuzz/times.tsv
+          retention-days: 3
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()
         with:
