@@ -27,14 +27,9 @@ bool d1_parse_issue(d1_parse_walker *walker, int put, const void *fixed, core_st
     return false;
 }
 
-static bool row_valid(const d1_parse_walker *walker, uint32_t need) {
-    const d1_parse_row *row = &walker->row;
-    return (row->seen & walker->columns) == walker->columns && (row->good & need) == need && (row->bad & need) == 0;
-}
-
 static void track_order(d1_parse_walker *walker) {
     d1_parse_page *page = &walker->page;
-    page->last_good = d1_parse_column_ok(walker, D1_PARSE_COL_ID);
+    page->last_good = d1_row_ok(&walker->row, D1_ROW_COL_ID);
     if (!page->last_good) return;
     if (page->has_prev && memcmp(walker->row.ident, page->prev, D1_ID_BYTES) <= 0) page->flags &= (uint8_t)~D1_PAGE_GAPS_OK;
     memcpy(page->prev, walker->row.ident, D1_ID_BYTES);
@@ -103,9 +98,9 @@ bool d1_parse_sweep_end(d1_parse_walker *walker, int put, uint8_t *verdict) {
 }
 
 static bool issue_event_texts(d1_parse_walker *walker, int64_t start_utc) {
-    const d1_parse_row *row = &walker->row;
+    const d1_row *row = &walker->row;
     calendar_put_name text;
-    char slug[D1_PARSE_NAME_MAX];
+    char slug[D1_ROW_NAME_MAX];
     int32_t day = eutime_local_day(start_utc, D1_PARSE_UTC_OFFSET_S);
     memset(&text, 0, sizeof text);
     memcpy(text.event_id, row->ident, D1_ID_BYTES);
@@ -116,7 +111,7 @@ static bool issue_event_texts(d1_parse_walker *walker, int64_t start_utc) {
 }
 
 static bool issue_event(d1_parse_walker *walker) {
-    const d1_parse_row *row = &walker->row;
+    const d1_row *row = &walker->row;
     calendar_put_event core;
     calendar_put_event_series series;
     memset(&core, 0, sizeof core);
@@ -137,7 +132,7 @@ static bool issue_event(d1_parse_walker *walker) {
 
 static void event_end(d1_parse_walker *walker) {
     track_order(walker);
-    if (!row_valid(walker, walker->columns) || walker->row.ends_ms < walker->row.starts_ms) {
+    if (!d1_row_whole(&walker->row, walker->columns, walker->columns) || walker->row.ends_ms < walker->row.starts_ms) {
         walker->page.skipped = d1_parse_one_more(walker->page.skipped);
         return;
     }
@@ -156,7 +151,7 @@ static bool issue_series(d1_parse_walker *walker) {
 
 static void series_end(d1_parse_walker *walker) {
     track_order(walker);
-    if (!row_valid(walker, walker->columns)) {
+    if (!d1_row_whole(&walker->row, walker->columns, walker->columns)) {
         walker->page.skipped = d1_parse_one_more(walker->page.skipped);
         return;
     }
@@ -176,7 +171,7 @@ static void missing_end(d1_parse_walker *walker) {
     d1_parse_page *page = &walker->page;
     d1_arg_missing arg;
     memcpy(&arg, walker->arg, sizeof arg);
-    if (!d1_parse_column_ok(walker, D1_PARSE_COL_ID)) return;
+    if (!d1_row_ok(&walker->row, D1_ROW_COL_ID)) return;
     if (!arg.from_lowest && memcmp(walker->row.ident, arg.after, D1_ID_BYTES) <= 0) return;
     if (memcmp(walker->row.ident, arg.upto, D1_ID_BYTES) > 0 || id_known(page, walker->row.ident)) return;
     if (page->id_count >= D1_PARSE_MISSING_PAGE) {
@@ -197,15 +192,15 @@ bool d1_parse_drops(d1_parse_walker *walker) {
 
 void d1_parse_row_end(d1_parse_walker *walker) {
     walker->page.rows = d1_parse_one_more(walker->page.rows);
-    if (walker->family == D1_PARSE_EVENT) event_end(walker);
-    if (walker->family == D1_PARSE_SERIES) series_end(walker);
-    if (walker->family == D1_PARSE_RESV) d1_parse_resv_end(walker);
-    if (walker->family == D1_PARSE_MISSING) missing_end(walker);
+    if (walker->family == D1_ROW_EVENT) event_end(walker);
+    if (walker->family == D1_ROW_SERIES) series_end(walker);
+    if (walker->family == D1_ROW_RESV) d1_parse_resv_end(walker);
+    if (walker->family == D1_ROW_MISSING) missing_end(walker);
 }
 
 void d1_parse_row_other(d1_parse_walker *walker) {
     walker->page.rows = d1_parse_one_more(walker->page.rows);
-    if (walker->family == D1_PARSE_MISSING) return;
+    if (walker->family == D1_ROW_MISSING) return;
     if (walker->operation == D1_OP_RESV_CHANGED) walker->envelope.stopped = true;
     walker->page.skipped = d1_parse_one_more(walker->page.skipped);
     walker->page.last_good = false;

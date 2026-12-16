@@ -92,7 +92,7 @@ static const ev_emit d1_parse_answered_emits[] = {
     {.kind = OUTSIDE_FOREIGN_CALENDAR_PUT_EVENT, .most = D1_PARSE_KIND_MOST, .entry = &calendar_put_event_entry},
     {.kind = OUTSIDE_FOREIGN_CALENDAR_PUT_NAME, .most = D1_PARSE_KIND_MOST, .entry = &calendar_put_name_entry},
     {.kind = OUTSIDE_FOREIGN_CALENDAR_PUT_SLUG, .most = D1_PARSE_KIND_MOST, .entry = &calendar_put_slug_entry},
-    {.kind = OUTSIDE_FOREIGN_CALENDAR_PUT_BRAND, .most = D1_PARSE_BRANDS_MAX, .entry = &calendar_put_brand_entry},
+    {.kind = OUTSIDE_FOREIGN_CALENDAR_PUT_BRAND, .most = D1_BRANDS_MAX, .entry = &calendar_put_brand_entry},
     {.kind = OUTSIDE_FOREIGN_CALENDAR_PUT_EVENT_SERIES, .most = D1_PARSE_KIND_MOST, .entry = &calendar_put_event_series_entry},
     {.kind = OUTSIDE_FOREIGN_CALENDAR_PUT_SERIES, .most = D1_PARSE_KIND_MOST, .entry = &calendar_put_series_entry},
     {.kind = OUTSIDE_FOREIGN_CALENDAR_DROP_EVENT_GAP, .most = D1_PARSE_KIND_MOST, .entry = &calendar_drop_event_gap_entry},

@@ -13,16 +13,16 @@ static const int64_t spring_switch_night_utc = 1774819800;
 
 static core_str_t view(const char *text) { return core_str_from_cstr(text); }
 
-static size_t slug_of(const char *name, int64_t start_utc, char out[D1_PARSE_NAME_MAX]) {
-    static d1_parse_row row;
+static size_t slug_of(const char *name, int64_t start_utc, char out[D1_ROW_NAME_MAX]) {
+    static d1_row row;
     memset(&row, 0, sizeof row);
     row.slug_len = (uint8_t)d1_text_slug_body(core_str_trim(view(name)), row.slug_body, &row.slug_fits);
     return d1_text_slug_join((core_str_t){row.slug_body, row.slug_len}, row.slug_fits, eutime_local_day(start_utc, D1_PARSE_UTC_OFFSET_S), out);
 }
 
 static bool slug_is(const char *name, int64_t start_utc, const char *want) {
-    char out[D1_PARSE_NAME_MAX];
-    char padded[D1_PARSE_NAME_MAX];
+    char out[D1_ROW_NAME_MAX];
+    char padded[D1_ROW_NAME_MAX];
     size_t len = slug_of(name, start_utc, out);
     memset(padded, 0, sizeof padded);
     memcpy(padded, want, strlen(want));
@@ -47,12 +47,12 @@ static void t_slug_uses_the_local_date_across_midnight_and_summer_time(ctest_t *
 }
 
 static void t_slug_longer_than_fifty_six_bytes_is_empty(ctest_t *test) {
-    char out[D1_PARSE_NAME_MAX];
-    char zero[D1_PARSE_NAME_MAX];
+    char out[D1_ROW_NAME_MAX];
+    char zero[D1_ROW_NAME_MAX];
     const char *fits = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
     const char *longer = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
     memset(zero, 0, sizeof zero);
-    CHECK_EQ_U64(test, slug_of(fits, 0, out), D1_PARSE_NAME_MAX);
+    CHECK_EQ_U64(test, slug_of(fits, 0, out), D1_ROW_NAME_MAX);
     CHECK_EQ_MEM(test, out + 50, 6, "-01-01", 6);
     memset(out, 'x', sizeof out);
     CHECK_EQ_U64(test, slug_of(longer, 0, out), 0);

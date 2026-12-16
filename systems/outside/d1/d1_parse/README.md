@@ -69,7 +69,8 @@ The wakes would have taken the package over the 2,000 code lines of evborders, s
 row keys, arrival times, UUIDs, the notes hash and cutting on a character boundary) moved to the helper
 `systems/outside/d1/d1_text` (ruling BU1, as `viva_text`) with their named tests. The mirror rows (`d1.seen`) would
 have done the same, so the slug rules (`d1_text_slug_body`, `_join`) moved there too; their cases stay in
-`tests/d1_parse_text_test.c`.
+`tests/d1_parse_text_test.c`. The columns of a row and the reading of their values are in the helper
+`systems/outside/d1/d1_row`; this module keeps the walk, the verdicts on a row and the records.
 
 ## Refusals
 
@@ -100,7 +101,7 @@ other modules (ticks and anything else numbered then); a refusal of one of those
 | `src/d1_parse_wake.c` | the need, the probe, the room and the handlers that post the wake |
 | `src/d1_parse_fold.c` | folds of `d1.walk`, the clock's included |
 | `src/d1_parse_brands.c` | the fold of `d1.brands_set` into `d1.brands` |
-| `src/d1_parse_setup.c`, `walk.c`, `rows.c`, `fields.c`, `resv.c`, `finish.c`, `error.c`, `issue.c`, `emit.c` | the JSON walk, rows, records and verdicts |
+| `src/d1_parse_setup.c`, `walk.c`, `fields.c`, `resv.c`, `finish.c`, `error.c`, `issue.c`, `emit.c` | the JSON walk, the brands put, records and verdicts |
 | `src/d1_parse_glue.c`, `glue.h` | declarations, thunks and emits in the evborders templates |
 | `tests/d1_parse_bench.c` | the evtest kit bench; `d1_parse_direct.c` a direct harness with the blob rule and the slice cascade; `d1_parse_fx.c` invented fixtures |
 | `tests/*_test.c` | one suite per behaviour family; `d1_parse_wake_test.c` the wakes |
