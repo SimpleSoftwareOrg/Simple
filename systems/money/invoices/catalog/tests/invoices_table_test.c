@@ -6,7 +6,7 @@
 #include "ctest/ctest.h"
 #include "lib/view/declare/declare.h"
 #include "systems/money/invoices/catalog/invoices_catalog.h"
-#include "tools/parity/golden/rows_invoices.h"
+#include "tools/e2e/golden/rows_invoices.h"
 
 enum { VALUE_CAP = 4096, KEY_CAP = 32 };
 

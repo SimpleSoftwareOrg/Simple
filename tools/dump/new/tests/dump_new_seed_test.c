@@ -3,7 +3,7 @@
 #include "ctest/ctest.h"
 #include "tools/dump/new/golden/seed_dump.h"
 #include "tools/dump/new/tests/dumpkit.h"
-#include "tools/parity/seeds/full_venue.h"
+#include "tools/e2e/seeds/full_venue.h"
 
 enum { SEED_EVENTS = 20, SEED_PEOPLE = 128, SEED_RESERVATIONS = 2000 };
 

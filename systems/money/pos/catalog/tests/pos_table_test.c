@@ -6,7 +6,7 @@
 #include "ctest/ctest.h"
 #include "lib/view/declare/declare.h"
 #include "systems/money/pos/catalog/pos_catalog.h"
-#include "tools/parity/golden/rows_pos.h"
+#include "tools/e2e/golden/rows_pos.h"
 
 enum { VALUE_CAP = 4096 };
 

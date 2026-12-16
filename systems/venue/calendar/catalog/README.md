@@ -59,7 +59,7 @@ own); the `reserved` bytes of the old payloads are `reserved` fields, which the 
 
 `calendar_table` (`declare_table`, tool rows only) holds the three tools of the old `caltool` toolset, in toolset order, byte for byte:
 `list_upcoming_events`, `find_events`, `list_series`, all read-only. They are the `initial` content of Venue's calendar `declare.rows` instance (T605b).
-`tool_rows_equal_golden` compares them with `tools/parity/golden/rows/calendar.txt` (`tools/parity/golden:rows_calendar`).
+`tool_rows_equal_golden` compares them with `tools/e2e/golden/rows/calendar.txt` (`tools/e2e/golden:rows_calendar`).
 
 ## `clock.wake`
 

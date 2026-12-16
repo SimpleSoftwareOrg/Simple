@@ -64,7 +64,7 @@ c_test(
 c_test(
     name = "feedback_table_test",
     srcs = ["tests/feedback_table_test.c"],
-    deps = [":catalog", "//tools/parity/golden:rows_feedback"],
+    deps = [":catalog", "//tools/e2e/golden:rows_feedback"],
 )
 
 c_fuzz(

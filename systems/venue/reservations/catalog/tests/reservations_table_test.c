@@ -6,7 +6,7 @@
 #include "lib/view/declare/declare.h"
 #include "systems/venue/reservations/catalog/reservations_catalog.h"
 #include "systems/venue/reservations/catalog/reservations_tools.h"
-#include "tools/parity/golden/rows_reservations.h"
+#include "tools/e2e/golden/rows_reservations.h"
 
 enum { LINE_MAX_BYTES = 40000 };
 

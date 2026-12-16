@@ -5,22 +5,22 @@
 #include <stddef.h>
 #include <stdint.h>
 
-#include "tools/parity/golden/rows_bank.h"
-#include "tools/parity/golden/rows_books.h"
-#include "tools/parity/golden/rows_calendar.h"
-#include "tools/parity/golden/rows_cash.h"
-#include "tools/parity/golden/rows_feedback.h"
-#include "tools/parity/golden/rows_invoices.h"
-#include "tools/parity/golden/rows_labour.h"
-#include "tools/parity/golden/rows_money.h"
-#include "tools/parity/golden/rows_monthend.h"
-#include "tools/parity/golden/rows_notifications.h"
-#include "tools/parity/golden/rows_people.h"
-#include "tools/parity/golden/rows_pos.h"
-#include "tools/parity/golden/rows_reservations.h"
-#include "tools/parity/golden/rows_server.h"
-#include "tools/parity/golden/rows_shifts.h"
-#include "tools/parity/golden/rows_sync.h"
+#include "tools/e2e/golden/rows_bank.h"
+#include "tools/e2e/golden/rows_books.h"
+#include "tools/e2e/golden/rows_calendar.h"
+#include "tools/e2e/golden/rows_cash.h"
+#include "tools/e2e/golden/rows_feedback.h"
+#include "tools/e2e/golden/rows_invoices.h"
+#include "tools/e2e/golden/rows_labour.h"
+#include "tools/e2e/golden/rows_money.h"
+#include "tools/e2e/golden/rows_monthend.h"
+#include "tools/e2e/golden/rows_notifications.h"
+#include "tools/e2e/golden/rows_people.h"
+#include "tools/e2e/golden/rows_pos.h"
+#include "tools/e2e/golden/rows_reservations.h"
+#include "tools/e2e/golden/rows_server.h"
+#include "tools/e2e/golden/rows_shifts.h"
+#include "tools/e2e/golden/rows_sync.h"
 
 enum { GOLDEN_VALUE_BYTES = 64 };
 

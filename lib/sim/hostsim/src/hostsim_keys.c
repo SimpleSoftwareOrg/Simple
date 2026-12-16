@@ -4,9 +4,9 @@
 
 #include "lib/drv/https/https.h"
 #include "lib/sim/hostsim/src/hostsim_internal.h"
-#include "tools/parity/keys/config.h"
-#include "tools/parity/keys/jwks.h"
-#include "tools/parity/keys/tokens.h"
+#include "tools/e2e/keys/config.h"
+#include "tools/e2e/keys/jwks.h"
+#include "tools/e2e/keys/tokens.h"
 
 enum { HOSTSIM_KEYS_STATUS = 200 };
 

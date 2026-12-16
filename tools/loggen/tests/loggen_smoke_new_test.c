@@ -5,8 +5,8 @@
 #include "lib/sim/simfs/simfs.h"
 #include "tools/loggen/smoke_case.h"
 #include "tools/loggen/smoke_transcript.h"
-#include "tools/parity/case/case.h"
-#include "tools/parity/new/parity_new.h"
+#include "tools/e2e/case/case.h"
+#include "tools/e2e/app/e2e_app.h"
 
 enum { NEW_FILES = 8, NEW_STORE = PARITY_NEW_KIT_DATA + 65536, NEW_TRANSCRIPT = 262144, NEW_WHY = 1024 };
 

@@ -6,8 +6,8 @@
 #include "lib/view/declare/declare.h"
 #include "systems/venue/staff/catalog/staff_catalog.h"
 #include "systems/venue/staff/catalog/staff_tools.h"
-#include "tools/parity/golden/rows_labour.h"
-#include "tools/parity/golden/rows_shifts.h"
+#include "tools/e2e/golden/rows_labour.h"
+#include "tools/e2e/golden/rows_shifts.h"
 
 enum { LINE_MAX_BYTES = 40000, SHIFT_TOOLS = 10, LABOUR_TOOLS = 7 };
 
