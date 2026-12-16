@@ -27,7 +27,7 @@ static void identify(mcpserve_work *work, mcpserve_taking *call, const caller_ad
 
 static core_str_t service_email(const mcpserve_work *work) {
     core_str_t email = {NULL, 1};
-    if (!mcpserve_text_of(work->table, work->table->menu.server.service_email, &email)) return (core_str_t){NULL, 1};
+    if (!served_text(work->table, work->table->menu.server.service_email, &email)) return (core_str_t){NULL, 1};
     return email;
 }
 
@@ -35,17 +35,23 @@ static caller_admission admit(const mcpserve_work *work, const caller_check *che
     caller_admission admission = caller_admit(check, who, service_email(work));
     core_str_t name = {NULL, 0};
     if (admission.kind != CALLER_ADMIT_SERVICE) return admission;
-    (void)mcpserve_text_of(work->table, work->table->menu.tools[tool].name, &name);
+    (void)served_text(work->table, work->table->menu.tools[tool].name, &name);
     return declare_service_may(mcpserve_read_front(work->view), name) ? admission : caller_refuse_action();
+}
+
+static mcpserve_taking taking_of(const mcpserve_work *work, const http_received *event, const mcpserve_parts *parts, const mcp_in_t *request) {
+    served_list list = mcpserve_list_of(work);
+    served_pair slots = served_slots_of(&list, (served_pair){work->wrap.family, work->wrap.action});
+    uint16_t tool = served_tool_slot(&list, work->wrap.toolset, work->wrap.tool);
+    return (mcpserve_taking){event, parts, request, tool, slots.family, slots.action, 0, 0, {NULL, 0}};
 }
 
 void mcpserve_take_call(mcpserve_work *work, const http_received *event, const mcpserve_parts *parts,
                         const mcp_in_t *request) {
-    mcpserve_taking call = {event, parts, request, mcpserve_tool_slot(work), mcpserve_family_slot(work), 0, 0, 0, {NULL, 0}};
+    mcpserve_taking call = taking_of(work, event, parts, request);
     caller_parts who = {parts->kid, parts->email, parts->claim};
     caller_admission admission;
-    call.action = mcpserve_action_slot(work, call.family);
-    if (call.tool == MCPSERVE_NO_SLOT || call.family == MCPSERVE_NO_SLOT || call.action == MCPSERVE_NO_SLOT) {
+    if (call.tool == SERVED_NO_SLOT || call.family == SERVED_NO_SLOT || call.action == SERVED_NO_SLOT) {
         mcpserve_answer_taking(work, &call, 1u, (core_str_t){empty_text, 0});
         return;
     }

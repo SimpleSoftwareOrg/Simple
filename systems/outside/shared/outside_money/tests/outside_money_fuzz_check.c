@@ -1,15 +1,38 @@
+#include <stddef.h>
 #include <stdlib.h>
 #include <string.h>
 
 #include "systems/outside/shared/outside_money/tests/outside_money_fuzz.h"
 
-enum { OPEN_CAP = 9 };
+enum {
+    OPEN_CAP = 9,
+    ROWS_AT = offsetof(outside_money_money, sales) + offsetof(outside_money_sales, kept),
+    AFTER_ROWS = offsetof(outside_money_money, sales) + offsetof(outside_money_sales, nights),
+    INDEX_AT = offsetof(outside_money_money, sales) + offsetof(outside_money_sales, by_receipt),
+    AFTER_INDEX = INDEX_AT + sizeof(slotindex)
+};
 
 static uint32_t open_state[OUTSIDE_MONEY_KEPT_CAP];
 static uint32_t open_model[OUTSIDE_MONEY_KEPT_CAP];
 
 void outside_money_fuzz_require(bool holds) {
     if (!holds) abort();
+}
+
+void outside_money_fuzz_same(const outside_money_money *state, const outside_money_money *model) {
+    const void *state_start = state;
+    const void *model_start = model;
+    const unsigned char *actual = state_start;
+    const unsigned char *wanted = model_start;
+    outside_money_fuzz_require(memcmp(actual, wanted, ROWS_AT) == 0);
+    outside_money_fuzz_require(memcmp(actual + AFTER_ROWS, wanted + AFTER_ROWS, INDEX_AT - AFTER_ROWS) == 0);
+    outside_money_fuzz_require(memcmp(actual + AFTER_INDEX, wanted + AFTER_INDEX, sizeof *state - AFTER_INDEX) == 0);
+}
+
+void outside_money_fuzz_same_rows(const outside_money_money *state, const outside_money_money *model) {
+    outside_money_fuzz_same(state, model);
+    outside_money_fuzz_require(memcmp(state->sales.kept, model->sales.kept, sizeof model->sales.kept) == 0);
+    outside_money_fuzz_require(slotindex_kit_sound(&state->sales.by_receipt, state->sales.kept, outside_money_bench_bucket));
 }
 
 static void seat_pos(outside_money_pos *pos, const uint8_t *header) {
@@ -75,6 +98,7 @@ void fuzz_seat(outside_money_money *model, const uint8_t *header) {
     if ((header[0] & 4u) != 0) seat_sales(&model->sales, header);
     if ((header[0] & 8u) != 0) seat_bank(model, header);
     if ((header[0] & 16u) != 0) seat_counts(model, header);
+    outside_money_bench_index(model);
 }
 
 static bool model_holds(const outside_money_pos *pos, uint32_t change, uint32_t *key) {

@@ -9,6 +9,7 @@ c_library(
         "//lib/fmt/mcp:mcp",
         "//lib/fmt/sha256:sha256",
         "//lib/view/caller:caller",
+        "//lib/view/served:served",
     ],
     exported_deps = [
         "//lib/base/core:core",

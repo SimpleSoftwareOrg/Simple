@@ -55,11 +55,20 @@ static void people_caller_answer(ev_out *out, const venue_people_people *people,
     people_caller_add(out, people, conn, texts);
 }
 
+static bool people_caller_shut_out(const people_owners *owners, const venue_people_people *people, core_str_t email) {
+    return venue_people_was_removed(people, email) && !people_owner_listed(owners, email);
+}
+
 void people_on_caller_ask(const ev_view *view, const ev_head *head, const caller_ask *event, ev_out *out) {
     const venue_people_people *people = people_read_people(view);
+    const people_owners *owners = people_read_owners(view);
     people_texts texts;
     (void)head;
-    if (people == NULL || event->email_bytes > CALLER_EMAIL_MAX || event->name_bytes > CALLER_NAME_MAX) return;
+    if (people == NULL || owners == NULL || event->email_bytes > CALLER_EMAIL_MAX || event->name_bytes > CALLER_NAME_MAX) return;
     if (!people_split(view, event->email_bytes, event->name_bytes, &texts)) return;
+    if (people_caller_shut_out(owners, people, texts.first)) {
+        (void)people_caller_refuse(out, event->conn, texts.first, CALLER_NOT_ADDED);
+        return;
+    }
     people_caller_answer(out, people, event->conn, &texts);
 }

@@ -9,6 +9,7 @@
 #include "systems/venue/shared/venue_money/venue_money.h"
 #include "systems/venue/staff/catalog/staff_catalog.h"
 #include "systems/venue/staff/shifts/shifts.h"
+#include "systems/venue/staff/worktime/worktime.h"
 
 enum {
     CONTRACTS_CAP = 64,
@@ -21,8 +22,6 @@ enum {
     CONTRACTS_PART_TIME_MINUTES_MIN = 60,
     CONTRACTS_PART_TIME_MINUTES_MAX = 479,
     CONTRACTS_FULL_TIME_MINUTES = 480,
-    CONTRACTS_BREAK_AFTER_MINUTES = 360,
-    CONTRACTS_SHIFT_MAX_MINUTES = 1440,
     CONTRACTS_LOAD_RECEIPTS_PER_HOUR = 45,
     CONTRACTS_TURNOVER_PER_HOUR_CENTS = 30000,
     CONTRACTS_HOURS = 24,
@@ -91,13 +90,6 @@ typedef struct contracts_rows_page {
     size_t cap;
 } contracts_rows_page;
 
-typedef struct contracts_minutes {
-    int32_t worked;
-    int32_t night;
-    int32_t converted;
-    int32_t reserved;
-} contracts_minutes;
-
 typedef struct contracts_print {
     uint32_t shifts;
     uint32_t minutes;
@@ -116,11 +108,6 @@ typedef struct contracts_finding {
     uint16_t reserved_tail;
 } contracts_finding;
 
-typedef struct contracts_range {
-    int32_t from_day;
-    int32_t to_day;
-} contracts_range;
-
 typedef struct contracts_found {
     contracts_finding *items;
     size_t cap;
@@ -131,7 +118,7 @@ typedef void (*contracts_visit_fn)(void *context, const contracts_finding *findi
 
 typedef struct contracts_walk {
     const contracts_world *world;
-    contracts_range range;
+    worktime_range range;
     bool blocking_only;
     contracts_visit_fn visit;
     void *context;
@@ -185,8 +172,6 @@ _Static_assert(CONTRACTS_CAP == STAFF_CONTRACTS_MAX, "the contracts of the catal
 
 extern const ev_module contracts_module;
 
-bool contracts_day_ok(int32_t day);
-bool contracts_month_ok(int32_t month_day);
 uint32_t contracts_used(const contracts_book *book);
 const staff_contract *contracts_get(const contracts_book *book, uint16_t contract);
 size_t contracts_list(const contracts_book *book, const staff_contract **out, size_t cap);
@@ -197,14 +182,9 @@ const staff_approval *contracts_approval_of(const contracts_book *book, int32_t 
 int32_t contracts_approved_on(const contracts_book *book, int32_t month_day);
 size_t contracts_approved_rows(const contracts_book *book, int32_t month_day, const contracts_rows_page *page);
 
-bool contracts_public_holiday(int32_t day);
-bool contracts_shift_minutes(int64_t start_utc, int64_t end_utc, uint8_t break_minutes, contracts_minutes *out);
-int32_t contracts_norm_minutes(const staff_contract *contract, int32_t from_day, int32_t to_day);
-bool contracts_period(const staff_contract *contract, int32_t day, contracts_range *out);
-
 bool contracts_world_ok(const contracts_world *world);
 bool contracts_fingerprint(const contracts_world *world, int32_t month_day, contracts_print *out);
-size_t contracts_findings(const contracts_world *world, const contracts_range *range, contracts_found *found);
+size_t contracts_findings(const contracts_world *world, const worktime_range *range, contracts_found *found);
 void contracts_walk_all(const contracts_walk *walk);
 bool contracts_finding_before(const contracts_finding *left, const contracts_finding *right);
 bool contracts_blocking(uint8_t rule);

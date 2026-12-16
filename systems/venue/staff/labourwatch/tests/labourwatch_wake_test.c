@@ -39,7 +39,7 @@ static evtest_rc step_opened(void) {
 
 static evtest_rc step_rejected(void) {
     notify_rejected rejected = {.notification = 0, .kind = NOTIFY_KIND_LABOUR_FINDING,
-                                .reason = NOTIFY_REJECT_LIST_FULL};
+                                .reason = NOTIFY_REJECT_BAD_FIELD};
     memcpy(rejected.subject, finding, NOTIFY_SUBJECT_BYTES);
     return labourwatch_bench_step(VENUE_FOREIGN_NOTIFY_REJECTED, &rejected, sizeof rejected, raised_at_us());
 }

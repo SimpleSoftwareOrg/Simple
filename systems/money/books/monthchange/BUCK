@@ -42,6 +42,12 @@ c_test(
 )
 
 c_test(
+    name = "monthchange_full_test",
+    srcs = ["tests/monthchange_full_test.c"],
+    deps = [":bench", "//systems/front/notify/catalog:full_list_kit"],
+)
+
+c_test(
     name = "monthchange_wake_test",
     srcs = ["tests/monthchange_wake_test.c"],
     deps = [":bench"],
@@ -60,6 +66,7 @@ c_library(
     deps = ["//lib/fmt/eutime:eutime"],
     exported_deps = [
         ":bench",
+        "//systems/front/notify/catalog:full_list_model",
         "//systems/money/books/monthcheck:fuzz_model",
     ],
 )

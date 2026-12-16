@@ -9,6 +9,7 @@ c_library(
         "//lib/rt/evcontract:evcontract",
     ],
     exported_deps = [
+        "//lib/ds/slotindex:slotindex",
         "//lib/rt/evdecl:evdecl",
         "//systems/money/money/catalog:catalog",
     ],
@@ -53,7 +54,10 @@ c_test(
 c_test(
     name = "money_sales_shared_capacity_test",
     srcs = ["tests/money_sales_shared_capacity_test.c"],
-    deps = [":bench"],
+    deps = [
+        ":bench",
+        "//lib/ds/slotindex:kit",
+    ],
 )
 
 c_test(
@@ -91,7 +95,10 @@ c_library(
     srcs = ["tests/money_sales_shared_model.c"],
     headers = ["tests/money_sales_shared_model.h"],
     deps = ["//lib/fmt/eutime:eutime"],
-    exported_deps = [":bench"],
+    exported_deps = [
+        ":bench",
+        "//lib/ds/slotindex:kit",
+    ],
 )
 
 c_fuzz(

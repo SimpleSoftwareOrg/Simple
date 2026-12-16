@@ -137,8 +137,11 @@ void monthcheck_raises_on_opened(monthcheck_raises *state, const ev_head *head, 
 }
 
 void monthcheck_raises_on_rejected(monthcheck_raises *state, const ev_head *head, const notify_rejected *event) {
-    (void)head;
-    if (pair_of(state, event->kind, event->subject)) release(state, event->kind, event->subject);
+    if (!pair_of(state, event->kind, event->subject)) return;
+    if (event->reason == NOTIFY_REJECT_LIST_FULL && monthcheck_waiting(state, event->kind, event->subject)) {
+        state->full_until_s = clockwake_end(head->time_us, NOTIFY_FULL_WAIT_S);
+    }
+    release(state, event->kind, event->subject);
 }
 
 void monthcheck_raises_on_raise_refused(monthcheck_raises *state, const ev_head *head,

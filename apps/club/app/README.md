@@ -56,10 +56,11 @@ changes to different systems do not meet in one file. The judge reads the files 
 
 | Finding | When |
 |---|---|
-| `CLUB_SHAPE_SYSTEMS` | a system of the lock is missing, renamed or moved |
+| `CLUB_SHAPE_USED_UP` | a declare row of the lock is gone (removed, or moved to another owner), or a row that was emptied has a name again. An index that was ever live is used up, also after a rollback or a revert: keep the row with an empty name (an endpoint cannot be emptied and stays as it is) and give a new tool the next free index. Judged first, and the label `oneway:ok` does not let it through |
+| `CLUB_SHAPE_SYSTEMS` | a system of the lock is missing, renamed or moved (a missing one that declares rows is `USED_UP`) |
 | `CLUB_SHAPE_CATALOG` | a catalog of the lock is missing, renamed, renumbered or has fewer entries (more is only stale). `evlink` cannot see this: a smaller build takes the file for a newer one's |
 | `CLUB_SHAPE_UNSAFE` | a route the lock lacks, and does not list as retired, has a source kind that the lock already had (system, catalog, index below its count) and a target system the lock already had: an older build would refuse the file (`EVLINK_UNSAFE`, ruling CX) |
-| `CLUB_SHAPE_UNSAFE` (rows) | a declare row of the lock is not in the build: a row was inserted before it, removed, renamed or moved to another owner. Only emptying an action's name in place (retiring it) passes, as stale. `club_shape_say` gives `line <n>: <row>; declare rows are append-only: ...` |
+| `CLUB_SHAPE_UNSAFE` (rows) | a declare row of the lock is not in the build: a row was inserted before it or it was renamed. Only emptying a row's name in place (retiring it; any row except an endpoint) passes, as stale. `club_shape_say` gives `line <n>: <row>; declare rows are append-only: ...` |
 | `CLUB_SHAPE_REMOVED` | a route of the lock is gone and is not in `club_application.retired`, even when its kind still routes elsewhere: `route removed: <from system> <from kind> -> <into system>; declare it retired or keep it`. It passes only once the route is listed in `retired` (then the lock is only stale) |
 | `CLUB_SHAPE_RETIRED` | a retired route of the lock is no longer retired (the list is append-only) |
 | `CLUB_SHAPE_STALE` | anything else differs, such as a new kind, catalog, system, route from a new kind, route into a new system, declared removal, a declare row appended after the last of its kind or an action retired in place: regenerate the lock |
@@ -85,6 +86,11 @@ build refuses it. The flagged routes: Venue's five into Trade that `supply.staff
 `event_named` into Trade (F522), which `mix.scheme` folds by event, Money's `sales_receipt_set` into Trade (F520), which
 `mix.sales` folds by receipt, and Venue's 13 fact routes into House (five people, seven calendar, one staff);
 `club_routes_test` names them (`takes_history`).
+
+**Taking a tool out, also by a revert.** Its two rows stay, with empty names: the tool in its subsystem's table and the action that
+names it in Front's, each as `{.name = ""}` at its old place, with the counts unchanged. Empty both in the same change: an action whose
+tool is gone, or a tool without an action, fails `declare_tables_check` with `DECLARE_E_UNRUN`. After a `git revert` put the two empty
+rows back by hand, then regenerate the lock; it says `retired` for both. The tool may return later, at the next free index.
 
 To regenerate, run `buck2 run //apps/club/app:club_shape_print -- "$PWD/apps/club/app/tests/shape"` and commit the
 files with the change. A new system also needs its file in `shape_lock` (`BUCK`) and in `tests/club_shape_lock.c`. Lane A reviews a lock diff. A widened range shows in the catalog's own lock (`tools/evlock.py
@@ -314,9 +320,12 @@ The unanswered adds of iCash added the kinds `pos.change_held` and `pos.category
 | `club_crash_start_test` | a crash at every file step of a fresh start and of a restart: the file left is a committed prefix of the clean run's records, every HTTPS exchange that left has its `outcall.request` in it, it reopens to the same states as a fold-only replay, byte for byte; 264 crash points in a fresh start (252 before F537; 240 before F536; 232 before F534; 220 before F533; 212 before F525; 200 before F523/F524; 188 before F521; 180 before House, F532; 172 before the sales views, F514; 164 before Trade, F512) and 52 in a restart, pinned under the asked clock (80 and 60 dense on the CU3 loop, 84 and 64 before CU3 of P751), the sweeps cut in cases of at most 12 points (`a_crash_at_points_1_to_12_of_a_fresh_start_recovers_a_prefix` to `_253_to_264_`, and `_1_to_12_` to `_49_to_60_` of a restart; 24 points a case before) to stay well within the 10 s a test may take; `the_split_sweeps_cover_every_crash_point_once` checks that the cases cover each crash point exactly once (`club_sim_ranges_cover`) |
 | `club_crash_replay_test` | (cut from `club_crash_start_test` with F534) one file recovered from a crashed start replays `SAME`; `one_changed_byte_anywhere_in_the_recovered_states_is_caught` (the first, middle and last byte of the kept states) |
 | `club_crash_call_test` | `a_reply_never_leaves_before_its_commit`: a crash at every file step of a `people` call; whenever the client got an answer, the file left holds Front's `http.send`; 24 crash points in cases `_at_points_1_to_10` (not every crash is answered), `_11_to_22` and `_23_to_34` (some are), and `the_split_sweeps_cover_every_crash_point_of_a_call_once` |
+| `club_reads_test` | an invented log with two cases, three profiles (one erased) and three articles, and every read of `cases` and `knowhow` asked by an owner, a person with access to one case, one without, a first sign-in, the reader connection and a removed person: the answers are the files in `tests/reads` (`apps/club/reads` README; CI compares those with the base's), and no read-only action of the two families is left out |
 | `club_newer_test` | one file under this version, under one with two more tools and back again: the list is the same bytes as before and the newer tools are refused by name; forward again they are there at once; a version that has a live tool at a lower index answers `/mcp` with 503 until the older one runs again |
 | `club_media_test` | the whole club with an owner, a person and a case, and the handler's events pushed into House: a file from the upload to a view, a grant taken away in the middle, the erase and the sweep, each record written once and the log replays the same; both of the handler's places full for 8 rounds of half a day, while every tick and every `cases` call goes on and no step is refused |
 | `club_viva_echo_test` | the real Viva templates (`viva_request` bench) through the real HTTPS driver (CW5): a transaction list carrying the merchant id, also upper case, is stored for sales, wallets and bank accounts; an answer echoing the API key or a piece of the Basic form is refused and logs no value |
+| `club_copies_test` | five recorded files folded by the whole club, and every state that copies another system's facts compared row by row with the owner's state, with the number of equal rows pinned per file: `front.people` with `venue.people`; `money.venue` (persons, events) with `venue.people` and `venue.calendar`; `outside.venue` (events, series, reservations, changes, their texts, counts) with `venue.calendar` and `reservations.book`; `venue.money` (hours, source, final, devices) with `money.sales_shared` and `books.fiscal`; `outside.money` (menu, categories, changes, receipts, nights, wallets, counts) with `pos.menu`, `money.sales_shared`, `money.bank` and `bank.wallet`. Of the sales nights the copy holds a part, so only its own rows are looked up. `money.venue`'s roster is not compared |
+| `club_raised_test` | the same files: what each of the six watchers (`labourwatch`, `payreq`, `watch`, `monthcheck`, `monthchange`, `viva_sync`) holds as raised is exactly what `notify.list` holds of its kinds. The files hold only the answers (`notify.opened`), never an open raise, so the release of a raise is not checked here but in the tests of each module |
 | `club_group_fuzz` | `group_fuzz_one` (`lib/rt/evhost`) with `CLUB_GROUP_STEPS` and a literal bound of 64 |
 
 `tests/club_sim.c` builds the root configuration (optionally with another group size), posts tools, adds people, and
@@ -326,3 +335,7 @@ every state live (91 states, about 16 MB, into a 32 MB static snapshot) and comp
 with `memcmp`, size and bytes; a byte compare is exact and costs less than the two CRC-32C digests it replaced. Both
 are compiled into each test, and `sim_kit` only exports `tests/club_sim.h`, so no library of this package includes
 `hostsim.h`.
+
+`tests/worlds/` holds the recorded files of `club_copies_test` and `club_raised_test`, with invented contents, as `tools/dump/new/tests/data` has
+them (`world_money`, `world_notify`, `world_rich`, `world_venue`, `world_viva_3`); `tests/club_worlds.c` folds one of them. They were
+written by the converter that is gone, so they are kept and not made again.

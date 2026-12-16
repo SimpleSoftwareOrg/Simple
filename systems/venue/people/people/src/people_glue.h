@@ -77,6 +77,7 @@ bool people_known(ev_out *out, uint64_t conn, uint32_t person, core_str_t email)
 bool people_gone(ev_out *out, uint32_t person);
 bool people_announceable(const venue_people_people *people, uint32_t person, core_str_t email);
 uint32_t people_limit(const venue_people_people *people);
+bool people_owner_listed(const people_owners *owners, core_str_t email);
 bool people_owner_allows(const people_owners *owners, const venue_people_people *people, const call_ticket *ticket);
 bool people_owner_refused(const ev_view *view, const people_request *request, ev_out *out);
 

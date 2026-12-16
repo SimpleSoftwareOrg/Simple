@@ -71,14 +71,16 @@ static core_str_t people_owner_email(const people_owners *owners, uint32_t index
     return (core_str_t){owners->email[index], length};
 }
 
-bool people_owner_is(const people_owners *owners, const venue_people_people *people, const call_ticket *ticket) {
-    core_str_t email;
-    if (ticket->caller != CALL_CALLER_PERSON || !venue_people_active(people, ticket->person)) return false;
-    email = venue_people_email(people, ticket->person);
+bool people_owner_listed(const people_owners *owners, core_str_t email) {
     for (uint32_t index = 0; index < owners->count && index < PEOPLE_OWNERS_MAX; index++) {
         if (people_same_email(people_owner_email(owners, index), email)) return true;
     }
     return false;
+}
+
+bool people_owner_is(const people_owners *owners, const venue_people_people *people, const call_ticket *ticket) {
+    if (ticket->caller != CALL_CALLER_PERSON || !venue_people_active(people, ticket->person)) return false;
+    return people_owner_listed(owners, venue_people_email(people, ticket->person));
 }
 
 bool people_owner_allows(const people_owners *owners, const venue_people_people *people, const call_ticket *ticket) {

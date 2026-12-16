@@ -4,10 +4,10 @@
 
 void d1_parse_brands_from(const d1_brands_set *event, ev_bytes rows, d1_parse_brands *brands) {
     uint32_t held = rows.bytes == NULL ? 0u : rows.len / D1_BRAND_ROW_BYTES;
-    uint8_t count = event->count < D1_PARSE_BRANDS_MAX ? event->count : D1_PARSE_BRANDS_MAX;
+    uint8_t count = event->count < D1_BRANDS_MAX ? event->count : D1_BRANDS_MAX;
     memset(brands, 0, sizeof *brands);
     while (count > held) count--;
-    if (count > 0) memcpy(brands->brand, rows.bytes, (size_t)count * sizeof(d1_parse_brand));
+    if (count > 0) memcpy(brands->brand, rows.bytes, (size_t)count * sizeof(d1_brand_row));
     brands->count = count;
 }
 

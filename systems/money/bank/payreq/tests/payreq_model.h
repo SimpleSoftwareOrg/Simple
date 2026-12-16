@@ -56,6 +56,7 @@ model_raise payreq_model_refusal(const model_world *world, const ev_step_refused
 void payreq_model_fold_raise(payreq_raises *raises, uint16_t kind, const uint8_t *subject, uint64_t seq);
 void payreq_model_fold_opened(payreq_raises *raises, uint16_t kind, const uint8_t *subject);
 void payreq_model_fold_release(payreq_raises *raises, uint16_t kind, const uint8_t *subject);
+bool payreq_model_fold_rejected(payreq_raises *raises, uint16_t kind, const uint8_t *subject);
 void model_fold_reason(payreq_reasons *reasons, const bank_payreq_reason_set *reason, const char *text,
                        uint32_t tail_bytes);
 

@@ -1,0 +1,27 @@
+#include "apps/club/app/tests/club_reads_calls.h"
+
+const club_reads_row club_reads_rows[CLUB_READS_ROW_COUNT] = {
+    {.family = "cases", .arguments = "\"action\":\"audit\",\"case\":<case-a>"},
+    {.family = "cases", .arguments = "\"action\":\"audit\",\"show\":\"refused\""},
+    {.family = "cases", .arguments = "\"action\":\"status\""},
+    {.family = "cases", .arguments = "\"action\":\"list\""},
+    {.family = "cases", .arguments = "\"action\":\"get\",\"case\":<case-a>"},
+    {.family = "cases", .arguments = "\"action\":\"get\",\"case\":<case-b>"},
+    {.family = "cases", .arguments = "\"action\":\"entries\",\"case\":<case-a>"},
+    {.family = "cases", .arguments = "\"action\":\"entries\",\"case\":<case-b>"},
+    {.family = "cases", .arguments = "\"action\":\"people\""},
+    {.family = "cases", .arguments = "\"action\":\"person\",\"profile\":<profile-a>"},
+    {.family = "cases", .arguments = "\"action\":\"person\",\"profile\":<profile-b>"},
+    {.family = "cases", .arguments = "\"action\":\"person\",\"profile\":<profile-erased>", .erased = true},
+    {.family = "cases", .arguments = "\"action\":\"bans\""},
+    {.family = "knowhow", .arguments = "\"action\":\"status\""},
+    {.family = "knowhow", .arguments = "\"action\":\"list\""},
+    {.family = "knowhow", .arguments = "\"action\":\"list\",\"archived\":true"},
+    {.family = "knowhow", .arguments = "\"action\":\"search\",\"text\":\"bar\""},
+    {.family = "knowhow", .arguments = "\"action\":\"get\",\"article\":<article-staff>"},
+    {.family = "knowhow", .arguments = "\"action\":\"get\",\"article\":<article-staff>,\"version\":1"},
+    {.family = "knowhow", .arguments = "\"action\":\"get\",\"article\":<article-owners>"},
+    {.family = "knowhow", .arguments = "\"action\":\"get\",\"article\":<article-archived>"},
+    {.family = "knowhow", .arguments = "\"action\":\"history\",\"article\":<article-staff>"},
+    {.family = "knowhow", .arguments = "\"action\":\"history\",\"article\":<article-owners>"},
+};

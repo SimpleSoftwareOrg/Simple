@@ -12,8 +12,7 @@ enum {
     UNKNOWN_S = 60,
     TWENTY_MINUTES_S = 1200,
     ELEVEN_FORTY_S = 42000,
-    LATE_S = 85200,
-    REJECT_REASON = 9
+    LATE_S = 85200
 };
 
 static uint32_t wake_now(void) {
@@ -35,7 +34,7 @@ static bool raised_and_waiting(void) {
 
 static evtest_rc step_rejected(void) {
     uint32_t subject = 1;
-    notify_rejected rejected = {.notification = 0, .kind = BANK_NOTIFY_PAYMENT_OVERDUE, .reason = REJECT_REASON};
+    notify_rejected rejected = {.notification = 0, .kind = BANK_NOTIFY_PAYMENT_OVERDUE, .reason = NOTIFY_REJECT_BAD_FIELD};
     memcpy(rejected.subject, &subject, sizeof subject);
     return payreq_bench_step_at(MONEY_FOREIGN_NOTIFY_REJECTED, &rejected, sizeof rejected, bench_us(LATER_S));
 }

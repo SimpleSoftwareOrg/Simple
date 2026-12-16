@@ -32,8 +32,20 @@ lookups, the room left in each pool and `cases_file_ban_holds`.
 
 `cases_file_show.h` writes what these selectors hold (moved from `cases.ask` in F538, which had grown past 2,000 code
 lines): the words of a role, an outcome, a ban's series and a profile's alias, the fill of the nine tables, and the bans
-active this club night, 50 a page. It also reads a ban's series ids from text (1 to 4 ids of 32 hex digits). It checks no rights:
-`cases.ask` asks `house_access` first. `cases_file_series_test` pins the ids by value and every refusal.
+active this club night, 50 a page. It also reads a ban's series ids from text (1 to 4 ids of 32 hex digits).
+`cases_file_series_test` pins the ids by value and every refusal. Since F555 (moved from `cases.ask`, which had 3 lines left) it also writes
+the people, related cases and actions of a case, a profile, and the list of profiles, 50 a page. Whether the caller may ask at all is checked by `cases.ask` first;
+what a text leaves out for a viewer is decided by the rule below.
+
+## Who may see which profile
+
+`cases_file_access.h` is the one place that says it, from its arguments alone: the caller, the day, the book of cases and the people. An owner sees every profile
+that isn't erased. Staff see one that is part of a case they may view today. An erased case gives nobody access to its profiles, an erased profile is there for nobody.
+The caller lends the room for the facts of 32 cases. `cases_file_access_test` has the table: owner, granted, not granted and removed, against a case
+that is open, closed, erased, not granted, granted until yesterday and until today, and a profile in two cases, in none, erased and unknown.
+
+`cases_file_profile_cases` only counts cases and doesn't look at the profile: for an erased one it still gives a number. Never show that number without asking
+`cases_file_may_see_profile` first. The list of profiles, its only caller, does: it skips an erased profile before it counts.
 
 ## Tests
 

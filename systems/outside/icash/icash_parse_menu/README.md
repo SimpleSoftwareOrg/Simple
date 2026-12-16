@@ -103,7 +103,8 @@ emitted a slice; the slice handler, which runs in the tick's step after the tick
 
 The wakes would have taken the package over the 2,000 code lines of evborders, so the pure readers (cents, digits,
 comma parts, cuts and cut copies) moved to the helper `systems/outside/icash/icash_text` (ruling BU1, as `d1_text`)
-with their named tests; the message classes, the refusal reason and the clamp stay here.
+with their named tests. Later the JSON reader, the survey of a document, the message classes and the refusal reason moved to
+the helper `systems/outside/icash/icash_doc` for the same reason; the clamp stays here.
 
 ## Refusals routed back (D40, 4.7)
 
@@ -137,8 +138,8 @@ and nonce assertions (T672b's builder holds the session). The receipt-operation 
 |---|---|
 | `icash_parse_menu.h` | state, scratch and constants |
 | `src/icash_parse_menu_glue.c`, `.h` | the fixed-shape glue |
-| `src/icash_parse_menu_part.h` | the reader, the run, internal functions |
-| `src/icash_parse_menu_text.c`, `_read.c`, `_survey.c` | message classes, the reason and the clamp (the other readers are `icash_text`), the JSON reader, the document survey |
+| `src/icash_parse_menu_part.h` | the run, internal functions |
+| `src/icash_parse_menu_text.c` | the clamp (the JSON reader and the survey are `icash_doc`, the text readers `icash_text`) |
 | `src/icash_parse_menu_rows.c`, `_items.c`, `_groups.c`, `_slice.c` | the element walk and budget, rows, page end, slices |
 | `src/icash_parse_menu_verdict.c`, `_answered.c`, `_tick.c` | verdicts, the answer, tick and slice handlers |
 | `src/icash_parse_menu_fold.c`, `_refused.c` | the folds (the clock's included), the ranges and the refusal handler |

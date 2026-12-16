@@ -15,7 +15,7 @@ typedef struct week_walk {
 typedef struct period_walk {
     const view_report_subject *subject;
     const staff_contract *contract;
-    const contracts_range *period;
+    const worktime_range *period;
     int32_t converted;
 } period_walk;
 
@@ -33,7 +33,7 @@ static void take_gap(week_walk *walk, int64_t until_utc) {
 
 static void take_week_shift(void *context, const view_report_item *shift) {
     week_walk *walk = context;
-    contracts_minutes minutes;
+    worktime_minutes minutes;
     if (shift->start_utc > walk->cursor_utc) take_gap(walk, shift->start_utc);
     if (shift->end_utc > walk->cursor_utc) walk->cursor_utc = shift->end_utc;
     if (eutime_week_monday(shift->night) != walk->monday) return;
@@ -59,15 +59,15 @@ void view_report_week_totals(const view_report_subject *subject, uint32_t person
 
 static void take_period_shift(void *context, const view_report_item *shift) {
     period_walk *walk = context;
-    contracts_minutes minutes;
+    worktime_minutes minutes;
     if (shift->night < walk->period->from_day || shift->night > walk->period->to_day) return;
     if (contracts_of(walk->subject->book, walk->contract->person, shift->night) != walk->contract) return;
-    if (!contracts_shift_minutes(shift->start_utc, shift->end_utc, walk->contract->break_minutes, &minutes)) return;
+    if (!worktime_shift_minutes(shift->start_utc, shift->end_utc, walk->contract->break_minutes, &minutes)) return;
     walk->converted = saturated_sum(walk->converted, minutes.converted);
 }
 
 int32_t view_report_period_converted(const view_report_subject *subject, const staff_contract *contract,
-                                     const contracts_range *period) {
+                                     const worktime_range *period) {
     period_walk walk = {.subject = subject, .contract = contract, .period = period};
     view_report_scan scan = {.subject = subject, .person = contract->person, .visit = take_period_shift, .context = &walk, .buffer = 1};
     scan.window.from_utc = view_report_night_start(period->from_day - 1);

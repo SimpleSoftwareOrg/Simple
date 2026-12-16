@@ -45,6 +45,26 @@ static void t_an_owner_may_add_update_and_remove(ctest_t *test) {
     CHECK(test, people_bench_removed_fact(0, 2));
 }
 
+static void t_a_removed_only_owner_signs_in_again_as_owner(ctest_t *test) {
+    CHECK(test, open_with_boss_and_staff());
+    people_bench_drop(1);
+    CHECK_EQ_I64(test, people_bench_ask("BOSS@example.com", "boss", true), EVTEST_OK);
+    CHECK(test, people_bench_added(0, 3, "boss", "BOSS@example.com"));
+    CHECK(test, people_bench_known(1, people_bench_conn(), 3, "BOSS@example.com"));
+    people_bench_caller(3, CALL_CALLER_PERSON);
+    CHECK_EQ_I64(test, people_bench_add("New Example", "new@example.com", false), EVTEST_OK);
+    CHECK(test, added_as(4, "New Example", "new@example.com"));
+}
+
+static void t_a_removed_person_of_the_staff_stays_out(ctest_t *test) {
+    CHECK(test, open_with_boss_and_staff());
+    people_bench_drop(2);
+    CHECK_EQ_I64(test, people_bench_ask("staff@example.com", "staff", true), EVTEST_OK);
+    CHECK_EQ_U64(test, people_bench_count(), 1);
+    CHECK(test, people_bench_refused(0, "staff@example.com", CALLER_NOT_ADDED));
+    CHECK_EQ_U64(test, people_bench_people()->n_people, 2);
+}
+
 static void t_staff_is_refused_not_owner(ctest_t *test) {
     CHECK(test, open_with_boss_and_staff());
     people_bench_caller(2, CALL_CALLER_PERSON);
@@ -161,6 +181,8 @@ static void t_a_refusal_is_folded_as_any_other_rejection(ctest_t *test) {
 
 CTEST_SUITE("people_owners",
             {"an_owner_may_add_update_and_remove", t_an_owner_may_add_update_and_remove},
+            {"a_removed_only_owner_signs_in_again_as_owner", t_a_removed_only_owner_signs_in_again_as_owner},
+            {"a_removed_person_of_the_staff_stays_out", t_a_removed_person_of_the_staff_stays_out},
             {"staff_is_refused_not_owner", t_staff_is_refused_not_owner},
             {"the_reader_and_the_log_are_refused_with_an_owners_person", t_the_reader_and_the_log_are_refused_with_an_owners_person},
             {"a_removed_owner_is_refused", t_a_removed_owner_is_refused},

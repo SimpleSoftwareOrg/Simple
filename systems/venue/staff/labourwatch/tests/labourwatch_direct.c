@@ -215,6 +215,10 @@ bool labourwatch_direct_fold(const ev_module *module, uint16_t kind, const void 
     return fold_with(module, &head, payload);
 }
 
+int64_t direct_fold_time_us(void) {
+    return FOLD_TIME_US;
+}
+
 bool direct_fold_seq(uint16_t kind, const void *payload, uint32_t bytes, uint64_t seq) {
     ev_head head = {.len = bytes, .kind = kind, .seq = seq, .time_us = FOLD_TIME_US};
     return fold_with(&labourwatch_module, &head, payload);

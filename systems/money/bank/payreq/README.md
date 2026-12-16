@@ -87,6 +87,11 @@ watch would raise now (`payreq_next_raise`, the choice the tick makes); else the
 - `rt.started` posts the need.
 - `notify.opened`, `notify.rejected` and the refusal answer post the need of the book after their own fold, only
   below the pending wake (M9); a rejected raise is owed again and posts 1.
+- `notify.rejected` with "list full" (9) for a pending raise starts a wait of `NOTIFY_FULL_WAIT_S` (3,600 seconds) for
+  the whole module: the list is the same for all its raises. `full_until_s` holds the second it ends, so time spent
+  stopped counts too. Until then nothing is raised and the need is what is left; then the next owed raise goes out. Any
+  other reason, and a reply to a raise that is not pending, start no wait; a clock set back ends it. The field takes the
+  place of a spare one that was always 0.
 - Every request ends with one own `bank.answered_requests`; its handler runs after the step's `money.bank` facts
   are folded and posts the need then, so the requests themselves post nothing.
 - Every other kind that changes a read the need takes (ruling BM1) has a handler whose only emit is a wake of 1, and
@@ -132,5 +137,6 @@ counts through their own clamping selectors.
 | `tests/payreq_reason_test.c` | the reasons |
 | `tests/payreq_watch_test.c`, `_raise_test.c`, `_hub_test.c` | the watch, shape C and the T4 replies, a day of ticks |
 | `tests/payreq_stored_test.c` | T1 and `refold_gives_the_same_state` |
+| `tests/payreq_full_test.c` | a full list gets at most one attempt an hour, a waiting finding is raised once within an hour of room, any other rejection is tried again at once, the wait survives a restart, the book differs from any other rejection only by the wait, a stray reply starts none (with `full_list_kit` of the notify catalog) |
 | `tests/payreq_wake_test.c` | the need (next rule at most 3,600, noon, midnight, unknown time 60, a raise owed 1), a request, the tick, a rejected raise, a card payment and a sales change (BM1), the probe |
 | `tests/payreq_fuzz.c` with `payreq_model*.c`, `payreq_fuzz_input.c`, `payreq_fuzz_world.c` | up to 12 stored records with extreme fields placed in the books, then one call, tick or refusal through the direct path against a plain C model; or up to 12 stored folds and one more through the kit, the state compared with the model's |

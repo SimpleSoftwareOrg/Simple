@@ -108,7 +108,7 @@ static bool open_kit(void) {
     return evtest_kit_open(&kit, &config, &extra, NULL) == EVTEST_OK;
 }
 
-static void brand_at(d1_parse_brand *brand, const char *outside, const char *name, const char *url) {
+static void brand_at(d1_brand_row *brand, const char *outside, const char *name, const char *url) {
     memset(brand, 0, sizeof *brand);
     fx_id(outside, brand->outside);
     brand->name_bytes = (uint8_t)strlen(name);

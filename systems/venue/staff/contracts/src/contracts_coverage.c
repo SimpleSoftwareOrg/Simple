@@ -63,7 +63,7 @@ static void fill_register(const cover_inputs *inputs, uint8_t reg, contracts_cov
 bool contracts_coverage(const contracts_world *world, const venue_money_money *money, int32_t night,
                         contracts_night_cover *result) {
     cover_inputs inputs = {.money = money, .night = night};
-    if (!contracts_world_ok(world) || money == NULL || result == NULL || !contracts_day_ok(night)) return false;
+    if (!contracts_world_ok(world) || money == NULL || result == NULL || !worktime_day_ok(night)) return false;
     memset(result, 0, sizeof *result);
     result->night = night;
     result->clock_change = clock_changes(night) ? 1u : 0u;

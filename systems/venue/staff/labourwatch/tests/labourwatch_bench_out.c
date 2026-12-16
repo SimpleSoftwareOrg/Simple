@@ -19,7 +19,7 @@ evtest_rc labourwatch_bench_opened(uint16_t kind, const uint8_t subject[NOTIFY_S
 }
 
 evtest_rc labourwatch_bench_rejected(uint16_t kind, const uint8_t subject[NOTIFY_SUBJECT_BYTES]) {
-    notify_rejected rejected = {.notification = 0, .kind = kind, .reason = NOTIFY_REJECT_LIST_FULL};
+    notify_rejected rejected = {.notification = 0, .kind = kind, .reason = NOTIFY_REJECT_BAD_FIELD};
     memcpy(rejected.subject, subject, NOTIFY_SUBJECT_BYTES);
     return labourwatch_bench_fold(VENUE_FOREIGN_NOTIFY_REJECTED, &rejected, sizeof rejected, false);
 }

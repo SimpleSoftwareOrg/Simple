@@ -5,6 +5,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
+#include "systems/front/notify/catalog/tests/full_list_model.h"
 #include "systems/money/books/monthcheck/src/monthcheck_glue.h"
 #include "systems/money/books/monthcheck/tests/monthcheck_world.h"
 
@@ -42,6 +43,7 @@ typedef struct model_book {
     uint32_t raised_count;
     uint32_t ignored;
     uint32_t full;
+    uint32_t full_until_s;
 } model_book;
 
 typedef struct model_close {
@@ -63,6 +65,7 @@ bool model_pair_valid(uint16_t kind, const uint8_t subject[BOOKS_SUBJECT_BYTES])
 void model_raise(model_book *book, uint64_t seq, uint16_t kind, const uint8_t subject[BOOKS_SUBJECT_BYTES]);
 void monthcheck_model_opened(model_book *book, uint16_t kind, const uint8_t subject[BOOKS_SUBJECT_BYTES]);
 void model_release(model_book *book, uint16_t kind, const uint8_t subject[BOOKS_SUBJECT_BYTES]);
+bool model_rejected(model_book *book, uint16_t kind, const uint8_t subject[BOOKS_SUBJECT_BYTES]);
 const model_slot *model_slot_by_seq(const model_book *book, uint64_t seq);
 bool model_free_pair(const model_book *book, uint16_t kind, const uint8_t subject[BOOKS_SUBJECT_BYTES]);
 bool model_has_room(const model_book *book);

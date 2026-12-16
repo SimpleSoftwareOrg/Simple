@@ -335,6 +335,54 @@ c_test(
     deps = [":files_kit"],
 )
 
+c_embed(name = "reads_never", src = "tests/reads/0-never.txt", symbol = "club_reads_never", max_bytes = 65536)
+
+c_embed(name = "reads_owner", src = "tests/reads/1-owner.txt", symbol = "club_reads_owner", max_bytes = 65536)
+
+c_embed(name = "reads_viewer", src = "tests/reads/2-viewer.txt", symbol = "club_reads_viewer", max_bytes = 65536)
+
+c_embed(name = "reads_staff", src = "tests/reads/3-staff.txt", symbol = "club_reads_staff", max_bytes = 65536)
+
+c_embed(name = "reads_newcomer", src = "tests/reads/4-newcomer.txt", symbol = "club_reads_newcomer", max_bytes = 65536)
+
+c_embed(name = "reads_reader", src = "tests/reads/5-reader.txt", symbol = "club_reads_reader", max_bytes = 65536)
+
+c_embed(name = "reads_removed", src = "tests/reads/6-removed.txt", symbol = "club_reads_removed", max_bytes = 65536)
+
+c_library(
+    name = "reads_kit",
+    srcs = [],
+    headers = ["tests/club_reads_answers.h", "tests/club_reads_calls.h", "tests/club_reads_log.h"],
+    exported_deps = [
+        ":sim_kit",
+        "//lib/base/core:core",
+        "//lib/fmt/jdom:jdom",
+        "//systems/house/cases/cases_file:cases_file",
+        "//systems/house/cases/cases_keep:cases_keep",
+        "//systems/house/knowhow/knowhow_keep:knowhow_keep",
+        "//systems/house/system:system",
+    ],
+)
+
+c_test(
+    name = "club_reads_test",
+    srcs = ["tests/club_reads_test.c", "tests/club_reads_answers.c", "tests/club_reads_calls.c", "tests/club_reads_log.c", "tests/club_sim.c", "tests/club_sim_run.c"],
+    deps = [
+        ":reads_kit",
+        ":reads_never",
+        ":reads_newcomer",
+        ":reads_owner",
+        ":reads_reader",
+        ":reads_removed",
+        ":reads_staff",
+        ":reads_viewer",
+        "//apps/club/reads:reads",
+        "//systems/front/system:table",
+        "//systems/house/cases/catalog:catalog",
+        "//systems/house/knowhow/catalog:catalog",
+    ],
+)
+
 c_test(
     name = "club_unknown_test",
     srcs = ["tests/club_unknown_test.c", "tests/club_files.c", "tests/club_sim.c", "tests/club_sim_run.c"],
@@ -371,4 +419,66 @@ c_test(
     name = "club_viva_echo_test",
     srcs = ["tests/club_viva_echo_test.c"],
     deps = ["//lib/drv/https:https_kit", "//systems/outside/viva/viva_request:bench"],
+)
+
+c_embed(name = "world_money", src = "tests/worlds/money.raw", symbol = "club_world_money", max_bytes = 65536)
+
+c_embed(name = "world_notify", src = "tests/worlds/notify.raw", symbol = "club_world_notify", max_bytes = 65536)
+
+c_embed(name = "world_rich", src = "tests/worlds/rich.raw", symbol = "club_world_rich", max_bytes = 65536)
+
+c_embed(name = "world_venue", src = "tests/worlds/venue.raw", symbol = "club_world_venue", max_bytes = 65536)
+
+c_embed(name = "world_viva", src = "tests/worlds/viva_3.raw", symbol = "club_world_viva", max_bytes = 65536)
+
+c_library(
+    name = "worlds_kit",
+    srcs = ["tests/club_worlds.c"],
+    headers = ["tests/club_worlds.h"],
+    deps = [
+        ":app",
+        ":world_money",
+        ":world_notify",
+        ":world_rich",
+        ":world_venue",
+        ":world_viva",
+        "//lib/rt/evreplay:evreplay",
+        "//lib/sim/simfs:simfs",
+    ],
+)
+
+c_test(
+    name = "club_copies_test",
+    srcs = ["tests/club_copies_test.c"],
+    deps = [
+        ":worlds_kit",
+        "//systems/front/shared/front_people:front_people",
+        "//systems/money/bank/wallet:wallet",
+        "//systems/money/books/fiscal:fiscal",
+        "//systems/money/pos/items:items",
+        "//systems/money/shared/money_bank:money_bank",
+        "//systems/money/shared/money_sales_shared:money_sales_shared",
+        "//systems/money/shared/money_venue:money_venue",
+        "//systems/outside/shared/outside_money:outside_money",
+        "//systems/outside/shared/outside_venue:outside_venue",
+        "//systems/venue/reservations/resv:resv",
+        "//systems/venue/shared/venue_calendar:venue_calendar",
+        "//systems/venue/shared/venue_money:venue_money",
+        "//systems/venue/shared/venue_people:venue_people",
+    ],
+)
+
+c_test(
+    name = "club_raised_test",
+    srcs = ["tests/club_raised_test.c"],
+    deps = [
+        ":worlds_kit",
+        "//systems/front/notify/alerts:alerts",
+        "//systems/money/bank/payreq:payreq",
+        "//systems/money/books/monthchange:monthchange",
+        "//systems/money/books/monthcheck:monthcheck",
+        "//systems/money/invoices/watch:watch",
+        "//systems/outside/viva/viva_sync:viva_sync",
+        "//systems/venue/staff/labourwatch:labourwatch",
+    ],
 )

@@ -12,7 +12,7 @@ static const char reader_email[] = "reader@service.test";
 static const char member_email[] = "member@example.test";
 static const menu_oracle_mode refused = {MENU_ORACLE_REFUSE, {0},
                                          "Refused: this service token may not use this action. Nothing changed."};
-static const declare_table no_server;
+static const declare_table no_server = {.action_count = ENDPOINTS_ACTIONS_MAX};
 
 static bench_http by_reader(uint64_t conn, const char *body) {
     bench_http http = mcpserve_bench_call(conn, NULL, body);

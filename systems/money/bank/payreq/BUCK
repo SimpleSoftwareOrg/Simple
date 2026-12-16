@@ -64,6 +64,12 @@ c_library(
 c_test(name = "payreq_module_test", srcs = ["tests/payreq_module_test.c"], deps = [":bench"])
 
 
+c_test(
+    name = "payreq_full_test",
+    srcs = ["tests/payreq_full_test.c"],
+    deps = [":bench", "//systems/front/notify/catalog:full_list_kit"],
+)
+
 c_test(name = "payreq_wake_test", srcs = ["tests/payreq_wake_test.c"], deps = [":bench"])
 
 c_test(name = "payreq_lift_test", srcs = ["tests/payreq_lift_test.c"], deps = [":bench"])
@@ -97,7 +103,7 @@ c_library(
     ],
     headers = ["tests/payreq_fuzz_input.h", "tests/payreq_model.h"],
     deps = ["//lib/fmt/eutime:eutime"],
-    exported_deps = [":bench"],
+    exported_deps = [":bench", "//systems/front/notify/catalog:full_list_model"],
 )
 
 c_fuzz(

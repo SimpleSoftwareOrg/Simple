@@ -33,7 +33,8 @@ record is folded.
    in `damaged` by the fold of the input.
 3. `mcp_in_t` is built from the parts: a header whose bit is set is its value, an empty value included; a clear
    bit is an absent header, as today's `httpsrv_header` gives it.
-4. The server view (4.10) is rebuilt from `endpoints.table` for the step: tools sorted by system, slot and row,
+4. The server view (4.10) is rebuilt from `endpoints.table` for the step by `lib/view/served`, whose README has the whole
+   rule: tools sorted by system, slot and row,
    one toolset per address; families by `order` then slot, each with its accepted actions in slot order; an action
    whose family or tool is not served, or a tool named by no action or by two, is left out. A tool is served only
    when its system's envelope slot (22 + system - 1) is bound in this build (`mcpserve_served_systems`): a row an
@@ -66,7 +67,7 @@ record is folded.
 `caller.known` resumes the first parked call on that email (envelope, then `mcpserve.resumed {1, person}`); each
 `clock.tick` resumes the next one whose email the people list now holds and whose count this tick does not end.
 `caller.refused` answers every call parked on that email with the refusal text of its reason (a reason it does not
-know gets the "could not be added" text, ruling T3) and `mcpserve.resumed {2}`. A known or refused that matches no
+know gets the "you are not on the people list" text, ruling T3) and `mcpserve.resumed {2}`. A known or refused that matches no
 waiting parked call is not answered (T4). A resumed call whose tool can no longer be sent gets the internal-failure
 answer and `mcpserve.resumed {2}`.
 

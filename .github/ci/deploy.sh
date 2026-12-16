@@ -9,9 +9,14 @@
 # 6 rolled back but the old binary's pulls were not seen, 7 rolled back and the old binary is unhealthy, 8 busy, 9 no result (the
 # connection broke; the deploy goes on). 8 is retried for up to RETRY_SECONDS. An ssh that never reached the VM (connect timeout,
 # closed before login: nothing ran there) is tried again after 20, 60, 120, 240 and 180 s (10 min; REACH_WAITS), then reported as
-# "deploy: VM unreachable". 9, and any other ssh failure (the deploy may have started), is followed by `status` until the VM's last
-# result changes; it is never sent again. 4 opens or updates an issue `deploy:blocked`, 2/3/5/6, no result and unreachable `deploy:failed`, 7 `deploy:urgent`. A
-# deploy that ends deployed closes every open `deploy:failed` issue with a comment naming it (close_failed, deploy-result.sh).
+# "deploy: VM unreachable". With AGAIN=yes (the job `deploy` of ci.yml) a VM still unreachable after waits of 20, 40 and 60 s opens no
+# issue: the script prints unreachable=true for $GITHUB_OUTPUT and exits 0, and the job `deploy-again` tries the same deploy once more on a
+# fresh runner, without AGAIN. It does so only when no `deploy` was sent and main's head is read and is this commit; when the head cannot
+# be read, it goes on trying here (620 s of waits in all) and opens the issue itself. When main has a later
+# commit by then, that commit's run deploys instead. 9, and any other ssh failure (the deploy may have started), is followed by
+# `status` until the VM's last result changes; it is never sent again. 4 opens or updates an issue `deploy:blocked`, 2/3/5/6, no result
+# and unreachable `deploy:failed`, 7 `deploy:urgent`. A deploy that ends deployed closes every open `deploy:failed` issue with a
+# comment naming it (close_failed, deploy-result.sh).
 # A commit older than main's head (a later push deploys that) or than the live one is not deployed. The job log of a public
 # repository is public: only the VM's own lines are printed (the VM composes them from checked numbers and fixed words) and the host
 # is masked.
@@ -19,7 +24,9 @@ set -euo pipefail
 dir="$1" commit="$2"
 : "${DEPLOY_KEY:?}" "${DEPLOY_KNOWN_HOSTS:?}" "${DEPLOY_HOST:?}" "${DEPLOY_PORT:?}" "${DEPLOY_USER:?}"
 retry_seconds="${RETRY_SECONDS:-900}"
-read -r -a reach_waits <<< "${REACH_WAITS:-20 60 120 240 180}"
+again="${AGAIN:-no}"
+[ "$again" = yes ] && reach_default="20 40 60 120 200 180" || reach_default="20 60 120 240 180"
+read -r -a reach_waits <<< "${REACH_WAITS:-$reach_default}"
 reach_total=0
 for reach in "${reach_waits[@]}"; do reach_total=$((reach_total + reach)); done
 poll_seconds="${POLL_SECONDS:-2700}"
@@ -33,6 +40,39 @@ echo "::add-mask::$DEPLOY_HOST"
 fail() {
   echo "deploy: $1" >&2
   report "$2" "result=refused sha=${sha:--} commit=$commit reason=$3"
+}
+
+later_on_main() { # main's head, when it is a later commit than COMMIT: that push deploys it
+  local head
+  head="$(gh api "repos/$repo/commits/main" --jq .sha 2> /dev/null || true)"
+  [[ "$head" =~ ^[0-9a-f]{40}$ ]] && [ "$head" != "$commit" ] &&
+    [ "$(gh api "repos/$repo/compare/$commit...$head" --jq .status 2> /dev/null || true)" = ahead ] && echo "$head"
+}
+
+superseded() { # superseded HEAD: ends the job, nothing to do
+  echo "deploy: main is at $1, a later commit than $commit, whose own run deploys it: nothing to do"
+  say_summary "superseded: main is at $1"
+  exit 0
+}
+
+# hand_over WHY TRIES: with AGAIN, after three waits without a connection and before any `deploy` was sent, the job ends and `deploy-again`
+# goes on; only when main's head could be read and is this commit, so that no later push's deploy can be in line already. Else it returns.
+hand_over() {
+  local head
+  [ "$again" = yes ] && [ "$sent" = no ] && [ "$2" = 3 ] || return 0
+  head="$(gh api "repos/$repo/commits/main" --jq .sha 2> /dev/null || true)"
+  if [ "$head" != "$commit" ]; then
+    if head="$(later_on_main)"; then echo "deploy: $1" >&2; superseded "$head"; fi
+    echo "deploy: main's head could not be read as this commit: no handover, this job goes on trying"
+    return 0
+  fi
+  # Green only once the handover is written; else this job reports the failure itself.
+  echo "unreachable=true" 2> /dev/null >> "${GITHUB_OUTPUT:-/dev/full}" && grep -qsx "unreachable=true" "$GITHUB_OUTPUT" ||
+    fail "$1, and the handover to deploy-again could not be written" unreachable unreachable
+  echo "::warning title=deploy::$1 from this runner; nothing was sent. Not deployed, handed over to the job deploy-again."
+  echo "not deployed, handed over" >> "$summary"
+  say_summary "the VM is not reachable from this runner" "Nothing was sent. The job \`deploy-again\` tries once more on a fresh runner."
+  exit 0
 }
 
 say_summary() {
@@ -97,13 +137,8 @@ if ! gh attestation verify "$dir/clubd" --bundle "$dir/clubd.sigstore.json" --re
   fail "the provenance bundle does not verify for $commit on refs/heads/main" 3 provenance_failed_local
 fi
 echo "clubd sha256 $sha, commit $commit, provenance bundle $bytes bytes: verified here"
-head="$(gh api "repos/$repo/commits/main" --jq .sha 2> /dev/null || true)"
-if [[ "$head" =~ ^[0-9a-f]{40}$ ]] && [ "$head" != "$commit" ] &&
-  [ "$(gh api "repos/$repo/compare/$commit...$head" --jq .status 2> /dev/null || true)" = ahead ]; then
-  echo "deploy: main is at $head, a later commit than $commit, whose own run deploys it: nothing to do"
-  say_summary "superseded: main is at $head"
-  exit 0
-fi
+if head="$(later_on_main)"; then superseded "$head"; fi
+sent=no
 
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
@@ -125,12 +160,14 @@ not_connected() {
 # status OUT: the VM's status into OUT. A connection that never reached the VM is tried again after each of reach_waits; then 254
 # (the VM is unreachable).
 status() {
-  local wait rc
+  local wait rc tries=0
   for wait in 0 "${reach_waits[@]}"; do
     [ "$wait" = 0 ] || { echo "deploy: the VM is not reachable; status again in $wait s"; sleep "$wait"; }
     rc=0
     ssh_vm status < /dev/null > "$1" 2> "$work/status.err" || rc=$?
     [ "$rc" = 255 ] && not_connected "$work/status.err" || return "$rc"
+    hand_over "the VM is not reachable (status)" "$tries"
+    tries=$((tries + 1))
   done
   tail -n 3 "$work/status.err" >&2
   return 254
@@ -176,13 +213,16 @@ while :; do
   line="$(grep '^result=' "$work/out" | tail -n 1 || true)"
   if [ "$rc" = 255 ] && not_connected "$work/err"; then
     tail -n 3 "$work/err" >&2
+    hand_over "the VM is not reachable (deploy)" "$connects"
     connects=$((connects + 1))
     [ "$connects" -le "${#reach_waits[@]}" ] || fail "the VM is not reachable (deploy, ${#reach_waits[@]} retries)" unreachable unreachable
     wait="${reach_waits[$((connects - 1))]}"
     echo "deploy: the connection never reached the VM (nothing ran there); again in $wait s"
     sleep "$wait"
     continue
-  elif [ "$rc" = 255 ] || [ "$rc" = 9 ] || [ -z "$line" ]; then
+  fi
+  sent=yes
+  if [ "$rc" = 255 ] || [ "$rc" = 9 ] || [ -z "$line" ]; then
     echo "deploy: no result (exit $rc); the deploy goes on on the VM, following status"
     line="$(wait_result)" || fail "no result within $poll_seconds s" 9 no_result
     rc="$(result_code "$line")"

@@ -34,6 +34,10 @@ bool mcpserve_work_fresh(mcpserve_work *work) {
     return true;
 }
 
+served_list mcpserve_list_of(const mcpserve_work *work) {
+    return (served_list){work->table, &work->scratch->server.server};
+}
+
 static bool send_inline(mcpserve_work *work, core_str_t answer) {
     uint32_t total = answer.len <= MCPSERVE_ANSWER_BYTES ? (uint32_t)answer.len : 0u;
     uint32_t offset = 0;

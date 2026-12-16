@@ -6,7 +6,7 @@
 #include "ctest/ctest.h"
 #include "systems/money/books/monthcheck/tests/monthcheck_bench.h"
 
-enum { HOUR_S = 3600, UNKNOWN_S = 60, TWENTY_MINUTES_S = 1200, LATE_S = 85200, REJECT_REASON = 9, MICROS = 1000000, TITLE_BYTES = 8 };
+enum { HOUR_S = 3600, UNKNOWN_S = 60, TWENTY_MINUTES_S = 1200, LATE_S = 85200, MICROS = 1000000, TITLE_BYTES = 8 };
 
 static uint8_t november[BOOKS_SUBJECT_BYTES];
 
@@ -30,7 +30,7 @@ static bool raised_and_waiting(void) {
 }
 
 static evtest_rc step_rejected(void) {
-    notify_rejected rejected = {.notification = 0, .kind = BOOKS_NOTIFY_UNMATCHED, .reason = REJECT_REASON};
+    notify_rejected rejected = {.notification = 0, .kind = BOOKS_NOTIFY_UNMATCHED, .reason = NOTIFY_REJECT_BAD_FIELD};
     memcpy(rejected.subject, november, BOOKS_SUBJECT_BYTES);
     return step_at(MONEY_FOREIGN_NOTIFY_REJECTED, &rejected, sizeof rejected, micros_at("2026-12-09"));
 }

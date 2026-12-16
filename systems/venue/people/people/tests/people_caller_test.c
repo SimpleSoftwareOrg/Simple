@@ -67,6 +67,32 @@ static void t_full_list_refuses_the_caller(ctest_t *test) {
     CHECK(test, people_bench_refused(0, "visitor@example.com", CALLER_FULL));
 }
 
+static void t_a_removed_person_is_refused_and_nothing_is_stored(ctest_t *test) {
+    uint32_t before;
+    start();
+    people_bench_drop(2);
+    before = people_bench_people()->n_rejected;
+    CHECK_EQ_I64(test, people_bench_ask("ana@example.com", "ana", true), EVTEST_OK);
+    CHECK_EQ_U64(test, people_bench_count(), 1);
+    CHECK(test, people_bench_refused(0, "ana@example.com", CALLER_NOT_ADDED));
+    CHECK_EQ_I64(test, people_bench_ask("ANA@Example.com", "ana", true), EVTEST_OK);
+    CHECK(test, people_bench_refused(0, "ANA@Example.com", CALLER_NOT_ADDED));
+    CHECK_EQ_U64(test, people_bench_people()->n_people, 2);
+    CHECK_EQ_U64(test, people_bench_people()->n_rejected, before);
+}
+
+static void t_a_removed_person_added_again_is_known(ctest_t *test) {
+    start();
+    people_bench_drop(2);
+    CHECK_EQ_U64(test, people_bench_person("Ana Example", "ana@example.com"), 3);
+    CHECK_EQ_I64(test, people_bench_ask("ana@example.com", "ana", false), EVTEST_OK);
+    CHECK_EQ_U64(test, people_bench_count(), 1);
+    CHECK(test, people_bench_known(0, people_bench_conn(), 3, "ana@example.com"));
+    people_bench_drop(3);
+    CHECK_EQ_I64(test, people_bench_ask("ana@example.com", "ana", false), EVTEST_OK);
+    CHECK(test, people_bench_refused(0, "ana@example.com", CALLER_NOT_ADDED));
+}
+
 static void t_a_refused_caller_stores_no_rejected_fact(ctest_t *test) {
     uint32_t before;
     start();
@@ -138,6 +164,8 @@ CTEST_SUITE("people_caller",
             {"caller_named_as_the_ask_says", t_caller_named_as_the_ask_says},
             {"the_local_part_is_stored_as_the_name", t_the_local_part_is_stored_as_the_name},
             {"full_list_refuses_the_caller", t_full_list_refuses_the_caller},
+            {"a_removed_person_is_refused_and_nothing_is_stored", t_a_removed_person_is_refused_and_nothing_is_stored},
+            {"a_removed_person_added_again_is_known", t_a_removed_person_added_again_is_known},
             {"a_refused_caller_stores_no_rejected_fact", t_a_refused_caller_stores_no_rejected_fact},
             {"a_reader_with_a_long_email_is_refused_as_today", t_a_reader_with_a_long_email_is_refused_as_today},
             {"a_refused_add_of_a_caller_stores_its_rejection", t_a_refused_add_of_a_caller_stores_its_rejection},

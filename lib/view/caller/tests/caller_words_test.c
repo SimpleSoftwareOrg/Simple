@@ -16,7 +16,7 @@ static void t_refusal_texts_of_the_directory(ctest_t *test) {
     CHECK_EQ_STR(test, caller_refusal_text(CALLER_BAD_EMAIL), "Refused: the sign-in email cannot be used here.");
     CHECK_EQ_STR(test, caller_refusal_text(CALLER_FULL),
                  "Refused: the caller could not be added to the people list, because it is full.");
-    CHECK_EQ_STR(test, caller_refusal_text(CALLER_NOT_ADDED), "Refused: the caller could not be added to the people list.");
+    CHECK_EQ_STR(test, caller_refusal_text(CALLER_NOT_ADDED), "Refused: you are not on the people list and could not be added; ask an owner to add you.");
 }
 
 static void t_reason_zero_is_no_people_list(ctest_t *test) {
@@ -25,7 +25,7 @@ static void t_reason_zero_is_no_people_list(ctest_t *test) {
 
 static void t_unknown_reason_is_not_added(ctest_t *test) {
     for (unsigned reason = KNOWN_REASONS; reason < BYTE_VALUES; reason++) {
-        CHECK_EQ_STR(test, caller_refusal_text((uint8_t)reason), "Refused: the caller could not be added to the people list.");
+        CHECK_EQ_STR(test, caller_refusal_text((uint8_t)reason), "Refused: you are not on the people list and could not be added; ask an owner to add you.");
     }
 }
 

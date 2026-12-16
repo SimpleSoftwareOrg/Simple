@@ -108,8 +108,11 @@ void monthchange_raises_on_opened(monthchange_raises *state, const ev_head *head
 
 void monthchange_raises_on_rejected(monthchange_raises *state, const ev_head *head, const notify_rejected *event) {
     monthchange_key key = {0};
-    (void)head;
-    if (ours(state, event->kind, event->subject, &key)) release(state, key);
+    if (!ours(state, event->kind, event->subject, &key)) return;
+    if (event->reason == NOTIFY_REJECT_LIST_FULL && pending_slot(state, key) != NO_SLOT) {
+        state->full_until_s = clockwake_end(head->time_us, NOTIFY_FULL_WAIT_S);
+    }
+    release(state, key);
 }
 
 void monthchange_raises_on_raise_refused(monthchange_raises *state, const ev_head *head, const books_raise_refused *event) {

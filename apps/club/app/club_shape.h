@@ -18,6 +18,7 @@ typedef enum {
     CLUB_SHAPE_UNSAFE,
     CLUB_SHAPE_REMOVED,
     CLUB_SHAPE_RETIRED,
+    CLUB_SHAPE_USED_UP,
     CLUB_SHAPE_LOCK,
     CLUB_SHAPE_ROOM
 } club_shape_finding;

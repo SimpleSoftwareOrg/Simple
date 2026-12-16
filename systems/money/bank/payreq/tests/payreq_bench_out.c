@@ -18,7 +18,7 @@ evtest_rc bench_opened(uint16_t kind, uint32_t subject) {
 }
 
 evtest_rc payreq_bench_rejected(uint16_t kind, uint32_t subject) {
-    notify_rejected rejected = {.notification = 0, .kind = kind, .reason = 9};
+    notify_rejected rejected = {.notification = 0, .kind = kind, .reason = NOTIFY_REJECT_BAD_FIELD};
     memcpy(rejected.subject, &subject, SUBJECT_NUMBER_BYTES);
     return payreq_bench_fold(MONEY_FOREIGN_NOTIFY_REJECTED, &rejected, sizeof rejected, false);
 }

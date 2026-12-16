@@ -38,8 +38,8 @@ static void report_rule(const contracts_walk *walk, const contracts_item *item, 
 }
 
 static void employed_findings(const shift_pass *pass, const staff_contract *contract, const contracts_item *item,
-                              const contracts_minutes *minutes) {
-    int32_t longest = contracts_summarised_on(contract, item->night) ? CONTRACTS_SUMMARISED_SHIFT_MAX
+                              const worktime_minutes *minutes) {
+    int32_t longest = worktime_summarised_on(contract, item->night) ? CONTRACTS_SUMMARISED_SHIFT_MAX
                                                                      : (int32_t)contract->daily_minutes;
     int64_t rest_s = contracts_gap_s(item->start_utc, pass->previous_end_utc);
     if (minutes->worked > longest) report_rule(pass->walk, item, CONTRACTS_RULE_SHIFT_TOO_LONG, minutes->worked);
@@ -67,7 +67,7 @@ static void undeclared_findings(const contracts_walk *walk, const staff_contract
     }
 }
 
-static void raw_minutes(const contracts_item *item, contracts_minutes *result) {
+static void raw_minutes(const contracts_item *item, worktime_minutes *result) {
     int64_t length = contracts_gap_s(item->end_utc, item->start_utc) / CONTRACTS_MINUTE_S;
     memset(result, 0, sizeof *result);
     result->worked = length > INT32_MAX ? INT32_MAX : (length < INT32_MIN ? INT32_MIN : (int32_t)length);
@@ -77,7 +77,7 @@ static void raw_minutes(const contracts_item *item, contracts_minutes *result) {
 static void shift_findings(const shift_pass *pass, const contracts_item *item) {
     const contracts_book *book = pass->walk->world->book;
     const staff_contract *contract = contracts_of(book, item->person, item->night);
-    contracts_minutes minutes;
+    worktime_minutes minutes;
     if (!contracts_item_minutes(book, item, &minutes)) raw_minutes(item, &minutes);
     if (contract != NULL && contracts_employed_kind(contract->kind)) {
         employed_findings(pass, contract, item, &minutes);

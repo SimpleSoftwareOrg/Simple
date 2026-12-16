@@ -1,0 +1,70 @@
+person a removed person
+call cases "action":"audit","case":<case-a>
+answer error
+> Refused: you are not on the people list and could not be added; ask an owner to add you.
+call cases "action":"audit","show":"refused"
+answer error
+> Refused: you are not on the people list and could not be added; ask an owner to add you.
+call cases "action":"status"
+answer error
+> Refused: you are not on the people list and could not be added; ask an owner to add you.
+call cases "action":"list"
+answer error
+> Refused: you are not on the people list and could not be added; ask an owner to add you.
+call cases "action":"get","case":<case-a>
+answer error
+> Refused: you are not on the people list and could not be added; ask an owner to add you.
+call cases "action":"get","case":<case-b>
+answer error
+> Refused: you are not on the people list and could not be added; ask an owner to add you.
+call cases "action":"entries","case":<case-a>
+answer error
+> Refused: you are not on the people list and could not be added; ask an owner to add you.
+call cases "action":"entries","case":<case-b>
+answer error
+> Refused: you are not on the people list and could not be added; ask an owner to add you.
+call cases "action":"people"
+answer error
+> Refused: you are not on the people list and could not be added; ask an owner to add you.
+call cases "action":"person","profile":<profile-a>
+answer error
+> Refused: you are not on the people list and could not be added; ask an owner to add you.
+call cases "action":"person","profile":<profile-b>
+answer error
+> Refused: you are not on the people list and could not be added; ask an owner to add you.
+erased cases "action":"person","profile":<profile-erased>
+answer error
+> Refused: you are not on the people list and could not be added; ask an owner to add you.
+call cases "action":"bans"
+answer error
+> Refused: you are not on the people list and could not be added; ask an owner to add you.
+call knowhow "action":"status"
+answer error
+> Refused: you are not on the people list and could not be added; ask an owner to add you.
+call knowhow "action":"list"
+answer error
+> Refused: you are not on the people list and could not be added; ask an owner to add you.
+call knowhow "action":"list","archived":true
+answer error
+> Refused: you are not on the people list and could not be added; ask an owner to add you.
+call knowhow "action":"search","text":"bar"
+answer error
+> Refused: you are not on the people list and could not be added; ask an owner to add you.
+call knowhow "action":"get","article":<article-staff>
+answer error
+> Refused: you are not on the people list and could not be added; ask an owner to add you.
+call knowhow "action":"get","article":<article-staff>,"version":1
+answer error
+> Refused: you are not on the people list and could not be added; ask an owner to add you.
+call knowhow "action":"get","article":<article-owners>
+answer error
+> Refused: you are not on the people list and could not be added; ask an owner to add you.
+call knowhow "action":"get","article":<article-archived>
+answer error
+> Refused: you are not on the people list and could not be added; ask an owner to add you.
+call knowhow "action":"history","article":<article-staff>
+answer error
+> Refused: you are not on the people list and could not be added; ask an owner to add you.
+call knowhow "action":"history","article":<article-owners>
+answer error
+> Refused: you are not on the people list and could not be added; ask an owner to add you.

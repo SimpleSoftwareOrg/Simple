@@ -5,7 +5,7 @@
 #include "apps/club/app/club_shape.h"
 #include "lib/base/core/str.h"
 
-enum { DIFF_SAFE = 0, DIFF_REFUSED = 1, DIFF_ERROR = 2, DIFF_ARGUMENTS = 3, DIFF_SAY_BYTES = 4096 };
+enum { DIFF_SAFE = 0, DIFF_REFUSED = 1, DIFF_ERROR = 2, DIFF_ARGUMENTS = 3, DIFF_USED_UP = 4, DIFF_SAY_BYTES = 4096 };
 
 static char g_before[CLUB_SHAPE_BYTES];
 static char g_after[CLUB_SHAPE_BYTES];
@@ -35,7 +35,7 @@ static int refuse(const club_shape_report *report) {
     print_line("shape: offending row: ", report->row, report->row_bytes);
     print_line("shape: ", g_said, bytes);
     (void)printf("shape: docs/architecture.md 6.4: %s\n", step == NULL ? "see the table" : step);
-    return DIFF_REFUSED;
+    return report->finding == CLUB_SHAPE_USED_UP ? DIFF_USED_UP : DIFF_REFUSED;
 }
 
 int main(int argc, char **argv) {

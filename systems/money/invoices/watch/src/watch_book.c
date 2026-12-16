@@ -88,8 +88,11 @@ void watch_raises_on_opened(watch_raises *state, const ev_head *head, const noti
 
 void watch_raises_on_rejected(watch_raises *state, const ev_head *head, const notify_rejected *event) {
     uint32_t invoice = 0;
-    (void)head;
-    if (pair_of(state, event->kind, event->subject, &invoice)) release(state, invoice);
+    if (!pair_of(state, event->kind, event->subject, &invoice)) return;
+    if (event->reason == NOTIFY_REJECT_LIST_FULL && watch_waiting(state, invoice)) {
+        state->full_until_s = clockwake_end(head->time_us, NOTIFY_FULL_WAIT_S);
+    }
+    release(state, invoice);
 }
 
 void watch_raises_on_raise_refused(watch_raises *state, const ev_head *head, const invoices_raise_refused *event) {

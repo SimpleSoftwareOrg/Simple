@@ -1,0 +1,13 @@
+load("@gate//rules:c.bzl", "c_binary", "c_library", "c_test")
+
+c_library(
+    name = "reads",
+    srcs = ["club_reads_book.c", "club_reads_compare.c"],
+    headers = ["club_reads.h", "club_reads_book.h"],
+    exported_deps = ["//lib/base/core:core"],
+    visibility = ["PUBLIC"],
+)
+
+c_binary(name = "club_reads_diff", srcs = ["club_reads_diff.c"], deps = [":reads"])
+
+c_test(name = "club_reads_compare_test", srcs = ["tests/club_reads_compare_test.c"], deps = [":reads"])

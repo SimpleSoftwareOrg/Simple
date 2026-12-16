@@ -1,0 +1,20 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "icash_doc",
+    srcs = glob(["src/*.c"]),
+    headers = ["icash_doc.h"],
+    deps = ["//systems/outside/icash/icash_text:icash_text"],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//lib/fmt/jpull:jpull",
+        "//systems/outside/icash/catalog:catalog",
+    ],
+    visibility = ["//systems/outside/icash/..."],
+)
+
+c_test(
+    name = "icash_doc_test",
+    srcs = ["tests/icash_doc_test.c"],
+    deps = [":icash_doc"],
+)

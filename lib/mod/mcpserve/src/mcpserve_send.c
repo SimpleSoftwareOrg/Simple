@@ -17,6 +17,14 @@ static uint16_t envelope_slot(const endpoints_tool *tool) {
     return (uint16_t)(MCPSERVE_ENVELOPE_SLOT_FIRST + tool->address.system - 1u);
 }
 
+uint32_t mcpserve_served_systems(const ev_view *view) {
+    uint32_t served = 0;
+    for (uint16_t slot = MCPSERVE_ENVELOPE_SLOT_FIRST; slot < MCPSERVE_ENVELOPE_SLOT_FIRST + MCPSERVE_SYSTEMS_SERVED; slot++) {
+        if (ev_view_kind(view, slot) != EV_NO_KIND) served |= 1u << (slot - MCPSERVE_ENVELOPE_SLOT_FIRST + 1u);
+    }
+    return served;
+}
+
 bool mcpserve_dispatch_possible(const mcpserve_work *work, const mcpserve_dispatch *dispatch) {
     const endpoints_tool *tool = tool_of(work, dispatch->tool);
     if (tool == NULL || dispatch->args.len > CALL_ARGS_MAX) return false;

@@ -73,7 +73,7 @@ void menu_server(endpoints_state *table, const char *service_email, uint8_t has_
 const declare_table *menu_reader_front(uint8_t has_directory) {
     static const char *const reader_tools[] = {"tally_add", "kiosk_ping"};
     static declare_server server;
-    static const declare_table front = {.server = &server};
+    static const declare_table front = {.action_count = ENDPOINTS_ACTIONS_MAX, .server = &server};
     server = (declare_server){.name = server_name, .version = server_version, .instructions = server_instructions,
                               .service_email = "reader@service.test", .service_name = "Invented reader",
                               .service_tools = reader_tools, .has_directory = has_directory, .service_tool_count = 2};

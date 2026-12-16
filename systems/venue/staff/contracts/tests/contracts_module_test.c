@@ -47,15 +47,15 @@ static void t_bad_arguments_are_refused_by_every_state_selector(ctest_t *test) {
 }
 
 static void t_bad_arguments_are_refused_by_every_computation(ctest_t *test) {
-    contracts_minutes minutes;
+    worktime_minutes minutes;
     contracts_print fingerprint;
-    contracts_range range = {0, 0};
+    worktime_range range = {0, 0};
     contracts_world world = contracts_bench_world();
     CHECK(test, bench_scene());
-    CHECK(test, !contracts_shift_minutes(0, 60, 0, NULL));
-    CHECK(test, !contracts_shift_minutes(100, 100, 0, &minutes));
-    CHECK_EQ_I64(test, contracts_norm_minutes(NULL, contracts_bench_day("2026-11-01"), contracts_bench_day("2026-11-30")), 0);
-    CHECK(test, !contracts_period(NULL, contracts_bench_day("2026-11-02"), &range));
+    CHECK(test, !worktime_shift_minutes(0, 60, 0, NULL));
+    CHECK(test, !worktime_shift_minutes(100, 100, 0, &minutes));
+    CHECK_EQ_I64(test, worktime_norm_minutes(NULL, contracts_bench_day("2026-11-01"), contracts_bench_day("2026-11-30")), 0);
+    CHECK(test, !worktime_period(NULL, contracts_bench_day("2026-11-02"), &range));
     CHECK(test, !contracts_fingerprint(&world, contracts_bench_day("2026-11-02"), &fingerprint));
     CHECK(test, !contracts_fingerprint(NULL, contracts_bench_month("2026-11"), &fingerprint));
     CHECK(test, !contracts_coverage(&world, NULL, contracts_bench_day("2026-11-02"), &covered));
@@ -66,8 +66,8 @@ static void t_findings_refuse_a_reversed_range_and_a_missing_world(ctest_t *test
     contracts_finding items[1];
     contracts_found found = {.items = items, .cap = 1, .matched = 9};
     contracts_world world = contracts_bench_world();
-    contracts_range reversed = {contracts_bench_day("2026-11-30"), contracts_bench_day("2026-11-01")};
-    contracts_range range = {contracts_bench_day("2026-11-01"), contracts_bench_day("2026-11-30")};
+    worktime_range reversed = {contracts_bench_day("2026-11-30"), contracts_bench_day("2026-11-01")};
+    worktime_range range = {contracts_bench_day("2026-11-01"), contracts_bench_day("2026-11-30")};
     CHECK(test, bench_scene());
     CHECK_EQ_U64(test, contracts_findings(&world, &reversed, &found), 0);
     CHECK_EQ_U64(test, found.matched, 0);

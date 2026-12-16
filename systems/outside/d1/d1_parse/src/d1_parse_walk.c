@@ -61,7 +61,7 @@ static void on_error_value(d1_parse_walker *walker, const jpull_tok_t *tok) {
 static void on_result_value(d1_parse_walker *walker, const jpull_tok_t *tok) {
     d1_parse_envelope *envelope = &walker->envelope;
     if (envelope->member == MEMBER_SUCCESS) envelope->result_failed = tok->kind == JP_FALSE;
-    if (envelope->member == MEMBER_RESULTS && walker->family != D1_PARSE_NONE) enter_if(envelope, tok, JP_BEGIN_ARR, D1_PARSE_AT_ROWS);
+    if (envelope->member == MEMBER_RESULTS && walker->family != D1_ROW_NONE) enter_if(envelope, tok, JP_BEGIN_ARR, D1_PARSE_AT_ROWS);
     else if (envelope->member == MEMBER_META) enter_if(envelope, tok, JP_BEGIN_OBJ, D1_PARSE_AT_META);
     else skip_if_open(envelope, tok->kind);
 }
@@ -136,22 +136,32 @@ static void on_rows(d1_parse_walker *walker, const jpull_tok_t *tok) {
     } else if (tok->kind == JP_BEGIN_OBJ) {
         walker->envelope.place = D1_PARSE_AT_ROW;
         memset(&walker->row, 0, sizeof walker->row);
-        walker->envelope.member = D1_PARSE_COL_NONE;
+        walker->envelope.member = D1_ROW_COL_NONE;
     } else {
         d1_parse_row_other(walker);
         skip_if_open(&walker->envelope, tok->kind);
     }
 }
 
+static void on_row_value(d1_parse_walker *walker, const jpull_tok_t *tok) {
+    const d1_parse_brands *brands = walker->slice.brands;
+    d1_row_scope scope = {.family = walker->family};
+    if (brands != NULL) scope.brands = brands->brand;
+    if (brands != NULL) scope.count = brands->count;
+    d1_row_value(&walker->row, &scope, walker->envelope.member, tok);
+    walker->envelope.member = D1_ROW_COL_NONE;
+    skip_if_open(&walker->envelope, tok->kind);
+}
+
 static void on_row(d1_parse_walker *walker, const jpull_tok_t *tok) {
     if (tok->kind == JP_KEY) {
-        d1_parse_row_key(walker, tok->overlong ? (core_str_t){NULL, 0} : tok->text);
+        core_str_t name = tok->overlong ? (core_str_t){NULL, 0} : tok->text;
+        walker->envelope.member = d1_row_key(&walker->row, walker->columns, name);
     } else if (tok->kind == JP_END_OBJ) {
         walker->envelope.place = D1_PARSE_AT_ROWS;
         d1_parse_row_end(walker);
     } else {
-        d1_parse_row_value(walker, tok);
-        skip_if_open(&walker->envelope, tok->kind);
+        on_row_value(walker, tok);
     }
 }
 

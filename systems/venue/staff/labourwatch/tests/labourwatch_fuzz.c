@@ -38,7 +38,7 @@ static uint32_t pack_notify(fuzz_reader *input, const model_fold_input *fold) {
 }
 
 static uint32_t pack_fold(fuzz_reader *input, const model_fold_input *fold, uint16_t *kind) {
-    notify_rejected rejected = {.notification = labourwatch_fuzz_u32(input), .kind = fold->kind, .reason = labourwatch_fuzz_byte(input)};
+    notify_rejected rejected = {.notification = labourwatch_fuzz_u32(input), .kind = fold->kind, .reason = fold->reason};
     staff_raise_refusal refused = {.kind = fold->kind};
     *kind = (uint16_t)(DIRECT_RAISE_SLOT + fold->record);
     if (fold->record == MODEL_RAISE || fold->record == MODEL_OPENED) return pack_notify(input, fold);
@@ -61,6 +61,7 @@ static void direct_fold_one(fuzz_reader *input) {
     fuzz_fold_input(input, &fold);
     bytes = pack_fold(input, &fold, &kind);
     require(direct_fold_seq(kind, packed, bytes, fold.seq));
+    fold.time_us = direct_fold_time_us();
     model_fold(&model_raises, &fold);
     require_same();
 }
@@ -70,13 +71,16 @@ static model_world world_now(void) {
                          direct_instance()->view.system};
 }
 
-static void deliver_tick(int64_t time_us) {
+static void deliver_tick(fuzz_reader *input, int64_t time_us) {
     model_world world = world_now();
     model_raise expected = model_tick(&world, time_us);
     clock_tick tick = {.missed = 0, .reserved = 0};
     notify_raise raise;
     ev_head head;
     const unsigned char *payload = NULL;
+    model_raises.full_until_s = full_list_until(labourwatch_fuzz_byte(input), time_us);
+    direct_raises()->full_until_s = model_raises.full_until_s;
+    if (full_list_left(model_raises.full_until_s, time_us) != 0) expected.raised = false;
     require(labourwatch_direct_handle(STAFF_CLOCK_TICK, &tick, sizeof tick, time_us) && labourwatch_direct_sound());
     require(labourwatch_direct_total() == (expected.raised ? 1u : 0u));
     if (!expected.raised) return;
@@ -117,7 +121,7 @@ static void direct_path(fuzz_reader *input) {
     stored = labourwatch_fuzz_byte(input) % (FUZZ_STORED_MAX + 1u);
     for (uint32_t record = 0; record < stored; record++) direct_fold_one(input);
     switch (labourwatch_fuzz_byte(input) % DELIVERIES) {
-    case 0: deliver_tick(fuzz_time_us(input)); break;
+    case 0: deliver_tick(input, fuzz_time_us(input)); break;
     case 1: deliver_refusal(input); break;
     default: direct_fold_one(input); break;
     }
@@ -156,6 +160,7 @@ static void kit_fold_one(fuzz_reader *input, bool stored) {
     event.len = pack_fold(input, &fold, &kind);
     event.kind = kit_kind(kind);
     fold.seq = evtest_next_seq(&fold_kit.bench);
+    fold.time_us = event.time_us;
     result = evtest_kit_fold(&fold_kit, &event);
     require(result == EVTEST_OK || result == EVTEST_INVALID);
     if (result == EVTEST_OK) model_fold(&model_raises, &fold);

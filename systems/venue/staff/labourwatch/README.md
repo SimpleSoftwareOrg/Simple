@@ -31,6 +31,11 @@ start (noon), at most 3,600 seconds. The probe is `labourwatch_clock_probe` on `
 - `rt.started` posts the need.
 - `notify.opened`, `notify.rejected` and the refusal answer change the book: each posts the need of the book after its own
   fold (the scratch copy), only when it is below the pending wake (M9). A rejected raise is owed again and posts 1.
+- `notify.rejected` with "list full" (9) for a pending raise starts a wait of `NOTIFY_FULL_WAIT_S` (3,600 seconds) for
+  the whole module: the list is the same for all its raises. `full_until_s` holds the second it ends, so time spent
+  stopped counts too. Until then nothing is raised and the need is what is left; then the next owed raise goes out. Any
+  other reason, and a reply to a raise that is not pending, start no wait; a clock set back ends it. The field takes the
+  place of a spare one that was always 0.
 - Every other kind that changes a read the need takes (ruling BM1) is bound to a handler whose only emit is a wake of 1, and
   nothing when the pending wake is already 1: `staff.contract_set`, `role_set`, `approved`, `planned_set` (the contracts book);
   `staff.position_set`, `defaults_set`, `row_set`, `row_dropped`, `event_frozen` (the roster); `calendar.event_set`,
@@ -42,7 +47,7 @@ start (noon), at most 3,600 seconds. The probe is `labourwatch_clock_probe` on `
 
 A tick decides only when its time is known and between 1 and 4,294,967,295 seconds (the old `now_utc` check), every read is
 there, the pending table has a free slot, and both `today` (the local day) and `tonight - 14` lie in 2000-01-01..2099-12-31
-(`contracts_day_ok`). Offset 7,200 seconds, as `contracts`. Then, first that raises:
+(`worktime_day_ok`). Offset 7,200 seconds, as `contracts`. Then, first that raises:
 
 | Order | Kind | Rule | Subject (16 bytes) | `night` | Title |
 |---|---|---|---|---|---|
@@ -107,6 +112,7 @@ saturating counts.
 | `tests/labourwatch_raise_test.c` | shape C: one per tick, pending, rejected, the routed refusal (answered, forwards nothing, the book's `seq`, a second one, one never forwarded, another system), the refused step |
 | `tests/labourwatch_reply_test.c` | T4 on `notify.opened` and `notify.rejected`, a full pending table |
 | `tests/labourwatch_time_test.c` | data times (D11), the seconds and day ranges, a day of ticks, a converted seed |
+| `tests/labourwatch_full_test.c` | a full list gets at most one attempt an hour, a waiting finding is raised once within an hour of room, any other rejection is tried again at once, the wait survives a restart, the book differs from any other rejection only by the wait, a stray reply starts none (with `full_list_kit` of the notify catalog) |
 | `tests/labourwatch_wake_test.c` | the need (next rule at most 3,600, noon, midnight, unknown time 60, a raise owed 1), the tick, `rt.started`, opened and rejected answers, a calendar and a contract change (BM1), the probe |
 | `tests/labourwatch_stored_test.c` | T1, saturation, `refold_gives_the_same_state` |
 | `tests/labourwatch_direct_test.c` | the fuzz world raised in the old order, the module against the model |

@@ -4,6 +4,7 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "systems/front/notify/catalog/tests/full_list_model.h"
 #include "systems/money/bank/payreq/tests/payreq_fuzz_input.h"
 
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size);
@@ -126,6 +127,7 @@ static void deliver_tick(int64_t time_us) {
     uint32_t len = 0;
     const unsigned char *payload;
     uint32_t subject = 0;
+    if (full_list_left(world.raises->full_until_s, time_us) != 0) expected.raised = false;
     require(payreq_direct_handle(BANK_CLOCK_TICK, &tick, sizeof tick, time_us) && payreq_direct_sound());
     require(payreq_direct_total() == (expected.raised ? 1u : 0u));
     if (!expected.raised) return;
@@ -169,7 +171,10 @@ static void direct_path(fuzz_reader *input) {
     case 0: deliver_request(input, time_us); break;
     case 1: deliver_close(input, time_us, true); break;
     case 2: deliver_close(input, time_us, false); break;
-    case 3: deliver_tick(time_us); break;
+    case 3:
+        direct_payreq()->raises.full_until_s = full_list_until(payreq_fuzz_byte(input), time_us);
+        deliver_tick(time_us);
+        break;
     default: deliver_refusal(input); break;
     }
 }
@@ -183,16 +188,21 @@ static uint32_t pack_notify(fuzz_reader *input, uint16_t kind, uint8_t subject[B
     return (uint32_t)sizeof raise + raise.title_bytes;
 }
 
+static void model_rejected(const notify_rejected *rejected) {
+    if (!payreq_model_fold_rejected(&model_raises, rejected->kind, rejected->subject)) return;
+    full_list_rejected(&model_raises.full_until_s, rejected->reason, bench_us(BENCH_NOW_S));
+}
+
 static evtest_rc fold_notify(fuzz_reader *input, uint16_t kind, uint8_t *subject, bool stored) {
     uint8_t choice = payreq_fuzz_byte(input) % 3u;
     uint16_t into = choice == 0u ? MONEY_FOREIGN_NOTIFY_RAISE : MONEY_FOREIGN_NOTIFY_OPENED;
-    notify_rejected rejected = {.notification = fuzz_u32(input), .kind = kind, .reason = payreq_fuzz_byte(input)};
+    notify_rejected rejected = {.notification = fuzz_u32(input), .kind = kind, .reason = full_list_reason(payreq_fuzz_byte(input))};
     uint64_t seq = evtest_next_seq(&payreq_bench_kit()->bench);
     evtest_rc result;
     memcpy(rejected.subject, subject, BANK_SUBJECT_BYTES);
     if (choice == 2u) {
         result = payreq_bench_fold(MONEY_FOREIGN_NOTIFY_REJECTED, &rejected, sizeof rejected, stored);
-        if (result == EVTEST_OK) payreq_model_fold_release(&model_raises, kind, subject);
+        if (result == EVTEST_OK) model_rejected(&rejected);
         return result;
     }
     result = payreq_bench_fold(into, packed, pack_notify(input, kind, subject), stored);
@@ -240,6 +250,19 @@ static void kit_fold_one(fuzz_reader *input, bool stored) {
     require(result == EVTEST_OK || result == EVTEST_INVALID);
 }
 
+static void kit_asked_and_rejected(fuzz_reader *input) {
+    uint16_t kind = payreq_fuzz_byte(input) % 2u == 0u ? BANK_NOTIFY_PAYMENT_OVERDUE : BANK_NOTIFY_CARD_GAP;
+    notify_rejected rejected = {.notification = 1, .kind = kind, .reason = full_list_reason(payreq_fuzz_byte(input))};
+    uint8_t subject[BANK_SUBJECT_BYTES];
+    uint64_t seq = evtest_next_seq(&payreq_bench_kit()->bench);
+    payreq_fuzz_subject(input, kind, subject);
+    if (payreq_bench_fold(MONEY_FOREIGN_NOTIFY_RAISE, packed, pack_notify(input, kind, subject), true) != EVTEST_OK) return;
+    payreq_model_fold_raise(&model_raises, kind, subject, seq);
+    memcpy(rejected.subject, subject, BANK_SUBJECT_BYTES);
+    require(payreq_bench_fold(MONEY_FOREIGN_NOTIFY_REJECTED, &rejected, sizeof rejected, true) == EVTEST_OK);
+    model_rejected(&rejected);
+}
+
 static void preset_pool(fuzz_reader *input) {
     static const uint32_t pools[] = {0, PAYREQ_REASON_POOL_BYTES - 30u, PAYREQ_REASON_POOL_BYTES, UINT32_MAX};
     model_reasons.used = pools[payreq_fuzz_byte(input) % 4u];
@@ -254,6 +277,7 @@ static void kit_path(fuzz_reader *input) {
     memset(&model_reasons, 0, sizeof model_reasons);
     preset_pool(input);
     for (uint32_t record = 0; record < stored; record++) kit_fold_one(input, true);
+    if (payreq_fuzz_byte(input) % 2u == 0u) kit_asked_and_rejected(input);
     kit_fold_one(input, payreq_fuzz_byte(input) % 2u == 0u);
     require(memcmp(&model_raises, payreq_bench_raises(), sizeof model_raises) == 0);
     require(memcmp(&model_reasons, bench_reasons(), sizeof model_reasons) == 0);

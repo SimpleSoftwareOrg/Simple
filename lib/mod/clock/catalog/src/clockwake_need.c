@@ -1,6 +1,8 @@
 #include "lib/mod/clock/catalog/clockwake.h"
 
-enum { CLOCKWAKE_TOP_BIT = 2048 };
+enum { CLOCKWAKE_MICROS = 1000000 };
+
+static const uint32_t top_bit = 2147483648u;
 
 uint32_t clockwake_fold(uint32_t wake_s, const clock_wake *wake) {
     uint32_t asked = wake->after_s > 1u ? wake->after_s : 1u;
@@ -11,12 +13,24 @@ uint32_t clockwake_fold(uint32_t wake_s, const clock_wake *wake) {
 static uint32_t seconds_of(int64_t until_s) {
     uint32_t seconds = 0;
     int64_t left = until_s;
-    for (uint32_t bit = CLOCKWAKE_TOP_BIT; bit > 0; bit /= 2u) {
+    for (uint32_t bit = top_bit; bit > 0; bit /= 2u) {
         if (left < bit) continue;
         left -= bit;
         seconds += bit;
     }
     return seconds;
+}
+
+uint32_t clockwake_end(int64_t time_us, uint32_t wait_s) {
+    int64_t end_s = time_us / CLOCKWAKE_MICROS + wait_s;
+    if (time_us < CLOCKWAKE_MICROS || end_s > UINT32_MAX) return 0;
+    return seconds_of(end_s);
+}
+
+uint32_t clockwake_left(uint32_t end_s, uint32_t wait_s, int64_t time_us) {
+    int64_t left_s = (int64_t)end_s - time_us / CLOCKWAKE_MICROS;
+    if (end_s == 0 || left_s < 1 || left_s > wait_s) return 0;
+    return seconds_of(left_s);
 }
 
 clockwake_need clockwake_data(int64_t until_s, bool time_known) {

@@ -92,7 +92,7 @@ sums at their limits) and of `cardpay_put_mark_test` (marks at `INT64_MIN` and `
 ## Fuzz and mutation
 
 `cardpay_fuzz` (`tests/cardpay_fuzz*.c`, `tests/cardpay_model*.c`): one of nine preludes (stored counts past their
-arrays, 2,048 nights, a full window of 8,192 kept sales, frozen nights and marks at both ends, night sums at the 64-bit
+arrays, 2,048 nights, a full window of 65,536 kept sales, frozen nights and marks at both ends, night sums at the 64-bit
 limits, a till sale and a receipt of one night at the two ends of time), up to 12 stored records with extreme fields
 folded into `money.bank` and `money.sales_shared` (sales, marks, rejections, receipts, sales marks), then up to 2
 inputs. An input is handled directly or as a kit step with `stored` on or off (1 in 64 by its bytes, at most one kit

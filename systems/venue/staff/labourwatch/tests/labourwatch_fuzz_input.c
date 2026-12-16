@@ -62,6 +62,7 @@ void fuzz_fold_input(fuzz_reader *input, model_fold_input *fold) {
     fold->record = (model_record)(labourwatch_fuzz_byte(input) % 4u);
     labourwatch_fuzz_subject(input, &fold->kind, fold->subject);
     fold->seq = fuzz_seq(input);
+    fold->reason = full_list_reason(labourwatch_fuzz_byte(input));
 }
 
 static void fill_raised(uint8_t choice, labourwatch_raises *raises) {

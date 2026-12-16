@@ -202,7 +202,7 @@ static bool ordered(size_t count) {
 static void t_findings_come_in_night_person_rule_order_and_a_cut_keeps_the_top(ctest_t *test) {
     contracts_finding first[2];
     contracts_world world = contracts_bench_world();
-    contracts_range range = {contracts_bench_day("2026-11-01"), contracts_bench_day("2026-11-30")};
+    worktime_range range = {contracts_bench_day("2026-11-01"), contracts_bench_day("2026-11-30")};
     contracts_found found = {.items = first, .cap = 2};
     size_t count;
     CHECK(test, bench_scene() && summarised(BENCH_BEN));

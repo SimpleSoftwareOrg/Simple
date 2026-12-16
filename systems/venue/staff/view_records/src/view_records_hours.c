@@ -8,16 +8,16 @@ static const char view_records_periods_header[] =
     "person;contract;period_from;period_to;norm;worked;night;converted;difference;findings";
 
 static bool view_records_minutes_of(const view_records_subject *subject, const shifts_person_shift *item,
-                                    contracts_minutes *out) {
+                                    worktime_minutes *out) {
     const staff_contract *contract = contracts_of(subject->book, item->shift.person, view_records_night_of(item));
     uint8_t break_minutes = contract == NULL ? 0 : contract->break_minutes;
-    return contracts_shift_minutes(item->shift.start_utc, item->shift.end_utc, break_minutes, out);
+    return worktime_shift_minutes(item->shift.start_utc, item->shift.end_utc, break_minutes, out);
 }
 
 static void view_records_put_shift_row(view_records_export *part, const shifts_person_shift *item) {
     rows *builder = part->builder;
     int32_t night = view_records_night_of(item);
-    contracts_minutes minutes = {0, 0, 0, 0};
+    worktime_minutes minutes = {0, 0, 0, 0};
     if (!view_records_minutes_of(part->subject, item, &minutes)) minutes.worked = 0;
     view_records_put_csv_name(part, item->shift.person);
     rows_literal(builder, ";");
@@ -54,17 +54,17 @@ void view_records_export_hours(view_records_export *part) {
 }
 
 static void view_records_period_sums(const view_records_subject *subject, const staff_contract *contract,
-                                     const contracts_range *range, contracts_minutes *sums) {
+                                     const worktime_range *range, worktime_minutes *sums) {
     view_records_days days = {range->from_day, range->to_day};
     size_t count = view_records_collect(subject, contract->person, &days);
-    contracts_minutes minutes;
-    *sums = (contracts_minutes){0, 0, 0, 0};
+    worktime_minutes minutes;
+    *sums = (worktime_minutes){0, 0, 0, 0};
     for (size_t index = 0; index < count; index++) {
         const shifts_person_shift *item = view_records_collected(subject, index);
         int32_t night = view_records_night_of(item);
         if (night < range->from_day || night > range->to_day) continue;
         if (contracts_of(subject->book, contract->person, night) != contract) continue;
-        if (!contracts_shift_minutes(item->shift.start_utc, item->shift.end_utc, contract->break_minutes, &minutes)) continue;
+        if (!worktime_shift_minutes(item->shift.start_utc, item->shift.end_utc, contract->break_minutes, &minutes)) continue;
         sums->worked += minutes.worked;
         sums->night += minutes.night;
         sums->converted += minutes.converted;
@@ -72,7 +72,7 @@ static void view_records_period_sums(const view_records_subject *subject, const 
 }
 
 static void view_records_put_rule_names(rows *builder, const view_records_subject *subject, uint32_t person,
-                                        const contracts_range *range) {
+                                        const worktime_range *range) {
     view_records_days days = {range->from_day, range->to_day};
     size_t count = view_records_shown_findings(subject, &days);
     uint32_t seen = 0;
@@ -90,7 +90,7 @@ static void view_records_put_rule_names(rows *builder, const view_records_subjec
 }
 
 static void view_records_put_period_head(view_records_export *part, const staff_contract *contract,
-                                         const contracts_range *range) {
+                                         const worktime_range *range) {
     rows *builder = part->builder;
     view_records_put_csv_name(part, contract->person);
     rows_literal(builder, ";");
@@ -103,10 +103,10 @@ static void view_records_put_period_head(view_records_export *part, const staff_
 }
 
 static void view_records_put_period_row(view_records_export *part, const staff_contract *contract,
-                                        const contracts_range *range) {
+                                        const worktime_range *range) {
     rows *builder = part->builder;
-    contracts_minutes sums;
-    int64_t norm = contracts_norm_minutes(contract, range->from_day, range->to_day);
+    worktime_minutes sums;
+    int64_t norm = worktime_norm_minutes(contract, range->from_day, range->to_day);
     view_records_period_sums(part->subject, contract, range, &sums);
     view_records_put_period_head(part, contract, range);
     words_put_hours_minutes(builder, VIEW_RECORDS_KEY_TIME, norm);
@@ -122,11 +122,11 @@ static void view_records_put_period_row(view_records_export *part, const staff_c
 static void view_records_contract_periods(view_records_export *part, const staff_contract *contract) {
     int32_t day = part->days.from_day;
     int32_t last = contract->end_day == 0 ? STAFF_DAY_MAX : contract->end_day;
-    contracts_range range;
+    worktime_range range;
     if (day < contract->start_day) day = contract->start_day;
     if (day < contract->period_start_day) day = contract->period_start_day;
     while (day <= part->days.to_day && day <= last) {
-        if (!contracts_period(contract, day, &range) || range.to_day < day) return;
+        if (!worktime_period(contract, day, &range) || range.to_day < day) return;
         if (view_records_page_begin(part)) {
             view_records_put_period_row(part, contract, &range);
             view_records_page_end(part);

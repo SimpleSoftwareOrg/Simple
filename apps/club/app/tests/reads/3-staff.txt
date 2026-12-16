@@ -1,0 +1,96 @@
+person staff without a case
+call cases "action":"audit","case":<case-a>
+answer error
+> Refused: you may not do this; nothing was shown or changed.
+call cases "action":"audit","show":"refused"
+answer error
+> Refused: you may not do this; nothing was shown or changed.
+call cases "action":"status"
+answer shown
+> The case files are open: cases, profiles, roles, entries, actions, outcomes and bans. Cases are kept indefinitely.
+> Cases you may see: 0.
+call cases "action":"list"
+answer shown
+> No cases that you may see.
+call cases "action":"get","case":<case-a>
+answer error
+> Not found: there is no case <case-a> that you may see.
+call cases "action":"get","case":<case-b>
+answer error
+> Not found: there is no case <case-b> that you may see.
+call cases "action":"entries","case":<case-a>
+answer error
+> Not found: there is no case <case-a> that you may see.
+call cases "action":"entries","case":<case-b>
+answer error
+> Not found: there is no case <case-b> that you may see.
+call cases "action":"people"
+answer shown
+> No profiles that you may see.
+call cases "action":"person","profile":<profile-a>
+answer error
+> Not found: there is no profile <profile-a> that you may see.
+call cases "action":"person","profile":<profile-b>
+answer error
+> Not found: there is no profile <profile-b> that you may see.
+erased cases "action":"person","profile":<profile-erased>
+answer error
+> Not found: there is no profile <profile-erased> that you may see.
+call cases "action":"bans"
+answer shown
+> - guest-a: banned until the night of 2027-06-30, included, from every event
+> Active bans on the night of 2027-01-14: 1.
+call knowhow "action":"status"
+answer shown
+> The know-how base is open: create, update, get, list, search, history, restore, link, check, archive, require and read.
+> People facts received: 6
+> Calendar facts received: 0
+> Staff role facts received: 0 (roles are set with labour set_role)
+> Notification answers received: 2
+> Texts stored: 4
+call knowhow "action":"list"
+answer shown
+> Know-how articles (number | title | category | access | version | changed):
+> <article-staff> | Opening the bar | category 0 | staff | version 2 | 2027-01-15 10:00 by caller01 | required reading
+call knowhow "action":"list","archived":true
+answer shown
+> Know-how articles (number | title | category | access | version | changed):
+> <article-archived> | The old bar till | category 0 | staff | version 1 | 2027-01-15 10:00 by caller01 | archived
+call knowhow "action":"search","text":"bar"
+answer shown
+> Articles with "bar": 1 (title hits first, then the most hits)
+> <article-staff> | Opening the bar | 2 hits
+>    Opening the bar Switch on the lights, then the coffee machine.  bar
+call knowhow "action":"get","article":<article-staff>
+answer shown
+> Article <article-staff>: Opening the bar
+> Version 2 of 2, 2027-01-15 10:00 by caller01; category 0; staff
+> Required reading for staff-a, staff-b.
+> You marked version 2 read.
+> Tags: bar
+> Switch on the lights, then the coffee machine.
+call knowhow "action":"get","article":<article-staff>,"version":1
+answer shown
+> Article <article-staff>: Opening the bar
+> Version 1 of 2, 2027-01-15 10:00 by caller01; category 0; staff
+> Required reading for staff-a, staff-b.
+> You marked version 2 read.
+> Tags: bar
+> Switch on the lights.
+call knowhow "action":"get","article":<article-owners>
+answer error
+> Not found: there is no know-how article <article-owners>.
+call knowhow "action":"get","article":<article-archived>
+answer shown
+> Article <article-archived>: The old bar till
+> Version 1 of 1, 2027-01-15 10:00 by caller01; category 0; staff
+> Archived: list and search leave it out.
+> No longer used.
+call knowhow "action":"history","article":<article-staff>
+answer shown
+> History of article <article-staff>: Opening the bar (newest first; the last 32 versions are kept)
+> version 2 | 2027-01-15 10:00 | caller01 | 64 bytes | text stored
+> version 1 | 2027-01-15 10:00 | caller01 | 39 bytes | text stored
+call knowhow "action":"history","article":<article-owners>
+answer error
+> Not found: there is no know-how article <article-owners>.

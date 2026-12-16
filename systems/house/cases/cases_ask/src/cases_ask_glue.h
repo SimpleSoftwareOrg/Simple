@@ -39,7 +39,6 @@ _Static_assert(CASES_STATUS_CLOSED + 1 == CASES_WORDS_STATUSES && CASES_PLACE_OU
 _Static_assert(CASES_LEVEL_CONTRIBUTE + 1 == CASES_WORDS_LEVELS && CASES_KEEP_CASES == CASES_WORDS_OFFSET_MOST, "a word a value");
 _Static_assert(CASES_DAY_MIN == CASES_WORDS_DAY_MIN && CASES_DAY_MAX == CASES_WORDS_DAY_MAX, "the words read the catalog's days");
 _Static_assert(CASES_ASK_LIST_PAGE == CASES_WORDS_PAGE, "every list has one page size");
-_Static_assert(CASES_ASK_PROFILE_CASES == CASES_FILE_PROFILE_CASES, "the ask holds every case of a profile");
 
 typedef struct cases_ask_facts {
     const house_roles_book *roles;
@@ -143,10 +142,8 @@ bool cases_ask_may_see(const cases_ask_run *run, const cases_keep_case *found);
 bool cases_ask_allowed(const cases_ask_run *run, uint8_t action);
 void cases_ask_limit(const cases_ask_run *run, const char *text);
 const house_case_facts *cases_ask_facts_of(const cases_ask_run *run, const cases_keep_case *found);
+cases_file_viewer cases_ask_viewer(const cases_ask_run *run);
 bool cases_ask_profile(const cases_ask_run *run, uint32_t profile, uint8_t action, const cases_file_profile **found);
-bool cases_ask_may_see_profile(const cases_ask_run *run, const cases_file_profile *found);
-bool cases_ask_may_see_id(const cases_ask_run *run, uint32_t case_id);
-uint32_t cases_ask_profile_cases(const cases_ask_run *run, uint32_t profile);
 void cases_ask_kept_profile(const cases_ask_run *run, uint32_t profile);
 
 #endif
