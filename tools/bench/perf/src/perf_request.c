@@ -13,7 +13,7 @@ static core_str_t literal(const char *text) {
     return core_str_from_cstr(text);
 }
 
-static bool call_arguments(parity_new_runner *runner, const case_call *call, core_str_t *family, core_str_t *arguments) {
+static bool call_arguments(e2e_runner *runner, const case_call *call, core_str_t *family, core_str_t *arguments) {
     core_buf_t substituted;
     core_buf_t with_action;
     if (call->form != CASE_FORM_ACTION || !core_buf_init(&substituted, runner->substituted, sizeof runner->substituted) ||
@@ -43,7 +43,7 @@ static bool put_identity(const case_file *file, const case_call *call, core_buf_
     return true;
 }
 
-bool perf_request_build(parity_new_runner *runner, const case_call *call, core_buf_t *out) {
+bool perf_request_build(e2e_runner *runner, const case_call *call, core_buf_t *out) {
     core_str_t family;
     core_str_t arguments;
     if (!call_arguments(runner, call, &family, &arguments)) {

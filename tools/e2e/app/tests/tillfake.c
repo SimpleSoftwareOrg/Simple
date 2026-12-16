@@ -157,11 +157,11 @@ static void put_receipt(core_str_t form, core_buf_t *out) {
              "\"OperationSaleItemPMUQuantity\":\"1.00000\",\"OperationSaleItemPrice\":\"14.00000\"}]}}");
 }
 
-static bool asks(const parity_new_asked *asked, const char *operation) {
+static bool asks(const e2e_asked *asked, const char *operation) {
     return core_str_eq(asked->operation, core_str_from_cstr(operation));
 }
 
-static bool serve(const parity_new_asked *asked, core_buf_t *into) {
+static bool serve(const e2e_asked *asked, core_buf_t *into) {
     if (asks(asked, "login")) put(into, "{\"status\":1,\"data\":{\"session_id\":\"InventedSession02\"}}");
     else if (asks(asked, "operations-list.normal")) put_page(asked->form, into);
     else if (asks(asked, "get-operation")) put_receipt(asked->form, into);
@@ -188,9 +188,9 @@ static bool keep(void *context, const rawfile_record *record) {
     return true;
 }
 
-parity_new_rc tillfake_run(tillfake_crash crash, uint32_t steps) {
+e2e_rc tillfake_run(tillfake_crash crash, uint32_t steps) {
     newkit_icash play = {.text = story, .venue = registers, .read = read_nothing, .crash_operation = "login", .serve = serve};
-    parity_new_rc result;
+    e2e_rc result;
     crash_when = crash;
     crash_steps = steps;
     pages_now = 0;

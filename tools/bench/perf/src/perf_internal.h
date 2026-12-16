@@ -7,6 +7,6 @@
 #include "tools/e2e/case/case.h"
 #include "tools/e2e/app/e2e_app.h"
 
-bool perf_request_build(parity_new_runner *runner, const case_call *call, core_buf_t *out);
+bool perf_request_build(e2e_runner *runner, const case_call *call, core_buf_t *out);
 
 #endif

@@ -141,7 +141,7 @@ static uint32_t take_blobs(void) {
 }
 
 static bool take_lake(void) {
-    lakeprint_args args = {newkit_files(), parity_new_file_name(), take, NULL, lake_memory, sizeof lake_memory};
+    lakeprint_args args = {newkit_files(), e2e_file_name(), take, NULL, lake_memory, sizeof lake_memory};
     return lakeprint_marks_read(&lake_marks, "", 0) && lakeprint_run(&args, &lake_marks) == LAKEPRINT_OK;
 }
 
@@ -158,7 +158,7 @@ static bool take_logs(void) {
 
 static bool take_place(secretscan_place place) {
     const char *replies = newkit_transcript();
-    if (place == SECRETSCAN_EVENTS) return take_file(newkit_files(), parity_new_file_name());
+    if (place == SECRETSCAN_EVENTS) return take_file(newkit_files(), e2e_file_name());
     if (place == SECRETSCAN_LAKE) return take_lake();
     if (place == SECRETSCAN_BLOBS) return take_blobs() > 0;
     if (place == SECRETSCAN_LOGS) return take_logs();

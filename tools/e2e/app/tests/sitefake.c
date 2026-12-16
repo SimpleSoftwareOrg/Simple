@@ -232,13 +232,13 @@ static bool change_table(core_str_t form) {
     return true;
 }
 
-static bool apply(const parity_new_asked *asked) {
+static bool apply(const e2e_asked *asked) {
     if (core_str_eq(asked->operation, core_str_from_cstr("query.insert"))) return insert(asked->form);
     if (core_str_find(asked->form, core_str_from_cstr("SET status = 'cancelled'")) != CORE_NPOS) return cancel(asked->form);
     return change_table(asked->form);
 }
 
-static bool write_row(const parity_new_asked *asked, bool *changed) {
+static bool write_row(const e2e_asked *asked, bool *changed) {
     bool first = writes++ == 0;
     *changed = false;
     if (first && told.first == SITEFAKE_LOST_UNANSWERED) return false;
@@ -246,11 +246,11 @@ static bool write_row(const parity_new_asked *asked, bool *changed) {
     return !first || told.first == SITEFAKE_ANSWERED;
 }
 
-static bool asks(const parity_new_asked *asked, const char *operation) {
+static bool asks(const e2e_asked *asked, const char *operation) {
     return core_str_eq(asked->operation, core_str_from_cstr(operation));
 }
 
-static void put_answer(const parity_new_asked *asked, core_buf_t *into) {
+static void put_answer(const e2e_asked *asked, core_buf_t *into) {
     const site_row *one = asks(asked, "query.select.check") ? row_of(param(asked->form, 0)) : NULL;
     if (one != NULL) put_row(into, one, false);
     if (asks(asked, "query.select.changed")) put_rows(param(asked->form, 0), true, into);
@@ -259,7 +259,7 @@ static void put_answer(const parity_new_asked *asked, core_buf_t *into) {
     if (asks(asked, "query.select.events") && param(asked->form, 0).len == 0) put(into, event_rows);
 }
 
-static bool serve(const parity_new_asked *asked, core_buf_t *into) {
+static bool serve(const e2e_asked *asked, core_buf_t *into) {
     bool write = asks(asked, "query.insert") || asks(asked, "query.update");
     bool changed = false;
     if (write && !write_row(asked, &changed)) return false;
@@ -278,7 +278,7 @@ static bool read_nothing(void *context, core_str_t path, core_buf_t *into) {
 }
 
 static newkit_icash website(core_buf_t *text) {
-    return (newkit_icash){.text = core_buf_cstr(text), .venue = venue, .read = read_nothing, .serve = serve, .services = PARITY_OUTSIDE_D1};
+    return (newkit_icash){.text = core_buf_cstr(text), .venue = venue, .read = read_nothing, .serve = serve, .services = E2E_OUTSIDE_D1};
 }
 
 static bool open_story(core_buf_t *text, const char *start) {
@@ -289,17 +289,17 @@ static bool open_story(core_buf_t *text, const char *start) {
     return true;
 }
 
-parity_new_rc sitefake_run(const sitefake_story *story, uint64_t crash_at) {
+e2e_rc sitefake_run(const sitefake_story *story, uint64_t crash_at) {
     core_buf_t text;
     newkit_icash play;
     told = *story;
     open_site();
-    if (!open_story(&text, "1767225620")) return PARITY_NEW_E_ARG;
+    if (!open_story(&text, "1767225620")) return E2E_E_ARG;
     put(&text, "call token:caller01 ");
     put(&text, changes[told.change].call);
     put(&text, "\n");
     put(&text, reads);
-    if (core_buf_overflow(&text)) return PARITY_NEW_E_ARG;
+    if (core_buf_overflow(&text)) return E2E_E_ARG;
     play = website(&text);
     play.crash_service = "d1";
     play.crash_operation = story->watched != NULL ? story->watched : changes[told.change].operation;
@@ -307,24 +307,24 @@ parity_new_rc sitefake_run(const sitefake_story *story, uint64_t crash_at) {
     return newkit_play_icash(&play);
 }
 
-parity_new_rc sitefake_read(const char *calls) {
+e2e_rc sitefake_read(const char *calls) {
     core_buf_t text;
     newkit_icash play;
     told = (sitefake_story){SITEFAKE_UPDATE, SITEFAKE_ANSWERED, NULL};
     open_site();
-    if (!open_story(&text, "1767225620")) return PARITY_NEW_E_ARG;
+    if (!open_story(&text, "1767225620")) return E2E_E_ARG;
     put(&text, calls);
-    if (core_buf_overflow(&text)) return PARITY_NEW_E_ARG;
+    if (core_buf_overflow(&text)) return E2E_E_ARG;
     play = website(&text);
     return newkit_play_icash(&play);
 }
 
-parity_new_rc sitefake_start_again(void) {
+e2e_rc sitefake_start_again(void) {
     core_buf_t text;
     newkit_icash play;
-    if (!open_story(&text, "1767229220")) return PARITY_NEW_E_ARG;
+    if (!open_story(&text, "1767229220")) return E2E_E_ARG;
     put(&text, reads);
-    if (core_buf_overflow(&text)) return PARITY_NEW_E_ARG;
+    if (core_buf_overflow(&text)) return E2E_E_ARG;
     play = website(&text);
     return newkit_play_icash_again(&play);
 }

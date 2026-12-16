@@ -91,7 +91,7 @@ static const char file_marked[] =
     "Note: second scan of invoice 1234\\n";
 
 static void t_every_invoices_write_is_read_back(ctest_t *test) {
-    CHECK_EQ_I64(test, newkit_run(invoices_story), PARITY_NEW_OK);
+    CHECK_EQ_I64(test, newkit_run(invoices_story), E2E_OK);
     CHECK_EQ_STR(test, newkit_line(5), corrected);
     CHECK_EQ_STR(test, newkit_line(6), reading_corrected);
     CHECK_EQ_STR(test, newkit_line(7), linked);

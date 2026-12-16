@@ -106,13 +106,13 @@ static bool read_pos(void *context, core_str_t path, core_buf_t *into) {
 }
 
 static void t_a_voided_cash_entry_is_read_back(ctest_t *test) {
-    CHECK_EQ_I64(test, newkit_run(void_story), PARITY_NEW_OK);
+    CHECK_EQ_I64(test, newkit_run(void_story), E2E_OK);
     CHECK_EQ_STR(test, newkit_line(3), entry_voided);
     CHECK_EQ_STR(test, newkit_line(4), ledger_voided);
 }
 
 static void t_till_cash_of_a_pulled_receipt_is_booked_and_read_back(ctest_t *test) {
-    CHECK_EQ_I64(test, newkit_run_icash(till_story, registers, read_pos), PARITY_NEW_OK);
+    CHECK_EQ_I64(test, newkit_run_icash(till_story, registers, read_pos), E2E_OK);
     CHECK_EQ_STR(test, newkit_line(17), till_booked);
     CHECK_EQ_STR(test, newkit_line(18), ledger_booked);
     CHECK_EQ_U64(test, newkit_runner()->outside_queue.count, 0);

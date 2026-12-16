@@ -88,13 +88,13 @@ static const char lines_voided[] =
     "Line 3 | 2026-11-12 | bank-one | -37.50 EUR | transfer_out | Example Ice Ltd | Ice | voided (wrong_import)\\n";
 
 static void t_a_service_without_the_right_changes_no_line(ctest_t *test) {
-    CHECK_EQ_I64(test, newkit_run(books_story), PARITY_NEW_OK);
+    CHECK_EQ_I64(test, newkit_run(books_story), E2E_OK);
     CHECK_EQ_STR(test, newkit_line(7), match_refused);
     CHECK_EQ_STR(test, newkit_line(8), lines_untouched);
 }
 
 static void t_every_books_match_write_is_read_back(ctest_t *test) {
-    CHECK_EQ_I64(test, newkit_run(books_story), PARITY_NEW_OK);
+    CHECK_EQ_I64(test, newkit_run(books_story), E2E_OK);
     CHECK_EQ_STR(test, newkit_line(9), matched);
     CHECK_EQ_STR(test, newkit_line(10), lines_matched);
     CHECK_EQ_STR(test, newkit_line(11), unmatched);

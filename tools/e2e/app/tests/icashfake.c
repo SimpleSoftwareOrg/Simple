@@ -274,14 +274,14 @@ static newkit_icash connected(core_buf_t *text) {
     return (newkit_icash){.text = core_buf_cstr(text), .venue = registers, .read = read_icash};
 }
 
-parity_new_rc icashfake_run(const icashfake_story *story, uint64_t crash_at) {
+e2e_rc icashfake_run(const icashfake_story *story, uint64_t crash_at) {
     core_buf_t text;
     newkit_icash play;
-    parity_new_rc result;
+    e2e_rc result;
     told = *story;
     first_sent_ms = 0;
     second_sent_ms = 0;
-    if (!core_buf_init(&text, story_room, sizeof story_room)) return PARITY_NEW_E_ARG;
+    if (!core_buf_init(&text, story_room, sizeof story_room)) return E2E_E_ARG;
     newkit_forget_exchanges();
     put_icash(&text, "1796119200");
     put(&text, story->watched != NULL ? "ticks 120\n" : "ticks 5\n");
@@ -290,7 +290,7 @@ parity_new_rc icashfake_run(const icashfake_story *story, uint64_t crash_at) {
     if (told.behind) put_call(&text, behind_kinds[told.change].call);
     put(&text, "call token:caller01 pos.check_changes {}\ncall token:caller01 pos.list_categories {}\n");
     put_reads(&text);
-    if (core_buf_overflow(&text)) return PARITY_NEW_E_ARG;
+    if (core_buf_overflow(&text)) return E2E_E_ARG;
     play = connected(&text);
     play.crash_operation = story->watched != NULL ? story->watched : kinds[told.change].operation;
     play.crash_at = crash_at;
@@ -299,13 +299,13 @@ parity_new_rc icashfake_run(const icashfake_story *story, uint64_t crash_at) {
     return result;
 }
 
-parity_new_rc icashfake_start_again(void) {
+e2e_rc icashfake_start_again(void) {
     core_buf_t text;
     newkit_icash play;
-    if (!core_buf_init(&text, story_room, sizeof story_room)) return PARITY_NEW_E_ARG;
+    if (!core_buf_init(&text, story_room, sizeof story_room)) return E2E_E_ARG;
     put_icash(&text, "1796122800");
     put_reads(&text);
-    if (core_buf_overflow(&text)) return PARITY_NEW_E_ARG;
+    if (core_buf_overflow(&text)) return E2E_E_ARG;
     play = connected(&text);
     return newkit_play_icash_again(&play);
 }

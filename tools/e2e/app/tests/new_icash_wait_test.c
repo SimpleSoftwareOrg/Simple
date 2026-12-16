@@ -8,7 +8,7 @@ static const char category_words[] =
     "waiting: iCash didn't answer; checking whether the category is there before sending it again";
 
 static void check_calm(ctest_t *test, const icashfake_story *story, uint32_t sends) {
-    CHECK_EQ_I64(test, icashfake_run(story, 0), PARITY_NEW_OK);
+    CHECK_EQ_I64(test, icashfake_run(story, 0), E2E_OK);
     CHECK(test, icashfake_change_answered() && icashfake_reads_answered());
     CHECK_EQ_U64(test, icashfake_sent(), sends);
     CHECK(test, icashfake_shown_once() && icashfake_nothing_waits() && icashfake_listed_between_sends());
@@ -47,7 +47,7 @@ static void t_sync_now_does_not_shorten_the_wait(ctest_t *test) {
 static const char what_to_do[] = "| not confirmed by iCash: look there; if it is missing, ask for it again";
 
 static void check_stopped(ctest_t *test, icashfake_change change, const char *raised) {
-    CHECK_EQ_I64(test, icashfake_run(&(icashfake_story){.change = change, .first = ICASHFAKE_LOST_TWICE}, 0), PARITY_NEW_OK);
+    CHECK_EQ_I64(test, icashfake_run(&(icashfake_story){.change = change, .first = ICASHFAKE_LOST_TWICE}, 0), E2E_OK);
     CHECK_EQ_U64(test, icashfake_sent(), 2);
     CHECK(test, icashfake_stopped() && icashfake_listed_between_sends());
     CHECK(test, icashfake_said(what_to_do) && icashfake_said(raised));
@@ -61,11 +61,11 @@ static void t_an_add_lost_twice_stops_with_one_notification(ctest_t *test) {
 
 static void check_the_next_goes_on(ctest_t *test, icashfake_change change) {
     icashfake_story story = {.change = change, .first = ICASHFAKE_LOST_TWICE, .behind = true};
-    CHECK_EQ_I64(test, icashfake_run(&story, 0), PARITY_NEW_OK);
+    CHECK_EQ_I64(test, icashfake_run(&story, 0), E2E_OK);
     CHECK(test, icashfake_change_answered() && icashfake_reads_answered());
     CHECK_EQ_U64(test, icashfake_sent(), 3);
     CHECK(test, icashfake_stopped() && icashfake_behind_shown() && !icashfake_shown_once());
-    CHECK_EQ_I64(test, icashfake_start_again(), PARITY_NEW_OK);
+    CHECK_EQ_I64(test, icashfake_start_again(), E2E_OK);
     CHECK_EQ_U64(test, icashfake_sent(), 3);
     CHECK(test, icashfake_stopped() && icashfake_behind_shown() && !icashfake_shown_once());
 }

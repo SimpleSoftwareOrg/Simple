@@ -9,11 +9,11 @@ enum { NEW_DECLARING_TICKS = 30, NEW_START_LEAD_S = 60, NEW_PLACED_MODE = 0600 }
 
 static const char file_name[] = "events.raw";
 
-core_str_t parity_new_file_name(void) {
+core_str_t e2e_file_name(void) {
     return (core_str_t){file_name, sizeof file_name - 1u};
 }
 
-void parity_new_prepare(parity_new_runner *runner, ports_kfs_t files, parity_new_bodies bodies) {
+void e2e_prepare(e2e_runner *runner, ports_kfs_t files, e2e_bodies bodies) {
     runner->files = files;
     runner->bodies = bodies;
     memset(&runner->counts, 0, sizeof runner->counts);
@@ -27,53 +27,53 @@ void parity_new_prepare(parity_new_runner *runner, ports_kfs_t files, parity_new
     case_values_clear(&runner->values);
 }
 
-bool parity_new_place(parity_new_runner *runner, core_str_t raw) {
+bool e2e_place(e2e_runner *runner, core_str_t raw) {
     ports_kfs_t files;
     if (runner == NULL || runner->files.ops == NULL || raw.ptr == NULL) {
         return false;
     }
     files = runner->files;
-    return files.ops->replace(files.ctx, parity_new_file_name(), raw.ptr, raw.len, NEW_PLACED_MODE) == PORTS_KFS_OK;
+    return files.ops->replace(files.ctx, e2e_file_name(), raw.ptr, raw.len, NEW_PLACED_MODE) == PORTS_KFS_OK;
 }
 
-static parity_new_rc settled(int code) {
+static e2e_rc settled(int code) {
     if (code == HOSTSIM_RUNNING) {
-        return PARITY_NEW_OK;
+        return E2E_OK;
     }
-    return code == HOSTSIM_NOT_QUIET || code == HOSTSIM_STUCK ? PARITY_NEW_E_SETTLE : PARITY_NEW_E_HOST;
+    return code == HOSTSIM_NOT_QUIET || code == HOSTSIM_STUCK ? E2E_E_SETTLE : E2E_E_HOST;
 }
 
-static parity_new_rc boot(parity_new_runner *runner);
+static e2e_rc boot(e2e_runner *runner);
 
-static parity_new_rc settled_or_booted(parity_new_runner *runner, int code) {
+static e2e_rc settled_or_booted(e2e_runner *runner, int code) {
     if (code != HOSTSIM_CRASHED || runner->crash.place == NULL) return settled(code);
     runner->crash.crashes++;
     return boot(runner);
 }
 
-static parity_new_rc counted_settle(parity_new_runner *runner, int code) {
+static e2e_rc counted_settle(e2e_runner *runner, int code) {
     runner->counts.quiesced++;
     new_count_answers(runner);
     return settled_or_booted(runner, code);
 }
 
-parity_new_rc new_settle(parity_new_runner *runner) {
+e2e_rc new_settle(e2e_runner *runner) {
     return counted_settle(runner, hostsim_settle_calm(&runner->sim));
 }
 
-static uint64_t steady_until(const parity_new_runner *runner, uint64_t until) {
+static uint64_t steady_until(const e2e_runner *runner, uint64_t until) {
     return until != 0 ? until : hostsim_now(&runner->sim) + HOSTSIM_QUIESCE_MOST_MS;
 }
 
-static parity_new_rc settle_by(parity_new_runner *runner, uint64_t until) {
+static e2e_rc settle_by(e2e_runner *runner, uint64_t until) {
     return counted_settle(runner, hostsim_settle_until(&runner->sim, steady_until(runner, until)));
 }
 
-parity_new_rc new_settle_chasing(parity_new_runner *runner) {
+e2e_rc new_settle_chasing(e2e_runner *runner) {
     return settle_by(runner, 0);
 }
 
-static bool declared(const parity_new_runner *runner) {
+static bool declared(const e2e_runner *runner) {
     uint32_t table_bytes = 0;
     uint32_t front_bytes = 0;
     const endpoints_state *table = hostsim_state(&runner->sim, CLUB_FRONT, "endpoints.table", &table_bytes);
@@ -84,20 +84,20 @@ static bool declared(const parity_new_runner *runner) {
     return endpoints_complete(table, front);
 }
 
-static parity_new_rc rest_until_declared(parity_new_runner *runner, uint64_t until) {
-    parity_new_rc result = settle_by(runner, until);
+static e2e_rc rest_until_declared(e2e_runner *runner, uint64_t until) {
+    e2e_rc result = settle_by(runner, until);
     uint64_t began = hostsim_now(&runner->sim);
     int code = HOSTSIM_RUNNING;
-    while (result == PARITY_NEW_OK && code == HOSTSIM_RUNNING && !declared(runner)) {
-        if (hostsim_now(&runner->sim) - began >= (uint64_t)NEW_DECLARING_TICKS * PARITY_NEW_SECOND_MS) {
-            return PARITY_NEW_E_SETTLE;
+    while (result == E2E_OK && code == HOSTSIM_RUNNING && !declared(runner)) {
+        if (hostsim_now(&runner->sim) - began >= (uint64_t)NEW_DECLARING_TICKS * E2E_SECOND_MS) {
+            return E2E_E_SETTLE;
         }
         code = hostsim_run_for(&runner->sim, 1);
     }
-    return result == PARITY_NEW_OK ? settled(code) : result;
+    return result == E2E_OK ? settled(code) : result;
 }
 
-static parity_new_rc boot_by(parity_new_runner *runner, uint64_t until) {
+static e2e_rc boot_by(e2e_runner *runner, uint64_t until) {
     int code;
     runner->counts.starts++;
     code = hostsim_start(&runner->sim);
@@ -106,37 +106,37 @@ static parity_new_rc boot_by(parity_new_runner *runner, uint64_t until) {
         code = hostsim_start(&runner->sim);
     }
     if (code != HOSTSIM_RUNNING) {
-        return PARITY_NEW_E_OPEN;
+        return E2E_E_OPEN;
     }
     return rest_until_declared(runner, until);
 }
 
-static parity_new_rc boot(parity_new_runner *runner) {
+static e2e_rc boot(e2e_runner *runner) {
     return boot_by(runner, 0);
 }
 
-static parity_new_rc boot_ahead(parity_new_runner *runner, int64_t now) {
-    int64_t target = now * PARITY_NEW_SECOND_MS;
-    parity_new_rc result;
+static e2e_rc boot_ahead(e2e_runner *runner, int64_t now) {
+    int64_t target = now * E2E_SECOND_MS;
+    e2e_rc result;
     hostsim_wall_set(&runner->sim, now - NEW_START_LEAD_S);
-    result = boot_by(runner, hostsim_now(&runner->sim) + (uint64_t)NEW_START_LEAD_S * PARITY_NEW_SECOND_MS);
-    if (result != PARITY_NEW_OK) return result;
-    if (hostsim_wall_ms(&runner->sim) > target) return PARITY_NEW_E_SETTLE;
+    result = boot_by(runner, hostsim_now(&runner->sim) + (uint64_t)NEW_START_LEAD_S * E2E_SECOND_MS);
+    if (result != E2E_OK) return result;
+    if (hostsim_wall_ms(&runner->sim) > target) return E2E_E_SETTLE;
     hostsim_advance(&runner->sim, (uint64_t)(target - hostsim_wall_ms(&runner->sim)));
-    return PARITY_NEW_OK;
+    return E2E_OK;
 }
 
-size_t parity_new_disk_bytes(void) {
+size_t e2e_disk_bytes(void) {
     uint64_t mark = hostsim_push_mark(&clubd_root_config);
-    if (mark == 0 || mark > PARITY_NEW_KIT_DATA - PARITY_NEW_FILE_ROOM) return 0;
-    return (size_t)(mark + PARITY_NEW_FILE_ROOM);
+    if (mark == 0 || mark > E2E_KIT_DATA - E2E_FILE_ROOM) return 0;
+    return (size_t)(mark + E2E_FILE_ROOM);
 }
 
-parity_new_rc new_start(parity_new_runner *runner, int64_t now) {
+e2e_rc new_start(e2e_runner *runner, int64_t now) {
     return new_start_on(runner, &clubd_root_config, now);
 }
 
-static parity_new_rc open_sim(parity_new_runner *runner, const root_config *root) {
+static e2e_rc open_sim(e2e_runner *runner, const root_config *root) {
     hostsim_config config = {.root = root,
                              .data = runner->files,
                              .credentials = new_outside_credentials(runner),
@@ -144,48 +144,48 @@ static parity_new_rc open_sim(parity_new_runner *runner, const root_config *root
                              .serve_context = runner,
                              .blobs = new_outside_blobs(runner, root),
                              .data_place = runner->crash.place};
-    if (!new_outside_blobs_fit(runner, root)) return PARITY_NEW_E_FULL;
-    return hostsim_init(&runner->sim, &config) ? PARITY_NEW_OK : PARITY_NEW_E_OPEN;
+    if (!new_outside_blobs_fit(runner, root)) return E2E_E_FULL;
+    return hostsim_init(&runner->sim, &config) ? E2E_OK : E2E_E_OPEN;
 }
 
-parity_new_rc new_start_on(parity_new_runner *runner, const root_config *root, int64_t now) {
-    parity_new_rc result = open_sim(runner, root);
-    if (result != PARITY_NEW_OK) return result;
+e2e_rc new_start_on(e2e_runner *runner, const root_config *root, int64_t now) {
+    e2e_rc result = open_sim(runner, root);
+    if (result != E2E_OK) return result;
     hostsim_wall_set(&runner->sim, now);
     runner->case_now = now;
     runner->answer_count = 0;
     new_crash_arm_now(runner);
     result = new_serve_keys(runner);
-    if (result != PARITY_NEW_OK) return result;
+    if (result != E2E_OK) return result;
     return boot_ahead(runner, now);
 }
 
-parity_new_rc new_restart(parity_new_runner *runner) {
+e2e_rc new_restart(e2e_runner *runner) {
     hostsim_crash(&runner->sim);
     return boot(runner);
 }
 
-static parity_new_rc settle_before_stop(parity_new_runner *runner) {
+static e2e_rc settle_before_stop(e2e_runner *runner) {
     return settled(hostsim_settle_until(&runner->sim, steady_until(runner, 0)));
 }
 
-parity_new_rc new_stop(parity_new_runner *runner) {
-    parity_new_rc result = settle_before_stop(runner);
-    if (result != PARITY_NEW_OK) return result;
+e2e_rc new_stop(e2e_runner *runner) {
+    e2e_rc result = settle_before_stop(runner);
+    if (result != E2E_OK) return result;
     new_crash_before_stop(runner);
-    return hostsim_stop(&runner->sim) == ROOT_EXIT_OK ? PARITY_NEW_OK : PARITY_NEW_E_HOST;
+    return hostsim_stop(&runner->sim) == ROOT_EXIT_OK ? E2E_OK : E2E_E_HOST;
 }
 
-static void record_settle(parity_new_runner *runner, int64_t now) {
+static void record_settle(e2e_runner *runner, int64_t now) {
     if (runner->settle_count >= CASE_STEPS) return;
-    runner->settle[runner->settle_count] = (parity_new_settle){now, hostsim_wall_ms(&runner->sim) / PARITY_NEW_SECOND_MS};
+    runner->settle[runner->settle_count] = (e2e_settle){now, hostsim_wall_ms(&runner->sim) / E2E_SECOND_MS};
     runner->settle_count++;
 }
 
-parity_new_rc new_move_clock(parity_new_runner *runner, int64_t now) {
+e2e_rc new_move_clock(e2e_runner *runner, int64_t now) {
     int64_t wall = hostsim_wall_ms(&runner->sim);
-    int64_t target = now * PARITY_NEW_SECOND_MS;
-    parity_new_rc result = PARITY_NEW_OK;
+    int64_t target = now * E2E_SECOND_MS;
+    e2e_rc result = E2E_OK;
     if (now > runner->case_now) runner->counts.stalls++;
     if (now < runner->case_now) {
         hostsim_wall_set(&runner->sim, now);
@@ -198,22 +198,22 @@ parity_new_rc new_move_clock(parity_new_runner *runner, int64_t now) {
     return result;
 }
 
-static int run_rest(parity_new_runner *runner, uint64_t until, parity_new_rc *result) {
+static int run_rest(e2e_runner *runner, uint64_t until, e2e_rc *result) {
     uint64_t now = hostsim_now(&runner->sim);
     *result = settled_or_booted(runner, HOSTSIM_CRASHED);
-    if (*result != PARITY_NEW_OK || now >= until) return HOSTSIM_RUNNING;
+    if (*result != E2E_OK || now >= until) return HOSTSIM_RUNNING;
     return hostsim_run_for(&runner->sim, until - now);
 }
 
-parity_new_rc new_ticks(parity_new_runner *runner, uint32_t ticks) {
-    uint64_t until = hostsim_now(&runner->sim) + (uint64_t)ticks * PARITY_NEW_SECOND_MS;
-    parity_new_rc result = PARITY_NEW_OK;
-    int code = hostsim_run_for(&runner->sim, (uint64_t)ticks * PARITY_NEW_SECOND_MS);
+e2e_rc new_ticks(e2e_runner *runner, uint32_t ticks) {
+    uint64_t until = hostsim_now(&runner->sim) + (uint64_t)ticks * E2E_SECOND_MS;
+    e2e_rc result = E2E_OK;
+    int code = hostsim_run_for(&runner->sim, (uint64_t)ticks * E2E_SECOND_MS);
     runner->case_now += ticks;
     if (code == HOSTSIM_CRASHED && runner->crash.place != NULL) {
         code = run_rest(runner, until, &result);
     }
-    if (result != PARITY_NEW_OK) return result;
+    if (result != E2E_OK) return result;
     if (code != HOSTSIM_RUNNING) {
         return settled_or_booted(runner, code);
     }

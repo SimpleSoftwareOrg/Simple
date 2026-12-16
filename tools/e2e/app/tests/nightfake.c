@@ -99,7 +99,7 @@ static void put_receipt(core_str_t form, core_buf_t *out) {
              "\"OperationSaleItemPMUQuantity\":\"1.00000\",\"OperationSaleItemPrice\":\"14.00000\"}]}}");
 }
 
-static bool asks(const parity_new_asked *asked, const char *operation) {
+static bool asks(const e2e_asked *asked, const char *operation) {
     return core_str_eq(asked->operation, core_str_from_cstr(operation));
 }
 
@@ -108,7 +108,7 @@ static bool silent(void) {
     return since >= 0 && since < told.silent_s;
 }
 
-static bool serve(const parity_new_asked *asked, core_buf_t *into) {
+static bool serve(const e2e_asked *asked, core_buf_t *into) {
     if (silent()) {
         refused++;
         return false;
@@ -142,21 +142,21 @@ static bool keep(void *context, const rawfile_record *record) {
     return true;
 }
 
-parity_new_rc nightfake_run(const nightfake_night *night) {
+e2e_rc nightfake_run(const nightfake_night *night) {
     newkit_icash play = {.text = story_room, .venue = registers, .read = read_nothing, .serve = serve};
     core_buf_t text;
-    parity_new_rc result;
+    e2e_rc result;
     told = *night;
     refused = 0;
     memset(stored, 0, sizeof stored);
     sort_by_wall();
-    if (!core_buf_init(&text, story_room, sizeof story_room)) return PARITY_NEW_E_ARG;
+    if (!core_buf_init(&text, story_room, sizeof story_room)) return E2E_E_ARG;
     put(&text, "case clock-change\nat ");
     core_buf_put_u64(&text, (uint64_t)(told.change_utc - START_S));
     put(&text, "\nticks ");
     core_buf_put_u64(&text, RUN_S);
     put(&text, "\ncall token:caller01 sync.status {}\n");
-    if (core_buf_overflow(&text)) return PARITY_NEW_E_ARG;
+    if (core_buf_overflow(&text)) return E2E_E_ARG;
     result = newkit_play_icash(&play);
     (void)hostsim_records(&newkit_runner()->sim, keep, NULL);
     return result;
