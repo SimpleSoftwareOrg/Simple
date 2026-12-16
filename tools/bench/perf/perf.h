@@ -59,7 +59,7 @@ typedef struct perf_drive_report {
 } perf_drive_report;
 
 typedef struct perf_drive_room {
-    parity_new_runner runner;
+    e2e_runner runner;
     perf_probe probe;
     const root_config *root;
     uint32_t together;

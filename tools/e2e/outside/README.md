@@ -1,16 +1,16 @@
 # tools/e2e/outside
 
-Scripted outside services for the runner (`plan/wave5/port.md` T677a–d). `tools/e2e/app` takes a `parity_outside_setup` (which services, 1 iCash, 2 D1, 4 Viva, and the venue's
+Scripted outside services for the runner (`plan/wave5/port.md` T677a–d). `tools/e2e/app` takes a `e2e_outside_setup` (which services, 1 iCash, 2 D1, 4 Viva, and the venue's
 configuration text) and answers every request to those services from the case's `answer` steps.
 
 ## What it does
 
-- **Credentials.** `parity_outside_credentials` writes invented values for every secret of the chosen services
+- **Credentials.** `e2e_outside_credentials` writes invented values for every secret of the chosen services
   (`KEY=value` and `<KEY>_HOSTS=<host>`, the host each key goes to: Viva's merchant key
   to `www`, its account client to `accounts`; and with Viva the passage `VIVA_TAKEN_HOSTS=accounts.vivapayments.com,api.vivapayments.com`,
   so the token taken from `accounts` is the bearer at `api`, T677c), then the venue text. None of the values may
   reach the event file, the lake, a blob, the log or a reply: `new_secrets_test` looks for each of them there.
-- **Routes.** `parity_outside_route_of` names a request by service and operation, the words of an `answer` step:
+- **Routes.** `e2e_outside_route_of` names a request by service and operation, the words of an `answer` step:
   iCash by its method after `/clientapi/v1/` (`operations-list.<status>` by the `OperationStatus` field, lower case;
   `add-sale-item-group.update` when the form edits a group); Viva by its path without the query, `/` written `.`,
   lower case (`api.wallets`); D1 (a POST to a path ending `/query`) as `query.<verb>`, the first word of the body's `sql`

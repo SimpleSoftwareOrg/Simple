@@ -19,8 +19,8 @@ typedef struct icashfake_story {
     bool behind;
 } icashfake_story;
 
-parity_new_rc icashfake_run(const icashfake_story *story, uint64_t crash_at);
-parity_new_rc icashfake_start_again(void);
+e2e_rc icashfake_run(const icashfake_story *story, uint64_t crash_at);
+e2e_rc icashfake_start_again(void);
 uint32_t icashfake_sent(void);
 bool icashfake_change_answered(void);
 bool icashfake_reads_answered(void);

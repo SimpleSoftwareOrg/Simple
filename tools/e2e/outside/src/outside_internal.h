@@ -16,10 +16,10 @@ extern const char outside_viva_accounts_host[];
 extern const char outside_viva_api_host[];
 
 bool outside_form_value(core_str_t body, const char *name, core_str_t *value);
-bool outside_route_put(parity_outside_route *route, core_str_t text);
-bool outside_route_put_lower(parity_outside_route *route, core_str_t text);
+bool outside_route_put(e2e_outside_route *route, core_str_t text);
+bool outside_route_put_lower(e2e_outside_route *route, core_str_t text);
 char outside_lower_of(char letter);
-bool outside_route_path(const parity_outside_request *request, const char *service, parity_outside_route *route);
-bool outside_d1_route(const parity_outside_request *request, parity_outside_route *route);
+bool outside_route_path(const e2e_outside_request *request, const char *service, e2e_outside_route *route);
+bool outside_d1_route(const e2e_outside_request *request, e2e_outside_route *route);
 
 #endif

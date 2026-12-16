@@ -13,7 +13,7 @@ static bool token_carries(const keyfx_row_t *row, core_str_t email) {
 }
 
 static void t_every_fixture_email_has_a_token(ctest_t *test) {
-    core_str_t rest = keyfx_file(parity_emails, parity_emails_len);
+    core_str_t rest = keyfx_file(e2e_emails, e2e_emails_len);
     core_str_t line;
     core_str_t name;
     core_str_t email;

@@ -26,8 +26,8 @@ its rounds.
   `phase3_replay_test` (on `tests/data/small.raw`, written by the new runner from `tests/data/small.case`, and
   `small-prev.raw`, below), `phase3_new_program_test`. `small.raw` replays only on the
   application that wrote it (ruling BF2): after any change of `apps/club/app` or a system's subsystems it is written
-  again with `parity_new sim tools/bench/phase3/tests/data/small.case - <transcript> tools/bench/phase3/tests/data/small.raw`
-  (`//tools/e2e/app:parity_new`, release), which gives the same bytes on every run; then its size and record count
+  again with `e2e_app sim tools/bench/phase3/tests/data/small.case - <transcript> tools/bench/phase3/tests/data/small.raw`
+  (`//tools/e2e/app:e2e_app`, release), which gives the same bytes on every run; then its size and record count
   are pinned again in the replay tests. With Money and Outside (T650c) it went from 131,392 bytes and 450 records to
   406,800 bytes and 1,611 records (1,610 folded); the embed bound `max_bytes` and the damage test's copy room went from
   262,144 to 524,288. With Money's inbox of five inputs (ruling CI1) it was written again: 407,848 bytes, 1,628 records

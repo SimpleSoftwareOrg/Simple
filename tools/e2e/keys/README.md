@@ -3,7 +3,7 @@
 The key fixture of the parity proof (`plan/wave5/port.md` 6.1, task T600e) as data: one invented RS256 key as a JWKS
 document and tokens pre-signed with it, so the old runner and the new runner sign callers in for real, by the same keys.
 Both runners read the files through `c_embed` targets of this package (`//tools/e2e/keys:jwks`, `:tokens` and so on,
-symbols `parity_jwks`, `parity_tokens`, `parity_emails`, `parity_clock`, `parity_config`, `parity_other_jwks`), so no
+symbols `e2e_jwks`, `e2e_tokens`, `e2e_emails`, `e2e_clock`, `e2e_config`, `e2e_other_jwks`), so no
 runner reads a file at run time.
 
 No private key is kept anywhere. The two keys (2048 bits, exponent 65537) were made with `openssl genpkey` under the

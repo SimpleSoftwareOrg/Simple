@@ -33,7 +33,7 @@ static core_buf_t report;
 
 static const char real_case[] =
     "case real\nat 1760000000\ncall token:caller05 people.add {\"name\":\"Cy Example\"}\n"
-    "answer signin keys 200 parity_new_empty_keys.json\nat +61\ncall token:second_key_own_kid people.list {}\n"
+    "answer signin keys 200 e2e_empty_keys.json\nat +61\ncall token:second_key_own_kid people.list {}\n"
     "call token:caller05 people.list {}\n";
 
 static const char recorded_credentials[] =
@@ -50,11 +50,11 @@ static const char recorded_credentials[] =
     "D1_MANAGE_KEY_HOSTS=api.cloudflare.com\n";
 
 static const char recorded_case[] =
-    "case recorded\nat 1797089100\nanswer viva api.wallets 200 parity_new_wallets.json\ncrash\nticks 30\n";
+    "case recorded\nat 1797089100\nanswer viva api.wallets 200 e2e_wallets.json\ncrash\nticks 30\n";
 
 static const char pass_case[] =
-    "case pass\nat 1797089100\nanswer viva api.wallets 200 parity_new_wallets.json\n"
-    "answer viva api.bankaccounts 200 parity_new_payees.json\nanswer viva api.transactions 200 parity_new_sales.json\n"
+    "case pass\nat 1797089100\nanswer viva api.wallets 200 e2e_wallets.json\n"
+    "answer viva api.bankaccounts 200 e2e_payees.json\nanswer viva api.transactions 200 e2e_sales.json\n"
     "crash\nticks 300\n";
 
 static const char empty_sales[] = "{\"Transactions\":[],\"ErrorCode\":0,\"ErrorText\":null,\"Success\":true}";
@@ -103,40 +103,40 @@ static const char *read_text(const char *path) {
     return fclose(stream) == 0 ? read_room : "";
 }
 
-static parity_new_exit program(int count, const char *command, int first, int second) {
-    char *arguments[ARGUMENTS] = {"parity_new", (char *)(uintptr_t)command, paths[first], paths[second], paths[TRANSCRIPT],
+static e2e_exit program(int count, const char *command, int first, int second) {
+    char *arguments[ARGUMENTS] = {"e2e_app", (char *)(uintptr_t)command, paths[first], paths[second], paths[TRANSCRIPT],
                                   paths[EVENT_FILE]};
     if (!core_buf_init(&report, report_room, sizeof report_room)) {
-        return PARITY_NEW_EXIT_USAGE;
+        return E2E_EXIT_USAGE;
     }
-    return parity_new_program_on(count, arguments, &report, unflushed_files());
+    return e2e_program_on(count, arguments, &report, unflushed_files());
 }
 
-static parity_new_exit recorded(void) {
-    char *arguments[8] = {"parity_new",          "recorded",           paths[CREDENTIALS],   paths[RECORDED_CASE],
+static e2e_exit recorded(void) {
+    char *arguments[8] = {"e2e_app",             "recorded",           paths[CREDENTIALS],   paths[RECORDED_CASE],
                           paths[EVENT_FILE],     paths[TRANSCRIPT],    paths[RECORDED_FILE], paths[ROUTES]};
-    if (!core_buf_init(&report, report_room, sizeof report_room)) return PARITY_NEW_EXIT_USAGE;
-    return parity_new_program(8, arguments, &report);
+    if (!core_buf_init(&report, report_room, sizeof report_room)) return E2E_EXIT_USAGE;
+    return e2e_program(8, arguments, &report);
 }
 
 static bool prepare_recorded(const char *wallets) {
-    place(CREDENTIALS, "parity_new_credentials");
-    place(RECORDED_CASE, "parity_new_recorded.txt");
-    place(WALLETS, "parity_new_wallets.json");
-    place(RECORDED_FILE, "parity_new_recorded.raw");
-    place(ROUTES, "parity_new_routes.txt");
+    place(CREDENTIALS, "e2e_credentials");
+    place(RECORDED_CASE, "e2e_recorded.txt");
+    place(WALLETS, "e2e_wallets.json");
+    place(RECORDED_FILE, "e2e_recorded.raw");
+    place(ROUTES, "e2e_routes.txt");
     return write_text(paths[CREDENTIALS], recorded_credentials) && write_text(paths[RECORDED_CASE], recorded_case) &&
            write_text(paths[WALLETS], wallets);
 }
 
 static bool prepare(void) {
-    place(CASE_PATH, "parity_new_case.txt");
-    place(BODY_PATH, "parity_new_empty_keys.json");
-    place(DIRECTORY, "parity_new_real");
-    place(TRANSCRIPT, "parity_new_transcript.txt");
-    place(EVENT_FILE, "parity_new_sim.raw");
-    place(START_FILE, "parity_new_start.raw");
-    place(FILE_IN_DIRECTORY, "parity_new_real/events.raw");
+    place(CASE_PATH, "e2e_case.txt");
+    place(BODY_PATH, "e2e_empty_keys.json");
+    place(DIRECTORY, "e2e_real");
+    place(TRANSCRIPT, "e2e_transcript.txt");
+    place(EVENT_FILE, "e2e_sim.raw");
+    place(START_FILE, "e2e_start.raw");
+    place(FILE_IN_DIRECTORY, "e2e_real/events.raw");
     (void)remove(paths[FILE_IN_DIRECTORY]);
     (void)remove(paths[EVENT_FILE]);
     (void)remove(paths[START_FILE]);
@@ -146,61 +146,61 @@ static bool prepare(void) {
 static void t_takes_a_real_directory(ctest_t *test) {
     size_t first_file;
     CHECK(test, prepare());
-    CHECK_EQ_I64(test, program(5, "run", CASE_PATH, DIRECTORY), PARITY_NEW_EXIT_OK);
+    CHECK_EQ_I64(test, program(5, "run", CASE_PATH, DIRECTORY), E2E_EXIT_OK);
     CHECK(test, strstr(read_text(paths[TRANSCRIPT]), "case real\n1 0 Added.\\nperson 2: Cy Example; no email; active\\n\n2 0 \n3 1 ") ==
                     read_room);
     CHECK(test, strstr(read_text(paths[TRANSCRIPT]), "\n4 0 Active people: 2.\\nperson 1: caller05;") != NULL);
     (void)read_text(paths[FILE_IN_DIRECTORY]);
     first_file = read_length;
     CHECK(test, first_file > 0);
-    CHECK_EQ_I64(test, program(5, "run", CASE_PATH, DIRECTORY), PARITY_NEW_EXIT_OK);
+    CHECK_EQ_I64(test, program(5, "run", CASE_PATH, DIRECTORY), E2E_EXIT_OK);
     CHECK(test, strstr(read_text(paths[TRANSCRIPT]), "person 3: Cy Example; no email; active") != NULL);
     (void)read_text(paths[FILE_IN_DIRECTORY]);
     CHECK(test, read_length > first_file);
 }
 
-static parity_new_exit sim_from_nothing(void) {
+static e2e_exit sim_from_nothing(void) {
     if (snprintf(paths[START_FILE], PATH_BYTES, "-") != 1) {
-        return PARITY_NEW_EXIT_USAGE;
+        return E2E_EXIT_USAGE;
     }
     return program(6, "sim", CASE_PATH, START_FILE);
 }
 
 static void t_runs_on_the_simulated_files_and_keeps_the_file(ctest_t *test) {
     CHECK(test, prepare());
-    CHECK_EQ_I64(test, sim_from_nothing(), PARITY_NEW_EXIT_OK);
+    CHECK_EQ_I64(test, sim_from_nothing(), E2E_EXIT_OK);
     CHECK(test, strstr(read_text(paths[TRANSCRIPT]), "1 0 Added.\\nperson 2: Cy Example; no email; active") != NULL);
     (void)read_text(paths[EVENT_FILE]);
     CHECK(test, read_length > 64);
-    place(START_FILE, "parity_new_start.raw");
+    place(START_FILE, "e2e_start.raw");
     CHECK(test, write_bytes(paths[START_FILE], read_room, read_length));
-    CHECK_EQ_I64(test, program(6, "sim", CASE_PATH, START_FILE), PARITY_NEW_EXIT_OK);
+    CHECK_EQ_I64(test, program(6, "sim", CASE_PATH, START_FILE), E2E_EXIT_OK);
     CHECK(test, strstr(read_text(paths[TRANSCRIPT]), "1 0 Added.\\nperson 3: Cy Example; no email; active") != NULL);
-    place(START_FILE, "parity_new_absent.raw");
+    place(START_FILE, "e2e_absent.raw");
     (void)remove(paths[START_FILE]);
-    CHECK_EQ_I64(test, program(6, "sim", CASE_PATH, START_FILE), PARITY_NEW_EXIT_USAGE);
+    CHECK_EQ_I64(test, program(6, "sim", CASE_PATH, START_FILE), E2E_EXIT_USAGE);
     CHECK(test, strncmp(report_room, "cannot load the start event file ", 33) == 0);
 }
 
 static void t_a_bad_command_line_is_refused(ctest_t *test) {
     CHECK(test, prepare());
-    CHECK_EQ_I64(test, program(2, "nothing", CASE_PATH, CASE_PATH), PARITY_NEW_EXIT_USAGE);
-    CHECK(test, strncmp(report_room, "usage: parity_new run", 21) == 0);
-    CHECK_EQ_I64(test, program(4, "run", CASE_PATH, DIRECTORY), PARITY_NEW_EXIT_USAGE);
+    CHECK_EQ_I64(test, program(2, "nothing", CASE_PATH, CASE_PATH), E2E_EXIT_USAGE);
+    CHECK(test, strncmp(report_room, "usage: e2e_app run", 18) == 0);
+    CHECK_EQ_I64(test, program(4, "run", CASE_PATH, DIRECTORY), E2E_EXIT_USAGE);
     CHECK(test, write_text(paths[CASE_PATH], "case broken\n"));
-    CHECK_EQ_I64(test, program(5, "run", CASE_PATH, DIRECTORY), PARITY_NEW_EXIT_USAGE);
+    CHECK_EQ_I64(test, program(5, "run", CASE_PATH, DIRECTORY), E2E_EXIT_USAGE);
     CHECK_EQ_STR(test, report_room, "the case has no step\n");
     CHECK(test, write_text(paths[CASE_PATH], "case stop\nat 1750000000\ncall token:nobody people.list {}\n"));
-    CHECK_EQ_I64(test, program(5, "run", CASE_PATH, DIRECTORY), PARITY_NEW_EXIT_FAIL);
+    CHECK_EQ_I64(test, program(5, "run", CASE_PATH, DIRECTORY), E2E_EXIT_FAIL);
     CHECK_EQ_STR(test, report_room, "the case stopped: a token name the key fixture does not hold\n");
     CHECK_EQ_STR(test, read_text(paths[TRANSCRIPT]), "case stop\n");
 }
 
 static void t_recorded_answers_meet_the_given_credentials(ctest_t *test) {
     CHECK(test, prepare());
-    CHECK_EQ_I64(test, sim_from_nothing(), PARITY_NEW_EXIT_OK);
+    CHECK_EQ_I64(test, sim_from_nothing(), E2E_EXIT_OK);
     CHECK(test, prepare_recorded("[{\"WalletId\":1,\"MerchantId\":\"0b7e3c1a-6d2f-4e8a-9c5b-1a2b3c4d5e6f\"}]"));
-    CHECK_EQ_I64(test, recorded(), PARITY_NEW_EXIT_OK);
+    CHECK_EQ_I64(test, recorded(), E2E_EXIT_OK);
     CHECK(test, strstr(report_room, "recorded: answers left 0, ") != NULL);
     CHECK(test, strstr(report_room, ", no answer refused\n") != NULL);
     CHECK(test, strstr(read_text(paths[ROUTES]), " viva api.wallets 200\n") != NULL);
@@ -209,9 +209,9 @@ static void t_recorded_answers_meet_the_given_credentials(ctest_t *test) {
 
 static void t_a_recorded_answer_the_driver_refuses_fails(ctest_t *test) {
     CHECK(test, prepare());
-    CHECK_EQ_I64(test, sim_from_nothing(), PARITY_NEW_EXIT_OK);
+    CHECK_EQ_I64(test, sim_from_nothing(), E2E_EXIT_OK);
     CHECK(test, prepare_recorded("[{\"WalletId\":1,\"Note\":\"Fake/ApiKey+Value-0001\"}]"));
-    CHECK_EQ_I64(test, recorded(), PARITY_NEW_EXIT_FAIL);
+    CHECK_EQ_I64(test, recorded(), E2E_EXIT_FAIL);
     CHECK(test, strstr(report_room, "answer refused") != NULL);
     CHECK(test, strstr(report_room, ", an answer was refused\n") != NULL);
     CHECK(test, strstr(report_room, "Fake/ApiKey") == NULL);
@@ -219,13 +219,13 @@ static void t_a_recorded_answer_the_driver_refuses_fails(ctest_t *test) {
 
 static void t_without_account_keys_a_whole_pass_asks_no_token(ctest_t *test) {
     CHECK(test, prepare());
-    CHECK_EQ_I64(test, sim_from_nothing(), PARITY_NEW_EXIT_OK);
+    CHECK_EQ_I64(test, sim_from_nothing(), E2E_EXIT_OK);
     CHECK(test, prepare_recorded("[]"));
-    place(PAYEES, "parity_new_payees.json");
-    place(SALES, "parity_new_sales.json");
+    place(PAYEES, "e2e_payees.json");
+    place(SALES, "e2e_sales.json");
     CHECK(test, write_text(paths[RECORDED_CASE], pass_case) && write_text(paths[PAYEES], "[]"));
     CHECK(test, write_text(paths[SALES], empty_sales));
-    CHECK_EQ_I64(test, recorded(), PARITY_NEW_EXIT_OK);
+    CHECK_EQ_I64(test, recorded(), E2E_EXIT_OK);
     CHECK(test, strstr(report_room, "recorded: answers left 0, ") != NULL);
     CHECK(test, strstr(report_room, "accounts.vivapayments.com") == NULL);
     CHECK(test, strstr(read_text(paths[ROUTES]), " viva api.transactions 200\n") != NULL);
@@ -236,7 +236,7 @@ static void t_recorded_needs_a_readable_credentials_file(ctest_t *test) {
     CHECK(test, prepare());
     CHECK(test, prepare_recorded("[]"));
     CHECK(test, write_text(paths[CREDENTIALS], ""));
-    CHECK_EQ_I64(test, recorded(), PARITY_NEW_EXIT_USAGE);
+    CHECK_EQ_I64(test, recorded(), E2E_EXIT_USAGE);
     CHECK(test, strncmp(report_room, "cannot read the credentials file ", 33) == 0);
 }
 

@@ -65,7 +65,7 @@ static bool same_lower(core_str_t word, const char *lower) {
 
 static bool reads(core_str_t word) { return same_lower(word, "select") || same_lower(word, "with"); }
 
-bool outside_d1_route(const parity_outside_request *request, parity_outside_route *route) {
+bool outside_d1_route(const e2e_outside_request *request, e2e_outside_route *route) {
     core_str_t word = first_word(request->body);
     route->service = outside_d1_service;
     if (!ends_with(request->path, query_suffix)) return false;

@@ -7,7 +7,7 @@ set -euo pipefail
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 golden="$root/tools/e2e/app/golden"
 buck="${BUCK2:-$root/gate/tools/buck2}"
-target="//tools/e2e/app:parity_new"
+target="//tools/e2e/app:e2e_app"
 
 if [ "$#" -gt 1 ] || [ "${1:-listed}" != listed ]; then
     echo "rerecord: the only name is 'listed'" >&2

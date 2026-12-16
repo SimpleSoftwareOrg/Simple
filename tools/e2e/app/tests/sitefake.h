@@ -16,9 +16,9 @@ typedef struct sitefake_story {
     const char *watched;
 } sitefake_story;
 
-parity_new_rc sitefake_run(const sitefake_story *story, uint64_t crash_at);
-parity_new_rc sitefake_read(const char *calls);
-parity_new_rc sitefake_start_again(void);
+e2e_rc sitefake_run(const sitefake_story *story, uint64_t crash_at);
+e2e_rc sitefake_read(const char *calls);
+e2e_rc sitefake_start_again(void);
 uint32_t sitefake_sent(void);
 uint32_t sitefake_landed(void);
 bool sitefake_holds_change(void);

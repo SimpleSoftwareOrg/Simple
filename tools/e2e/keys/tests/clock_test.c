@@ -7,7 +7,7 @@ enum { SKEW_S = 60 };
 static keyfx_row_t g_rows[KEYFX_ROWS_MAX];
 
 static int64_t clock_bound(const char *name) {
-    core_str_t text = keyfx_setting(keyfx_file(parity_clock, parity_clock_len), name);
+    core_str_t text = keyfx_setting(keyfx_file(e2e_clock, e2e_clock_len), name);
     int64_t value = 0;
     for (size_t index = 0; index < text.len; index++) {
         value = value * 10 + (text.ptr[index] - '0');

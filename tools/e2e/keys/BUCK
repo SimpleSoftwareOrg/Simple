@@ -1,18 +1,18 @@
 load("@gate//rules:c.bzl", "c_embed", "c_library", "c_test")
 
-c_embed(name = "jwks", src = "jwks.json", symbol = "parity_jwks", max_bytes = 4096, visibility = ["PUBLIC"])
+c_embed(name = "jwks", src = "jwks.json", symbol = "e2e_jwks", max_bytes = 4096, visibility = ["PUBLIC"])
 
-c_embed(name = "other_jwks", src = "other_jwks.json", symbol = "parity_other_jwks", max_bytes = 4096, visibility = ["PUBLIC"])
+c_embed(name = "other_jwks", src = "other_jwks.json", symbol = "e2e_other_jwks", max_bytes = 4096, visibility = ["PUBLIC"])
 
-c_embed(name = "tokens", src = "tokens.txt", symbol = "parity_tokens", max_bytes = 65536, visibility = ["PUBLIC"])
+c_embed(name = "tokens", src = "tokens.txt", symbol = "e2e_tokens", max_bytes = 65536, visibility = ["PUBLIC"])
 
-c_embed(name = "emails", src = "emails.txt", symbol = "parity_emails", max_bytes = 4096, visibility = ["PUBLIC"])
+c_embed(name = "emails", src = "emails.txt", symbol = "e2e_emails", max_bytes = 4096, visibility = ["PUBLIC"])
 
-c_embed(name = "clock", src = "clock.txt", symbol = "parity_clock", max_bytes = 256, visibility = ["PUBLIC"])
+c_embed(name = "clock", src = "clock.txt", symbol = "e2e_clock", max_bytes = 256, visibility = ["PUBLIC"])
 
-c_embed(name = "config", src = "config.txt", symbol = "parity_config", max_bytes = 1024, visibility = ["PUBLIC"])
+c_embed(name = "config", src = "config.txt", symbol = "e2e_config", max_bytes = 1024, visibility = ["PUBLIC"])
 
-c_embed(name = "readme", src = "README.md", symbol = "parity_readme", max_bytes = 65536)
+c_embed(name = "readme", src = "README.md", symbol = "e2e_readme", max_bytes = 65536)
 
 c_library(
     name = "testkit",

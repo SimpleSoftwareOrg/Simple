@@ -38,7 +38,7 @@ static void read_once(core_str_t response, bool tool_call) {
     bool is_error;
     require(core_arena_init(&arena, arena_room, sizeof arena_room));
     require(core_buf_init(&text, text_room, sizeof text_room));
-    is_error = parity_new_reply(response, tool_call, &arena, &text);
+    is_error = e2e_reply(response, tool_call, &arena, &text);
     require(!core_buf_overflow(&text) || response.len >= TEXT_BYTES - 64u);
     require(core_buf_len(&text) <= response.len + 16u);
     if (!core_str_starts_with(response, core_str_from_cstr("HTTP/1.1 200"))) {

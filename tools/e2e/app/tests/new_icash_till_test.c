@@ -15,13 +15,13 @@ static void check_kept(ctest_t *test) {
 }
 
 static void crash_at(ctest_t *test, tillfake_crash crash, uint32_t steps) {
-    CHECK_EQ_I64(test, tillfake_run(crash, steps), PARITY_NEW_OK);
+    CHECK_EQ_I64(test, tillfake_run(crash, steps), E2E_OK);
     CHECK_EQ_U64(test, tillfake_crashes(), 1);
     check_kept(test);
 }
 
 static void t_every_receipt_past_the_limit_is_kept_once(ctest_t *test) {
-    CHECK_EQ_I64(test, tillfake_run(TILLFAKE_NO_CRASH, 0), PARITY_NEW_OK);
+    CHECK_EQ_I64(test, tillfake_run(TILLFAKE_NO_CRASH, 0), E2E_OK);
     CHECK_EQ_U64(test, tillfake_crashes(), 0);
     CHECK(test, tillfake_said(incomplete));
     check_kept(test);

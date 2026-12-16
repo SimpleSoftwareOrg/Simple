@@ -3,66 +3,66 @@
 #include "ctest/ctest.h"
 #include "tools/e2e/outside/e2e_outside.h"
 
-static parity_outside_route route;
+static e2e_outside_route route;
 
-static parity_outside_request request_of(const char *host, const char *path, const char *body) {
-    return (parity_outside_request){core_str_from_cstr("POST"), core_str_from_cstr(host), core_str_from_cstr(path),
+static e2e_outside_request request_of(const char *host, const char *path, const char *body) {
+    return (e2e_outside_request){core_str_from_cstr("POST"), core_str_from_cstr(host), core_str_from_cstr(path),
                                     core_str_from_cstr(body)};
 }
 
 static bool routed(const char *host, const char *path, const char *body, uint32_t services) {
-    parity_outside_request request = request_of(host, path, body);
-    return parity_outside_route_of(&request, services, &route);
+    e2e_outside_request request = request_of(host, path, body);
+    return e2e_outside_route_of(&request, services, &route);
 }
 
 static bool operation_is(const char *expected) {
-    return core_str_eq(parity_outside_operation(&route), core_str_from_cstr(expected));
+    return core_str_eq(e2e_outside_operation(&route), core_str_from_cstr(expected));
 }
 
 static void t_an_icash_request_is_named_by_its_method(ctest_t *test) {
-    CHECK(test, routed("v5.icash.bg", "/clientapi/v1/login", "api_key=k&nonce=1", PARITY_OUTSIDE_ICASH));
+    CHECK(test, routed("v5.icash.bg", "/clientapi/v1/login", "api_key=k&nonce=1", E2E_OUTSIDE_ICASH));
     CHECK_EQ_STR(test, route.service, "icash");
     CHECK(test, operation_is("login"));
     CHECK(test, routed("v5.icash.bg", "/clientapi/v1/operations-list", "a=1&OperationStatus=POS_OPEN&b=2",
-                       PARITY_OUTSIDE_ALL));
+                       E2E_OUTSIDE_ALL));
     CHECK(test, operation_is("operations-list.pos_open"));
     CHECK(test, routed("v5.icash.bg", "/clientapi/v1/add-sale-item-group", "EditSaleItemGroupID=4&x=1",
-                       PARITY_OUTSIDE_ICASH));
+                       E2E_OUTSIDE_ICASH));
     CHECK(test, operation_is("add-sale-item-group.update"));
     CHECK(test, routed("v5.icash.bg", "/clientapi/v1/add-sale-item-group", "XEditSaleItemGroupID=4",
-                       PARITY_OUTSIDE_ICASH));
+                       E2E_OUTSIDE_ICASH));
     CHECK(test, operation_is("add-sale-item-group"));
 }
 
 static void t_a_service_not_asked_for_is_not_routed(ctest_t *test) {
-    CHECK(test, !routed("v5.icash.bg", "/clientapi/v1/login", "", PARITY_OUTSIDE_D1 | PARITY_OUTSIDE_VIVA));
-    CHECK(test, !routed("api.cloudflare.com", "/client/v4/x", "", PARITY_OUTSIDE_ICASH));
-    CHECK(test, !routed("www.vivapayments.com", "/api/wallets", "", PARITY_OUTSIDE_D1));
-    CHECK(test, !routed("sign-in.example.com", "/cdn-cgi/access/certs", "", PARITY_OUTSIDE_ALL));
-    CHECK(test, !routed("v5.icash.bg", "/clientapi/v1/", "", PARITY_OUTSIDE_ICASH));
-    CHECK(test, !routed("v5.icash.bg", "/other/login", "", PARITY_OUTSIDE_ICASH));
+    CHECK(test, !routed("v5.icash.bg", "/clientapi/v1/login", "", E2E_OUTSIDE_D1 | E2E_OUTSIDE_VIVA));
+    CHECK(test, !routed("api.cloudflare.com", "/client/v4/x", "", E2E_OUTSIDE_ICASH));
+    CHECK(test, !routed("www.vivapayments.com", "/api/wallets", "", E2E_OUTSIDE_D1));
+    CHECK(test, !routed("sign-in.example.com", "/cdn-cgi/access/certs", "", E2E_OUTSIDE_ALL));
+    CHECK(test, !routed("v5.icash.bg", "/clientapi/v1/", "", E2E_OUTSIDE_ICASH));
+    CHECK(test, !routed("v5.icash.bg", "/other/login", "", E2E_OUTSIDE_ICASH));
 }
 
 static void t_a_viva_request_is_named_by_its_path(ctest_t *test) {
-    CHECK(test, routed("www.vivapayments.com", "/api/wallets?x=1", "", PARITY_OUTSIDE_VIVA));
+    CHECK(test, routed("www.vivapayments.com", "/api/wallets?x=1", "", E2E_OUTSIDE_VIVA));
     CHECK_EQ_STR(test, route.service, "viva");
     CHECK(test, operation_is("api.wallets"));
-    CHECK(test, routed("accounts.vivapayments.com", "/Connect/token", "", PARITY_OUTSIDE_VIVA));
+    CHECK(test, routed("accounts.vivapayments.com", "/Connect/token", "", E2E_OUTSIDE_VIVA));
     CHECK(test, operation_is("connect.token"));
-    CHECK(test, routed("api.vivapayments.com", "//checkout/v2/orders", "", PARITY_OUTSIDE_VIVA));
+    CHECK(test, routed("api.vivapayments.com", "//checkout/v2/orders", "", E2E_OUTSIDE_VIVA));
     CHECK(test, operation_is("checkout.v2.orders"));
-    CHECK(test, !routed("api.vivapayments.com", "?x", "", PARITY_OUTSIDE_VIVA));
-    CHECK(test, !routed("api.vivapayments.com", "/", "", PARITY_OUTSIDE_VIVA));
+    CHECK(test, !routed("api.vivapayments.com", "?x", "", E2E_OUTSIDE_VIVA));
+    CHECK(test, !routed("api.vivapayments.com", "/", "", E2E_OUTSIDE_VIVA));
 }
 
 static bool d1_named(const char *body, const char *expected) {
-    return routed("api.cloudflare.com", "/client/v4/accounts/a/d1/database/b/query", body, PARITY_OUTSIDE_D1) && operation_is(expected);
+    return routed("api.cloudflare.com", "/client/v4/accounts/a/d1/database/b/query", body, E2E_OUTSIDE_D1) && operation_is(expected);
 }
 
 static void t_a_d1_request_is_routed_to_d1(ctest_t *test) {
     CHECK(test, d1_named("{}", "query"));
     CHECK_EQ_STR(test, route.service, "d1");
-    CHECK(test, !routed("api.cloudflare.com", "/client/v4/accounts/a/d1/database/b/raw", "{}", PARITY_OUTSIDE_D1));
+    CHECK(test, !routed("api.cloudflare.com", "/client/v4/accounts/a/d1/database/b/raw", "{}", E2E_OUTSIDE_D1));
 }
 
 static void t_a_d1_read_is_named_by_its_stream(ctest_t *test) {
@@ -88,13 +88,13 @@ static void t_a_d1_query_is_named_by_its_sql_verb(ctest_t *test) {
 }
 
 static bool routed_cut(const char *body, size_t cut) {
-    parity_outside_request request = request_of("v5.icash.bg", "/clientapi/v1/operations-list", body);
+    e2e_outside_request request = request_of("v5.icash.bg", "/clientapi/v1/operations-list", body);
     request.body.len -= cut;
-    return parity_outside_route_of(&request, PARITY_OUTSIDE_ICASH, &route);
+    return e2e_outside_route_of(&request, E2E_OUTSIDE_ICASH, &route);
 }
 
 static bool list_named(const char *body, const char *expected) {
-    return routed("v5.icash.bg", "/clientapi/v1/operations-list", body, PARITY_OUTSIDE_ICASH) && operation_is(expected);
+    return routed("v5.icash.bg", "/clientapi/v1/operations-list", body, E2E_OUTSIDE_ICASH) && operation_is(expected);
 }
 
 static void t_a_form_field_is_matched_by_its_whole_name(ctest_t *test) {
@@ -109,11 +109,11 @@ static void t_a_status_too_long_for_the_operation_is_refused(ctest_t *test) {
     char body[120];
     memset(body, 'x', sizeof body);
     memcpy(body, "OperationStatus=", 16);
-    body[16u + PARITY_OUTSIDE_OPERATION_BYTES - 15u] = '\0';
-    CHECK(test, !routed("v5.icash.bg", "/clientapi/v1/operations-list", body, PARITY_OUTSIDE_ICASH));
-    body[16u + PARITY_OUTSIDE_OPERATION_BYTES - 16u] = '\0';
-    CHECK(test, routed("v5.icash.bg", "/clientapi/v1/operations-list", body, PARITY_OUTSIDE_ICASH));
-    CHECK_EQ_U64(test, parity_outside_operation(&route).len, PARITY_OUTSIDE_OPERATION_BYTES);
+    body[16u + E2E_OUTSIDE_OPERATION_BYTES - 15u] = '\0';
+    CHECK(test, !routed("v5.icash.bg", "/clientapi/v1/operations-list", body, E2E_OUTSIDE_ICASH));
+    body[16u + E2E_OUTSIDE_OPERATION_BYTES - 16u] = '\0';
+    CHECK(test, routed("v5.icash.bg", "/clientapi/v1/operations-list", body, E2E_OUTSIDE_ICASH));
+    CHECK_EQ_U64(test, e2e_outside_operation(&route).len, E2E_OUTSIDE_OPERATION_BYTES);
 }
 
 static void t_an_operation_too_long_is_refused(ctest_t *test) {
@@ -121,14 +121,14 @@ static void t_an_operation_too_long_is_refused(ctest_t *test) {
     memset(path, 'a', sizeof path);
     memcpy(path, "/clientapi/v1/", 14);
     path[sizeof path - 1u] = '\0';
-    CHECK(test, !routed("v5.icash.bg", path, "", PARITY_OUTSIDE_ICASH));
-    path[14u + PARITY_OUTSIDE_OPERATION_BYTES] = '\0';
-    CHECK(test, routed("v5.icash.bg", path, "", PARITY_OUTSIDE_ICASH));
-    CHECK_EQ_U64(test, parity_outside_operation(&route).len, PARITY_OUTSIDE_OPERATION_BYTES);
-    CHECK(test, !parity_outside_route_of(NULL, PARITY_OUTSIDE_ALL, &route));
-    CHECK_EQ_U64(test, parity_outside_operation(NULL).len, 0);
-    route.length = PARITY_OUTSIDE_OPERATION_BYTES + 1u;
-    CHECK_EQ_U64(test, parity_outside_operation(&route).len, 0);
+    CHECK(test, !routed("v5.icash.bg", path, "", E2E_OUTSIDE_ICASH));
+    path[14u + E2E_OUTSIDE_OPERATION_BYTES] = '\0';
+    CHECK(test, routed("v5.icash.bg", path, "", E2E_OUTSIDE_ICASH));
+    CHECK_EQ_U64(test, e2e_outside_operation(&route).len, E2E_OUTSIDE_OPERATION_BYTES);
+    CHECK(test, !e2e_outside_route_of(NULL, E2E_OUTSIDE_ALL, &route));
+    CHECK_EQ_U64(test, e2e_outside_operation(NULL).len, 0);
+    route.length = E2E_OUTSIDE_OPERATION_BYTES + 1u;
+    CHECK_EQ_U64(test, e2e_outside_operation(&route).len, 0);
 }
 
 CTEST_SUITE("outside_route", {"an_icash_request_is_named_by_its_method", t_an_icash_request_is_named_by_its_method},

@@ -30,7 +30,7 @@ static const char get_reply[] =
     "waiting for the website: -\\nchanged on the website: -\\nhistory: none\\n";
 
 static void t_the_reads_answer_whole(ctest_t *test) {
-    CHECK_EQ_I64(test, sitefake_read(calls), PARITY_NEW_OK);
+    CHECK_EQ_I64(test, sitefake_read(calls), E2E_OK);
     CHECK_EQ_STR(test, newkit_line(2), upcoming_reply);
     CHECK_EQ_STR(test, newkit_line(3), find_reply);
     CHECK_EQ_STR(test, newkit_line(4), "4 0 0 series.\\n");
@@ -40,7 +40,7 @@ static void t_the_reads_answer_whole(ctest_t *test) {
 
 static void check_written(ctest_t *test, sitefake_change change, sitefake_first first, uint32_t sent) {
     sitefake_story story = {change, first, NULL};
-    CHECK_EQ_I64(test, sitefake_run(&story, 0), PARITY_NEW_OK);
+    CHECK_EQ_I64(test, sitefake_run(&story, 0), E2E_OK);
     CHECK(test, sitefake_change_answered() && sitefake_reads_answered());
     CHECK_EQ_U64(test, sitefake_sent(), sent);
     CHECK_EQ_U64(test, sitefake_landed(), 1);

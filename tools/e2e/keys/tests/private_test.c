@@ -13,13 +13,13 @@
 enum { KEPT_FILES = 7, KEPT_JWKS = 3, KEPT_OTHER_JWKS = 4, KEPT_TOKENS = 6 };
 
 static void kept_files(core_str_t *files) {
-    files[0] = keyfx_file(parity_clock, parity_clock_len);
-    files[1] = keyfx_file(parity_config, parity_config_len);
-    files[2] = keyfx_file(parity_emails, parity_emails_len);
-    files[KEPT_JWKS] = keyfx_file(parity_jwks, parity_jwks_len);
-    files[KEPT_OTHER_JWKS] = keyfx_file(parity_other_jwks, parity_other_jwks_len);
-    files[5] = keyfx_file(parity_readme, parity_readme_len);
-    files[KEPT_TOKENS] = keyfx_file(parity_tokens, parity_tokens_len);
+    files[0] = keyfx_file(e2e_clock, e2e_clock_len);
+    files[1] = keyfx_file(e2e_config, e2e_config_len);
+    files[2] = keyfx_file(e2e_emails, e2e_emails_len);
+    files[KEPT_JWKS] = keyfx_file(e2e_jwks, e2e_jwks_len);
+    files[KEPT_OTHER_JWKS] = keyfx_file(e2e_other_jwks, e2e_other_jwks_len);
+    files[5] = keyfx_file(e2e_readme, e2e_readme_len);
+    files[KEPT_TOKENS] = keyfx_file(e2e_tokens, e2e_tokens_len);
 }
 
 static bool holds_text(core_str_t file, const char *needle) {

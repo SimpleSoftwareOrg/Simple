@@ -27,7 +27,7 @@ static void check_changed_once(ctest_t *test, const sitefake_story *story) {
 
 static void check_end(ctest_t *test, const sitefake_story *story, bool died_stopping) {
     CHECK_EQ_U64(test, newkit_runner()->crash.open_calls, 0);
-    if (died_stopping || !sitefake_reads_answered()) CHECK_EQ_I64(test, sitefake_start_again(), PARITY_NEW_OK);
+    if (died_stopping || !sitefake_reads_answered()) CHECK_EQ_I64(test, sitefake_start_again(), E2E_OK);
     CHECK(test, sitefake_reads_answered());
     CHECK(test, sitefake_nothing_waits());
     if (sitefake_sent() == 0 && !sitefake_shown()) check_nothing_changed(test);
@@ -36,7 +36,7 @@ static void check_end(ctest_t *test, const sitefake_story *story, bool died_stop
 
 static uint64_t first_point(ctest_t *test, const sitefake_story *story) {
     uint64_t served;
-    CHECK_EQ_I64(test, sitefake_run(story, 0), PARITY_NEW_OK);
+    CHECK_EQ_I64(test, sitefake_run(story, 0), E2E_OK);
     CHECK_EQ_U64(test, newkit_runner()->crash.crashes, 0);
     CHECK(test, sitefake_change_answered());
     check_end(test, story, false);
@@ -49,10 +49,10 @@ static void sweep(ctest_t *test, const sitefake_story *story, uint64_t part) {
     uint64_t first = first_point(test, story);
     uint32_t judged = 0;
     for (uint64_t point = first + part; point < first + BEFORE + REACH; point += PARTS) {
-        parity_new_rc result = sitefake_run(story, point);
-        if (result == PARITY_NEW_OK && newkit_runner()->crash.crashes == 0) break;
-        CHECK(test, result == PARITY_NEW_OK ? newkit_runner()->crash.crashes == 1 : result == PARITY_NEW_E_HOST);
-        check_end(test, story, result == PARITY_NEW_E_HOST);
+        e2e_rc result = sitefake_run(story, point);
+        if (result == E2E_OK && newkit_runner()->crash.crashes == 0) break;
+        CHECK(test, result == E2E_OK ? newkit_runner()->crash.crashes == 1 : result == E2E_E_HOST);
+        check_end(test, story, result == E2E_E_HOST);
         judged++;
     }
     CHECK(test, judged >= FEWEST);

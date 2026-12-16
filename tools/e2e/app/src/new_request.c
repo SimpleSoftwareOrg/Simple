@@ -49,7 +49,7 @@ static bool put_identity(const new_ask *ask, core_buf_t *out) {
     return true;
 }
 
-static parity_new_rc build_request(const new_ask *ask, core_buf_t *out) {
+static e2e_rc build_request(const new_ask *ask, core_buf_t *out) {
     body_parts body;
     size_t length = 0;
     body_of(ask, &body);
@@ -58,7 +58,7 @@ static parity_new_rc build_request(const new_ask *ask, core_buf_t *out) {
     }
     core_buf_put_str(out, literal(request_head));
     if (!put_identity(ask, out)) {
-        return PARITY_NEW_E_TOKEN;
+        return E2E_E_TOKEN;
     }
     core_buf_put_str(out, literal("Content-Length: "));
     core_buf_put_u64(out, length);
@@ -66,10 +66,10 @@ static parity_new_rc build_request(const new_ask *ask, core_buf_t *out) {
     for (size_t index = 0; index < body.count; index++) {
         core_buf_put_str(out, body.part[index]);
     }
-    return core_buf_overflow(out) ? PARITY_NEW_E_FULL : PARITY_NEW_OK;
+    return core_buf_overflow(out) ? E2E_E_FULL : E2E_OK;
 }
 
-static void recycle_clients(parity_new_runner *runner) {
+static void recycle_clients(e2e_runner *runner) {
     hostsim *sim = &runner->sim;
     for (uint32_t client = 1; client <= sim->client_count; client++) {
         if (!hostsim_settled(sim, client)) {
@@ -82,7 +82,7 @@ static void recycle_clients(parity_new_runner *runner) {
     sim->client_count = 0;
 }
 
-static uint32_t deliver(parity_new_runner *runner, size_t length) {
+static uint32_t deliver(e2e_runner *runner, size_t length) {
     hostsim *sim = &runner->sim;
     uint64_t now = hostsim_now(sim);
     uint32_t taken = length < HOSTSIM_REQUEST_BYTES ? (uint32_t)length : HOSTSIM_REQUEST_BYTES;
@@ -96,42 +96,42 @@ static uint32_t deliver(parity_new_runner *runner, size_t length) {
     return client;
 }
 
-static parity_new_rc answer_of(parity_new_runner *runner, uint32_t client, bool tool_call, bool *is_error) {
+static e2e_rc answer_of(e2e_runner *runner, uint32_t client, bool tool_call, bool *is_error) {
     core_str_t answer = hostsim_answer_of(&runner->sim, client);
     if (!hostsim_settled(&runner->sim, client)) {
-        return PARITY_NEW_E_SETTLE;
+        return E2E_E_SETTLE;
     }
     if (!core_arena_init(&runner->arena, runner->json_memory, sizeof runner->json_memory) ||
         !core_buf_init(&runner->text, runner->text_room, sizeof runner->text_room)) {
-        return PARITY_NEW_E_ARG;
+        return E2E_E_ARG;
     }
-    *is_error = parity_new_reply(answer, tool_call, &runner->arena, &runner->text);
-    return core_buf_overflow(&runner->text) ? PARITY_NEW_E_FULL : PARITY_NEW_OK;
+    *is_error = e2e_reply(answer, tool_call, &runner->arena, &runner->text);
+    return core_buf_overflow(&runner->text) ? E2E_E_FULL : E2E_OK;
 }
 
-static parity_new_rc settle_for(parity_new_runner *runner, uint32_t client) {
-    parity_new_rc result = new_settle(runner);
-    if (result != PARITY_NEW_OK || hostsim_settled(&runner->sim, client)) return result;
+static e2e_rc settle_for(e2e_runner *runner, uint32_t client) {
+    e2e_rc result = new_settle(runner);
+    if (result != E2E_OK || hostsim_settled(&runner->sim, client)) return result;
     return new_settle_chasing(runner);
 }
 
-parity_new_rc new_ask_server(parity_new_runner *runner, const new_ask *ask, bool *is_error) {
+e2e_rc new_ask_server(e2e_runner *runner, const new_ask *ask, bool *is_error) {
     core_buf_t out;
     uint32_t client;
-    parity_new_rc result;
+    e2e_rc result;
     if (!core_buf_init(&out, runner->request, sizeof runner->request)) {
-        return PARITY_NEW_E_ARG;
+        return E2E_E_ARG;
     }
     result = build_request(ask, &out);
-    if (result != PARITY_NEW_OK) {
+    if (result != E2E_OK) {
         return result;
     }
     client = deliver(runner, core_buf_len(&out));
     if (client == 0) {
-        return PARITY_NEW_E_SETTLE;
+        return E2E_E_SETTLE;
     }
     result = settle_for(runner, client);
-    return result == PARITY_NEW_OK ? answer_of(runner, client, ask->kind == NEW_ASK_CALL, is_error) : result;
+    return result == E2E_OK ? answer_of(runner, client, ask->kind == NEW_ASK_CALL, is_error) : result;
 }
 
 bool new_resolve_tool(core_str_t tool, core_str_t *family, core_str_t *action) {

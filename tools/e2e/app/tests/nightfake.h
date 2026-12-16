@@ -14,7 +14,7 @@ typedef struct nightfake_night {
     int32_t silent_s;
 } nightfake_night;
 
-parity_new_rc nightfake_run(const nightfake_night *night);
+e2e_rc nightfake_run(const nightfake_night *night);
 uint32_t nightfake_refused(void);
 uint32_t nightfake_stored_once(void);
 uint32_t nightfake_stored(void);

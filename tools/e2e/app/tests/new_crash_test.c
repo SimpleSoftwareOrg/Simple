@@ -6,12 +6,12 @@
 
 enum { STORAGE = 1048576, FILES = 4, DISK = 524288 };
 
-static parity_new_runner runner;
+static e2e_runner runner;
 static _Alignas(16) unsigned char storage[STORAGE];
 static simfs_t place;
 
-static parity_outside_call call_of(const char *operation, const char *body) {
-    parity_outside_call call;
+static e2e_outside_call call_of(const char *operation, const char *body) {
+    e2e_outside_call call;
     memset(&call, 0, sizeof call);
     call.request.method = core_str_from_cstr("POST");
     call.request.host = core_str_from_cstr("v5.icash.bg");
@@ -25,13 +25,13 @@ static parity_outside_call call_of(const char *operation, const char *body) {
 
 static bool watching(void) {
     if (!simfs_init(&place, storage, sizeof storage, FILES, DISK)) return false;
-    parity_new_prepare(&runner, simfs_port(&place), (parity_new_bodies){NULL, NULL});
-    return parity_new_crash_place(&runner, &place) && parity_new_crash_watch(&runner, "icash", core_str_from_cstr("login"));
+    e2e_prepare(&runner, simfs_port(&place), (e2e_bodies){NULL, NULL});
+    return e2e_crash_place(&runner, &place) && e2e_crash_watch(&runner, "icash", core_str_from_cstr("login"));
 }
 
 static void t_a_request_sent_again_byte_for_byte_is_a_repeat(ctest_t *test) {
-    parity_outside_call first = call_of("login", "nonce=1");
-    parity_outside_call other = call_of("login", "nonce=2");
+    e2e_outside_call first = call_of("login", "nonce=1");
+    e2e_outside_call other = call_of("login", "nonce=2");
     CHECK(test, watching());
     new_crash_served(&runner, &first);
     new_crash_served(&runner, &other);
@@ -44,8 +44,8 @@ static void t_a_request_sent_again_byte_for_byte_is_a_repeat(ctest_t *test) {
 }
 
 static void t_only_the_watched_operation_is_counted(ctest_t *test) {
-    parity_outside_call listing = call_of("get-sale-items", "nonce=1");
-    parity_outside_call elsewhere = call_of("login", "nonce=3");
+    e2e_outside_call listing = call_of("get-sale-items", "nonce=1");
+    e2e_outside_call elsewhere = call_of("login", "nonce=3");
     elsewhere.route.service = "d1";
     CHECK(test, watching());
     new_crash_served(&runner, &listing);
@@ -58,16 +58,16 @@ static void t_only_the_watched_operation_is_counted(ctest_t *test) {
 }
 
 static void t_the_hook_refuses_what_it_cannot_use(ctest_t *test) {
-    char long_name[PARITY_OUTSIDE_OPERATION_BYTES + 1];
+    char long_name[E2E_OUTSIDE_OPERATION_BYTES + 1];
     memset(long_name, 'a', sizeof long_name);
     CHECK(test, watching());
-    CHECK(test, !parity_new_crash_arm(&runner, 0));
-    CHECK(test, parity_new_crash_arm(&runner, 1));
-    CHECK(test, !parity_new_crash_place(&runner, NULL));
-    CHECK(test, !parity_new_crash_watch(&runner, "icash", (core_str_t){long_name, sizeof long_name}));
-    CHECK(test, !parity_new_crash_watch(&runner, NULL, core_str_from_cstr("login")));
-    parity_new_prepare(&runner, simfs_port(&place), (parity_new_bodies){NULL, NULL});
-    CHECK(test, !parity_new_crash_arm(&runner, 1));
+    CHECK(test, !e2e_crash_arm(&runner, 0));
+    CHECK(test, e2e_crash_arm(&runner, 1));
+    CHECK(test, !e2e_crash_place(&runner, NULL));
+    CHECK(test, !e2e_crash_watch(&runner, "icash", (core_str_t){long_name, sizeof long_name}));
+    CHECK(test, !e2e_crash_watch(&runner, NULL, core_str_from_cstr("login")));
+    e2e_prepare(&runner, simfs_port(&place), (e2e_bodies){NULL, NULL});
+    CHECK(test, !e2e_crash_arm(&runner, 1));
 }
 
 CTEST_SUITE("new_crash", {"a_request_sent_again_byte_for_byte_is_a_repeat", t_a_request_sent_again_byte_for_byte_is_a_repeat},
