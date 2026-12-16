@@ -11,6 +11,7 @@ c_library(
     ],
     exported_deps = [
         "//lib/base/core:core",
+        "//lib/ds/slotindex:slotindex",
         "//lib/rt/evdecl:evdecl",
         "//systems/money/bank/catalog:catalog",
         "//systems/money/money/catalog:catalog",
@@ -33,6 +34,7 @@ c_library(
     ],
     exported_deps = [
         ":outside_money",
+        "//lib/ds/slotindex:kit",
         "//lib/rt/evtest:evtest",
         "//systems/outside/foreign:foreign",
     ],

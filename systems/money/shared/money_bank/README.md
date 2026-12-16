@@ -11,7 +11,7 @@ is `bank.wallet` (T645b), not this module.
 | Part | Content |
 |---|---|
 | module name | `money.bank`; descriptor `money_bank_module`; C prefix `money_bank` (D50) |
-| selector | `money.bank` (`money_bank_bank`, 868,408 bytes), the one member of `money_bank_state` |
+| selector | `money.bank` (`money_bank_bank`, 4,145,208 bytes), the one member of `money_bank_state` |
 | folds | `bank.cardpay_sale_set`, `cardpay_taken_up_to`, `cardpay_rejected`, `payreq_added`, `payreq_payment_marked`, `payreq_cancel_recorded`, `payreq_rejected` (catalog `systems/money/bank/catalog`, all external) |
 | reads | none |
 
@@ -24,7 +24,7 @@ changes alone is for the module of the subsystem that owns that fact (T645c).
 | Part | Content |
 |---|---|
 | `night[2048]` | per night, ascending, the old `cardpay_night_t`: counted till sales and their amount, tip and commission, other-source sales, sales not counted, `refused` |
-| `kept[8192]` | the ring of the last sales by first sight (`bank_cardpay_sale`, 48 bytes), a zero id marks a free slot |
+| `kept[65536]` | the ring of the last sales by first sight (`bank_cardpay_sale`, 48 bytes), a zero id marks a free slot; `by_sale` at the end of the state is its index by sale id (`lib/ds/slotindex`) |
 | `request[2048]` | per request, id `r` is record `r - 1`: the old `payreq_record_t` plus `reason_at`, `reason_len`, `text_missing` |
 | `reasons[131072]` | the pool of the reasons, in request order, appended once |
 | counters | `taken_up_to_utc`, `newest_utc`, `frozen_up_to_night`, `n_nights`, `n_kept`, `kept_next`, `n_requests`, `n_rejected` (cardpay facts), `n_request_rejected`, `n_reason_refused`, `reasons_used` |
@@ -45,7 +45,7 @@ A fact already applied (the same sale, request, payment or cancel) changes nothi
 another reason counts `n_reason_refused` and keeps the record. `time_us` is turned into seconds (an unknown time,
 `INT64_MIN`, is 0). The counts saturate at `UINT32_MAX`, the sums of a night saturate at the `int64_t` limits and a
 count removed from a night floors at 0. A stored count above its array is read as the array (`n_nights`, `n_requests`,
-`reasons_used`), a stored `kept_next` is taken modulo 8,192, and a stored reason outside the pool reads empty (ruling T1).
+`reasons_used`), a stored `kept_next` is taken modulo 65,536, and a stored reason outside the pool reads empty (ruling T1).
 
 A copy folds the fact of a refused step like any input (AE4): `a_refused_step_still_copies_the_fact`.
 
@@ -109,4 +109,4 @@ Not ported (they test code that is not in this module): `cardpay_layout_test`, `
 `cardpay_match_test`, `cardpay_hub_test`, `payreq_layout_test`, `payreq_request_test`, `payreq_reason_test`,
 `payreq_close_test`, `payreq_watch_test`, `payreq_hub_test`. Of `payreq_replay_test` the replay is `money_bank_property_test`
 and `money_bank_window_test`'s replay; its scenario goes through the reactor. The cases of the old `cardpay_property_test`
-use 150 sales, not 600 (a fold scans the 8,192 kept slots; the sanitizer run is the limit).
+use 150 sales, not 600 (the sanitizer run is the limit).

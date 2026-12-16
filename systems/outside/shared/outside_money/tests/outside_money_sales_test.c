@@ -97,13 +97,14 @@ static void t_a_complete_receipt_out_of_its_night_is_rejected(ctest_t *test) {
     CHECK_EQ_U64(test, state()->sales.n_rejected, 2);
 }
 
-static void t_the_ring_of_4096_forgets_the_oldest_receipt(ctest_t *test) {
+static void t_a_full_ring_forgets_the_oldest_receipt(ctest_t *test) {
     CHECK(test, outside_money_bench_open());
     image = *state();
     for (uint32_t slot = 0; slot < OUTSIDE_MONEY_KEPT_CAP; slot++) {
         image.sales.kept[slot] = outside_money_bench_receipt(slot + 1u, MONEY_RECEIPT_OPEN, BENCH_NIGHT);
     }
     image.sales.n_kept = OUTSIDE_MONEY_KEPT_CAP;
+    outside_money_bench_index(&image);
     image.sales.nights[0] = BENCH_NIGHT;
     image.sales.n_nights = 1;
     CHECK_EQ_I64(test, outside_money_bench_preset(&image), EVTEST_OK);
@@ -114,6 +115,7 @@ static void t_the_ring_of_4096_forgets_the_oldest_receipt(ctest_t *test) {
     CHECK_EQ_U64(test, state()->sales.n_kept, OUTSIDE_MONEY_KEPT_CAP);
     CHECK(test, put(2, MONEY_RECEIPT_COMPLETE));
     CHECK_EQ_U64(test, state()->sales.kept_next, 1);
+    CHECK(test, slotindex_kit_sound(&state()->sales.by_receipt, state()->sales.kept, outside_money_bench_bucket));
 }
 
 static void t_a_new_night_with_1024_held_is_rejected(ctest_t *test) {
@@ -159,7 +161,7 @@ CTEST_SUITE("outside_money_sales",
     {"a_void_receipt_keeps_no_amounts", t_a_void_receipt_keeps_no_amounts},
     {"a_malformed_receipt_only_counts_a_rejection", t_a_malformed_receipt_only_counts_a_rejection},
     {"a_complete_receipt_out_of_its_night_is_rejected", t_a_complete_receipt_out_of_its_night_is_rejected},
-    {"the_ring_of_4096_forgets_the_oldest_receipt", t_the_ring_of_4096_forgets_the_oldest_receipt},
+    {"a_full_ring_forgets_the_oldest_receipt", t_a_full_ring_forgets_the_oldest_receipt},
     {"a_new_night_with_1024_held_is_rejected", t_a_new_night_with_1024_held_is_rejected},
     {"nights_are_held_in_order", t_nights_are_held_in_order},
     {"the_taken_up_to_mark_keeps_its_maximum", t_the_taken_up_to_mark_keeps_its_maximum})

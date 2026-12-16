@@ -5,12 +5,13 @@
 #include <stddef.h>
 #include <stdint.h>
 
+#include "lib/ds/slotindex/slotindex.h"
 #include "lib/rt/evdecl/evdecl.h"
 #include "systems/money/money/catalog/money_catalog.h"
 
 enum {
     MONEY_SALES_SHARED_NIGHTS_CAP = 1024,
-    MONEY_SALES_SHARED_KEPT_CAP = 4096,
+    MONEY_SALES_SHARED_KEPT_CAP = SLOTINDEX_SLOTS,
     MONEY_SALES_SHARED_LANES = 2,
     MONEY_SALES_SHARED_LANE_DOOR = 0,
     MONEY_SALES_SHARED_LANE_BAR = 1,
@@ -24,7 +25,7 @@ enum {
     MONEY_SALES_SHARED_MONTH_BYTES = 48,
     MONEY_SALES_SHARED_NIGHT_BYTES = 640,
     MONEY_SALES_SHARED_KEPT_BYTES = 40,
-    MONEY_SALES_SHARED_STATE_BYTES = 819232
+    MONEY_SALES_SHARED_STATE_BYTES = 3801120
 };
 
 typedef struct money_sales_shared_split {
@@ -92,6 +93,7 @@ typedef struct money_sales_shared_sales {
     int32_t frozen_up_to_night;
     uint32_t n_rejected;
     uint32_t reserved;
+    slotindex by_receipt;
 } money_sales_shared_sales;
 
 typedef struct money_sales_shared_state {
@@ -115,8 +117,8 @@ _Static_assert(sizeof(money_sales_shared_kept) == sizeof(money_sales_receipt), "
 _Static_assert(offsetof(money_sales_shared_kept, complete_utc) == offsetof(money_sales_receipt, complete_utc), "kept layout");
 _Static_assert(offsetof(money_sales_shared_kept, reg) == offsetof(money_sales_receipt, reg), "kept layout");
 _Static_assert(offsetof(money_sales_shared_sales, kept) == 655360, "money_sales_shared_sales has no implicit padding");
-_Static_assert(offsetof(money_sales_shared_sales, taken_up_to_utc) == 819200, "money_sales_shared_sales has no implicit padding");
-_Static_assert(sizeof(money_sales_shared_sales) == MONEY_SALES_SHARED_STATE_BYTES, "the sales state is 819232 bytes");
+_Static_assert(offsetof(money_sales_shared_sales, taken_up_to_utc) == 3276800, "money_sales_shared_sales has no implicit padding");
+_Static_assert(sizeof(money_sales_shared_sales) == MONEY_SALES_SHARED_STATE_BYTES, "the sales state is 3,801,120 bytes");
 _Static_assert(sizeof(money_sales_shared_state) == MONEY_SALES_SHARED_STATE_BYTES, "the module state is the sales state");
 _Static_assert(MONEY_SALES_SHARED_HOURS == MONEY_NIGHT_HOURS, "the hours of a night");
 _Static_assert(sizeof(money_sales_hour) == 8, "an hour record is 8 bytes");

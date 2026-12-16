@@ -6,12 +6,13 @@
 #include <stdint.h>
 
 #include "lib/base/core/str.h"
+#include "lib/ds/slotindex/slotindex.h"
 #include "lib/rt/evdecl/evdecl.h"
 #include "systems/money/bank/catalog/bank_catalog.h"
 
 enum {
     MONEY_BANK_NIGHTS_CAP = 2048,
-    MONEY_BANK_KEPT_CAP = 8192,
+    MONEY_BANK_KEPT_CAP = SLOTINDEX_SLOTS,
     MONEY_BANK_REQUESTS_CAP = 2048,
     MONEY_BANK_REASON_MAX = 140,
     MONEY_BANK_REASON_POOL_BYTES = 131072,
@@ -24,7 +25,7 @@ enum {
     MONEY_BANK_MICROSECONDS = 1000000,
     MONEY_BANK_NIGHT_BYTES = 64,
     MONEY_BANK_REQUEST_BYTES = 104,
-    MONEY_BANK_STATE_BYTES = 868408
+    MONEY_BANK_STATE_BYTES = 4145208
 };
 
 typedef enum {
@@ -87,6 +88,7 @@ typedef struct money_bank_bank {
     uint32_t n_reason_refused;
     uint32_t reasons_used;
     uint32_t reserved;
+    slotindex by_sale;
 } money_bank_bank;
 
 typedef struct money_bank_state {
@@ -123,13 +125,13 @@ _Static_assert(offsetof(money_bank_request, reason_len) == 78, "money_bank_reque
 _Static_assert(offsetof(money_bank_request, txn) == 80, "money_bank_request has no implicit padding");
 _Static_assert(offsetof(money_bank_request, reason_at) == 96, "money_bank_request has no implicit padding");
 _Static_assert(offsetof(money_bank_bank, kept) == 131072, "money_bank_bank has no implicit padding");
-_Static_assert(offsetof(money_bank_bank, request) == 524288, "money_bank_bank has no implicit padding");
-_Static_assert(offsetof(money_bank_bank, reasons) == 737280, "money_bank_bank has no implicit padding");
-_Static_assert(offsetof(money_bank_bank, taken_up_to_utc) == 868352, "money_bank_bank has no implicit padding");
-_Static_assert(offsetof(money_bank_bank, n_nights) == 868368, "money_bank_bank has no implicit padding");
-_Static_assert(offsetof(money_bank_bank, n_requests) == 868384, "money_bank_bank has no implicit padding");
-_Static_assert(offsetof(money_bank_bank, reasons_used) == 868400, "money_bank_bank has no implicit padding");
-_Static_assert(sizeof(money_bank_bank) == MONEY_BANK_STATE_BYTES, "the bank state is 868408 bytes");
+_Static_assert(offsetof(money_bank_bank, request) == 3276800, "money_bank_bank has no implicit padding");
+_Static_assert(offsetof(money_bank_bank, reasons) == 3489792, "money_bank_bank has no implicit padding");
+_Static_assert(offsetof(money_bank_bank, taken_up_to_utc) == 3620864, "money_bank_bank has no implicit padding");
+_Static_assert(offsetof(money_bank_bank, n_nights) == 3620880, "money_bank_bank has no implicit padding");
+_Static_assert(offsetof(money_bank_bank, n_requests) == 3620896, "money_bank_bank has no implicit padding");
+_Static_assert(offsetof(money_bank_bank, reasons_used) == 3620912, "money_bank_bank has no implicit padding");
+_Static_assert(sizeof(money_bank_bank) == MONEY_BANK_STATE_BYTES, "the bank state is 4,145,208 bytes");
 _Static_assert(sizeof(money_bank_state) == MONEY_BANK_STATE_BYTES, "the module state is the bank state");
 _Static_assert(sizeof(bank_cardpay_sale) == 48, "a kept sale is 48 bytes");
 _Static_assert(MONEY_BANK_NIGHT_MIN == BANK_DAY_MIN && MONEY_BANK_NIGHT_MAX == BANK_DAY_MAX, "the night range");

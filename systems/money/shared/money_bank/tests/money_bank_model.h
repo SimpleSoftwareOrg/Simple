@@ -4,9 +4,10 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+#include "lib/ds/slotindex/tests/slotindex_kit.h"
 #include "systems/money/shared/money_bank/tests/money_bank_bench.h"
 
-enum { MODEL_NIGHTS = 2048, MODEL_KEPT = 8192, MODEL_REQUESTS = 2048, MODEL_POOL = 131072, MODEL_REASON = 140 };
+enum { MODEL_NIGHTS = 2048, MODEL_KEPT = 65536, MODEL_REQUESTS = 2048, MODEL_POOL = 131072, MODEL_REASON = 140 };
 
 typedef struct model_night {
     int32_t night;
@@ -77,6 +78,7 @@ int64_t money_bank_model_seconds(int64_t time_us);
 
 void money_bank_model_preset(model *wanted, uint8_t selector, uint32_t raw);
 void model_export(const model *wanted, money_bank_bank *state);
+uint32_t money_bank_model_bucket(const void *rows, uint32_t slot);
 void model_compare(const model *wanted, const money_bank_bank *state);
 
 #endif

@@ -12,7 +12,7 @@ fold-only: no handler, no read, no slot, no scratch. It replaces the reads of th
 | Part | Content |
 |---|---|
 | module name | `outside.money`; descriptor `outside_money_module`; C prefix `outside_money` (D50) |
-| selector | `outside.money` (`outside_money_money`, 248,784 bytes), the one member of `outside_money_state`; four parts side by side: `pos` (`outside_money_pos`, 72,208 bytes), `sales` (`outside_money_sales`, 167,960 bytes), `card` (`outside_money_card`, 8,216 bytes), `wallet` (`outside_money_wallet`, 400 bytes) |
+| selector | `outside.money` (`outside_money_money`, 3,230,672 bytes), the one member of `outside_money_state`; four parts side by side: `pos` (`outside_money_pos`, 72,208 bytes), `sales` (`outside_money_sales`, 3,149,848 bytes, its receipts indexed by number through `lib/ds/slotindex`), `card` (`outside_money_card`, 8,216 bytes), `wallet` (`outside_money_wallet`, 400 bytes) |
 | folds | the 21 Money entries of `outside.foreign`: kinds `OUTSIDE_FOREIGN_POS_GROUP_SET` to `OUTSIDE_FOREIGN_BANK_WALLET_TXN_SET`, then `OUTSIDE_FOREIGN_POS_ITEM_SET`, `_ITEM_GONE`, `_ITEM_DROPPED` (indices 70 to 72, appended by this task) |
 | reads | none |
 
@@ -43,7 +43,7 @@ and the newest time) and the transactions (only the newest time).
 | `pos.category_change_set` | the change of a held group; an ADD for a new local group takes a free slot | unknown non-local group; no free slot |
 | `pos.category_applied` | a local group takes the outside id once (and the item changes follow it); DONE writes name and order and frees the change; STILL_WAITING makes it an UPDATE | never; ignored for another group or a taken id |
 | `pos.category_failed` | state FAILED and the reason | never |
-| `money.sales_receipt_set` | void amounts zeroed; the receipt replaces its kept record or takes the next slot of a ring of 4,096; its night joins the sorted nights; `complete_utc` 0 unless complete | the owner's checks; a new night when 1,024 are held |
+| `money.sales_receipt_set` | void amounts zeroed; the receipt replaces its kept record or takes the next slot of a ring of 65,536; its night joins the sorted nights; `complete_utc` 0 unless complete | the owner's checks; a new night when 1,024 are held |
 | `money.sales_taken_up_to` | the mark rises, never falls | never |
 | `bank.cardpay_sale_set` | the night joins the sorted nights, `newest_utc` rises | the owner's checks; a new night when 2,048 are held |
 | `bank.cardpay_taken_up_to` | the mark rises | not after the epoch or past the last night |

@@ -12,12 +12,12 @@ views read it; the reactor of the old module (checks, `TOO_OLD`, `FULL`, the fac
 | Part | Content |
 |---|---|
 | module name | `money.sales_shared`; descriptor `money_sales_shared_module`; C prefix `money_sales_shared` (D50) |
-| selector | `money.sales_shared` (`money_sales_shared_sales`, 819,232 bytes: 1,024 night records of 640 bytes, a ring of 4,096 kept receipts of 40 bytes, the mark, five counters), the one member of `money_sales_shared_state` |
+| selector | `money.sales_shared` (`money_sales_shared_sales`, 3,801,120 bytes: 1,024 night records of 640 bytes, a ring of 65,536 kept receipts of 40 bytes, the mark, five counters, the index of the kept receipts by number, `lib/ds/slotindex`), the one member of `money_sales_shared_state` |
 | folds | `money.sales_receipt_set`, `money.sales_night_totals_set`, `money.sales_night_totals_dropped`, `money.sales_taken_up_to`, `money.sales_rejected` (catalog `systems/money/money/catalog`, all external) |
 | reads | none |
 
-The layout of every record is the old one byte for byte (`sales_night_t` 640, `sales_kept_t` 40, `sales_slice_t`
-819,232), so the converter can fill the part from the old facts. The per-text pools of BF1 do not apply: the sales
+The layout of every night and kept record is the old one byte for byte (`sales_night_t` 640, `sales_kept_t` 40); the
+old slice held 4,096 kept receipts and no index, so its size was 819,232 bytes. The per-text pools of BF1 do not apply: the sales
 state holds no text. `money.sales_night_figures` is not folded here: it is an output of `sales` (T643a), computed
 from this part.
 
@@ -42,7 +42,7 @@ anything, and the contribution of a receipt (at most 3 x 10,000,000 cents) is ad
 withdrawal of a kept record whose time, night or amounts lie outside the ranges (only a stored or preset state can
 hold one) is computed with clamped time functions and a checked subtraction. A stored `n_nights` above 1,024 never
 indexes past the array (the used count is the smaller of the two, and the table is "full" at 1,024 or more); a stored
-`kept_next` is taken modulo 4,096.
+`kept_next` is taken modulo 65,536.
 
 A fact applied twice gives the same bytes as applied once; a replay of the facts into a zero part gives the same bytes
 (`refold_gives_the_same_state`). The fold does not check `frozen_up_to_night`: whether a receipt is too old is the
@@ -84,7 +84,7 @@ until it is next folded.
 | `tests/money_sales_shared_fold_test.c` | the old `sales_fold` cases, one test per entry |
 | `tests/money_sales_shared_refused_test.c` | `a_refused_step_still_copies_the_fact` for each of the five facts |
 | `tests/money_sales_shared_select_test.c` | the old `sales_select` cases |
-| `tests/money_sales_shared_capacity_test.c` | the old `sales_capacity` cases as facts: 1,024 nights, the ring of 4,096, eviction and freezing |
+| `tests/money_sales_shared_capacity_test.c` | the old `sales_capacity` cases as facts: 1,024 nights, the ring of 65,536, eviction and freezing, the index after an eviction |
 | `tests/money_sales_shared_receipts_test.c` | the old `sales_receipts` cases (the list of a night, the kept time) |
 | `tests/money_sales_shared_split_test.c` | the old `sales_split` cases (split, hours, month) |
 | `tests/money_sales_shared_replay_test.c` | the old `sales_replay` cases: the logged facts of an old log, byte by byte |
