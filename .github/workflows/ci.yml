@@ -299,6 +299,19 @@ jobs:
           .github/ci/shape-test.sh
           .github/ci/shape.sh "$BASE"
           echo "shape lock in $((SECONDS - start)) s"
+      - name: Who sees what in cases and knowhow against the base's, and its cases (.github/ci/reads.sh; the label access:ok lets an intended change through)
+        if: env.TESTED != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT: ${{ github.event_name }}
+          PR: ${{ github.event.pull_request.number }}
+          REF: ${{ github.ref }}
+          SHA: ${{ github.sha }}
+        run: |
+          start=$SECONDS
+          .github/ci/reads-test.sh
+          .github/ci/reads.sh "$BASE"
+          echo "reads in $((SECONDS - start)) s"
       - name: Gate
         if: env.TESTED != 'true'
         run: .github/ci/setup.sh
