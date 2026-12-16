@@ -24,8 +24,8 @@ c_library(
         "//lib/rt/evplan:evplan",
         "//lib/rt/rawfile:rawfile",
         "//lib/sim/hostsim:hostsim",
-        "//tools/parity/case:case",
-        "//tools/parity/new:new",
+        "//tools/e2e/case:case",
+        "//tools/e2e/app:new",
     ],
 )
 

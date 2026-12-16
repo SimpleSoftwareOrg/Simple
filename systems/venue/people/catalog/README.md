@@ -40,7 +40,7 @@ refusal, or the internal-failure text); `seed_next` `next` 0..128 and `done` 0..
 value (the converter's record, nothing consumes it).
 
 `people_table` holds the four tool rows (`list_people`, `add_person`, `update_person`, `remove_person`) byte for byte
-as `tools/parity/golden/rows/people.txt`; its row index is the call ticket's `tool` (`PEOPLE_TOOL_*`). It has no family,
+as `tools/e2e/golden/rows/people.txt`; its row index is the call ticket's `tool` (`PEOPLE_TOOL_*`). It has no family,
 action or endpoint row (Front's table has them).
 
 ## `clock.wake`

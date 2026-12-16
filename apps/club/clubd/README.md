@@ -83,7 +83,7 @@ transport; `tests/kit.c` stops the process on its first turn after it listens) a
 | `start_test` | data directory, blob directory, held lock, poisoned file, port in use (all exit 1 and no serving line), the serving line, a restart, a torn end cut and said |
 | `exit_test` | exit 0 and replay `SAME`, exit 3 on a failed append, a restart after it, the low-space line and its recovery |
 | `kept_test` | with a blob place as large as the data disk, `tools/list` asked three times leaves a `STORED` row; after a stop, `blobs/` emptied or each blob overwritten, the restart answers `tools/list` three times with status 200 and the first answer's bytes and says the rebuild once; with `blobs/` whole it rebuilds nothing |
-| `people_test` | `serves_people_over_mcp_in_simulation`: a fixture token of `hostsim` (`tools/parity/keys`, S2) signs `caller01` in; `people list`, `people add` and `people list` are answered over MCP and the file replays `SAME` |
+| `people_test` | `serves_people_over_mcp_in_simulation`: a fixture token of `hostsim` (`tools/e2e/keys`, S2) signs `caller01` in; `people list`, `people add` and `people list` are answered over MCP and the file replays `SAME` |
 | `main_test` | the production `root_main` with this configuration: `import` is usage (exit 2); an unreadable credentials directory exits 1 and makes no directory |
 | `page_test` | the page and its script are the two files, whole; no inline style or script, no other address |
 | `status_newer_test` | `a_newer_log_is_read_and_the_skipped_records_are_said`: a served file with an added OPEN whose first catalog lists one more kind, and two records of that kind: exit 0, the line on standard error, the five lines on standard output |
