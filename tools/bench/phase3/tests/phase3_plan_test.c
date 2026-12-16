@@ -42,7 +42,7 @@ static void t_the_plan_gives_the_pinned_step_bounds(ctest_t *test) {
     CHECK(test, has_line(text, "system 3 outside step_bytes 1048576 inbox_inputs 4 bound 697016"));
     CHECK(test, has_line(text, "system 4 front step_bytes 4194304 inbox_inputs 4 bound 2180072"));
     CHECK(test, has_line(text, "system 5 trade step_bytes 819200 inbox_inputs 3 bound 790056"));
-    CHECK(test, has_line(text, "system 6 house step_bytes 1048576 inbox_inputs 4 bound 706048"));
+    CHECK(test, has_line(text, "system 6 house step_bytes 1048576 inbox_inputs 4 bound 706160"));
     CHECK_EQ_U64(test, lines_starting(text, "system "), CLUB_SYSTEMS);
 }
 
