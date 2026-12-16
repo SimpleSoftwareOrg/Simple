@@ -1,0 +1,28 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "served",
+    srcs = ["src/served_build.c", "src/served_slots.c"],
+    headers = ["served.h"],
+    deps = ["//lib/mod/declare/catalog:catalog"],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//lib/fmt/mcpwrap:mcpwrap",
+        "//lib/mod/call/catalog:catalog",
+        "//lib/mod/endpoints/catalog:catalog",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "kit",
+    srcs = ["tests/kit.c"],
+    headers = ["tests/kit.h"],
+    exported_deps = [":served"],
+)
+
+c_test(name = "served_build_test", srcs = ["tests/served_build_test.c"], deps = [":kit", ":served"])
+
+c_test(name = "served_slots_test", srcs = ["tests/served_slots_test.c"], deps = [":kit", ":served"])
+
+c_fuzz(name = "served_fuzz", srcs = ["tests/served_fuzz.c"], deps = [":kit", ":served"])
