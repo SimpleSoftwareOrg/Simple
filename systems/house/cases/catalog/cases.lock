@@ -125,13 +125,13 @@ range field part 0 63
 range field upload 1 4294967295
 range field outcome 0 7
 range field parts 0 64
-range field type 0 5
+range field type 0 7
 23 upload.answer a50689f5169c957f1980a97c18e0c95894f6446bf5ecdb32d087a62e4486e3d6
 range field status 200 599
 range field parts 0 64
 24 upload.serve 9149b6516da05053b05f38901c5d51e2044e155e66217926bed8d80494f3db2a
 range field media 1 4294967295
-range field type 1 6
+range field type 1 7
 range field store 1 2
 range field parts 1 64
 25 upload.sent 58632000d0a9d514b597beac33c0dde37efe44e70d139425131ea077651c056c

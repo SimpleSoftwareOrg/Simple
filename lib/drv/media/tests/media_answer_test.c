@@ -53,11 +53,11 @@ static void t_the_script_and_json_answers_allow_nothing(ctest_t *test) {
 
 static void t_every_download_is_a_named_attachment_in_a_sandbox(ctest_t *test) {
     static const char *const types[] = {"", "image/jpeg", "image/png", "image/webp", "video/mp4", "video/webm",
-                                        "text/markdown; charset=utf-8"};
+                                        "text/markdown; charset=utf-8", "video/quicktime"};
     static const char *const names[] = {"", "media-4294967295.jpg", "media-4294967295.png", "media-4294967295.webp",
-                                        "media-4294967295.mp4", "media-4294967295.webm", "export-4294967295.md"};
+                                        "media-4294967295.mp4", "media-4294967295.webm", "export-4294967295.md", "media-4294967295.mov"};
     static char expected[1024];
-    for (uint32_t type = MEDIA_TYPE_JPEG; type <= MEDIA_TYPE_MARKDOWN; type++) {
+    for (uint32_t type = MEDIA_TYPE_JPEG; type <= MEDIA_TYPE_QUICKTIME; type++) {
         media_answer answer = answer_of(MEDIA_ANSWER_MEDIA, 200, 67108864);
         answer.type = type;
         answer.number = UINT32_MAX;
@@ -217,7 +217,7 @@ static void t_a_type_and_a_number_belong_to_a_file(ctest_t *test) {
     answer = answer_of(MEDIA_ANSWER_JSON, 200, 5);
     answer.type = MEDIA_TYPE_PNG;
     CHECK_EQ_U64(test, media_answer_write(&answer, out, sizeof out), 0);
-    answer.type = MEDIA_TYPE_MARKDOWN + 1;
+    answer.type = MEDIA_TYPE_QUICKTIME + 1;
     answer.kind = MEDIA_ANSWER_MEDIA;
     answer.number = 1;
     CHECK_EQ_U64(test, media_answer_write(&answer, out, sizeof out), 0);

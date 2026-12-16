@@ -49,7 +49,7 @@ static const row_expect part_put_rows[] = {
     {"bytes", EV_U32, EV_PLAIN, 20, 1, true, 0, 1048576},
     {"outcome", EV_U8, EV_PLAIN, 24, 1, true, 0, 7},
     {"part", EV_U8, EV_PLAIN, 25, 1, true, 0, 63},
-    {"type", EV_U8, EV_PLAIN, 26, 1, true, 0, 5},
+    {"type", EV_U8, EV_PLAIN, 26, 1, true, 0, 7},
     {"reserved", EV_U8, EV_RESERVED, 27, 5, false, 0, 0},
 };
 
@@ -60,7 +60,7 @@ static const row_expect finished_rows[] = {
     {"upload", EV_U32, EV_PLAIN, 24, 1, true, 1, 4294967295},
     {"outcome", EV_U8, EV_PLAIN, 28, 1, true, 0, 7},
     {"parts", EV_U8, EV_TAIL_COUNT, 29, 1, true, 0, 64},
-    {"type", EV_U8, EV_PLAIN, 30, 1, true, 0, 5},
+    {"type", EV_U8, EV_PLAIN, 30, 1, true, 0, 7},
     {"reserved", EV_U8, EV_RESERVED, 31, 1, false, 0, 0},
     {"hash", EV_U8, EV_PLAIN, 32, 32, false, 0, 0},
 };
@@ -81,7 +81,7 @@ static const row_expect serve_rows[] = {
     {"conn", EV_U64, EV_PLAIN, 8, 1, false, 0, 0},
     {"bytes", EV_U64, EV_PLAIN, 16, 1, false, 0, 0},
     {"media", EV_U32, EV_PLAIN, 24, 1, true, 1, 4294967295},
-    {"type", EV_U8, EV_PLAIN, 28, 1, true, 1, 6},
+    {"type", EV_U8, EV_PLAIN, 28, 1, true, 1, 7},
     {"store", EV_U8, EV_PLAIN, 29, 1, true, 1, 2},
     {"parts", EV_U8, EV_TAIL_COUNT, 30, 1, true, 1, 64},
     {"reserved", EV_U8, EV_RESERVED, 31, 1, false, 0, 0},
@@ -187,6 +187,7 @@ static void t_codes_keep_their_values_2(ctest_t *test) {
     CHECK_EQ_U64(test, UPLOAD_TYPE_MP4, 4);
     CHECK_EQ_U64(test, UPLOAD_TYPE_WEBM, 5);
     CHECK_EQ_U64(test, UPLOAD_TYPE_MARKDOWN, 6);
+    CHECK_EQ_U64(test, UPLOAD_TYPE_QUICKTIME, 7);
     CHECK_EQ_U64(test, UPLOAD_ASK_OPEN, 1);
     CHECK_EQ_U64(test, UPLOAD_ASK_PART, 2);
     CHECK_EQ_U64(test, UPLOAD_ASK_DONE, 3);
