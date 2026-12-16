@@ -5,6 +5,7 @@ c_library(
     srcs = glob(["src/*.c"]),
     headers = [
         "cases_file.h",
+        "cases_file_access.h",
         "cases_file_show.h",
     ] + glob(["src/*.h"]),
     deps = [
@@ -17,6 +18,8 @@ c_library(
         "//systems/house/cases/catalog:catalog",
         "//systems/house/cases/cases_keep:cases_keep",
         "//systems/house/cases/cases_words:cases_words",
+        "//systems/house/shared/house_access:house_access",
+        "//systems/house/shared/house_roles:house_roles",
     ],
     visibility = ["PUBLIC"],
 )
@@ -30,6 +33,15 @@ c_library(
     headers = ["tests/cases_file_kit.h"],
     exported_deps = [":cases_file"],
     visibility = ["//systems/house/..."],
+)
+
+c_test(
+    name = "cases_file_access_test",
+    srcs = ["tests/cases_file_access_test.c"],
+    deps = [
+        ":kit",
+        "//systems/house/cases/cases_keep:kit",
+    ],
 )
 
 c_test(

@@ -122,7 +122,8 @@ The text pools are shared by many rows; a text that does not fit is refused with
 nothing is overwritten or evicted. No argument is named `action`: Front's family `cases` already uses that name to
 choose the tool, so an action's number is `number`. The argument readers and the plain words of a reply (days, times,
 numbers, status, place and level) are the helper library `cases_words` (F537), kept apart so this module stays under its
-2,000 code lines; each recorded kind has its own emit in `cases_ask_glue.c`. `get_case` lists the case's uploaded files (`cases_media_show.h`, F540); files on
+2,000 code lines. For the same reason the texts of a case's people, related cases and actions, of a profile and of the list of profiles are in `cases.file`
+(F555), together with the rule who may see which profile (`cases_file_access.h`): this module fills in the caller, the day and the books and has no copy of it; each recorded kind has its own emit in `cases_ask_glue.c`. `get_case` lists the case's uploaded files (`cases_media_show.h`, F540); files on
 entries, ban photos and the case export are not here yet;
 the audit rows themselves are the selector of `cases_audit`.
 

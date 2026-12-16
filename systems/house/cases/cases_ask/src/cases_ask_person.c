@@ -88,56 +88,11 @@ void cases_ask_set_person(const cases_ask_run *run) {
     cases_ask_noted(run, &note);
 }
 
-typedef struct person_shown {
-    const cases_ask_run *run;
-    const cases_file_profile *found;
-    cases_file_person_texts texts;
-} person_shown;
-
-static void put_case_line(rows *builder, const person_shown *shown, const cases_file_link *link) {
-    rows_literal(builder, "\n- case ");
-    rows_unsigned(builder, CASES_ASK_KEY_NUMBER, link->case_id);
-    rows_literal(builder, ": ");
-    cases_file_show_put_part(builder, shown->run->facts.actions, link, false);
-}
-
-static void put_cases(rows *builder, const person_shown *shown) {
-    const cases_people *people = shown->run->facts.people;
-    uint32_t count = cases_file_bounded(people->link_count, CASES_FILE_LINKS);
-    bool listed = false;
-    rows_begin(builder, CASES_ASK_SHAPE_LINE);
-    rows_literal(builder, "Cases:");
-    for (uint32_t index = 0; index < count; index++) {
-        const cases_file_link *link = &people->links[index];
-        if (link->profile != shown->found->profile || !cases_ask_may_see_id(shown->run, link->case_id)) continue;
-        listed = true;
-        put_case_line(builder, shown, link);
-    }
-    rows_literal(builder, listed ? "\n" : " none\n");
-}
-
-static void fill_person(rows *builder, const void *subject) {
-    const person_shown *shown = subject;
-    rows_begin(builder, CASES_ASK_SHAPE_LINE);
-    rows_literal(builder, "Profile ");
-    rows_unsigned(builder, CASES_ASK_KEY_NUMBER, shown->found->profile);
-    rows_literal(builder, ": ");
-    cases_words_put_plain(builder, shown->texts.alias);
-    rows_literal(builder, "\n");
-    if (shown->texts.description.len > 0u) rows_text(builder, CASES_ASK_KEY_TEXT, shown->texts.description);
-    if (shown->texts.description.len > 0u) rows_literal(builder, "\n");
-    if (shown->run->caller.role == HOUSE_ROLE_OWNER && shown->texts.contacts.len > 0u) {
-        rows_literal(builder, "Contacts: ");
-        rows_text(builder, CASES_ASK_KEY_TEXT, shown->texts.contacts);
-        rows_literal(builder, "\n");
-    }
-    put_cases(builder, shown);
-}
-
 void cases_ask_person(const cases_ask_run *run) {
     uint32_t profile = 0;
-    person_shown shown = {.run = run};
-    rows_reply reply = {.fill = fill_person, .subject = &shown};
+    cases_file_viewer viewer = cases_ask_viewer(run);
+    cases_file_show_person shown = {.viewer = &viewer, .actions = run->facts.actions};
+    rows_reply reply = {.fill = cases_file_show_fill_person, .subject = &shown};
     cases_ask_known(run, get_keys, GET_KEYS);
     (void)cases_words_id(run->reader, "profile", true, &profile);
     (void)cases_ask_profile(run, profile, HOUSE_CASE_PERSON, &shown.found);
