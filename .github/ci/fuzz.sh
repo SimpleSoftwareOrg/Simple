@@ -3,7 +3,7 @@
 # Buck2 action that runs the libFuzzer binary with -seed=1 -runs=$FUZZ_RUNS ([rigor] fuzz_runs) and writes the verdict, the report and
 # the reproducer as its outputs. The count is in the action, and no time limit is, so an unchanged binary gives the same verdict. Every
 # action runs here (.github/ci/local.buckconfig: no build cache). Run inside the worker image (in-image.sh). Writes OUT.verdicts
-# ("TARGET<TAB>pass|fail rc=N"), copies each failed run's report and reproducer under OUT.d/, and exits 1 when the build or a run failed.
+# ("TARGET<TAB>pass|fail rc=N") and OUT.actions (the action-end events, for the seconds of each target), copies each failed run's report and reproducer under OUT.d/, and exits 1 when the build or a run failed.
 set -uo pipefail
 out="$1"
 shift
@@ -12,6 +12,7 @@ mkdir -p "$out.d"
 : > "$out.verdicts"
 code=0
 gate/tools/buck2 build "${flags[@]}" --show-full-output "$@" > "$out.listing" || code=1
+gate/tools/buck2 log show 2> /dev/null | grep '"SpanEnd".*"ActionExecution"' > "$out.actions" || true
 gate/tools/buck2 kill > /dev/null 2>&1 || true
 while read -r target report; do
   [ -f "$report" ] || continue
