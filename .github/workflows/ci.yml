@@ -272,6 +272,9 @@ jobs:
         run: .github/runner-budget.sh
       - name: Deploy result lines (what each line of the VM's forced command means; .github/ci/deploy-result-test.sh)
         run: .github/ci/deploy-result-test.sh
+      - name: A deploy that cannot reach the VM, and the second job that tries it once more (.github/ci/deploy-test.sh)
+        if: env.TESTED != 'true'
+        run: .github/ci/deploy-test.sh
       - name: A push skips test and fuzz legs only after its merge group passed, and ci green forgives only those (needs-check.sh)
         if: env.TESTED != 'true'
         run: .github/ci/needs-check.sh
@@ -712,6 +715,8 @@ jobs:
       contents: read
       actions: read
       issues: write
+    outputs:
+      unreachable: ${{ steps.deploy.outputs.unreachable }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -726,6 +731,47 @@ jobs:
           name: clubd-main
           path: ${{ runner.temp }}/clubd
       - name: Deploy the merge queue's clubd, attested for main, to production (forced command on the VM)
+        id: deploy
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DEPLOY_KEY: ${{ secrets.CLUBD_DEPLOY_KEY }}
+          DEPLOY_KNOWN_HOSTS: ${{ secrets.CLUBD_KNOWN_HOSTS }}
+          DEPLOY_HOST: ${{ secrets.CLUBD_DEPLOY_HOST }}
+          DEPLOY_PORT: ${{ vars.CLUBD_DEPLOY_PORT }}
+          DEPLOY_USER: ${{ vars.CLUBD_DEPLOY_USER }}
+          AGAIN: 'yes'
+          MERGED_AT: '@${{ github.event.repository.pushed_at }}'
+        run: .github/ci/deploy.sh "$RUNNER_TEMP/clubd" "$GITHUB_SHA"
+
+  # The VM could not be reached from the runner of `deploy`, and nothing was sent (deploy.sh, AGAIN): the same clubd once more, from a fresh
+  # runner with another address. It needs `deploy` alone, so it takes its place in the group right after it, before a later push's deploy.
+  deploy-again:
+    if: needs.deploy.outputs.unreachable == 'true'
+    needs: deploy
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    environment: production
+    concurrency:
+      group: production
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      actions: read
+      issues: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: .github/ci
+      - name: Standard free runner
+        env:
+          PRIVATE: ${{ github.event.repository.private }}
+        run: .github/ci/guard.sh
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: clubd-main
+          path: ${{ runner.temp }}/clubd
+      - name: Deploy the same clubd once more (forced command on the VM); unreachable from here too opens the issue
         env:
           GH_TOKEN: ${{ github.token }}
           DEPLOY_KEY: ${{ secrets.CLUBD_DEPLOY_KEY }}

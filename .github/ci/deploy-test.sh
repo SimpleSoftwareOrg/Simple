@@ -1,0 +1,108 @@
+#!/usr/bin/env bash
+# .github/ci/deploy-test.sh: deploy.sh against stand-ins of ssh, gh and sleep: what it does when the VM cannot be reached from its runner, with
+# and without a second job to come (AGAIN), and that a `deploy` is never sent twice once a connection was made; and that ci.yml's
+# `deploy-again` is the same job as `deploy` but for that. Run by the `checks` job.
+set -euo pipefail
+here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+work="$(mktemp -d)"
+trap 'rm -rf "$work"' EXIT
+mkdir -p "$work/bin" "$work/clubd"
+commit=a29770552d19575902bf51ab45a433e1be0c72fa
+later=b39881663e20686013c062bc56b544f2cf1d83ab
+echo binary > "$work/clubd/clubd"
+(cd "$work/clubd" && sha256sum clubd > clubd.sha256 && echo '{}' > clubd.sigstore.json)
+sha="$(cut -d' ' -f1 "$work/clubd/clubd.sha256")"
+
+# ssh: the next word of STEPS says what this connection does; the last one is repeated.
+cat > "$work/bin/ssh" << 'SSH'
+#!/usr/bin/env bash
+command="${*: -1}"
+step="$(head -n 1 "$WORK/steps")"
+[ "$(wc -l < "$WORK/steps")" = 1 ] || sed -i 1d "$WORK/steps"
+echo "$step ${command%% *}" >> "$WORK/connections"
+result="sha=$SHA commit=$COMMIT live=$SHA"
+case "$step:$command" in
+  dark:*) echo "ssh: connect to host vm port 1: Connection timed out" >&2; exit 255 ;;
+  up:status) printf 'result=status sha=x commit=- active=active\nlast: none\n' ;;
+  done:status) printf 'result=status sha=x commit=- active=active\nlast: result=deployed %s reason=ok watch=ok pulls=ok\n' "$result" ;;
+  up:deploy*) cat > /dev/null; echo "result=deployed $result reason=ok watch=ok pulls=ok" ;;
+  busy:deploy*) cat > /dev/null; echo "result=refused $result reason=busy"; exit 8 ;;
+  no:deploy*) cat > /dev/null; echo "result=refused $result reason=provenance_failed"; exit 3 ;;
+  cut:deploy*) cat > /dev/null; echo "client_loop: send disconnect: Broken pipe" >&2; exit 255 ;;
+  *) echo "unexpected ssh: $step:$command" >&2; exit 1 ;;
+esac
+SSH
+cat > "$work/bin/gh" << 'GH'
+#!/usr/bin/env bash
+case "$*" in
+  "attestation verify"*) ;;
+  "api repos/o/r/commits/main"*)
+    head="${HEAD_BEFORE:-$COMMIT}"
+    [ ! -s "$WORK/connections" ] || head="$HEAD_AFTER"
+    [ "$head" != unread ] || exit 1
+    echo "$head" ;;
+  "api repos/o/r/compare/"*) echo ahead ;;
+  "issue list"*) ;;
+  "issue create"*) echo created >> "$WORK/issues" ;;
+  *) echo "unexpected gh: $*" >&2; exit 1 ;;
+esac
+GH
+printf '#!/bin/sh\necho "$1" >> "$WORK/slept"\n' > "$work/bin/sleep"
+chmod +x "$work"/bin/*
+export PATH="$work/bin:$PATH" WORK="$work" SHA="$sha" COMMIT="$commit" GITHUB_REPOSITORY=o/r GITHUB_OUTPUT="$work/output"
+export DEPLOY_KEY=k DEPLOY_KNOWN_HOSTS=h DEPLOY_HOST=vm DEPLOY_PORT=1 DEPLOY_USER=u GITHUB_STEP_SUMMARY="$work/summary"
+
+n=0 bad=0
+try() { # try NAME AGAIN STEPS WANT: WANT is "exit, deploys that reached the VM, issues, handed over"
+  local code=0 got sent
+  n=$((n + 1))
+  rm -f "$work"/{connections,issues,slept,output,summary}
+  touch "$work"/{connections,issues,slept,output}
+  tr ' ' '\n' <<< "$3" > "$work/steps"
+  AGAIN="$2" HEAD_AFTER="${HEAD_AFTER:-$commit}" "$here/deploy.sh" "$work/clubd" "$commit" > "$work/said" 2>&1 || code=$?
+  sent="$(grep -c -v -e '^dark ' -e ' status$' "$work/connections" || true)"
+  got="$code, $sent, $(wc -l < "$work/issues"), $(grep -cx unreachable=true "$work/output" || true)"
+  [ "$got" = "$4" ] || { bad=1; echo "deploy-test: $1: expected $4, got $got"; tail -n 5 "$work/said"; }
+}
+slept() { awk '{ sum += $1 } END { print sum + 0 }' "$work/slept"; }
+try "reached and deployed" yes "up" "0, 1, 0, 0"
+try "unreachable, a second job comes" yes "dark" "0, 0, 0, 1"
+[ "$(slept)" = 120 ] || { bad=1; echo "deploy-test: the first job waited $(slept) s, not 120"; }
+[ "$(head -n 1 "$work/summary")" = "not deployed, handed over" ] || { bad=1; echo "deploy-test: the first job's summary does not begin: not deployed, handed over"; }
+GITHUB_OUTPUT=/dev/full try "the handover cannot be written" yes "dark" "1, 0, 1, 0"
+GITHUB_OUTPUT=/dev/null try "the handover is lost" yes "dark" "1, 0, 1, 0"
+GITHUB_OUTPUT='' try "there is nowhere to write the handover" yes "dark" "1, 0, 1, 0"
+try "unreachable from the second job too" no "dark" "1, 0, 1, 0"
+[ "$(slept)" = 620 ] || { bad=1; echo "deploy-test: the second job waited $(slept) s, not 620"; }
+try "the second job reaches it" no "up" "0, 1, 0, 0"
+try "reached on the third try" yes "dark dark up" "0, 1, 0, 0"
+try "status answers, then no deploy gets through" yes "up dark" "0, 0, 0, 1"
+HEAD_AFTER=unread try "unreachable, and main's head cannot be read" yes "dark" "1, 0, 1, 0"
+[ "$(slept)" = 620 ] || { bad=1; echo "deploy-test: without a handover the first job waited $(slept) s, not 620"; }
+HEAD_AFTER=unread try "no handover, and the VM answers later" yes "dark dark dark dark dark up" "0, 1, 0, 0"
+HEAD_BEFORE="$later" try "a push between the handover and the second job" no "up" "0, 0, 0, 0"
+[ ! -s "$work/connections" ] || { bad=1; echo "deploy-test: the outdated second job connected to the VM"; }
+HEAD_AFTER="$later" try "unreachable, and main has a later commit" yes "dark" "0, 0, 0, 0"
+try "busy, then unreachable: a deploy was sent" yes "up busy dark" "1, 1, 1, 0"
+try "the connection breaks during the deploy" yes "up cut up done" "0, 1, 0, 0"
+try "the VM refuses" yes "up no" "1, 1, 1, 0"
+
+python3 - "$here/../workflows/ci.yml" << 'PY' || bad=1
+import sys, yaml
+jobs = yaml.safe_load(open(sys.argv[1]))["jobs"]
+first, again = jobs["deploy"], jobs["deploy-again"]
+def plain(job):
+    steps = [{k: v for k, v in s.items() if k not in ("id", "name")} for s in job["steps"]]
+    for s in steps:
+        if "env" in s: s["env"] = {k: v for k, v in s["env"].items() if k != "AGAIN"}
+    return {**{k: v for k, v in job.items() if k not in ("if", "needs", "outputs", "steps")}, "steps": steps}
+bad = []
+if plain(first) != plain(again): bad.append("deploy-again must be the same job as deploy")
+if again.get("if") != "needs.deploy.outputs.unreachable == 'true'" or again.get("needs") != "deploy": bad.append("deploy-again must run only when deploy handed over")
+users = [name for name, job in jobs.items() if any("AGAIN" in s.get("env", {}) for s in job["steps"])]
+if users != ["deploy"]: bad.append(f"only deploy may hand over, not {users}")
+for line in bad: print("deploy-test: " + line)
+sys.exit(1 if bad else 0)
+PY
+[ "$bad" = 0 ] || exit 1
+echo "deploy-test: $n of $n cases and the job deploy-again ok"
