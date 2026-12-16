@@ -332,9 +332,10 @@ static const ev_entry *const cases_entries[] = {
     &clock_tick_entry,        &call_asked_entry,       &call_reply_entry,        &declare_row_entry,
     &clock_wake_entry,        &cases_media_set_entry,  &cases_media_seen_entry,  &cases_upload_opened_entry,
     &cases_rights_changed_entry, &upload_asked_entry,  &upload_finished_entry,   &upload_answer_entry,
-    &upload_serve_entry,      &upload_sent_entry,      &upload_revoked_entry,    &upload_sweep_entry};
+    &upload_serve_entry,      &upload_sent_entry,      &upload_revoked_entry,    &upload_sweep_entry,
+    &export_write_entry,      &export_written_entry,   &export_drop_entry};
 
-static const ev_catalog *const cases_libraries[] = {&clock_library, &call_library, &declare_library, &upload_library};
+static const ev_catalog *const cases_libraries[] = {&clock_library, &call_library, &declare_library, &upload_library, &export_library};
 
 const ev_catalog cases_catalog = {
     .name = "house.cases",

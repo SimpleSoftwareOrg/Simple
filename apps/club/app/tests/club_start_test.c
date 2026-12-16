@@ -20,6 +20,7 @@ static const root_config start_config = {
     .issuer_kind = MCP_SIGNIN_ISSUER,
     .keys_selector = "signin.keys",
     .endpoints_selector = "endpoints.table",
+    .exports = {.make = club_export_make},
 };
 
 static bool serving(void) {

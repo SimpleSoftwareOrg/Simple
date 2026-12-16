@@ -16,5 +16,7 @@
     {.system = CLUB_HOUSE, .kind = CASES_UPLOAD_REVOKED, .driver = ROOT_DRIVER_MEDIA},
     {.system = CLUB_HOUSE, .kind = CASES_UPLOAD_SWEEP, .driver = ROOT_DRIVER_MEDIA},
     {.system = CLUB_HOUSE, .kind = EV_KIND_STEP_REFUSED, .driver = ROOT_DRIVER_MEDIA},
+    {.system = CLUB_HOUSE, .kind = CASES_EXPORT_WRITE, .driver = ROOT_DRIVER_EXPORTS},
+    {.system = CLUB_HOUSE, .kind = CASES_EXPORT_DROP, .driver = ROOT_DRIVER_EXPORTS},
 
 #endif

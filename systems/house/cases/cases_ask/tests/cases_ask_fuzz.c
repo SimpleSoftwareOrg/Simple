@@ -60,7 +60,11 @@ static size_t one_step(const uint8_t *data, size_t size, size_t place) {
     }
     if ((choice & 0x40u) != 0u) person = PERSON_LIMIT;
     require(ask_bench_ask_as(tool, person, arguments) == EVTEST_OK);
-    check_step();
+    if (tool == CASES_TOOL_EXPORT) {
+        require(ask_bench_outputs() == 0u);
+    } else {
+        check_step();
+    }
     return place;
 }
 

@@ -7,6 +7,7 @@ c_library(
     deps = [
         "//lib/base/core:core",
         "//lib/rt/evcontract:evcontract",
+        "//systems/house/cases/cases_export:cases_export",
         "//systems/house/cases/cases_keep:cases_keep",
         "//systems/house/cases/cases_media:cases_media",
         "//systems/house/cases/cases_words:cases_words",
@@ -30,6 +31,7 @@ c_library(
     exported_deps = [
         ":cases_gate",
         "//lib/rt/evtest:evtest",
+        "//systems/house/cases/cases_export:cases_export",
         "//systems/house/cases/cases_media:cases_media",
         "//systems/house/cases/catalog:catalog",
         "//systems/house/foreign:foreign",
@@ -45,6 +47,12 @@ c_test(
 c_test(
     name = "cases_gate_get_test",
     srcs = ["tests/cases_gate_get_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "cases_gate_export_test",
+    srcs = ["tests/cases_gate_export_test.c"],
     deps = [":bench"],
 )
 

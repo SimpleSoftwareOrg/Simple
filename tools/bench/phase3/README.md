@@ -127,8 +127,11 @@ its rounds.
   (631,968 bytes, 2,865 records) then.
   With the files of the case files (F540, after F538) it was written again: 640,192 bytes and the same 2,895 records. The list of
   catalogs at its head is 16 bytes longer (the `cases` catalog holds more kinds); no record was added, removed or given another
-  payload. `small-prev.raw` is now F538's file (640,176 bytes, 2,895 records), which this build folds `EVREPLAY_SAME` and refolds
-  `EVHOST_OK`.
+  payload. `small-prev.raw` was F538's file (640,176 bytes, 2,895 records) then.
+  With the case export (F540, after the files) it was written again: 643,528 bytes, 2,914 records (2,913 folded), and the prefix
+  holds 556. The changes are only: one more `declare.row` of House (`export_case`) and of Front (action 160) with their ticks,
+  2 more `endpoints.verdict`, so every system receives 2 more copies, and seq-only shifts. `small-prev.raw` is now the file
+  before it (640,192 bytes, 2,895 records), which this build folds `EVREPLAY_SAME` and refolds `EVHOST_OK`.
 
 ## Layout
 

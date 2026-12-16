@@ -2,7 +2,8 @@
 
 The catalog of the `cases` subsystem of `house` (system 6, slot 2; feature plan R-10, F536). Scope 2, kinds from 8,192.
 F536 declares the kinds of the case files themselves, so F537 (entries, actions, outcomes, profiles, bans) and F538 (audit,
-erase) add modules, not kinds. F540 (uploaded files) appends 17 to 20 and the library `upload`. The binding design is
+erase) add modules, not kinds. F540 (uploaded files) appends 17 to 20 and the library `upload`, and F540 (the case export)
+the library `export`. The binding design is
 `design-r10-access.md` with the owner decision of 2026-12-14: cases are kept indefinitely, nothing is deleted or
 anonymised automatically, profiles hold aliases (never real names), access is owners only with per-case grants, and every
 view, change and export is audited.
@@ -27,8 +28,9 @@ view, change and export is audited.
 | 19 | `CASES_UPLOAD_OPENED` 8211 | `cases.upload_opened` | consumed (`cases.media`) | 32 | none |
 | 20 | `CASES_RIGHTS_CHANGED` 8212 | `cases.rights_changed` | consumed (`cases.gate`) | 8 | none |
 | 21 to 27 | 8213 to 8219 | `upload.asked`, `upload.finished`, `upload.answer`, `upload.serve`, `upload.sent`, `upload.revoked`, `upload.sweep` | library | | |
+| 28 to 30 | 8220 to 8222 | `export.write`, `export.written`, `export.drop` | library | | |
 
-Libraries: `clock`, `call`, `declare`, `upload`. Every own entry is internal. A fixed part with a tail is a multiple of 8
+Libraries: `clock`, `call`, `declare`, `upload`, `export`. Every own entry is internal. A fixed part with a tail is a multiple of 8
 (`evcat`), so `case_set` and `erased` carry five reserved bytes. `use` and `border` are not part of an entry's hash, so
 F537 and F538 may fold the recorded-only kinds without a new entry.
 
@@ -51,7 +53,7 @@ optional. Days are local days 10,957..47,481 (2000-01-01..2099-12-31), 0 for non
 | `access_set` | `case_id`, `person`, `editor`, `end_day` (the last day of access, 0 none), `level` 0 revoked, 1 view, 2 contribute |
 | `viewed` | `conn`, `person` (the caller), `case_id`, `profile`, `items` (rows shown), `action` 1..20 (`house_access`'s case actions), `outcome` 1 allowed, 2 refused, 3 not found, 4 invalid arguments, `caller` 1..3 (the ticket's class) |
 | `erased` | `target`, `editor`, `target_kind` 1 case, 2 profile, `reason_bytes` 1..512 |
-| `exported` | `case_id`, `editor`, `bytes` 1..16,777,216, `hash` u8[32] (the export file's SHA-256 under `<data>/media`) |
+| `exported` | `case_id`, `editor`, `bytes` 1..16,777,216, `hash` u8[32] (the export file's SHA-256, its name under `<data>/exports`) |
 | `media_set` | a stored file: `bytes`, `media` (its number, also the upload's), `owner` and `owner_kind` (what it belongs to, 1 a case), `editor`, `scope` (3 the case's readers), `type` (the handler's checked content type: 1..5, or 7 for a .mov; 6 is an export and never a case's file), `parts` 1..64, `hash` u8[32] of the whole file |
 | `media_seen` | one answered request for a file: `conn`, `person` (0 when the email names nobody or two people), `media`, `owner`, `owner_kind`, `act` 1 open, 2 done, 3 store, 4 get, 5 export, 6 original, `why` 1 allowed, 2 no such file, 3 no access, 4 erased, 5 no person, 6 two people, 7 full, 8 invalid, 9 not stored |
 | `upload_opened` | a started upload: `conn`, `bytes` announced, `upload`, `owner`, `person`, `owner_kind`, `scope`, `kind` 1 image, 2 video, `parts` |
@@ -69,20 +71,23 @@ optional. Days are local days 10,957..47,481 (2000-01-01..2099-12-31), 0 for non
   for `cases.due` (index 17, routed House to Front). The raise carries no case content.
 - F537 folds `related`, `person_set`, `person_role`, `entry_added`, `action_set`, `action_done` and `outcome_set` in
   `cases.file` without a new kind or a changed entry.
-- The case export is its own change after F540, with the kinds it needs; `cases.exported` waits for it.
+- A case export (`cases_export`) is asked for with `export.write`, answered with `export.written` and removed with
+  `export.drop`. `cases.exported` records each finished one for good; the file itself lives less than a day.
 - `rights_changed` exists because a handler runs before the folds of its own event: the recheck must see the new rights.
 
 The lock is produced by `python3 -I -B tools/evlock.py write systems/house/cases/catalog`.
 
 ## The tool table
 
-`cases_table` (17 rows, `cases_rows`): `open_case`, `get_case` (read only), `list_cases` (read only), `grant_case_access`,
+`cases_table` (20 rows, `cases_rows`): `open_case`, `get_case` (read only), `list_cases` (read only), `grant_case_access`,
 `revoke_case_access`, `get_cases_status` (read only), and from F537 `set_case_person`, `get_case_person` (read only),
 `list_case_people` (read only), `set_case_role`, `relate_cases`, `add_case_entry`, `list_case_entries` (read only),
-`set_case_action`, `complete_case_action`, `set_case_outcome` and `list_case_bans` (read only). Their argument schemas are
+`set_case_action`, `complete_case_action`, `set_case_outcome` and `list_case_bans` (read only), from F538 `get_case_audit`
+(read only) and `erase_case_data` (destructive), and `export_case` of F540. `cases.export` answers the last one,
+`cases.ask` all the others. Their argument schemas are
 in `cases_schemas.c`. Front runs them as the family `cases` (order 17) with the actions `open`, `get`, `list`, `grant`,
-`revoke`, `status`, `set_person`, `person`, `people`, `role`, `relate`, `entry`, `entries`, `action`, `done`, `outcome`
-and `bans`.
+`revoke`, `status`, `set_person`, `person`, `people`, `role`, `relate`, `entry`, `entries`, `action`, `done`, `outcome`,
+`bans`, `audit`, `erase` and `export`.
 
 ## Tests
 

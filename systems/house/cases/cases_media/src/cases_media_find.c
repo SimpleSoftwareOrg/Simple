@@ -31,6 +31,14 @@ const cases_media_part *cases_media_parts(const cases_media_book *book, const ca
     return &book->hashes[item->first];
 }
 
+const cases_media_part *cases_media_whole(const cases_media_book *book, const cases_media_item *item) {
+    uint32_t count = cases_media_bounded(book->count, CASES_MEDIA_ITEMS);
+    for (uint32_t index = 0; index < count; index++) {
+        if (&book->items[index] == item) return &book->whole[index];
+    }
+    return NULL;
+}
+
 bool cases_media_room(const cases_media_book *book, uint32_t items, uint32_t parts) {
     if (book->count > CASES_MEDIA_ITEMS || book->parts > CASES_MEDIA_POOL_PARTS) return false;
     return items <= CASES_MEDIA_ITEMS - book->count && parts <= CASES_MEDIA_POOL_PARTS - book->parts;

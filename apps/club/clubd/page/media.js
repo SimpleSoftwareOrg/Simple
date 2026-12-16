@@ -4,6 +4,7 @@ const PART_BYTES = 1048576;
 const MOST_BYTES = { image: 8 * PART_BYTES, video: 64 * PART_BYTES };
 const TRIES = 4;
 const WAIT_MS = 2000;
+const SAVE_MS = 60000;
 const LOOK_FIRST = "The end was not confirmed. The file may have been added: look at the case before you send it again.";
 const BAD_TYPE = "Only JPEG, PNG and WebP pictures and MP4, MOV and WebM videos can be added.";
 const IPHONE_PICTURE = "This picture is in the iPhone format HEIC, which most browsers cannot show. Choose it from Photos, not from Files.";
@@ -11,6 +12,7 @@ const VIDEO_BRANDS = ["isom", "iso2", "iso3", "iso4", "iso5", "iso6", "mp41", "m
 const IPHONE_BRANDS = ["heic", "heix", "heim", "heis", "hevc", "hevx", "mif1", "msf1"];
 const SIGNED_OUT = "You are signed out. Load this page again.";
 const NOT_SHOWN = "The file cannot be shown. You may no longer see it, the connection was lost, or this browser cannot play it: try Safari.";
+const NO_EXPORT = "There is no file now. Make the export again and wait a few seconds. If the last try failed, the answer there says why.";
 const REFUSALS = {
   401: SIGNED_OUT,
   403: SIGNED_OUT,
@@ -184,6 +186,28 @@ async function add() {
   }
 }
 
+function save(bytes, name) {
+  const link = document.createElement("a");
+  const address = URL.createObjectURL(bytes);
+  link.href = address;
+  link.download = name;
+  document.body.append(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(address), SAVE_MS);
+}
+
+async function saveExport() {
+  const number = numberIn("export-number");
+  if (number === 0) throw new Refused("Give the long number of the case.");
+  const answer = await ask(`/media/export/${number}`, {});
+  if (answer.status === 404) throw new Refused("No such case, or you may not export it.");
+  if (answer.status === 409) throw new Refused(NO_EXPORT);
+  if (!answer.ok) throw refusal(answer.status);
+  save(await answer.blob(), `export-${number}.txt`);
+  return `Saved as export-${number}.txt. Read it before you give it to anybody.`;
+}
+
 function dress() {
   if (!("adoptedStyleSheets" in document)) return;
   const sheet = new CSSStyleSheet();
@@ -201,3 +225,4 @@ byId("video").addEventListener("loadedmetadata", () => {
 window.addEventListener("pagehide", hide);
 onSubmit("view", "view-note", view);
 onSubmit("add", "add-note", add);
+onSubmit("export", "export-note", saveExport);

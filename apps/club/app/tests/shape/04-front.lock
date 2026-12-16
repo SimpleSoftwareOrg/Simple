@@ -207,5 +207,6 @@ declare front 4 1 action 156 cases outcome
 declare front 4 1 action 157 cases bans
 declare front 4 1 action 158 cases audit
 declare front 4 1 action 159 cases erase
+declare front 4 1 action 160 cases export
 declare front 4 1 server 0 simple-club
 declare front 4 1 endpoint 0 /mcp

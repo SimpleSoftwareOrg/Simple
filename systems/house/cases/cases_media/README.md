@@ -6,7 +6,7 @@ belong, and what is going on at the moment.
 
 | Selector | Bytes | Holds |
 |---|---|---|
-| `cases.media` | 1,540,112 | up to 8,192 files (number, owner, size, type, time, erased) and up to 28,672 part hashes with an index by hash |
+| `cases.media` | 1,802,256 | up to 8,192 files (number, owner, size, type, time, erased, SHA-256 of the whole file) and up to 28,672 part hashes with an index by hash |
 | `cases.desk` | 1,552 | the number of this start, up to 16 open uploads and up to 32 permits |
 
 ## The book

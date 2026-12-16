@@ -5,14 +5,16 @@
 
 static void changed(const ev_view *view, ev_out *out, uint32_t case_id, uint32_t person) {
     const cases_media_desk *desk = cases_gate_read_desk(view);
+    const cases_export_book *exports = cases_gate_read_exports(view);
     cases_rights_changed event = {.case_id = case_id, .person = person};
-    if (desk == NULL || !cases_media_permits_held(desk)) return;
+    if (desk == NULL || exports == NULL || (!cases_media_permits_held(desk) && !cases_export_held(exports))) return;
     (void)cases_gate_emit_rights_changed(out, &event);
 }
 
 static bool permit_refused(cases_gate_run *run, const cases_media_permit *permit) {
     if (permit->person == 0u || permit->cut != 0u) return false;
     cases_gate_as(run, permit->person);
+    if (permit->act == CASES_MEDIA_EXPORT) return cases_gate_case_why(run, permit->media, HOUSE_CASE_EXPORT) != CASES_WHY_ALLOWED;
     return cases_gate_file_why(run, permit->act, cases_media_find(run->facts.media, permit->media)) != CASES_WHY_ALLOWED;
 }
 
@@ -60,6 +62,7 @@ void cases_gate_on_email_set(const ev_view *view, const ev_head *head, const peo
         if (desk->permits[index].person != event->person || desk->permits[index].cut != 0u) continue;
         (void)cases_gate_emit_upload_revoked(out, &revoked);
     }
+    changed(view, out, 0, event->person);
 }
 
 void cases_gate_on_removed(const ev_view *view, const ev_head *head, const people_removed *event, ev_out *out) {

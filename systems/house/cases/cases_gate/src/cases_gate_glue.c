@@ -51,6 +51,12 @@ static void cases_gate_thunk_rights_changed(const ev_view *view, const ev_head *
     cases_gate_on_rights_changed(view, head, &event, out);
 }
 
+static void cases_gate_thunk_export_drop(const ev_view *view, const ev_head *head, const unsigned char *payload, ev_out *out) {
+    export_drop event;
+    memcpy(&event, payload, sizeof event);
+    cases_gate_on_export_drop(view, head, &event, out);
+}
+
 static const ev_emit cases_gate_upload_asked_emits[] = {
     {.kind = CASES_UPLOAD_OPENED, .most = 1, .entry = &cases_upload_opened_entry},
     {.kind = CASES_MEDIA_SEEN, .most = 1, .entry = &cases_media_seen_entry},
@@ -75,6 +81,11 @@ static const ev_emit cases_gate_erased_emits[] = {
 };
 
 static const ev_emit cases_gate_email_set_emits[] = {
+    {.kind = CASES_UPLOAD_REVOKED, .most = CASES_MEDIA_PERMITS, .entry = &upload_revoked_entry},
+    {.kind = CASES_RIGHTS_CHANGED, .most = 1, .entry = &cases_rights_changed_entry},
+};
+
+static const ev_emit cases_gate_export_drop_emits[] = {
     {.kind = CASES_UPLOAD_REVOKED, .most = CASES_MEDIA_PERMITS, .entry = &upload_revoked_entry},
 };
 
@@ -115,6 +126,8 @@ static const ev_handler cases_gate_handlers[] = {
     {.kind = CASES_RIGHTS_CHANGED, .least = sizeof(cases_rights_changed), .entry = &cases_rights_changed_entry,
      .handle = cases_gate_thunk_rights_changed, .emits = cases_gate_rights_changed_emits,
      .emit_count = sizeof cases_gate_rights_changed_emits / sizeof cases_gate_rights_changed_emits[0]},
+    {.kind = CASES_EXPORT_DROP, .least = sizeof(export_drop), .entry = &export_drop_entry, .handle = cases_gate_thunk_export_drop,
+     .emits = cases_gate_export_drop_emits, .emit_count = sizeof cases_gate_export_drop_emits / sizeof cases_gate_export_drop_emits[0]},
 };
 
 static const ev_read cases_gate_reads[] = {
@@ -122,6 +135,7 @@ static const ev_read cases_gate_reads[] = {
     {.selector = "cases.book", .bytes = sizeof(cases_book)},
     {.selector = "cases.media", .bytes = sizeof(cases_media_book)},
     {.selector = "cases.desk", .bytes = sizeof(cases_media_desk)},
+    {.selector = "cases.exports", .bytes = sizeof(cases_export_book)},
 };
 
 const ev_module cases_gate_module = {
@@ -209,4 +223,8 @@ const cases_media_book *cases_gate_read_media(const ev_view *view) {
 
 const cases_media_desk *cases_gate_read_desk(const ev_view *view) {
     return ev_view_state(view, 3, sizeof(cases_media_desk));
+}
+
+const cases_export_book *cases_gate_read_exports(const ev_view *view) {
+    return ev_view_state(view, 4, sizeof(cases_export_book));
 }

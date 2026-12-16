@@ -57,6 +57,7 @@ fragments = [
     "systems/front/system/front_actions_f536.h",
     "systems/front/system/front_actions_f537.h",
     "systems/front/system/front_actions_f538.h",
+    "systems/front/system/front_actions_f540.h",
     "systems/front/system/front_actions_house.h",
     "systems/front/system/front_actions_restock.h",
     "systems/front/system/front_actions_scheme.h",

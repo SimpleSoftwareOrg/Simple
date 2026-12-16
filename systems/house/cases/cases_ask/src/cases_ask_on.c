@@ -26,7 +26,7 @@ static bool envelope_holds(const call_request *call) {
 
 typedef void (*cases_ask_tool_fn)(const cases_ask_run *run);
 
-static const cases_ask_tool_fn tools[CASES_TOOLS] = {
+static const cases_ask_tool_fn tools[CASES_TOOL_EXPORT] = {
     [CASES_TOOL_OPEN] = cases_ask_open_case,  [CASES_TOOL_GET] = cases_ask_get,
     [CASES_TOOL_LIST] = cases_ask_list,       [CASES_TOOL_GRANT] = cases_ask_grant,
     [CASES_TOOL_REVOKE] = cases_ask_revoke,   [CASES_TOOL_STATUS] = cases_ask_status,
@@ -40,7 +40,7 @@ static const cases_ask_tool_fn tools[CASES_TOOLS] = {
 };
 
 static void dispatch(uint16_t tool, const cases_ask_run *run) {
-    if (tool < CASES_TOOLS) tools[tool](run);
+    if (tool < CASES_TOOL_EXPORT) tools[tool](run);
 }
 
 static bool open_run(const ev_view *view, const ev_head *head, ev_out *out, cases_ask_run *run) {
@@ -94,7 +94,7 @@ void cases_ask_on_call_asked(const ev_view *view, const ev_head *head, const cal
     cases_viewed seen = {.conn = event->ticket.conn, .person = event->ticket.person, .caller = event->ticket.caller,
                          .action = cases_ask_action_of(event->ticket.tool), .outcome = CASES_SEEN_INVALID};
     cases_ask_run run = {.call = event, .head = head, .out = out, .seen = &seen};
-    if (!envelope_holds(event)) return;
+    if (!envelope_holds(event) || event->ticket.tool == CASES_TOOL_EXPORT) return;
     if (event->ticket.tool >= CASES_TOOLS) {
         cases_ask_say(&run, cases_ask_unknown_text, 1);
         return;

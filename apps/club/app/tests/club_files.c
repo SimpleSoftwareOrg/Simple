@@ -9,7 +9,8 @@
 #include "systems/house/cases/cases_keep/cases_keep.h"
 #include "systems/house/system/house_system.h"
 
-enum { WORDS = 12, WORDS_OFF = 8, WORD_BYTES = 64, TEXT_BYTES = 512, TOKEN_BYTES = 2048, TURNS = 60, PEOPLE = 3, TURN_MS = 50 };
+enum { WORDS = 12, WORDS_OFF = 8, WORD_BYTES = 64, TEXT_BYTES = 512, TOKEN_BYTES = 2048, TURNS = 60, PEOPLE = 3, TURN_MS = 50,
+       EXPORT_FILES = 8, EXPORT_DATA_BYTES = 4194304, EXPORT_ROOM_BYTES = 12582912 };
 
 static const char OWNER[] = "caller01@example.org";
 static const char PAGE[] = "<!doctype html><title>Files</title>";
@@ -26,11 +27,13 @@ static unsigned char photo[CLUB_FILES_PHOTO_BYTES];
 static char text[TEXT_BYTES];
 static root_config config;
 static plis_t listener;
+static simfs_t export_fs;
+static _Alignas(16) unsigned char export_room[EXPORT_ROOM_BYTES];
 uint32_t club_files_case;
 
 static bool open_place(void *context, uint8_t place, const char *path, ports_kfs_t *files) {
-    if (place != ROOT_PLACE_MEDIA) return open_before(context, place, path, files);
-    *files = mediakit_files();
+    if (place != ROOT_PLACE_MEDIA && place != ROOT_PLACE_EXPORTS) return open_before(context, place, path, files);
+    *files = place == ROOT_PLACE_MEDIA ? mediakit_files() : simfs_port(&export_fs);
     return true;
 }
 
@@ -76,10 +79,15 @@ static bool give_world(void) {
     club_sim_host.world.open = open_place;
     club_sim_host.world.media_listener = &listener;
     give_words();
+    if (!simfs_init(&export_fs, export_room, sizeof export_room, EXPORT_FILES, EXPORT_DATA_BYTES)) return false;
     return write_owners() && mediakit_start(MEDIA_PART_BYTES_MAX, 0);
 }
 
-static void drop_reserve(void) { club_sim_host.memory.media.stored.config.reserve_bytes = 0; }
+static void drop_reserve(void) {
+    root_media *media = &club_sim_host.memory.media;
+    media->stored.config.reserve_bytes = 0;
+    media->kept_exports.config.reserve_bytes = 0;
+}
 
 bool club_files_again(void) {
     porter_net_reset();
@@ -138,6 +146,15 @@ static const void *state_of(const char *name, uint32_t bytes) {
     uint32_t found = 0;
     const void *state = hostsim_state(&club_sim_host, CLUB_HOUSE, name, &found);
     return found == bytes ? state : NULL;
+}
+
+uint32_t club_files_exports_kept(void) {
+    static ports_kfs_dirent_t found[EXPORT_FILES];
+    ports_kfs_t files = simfs_port(&export_fs);
+    uint32_t count = 0;
+    bool more = false;
+    if (files.ops->list(files.ctx, (core_str_t){.ptr = "", .len = 0}, found, EXPORT_FILES, &count, &more) != PORTS_KFS_OK) return UINT32_MAX;
+    return more ? UINT32_MAX : count;
 }
 
 const cases_media_book *club_files_book(void) {
@@ -202,6 +219,12 @@ porter_client *club_files_get_begun(club_files_who who, uint32_t number) {
 
 porter_client *club_files_get(club_files_who who, uint32_t number) {
     return settled(club_files_get_begun(who, number));
+}
+
+porter_client *club_files_export(club_files_who who, uint32_t case_id) {
+    static char target[WORD_BYTES];
+    int written = snprintf(target, sizeof target, "/media/export/%u", (unsigned)case_id);
+    return written > 0 ? settled(ask(who, mediakit_get(target))) : NULL;
 }
 
 porter_client *club_files_open(club_files_who who, uint32_t case_id) {

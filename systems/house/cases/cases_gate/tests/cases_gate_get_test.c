@@ -74,13 +74,6 @@ static void t_every_no_is_the_same_404_and_the_audit_tells_why(ctest_t *test) {
     check_no(test, media, gate_emails[GATE_OWNER], CASES_WHY_ERASED);
 }
 
-static void t_an_export_number_is_not_found_yet(ctest_t *test) {
-    CHECK(test, gate_reset());
-    gate_ask(UPLOAD_ASK_EXPORT, gate_item(GATE_OWNER), gate_emails[GATE_OWNER]);
-    CHECK_EQ_U64(test, gate_status(), 404);
-    CHECK_EQ_U64(test, gate_why(), CASES_WHY_NO_FILE);
-}
-
 static void t_a_permit_is_held_until_its_sent_event(ctest_t *test) {
     upload_serve serve = {0};
     upload_sent sent = {.starts = GATE_STARTS, .bytes = 5, .outcome = UPLOAD_SENT_WHOLE};
@@ -124,6 +117,5 @@ CTEST_SUITE("cases_gate_get",
             {"every_video_taken_can_be_opened_again", t_every_video_taken_can_be_opened_again},
             {"a_download_is_served_and_recorded_in_one_step", t_a_download_is_served_and_recorded_in_one_step},
             {"every_no_is_the_same_404_and_the_audit_tells_why", t_every_no_is_the_same_404_and_the_audit_tells_why},
-            {"an_export_number_is_not_found_yet", t_an_export_number_is_not_found_yet},
             {"a_permit_is_held_until_its_sent_event", t_a_permit_is_held_until_its_sent_event},
             {"a_permit_without_its_sent_event_ends_by_itself", t_a_permit_without_its_sent_event_ends_by_itself})

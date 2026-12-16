@@ -23,9 +23,11 @@ bool club_files_turn(void);
 bool club_files_tool(const char *name, const char *arguments);
 bool club_files_case_tool(const char *action, const char *rest);
 bool club_files_erase(void);
+uint32_t club_files_exports_kept(void);
 const cases_media_book *club_files_book(void);
 
 porter_client *club_files_get(club_files_who who, uint32_t number);
+porter_client *club_files_export(club_files_who who, uint32_t case_id);
 porter_client *club_files_get_begun(club_files_who who, uint32_t number);
 porter_client *club_files_open(club_files_who who, uint32_t case_id);
 porter_client *club_files_part(club_files_who who, uint32_t upload);

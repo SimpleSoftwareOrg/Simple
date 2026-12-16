@@ -54,7 +54,7 @@ What a request adds to the event log, without the commit records of its steps (`
 
 A refused `upload.finished` adds one `upload.sweep` to that.
 
-The route for exports answers 404 until the case export exists.
+An export (`cases_gate_export.c`) is for owners only, whoever of them made it. One that is not there, is not finished or is past its time is a 409 for an owner, and the same 404 as ever for anybody else. Each answer is one `media_seen`.
 
 ## Tests
 

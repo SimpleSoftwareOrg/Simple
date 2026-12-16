@@ -15,7 +15,8 @@ static const ev_entry *const listed[CASES_ENTRY_COUNT] = {
     &clock_tick_entry,        &call_asked_entry,       &call_reply_entry,        &declare_row_entry,
     &clock_wake_entry,        &cases_media_set_entry,  &cases_media_seen_entry,  &cases_upload_opened_entry,
     &cases_rights_changed_entry, &upload_asked_entry,  &upload_finished_entry,   &upload_answer_entry,
-    &upload_serve_entry,      &upload_sent_entry,      &upload_revoked_entry,    &upload_sweep_entry};
+    &upload_serve_entry,      &upload_sent_entry,      &upload_revoked_entry,    &upload_sweep_entry,
+    &export_write_entry,      &export_written_entry,   &export_drop_entry};
 
 static const uint16_t own_at[CASES_OWN_COUNT] = {0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 17, 18, 19, 20};
 
@@ -38,19 +39,19 @@ static const char *const tool_names[CASES_TOOLS] = {
     "open_case",      "get_case",          "list_cases",      "grant_case_access", "revoke_case_access", "get_cases_status",
     "set_case_person", "get_case_person",  "list_case_people", "set_case_role",    "relate_cases",       "add_case_entry",
     "list_case_entries", "set_case_action", "complete_case_action", "set_case_outcome", "list_case_bans",
-    "get_case_audit", "erase_case_data"};
+    "get_case_audit", "erase_case_data", "export_case"};
 
 static const uint32_t tool_annotations[CASES_TOOLS] = {0, DECLARE_READ_ONLY, DECLARE_READ_ONLY, 0, 0, DECLARE_READ_ONLY,
                                                        0, DECLARE_READ_ONLY, DECLARE_READ_ONLY, 0, 0, 0,
                                                        DECLARE_READ_ONLY, 0, 0, 0, DECLARE_READ_ONLY,
-                                                       DECLARE_READ_ONLY, DECLARE_DESTRUCTIVE};
+                                                       DECLARE_READ_ONLY, DECLARE_DESTRUCTIVE, 0};
 
 static void t_the_catalog_is_house_cases_with_its_entries_in_order(ctest_t *test) {
     CHECK_EQ_STR(test, cases_catalog.name, "house.cases");
     CHECK_EQ_U64(test, cases_catalog.scope, 2);
-    CHECK_EQ_U64(test, cases_catalog.entry_count, 28);
-    for (uint16_t index = 0; index < 28; index++) CHECK(test, evcat_entry(&cases_catalog, 8192 + index) == listed[index]);
-    CHECK(test, evcat_entry(&cases_catalog, 8192 + 28) == NULL);
+    CHECK_EQ_U64(test, cases_catalog.entry_count, 31);
+    for (uint16_t index = 0; index < 31; index++) CHECK(test, evcat_entry(&cases_catalog, 8192 + index) == listed[index]);
+    CHECK(test, evcat_entry(&cases_catalog, 8192 + 31) == NULL);
     CHECK_EQ_U64(test, CASES_CASE_SET, 8192);
     CHECK_EQ_U64(test, CASES_EXPORTED, 8203);
     CHECK_EQ_U64(test, CASES_CLOCK_TICK, 8204);
@@ -58,14 +59,17 @@ static void t_the_catalog_is_house_cases_with_its_entries_in_order(ctest_t *test
     CHECK_EQ_U64(test, CASES_CLOCK_WAKE, 8208);
     CHECK_EQ_U64(test, CASES_UPLOAD_OPENED, 8211);
     CHECK_EQ_U64(test, CASES_UPLOAD_SWEEP, 8219);
+    CHECK_EQ_U64(test, CASES_EXPORT_WRITE, 8220);
+    CHECK_EQ_U64(test, CASES_EXPORT_DROP, 8222);
 }
 
-static void t_the_libraries_are_the_four_of_the_drivers(ctest_t *test) {
-    CHECK_EQ_U64(test, cases_catalog.library_count, 4);
+static void t_the_libraries_are_the_five_of_the_drivers(ctest_t *test) {
+    CHECK_EQ_U64(test, cases_catalog.library_count, 5);
     CHECK(test, cases_catalog.libraries[0] == &clock_library);
     CHECK(test, cases_catalog.libraries[1] == &call_library);
     CHECK(test, cases_catalog.libraries[2] == &declare_library);
     CHECK(test, cases_catalog.libraries[3] == &upload_library);
+    CHECK(test, cases_catalog.libraries[4] == &export_library);
 }
 
 static void t_the_own_entries_are_internal_and_sized(ctest_t *test) {
@@ -79,10 +83,10 @@ static void t_the_own_entries_are_internal_and_sized(ctest_t *test) {
     }
 }
 
-static void t_the_table_holds_the_nineteen_tools(ctest_t *test) {
-    CHECK_EQ_U64(test, cases_table.tool_count, 19);
+static void t_the_table_holds_the_twenty_tools(ctest_t *test) {
+    CHECK_EQ_U64(test, cases_table.tool_count, 20);
     CHECK(test, cases_table.tools == cases_rows);
-    for (uint32_t tool = 0; tool < 17; tool++) {
+    for (uint32_t tool = 0; tool < CASES_TOOLS; tool++) {
         CHECK_EQ_STR(test, cases_rows[tool].name, tool_names[tool]);
         CHECK_EQ_U64(test, cases_rows[tool].annotations, tool_annotations[tool]);
         CHECK(test, strstr(cases_rows[tool].schema, "\"action\":") == NULL);
@@ -264,9 +268,9 @@ static void t_a_file_request_names_what_was_asked_and_why(ctest_t *test) {
 
 CTEST_SUITE("cases_entries",
             {"the_catalog_is_house_cases_with_its_entries_in_order", t_the_catalog_is_house_cases_with_its_entries_in_order},
-            {"the_libraries_are_the_four_of_the_drivers", t_the_libraries_are_the_four_of_the_drivers},
+            {"the_libraries_are_the_five_of_the_drivers", t_the_libraries_are_the_five_of_the_drivers},
             {"the_own_entries_are_internal_and_sized", t_the_own_entries_are_internal_and_sized},
-            {"the_table_holds_the_nineteen_tools", t_the_table_holds_the_nineteen_tools},
+            {"the_table_holds_the_twenty_tools", t_the_table_holds_the_twenty_tools},
             {"a_case_holds_a_title_and_a_description_up_to_their_limits",
              t_a_case_holds_a_title_and_a_description_up_to_their_limits},
             {"case_values_are_bounded_at_their_limits", t_case_values_are_bounded_at_their_limits},

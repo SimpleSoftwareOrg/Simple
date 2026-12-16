@@ -33,8 +33,8 @@ runtime, none of them.
 
 1. The envelope: a tool number a call can carry (0..159), a caller class 1..3, the address and the argument bytes. A
    broken envelope is dropped without a reply (`call.unwrap_6` checked it already). A tool that is not one of the
-   nineteen (a newer version declared it, and this one runs after a rollback) is refused at once with one text; nothing
-   is read, written or audited.
+   twenty (a newer version declared it, and this one runs after a rollback) is refused at once with one text; nothing
+   is read, written or audited. `export_case` is left to `cases_export`, which answers it.
 2. The class check, first: only a person (class 1) who is active in the directory and staff or owner goes on. Anyone
    else is refused with one text and audited as refused.
 3. The arguments: one JSON object, unknown names refused; a refusal here is audited as invalid (4).
@@ -119,7 +119,7 @@ nothing is overwritten or evicted. No argument is named `action`: Front's family
 choose the tool, so an action's number is `number`. The argument readers and the plain words of a reply (days, times,
 numbers, status, place and level) are the helper library `cases_words` (F537), kept apart so this module stays under its
 2,000 code lines; each recorded kind has its own emit in `cases_ask_glue.c`. `get_case` lists the case's uploaded files (`cases_media_show.h`, F540); files on
-entries, ban photos and the case export are not here yet;
+entries and ban photos are not here yet;
 the audit rows themselves are the selector of `cases_audit`.
 
 ## Tests

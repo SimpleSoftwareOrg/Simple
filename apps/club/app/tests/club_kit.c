@@ -2,6 +2,7 @@
 
 #include "apps/club/app/tests/club_kit.h"
 #include "lib/mod/clock/catalog/clock_catalog.h"
+#include "lib/mod/export/catalog/export_catalog.h"
 #include "lib/mod/http/catalog/http_catalog.h"
 #include "lib/mod/io/catalog/io_catalog.h"
 #include "lib/mod/outcall/catalog/outcall_catalog.h"
@@ -87,6 +88,11 @@ static bool media_fits(const ev_system *system, const root_binding *binding, con
     return media_entry(entry) && (!told || club_input_of(system, binding->kind));
 }
 
+static bool export_fits(const ev_system *system, const root_binding *binding, const ev_entry *entry) {
+    if (binding->reply != 0u || !club_outlet_of(system, binding->kind)) return false;
+    return entry == &export_write_entry || entry == &export_drop_entry;
+}
+
 static bool by_driver(const ev_system *system, const root_binding *binding) {
     const ev_entry *entry = club_entry_of(system, binding->kind);
     if (entry == NULL) return false;
@@ -97,6 +103,7 @@ static bool by_driver(const ev_system *system, const root_binding *binding) {
         case ROOT_DRIVER_BLOBS: return store_fits(system, binding, entry);
         case ROOT_DRIVER_CLOCK: return clock_fits(system, binding, entry);
         case ROOT_DRIVER_MEDIA: return media_fits(system, binding, entry);
+        case ROOT_DRIVER_EXPORTS: return export_fits(system, binding, entry);
         default: return false;
     }
 }

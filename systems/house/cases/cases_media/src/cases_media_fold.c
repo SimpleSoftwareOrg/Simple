@@ -43,6 +43,7 @@ void cases_media_book_on_media_set(cases_media_book *state, const ev_head *head,
                                                     .owner = event->owner, .editor = event->editor, .first = state->parts,
                                                     .owner_kind = event->owner_kind, .scope = event->scope,
                                                     .type = event->type, .parts = event->parts};
+    memcpy(state->whole[state->count].hash, event->hash, CASES_HASH_BYTES);
     keep_parts(state, tail.bytes, event->parts);
     state->count++;
 }

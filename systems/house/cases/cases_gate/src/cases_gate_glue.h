@@ -6,6 +6,7 @@
 
 #include "lib/base/core/str.h"
 #include "lib/rt/evcontract/evcontract.h"
+#include "systems/house/cases/cases_export/cases_export.h"
 #include "systems/house/cases/cases_gate/cases_gate.h"
 #include "systems/house/cases/cases_keep/cases_keep.h"
 #include "systems/house/cases/cases_media/cases_media.h"
@@ -35,6 +36,7 @@ typedef struct cases_gate_facts {
     const cases_book *book;
     const cases_media_book *media;
     const cases_media_desk *desk;
+    const cases_export_book *exports;
 } cases_gate_facts;
 
 typedef struct cases_gate_run {
@@ -56,6 +58,7 @@ const house_roles_book *cases_gate_read_roles(const ev_view *view);
 const cases_book *cases_gate_read_book(const ev_view *view);
 const cases_media_book *cases_gate_read_media(const ev_view *view);
 const cases_media_desk *cases_gate_read_desk(const ev_view *view);
+const cases_export_book *cases_gate_read_exports(const ev_view *view);
 
 bool cases_gate_emit_media_seen(ev_out *out, const cases_media_seen *event);
 bool cases_gate_emit_upload_opened(ev_out *out, const cases_upload_opened *event);
@@ -73,6 +76,7 @@ void cases_gate_on_erased(const ev_view *view, const ev_head *head, const cases_
 void cases_gate_on_email_set(const ev_view *view, const ev_head *head, const people_email_set *event, ev_out *out);
 void cases_gate_on_removed(const ev_view *view, const ev_head *head, const people_removed *event, ev_out *out);
 void cases_gate_on_owners_seeded(const ev_view *view, const ev_head *head, const people_owners_seeded *event, ev_out *out);
+void cases_gate_on_export_drop(const ev_view *view, const ev_head *head, const export_drop *event, ev_out *out);
 void cases_gate_on_rights_changed(const ev_view *view, const ev_head *head, const cases_rights_changed *event, ev_out *out);
 
 bool cases_gate_start(cases_gate_run *run, const ev_view *view);
@@ -84,5 +88,6 @@ uint8_t cases_gate_file_why(const cases_gate_run *run, uint8_t act, const cases_
 void cases_gate_open(cases_gate_run *run, const upload_asked *event);
 void cases_gate_done(cases_gate_run *run, const upload_asked *event);
 void cases_gate_get(cases_gate_run *run, const upload_asked *event);
+void cases_gate_export(cases_gate_run *run, const upload_asked *event);
 
 #endif
