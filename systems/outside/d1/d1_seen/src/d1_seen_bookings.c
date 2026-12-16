@@ -97,18 +97,27 @@ static bool held_as_put(const outside_venue_venue *venue, const reservations_cor
 
 static const d1_seen_booking *put_before(const d1_seen_view *seen, const d1_seen_resv *put) {
     const d1_seen_booking *row = d1_seen_booking_find(seen->rows, put->core->reservation);
-    if (row == NULL || seen->venue == NULL || seen->rows->full[D1_SEEN_BOOKING] != 0) return NULL;
+    if (row == NULL || seen->venue == NULL) return NULL;
     if (row->digest != digest_of(put->core, put->texts) || row->cancelled_utc != put->cancelled_utc) return NULL;
     return row;
 }
 
-bool d1_seen_booking_held(const d1_seen_view *seen, const d1_seen_resv *put) {
+static bool booking_held(const d1_seen_view *seen, const d1_seen_resv *put) {
     const d1_seen_booking *row = put_before(seen, put);
     return row != NULL && row->held == row->digest && held_as_put(seen->venue, put->core);
 }
 
+static bool full_owed(const d1_seen_rows *rows) {
+    if (rows->whole_table != 0) return rows->full[D1_SEEN_BOOKING] != 0;
+    return rows->full_at_us[D1_SEEN_BOOKING] == 0;
+}
+
+bool d1_seen_booking_streamed(const d1_seen_view *seen, const d1_seen_resv *put) {
+    return seen->rows != NULL && !full_owed(seen->rows) && booking_held(seen, put);
+}
+
 bool d1_seen_booking_same(const d1_seen_view *seen, const d1_seen_resv *put) {
     const d1_seen_booking *row = put_before(seen, put);
-    if (row == NULL) return false;
-    return d1_seen_booking_held(seen, put) || d1_seen_lately(row->put_at_us, seen->now_us);
+    if (row == NULL || seen->rows->full[D1_SEEN_BOOKING] != 0) return false;
+    return booking_held(seen, put) || d1_seen_lately(row->put_at_us, seen->now_us);
 }

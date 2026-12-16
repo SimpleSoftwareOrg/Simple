@@ -59,8 +59,7 @@ static bool put_resv(d1_parse_walker *walker, const d1_seen_resv *put) {
 static bool left_out(const d1_parse_walker *walker, const d1_seen_resv *put) {
     const d1_seen_view *seen = &walker->slice.seen;
     if (walker->operation == D1_OP_RESV_ALL) return d1_seen_booking_same(seen, put);
-    if (walker->operation != D1_OP_RESV_CHANGED || seen->rows == NULL || seen->rows->whole_table == 0) return false;
-    return d1_seen_booking_held(seen, put);
+    return walker->operation == D1_OP_RESV_CHANGED && d1_seen_booking_streamed(seen, put);
 }
 
 static bool issue_resv(d1_parse_walker *walker) {

@@ -18,11 +18,17 @@ The module is pure and changes state only in the folds of records (AE1).
 ## The rules
 
 - Families: events (`D1_OP_EVENTS`), series (`D1_OP_SERIES`) and the hourly listing of all reservations
-  (`D1_OP_RESV_ALL`). The stream of changed reservations, checks and pushes are never left out; their puts are noted.
+  (`D1_OP_RESV_ALL`), and the stream of changed reservations. Checks and pushes are never left out; their puts are
+  noted.
+- **The stream of changed reservations** (`D1_OP_RESV_CHANGED` from a cursor) reads from two minutes before its cursor,
+  so each read returns the last changed row again. A row of it is left out only while Venue holds it as put
+  (`d1_seen_booking_streamed`), with no hour of grace, so a refused row is put at every read. While a full listing is
+  owed (none has ended yet, a requested sync, new readers, a full listing that failed, `d1.pull_again`) every row of it
+  is put.
 - **The read after a start.** The cursor of the changed stream is not kept, so the first pull after a start reads the
   whole table (`D1_OP_RESV_CHANGED`, page 0, cursor 0; `whole_table` marks it until the next page 0). It counts as a
   listing of all reservations: the same full listings every six hours, the same end. A row of it is left out only while
-  Venue holds it as put (`d1_seen_booking_held`); the hour of grace for a row put lately does not apply, so a refused
+  Venue holds it as put (`d1_seen_booking_streamed`); the hour of grace for a row put lately does not apply, so a refused
   text is put at every start. What changed on the website while the service was stopped differs from the last put and is
   put. A requested sync between two of its pages ends the mark: the rest is put and the next listing is full.
 - **A reservation** is left out only when the digest of its put (with its texts) and its cancel time equal the seen ones,
