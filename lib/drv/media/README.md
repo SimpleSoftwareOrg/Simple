@@ -69,7 +69,7 @@ Then the first row that holds decides; a refusal writes only `status` (and `allo
 | 0 | `site`, `head`, `head->bytes` or `work` NULL, an empty origin, or a token configuration `edgetoken_config_ok` refuses (a NULL `request` is `REFUSED` with nothing written) | 500 |
 | 1 | request line `token SP target SP HTTP/1.1 CRLF` (single spaces, target bytes 0x21..0x7E); header lines `token ":" OWS value OWS CRLF`, value bytes HTAB, 0x20..0x7E or above 0x7F; every line ends in CRLF (a bare CR or LF, NUL, a control byte, obsolete folding, a blank before the colon all fail) | 400 |
 | 2 | any `Transfer-Encoding` or `Expect` line, or a second `Content-Length`, `Content-Type`, `Origin` or `Cf-Access-Jwt-Assertion` line, or a second `Sec-Fetch-Site` line on a method other than GET (names in any case) | 400 |
-| 3 | GET: `Sec-Fetch-Site` missing (except for `/media/<media>`, see below), repeated, or neither `same-origin` nor `none` (`none` is an address typed or a bookmark); `Origin`, when present, not byte-equal to `site->origin`. Every other method (POST, PUT and the rest): `Origin` missing or not byte-equal to `site->origin`, or `Sec-Fetch-Site` missing or not exactly `same-origin` | 403 |
+| 3 | GET: `Sec-Fetch-Site` missing (except for `/media/<media>`, see below), repeated, or neither `same-origin` nor `none` (`none` is an address typed or a bookmark; the page alone may also say `same-site` or `cross-site`, see below); `Origin`, when present, not byte-equal to `site->origin`. Every other method (POST, PUT and the rest): `Origin` missing or not byte-equal to `site->origin`, or `Sec-Fetch-Site` missing or not exactly `same-origin` | 403 |
 | 4 | `Cf-Access-Jwt-Assertion` missing; `edgetoken_run` (enforce, always: no log mode) not `EDGETOKEN_OK` (forged, stale, unknown keys, unsynchronised clock: `now_utc` 0 or below) | 401 |
 | 5 | the token passes but names no email (a service token) | 403 |
 | 6 | the target is not one of the paths above | 404 |
@@ -85,6 +85,10 @@ A GET of a media file may come without `Sec-Fetch-Site`: older iPhones do not se
 Safari's video player does. A GET changes nothing, still needs a valid token and the module's decision, and every answer
 carries `Cross-Origin-Resource-Policy: same-origin`, so another site cannot use it. A header that is there and says
 `same-site` or `cross-site` is refused. The page, the script, exports, POST and PUT always need the header.
+
+The page `/media` is also given to a request that comes from another site: a browser that returns from the sign-in page, or
+follows a link, says `cross-site`. The page holds no data, can't be framed and still needs a valid token. Everything it then
+asks for is `same-origin`.
 
 ## Byte ranges
 
@@ -104,8 +108,11 @@ and its close (as `lib/edge/access`).
 ## Sniffing
 
 `media_sniff(bytes, len)` looks at the first bytes only: JPEG `FF D8 FF` (1), PNG `89 50 4E 47 0D 0A 1A 0A` (2), WebP
-`RIFF` at 0 and `WEBP` at 8 (3), MP4 `ftyp` at 4 (4), WebM `1A 45 DF A3` (5), checked in that order; anything else,
-too short or NULL is `MEDIA_TYPE_UNKNOWN` (0). Images are 1..3, videos 4..5.
+`RIFF` at 0 and `WEBP` at 8 (3), WebM `1A 45 DF A3` (5), checked in that order. A file with `ftyp` at 4 is decided by
+its main brand, the four bytes at 8, from a fixed list: `isom`, `iso2` to `iso6`, `mp41`, `mp42`, `avc1`, `M4V `,
+`MSNV`, `3gp4` and `3gp5` are MP4 (4), `qt  ` (an iPhone's `.mov`) is QuickTime (7). Every other brand is unknown, so
+the pictures of that family (HEIC, AVIF) are never taken for a video. Anything else, too short or NULL is
+`MEDIA_TYPE_UNKNOWN` (0). Images are 1..3, videos 4, 5 and 7; 6 is an export and never sniffed.
 
 ## The store
 
@@ -179,10 +186,10 @@ no-referrer` and `Connection: keep-alive` or `close`. The body is the caller's.
 
 | Kind | Status | Lines |
 |---|---|---|
-| `PAGE` | 200 | `text/html; charset=utf-8`, CSP `default-src 'self'; script-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'` |
+| `PAGE` | 200 | `text/html; charset=utf-8`, CSP `default-src 'none'; script-src 'self'; connect-src 'self'; img-src 'self'; media-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'` |
 | `SCRIPT` | 200 | `text/javascript; charset=utf-8`, CSP `default-src 'none'; frame-ancestors 'none'` |
 | `JSON` | 200 | `application/json`, CSP `default-src 'none'; frame-ancestors 'none'` |
-| `MEDIA` | 200, 206 | `Content-Type` from the type code only, CSP `default-src 'none'; sandbox`, always `Content-Disposition: attachment` with a file name made of the number and the type (`media-123.jpg`, `export-123.md`), `Accept-Ranges: bytes` (an export: `none`); 206 adds `Content-Range: bytes <first>-<last>/<total>` |
+| `MEDIA` | 200, 206 | `Content-Type` from the type code only, CSP `default-src 'none'; sandbox`, `Content-Disposition` with a file name made of the number and the type: `inline` for the picture and video types of the fixed list (`media-123.jpg`), so that the page can show them without a file on the phone, `attachment` for everything else (`export-123.txt`), `Accept-Ranges: bytes` (an export: `none`); 206 adds `Content-Range: bytes <first>-<last>/<total>` |
 | `ERROR` | 400, 401, 403, 404, 405, 409, 411, 413, 415, 416, 429, 431, 500, 503, 507 | CSP `default-src 'none'; frame-ancestors 'none'`, no body; 405 adds `Allow` with the one allowed method, 416 `Content-Range: bytes */<total>`, 503 `Retry-After: 2`, 429 `Retry-After: 60` |
 
 Refused: an unknown kind, type, method or status; a status other than 200 for a non-error or 200 for an error; an
@@ -222,7 +229,7 @@ POST and PUT change state and keep the strict rule: `Origin` equal to `site->ori
 | `tests/media_rules_test.c` | each route and its method, 405 with `allow`, 404, the JSON and part lengths at 1, the cap and one past, 0, missing, non-digits; the JSON type; GET with a length; `Transfer-Encoding`, `Expect`; repeated fields; the fixed order of the checks |
 | `tests/media_token_test.c` | the verified email; a service token 403; missing, empty, changed tokens 401; `exp` + 59 / + 60 and `nbf` - 60 / - 61; unknown clock; missing and stale keys; GET with `same-origin` or `none` and with or without `Origin`, GET refusing other, missing and repeated fetch-site values, a media file alone read without the header (but never without the token) and a wrong `Origin` on every GET route, POST and PUT keeping the strict rule, other methods strict; the head and the result wiped; bytes waiting untouched; bad arguments 500 |
 | `tests/media_range_test.c` | a range at the start, in the middle, at the end, past the end, malformed, several, longer than 64 bits; only a media file's request carries one; a repeated or conditional range left out |
-| `tests/media_sniff_test.c` | each signature, at its exact length and one byte short, one changed byte, the free bytes of WebP and MP4, HTML and SVG unknown, images vs videos |
+| `tests/media_sniff_test.c` | each signature, at its exact length and one byte short, one changed byte, the free bytes of WebP and MP4, each brand on the list and the picture brands that are not, HTML and SVG unknown, images vs videos |
 | `tests/media_store_test.c` | init limits (`part_bytes` 1, 1,048,576 and 1,048,577), missing port entries, a store not started, staging names and mode, rewrite, part sizes at the cap and one past, upload and part bounds, the reserve at the byte, a full or failing disk |
 | `tests/media_done_test.c` | hashes and counts; the sniffed type; two full 1 MiB parts; 64 parts and not 65; missing or misfit parts write nothing; parts past the count; the same content again writes nothing; a damaged final is replaced; no room for a final keeps the staging; failing writes and removals; the read rule case by case, a file above the window |
 | `tests/media_sweep_test.c` | removal without an open set, open uploads kept, foreign `part-` names removed, listing pages, refusals and a failing disk |
@@ -238,7 +245,7 @@ Fuzz targets (each run once on `toolchains//:linux_fuzz` as the `c_fuzz` test, `
 | `media_range_fuzz` | any bytes and any length: no range is the whole, a part is not empty and lies within the file, past is past |
 | `media_path_fuzz` | any bytes: a found path renders back to exactly the input; a refused one is all zero |
 | `media_head_fuzz` | raw head bytes, alone or with a request line, header lines or a target put into a valid head: `NEED_MORE` exactly when no blank line ends within the first 8,192 bytes of a shorter input (bytes untouched); otherwise a known status, an admitted request consistent with its route, method, lengths and the fixture's email, the head (or all bytes on 431) zeroed and nothing after it changed, scratch and result zero |
-| `media_sniff_fuzz` | any bytes against an independent model of the five signatures |
+| `media_sniff_fuzz` | any bytes against an independent model of the signatures and brands |
 | `media_store_fuzz` | sequences of part writes, `done`, sweeps, drops, reads, `DIE` at any of the next 9 steps and tight free space on `simfs`, against a model of the staging files: exact outcomes when nothing is armed, a reconciled model after every death, and after every operation no unsound final, no foreign name, every staging file equal to the model every stored hash readable and the count equal to the files |
 
 A run repeats only from the locally built binary with address randomisation off:

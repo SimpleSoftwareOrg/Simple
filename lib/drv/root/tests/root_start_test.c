@@ -40,6 +40,22 @@ static void t_the_serving_line_goes_to_standard_output(ctest_t *test) {
     CHECK_EQ_STR(test, line->text, "serving http://127.0.0.1:8080/mcp, events replayed 0, torn bytes cut 0");
 }
 
+static void stub_counts(void *context, char *text, uint32_t capacity) {
+    (void)context;
+    if (capacity > sizeof "tools 3 of 192") memcpy(text, "tools 3 of 192", sizeof "tools 3 of 192");
+}
+
+static void t_the_tool_counts_come_before_the_serving_line(ctest_t *test) {
+    const fx_line *line;
+    root_fx_reset();
+    fx_config.counts = stub_counts;
+    CHECK_EQ_I64(test, fx_serve(2), ROOT_EXIT_OK);
+    CHECK(test, fx_line_count() >= 2u);
+    line = fx_line_at(fx_line_count() - 2u);
+    CHECK(test, line != NULL && !line->error);
+    CHECK_EQ_STR(test, line->text, "tools 3 of 192");
+}
+
 static void t_a_restart_replays_the_log(ctest_t *test) {
     root_fx_reset();
     CHECK_EQ_I64(test, fx_serve(4), ROOT_EXIT_OK);
@@ -124,6 +140,7 @@ CTEST_SUITE("root_start",
             {"at_most_four_exchanges_run_before_the_listen", t_at_most_four_exchanges_run_before_the_listen},
             {"a_quiet_start_listens_once_the_loop_would_wait", t_a_quiet_start_listens_once_the_loop_would_wait},
             {"the_serving_line_goes_to_standard_output", t_the_serving_line_goes_to_standard_output},
+            {"the_tool_counts_come_before_the_serving_line", t_the_tool_counts_come_before_the_serving_line},
             {"a_restart_replays_the_log", t_a_restart_replays_the_log},
             {"no_accepted_endpoint_is_a_start_failure", t_no_accepted_endpoint_is_a_start_failure},
             {"an_unreadable_endpoint_table_is_a_start_failure", t_an_unreadable_endpoint_table_is_a_start_failure},

@@ -4,7 +4,7 @@
 #include "lib/view/declare/declare.h"
 #include "lib/view/declare/tests/kit.h"
 
-static declare_tool tools[ENDPOINTS_TOOLS_MAX + 1];
+static declare_tool tools[DECLARE_TABLE_TOOLS_MAX + 1];
 static declare_family families[ENDPOINTS_FAMILIES_MAX + 1];
 static declare_action actions[ENDPOINTS_ACTIONS_MAX + 1];
 static declare_endpoint endpoints[ENDPOINTS_ROWS_MAX + 1];
@@ -39,7 +39,7 @@ static void t_check_accepts_a_sound_table_and_an_empty_one(ctest_t *test) {
 
 static void t_check_accepts_every_count_at_its_cap(ctest_t *test) {
     reset();
-    table.tool_count = ENDPOINTS_TOOLS_MAX;
+    table.tool_count = DECLARE_TABLE_TOOLS_MAX;
     table.family_count = ENDPOINTS_FAMILIES_MAX;
     table.action_count = ENDPOINTS_ACTIONS_MAX;
     table.endpoint_count = ENDPOINTS_ROWS_MAX;
@@ -48,7 +48,7 @@ static void t_check_accepts_every_count_at_its_cap(ctest_t *test) {
 
 static void t_check_refuses_a_count_past_its_cap(ctest_t *test) {
     reset();
-    table.tool_count = ENDPOINTS_TOOLS_MAX + 1;
+    table.tool_count = DECLARE_TABLE_TOOLS_MAX + 1;
     CHECK_EQ_U64(test, declare_table_check(&table), DECLARE_E_COUNT);
     reset();
     table.family_count = ENDPOINTS_FAMILIES_MAX + 1;

@@ -151,6 +151,29 @@ static void t_only_a_media_file_may_leave_the_fetch_site_out(ctest_t *test) {
     }
 }
 
+static void t_only_the_page_is_opened_from_another_site(ctest_t *test) {
+    const char *const strict[] = {"/media/app.js", "/media/5", "/media/export/5", "/media/open", "/media/5/1"};
+    CHECK_EQ_U64(test, reading("/media", NULL, "cross-site"), 200);
+    CHECK_EQ_U64(test, reading("/media", NULL, "same-site"), 200);
+    CHECK_EQ_U64(test, reading("/media", "https://evil.example.org", "cross-site"), 403);
+    CHECK_EQ_U64(test, reading("/media", NULL, "elsewhere"), 403);
+    for (size_t index = 0; index < sizeof strict / sizeof strict[0]; index++) {
+        CHECK_EQ_U64(test, reading(strict[index], NULL, "cross-site"), 403);
+        CHECK_EQ_U64(test, reading(strict[index], NULL, "same-site"), 403);
+    }
+}
+
+static void t_the_page_from_another_site_needs_its_token(ctest_t *test) {
+    mediakit_head spec = mediakit_get("/media");
+    spec.origin = NULL;
+    spec.fetch_site = "cross-site";
+    spec.token = NULL;
+    CHECK_EQ_U64(test, mediakit_status(&spec), 401);
+    spec.token = mediakit_email_token;
+    spec.method = "POST";
+    CHECK_EQ_U64(test, mediakit_status(&spec), 403);
+}
+
 static void t_a_media_file_without_a_fetch_site_needs_its_token(ctest_t *test) {
     mediakit_head spec = mediakit_get("/media/5");
     spec.origin = NULL;
@@ -184,12 +207,12 @@ static void t_every_get_route_follows_the_get_rule(ctest_t *test) {
     spec.origin = NULL;
     spec.fetch_site = "none";
     CHECK_EQ_U64(test, mediakit_status(&spec), 200);
-    spec.target = "/media";
-    CHECK_EQ_U64(test, mediakit_status(&spec), 200);
     spec.fetch_site = "cross-site";
     CHECK_EQ_U64(test, mediakit_status(&spec), 403);
-    spec.target = "/media/open";
+    spec.target = "/media";
     spec.fetch_site = "none";
+    CHECK_EQ_U64(test, mediakit_status(&spec), 200);
+    spec.target = "/media/open";
     CHECK_EQ_U64(test, mediakit_status(&spec), 405);
 }
 
@@ -277,6 +300,8 @@ CTEST_SUITE("media_token",
             {"a_get_refuses_any_other_fetch_site", t_a_get_refuses_any_other_fetch_site},
             {"a_media_file_is_read_without_a_fetch_site", t_a_media_file_is_read_without_a_fetch_site},
             {"only_a_media_file_may_leave_the_fetch_site_out", t_only_a_media_file_may_leave_the_fetch_site_out},
+            {"only_the_page_is_opened_from_another_site", t_only_the_page_is_opened_from_another_site},
+            {"the_page_from_another_site_needs_its_token", t_the_page_from_another_site_needs_its_token},
             {"a_media_file_without_a_fetch_site_needs_its_token", t_a_media_file_without_a_fetch_site_needs_its_token},
             {"a_get_refuses_a_repeated_fetch_site", t_a_get_refuses_a_repeated_fetch_site},
             {"a_get_origin_when_present_must_equal_the_configured_one", t_a_get_origin_when_present_must_equal_the_configured_one},

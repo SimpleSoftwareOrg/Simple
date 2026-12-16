@@ -12,7 +12,7 @@ another module, no allocation, no recursion; it uses the pure `lib/view/declare`
 | handles | `clock.tick` (slot 2), `rt.started` |
 | emits | `declare.row` (slot 0): at most 8 per `rt.started` step and at most 8 per `clock.tick` step |
 | folds | `declare.progress`: its own `declare.row` (slot 0), `endpoints.verdict` (slot 1, fold only), `clock.tick`, `rt.step_refused`, `rt.started` |
-| selectors | `declare.table` (constant, `declare_table`, 48 bytes), `declare.progress` (`declare_progress`, 21,568 bytes) |
+| selectors | `declare.table` (constant, `declare_table`, 48 bytes), `declare.progress` (`declare_progress`, 23,360 bytes) |
 | reads | both, in that order |
 | scratch | `declare_scratch`, 32,768 bytes: one row's wire |
 | instance | one per subsystem that declares rows; its `initial` object (`declare_state`) holds the table and `progress.own`, the subsystem's address (system, slot) |
@@ -20,9 +20,9 @@ another module, no allocation, no recursion; it uses the pure `lib/view/declare`
 ## What it does
 
 A row is the triple (kind, index) of the table: endpoints, the server row (index 0), tools, families and actions, in
-that order, each in index order. The table's counts are capped by the endpoint table's caps (160 tools, 24 families,
+that order, each in index order. The table's counts are capped by the endpoint table's caps (192 tools, 24 families,
 192 actions, 1 server, 8 endpoints), so no row index is above 191 and every row has one place in `declare.progress`
-(385 places).
+(417 places).
 
 | Step | Rows it emits |
 |---|---|

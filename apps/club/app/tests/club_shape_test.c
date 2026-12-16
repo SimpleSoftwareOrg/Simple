@@ -5,8 +5,8 @@
 #include <string.h>
 
 #include "apps/club/app/club_app.h"
-#include "apps/club/app/shape_lock.h"
 #include "apps/club/app/club_shape.h"
+#include "apps/club/app/tests/club_shape_lock.h"
 #include "ctest/ctest.h"
 
 enum { MORE_ROUTES = CLUB_ROUTES + 1, LAST_ROUTE = CLUB_ROUTES - 1, NEW_SYSTEM = CLUB_SYSTEMS, CLUB_SHAPE_SAY_BYTES = 512 };
@@ -32,7 +32,8 @@ static ev_application *variant(void) {
 }
 
 static club_shape_finding against_lock(const ev_application *application) {
-    return club_shape_judge(application, (const char *)club_shape_lock, club_shape_lock_len, &g_report);
+    core_str_t lock = club_shape_lock();
+    return club_shape_judge(application, lock.ptr, lock.len, &g_report);
 }
 
 static ev_application *with_route(uint16_t from, uint16_t from_kind, uint16_t into, uint16_t into_kind) {
@@ -59,8 +60,32 @@ static void t_the_shape_is_written_the_same_twice(ctest_t *test) {
     CHECK(test, bytes > 0);
     CHECK_EQ_U64(test, club_shape_write(&club_application, g_other, sizeof g_other), bytes);
     CHECK_EQ_I64(test, memcmp(g_text, g_other, bytes), 0);
-    CHECK_EQ_U64(test, bytes, club_shape_lock_len);
+    CHECK_EQ_U64(test, bytes, club_shape_lock().len);
     CHECK_EQ_U64(test, club_shape_write(&club_application, g_text, 16), 0);
+}
+
+static void t_the_parts_joined_are_the_whole(ctest_t *test) {
+    size_t whole = club_shape_write(&club_application, g_text, sizeof g_text);
+    size_t used = 0;
+    for (uint16_t part = 0; part <= CLUB_SYSTEMS; part++) {
+        size_t bytes = club_shape_write_part(&club_application, part, g_other + used, sizeof g_other - used);
+        CHECK(test, bytes > 0);
+        used += bytes;
+    }
+    CHECK_EQ_U64(test, used, whole);
+    CHECK_EQ_I64(test, memcmp(g_text, g_other, whole), 0);
+    CHECK_EQ_U64(test, club_shape_write_part(&club_application, CLUB_SYSTEMS + 1u, g_other, sizeof g_other), 0);
+}
+
+static void t_a_route_stands_with_the_system_it_comes_from(ctest_t *test) {
+    static const char money[] = "\nroute money ";
+    size_t bytes = club_shape_write_part(&club_application, CLUB_MONEY + 1u, g_text, sizeof g_text - 1u);
+    g_text[bytes] = 0;
+    CHECK(test, strstr(g_text, money) != NULL);
+    CHECK(test, strstr(g_text, "\nroute venue ") == NULL);
+    bytes = club_shape_write_part(&club_application, CLUB_VENUE + 1u, g_text, sizeof g_text - 1u);
+    g_text[bytes] = 0;
+    CHECK(test, strstr(g_text, money) == NULL);
 }
 
 static void t_a_known_kind_newly_routed_into_a_known_system_is_unsafe(ctest_t *test) {
@@ -174,6 +199,8 @@ static void t_a_lock_that_is_not_a_shape_is_refused(ctest_t *test) {
 
 CTEST_SUITE("club_shape", {"the_lock_is_current", t_the_lock_is_current},
             {"the_shape_is_written_the_same_twice", t_the_shape_is_written_the_same_twice},
+            {"the_parts_joined_are_the_whole", t_the_parts_joined_are_the_whole},
+            {"a_route_stands_with_the_system_it_comes_from", t_a_route_stands_with_the_system_it_comes_from},
             {"a_known_kind_newly_routed_into_a_known_system_is_unsafe",
              t_a_known_kind_newly_routed_into_a_known_system_is_unsafe},
             {"a_backfill_flag_is_its_own_line_and_only_stale", t_a_backfill_flag_is_its_own_line_and_only_stale},

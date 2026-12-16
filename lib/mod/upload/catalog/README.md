@@ -34,7 +34,7 @@ for a file; parts and later requests under a permit do not.
 | 24 | `number` | u32 | the upload, the item or the export (they are numbered apart; `route` says which), 0 for an open |
 | 28 | `case_id` | u32 | the case, 0 for none |
 | 32 | `email_bytes` | u16, 1..255 | tail part: the email |
-| 34 | `route` | u8, 1..5 | open, part, done, get an item, get an export |
+| 34 | `route` | u8, 1..6 | open, part, done, get an item to look at, get an export, get an item as a file to keep |
 | 35 | `kind` | u8, 0..2 | none, image, video |
 | 36 | `scope` | u8, 0..3 | none, staff, owners, case |
 | 37 | `part` | u8, 0..63 | the part |
@@ -50,7 +50,7 @@ Not used for now: parts are the handler's own business until the upload is finis
 | 20 | `bytes` | u32, 0..1,048,576 | bytes stored |
 | 24 | `outcome` | u8, 0..7 | ok, incomplete, refused, full, no room, disk, busy, cut |
 | 25 | `part` | u8, 0..63 | the part |
-| 26 | `type` | u8, 0..5 | the sniffed type |
+| 26 | `type` | u8, 0..7 | the sniffed type; 6 (an export) is never sniffed |
 | 27 | `reserved` | u8[5] | zero |
 
 ## upload.finished
@@ -63,7 +63,7 @@ Sent after every part is durable under its hash.
 | 24 | `upload` | u32, 1.. | the upload |
 | 28 | `outcome` | u8, 0..7 | as above |
 | 29 | `parts` | u8, 0..64 | tail part: the SHA-256 of every part, in order |
-| 30 | `type` | u8, 0..5 | the sniffed type |
+| 30 | `type` | u8, 0..7 | the sniffed type; 6 (an export) is never sniffed |
 | 31 | `reserved` | u8 | zero |
 | 32 | `hash` | u8[32] | SHA-256 of the file |
 
@@ -89,7 +89,7 @@ the number and the type alone (`media-123.jpg`, `export-123.md`).
 |---|---|---|---|
 | 16 | `bytes` | u64 | length of the file |
 | 24 | `media` | u32, 1.. | the item, or the export when `store` is exports |
-| 28 | `type` | u8, 1..6 | the type sent |
+| 28 | `type` | u8, 1..7 | the type sent |
 | 29 | `store` | u8, 1..2 | uploads or exports |
 | 30 | `parts` | u8, 1..64 | tail part: the SHA-256 of every part, in order |
 | 31 | `reserved` | u8 | zero |

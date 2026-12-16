@@ -48,7 +48,7 @@ c_library(
         ":media",
         "//lib/sim/simfs:simfs",
     ],
-    visibility = ["//lib/drv/mediaserve/..."],
+    visibility = ["//apps/club/app/...", "//lib/drv/mediaserve/..."],
 )
 
 _DEPS = [

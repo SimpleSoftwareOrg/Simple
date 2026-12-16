@@ -25,7 +25,9 @@ static void begin_call(viva_sync_sync *sync, uint16_t operation, const viva_arg 
     if (operation == VIVA_OP_SALES && (arg->flags & VIVA_ARG_FIRST_WINDOW) != 0) begin_pass(sync, arg);
     if (operation == VIVA_OP_ACCOUNT_TXNS && arg->page == 1) begin_account(sync, arg);
     if (operation == VIVA_OP_WALLETS) sync->wallets_wanted = 0;
-    if (operation == VIVA_OP_BENEFICIARIES) sync->beneficiaries_wanted = 0;
+    if (operation != VIVA_OP_BENEFICIARIES) return;
+    sync->beneficiaries_wanted = 0;
+    viva_sync_set_plain(sync, VIVA_SYNC_COUNT_BENEFICIARIES, 0);
 }
 
 static void ask_booked(viva_sync_sync *sync, uint32_t call, uint16_t operation) {

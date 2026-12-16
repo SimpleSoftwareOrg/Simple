@@ -42,7 +42,7 @@ static void t_a_case_lists_its_own_files_newest_first(ctest_t *test) {
     case_id = ask_bench_open(fight);
     store(case_id, 70, UPLOAD_TYPE_JPEG, 3145729);
     store(case_id + 1u, 71, UPLOAD_TYPE_JPEG, 5);
-    store(case_id, 72, UPLOAD_TYPE_MP4, 1024);
+    store(case_id, 72, UPLOAD_TYPE_QUICKTIME, 1024);
     CHECK_EQ_I64(test, ask_bench_ask_as(CASES_TOOL_GET, ASK_BENCH_OWNER, case_of(case_id)), EVTEST_OK);
     CHECK(test, reply_has("\nFiles:\n- file 72: video, 1 KB, added 2026-12-11 16:40 by staff-a\n"
                           "- file 70: picture, 3073 KB, added 2026-12-11 16:40 by staff-a\n"));

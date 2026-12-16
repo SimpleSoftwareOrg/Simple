@@ -17,12 +17,16 @@ static bool declare_same(const char *left, const char *right) {
 
 static bool declare_tables_counted(const declare_table *const *tables, uint16_t count, declare_clash *clash) {
     uint32_t tools = 0;
+    uint32_t actions = 0;
+    uint32_t families = 0;
     if (tables == NULL || clash == NULL || count == 0 || count > DECLARE_TABLES_MAX) return false;
     for (uint16_t index = 0; index < count; index++) {
         if (tables[index] == NULL) return false;
         tools += tables[index]->tool_count;
+        actions += tables[index]->action_count;
+        families += tables[index]->family_count;
     }
-    return tools <= ENDPOINTS_TOOLS_MAX;
+    return tools <= ENDPOINTS_TOOLS_MAX && actions <= ENDPOINTS_ACTIONS_MAX && families <= ENDPOINTS_FAMILIES_MAX;
 }
 
 static declare_problem declare_each_table(const declare_set *set, declare_clash *found) {
@@ -116,6 +120,35 @@ static declare_problem declare_tools_run(const declare_set *set, declare_clash *
     return DECLARE_FINE;
 }
 
+static uint32_t declare_length(const char *text) {
+    return text == NULL ? 0u : strlen(text) & UINT32_MAX;
+}
+
+static uint32_t declare_list_share(const declare_table *table) {
+    uint32_t total = 0;
+    for (uint16_t row = 0; row < table->tool_count; row++) {
+        total += declare_live(table->tools[row].name) ? declare_length(table->tools[row].schema) : 0u;
+    }
+    for (uint16_t row = 0; row < table->family_count; row++) {
+        const declare_family *family = &table->families[row];
+        if (!declare_live(family->name)) continue;
+        total += declare_length(family->name) + declare_length(family->title) + declare_length(family->summary);
+    }
+    for (uint16_t row = 0; row < table->action_count; row++) {
+        const declare_action *action = &table->actions[row];
+        if (!declare_live(action->name)) continue;
+        total += declare_length(action->family) + declare_length(action->name) + declare_length(action->summary) +
+                 declare_length(action->tool);
+    }
+    return total;
+}
+
+uint32_t declare_tables_list_bytes(const declare_table *const *tables, uint16_t count) {
+    uint32_t total = 0;
+    for (uint16_t index = 0; index < count; index++) total += declare_list_share(tables[index]);
+    return total;
+}
+
 declare_problem declare_tables_check(const declare_table *const *tables, uint16_t count, declare_clash *clash) {
     declare_clash found = {0};
     declare_set set = {.tables = tables, .count = count};
@@ -124,6 +157,7 @@ declare_problem declare_tables_check(const declare_table *const *tables, uint16_
     if (problem == DECLARE_FINE) problem = declare_tools_shared(&set, &found);
     if (problem == DECLARE_FINE) problem = declare_actions_known(&set, &found);
     if (problem == DECLARE_FINE) problem = declare_tools_run(&set, &found);
+    if (problem == DECLARE_FINE && declare_tables_list_bytes(tables, count) > ENDPOINTS_LIST_MAX) problem = DECLARE_E_LIST;
     if (clash != NULL) *clash = found;
     return problem;
 }

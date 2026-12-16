@@ -17,13 +17,18 @@ clubd status --dir D
 ## The `/media` page
 
 `page/media.html` and `page/media.js` are built into the binary (`media_page`, `media_script`) and served by
-`lib/drv/mediaserve` when the server is started with `--media-port`. A person opens a case file by its number or adds a
+`lib/drv/mediaserve` when the server is started with `--media-port`. A person looks at a case file by its number or adds a
 picture or video to a case. The page only sends what was typed; access is decided by `cases.gate` on every request. The lengths in
 `clubd_root.h` are those of the two files: change them together (`page_test`).
 
 - Parts are sent one after the other, and a 503 is tried again 3 times after a growing wait.
 - When the end of an upload is not confirmed (the connection was lost, a 404, a 409 or a fourth 503), the page says to look at the case before
   sending the file again, as it may have been added. A 409 does not mean missing parts here: `done` is sent only after a 200 for each.
+- A file is shown in the page (`<img>`, `<video>` with byte ranges) and never offered as a download; Close and leaving the page
+  take it away. It cannot stop a screenshot, a photo of the screen, or saving a picture by a long press.
+- The first 12 bytes of a file are read before anything is sent: HEIC and other unknown files are refused at once. An iPhone
+  video (`.mov`) is taken. The video brands are the list of `media_sniff` (`lib/drv/media`): change both together, or a file is refused
+  only after it was sent.
 - There is no inline style or script, and nothing is loaded from another address.
 
 ## `clubd status --dir D`

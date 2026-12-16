@@ -9,7 +9,7 @@ static const char EXPORTS_SUFFIX[] = "/exports";
 static const char NO_EXPORTS[] = "cannot use the export directory, so no case can be exported: ";
 static const char NO_FILES[] = "cannot use the media directory, so no media file can be served: ";
 static const char NO_PORT[] = "cannot listen for media on 127.0.0.1; going on without it";
-static const uint64_t MEDIA_CAP_BYTES = 20ull * 1024u * 1024u * 1024u;
+static const uint64_t MEDIA_CAP_BYTES = 10ull * 1024u * 1024u * 1024u;
 static const uint64_t EXPORTS_CAP_BYTES = 256ull * 1024u * 1024u;
 static const uint64_t MEDIA_FLOOR_BYTES = 20ull * 1024u * 1024u * 1024u;
 
@@ -54,7 +54,8 @@ bool root_media_init(const root_crew *crew) {
                             .wall = crew->world->wall, .keys = root_keys_of, .keys_context = memory,
                             .kinds = memory->wiring.media, .media = &memory->media.stored,
                             .exports = &memory->media.kept_exports, .page = memory->media.page,
-                            .script = memory->media.script, .fate = memory->media.fate};
+                            .script = memory->media.script, .fate = memory->media.fate,
+                            .uploads = memory->media.fate.look != NULL};
     if (memory->args.media_port == 0 || !root_media_bound(&memory->wiring)) return true;
     config.site.origin = memory->args.media_origin;
     config.site.token = (edgetoken_config_t){edge->issuer, edge->audience};

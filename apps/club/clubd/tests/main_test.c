@@ -5,6 +5,7 @@
 #include "apps/club/clubd/clubd_root.h"
 #include "ctest/ctest.h"
 #include "lib/drv/root/src/root_internal.h"
+#include "systems/house/system/house_system.h"
 
 enum { PATH_BYTES = 512 };
 
@@ -39,6 +40,14 @@ static void t_the_binary_never_makes_the_directories_it_cannot_read(ctest_t *tes
     CHECK(test, access(credentials, F_OK) != 0);
 }
 
+static void t_the_house_tells_the_fate_of_a_media_file(ctest_t *test) {
+    static const unsigned char nobodys[UPLOAD_HASH_BYTES] = {1};
+    const mserve_fate *fate = &clubd_root_config.media_fate;
+    CHECK(test, fate->look == house_media_fate);
+    CHECK_EQ_U64(test, house_media_fate(fate->context, nobodys), MSERVE_FATE_UNKNOWN);
+}
+
 CTEST_SUITE("clubd_main",
             {"the_binary_exits_2_on_a_bad_command", t_the_binary_exits_2_on_a_bad_command},
-            {"the_binary_never_makes_the_directories_it_cannot_read", t_the_binary_never_makes_the_directories_it_cannot_read})
+            {"the_binary_never_makes_the_directories_it_cannot_read", t_the_binary_never_makes_the_directories_it_cannot_read},
+            {"the_house_tells_the_fate_of_a_media_file", t_the_house_tells_the_fate_of_a_media_file})

@@ -30,12 +30,13 @@ typedef struct club_shape_report {
 } club_shape_report;
 
 size_t club_shape_write(const ev_application *application, char *out, size_t cap);
+size_t club_shape_write_part(const ev_application *application, uint16_t part, char *out, size_t cap);
 club_shape_finding club_shape_judge(const ev_application *application, const char *lock, size_t bytes,
                                     club_shape_report *report);
 club_shape_finding club_shape_compare(core_str_t lock, core_str_t built, club_shape_report *report);
 void club_shape_put_word(core_buf_t *out, const char *word);
 void club_shape_put_number(core_buf_t *out, uint64_t number);
-void club_shape_put_rows(core_buf_t *out, const ev_application *application);
+void club_shape_put_rows(core_buf_t *out, const ev_system *system);
 size_t club_shape_say(const club_shape_report *report, char *out, size_t cap);
 const char *club_shape_step(const club_shape_report *report);
 

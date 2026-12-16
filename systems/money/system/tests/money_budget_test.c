@@ -52,7 +52,7 @@ static void t_the_state_sizes_of_the_domain_modules_are_pinned(ctest_t *test) {
 }
 
 static void t_the_generic_instances_are_sized_by_their_modules(ctest_t *test) {
-    CHECK_EQ_U64(test, declare_module.state_bytes, 21616);
+    CHECK_EQ_U64(test, declare_module.state_bytes, 23408);
     CHECK_EQ_U64(test, call_2_module.state_bytes, 8);
 }
 
@@ -67,7 +67,7 @@ static void t_the_state_of_all_instances_adds_up(ctest_t *test) {
     for (uint16_t sub = 0; sub < money_system.subsystem_count; sub++) {
         total += sum_state(money_system.subsystems[sub].instances, money_system.subsystems[sub].instance_count);
     }
-    CHECK_EQ_U64(test, total, 11705048);
+    CHECK_EQ_U64(test, total, 11714008);
 }
 
 static bool state_seen_before(const ev_instance *instances, uint16_t count, const void *state) {

@@ -1,0 +1,40 @@
+system 5 trade
+catalog trade 0 rt 2
+catalog trade 1 trade.mix 10
+catalog trade 2 trade.recipes 9
+catalog trade 3 trade.supply 8
+catalog trade 15 trade.foreign 22
+route trade trade.mix 3 call.reply front front.mcp 26 call.reply
+route trade trade.mix 4 declare.row front front.mcp 27 declare.row
+route trade trade.recipes 5 call.reply front front.mcp 26 call.reply
+route trade trade.recipes 6 declare.row front front.mcp 27 declare.row
+route trade trade.supply 5 call.reply front front.mcp 26 call.reply
+route trade trade.supply 6 declare.row front front.mcp 27 declare.row
+route trade trade.mix 7 mix.backfill_wanted outside outside.foreign 74 mix.backfill_wanted
+declare trade 5 1 tool 0 get_sales_status
+declare trade 5 1 tool 1 list_sales_receipts
+declare trade 5 1 tool 2 list_sales_products
+declare trade 5 1 tool 3 list_sales_categories
+declare trade 5 1 tool 4 list_sales_hours
+declare trade 5 1 tool 5 backfill_sales_lines
+declare trade 5 1 tool 6 list_sales_attendance
+declare trade 5 1 tool 7 list_sales_nights
+declare trade 5 1 tool 8 set_sales_entries
+declare trade 5 1 tool 9 set_sales_scheme
+declare trade 5 1 tool 10 list_sales_schemes
+declare trade 5 2 tool 0 list_recipes
+declare trade 5 2 tool 1 get_recipe
+declare trade 5 2 tool 2 set_recipe
+declare trade 5 2 tool 3 remove_recipe
+declare trade 5 2 tool 4 set_stock_size
+declare trade 5 2 tool 5 list_missing_recipes
+declare trade 5 2 tool 6 get_stock_drain
+declare trade 5 3 tool 0 list_suppliers
+declare trade 5 3 tool 1 set_supplier
+declare trade 5 3 tool 2 list_articles
+declare trade 5 3 tool 3 set_article
+declare trade 5 3 tool 4 submit_prices
+declare trade 5 3 tool 5 get_prices
+declare trade 5 3 tool 6 get_restock_cost
+declare trade 5 3 tool 7 get_contribution
+declare trade 5 3 tool 8 get_restock_order

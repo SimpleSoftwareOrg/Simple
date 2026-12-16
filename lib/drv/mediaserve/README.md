@@ -1,8 +1,8 @@
 # mediaserve: the /media handler
 
 `lib/drv/mediaserve` (task F541b) answers `/media` on a listener of its own: the page, its script and the downloads of
-media files and exports, and uploads. Uploads are off until a program sets `mserve_config.uploads` (the root does not yet);
-until then their addresses answer 404. It decides nothing about access. It checks
+media files and exports, and uploads. Uploads are off, and their addresses answer 404, until a program sets
+`mserve_config.uploads`; the root sets it together with the media port when the program tells the fate of files. It decides nothing about access. It checks
 the request and its Access token (`lib/drv/media`, with Front's code and settings), asks the subsystem named by
 `mserve_kinds`, and does what the answer says. `lib/drv/root` links it; it listens once a
 program binds `ROOT_DRIVER_MEDIA` and is started with `--media-port`.
@@ -23,9 +23,11 @@ program binds `ROOT_DRIVER_MEDIA` and is started with `--media-port`.
 ## A download
 
 1. The head is read (10 s) and checked. Until the token is valid there is no event and nothing is logged.
-2. With a running permit for this email and file (`lib/drv/mediabook`) the answer starts at once. Otherwise the counts per
-   person are checked (429) and `upload.asked` goes out with the email as text.
-3. `upload.serve` opens a permit and starts the answer, `upload.answer` refuses. Every no is the same 404.
+2. With a running permit for this email and file (`lib/drv/mediabook`) the answer starts at once. An export never uses a running
+   permit, so House decides and records every download. Otherwise the counts per person are checked (429) and `upload.asked`
+   goes out with the email as text.
+3. `upload.serve` opens a permit and starts the answer, `upload.answer` refuses. Every no is the same 404; another status from
+   House (409 for an export that is not there now) goes to the client as it is.
 4. Each part is read whole and its hash checked before a byte of it is sent. A missing or changed first part is a 404; later
    it ends the connection, so the client sees fewer bytes than announced.
 5. Before each chunk the permit is checked again: after `upload.revoked`, or 10 minutes, the connection is closed.
@@ -57,6 +59,35 @@ House tells the fate of a hash (`mserve_config.fate`): 0 unknown, 1 used, 2 only
 removes the files with fate 2, at most 8 and 256 names a turn, asking right before each. There is one pass at every start and
 one after each `upload.sweep`. Files with fate 0 are never removed; the root counts them at the start. Without the function
 nothing is removed, and uploads cannot be switched on.
+
+## Conditions for switching it on
+
+The port options are the only switch: uploads go on and off with the listener. Tick a condition here when it holds.
+
+**Stage 1:** the port options are set, and only the owner and one person they choose know about it, with a made-up case.
+
+- [ ] The page is live, with viewing inside the page (House lane).
+- [ ] The time limits and the connection share (#201) are live.
+- [ ] Pictures and videos are sent `inline`, exports as a download, live.
+- [ ] The page opens after the sign-in page (`cross-site`), live.
+- [ ] The root asks House for the fate of a file (`mserve_config.fate`), live: without it uploads cannot start.
+- [ ] File type 7 (`.mov`) is known to the handler and to House.
+- [ ] Uploads are tied to the port in the root, live.
+- [ ] The version before the live one also has all of this. One without the page refuses to start with the port options, and one
+      without type 7 cannot read a log that holds a 7; either would make a rollback fail.
+- [ ] The joint test passes on the live version (`apps/club/app/tests/club_files_test.c`), and the version before it reads a log
+      with uploads in it.
+- [ ] A verified backup holds a test file (the operator).
+- [ ] The proxy passes `/media`, and the address shows the sign-in page to a new browser (the operator).
+- [ ] No other owner and no shared case would let somebody else in (the operator).
+- [ ] The port options are set in one place that can be removed, and the journal says `serving media on` (the operator).
+
+**Stage 2:** staff are given access to cases.
+
+- [ ] The test on a real iPhone has passed: a photo, a `.mov`, a longer video with jumps and a pause (the owner).
+
+**Switching off:** remove the port options and restart. The log stays readable, stored files stay where they are, and
+the next start with the options serves them again. Files of a case erased meanwhile are removed at that start.
 
 ## Limits
 

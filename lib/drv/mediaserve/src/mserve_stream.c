@@ -6,11 +6,12 @@
 
 static const media_type TYPES[] = {
     [UPLOAD_TYPE_UNKNOWN] = MEDIA_TYPE_UNKNOWN, [UPLOAD_TYPE_JPEG] = MEDIA_TYPE_JPEG, [UPLOAD_TYPE_PNG] = MEDIA_TYPE_PNG,
-    [UPLOAD_TYPE_WEBP] = MEDIA_TYPE_WEBP,       [UPLOAD_TYPE_MP4] = MEDIA_TYPE_MP4,   [UPLOAD_TYPE_WEBM] = MEDIA_TYPE_WEBM};
+    [UPLOAD_TYPE_WEBP] = MEDIA_TYPE_WEBP,       [UPLOAD_TYPE_MP4] = MEDIA_TYPE_MP4,   [UPLOAD_TYPE_WEBM] = MEDIA_TYPE_WEBM,
+    [UPLOAD_TYPE_QUICKTIME] = MEDIA_TYPE_QUICKTIME};
 
 static media_type type_of(const upload_serve *serve) {
     if (serve->store == UPLOAD_STORE_EXPORTS) return MEDIA_TYPE_MARKDOWN;
-    return serve->type < UPLOAD_TYPE_MARKDOWN ? TYPES[serve->type] : MEDIA_TYPE_UNKNOWN;
+    return serve->type < sizeof TYPES / sizeof TYPES[0] ? TYPES[serve->type] : MEDIA_TYPE_UNKNOWN;
 }
 
 void mserve_stream_end(mserve *driver, uint32_t index, mbook_end end) {

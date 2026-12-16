@@ -96,6 +96,41 @@ static void t_a_permit_nobody_used_ends_after_ten_seconds(ctest_t *test) {
     CHECK_EQ_U64(test, porter_book.sent_bytes, 0);
 }
 
+static void t_a_look_first_and_the_picture_are_one_opening(ctest_t *test) {
+    CHECK(test, porter_start());
+    CHECK(test, porter_get("/media/1", "Range: bytes=0-0\r\n") != NULL);
+    CHECK(test, porter_settle(3));
+    CHECK(test, porter_get("/media/1", NULL) != NULL);
+    CHECK(test, porter_settle(4));
+    CHECK_EQ_U64(test, porter_book.asked, 1);
+    CHECK_EQ_U64(test, porter_book.sent, 1);
+    CHECK(test, porter_get("/media/1", "Range: bytes=0-0\r\n") != NULL);
+    CHECK(test, porter_settle(3));
+    CHECK_EQ_U64(test, porter_book.asked, 2);
+}
+
+static void t_every_export_request_asks_the_house(ctest_t *test) {
+    porter_client *first;
+    porter_client *second;
+    CHECK(test, porter_start());
+    first = porter_get("/media/export/3", NULL);
+    second = porter_get("/media/export/3", NULL);
+    CHECK(test, porter_settle(6));
+    CHECK(test, porter_holds(first, PORTER_EXPORT, 0, PORTER_EXPORT_BYTES));
+    CHECK(test, porter_holds(second, PORTER_EXPORT, 0, PORTER_EXPORT_BYTES));
+    CHECK_EQ_U64(test, porter_book.exports, 2);
+    CHECK_EQ_U64(test, porter_book.sent, 2);
+}
+
+static void t_a_conflict_the_house_names_reaches_the_client(ctest_t *test) {
+    porter_client *client;
+    CHECK(test, porter_start());
+    client = porter_get("/media/export/7", NULL);
+    CHECK(test, porter_settle(4));
+    CHECK(test, porter_says(client, "HTTP/1.1 409 Conflict\r\n"));
+    CHECK_EQ_U64(test, porter_body(client, NULL), client->out_len);
+}
+
 static void t_a_restart_forgets_the_permits(ctest_t *test) {
     CHECK(test, porter_start());
     CHECK(test, porter_get("/media/2", "Range: bytes=0-1\r\n") != NULL);
@@ -113,4 +148,7 @@ CTEST_SUITE("mserve_permit",
             {"a_whole_answer_uses_the_permit_up", t_a_whole_answer_uses_the_permit_up},
             {"a_revoke_cuts_the_running_answer", t_a_revoke_cuts_the_running_answer},
             {"a_permit_nobody_used_ends_after_ten_seconds", t_a_permit_nobody_used_ends_after_ten_seconds},
+            {"a_look_first_and_the_picture_are_one_opening", t_a_look_first_and_the_picture_are_one_opening},
+            {"every_export_request_asks_the_house", t_every_export_request_asks_the_house},
+            {"a_conflict_the_house_names_reaches_the_client", t_a_conflict_the_house_names_reaches_the_client},
             {"a_restart_forgets_the_permits", t_a_restart_forgets_the_permits})

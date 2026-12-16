@@ -100,7 +100,7 @@ range field owner 1 4294967295
 range field editor 1 4294967295
 range field owner_kind 1 2
 range field scope 1 3
-range field type 1 5
+range field type 1 7
 range field parts 1 64
 18 cases.media_seen 46b8e73d84269c694eb49db869220e4b91b590e882b9d9dbff2abff8c51dfb79
 range field owner_kind 0 2
@@ -117,7 +117,7 @@ range field parts 1 64
 20 cases.rights_changed ddf7c6e4e02fc261fe37bf2bf032d970a9dd7b450630f57cdaf3655f1ab141f8
 21 upload.asked bcb9a0ea6492bbc501b5ac5cd9e74e8e982750f09fc7eb20f56f0b33535d5495
 range field email_bytes 1 255
-range field route 1 5
+range field route 1 6
 range field kind 0 2
 range field scope 0 3
 range field part 0 63
@@ -125,13 +125,13 @@ range field part 0 63
 range field upload 1 4294967295
 range field outcome 0 7
 range field parts 0 64
-range field type 0 5
+range field type 0 7
 23 upload.answer a50689f5169c957f1980a97c18e0c95894f6446bf5ecdb32d087a62e4486e3d6
 range field status 200 599
 range field parts 0 64
 24 upload.serve 9149b6516da05053b05f38901c5d51e2044e155e66217926bed8d80494f3db2a
 range field media 1 4294967295
-range field type 1 6
+range field type 1 7
 range field store 1 2
 range field parts 1 64
 25 upload.sent 58632000d0a9d514b597beac33c0dde37efe44e70d139425131ea077651c056c

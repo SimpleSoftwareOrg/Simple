@@ -8,6 +8,7 @@
 #include "apps/club/venue/club_venue.h"
 #include "lib/mod/mcpserve/mcpserve.h"
 #include "systems/front/mcp/catalog/mcp_catalog.h"
+#include "systems/house/system/house_system.h"
 
 _Static_assert(MCPSERVE_HASH_BYTES == IO_HASH_BYTES, "a kept answer is named as a blob is");
 
@@ -30,6 +31,7 @@ const root_config clubd_root_config = {
     .bindings = club_bindings,
     .check = club_check,
     .check_context = NULL,
+    .counts = club_counts,
     .binding_count = CLUB_BINDINGS,
     .front = CLUB_FRONT,
     .issuer_kind = MCP_SIGNIN_ISSUER,
@@ -42,4 +44,5 @@ const root_config clubd_root_config = {
              .rows = MCPSERVE_KEPT_ROWS},
     .media_page = {.bytes = clubd_media_page, .len = CLUBD_PAGE_BYTES},
     .media_script = {.bytes = clubd_media_script, .len = CLUBD_SCRIPT_BYTES},
+    .media_fate = {.context = NULL, .look = house_media_fate},
 };

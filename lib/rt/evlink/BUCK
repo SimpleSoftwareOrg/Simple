@@ -61,6 +61,18 @@ c_library(
 
 _TEST_DEPS = [":evlink", ":link_kit"]
 
+c_library(
+    name = "forward_body",
+    srcs = ["tests/forward_body.c"],
+    headers = ["tests/forward_body.h"],
+    deps = [
+        ":evlink",
+        ":link_kit",
+        "//lib/rt/evplan:evplan",
+        "//lib/rt/rawfile:rawfile",
+    ],
+)
+
 c_test(name = "evlink_body_test", srcs = ["tests/evlink_body_test.c"], deps = _TEST_DEPS)
 
 c_test(name = "evlink_identity_test", srcs = ["tests/evlink_identity_test.c"], deps = _TEST_DEPS)
@@ -81,12 +93,22 @@ c_test(name = "evlink_dropped_test", srcs = ["tests/evlink_dropped_test.c"], dep
 
 c_test(name = "evlink_forward_test", srcs = ["tests/evlink_forward_test.c"], deps = _TEST_DEPS)
 
+c_test(
+    name = "evlink_forward_body_test",
+    srcs = ["tests/evlink_forward_body_test.c"],
+    deps = _TEST_DEPS + [":forward_body"],
+)
+
 c_test(name = "evlink_history_test", srcs = ["tests/evlink_history_test.c"], deps = _TEST_DEPS)
 
 c_test(name = "evlink_crash_test", srcs = ["tests/evlink_crash_test.c"], deps = _TEST_DEPS)
 
 c_fuzz(name = "evlink_open_fuzz", srcs = ["tests/evlink_open_fuzz.c"], deps = _TEST_DEPS)
 
-c_fuzz(name = "evlink_forward_fuzz", srcs = ["tests/evlink_forward_fuzz.c"], deps = _TEST_DEPS)
+c_fuzz(
+    name = "evlink_forward_fuzz",
+    srcs = ["tests/evlink_forward_fuzz.c"],
+    deps = _TEST_DEPS + [":forward_body"],
+)
 
 c_fuzz(name = "evlink_model_fuzz", srcs = ["tests/evlink_model_fuzz.c"], deps = _TEST_DEPS)

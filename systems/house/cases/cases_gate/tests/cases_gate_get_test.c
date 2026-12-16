@@ -26,6 +26,33 @@ static void t_a_download_is_served_and_recorded_in_one_step(ctest_t *test) {
     CHECK_EQ_U64(test, seen.why, CASES_WHY_ALLOWED);
 }
 
+typedef struct video_row {
+    uint32_t type;
+    bool taken;
+} video_row;
+
+static const video_row video_rows[] = {
+    {UPLOAD_TYPE_MP4, true},   {UPLOAD_TYPE_WEBM, true}, {UPLOAD_TYPE_QUICKTIME, true}, {UPLOAD_TYPE_MARKDOWN, false},
+    {UPLOAD_TYPE_JPEG, false}, {0, false},
+};
+
+static void t_every_video_taken_can_be_opened_again(ctest_t *test) {
+    for (uint32_t index = 0; index < sizeof video_rows / sizeof video_rows[0]; index++) {
+        const video_row *row = &video_rows[index];
+        cases_upload_opened opened = {0};
+        upload_serve serve = {0};
+        CHECK(test, gate_reset());
+        gate_open(GATE_CASE, 5, UPLOAD_KIND_VIDEO, gate_emails[GATE_OWNER]);
+        CHECK(test, gate_output(CASES_UPLOAD_OPENED, &opened, sizeof opened));
+        gate_store(opened.upload, 5, row->type & UINT8_MAX, UPLOAD_PUT_OK);
+        CHECK_EQ_U64(test, gate_status(), row->taken ? 200 : 415);
+        CHECK_EQ_U64(test, gate_count(CASES_MEDIA_SET), row->taken ? 1 : 0);
+        gate_ask(UPLOAD_ASK_GET, opened.upload, gate_emails[GATE_OWNER]);
+        CHECK(test, gate_output(CASES_UPLOAD_SERVE, &serve, sizeof serve) == row->taken);
+        CHECK_EQ_U64(test, serve.type, row->taken ? row->type : 0);
+    }
+}
+
 static void check_no(ctest_t *test, uint32_t number, const char *email, uint32_t why) {
     gate_ask(UPLOAD_ASK_GET, number, email);
     CHECK_EQ_U64(test, gate_status(), 404);
@@ -94,6 +121,7 @@ static void t_a_permit_without_its_sent_event_ends_by_itself(ctest_t *test) {
 }
 
 CTEST_SUITE("cases_gate_get",
+            {"every_video_taken_can_be_opened_again", t_every_video_taken_can_be_opened_again},
             {"a_download_is_served_and_recorded_in_one_step", t_a_download_is_served_and_recorded_in_one_step},
             {"every_no_is_the_same_404_and_the_audit_tells_why", t_every_no_is_the_same_404_and_the_audit_tells_why},
             {"an_export_number_is_not_found_yet", t_an_export_number_is_not_found_yet},

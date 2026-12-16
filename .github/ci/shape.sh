@@ -9,7 +9,8 @@
 set -euo pipefail
 base="$1"
 label=oneway:ok
-lock=apps/club/app/tests/club_shape.lock
+parts=apps/club/app/tests/shape # one file per system; read joined, in name order
+whole=apps/club/app/tests/club_shape.lock # the one file they replaced, for a base that still has it
 source="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 
 number() { # the pull request under test: the event's, the merge queue entry's (its ref), else the one HEAD merged
@@ -20,13 +21,19 @@ number() { # the pull request under test: the event's, the merge queue entry's (
   esac
 }
 
-if git diff --quiet "$base" HEAD -- "$lock"; then echo "shape: the lock did not change"; exit 0; fi
+lock_at() { # lock_at COMMIT: the whole lock there; fails if there is none
+  local files file
+  files="$(git ls-tree -r --name-only "$1" -- "$parts" | LC_ALL=C sort)"
+  [ -n "$files" ] || files="$(git ls-tree -r --name-only "$1" -- "$whole")"
+  [ -n "$files" ] || return 1
+  while read -r file; do git show "$1:$file" || return 1; done <<< "$files"
+}
+
+if git diff --quiet "$base" HEAD -- "$parts" "$whole"; then echo "shape: the lock did not change"; exit 0; fi
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
-git cat-file -e "HEAD:$lock" 2> /dev/null || { echo "shape: $lock is gone; restore it"; exit 1; }
-git cat-file -e "$base:$lock" 2> /dev/null || { echo "shape: $base has no lock, so there is nothing to judge"; exit 0; }
-git show "$base:$lock" > "$work/before"
-git show "HEAD:$lock" > "$work/after"
+lock_at HEAD > "$work/after" || { echo "shape: $parts is gone; restore it"; exit 1; }
+lock_at "$base" > "$work/before" || { echo "shape: $base has no lock, so there is nothing to judge"; exit 0; }
 cc -std=c17 -O1 -I"$source" -o "$work/judge" "$source"/apps/club/app/club_shape_{diff,compare}.c "$source"/lib/base/core/src/{buf,str}.c
 code=0
 "$work/judge" "$work/before" "$work/after" || code=$?

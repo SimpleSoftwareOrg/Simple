@@ -125,7 +125,7 @@ static void t_a_requested_sync_puts_every_reservation_once(ctest_t *test) {
     CHECK_EQ_U64(test, list_after(HOUR_S, CALM, NULL), 0);
 }
 
-static void t_the_changed_stream_puts_every_row(ctest_t *test) {
+static void t_the_changed_stream_puts_every_row_before_a_full_listing(ctest_t *test) {
     d1_arg_changed arg;
     fx_row changed = fx_changed_row(fx_quoted(fx_resv_one), "\"2027-01-14T09:07:00.250\"");
     memset(&arg, 0, sizeof arg);
@@ -148,4 +148,5 @@ CTEST_SUITE("d1_parse_quiet",
             {"a_reservation_venue_lost_is_put_again", t_a_reservation_venue_lost_is_put_again},
             {"a_cancelled_reservation_is_left_out_with_its_time", t_a_cancelled_reservation_is_left_out_with_its_time},
             {"a_requested_sync_puts_every_reservation_once", t_a_requested_sync_puts_every_reservation_once},
-            {"the_changed_stream_puts_every_row", t_the_changed_stream_puts_every_row})
+            {"the_changed_stream_puts_every_row_before_a_full_listing",
+             t_the_changed_stream_puts_every_row_before_a_full_listing})

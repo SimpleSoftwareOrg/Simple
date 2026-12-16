@@ -163,10 +163,35 @@ static void t_an_empty_answer_is_no_full_read(ctest_t *test) {
     CHECK_EQ_U64(test, start_and_read(1, LISTED), 0);
 }
 
-static void t_the_stream_of_changes_still_puts_every_row(ctest_t *test) {
+static void t_the_stream_of_changes_puts_only_what_changed(ctest_t *test) {
     CHECK(test, settled(LISTED));
+    CHECK_EQ_U64(test, read_page(1, 0, LISTED), 0);
+    CHECK_EQ_U64(test, read_page(1, 1, LISTED), 0);
+    rows[2].value[FX_COL_NOTES] = other_notes;
+    CHECK_EQ_U64(test, read_page(1, 0, LISTED), 1);
+    CHECK_EQ_U64(test, read_page(1, 0, LISTED), 1);
+    CHECK(test, venue_says(0, false));
+    CHECK_EQ_U64(test, read_page(1, 0, LISTED), 0);
+}
+
+static void t_a_refused_row_of_the_stream_is_put_at_every_read(ctest_t *test) {
+    CHECK(test, settled(LISTED));
+    rows[2].value[FX_COL_NOTES] = other_notes;
+    CHECK_EQ_U64(test, read_page(1, 0, LISTED), 1);
+    CHECK(test, venue_says(0, true));
+    for (uint32_t read = 0; read < 3; read++) CHECK_EQ_U64(test, read_page(1, 0, LISTED), 1);
+    CHECK(test, venue_says(0, false));
+    CHECK_EQ_U64(test, read_page(1, 0, LISTED), 0);
+}
+
+static void t_the_stream_puts_every_row_while_a_full_listing_is_owed(ctest_t *test) {
+    sync_run_wanted wanted = {.adapter = SYNC_ADAPTER_D1};
+    CHECK(test, settled(LISTED));
+    CHECK_EQ_I64(test, d1_parse_bench_fold(BENCH_RUN_WANTED, &wanted, sizeof wanted, true), EVTEST_OK);
     CHECK_EQ_U64(test, read_page(1, 0, LISTED), LISTED);
-    CHECK_EQ_U64(test, read_page(1, 1, LISTED), LISTED);
+    CHECK_EQ_U64(test, start_and_read(1, LISTED), LISTED);
+    CHECK_EQ_U64(test, read_page(1, 0, LISTED), 0);
+    CHECK_EQ_U64(test, start_and_read(D1_SEEN_FULL_EVERY_S, LISTED), LISTED);
 }
 
 CTEST_SUITE("d1_parse_start", {"a_start_puts_no_unchanged_reservation", t_a_start_puts_no_unchanged_reservation},
@@ -180,4 +205,7 @@ CTEST_SUITE("d1_parse_start", {"a_start_puts_no_unchanged_reservation", t_a_star
             {"a_sync_requested_between_two_pages_puts_the_rest", t_a_sync_requested_between_two_pages_puts_the_rest},
             {"a_full_read_cut_by_a_start_is_read_again", t_a_full_read_cut_by_a_start_is_read_again},
             {"an_empty_answer_is_no_full_read", t_an_empty_answer_is_no_full_read},
-            {"the_stream_of_changes_still_puts_every_row", t_the_stream_of_changes_still_puts_every_row})
+            {"the_stream_of_changes_puts_only_what_changed", t_the_stream_of_changes_puts_only_what_changed},
+            {"a_refused_row_of_the_stream_is_put_at_every_read", t_a_refused_row_of_the_stream_is_put_at_every_read},
+            {"the_stream_puts_every_row_while_a_full_listing_is_owed",
+             t_the_stream_puts_every_row_while_a_full_listing_is_owed})

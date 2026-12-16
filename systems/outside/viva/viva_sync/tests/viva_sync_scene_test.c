@@ -210,6 +210,17 @@ static void t_a_restart_asks_wallets_payees_a_pass_then_transactions(ctest_t *te
     CHECK_EQ_U64(test, viva_sync_scene_state()->failing, 0);
 }
 
+static void t_restarts_every_two_hours_leave_four_payees_pulls_a_day(ctest_t *test) {
+    ev_started restart = {0};
+    CHECK(test, open_scene(0, false) && bench_mark(NOON - DAY));
+    for (int64_t from = NOON; from < NOON + DAY; from += 2 * HOUR) {
+        viva_sync_scene_fold(&ev_rt_started_entry, &restart, from);
+        viva_sync_scene_run(from + 2, from + 2 * HOUR, 2, viva_answers);
+    }
+    CHECK_EQ_U64(test, viva_sync_scene_between(VIVA_OP_BENEFICIARIES, 0, INT64_MAX), 4);
+    CHECK(test, viva_sync_scene_between(VIVA_OP_WALLETS, 0, INT64_MAX) >= 96);
+}
+
 static void t_a_restart_keeps_the_account_keys(ctest_t *test) {
     ev_started restart = {0};
     CHECK(test, open_scene(0, true) && bench_mark(NOON - DAY));
@@ -326,5 +337,7 @@ CTEST_SUITE("viva_sync_scene",
             {"a_rate_limit_waits_its_retry_after", t_a_rate_limit_waits_its_retry_after},
             {"not_configured_raises_nothing", t_not_configured_raises_nothing},
             {"account_off_raises_nothing", t_account_off_raises_nothing},
+            {"restarts_every_two_hours_leave_four_payees_pulls_a_day",
+             t_restarts_every_two_hours_leave_four_payees_pulls_a_day},
             {"a_restart_keeps_the_account_keys", t_a_restart_keeps_the_account_keys},
             {"without_account_keys_a_day_asks_no_token", t_without_account_keys_a_day_asks_no_token})

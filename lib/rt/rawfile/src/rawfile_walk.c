@@ -7,10 +7,14 @@ static const unsigned char *walk_group_bytes(const rawfile_walk_state *walk) {
     return walk->args->buffer + (walk->start - walk->window_at);
 }
 
+static uint32_t held_bytes(const rawfile_walk_state *walk) {
+    return (uint32_t)(walk->window_at + walk->window_bytes - walk->start);
+}
+
 static rawfile_rc hold_window(rawfile_walk_state *walk, uint32_t want) {
     const rawfile_open_args *args = walk->args;
     uint64_t held_end = walk->window_at + walk->window_bytes;
-    uint32_t kept = (uint32_t)(held_end - walk->start);
+    uint32_t kept = held_bytes(walk);
     size_t got = 0;
     ports_kfs_err_t err;
     if (walk->start + want <= held_end) return RAWFILE_OK;
@@ -90,6 +94,8 @@ static rawfile_rc walk_step(rawfile_walk_state *walk, bool *more) {
     rawfile_rc result;
     *more = left > 0;
     if (!*more) return RAWFILE_OK;
+    if (scan_group(walk, held_bytes(walk), &position)) return visit_group(walk, position);
+    position = 0;
     result = hold_window(walk, want);
     if (result != RAWFILE_OK) return result;
     if (scan_group(walk, want, &position)) return visit_group(walk, position);

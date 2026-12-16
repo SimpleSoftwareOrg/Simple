@@ -12,7 +12,7 @@ static bool declare_counts_held(const declare_table *table) {
 }
 
 static bool declare_counts_fit(const declare_table *table) {
-    if (table->tool_count > ENDPOINTS_TOOLS_MAX || table->family_count > ENDPOINTS_FAMILIES_MAX) return false;
+    if (table->tool_count > DECLARE_TABLE_TOOLS_MAX || table->family_count > ENDPOINTS_FAMILIES_MAX) return false;
     return table->action_count <= ENDPOINTS_ACTIONS_MAX && table->endpoint_count <= ENDPOINTS_ROWS_MAX;
 }
 

@@ -41,6 +41,7 @@ static const porter_item *item_of(uint32_t number) {
 
 static void refuse(const upload_asked *asked, ev_out *out) {
     upload_answer answer = {.starts = asked->starts, .conn = asked->conn, .status = MEDIA_STATUS_NOT_FOUND};
+    if (asked->number == PORTER_UNMADE) answer.status = MEDIA_STATUS_CONFLICT;
     emit(out, KIND_ANSWER, &answer, sizeof answer);
 }
 

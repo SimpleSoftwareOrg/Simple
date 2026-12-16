@@ -102,6 +102,45 @@ static void t_a_want_queued_at_a_restart_is_matched_to_its_done(ctest_t *test) {
     CHECK_EQ_U64(test, state()->left_s[VIVA_SYNC_COUNT_WALLETS], VIVA_SYNC_WALLETS_S);
 }
 
+static void t_a_restart_keeps_the_time_of_the_next_payees_pull(ctest_t *test) {
+    CHECK(test, viva_sync_bench_reset() && bench_call(VIVA_OP_BENEFICIARIES));
+    CHECK_EQ_I64(test, bench_answer(OUTCALL_OUTCOME_OK, NULL), EVTEST_OK);
+    viva_sync_bench_at(bench_now() + BENCH_HOUR);
+    CHECK(test, bench_tick(BENCH_HOUR - 1u));
+    before = *state();
+    CHECK(test, before.left_s[VIVA_SYNC_COUNT_BENEFICIARIES] > 0);
+    CHECK_EQ_I64(test, viva_sync_bench_start(), EVTEST_OK);
+    CHECK_EQ_U64(test, state()->left_s[VIVA_SYNC_COUNT_BENEFICIARIES], before.left_s[VIVA_SYNC_COUNT_BENEFICIARIES]);
+    CHECK_EQ_U64(test, state()->left_s[VIVA_SYNC_COUNT_WALLETS], 0);
+}
+
+static void t_a_payees_pull_wanted_or_cut_by_a_restart_is_due_at_once(ctest_t *test) {
+    viva_arg none = {0};
+    CHECK(test, viva_sync_bench_reset() && viva_sync_bench_quiet());
+    CHECK(test, state()->left_s[VIVA_SYNC_COUNT_BENEFICIARIES] > 0);
+    CHECK(test, bench_pull_again(VIVA_OP_BENEFICIARIES, &none));
+    CHECK_EQ_I64(test, viva_sync_bench_start(), EVTEST_OK);
+    CHECK_EQ_U64(test, state()->left_s[VIVA_SYNC_COUNT_BENEFICIARIES], 0);
+    CHECK(test, viva_sync_bench_reset() && viva_sync_bench_quiet());
+    CHECK(test, bench_pull_again(VIVA_OP_BENEFICIARIES, &none) && bench_call(VIVA_OP_BENEFICIARIES));
+    CHECK_EQ_I64(test, viva_sync_bench_start(), EVTEST_OK);
+    CHECK_EQ_U64(test, state()->operation, VIVA_OP_BENEFICIARIES);
+    CHECK_EQ_U64(test, state()->left_s[VIVA_SYNC_COUNT_BENEFICIARIES], 0);
+}
+
+static void t_a_failed_payees_pull_is_due_after_the_retry_wait(ctest_t *test) {
+    viva_arg none = {0};
+    CHECK(test, viva_sync_bench_reset() && viva_sync_bench_quiet());
+    CHECK(test, bench_pull_again(VIVA_OP_BENEFICIARIES, &none) && bench_call(VIVA_OP_BENEFICIARIES));
+    CHECK_EQ_I64(test, bench_answer(OUTCALL_OUTCOME_UNREACHABLE, NULL), EVTEST_OK);
+    CHECK_EQ_U64(test, state()->left_s[VIVA_SYNC_COUNT_BENEFICIARIES], 0);
+    CHECK_EQ_U64(test, state()->left_s[VIVA_SYNC_COUNT_RETRY], VIVA_SYNC_RETRY_BASE_S);
+    CHECK_EQ_U64(test, bench_picked_in(VIVA_SYNC_RETRY_BASE_S - 1), VIVA_OP_NONE);
+    CHECK_EQ_U64(test, bench_picked_in(VIVA_SYNC_RETRY_BASE_S + 2), VIVA_OP_BENEFICIARIES);
+    CHECK_EQ_I64(test, viva_sync_bench_start(), EVTEST_OK);
+    CHECK_EQ_U64(test, state()->left_s[VIVA_SYNC_COUNT_BENEFICIARIES], 0);
+}
+
 static void t_an_outcome_this_module_does_not_know_is_handled_as_unknown(ctest_t *test) {
     outcall_done done;
     viva_ended ended;
@@ -174,6 +213,10 @@ CTEST_SUITE("viva_sync_conversation",
             {"a_wait_open_at_a_restart_is_settled", t_a_wait_open_at_a_restart_is_settled},
             {"a_wait_with_no_answer_ends_at_its_deadline", t_a_wait_with_no_answer_ends_at_its_deadline},
             {"an_answer_after_the_wait_ended_changes_nothing", t_an_answer_after_the_wait_ended_changes_nothing},
+            {"a_restart_keeps_the_time_of_the_next_payees_pull", t_a_restart_keeps_the_time_of_the_next_payees_pull},
+            {"a_payees_pull_wanted_or_cut_by_a_restart_is_due_at_once",
+             t_a_payees_pull_wanted_or_cut_by_a_restart_is_due_at_once},
+            {"a_failed_payees_pull_is_due_after_the_retry_wait", t_a_failed_payees_pull_is_due_after_the_retry_wait},
             {"a_want_queued_at_a_restart_is_matched_to_its_done", t_a_want_queued_at_a_restart_is_matched_to_its_done},
             {"an_outcome_this_module_does_not_know_is_handled_as_unknown",
              t_an_outcome_this_module_does_not_know_is_handled_as_unknown},
