@@ -34,6 +34,19 @@ static void t_a_long_reason_is_cut_on_a_character(ctest_t *test) {
     CHECK_EQ_U64(test, icash_doc_reason((core_str_t){NULL, 0}, reason), 0);
 }
 
+static void t_only_control_bytes_and_delete_become_spaces(ctest_t *test) {
+    char reason[ICASH_REASON_BYTES];
+    uint32_t wrong = 0;
+    for (uint32_t value = 0; value < 256; value++) {
+        unsigned char byte = (unsigned char)value;
+        char raw;
+        memcpy(&raw, &byte, 1);
+        if (icash_doc_reason((core_str_t){&raw, 1}, reason) != 1) wrong++;
+        if (reason[0] != (value < 32 || value == 127 ? ' ' : raw)) wrong++;
+    }
+    CHECK_EQ_U64(test, wrong, 0);
+}
+
 static void t_a_message_has_one_of_five_classes(ctest_t *test) {
     CHECK_EQ_U64(test, icash_doc_message_class(core_str_from_cstr("Session expired")), ICASH_DOC_MESSAGE_SESSION_LOST);
     CHECK_EQ_U64(test, icash_doc_message_class(core_str_from_cstr("Missing value for ses")), ICASH_DOC_MESSAGE_SESSION_LOST);
@@ -133,6 +146,7 @@ static void t_a_skip_passes_over_one_whole_value(ctest_t *test) {
 
 CTEST_SUITE("icash_doc", {"a_reason_turns_control_bytes_into_spaces", t_a_reason_turns_control_bytes_into_spaces},
             {"a_long_reason_is_cut_on_a_character", t_a_long_reason_is_cut_on_a_character},
+            {"only_control_bytes_and_delete_become_spaces", t_only_control_bytes_and_delete_become_spaces},
             {"a_message_has_one_of_five_classes", t_a_message_has_one_of_five_classes},
             {"a_survey_takes_status_message_and_data", t_a_survey_takes_status_message_and_data},
             {"a_survey_takes_ids_and_the_mode", t_a_survey_takes_ids_and_the_mode},

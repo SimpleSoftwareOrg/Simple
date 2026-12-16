@@ -3,7 +3,8 @@
 #include "systems/outside/icash/icash_doc/icash_doc.h"
 #include "systems/outside/icash/icash_text/icash_text.h"
 
-enum { CONTROL_LAST = 0x1F, DELETE_BYTE = 0x7F };
+static const char controls[] = {0,  1,  2,  3,  4,  5,  6,  7,  8,  9,  10, 11, 12, 13, 14, 15, 16,
+                                17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 127};
 
 bool icash_doc_text_is(core_str_t text, const char *literal) {
     return core_str_eq(text, core_str_from_cstr(literal));
@@ -30,8 +31,8 @@ uint8_t icash_doc_reason(core_str_t text, char reason[ICASH_REASON_BYTES]) {
     uint8_t place = 0;
     memset(reason, 0, ICASH_REASON_BYTES);
     for (; place < keep; place++) {
-        unsigned char byte = (unsigned char)text.ptr[place];
-        reason[place] = byte <= CONTROL_LAST || byte == DELETE_BYTE ? ' ' : (char)byte;
+        reason[place] = text.ptr[place];
+        if (memchr(controls, reason[place], sizeof controls) != NULL) reason[place] = ' ';
     }
     return place;
 }
