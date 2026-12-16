@@ -372,3 +372,65 @@ c_test(
     srcs = ["tests/club_viva_echo_test.c"],
     deps = ["//lib/drv/https:https_kit", "//systems/outside/viva/viva_request:bench"],
 )
+
+c_embed(name = "world_money", src = "tests/worlds/money.raw", symbol = "club_world_money", max_bytes = 65536)
+
+c_embed(name = "world_notify", src = "tests/worlds/notify.raw", symbol = "club_world_notify", max_bytes = 65536)
+
+c_embed(name = "world_rich", src = "tests/worlds/rich.raw", symbol = "club_world_rich", max_bytes = 65536)
+
+c_embed(name = "world_venue", src = "tests/worlds/venue.raw", symbol = "club_world_venue", max_bytes = 65536)
+
+c_embed(name = "world_viva", src = "tests/worlds/viva_3.raw", symbol = "club_world_viva", max_bytes = 65536)
+
+c_library(
+    name = "worlds_kit",
+    srcs = ["tests/club_worlds.c"],
+    headers = ["tests/club_worlds.h"],
+    deps = [
+        ":app",
+        ":world_money",
+        ":world_notify",
+        ":world_rich",
+        ":world_venue",
+        ":world_viva",
+        "//lib/rt/evreplay:evreplay",
+        "//lib/sim/simfs:simfs",
+    ],
+)
+
+c_test(
+    name = "club_copies_test",
+    srcs = ["tests/club_copies_test.c"],
+    deps = [
+        ":worlds_kit",
+        "//systems/front/shared/front_people:front_people",
+        "//systems/money/bank/wallet:wallet",
+        "//systems/money/books/fiscal:fiscal",
+        "//systems/money/pos/items:items",
+        "//systems/money/shared/money_bank:money_bank",
+        "//systems/money/shared/money_sales_shared:money_sales_shared",
+        "//systems/money/shared/money_venue:money_venue",
+        "//systems/outside/shared/outside_money:outside_money",
+        "//systems/outside/shared/outside_venue:outside_venue",
+        "//systems/venue/reservations/resv:resv",
+        "//systems/venue/shared/venue_calendar:venue_calendar",
+        "//systems/venue/shared/venue_money:venue_money",
+        "//systems/venue/shared/venue_people:venue_people",
+    ],
+)
+
+c_test(
+    name = "club_raised_test",
+    srcs = ["tests/club_raised_test.c"],
+    deps = [
+        ":worlds_kit",
+        "//systems/front/notify/alerts:alerts",
+        "//systems/money/bank/payreq:payreq",
+        "//systems/money/books/monthchange:monthchange",
+        "//systems/money/books/monthcheck:monthcheck",
+        "//systems/money/invoices/watch:watch",
+        "//systems/outside/viva/viva_sync:viva_sync",
+        "//systems/venue/staff/labourwatch:labourwatch",
+    ],
+)
