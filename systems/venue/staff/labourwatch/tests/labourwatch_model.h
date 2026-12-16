@@ -4,6 +4,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+#include "systems/front/notify/catalog/tests/full_list_model.h"
 #include "systems/venue/staff/labourwatch/tests/labourwatch_direct.h"
 
 enum { MODEL_TITLE_MAX = 32, MODEL_FINDINGS_CAP = 512 };
@@ -33,6 +34,8 @@ typedef struct model_fold_input {
     uint16_t kind;
     uint64_t seq;
     uint8_t subject[NOTIFY_SUBJECT_BYTES];
+    uint8_t reason;
+    int64_t time_us;
 } model_fold_input;
 
 void model_fold(labourwatch_raises *raises, const model_fold_input *input);

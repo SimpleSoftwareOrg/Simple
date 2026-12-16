@@ -89,7 +89,7 @@ static void t_the_tick_that_raises_waits_for_the_next_change(ctest_t *test) {
 
 static void t_a_rejected_raise_is_owed_again_and_posts_1(ctest_t *test) {
     uint8_t subject[BOOKS_SUBJECT_BYTES];
-    notify_rejected rejected = {.notification = 0, .kind = BOOKS_NOTIFY_CLOSED_CHANGED, .reason = 9};
+    notify_rejected rejected = {.notification = 0, .kind = BOOKS_NOTIFY_CLOSED_CHANGED, .reason = NOTIFY_REJECT_BAD_FIELD};
     CHECK(test, monthchange_changed_october() && monthchange_bench_with_world());
     CHECK_EQ_I64(test, monthchange_bench_tick(monthchange_bench_at("2026-12-01")), EVTEST_OK);
     monthchange_bench_subject(subject, "2026-10-01", 1);

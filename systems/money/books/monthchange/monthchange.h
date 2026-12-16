@@ -38,7 +38,7 @@ typedef struct monthchange_raises {
     uint32_t n_ignored;
     uint32_t n_pending_full;
     uint32_t wake_s;
-    uint32_t reserved;
+    uint32_t full_until_s;
 } monthchange_raises;
 
 typedef struct monthchange_state {

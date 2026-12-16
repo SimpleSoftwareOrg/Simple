@@ -21,6 +21,7 @@ venue_money_money *direct_money(void);
 venue_people_people *direct_people(void);
 
 bool labourwatch_direct_fold(const ev_module *module, uint16_t kind, const void *payload, uint32_t bytes);
+int64_t direct_fold_time_us(void);
 bool direct_fold_seq(uint16_t kind, const void *payload, uint32_t bytes, uint64_t seq);
 bool labourwatch_direct_handle(uint16_t kind, const void *payload, uint32_t bytes, int64_t time_us);
 uint32_t labourwatch_direct_count(uint16_t kind);

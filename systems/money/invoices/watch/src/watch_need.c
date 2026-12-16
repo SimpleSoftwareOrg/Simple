@@ -15,6 +15,7 @@ static clockwake_need next_change(const watch_scene *scene) {
 }
 
 clockwake_need watch_need(const watch_world *world, int64_t time_us) {
+    uint32_t left_s;
     clockwake_need none = {.seconds = 0, .data_time = false};
     clockwake_need one = {.seconds = 1, .data_time = false};
     watch_scene scene;
@@ -22,6 +23,8 @@ clockwake_need watch_need(const watch_world *world, int64_t time_us) {
     watch_scene_state state = watch_scene_of(world, time_us, &scene);
     if (state == WATCH_SCENE_NONE) return none;
     if (state == WATCH_SCENE_UNKNOWN) return clockwake_data(0, false);
+    left_s = clockwake_left(world->raises->full_until_s, NOTIFY_FULL_WAIT_S, time_us);
+    if (left_s != 0) return clockwake_data(left_s, true);
     if (watch_next_raise(&scene, &plan)) return one;
     return next_change(&scene);
 }
@@ -60,7 +63,8 @@ void watch_on_tick(const ev_view *view, const ev_head *head, const clock_tick *e
     watch_raises *after = watch_book_after(out, world.raises);
     watch_scene scene;
     watch_plan plan;
-    if (watch_scene_of(&world, head->time_us, &scene) == WATCH_SCENE_OPEN && watch_next_raise(&scene, &plan)) {
+    if (watch_scene_of(&world, head->time_us, &scene) == WATCH_SCENE_OPEN &&
+        clockwake_left(world.raises->full_until_s, NOTIFY_FULL_WAIT_S, head->time_us) == 0 && watch_next_raise(&scene, &plan)) {
         watch_raise(out, &plan);
         if (after != NULL) watch_raises_on_raise(after, head, &plan.raise, (ev_bytes){0});
     }

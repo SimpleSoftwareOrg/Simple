@@ -5,7 +5,10 @@
 #include "ctest/ctest.h"
 #include "lib/mod/clock/catalog/clockwake.h"
 
-enum { WAKE_KIND = 9, SINK_ROOM = 4 };
+enum { WAKE_KIND = 9, SINK_ROOM = 4, WAIT_S = 3600 };
+
+static const int64_t MICROS = 1000000;
+static const int64_t NOON_US = 1796122800000000;
 
 typedef struct sink {
     ev_out out;
@@ -65,6 +68,34 @@ static void t_a_data_time_is_capped_at_an_hour_and_60_while_unknown(ctest_t *tes
         CHECK_EQ_I64(test, (int64_t)clockwake_data(until_s, true).seconds, until_s);
     }
     CHECK_EQ_U64(test, clockwake_data(CLOCKWAKE_DATA_MAX_S, true).seconds, CLOCKWAKE_DATA_MAX_S);
+}
+
+static void t_a_wait_ends_its_seconds_after_the_record(ctest_t *test) {
+    uint32_t end_s = clockwake_end(NOON_US, WAIT_S);
+    CHECK_EQ_U64(test, end_s, 1796126400);
+    CHECK_EQ_U64(test, clockwake_left(end_s, WAIT_S, NOON_US), WAIT_S);
+    CHECK_EQ_U64(test, clockwake_left(end_s, WAIT_S, NOON_US + 1 * MICROS), WAIT_S - 1);
+    CHECK_EQ_U64(test, clockwake_left(end_s, WAIT_S, NOON_US + (WAIT_S - 1) * MICROS), 1);
+    CHECK_EQ_U64(test, clockwake_left(end_s, WAIT_S, NOON_US + WAIT_S * MICROS), 0);
+    CHECK_EQ_U64(test, clockwake_left(end_s, WAIT_S, NOON_US + 2 * WAIT_S * MICROS), 0);
+}
+
+static void t_a_clock_set_back_ends_the_wait(ctest_t *test) {
+    uint32_t end_s = clockwake_end(NOON_US, WAIT_S);
+    CHECK_EQ_U64(test, clockwake_left(end_s, WAIT_S, NOON_US - 1 * MICROS), 0);
+    CHECK_EQ_U64(test, clockwake_left(end_s, WAIT_S, 0), 0);
+    CHECK_EQ_U64(test, clockwake_left(end_s, WAIT_S, INT64_MIN), 0);
+}
+
+static void t_a_record_without_a_usable_time_starts_no_wait(ctest_t *test) {
+    CHECK_EQ_U64(test, clockwake_end(INT64_MIN, WAIT_S), 0);
+    CHECK_EQ_U64(test, clockwake_end(MICROS - 1, WAIT_S), 0);
+    CHECK_EQ_U64(test, clockwake_end(MICROS, WAIT_S), 1 + WAIT_S);
+    CHECK_EQ_U64(test, clockwake_end(((int64_t)UINT32_MAX - WAIT_S) * MICROS, WAIT_S), UINT32_MAX);
+    CHECK_EQ_U64(test, clockwake_end(((int64_t)UINT32_MAX - WAIT_S + 1) * MICROS, WAIT_S), 0);
+    CHECK_EQ_U64(test, clockwake_end(INT64_MAX, WAIT_S), 0);
+    CHECK_EQ_U64(test, clockwake_left(0, WAIT_S, NOON_US), 0);
+    CHECK_EQ_U64(test, clockwake_left(0, WAIT_S, -1 * MICROS), 0);
 }
 
 static void t_the_least_need_wins_and_none_loses(ctest_t *test) {
@@ -145,6 +176,9 @@ CTEST_SUITE("clockwake",
             {"the_fold_keeps_the_least_nonzero_ask", t_the_fold_keeps_the_least_nonzero_ask},
             {"a_data_time_is_capped_at_an_hour_and_60_while_unknown",
              t_a_data_time_is_capped_at_an_hour_and_60_while_unknown},
+            {"a_wait_ends_its_seconds_after_the_record", t_a_wait_ends_its_seconds_after_the_record},
+            {"a_clock_set_back_ends_the_wait", t_a_clock_set_back_ends_the_wait},
+            {"a_record_without_a_usable_time_starts_no_wait", t_a_record_without_a_usable_time_starts_no_wait},
             {"the_least_need_wins_and_none_loses", t_the_least_need_wins_and_none_loses},
             {"a_tick_step_posts_its_need_from_the_tick", t_a_tick_step_posts_its_need_from_the_tick},
             {"another_step_posts_1_only_below_the_pending_ask", t_another_step_posts_1_only_below_the_pending_ask},

@@ -77,8 +77,11 @@ void labourwatch_raises_on_opened(labourwatch_raises *state, const ev_head *head
 
 void labourwatch_raises_on_rejected(labourwatch_raises *state, const ev_head *head, const notify_rejected *event) {
     labourwatch_pair pair;
-    (void)head;
-    if (pair_in(state, event->kind, event->subject, &pair)) release(state, &pair);
+    if (!pair_in(state, event->kind, event->subject, &pair)) return;
+    if (event->reason == NOTIFY_REJECT_LIST_FULL && labourwatch_waiting(state, event->kind, event->subject)) {
+        state->full_until_s = clockwake_end(head->time_us, NOTIFY_FULL_WAIT_S);
+    }
+    release(state, &pair);
 }
 
 void labourwatch_raises_on_raise_refused(labourwatch_raises *state, const ev_head *head,

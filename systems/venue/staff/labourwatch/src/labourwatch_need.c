@@ -24,6 +24,7 @@ static clockwake_need next_change(const labourwatch_scene *scene) {
 }
 
 clockwake_need labourwatch_need(const labourwatch_world *world, int64_t time_us) {
+    uint32_t left_s;
     clockwake_need none = {.seconds = 0, .data_time = false};
     clockwake_need one = {.seconds = 1, .data_time = false};
     labourwatch_scene scene;
@@ -31,6 +32,8 @@ clockwake_need labourwatch_need(const labourwatch_world *world, int64_t time_us)
     labourwatch_scene_state state = labourwatch_scene_of(world, time_us, &scene);
     if (state == LABOURWATCH_SCENE_NONE) return none;
     if (state == LABOURWATCH_SCENE_UNKNOWN) return clockwake_data(0, false);
+    left_s = clockwake_left(world->raises->full_until_s, NOTIFY_FULL_WAIT_S, time_us);
+    if (left_s != 0) return clockwake_data(left_s, true);
     if (labourwatch_next_raise(&scene, &plan)) return one;
     return next_change(&scene);
 }
@@ -70,7 +73,7 @@ void labourwatch_on_tick(const ev_view *view, const ev_head *head, const clock_t
     labourwatch_scene scene;
     labourwatch_plan plan;
     if (labourwatch_scene_of(&world, head->time_us, &scene) == LABOURWATCH_SCENE_OPEN &&
-        labourwatch_next_raise(&scene, &plan)) {
+        clockwake_left(world.raises->full_until_s, NOTIFY_FULL_WAIT_S, head->time_us) == 0 && labourwatch_next_raise(&scene, &plan)) {
         notify_raise raise = labourwatch_raise_of(&plan);
         labourwatch_raise(out, &plan);
         if (after != NULL) labourwatch_raises_on_raise(after, head, &raise, (ev_bytes){0});

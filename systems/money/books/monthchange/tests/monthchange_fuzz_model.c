@@ -91,6 +91,13 @@ void change_model_release(change_model *model, uint16_t kind, const uint8_t subj
     if (counted(model, kind, subject, &pair)) release(model, pair);
 }
 
+bool change_model_rejected(change_model *model, uint16_t kind, const uint8_t subject[BOOKS_SUBJECT_BYTES]) {
+    change_pair pair;
+    if (!counted(model, kind, subject, &pair) || slot_of(model, pair) == NO_SLOT) return false;
+    release(model, pair);
+    return true;
+}
+
 const change_slot *change_model_by_seq(const change_model *model, uint64_t seq) {
     for (uint32_t slot = 0; slot < MONTHCHANGE_PENDING_CAP; slot++) {
         if (model->slots[slot].used != 0u && model->slots[slot].seq == seq) return &model->slots[slot];
@@ -117,6 +124,7 @@ static uint32_t live_bits(const monthchange_raises *live) {
 void change_model_compare(const change_model *model, const monthchange_raises *live) {
     monthcheck_fuzz_require(live != NULL);
     monthcheck_fuzz_require(live->n_ignored == model->ignored && live->n_pending_full == model->full);
+    monthcheck_fuzz_require(live->full_until_s == model->full_until_s);
     for (uint32_t slot = 0; slot < MONTHCHANGE_PENDING_CAP; slot++) {
         const change_slot *expected = &model->slots[slot];
         const monthchange_pending *held = &live->pending[slot];

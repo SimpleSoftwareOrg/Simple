@@ -14,7 +14,7 @@ evtest_rc monthcheck_bench_opened(uint16_t kind, const uint8_t subject[BOOKS_SUB
 }
 
 evtest_rc monthcheck_bench_rejected(uint16_t kind, const uint8_t subject[BOOKS_SUBJECT_BYTES]) {
-    notify_rejected rejected = {.notification = 0, .kind = kind, .reason = 9};
+    notify_rejected rejected = {.notification = 0, .kind = kind, .reason = NOTIFY_REJECT_BAD_FIELD};
     memcpy(rejected.subject, subject, BOOKS_SUBJECT_BYTES);
     return monthcheck_bench_fold(MONEY_FOREIGN_NOTIFY_REJECTED, &rejected, sizeof rejected);
 }

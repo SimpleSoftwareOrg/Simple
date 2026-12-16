@@ -40,6 +40,11 @@ table, or with a time outside 1 to 4,294,967,295 seconds; 60 seconds for an unkn
 - `rt.started` posts the need.
 - `notify.opened`, `notify.rejected` and the refusal answer post the need of the book after their own fold, only
   below the pending wake (M9); a rejected or refused raise is owed again and posts 1.
+- `notify.rejected` with "list full" (9) for a pending raise starts a wait of `NOTIFY_FULL_WAIT_S` (3,600 seconds) for
+  the whole module: the list is the same for all its raises. `full_until_s` holds the second it ends, so time spent
+  stopped counts too. Until then nothing is raised and the need is what is left; then the next owed raise goes out. Any
+  other reason, and a reply to a raise that is not pending, start no wait; a clock set back ends it. The field takes the
+  place of a spare one that was always 0.
 - Every `books` fact the need reads comes from a request whose last record is a `books.answered_*`; a handler on each
   posts the need after the step's facts are folded (a close by `monthcheck` ends in `books.answered_status`).
 - Ruling BM1 for the other subsystems: the 11 bound facts (`money.ledger_entry_added`, `entry_voided`,
@@ -55,6 +60,7 @@ table, or with a time outside 1 to 4,294,967,295 seconds; 60 seconds for an unkn
 | Target | Covers |
 |---|---|
 | `monthchange_raise_test` | a changed closed month raised once with its title and subject, nothing for a clean closed month, a month closed again as a new subject, the window of three months, refusals (other seq, other system, own), a rejected raise owed again, other kinds and bad subjects counted as ignored, a full pending table |
+| `monthchange_full_test` | a full list gets at most one attempt an hour, a waiting finding is raised once within an hour of room, any other rejection is tried again at once, the wait survives a restart, the book differs from any other rejection only by the wait, a stray reply starts none (with `full_list_kit` of the notify catalog) |
 | `monthchange_wake_test` | `the_next_rule_wake_is_at_most_3600`, the day change at midnight, `unknown_time_wakes_in_60`, `a_raise_owed_posts_1`, `started_posts_need`, the raising tick, a rejected raise posting 1, a change with and without a closed month in the window, a books answer posting the need it leaves, the probe |
 | `monthchange_fuzz` | folds stored bank, fiscal, month, match and outside-money records through the real modules (the `monthcheck` fuzz folds), closes and reopens the months of September to December 2026 with their own figures, folds raises and answers of any kind and subject, and steps ticks, refusals, `books.answered_status` and `rt.started` at any time; checks the raise book after every step against a plain-C model (`tests/monthchange_fuzz_model.c`), every raise (kind, title, a free subject, a closed month of the window with its number of closes), that a tick raises exactly when the need is 1, and through the kit every posted wake |
 

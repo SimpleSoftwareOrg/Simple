@@ -71,6 +71,11 @@ else the data time to the next local midnight, at most 3,600 seconds. The probe 
 - `rt.started` posts the need.
 - `notify.opened`, `notify.rejected` and the refusal answer post the need of the book after their own fold, only
   below the pending wake (M9); a rejected raise is owed again and posts 1.
+- `notify.rejected` with "list full" (9) for a pending raise starts a wait of `NOTIFY_FULL_WAIT_S` (3,600 seconds) for
+  the whole module: the list is the same for all its raises. `full_until_s` holds the second it ends, so time spent
+  stopped counts too. Until then nothing is raised and the need is what is left; then the next owed raise goes out. Any
+  other reason, and a reply to a raise that is not pending, start no wait; a clock set back ends it. The field takes the
+  place of a spare one that was always 0.
 - Every `invoices` request but `set_payment` ends with one `invoices.answered_files` or `invoices.answered_list`; its
   handler runs after the step's `money.invoices` facts are folded and posts the need then.
 - Every other kind that changes a read the need takes (ruling BM1) has a handler whose only emit is a wake of 1, and
@@ -115,6 +120,7 @@ counts.
 | `tests/watch_module_test.c` | wiring, slots, reads, emit rows, state layout |
 | `tests/watch_tick_test.c`, `watch_hub_test.c` | the old cases |
 | `tests/watch_raise_test.c` | shape C: one per tick, pending, rejected, the routed refusal (answered, forwards nothing, the book's `seq`, a second one, one never forwarded, another system), the refused step, T4's replies, a full pending table |
+| `tests/watch_full_test.c` | a full list gets at most one attempt an hour, a waiting finding is raised once within an hour of room, any other rejection is tried again at once, the wait survives a restart, the book differs from any other rejection only by the wait, a stray reply starts none (with `full_list_kit` of the notify catalog) |
 | `tests/watch_wake_test.c` | the need (next rule at most 3,600, midnight, unknown time 60, a raise owed 1, an unprintable title owes nothing), `rt.started`, the tick, a rejected raise, a payment link, a ledger void and a bank change behind a wake of 1 (BM1), a list answer, the probe |
 | `tests/watch_time_test.c` | data times (D11): an older step, an unknown time, the day boundaries, the 60-day window, the found day, kinds, links, a time past the old 32-bit range |
 | `tests/watch_stored_test.c`, `watch_limits_test.c` | T1: refold, strays in a full book, saturation, bad pending slots (another kind, `seq` 0), counts past the caps, text slots past the pool, titles that are not printable, days, links and amounts at their limits |

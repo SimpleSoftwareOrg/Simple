@@ -25,6 +25,7 @@ static clockwake_need next_change(const payreq_scene *scene) {
 }
 
 clockwake_need payreq_need(const payreq_world *world, int64_t time_us) {
+    uint32_t left_s;
     clockwake_need none = {.seconds = 0, .data_time = false};
     clockwake_need one = {.seconds = 1, .data_time = false};
     payreq_scene scene;
@@ -32,6 +33,8 @@ clockwake_need payreq_need(const payreq_world *world, int64_t time_us) {
     payreq_scene_state state = payreq_scene_of(world, time_us, &scene);
     if (state == PAYREQ_SCENE_NONE) return none;
     if (state == PAYREQ_SCENE_UNKNOWN) return clockwake_data(0, false);
+    left_s = clockwake_left(world->raises->full_until_s, NOTIFY_FULL_WAIT_S, time_us);
+    if (left_s != 0) return clockwake_data(left_s, true);
     if (payreq_next_raise(&scene, &plan)) return one;
     return next_change(&scene);
 }
@@ -70,7 +73,8 @@ void payreq_on_tick(const ev_view *view, const ev_head *head, const clock_tick *
     payreq_raises *after = payreq_book_after(out, world.raises);
     payreq_scene scene;
     payreq_plan plan;
-    if (payreq_scene_of(&world, head->time_us, &scene) == PAYREQ_SCENE_OPEN && payreq_next_raise(&scene, &plan)) {
+    if (payreq_scene_of(&world, head->time_us, &scene) == PAYREQ_SCENE_OPEN &&
+        clockwake_left(world.raises->full_until_s, NOTIFY_FULL_WAIT_S, head->time_us) == 0 && payreq_next_raise(&scene, &plan)) {
         payreq_raise(out, &plan);
         if (after != NULL) payreq_raises_on_raise(after, head, &plan.raise, (ev_bytes){0});
     }

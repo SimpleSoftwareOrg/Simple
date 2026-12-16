@@ -44,7 +44,7 @@ typedef struct payreq_raises {
     uint32_t n_ignored;
     uint32_t n_pending_full;
     uint32_t wake_s;
-    uint32_t reserved;
+    uint32_t full_until_s;
 } payreq_raises;
 
 typedef struct payreq_reason_slot {

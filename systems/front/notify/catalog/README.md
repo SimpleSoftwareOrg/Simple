@@ -68,3 +68,5 @@ day), 0x1102 door ban starts and 0x1103 door ban ended (subject: the club night,
 | `tests/notify_payload_test.c`, `tests/notify_call_payload_test.c` | every range at its edge and one past, lengths, reserved bytes |
 | `tests/notify_raise_test.c` | `a_raise_from_each_system_validates`: the sixteen kinds of Venue, Money, Outside and House |
 | `tests/notify_values_fuzz.c` | layout and value check of every entry against a model in standard C |
+| `tests/full_list_kit.c` (`:full_list_kit`) | the cases of the one-hour wait after "list full" (`NOTIFY_FULL_WAIT_S`), run by each module that raises on its tick |
+| `tests/full_list_model.c` (`:full_list_model`) | the same wait for those modules' fuzz models |

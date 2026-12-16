@@ -23,6 +23,8 @@ typedef struct clockwake_probe {
 } clockwake_probe;
 
 uint32_t clockwake_fold(uint32_t wake_s, const clock_wake *wake);
+uint32_t clockwake_end(int64_t time_us, uint32_t wait_s);
+uint32_t clockwake_left(uint32_t end_s, uint32_t wait_s, int64_t time_us);
 clockwake_need clockwake_data(int64_t until_s, bool time_known);
 clockwake_need clockwake_least(clockwake_need first, clockwake_need second);
 bool clockwake_after_tick(ev_out *out, uint16_t kind, clockwake_need need, const clock_tick *tick);

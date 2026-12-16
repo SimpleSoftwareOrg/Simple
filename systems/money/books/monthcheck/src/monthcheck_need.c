@@ -22,6 +22,7 @@ static clockwake_need next_change(const monthcheck_scene *scene) {
 }
 
 clockwake_need monthcheck_need(const monthcheck_world *world, int64_t time_us) {
+    uint32_t left_s;
     clockwake_need none = {.seconds = 0, .data_time = false};
     clockwake_need one = {.seconds = 1, .data_time = false};
     monthcheck_scene scene;
@@ -29,6 +30,8 @@ clockwake_need monthcheck_need(const monthcheck_world *world, int64_t time_us) {
     monthcheck_scene_state state = monthcheck_scene_of(world, time_us, &scene);
     if (state == MONTHCHECK_SCENE_NONE) return none;
     if (state == MONTHCHECK_SCENE_UNKNOWN) return clockwake_data(0, false);
+    left_s = clockwake_left(world->raises->full_until_s, NOTIFY_FULL_WAIT_S, time_us);
+    if (left_s != 0) return clockwake_data(left_s, true);
     if (monthcheck_next_raise(&scene, &plan)) return one;
     return next_change(&scene);
 }
@@ -68,7 +71,7 @@ void monthcheck_on_tick(const ev_view *view, const ev_head *head, const clock_ti
     monthcheck_scene scene;
     monthcheck_plan plan;
     if (monthcheck_scene_of(&world, head->time_us, &scene) == MONTHCHECK_SCENE_OPEN &&
-        monthcheck_next_raise(&scene, &plan)) {
+        clockwake_left(world.raises->full_until_s, NOTIFY_FULL_WAIT_S, head->time_us) == 0 && monthcheck_next_raise(&scene, &plan)) {
         monthcheck_raise(out, &plan);
         if (after != NULL) monthcheck_raises_on_raise(after, head, &plan.raise);
     }

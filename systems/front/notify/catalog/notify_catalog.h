@@ -75,6 +75,8 @@ enum {
     NOTIFY_REJECT_LIST_FULL = 9
 };
 
+enum { NOTIFY_FULL_WAIT_S = 3600 };
+
 enum {
     NOTIFY_OUTCOME_READ = 1,
     NOTIFY_OUTCOME_CHANGED = 2,

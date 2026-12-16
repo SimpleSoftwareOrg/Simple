@@ -31,6 +31,11 @@ seconds (every rule is due on a local day). The probe is `monthcheck_clock_probe
 - `rt.started` posts the need.
 - `notify.opened`, `notify.rejected` and the refusal answer post the need of the book after their own fold, only
   below the pending wake (M9); a rejected or refused raise is owed again and posts 1.
+- `notify.rejected` with "list full" (9) for a pending raise starts a wait of `NOTIFY_FULL_WAIT_S` (3,600 seconds) for
+  the whole module: the list is the same for all its raises. `full_until_s` holds the second it ends, so time spent
+  stopped counts too. Until then nothing is raised and the need is what is left; then the next owed raise goes out. Any
+  other reason, and a reply to a raise that is not pending, start no wait; a clock set back ends it. The field takes the
+  place of a spare one that was always 0.
 - Every `books` fact the need reads comes from a request whose last record is a `books.answered_*` (lines, batch,
   match, status, pnl, devices: the close of this module too); a handler on each posts the need after the step's
   facts are folded. The text facts (`bankbook_text_set`, `recon_text_set`) are emitted by no module and come only
@@ -41,7 +46,7 @@ seconds (every rule is due on a local day). The probe is `monthcheck_clock_probe
   a pending wake of 1. The invoice facts and the Venue copies enter no rule of this module since the closed-month-changed
   rule moved to `books.monthchange`; they post nothing here. The `*_rejected` kinds only count and are not bound.
 
-`tests/monthcheck_wake_test.c` covers these rules. The kit (`tests/monthcheck_bench.c`) judges every step against
+`tests/monthcheck_wake_test.c` covers these rules. `tests/monthcheck_full_test.c` covers the wait. The kit (`tests/monthcheck_bench.c`) judges every step against
 `monthcheck_need`, with the 7 BM1 kinds as cross kinds and a foreign catalog that holds the 7 bound entries
 (`tests/monthcheck_foreign.c`); the direct harness (`tests/monthcheck_world_out.c`) keeps wakes apart from outputs.
 

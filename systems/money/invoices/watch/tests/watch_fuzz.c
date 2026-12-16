@@ -33,7 +33,7 @@ static uint32_t pack_notify(fuzz_reader *input, uint16_t kind, const uint8_t *su
 }
 
 static uint32_t pack_rejected(fuzz_reader *input, uint16_t kind, const uint8_t *subject) {
-    notify_rejected rejected = {.notification = watch_fuzz_u32(input), .kind = kind, .reason = watch_fuzz_byte(input)};
+    notify_rejected rejected = {.notification = watch_fuzz_u32(input), .kind = kind, .reason = full_list_reason(watch_fuzz_byte(input))};
     memcpy(rejected.subject, subject, INVOICES_SUBJECT_BYTES);
     memcpy(packed, &rejected, sizeof rejected);
     return sizeof rejected;
@@ -55,10 +55,16 @@ static uint32_t pack_fold(fuzz_reader *input, uint32_t choice, uint16_t kind, co
     return pack_refused(input, kind, subject);
 }
 
+static void model_rejected(uint16_t kind, const uint8_t *subject, int64_t time_us) {
+    notify_rejected rejected;
+    memcpy(&rejected, packed, sizeof rejected);
+    if (model_fold_rejected(&model_raises, kind, subject)) full_list_rejected(&model_raises.full_until_s, rejected.reason, time_us);
+}
+
 static void model_fold(uint32_t choice, uint16_t kind, const uint8_t *subject, uint64_t seq) {
     if (choice == 0u) model_fold_raise(&model_raises, kind, subject, seq);
     if (choice == 1u) model_fold_opened(&model_raises, kind, subject);
-    if (choice > 1u) model_fold_release(&model_raises, kind, subject);
+    if (choice > 2u) model_fold_release(&model_raises, kind, subject);
 }
 
 static void direct_fold_one(fuzz_reader *input) {
@@ -74,6 +80,7 @@ static void direct_fold_one(fuzz_reader *input) {
     require(row->kind == head.kind);
     memcpy(&model_raises, &direct_watch()->raises, sizeof model_raises);
     model_fold(choice, kind, subject, head.seq);
+    if (choice == 2u) model_rejected(kind, subject, head.time_us);
     row->fold(&direct_watch()->raises, &head, packed);
     require(memcmp(&model_raises, &direct_watch()->raises, sizeof model_raises) == 0);
 }
@@ -106,6 +113,7 @@ static void deliver_tick(int64_t time_us) {
     notify_raise raise;
     uint32_t len = 0;
     const unsigned char *payload;
+    if (full_list_left(world.raises->full_until_s, time_us) != 0) expected.raised = false;
     require(watch_direct_tick(time_us) && watch_direct_sound());
     require(outputs_but_wake() == (expected.raised ? 1u : 0u));
     if (!expected.raised) return;
@@ -152,6 +160,7 @@ static void direct_path(fuzz_reader *input) {
         deliver_refusal(input);
         return;
     }
+    direct_watch()->raises.full_until_s = full_list_until(watch_fuzz_byte(input), time_us);
     deliver_tick(time_us);
 }
 
@@ -169,6 +178,20 @@ static void kit_fold_one(fuzz_reader *input, bool stored) {
     result = watch_bench_fold(kinds[choice], packed, bytes, stored);
     require(result == EVTEST_OK || result == EVTEST_INVALID);
     if (result == EVTEST_OK) model_fold(choice, kind, subject, seq);
+    if (result == EVTEST_OK && choice == 2u) model_rejected(kind, subject, watch_bench_us(BENCH_NOW_S));
+}
+
+static void kit_asked_and_rejected(fuzz_reader *input) {
+    uint8_t subject[INVOICES_SUBJECT_BYTES];
+    uint64_t seq = evtest_next_seq(&bench_kit()->bench);
+    uint32_t bytes;
+    watch_fuzz_subject(input, subject);
+    bytes = pack_notify(input, INVOICES_NOTIFY_UNPAID, subject);
+    if (watch_bench_fold(MONEY_FOREIGN_NOTIFY_RAISE, packed, bytes, true) != EVTEST_OK) return;
+    model_fold(0, INVOICES_NOTIFY_UNPAID, subject, seq);
+    bytes = pack_rejected(input, INVOICES_NOTIFY_UNPAID, subject);
+    require(watch_bench_fold(MONEY_FOREIGN_NOTIFY_REJECTED, packed, bytes, true) == EVTEST_OK);
+    model_rejected(INVOICES_NOTIFY_UNPAID, subject, watch_bench_us(BENCH_NOW_S));
 }
 
 static void kit_path(fuzz_reader *input) {
@@ -176,6 +199,7 @@ static void kit_path(fuzz_reader *input) {
     require(watch_bench_open());
     memset(&model_raises, 0, sizeof model_raises);
     for (uint32_t record = 0; record < stored; record++) kit_fold_one(input, true);
+    if (watch_fuzz_byte(input) % 2u == 0u) kit_asked_and_rejected(input);
     kit_fold_one(input, watch_fuzz_byte(input) % 2u == 0u);
     require(memcmp(&model_raises, watch_bench_raises(), sizeof model_raises) == 0);
 }
