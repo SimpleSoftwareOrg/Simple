@@ -93,6 +93,12 @@ c_test(
 )
 
 c_test(
+    name = "contracts_table_test",
+    srcs = ["tests/contracts_table_test.c"],
+    deps = [":bench", "//lib/fmt/eutime:eutime"],
+)
+
+c_test(
     name = "contracts_week_test",
     srcs = ["tests/contracts_week_test.c"],
     deps = [":bench", "//lib/fmt/eutime:eutime"],
