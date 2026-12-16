@@ -25,7 +25,7 @@ staff_contract bench_summarised(uint32_t person, const char *start_day, const ch
 
 size_t bench_findings(const char *from_day, const char *to_day, contracts_finding *out) {
     contracts_world world = contracts_bench_world();
-    contracts_range range = {contracts_bench_day(from_day), contracts_bench_day(to_day)};
+    worktime_range range = {contracts_bench_day(from_day), contracts_bench_day(to_day)};
     contracts_found found = {.items = out, .cap = BENCH_FINDINGS_CAP};
     size_t written = contracts_findings(&world, &range, &found);
     return written == found.matched ? written : 0;

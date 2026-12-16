@@ -41,7 +41,7 @@ static bool reference_ok(const staff_contract *contract) {
     if (contract->reference_months > CONTRACTS_REFERENCE_MONTHS_MAX) return false;
     if (contract->reference_months == 0) return contract->period_start_day == 0;
     if (!contracts_employed_kind(contract->kind)) return false;
-    return contracts_month_ok(contract->period_start_day);
+    return worktime_month_ok(contract->period_start_day);
 }
 
 uint8_t contracts_contract_problem(const staff_contract *contract) {
@@ -53,11 +53,11 @@ uint8_t contracts_contract_problem(const staff_contract *contract) {
 }
 
 static bool optional_day_ok(int32_t day) {
-    return day == 0 || contracts_day_ok(day);
+    return day == 0 || worktime_day_ok(day);
 }
 
 uint8_t contracts_contract_date_problem(const staff_contract *contract) {
-    bool span_ok = contracts_day_ok(contract->start_day) && optional_day_ok(contract->end_day) &&
+    bool span_ok = worktime_day_ok(contract->start_day) && optional_day_ok(contract->end_day) &&
                    (contract->end_day == 0 || contract->end_day >= contract->start_day);
     if (span_ok && optional_day_ok(contract->register_day) && optional_day_ok(contract->medical_day)) return CONTRACTS_VALID;
     return STAFF_CONTRACT_REASON_BAD_DATE;
@@ -69,14 +69,14 @@ const staff_contract *contracts_overlaps(const contracts_book *book, const staff
     for (uint32_t index = 0; index < used; index++) {
         const staff_contract *record = &book->contract[index];
         if (index + 1u == contract->contract || record->person != contract->person) continue;
-        if (!contracts_declared_kind(record->kind) || record->start_day > contracts_last_day(contract)) continue;
-        if (contract->start_day <= contracts_last_day(record)) return record;
+        if (!contracts_declared_kind(record->kind) || record->start_day > worktime_last_day(contract)) continue;
+        if (contract->start_day <= worktime_last_day(record)) return record;
     }
     return NULL;
 }
 
 bool contracts_row_ok(const staff_schedule_row *row) {
-    int64_t longest = (int64_t)CONTRACTS_SHIFT_MAX_MINUTES * CONTRACTS_MINUTE_S;
+    int64_t longest = (int64_t)WORKTIME_SHIFT_MAX_MINUTES * CONTRACTS_MINUTE_S;
     if (row->end_utc <= row->start_utc || row->start_utc < 0) return false;
     if (row->end_utc - row->start_utc > longest) return false;
     return row->position != 0 && row->reserved == 0 && row->reserved_tail == 0;

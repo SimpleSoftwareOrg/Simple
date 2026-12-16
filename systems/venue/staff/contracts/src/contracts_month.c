@@ -39,7 +39,7 @@ static bool global_next(const contracts_pick *window, const contracts_item *afte
 
 static void take_row(const contracts_book *book, int32_t month_day, const contracts_item *item, contracts_print *result) {
     staff_schedule_row row;
-    contracts_minutes minutes;
+    worktime_minutes minutes;
     if (item->night < month_day || item->night >= eutime_month_next(month_day)) return;
     if (!contracts_declared(book, item->person, item->night)) return;
     contracts_row_of_item(item, &row);
@@ -53,7 +53,7 @@ bool contracts_fingerprint(const contracts_world *world, int32_t month_day, cont
     contracts_item items[2];
     int current = 0;
     bool more;
-    if (!contracts_world_ok(world) || result == NULL || !contracts_month_ok(month_day)) return false;
+    if (!contracts_world_ok(world) || result == NULL || !worktime_month_ok(month_day)) return false;
     memset(result, 0, sizeof *result);
     result->hash = contracts_hash_start();
     window.from_utc = eutime_night_start_utc(month_day - 1, CONTRACTS_UTC_OFFSET_S);

@@ -90,7 +90,7 @@ void view_records_put_contract_id(view_records_export *part, uint32_t person, in
     if (contract != NULL) rows_unsigned(part->builder, VIEW_RECORDS_KEY_NUMBER, contract->contract);
 }
 
-void view_records_put_minutes(rows *builder, const contracts_minutes *minutes) {
+void view_records_put_minutes(rows *builder, const worktime_minutes *minutes) {
     words_put_hours_minutes(builder, VIEW_RECORDS_KEY_TIME, minutes->worked);
     rows_literal(builder, ";");
     words_put_hours_minutes(builder, VIEW_RECORDS_KEY_TIME, minutes->night);
@@ -108,9 +108,9 @@ static void view_records_put_approved_row(view_records_export *part, const staff
     rows *builder = part->builder;
     int32_t night = eutime_night(row->start_utc, VENUE_CALENDAR_UTC_OFFSET_S);
     const staff_contract *contract = contracts_of(part->subject->book, row->person, night);
-    contracts_minutes minutes = {0, 0, 0, 0};
+    worktime_minutes minutes = {0, 0, 0, 0};
     uint8_t break_minutes = contract == NULL ? 0 : contract->break_minutes;
-    if (!contracts_shift_minutes(row->start_utc, row->end_utc, break_minutes, &minutes)) minutes.worked = 0;
+    if (!worktime_shift_minutes(row->start_utc, row->end_utc, break_minutes, &minutes)) minutes.worked = 0;
     view_records_put_csv_name(part, row->person);
     rows_literal(builder, ";");
     view_records_put_contract_id(part, row->person, night);

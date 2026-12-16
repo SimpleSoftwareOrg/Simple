@@ -118,9 +118,7 @@ void contracts_count_up(uint32_t *counter);
 uint32_t contracts_approvals_used(const contracts_book *book);
 bool contracts_employed_kind(uint8_t kind);
 bool contracts_declared_kind(uint8_t kind);
-int32_t contracts_last_day(const staff_contract *contract);
 bool contracts_covers(const staff_contract *contract, int32_t day);
-bool contracts_summarised_on(const staff_contract *contract, int32_t day);
 bool contracts_ever_declared(const contracts_book *book, uint32_t person);
 uint32_t contracts_approval_at(const contracts_book *book, int32_t month_day);
 uint32_t contracts_month_offset(const contracts_book *book, uint32_t approval);
@@ -132,16 +130,13 @@ bool contracts_row_ok(const staff_schedule_row *row);
 bool contracts_rows_ok(const staff_schedule_row *rows, uint32_t count);
 bool contracts_late(int32_t month_day, int64_t seconds);
 int64_t contracts_gap_s(int64_t later, int64_t earlier);
-bool contracts_item_minutes(const contracts_book *book, const contracts_item *item, contracts_minutes *out);
+bool contracts_item_minutes(const contracts_book *book, const contracts_item *item, worktime_minutes *out);
 void contracts_row_of_item(const contracts_item *item, staff_schedule_row *out);
 int64_t contracts_seconds_of(int64_t time_us);
 
 bool contracts_row_before(const staff_schedule_row *left, const staff_schedule_row *right);
 uint64_t contracts_hash_start(void);
 uint64_t contracts_hash_row(uint64_t hash, const staff_schedule_row *row);
-
-int32_t contracts_civil_day(int32_t year, int32_t month, int32_t day_of_month);
-void contracts_civil_of(int32_t day, int32_t *year, int32_t *month, int32_t *day_of_month);
 
 bool contracts_refuse(ev_out *out, const contracts_request *request, const contracts_result *result);
 bool contracts_answer(ev_out *out, const contracts_request *request, const contracts_result *result);

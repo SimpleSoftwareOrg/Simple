@@ -11,7 +11,7 @@ static void empty_staging(contracts_book *book, int32_t month_day) {
 
 static bool planned_fact_ok(const staff_planned *planned, ev_bytes tail) {
     if (planned->row_count < 1 || planned->row_count > CONTRACTS_BATCH_ROWS) return false;
-    if (tail.len != (uint32_t)planned->row_count * sizeof(staff_schedule_row) || !contracts_month_ok(planned->month_day)) {
+    if (tail.len != (uint32_t)planned->row_count * sizeof(staff_schedule_row) || !worktime_month_ok(planned->month_day)) {
         return false;
     }
     return (uint32_t)planned->index + planned->row_count <= CONTRACTS_STAGING_CAP;
@@ -92,7 +92,7 @@ static bool approval_fits(const contracts_book *book, const staff_approval *appr
 }
 
 static bool approval_fact_ok(const staff_approval *approval) {
-    if (approval->person == 0 || approval->late > 1 || !contracts_month_ok(approval->month_day)) return false;
+    if (approval->person == 0 || approval->late > 1 || !worktime_month_ok(approval->month_day)) return false;
     return contracts_bytes_zero(approval->reserved, sizeof approval->reserved);
 }
 

@@ -1,6 +1,5 @@
 #include "ctest/ctest.h"
-#include "lib/fmt/eutime/eutime.h"
-#include "systems/venue/staff/contracts/tests/contracts_bench.h"
+#include "systems/venue/staff/worktime/tests/worktime_kit.h"
 
 typedef struct shift_case {
     const char *name;
@@ -46,13 +45,9 @@ static const norm_case norm_cases[] = {
     {"2027-12-01", "2027-12-31", 20}, {"2026-12-24", "2026-12-28", 0}, {"2026-12-01", "2027-01-31", 40},
 };
 
-static int64_t table_at(const char *day, int32_t minute) {
-    return eutime_local_to_utc(contracts_bench_day(day), minute * 60, CONTRACTS_UTC_OFFSET_S);
-}
-
 static bool shift_holds(const shift_case *row) {
-    contracts_minutes found;
-    if (!contracts_shift_minutes(table_at(row->start_day, row->start_minute), table_at(row->end_day, row->end_minute),
+    worktime_minutes found;
+    if (!worktime_shift_minutes(worktime_kit_at(row->start_day, row->start_minute), worktime_kit_at(row->end_day, row->end_minute),
                                  row->break_minutes, &found)) {
         return false;
     }
@@ -67,16 +62,16 @@ static void t_shift_minutes_over_clock_changes_and_holidays(ctest_t *test) {
 }
 
 static void t_the_norm_of_a_month_leaves_out_its_holidays(ctest_t *test) {
-    staff_contract part = {.kind = STAFF_KIND_PART_TIME, .start_day = contracts_bench_day("2025-12-01"), .daily_minutes = 240};
-    staff_contract full = {.kind = STAFF_KIND_FULL_TIME, .start_day = contracts_bench_day("2025-12-01"), .daily_minutes = 480};
+    staff_contract part = {.kind = STAFF_KIND_PART_TIME, .start_day = worktime_kit_day("2025-12-01"), .daily_minutes = 240};
+    staff_contract full = {.kind = STAFF_KIND_FULL_TIME, .start_day = worktime_kit_day("2025-12-01"), .daily_minutes = 480};
     for (size_t index = 0; index < sizeof norm_cases / sizeof norm_cases[0]; index++) {
         const norm_case *row = &norm_cases[index];
-        int32_t first = contracts_bench_day(row->first), last = contracts_bench_day(row->last);
-        CHECK_EQ_I64(test, contracts_norm_minutes(&part, first, last), (int64_t)row->days * 240);
-        CHECK_EQ_I64(test, contracts_norm_minutes(&full, first, last), (int64_t)row->days * 480);
+        int32_t first = worktime_kit_day(row->first), last = worktime_kit_day(row->last);
+        CHECK_EQ_I64(test, worktime_norm_minutes(&part, first, last), (int64_t)row->days * 240);
+        CHECK_EQ_I64(test, worktime_norm_minutes(&full, first, last), (int64_t)row->days * 480);
     }
 }
 
-CTEST_SUITE("contracts_table",
+CTEST_SUITE("worktime_table",
     {"shift_minutes_over_clock_changes_and_holidays", t_shift_minutes_over_clock_changes_and_holidays},
     {"the_norm_of_a_month_leaves_out_its_holidays", t_the_norm_of_a_month_leaves_out_its_holidays})

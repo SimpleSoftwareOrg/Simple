@@ -94,10 +94,10 @@ bool contracts_next_shift(const contracts_pick *pick, const contracts_item *afte
     return false;
 }
 
-bool contracts_item_minutes(const contracts_book *book, const contracts_item *item, contracts_minutes *result) {
+bool contracts_item_minutes(const contracts_book *book, const contracts_item *item, worktime_minutes *result) {
     const staff_contract *contract = contracts_of(book, item->person, item->night);
     uint8_t break_minutes = contract == NULL ? 0 : contract->break_minutes;
-    return contracts_shift_minutes(item->start_utc, item->end_utc, break_minutes, result);
+    return worktime_shift_minutes(item->start_utc, item->end_utc, break_minutes, result);
 }
 
 void contracts_row_of_item(const contracts_item *item, staff_schedule_row *result) {

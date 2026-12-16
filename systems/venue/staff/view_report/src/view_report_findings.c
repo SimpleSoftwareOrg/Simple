@@ -14,7 +14,7 @@ static bool shown_now(const view_report_subject *subject, const contracts_findin
 
 static size_t collect(const view_report_subject *subject, const view_report_range *range) {
     contracts_finding *findings = subject->scratch->finding;
-    contracts_range window = {.from_day = range->from_day, .to_day = range->to_day};
+    worktime_range window = {.from_day = range->from_day, .to_day = range->to_day};
     contracts_found found = {.items = findings, .cap = VIEW_REPORT_FINDINGS_CAP};
     size_t written = contracts_findings(&subject->world, &window, &found);
     size_t kept = 0;
@@ -42,16 +42,16 @@ static bool period_rule(uint8_t rule) {
     return rule == CONTRACTS_RULE_ABOVE_NORM || rule == CONTRACTS_RULE_BELOW_NORM;
 }
 
-static contracts_range period_bounds(const view_report_subject *subject, const contracts_finding *finding) {
+static worktime_range period_bounds(const view_report_subject *subject, const contracts_finding *finding) {
     const staff_contract *contract = contracts_of(subject->book, finding->person, finding->night);
-    contracts_range period = {.from_day = finding->night, .to_day = finding->night};
-    contracts_range found = {0, 0};
-    if (contract != NULL && contracts_period(contract, finding->night, &found)) return found;
+    worktime_range period = {.from_day = finding->night, .to_day = finding->night};
+    worktime_range found = {0, 0};
+    if (contract != NULL && worktime_period(contract, finding->night, &found)) return found;
     return period;
 }
 
 static void put_when(rows *builder, const view_report_subject *subject, const contracts_finding *finding) {
-    contracts_range period;
+    worktime_range period;
     if (month_rule(finding->rule)) {
         words_put_month(builder, VIEW_REPORT_KEY_DAY, finding->night);
     } else if (period_rule(finding->rule)) {
@@ -104,7 +104,7 @@ typedef struct undeclared_walk {
 
 static void take_undeclared(void *context, const view_report_item *shift) {
     undeclared_walk *walk = context;
-    contracts_minutes minutes;
+    worktime_minutes minutes;
     if (shift->night < walk->range->from_day || shift->night > walk->range->to_day) return;
     if (contracts_declared(walk->subject->book, shift->person, shift->night)) return;
     if (walk->totals->shifts == 0 || shift->night < walk->totals->first_night) walk->totals->first_night = shift->night;

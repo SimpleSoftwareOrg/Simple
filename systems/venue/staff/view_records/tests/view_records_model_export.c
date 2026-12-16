@@ -27,13 +27,13 @@ static bool is_month_rule(uint8_t rule) {
 }
 
 static void when(rm_buf *buf, const contracts_finding *finding) {
-    contracts_range range = {finding->night, finding->night};
+    worktime_range range = {finding->night, finding->night};
     if (is_month_rule(finding->rule)) {
         rm_month(buf, finding->night);
     } else if (finding->rule == 5 || finding->rule == 6) {
         const staff_contract *contract = contracts_of(rm_in()->book, finding->person, finding->night);
-        contracts_range found;
-        if (contract != NULL && contracts_period(contract, finding->night, &found)) range = found;
+        worktime_range found;
+        if (contract != NULL && worktime_period(contract, finding->night, &found)) range = found;
         rm_text(buf, "period ");
         rm_day(buf, range.from_day);
         rm_text(buf, " to ");
@@ -52,7 +52,7 @@ static void when(rm_buf *buf, const contracts_finding *finding) {
 
 static size_t kept_blocking(int32_t month_day, uint32_t *broken) {
     rm_world held = make_world();
-    contracts_range range = {month_day, eutime_month_next(month_day) - 1};
+    worktime_range range = {month_day, eutime_month_next(month_day) - 1};
     contracts_found found = {.items = findings, .cap = RM_FINDINGS};
     size_t written = contracts_findings(&held.world, &range, &found);
     size_t kept = 0;
@@ -153,7 +153,7 @@ static void contract_id(rm_buf *buf, uint32_t person, int32_t night) {
     if (contract != NULL) rm_number(buf, contract->contract);
 }
 
-static void minutes_of(rm_buf *buf, const contracts_minutes *minutes) {
+static void minutes_of(rm_buf *buf, const worktime_minutes *minutes) {
     rm_hm(buf, minutes->worked);
     rm_text(buf, ";");
     rm_hm(buf, minutes->night);
@@ -174,17 +174,17 @@ static void finish_row(rm_buf *buf, rm_page *page) {
     rm_row(buf, page, line);
 }
 
-static contracts_minutes minutes_for(uint32_t person, int32_t night, int64_t start_utc, int64_t end_utc) {
+static worktime_minutes minutes_for(uint32_t person, int32_t night, int64_t start_utc, int64_t end_utc) {
     const staff_contract *contract = contracts_of(rm_in()->book, person, night);
-    contracts_minutes minutes = {0, 0, 0, 0};
-    if (!contracts_shift_minutes(start_utc, end_utc, contract == NULL ? 0 : contract->break_minutes, &minutes)) minutes.worked = 0;
+    worktime_minutes minutes = {0, 0, 0, 0};
+    if (!worktime_shift_minutes(start_utc, end_utc, contract == NULL ? 0 : contract->break_minutes, &minutes)) minutes.worked = 0;
     return minutes;
 }
 
 static void approved_cell(const staff_schedule_row *row, int32_t approved_on) {
     rm_buf *out = start_row();
     int32_t night = eutime_night(row->start_utc, VENUE_CALENDAR_UTC_OFFSET_S);
-    contracts_minutes minutes = minutes_for(row->person, night, row->start_utc, row->end_utc);
+    worktime_minutes minutes = minutes_for(row->person, night, row->start_utc, row->end_utc);
     csv_person(out, row->person);
     rm_text(out, ";");
     contract_id(out, row->person, night);
@@ -256,7 +256,7 @@ static uint32_t next_roster_person(uint32_t after) {
 
 static void hours_cell(uint32_t person, const shifts_person_shift *item, int32_t night) {
     rm_buf *out = start_row();
-    contracts_minutes minutes = minutes_for(person, night, item->shift.start_utc, item->shift.end_utc);
+    worktime_minutes minutes = minutes_for(person, night, item->shift.start_utc, item->shift.end_utc);
     csv_person(out, person);
     rm_text(out, ";");
     contract_id(out, person, night);
@@ -271,7 +271,7 @@ static void hours_cell(uint32_t person, const shifts_person_shift *item, int32_t
     rm_text(out, "\n");
 }
 
-static void person_hours(rm_buf *buf, rm_page *page, uint32_t person, const contracts_range *days) {
+static void person_hours(rm_buf *buf, rm_page *page, uint32_t person, const worktime_range *days) {
     gather(person, days->from_day, days->to_day);
     for (size_t index = 0; index < mine_count; index++) {
         int32_t night = eutime_night(mine[index].event.start_utc, VENUE_CALENDAR_UTC_OFFSET_S);
@@ -283,7 +283,7 @@ static void person_hours(rm_buf *buf, rm_page *page, uint32_t person, const cont
 }
 
 static void hours_rows(rm_buf *buf, rm_page *page, int32_t from_day, int32_t to_day) {
-    contracts_range days = {from_day, to_day};
+    worktime_range days = {from_day, to_day};
     rm_text(buf, "person;contract;date;start;end;confirmed;worked;night;converted\n");
     for (uint32_t person = next_roster_person(0); person != 0; person = next_roster_person(person)) {
         person_hours(buf, page, person, &days);
@@ -314,7 +314,7 @@ static bool due(const contracts_finding *finding) {
     return true;
 }
 
-static void rule_names(rm_buf *buf, uint32_t person, const contracts_range *range) {
+static void rule_names(rm_buf *buf, uint32_t person, const worktime_range *range) {
     rm_world held = make_world();
     contracts_found found = {.items = findings, .cap = RM_FINDINGS};
     size_t written = contracts_findings(&held.world, range, &found);
@@ -333,15 +333,15 @@ static void rule_names(rm_buf *buf, uint32_t person, const contracts_range *rang
     }
 }
 
-static contracts_minutes period_sums(const staff_contract *contract, const contracts_range *range) {
-    contracts_minutes sums = {0, 0, 0, 0};
+static worktime_minutes period_sums(const staff_contract *contract, const worktime_range *range) {
+    worktime_minutes sums = {0, 0, 0, 0};
     gather(contract->person, range->from_day, range->to_day);
     for (size_t index = 0; index < mine_count; index++) {
         int32_t night = eutime_night(mine[index].event.start_utc, VENUE_CALENDAR_UTC_OFFSET_S);
-        contracts_minutes minutes;
+        worktime_minutes minutes;
         if (night < range->from_day || night > range->to_day) continue;
         if (contracts_of(rm_in()->book, contract->person, night) != contract) continue;
-        if (!contracts_shift_minutes(mine[index].shift.start_utc, mine[index].shift.end_utc, contract->break_minutes, &minutes)) continue;
+        if (!worktime_shift_minutes(mine[index].shift.start_utc, mine[index].shift.end_utc, contract->break_minutes, &minutes)) continue;
         sums.worked += minutes.worked;
         sums.night += minutes.night;
         sums.converted += minutes.converted;
@@ -349,9 +349,9 @@ static contracts_minutes period_sums(const staff_contract *contract, const contr
     return sums;
 }
 
-static void period_cell(const staff_contract *contract, const contracts_range *range) {
-    int64_t norm = contracts_norm_minutes(contract, range->from_day, range->to_day);
-    contracts_minutes sums = period_sums(contract, range);
+static void period_cell(const staff_contract *contract, const worktime_range *range) {
+    int64_t norm = worktime_norm_minutes(contract, range->from_day, range->to_day);
+    worktime_minutes sums = period_sums(contract, range);
     rm_buf *out = start_row();
     csv_person(out, contract->person);
     rm_text(out, ";");
@@ -371,21 +371,21 @@ static void period_cell(const staff_contract *contract, const contracts_range *r
     rm_text(out, "\n");
 }
 
-static void contract_periods(rm_buf *buf, rm_page *page, const staff_contract *contract, const contracts_range *days) {
+static void contract_periods(rm_buf *buf, rm_page *page, const staff_contract *contract, const worktime_range *days) {
     int32_t day = days->from_day;
     int32_t last = contract->end_day == 0 ? 47481 : contract->end_day;
-    contracts_range range;
+    worktime_range range;
     if (day < contract->start_day) day = contract->start_day;
     if (day < contract->period_start_day) day = contract->period_start_day;
     while (day <= days->to_day && day <= last) {
-        if (!contracts_period(contract, day, &range) || range.to_day < day) return;
+        if (!worktime_period(contract, day, &range) || range.to_day < day) return;
         period_cell(contract, &range);
         finish_row(buf, page);
         day = range.to_day + 1;
     }
 }
 
-static bool summarised(const staff_contract *contract, const contracts_range *days) {
+static bool summarised(const staff_contract *contract, const worktime_range *days) {
     if (contract->kind != 1 && contract->kind != 2) return false;
     if (contract->reference_months == 0 || contract->start_day > days->to_day) return false;
     return contract->end_day == 0 || contract->end_day >= days->from_day;
@@ -395,7 +395,7 @@ static void periods(rm_buf *buf, rm_page *page, int32_t from_day, int32_t to_day
     static const char header[] = "person;contract;period_from;period_to;norm;worked;night;converted;difference;findings";
     uint32_t used = rm_in()->book->n_contracts < 64u ? rm_in()->book->n_contracts : 64u;
     uint32_t person = next_declared(0, from_day, to_day);
-    contracts_range days = {from_day, to_day};
+    worktime_range days = {from_day, to_day};
     if (page->not_shown == 0 && buf->used + sizeof header <= RM_LIMIT) {
         rm_text(buf, header);
         rm_text(buf, "\n");

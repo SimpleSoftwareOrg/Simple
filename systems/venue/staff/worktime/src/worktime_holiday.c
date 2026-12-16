@@ -1,5 +1,6 @@
 #include "lib/fmt/eutime/eutime.h"
-#include "systems/venue/staff/contracts/src/contracts_glue.h"
+#include "systems/venue/staff/worktime/src/worktime_civil.h"
+#include "systems/venue/staff/worktime/worktime.h"
 
 enum {
     FIXED_HOLIDAYS = 10,
@@ -30,7 +31,7 @@ static const holiday_date_t fixed_holidays[FIXED_HOLIDAYS] = {
 
 static int32_t year_of(int32_t day) {
     int32_t year, month, day_of_month;
-    contracts_civil_of(day, &year, &month, &day_of_month);
+    worktime_civil_of(day, &year, &month, &day_of_month);
     return year;
 }
 
@@ -42,7 +43,7 @@ static int32_t easter_sunday(int32_t year) {
     int32_t total = lunar + weekly + COMPUTUS_DAY_BASE;
     int32_t month = total / COMPUTUS_MONTH_LENGTH;
     int32_t day_of_month = total % COMPUTUS_MONTH_LENGTH + 1;
-    return contracts_civil_day(year, month, day_of_month) + JULIAN_TO_GREGORIAN_DAYS;
+    return worktime_civil_day(year, month, day_of_month) + JULIAN_TO_GREGORIAN_DAYS;
 }
 
 static bool easter_day(int32_t day) {
@@ -51,7 +52,7 @@ static bool easter_day(int32_t day) {
 }
 
 static int32_t fixed_day(int32_t year, int32_t index) {
-    return contracts_civil_day(year, fixed_holidays[index].month, fixed_holidays[index].day_of_month);
+    return worktime_civil_day(year, fixed_holidays[index].month, fixed_holidays[index].day_of_month);
 }
 
 static bool fixed_holiday(int32_t day) {
@@ -100,7 +101,7 @@ static bool moved_rest_day(int32_t day) {
     return false;
 }
 
-bool contracts_public_holiday(int32_t day) {
-    if (!contracts_day_ok(day)) return false;
+bool worktime_public_holiday(int32_t day) {
+    if (!worktime_day_ok(day)) return false;
     return listed(day) || moved_rest_day(day);
 }

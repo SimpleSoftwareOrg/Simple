@@ -1,4 +1,4 @@
-#include "systems/venue/staff/contracts/src/contracts_glue.h"
+#include "systems/venue/staff/worktime/src/worktime_civil.h"
 
 enum {
     DAYS_FROM_YEAR_ZERO_TO_1970 = 719468,
@@ -18,7 +18,7 @@ enum {
     FEBRUARY = 2
 };
 
-int32_t contracts_civil_day(int32_t year, int32_t month, int32_t day_of_month) {
+int32_t worktime_civil_day(int32_t year, int32_t month, int32_t day_of_month) {
     int32_t shifted_year = month <= FEBRUARY ? year - 1 : year;
     int32_t era = shifted_year / YEARS_PER_ERA;
     int32_t year_of_era = shifted_year - era * YEARS_PER_ERA;
@@ -29,7 +29,7 @@ int32_t contracts_civil_day(int32_t year, int32_t month, int32_t day_of_month) {
     return era * DAYS_PER_ERA + day_of_era - DAYS_FROM_YEAR_ZERO_TO_1970;
 }
 
-void contracts_civil_of(int32_t day, int32_t *year, int32_t *month, int32_t *day_of_month) {
+void worktime_civil_of(int32_t day, int32_t *year, int32_t *month, int32_t *day_of_month) {
     int32_t shifted = day + DAYS_FROM_YEAR_ZERO_TO_1970;
     int32_t era = shifted / DAYS_PER_ERA;
     int32_t day_of_era = shifted - era * DAYS_PER_ERA;

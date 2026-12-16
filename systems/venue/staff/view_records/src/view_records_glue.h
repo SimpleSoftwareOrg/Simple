@@ -96,7 +96,7 @@ void view_records_put_csv(rows *builder, core_str_t field);
 void view_records_put_csv_name(view_records_export *part, uint32_t person);
 void view_records_put_csv_position(view_records_export *part, uint8_t position);
 void view_records_put_contract_id(view_records_export *part, uint32_t person, int32_t night);
-void view_records_put_minutes(rows *builder, const contracts_minutes *minutes);
+void view_records_put_minutes(rows *builder, const worktime_minutes *minutes);
 
 uint32_t view_records_next_declared(const view_records_subject *subject, uint32_t after, const view_records_days *days);
 size_t view_records_collect(const view_records_subject *subject, uint32_t person, const view_records_days *days);

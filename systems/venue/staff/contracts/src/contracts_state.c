@@ -9,14 +9,6 @@ uint32_t contracts_approvals_used(const contracts_book *book) {
     return book->n_approvals < CONTRACTS_APPROVALS_CAP ? book->n_approvals : CONTRACTS_APPROVALS_CAP;
 }
 
-bool contracts_day_ok(int32_t day) {
-    return day >= STAFF_DAY_MIN && day <= STAFF_DAY_MAX;
-}
-
-bool contracts_month_ok(int32_t month_day) {
-    return contracts_day_ok(month_day) && eutime_month_first(month_day) == month_day;
-}
-
 bool contracts_employed_kind(uint8_t kind) {
     return kind == STAFF_KIND_PART_TIME || kind == STAFF_KIND_FULL_TIME;
 }
@@ -25,17 +17,8 @@ bool contracts_declared_kind(uint8_t kind) {
     return contracts_employed_kind(kind) || kind == STAFF_KIND_OWNER;
 }
 
-int32_t contracts_last_day(const staff_contract *contract) {
-    return contract->end_day == 0 ? STAFF_DAY_MAX : contract->end_day;
-}
-
 bool contracts_covers(const staff_contract *contract, int32_t day) {
-    return contract->start_day <= day && day <= contracts_last_day(contract);
-}
-
-bool contracts_summarised_on(const staff_contract *contract, int32_t day) {
-    if (contract->reference_months == 0 || contract->reference_months > CONTRACTS_REFERENCE_MONTHS_MAX) return false;
-    return contracts_month_ok(contract->period_start_day) && day >= contract->period_start_day;
+    return contract->start_day <= day && day <= worktime_last_day(contract);
 }
 
 const staff_contract *contracts_get(const contracts_book *book, uint16_t contract) {
@@ -55,7 +38,7 @@ size_t contracts_list(const contracts_book *book, const staff_contract **out, si
 const staff_contract *contracts_of(const contracts_book *book, uint32_t person, int32_t day) {
     const staff_contract *civil = NULL;
     uint32_t used;
-    if (book == NULL || person == 0 || !contracts_day_ok(day)) return NULL;
+    if (book == NULL || person == 0 || !worktime_day_ok(day)) return NULL;
     used = contracts_used(book);
     for (uint32_t index = 0; index < used; index++) {
         const staff_contract *record = &book->contract[index];
@@ -95,7 +78,7 @@ uint32_t contracts_approval_at(const contracts_book *book, int32_t month_day) {
 
 const staff_approval *contracts_approval_of(const contracts_book *book, int32_t month_day) {
     uint32_t index;
-    if (book == NULL || !contracts_month_ok(month_day)) return NULL;
+    if (book == NULL || !worktime_month_ok(month_day)) return NULL;
     index = contracts_approval_at(book, month_day);
     if (index >= contracts_approvals_used(book) || book->approval[index].month_day != month_day) return NULL;
     return &book->approval[index];

@@ -23,7 +23,7 @@ static void take_gap(week_state *week, int64_t until_utc) {
 static void take_shift(const contracts_walk *walk, week_state *week, const contracts_item *item) {
     const contracts_book *book = walk->world->book;
     const staff_contract *contract;
-    contracts_minutes minutes;
+    worktime_minutes minutes;
     if (item->start_utc > week->cursor_utc) take_gap(week, item->start_utc);
     if (item->end_utc > week->cursor_utc) week->cursor_utc = item->end_utc;
     if (eutime_week_monday(item->night) != week->monday) return;
@@ -41,7 +41,7 @@ static void judge_week(const contracts_walk *walk, const week_state *week) {
     int32_t week_minutes;
     contracts_finding finding;
     if (contract == NULL || !contracts_employed_kind(contract->kind)) return;
-    summarised = contracts_summarised_on(contract, week->last.night);
+    summarised = worktime_summarised_on(contract, week->last.night);
     rest_minutes = summarised ? CONTRACTS_WEEKLY_REST_SUMMARISED : CONTRACTS_WEEKLY_REST_PLAIN;
     week_minutes = summarised ? CONTRACTS_SUMMARISED_WEEK_MAX : CONTRACTS_WORK_DAYS * (int32_t)contract->daily_minutes;
     if (week->longest_s < (int64_t)rest_minutes * CONTRACTS_MINUTE_S) {

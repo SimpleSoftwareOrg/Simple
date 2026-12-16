@@ -70,7 +70,7 @@ static void put_clock_span(rows *builder, const view_report_item *shift) {
     words_put_clock(builder, VIEW_REPORT_KEY_TIME, shift->end_utc, VENUE_CALENDAR_UTC_OFFSET_S);
 }
 
-static void put_minutes(rows *builder, const contracts_minutes *minutes) {
+static void put_minutes(rows *builder, const worktime_minutes *minutes) {
     rows_literal(builder, " | worked ");
     words_put_hours_minutes(builder, VIEW_REPORT_KEY_HOURS, minutes->worked);
     rows_literal(builder, " | night ");
@@ -81,7 +81,7 @@ static void put_minutes(rows *builder, const contracts_minutes *minutes) {
 
 static void put_shift_line(walk_state *walk, const view_report_item *shift) {
     rows *builder = walk->run->builder;
-    contracts_minutes minutes = {0, 0, 0, 0};
+    worktime_minutes minutes = {0, 0, 0, 0};
     if (!view_report_shift_minutes(walk->run->subject, shift, &minutes)) minutes.worked = 0;
     view_report_page_begin(walk->run);
     rows_literal(builder, "  ");
@@ -142,9 +142,9 @@ static void put_norm(rows *builder, const staff_contract *contract, int32_t norm
     rows_literal(builder, "), converted ");
 }
 
-static void put_period(view_report_run *run, const staff_contract *contract, const contracts_range *period) {
+static void put_period(view_report_run *run, const staff_contract *contract, const worktime_range *period) {
     rows *builder = run->builder;
-    int32_t norm = contracts_norm_minutes(contract, period->from_day, period->to_day);
+    int32_t norm = worktime_norm_minutes(contract, period->from_day, period->to_day);
     int32_t converted = view_report_period_converted(run->subject, contract, period);
     view_report_page_begin(run);
     rows_literal(builder, "Period ");
@@ -163,11 +163,11 @@ static void put_period(view_report_run *run, const staff_contract *contract, con
 static void contract_periods(view_report_run *run, const staff_contract *contract) {
     int32_t day = run->range.from_day;
     int32_t last = contract->end_day == 0 ? VIEW_REPORT_DAY_MAX : contract->end_day;
-    contracts_range period = {0, 0};
+    worktime_range period = {0, 0};
     if (day < contract->start_day) day = contract->start_day;
     if (day < contract->period_start_day) day = contract->period_start_day;
     for (int round = 0; round <= VIEW_REPORT_MONTHS_MAX && day <= run->range.to_day && day <= last; round++) {
-        if (!contracts_period(contract, day, &period)) return;
+        if (!worktime_period(contract, day, &period)) return;
         put_period(run, contract, &period);
         day = period.to_day + 1;
     }

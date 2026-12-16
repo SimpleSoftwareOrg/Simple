@@ -40,7 +40,7 @@ typedef struct staffing_run {
 static void take_shift(staffing_run *run, const contracts_item *item) {
     const contracts_book *book = run->night->world->book;
     uint8_t role = contracts_role_of(book, item->position);
-    contracts_minutes minutes;
+    worktime_minutes minutes;
     if (role == STAFF_ROLE_NONE || item->end_utc <= run->night->from_utc) return;
     run->masks[role - 1u] |= hours_covered(item, run->night->from_utc);
     if (!run->declared || item->night != run->night->night) return;
