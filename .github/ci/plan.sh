@@ -4,7 +4,7 @@
 #   {"include": [{"mode": M, "shard": N, "packages": "simple//a: simple//b: ...", "seconds": S}, ...]}
 # Every package of Simple (a directory with a BUCK file, gate/ excluded) is put into SHARDS shards per mode (release, san), the heaviest
 # first, each to the lightest shard. A package weighs its seconds of action time in TIMINGS (lines "MODE<TAB>PACKAGE<TAB>SECONDS", from
-# timings.sh, merged by the main runs); a package TIMINGS does not have weighs its C files (one more than their number) times the
+# timings.sh, joined by timings-join.sh); a package TIMINGS does not have weighs its C files (one more than their number) times the
 # seconds per C file of the packages it has. Without TIMINGS every package weighs one more than its number of C files.
 # SELECTED is select.sh's OUT: with the scope `some` only its packages are planned, in as many shards as their weight needs at the weight a
 # shard of the whole tree has; with `none`, no shard.

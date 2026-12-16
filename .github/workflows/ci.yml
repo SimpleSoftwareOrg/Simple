@@ -1,8 +1,8 @@
 # CI of Simple on GitHub-hosted runners (docs/ci.md). Plain Buck2, the pinned client, runs every action on the runner itself, inside
 # Simple's pinned worker image; no farm, no secret. `ci green` is the one check to require. No build cache and no Actions cache: every job
 # builds what it needs from nothing. A pull request builds and tests what its changes reach in the build graph (.github/ci/select.sh);
-# the merge queue, main and the nightly the whole tree. The nightly (02:37 UTC, off the hour because GitHub drops top-of-hour schedules
-# under load) also builds clubd twice and refreshes the timings the shards are cut by.
+# the merge queue, main and the nightly the whole tree. Every green merge group refreshes the timings the shards are cut by. The nightly
+# (02:37 UTC, off the hour because GitHub drops top-of-hour schedules under load) also builds clubd twice.
 name: ci
 on:
   pull_request:
@@ -16,7 +16,7 @@ on:
   workflow_dispatch:
     inputs:
       nightly:
-        description: Run as the nightly (its timings become those the shards are cut by)
+        description: Run as the nightly (its times join those the shards are cut by)
         type: boolean
         default: false
 permissions:
@@ -88,7 +88,7 @@ jobs:
           REF: ${{ github.ref }}
           SHA: ${{ github.sha }}
         run: .github/ci/tested.sh "$EVENT" "$REF" "$SHA" >> "$GITHUB_OUTPUT"
-      - name: Timings of the last main run
+      - name: Timings of the last run on main or in its queue
         env:
           GH_TOKEN: ${{ github.token }}
         run: .github/ci/timings-fetch.sh "$RUNNER_TEMP/timings.tsv"
@@ -275,6 +275,9 @@ jobs:
       - name: A push skips test and fuzz legs only after its merge group passed, and ci green forgives only those (needs-check.sh)
         if: env.TESTED != 'true'
         run: .github/ci/needs-check.sh
+      - name: The times the shards are cut by, and what stands in for a missing or broken table (.github/ci/timings-test.sh)
+        if: env.TESTED != 'true'
+        run: .github/ci/timings-test.sh
       - name: Base to check against
         env:
           BEFORE: ${{ github.event.before }}
@@ -557,17 +560,13 @@ jobs:
           pattern: report-*
           path: ${{ runner.temp }}/report
           merge-multiple: true
-      - name: Merge this run's timings over the last ones (a package keeps its old time only when this run has none)
+      - name: Join this run's times with the last ones (.github/ci/timings-join.sh)
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          .github/ci/timings-fetch.sh "$RUNNER_TEMP/previous.tsv"
           mkdir -p "$RUNNER_TEMP/timings"
-          cat "$RUNNER_TEMP"/report/*.timings 2> /dev/null | awk -F'\t' -v OFS='\t' '
-            FILENAME == ARGV[1] { old[$1 OFS $2] = $3; next } { k = $1 OFS $2; if (!(k in new) || $3 + 0 > new[k] + 0) new[k] = $3 }
-            END { for (k in old) if (!(k in new)) new[k] = old[k]; for (k in new) print k, new[k] }' "$RUNNER_TEMP/previous.tsv" - \
-            | sort > "$RUNNER_TEMP/timings/timings.tsv"
-          echo "timings of $(wc -l < "$RUNNER_TEMP/timings/timings.tsv") mode-package pairs"
+          .github/ci/timings-fetch.sh "$RUNNER_TEMP/previous.tsv"
+          .github/ci/timings-join.sh "$RUNNER_TEMP/previous.tsv" "$RUNNER_TEMP/timings/timings.tsv" "$RUNNER_TEMP"/report/*.timings
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: timings
@@ -586,6 +585,9 @@ jobs:
       group: rb-${{ (github.event_name == 'merge_group' || github.event_name == 'push') && 'prod' || 'pr' }}-ci-green
       queue: max
     timeout-minutes: 10
+    permissions:
+      contents: read
+      actions: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -610,6 +612,27 @@ jobs:
           # Skips forgiven: clubd's jobs outside merge groups; test and fuzz legs on a push the merge queue tested, or on a pull request
           # whose changes reach none of them (needs.sh).
           .github/ci/green.sh "$RUNNER_TEMP/report" .github/ci/quarantine.txt "$(.github/ci/needs.sh "$EVENT" "$TESTED" "$NEEDS" "$UNREACHED")"
+      # The verdict is given. A green merge group's times then become those the shards are cut by; neither step can fail the job.
+      - name: After a green merge group, join its times with the last ones (.github/ci/timings-join.sh)
+        id: join
+        if: success() && github.event_name == 'merge_group'
+        continue-on-error: true
+        timeout-minutes: 2
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/timings"
+          .github/ci/timings-fetch.sh "$RUNNER_TEMP/previous.tsv"
+          .github/ci/timings-join.sh "$RUNNER_TEMP/previous.tsv" "$RUNNER_TEMP/timings/timings.tsv" "$RUNNER_TEMP"/report/*.timings
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: steps.join.outcome == 'success'
+        continue-on-error: true
+        timeout-minutes: 2
+        with:
+          name: timings
+          path: ${{ runner.temp }}/timings/timings.tsv
+          retention-days: 90
+          if-no-files-found: ignore
 
   promote:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
