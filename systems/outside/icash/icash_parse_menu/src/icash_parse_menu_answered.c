@@ -51,9 +51,9 @@ static bool list_answer(const outcall_answered *event, const icash_parse_menu_go
 }
 
 static void write_answer(const icash_parse_menu_go *sent, menu_run *run, core_str_t body) {
-    if (!icash_parse_menu_survey(&run->reader, body, &run->survey)) return;
-    if (run->survey.status == MENU_STATUS_ZERO) icash_parse_menu_error(sent->operation, &run->survey, &run->verdict);
-    if (run->survey.status == MENU_STATUS_ONE) {
+    if (!icash_doc_read_survey(&run->reader, body, &run->survey)) return;
+    if (run->survey.status == ICASH_DOC_STATUS_ZERO) icash_parse_menu_error(sent->operation, &run->survey, &run->verdict);
+    if (run->survey.status == ICASH_DOC_STATUS_ONE) {
         icash_parse_menu_write(sent->operation, &run->arg, &run->survey, &run->verdict);
     }
 }

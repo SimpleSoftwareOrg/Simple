@@ -11,21 +11,21 @@ static const uint32_t most_of_kind[MENU_KINDS] = {
     ICASH_PARSE_MENU_EMITS_MAX, ICASH_PARSE_MENU_EMITS_MAX, 1,
 };
 
-static bool to_key(menu_reader *reader, const char *const *key, jpull_kind_t *kind) {
+static bool to_key(icash_doc_reader *reader, const char *const *key, jpull_kind_t *kind) {
     for (;;) {
-        jpull_kind_t found_kind = icash_parse_menu_reader_next(reader);
+        jpull_kind_t found_kind = icash_doc_next(reader);
         bool found;
         if (found_kind != JP_KEY) return false;
-        found = icash_parse_menu_key_index(&reader->token, key, 1) == 0;
-        *kind = icash_parse_menu_reader_next(reader);
+        found = icash_doc_key_index(&reader->token, key, 1) == 0;
+        *kind = icash_doc_next(reader);
         if (found) return true;
-        if (!icash_parse_menu_reader_skip(reader, *kind)) return false;
+        if (!icash_doc_skip(reader, *kind)) return false;
     }
 }
 
-static bool to_list(menu_reader *reader) {
+static bool to_list(icash_doc_reader *reader) {
     jpull_kind_t kind;
-    if (icash_parse_menu_reader_next(reader) != JP_BEGIN_OBJ) return false;
+    if (icash_doc_next(reader) != JP_BEGIN_OBJ) return false;
     if (!to_key(reader, data_key, &kind) || kind != JP_BEGIN_OBJ) return false;
     return to_key(reader, list_key, &kind) && kind == JP_BEGIN_ARR;
 }
@@ -39,15 +39,15 @@ static void mark_key(uint32_t *seen, uint8_t key, uint8_t count, bool *repeated)
 static bool walk_members(menu_run *run, const menu_fields *fields, bool *repeated) {
     uint32_t seen = 0;
     for (;;) {
-        jpull_kind_t kind = icash_parse_menu_reader_next(&run->reader);
+        jpull_kind_t kind = icash_doc_next(&run->reader);
         uint8_t key;
         if (kind == JP_END_OBJ) return true;
         if (kind != JP_KEY) return false;
-        key = icash_parse_menu_key_index(&run->reader.token, fields->keys, fields->count);
+        key = icash_doc_key_index(&run->reader.token, fields->keys, fields->count);
         mark_key(&seen, key, fields->count, repeated);
-        kind = icash_parse_menu_reader_next(&run->reader);
+        kind = icash_doc_next(&run->reader);
         if (key < fields->count || fields->all_keys) fields->field(run, key, kind);
-        if (!icash_parse_menu_reader_skip(&run->reader, kind)) return false;
+        if (!icash_doc_skip(&run->reader, kind)) return false;
     }
 }
 
@@ -72,7 +72,7 @@ static uint8_t element(menu_run *run, jpull_kind_t kind, const menu_fields *fiel
     if (run->from_row > 0 && run->done.rows == run->from_row && offset != run->from_offset) return MENU_ROW_FAIL;
     run->row_offset = (uint32_t)offset;
     if (kind == JP_BEGIN_OBJ) return object_row(run, fields);
-    if (!icash_parse_menu_reader_skip(&run->reader, kind)) return MENU_ROW_FAIL;
+    if (!icash_doc_skip(&run->reader, kind)) return MENU_ROW_FAIL;
     run->done.skipped++;
     count_row(run);
     return MENU_ROW_GO_ON;
@@ -81,7 +81,7 @@ static uint8_t element(menu_run *run, jpull_kind_t kind, const menu_fields *fiel
 bool icash_parse_menu_walk_rows(menu_run *run, const menu_fields *fields) {
     if (!to_list(&run->reader)) return false;
     for (;;) {
-        jpull_kind_t kind = icash_parse_menu_reader_next(&run->reader);
+        jpull_kind_t kind = icash_doc_next(&run->reader);
         uint8_t ended;
         if (kind == JP_END_ARR) return run->done.rows >= run->from_row;
         if (kind == JP_ERROR || kind == JP_END) return false;
