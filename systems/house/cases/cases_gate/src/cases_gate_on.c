@@ -53,7 +53,7 @@ static const uint16_t put_statuses[UPLOAD_PUT_CUT + 1] = {
 
 static bool kind_fits(uint8_t kind, uint8_t type) {
     bool image = type == UPLOAD_TYPE_JPEG || type == UPLOAD_TYPE_PNG || type == UPLOAD_TYPE_WEBP;
-    bool video = type == UPLOAD_TYPE_MP4 || type == UPLOAD_TYPE_WEBM;
+    bool video = type == UPLOAD_TYPE_MP4 || type == UPLOAD_TYPE_WEBM || type == UPLOAD_TYPE_QUICKTIME;
     return kind == UPLOAD_KIND_IMAGE ? image : video;
 }
 
