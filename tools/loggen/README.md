@@ -1,6 +1,6 @@
 # tools/loggen: the synthetic log generator (T690a)
 
-Makes case files of `tools/parity/case` that drive the old application through its write tools, so that the old
+Makes case files of `tools/e2e/case` that drive the old application through its write tools, so that the old
 runner (`tools/parity/old`) writes a large old log from invented data only. Phase 5 uses the logs to test the
 converter and the new application on volume; nothing here is real club data.
 

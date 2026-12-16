@@ -590,7 +590,9 @@ jobs:
 
   ci-green:
     name: ci green
-    if: always()
+    # A pull request's run that a newer push cancelled ends without it: the new run waits until the old one has ended. It then reads
+    # "cancelled", which is no pass. A merge group or push always gets its verdict.
+    if: ${{ !cancelled() || github.event_name != 'pull_request' }}
     needs: [plan, test, checks, fuzz-plan, fuzz, release, release-twin, reproducible]
     runs-on: ubuntu-24.04
     concurrency:

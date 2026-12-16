@@ -153,7 +153,7 @@ Today's server (`serve.c`, `access.c`, `route.c`) is the specification for the b
   - The declaring 503 (BN2): today's server builds its table before it listens, so it has no such window. Here it
     lasts from a start until Front's last row is accepted: about 6 s on a new log today (51 rows of Front's own
     table at 8 a step, one step a tick, measured by a `hostsim` run of the club application), about 14 s once Money's
-    and Outside's families are in Front's table (118 rows, 15 steps, counted from `tools/parity/golden/rows/`).
+    and Outside's families are in Front's table (118 rows, 15 steps, counted from `tools/e2e/golden/rows/`).
     A restart on a full log is complete at once (the menu is folded back from the log); an upgrade that changes a row
     of Front's table is 503 again until that row is accepted.
 

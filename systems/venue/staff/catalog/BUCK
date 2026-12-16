@@ -76,8 +76,8 @@ c_test(
     deps = [
         ":catalog",
         "//lib/view/declare:declare",
-        "//tools/parity/golden:rows_labour",
-        "//tools/parity/golden:rows_shifts",
+        "//tools/e2e/golden:rows_labour",
+        "//tools/e2e/golden:rows_shifts",
     ],
 )
 

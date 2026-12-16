@@ -4,11 +4,13 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+#include "lib/ds/slotindex/tests/slotindex_kit.h"
 #include "systems/money/shared/money_sales_shared/tests/money_sales_shared_bench.h"
 
 enum { MODEL_FOREIGN_FIRST = 100000 };
 
 void sales_shared_model_reset(void);
+uint32_t model_bucket(const void *rows, uint32_t slot);
 void model_preset(uint8_t choice, uint32_t raw, money_sales_shared_sales *image);
 void model_receipt(const money_sales_receipt *fact);
 void model_totals_set(const money_sales_night_totals *fact);

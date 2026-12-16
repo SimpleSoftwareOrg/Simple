@@ -520,7 +520,7 @@ forgets the running value and a digest without the length each fail at least one
 Step P replay on one core: `taskset -c 11 phase3_new replay w1.raw verify 1`, the release builds of `wave5` e23ce93f
 and of this change, three runs each, alternating. P714's W1 file
 no longer replays at e23ce93f with either build (`EVREPLAY_CATALOG` at record 2,320: catalogs changed since P714), so
-the W1 file was made again from the same case and seed (`parity_new sim w1.case <P714 seed>/club.dlog`; the before and
+the W1 file was made again from the same case and seed (`e2e_app sim w1.case <P714 seed>/club.dlog`; the before and
 the after build write it byte for byte the same): 1,453,160 bytes, 9,024 records, `SAME` (result 0) with both builds.
 `tools/bench/phase3/tests/data/small.raw` replays `SAME` with both; `lib/rt/evhost/tests/data/wide_before.raw` is
 replayed by `evhost_replay_test`, which passes.
@@ -630,7 +630,7 @@ measured):
 | W1 verify replay (`phase3_new replay w1.raw verify 1`, P716's file, 9,024 records, `SAME`; Venue and Front, 4 MB of states, 90.6% of 64-byte blocks zero), load 5 | 10.82, 10.82, 10.75 | 2.84, 2.90, 2.85 | 3.8 times |
 | `tests/evstep_bulk_steps_test.c`: 60 steps on 21 MB of states (the `bulk_large` layout: a dense 1/64 prefix and one word in every fifth page; three guarded passes a step) | 0.528, 0.526, 0.526 | 0.100, 0.089, 0.097 | 5.5 times: 8.8 ms to 1.6 ms a step |
 | demo replays: `crash_points_1`, `crash_points_2`, `replay_of_clean_run_is_same` (tiny states) | 0.187, 0.259, 0.012 | 0.125, 0.170, 0.008 | 1.5 times |
-| `//tools/parity/new:new_program_test` alone (the club run twice on a real directory, the second replaying with the flag) | 1.04, 0.99, 0.99 | 1.01, 1.00, 1.03 | none: 0.13 s of CPU, the rest is syncs |
+| `//tools/e2e/app:new_program_test` alone (the club run twice on a real directory, the second replaying with the flag) | 1.04, 0.99, 0.99 | 1.01, 1.00, 1.03 | none: 0.13 s of CPU, the rest is syncs |
 
 Where the time goes (`perf record`). W1 before: `evstep_word_sum` 78% (P716's profile). After: the scan of non-zero pages and
 their terms (`lifted_blocks`) 42%, `memcmp` 39% (zero pages of the states, and the area checks `evstep_area_clear`,

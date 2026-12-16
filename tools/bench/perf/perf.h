@@ -12,8 +12,8 @@
 #include "lib/drv/root/root.h"
 #include "lib/io/posix_fs/posix_fs.h"
 #include "lib/rt/evplan/evplan.h"
-#include "tools/parity/case/case.h"
-#include "tools/parity/new/parity_new.h"
+#include "tools/e2e/case/case.h"
+#include "tools/e2e/app/e2e_app.h"
 
 enum {
     PERF_TURNS_MOST = 1000000,
@@ -59,7 +59,7 @@ typedef struct perf_drive_report {
 } perf_drive_report;
 
 typedef struct perf_drive_room {
-    parity_new_runner runner;
+    e2e_runner runner;
     perf_probe probe;
     const root_config *root;
     uint32_t together;

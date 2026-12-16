@@ -3,6 +3,7 @@
 #include <string.h>
 
 #include "ctest/ctest.h"
+#include "lib/ds/slotindex/tests/slotindex_kit.h"
 #include "systems/money/shared/money_sales_shared/tests/money_sales_shared_bench.h"
 
 enum { NIGHT = BENCH_NIGHT, FIRST_NIGHT = BENCH_FIRST_NIGHT, RECEIPTS_PER_NIGHT = 1024, SALE_INCOME = 1200 + 3400 - 150 };
@@ -46,7 +47,7 @@ static void t_a_full_table_refuses_moving_a_kept_receipt_to_a_new_night(ctest_t 
     CHECK_EQ_I64(test, money_sales_shared_receipt(bench_sales(), 3)->night, FIRST_NIGHT + 2);
 }
 
-static void t_receipt_4096_is_kept_without_eviction(ctest_t *test) {
+static void t_receipt_65536_is_kept_without_eviction(ctest_t *test) {
     CHECK(test, sales_shared_bench_open());
     CHECK_EQ_I64(test, bench_put_receipts(1, MONEY_SALES_SHARED_KEPT_CAP), EVTEST_OK);
     CHECK_EQ_U64(test, bench_sales()->n_kept, MONEY_SALES_SHARED_KEPT_CAP);
@@ -56,7 +57,12 @@ static void t_receipt_4096_is_kept_without_eviction(ctest_t *test) {
     CHECK(test, money_sales_shared_receipt(bench_sales(), MONEY_SALES_SHARED_KEPT_CAP) != NULL);
 }
 
-static void t_receipt_4097_evicts_the_oldest_and_freezes_its_night(ctest_t *test) {
+static uint32_t bucket_of(const void *rows, uint32_t slot) {
+    const money_sales_shared_kept *kept = rows;
+    return kept[slot].receipt == 0 ? SLOTINDEX_NONE : slotindex_of_number(kept[slot].receipt);
+}
+
+static void t_receipt_65537_evicts_the_oldest_and_freezes_its_night(ctest_t *test) {
     CHECK(test, sales_shared_bench_open());
     CHECK_EQ_I64(test, bench_put_receipts(1, MONEY_SALES_SHARED_KEPT_CAP + 1u), EVTEST_OK);
     CHECK_EQ_U64(test, bench_sales()->n_kept, MONEY_SALES_SHARED_KEPT_CAP);
@@ -66,6 +72,7 @@ static void t_receipt_4097_evicts_the_oldest_and_freezes_its_night(ctest_t *test
     CHECK_EQ_U64(test, bench_sales()->kept[0].receipt, MONEY_SALES_SHARED_KEPT_CAP + 1u);
     CHECK_EQ_I64(test, money_sales_shared_frozen_up_to(bench_sales()), NIGHT);
     CHECK_EQ_U64(test, night_at(NIGHT)->receipts, RECEIPTS_PER_NIGHT);
+    CHECK(test, slotindex_kit_sound(&bench_sales()->by_receipt, bench_sales()->kept, bucket_of));
 }
 
 static void t_a_correction_of_an_evicted_receipt_is_refused_and_counted(ctest_t *test) {
@@ -139,8 +146,8 @@ CTEST_SUITE("money_sales_shared_capacity",
     {"a_known_night_still_takes_receipts_when_full", t_a_known_night_still_takes_receipts_when_full},
     {"a_full_table_refuses_moving_a_kept_receipt_to_a_new_night",
      t_a_full_table_refuses_moving_a_kept_receipt_to_a_new_night},
-    {"receipt_4096_is_kept_without_eviction", t_receipt_4096_is_kept_without_eviction},
-    {"receipt_4097_evicts_the_oldest_and_freezes_its_night", t_receipt_4097_evicts_the_oldest_and_freezes_its_night},
+    {"receipt_65536_is_kept_without_eviction", t_receipt_65536_is_kept_without_eviction},
+    {"receipt_65537_evicts_the_oldest_and_freezes_its_night", t_receipt_65537_evicts_the_oldest_and_freezes_its_night},
     {"a_correction_of_an_evicted_receipt_is_refused_and_counted",
      t_a_correction_of_an_evicted_receipt_is_refused_and_counted},
     {"an_evicted_open_receipt_stays_counted_as_open", t_an_evicted_open_receipt_stays_counted_as_open},

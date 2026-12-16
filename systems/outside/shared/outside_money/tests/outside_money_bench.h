@@ -6,6 +6,7 @@
 
 #include "lib/rt/evtest/evtest.h"
 #include "systems/outside/foreign/outside_foreign.h"
+#include "lib/ds/slotindex/tests/slotindex_kit.h"
 #include "systems/outside/shared/outside_money/outside_money.h"
 
 enum {
@@ -32,6 +33,8 @@ bool outside_money_bench_open(void);
 bool outside_money_bench_reset(void);
 evtest_kit *outside_money_bench_kit(void);
 const outside_money_money *outside_money_bench_state(void);
+uint32_t outside_money_bench_bucket(const void *rows, uint32_t slot);
+void outside_money_bench_index(outside_money_money *image);
 evtest_rc outside_money_bench_preset(const outside_money_money *image);
 outside_money_money *outside_money_bench_state_to_change(void);
 void outside_money_bench_refusing(bool value);

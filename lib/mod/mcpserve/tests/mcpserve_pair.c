@@ -20,7 +20,7 @@ static const char *const pair_bodies[PAIR_BODIES] = {list_body, call_body, notic
 static const declare_endpoint wide_endpoints[] = {{.path = "/mcp", .verbs = 3, .serve = 1}};
 static const declare_family owed_families[] = {{.name = "lamps", .title = "Lamps", .summary = "Lamps.", .order = 9}};
 static const declare_table pair_fronts[PAIR_FRONTS] = {
-    {0},
+    {.action_count = ENDPOINTS_ACTIONS_MAX},
     {.families = owed_families, .family_count = 1},
     {.endpoints = wide_endpoints, .endpoint_count = 1},
 };

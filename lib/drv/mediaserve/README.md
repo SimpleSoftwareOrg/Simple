@@ -23,8 +23,8 @@ program binds `ROOT_DRIVER_MEDIA` and is started with `--media-port`.
 ## A download
 
 1. The head is read (10 s) and checked. Until the token is valid there is no event and nothing is logged.
-2. With a running permit for this email and file (`lib/drv/mediabook`) the answer starts at once. An export never uses a running
-   permit, so House decides and records every download. Otherwise the counts per person are checked (429) and `upload.asked`
+2. With a running permit for this email and file (`lib/drv/mediabook`) the answer starts at once. An export and an original
+   never use a running permit, so House decides and records every download. Otherwise the counts per person are checked (429) and `upload.asked`
    goes out with the email as text.
 3. `upload.serve` opens a permit and starts the answer, `upload.answer` refuses. Every no is the same 404; another status from
    House (409 for an export that is not there now) goes to the client as it is.
@@ -81,6 +81,8 @@ The port options are the only switch: uploads go on and off with the listener. T
 - [x] A verified backup held a test file, and let it go after it was removed (the operator, 2026-12-16).
 - [ ] The proxy passes `/media`, and the address shows the sign-in page to a new browser (the operator).
 - [ ] No other owner and no shared case would let somebody else in (the operator).
+- [ ] `get_case` shows nothing of an erased profile, live. The operator waits for this, or until then nobody erases a profile that
+      has an outcome.
 - [ ] The port options are set in one place that can be removed, and the journal says `serving media on` (the operator).
 
 **Stage 2:** staff are given access to cases.

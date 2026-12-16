@@ -67,7 +67,7 @@ why, the line id, day and amount the reply prints), at most 50.
 `books_table` (`declare_table`, tool rows only) holds the 21 tools of the old `booktool` and `closetool` toolsets,
 books first, each in toolset order, byte for byte. `books_rows` is exported with `BOOKS_TOOLS` (ruling AT1); the rows
 are the `initial` content of Money's books `declare.rows` instance (T650b). `tool_rows_equal_golden_books` and
-`tool_rows_equal_golden_monthend` compare them with `tools/parity/golden/rows/{books,monthend}.txt`.
+`tool_rows_equal_golden_monthend` compare them with `tools/e2e/golden/rows/{books,monthend}.txt`.
 
 ## `clock.wake`
 

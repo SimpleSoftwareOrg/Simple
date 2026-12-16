@@ -2,7 +2,7 @@
 
 #include "systems/money/books/rules/tests/rules_bench.h"
 
-enum { AREA_BYTES = 65536, STEP_BYTES = 16384, JOURNAL_BYTES = 12582912 };
+enum { AREA_BYTES = 65536, STEP_BYTES = 16384, JOURNAL_BYTES = 33554432 };
 
 static _Alignas(8) unsigned char area[AREA_BYTES];
 static _Alignas(8) unsigned char journal[JOURNAL_BYTES];

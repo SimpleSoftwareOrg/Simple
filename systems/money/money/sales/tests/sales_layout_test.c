@@ -113,16 +113,16 @@ static void t_kept_record_layout_is_fixed(ctest_t *test) {
 }
 
 static void t_slice_layout_is_fixed(ctest_t *test) {
-    CHECK_EQ_U64(test, sizeof(money_sales_shared_sales), 819232);
+    CHECK_EQ_U64(test, sizeof(money_sales_shared_sales), 3801120);
     CHECK_EQ_U64(test, offsetof(money_sales_shared_sales, nights), 0);
     CHECK_EQ_U64(test, offsetof(money_sales_shared_sales, kept), 655360);
-    CHECK_EQ_U64(test, offsetof(money_sales_shared_sales, taken_up_to_utc), 819200);
-    CHECK_EQ_U64(test, offsetof(money_sales_shared_sales, n_nights), 819208);
-    CHECK_EQ_U64(test, offsetof(money_sales_shared_sales, n_kept), 819212);
-    CHECK_EQ_U64(test, offsetof(money_sales_shared_sales, kept_next), 819216);
-    CHECK_EQ_U64(test, offsetof(money_sales_shared_sales, frozen_up_to_night), 819220);
-    CHECK_EQ_U64(test, offsetof(money_sales_shared_sales, n_rejected), 819224);
-    CHECK_EQ_U64(test, offsetof(money_sales_shared_sales, reserved), 819228);
+    CHECK_EQ_U64(test, offsetof(money_sales_shared_sales, taken_up_to_utc), 3276800);
+    CHECK_EQ_U64(test, offsetof(money_sales_shared_sales, n_nights), 3276808);
+    CHECK_EQ_U64(test, offsetof(money_sales_shared_sales, n_kept), 3276812);
+    CHECK_EQ_U64(test, offsetof(money_sales_shared_sales, kept_next), 3276816);
+    CHECK_EQ_U64(test, offsetof(money_sales_shared_sales, frozen_up_to_night), 3276820);
+    CHECK_EQ_U64(test, offsetof(money_sales_shared_sales, n_rejected), 3276824);
+    CHECK_EQ_U64(test, offsetof(money_sales_shared_sales, reserved), 3276828);
 }
 
 static void t_type_table_is_valid(ctest_t *test) {

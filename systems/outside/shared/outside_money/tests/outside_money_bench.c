@@ -5,7 +5,7 @@
 #include "systems/outside/icash/catalog/icash_catalog.h"
 #include "systems/outside/shared/outside_money/tests/outside_money_bench.h"
 
-enum { BENCH_AREA_BYTES = 65536, BENCH_JOURNAL_BYTES = 1048576 };
+enum { BENCH_AREA_BYTES = 65536, BENCH_JOURNAL_BYTES = 16777216 };
 
 static _Alignas(8) unsigned char bench_area[BENCH_AREA_BYTES];
 static _Alignas(8) unsigned char bench_journal[BENCH_JOURNAL_BYTES];
@@ -128,6 +128,15 @@ evtest_kit *outside_money_bench_kit(void) {
 
 const outside_money_money *outside_money_bench_state(void) {
     return evtest_state(&kit.bench, "outside.money", NULL);
+}
+
+uint32_t outside_money_bench_bucket(const void *rows, uint32_t slot) {
+    const money_sales_receipt *kept = rows;
+    return kept[slot].receipt == 0 ? SLOTINDEX_NONE : slotindex_of_number(kept[slot].receipt);
+}
+
+void outside_money_bench_index(outside_money_money *image) {
+    slotindex_kit_fill(&image->sales.by_receipt, image->sales.kept, outside_money_bench_bucket);
 }
 
 evtest_rc outside_money_bench_preset(const outside_money_money *image) {

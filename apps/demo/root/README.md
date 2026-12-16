@@ -14,7 +14,7 @@ demo serve --dir D --port P [--origin O]... [--credentials PATH] [--media-port P
 
 Every test runs the binary's own `demo_root_config` (or a variant of it, below) through `hostsim`: the real root,
 host and drivers, scripted clients on the simulated listener, the scripted HTTPS transport serving the key fixture
-`tools/parity/keys`. Answers are compared byte for byte with what today's `mcp_handle` writes over an `mcp_server_t`
+`tools/e2e/keys`. Answers are compared byte for byte with what today's `mcp_handle` writes over an `mcp_server_t`
 built by hand from 5.6's rows and texts (`tests/kit_oracle.c`).
 
 | Item | Target | Tests |

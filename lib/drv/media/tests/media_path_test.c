@@ -27,7 +27,7 @@ static void check_not_found(ctest_t *test, const char *text) {
     check_shape(test, text, (media_path){.route = MEDIA_ROUTE_NONE, .number = 0, .part = 0});
 }
 
-static void t_the_seven_shapes_are_found(ctest_t *test) {
+static void t_the_eight_shapes_are_found(ctest_t *test) {
     check_route(test, "/media", MEDIA_ROUTE_PAGE, 0);
     check_route(test, "/media/app.js", MEDIA_ROUTE_SCRIPT, 0);
     check_route(test, "/media/open", MEDIA_ROUTE_OPEN, 0);
@@ -35,6 +35,7 @@ static void t_the_seven_shapes_are_found(ctest_t *test) {
     check_route(test, "/media/17/done", MEDIA_ROUTE_DONE, 17);
     check_route(test, "/media/17", MEDIA_ROUTE_ITEM, 17);
     check_route(test, "/media/export/17", MEDIA_ROUTE_EXPORT, 17);
+    check_route(test, "/media/17/original", MEDIA_ROUTE_ORIGINAL, 17);
 }
 
 static void t_route_numbers_are_pinned(ctest_t *test) {
@@ -46,6 +47,19 @@ static void t_route_numbers_are_pinned(ctest_t *test) {
     CHECK_EQ_U64(test, MEDIA_ROUTE_DONE, 5);
     CHECK_EQ_U64(test, MEDIA_ROUTE_ITEM, 6);
     CHECK_EQ_U64(test, MEDIA_ROUTE_EXPORT, 7);
+    CHECK_EQ_U64(test, MEDIA_ROUTE_ORIGINAL, 8);
+}
+
+static void t_an_original_is_a_numbered_item_and_one_word(ctest_t *test) {
+    check_route(test, "/media/4294967295/original", MEDIA_ROUTE_ORIGINAL, 4294967295u);
+    check_not_found(test, "/media/0/original");
+    check_not_found(test, "/media/original");
+    check_not_found(test, "/media/17/Original");
+    check_not_found(test, "/media/17/original/");
+    check_not_found(test, "/media/17/original/1");
+    check_not_found(test, "/media/17/originals");
+    check_not_found(test, "/media/17//original");
+    check_not_found(test, "/media/export/17/original");
 }
 
 static void t_numbers_run_from_one_to_the_largest_u32(ctest_t *test) {
@@ -172,8 +186,9 @@ static void t_the_length_given_is_the_whole_path(ctest_t *test) {
 }
 
 CTEST_SUITE("media_path",
-            {"the_seven_shapes_are_found", t_the_seven_shapes_are_found},
+            {"the_eight_shapes_are_found", t_the_eight_shapes_are_found},
             {"route_numbers_are_pinned", t_route_numbers_are_pinned},
+            {"an_original_is_a_numbered_item_and_one_word", t_an_original_is_a_numbered_item_and_one_word},
             {"numbers_run_from_one_to_the_largest_u32", t_numbers_run_from_one_to_the_largest_u32},
             {"parts_run_from_zero_to_sixty_three", t_parts_run_from_zero_to_sixty_three},
             {"a_leading_zero_is_not_found", t_a_leading_zero_is_not_found},

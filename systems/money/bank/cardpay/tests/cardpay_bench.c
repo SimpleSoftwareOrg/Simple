@@ -3,7 +3,7 @@
 #include "lib/fmt/eutime/eutime.h"
 #include "systems/money/bank/cardpay/tests/cardpay_bench.h"
 
-enum { AREA_BYTES = 65536, STEP_BYTES = 16384, JOURNAL_BYTES = 4194304 };
+enum { AREA_BYTES = 65536, STEP_BYTES = 16384, JOURNAL_BYTES = 16777216 };
 
 static _Alignas(8) unsigned char area[AREA_BYTES];
 static _Alignas(8) unsigned char journal[JOURNAL_BYTES];

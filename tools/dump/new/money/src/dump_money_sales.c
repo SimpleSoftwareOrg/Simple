@@ -11,7 +11,10 @@ static int receipt_order(const void *left, const void *right) {
                                      ((const money_sales_shared_kept *)right)->receipt);
 }
 
-static void print_receipt(dump_new_writer *writer, const money_sales_shared_kept *kept) {
+_Static_assert(MONEY_SALES_SHARED_KEPT_CAP <= DUMP_MONEY_ROWS_MAX, "every kept receipt can be sorted");
+
+static void print_receipt(dump_new_writer *writer, const void *item) {
+    const money_sales_shared_kept *kept = item;
     dump_new_begin(writer, "money.sales_receipt");
     dump_new_unsigned(writer, "receipt", kept->receipt);
     dump_new_signed(writer, "night", kept->night);
@@ -28,11 +31,7 @@ static void print_receipt(dump_new_writer *writer, const money_sales_shared_kept
 
 static void print_receipts(dump_new_writer *writer, const money_sales_shared_sales *sales) {
     dump_money_walk walk = {sales->kept, sizeof sales->kept[0], MONEY_SALES_SHARED_KEPT_CAP, receipt_used, receipt_order};
-    const void *kept = dump_money_walk_next(&walk, NULL);
-    while (kept != NULL && dump_new_status(writer) == DUMP_NEW_OK) {
-        print_receipt(writer, kept);
-        kept = dump_money_walk_next(&walk, kept);
-    }
+    dump_money_walk_sorted(writer, &walk, print_receipt);
 }
 
 static void night_counts(dump_new_writer *writer, const money_sales_shared_night *night) {

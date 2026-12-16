@@ -29,7 +29,7 @@ with `notify`'s own slot 2, and the module takes an envelope only when `address.
 `address.slot` is `NOTIFY_ASK_TABLE_SLOT`, which is `MCP_SCOPE` (1): the slot of the subsystem that declares Front's
 table. Every other address (`notify`'s own {4, 2} included) is dropped without an answer, as `call.unwrap` drops one.
 The tool index is the row in Front's table's `tools`: T634b must put `list_notifications` at 0 and
-`mark_notification_done` at 1 (the golden order, `tools/parity/golden/rows/notifications.txt`).
+`mark_notification_done` at 1 (the golden order, `tools/e2e/golden/rows/notifications.txt`).
 
 `starts` is not checked: the envelope is emitted and handled in the same Front step, so it always carries Front's
 current start; checking it would need state, and the module has none (D7 gives `notify` no `call.unwrap`).

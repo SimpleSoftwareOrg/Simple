@@ -87,8 +87,8 @@ c_test(
     deps = [
         ":catalog",
         "//lib/view/declare:declare",
-        "//tools/parity/golden:rows_cash",
-        "//tools/parity/golden:rows_money",
+        "//tools/e2e/golden:rows_cash",
+        "//tools/e2e/golden:rows_money",
     ],
 )
 

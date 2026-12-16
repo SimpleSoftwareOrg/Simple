@@ -14,17 +14,21 @@ static money_sales_receipt normalised(const money_sales_receipt *event) {
 }
 
 static uint32_t kept_index(const outside_money_sales *sales, uint32_t receipt) {
+    uint32_t slot = slotindex_first(&sales->by_receipt, slotindex_of_number(receipt));
     if (receipt == 0) return OUTSIDE_MONEY_KEPT_CAP;
-    for (uint32_t slot = 0; slot < OUTSIDE_MONEY_KEPT_CAP; slot++) {
+    for (uint32_t steps = 0; slot != SLOTINDEX_NONE && steps < OUTSIDE_MONEY_KEPT_CAP; steps++) {
         if (sales->kept[slot].receipt == receipt) return slot;
+        slot = slotindex_next(&sales->by_receipt, slot);
     }
     return OUTSIDE_MONEY_KEPT_CAP;
 }
 
-static uint32_t claim_ring_slot(outside_money_sales *sales) {
+static uint32_t claim_ring_slot(outside_money_sales *sales, uint32_t receipt) {
     uint32_t slot = sales->kept_next % OUTSIDE_MONEY_KEPT_CAP;
     if (sales->kept[slot].receipt == 0 && sales->n_kept < OUTSIDE_MONEY_KEPT_CAP) sales->n_kept++;
     sales->kept_next = (slot + 1u) % OUTSIDE_MONEY_KEPT_CAP;
+    slotindex_drop(&sales->by_receipt, slotindex_of_number(sales->kept[slot].receipt), slot);
+    slotindex_add(&sales->by_receipt, slotindex_of_number(receipt), slot);
     return slot;
 }
 
@@ -43,7 +47,7 @@ void outside_money_money_on_sales_receipt_set(outside_money_money *state, const 
     }
     uint32_t slot = kept_index(sales, kept.receipt);
     outside_money_night_insert(sales->nights, &sales->n_nights, OUTSIDE_MONEY_SALES_NIGHTS_CAP, kept.night);
-    if (slot == OUTSIDE_MONEY_KEPT_CAP) slot = claim_ring_slot(sales);
+    if (slot == OUTSIDE_MONEY_KEPT_CAP) slot = claim_ring_slot(sales, kept.receipt);
     if (kept.status != MONEY_RECEIPT_COMPLETE) kept.complete_utc = 0;
     sales->kept[slot] = kept;
 }

@@ -3,7 +3,7 @@
 #include "lib/fmt/eutime/eutime.h"
 #include "systems/money/bank/cardpay/tests/cardpay_model.h"
 
-enum { OFFSET_S = 7200, OLD_NIGHTS = 2048, OLD_KEPT = 8192, KNOWN_FLAGS = 3, LIMIT_CENTS = 10000000 };
+enum { OFFSET_S = 7200, OLD_NIGHTS = 2048, OLD_KEPT = 65536, KNOWN_FLAGS = 3, LIMIT_CENTS = 10000000 };
 
 static bool same_id(const uint8_t *left, const uint8_t *right) {
     uint64_t left_half[2];

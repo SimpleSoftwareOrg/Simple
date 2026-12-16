@@ -4,7 +4,7 @@
 real host core and simulated surroundings: a simulated clock (`simclock`), the data, blob and credentials directories
 on `simfs`, an in-memory listener (`plis_sys_t`) driven by scripted clients, a scripted HTTPS transport, crash points
 and restarts. Contract: the T561 row of `plan/wave5/host.md` section 10, section 8 (port H11), 4.2 "T549b" and 4.12.
-The phase 2 exit tests (`apps/demo/root`, T565) and the phase 3 parity runner (`tools/parity/new`, T600c) run on it.
+The phase 2 exit tests (`apps/demo/root`, T565) and the phase 3 parity runner (`tools/e2e/app`, T600c) run on it.
 
 ## How it runs the root
 
@@ -100,7 +100,7 @@ exchanges are logged with their time and rule (`hostsim_exchange_at`).
 
 ## The key fixture
 
-The key fixture is `tools/parity/keys` (T600e), read through its `c_embed` targets: `hostsim_jwks` (the JWKS),
+The key fixture is `tools/e2e/keys` (T600e), read through its `c_embed` targets: `hostsim_jwks` (the JWKS),
 `hostsim_token(name)` (a pre-signed token of `tokens.txt` by name), `hostsim_setting(name)` (`config.txt`),
 `hostsim_issuer_host`, and `hostsim_serve_keys(sim)`, a rule that serves the JWKS for the issuer's
 `/cdn-cgi/access/certs`. The default credentials name its issuer, audience and reader in enforce mode, and the wall

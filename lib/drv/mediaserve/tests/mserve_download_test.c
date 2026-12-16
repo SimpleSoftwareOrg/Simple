@@ -1,4 +1,5 @@
 #include <stdint.h>
+#include <string.h>
 
 #include "ctest/ctest.h"
 #include "lib/drv/mediaserve/tests/porter.h"
@@ -53,6 +54,20 @@ static void t_an_export_comes_from_its_own_store_and_whole(ctest_t *test) {
     CHECK_EQ_U64(test, porter_book.exports, 1);
 }
 
+static void t_an_original_is_the_whole_file_to_save(ctest_t *test) {
+    porter_client *client;
+    CHECK(test, porter_start());
+    client = porter_get("/media/2/original", "Range: bytes=0-9\r\n");
+    CHECK(test, porter_settle(8));
+    CHECK(test, porter_says(client, "HTTP/1.1 200 OK\r\n"));
+    CHECK(test, porter_says(client, "Content-Disposition: attachment; filename=\"media-2.mp4\"\r\n"));
+    CHECK(test, porter_says(client, "Accept-Ranges: none\r\n"));
+    CHECK(test, porter_says(client, "Cache-Control: private, no-store\r\n"));
+    CHECK(test, porter_holds(client, PORTER_VIDEO, 0, PORTER_VIDEO_BYTES));
+    CHECK_EQ_U64(test, porter_book.sent, 1);
+    CHECK_EQ_U64(test, porter_book.last_outcome, UPLOAD_SENT_WHOLE);
+}
+
 static void check_missing(ctest_t *test, const char *target) {
     porter_client *client = porter_get(target, NULL);
     CHECK(test, porter_settle(4));
@@ -69,6 +84,19 @@ static void t_every_no_looks_the_same(ctest_t *test) {
     CHECK(test, porter_settle(2));
     CHECK_EQ_U64(test, porter_book.last_outcome, UPLOAD_SENT_MISSING);
     CHECK_EQ_U64(test, porter_book.sent, 1);
+}
+
+static void t_every_no_to_an_original_is_the_no_to_a_view(ctest_t *test) {
+    porter_client *view;
+    porter_client *original;
+    CHECK(test, porter_start());
+    check_missing(test, "/media/3/original");
+    view = porter_get("/media/77", NULL);
+    original = porter_get("/media/77/original", NULL);
+    CHECK(test, porter_settle(4));
+    CHECK_EQ_U64(test, view->out_len, original->out_len);
+    CHECK_EQ_I64(test, memcmp(porter_out(view), porter_out(original), view->out_len), 0);
+    CHECK_EQ_U64(test, porter_book.asked, 3);
 }
 
 static void t_no_event_before_the_token_is_checked(ctest_t *test) {
@@ -104,6 +132,8 @@ CTEST_SUITE("mserve_download",
             {"a_file_of_three_parts_arrives_whole", t_a_file_of_three_parts_arrives_whole},
             {"an_iphone_video_is_served_as_one", t_an_iphone_video_is_served_as_one},
             {"an_export_comes_from_its_own_store_and_whole", t_an_export_comes_from_its_own_store_and_whole},
+            {"an_original_is_the_whole_file_to_save", t_an_original_is_the_whole_file_to_save},
             {"every_no_looks_the_same", t_every_no_looks_the_same},
+            {"every_no_to_an_original_is_the_no_to_a_view", t_every_no_to_an_original_is_the_no_to_a_view},
             {"no_event_before_the_token_is_checked", t_no_event_before_the_token_is_checked},
             {"the_page_and_its_script_make_no_event", t_the_page_and_its_script_make_no_event})

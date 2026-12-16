@@ -39,7 +39,10 @@ record is folded.
    when its system's envelope slot (22 + system - 1) is bound in this build (`mcpserve_served_systems`): a row an
    older build folded from a newer build's declarations, for a system it does not run or a number past its 12, is
    neither listed nor callable (a call is `Unknown tool`, JSON-RPC -32602), and a family left with no action is
-   left out. The view of a stored call's answer (a parked call resumed or refused) counts every system, so a call
+   left out. In the same way an action whose index is at or past the `action_count` of Front's own table in this build
+   (`declare.table`) is neither listed nor callable: a newer version declared it, and this one runs after a rollback. Its
+   row stays in the table, so going forward shows it again at once; nothing is written. The view of a stored call's answer
+   (a parked call resumed or refused) counts every system and every action, so a call
    parked before a rollback still gets its own failure answer. A span past the texts
    makes the view unsound and the answer a bare 500.
 5. `mcpwrap_route` answers everything but a resolved call; a failure is today's bare 500. The body is capped at
@@ -164,6 +167,7 @@ bytes it is about to send, and the blob driver serves only content that hashes t
 | `tests/mcpserve_parts_test.c` | the largest body in five parts, one byte more is a bare 500 |
 | `tests/mcpserve_keep_test.c` | the first sighting only noted, the second inline and streamed (parts, close, stream), one-off answers never streamed, a stored answer as one `http.send_blob` noted with its conn, a refused blob (`SEND_FAILED` close) answered inline and stored again, other closes or conns change nothing, a store of other bytes or another name never sent, a failed store inline and never streamed again, no stored record inline, a start forgets rows not yet stored and keeps a stored one, a menu changed across a start sent and stored anew, a blob missing after a start answered inline and stored again, small answers and unwired benches note nothing, a `DRIVER` or unknown record not kept, at most 16 rows |
 | `tests/mcpserve_stored_test.c` | stored records with extreme values (T1), saturating counters |
+| `tests/mcpserve_newer_test.c` | actions past this build's count not listed and not run, the list byte for byte that of a log without them, all of them known changes nothing, a row without a name hidden, a waiting call answered |
 | `tests/mcpserve_declaring_test.c` | ruling BN2: before complete a call and a list are not routed, parked, asked or stored; the same call is routed once complete |
 | `tests/mcpserve_pair_test.c` | `http.route` and `mcpserve.serve` in one subsystem: for every state the pair fuzz draws (3 Front tables, 5 endpoint tables, 5 paths, 5 verbs, known and unknown time, stored or not, 3 bodies: 4,500 records) exactly one of them answers, or the catalog refuses the record before either sees it (a verb out of range not stored); each state twice, through the kits and with both handlers called directly on one view |
 | `tests/mcpserve_pair_fuzz.c` | the same property for states drawn from the input: every input directly, one in 16 also through the kits (a kit delivery digests every state it checks, the 554,424-byte table among them) |

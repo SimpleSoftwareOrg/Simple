@@ -16,7 +16,7 @@ Nothing survives a restart, as the module forgets its side at `rt.started` too.
 
 `mbook_permit_open` takes an `upload.serve` with its part hashes and the email that asked. The grant must hold together:
 1..64 parts, as many as the length needs at 1 MiB each, and one hash per part. A permit is for one email and one file of one
-store (`mbook_permit_find`); two emails never share one.
+store (`mbook_permit_find`); two emails never share one. A permit for an original is marked so and is never found for a view.
 
 | A permit ends | By |
 |---|---|
