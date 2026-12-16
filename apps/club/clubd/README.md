@@ -29,6 +29,8 @@ picture or video to a case. The page only sends what was typed; access is decide
 - The first 12 bytes of a file are read before anything is sent: HEIC and other unknown files are refused at once. An iPhone
   video (`.mov`) is taken. The video brands are the list of `media_sniff` (`lib/drv/media`): change both together, or a file is refused
   only after it was sent.
+- A case export is meant to be passed on, so it is saved as a file: fetched once (one request is one entry in the audit), then given to the
+  browser as `export-<case>.txt`. A 409 (no file now) and a 404 are told as text.
 - There is no inline style or script, and nothing is loaded from another address.
 
 ## `clubd status --dir D`

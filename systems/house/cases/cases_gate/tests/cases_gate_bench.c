@@ -2,6 +2,7 @@
 
 #include <string.h>
 
+#include "systems/house/cases/cases_export/cases_export.h"
 #include "systems/house/cases/cases_keep/cases_keep.h"
 #include "systems/house/foreign/house_foreign.h"
 #include "systems/house/shared/house_roles/house_roles.h"
@@ -18,6 +19,8 @@ static _Alignas(8) unsigned char journal[JOURNAL_BYTES];
 static _Alignas(8) unsigned char sent[SENT_BYTES];
 static cases_keep_state keep_state;
 static cases_media_state media_state;
+static cases_export_state export_state;
+static cases_export_scratch scratch;
 static house_roles_state roles_state;
 static int64_t now_us;
 static uint64_t next_conn;
@@ -28,13 +31,14 @@ static const ev_instance instances[] = {
     {.module = &cases_keep_module, .state = &keep_state, .state_bytes = sizeof keep_state},
     {.module = &cases_media_module, .state = &media_state, .state_bytes = sizeof media_state},
     {.module = &cases_gate_module},
+    {.module = &cases_export_module, .state = &export_state, .state_bytes = sizeof export_state},
 };
 
 static const ev_instance shared[] = {
     {.module = &house_roles_module, .state = &roles_state, .state_bytes = sizeof roles_state},
 };
 
-static const ev_subsystem subsystem = {.name = "cases", .catalog = &cases_catalog, .instances = instances, .instance_count = 3};
+static const ev_subsystem subsystem = {.name = "cases", .catalog = &cases_catalog, .instances = instances, .instance_count = 4};
 
 static const ev_kind_ref inputs[] = {
     {CASES_UPLOAD_ASKED, &upload_asked_entry},
@@ -42,6 +46,10 @@ static const ev_kind_ref inputs[] = {
     {CASES_UPLOAD_SENT, &upload_sent_entry},
     {CASES_ACCESS_SET, &cases_access_set_entry},
     {CASES_ERASED, &cases_erased_entry},
+    {CASES_EXPORT_DROP, &export_drop_entry},
+    {CASES_EXPORT_WRITTEN, &export_written_entry},
+    {CASES_CALL_ASKED, &call_asked_entry},
+    {CASES_CLOCK_TICK, &clock_tick_entry},
     {HOUSE_FOREIGN_PEOPLE_REMOVED, &people_removed_entry},
     {HOUSE_FOREIGN_PEOPLE_EMAIL_SET, &people_email_set_entry},
     {HOUSE_FOREIGN_PEOPLE_OWNERS_SEEDED, &people_owners_seeded_entry},
@@ -49,7 +57,8 @@ static const ev_kind_ref inputs[] = {
 
 static bool start(void) {
     evtest_config config = {.system_name = "house", .subsystem = &subsystem, .foreign = &house_foreign, .shared = shared,
-                            .shared_count = 1, .module = "cases.gate", .area = area, .area_bytes = sizeof area, .system_number = 6};
+                            .shared_count = 1, .module = "cases.gate", .area = area, .area_bytes = sizeof area, .scratch = &scratch,
+                            .scratch_bytes = sizeof scratch, .system_number = 6};
     evtest_kit_config extra = {.journal = journal, .journal_bytes = sizeof journal, .inputs = inputs,
                                .input_count = sizeof inputs / sizeof inputs[0]};
     return evtest_kit_open(&kit, &config, &extra, NULL) == EVTEST_OK;

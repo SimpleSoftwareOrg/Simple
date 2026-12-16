@@ -9,7 +9,7 @@ c_library(
 
 c_library(
     name = "app",
-    srcs = ["club_app.c", "club_check.c", "club_host.c"],
+    srcs = ["club_app.c", "club_check.c", "club_export.c", "club_host.c"],
     headers = [
         "club_app.h",
         "club_house.h",
@@ -161,6 +161,7 @@ c_library(
     headers = ["tests/club_kit.h"],
     deps = [
         "//lib/mod/clock/catalog:catalog",
+        "//lib/mod/export/catalog:catalog",
         "//lib/mod/http/catalog:catalog",
         "//lib/mod/io/catalog:catalog",
         "//lib/mod/outcall/catalog:catalog",
@@ -343,6 +344,12 @@ c_test(
         "//lib/mod/call/catalog:catalog",
         "//lib/mod/endpoints/catalog:catalog",
     ],
+)
+
+c_test(
+    name = "club_export_test",
+    srcs = ["tests/club_export_test.c", "tests/club_files.c", "tests/club_sim.c", "tests/club_sim_run.c"],
+    deps = [":files_kit", "//systems/house/cases/cases_export:cases_export"],
 )
 
 c_test(

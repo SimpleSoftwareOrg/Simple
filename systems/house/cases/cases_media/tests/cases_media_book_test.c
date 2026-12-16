@@ -28,6 +28,8 @@ static void t_a_stored_item_is_found_with_its_parts(ctest_t *test) {
     if (parts == NULL) return;
     CHECK_EQ_U64(test, parts[0].hash[0], 5);
     CHECK_EQ_U64(test, parts[63].hash[31], 63);
+    CHECK_EQ_U64(test, cases_media_whole(&state.book, found)->hash[31], 5);
+    CHECK(test, cases_media_whole(&state.book, found + CASES_MEDIA_ITEMS) == NULL);
     CHECK(test, cases_media_find(&state.book, 72) == NULL);
     CHECK(test, cases_media_find(&state.book, 0) == NULL);
 }

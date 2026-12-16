@@ -3,11 +3,14 @@
 #include "lib/mod/call/call.h"
 #include "lib/mod/clock/catalog/clock_catalog.h"
 #include "lib/mod/declare/declare.h"
+#include "lib/mod/export/catalog/export_catalog.h"
 #include "lib/mod/io/catalog/io_catalog.h"
 #include "lib/mod/upload/catalog/upload_catalog.h"
 #include "systems/house/cases/cases_ask/cases_ask.h"
 #include "systems/house/cases/cases_audit/cases_audit.h"
 #include "systems/house/cases/cases_due/cases_due.h"
+#include "systems/house/cases/cases_export/cases_export.h"
+#include "systems/house/cases/cases_export/cases_export_paper.h"
 #include "systems/house/cases/cases_file/cases_file.h"
 #include "systems/house/cases/cases_gate/cases_gate.h"
 #include "systems/house/cases/cases_keep/cases_keep.h"
@@ -32,6 +35,7 @@ static cases_keep_state house_cases_keep_state;
 static cases_file_state house_cases_file_state;
 static cases_media_state house_cases_media_state;
 static cases_audit_state house_cases_audit_state;
+static cases_export_state house_cases_export_state;
 static cases_due_state house_cases_due_state;
 static declare_state house_cases_declare_state;
 static call_state house_cases_call_state;
@@ -62,6 +66,7 @@ static const ev_instance house_cases_instances[HOUSE_CASES_INSTANCES] = {
     {.module = &cases_audit_module, .state = &house_cases_audit_state, .state_bytes = sizeof house_cases_audit_state},
     {.module = &cases_ask_module},
     {.module = &cases_gate_module},
+    {.module = &cases_export_module, .state = &house_cases_export_state, .state_bytes = sizeof house_cases_export_state},
     {.module = &cases_due_module, .state = &house_cases_due_state, .state_bytes = sizeof house_cases_due_state},
     {.module = &declare_module, .state = &house_cases_declare_state, .initial = &house_cases_declare_initial,
      .state_bytes = sizeof house_cases_declare_state},
@@ -85,6 +90,7 @@ static const ev_kind_ref house_inputs[] = {
     {CASES_UPLOAD_ASKED, &upload_asked_entry},
     {CASES_UPLOAD_FINISHED, &upload_finished_entry},
     {CASES_UPLOAD_SENT, &upload_sent_entry},
+    {CASES_EXPORT_WRITTEN, &export_written_entry},
 };
 
 static const ev_kind_ref house_outlets[] = {
@@ -99,6 +105,8 @@ static const ev_kind_ref house_outlets[] = {
     {CASES_UPLOAD_SERVE, &upload_serve_entry},
     {CASES_UPLOAD_REVOKED, &upload_revoked_entry},
     {CASES_UPLOAD_SWEEP, &upload_sweep_entry},
+    {CASES_EXPORT_WRITE, &export_write_entry},
+    {CASES_EXPORT_DROP, &export_drop_entry},
 };
 
 const ev_system house_system = {
@@ -120,4 +128,20 @@ const ev_system house_system = {
 uint32_t house_media_fate(const void *context, const unsigned char *hash) {
     (void)context;
     return cases_media_fate(&house_cases_media_state.book, hash);
+}
+
+house_export house_export_make(const house_export_ask *ask, unsigned char *bytes, uint32_t capacity) {
+    static cases_export_paper paper;
+    const cases_export_paper_books books = {.book = &house_cases_keep_state.book, .text = &house_cases_keep_state.text,
+                                            .people = &house_cases_file_state.people, .entries = &house_cases_file_state.entries,
+                                            .actions = &house_cases_file_state.actions, .media = &house_cases_media_state.book};
+    const cases_export_row *row = cases_export_of_case(&house_cases_export_state.book, ask->case_id);
+    cases_export_paper_ask wanted = {.case_id = ask->case_id, .editor = ask->editor};
+    house_export made = {.outcome = EXPORT_NO_CASE};
+    if (row == NULL || row->phase != CASES_EXPORT_ASKED || row->editor != ask->editor) return made;
+    wanted.made_us = row->asked_us;
+    cases_export_paper_begin(&paper, bytes, capacity);
+    made.outcome = cases_export_paper_make(&paper, &books, &wanted);
+    if (made.outcome == EXPORT_OK) made.len = paper.out.len & UINT32_MAX;
+    return made;
 }

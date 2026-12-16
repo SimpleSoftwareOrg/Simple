@@ -7,6 +7,7 @@
 #include "systems/house/cases/cases_ask/cases_ask.h"
 #include "systems/house/cases/cases_audit/cases_audit.h"
 #include "systems/house/cases/cases_due/cases_due.h"
+#include "systems/house/cases/cases_export/cases_export.h"
 #include "systems/house/cases/cases_file/cases_file.h"
 #include "systems/house/cases/cases_gate/cases_gate.h"
 #include "systems/house/cases/cases_keep/cases_keep.h"
@@ -46,19 +47,19 @@ static void t_house_declares_knowhow_with_its_seven_instances_and_the_roles(ctes
     CHECK(test, house_system.foreign == &house_foreign);
 }
 
-static void t_house_declares_cases_in_slot_two_with_nine_instances(ctest_t *test) {
+static void t_house_declares_cases_in_slot_two_with_ten_instances(ctest_t *test) {
     static const ev_module *const modules[HOUSE_CASES_INSTANCES] = {
         &cases_keep_module, &cases_file_module, &cases_media_module, &cases_audit_module, &cases_ask_module,
-        &cases_gate_module, &cases_due_module,  &declare_module,     &call_6_module};
-    const declare_state *initial = house_system.subsystems[1].instances[7].initial;
+        &cases_gate_module, &cases_export_module, &cases_due_module, &declare_module, &call_6_module};
+    const declare_state *initial = house_system.subsystems[1].instances[8].initial;
     CHECK_EQ_STR(test, house_system.subsystems[1].name, "cases");
     CHECK(test, house_system.subsystems[1].catalog == &cases_catalog);
-    CHECK_EQ_U64(test, house_system.subsystems[1].instance_count, 9);
+    CHECK_EQ_U64(test, house_system.subsystems[1].instance_count, 10);
     for (uint16_t index = 0; index < HOUSE_CASES_INSTANCES; index++) {
         CHECK(test, house_system.subsystems[1].instances[index].module == modules[index]);
     }
     CHECK_EQ_U64(test, HOUSE_CASES_SLOT, 2);
-    CHECK(test, initial != NULL && initial->table.tools == cases_rows && initial->table.tool_count == 19u);
+    CHECK(test, initial != NULL && initial->table.tools == cases_rows && initial->table.tool_count == 20u);
     CHECK(test, initial != NULL && initial->progress.own.system == 6u && initial->progress.own.slot == 2u);
 }
 
@@ -86,11 +87,11 @@ static void t_only_a_call_can_erase(ctest_t *test) {
 }
 
 static void t_house_takes_tick_and_stored_blob_and_sends_wake_and_blob_writes(ctest_t *test) {
-    CHECK_EQ_U64(test, house_system.input_count, 6);
+    CHECK_EQ_U64(test, house_system.input_count, 7);
     CHECK_EQ_U64(test, house_system.inputs[0].kind, KNOWHOW_CLOCK_TICK);
     CHECK_EQ_U64(test, house_system.inputs[1].kind, KNOWHOW_IO_BLOB_STORED);
     CHECK_EQ_U64(test, house_system.inputs[2].kind, CASES_CLOCK_TICK);
-    CHECK_EQ_U64(test, house_system.outlet_count, 11);
+    CHECK_EQ_U64(test, house_system.outlet_count, 13);
     CHECK_EQ_U64(test, house_system.outlets[0].kind, KNOWHOW_CLOCK_WAKE);
     CHECK_EQ_U64(test, house_system.outlets[1].kind, KNOWHOW_IO_BLOB_PART);
     CHECK_EQ_U64(test, house_system.outlets[2].kind, KNOWHOW_IO_BLOB_CLOSE);
@@ -108,6 +109,21 @@ static void t_house_takes_and_answers_the_media_handlers_events(ctest_t *test) {
     CHECK_EQ_U64(test, house_system.outlets[8].kind, CASES_UPLOAD_SERVE);
     CHECK_EQ_U64(test, house_system.outlets[9].kind, CASES_UPLOAD_REVOKED);
     CHECK_EQ_U64(test, house_system.outlets[10].kind, CASES_UPLOAD_SWEEP);
+}
+
+static void t_house_asks_the_export_driver_and_hears_it(ctest_t *test) {
+    CHECK_EQ_U64(test, house_system.inputs[6].kind, CASES_EXPORT_WRITTEN);
+    CHECK_EQ_U64(test, house_system.outlets[11].kind, CASES_EXPORT_WRITE);
+    CHECK_EQ_U64(test, house_system.outlets[12].kind, CASES_EXPORT_DROP);
+}
+
+static void t_no_text_is_made_that_nobody_asked_for(ctest_t *test) {
+    static unsigned char bytes[64];
+    house_export_ask ask = {.case_id = 1, .editor = 1};
+    house_export made = house_export_make(&ask, bytes, sizeof bytes);
+    CHECK_EQ_U64(test, made.outcome, EXPORT_NO_CASE);
+    CHECK_EQ_U64(test, made.len, 0);
+    CHECK_EQ_U64(test, bytes[0], 0);
 }
 
 static void t_house_budgets_are_pinned(ctest_t *test) {
@@ -172,10 +188,12 @@ static void t_the_routes_are_seventeen_in_and_five_out(ctest_t *test) {
 CTEST_SUITE("house_system",
             {"house_declares_knowhow_with_its_seven_instances_and_the_roles",
              t_house_declares_knowhow_with_its_seven_instances_and_the_roles},
-            {"house_declares_cases_in_slot_two_with_nine_instances", t_house_declares_cases_in_slot_two_with_nine_instances},
+            {"house_declares_cases_in_slot_two_with_ten_instances", t_house_declares_cases_in_slot_two_with_ten_instances},
             {"only_a_call_can_erase", t_only_a_call_can_erase},
             {"house_takes_tick_and_stored_blob_and_sends_wake_and_blob_writes", t_house_takes_tick_and_stored_blob_and_sends_wake_and_blob_writes},
             {"house_takes_and_answers_the_media_handlers_events", t_house_takes_and_answers_the_media_handlers_events},
+            {"house_asks_the_export_driver_and_hears_it", t_house_asks_the_export_driver_and_hears_it},
+            {"no_text_is_made_that_nobody_asked_for", t_no_text_is_made_that_nobody_asked_for},
             {"house_budgets_are_pinned", t_house_budgets_are_pinned},
             {"house_with_its_sources_passes_the_wiring_check", t_house_with_its_sources_passes_the_wiring_check},
             {"house_with_its_sources_plan_builds_in_both_modes", t_house_with_its_sources_plan_builds_in_both_modes},

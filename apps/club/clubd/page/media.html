@@ -33,7 +33,14 @@
 <progress id="sent" max="1" value="0" hidden></progress>
 <p id="add-note" role="status"></p>
 </form>
-<p>Every file opened or added is recorded with your name.</p>
+<form id="export">
+<h2>Case export</h2>
+<label for="export-number">Case number (the long one, not the one like 2026-001)</label>
+<input id="export-number" inputmode="numeric" pattern="[0-9]*" maxlength="10" autocomplete="off" required>
+<button>Save the text file</button>
+<p id="export-note" role="status">For owners. Make the export first: ask for it where you open the cases.</p>
+</form>
+<p>Every file opened, added or saved is recorded with your name.</p>
 </main>
 </body>
 </html>

@@ -28,7 +28,8 @@ const root_config *club_sim_root(uint16_t group_steps) {
                            .keys_selector = "signin.keys",
                            .endpoints_selector = "endpoints.table",
                            .settings = club_settings,
-                           .setting_count = CLUB_SETTINGS};
+                           .setting_count = CLUB_SETTINGS,
+                           .exports = {.make = club_export_make}};
     return &chosen;
 }
 

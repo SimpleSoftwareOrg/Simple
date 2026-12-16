@@ -27,6 +27,7 @@ void media_kit_store(cases_media_state *state, const media_kit_item *item) {
                              .owner_kind = item->owner_kind, .scope = CASES_SCOPE_CASE, .type = item->type == 0u ? CASES_TYPE_JPEG : item->type,
                              .parts = item->parts};
     uint32_t bytes = sizeof event;
+    memset(event.hash, item->seed, sizeof event.hash);
     memcpy(kit_payload, &event, sizeof event);
     for (uint32_t part = 0; part < item->parts && part < CASES_MEDIA_PARTS; part++) {
         media_kit_hash(kit_payload + bytes, item->seed, part);

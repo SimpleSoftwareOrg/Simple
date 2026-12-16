@@ -7,7 +7,9 @@
 bool cases_gate_start(cases_gate_run *run, const ev_view *view) {
     run->today = cases_words_today(run->head->time_us);
     run->facts = (cases_gate_facts){.roles = cases_gate_read_roles(view), .book = cases_gate_read_book(view),
-                                    .media = cases_gate_read_media(view), .desk = cases_gate_read_desk(view)};
+                                    .media = cases_gate_read_media(view), .desk = cases_gate_read_desk(view),
+                                    .exports = cases_gate_read_exports(view)};
+    if (run->facts.exports == NULL) return false;
     return run->facts.roles != NULL && run->facts.book != NULL && run->facts.media != NULL && run->facts.desk != NULL;
 }
 

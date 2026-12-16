@@ -28,6 +28,7 @@ static void answer(cases_gate_run *run, const upload_asked *event) {
     case UPLOAD_ASK_DONE: cases_gate_done(run, event); break;
     case UPLOAD_ASK_GET:
     case UPLOAD_ASK_ORIGINAL: cases_gate_get(run, event); break;
+    case UPLOAD_ASK_EXPORT: cases_gate_export(run, event); break;
     default: cases_gate_finish(run, (cases_gate_verdict){CASES_GATE_NONE, CASES_WHY_NO_FILE}); break;
     }
 }

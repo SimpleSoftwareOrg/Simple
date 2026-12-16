@@ -7,6 +7,7 @@
 #include "lib/mod/call/catalog/call_catalog.h"
 #include "lib/mod/clock/catalog/clock_catalog.h"
 #include "lib/mod/declare/catalog/declare_catalog.h"
+#include "lib/mod/export/catalog/export_catalog.h"
 #include "lib/mod/upload/catalog/upload_catalog.h"
 #include "lib/rt/evdecl/evdecl.h"
 #include "lib/view/declare/declare.h"
@@ -40,10 +41,13 @@ enum {
     CASES_UPLOAD_SERVE = CASES_SCOPE * EV_SCOPE_KINDS + 24,
     CASES_UPLOAD_SENT = CASES_SCOPE * EV_SCOPE_KINDS + 25,
     CASES_UPLOAD_REVOKED = CASES_SCOPE * EV_SCOPE_KINDS + 26,
-    CASES_UPLOAD_SWEEP = CASES_SCOPE * EV_SCOPE_KINDS + 27
+    CASES_UPLOAD_SWEEP = CASES_SCOPE * EV_SCOPE_KINDS + 27,
+    CASES_EXPORT_WRITE = CASES_SCOPE * EV_SCOPE_KINDS + 28,
+    CASES_EXPORT_WRITTEN = CASES_SCOPE * EV_SCOPE_KINDS + 29,
+    CASES_EXPORT_DROP = CASES_SCOPE * EV_SCOPE_KINDS + 30
 };
 
-enum { CASES_ENTRY_COUNT = 28, CASES_OWN_COUNT = 16, CASES_LIBRARY_COUNT = 4, CASES_TOOLS = 19 };
+enum { CASES_ENTRY_COUNT = 31, CASES_OWN_COUNT = 16, CASES_LIBRARY_COUNT = 5, CASES_TOOLS = 20 };
 
 enum {
     CASES_TOOL_OPEN = 0,
@@ -64,7 +68,8 @@ enum {
     CASES_TOOL_OUTCOME = 15,
     CASES_TOOL_BANS = 16,
     CASES_TOOL_AUDIT = 17,
-    CASES_TOOL_ERASE = 18
+    CASES_TOOL_ERASE = 18,
+    CASES_TOOL_EXPORT = 19
 };
 
 enum {

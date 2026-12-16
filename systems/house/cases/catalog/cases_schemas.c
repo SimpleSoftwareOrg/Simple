@@ -82,3 +82,7 @@ const char cases_erase_schema[] =
     "\"confirm\":{\"type\":\"string\",\"description\":\"The words erase case or erase profile and the number, given only "
     "after an owner has said yes to erasing exactly that. Without it nothing is erased.\"}},"
     "\"required\":[\"reason\"],\"additionalProperties\":false}";
+
+const char cases_export_schema[] =
+    "{\"type\":\"object\",\"properties\":{\"case\":{\"type\":\"integer\",\"description\":\"The case to export.\"}},"
+    "\"required\":[\"case\"],\"additionalProperties\":false}";

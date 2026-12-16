@@ -162,6 +162,13 @@ const declare_tool cases_rows[CASES_TOOLS] = {
                     "erased. Owners only. Recorded in the case audit. Immediate.",
      .schema = cases_erase_schema,
      .annotations = DECLARE_DESTRUCTIVE},
+    {.name = "export_case",
+     .title = "Make a case export",
+     .description = "Makes one case's export, a text file to print or pass on: the case, its people by alias, outcomes, entries, actions "
+                    "and a list of its files with their SHA-256. Contacts are left out and staff appear as a number. The owner downloads "
+                    "it on the /media page; it is gone after 24 hours at the latest, or at the next restart. Entries are copied as they "
+                    "were typed: tell the owner to check them for real names first. Owners only. Recorded in the case audit.",
+     .schema = cases_export_schema},
 };
 
 const declare_table cases_table = {

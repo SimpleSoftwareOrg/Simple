@@ -83,7 +83,7 @@ static void add_permit(cases_media_desk *state, const ev_head *head, const cases
         return;
     }
     *place = (cases_media_permit){.conn = event->conn, .from_us = head->time_us, .person = event->person,
-                                  .media = event->media, .act = event->act};
+                                  .media = event->act == CASES_MEDIA_EXPORT ? event->owner : event->media, .act = event->act};
 }
 
 void cases_media_desk_on_media_seen(cases_media_desk *state, const ev_head *head, const cases_media_seen *event) {

@@ -5,6 +5,7 @@
 #include <stdint.h>
 
 #include "lib/rt/evtest/evtest.h"
+#include "systems/house/cases/cases_export/cases_export.h"
 #include "systems/house/cases/cases_gate/cases_gate.h"
 #include "systems/house/cases/cases_media/cases_media.h"
 #include "systems/house/cases/catalog/cases_catalog.h"

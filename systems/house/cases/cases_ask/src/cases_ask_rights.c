@@ -10,7 +10,7 @@ bool cases_ask_admitted(const house_caller *caller) {
     return caller->role == HOUSE_ROLE_STAFF || caller->role == HOUSE_ROLE_OWNER;
 }
 
-static const uint8_t tool_actions[CASES_TOOLS] = {
+static const uint8_t tool_actions[CASES_TOOL_EXPORT] = {
     [CASES_TOOL_OPEN] = HOUSE_CASE_CREATE,          [CASES_TOOL_GET] = HOUSE_CASE_GET,
     [CASES_TOOL_LIST] = HOUSE_CASE_LIST,            [CASES_TOOL_GRANT] = HOUSE_CASE_GRANT,
     [CASES_TOOL_REVOKE] = HOUSE_CASE_REVOKE,        [CASES_TOOL_STATUS] = HOUSE_CASE_LIST,
@@ -24,7 +24,7 @@ static const uint8_t tool_actions[CASES_TOOLS] = {
 };
 
 uint8_t cases_ask_action_of(uint16_t tool) {
-    return tool < CASES_TOOLS ? tool_actions[tool] : HOUSE_CASE_GET;
+    return tool < CASES_TOOL_EXPORT ? tool_actions[tool] : HOUSE_CASE_GET;
 }
 
 const house_case_facts *cases_ask_facts_of(const cases_ask_run *run, const cases_keep_case *found) {
