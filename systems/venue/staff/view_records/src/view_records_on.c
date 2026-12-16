@@ -31,9 +31,9 @@ static bool view_records_arguments_hold(const view_records_subject *subject) {
         case STAFF_TOOL_SET_CONTRACT:
             return event->outcome == STAFF_OUTCOME_REFUSED || contracts_get(subject->book, event->contract) != NULL;
         case STAFF_TOOL_SET_ROLE: return view_records_role_holds(event);
-        case STAFF_TOOL_APPROVE_SCHEDULE: return contracts_month_ok(event->month_day);
+        case STAFF_TOOL_APPROVE_SCHEDULE: return worktime_month_ok(event->month_day);
         case STAFF_TOOL_EXPORT_SCHEDULE:
-            return contracts_month_ok(event->month_day) && event->part >= STAFF_PART_SCHEDULE &&
+            return worktime_month_ok(event->month_day) && event->part >= STAFF_PART_SCHEDULE &&
                    event->part <= STAFF_PART_HOURS;
         default: return true;
     }

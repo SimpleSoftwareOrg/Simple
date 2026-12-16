@@ -1,0 +1,25 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "worktime",
+    srcs = glob(["src/*.c"]),
+    headers = ["worktime.h"] + glob(["src/*.h"]),
+    deps = ["//lib/fmt/eutime:eutime"],
+    exported_deps = [
+        "//systems/venue/shared/venue_calendar:venue_calendar",
+        "//systems/venue/staff/catalog:catalog",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "kit",
+    srcs = ["tests/worktime_kit.c"],
+    headers = ["tests/worktime_kit.h"],
+    deps = ["//lib/fmt/eutime:eutime"],
+    exported_deps = [":worktime"],
+)
+
+c_test(name = "worktime_test", srcs = ["tests/worktime_test.c"], deps = [":kit"])
+
+c_test(name = "worktime_table_test", srcs = ["tests/worktime_table_test.c"], deps = [":kit"])

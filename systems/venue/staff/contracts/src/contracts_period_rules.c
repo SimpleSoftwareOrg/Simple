@@ -8,7 +8,7 @@ enum { PERIODS_MAX = 1300 };
 typedef struct period_span {
     int32_t first_day;
     int32_t last_day;
-    contracts_range norm;
+    worktime_range norm;
 } period_span;
 
 static bool counts_for(const contracts_walk *walk, const staff_contract *contract, const period_span *period,
@@ -23,7 +23,7 @@ static int32_t period_converted(const contracts_walk *walk, const staff_contract
                            .from_utc = eutime_night_start_utc(period->first_day - 1, CONTRACTS_UTC_OFFSET_S),
                            .to_utc = eutime_night_start_utc(period->last_day + 2, CONTRACTS_UTC_OFFSET_S)};
     contracts_item items[2];
-    contracts_minutes minutes;
+    worktime_minutes minutes;
     int32_t converted = 0;
     int current = 0;
     bool more = contracts_next_shift(&pick, NULL, &items[0]);
@@ -40,7 +40,7 @@ static int32_t period_converted(const contracts_walk *walk, const staff_contract
 
 static void judge_period(const contracts_walk *walk, const staff_contract *contract, const period_span *period) {
     int32_t converted = period_converted(walk, contract, period);
-    int32_t norm = contracts_norm_minutes(contract, period->norm.from_day, period->norm.to_day);
+    int32_t norm = worktime_norm_minutes(contract, period->norm.from_day, period->norm.to_day);
     contracts_finding finding;
     if (converted == norm) return;
     memset(&finding, 0, sizeof finding);
@@ -52,9 +52,9 @@ static void judge_period(const contracts_walk *walk, const staff_contract *contr
 }
 
 static bool period_of(const staff_contract *contract, int32_t day, period_span *result) {
-    if (!contracts_period(contract, day, &result->norm)) return false;
+    if (!worktime_period(contract, day, &result->norm)) return false;
     result->first_day = result->norm.from_day > contract->start_day ? result->norm.from_day : contract->start_day;
-    result->last_day = result->norm.to_day < contracts_last_day(contract) ? result->norm.to_day : contracts_last_day(contract);
+    result->last_day = result->norm.to_day < worktime_last_day(contract) ? result->norm.to_day : worktime_last_day(contract);
     return true;
 }
 
@@ -68,9 +68,9 @@ static void contract_periods(const contracts_walk *walk, const staff_contract *c
     period_span period;
     if (day < contract->period_start_day) day = contract->period_start_day;
     if (day < contract->start_day) day = contract->start_day;
-    for (int round = 0; round < PERIODS_MAX && contracts_summarised_on(contract, day); round++) {
+    for (int round = 0; round < PERIODS_MAX && worktime_summarised_on(contract, day); round++) {
         if (!period_of(contract, day, &period) || period.norm.from_day > walk->range.to_day) return;
-        if (period.first_day > contracts_last_day(contract)) return;
+        if (period.first_day > worktime_last_day(contract)) return;
         if (period_in_range(walk, &period)) judge_period(walk, contract, &period);
         day = period.norm.to_day + 1;
     }

@@ -16,6 +16,7 @@ c_library(
         "//systems/venue/shared/venue_people:venue_people",
         "//systems/venue/staff/catalog:catalog",
         "//systems/venue/staff/shifts:shifts",
+        "//systems/venue/staff/worktime:worktime",
     ],
     visibility = ["PUBLIC"],
 )
@@ -84,12 +85,6 @@ c_test(
     name = "contracts_replay_test",
     srcs = ["tests/contracts_replay_test.c"],
     deps = [":bench"],
-)
-
-c_test(
-    name = "contracts_time_test",
-    srcs = ["tests/contracts_time_test.c"],
-    deps = [":bench", "//lib/fmt/eutime:eutime"],
 )
 
 c_test(

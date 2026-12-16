@@ -39,7 +39,7 @@ static bool ask_labour_rule_refusal(const ask_labour_run *run, const contracts_w
     contracts_finding *items = core_arena_alloc(run->arena, sizeof(contracts_finding) * ASK_LABOUR_FINDINGS_CAP,
                                                 _Alignof(contracts_finding));
     contracts_found found = {.items = items, .cap = ASK_LABOUR_FINDINGS_CAP};
-    contracts_range range = {.from_day = month, .to_day = eutime_month_next(month) - 1};
+    worktime_range range = {.from_day = month, .to_day = eutime_month_next(month) - 1};
     staff_answered_records answered = {.outcome = STAFF_OUTCOME_REFUSED, .month_day = month};
     ask_labour_breaks breaks;
     if (items == NULL) {

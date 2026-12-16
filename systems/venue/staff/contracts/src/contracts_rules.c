@@ -39,8 +39,8 @@ void contracts_walk_all(const contracts_walk *walk) {
     contracts_walk_months(walk);
 }
 
-static bool range_ok(const contracts_range *range) {
-    return contracts_day_ok(range->from_day) && contracts_day_ok(range->to_day) && range->from_day <= range->to_day;
+static bool range_ok(const worktime_range *range) {
+    return worktime_day_ok(range->from_day) && worktime_day_ok(range->to_day) && range->from_day <= range->to_day;
 }
 
 bool contracts_world_ok(const contracts_world *world) {
@@ -48,7 +48,7 @@ bool contracts_world_ok(const contracts_world *world) {
     return world->reader->roster != NULL && world->reader->calendar != NULL;
 }
 
-size_t contracts_findings(const contracts_world *world, const contracts_range *range, contracts_found *found) {
+size_t contracts_findings(const contracts_world *world, const worktime_range *range, contracts_found *found) {
     collect_state state = {.out = NULL, .cap = 0, .count = 0};
     contracts_walk walk = {.world = world, .visit = collect, .context = &state};
     if (found == NULL) return 0;

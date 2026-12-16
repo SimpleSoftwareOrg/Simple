@@ -34,7 +34,7 @@ labourwatch_scene_state labourwatch_scene_of(const labourwatch_world *world, int
     if (state != LABOURWATCH_SCENE_OPEN) return state;
     scene->today = eutime_local_day(scene->now_s, LABOURWATCH_UTC_OFFSET_S);
     scene->tonight = eutime_night(scene->now_s, LABOURWATCH_UTC_OFFSET_S);
-    if (!contracts_day_ok(scene->tonight - LABOURWATCH_NIGHTS) || !contracts_day_ok(scene->today)) {
+    if (!worktime_day_ok(scene->tonight - LABOURWATCH_NIGHTS) || !worktime_day_ok(scene->today)) {
         return LABOURWATCH_SCENE_NONE;
     }
     return LABOURWATCH_SCENE_OPEN;
@@ -75,7 +75,7 @@ static bool plan_schedule(const labourwatch_scene *scene, labourwatch_plan *plan
     int32_t next_month;
     if (this_month == 0 || scene->today - this_month + 1 < LABOURWATCH_SCHEDULE_WARN_DAY) return false;
     next_month = eutime_month_next(this_month);
-    if (!contracts_month_ok(next_month) || contracts_approval_of(scene->world.book, next_month) != NULL) return false;
+    if (!worktime_month_ok(next_month) || contracts_approval_of(scene->world.book, next_month) != NULL) return false;
     plan->pair.kind = NOTIFY_KIND_SCHEDULE_UNAPPROVED;
     labourwatch_day_subject(next_month, plan->pair.subject);
     if (!labourwatch_pair_free(scene->raises, &plan->pair)) return false;

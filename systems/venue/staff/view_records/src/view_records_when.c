@@ -13,11 +13,11 @@ static bool view_records_period_rule(uint8_t rule) {
     return rule == CONTRACTS_RULE_ABOVE_NORM || rule == CONTRACTS_RULE_BELOW_NORM;
 }
 
-static contracts_range view_records_period_of(const view_records_subject *subject, const contracts_finding *finding) {
+static worktime_range view_records_period_of(const view_records_subject *subject, const contracts_finding *finding) {
     const staff_contract *contract = contracts_of(subject->book, finding->person, finding->night);
-    contracts_range range = {finding->night, finding->night};
-    contracts_range found;
-    if (contract != NULL && contracts_period(contract, finding->night, &found)) return found;
+    worktime_range range = {finding->night, finding->night};
+    worktime_range found;
+    if (contract != NULL && worktime_period(contract, finding->night, &found)) return found;
     return range;
 }
 
@@ -25,7 +25,7 @@ void view_records_put_finding_when(rows *builder, const view_records_subject *su
     if (view_records_month_rule(finding->rule)) {
         words_put_month(builder, VIEW_RECORDS_KEY_DAY, finding->night);
     } else if (view_records_period_rule(finding->rule)) {
-        contracts_range range = view_records_period_of(subject, finding);
+        worktime_range range = view_records_period_of(subject, finding);
         rows_literal(builder, "period ");
         words_put_date(builder, VIEW_RECORDS_KEY_DAY, range.from_day);
         rows_literal(builder, " to ");
@@ -48,7 +48,7 @@ static uint32_t view_records_count_bits(uint32_t seen) {
 
 size_t view_records_blocking(const view_records_subject *subject, int32_t month_day, uint32_t *rules_broken) {
     contracts_finding *findings = subject->scratch->findings;
-    contracts_range range = {month_day, eutime_month_next(month_day) - 1};
+    worktime_range range = {month_day, eutime_month_next(month_day) - 1};
     contracts_found found = {.items = findings, .cap = VIEW_RECORDS_FINDINGS_CAP};
     size_t written = contracts_findings(&subject->world, &range, &found);
     size_t kept = 0;
@@ -72,7 +72,7 @@ static bool view_records_shown_now(const view_records_subject *subject, const co
 
 size_t view_records_shown_findings(const view_records_subject *subject, const view_records_days *days) {
     contracts_finding *findings = subject->scratch->findings;
-    contracts_range range = {days->from_day, days->to_day};
+    worktime_range range = {days->from_day, days->to_day};
     contracts_found found = {.items = findings, .cap = VIEW_RECORDS_FINDINGS_CAP};
     size_t written = contracts_findings(&subject->world, &range, &found);
     size_t kept = 0;

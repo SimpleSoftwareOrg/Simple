@@ -73,7 +73,7 @@ static void finding_subject(const contracts_finding *finding, uint8_t *subject) 
 }
 
 static bool pick_finding(const model_scene *scene, model_raise *raise) {
-    contracts_range range = {scene->tonight - LOOKBACK, scene->tonight - 1};
+    worktime_range range = {scene->tonight - LOOKBACK, scene->tonight - 1};
     contracts_found found = {.items = found_items, .cap = MODEL_FINDINGS_CAP};
     size_t count = contracts_findings(&scene->contracts, &range, &found);
     uint8_t subject[NOTIFY_SUBJECT_BYTES];

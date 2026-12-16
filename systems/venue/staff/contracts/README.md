@@ -83,7 +83,7 @@ of `shifts.h`: the roster and the calendar). A NULL pointer or NULL output gives
 | `contracts_get`, `contracts_list`, `contracts_of`, `contracts_declared` | the same names | a contract by number, the list, the contract in force for a person on a day (an employed or owner contract before a civil one), whether it is employed or owner |
 | `contracts_role_of`, `contracts_approval_of`, `contracts_approved_rows` | `contracts_role`, `contracts_approval`, `contracts_approved_rows` | the role of a position, the approval of a month, a page of its rows (`contracts_rows_page`) |
 | `contracts_approved_on` | the local day of `decided_utc` | the local day a month was approved on, 0 when none is held or the time was unknown |
-| `contracts_public_holiday`, `contracts_shift_minutes`, `contracts_norm_minutes`, `contracts_period` | the same names | holidays of КТ art. 154 with the moved days, worked, night and converted minutes of a shift, the norm of a period, the reference period of a day |
+| `worktime_public_holiday`, `worktime_shift_minutes`, `worktime_norm_minutes`, `worktime_period` | `contracts_...` | in the helper `staff/worktime`, which `contracts.h` includes |
 | `contracts_fingerprint` | the same | the count, minutes and FNV-1a hash of the declared shifts of a month |
 | `contracts_findings` | the same | findings by rule in the order of the old module, the first `cap` and the total (`contracts_found`) |
 | `contracts_walk_all`, `contracts_blocking`, `contracts_finding_before` | `contracts_walk` | the walk with a visitor that the watch uses (`contracts_walk`), the blocking rules, the finding order |
@@ -97,7 +97,7 @@ values is saturating or checked first.
 
 ## Decisions where the contract is silent
 
-- `contracts_findings` takes a `contracts_world`, a `contracts_range` and a `contracts_found` because of the limit of four
+- `contracts_findings` takes a `contracts_world`, a `worktime_range` and a `contracts_found` because of the limit of four
   parameters; `contracts_pick` does the same for a person's shift window.
 - `approve` refuses a step of unknown time as `BAD_FIELD` (the old command had `decided_utc <= 0`): the module decides nothing
   that needs a time it does not have.
@@ -123,9 +123,9 @@ module is at 1,999 of 2,000 code lines. A re-approval on another day now counts 
 | `src/contracts_state.c`, `contracts_valid.c`, `contracts_emit.c` | the state selectors and the scene, the field checks, the answers |
 | `src/contracts_put.c`, `contracts_approve.c` | the three handlers |
 | `src/contracts_fold.c`, `contracts_fold_plan.c` | the five folds |
-| `src/contracts_civil.c`, `contracts_holiday.c`, `contracts_time.c`, `contracts_hash.c` | dates, holidays, shift minutes, norms and periods, the row order and the hash |
+| `src/contracts_hash.c` | the row order and the hash |
 | `src/contracts_reader.c`, `contracts_peek.c`, `contracts_rules.c`, `contracts_shift_rules.c`, `contracts_week.c`, `contracts_period_rules.c`, `contracts_month.c` | the shift reader, the findings and the fingerprint |
 | `src/contracts_cover.c`, `contracts_coverage.c` | the staffing and the coverage |
 | `tests/contracts_bench*.c`, `.h` | the bench on the kit (shifts, contracts, a stand-in `venue.calendar` and `venue.people`) with a direct path for requests the catalog refuses |
-| `tests/contracts_*_test.c` | put, approve, approved_on, stage, capacity, replay, module, stored, time, week, findings, month, coverage |
+| `tests/contracts_*_test.c` | put, approve, approved_on, stage, capacity, replay, module, stored, week, findings, month, coverage |
 | `tests/contracts_fuzz*.c` | the fuzz target: stored facts with extreme fields first, then requests, each checked against a plain-C model |

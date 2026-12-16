@@ -42,7 +42,7 @@ start (noon), at most 3,600 seconds. The probe is `labourwatch_clock_probe` on `
 
 A tick decides only when its time is known and between 1 and 4,294,967,295 seconds (the old `now_utc` check), every read is
 there, the pending table has a free slot, and both `today` (the local day) and `tonight - 14` lie in 2000-01-01..2099-12-31
-(`contracts_day_ok`). Offset 7,200 seconds, as `contracts`. Then, first that raises:
+(`worktime_day_ok`). Offset 7,200 seconds, as `contracts`. Then, first that raises:
 
 | Order | Kind | Rule | Subject (16 bytes) | `night` | Title |
 |---|---|---|---|---|---|

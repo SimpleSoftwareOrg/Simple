@@ -67,10 +67,10 @@ void view_report_each_shift(const view_report_scan *scan) {
 }
 
 bool view_report_shift_minutes(const view_report_subject *subject, const view_report_item *item,
-                               contracts_minutes *minutes) {
+                               worktime_minutes *minutes) {
     const staff_contract *contract = contracts_of(subject->book, item->person, item->night);
     uint8_t break_minutes = contract == NULL ? 0 : contract->break_minutes;
-    return contracts_shift_minutes(item->start_utc, item->end_utc, break_minutes, minutes);
+    return worktime_shift_minutes(item->start_utc, item->end_utc, break_minutes, minutes);
 }
 
 int64_t view_report_night_start(int32_t night) {

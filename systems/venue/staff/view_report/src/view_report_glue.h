@@ -165,11 +165,11 @@ void view_report_each_shift(const view_report_scan *scan);
 size_t view_report_shift_load(const view_report_scan *scan);
 bool view_report_shift_take(const view_report_scan *scan, size_t index, view_report_item *item);
 bool view_report_shift_minutes(const view_report_subject *subject, const view_report_item *item,
-                               contracts_minutes *minutes);
+                               worktime_minutes *minutes);
 
 void view_report_week_totals(const view_report_subject *subject, uint32_t person, int32_t monday, view_report_week *week);
 int32_t view_report_period_converted(const view_report_subject *subject, const staff_contract *contract,
-                                     const contracts_range *period);
+                                     const worktime_range *period);
 
 void view_report_report_person(view_report_run *run, uint32_t person);
 void view_report_report_undeclared(view_report_run *run);

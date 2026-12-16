@@ -34,7 +34,7 @@ static uint8_t fields_problem(const contracts_approval_run *run) {
     uint8_t problem = request_problem(run);
     if (problem == CONTRACTS_VALID) problem = rows_problem(run);
     if (problem != CONTRACTS_VALID) return problem;
-    return contracts_month_ok(run->request->month_day) ? CONTRACTS_VALID : STAFF_CONTRACT_REASON_BAD_DATE;
+    return worktime_month_ok(run->request->month_day) ? CONTRACTS_VALID : STAFF_CONTRACT_REASON_BAD_DATE;
 }
 
 static bool people_known(const contracts_scene *scene, const contracts_approval_run *run) {
