@@ -85,7 +85,7 @@ const char *new_outside_credentials(parity_new_runner *runner) {
         put_given(&text, runner->given_credentials);
         return core_buf_overflow(&text) ? NULL : core_buf_cstr(&text);
     }
-    if (!parity_outside_credentials(&text, &runner->outside, PARITY_OUTSIDE_NEW_FORM)) return NULL;
+    if (!parity_outside_credentials(&text, &runner->outside)) return NULL;
     return core_buf_cstr(&text);
 }
 

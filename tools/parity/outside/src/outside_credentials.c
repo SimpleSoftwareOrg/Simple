@@ -58,31 +58,17 @@ bool parity_outside_setup_venue(parity_outside_setup *setup, uint32_t services, 
     return true;
 }
 
-bool parity_outside_credentials(core_buf_t *out, const parity_outside_setup *setup, parity_outside_form form) {
+bool parity_outside_credentials(core_buf_t *out, const parity_outside_setup *setup) {
     if (out == NULL || setup == NULL || setup->venue_length > sizeof setup->venue) return false;
     for (size_t index = 0; index < sizeof secrets / sizeof secrets[0]; index++) {
         const outside_secret *secret = &secrets[index];
         if ((setup->services & secret->service) == 0) continue;
         put_pair(out, secret->name, "", secret->value);
-        if (form == PARITY_OUTSIDE_NEW_FORM) put_pair(out, secret->name, host_suffix, secret->host);
+        put_pair(out, secret->name, host_suffix, secret->host);
     }
-    if (form == PARITY_OUTSIDE_NEW_FORM && (setup->services & PARITY_OUTSIDE_VIVA) != 0) put_passage(out);
+    if ((setup->services & PARITY_OUTSIDE_VIVA) != 0) put_passage(out);
     core_buf_put_str(out, (core_str_t){setup->venue, setup->venue_length});
     return !core_buf_overflow(out);
-}
-
-core_str_t outside_canary(uint32_t index) {
-    if (index >= sizeof secrets / sizeof secrets[0]) return (core_str_t){NULL, 0};
-    return core_str_from_cstr(secrets[index].value);
-}
-
-uint32_t outside_canary_service(uint32_t index) {
-    return index < sizeof secrets / sizeof secrets[0] ? secrets[index].service : 0;
-}
-
-core_str_t parity_outside_canary_name(uint32_t index) {
-    if (index >= sizeof secrets / sizeof secrets[0]) return (core_str_t){NULL, 0};
-    return core_str_from_cstr(secrets[index].name);
 }
 
 bool parity_outside_services_of(const char *text, uint32_t *services) {

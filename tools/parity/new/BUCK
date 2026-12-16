@@ -11,7 +11,6 @@ c_library(
         "src/new_reply.c",
         "src/new_request.c",
         "src/new_run.c",
-        "src/new_settles.c",
     ],
     headers = [
         "parity_new.h",
@@ -21,7 +20,6 @@ c_library(
         "//apps/club/app:app",
         "//apps/club/clubd:root",
         "//lib/drv/https:https",
-        "//lib/fmt/eutime:eutime",
         "//lib/fmt/jdom:jdom",
         "//lib/mod/endpoints/catalog:complete",
         "//lib/mod/outcall:outcall",

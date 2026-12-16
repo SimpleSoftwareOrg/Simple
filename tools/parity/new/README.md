@@ -60,10 +60,7 @@ or no client slot was free), `E_FULL` (a request, a reply, the transcript or the
   the wall: a forward `at` stalls the host to the step and settles calm there; a start's rest chases the wakes the start
   asks (`hostsim_settle_until` the first step: a fresh start's owed seconds never pass the step, a restart's never pass
   600 s from its rest; a steady backlog left owed there runs on in the case's own seconds, as on the old side). Only an explicit backward `at` sets the
-  wall back. The runner records each step's case second and the second it ran at (`runner->settle`), and
-  `parity_new_settles_text` writes them as one line, `settles <case> <case second>:<landed second> ...` (equal
-  neighbours once), then one `boot:<case second>:<boot second>:<rest end>` word per fresh start that booted early
-  (CU6), and one `restart:<second>` word per restart of the run (CU7), and, when a start booted early, one `zone:<seconds east of UTC>` word, the venue offset at the first boot (CU11, for formatted minutes); every kit harness prints that line before a failing comparison's report, for `tools/parity/settle`.
+  wall back. The runner records each step's case second and the second it ran at (`runner->settle`).
 - **Rest.** After every step, the start and every restart the host settles (`hostsim_settle` and its bounded forms,
   below): every queued input, routed record and driver request is handled and every clock second owed within the
   settle's horizon is ticked. The runner replays nothing: replay checks every state after every step
@@ -146,7 +143,7 @@ Steps and captures as `tools/parity/case`; a request or substituted arguments 2 
 81,920 bytes; an answer 331,776 bytes (`hostsim`); JSON of a reply parsed in an 8 MiB arena; 8 scripted answers
 waiting, 128 KiB each; a transcript 8 MiB in the program.
 
-The `simfs` data area of the test kits (`tests/newkit.c`, the case kits under `tools/parity/cases/`) and of `parity_new sim` is
+The `simfs` data area of the test kits (`tests/newkit.c`) and of `parity_new sim` is
 `parity_new_disk_bytes()`: the club application's push mark `P` as `hostsim_push_mark(&clubd_root_config)` computes it from the
 configuration (76,636,504 bytes with Money and Outside; with less free space the host takes no request, host 7.3) plus
 `PARITY_NEW_FILE_ROOM`, 16 MiB for the files of a case: its event file (the largest, `changes_full` on the full seed, 4,129,648
