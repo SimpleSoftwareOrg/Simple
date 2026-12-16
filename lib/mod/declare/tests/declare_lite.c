@@ -80,7 +80,7 @@ const declare_progress *lite_progress(void) {
 }
 
 static uint32_t place_of(uint8_t row_kind, uint16_t row) {
-    const uint32_t bases[] = {0, 0, 160, 184, 376, 377};
+    const uint32_t bases[] = {0, DECLARE_PLACE_TOOLS, DECLARE_PLACE_FAMILIES, DECLARE_PLACE_ACTIONS, DECLARE_PLACE_SERVER, DECLARE_PLACE_ENDPOINTS};
     const uint32_t caps[] = {0, ENDPOINTS_TOOLS_MAX, ENDPOINTS_FAMILIES_MAX, ENDPOINTS_ACTIONS_MAX, 1, ENDPOINTS_ROWS_MAX};
     if (row_kind < DECLARE_TOOL || row_kind > DECLARE_ENDPOINT || row >= caps[row_kind]) return DECLARE_PLACES;
     return bases[row_kind] + row;

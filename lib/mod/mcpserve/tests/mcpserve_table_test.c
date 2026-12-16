@@ -1,10 +1,13 @@
 #include <stdbool.h>
 #include <stdint.h>
+#include <stdio.h>
 #include <string.h>
 
 #include "ctest/ctest.h"
 #include "lib/mod/mcpserve/tests/mcpserve_bench.h"
 #include "lib/view/caller/caller.h"
+
+enum { NAME_ROOM = 16, TOOLS_A_SLOT = 128 };
 
 static const char ping_body[] = "{\"jsonrpc\":\"2.0\",\"id\":5,\"method\":\"tools/call\",\"params\":{\"name\":\"kiosk\","
                                 "\"arguments\":{\"action\":\"ping\"}}}";
@@ -118,6 +121,47 @@ static void t_a_family_keeps_only_its_served_actions(ctest_t *test) {
     CHECK(test, !mcpserve_bench_answer_has(97, "far_away"));
 }
 
+static void fill_table(endpoints_state *table) {
+    static char tool[NAME_ROOM];
+    static char action[NAME_ROOM];
+    menu_reset(table);
+    menu_server(table, "reader@service.test", 1);
+    menu_family(table, 0, 0, "kiosk");
+    menu_endpoint(table, 0, "/mcp", 1);
+    for (uint16_t row = 0; row < ENDPOINTS_TOOLS_MAX; row++) {
+        menu_tool_row declared = {tool, "", "Invented.", "{\"type\":\"object\"}", {1, row < TOOLS_A_SLOT ? 2 : 3}, row % TOOLS_A_SLOT, 0, 0};
+        menu_action_row run = {"kiosk", action, tool};
+        (void)snprintf(tool, sizeof tool, "tool_%03u", (unsigned)row);
+        (void)snprintf(action, sizeof action, "act_%03u", (unsigned)row);
+        menu_tool(table, row, &declared);
+        menu_action(table, row, &run);
+    }
+}
+
+static void t_every_tool_of_a_full_table_is_listed_and_runs(ctest_t *test) {
+    static const char last_body[] = "{\"jsonrpc\":\"2.0\",\"id\":9,\"method\":\"tools/call\",\"params\":{\"name\":\"kiosk\","
+                                    "\"arguments\":{\"action\":\"act_191\"}}}";
+    static char action[NAME_ROOM];
+    bench_http http = mcpserve_bench_call(105, member_email, list_body);
+    call_request request = {0};
+    core_str_t args = {NULL, 0};
+    CHECK(test, mcpserve_bench_open());
+    fill_table(mcpserve_bench_table());
+    CHECK(test, bench_open_with(mcpserve_bench_table()));
+    CHECK_EQ_I64(test, bench_known(0, 41, member_email), EVTEST_OK);
+    CHECK_EQ_I64(test, bench_step_http(&http), EVTEST_OK);
+    for (uint32_t row = 0; row < ENDPOINTS_TOOLS_MAX; row++) {
+        (void)snprintf(action, sizeof action, "act_%03u", (unsigned)row);
+        CHECK(test, mcpserve_bench_answer_has(105, action));
+    }
+    http = mcpserve_bench_call(106, member_email, last_body);
+    CHECK_EQ_I64(test, bench_step_http(&http), EVTEST_OK);
+    CHECK(test, bench_envelope(0, &request, &args));
+    CHECK_EQ_U64(test, request.address.slot, 3);
+    CHECK_EQ_U64(test, request.ticket.tool, (ENDPOINTS_TOOLS_MAX - 1) % TOOLS_A_SLOT);
+    CHECK(test, bench_call_of(106) != NULL && bench_call_of(106)->pending.tool == ENDPOINTS_TOOLS_MAX - 1);
+}
+
 static void t_a_server_without_a_people_list(ctest_t *test) {
     menu_oracle_mode refused = {MENU_ORACLE_REFUSE, {0}, caller_refusal_text(0)};
     bench_http http = mcpserve_bench_call(100, member_email, ping_body);
@@ -183,6 +227,7 @@ CTEST_SUITE("mcpserve_table", {"only_the_last_part_closes_a_call", t_only_the_la
             {"a_pending_for_a_busy_connection_is_ignored", t_a_pending_for_a_busy_connection_is_ignored},
             {"a_tool_of_a_system_past_the_slots_is_hidden", t_a_tool_of_a_system_past_the_slots_is_hidden},
             {"a_family_keeps_only_its_served_actions", t_a_family_keeps_only_its_served_actions},
+            {"every_tool_of_a_full_table_is_listed_and_runs", t_every_tool_of_a_full_table_is_listed_and_runs},
             {"a_server_without_a_people_list", t_a_server_without_a_people_list},
             {"a_table_with_a_span_past_its_texts_fails", t_a_table_with_a_span_past_its_texts_fails},
             {"a_request_on_a_path_not_served_is_left_alone", t_a_request_on_a_path_not_served_is_left_alone},

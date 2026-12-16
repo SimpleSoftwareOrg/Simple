@@ -17,7 +17,7 @@ merged catalogs `lib/mod/mcpserve/catalog`, `http`, `call`, `caller`, `clock` an
 | reads | `endpoints.table`, `caller.emails`, `mcpserve.calls`, `declare.table` (Front's own table, ruling BN2), `mcpserve.kept` |
 | slots | 0 received, 1 closed, 2 send, 3 tick, 4 ask, 5 known, 6 refused, 7 pending, 8 resumed, 9 to 21 `call.request_1` to `_13` (named, folded), 22 to 34 the envelope of system 1 to 13 (open; the subsystem binds each to its `call.request_<n>`; slot 34 is no longer emitted), 35 `clock.wake`, 36 `io.blob_part` and 37 `io.blob_close` (open; Front binds them), 38 `io.blob_stored` (named, folded), 39 `http.send_blob` (open; Front binds it), 40 `mcpserve.answer_kept` (named, folded) |
 | state | `mcpserve_state`, 263,128 bytes: one `mcpserve_calls` of 262,224 bytes (`mcpserve.h`): `wake_s` at 262,216 and `held_timeouts` at 262,220 follow the calls; then `mcpserve_kept` (904 bytes) at 262,224 |
-| scratch | `mcpserve_scratch`, 1,697,024 bytes: arena 1 MiB, text 32,768, body 262,144, arguments 65,536, answer 262,400 and the server view |
+| scratch | `mcpserve_scratch`, 1,699,584 bytes: arena 1 MiB, text 32,768, body 262,144, arguments 65,536, answer 262,400 and the server view |
 
 The module is pure: no writable data, no I/O, no allocation, no recursion. Handlers see the state before their own
 record is folded.
@@ -166,7 +166,7 @@ bytes it is about to send, and the blob driver serves only content that hashes t
 | `tests/mcpserve_stored_test.c` | stored records with extreme values (T1), saturating counters |
 | `tests/mcpserve_declaring_test.c` | ruling BN2: before complete a call and a list are not routed, parked, asked or stored; the same call is routed once complete |
 | `tests/mcpserve_pair_test.c` | `http.route` and `mcpserve.serve` in one subsystem: for every state the pair fuzz draws (3 Front tables, 5 endpoint tables, 5 paths, 5 verbs, known and unknown time, stored or not, 3 bodies: 4,500 records) exactly one of them answers, or the catalog refuses the record before either sees it (a verb out of range not stored); each state twice, through the kits and with both handlers called directly on one view |
-| `tests/mcpserve_pair_fuzz.c` | the same property for states drawn from the input: every input directly, one in 16 also through the kits (a kit delivery digests every state it checks, the 552,120-byte table among them) |
+| `tests/mcpserve_pair_fuzz.c` | the same property for states drawn from the input: every input directly, one in 16 also through the kits (a kit delivery digests every state it checks, the 554,424-byte table among them) |
 | `tests/mcpserve_fuzz.c` | stored pending, resumed and known records first, then requests, ticks, answers and refusals; the table always refolds to itself |
 
 `tests/mcpserve_bench.c` is the bench kit: the subsystem with fixtures for `endpoints.table`, `declare.table` (empty

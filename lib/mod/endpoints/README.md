@@ -12,7 +12,7 @@ another module, no allocation, no recursion.
 |---|---|
 | Descriptor | `endpoints_module`, named `endpoints.table` |
 | Slots | 0 `declare.row` (handled and folded), 1 `endpoints.verdict` (emitted, at most 1 per row) |
-| Selector | `endpoints.table`, the whole `endpoints_state` (552,120 bytes), one fold: `declare.row` |
+| Selector | `endpoints.table`, the whole `endpoints_state` (554,424 bytes), one fold: `declare.row` |
 | Read | `endpoints.table`, `ENDPOINTS_STATE_BYTES` |
 | Scratch | none |
 | Instance | one, in Front's serving subsystem; its `initial` object sets `own` (the subsystem's system number and slot) |
@@ -36,7 +36,7 @@ Rules in order; the first that applies decides.
 | 4 | 6 `MALFORMED` | `declare_wire_read` refuses the wire (caps, UTF-8, fields of another kind); an action with a name but no family or no tool; an endpoint path not 1 to 64 printable bytes starting with `/` without `?`, `#`, `%` or space, `verbs` 0 or with bit 7, `serve` not 1 | unchanged | fix the row |
 | 5 | 1 `ACCEPTED` | the slot holds this row with this hash (an endpoint: `endpoint_hash[row]`) | unchanged, `generation` unchanged | stop sending it |
 | 6 | 4 `NAME_TAKEN` | a tool name held by another tool (any address); a family name by another family; an action name by another action of the same family; an action's tool by another action; an endpoint path by another endpoint | unchanged | rename, or retire the other row first |
-| 7 | 5 `FULL` | a new tool with 160 slots taken; a family row of 24 or more; an endpoint row of 8 or more; texts or list bytes past their caps after the old run is removed | unchanged | shorten or retire rows |
+| 7 | 5 `FULL` | a new tool with 192 slots taken; a family row of 24 or more; an endpoint row of 8 or more; texts or list bytes past their caps after the old run is removed | unchanged | shorten or retire rows |
 | 8 | 1 `ACCEPTED` | otherwise | slot set or replaced, `generation` + 1 (saturating) | stop sending it |
 
 A verdict carries the row's address, kind, index and hash, and `generation` after the decision.
@@ -44,13 +44,13 @@ A verdict carries the row's address, kind, index and hash, and `generation` afte
 ## Layout
 
 ```
-endpoints_state (552,120 bytes, one selector)
+endpoints_state (554,424 bytes, one selector)
   0       own            call_address {system, slot}     from initial, never folded
   4       reserved       u32
   8       rows           endpoints_rows: count, 8 x {path[64], path_bytes, verbs, serve, accepted}
   592     endpoint_hash  8 x 32 bytes
-  848     menu           generation, list_bytes, counts, ignored, server, 160 tools, 24 families, 192 actions
-  27,824  texts          used, reserved, bytes[524,288]
+  848     menu           generation, list_bytes, counts, ignored, server, 192 tools, 24 families, 192 actions
+  30,128  texts          used, reserved, bytes[524,288]
 
 texts.bytes:  [ run of row A | run of row C | run of row B' | 0 0 0 ... ]
                 ^ spans of A   ^ spans of C   ^ spans of B'  ^ used
@@ -82,9 +82,9 @@ replaced.
 | family and action summary | 1,024 | 188, 94 |
 | server name, version, instructions, email, service name | 64, 32, 8,192, 254, 128 | 11, 5, 441 |
 | endpoint path | 64 | 4 |
-| tools, families, actions, endpoints | 160, 24, 192, 8 | 99, 15, 99, 1 |
+| tools, families, actions, endpoints | 192, 24, 192, 8 | 160, 20, 160, 1 (the start prints them: `tools 160 of 192`) |
 | texts (`ENDPOINTS_TEXT_MAX`) | 524,288 | about 125,000 |
-| list strings (`ENDPOINTS_LIST_MAX`: schemas, family and action strings) | 98,304 | about 64,000 |
+| list strings (`ENDPOINTS_LIST_MAX`: schemas, family and action strings) | 131,072 | about 90,000, printed at the start |
 
 ## Who reads the table
 
@@ -104,9 +104,9 @@ row to both and compares the verdict and the whole state byte for byte.
 |---|---|
 | `endpoints_verdict_test.c` | every verdict with its row and the state before and after (digests pinned) |
 | `endpoints_order_test.c` | the order of rules when a row breaks two; zero `own`; `own` against the system number |
-| `endpoints_caps_test.c` | every string cap at its limit and one past; 160 tools, 24 families, 192 actions, 8 endpoints, and one row past each; the texts and list caps |
+| `endpoints_caps_test.c` | every string cap at its limit and one past; 192 tools, 24 families, 192 actions, 8 endpoints, and one row past each; the texts and list caps |
 | `endpoints_texts_test.c` | replaced and retired rows moving the texts (literal bytes); the club-size table; a refold builds the same bytes |
 | `endpoints_readers_test.c` | `httproute_match` after every change; the tool list rendered in family order from the state; strings at every span |
 | `endpoints_stored_test.c` | ruling T1: stored rows with extreme fields; saturation; a state at every extreme; a row of a refused step |
 | `endpoints_agree_test.c` | `the_fold_and_the_handler_agree_on_every_row`, `the_fold_and_the_verdict_agree_on_every_row`, the fold in a bench of another system |
-| `endpoints_fuzz.c` | up to 8 stored rows with extreme fields folded first, then up to 12 generated or raw rows, each decided by `endpoints_decide` and folded, against the model; on one input in eight the last row is stepped through the kit as a host steps it (handler, fold, verdict) with every state check on; at the end the whole state equals the model's, the texts are sound and routes are matched inside the state. Only one row in eight inputs is stepped because a checked step digests the whole 552,120-byte state, about 2.5 ms in the fuzz build |
+| `endpoints_fuzz.c` | up to 8 stored rows with extreme fields folded first, then up to 12 generated or raw rows, each decided by `endpoints_decide` and folded, against the model; on one input in eight the last row is stepped through the kit as a host steps it (handler, fold, verdict) with every state check on; at the end the whole state equals the model's, the texts are sound and routes are matched inside the state. Only one row in eight inputs is stepped because a checked step digests the whole 554,424-byte state, about 2.5 ms in the fuzz build |

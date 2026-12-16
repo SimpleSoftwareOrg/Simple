@@ -15,7 +15,7 @@ an `http.send` with `last` closes the call this module just answered.
 | emits | `http.send` (slot 2): at most 4 per `call.reply` (a reply is at most four parts), at most 4 per `clock.tick` (one part for each of the 4 calls); `mcpserve.answer_mended` (slot 3): at most 1 per `call.reply` |
 | folds | none (`state_bytes` 0) |
 | reads | `endpoints.table` (read 0), `mcpserve.calls` (read 1) |
-| scratch | `reply_scratch`, 1,697,024 bytes, the type of `mcpserve.serve` |
+| scratch | `reply_scratch`, 1,699,584 bytes, the type of `mcpserve.serve` |
 
 The border rules keep this package from including `mcpserve.h`, so `reply.h` mirrors the layout `mcpserve.h` fixes and
 `tests/reply_layout_test.c` pins every offset and size to the tables below.
@@ -70,7 +70,7 @@ restart (`rt.started` empties the table) all end without a second answer.
 
 `reply_call` is 65,544 bytes. The tail holds the parts of `mcpserve.pending` in the order id, version, method, name,
 email, arguments. `reply_scratch` is `arena` 1,048,576, `text` 32,768, `body` 262,144, `args` 65,536, `answer` 262,400 and
-the 25,600-byte `mcpwrap_server`.
+the 28,160-byte `mcpwrap_server`.
 
 ## Choices
 

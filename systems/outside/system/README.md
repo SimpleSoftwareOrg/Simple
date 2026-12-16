@@ -15,7 +15,7 @@ the budgets. The BUCK target is `system`. It does not wire Outside into the club
 | `icash` (7) | `icash.sync` 21,408 bytes (scratch 21,480; 16,432 of it the F515 backfill), `icash.request` 72 (scratch 6,672), `icash.parse_menu` 624 (scratch 7,168), `icash.parse_receipts` 848 (scratch 7,168), `outcall.queue` 1,656, `icash.seen` 26,664 (folds only), `icash.parse_lines` 72 (scratch: one `icash_lines_receipt`, F513) |
 | `d1` (5) | `d1.sync` 600 (scratch 640), `d1.request` (stateless, scratch 40,728), `d1.parse` 1,448 (scratch 14,624), `outcall.queue`, `d1.seen` 129,112 (folds only) |
 | `viva` (4) | `viva.sync` 552 (scratch 1,024), `viva.request` (stateless, scratch 1,248), `viva.parse` 744 (scratch 26,400), `outcall.queue` |
-| `sync` (4) | `sync.ask` (stateless, scratch 262,400), `sync.view` (stateless), `declare.rows` 21,616 (scratch 32,768), `call.unwrap_3` (`call_3_module`, 8) |
+| `sync` (4) | `sync.ask` (stateless, scratch 262,400), `sync.view` (stateless), `declare.rows` 23,408 (scratch 32,768), `call.unwrap_3` (`call_3_module`, 8) |
 | binds | slot 0 of `icash.sync`, `d1.sync`, `viva.sync`, `icash.seen` and `d1.seen` to `sync.run_wanted` (fold-only binds to the kind of the `sync` subsystem); no other bind: the slots of `call.unwrap_3` resolve through `outside_foreign` |
 | initial | `declare.rows`: `table.tools` = `sync_rows` (`SYNC_TOOLS` 2), `progress.own` {3, 4}; each `outcall.queue`: `blobs.system` 3 |
 | inputs (14) | `clock.tick` of `icash`, `d1`, `viva`, `sync`; `outcall.answered` of `icash`, `d1`, `viva`; `io.blob_stored` of `icash`, `d1`, `viva`; the venue settings `icash.tills_set`, `d1.brands_set`, `viva.config_set` (T679a, posted by the club's start), `viva.account_set` (CW8: whether both Viva account keys are given) |

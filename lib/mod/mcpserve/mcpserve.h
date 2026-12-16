@@ -6,6 +6,7 @@
 
 #include "lib/fmt/mcpwrap/mcpwrap.h"
 #include "lib/mod/clock/catalog/clockwake.h"
+#include "lib/mod/endpoints/catalog/endpoints_catalog.h"
 #include "lib/mod/mcpserve/catalog/mcpserve_catalog.h"
 #include "lib/rt/evdecl/evdecl.h"
 
@@ -113,8 +114,13 @@ _Static_assert(sizeof(mcpserve_kept_row) == 56, "a kept answer is 56 bytes");
 _Static_assert(sizeof(mcpserve_kept) == 904, "the kept answers are 904 bytes");
 _Static_assert(offsetof(mcpserve_state, kept) == 262224, "the kept answers follow the call table");
 _Static_assert(sizeof(mcpserve_state) == 263128, "the state is 263,128 bytes");
-_Static_assert(sizeof(mcpwrap_server) == 25600, "the server view is 25,600 bytes");
-_Static_assert(sizeof(mcpserve_scratch) == 1697024, "the scratch is 1,697,024 bytes");
+_Static_assert(sizeof(mcpwrap_server) == 28160, "the server view is 28,160 bytes");
+_Static_assert(MCPWRAP_TOOLS == ENDPOINTS_TOOLS_MAX && MCPWRAP_FAMILIES == ENDPOINTS_FAMILIES_MAX && MCPWRAP_ACTIONS == ENDPOINTS_ACTIONS_MAX,
+               "the served view holds every row of the endpoint table");
+_Static_assert(MCPSERVE_TOOL_MAX == ENDPOINTS_TOOLS_MAX - 1, "a pending call names any tool of the endpoint table");
+_Static_assert(MCPSERVE_FAMILY_MAX == ENDPOINTS_FAMILIES_MAX - 1, "a pending call names any family of the endpoint table");
+_Static_assert(MCPSERVE_ACTION_MAX == ENDPOINTS_ACTIONS_MAX - 1, "a pending call names any action of the endpoint table");
+_Static_assert(sizeof(mcpserve_scratch) == 1699584, "the scratch is 1,699,584 bytes");
 _Static_assert(MCPSERVE_SYSTEMS_SERVED <= EV_MAX_SYSTEMS, "every served system is a system number");
 _Static_assert(MCPSERVE_SYSTEMS_SERVED < 32, "a served system is a bit of a 32-bit mask");
 _Static_assert(MCPSERVE_EVERY_SYSTEM == (1u << (MCPSERVE_SYSTEMS_SERVED + 1u)) - 2u, "every served system is one bit");

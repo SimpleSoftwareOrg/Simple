@@ -25,5 +25,6 @@ extern const root_binding club_bindings[CLUB_BINDINGS];
 extern const evhost_config club_host;
 
 bool club_check(void *context, char *problem, uint32_t capacity);
+void club_counts(void *context, char *text, uint32_t capacity);
 
 #endif
