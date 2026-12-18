@@ -50,7 +50,10 @@ record is folded.
    262,144 bytes of buffer (262,143 of content, as today); the answer is sent as up to five `http.send` of 65,480
    bytes, the last one with `last` 1.
 6. A call is admitted by `caller_admit` with the table's service email: a forged token is a bare 403; a refusal is
-   today's tool error with its text; a reader is caller 2 with the service email, a logged caller 3, a signed-in
+   today's tool error with its text. The service reader may call only the tools of `service_tools` in Front's own server
+   row (`declare.table`; no row or no list: none); any other call is answered `Refused: this service token may not use this
+   action. Nothing changed.` before anything is parked, asked or sent, so the log holds the request with its identity 2
+   and the refusal (`http.send`). A reader is caller 2 with the service email, a logged caller 3, a signed-in
    person 1.
 7. A caller in `caller.emails` gets the envelope at once: `call.request {ticket {conn, person, tool row, caller},
    starts, address, args}` on the slot of the tool's system, then `mcpserve.pending {state 1}`. A caller not in the

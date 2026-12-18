@@ -126,8 +126,9 @@ static void generated_rows(const uint8_t *bytes) {
                                     rows_annotations[bytes[7] % 5], {0}};
     generated_family = (declare_family){rows_names[bytes[3] % 8], rows_names[bytes[4] % 8], "summary", bytes[7], {0}};
     generated_action = (declare_action){rows_names[bytes[4] % 8], rows_names[bytes[3] % 8], "do", rows_tools[bytes[5] % 8]};
-    generated_server = (declare_server){rows_names[bytes[3] % 8], "1.0", "ask", "a@example.org", "Reader",
-                                        (uint8_t)(bytes[7] & 1u), {0}};
+    generated_server = (declare_server){.name = rows_names[bytes[3] % 8], .version = "1.0", .instructions = "ask",
+                                        .service_email = "a@example.org", .service_name = "Reader",
+                                        .has_directory = (uint8_t)(bytes[7] & 1u)};
     generated_endpoint = (declare_endpoint){rows_paths[bytes[3] % 8], (uint8_t)(1 + bytes[4] % 127), 1, bytes[7], {0}};
     if (bytes[6] & 4u) generated_endpoint.verbs = 0;
     if (bytes[6] & 8u) generated_endpoint.serve = 2;

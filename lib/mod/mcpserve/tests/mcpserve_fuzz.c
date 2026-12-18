@@ -295,6 +295,7 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     clock_us = bench_t0;
     require(opened ? mcpserve_bench_reset() : mcpserve_bench_open());
     opened = true;
+    require(bench_front(menu_reader_front(1)));
     require(mcpserve_bench_fold(BENCH_KNOWN, packed, pack_caller((const uint8_t[]){0, 0, 0, 40}, BENCH_KNOWN)) == EVTEST_OK);
     for (uint32_t record = 0; record < PRELUDE_MAX && offset + PRELUDE_BYTES <= size && data[offset] < 96u; record++) {
         prelude(data + offset);

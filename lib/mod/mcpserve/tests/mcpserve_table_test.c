@@ -173,6 +173,7 @@ static void t_a_server_without_a_people_list(ctest_t *test) {
     CHECK_EQ_I64(test, bench_step_http(&http), EVTEST_OK);
     CHECK(test, bench_same_answer(100, &http, &refused));
     http = mcpserve_bench_call(101, NULL, ping_body);
+    CHECK(test, bench_front(menu_reader_front(0)));
     http.check.identity = BENCH_IDENTITY_READER;
     CHECK_EQ_I64(test, bench_step_http(&http), EVTEST_OK);
     CHECK(test, bench_envelope(0, &request, &args));

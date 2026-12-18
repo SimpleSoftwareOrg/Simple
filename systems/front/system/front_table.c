@@ -9,8 +9,12 @@ static const char front_instructions[] =
     "changes are immediate or wait for an outside system. Times are the venue's local time unless a tool says "
     "otherwise.";
 
+static const char *const front_reader_tools[] = {"submit_invoice_file", "list_invoice_files_to_read", "submit_invoice_reading"};
+
 const declare_server front_server = {.name = "simple-club", .version = "0.2.0", .instructions = front_instructions,
-                                     .service_email = "invoice-reader@service.invalid", .has_directory = 1};
+                                     .service_email = "invoice-reader@service.invalid", .service_tools = front_reader_tools,
+                                     .has_directory = 1,
+                                     .service_tool_count = sizeof front_reader_tools / sizeof front_reader_tools[0]};
 
 const declare_tool front_tools[FRONT_TOOLS] = {
     {.name = "list_notifications",

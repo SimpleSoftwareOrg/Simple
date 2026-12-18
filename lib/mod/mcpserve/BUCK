@@ -72,6 +72,8 @@ c_test(name = "mcpserve_answer_test", srcs = ["tests/mcpserve_answer_test.c"], d
 
 c_test(name = "mcpserve_call_test", srcs = ["tests/mcpserve_call_test.c"], deps = [":bench", "//lib/rt/evtest:evtest"])
 
+c_test(name = "mcpserve_service_test", srcs = ["tests/mcpserve_service_test.c"], deps = [":bench", "//lib/rt/evtest:evtest"])
+
 c_test(
     name = "mcpserve_park_test",
     srcs = ["tests/mcpserve_park_test.c"],
