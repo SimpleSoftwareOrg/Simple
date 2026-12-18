@@ -74,6 +74,41 @@ static void t_only_the_one_who_opened_an_upload_may_end_it(ctest_t *test) {
     CHECK_EQ_U64(test, gate_why(), CASES_WHY_NO_FILE);
 }
 
+typedef struct owner_row {
+    uint8_t owner_kind;
+    uint32_t done_status;
+    uint32_t store_status;
+    uint32_t why;
+    uint32_t stored;
+} owner_row;
+
+static const owner_row owner_rows[] = {
+    {CASES_OWNER_CASE, 202, 200, CASES_WHY_ALLOWED, 1},
+    {CASES_OWNER_ARTICLE, 404, 404, CASES_WHY_NO_FILE, 0},
+    {0, 404, 404, CASES_WHY_NO_ACCESS, 0},
+};
+
+static bool opened_for(uint8_t owner_kind, uint32_t upload) {
+    cases_upload_opened opened = {.bytes = 5, .upload = upload, .owner = GATE_CASE, .person = GATE_OWNER, .owner_kind = owner_kind,
+                                  .scope = CASES_SCOPE_CASE, .kind = UPLOAD_KIND_IMAGE, .parts = 1};
+    if (gate_fold(CASES_UPLOAD_OPENED, &opened, sizeof opened) != EVTEST_OK) return false;
+    return cases_media_upload_of(gate_desk(), upload) != NULL;
+}
+
+static void t_an_open_upload_of_no_case_gets_no_rights_of_a_case(ctest_t *test) {
+    for (uint32_t index = 0; index < sizeof owner_rows / sizeof owner_rows[0]; index++) {
+        const owner_row *row = &owner_rows[index];
+        CHECK(test, gate_reset());
+        CHECK(test, opened_for(row->owner_kind, 900) && opened_for(row->owner_kind, 901));
+        gate_ask(UPLOAD_ASK_DONE, 900, gate_emails[GATE_OWNER]);
+        CHECK_EQ_U64(test, gate_status(), row->done_status);
+        gate_store(901, 5, UPLOAD_TYPE_JPEG, UPLOAD_PUT_OK);
+        CHECK_EQ_U64(test, gate_status(), row->store_status);
+        CHECK_EQ_U64(test, gate_why(), row->why);
+        CHECK_EQ_U64(test, gate_count(CASES_MEDIA_SET), row->stored);
+    }
+}
+
 static void t_a_grant_taken_away_before_the_end_stores_nothing(ctest_t *test) {
     uint32_t upload = 0;
     CHECK(test, gate_reset());
@@ -223,6 +258,7 @@ CTEST_SUITE("cases_gate_upload",
             {"who_may_open_an_upload_and_of_what_size", t_who_may_open_an_upload_and_of_what_size},
             {"an_open_upload_is_stored_and_its_number_stays", t_an_open_upload_is_stored_and_its_number_stays},
             {"only_the_one_who_opened_an_upload_may_end_it", t_only_the_one_who_opened_an_upload_may_end_it},
+            {"an_open_upload_of_no_case_gets_no_rights_of_a_case", t_an_open_upload_of_no_case_gets_no_rights_of_a_case},
             {"a_grant_taken_away_before_the_end_stores_nothing", t_a_grant_taken_away_before_the_end_stores_nothing},
             {"a_file_that_does_not_fit_is_not_recorded", t_a_file_that_does_not_fit_is_not_recorded},
             {"a_person_has_four_open_uploads_and_all_have_sixteen", t_a_person_has_four_open_uploads_and_all_have_sixteen},

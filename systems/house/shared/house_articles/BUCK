@@ -1,0 +1,24 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "house_articles",
+    srcs = glob(["src/*.c"]),
+    headers = ["house_articles.h"] + glob(["src/*.h"]),
+    deps = ["//lib/rt/evcontract:evcontract"],
+    exported_deps = [
+        "//lib/rt/evdecl:evdecl",
+        "//systems/house/knowhow/catalog:catalog",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_test(
+    name = "house_articles_test",
+    srcs = ["tests/house_articles_test.c"],
+    deps = [
+        ":house_articles",
+        "//lib/rt/evtest:evtest",
+        "//systems/house/foreign:foreign",
+        "//systems/house/knowhow/catalog:catalog",
+    ],
+)

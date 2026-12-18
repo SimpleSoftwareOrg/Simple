@@ -133,6 +133,34 @@ static void t_a_refused_step_is_counted(ctest_t *test) {
     CHECK_EQ_U64(test, state.steps_refused, 1);
 }
 
+static const cases_media_seen file_rows[] = {
+    {.owner_kind = CASES_OWNER_ARTICLE, .act = CASES_MEDIA_GET, .why = CASES_WHY_ALLOWED},
+    {.owner_kind = CASES_OWNER_CASE, .act = CASES_MEDIA_GET, .why = CASES_WHY_ALLOWED},
+    {.owner_kind = CASES_OWNER_ARTICLE, .act = CASES_MEDIA_STORE, .why = CASES_WHY_ALLOWED},
+    {.owner_kind = CASES_OWNER_ARTICLE, .act = CASES_MEDIA_GET, .why = CASES_WHY_NO_ACCESS},
+    {.owner_kind = CASES_OWNER_ARTICLE, .act = CASES_MEDIA_GET, .why = CASES_WHY_ERASED},
+};
+
+static void t_only_an_allowed_view_of_an_article_file_is_left_out(ctest_t *test) {
+    static const uint32_t allowed[] = {0, 1, 2, 2, 2};
+    static const uint32_t refused[] = {0, 0, 0, 1, 2};
+    memset(&state, 0, sizeof state);
+    for (uint32_t index = 0; index < sizeof file_rows / sizeof file_rows[0]; index++) {
+        cases_media_seen event = file_rows[index];
+        ev_head head = {.len = sizeof event, .kind = CASES_MEDIA_SEEN, .seq = 1, .time_us = noon_us};
+        event.person = PERSON;
+        event.media = 70;
+        event.owner = CASE;
+        CHECK(test, audit_kit_fold(&state, &head, &event));
+        CHECK_EQ_U64(test, cases_audit_held(&state, false), allowed[index]);
+        CHECK_EQ_U64(test, cases_audit_held(&state, true), refused[index]);
+    }
+    CHECK_EQ_U64(test, cases_audit_newest(&state, false, 1)->case_id, CASE);
+    CHECK_EQ_U64(test, cases_audit_newest(&state, false, 0)->case_id, 0);
+    CHECK_EQ_U64(test, cases_audit_newest(&state, true, 0)->case_id, 0);
+    CHECK_EQ_U64(test, cases_audit_newest(&state, true, 0)->media, 70);
+}
+
 CTEST_SUITE("cases_audit", {"an_allowed_call_is_kept_whole", t_an_allowed_call_is_kept_whole},
             {"after_64_refusals_in_a_day_the_rest_are_one_row", t_after_64_refusals_in_a_day_the_rest_are_one_row},
             {"a_new_day_starts_with_single_rows_again", t_a_new_day_starts_with_single_rows_again},
@@ -141,4 +169,5 @@ CTEST_SUITE("cases_audit", {"an_allowed_call_is_kept_whole", t_an_allowed_call_i
             {"a_busy_case_that_pushes_out_another_shows_in_its_count", t_a_busy_case_that_pushes_out_another_shows_in_its_count},
             {"refused_calls_that_leave_the_window_are_counted", t_refused_calls_that_leave_the_window_are_counted},
             {"a_want_filters_by_person_case_and_day", t_a_want_filters_by_person_case_and_day},
+            {"only_an_allowed_view_of_an_article_file_is_left_out", t_only_an_allowed_view_of_an_article_file_is_left_out},
             {"a_refused_step_is_counted", t_a_refused_step_is_counted})

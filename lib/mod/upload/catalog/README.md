@@ -15,6 +15,7 @@ event, only sizes, types and hashes. Nothing emits or consumes these entries yet
 | 5 | `upload.sent` | 32 bytes | none | handler to module |
 | 6 | `upload.revoked` | 16 bytes | none | module to handler |
 | 7 | `upload.sweep` | 8 bytes | none | module to handler |
+| 8 | `upload.article_asked` | 32 bytes | text, 255 | handler to module |
 
 Every entry starts with `starts` (u64 at 0, the start count in which it was made; both sides ignore another start) and
 `conn` (u64 at 8, the request it belongs to; a number is never used again), only `upload.sweep` has no `conn`. `reserved` bytes are zero.
@@ -39,6 +40,20 @@ for a file; parts and later requests under a permit do not.
 | 36 | `scope` | u8, 0..3 | none, staff, owners, case |
 | 37 | `part` | u8, 0..63 | the part |
 | 38 | `reserved` | u8[2] | zero |
+
+## upload.article_asked
+
+Asks to open an upload for a know-how article, with the verified email. Nothing sends it yet. It has no scope: the module decides from the
+article itself who may see the file. It is an entry of its own so that an article's number is never read as a case's. Finishing the upload and
+opening the file go through `upload.asked`.
+
+| Offset | Field | Type | Role |
+|---|---|---|---|
+| 16 | `bytes` | u64 | size of the file |
+| 24 | `article` | u32, 1.. | the article |
+| 28 | `email_bytes` | u16, 1..255 | tail part: the email |
+| 30 | `kind` | u8, 1..2 | image, video |
+| 31 | `reserved` | u8 | zero |
 
 ## upload.part_put
 

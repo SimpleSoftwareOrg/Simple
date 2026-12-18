@@ -19,6 +19,7 @@
 #include "systems/house/knowhow/knowhow_status/knowhow_status.h"
 #include "systems/house/knowhow/knowhow_store/knowhow_store.h"
 #include "systems/house/knowhow/knowhow_tally/knowhow_tally.h"
+#include "systems/house/shared/house_articles/house_articles.h"
 #include "systems/house/shared/house_roles/house_roles.h"
 #include "systems/house/system/house_system.h"
 #include "systems/house/system/tests/house_bench.h"
@@ -36,8 +37,8 @@ static void t_house_declares_knowhow_with_its_seven_instances_and_the_roles(ctes
     CHECK_EQ_STR(test, house_system.subsystems[0].name, "knowhow");
     CHECK(test, house_system.subsystems[0].catalog == &knowhow_catalog);
     CHECK_EQ_U64(test, house_system.subsystems[0].instance_count, 7);
-    CHECK_EQ_U64(test, house_system.shared_count, 1);
-    CHECK(test, house_system.shared[0].module == &house_roles_module);
+    CHECK_EQ_U64(test, house_system.shared_count, 2);
+    CHECK(test, house_system.shared[0].module == &house_roles_module && house_system.shared[1].module == &house_articles_module);
     for (uint16_t index = 0; index < HOUSE_KNOWHOW_INSTANCES; index++) {
         CHECK(test, house_system.subsystems[0].instances[index].module == modules[index]);
     }
@@ -86,7 +87,7 @@ static void t_only_a_call_can_erase(ctest_t *test) {
 }
 
 static void t_house_takes_tick_and_stored_blob_and_sends_wake_and_blob_writes(ctest_t *test) {
-    CHECK_EQ_U64(test, house_system.input_count, 6);
+    CHECK_EQ_U64(test, house_system.input_count, 7);
     CHECK_EQ_U64(test, house_system.inputs[0].kind, KNOWHOW_CLOCK_TICK);
     CHECK_EQ_U64(test, house_system.inputs[1].kind, KNOWHOW_IO_BLOB_STORED);
     CHECK_EQ_U64(test, house_system.inputs[2].kind, CASES_CLOCK_TICK);
@@ -101,6 +102,7 @@ static void t_house_takes_and_answers_the_media_handlers_events(ctest_t *test) {
     CHECK_EQ_U64(test, house_system.inputs[3].kind, CASES_UPLOAD_ASKED);
     CHECK_EQ_U64(test, house_system.inputs[4].kind, CASES_UPLOAD_FINISHED);
     CHECK_EQ_U64(test, house_system.inputs[5].kind, CASES_UPLOAD_SENT);
+    CHECK_EQ_U64(test, house_system.inputs[6].kind, CASES_UPLOAD_ARTICLE_ASKED);
     for (uint16_t index = 0; index < 3u; index++) {
         CHECK_EQ_U64(test, house_system.outlets[4u + index].kind, house_system.inputs[3u + index].kind);
     }

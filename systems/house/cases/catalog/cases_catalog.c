@@ -250,6 +250,31 @@ static const ev_field cases_rights_changed_fields[] = {
     {.name = "person", .scalar = EV_U32, .offset = offsetof(cases_rights_changed, person), .count = 1},
 };
 
+static const ev_field cases_article_upload_fields[] = {
+    {.name = "conn", .scalar = EV_U64, .offset = offsetof(cases_article_upload, conn), .count = 1},
+    {.name = "bytes", .scalar = EV_U64, .offset = offsetof(cases_article_upload, bytes), .count = 1},
+    {.name = "upload", .scalar = EV_U32, .offset = offsetof(cases_article_upload, upload), .count = 1,
+     .bounded = true, .low = 1, .high = UINT32_MAX},
+    {.name = "article", .scalar = EV_U32, .offset = offsetof(cases_article_upload, article), .count = 1,
+     .bounded = true, .low = 1, .high = UINT32_MAX},
+    {.name = "person", .scalar = EV_U32, .offset = offsetof(cases_article_upload, person), .count = 1,
+     .bounded = true, .low = 1, .high = UINT32_MAX},
+    {.name = "kind", .scalar = EV_U8, .offset = offsetof(cases_article_upload, kind), .count = 1,
+     .bounded = true, .low = CASES_UPLOAD_IMAGE, .high = CASES_UPLOAD_VIDEO},
+    {.name = "parts", .scalar = EV_U8, .offset = offsetof(cases_article_upload, parts), .count = 1,
+     .bounded = true, .low = 1, .high = CASES_MEDIA_PARTS},
+    {.name = "reserved", .scalar = EV_U8, .role = EV_RESERVED, .offset = offsetof(cases_article_upload, reserved), .count = 2},
+};
+
+static const ev_field cases_media_removed_fields[] = {
+    {.name = "media", .scalar = EV_U32, .offset = offsetof(cases_media_removed, media), .count = 1,
+     .bounded = true, .low = 1, .high = UINT32_MAX},
+    {.name = "article", .scalar = EV_U32, .offset = offsetof(cases_media_removed, article), .count = 1,
+     .bounded = true, .low = 1, .high = UINT32_MAX},
+    {.name = "editor", .scalar = EV_U32, .offset = offsetof(cases_media_removed, editor), .count = 1,
+     .bounded = true, .low = 1, .high = UINT32_MAX},
+};
+
 const ev_entry cases_case_set_entry = {
     .name = "cases.case_set", .border = EV_INTERNAL, .use = EV_CONSUMED, .fixed_bytes = sizeof(cases_case_set),
     .fields = cases_case_set_fields, .field_count = sizeof cases_case_set_fields / sizeof cases_case_set_fields[0],
@@ -325,6 +350,15 @@ const ev_entry cases_rights_changed_entry = {
     .fields = cases_rights_changed_fields,
     .field_count = sizeof cases_rights_changed_fields / sizeof cases_rights_changed_fields[0]};
 
+const ev_entry cases_article_upload_entry = {
+    .name = "cases.article_upload", .border = EV_INTERNAL, .use = EV_CONSUMED, .fixed_bytes = sizeof(cases_article_upload),
+    .fields = cases_article_upload_fields,
+    .field_count = sizeof cases_article_upload_fields / sizeof cases_article_upload_fields[0]};
+
+const ev_entry cases_media_removed_entry = {
+    .name = "cases.media_removed", .border = EV_EXTERNAL, .use = EV_CONSUMED, .fixed_bytes = sizeof(cases_media_removed),
+    .fields = cases_media_removed_fields, .field_count = sizeof cases_media_removed_fields / sizeof cases_media_removed_fields[0]};
+
 static const ev_entry *const cases_entries[] = {
     &cases_case_set_entry,    &cases_related_entry,    &cases_person_set_entry,  &cases_person_role_entry,
     &cases_entry_added_entry, &cases_action_set_entry, &cases_action_done_entry, &cases_outcome_set_entry,
@@ -332,7 +366,8 @@ static const ev_entry *const cases_entries[] = {
     &clock_tick_entry,        &call_asked_entry,       &call_reply_entry,        &declare_row_entry,
     &clock_wake_entry,        &cases_media_set_entry,  &cases_media_seen_entry,  &cases_upload_opened_entry,
     &cases_rights_changed_entry, &upload_asked_entry,  &upload_finished_entry,   &upload_answer_entry,
-    &upload_serve_entry,      &upload_sent_entry,      &upload_revoked_entry,    &upload_sweep_entry};
+    &upload_serve_entry,      &upload_sent_entry,      &upload_revoked_entry,    &upload_sweep_entry,
+    &cases_article_upload_entry, &cases_media_removed_entry, &upload_article_asked_entry};
 
 static const ev_catalog *const cases_libraries[] = {&clock_library, &call_library, &declare_library, &upload_library};
 

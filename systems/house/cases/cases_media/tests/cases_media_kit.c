@@ -42,6 +42,11 @@ void media_kit_erase(cases_media_state *state, uint8_t target_kind, uint32_t tar
     media_kit_fold(state, CASES_ERASED, kit_payload, sizeof event + 1u);
 }
 
+void media_kit_remove(cases_media_state *state, uint32_t media, uint32_t article) {
+    cases_media_removed event = {.media = media, .article = article, .editor = MEDIA_KIT_EDITOR};
+    media_kit_fold(state, CASES_MEDIA_REMOVED, &event, sizeof event);
+}
+
 uint32_t media_kit_fate(const cases_media_state *state, uint8_t seed, uint32_t part) {
     uint8_t hash[CASES_HASH_BYTES];
     media_kit_hash(hash, seed, part);

@@ -15,6 +15,9 @@ Selector `cases.audit`, 499,752 bytes, two windows of 48-byte rows:
 The windows are only what `get_case_audit` can show. The event log keeps every `cases.viewed` record for good, so a row
 that leaves a window is not lost. This is the one `cases` table that overwrites its oldest rows.
 
+An allowed view of a know-how article's file (F535) stays out of the window and is only in the event log: a training photo that everybody opens would
+push out the views of cases. A refused one, and every file added, is shown.
+
 What left a window is counted: `cases_audit_older_calls` for each window (a shared refused row counts all its calls), and
 `cases_audit_older_of` for the allowed calls of one case (1,024 cases). `get_case_audit` prints the time of the oldest row
 it still holds and these counts, so a busy case that pushes out another one's rows shows in the other one's count.

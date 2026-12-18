@@ -10,11 +10,16 @@ static uint8_t parts_of(uint64_t bytes) {
     return ((bytes + UPLOAD_PART_BYTES - 1u) / UPLOAD_PART_BYTES) & UINT8_MAX;
 }
 
-static uint16_t open_status(const upload_asked *event) {
-    if (event->scope != UPLOAD_SCOPE_CASE || event->case_id == 0u || event->bytes == 0u) return CASES_GATE_BAD;
-    if (event->kind != UPLOAD_KIND_IMAGE && event->kind != UPLOAD_KIND_VIDEO) return CASES_GATE_BAD;
-    if (event->bytes > (event->kind == UPLOAD_KIND_IMAGE ? CASES_GATE_IMAGE_MAX : CASES_GATE_VIDEO_MAX)) return CASES_GATE_TOO_LARGE;
+static uint16_t open_status(const cases_gate_wish *wish) {
+    if (!wish->fits || wish->owner == 0u || wish->bytes == 0u) return CASES_GATE_BAD;
+    if (wish->kind != UPLOAD_KIND_IMAGE && wish->kind != UPLOAD_KIND_VIDEO) return CASES_GATE_BAD;
+    if (wish->bytes > (wish->kind == UPLOAD_KIND_IMAGE ? CASES_GATE_IMAGE_MAX : CASES_GATE_VIDEO_MAX)) return CASES_GATE_TOO_LARGE;
     return CASES_GATE_OK;
+}
+
+static bool owner_room(const cases_gate_run *run, const cases_gate_wish *wish) {
+    if (wish->owner_kind != CASES_OWNER_ARTICLE) return true;
+    return cases_media_article_room(run->facts.media, run->facts.desk, wish->owner, run->head->time_us);
 }
 
 static bool open_room(const cases_gate_run *run, uint8_t parts) {
@@ -29,40 +34,56 @@ static void about(cases_gate_run *run, uint32_t owner, uint8_t owner_kind) {
     run->seen.owner_kind = owner_kind;
 }
 
-static cases_gate_verdict open_verdict(const cases_gate_run *run, const upload_asked *event) {
-    cases_gate_verdict verdict = {.status = open_status(event), .why = CASES_WHY_INVALID};
+static cases_gate_verdict open_verdict(const cases_gate_run *run, const cases_gate_wish *wish) {
+    cases_gate_verdict verdict = {.status = open_status(wish), .why = CASES_WHY_INVALID};
     if (verdict.status != CASES_GATE_OK) return verdict;
-    verdict = (cases_gate_verdict){CASES_GATE_NONE, cases_gate_case_why(run, event->case_id, HOUSE_CASE_MEDIA_ATTACH)};
+    verdict = (cases_gate_verdict){CASES_GATE_NONE, cases_gate_add_why(run, wish->owner_kind, wish->owner)};
     if (verdict.why != CASES_WHY_ALLOWED) return verdict;
-    if (!open_room(run, parts_of(event->bytes))) return (cases_gate_verdict){CASES_GATE_NO_ROOM, CASES_WHY_FULL};
+    if (!open_room(run, parts_of(wish->bytes)) || !owner_room(run, wish)) return (cases_gate_verdict){CASES_GATE_NO_ROOM, CASES_WHY_FULL};
     if (cases_media_uploads_left(run->facts.desk, run->head->time_us) == 0u) return later;
     if (cases_media_uploads_of(run->facts.desk, run->caller.person, run->head->time_us) >= CASES_MEDIA_PERSON_UPLOADS) return later;
     return verdict;
 }
 
-void cases_gate_open(cases_gate_run *run, const upload_asked *event) {
-    cases_upload_opened opened = {.conn = event->conn, .bytes = event->bytes, .owner = event->case_id, .person = run->caller.person,
-                                  .owner_kind = CASES_OWNER_CASE, .scope = CASES_SCOPE_CASE, .kind = event->kind,
-                                  .parts = parts_of(event->bytes)};
-    cases_gate_verdict verdict = open_verdict(run, event);
-    about(run, event->case_id, event->case_id != 0u ? CASES_OWNER_CASE : 0u);
+static uint32_t opened(cases_gate_run *run, const cases_gate_wish *wish) {
+    cases_gate_verdict verdict = open_verdict(run, wish);
+    about(run, wish->owner, wish->owner != 0u ? wish->owner_kind : 0u);
     if (verdict.why != CASES_WHY_ALLOWED) {
         cases_gate_finish(run, verdict);
-        return;
+        return 0;
     }
-    opened.upload = cases_media_new_number(run->facts.media, run->facts.desk, run->facts.book->seed ^ run->head->seq);
-    run->answer.bytes = event->bytes;
-    run->answer.upload = opened.upload;
-    run->answer.parts = opened.parts;
+    run->answer.upload = cases_media_new_number(run->facts.media, run->facts.desk, run->facts.book->seed ^ run->head->seq);
+    run->answer.bytes = wish->bytes;
+    run->answer.parts = parts_of(wish->bytes);
     run->answer.status = CASES_GATE_OK;
-    if (opened.upload == 0u || !cases_gate_emit_upload_opened(run->out, &opened)) return;
+    return run->answer.upload;
+}
+
+void cases_gate_open(cases_gate_run *run, const upload_asked *event) {
+    cases_gate_wish wish = {.bytes = event->bytes, .owner = event->case_id, .owner_kind = CASES_OWNER_CASE, .kind = event->kind,
+                            .fits = event->scope == UPLOAD_SCOPE_CASE};
+    cases_upload_opened record = {.conn = event->conn, .bytes = event->bytes, .owner = event->case_id, .person = run->caller.person,
+                                  .owner_kind = CASES_OWNER_CASE, .scope = CASES_SCOPE_CASE, .kind = event->kind,
+                                  .parts = parts_of(event->bytes)};
+    record.upload = opened(run, &wish);
+    if (record.upload == 0u || !cases_gate_emit_upload_opened(run->out, &record)) return;
+    (void)cases_gate_emit_upload_answer(run->out, &run->answer);
+}
+
+void cases_gate_open_article(cases_gate_run *run, const upload_article_asked *event) {
+    cases_gate_wish wish = {.bytes = event->bytes, .owner = event->article, .owner_kind = CASES_OWNER_ARTICLE, .kind = event->kind,
+                            .fits = true};
+    cases_article_upload record = {.conn = event->conn, .bytes = event->bytes, .article = event->article,
+                                   .person = run->caller.person, .kind = event->kind, .parts = parts_of(event->bytes)};
+    record.upload = opened(run, &wish);
+    if (record.upload == 0u || !cases_gate_emit_article_upload(run->out, &record)) return;
     (void)cases_gate_emit_upload_answer(run->out, &run->answer);
 }
 
 static uint8_t done_why(const cases_gate_run *run, const cases_media_upload *open) {
     if (open == NULL) return CASES_WHY_NO_FILE;
     if (open->person != run->caller.person) return CASES_WHY_NO_ACCESS;
-    return cases_media_upload_ended(open, run->head->time_us) ? CASES_WHY_NO_FILE : cases_gate_case_why(run, open->owner, HOUSE_CASE_MEDIA_ATTACH);
+    return cases_media_upload_ended(open, run->head->time_us) ? CASES_WHY_NO_FILE : cases_gate_add_why(run, open->owner_kind, open->owner);
 }
 
 void cases_gate_done(cases_gate_run *run, const upload_asked *event) {

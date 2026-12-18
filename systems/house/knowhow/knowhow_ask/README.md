@@ -38,6 +38,14 @@ archived ones instead of the others); `get_knowhow_article` shows, before the ta
 last check (or "Never checked") and staleness, its required reading, whether the caller marked the current version read
 (when it is required of everyone, of the caller by name, of a role or position, or marked), the readers of the receipt's version (owners only), and the links the caller may see.
 
+Files of an article (F535): the gate of the case files (`cases_gate`) decides who may open one, by the article's access. The rule for a view that
+is already open is the same for the files of cases and of articles:
+
+- An open view of a file ends as soon as its person may no longer see the file. It ends at once when the file or its case is removed, when a
+  grant is taken away, when the person is taken off the list or gets a new email, and when somebody who is no longer an owner has no other
+  right to the file. It ends about a second later when an article becomes owners-only, and a minute after midnight when a grant ended with
+  its day. A check that finds no view to end writes nothing to the log.
+
 Bounds (T1): 16 links an article (the 17th is refused); 2 roles and 32 positions a requirement (bits of `u8` and
 `u32`), everyone or up to 16 named people; 64 reader places for read marks, never given back (the 65th person is refused); 512 receipts, one an article. Limits: title 1..160 bytes, body up to 60,000, at most 64 steps of 1..1,000 bytes
 (16,000 together), 16 tags of 1..64 bytes without commas (512 together), category 0..255, the four together at most 60,000 bytes, all strict UTF-8 without

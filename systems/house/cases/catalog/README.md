@@ -27,6 +27,9 @@ view, change and export is audited.
 | 19 | `CASES_UPLOAD_OPENED` 8211 | `cases.upload_opened` | consumed (`cases.media`) | 32 | none |
 | 20 | `CASES_RIGHTS_CHANGED` 8212 | `cases.rights_changed` | consumed (`cases.gate`) | 8 | none |
 | 21 to 27 | 8213 to 8219 | `upload.asked`, `upload.finished`, `upload.answer`, `upload.serve`, `upload.sent`, `upload.revoked`, `upload.sweep` | library | | |
+| 28 | `CASES_ARTICLE_UPLOAD` 8220 | `cases.article_upload` | consumed (`cases.media`) | 32 | none |
+| 29 | `CASES_MEDIA_REMOVED` 8221 | `cases.media_removed` | consumed (`cases.media`, `cases.gate`), external | 12 | none |
+| 30 | `CASES_UPLOAD_ARTICLE_ASKED` 8222 | `upload.article_asked` | library | | |
 
 Libraries: `clock`, `call`, `declare`, `upload`. Every own entry is internal. A fixed part with a tail is a multiple of 8
 (`evcat`), so `case_set` and `erased` carry five reserved bytes. `use` and `border` are not part of an entry's hash, so
@@ -55,6 +58,8 @@ optional. Days are local days 10,957..47,481 (2000-01-01..2099-12-31), 0 for non
 | `media_set` | a stored file: `bytes`, `media` (its number, also the upload's), `owner` and `owner_kind` (what it belongs to, 1 a case), `editor`, `scope` (3 the case's readers), `type` (the handler's checked content type: 1..5, or 7 for a .mov; 6 is an export and never a case's file), `parts` 1..64, `hash` u8[32] of the whole file |
 | `media_seen` | one answered request for a file: `conn`, `person` (0 when the email names nobody or two people), `media`, `owner`, `owner_kind`, `act` 1 open, 2 done, 3 store, 4 get, 5 export, 6 original, `why` 1 allowed, 2 no such file, 3 no access, 4 erased, 5 no person, 6 two people, 7 full, 8 invalid, 9 not stored |
 | `upload_opened` | a started upload: `conn`, `bytes` announced, `upload`, `owner`, `person`, `owner_kind`, `scope`, `kind` 1 image, 2 video, `parts` |
+| `article_upload` | a started upload for a know-how article (F535): `conn`, `bytes` announced, `upload`, `article`, `person`, `kind` 1 image, 2 video, `parts` |
+| `media_removed` | a file taken out of a know-how article (F535): `media`, `article`, `editor`. Its parts go unless another file has the same content |
 | `rights_changed` | `case_id` (0 any), `person` (0 any): access may have shrunk while somebody is downloading |
 
 `at_us` is not bounded in the lock: C17 cannot write a 64-bit bound constant in the field rows.

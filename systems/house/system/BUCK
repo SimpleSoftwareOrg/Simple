@@ -25,6 +25,7 @@ c_library(
         "//systems/house/knowhow/knowhow_status:knowhow_status",
         "//systems/house/knowhow/knowhow_store:knowhow_store",
         "//systems/house/knowhow/knowhow_tally:knowhow_tally",
+        "//systems/house/shared/house_articles:house_articles",
         "//systems/house/shared/house_roles:house_roles",
     ],
     exported_deps = ["//lib/rt/evdecl:evdecl"],
@@ -78,6 +79,7 @@ c_test(
         "//systems/house/knowhow/knowhow_status:knowhow_status",
         "//systems/house/knowhow/knowhow_store:knowhow_store",
         "//systems/house/knowhow/knowhow_tally:knowhow_tally",
+        "//systems/house/shared/house_articles:house_articles",
         "//systems/house/shared/house_roles:house_roles",
     ],
 )

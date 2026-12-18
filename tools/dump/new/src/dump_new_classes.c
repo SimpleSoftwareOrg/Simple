@@ -89,6 +89,7 @@ const dump_new_row dump_new_rows[] = {
     {"cases.audit", DUMP_NEW_NEW_ONLY, NULL, NULL, "house", "//systems/house/cases/cases_audit:cases_audit_test"},
     {"cases.media", DUMP_NEW_NEW_ONLY, NULL, NULL, "house", "//systems/house/cases/cases_media:cases_media_book_test"},
     {"cases.desk", DUMP_NEW_NEW_ONLY, NULL, NULL, "house", "//systems/house/cases/cases_gate:cases_gate_upload_test"},
+    {"house.articles", DUMP_NEW_NEW_ONLY, NULL, NULL, "house", "//systems/house/shared/house_articles:house_articles_test"},
 };
 
 const size_t dump_new_row_count = sizeof dump_new_rows / sizeof dump_new_rows[0];

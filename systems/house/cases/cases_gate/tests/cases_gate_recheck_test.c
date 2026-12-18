@@ -2,8 +2,10 @@
 
 #include "ctest/ctest.h"
 #include "systems/house/cases/cases_gate/tests/cases_gate_bench.h"
+#include "systems/house/cases/cases_words/cases_words.h"
 #include "systems/house/foreign/house_foreign.h"
 
+static const int64_t day_us = 86400000000;
 static const int64_t permit_us = (int64_t)CASES_MEDIA_PERMIT_MS * 1000;
 
 static uint32_t media;
@@ -104,9 +106,35 @@ static void t_an_old_permit_is_still_cut_until_its_place_is_taken(ctest_t *test)
     check_cut(test, conn);
 }
 
+static void t_a_tick_cuts_a_grant_that_ended_with_its_day(ctest_t *test) {
+    int32_t today = cases_words_today(gate_time_us);
+    uint64_t conn = 0;
+    ready(test);
+    gate_grant(GATE_CASE, GATE_VIEWER, CASES_LEVEL_VIEW, today);
+    conn = gate_permit(media, GATE_VIEWER);
+    CHECK(test, conn != 0u && gate_permit(media, GATE_OWNER) != 0u);
+    gate_tick();
+    CHECK_EQ_U64(test, gate_count(CASES_UPLOAD_REVOKED), 0);
+    gate_at(gate_time_us + day_us);
+    gate_tick();
+    check_cut(test, conn);
+}
+
+static void t_a_tick_with_nothing_to_cut_writes_nothing(ctest_t *test) {
+    ready(test);
+    gate_tick();
+    CHECK_EQ_U64(test, gate_outputs(), 0);
+    CHECK(test, gate_permit(media, GATE_OWNER) != 0u);
+    gate_tick();
+    CHECK_EQ_U64(test, gate_outputs(), 0);
+    CHECK(test, cases_media_permits_held(gate_desk()));
+}
+
 CTEST_SUITE("cases_gate_recheck",
             {"a_revoked_grant_cuts_only_that_persons_permit", t_a_revoked_grant_cuts_only_that_persons_permit},
             {"a_removed_person_and_a_changed_owner_lose_theirs", t_a_removed_person_and_a_changed_owner_lose_theirs},
             {"a_new_email_cuts_the_old_ones_permits_even_of_an_owner", t_a_new_email_cuts_the_old_ones_permits_even_of_an_owner},
             {"erasing_a_case_cuts_its_permits_and_asks_for_a_sweep", t_erasing_a_case_cuts_its_permits_and_asks_for_a_sweep},
+            {"a_tick_cuts_a_grant_that_ended_with_its_day", t_a_tick_cuts_a_grant_that_ended_with_its_day},
+            {"a_tick_with_nothing_to_cut_writes_nothing", t_a_tick_with_nothing_to_cut_writes_nothing},
             {"an_old_permit_is_still_cut_until_its_place_is_taken", t_an_old_permit_is_still_cut_until_its_place_is_taken})

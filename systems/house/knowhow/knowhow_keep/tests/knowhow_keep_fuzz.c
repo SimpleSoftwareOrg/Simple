@@ -5,6 +5,7 @@
 #include <string.h>
 
 #include "systems/house/knowhow/knowhow_keep/tests/knowhow_keep_kit.h"
+#include "systems/house/shared/house_articles/house_articles.h"
 
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size);
 
@@ -17,6 +18,7 @@ typedef struct fuzz_reader {
 } fuzz_reader;
 
 static knowhow_keep_state state;
+static house_articles_state shared;
 static _Alignas(8) unsigned char payload[sizeof(knowhow_article_set) + 4u * 65536u];
 
 static uint8_t next_byte(fuzz_reader *reader) {
@@ -48,6 +50,20 @@ static uint16_t pick_size(fuzz_reader *reader) {
     return byte;
 }
 
+static void fold_shared(uint32_t bytes) {
+    ev_head head = {.kind = KNOWHOW_ARTICLE_SET, .len = bytes};
+    house_articles_module.selectors[0].folds[0].fold(&shared.book, &head, payload);
+}
+
+static void check_shared(void) {
+    require(shared.book.count == state.book.count);
+    for (uint32_t index = 0; index < state.book.count; index++) {
+        const knowhow_keep_article *article = &state.book.articles[index];
+        const house_articles_row *row = house_articles_find(&shared.book, article->article);
+        require(row != NULL && row->version == article->latest && row->access == article->access);
+    }
+}
+
 static void do_set(fuzz_reader *reader) {
     knowhow_article_set event = {.article = pick_id(reader), .version = next_byte(reader) % 40u, .editor = next_byte(reader),
                                  .category = (uint16_t)(next_byte(reader) * 2u), .access = next_byte(reader) % 4u,
@@ -60,6 +76,7 @@ static void do_set(fuzz_reader *reader) {
     memcpy(payload, &event, sizeof event);
     memset(payload + sizeof event, 'a' + (skew % 26u), tail);
     knowhow_kit_fold(&state, KNOWHOW_ARTICLE_SET, payload, (uint32_t)sizeof event + tail);
+    fold_shared((uint32_t)sizeof event + tail);
 }
 
 static void do_stored(fuzz_reader *reader) {
@@ -115,6 +132,7 @@ static void check_texts(void) {
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     fuzz_reader reader = {.data = data, .size = size};
     memset(&state, 0, sizeof state);
+    memset(&shared, 0, sizeof shared);
     for (uint32_t step = 0; step < STEPS_MAX && reader.place < reader.size; step++) {
         uint8_t choice = next_byte(&reader) % 14u;
         if (choice < 5u) do_set(&reader);
@@ -122,6 +140,7 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
         if (choice == 7u) knowhow_kit_started(&state, next_word(&reader));
         if (choice >= 8u) do_mark(&reader, choice - 8u);
         require(knowhow_kit_sound(&state));
+        check_shared();
     }
     check_texts();
     require(knowhow_keep_new_id(&state.book, size) != 0u || state.book.count > 0u);

@@ -2,10 +2,14 @@
 
 #include <string.h>
 
+#include "lib/mod/clock/catalog/clock_catalog.h"
 #include "systems/house/cases/cases_keep/cases_keep.h"
 #include "systems/house/foreign/house_foreign.h"
+#include "systems/house/knowhow/catalog/knowhow_catalog.h"
+#include "systems/house/shared/house_articles/house_articles.h"
 #include "systems/house/shared/house_roles/house_roles.h"
 
+enum { ARTICLE_SET = HOUSE_FOREIGN_SCOPE * EV_SCOPE_KINDS + HOUSE_FOREIGN_COUNT, TITLE_BYTES = 8 };
 enum { AREA_BYTES = 1048576, JOURNAL_BYTES = 4194304, SENT_BYTES = 4096, EMAIL_OWNER_BYTES = 17 };
 
 const int64_t gate_time_us = 1797000000000000;
@@ -19,25 +23,42 @@ static _Alignas(8) unsigned char sent[SENT_BYTES];
 static cases_keep_state keep_state;
 static cases_media_state media_state;
 static house_roles_state roles_state;
+static house_articles_state articles_state;
+static house_articles_state articles_initial;
 static int64_t now_us;
 static uint64_t next_conn;
 static uint32_t taken_bytes;
 static evtest_kit kit;
 
+static const ev_entry *foreign_entries[HOUSE_FOREIGN_COUNT + 1];
+static ev_catalog foreign;
+
+static const ev_bind binds[] = {{CASES_GATE_BIND_ARTICLE, ARTICLE_SET}};
+
 static const ev_instance instances[] = {
     {.module = &cases_keep_module, .state = &keep_state, .state_bytes = sizeof keep_state},
     {.module = &cases_media_module, .state = &media_state, .state_bytes = sizeof media_state},
-    {.module = &cases_gate_module},
+    {.module = &cases_gate_module, .binds = binds, .bind_count = 1},
 };
+
+static const ev_selector articles_selector = {.name = "house.articles", .bytes = sizeof(house_articles_book)};
+
+static const ev_module articles_module = {
+    .name = "house.articles", .selectors = &articles_selector, .selector_count = 1, .state_bytes = sizeof(house_articles_state)};
 
 static const ev_instance shared[] = {
     {.module = &house_roles_module, .state = &roles_state, .state_bytes = sizeof roles_state},
+    {.module = &articles_module, .state = &articles_state, .initial = &articles_initial, .state_bytes = sizeof articles_state},
 };
 
 static const ev_subsystem subsystem = {.name = "cases", .catalog = &cases_catalog, .instances = instances, .instance_count = 3};
 
 static const ev_kind_ref inputs[] = {
     {CASES_UPLOAD_ASKED, &upload_asked_entry},
+    {CASES_UPLOAD_ARTICLE_ASKED, &upload_article_asked_entry},
+    {CASES_MEDIA_REMOVED, &cases_media_removed_entry},
+    {CASES_CLOCK_TICK, &clock_tick_entry},
+    {ARTICLE_SET, &knowhow_article_set_entry},
     {CASES_UPLOAD_FINISHED, &upload_finished_entry},
     {CASES_UPLOAD_SENT, &upload_sent_entry},
     {CASES_ACCESS_SET, &cases_access_set_entry},
@@ -47,11 +68,20 @@ static const ev_kind_ref inputs[] = {
     {HOUSE_FOREIGN_PEOPLE_OWNERS_SEEDED, &people_owners_seeded_entry},
 };
 
+static void add_article_set(void) {
+    memcpy(foreign_entries, house_foreign.entries, HOUSE_FOREIGN_COUNT * sizeof foreign_entries[0]);
+    foreign_entries[HOUSE_FOREIGN_COUNT] = &knowhow_article_set_entry;
+    foreign = house_foreign;
+    foreign.entries = foreign_entries;
+    foreign.entry_count = HOUSE_FOREIGN_COUNT + 1;
+}
+
 static bool start(void) {
-    evtest_config config = {.system_name = "house", .subsystem = &subsystem, .foreign = &house_foreign, .shared = shared,
-                            .shared_count = 1, .module = "cases.gate", .area = area, .area_bytes = sizeof area, .system_number = 6};
+    evtest_config config = {.system_name = "house", .subsystem = &subsystem, .foreign = &foreign, .shared = shared,
+                            .shared_count = 2, .module = "cases.gate", .area = area, .area_bytes = sizeof area, .system_number = 6};
     evtest_kit_config extra = {.journal = journal, .journal_bytes = sizeof journal, .inputs = inputs,
                                .input_count = sizeof inputs / sizeof inputs[0]};
+    add_article_set();
     return evtest_kit_open(&kit, &config, &extra, NULL) == EVTEST_OK;
 }
 
@@ -101,6 +131,7 @@ bool gate_reset(void) {
     kit.bench.next_seq = 1;
     now_us = gate_time_us;
     next_conn = 100;
+    memset(&articles_initial, 0, sizeof articles_initial);
     if (evtest_kit_refold(&kit) != EVTEST_OK) return false;
     seed();
     return true;
@@ -162,6 +193,44 @@ void gate_open(uint32_t case_id, uint64_t bytes, uint8_t kind, const char *email
     gate_send(&event, email);
 }
 
+void gate_article(uint32_t article, uint8_t access) {
+    house_articles_book *book = &articles_initial.book;
+    uint32_t place = 0;
+    while (place < book->count && book->rows[place].article != article) place++;
+    if (place >= HOUSE_ARTICLES_ROWS) return;
+    if (place == book->count) book->count++;
+    book->rows[place] = (house_articles_row){.article = article, .version = 1, .access = access};
+    articles_state = articles_initial;
+}
+
+void gate_set_article(uint32_t article, uint8_t access) {
+    knowhow_article_set event = {.article = article, .version = 2, .editor = GATE_OWNER, .access = access, .title_bytes = TITLE_BYTES};
+    memcpy(sent, &event, sizeof event);
+    memset(sent + sizeof event, 't', TITLE_BYTES);
+    deliver(ARTICLE_SET, sizeof event + TITLE_BYTES);
+    gate_article(article, access);
+}
+
+void gate_tick(void) {
+    clock_tick event = {.at_s = 1, .asked_s = 1};
+    gate_deliver(CASES_CLOCK_TICK, &event, sizeof event);
+}
+
+void gate_open_article(uint32_t article, uint64_t bytes, uint8_t kind, const char *email) {
+    uint32_t length = strlen(email) & UINT32_MAX;
+    upload_article_asked event = {.starts = GATE_STARTS, .conn = next_conn, .bytes = bytes, .article = article,
+                                  .email_bytes = length & UINT16_MAX, .kind = kind};
+    next_conn++;
+    memcpy(sent, &event, sizeof event);
+    memcpy(sent + sizeof event, email, length);
+    deliver(CASES_UPLOAD_ARTICLE_ASKED, sizeof event + length);
+}
+
+void gate_remove(uint32_t media, uint32_t article) {
+    cases_media_removed event = {.media = media, .article = article, .editor = GATE_OWNER};
+    gate_deliver(CASES_MEDIA_REMOVED, &event, sizeof event);
+}
+
 void gate_finish(const upload_finished *finished) {
     memcpy(sent, finished, sizeof *finished);
     memset(sent + sizeof *finished, 'h', (size_t)finished->parts * CASES_HASH_BYTES);
@@ -183,6 +252,10 @@ bool gate_output(uint16_t kind, void *fixed, uint32_t bytes) {
         return true;
     }
     return false;
+}
+
+uint32_t gate_outputs(void) {
+    return evtest_output_count(&kit.bench);
 }
 
 uint32_t gate_count(uint16_t kind) {
@@ -219,16 +292,28 @@ uint32_t gate_item(uint32_t person_number) {
     return upload;
 }
 
+uint32_t gate_article_item(uint32_t article, uint32_t person_number) {
+    cases_article_upload opened = {0};
+    gate_open_article(article, 5, UPLOAD_KIND_IMAGE, gate_emails[person_number]);
+    if (!gate_output(CASES_ARTICLE_UPLOAD, &opened, sizeof opened)) return 0;
+    gate_store(opened.upload, 5, UPLOAD_TYPE_JPEG, UPLOAD_PUT_OK);
+    return gate_count(CASES_MEDIA_SET) == 1u ? opened.upload : 0u;
+}
+
 const cases_media_desk *gate_desk(void) {
     uint32_t bytes = 0;
     return evtest_state(&kit.bench, "cases.desk", &bytes);
 }
 
+const cases_media_book *gate_media(void) {
+    uint32_t bytes = 0;
+    return evtest_state(&kit.bench, "cases.media", &bytes);
+}
+
 uint32_t gate_fate(void) {
     uint8_t hash[CASES_HASH_BYTES];
-    uint32_t bytes = 0;
     memset(hash, 'h', sizeof hash);
-    return cases_media_fate(evtest_state(&kit.bench, "cases.media", &bytes), hash);
+    return cases_media_fate(gate_media(), hash);
 }
 
 bool gate_replay(void) {

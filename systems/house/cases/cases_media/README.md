@@ -11,8 +11,9 @@ belong, and what is going on at the moment.
 
 ## The book
 
-A file has an owner, a number and a kind of owner, so an article can own files later without a new entry. `cases.media_set`
-adds one; erasing its case marks it erased. Nothing is overwritten: a full book refuses new uploads (`cases_media_room`, also
+A file has an owner, a number and a kind of owner, so a know-how article can own files too (F535). `cases.media_set`
+adds one; erasing its case marks it erased, and so does `cases.media_removed` for one file of an article.
+`cases_media_article_room` says whether an article may get one more: 20 files each, 1,024 places for all of them, open uploads included. Nothing is overwritten: a full book refuses new uploads (`cases_media_room`, also
 counting the open ones).
 
 The same content can belong to several files. `cases_media_fate(book, hash)` says what may happen to a stored part: 0 unknown,
@@ -36,4 +37,4 @@ replay gives the same desk. An ended row is reused only when no empty one is lef
 ## Tests
 
 `cases_media_book_test` pins the sizes, the fate rules (used by two, one erased; stored again after an erase), the full book
-and the desk. `cases_media_fuzz` compares the fate index with a plain search over random files and erases.
+the desk and the limits of articles. `cases_media_fuzz` compares the fate index with a plain search over random files, erases and removals.

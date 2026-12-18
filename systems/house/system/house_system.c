@@ -20,9 +20,11 @@
 #include "systems/house/knowhow/knowhow_status/knowhow_status.h"
 #include "systems/house/knowhow/knowhow_store/knowhow_store.h"
 #include "systems/house/knowhow/knowhow_tally/knowhow_tally.h"
+#include "systems/house/shared/house_articles/house_articles.h"
 #include "systems/house/shared/house_roles/house_roles.h"
 
 static house_roles_state house_roles_shared_state;
+static house_articles_state house_articles_shared_state;
 static knowhow_tally_state house_knowhow_tally_state;
 static knowhow_keep_state house_knowhow_keep_state;
 static knowhow_store_state house_knowhow_store_state;
@@ -55,13 +57,16 @@ static const ev_instance house_knowhow_instances[HOUSE_KNOWHOW_INSTANCES] = {
     {.module = &knowhow_store_module, .state = &house_knowhow_store_state, .state_bytes = sizeof house_knowhow_store_state},
 };
 
+static const ev_bind house_cases_gate_binds[] = {{CASES_GATE_BIND_ARTICLE, KNOWHOW_ARTICLE_SET}};
+
 static const ev_instance house_cases_instances[HOUSE_CASES_INSTANCES] = {
     {.module = &cases_keep_module, .state = &house_cases_keep_state, .state_bytes = sizeof house_cases_keep_state},
     {.module = &cases_file_module, .state = &house_cases_file_state, .state_bytes = sizeof house_cases_file_state},
     {.module = &cases_media_module, .state = &house_cases_media_state, .state_bytes = sizeof house_cases_media_state},
     {.module = &cases_audit_module, .state = &house_cases_audit_state, .state_bytes = sizeof house_cases_audit_state},
     {.module = &cases_ask_module},
-    {.module = &cases_gate_module},
+    {.module = &cases_gate_module, .binds = house_cases_gate_binds,
+     .bind_count = sizeof house_cases_gate_binds / sizeof house_cases_gate_binds[0]},
     {.module = &cases_due_module, .state = &house_cases_due_state, .state_bytes = sizeof house_cases_due_state},
     {.module = &declare_module, .state = &house_cases_declare_state, .initial = &house_cases_declare_initial,
      .state_bytes = sizeof house_cases_declare_state},
@@ -70,6 +75,7 @@ static const ev_instance house_cases_instances[HOUSE_CASES_INSTANCES] = {
 
 static const ev_instance house_shared[HOUSE_SHARED_INSTANCES] = {
     {.module = &house_roles_module, .state = &house_roles_shared_state, .state_bytes = sizeof house_roles_shared_state},
+    {.module = &house_articles_module, .state = &house_articles_shared_state, .state_bytes = sizeof house_articles_shared_state},
 };
 
 static const ev_subsystem house_subsystems[] = {
@@ -85,6 +91,7 @@ static const ev_kind_ref house_inputs[] = {
     {CASES_UPLOAD_ASKED, &upload_asked_entry},
     {CASES_UPLOAD_FINISHED, &upload_finished_entry},
     {CASES_UPLOAD_SENT, &upload_sent_entry},
+    {CASES_UPLOAD_ARTICLE_ASKED, &upload_article_asked_entry},
 };
 
 static const ev_kind_ref house_outlets[] = {

@@ -6,24 +6,28 @@
 
 #include "systems/house/cases/cases_gate/tests/cases_gate_bench.h"
 #include "systems/house/foreign/house_foreign.h"
+#include "systems/house/shared/house_access/house_access.h"
 
 static const int64_t permit_us = (int64_t)CASES_MEDIA_PERMIT_MS * 1000;
 static const int64_t hour_us = (int64_t)CASES_MEDIA_UPLOAD_MS * 1000;
 
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size);
 
-enum { STEP_BYTES = 6, STEPS_MAX = 16, CASES = 2, PEOPLE = 5, ITEMS = 64, ACTS = 9, NOT_FOUND = 404, LATER = 503 };
+enum { STEP_BYTES = 6, STEPS_MAX = 16, CASES = 2, ARTICLE = 2, PEOPLE = 5, ITEMS = 64, ACTS = 13, NOT_FOUND = 404, LATER = 503 };
 
 typedef struct gate_model {
     uint32_t media[ITEMS];
     uint32_t place[ITEMS];
+    bool removed[ITEMS];
     uint32_t count;
     uint32_t last;
+    uint32_t last_place;
     int64_t now_us;
     int64_t opened_us;
     bool erased[CASES];
     bool active[PEOPLE];
     bool owner;
+    uint8_t access;
     uint8_t level[CASES][PEOPLE];
 } gate_model;
 
@@ -33,7 +37,14 @@ static void require(bool holds) {
     if (!holds) abort();
 }
 
+static bool may_article(uint32_t person, bool adds) {
+    if (person == 0u || person >= PEOPLE || !model.active[person] || model.access == 0u) return false;
+    if (person == GATE_OWNER && model.owner) return true;
+    return !adds && model.access == HOUSE_ARTICLE_STAFF;
+}
+
 static bool may(uint32_t place, uint32_t person) {
+    if (place == ARTICLE) return may_article(person, false);
     if (place >= CASES || person == 0u || person >= PEOPLE || model.erased[place] || !model.active[person]) return false;
     if (person == GATE_OWNER && model.owner) return true;
     return model.level[place][person] != CASES_LEVEL_REVOKED;
@@ -42,7 +53,9 @@ static bool may(uint32_t place, uint32_t person) {
 static bool may_get(uint8_t route, uint32_t media, uint32_t person) {
     if (route == UPLOAD_ASK_ORIGINAL && (person != GATE_OWNER || !model.owner)) return false;
     for (uint32_t index = 0; index < model.count; index++) {
-        if (model.media[index] == media) return may(model.place[index], person);
+        if (model.media[index] != media) continue;
+        if (model.removed[index] || (route == UPLOAD_ASK_ORIGINAL && model.place[index] == ARTICLE)) return false;
+        return may(model.place[index], person);
     }
     return false;
 }
@@ -82,7 +95,37 @@ static void open_upload(const uint8_t *bytes) {
     if (!gate_output(CASES_UPLOAD_OPENED, &opened, sizeof opened)) return;
     require(may(place, bytes[1] % PEOPLE) && opened.upload != 0u);
     model.last = opened.upload;
+    model.last_place = place;
     model.opened_us = model.now_us;
+}
+
+static void open_article(const uint8_t *bytes) {
+    uint32_t person = bytes[1] % PEOPLE;
+    cases_article_upload opened = {0};
+    gate_open_article(GATE_ARTICLE, 5, UPLOAD_KIND_IMAGE, gate_emails[person]);
+    require(gate_count(CASES_UPLOAD_ANSWER) == 1u && gate_count(CASES_UPLOAD_OPENED) == 0u);
+    if (!gate_output(CASES_ARTICLE_UPLOAD, &opened, sizeof opened)) return;
+    require(may_article(person, true) && opened.upload != 0u && opened.article == GATE_ARTICLE);
+    model.last = opened.upload;
+    model.last_place = ARTICLE;
+    model.opened_us = model.now_us;
+}
+
+static void change_article(const uint8_t *bytes) {
+    model.access = bytes[1] % 2u == 0u ? HOUSE_ARTICLE_STAFF : HOUSE_ARTICLE_OWNERS;
+    gate_set_article(GATE_ARTICLE, model.access);
+    require(gate_count(CASES_CLOCK_WAKE) <= 1u);
+    if (gate_count(CASES_CLOCK_WAKE) == 1u) gate_tick();
+}
+
+static void remove_file(const uint8_t *bytes) {
+    uint32_t index = model.count == 0u ? 0u : bytes[1] % model.count;
+    uint32_t article = bytes[2] % 4u == 0u ? GATE_ARTICLE + 1u : GATE_ARTICLE;
+    bool takes = model.count != 0u && model.place[index] == ARTICLE && article == GATE_ARTICLE;
+    if (model.count == 0u) return;
+    gate_remove(model.media[index], article);
+    require(gate_count(CASES_UPLOAD_SWEEP) == (takes ? 1u : 0u));
+    if (takes) model.removed[index] = true;
 }
 
 static void store(const uint8_t *bytes) {
@@ -91,9 +134,11 @@ static void store(const uint8_t *bytes) {
     require(gate_count(CASES_UPLOAD_ANSWER) == 1u);
     if (!gate_output(CASES_MEDIA_SET, &item, sizeof item)) return;
     require(model.now_us - model.opened_us < hour_us);
-    require(model.count < ITEMS && may(item.owner - GATE_CASE, item.editor));
+    require(item.owner_kind == (model.last_place == ARTICLE ? CASES_OWNER_ARTICLE : CASES_OWNER_CASE));
+    require(model.count < ITEMS && item.owner == GATE_CASE + model.last_place % ARTICLE);
+    require(model.last_place == ARTICLE ? may_article(item.editor, true) : may(model.last_place, item.editor));
     model.media[model.count] = item.media;
-    model.place[model.count] = item.owner - GATE_CASE;
+    model.place[model.count] = model.last_place;
     model.count++;
 }
 
@@ -136,8 +181,23 @@ static void wait(const uint8_t *bytes) {
     gate_at(model.now_us);
 }
 
+static bool article_step(uint8_t act, const uint8_t *bytes) {
+    switch (act) {
+    case 7: open_article(bytes); return true;
+    case 8: change_article(bytes); return true;
+    case 9: remove_file(bytes); return true;
+    case 10: store(bytes); return true;
+    default: return false;
+    }
+}
+
 static void step(const uint8_t *bytes) {
-    switch (bytes[0] % ACTS) {
+    uint8_t act = bytes[0] % ACTS;
+    if (article_step(act, bytes)) {
+        permits_hold();
+        return;
+    }
+    switch (act) {
     case 0: open_upload(bytes); break;
     case 1: store(bytes); break;
     case 2: change_access(bytes); break;

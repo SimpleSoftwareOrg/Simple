@@ -14,7 +14,8 @@ enum {
     UPLOAD_SERVE_BYTES = 32,
     UPLOAD_SENT_BYTES = 32,
     UPLOAD_REVOKED_BYTES = 16,
-    UPLOAD_SWEEP_BYTES = 8
+    UPLOAD_SWEEP_BYTES = 8,
+    UPLOAD_ARTICLE_ASKED_BYTES = 32
 };
 
 enum {
@@ -154,6 +155,16 @@ typedef struct upload_sweep {
     uint64_t starts;
 } upload_sweep;
 
+typedef struct upload_article_asked {
+    uint64_t starts;
+    uint64_t conn;
+    uint64_t bytes;
+    uint32_t article;
+    uint16_t email_bytes;
+    uint8_t kind;
+    uint8_t reserved;
+} upload_article_asked;
+
 _Static_assert(sizeof(upload_hash) == UPLOAD_HASH_BYTES, "upload_hash is 32 bytes");
 
 _Static_assert(sizeof(upload_asked) == UPLOAD_ASKED_BYTES, "upload_asked is 40 bytes");
@@ -225,6 +236,15 @@ _Static_assert(offsetof(upload_revoked, conn) == 8, "upload_revoked.conn is at 8
 _Static_assert(sizeof(upload_sweep) == UPLOAD_SWEEP_BYTES, "upload_sweep is 8 bytes");
 _Static_assert(offsetof(upload_sweep, starts) == 0, "upload_sweep.starts is at 0");
 
+_Static_assert(sizeof(upload_article_asked) == UPLOAD_ARTICLE_ASKED_BYTES, "upload_article_asked is 32 bytes");
+_Static_assert(offsetof(upload_article_asked, starts) == 0, "upload_article_asked.starts is at 0");
+_Static_assert(offsetof(upload_article_asked, conn) == 8, "upload_article_asked.conn is at 8");
+_Static_assert(offsetof(upload_article_asked, bytes) == 16, "upload_article_asked.bytes is at 16");
+_Static_assert(offsetof(upload_article_asked, article) == 24, "upload_article_asked.article is at 24");
+_Static_assert(offsetof(upload_article_asked, email_bytes) == 28, "upload_article_asked.email_bytes is at 28");
+_Static_assert(offsetof(upload_article_asked, kind) == 30, "upload_article_asked.kind is at 30");
+_Static_assert(offsetof(upload_article_asked, reserved) == 31, "upload_article_asked.reserved is at 31");
+
 extern const ev_entry upload_asked_entry;
 extern const ev_entry upload_part_put_entry;
 extern const ev_entry upload_finished_entry;
@@ -233,6 +253,7 @@ extern const ev_entry upload_serve_entry;
 extern const ev_entry upload_sent_entry;
 extern const ev_entry upload_revoked_entry;
 extern const ev_entry upload_sweep_entry;
+extern const ev_entry upload_article_asked_entry;
 extern const ev_catalog upload_library;
 
 #endif

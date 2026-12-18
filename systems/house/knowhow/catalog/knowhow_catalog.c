@@ -135,7 +135,7 @@ static const ev_field knowhow_version_wanted_fields[] = {
 };
 
 const ev_entry knowhow_article_set_entry = {
-    .name = "knowhow.article_set", .border = EV_INTERNAL, .use = EV_CONSUMED, .fixed_bytes = sizeof(knowhow_article_set),
+    .name = "knowhow.article_set", .border = EV_EXTERNAL, .use = EV_CONSUMED, .fixed_bytes = sizeof(knowhow_article_set),
     .fields = knowhow_article_set_fields,
     .field_count = sizeof knowhow_article_set_fields / sizeof knowhow_article_set_fields[0],
     .tail = EV_TAIL_TEXT, .tail_max_bytes = KNOWHOW_TEXT_MAX};

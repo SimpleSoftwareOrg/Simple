@@ -36,9 +36,9 @@ static cases_media_permit *permit_place(cases_media_desk *state, int64_t now_us)
     return ended;
 }
 
-static bool opened_holds(const cases_upload_opened *event) {
-    if (event->upload == 0u || event->owner == 0u || event->person == 0u) return false;
-    return event->parts != 0u && event->parts <= CASES_MEDIA_PARTS;
+static bool open_holds(const cases_media_upload *open) {
+    if (open->upload == 0u || open->owner == 0u || open->person == 0u) return false;
+    return open->parts != 0u && open->parts <= CASES_MEDIA_PARTS;
 }
 
 static void end_upload(cases_media_desk *state, uint32_t upload, uint32_t person) {
@@ -59,15 +59,27 @@ void cases_media_desk_on_started(cases_media_desk *state, const ev_head *head, c
     state->starts = event->starts;
 }
 
-void cases_media_desk_on_upload_opened(cases_media_desk *state, const ev_head *head, const cases_upload_opened *event) {
-    cases_media_upload *place = upload_place(state, head->time_us);
-    if (place == NULL || !opened_holds(event) || cases_media_upload_of(state, event->upload) != NULL) {
+static void add_upload(cases_media_desk *state, const cases_media_upload *open) {
+    cases_media_upload *place = upload_place(state, open->opened_us);
+    if (place == NULL || !open_holds(open) || cases_media_upload_of(state, open->upload) != NULL) {
         count_dropped(state);
         return;
     }
-    *place = (cases_media_upload){.opened_us = head->time_us, .bytes = event->bytes, .upload = event->upload,
-                                  .owner = event->owner, .person = event->person, .owner_kind = event->owner_kind,
-                                  .scope = event->scope, .kind = event->kind, .parts = event->parts};
+    *place = *open;
+}
+
+void cases_media_desk_on_upload_opened(cases_media_desk *state, const ev_head *head, const cases_upload_opened *event) {
+    cases_media_upload open = {.opened_us = head->time_us, .bytes = event->bytes, .upload = event->upload,
+                               .owner = event->owner, .person = event->person, .owner_kind = event->owner_kind,
+                               .scope = event->scope, .kind = event->kind, .parts = event->parts};
+    add_upload(state, &open);
+}
+
+void cases_media_desk_on_article_upload(cases_media_desk *state, const ev_head *head, const cases_article_upload *event) {
+    cases_media_upload open = {.opened_us = head->time_us, .bytes = event->bytes, .upload = event->upload,
+                               .owner = event->article, .person = event->person, .owner_kind = CASES_OWNER_ARTICLE,
+                               .scope = CASES_SCOPE_OWNERS, .kind = event->kind, .parts = event->parts};
+    add_upload(state, &open);
 }
 
 void cases_media_desk_on_media_set(cases_media_desk *state, const ev_head *head, const cases_media_set *event, ev_bytes tail) {

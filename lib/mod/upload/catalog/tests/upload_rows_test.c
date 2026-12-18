@@ -105,6 +105,16 @@ static const row_expect sweep_rows[] = {
     {"starts", EV_U64, EV_PLAIN, 0, 1, false, 0, 0},
 };
 
+static const row_expect article_asked_rows[] = {
+    {"starts", EV_U64, EV_PLAIN, 0, 1, false, 0, 0},
+    {"conn", EV_U64, EV_PLAIN, 8, 1, false, 0, 0},
+    {"bytes", EV_U64, EV_PLAIN, 16, 1, false, 0, 0},
+    {"article", EV_U32, EV_PLAIN, 24, 1, true, 1, 4294967295},
+    {"email_bytes", EV_U16, EV_TAIL_PART, 28, 1, true, 1, 255},
+    {"kind", EV_U8, EV_PLAIN, 30, 1, true, 1, 2},
+    {"reserved", EV_U8, EV_RESERVED, 31, 1, false, 0, 0},
+};
+
 static const entry_expect entries[] = {
     {&upload_asked_entry, "upload.asked", asked_rows, sizeof asked_rows / sizeof asked_rows[0], 40, EV_TAIL_TEXT, 255, 0},
     {&upload_part_put_entry, "upload.part_put", part_put_rows, sizeof part_put_rows / sizeof part_put_rows[0], 32, EV_TAIL_NONE, 0, 0},
@@ -114,6 +124,8 @@ static const entry_expect entries[] = {
     {&upload_sent_entry, "upload.sent", sent_rows, sizeof sent_rows / sizeof sent_rows[0], 32, EV_TAIL_NONE, 0, 0},
     {&upload_revoked_entry, "upload.revoked", revoked_rows, sizeof revoked_rows / sizeof revoked_rows[0], 16, EV_TAIL_NONE, 0, 0},
     {&upload_sweep_entry, "upload.sweep", sweep_rows, sizeof sweep_rows / sizeof sweep_rows[0], 8, EV_TAIL_NONE, 0, 0},
+    {&upload_article_asked_entry, "upload.article_asked", article_asked_rows, sizeof article_asked_rows / sizeof article_asked_rows[0], 32,
+     EV_TAIL_TEXT, 255, 0},
 };
 
 enum { ENTRIES = sizeof entries / sizeof entries[0] };

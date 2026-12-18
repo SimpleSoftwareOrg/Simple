@@ -103,6 +103,19 @@ static const ev_field upload_sweep_fields[] = {
     {.name = "starts", .scalar = EV_U64, .offset = offsetof(upload_sweep, starts), .count = 1},
 };
 
+static const ev_field upload_article_asked_fields[] = {
+    {.name = "starts", .scalar = EV_U64, .offset = offsetof(upload_article_asked, starts), .count = 1},
+    {.name = "conn", .scalar = EV_U64, .offset = offsetof(upload_article_asked, conn), .count = 1},
+    {.name = "bytes", .scalar = EV_U64, .offset = offsetof(upload_article_asked, bytes), .count = 1},
+    {.name = "article", .scalar = EV_U32, .offset = offsetof(upload_article_asked, article), .count = 1,
+     .bounded = true, .low = 1, .high = UINT32_MAX},
+    {.name = "email_bytes", .scalar = EV_U16, .role = EV_TAIL_PART, .offset = offsetof(upload_article_asked, email_bytes), .count = 1,
+     .bounded = true, .low = 1, .high = UPLOAD_EMAIL_MAX},
+    {.name = "kind", .scalar = EV_U8, .offset = offsetof(upload_article_asked, kind), .count = 1,
+     .bounded = true, .low = UPLOAD_KIND_IMAGE, .high = UPLOAD_KIND_VIDEO},
+    {.name = "reserved", .scalar = EV_U8, .role = EV_RESERVED, .offset = offsetof(upload_article_asked, reserved), .count = 1},
+};
+
 const ev_entry upload_asked_entry = {
     .name = "upload.asked", .border = EV_EXTERNAL, .use = EV_CONSUMED, .fixed_bytes = sizeof(upload_asked),
     .fields = upload_asked_fields, .field_count = sizeof upload_asked_fields / sizeof upload_asked_fields[0],
@@ -142,6 +155,12 @@ const ev_entry upload_sweep_entry = {
     .name = "upload.sweep", .border = EV_EXTERNAL, .use = EV_CONSUMED, .fixed_bytes = sizeof(upload_sweep),
     .fields = upload_sweep_fields, .field_count = sizeof upload_sweep_fields / sizeof upload_sweep_fields[0]};
 
+const ev_entry upload_article_asked_entry = {
+    .name = "upload.article_asked", .border = EV_EXTERNAL, .use = EV_CONSUMED, .fixed_bytes = sizeof(upload_article_asked),
+    .fields = upload_article_asked_fields,
+    .field_count = sizeof upload_article_asked_fields / sizeof upload_article_asked_fields[0],
+    .tail = EV_TAIL_TEXT, .tail_max_bytes = UPLOAD_EMAIL_MAX};
+
 static const ev_entry *const upload_entries[] = {
     &upload_asked_entry,
     &upload_part_put_entry,
@@ -151,6 +170,7 @@ static const ev_entry *const upload_entries[] = {
     &upload_sent_entry,
     &upload_revoked_entry,
     &upload_sweep_entry,
+    &upload_article_asked_entry,
 };
 
 const ev_catalog upload_library = {
