@@ -127,8 +127,11 @@ its rounds.
   (631,968 bytes, 2,865 records) then.
   With the files of the case files (F540, after F538) it was written again: 640,192 bytes and the same 2,895 records. The list of
   catalogs at its head is 16 bytes longer (the `cases` catalog holds more kinds); no record was added, removed or given another
-  payload. `small-prev.raw` is now F538's file (640,176 bytes, 2,895 records), which this build folds `EVREPLAY_SAME` and refolds
-  `EVHOST_OK`.
+  payload. `small-prev.raw` was F538's file (640,176 bytes, 2,895 records) then.
+  With staff creating know-how articles (after F540) it was written again: 640,272 bytes and the same 2,895 records. Only two
+  of Front's `declare.row` grew (the `knowhow` family summary and the `create` action's summary); no record was added or
+  removed. `small-prev.raw` is now F540's file (640,192 bytes, 2,895 records), which this build folds `EVREPLAY_SAME` and
+  refolds `EVHOST_OK`.
 
 ## Layout
 

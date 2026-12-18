@@ -1,7 +1,7 @@
 #ifndef SYSTEMS_FRONT_SYSTEM_FRONT_ACTIONS_F533_H
 #define SYSTEMS_FRONT_SYSTEM_FRONT_ACTIONS_F533_H
 
-    {.family = "knowhow", .name = "create", .summary = "Write a new article (owners).", .tool = "create_knowhow_article"},
+    {.family = "knowhow", .name = "create", .summary = "Write a new article (staff; owners-only access needs an owner).", .tool = "create_knowhow_article"},
     {.family = "knowhow", .name = "update", .summary = "Make a new version of an article (owners).", .tool = "update_knowhow_article"},
     {.family = "knowhow", .name = "get", .summary = "Read an article or an earlier version.", .tool = "get_knowhow_article"},
     {.family = "knowhow", .name = "list", .summary = "The articles, by category, tag or staleness.", .tool = "list_knowhow_articles"},

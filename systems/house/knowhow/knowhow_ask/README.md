@@ -6,7 +6,7 @@ every right through `house_access_knowhow`. Scratch: `knowhow_ask_scratch`, 221,
 
 | Tool | Who | Answer |
 |---|---|---|
-| `create_knowhow_article` | owners | a new article (random number, version 1): `knowhow.article_set` with the text in its tail, the text as one blob (`io.blob_part`, `io.blob_close`, stream `article << 32 | version`) and the reply |
+| `create_knowhow_article` | staff (`access` owners: owners) | a new article (random number, version 1): `knowhow.article_set` with the text in its tail, the text as one blob (`io.blob_part`, `io.blob_close`, stream `article << 32 | version`) and the reply |
 | `update_knowhow_article` | owners | a new version: the fields not given are kept from the current one; no change is refused |
 | `get_knowhow_article` | staff | the article (head, version, time and editor, category, access, tags, numbered steps, body) in pages of at most 24,000 bytes with an `offset`; an earlier `version` is read from its blob through `knowhow.version_wanted` |
 | `list_knowhow_articles` | staff | 50 a page, filtered by `category` and `tag` (ASCII case ignored), with an `offset` |
@@ -19,10 +19,11 @@ every right through `house_access_knowhow`. Scratch: `knowhow_ask_scratch`, 221,
 | `require_knowhow_reading` | owners | sets who must read it, whole: `everyone` and `people` (up to 16 different active person numbers of `house.roles`) as `knowhow.readers_set`, `roles` (bar, door) and `positions` (1 to 32) as `knowhow.required_set`; each fact only when its part changes; what is left out is cleared |
 | `mark_knowhow_read` | staff | `knowhow.read` of the current version by the caller; a `version` that is not the current one is refused |
 
-Rights: a caller that is not an active person is refused; staff writing is refused, with a text naming the action; an
-owners-only article is "not found" to staff, exactly like a missing one, in every tool. A change that would change
-nothing (a link that exists, a second check the same day of the same version, an archive of an archived article, the
-same required reading, a second read mark) writes nothing and says so, without an error.
+Rights: a caller that is not an active person is refused; staff may create articles with access `staff` (the default),
+but an owners-only one is refused; every other staff write is refused, with a text naming the action; an owners-only
+article is "not found" to staff, exactly like a missing one, in every tool. A change that would change nothing (a link
+that exists, a second check the same day of the same version, an archive of an archived article, the same required
+reading, a second read mark) writes nothing and says so, without an error.
 
 No roles (F534, lead requirement): live House has no staff roles until an owner sets them, so required reading works
 without them: `everyone` or named people. Every reply that shows roles (the required reading of `get` and `require`,

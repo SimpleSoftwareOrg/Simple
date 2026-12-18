@@ -162,10 +162,16 @@ static house_verdict model_article(const house_caller *caller, const house_knowh
     return ask->action >= 3 && ask->action <= 5 ? say(1, 1) : say(2, 2);
 }
 
+static house_verdict model_create(const house_caller *caller, const house_article_facts *requested) {
+    if (requested != NULL && requested->access != 1 && requested->access != 2) return say(2, 2);
+    if (owner(caller)) return say(1, 1);
+    return requested != NULL && requested->access == 1 ? say(1, 1) : say(2, 2);
+}
+
 house_verdict house_access_model_knowhow(const house_caller *caller, const house_knowhow_ask *ask) {
     if (ask == NULL || !usable(caller)) return say(2, 2);
     if (ask->action < 1 || ask->action > 13) return say(2, 2);
     if (ask->action == 1 || ask->action == 2) return say(1, 1);
-    if (ask->action == 6) return owner(caller) ? say(1, 1) : say(2, 2);
+    if (ask->action == 6) return model_create(caller, ask->article);
     return model_article(caller, ask);
 }

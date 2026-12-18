@@ -6,7 +6,7 @@
 enum { F533_ACTION_INDEX = 124, F533_ACTIONS = 7, RESTOCK_ORDER_INDEX = 123 };
 
 static const declare_action knowhow_actions[F533_ACTIONS] = {
-    {.family = "knowhow", .name = "create", .summary = "Write a new article (owners).", .tool = "create_knowhow_article"},
+    {.family = "knowhow", .name = "create", .summary = "Write a new article (staff; owners-only access needs an owner).", .tool = "create_knowhow_article"},
     {.family = "knowhow", .name = "update", .summary = "Make a new version of an article (owners).", .tool = "update_knowhow_article"},
     {.family = "knowhow", .name = "get", .summary = "Read an article or an earlier version.", .tool = "get_knowhow_article"},
     {.family = "knowhow", .name = "list", .summary = "The articles, by category, tag or staleness.", .tool = "list_knowhow_articles"},

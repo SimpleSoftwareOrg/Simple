@@ -77,7 +77,7 @@ static void t_staff_cannot_update_and_hidden_articles_are_not_found(ctest_t *tes
     secret = bench_create("{\"title\":\"Safe code\",\"access\":\"owners\"}");
     CHECK(test, article != 0u && secret != 0u && article != secret);
     CHECK(test, bench_refused_is(KNOWHOW_TOOL_UPDATE, BENCH_STAFF, with_article(",\"body\":\"x\"", article),
-                                 "Refused: only owners can create, update or restore know-how articles; nothing was changed.\n"));
+                                 "Refused: only owners can update or restore know-how articles; nothing was changed.\n"));
     CHECK(test, bench_refused_is(KNOWHOW_TOOL_UPDATE, BENCH_STAFF, with_article(",\"body\":\"x\"", secret),
                                  text_for("Not found: there is no know-how article ", secret, ".\n")));
     CHECK(test, bench_refused_is(KNOWHOW_TOOL_UPDATE, BENCH_STAFF, with_article(",\"body\":\"x\"", 4242),
@@ -150,7 +150,7 @@ static void t_restore_refuses_the_current_a_lost_or_an_unstored_version(ctest_t 
                                  text_for("Not found: article ", article,
                                           " does not keep that version; its history keeps the last 32 versions.\n")));
     CHECK(test, bench_refused_is(KNOWHOW_TOOL_RESTORE, BENCH_STAFF, with_article(",\"version\":1", article),
-                                 "Refused: only owners can create, update or restore know-how articles; nothing was changed.\n"));
+                                 "Refused: only owners can update or restore know-how articles; nothing was changed.\n"));
     CHECK(test, bench_refused_is(KNOWHOW_TOOL_RESTORE, BENCH_OWNER, with_article("", article), "version is required\n"));
 }
 
