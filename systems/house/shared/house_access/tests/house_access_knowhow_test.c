@@ -44,11 +44,35 @@ static void t_owners_articles_are_not_found_for_staff(ctest_t *test) {
     }
 }
 
-static void t_staff_list_and_search_but_may_not_create(ctest_t *test) {
+static void t_staff_list_and_search(ctest_t *test) {
     house_caller staff = house_bench_staff(9);
     CHECK(test, house_bench_is(house_bench_knowhow(&staff, 1, NULL), 1, 1));
     CHECK(test, house_bench_is(house_bench_knowhow(&staff, 2, NULL), 1, 1));
+}
+
+static void t_staff_create_staff_articles_only(ctest_t *test) {
+    house_caller staff = house_bench_staff(9);
+    CHECK(test, house_bench_is(house_bench_knowhow(&staff, 6, &staff_article), 1, 1));
+    CHECK(test, house_bench_is(house_bench_knowhow(&staff, 6, &owners_article), 2, 2));
     CHECK(test, house_bench_is(house_bench_knowhow(&staff, 6, NULL), 2, 2));
+    staff.door = true;
+    CHECK(test, house_bench_is(house_bench_knowhow(&staff, 6, &staff_article), 1, 1));
+    CHECK(test, house_bench_is(house_bench_knowhow(&staff, 6, &owners_article), 2, 2));
+}
+
+static void t_outsiders_may_not_create(ctest_t *test) {
+    house_caller staff = house_bench_staff(9);
+    staff.active = false;
+    CHECK(test, house_bench_is(house_bench_knowhow(&staff, 6, &staff_article), 2, 2));
+    staff = house_bench_staff(9);
+    staff.role = 0;
+    CHECK(test, house_bench_is(house_bench_knowhow(&staff, 6, &staff_article), 2, 2));
+    staff = house_bench_staff(9);
+    staff.caller_class = 2;
+    CHECK(test, house_bench_is(house_bench_knowhow(&staff, 6, &staff_article), 2, 2));
+    staff = house_bench_staff(0);
+    CHECK(test, house_bench_is(house_bench_knowhow(&staff, 6, &staff_article), 2, 2));
+    CHECK(test, house_bench_is(house_bench_knowhow(NULL, 6, &staff_article), 2, 2));
 }
 
 static void t_missing_article_is_not_found_for_owners(ctest_t *test) {
@@ -69,6 +93,8 @@ static void t_unknown_article_access_is_refused(ctest_t *test) {
         CHECK(test, house_bench_is(house_bench_knowhow(&owner, 3, &article), 2, 2));
         CHECK(test, house_bench_is(house_bench_knowhow(&owner, 7, &article), 2, 2));
         CHECK(test, house_bench_is(house_bench_knowhow(&staff, 3, &article), 2, 2));
+        CHECK(test, house_bench_is(house_bench_knowhow(&owner, 6, &article), 2, 2));
+        CHECK(test, house_bench_is(house_bench_knowhow(&staff, 6, &article), 2, 2));
     }
 }
 
@@ -86,7 +112,9 @@ CTEST_SUITE("house_access_knowhow",
             {"staff_read_staff_articles", t_staff_read_staff_articles},
             {"staff_may_not_write_staff_articles", t_staff_may_not_write_staff_articles},
             {"owners_articles_are_not_found_for_staff", t_owners_articles_are_not_found_for_staff},
-            {"staff_list_and_search_but_may_not_create", t_staff_list_and_search_but_may_not_create},
+            {"staff_list_and_search", t_staff_list_and_search},
+            {"staff_create_staff_articles_only", t_staff_create_staff_articles_only},
+            {"outsiders_may_not_create", t_outsiders_may_not_create},
             {"missing_article_is_not_found_for_owners", t_missing_article_is_not_found_for_owners},
             {"unknown_article_access_is_refused", t_unknown_article_access_is_refused},
             {"unknown_knowhow_actions_are_refused", t_unknown_knowhow_actions_are_refused})

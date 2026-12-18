@@ -98,15 +98,52 @@ static void t_a_failed_late_or_foreign_answer_stores_nothing(ctest_t *test) {
     CHECK_EQ_U64(test, bench_output_kind(0), KNOWHOW_BODY_STORED);
 }
 
-static void t_staff_strangers_and_readers_cannot_create(ctest_t *test) {
-    static const char staff_text[] = "Refused: only owners can create, update or restore know-how articles; nothing was changed.\n";
+static void t_staff_create_an_article_that_staff_can_read(ctest_t *test) {
+    knowhow_article_set wanted = {.version = 1, .editor = BENCH_STAFF, .category = 3, .access = KNOWHOW_ACCESS_STAFF,
+                                  .title_bytes = 15, .body_bytes = 15, .steps_bytes = 10, .tags_bytes = 8};
+    const unsigned char *payload = NULL;
+    uint32_t bytes = 0;
+    bool is_error = true;
+    CHECK(test, bench_reset());
+    CHECK_EQ_I64(test, bench_ask_as(KNOWHOW_TOOL_CREATE, BENCH_STAFF, closing), EVTEST_OK);
+    CHECK_EQ_U64(test, bench_outputs(), 4);
+    CHECK(test, bench_output_payload(0, &payload, &bytes));
+    memcpy(&wanted.article, payload, sizeof wanted.article);
+    CHECK(test, article_set_is(0, &wanted, closing_text));
+    CHECK(test, blob_writes_are(wanted.article, 1, closing_text));
+    CHECK_EQ_STR(test, bench_reply(&is_error), created(wanted.article, "Closing the bar"));
+    CHECK(test, !is_error);
+    CHECK_EQ_I64(test, bench_fold_outputs(), EVTEST_OK);
+    CHECK_EQ_U64(test, bench_book()->count, 1);
+    CHECK_EQ_U64(test, bench_book()->articles[0].access, KNOWHOW_ACCESS_STAFF);
+    (void)snprintf(arguments, sizeof arguments, "{\"article\":%u}", wanted.article);
+    CHECK_EQ_I64(test, bench_ask_as(KNOWHOW_TOOL_GET, BENCH_STAFF, arguments), EVTEST_OK);
+    CHECK(test, strstr(bench_reply(&is_error), "Count the till.") != NULL);
+    CHECK(test, !is_error);
+}
+
+static void t_staff_may_choose_staff_access_but_not_owners_only(ctest_t *test) {
+    static const char owners_only[] = "Refused: only owners can create owners-only know-how articles; nothing was changed.\n";
+    static const char secret[] = "{\"title\":\"Safe code\",\"access\":\"owners\"}";
+    CHECK(test, bench_reset());
+    CHECK(test, bench_refused_is(KNOWHOW_TOOL_CREATE, BENCH_STAFF, secret, owners_only));
+    CHECK_EQ_U64(test, bench_book()->count, 0);
+    CHECK(test, bench_refused_is(KNOWHOW_TOOL_CREATE, BENCH_STAFF, "{\"title\":\"T\",\"access\":\"all\"}",
+                                 "access must be staff or owners\n"));
+    CHECK_EQ_I64(test, bench_ask_as(KNOWHOW_TOOL_CREATE, BENCH_STAFF, "{\"title\":\"T\",\"access\":\"staff\"}"), EVTEST_OK);
+    CHECK_EQ_U64(test, bench_outputs(), 4);
+    CHECK_EQ_I64(test, bench_fold_outputs(), EVTEST_OK);
+    CHECK(test, bench_create(secret) != 0u);
+    CHECK_EQ_U64(test, bench_book()->count, 2);
+}
+
+static void t_strangers_and_readers_cannot_create(ctest_t *test) {
     static const char outsider[] = "Refused: the know-how base is for staff and owners signed in as a person; nothing was changed.\n";
     call_request call = {.ticket = {.conn = BENCH_CONN, .person = BENCH_OWNER, .tool = KNOWHOW_TOOL_CREATE,
                                     .caller = CALL_CALLER_READER},
                          .starts = BENCH_STARTS, .address = {.system = BENCH_SYSTEM, .slot = BENCH_SLOT}, .args_bytes = 2};
     bool is_error = false;
     CHECK(test, bench_reset());
-    CHECK(test, bench_refused_is(KNOWHOW_TOOL_CREATE, BENCH_STAFF, closing, staff_text));
     CHECK(test, bench_refused_is(KNOWHOW_TOOL_CREATE, BENCH_STRANGER, closing, outsider));
     CHECK(test, bench_refused_is(KNOWHOW_TOOL_CREATE, BENCH_GONE, closing, outsider));
     CHECK(test, bench_refused_is(KNOWHOW_TOOL_CREATE, 0, closing, outsider));
@@ -171,6 +208,8 @@ CTEST_SUITE("knowhow_ask_write",
             {"an_owner_creates_an_article_with_its_text_and_blob", t_an_owner_creates_an_article_with_its_text_and_blob},
             {"the_stored_answer_folds_the_hash_once", t_the_stored_answer_folds_the_hash_once},
             {"a_failed_late_or_foreign_answer_stores_nothing", t_a_failed_late_or_foreign_answer_stores_nothing},
-            {"staff_strangers_and_readers_cannot_create", t_staff_strangers_and_readers_cannot_create},
+            {"staff_create_an_article_that_staff_can_read", t_staff_create_an_article_that_staff_can_read},
+            {"staff_may_choose_staff_access_but_not_owners_only", t_staff_may_choose_staff_access_but_not_owners_only},
+            {"strangers_and_readers_cannot_create", t_strangers_and_readers_cannot_create},
             {"titles_are_one_to_160_bytes_without_control_characters", t_titles_are_one_to_160_bytes_without_control_characters},
             {"the_four_texts_together_are_at_most_sixty_thousand_bytes", t_the_four_texts_together_are_at_most_sixty_thousand_bytes})

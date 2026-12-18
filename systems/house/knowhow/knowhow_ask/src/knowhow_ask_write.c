@@ -103,9 +103,10 @@ void knowhow_ask_create(const knowhow_ask_run *run) {
     knowhow_ask_draft draft;
     memset(&draft, 0, sizeof draft);
     draft.event = (knowhow_article_set){.editor = run->caller.person, .access = KNOWHOW_ACCESS_STAFF};
-    if (knowhow_ask_allowed(run, HOUSE_KNOWHOW_CREATE)) {
+    if (knowhow_ask_may_create(run, KNOWHOW_ACCESS_STAFF)) {
         knowhow_ask_known(run, create_keys, CREATE_KEYS);
         (void)knowhow_ask_read_draft(run, &draft, true);
+        (void)knowhow_ask_may_create(run, draft.event.access);
         open_article(run, &draft);
     }
     if (knowhow_ask_refused(run)) return;

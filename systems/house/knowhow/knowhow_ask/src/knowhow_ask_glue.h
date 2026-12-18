@@ -102,6 +102,7 @@ bool knowhow_ask_refused(const knowhow_ask_run *run);
 void knowhow_ask_known(const knowhow_ask_run *run, const char *const *names, uint8_t count);
 const knowhow_keep_article *knowhow_ask_article(const knowhow_ask_run *run, uint32_t article, uint8_t action);
 bool knowhow_ask_allowed(const knowhow_ask_run *run, uint8_t action);
+bool knowhow_ask_may_create(const knowhow_ask_run *run, uint8_t access);
 bool knowhow_ask_may_see(const knowhow_ask_run *run, const knowhow_keep_article *article);
 void knowhow_ask_fail_number(args_reader *reader, const char *head, uint64_t number, const char *rest);
 void knowhow_ask_noted(const knowhow_ask_run *run, const knowhow_ask_note *note);

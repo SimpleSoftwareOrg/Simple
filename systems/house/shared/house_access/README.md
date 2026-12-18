@@ -79,7 +79,7 @@ stored (row 9) and a stored count above 16 reads 16. The highest live level of t
 | # | When | Answer / audit |
 |---|---|---|
 | 27 | `list`, `search` | allowed (rows filtered with `get`) |
-| 28 | `create` | allowed for an owner, else refused |
+| 28 | `create`; the article facts are the requested access, or none | an access not 1 staff or 2 owners: refused, owners too; else allowed for an owner; staff: allowed for 1 staff, refused for 2 owners or none |
 | 29 | the article is missing | not found / not found |
 | 29a | the access is not 1 staff or 2 owners | refused / refused, owners too |
 | 30 | owner | allowed |

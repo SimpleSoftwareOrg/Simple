@@ -6,7 +6,8 @@
 static const char outsider_read_text[] = "Refused: the know-how base is for staff and owners signed in as a person.";
 static const char outsider_write_text[] =
     "Refused: the know-how base is for staff and owners signed in as a person; nothing was changed.";
-static const char staff_write_text[] = "Refused: only owners can create, update or restore know-how articles; nothing was changed.";
+static const char staff_write_text[] = "Refused: only owners can update or restore know-how articles; nothing was changed.";
+static const char staff_create_text[] = "Refused: only owners can create owners-only know-how articles; nothing was changed.";
 
 static const char *staff_text(uint8_t action) {
     switch (action) {
@@ -48,6 +49,15 @@ bool knowhow_ask_allowed(const knowhow_ask_run *run, uint8_t action) {
     verdict = verdict_of(run, NULL, action);
     if (verdict.answer == HOUSE_ALLOWED) return true;
     fail_refused(run, action);
+    return false;
+}
+
+bool knowhow_ask_may_create(const knowhow_ask_run *run, uint8_t access) {
+    house_article_facts requested = {.access = access};
+    house_knowhow_ask ask = {.article = &requested, .action = HOUSE_KNOWHOW_CREATE};
+    if (args_failing(run->reader)) return false;
+    if (house_access_knowhow(&run->caller, &ask).answer == HOUSE_ALLOWED) return true;
+    args_fail(run->reader, admitted(&run->caller) ? staff_create_text : outsider_write_text);
     return false;
 }
 
