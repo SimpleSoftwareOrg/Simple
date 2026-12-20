@@ -220,3 +220,17 @@ c_test(
     srcs = ["tests/new_icash_clock_test.c"],
     deps = _KIT + [":nightfake"],
 )
+
+c_embed(name = "same_case", src = "same/session.case", symbol = "e2e_same_case", max_bytes = 4096, nul = True)
+
+c_embed(name = "same_digests", src = "same/digests.txt", symbol = "e2e_same_digests", max_bytes = 65536)
+
+c_test(
+    name = "new_same_bytes_test",
+    srcs = ["tests/new_same_bytes_test.c"],
+    deps = _KIT + [
+        ":same_case",
+        ":same_digests",
+        "//lib/fmt/sha256:sha256",
+    ],
+)

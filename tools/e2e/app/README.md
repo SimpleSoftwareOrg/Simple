@@ -170,6 +170,25 @@ holds; a disk that would pass it is refused at the kit's `simfs_init`. `the_disk
 - `new_golden_test`: `tools_list_and_initialize_equal_the_golden` (the whole transcript of `golden/listed.case`, the first
   `tools/list` of a start and `initialize`, equals `golden/listed.txt` byte for byte; a change of a tool runs
   `tools/e2e/rerecord.sh listed` and commits the golden) and `a_signed_in_caller_is_listed_the_same_tools`.
+- `new_same_bytes_test`: `same_bytes` plays the fixed session `same/session.case` from no file on `simfs` with all
+  outside services answering (`serve` advances the simulated clock by 1,000 ms per outgoing call so a `clock.tick` is
+  due on the same turn that `https` serves another queued call during `call token:caller01 sync.run {}` and the
+  `ticks 900` periodic syncs), stores blobs, performs reads, writes and a `crash` restart, and checks the SHA-256 of
+  every file left in `HOSTSIM_PLACE_DATA` (`data/events.raw`) and `HOSTSIM_PLACE_BLOBS` (`blobs/*`) against
+  `same/digests.txt`. On a mismatch it prints the whole new digest file to standard error. Only a pull request that
+  changes club code (`apps/club/`, the club's `systems/`, `lib/mod/`, catalogs) and no host path that runs under
+  `hostsim` (`lib/drv`, `lib/rt/evhost`, `lib/sim`, and the root's wiring) may update `same/digests.txt`; a change to
+  those host paths must leave it byte-identical. `hostsim` replaces the clock, network, files and transport, so no
+  `lib/io` code runs in the session: `b2 cquery --target-platforms toolchains//:linux_release
+  "deps(simple//tools/e2e/app:new_same_bytes_test)"` shows it still links `lib/io/posix_fs`, `lib/io/posix_net`,
+  `lib/io/posix_clock`, `lib/io/posix_listen`, `lib/io/posix_rand`, `lib/io/httpsx` and `lib/io/tls_stream`, so a
+  `lib/io` change selects this test without being checked by it. Mutations of
+  `enum` in `lib/drv/rootslots/rootslots.h` (keeping `ROOT_SLOT_SOCKET` last and `ROOT_SLOTS` at the end), run via
+  `b2 build --target-platforms toolchains//:linux_release simple//tools/e2e/app:new_same_bytes_test --show-output` and
+  executing the built binary:
+  M1 (`CLOCK, CONSOLE, HTTPS, BLOBS, DROP, MEDIA, EXPORTS, SOCKET, SLOTS`, `BLOBS`/`HTTPS` swapped): not caught (exit 0, all 6 lines identical);
+  M2 (`CONSOLE, BLOBS, HTTPS, DROP, MEDIA, EXPORTS, CLOCK, SOCKET, SLOTS`, `CLOCK` moved before `SOCKET`): caught (exit 1, `data/events.raw` changed from `3c331b88184e05641141b119e6092e22321ad5fd1590266013f150dbfa9dec46` to `d503beab98ecb59aca96a053f06d835cb64399ab3918dd256963aba0a3eee90a`, 5 `blobs/` lines unchanged);
+  M3 (`CONSOLE, CLOCK, BLOBS, HTTPS, DROP, MEDIA, EXPORTS, SOCKET, SLOTS`, `CLOCK`/`CONSOLE` swapped): not caught (exit 0, all 6 lines identical).
 - `new_reads_test`: `every_books_read_answers_in_full` (`accounts`, `lines`, `suggest`),
   `every_cash_read_answers_in_full` (`list`, `balance`, `summary`, `counts`) and
   `every_invoices_read_answers_in_full` (`list_files`, `list`, `get`): a short invented story through Front and

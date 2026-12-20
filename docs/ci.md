@@ -49,6 +49,25 @@ Every job of the CI starts with `.github/ci/guard.sh`, after the checkout: it fa
 The test still runs and its failure is reported, but it does not fail its shard. `ci green` checks every line's form and lists the
 quarantined tests that passed, whose lines should go.
 
+## Club byte-identity check
+
+`simple//tools/e2e/app:new_same_bytes_test` plays a fixed club session (`tools/e2e/app/same/session.case`) on `simfs` from no file,
+with reads, writes, outgoing calls to iCash, D1 and Viva (each delayed 1 s in `serve` so clock ticks overlap queued HTTPS calls), stored
+blobs and a `crash` restart, and checks the SHA-256 of `data/events.raw` and every file in `blobs/` against the checked-in reference
+`tools/e2e/app/same/digests.txt`. Because the test depends on `//apps/club/clubd:root` and `//lib/sim/hostsim`, Buck2 reverse-dependency
+selection runs it on pull requests touching the host code that runs under `hostsim` (`lib/drv`, `lib/rt/evhost`, `lib/sim`, and the
+root's wiring, including `lib/drv/rootslots`, `lib/drv/rootserve`, `lib/sim/hostsim` and `lib/rt/evhost`) with no workflow change.
+Only a pull request that changes club code (`apps/club/`, the club's `systems/`, `lib/mod/`, catalogs) and none of those host paths may
+update `digests.txt`; a pull request touching a host path must leave it unchanged. In the last 30 days, 1,531 of 3,090 commits
+(about 50%) touched `apps/club`, `systems` or `lib/mod`; many of those are refactors or read/view helpers that keep the bytes identical,
+while commits changing catalogs, emitted records or sync behaviour (roughly a third to half of club commits) would update `digests.txt`.
+Because `hostsim` replaces the clock, network, files and transport, no `lib/io` code runs in the session:
+`b2 cquery --target-platforms toolchains//:linux_release "deps(simple//tools/e2e/app:new_same_bytes_test)"` shows the test still links
+`lib/io/posix_fs`, `lib/io/posix_net`, `lib/io/posix_clock`, `lib/io/posix_listen`, `lib/io/posix_rand`, `lib/io/httpsx` and
+`lib/io/tls_stream` (through `//apps/club/clubd:root` and `//lib/sim/hostsim`), so a pull request changing any of them selects this test
+and the test passes whatever the change does. It also cannot catch driver reorderings that its session does not put into the same turn
+(such as `ROOT_SLOT_BLOBS` vs `ROOT_SLOT_HTTPS` or `ROOT_SLOT_CLOCK` vs `ROOT_SLOT_CONSOLE`).
+
 ## Reproduce a shard locally
 
 The job's step "Build and test" prints the shard's packages; `.github/ci/test.sh <mode> <out> <packages>` inside the worker image is
