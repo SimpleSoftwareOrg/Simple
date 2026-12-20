@@ -7,6 +7,7 @@
 #include "systems/inbox/foreign/inbox_foreign.h"
 #include "systems/inbox/system/inbox_system.h"
 #include "systems/inbox/system/tests/inbox_bench.h"
+#include "systems/venue/people/catalog/people_catalog.h"
 
 static _Alignas(8) unsigned char inbox_bench_submit_buf[CALL_REQUEST_BYTES + 4096];
 
@@ -16,6 +17,27 @@ static void inbox_bench_front_noop(const ev_view *view, const ev_head *head,
     (void)head;
     (void)payload;
     (void)out;
+}
+
+static void inbox_bench_init_people_routes(inbox_bench *bench) {
+    bench->routes[5] = (ev_route){.from = INBOX_BENCH_INBOX, .from_kind = MAIL_DECLARE_ROW,
+                                  .into = INBOX_BENCH_FRONT, .into_kind = MCP_DECLARE_ROW,
+                                  .entry = &declare_row_entry};
+    bench->routes[6] = (ev_route){.from = INBOX_BENCH_VENUE, .from_kind = PEOPLE_ADDED,
+                                  .into = INBOX_BENCH_INBOX, .into_kind = INBOX_FOREIGN_PEOPLE_ADDED,
+                                  .entry = &people_added_entry};
+    bench->routes[7] = (ev_route){.from = INBOX_BENCH_VENUE, .from_kind = PEOPLE_NAMED,
+                                  .into = INBOX_BENCH_INBOX, .into_kind = INBOX_FOREIGN_PEOPLE_NAMED,
+                                  .entry = &people_named_entry};
+    bench->routes[8] = (ev_route){.from = INBOX_BENCH_VENUE, .from_kind = PEOPLE_EMAIL_SET,
+                                  .into = INBOX_BENCH_INBOX, .into_kind = INBOX_FOREIGN_PEOPLE_EMAIL_SET,
+                                  .entry = &people_email_set_entry};
+    bench->routes[9] = (ev_route){.from = INBOX_BENCH_VENUE, .from_kind = PEOPLE_REMOVED,
+                                  .into = INBOX_BENCH_INBOX, .into_kind = INBOX_FOREIGN_PEOPLE_REMOVED,
+                                  .entry = &people_removed_entry};
+    bench->routes[10] = (ev_route){.from = INBOX_BENCH_VENUE, .from_kind = PEOPLE_OWNERS_SEEDED,
+                                   .into = INBOX_BENCH_INBOX, .into_kind = INBOX_FOREIGN_PEOPLE_OWNERS_SEEDED,
+                                   .entry = &people_owners_seeded_entry};
 }
 
 static void inbox_bench_init_routes(inbox_bench *bench) {
@@ -31,6 +53,29 @@ static void inbox_bench_init_routes(inbox_bench *bench) {
     bench->routes[3] = (ev_route){.from = INBOX_BENCH_INBOX, .from_kind = SOURCES_DECLARE_ROW,
                                   .into = INBOX_BENCH_FRONT, .into_kind = MCP_DECLARE_ROW,
                                   .entry = &declare_row_entry};
+    bench->routes[4] = (ev_route){.from = INBOX_BENCH_INBOX, .from_kind = MAIL_CALL_REPLY,
+                                  .into = INBOX_BENCH_FRONT, .into_kind = MCP_CALL_REPLY,
+                                  .entry = &call_reply_entry};
+    inbox_bench_init_people_routes(bench);
+}
+
+static void inbox_bench_init_venue_mod(inbox_bench *bench) {
+    bench->venue_emits[0] = (ev_emit){.kind = PEOPLE_ADDED, .most = 1, .entry = &people_added_entry};
+    bench->venue_emits[1] = (ev_emit){.kind = PEOPLE_NAMED, .most = 1, .entry = &people_named_entry};
+    bench->venue_emits[2] = (ev_emit){.kind = PEOPLE_EMAIL_SET, .most = 1, .entry = &people_email_set_entry};
+    bench->venue_emits[3] = (ev_emit){.kind = PEOPLE_REMOVED, .most = 1, .entry = &people_removed_entry};
+    bench->venue_emits[4] = (ev_emit){.kind = PEOPLE_OWNERS_SEEDED, .most = 1,
+                                      .entry = &people_owners_seeded_entry};
+    bench->venue_handler = (ev_handler){.kind = EV_KIND_STARTED, .least = sizeof(ev_started),
+                                        .entry = &ev_rt_started_entry, .handle = inbox_bench_front_noop,
+                                        .emits = bench->venue_emits, .emit_count = 5};
+    bench->venue_mod = (ev_module){.name = "people.standin", .handlers = &bench->venue_handler,
+                                   .handler_count = 1};
+    bench->venue_inst = (ev_instance){.module = &bench->venue_mod};
+    bench->venue_sub = (ev_subsystem){.name = "people", .catalog = &people_catalog,
+                                      .instances = &bench->venue_inst, .instance_count = 1};
+    bench->venue = (ev_system){.name = "venue", .subsystems = &bench->venue_sub, .subsystem_count = 1,
+                               .step_bytes = INBOX_STEP_BYTES};
 }
 
 static void inbox_bench_init_front_mod(inbox_bench *bench) {
@@ -49,6 +94,7 @@ static void inbox_bench_init_front_mod(inbox_bench *bench) {
 void inbox_bench_wire_front(inbox_bench *bench) {
     inbox_bench_init_routes(bench);
     inbox_bench_init_front_mod(bench);
+    inbox_bench_init_venue_mod(bench);
     bench->front_inst = (ev_instance){.module = &bench->front_mod};
     bench->front_sub = (ev_subsystem){.name = "mcp", .catalog = &mcp_catalog,
                                       .instances = &bench->front_inst, .instance_count = 1};
@@ -56,6 +102,7 @@ void inbox_bench_wire_front(inbox_bench *bench) {
                                .step_bytes = INBOX_STEP_BYTES};
     bench->systems[INBOX_BENCH_INBOX] = &inbox_system;
     bench->systems[INBOX_BENCH_FRONT] = &bench->front;
+    bench->systems[INBOX_BENCH_VENUE] = &bench->venue;
     bench->application = (ev_application){.name = "inbox_bench", .systems = bench->systems,
                                           .system_count = INBOX_BENCH_SYSTEMS, .routes = bench->routes,
                                           .route_count = INBOX_BENCH_ROUTES};

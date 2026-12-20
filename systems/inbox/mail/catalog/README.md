@@ -1,8 +1,9 @@
 # inbox.mail catalog
 
 The catalog of the `mail` subsystem of `systems/inbox` (system 8, scope 1, kinds from 4096).
-All 34 entries are external and consumed. It imports `clock_library` (`lib/mod/clock/catalog`) for `clock.tick`.
-No entry carries a variable tail or any text byte.
+All 44 entries are external and consumed. It imports `clock_library`, `call_library`, `declare_library`, and
+`io_library`.
+No own entry carries a variable tail or any text byte.
 
 Design source: [docs/posting/reading.md](../../../../docs/posting/reading.md).
 
@@ -44,6 +45,16 @@ Design source: [docs/posting/reading.md](../../../../docs/posting/reading.md).
 | 31 | 4127 | `mail.answer_window_set` | 8 | Fact: `window_s` (0..31536000), `channel` (1..16) |
 | 32 | 4128 | `mail.reply_rejected` | 32 | Fact: `subject[16]`, `detail_utc`, `reason` (1..17) |
 | 33 | 4129 | `mail.receive_window` | 48 | Request: `ext_id_hash[32]`, `window_closes_utc` (1..`INT64_MAX`), `channel` (1..16) |
+| 34 | 4130 | `call.asked` | 32 | From `call_library` (text tail up to 65,472 B) |
+| 35 | 4131 | `call.reply` | 16 | From `call_library` (text tail up to 65,488 B) |
+| 36 | 4132 | `declare.row` | 48 | From `declare_library` (wire tail up to 32,768 B) |
+| 37 | 4133 | `io.blob_part` | 24 | From `io_library` (blob part tail up to 65,480 B) |
+| 38 | 4134 | `io.blob_close` | 32 | From `io_library` |
+| 39 | 4135 | `mail.access_set` | 32 | Request: `thread_id[16]` (all zero = all threads), `end_utc` (0 = no end), `person` (>= 1), `enabled` (0..1) |
+| 40 | 4136 | `mail.thread_erased` | 32 | Fact: `thread_id[16]`, `erased_utc`, `person` (>= 1) |
+| 41 | 4137 | `mail.inbox_viewed` | 40 | Fact: `conn`, `thread_id[16]`, `person`, `items`, `action` (0..11), `outcome` (1..4), `caller` (1..3) |
+| 42 | 4138 | `mail.inbox_answered` | 96 | Fact: `call`, `thread_id`, `reply_id`, `detail_utc`, `offset`, `items`, `action`, `outcome` (1..8), `reply_reason`, filters |
+| 43 | 4139 | `clock.wake` | 8 | From `clock_library` |
 
 ## Limits and codes
 

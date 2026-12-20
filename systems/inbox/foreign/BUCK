@@ -8,6 +8,7 @@ c_library(
         "//lib/mod/call/catalog:catalog",
         "//lib/mod/endpoints/catalog:catalog",
         "//lib/rt/evdecl:evdecl",
+        "//systems/venue/people/catalog:catalog",
     ],
     visibility = ["PUBLIC"],
 )

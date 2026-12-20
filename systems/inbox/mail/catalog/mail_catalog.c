@@ -1,6 +1,9 @@
 #include "systems/inbox/mail/catalog/mail_catalog.h"
 
+#include "lib/mod/call/catalog/call_catalog.h"
 #include "lib/mod/clock/catalog/clock_catalog.h"
+#include "lib/mod/declare/catalog/declare_catalog.h"
+#include "lib/mod/io/catalog/io_catalog.h"
 
 static const ev_entry *const mail_entries[] = {
     &mail_receive_message_entry,
@@ -37,10 +40,23 @@ static const ev_entry *const mail_entries[] = {
     &mail_answer_window_set_entry,
     &mail_reply_rejected_entry,
     &mail_receive_window_entry,
+    &call_asked_entry,
+    &call_reply_entry,
+    &declare_row_entry,
+    &io_blob_part_entry,
+    &io_blob_close_entry,
+    &mail_access_set_entry,
+    &mail_thread_erased_entry,
+    &mail_inbox_viewed_entry,
+    &mail_inbox_answered_entry,
+    &clock_wake_entry,
 };
 
 static const ev_catalog *const mail_libraries[] = {
     &clock_library,
+    &call_library,
+    &declare_library,
+    &io_library,
 };
 
 const ev_catalog mail_catalog = {

@@ -122,10 +122,40 @@ static void t_receive_window_bounds(ctest_t *test) {
     CHECK_EQ_I64(test, evcat_values(&mail_receive_window_entry, buffer, sizeof buffer), EVCAT_OUT_OF_RANGE);
 }
 
+static void t_inbox_access_and_audit_bounds(ctest_t *test) {
+    mail_access_set access = {.person = 1, .enabled = 1};
+    mail_thread_erased erased = {.person = 1};
+    mail_inbox_viewed viewed = {.action = 11, .outcome = 4, .caller = 1};
+    mail_inbox_answered answered = {.call = {.ticket = {.tool = 10, .caller = 1},
+                                             .address = {.system = 8, .slot = 1}},
+                                    .offset = 2048, .action = 11, .outcome = 8,
+                                    .reply_reason = 17, .audit_show = 2,
+                                    .audit_filter_action = 11, .audit_filter_flags = 7};
+    unsigned char buffer[MAIL_INBOX_ANSWERED_BYTES];
+    memcpy(buffer, &access, sizeof access);
+    CHECK_EQ_I64(test, evcat_values(&mail_access_set_entry, buffer, sizeof access), EVCAT_VALID);
+    access.enabled = 2;
+    memcpy(buffer, &access, sizeof access);
+    CHECK_EQ_I64(test, evcat_values(&mail_access_set_entry, buffer, sizeof access), EVCAT_OUT_OF_RANGE);
+    memcpy(buffer, &erased, sizeof erased);
+    CHECK_EQ_I64(test, evcat_values(&mail_thread_erased_entry, buffer, sizeof erased), EVCAT_VALID);
+    memcpy(buffer, &viewed, sizeof viewed);
+    CHECK_EQ_I64(test, evcat_values(&mail_inbox_viewed_entry, buffer, sizeof viewed), EVCAT_VALID);
+    viewed.outcome = 5;
+    memcpy(buffer, &viewed, sizeof viewed);
+    CHECK_EQ_I64(test, evcat_values(&mail_inbox_viewed_entry, buffer, sizeof viewed), EVCAT_OUT_OF_RANGE);
+    memcpy(buffer, &answered, sizeof answered);
+    CHECK_EQ_I64(test, evcat_values(&mail_inbox_answered_entry, buffer, sizeof answered), EVCAT_VALID);
+    answered.offset = 2049;
+    memcpy(buffer, &answered, sizeof answered);
+    CHECK_EQ_I64(test, evcat_values(&mail_inbox_answered_entry, buffer, sizeof answered), EVCAT_OUT_OF_RANGE);
+}
+
 CTEST_SUITE("mail_values",
             {"receive_message_bounds", t_receive_message_bounds},
             {"retention_bounds", t_retention_bounds},
             {"removed_and_rejected_bounds", t_removed_and_rejected_bounds},
             {"mark_and_state_changed_bounds", t_mark_and_state_changed_bounds},
             {"reply_request_and_fact_bounds", t_reply_request_and_fact_bounds},
-            {"receive_window_bounds", t_receive_window_bounds})
+            {"receive_window_bounds", t_receive_window_bounds},
+            {"inbox_access_and_audit_bounds", t_inbox_access_and_audit_bounds})
