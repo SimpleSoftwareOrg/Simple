@@ -1,7 +1,10 @@
 #include <stddef.h>
 
 #include "ctest/ctest.h"
+#include "lib/mod/call/catalog/call_catalog.h"
 #include "lib/mod/clock/catalog/clock_catalog.h"
+#include "lib/mod/declare/catalog/declare_catalog.h"
+#include "lib/mod/io/catalog/io_catalog.h"
 #include "lib/rt/evcat/evcat.h"
 #include "systems/inbox/mail/catalog/mail_catalog.h"
 
@@ -9,9 +12,12 @@ static void t_catalog_identity_and_counts_pinned(ctest_t *test) {
     CHECK_EQ_STR(test, mail_catalog.name, "inbox.mail");
     CHECK_EQ_U64(test, mail_catalog.scope, 1);
     CHECK_EQ_U64(test, MAIL_SYSTEM_NUMBER, 8);
-    CHECK_EQ_U64(test, mail_catalog.entry_count, 34);
-    CHECK_EQ_U64(test, mail_catalog.library_count, 1);
+    CHECK_EQ_U64(test, mail_catalog.entry_count, 44);
+    CHECK_EQ_U64(test, mail_catalog.library_count, 4);
     CHECK(test, mail_catalog.libraries[0] == &clock_library);
+    CHECK(test, mail_catalog.libraries[1] == &call_library);
+    CHECK(test, mail_catalog.libraries[2] == &declare_library);
+    CHECK(test, mail_catalog.libraries[3] == &io_library);
 }
 
 static void t_entry_kinds_and_names_pinned(ctest_t *test) {
@@ -148,10 +154,52 @@ static void t_enums_and_limits_pinned(ctest_t *test) {
 }
 
 static void t_no_entry_carries_a_tail(ctest_t *test) {
-    for (uint16_t index = 0; index < mail_catalog.entry_count; index++) {
+    for (uint16_t index = 0; index < 34; index++) {
         CHECK_EQ_I64(test, mail_catalog.entries[index]->tail, EV_TAIL_NONE);
         CHECK_EQ_U64(test, mail_catalog.entries[index]->tail_max_bytes, 0);
     }
+    for (uint16_t index = 39; index < 43; index++) {
+        CHECK_EQ_I64(test, mail_catalog.entries[index]->tail, EV_TAIL_NONE);
+        CHECK_EQ_U64(test, mail_catalog.entries[index]->tail_max_bytes, 0);
+    }
+}
+
+static void t_inbox_tool_kinds_and_structs_pinned(ctest_t *test) {
+    CHECK_EQ_U64(test, MAIL_CALL_ASKED, 4130);
+    CHECK_EQ_U64(test, MAIL_CALL_REPLY, 4131);
+    CHECK_EQ_U64(test, MAIL_DECLARE_ROW, 4132);
+    CHECK_EQ_U64(test, MAIL_IO_BLOB_PART, 4133);
+    CHECK_EQ_U64(test, MAIL_IO_BLOB_CLOSE, 4134);
+    CHECK_EQ_U64(test, MAIL_ACCESS_SET, 4135);
+    CHECK_EQ_U64(test, MAIL_THREAD_ERASED, 4136);
+    CHECK_EQ_U64(test, MAIL_INBOX_VIEWED, 4137);
+    CHECK_EQ_U64(test, MAIL_INBOX_ANSWERED, 4138);
+    CHECK_EQ_U64(test, MAIL_CLOCK_WAKE, 4139);
+    CHECK_EQ_STR(test, mail_catalog.entries[39]->name, "mail.access_set");
+    CHECK_EQ_STR(test, mail_catalog.entries[40]->name, "mail.thread_erased");
+    CHECK_EQ_STR(test, mail_catalog.entries[41]->name, "mail.inbox_viewed");
+    CHECK_EQ_STR(test, mail_catalog.entries[42]->name, "mail.inbox_answered");
+    CHECK_EQ_STR(test, mail_catalog.entries[43]->name, "clock.wake");
+    CHECK_EQ_U64(test, sizeof(mail_access_set), 32);
+    CHECK_EQ_U64(test, sizeof(mail_thread_erased), 32);
+    CHECK_EQ_U64(test, sizeof(mail_inbox_viewed), 40);
+    CHECK_EQ_U64(test, sizeof(mail_inbox_answered), 96);
+}
+
+static void t_inbox_tool_table_pinned(ctest_t *test) {
+    CHECK_EQ_I64(test, declare_table_check(&mail_inbox_table), DECLARE_FINE);
+    CHECK_EQ_U64(test, mail_inbox_table.tool_count, 11);
+    CHECK_EQ_STR(test, mail_inbox_rows[0].name, "inbox_waiting");
+    CHECK_EQ_STR(test, mail_inbox_rows[1].name, "inbox_get");
+    CHECK_EQ_STR(test, mail_inbox_rows[2].name, "inbox_seen");
+    CHECK_EQ_STR(test, mail_inbox_rows[3].name, "inbox_dismiss");
+    CHECK_EQ_STR(test, mail_inbox_rows[4].name, "inbox_reply_draft");
+    CHECK_EQ_STR(test, mail_inbox_rows[5].name, "inbox_reply_draft_model");
+    CHECK_EQ_STR(test, mail_inbox_rows[6].name, "inbox_reply_rewrite");
+    CHECK_EQ_STR(test, mail_inbox_rows[7].name, "inbox_reply_approve");
+    CHECK_EQ_STR(test, mail_inbox_rows[8].name, "inbox_reply_withdraw");
+    CHECK_EQ_STR(test, mail_inbox_rows[9].name, "inbox_reply_resolve");
+    CHECK_EQ_STR(test, mail_inbox_rows[10].name, "inbox_audit");
 }
 
 CTEST_SUITE("mail_catalog",
@@ -162,4 +210,6 @@ CTEST_SUITE("mail_catalog",
             {"reply_struct_sizes_and_offsets_pinned", t_reply_struct_sizes_and_offsets_pinned},
             {"receive_window_struct_pinned", t_receive_window_struct_pinned},
             {"enums_and_limits_pinned", t_enums_and_limits_pinned},
-            {"no_entry_carries_a_tail", t_no_entry_carries_a_tail})
+            {"no_entry_carries_a_tail", t_no_entry_carries_a_tail},
+            {"inbox_tool_kinds_and_structs_pinned", t_inbox_tool_kinds_and_structs_pinned},
+            {"inbox_tool_table_pinned", t_inbox_tool_table_pinned})

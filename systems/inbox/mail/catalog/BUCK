@@ -5,11 +5,17 @@ c_library(
     srcs = [
         "mail_catalog.c",
         "mail_entries.c",
+        "mail_inbox_entries.c",
+        "mail_inbox_table.c",
     ],
     headers = ["mail_catalog.h"],
     exported_deps = [
+        "//lib/mod/call/catalog:catalog",
         "//lib/mod/clock/catalog:catalog",
+        "//lib/mod/declare/catalog:catalog",
+        "//lib/mod/io/catalog:catalog",
         "//lib/rt/evdecl:evdecl",
+        "//lib/view/declare:declare",
     ],
     visibility = ["PUBLIC"],
 )

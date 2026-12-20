@@ -1,0 +1,63 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "inbox_view",
+    srcs = glob(["src/*.c"]),
+    headers = ["inbox_view.h"] + glob(["src/*.h"]),
+    deps = [
+        "//lib/fmt/sha256:sha256",
+        "//lib/rt/evcontract:evcontract",
+    ],
+    exported_deps = [
+        "//lib/mod/call/catalog:catalog",
+        "//lib/mod/io/catalog:catalog",
+        "//lib/rt/evdecl:evdecl",
+        "//systems/inbox/foreign:foreign",
+        "//systems/inbox/mail/catalog:catalog",
+        "//systems/inbox/mail/messages:messages",
+        "//systems/inbox/mail/replies:replies",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "bench",
+    srcs = ["tests/inbox_view_bench.c"],
+    headers = ["tests/inbox_view_bench.h"],
+    exported_deps = [
+        ":inbox_view",
+        "//lib/fmt/sha256:sha256",
+        "//lib/mod/call/catalog:catalog",
+        "//lib/mod/clock/catalog:catalog",
+        "//lib/mod/io/catalog:catalog",
+        "//lib/rt/evtest:evtest",
+        "//systems/inbox/foreign:foreign",
+        "//systems/inbox/mail/catalog:catalog",
+        "//systems/inbox/mail/messages:messages",
+        "//systems/inbox/mail/replies:replies",
+    ],
+)
+
+c_test(
+    name = "inbox_view_roles_test",
+    srcs = ["tests/inbox_view_roles_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "inbox_view_audit_test",
+    srcs = ["tests/inbox_view_audit_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "inbox_view_render_test",
+    srcs = ["tests/inbox_view_render_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_fuzz(
+    name = "inbox_view_fuzz",
+    srcs = ["tests/inbox_view_fuzz.c"],
+    deps = [":bench"],
+)

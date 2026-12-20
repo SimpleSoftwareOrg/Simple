@@ -3,6 +3,11 @@
 static const ev_entry *const inbox_foreign_entries[] = {
     &call_request_8_entry,
     &endpoints_verdict_entry,
+    &people_added_entry,
+    &people_named_entry,
+    &people_email_set_entry,
+    &people_removed_entry,
+    &people_owners_seeded_entry,
 };
 
 const ev_catalog inbox_foreign = {

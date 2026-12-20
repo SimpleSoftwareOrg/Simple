@@ -9,6 +9,8 @@
 #include "lib/rt/evstep/evstep.h"
 #include "lib/rt/evwire/evwire.h"
 #include "lib/sim/simclock/simclock.h"
+#include "systems/inbox/mail/inbox_ask/inbox_ask.h"
+#include "systems/inbox/mail/inbox_view/inbox_view.h"
 #include "systems/inbox/mail/messages/messages.h"
 #include "systems/inbox/mail/replies/replies.h"
 #include "systems/inbox/sources/hooks_in/hooks_in.h"
@@ -17,9 +19,9 @@
 #include "systems/inbox/sources/telegram_in/telegram_in.h"
 
 enum {
-    INBOX_BENCH_KINDS = 128,
-    INBOX_BENCH_REFS = 256,
-    INBOX_BENCH_INSTANCES = 16,
+    INBOX_BENCH_KINDS = 256,
+    INBOX_BENCH_REFS = 512,
+    INBOX_BENCH_INSTANCES = 20,
     INBOX_BENCH_AREA_BYTES = 4194304,
     INBOX_BENCH_SCRATCH_BYTES = 266240,
     INBOX_BENCH_REQUESTS_MAX = 16,
@@ -31,8 +33,9 @@ enum {
     INBOX_BENCH_SYSTEM_NUM = 1,
     INBOX_BENCH_INBOX = 0,
     INBOX_BENCH_FRONT = 1,
-    INBOX_BENCH_SYSTEMS = 2,
-    INBOX_BENCH_ROUTES = 4,
+    INBOX_BENCH_VENUE = 2,
+    INBOX_BENCH_SYSTEMS = 3,
+    INBOX_BENCH_ROUTES = 11,
     INBOX_BENCH_START_UTC = 1769940000
 };
 
@@ -101,6 +104,12 @@ typedef struct inbox_bench {
     ev_handler front_handlers[3];
     ev_emit front_emits[2];
     ev_instance front_inst;
+    ev_system venue;
+    ev_subsystem venue_sub;
+    ev_module venue_mod;
+    ev_handler venue_handler;
+    ev_emit venue_emits[5];
+    ev_instance venue_inst;
     ev_route routes[INBOX_BENCH_ROUTES];
     ev_application application;
     evplan_kind kinds[INBOX_BENCH_KINDS];
@@ -191,7 +200,29 @@ const telegram_in_poll *inbox_bench_telegram(const inbox_bench *bench);
 const reviews_in_poll *inbox_bench_reviews(const inbox_bench *bench);
 const hooks_in_book *inbox_bench_hooks(const inbox_bench *bench);
 const submit_ask_book *inbox_bench_submit(const inbox_bench *bench);
+const inbox_view_audit_book *inbox_bench_audit(const inbox_bench *bench);
 const outcall_calls *inbox_bench_outcall(const inbox_bench *bench);
 const outcall_blobs *inbox_bench_outcall_blobs(const inbox_bench *bench);
+
+bool inbox_bench_seed_owner(inbox_bench *bench, const char *email);
+bool inbox_bench_add_person(inbox_bench *bench, uint32_t person, const char *name, const char *email);
+bool inbox_bench_remove_person(inbox_bench *bench, uint32_t person);
+bool inbox_bench_grant(inbox_bench *bench, uint32_t person, const uint8_t thread_id[MAIL_ID_BYTES],
+                       uint8_t enabled);
+bool inbox_bench_erase_thread(inbox_bench *bench, uint32_t person, const uint8_t thread_id[MAIL_ID_BYTES]);
+typedef struct inbox_bench_mail_req {
+    uint8_t caller;
+    uint8_t reserved[3];
+    uint32_t person;
+    uint16_t tool;
+    uint16_t reserved_tail[3];
+    const char *args_json;
+} inbox_bench_mail_req;
+bool inbox_bench_mail_call(inbox_bench *bench, const inbox_bench_mail_req *spec);
+bool inbox_bench_last_call_reply(const inbox_bench *bench, call_reply *out_fixed, char *out_text,
+                                 size_t out_cap);
+bool inbox_bench_last_inbox_viewed(const inbox_bench *bench, mail_inbox_viewed *out_viewed);
+void inbox_bench_hex(const uint8_t *bytes, size_t count, char *out);
+bool inbox_bench_audit_lacks(const inbox_bench *bench, const char *forbidden);
 
 #endif

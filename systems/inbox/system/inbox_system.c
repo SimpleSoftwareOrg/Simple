@@ -7,6 +7,8 @@
 #include "lib/mod/outcall/outcall.h"
 #include "systems/inbox/foreign/inbox_foreign.h"
 #include "systems/inbox/mail/catalog/mail_catalog.h"
+#include "systems/inbox/mail/inbox_ask/inbox_ask.h"
+#include "systems/inbox/mail/inbox_view/inbox_view.h"
 #include "systems/inbox/mail/messages/messages.h"
 #include "systems/inbox/mail/replies/replies.h"
 #include "systems/inbox/sources/catalog/sources_catalog.h"
@@ -17,6 +19,9 @@
 
 static messages_state inbox_messages_state;
 static replies_state inbox_replies_state;
+static inbox_view_state inbox_mail_view_state;
+static declare_state inbox_mail_declare_state;
+static call_state inbox_mail_call_state;
 static telegram_in_state inbox_telegram_in_state;
 static reviews_in_state inbox_reviews_in_state;
 static hooks_in_state inbox_hooks_in_state;
@@ -29,6 +34,11 @@ static const outcall_state inbox_outcall_initial = {
     .blobs = {.system = INBOX_SYSTEM_NUMBER},
 };
 
+static const declare_state inbox_mail_declare_initial = {
+    .table = {.tools = mail_inbox_rows, .tool_count = MAIL_INBOX_TOOLS},
+    .progress = {.own = {.system = INBOX_SYSTEM_NUMBER, .slot = INBOX_MAIL_SLOT}},
+};
+
 static const declare_state inbox_sources_declare_initial = {
     .table = {.tools = sources_submit_rows, .tool_count = SOURCES_SUBMIT_TOOLS},
     .progress = {.own = {.system = INBOX_SYSTEM_NUMBER, .slot = INBOX_SOURCES_SLOT}},
@@ -37,6 +47,13 @@ static const declare_state inbox_sources_declare_initial = {
 static const ev_instance inbox_mail_instances[INBOX_MAIL_INSTANCES] = {
     {.module = &messages_module, .state = &inbox_messages_state, .state_bytes = sizeof inbox_messages_state},
     {.module = &replies_module, .state = &inbox_replies_state, .state_bytes = sizeof inbox_replies_state},
+    {.module = &inbox_view_module, .state = &inbox_mail_view_state,
+     .state_bytes = sizeof inbox_mail_view_state},
+    {.module = &inbox_ask_module},
+    {.module = &declare_module, .state = &inbox_mail_declare_state,
+     .initial = &inbox_mail_declare_initial, .state_bytes = sizeof inbox_mail_declare_state},
+    {.module = &call_8_module, .state = &inbox_mail_call_state,
+     .state_bytes = sizeof inbox_mail_call_state},
 };
 
 static const ev_instance inbox_sources_instances[INBOX_SOURCES_INSTANCES] = {
@@ -91,6 +108,8 @@ static const ev_kind_ref inbox_inputs[INBOX_INPUT_COUNT] = {
     {SOURCES_HOOK_SETTINGS, &sources_hook_settings_entry},
     {SOURCES_SUBMIT_SETTINGS, &sources_submit_settings_entry},
     {MAIL_RECEIVE_WINDOW, &mail_receive_window_entry},
+    {MAIL_ACCESS_SET, &mail_access_set_entry},
+    {MAIL_THREAD_ERASED, &mail_thread_erased_entry},
 };
 
 static const ev_kind_ref inbox_outlets[INBOX_OUTLET_COUNT] = {
@@ -104,6 +123,9 @@ static const ev_kind_ref inbox_outlets[INBOX_OUTLET_COUNT] = {
     {MAIL_REPLY_READY, &mail_reply_ready_entry},
     {SOURCES_SUBMIT_ANSWERED, &sources_submit_answered_entry},
     {SOURCES_MESSAGE_WINDOW, &sources_message_window_entry},
+    {MAIL_IO_BLOB_PART, &io_blob_part_entry},
+    {MAIL_IO_BLOB_CLOSE, &io_blob_close_entry},
+    {MAIL_CLOCK_WAKE, &clock_wake_entry},
 };
 
 const ev_system inbox_system = {
