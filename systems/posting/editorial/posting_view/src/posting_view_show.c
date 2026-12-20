@@ -21,12 +21,31 @@ static const char *cut_reason_of(uint16_t bit) {
     return bit == 7u ? " (over item or name bound)" : " (over limit or invalid url/variant)";
 }
 
+static uint16_t effective_cut_mask(const drafting_state *drafting, const posts_entry *entry) {
+    const drafting_event *event = drafting_event_find(drafting, entry->event_id);
+    uint16_t mask;
+    uint16_t used;
+    uint16_t out = 0u;
+    uint32_t masked;
+    if (event == NULL) return 0u;
+    mask = drafting_cut_mask_for_lang(event, entry->lang);
+    if (entry->has_used_fields != 0) {
+        masked = (uint32_t)mask & (uint32_t)entry->used_fields;
+        memcpy(&out, &masked, sizeof out);
+        return out;
+    }
+    if (!drafting_has_field_lengths(event)) return mask;
+    used = drafting_used_fields(event, entry->lang, entry->image_count);
+    masked = (uint32_t)mask & (uint32_t)used;
+    memcpy(&out, &masked, sizeof out);
+    return out;
+}
+
 static void append_cuts(posting_view_buf *buf, const drafting_state *drafting, const posts_entry *entry) {
     static const char *const names[9] = {
         "djs", "description_en", "description_bg", "short_description_en",
         "short_description_bg", "dress_code", "dress_code_bg", "tickets", "images"};
-    const drafting_event *event = drafting_event_find(drafting, entry->event_id);
-    uint16_t mask = event == NULL ? 0 : drafting_cut_mask_for_lang(event, entry->lang);
+    uint16_t mask = effective_cut_mask(drafting, entry);
     bool first = true;
     posting_view_buf_cstr(buf, "cut: ");
     if (mask == 0) { posting_view_buf_cstr(buf, "none\n"); return; }
@@ -72,7 +91,9 @@ static void append_show_pubs(const posting_view_ctx *ctx, posting_view_buf *buf,
     }
 }
 
-static void append_show_head(posting_view_buf *buf, const posts_entry *entry) {
+static void append_show_head(posting_view_buf *buf, const posts_state *posts, const posts_entry *entry) {
+    uint8_t digest[EDITORIAL_HASH_BYTES];
+    if (!posts_post_content_hash(posts, entry->post_id, digest)) memcpy(digest, entry->content_hash, 32u);
     posting_view_buf_cstr(buf, "post: ");
     posting_view_buf_hex(buf, entry->post_id, EDITORIAL_ID_BYTES);
     posting_view_buf_cstr(buf, "\nevent: ");
@@ -86,7 +107,7 @@ static void append_show_head(posting_view_buf *buf, const posts_entry *entry) {
     posting_view_buf_cstr(buf, "\nstate: ");
     posting_view_buf_cstr(buf, posting_view_post_state_name(entry->state));
     posting_view_buf_cstr(buf, "\ncontent_hash: ");
-    posting_view_buf_hex(buf, entry->content_hash, EDITORIAL_HASH_BYTES);
+    posting_view_buf_hex(buf, digest, EDITORIAL_HASH_BYTES);
     posting_view_buf_raw(buf, "\n", 1u);
 }
 
@@ -97,7 +118,7 @@ static void render_show_found(const posting_view_ctx *ctx, const posts_entry *en
     if (!posting_view_narrow_u32(bounded, &text_len)) return;
     (void)posting_view_emit_blob(ctx, (const unsigned char *)(text.ptr != NULL ? text.ptr : ""),
                                  text_len, ctx->scratch->blob_hash);
-    append_show_head(reply, entry);
+    append_show_head(reply, ctx->facts.posts, entry);
     posting_view_put_blob_ref(reply, "text_blob", ctx->scratch->blob_hash, text_len);
     posting_view_buf_raw(reply, "\n", 1u);
     append_images(reply, entry);

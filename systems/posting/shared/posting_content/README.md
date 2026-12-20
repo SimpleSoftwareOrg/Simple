@@ -13,7 +13,7 @@ content handoff by `pub_id` without per-codec stub selectors.
 ## What `posting_content_lookup` returns
 
 - `channel`, `mode`, `pub_state`, `post_id`, `revision`, `lang`
-- `approved` (`1` only when post state is approved/scheduled and SHA-256 of text, images, and lang matches `post_approved.content_hash`)
+- `approved` (`1` only when post state is approved/scheduled and `post_approved.content_hash` matches the v2 hash over text, resolved image variant/URL rows, and lang, or the legacy v1 hash for old stored approvals)
 - `text`: exact approved text bytes from `editorial.post_drafted` (never mutated)
 - `images[0..image_count)`: ordered variant names and resolved public `https://` addresses (empty unless `editorial.image_base_set` is set and the URL matches it at a `/` boundary)
 - `route_ids`: up to 4 far-side ids (up to 64 B each, with kind) matching an enabled `editorial.route_set` or falling back to channel default (`route_id = 0`)

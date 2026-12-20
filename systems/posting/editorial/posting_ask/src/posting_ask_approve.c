@@ -42,7 +42,11 @@ static void copy_approve_wanted(editorial_approve_wanted *wanted, const editoria
 
 static uint8_t check_approve_via_posts(const posting_ask_run *run, const posting_ask_pair *pair,
                                        const posts_entry *entry, editorial_approve_wanted *wanted) {
-    posts_approve_req req = {.cut_mask = posting_ask_cut_mask_of(&run->facts, entry), .actor = POSTS_ACTOR_PERSON};
+    uint8_t has_used = 0u;
+    uint16_t used = posting_ask_used_fields_of(&run->facts, entry, &has_used);
+    posts_approve_req req = {.cut_mask = posting_ask_cut_mask_of(&run->facts, entry),
+                             .used_fields = used, .has_used_fields = has_used,
+                             .actor = POSTS_ACTOR_PERSON};
     editorial_post_approved fact;
     memcpy(req.fact.post_id, pair->post_id, EDITORIAL_ID_BYTES);
     req.fact.revision = entry->revision;

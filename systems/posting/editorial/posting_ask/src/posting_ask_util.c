@@ -127,3 +127,19 @@ uint16_t posting_ask_cut_mask_of(const posting_ask_facts *facts, const posts_ent
     if (event == NULL) return 0;
     return drafting_cut_mask_for_lang(event, entry->lang);
 }
+
+uint16_t posting_ask_used_fields_of(const posting_ask_facts *facts, const posts_entry *entry,
+                                    uint8_t *has_used) {
+    const drafting_event *event;
+    if (entry->has_used_fields != 0) {
+        *has_used = 1u;
+        return entry->used_fields;
+    }
+    event = drafting_event_find(facts->drafting, entry->event_id);
+    if (!drafting_has_field_lengths(event)) {
+        *has_used = 0u;
+        return 0u;
+    }
+    *has_used = 1u;
+    return drafting_used_fields(event, entry->lang, entry->image_count);
+}

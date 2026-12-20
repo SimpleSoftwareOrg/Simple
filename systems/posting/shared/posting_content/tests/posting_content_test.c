@@ -238,10 +238,78 @@ static void t_missing_image_base_prefix_boundary_and_clear(ctest_t *test) {
     CHECK_EQ_U64(test, posting_content_counts_of(&state).unapplied, 0);
 }
 
+static char v2_images_room[128];
+
+static void compute_v2_hash(const test_hash_in *input, const char *variant, const char *url,
+                            uint8_t out[32]) {
+    static const uint8_t tag[9] = {'P', 'O', 'S', 'T', 'H', 'A', 'S', 'H', 2u};
+    uint8_t tdig[32], idig[32], item[67], pair[64], join[78];
+    size_t vlen = strlen(variant), ulen = strlen(url);
+    (void)sha256_of(input->text, input->tlen, tdig);
+    (void)sha256_of(&input->icount, 1u, idig);
+    item[0] = (uint8_t)vlen;
+    (void)sha256_of(variant, vlen, item + 1u);
+    item[33] = (uint8_t)(ulen & 0xFFu);
+    item[34] = (uint8_t)((ulen >> 8) & 0xFFu);
+    (void)sha256_of(ulen > 0 ? url : "", ulen, item + 35u);
+    (void)sha256_of(item, sizeof item, pair + 32u);
+    memcpy(pair, idig, 32u);
+    (void)sha256_of(pair, sizeof pair, idig);
+    memcpy(join, tag, 9u);
+    memcpy(join + 9u, tdig, 32u);
+    memcpy(join + 41u, idig, 32u);
+    join[73] = input->icount;
+    join[74] = (uint8_t)(input->tlen & 0xFFu);
+    join[75] = (uint8_t)((input->tlen >> 8) & 0xFFu);
+    join[76] = 'e';
+    join[77] = 'n';
+    (void)sha256_of(join, sizeof join, out);
+}
+
+static void push_v2_approve_due(const char *text, const char *variant, const char *url) {
+    editorial_post_approved appr;
+    editorial_pub_due due;
+    test_hash_in hash_in = {.text = text, .images = v2_images_room, .tlen = (uint16_t)strlen(text), .icount = 1};
+    push_draft_event(text, variant, 1, v2_images_room);
+    memset(&appr, 0, sizeof appr);
+    make_id(appr.post_id, 0x10, 1);
+    appr.revision = 1;
+    appr.person = 7;
+    compute_v2_hash(&hash_in, variant, url, appr.content_hash);
+    fold_ev(EDITORIAL_POST_APPROVED, &appr, sizeof appr);
+    memset(&due, 0, sizeof due);
+    make_id(due.pub_id, 0x30, 1);
+    make_id(due.post_id, 0x10, 1);
+    due.revision = 1;
+    due.channel = 1;
+    due.mode = 1;
+    fold_ev(EDITORIAL_PUB_DUE, &due, sizeof due);
+}
+
+static void t_v2_approval_drops_when_image_url_changes(ctest_t *test) {
+    uint8_t pub_id[16];
+    test_event_spec old_spec = {.title = "Photo", .variant = "portrait",
+                                .url = "https://media.club.example/events/old.jpg",
+                                .start_utc = 1811282400, .end_utc = 1811296800};
+    test_event_spec new_spec = {.title = "Photo", .variant = "portrait",
+                                .url = "https://media.club.example/events/new.jpg",
+                                .start_utc = 1811282400, .end_utc = 1811296800};
+    memset(&state, 0, sizeof state);
+    make_id(pub_id, 0x30, 1);
+    push_event_and_image(&old_spec);
+    push_v2_approve_due("Photo post", "portrait", old_spec.url);
+    CHECK(test, posting_content_lookup(&state, pub_id, &view));
+    CHECK_EQ_U64(test, view.approved, 1);
+    push_event_and_image(&new_spec);
+    CHECK(test, posting_content_lookup(&state, pub_id, &view));
+    CHECK_EQ_U64(test, view.approved, 0);
+}
+
 CTEST_SUITE("posting_content",
             {"lookup_requires_image_base", t_lookup_requires_image_base},
             {"tampered_approval_hash_marks_unapproved", t_tampered_approval_hash_marks_unapproved},
             {"zone_offsets_follow_dst_and_route_slot_overrides_default",
              t_zone_offsets_follow_dst_and_route_slot_overrides_default},
             {"missing_image_base_prefix_boundary_and_clear",
-             t_missing_image_base_prefix_boundary_and_clear})
+             t_missing_image_base_prefix_boundary_and_clear},
+            {"v2_approval_drops_when_image_url_changes", t_v2_approval_drops_when_image_url_changes})

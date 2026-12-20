@@ -67,6 +67,7 @@ Editorial catalog entries (`posting.editorial`):
 | `drafting_attention_count` | Publications marked with any attention bit. |
 | `drafting_event_cut_mask` | Combined 9-bit cut mask for an event. |
 | `drafting_cut_mask_for_lang` | Cut bits affecting a given draft language. |
+| `drafting_used_fields` | Cut-mask bits for fields actually used by a draft of `(event, lang, image_count)`. |
 | `drafting_unapplied_count` | Count of invalid or over-capacity folded records. |
 
 ## Limits and failure cases

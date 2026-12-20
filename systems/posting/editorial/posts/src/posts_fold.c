@@ -3,6 +3,7 @@
 #include <string.h>
 
 #include "systems/posting/editorial/posts/src/posts_internal.h"
+#include "systems/posting/foreign/posting_foreign.h"
 
 void posts_init(posts_state *state) {
     if (state == NULL) return;
@@ -16,6 +17,7 @@ static void note_unapplied(posts_state *state) {
 static void clear_approval(posts_entry *entry) {
     entry->approver = 0;
     entry->due_utc = 0;
+    entry->hash_version = POSTS_HASH_V2;
     memset(entry->approved_hash, 0, EDITORIAL_HASH_BYTES);
 }
 
@@ -30,6 +32,7 @@ static void copy_draft_meta(posts_entry *entry, const editorial_post_drafted *dr
     entry->kind = draft->kind;
     entry->image_count = draft->image_count;
     entry->origin = draft->origin;
+    entry->hash_version = POSTS_HASH_V2;
     entry->lang[0] = draft->lang[0];
     entry->lang[1] = draft->lang[1];
     memcpy(entry->post_id, draft->post_id, EDITORIAL_ID_BYTES);
@@ -129,16 +132,26 @@ static bool fold_stale(posts_state *state, const ev_head *head, const unsigned c
     return true;
 }
 
-static bool hash_matches_entry(const posts_state *state, size_t slot, const uint8_t asked[EDITORIAL_HASH_BYTES]) {
+static uint8_t match_approved_hash_version(const posts_state *state, size_t slot,
+                                           const uint8_t asked[EDITORIAL_HASH_BYTES]) {
     uint8_t computed[EDITORIAL_HASH_BYTES];
-    if (!posts_entry_hash(state, slot, computed)) return false;
-    if (memcmp(computed, state->entries[slot].content_hash, EDITORIAL_HASH_BYTES) != 0) return false;
-    return memcmp(computed, asked, EDITORIAL_HASH_BYTES) == 0;
+    if (posts_entry_hash(state, slot, computed) &&
+        memcmp(computed, state->entries[slot].content_hash, EDITORIAL_HASH_BYTES) == 0 &&
+        memcmp(computed, asked, EDITORIAL_HASH_BYTES) == 0) {
+        return POSTS_HASH_V2;
+    }
+    if (posts_entry_hash_legacy(state, slot, computed) &&
+        memcmp(computed, asked, EDITORIAL_HASH_BYTES) == 0) {
+        return POSTS_HASH_V1;
+    }
+    return 0;
 }
 
-static void mark_approved_entry(posts_entry *entry, const editorial_post_approved *approved, const ev_head *head) {
+static void mark_approved_entry(posts_entry *entry, const editorial_post_approved *approved,
+                                const ev_head *head, uint8_t hash_version) {
     entry->state = EDITORIAL_POST_APPROVED_STATE;
     entry->approver = approved->person;
+    entry->hash_version = hash_version;
     memcpy(entry->approved_hash, approved->content_hash, EDITORIAL_HASH_BYTES);
     entry->updated_us = head->time_us;
     entry->updated_seq = head->seq;
@@ -147,6 +160,7 @@ static void mark_approved_entry(posts_entry *entry, const editorial_post_approve
 static bool fold_approved(posts_state *state, const ev_head *head, const unsigned char *payload) {
     editorial_post_approved approved;
     posts_slot slot;
+    uint8_t hash_version;
     if (head->len != sizeof approved) return false;
     memcpy(&approved, payload, sizeof approved);
     if (approved.person == 0) return false;
@@ -154,8 +168,9 @@ static bool fold_approved(posts_state *state, const ev_head *head, const unsigne
     if (!slot.found) return false;
     if (!posts_can_approve(state->entries[slot.index].state, POSTS_ACTOR_PERSON)) return false;
     if (state->entries[slot.index].revision != approved.revision) return false;
-    if (!hash_matches_entry(state, slot.index, approved.content_hash)) return false;
-    mark_approved_entry(&state->entries[slot.index], &approved, head);
+    hash_version = match_approved_hash_version(state, slot.index, approved.content_hash);
+    if (hash_version == 0) return false;
+    mark_approved_entry(&state->entries[slot.index], &approved, head, hash_version);
     return true;
 }
 
@@ -274,6 +289,8 @@ static bool dispatch_fold(posts_state *state, const ev_head *head, const unsigne
         return fold_rejected(state, head, bytes);
     case EDITORIAL_POST_WITHDRAWN:
         return fold_withdrawn(state, head, bytes);
+    case POSTING_FOREIGN_CALENDAR_EVENT_IMAGES_SET:
+        return posts_fold_event_images(state, head, bytes);
     default:
         return false;
     }

@@ -236,6 +236,28 @@ static void t_posting_ask_reject_withdraw_and_schedule(ctest_t *test) {
     CHECK_EQ_U64(test, posting_ask_bench_count(&ask_act_bench, EDITORIAL_WITHDRAW_WANTED), 1);
 }
 
+static void t_posting_ask_cut_checks_used_fields_only(ctest_t *test) {
+    editorial_posting_answered ans;
+    uint8_t event_id[16];
+    uint8_t hash[32];
+    drafting_event *ev_slot;
+    posting_ask_act_setup(test);
+    posting_ask_act_seed(1, 100, "Uses desc only", hash);
+    posting_ask_bench_id(event_id, 0x20u, 1u);
+    CHECK(test, posting_ask_bench_seed_event_cut(event_id, 0x0020u));
+    ev_slot = &posting_ask_bench_drafting()->events[0];
+    ev_slot->description_en_bytes = 14u;
+    posting_ask_act_approve_num(test, 1, hash, &ans);
+    CHECK_EQ_U64(test, ans.outcome, 1);
+    posting_ask_act_seed(2, 100, "Used field cut", hash);
+    posting_ask_bench_id(event_id, 0x20u, 2u);
+    CHECK(test, posting_ask_bench_seed_event_cut(event_id, 0x0002u));
+    ev_slot = &posting_ask_bench_drafting()->events[1];
+    ev_slot->description_en_bytes = 14u;
+    posting_ask_act_approve_num(test, 2, hash, &ans);
+    CHECK_EQ_U64(test, ans.reason, 5);
+}
+
 CTEST_SUITE("posting_ask_actions",
             {"waiting_and_show", t_posting_ask_waiting_and_show},
             {"where_action", t_posting_ask_where_action},
@@ -244,4 +266,5 @@ CTEST_SUITE("posting_ask_actions",
             {"approve_rules_refusals", t_posting_ask_approve_rules_refusals},
             {"approve_period_mixed_and_unlisted", t_posting_ask_approve_period_mixed_and_unlisted},
             {"approve_period_cap_65_and_dup", t_posting_ask_approve_period_cap_65_and_dup},
-            {"reject_withdraw_and_schedule", t_posting_ask_reject_withdraw_and_schedule})
+            {"reject_withdraw_and_schedule", t_posting_ask_reject_withdraw_and_schedule},
+            {"cut_checks_used_fields_only", t_posting_ask_cut_checks_used_fields_only})

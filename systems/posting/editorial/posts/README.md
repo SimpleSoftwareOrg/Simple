@@ -11,11 +11,12 @@ Design source: [docs/posting/records.md](../../../../docs/posting/records.md).
 | Function | Purpose |
 |---|---|
 | `posts_init` | Clears caller-owned `posts_state` to empty. |
-| `posts_content_hash` | Computes the SHA-256 content hash over text, image variant names, and language. |
+| `posts_content_hash` | Computes the v2 SHA-256 content hash over text, resolved image variant/URL rows, and language. |
+| `posts_post_content_hash` | Computes the v2 content hash for a stored post (used by both `approve` and `show`). |
 | `posts_reason_text` | Maps each `editorial.rejected` reason code (and `0` for ok) to one plain sentence. |
 | `posts_create` | Checks creating a new draft (`revision == 1`). |
 | `posts_edit` | Checks replacing content on an existing post (`revision + 1`). |
-| `posts_approve` | Checks human approval, hash match, and `cut_mask == 0`. |
+| `posts_approve` | Checks human approval, v2 hash match, and cut bits for fields used by the draft. |
 | `posts_reject` | Checks rejecting a draft with optional note. |
 | `posts_withdraw` | Checks withdrawing a draft, stale, approved, or scheduled post with optional note. |
 | `posts_mark_stale` | Checks marking a draft, approved, or scheduled post stale (system only). |
@@ -27,10 +28,11 @@ Design source: [docs/posting/records.md](../../../../docs/posting/records.md).
 | `posts_for_event` | Lists all posts for one calendar `event_id`. |
 | `posts_waiting_approval` | Lists drafts and stale posts, oldest first, by page. |
 | `posts_approved_or_scheduled` | Lists approved and scheduled posts, oldest first, by page. |
-| `posts_why_not_approvable` | Returns `0` if approvable, else an `editorial.rejected` reason code. |
+| `posts_why_not_approvable` | Returns `0` if approvable, else an `editorial.rejected` reason code (fail closed if unused mask unknown). |
+| `posts_why_not_approvable_for` | Same check using an explicit `posts_cut_check` (`cut_mask`, `used_fields`, `has_used_fields`). |
 
-`posts_module` exposes the `editorial.posts` selector (`ev_module`) folding all six `editorial.post_*` events, reads
-`editorial.posts` and `editorial.rules`, and handles:
+`posts_module` exposes the `editorial.posts` selector (`ev_module`) folding all six `editorial.post_*` events and
+`calendar.event_images_set`, reads `editorial.posts` and `editorial.rules`, and handles:
 
 | Request | Emits |
 |---|---|
@@ -63,24 +65,43 @@ Every transition follows the Post state table in `docs/posting/records.md`:
 
 ## Content hash
 
-`posts_content_hash` computes:
+`posts_content_hash` computes the v2 preimage over text, resolved image variant/URL rows (from
+`calendar.event_images_set`, lowest `order` per variant, empty URL when absent), and language:
 - `text_digest = SHA-256(text[0..text_bytes))`
-- `images_digest = SHA-256(images[0..image_count * 32))`
-- `content_hash = SHA-256(text_digest || images_digest || image_count || text_bytes_le16 || lang[0..2))`
+- For each image slot `i` in `0..image_count - 1`:
+  - `variant_len` is the trimmed ASCII slot length (`0..32`), `url_len` is the resolved URL length (`0..256`).
+  - `image_item_i = variant_len_u8 || SHA-256(variant[0..variant_len)) || url_len_le16 || SHA-256(url[0..url_len))`
+  - `image_digest_i = SHA-256(image_item_i)` (67-byte preimage keeps stack frames small)
+- `images_acc = SHA-256(image_count_u8)`, then for each `i`: `images_acc = SHA-256(images_acc || image_digest_i)`
+- `content_hash = SHA-256("POSTHASH\x02" || text_digest || images_acc || image_count_u8 || text_bytes_le16 || lang[0..2))`
 
-The two-level digest keeps stack frames small without allocation or scratch buffers while binding every byte and
-length unambiguously. Resolved image URLs from `venue.calendar_content` are outside this module and arrive when
-`drafting` and `schedule` are wired.
+`posts_post_content_hash` resolves image URLs from the folded `calendar.event_images_set` table (64-event window,
+oldest unpinned evicted) and calls `posts_content_hash`. Both `posts_approve` and `posting_view`'s `show` use this
+function. A changed URL under the same variant name changes `content_hash` and blocks scheduling until re-approved;
+`drafting` marks the post `stale` on the same event.
+
+Legacy v1 logs (recorded before v2 without `"POSTHASH\x02"` or image URLs):
+`v1_hash = SHA-256(SHA-256(text[0..text_bytes)) || SHA-256(images[0..image_count * 32)) || image_count_u8 || text_bytes_le16 || lang[0..2))`.
+`posts_fold` accepts v1 on stored `editorial.post_approved` events and records `hash_version = 1` so old logs fold to
+the same state until the next draft resets `hash_version = 2`. New approvals via `posts_approve` accept v2 only.
+
+## Cut-field approval rule
+
+Approval is refused with `EDITORIAL_REJECTED_CUT_FIELD` (reason `5`) when a source field used by this draft has its cut
+bit set (bits `0..8`: `djs`, `description_en`, `description_bg`, `short_description_en`, `short_description_bg`,
+`dress_code`, `dress_code_bg`, `tickets`, `images`). Cut bits for fields the draft does not use do not block approval.
+Unknown cut bits (bits `9..15`) fail closed and refuse with reason `5`. When no `used_fields` mask is recorded
+(`has_used_fields == 0`), approval fails closed and refuses on any non-zero `cut_mask`.
 
 ## Limits and failure cases
 
-- Capacity: `POSTS_CAP` is 2,048 posts (`EDITORIAL_REJECTED_FULL`).
+- Capacity: `POSTS_CAP` is 2,048 posts (`EDITORIAL_REJECTED_FULL`); `POSTS_EVENTS_CAP` is 64 cached event image tables.
 - Text length: `EDITORIAL_TEXT_MAX` is 8,192 bytes (`EDITORIAL_REJECTED_TOO_LONG`).
 - Note length: `EDITORIAL_NOTE_MAX` is 512 bytes (`EDITORIAL_REJECTED_TOO_LONG`).
 - Images per post: `EDITORIAL_IMAGES_MAX` is 4, 32-byte zero-padded ASCII slots (`a-z`, `0-9`, `-`)
   (`EDITORIAL_REJECTED_TOO_MANY_IMAGES` past 4; invalid slot bytes give `EDITORIAL_REJECTED_BAD_RULE`).
 - Channel: 1..16 (`EDITORIAL_REJECTED_BAD_CHANNEL`).
-- Cut source fields: `cut_mask != 0` on approval returns `EDITORIAL_REJECTED_CUT_FIELD`.
+- Cut source fields: see "Cut-field approval rule" above.
 - Person 0 on approval, mismatched hash, mismatched revision, invalid brand/kind/lang/origin/reason, or non-zero
   reserved bytes are refused with no partial state change.
 - `posts_fold` validates every stored field, transition, revision, and content hash; invalid records are ignored and
@@ -89,5 +110,7 @@ length unambiguously. Resolved image URLs from `venue.calendar_content` are outs
 
 ## State size
 
-- `posts_entry`: 344 bytes (explicitly padded, no implicit padding).
-- `posts_state`: 18,530,312 bytes (2,048 entries, 2,048 x 8,192 B texts, 2,048 x 512 B notes, `count`, `unapplied`).
+- `posts_entry`: 352 bytes (explicitly padded, no implicit padding).
+- `posts_event_images`: 4,768 bytes (64 slots in `posts_state`).
+- `posts_state`: 18,851,856 bytes (2,048 entries, 2,048 x 8,192 B texts, 2,048 x 512 B notes, 64 image tables, order,
+  `count`, `unapplied`).

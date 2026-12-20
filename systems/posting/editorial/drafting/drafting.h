@@ -175,6 +175,9 @@ bool drafting_post_id(const uint8_t event_id[CALENDAR_ID_BYTES], uint8_t channel
                       const char lang[EDITORIAL_LANG_BYTES], uint8_t out[EDITORIAL_ID_BYTES]);
 uint16_t drafting_event_cut_mask(const drafting_event *event);
 uint16_t drafting_cut_mask_for_lang(const drafting_event *event, const char lang[EDITORIAL_LANG_BYTES]);
+bool drafting_has_field_lengths(const drafting_event *event);
+uint16_t drafting_used_fields(const drafting_event *event, const char lang[EDITORIAL_LANG_BYTES],
+                              uint8_t image_count);
 uint8_t drafting_select_images(const drafting_event *event, char out[EDITORIAL_IMAGES_BYTES],
                                uint8_t ordered[CALENDAR_IMAGES_MAX]);
 bool drafting_source_hash(const drafting_event *event, const char lang[EDITORIAL_LANG_BYTES],
