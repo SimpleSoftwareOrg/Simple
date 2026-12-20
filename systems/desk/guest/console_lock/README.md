@@ -27,8 +27,10 @@ It does no I/O, reads no clock, holds no writable static data, and calls no othe
   out-of-range settings are ignored.
 - **Counters and selectors:** `console_lock_get_status` returns `connect_count`, `held_ticks`, `last_change_time_us`,
   `last_landmark`, `work_allowed`, and `lock_reason`.
-- **Idempotence and restart:** All state folds from stored events; refolding the log yields identical state and emits
-  nothing twice.
+- **Idempotence and restart:** All state folds from stored events; on `EV_KIND_STARTED` the console counts as held
+  with reason `START` (1) until the first fresh `FREE` probe and passed landmark check.
+  If the console was unlocked before restart, `guest.console_locked` is emitted once; if already locked, nothing
+  extra is emitted.
 
 ## Lock reasons
 

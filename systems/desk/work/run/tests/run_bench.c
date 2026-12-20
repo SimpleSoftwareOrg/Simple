@@ -64,6 +64,8 @@ static const ev_kind_ref run_bench_inputs[] = {
     {WORK_RUN_STOP_DETAIL, &work_run_stop_detail_entry},
     {WORK_GATE_OPENED, &work_gate_opened_entry},
     {WORK_GATE_REFUSED, &work_gate_refused_entry},
+    {WORK_READBACK_WAIT_SET, &work_readback_wait_set_entry},
+    {WORK_RUN_STOP_WANTED, &work_run_stop_wanted_entry},
     {RUN_BENCH_FOREIGN_INPUT_REFUSED, &work_guest_input_refused_entry},
     {RUN_BENCH_FOREIGN_SCREEN_FRAME, &work_guest_screen_frame_entry},
     {RUN_BENCH_FOREIGN_SCREEN_REFUSED, &work_guest_screen_refused_entry},

@@ -1,6 +1,15 @@
 #include <string.h>
 
+#include "lib/fmt/sha256/sha256.h"
 #include "systems/desk/system/tests/desk_sys_kit.h"
+
+static const unsigned char *desk_kit_get_blob(void *context, const unsigned char *hash, uint32_t *bytes) {
+    desk_sys_kit *kit = context;
+    if (kit == NULL || kit->blob.present == 0u || hash == NULL || bytes == NULL) return NULL;
+    if (memcmp(kit->blob.hash, hash, 32u) != 0) return NULL;
+    *bytes = kit->blob.bytes;
+    return kit->blob.data;
+}
 
 static void desk_kit_note_capture_accepted(desk_sys_kit *kit, const void *payload, uint32_t len) {
     guest_screen_wanted wanted;
@@ -64,8 +73,16 @@ static void desk_kit_finish_run_one(desk_sys_kit *kit, const evstep_input *input
     }
 }
 
+static evstep_engine desk_kit_make_engine(desk_sys_kit *kit) {
+    return (evstep_engine){
+        .plan = &kit->plan, .scratch = kit->scratch, .scratch_bytes = sizeof kit->scratch,
+        .check_states = true, .blobs = desk_kit_get_blob, .blob_context = kit,
+        .pages = kit->pages, .page_count = EVSTEP_BLOB_WINDOWS,
+    };
+}
+
 static bool desk_kit_run_one(desk_sys_kit *kit, uint16_t kind, const void *payload, uint32_t len) {
-    evstep_engine engine = {.plan = &kit->plan, .check_states = true};
+    evstep_engine engine = desk_kit_make_engine(kit);
     evstep_input input = desk_kit_make_input(kit, kind, payload, len);
     evstep_area area = {.bytes = kit->area, .used = 0u, .cap = sizeof kit->area};
     evstep_result result = {0};
@@ -142,6 +159,7 @@ bool desk_sys_kit_restart(desk_sys_kit *kit, uint64_t starts) {
     kit->has_pending_verify = 0u;
     kit->has_pending_preview = 0u;
     kit->has_pending_readback = 0u;
+    kit->has_pending_req = 0u;
     return desk_sys_kit_step(kit, EV_KIND_STARTED, &started, sizeof started);
 }
 
@@ -243,4 +261,63 @@ bool desk_sys_kit_configure_guest(desk_sys_kit *kit, uint32_t action_cap, uint32
     if (!desk_sys_kit_step(kit, GUEST_SCREEN_SIZE_SET, &screen_sz, sizeof screen_sz)) return false;
     if (!desk_sys_kit_step(kit, GUEST_INPUT_SEED_SET, &seed, sizeof seed)) return false;
     return desk_sys_kit_step(kit, GUEST_INPUT_CAPS_SET, &caps, sizeof caps);
+}
+
+bool desk_sys_kit_config_club(desk_sys_kit *kit, uint32_t renew_s, uint32_t base_s, uint32_t max_s) {
+    club_calls_config_text parts = {
+        .host = core_str_from_cstr("club.test.example"),
+        .path = core_str_from_cstr("/mcp"),
+        .secret_name = core_str_from_cstr("DESK_CLUB_TOKEN"),
+    };
+    work_club_config_set header = {
+        .lease_renew_s = renew_s, .report_backoff_base_s = base_s, .report_backoff_max_s = max_s,
+        .host_bytes = 17u, .path_bytes = 4u, .secret_name_bytes = 15u, .budget_ms = 5000u,
+    };
+    uint32_t len = club_calls_pack_config(&header, &parts, kit->work_buf, 512u);
+    return len > 0u && desk_sys_kit_step(kit, WORK_CLUB_CONFIG_SET, kit->work_buf, len);
+}
+
+bool desk_sys_kit_clock_tick(desk_sys_kit *kit, uint32_t missed) {
+    clock_tick event = {.missed = missed};
+    kit->time_us += (int64_t)(1u + missed) * INT64_C(1000000);
+    return desk_sys_kit_step(kit, WORK_CLOCK_TICK, &event, sizeof event);
+}
+
+static bool desk_kit_answer_blob(desk_sys_kit *kit, outcall_answered *event, const char *body, uint32_t body_len) {
+    if (!sha256_of(body, body_len, event->blob_hash)) return false;
+    memcpy(kit->blob.hash, event->blob_hash, 32u);
+    memcpy(kit->blob.data, body, body_len);
+    kit->blob.bytes = body_len;
+    kit->blob.present = 1u;
+    event->in_blob = 1u;
+    return desk_sys_kit_step(kit, WORK_OUTCALL_ANSWERED, event, sizeof *event);
+}
+
+bool desk_sys_kit_answer_club(desk_sys_kit *kit, uint16_t status, const char *body, bool as_blob) {
+    size_t raw_len = strlen(body);
+    uint32_t body_len = 0u;
+    outcall_answered event = {0};
+    if (kit->has_pending_req == 0u || raw_len > DESK_KIT_BLOB_MAX) return false;
+    memcpy(&body_len, &raw_len, sizeof body_len);
+    kit->has_pending_req = 0u;
+    event.go_seq = kit->pending_req.go_seq;
+    event.body_bytes = as_blob ? 0u : body_len;
+    event.status = status;
+    event.outcome = OUTCALL_OUTCOME_OK;
+    event.exchanged = 1u;
+    if (as_blob) return desk_kit_answer_blob(kit, &event, body, body_len);
+    memcpy(kit->work_buf, &event, sizeof event);
+    if (body_len > 0u) memcpy(kit->work_buf + sizeof event, body, body_len);
+    return desk_sys_kit_step(kit, WORK_OUTCALL_ANSWERED, kit->work_buf, OUTCALL_ANSWERED_BYTES + body_len);
+}
+
+bool desk_sys_kit_answer_club_outcome(desk_sys_kit *kit, uint8_t outcome, uint16_t status) {
+    outcall_answered event = {0};
+    if (kit->has_pending_req == 0u) return false;
+    kit->has_pending_req = 0u;
+    event.go_seq = kit->pending_req.go_seq;
+    event.status = status;
+    event.outcome = outcome;
+    event.exchanged = 0u;
+    return desk_sys_kit_step(kit, WORK_OUTCALL_ANSWERED, &event, sizeof event);
 }

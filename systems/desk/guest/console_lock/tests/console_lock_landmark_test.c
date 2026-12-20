@@ -154,6 +154,37 @@ static void t_timeout_during_rest_recovers_only_after_new_rest_and_landmark(ctes
     CHECK_EQ_U64(test, wanted.site_id, 1);
 }
 
+static void t_restart_locks_console_until_first_probe(ctest_t *test) {
+    guest_console_landmark_wanted wanted;
+    CHECK(test, clk_bench_open());
+    CHECK_EQ_I64(test, clk_bench_settings(20u, 0u), EVTEST_OK);
+    CHECK_EQ_I64(test, clk_bench_landmark_set(5u, 55u, 0x55u), EVTEST_OK);
+    CHECK_EQ_I64(test, clk_bench_probe(INT64_C(10), GUEST_CONSOLE_PROBE_FREE), EVTEST_OK);
+    CHECK(test, clk_bench_out_wanted(&wanted));
+    CHECK_EQ_I64(test, clk_bench_landmark_checked(wanted.check_id, 5u, 1u), EVTEST_OK);
+    CHECK(test, console_lock_work_allowed(clk_bench_state()));
+    CHECK_EQ_I64(test, clk_bench_restart(2u), EVTEST_OK);
+    CHECK_EQ_U64(test, clk_bench_outputs(), 1);
+    CHECK_EQ_U64(test, clk_bench_out_kind(0u), 4115);
+    CHECK(test, !console_lock_work_allowed(clk_bench_state()));
+    CHECK_EQ_U64(test, console_lock_reason(clk_bench_state()), 1);
+    CHECK_EQ_I64(test, clk_bench_probe(INT64_C(20), GUEST_CONSOLE_PROBE_FREE), EVTEST_OK);
+    CHECK(test, clk_bench_out_wanted(&wanted));
+    CHECK(test, !console_lock_work_allowed(clk_bench_state()));
+    CHECK_EQ_I64(test, clk_bench_landmark_checked(wanted.check_id, 5u, 1u), EVTEST_OK);
+    CHECK(test, console_lock_work_allowed(clk_bench_state()));
+}
+
+static void t_restart_when_already_locked_emits_no_duplicate(ctest_t *test) {
+    CHECK(test, clk_bench_open());
+    CHECK_EQ_I64(test, clk_bench_probe(INT64_C(10), GUEST_CONSOLE_PROBE_HELD), EVTEST_OK);
+    CHECK_EQ_U64(test, clk_bench_out_kind(0u), 4115);
+    CHECK_EQ_I64(test, clk_bench_restart(2u), EVTEST_OK);
+    CHECK_EQ_U64(test, clk_bench_outputs(), 0);
+    CHECK(test, !console_lock_work_allowed(clk_bench_state()));
+    CHECK_EQ_U64(test, console_lock_reason(clk_bench_state()), 1);
+}
+
 CTEST_SUITE("console_lock_landmark",
             {"unlock_requires_passed_landmark", t_unlock_requires_passed_landmark},
             {"rest_period_delays_landmark_request", t_rest_period_delays_landmark_request},
@@ -163,4 +194,6 @@ CTEST_SUITE("console_lock_landmark",
             {"stale_landmark_reply_is_ignored", t_stale_landmark_reply_is_ignored},
             {"restart_refold_preserves_state_and_emits_nothing", t_restart_refold_preserves_state_and_emits_nothing},
             {"timeout_during_rest_recovers_only_after_new_rest_and_landmark",
-             t_timeout_during_rest_recovers_only_after_new_rest_and_landmark})
+             t_timeout_during_rest_recovers_only_after_new_rest_and_landmark},
+            {"restart_locks_console_until_first_probe", t_restart_locks_console_until_first_probe},
+            {"restart_when_already_locked_emits_no_duplicate", t_restart_when_already_locked_emits_no_duplicate})

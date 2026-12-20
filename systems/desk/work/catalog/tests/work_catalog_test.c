@@ -9,7 +9,7 @@
 static void t_work_catalog_pins_kinds_and_limits(ctest_t *test) {
     CHECK_EQ_STR(test, work_catalog.name, "desk.work");
     CHECK_EQ_U64(test, work_catalog.scope, 2);
-    CHECK_EQ_U64(test, work_catalog.entry_count, 43);
+    CHECK_EQ_U64(test, work_catalog.entry_count, 59);
     CHECK_EQ_U64(test, WORK_PLAYBOOK_LOADED, 8192);
     CHECK_EQ_U64(test, WORK_RUN_WANTED, 8193);
     CHECK_EQ_U64(test, WORK_RUN_STARTED, 8194);
@@ -195,7 +195,7 @@ static void t_work_evidence_entries_pin_kinds_and_limits(ctest_t *test) {
     CHECK_EQ_U64(test, WORK_RETENTION_SET, 8214);
     CHECK_EQ_U64(test, WORK_FRAME_REMOVED, 8215);
     CHECK_EQ_U64(test, WORK_VERIFY_USAGE, 8216);
-    CHECK_EQ_U64(test, WORK_ENTRIES, 43);
+    CHECK_EQ_U64(test, WORK_ENTRIES, 59);
     CHECK_EQ_U64(test, WORK_RETENTION_KEEP, 1);
     CHECK_EQ_U64(test, WORK_RETENTION_SHORT, 2);
     CHECK_EQ_U64(test, WORK_SHORT_SPAN_DEFAULT_S, 86400);
@@ -317,6 +317,53 @@ static void t_work_seams_entries_pin_kinds_and_sizes(ctest_t *test) {
     CHECK_EQ_I64(test, work_catalog.entries[42]->border, EV_EXTERNAL);
 }
 
+static void t_work_club_entries_pin_kinds_and_sizes(ctest_t *test) {
+    CHECK_EQ_U64(test, work_catalog.library_count, 3);
+    CHECK_EQ_U64(test, WORK_CLOCK_TICK, 8235);
+    CHECK_EQ_U64(test, WORK_CLOCK_WAKE, 8236);
+    CHECK_EQ_U64(test, WORK_IO_BLOB_STORED, 8237);
+    CHECK_EQ_U64(test, WORK_OUTCALL_WANT, 8238);
+    CHECK_EQ_U64(test, WORK_OUTCALL_GO, 8239);
+    CHECK_EQ_U64(test, WORK_OUTCALL_RESULT, 8240);
+    CHECK_EQ_U64(test, WORK_OUTCALL_DONE, 8241);
+    CHECK_EQ_U64(test, WORK_OUTCALL_REQUEST, 8242);
+    CHECK_EQ_U64(test, WORK_OUTCALL_ANSWERED, 8243);
+    CHECK_EQ_U64(test, WORK_READBACK_WAIT_SET, 8244);
+    CHECK_EQ_U64(test, WORK_RUN_STOP_WANTED, 8245);
+    CHECK_EQ_U64(test, WORK_CLUB_CONFIG_SET, 8246);
+    CHECK_EQ_U64(test, WORK_CLUB_JOB_CLAIMED, 8247);
+    CHECK_EQ_U64(test, WORK_CLUB_REPORT_QUEUED, 8248);
+    CHECK_EQ_U64(test, WORK_CLUB_REPORT_DONE, 8249);
+    CHECK_EQ_U64(test, WORK_CLUB_CLAIM_DONE, 8250);
+    CHECK_EQ_U64(test, sizeof(work_readback_wait_set), 8);
+    CHECK_EQ_U64(test, sizeof(work_run_stop_wanted), 48);
+    CHECK_EQ_U64(test, sizeof(work_club_config_set), 24);
+    CHECK_EQ_U64(test, sizeof(work_club_image_ref), 40);
+    CHECK_EQ_U64(test, sizeof(work_club_job_claimed), 152);
+    CHECK_EQ_U64(test, sizeof(work_club_report_queued), 56);
+    CHECK_EQ_U64(test, sizeof(work_club_report_done), 48);
+    CHECK_EQ_U64(test, sizeof(work_club_claim_done), 16);
+}
+
+static void t_work_club_entries_pin_limits_and_borders(ctest_t *test) {
+    CHECK_EQ_U64(test, WORK_READBACK_WAIT_DEFAULT_TICKS, 600);
+    CHECK_EQ_U64(test, WORK_READBACK_WAIT_MIN_TICKS, 1);
+    CHECK_EQ_U64(test, WORK_READBACK_WAIT_MAX_TICKS, 86400);
+    CHECK_EQ_U64(test, WORK_CLUB_BACKOFF_BASE_DEFAULT_S, 5);
+    CHECK_EQ_U64(test, WORK_CLUB_BACKOFF_MAX_DEFAULT_S, 300);
+    CHECK_EQ_U64(test, WORK_CLUB_IMAGES_MAX, 4);
+    CHECK_EQ_U64(test, WORK_CLUB_EVIDENCE_MAX, 8);
+    CHECK_EQ_U64(test, WORK_CLUB_TEXT_MAX, 8192);
+    CHECK_EQ_U64(test, WORK_CLUB_URL_MAX, 512);
+    CHECK_EQ_I64(test, work_catalog.entries[52]->border, EV_EXTERNAL);
+    CHECK_EQ_I64(test, work_catalog.entries[53]->border, EV_INTERNAL);
+    CHECK_EQ_I64(test, work_catalog.entries[54]->border, EV_EXTERNAL);
+    CHECK_EQ_I64(test, work_catalog.entries[55]->border, EV_EXTERNAL);
+    CHECK_EQ_I64(test, work_catalog.entries[56]->border, EV_EXTERNAL);
+    CHECK_EQ_I64(test, work_catalog.entries[57]->border, EV_EXTERNAL);
+    CHECK_EQ_I64(test, work_catalog.entries[58]->border, EV_EXTERNAL);
+}
+
 CTEST_SUITE("work_catalog",
             {"work_catalog_pins_kinds_and_limits", t_work_catalog_pins_kinds_and_limits},
             {"work_catalog_pins_stop_reasons_and_enums", t_work_catalog_pins_stop_reasons_and_enums},
@@ -332,4 +379,6 @@ CTEST_SUITE("work_catalog",
             {"work_site_rest_entries_pin_kinds_and_limits", t_work_site_rest_entries_pin_kinds_and_limits},
             {"work_site_rest_entries_pin_sizes_and_offsets", t_work_site_rest_entries_pin_sizes_and_offsets},
             {"work_bridge_entries_pin_kinds_and_sizes", t_work_bridge_entries_pin_kinds_and_sizes},
-            {"work_seams_entries_pin_kinds_and_sizes", t_work_seams_entries_pin_kinds_and_sizes})
+            {"work_seams_entries_pin_kinds_and_sizes", t_work_seams_entries_pin_kinds_and_sizes},
+            {"work_club_entries_pin_kinds_and_sizes", t_work_club_entries_pin_kinds_and_sizes},
+            {"work_club_entries_pin_limits_and_borders", t_work_club_entries_pin_limits_and_borders})

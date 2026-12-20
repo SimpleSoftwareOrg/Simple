@@ -11,14 +11,17 @@ It accepts only narrow posting intents and never runs code or agents inside the 
   - `screen` — display size, frame capture lifecycle, 64-frame history ring, coordinate mapping.
   - `console_lock` — fail-closed lockout, probe silence timeout, rest countdown, landmark check gate.
   - `guest_gate` — fail-closed gate between `guest.input` and external `guest.driver_*` entries.
-- `work` (scope 2, slot 2, `systems/desk/work/catalog`, 43 entries):
-  - `run` — playbook run state machine, step walk, caps, stops, restart to `unknown`.
+- `work` (scope 2, slot 2, `systems/desk/work/catalog`, 59 entries):
+  - `run` — playbook run state machine, step walk, caps, bounded read-back wait, stops, restart to `unknown`.
   - `verify` — closed preview checks, single-use submit gate, prepare-only and dry-run, read-back.
   - `evidence` — per-run index of frames and verifier exchanges, retention sweep.
   - `site_rest` — per-site rest, person-needed items, UTC working hours, minimum run gap.
+  - `club_calls` — MCP client for club `desk_claim`, `desk_report`, and `desk_renew` over `outcall.queue`.
+  - `outcall.queue` — shared `lib/mod/outcall` queue driving HTTPS requests and blob-backed claim answers.
 
-`guest_gate`, `screen`, `run`, and `verify` start with `console_locked` / `locked` set to `1` in
-`desk_system.c` so no driver input or capture leaves before `console_lock` emits `guest.console_unlocked`.
+`guest_gate`, `screen`, `run`, `verify`, and `club_calls` start with `console_locked` / `locked` set to `1` in
+`desk_system.c` so no driver input, capture, or claim leaves before `console_lock` emits `guest.console_unlocked`.
+On restart (`EV_KIND_STARTED`), `console_lock` resets to held (`START`, 1) and emits `guest.console_locked` if unlocked.
 
 ## Routes and bridges
 
@@ -45,6 +48,17 @@ Command and reply events between `work` and `guest` therefore use appended `work
 | `guest.console_lock` | `guest.console_locked` | `work.run`, `work.verify` (`work.guest_console_locked`) | outlet -> bridge -> input |
 | `guest.console_lock` | `guest.console_unlocked` | `guest.screen`, `guest.guest_gate`, `work.run`, `work.verify` | direct / fold-only bind |
 | `work.site_rest` | `work.site_start_allowed` | `work.run` | internal to `work` |
+| `work.club_calls` | `work.run_wanted` | `work.site_rest` | direct in `work` |
+| `work.club_calls` | `work.run_stop_wanted` | `work.run` | internal to `work` |
+| `work.site_rest` | `work.site_start_refused` | `work.club_calls` | direct in `work` |
+| `work.run` | `work.run_ended`, `work.rejected` | `work.club_calls` | direct in `work` |
+| `work.club_calls` | `work.outcall_want` | `work.outcall.queue` | direct in `work` |
+| `work.outcall.queue` | `work.outcall_go`, `work.outcall_done` | `work.club_calls` | direct in `work` |
+| `work.club_calls` | `work.outcall_result` | `work.outcall.queue` | direct in `work` |
+| `work.club_calls` | `work.outcall_request` | HTTPS driver | outlet |
+| HTTPS driver | `work.outcall_answered`, `work.io_blob_stored` | `work.club_calls`, `work.outcall.queue` | input |
+| clock driver | `work.clock_tick` | `work.club_calls`, `work.outcall.queue` | input |
+| `work.club_calls`, `work.outcall.queue` | `work.clock_wake` | clock driver | outlet |
 | `work.run` | `work.typed_content`, `work.typed_fields` | `work.verify` | internal to `work` |
 | `work.verify` | `work.gate_opened`, `work.gate_refused`, `work.preview_ended` | `work.run` | direct in `work` |
 | `work.run` | `work.run_ended` | `work.verify`, `work.evidence`, `work.site_rest` | direct in `work` |
@@ -68,12 +82,16 @@ Command and reply events between `work` and `guest` therefore use appended `work
 - Club job boundary and operator (in): `work.playbook_loaded`, `work.readback_loaded`,
   `work.step_classes_set`, `work.retention_set`, `work.site_rest_set`, `work.site_hours_set`,
   `work.run_wanted`, `work.typed_content`, `work.preview_fields`, `work.readback_address`,
-  `work.site_cleared`.
+  `work.site_cleared`, `work.readback_wait_set`, `work.club_config_set`.
+- Club HTTPS driver and clock (in): `work.clock_tick`, `work.io_blob_stored`, `work.outcall_answered`.
 - Club job boundary and operator (out): `guest.console_unlocked`, `guest.console_stop_requested`,
   `work.preview_ended`, `work.gate_opened`, `work.gate_refused`, `work.gate_result`, `work.run_ended`,
   `work.readback_started`, `work.readback_ended`, `work.person_needed`, `work.site_start_refused`,
-  `work.site_clear_refused`, `work.run_stop_detail`, `work.rejected`.
-- Internal only (not exposed at system border): `work.site_start_allowed`, `work.typed_fields`.
+  `work.site_clear_refused`, `work.run_stop_detail`, `work.rejected`, `work.outcall_request`,
+  `work.clock_wake`, `work.club_job_claimed`, `work.club_report_queued`, `work.club_report_done`,
+  `work.club_claim_done`.
+- Internal only (not exposed at system border): `work.site_start_allowed`, `work.typed_fields`,
+  `work.run_stop_wanted`.
 
 `apps/desk` must never expose `guest.input_click_wanted`, `guest.input_type_wanted`, or
 `guest.input_key_wanted` directly; those inputs exist only for the `work` -> `guest` bridge.
@@ -94,7 +112,7 @@ Command and reply events between `work` and `guest` therefore use appended `work
 - `work.site_rest` keys by `site_id` (little-endian in bytes 0..1 of `site_key`) because neither
   `lib/fmt/playbook` nor `docs/posting/playbooks.md` carries a site id in playbooks.
 - Not built yet: `apps/desk` binary/tool/service, QMP driver, console probe driver, verifier outside
-  call, club job calls, and automatic playbook text conversion from `lib/fmt/playbook`.
+  call, and automatic playbook text conversion from `lib/fmt/playbook`.
 
 ## Design notes
 

@@ -152,6 +152,7 @@ void run_state_on_step_ended(run_state *state, const ev_head *head, const work_s
         (uint32_t)event->step_index + 1u >= state->step_count &&
         (state->steps[event->step_index].flags & WORK_STEP_FLAG_SUBMIT) != 0u) {
         state->waiting_readback = 1u;
+        state->step_wait_ticks = 0u;
         state->run_phase = RUN_STATE_WAIT_READBACK;
     }
 }
@@ -245,4 +246,11 @@ void run_state_on_console_unlocked(run_state *state, const ev_head *head, const 
     (void)head;
     (void)event;
     state->console_locked = 0;
+}
+
+void run_state_on_rb_wait_set(run_state *state, const ev_head *head, const work_readback_wait_set *event) {
+    (void)head;
+    if (event->wait_ticks < WORK_READBACK_WAIT_MIN_TICKS || event->wait_ticks > WORK_READBACK_WAIT_MAX_TICKS) return;
+    state->readback_wait_ticks = event->wait_ticks;
+    state->readback_wait_set = 1u;
 }

@@ -1,0 +1,82 @@
+# desk work club_calls module
+
+Pure event-sourced client for the club's MCP endpoint in `systems/desk/work`.
+It holds no writable static data, performs no I/O, reads no clock, and calls no other module.
+All HTTP calls go through `lib/mod/outcall` (`outcall.want` -> `outcall.go` -> `outcall.request` -> driver ->
+`outcall.answered` -> `outcall.result` -> `outcall.done`).
+
+## Protocol contract
+
+The module calls MCP tool `posting` over `POST <path>` (default `/mcp`) with `Content-Type: application/json`.
+Authorization uses a `lib/fmt/cred` template `GROUP(LITERAL("Bearer "), SECRET(<secret_name>))` (default name
+`DESK_CLUB_TOKEN`). Secret bytes never enter any event or module state.
+Every JSON-RPC 2.0 `tools/call` body carries `_meta` with protocol version `2026-07-28` and empty client capabilities.
+`outcall.request` has no custom header slot, so `MCP-Protocol-Version`, `Mcp-Method`, and `Mcp-Name` HTTP headers are
+left to the driver or future `outcall` extension.
+
+| Operation | Code | Action | `to_blob` | Request arguments |
+|---|---|---|---|---|
+| claim | 1 | `desk_claim` | 1 | `action` |
+| report | 2 | `desk_report` | 0 | `action`, `job_id`, `pub_id`, `lease_seq`, `result`, `reason`, `stop_reason`, `submitted`, `url`, `evidence_hashes` |
+| renew | 3 | `desk_renew` | 0 | `action`, `job_id`, `lease_seq` |
+
+- `desk_claim` sets `to_blob = 1` so large answers and inline text are delivered via the blob store and never written
+  inline into the event log.
+- `desk_report` repeats with the same `lease_seq` until acknowledged; the club uses `lease_seq` to treat repeats as
+  idempotent.
+- `desk_renew` is included because `desk_jobs` leases expire. Setting `lease_renew_s = 0` disables periodic renew.
+
+## Response shapes (strict)
+
+Outer envelope: JSON-RPC `2.0` object with either `result` (`content` array whose first item has `type: "text"` and
+string `text`, plus optional `isError`) or `error` (`message`, `code`). Duplicate `jsonrpc`, `isError`, `type`, or
+`text` keys fail parsing.
+
+Inner JSON inside `content[0].text`:
+
+- `desk_claim` no job: `{"status":"none"}` (no extra keys).
+- `desk_claim` job: `{"status":"job", ...}` with every required key and no unknown or duplicate keys:
+  - `job_id` (32 hex, non-zero), `pub_id` (32 hex, non-zero)
+  - `playbook_hash` (64 hex), `content_hash` (64 hex)
+  - `lease_seq` (1..`INT64_MAX`), `lease_end_utc` (> 0)
+  - `site_id` (1..65535), `flags` (0..3)
+  - `images` (0..4 objects with strictly `hash` 64 hex and `bytes` 1..16777216)
+  - text by reference (`text_hash` 64 hex + `text_bytes` 0..8192 + optional `text_blob_hash` 64 hex)
+    OR inline `text` (string <= 8192 B, hashed with SHA-256; raw bytes never enter any entry)
+- `desk_report` ack: `{"status":"ok"}`.
+- `desk_renew` ack: `{"status":"ok","lease_end_utc":<positive integer>}`.
+- Refusals (status JSON, `isError: true`, or JSON-RPC error): `lease_lost`, `job_unknown`, `not_allowed`.
+
+Any claim job answer with missing, out-of-range, duplicate, mixed text, or unknown fields is rejected as `bad job`.
+It is never started. If `job_id` and `lease_seq` were valid and unduplicated, a `failed` report with `reason: "bad job"`
+and zeroed `pub_id` is queued.
+
+## Flow, gating, and recovery
+
+- **Claim gating:** claims only on `clock.tick` when configured, idle, console unlocked, no run active, no call in
+  flight, no pending report, and UTC working hours allow.
+- **No free text to input:** only hashes and approved refs enter `work.run_wanted`.
+- **Site refusal:** `work.site_start_refused` queues a `stopped` report with the refusal reason so the club does not
+  immediately re-offer the job.
+- **Run end mapping:**
+  - `DRY_RUN` + `DONE` -> `stopped` (`dry run`).
+  - `DONE` + confirmed `readback_live` -> `live` (`submitted: true`, URL and evidence hashes).
+  - `UNKNOWN` or any run at/after submit (`gate_opened`, `readback_started`, or `readback_live`) without confirmed live
+    read-back -> `unknown` (`submitted: true`), never `failed`.
+  - Pre-submit `DONE` (for example `PREPARE_ONLY`) or other stop -> `stopped` with mapped reason.
+- **Report retries:** lost or transient failures repeat with the same `lease_seq` using bounded exponential backoff
+  (default 5 s base, 300 s max; honors `Retry-After` up to 3600 s).
+- **Refusals:** `lease_lost`, `job_unknown`, `not_allowed`, or HTTP 401/403 drop a pending report with
+  `work.club_report_done` and increment `reports_dropped` (and `leases_lost` where applicable).
+  During an active run, a refused `desk_renew` emits `work.run_stop_wanted` to stop the run before its next step.
+- **Restart:** `EV_KIND_STARTED` marks the console locked (fail closed), clears in-flight calls and staged jobs,
+  and resumes any pending report immediately on the next tick without claiming a second job.
+- **Wake discipline:** `outcall.want` is emitted only in `clock.tick`, never in `outcall.done`, preventing wiring cycles.
+
+## Limits
+
+- Host: 1..253 bytes; path: 1..64 bytes (default `/mcp`); secret name: 1..64 bytes (default `DESK_CLUB_TOKEN`).
+- Budget: default 10,000 ms, max 15,000 ms.
+- Lease renew interval: 0..7,200 s (0 disables).
+- Backoff base: default 5 s (max 600 s); backoff max: default 300 s (max 3,600 s).
+- Inline text: max 8,192 B; images: max 4 (1..16,777,216 B each); evidence hashes: max 8; URL: max 512 B.

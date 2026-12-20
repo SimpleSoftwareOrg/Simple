@@ -6,6 +6,7 @@
 
 #include "lib/rt/evdecl/evdecl.h"
 #include "systems/desk/work/catalog/work_bridge.h"
+#include "systems/desk/work/catalog/work_club.h"
 #include "systems/desk/work/catalog/work_seams.h"
 
 enum {
@@ -35,7 +36,7 @@ enum {
 };
 
 enum {
-    WORK_ENTRIES = 43,
+    WORK_ENTRIES = 59,
     WORK_STEPS_MAX = 64, WORK_STEP_INDEX_MAX = 63, WORK_NAME_BYTES = 32, WORK_JOB_ID_BYTES = 16,
     WORK_PUB_ID_BYTES = 16, WORK_HASH_BYTES = 32, WORK_STEP_BYTES = 120, WORK_PLAYBOOK_TAIL_MAX = 7680,
     WORK_PREVIEW_FIELDS_MAX = 12, WORK_FIELD_REF_BYTES = 40, WORK_PREVIEW_TAIL_MAX = 480,
@@ -466,12 +467,9 @@ _Static_assert(sizeof(work_tick) == WORK_TICK_BYTES, "tick is 8 bytes");
 _Static_assert(offsetof(work_tick, reserved) == 4, "tick.reserved at 4");
 
 extern const ev_entry work_playbook_loaded_entry;
-extern const ev_entry work_run_wanted_entry;
-extern const ev_entry work_run_started_entry;
-extern const ev_entry work_step_started_entry;
-extern const ev_entry work_step_ended_entry;
-extern const ev_entry work_verify_asked_entry;
-extern const ev_entry work_verify_answered_entry;
+extern const ev_entry work_run_wanted_entry; extern const ev_entry work_run_started_entry;
+extern const ev_entry work_step_started_entry; extern const ev_entry work_step_ended_entry;
+extern const ev_entry work_verify_asked_entry; extern const ev_entry work_verify_answered_entry;
 extern const ev_entry work_gate_opened_entry;
 extern const ev_entry work_gate_refused_entry;
 extern const ev_entry work_run_ended_entry;

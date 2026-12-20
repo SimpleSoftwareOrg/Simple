@@ -150,10 +150,22 @@ static void run_emit_capture_phase(const run_state *state, ev_out *out) {
     (void)run_emit_capture_for_step(state->step_index, out);
 }
 
+static void run_tick_readback_wait(const run_state *state, uint32_t delta, ev_out *out) {
+    uint32_t limit = run_readback_wait_limit(state);
+    run_stop_spec spec = {WORK_STEP_RES_UNKNOWN, WORK_RESULT_UNKNOWN, WORK_STOP_CAP_REACHED, WORK_NEXT_PERSON};
+    if (run_add_ticks_sat(state->step_wait_ticks, delta) >= limit) {
+        run_emit_stop(state, out, state->step_index, spec);
+    }
+}
+
 void run_on_tick(const ev_view *view, const ev_head *head, const work_tick *event, ev_out *out) {
     const run_state *state = run_read_state(view);
     (void)head;
-    if (state == NULL || state->active == 0u || state->waiting_readback != 0u) return;
+    if (state == NULL || state->active == 0u) return;
+    if (state->waiting_readback != 0u) {
+        run_tick_readback_wait(state, event->count, out);
+        return;
+    }
     if (state->step_index >= RUN_MAX_STEPS) return;
     if (run_tick_exceeds_cap(state, event->count)) {
         run_stop_spec spec = {WORK_STEP_RES_STOPPED, WORK_RESULT_STOPPED, WORK_STOP_CAP_REACHED, WORK_NEXT_PERSON};

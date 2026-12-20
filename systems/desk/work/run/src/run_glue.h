@@ -90,6 +90,8 @@ void run_on_console_locked(const ev_view *view, const ev_head *head, const work_
 void run_on_input_refused(const ev_view *view, const ev_head *head, const work_guest_input_refused *event, ev_out *out);
 void run_on_screen_refused(const ev_view *view, const ev_head *head, const work_guest_screen_refused *event, ev_out *out);
 void run_on_started(const ev_view *view, const ev_head *head, const ev_started *event, ev_out *out);
+void run_on_rb_wait_set(const ev_view *view, const ev_head *head, const work_readback_wait_set *event, ev_out *out);
+void run_on_stop_wanted(const ev_view *view, const ev_head *head, const work_run_stop_wanted *event, ev_out *out);
 
 void run_state_on_playbook(run_state *state, const ev_head *head, const work_playbook_loaded *event, ev_bytes tail);
 void run_state_on_run_started(run_state *state, const ev_head *head, const work_run_started *event);
@@ -106,5 +108,6 @@ void run_state_on_tick(run_state *state, const ev_head *head, const work_tick *e
 void run_state_on_screen_frame(run_state *state, const ev_head *head, const work_guest_screen_frame *event);
 void run_state_on_console_locked(run_state *state, const ev_head *head, const work_guest_console_locked *event);
 void run_state_on_console_unlocked(run_state *state, const ev_head *head, const guest_console_unlocked *event);
+void run_state_on_rb_wait_set(run_state *state, const ev_head *head, const work_readback_wait_set *event);
 
 #endif

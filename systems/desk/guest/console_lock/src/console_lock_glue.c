@@ -38,6 +38,13 @@ static void console_lock_thunk_landmark_checked(const ev_view *view, const ev_he
     console_lock_on_landmark_checked(view, head, &event, out);
 }
 
+static void console_lock_thunk_started(const ev_view *view, const ev_head *head, const unsigned char *payload,
+                                       ev_out *out) {
+    ev_started event;
+    memcpy(&event, payload, sizeof event);
+    console_lock_on_started(view, head, &event, out);
+}
+
 static void console_lock_state_thunk_probed(void *state, const ev_head *head, const unsigned char *payload) {
     guest_console_probed event;
     memcpy(&event, payload, sizeof event);
@@ -92,6 +99,12 @@ static void console_lock_state_thunk_stop_requested(void *state, const ev_head *
     console_lock_state_on_stop_requested(state, head, &event);
 }
 
+static void console_lock_state_thunk_started(void *state, const ev_head *head, const unsigned char *payload) {
+    ev_started event;
+    memcpy(&event, payload, sizeof event);
+    console_lock_state_on_started(state, head, &event);
+}
+
 static const ev_emit console_lock_probed_emits[] = {
     {.kind = GUEST_CONSOLE_LOCKED, .most = 1, .entry = &guest_console_locked_entry},
     {.kind = GUEST_CONSOLE_LANDMARK_WANTED, .most = 1, .entry = &guest_console_landmark_wanted_entry},
@@ -110,6 +123,10 @@ static const ev_emit console_lock_landmark_checked_emits[] = {
     {.kind = GUEST_CONSOLE_LANDMARK_WANTED, .most = 1, .entry = &guest_console_landmark_wanted_entry},
     {.kind = GUEST_CONSOLE_UNLOCKED, .most = 1, .entry = &guest_console_unlocked_entry},
     {.kind = GUEST_CONSOLE_STOP_REQUESTED, .most = 1, .entry = &guest_console_stop_requested_entry},
+};
+
+static const ev_emit console_lock_started_emits[] = {
+    {.kind = GUEST_CONSOLE_LOCKED, .most = 1, .entry = &guest_console_locked_entry},
 };
 
 static const ev_handler console_lock_handlers[] = {
@@ -132,6 +149,10 @@ static const ev_handler console_lock_handlers[] = {
      .entry = &guest_console_landmark_checked_entry, .handle = console_lock_thunk_landmark_checked,
      .emits = console_lock_landmark_checked_emits,
      .emit_count = sizeof console_lock_landmark_checked_emits / sizeof console_lock_landmark_checked_emits[0]},
+    {.kind = EV_KIND_STARTED, .least = sizeof(ev_started),
+     .entry = &ev_rt_started_entry, .handle = console_lock_thunk_started,
+     .emits = console_lock_started_emits,
+     .emit_count = sizeof console_lock_started_emits / sizeof console_lock_started_emits[0]},
 };
 
 static const ev_fold console_lock_state_folds[] = {
@@ -153,6 +174,8 @@ static const ev_fold console_lock_state_folds[] = {
      .entry = &guest_console_unlocked_entry, .fold = console_lock_state_thunk_unlocked},
     {.kind = GUEST_CONSOLE_STOP_REQUESTED, .least = sizeof(guest_console_stop_requested),
      .entry = &guest_console_stop_requested_entry, .fold = console_lock_state_thunk_stop_requested},
+    {.kind = EV_KIND_STARTED, .least = sizeof(ev_started),
+     .entry = &ev_rt_started_entry, .fold = console_lock_state_thunk_started},
 };
 
 static const ev_selector console_lock_selectors[] = {

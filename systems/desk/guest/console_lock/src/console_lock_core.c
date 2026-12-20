@@ -109,6 +109,14 @@ void console_lock_on_landmark_checked(const ev_view *view, const ev_head *head,
     if (console_lock_site_count(state) > 0u) console_lock_send_unlocked(out);
 }
 
+void console_lock_on_started(const ev_view *view, const ev_head *head, const ev_started *event, ev_out *out) {
+    const console_lock_state *state = console_lock_read_state(view);
+    (void)head;
+    (void)event;
+    if (state == NULL) return;
+    if (state->locked_emitted == 0u) console_lock_send_locked(out);
+}
+
 static void console_lock_fold_free_probe(console_lock_state *state, const guest_console_probed *event) {
     state->last_change_time_us = event->probe_time_us;
     state->last_probe = GUEST_CONSOLE_PROBE_FREE;
@@ -235,4 +243,14 @@ void console_lock_state_on_stop_requested(console_lock_state *state, const ev_he
     (void)event;
     state->stop_emitted = 1u;
     state->work_allowed = 0u;
+}
+
+void console_lock_state_on_started(console_lock_state *state, const ev_head *head, const ev_started *event) {
+    (void)head;
+    (void)event;
+    state->last_probe = 0u;
+    state->probe_timed_out = 0u;
+    state->ticks_since_probe = 0u;
+    state->in_held_episode = 0u;
+    console_lock_clear_active_flow(state);
 }

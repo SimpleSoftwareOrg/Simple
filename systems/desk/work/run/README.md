@@ -45,8 +45,13 @@ Holds no writable static data, performs no I/O, reads no clock, and calls no oth
   If `WORK_RUN_FLAG_PREPARE_ONLY` is set, the run ends at the gate with `WORK_RESULT_WAITS_PERSON` (4).
   If `WORK_RUN_FLAG_DRY_RUN` is set, the submit step is skipped and the run ends with `WORK_RESULT_DONE` (1).
   Otherwise, a closed or absent gate stops with `WORK_STOP_SUBMIT_GATE_CLOSED` (7).
-- **Restart:** when `EV_KIND_STARTED` arrives with a run in flight (at `ACT`, `CAPTURE`, or `CHECK`),
+- **Restart and stop requests:** when `EV_KIND_STARTED` arrives with a run in flight (at `ACT`, `CAPTURE`, or `CHECK`),
   no further step is taken and the run ends as `WORK_RESULT_UNKNOWN` (3) with `WORK_NEXT_READBACK` (1).
+  While waiting for read-back, `work.tick` counts against `readback_wait_ticks` (default 600, bounds 1..86400 via
+  `work.readback_wait_set`); expiry ends `WORK_RESULT_UNKNOWN` (3), `WORK_STOP_CAP_REACHED` (4), `WORK_NEXT_PERSON` (2)
+  without submitting again.
+  `work.run_stop_wanted` stops an active matching run before its next step (`WORK_RESULT_STOPPED` before submit,
+  `WORK_RESULT_UNKNOWN` with `WORK_NEXT_PERSON` at submit or while waiting for read-back).
 
 ## Stop reasons (closed list, pinned by value)
 
@@ -62,6 +67,6 @@ Holds no writable static data, performs no I/O, reads no clock, and calls no oth
 
 `run_is_active`, `run_active_id`, `run_current_step`, `run_current_phase`, `run_current_state`,
 `run_last_result`, `run_last_stop_reason`, `run_last_stop_detail`, `run_last_next_action`,
-`run_waiting_readback`, `run_gate_is_open`,
+`run_waiting_readback`, `run_readback_wait_limit`, `run_gate_is_open`,
 `run_console_is_locked`, `run_step_attempts`, `run_steps_taken`, `run_step_wait_ticks`,
 `run_total_wait_ticks`.

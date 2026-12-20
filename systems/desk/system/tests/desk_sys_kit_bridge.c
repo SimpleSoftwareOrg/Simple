@@ -201,10 +201,48 @@ static void desk_kit_observe_work_end(desk_sys_kit *kit, const ev_head *head, co
     }
 }
 
+static void desk_kit_observe_club_req(desk_sys_kit *kit, const ev_head *head, const unsigned char *payload) {
+    outcall_request req;
+    uint32_t body_off;
+    if (head->len < sizeof req) return;
+    memcpy(&req, payload, sizeof req);
+    kit->pending_req = req;
+    kit->has_pending_req = 1u;
+    kit->counts.club_req_count += 1u;
+    kit->pending_req_body_len = 0u;
+    body_off = OUTCALL_REQUEST_BYTES + req.method_bytes + req.host_bytes + req.path_bytes +
+               req.type_bytes + req.auth_bytes + req.capture_bytes;
+    if (body_off <= head->len && head->len - body_off >= req.body_bytes && req.body_bytes <= DESK_KIT_REQ_BODY_MAX) {
+        if (req.body_bytes > 0u) memcpy(kit->pending_req_body, payload + body_off, req.body_bytes);
+        kit->pending_req_body_len = req.body_bytes;
+    }
+}
+
+static void desk_kit_observe_club(desk_sys_kit *kit, const ev_head *head, const unsigned char *payload) {
+    if (head->kind == WORK_OUTCALL_REQUEST) {
+        desk_kit_observe_club_req(kit, head, payload);
+    } else if (head->kind == WORK_CLUB_REPORT_QUEUED) {
+        if (kit->counts.club_report_queued_count < DESK_KIT_REPORTS_MAX && head->len >= sizeof(work_club_report_queued)) {
+            memcpy(&kit->reports[kit->counts.club_report_queued_count], payload, sizeof(work_club_report_queued));
+        }
+        kit->counts.club_report_queued_count += 1u;
+    } else if (head->kind == WORK_CLUB_REPORT_DONE) {
+        memcpy(&kit->last_report_done, payload, sizeof kit->last_report_done);
+        kit->counts.club_report_done_count += 1u;
+    } else if (head->kind == WORK_CLUB_CLAIM_DONE) {
+        memcpy(&kit->last_claim_done, payload, sizeof kit->last_claim_done);
+        kit->counts.club_claim_done_count += 1u;
+    } else if (head->kind == WORK_RUN_STOP_WANTED) {
+        memcpy(&kit->last_stop_wanted, payload, sizeof kit->last_stop_wanted);
+        kit->counts.club_stop_wanted_count += 1u;
+    }
+}
+
 void desk_sys_kit_observe_and_bridge(desk_sys_kit *kit, const ev_head *head, const unsigned char *payload) {
     desk_kit_observe_guest(kit, head, payload);
     desk_kit_bridge_guest_reply(kit, head, payload);
     desk_kit_observe_work_req(kit, head, payload);
     desk_kit_observe_work_status(kit, head, payload);
     desk_kit_observe_work_end(kit, head, payload);
+    desk_kit_observe_club(kit, head, payload);
 }

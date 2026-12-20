@@ -19,6 +19,7 @@ evtest_rc clk_bench_ticks(uint32_t count);
 evtest_rc clk_bench_settings(uint32_t probe_limit, uint32_t rest_ticks);
 evtest_rc clk_bench_landmark_set(uint16_t site_id, uint32_t code, uint8_t hash_seed);
 evtest_rc clk_bench_landmark_checked(uint64_t check_id, uint16_t site_id, uint8_t passed);
+evtest_rc clk_bench_restart(uint64_t starts);
 
 uint32_t clk_bench_outputs(void);
 uint16_t clk_bench_out_kind(uint32_t index);
