@@ -229,6 +229,76 @@ static void t_replies_forged_ready_cannot_redirect_or_clear_disclosure(ctest_t *
     CHECK_EQ_U64(test, mail_replies_find(replies_bench_book(), reply_id)->state, 2);
 }
 
+static bool replies_policy_draft_for_thread(const uint8_t thread_id[16], uint32_t nonce_num,
+                                            uint8_t out_reply_id[16]) {
+    mail_reply_draft req;
+    memset(&req, 0, sizeof req);
+    memcpy(req.thread_id, thread_id, 16);
+    replies_bench_hash(req.text_hash, 0xD5, nonce_num);
+    replies_bench_id(req.nonce, 0xA8, nonce_num);
+    req.text_bytes = 40;
+    req.author_kind = MAIL_AUTHOR_PERSON;
+    req.person = 4;
+    if (!mail_replies_derive_id(thread_id, req.nonce, out_reply_id)) return false;
+    return replies_bench_draft(&req);
+}
+
+static void t_record_window_refuses_with_reason_17_when_channel_is_zero(ctest_t *test) {
+    uint8_t thread_id[16];
+    uint8_t reply_id[16];
+    int64_t closes = (int64_t)REPLIES_BENCH_BASE_UTC + 3600;
+    int64_t detail = 0;
+    CHECK(test, replies_bench_open());
+    CHECK(test, replies_bench_seed_receive(3, 1, 1, thread_id));
+    CHECK(test, replies_bench_fold_window(3, 1, closes));
+    CHECK(test, replies_policy_draft_for_thread(thread_id, 1, reply_id));
+    replies_bench_advance_seconds(3600);
+    CHECK(test, replies_policy_approve_current(reply_id, 4));
+    CHECK_EQ_U64(test, replies_bench_last_reject(&detail), 17);
+    CHECK_EQ_I64(test, detail, closes);
+    CHECK(test, mail_replies_reason_text(17)[0] != '\0');
+    CHECK(test, strcmp(mail_replies_reason_text(17), mail_replies_reason_text(12)) != 0);
+}
+
+static void t_earlier_channel_window_refuses_with_reason_12(ctest_t *test) {
+    uint8_t thread_id[16];
+    uint8_t reply_id[16];
+    int64_t channel_close = (int64_t)REPLIES_BENCH_BASE_UTC + 1800;
+    int64_t detail = 0;
+    CHECK(test, replies_bench_open());
+    CHECK(test, replies_bench_set_window(3, 1800));
+    CHECK(test, replies_bench_seed_receive(3, 2, 2, thread_id));
+    CHECK(test, replies_bench_fold_window(3, 2, (int64_t)REPLIES_BENCH_BASE_UTC + 7200));
+    CHECK(test, replies_policy_draft_for_thread(thread_id, 2, reply_id));
+    replies_bench_advance_seconds(1800);
+    CHECK(test, replies_policy_approve_current(reply_id, 4));
+    CHECK_EQ_U64(test, replies_bench_last_reject(&detail), 12);
+    CHECK_EQ_I64(test, detail, channel_close);
+}
+
+static void t_later_inbound_moves_record_window_and_refold_keeps_it(ctest_t *test) {
+    uint8_t thread_id[16];
+    uint8_t reply_id[16];
+    int64_t first_close = (int64_t)REPLIES_BENCH_BASE_UTC + 1000;
+    int64_t second_close = (int64_t)REPLIES_BENCH_BASE_UTC + 5000;
+    int64_t out_close = 0;
+    CHECK(test, replies_bench_open());
+    CHECK(test, replies_bench_seed_receive(3, 3, 3, thread_id));
+    CHECK(test, replies_bench_fold_window(3, 3, first_close));
+    replies_bench_advance_seconds(100);
+    CHECK(test, replies_bench_seed_receive(3, 4, 3, thread_id));
+    CHECK(test, replies_bench_fold_window(3, 4, second_close));
+    CHECK(test, replies_bench_refold());
+    CHECK(test, mail_replies_window_closes_utc(replies_bench_book(),
+                                               mail_replies_find_thread(replies_bench_book(), thread_id),
+                                               &out_close));
+    CHECK_EQ_I64(test, out_close, second_close);
+    CHECK(test, replies_policy_draft_for_thread(thread_id, 3, reply_id));
+    replies_bench_advance_seconds(1500);
+    CHECK(test, replies_policy_approve_current(reply_id, 4));
+    CHECK_EQ_U64(test, replies_bench_count_output(MAIL_REPLY_READY), 1);
+}
+
 CTEST_SUITE("replies_policy",
             {"window_allows_edge_minus_one_and_refuses_edge", t_replies_window_allows_edge_minus_one_and_refuses_edge},
             {"window_zero_default_has_no_limit", t_replies_window_zero_default_has_no_limit},
@@ -240,4 +310,10 @@ CTEST_SUITE("replies_policy",
             {"recipient_fixed_to_thread_mark_and_cannot_redirect",
              t_replies_recipient_fixed_to_thread_mark_and_cannot_redirect},
             {"forged_ready_cannot_redirect_or_clear_disclosure",
-             t_replies_forged_ready_cannot_redirect_or_clear_disclosure})
+             t_replies_forged_ready_cannot_redirect_or_clear_disclosure},
+            {"record_window_refuses_with_reason_17_when_channel_is_zero",
+             t_record_window_refuses_with_reason_17_when_channel_is_zero},
+            {"earlier_channel_window_refuses_with_reason_12",
+             t_earlier_channel_window_refuses_with_reason_12},
+            {"later_inbound_moves_record_window_and_refold_keeps_it",
+             t_later_inbound_moves_record_window_and_refold_keeps_it})

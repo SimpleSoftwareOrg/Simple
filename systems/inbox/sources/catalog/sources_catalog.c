@@ -43,6 +43,7 @@ static const ev_entry *const sources_entries[] = {
     &sources_submit_seen_entry,
     &sources_submit_refused_entry,
     &sources_submit_answered_entry,
+    &sources_message_window_entry,
 };
 
 static const ev_catalog *const sources_libraries[] = {

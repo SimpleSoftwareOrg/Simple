@@ -73,6 +73,29 @@ static void fill_message_slot(mail_message_slot *slot, const mail_message_receiv
     slot->state = MAIL_STATE_NEW;
 }
 
+static void record_removed_hash(mail_messages_book *book, const uint8_t hash[MAIL_HASH_BYTES]) {
+    uint32_t count = book->removed_count <= MAIL_REMOVED_HASHES_CAP
+                         ? book->removed_count : (uint32_t)MAIL_REMOVED_HASHES_CAP;
+    uint32_t slot = book->removed_next < MAIL_REMOVED_HASHES_CAP ? book->removed_next : 0U;
+    if (mail_all_zero(hash, MAIL_HASH_BYTES)) return;
+    for (uint32_t index = 0; index < count; index++) {
+        if (memcmp(book->removed_hashes[index], hash, MAIL_HASH_BYTES) == 0) return;
+    }
+    memcpy(book->removed_hashes[slot], hash, MAIL_HASH_BYTES);
+    book->removed_next = (slot + 1U) % (uint32_t)MAIL_REMOVED_HASHES_CAP;
+    book->removed_count = count < MAIL_REMOVED_HASHES_CAP ? count + 1U : (uint32_t)MAIL_REMOVED_HASHES_CAP;
+}
+
+static void apply_pending_ext(mail_messages_book *book, mail_message_slot *slot,
+                              const mail_message_received *event) {
+    const mail_pending_ext *pending = &book->pending_ext;
+    if (pending->used != 0 && pending->channel == event->channel &&
+        memcmp(pending->message_id, event->message_id, MAIL_ID_BYTES) == 0) {
+        memcpy(slot->ext_id_hash, pending->ext_id_hash, MAIL_HASH_BYTES);
+    }
+    memset(&book->pending_ext, 0, sizeof book->pending_ext);
+}
+
 void messages_book_on_message_received(void *state, const ev_head *head, const mail_message_received *event) {
     messages_state *holder = state;
     mail_messages_book *book = &holder->book;
@@ -87,6 +110,7 @@ void messages_book_on_message_received(void *state, const ev_head *head, const m
         bump_counter(&book->evicted_count);
     }
     fill_message_slot(&book->messages[slot], event);
+    apply_pending_ext(book, &book->messages[slot], event);
     touch_thread(book, event->thread_id, event->received_utc);
     recount_book(book);
 }
@@ -131,6 +155,7 @@ void messages_book_on_message_removed(void *state, const ev_head *head, const ma
     if (slot == MAIL_NO_SLOT) return;
     mail_message_slot *item = &book->messages[slot];
     if (!mail_messages_can_move(item->state, MAIL_STATE_REMOVED)) return;
+    record_removed_hash(book, item->text_hash);
     item->state = MAIL_STATE_REMOVED;
     item->removed_utc = event->removed_utc;
     item->remove_reason = event->reason;
@@ -157,4 +182,46 @@ void messages_book_on_rejected(void *state, const ev_head *head, const mail_reje
     (void)head;
     (void)event;
     bump_counter(&holder->book.rejected_count);
+}
+
+static bool valid_receive_for_ext(const mail_receive_message *event) {
+    if (!mail_all_zero(event->reserved, sizeof event->reserved)) return false;
+    if (event->text_bytes > MAIL_TEXT_BYTES_MAX || !mail_valid_channel(event->channel)) return false;
+    if (mail_all_zero(event->ext_id_hash, MAIL_HASH_BYTES)) return false;
+    if (mail_all_zero(event->thread_key_hash, MAIL_HASH_BYTES)) return false;
+    return !mail_all_zero(event->text_hash, MAIL_HASH_BYTES) && !mail_all_zero(event->sender_hash, MAIL_HASH_BYTES);
+}
+
+void messages_book_on_receive_message(void *state, const ev_head *head, const mail_receive_message *event) {
+    messages_state *holder = state;
+    mail_pending_ext *pending = &holder->book.pending_ext;
+    (void)head;
+    memset(pending, 0, sizeof *pending);
+    if (!valid_receive_for_ext(event)) return;
+    if (!mail_messages_derive_id(event->channel, event->ext_id_hash, event->thread_key_hash, pending->message_id)) {
+        return;
+    }
+    if (!mail_messages_derive_thread_id(event->channel, event->thread_key_hash, pending->thread_id)) {
+        memset(pending, 0, sizeof *pending);
+        return;
+    }
+    memcpy(pending->ext_id_hash, event->ext_id_hash, MAIL_HASH_BYTES);
+    pending->channel = event->channel;
+    pending->used = 1;
+}
+
+void messages_book_on_receive_window(void *state, const ev_head *head, const mail_receive_window *event) {
+    messages_state *holder = state;
+    mail_messages_book *book = &holder->book;
+    (void)head;
+    if (!mail_valid_channel(event->channel) || event->window_closes_utc <= 0) return;
+    if (mail_all_zero(event->ext_id_hash, MAIL_HASH_BYTES)) return;
+    if (!mail_all_zero(event->reserved, sizeof event->reserved)) return;
+    for (uint32_t index = 0; index < MAIL_MESSAGES_CAP; index++) {
+        mail_message_slot *slot = &book->messages[index];
+        if (slot->state == MAIL_STATE_EMPTY || slot->channel != event->channel) continue;
+        if (memcmp(slot->ext_id_hash, event->ext_id_hash, MAIL_HASH_BYTES) != 0) continue;
+        slot->window_closes_utc = event->window_closes_utc;
+        return;
+    }
 }

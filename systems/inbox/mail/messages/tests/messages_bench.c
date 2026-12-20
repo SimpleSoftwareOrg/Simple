@@ -20,6 +20,7 @@ static const ev_subsystem subsystem = {
 
 static const ev_kind_ref inputs[] = {
     {MAIL_RECEIVE_MESSAGE, &mail_receive_message_entry},
+    {MAIL_RECEIVE_WINDOW, &mail_receive_window_entry},
     {MAIL_MARK_SEEN, &mail_mark_seen_entry},
     {MAIL_MARK_ANSWERED, &mail_mark_answered_entry},
     {MAIL_MARK_DROPPED, &mail_mark_dropped_entry},
@@ -100,6 +101,18 @@ mail_receive_message messages_bench_make_receive(uint8_t channel, uint32_t ext_n
 bool messages_bench_receive(const mail_receive_message *req) {
     evtest_event event = {.kind = MAIL_RECEIVE_MESSAGE, .len = sizeof *req, .payload = req,
                           .time_us = messages_bench_now_sec() * USEC_PER_SEC, .stored = false};
+    return evtest_kit_step(&kit, &event) == EVTEST_OK;
+}
+
+bool messages_bench_receive_window(uint8_t channel, const uint8_t ext_hash[MAIL_HASH_BYTES], int64_t closes_utc) {
+    mail_receive_window req;
+    evtest_event event;
+    memset(&req, 0, sizeof req);
+    memcpy(req.ext_id_hash, ext_hash, MAIL_HASH_BYTES);
+    req.window_closes_utc = closes_utc;
+    req.channel = channel;
+    event = (evtest_event){.kind = MAIL_RECEIVE_WINDOW, .len = sizeof req, .payload = &req,
+                           .time_us = messages_bench_now_sec() * USEC_PER_SEC, .stored = false};
     return evtest_kit_step(&kit, &event) == EVTEST_OK;
 }
 

@@ -409,3 +409,20 @@ const ev_entry sources_hook_ended_entry = {
     .fixed_bytes = sizeof(sources_hook_ended),
     .fields = sources_hook_ended_fields,
     .field_count = sizeof sources_hook_ended_fields / sizeof sources_hook_ended_fields[0]};
+
+static const ev_field sources_message_window_fields[] = {
+    {.name = "ext_id_hash", .scalar = EV_U8, .offset = offsetof(sources_message_window, ext_id_hash),
+     .count = SOURCES_HASH_BYTES},
+    {.name = "window_closes_utc", .scalar = EV_I64, .offset = offsetof(sources_message_window, window_closes_utc),
+     .count = 1, .bounded = true, .low = 1, .high = INT64_MAX},
+    {.name = "channel", .scalar = EV_U8, .offset = offsetof(sources_message_window, channel), .count = 1,
+     .bounded = true, .low = 1, .high = SOURCES_CHANNELS_MAX},
+    {.name = "reserved", .scalar = EV_U8, .role = EV_RESERVED,
+     .offset = offsetof(sources_message_window, reserved), .count = 7},
+};
+
+const ev_entry sources_message_window_entry = {
+    .name = "sources.message_window", .border = EV_EXTERNAL, .use = EV_CONSUMED,
+    .fixed_bytes = sizeof(sources_message_window),
+    .fields = sources_message_window_fields,
+    .field_count = sizeof sources_message_window_fields / sizeof sources_message_window_fields[0]};

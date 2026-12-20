@@ -33,6 +33,7 @@ static void hooks_in_book_thunk_ended(void *state, const ev_head *head, const un
 
 static const ev_emit hooks_in_received_emits[] = {
     {.kind = SOURCES_MESSAGE_READY, .most = SOURCES_HOOK_ITEMS_MAX, .entry = &sources_message_ready_entry},
+    {.kind = SOURCES_MESSAGE_WINDOW, .most = SOURCES_HOOK_ITEMS_MAX, .entry = &sources_message_window_entry},
     {.kind = SOURCES_TEXT_SPAN, .most = SOURCES_HOOK_ITEMS_MAX, .entry = &sources_text_span_entry},
     {.kind = SOURCES_HOOK_SEEN, .most = SOURCES_HOOK_ITEMS_MAX, .entry = &sources_hook_seen_entry},
     {.kind = SOURCES_HOOK_ENDED, .most = 1, .entry = &sources_hook_ended_entry},
@@ -41,7 +42,7 @@ static const ev_emit hooks_in_received_emits[] = {
 static const ev_handler hooks_in_handlers[] = {
     {.kind = SOURCES_HOOK_RECEIVED, .least = sizeof(sources_hook_received),
      .entry = &sources_hook_received_entry, .handle = hooks_in_thunk_received,
-     .emits = hooks_in_received_emits, .emit_count = 4},
+     .emits = hooks_in_received_emits, .emit_count = 5},
 };
 
 static const ev_fold hooks_in_book_folds[] = {
@@ -80,6 +81,14 @@ const hooks_in_book *hooks_in_read_book(const ev_view *view) {
 
 bool hooks_in_emit_message_ready(ev_out *out, const sources_message_ready *event) {
     unsigned char *payload = ev_reserve(out, SOURCES_MESSAGE_READY, sizeof *event);
+    if (payload == NULL) return false;
+    memcpy(payload, event, sizeof *event);
+    ev_commit(out);
+    return true;
+}
+
+bool hooks_in_emit_message_window(ev_out *out, const sources_message_window *event) {
+    unsigned char *payload = ev_reserve(out, SOURCES_MESSAGE_WINDOW, sizeof *event);
     if (payload == NULL) return false;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);

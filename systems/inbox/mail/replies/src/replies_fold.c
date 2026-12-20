@@ -29,30 +29,47 @@ void replies_book_on_thread_opened(void *state, const ev_head *head, const mail_
     (void)ensure_thread_slot(&holder->book, event->thread_id, event->channel, event->opened_utc);
 }
 
-static void record_inbound_on_thread(mail_reply_thread_slot *thread, const mail_message_received *event) {
+static void record_inbound_on_thread(mail_reply_thread_slot *thread, const mail_message_received *event,
+                                     const uint8_t ext_id_hash[MAIL_HASH_BYTES]) {
     if (thread->mark_set == 0) {
         memcpy(thread->recipient_mark_hash, event->sender_hash, MAIL_HASH_BYTES);
         thread->mark_set = 1;
     }
-    if (thread->has_inbound == 0 || event->received_utc > thread->last_inbound_utc) {
+    if (thread->has_inbound == 0 || event->received_utc >= thread->last_inbound_utc) {
         thread->last_inbound_utc = event->received_utc;
         thread->has_inbound = 1;
+        memcpy(thread->last_inbound_id, event->message_id, MAIL_ID_BYTES);
+        if (ext_id_hash != NULL) memcpy(thread->last_ext_id_hash, ext_id_hash, MAIL_HASH_BYTES);
+        else memset(thread->last_ext_id_hash, 0, MAIL_HASH_BYTES);
     }
-    mail_reply_record_recent(thread, event->message_id, event->received_utc);
+    mail_reply_record_recent(thread, event->message_id, ext_id_hash, event->received_utc);
+}
+
+static const uint8_t *take_pending_ext(mail_replies_book *book, const mail_message_received *event,
+                                       uint8_t out_hash[MAIL_HASH_BYTES]) {
+    const mail_reply_pending_ext *pending = &book->pending_ext;
+    bool matched = pending->used != 0 && pending->channel == event->channel &&
+                   memcmp(pending->message_id, event->message_id, MAIL_ID_BYTES) == 0;
+    if (matched) memcpy(out_hash, pending->ext_id_hash, MAIL_HASH_BYTES);
+    memset(&book->pending_ext, 0, sizeof book->pending_ext);
+    return matched ? out_hash : NULL;
 }
 
 void replies_book_on_message_received(void *state, const ev_head *head, const mail_message_received *event) {
     replies_state *holder = state;
     mail_replies_book *book = &holder->book;
+    uint8_t ext_buf[MAIL_HASH_BYTES];
+    const uint8_t *ext_hash;
     (void)head;
     if (!mail_reply_valid_channel(event->channel) || event->text_bytes > MAIL_TEXT_BYTES_MAX) return;
     if (mail_reply_all_zero(event->thread_id, MAIL_ID_BYTES) || mail_reply_all_zero(event->message_id, MAIL_ID_BYTES)) return;
     if (mail_reply_all_zero(event->sender_hash, MAIL_HASH_BYTES)) return;
     if (!mail_reply_all_zero(event->reserved, sizeof event->reserved)) return;
+    ext_hash = take_pending_ext(book, event, ext_buf);
     uint32_t slot = ensure_thread_slot(book, event->thread_id, event->channel, event->received_utc);
     if (slot == MAIL_REPLY_NO_SLOT) return;
     if (book->threads[slot].channel != event->channel) return;
-    record_inbound_on_thread(&book->threads[slot], event);
+    record_inbound_on_thread(&book->threads[slot], event, ext_hash);
 }
 
 void replies_book_on_message_answered(void *state, const ev_head *head, const mail_state_changed *event) {
@@ -343,4 +360,61 @@ void replies_book_on_reply_rejected(void *state, const ev_head *head, const mail
     (void)head;
     (void)event;
     mail_reply_bump_counter(&holder->book.rejected_count);
+}
+
+static bool valid_reply_receive_for_ext(const mail_receive_message *event) {
+    if (!mail_reply_all_zero(event->reserved, sizeof event->reserved)) return false;
+    if (event->text_bytes > MAIL_TEXT_BYTES_MAX || !mail_reply_valid_channel(event->channel)) return false;
+    if (mail_reply_all_zero(event->ext_id_hash, MAIL_HASH_BYTES)) return false;
+    if (mail_reply_all_zero(event->thread_key_hash, MAIL_HASH_BYTES)) return false;
+    return !mail_reply_all_zero(event->text_hash, MAIL_HASH_BYTES) &&
+           !mail_reply_all_zero(event->sender_hash, MAIL_HASH_BYTES);
+}
+
+void replies_book_on_receive_message(void *state, const ev_head *head, const mail_receive_message *event) {
+    replies_state *holder = state;
+    mail_reply_pending_ext *pending = &holder->book.pending_ext;
+    (void)head;
+    memset(pending, 0, sizeof *pending);
+    if (!valid_reply_receive_for_ext(event)) return;
+    if (!mail_reply_derive_msg_id(event->channel, event->ext_id_hash, event->thread_key_hash, pending->message_id)) {
+        return;
+    }
+    if (!mail_reply_derive_thread_id(event->channel, event->thread_key_hash, pending->thread_id)) {
+        memset(pending, 0, sizeof *pending);
+        return;
+    }
+    memcpy(pending->ext_id_hash, event->ext_id_hash, MAIL_HASH_BYTES);
+    pending->channel = event->channel;
+    pending->used = 1;
+}
+
+static bool apply_window_to_thread(mail_reply_thread_slot *thread, const mail_receive_window *event) {
+    uint32_t count = thread->recent_count <= MAIL_REPLIES_MARK_BATCH
+                         ? thread->recent_count : (uint32_t)MAIL_REPLIES_MARK_BATCH;
+    if (memcmp(thread->last_ext_id_hash, event->ext_id_hash, MAIL_HASH_BYTES) == 0) {
+        thread->record_closes_utc = event->window_closes_utc;
+        thread->has_record_close = 1;
+        return true;
+    }
+    for (uint32_t index = 0; index < count; index++) {
+        if (memcmp(thread->recent[index].ext_id_hash, event->ext_id_hash, MAIL_HASH_BYTES) != 0) continue;
+        thread->recent[index].window_closes_utc = event->window_closes_utc;
+        return true;
+    }
+    return false;
+}
+
+void replies_book_on_receive_window(void *state, const ev_head *head, const mail_receive_window *event) {
+    replies_state *holder = state;
+    mail_replies_book *book = &holder->book;
+    (void)head;
+    if (!mail_reply_valid_channel(event->channel) || event->window_closes_utc <= 0) return;
+    if (mail_reply_all_zero(event->ext_id_hash, MAIL_HASH_BYTES)) return;
+    if (!mail_reply_all_zero(event->reserved, sizeof event->reserved)) return;
+    for (uint32_t index = 0; index < MAIL_REPLIES_THREADS_CAP; index++) {
+        mail_reply_thread_slot *thread = &book->threads[index];
+        if (thread->used == 0 || thread->channel != event->channel) continue;
+        if (apply_window_to_thread(thread, event)) return;
+    }
 }

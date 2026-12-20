@@ -95,5 +95,8 @@ range field person 1 4294967295
 range field window_s 0 31536000
 range field channel 1 16
 32 mail.reply_rejected da392565cfbc73af683ee6053097a7e8af12b31648f1462b0f241a149c9e488a
-range field reason 1 16
-head 33 b45446cf55b9523bb273470eb43faa4657be1d9cdaa569a9e0a35b4a666c6d95
+range field reason 1 17
+33 mail.receive_window dfd3c47e7c3c44500c8a4221a9718280a29fe03b68569f2725ca8e36fa9ddb80
+range field window_closes_utc 1 9223372036854775807
+range field channel 1 16
+head 34 7900b45d16c547c84e829be870ef7f19ff16ae5509cbcc402f4eca71a8256589

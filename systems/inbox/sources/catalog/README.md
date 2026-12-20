@@ -1,7 +1,7 @@
 # inbox.sources catalog
 
 The catalog of the `sources` subsystem of `systems/inbox` (system 8, scope 2, kinds from 8192).
-All 36 entries are external and consumed. It imports `clock_library` (`lib/mod/clock/catalog`),
+All 37 entries are external and consumed. It imports `clock_library` (`lib/mod/clock/catalog`),
 `io_library` (`lib/mod/io/catalog`), `outcall_library` (`lib/mod/outcall/catalog`),
 `call_library` (`lib/mod/call/catalog`), and `declare_library` (`lib/mod/declare/catalog`).
 No own entry carries a secret, a raw chat id, a reviewer display name, or any comment/message text byte.
@@ -49,6 +49,7 @@ Design source: [docs/posting/reading.md](../../../../docs/posting/reading.md).
 | 33 | 8225 | `sources.submit_seen` | 80 | `dedup_hash[32]`, `worker_hash[32]`, `submitted_utc`, `message_utc` |
 | 34 | 8226 | `sources.submit_refused` | 40 | `worker_hash[32]`, `reason` (1..11), `tool` (0..1) |
 | 35 | 8227 | `sources.submit_answered` | 40+tail | `call_request`, `known_bits`, `text_bytes` (0..256), `outcome` (1..6), `reason` (0..11) |
+| 36 | 8228 | `sources.message_window` | 48 | Matches `mail.receive_window` layout byte for byte (`ext_id_hash[32]`, `window_closes_utc`, `channel`) |
 
 ## Allow-list hashing
 

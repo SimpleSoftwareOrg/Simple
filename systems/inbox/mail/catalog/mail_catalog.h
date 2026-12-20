@@ -41,11 +41,12 @@ enum {
     MAIL_REPLY_RESOLVED = MAIL_SCOPE * EV_SCOPE_KINDS + 29,
     MAIL_REPLY_WITHDRAWN = MAIL_SCOPE * EV_SCOPE_KINDS + 30,
     MAIL_ANSWER_WINDOW_SET = MAIL_SCOPE * EV_SCOPE_KINDS + 31,
-    MAIL_REPLY_REJECTED = MAIL_SCOPE * EV_SCOPE_KINDS + 32
+    MAIL_REPLY_REJECTED = MAIL_SCOPE * EV_SCOPE_KINDS + 32,
+    MAIL_RECEIVE_WINDOW = MAIL_SCOPE * EV_SCOPE_KINDS + 33
 };
 
 enum {
-    MAIL_ENTRIES = 33,
+    MAIL_ENTRIES = 34,
     MAIL_LIBRARIES = 1,
     MAIL_ID_BYTES = 16,
     MAIL_HASH_BYTES = 32,
@@ -84,7 +85,8 @@ enum {
     MAIL_REPLY_UNKNOWN_BYTES = 32,
     MAIL_REPLY_RESOLVED_BYTES = 64,
     MAIL_REPLY_WITHDRAWN_BYTES = 32,
-    MAIL_REPLY_REJECTED_BYTES = 32
+    MAIL_REPLY_REJECTED_BYTES = 32,
+    MAIL_RECEIVE_WINDOW_BYTES = 48
 };
 
 enum {
@@ -139,7 +141,8 @@ enum {
     MAIL_REPLY_REJECT_IN_FLIGHT = 13,
     MAIL_REPLY_REJECT_UNKNOWN_LOCKED = 14,
     MAIL_REPLY_REJECT_BAD_WINDOW = 15,
-    MAIL_REPLY_REJECT_DUPLICATE = 16
+    MAIL_REPLY_REJECT_DUPLICATE = 16,
+    MAIL_REPLY_REJECT_RECORD_WINDOW_CLOSED = 17
 };
 
 enum {
@@ -380,6 +383,13 @@ typedef struct mail_reply_rejected {
     uint8_t reserved[7];
 } mail_reply_rejected;
 
+typedef struct mail_receive_window {
+    uint8_t ext_id_hash[MAIL_HASH_BYTES];
+    int64_t window_closes_utc;
+    uint8_t channel;
+    uint8_t reserved[7];
+} mail_receive_window;
+
 _Static_assert(sizeof(mail_receive_message) == MAIL_RECEIVE_MESSAGE_BYTES, "mail.receive_message is 136 bytes");
 _Static_assert(sizeof(mail_mark_state) == MAIL_MARK_STATE_BYTES, "mail.mark_state is 24 bytes");
 _Static_assert(sizeof(mail_retention_set) == MAIL_RETENTION_SET_BYTES, "mail.retention_set is 8 bytes");
@@ -407,6 +417,7 @@ _Static_assert(sizeof(mail_reply_unknown) == MAIL_REPLY_UNKNOWN_BYTES, "mail.rep
 _Static_assert(sizeof(mail_reply_resolved) == MAIL_REPLY_RESOLVED_BYTES, "mail.reply_resolved is 64 bytes");
 _Static_assert(sizeof(mail_reply_withdrawn) == MAIL_REPLY_WITHDRAWN_BYTES, "mail.reply_withdrawn is 32 bytes");
 _Static_assert(sizeof(mail_reply_rejected) == MAIL_REPLY_REJECTED_BYTES, "mail.reply_rejected is 32 bytes");
+_Static_assert(sizeof(mail_receive_window) == MAIL_RECEIVE_WINDOW_BYTES, "mail.receive_window is 48 bytes");
 
 extern const ev_entry mail_receive_message_entry;
 extern const ev_entry mail_mark_seen_entry;
@@ -440,6 +451,7 @@ extern const ev_entry mail_reply_resolved_entry;
 extern const ev_entry mail_reply_withdrawn_entry;
 extern const ev_entry mail_answer_window_set_entry;
 extern const ev_entry mail_reply_rejected_entry;
+extern const ev_entry mail_receive_window_entry;
 extern const ev_catalog mail_catalog;
 
 #endif

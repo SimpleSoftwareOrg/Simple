@@ -32,8 +32,13 @@ bool mail_reply_older(const mail_reply_slot *left, const mail_reply_slot *right)
 bool mail_reply_closed_older(const mail_reply_slot *left, const mail_reply_slot *right);
 bool mail_reply_thread_older(const mail_reply_thread_slot *left, const mail_reply_thread_slot *right);
 int64_t mail_reply_time_seconds(int64_t time_us);
-bool mail_reply_window_closed(const mail_replies_book *book, const mail_reply_thread_slot *thread,
-                              int64_t now_utc, int64_t *out_closes_utc);
+bool mail_reply_derive_msg_id(uint8_t channel, const uint8_t ext_hash[MAIL_HASH_BYTES],
+                              const uint8_t thread_hash[MAIL_HASH_BYTES], uint8_t out_id[MAIL_ID_BYTES]);
+bool mail_reply_derive_thread_id(uint8_t channel, const uint8_t thread_hash[MAIL_HASH_BYTES],
+                                 uint8_t out_id[MAIL_ID_BYTES]);
+int64_t mail_reply_add_window_sat(int64_t base_utc, uint32_t window_s);
+uint8_t mail_reply_window_check(const mail_replies_book *book, const mail_reply_thread_slot *thread,
+                                int64_t now_utc, int64_t *out_closes_utc);
 
 uint32_t mail_reply_find_slot(const mail_replies_book *book, const uint8_t reply_id[MAIL_ID_BYTES]);
 uint32_t mail_reply_find_free_slot(const mail_replies_book *book);
@@ -44,7 +49,7 @@ uint32_t mail_reply_find_evict_thread(const mail_replies_book *book);
 void mail_reply_recount(mail_replies_book *book);
 void mail_reply_bump_counter(uint32_t *counter);
 void mail_reply_record_recent(mail_reply_thread_slot *thread, const uint8_t message_id[MAIL_ID_BYTES],
-                              int64_t received_utc);
+                              const uint8_t ext_id_hash[MAIL_HASH_BYTES], int64_t received_utc);
 void mail_reply_remove_recent(mail_replies_book *book, const uint8_t message_id[MAIL_ID_BYTES]);
 
 void replies_on_draft(const ev_view *view, const ev_head *head, const mail_reply_draft *event, ev_out *out);
@@ -75,5 +80,7 @@ void replies_book_on_reply_resolved(void *state, const ev_head *head, const mail
 void replies_book_on_reply_withdrawn(void *state, const ev_head *head, const mail_reply_withdrawn *event);
 void replies_book_on_answer_window_set(void *state, const ev_head *head, const mail_answer_window_set *event);
 void replies_book_on_reply_rejected(void *state, const ev_head *head, const mail_reply_rejected *event);
+void replies_book_on_receive_message(void *state, const ev_head *head, const mail_receive_message *event);
+void replies_book_on_receive_window(void *state, const ev_head *head, const mail_receive_window *event);
 
 #endif

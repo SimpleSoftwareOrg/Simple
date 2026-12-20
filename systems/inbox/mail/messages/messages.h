@@ -12,8 +12,10 @@ enum {
     MAIL_MESSAGES_CAP = 1024,
     MAIL_THREADS_CAP = 256,
     MAIL_SWEEP_MAX = 32,
-    MAIL_FATE_NOT_LIVE = 0,
-    MAIL_FATE_LIVE = 1
+    MAIL_REMOVED_HASHES_CAP = 1024,
+    MAIL_FATE_UNKNOWN = 0,
+    MAIL_FATE_PRESENT = 1,
+    MAIL_FATE_REMOVED = 2
 };
 
 typedef struct mail_message_slot {
@@ -21,9 +23,11 @@ typedef struct mail_message_slot {
     uint8_t thread_id[MAIL_ID_BYTES];
     uint8_t text_hash[MAIL_HASH_BYTES];
     uint8_t sender_hash[MAIL_HASH_BYTES];
+    uint8_t ext_id_hash[MAIL_HASH_BYTES];
     int64_t received_utc;
     int64_t closed_utc;
     int64_t removed_utc;
+    int64_t window_closes_utc;
     uint32_t text_bytes;
     uint32_t person;
     uint8_t channel;
@@ -31,6 +35,15 @@ typedef struct mail_message_slot {
     uint8_t remove_reason;
     uint8_t reserved[5];
 } mail_message_slot;
+
+typedef struct mail_pending_ext {
+    uint8_t ext_id_hash[MAIL_HASH_BYTES];
+    uint8_t message_id[MAIL_ID_BYTES];
+    uint8_t thread_id[MAIL_ID_BYTES];
+    uint8_t channel;
+    uint8_t used;
+    uint8_t reserved[6];
+} mail_pending_ext;
 
 typedef struct mail_thread_slot {
     uint8_t thread_id[MAIL_ID_BYTES];
@@ -52,10 +65,14 @@ typedef struct mail_messages_book {
     mail_message_slot messages[MAIL_MESSAGES_CAP];
     mail_thread_slot threads[MAIL_THREADS_CAP];
     mail_retention_slot retention[MAIL_CHANNELS_MAX];
+    uint8_t removed_hashes[MAIL_REMOVED_HASHES_CAP][MAIL_HASH_BYTES];
+    mail_pending_ext pending_ext;
     uint32_t message_count;
     uint32_t thread_count;
     uint32_t rejected_count;
     uint32_t evicted_count;
+    uint32_t removed_count;
+    uint32_t removed_next;
 } mail_messages_book;
 
 typedef struct messages_state {
@@ -77,10 +94,11 @@ typedef struct mail_removal_item {
     uint8_t reserved[6];
 } mail_removal_item;
 
-_Static_assert(sizeof(mail_message_slot) == 136, "mail_message_slot is 136 bytes");
+_Static_assert(sizeof(mail_message_slot) == 176, "mail_message_slot is 176 bytes");
+_Static_assert(sizeof(mail_pending_ext) == 72, "mail_pending_ext is 72 bytes");
 _Static_assert(sizeof(mail_thread_slot) == 40, "mail_thread_slot is 40 bytes");
 _Static_assert(sizeof(mail_retention_slot) == 8, "mail_retention_slot is 8 bytes");
-_Static_assert(sizeof(mail_messages_book) == 149648, "mail_messages_book is 149648 bytes");
+_Static_assert(sizeof(mail_messages_book) == 223456, "mail_messages_book is 223456 bytes");
 _Static_assert(sizeof(mail_removal_item) == 64, "mail_removal_item is 64 bytes");
 
 extern const ev_module messages_module;
@@ -102,5 +120,8 @@ size_t mail_messages_thread(const mail_messages_book *book, const uint8_t thread
 size_t mail_messages_removal_queue(const mail_messages_book *book, int64_t now_utc,
                                    mail_removal_item *out, size_t cap);
 uint32_t mail_messages_blob_fate(const mail_messages_book *book, const uint8_t hash[MAIL_HASH_BYTES]);
+bool mail_messages_window_closes_utc(const mail_messages_book *book,
+                                     const uint8_t message_id[MAIL_ID_BYTES],
+                                     int64_t *out_closes_utc);
 
 #endif

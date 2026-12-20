@@ -35,13 +35,23 @@ Illegal transitions and unknown ids emit `mail.rejected` with `MAIL_REJECT_BAD_T
 - A message is due at `now_s >= deadline_utc`. One second before the deadline it stays live.
 - On each tick at most `32` `mail.message_removed` facts are emitted (oldest deadline first, tie-break `message_id`).
 - The rest follow on subsequent ticks.
-- Folding `mail.message_removed` keeps `(message_id, thread_id, channel, times, state, remove_reason)` and zeroes `text_hash`, `sender_hash`, and `text_bytes`.
-- `mail_messages_blob_fate` returns `1` if any non-removed message still holds the hash, else `0`.
+- Folding `mail.message_removed` keeps `(message_id, thread_id, channel, times, state, remove_reason)`, records the
+  removed non-zero `text_hash` in a bounded ring (`MAIL_REMOVED_HASHES_CAP = 1024`), and zeroes `text_hash`,
+  `sender_hash`, and `text_bytes`.
+- `mail_messages_blob_fate` returns three values: `0` (`MAIL_FATE_UNKNOWN`, never seen or forgotten past the ring
+  bound), `1` (`MAIL_FATE_PRESENT`, still held by at least one non-removed message), and `2` (`MAIL_FATE_REMOVED`,
+  no live message holds the hash and it is in the removed ring).
+- Beyond 1,024 distinct removed hashes, the oldest removed hash is overwritten and then answers `0` (`unknown`).
+- Folding `mail.receive_message` caches the pending `(channel, ext_id_hash, message_id)` for the immediately
+  following `mail.message_received`. Folding `mail.receive_window` records `window_closes_utc` on the matching
+  message slot. Old logs without `mail.receive_window` leave `window_closes_utc = 0` (`none`).
 
 ## Capacities and eviction
 
-- `MAIL_MESSAGES_CAP = 1024` messages, `MAIL_THREADS_CAP = 256` threads, `MAIL_SWEEP_MAX = 32` removals per tick.
-- `mail_messages_book` is 149,648 bytes (`mail_message_slot` 136 B, `mail_thread_slot` 40 B, `mail_retention_slot` 8 B).
+- `MAIL_MESSAGES_CAP = 1024` messages, `MAIL_THREADS_CAP = 256` threads, `MAIL_SWEEP_MAX = 32` removals per tick,
+  `MAIL_REMOVED_HASHES_CAP = 1024` removed hashes.
+- `mail_messages_book` is 223,456 bytes (`mail_message_slot` 176 B, `mail_pending_ext` 72 B, `mail_thread_slot` 40 B,
+  `mail_retention_slot` 8 B).
 - When messages are full: evict the oldest `removed` record first, then the oldest `answered` or `dropped` record
   (by `received_utc`, tie-break `message_id`).
 - When threads are full and a new `thread_id` arrives: evict the oldest empty thread first, then the oldest thread with zero
@@ -56,6 +66,7 @@ Illegal transitions and unknown ids emit `mail.rejected` with `MAIL_REJECT_BAD_T
 - `mail_messages_waiting` — count of `new`, `seen`, and total waiting messages for one channel.
 - `mail_messages_thread` — list a thread's messages oldest first (`received_utc`, tie-break `message_id`).
 - `mail_messages_removal_queue` — list non-removed messages due at `now_utc`, oldest deadline first.
-- `mail_messages_blob_fate` — report whether any live message still references a blob hash.
+- `mail_messages_blob_fate` — report `0` unknown, `1` present, or `2` removed for a blob hash.
+- `mail_messages_window_closes_utc` — report a non-removed message's close time, or `false` (`none`) when absent.
 
 A later access-control task must guard reads of selector `mail.messages` using `systems/house/shared/house_access` roles and no-existence-oracle rules.

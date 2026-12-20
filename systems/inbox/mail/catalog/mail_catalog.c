@@ -36,6 +36,7 @@ static const ev_entry *const mail_entries[] = {
     &mail_reply_withdrawn_entry,
     &mail_answer_window_set_entry,
     &mail_reply_rejected_entry,
+    &mail_receive_window_entry,
 };
 
 static const ev_catalog *const mail_libraries[] = {

@@ -55,5 +55,7 @@ void messages_book_on_message_dropped(void *state, const ev_head *head, const ma
 void messages_book_on_message_removed(void *state, const ev_head *head, const mail_message_removed *event);
 void messages_book_on_retention_set(void *state, const ev_head *head, const mail_retention_set *event);
 void messages_book_on_rejected(void *state, const ev_head *head, const mail_rejected *event);
+void messages_book_on_receive_message(void *state, const ev_head *head, const mail_receive_message *event);
+void messages_book_on_receive_window(void *state, const ev_head *head, const mail_receive_window *event);
 
 #endif

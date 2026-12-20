@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/fmt/sha256/sha256.h"
 #include "systems/inbox/mail/replies/tests/replies_bench.h"
 
 enum {
@@ -116,6 +117,69 @@ bool replies_bench_seed_inbound_at(uint8_t channel, uint32_t thread_num, uint32_
     received.text_bytes = 64;
     received.channel = channel;
     return replies_bench_fold_stored(MAIL_MESSAGE_RECEIVED, &received, sizeof received);
+}
+
+static bool replies_bench_derive_ids(const mail_receive_message *recv,
+                                     uint8_t msg_id[MAIL_ID_BYTES],
+                                     uint8_t thread_id[MAIL_ID_BYTES]) {
+    uint8_t msg_pre[1 + MAIL_HASH_BYTES + MAIL_HASH_BYTES];
+    uint8_t thr_pre[1 + MAIL_HASH_BYTES];
+    uint8_t digest[MAIL_HASH_BYTES];
+    msg_pre[0] = recv->channel;
+    memcpy(msg_pre + 1, recv->ext_id_hash, MAIL_HASH_BYTES);
+    memcpy(msg_pre + 1 + MAIL_HASH_BYTES, recv->thread_key_hash, MAIL_HASH_BYTES);
+    if (!sha256_of(msg_pre, sizeof msg_pre, digest)) return false;
+    memcpy(msg_id, digest, MAIL_ID_BYTES);
+    thr_pre[0] = recv->channel;
+    memcpy(thr_pre + 1, recv->thread_key_hash, MAIL_HASH_BYTES);
+    if (!sha256_of(thr_pre, sizeof thr_pre, digest)) return false;
+    memcpy(thread_id, digest, MAIL_ID_BYTES);
+    return true;
+}
+
+static void replies_bench_fill_recv(mail_receive_message *recv, uint8_t channel,
+                                    uint32_t ext_num, uint32_t thread_num) {
+    memset(recv, 0, sizeof *recv);
+    recv->channel = channel;
+    recv->text_bytes = 64;
+    replies_bench_hash(recv->ext_id_hash, 0xE2, ext_num);
+    replies_bench_hash(recv->thread_key_hash, 0x7B, thread_num);
+    replies_bench_hash(recv->text_hash, 0xB1, ext_num);
+    replies_bench_hash(recv->sender_hash, 0x5F, thread_num);
+}
+
+static void replies_bench_fill_fact(mail_message_received *fact, const mail_receive_message *recv,
+                                    int64_t now_utc) {
+    memcpy(fact->text_hash, recv->text_hash, MAIL_HASH_BYTES);
+    memcpy(fact->sender_hash, recv->sender_hash, MAIL_HASH_BYTES);
+    fact->received_utc = now_utc;
+    fact->text_bytes = 64;
+    fact->channel = recv->channel;
+}
+
+bool replies_bench_seed_receive(uint8_t channel, uint32_t ext_num, uint32_t thread_num,
+                                uint8_t out_thread_id[MAIL_ID_BYTES]) {
+    mail_receive_message recv;
+    mail_thread_opened opened = {.opened_utc = replies_bench_now_sec(), .channel = channel};
+    mail_message_received fact;
+    replies_bench_fill_recv(&recv, channel, ext_num, thread_num);
+    memset(&fact, 0, sizeof fact);
+    if (!replies_bench_derive_ids(&recv, fact.message_id, fact.thread_id)) return false;
+    if (!replies_bench_fold_stored(MAIL_RECEIVE_MESSAGE, &recv, sizeof recv)) return false;
+    memcpy(opened.thread_id, fact.thread_id, MAIL_ID_BYTES);
+    (void)replies_bench_fold_stored(MAIL_THREAD_OPENED, &opened, sizeof opened);
+    replies_bench_fill_fact(&fact, &recv, opened.opened_utc);
+    if (out_thread_id != NULL) memcpy(out_thread_id, fact.thread_id, MAIL_ID_BYTES);
+    return replies_bench_fold_stored(MAIL_MESSAGE_RECEIVED, &fact, sizeof fact);
+}
+
+bool replies_bench_fold_window(uint8_t channel, uint32_t ext_num, int64_t closes_utc) {
+    mail_receive_window win;
+    memset(&win, 0, sizeof win);
+    replies_bench_hash(win.ext_id_hash, 0xE2, ext_num);
+    win.window_closes_utc = closes_utc;
+    win.channel = channel;
+    return replies_bench_fold_stored(MAIL_RECEIVE_WINDOW, &win, sizeof win);
 }
 
 static bool replies_bench_step(uint16_t kind, const void *payload, uint32_t length) {

@@ -157,6 +157,18 @@ static void replies_book_thunk_reply_rejected(void *state, const ev_head *head, 
     replies_book_on_reply_rejected(state, head, &event);
 }
 
+static void replies_book_thunk_receive_message(void *state, const ev_head *head, const unsigned char *payload) {
+    mail_receive_message event;
+    memcpy(&event, payload, sizeof event);
+    replies_book_on_receive_message(state, head, &event);
+}
+
+static void replies_book_thunk_receive_window(void *state, const ev_head *head, const unsigned char *payload) {
+    mail_receive_window event;
+    memcpy(&event, payload, sizeof event);
+    replies_book_on_receive_window(state, head, &event);
+}
+
 static const ev_emit replies_draft_emits[] = {
     {.kind = MAIL_REPLY_DRAFTED, .most = 1, .entry = &mail_reply_drafted_entry},
     {.kind = MAIL_REPLY_REJECTED, .most = 1, .entry = &mail_reply_rejected_entry},
@@ -255,6 +267,10 @@ static const ev_fold replies_book_folds[] = {
      .entry = &mail_answer_window_set_entry, .fold = replies_book_thunk_answer_window_set},
     {.kind = MAIL_REPLY_REJECTED, .least = sizeof(mail_reply_rejected), .entry = &mail_reply_rejected_entry,
      .fold = replies_book_thunk_reply_rejected},
+    {.kind = MAIL_RECEIVE_MESSAGE, .least = sizeof(mail_receive_message), .entry = &mail_receive_message_entry,
+     .fold = replies_book_thunk_receive_message},
+    {.kind = MAIL_RECEIVE_WINDOW, .least = sizeof(mail_receive_window), .entry = &mail_receive_window_entry,
+     .fold = replies_book_thunk_receive_window},
 };
 
 static const ev_selector replies_selectors[] = {

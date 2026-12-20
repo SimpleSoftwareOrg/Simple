@@ -112,3 +112,12 @@ c_test(
         ":system",
     ],
 )
+
+c_test(
+    name = "inbox_window_test",
+    srcs = ["tests/inbox_window_test.c"],
+    deps = [
+        ":bench",
+        ":system",
+    ],
+)

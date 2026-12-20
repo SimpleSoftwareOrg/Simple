@@ -154,6 +154,24 @@ static void t_receive_rejects_bad_inputs(ctest_t *test) {
     CHECK_EQ_U64(test, last_reject_reason(), MAIL_REJECT_BAD_HASH);
 }
 
+static void t_receive_window_recorded_and_absent_answers_none(ctest_t *test) {
+    mail_receive_message req = messages_bench_make_receive(3, 81, 82, 83);
+    uint8_t msg_id[16];
+    int64_t closes = 99;
+    CHECK(test, messages_bench_open());
+    CHECK(test, messages_bench_id_for(&req, msg_id));
+    CHECK(test, messages_bench_receive(&req));
+    CHECK(test, !mail_messages_window_closes_utc(messages_bench_book(), msg_id, &closes));
+    CHECK_EQ_I64(test, closes, 0);
+    CHECK(test, messages_bench_receive_window(3, req.ext_id_hash, 1700003600));
+    CHECK(test, mail_messages_window_closes_utc(messages_bench_book(), msg_id, &closes));
+    CHECK_EQ_I64(test, closes, 1700003600);
+    CHECK(test, messages_bench_refold());
+    closes = 0;
+    CHECK(test, mail_messages_window_closes_utc(messages_bench_book(), msg_id, &closes));
+    CHECK_EQ_I64(test, closes, 1700003600);
+}
+
 CTEST_SUITE("messages_state",
             {"receive_opens_thread_and_records_hash_only", t_receive_opens_thread_and_records_hash_only},
             {"duplicate_receive_is_idempotent", t_duplicate_receive_is_idempotent},
@@ -162,4 +180,6 @@ CTEST_SUITE("messages_state",
             {"illegal_state_moves_are_refused", t_illegal_state_moves_are_refused},
             {"thread_lists_oldest_first", t_thread_lists_oldest_first},
             {"waiting_counts_per_channel", t_waiting_counts_per_channel},
-            {"receive_rejects_bad_inputs", t_receive_rejects_bad_inputs})
+            {"receive_rejects_bad_inputs", t_receive_rejects_bad_inputs},
+            {"receive_window_recorded_and_absent_answers_none",
+             t_receive_window_recorded_and_absent_answers_none})

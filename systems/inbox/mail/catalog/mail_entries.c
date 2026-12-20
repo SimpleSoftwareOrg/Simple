@@ -380,7 +380,7 @@ static const ev_field mail_reply_rejected_fields[] = {
     {.name = "subject", .scalar = EV_U8, .offset = offsetof(mail_reply_rejected, subject), .count = MAIL_ID_BYTES},
     {.name = "detail_utc", .scalar = EV_I64, .offset = offsetof(mail_reply_rejected, detail_utc), .count = 1},
     {.name = "reason", .scalar = EV_U8, .offset = offsetof(mail_reply_rejected, reason), .count = 1,
-     .bounded = true, .low = MAIL_REPLY_REJECT_FULL, .high = MAIL_REPLY_REJECT_DUPLICATE},
+     .bounded = true, .low = MAIL_REPLY_REJECT_FULL, .high = MAIL_REPLY_REJECT_RECORD_WINDOW_CLOSED},
     {.name = "reserved", .scalar = EV_U8, .role = EV_RESERVED,
      .offset = offsetof(mail_reply_rejected, reserved), .count = 7},
 };
@@ -479,3 +479,19 @@ const ev_entry mail_reply_rejected_entry = {
     .name = "mail.reply_rejected", .border = EV_EXTERNAL, .use = EV_CONSUMED,
     .fixed_bytes = sizeof(mail_reply_rejected), .fields = mail_reply_rejected_fields,
     .field_count = sizeof mail_reply_rejected_fields / sizeof mail_reply_rejected_fields[0]};
+
+static const ev_field mail_receive_window_fields[] = {
+    {.name = "ext_id_hash", .scalar = EV_U8, .offset = offsetof(mail_receive_window, ext_id_hash),
+     .count = MAIL_HASH_BYTES},
+    {.name = "window_closes_utc", .scalar = EV_I64, .offset = offsetof(mail_receive_window, window_closes_utc),
+     .count = 1, .bounded = true, .low = 1, .high = INT64_MAX},
+    {.name = "channel", .scalar = EV_U8, .offset = offsetof(mail_receive_window, channel), .count = 1,
+     .bounded = true, .low = 1, .high = MAIL_CHANNELS_MAX},
+    {.name = "reserved", .scalar = EV_U8, .role = EV_RESERVED,
+     .offset = offsetof(mail_receive_window, reserved), .count = 7},
+};
+
+const ev_entry mail_receive_window_entry = {
+    .name = "mail.receive_window", .border = EV_EXTERNAL, .use = EV_CONSUMED,
+    .fixed_bytes = sizeof(mail_receive_window), .fields = mail_receive_window_fields,
+    .field_count = sizeof mail_receive_window_fields / sizeof mail_receive_window_fields[0]};

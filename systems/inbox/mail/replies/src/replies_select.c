@@ -116,7 +116,7 @@ static void insert_recent(mail_reply_thread_slot *thread, const mail_reply_inbou
 }
 
 void mail_reply_record_recent(mail_reply_thread_slot *thread, const uint8_t message_id[MAIL_ID_BYTES],
-                              int64_t received_utc) {
+                              const uint8_t ext_id_hash[MAIL_HASH_BYTES], int64_t received_utc) {
     mail_reply_inbound_ref entry;
     uint32_t count = thread->recent_count <= MAIL_REPLIES_MARK_BATCH ? thread->recent_count : MAIL_REPLIES_MARK_BATCH;
     for (uint32_t index = 0; index < count; index++) {
@@ -124,6 +124,7 @@ void mail_reply_record_recent(mail_reply_thread_slot *thread, const uint8_t mess
     }
     memset(&entry, 0, sizeof entry);
     memcpy(entry.message_id, message_id, MAIL_ID_BYTES);
+    if (ext_id_hash != NULL) memcpy(entry.ext_id_hash, ext_id_hash, MAIL_HASH_BYTES);
     entry.received_utc = received_utc;
     insert_recent(thread, &entry);
 }
@@ -158,15 +159,27 @@ uint32_t mail_replies_window_s(const mail_replies_book *book, uint8_t channel) {
     return slot->window_s;
 }
 
-bool mail_replies_window_closes_utc(const mail_replies_book *book, const mail_reply_thread_slot *thread,
-                                    int64_t *out_closes_utc) {
-    if (book == NULL || thread == NULL || thread->has_inbound == 0) return false;
-    uint32_t window_s = mail_replies_window_s(book, thread->channel);
-    if (window_s == 0) return false;
-    int64_t delta = (int64_t)window_s;
-    int64_t closes = thread->last_inbound_utc > INT64_MAX - delta ? INT64_MAX : thread->last_inbound_utc + delta;
+static bool pick_effective_close(int64_t record_close, int64_t channel_close, int64_t *out_closes_utc) {
+    int64_t closes = 0;
+    if (record_close <= 0 && channel_close <= 0) return false;
+    if (record_close > 0) closes = record_close;
+    if (channel_close > 0 && (closes == 0 || channel_close < closes)) closes = channel_close;
     if (out_closes_utc != NULL) *out_closes_utc = closes;
     return true;
+}
+
+bool mail_replies_window_closes_utc(const mail_replies_book *book, const mail_reply_thread_slot *thread,
+                                    int64_t *out_closes_utc) {
+    uint32_t window_s;
+    int64_t record_close = 0;
+    int64_t channel_close = 0;
+    if (book == NULL || thread == NULL || thread->has_inbound == 0) return false;
+    if (thread->has_record_close != 0 && thread->record_closes_utc > 0) {
+        record_close = thread->record_closes_utc;
+    }
+    window_s = mail_replies_window_s(book, thread->channel);
+    if (window_s > 0) channel_close = mail_reply_add_window_sat(thread->last_inbound_utc, window_s);
+    return pick_effective_close(record_close, channel_close, out_closes_utc);
 }
 
 const mail_reply_slot *mail_replies_find(const mail_replies_book *book, const uint8_t reply_id[MAIL_ID_BYTES]) {

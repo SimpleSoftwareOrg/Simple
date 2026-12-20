@@ -90,6 +90,7 @@ static const ev_kind_ref inbox_inputs[INBOX_INPUT_COUNT] = {
     {SOURCES_HOOK_RECEIVED, &sources_hook_received_entry},
     {SOURCES_HOOK_SETTINGS, &sources_hook_settings_entry},
     {SOURCES_SUBMIT_SETTINGS, &sources_submit_settings_entry},
+    {MAIL_RECEIVE_WINDOW, &mail_receive_window_entry},
 };
 
 static const ev_kind_ref inbox_outlets[INBOX_OUTLET_COUNT] = {
@@ -102,6 +103,7 @@ static const ev_kind_ref inbox_outlets[INBOX_OUTLET_COUNT] = {
     {SOURCES_REVIEW_SEEN, &sources_review_seen_entry},
     {MAIL_REPLY_READY, &mail_reply_ready_entry},
     {SOURCES_SUBMIT_ANSWERED, &sources_submit_answered_entry},
+    {SOURCES_MESSAGE_WINDOW, &sources_message_window_entry},
 };
 
 const ev_system inbox_system = {

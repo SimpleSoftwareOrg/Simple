@@ -17,6 +17,21 @@ static void hooks_in_check_page_dm_hashes(ctest_t *test, const sources_message_r
     CHECK_EQ_MEM(test, span->blob_hash, 32, blob_hash, 32);
 }
 
+static void hooks_in_check_dm_window(ctest_t *test, const sources_message_ready *ready) {
+    sources_message_window window;
+    ev_head first_head;
+    ev_head second_head;
+    const unsigned char *payload = NULL;
+    CHECK(test, hooks_in_bench_output(0, &first_head, &payload));
+    CHECK(test, hooks_in_bench_output(1, &second_head, &payload));
+    CHECK_EQ_U64(test, first_head.kind, SOURCES_MESSAGE_READY);
+    CHECK_EQ_U64(test, second_head.kind, SOURCES_MESSAGE_WINDOW);
+    CHECK(test, hooks_in_bench_read_window(0, &window));
+    CHECK_EQ_MEM(test, window.ext_id_hash, 32, ready->ext_id_hash, 32);
+    CHECK_EQ_I64(test, window.window_closes_utc, 1700000123 + 86400);
+    CHECK_EQ_U64(test, window.channel, 3);
+}
+
 static sources_message_ready hooks_in_test_ready;
 static sources_text_span hooks_in_test_span;
 static sources_hook_seen hooks_in_test_seen;
@@ -35,6 +50,7 @@ static void t_page_message_yields_one_record_with_dm_window(ctest_t *test) {
     CHECK(test, hooks_in_bench_read_span(0, &hooks_in_test_span));
     CHECK(test, hooks_in_bench_read_seen(0, &hooks_in_test_seen));
     CHECK(test, hooks_in_bench_read_ended(0, &hooks_in_test_ended));
+    hooks_in_check_dm_window(test, &hooks_in_test_ready);
     hooks_in_check_page_dm_hashes(test, &hooks_in_test_ready, &hooks_in_test_span, blob_hash);
     CHECK_EQ_U64(test, hooks_in_test_ready.channel, 3);
     CHECK_EQ_U64(test, hooks_in_test_ready.text_bytes, 10);

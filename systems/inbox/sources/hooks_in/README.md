@@ -46,10 +46,11 @@ Each entry requires `id` (account id), `time` (seconds, or milliseconds if `>= 1
   optional `parent_id`, `post_id`, or `media.id`, optional `created_time`, and optional `verb`
   (`"add"`, `"edited"`, or `"remove"`, defaulting to `"add"`).
 
-Each accepted item emits three events in order:
+Each accepted item emits four events in order:
 1. `sources.message_ready` (136 B, matching `mail.receive_message` byte for byte)
-2. `sources.text_span` (120 B, `in_blob = 1`, raw escaped byte range in `blob_hash`)
-3. `sources.hook_seen` (88 B, carrying `item_utc`, `window_closes_utc`, `channel`, `no_text`, `edited`)
+2. `sources.message_window` (48 B, matching `mail.receive_window` byte for byte, carrying `window_closes_utc`)
+3. `sources.text_span` (120 B, `in_blob = 1`, raw escaped byte range in `blob_hash`)
+4. `sources.hook_seen` (88 B, carrying `item_utc`, `window_closes_utc`, `channel`, `no_text`, `edited`)
 
 Every `sources.hook_received` ends with one `sources.hook_ended` carrying per-body counts for `accepted`,
 `no_text`, `malformed`, `wrong_account`, `echo`, `own_sender`, `removed`, `duplicate`, and `cut`.

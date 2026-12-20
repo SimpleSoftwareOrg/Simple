@@ -178,6 +178,7 @@ void hooks_in_book_on_ended(void *state, const ev_head *head, const sources_hook
 
 const hooks_in_book *hooks_in_read_book(const ev_view *view);
 bool hooks_in_emit_message_ready(ev_out *out, const sources_message_ready *event);
+bool hooks_in_emit_message_window(ev_out *out, const sources_message_window *event);
 bool hooks_in_emit_text_span(ev_out *out, const sources_text_span *event);
 bool hooks_in_emit_seen(ev_out *out, const sources_hook_seen *event);
 bool hooks_in_emit_ended(ev_out *out, const sources_hook_ended *event);
