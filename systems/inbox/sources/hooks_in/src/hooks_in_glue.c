@@ -19,6 +19,12 @@ static void hooks_in_book_thunk_settings(void *state, const ev_head *head, const
     hooks_in_book_on_settings(state, head, &event, tail);
 }
 
+static void hooks_in_book_thunk_enabled_set(void *state, const ev_head *head, const unsigned char *payload) {
+    sources_source_enabled_set event;
+    memcpy(&event, payload, sizeof event);
+    hooks_in_book_on_enabled_set(state, head, &event);
+}
+
 static void hooks_in_book_thunk_seen(void *state, const ev_head *head, const unsigned char *payload) {
     sources_hook_seen event;
     memcpy(&event, payload, sizeof event);
@@ -48,6 +54,8 @@ static const ev_handler hooks_in_handlers[] = {
 static const ev_fold hooks_in_book_folds[] = {
     {.kind = SOURCES_HOOK_SETTINGS, .least = sizeof(sources_hook_settings),
      .entry = &sources_hook_settings_entry, .fold = hooks_in_book_thunk_settings},
+    {.kind = SOURCES_SOURCE_ENABLED_SET, .least = sizeof(sources_source_enabled_set),
+     .entry = &sources_source_enabled_set_entry, .fold = hooks_in_book_thunk_enabled_set},
     {.kind = SOURCES_HOOK_SEEN, .least = sizeof(sources_hook_seen),
      .entry = &sources_hook_seen_entry, .fold = hooks_in_book_thunk_seen},
     {.kind = SOURCES_HOOK_ENDED, .least = sizeof(sources_hook_ended),

@@ -74,6 +74,12 @@ static void telegram_in_poll_thunk_settings_set(void *state, const ev_head *head
     telegram_in_poll_on_settings_set(state, head, &event);
 }
 
+static void telegram_in_poll_thunk_enabled_set(void *state, const ev_head *head, const unsigned char *payload) {
+    sources_source_enabled_set event;
+    memcpy(&event, payload, sizeof event);
+    telegram_in_poll_on_enabled_set(state, head, &event);
+}
+
 static void telegram_in_poll_thunk_stopped(void *state, const ev_head *head, const unsigned char *payload) {
     sources_stopped event;
     memcpy(&event, payload, sizeof event);
@@ -147,6 +153,8 @@ static const ev_fold telegram_in_poll_folds[] = {
      .fold = telegram_in_poll_thunk_chat_removed},
     {.kind = SOURCES_SETTINGS_SET, .least = sizeof(sources_settings_set), .entry = &sources_settings_set_entry,
      .fold = telegram_in_poll_thunk_settings_set},
+    {.kind = SOURCES_SOURCE_ENABLED_SET, .least = sizeof(sources_source_enabled_set),
+     .entry = &sources_source_enabled_set_entry, .fold = telegram_in_poll_thunk_enabled_set},
     {.kind = SOURCES_STOPPED, .least = sizeof(sources_stopped), .entry = &sources_stopped_entry,
      .fold = telegram_in_poll_thunk_stopped},
     {.kind = SOURCES_CLOCK_TICK, .least = sizeof(clock_tick), .entry = &clock_tick_entry,

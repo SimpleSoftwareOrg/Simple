@@ -83,7 +83,7 @@ static void inbox_ask_run_call(inbox_ask_run *run, inbox_ask_work *work, const e
         inbox_ask_set_outcome(run, MAIL_INBOX_OUTCOME_BROKEN, MAIL_INBOX_AUDIT_INVALID, 0U);
         return;
     }
-    if (run->call->ticket.tool >= MAIL_INBOX_TOOLS) {
+    if (run->call->ticket.tool >= MAIL_INBOX_ASK_TOOLS) {
         inbox_ask_set_outcome(run, MAIL_INBOX_OUTCOME_UNKNOWN_TOOL, MAIL_INBOX_AUDIT_REFUSED, 0U);
         return;
     }
@@ -98,8 +98,8 @@ static void inbox_ask_run_call(inbox_ask_run *run, inbox_ask_work *work, const e
 
 static void inbox_ask_init_records(const call_request *event, mail_inbox_answered *ans,
                                    mail_inbox_viewed *viewed) {
-    static const uint8_t action_map[MAIL_INBOX_TOOLS] = {1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11};
-    uint8_t action = event->ticket.tool < MAIL_INBOX_TOOLS ? action_map[event->ticket.tool] : 0U;
+    static const uint8_t action_map[MAIL_INBOX_ASK_TOOLS] = {1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11};
+    uint8_t action = event->ticket.tool < MAIL_INBOX_ASK_TOOLS ? action_map[event->ticket.tool] : 0U;
     *ans = (mail_inbox_answered){.call = *event, .action = action, .outcome = MAIL_INBOX_OUTCOME_INVALID};
     *viewed = (mail_inbox_viewed){.conn = event->ticket.conn, .person = event->ticket.person,
                                   .action = action, .outcome = MAIL_INBOX_AUDIT_INVALID,
@@ -116,6 +116,7 @@ void inbox_ask_on_call_asked(const ev_view *view, const ev_head *head,
     mail_inbox_viewed viewed;
     inbox_ask_run run;
     if (!inbox_ask_ticket_valid(event) || !inbox_ask_address_own(view, event)) return;
+    if (event->ticket.tool >= MAIL_INBOX_ASK_TOOLS && event->ticket.tool < MAIL_INBOX_TOOLS) return;
     inbox_ask_init_records(event, &ans, &viewed);
     run = (inbox_ask_run){.call = event, .messages = inbox_ask_read_messages(view),
                           .replies = inbox_ask_read_replies(view), .roles = inbox_ask_read_roles(view),

@@ -77,7 +77,7 @@ typedef struct telegram_in_poll {
     uint8_t stopped_reason;
     uint8_t tick_seen;
     uint8_t go_active;
-    uint8_t reserved[1];
+    uint8_t disabled;
 } telegram_in_poll;
 
 typedef struct telegram_in_state {

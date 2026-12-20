@@ -8,18 +8,21 @@
 #include "systems/inbox/foreign/inbox_foreign.h"
 #include "systems/inbox/mail/catalog/mail_catalog.h"
 #include "systems/inbox/mail/inbox_ask/inbox_ask.h"
+#include "systems/inbox/mail/inbox_setup/inbox_setup.h"
 #include "systems/inbox/mail/inbox_view/inbox_view.h"
 #include "systems/inbox/mail/messages/messages.h"
 #include "systems/inbox/mail/replies/replies.h"
 #include "systems/inbox/sources/catalog/sources_catalog.h"
 #include "systems/inbox/sources/hooks_in/hooks_in.h"
 #include "systems/inbox/sources/reviews_in/reviews_in.h"
+#include "systems/inbox/sources/sources_setup/sources_setup.h"
 #include "systems/inbox/sources/submit_ask/submit_ask.h"
 #include "systems/inbox/sources/telegram_in/telegram_in.h"
 
 static messages_state inbox_messages_state;
 static replies_state inbox_replies_state;
 static inbox_view_state inbox_mail_view_state;
+static inbox_setup_state inbox_mail_setup_state;
 static declare_state inbox_mail_declare_state;
 static call_state inbox_mail_call_state;
 static telegram_in_state inbox_telegram_in_state;
@@ -27,6 +30,7 @@ static reviews_in_state inbox_reviews_in_state;
 static hooks_in_state inbox_hooks_in_state;
 static outcall_state inbox_outcall_state;
 static submit_ask_state inbox_submit_ask_state;
+static sources_setup_state inbox_sources_setup_state;
 static declare_state inbox_sources_declare_state;
 static call_state inbox_sources_call_state;
 
@@ -50,6 +54,8 @@ static const ev_instance inbox_mail_instances[INBOX_MAIL_INSTANCES] = {
     {.module = &inbox_view_module, .state = &inbox_mail_view_state,
      .state_bytes = sizeof inbox_mail_view_state},
     {.module = &inbox_ask_module},
+    {.module = &inbox_setup_module, .state = &inbox_mail_setup_state,
+     .state_bytes = sizeof inbox_mail_setup_state},
     {.module = &declare_module, .state = &inbox_mail_declare_state,
      .initial = &inbox_mail_declare_initial, .state_bytes = sizeof inbox_mail_declare_state},
     {.module = &call_8_module, .state = &inbox_mail_call_state,
@@ -67,6 +73,8 @@ static const ev_instance inbox_sources_instances[INBOX_SOURCES_INSTANCES] = {
      .state_bytes = sizeof inbox_outcall_state},
     {.module = &submit_ask_module, .state = &inbox_submit_ask_state,
      .state_bytes = sizeof inbox_submit_ask_state},
+    {.module = &sources_setup_module, .state = &inbox_sources_setup_state,
+     .state_bytes = sizeof inbox_sources_setup_state},
     {.module = &declare_module, .state = &inbox_sources_declare_state,
      .initial = &inbox_sources_declare_initial, .state_bytes = sizeof inbox_sources_declare_state},
     {.module = &call_8_module, .state = &inbox_sources_call_state,

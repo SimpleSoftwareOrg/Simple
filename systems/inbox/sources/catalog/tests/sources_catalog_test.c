@@ -13,7 +13,7 @@ static void t_catalog_identity_and_counts_pinned(ctest_t *test) {
     CHECK_EQ_STR(test, sources_catalog.name, "inbox.sources");
     CHECK_EQ_U64(test, sources_catalog.scope, 2);
     CHECK_EQ_U64(test, SOURCES_SYSTEM_NUMBER, 8);
-    CHECK_EQ_U64(test, sources_catalog.entry_count, 37);
+    CHECK_EQ_U64(test, sources_catalog.entry_count, 39);
     CHECK_EQ_U64(test, sources_catalog.library_count, 5);
     CHECK(test, sources_catalog.libraries[0] == &clock_library);
     CHECK(test, sources_catalog.libraries[1] == &io_library);
@@ -207,9 +207,13 @@ static void t_submit_kinds_and_table_pinned(ctest_t *test) {
     CHECK_EQ_STR(test, sources_catalog.entries[35]->name, "sources.submit_answered");
     CHECK_EQ_U64(test, SOURCES_CHANNEL_MAIL, 7);
     CHECK_EQ_I64(test, declare_table_check(&sources_submit_table), DECLARE_FINE);
-    CHECK_EQ_U64(test, sources_submit_table.tool_count, 2);
+    CHECK_EQ_U64(test, sources_submit_table.tool_count, 6);
     CHECK_EQ_STR(test, sources_submit_rows[0].name, "inbox_submit");
     CHECK_EQ_STR(test, sources_submit_rows[1].name, "inbox_known");
+    CHECK_EQ_STR(test, sources_submit_rows[2].name, "inbox_source_settings");
+    CHECK_EQ_STR(test, sources_submit_rows[3].name, "inbox_source_set");
+    CHECK_EQ_STR(test, sources_submit_rows[4].name, "inbox_caller_add");
+    CHECK_EQ_STR(test, sources_submit_rows[5].name, "inbox_caller_remove");
 }
 
 static void t_submit_sizes_and_limits_pinned(ctest_t *test) {
@@ -238,6 +242,15 @@ static void t_submit_sizes_and_limits_pinned(ctest_t *test) {
     CHECK_EQ_I64(test, sources_catalog.entries[36]->tail, EV_TAIL_NONE);
 }
 
+static void t_setup_entries_pinned(ctest_t *test) {
+    CHECK_EQ_U64(test, SOURCES_SOURCE_ENABLED_SET, 8229);
+    CHECK_EQ_STR(test, sources_catalog.entries[37]->name, "sources.source_enabled_set");
+    CHECK_EQ_U64(test, sizeof(sources_source_enabled_set), 8);
+    CHECK_EQ_U64(test, SOURCES_SETUP_VIEWED, 8230);
+    CHECK_EQ_STR(test, sources_catalog.entries[38]->name, "sources.setup_viewed");
+    CHECK_EQ_U64(test, sizeof(sources_setup_viewed), 40);
+}
+
 CTEST_SUITE("sources_catalog",
             {"catalog_identity_and_counts_pinned", t_catalog_identity_and_counts_pinned},
             {"entry_kinds_and_names_pinned", t_entry_kinds_and_names_pinned},
@@ -250,4 +263,5 @@ CTEST_SUITE("sources_catalog",
             {"hook_kinds_and_names_pinned", t_hook_kinds_and_names_pinned},
             {"hook_struct_sizes_and_limits_pinned", t_hook_struct_sizes_and_limits_pinned},
             {"submit_kinds_and_table_pinned", t_submit_kinds_and_table_pinned},
-            {"submit_sizes_and_limits_pinned", t_submit_sizes_and_limits_pinned})
+            {"submit_sizes_and_limits_pinned", t_submit_sizes_and_limits_pinned},
+            {"setup_entries_pinned", t_setup_entries_pinned})

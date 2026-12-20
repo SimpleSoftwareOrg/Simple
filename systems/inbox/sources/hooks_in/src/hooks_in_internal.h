@@ -173,6 +173,7 @@ void hooks_in_on_received(const ev_view *view, const ev_head *head,
 
 void hooks_in_book_on_settings(void *state, const ev_head *head, const sources_hook_settings *event,
                                ev_bytes tail);
+void hooks_in_book_on_enabled_set(void *state, const ev_head *head, const sources_source_enabled_set *event);
 void hooks_in_book_on_seen(void *state, const ev_head *head, const sources_hook_seen *event);
 void hooks_in_book_on_ended(void *state, const ev_head *head, const sources_hook_ended *event);
 

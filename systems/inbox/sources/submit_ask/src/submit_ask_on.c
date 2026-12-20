@@ -57,6 +57,10 @@ static void submit_ask_dispatch(submit_ask_run *run, submit_ask_work *work, cons
     submit_ask_handle_known(run);
 }
 
+static bool submit_ask_setup_tool(uint16_t tool) {
+    return tool >= SOURCES_SUBMIT_ASK_TOOLS && tool < SOURCES_SUBMIT_TOOLS;
+}
+
 void submit_ask_on_call_asked(const ev_view *view, const ev_head *head, const call_request *event,
                               ev_out *out) {
     uint32_t scratch_bytes = 0;
@@ -65,6 +69,7 @@ void submit_ask_on_call_asked(const ev_view *view, const ev_head *head, const ca
     submit_ask_run run = {.call = event, .book = submit_ask_read_book(view), .reader = &work.reader,
                           .out = out, .now_utc = head->time_us >= 0 ? head->time_us / 1000000 : -1};
     if (!submit_ask_ticket_valid(event) || !submit_ask_address_own(view, event)) return;
+    if (submit_ask_setup_tool(event->ticket.tool)) return;
     if (scratch == NULL || scratch_bytes < sizeof *scratch || run.book == NULL) {
         submit_ask_broken(event, out);
         return;

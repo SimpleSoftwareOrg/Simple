@@ -105,6 +105,56 @@ const declare_tool mail_inbox_rows[MAIL_INBOX_TOOLS] = {
                "\"offset\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":2048}},"
                "\"additionalProperties\":false}",
      .annotations = DECLARE_READ_ONLY},
+    {.name = "inbox_settings",
+     .title = "Read mail inbox settings",
+     .description = "Returns bounded mail settings, grant count, erased thread count, and setup audit counts with "
+                    "no personal data. Owners only. Every call is audited.",
+     .schema = "{\"type\":\"object\",\"properties\":{"
+               "\"channel\":{\"type\":\"integer\",\"minimum\":1,\"maximum\":16}},"
+               "\"additionalProperties\":false}",
+     .annotations = DECLARE_READ_ONLY},
+    {.name = "inbox_access_grant",
+     .title = "Grant responder access",
+     .description = "Grants an active person responder access to all threads or one thread_id with optional end_utc "
+                    "(0 for no expiry, or at most 31536000 seconds ahead). Owners only. Every call is audited.",
+     .schema = "{\"type\":\"object\",\"properties\":{"
+               "\"person\":{\"type\":\"integer\",\"minimum\":1},"
+               "\"thread_id\":{\"type\":\"string\",\"minLength\":32,\"maxLength\":32,\"pattern\":\"^[0-9a-f]{32}$\"},"
+               "\"end_utc\":{\"type\":\"integer\",\"minimum\":0}},"
+               "\"required\":[\"person\"],\"additionalProperties\":false}"},
+    {.name = "inbox_access_revoke",
+     .title = "Revoke responder access",
+     .description = "Revokes a person's responder grant for all threads or one thread_id. Owners only. Every call "
+                    "is audited.",
+     .schema = "{\"type\":\"object\",\"properties\":{"
+               "\"person\":{\"type\":\"integer\",\"minimum\":1},"
+               "\"thread_id\":{\"type\":\"string\",\"minLength\":32,\"maxLength\":32,\"pattern\":\"^[0-9a-f]{32}$\"}},"
+               "\"required\":[\"person\"],\"additionalProperties\":false}"},
+    {.name = "inbox_window_set",
+     .title = "Set channel answer window",
+     .description = "Sets the per-channel answer window in seconds (0 disables the limit, maximum 31536000 seconds). "
+                    "Owners only. Every call is audited.",
+     .schema = "{\"type\":\"object\",\"properties\":{"
+               "\"channel\":{\"type\":\"integer\",\"minimum\":1,\"maximum\":16},"
+               "\"window_s\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":31536000}},"
+               "\"required\":[\"channel\",\"window_s\"],\"additionalProperties\":false}"},
+    {.name = "inbox_retention_set",
+     .title = "Set channel retention days",
+     .description = "Sets open (1..30 days) and closed (1..7 days) retention limits for a channel. Owners only. "
+                    "Every call is audited.",
+     .schema = "{\"type\":\"object\",\"properties\":{"
+               "\"channel\":{\"type\":\"integer\",\"minimum\":1,\"maximum\":16},"
+               "\"open_days\":{\"type\":\"integer\",\"minimum\":1,\"maximum\":30},"
+               "\"closed_days\":{\"type\":\"integer\",\"minimum\":1,\"maximum\":7}},"
+               "\"required\":[\"channel\",\"open_days\",\"closed_days\"],\"additionalProperties\":false}"},
+    {.name = "inbox_erase_thread",
+     .title = "Erase one inbox thread",
+     .description = "Erases one thread immediately, marks it not found for everyone, and emits removal facts for "
+                    "every non-removed message so blob fate turns removed. Owners only. Every call is audited.",
+     .schema = "{\"type\":\"object\",\"properties\":{"
+               "\"thread_id\":{\"type\":\"string\",\"minLength\":32,\"maxLength\":32,\"pattern\":\"^[0-9a-f]{32}$\"},"
+               "\"confirm\":{\"type\":\"string\",\"minLength\":45,\"maxLength\":45}},"
+               "\"required\":[\"thread_id\",\"confirm\"],\"additionalProperties\":false}"},
 };
 
 const declare_table mail_inbox_table = {

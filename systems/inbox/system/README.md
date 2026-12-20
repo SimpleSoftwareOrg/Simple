@@ -6,13 +6,13 @@ No application links `inbox_system` yet.
 
 | Part | Content |
 |---|---|
-| subsystem `mail` (slot 1) | `mail.messages`, `mail.replies`, `mail.inbox_view`, `mail.inbox_ask`, `declare.rows`, `call.unwrap_8` (6 instances; catalog `inbox.mail`, 44 entries, libraries `clock`, `call`, `declare`, `io`) |
-| subsystem `sources` (slot 2) | `sources.telegram_in`, `sources.reviews_in`, `sources.hooks_in`, `outcall.queue`, `sources.submit_ask`, `declare.rows`, `call.unwrap_8` (7 instances; catalog `inbox.sources`, 37 entries, libraries `clock`, `io`, `outcall`, `call`, `declare`) |
+| subsystem `mail` (slot 1) | `mail.messages`, `mail.replies`, `mail.inbox_view`, `mail.inbox_ask`, `mail.inbox_setup`, `declare.rows`, `call.unwrap_8` (7 instances; catalog `inbox.mail`, 45 entries, libraries `clock`, `call`, `declare`, `io`) |
+| subsystem `sources` (slot 2) | `sources.telegram_in`, `sources.reviews_in`, `sources.hooks_in`, `outcall.queue`, `sources.submit_ask`, `sources.sources_setup`, `declare.rows`, `call.unwrap_8` (8 instances; catalog `inbox.sources`, 39 entries, libraries `clock`, `io`, `outcall`, `call`, `declare`) |
 | foreign catalog | `inbox.foreign` (`call.request_8`, `endpoints.verdict`, 5 Venue `people.*` facts, scope 15) |
 | shared | none (`NULL`) |
 | inputs (29) | `mail`: `receive_message`, `receive_window`, `mark_seen`, `mark_answered`, `mark_dropped`, `set_retention`, `clock.tick`, `reply_draft`, `reply_edit`, `reply_rewrite`, `reply_approve`, `reply_withdraw`, `reply_resolve_unknown`, `set_answer_window`, `reply_sent`, `reply_failed`, `reply_unknown`, `access_set`, `thread_erased`; `sources`: `clock.tick`, `outcall.answered`, `io.blob_stored`, `chat_added`, `chat_removed`, `settings_set`, `reviews_settings`, `hook_received`, `hook_settings`, `submit_settings` |
 | outlets (13) | `mail`: `reply_ready`, `io.blob_part`, `io.blob_close`, `clock.wake`; `sources`: `outcall.request`, `clock.wake`, `message_ready`, `message_window`, `poll_started`, `poll_ended`, `text_span`, `review_seen`, `submit_answered` |
-| initial | `outcall.queue`: `blobs.system` = 8; `mail` `declare.rows`: `mail_inbox_rows` (11 tools), `own` = `{8, 1}`; `sources` `declare.rows`: `sources_submit_rows` (2 tools), `own` = `{8, 2}` |
+| initial | `outcall.queue`: `blobs.system` = 8; `mail` `declare.rows`: `mail_inbox_rows` (17 tools), `own` = `{8, 1}`; `sources` `declare.rows`: `sources_submit_rows` (6 tools), `own` = `{8, 2}` |
 | budgets | `step_bytes` 2,097,152, `inbox_bytes` 196,608, `inbox_inputs` 8, `scratch_bytes` 266,240 |
 
 ## Wiring notes
@@ -38,7 +38,7 @@ No application links `inbox_system` yet.
 
 ## Budgets and plan sizes
 
-- With the `front` and `venue` stand-ins and 11 routes in `inbox_bench`, `evplan_need` returns `kinds` 166, `refs` 140, `instances` 15.
+- With the `front` and `venue` stand-ins and 11 routes in `inbox_bench`, `evplan_need` returns `kinds` 169, `refs` 154, `instances` 17.
 - `evplan_largest_input` is 65,512 bytes (`outcall.answered`).
 - `step_bytes` is 2,097,152 (the next power of two above the worst-case `sources` tick bound plus 80 bytes).
 - The large tick bound comes from `outcall.queue`'s fan-out of up to 8 `outcall.go` records multiplied by the two
@@ -62,3 +62,6 @@ No application links `inbox_system` yet.
   approval, owner approval, staff not-found for all 11 tools, removed person refusal, retention sweep (expired thread
   hidden, mixed thread reports `fate=removed | blob=none`), section 6 role-by-thread matrix with zero oracle and zero
   leaks, message text treated as data across 6 calls, and long-list blob ref with verified SHA-256.
+- `tests/inbox_setup_test.c` — responder grant/revoke/expiry through owner tools, window change moving deadlines,
+  switching sources off stopping ingest and polls, `erase_thread` sweeping blobs and hiding threads byte-identically
+  with zero leaked text, and non-owner refusal on every setup action.

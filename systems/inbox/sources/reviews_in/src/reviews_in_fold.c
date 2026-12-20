@@ -94,6 +94,16 @@ void reviews_in_poll_on_settings(void *state, const ev_head *head, const sources
     if (poll->left_s > event->period_s) poll->left_s = event->period_s;
 }
 
+void reviews_in_poll_on_enabled_set(void *state, const ev_head *head, const sources_source_enabled_set *event) {
+    reviews_in_poll *poll = state;
+    (void)head;
+    if (poll == NULL || event == NULL || event->channel != SOURCES_CHANNEL_REVIEWS) return;
+    if (event->enabled > 1U || !reviews_in_all_zero(event->reserved, sizeof event->reserved)) return;
+    uint8_t mask = 0xFDU;
+    if (event->enabled == 0U) poll->tick_seen |= 2U;
+    else poll->tick_seen &= mask;
+}
+
 void reviews_in_poll_on_stopped(void *state, const ev_head *head, const sources_reviews_stopped *event) {
     reviews_in_poll *poll = state;
     (void)head;
@@ -173,8 +183,8 @@ void reviews_in_poll_on_clock_tick(void *state, const ev_head *head, const clock
     uint32_t delta = 0;
     (void)head;
     if (poll == NULL || event == NULL) return;
-    if (poll->tick_seen == 0) {
-        poll->tick_seen = 1;
+    if ((poll->tick_seen & 1U) == 0U) {
+        poll->tick_seen |= 1U;
         poll->last_tick_s = event->at_s;
         poll->left_s = 0;
         return;

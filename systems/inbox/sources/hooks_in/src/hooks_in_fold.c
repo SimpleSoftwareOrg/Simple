@@ -95,6 +95,14 @@ void hooks_in_book_on_settings(void *state, const ev_head *head, const sources_h
     store_accounts(book, event->account_count, tail);
 }
 
+void hooks_in_book_on_enabled_set(void *state, const ev_head *head, const sources_source_enabled_set *event) {
+    hooks_in_book *book = state;
+    (void)head;
+    if (book == NULL || event == NULL || event->channel != SOURCES_CHANNEL_PAGE_MESSAGE) return;
+    if (event->enabled > 1U || !hooks_in_all_zero(event->reserved, sizeof event->reserved)) return;
+    book->disabled = event->enabled == 0U ? 1U : 0U;
+}
+
 void hooks_in_book_on_seen(void *state, const ev_head *head, const sources_hook_seen *event) {
     hooks_in_book *book = state;
     uint32_t slot;

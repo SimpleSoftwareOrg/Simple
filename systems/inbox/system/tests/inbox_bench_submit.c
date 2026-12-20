@@ -256,3 +256,47 @@ const submit_ask_book *inbox_bench_submit(const inbox_bench *bench) {
     uint16_t sel = evplan_selector_named(&bench->plan, 0, "sources.submit_ask");
     return evplan_state(&bench->plan, 0, sel, &bytes);
 }
+
+bool inbox_bench_sources_call(inbox_bench *bench, const inbox_bench_mail_req *spec) {
+    size_t len = strlen(spec->args_json);
+    uint32_t len_u32 = 0;
+    uint32_t req_u32 = 0;
+    call_request req;
+    rawfile_origin origin = {.system = INBOX_BENCH_FRONT + 1U, .seq = bench->next_seq};
+    inbox_bench_event wrapped;
+    if (!inbox_bench_narrow_u32(len, &len_u32) || !inbox_bench_narrow_u32(sizeof req, &req_u32)) return false;
+    if (req_u32 > sizeof inbox_bench_submit_buf - len_u32) return false;
+    req = (call_request){.ticket = {.conn = bench->next_seq, .person = spec->person,
+                                    .tool = spec->tool, .caller = spec->caller},
+                         .starts = 1U,
+                         .address = {.system = INBOX_BENCH_SYSTEM_NUM, .slot = SOURCES_SCOPE},
+                         .args_bytes = len_u32};
+    memcpy(inbox_bench_submit_buf, &req, sizeof req);
+    if (len_u32 > 0U) memcpy(inbox_bench_submit_buf + sizeof req, spec->args_json, len_u32);
+    wrapped = (inbox_bench_event){.origin = &origin, .kind = INBOX_FOREIGN_CALL_REQUEST_8,
+                                  .payload = inbox_bench_submit_buf, .len = req_u32 + len_u32};
+    return inbox_bench_step_event(bench, &wrapped) == EVSTEP_DONE;
+}
+
+static bool inbox_bench_copy_src_reply(const rawfile_record *rec, call_reply *out_fixed, char *out_text,
+                                       size_t out_cap) {
+    if (rec->head.kind != SOURCES_CALL_REPLY || rec->head.len < sizeof *out_fixed) return false;
+    memcpy(out_fixed, rec->payload, sizeof *out_fixed);
+    if (out_fixed->bytes >= out_cap || rec->head.len != sizeof *out_fixed + out_fixed->bytes) return false;
+    if (out_fixed->bytes > 0U) memcpy(out_text, rec->payload + sizeof *out_fixed, out_fixed->bytes);
+    out_text[out_fixed->bytes] = '\0';
+    return true;
+}
+
+bool inbox_bench_last_sources_reply(const inbox_bench *bench, call_reply *out_fixed, char *out_text,
+                                    size_t out_cap) {
+    uint32_t offset = 0;
+    bool found = false;
+    rawfile_record rec;
+    while (offset < bench->area.used &&
+           rawfile_parse(bench->area.bytes + offset, bench->area.used - offset, offset, &rec)) {
+        if (inbox_bench_copy_src_reply(&rec, out_fixed, out_text, out_cap)) found = true;
+        offset += rec.size;
+    }
+    return found;
+}
