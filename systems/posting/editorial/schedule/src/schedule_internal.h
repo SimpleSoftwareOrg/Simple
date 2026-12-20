@@ -1,0 +1,64 @@
+#ifndef SYSTEMS_POSTING_EDITORIAL_SCHEDULE_SRC_SCHEDULE_INTERNAL_H
+#define SYSTEMS_POSTING_EDITORIAL_SCHEDULE_SRC_SCHEDULE_INTERNAL_H
+
+#include <stdbool.h>
+#include <stddef.h>
+#include <stdint.h>
+
+#include "lib/rt/evcontract/evcontract.h"
+#include "systems/posting/editorial/schedule/schedule.h"
+
+typedef struct schedule_slot_scan {
+    int64_t earliest_utc;
+    bool has_earliest;
+    bool more_waiting;
+    uint32_t scheduled_count;
+} schedule_slot_scan;
+
+bool schedule_is_zero(const void *bytes, size_t count);
+void schedule_bump(uint32_t *counter);
+uint32_t schedule_safe_post_count(const schedule_state *state);
+uint32_t schedule_safe_fired_count(const schedule_state *state);
+uint64_t schedule_utc_diff(int64_t later, int64_t earlier);
+int64_t schedule_time_us_to_utc(int64_t time_us);
+uint32_t schedule_clamp_wait(uint64_t diff_s);
+
+uint32_t schedule_find_post_slot(const schedule_state *state, const uint8_t post_id[EDITORIAL_ID_BYTES]);
+bool schedule_insert_post_index(schedule_state *state, const uint8_t post_id[EDITORIAL_ID_BYTES], uint32_t slot);
+uint32_t schedule_find_fired_slot(const schedule_state *state, const uint8_t pub_id[EDITORIAL_ID_BYTES]);
+bool schedule_insert_fired(schedule_state *state, const uint8_t pub_id[EDITORIAL_ID_BYTES]);
+
+bool schedule_entry_waiting(const schedule_entry *entry);
+void schedule_scan_state(const schedule_state *state, int64_t now_utc, bool has_now, schedule_slot_scan *scan);
+void schedule_build_wake(const schedule_slot_scan *scan, int64_t now_utc, bool has_now, schedule_wake *wake);
+void schedule_mark_replaces(const schedule_wake *previous, schedule_wake *next);
+void schedule_recompute_wake(schedule_state *state, int64_t now_utc, bool has_now, uint32_t from_s);
+
+void schedule_state_on_post_approved(void *state, const ev_head *head, const editorial_post_approved *event);
+void schedule_state_on_post_scheduled(void *state, const ev_head *head, const editorial_post_scheduled *event);
+void schedule_state_on_post_stale(void *state, const ev_head *head, const editorial_post_stale *event);
+void schedule_state_on_post_withdrawn(void *state, const ev_head *head, const editorial_post_withdrawn *event,
+                                      ev_bytes tail);
+void schedule_state_on_post_rejected(void *state, const ev_head *head, const editorial_post_rejected *event,
+                                     ev_bytes tail);
+void schedule_state_on_pub_due(void *state, const ev_head *head, const editorial_pub_due *event);
+void schedule_state_on_channel_set(void *state, const ev_head *head, const editorial_channel_set *event,
+                                   ev_bytes tail);
+void schedule_state_on_channel_desc(void *state, const ev_head *head, const editorial_channel_desc *event,
+                                    ev_bytes tail);
+void schedule_state_on_post_missed(void *state, const ev_head *head, const editorial_post_missed *event);
+void schedule_state_on_missed_limit_set(void *state, const ev_head *head, const editorial_missed_limit_set *event);
+void schedule_state_on_clock_tick(void *state, const ev_head *head, const clock_tick *event);
+void schedule_state_on_clock_wake(void *state, const ev_head *head, const clock_wake *event);
+
+const schedule_state *schedule_read_schedule(const ev_view *view);
+bool schedule_emit_post_scheduled(ev_out *out, const editorial_post_scheduled *event);
+bool schedule_emit_rejected(ev_out *out, const editorial_rejected *event);
+bool schedule_emit_pub_due(ev_out *out, const editorial_pub_due *event);
+bool schedule_emit_post_missed(ev_out *out, const editorial_post_missed *event);
+
+void schedule_on_schedule_checked(const ev_view *view, const ev_head *head, const editorial_schedule_wanted *event,
+                                  ev_out *out);
+void schedule_on_clock_tick(const ev_view *view, const ev_head *head, const clock_tick *event, ev_out *out);
+
+#endif

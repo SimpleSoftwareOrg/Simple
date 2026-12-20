@@ -1,0 +1,272 @@
+#include <stdint.h>
+#include <string.h>
+
+#include "ctest/ctest.h"
+#include "lib/mod/clock/catalog/clock_catalog.h"
+#include "systems/posting/editorial/editorial_rules/rules.h"
+#include "systems/posting/editorial/posts/posts.h"
+#include "systems/posting/editorial/publications/publications.h"
+#include "systems/posting/editorial/schedule/schedule.h"
+#include "systems/posting/system/posting_system.h"
+#include "systems/posting/system/tests/posting_bench.h"
+
+static posting_bench bench;
+static evwire_report wire_report;
+
+static uint8_t rejected_reason(const posting_bench *item) {
+    editorial_rejected rej;
+    const posting_bench_record *rec = posting_bench_first_kind(item, EDITORIAL_REJECTED);
+    if (rec == NULL || rec->head.len != sizeof rej) return 0;
+    memcpy(&rej, rec->payload, sizeof rej);
+    return rej.reason;
+}
+
+static void pub_id_of(uint32_t num, uint32_t rev, uint8_t out[EDITORIAL_ID_BYTES]) {
+    uint8_t post_id[EDITORIAL_ID_BYTES];
+    posting_bench_id(post_id, 0x10u, num);
+    (void)publications_key(post_id, rev, 1u, out);
+}
+
+static evstep_rc call_draft(uint32_t num, uint32_t rev, uint8_t actor, const char *text) {
+    posting_bench_call call = {.num = num, .rev = rev, .actor = actor, .text = text};
+    return posting_bench_draft(&bench, &call);
+}
+
+static evstep_rc call_edit(uint32_t num, uint32_t rev, uint8_t actor, const char *text) {
+    posting_bench_call call = {.num = num, .rev = rev, .actor = actor, .text = text};
+    return posting_bench_edit(&bench, &call);
+}
+
+static evstep_rc call_approve(uint32_t num, uint32_t rev, uint8_t actor, uint32_t person) {
+    posting_bench_call call = {.num = num, .rev = rev, .actor = actor, .person = person};
+    return posting_bench_approve(&bench, &call);
+}
+
+static evstep_rc call_reject(uint32_t num, uint32_t rev, uint8_t actor, const char *note) {
+    posting_bench_call call = {.num = num, .rev = rev, .actor = actor, .text = note};
+    return posting_bench_reject(&bench, &call);
+}
+
+static evstep_rc call_withdraw(uint32_t num, uint32_t rev, uint8_t actor, const char *note) {
+    posting_bench_call call = {.num = num, .rev = rev, .actor = actor, .text = note};
+    return posting_bench_withdraw(&bench, &call);
+}
+
+static evstep_rc call_stale(uint32_t num, uint32_t rev, uint8_t actor, uint8_t reason) {
+    posting_bench_call call = {.num = num, .rev = rev, .actor = actor, .reason = reason};
+    return posting_bench_stale(&bench, &call);
+}
+
+static evstep_rc call_sched(uint32_t num, uint32_t rev, uint8_t actor, int64_t due_utc) {
+    posting_bench_call call = {.num = num, .rev = rev, .actor = actor, .due_utc = due_utc};
+    return posting_bench_schedule_post(&bench, &call);
+}
+
+static evstep_rc call_due(uint32_t num, uint32_t rev, uint8_t mode, uint8_t actor) {
+    posting_bench_call call = {.num = num, .rev = rev, .mode = mode, .actor = actor};
+    return posting_bench_pub_due(&bench, &call);
+}
+
+static evstep_rc send_flight(uint32_t num, uint32_t rev, uint8_t flight_actor, uint8_t sender) {
+    editorial_pub_flight_report req = {.call_seq = 10, .deadline_utc = POSTING_BENCH_START_UTC + 500, .call = 1,
+                                       .attempt = 1, .channel = 1, .actor = flight_actor, .sender = sender};
+    pub_id_of(num, rev, req.pub_id);
+    return posting_bench_step(&bench, EDITORIAL_PUB_FLIGHT_REPORT, &req, sizeof req);
+}
+
+static evstep_rc send_live(uint32_t num, uint32_t rev, uint8_t actor, uint8_t confirmed) {
+    editorial_pub_live_report req = {.live_utc = POSTING_BENCH_START_UTC + 200, .channel = 1,
+                                     .actor = actor, .confirmed = confirmed, .sender = actor};
+    pub_id_of(num, rev, req.pub_id);
+    return posting_bench_step(&bench, EDITORIAL_PUB_LIVE_REPORT, &req, sizeof req);
+}
+
+static evstep_rc send_failed(uint32_t num, uint32_t rev, uint8_t actor, uint8_t retryable) {
+    editorial_pub_failed_report req = {.http_status = 500, .channel = 1, .outcome = 3,
+                                       .actor = actor, .retryable = retryable, .sender = actor};
+    pub_id_of(num, rev, req.pub_id);
+    return posting_bench_step(&bench, EDITORIAL_PUB_FAILED_REPORT, &req, sizeof req);
+}
+
+static evstep_rc send_unknown(uint32_t num, uint32_t rev, uint8_t sender) {
+    editorial_pub_unknown_report req = {.call_seq = 10, .next_check_utc = POSTING_BENCH_START_UTC + 600,
+                                        .http_status = 504, .channel = 1, .reason = 3, .sender = sender};
+    pub_id_of(num, rev, req.pub_id);
+    return posting_bench_step(&bench, EDITORIAL_PUB_UNKNOWN_REPORT, &req, sizeof req);
+}
+
+static evstep_rc send_wait(uint32_t num, uint32_t rev, uint8_t reason, uint8_t sender) {
+    editorial_pub_wait_report req = {.call_seq = 10, .channel = 1, .reason = reason, .sender = sender};
+    pub_id_of(num, rev, req.pub_id);
+    return posting_bench_step(&bench, EDITORIAL_PUB_WAIT_REPORT, &req, sizeof req);
+}
+
+static void t_posting_system_declares_editorial_with_four_instances(ctest_t *test) {
+    CHECK_EQ_STR(test, posting_system.name, "posting");
+    CHECK_EQ_U64(test, POSTING_SYSTEM_NUMBER, 7);
+    CHECK_EQ_U64(test, POSTING_EDITORIAL_SLOT, 1);
+    CHECK_EQ_U64(test, posting_system.subsystem_count, 1);
+    CHECK_EQ_STR(test, posting_system.subsystems[0].name, "editorial");
+    CHECK(test, posting_system.subsystems[0].catalog == &editorial_catalog);
+    CHECK_EQ_U64(test, posting_system.subsystems[0].instance_count, 4);
+    CHECK(test, posting_system.subsystems[0].instances[0].module == &posts_module);
+    CHECK(test, posting_system.subsystems[0].instances[1].module == &publications_module);
+    CHECK(test, posting_system.subsystems[0].instances[2].module == &schedule_module);
+    CHECK(test, posting_system.subsystems[0].instances[3].module == &editorial_rules_module);
+    CHECK(test, posting_system.foreign == NULL);
+    CHECK_EQ_U64(test, posting_system.shared_count, 0);
+    CHECK_EQ_U64(test, posting_system.input_count, 25);
+    CHECK_EQ_U64(test, posting_system.outlet_count, 1);
+    CHECK_EQ_U64(test, posting_system.outlets[0].kind, 4138);
+    CHECK_EQ_U64(test, posting_system.step_bytes, 65536);
+    CHECK_EQ_U64(test, posting_system.inbox_bytes, 16384);
+    CHECK_EQ_U64(test, posting_system.inbox_inputs, 8);
+}
+
+static void t_posting_plan_builds_in_both_modes(ctest_t *test) {
+    CHECK(test, posting_bench_open(&bench, EVWIRE_BENCH, &wire_report));
+    CHECK(test, bench.plan.built);
+    CHECK(test, posting_bench_open(&bench, EVWIRE_STRICT, &wire_report));
+    CHECK(test, bench.plan.built);
+    CHECK(test, evplan_step_bound(&bench.plan, 0, EDITORIAL_DRAFT_WANTED, false) < 65536);
+    CHECK(test, evplan_step_bound(&bench.plan, 0, EDITORIAL_SCHEDULE_WANTED, false) < 65536);
+    CHECK(test, evplan_step_bound(&bench.plan, 0, EDITORIAL_PUB_DUE_WANTED, false) < 65536);
+    CHECK(test, evplan_step_bound(&bench.plan, 0, EDITORIAL_CLOCK_TICK, false) < 65536);
+}
+
+static void t_every_post_move_runs_by_event(ctest_t *test) {
+    uint8_t post_id[EDITORIAL_ID_BYTES];
+    posting_bench_id(post_id, 0x10u, 1u);
+    CHECK(test, posting_bench_open(&bench, EVWIRE_STRICT, &wire_report));
+    CHECK_EQ_I64(test, call_draft(1, 1, 1, "First"), EVSTEP_DONE);
+    CHECK_EQ_U64(test, posting_bench_count_kind(&bench, EDITORIAL_POST_DRAFTED), 1);
+    CHECK_EQ_I64(test, call_edit(1, 2, 2, "Second"), EVSTEP_DONE);
+    CHECK_EQ_U64(test, posting_bench_count_kind(&bench, EDITORIAL_POST_DRAFTED), 1);
+    CHECK_EQ_I64(test, call_approve(1, 2, 2, 9), EVSTEP_DONE);
+    CHECK_EQ_U64(test, posting_bench_count_kind(&bench, EDITORIAL_POST_APPROVED), 1);
+    CHECK_EQ_I64(test, call_sched(1, 2, 2, POSTING_BENCH_START_UTC + 100), EVSTEP_DONE);
+    CHECK_EQ_U64(test, posting_bench_count_kind(&bench, EDITORIAL_POST_SCHEDULED), 1);
+    CHECK_EQ_I64(test, call_sched(1, 2, 2, POSTING_BENCH_START_UTC + 200), EVSTEP_DONE);
+    CHECK_EQ_U64(test, posting_bench_count_kind(&bench, EDITORIAL_POST_SCHEDULED), 1);
+    CHECK_EQ_I64(test, call_stale(1, 2, 1, 1), EVSTEP_DONE);
+    CHECK_EQ_U64(test, posting_bench_count_kind(&bench, EDITORIAL_POST_STALE), 1);
+    CHECK_EQ_I64(test, call_edit(1, 3, 1, "Third"), EVSTEP_DONE);
+    CHECK_EQ_I64(test, call_reject(1, 3, 2, "no"), EVSTEP_DONE);
+    CHECK_EQ_U64(test, posting_bench_count_kind(&bench, EDITORIAL_POST_REJECTED), 1);
+    CHECK_EQ_I64(test, call_edit(1, 4, 2, "Fourth"), EVSTEP_DONE);
+    CHECK_EQ_I64(test, call_withdraw(1, 4, 2, "stop"), EVSTEP_DONE);
+    CHECK_EQ_U64(test, posting_bench_count_kind(&bench, EDITORIAL_POST_WITHDRAWN), 1);
+    CHECK_EQ_I64(test, call_edit(1, 5, 2, "Fifth"), EVSTEP_DONE);
+    CHECK_EQ_U64(test, posts_find(posting_bench_posts(&bench), post_id)->state, 1);
+    CHECK_EQ_U64(test, posts_find(posting_bench_posts(&bench), post_id)->revision, 5);
+}
+
+static void t_every_pub_move_runs_by_event(ctest_t *test) {
+    uint8_t key_one[EDITORIAL_ID_BYTES];
+    uint8_t key_two[EDITORIAL_ID_BYTES];
+    pub_id_of(1, 1, key_one);
+    pub_id_of(2, 1, key_two);
+    CHECK(test, posting_bench_open(&bench, EVWIRE_STRICT, &wire_report));
+    CHECK_EQ_I64(test, call_draft(1, 1, 1, "Api"), EVSTEP_DONE);
+    CHECK_EQ_I64(test, call_approve(1, 1, 2, 9), EVSTEP_DONE);
+    CHECK_EQ_I64(test, call_sched(1, 1, 1, POSTING_BENCH_START_UTC + 100), EVSTEP_DONE);
+    CHECK_EQ_I64(test, call_due(1, 1, 1, 1), EVSTEP_DONE);
+    CHECK_EQ_I64(test, send_flight(1, 1, 1, 1), EVSTEP_DONE);
+    CHECK_EQ_I64(test, send_unknown(1, 1, 1), EVSTEP_DONE);
+    CHECK_EQ_I64(test, send_live(1, 1, 1, 0), EVSTEP_DONE);
+    CHECK_EQ_I64(test, send_live(1, 1, 1, 1), EVSTEP_DONE);
+    CHECK_EQ_U64(test, publications_by_id(posting_bench_pubs(&bench), key_one)->state, 3);
+    CHECK_EQ_U64(test, publications_by_id(posting_bench_pubs(&bench), key_one)->confirmed, 1);
+    CHECK_EQ_I64(test, call_draft(2, 1, 1, "Retry"), EVSTEP_DONE);
+    CHECK_EQ_I64(test, call_approve(2, 1, 2, 9), EVSTEP_DONE);
+    CHECK_EQ_I64(test, call_sched(2, 1, 1, POSTING_BENCH_START_UTC + 100), EVSTEP_DONE);
+    CHECK_EQ_I64(test, call_due(2, 1, 2, 1), EVSTEP_DONE);
+    CHECK_EQ_I64(test, send_wait(2, 1, 1, 1), EVSTEP_DONE);
+    CHECK_EQ_I64(test, call_due(2, 1, 2, 2), EVSTEP_DONE);
+    CHECK_EQ_I64(test, send_failed(2, 1, 2, 0), EVSTEP_DONE);
+    CHECK_EQ_I64(test, send_wait(2, 1, 2, 2), EVSTEP_DONE);
+    CHECK_EQ_I64(test, send_live(2, 1, 2, 0), EVSTEP_DONE);
+    CHECK_EQ_U64(test, publications_by_id(posting_bench_pubs(&bench), key_two)->state, 3);
+}
+
+static void t_refused_post_moves_emit_rejected(ctest_t *test) {
+    editorial_approve_wanted cut_req;
+    CHECK(test, posting_bench_open(&bench, EVWIRE_STRICT, &wire_report));
+    CHECK_EQ_I64(test, call_draft(1, 1, 3, "Bot"), EVSTEP_DONE);
+    CHECK_EQ_U64(test, rejected_reason(&bench), 6);
+    CHECK_EQ_I64(test, call_draft(1, 1, 1, "Ok"), EVSTEP_DONE);
+    CHECK_EQ_I64(test, call_sched(1, 1, 2, POSTING_BENCH_START_UTC + 100), EVSTEP_DONE);
+    CHECK_EQ_U64(test, rejected_reason(&bench), 6);
+    CHECK_EQ_I64(test, call_due(1, 1, 1, 1), EVSTEP_DONE);
+    CHECK_EQ_U64(test, rejected_reason(&bench), 6);
+    memset(&cut_req, 0, sizeof cut_req);
+    posting_bench_id(cut_req.post_id, 0x10u, 1u);
+    cut_req.revision = 1;
+    cut_req.person = 9;
+    cut_req.cut_mask = 1;
+    cut_req.actor = 2;
+    (void)posting_bench_hash("Ok", "en", cut_req.content_hash);
+    CHECK_EQ_I64(test, posting_bench_approve_ex(&bench, &cut_req), EVSTEP_DONE);
+    CHECK_EQ_U64(test, rejected_reason(&bench), 5);
+    CHECK_EQ_I64(test, call_approve(1, 1, 1, 9), EVSTEP_DONE);
+    CHECK_EQ_U64(test, rejected_reason(&bench), 6);
+    CHECK_EQ_I64(test, call_approve(1, 1, 2, 9), EVSTEP_DONE);
+    CHECK_EQ_I64(test, call_edit(1, 2, 2, "Nope"), EVSTEP_DONE);
+    CHECK_EQ_U64(test, rejected_reason(&bench), 6);
+    CHECK_EQ_I64(test, call_stale(1, 1, 2, 1), EVSTEP_DONE);
+    CHECK_EQ_U64(test, rejected_reason(&bench), 6);
+    CHECK_EQ_I64(test, call_withdraw(1, 1, 2, "stop"), EVSTEP_DONE);
+    CHECK_EQ_I64(test, call_due(1, 1, 1, 2), EVSTEP_DONE);
+    CHECK_EQ_U64(test, rejected_reason(&bench), 6);
+}
+
+static void t_refused_pub_moves_emit_rejected(ctest_t *test) {
+    CHECK(test, posting_bench_open(&bench, EVWIRE_STRICT, &wire_report));
+    CHECK_EQ_I64(test, call_draft(1, 1, 1, "Api"), EVSTEP_DONE);
+    CHECK_EQ_I64(test, call_approve(1, 1, 2, 9), EVSTEP_DONE);
+    CHECK_EQ_I64(test, call_sched(1, 1, 1, POSTING_BENCH_START_UTC + 100), EVSTEP_DONE);
+    CHECK_EQ_I64(test, call_due(1, 1, 1, 3), EVSTEP_DONE);
+    CHECK_EQ_U64(test, rejected_reason(&bench), 6);
+    CHECK_EQ_I64(test, call_due(1, 1, 1, 1), EVSTEP_DONE);
+    CHECK_EQ_I64(test, send_wait(1, 1, 1, 1), EVSTEP_DONE);
+    CHECK_EQ_U64(test, rejected_reason(&bench), 6);
+    CHECK_EQ_I64(test, send_flight(1, 1, 1, 1), EVSTEP_DONE);
+    CHECK_EQ_I64(test, call_due(1, 1, 1, 1), EVSTEP_DONE);
+    CHECK_EQ_U64(test, rejected_reason(&bench), 6);
+    CHECK_EQ_I64(test, send_unknown(1, 1, 1), EVSTEP_DONE);
+    CHECK_EQ_I64(test, call_due(1, 1, 1, 1), EVSTEP_DONE);
+    CHECK_EQ_U64(test, rejected_reason(&bench), 6);
+    CHECK_EQ_I64(test, send_flight(1, 1, 1, 1), EVSTEP_DONE);
+    CHECK_EQ_U64(test, rejected_reason(&bench), 6);
+    CHECK_EQ_I64(test, send_live(1, 1, 1, 0), EVSTEP_DONE);
+    CHECK_EQ_I64(test, send_failed(1, 1, 1, 0), EVSTEP_DONE);
+    CHECK_EQ_U64(test, rejected_reason(&bench), 6);
+}
+
+static void t_manual_and_non_retryable_pub_refusals(ctest_t *test) {
+    CHECK(test, posting_bench_open(&bench, EVWIRE_STRICT, &wire_report));
+    CHECK_EQ_I64(test, call_draft(1, 1, 1, "Manual"), EVSTEP_DONE);
+    CHECK_EQ_I64(test, call_approve(1, 1, 2, 9), EVSTEP_DONE);
+    CHECK_EQ_I64(test, call_sched(1, 1, 1, POSTING_BENCH_START_UTC + 100), EVSTEP_DONE);
+    CHECK_EQ_I64(test, call_due(1, 1, 2, 1), EVSTEP_DONE);
+    CHECK_EQ_I64(test, send_flight(1, 1, 1, 1), EVSTEP_DONE);
+    CHECK_EQ_U64(test, rejected_reason(&bench), 6);
+    CHECK_EQ_I64(test, send_failed(1, 1, 1, 0), EVSTEP_DONE);
+    CHECK_EQ_I64(test, call_due(1, 1, 2, 1), EVSTEP_DONE);
+    CHECK_EQ_U64(test, rejected_reason(&bench), 6);
+    CHECK_EQ_I64(test, call_due(1, 1, 2, 2), EVSTEP_DONE);
+    CHECK_EQ_I64(test, send_wait(1, 1, 1, 1), EVSTEP_DONE);
+    CHECK_EQ_I64(test, send_wait(1, 1, 2, 3), EVSTEP_DONE);
+    CHECK_EQ_U64(test, rejected_reason(&bench), 6);
+}
+
+CTEST_SUITE("posting_system",
+            {"posting_system_declares_editorial_with_four_instances",
+             t_posting_system_declares_editorial_with_four_instances},
+            {"posting_plan_builds_in_both_modes", t_posting_plan_builds_in_both_modes},
+            {"every_post_move_runs_by_event", t_every_post_move_runs_by_event},
+            {"every_pub_move_runs_by_event", t_every_pub_move_runs_by_event},
+            {"refused_post_moves_emit_rejected", t_refused_post_moves_emit_rejected},
+            {"refused_pub_moves_emit_rejected", t_refused_pub_moves_emit_rejected},
+            {"manual_and_non_retryable_pub_refusals", t_manual_and_non_retryable_pub_refusals})
+

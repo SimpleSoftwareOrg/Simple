@@ -1,0 +1,92 @@
+# editorial.schedule
+
+Pure state and wake module for `systems/posting` subsystem `editorial` (scope 1).
+It holds no writable static data, performs no I/O, reads no clock, and uses no local time.
+All due times and tick comparisons are in UTC seconds (`int64_t`).
+
+Design sources: [docs/posting/records.md](../../../../docs/posting/records.md) and
+[lib/mod/clock/catalog/README.md](../../../../lib/mod/clock/catalog/README.md).
+
+## Public interface
+
+| Function | Purpose |
+|---|---|
+| `schedule_init` | Clears caller-owned `schedule_state` and sets the missed limit to 21,600 s (6 hours). |
+| `schedule_set_missed_limit` | Sets the missed limit in seconds (bounded to 60..604,800 s). |
+| `schedule_missed_limit` | Returns the active missed limit (defaults to 21,600 s if unset or out of range). |
+| `schedule_fold` | Folds one stored `editorial.*` event into `schedule_state`. |
+| `schedule_fold_tick` | Folds a `clock.tick` and its UTC step time, ignoring `INT64_MIN`. |
+| `schedule_fold_wake` | Tracks pending relative wake seconds via `clockwake_fold`. |
+| `schedule_mark_missed` | Marks a reported missed post so subsequent ticks skip it. |
+| `schedule_request` | Checks scheduling or rescheduling an approved post and returns the wanted wake. |
+| `schedule_on_tick` | Emits up to 16 `editorial.pub_due` facts, reports up to 16 missed posts, and returns the next wake. |
+| `schedule_find` | Looks up a post entry by `post_id`. |
+| `schedule_due_utc` | Returns the UTC due second for a waiting scheduled post. |
+| `schedule_earliest_due` | Returns the earliest UTC due second among waiting scheduled posts. |
+| `schedule_want_wake` | Returns the single outstanding wake desire, if any. |
+| `schedule_more_waiting` | Reports whether additional due or missed posts await the next tick. |
+| `schedule_scheduled_count` | Counts scheduled posts neither fired nor marked missed. |
+| `schedule_fired_count` | Counts distinct `pub_id` keys recorded from `editorial.pub_due`. |
+| `schedule_missed_count` | Counts posts marked missed via `schedule_mark_missed`. |
+| `schedule_unapplied_count` | Counts invalid or refused records ignored during folds. |
+| `schedule_has_fired` | Reports whether a `pub_id` key already has an `editorial.pub_due`. |
+| `schedule_channel_mode` | Returns the channel mode (API default until configured by `channel_set` or `channel_desc`). |
+
+`schedule_module` exposes selector `editorial.schedule` folding `editorial.post_approved`, `editorial.post_scheduled`,
+`editorial.post_stale`, `editorial.post_withdrawn`, `editorial.post_rejected`, `editorial.pub_due`,
+`editorial.channel_set`, `editorial.channel_desc`, `editorial.post_missed`, `editorial.missed_limit_set`,
+`clock.tick`, and `clock.wake`. It reads `editorial.schedule` and handles:
+
+| Request | Emits |
+|---|---|
+| `editorial.schedule_checked` | `editorial.post_scheduled` (and `clock.wake` when active) or `editorial.rejected` (via `schedule_request`) |
+| `clock.tick` | up to 16 `editorial.pub_due`, up to 16 `editorial.post_missed`, and `clock.wake` (via `schedule_on_tick`) |
+
+Handler scratch holds `schedule_tick_result` via `ev_scratch`.
+
+## Behaviour and wake rules
+
+- `editorial.post_approved` registers `(post_id, revision)` as eligible to be scheduled; later revisions replace older
+  revisions while older fired `pub_id` keys remain recorded.
+- `editorial.post_scheduled` stores the UTC due second only when the matching revision is `approved`, or already
+  `scheduled` with the same channel (reschedule). `schedule_request` refuses `worker` actors and unapproved posts.
+- `editorial.post_stale`, `editorial.post_withdrawn`, and `editorial.post_rejected` close the matching revision so it
+  never becomes due.
+- On `schedule_on_tick`, waiting scheduled posts with `due_utc <= now_utc` are ordered by `(due_utc, post_id)`.
+  - Posts whose age is at most `missed_limit_s` become `editorial.pub_due` facts with `pub_id` computed by
+    `publications_key` and `mode` from channel state (defaulting to `EDITORIAL_MODE_API`).
+  - Posts whose age exceeds `missed_limit_s` are NOT sent; they are returned in `result->missed`.
+  - Ticks with `head->time_us == INT64_MIN` (unsynced wall clock) are ignored.
+- At most 16 `editorial.pub_due` facts (and 16 missed items) are returned per tick. When more remain, `more_waiting`
+  is set and the returned wake asks for "now" (`immediate = 1`, `after_s = 1`).
+- At most one wake is kept at a time. It holds the earliest UTC due time and sets `replaces = 1` when an active wake
+  changes (such as an earlier due time arriving or the earliest post closing).
+- Before any tick arrives (`has_tick == 0`), `wake.due_utc` carries the exact UTC second and `wake.after_s` is 0.
+- After a restart (re-folding the log from empty state), any `pub_id` already present as `editorial.pub_due` in the
+  log never fires again, even if `editorial.pub_due` is folded before `editorial.post_scheduled`.
+
+## Limits and failure cases
+
+- Posts capacity: `SCHEDULE_POSTS_CAP` is 2,048 (`EDITORIAL_REJECTED_FULL`).
+- Fired keys capacity: `SCHEDULE_FIRED_CAP` is 4,096 (matches `PUBLICATIONS_CAP`).
+- Batch limit per tick: `SCHEDULE_DUE_BATCH_MAX` is 16.
+- Missed limit: default 21,600 s (6 hours), allowed range 60 s (1 minute) to 604,800 s (7 days).
+- Age subtraction uses unsigned two's-complement difference after checking `due_utc <= now_utc`, so `INT64_MIN` and
+  `INT64_MAX` cannot overflow.
+- Invalid stored events (non-zero reserved bytes, out-of-range scalars, mismatched tail lengths, wrong `pub_id`, or
+  invalid transitions) are ignored and increment `unapplied` (saturating at `UINT32_MAX`).
+- Selectors clamp stored `post_count` and `fired_count` to their capacities.
+
+## Catalog note
+
+- `editorial.post_missed` and `editorial.missed_limit_set` are now in `systems/posting/editorial/catalog`, along with
+  the `clock` library (`clock.tick`, `clock.wake`).
+- `schedule_on_clock_tick` emits `editorial.post_missed` for overdue posts so missed outcomes are durable across
+  restarts, and `schedule` folds `editorial.missed_limit_set` to configure the missed window.
+
+## State size
+
+- `schedule_entry`: 32 bytes.
+- `schedule_channel`: 8 bytes.
+- `schedule_wake`: 24 bytes.
+- `schedule_state`: 155,848 bytes (zero implicit padding, fits `EV_MAX_STATE_BYTES`).

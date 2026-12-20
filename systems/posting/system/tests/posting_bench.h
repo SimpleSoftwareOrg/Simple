@@ -1,0 +1,84 @@
+#ifndef SYSTEMS_POSTING_SYSTEM_TESTS_POSTING_BENCH_H
+#define SYSTEMS_POSTING_SYSTEM_TESTS_POSTING_BENCH_H
+
+#include <stdbool.h>
+#include <stdint.h>
+
+#include "lib/rt/evdecl/evdecl.h"
+#include "lib/rt/evplan/evplan.h"
+#include "lib/rt/evstep/evstep.h"
+#include "lib/rt/evwire/evwire.h"
+#include "lib/sim/simclock/simclock.h"
+#include "systems/posting/editorial/catalog/editorial_catalog.h"
+#include "systems/posting/editorial/posts/posts.h"
+#include "systems/posting/editorial/publications/publications.h"
+#include "systems/posting/editorial/editorial_rules/rules.h"
+#include "systems/posting/editorial/schedule/schedule.h"
+
+enum {
+    POSTING_BENCH_KINDS = 256,
+    POSTING_BENCH_REFS = 256,
+    POSTING_BENCH_INSTANCES = 8,
+    POSTING_BENCH_AREA_BYTES = 524288,
+    POSTING_BENCH_SCRATCH_BYTES = 4096,
+    POSTING_BENCH_RECORDS_MAX = 64,
+    POSTING_BENCH_START_UTC = 1800000000
+};
+
+typedef struct posting_bench_record {
+    ev_head head;
+    const unsigned char *payload;
+} posting_bench_record;
+
+typedef struct posting_bench {
+    const ev_system *systems[1];
+    ev_application application;
+    evplan plan;
+    _Alignas(8) evplan_kind kinds[POSTING_BENCH_KINDS];
+    _Alignas(8) evplan_ref refs[POSTING_BENCH_REFS];
+    _Alignas(8) evplan_instance instances[POSTING_BENCH_INSTANCES];
+    evstep_area area;
+    simclock_t clock;
+    uint64_t next_seq;
+    uint32_t tick_at_s;
+    uint32_t record_count;
+    posting_bench_record records[POSTING_BENCH_RECORDS_MAX];
+} posting_bench;
+
+bool posting_bench_open(posting_bench *bench, evwire_mode mode, evwire_report *report);
+evstep_rc posting_bench_step(posting_bench *bench, uint16_t kind, const void *payload, uint32_t len);
+bool posting_bench_restart(posting_bench *bench);
+uint32_t posting_bench_count_kind(const posting_bench *bench, uint16_t kind);
+const posting_bench_record *posting_bench_first_kind(const posting_bench *bench, uint16_t kind);
+
+const posts_state *posting_bench_posts(const posting_bench *bench);
+const publications_book *posting_bench_pubs(const posting_bench *bench);
+const schedule_state *posting_bench_schedule(const posting_bench *bench);
+const rules_state *posting_bench_rules(const posting_bench *bench);
+
+typedef struct posting_bench_call {
+    int64_t due_utc;
+    const char *text;
+    uint32_t num;
+    uint32_t rev;
+    uint32_t person;
+    uint8_t actor;
+    uint8_t mode;
+    uint8_t reason;
+    uint8_t reserved;
+} posting_bench_call;
+
+void posting_bench_id(uint8_t out[EDITORIAL_ID_BYTES], uint8_t tag, uint32_t num);
+bool posting_bench_hash(const char *text, const char lang[EDITORIAL_LANG_BYTES], uint8_t out[EDITORIAL_HASH_BYTES]);
+evstep_rc posting_bench_draft(posting_bench *bench, const posting_bench_call *call);
+evstep_rc posting_bench_edit(posting_bench *bench, const posting_bench_call *call);
+evstep_rc posting_bench_approve(posting_bench *bench, const posting_bench_call *call);
+evstep_rc posting_bench_approve_ex(posting_bench *bench, const editorial_approve_wanted *req);
+evstep_rc posting_bench_reject(posting_bench *bench, const posting_bench_call *call);
+evstep_rc posting_bench_withdraw(posting_bench *bench, const posting_bench_call *call);
+evstep_rc posting_bench_stale(posting_bench *bench, const posting_bench_call *call);
+evstep_rc posting_bench_schedule_post(posting_bench *bench, const posting_bench_call *call);
+evstep_rc posting_bench_tick(posting_bench *bench, uint32_t advance_s);
+evstep_rc posting_bench_pub_due(posting_bench *bench, const posting_bench_call *call);
+
+#endif

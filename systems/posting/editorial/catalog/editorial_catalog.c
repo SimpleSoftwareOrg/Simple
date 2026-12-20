@@ -1,5 +1,7 @@
 #include "systems/posting/editorial/catalog/editorial_catalog.h"
 
+#include "lib/mod/clock/catalog/clock_catalog.h"
+
 static const ev_entry *const editorial_entries[] = {
     &editorial_post_drafted_entry,
     &editorial_post_stale_entry,
@@ -17,6 +19,37 @@ static const ev_entry *const editorial_entries[] = {
     &editorial_route_set_entry,
     &editorial_channel_desc_entry,
     &editorial_rejected_entry,
+    &editorial_draft_wanted_entry,
+    &editorial_edit_wanted_entry,
+    &editorial_approve_wanted_entry,
+    &editorial_reject_wanted_entry,
+    &editorial_withdraw_wanted_entry,
+    &editorial_stale_wanted_entry,
+    &editorial_schedule_wanted_entry,
+    &editorial_pub_due_wanted_entry,
+    &editorial_pub_flight_report_entry,
+    &editorial_pub_live_report_entry,
+    &editorial_pub_failed_report_entry,
+    &editorial_pub_unknown_report_entry,
+    &editorial_pub_wait_report_entry,
+    &editorial_rule_zone_set_entry,
+    &editorial_rule_cadence_set_entry,
+    &editorial_rule_quiet_date_set_entry,
+    &editorial_rule_quiet_date_removed_entry,
+    &editorial_rule_term_added_entry,
+    &editorial_rule_term_removed_entry,
+    &editorial_rule_slot_set_entry,
+    &editorial_rule_slot_removed_entry,
+    &editorial_post_missed_entry,
+    &editorial_missed_limit_set_entry,
+    &editorial_schedule_checked_entry,
+    &editorial_pub_due_checked_entry,
+    &clock_tick_entry,
+    &clock_wake_entry,
+};
+
+static const ev_catalog *const editorial_libraries[] = {
+    &clock_library,
 };
 
 const ev_catalog editorial_catalog = {
@@ -24,6 +57,6 @@ const ev_catalog editorial_catalog = {
     .scope = EDITORIAL_SCOPE,
     .entries = editorial_entries,
     .entry_count = sizeof editorial_entries / sizeof editorial_entries[0],
-    .libraries = NULL,
-    .library_count = 0,
+    .libraries = editorial_libraries,
+    .library_count = sizeof editorial_libraries / sizeof editorial_libraries[0],
 };

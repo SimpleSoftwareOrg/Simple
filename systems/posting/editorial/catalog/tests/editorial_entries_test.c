@@ -264,6 +264,112 @@ static void t_rejected_layout(ctest_t *test) {
     CHECK_EQ_U64(test, 32 + evcat_payload_max(&editorial_rejected_entry), 56);
 }
 
+static void t_draft_wanted_layout(ctest_t *test) {
+    CHECK_EQ_U64(test, sizeof(editorial_draft_wanted), 232);
+    CHECK_EQ_U64(test, offsetof(editorial_draft_wanted, post_id), 0);
+    CHECK_EQ_U64(test, offsetof(editorial_draft_wanted, event_id), 16);
+    CHECK_EQ_U64(test, offsetof(editorial_draft_wanted, event_start_utc), 32);
+    CHECK_EQ_U64(test, offsetof(editorial_draft_wanted, revision), 40);
+    CHECK_EQ_U64(test, offsetof(editorial_draft_wanted, editor), 44);
+    CHECK_EQ_U64(test, offsetof(editorial_draft_wanted, text_bytes), 48);
+    CHECK_EQ_U64(test, offsetof(editorial_draft_wanted, channel), 50);
+    CHECK_EQ_U64(test, offsetof(editorial_draft_wanted, brand), 51);
+    CHECK_EQ_U64(test, offsetof(editorial_draft_wanted, kind), 52);
+    CHECK_EQ_U64(test, offsetof(editorial_draft_wanted, image_count), 53);
+    CHECK_EQ_U64(test, offsetof(editorial_draft_wanted, lang), 54);
+    CHECK_EQ_U64(test, offsetof(editorial_draft_wanted, origin), 56);
+    CHECK_EQ_U64(test, offsetof(editorial_draft_wanted, reserved), 57);
+    CHECK_EQ_U64(test, offsetof(editorial_draft_wanted, source_hash), 64);
+    CHECK_EQ_U64(test, offsetof(editorial_draft_wanted, images), 96);
+    CHECK_EQ_U64(test, offsetof(editorial_draft_wanted, actor), 224);
+    CHECK_EQ_U64(test, offsetof(editorial_draft_wanted, actor_pad), 225);
+    CHECK_EQ_U64(test, 32 + evcat_payload_max(&editorial_draft_wanted_entry), 8456);
+    CHECK_EQ_U64(test, 32 + evcat_payload_max(&editorial_edit_wanted_entry), 8456);
+}
+
+static void t_post_request_layouts(ctest_t *test) {
+    CHECK_EQ_U64(test, sizeof(editorial_approve_wanted), 64);
+    CHECK_EQ_U64(test, offsetof(editorial_approve_wanted, cut_mask), 56);
+    CHECK_EQ_U64(test, offsetof(editorial_approve_wanted, actor), 58);
+    CHECK_EQ_U64(test, offsetof(editorial_approve_wanted, reserved), 59);
+    CHECK_EQ_U64(test, 32 + evcat_payload_max(&editorial_approve_wanted_entry), 96);
+    CHECK_EQ_U64(test, sizeof(editorial_note_wanted), 32);
+    CHECK_EQ_U64(test, offsetof(editorial_note_wanted, note_bytes), 24);
+    CHECK_EQ_U64(test, offsetof(editorial_note_wanted, actor), 27);
+    CHECK_EQ_U64(test, offsetof(editorial_note_wanted, sender), 28);
+    CHECK_EQ_U64(test, offsetof(editorial_note_wanted, reserved), 29);
+    CHECK_EQ_U64(test, 32 + evcat_payload_max(&editorial_reject_wanted_entry), 576);
+    CHECK_EQ_U64(test, 32 + evcat_payload_max(&editorial_withdraw_wanted_entry), 576);
+    CHECK_EQ_U64(test, sizeof(editorial_stale_wanted), 32);
+    CHECK_EQ_U64(test, offsetof(editorial_stale_wanted, actor), 29);
+    CHECK_EQ_U64(test, offsetof(editorial_stale_wanted, reserved), 30);
+    CHECK_EQ_U64(test, 32 + evcat_payload_max(&editorial_stale_wanted_entry), 64);
+    CHECK_EQ_U64(test, sizeof(editorial_schedule_wanted), 32);
+    CHECK_EQ_U64(test, offsetof(editorial_schedule_wanted, channel), 28);
+    CHECK_EQ_U64(test, offsetof(editorial_schedule_wanted, actor), 29);
+    CHECK_EQ_U64(test, offsetof(editorial_schedule_wanted, reserved), 30);
+    CHECK_EQ_U64(test, 32 + evcat_payload_max(&editorial_schedule_wanted_entry), 64);
+    CHECK_EQ_U64(test, 32 + evcat_payload_max(&editorial_schedule_checked_entry), 64);
+}
+
+static void t_pub_request_layouts(ctest_t *test) {
+    CHECK_EQ_U64(test, sizeof(editorial_pub_due_wanted), 56);
+    CHECK_EQ_U64(test, offsetof(editorial_pub_due_wanted, actor), 48);
+    CHECK_EQ_U64(test, offsetof(editorial_pub_due_wanted, reserved), 49);
+    CHECK_EQ_U64(test, 32 + evcat_payload_max(&editorial_pub_due_wanted_entry), 88);
+    CHECK_EQ_U64(test, 32 + evcat_payload_max(&editorial_pub_due_checked_entry), 88);
+    CHECK_EQ_U64(test, sizeof(editorial_pub_flight_report), 48);
+    CHECK_EQ_U64(test, offsetof(editorial_pub_flight_report, sender), 40);
+    CHECK_EQ_U64(test, offsetof(editorial_pub_flight_report, reserved), 41);
+    CHECK_EQ_U64(test, 32 + evcat_payload_max(&editorial_pub_flight_report_entry), 80);
+    CHECK_EQ_U64(test, sizeof(editorial_pub_live_report), 40);
+    CHECK_EQ_U64(test, offsetof(editorial_pub_live_report, sender), 35);
+    CHECK_EQ_U64(test, offsetof(editorial_pub_live_report, reserved), 36);
+    CHECK_EQ_U64(test, 32 + evcat_payload_max(&editorial_pub_live_report_entry), 712);
+    CHECK_EQ_U64(test, sizeof(editorial_pub_failed_report), 32);
+    CHECK_EQ_U64(test, offsetof(editorial_pub_failed_report, sender), 28);
+    CHECK_EQ_U64(test, offsetof(editorial_pub_failed_report, reserved), 29);
+    CHECK_EQ_U64(test, 32 + evcat_payload_max(&editorial_pub_failed_report_entry), 576);
+    CHECK_EQ_U64(test, sizeof(editorial_pub_unknown_report), 40);
+    CHECK_EQ_U64(test, offsetof(editorial_pub_unknown_report, sender), 37);
+    CHECK_EQ_U64(test, offsetof(editorial_pub_unknown_report, reserved), 38);
+    CHECK_EQ_U64(test, 32 + evcat_payload_max(&editorial_pub_unknown_report_entry), 72);
+    CHECK_EQ_U64(test, sizeof(editorial_pub_wait_report), 32);
+    CHECK_EQ_U64(test, offsetof(editorial_pub_wait_report, sender), 28);
+    CHECK_EQ_U64(test, offsetof(editorial_pub_wait_report, reserved), 29);
+    CHECK_EQ_U64(test, 32 + evcat_payload_max(&editorial_pub_wait_report_entry), 576);
+}
+
+static void t_rule_and_schedule_layouts(ctest_t *test) {
+    CHECK_EQ_U64(test, sizeof(editorial_rule_zone_set), 16);
+    CHECK_EQ_U64(test, offsetof(editorial_rule_zone_set, dst_start_month), 8);
+    CHECK_EQ_U64(test, offsetof(editorial_rule_zone_set, reserved), 12);
+    CHECK_EQ_U64(test, 32 + evcat_payload_max(&editorial_rule_zone_set_entry), 48);
+    CHECK_EQ_U64(test, sizeof(editorial_rule_cadence_set), 16);
+    CHECK_EQ_U64(test, offsetof(editorial_rule_cadence_set, channel), 10);
+    CHECK_EQ_U64(test, offsetof(editorial_rule_cadence_set, order_rank), 15);
+    CHECK_EQ_U64(test, 32 + evcat_payload_max(&editorial_rule_cadence_set_entry), 48);
+    CHECK_EQ_U64(test, sizeof(editorial_rule_quiet_date), 4);
+    CHECK_EQ_U64(test, 32 + evcat_payload_max(&editorial_rule_quiet_date_set_entry), 36);
+    CHECK_EQ_U64(test, 32 + evcat_payload_max(&editorial_rule_quiet_date_removed_entry), 36);
+    CHECK_EQ_U64(test, sizeof(editorial_rule_term), 8);
+    CHECK_EQ_U64(test, offsetof(editorial_rule_term, reserved), 1);
+    CHECK_EQ_U64(test, 32 + evcat_payload_max(&editorial_rule_term_added_entry), 104);
+    CHECK_EQ_U64(test, 32 + evcat_payload_max(&editorial_rule_term_removed_entry), 104);
+    CHECK_EQ_U64(test, sizeof(editorial_rule_slot_set), 32);
+    CHECK_EQ_U64(test, offsetof(editorial_rule_slot_set, channel), 24);
+    CHECK_EQ_U64(test, sizeof(editorial_rule_slot_removed), 24);
+    CHECK_EQ_U64(test, offsetof(editorial_rule_slot_removed, channel), 16);
+    CHECK_EQ_U64(test, sizeof(editorial_post_missed), 32);
+    CHECK_EQ_U64(test, offsetof(editorial_post_missed, due_utc), 16);
+    CHECK_EQ_U64(test, offsetof(editorial_post_missed, revision), 24);
+    CHECK_EQ_U64(test, offsetof(editorial_post_missed, channel), 28);
+    CHECK_EQ_U64(test, offsetof(editorial_post_missed, reserved), 29);
+    CHECK_EQ_U64(test, sizeof(editorial_missed_limit_set), 8);
+    CHECK_EQ_U64(test, offsetof(editorial_missed_limit_set, reserved), 4);
+    CHECK_EQ_U64(test, 32 + evcat_payload_max(&editorial_missed_limit_set_entry), 40);
+}
+
 CTEST_SUITE("editorial_entries",
             {"post_drafted_layout", t_post_drafted_layout},
             {"post_stale_layout", t_post_stale_layout},
@@ -281,4 +387,8 @@ CTEST_SUITE("editorial_entries",
             {"route_set_layout", t_route_set_layout},
             {"channel_desc_sizes_and_head", t_channel_desc_sizes_and_head},
             {"channel_desc_tail_offsets", t_channel_desc_tail_offsets},
-            {"rejected_layout", t_rejected_layout})
+            {"rejected_layout", t_rejected_layout},
+            {"draft_wanted_layout", t_draft_wanted_layout},
+            {"post_request_layouts", t_post_request_layouts},
+            {"pub_request_layouts", t_pub_request_layouts},
+            {"rule_and_schedule_layouts", t_rule_and_schedule_layouts})
