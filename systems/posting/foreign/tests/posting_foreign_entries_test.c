@@ -5,6 +5,8 @@
 #include <string.h>
 
 #include "ctest/ctest.h"
+#include "lib/mod/call/catalog/call_catalog.h"
+#include "lib/mod/endpoints/catalog/endpoints_catalog.h"
 #include "lib/rt/evcat/evcat.h"
 #include "systems/posting/foreign/posting_foreign.h"
 #include "systems/posting/foreign/posting_foreign_lock.h"
@@ -32,10 +34,10 @@ static bool hash_line_holds(size_t index, const ev_entry *entry) {
     return count_lines(line) == 1;
 }
 
-static void t_catalog_is_posting_foreign_in_scope_fifteen_with_seven_entries(ctest_t *test) {
+static void t_catalog_is_posting_foreign_in_scope_fifteen_with_nine_entries(ctest_t *test) {
     CHECK_EQ_STR(test, posting_foreign.name, "posting.foreign");
     CHECK_EQ_U64(test, posting_foreign.scope, 15);
-    CHECK_EQ_U64(test, posting_foreign.entry_count, 7);
+    CHECK_EQ_U64(test, posting_foreign.entry_count, 9);
     CHECK_EQ_U64(test, posting_foreign.library_count, 0);
 }
 
@@ -47,6 +49,8 @@ static void t_lists_calendar_event_facts_by_pointer(ctest_t *test) {
     CHECK(test, posting_foreign.entries[4] == &calendar_event_content_set_entry);
     CHECK(test, posting_foreign.entries[5] == &calendar_event_tickets_set_entry);
     CHECK(test, posting_foreign.entries[6] == &calendar_event_images_set_entry);
+    CHECK(test, posting_foreign.entries[7] == &call_request_7_entry);
+    CHECK(test, posting_foreign.entries[8] == &endpoints_verdict_entry);
 }
 
 static void t_kinds_numbered_from_foreign_scope_base(ctest_t *test) {
@@ -57,20 +61,22 @@ static void t_kinds_numbered_from_foreign_scope_base(ctest_t *test) {
     CHECK_EQ_U64(test, POSTING_FOREIGN_CALENDAR_EVENT_CONTENT_SET, 61444);
     CHECK_EQ_U64(test, POSTING_FOREIGN_CALENDAR_EVENT_TICKETS_SET, 61445);
     CHECK_EQ_U64(test, POSTING_FOREIGN_CALENDAR_EVENT_IMAGES_SET, 61446);
+    CHECK_EQ_U64(test, POSTING_FOREIGN_CALL_REQUEST_7, 61447);
+    CHECK_EQ_U64(test, POSTING_FOREIGN_ENDPOINTS_VERDICT, 61448);
 }
 
 static void t_each_kind_resolves_and_crosses_border(ctest_t *test) {
-    for (uint16_t index = 0; index < 7; index++) {
+    for (uint16_t index = 0; index < 9; index++) {
         const ev_entry *entry = evcat_entry(&posting_foreign, (uint16_t)(61440 + index));
         CHECK(test, entry == posting_foreign.entries[index]);
         CHECK_EQ_I64(test, entry->border, EV_EXTERNAL);
     }
-    CHECK(test, evcat_entry(&posting_foreign, 61447) == NULL);
+    CHECK(test, evcat_entry(&posting_foreign, 61449) == NULL);
 }
 
 static void t_lock_names_catalog_entries_and_hashes(ctest_t *test) {
     CHECK_EQ_U64(test, count_lines("lock 1 posting.foreign 15\n"), 1);
-    CHECK_EQ_U64(test, count_lines("head 7 "), 1);
+    CHECK_EQ_U64(test, count_lines("head 9 "), 1);
     CHECK(test, hash_line_holds(0, &calendar_event_set_entry));
     CHECK(test, hash_line_holds(1, &calendar_event_named_entry));
     CHECK(test, hash_line_holds(2, &calendar_event_slugged_entry));
@@ -78,11 +84,13 @@ static void t_lock_names_catalog_entries_and_hashes(ctest_t *test) {
     CHECK(test, hash_line_holds(4, &calendar_event_content_set_entry));
     CHECK(test, hash_line_holds(5, &calendar_event_tickets_set_entry));
     CHECK(test, hash_line_holds(6, &calendar_event_images_set_entry));
+    CHECK(test, hash_line_holds(7, &call_request_7_entry));
+    CHECK(test, hash_line_holds(8, &endpoints_verdict_entry));
 }
 
 CTEST_SUITE("posting_foreign_entries",
-            {"catalog_is_posting_foreign_in_scope_fifteen_with_seven_entries",
-             t_catalog_is_posting_foreign_in_scope_fifteen_with_seven_entries},
+            {"catalog_is_posting_foreign_in_scope_fifteen_with_nine_entries",
+             t_catalog_is_posting_foreign_in_scope_fifteen_with_nine_entries},
             {"lists_calendar_event_facts_by_pointer", t_lists_calendar_event_facts_by_pointer},
             {"kinds_numbered_from_foreign_scope_base", t_kinds_numbered_from_foreign_scope_base},
             {"each_kind_resolves_and_crosses_border", t_each_kind_resolves_and_crosses_border},

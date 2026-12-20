@@ -8,6 +8,8 @@ static const ev_entry *const posting_foreign_entries[] = {
     &calendar_event_content_set_entry,
     &calendar_event_tickets_set_entry,
     &calendar_event_images_set_entry,
+    &call_request_7_entry,
+    &endpoints_verdict_entry,
 };
 
 const ev_catalog posting_foreign = {

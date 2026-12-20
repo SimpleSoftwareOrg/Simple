@@ -40,7 +40,7 @@ typedef struct posting_bench_record {
 } posting_bench_record;
 
 typedef struct posting_bench {
-    const ev_system *systems[2];
+    const ev_system *systems[3];
     ev_application application;
     evplan plan;
     _Alignas(8) evplan_kind kinds[POSTING_BENCH_KINDS];

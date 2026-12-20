@@ -1,0 +1,36 @@
+# editorial.posting_view
+
+Pure view module for the `posting` MCP tool family in `systems/posting` subsystem `editorial` (scope 1).
+It holds no state, performs no I/O, reads no clock, and renders every `editorial.posting_answered` into one
+`call.reply` using `lib/view/rows`.
+
+| Part | Content |
+|---|---|
+| module name | `editorial.posting_view`; descriptor `posting_view_module` |
+| handles | `editorial.posting_answered` (96 B fixed + up to 4,096 B tail) |
+| emits | `call.reply` (most 1), `io.blob_part` (most 1), `io.blob_close` (most 1) |
+| reads | `editorial.posts`, `editorial.publications`, `editorial.drafting` |
+| state | none |
+
+## Small answers and blob references
+
+- `show`: never prints post text inline; emits `io.blob_part` and `io.blob_close` when `text_bytes > 0` and prints
+  `text_blob: <64-hex sha256> bytes=<len>` alongside `content_hash`, image variant names, cut fields with reasons,
+  and publications (up to 16 inline).
+- `waiting`: oldest first across `draft` and `stale` posts plus `failed`, `unknown`, and `waits_person` publications,
+  each with its resolving action (`approve`, `edit`, `retry`, `check_or_resolve`, `record_link`, `resolve_unknown`,
+  `complete_challenge`, `refresh_auth`). When `total > limit` (max 16) or inline bytes exceed 4,096, emits up to
+  512 rows (capped at 65,480 bytes) as a blob and replies with `list_blob: <64-hex> bytes=<len>`.
+- `where`: lists channels, post states, publication states, and live addresses for one event, sorted by channel,
+  language, and `post_id`. More than 16 rows or 4,096 bytes moves to `list_blob` (max 512 rows / 65,480 bytes).
+- `approve_period`: shows `approved`, `refused`, and `unlisted_in_period` counts plus per-post results with plain
+  refusal sentences; more than 16 pairs moves the per-post lines to `list_blob`.
+- Control bytes (`< 0x20` or `0x7F`) in displayed strings (language, variant names, live addresses) become spaces.
+
+## Limits
+
+- Inline row cap: `POSTING_VIEW_INLINE_MAX` (16).
+- Inline reply buffer: `POSTING_VIEW_REPLY_MAX` (4,096 bytes).
+- Blob row cap: `POSTING_VIEW_BLOB_ROWS_MAX` (512 rows) and `POSTING_VIEW_LIST_CAP` (65,480 bytes).
+- Reason codes: `0..49` (`1..7` call `posts_reason_text`, `8..29` call `publications_reason_text`, `30..49` own
+  plain sentences documented in `posting_ask/README.md`).

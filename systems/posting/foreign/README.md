@@ -1,7 +1,8 @@
 # posting.foreign catalog
 
 The foreign catalog of the `posting` system (scope 15, kinds from 61440).
-It lists the external Venue `calendar` event facts that `systems/posting` receives across the system border.
+It lists the external Venue `calendar` event facts that `systems/posting` receives across the system border,
+plus the `call.request_7` and `endpoints.verdict` entries needed to declare tools and unwrap calls.
 It lists the owner's entries by pointer, owns none, and carries the owner's lock lines.
 No subsystem catalog of `posting` lists these entries.
 
@@ -14,6 +15,8 @@ No subsystem catalog of `posting` lists these entries.
 | 4 | `POSTING_FOREIGN_CALENDAR_EVENT_CONTENT_SET` | `calendar.event_content_set` | DJs, descriptions, dress code, and text cut bits |
 | 5 | `POSTING_FOREIGN_CALENDAR_EVENT_TICKETS_SET` | `calendar.event_tickets_set` | ticket tiers and ticket cut bit |
 | 6 | `POSTING_FOREIGN_CALENDAR_EVENT_IMAGES_SET` | `calendar.event_images_set` | image variants, order, public HTTPS URLs, and cut bit |
+| 7 | `POSTING_FOREIGN_CALL_REQUEST_7` | `call.request_7` | MCP tool call routed into `posting` |
+| 8 | `POSTING_FOREIGN_ENDPOINTS_VERDICT` | `endpoints.verdict` | endpoint table verdict for declared rows |
 
 Every listed entry is `EV_EXTERNAL` in `systems/venue/calendar/catalog`.
 `posting_system` sets `.foreign` to `&posting_foreign`.

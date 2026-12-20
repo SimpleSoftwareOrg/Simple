@@ -5,6 +5,8 @@ c_library(
     srcs = ["posting_foreign.c"],
     headers = ["posting_foreign.h"],
     exported_deps = [
+        "//lib/mod/call/catalog:catalog",
+        "//lib/mod/endpoints/catalog:catalog",
         "//lib/rt/evdecl:evdecl",
         "//systems/venue/calendar/catalog:catalog",
     ],
@@ -25,6 +27,8 @@ c_test(
     deps = [
         ":foreign",
         ":posting_foreign_lock",
+        "//lib/mod/call/catalog:catalog",
+        "//lib/mod/endpoints/catalog:catalog",
         "//lib/rt/evcat:evcat",
         "//systems/venue/calendar/catalog:catalog",
     ],

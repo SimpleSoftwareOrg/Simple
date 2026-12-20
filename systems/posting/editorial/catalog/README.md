@@ -1,7 +1,7 @@
 # posting.editorial catalog
 
 The catalog of the `editorial` subsystem of `systems/posting` (system 7, scope 1, kinds from 4096).
-It has 47 entries and lists the `clock` library (`clock.tick`, `clock.wake`).
+It has 57 entries and lists the `clock`, `call`, `declare`, and `io` libraries.
 Entries 0..15 are the original fact entries, unchanged in index, name, and bytes.
 Entries 16..38 are external request, report, rule-setting, and missed-window entries.
 Entries 39..40 are internal handoff entries inside `editorial` so `posts` checks post state before `schedule` and
@@ -9,6 +9,8 @@ Entries 39..40 are internal handoff entries inside `editorial` so `posts` checks
 Entries 41..42 are `clock.tick` and `clock.wake` from `lib/mod/clock/catalog`.
 Entries 43..44 are `editorial.planning_window_set` and `editorial.pub_attention_needed` appended for `drafting`.
 Entries 45..46 are `editorial.route_ids_set` and `editorial.image_base_set` appended for the shared content handoff.
+Entries 47..56 declare the `call`, `declare`, and `io` library entries plus the `posting` tool access, audit, answer,
+and edit-blob handoff entries.
 
 Design sources: [docs/posting/records.md](../../../../docs/posting/records.md) and
 [docs/posting/channels.md](../../../../docs/posting/channels.md).
@@ -64,6 +66,16 @@ Design sources: [docs/posting/records.md](../../../../docs/posting/records.md) a
 | 44 | 4140 | `editorial.pub_attention_needed` | external | 40 | none | 72 |
 | 45 | 4141 | `editorial.route_ids_set` | external | 16 | text 256 | 304 |
 | 46 | 4142 | `editorial.image_base_set` | external | 8 | text 256 | 296 |
+| 47 | 4143 | `call.asked` | external | 32 | text 65,472 | 65,536 |
+| 48 | 4144 | `call.reply` | external | 16 | text 65,488 | 65,536 |
+| 49 | 4145 | `declare.row` | external | 48 | text 32,768 | 32,848 |
+| 50 | 4146 | `io.blob_part` | external | 24 | text 65,480 | 65,536 |
+| 51 | 4147 | `io.blob_close` | external | 32 | none | 64 |
+| 52 | 4148 | `editorial.posting_approver_set` | external | 8 | none | 40 |
+| 53 | 4149 | `editorial.posting_editor_set` | external | 8 | none | 40 |
+| 54 | 4150 | `editorial.posting_audited` | external | 32 | none | 64 |
+| 55 | 4151 | `editorial.posting_answered` | internal | 96 | text 4,096 | 4,224 |
+| 56 | 4152 | `editorial.posting_edit_blob` | internal | 216 | none | 248 |
 
 ## Decisions
 

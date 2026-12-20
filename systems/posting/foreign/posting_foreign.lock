@@ -30,4 +30,16 @@ range field count 0 16
 range field cut 0 1
 range record var_len 1 32
 range record url_len 9 256
-head 7 c2c079d407badb1a571087f5ef6f7f44c8a69d111928049a1cf5a320215f20ba
+7 call.request_7 2fd9256ddb9d8de4fc0b591782da80e69b1eab3cb4e22573b17083e2a3ee409a
+range field ticket.tool 0 159
+range field ticket.caller 1 3
+range field address.system 1 16
+range field address.slot 1 5
+range field args_bytes 0 65472
+8 endpoints.verdict cb64345ca050d8da554b08391e4116d6eaa652935427cbac8556fbdf88a85483
+range field address.system 1 16
+range field address.slot 1 5
+range field row_kind 1 5
+range field verdict 1 6
+range field row 0 191
+head 9 3545b597be3d5c0be441955cbf9ec2155fd4c4d0aafdff27abdefd287ffd1bee

@@ -1,5 +1,8 @@
 #include <string.h>
 
+#include "lib/mod/call/catalog/call_catalog.h"
+#include "lib/mod/declare/catalog/declare_catalog.h"
+#include "lib/mod/endpoints/catalog/endpoints_catalog.h"
 #include "systems/posting/foreign/posting_foreign.h"
 #include "systems/posting/system/posting_system.h"
 #include "systems/venue/calendar/catalog/calendar_catalog.h"
@@ -32,6 +35,34 @@ static const ev_system postshadow_venue_stub = {
     .inbox_inputs = POSTSHADOW_VENUE_INBOX_INPUTS,
 };
 
+static void postshadow_front_noop(const ev_view *view, const ev_head *head,
+                                  const unsigned char *payload, ev_out *out) {
+    (void)view; (void)head; (void)payload; (void)out;
+}
+
+static const ev_entry *const postshadow_front_entries[] = {
+    &call_request_7_entry, &endpoints_verdict_entry, &call_reply_entry, &declare_row_entry};
+static const ev_catalog *const postshadow_front_libs[] = {&call_library, &endpoints_library, &declare_library};
+static const ev_catalog postshadow_front_catalog = {
+    .name = "frontstub.mcp", .scope = 1, .entries = postshadow_front_entries, .entry_count = 4,
+    .libraries = postshadow_front_libs, .library_count = 3};
+static const ev_emit postshadow_front_emits[] = {
+    {.kind = 4096, .most = 1, .entry = &call_request_7_entry},
+    {.kind = 4097, .most = 1, .entry = &endpoints_verdict_entry}};
+static const ev_handler postshadow_front_handlers[] = {
+    {.kind = 4098, .least = sizeof(call_reply), .entry = &call_reply_entry, .handle = postshadow_front_noop},
+    {.kind = 4099, .least = sizeof(declare_row), .entry = &declare_row_entry, .handle = postshadow_front_noop},
+    {.kind = EV_KIND_STARTED, .least = sizeof(ev_started), .entry = &ev_rt_started_entry,
+     .handle = postshadow_front_noop, .emits = postshadow_front_emits, .emit_count = 2}};
+static const ev_module postshadow_front_mod = {
+    .name = "mcp.standin", .handlers = postshadow_front_handlers, .handler_count = 3};
+static const ev_instance postshadow_front_inst[] = {{.module = &postshadow_front_mod}};
+static const ev_subsystem postshadow_front_sub[] = {
+    {.name = "mcp", .catalog = &postshadow_front_catalog, .instances = postshadow_front_inst, .instance_count = 1}};
+static const ev_system postshadow_front_stub = {
+    .name = "frontstub", .subsystems = postshadow_front_sub, .subsystem_count = 1,
+    .step_bytes = 262144, .inbox_bytes = 0, .inbox_inputs = 0};
+
 static const ev_route postshadow_routes[] = {
     {1, CALENDAR_EVENT_SET, 0, POSTING_FOREIGN_CALENDAR_EVENT_SET, &calendar_event_set_entry, false},
     {1, CALENDAR_EVENT_NAMED, 0, POSTING_FOREIGN_CALENDAR_EVENT_NAMED, &calendar_event_named_entry, false},
@@ -43,9 +74,14 @@ static const ev_route postshadow_routes[] = {
      &calendar_event_tickets_set_entry, false},
     {1, CALENDAR_EVENT_IMAGES_SET, 0, POSTING_FOREIGN_CALENDAR_EVENT_IMAGES_SET,
      &calendar_event_images_set_entry, false},
+    {2, 4096, 0, POSTING_FOREIGN_CALL_REQUEST_7, &call_request_7_entry, false},
+    {2, 4097, 0, POSTING_FOREIGN_ENDPOINTS_VERDICT, &endpoints_verdict_entry, false},
+    {0, EDITORIAL_CALL_REPLY, 2, 4098, &call_reply_entry, false},
+    {0, EDITORIAL_DECLARE_ROW, 2, 4099, &declare_row_entry, false},
 };
 
-static const ev_system *const postshadow_systems[POSTSHADOW_SYSTEM_COUNT] = {&posting_system, &postshadow_venue_stub};
+static const ev_system *const postshadow_systems[POSTSHADOW_SYSTEM_COUNT] = {
+    &posting_system, &postshadow_venue_stub, &postshadow_front_stub};
 
 static const ev_application postshadow_app = {
     .name = "posting",

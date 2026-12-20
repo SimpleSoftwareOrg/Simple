@@ -1,0 +1,74 @@
+#include <stddef.h>
+#include <string.h>
+
+#include "systems/posting/editorial/posting_view/src/posting_view_internal.h"
+
+static void posting_view_thunk_posting_answered(const ev_view *view, const ev_head *head,
+                                                const unsigned char *payload, ev_out *out) {
+    editorial_posting_answered event;
+    memcpy(&event, payload, sizeof event);
+    posting_view_on_posting_answered(view, head, &event, out);
+}
+
+static const ev_emit posting_view_posting_answered_emits[] = {
+    {.kind = EDITORIAL_CALL_REPLY, .most = 1, .entry = &call_reply_entry},
+    {.kind = EDITORIAL_IO_BLOB_PART, .most = 1, .entry = &io_blob_part_entry},
+    {.kind = EDITORIAL_IO_BLOB_CLOSE, .most = 1, .entry = &io_blob_close_entry},
+};
+
+static const ev_handler posting_view_handlers[] = {
+    {.kind = EDITORIAL_POSTING_ANSWERED, .least = sizeof(editorial_posting_answered),
+     .entry = &editorial_posting_answered_entry, .handle = posting_view_thunk_posting_answered,
+     .emits = posting_view_posting_answered_emits,
+     .emit_count = sizeof posting_view_posting_answered_emits / sizeof posting_view_posting_answered_emits[0]},
+};
+
+static const ev_read posting_view_reads[] = {
+    {.selector = "editorial.posts", .bytes = sizeof(posts_state)},
+    {.selector = "editorial.publications", .bytes = sizeof(publications_book)},
+    {.selector = "editorial.drafting", .bytes = sizeof(drafting_state)},
+};
+
+const ev_module posting_view_module = {
+    .name = "editorial.posting_view",
+    .handlers = posting_view_handlers,
+    .handler_count = sizeof posting_view_handlers / sizeof posting_view_handlers[0],
+    .reads = posting_view_reads,
+    .read_count = sizeof posting_view_reads / sizeof posting_view_reads[0],
+    .state_bytes = 0,
+    .scratch_bytes = sizeof(posting_view_scratch),
+};
+
+const posts_state *posting_view_read_posts(const ev_view *view) {
+    return ev_view_state(view, 0, sizeof(posts_state));
+}
+
+const publications_book *posting_view_read_pubs(const ev_view *view) {
+    return ev_view_state(view, 1, sizeof(publications_book));
+}
+
+const drafting_state *posting_view_read_drafting(const ev_view *view) {
+    return ev_view_state(view, 2, sizeof(drafting_state));
+}
+
+unsigned char *posting_view_emit_call_reply(ev_out *out, const call_reply *event, uint32_t tail_bytes) {
+    unsigned char *payload = ev_reserve(out, EDITORIAL_CALL_REPLY, CALL_REPLY_BYTES + tail_bytes);
+    if (payload == NULL) return NULL;
+    memcpy(payload, event, sizeof *event);
+    return payload + sizeof *event;
+}
+
+unsigned char *posting_view_emit_io_blob_part(ev_out *out, const io_blob_part *event, uint32_t tail_bytes) {
+    unsigned char *payload = ev_reserve(out, EDITORIAL_IO_BLOB_PART, IO_BLOB_PART_BYTES + tail_bytes);
+    if (payload == NULL) return NULL;
+    memcpy(payload, event, sizeof *event);
+    return payload + sizeof *event;
+}
+
+bool posting_view_emit_io_blob_close(ev_out *out, const io_blob_close *event) {
+    unsigned char *payload = ev_reserve(out, EDITORIAL_IO_BLOB_CLOSE, sizeof *event);
+    if (payload == NULL) return false;
+    memcpy(payload, event, sizeof *event);
+    ev_commit(out);
+    return true;
+}

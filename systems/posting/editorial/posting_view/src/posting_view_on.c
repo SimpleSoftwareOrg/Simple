@@ -1,0 +1,82 @@
+#include <string.h>
+
+#include "systems/posting/editorial/posting_view/src/posting_view_internal.h"
+
+static void fill_text_line(rows *builder, const void *subject) {
+    const core_str_t *text = subject;
+    rows_begin(builder, POSTING_VIEW_SHAPE_LINE);
+    rows_text(builder, POSTING_VIEW_KEY_TEXT, *text);
+}
+
+void posting_view_send_text(const posting_view_ctx *ctx, core_str_t text, uint8_t is_error) {
+    rows_reply reply = {.fill = fill_text_line, .subject = &text, .is_error = is_error};
+    call_reply fixed = {0};
+    uint32_t bytes = rows_prepare(&reply, ctx->answer->call.ticket.conn, &fixed);
+    unsigned char *tail = posting_view_emit_call_reply(ctx->out, &fixed, bytes);
+    if (tail == NULL) return;
+    if (bytes > 0) rows_fill(&reply, tail, bytes);
+    ev_commit(ctx->out);
+}
+
+static bool load_view_facts(const ev_view *view, ev_out *out, posting_view_ctx *ctx) {
+    uint32_t scratch_bytes = 0;
+    uint32_t tail_bytes = 0;
+    const unsigned char *tail = ev_view_tail(view, &tail_bytes);
+    ctx->scratch = ev_scratch(out, &scratch_bytes);
+    ctx->tail = (ev_bytes){.bytes = tail, .len = tail_bytes};
+    ctx->facts = (posting_view_facts){
+        .posts = posting_view_read_posts(view),
+        .pubs = posting_view_read_pubs(view),
+        .drafting = posting_view_read_drafting(view),
+    };
+    if (ctx->scratch == NULL || scratch_bytes < sizeof *ctx->scratch) return false;
+    if (ctx->tail.len != ctx->answer->tail_bytes) return false;
+    return ctx->facts.posts != NULL && ctx->facts.pubs != NULL && ctx->facts.drafting != NULL;
+}
+
+static void send_refusal(const posting_view_ctx *ctx) {
+    posting_view_buf buf = {.data = ctx->scratch->reply_buf, .cap = POSTING_VIEW_REPLY_MAX};
+    posting_view_buf_cstr(&buf, posting_view_reason_text(ctx->answer->reason));
+    posting_view_buf_raw(&buf, "\n", 1u);
+    posting_view_send_text(ctx, (core_str_t){buf.data, buf.used}, 1u);
+}
+
+static void send_broken_direct(ev_out *out, uint64_t conn) {
+    core_str_t text = core_str_from_cstr("Failed: the posting tool is not available; nothing was changed.\n");
+    rows_reply reply = {.fill = fill_text_line, .subject = &text, .is_error = 1u};
+    call_reply fixed = {0};
+    uint32_t bytes = rows_prepare(&reply, conn, &fixed);
+    unsigned char *tail = posting_view_emit_call_reply(out, &fixed, bytes);
+    if (tail == NULL) return;
+    if (bytes > 0) rows_fill(&reply, tail, bytes);
+    ev_commit(out);
+}
+
+static void dispatch_ok(const posting_view_ctx *ctx) {
+    uint8_t action = ctx->answer->action;
+    if (action == POSTING_TOOL_WAITING) { posting_view_render_waiting(ctx); return; }
+    if (action == POSTING_TOOL_SHOW) { posting_view_render_show(ctx); return; }
+    if (action == POSTING_TOOL_WHERE) { posting_view_render_where(ctx); return; }
+    if (action == POSTING_TOOL_APPROVE_PERIOD) { posting_view_render_period(ctx); return; }
+    posting_view_render_simple(ctx);
+}
+
+void posting_view_on_posting_answered(const ev_view *view, const ev_head *head,
+                                      const editorial_posting_answered *event, ev_out *out) {
+    posting_view_ctx ctx = {.answer = event, .out = out};
+    (void)head;
+    if (view == NULL || event == NULL || out == NULL) return;
+    if (!load_view_facts(view, out, &ctx)) {
+        send_broken_direct(out, event->call.ticket.conn);
+        return;
+    }
+    if (event->outcome == POSTING_OUTCOME_OK) {
+        dispatch_ok(&ctx);
+        return;
+    }
+    if (event->action == POSTING_TOOL_APPROVE_PERIOD && event->tail_bytes > 0) {
+        posting_view_render_period(&ctx);
+        return;
+    }
+    send_refusal(&ctx);
+}

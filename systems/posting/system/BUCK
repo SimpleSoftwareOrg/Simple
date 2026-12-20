@@ -5,7 +5,9 @@ c_library(
     srcs = ["posting_system.c"],
     headers = ["posting_system.h"],
     deps = [
+        "//lib/mod/call:call",
         "//lib/mod/clock/catalog:catalog",
+        "//lib/mod/declare:declare",
         "//lib/mod/io/catalog:catalog",
         "//lib/mod/outcall:outcall",
         "//systems/posting/assist/catalog:catalog",
@@ -23,6 +25,8 @@ c_library(
         "//systems/posting/editorial/catalog:catalog",
         "//systems/posting/editorial/drafting:drafting",
         "//systems/posting/editorial/editorial_rules:rules",
+        "//systems/posting/editorial/posting_ask:posting_ask",
+        "//systems/posting/editorial/posting_view:posting_view",
         "//systems/posting/editorial/posts:posts",
         "//systems/posting/editorial/publications:publications",
         "//systems/posting/editorial/schedule:schedule",
@@ -38,7 +42,10 @@ c_library(
     srcs = ["tests/posting_bench.c"],
     headers = ["tests/posting_bench.h"],
     deps = [
+        "//lib/mod/call/catalog:catalog",
         "//lib/mod/clock/catalog:catalog",
+        "//lib/mod/declare/catalog:catalog",
+        "//lib/mod/endpoints/catalog:catalog",
         "//systems/posting/editorial/catalog:catalog",
         "//systems/posting/editorial/posts:posts",
         "//systems/posting/editorial/publications:publications",
@@ -127,4 +134,22 @@ c_test(
     name = "posting_e2e_assist_test",
     srcs = ["tests/posting_e2e_assist_test.c"],
     deps = [":e2e_helpers"] + _TEST_DEPS,
+)
+
+c_test(
+    name = "posting_tool_system_test",
+    srcs = ["tests/posting_tool_system_test.c"],
+    deps = _TEST_DEPS + [
+        "//lib/fmt/sha256:sha256",
+        "//lib/mod/call/catalog:catalog",
+        "//lib/mod/declare/catalog:catalog",
+        "//lib/mod/endpoints/catalog:catalog",
+        "//lib/mod/io/catalog:catalog",
+        "//lib/rt/evstep:evstep",
+        "//lib/rt/rawfile:rawfile",
+        "//lib/view/declare:declare",
+        "//lib/view/rows:rows",
+        "//systems/posting/editorial/posting_ask:posting_ask",
+        "//systems/posting/editorial/posting_view:posting_view",
+    ],
 )
