@@ -10,12 +10,13 @@
 #include "lib/rt/evwire/evwire.h"
 #include "lib/sim/simclock/simclock.h"
 #include "systems/inbox/mail/messages/messages.h"
+#include "systems/inbox/mail/replies/replies.h"
 #include "systems/inbox/sources/reviews_in/reviews_in.h"
 #include "systems/inbox/sources/telegram_in/telegram_in.h"
 
 enum {
-    INBOX_BENCH_KINDS = 64,
-    INBOX_BENCH_REFS = 128,
+    INBOX_BENCH_KINDS = 96,
+    INBOX_BENCH_REFS = 192,
     INBOX_BENCH_INSTANCES = 8,
     INBOX_BENCH_AREA_BYTES = 4194304,
     INBOX_BENCH_SCRATCH_BYTES = 49152,
@@ -83,6 +84,14 @@ bool inbox_bench_set_tg_settings(inbox_bench *bench, uint32_t period_s, uint16_t
 bool inbox_bench_set_reviews_settings(inbox_bench *bench, uint32_t period_s, uint16_t cold_start_days);
 bool inbox_bench_set_retention(inbox_bench *bench, uint8_t channel, uint16_t open_days, uint16_t closed_days);
 bool inbox_bench_mark(inbox_bench *bench, uint16_t kind, const uint8_t message_id[MAIL_ID_BYTES], uint32_t person);
+bool inbox_bench_set_window(inbox_bench *bench, uint8_t channel, uint32_t window_s);
+bool inbox_bench_draft_reply(inbox_bench *bench, const mail_reply_draft *req);
+bool inbox_bench_edit_reply(inbox_bench *bench, const mail_reply_edit *req);
+bool inbox_bench_approve_reply(inbox_bench *bench, const mail_reply_approve *req);
+bool inbox_bench_reply_sent(inbox_bench *bench, const uint8_t reply_id[MAIL_ID_BYTES],
+                            const uint8_t far_id_hash[MAIL_HASH_BYTES]);
+bool inbox_bench_last_reply_ready(const inbox_bench *bench, mail_reply_ready *out_ready);
+bool inbox_bench_last_reply_reject(const inbox_bench *bench, mail_reply_rejected *out_rejected);
 bool inbox_bench_answer(inbox_bench *bench, const inbox_bench_answer_spec *spec);
 bool inbox_bench_restart(inbox_bench *bench);
 
@@ -93,6 +102,7 @@ uint32_t inbox_bench_count_log_kind(const inbox_bench *bench, uint16_t kind);
 bool inbox_bench_log_lacks(const inbox_bench *bench, const char *forbidden);
 
 const mail_messages_book *inbox_bench_mail(const inbox_bench *bench);
+const mail_replies_book *inbox_bench_replies(const inbox_bench *bench);
 const telegram_in_poll *inbox_bench_telegram(const inbox_bench *bench);
 const reviews_in_poll *inbox_bench_reviews(const inbox_bench *bench);
 const outcall_calls *inbox_bench_outcall(const inbox_bench *bench);

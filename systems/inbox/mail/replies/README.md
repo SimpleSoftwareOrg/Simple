@@ -1,0 +1,94 @@
+# mail.replies
+
+Pure state module for reply drafts, human approvals, answer windows, and sender outcomes in `systems/inbox/mail`.
+It holds no writable static data, performs no I/O, reads no clock, and calls no other module.
+Only `lib/fmt/sha256` is used to derive deterministic reply ids.
+
+Design source: [docs/posting/reading.md](../../../../docs/posting/reading.md) and
+[docs/posting/publish.md](../../../../docs/posting/publish.md).
+
+## Identity and recipient binding
+
+- `reply_id` is the first 16 bytes of `SHA-256(thread_id[16] || nonce[16])`.
+- Repeating `mail.reply_draft` with the same `(thread_id, nonce)` is an idempotent no-op.
+- Reply text is referenced only by `text_hash[32]` and `text_bytes` (`0..1048576`). No text byte enters any event.
+- A thread's `recipient_mark_hash` is captured from the first `mail.message_received` fact for that thread.
+- Later inbound facts for the same thread update `last_inbound_utc` and recent message ids but never overwrite
+  `recipient_mark_hash`.
+- No request entry carries a recipient mark or channel field. `mail.reply_draft` takes `thread_id` only.
+- Folding `mail.reply_drafted` and `mail.reply_ready` verifies that `recipient_mark_hash` matches the thread slot.
+
+## Author kind and disclosure flag
+
+- `author_kind` is closed: `person` (1, requires `person >= 1`) or `model` (2, requires `person == 0`).
+- A `model` draft sets `disclosure = 1`. A `person` draft sets `disclosure = 0`.
+- `mail.reply_edit` never clears `disclosure`: `disclosure = old_disclosure || (author_kind == model)`.
+- `mail.reply_edit` has no `disclosure` field.
+- Only `mail.reply_rewrite` clears `disclosure`. It requires `person >= 1` and a `text_hash` different from the
+  current revision, creates `revision + 1` with `author_kind = person`, and sets `disclosure = 0`.
+
+## States and transitions
+
+States: `empty` (0), `drafted` (1), `approved` (2), `ready` (3), `sent` (4), `failed` (5), `unknown` (6),
+`withdrawn` (7).
+
+- `drafted` -> `drafted` (edit, rewrite), `approved` (person approve), `withdrawn` (person).
+- `approved` -> `drafted` (edit, rewrite; clears approval), `ready` (emitted with approval), `withdrawn` (person).
+- `ready` -> `drafted` (edit, rewrite; clears approval), `sent` (sender), `failed` (sender), `unknown` (sender),
+  `withdrawn` (person).
+- `failed` -> `drafted` (edit, rewrite), `approved` (person approve), `withdrawn` (person).
+- `unknown` -> `sent` or `failed` via `mail.reply_resolve_unknown` (person only). Never made `ready` directly.
+- `sent` and `withdrawn` are closed and terminal.
+
+Approving emits `mail.reply_approved` and `mail.reply_ready` in the same step when all checks pass.
+When `mail.reply_sent` arrives (or `mail.reply_resolve_unknown` resolves as `sent`), the module emits
+`mail.mark_answered` for up to 8 newest unanswered inbound messages of the thread received at or before `approved_utc`.
+`mail.messages` decides whether each `mail.mark_answered` succeeds.
+
+## Answer window
+
+- Each channel has a configurable `window_s` (`0..31536000`) set by `mail.set_answer_window`.
+- `0` means no limit. Because `reading.md` names no numeric channel window, every channel defaults to `0`.
+- For `window_s > 0`, `closes_utc = last_inbound_utc + window_s` (saturating at `INT64_MAX`).
+- Approval is allowed when `now_utc < closes_utc` and refused at `now_utc >= closes_utc`.
+- A refusal emits `mail.reply_rejected` with `reason = 12` and `detail_utc = closes_utc`.
+
+## Rejection reason codes
+
+| Code | Name | Sentence |
+|---:|---|---|
+| 1 | `FULL` | The replies table has 256 open replies and cannot accept another draft. |
+| 2 | `NOT_FOUND` | The reply id does not exist in the replies state. |
+| 3 | `THREAD_UNKNOWN` | The thread id has no recorded inbound message and recipient mark. |
+| 4 | `BAD_INPUT` | The request carries an invalid field value or non-zero reserved bytes. |
+| 5 | `BAD_HASH` | The hash field is all zeroes or malformed. |
+| 6 | `BAD_CHANNEL` | The channel number is outside 1 to 16. |
+| 7 | `BAD_AUTHOR` | The author kind must be person or model. |
+| 8 | `PERSON_REQUIRED` | A person identifier greater than zero is required for this action. |
+| 9 | `BAD_TRANSITION` | The reply cannot make that state transition from its current state. |
+| 10 | `HASH_MISMATCH` | The approved hash or revision does not match the current draft. |
+| 11 | `SAME_HASH` | A person rewrite must change the text hash to clear the disclosure flag. |
+| 12 | `WINDOW_CLOSED` | The channel answer window for this thread has already closed. |
+| 13 | `IN_FLIGHT` | Another reply for this thread is already ready and in flight. |
+| 14 | `UNKNOWN_LOCKED` | A reply with unknown outcome cannot be made ready until a person resolves it. |
+| 15 | `BAD_WINDOW` | The answer window exceeds the allowed maximum of 31536000 seconds. |
+| 16 | `DUPLICATE` | A reply with this thread and nonce already exists. |
+
+## Capacities and eviction
+
+- `MAIL_REPLIES_CAP = 256` replies (at most 256 open replies).
+- `MAIL_REPLIES_THREADS_CAP = 256` tracked threads, `MAIL_REPLIES_MARK_BATCH = 8` recent messages per thread.
+- `mail_replies_book` is 125,080 bytes (`mail_reply_slot` 224 B, `mail_reply_thread_slot` 264 B, window slot 8 B).
+- At most one reply per thread may be in state `ready` (in flight) at a time.
+- When the table is full, a new draft evicts the oldest closed reply (`sent` or `withdrawn` by `closed_utc`, tie-break
+  `reply_id`). If all 256 slots are open, the new draft is refused with `FULL` (1).
+- When tracked threads are full, only threads with zero open replies are eligible for eviction (oldest first).
+
+## Selectors
+
+- `mail_replies_find` — look up one reply by `reply_id`.
+- `mail_replies_find_thread` — look up one thread's recorded mark, last inbound time, and recent message refs.
+- `mail_replies_waiting_approval` — list replies in state `drafted`, oldest first.
+- `mail_replies_for_thread` — list one thread's replies oldest first.
+- `mail_replies_in_flight` — return the single `ready` reply for one thread, or `NULL`.
+- `mail_replies_window_s` and `mail_replies_window_closes_utc` — effective window and close time for a thread.

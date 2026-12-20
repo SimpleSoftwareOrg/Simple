@@ -188,6 +188,117 @@ static void t_full_log_lacks_all_text_names_and_tokens(ctest_t *test) {
     }
 }
 
+static bool flow_seed_one_tg_message(ctest_t *test, uint8_t out_msg_id[MAIL_ID_BYTES],
+                                     uint8_t out_thread_id[MAIL_ID_BYTES]) {
+    static const char body[] =
+        "{\"ok\":true,\"result\":[{\"update_id\":90,\"message\":{\"message_id\":91,\"date\":1769940090,"
+        "\"chat\":{\"id\":1001,\"type\":\"private\"},\"from\":{\"id\":1001},\"text\":\"reply flow fake\"}}]}";
+    CHECK(test, open_flow_bench(test));
+    CHECK(test, inbox_bench_tick(&flow_bench, 0));
+    CHECK(test, inbox_bench_tick(&flow_bench, 1));
+    CHECK(test, answer_tg_body(body, 200, 1));
+    if (inbox_bench_mail(&flow_bench)->message_count == 0) return false;
+    memcpy(out_msg_id, inbox_bench_mail(&flow_bench)->messages[0].message_id, MAIL_ID_BYTES);
+    memcpy(out_thread_id, inbox_bench_mail(&flow_bench)->messages[0].thread_id, MAIL_ID_BYTES);
+    return true;
+}
+
+static bool flow_draft_model_reply(const uint8_t thread_id[MAIL_ID_BYTES], uint8_t nonce_tag,
+                                   uint8_t out_reply_id[MAIL_ID_BYTES], mail_reply_draft *out_draft) {
+    memset(out_draft, 0, sizeof *out_draft);
+    memcpy(out_draft->thread_id, thread_id, MAIL_ID_BYTES);
+    memset(out_draft->text_hash, 0xA5, MAIL_HASH_BYTES);
+    memset(out_draft->nonce, nonce_tag, MAIL_ID_BYTES);
+    out_draft->text_bytes = 48;
+    out_draft->author_kind = MAIL_AUTHOR_MODEL;
+    out_draft->person = 0;
+    if (!mail_replies_derive_id(thread_id, out_draft->nonce, out_reply_id)) return false;
+    return inbox_bench_draft_reply(&flow_bench, out_draft);
+}
+
+static void t_reply_model_draft_approved_inside_window_sent_marks_answered(ctest_t *test) {
+    uint8_t msg_id[MAIL_ID_BYTES];
+    uint8_t thread_id[MAIL_ID_BYTES];
+    uint8_t reply_id[MAIL_ID_BYTES];
+    uint8_t far_id[MAIL_HASH_BYTES];
+    mail_reply_draft draft;
+    mail_reply_approve approve;
+    mail_reply_ready ready;
+    CHECK(test, flow_seed_one_tg_message(test, msg_id, thread_id));
+    CHECK(test, inbox_bench_set_window(&flow_bench, SOURCES_CHANNEL_TELEGRAM, 86400));
+    CHECK(test, flow_draft_model_reply(thread_id, 0x11, reply_id, &draft));
+    CHECK(test, inbox_bench_tick(&flow_bench, 60));
+    memset(&approve, 0, sizeof approve);
+    memcpy(approve.reply_id, reply_id, MAIL_ID_BYTES);
+    memcpy(approve.expected_hash, draft.text_hash, MAIL_HASH_BYTES);
+    approve.revision = 1;
+    approve.person = 7;
+    CHECK(test, inbox_bench_approve_reply(&flow_bench, &approve));
+    CHECK(test, inbox_bench_last_reply_ready(&flow_bench, &ready));
+    CHECK_EQ_U64(test, ready.disclosure, 1);
+    CHECK_EQ_U64(test, ready.approved_by, 7);
+    memset(far_id, 0xC3, sizeof far_id);
+    CHECK(test, inbox_bench_reply_sent(&flow_bench, reply_id, far_id));
+    CHECK_EQ_U64(test, mail_replies_find(inbox_bench_replies(&flow_bench), reply_id)->state, 4);
+    CHECK_EQ_U64(test, mail_messages_find(inbox_bench_mail(&flow_bench), msg_id)->state, 3);
+}
+
+static void t_reply_approval_outside_window_is_refused(ctest_t *test) {
+    uint8_t msg_id[MAIL_ID_BYTES];
+    uint8_t thread_id[MAIL_ID_BYTES];
+    uint8_t reply_id[MAIL_ID_BYTES];
+    mail_reply_draft draft;
+    mail_reply_approve approve;
+    mail_reply_rejected rejected;
+    int64_t expected_close;
+    CHECK(test, flow_seed_one_tg_message(test, msg_id, thread_id));
+    CHECK(test, inbox_bench_set_window(&flow_bench, SOURCES_CHANNEL_TELEGRAM, 86400));
+    expected_close = mail_replies_find_thread(inbox_bench_replies(&flow_bench), thread_id)->last_inbound_utc + 86400;
+    CHECK(test, flow_draft_model_reply(thread_id, 0x22, reply_id, &draft));
+    CHECK(test, inbox_bench_tick(&flow_bench, 86400));
+    memset(&approve, 0, sizeof approve);
+    memcpy(approve.reply_id, reply_id, MAIL_ID_BYTES);
+    memcpy(approve.expected_hash, draft.text_hash, MAIL_HASH_BYTES);
+    approve.revision = 1;
+    approve.person = 7;
+    CHECK(test, inbox_bench_approve_reply(&flow_bench, &approve));
+    CHECK(test, inbox_bench_last_reply_reject(&flow_bench, &rejected));
+    CHECK_EQ_U64(test, rejected.reason, MAIL_REPLY_REJECT_WINDOW_CLOSED);
+    CHECK_EQ_I64(test, rejected.detail_utc, expected_close);
+    CHECK_EQ_U64(test, mail_replies_find(inbox_bench_replies(&flow_bench), reply_id)->state, 1);
+    CHECK_EQ_U64(test, mail_messages_find(inbox_bench_mail(&flow_bench), msg_id)->state, 1);
+}
+
+static void t_reply_edit_after_approval_returns_to_drafted(ctest_t *test) {
+    uint8_t msg_id[MAIL_ID_BYTES];
+    uint8_t thread_id[MAIL_ID_BYTES];
+    uint8_t reply_id[MAIL_ID_BYTES];
+    mail_reply_draft draft;
+    mail_reply_approve approve;
+    mail_reply_edit edit;
+    const mail_reply_slot *slot;
+    CHECK(test, flow_seed_one_tg_message(test, msg_id, thread_id));
+    CHECK(test, flow_draft_model_reply(thread_id, 0x33, reply_id, &draft));
+    memset(&approve, 0, sizeof approve);
+    memcpy(approve.reply_id, reply_id, MAIL_ID_BYTES);
+    memcpy(approve.expected_hash, draft.text_hash, MAIL_HASH_BYTES);
+    approve.revision = 1;
+    approve.person = 7;
+    CHECK(test, inbox_bench_approve_reply(&flow_bench, &approve));
+    CHECK_EQ_U64(test, mail_replies_find(inbox_bench_replies(&flow_bench), reply_id)->state, 3);
+    memset(&edit, 0, sizeof edit);
+    memcpy(edit.reply_id, reply_id, MAIL_ID_BYTES);
+    memset(edit.text_hash, 0xB6, MAIL_HASH_BYTES);
+    edit.text_bytes = 52;
+    edit.author_kind = MAIL_AUTHOR_PERSON;
+    edit.person = 7;
+    CHECK(test, inbox_bench_edit_reply(&flow_bench, &edit));
+    slot = mail_replies_find(inbox_bench_replies(&flow_bench), reply_id);
+    CHECK_EQ_U64(test, slot->state, 1);
+    CHECK_EQ_U64(test, slot->disclosure, 1);
+    CHECK_EQ_U64(test, slot->approved_by, 0);
+}
+
 CTEST_SUITE("inbox_flow",
             {"telegram_poll_two_allowed_one_dropped_offset_once",
              t_telegram_poll_two_allowed_one_dropped_offset_once},
@@ -198,4 +309,10 @@ CTEST_SUITE("inbox_flow",
             {"retention_sweep_removes_text_refs_and_keeps_records",
              t_retention_sweep_removes_text_refs_and_keeps_records},
             {"full_log_lacks_all_text_names_and_tokens",
-             t_full_log_lacks_all_text_names_and_tokens})
+             t_full_log_lacks_all_text_names_and_tokens},
+            {"reply_model_draft_approved_inside_window_sent_marks_answered",
+             t_reply_model_draft_approved_inside_window_sent_marks_answered},
+            {"reply_approval_outside_window_is_refused",
+             t_reply_approval_outside_window_is_refused},
+            {"reply_edit_after_approval_returns_to_drafted",
+             t_reply_edit_after_approval_returns_to_drafted})

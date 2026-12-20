@@ -12,8 +12,9 @@ System number 8 (after `venue` 1, `money` 2, `outside` 3, `front` 4, `trade` 5, 
 
 | Subsystem | Scope | Package | Role |
 |---|---:|---|---|
-| `mail` | 1 | `mail/catalog` | 14-entry `inbox.mail` catalog (`clock` library), lock file, tests |
+| `mail` | 1 | `mail/catalog` | 33-entry `inbox.mail` catalog (`clock` library), lock file, tests |
 | `mail` | 1 | `mail/messages` | Pure state module: messages, threads, retention sweep, eviction, selectors, fuzz target |
+| `mail` | 1 | `mail/replies` | Pure state module: reply drafts, disclosure flag, answer windows, approval, outcomes, fuzz target |
 | `sources` | 2 | `sources/catalog` | 25-entry `inbox.sources` catalog (`clock`, `io`, `outcall` libraries), lock file, tests |
 | `sources` | 2 | `sources/telegram_in` | Pure Telegram Bot API polling module, request codec, streaming JSON parser, fuzz target |
 | `sources` | 2 | `sources/reviews_in` | Pure business profile reviews polling module with token refresh, parser, fuzz target |
@@ -38,17 +39,21 @@ so the host loop carries `sources.message_ready` to `mail.receive_message` (iden
 | `sources` (`outcall.queue`) | `outcall.done` | `sources` (`telegram_in`, `reviews_in`) | Internal completion and wake trigger |
 | Clock driver | `clock.tick` (inputs) | `mail.messages`, `sources` (all 3) | External time ticks |
 | `sources` (all 3) | `clock.wake` (outlet) | Clock driver | External next-wake hint |
+| Person / host | `mail.reply_draft`, `mail.reply_edit`, `mail.reply_rewrite`, `mail.reply_approve`, `mail.reply_withdraw`, `mail.reply_resolve_unknown`, `mail.set_answer_window` (inputs) | `mail.replies` | External reply draft, approval, and answer window requests |
+| `mail` (`replies`) | `mail.reply_ready` (outlet) | Future sender | Approved reply ready to send with fixed recipient mark and disclosure flag |
+| Future sender | `mail.reply_sent`, `mail.reply_failed`, `mail.reply_unknown` (inputs) | `mail.replies` | External send outcome facts |
+| `mail` (`replies`) | `mail.mark_answered` | `mail` (`messages`) | Internal subsystem request emitted when a reply is sent |
 | Person / host | `mail.mark_seen`, `mail.mark_answered`, `mail.mark_dropped`, `mail.set_retention` (inputs) | `mail.messages` | External state transitions and retention config |
 | Host config | `sources.chat_added`, `sources.chat_removed`, `sources.settings_set`, `sources.reviews_settings` (inputs) | `sources` (`telegram_in`, `reviews_in`) | External allow-list and poll config |
 | `sources` | `sources.poll_started`, `sources.poll_ended`, `sources.text_span`, `sources.review_seen` (outlets) | Host / future slicer | External audit and span observations |
 
 ## What is external
 
-- All 14 `inbox.mail` entries and all 25 `inbox.sources` entries are marked `EV_EXTERNAL`.
-- Declared inputs (13): the 6 `mail` inputs, `sources` `clock.tick`, `outcall.answered`, `io.blob_stored`,
+- All 33 `inbox.mail` entries and all 25 `inbox.sources` entries are marked `EV_EXTERNAL`.
+- Declared inputs (23): the 16 `mail` inputs, `sources` `clock.tick`, `outcall.answered`, `io.blob_stored`,
   `chat_added`, `chat_removed`, `settings_set`, and `reviews_settings`.
-- Declared outlets (7): `outcall.request`, `clock.wake`, `message_ready`, `poll_started`, `poll_ended`,
-  `text_span`, and `review_seen`.
+- Declared outlets (8): `mail.reply_ready`, `outcall.request`, `clock.wake`, `message_ready`, `poll_started`,
+  `poll_ended`, `text_span`, and `review_seen`.
 - No secret, raw chat id, reviewer display name, or message/comment text enters any event.
 
 ## Retention promise and remaining gap
@@ -67,5 +72,5 @@ answered or dropped and reached its 7-day deadline earlier).
 
 ## Not yet built
 
-Linking into the club application, the MCP tool, outbound replies, other sources, the per-text removable blob
-driver, and the access-control wrapper using `systems/house/shared/house_access`.
+Linking into the club application, the MCP tool, sending replies on any channel, drafting text with a model,
+other sources, the per-text removable blob driver, and the access-control wrapper using `systems/house/shared/house_access`.

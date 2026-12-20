@@ -6,12 +6,12 @@ No application links `inbox_system` yet.
 
 | Part | Content |
 |---|---|
-| subsystem `mail` (slot 1) | `mail.messages` (1 instance; catalog `inbox.mail`, 14 entries, library `clock`) |
+| subsystem `mail` (slot 1) | `mail.messages`, `mail.replies` (2 instances; catalog `inbox.mail`, 33 entries, library `clock`) |
 | subsystem `sources` (slot 2) | `sources.telegram_in`, `sources.reviews_in`, `outcall.queue` (3 instances; catalog `inbox.sources`, 25 entries, libraries `clock`, `io`, `outcall`) |
 | foreign catalog | none (`NULL`) |
 | shared | none (`NULL`) |
-| inputs (13) | `mail`: `receive_message`, `mark_seen`, `mark_answered`, `mark_dropped`, `set_retention`, `clock.tick`; `sources`: `clock.tick`, `outcall.answered`, `io.blob_stored`, `chat_added`, `chat_removed`, `settings_set`, `reviews_settings` |
-| outlets (7) | `sources`: `outcall.request`, `clock.wake`, `message_ready`, `poll_started`, `poll_ended`, `text_span`, `review_seen` |
+| inputs (23) | `mail`: `receive_message`, `mark_seen`, `mark_answered`, `mark_dropped`, `set_retention`, `clock.tick`, `reply_draft`, `reply_edit`, `reply_rewrite`, `reply_approve`, `reply_withdraw`, `reply_resolve_unknown`, `set_answer_window`, `reply_sent`, `reply_failed`, `reply_unknown`; `sources`: `clock.tick`, `outcall.answered`, `io.blob_stored`, `chat_added`, `chat_removed`, `settings_set`, `reviews_settings` |
+| outlets (8) | `mail`: `reply_ready`; `sources`: `outcall.request`, `clock.wake`, `message_ready`, `poll_started`, `poll_ended`, `text_span`, `review_seen` |
 | initial | `outcall.queue`: `blobs.system` = 8 |
 | budgets | `step_bytes` 2,097,152, `inbox_bytes` 196,608, `inbox_inputs` 8, `scratch_bytes` 49,152 |
 
@@ -29,7 +29,7 @@ No application links `inbox_system` yet.
 
 ## Budgets and plan sizes
 
-- `evplan_need` returns `kinds` 41, `refs` 56, `instances` 4.
+- `evplan_need` returns `kinds` 60, `refs` 81, `instances` 5.
 - `evplan_largest_input` is 65,512 bytes (`outcall.answered`).
 - `step_bytes` is 2,097,152 (the next power of two above the worst-case `sources` tick bound plus 80 bytes).
 - The large tick bound comes from `outcall.queue`'s fan-out of up to 8 `outcall.go` records multiplied by the two

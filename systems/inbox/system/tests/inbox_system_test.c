@@ -6,6 +6,7 @@
 #include "lib/mod/outcall/outcall.h"
 #include "systems/inbox/mail/catalog/mail_catalog.h"
 #include "systems/inbox/mail/messages/messages.h"
+#include "systems/inbox/mail/replies/replies.h"
 #include "systems/inbox/sources/catalog/sources_catalog.h"
 #include "systems/inbox/sources/reviews_in/reviews_in.h"
 #include "systems/inbox/sources/telegram_in/telegram_in.h"
@@ -22,8 +23,9 @@ static void check_subsystems_and_instances(ctest_t *test) {
     CHECK_EQ_U64(test, inbox_system.subsystem_count, 2);
     CHECK_EQ_STR(test, inbox_system.subsystems[0].name, "mail");
     CHECK(test, inbox_system.subsystems[0].catalog == &mail_catalog);
-    CHECK_EQ_U64(test, inbox_system.subsystems[0].instance_count, 1);
+    CHECK_EQ_U64(test, inbox_system.subsystems[0].instance_count, 2);
     CHECK(test, inbox_system.subsystems[0].instances[0].module == &messages_module);
+    CHECK(test, inbox_system.subsystems[0].instances[1].module == &replies_module);
     CHECK_EQ_STR(test, inbox_system.subsystems[1].name, "sources");
     CHECK(test, inbox_system.subsystems[1].catalog == &sources_catalog);
     CHECK_EQ_U64(test, inbox_system.subsystems[1].instance_count, 3);
@@ -38,8 +40,8 @@ static void t_inbox_system_declaration_and_budgets_pinned(ctest_t *test) {
     check_subsystems_and_instances(test);
     CHECK(test, inbox_system.foreign == NULL);
     CHECK_EQ_U64(test, inbox_system.shared_count, 0);
-    CHECK_EQ_U64(test, inbox_system.input_count, 13);
-    CHECK_EQ_U64(test, inbox_system.outlet_count, 7);
+    CHECK_EQ_U64(test, inbox_system.input_count, 23);
+    CHECK_EQ_U64(test, inbox_system.outlet_count, 8);
     CHECK_EQ_U64(test, inbox_system.step_bytes, 2097152);
     CHECK_EQ_U64(test, inbox_system.inbox_bytes, 196608);
     CHECK_EQ_U64(test, inbox_system.inbox_inputs, 8);
@@ -65,17 +67,22 @@ static void t_message_ready_and_mail_receive_layout_match(ctest_t *test) {
                  offsetof(mail_receive_message, reserved));
 }
 
+static void check_inbox_selectors_present(ctest_t *test) {
+    CHECK(test, evplan_selector_named(&sys_bench.plan, 0, "mail.messages") != EVPLAN_NONE);
+    CHECK(test, evplan_selector_named(&sys_bench.plan, 0, "mail.replies") != EVPLAN_NONE);
+    CHECK(test, evplan_selector_named(&sys_bench.plan, 0, "sources.telegram_in") != EVPLAN_NONE);
+    CHECK(test, evplan_selector_named(&sys_bench.plan, 0, "sources.reviews_in") != EVPLAN_NONE);
+    CHECK(test, evplan_selector_named(&sys_bench.plan, 0, "outcall.calls") != EVPLAN_NONE);
+    CHECK(test, evplan_selector_named(&sys_bench.plan, 0, "outcall.blobs") != EVPLAN_NONE);
+}
+
 static void t_inbox_plan_builds_in_both_modes(ctest_t *test) {
     CHECK(test, inbox_bench_open(&sys_bench, EVWIRE_BENCH, &sys_report));
     CHECK(test, sys_bench.plan.built);
     CHECK(test, inbox_bench_open(&sys_bench, EVWIRE_STRICT, &sys_report));
     CHECK_EQ_STR(test, evwire_finding_name(sys_report.finding), "ok");
     CHECK(test, sys_bench.plan.built);
-    CHECK(test, evplan_selector_named(&sys_bench.plan, 0, "mail.messages") != EVPLAN_NONE);
-    CHECK(test, evplan_selector_named(&sys_bench.plan, 0, "sources.telegram_in") != EVPLAN_NONE);
-    CHECK(test, evplan_selector_named(&sys_bench.plan, 0, "sources.reviews_in") != EVPLAN_NONE);
-    CHECK(test, evplan_selector_named(&sys_bench.plan, 0, "outcall.calls") != EVPLAN_NONE);
-    CHECK(test, evplan_selector_named(&sys_bench.plan, 0, "outcall.blobs") != EVPLAN_NONE);
+    check_inbox_selectors_present(test);
 }
 
 static void t_inbox_blob_fate_tracks_unknown_hash(ctest_t *test) {

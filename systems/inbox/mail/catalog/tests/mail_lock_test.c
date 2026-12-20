@@ -21,7 +21,7 @@ static void t_mail_lock_matches(ctest_t *test) {
 static void t_mail_lock_is_stale_when_entry_removed(ctest_t *test) {
     evcat_lock_report report;
     ev_catalog shorter = mail_catalog;
-    shorter.entry_count = 13;
+    shorter.entry_count = 32;
     CHECK_EQ_I64(test, evcat_lock_check(&shorter, mail_lock, mail_lock_len, &report),
                  EVCAT_LOCK_ENTRY_REMOVED);
 }
