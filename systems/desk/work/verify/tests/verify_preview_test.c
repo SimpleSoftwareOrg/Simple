@@ -141,6 +141,37 @@ static void t_preview_rejects_corrupt_state(ctest_t *test) {
     CHECK(test, vb_out_preview_ended(0, 6, 0));
 }
 
+static void t_preview_typed_fields_match_and_mismatch(ctest_t *test) {
+    const uint8_t fields[3] = {1, 4, 3};
+    const uint8_t changed[3] = {1, 5, 3};
+    vb_ask ask = {1, 1, 55, 5};
+    CHECK(test, vb_open());
+    vb_load_standard_pb(test);
+    CHECK_EQ_I64(test, vb_start_run(1, 0, 77), EVTEST_OK);
+    CHECK_EQ_I64(test, vb_typed(1, 1, 77), EVTEST_OK);
+    CHECK_EQ_I64(test, vb_typed_fields(1, 1, fields, 3), EVTEST_OK);
+    CHECK(test, verify_has_typed_fields(vb_state()));
+    CHECK_EQ_I64(test, vb_preview(ask, changed, 3), EVTEST_OK);
+    CHECK(test, !vb_has_kind(WORK_PREVIEW_ASKED));
+    CHECK(test, vb_out_preview_ended(0, 3, 5));
+    CHECK(test, vb_out_gate_refused(2));
+    CHECK_EQ_U64(test, verify_preview_failed_field(vb_state()), 5);
+    CHECK(test, vb_open());
+    vb_load_standard_pb(test);
+    CHECK_EQ_I64(test, vb_start_run(1, 0, 77), EVTEST_OK);
+    CHECK_EQ_I64(test, vb_typed(1, 1, 77), EVTEST_OK);
+    CHECK_EQ_I64(test, vb_typed_fields(1, 1, fields, 3), EVTEST_OK);
+    CHECK_EQ_I64(test, vb_preview(ask, fields, 3), EVTEST_OK);
+    CHECK(test, vb_has_kind(WORK_PREVIEW_ASKED));
+    CHECK_EQ_I64(test, vb_replied(ask, WORK_QKIND_STEP, 2), EVTEST_OK);
+    CHECK_EQ_U64(test, vb_outputs(), 0);
+    CHECK_EQ_I64(test, vb_replied(ask, WORK_QKIND_PREVIEW, 1), EVTEST_OK);
+    CHECK_EQ_I64(test, vb_replied(ask, WORK_QKIND_PREVIEW, 1), EVTEST_OK);
+    CHECK_EQ_I64(test, vb_replied(ask, WORK_QKIND_PREVIEW, 1), EVTEST_OK);
+    CHECK(test, vb_out_preview_ended(1, 0, 0));
+    CHECK(test, verify_gate_is_open(vb_state()));
+}
+
 CTEST_SUITE("verify_preview",
             {"preview_asks_one_question_per_field_and_passes",
              t_preview_asks_one_question_per_field_and_passes},
@@ -151,4 +182,5 @@ CTEST_SUITE("verify_preview",
              t_preview_wrong_frame_or_question_is_unavailable},
             {"preview_rejects_duplicate_and_out_of_bounds_fields",
              t_preview_rejects_duplicate_and_out_of_bounds_fields},
-            {"preview_rejects_corrupt_state", t_preview_rejects_corrupt_state})
+            {"preview_rejects_corrupt_state", t_preview_rejects_corrupt_state},
+            {"preview_typed_fields_match_and_mismatch", t_preview_typed_fields_match_and_mismatch})

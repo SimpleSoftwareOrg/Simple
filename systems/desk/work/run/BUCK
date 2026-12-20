@@ -13,6 +13,7 @@ c_library(
         "src/run_glue.h",
     ],
     deps = [
+        "//lib/fmt/sha256:sha256",
         "//lib/rt/evcontract:evcontract",
         "//systems/desk/guest/catalog:catalog",
     ],

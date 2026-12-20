@@ -88,6 +88,7 @@ static void site_rest_state_thunk_site_cleared(void *state, const ev_head *head,
 
 static const ev_emit site_rest_run_wanted_emits[] = {
     {.kind = WORK_SITE_START_REFUSED, .most = 1, .entry = &work_site_start_refused_entry},
+    {.kind = WORK_SITE_START_ALLOWED, .most = 1, .entry = &work_site_start_allowed_entry},
 };
 
 static const ev_emit site_rest_run_ended_emits[] = {
@@ -183,6 +184,14 @@ bool site_rest_emit_work_site_clear_refused(ev_out *out, const work_site_clear_r
 
 bool site_rest_emit_work_site_start_refused(ev_out *out, const work_site_start_refused *event) {
     unsigned char *payload = ev_reserve(out, WORK_SITE_START_REFUSED, sizeof *event);
+    if (payload == NULL) return false;
+    memcpy(payload, event, sizeof *event);
+    ev_commit(out);
+    return true;
+}
+
+bool site_rest_emit_start_allowed(ev_out *out, const work_site_start_allowed *event) {
+    unsigned char *payload = ev_reserve(out, WORK_SITE_START_ALLOWED, sizeof *event);
     if (payload == NULL) return false;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);

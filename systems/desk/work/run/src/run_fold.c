@@ -99,6 +99,7 @@ static void run_reset_active_counters(run_state *state) {
     state->gate_open = 0;
     state->gate_refused_flag = 0;
     state->waiting_verify = 0;
+    state->waiting_readback = 0;
     state->verify_question = WORK_QID_NONE;
 }
 
@@ -115,6 +116,7 @@ void run_state_on_run_started(run_state *state, const ev_head *head, const work_
     state->active_flags = event->flags;
     state->active = 1;
     state->run_phase = RUN_STATE_RUNNING;
+    state->last_stop_detail = 0;
     run_reset_active_counters(state);
 }
 
@@ -146,6 +148,12 @@ void run_state_on_step_ended(run_state *state, const ev_head *head, const work_s
     if (event->result == WORK_STEP_RES_OK || event->result == WORK_STEP_RES_SKIPPED) {
         state->step_phase = WORK_PHASE_NONE;
     }
+    if (event->result == WORK_STEP_RES_OK && event->step_index < RUN_MAX_STEPS &&
+        (uint32_t)event->step_index + 1u >= state->step_count &&
+        (state->steps[event->step_index].flags & WORK_STEP_FLAG_SUBMIT) != 0u) {
+        state->waiting_readback = 1u;
+        state->run_phase = RUN_STATE_WAIT_READBACK;
+    }
 }
 
 void run_state_on_verify_asked(run_state *state, const ev_head *head, const work_verify_asked *event) {
@@ -160,6 +168,20 @@ void run_state_on_verify_answered(run_state *state, const ev_head *head, const w
     if (state->active == 0u || event->run_id != state->run_id) return;
     if (event->step_index != state->step_index) return;
     state->waiting_verify = 0;
+}
+
+void run_state_on_verify_replied(run_state *state, const ev_head *head, const work_verify_replied *event) {
+    (void)head;
+    if (event->question_kind != WORK_QKIND_STEP) return;
+    if (state->active == 0u || event->run_id != state->run_id) return;
+    if (event->step_index != state->step_index) return;
+    state->waiting_verify = 0;
+}
+
+void run_state_on_run_stop_detail(run_state *state, const ev_head *head, const work_run_stop_detail *event) {
+    (void)head;
+    if (event->run_id != state->run_id && event->run_id != state->last_run_id) return;
+    state->last_stop_detail = event->detail;
 }
 
 void run_state_on_gate_opened(run_state *state, const ev_head *head, const work_gate_opened *event) {
@@ -191,6 +213,7 @@ void run_state_on_run_ended(run_state *state, const ev_head *head, const work_ru
     state->active = 0;
     state->step_phase = WORK_PHASE_NONE;
     state->waiting_verify = 0;
+    state->waiting_readback = 0;
     state->last_run_id = event->run_id;
     state->last_step_index = event->last_step;
     state->last_result = event->result;
@@ -206,13 +229,13 @@ void run_state_on_tick(run_state *state, const ev_head *head, const work_tick *e
     state->total_wait_ticks = run_add_ticks_sat(state->total_wait_ticks, event->count);
 }
 
-void run_state_on_screen_frame(run_state *state, const ev_head *head, const guest_screen_frame *event) {
+void run_state_on_screen_frame(run_state *state, const ev_head *head, const work_guest_screen_frame *event) {
     (void)head;
     memcpy(state->last_frame_hash, event->hash, sizeof state->last_frame_hash);
     state->has_frame = 1;
 }
 
-void run_state_on_console_locked(run_state *state, const ev_head *head, const guest_console_locked *event) {
+void run_state_on_console_locked(run_state *state, const ev_head *head, const work_guest_console_locked *event) {
     (void)head;
     (void)event;
     state->console_locked = 1;

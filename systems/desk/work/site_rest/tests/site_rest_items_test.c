@@ -1,4 +1,5 @@
 #include <stdint.h>
+#include <string.h>
 
 #include "ctest/ctest.h"
 #include "systems/desk/work/site_rest/tests/site_rest_bench.h"
@@ -104,11 +105,13 @@ static void t_run_wanted_emits_start_refused(ctest_t *test) {
     CHECK(test, site_rest_bench_open());
     CHECK_EQ_I64(test, site_rest_bench_run_wanted(50u, site_rest_bench_time_us(0)), EVTEST_OK);
     CHECK_EQ_U64(test, site_rest_bench_count_kind(WORK_SITE_START_REFUSED), 0u);
+    CHECK_EQ_U64(test, site_rest_bench_count_kind(WORK_SITE_START_ALLOWED), 1u);
     CHECK_EQ_I64(test, site_rest_bench_run_started(20u, 50u, site_rest_bench_time_us(0)), EVTEST_OK);
     CHECK_EQ_I64(test, site_rest_bench_run_ended_at(20u, WORK_RESULT_STOPPED,
                  WORK_STOP_UNEXPECTED_SCREEN, site_rest_bench_time_us(10)), EVTEST_OK);
     CHECK_EQ_I64(test, site_rest_bench_run_wanted(50u, site_rest_bench_time_us(20)), EVTEST_OK);
     CHECK_EQ_U64(test, site_rest_bench_count_kind(WORK_SITE_START_REFUSED), 1u);
+    CHECK_EQ_U64(test, site_rest_bench_count_kind(WORK_SITE_START_ALLOWED), 0u);
     CHECK(test, site_rest_bench_get_start_refused(0u, &refused));
     CHECK_EQ_U64(test, refused.reason, 1u);
     CHECK_EQ_U64(test, refused.stop_reason, 2u);
@@ -116,9 +119,39 @@ static void t_run_wanted_emits_start_refused(ctest_t *test) {
     CHECK_EQ_I64(test, refused.until_us, site_rest_bench_time_us(86410));
 }
 
+static void t_two_playbooks_of_one_site_share_rest(ctest_t *test) {
+    work_run_started started = {0};
+    work_run_wanted wanted_same_site = {0};
+    work_run_wanted wanted_other_site = {0};
+    work_site_start_refused refused;
+    CHECK(test, site_rest_bench_open());
+    memset(started.playbook_hash, 11, WORK_HASH_BYTES);
+    started.run_id = 31u;
+    started.step_count = 1u;
+    started.site_id = 7u;
+    CHECK_EQ_I64(test, site_rest_bench_step_raw(WORK_RUN_STARTED, &started, sizeof started,
+                 site_rest_bench_time_us(0)), EVTEST_OK);
+    CHECK_EQ_I64(test, site_rest_bench_run_ended_at(31u, WORK_RESULT_STOPPED,
+                 WORK_STOP_UNEXPECTED_SCREEN, site_rest_bench_time_us(10)), EVTEST_OK);
+    memset(wanted_same_site.playbook_hash, 22, WORK_HASH_BYTES);
+    wanted_same_site.site_id = 7u;
+    CHECK_EQ_I64(test, site_rest_bench_step_raw(WORK_RUN_WANTED, &wanted_same_site,
+                 sizeof wanted_same_site, site_rest_bench_time_us(20)), EVTEST_OK);
+    CHECK_EQ_U64(test, site_rest_bench_count_kind(WORK_SITE_START_ALLOWED), 0u);
+    CHECK(test, site_rest_bench_get_start_refused(0u, &refused));
+    CHECK_EQ_U64(test, refused.reason, 1u);
+    memset(wanted_other_site.playbook_hash, 11, WORK_HASH_BYTES);
+    wanted_other_site.site_id = 8u;
+    CHECK_EQ_I64(test, site_rest_bench_step_raw(WORK_RUN_WANTED, &wanted_other_site,
+                 sizeof wanted_other_site, site_rest_bench_time_us(20)), EVTEST_OK);
+    CHECK_EQ_U64(test, site_rest_bench_count_kind(WORK_SITE_START_ALLOWED), 1u);
+    CHECK_EQ_U64(test, site_rest_bench_count_kind(WORK_SITE_START_REFUSED), 0u);
+}
+
 CTEST_SUITE("site_rest_items",
             {"one_item_per_site_and_reason", t_one_item_per_site_and_reason},
             {"open_items_listed_oldest_first", t_open_items_listed_oldest_first},
             {"clear_specific_or_all_items", t_clear_specific_or_all_items},
             {"clear_refused_reasons_pinned", t_clear_refused_reasons_pinned},
-            {"run_wanted_emits_start_refused", t_run_wanted_emits_start_refused})
+            {"run_wanted_emits_start_refused", t_run_wanted_emits_start_refused},
+            {"two_playbooks_of_one_site_share_rest", t_two_playbooks_of_one_site_share_rest})

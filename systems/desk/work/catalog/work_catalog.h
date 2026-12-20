@@ -5,6 +5,8 @@
 #include <stdint.h>
 
 #include "lib/rt/evdecl/evdecl.h"
+#include "systems/desk/work/catalog/work_bridge.h"
+#include "systems/desk/work/catalog/work_seams.h"
 
 enum {
     WORK_SCOPE = 2,
@@ -33,7 +35,7 @@ enum {
 };
 
 enum {
-    WORK_ENTRIES = 31,
+    WORK_ENTRIES = 43,
     WORK_STEPS_MAX = 64, WORK_STEP_INDEX_MAX = 63, WORK_NAME_BYTES = 32, WORK_JOB_ID_BYTES = 16,
     WORK_PUB_ID_BYTES = 16, WORK_HASH_BYTES = 32, WORK_STEP_BYTES = 120, WORK_PLAYBOOK_TAIL_MAX = 7680,
     WORK_PREVIEW_FIELDS_MAX = 12, WORK_FIELD_REF_BYTES = 40, WORK_PREVIEW_TAIL_MAX = 480,
@@ -473,8 +475,7 @@ extern const ev_entry work_verify_answered_entry;
 extern const ev_entry work_gate_opened_entry;
 extern const ev_entry work_gate_refused_entry;
 extern const ev_entry work_run_ended_entry;
-extern const ev_entry work_rejected_entry;
-extern const ev_entry work_tick_entry;
+extern const ev_entry work_tick_entry; extern const ev_entry work_rejected_entry;
 extern const ev_entry work_typed_content_entry;
 extern const ev_entry work_preview_fields_entry;
 extern const ev_entry work_preview_asked_entry;

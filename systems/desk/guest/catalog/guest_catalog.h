@@ -35,11 +35,14 @@ enum {
     GUEST_CONSOLE_LANDMARK_SET = GUEST_SCOPE * EV_SCOPE_KINDS + 24,
     GUEST_CONSOLE_LANDMARK_WANTED = GUEST_SCOPE * EV_SCOPE_KINDS + 25,
     GUEST_CONSOLE_LANDMARK_CHECKED = GUEST_SCOPE * EV_SCOPE_KINDS + 26,
-    GUEST_CONSOLE_STOP_REQUESTED = GUEST_SCOPE * EV_SCOPE_KINDS + 27
+    GUEST_CONSOLE_STOP_REQUESTED = GUEST_SCOPE * EV_SCOPE_KINDS + 27,
+    GUEST_DRIVER_POINTER_MOVE = GUEST_SCOPE * EV_SCOPE_KINDS + 28,
+    GUEST_DRIVER_BUTTON = GUEST_SCOPE * EV_SCOPE_KINDS + 29,
+    GUEST_DRIVER_KEY = GUEST_SCOPE * EV_SCOPE_KINDS + 30
 };
 
 enum {
-    GUEST_ENTRIES = 28,
+    GUEST_ENTRIES = 31,
     GUEST_TEXT_MAX = 2048,
     GUEST_BTN_LEFT = 1,
     GUEST_BTN_MIDDLE = 2,
@@ -457,6 +460,9 @@ extern const ev_entry guest_console_landmark_set_entry;
 extern const ev_entry guest_console_landmark_wanted_entry;
 extern const ev_entry guest_console_landmark_checked_entry;
 extern const ev_entry guest_console_stop_requested_entry;
+extern const ev_entry guest_driver_pointer_move_entry;
+extern const ev_entry guest_driver_button_entry;
+extern const ev_entry guest_driver_key_entry;
 extern const ev_catalog guest_catalog;
 
 #endif

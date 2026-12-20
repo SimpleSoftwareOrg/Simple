@@ -32,6 +32,18 @@ static const ev_entry *const work_entries[] = {
     &work_site_clear_refused_entry,
     &work_person_needed_entry,
     &work_site_start_refused_entry,
+    &work_guest_click_wanted_entry,
+    &work_guest_type_wanted_entry,
+    &work_guest_key_wanted_entry,
+    &work_guest_screen_wanted_entry,
+    &work_guest_input_refused_entry,
+    &work_guest_screen_frame_entry,
+    &work_guest_screen_refused_entry,
+    &work_guest_console_locked_entry,
+    &work_site_start_allowed_entry,
+    &work_typed_fields_entry,
+    &work_run_stop_detail_entry,
+    &work_verify_replied_entry,
 };
 
 const ev_catalog work_catalog = {

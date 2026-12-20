@@ -64,12 +64,13 @@ static void vf_copy_ev(const void *src, uint32_t bytes, uint16_t ev_kind, uint32
 
 static void vf_build_work_event(uint8_t choice, const uint8_t *rec, uint32_t *out_pair) {
     if (choice == 0u) {
-        work_verify_answered event = {0};
+        work_verify_replied event = {0};
         event.run_id = vf_u32(rec, VF_REC_BYTES, 1);
         event.step_index = rec[5];
         event.question_code = rec[6];
         event.answer_code = rec[7];
-        vf_copy_ev(&event, sizeof event, WORK_VERIFY_ANSWERED, out_pair);
+        event.question_kind = rec[8];
+        vf_copy_ev(&event, sizeof event, WORK_VERIFY_REPLIED, out_pair);
     } else if (choice == 1u) {
         work_tick event = {.count = vf_u32(rec, VF_REC_BYTES, 1)};
         vf_copy_ev(&event, sizeof event, WORK_TICK, out_pair);

@@ -6,8 +6,11 @@ Holds no writable static data, performs no I/O, reads no clock, and calls no oth
 ## Behaviour
 
 - **Index per run:** folds `work.playbook_loaded`, `work.step_classes_set`, `work.retention_set`, `work.run_started`,
-  `work.step_started`, `work.step_ended`, `work.verify_asked`, `work.verify_answered`, `work.verify_usage`,
-  `work.run_ended`, `work.frame_removed`, `work.tick`, and `guest.screen_frame`.
+  `work.step_started`, `work.step_ended`, `work.verify_asked`, `work.verify_answered`, `work.verify_replied`,
+  `work.verify_usage`, `work.readback_started`, `work.readback_ended`, `work.run_ended`, `work.frame_removed`,
+  `work.tick`, and `guest.screen_frame`.
+  Frames arriving between `work.readback_started` and `work.readback_ended` are indexed under that read-back
+  run even after `work.run_ended`, and eviction skips the active read-back run.
 - **Run record:** keeps playbook hash and version (assigned monotonically per distinct loaded hash starting at 1),
   approval hash (`work.run_started.content_hash`), first and last event sequence numbers (the events themselves are
   the input log), captured frames, and verifier exchanges with token totals.

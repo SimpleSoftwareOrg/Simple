@@ -5,10 +5,11 @@ Holds no writable static data, performs no I/O, reads no clock, and calls no oth
 
 ## Site key
 
-The existing `work.run_wanted` and `work.run_started` entries carry `playbook_hash[32]` and a 16-bit `site_id`,
-with no narrower site hash.
-This module uses `playbook_hash` (32 bytes) as the site key and maps `run_id` to `playbook_hash` by folding
-`work.run_started` in a 64-entry ring buffer (plus the active run slot).
+The `work.run_wanted` and `work.run_started` entries carry a 16-bit `site_id` (playbooks carry no site id).
+`site_rest_site_key(site_id, out)` encodes `site_id` in little-endian bytes `0..1` of a zero-padded
+32-byte `site_key` so two playbooks of one site share one rest and block.
+This module maps `run_id` to `site_key` by folding `work.run_started` in a 64-entry ring buffer
+(plus the active run slot).
 
 ## Stop classification
 
@@ -52,10 +53,10 @@ All other stops for a person (`WORK_RESULT_STOPPED`, `WORK_RESULT_WAITS_PERSON`,
     4. Minimum gap since last run end (`WORK_START_TOO_SOON`, 4)
     5. Outside UTC working hours (`WORK_START_OUTSIDE_HOURS`, 3)
     6. Otherwise allowed (`WORK_START_ALLOWED`, 0)
-  - The `work.run_wanted` handler emits `work.site_start_refused` with the same decision fields when refused and
-    nothing when allowed.
-    Because `run` is unchanged by this task and `work.rejected` is locked to `1..9`, refusal uses the appended
-    `work.site_start_refused` entry.
+  - The `work.run_wanted` handler emits `work.site_start_refused` with the same decision fields when refused
+    and internal `work.site_start_allowed` when allowed so `work.run` starts only allowed runs.
+  - `work.readback_ended` skips emitting `work.person_needed` while `run_id` is still active because
+    `work.run` emits `work.run_ended` and `site_rest_on_run_ended` emits the single `work.person_needed`.
 - **Restart and replay:**
   Folding the stored log again restores identical state and produces the exact same decisions.
 
@@ -78,6 +79,6 @@ live block or rest.
 
 ## Selectors
 
-`site_rest_may_start`, `site_rest_get_site`, `site_rest_list_open` (oldest first), `site_rest_open_count`,
+`site_rest_site_key`, `site_rest_may_start`, `site_rest_get_site`, `site_rest_list_open` (oldest first), `site_rest_open_count`,
 `site_rest_site_count`, `site_rest_warning_rest_s`, `site_rest_other_rest_s`, `site_rest_run_gap_s`,
 `site_rest_hours_enabled`, `site_rest_work_start_min`, `site_rest_work_end_min`, `site_rest_is_warning_stop`.

@@ -69,6 +69,44 @@ static void t_open_gate_allows_submit_and_completes_run(ctest_t *test) {
     CHECK_EQ_I64(test, run_bench_tick(1), EVTEST_OK);
     CHECK_EQ_I64(test, run_bench_frame(5, 1), EVTEST_OK);
     CHECK_EQ_I64(test, run_bench_answer(WORK_VERIFY_YES, 1, 1), EVTEST_OK);
+    CHECK(test, run_is_active(run_bench_state()));
+    CHECK(test, run_waiting_readback(run_bench_state()));
+    CHECK_EQ_U64(test, run_current_state(run_bench_state()), 7);
+    CHECK_EQ_I64(test, run_bench_readback_ended(1, WORK_RB_RES_LIVE, WORK_STOP_NONE, WORK_NEXT_NONE), EVTEST_OK);
+    CHECK(test, run_bench_out_ended(1, 0, 0));
+    CHECK(test, !run_is_active(run_bench_state()));
+}
+
+static void t_readback_unknown_ends_run_unknown(ctest_t *test) {
+    run_step steps[2];
+    run_bench_make_step(&steps[0], WORK_STEP_WAIT, 0, 10);
+    run_bench_make_step(&steps[1], WORK_STEP_CLICK, WORK_STEP_FLAG_SUBMIT, 10);
+    CHECK(test, run_bench_open());
+    CHECK_EQ_I64(test, run_bench_load(steps, 2, 1, 100), EVTEST_OK);
+    CHECK_EQ_I64(test, run_bench_want(0, 17), EVTEST_OK);
+    CHECK_EQ_I64(test, run_bench_gate_open(1, 1), EVTEST_OK);
+    CHECK_EQ_I64(test, run_bench_frame(4, 0), EVTEST_OK);
+    CHECK_EQ_I64(test, run_bench_answer(WORK_VERIFY_YES, 1, 0), EVTEST_OK);
+    CHECK_EQ_I64(test, run_bench_tick(1), EVTEST_OK);
+    CHECK_EQ_I64(test, run_bench_frame(5, 1), EVTEST_OK);
+    CHECK_EQ_I64(test, run_bench_answer(WORK_VERIFY_YES, 1, 1), EVTEST_OK);
+    CHECK_EQ_I64(test, run_bench_readback_ended(1, WORK_RB_RES_UNKNOWN, WORK_STOP_NONE, WORK_NEXT_PERSON), EVTEST_OK);
+    CHECK(test, run_bench_out_ended(3, 0, 2));
+    CHECK_EQ_U64(test, run_last_result(run_bench_state()), 3);
+}
+
+static void t_verify_replied_ignores_other_question_kinds(ctest_t *test) {
+    run_step step;
+    run_bench_make_step(&step, WORK_STEP_WAIT, 0, 10);
+    CHECK(test, run_bench_open());
+    CHECK_EQ_I64(test, run_bench_load(&step, 1, 0, 100), EVTEST_OK);
+    CHECK_EQ_I64(test, run_bench_want(0, 17), EVTEST_OK);
+    CHECK_EQ_I64(test, run_bench_frame(4, 0), EVTEST_OK);
+    CHECK_EQ_I64(test, run_bench_replied(WORK_QKIND_PREVIEW, WORK_VERIFY_NO, 1, 0), EVTEST_OK);
+    CHECK_EQ_U64(test, run_bench_outputs(), 0);
+    CHECK_EQ_I64(test, run_bench_replied(WORK_QKIND_READBACK, WORK_VERIFY_ABSENT, 1, 0), EVTEST_OK);
+    CHECK_EQ_U64(test, run_bench_outputs(), 0);
+    CHECK_EQ_I64(test, run_bench_replied(WORK_QKIND_STEP, WORK_VERIFY_YES, 1, 0), EVTEST_OK);
     CHECK(test, run_bench_out_ended(1, 0, 0));
 }
 
@@ -116,13 +154,13 @@ static void t_direct_load_playbook_stores_steps(ctest_t *test) {
 
 static void t_run_wanted_rejects_corrupt_stored_playbook(ctest_t *test) {
     static run_state preset;
-    work_run_wanted event = {0};
+    work_site_start_allowed event = {0};
     memset(&preset, 0, sizeof preset);
     preset.has_playbook = 1;
     preset.step_count = 1;
     CHECK(test, run_bench_open());
     CHECK(test, run_bench_preset(&preset));
-    CHECK_EQ_I64(test, run_bench_step_raw(WORK_RUN_WANTED, &event, sizeof event), EVTEST_OK);
+    CHECK_EQ_I64(test, run_bench_step_raw(WORK_SITE_START_ALLOWED, &event, sizeof event), EVTEST_OK);
     CHECK(test, run_bench_out_rejected(4));
     CHECK(test, !run_is_active(run_bench_state()));
 }
@@ -136,4 +174,6 @@ CTEST_SUITE("run_modes",
             {"run_wanted_rejects_bad_hash_flags_and_missing_playbook",
              t_run_wanted_rejects_bad_hash_flags_and_missing_playbook},
             {"direct_load_playbook_stores_steps", t_direct_load_playbook_stores_steps},
-            {"run_wanted_rejects_corrupt_stored_playbook", t_run_wanted_rejects_corrupt_stored_playbook})
+            {"run_wanted_rejects_corrupt_stored_playbook", t_run_wanted_rejects_corrupt_stored_playbook},
+            {"readback_unknown_ends_run_unknown", t_readback_unknown_ends_run_unknown},
+            {"verify_replied_ignores_other_question_kinds", t_verify_replied_ignores_other_question_kinds})

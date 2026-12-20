@@ -18,12 +18,6 @@ static evtest_kit vb_evkit;
 static const int64_t vb_time_us = INT64_C(1700000000000000);
 
 static const ev_entry *const vb_foreign_entries[] = {
-    &guest_input_click_wanted_entry,
-    &guest_input_type_wanted_entry,
-    &guest_input_key_wanted_entry,
-    &guest_screen_wanted_entry,
-    &guest_screen_frame_entry,
-    &guest_console_locked_entry,
     &guest_console_unlocked_entry,
 };
 
@@ -61,15 +55,17 @@ static const ev_kind_ref vb_inputs[] = {
     {WORK_READBACK_LOADED, &work_readback_loaded_entry},
     {WORK_RUN_STARTED, &work_run_started_entry},
     {WORK_TYPED_CONTENT, &work_typed_content_entry},
+    {WORK_TYPED_FIELDS, &work_typed_fields_entry},
     {WORK_PREVIEW_FIELDS, &work_preview_fields_entry},
     {WORK_VERIFY_ANSWERED, &work_verify_answered_entry},
+    {WORK_VERIFY_REPLIED, &work_verify_replied_entry},
     {WORK_STEP_STARTED, &work_step_started_entry},
     {WORK_STEP_ENDED, &work_step_ended_entry},
     {WORK_RUN_ENDED, &work_run_ended_entry},
     {WORK_TICK, &work_tick_entry},
     {WORK_READBACK_ADDRESS, &work_readback_address_entry},
-    {VB_FOREIGN_SCREEN_FRAME, &guest_screen_frame_entry},
-    {VB_FOREIGN_CONSOLE_LOCKED, &guest_console_locked_entry},
+    {VB_FOREIGN_SCREEN_FRAME, &work_guest_screen_frame_entry},
+    {VB_FOREIGN_CONSOLE_LOCKED, &work_guest_console_locked_entry},
     {VB_FOREIGN_CONSOLE_UNLOCKED, &guest_console_unlocked_entry},
 };
 
@@ -181,6 +177,39 @@ evtest_rc vb_preview(vb_ask ask, const uint8_t *fields, uint16_t count) {
     bytes = verify_pack_preview(&header, vb_refs_buf, vb_pack_buf, sizeof vb_pack_buf);
     if (bytes == 0u) return EVTEST_INVALID;
     return vb_step_raw(WORK_PREVIEW_FIELDS, vb_pack_buf, bytes);
+}
+
+static work_typed_field vb_typed_recs[WORK_TYPED_FIELDS_MAX];
+
+evtest_rc vb_typed_fields(uint32_t run_id, uint16_t step_index, const uint8_t *fields, uint16_t count) {
+    work_typed_fields header = {0};
+    uint32_t tail_bytes = (uint32_t)count * WORK_TYPED_FIELD_BYTES;
+    if (count == 0u || count > WORK_TYPED_FIELDS_MAX) return EVTEST_INVALID;
+    memset(vb_typed_recs, 0, sizeof vb_typed_recs);
+    header.run_id = run_id;
+    header.step_index = step_index;
+    header.field_count = count;
+    for (uint16_t index = 0; index < count; index++) {
+        uint8_t field_seed = 40u;
+        field_seed += fields[index];
+        vb_typed_recs[index].field_code = fields[index];
+        vb_typed_recs[index].field_len = 8u;
+        vb_fill(vb_typed_recs[index].field_hash, WORK_HASH_BYTES, field_seed);
+    }
+    memcpy(vb_pack_buf, &header, WORK_TYPED_FIELDS_BYTES);
+    memcpy(vb_pack_buf + WORK_TYPED_FIELDS_BYTES, vb_typed_recs, tail_bytes);
+    return vb_step_raw(WORK_TYPED_FIELDS, vb_pack_buf, WORK_TYPED_FIELDS_BYTES + tail_bytes);
+}
+
+evtest_rc vb_replied(vb_ask ask, uint8_t qkind, uint8_t code) {
+    work_verify_replied event = {0};
+    vb_fill(event.frame_hash, WORK_HASH_BYTES, ask.frame_seed);
+    event.run_id = ask.run_id;
+    event.step_index = ask.step_index;
+    event.question_code = ask.qid;
+    event.answer_code = code;
+    event.question_kind = qkind;
+    return vb_step_raw(WORK_VERIFY_REPLIED, &event, sizeof event);
 }
 
 evtest_rc vb_answer(vb_ask ask, uint8_t code) {

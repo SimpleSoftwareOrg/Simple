@@ -9,13 +9,13 @@
 #include "systems/desk/work/verify/verify.h"
 
 enum {
-    VB_FOREIGN_CLICK = EV_SCOPE_FOREIGN * EV_SCOPE_KINDS + 0,
-    VB_FOREIGN_TYPE = EV_SCOPE_FOREIGN * EV_SCOPE_KINDS + 1,
-    VB_FOREIGN_KEY = EV_SCOPE_FOREIGN * EV_SCOPE_KINDS + 2,
-    VB_FOREIGN_SCREEN_WANTED = EV_SCOPE_FOREIGN * EV_SCOPE_KINDS + 3,
-    VB_FOREIGN_SCREEN_FRAME = EV_SCOPE_FOREIGN * EV_SCOPE_KINDS + 4,
-    VB_FOREIGN_CONSOLE_LOCKED = EV_SCOPE_FOREIGN * EV_SCOPE_KINDS + 5,
-    VB_FOREIGN_CONSOLE_UNLOCKED = EV_SCOPE_FOREIGN * EV_SCOPE_KINDS + 6
+    VB_FOREIGN_CLICK = WORK_GUEST_CLICK_WANTED,
+    VB_FOREIGN_TYPE = WORK_GUEST_TYPE_WANTED,
+    VB_FOREIGN_KEY = WORK_GUEST_KEY_WANTED,
+    VB_FOREIGN_SCREEN_WANTED = WORK_GUEST_SCREEN_WANTED,
+    VB_FOREIGN_SCREEN_FRAME = WORK_GUEST_SCREEN_FRAME,
+    VB_FOREIGN_CONSOLE_LOCKED = WORK_GUEST_CONSOLE_LOCKED,
+    VB_FOREIGN_CONSOLE_UNLOCKED = EV_SCOPE_FOREIGN * EV_SCOPE_KINDS + 0
 };
 
 enum {
@@ -55,8 +55,10 @@ evtest_rc vb_load_playbook(const work_step *steps, uint16_t count, uint16_t gate
 evtest_rc vb_load_readback(const work_step *steps, uint16_t count, uint16_t max_tries, uint16_t spacing);
 evtest_rc vb_start_run(uint32_t run_id, uint8_t flags, uint8_t content_seed);
 evtest_rc vb_typed(uint32_t run_id, uint16_t step_index, uint8_t content_seed);
+evtest_rc vb_typed_fields(uint32_t run_id, uint16_t step_index, const uint8_t *fields, uint16_t count);
 evtest_rc vb_preview(vb_ask ask, const uint8_t *fields, uint16_t count);
 evtest_rc vb_answer(vb_ask ask, uint8_t code);
+evtest_rc vb_replied(vb_ask ask, uint8_t qkind, uint8_t code);
 evtest_rc vb_step_started(uint32_t run_id, uint16_t step_index, uint8_t phase);
 evtest_rc vb_step_ended(uint32_t run_id, uint16_t step_index, uint8_t result);
 evtest_rc vb_run_ended(uint32_t run_id, uint8_t result, uint8_t next_action);

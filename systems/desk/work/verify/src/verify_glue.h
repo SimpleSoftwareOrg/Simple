@@ -58,6 +58,9 @@ bool verify_emit_screen_wanted(ev_out *out, const guest_screen_wanted *event);
 bool verify_preview_header_ok(const work_preview_fields *header, uint32_t tail_bytes);
 bool verify_preview_tail_ok(const unsigned char *tail, uint32_t tail_bytes, uint16_t count);
 bool verify_preview_refs_ok(const work_field_ref *refs, uint16_t count);
+bool verify_typed_fields_ok(const work_typed_fields *header, ev_bytes tail);
+bool verify_find_typed_diff(const verify_state *state, const work_preview_fields *header,
+                            const unsigned char *tail, uint16_t *out_pair);
 bool verify_readback_header_ok(const work_readback_loaded *header, uint32_t tail_bytes);
 bool verify_readback_tail_ok(const unsigned char *tail, uint32_t tail_bytes, uint16_t count);
 bool verify_readback_steps_ok(const work_step *steps, uint16_t count);
@@ -77,10 +80,11 @@ void verify_preview_start(const verify_state *state, const work_preview_fields *
 void verify_preview_answer(const verify_state *state, const work_verify_answered *event, ev_out *out);
 
 void verify_readback_begin(const verify_state *state, ev_out *out, uint8_t trigger);
+void verify_readback_begin_ex(const verify_state *state, ev_out *out, uint8_t trigger, bool emit_missing);
 void verify_readback_emit_end(const verify_state *state, ev_out *out, verify_rb_end_spec spec,
                               const uint8_t frame_hash[WORK_HASH_BYTES]);
 void verify_readback_on_tick(const verify_state *state, const work_tick *event, ev_out *out);
-void verify_readback_on_frame(const verify_state *state, const guest_screen_frame *event, ev_out *out);
+void verify_readback_on_frame(const verify_state *state, const work_guest_screen_frame *event, ev_out *out);
 void verify_readback_answer(const verify_state *state, const work_verify_answered *event, ev_out *out);
 bool verify_readback_emit_step(const verify_state *state, uint16_t step_index, ev_out *out);
 
@@ -90,14 +94,16 @@ void verify_on_preview_fields(const ev_view *view, const ev_head *head, const wo
                               ev_out *out);
 void verify_on_verify_answered(const ev_view *view, const ev_head *head, const work_verify_answered *event,
                                ev_out *out);
+void verify_on_verify_replied(const ev_view *view, const ev_head *head, const work_verify_replied *event,
+                              ev_out *out);
 void verify_on_step_started(const ev_view *view, const ev_head *head, const work_step_started *event, ev_out *out);
 void verify_on_step_ended(const ev_view *view, const ev_head *head, const work_step_ended *event, ev_out *out);
 void verify_on_run_ended(const ev_view *view, const ev_head *head, const work_run_ended *event, ev_out *out);
 void verify_on_tick(const ev_view *view, const ev_head *head, const work_tick *event, ev_out *out);
-void verify_on_screen_frame(const ev_view *view, const ev_head *head, const guest_screen_frame *event, ev_out *out);
+void verify_on_screen_frame(const ev_view *view, const ev_head *head, const work_guest_screen_frame *event, ev_out *out);
 void verify_on_readback_address(const ev_view *view, const ev_head *head, const work_readback_address *event,
                                 ev_out *out);
-void verify_on_console_locked(const ev_view *view, const ev_head *head, const guest_console_locked *event,
+void verify_on_console_locked(const ev_view *view, const ev_head *head, const work_guest_console_locked *event,
                               ev_out *out);
 void verify_on_started(const ev_view *view, const ev_head *head, const ev_started *event, ev_out *out);
 
@@ -107,6 +113,8 @@ void verify_state_on_readback_loaded(verify_state *state, const ev_head *head, c
                                      ev_bytes tail);
 void verify_state_on_run_started(verify_state *state, const ev_head *head, const work_run_started *event);
 void verify_state_on_typed_content(verify_state *state, const ev_head *head, const work_typed_content *event);
+void verify_state_on_typed_fields(verify_state *state, const ev_head *head, const work_typed_fields *event,
+                                  ev_bytes tail);
 void verify_state_on_preview_fields(verify_state *state, const ev_head *head, const work_preview_fields *event,
                                     ev_bytes tail);
 void verify_state_on_preview_asked(verify_state *state, const ev_head *head, const work_preview_asked *event);
@@ -118,14 +126,15 @@ void verify_state_on_step_started(verify_state *state, const ev_head *head, cons
 void verify_state_on_run_ended(verify_state *state, const ev_head *head, const work_run_ended *event);
 void verify_state_on_verify_asked(verify_state *state, const ev_head *head, const work_verify_asked *event);
 void verify_state_on_verify_answered(verify_state *state, const ev_head *head, const work_verify_answered *event);
+void verify_state_on_verify_replied(verify_state *state, const ev_head *head, const work_verify_replied *event);
 void verify_state_on_readback_started(verify_state *state, const ev_head *head, const work_readback_started *event);
 void verify_state_on_readback_address(verify_state *state, const ev_head *head, const work_readback_address *event,
                                       ev_bytes tail);
 void verify_state_on_readback_ended(verify_state *state, const ev_head *head, const work_readback_ended *event,
                                     ev_bytes tail);
 void verify_state_on_tick(verify_state *state, const ev_head *head, const work_tick *event);
-void verify_state_on_screen_frame(verify_state *state, const ev_head *head, const guest_screen_frame *event);
-void verify_state_on_console_locked(verify_state *state, const ev_head *head, const guest_console_locked *event);
+void verify_state_on_screen_frame(verify_state *state, const ev_head *head, const work_guest_screen_frame *event);
+void verify_state_on_console_locked(verify_state *state, const ev_head *head, const work_guest_console_locked *event);
 void verify_state_on_console_unlocked(verify_state *state, const ev_head *head, const guest_console_unlocked *event);
 
 #endif

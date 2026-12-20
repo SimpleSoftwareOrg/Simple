@@ -56,6 +56,8 @@ static void verify_reset_gate_fields(verify_state *state) {
 
 static void verify_reset_run_fields(verify_state *state) {
     state->has_typed_hash = 0u;
+    state->has_typed_fields = 0u;
+    state->typed_field_count = 0u;
     state->lock_since_preview = 0u;
     state->preview_phase = VERIFY_PV_NONE;
     state->preview_passed = 0u;
@@ -93,6 +95,19 @@ void verify_state_on_typed_content(verify_state *state, const ev_head *head, con
     state->has_typed_hash = 1u;
 }
 
+void verify_state_on_typed_fields(verify_state *state, const ev_head *head, const work_typed_fields *event,
+                                  ev_bytes tail) {
+    (void)head;
+    if (state->active == 0u || event->run_id != state->run_id) return;
+    if (!verify_typed_fields_ok(event, tail)) return;
+    for (uint16_t index = 0; index < event->field_count; index++) {
+        memcpy(&state->typed_fields[index], tail.bytes + (uint32_t)index * WORK_TYPED_FIELD_BYTES,
+               sizeof state->typed_fields[index]);
+    }
+    state->typed_field_count = event->field_count;
+    state->has_typed_fields = 1u;
+}
+
 static void verify_store_preview_refs(verify_state *state, const work_preview_fields *event, const unsigned char *tail) {
     uint16_t index;
     memcpy(state->preview_frame_hash, event->frame_hash, sizeof state->preview_frame_hash);
@@ -112,14 +127,20 @@ static void verify_store_preview_refs(verify_state *state, const work_preview_fi
     }
 }
 
+static bool verify_preview_accepts(const verify_state *state, const work_preview_fields *event, ev_bytes tail) {
+    if (state->active == 0u || event->run_id != state->run_id) return false;
+    if (state->preview_phase == VERIFY_PV_ASKING || state->gate_used != 0u) return false;
+    if (!verify_preview_header_ok(event, tail.len)) return false;
+    return verify_preview_tail_ok(tail.bytes, tail.len, event->field_count);
+}
+
 void verify_state_on_preview_fields(verify_state *state, const ev_head *head, const work_preview_fields *event,
                                     ev_bytes tail) {
+    uint16_t pair[2] = {0u, 0u};
     (void)head;
-    if (state->active == 0u || event->run_id != state->run_id) return;
-    if (state->preview_phase == VERIFY_PV_ASKING || state->gate_used != 0u) return;
-    if (!verify_preview_header_ok(event, tail.len)) return;
-    if (!verify_preview_tail_ok(tail.bytes, tail.len, event->field_count)) return;
+    if (!verify_preview_accepts(state, event, tail)) return;
     if (state->has_playbook != 0u && event->step_index >= state->step_count) return;
+    if (state->has_typed_fields != 0u && verify_find_typed_diff(state, event, tail.bytes, pair)) return;
     verify_store_preview_refs(state, event, tail.bytes);
 }
 
@@ -231,6 +252,26 @@ void verify_state_on_verify_answered(verify_state *state, const ev_head *head, c
     }
 }
 
+void verify_state_on_verify_replied(verify_state *state, const ev_head *head, const work_verify_replied *event) {
+    work_verify_answered answered = {0};
+    (void)head;
+    if (event->question_kind == WORK_QKIND_STEP) return;
+    memcpy(answered.frame_hash, event->frame_hash, sizeof answered.frame_hash);
+    answered.run_id = event->run_id;
+    answered.step_index = event->step_index;
+    answered.question_code = event->question_code;
+    answered.answer_code = event->answer_code;
+    if (event->question_kind == WORK_QKIND_PREVIEW && state->preview_phase == VERIFY_PV_ASKING &&
+        state->active != 0u && event->run_id == state->run_id && event->step_index == state->preview_step_index) {
+        verify_fold_pv_answer(state, &answered);
+        return;
+    }
+    if (event->question_kind == WORK_QKIND_READBACK && state->readback_phase == VERIFY_RB_WAIT_VERIFY &&
+        event->run_id == state->readback_run_id) {
+        verify_fold_rb_answer(state, &answered);
+    }
+}
+
 void verify_state_on_readback_started(verify_state *state, const ev_head *head, const work_readback_started *event) {
     (void)head;
     if (event->try_index == 0u || event->try_index > WORK_READBACK_TRIES_MAX) return;
@@ -289,7 +330,7 @@ void verify_state_on_tick(verify_state *state, const ev_head *head, const work_t
     }
 }
 
-void verify_state_on_screen_frame(verify_state *state, const ev_head *head, const guest_screen_frame *event) {
+void verify_state_on_screen_frame(verify_state *state, const ev_head *head, const work_guest_screen_frame *event) {
     (void)head;
     memcpy(state->last_frame_hash, event->hash, sizeof state->last_frame_hash);
     state->has_frame = 1u;
@@ -309,7 +350,7 @@ void verify_state_on_screen_frame(verify_state *state, const ev_head *head, cons
     state->readback_phase = VERIFY_RB_WAIT_VERIFY;
 }
 
-void verify_state_on_console_locked(verify_state *state, const ev_head *head, const guest_console_locked *event) {
+void verify_state_on_console_locked(verify_state *state, const ev_head *head, const work_guest_console_locked *event) {
     (void)head;
     (void)event;
     state->console_locked = 1u;

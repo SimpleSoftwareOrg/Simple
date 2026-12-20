@@ -1,0 +1,41 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "guest_gate",
+    srcs = [
+        "src/guest_gate_core.c",
+        "src/guest_gate_glue.c",
+    ],
+    headers = [
+        "guest_gate.h",
+        "src/guest_gate_internal.h",
+    ],
+    deps = [
+        "//lib/rt/evcontract:evcontract",
+    ],
+    exported_deps = [
+        "//lib/rt/evdecl:evdecl",
+        "//systems/desk/guest/catalog:catalog",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_test(
+    name = "guest_gate_test",
+    srcs = ["tests/guest_gate_test.c"],
+    deps = [
+        ":guest_gate",
+        "//lib/rt/evtest:evtest",
+        "//systems/desk/guest/catalog:catalog",
+    ],
+)
+
+c_fuzz(
+    name = "guest_gate_fuzz",
+    srcs = ["tests/guest_gate_fuzz.c"],
+    deps = [
+        ":guest_gate",
+        "//lib/rt/evtest:evtest",
+        "//systems/desk/guest/catalog:catalog",
+    ],
+)

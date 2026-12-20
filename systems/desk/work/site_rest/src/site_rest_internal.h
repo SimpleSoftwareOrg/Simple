@@ -17,6 +17,7 @@ const site_rest_state *site_rest_read_state(const ev_view *view);
 bool site_rest_emit_work_person_needed(ev_out *out, const work_person_needed *event);
 bool site_rest_emit_work_site_clear_refused(ev_out *out, const work_site_clear_refused *event);
 bool site_rest_emit_work_site_start_refused(ev_out *out, const work_site_start_refused *event);
+bool site_rest_emit_start_allowed(ev_out *out, const work_site_start_allowed *event);
 
 int64_t site_rest_add_sec_sat(int64_t base_us, uint32_t secs);
 uint64_t site_rest_next_order(uint64_t *counter);

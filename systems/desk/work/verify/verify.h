@@ -54,11 +54,13 @@ typedef struct verify_state {
     uint16_t readback_url_len;
     uint16_t preview_field_count;
     uint16_t preview_index;
+    uint16_t typed_field_count;
     uint8_t active;
     uint8_t has_playbook;
     uint8_t has_readback;
     uint8_t has_frame;
     uint8_t has_typed_hash;
+    uint8_t has_typed_fields;
     uint8_t run_flags;
     uint8_t console_locked;
     uint8_t lock_since_preview;
@@ -79,7 +81,7 @@ typedef struct verify_state {
     uint8_t readback_result;
     uint8_t readback_stop_reason;
     uint8_t readback_trigger;
-    uint8_t reserved_pad[3];
+    uint8_t reserved_pad[8];
     uint8_t playbook_hash[WORK_HASH_BYTES];
     uint8_t active_job_id[WORK_JOB_ID_BYTES];
     uint8_t active_pub_id[WORK_PUB_ID_BYTES];
@@ -94,6 +96,7 @@ typedef struct verify_state {
     uint8_t preview_results[WORK_FIELD_MAX + 1];
     uint8_t results_pad[5];
     work_field_ref preview_refs[WORK_PREVIEW_FIELDS_MAX];
+    work_typed_field typed_fields[WORK_TYPED_FIELDS_MAX];
     work_step readback_steps[WORK_READBACK_STEPS_MAX];
     char readback_url[WORK_READBACK_URL_MAX];
 } verify_state;
@@ -123,6 +126,7 @@ uint16_t verify_readback_url_len(const verify_state *state);
 const char *verify_readback_url(const verify_state *state);
 bool verify_console_locked_since_preview(const verify_state *state);
 bool verify_has_typed_hash(const verify_state *state);
+bool verify_has_typed_fields(const verify_state *state);
 
 extern const ev_module verify_module;
 

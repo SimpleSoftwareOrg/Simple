@@ -29,6 +29,9 @@ static const ev_entry *const guest_entries[] = {
     &guest_console_landmark_wanted_entry,
     &guest_console_landmark_checked_entry,
     &guest_console_stop_requested_entry,
+    &guest_driver_pointer_move_entry,
+    &guest_driver_button_entry,
+    &guest_driver_key_entry,
 };
 
 const ev_catalog guest_catalog = {

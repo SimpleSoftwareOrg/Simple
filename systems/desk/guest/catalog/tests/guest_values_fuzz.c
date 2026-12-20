@@ -7,7 +7,9 @@
 #include "lib/rt/evcat/evcat.h"
 #include "systems/desk/guest/catalog/guest_catalog.h"
 
-enum { OWN_ENTRIES = 28, PAYLOAD_CAP = 2100, HEADER_BYTES = 2, RANGE_ROWS = 12 };
+enum { OWN_ENTRIES = 31, PAYLOAD_CAP = 2100, HEADER_BYTES = 2, RANGE_ROWS = 16 };
+
+_Static_assert(OWN_ENTRIES == GUEST_ENTRIES, "guest_values_fuzz covers every entry");
 
 typedef struct span {
     uint8_t offset;
@@ -39,7 +41,8 @@ static const shape shapes[OWN_ENTRIES] = {
     {16, 0, {8, 8}, {0, 0}},    {8, 0, {0, 8}, {0, 0}},    {8, 0, {0, 8}, {0, 0}},
     {16, 0, {9, 7}, {0, 0}},    {8, 0, {4, 4}, {0, 0}},    {16, 0, {8, 8}, {0, 0}},
     {40, 0, {38, 2}, {0, 0}},   {48, 0, {46, 2}, {0, 0}},  {16, 0, {11, 5}, {0, 0}},
-    {8, 0, {4, 4}, {0, 0}},
+    {8, 0, {4, 4}, {0, 0}},     {24, 0, {20, 4}, {0, 0}},  {16, 0, {14, 2}, {0, 0}},
+    {16, 0, {15, 1}, {0, 0}},
 };
 
 static const range_row ranges[RANGE_ROWS] = {
@@ -47,6 +50,8 @@ static const range_row ranges[RANGE_ROWS] = {
     {5, 12, 2, 1, 73},        {5, 14, 1, 0, 1},      {8, 0, 2, 1, 12},
     {16, 12, 4, 1, 16777216}, {16, 16, 4, 1, 16384}, {16, 20, 4, 1, 16384},
     {16, 56, 1, 0, 1},        {17, 0, 2, 1, 9},      {27, 0, 2, 1, 1},
+    {29, 12, 1, 1, 3},        {29, 13, 1, 0, 1},     {30, 12, 2, 1, 73},
+    {30, 14, 1, 0, 1},
 };
 
 static unsigned char buffer[PAYLOAD_CAP];

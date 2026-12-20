@@ -1,0 +1,25 @@
+#ifndef SYSTEMS_DESK_GUEST_GUEST_GATE_GUEST_GATE_H
+#define SYSTEMS_DESK_GUEST_GUEST_GATE_GUEST_GATE_H
+
+#include <stdbool.h>
+#include <stdint.h>
+
+#include "lib/rt/evdecl/evdecl.h"
+#include "systems/desk/guest/catalog/guest_catalog.h"
+
+enum {
+    GUEST_GATE_ERR_LOCKED = 1
+};
+
+typedef struct guest_gate_state {
+    uint8_t locked;
+    uint8_t reserved[7];
+} guest_gate_state;
+
+_Static_assert(sizeof(guest_gate_state) == 8, "guest_gate_state is 8 bytes");
+
+bool guest_gate_is_locked(const guest_gate_state *state);
+
+extern const ev_module guest_gate_module;
+
+#endif
