@@ -24,155 +24,104 @@ enum {
     WORK_PREVIEW_ASKED = WORK_SCOPE * EV_SCOPE_KINDS + 14, WORK_PREVIEW_ENDED = WORK_SCOPE * EV_SCOPE_KINDS + 15,
     WORK_GATE_RESULT = WORK_SCOPE * EV_SCOPE_KINDS + 16, WORK_READBACK_LOADED = WORK_SCOPE * EV_SCOPE_KINDS + 17,
     WORK_READBACK_STARTED = WORK_SCOPE * EV_SCOPE_KINDS + 18, WORK_READBACK_ADDRESS = WORK_SCOPE * EV_SCOPE_KINDS + 19,
-    WORK_READBACK_ENDED = WORK_SCOPE * EV_SCOPE_KINDS + 20
+    WORK_READBACK_ENDED = WORK_SCOPE * EV_SCOPE_KINDS + 20, WORK_STEP_CLASSES_SET = WORK_SCOPE * EV_SCOPE_KINDS + 21,
+    WORK_RETENTION_SET = WORK_SCOPE * EV_SCOPE_KINDS + 22, WORK_FRAME_REMOVED = WORK_SCOPE * EV_SCOPE_KINDS + 23,
+    WORK_VERIFY_USAGE = WORK_SCOPE * EV_SCOPE_KINDS + 24, WORK_SITE_REST_SET = WORK_SCOPE * EV_SCOPE_KINDS + 25,
+    WORK_SITE_HOURS_SET = WORK_SCOPE * EV_SCOPE_KINDS + 26, WORK_SITE_CLEARED = WORK_SCOPE * EV_SCOPE_KINDS + 27,
+    WORK_SITE_CLEAR_REFUSED = WORK_SCOPE * EV_SCOPE_KINDS + 28, WORK_PERSON_NEEDED = WORK_SCOPE * EV_SCOPE_KINDS + 29,
+    WORK_SITE_START_REFUSED = WORK_SCOPE * EV_SCOPE_KINDS + 30
 };
 
 enum {
-    WORK_ENTRIES = 21,
-    WORK_STEPS_MAX = 64,
-    WORK_STEP_INDEX_MAX = 63,
-    WORK_NAME_BYTES = 32,
-    WORK_JOB_ID_BYTES = 16,
-    WORK_PUB_ID_BYTES = 16,
-    WORK_HASH_BYTES = 32,
-    WORK_STEP_BYTES = 120,
-    WORK_PLAYBOOK_TAIL_MAX = 7680,
+    WORK_ENTRIES = 31,
+    WORK_STEPS_MAX = 64, WORK_STEP_INDEX_MAX = 63, WORK_NAME_BYTES = 32, WORK_JOB_ID_BYTES = 16,
+    WORK_PUB_ID_BYTES = 16, WORK_HASH_BYTES = 32, WORK_STEP_BYTES = 120, WORK_PLAYBOOK_TAIL_MAX = 7680,
     WORK_PREVIEW_FIELDS_MAX = 12, WORK_FIELD_REF_BYTES = 40, WORK_PREVIEW_TAIL_MAX = 480,
     WORK_READBACK_STEPS_MAX = 16, WORK_READBACK_TAIL_MAX = 1920, WORK_READBACK_URL_MAX = 512,
     WORK_READBACK_TRIES_DEFAULT = 3, WORK_READBACK_SPACING_DEFAULT = 60,
-    WORK_READBACK_TRIES_MAX = 16, WORK_READBACK_SPACING_MAX = 3600
+    WORK_READBACK_TRIES_MAX = 16, WORK_READBACK_SPACING_MAX = 3600,
+    WORK_STEP_CLASS_BYTES = 1, WORK_STEP_CLASSES_TAIL_MAX = 64,
+    WORK_RETENTION_KEEP = 1, WORK_RETENTION_SHORT = 2, WORK_RETENTION_MAX = 2,
+    WORK_SHORT_SPAN_DEFAULT_S = 86400, WORK_SHORT_SPAN_MIN_S = 3600, WORK_SHORT_SPAN_MAX_S = 2592000,
+    WORK_KEEP_SPAN_DEFAULT_S = 7776000, WORK_KEEP_SPAN_MIN_S = 604800, WORK_KEEP_SPAN_MAX_S = 63072000,
+    WORK_WARN_REST_DEFAULT_S = 86400, WORK_WARN_REST_MIN_S = 3600, WORK_WARN_REST_MAX_S = 2592000,
+    WORK_OTHER_REST_DEFAULT_S = 0, WORK_OTHER_REST_MAX_S = 2592000,
+    WORK_RUN_GAP_DEFAULT_S = 1800, WORK_RUN_GAP_MAX_S = 86400,
+    WORK_UTC_MIN_MAX = 1439
 };
 
 enum {
-    WORK_PLAYBOOK_LOADED_BYTES = 48,
-    WORK_RUN_WANTED_BYTES = 104,
-    WORK_RUN_STARTED_BYTES = 112,
-    WORK_STEP_STARTED_BYTES = 16,
-    WORK_STEP_ENDED_BYTES = 16,
-    WORK_VERIFY_ASKED_BYTES = 48,
-    WORK_VERIFY_ANSWERED_BYTES = 48,
-    WORK_GATE_OPENED_BYTES = 40,
-    WORK_GATE_REFUSED_BYTES = 40,
-    WORK_RUN_ENDED_BYTES = 48,
-    WORK_REJECTED_BYTES = 16,
-    WORK_TICK_BYTES = 8,
+    WORK_PLAYBOOK_LOADED_BYTES = 48, WORK_RUN_WANTED_BYTES = 104, WORK_RUN_STARTED_BYTES = 112,
+    WORK_STEP_STARTED_BYTES = 16, WORK_STEP_ENDED_BYTES = 16, WORK_VERIFY_ASKED_BYTES = 48,
+    WORK_VERIFY_ANSWERED_BYTES = 48, WORK_GATE_OPENED_BYTES = 40, WORK_GATE_REFUSED_BYTES = 40,
+    WORK_RUN_ENDED_BYTES = 48, WORK_REJECTED_BYTES = 16, WORK_TICK_BYTES = 8,
     WORK_TYPED_CONTENT_BYTES = 40, WORK_PREVIEW_FIELDS_BYTES = 48, WORK_PREVIEW_ASKED_BYTES = 80,
     WORK_PREVIEW_ENDED_BYTES = 48, WORK_GATE_RESULT_BYTES = 80, WORK_READBACK_LOADED_BYTES = 48,
-    WORK_READBACK_STARTED_BYTES = 48, WORK_READBACK_ADDRESS_BYTES = 16, WORK_READBACK_ENDED_BYTES = 80
+    WORK_READBACK_STARTED_BYTES = 48, WORK_READBACK_ADDRESS_BYTES = 16, WORK_READBACK_ENDED_BYTES = 80,
+    WORK_STEP_CLASSES_SET_BYTES = 40, WORK_RETENTION_SET_BYTES = 16,
+    WORK_FRAME_REMOVED_BYTES = 56, WORK_VERIFY_USAGE_BYTES = 48,
+    WORK_SITE_REST_SET_BYTES = 24, WORK_SITE_HOURS_SET_BYTES = 16, WORK_SITE_CLEARED_BYTES = 48,
+    WORK_SITE_CLEAR_REFUSED_BYTES = 48, WORK_PERSON_NEEDED_BYTES = 48, WORK_SITE_START_REFUSED_BYTES = 56
 };
 
 enum {
-    WORK_STOP_NONE = 0,
-    WORK_STOP_LANDMARK_FAILED = 1,
-    WORK_STOP_UNEXPECTED_SCREEN = 2,
-    WORK_STOP_PREVIEW_DIFFERS = 3,
-    WORK_STOP_CAP_REACHED = 4,
-    WORK_STOP_PERSON_AT_CONSOLE = 5,
-    WORK_STOP_VERIFIER_UNAVAILABLE = 6,
-    WORK_STOP_SUBMIT_GATE_CLOSED = 7,
-    WORK_STOP_MAX = 7
+    WORK_STOP_NONE = 0, WORK_STOP_LANDMARK_FAILED = 1, WORK_STOP_UNEXPECTED_SCREEN = 2,
+    WORK_STOP_PREVIEW_DIFFERS = 3, WORK_STOP_CAP_REACHED = 4, WORK_STOP_PERSON_AT_CONSOLE = 5,
+    WORK_STOP_VERIFIER_UNAVAILABLE = 6, WORK_STOP_SUBMIT_GATE_CLOSED = 7, WORK_STOP_MAX = 7
 };
 
 enum {
-    WORK_RESULT_NONE = 0,
-    WORK_RESULT_DONE = 1,
-    WORK_RESULT_STOPPED = 2,
-    WORK_RESULT_UNKNOWN = 3,
-    WORK_RESULT_WAITS_PERSON = 4,
-    WORK_RESULT_MAX = 4
+    WORK_RESULT_NONE = 0, WORK_RESULT_DONE = 1, WORK_RESULT_STOPPED = 2,
+    WORK_RESULT_UNKNOWN = 3, WORK_RESULT_WAITS_PERSON = 4, WORK_RESULT_MAX = 4
 };
 
 enum {
-    WORK_NEXT_NONE = 0,
-    WORK_NEXT_READBACK = 1,
-    WORK_NEXT_PERSON = 2,
-    WORK_NEXT_MAX = 2
+    WORK_NEXT_NONE = 0, WORK_NEXT_READBACK = 1, WORK_NEXT_PERSON = 2, WORK_NEXT_MAX = 2
 };
 
 enum {
-    WORK_STEP_NONE = 0,
-    WORK_STEP_MOVE = 1,
-    WORK_STEP_CLICK = 2,
-    WORK_STEP_TYPE = 3,
-    WORK_STEP_UPLOAD = 4,
-    WORK_STEP_KEY = 5,
-    WORK_STEP_WAIT = 6,
-    WORK_STEP_MAX = 6
+    WORK_STEP_NONE = 0, WORK_STEP_MOVE = 1, WORK_STEP_CLICK = 2, WORK_STEP_TYPE = 3,
+    WORK_STEP_UPLOAD = 4, WORK_STEP_KEY = 5, WORK_STEP_WAIT = 6, WORK_STEP_MAX = 6
 };
 
 enum {
-    WORK_PHASE_NONE = 0,
-    WORK_PHASE_ACT = 1,
-    WORK_PHASE_CAPTURE = 2,
-    WORK_PHASE_CHECK = 3,
-    WORK_PHASE_MAX = 3
+    WORK_PHASE_NONE = 0, WORK_PHASE_ACT = 1, WORK_PHASE_CAPTURE = 2, WORK_PHASE_CHECK = 3, WORK_PHASE_MAX = 3
 };
 
 enum {
-    WORK_STEP_FLAG_NONE = 0,
-    WORK_STEP_FLAG_SUBMIT = 1,
-    WORK_STEP_FLAG_PREVIEW = 2,
-    WORK_STEP_FLAG_LANDMARK = 4
+    WORK_STEP_FLAG_NONE = 0, WORK_STEP_FLAG_SUBMIT = 1, WORK_STEP_FLAG_PREVIEW = 2, WORK_STEP_FLAG_LANDMARK = 4
 };
 
 enum {
-    WORK_STEP_RES_OK = 1,
-    WORK_STEP_RES_STOPPED = 2,
-    WORK_STEP_RES_SKIPPED = 3,
-    WORK_STEP_RES_UNKNOWN = 4,
-    WORK_STEP_RES_MAX = 4
+    WORK_STEP_RES_OK = 1, WORK_STEP_RES_STOPPED = 2, WORK_STEP_RES_SKIPPED = 3,
+    WORK_STEP_RES_UNKNOWN = 4, WORK_STEP_RES_MAX = 4
 };
 
 enum {
-    WORK_RUN_FLAG_DRY_RUN = 1,
-    WORK_RUN_FLAG_PREPARE_ONLY = 2,
-    WORK_RUN_FLAG_MASK = 3
+    WORK_RUN_FLAG_DRY_RUN = 1, WORK_RUN_FLAG_PREPARE_ONLY = 2, WORK_RUN_FLAG_MASK = 3
 };
 
 enum {
-    WORK_QID_NONE = 0,
-    WORK_QID_SESSION_ALIVE = 1,
-    WORK_QID_NO_BLOCKER = 2,
-    WORK_QID_SCREEN_MATCHES = 3,
-    WORK_QID_LOCATE_CONTROL = 4,
-    WORK_QID_PREVIEW_MATCHES = 5,
-    WORK_QID_SUBMIT_READY = 6,
-    WORK_QID_READBACK_OUTCOME = 7,
-    WORK_QID_CHOOSE_NEXT_STEP = 8,
-    WORK_QID_MAX = 8
+    WORK_QID_NONE = 0, WORK_QID_SESSION_ALIVE = 1, WORK_QID_NO_BLOCKER = 2, WORK_QID_SCREEN_MATCHES = 3,
+    WORK_QID_LOCATE_CONTROL = 4, WORK_QID_PREVIEW_MATCHES = 5, WORK_QID_SUBMIT_READY = 6,
+    WORK_QID_READBACK_OUTCOME = 7, WORK_QID_CHOOSE_NEXT_STEP = 8, WORK_QID_MAX = 8
 };
 
 enum {
-    WORK_VERIFY_YES = 1,
-    WORK_VERIFY_NO = 2,
-    WORK_VERIFY_POINT = 3,
-    WORK_VERIFY_PRESENT = 4,
-    WORK_VERIFY_ABSENT = 5,
-    WORK_VERIFY_AMBIGUOUS = 6,
-    WORK_VERIFY_UNAVAILABLE = 7,
-    WORK_VERIFY_BAD_REPLY = 8,
-    WORK_VERIFY_MAX = 8
+    WORK_VERIFY_YES = 1, WORK_VERIFY_NO = 2, WORK_VERIFY_POINT = 3, WORK_VERIFY_PRESENT = 4,
+    WORK_VERIFY_ABSENT = 5, WORK_VERIFY_AMBIGUOUS = 6, WORK_VERIFY_UNAVAILABLE = 7,
+    WORK_VERIFY_BAD_REPLY = 8, WORK_VERIFY_MAX = 8
 };
 
 enum {
-    WORK_GATE_REFUSE_NOT_READY = 1,
-    WORK_GATE_REFUSE_PREVIEW = 2,
-    WORK_GATE_REFUSE_APPROVAL = 3,
-    WORK_GATE_REFUSE_LOCKED = 4,
-    WORK_GATE_REFUSE_MAX = 4
+    WORK_GATE_REFUSE_NOT_READY = 1, WORK_GATE_REFUSE_PREVIEW = 2, WORK_GATE_REFUSE_APPROVAL = 3,
+    WORK_GATE_REFUSE_LOCKED = 4, WORK_GATE_REFUSE_MAX = 4
 };
 
 enum {
-    WORK_REJECT_BUSY = 1,
-    WORK_REJECT_NO_PLAYBOOK = 2,
-    WORK_REJECT_HASH_MISMATCH = 3,
-    WORK_REJECT_BAD_PLAYBOOK = 4,
-    WORK_REJECT_BAD_FLAGS = 5,
-    WORK_REJECT_BAD_STEP = 6,
-    WORK_REJECT_BAD_ANSWER = 7,
-    WORK_REJECT_NO_RUN = 8,
-    WORK_REJECT_CONSOLE_LOCKED = 9,
-    WORK_REJECT_MAX = 9
+    WORK_REJECT_BUSY = 1, WORK_REJECT_NO_PLAYBOOK = 2, WORK_REJECT_HASH_MISMATCH = 3,
+    WORK_REJECT_BAD_PLAYBOOK = 4, WORK_REJECT_BAD_FLAGS = 5, WORK_REJECT_BAD_STEP = 6,
+    WORK_REJECT_BAD_ANSWER = 7, WORK_REJECT_NO_RUN = 8, WORK_REJECT_CONSOLE_LOCKED = 9, WORK_REJECT_MAX = 9
 };
 
 enum {
@@ -361,6 +310,75 @@ typedef struct work_readback_ended {
     uint8_t result; uint8_t next_action; uint8_t stop_reason; uint8_t reserved[5];
 } work_readback_ended;
 
+typedef struct work_step_class { uint8_t retention_class; } work_step_class;
+typedef struct work_step_classes_set {
+    uint8_t playbook_hash[WORK_HASH_BYTES]; uint16_t step_count; uint8_t reserved[6];
+} work_step_classes_set;
+typedef struct work_retention_set { uint32_t short_span_s; uint32_t keep_span_s; uint8_t reserved[8]; } work_retention_set;
+typedef struct work_frame_removed {
+    uint8_t frame_hash[WORK_HASH_BYTES]; int64_t removed_time_us;
+    uint32_t run_id; uint16_t step_index; uint8_t retention_class; uint8_t reserved[9];
+} work_frame_removed;
+typedef struct work_verify_usage {
+    uint8_t frame_hash[WORK_HASH_BYTES]; uint32_t run_id; uint32_t tokens_in; uint32_t tokens_out;
+    uint16_t step_index; uint8_t question_code; uint8_t answer_code;
+} work_verify_usage;
+
+enum {
+    WORK_START_ALLOWED = 0, WORK_START_WAITS_PERSON = 1, WORK_START_RESTING = 2,
+    WORK_START_OUTSIDE_HOURS = 3, WORK_START_TOO_SOON = 4, WORK_START_OTHER_ACTIVE = 5,
+    WORK_START_REFUSE_MAX = 5,
+    WORK_CLEAR_REFUSE_UNKNOWN_SITE = 1, WORK_CLEAR_REFUSE_NOTHING_OPEN = 2,
+    WORK_CLEAR_REFUSE_BAD_PERSON = 3, WORK_CLEAR_REFUSE_BAD_REASON = 4, WORK_CLEAR_REFUSE_MAX = 4
+};
+
+typedef struct work_site_rest_set {
+    uint32_t warning_rest_s;
+    uint32_t other_rest_s;
+    uint32_t run_gap_s;
+    uint8_t reserved[12];
+} work_site_rest_set;
+
+typedef struct work_site_hours_set {
+    uint16_t start_min_utc;
+    uint16_t end_min_utc;
+    uint8_t enabled;
+    uint8_t reserved[11];
+} work_site_hours_set;
+
+typedef struct work_site_cleared {
+    uint8_t site_key[WORK_HASH_BYTES];
+    int64_t cleared_time_us;
+    uint32_t person_id;
+    uint8_t stop_reason;
+    uint8_t reserved[3];
+} work_site_cleared;
+
+typedef struct work_site_clear_refused {
+    uint8_t site_key[WORK_HASH_BYTES];
+    uint32_t person_id;
+    uint8_t reason;
+    uint8_t stop_reason;
+    uint8_t reserved[10];
+} work_site_clear_refused;
+
+typedef struct work_person_needed {
+    uint8_t site_key[WORK_HASH_BYTES];
+    int64_t rest_until_us;
+    uint32_t run_id;
+    uint8_t stop_reason;
+    uint8_t reserved[3];
+} work_person_needed;
+
+typedef struct work_site_start_refused {
+    uint8_t site_key[WORK_HASH_BYTES];
+    int64_t until_us;
+    uint32_t run_id;
+    uint8_t reason;
+    uint8_t stop_reason;
+    uint8_t reserved[10];
+} work_site_start_refused;
+
 _Static_assert(sizeof(work_step) == WORK_STEP_BYTES, "work_step is 120 bytes");
 _Static_assert(offsetof(work_step, pos_y) == 4, "work_step.pos_y at 4");
 _Static_assert(offsetof(work_step, cap_ticks) == 8, "work_step.cap_ticks at 8");
@@ -466,6 +484,16 @@ extern const ev_entry work_readback_loaded_entry;
 extern const ev_entry work_readback_started_entry;
 extern const ev_entry work_readback_address_entry;
 extern const ev_entry work_readback_ended_entry;
+extern const ev_entry work_step_classes_set_entry;
+extern const ev_entry work_retention_set_entry;
+extern const ev_entry work_frame_removed_entry;
+extern const ev_entry work_verify_usage_entry;
+extern const ev_entry work_site_rest_set_entry;
+extern const ev_entry work_site_hours_set_entry;
+extern const ev_entry work_site_cleared_entry;
+extern const ev_entry work_site_clear_refused_entry;
+extern const ev_entry work_person_needed_entry;
+extern const ev_entry work_site_start_refused_entry;
 extern const ev_catalog work_catalog;
 
 #endif

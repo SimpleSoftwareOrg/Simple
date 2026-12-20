@@ -22,6 +22,16 @@ static const ev_entry *const work_entries[] = {
     &work_readback_started_entry,
     &work_readback_address_entry,
     &work_readback_ended_entry,
+    &work_step_classes_set_entry,
+    &work_retention_set_entry,
+    &work_frame_removed_entry,
+    &work_verify_usage_entry,
+    &work_site_rest_set_entry,
+    &work_site_hours_set_entry,
+    &work_site_cleared_entry,
+    &work_site_clear_refused_entry,
+    &work_person_needed_entry,
+    &work_site_start_refused_entry,
 };
 
 const ev_catalog work_catalog = {

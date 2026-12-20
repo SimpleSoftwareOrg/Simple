@@ -69,4 +69,36 @@ range field url_bytes 0 512
 range field result 1 2
 range field next_action 0 2
 range field stop_reason 0 7
-head 21 319c1c215ae6181e3657237ba9c590e909fc5514d16c39b9ebb280f15f8ba41c
+21 work.step_classes_set 5f7b2a44a72dcb5ac9fbed7be516de2c93b0bfcb891d6277169bda938a0a9dc1
+range field step_count 1 64
+range record retention_class 1 2
+22 work.retention_set bb7916f9e220f4ab5a7d84050b3933beefd9d4866b4a4e12b9c49dcae41c335d
+range field short_span_s 3600 2592000
+range field keep_span_s 604800 63072000
+23 work.frame_removed 1f34ff365929cd29bf29a07104bad70cf374543fdaf2623e07be8489e9366f06
+range field step_index 0 63
+range field retention_class 1 2
+24 work.verify_usage b07dbb5bf0fc68bba8d740a779af4c0e8b415ecf01acd9ed2bd91089ba1b4708
+range field step_index 0 63
+range field question_code 1 8
+range field answer_code 1 8
+25 work.site_rest_set b872148ee70f11486d8b3394a7c10e90bb0885cb7c3aac0bf1de848bb281363a
+range field warning_rest_s 3600 2592000
+range field other_rest_s 0 2592000
+range field run_gap_s 0 86400
+26 work.site_hours_set b2db283edf9270c4c104a00cfd845587d6156e26b996b4ada371d8dc7db84055
+range field start_min_utc 0 1439
+range field end_min_utc 0 1439
+range field enabled 0 1
+27 work.site_cleared 4766c116f336b43aec39d478c04afbd2640937ce9e54b538e9a4bc9e985cda21
+range field person_id 1 4294967295
+range field stop_reason 0 7
+28 work.site_clear_refused 1894bde68effbf19f9639d2b9ad5ce9e2b3adbeca6ee08a0cee033f04bcf9002
+range field reason 1 4
+range field stop_reason 0 7
+29 work.person_needed 81ff1622e05e20c4e447da2363cb16defa1fd878487b9e97c28a45b7963d04f3
+range field stop_reason 0 7
+30 work.site_start_refused b302daa859a16c322a49c5dd03547e4a09559b7f3e328b95a0d4fc74bad67130
+range field reason 1 5
+range field stop_reason 0 7
+head 31 5c869eb9fc015ba9afc2d0b7faf87748b8abb076ddeefb117e9812323f4353ae

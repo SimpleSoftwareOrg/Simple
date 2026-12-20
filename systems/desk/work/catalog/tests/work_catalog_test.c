@@ -9,7 +9,7 @@
 static void t_work_catalog_pins_kinds_and_limits(ctest_t *test) {
     CHECK_EQ_STR(test, work_catalog.name, "desk.work");
     CHECK_EQ_U64(test, work_catalog.scope, 2);
-    CHECK_EQ_U64(test, work_catalog.entry_count, 21);
+    CHECK_EQ_U64(test, work_catalog.entry_count, 31);
     CHECK_EQ_U64(test, WORK_PLAYBOOK_LOADED, 8192);
     CHECK_EQ_U64(test, WORK_RUN_WANTED, 8193);
     CHECK_EQ_U64(test, WORK_RUN_STARTED, 8194);
@@ -190,6 +190,90 @@ static void t_work_verify_entries_pin_sizes_and_fields(ctest_t *test) {
     CHECK_EQ_U64(test, WORK_FIELD_IMAGE_COUNT, 10);
 }
 
+static void t_work_evidence_entries_pin_kinds_and_limits(ctest_t *test) {
+    CHECK_EQ_U64(test, WORK_STEP_CLASSES_SET, 8213);
+    CHECK_EQ_U64(test, WORK_RETENTION_SET, 8214);
+    CHECK_EQ_U64(test, WORK_FRAME_REMOVED, 8215);
+    CHECK_EQ_U64(test, WORK_VERIFY_USAGE, 8216);
+    CHECK_EQ_U64(test, WORK_ENTRIES, 31);
+    CHECK_EQ_U64(test, WORK_RETENTION_KEEP, 1);
+    CHECK_EQ_U64(test, WORK_RETENTION_SHORT, 2);
+    CHECK_EQ_U64(test, WORK_SHORT_SPAN_DEFAULT_S, 86400);
+    CHECK_EQ_U64(test, WORK_SHORT_SPAN_MIN_S, 3600);
+    CHECK_EQ_U64(test, WORK_SHORT_SPAN_MAX_S, 2592000);
+    CHECK_EQ_U64(test, WORK_KEEP_SPAN_DEFAULT_S, 7776000);
+    CHECK_EQ_U64(test, WORK_KEEP_SPAN_MIN_S, 604800);
+    CHECK_EQ_U64(test, WORK_KEEP_SPAN_MAX_S, 63072000);
+}
+
+static void t_work_evidence_entries_pin_sizes_and_offsets(ctest_t *test) {
+    CHECK_EQ_U64(test, sizeof(work_step_class), 1);
+    CHECK_EQ_U64(test, sizeof(work_step_classes_set), 40);
+    CHECK_EQ_U64(test, offsetof(work_step_classes_set, step_count), 32);
+    CHECK_EQ_U64(test, sizeof(work_retention_set), 16);
+    CHECK_EQ_U64(test, offsetof(work_retention_set, keep_span_s), 4);
+    CHECK_EQ_U64(test, sizeof(work_frame_removed), 56);
+    CHECK_EQ_U64(test, offsetof(work_frame_removed, removed_time_us), 32);
+    CHECK_EQ_U64(test, offsetof(work_frame_removed, run_id), 40);
+    CHECK_EQ_U64(test, offsetof(work_frame_removed, step_index), 44);
+    CHECK_EQ_U64(test, offsetof(work_frame_removed, retention_class), 46);
+    CHECK_EQ_U64(test, sizeof(work_verify_usage), 48);
+    CHECK_EQ_U64(test, offsetof(work_verify_usage, tokens_in), 36);
+    CHECK_EQ_U64(test, offsetof(work_verify_usage, tokens_out), 40);
+}
+
+static void t_work_site_rest_entries_pin_kinds_and_limits(ctest_t *test) {
+    CHECK_EQ_U64(test, WORK_SITE_REST_SET, 8217);
+    CHECK_EQ_U64(test, WORK_SITE_HOURS_SET, 8218);
+    CHECK_EQ_U64(test, WORK_SITE_CLEARED, 8219);
+    CHECK_EQ_U64(test, WORK_SITE_CLEAR_REFUSED, 8220);
+    CHECK_EQ_U64(test, WORK_PERSON_NEEDED, 8221);
+    CHECK_EQ_U64(test, WORK_SITE_START_REFUSED, 8222);
+    CHECK_EQ_U64(test, WORK_WARN_REST_DEFAULT_S, 86400);
+    CHECK_EQ_U64(test, WORK_WARN_REST_MIN_S, 3600);
+    CHECK_EQ_U64(test, WORK_WARN_REST_MAX_S, 2592000);
+    CHECK_EQ_U64(test, WORK_OTHER_REST_DEFAULT_S, 0);
+    CHECK_EQ_U64(test, WORK_OTHER_REST_MAX_S, 2592000);
+    CHECK_EQ_U64(test, WORK_RUN_GAP_DEFAULT_S, 1800);
+    CHECK_EQ_U64(test, WORK_RUN_GAP_MAX_S, 86400);
+    CHECK_EQ_U64(test, WORK_UTC_MIN_MAX, 1439);
+    CHECK_EQ_U64(test, WORK_START_ALLOWED, 0);
+    CHECK_EQ_U64(test, WORK_START_WAITS_PERSON, 1);
+    CHECK_EQ_U64(test, WORK_START_RESTING, 2);
+    CHECK_EQ_U64(test, WORK_START_OUTSIDE_HOURS, 3);
+    CHECK_EQ_U64(test, WORK_START_TOO_SOON, 4);
+    CHECK_EQ_U64(test, WORK_START_OTHER_ACTIVE, 5);
+    CHECK_EQ_U64(test, WORK_CLEAR_REFUSE_UNKNOWN_SITE, 1);
+    CHECK_EQ_U64(test, WORK_CLEAR_REFUSE_NOTHING_OPEN, 2);
+    CHECK_EQ_U64(test, WORK_CLEAR_REFUSE_BAD_PERSON, 3);
+    CHECK_EQ_U64(test, WORK_CLEAR_REFUSE_BAD_REASON, 4);
+}
+
+static void t_work_site_rest_entries_pin_sizes_and_offsets(ctest_t *test) {
+    CHECK_EQ_U64(test, sizeof(work_site_rest_set), 24);
+    CHECK_EQ_U64(test, offsetof(work_site_rest_set, other_rest_s), 4);
+    CHECK_EQ_U64(test, offsetof(work_site_rest_set, run_gap_s), 8);
+    CHECK_EQ_U64(test, sizeof(work_site_hours_set), 16);
+    CHECK_EQ_U64(test, offsetof(work_site_hours_set, end_min_utc), 2);
+    CHECK_EQ_U64(test, offsetof(work_site_hours_set, enabled), 4);
+    CHECK_EQ_U64(test, sizeof(work_site_cleared), 48);
+    CHECK_EQ_U64(test, offsetof(work_site_cleared, cleared_time_us), 32);
+    CHECK_EQ_U64(test, offsetof(work_site_cleared, person_id), 40);
+    CHECK_EQ_U64(test, offsetof(work_site_cleared, stop_reason), 44);
+    CHECK_EQ_U64(test, sizeof(work_site_clear_refused), 48);
+    CHECK_EQ_U64(test, offsetof(work_site_clear_refused, person_id), 32);
+    CHECK_EQ_U64(test, offsetof(work_site_clear_refused, reason), 36);
+    CHECK_EQ_U64(test, sizeof(work_person_needed), 48);
+    CHECK_EQ_U64(test, offsetof(work_person_needed, rest_until_us), 32);
+    CHECK_EQ_U64(test, offsetof(work_person_needed, run_id), 40);
+    CHECK_EQ_U64(test, offsetof(work_person_needed, stop_reason), 44);
+    CHECK_EQ_U64(test, sizeof(work_site_start_refused), 56);
+    CHECK_EQ_U64(test, offsetof(work_site_start_refused, until_us), 32);
+    CHECK_EQ_U64(test, offsetof(work_site_start_refused, run_id), 40);
+    CHECK_EQ_U64(test, offsetof(work_site_start_refused, reason), 44);
+    CHECK_EQ_U64(test, offsetof(work_site_start_refused, stop_reason), 45);
+}
+
 CTEST_SUITE("work_catalog",
             {"work_catalog_pins_kinds_and_limits", t_work_catalog_pins_kinds_and_limits},
             {"work_catalog_pins_stop_reasons_and_enums", t_work_catalog_pins_stop_reasons_and_enums},
@@ -199,4 +283,8 @@ CTEST_SUITE("work_catalog",
             {"work_output_ranges_checked", t_work_output_ranges_checked},
             {"work_reserved_bytes_must_be_zero", t_work_reserved_bytes_must_be_zero},
             {"work_verify_entries_pin_kinds_and_limits", t_work_verify_entries_pin_kinds_and_limits},
-            {"work_verify_entries_pin_sizes_and_fields", t_work_verify_entries_pin_sizes_and_fields})
+            {"work_verify_entries_pin_sizes_and_fields", t_work_verify_entries_pin_sizes_and_fields},
+            {"work_evidence_entries_pin_kinds_and_limits", t_work_evidence_entries_pin_kinds_and_limits},
+            {"work_evidence_entries_pin_sizes_and_offsets", t_work_evidence_entries_pin_sizes_and_offsets},
+            {"work_site_rest_entries_pin_kinds_and_limits", t_work_site_rest_entries_pin_kinds_and_limits},
+            {"work_site_rest_entries_pin_sizes_and_offsets", t_work_site_rest_entries_pin_sizes_and_offsets})
