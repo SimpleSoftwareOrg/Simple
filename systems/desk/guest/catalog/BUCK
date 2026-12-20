@@ -1,0 +1,34 @@
+load("@gate//rules:c.bzl", "c_embed", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "catalog",
+    srcs = [
+        "guest_catalog.c",
+        "guest_entries.c",
+    ],
+    headers = ["guest_catalog.h"],
+    exported_deps = [
+        "//lib/rt/evdecl:evdecl",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_embed(name = "guest_lock", src = "guest.lock", symbol = "guest_lock", max_bytes = 65536)
+
+c_test(
+    name = "guest_lock_test",
+    srcs = ["tests/guest_lock_test.c"],
+    deps = [":catalog", ":guest_lock", "//lib/rt/evcat:evcat"],
+)
+
+c_test(
+    name = "guest_catalog_test",
+    srcs = ["tests/guest_catalog_test.c"],
+    deps = [":catalog", ":guest_lock", "//lib/rt/evcat:evcat"],
+)
+
+c_fuzz(
+    name = "guest_values_fuzz",
+    srcs = ["tests/guest_values_fuzz.c"],
+    deps = [":catalog", "//lib/rt/evcat:evcat"],
+)

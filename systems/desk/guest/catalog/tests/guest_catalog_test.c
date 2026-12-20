@@ -1,0 +1,104 @@
+#include <stddef.h>
+#include <stdint.h>
+#include <string.h>
+
+#include "ctest/ctest.h"
+#include "lib/rt/evcat/evcat.h"
+#include "systems/desk/guest/catalog/guest_catalog.h"
+
+static void t_guest_catalog_pins_limits_and_kinds(ctest_t *test) {
+    CHECK_EQ_STR(test, guest_catalog.name, "desk.guest");
+    CHECK_EQ_U64(test, guest_catalog.scope, 1);
+    CHECK_EQ_U64(test, guest_catalog.entry_count, 13);
+    CHECK_EQ_U64(test, GUEST_INPUT_CLICK_WANTED, 4096);
+    CHECK_EQ_U64(test, GUEST_INPUT_TYPE_WANTED, 4097);
+    CHECK_EQ_U64(test, GUEST_INPUT_KEY_WANTED, 4098);
+    CHECK_EQ_U64(test, GUEST_INPUT_POINTER_MOVE, 4099);
+    CHECK_EQ_U64(test, GUEST_INPUT_BUTTON, 4100);
+    CHECK_EQ_U64(test, GUEST_INPUT_KEY, 4101);
+    CHECK_EQ_U64(test, GUEST_INPUT_SENT, 4102);
+    CHECK_EQ_U64(test, GUEST_INPUT_FAILED, 4103);
+    CHECK_EQ_U64(test, GUEST_INPUT_REFUSED, 4104);
+    CHECK_EQ_U64(test, GUEST_INPUT_CAPS_SET, 4105);
+    CHECK_EQ_U64(test, GUEST_INPUT_SEED_SET, 4106);
+    CHECK_EQ_U64(test, GUEST_INPUT_FRAME_SET, 4107);
+    CHECK_EQ_U64(test, GUEST_INPUT_RUN_STARTED, 4108);
+    CHECK_EQ_U64(test, GUEST_TEXT_MAX, 2048);
+    CHECK_EQ_U64(test, GUEST_KEY_MAX, 73);
+    CHECK_EQ_U64(test, GUEST_REFUSE_MAX, 12);
+}
+
+static void t_guest_catalog_pins_borders_and_sizes(ctest_t *test) {
+    CHECK_EQ_I64(test, guest_catalog.entries[0]->border, EV_EXTERNAL);
+    CHECK_EQ_I64(test, guest_catalog.entries[1]->border, EV_EXTERNAL);
+    CHECK_EQ_I64(test, guest_catalog.entries[3]->border, EV_INTERNAL);
+    CHECK_EQ_I64(test, guest_catalog.entries[6]->border, EV_INTERNAL);
+    CHECK_EQ_I64(test, guest_catalog.entries[8]->border, EV_EXTERNAL);
+    CHECK_EQ_U64(test, sizeof(guest_input_click_wanted), 16);
+    CHECK_EQ_U64(test, sizeof(guest_input_type_wanted), 8);
+    CHECK_EQ_U64(test, sizeof(guest_input_key_wanted), 8);
+    CHECK_EQ_U64(test, sizeof(guest_input_pointer_move), 24);
+    CHECK_EQ_U64(test, sizeof(guest_input_button), 16);
+    CHECK_EQ_U64(test, sizeof(guest_input_key), 16);
+    CHECK_EQ_U64(test, sizeof(guest_input_sent), 8);
+    CHECK_EQ_U64(test, sizeof(guest_input_failed), 16);
+    CHECK_EQ_U64(test, sizeof(guest_input_refused), 8);
+    CHECK_EQ_U64(test, sizeof(guest_input_caps_set), 16);
+    CHECK_EQ_U64(test, sizeof(guest_input_seed_set), 8);
+    CHECK_EQ_U64(test, sizeof(guest_input_frame_set), 16);
+    CHECK_EQ_U64(test, sizeof(guest_input_run_started), 16);
+}
+
+static void t_guest_type_wanted_tail_bounds(ctest_t *test) {
+    static unsigned char payload[2060];
+    guest_input_type_wanted record = {.text_bytes = 2048};
+    memcpy(payload, &record, sizeof record);
+    CHECK_EQ_I64(test, evcat_layout(&guest_input_type_wanted_entry, payload, 8 + 2048), EVCAT_VALID);
+    CHECK_EQ_I64(test, evcat_values(&guest_input_type_wanted_entry, payload, 8 + 2048), EVCAT_VALID);
+    CHECK_EQ_I64(test, evcat_layout(&guest_input_type_wanted_entry, payload, 8 + 2047), EVCAT_TAIL_MISMATCH);
+    record.text_bytes = 2049;
+    memcpy(payload, &record, sizeof record);
+    CHECK_EQ_I64(test, evcat_layout(&guest_input_type_wanted_entry, payload, 8 + 2049), EVCAT_LONG);
+    record.text_bytes = 0;
+    memcpy(payload, &record, sizeof record);
+    CHECK_EQ_I64(test, evcat_layout(&guest_input_type_wanted_entry, payload, 8), EVCAT_VALID);
+}
+
+static void t_guest_output_ranges_checked(ctest_t *test) {
+    guest_input_button button = {.button = 1, .pressed = 1};
+    guest_input_key key_event = {.key_code = 73, .pressed = 0};
+    guest_input_refused refused = {.reason = 12};
+    unsigned char raw_button[16];
+    unsigned char raw_key[16];
+    unsigned char raw_refused[8];
+    memcpy(raw_button, &button, sizeof button);
+    memcpy(raw_key, &key_event, sizeof key_event);
+    memcpy(raw_refused, &refused, sizeof refused);
+    CHECK_EQ_I64(test, evcat_values(&guest_input_button_entry, raw_button, 16), EVCAT_VALID);
+    CHECK_EQ_I64(test, evcat_values(&guest_input_key_entry, raw_key, 16), EVCAT_VALID);
+    CHECK_EQ_I64(test, evcat_values(&guest_input_refused_entry, raw_refused, 8), EVCAT_VALID);
+    button.button = 4;
+    key_event.key_code = 0;
+    refused.reason = 13;
+    memcpy(raw_button, &button, sizeof button);
+    memcpy(raw_key, &key_event, sizeof key_event);
+    memcpy(raw_refused, &refused, sizeof refused);
+    CHECK_EQ_I64(test, evcat_values(&guest_input_button_entry, raw_button, 16), EVCAT_OUT_OF_RANGE);
+    CHECK_EQ_I64(test, evcat_values(&guest_input_key_entry, raw_key, 16), EVCAT_OUT_OF_RANGE);
+    CHECK_EQ_I64(test, evcat_values(&guest_input_refused_entry, raw_refused, 8), EVCAT_OUT_OF_RANGE);
+}
+
+static void t_guest_reserved_bytes_must_be_zero(ctest_t *test) {
+    unsigned char raw_frame[16];
+    memset(raw_frame, 0, sizeof raw_frame);
+    CHECK_EQ_I64(test, evcat_layout(&guest_input_frame_set_entry, raw_frame, 16), EVCAT_VALID);
+    raw_frame[15] = 1;
+    CHECK_EQ_I64(test, evcat_layout(&guest_input_frame_set_entry, raw_frame, 16), EVCAT_NOT_ZERO);
+}
+
+CTEST_SUITE("guest_catalog",
+            {"guest_catalog_pins_limits_and_kinds", t_guest_catalog_pins_limits_and_kinds},
+            {"guest_catalog_pins_borders_and_sizes", t_guest_catalog_pins_borders_and_sizes},
+            {"guest_type_wanted_tail_bounds", t_guest_type_wanted_tail_bounds},
+            {"guest_output_ranges_checked", t_guest_output_ranges_checked},
+            {"guest_reserved_bytes_must_be_zero", t_guest_reserved_bytes_must_be_zero})

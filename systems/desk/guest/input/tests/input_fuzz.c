@@ -1,0 +1,145 @@
+#include <stdbool.h>
+#include <stddef.h>
+#include <stdint.h>
+#include <stdlib.h>
+#include <string.h>
+
+#include "systems/desk/guest/input/tests/input_bench.h"
+
+enum { FUZZ_HDR = 2, FUZZ_MAX_STEPS = 16, FUZZ_TYPE_BYTES = 2056 };
+
+static input_state fuzz_state;
+static input_state fuzz_saved;
+static unsigned char fuzz_payload[FUZZ_TYPE_BYTES];
+
+int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size);
+
+static void fuzz_require(bool holds) {
+    if (!holds) abort();
+}
+
+static uint32_t fuzz_u32(const uint8_t *bytes, size_t size, size_t offset) {
+    uint32_t value = 0;
+    for (size_t index = 0; index < 4 && offset + index < size; index++) {
+        value |= (uint32_t)bytes[offset + index] << (8u * index);
+    }
+    return value;
+}
+
+static uint64_t fuzz_u64(const uint8_t *bytes, size_t size, size_t offset) {
+    uint64_t value = 0;
+    for (size_t index = 0; index < 8 && offset + index < size; index++) {
+        value |= (uint64_t)bytes[offset + index] << (8u * index);
+    }
+    return value;
+}
+
+static void fuzz_seed_state(uint8_t mode) {
+    memset(&fuzz_state, 0, sizeof fuzz_state);
+    if (mode % 4u == 1u) {
+        fuzz_state.frame_width = 1280;
+        fuzz_state.frame_height = 800;
+        fuzz_state.site_count = UINT32_MAX;
+        fuzz_state.queue_pos = 250;
+        fuzz_state.queue_len = 255;
+    } else if (mode % 4u == 2u) {
+        fuzz_state.frame_width = UINT32_MAX;
+        fuzz_state.frame_height = UINT32_MAX;
+        fuzz_state.text_bytes = UINT16_MAX;
+        fuzz_state.text_pos = UINT16_MAX;
+        fuzz_state.active_kind = INPUT_ACTIVE_TYPE;
+    } else if (mode % 4u == 3u) {
+        fuzz_state.frame_width = 1280;
+        fuzz_state.frame_height = 800;
+        fuzz_state.click.path_points = UINT32_MAX;
+        fuzz_state.click.step_index = UINT32_MAX;
+        fuzz_state.active_kind = INPUT_ACTIVE_CLICK;
+    }
+    fuzz_require(bench_preset(&fuzz_state));
+}
+
+static void fuzz_build_intent(const uint8_t *rec, size_t avail, uint16_t *kind, uint32_t *len) {
+    uint8_t choice = rec[0] % 3u;
+    if (choice == 0) {
+        guest_input_click_wanted event = {fuzz_u32(rec, avail, 1), fuzz_u32(rec, avail, 5),
+                                          (uint16_t)(fuzz_u32(rec, avail, 9) & 0xFFFFu), rec[11 % avail],
+                                          rec[12 % avail], {0}};
+        memcpy(fuzz_payload, &event, sizeof event);
+        *kind = GUEST_INPUT_CLICK_WANTED;
+        *len = sizeof event;
+    } else if (choice == 1) {
+        uint16_t tlen = (uint16_t)((fuzz_u32(rec, avail, 1) % 2049u) & 0xFFFFu);
+        guest_input_type_wanted event = {.text_bytes = tlen};
+        memcpy(fuzz_payload, &event, sizeof event);
+        for (uint16_t index = 0; index < tlen; index++) fuzz_payload[8 + index] = rec[(index + 3u) % avail];
+        *kind = GUEST_INPUT_TYPE_WANTED;
+        *len = (uint32_t)(8u + tlen);
+    } else {
+        guest_input_key_wanted event = {(uint16_t)(fuzz_u32(rec, avail, 1) & 0xFFFFu),
+                                        (uint16_t)(fuzz_u32(rec, avail, 3) & 0xFFFFu),
+                                        rec[5 % avail], rec[6 % avail], {0}};
+        memcpy(fuzz_payload, &event, sizeof event);
+        *kind = GUEST_INPUT_KEY_WANTED;
+        *len = sizeof event;
+    }
+}
+
+static void fuzz_copy_ev(const void *src, uint32_t bytes, uint16_t ev_kind, uint32_t *out_pair) {
+    memcpy(fuzz_payload, src, bytes);
+    out_pair[0] = ev_kind;
+    out_pair[1] = bytes;
+}
+
+static void fuzz_build_control(const uint8_t *rec, size_t avail, uint16_t *kind, uint32_t *len) {
+    uint8_t choice = rec[0] % 6u;
+    uint32_t out_pair[2] = {0, 0};
+    if (choice == 0) {
+        guest_input_sent event = {fuzz_u64(rec, avail, 1)};
+        fuzz_copy_ev(&event, sizeof event, GUEST_INPUT_SENT, out_pair);
+    } else if (choice == 1) {
+        guest_input_failed event = {fuzz_u64(rec, avail, 1), fuzz_u32(rec, avail, 9), {0}};
+        fuzz_copy_ev(&event, sizeof event, GUEST_INPUT_FAILED, out_pair);
+    } else if (choice == 2) {
+        guest_input_caps_set event = {fuzz_u32(rec, avail, 1), fuzz_u32(rec, avail, 5), fuzz_u32(rec, avail, 9), {0}};
+        fuzz_copy_ev(&event, sizeof event, GUEST_INPUT_CAPS_SET, out_pair);
+    } else if (choice == 3) {
+        guest_input_seed_set event = {fuzz_u64(rec, avail, 1)};
+        fuzz_copy_ev(&event, sizeof event, GUEST_INPUT_SEED_SET, out_pair);
+    } else if (choice == 4) {
+        guest_input_frame_set event = {fuzz_u32(rec, avail, 1), fuzz_u32(rec, avail, 5), {0}};
+        fuzz_copy_ev(&event, sizeof event, GUEST_INPUT_FRAME_SET, out_pair);
+    } else {
+        guest_input_run_started event = {fuzz_u64(rec, avail, 1), (uint16_t)(fuzz_u32(rec, avail, 9) & 0xFFFFu), {0}};
+        fuzz_copy_ev(&event, sizeof event, GUEST_INPUT_RUN_STARTED, out_pair);
+    }
+    *kind = (uint16_t)(out_pair[0] & 0xFFFFu);
+    *len = out_pair[1];
+}
+
+static void fuzz_build_event(const uint8_t *rec, size_t avail, uint16_t *kind, uint32_t *len) {
+    memset(fuzz_payload, 0, sizeof fuzz_payload);
+    if (rec[0] % 9u < 3u) fuzz_build_intent(rec, avail, kind, len);
+    else fuzz_build_control(rec, avail, kind, len);
+}
+
+int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
+    size_t offset = FUZZ_HDR;
+    uint32_t steps = 0;
+    if (size < FUZZ_HDR + 16) return 0;
+    fuzz_require(bench_open());
+    fuzz_seed_state(data[0]);
+    while (offset + 16 <= size && steps < FUZZ_MAX_STEPS) {
+        uint16_t kind = 0;
+        uint32_t len = 0;
+        evtest_rc result;
+        fuzz_build_event(data + offset, 16, &kind, &len);
+        result = bench_step_raw(kind, fuzz_payload, len);
+        fuzz_require(result == EVTEST_OK || result == EVTEST_INVALID);
+        offset += 16;
+        steps += 1u;
+    }
+    memcpy(&fuzz_saved, bench_state(), sizeof fuzz_saved);
+    fuzz_require(evtest_kit_refold(bench_kit()) == EVTEST_OK);
+    fuzz_require(memcmp(&fuzz_saved, bench_state(), sizeof fuzz_saved) == 0);
+    return 0;
+}
