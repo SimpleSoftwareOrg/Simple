@@ -50,9 +50,11 @@ and no unknown or duplicate keys.
   `assist.desk_site_set` sets them per channel (`1..16`); when unset, `site_id` defaults to `channel` and
   `flags` defaults to `0`.
 - `content_hash` uses `desk_jobs`'s `approval_hash`, verified against `posting_content_post_hash`.
-- `images`: `club_calls` requires `{hash, bytes}` blob metadata per image, while `posting.content` stores only
-  public variant names and `https://` URLs. Jobs with `image_count == 0` emit `"images":[]`; jobs with
-  `image_count > 0` are refused with `bad_content` rather than inventing fake hashes or dropping images.
+- `images`: `club_calls` requires `{hash, bytes}` blob metadata per image, while `calendar.event_images_set`
+  (and `posting.content`) stores only `order`, `variant`, and public `https://` URLs with no SHA-256 hash or
+  byte size. Jobs with `image_count == 0` emit `"images":[]`; jobs with `image_count > 0` are refused with
+  `bad_content: image hash and byte size are not recorded in calendar.event_images_set` rather than inventing
+  fake hashes or dropping images. The v2 approval hash preimage covers `variant` and `url` only, not image bytes.
 - `lease_renewed`: `desk_jobs` has no renew event; `assist.lease_renewed` is tracked in `assist.desk_ask`, and
   `desk_ask` expires overdue leases on `assist.clock.tick` using the renewed `lease_end_utc`.
 - Lease expiry follows `docs/posting/records.md` section 3, `docs/posting/desk.md` section 9, `desk_jobs`, and

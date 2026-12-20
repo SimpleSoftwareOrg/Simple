@@ -50,7 +50,7 @@ c_test(
 c_test(
     name = "publications_fold_test",
     srcs = ["tests/publications_fold_test.c"],
-    deps = [":bench", "//lib/rt/evtest:evtest"],
+    deps = [":bench", "//lib/mod/clock/catalog:catalog", "//lib/rt/evtest:evtest"],
 )
 
 c_test(

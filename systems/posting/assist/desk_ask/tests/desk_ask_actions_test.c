@@ -85,7 +85,8 @@ static void t_desk_ask_claim_refuses_images_and_unapproved(ctest_t *test) {
     CHECK(test, desk_ask_bench_seed_job(&img, job_id, pub_id));
     CHECK_EQ_I64(test, desk_ask_act_claim(1u, 0, "{}"), EVTEST_OK);
     CHECK_EQ_U64(test, act_bench.reply_error, 1);
-    CHECK_EQ_STR(test, act_bench.reply_text, "bad_content");
+    CHECK_EQ_STR(test, act_bench.reply_text,
+                 "bad_content: image hash and byte size are not recorded in calendar.event_images_set");
     CHECK_EQ_U64(test, desk_ask_bench_count(&act_bench, ASSIST_JOB_CLAIMED), 0);
     desk_ask_bench_reset_facts(&act_bench);
     CHECK_EQ_I64(test, desk_ask_bench_set_caller(&act_bench, DESK_ASK_BENCH_WORKER, 1u), EVTEST_OK);

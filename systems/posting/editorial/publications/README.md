@@ -38,6 +38,7 @@ Every transition matches the Publication state table in `docs/posting/records.md
 | `due` | `waits_person` | `system` | `mode` is manual |
 | `due` | `failed` | `system`, `person` | never sent |
 | `in_flight` | `live`, `failed`, `unknown` | `system`, `worker` | matching channel |
+| `in_flight` | `waits_person` | `system` | `mode` is desk (`stopped` after submit) |
 | `live` | `live` | `system` (`confirmed == 1`), `person` | `worker` refused |
 | `failed` | `due` | `system` (`retryable == 1`), `person` | `worker` refused |
 | `failed` | `waits_person` | `person` | `system` and `worker` refused |
@@ -46,6 +47,7 @@ Every transition matches the Publication state table in `docs/posting/records.md
 | `waits_person` | `live`, `failed`, `due` | `person` | `system` and `worker` refused |
 
 A worker can never move any publication to `due` or `waits_person` (`PUB_REASON_WORKER_FORBIDDEN`).
+Any refused or ignored `pub_*` fold event clears its matching pending slot so no request is re-emitted without bound.
 Nothing leaves `live` for any other state (`PUB_REASON_LIVE_TERMINAL`).
 Nothing moves `unknown` to `due`, `in_flight`, or `unknown` (`PUB_REASON_UNKNOWN_LOCKED`).
 `publications_reason_text` maps each `publications_reason` value to one plain sentence.

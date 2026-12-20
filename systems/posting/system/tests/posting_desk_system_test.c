@@ -395,6 +395,29 @@ static void t_desk_sys_claim_renew_live_and_repeat(ctest_t *test) {
     CHECK(test, core_str_eq(publications_url(desk_sys_pubs(), rec), core_str_from_cstr(url)));
 }
 
+static void desk_sys_check_waiting_and_quiet(ctest_t *test, const char *pub_hex, const uint8_t pub_id[16],
+                                              uint32_t ignored_before) {
+    editorial_posting_editor_set reader_ev = {.person = 55u, .role = 1u};
+    const publications_record *rec;
+    CHECK_EQ_I64(test, desk_sys_step(EDITORIAL_POSTING_EDITOR_SET, &reader_ev, sizeof reader_ev, 0), EVSTEP_DONE);
+    desk_sys_ask(test, &(desk_sys_ask_spec){.slot = EDITORIAL_SCOPE, .tool = 0u, .caller = 1u, .person = 55u, .args = "{}"});
+    CHECK_EQ_U64(test, desk_sys_state.reply_err, 0u);
+    CHECK(test, strstr(desk_sys_state.reply_text, pub_hex) != NULL);
+    CHECK(test, strstr(desk_sys_state.reply_text, "state=waits_person") != NULL);
+    CHECK(test, strstr(desk_sys_state.reply_text, "action=complete_challenge") != NULL);
+    for (uint32_t idx = 0; idx < 100u; idx++) {
+        desk_sys_tick(test, EDITORIAL_CLOCK_TICK, 1u);
+        for (uint16_t kind = EDITORIAL_PUB_DUE; kind <= EDITORIAL_PUB_WAITS_PERSON; kind++) {
+            CHECK_EQ_U64(test, desk_sys_count_kind(kind), 0u);
+        }
+        CHECK_EQ_U64(test, desk_sys_count_kind(EDITORIAL_REJECTED), 0u);
+    }
+    CHECK_EQ_U64(test, desk_sys_pubs()->pending_count, 0u);
+    rec = publications_by_id(desk_sys_pubs(), pub_id);
+    CHECK(test, rec != NULL && rec->state == 6u && rec->reason == 3u);
+    CHECK_EQ_U64(test, desk_sys_pubs()->n_ignored, ignored_before);
+}
+
 static void t_desk_sys_stopped_waits_person(ctest_t *test) {
     desk_sys_job_ids ids;
     char job_hex[33], pub_hex[33];
@@ -414,13 +437,9 @@ static void t_desk_sys_stopped_waits_person(ctest_t *test) {
     desk_sys_ask_desk(test, 1u, desk_sys_json);
     desk_sys_tick(test, EDITORIAL_CLOCK_TICK, 1u);
     CHECK_EQ_U64(test, desk_sys_count_kind(EDITORIAL_PUB_WAITS_PERSON), 1u);
-    CHECK_EQ_U64(test, desk_sys_pubs()->n_ignored, ignored_before + 1u);
-    desk_sys_tick(test, EDITORIAL_CLOCK_TICK, 1u);
-    CHECK_EQ_U64(test, desk_sys_count_kind(EDITORIAL_PUB_WAITS_PERSON), 1u);
     rec = publications_by_id(desk_sys_pubs(), ids.pub_id);
-    CHECK(test, rec != NULL);
-    CHECK_EQ_U64(test, rec->state, 2u);
-    CHECK_EQ_U64(test, desk_sys_pubs()->n_ignored, ignored_before + 2u);
+    CHECK(test, rec != NULL && rec->state == 6u && rec->reason == 3u);
+    desk_sys_check_waiting_and_quiet(test, pub_hex, ids.pub_id, ignored_before);
 }
 
 static void t_desk_sys_lease_expiry_marks_unknown(ctest_t *test) {

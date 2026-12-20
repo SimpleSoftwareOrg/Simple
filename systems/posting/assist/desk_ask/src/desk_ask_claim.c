@@ -19,18 +19,22 @@ static bool desk_ask_content_approved(const posting_content_view *content, const
     return memcmp(content->post_id, job->post_id, ASSIST_ID_BYTES) == 0;
 }
 
-static bool desk_ask_content_ok(const desk_ask_run *run, const desk_job_summary *job, desk_ask_job_json *spec) {
+static const char *desk_ask_content_refusal(const desk_ask_run *run, const desk_job_summary *job,
+                                            desk_ask_job_json *spec) {
     posting_content_view *content = &run->scratch->content;
     uint8_t check_hash[EDITORIAL_HASH_BYTES];
     const char *text_ptr;
-    if (!posting_content_lookup(run->facts.content, job->pub_id, content)) return false;
-    if (!desk_ask_content_approved(content, job)) return false;
-    if (!posting_content_post_hash(run->facts.content, job->post_id, job->revision, check_hash)) return false;
-    if (memcmp(check_hash, job->approval_hash, ASSIST_HASH_BYTES) != 0) return false;
-    if (content->image_count != 0 || content->text.len > DESK_ASK_TEXT_MAX) return false;
+    if (!posting_content_lookup(run->facts.content, job->pub_id, content)) return "bad_content";
+    if (!desk_ask_content_approved(content, job)) return "bad_content";
+    if (!posting_content_post_hash(run->facts.content, job->post_id, job->revision, check_hash)) return "bad_content";
+    if (memcmp(check_hash, job->approval_hash, ASSIST_HASH_BYTES) != 0) return "bad_content";
+    if (content->image_count != 0) {
+        return "bad_content: image hash and byte size are not recorded in calendar.event_images_set";
+    }
+    if (content->text.len > DESK_ASK_TEXT_MAX) return "bad_content";
     text_ptr = content->text.ptr != NULL ? content->text.ptr : "";
-    if (!desk_ask_narrow_u32(content->text.len, &spec->text_bytes)) return false;
-    return sha256_of(text_ptr, content->text.len, spec->text_hash);
+    if (!desk_ask_narrow_u32(content->text.len, &spec->text_bytes)) return "bad_content";
+    return sha256_of(text_ptr, content->text.len, spec->text_hash) ? NULL : "bad_content";
 }
 
 static void desk_ask_reply_none(const desk_ask_run *run, const desk_ask_audit_spec *audit) {
@@ -53,9 +57,11 @@ static void desk_ask_send_held(const desk_ask_run *run, const desk_job_summary *
     desk_ask_audit_spec audit = {.job_id = job->job_id, .outcome = ASSIST_AUDIT_ALLOWED,
                                  .reason = DESK_ASK_REASON_REPEAT_OK};
     core_str_t body = {NULL, 0};
+    const char *refusal;
     desk_ask_site_of_channel(run->facts.state, job->channel, &spec.site_id, &spec.flags);
-    if (!desk_ask_content_ok(run, job, &spec)) {
-        desk_ask_refuse_claim(run, job->job_id, "bad_content", DESK_ASK_REASON_BAD_CONTENT);
+    refusal = desk_ask_content_refusal(run, job, &spec);
+    if (refusal != NULL) {
+        desk_ask_refuse_claim(run, job->job_id, refusal, DESK_ASK_REASON_BAD_CONTENT);
         return;
     }
     if (!desk_ask_build_job_json(run->scratch->json, sizeof run->scratch->json, &spec, &body)) {
@@ -85,6 +91,7 @@ static void desk_ask_reoffer_held(const desk_ask_run *run, const desk_ask_lease 
 static bool desk_ask_prepare_claim(const desk_ask_run *run, const desk_job_summary *job, desk_ask_job_json *spec,
                                    core_str_t *body) {
     uint32_t mins = desk_ask_effective_lease_minutes(run->facts.state);
+    const char *refusal;
     spec->job = job;
     spec->lease_seq = desk_ask_next_lease_seq(run->facts.state, run->facts.jobs);
     if (spec->lease_seq == 0 || !desk_ask_calc_lease_end(run->now_utc, mins, &spec->lease_end_utc)) {
@@ -92,10 +99,8 @@ static bool desk_ask_prepare_claim(const desk_ask_run *run, const desk_job_summa
         return false;
     }
     desk_ask_site_of_channel(run->facts.state, job->channel, &spec->site_id, &spec->flags);
-    if (!desk_ask_content_ok(run, job, spec)) {
-        desk_ask_refuse_claim(run, job->job_id, "bad_content", DESK_ASK_REASON_BAD_CONTENT);
-        return false;
-    }
+    refusal = desk_ask_content_refusal(run, job, spec);
+    if (refusal != NULL) { desk_ask_refuse_claim(run, job->job_id, refusal, DESK_ASK_REASON_BAD_CONTENT); return false; }
     if (!desk_ask_build_job_json(run->scratch->json, sizeof run->scratch->json, spec, body)) {
         desk_ask_refuse_claim(run, job->job_id, "unavailable", DESK_ASK_REASON_UNAVAILABLE);
         return false;

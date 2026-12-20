@@ -2,6 +2,7 @@
 #include <string.h>
 
 #include "ctest/ctest.h"
+#include "lib/mod/clock/catalog/clock_catalog.h"
 #include "systems/posting/editorial/publications/tests/publications_bench.h"
 
 static publications_book refold_snapshot;
@@ -166,6 +167,62 @@ static void test_corrupt_stored_counts_and_lengths_are_clamped(ctest_t *test) {
     CHECK(test, publications_at(bench_book(), 4096) == NULL);
 }
 
+typedef struct publications_pending_case { uint16_t want_kind; uint8_t start_state; uint8_t mode; uint8_t op_kind; uint8_t pad[3]; } publications_pending_case;
+
+static void publications_check_pending_once(ctest_t *test, publications_pending_case spec) {
+    editorial_pub_due due = bench_make_due(20, 1, 7, spec.mode);
+    clock_tick tick = {.at_s = 10, .missed = 0};
+    evtest_event tick_ev = {.kind = EDITORIAL_CLOCK_TICK, .len = sizeof tick, .payload = &tick, .time_us = 1797000010000000};
+    publications_pending item = {.time_utc = 1797000010, .deadline_utc = 1797000500, .call_seq = 1,
+                                 .attempt = 1, .op_kind = spec.op_kind, .channel = 7, .reason = 2, .actor = 1, .used = 1};
+    uint32_t ignored_before;
+    ev_head out_head;
+    const unsigned char *out_body = NULL;
+    CHECK(test, bench_open() && bench_seed_to_state(&due, spec.start_state, 0));
+    memcpy(&refold_snapshot, bench_book(), sizeof refold_snapshot);
+    memcpy(item.pub_id, due.pub_id, 16u);
+    refold_snapshot.pending[0] = item;
+    refold_snapshot.pending_count = 1u;
+    CHECK(test, bench_preset(&refold_snapshot));
+    ignored_before = bench_book()->n_ignored;
+    CHECK_EQ_I64(test, evtest_kit_deliver(bench_kit(), &tick_ev), EVTEST_OK);
+    CHECK_EQ_I64(test, evtest_kit_fold_outputs(bench_kit()), EVTEST_OK);
+    CHECK_EQ_U64(test, evtest_output_count(&bench_kit()->bench), 1u);
+    CHECK(test, evtest_output(&bench_kit()->bench, 0, &out_head, &out_body));
+    CHECK_EQ_U64(test, out_head.kind, spec.want_kind);
+    CHECK_EQ_U64(test, bench_book()->pending_count, 0u);
+    CHECK_EQ_U64(test, bench_book()->n_ignored, ignored_before + 1u);
+    tick.at_s = 11;
+    CHECK_EQ_I64(test, evtest_kit_deliver(bench_kit(), &tick_ev), EVTEST_OK);
+    CHECK_EQ_U64(test, evtest_output_count(&bench_kit()->bench), 0u);
+}
+
+static void test_in_flight_wait_allowed_only_for_desk_mode(ctest_t *test) {
+    editorial_pub_due desk_due = bench_make_due(18, 1, 7, EDITORIAL_MODE_DESK);
+    editorial_pub_due api_due = bench_make_due(19, 1, 1, EDITORIAL_MODE_API);
+    editorial_pub_waits_person wait = {.call_seq = 5, .channel = 7, .reason = EDITORIAL_WAIT_CHALLENGE};
+    CHECK(test, bench_open() && bench_seed_to_state(&desk_due, EDITORIAL_PUB_IN_FLIGHT_STATE, 0));
+    CHECK(test, bench_seed_to_state(&api_due, EDITORIAL_PUB_IN_FLIGHT_STATE, 0));
+    memcpy(wait.pub_id, desk_due.pub_id, 16u);
+    CHECK(test, bench_fold_wait(&wait, NULL));
+    CHECK_EQ_U64(test, publications_by_id(bench_book(), desk_due.pub_id)->state, 6u);
+    CHECK_EQ_U64(test, bench_book()->n_ignored, 0u);
+    wait.channel = 1;
+    memcpy(wait.pub_id, api_due.pub_id, 16u);
+    CHECK(test, bench_fold_wait(&wait, NULL));
+    CHECK_EQ_U64(test, publications_by_id(bench_book(), api_due.pub_id)->state, 2u);
+    CHECK_EQ_U64(test, bench_book()->n_ignored, 1u);
+}
+
+static void test_a_refused_request_is_emitted_once(ctest_t *test) {
+    publications_check_pending_once(test, (publications_pending_case){EDITORIAL_PUB_IN_FLIGHT, 3u, 1u, 1u, {0}});
+    publications_check_pending_once(test, (publications_pending_case){EDITORIAL_PUB_LIVE, 1u, 1u, 2u, {0}});
+    publications_check_pending_once(test, (publications_pending_case){EDITORIAL_PUB_FAILED, 3u, 1u, 3u, {0}});
+    publications_check_pending_once(test, (publications_pending_case){EDITORIAL_PUB_UNKNOWN, 3u, 1u, 4u, {0}});
+    publications_check_pending_once(test, (publications_pending_case){EDITORIAL_PUB_WAITS_PERSON, 2u, 1u, 5u, {0}});
+    publications_check_pending_once(test, (publications_pending_case){EDITORIAL_PUB_WAITS_PERSON, 3u, 1u, 5u, {0}});
+}
+
 CTEST_SUITE("publications_fold",
             {"live_keeps_remote_id_url_and_event_timestamps", test_live_keeps_remote_id_url_and_event_timestamps},
             {"system_confirm_keeps_existing_live_address", test_system_confirm_keeps_existing_live_address},
@@ -175,4 +232,6 @@ CTEST_SUITE("publications_fold",
             {"fold_waits_person_note_and_manual_start", test_fold_waits_person_note_and_manual_start},
             {"refold_rebuilds_identical_state", test_refold_rebuilds_identical_state},
             {"channel_desc_and_channel_set_fold", test_channel_desc_and_channel_set_fold},
-            {"corrupt_stored_counts_and_lengths_are_clamped", test_corrupt_stored_counts_and_lengths_are_clamped})
+            {"corrupt_stored_counts_and_lengths_are_clamped", test_corrupt_stored_counts_and_lengths_are_clamped},
+            {"in_flight_wait_allowed_only_for_desk_mode", test_in_flight_wait_allowed_only_for_desk_mode},
+            {"a_refused_request_is_emitted_once", test_a_refused_request_is_emitted_once})
