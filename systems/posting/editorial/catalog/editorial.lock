@@ -1,0 +1,82 @@
+lock 1 posting.editorial 1
+0 editorial.post_drafted fe5e5a57066183525bc88b326ddd4a36afdc770c79c3abdeb0e159c60c569280
+range field revision 1 4294967295
+range field text_bytes 0 8192
+range field channel 1 16
+range field brand 1 8
+range field kind 0 3
+range field image_count 0 4
+range field origin 1 2
+1 editorial.post_stale 06b9563d6f53e70e9cf64a243a05797fd833b79dfcad20357a8aaa967999b09d
+range field reason 1 5
+2 editorial.post_approved 88685b82065a901f6a5bf0ff3ad61ee629506d17e83762cadc7e4f6e17ebb48a
+range field person 1 4294967295
+3 editorial.post_scheduled 309e81439a6c94f741cf5dfe48e8f1959fbebffe82973aa0f36efe2db3a75829
+range field channel 1 16
+4 editorial.post_rejected 7bccfbfbdea9a00e10e00d6e56bb58010a8128c62f92f1555d7180534bb8ad14
+range field note_bytes 0 512
+range field reason 1 4
+range field actor 1 2
+5 editorial.post_withdrawn c45f7bc60342d5584acfb8dff996a5862bc3d642e1189cc002a0252b3a72a567
+range field note_bytes 0 512
+range field reason 1 4
+range field actor 1 2
+6 editorial.pub_due ea90ec949a4ca1fbc07bb32e79c47562b7c4ffcb3ccf43e82eea77a8bebc7818
+range field attempt 0 100
+range field channel 1 16
+range field mode 1 3
+7 editorial.pub_in_flight 64d938863c7b543ccdd38a051d7579b58f797eb80e1a4b6fa48a35d4b78f300c
+range field attempt 1 100
+range field channel 1 16
+range field actor 1 2
+8 editorial.pub_live 0a82bcd36752bbaa62b06bba0b94dddf0c290a0fc61595b3ffb2cc7d1ffaed3d
+range field remote_id_bytes 0 128
+range field url_bytes 0 512
+range field channel 1 16
+range field actor 1 3
+range field confirmed 0 1
+9 editorial.pub_failed 363e7f07c4f529ceb4c539aef34a823f3b35267c52e245dfc4fe03edb2d36c00
+range field http_status 0 599
+range field error_bytes 0 512
+range field channel 1 16
+range field outcome 0 10
+range field actor 1 3
+range field retryable 0 1
+10 editorial.pub_unknown a1e2b5b7763e37181feb516acce5dc182519ec51f1713374c3e9fc23113278e2
+range field http_status 0 599
+range field channel 1 16
+range field reason 1 5
+range field checks_done 0 16
+11 editorial.pub_waits_person a67785657d83cf5c45cbac9d3732cc5f657e0b62324e779815fd6eec7d39b4a9
+range field note_bytes 0 512
+range field channel 1 16
+range field reason 1 4
+12 editorial.channel_set 38d9419d65902e2dae6b8c6bad3d12a7485d7c70a5423f9d8704e21519a5ba7e
+range field channel 1 16
+range field mode 1 3
+range field enabled 0 1
+range field lang_count 1 4
+range field name_bytes 1 32
+13 editorial.route_set 6fe204f4cd01f2fa9895ed8045f6b8674d04b12f195382a7a068d6373e044c84
+range field route_id 1 64
+range field channel 1 16
+range field brand 0 8
+range field kind_mask 0 15
+range field enabled 0 1
+range field flags 0 7
+14 editorial.channel_desc c188442afcf05ac1b12179ba3b9fe8c213b502c7fc1db4690d25d20651699d46
+range field flags 0 255
+range field media_formats 0 15
+range field channel 1 16
+range field mode 1 3
+range field outcome_class 0 4
+range field service 0 8
+range field enabled 0 1
+range field image_rule 0 3
+range field image_min 0 16
+range field image_max 0 16
+range field lang_count 1 4
+range field name_bytes 1 32
+15 editorial.rejected eca5714452340f05a750c5dcb00cdec2ea0a5253d2398ca4a013895954e8a0cc
+range field reason 1 7
+head 16 6293a49f748747997fc49917c405b73c37e83501fbc4eb61b1418ee86db58ac5

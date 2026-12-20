@@ -11,7 +11,7 @@ systems = [{ name = "kiosk", root = "systems/demo_kiosk" }, { name = "tally", ro
 [[application]]
 name = "club"
 root = "apps/club"
-systems = ["systems/venue", "systems/money", "systems/outside", "systems/front", "systems/trade", "systems/house"]
+systems = ["systems/venue", "systems/money", "systems/outside", "systems/front", "systems/trade", "systems/house", "systems/posting"]
 
 [libraries]
 module_may_use = ["lib/rt/evcontract", "lib/rt/evdecl", "lib/base/core", "lib/fmt", "lib/ds", "lib/view",

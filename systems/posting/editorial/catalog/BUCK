@@ -1,0 +1,42 @@
+load("@gate//rules:c.bzl", "c_embed", "c_library", "c_test")
+
+c_library(
+    name = "catalog",
+    srcs = [
+        "editorial_catalog.c",
+        "editorial_channels.c",
+        "editorial_posts.c",
+        "editorial_pubs.c",
+    ],
+    headers = ["editorial_catalog.h"],
+    exported_deps = [
+        "//lib/rt/evdecl:evdecl",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_embed(name = "editorial_lock", src = "editorial.lock", symbol = "editorial_lock", max_bytes = 65536)
+
+c_test(
+    name = "editorial_lock_test",
+    srcs = ["tests/editorial_lock_test.c"],
+    deps = [":catalog", ":editorial_lock", "//lib/rt/evcat:evcat"],
+)
+
+c_test(
+    name = "editorial_catalog_test",
+    srcs = ["tests/editorial_catalog_test.c"],
+    deps = [":catalog", ":editorial_lock", "//lib/rt/evcat:evcat"],
+)
+
+c_test(
+    name = "editorial_entries_test",
+    srcs = ["tests/editorial_entries_test.c"],
+    deps = [":catalog", "//lib/rt/evcat:evcat"],
+)
+
+c_test(
+    name = "editorial_values_test",
+    srcs = ["tests/editorial_values_test.c"],
+    deps = [":catalog", "//lib/rt/evcat:evcat"],
+)
