@@ -53,6 +53,7 @@ static const ev_emit telegram_go_emits[] = {
 };
 
 static const ev_emit telegram_answered_emits[] = {
+    {.kind = CHANNELS_REFUSAL_TEXT, .most = 1, .entry = &channels_refusal_text_entry},
     {.kind = CHANNELS_OUTCALL_RESULT, .most = 1, .entry = &outcall_result_entry},
 };
 
@@ -60,7 +61,7 @@ static const ev_handler telegram_handlers[] = {
     {.kind = CHANNELS_OUTCALL_GO, .least = sizeof(outcall_go), .entry = &outcall_go_entry,
      .handle = telegram_thunk_go, .emits = telegram_go_emits, .emit_count = 2},
     {.kind = CHANNELS_OUTCALL_ANSWERED, .least = sizeof(outcall_answered), .entry = &outcall_answered_entry,
-     .handle = telegram_thunk_answered, .emits = telegram_answered_emits, .emit_count = 1},
+     .handle = telegram_thunk_answered, .emits = telegram_answered_emits, .emit_count = 2},
 };
 
 static const ev_fold telegram_gos_folds[] = {
@@ -77,14 +78,12 @@ static const ev_fold telegram_gos_folds[] = {
 };
 
 static const ev_selector telegram_selectors[] = {
-    {.name = "channels.telegram_content", .offset = offsetof(telegram_state, content), .bytes = sizeof(telegram_content),
-     .folds = NULL, .fold_count = 0},
     {.name = "channels.telegram_parse", .offset = offsetof(telegram_state, gos), .bytes = sizeof(telegram_go_table),
      .folds = telegram_gos_folds, .fold_count = 5},
 };
 
 static const ev_read telegram_reads[] = {
-    {.selector = "channels.telegram_content", .bytes = sizeof(telegram_content)},
+    {.selector = "posting.content", .bytes = sizeof(posting_content_state)},
     {.selector = "channels.telegram_parse", .bytes = sizeof(telegram_go_table)},
 };
 
@@ -95,13 +94,13 @@ const ev_module telegram_module = {
     .reads = telegram_reads,
     .read_count = 2,
     .selectors = telegram_selectors,
-    .selector_count = 2,
+    .selector_count = 1,
     .state_bytes = sizeof(telegram_state),
     .scratch_bytes = sizeof(telegram_scratch),
 };
 
-const telegram_content *telegram_read_content(const ev_view *view) {
-    return ev_view_state(view, 0, sizeof(telegram_content));
+const posting_content_state *telegram_read_content(const ev_view *view) {
+    return ev_view_state(view, 0, sizeof(posting_content_state));
 }
 
 const telegram_go_table *telegram_read_gos(const ev_view *view) {
@@ -121,4 +120,11 @@ bool telegram_emit_result(ev_out *out, const outcall_result *event) {
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
     return true;
+}
+
+unsigned char *telegram_emit_refusal(ev_out *out, const channels_refusal_text *event, uint32_t tail_bytes) {
+    unsigned char *payload = ev_reserve(out, CHANNELS_REFUSAL_TEXT, CHANNELS_REFUSAL_TEXT_BYTES + tail_bytes);
+    if (payload == NULL) return NULL;
+    memcpy(payload, event, sizeof *event);
+    return payload + sizeof *event;
 }

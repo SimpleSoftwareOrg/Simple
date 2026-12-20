@@ -55,6 +55,12 @@ static void t_watch_entry_sizes_and_offsets_are_pinned(ctest_t *test) {
     CHECK_EQ_U64(test, offsetof(channels_rejected_after, error_code), 24);
     CHECK_EQ_U64(test, sizeof(channels_watch_until_set), 32);
     CHECK_EQ_U64(test, offsetof(channels_watch_until_set, until_utc), 16);
+    CHECK_EQ_U64(test, sizeof(channels_refusal_text), 32);
+    CHECK_EQ_U64(test, offsetof(channels_refusal_text, go_seq), 16);
+    CHECK_EQ_U64(test, offsetof(channels_refusal_text, call), 24);
+    CHECK_EQ_U64(test, offsetof(channels_refusal_text, http_status), 28);
+    CHECK_EQ_U64(test, offsetof(channels_refusal_text, channel), 30);
+    CHECK_EQ_U64(test, offsetof(channels_refusal_text, text_bytes), 31);
 }
 
 static void t_codec_arg_and_done_arg_match_outcall(ctest_t *test) {
@@ -142,6 +148,14 @@ static void t_enum_values_are_pinned_by_literal(ctest_t *test) {
     CHECK_EQ_U64(test, CHANNELS_DONE_FLAG_CAPTURED, 4);
 }
 
+static void t_refuse_enum_values_are_pinned_by_literal(ctest_t *test) {
+    CHECK_EQ_U64(test, CHANNELS_REFUSE_NONE, 0);
+    CHECK_EQ_U64(test, CHANNELS_REFUSE_UNSUPPORTED_OP, 1);
+    CHECK_EQ_U64(test, CHANNELS_REFUSE_CONTENT_MISSING, 2);
+    CHECK_EQ_U64(test, CHANNELS_REFUSE_OVER_LIMIT, 3);
+    CHECK_EQ_U64(test, CHANNELS_REFUSE_BAD_ROUTE, 4);
+}
+
 static void t_evcat_values_checks_bounds_and_reserved(ctest_t *test) {
     channels_switch_set toggle = {.person = 1, .channel = 3, .enabled = 1};
     channels_ended ended = {.channel = 3, .operation = 1, .result = 1, .remote_id_bytes = 4};
@@ -164,6 +178,23 @@ static void t_evcat_values_checks_bounds_and_reserved(ctest_t *test) {
     CHECK(test, evcat_values(&channels_ended_entry, buf, sizeof buf) != EVCAT_VALID);
 }
 
+static void t_refusal_text_bounds_and_sanitize(ctest_t *test) {
+    channels_refusal_text note = {.go_seq = 5, .call = 2, .http_status = 400, .channel = 1, .text_bytes = 5};
+    unsigned char buf[sizeof note + 5];
+    char clean[CHANNELS_REFUSAL_TEXT_MAX];
+    char dirty[] = "bad\n\t\x7fok";
+    uint8_t written;
+    memcpy(buf, &note, sizeof note);
+    memcpy(buf + sizeof note, "hello", 5);
+    CHECK_EQ_I64(test, evcat_values(&channels_refusal_text_entry, buf, sizeof buf), EVCAT_VALID);
+    note.text_bytes = 129;
+    memcpy(buf, &note, sizeof note);
+    CHECK(test, evcat_values(&channels_refusal_text_entry, buf, sizeof buf) != EVCAT_VALID);
+    written = channels_sanitize_refusal(dirty, 8, clean);
+    CHECK_EQ_U64(test, written, 8);
+    CHECK_EQ_MEM(test, clean, 8, "bad   ok", 8);
+}
+
 CTEST_SUITE("channels_types",
             {"entry_sizes_and_offsets_are_pinned", t_entry_sizes_and_offsets_are_pinned},
             {"watch_entry_sizes_and_offsets_are_pinned", t_watch_entry_sizes_and_offsets_are_pinned},
@@ -171,4 +202,6 @@ CTEST_SUITE("channels_types",
             {"operation_and_service_numbers_are_pinned", t_operation_and_service_numbers_are_pinned},
             {"constants_align_with_editorial_catalog", t_constants_align_with_editorial_catalog},
             {"enum_values_are_pinned_by_literal", t_enum_values_are_pinned_by_literal},
-            {"evcat_values_checks_bounds_and_reserved", t_evcat_values_checks_bounds_and_reserved})
+            {"refuse_enum_values_are_pinned_by_literal", t_refuse_enum_values_are_pinned_by_literal},
+            {"evcat_values_checks_bounds_and_reserved", t_evcat_values_checks_bounds_and_reserved},
+            {"refusal_text_bounds_and_sanitize", t_refusal_text_bounds_and_sanitize})

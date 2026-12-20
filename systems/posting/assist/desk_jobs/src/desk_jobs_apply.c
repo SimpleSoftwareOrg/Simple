@@ -258,7 +258,9 @@ static bool emit_report_event(const desk_open_job *job, const desk_report_req *r
     unsigned char *dest = outcome->emits[0].payload;
     fill_reported_head(job, request, &reported);
     memcpy(dest, &reported, sizeof reported);
-    if (evidence_bytes > 0) memcpy(dest + fixed, request->evidence_hashes, evidence_bytes);
+    for (uint8_t idx = 0; idx < request->evidence_count && idx < ASSIST_EVIDENCE_MAX; idx++) {
+        memcpy(dest + fixed + (size_t)idx * ASSIST_HASH_BYTES, request->evidence_hashes[idx], ASSIST_HASH_BYTES);
+    }
     if (request->url_bytes > 0) memcpy(dest + fixed + evidence_bytes, request->url, request->url_bytes);
     outcome->emits[0].kind = ASSIST_JOB_REPORTED;
     outcome->emits[0].len = fixed + evidence_bytes + (uint32_t)request->url_bytes;

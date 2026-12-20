@@ -27,6 +27,7 @@ c_library(
         "//lib/rt/evdecl:evdecl",
         "//systems/posting/channels/catalog:catalog",
         "//systems/posting/editorial/catalog:catalog",
+        "//systems/posting/shared/posting_content:posting_content",
     ],
     visibility = ["PUBLIC"],
 )
@@ -56,6 +57,7 @@ c_library(
         "//lib/rt/evdecl:evdecl",
         "//systems/posting/channels/catalog:catalog",
         "//systems/posting/editorial/catalog:catalog",
+        "//systems/posting/shared/posting_content:posting_content",
     ],
     visibility = ["PUBLIC"],
 )
@@ -64,6 +66,9 @@ c_library(
     name = "bench",
     srcs = ["tests/viber_bench.c"],
     headers = ["tests/viber_bench.h"],
+    deps = [
+        "//lib/fmt/sha256:sha256",
+    ],
     exported_deps = [
         ":viber_parse",
         ":viber_request",
@@ -74,6 +79,7 @@ c_library(
         "//lib/rt/evtest:evtest",
         "//systems/posting/channels/catalog:catalog",
         "//systems/posting/editorial/catalog:catalog",
+        "//systems/posting/shared/posting_content:posting_content",
     ],
 )
 

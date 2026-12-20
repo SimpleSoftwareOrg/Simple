@@ -3,14 +3,14 @@
 #include "ctest/ctest.h"
 #include "systems/posting/channels/instagram/tests/instagram_bench.h"
 
-static instagram_context ctx;
+static posting_content_view view;
 static bench_request_buf req;
 static char fill_room[BENCH_CRED_OUT_CAP];
 
 static void check_no_secret_bytes(ctest_t *test, const bench_request_buf *buf) {
-    CHECK(test, !bench_contains(buf->tail, buf->dest.tail_bytes, bench_fake_token));
-    CHECK(test, !bench_contains(buf->tail, buf->dest.tail_bytes, bench_fake_user_id));
-    CHECK(test, bench_contains(buf->tail, buf->dest.tail_bytes, "IG_ACCESS_TOKEN"));
+    CHECK(test, !ig_bench_contains(buf->tail, buf->dest.tail_bytes, bench_fake_token));
+    CHECK(test, !ig_bench_contains(buf->tail, buf->dest.tail_bytes, bench_fake_user_id));
+    CHECK(test, ig_bench_contains(buf->tail, buf->dest.tail_bytes, "IG_ACCESS_TOKEN"));
 }
 
 static void t_no_credential_or_user_id_in_any_request(ctest_t *test) {
@@ -18,18 +18,18 @@ static void t_no_credential_or_user_id_in_any_request(ctest_t *test) {
     outcall_go state = bench_make_go(CHANNELS_OP_CHECK, CHANNELS_STEP_CONTAINER, "ctr_42");
     outcall_go step2 = bench_make_go(CHANNELS_OP_PUBLISH_STEP, CHANNELS_STEP_PUBLISH, "ctr_42");
     outcall_go list = bench_make_go(CHANNELS_OP_CHECK, CHANNELS_STEP_PUBLISH, NULL);
-    bench_init_context(&ctx, bench_fake_image_url, "Test caption");
-    CHECK_EQ_I64(test, bench_build(&ctx, &step1, &req), INSTAGRAM_REFUSE_NONE);
+    bench_init_view(&view, bench_fake_image_url, "Test caption");
+    CHECK_EQ_I64(test, bench_build(&view, &step1, &req), INSTAGRAM_REFUSE_NONE);
     check_no_secret_bytes(test, &req);
-    CHECK(test, bench_contains(req.tail, req.dest.tail_bytes, "IG_USER_ID"));
+    CHECK(test, ig_bench_contains(req.tail, req.dest.tail_bytes, "IG_USER_ID"));
     CHECK_EQ_I64(test, bench_build(NULL, &state, &req), INSTAGRAM_REFUSE_NONE);
     check_no_secret_bytes(test, &req);
     CHECK_EQ_I64(test, bench_build(NULL, &step2, &req), INSTAGRAM_REFUSE_NONE);
     check_no_secret_bytes(test, &req);
-    CHECK(test, bench_contains(req.tail, req.dest.tail_bytes, "IG_USER_ID"));
+    CHECK(test, ig_bench_contains(req.tail, req.dest.tail_bytes, "IG_USER_ID"));
     CHECK_EQ_I64(test, bench_build(NULL, &list, &req), INSTAGRAM_REFUSE_NONE);
     check_no_secret_bytes(test, &req);
-    CHECK(test, bench_contains(req.tail, req.dest.tail_bytes, "IG_USER_ID"));
+    CHECK(test, ig_bench_contains(req.tail, req.dest.tail_bytes, "IG_USER_ID"));
 }
 
 static void t_auth_template_fills_bearer_and_refuses_when_missing(ctest_t *test) {

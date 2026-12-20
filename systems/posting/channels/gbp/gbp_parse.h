@@ -42,18 +42,20 @@ typedef enum gbp_error_kind {
 
 typedef struct gbp_parse_book {
     uint64_t go_seq;
+    uint8_t pub_id[CHANNELS_ID_BYTES];
     uint32_t call;
     uint16_t operation;
+    uint8_t channel;
     uint8_t answered;
-    uint8_t reserved;
+    uint8_t reserved[8];
 } gbp_parse_book;
 
 typedef struct gbp_parse_state {
     gbp_parse_book calls[GBP_PARSE_CALLS];
 } gbp_parse_state;
 
-_Static_assert(sizeof(gbp_parse_book) == 16, "gbp_parse_book is 16 bytes");
-_Static_assert(sizeof(gbp_parse_state) == 64, "gbp_parse_state is 64 bytes");
+_Static_assert(sizeof(gbp_parse_book) == 40, "gbp_parse_book is 40 bytes");
+_Static_assert(sizeof(gbp_parse_state) == 160, "gbp_parse_state is 160 bytes");
 
 typedef struct gbp_parse_scratch {
     _Alignas(16) unsigned char bytes[GBP_PARSE_SCRATCH_BYTES];

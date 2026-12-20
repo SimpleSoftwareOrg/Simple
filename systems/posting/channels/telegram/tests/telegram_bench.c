@@ -3,32 +3,52 @@
 #include <string.h>
 
 #include "lib/base/core/buf.h"
+#include "lib/fmt/sha256/sha256.h"
+#include "lib/rt/evplan/evplan.h"
 #include "systems/posting/channels/telegram/tests/telegram_bench.h"
+#include "systems/posting/editorial/catalog/editorial_catalog.h"
+#include "systems/posting/foreign/posting_foreign.h"
 
 enum {
-    TG_BENCH_AREA_BYTES = 131072,
-    TG_BENCH_JOURNAL_BYTES = 1048576,
     TG_BENCH_STEP_BYTES = 131072,
-    TG_BENCH_MICROS = 1000000
+    TG_BENCH_MICROS = 1000000,
+    TG_BENCH_KINDS = 256,
+    TG_BENCH_REFS = 256,
+    TG_BENCH_INSTANCES = 8,
+    TG_BENCH_RECORDS = 16,
+    TG_BENCH_REC_MAX = 20480
 };
 
-static _Alignas(8) unsigned char tg_area[TG_BENCH_AREA_BYTES];
-static _Alignas(8) unsigned char tg_journal[TG_BENCH_JOURNAL_BYTES];
+static unsigned char tg_out_bufs[TG_BENCH_RECORDS][TG_BENCH_REC_MAX];
 static telegram_scratch tg_scratch;
 static telegram_state tg_state;
-static telegram_state tg_initial;
-static evtest_kit tg_kit;
+static posting_content_state tg_pc_state;
+static posting_content_view tg_def_view;
+static char tg_def_text[EDITORIAL_TEXT_MAX];
+static evplan tg_plan;
+static evplan_kind tg_kinds[TG_BENCH_KINDS];
+static evplan_ref tg_refs[TG_BENCH_REFS];
+static evplan_instance tg_plan_insts[TG_BENCH_INSTANCES];
+static ev_head tg_out_heads[TG_BENCH_RECORDS];
+static const unsigned char *tg_out_payloads[TG_BENCH_RECORDS];
+static uint32_t tg_out_count;
+static uint32_t tg_res_len;
+static uint16_t tg_res_kind;
+static uint64_t tg_cur_cause;
+static uint64_t tg_next_seq = 1u;
 static bool tg_opened;
 
 static const ev_instance tg_instances[] = {
-    {.module = &telegram_module, .state = &tg_state, .initial = &tg_initial, .state_bytes = sizeof tg_state},
+    {.module = &telegram_module, .state = &tg_state, .state_bytes = sizeof tg_state},
 };
 
-static const ev_subsystem tg_subsystem = {
-    .name = "channels",
-    .catalog = &channels_catalog,
-    .instances = tg_instances,
-    .instance_count = 1,
+static const ev_instance tg_shared[] = {
+    {.module = &posting_content_module, .state = &tg_pc_state, .state_bytes = sizeof tg_pc_state},
+};
+
+static const ev_subsystem tg_subsystems[] = {
+    {.name = "editorial", .catalog = &editorial_catalog, .instances = NULL, .instance_count = 0},
+    {.name = "channels", .catalog = &channels_catalog, .instances = tg_instances, .instance_count = 1},
 };
 
 static const ev_kind_ref tg_inputs[] = {
@@ -36,43 +56,190 @@ static const ev_kind_ref tg_inputs[] = {
     {.kind = CHANNELS_OUTCALL_ANSWERED, .entry = &outcall_answered_entry},
 };
 
-static bool open_tg_kit(void) {
+static const ev_system tg_system = {
+    .name = "posting", .subsystems = tg_subsystems, .subsystem_count = 2,
+    .foreign = &posting_foreign, .shared = tg_shared, .shared_count = 1,
+    .inputs = tg_inputs, .input_count = 2, .step_bytes = TG_BENCH_STEP_BYTES,
+};
+
+static const ev_system *const tg_systems[] = {&tg_system};
+static const ev_application tg_app = {.name = "tg_bench", .systems = tg_systems, .system_count = 1};
+
+static bool open_tg_plan(void) {
     evwire_report report;
-    evtest_config config = {.system_name = "posting", .subsystem = &tg_subsystem, .foreign = NULL,
-                            .module = "channels.telegram", .area = tg_area, .area_bytes = sizeof tg_area,
-                            .scratch = &tg_scratch, .scratch_bytes = sizeof tg_scratch,
-                            .system_number = TG_BENCH_SYSTEM};
-    evtest_kit_config extra = {.journal = tg_journal, .journal_bytes = sizeof tg_journal,
-                               .step_bytes = TG_BENCH_STEP_BYTES, .inputs = tg_inputs, .input_count = 2};
-    return evtest_kit_open(&tg_kit, &config, &extra, &report) == EVTEST_OK;
+    evplan_args args = {.application = &tg_app, .mode = EVWIRE_BENCH,
+                        .tables = {tg_kinds, TG_BENCH_KINDS, tg_refs, TG_BENCH_REFS,
+                                   tg_plan_insts, TG_BENCH_INSTANCES}};
+    return evplan_build(&tg_plan, &args, &report) == EVPLAN_OK;
+}
+
+static void fill_approved_hash(posting_content_post *post) {
+    uint8_t text_digest[SHA256_BYTES];
+    uint8_t images_digest[SHA256_BYTES];
+    uint8_t joined[69];
+    uint8_t raw_len[2];
+    (void)sha256_of(post->text, post->text_bytes, text_digest);
+    (void)sha256_of(post->images, (size_t)post->image_count * EDITORIAL_IMAGE_NAME_BYTES, images_digest);
+    memcpy(raw_len, &post->text_bytes, sizeof raw_len);
+    memcpy(joined, text_digest, SHA256_BYTES);
+    memcpy(joined + SHA256_BYTES, images_digest, SHA256_BYTES);
+    joined[64] = post->image_count;
+    joined[65] = raw_len[0];
+    joined[66] = raw_len[1];
+    memcpy(joined + 67, post->lang, EDITORIAL_LANG_BYTES);
+    (void)sha256_of(joined, sizeof joined, post->approved_hash);
+}
+
+static void seed_photo_event(posting_content_state *content_state, const posting_content_view *view) {
+    static const char base[] = "https://media.example.test/";
+    static const char variant[] = "poster";
+    posting_content_post *post = &content_state->posts[0];
+    posting_content_event *item = &content_state->events[0];
+    post->image_count = 1u;
+    post->event_id[0] = 0x11u;
+    memcpy(post->images, variant, 6u);
+    content_state->has_image_base = 1u;
+    content_state->image_base_bytes = 27u;
+    memcpy(content_state->image_base, base, 27u);
+    item->used = 1u;
+    item->has_images = 1u;
+    item->images_count = 1u;
+    item->event_id[0] = 0x11u;
+    item->images[0].var_len = 6u;
+    item->images[0].url_len = view->images[0].url_len;
+    memcpy(item->images[0].variant, variant, 6u);
+    memcpy(item->images[0].url, view->images[0].url, view->images[0].url_len);
+}
+
+static void seed_pub_slot(posting_content_state *content_state, const posting_content_view *content) {
+    posting_content_pub *pub = &content_state->pubs[0];
+    pub->used = 1u;
+    memcpy(pub->pub_id, content->pub_id, EDITORIAL_ID_BYTES);
+    pub->post_id[0] = 0xBBu;
+    pub->revision = content->revision;
+    pub->channel = content->channel;
+    if (content->channel >= 1 && content->channel <= POSTING_CONTENT_CHANNELS_CAP) {
+        content_state->channel_route_ids[content->channel - 1u] = content->route_ids;
+    }
+}
+
+void tg_bench_set_content(const posting_content_view *content) {
+    posting_content_post *post = &tg_pc_state.posts[0];
+    uint16_t text_len = content->text.len <= EDITORIAL_TEXT_MAX ? content->text.len & UINT16_MAX : 0u;
+    memset(&tg_pc_state, 0, sizeof tg_pc_state);
+    post->used = 1u;
+    post->post_id[0] = 0xBBu;
+    post->revision = content->revision;
+    post->channel = content->channel;
+    memcpy(post->lang, "en", 2);
+    post->state = content->approved != 0 ? EDITORIAL_POST_APPROVED_STATE : EDITORIAL_POST_DRAFT;
+    post->has_approval = content->approved;
+    post->text_bytes = text_len;
+    if (text_len > 0) memcpy(post->text, content->text.ptr, text_len);
+    if (content->image_count > 0 && content->images[0].has_url != 0) seed_photo_event(&tg_pc_state, content);
+    fill_approved_hash(post);
+    seed_pub_slot(&tg_pc_state, content);
 }
 
 bool tg_bench_open(void) {
-    memset(&tg_initial, 0, sizeof tg_initial);
-    tg_bench_default_content(&tg_initial.content);
-    if (!tg_opened || evtest_kit_spoiled(&tg_kit)) tg_opened = open_tg_kit();
+    if (!tg_opened) tg_opened = open_tg_plan();
     if (!tg_opened) return false;
-    tg_kit.journal_used = 0;
-    return evtest_kit_refold(&tg_kit) == EVTEST_OK;
+    evplan_clear_states(&tg_plan, 0);
+    tg_next_seq = 1u;
+    tg_out_count = 0;
+    tg_bench_default_content(&tg_def_view, tg_def_text);
+    tg_bench_set_content(&tg_def_view);
+    return true;
 }
 
-void tg_bench_set_content(const telegram_content *content) {
-    tg_initial.content = *content;
-    (void)evtest_kit_refold(&tg_kit);
+static unsigned char *tg_reserve_fn(ev_out *evout, uint16_t kind, uint32_t len) {
+    (void)evout;
+    if (tg_out_count >= TG_BENCH_RECORDS || len > TG_BENCH_REC_MAX) return NULL;
+    tg_res_kind = kind;
+    tg_res_len = len;
+    memset(tg_out_bufs[tg_out_count], 0, len);
+    return tg_out_bufs[tg_out_count];
 }
 
-void tg_bench_default_content(telegram_content *out) {
+static void tg_commit_fn(ev_out *evout) {
+    (void)evout;
+    tg_out_heads[tg_out_count] = (ev_head){.len = tg_res_len, .kind = tg_res_kind, .seq = tg_next_seq,
+                                           .cause = tg_cur_cause,
+                                           .time_us = (int64_t)TG_BENCH_BASE_TIME_S * TG_BENCH_MICROS};
+    tg_out_payloads[tg_out_count] = tg_out_bufs[tg_out_count];
+    tg_next_seq++;
+    tg_out_count++;
+}
+
+static void *tg_scratch_fn(ev_out *evout, uint32_t *bytes) {
+    (void)evout;
+    *bytes = sizeof tg_scratch;
+    return &tg_scratch;
+}
+
+static void fold_tg_event(const ev_head *head, const unsigned char *payload) {
+    const ev_selector *sel = &telegram_module.selectors[0];
+    for (uint16_t idx = 0; idx < sel->fold_count; idx++) {
+        if (sel->folds[idx].kind == head->kind && head->len >= sel->folds[idx].least) {
+            sel->folds[idx].fold(&tg_state.gos, head, payload);
+        }
+    }
+}
+
+static bool step_tg(uint16_t kind, const unsigned char *payload, uint32_t len, uint32_t tail_bytes) {
+    ev_head head = {.len = len, .kind = kind, .seq = tg_next_seq, .cause = tg_next_seq,
+                    .time_us = (int64_t)TG_BENCH_BASE_TIME_S * TG_BENCH_MICROS};
+    ev_view_read reads[2] = {{&tg_pc_state, sizeof tg_pc_state, 0}, {&tg_state.gos, sizeof tg_state.gos, 0}};
+    ev_view evview = {.reads = reads, .read_count = 2,
+                      .tail = tail_bytes > 0 ? payload + (len - tail_bytes) : NULL, .tail_bytes = tail_bytes};
+    ev_out evout = {.reserve = tg_reserve_fn, .commit = tg_commit_fn, .scratch = tg_scratch_fn};
+    if (!tg_opened) return false;
+    tg_next_seq++;
+    tg_cur_cause = head.seq;
+    tg_out_count = 0;
+    for (uint16_t idx = 0; idx < telegram_module.handler_count; idx++) {
+        if (telegram_module.handlers[idx].kind == kind && len >= telegram_module.handlers[idx].least) {
+            telegram_module.handlers[idx].handle(&evview, &head, payload, &evout);
+        }
+    }
+    fold_tg_event(&head, payload);
+    for (uint32_t idx = 0; idx < tg_out_count; idx++) fold_tg_event(&tg_out_heads[idx], tg_out_payloads[idx]);
+    return true;
+}
+
+void tg_bench_set_chat(posting_content_view *view, const char *chat_id) {
+    size_t len = strlen(chat_id);
+    if (len > POSTING_CONTENT_ROUTE_ID_BYTES) len = POSTING_CONTENT_ROUTE_ID_BYTES;
+    memset(&view->route_ids, 0, sizeof view->route_ids);
+    view->route_ids.present = 1u;
+    view->route_ids.count = 1u;
+    view->route_ids.channel = view->channel;
+    view->route_ids.items[0].kind = EDITORIAL_ROUTE_ID_CHAT;
+    view->route_ids.items[0].len = len & UINT8_MAX;
+    if (len > 0) memcpy(view->route_ids.items[0].value, chat_id, len);
+}
+
+void tg_bench_set_photo(posting_content_view *view, const char *url) {
+    size_t len = strlen(url);
+    if (len > CALENDAR_IMAGE_URL_MAX) len = CALENDAR_IMAGE_URL_MAX;
+    view->image_count = 1u;
+    view->images[0].has_url = 1u;
+    view->images[0].url_len = len & UINT16_MAX;
+    if (len > 0) memcpy(view->images[0].url, url, len);
+}
+
+void tg_bench_default_content(posting_content_view *out, char *text_buf) {
     const char text[] = "Evening concert at 20:00";
-    size_t chat_len = strlen(tg_fx_chat_id);
     memset(out, 0, sizeof *out);
     out->pub_id[0] = 0xAAu;
     out->pub_id[15] = 0x55u;
     out->revision = 1u;
     out->channel = CHANNELS_SLOT_BOT;
-    if (chat_len <= TELEGRAM_CHAT_ID_MAX) out->chat_id_bytes = chat_len & UINT8_MAX;
-    memcpy(out->chat_id, tg_fx_chat_id, out->chat_id_bytes);
-    out->text_bytes = (sizeof text - 1u) & UINT32_MAX;
-    memcpy(out->text, text, out->text_bytes);
+    out->approved = 1u;
+    memcpy(out->lang, "en", 2);
+    tg_bench_set_chat(out, tg_fx_chat_id);
+    memcpy(text_buf, text, sizeof text - 1u);
+    out->text = (core_str_t){text_buf, sizeof text - 1u};
 }
 
 static void fill_ref(channels_call_arg *arg, const char *ref_text) {
@@ -101,33 +268,36 @@ outcall_go tg_bench_make_go(uint16_t operation, const char *ref_text) {
 }
 
 bool tg_bench_send_go(const outcall_go *event) {
-    evtest_event wrapped = {.kind = CHANNELS_OUTCALL_GO, .len = sizeof *event, .payload = event,
-                            .time_us = (int64_t)TG_BENCH_BASE_TIME_S * TG_BENCH_MICROS, .stored = true};
-    return tg_opened && evtest_kit_step(&tg_kit, &wrapped) == EVTEST_OK;
+    unsigned char buf[sizeof *event];
+    memcpy(buf, event, sizeof *event);
+    return step_tg(CHANNELS_OUTCALL_GO, buf, sizeof *event, 0u);
 }
 
 bool tg_bench_send_answered(const outcall_answered *event, core_str_t body) {
     static unsigned char buf[sizeof *event + OUTCALL_ANSWERED_TAIL_MAX];
     size_t total = sizeof *event + body.len;
-    evtest_event wrapped;
     if (body.len > OUTCALL_ANSWERED_TAIL_MAX || total > UINT32_MAX) return false;
     memcpy(buf, event, sizeof *event);
     if (body.len > 0) memcpy(buf + sizeof *event, body.ptr, body.len);
-    wrapped = (evtest_event){.kind = CHANNELS_OUTCALL_ANSWERED, .len = total & UINT32_MAX, .payload = buf,
-                             .time_us = (int64_t)TG_BENCH_BASE_TIME_S * TG_BENCH_MICROS, .stored = true};
-    return tg_opened && evtest_kit_step(&tg_kit, &wrapped) == EVTEST_OK;
+    return step_tg(CHANNELS_OUTCALL_ANSWERED, buf, total & UINT32_MAX, body.len & UINT32_MAX);
 }
 
 bool tg_bench_start(uint64_t starts) {
-    return tg_opened && evtest_kit_start(&tg_kit, starts, (int64_t)TG_BENCH_BASE_TIME_S * TG_BENCH_MICROS) == EVTEST_OK;
+    ev_started started = {.starts = starts};
+    unsigned char buf[sizeof started];
+    memcpy(buf, &started, sizeof started);
+    return step_tg(EV_KIND_STARTED, buf, sizeof started, 0u);
 }
 
 uint32_t tg_bench_outputs(void) {
-    return evtest_output_count(&tg_kit.bench);
+    return tg_out_count;
 }
 
 bool tg_bench_output(uint32_t index, ev_head *head, const unsigned char **payload) {
-    return evtest_output(&tg_kit.bench, index, head, payload);
+    if (index >= tg_out_count) return false;
+    *head = tg_out_heads[index];
+    *payload = tg_out_payloads[index];
+    return true;
 }
 
 static core_str_t take_slice(const unsigned char *tail, size_t *offset, size_t len) {

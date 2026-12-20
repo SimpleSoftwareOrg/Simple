@@ -2,7 +2,11 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "systems/posting/assist/catalog/assist_catalog.h"
+#include "systems/posting/channels/catalog/channels_catalog.h"
 #include "systems/posting/editorial/publications/tests/publications_bench.h"
+
+enum { BENCH_FOREIGN_BASE = EV_SCOPE_FOREIGN * EV_SCOPE_KINDS };
 
 static _Alignas(8) unsigned char bench_area[BENCH_AREA_BYTES];
 static _Alignas(8) unsigned char bench_journal[BENCH_JOURNAL_BYTES];
@@ -12,8 +16,27 @@ static publications_state bench_state;
 static evtest_kit kit_instance;
 static int64_t current_time_us = 1797000000000000;
 
+static const ev_entry *const bench_foreign_entries[] = {
+    &channels_started_entry, &channels_ended_entry, &channels_alert_entry, &channels_refusal_text_entry,
+    &assist_job_opened_entry, &assist_job_claimed_entry, &assist_lease_expired_entry, &assist_job_reported_entry,
+    &assist_manual_opened_entry, &assist_manual_link_recorded_entry, &assist_manual_closed_entry,
+};
+
+static const ev_catalog bench_foreign = {
+    .name = "posting.foreign", .scope = EV_SCOPE_FOREIGN,
+    .entries = bench_foreign_entries, .entry_count = 11,
+};
+
+static const ev_bind bench_binds[] = {
+    {0, BENCH_FOREIGN_BASE + 0}, {1, BENCH_FOREIGN_BASE + 1}, {2, BENCH_FOREIGN_BASE + 2},
+    {3, BENCH_FOREIGN_BASE + 3}, {4, BENCH_FOREIGN_BASE + 4}, {5, BENCH_FOREIGN_BASE + 5},
+    {6, BENCH_FOREIGN_BASE + 6}, {7, BENCH_FOREIGN_BASE + 7}, {8, BENCH_FOREIGN_BASE + 8},
+    {9, BENCH_FOREIGN_BASE + 9}, {10, BENCH_FOREIGN_BASE + 10},
+};
+
 static const ev_instance bench_instances[] = {
-    {.module = &publications_module, .state = &bench_state, .state_bytes = sizeof bench_state},
+    {.module = &publications_module, .state = &bench_state, .state_bytes = sizeof bench_state,
+     .binds = bench_binds, .bind_count = 11},
 };
 
 static const ev_subsystem bench_subsystem = {
@@ -25,6 +48,7 @@ static const ev_subsystem bench_subsystem = {
 
 bool bench_open(void) {
     evtest_config config = {.system_name = "posting", .subsystem = &bench_subsystem,
+                            .foreign = &bench_foreign,
                             .module = "editorial.publications", .area = bench_area,
                             .area_bytes = sizeof bench_area, .scratch = bench_scratch,
                             .scratch_bytes = sizeof bench_scratch, .system_number = BENCH_SYSTEM};

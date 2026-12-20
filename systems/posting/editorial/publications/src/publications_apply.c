@@ -9,9 +9,7 @@ static void write_fixed(publications_emitted *emitted, uint16_t kind, const void
     if (emitted == NULL) return;
     memset(emitted, 0, sizeof *emitted);
     if (len > sizeof emitted->payload) return;
-    emitted->kind = kind;
-    emitted->len = len;
-    memcpy(emitted->payload, event, len);
+    emitted->kind = kind; emitted->len = len; memcpy(emitted->payload, event, len);
 }
 
 static publications_reason write_refusal(publications_emitted *emitted, const uint8_t subject[EDITORIAL_ID_BYTES],
@@ -31,9 +29,7 @@ static void write_live_event(publications_emitted *emitted, const publications_l
     uint32_t url_len = input->event->url_bytes;
     uint32_t total = EDITORIAL_PUB_LIVE_BYTES + remote_len + url_len;
     if (emitted == NULL || total > sizeof emitted->payload) return;
-    memset(emitted, 0, sizeof *emitted);
-    emitted->kind = EDITORIAL_PUB_LIVE;
-    emitted->len = total;
+    memset(emitted, 0, sizeof *emitted); emitted->kind = EDITORIAL_PUB_LIVE; emitted->len = total;
     memcpy(emitted->payload, input->event, sizeof *input->event);
     if (remote_len > 0) memcpy(emitted->payload + EDITORIAL_PUB_LIVE_BYTES, input->remote_id.bytes, remote_len);
     if (url_len > 0) memcpy(emitted->payload + EDITORIAL_PUB_LIVE_BYTES + remote_len, input->url.bytes, url_len);
@@ -43,9 +39,7 @@ static void write_failed_event(publications_emitted *emitted, const publications
     uint32_t error_len = input->event->error_bytes;
     uint32_t total = EDITORIAL_PUB_FAILED_BYTES + error_len;
     if (emitted == NULL || total > sizeof emitted->payload) return;
-    memset(emitted, 0, sizeof *emitted);
-    emitted->kind = EDITORIAL_PUB_FAILED;
-    emitted->len = total;
+    memset(emitted, 0, sizeof *emitted); emitted->kind = EDITORIAL_PUB_FAILED; emitted->len = total;
     memcpy(emitted->payload, input->event, sizeof *input->event);
     if (error_len > 0) memcpy(emitted->payload + EDITORIAL_PUB_FAILED_BYTES, input->error.bytes, error_len);
 }
@@ -54,9 +48,7 @@ static void write_wait_event(publications_emitted *emitted, const publications_w
     uint32_t note_len = input->event->note_bytes;
     uint32_t total = EDITORIAL_PUB_WAITS_PERSON_BYTES + note_len;
     if (emitted == NULL || total > sizeof emitted->payload) return;
-    memset(emitted, 0, sizeof *emitted);
-    emitted->kind = EDITORIAL_PUB_WAITS_PERSON;
-    emitted->len = total;
+    memset(emitted, 0, sizeof *emitted); emitted->kind = EDITORIAL_PUB_WAITS_PERSON; emitted->len = total;
     memcpy(emitted->payload, input->event, sizeof *input->event);
     if (note_len > 0) memcpy(emitted->payload + EDITORIAL_PUB_WAITS_PERSON_BYTES, input->note.bytes, note_len);
 }
@@ -91,11 +83,8 @@ static editorial_pub_due existing_due_of(const publications_record *record) {
     memset(&due, 0, sizeof due);
     memcpy(due.pub_id, record->pub_id, EDITORIAL_ID_BYTES);
     memcpy(due.post_id, record->post_id, EDITORIAL_ID_BYTES);
-    due.due_utc = record->due_utc;
-    due.revision = record->revision;
-    due.attempt = record->attempt;
-    due.channel = record->channel;
-    due.mode = record->mode;
+    due.due_utc = record->due_utc; due.revision = record->revision;
+    due.attempt = record->attempt; due.channel = record->channel; due.mode = record->mode;
     return due;
 }
 

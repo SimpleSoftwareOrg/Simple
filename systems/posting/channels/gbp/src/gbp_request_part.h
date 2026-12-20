@@ -28,7 +28,11 @@ typedef struct gbp_request_work {
     gbp_civil start_local;
     gbp_civil end_local;
     uint16_t operation;
-    uint8_t reserved[6];
+    uint8_t account_len;
+    uint8_t location_len;
+    uint8_t reserved[4];
+    char account_id[64];
+    char location_id[64];
     char text_room[GBP_REQ_TEXT_ROOM];
     char path_room[GBP_REQ_PATH_ROOM];
     char auth_room[GBP_REQ_AUTH_ROOM];

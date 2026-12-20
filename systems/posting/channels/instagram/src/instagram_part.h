@@ -40,6 +40,10 @@ typedef struct instagram_request_work {
     core_buf_t auth;
     core_buf_t body;
     cred_writer writer;
+    posting_content_view view_room;
+    char user_id_room[POSTING_CONTENT_ROUTE_ID_BYTES];
+    uint8_t user_id_bytes;
+    uint8_t reserved[7];
     char form_room[INSTAGRAM_REQ_FORM_CAP];
     char path_room[INSTAGRAM_REQ_PATH_CAP];
     char auth_room[INSTAGRAM_REQ_AUTH_CAP];
@@ -54,7 +58,9 @@ typedef struct instagram_graph_error {
     bool has_code;
     bool has_subcode;
     bool malformed;
-    uint8_t reserved[3];
+    uint8_t msg_bytes;
+    uint8_t reserved[2];
+    char message[CHANNELS_REFUSAL_TEXT_MAX];
 } instagram_graph_error;
 
 typedef struct instagram_list_verdict {
@@ -120,9 +126,9 @@ uint32_t instagram_to_u32(size_t val);
 bool instagram_parse_u32(core_str_t text, uint32_t *val_dest);
 bool instagram_https_url_valid(core_str_t url);
 
-bool instagram_req_plan_valid(const instagram_context *context, const outcall_go *event,
+bool instagram_req_plan_valid(const posting_content_view *content, const outcall_go *event,
                               instagram_refuse_reason *reason);
-bool instagram_req_build_into(instagram_request_work *work, const instagram_context *context,
+bool instagram_req_build_into(instagram_request_work *work, const posting_content_view *content,
                               const outcall_go *event, instagram_refuse_reason *reason);
 uint32_t instagram_req_tail_bytes(const instagram_request_work *work, uint16_t operation);
 void instagram_req_fixed_of(const instagram_request_work *work, const ev_head *head, const outcall_go *event,

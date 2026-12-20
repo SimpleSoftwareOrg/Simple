@@ -6,7 +6,7 @@ and outcome class `record_only` (2, known only from Simple's record).
 
 | Target | Content |
 |---|---|
-| `telegram_request` | Pure request builder: `outcall.go` and `telegram_content` to `outcall.request` or `REFUSED` |
+| `telegram_request` | Pure request builder: `outcall.go` and `posting_content_view` to `outcall.request` or `REFUSED` |
 | `telegram_parse` | Pure answer parser: `outcall.answered` and JSON body to `outcall.result` and `channels_done_arg` |
 | `telegram` | Combined `ev_module` (`telegram_module`) wrapping both handlers and the `channels.telegram_parse` go table |
 
@@ -37,36 +37,34 @@ Text and caption are sent as plain text with no `parse_mode`. Strings are JSON-e
 
 - Text limit (`sendMessage`, `editMessageText`): 1 to 4,096 characters (empty text refused).
 - Caption limit (`sendPhoto`, `editMessageCaption`): 0 to 1,024 characters.
-- Text byte buffer (`telegram_content.text`): 8,192 bytes (holds 4,096 Cyrillic characters or 2,048 4-byte emoji).
+- Text byte buffer limit: 8,192 bytes (holds 4,096 Cyrillic characters or 2,048 4-byte emoji).
 - Escaped JSON body limit: 16,384 bytes (`CRED_BODY_MAX`).
+- When `posting_content_view.has_desc != 0` and `desc.text_max > 0` is lower than 4,096 (or 1,024 for captions),
+  the descriptor limit applies.
+- For `SEND` and `EDIT`, `posting_content_view.approved` must be `1`. `DELETE` ignores approval state.
 - Characters are counted in UTF-16 code units using `lib/fmt/jutf8`: 1..3-byte UTF-8 sequences count as 1,
   4-byte sequences count as 2. Invalid UTF-8 is refused before any call.
-- `chat_id` is validated as a signed decimal integer or `@` followed by 1..32 ASCII `[A-Za-z0-9_]` bytes.
-- `photo_url` is validated with lowercase `https://` prefix and `http_url_split` from `lib/fmt/url` (max 512 bytes).
-- `message_id` in `channels_call_arg.ref` accepts `<message_id>` or `<chat_id>:<message_id>` (matching `chat_id`).
+- `chat_id` comes from `EDITORIAL_ROUTE_ID_CHAT` (1) and is validated as a signed decimal integer or `@` followed
+  by 1..32 ASCII `[A-Za-z0-9_]` bytes.
+- `photo_url` comes from `posting_content_view.images[0]` (when `image_count > 0`) and is validated with lowercase
+  `https://` prefix and `http_url_split` from `lib/fmt/url` (max 512 bytes).
+- `message_id` comes from `channels_call_arg.ref` (fallback `posting_content_view.remote_id`) and accepts
+  `<message_id>` or `<chat_id>:<message_id>` (matching `chat_id`).
 
 ## Refusal reason codes
 
-`channels_catalog.h` does not define a contract-wide `NOT_SUPPORTED` code, so local build refusals emit
-`OUTCALL_OUTCOME_REFUSED` with `http_status = 0`, `exchanged = 0`, `flags = CHANNELS_DONE_FLAG_NOT_SENT`, and
-`channels_done_arg.error_code` set to:
+Pre-call build refusals emit `OUTCALL_OUTCOME_REFUSED` with `http_status = 0`, `exchanged = 0`,
+`flags = CHANNELS_DONE_FLAG_NOT_SENT`, and `channels_done_arg.error_code` set to a shared `CHANNELS_REFUSE_*` value:
 
 | Code | Name | Meaning |
 |---:|---|---|
-| 1 | `TELEGRAM_REFUSE_NOT_SUPPORTED` | `CHECK`, `TOKEN_REFRESH`, `PUBLISH_STEP`, `NONE`, or unknown op |
-| 2 | `TELEGRAM_REFUSE_BAD_SERVICE` | `service != CHANNELS_SERVICE_BOT` |
-| 3 | `TELEGRAM_REFUSE_NO_CONTENT` | Missing `channels.telegram_content` read |
-| 4 | `TELEGRAM_REFUSE_BAD_CHAT_ID` | Invalid or empty `chat_id` |
-| 5 | `TELEGRAM_REFUSE_BAD_MESSAGE_ID` | Missing, mismatched, or non-positive `message_id` |
-| 6 | `TELEGRAM_REFUSE_TEXT_EMPTY` | Empty text on `sendMessage` or `editMessageText` |
-| 7 | `TELEGRAM_REFUSE_TEXT_TOO_LONG` | Text exceeds 4,096 UTF-16 units |
-| 8 | `TELEGRAM_REFUSE_CAPTION_TOO_LONG` | Caption exceeds 1,024 UTF-16 units |
-| 9 | `TELEGRAM_REFUSE_BAD_PHOTO_URL` | Missing or invalid `https://` photo URL |
-| 10 | `TELEGRAM_REFUSE_BAD_UTF8` | Invalid UTF-8 in text or caption |
-| 11 | `TELEGRAM_REFUSE_BODY_TOO_LONG` | Escaped JSON body exceeds 16,384 bytes |
-| 12 | `TELEGRAM_REFUSE_NO_SCRATCH` | Missing or undersized scratch buffer |
-| 13 | `TELEGRAM_REFUSE_CONTENT_MISMATCH` | `pub_id`, `revision`, or `channel` mismatch |
-| 14 | `TELEGRAM_REFUSE_BAD_STEP` | `step != CHANNELS_STEP_SINGLE` |
+| 1 | `CHANNELS_REFUSE_UNSUPPORTED_OP` | `CHECK`, `TOKEN_REFRESH`, `PUBLISH_STEP`, `NONE`, unknown op, or non-single step |
+| 2 | `CHANNELS_REFUSE_CONTENT_MISSING` | Missing or unapproved content, mismatch, empty text, bad UTF-8, or missing/invalid photo URL |
+| 3 | `CHANNELS_REFUSE_OVER_LIMIT` | Text, caption, escaped JSON body, or scratch buffer exceeds limits |
+| 4 | `CHANNELS_REFUSE_BAD_ROUTE` | Wrong service (direct builder only), missing/invalid `chat_id`, or bad `message_id` |
+
+In `telegram_on_go`, an `outcall.go` for another `service` is ignored silently so multiple codecs can share
+one `outcall.queue`.
 
 ## Answer parsing
 
@@ -93,14 +91,14 @@ Every driver failure, `5xx`, garbled body, and ambiguous response reports `excha
 | HTTP 500..599 | `UNKNOWN` (9) | `EXCHANGED` | Treated as unknown, never repeated |
 | Any other status or bad JSON shape | `BAD_ANSWER` (4) | `EXCHANGED` | Treated as unknown |
 
-`channels_done_arg` has no description text field, so `telegram_parsed.description` holds up to 128 sanitized bytes
-for a person (control bytes replaced with space, truncated at a UTF-8 boundary).
+On `REFUSED` or `TOO_LARGE` with a non-empty far-side `description`, `telegram_on_answered` emits
+`channels.refusal_text` (sanitized via `channels_sanitize_refusal`, up to 128 bytes) before `outcall.result`.
 
 ## State and selectors
 
-`telegram_state` holds `telegram_content` (read-only selector `"channels.telegram_content"`, no folds; supplied by tests or a
-future composition root because `editorial.route_set` carries no `chat_id` yet) and `telegram_go_table` (selector
-`"channels.telegram_parse"`, last 4 Telegram gos, cleared on `rt.started`). An `outcall.answered` not in the table is ignored.
+`telegram_state` holds only `telegram_go_table` (selector `"channels.telegram_parse"`, last 4 Telegram gos with
+`pub_id`, `call`, `channel`, and `ref`, cleared on `rt.started`). Content is read from the shared selector
+`"posting.content"` (read slot 0). An `outcall.answered` not in the table is ignored.
 
 ## Assumed, to check against the live service
 

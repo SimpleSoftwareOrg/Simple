@@ -99,4 +99,12 @@ range field channel 1 16
 range field step 0 2
 19 channels.watch_until_set 10d23cd8e740e1228ddac6a77f24d5de73b3cfa603d869675b27d77918a2df73
 range field channel 1 16
-head 20 d37bb0623db26d71b91c7b6d92a6226388baf8dc8c68dfed67ed408fe7e32ddb
+20 channels.refusal_text 4bec68660832747a5334f8e0389e3ba63c540a8c8236ba35a20ae191a83e1be8
+range field http_status 0 599
+range field channel 1 16
+range field text_bytes 0 128
+21 io.blob_stored a2744d8b3a477e2abe88a941deb960852237408b57660752bec5169b57b5932c
+range field system 1 16
+range field source 1 2
+range field outcome 0 4
+head 22 3c4fd6ca4b7eb843a374ecc023937e3964b9030b67a0be3184fb70d8ff49c741

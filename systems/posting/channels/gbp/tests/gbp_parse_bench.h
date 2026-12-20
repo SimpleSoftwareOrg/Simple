@@ -26,6 +26,7 @@ bool gbp_pbench_start(uint64_t starts);
 uint64_t gbp_pbench_fold_go(uint16_t service, uint16_t operation, uint32_t call);
 evtest_rc gbp_pbench_step_answered(const outcall_answered *event, core_str_t body);
 uint32_t gbp_pbench_outputs(void);
+bool gbp_pbench_output(uint32_t index, ev_head *head, const unsigned char **payload);
 bool gbp_pbench_result(outcall_result *out);
 const gbp_parse_state *gbp_pbench_state(void);
 

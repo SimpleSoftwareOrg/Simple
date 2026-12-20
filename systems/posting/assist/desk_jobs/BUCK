@@ -6,6 +6,9 @@ c_library(
     headers = ["desk_jobs.h"] + glob(["src/*.h"]),
     deps = [
         "//lib/fmt/sha256:sha256",
+        "//lib/mod/clock/catalog:catalog",
+        "//lib/mod/clock/catalog:wake",
+        "//systems/posting/shared/posting_content:posting_content",
     ],
     exported_deps = [
         "//lib/rt/evcontract:evcontract",

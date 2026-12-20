@@ -1,6 +1,9 @@
+#include <string.h>
+
 #include "systems/posting/channels/catalog/channels_catalog.h"
 
 #include "lib/mod/clock/catalog/clock_catalog.h"
+#include "lib/mod/io/catalog/io_catalog.h"
 #include "lib/mod/outcall/catalog/outcall_catalog.h"
 
 static const ev_field channels_switch_set_fields[] = {
@@ -259,11 +262,32 @@ const ev_entry channels_rejected_after_entry = {
     .field_count = sizeof channels_rejected_after_fields / sizeof channels_rejected_after_fields[0],
     .tail = EV_TAIL_TEXT, .tail_max_bytes = CHANNELS_REMOTE_ID_MAX};
 
+static const ev_field channels_refusal_text_fields[] = {
+    {.name = "pub_id", .scalar = EV_U8, .offset = offsetof(channels_refusal_text, pub_id),
+     .count = CHANNELS_ID_BYTES},
+    {.name = "go_seq", .scalar = EV_U64, .offset = offsetof(channels_refusal_text, go_seq), .count = 1},
+    {.name = "call", .scalar = EV_U32, .offset = offsetof(channels_refusal_text, call), .count = 1},
+    {.name = "http_status", .scalar = EV_U16, .offset = offsetof(channels_refusal_text, http_status), .count = 1,
+     .bounded = true, .low = 0, .high = CHANNELS_HTTP_STATUS_MAX},
+    {.name = "channel", .scalar = EV_U8, .offset = offsetof(channels_refusal_text, channel), .count = 1,
+     .bounded = true, .low = 1, .high = CHANNELS_CHANNELS_MAX},
+    {.name = "text_bytes", .scalar = EV_U8, .role = EV_TAIL_PART,
+     .offset = offsetof(channels_refusal_text, text_bytes), .count = 1,
+     .bounded = true, .low = 0, .high = CHANNELS_REFUSAL_TEXT_MAX},
+};
+
 const ev_entry channels_watch_until_set_entry = {
     .name = "channels.watch_until_set", .border = EV_EXTERNAL, .use = EV_CONSUMED,
     .fixed_bytes = sizeof(channels_watch_until_set),
     .fields = channels_watch_until_set_fields,
     .field_count = sizeof channels_watch_until_set_fields / sizeof channels_watch_until_set_fields[0]};
+
+const ev_entry channels_refusal_text_entry = {
+    .name = "channels.refusal_text", .border = EV_EXTERNAL, .use = EV_CONSUMED,
+    .fixed_bytes = sizeof(channels_refusal_text),
+    .fields = channels_refusal_text_fields,
+    .field_count = sizeof channels_refusal_text_fields / sizeof channels_refusal_text_fields[0],
+    .tail = EV_TAIL_TEXT, .tail_max_bytes = CHANNELS_REFUSAL_TEXT_MAX};
 
 static const ev_entry *const channels_entries[] = {
     &channels_switch_set_entry,
@@ -286,9 +310,11 @@ static const ev_entry *const channels_entries[] = {
     &channels_gone_entry,
     &channels_rejected_after_entry,
     &channels_watch_until_set_entry,
+    &channels_refusal_text_entry,
+    &io_blob_stored_entry,
 };
 
-static const ev_catalog *const channels_libraries[] = {&clock_library, &outcall_library};
+static const ev_catalog *const channels_libraries[] = {&clock_library, &outcall_library, &io_library};
 
 const ev_catalog channels_catalog = {
     .name = "posting.channels",
@@ -314,4 +340,41 @@ uint8_t channels_service_of_slot(uint8_t channel_slot) {
         default:
             return CHANNELS_SERVICE_NONE;
     }
+}
+
+static size_t utf8_safe_len(const char *src, size_t limit) {
+    size_t pos = 0;
+    while (pos < limit) {
+        unsigned char lead = 0;
+        size_t need = 1;
+        memcpy(&lead, src + pos, 1);
+        if (lead >= 0xF0u) need = 4;
+        else if (lead >= 0xE0u) need = 3;
+        else if (lead >= 0xC2u) need = 2;
+        else if (lead >= 0x80u) break;
+        if (need > limit - pos) break;
+        pos += need;
+    }
+    return pos;
+}
+
+uint8_t channels_sanitize_refusal(const char *src, size_t len, char out[CHANNELS_REFUSAL_TEXT_MAX]) {
+    size_t limit = len > CHANNELS_REFUSAL_TEXT_MAX ? CHANNELS_REFUSAL_TEXT_MAX : len;
+    size_t count;
+    uint8_t result = 0;
+    if (src == NULL || out == NULL || limit == 0) return 0;
+    count = utf8_safe_len(src, limit);
+    for (size_t idx = 0; idx < count; idx++) {
+        unsigned char byte = 0;
+        char chosen;
+        memcpy(&byte, src + idx, 1);
+        if (byte < 0x20u || byte == 0x7Fu) {
+            chosen = ' ';
+        } else {
+            memcpy(&chosen, &byte, 1);
+        }
+        out[idx] = chosen;
+    }
+    if (count <= UINT8_MAX) memcpy(&result, &count, 1);
+    return result;
 }

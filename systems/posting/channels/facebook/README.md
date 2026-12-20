@@ -10,8 +10,8 @@ Pure C, static memory only, no allocation, no I/O, no writable static state.
 - Service number: `CHANNELS_SERVICE_SOCIAL_FEED` (`4`), slot `CHANNELS_SLOT_SOCIAL_FEED` (`4`).
 - The Page access token is named in the authorization template as `CRED_SECRET("FACEBOOK_PAGE_TOKEN")` inside
   `GROUP(LITERAL("Bearer "), SECRET("FACEBOOK_PAGE_TOKEN"))`. No token byte ever appears in code, events, or state.
-- When building from `outcall.go` (`facebook_module`), the page id is named in the path template as
-  `CRED_IDENTITY("FACEBOOK_PAGE_ID")`.
+- When building from `outcall.go` (`facebook_module`), the page id is taken from `EDITORIAL_ROUTE_ID_PAGE` (`2`) in
+  `"posting.content"` when present, falling back to `CRED_IDENTITY("FACEBOOK_PAGE_ID")`.
 
 ## Operations
 
@@ -58,8 +58,14 @@ struct members trigger `debtcheck`.
 - `FACEBOOK_DONE_REMOTE_ID_MAX = 36` (matches `CHANNELS_DONE_REMOTE_ID_MAX`). Ids longer than 36 B yield `BAD_ANSWER` (`UNSURE` in `CHECK`).
 - URLs for `link` and `image_url` must pass `http_url_split` (`https://`, max 2048 B).
 - `page_id` is ASCII digits only (1..32 B). `post_id` is ASCII digits with at most one `_` separating non-empty digit runs (1..128 B).
-- `channels_call_arg` (56 B) does not carry post text, so `facebook_module` refuses `CHANNELS_OP_SEND` from `outcall.go`
-  with `FACEBOOK_BUILD_NO_TEXT_IN_GO` until a post-text source is wired into the `channels` subsystem.
+- `channels_done_arg.error_code` uses the shared `CHANNELS_REFUSE_*` codes (`UNSUPPORTED_OP` = 1, `CONTENT_MISSING` = 2,
+  `OVER_LIMIT` = 3, `BAD_ROUTE` = 4).
+- `facebook_module` reads `"posting.content"` (slot 0) for `SEND` (requiring `approved == 1`, matching `pub_id`, `revision`,
+  and `channel`, optional `images[0]` URL) and `EDIT`, plus `EDITORIAL_ROUTE_ID_PAGE` (`2`) and `remote_id` fallback.
+- On `REFUSED` with a non-empty error message, `facebook_on_outcall_answered` emits `channels.refusal_text` (sanitized
+  via `channels_sanitize_refusal`, up to 128 bytes) before `outcall.result`.
+- On `CHECK` answers where `entry->prefix_bytes` is 0, `facebook_on_outcall_answered` fills up to 64 prefix bytes from
+  `"posting.content"` so listing checks return `PRESENT` or `ABSENT` instead of `UNSURE`.
 
 ## Package layout
 

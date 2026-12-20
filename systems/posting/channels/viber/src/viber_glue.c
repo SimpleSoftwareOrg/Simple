@@ -14,6 +14,7 @@ static void viber_thunk_go(const ev_view *view, const ev_head *head, const unsig
 static const ev_emit viber_go_emits[] = {
     {.kind = CHANNELS_OUTCALL_REQUEST, .most = 1, .entry = &outcall_request_entry},
     {.kind = CHANNELS_OUTCALL_RESULT, .most = 1, .entry = &outcall_result_entry},
+    {.kind = CHANNELS_REFUSAL_TEXT, .most = 1, .entry = &channels_refusal_text_entry},
 };
 
 static const ev_handler viber_handlers[] = {
@@ -22,12 +23,12 @@ static const ev_handler viber_handlers[] = {
 };
 
 static const ev_read viber_reads[] = {
-    {.selector = "viber.config", .bytes = sizeof(viber_config)},
-    {.selector = "viber.draft", .bytes = sizeof(viber_draft)},
+    {.selector = "posting.content", .bytes = sizeof(posting_content_state)},
+    {.selector = "channels.viber_parse", .bytes = sizeof(viber_go_table)},
 };
 
 const ev_module viber_module = {
-    .name = "viber.request",
+    .name = "channels.viber_request",
     .handlers = viber_handlers,
     .handler_count = sizeof viber_handlers / sizeof viber_handlers[0],
     .reads = viber_reads,
@@ -35,12 +36,12 @@ const ev_module viber_module = {
     .scratch_bytes = sizeof(viber_request_work),
 };
 
-const viber_config *viber_read_config(const ev_view *view) {
-    return ev_view_state(view, 0, sizeof(viber_config));
+const posting_content_state *viber_read_content(const ev_view *view) {
+    return ev_view_state(view, 0, sizeof(posting_content_state));
 }
 
-const viber_draft *viber_read_draft(const ev_view *view) {
-    return ev_view_state(view, 1, sizeof(viber_draft));
+const viber_go_table *viber_read_gos(const ev_view *view) {
+    return ev_view_state(view, 1, sizeof(viber_go_table));
 }
 
 unsigned char *viber_emit_request(ev_out *out, const outcall_request *event, uint32_t tail_bytes) {
@@ -56,4 +57,11 @@ bool viber_emit_result(ev_out *out, const outcall_result *event) {
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
     return true;
+}
+
+unsigned char *viber_emit_refusal(ev_out *out, const channels_refusal_text *event, uint32_t tail_bytes) {
+    unsigned char *payload = ev_reserve(out, CHANNELS_REFUSAL_TEXT, CHANNELS_REFUSAL_TEXT_BYTES + tail_bytes);
+    if (payload == NULL) return NULL;
+    memcpy(payload, event, sizeof *event);
+    return payload + sizeof *event;
 }

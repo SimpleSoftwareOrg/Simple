@@ -26,25 +26,31 @@ static void emit_refused(ev_out *out, const ev_head *head, uint32_t err_code) {
     (void)viber_emit_result(out, &result);
 }
 
-static uint32_t prepare_request(const ev_view *view, const outcall_go *event, viber_request_work *work) {
+static uint32_t prepare_request(const ev_view *evview, const outcall_go *event, viber_request_work *work) {
+    channels_call_arg arg;
+    const posting_content_view *loaded = NULL;
     uint32_t err;
-    if (work == NULL) return VIBER_ERR_BODY_TOO_LARGE;
+    if (work == NULL) return CHANNELS_REFUSE_OVER_LIMIT;
     memset(work, 0, sizeof *work);
-    err = viber_request_check_go(viber_read_config(view), viber_read_draft(view), event, work);
-    if (err != VIBER_ERR_NONE) return err;
-    if (!viber_request_build_templates(work)) return VIBER_ERR_BODY_TOO_LARGE;
-    return VIBER_ERR_NONE;
+    memcpy(&arg, event->arg, sizeof arg);
+    if (posting_content_lookup(viber_read_content(evview), arg.pub_id, &work->view_room)) {
+        loaded = &work->view_room;
+    }
+    err = viber_request_check_go(loaded, event, work);
+    if (err != CHANNELS_REFUSE_NONE) return err;
+    if (!viber_request_build_templates(work)) return CHANNELS_REFUSE_OVER_LIMIT;
+    return CHANNELS_REFUSE_NONE;
 }
 
-void viber_on_go(const ev_view *view, const ev_head *head, const outcall_go *event, ev_out *out) {
-    viber_request_work *work = work_from_out(out);
+void viber_on_go(const ev_view *evview, const ev_head *head, const outcall_go *event, ev_out *out) {
+    viber_request_work *work;
     outcall_request fixed;
     unsigned char *tail;
-    uint32_t err = prepare_request(view, event, work);
-    if (err != VIBER_ERR_NONE) {
-        emit_refused(out, head, err);
-        return;
-    }
+    uint32_t err;
+    if (event->service != VIBER_SERVICE) return;
+    work = work_from_out(out);
+    err = prepare_request(evview, event, work);
+    if (err != CHANNELS_REFUSE_NONE) { emit_refused(out, head, err); return; }
     viber_request_fill_fixed(work, head, event, &fixed);
     tail = viber_emit_request(out, &fixed, viber_request_tail_bytes(work));
     if (tail == NULL) return;

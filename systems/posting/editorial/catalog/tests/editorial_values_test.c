@@ -271,7 +271,34 @@ static void t_drafting_entry_bounds_enforced(ctest_t *test) {
     attention.reason = 0;
     CHECK(test, !fixed_valid(&editorial_pub_attention_needed_entry, &attention, sizeof attention));
     attention.reason = 5;
-    CHECK(test, !fixed_valid(&editorial_pub_attention_needed_entry, &attention, sizeof attention));
+    CHECK_EQ_I64(test, evcat_values(&editorial_pub_attention_needed_entry, payload, sizeof attention), EVCAT_OUT_OF_RANGE);
+}
+
+static void t_handoff_entry_bounds_enforced(ctest_t *test) {
+    editorial_route_ids_set ids = {.route_id = 64, .channel = 16, .id_count = 1,
+                                   .kinds = {1, 0, 0, 0}, .len_0 = 4};
+    editorial_image_base_set base = {.base_bytes = 8};
+    memset(payload, 'x', sizeof payload);
+    memcpy(payload, &ids, sizeof ids);
+    CHECK_EQ_I64(test, evcat_values(&editorial_route_ids_set_entry, payload, 16 + 4), EVCAT_VALID);
+    ids.id_count = 5;
+    memcpy(payload, &ids, sizeof ids);
+    CHECK_EQ_I64(test, evcat_values(&editorial_route_ids_set_entry, payload, 16 + 4), EVCAT_OUT_OF_RANGE);
+    ids.id_count = 1;
+    ids.kinds[0] = 9;
+    memcpy(payload, &ids, sizeof ids);
+    CHECK_EQ_I64(test, evcat_values(&editorial_route_ids_set_entry, payload, 16 + 4), EVCAT_OUT_OF_RANGE);
+    memcpy(payload, &base, sizeof base);
+    CHECK_EQ_I64(test, evcat_values(&editorial_image_base_set_entry, payload, 8 + 8), EVCAT_VALID);
+    base.base_bytes = 257;
+    memcpy(payload, &base, sizeof base);
+    CHECK_EQ_I64(test, evcat_layout(&editorial_image_base_set_entry, payload, 8 + 257), EVCAT_LONG);
+    CHECK_EQ_U64(test, EDITORIAL_ROUTE_ID_CHAT, 1);
+    CHECK_EQ_U64(test, EDITORIAL_ROUTE_ID_PAGE, 2);
+    CHECK_EQ_U64(test, EDITORIAL_ROUTE_ID_ACCOUNT, 3);
+    CHECK_EQ_U64(test, EDITORIAL_ROUTE_ID_LOCATION, 4);
+    CHECK_EQ_U64(test, EDITORIAL_ROUTE_ID_MEMBER, 5);
+    CHECK_EQ_U64(test, EDITORIAL_ROUTE_ID_USER, 7);
 }
 
 CTEST_SUITE("editorial_values",
@@ -289,4 +316,5 @@ CTEST_SUITE("editorial_values",
             {"term_and_missed_bounds_enforced", t_term_and_missed_bounds_enforced},
             {"request_entries_accept_out_of_range_business_fields",
              t_request_entries_accept_out_of_range_business_fields},
-            {"drafting_entry_bounds_enforced", t_drafting_entry_bounds_enforced})
+            {"drafting_entry_bounds_enforced", t_drafting_entry_bounds_enforced},
+            {"handoff_entry_bounds_enforced", t_handoff_entry_bounds_enforced})

@@ -102,12 +102,9 @@ static bool parse_positive_msg_id(core_str_t slice, uint64_t *message_id) {
     return true;
 }
 
-bool telegram_request_message_id_of(const channels_call_arg *arg, core_str_t chat_id, uint64_t *message_id) {
-    core_str_t raw;
+bool telegram_request_message_id_text(core_str_t raw, core_str_t chat_id, uint64_t *message_id) {
     size_t sep;
-    if (arg == NULL || message_id == NULL) return false;
-    if (arg->ref_bytes == 0 || arg->ref_bytes > CHANNELS_CALL_REF_MAX) return false;
-    raw = (core_str_t){arg->ref, arg->ref_bytes};
+    if (message_id == NULL || raw.ptr == NULL || raw.len == 0) return false;
     sep = last_colon(raw);
     if (sep < raw.len) {
         core_str_t prefix = {raw.ptr, sep};
@@ -115,4 +112,9 @@ bool telegram_request_message_id_of(const channels_call_arg *arg, core_str_t cha
         raw = (core_str_t){raw.ptr + sep + 1u, raw.len - sep - 1u};
     }
     return parse_positive_msg_id(raw, message_id);
+}
+
+bool telegram_request_message_id_of(const channels_call_arg *arg, core_str_t chat_id, uint64_t *message_id) {
+    if (arg == NULL || arg->ref_bytes == 0 || arg->ref_bytes > CHANNELS_CALL_REF_MAX) return false;
+    return telegram_request_message_id_text((core_str_t){arg->ref, arg->ref_bytes}, chat_id, message_id);
 }

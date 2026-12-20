@@ -82,8 +82,8 @@ first differing line of each text mismatch (escaped with `\\`, `\t`, `\r`, `\xHH
 - Static memory only; no heap allocation, no recursion.
 - Export file cap: `64 MiB`; line cap: `20480` bytes; record cap: `4096`; decoded text cap: `8192` bytes; images cap: `4`.
 - Draft cap: `2048` (`POSTS_CAP`); non-matching pair cap: `6144`.
-- Replay group cap: `POSTING_STEP_BYTES` (`1048576` bytes); slot cap: `1048616` bytes; window cap: `131072` bytes.
-- Replay memory cap: `2490448` bytes (derived from `POSTING_STEP_BYTES`, `RAWFILE_COMMIT_BYTES`, and window size).
-- Replay scratch cap: `65536` bytes; plan caps: `256` kinds, `256` refs, `8` instances.
+- Replay group cap: `POSTING_STEP_BYTES` (`4194304` bytes); slot cap: `4194344` bytes; window cap: `131072` bytes.
+- Replay memory cap: `8781904` bytes (derived from `POSTING_STEP_BYTES`, `RAWFILE_COMMIT_BYTES`, and window size).
+- Replay scratch cap: `524288` bytes; plan caps: `512` kinds, `512` refs, `32` instances.
 - Log file name must fit `RAWFILE_MAX_NAME_BYTES` (`55` bytes).
 - Missing files, unreadable files, corrupt logs, skipped newer-build records, or malformed exports exit `2`.

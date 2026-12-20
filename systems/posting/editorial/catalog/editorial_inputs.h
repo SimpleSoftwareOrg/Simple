@@ -35,7 +35,29 @@ enum {
     EDITORIAL_CLOCK_TICK = EDITORIAL_SCOPE * EV_SCOPE_KINDS + 41,
     EDITORIAL_CLOCK_WAKE = EDITORIAL_SCOPE * EV_SCOPE_KINDS + 42,
     EDITORIAL_PLANNING_WINDOW_SET = EDITORIAL_SCOPE * EV_SCOPE_KINDS + 43,
-    EDITORIAL_PUB_ATTENTION_NEEDED = EDITORIAL_SCOPE * EV_SCOPE_KINDS + 44
+    EDITORIAL_PUB_ATTENTION_NEEDED = EDITORIAL_SCOPE * EV_SCOPE_KINDS + 44,
+    EDITORIAL_ROUTE_IDS_SET = EDITORIAL_SCOPE * EV_SCOPE_KINDS + 45,
+    EDITORIAL_IMAGE_BASE_SET = EDITORIAL_SCOPE * EV_SCOPE_KINDS + 46
+};
+
+enum {
+    EDITORIAL_ROUTE_IDS_MAX = 4,
+    EDITORIAL_ROUTE_ID_BYTES_MAX = 64,
+    EDITORIAL_ROUTE_IDS_TAIL_MAX = 256,
+    EDITORIAL_IMAGE_BASE_MAX = 256
+};
+
+enum {
+    EDITORIAL_ROUTE_ID_NONE = 0,
+    EDITORIAL_ROUTE_ID_CHAT = 1,
+    EDITORIAL_ROUTE_ID_PAGE = 2,
+    EDITORIAL_ROUTE_ID_ACCOUNT = 3,
+    EDITORIAL_ROUTE_ID_LOCATION = 4,
+    EDITORIAL_ROUTE_ID_MEMBER = 5,
+    EDITORIAL_ROUTE_ID_CHANNEL = 6,
+    EDITORIAL_ROUTE_ID_USER = 7,
+    EDITORIAL_ROUTE_ID_OTHER = 8,
+    EDITORIAL_ROUTE_ID_KIND_MAX = 8
 };
 
 enum {
@@ -81,7 +103,9 @@ enum {
     EDITORIAL_POST_MISSED_BYTES = 32,
     EDITORIAL_MISSED_LIMIT_SET_BYTES = 8,
     EDITORIAL_PLANNING_WINDOW_SET_BYTES = 8,
-    EDITORIAL_PUB_ATTENTION_BYTES = 40
+    EDITORIAL_PUB_ATTENTION_BYTES = 40,
+    EDITORIAL_ROUTE_IDS_SET_BYTES = 16,
+    EDITORIAL_IMAGE_BASE_SET_BYTES = 8
 };
 
 typedef struct editorial_draft_wanted {
@@ -286,6 +310,23 @@ typedef struct editorial_pub_attention {
     uint8_t reserved[2];
 } editorial_pub_attention;
 
+typedef struct editorial_route_ids_set {
+    uint16_t route_id;
+    uint8_t channel;
+    uint8_t id_count;
+    uint8_t kinds[EDITORIAL_ROUTE_IDS_MAX];
+    uint8_t len_0;
+    uint8_t len_1;
+    uint8_t len_2;
+    uint8_t len_3;
+    uint8_t reserved[4];
+} editorial_route_ids_set;
+
+typedef struct editorial_image_base_set {
+    uint16_t base_bytes;
+    uint8_t reserved[6];
+} editorial_image_base_set;
+
 _Static_assert(sizeof(editorial_draft_wanted) == EDITORIAL_DRAFT_WANTED_BYTES, "editorial.draft_wanted is 232 bytes");
 _Static_assert(sizeof(editorial_approve_wanted) == EDITORIAL_APPROVE_WANTED_BYTES,
                "editorial.approve_wanted is 64 bytes");
@@ -323,6 +364,10 @@ _Static_assert(sizeof(editorial_planning_window_set) == EDITORIAL_PLANNING_WINDO
                "editorial.planning_window_set is 8 bytes");
 _Static_assert(sizeof(editorial_pub_attention) == EDITORIAL_PUB_ATTENTION_BYTES,
                "editorial.pub_attention_needed is 40 bytes");
+_Static_assert(sizeof(editorial_route_ids_set) == EDITORIAL_ROUTE_IDS_SET_BYTES,
+               "editorial.route_ids_set is 16 bytes");
+_Static_assert(sizeof(editorial_image_base_set) == EDITORIAL_IMAGE_BASE_SET_BYTES,
+               "editorial.image_base_set is 8 bytes");
 
 extern const ev_entry editorial_draft_wanted_entry;
 extern const ev_entry editorial_edit_wanted_entry;
@@ -351,5 +396,7 @@ extern const ev_entry editorial_schedule_checked_entry;
 extern const ev_entry editorial_pub_due_checked_entry;
 extern const ev_entry editorial_planning_window_set_entry;
 extern const ev_entry editorial_pub_attention_needed_entry;
+extern const ev_entry editorial_route_ids_set_entry;
+extern const ev_entry editorial_image_base_set_entry;
 
 #endif

@@ -35,8 +35,7 @@ typedef enum facebook_build_reason {
     FACEBOOK_BUILD_BODY_TOO_LONG = 8,
     FACEBOOK_BUILD_BAD_URL = 9,
     FACEBOOK_BUILD_BAD_SCHEDULE = 10,
-    FACEBOOK_BUILD_NO_TEXT_IN_GO = 11,
-    FACEBOOK_BUILD_TEMPLATE_ERR = 12
+    FACEBOOK_BUILD_TEMPLATE_ERR = 11
 } facebook_build_reason;
 
 typedef struct facebook_request_input {
@@ -87,6 +86,7 @@ typedef struct facebook_request_result {
 bool facebook_request_encode_form_value(core_buf_t *out, core_str_t value);
 facebook_build_reason facebook_request_check_text(core_str_t message, const editorial_channel_desc *desc, bool is_photo);
 const char *facebook_build_reason_text(facebook_build_reason reason);
+uint32_t facebook_refuse_code(facebook_build_reason reason);
 uint32_t facebook_request_tail_bytes(const facebook_request_result *built);
 void facebook_request_write_tail(const facebook_request_result *built, unsigned char *tail);
 bool facebook_request_build(const facebook_request_input *input, const editorial_channel_desc *desc,

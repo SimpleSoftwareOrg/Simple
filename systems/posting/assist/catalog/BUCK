@@ -8,6 +8,7 @@ c_library(
     ],
     headers = ["assist_catalog.h"],
     exported_deps = [
+        "//lib/mod/clock/catalog:catalog",
         "//lib/rt/evdecl:evdecl",
     ],
     visibility = ["PUBLIC"],

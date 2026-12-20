@@ -99,14 +99,10 @@ static void emit_fixed_pub(ev_out *out, const publications_emitted *emitted) {
 }
 
 static void fill_due(editorial_pub_due *due, const editorial_pub_due_wanted *event) {
-    memset(due, 0, sizeof *due);
-    memcpy(due->pub_id, event->pub_id, EDITORIAL_ID_BYTES);
+    memset(due, 0, sizeof *due); memcpy(due->pub_id, event->pub_id, EDITORIAL_ID_BYTES);
     memcpy(due->post_id, event->post_id, EDITORIAL_ID_BYTES);
-    due->due_utc = event->due_utc;
-    due->revision = event->revision;
-    due->attempt = event->attempt;
-    due->channel = event->channel;
-    due->mode = event->mode;
+    due->due_utc = event->due_utc; due->revision = event->revision;
+    due->attempt = event->attempt; due->channel = event->channel; due->mode = event->mode;
 }
 
 void publications_on_pub_due_checked(const ev_view *view, const ev_head *head,
@@ -126,14 +122,10 @@ void publications_on_pub_due_checked(const ev_view *view, const ev_head *head,
 }
 
 static void fill_flight(editorial_pub_in_flight *flight, const editorial_pub_flight_report *event) {
-    memset(flight, 0, sizeof *flight);
-    memcpy(flight->pub_id, event->pub_id, EDITORIAL_ID_BYTES);
-    flight->call_seq = event->call_seq;
-    flight->deadline_utc = event->deadline_utc;
-    flight->call = event->call;
-    flight->attempt = event->attempt;
-    flight->channel = event->channel;
-    flight->actor = event->actor;
+    memset(flight, 0, sizeof *flight); memcpy(flight->pub_id, event->pub_id, EDITORIAL_ID_BYTES);
+    flight->call_seq = event->call_seq; flight->deadline_utc = event->deadline_utc;
+    flight->call = event->call; flight->attempt = event->attempt;
+    flight->channel = event->channel; flight->actor = event->actor;
 }
 
 void publications_on_pub_flight_report(const ev_view *view, const ev_head *head,
@@ -153,15 +145,10 @@ void publications_on_pub_flight_report(const ev_view *view, const ev_head *head,
 }
 
 static void fill_live(editorial_pub_live *live, const editorial_pub_live_report *event) {
-    memset(live, 0, sizeof *live);
-    memcpy(live->pub_id, event->pub_id, EDITORIAL_ID_BYTES);
-    live->live_utc = event->live_utc;
-    live->person = event->person;
-    live->remote_id_bytes = event->remote_id_bytes;
-    live->url_bytes = event->url_bytes;
-    live->channel = event->channel;
-    live->actor = event->actor;
-    live->confirmed = event->confirmed;
+    memset(live, 0, sizeof *live); memcpy(live->pub_id, event->pub_id, EDITORIAL_ID_BYTES);
+    live->live_utc = event->live_utc; live->person = event->person;
+    live->remote_id_bytes = event->remote_id_bytes; live->url_bytes = event->url_bytes;
+    live->channel = event->channel; live->actor = event->actor; live->confirmed = event->confirmed;
 }
 
 void publications_on_pub_live_report(const ev_view *view, const ev_head *head,
@@ -187,15 +174,10 @@ void publications_on_pub_live_report(const ev_view *view, const ev_head *head,
 }
 
 static void fill_failed(editorial_pub_failed *failed, const editorial_pub_failed_report *event) {
-    memset(failed, 0, sizeof *failed);
-    memcpy(failed->pub_id, event->pub_id, EDITORIAL_ID_BYTES);
-    failed->person = event->person;
-    failed->http_status = event->http_status;
-    failed->error_bytes = event->error_bytes;
-    failed->channel = event->channel;
-    failed->outcome = event->outcome;
-    failed->actor = event->actor;
-    failed->retryable = event->retryable;
+    memset(failed, 0, sizeof *failed); memcpy(failed->pub_id, event->pub_id, EDITORIAL_ID_BYTES);
+    failed->person = event->person; failed->http_status = event->http_status;
+    failed->error_bytes = event->error_bytes; failed->channel = event->channel;
+    failed->outcome = event->outcome; failed->actor = event->actor; failed->retryable = event->retryable;
 }
 
 void publications_on_pub_failed_report(const ev_view *view, const ev_head *head,
@@ -218,14 +200,10 @@ void publications_on_pub_failed_report(const ev_view *view, const ev_head *head,
 }
 
 static void fill_unknown(editorial_pub_unknown *unknown, const editorial_pub_unknown_report *event) {
-    memset(unknown, 0, sizeof *unknown);
-    memcpy(unknown->pub_id, event->pub_id, EDITORIAL_ID_BYTES);
-    unknown->call_seq = event->call_seq;
-    unknown->next_check_utc = event->next_check_utc;
-    unknown->http_status = event->http_status;
-    unknown->channel = event->channel;
-    unknown->reason = event->reason;
-    unknown->checks_done = event->checks_done;
+    memset(unknown, 0, sizeof *unknown); memcpy(unknown->pub_id, event->pub_id, EDITORIAL_ID_BYTES);
+    unknown->call_seq = event->call_seq; unknown->next_check_utc = event->next_check_utc;
+    unknown->http_status = event->http_status; unknown->channel = event->channel;
+    unknown->reason = event->reason; unknown->checks_done = event->checks_done;
 }
 
 void publications_on_pub_unknown_report(const ev_view *view, const ev_head *head,
@@ -245,12 +223,9 @@ void publications_on_pub_unknown_report(const ev_view *view, const ev_head *head
 }
 
 static void fill_wait(editorial_pub_waits_person *wait, const editorial_pub_wait_report *event) {
-    memset(wait, 0, sizeof *wait);
-    memcpy(wait->pub_id, event->pub_id, EDITORIAL_ID_BYTES);
-    wait->call_seq = event->call_seq;
-    wait->note_bytes = event->note_bytes;
-    wait->channel = event->channel;
-    wait->reason = event->reason;
+    memset(wait, 0, sizeof *wait); memcpy(wait->pub_id, event->pub_id, EDITORIAL_ID_BYTES);
+    wait->call_seq = event->call_seq; wait->note_bytes = event->note_bytes;
+    wait->channel = event->channel; wait->reason = event->reason;
 }
 
 void publications_on_pub_wait_report(const ev_view *view, const ev_head *head,

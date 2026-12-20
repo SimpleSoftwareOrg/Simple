@@ -37,13 +37,14 @@ typedef struct viber_request_work {
     char auth_room[VIBER_AUTH_TPL_MAX];
     char body_room[VIBER_BODY_TPL_MAX];
     char member_room[VIBER_MEMBER_ID_MAX];
+    posting_content_view view_room;
     viber_limits limits;
     viber_request_plan plan;
 } viber_request_work;
 
 _Static_assert(sizeof(viber_request_work) <= VIBER_REQUEST_SCRATCH_BYTES, "viber_request_work fits scratch");
 
-uint32_t viber_request_check_go(const viber_config *config, const viber_draft *draft, const outcall_go *event,
+uint32_t viber_request_check_go(const posting_content_view *content, const outcall_go *event,
                                 viber_request_work *work);
 bool viber_request_build_templates(viber_request_work *work);
 uint32_t viber_request_tail_bytes(const viber_request_work *work);

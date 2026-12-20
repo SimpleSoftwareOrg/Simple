@@ -10,7 +10,7 @@
 #include "systems/posting/channels/viber/viber_types.h"
 
 enum {
-    VIBER_PARSE_SCRATCH_BYTES = 1024
+    VIBER_PARSE_SCRATCH_BYTES = 2048
 };
 
 typedef struct viber_parse_scratch {
@@ -18,6 +18,12 @@ typedef struct viber_parse_scratch {
 } viber_parse_scratch;
 
 extern const ev_module viber_2_module;
+
+void viber_gos_on_go(void *state, const ev_head *head, const outcall_go *event);
+void viber_gos_on_answered(void *state, const ev_head *head, const outcall_answered *event);
+void viber_gos_on_result(void *state, const ev_head *head, const outcall_result *event);
+void viber_gos_on_done(void *state, const ev_head *head, const outcall_done *event);
+void viber_gos_on_started(void *state, const ev_head *head, const ev_started *event);
 
 void viber_parse_body(core_str_t body, viber_parse_scratch *scratch, viber_parsed *out_parsed);
 void viber_parse_answered(const outcall_answered *event, core_str_t body, viber_parse_scratch *scratch,

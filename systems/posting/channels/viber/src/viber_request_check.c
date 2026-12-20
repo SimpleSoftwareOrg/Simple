@@ -78,99 +78,90 @@ bool viber_request_valid_member(core_str_t member) {
 
 bool viber_request_valid_media_url(core_str_t url, uint32_t max_bytes) {
     http_url_t parsed;
-    if (url.ptr == NULL || url.len == 0 || url.len > max_bytes) return false;
+    if (url.ptr == NULL || url.len <= 8u || url.len > max_bytes) return false;
+    if (memcmp(url.ptr, "https://", 8u) != 0) return false;
     return http_url_split(url, &parsed) == HTTP_OK;
 }
 
 static uint32_t check_operation(uint16_t operation) {
-    if (operation == CHANNELS_OP_SEND) return VIBER_ERR_NONE;
-    if (operation >= CHANNELS_OP_EDIT && operation <= CHANNELS_OP_PUBLISH_STEP) {
-        return VIBER_ERR_NOT_SUPPORTED;
-    }
-    return VIBER_ERR_BAD_OPERATION;
+    if (operation == CHANNELS_OP_SEND) return CHANNELS_REFUSE_NONE;
+    return CHANNELS_REFUSE_UNSUPPORTED_OP;
 }
 
-static uint32_t resolve_member(const viber_config *config, const channels_call_arg *arg, viber_request_work *work) {
-    core_str_t candidate = {NULL, 0};
-    if (config->member_id_bytes > 0) {
-        if (config->member_id_bytes > VIBER_MEMBER_ID_MAX) return VIBER_ERR_BAD_MEMBER_ID;
-        candidate.ptr = config->member_id;
-        candidate.len = config->member_id_bytes;
-    } else if (arg->ref_bytes > 0) {
-        if (arg->ref_bytes > CHANNELS_CALL_REF_MAX) return VIBER_ERR_BAD_MEMBER_ID;
+static uint32_t resolve_member(const posting_content_view *content, const channels_call_arg *arg,
+                               viber_request_work *work) {
+    core_str_t candidate = posting_content_find_route_id(content, EDITORIAL_ROUTE_ID_MEMBER);
+    if (candidate.len == 0 && arg->ref_bytes > 0) {
+        if (arg->ref_bytes > CHANNELS_CALL_REF_MAX) return CHANNELS_REFUSE_BAD_ROUTE;
         candidate.ptr = arg->ref;
         candidate.len = arg->ref_bytes;
     }
-    if (!viber_request_valid_member(candidate)) return VIBER_ERR_BAD_MEMBER_ID;
+    if (!viber_request_valid_member(candidate)) return CHANNELS_REFUSE_BAD_ROUTE;
     memcpy(work->member_room, candidate.ptr, candidate.len);
     work->plan.member.ptr = work->member_room;
     work->plan.member.len = candidate.len;
-    return VIBER_ERR_NONE;
+    return CHANNELS_REFUSE_NONE;
 }
 
-static uint32_t check_media_fields(const viber_draft *draft, const viber_limits *limits, core_str_t *out_media) {
-    core_str_t media = {draft->media, draft->media_bytes};
-    if (draft->image_count > limits->image_max) return VIBER_ERR_TOO_MANY_IMAGES;
-    if (draft->media_format != 0 && (draft->media_format & limits->media_formats) == 0) {
-        return VIBER_ERR_BAD_MEDIA_FORMAT;
-    }
-    if (draft->image_size_bytes > 0 && limits->image_max_bytes > 0 &&
-        draft->image_size_bytes > limits->image_max_bytes) {
-        return VIBER_ERR_IMAGE_TOO_LARGE;
-    }
-    if (draft->media_bytes > limits->media_url_max_bytes) return VIBER_ERR_MEDIA_URL_TOO_LONG;
-    if (!viber_request_valid_media_url(media, limits->media_url_max_bytes)) return VIBER_ERR_BAD_MEDIA_URL;
+static uint32_t check_media_fields(const posting_content_view *content, const viber_limits *limits,
+                                   core_str_t *out_media) {
+    const posting_content_image *img = &content->images[0];
+    core_str_t media = {img->url, img->url_len};
+    if (content->image_count > limits->image_max) return CHANNELS_REFUSE_OVER_LIMIT;
+    if (img->has_url == 0 || img->url_len == 0) return CHANNELS_REFUSE_CONTENT_MISSING;
+    if (img->url_len > limits->media_url_max_bytes) return CHANNELS_REFUSE_OVER_LIMIT;
+    if (!viber_request_valid_media_url(media, limits->media_url_max_bytes)) return CHANNELS_REFUSE_CONTENT_MISSING;
     *out_media = media;
-    return VIBER_ERR_NONE;
+    return CHANNELS_REFUSE_NONE;
 }
 
-static uint32_t check_text_chars(const viber_draft *draft, const viber_limits *limits, bool has_media,
+static uint32_t check_text_chars(core_str_t text, const viber_limits *limits, bool has_media,
                                  core_str_t *out_text) {
-    core_str_t text = {draft->text, draft->text_bytes};
     uint32_t chars = 0;
     uint32_t limit = has_media ? limits->caption_max_chars : limits->text_max_chars;
-    if (!has_media && draft->text_bytes == 0) return VIBER_ERR_EMPTY_TEXT;
-    if (!viber_request_count_chars(text, &chars)) return VIBER_ERR_BAD_UTF8;
-    if (limits->text_unlimited == 0 && chars > limit) {
-        return has_media ? VIBER_ERR_CAPTION_TOO_LONG : VIBER_ERR_TEXT_TOO_LONG;
-    }
+    if (!has_media && text.len == 0) return CHANNELS_REFUSE_CONTENT_MISSING;
+    if (!viber_request_count_chars(text, &chars)) return CHANNELS_REFUSE_CONTENT_MISSING;
+    if (limits->text_unlimited == 0 && chars > limit) return CHANNELS_REFUSE_OVER_LIMIT;
     *out_text = text;
-    return VIBER_ERR_NONE;
+    return CHANNELS_REFUSE_NONE;
 }
 
-static uint32_t check_draft_content(const viber_draft *draft, viber_request_work *work) {
+static uint32_t check_draft_content(const posting_content_view *content, viber_request_work *work) {
     uint32_t err;
-    if (draft->text_bytes > EDITORIAL_TEXT_MAX) return VIBER_ERR_TEXT_TOO_LONG;
-    if (draft->media_bytes > VIBER_MEDIA_URL_MAX) return VIBER_ERR_MEDIA_URL_TOO_LONG;
-    work->plan.has_media = (draft->image_count > 0 || draft->media_bytes > 0);
+    if (content->text.len > EDITORIAL_TEXT_MAX) return CHANNELS_REFUSE_OVER_LIMIT;
+    work->plan.has_media = content->image_count > 0;
     if (work->plan.has_media) {
-        err = check_media_fields(draft, &work->limits, &work->plan.media);
-        if (err != VIBER_ERR_NONE) return err;
+        err = check_media_fields(content, &work->limits, &work->plan.media);
+        if (err != CHANNELS_REFUSE_NONE) return err;
     }
-    return check_text_chars(draft, &work->limits, work->plan.has_media, &work->plan.text);
+    return check_text_chars(content->text, &work->limits, work->plan.has_media, &work->plan.text);
 }
 
-static uint32_t check_service_and_op(const viber_config *config, const outcall_go *event) {
-    if (event->service != VIBER_SERVICE) return VIBER_ERR_BAD_SERVICE;
-    if (config->has_desc != 0 && config->desc.service != 0 && config->desc.service != VIBER_SERVICE) {
-        return VIBER_ERR_BAD_SERVICE;
+static uint32_t check_service_and_op(const posting_content_view *content, const outcall_go *event) {
+    if (event->service != VIBER_SERVICE) return CHANNELS_REFUSE_BAD_ROUTE;
+    if (content->has_desc != 0 && content->desc.service != 0 && content->desc.service != VIBER_SERVICE) {
+        return CHANNELS_REFUSE_BAD_ROUTE;
     }
     return check_operation(event->operation);
 }
 
-uint32_t viber_request_check_go(const viber_config *config, const viber_draft *draft, const outcall_go *event,
+static bool content_matches(const posting_content_view *content, const channels_call_arg *arg) {
+    if (arg->channel != 0 && content->channel != 0 && content->channel != arg->channel) return false;
+    return memcmp(content->pub_id, arg->pub_id, CHANNELS_ID_BYTES) == 0 && content->revision == arg->revision;
+}
+
+uint32_t viber_request_check_go(const posting_content_view *content, const outcall_go *event,
                                 viber_request_work *work) {
     channels_call_arg arg;
     uint32_t err;
-    if (config == NULL || draft == NULL) return VIBER_ERR_NO_CONFIG;
-    err = check_service_and_op(config, event);
-    if (err != VIBER_ERR_NONE) return err;
+    if (content == NULL) return CHANNELS_REFUSE_CONTENT_MISSING;
+    err = check_service_and_op(content, event);
+    if (err != CHANNELS_REFUSE_NONE) return err;
     memcpy(&arg, event->arg, sizeof arg);
-    if (memcmp(draft->pub_id, arg.pub_id, CHANNELS_ID_BYTES) != 0 || draft->revision != arg.revision) {
-        return VIBER_ERR_MISMATCHED_DRAFT;
-    }
-    viber_request_limits_of(config->has_desc != 0 ? &config->desc : NULL, &work->limits);
-    err = resolve_member(config, &arg, work);
-    if (err != VIBER_ERR_NONE) return err;
-    return check_draft_content(draft, work);
+    if (arg.step != CHANNELS_STEP_SINGLE) return CHANNELS_REFUSE_UNSUPPORTED_OP;
+    if (!content_matches(content, &arg) || content->approved == 0) return CHANNELS_REFUSE_CONTENT_MISSING;
+    viber_request_limits_of(content->has_desc != 0 ? &content->desc : NULL, &work->limits);
+    err = resolve_member(content, &arg, work);
+    if (err != CHANNELS_REFUSE_NONE) return err;
+    return check_draft_content(content, work);
 }

@@ -130,7 +130,7 @@ static void t_limits_and_sizes_pinned(ctest_t *test) {
     CHECK_EQ_U64(test, MANUAL_EMIT_MAX, 3);
     CHECK_EQ_U64(test, MANUAL_OPEN_PACK_BYTES, 96);
     CHECK_EQ_U64(test, MANUAL_HISTORY_RECORD_BYTES, 552);
-    CHECK_EQ_U64(test, MANUAL_STATE_BYTES, 2267424);
+    CHECK_EQ_U64(test, MANUAL_STATE_BYTES, 2270568);
     CHECK_EQ_U64(test, MANUAL_CHECK_MAX, 4);
 }
 

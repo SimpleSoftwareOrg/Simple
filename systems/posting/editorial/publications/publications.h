@@ -15,7 +15,11 @@ enum {
     PUBLICATIONS_KEY_INPUT_BYTES = EDITORIAL_ID_BYTES + 4 + 1,
     PUBLICATIONS_RECORD_BYTES = 120,
     PUBLICATIONS_CHANNEL_BYTES = 8,
-    PUBLICATIONS_BOOK_BYTES = 5226640,
+    PUBLICATIONS_REFUSALS_CAP = 16,
+    PUBLICATIONS_JOB_LINKS_CAP = 64,
+    PUBLICATIONS_PENDING_CAP = 32,
+    PUBLICATIONS_REFUSAL_TEXT_MAX = 128,
+    PUBLICATIONS_BOOK_BYTES = 5250080,
     PUBLICATIONS_NO_CLASS = 0xFF
 };
 
@@ -85,6 +89,46 @@ typedef struct publications_channel {
     uint8_t reserved[3];
 } publications_channel;
 
+typedef struct publications_refusal {
+    uint8_t pub_id[EDITORIAL_ID_BYTES];
+    uint32_t call;
+    uint8_t channel;
+    uint8_t text_bytes;
+    uint8_t used;
+    uint8_t reserved;
+    char text[PUBLICATIONS_REFUSAL_TEXT_MAX];
+} publications_refusal;
+
+typedef struct publications_job_link {
+    uint8_t job_id[EDITORIAL_ID_BYTES];
+    uint8_t pub_id[EDITORIAL_ID_BYTES];
+    uint8_t channel;
+    uint8_t used;
+    uint8_t reserved[6];
+} publications_job_link;
+
+typedef struct publications_pending {
+    uint8_t pub_id[EDITORIAL_ID_BYTES];
+    int64_t time_utc;
+    int64_t deadline_utc;
+    uint64_t call_seq;
+    uint32_t call;
+    uint32_t person;
+    uint16_t attempt;
+    uint16_t http_status;
+    uint16_t tail_len;
+    uint8_t op_kind;
+    uint8_t channel;
+    uint8_t outcome;
+    uint8_t reason;
+    uint8_t retryable;
+    uint8_t confirmed;
+    uint8_t actor;
+    uint8_t used;
+    uint8_t pad[2];
+    char tail[EDITORIAL_URL_MAX];
+} publications_pending;
+
 typedef struct publications_book {
     publications_record records[PUBLICATIONS_CAP];
     uint16_t index[PUBLICATIONS_INDEX_SLOTS];
@@ -96,6 +140,13 @@ typedef struct publications_book {
     uint32_t n_rejected;
     uint32_t n_ignored;
     uint32_t reserved;
+    publications_refusal refusals[PUBLICATIONS_REFUSALS_CAP];
+    publications_job_link jobs[PUBLICATIONS_JOB_LINKS_CAP];
+    uint32_t refusal_head;
+    uint32_t job_head;
+    publications_pending pending[PUBLICATIONS_PENDING_CAP];
+    uint32_t pending_count;
+    uint32_t wake_s;
 } publications_book;
 
 typedef struct publications_state {
@@ -163,6 +214,9 @@ typedef struct publications_emitted {
 
 _Static_assert(sizeof(publications_record) == PUBLICATIONS_RECORD_BYTES, "a publication record is 120 bytes");
 _Static_assert(sizeof(publications_channel) == PUBLICATIONS_CHANNEL_BYTES, "a channel slot is 8 bytes");
+_Static_assert(sizeof(publications_refusal) == 152, "a refusal slot is 152 bytes");
+_Static_assert(sizeof(publications_job_link) == 40, "a job link slot is 40 bytes");
+_Static_assert(sizeof(publications_pending) == 576, "a pending slot is 576 bytes");
 _Static_assert(sizeof(publications_book) == PUBLICATIONS_BOOK_BYTES, "the publications book size is pinned");
 _Static_assert(sizeof(publications_state) == PUBLICATIONS_BOOK_BYTES, "the module state is the book");
 _Static_assert(PUBLICATIONS_BOOK_BYTES <= EV_MAX_STATE_BYTES, "the state fits the runtime cap");

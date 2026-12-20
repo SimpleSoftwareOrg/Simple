@@ -48,6 +48,8 @@ static const ev_entry *const editorial_entries[] = {
     &clock_wake_entry,
     &editorial_planning_window_set_entry,
     &editorial_pub_attention_needed_entry,
+    &editorial_route_ids_set_entry,
+    &editorial_image_base_set_entry,
 };
 
 static const ev_catalog *const editorial_libraries[] = {

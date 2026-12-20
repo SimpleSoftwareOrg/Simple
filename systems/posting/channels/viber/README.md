@@ -5,8 +5,8 @@ Both modules live in one package so `tools/evborders.py` validates them as a sin
 
 | Part | Target | Descriptor | Handles | Emits |
 |---|---|---|---|---|
-| Request codec | `:viber_request` | `viber_module` (`"viber.request"`) | `outcall.go` | `outcall.request`, `outcall.result` |
-| Answer parser | `:viber_parse` | `viber_2_module` (`"viber.parse"`) | `outcall.answered` | `outcall.result` |
+| Request codec | `:viber_request` | `viber_module` (`"channels.viber_request"`) | `outcall.go` | `outcall.request`, `outcall.result` |
+| Answer parser | `:viber_parse` | `viber_2_module` (`"channels.viber_parse"`) | `outcall.answered` | `channels.refusal_text`, `outcall.result` |
 
 Both modules are pure: no allocation, no writable static data, no I/O, no recursion, and no calls into other modules.
 The channel slot is `2` (`CHANNELS_SLOT_BROADCAST`), service is `2` (`CHANNELS_SERVICE_BROADCAST`), and outcome class is `record_only` (`2`).
@@ -22,28 +22,26 @@ No credential byte ever enters an event, state, scratch buffer, or test expectat
 - Text is JSON-escaped through `lib/fmt/jw` (`json_w_string`), keeping valid Cyrillic UTF-8 verbatim and escaping quotes, backslashes, and bytes below `0x20`.
 - `CHANNELS_OP_EDIT` (`2`), `DELETE` (`3`), `CHECK` (`4`), `TOKEN_REFRESH` (`5`), and `PUBLISH_STEP` (`6`) are refused before any call.
 - Refusals emit `outcall.result` with `outcome = OUTCALL_OUTCOME_REFUSED` (`1`), `exchanged = 0`, `http_status = 0`, and `CHANNELS_DONE_FLAG_NOT_SENT` (`2`).
-- `done_arg.error_code` distinguishes unsupported operations (`9001`) from service, config, member, and content refusals (`9002..9016`).
+- `done_arg.error_code` uses the shared `CHANNELS_REFUSE_*` codes: `UNSUPPORTED_OP` (`1`), `CONTENT_MISSING` (`2`), `OVER_LIMIT` (`3`), `BAD_ROUTE` (`4`).
+- In `viber_on_go`, an `outcall.go` for another `service` is ignored silently so multiple codecs share one `outcall.queue`.
 
-Because `outcall.go` does not carry post text or media URLs, `viber.request` reads `viber.config` (slot 0) and `viber.draft` (slot 1).
-`viber.config` carries the optional `editorial_channel_desc` and the route's super-admin `member_id` (up to 64 bytes).
-When `viber.config.member_id_bytes` is 0, `resolve_member` falls back to `channels_call_arg.ref` (up to 31 bytes) for `SEND`.
+`viber.request` reads the shared selector `"posting.content"` (slot 0) and requires `approved == 1`, matching `pub_id`,
+`revision`, and `channel`. The super-admin `member_id` comes from `EDITORIAL_ROUTE_ID_MEMBER` (`5`) with fallback to
+`channels_call_arg.ref` (up to 31 bytes). Media uses `images[0]` with a valid `https://` URL.
 
 ## Limits
 
 Limits come from `editorial_channel_desc` when `has_desc` is set, with fallbacks when a field is 0:
 
-| Limit | Descriptor (`channels.md`) | Fallback | Error code |
+| Limit | Descriptor (`channels.md`) | Fallback | Refusal code |
 |---|---:|---:|---:|
-| Text characters (code points) | 768 | 7,000 | 9008 |
-| Picture caption characters | 768 | 768 | 9009 |
-| Picture URL bytes (`https://`) | unspecified | 2,000 | 9012 / 9013 |
-| Image count | 1 | 1 | 9011 |
-| Image format | `JPEG` (`1`) | `JPEG` (`1`) | 9014 |
-| Image byte size | 1,048,576 | 1,048,576 | 9015 |
+| Text characters (code points) | 768 | 7,000 | `OVER_LIMIT` (3) |
+| Picture caption characters | 768 | 768 | `OVER_LIMIT` (3) |
+| Picture URL bytes (`https://`) | unspecified | 2,000 | `OVER_LIMIT` (3) / `CONTENT_MISSING` (2) |
+| Image count | 1 | 1 | `OVER_LIMIT` (3) |
 
-`docs/posting/channels.md` sets text limit to `768` characters, whereas the task fallback text limit is `7,000` characters.
-When the descriptor is provided, `768` applies; without a descriptor, `7,000` applies.
-Note that `editorial.post_drafted` caps text at `8,192` bytes, so 7,000 Cyrillic characters (14,000 bytes) cannot fit in `viber_draft.text`.
+Image format and raw image byte size are not carried by `posting.content`; they belong to media ingestion before
+publication. `docs/posting/channels.md` sets text limit to `768` characters; without a descriptor, `7,000` applies.
 
 ## Answer parser
 
@@ -70,15 +68,15 @@ It is never converted through a floating-point type or signed 64-bit integer.
 | Driver `BUSY` (`7`) | `LIMITED` (`7`) | 0 | `NOT_SENT` |
 | Driver `NO_ROOM` / `AGAIN` / unknown (`8`, `9`, `> 9`) | `UNKNOWN` (`9`) | 1 | `EXCHANGED` |
 
-For `status = 3`, `viber_parse_body` keeps a sanitized copy of `status_message` (up to 128 bytes, control bytes replaced by spaces) in `viber_parsed.status_message`.
+On `REFUSED` with a non-empty `status_message`, `viber_on_answered` emits `channels.refusal_text` (sanitized via
+`channels_sanitize_refusal`, up to 128 bytes) before `outcall.result`.
+`viber_2_module` owns selector `"channels.viber_parse"` (last 4 Viber gos, cleared on `rt.started`) and ignores
+`outcall.answered` events whose `go_seq` is not in the table.
 
 ## Known gaps outside this package
 
 - `lib/io/httpsx/src/request.c` unconditionally writes `Authorization: ` before `outcall_request.auth`, and `lib/mod/outcall/catalog/outcall_catalog.h` has no header-name field.
   Sending `X-Viber-Auth-Token: <token>` verbatim on the wire requires extending those files outside this task's allowed paths.
-- `channels_done_arg` has `error_code` only and no text field for `status_message`; only `viber_parse_body` (with caller `viber_parse_scratch`) returns `status_message`.
-- `editorial.route_set` has no super-admin `member_id` field, and `outcall.go` does not carry post text or media URLs.
-  The composition root must populate `viber.config` and `viber.draft` (or place short member ids in `channels_call_arg.ref`).
 
 ## Assumed, to check against the live service
 

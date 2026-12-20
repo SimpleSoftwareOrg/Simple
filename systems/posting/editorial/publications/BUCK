@@ -6,7 +6,11 @@ c_library(
     headers = ["publications.h"] + glob(["src/*.h"]),
     deps = [
         "//lib/fmt/sha256:sha256",
+        "//lib/mod/clock/catalog:catalog",
+        "//lib/mod/clock/catalog:wake",
         "//lib/rt/evcontract:evcontract",
+        "//systems/posting/assist/catalog:catalog",
+        "//systems/posting/channels/catalog:catalog",
     ],
     exported_deps = [
         "//lib/base/core:core",
@@ -20,6 +24,10 @@ c_library(
     name = "bench",
     srcs = ["tests/publications_bench.c"],
     headers = ["tests/publications_bench.h"],
+    deps = [
+        "//systems/posting/assist/catalog:catalog",
+        "//systems/posting/channels/catalog:catalog",
+    ],
     exported_deps = [
         ":publications",
         "//lib/rt/evtest:evtest",

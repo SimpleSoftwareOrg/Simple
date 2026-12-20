@@ -8,11 +8,12 @@
 #include "lib/rt/evcontract/evcontract.h"
 #include "systems/posting/channels/viber/viber_types.h"
 
-const viber_config *viber_read_config(const ev_view *view);
-const viber_draft *viber_read_draft(const ev_view *view);
+const posting_content_state *viber_read_content(const ev_view *view);
+const viber_go_table *viber_read_gos(const ev_view *view);
 
 unsigned char *viber_emit_request(ev_out *out, const outcall_request *event, uint32_t tail_bytes);
 bool viber_emit_result(ev_out *out, const outcall_result *event);
+unsigned char *viber_emit_refusal(ev_out *out, const channels_refusal_text *event, uint32_t tail_bytes);
 
 void viber_on_go(const ev_view *view, const ev_head *head, const outcall_go *event, ev_out *out);
 void viber_on_answered(const ev_view *view, const ev_head *head, const outcall_answered *event, ev_out *out);

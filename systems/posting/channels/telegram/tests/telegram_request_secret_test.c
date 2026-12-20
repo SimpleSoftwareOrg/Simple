@@ -4,10 +4,12 @@
 #include "systems/posting/channels/telegram/tests/telegram_bench.h"
 
 static char path_room[CRED_PATH_MAX];
-static telegram_content plain_content;
-static telegram_content photo_content;
+static posting_content_view plain_content;
+static posting_content_view photo_content;
+static char plain_text[EDITORIAL_TEXT_MAX];
+static char photo_text[EDITORIAL_TEXT_MAX];
 
-static void check_no_token_for_go(ctest_t *test, const telegram_content *content, const outcall_go *event) {
+static void check_no_token_for_go(ctest_t *test, const posting_content_view *content, const outcall_go *event) {
     ev_head head;
     const unsigned char *payload = NULL;
     outcall_request fixed;
@@ -36,11 +38,9 @@ static void t_no_token_bytes_in_any_emitted_event_for_all_five_methods(ctest_t *
     outcall_go send_msg = tg_bench_make_go(CHANNELS_OP_SEND, NULL);
     outcall_go edit_msg = tg_bench_make_go(CHANNELS_OP_EDIT, "42");
     outcall_go del_msg = tg_bench_make_go(CHANNELS_OP_DELETE, "42");
-    tg_bench_default_content(&plain_content);
-    tg_bench_default_content(&photo_content);
-    photo_content.has_photo = 1u;
-    photo_content.photo_url_bytes = strlen(tg_fx_photo_url) & UINT16_MAX;
-    memcpy(photo_content.photo_url, tg_fx_photo_url, photo_content.photo_url_bytes);
+    tg_bench_default_content(&plain_content, plain_text);
+    tg_bench_default_content(&photo_content, photo_text);
+    tg_bench_set_photo(&photo_content, tg_fx_photo_url);
     CHECK(test, tg_bench_open());
     check_no_token_for_go(test, &plain_content, &send_msg);
     check_no_token_for_go(test, &photo_content, &send_msg);

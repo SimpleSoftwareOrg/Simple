@@ -30,6 +30,7 @@ typedef struct viber_parse_work {
     viber_scan scan;
     viber_parsed parsed;
     char json_scratch[VIBER_JSON_SCRATCH];
+    char safe_refusal[CHANNELS_REFUSAL_TEXT_MAX];
 } viber_parse_work;
 
 _Static_assert(sizeof(viber_parse_work) <= VIBER_PARSE_SCRATCH_BYTES, "viber_parse_work fits scratch");

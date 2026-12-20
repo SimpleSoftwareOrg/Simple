@@ -1,4 +1,9 @@
+#include "lib/mod/clock/catalog/clock_catalog.h"
 #include "systems/posting/assist/catalog/assist_catalog.h"
+
+static const ev_catalog *const assist_libraries[] = {
+    &clock_library,
+};
 
 static const ev_entry *const assist_entries[] = {
     &assist_job_opened_entry,
@@ -11,6 +16,8 @@ static const ev_entry *const assist_entries[] = {
     &assist_manual_link_recorded_entry,
     &assist_manual_closed_entry,
     &assist_manual_alerted_entry,
+    &clock_tick_entry,
+    &clock_wake_entry,
 };
 
 const ev_catalog assist_catalog = {
@@ -18,6 +25,6 @@ const ev_catalog assist_catalog = {
     .scope = ASSIST_SCOPE,
     .entries = assist_entries,
     .entry_count = sizeof assist_entries / sizeof assist_entries[0],
-    .libraries = NULL,
-    .library_count = 0,
+    .libraries = assist_libraries,
+    .library_count = ASSIST_LIBRARIES,
 };

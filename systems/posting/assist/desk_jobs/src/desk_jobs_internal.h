@@ -5,7 +5,11 @@
 #include <stddef.h>
 #include <stdint.h>
 
+#include "lib/mod/clock/catalog/clockwake.h"
 #include "systems/posting/assist/desk_jobs/desk_jobs.h"
+#include "systems/posting/shared/posting_content/posting_content.h"
+
+enum { DESK_SLOT_PUB_DUE = EV_SCOPE_SLOT * EV_SCOPE_KINDS + 0 };
 
 static const uint32_t DESK_NO_SLOT = 0xFFFFFFFFu;
 
@@ -35,5 +39,15 @@ void desk_jobs_jobs_on_lease_expired(void *state, const ev_head *head, const ass
 void desk_jobs_jobs_on_job_reported(void *state, const ev_head *head, const assist_job_reported *event, ev_bytes tail);
 void desk_jobs_jobs_on_rejected(void *state, const ev_head *head, const assist_rejected *event);
 void desk_jobs_jobs_on_playbook_set(void *state, const ev_head *head, const assist_playbook_set *event, ev_bytes tail);
+void desk_jobs_jobs_on_pub_due(void *state, const ev_head *head, const editorial_pub_due *event);
+void desk_jobs_jobs_on_clock_tick(void *state, const ev_head *head, const clock_tick *event);
+void desk_jobs_jobs_on_clock_wake(void *state, const ev_head *head, const clock_wake *event);
+
+const posting_content_state *desk_jobs_read_content(const ev_view *view);
+const desk_jobs_state *desk_jobs_read_state(const ev_view *view);
+bool desk_jobs_emit_opened(ev_out *out, const assist_job_opened *event);
+bool desk_jobs_emit_rejected(ev_out *out, const assist_rejected *event);
+void desk_jobs_on_pub_due(const ev_view *view, const ev_head *head, const editorial_pub_due *event, ev_out *out);
+void desk_jobs_on_clock_tick(const ev_view *view, const ev_head *head, const clock_tick *event, ev_out *out);
 
 #endif

@@ -32,6 +32,8 @@ Design sources: [docs/posting/publish.md](../../../../docs/posting/publish.md),
 | 17 | 8209 | `channels.gone` | 32 | none | 64 |
 | 18 | 8210 | `channels.rejected_after` | 32 | text 128 | 192 |
 | 19 | 8211 | `channels.watch_until_set` | 32 | none | 64 |
+| 20 | 8212 | `channels.refusal_text` | 32 | text 128 | 192 |
+| 21 | 8213 | `io.blob_stored` | library | - | - |
 
 All six original own entries and all six appended watch entries are `EV_EXTERNAL` and `EV_CONSUMED`.
 `channels.watch_config` sets the watch schedule bounds: `first_delay_s` (60..86,400), `repeat_s` (300..604,800), and `watch_days` (1..90).
@@ -44,6 +46,10 @@ All six original own entries and all six appended watch entries are `EV_EXTERNAL
 Because `channels` may not depend on `editorial` module code, `editorial.publications` turns
 `channels.ended` and `channels.check_result` into `editorial.pub_*` facts when the composition root is built.
 A composition root that wires `outcall.queue` with `lib/drv/https` appends `io.blob_stored` to its subsystem catalog.
+Entry 20 (`channels.refusal_text`) carries up to 128 sanitized UTF-8 bytes (control bytes replaced with spaces) of a
+far side's refusal text for a person. A parse module emits it before `outcall.result` on a refusal; `chan_sync` and
+`publications` fold it so `editorial.pub_failed.error` carries the text for a person.
+Entry 21 (`io.blob_stored`) comes from `lib/mod/io/catalog` so `outcall.queue` can run in `posting_system`.
 
 ## Codec contract
 
@@ -137,7 +143,15 @@ Outcome mapping that lets `chan_sync` classify every answer without knowing the 
 | Far side down (5xx/post-send) | `TIMEOUT` (3) or `UNKNOWN` (9) | 5xx or 0 | 0..3600 | 1 / `EXCHANGED` | treated as unknown |
 | Bad answer / echo hit | `BAD_ANSWER` (4) | status | 0 | 1 / `EXCHANGED` (or zeroed on echo hit) | treated as unknown |
 
-## Result and alert codes
+## Result, refusal, and alert codes
+
+Pre-call refusal codes in `channels_done_arg.error_code` (`OUTCALL_OUTCOME_REFUSED` or `TOO_LARGE`, `exchanged = 0`,
+`http_status = 0`, `flags = CHANNELS_DONE_FLAG_NOT_SENT`):
+0 `CHANNELS_REFUSE_NONE`, 1 `CHANNELS_REFUSE_UNSUPPORTED_OP`, 2 `CHANNELS_REFUSE_CONTENT_MISSING`,
+3 `CHANNELS_REFUSE_OVER_LIMIT`, 4 `CHANNELS_REFUSE_BAD_ROUTE`.
+
+`channels_sanitize_refusal` copies up to 128 bytes on a UTF-8 boundary, replacing control bytes (`< 0x20`, `0x7F`)
+with spaces.
 
 `channels.ended.result`:
 1 `LIVE`, 2 `RETRY`, 3 `RATE_LIMITED`, 4 `QUEUE_BUSY`, 5 `CONTENT_REFUSED`,

@@ -29,6 +29,7 @@ static void instagram_calls_thunk_started(void *state, const ev_head *head, cons
 }
 
 static const ev_emit instagram_answered_emits[] = {
+    {.kind = CHANNELS_REFUSAL_TEXT, .most = 1, .entry = &channels_refusal_text_entry},
     {.kind = CHANNELS_OUTCALL_RESULT, .most = 1, .entry = &outcall_result_entry},
     {.kind = CHANNELS_OUTCALL_REQUEST, .most = 1, .entry = &outcall_request_entry},
 };
@@ -49,17 +50,17 @@ static const ev_fold instagram_calls_folds[] = {
 };
 
 static const ev_selector instagram_selectors[] = {
-    {.name = "instagram.calls", .offset = offsetof(instagram_state, calls), .bytes = sizeof(instagram_calls),
+    {.name = "channels.instagram_calls", .offset = offsetof(instagram_state, calls), .bytes = sizeof(instagram_calls),
      .folds = instagram_calls_folds, .fold_count = sizeof instagram_calls_folds / sizeof instagram_calls_folds[0]},
 };
 
 static const ev_read instagram_reads[] = {
-    {.selector = "instagram.context", .bytes = sizeof(instagram_context)},
-    {.selector = "instagram.calls", .bytes = sizeof(instagram_calls)},
+    {.selector = "posting.content", .bytes = sizeof(posting_content_state)},
+    {.selector = "channels.instagram_calls", .bytes = sizeof(instagram_calls)},
 };
 
 const ev_module instagram_2_module = {
-    .name = "instagram.parse",
+    .name = "channels.instagram_parse",
     .handlers = instagram_handlers,
     .handler_count = sizeof instagram_handlers / sizeof instagram_handlers[0],
     .reads = instagram_reads,

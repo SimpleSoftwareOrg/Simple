@@ -20,6 +20,7 @@ c_library(
         "//lib/rt/evdecl:evdecl",
         "//systems/posting/channels/catalog:catalog",
         "//systems/posting/editorial/catalog:catalog",
+        "//systems/posting/shared/posting_content:posting_content",
     ],
     visibility = ["PUBLIC"],
 )
@@ -84,6 +85,9 @@ c_library(
     name = "bench",
     srcs = ["tests/instagram_bench.c"],
     headers = ["tests/instagram_bench.h"],
+    deps = [
+        "//lib/fmt/sha256:sha256",
+    ],
     exported_deps = [
         ":instagram",
         "//lib/base/core:core",
@@ -92,6 +96,7 @@ c_library(
         "//lib/rt/evtest:evtest",
         "//systems/posting/channels/catalog:catalog",
         "//systems/posting/editorial/catalog:catalog",
+        "//systems/posting/shared/posting_content:posting_content",
     ],
 )
 

@@ -46,8 +46,9 @@ void telegram_req_work_bind(telegram_req_work *work, unsigned char *arena, size_
 bool telegram_request_count_utf16(core_str_t text, size_t *units);
 bool telegram_request_chat_id_valid(core_str_t chat_id);
 bool telegram_request_photo_url_valid(core_str_t url);
+bool telegram_request_message_id_text(core_str_t raw, core_str_t chat_id, uint64_t *message_id);
 bool telegram_request_message_id_of(const channels_call_arg *arg, core_str_t chat_id, uint64_t *message_id);
-uint32_t telegram_request_build(const telegram_content *content, const telegram_req_call *call,
+uint32_t telegram_request_build(const posting_content_view *content, const telegram_req_call *call,
                                 telegram_req_work *work, telegram_req_out *built);
 
 #endif

@@ -3,6 +3,7 @@
 #include <string.h>
 
 #include "lib/fmt/cred/cred.h"
+#include "lib/fmt/sha256/sha256.h"
 #include "systems/posting/channels/viber/tests/viber_bench.h"
 
 typedef struct viber_fake_out {
@@ -21,23 +22,34 @@ typedef struct viber_fake_blob {
 
 static _Alignas(16) unsigned char bench_req_scratch[VIBER_REQUEST_SCRATCH_BYTES];
 static _Alignas(16) unsigned char bench_parse_scratch[VIBER_PARSE_SCRATCH_BYTES];
+static posting_content_state bench_pc_state;
+static viber_go_table bench_go_table;
 
-static unsigned char *fake_reserve(ev_out *out, uint16_t kind, uint32_t len) {
-    viber_fake_out *ctx = out->host;
+static unsigned char *fake_reserve(ev_out *evout, uint16_t kind, uint32_t len) {
+    viber_fake_out *ctx = evout->host;
     if (ctx->open_slot || len > sizeof ctx->captured->bytes) return NULL;
     ctx->open_slot = true;
     ctx->pending_kind = kind;
     ctx->pending_len = len;
+    if (kind == CHANNELS_REFUSAL_TEXT && len <= sizeof ctx->captured->refusal_bytes) {
+        memset(ctx->captured->refusal_bytes, 0, len);
+        return ctx->captured->refusal_bytes;
+    }
     memset(ctx->captured->bytes, 0, len);
     return ctx->captured->bytes;
 }
 
-static void fake_commit(ev_out *out) {
-    viber_fake_out *ctx = out->host;
+static void fake_commit(ev_out *evout) {
+    viber_fake_out *ctx = evout->host;
     if (!ctx->open_slot) return;
     ctx->open_slot = false;
-    ctx->captured->kind = ctx->pending_kind;
-    ctx->captured->len = ctx->pending_len;
+    if (ctx->captured->count == 0) ctx->captured->first_kind = ctx->pending_kind;
+    if (ctx->pending_kind == CHANNELS_REFUSAL_TEXT) {
+        ctx->captured->refusal_len = ctx->pending_len;
+    } else {
+        ctx->captured->kind = ctx->pending_kind;
+        ctx->captured->len = ctx->pending_len;
+    }
     ctx->captured->count += 1;
 }
 
@@ -102,41 +114,46 @@ static uint32_t bench_u32(size_t val) {
     return res;
 }
 
-void viber_bench_init_config(viber_config *cfg, bool with_desc, const char *member) {
-    memset(cfg, 0, sizeof *cfg);
+void viber_bench_set_desc(posting_content_view *item, bool with_desc) {
     if (with_desc) {
-        viber_bench_init_desc(&cfg->desc);
-        cfg->has_desc = 1;
-    }
-    if (member != NULL) {
-        size_t len = strlen(member);
-        size_t copy_len = len <= sizeof cfg->member_id ? len : sizeof cfg->member_id;
-        cfg->member_id_bytes = bench_u8(len);
-        memcpy(cfg->member_id, member, copy_len);
+        viber_bench_init_desc(&item->desc);
+        item->has_desc = 1u;
+    } else {
+        memset(&item->desc, 0, sizeof item->desc);
+        item->has_desc = 0u;
     }
 }
 
-void viber_bench_init_draft_text(viber_draft *draft, uint32_t seed, uint32_t rev, const char *text) {
-    size_t len = text != NULL ? strlen(text) : 0;
-    size_t copy_len = len <= sizeof draft->text ? len : sizeof draft->text;
-    memset(draft, 0, sizeof *draft);
-    viber_bench_make_id(draft->pub_id, seed);
-    draft->revision = rev;
-    draft->text_bytes = bench_u16(len);
-    if (copy_len > 0) memcpy(draft->text, text, copy_len);
+void viber_bench_set_member(posting_content_view *item, const char *member) {
+    memset(&item->route_ids, 0, sizeof item->route_ids);
+    if (member == NULL) return;
+    size_t len = strlen(member);
+    if (len > POSTING_CONTENT_ROUTE_ID_BYTES) len = POSTING_CONTENT_ROUTE_ID_BYTES;
+    item->route_ids.present = 1u;
+    item->route_ids.count = 1u;
+    item->route_ids.channel = VIBER_CHANNEL_SLOT;
+    item->route_ids.items[0].kind = EDITORIAL_ROUTE_ID_MEMBER;
+    item->route_ids.items[0].len = bench_u8(len);
+    if (len > 0) memcpy(item->route_ids.items[0].value, member, len);
 }
 
-void viber_bench_init_draft_pic(viber_draft *draft, uint32_t seed, const char *caption, const char *url) {
-    size_t cap_len = caption != NULL ? strlen(caption) : 0;
-    size_t url_len = url != NULL ? strlen(url) : 0;
-    size_t copy_url = url_len <= sizeof draft->media ? url_len : sizeof draft->media;
-    viber_bench_init_draft_text(draft, seed, 1, caption);
-    draft->text_bytes = bench_u16(cap_len);
-    draft->image_count = 1;
-    draft->media_format = EDITORIAL_MEDIA_JPEG;
-    draft->image_size_bytes = 4096;
-    draft->media_bytes = bench_u16(url_len);
-    if (copy_url > 0) memcpy(draft->media, url, copy_url);
+void viber_bench_set_pic(posting_content_view *item, const char *url) {
+    size_t len = url != NULL ? strlen(url) : 0;
+    size_t copy_len = len <= CALENDAR_IMAGE_URL_MAX ? len : CALENDAR_IMAGE_URL_MAX;
+    item->image_count = 1u;
+    item->images[0].has_url = 1u;
+    item->images[0].url_len = bench_u16(len);
+    if (copy_len > 0) memcpy(item->images[0].url, url, copy_len);
+}
+
+void viber_bench_init_view(posting_content_view *item, uint32_t seed, uint32_t rev, const char *text) {
+    memset(item, 0, sizeof *item);
+    viber_bench_make_id(item->pub_id, seed);
+    item->revision = rev;
+    item->channel = VIBER_CHANNEL_SLOT;
+    item->approved = 1u;
+    memcpy(item->lang, "en", 2);
+    if (text != NULL) item->text = core_str_from_cstr(text);
 }
 
 void viber_bench_init_go(outcall_go *req, uint32_t seed, uint16_t service, uint16_t operation) {
@@ -147,6 +164,7 @@ void viber_bench_init_go(outcall_go *req, uint32_t seed, uint16_t service, uint1
     arg.revision = 1;
     arg.attempt = 1;
     arg.channel = 2;
+    arg.step = CHANNELS_STEP_SINGLE;
     req->starts = 1;
     req->start_by_us = 5000000;
     req->deadline_us = 15000000;
@@ -196,51 +214,121 @@ bool viber_bench_fill_tpl(core_str_t tpl, core_str_t secret, core_buf_t *out_buf
     return cred_fill(tpl, &src, &filled) == CRED_OK;
 }
 
-static void setup_request_reads(ev_view_read reads[2], const viber_config *cfg, const viber_draft *draft) {
-    reads[0].state = cfg;
-    reads[0].bytes = cfg != NULL ? bench_u32(sizeof *cfg) : 0;
-    reads[0].reserved = 0;
-    reads[1].state = draft;
-    reads[1].bytes = draft != NULL ? bench_u32(sizeof *draft) : 0;
-    reads[1].reserved = 0;
+static void viber_fill_hash(posting_content_post *post) {
+    uint8_t text_digest[SHA256_BYTES];
+    uint8_t images_digest[SHA256_BYTES];
+    uint8_t joined[69];
+    uint8_t raw_len[2];
+    (void)sha256_of(post->text, post->text_bytes, text_digest);
+    (void)sha256_of(post->images, (size_t)post->image_count * EDITORIAL_IMAGE_NAME_BYTES, images_digest);
+    memcpy(raw_len, &post->text_bytes, sizeof raw_len);
+    memcpy(joined, text_digest, SHA256_BYTES);
+    memcpy(joined + SHA256_BYTES, images_digest, SHA256_BYTES);
+    joined[64] = post->image_count;
+    joined[65] = raw_len[0];
+    joined[66] = raw_len[1];
+    memcpy(joined + 67, post->lang, EDITORIAL_LANG_BYTES);
+    (void)sha256_of(joined, sizeof joined, post->approved_hash);
 }
 
-void viber_bench_run_request(const viber_config *cfg, const viber_draft *draft, const outcall_go *req,
+static void viber_seed_photo(const posting_content_view *item) {
+    static const char base[] = "https://media.example.test/";
+    static const char variant[] = "poster";
+    posting_content_post *post = &bench_pc_state.posts[0];
+    posting_content_event *event_row = &bench_pc_state.events[0];
+    post->image_count = item->image_count;
+    post->event_id[0] = 0x11u;
+    memcpy(post->images, variant, 6u);
+    bench_pc_state.has_image_base = 1u;
+    bench_pc_state.image_base_bytes = 27u;
+    memcpy(bench_pc_state.image_base, base, 27u);
+    event_row->used = 1u;
+    event_row->has_images = 1u;
+    event_row->images_count = 1u;
+    event_row->event_id[0] = 0x11u;
+    event_row->images[0].var_len = 6u;
+    event_row->images[0].url_len = item->images[0].url_len;
+    memcpy(event_row->images[0].variant, variant, 6u);
+    memcpy(event_row->images[0].url, item->images[0].url, item->images[0].url_len);
+}
+
+static void viber_seed_pub(const posting_content_view *item) {
+    posting_content_pub *pub = &bench_pc_state.pubs[0];
+    pub->used = 1u;
+    memcpy(pub->pub_id, item->pub_id, EDITORIAL_ID_BYTES);
+    pub->post_id[0] = 0xBBu;
+    pub->revision = item->revision;
+    pub->channel = item->channel;
+    bench_pc_state.channel_route_ids[VIBER_CHANNEL_SLOT - 1u] = item->route_ids;
+    if (item->has_desc != 0) {
+        bench_pc_state.channels[VIBER_CHANNEL_SLOT - 1u].has_desc = 1u;
+        bench_pc_state.channels[VIBER_CHANNEL_SLOT - 1u].desc = item->desc;
+    }
+}
+
+static void viber_load_pc(const posting_content_view *item) {
+    posting_content_post *post = &bench_pc_state.posts[0];
+    uint16_t text_len = item->text.len <= EDITORIAL_TEXT_MAX ? bench_u16(item->text.len) : 0u;
+    memset(&bench_pc_state, 0, sizeof bench_pc_state);
+    post->used = 1u;
+    post->post_id[0] = 0xBBu;
+    post->revision = item->revision;
+    post->channel = item->channel;
+    memcpy(post->lang, "en", 2);
+    post->state = item->approved != 0 ? EDITORIAL_POST_APPROVED_STATE : EDITORIAL_POST_DRAFT;
+    post->has_approval = item->approved;
+    post->text_bytes = text_len;
+    if (text_len > 0) memcpy(post->text, item->text.ptr, text_len);
+    if (item->image_count > 0) viber_seed_photo(item);
+    viber_fill_hash(post);
+    viber_seed_pub(item);
+}
+
+void viber_bench_run_request(const posting_content_view *item, const outcall_go *req,
                              viber_capture_out *captured) {
-    ev_view_read reads[2];
-    ev_view view;
-    ev_head head;
+    ev_view_read reads[1];
+    ev_view evview = {.reads = reads, .read_count = 1};
+    ev_head head = {.kind = CHANNELS_OUTCALL_GO, .len = sizeof *req, .seq = 77};
     viber_fake_out fake = {captured, bench_req_scratch, sizeof bench_req_scratch, false, 0, 0};
-    ev_out out = {fake_reserve, fake_commit, fake_scratch, &fake};
+    ev_out evout = {fake_reserve, fake_commit, fake_scratch, &fake};
     memset(captured, 0, sizeof *captured);
-    memset(&view, 0, sizeof view);
-    memset(&head, 0, sizeof head);
-    setup_request_reads(reads, cfg, draft);
-    view.reads = reads;
-    view.read_count = 2;
-    head.kind = CHANNELS_OUTCALL_GO;
-    head.len = sizeof *req;
-    head.seq = 77;
-    viber_module.handlers[0].handle(&view, &head, (const unsigned char *)req, &out);
+    if (item != NULL) {
+        viber_load_pc(item);
+        reads[0] = (ev_view_read){&bench_pc_state, bench_u32(sizeof bench_pc_state), 0};
+    } else {
+        reads[0] = (ev_view_read){NULL, 0, 0};
+    }
+    viber_module.handlers[0].handle(&evview, &head, (const unsigned char *)req, &evout);
+}
+
+void viber_bench_run_parse_table(const viber_go_table *table, const outcall_answered *ans, core_str_t body,
+                                 viber_capture_out *captured) {
+    ev_view_read reads[2] = {{&bench_pc_state, bench_u32(sizeof bench_pc_state), 0},
+                             {table, bench_u32(sizeof *table), 0}};
+    ev_view evview = {.reads = reads, .read_count = 2,
+                      .tail = (const unsigned char *)body.ptr, .tail_bytes = bench_u32(body.len)};
+    ev_head head = {.kind = CHANNELS_OUTCALL_ANSWERED, .len = bench_u32(sizeof *ans) + bench_u32(body.len), .seq = 88};
+    viber_fake_out fake = {captured, bench_parse_scratch, sizeof bench_parse_scratch, false, 0, 0};
+    ev_out evout = {fake_reserve, fake_commit, fake_scratch, &fake};
+    memset(captured, 0, sizeof *captured);
+    viber_2_module.handlers[0].handle(&evview, &head, (const unsigned char *)ans, &evout);
 }
 
 void viber_bench_run_parse(const outcall_answered *ans, const viber_parse_input *input, viber_capture_out *captured) {
     viber_fake_blob blob_ctx = {input->blob, input->blob_len};
-    ev_view view;
-    ev_head head;
+    ev_view_read reads[2] = {{&bench_pc_state, bench_u32(sizeof bench_pc_state), 0},
+                             {&bench_go_table, bench_u32(sizeof bench_go_table), 0}};
+    ev_view evview = {.reads = reads, .read_count = 2, .tail = input->tail, .tail_bytes = input->tail_len,
+                      .blob = fake_blob, .host = &blob_ctx};
+    ev_head head = {.kind = CHANNELS_OUTCALL_ANSWERED, .len = bench_u32(sizeof *ans) + input->tail_len, .seq = 88};
     viber_fake_out fake = {captured, bench_parse_scratch, sizeof bench_parse_scratch, false, 0, 0};
-    ev_out out = {fake_reserve, fake_commit, fake_scratch, &fake};
+    ev_out evout = {fake_reserve, fake_commit, fake_scratch, &fake};
+    memset(&bench_go_table, 0, sizeof bench_go_table);
+    bench_go_table.slots[0] = (viber_go_slot){.go_seq = ans->go_seq, .call = 1u, .operation = CHANNELS_OP_SEND,
+                                              .channel = VIBER_CHANNEL_SLOT, .used = 1u};
+    viber_bench_make_id(bench_go_table.slots[0].pub_id, 99u);
     memset(captured, 0, sizeof *captured);
-    memset(&view, 0, sizeof view);
-    memset(&head, 0, sizeof head);
-    view.tail = input->tail;
-    view.tail_bytes = input->tail_len;
-    view.blob = fake_blob;
-    view.host = &blob_ctx;
-    head.kind = CHANNELS_OUTCALL_ANSWERED;
-    head.len = bench_u32(sizeof *ans) + input->tail_len;
-    head.seq = 88;
-    viber_2_module.handlers[0].handle(&view, &head, (const unsigned char *)ans, &out);
+    viber_2_module.handlers[0].handle(&evview, &head, (const unsigned char *)ans, &evout);
 }
 
 void viber_bench_run_parse_raw(const outcall_answered *ans, core_str_t body, viber_capture_out *captured) {

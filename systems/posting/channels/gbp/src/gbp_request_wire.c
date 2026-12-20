@@ -59,21 +59,24 @@ static bool done_writer(const cred_writer *writer) {
     return !core_buf_overflow(writer->out) && writer->depth == 0;
 }
 
-static void put_location_path(cred_writer *writer) {
+static void put_location_path(cred_writer *writer, const gbp_request_work *work) {
     cred_put_literal(writer, str_of("/v4/accounts/"));
-    cred_put_name(writer, CRED_IDENTITY, str_of("GBP_ACCOUNT_ID"));
+    if (work->account_len > 0) cred_put_literal(writer, (core_str_t){work->account_id, work->account_len});
+    else cred_put_name(writer, CRED_IDENTITY, str_of("GBP_ACCOUNT_ID"));
     cred_put_literal(writer, str_of("/locations/"));
-    cred_put_name(writer, CRED_IDENTITY, str_of("GBP_LOCATION_ID"));
+    if (work->location_len > 0) cred_put_literal(writer, (core_str_t){work->location_id, work->location_len});
+    else cred_put_name(writer, CRED_IDENTITY, str_of("GBP_LOCATION_ID"));
     cred_put_literal(writer, str_of("/localPosts"));
 }
 
-static void put_named_path(cred_writer *writer, core_str_t remote_name, core_str_t post_ref) {
+static void put_named_path(cred_writer *writer, const gbp_request_work *work, core_str_t remote_name,
+                           core_str_t post_ref) {
     if (remote_name.len > 0) {
         cred_put_literal(writer, str_of("/v4/"));
         cred_put_literal(writer, remote_name);
         return;
     }
-    put_location_path(writer);
+    put_location_path(writer, work);
     cred_put_literal(writer, str_of("/"));
     cred_put_literal(writer, post_ref);
 }
@@ -84,12 +87,12 @@ bool gbp_req_path_template(gbp_request_work *work, core_str_t remote_name, core_
     if (work->operation == CHANNELS_OP_TOKEN_REFRESH) {
         cred_put_literal(writer, str_of("/token"));
     } else if (work->operation == CHANNELS_OP_SEND) {
-        put_location_path(writer);
+        put_location_path(writer, work);
     } else if (work->operation == CHANNELS_OP_CHECK) {
-        put_location_path(writer);
+        put_location_path(writer, work);
         cred_put_literal(writer, str_of(gbp_check_query));
     } else {
-        put_named_path(writer, remote_name, post_ref);
+        put_named_path(writer, work, remote_name, post_ref);
         if (work->operation == CHANNELS_OP_EDIT) cred_put_literal(writer, str_of(gbp_edit_mask));
     }
     return done_writer(writer);

@@ -32,6 +32,7 @@ c_library(
         "//lib/mod/outcall/catalog:catalog",
         "//lib/rt/evcontract:evcontract",
         "//systems/posting/editorial/catalog:catalog",
+        "//systems/posting/shared/posting_content:posting_content",
     ],
     visibility = ["PUBLIC"],
 )
@@ -79,6 +80,7 @@ c_library(
         "//lib/mod/outcall/catalog:catalog",
         "//lib/rt/evdecl:evdecl",
         "//systems/posting/channels/catalog:catalog",
+        "//systems/posting/shared/posting_content:posting_content",
     ],
     visibility = ["PUBLIC"],
 )
@@ -87,6 +89,12 @@ c_library(
     name = "bench",
     srcs = ["tests/facebook_bench.c"],
     headers = ["tests/facebook_bench.h"],
+    deps = [
+        "//lib/fmt/sha256:sha256",
+        "//lib/rt/evplan:evplan",
+        "//systems/posting/editorial/catalog:catalog",
+        "//systems/posting/foreign:foreign",
+    ],
     exported_deps = [
         ":facebook",
         "//lib/base/core:core",
@@ -94,6 +102,7 @@ c_library(
         "//lib/mod/outcall/catalog:catalog",
         "//lib/rt/evtest:evtest",
         "//systems/posting/channels/catalog:catalog",
+        "//systems/posting/shared/posting_content:posting_content",
     ],
 )
 

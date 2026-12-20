@@ -22,8 +22,10 @@ service number is `CHANNELS_SERVICE_PHOTO_NET` (`5`).
 | `CHANNELS_OP_CHECK` (4) | 0 or 2 | `GET /v21.0/<IDENTITY IG_USER_ID>/media?fields=id,caption,timestamp,permalink&limit=10` | empty |
 | `EDIT`, `DELETE`, `TOKEN_REFRESH`, `NONE` | any | refused locally before any call | `OUTCALL_OUTCOME_REFUSED`, `error_code = INSTAGRAM_REFUSE_UNSUPPORTED_OP` |
 
-Every request uses `Authorization: Bearer <SECRET IG_ACCESS_TOKEN>` via `lib/fmt/cred` templates. Neither the token
-nor the IG user id ever appears in any emitted event or state. Form fields are percent-encoded with `lib/fmt/pct`.
+Every request uses `Authorization: Bearer <SECRET IG_ACCESS_TOKEN>` via `lib/fmt/cred` templates. The token never
+appears in any emitted event or state. The IG user id is taken from `EDITORIAL_ROUTE_ID_USER` (`7`) or
+`EDITORIAL_ROUTE_ID_ACCOUNT` (`3`) in `"posting.content"` when present, falling back to `CRED_IDENTITY("IG_USER_ID")`.
+Form fields are percent-encoded with `lib/fmt/pct`.
 
 ## Limits and local refusals
 
@@ -31,8 +33,13 @@ nor the IG user id ever appears in any emitted event or state. Form fields are p
 - Hashtags and mentions count `#` and `@` at word starts followed by an ASCII word byte or non-ASCII UTF-8 lead byte.
 - Text-only posts (empty `image_url`), non-`https://` image URLs, invalid UTF-8, invalid container ids (outside
   `[A-Za-z0-9_-]` or longer than 31 bytes), and encoded bodies above `CRED_BODY_MAX` (16,384 B) are refused before send.
+- `instagram_module` reads `"posting.content"` (slot 0) for `SEND` (requiring `approved == 1`, matching `pub_id`, `revision`,
+  and `channel`, and `images[0]` URL) and ignores `outcall.go` for other services.
 - All local refusals return `exchanged = 0`, `http_status = 0`, `done_arg.flags = CHANNELS_DONE_FLAG_NOT_SENT`, and
-  `done_arg.error_code = instagram_refuse_reason`.
+  `done_arg.error_code` set to a shared `CHANNELS_REFUSE_*` value (`1` unsupported op, `2` content missing, `3` over limit,
+  `4` bad route).
+- On `REFUSED` with a Graph error `"message"`, `instagram_on_answered` emits `channels.refusal_text` (sanitized via
+  `channels_sanitize_refusal`, up to 128 bytes) before `outcall.result`.
 
 ## Answer classification
 

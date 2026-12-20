@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/fmt/sha256/sha256.h"
 #include "systems/posting/channels/instagram/tests/instagram_bench.h"
 
 const char bench_fake_token[] = "fake-ig-token-not-real-0001";
@@ -36,20 +37,100 @@ static void copy_ref(char *dst, uint8_t *len_dest, const char *ref) {
     *len_dest = bench_u8(len);
 }
 
-static void copy_field(char *dst, uint16_t *len_dest, const char *src, size_t max_bytes) {
-    size_t len;
-    if (src == NULL) return;
-    len = strlen(src);
-    if (len > max_bytes) return;
-    memcpy(dst, src, len);
-    *len_dest = bench_u16(len);
+void bench_init_view(posting_content_view *item, const char *image_url, const char *caption) {
+    memset(item, 0, sizeof *item);
+    item->pub_id[0] = 0xAAu;
+    item->revision = 1u;
+    item->channel = 5u;
+    item->approved = 1u;
+    memcpy(item->lang, "en", 2);
+    if (image_url != NULL && strlen(image_url) > 0) {
+        size_t ulen = strlen(image_url);
+        if (ulen > CALENDAR_IMAGE_URL_MAX) ulen = CALENDAR_IMAGE_URL_MAX;
+        item->image_count = 1u;
+        item->images[0].has_url = 1u;
+        item->images[0].url_len = bench_u16(ulen);
+        memcpy(item->images[0].url, image_url, ulen);
+    }
+    if (caption != NULL) item->text = core_str_from_cstr(caption);
 }
 
-void bench_init_context(instagram_context *context, const char *image_url, const char *caption) {
-    memset(context, 0, sizeof *context);
-    context->has_draft = 1;
-    copy_field(context->image_url, &context->image_url_bytes, image_url, INSTAGRAM_IMAGE_URL_MAX);
-    copy_field(context->caption, &context->caption_bytes, caption, INSTAGRAM_CAPTION_BYTES_MAX);
+void bench_set_user_id(posting_content_view *item, const char *user_id) {
+    size_t len = user_id != NULL ? strlen(user_id) : 0;
+    memset(&item->route_ids, 0, sizeof item->route_ids);
+    if (len == 0 || len > POSTING_CONTENT_ROUTE_ID_BYTES) return;
+    item->route_ids.present = 1u;
+    item->route_ids.count = 1u;
+    item->route_ids.channel = 5u;
+    item->route_ids.items[0].kind = EDITORIAL_ROUTE_ID_USER;
+    item->route_ids.items[0].len = bench_u8(len);
+    memcpy(item->route_ids.items[0].value, user_id, len);
+}
+
+static void ig_fill_hash(posting_content_post *post) {
+    uint8_t text_digest[SHA256_BYTES];
+    uint8_t images_digest[SHA256_BYTES];
+    uint8_t joined[69];
+    uint8_t raw_len[2];
+    (void)sha256_of(post->text, post->text_bytes, text_digest);
+    (void)sha256_of(post->images, (size_t)post->image_count * EDITORIAL_IMAGE_NAME_BYTES, images_digest);
+    memcpy(raw_len, &post->text_bytes, sizeof raw_len);
+    memcpy(joined, text_digest, SHA256_BYTES);
+    memcpy(joined + SHA256_BYTES, images_digest, SHA256_BYTES);
+    joined[64] = post->image_count;
+    joined[65] = raw_len[0];
+    joined[66] = raw_len[1];
+    memcpy(joined + 67, post->lang, EDITORIAL_LANG_BYTES);
+    (void)sha256_of(joined, sizeof joined, post->approved_hash);
+}
+
+static void ig_seed_photo(posting_content_state *dest, const posting_content_view *item) {
+    static const char base[] = "https://cdn.example.invalid/";
+    static const char variant[] = "poster";
+    posting_content_post *post = &dest->posts[0];
+    posting_content_event *row = &dest->events[0];
+    post->image_count = 1u;
+    post->event_id[0] = 0x11u;
+    memcpy(post->images, variant, 6u);
+    dest->has_image_base = 1u;
+    dest->image_base_bytes = 28u;
+    memcpy(dest->image_base, base, 28u);
+    row->used = 1u;
+    row->has_images = 1u;
+    row->images_count = 1u;
+    row->event_id[0] = 0x11u;
+    row->images[0].var_len = 6u;
+    row->images[0].url_len = item->images[0].url_len;
+    memcpy(row->images[0].variant, variant, 6u);
+    memcpy(row->images[0].url, item->images[0].url, item->images[0].url_len);
+}
+
+static void ig_seed_pub(posting_content_state *dest, const posting_content_view *item) {
+    posting_content_pub *pub = &dest->pubs[0];
+    pub->used = 1u;
+    memcpy(pub->pub_id, item->pub_id, EDITORIAL_ID_BYTES);
+    pub->post_id[0] = 0xBBu;
+    pub->revision = item->revision;
+    pub->channel = item->channel;
+    dest->channel_route_ids[4] = item->route_ids;
+}
+
+void bench_load_pc(posting_content_state *dest, const posting_content_view *item) {
+    posting_content_post *post = &dest->posts[0];
+    uint16_t text_len = item->text.len <= EDITORIAL_TEXT_MAX ? bench_u16(item->text.len) : 0u;
+    memset(dest, 0, sizeof *dest);
+    post->used = 1u;
+    post->post_id[0] = 0xBBu;
+    post->revision = item->revision;
+    post->channel = item->channel;
+    memcpy(post->lang, "en", 2);
+    post->state = item->approved != 0 ? EDITORIAL_POST_APPROVED_STATE : EDITORIAL_POST_DRAFT;
+    post->has_approval = item->approved;
+    post->text_bytes = text_len;
+    if (text_len > 0) memcpy(post->text, item->text.ptr, text_len);
+    if (item->image_count > 0) ig_seed_photo(dest, item);
+    ig_fill_hash(post);
+    ig_seed_pub(dest, item);
 }
 
 outcall_go bench_make_go(uint16_t operation, uint8_t step, const char *ref) {
@@ -63,6 +144,8 @@ outcall_go bench_make_go(uint16_t operation, uint8_t step, const char *ref) {
     event.operation = operation;
     event.budget_ms = 10000;
     event.attempt = 1;
+    arg.pub_id[0] = 0xAAu;
+    arg.revision = 1u;
     arg.channel = 5;
     arg.step = step;
     copy_ref(arg.ref, &arg.ref_bytes, ref);
@@ -130,7 +213,7 @@ void bench_split_parts(const outcall_request *fixed, const unsigned char *tail, 
     parts->body_tpl = (core_str_t){base + pos, fixed->body_bytes};
 }
 
-instagram_refuse_reason bench_build(const instagram_context *context, const outcall_go *event,
+instagram_refuse_reason bench_build(const posting_content_view *item, const outcall_go *event,
                                     bench_request_buf *buf) {
     ev_head head = bench_make_head(CHANNELS_OUTCALL_GO, 42, 1769889600);
     instagram_refuse_reason reason;
@@ -140,7 +223,7 @@ instagram_refuse_reason bench_build(const instagram_context *context, const outc
     buf->dest.fixed = &buf->fixed;
     buf->dest.tail = buf->tail;
     buf->dest.tail_cap = sizeof buf->tail;
-    reason = instagram_build_request(context, &head, event, &buf->dest);
+    reason = instagram_build_request(item, &head, event, &buf->dest);
     if (reason == INSTAGRAM_REFUSE_NONE) bench_split_parts(&buf->fixed, buf->tail, &buf->parts);
     return reason;
 }
@@ -176,7 +259,7 @@ cred_rc bench_fill_tpl(core_str_t tpl, uint32_t most, const bench_secrets *secre
     return code;
 }
 
-bool bench_contains(const unsigned char *hay, size_t hay_len, const char *needle) {
+bool ig_bench_contains(const unsigned char *hay, size_t hay_len, const char *needle) {
     size_t nlen = strlen(needle);
     if (nlen == 0) return true;
     if (nlen > hay_len) return false;
@@ -186,7 +269,7 @@ bool bench_contains(const unsigned char *hay, size_t hay_len, const char *needle
     return false;
 }
 
-size_t bench_fill_cyrillic(char *dst, size_t cap, size_t codepoints) {
+size_t ig_bench_fill_cyrillic(char *dst, size_t cap, size_t codepoints) {
     size_t pos = 0;
     for (size_t idx = 0; idx < codepoints; idx++) {
         uint8_t pair[2] = {0xD0u, bench_u8(0x90u + (idx % 32u))};
@@ -228,7 +311,7 @@ static const unsigned char *host_blob(const ev_view *view, const unsigned char *
 
 bool bench_host_run_handler(bench_host *host, const ev_module *module, const ev_head *head, const void *payload) {
     ev_view_read reads[2] = {
-        {.state = host->context, .bytes = host->context != NULL ? sizeof(instagram_context) : 0},
+        {.state = host->content, .bytes = host->content != NULL ? sizeof(posting_content_state) : 0},
         {.state = host->calls, .bytes = host->calls != NULL ? sizeof(instagram_calls) : 0},
     };
     ev_view view = {.reads = reads, .read_count = 2, .tail = (const unsigned char *)host->tail.ptr,

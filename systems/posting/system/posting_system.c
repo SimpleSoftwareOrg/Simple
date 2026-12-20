@@ -1,32 +1,111 @@
 #include "systems/posting/system/posting_system.h"
 
 #include "lib/mod/clock/catalog/clock_catalog.h"
+#include "lib/mod/io/catalog/io_catalog.h"
+#include "lib/mod/outcall/outcall.h"
+#include "systems/posting/assist/catalog/assist_catalog.h"
+#include "systems/posting/assist/desk_jobs/desk_jobs.h"
+#include "systems/posting/assist/manual/manual.h"
+#include "systems/posting/channels/catalog/channels_catalog.h"
+#include "systems/posting/channels/chan_sync/chan_sync.h"
+#include "systems/posting/channels/chan_watch/chan_watch.h"
+#include "systems/posting/channels/facebook/facebook.h"
+#include "systems/posting/channels/gbp/gbp.h"
+#include "systems/posting/channels/instagram/instagram.h"
+#include "systems/posting/channels/telegram/telegram.h"
+#include "systems/posting/channels/viber/viber_parse.h"
+#include "systems/posting/channels/viber/viber_request.h"
 #include "systems/posting/editorial/catalog/editorial_catalog.h"
 #include "systems/posting/editorial/drafting/drafting.h"
+#include "systems/posting/editorial/editorial_rules/rules.h"
 #include "systems/posting/editorial/posts/posts.h"
 #include "systems/posting/editorial/publications/publications.h"
-#include "systems/posting/editorial/editorial_rules/rules.h"
 #include "systems/posting/editorial/schedule/schedule.h"
 #include "systems/posting/foreign/posting_foreign.h"
+#include "systems/posting/shared/posting_content/posting_content.h"
 
+static posting_content_state posting_content_shared_state;
 static posts_state posting_posts_state;
 static publications_state posting_publications_state;
 static schedule_state posting_schedule_state;
 static editorial_rules_state posting_rules_state;
 static drafting_state posting_drafting_state;
+static chan_sync_state posting_chan_sync_state;
+static chan_watch_state posting_chan_watch_state;
+static outcall_state posting_outcall_state;
+static telegram_state posting_telegram_state;
+static viber_state posting_viber_state;
+static facebook_state posting_facebook_state;
+static instagram_state posting_instagram_state;
+static gbp_state posting_gbp_state;
+static desk_jobs_state posting_desk_jobs_state;
+static manual_state posting_manual_state;
+
+static const outcall_state posting_outcall_initial = {.blobs = {.system = POSTING_SYSTEM_NUMBER}};
+
+static const ev_bind posting_pub_binds[] = {
+    {0, CHANNELS_STARTED}, {1, CHANNELS_ENDED}, {2, CHANNELS_ALERT}, {3, CHANNELS_REFUSAL_TEXT},
+    {4, ASSIST_JOB_OPENED}, {5, ASSIST_JOB_CLAIMED}, {6, ASSIST_LEASE_EXPIRED}, {7, ASSIST_JOB_REPORTED},
+    {8, ASSIST_MANUAL_OPENED}, {9, ASSIST_MANUAL_LINK_RECORDED}, {10, ASSIST_MANUAL_CLOSED},
+};
+
+static const ev_bind posting_sync_binds[] = {
+    {0, EDITORIAL_PUB_DUE}, {1, EDITORIAL_CHANNEL_DESC}, {2, EDITORIAL_CHANNEL_SET},
+};
+
+static const ev_bind posting_watch_binds[] = {
+    {0, EDITORIAL_PUB_LIVE}, {1, EDITORIAL_PUB_FAILED}, {2, EDITORIAL_POST_WITHDRAWN},
+    {3, EDITORIAL_PUB_DUE}, {4, EDITORIAL_CHANNEL_DESC}, {5, EDITORIAL_CHANNEL_SET},
+};
+
+static const ev_bind posting_assist_binds[] = {
+    {0, EDITORIAL_PUB_DUE},
+};
+
+static const ev_instance posting_shared[POSTING_SHARED_INSTANCES] = {
+    {.module = &posting_content_module, .state = &posting_content_shared_state,
+     .state_bytes = sizeof posting_content_shared_state},
+};
 
 static const ev_instance posting_editorial_instances[POSTING_EDITORIAL_INSTANCES] = {
     {.module = &posts_module, .state = &posting_posts_state, .state_bytes = sizeof posting_posts_state},
     {.module = &publications_module, .state = &posting_publications_state,
-     .state_bytes = sizeof posting_publications_state},
+     .state_bytes = sizeof posting_publications_state, .binds = posting_pub_binds, .bind_count = 11},
     {.module = &schedule_module, .state = &posting_schedule_state, .state_bytes = sizeof posting_schedule_state},
     {.module = &editorial_rules_module, .state = &posting_rules_state, .state_bytes = sizeof posting_rules_state},
     {.module = &drafting_module, .state = &posting_drafting_state, .state_bytes = sizeof posting_drafting_state},
 };
 
+static const ev_instance posting_channels_instances[POSTING_CHANNELS_INSTANCES] = {
+    {.module = &chan_sync_module, .state = &posting_chan_sync_state, .state_bytes = sizeof posting_chan_sync_state,
+     .binds = posting_sync_binds, .bind_count = 3},
+    {.module = &chan_watch_module, .state = &posting_chan_watch_state, .state_bytes = sizeof posting_chan_watch_state,
+     .binds = posting_watch_binds, .bind_count = 6},
+    {.module = &outcall_module, .state = &posting_outcall_state, .initial = &posting_outcall_initial,
+     .state_bytes = sizeof posting_outcall_state},
+    {.module = &telegram_module, .state = &posting_telegram_state, .state_bytes = sizeof posting_telegram_state},
+    {.module = &viber_module},
+    {.module = &viber_2_module, .state = &posting_viber_state, .state_bytes = sizeof posting_viber_state},
+    {.module = &facebook_module, .state = &posting_facebook_state, .state_bytes = sizeof posting_facebook_state},
+    {.module = &instagram_module},
+    {.module = &instagram_2_module, .state = &posting_instagram_state, .state_bytes = sizeof posting_instagram_state},
+    {.module = &gbp_module, .state = &posting_gbp_state, .state_bytes = sizeof posting_gbp_state},
+};
+
+static const ev_instance posting_assist_instances[POSTING_ASSIST_INSTANCES] = {
+    {.module = &desk_jobs_module, .state = &posting_desk_jobs_state, .state_bytes = sizeof posting_desk_jobs_state,
+     .binds = posting_assist_binds, .bind_count = 1},
+    {.module = &manual_module, .state = &posting_manual_state, .state_bytes = sizeof posting_manual_state,
+     .binds = posting_assist_binds, .bind_count = 1},
+};
+
 static const ev_subsystem posting_subsystems[] = {
     {.name = "editorial", .catalog = &editorial_catalog, .instances = posting_editorial_instances,
      .instance_count = POSTING_EDITORIAL_INSTANCES},
+    {.name = "channels", .catalog = &channels_catalog, .instances = posting_channels_instances,
+     .instance_count = POSTING_CHANNELS_INSTANCES},
+    {.name = "assist", .catalog = &assist_catalog, .instances = posting_assist_instances,
+     .instance_count = POSTING_ASSIST_INSTANCES},
 };
 
 static const ev_kind_ref posting_inputs[] = {
@@ -55,21 +134,41 @@ static const ev_kind_ref posting_inputs[] = {
     {EDITORIAL_CHANNEL_SET, &editorial_channel_set_entry},
     {EDITORIAL_CHANNEL_DESC, &editorial_channel_desc_entry},
     {EDITORIAL_ROUTE_SET, &editorial_route_set_entry},
+    {EDITORIAL_ROUTE_IDS_SET, &editorial_route_ids_set_entry},
+    {EDITORIAL_IMAGE_BASE_SET, &editorial_image_base_set_entry},
     {EDITORIAL_PLANNING_WINDOW_SET, &editorial_planning_window_set_entry},
     {EDITORIAL_MISSED_LIMIT_SET, &editorial_missed_limit_set_entry},
+    {CHANNELS_CLOCK_TICK, &clock_tick_entry},
+    {CHANNELS_SWITCH_SET, &channels_switch_set_entry},
+    {CHANNELS_OUTCALL_ANSWERED, &outcall_answered_entry},
+    {CHANNELS_IO_BLOB_STORED, &io_blob_stored_entry},
+    {CHANNELS_WATCH_CONFIG, &channels_watch_config_entry},
+    {CHANNELS_WATCH_UNTIL_SET, &channels_watch_until_set_entry},
+    {ASSIST_PLAYBOOK_SET, &assist_playbook_set_entry},
+    {ASSIST_JOB_CLAIMED, &assist_job_claimed_entry},
+    {ASSIST_LEASE_EXPIRED, &assist_lease_expired_entry},
+    {ASSIST_JOB_REPORTED, &assist_job_reported_entry},
+    {ASSIST_MANUAL_LINK_RECORDED, &assist_manual_link_recorded_entry},
+    {ASSIST_MANUAL_CLOSED, &assist_manual_closed_entry},
+    {ASSIST_CLOCK_TICK, &clock_tick_entry},
 };
 
 static const ev_kind_ref posting_outlets[] = {
     {EDITORIAL_CLOCK_WAKE, &clock_wake_entry},
+    {CHANNELS_CLOCK_WAKE, &clock_wake_entry},
+    {CHANNELS_OUTCALL_REQUEST, &outcall_request_entry},
+    {CHANNELS_ALERT, &channels_alert_entry},
+    {ASSIST_MANUAL_ALERTED, &assist_manual_alerted_entry},
+    {ASSIST_CLOCK_WAKE, &clock_wake_entry},
 };
 
 const ev_system posting_system = {
     .name = "posting",
     .subsystems = posting_subsystems,
-    .subsystem_count = sizeof posting_subsystems / sizeof posting_subsystems[0],
+    .subsystem_count = 3,
     .foreign = &posting_foreign,
-    .shared = NULL,
-    .shared_count = 0,
+    .shared = posting_shared,
+    .shared_count = POSTING_SHARED_INSTANCES,
     .inputs = posting_inputs,
     .input_count = sizeof posting_inputs / sizeof posting_inputs[0],
     .outlets = posting_outlets,

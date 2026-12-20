@@ -8,11 +8,12 @@
 #include "lib/rt/evcontract/evcontract.h"
 #include "systems/posting/channels/instagram/src/instagram_part.h"
 
-const instagram_context *instagram_read_context(const ev_view *view);
+const posting_content_state *instagram_read_content(const ev_view *view);
 const instagram_calls *instagram_read_calls(const ev_view *view);
 
 unsigned char *instagram_emit_request(ev_out *out, const outcall_request *event, uint32_t tail_bytes);
 bool instagram_emit_result(ev_out *out, const outcall_result *event);
+unsigned char *instagram_emit_refusal(ev_out *out, const channels_refusal_text *event, uint32_t tail_bytes);
 
 void instagram_on_go(const ev_view *view, const ev_head *head, const outcall_go *event, ev_out *out);
 void instagram_on_answered(const ev_view *view, const ev_head *head, const outcall_answered *event, ev_out *out);

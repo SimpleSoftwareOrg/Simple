@@ -1,8 +1,20 @@
 #include <string.h>
 
+#include "lib/fmt/sha256/sha256.h"
+#include "lib/rt/evplan/evplan.h"
 #include "systems/posting/channels/gbp/tests/gbp_request_bench.h"
+#include "systems/posting/editorial/catalog/editorial_catalog.h"
+#include "systems/posting/foreign/posting_foreign.h"
+#include "systems/posting/shared/posting_content/posting_content.h"
 
-enum { GBP_BENCH_AREA_BYTES = 131072, GBP_BENCH_JOURNAL_BYTES = 262144, GBP_BENCH_STEP_BYTES = 131072 };
+enum {
+    GBP_BENCH_STEP_BYTES = 131072,
+    GBP_BENCH_KINDS = 256,
+    GBP_BENCH_REFS = 256,
+    GBP_BENCH_INSTANCES = 8,
+    GBP_BENCH_OUTS = 4,
+    GBP_BENCH_REC_MAX = 20480
+};
 
 const char gbp_fx_account[] = "100001";
 const char gbp_fx_location[] = "200002";
@@ -23,29 +35,96 @@ static const gbp_bench_secrets default_secrets = {
 static char path_room[GBP_BENCH_PATH_ROOM];
 static char auth_room[GBP_BENCH_AUTH_ROOM];
 static char body_room[GBP_BENCH_BODY_ROOM];
-static _Alignas(8) unsigned char bench_area[GBP_BENCH_AREA_BYTES];
-static _Alignas(8) unsigned char bench_journal[GBP_BENCH_JOURNAL_BYTES];
+static unsigned char out_bufs[GBP_BENCH_OUTS][GBP_BENCH_REC_MAX];
+static ev_head out_heads[GBP_BENCH_OUTS];
+static uint32_t out_count;
+static bool slot_open;
+static uint16_t pending_kind;
+static uint32_t pending_len;
 static gbp_request_scratch bench_scratch;
-static gbp_parse_state bench_state;
-static evtest_kit kit;
+static gbp_state bench_state;
+static posting_content_state bench_pc_state;
+static evplan bench_plan;
+static evplan_kind bench_kinds[GBP_BENCH_KINDS];
+static evplan_ref bench_refs[GBP_BENCH_REFS];
+static evplan_instance bench_plan_insts[GBP_BENCH_INSTANCES];
 static bool opened;
+static uint64_t next_seq = 1u;
 static uint64_t last_go_seq;
+static const uint8_t bench_pub_id[CHANNELS_ID_BYTES] = {0x47u, 0x42u, 0x50u, 0x01u};
 
 static const ev_instance bench_instances[] = {
     {.module = &gbp_module, .state = &bench_state, .state_bytes = sizeof bench_state},
 };
 
-static const ev_subsystem bench_subsystem = {
-    .name = "channels",
-    .catalog = &channels_catalog,
-    .instances = bench_instances,
-    .instance_count = 1,
+static const ev_instance bench_shared[] = {
+    {.module = &posting_content_module, .state = &bench_pc_state, .state_bytes = sizeof bench_pc_state},
+};
+
+static const ev_subsystem bench_subsystems[] = {
+    {.name = "editorial", .catalog = &editorial_catalog, .instances = NULL, .instance_count = 0},
+    {.name = "channels", .catalog = &channels_catalog, .instances = bench_instances, .instance_count = 1},
 };
 
 static const ev_kind_ref bench_inputs[] = {
     {.kind = CHANNELS_OUTCALL_GO, .entry = &outcall_go_entry},
     {.kind = CHANNELS_OUTCALL_ANSWERED, .entry = &outcall_answered_entry},
 };
+
+static const ev_system bench_system = {
+    .name = "posting", .subsystems = bench_subsystems, .subsystem_count = 2,
+    .foreign = &posting_foreign, .shared = bench_shared, .shared_count = 1,
+    .inputs = bench_inputs, .input_count = 2, .step_bytes = GBP_BENCH_STEP_BYTES,
+};
+
+static const ev_system *const bench_systems[] = {&bench_system};
+static const ev_application bench_app = {.name = "gbp_req_bench", .systems = bench_systems, .system_count = 1};
+
+static uint8_t bench_u8(size_t val) {
+    uint8_t res = 0;
+    size_t capped = val <= UINT8_MAX ? val : UINT8_MAX;
+    memcpy(&res, &capped, sizeof res);
+    return res;
+}
+
+static uint16_t bench_u16(size_t val) {
+    uint16_t res = 0;
+    size_t capped = val <= UINT16_MAX ? val : UINT16_MAX;
+    memcpy(&res, &capped, sizeof res);
+    return res;
+}
+
+static uint32_t bench_u32(size_t val) {
+    uint32_t res = 0;
+    size_t capped = val <= UINT32_MAX ? val : UINT32_MAX;
+    memcpy(&res, &capped, sizeof res);
+    return res;
+}
+
+static unsigned char *fake_reserve(ev_out *evout, uint16_t kind, uint32_t len) {
+    (void)evout;
+    if (slot_open || out_count >= GBP_BENCH_OUTS || len > GBP_BENCH_REC_MAX) return NULL;
+    slot_open = true;
+    pending_kind = kind;
+    pending_len = len;
+    memset(out_bufs[out_count], 0, len);
+    return out_bufs[out_count];
+}
+
+static void fake_commit(ev_out *evout) {
+    (void)evout;
+    if (!slot_open || out_count >= GBP_BENCH_OUTS) return;
+    slot_open = false;
+    out_heads[out_count] = (ev_head){.kind = pending_kind, .len = pending_len, .seq = next_seq};
+    next_seq += 1u;
+    out_count += 1u;
+}
+
+static void *fake_scratch(ev_out *evout, uint32_t *bytes) {
+    (void)evout;
+    *bytes = sizeof bench_scratch;
+    return &bench_scratch;
+}
 
 gbp_request_call gbp_bench_call_of(uint16_t operation, uint64_t go_seq) {
     gbp_request_call call;
@@ -149,33 +228,147 @@ bool gbp_bench_str_is(core_str_t text, const char *want) {
     return core_str_eq(text, core_str_from_cstr(want));
 }
 
+static void fill_hash(posting_content_post *post) {
+    uint8_t text_digest[SHA256_BYTES];
+    uint8_t images_digest[SHA256_BYTES];
+    uint8_t joined[69];
+    uint8_t raw_len[2];
+    (void)sha256_of(post->text, post->text_bytes, text_digest);
+    (void)sha256_of(post->images, (size_t)post->image_count * EDITORIAL_IMAGE_NAME_BYTES, images_digest);
+    memcpy(raw_len, &post->text_bytes, sizeof raw_len);
+    memcpy(joined, text_digest, SHA256_BYTES);
+    memcpy(joined + SHA256_BYTES, images_digest, SHA256_BYTES);
+    joined[64] = post->image_count;
+    joined[65] = raw_len[0];
+    joined[66] = raw_len[1];
+    memcpy(joined + 67, post->lang, EDITORIAL_LANG_BYTES);
+    (void)sha256_of(joined, sizeof joined, post->approved_hash);
+}
+
+static void seed_route_ids(bool with_ids) {
+    posting_content_route_ids *ids = &bench_pc_state.channel_route_ids[GBP_CHANNEL_SLOT - 1u];
+    size_t acct_len = strlen(gbp_fx_account);
+    size_t loc_len = strlen(gbp_fx_location);
+    if (!with_ids) return;
+    ids->present = 1u;
+    ids->count = 2u;
+    ids->channel = GBP_CHANNEL_SLOT;
+    ids->items[0].kind = EDITORIAL_ROUTE_ID_ACCOUNT;
+    ids->items[0].len = bench_u8(acct_len);
+    memcpy(ids->items[0].value, gbp_fx_account, acct_len);
+    ids->items[1].kind = EDITORIAL_ROUTE_ID_LOCATION;
+    ids->items[1].len = bench_u8(loc_len);
+    memcpy(ids->items[1].value, gbp_fx_location, loc_len);
+}
+
+static void seed_event(const gbp_post_input *input) {
+    posting_content_event *item = &bench_pc_state.events[0];
+    size_t title_len = input->title.len <= CALENDAR_TEXT_MAX ? input->title.len : CALENDAR_TEXT_MAX;
+    item->used = 1u;
+    item->event_id[0] = 0x11u;
+    if (title_len > 0) {
+        item->has_name = 1u;
+        item->name_len = bench_u8(title_len);
+        memcpy(item->name, input->title.ptr, title_len);
+    }
+    if (input->has_local_time != 0) {
+        item->has_core = 1u;
+        item->start_utc = input->start_utc;
+        item->end_utc = input->end_utc;
+        bench_pc_state.has_zone = 1u;
+        bench_pc_state.zone.std_offset_s = input->start_offset_s;
+        bench_pc_state.zone.dst_offset_s = input->end_offset_s;
+    }
+}
+
+static void seed_pub(void) {
+    posting_content_pub *pub = &bench_pc_state.pubs[0];
+    pub->used = 1u;
+    memcpy(pub->pub_id, bench_pub_id, CHANNELS_ID_BYTES);
+    pub->post_id[0] = 0xBBu;
+    pub->revision = 1u;
+    pub->channel = GBP_CHANNEL_SLOT;
+}
+
+void gbp_bench_seed(const gbp_post_input *input, bool with_ids, bool approved) {
+    posting_content_post *post = &bench_pc_state.posts[0];
+    size_t sum_len = input->summary.len <= EDITORIAL_TEXT_MAX ? input->summary.len : EDITORIAL_TEXT_MAX;
+    memset(&bench_pc_state, 0, sizeof bench_pc_state);
+    post->used = 1u;
+    post->post_id[0] = 0xBBu;
+    post->event_id[0] = 0x11u;
+    post->revision = 1u;
+    post->channel = GBP_CHANNEL_SLOT;
+    memcpy(post->lang, "en", 2);
+    post->state = approved ? EDITORIAL_POST_APPROVED_STATE : EDITORIAL_POST_DRAFT;
+    post->has_approval = approved ? 1u : 0u;
+    post->text_bytes = bench_u16(sum_len);
+    if (sum_len > 0) memcpy(post->text, input->summary.ptr, sum_len);
+    fill_hash(post);
+    seed_pub();
+    seed_event(input);
+    seed_route_ids(with_ids);
+}
+
+void gbp_bench_fill_pub(outcall_go *outgoing) {
+    channels_call_arg arg;
+    memcpy(&arg, outgoing->arg, sizeof arg);
+    memcpy(arg.pub_id, bench_pub_id, CHANNELS_ID_BYTES);
+    arg.revision = 1u;
+    arg.channel = GBP_CHANNEL_SLOT;
+    memcpy(outgoing->arg, &arg, sizeof arg);
+}
+
 bool gbp_bench_open(void) {
-    evtest_config config = {.system_name = "posting", .subsystem = &bench_subsystem, .module = "channels.gbp",
-                            .area = bench_area, .area_bytes = sizeof bench_area,
-                            .scratch = &bench_scratch, .scratch_bytes = sizeof bench_scratch,
-                            .system_number = GBP_BENCH_SYSTEM};
-    evtest_kit_config extra = {.journal = bench_journal, .journal_bytes = sizeof bench_journal,
-                               .step_bytes = GBP_BENCH_STEP_BYTES, .inputs = bench_inputs, .input_count = 2};
+    evwire_report report;
+    evplan_args args = {.application = &bench_app, .mode = EVWIRE_BENCH,
+                        .tables = {bench_kinds, GBP_BENCH_KINDS, bench_refs, GBP_BENCH_REFS,
+                                   bench_plan_insts, GBP_BENCH_INSTANCES}};
     memset(&bench_state, 0, sizeof bench_state);
-    if (!opened || evtest_kit_spoiled(&kit)) opened = evtest_kit_open(&kit, &config, &extra, NULL) == EVTEST_OK;
-    if (!opened) return false;
-    kit.journal_used = 0;
+    memset(&bench_pc_state, 0, sizeof bench_pc_state);
+    out_count = 0;
+    slot_open = false;
+    next_seq = 1u;
     last_go_seq = 0;
-    return evtest_kit_refold(&kit) == EVTEST_OK;
+    if (!opened) opened = evplan_build(&bench_plan, &args, &report) == EVPLAN_OK;
+    return opened;
 }
 
 evtest_rc gbp_bench_step_go(const outcall_go *outgoing) {
-    evtest_event event = {.kind = CHANNELS_OUTCALL_GO, .len = sizeof *outgoing, .payload = outgoing, .time_us = 1000000};
-    last_go_seq = evtest_next_seq(&kit.bench);
-    return evtest_kit_step(&kit, &event);
+    ev_view_read reads[2] = {{&bench_pc_state, bench_u32(sizeof bench_pc_state), 0},
+                             {&bench_state, bench_u32(sizeof bench_state), 0}};
+    ev_view evview = {.reads = reads, .read_count = 2};
+    ev_head head = {.kind = CHANNELS_OUTCALL_GO, .len = sizeof *outgoing, .seq = next_seq++, .time_us = 1000000};
+    ev_out evout = {fake_reserve, fake_commit, fake_scratch, NULL};
+    out_count = 0;
+    slot_open = false;
+    last_go_seq = head.seq;
+    gbp_module.handlers[0].handle(&evview, &head, (const unsigned char *)outgoing, &evout);
+    return EVTEST_OK;
 }
 
 uint32_t gbp_bench_outputs(void) {
-    return evtest_output_count(&kit.bench);
+    return out_count;
 }
 
 bool gbp_bench_output(uint32_t index, ev_head *head, const unsigned char **payload) {
-    return evtest_output(&kit.bench, index, head, payload);
+    if (index >= out_count) return false;
+    *head = out_heads[index];
+    *payload = out_bufs[index];
+    return true;
+}
+
+bool gbp_bench_is_refused_code(uint64_t go_seq, uint32_t code) {
+    ev_head head;
+    const unsigned char *payload = NULL;
+    outcall_result result;
+    channels_done_arg done;
+    if (gbp_bench_outputs() != 1 || !gbp_bench_output(0, &head, &payload)) return false;
+    if (head.kind != CHANNELS_OUTCALL_RESULT || head.len != sizeof result) return false;
+    memcpy(&result, payload, sizeof result);
+    memcpy(&done, result.done_arg, sizeof done);
+    return result.go_seq == go_seq && result.outcome == OUTCALL_OUTCOME_REFUSED && result.exchanged == 0 &&
+           result.http_status == 0 && done.flags == CHANNELS_DONE_FLAG_NOT_SENT && done.error_code == code;
 }
 
 bool gbp_bench_is_refused(uint64_t go_seq) {

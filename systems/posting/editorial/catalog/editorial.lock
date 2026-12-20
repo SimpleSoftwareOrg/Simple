@@ -141,4 +141,15 @@ range field days_before 1 365
 range field revision 1 4294967295
 range field channel 1 16
 range field reason 1 4
-head 45 a77614e21217c187733026d9525e6bded53198499bb7cbfb32088570c57ff2c2
+45 editorial.route_ids_set 32b551dd0fea3f2352f419eb27cef87967a0b181d986e2908d550c07a09a50d6
+range field route_id 0 64
+range field channel 1 16
+range field id_count 0 4
+range field kinds 0 8
+range field len_0 0 64
+range field len_1 0 64
+range field len_2 0 64
+range field len_3 0 64
+46 editorial.image_base_set fd6d856de8354f24c3d37fccd9ff0fdc69d4efff692d610b3ed3f2c0c9ebd483
+range field base_bytes 0 256
+head 47 259df3806799371cacbb032ef7adf8681da5a7f6ea0ed413b1f320af88c74777
