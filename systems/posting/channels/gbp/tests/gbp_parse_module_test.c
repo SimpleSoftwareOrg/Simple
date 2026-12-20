@@ -62,9 +62,41 @@ static void t_module_reports_no_secret_and_handles_missing_driver_secret(ctest_t
     CHECK_EQ_U64(test, done.flags, CHANNELS_DONE_FLAG_NOT_SENT);
 }
 
+static void t_module_emits_refusal_text_before_result(ctest_t *test) {
+    static const char body[] =
+        "{\"error\":{\"code\":400,\"status\":\"INVALID_ARGUMENT\",\"message\":\"Bad\\u0007 summary\"}}";
+    uint64_t go_seq;
+    outcall_answered answered;
+    ev_head head;
+    const unsigned char *payload = NULL;
+    channels_refusal_text refusal;
+    outcall_result result;
+    CHECK(test, gbp_pbench_open());
+    go_seq = gbp_pbench_fold_go(GBP_SERVICE, CHANNELS_OP_SEND, GBP_PBENCH_CALL);
+    memset(&answered, 0, sizeof answered);
+    answered.go_seq = go_seq;
+    answered.status = 400;
+    answered.exchanged = 1;
+    CHECK_EQ_I64(test, gbp_pbench_step_answered(&answered, core_str_from_cstr(body)), EVTEST_OK);
+    CHECK_EQ_U64(test, gbp_pbench_outputs(), 2);
+    CHECK(test, gbp_pbench_output(0, &head, &payload));
+    CHECK_EQ_U64(test, head.kind, CHANNELS_REFUSAL_TEXT);
+    memcpy(&refusal, payload, sizeof refusal);
+    CHECK_EQ_U64(test, refusal.pub_id[0], 0x47u);
+    CHECK_EQ_U64(test, refusal.channel, GBP_CHANNEL_SLOT);
+    CHECK_EQ_U64(test, refusal.http_status, 400);
+    CHECK(test, core_str_eq((core_str_t){(const char *)(payload + sizeof refusal), refusal.text_bytes},
+                            core_str_from_cstr("Bad  summary")));
+    CHECK(test, gbp_pbench_output(1, &head, &payload));
+    CHECK_EQ_U64(test, head.kind, CHANNELS_OUTCALL_RESULT);
+    memcpy(&result, payload, sizeof result);
+    CHECK_EQ_U64(test, result.outcome, OUTCALL_OUTCOME_REFUSED);
+}
+
 CTEST_SUITE("gbp_parse_module",
             {"module_claims_service_3_go_and_ignores_unknown_seq",
              t_module_claims_service_3_go_and_ignores_unknown_seq},
             {"module_ignores_other_service_and_clears_on_start", t_module_ignores_other_service_and_clears_on_start},
             {"module_reports_no_secret_and_handles_missing_driver_secret",
-             t_module_reports_no_secret_and_handles_missing_driver_secret})
+             t_module_reports_no_secret_and_handles_missing_driver_secret},
+            {"module_emits_refusal_text_before_result", t_module_emits_refusal_text_before_result})

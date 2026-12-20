@@ -7,6 +7,7 @@
 
 #include "lib/mod/outcall/catalog/outcall_catalog.h"
 #include "systems/posting/channels/catalog/channels_catalog.h"
+#include "systems/posting/shared/posting_content/posting_content.h"
 
 enum {
     TELEGRAM_SERVICE = CHANNELS_SERVICE_BOT,
@@ -16,41 +17,9 @@ enum {
     TELEGRAM_URL_MAX = 512,
     TELEGRAM_CHAT_ID_MAX = 32,
     TELEGRAM_DESC_MAX = 128,
-    TELEGRAM_SCRATCH_BYTES = 57344,
+    TELEGRAM_SCRATCH_BYTES = 65536,
     TELEGRAM_GO_SLOTS = 4
 };
-
-enum {
-    TELEGRAM_REFUSE_NONE = 0,
-    TELEGRAM_REFUSE_NOT_SUPPORTED = 1,
-    TELEGRAM_REFUSE_BAD_SERVICE = 2,
-    TELEGRAM_REFUSE_NO_CONTENT = 3,
-    TELEGRAM_REFUSE_BAD_CHAT_ID = 4,
-    TELEGRAM_REFUSE_BAD_MESSAGE_ID = 5,
-    TELEGRAM_REFUSE_TEXT_EMPTY = 6,
-    TELEGRAM_REFUSE_TEXT_TOO_LONG = 7,
-    TELEGRAM_REFUSE_CAPTION_TOO_LONG = 8,
-    TELEGRAM_REFUSE_BAD_PHOTO_URL = 9,
-    TELEGRAM_REFUSE_BAD_UTF8 = 10,
-    TELEGRAM_REFUSE_BODY_TOO_LONG = 11,
-    TELEGRAM_REFUSE_NO_SCRATCH = 12,
-    TELEGRAM_REFUSE_CONTENT_MISMATCH = 13,
-    TELEGRAM_REFUSE_BAD_STEP = 14
-};
-
-typedef struct telegram_content {
-    uint8_t pub_id[CHANNELS_ID_BYTES];
-    uint32_t revision;
-    uint32_t text_bytes;
-    uint16_t photo_url_bytes;
-    uint8_t channel;
-    uint8_t has_photo;
-    uint8_t chat_id_bytes;
-    uint8_t reserved[3];
-    char chat_id[TELEGRAM_CHAT_ID_MAX];
-    char photo_url[TELEGRAM_URL_MAX];
-    char text[TELEGRAM_TEXT_BUF_MAX];
-} telegram_content;
 
 typedef struct telegram_ref {
     uint8_t bytes;
@@ -59,12 +28,15 @@ typedef struct telegram_ref {
 
 typedef struct telegram_go_slot {
     uint64_t go_seq;
+    uint8_t pub_id[CHANNELS_ID_BYTES];
     uint32_t call;
     uint16_t operation;
     uint8_t used;
     uint8_t answered;
+    uint8_t channel;
     uint8_t ref_bytes;
     char ref[CHANNELS_CALL_REF_MAX];
+    uint8_t reserved[7];
 } telegram_go_slot;
 
 typedef struct telegram_go_table {
@@ -74,7 +46,6 @@ typedef struct telegram_go_table {
 } telegram_go_table;
 
 typedef struct telegram_state {
-    telegram_content content;
     telegram_go_table gos;
 } telegram_state;
 
@@ -95,9 +66,8 @@ typedef struct telegram_parsed {
 } telegram_parsed;
 
 _Static_assert(sizeof(telegram_ref) == 32, "telegram_ref is 32 bytes");
-_Static_assert(sizeof(telegram_go_slot) == 48, "telegram_go_slot is 48 bytes");
-_Static_assert(sizeof(telegram_go_table) == 200, "telegram_go_table is 200 bytes");
-_Static_assert(sizeof(telegram_content) == 8768, "telegram_content is 8768 bytes");
-_Static_assert(sizeof(telegram_state) == 8968, "telegram_state is 8968 bytes");
+_Static_assert(sizeof(telegram_go_slot) == 72, "telegram_go_slot is 72 bytes");
+_Static_assert(sizeof(telegram_go_table) == 296, "telegram_go_table is 296 bytes");
+_Static_assert(sizeof(telegram_state) == 296, "telegram_state is 296 bytes");
 
 #endif

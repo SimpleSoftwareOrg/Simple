@@ -22,15 +22,18 @@ static size_t pick_slot(const gbp_parse_state *state, uint64_t go_seq) {
 
 void gbp_calls_on_outcall_go(void *raw_state, const ev_head *head, const outcall_go *event) {
     gbp_parse_state *state = raw_state;
+    channels_call_arg arg;
     size_t slot;
     if (state == NULL || head->seq == 0 || event->service != GBP_SERVICE) return;
     if (event->operation < CHANNELS_OP_SEND || event->operation > CHANNELS_OP_MAX) return;
+    memcpy(&arg, event->arg, sizeof arg);
     slot = pick_slot(state, head->seq);
+    memset(&state->calls[slot], 0, sizeof state->calls[slot]);
     state->calls[slot].go_seq = head->seq;
+    memcpy(state->calls[slot].pub_id, arg.pub_id, CHANNELS_ID_BYTES);
     state->calls[slot].call = event->call;
     state->calls[slot].operation = event->operation;
-    state->calls[slot].answered = 0;
-    state->calls[slot].reserved = 0;
+    state->calls[slot].channel = arg.channel;
 }
 
 void gbp_calls_on_outcall_result(void *raw_state, const ev_head *head, const outcall_result *event) {

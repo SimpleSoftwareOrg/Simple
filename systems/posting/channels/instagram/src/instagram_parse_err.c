@@ -18,7 +18,8 @@ enum {
     ERR_EXPECT_NONE = 0,
     ERR_EXPECT_ERROR_OBJ = 1,
     ERR_EXPECT_CODE = 2,
-    ERR_EXPECT_SUBCODE = 3
+    ERR_EXPECT_SUBCODE = 3,
+    ERR_EXPECT_MESSAGE = 4
 };
 
 static bool parse_u32_tok(const jpull_tok_t *tok, uint32_t *dest) {
@@ -36,7 +37,19 @@ static void handle_err_key(err_walk *walk, const jpull_tok_t *tok) {
     } else if (walk->in_error != 0 && walk->depth == 2) {
         if (core_str_eq(tok->text, core_str_from_cstr("code"))) walk->expect = ERR_EXPECT_CODE;
         else if (core_str_eq(tok->text, core_str_from_cstr("error_subcode"))) walk->expect = ERR_EXPECT_SUBCODE;
+        else if (core_str_eq(tok->text, core_str_from_cstr("message"))) walk->expect = ERR_EXPECT_MESSAGE;
     }
+}
+
+static void handle_err_string(err_walk *walk, const jpull_tok_t *tok) {
+    if (walk->expect == ERR_EXPECT_MESSAGE) {
+        if (!tok->overlong && walk->dest->msg_bytes == 0 && tok->text.len > 0) {
+            walk->dest->msg_bytes = channels_sanitize_refusal(tok->text.ptr, tok->text.len, walk->dest->message);
+        }
+    } else if (walk->expect != ERR_EXPECT_NONE) {
+        walk->dest->malformed = true;
+    }
+    walk->expect = ERR_EXPECT_NONE;
 }
 
 static void handle_err_number(err_walk *walk, const jpull_tok_t *tok) {
@@ -80,6 +93,7 @@ static void handle_err_tok(err_walk *walk, const jpull_tok_t *tok) {
     if (kind == JP_END_OBJ || kind == JP_END_ARR) { handle_err_close(walk, kind); return; }
     if (kind == JP_KEY) { handle_err_key(walk, tok); return; }
     if (kind == JP_NUMBER) { handle_err_number(walk, tok); return; }
+    if (kind == JP_STRING) { handle_err_string(walk, tok); return; }
     if (walk->expect != ERR_EXPECT_NONE) walk->dest->malformed = true;
     walk->expect = ERR_EXPECT_NONE;
 }
@@ -156,6 +170,8 @@ void instagram_classify_graph_error(const instagram_call_record *record, const i
     }
     done.error_code = err->code;
     outcome->error_subcode = err->has_subcode ? err->subcode : 0;
+    outcome->refusal_bytes = err->msg_bytes;
+    if (err->msg_bytes > 0) memcpy(outcome->refusal_text, err->message, err->msg_bytes);
     outcome->result.outcome = classify_error_code(record, err, http_status);
     memcpy(outcome->result.done_arg, &done, sizeof done);
 }

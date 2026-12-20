@@ -37,8 +37,10 @@ typedef struct tg_fill_cfg {
 } tg_fill_cfg;
 
 bool tg_bench_open(void);
-void tg_bench_set_content(const telegram_content *content);
-void tg_bench_default_content(telegram_content *out);
+void tg_bench_set_content(const posting_content_view *content);
+void tg_bench_default_content(posting_content_view *out, char *text_buf);
+void tg_bench_set_chat(posting_content_view *view, const char *chat_id);
+void tg_bench_set_photo(posting_content_view *view, const char *url);
 outcall_go tg_bench_make_go(uint16_t operation, const char *ref_text);
 bool tg_bench_send_go(const outcall_go *event);
 bool tg_bench_send_answered(const outcall_answered *event, core_str_t body);

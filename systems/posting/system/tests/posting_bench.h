@@ -9,6 +9,12 @@
 #include "lib/rt/evstep/evstep.h"
 #include "lib/rt/evwire/evwire.h"
 #include "lib/sim/simclock/simclock.h"
+#include "systems/posting/assist/catalog/assist_catalog.h"
+#include "systems/posting/assist/desk_jobs/desk_jobs.h"
+#include "systems/posting/assist/manual/manual.h"
+#include "systems/posting/channels/catalog/channels_catalog.h"
+#include "systems/posting/channels/chan_sync/chan_sync.h"
+#include "systems/posting/channels/chan_watch/chan_watch.h"
 #include "systems/posting/editorial/catalog/editorial_catalog.h"
 #include "systems/posting/editorial/drafting/drafting.h"
 #include "systems/posting/editorial/posts/posts.h"
@@ -16,14 +22,15 @@
 #include "systems/posting/editorial/editorial_rules/rules.h"
 #include "systems/posting/editorial/schedule/schedule.h"
 #include "systems/posting/foreign/posting_foreign.h"
+#include "systems/posting/shared/posting_content/posting_content.h"
 
 enum {
-    POSTING_BENCH_KINDS = 256,
-    POSTING_BENCH_REFS = 256,
-    POSTING_BENCH_INSTANCES = 8,
-    POSTING_BENCH_AREA_BYTES = 4194304,
-    POSTING_BENCH_SCRATCH_BYTES = 65536,
-    POSTING_BENCH_RECORDS_MAX = 128,
+    POSTING_BENCH_KINDS = 512,
+    POSTING_BENCH_REFS = 512,
+    POSTING_BENCH_INSTANCES = 32,
+    POSTING_BENCH_AREA_BYTES = 8388608,
+    POSTING_BENCH_SCRATCH_BYTES = 524288,
+    POSTING_BENCH_RECORDS_MAX = 256,
     POSTING_BENCH_START_UTC = 1800000000
 };
 
@@ -60,6 +67,11 @@ const publications_book *posting_bench_pubs(const posting_bench *bench);
 const schedule_state *posting_bench_schedule(const posting_bench *bench);
 const rules_state *posting_bench_rules(const posting_bench *bench);
 const drafting_state *posting_bench_drafting(const posting_bench *bench);
+const posting_content_state *posting_bench_content(const posting_bench *bench);
+const chan_sync_book *posting_bench_sync(const posting_bench *bench);
+const chan_watch_book *posting_bench_watch(const posting_bench *bench);
+const desk_jobs_state *posting_bench_desk(const posting_bench *bench);
+const manual_state *posting_bench_manual(const posting_bench *bench);
 
 typedef struct posting_bench_call {
     int64_t due_utc;

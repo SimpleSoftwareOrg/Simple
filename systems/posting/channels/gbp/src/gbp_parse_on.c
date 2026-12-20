@@ -62,10 +62,27 @@ static void decide_answered(const ev_view *view, gbp_parse_work *work, gbp_parse
     }
 }
 
-void gbp_on_outcall_answered(const ev_view *view, const ev_head *head, const outcall_answered *event, ev_out *out) {
-    const gbp_parse_state *state = gbp_read_calls(view);
+static void emit_gbp_refusal(ev_out *evout, const gbp_parse_book *book, const gbp_parsed *detail) {
+    channels_refusal_text ref = {.go_seq = detail->result.go_seq, .call = book->call,
+                                 .http_status = detail->result.http_status, .channel = book->channel};
+    char safe[CHANNELS_REFUSAL_TEXT_MAX];
+    uint8_t safe_len;
+    unsigned char *tail;
+    if (detail->result.outcome != OUTCALL_OUTCOME_REFUSED || detail->message_bytes == 0) return;
+    safe_len = channels_sanitize_refusal(detail->message, detail->message_bytes, safe);
+    if (safe_len == 0) return;
+    memcpy(ref.pub_id, book->pub_id, CHANNELS_ID_BYTES);
+    ref.text_bytes = safe_len;
+    tail = gbp_emit_refusal(evout, &ref, safe_len);
+    if (tail == NULL) return;
+    memcpy(tail, safe, safe_len);
+    ev_commit(evout);
+}
+
+void gbp_on_outcall_answered(const ev_view *evview, const ev_head *head, const outcall_answered *event, ev_out *evout) {
+    const gbp_parse_state *state = gbp_read_calls(evview);
     const gbp_parse_book *book = gbp_find_call(state, event->go_seq);
-    gbp_parse_work *work = work_of(out);
+    gbp_parse_work *work = work_of(evout);
     gbp_parse_input input;
     (void)head;
     if (book == NULL || book->answered != 0 || work == NULL) return;
@@ -73,6 +90,7 @@ void gbp_on_outcall_answered(const ev_view *view, const ev_head *head, const out
     input.answered = *event;
     input.operation = book->operation;
     memset(work, 0, sizeof *work);
-    decide_answered(view, work, &input);
-    (void)gbp_emit_result(out, &work->detail.result);
+    decide_answered(evview, work, &input);
+    emit_gbp_refusal(evout, book, &work->detail);
+    (void)gbp_emit_result(evout, &work->detail.result);
 }

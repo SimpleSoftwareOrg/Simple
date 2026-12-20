@@ -47,6 +47,7 @@ static const ev_emit gbp_outcall_go_emits[] = {
 };
 
 static const ev_emit gbp_outcall_answered_emits[] = {
+    {.kind = CHANNELS_REFUSAL_TEXT, .most = 1, .entry = &channels_refusal_text_entry},
     {.kind = CHANNELS_OUTCALL_RESULT, .most = 1, .entry = &outcall_result_entry},
 };
 
@@ -62,7 +63,7 @@ static const ev_handler gbp_handlers[] = {
      .entry = &outcall_answered_entry,
      .handle = gbp_thunk_outcall_answered,
      .emits = gbp_outcall_answered_emits,
-     .emit_count = 1},
+     .emit_count = 2},
 };
 
 static const ev_fold gbp_calls_folds[] = {
@@ -85,6 +86,7 @@ static const ev_selector gbp_selectors[] = {
 };
 
 static const ev_read gbp_reads[] = {
+    {.selector = "posting.content", .bytes = sizeof(posting_content_state)},
     {.selector = "channels.gbp_calls", .bytes = sizeof(gbp_parse_state)},
 };
 
@@ -93,15 +95,19 @@ const ev_module gbp_module = {
     .handlers = gbp_handlers,
     .handler_count = 2,
     .reads = gbp_reads,
-    .read_count = 1,
+    .read_count = 2,
     .selectors = gbp_selectors,
     .selector_count = 1,
     .state_bytes = sizeof(gbp_state),
     .scratch_bytes = GBP_REQUEST_SCRATCH_BYTES,
 };
 
+const posting_content_state *gbp_read_content(const ev_view *view) {
+    return ev_view_state(view, 0, sizeof(posting_content_state));
+}
+
 const gbp_parse_state *gbp_read_calls(const ev_view *view) {
-    return ev_view_state(view, 0, sizeof(gbp_parse_state));
+    return ev_view_state(view, 1, sizeof(gbp_parse_state));
 }
 
 unsigned char *gbp_emit_request(ev_out *out, const outcall_request *event, uint32_t tail_bytes) {
@@ -117,4 +123,11 @@ bool gbp_emit_result(ev_out *out, const outcall_result *event) {
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
     return true;
+}
+
+unsigned char *gbp_emit_refusal(ev_out *out, const channels_refusal_text *event, uint32_t tail_bytes) {
+    unsigned char *payload = ev_reserve(out, CHANNELS_REFUSAL_TEXT, CHANNELS_REFUSAL_TEXT_BYTES + tail_bytes);
+    if (payload == NULL) return NULL;
+    memcpy(payload, event, sizeof *event);
+    return payload + sizeof *event;
 }

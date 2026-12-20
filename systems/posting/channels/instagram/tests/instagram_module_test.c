@@ -3,31 +3,66 @@
 #include "ctest/ctest.h"
 #include "systems/posting/channels/instagram/tests/instagram_bench.h"
 
-static instagram_context ctx;
+static posting_content_view view;
+static posting_content_state pc_state;
 static instagram_state state;
 static bench_host host;
 
 static void t_request_module_emits_request_and_refuses_edit(ctest_t *test) {
     outcall_go send_ev = bench_make_go(CHANNELS_OP_SEND, CHANNELS_STEP_CONTAINER, NULL);
     outcall_go edit_ev = bench_make_go(CHANNELS_OP_EDIT, CHANNELS_STEP_SINGLE, "med_1");
+    outcall_go other_ev = bench_make_go(CHANNELS_OP_SEND, CHANNELS_STEP_CONTAINER, NULL);
     ev_head head = bench_make_head(CHANNELS_OUTCALL_GO, 5, 1769889600);
     outcall_result res;
     channels_done_arg done;
     head.len = sizeof send_ev;
-    bench_init_context(&ctx, bench_fake_image_url, "Concert tonight");
+    other_ev.service = 1u;
+    bench_init_view(&view, bench_fake_image_url, "Concert tonight");
+    bench_set_user_id(&view, bench_fake_user_id);
+    bench_load_pc(&pc_state, &view);
     memset(&host, 0, sizeof host);
-    host.context = &ctx;
+    host.content = &pc_state;
+    CHECK(test, bench_host_run_handler(&host, &instagram_module, &head, &other_ev));
+    CHECK_EQ_U64(test, host.count, 0);
     CHECK(test, bench_host_run_handler(&host, &instagram_module, &head, &send_ev));
     CHECK_EQ_U64(test, host.count, 1);
     CHECK_EQ_U64(test, host.items[0].kind, CHANNELS_OUTCALL_REQUEST);
-    CHECK(test, !bench_contains(host.items[0].bytes, host.items[0].len, bench_fake_token));
+    CHECK(test, !ig_bench_contains(host.items[0].bytes, host.items[0].len, bench_fake_token));
+    CHECK(test, ig_bench_contains(host.items[0].bytes, host.items[0].len, bench_fake_user_id));
     CHECK(test, bench_host_run_handler(&host, &instagram_module, &head, &edit_ev));
     CHECK_EQ_U64(test, host.count, 1);
     CHECK_EQ_U64(test, host.items[0].kind, CHANNELS_OUTCALL_RESULT);
     memcpy(&res, host.items[0].bytes, sizeof res);
     memcpy(&done, res.done_arg, sizeof done);
     CHECK_EQ_U64(test, res.outcome, OUTCALL_OUTCOME_REFUSED);
-    CHECK_EQ_U64(test, done.error_code, INSTAGRAM_REFUSE_UNSUPPORTED_OP);
+    CHECK_EQ_U64(test, done.error_code, 1);
+}
+
+static void t_parse_module_emits_refusal_text_before_result(ctest_t *test) {
+    outcall_go go_ev = bench_make_go(CHANNELS_OP_SEND, CHANNELS_STEP_CONTAINER, NULL);
+    ev_head go_head = bench_make_head(CHANNELS_OUTCALL_GO, 15, 1769889600);
+    static const char body[] = "{\"error\":{\"message\":\"Bad\\nimage url\",\"code\":100}}";
+    outcall_answered ans = bench_make_answered(15, 400, INSTAGRAM_DRIVER_ANSWERED, 1);
+    ev_head ans_head = bench_make_head(CHANNELS_OUTCALL_ANSWERED, 16, 1769889601);
+    channels_refusal_text ref;
+    outcall_result res;
+    memset(&state, 0, sizeof state);
+    bench_host_fold(&instagram_2_module, &state, &go_head, &go_ev);
+    memset(&host, 0, sizeof host);
+    host.calls = &state.calls;
+    host.tail = core_str_from_cstr(body);
+    ans.body_bytes = (uint32_t)host.tail.len;
+    ans_head.len = sizeof ans;
+    CHECK(test, bench_host_run_handler(&host, &instagram_2_module, &ans_head, &ans));
+    CHECK_EQ_U64(test, host.count, 2);
+    CHECK_EQ_U64(test, host.items[0].kind, CHANNELS_REFUSAL_TEXT);
+    memcpy(&ref, host.items[0].bytes, sizeof ref);
+    CHECK_EQ_U64(test, ref.http_status, 400);
+    CHECK_EQ_U64(test, ref.channel, 5);
+    CHECK_EQ_MEM(test, host.items[0].bytes + sizeof ref, ref.text_bytes, "Bad image url", 13);
+    CHECK_EQ_U64(test, host.items[1].kind, CHANNELS_OUTCALL_RESULT);
+    memcpy(&res, host.items[1].bytes, sizeof res);
+    CHECK_EQ_U64(test, res.outcome, OUTCALL_OUTCOME_REFUSED);
 }
 
 static void t_parse_module_folds_go_handles_answer_and_ignores_dup(ctest_t *test) {
@@ -100,6 +135,7 @@ static void t_short_scratch_refuses_cleanly(ctest_t *test) {
 
 CTEST_SUITE("instagram_module",
             {"request_module_emits_request_and_refuses_edit", t_request_module_emits_request_and_refuses_edit},
+            {"parse_module_emits_refusal_text_before_result", t_parse_module_emits_refusal_text_before_result},
             {"parse_module_folds_go_handles_answer_and_ignores_dup",
              t_parse_module_folds_go_handles_answer_and_ignores_dup},
             {"parse_module_reads_blob_and_clears_on_start", t_parse_module_reads_blob_and_clears_on_start},

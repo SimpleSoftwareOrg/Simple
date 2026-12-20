@@ -1,0 +1,288 @@
+#include <string.h>
+
+#include "lib/fmt/sha256/sha256.h"
+#include "lib/mod/clock/catalog/clock_catalog.h"
+#include "lib/mod/outcall/catalog/outcall_catalog.h"
+#include "systems/posting/system/tests/posting_e2e_helpers.h"
+#include "systems/venue/calendar/catalog/calendar_catalog.h"
+
+static _Alignas(8) unsigned char e2e_buf[4096];
+
+static bool e2e_u8(size_t val, uint8_t *out) {
+    if (val > UINT8_MAX) return false;
+    memcpy(out, &val, sizeof *out);
+    return true;
+}
+
+static bool e2e_u16(size_t val, uint16_t *out) {
+    if (val > UINT16_MAX) return false;
+    memcpy(out, &val, sizeof *out);
+    return true;
+}
+
+static bool e2e_u32(size_t val, uint32_t *out) {
+    if (val > UINT32_MAX) return false;
+    memcpy(out, &val, sizeof *out);
+    return true;
+}
+
+bool e2e_open(posting_bench *bench) {
+    evwire_report report;
+    return posting_bench_open(bench, EVWIRE_STRICT, &report);
+}
+
+evstep_rc e2e_set_channel(posting_bench *bench, const e2e_chan_spec *spec) {
+    uint32_t total = 0;
+    editorial_channel_desc desc = {
+        .text_max_chars = 2200u, .caption_max_chars = 1024u, .image_max_bytes = 5242880u,
+        .sched_min_s = 0u, .sched_max_s = 86400u, .flags = spec->flags,
+        .media_formats = EDITORIAL_MEDIA_JPEG, .image_max = 1u,
+        .channel = spec->channel, .mode = spec->mode, .outcome_class = spec->outcome_class, .service = spec->service,
+        .enabled = 1u, .image_rule = EDITORIAL_IMAGE_PUBLIC_HTTPS, .lang_count = 1u,
+        .langs = {'e', 'n'}, .name_bytes = 4u};
+    if (!e2e_u32(sizeof desc + 4u, &total)) return EVSTEP_ARG;
+    memcpy(e2e_buf, &desc, sizeof desc);
+    memcpy(e2e_buf + sizeof desc, "chan", 4u);
+    return posting_bench_step(bench, EDITORIAL_CHANNEL_DESC, e2e_buf, total);
+}
+
+evstep_rc e2e_set_route_id(posting_bench *bench, uint8_t channel, uint8_t kind, const char *value) {
+    uint8_t val_len = 0;
+    uint32_t total = 0;
+    editorial_route_ids_set req;
+    if (!e2e_u8(strlen(value), &val_len) || !e2e_u32(sizeof req + val_len, &total)) return EVSTEP_ARG;
+    memset(&req, 0, sizeof req);
+    req.channel = channel;
+    req.id_count = 1u;
+    req.kinds[0] = kind;
+    req.len_0 = val_len;
+    memcpy(e2e_buf, &req, sizeof req);
+    memcpy(e2e_buf + sizeof req, value, val_len);
+    return posting_bench_step(bench, EDITORIAL_ROUTE_IDS_SET, e2e_buf, total);
+}
+
+evstep_rc e2e_set_image_base(posting_bench *bench, const char *base_url) {
+    uint16_t base_len = 0;
+    uint32_t total = 0;
+    editorial_image_base_set req;
+    if (!e2e_u16(strlen(base_url), &base_len) || !e2e_u32(sizeof req + base_len, &total)) return EVSTEP_ARG;
+    memset(&req, 0, sizeof req);
+    req.base_bytes = base_len;
+    memcpy(e2e_buf, &req, sizeof req);
+    memcpy(e2e_buf + sizeof req, base_url, base_len);
+    return posting_bench_step(bench, EDITORIAL_IMAGE_BASE_SET, e2e_buf, total);
+}
+
+evstep_rc e2e_set_switch(posting_bench *bench, uint8_t channel, uint8_t enabled) {
+    channels_switch_set req = {.person = 9u, .channel = channel, .enabled = enabled};
+    return posting_bench_step(bench, CHANNELS_SWITCH_SET, &req, sizeof req);
+}
+
+static bool fill_image_row(const char *variant, const char *url, calendar_image_row *row) {
+    uint8_t var_len = 0;
+    uint16_t url_len = 0;
+    if (!e2e_u8(strlen(variant), &var_len) || !e2e_u16(strlen(url), &url_len)) return false;
+    memset(row, 0, sizeof *row);
+    row->order = 0u;
+    row->var_len = var_len;
+    row->url_len = url_len;
+    memcpy(row->variant, variant, var_len);
+    memcpy(row->url, url, url_len);
+    return true;
+}
+
+evstep_rc e2e_seed_event_image(posting_bench *bench, uint32_t num, const char *variant, const char *url) {
+    calendar_event_images_set head;
+    calendar_image_row row;
+    uint32_t total = 0;
+    if (!fill_image_row(variant, url, &row) || !e2e_u32(sizeof head + sizeof row, &total)) return EVSTEP_ARG;
+    memset(&head, 0, sizeof head);
+    posting_bench_id(head.event_id, 0x20u, num);
+    head.count = 1u;
+    memcpy(e2e_buf, &head, sizeof head);
+    memcpy(e2e_buf + sizeof head, &row, sizeof row);
+    return posting_bench_routed(bench, POSTING_FOREIGN_CALENDAR_EVENT_IMAGES_SET, e2e_buf, total);
+}
+
+static void fill_post_hash(const e2e_post_spec *spec, uint8_t out_hash[EDITORIAL_HASH_BYTES]) {
+    uint16_t text_len = 0;
+    char images[EDITORIAL_IMAGES_BYTES];
+    posts_content_ref ref;
+    memset(images, 0, sizeof images);
+    if (!e2e_u16(strlen(spec->text), &text_len)) return;
+    ref = (posts_content_ref){.text = spec->text, .text_bytes = text_len, .lang = {'e', 'n'}};
+    if (spec->has_image != 0 && spec->variant != NULL) {
+        size_t vlen = strlen(spec->variant);
+        if (vlen > EDITORIAL_IMAGE_NAME_BYTES) vlen = EDITORIAL_IMAGE_NAME_BYTES;
+        memcpy(images, spec->variant, vlen);
+        ref.images = images;
+        ref.image_count = 1u;
+    }
+    (void)posts_content_hash(&ref, out_hash);
+}
+
+static void fill_draft_req(const e2e_post_spec *spec, uint16_t text_len, editorial_draft_wanted *req) {
+    uint8_t var_len = 0;
+    memset(req, 0, sizeof *req);
+    posting_bench_id(req->post_id, 0x10u, spec->num);
+    posting_bench_id(req->event_id, 0x20u, spec->num);
+    req->event_start_utc = POSTING_BENCH_START_UTC + 7200;
+    req->revision = 1u;
+    req->text_bytes = text_len;
+    req->channel = spec->channel;
+    req->brand = 1u;
+    req->lang[0] = 'e';
+    req->lang[1] = 'n';
+    req->origin = 1u;
+    req->actor = 1u;
+    if (spec->has_image != 0 && spec->variant != NULL && e2e_u8(strlen(spec->variant), &var_len)) {
+        req->image_count = 1u;
+        memcpy(req->images, spec->variant, var_len <= EDITORIAL_IMAGE_NAME_BYTES ? var_len : EDITORIAL_IMAGE_NAME_BYTES);
+    }
+}
+
+static evstep_rc send_draft_spec(posting_bench *bench, const e2e_post_spec *spec) {
+    editorial_draft_wanted req;
+    uint16_t text_len = 0;
+    uint32_t total = 0;
+    if (!e2e_u16(strlen(spec->text), &text_len) || !e2e_u32(sizeof req + text_len, &total)) return EVSTEP_ARG;
+    fill_draft_req(spec, text_len, &req);
+    memcpy(e2e_buf, &req, sizeof req);
+    memcpy(e2e_buf + sizeof req, spec->text, text_len);
+    return posting_bench_step(bench, EDITORIAL_DRAFT_WANTED, e2e_buf, total);
+}
+
+static evstep_rc approve_post_spec(posting_bench *bench, const e2e_post_spec *spec) {
+    editorial_approve_wanted app;
+    memset(&app, 0, sizeof app);
+    posting_bench_id(app.post_id, 0x10u, spec->num);
+    app.revision = 1u;
+    app.person = 9u;
+    app.actor = 2u;
+    fill_post_hash(spec, app.content_hash);
+    return posting_bench_approve_ex(bench, &app);
+}
+
+static evstep_rc schedule_post_spec(posting_bench *bench, const e2e_post_spec *spec) {
+    editorial_schedule_wanted sched;
+    memset(&sched, 0, sizeof sched);
+    posting_bench_id(sched.post_id, 0x10u, spec->num);
+    sched.due_utc = spec->due_utc;
+    sched.revision = 1u;
+    sched.channel = spec->channel;
+    sched.actor = 1u;
+    return posting_bench_step(bench, EDITORIAL_SCHEDULE_WANTED, &sched, sizeof sched);
+}
+
+evstep_rc e2e_schedule_to_due(posting_bench *bench, const e2e_post_spec *spec) {
+    evstep_rc res = send_draft_spec(bench, spec);
+    if (res != EVSTEP_DONE) return res;
+    res = approve_post_spec(bench, spec);
+    if (res != EVSTEP_DONE) return res;
+    res = schedule_post_spec(bench, spec);
+    if (res != EVSTEP_DONE) return res;
+    return e2e_tick_kind(bench, EDITORIAL_CLOCK_TICK, 100u);
+}
+
+evstep_rc e2e_tick_kind(posting_bench *bench, uint16_t kind, uint32_t advance_s) {
+    clock_tick tick;
+    simclock_advance(&bench->clock, (uint64_t)advance_s * 1000u);
+    bench->tick_at_s += advance_s;
+    memset(&tick, 0, sizeof tick);
+    tick.at_s = bench->tick_at_s;
+    tick.missed = advance_s > 0u ? advance_s - 1u : 0u;
+    return posting_bench_step(bench, kind, &tick, sizeof tick);
+}
+
+evstep_rc e2e_tick_channels(posting_bench *bench, uint32_t advance_s) {
+    evstep_rc res = e2e_tick_kind(bench, CHANNELS_CLOCK_TICK, advance_s);
+    if (res != EVSTEP_DONE) return res;
+    return e2e_tick_kind(bench, CHANNELS_CLOCK_TICK, 1u);
+}
+
+void e2e_drain_editorial(posting_bench *bench, uint32_t ticks) {
+    for (uint32_t idx = 0; idx < ticks; idx++) (void)e2e_tick_kind(bench, EDITORIAL_CLOCK_TICK, 1u);
+}
+
+uint64_t e2e_latest_go_seq(const posting_bench *bench, uint16_t service) {
+    uint32_t offset = 0;
+    uint64_t found = 0;
+    rawfile_record rec;
+    outcall_go item;
+    while (offset < bench->area.used && rawfile_parse(bench->area.bytes + offset, bench->area.used - offset, offset, &rec)) {
+        if (rec.head.kind == CHANNELS_OUTCALL_GO && rec.head.len == sizeof item) {
+            memcpy(&item, rec.payload, sizeof item);
+            if (service == 0 || item.service == service) found = rec.head.seq;
+        }
+        offset += rec.size;
+    }
+    return found;
+}
+
+evstep_rc e2e_answer_latest_go(posting_bench *bench, const e2e_answer_spec *spec) {
+    outcall_answered ans;
+    uint32_t body_len = 0;
+    uint32_t total = 0;
+    uint64_t go_seq = e2e_latest_go_seq(bench, 0);
+    if (go_seq == 0 || !e2e_u32(spec->body != NULL ? strlen(spec->body) : 0u, &body_len)) return EVSTEP_ARG;
+    if (!e2e_u32(sizeof ans + body_len, &total)) return EVSTEP_ARG;
+    memset(&ans, 0, sizeof ans);
+    ans.go_seq = go_seq;
+    ans.status = spec->status;
+    ans.outcome = spec->outcome;
+    ans.exchanged = spec->exchanged;
+    ans.body_bytes = body_len;
+    memcpy(e2e_buf, &ans, sizeof ans);
+    if (body_len > 0) memcpy(e2e_buf + sizeof ans, spec->body, body_len);
+    return posting_bench_step(bench, CHANNELS_OUTCALL_ANSWERED, e2e_buf, total);
+}
+
+uint32_t e2e_area_count_kind(const posting_bench *bench, uint16_t kind) {
+    uint32_t offset = 0;
+    uint32_t found = 0;
+    rawfile_record rec;
+    while (offset < bench->area.used && rawfile_parse(bench->area.bytes + offset, bench->area.used - offset, offset, &rec)) {
+        if (rec.head.kind == kind) found += 1u;
+        offset += rec.size;
+    }
+    return found;
+}
+
+static bool bytes_contain(const unsigned char *hay, uint32_t hay_len, const char *needle) {
+    size_t nlen = strlen(needle);
+    if (nlen == 0 || nlen > hay_len) return false;
+    for (uint32_t idx = 0; idx + nlen <= hay_len; idx++) {
+        if (memcmp(hay + idx, needle, nlen) == 0) return true;
+    }
+    return false;
+}
+
+bool e2e_area_has_request_text(const posting_bench *bench, const char *needle) {
+    uint32_t offset = 0;
+    rawfile_record rec;
+    while (offset < bench->area.used && rawfile_parse(bench->area.bytes + offset, bench->area.used - offset, offset, &rec)) {
+        if (rec.head.kind == CHANNELS_OUTCALL_REQUEST && bytes_contain(rec.payload, rec.head.len, needle)) return true;
+        offset += rec.size;
+    }
+    return false;
+}
+
+bool e2e_area_has_alert(const posting_bench *bench, uint8_t channel, uint8_t reason) {
+    uint32_t offset = 0;
+    rawfile_record rec;
+    channels_alert alert;
+    while (offset < bench->area.used && rawfile_parse(bench->area.bytes + offset, bench->area.used - offset, offset, &rec)) {
+        if (rec.head.kind == CHANNELS_ALERT && rec.head.len == sizeof alert) {
+            memcpy(&alert, rec.payload, sizeof alert);
+            if (alert.channel == channel && alert.reason == reason) return true;
+        }
+        offset += rec.size;
+    }
+    return false;
+}
+
+void e2e_pub_id_of(uint32_t num, uint32_t rev, uint8_t channel, uint8_t out_id[EDITORIAL_ID_BYTES]) {
+    uint8_t post_id[EDITORIAL_ID_BYTES];
+    posting_bench_id(post_id, 0x10u, num);
+    (void)publications_key(post_id, rev, channel, out_id);
+}

@@ -12,24 +12,28 @@ void telegram_gos_on_started(void *state, const ev_head *head, const ev_started 
     memset(table, 0, sizeof *table);
 }
 
-void telegram_gos_on_go(void *state, const ev_head *head, const outcall_go *event) {
-    telegram_go_table *table = state;
-    channels_call_arg arg;
-    telegram_go_slot *slot;
-    uint32_t index;
-    uint8_t copy_len;
-    if (table == NULL || head == NULL || event == NULL || event->service != TELEGRAM_SERVICE) return;
-    memcpy(&arg, event->arg, sizeof arg);
-    index = table->next_slot % TELEGRAM_GO_SLOTS;
-    slot = &table->slots[index];
+static void store_go_slot(telegram_go_slot *slot, const ev_head *head, const outcall_go *event,
+                          const channels_call_arg *arg) {
+    uint8_t copy_len = arg->ref_bytes <= CHANNELS_CALL_REF_MAX ? arg->ref_bytes : CHANNELS_CALL_REF_MAX;
     memset(slot, 0, sizeof *slot);
     slot->go_seq = head->seq;
+    memcpy(slot->pub_id, arg->pub_id, CHANNELS_ID_BYTES);
     slot->call = event->call;
     slot->operation = event->operation;
     slot->used = 1u;
-    copy_len = arg.ref_bytes <= CHANNELS_CALL_REF_MAX ? arg.ref_bytes : CHANNELS_CALL_REF_MAX;
+    slot->channel = arg->channel;
     slot->ref_bytes = copy_len;
-    if (copy_len > 0) memcpy(slot->ref, arg.ref, copy_len);
+    if (copy_len > 0) memcpy(slot->ref, arg->ref, copy_len);
+}
+
+void telegram_gos_on_go(void *state, const ev_head *head, const outcall_go *event) {
+    telegram_go_table *table = state;
+    channels_call_arg arg;
+    uint32_t index;
+    if (table == NULL || head == NULL || event == NULL || event->service != TELEGRAM_SERVICE) return;
+    memcpy(&arg, event->arg, sizeof arg);
+    index = table->next_slot % TELEGRAM_GO_SLOTS;
+    store_go_slot(&table->slots[index], head, event, &arg);
     table->next_slot = (index + 1u) % TELEGRAM_GO_SLOTS;
 }
 

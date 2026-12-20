@@ -34,6 +34,7 @@ typedef struct bench_filled_request {
 } bench_filled_request;
 
 bool bench_open(void);
+void bench_set_content(const posting_content_view *item);
 bool bench_step_go(const outcall_go *event, uint64_t *seq_out);
 bool bench_step_answered(const outcall_answered *event, core_str_t body);
 bool bench_start(uint64_t starts);

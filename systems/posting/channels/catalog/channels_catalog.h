@@ -28,14 +28,16 @@ enum {
     CHANNELS_CONFIRMED = CHANNELS_SCOPE * EV_SCOPE_KINDS + 16,
     CHANNELS_GONE = CHANNELS_SCOPE * EV_SCOPE_KINDS + 17,
     CHANNELS_REJECTED_AFTER = CHANNELS_SCOPE * EV_SCOPE_KINDS + 18,
-    CHANNELS_WATCH_UNTIL_SET = CHANNELS_SCOPE * EV_SCOPE_KINDS + 19
+    CHANNELS_WATCH_UNTIL_SET = CHANNELS_SCOPE * EV_SCOPE_KINDS + 19,
+    CHANNELS_REFUSAL_TEXT = CHANNELS_SCOPE * EV_SCOPE_KINDS + 20,
+    CHANNELS_IO_BLOB_STORED = CHANNELS_SCOPE * EV_SCOPE_KINDS + 21
 };
 
 enum {
-    CHANNELS_ENTRIES = 20,
+    CHANNELS_ENTRIES = 22,
     CHANNELS_OWN_COUNT = 6,
     CHANNELS_WATCH_COUNT = 6,
-    CHANNELS_LIBRARY_COUNT = 2,
+    CHANNELS_LIBRARY_COUNT = 3,
     CHANNELS_ID_BYTES = 16,
     CHANNELS_CHANNELS_MAX = 16,
     CHANNELS_SERVICES_MAX = 8,
@@ -44,6 +46,7 @@ enum {
     CHANNELS_HTTP_STATUS_MAX = 599,
     CHANNELS_WAIT_MAX_S = 3600,
     CHANNELS_REMOTE_ID_MAX = 128,
+    CHANNELS_REFUSAL_TEXT_MAX = 128,
     CHANNELS_CALL_REF_MAX = 31,
     CHANNELS_DONE_REMOTE_ID_MAX = 36,
     CHANNELS_WATCH_FIRST_MIN_S = 60,
@@ -67,6 +70,7 @@ enum {
     CHANNELS_GONE_BYTES = 32,
     CHANNELS_REJECTED_AFTER_BYTES = 32,
     CHANNELS_WATCH_UNTIL_SET_BYTES = 32,
+    CHANNELS_REFUSAL_TEXT_BYTES = 32,
     CHANNELS_CALL_ARG_BYTES = OUTCALL_ARG_BYTES,
     CHANNELS_DONE_ARG_BYTES = OUTCALL_DONE_ARG_BYTES
 };
@@ -155,6 +159,15 @@ enum {
     CHANNELS_DONE_FLAG_NOT_SENT = 2,
     CHANNELS_DONE_FLAG_CAPTURED = 4,
     CHANNELS_DONE_FLAGS_ALL = 7
+};
+
+enum {
+    CHANNELS_REFUSE_NONE = 0,
+    CHANNELS_REFUSE_UNSUPPORTED_OP = 1,
+    CHANNELS_REFUSE_CONTENT_MISSING = 2,
+    CHANNELS_REFUSE_OVER_LIMIT = 3,
+    CHANNELS_REFUSE_BAD_ROUTE = 4,
+    CHANNELS_REFUSE_MAX = 4
 };
 
 typedef struct channels_switch_set {
@@ -273,6 +286,15 @@ typedef struct channels_watch_until_set {
     uint8_t reserved[7];
 } channels_watch_until_set;
 
+typedef struct channels_refusal_text {
+    uint8_t pub_id[CHANNELS_ID_BYTES];
+    uint64_t go_seq;
+    uint32_t call;
+    uint16_t http_status;
+    uint8_t channel;
+    uint8_t text_bytes;
+} channels_refusal_text;
+
 typedef struct channels_call_arg {
     uint8_t pub_id[CHANNELS_ID_BYTES];
     uint32_t revision;
@@ -307,6 +329,8 @@ _Static_assert(sizeof(channels_rejected_after) == CHANNELS_REJECTED_AFTER_BYTES,
                "channels.rejected_after is 32 bytes");
 _Static_assert(sizeof(channels_watch_until_set) == CHANNELS_WATCH_UNTIL_SET_BYTES,
                "channels.watch_until_set is 32 bytes");
+_Static_assert(sizeof(channels_refusal_text) == CHANNELS_REFUSAL_TEXT_BYTES,
+               "channels.refusal_text is 32 bytes");
 _Static_assert(sizeof(channels_call_arg) == CHANNELS_CALL_ARG_BYTES, "channels_call_arg is 56 bytes");
 _Static_assert(sizeof(channels_done_arg) == CHANNELS_DONE_ARG_BYTES, "channels_done_arg is 48 bytes");
 
@@ -322,8 +346,10 @@ extern const ev_entry channels_confirmed_entry;
 extern const ev_entry channels_gone_entry;
 extern const ev_entry channels_rejected_after_entry;
 extern const ev_entry channels_watch_until_set_entry;
+extern const ev_entry channels_refusal_text_entry;
 extern const ev_catalog channels_catalog;
 
 uint8_t channels_service_of_slot(uint8_t channel_slot);
+uint8_t channels_sanitize_refusal(const char *src, size_t len, char out[CHANNELS_REFUSAL_TEXT_MAX]);
 
 #endif

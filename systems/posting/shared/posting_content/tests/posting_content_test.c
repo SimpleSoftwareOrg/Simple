@@ -1,0 +1,247 @@
+#include <stdint.h>
+#include <string.h>
+
+#include "ctest/ctest.h"
+#include "lib/fmt/sha256/sha256.h"
+#include "systems/posting/foreign/posting_foreign.h"
+#include "systems/posting/shared/posting_content/posting_content.h"
+
+static posting_content_state state;
+static posting_content_view view;
+static unsigned char ev_buf[1024];
+
+static void fold_ev(uint16_t kind, const void *payload, uint32_t len) {
+    ev_head head = {.len = len, .kind = kind, .seq = 1, .time_us = 1800000000000000LL};
+    const ev_selector *sel = &posting_content_module.selectors[0];
+    for (uint16_t idx = 0; idx < sel->fold_count; idx++) {
+        if (sel->folds[idx].kind == kind) {
+            sel->folds[idx].fold(&state, &head, payload);
+            return;
+        }
+    }
+}
+
+static void make_id(uint8_t out[16], uint8_t tag, uint8_t num) {
+    memset(out, 0, 16);
+    out[0] = tag;
+    out[15] = num;
+}
+
+typedef struct test_hash_in {
+    const char *text;
+    const char *images;
+    uint16_t tlen;
+    uint8_t icount;
+    uint8_t reserved;
+} test_hash_in;
+
+static void compute_hash(const test_hash_in *input, uint8_t out[32]) {
+    uint8_t tdig[32];
+    uint8_t idig[32];
+    uint8_t join[69];
+    uint8_t raw_len[2];
+    (void)sha256_of(input->text, input->tlen, tdig);
+    (void)sha256_of(input->images, (size_t)input->icount * 32, idig);
+    memcpy(raw_len, &input->tlen, 2);
+    memcpy(join, tdig, 32);
+    memcpy(join + 32, idig, 32);
+    join[64] = input->icount;
+    join[65] = raw_len[0];
+    join[66] = raw_len[1];
+    join[67] = 'e';
+    join[68] = 'n';
+    (void)sha256_of(join, sizeof join, out);
+}
+
+static void push_draft_event(const char *text, const char *variant, uint8_t img_count,
+                             char saved_images[128]) {
+    editorial_post_drafted draft;
+    uint16_t tlen = (uint16_t)strlen(text);
+    memset(&draft, 0, sizeof draft);
+    make_id(draft.post_id, 0x10, 1);
+    make_id(draft.event_id, 0x20, 1);
+    draft.revision = 1;
+    draft.text_bytes = tlen;
+    draft.channel = 1;
+    draft.brand = 1;
+    draft.image_count = img_count;
+    draft.lang[0] = 'e';
+    draft.lang[1] = 'n';
+    draft.origin = 1;
+    if (img_count > 0) memcpy(draft.images, variant, strlen(variant));
+    memcpy(saved_images, draft.images, 128);
+    memcpy(ev_buf, &draft, sizeof draft);
+    memcpy(ev_buf + sizeof draft, text, tlen);
+    fold_ev(EDITORIAL_POST_DRAFTED, ev_buf, (uint32_t)sizeof draft + tlen);
+}
+
+static void push_draft_approve_due(const char *text, const char *variant, uint8_t img_count,
+                                   bool bad_hash) {
+    char images[128];
+    editorial_post_approved appr;
+    editorial_pub_due due;
+    uint16_t tlen = (uint16_t)strlen(text);
+    push_draft_event(text, variant, img_count, images);
+    memset(&appr, 0, sizeof appr);
+    make_id(appr.post_id, 0x10, 1);
+    appr.revision = 1;
+    appr.person = 7;
+    test_hash_in hash_in = {.text = text, .images = images, .tlen = tlen, .icount = img_count};
+    compute_hash(&hash_in, appr.content_hash);
+    if (bad_hash) appr.content_hash[0] ^= 0xFFu;
+    fold_ev(EDITORIAL_POST_APPROVED, &appr, sizeof appr);
+    memset(&due, 0, sizeof due);
+    make_id(due.pub_id, 0x30, 1);
+    make_id(due.post_id, 0x10, 1);
+    due.revision = 1;
+    due.channel = 1;
+    due.mode = 1;
+    fold_ev(EDITORIAL_PUB_DUE, &due, sizeof due);
+}
+
+static void push_event_core_and_name(const char *title, int64_t start_utc, int64_t end_utc) {
+    calendar_event_set core;
+    unsigned char nbuf[sizeof(calendar_put_name) + 64];
+    calendar_put_name name;
+    memset(&core, 0, sizeof core);
+    make_id(core.event_id, 0x20, 1);
+    core.start_utc = start_utc;
+    core.end_utc = end_utc;
+    core.brand = 1;
+    core.status = 1;
+    fold_ev(POSTING_FOREIGN_CALENDAR_EVENT_SET, &core, sizeof core);
+    memset(&name, 0, sizeof name);
+    make_id(name.event_id, 0x20, 1);
+    name.text_bytes = (uint16_t)strlen(title);
+    memcpy(nbuf, &name, sizeof name);
+    memcpy(nbuf + sizeof name, title, name.text_bytes);
+    fold_ev(POSTING_FOREIGN_CALENDAR_EVENT_NAMED, nbuf, (uint32_t)sizeof name + name.text_bytes);
+}
+
+typedef struct test_event_spec {
+    const char *title;
+    const char *variant;
+    const char *url;
+    int64_t start_utc;
+    int64_t end_utc;
+} test_event_spec;
+
+static void push_event_and_image(const test_event_spec *spec) {
+    calendar_event_images_set iset;
+    calendar_image_row row;
+    push_event_core_and_name(spec->title, spec->start_utc, spec->end_utc);
+    memset(&iset, 0, sizeof iset);
+    memset(&row, 0, sizeof row);
+    make_id(iset.event_id, 0x20, 1);
+    iset.count = 1;
+    row.var_len = (uint8_t)strlen(spec->variant);
+    row.url_len = (uint16_t)strlen(spec->url);
+    memcpy(row.variant, spec->variant, row.var_len);
+    memcpy(row.url, spec->url, row.url_len);
+    memcpy(ev_buf, &iset, sizeof iset);
+    memcpy(ev_buf + sizeof iset, &row, sizeof row);
+    fold_ev(POSTING_FOREIGN_CALENDAR_EVENT_IMAGES_SET, ev_buf, sizeof iset + sizeof row);
+}
+
+static void push_image_base(const char *base) {
+    unsigned char buf[sizeof(editorial_image_base_set) + 256];
+    editorial_image_base_set item = {.base_bytes = (uint16_t)strlen(base)};
+    memcpy(buf, &item, sizeof item);
+    if (item.base_bytes > 0) memcpy(buf + sizeof item, base, item.base_bytes);
+    fold_ev(EDITORIAL_IMAGE_BASE_SET, buf, (uint32_t)sizeof item + item.base_bytes);
+}
+
+static void push_route_ids(uint16_t route_id, uint8_t channel, uint8_t kind, const char *val) {
+    unsigned char buf[sizeof(editorial_route_ids_set) + 64];
+    editorial_route_ids_set item = {.route_id = route_id, .channel = channel, .id_count = 1,
+                                    .kinds = {kind, 0, 0, 0}, .len_0 = (uint8_t)strlen(val)};
+    memcpy(buf, &item, sizeof item);
+    memcpy(buf + sizeof item, val, item.len_0);
+    fold_ev(EDITORIAL_ROUTE_IDS_SET, buf, (uint32_t)sizeof item + item.len_0);
+}
+
+static void t_lookup_requires_image_base(ctest_t *test) {
+    uint8_t pub_id[16];
+    const char *url = "https://media.club.example/events/poster.jpg";
+    test_event_spec spec = {.title = "Night One", .variant = "portrait", .url = url,
+                            .start_utc = 1811282400, .end_utc = 1811296800};
+    memset(&state, 0, sizeof state);
+    make_id(pub_id, 0x30, 1);
+    push_draft_approve_due("Live tonight", "portrait", 1, false);
+    push_event_and_image(&spec);
+    push_route_ids(0, 1, 1, "@club_channel");
+    CHECK(test, posting_content_lookup(&state, pub_id, &view));
+    CHECK_EQ_U64(test, view.approved, 1);
+    CHECK_EQ_U64(test, view.has_image_base, 0);
+    CHECK_EQ_U64(test, view.images[0].has_url, 0);
+    CHECK_EQ_STR(test, view.text.ptr, "Live tonight");
+    CHECK_EQ_U64(test, view.has_event_time, 1);
+    CHECK_EQ_U64(test, view.has_offsets, 0);
+    CHECK_EQ_U64(test, posting_content_find_route_id(&view, 1).len, 13);
+    push_image_base("https://media.club.example/events");
+    CHECK(test, posting_content_lookup(&state, pub_id, &view));
+    CHECK_EQ_U64(test, view.has_image_base, 1);
+    CHECK_EQ_U64(test, view.images[0].has_url, 1);
+    CHECK_EQ_MEM(test, view.images[0].url, view.images[0].url_len, url, strlen(url));
+}
+
+static void t_tampered_approval_hash_marks_unapproved(ctest_t *test) {
+    uint8_t pub_id[16];
+    memset(&state, 0, sizeof state);
+    make_id(pub_id, 0x30, 1);
+    push_draft_approve_due("Tampered", "portrait", 0, true);
+    CHECK(test, posting_content_lookup(&state, pub_id, &view));
+    CHECK_EQ_U64(test, view.approved, 0);
+}
+
+static void t_zone_offsets_follow_dst_and_route_slot_overrides_default(ctest_t *test) {
+    uint8_t pub_id[16];
+    editorial_rule_zone_set zone = {.std_offset_s = 7200, .dst_offset_s = 10800,
+                                    .dst_start_month = 3, .dst_start_hour_utc = 1,
+                                    .dst_end_month = 10, .dst_end_hour_utc = 1};
+    editorial_route_set route = {.route_id = 3, .channel = 1, .brand = 1, .kind_mask = 1,
+                                 .enabled = 1, .lang = {'e', 'n'}};
+    memset(&state, 0, sizeof state);
+    make_id(pub_id, 0x30, 1);
+    push_draft_approve_due("Summer event", "portrait", 0, false);
+    test_event_spec spec = {.title = "Summer", .variant = "portrait",
+                            .url = "https://media.club.example/a.jpg",
+                            .start_utc = 1782864000, .end_utc = 1798675200};
+    push_event_and_image(&spec);
+    fold_ev(EDITORIAL_RULE_ZONE_SET, &zone, sizeof zone);
+    fold_ev(EDITORIAL_ROUTE_SET, &route, sizeof route);
+    push_route_ids(0, 1, 1, "@default");
+    push_route_ids(3, 1, 1, "@route_three");
+    CHECK(test, posting_content_lookup(&state, pub_id, &view));
+    CHECK_EQ_U64(test, view.has_offsets, 1);
+    CHECK_EQ_I64(test, view.start_offset_s, 10800);
+    CHECK_EQ_I64(test, view.end_offset_s, 7200);
+    CHECK_EQ_MEM(test, posting_content_find_route_id(&view, 1).ptr, 12, "@route_three", 12);
+    CHECK_EQ_U64(test, view.event_title.len, 6);
+}
+
+static void t_missing_image_base_prefix_boundary_and_clear(ctest_t *test) {
+    uint8_t pub_id[16];
+    memset(&state, 0, sizeof state);
+    make_id(pub_id, 0x30, 1);
+    push_draft_approve_due("Boundary", "portrait", 1, false);
+    test_event_spec spec = {.title = "Bound", .variant = "portrait",
+                            .url = "https://media.club.example.evil/poster.jpg",
+                            .start_utc = 1800000000, .end_utc = 1800003600};
+    push_event_and_image(&spec);
+    push_image_base("https://media.club.example");
+    CHECK(test, posting_content_lookup(&state, pub_id, &view));
+    CHECK_EQ_U64(test, view.images[0].has_url, 0);
+    push_image_base("");
+    CHECK(test, posting_content_lookup(&state, pub_id, &view));
+    CHECK_EQ_U64(test, view.has_image_base, 0);
+    CHECK_EQ_U64(test, posting_content_counts_of(&state).unapplied, 0);
+}
+
+CTEST_SUITE("posting_content",
+            {"lookup_requires_image_base", t_lookup_requires_image_base},
+            {"tampered_approval_hash_marks_unapproved", t_tampered_approval_hash_marks_unapproved},
+            {"zone_offsets_follow_dst_and_route_slot_overrides_default",
+             t_zone_offsets_follow_dst_and_route_slot_overrides_default},
+            {"missing_image_base_prefix_boundary_and_clear",
+             t_missing_image_base_prefix_boundary_and_clear})

@@ -42,18 +42,48 @@ static void init_input(const telegram_go_slot *slot, const outcall_answered *eve
     input->scratch_cap = TELEGRAM_PARSE_JSON_SCRATCH;
 }
 
-void telegram_on_answered(const ev_view *view, const ev_head *head, const outcall_answered *event, ev_out *out) {
-    const telegram_go_slot *slot = find_go(telegram_read_gos(view), event->go_seq);
+static void emit_refusal_if_any(ev_out *evout, const telegram_go_slot *slot, const telegram_parsed *parsed,
+                                char safe[CHANNELS_REFUSAL_TEXT_MAX]) {
+    channels_refusal_text ref = {.go_seq = parsed->result.go_seq, .call = slot->call,
+                                 .http_status = parsed->result.http_status, .channel = slot->channel};
+    uint8_t outcome = parsed->result.outcome;
+    uint8_t safe_len;
+    unsigned char *tail;
+    if (parsed->desc_bytes == 0 || (outcome != OUTCALL_OUTCOME_REFUSED && outcome != OUTCALL_OUTCOME_TOO_LARGE)) return;
+    safe_len = channels_sanitize_refusal(parsed->description, parsed->desc_bytes, safe);
+    if (safe_len == 0) return;
+    memcpy(ref.pub_id, slot->pub_id, CHANNELS_ID_BYTES);
+    ref.text_bytes = safe_len;
+    tail = telegram_emit_refusal(evout, &ref, safe_len);
+    if (tail == NULL) return;
+    memcpy(tail, safe, safe_len);
+    ev_commit(evout);
+}
+
+static bool run_parse(const ev_view *evview, const telegram_go_slot *slot, const outcall_answered *event,
+                      ev_out *evout) {
     uint32_t scratch_bytes = 0;
-    unsigned char *scratch = ev_scratch(out, &scratch_bytes);
+    unsigned char *scratch = ev_scratch(evout, &scratch_bytes);
+    size_t need = (size_t)TELEGRAM_PARSE_JSON_SCRATCH + sizeof(telegram_parsed) + CHANNELS_REFUSAL_TEXT_MAX;
     telegram_ref call_ref;
     telegram_parse_input input;
-    telegram_parsed parsed;
-    (void)head;
-    if (slot == NULL || scratch == NULL || scratch_bytes < TELEGRAM_PARSE_JSON_SCRATCH) return;
+    telegram_parsed *parsed;
+    void *safe_room;
+    if (scratch == NULL || scratch_bytes < need) return false;
+    parsed = (void *)(scratch + TELEGRAM_PARSE_JSON_SCRATCH);
+    safe_room = scratch + TELEGRAM_PARSE_JSON_SCRATCH + sizeof(telegram_parsed);
     init_input(slot, event, &call_ref, &input);
-    input.body = body_of(view, event);
+    input.body = body_of(evview, event);
     input.scratch = scratch;
-    if (!telegram_parse_answer(&input, &parsed)) return;
-    (void)telegram_emit_result(out, &parsed.result);
+    if (!telegram_parse_answer(&input, parsed)) return false;
+    emit_refusal_if_any(evout, slot, parsed, safe_room);
+    (void)telegram_emit_result(evout, &parsed->result);
+    return true;
+}
+
+void telegram_on_answered(const ev_view *evview, const ev_head *head, const outcall_answered *event, ev_out *evout) {
+    const telegram_go_slot *slot = find_go(telegram_read_gos(evview), event->go_seq);
+    (void)head;
+    if (slot == NULL) return;
+    (void)run_parse(evview, slot, event, evout);
 }

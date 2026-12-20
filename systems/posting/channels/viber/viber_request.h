@@ -11,7 +11,7 @@
 #include "systems/posting/channels/viber/viber_types.h"
 
 enum {
-    VIBER_REQUEST_SCRATCH_BYTES = 34000
+    VIBER_REQUEST_SCRATCH_BYTES = 40960
 };
 
 typedef struct viber_request_scratch {

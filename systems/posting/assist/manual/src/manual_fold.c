@@ -54,6 +54,62 @@ static void store_open_pack(manual_state *state, uint32_t slot, const assist_man
     state->open_count += 1;
 }
 
+static void clear_pending_pub(manual_state *state, const uint8_t pub_id[ASSIST_ID_BYTES]) {
+    for (uint32_t idx = 0; idx < MANUAL_PENDING_CAP; idx++) {
+        if (state->pending_used[idx] != 0 && memcmp(state->pending_due[idx].pub_id, pub_id, ASSIST_ID_BYTES) == 0) {
+            state->pending_used[idx] = 0;
+            memset(&state->pending_due[idx], 0, sizeof state->pending_due[idx]);
+            if (state->pending_count > 0) state->pending_count -= 1u;
+        }
+    }
+}
+
+static bool has_pending_pub(const manual_state *state, const uint8_t pub_id[ASSIST_ID_BYTES]) {
+    for (uint32_t idx = 0; idx < MANUAL_PENDING_CAP; idx++) {
+        if (state->pending_used[idx] != 0 && memcmp(state->pending_due[idx].pub_id, pub_id, ASSIST_ID_BYTES) == 0) {
+            return true;
+        }
+    }
+    return false;
+}
+
+static bool queue_pending_due(manual_state *state, const editorial_pub_due *event) {
+    for (uint32_t idx = 0; idx < MANUAL_PENDING_CAP; idx++) {
+        if (state->pending_used[idx] == 0) {
+            state->pending_due[idx] = *event;
+            state->pending_used[idx] = 1u;
+            state->pending_count += 1u;
+            return true;
+        }
+    }
+    return false;
+}
+
+void manual_manual_on_pub_due(void *raw_state, const ev_head *head, const editorial_pub_due *event) {
+    manual_state *state = raw_state;
+    (void)head;
+    if (state == NULL || event == NULL || event->mode != EDITORIAL_MODE_MANUAL) return;
+    if (manual_find_open_by_pub(state, event->pub_id) != MANUAL_NO_SLOT ||
+        manual_find_history_by_pub(state, event->pub_id) != MANUAL_NO_SLOT) {
+        return;
+    }
+    if (has_pending_pub(state, event->pub_id)) return;
+    if (!queue_pending_due(state, event)) mark_unapplied(state);
+}
+
+void manual_manual_on_clock_tick(void *raw_state, const ev_head *head, const clock_tick *event) {
+    manual_state *state = raw_state;
+    (void)head;
+    (void)event;
+    if (state != NULL) state->wake_s = 0;
+}
+
+void manual_manual_on_clock_wake(void *raw_state, const ev_head *head, const clock_wake *event) {
+    manual_state *state = raw_state;
+    (void)head;
+    if (state != NULL && event != NULL) state->wake_s = clockwake_fold(state->wake_s, event);
+}
+
 void manual_manual_on_opened(void *raw_state, const ev_head *head, const assist_manual_opened *event) {
     manual_state *state = raw_state;
     uint32_t slot;
@@ -62,6 +118,7 @@ void manual_manual_on_opened(void *raw_state, const ev_head *head, const assist_
         if (state != NULL) mark_unapplied(state);
         return;
     }
+    clear_pending_pub(state, event->pub_id);
     if (manual_find_open_by_pub(state, event->pub_id) != MANUAL_NO_SLOT ||
         manual_find_history_by_pub(state, event->pub_id) != MANUAL_NO_SLOT) {
         return;

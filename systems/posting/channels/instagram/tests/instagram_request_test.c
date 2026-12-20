@@ -3,7 +3,7 @@
 #include "ctest/ctest.h"
 #include "systems/posting/channels/instagram/tests/instagram_bench.h"
 
-static instagram_context ctx;
+static posting_content_view view;
 static bench_request_buf req;
 static char fill_room[BENCH_CRED_OUT_CAP];
 
@@ -24,8 +24,8 @@ static void t_step_one_builds_container_post(ctest_t *test) {
     outcall_go event = bench_make_go(CHANNELS_OP_SEND, CHANNELS_STEP_CONTAINER, NULL);
     bench_secrets secrets = default_secrets();
     bench_fill_dest dest = make_dest();
-    bench_init_context(&ctx, bench_fake_image_url, "Hello venue");
-    CHECK_EQ_I64(test, bench_build(&ctx, &event, &req), INSTAGRAM_REFUSE_NONE);
+    bench_init_view(&view, bench_fake_image_url, "Hello venue");
+    CHECK_EQ_I64(test, bench_build(&view, &event, &req), INSTAGRAM_REFUSE_NONE);
     CHECK(test, core_str_eq(req.parts.method, core_str_from_cstr("POST")));
     CHECK(test, core_str_eq(req.parts.host, core_str_from_cstr("graph.facebook.com")));
     CHECK(test, core_str_eq(req.parts.type, core_str_from_cstr("application/x-www-form-urlencoded")));
@@ -43,8 +43,8 @@ static void t_step_one_encodes_specials_and_cyrillic(ctest_t *test) {
     outcall_go event = bench_make_go(CHANNELS_OP_SEND, CHANNELS_STEP_CONTAINER, NULL);
     bench_secrets secrets = default_secrets();
     bench_fill_dest dest = make_dest();
-    bench_init_context(&ctx, bench_fake_image_url, raw_caption);
-    CHECK_EQ_I64(test, bench_build(&ctx, &event, &req), INSTAGRAM_REFUSE_NONE);
+    bench_init_view(&view, bench_fake_image_url, raw_caption);
+    CHECK_EQ_I64(test, bench_build(&view, &event, &req), INSTAGRAM_REFUSE_NONE);
     CHECK_EQ_I64(test, bench_fill_tpl(req.parts.body_tpl, CRED_BODY_MAX, &secrets, &dest), CRED_OK);
     CHECK(test, core_str_find(dest.text, core_str_from_cstr(
         "&caption=a%26b%3Dc%25d%22e%5Cf%0A%01%D0%9F%D1%80%D0%B8%D0%B2%D0%B5%D1%82")) != CORE_NPOS);

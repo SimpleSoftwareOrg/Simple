@@ -12,6 +12,7 @@
 
 enum {
     DESK_JOBS_OPEN_CAP = 64,
+    DESK_JOBS_PENDING_CAP = 64,
     DESK_EVIDENCE_CAP = 4096,
     DESK_LEASE_MINUTES_DEFAULT = 15,
     DESK_LEASE_MINUTES_MIN = 1,
@@ -24,7 +25,7 @@ enum {
     DESK_PLAYBOOK_SLOT_BYTES = 72,
     DESK_OPEN_JOB_BYTES = 192,
     DESK_EVIDENCE_RECORD_BYTES = 304,
-    DESK_JOBS_STATE_BYTES = 1258664
+    DESK_JOBS_STATE_BYTES = 1261808
 };
 
 enum {
@@ -95,6 +96,10 @@ typedef struct desk_jobs_state {
     uint32_t evidence_count;
     uint32_t evidence_head;
     uint32_t unapplied;
+    editorial_pub_due pending_due[DESK_JOBS_PENDING_CAP];
+    uint8_t pending_used[DESK_JOBS_PENDING_CAP];
+    uint32_t pending_count;
+    uint32_t wake_s;
 } desk_jobs_state;
 
 typedef struct desk_emitted {
@@ -215,7 +220,7 @@ typedef struct desk_tick_out {
 _Static_assert(sizeof(desk_playbook_slot) == DESK_PLAYBOOK_SLOT_BYTES, "desk_playbook_slot is 72 bytes");
 _Static_assert(sizeof(desk_open_job) == DESK_OPEN_JOB_BYTES, "desk_open_job is 192 bytes");
 _Static_assert(sizeof(desk_evidence_record) == DESK_EVIDENCE_RECORD_BYTES, "desk_evidence_record is 304 bytes");
-_Static_assert(sizeof(desk_jobs_state) == DESK_JOBS_STATE_BYTES, "desk_jobs_state is 1,258,664 bytes");
+_Static_assert(sizeof(desk_jobs_state) == DESK_JOBS_STATE_BYTES, "desk_jobs_state is 1,261,808 bytes");
 _Static_assert(DESK_JOBS_STATE_BYTES <= EV_MAX_STATE_BYTES, "desk_jobs_state fits EV_MAX_STATE_BYTES");
 _Static_assert(DESK_JOBS_OPEN_CAP == ASSIST_OPEN_JOBS_MAX, "open job cap matches catalog");
 _Static_assert(DESK_EVIDENCE_CAP == 4096, "evidence cap matches publications cap");

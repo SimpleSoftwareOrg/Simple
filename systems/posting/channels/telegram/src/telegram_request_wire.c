@@ -114,106 +114,121 @@ bool telegram_req_write_wire(const telegram_req_plan *plan, telegram_req_work *w
 static uint32_t choose_method(uint16_t operation, uint8_t has_photo, uint8_t *method_code) {
     if (operation == CHANNELS_OP_SEND) {
         *method_code = has_photo != 0 ? TELEGRAM_METHOD_SEND_PHOTO : TELEGRAM_METHOD_SEND_MESSAGE;
-        return TELEGRAM_REFUSE_NONE;
+        return CHANNELS_REFUSE_NONE;
     }
     if (operation == CHANNELS_OP_EDIT) {
         *method_code = has_photo != 0 ? TELEGRAM_METHOD_EDIT_CAPTION : TELEGRAM_METHOD_EDIT_TEXT;
-        return TELEGRAM_REFUSE_NONE;
+        return CHANNELS_REFUSE_NONE;
     }
     if (operation == CHANNELS_OP_DELETE) {
         *method_code = TELEGRAM_METHOD_DELETE_MESSAGE;
-        return TELEGRAM_REFUSE_NONE;
+        return CHANNELS_REFUSE_NONE;
     }
-    return TELEGRAM_REFUSE_NOT_SUPPORTED;
+    return CHANNELS_REFUSE_UNSUPPORTED_OP;
 }
 
-static uint32_t check_text_limits(const telegram_req_plan *plan) {
+static size_t text_limit_of(const posting_content_view *content, uint8_t has_photo) {
+    size_t limit = has_photo != 0 ? (size_t)TELEGRAM_CAPTION_MAX_CHARS : (size_t)TELEGRAM_TEXT_MAX_CHARS;
+    uint32_t desc_max = has_photo != 0 ? content->desc.caption_max_chars : content->desc.text_max_chars;
+    if (content->has_desc != 0 && desc_max > 0 && (size_t)desc_max < limit) {
+        return (size_t)desc_max;
+    }
+    return limit;
+}
+
+static uint32_t check_text_limits(const posting_content_view *content, const telegram_req_plan *plan) {
     size_t units = 0;
-    size_t limit = plan->has_photo != 0 ? (size_t)TELEGRAM_CAPTION_MAX_CHARS : (size_t)TELEGRAM_TEXT_MAX_CHARS;
-    if (!telegram_request_count_utf16(plan->text, &units)) return TELEGRAM_REFUSE_BAD_UTF8;
-    if (plan->has_photo == 0 && units == 0) return TELEGRAM_REFUSE_TEXT_EMPTY;
-    if (units > limit) {
-        return plan->has_photo != 0 ? TELEGRAM_REFUSE_CAPTION_TOO_LONG : TELEGRAM_REFUSE_TEXT_TOO_LONG;
-    }
-    return TELEGRAM_REFUSE_NONE;
+    size_t limit = text_limit_of(content, plan->has_photo);
+    if (plan->text.len > TELEGRAM_TEXT_BUF_MAX) return CHANNELS_REFUSE_OVER_LIMIT;
+    if (!telegram_request_count_utf16(plan->text, &units)) return CHANNELS_REFUSE_CONTENT_MISSING;
+    if (plan->has_photo == 0 && units == 0) return CHANNELS_REFUSE_CONTENT_MISSING;
+    return units > limit ? CHANNELS_REFUSE_OVER_LIMIT : CHANNELS_REFUSE_NONE;
 }
 
-static bool content_matches_arg(const telegram_content *content, const channels_call_arg *arg, uint16_t operation) {
+static bool content_matches_arg(const posting_content_view *content, const channels_call_arg *arg,
+                                uint16_t operation) {
     if (arg->channel != 0 && content->channel != 0 && content->channel != arg->channel) return false;
     if (operation == CHANNELS_OP_DELETE) return true;
     return memcmp(content->pub_id, arg->pub_id, CHANNELS_ID_BYTES) == 0 && content->revision == arg->revision;
 }
 
-static uint32_t validate_content(const telegram_content *content, const channels_call_arg *arg,
+static uint32_t validate_content(const posting_content_view *content, const channels_call_arg *arg,
                                  telegram_req_plan *plan) {
-    if (!content_matches_arg(content, arg, plan->operation)) return TELEGRAM_REFUSE_CONTENT_MISMATCH;
-    if (content->chat_id_bytes == 0 || content->chat_id_bytes > TELEGRAM_CHAT_ID_MAX) return TELEGRAM_REFUSE_BAD_CHAT_ID;
-    plan->chat_id = (core_str_t){content->chat_id, content->chat_id_bytes};
-    if (!telegram_request_chat_id_valid(plan->chat_id)) return TELEGRAM_REFUSE_BAD_CHAT_ID;
-    if (plan->operation != CHANNELS_OP_DELETE && content->text_bytes > TELEGRAM_TEXT_BUF_MAX) {
-        return content->has_photo != 0 ? TELEGRAM_REFUSE_CAPTION_TOO_LONG : TELEGRAM_REFUSE_TEXT_TOO_LONG;
+    if (!content_matches_arg(content, arg, plan->operation)) return CHANNELS_REFUSE_CONTENT_MISSING;
+    plan->chat_id = posting_content_find_route_id(content, EDITORIAL_ROUTE_ID_CHAT);
+    if (!telegram_request_chat_id_valid(plan->chat_id)) return CHANNELS_REFUSE_BAD_ROUTE;
+    if (plan->operation != CHANNELS_OP_DELETE && content->approved == 0) {
+        return CHANNELS_REFUSE_CONTENT_MISSING;
     }
-    return TELEGRAM_REFUSE_NONE;
+    return CHANNELS_REFUSE_NONE;
 }
 
-static uint32_t validate_media_and_text(const telegram_content *content, telegram_req_plan *plan) {
-    plan->text = (core_str_t){content->text, content->text_bytes};
+static uint32_t validate_media_and_text(const posting_content_view *content, telegram_req_plan *plan) {
+    plan->text = content->text;
     if (plan->has_photo != 0) {
-        if (content->photo_url_bytes == 0 || content->photo_url_bytes > TELEGRAM_URL_MAX) {
-            return TELEGRAM_REFUSE_BAD_PHOTO_URL;
+        const posting_content_image *img = &content->images[0];
+        if (img->has_url == 0 || img->url_len == 0 || img->url_len > TELEGRAM_URL_MAX) {
+            return CHANNELS_REFUSE_CONTENT_MISSING;
         }
-        plan->photo_url = (core_str_t){content->photo_url, content->photo_url_bytes};
-        if (!telegram_request_photo_url_valid(plan->photo_url)) return TELEGRAM_REFUSE_BAD_PHOTO_URL;
+        plan->photo_url = (core_str_t){img->url, img->url_len};
+        if (!telegram_request_photo_url_valid(plan->photo_url)) return CHANNELS_REFUSE_CONTENT_MISSING;
     }
-    return check_text_limits(plan);
+    return check_text_limits(content, plan);
 }
 
-static uint32_t validate_plan(const telegram_content *content, const outcall_go *event,
+static bool resolve_message_id(const posting_content_view *content, const channels_call_arg *arg,
+                               core_str_t chat_id, uint64_t *message_id) {
+    if (arg->ref_bytes > 0) return telegram_request_message_id_of(arg, chat_id, message_id);
+    if (content->has_remote_id == 0) return false;
+    return telegram_request_message_id_text(content->remote_id, chat_id, message_id);
+}
+
+static uint32_t validate_plan(const posting_content_view *content, const outcall_go *event,
                               telegram_req_plan *plan) {
     channels_call_arg arg;
     uint32_t reason;
     memcpy(&arg, event->arg, sizeof arg);
-    if (event->service != TELEGRAM_SERVICE) return TELEGRAM_REFUSE_BAD_SERVICE;
-    if (arg.step != CHANNELS_STEP_SINGLE) return TELEGRAM_REFUSE_BAD_STEP;
+    if (event->service != TELEGRAM_SERVICE) return CHANNELS_REFUSE_BAD_ROUTE;
+    if (arg.step != CHANNELS_STEP_SINGLE) return CHANNELS_REFUSE_UNSUPPORTED_OP;
     plan->operation = event->operation;
-    plan->has_photo = content->has_photo != 0 ? 1u : 0u;
+    plan->has_photo = content->image_count > 0 ? 1u : 0u;
     reason = choose_method(event->operation, plan->has_photo, &plan->method_code);
-    if (reason != TELEGRAM_REFUSE_NONE) return reason;
+    if (reason != CHANNELS_REFUSE_NONE) return reason;
     reason = validate_content(content, &arg, plan);
-    if (reason != TELEGRAM_REFUSE_NONE) return reason;
-    if (event->operation != CHANNELS_OP_SEND && !telegram_request_message_id_of(&arg, plan->chat_id, &plan->message_id)) {
-        return TELEGRAM_REFUSE_BAD_MESSAGE_ID;
+    if (reason != CHANNELS_REFUSE_NONE) return reason;
+    if (event->operation != CHANNELS_OP_SEND && !resolve_message_id(content, &arg, plan->chat_id, &plan->message_id)) {
+        return CHANNELS_REFUSE_BAD_ROUTE;
     }
-    return event->operation == CHANNELS_OP_DELETE ? TELEGRAM_REFUSE_NONE : validate_media_and_text(content, plan);
+    return event->operation == CHANNELS_OP_DELETE ? CHANNELS_REFUSE_NONE : validate_media_and_text(content, plan);
 }
 
 static bool work_ready(const telegram_req_work *work) {
     return work != NULL && work->json_room != NULL && work->path_room != NULL && work->body_room != NULL;
 }
 
-static uint32_t run_build(const telegram_content *content, const telegram_req_call *call,
+static uint32_t run_build(const posting_content_view *content, const telegram_req_call *call,
                           telegram_req_work *work, telegram_req_out *built) {
     telegram_req_plan plan;
     uint32_t reason;
     memset(&plan, 0, sizeof plan);
     reason = validate_plan(content, call->event, &plan);
-    if (reason != TELEGRAM_REFUSE_NONE) return reason;
+    if (reason != CHANNELS_REFUSE_NONE) return reason;
     work->operation = plan.operation;
     work->has_photo = plan.has_photo;
     work->method_code = plan.method_code;
     if (!telegram_req_write_body(&plan, work, &reason)) return reason;
-    if (!telegram_req_write_wire(&plan, work)) return TELEGRAM_REFUSE_BODY_TOO_LONG;
-    return telegram_req_pack_out(work, call, built) ? TELEGRAM_REFUSE_NONE : TELEGRAM_REFUSE_BODY_TOO_LONG;
+    if (!telegram_req_write_wire(&plan, work)) return CHANNELS_REFUSE_OVER_LIMIT;
+    return telegram_req_pack_out(work, call, built) ? CHANNELS_REFUSE_NONE : CHANNELS_REFUSE_OVER_LIMIT;
 }
 
-uint32_t telegram_request_build(const telegram_content *content, const telegram_req_call *call,
+uint32_t telegram_request_build(const posting_content_view *content, const telegram_req_call *call,
                                 telegram_req_work *work, telegram_req_out *built) {
-    if (built == NULL) return TELEGRAM_REFUSE_NO_SCRATCH;
+    if (built == NULL) return CHANNELS_REFUSE_OVER_LIMIT;
     memset(&built->fixed, 0, sizeof built->fixed);
     built->tail_bytes = 0;
     if (call == NULL || call->head == NULL || call->event == NULL || !work_ready(work)) {
-        return TELEGRAM_REFUSE_NO_SCRATCH;
+        return CHANNELS_REFUSE_OVER_LIMIT;
     }
-    if (content == NULL) return TELEGRAM_REFUSE_NO_CONTENT;
+    if (content == NULL) return CHANNELS_REFUSE_CONTENT_MISSING;
     return run_build(content, call, work, built);
 }

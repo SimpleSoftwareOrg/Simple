@@ -389,6 +389,30 @@ static void t_drafting_entry_layouts(ctest_t *test) {
     CHECK_EQ_U64(test, 32 + evcat_payload_max(&editorial_pub_attention_needed_entry), 72);
 }
 
+static void t_handoff_entry_layouts(ctest_t *test) {
+    CHECK_EQ_U64(test, sizeof(editorial_route_ids_set), 16);
+    CHECK_EQ_U64(test, offsetof(editorial_route_ids_set, route_id), 0);
+    CHECK_EQ_U64(test, offsetof(editorial_route_ids_set, channel), 2);
+    CHECK_EQ_U64(test, offsetof(editorial_route_ids_set, id_count), 3);
+    CHECK_EQ_U64(test, offsetof(editorial_route_ids_set, kinds), 4);
+    CHECK_EQ_U64(test, offsetof(editorial_route_ids_set, len_0), 8);
+    CHECK_EQ_U64(test, offsetof(editorial_route_ids_set, len_1), 9);
+    CHECK_EQ_U64(test, offsetof(editorial_route_ids_set, len_2), 10);
+    CHECK_EQ_U64(test, offsetof(editorial_route_ids_set, len_3), 11);
+    CHECK_EQ_U64(test, offsetof(editorial_route_ids_set, reserved), 12);
+    CHECK_EQ_U64(test, editorial_route_ids_set_entry.fixed_bytes, 16);
+    CHECK_EQ_I64(test, editorial_route_ids_set_entry.tail, EV_TAIL_TEXT);
+    CHECK_EQ_U64(test, editorial_route_ids_set_entry.tail_max_bytes, 256);
+    CHECK_EQ_U64(test, 32 + evcat_payload_max(&editorial_route_ids_set_entry), 304);
+    CHECK_EQ_U64(test, sizeof(editorial_image_base_set), 8);
+    CHECK_EQ_U64(test, offsetof(editorial_image_base_set, base_bytes), 0);
+    CHECK_EQ_U64(test, offsetof(editorial_image_base_set, reserved), 2);
+    CHECK_EQ_U64(test, editorial_image_base_set_entry.fixed_bytes, 8);
+    CHECK_EQ_I64(test, editorial_image_base_set_entry.tail, EV_TAIL_TEXT);
+    CHECK_EQ_U64(test, editorial_image_base_set_entry.tail_max_bytes, 256);
+    CHECK_EQ_U64(test, 32 + evcat_payload_max(&editorial_image_base_set_entry), 296);
+}
+
 CTEST_SUITE("editorial_entries",
             {"post_drafted_layout", t_post_drafted_layout},
             {"post_stale_layout", t_post_stale_layout},
@@ -411,4 +435,5 @@ CTEST_SUITE("editorial_entries",
             {"post_request_layouts", t_post_request_layouts},
             {"pub_request_layouts", t_pub_request_layouts},
             {"rule_and_schedule_layouts", t_rule_and_schedule_layouts},
-            {"drafting_entry_layouts", t_drafting_entry_layouts})
+            {"drafting_entry_layouts", t_drafting_entry_layouts},
+            {"handoff_entry_layouts", t_handoff_entry_layouts})

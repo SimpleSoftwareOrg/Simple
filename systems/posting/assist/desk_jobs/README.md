@@ -31,7 +31,9 @@ Design sources: [docs/posting/records.md](../../../../docs/posting/records.md),
 | `desk_jobs_evidence_of` | Returns stored evidence hashes and outcome metadata for one `pub_id`. |
 | `desk_jobs_playbook_of` | Returns the configured playbook name and hash for one channel. |
 
-`desk_jobs_module` exposes the `assist.desk_jobs` selector (`ev_module`) folding all six `assist.*` entries.
+`desk_jobs_module` exposes the `assist.desk_jobs` selector (`ev_module`) folding `assist.*`, `editorial.pub_due` (via slot 0),
+`assist.clock.tick`, and `assist.clock.wake`. The `editorial.pub_due` handler queues pending due events (`pending_due[64]`) and
+emits `assist.clock.wake`; `assist.clock.tick` drains one queued event per tick using `posting.content` to read the approved hash.
 The claim view carries only `job_id`, `pub_id`, `post_id`, `revision`, `approval_hash`, `playbook_hash`,
 `playbook_name`, `channel`, `lease_seq`, `lease_end_utc`, and `text_selector` (`"posts_text_of"`).
 No credential, token, or secret field exists in any request, view, state, or event.
@@ -57,6 +59,6 @@ No credential, token, or secret field exists in any request, view, state, or eve
 - Evidence history cap: `4,096` closed jobs/publications; oldest entry evicted when full.
 - Evidence hashes per report: `0..8` SHA-256 digests (`32` bytes each); no raw evidence bytes are stored.
 - Live URL tail: `0..512` bytes, printable ASCII without control characters, only allowed when `result == live`.
-- State size: `desk_jobs_state` is `1,258,664` bytes (`<= EV_MAX_STATE_BYTES`).
+- State size: `desk_jobs_state` is `1,261,808` bytes (`<= EV_MAX_STATE_BYTES`).
 - `desk_jobs_fold` validates every stored field, reserved byte, tail length sum, and state transition; invalid
   records are ignored and increment `unapplied` (saturating at `UINT32_MAX`).

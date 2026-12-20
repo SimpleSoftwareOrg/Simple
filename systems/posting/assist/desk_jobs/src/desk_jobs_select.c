@@ -202,7 +202,9 @@ static void fill_evidence_view(const desk_evidence_record *record, desk_evidence
     evidence->stop_reason = record->stop_reason;
     evidence->channel = record->channel;
     evidence->state = record->state;
-    if (count > 0) memcpy(evidence->hashes, record->hashes, (size_t)count * ASSIST_HASH_BYTES);
+    for (uint8_t idx = 0; idx < count; idx++) {
+        memcpy(evidence->hashes[idx], record->hashes[idx], ASSIST_HASH_BYTES);
+    }
 }
 
 bool desk_jobs_evidence_of(const desk_jobs_state *state, const uint8_t pub_id[ASSIST_ID_BYTES],

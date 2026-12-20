@@ -1,0 +1,34 @@
+# posting.content
+
+Shared read-only content selector for `systems/posting` (`systems/posting/shared/posting_content`).
+It folds editorial facts, routing/channel settings, and mirrored Venue calendar facts so every channel codec reads one
+content handoff by `pub_id` without per-codec stub selectors.
+
+| Part | Content |
+|---|---|
+| module / selector | `posting.content` (`posting_content_module`) |
+| folds | 18 `editorial.*` entries (posts, pubs, channels, routes, `route_ids_set`, `image_base_set`, `rule_zone_set`) and 6 `posting.foreign` calendar entries |
+| formatter | Calls `lib/fmt/post` (`post_pick_images`, `post_format_title`, `post_format_text`) in `src/posting_content_shape.c` |
+
+## What `posting_content_lookup` returns
+
+- `channel`, `mode`, `pub_state`, `post_id`, `revision`, `lang`
+- `approved` (`1` only when post state is approved/scheduled and SHA-256 of text, images, and lang matches `post_approved.content_hash`)
+- `text`: exact approved text bytes from `editorial.post_drafted` (never mutated)
+- `images[0..image_count)`: ordered variant names and resolved public `https://` addresses (empty unless `editorial.image_base_set` is set and the URL matches it at a `/` boundary)
+- `route_ids`: up to 4 far-side ids (up to 64 B each, with kind) matching an enabled `editorial.route_set` or falling back to channel default (`route_id = 0`)
+- `remote_id`: stored from `editorial.pub_live` when available
+- `event_id`, `event_title`, `event_start_utc`, `event_end_utc`, `start_offset_s`, `end_offset_s` (offsets marked absent when `editorial.rule_zone_set` is unset; times marked absent when `calendar.event_set` is absent or removed)
+
+## Capacities and eviction
+
+| Table | Cap | Eviction when full |
+|---|---:|---|
+| Posts | 128 | Oldest unpinned `STALE`/`REJECTED`/`WITHDRAWN`, else oldest unpinned post; drops if all pinned |
+| Publications | 128 | Oldest final `FAILED` (`retryable = 0`), else oldest final `LIVE`; drops if none final |
+| Events | 64 | Removed immediately by `calendar.event_removed`; else oldest event not referenced by a post |
+
+## Limits and failure cases
+
+- Invalid stored fields, reserved bytes, tail length sums, non-`https://` image bases, or non-printable route ids are ignored and increment `unapplied`.
+- No allocation, no writable static data, no I/O, no secrets stored.

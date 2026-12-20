@@ -48,6 +48,7 @@ static const ev_emit facebook_outcall_go_emits[] = {
 };
 
 static const ev_emit facebook_outcall_answered_emits[] = {
+    {.kind = CHANNELS_REFUSAL_TEXT, .most = 1, .entry = &channels_refusal_text_entry},
     {.kind = CHANNELS_OUTCALL_RESULT, .most = 1, .entry = &outcall_result_entry},
 };
 
@@ -77,6 +78,7 @@ static const ev_selector facebook_selectors[] = {
 };
 
 static const ev_read facebook_reads[] = {
+    {.selector = "posting.content", .bytes = sizeof(posting_content_state)},
     {.selector = "channels.facebook_book", .bytes = sizeof(facebook_book)},
 };
 
@@ -92,8 +94,12 @@ const ev_module facebook_module = {
     .scratch_bytes = sizeof(facebook_scratch),
 };
 
+const posting_content_state *facebook_read_content(const ev_view *view) {
+    return ev_view_state(view, 0, sizeof(posting_content_state));
+}
+
 const facebook_book *facebook_read_book(const ev_view *view) {
-    return ev_view_state(view, 0, sizeof(facebook_book));
+    return ev_view_state(view, 1, sizeof(facebook_book));
 }
 
 unsigned char *facebook_emit_request(ev_out *out, const outcall_request *event, uint32_t tail_bytes) {
@@ -109,4 +115,11 @@ bool facebook_emit_result(ev_out *out, const outcall_result *event) {
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
     return true;
+}
+
+unsigned char *facebook_emit_refusal(ev_out *out, const channels_refusal_text *event, uint32_t tail_bytes) {
+    unsigned char *payload = ev_reserve(out, CHANNELS_REFUSAL_TEXT, CHANNELS_REFUSAL_TEXT_BYTES + tail_bytes);
+    if (payload == NULL) return NULL;
+    memcpy(payload, event, sizeof *event);
+    return payload + sizeof *event;
 }

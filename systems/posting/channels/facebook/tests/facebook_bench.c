@@ -2,19 +2,37 @@
 
 #include <string.h>
 
+#include "lib/fmt/sha256/sha256.h"
+#include "lib/rt/evplan/evplan.h"
+#include "systems/posting/editorial/catalog/editorial_catalog.h"
+#include "systems/posting/foreign/posting_foreign.h"
+
 enum {
-    BENCH_AREA_BYTES = 131072,
-    BENCH_JOURNAL_BYTES = 1048576,
     BENCH_STEP_BYTES = 131072,
     BENCH_MICROS = 1000000,
-    FILL_CAP = CRED_BODY_MAX + 64
+    FILL_CAP = CRED_BODY_MAX + 64,
+    BENCH_KINDS = 256,
+    BENCH_REFS = 256,
+    BENCH_INSTANCES = 8,
+    BENCH_RECORDS = 16,
+    BENCH_REC_MAX = 20480
 };
 
-static _Alignas(8) unsigned char bench_area[BENCH_AREA_BYTES];
-static _Alignas(8) unsigned char bench_journal[BENCH_JOURNAL_BYTES];
+static unsigned char bench_out_bufs[BENCH_RECORDS][BENCH_REC_MAX];
+static ev_head bench_out_heads[BENCH_RECORDS];
+static const unsigned char *bench_out_payloads[BENCH_RECORDS];
+static uint32_t bench_out_used;
+static uint32_t bench_res_len;
+static uint16_t bench_res_kind;
+static uint64_t bench_cur_cause;
+static uint64_t bench_next_seq = 1u;
 static facebook_scratch bench_scratch;
 static facebook_state bench_state;
-static evtest_kit bench_kit;
+static posting_content_state bench_pc_state;
+static evplan bench_plan;
+static evplan_kind bench_kinds[BENCH_KINDS];
+static evplan_ref bench_refs[BENCH_REFS];
+static evplan_instance bench_plan_insts[BENCH_INSTANCES];
 static bool bench_opened;
 static char fill_path_room[CRED_PATH_MAX + 64];
 static char fill_auth_room[CRED_AUTHORIZATION_MAX + 64];
@@ -27,11 +45,13 @@ static const ev_instance bench_instances[] = {
     {.module = &facebook_module, .state = &bench_state, .state_bytes = sizeof bench_state},
 };
 
-static const ev_subsystem bench_subsystem = {
-    .name = "channels",
-    .catalog = &channels_catalog,
-    .instances = bench_instances,
-    .instance_count = 1,
+static const ev_instance bench_shared[] = {
+    {.module = &posting_content_module, .state = &bench_pc_state, .state_bytes = sizeof bench_pc_state},
+};
+
+static const ev_subsystem bench_subsystems[] = {
+    {.name = "editorial", .catalog = &editorial_catalog, .instances = NULL, .instance_count = 0},
+    {.name = "channels", .catalog = &channels_catalog, .instances = bench_instances, .instance_count = 1},
 };
 
 static const ev_kind_ref bench_inputs[] = {
@@ -39,6 +59,15 @@ static const ev_kind_ref bench_inputs[] = {
     {.kind = CHANNELS_OUTCALL_ANSWERED, .entry = &outcall_answered_entry},
     {.kind = CHANNELS_OUTCALL_DONE, .entry = &outcall_done_entry},
 };
+
+static const ev_system bench_system = {
+    .name = "posting", .subsystems = bench_subsystems, .subsystem_count = 2,
+    .foreign = &posting_foreign, .shared = bench_shared, .shared_count = 1,
+    .inputs = bench_inputs, .input_count = 3, .step_bytes = BENCH_STEP_BYTES,
+};
+
+static const ev_system *const bench_systems[] = {&bench_system};
+static const ev_application bench_app = {.name = "fb_bench", .systems = bench_systems, .system_count = 1};
 
 static core_str_t fake_lookup(const void *context, core_str_t name, bool taken) {
     (void)context;
@@ -53,62 +82,159 @@ static core_str_t fake_identity(const void *context, core_str_t name) {
     return (core_str_t){NULL, 0};
 }
 
-static bool open_kit_once(void) {
+static bool open_plan_once(void) {
     evwire_report report;
-    evtest_config config = {.system_name = "posting", .subsystem = &bench_subsystem,
-                            .module = "channels.facebook", .area = bench_area, .area_bytes = sizeof bench_area,
-                            .scratch = &bench_scratch, .scratch_bytes = sizeof bench_scratch,
-                            .system_number = BENCH_SYSTEM};
-    evtest_kit_config extra = {.journal = bench_journal, .journal_bytes = sizeof bench_journal,
-                               .step_bytes = BENCH_STEP_BYTES, .inputs = bench_inputs,
-                               .input_count = sizeof bench_inputs / sizeof bench_inputs[0]};
-    return evtest_kit_open(&bench_kit, &config, &extra, &report) == EVTEST_OK;
+    evplan_args args = {.application = &bench_app, .mode = EVWIRE_BENCH,
+                        .tables = {bench_kinds, BENCH_KINDS, bench_refs, BENCH_REFS,
+                                   bench_plan_insts, BENCH_INSTANCES}};
+    return evplan_build(&bench_plan, &args, &report) == EVPLAN_OK;
 }
 
 bool bench_open(void) {
-    if (!bench_opened || evtest_kit_spoiled(&bench_kit)) bench_opened = open_kit_once();
+    if (!bench_opened) bench_opened = open_plan_once();
     if (!bench_opened) return false;
-    bench_kit.journal_used = 0;
-    return evtest_kit_refold(&bench_kit) == EVTEST_OK;
+    evplan_clear_states(&bench_plan, 0);
+    bench_next_seq = 1u;
+    bench_out_used = 0;
+    return true;
+}
+
+static void fb_fill_hash(posting_content_post *post) {
+    uint8_t text_digest[SHA256_BYTES];
+    uint8_t images_digest[SHA256_BYTES];
+    uint8_t joined[69];
+    uint8_t raw_len[2];
+    (void)sha256_of(post->text, post->text_bytes, text_digest);
+    (void)sha256_of(post->images, (size_t)post->image_count * EDITORIAL_IMAGE_NAME_BYTES, images_digest);
+    memcpy(raw_len, &post->text_bytes, sizeof raw_len);
+    memcpy(joined, text_digest, SHA256_BYTES);
+    memcpy(joined + SHA256_BYTES, images_digest, SHA256_BYTES);
+    joined[64] = post->image_count;
+    joined[65] = raw_len[0];
+    joined[66] = raw_len[1];
+    memcpy(joined + 67, post->lang, EDITORIAL_LANG_BYTES);
+    (void)sha256_of(joined, sizeof joined, post->approved_hash);
+}
+
+static void fb_seed_pub(const posting_content_view *item) {
+    posting_content_pub *pub = &bench_pc_state.pubs[0];
+    pub->used = 1u;
+    memcpy(pub->pub_id, item->pub_id, EDITORIAL_ID_BYTES);
+    pub->post_id[0] = 0xBBu;
+    pub->revision = item->revision;
+    pub->channel = item->channel;
+    bench_pc_state.channel_route_ids[FACEBOOK_CHANNEL_SLOT - 1u] = item->route_ids;
+}
+
+void bench_set_content(const posting_content_view *item) {
+    posting_content_post *post = &bench_pc_state.posts[0];
+    uint16_t text_len = 0;
+    memset(&bench_pc_state, 0, sizeof bench_pc_state);
+    if (item->text.len <= EDITORIAL_TEXT_MAX) memcpy(&text_len, &item->text.len, sizeof text_len);
+    post->used = 1u;
+    post->post_id[0] = 0xBBu;
+    post->revision = item->revision;
+    post->channel = item->channel;
+    memcpy(post->lang, "en", 2);
+    post->state = item->approved != 0 ? EDITORIAL_POST_APPROVED_STATE : EDITORIAL_POST_DRAFT;
+    post->has_approval = item->approved;
+    post->text_bytes = text_len;
+    if (text_len > 0) memcpy(post->text, item->text.ptr, text_len);
+    fb_fill_hash(post);
+    fb_seed_pub(item);
+}
+
+static unsigned char *fb_reserve_fn(ev_out *evout, uint16_t kind, uint32_t len) {
+    (void)evout;
+    if (bench_out_used >= BENCH_RECORDS || len > BENCH_REC_MAX) return NULL;
+    bench_res_kind = kind;
+    bench_res_len = len;
+    memset(bench_out_bufs[bench_out_used], 0, len);
+    return bench_out_bufs[bench_out_used];
+}
+
+static void fb_commit_fn(ev_out *evout) {
+    (void)evout;
+    bench_out_heads[bench_out_used] = (ev_head){.len = bench_res_len, .kind = bench_res_kind, .seq = bench_next_seq,
+                                                .cause = bench_cur_cause,
+                                                .time_us = (int64_t)BENCH_TIME_S * BENCH_MICROS};
+    bench_out_payloads[bench_out_used] = bench_out_bufs[bench_out_used];
+    bench_next_seq++;
+    bench_out_used++;
+}
+
+static void *fb_scratch_fn(ev_out *evout, uint32_t *bytes) {
+    (void)evout;
+    *bytes = sizeof bench_scratch;
+    return &bench_scratch;
+}
+
+static void fold_fb_event(const ev_head *head, const unsigned char *payload) {
+    const ev_selector *sel = &facebook_module.selectors[0];
+    for (uint16_t idx = 0; idx < sel->fold_count; idx++) {
+        if (sel->folds[idx].kind == head->kind && head->len >= sel->folds[idx].least) {
+            sel->folds[idx].fold(&bench_state.book, head, payload);
+        }
+    }
+}
+
+static bool step_fb(uint16_t kind, const unsigned char *payload, uint32_t len, uint32_t tail_bytes) {
+    ev_head head = {.len = len, .kind = kind, .seq = bench_next_seq, .cause = bench_next_seq,
+                    .time_us = (int64_t)BENCH_TIME_S * BENCH_MICROS};
+    ev_view_read reads[2] = {{&bench_pc_state, sizeof bench_pc_state, 0},
+                             {&bench_state.book, sizeof bench_state.book, 0}};
+    ev_view evview = {.reads = reads, .read_count = 2,
+                      .tail = tail_bytes > 0 ? payload + (len - tail_bytes) : NULL, .tail_bytes = tail_bytes};
+    ev_out evout = {.reserve = fb_reserve_fn, .commit = fb_commit_fn, .scratch = fb_scratch_fn};
+    if (!bench_opened) return false;
+    bench_next_seq++; bench_cur_cause = head.seq; bench_out_used = 0;
+    for (uint16_t idx = 0; idx < facebook_module.handler_count; idx++) {
+        if (facebook_module.handlers[idx].kind == kind && len >= facebook_module.handlers[idx].least) {
+            facebook_module.handlers[idx].handle(&evview, &head, payload, &evout);
+        }
+    }
+    fold_fb_event(&head, payload);
+    for (uint32_t idx = 0; idx < bench_out_used; idx++) fold_fb_event(&bench_out_heads[idx], bench_out_payloads[idx]);
+    return true;
 }
 
 bool bench_step_go(const outcall_go *event, uint64_t *seq_out) {
-    evtest_event item = {.kind = CHANNELS_OUTCALL_GO, .len = sizeof *event, .payload = event,
-                         .time_us = (int64_t)BENCH_TIME_S * BENCH_MICROS, .stored = false};
+    unsigned char buf[sizeof *event];
     if (!bench_opened) return false;
-    if (seq_out != NULL) *seq_out = evtest_next_seq(&bench_kit.bench);
-    return evtest_kit_step(&bench_kit, &item) == EVTEST_OK;
+    if (seq_out != NULL) *seq_out = bench_next_seq;
+    memcpy(buf, event, sizeof *event);
+    return step_fb(CHANNELS_OUTCALL_GO, buf, sizeof *event, 0u);
 }
 
 static _Alignas(8) unsigned char answer_room[OUTCALL_ANSWERED_BYTES + 1024];
 
 bool bench_step_answered(const outcall_answered *event, core_str_t body) {
     uint32_t total = OUTCALL_ANSWERED_BYTES;
+    uint32_t body_len = 0;
     if (!bench_opened || body.len > 1024) return false;
+    memcpy(&body_len, &body.len, sizeof body_len);
     memcpy(answer_room, event, sizeof *event);
-    if (body.len > 0) {
-        size_t copy = body.len;
-        memcpy(answer_room + sizeof *event, body.ptr, copy);
-        for (size_t step = 0; step < copy; step++) total += 1u;
-    }
-    evtest_event item = {.kind = CHANNELS_OUTCALL_ANSWERED, .len = total, .payload = answer_room,
-                         .time_us = (int64_t)BENCH_TIME_S * BENCH_MICROS, .stored = false};
-    return evtest_kit_step(&bench_kit, &item) == EVTEST_OK;
+    if (body.len > 0) memcpy(answer_room + sizeof *event, body.ptr, body.len);
+    return step_fb(CHANNELS_OUTCALL_ANSWERED, answer_room, total + body_len, body_len);
 }
 
 bool bench_start(uint64_t starts) {
+    ev_started started = {.starts = starts};
+    unsigned char buf[sizeof started];
     if (!bench_opened) return false;
-    return evtest_kit_start(&bench_kit, starts, (int64_t)BENCH_TIME_S * BENCH_MICROS) == EVTEST_OK;
+    memcpy(buf, &started, sizeof started);
+    return step_fb(EV_KIND_STARTED, buf, sizeof started, 0u);
 }
 
 uint32_t bench_out_count(void) {
-    if (!bench_opened) return 0;
-    return evtest_output_count(&bench_kit.bench);
+    return bench_opened ? bench_out_used : 0u;
 }
 
 bool bench_out_at(uint32_t index, ev_head *head, const unsigned char **payload) {
-    if (!bench_opened) return false;
-    return evtest_output(&bench_kit.bench, index, head, payload);
+    if (!bench_opened || index >= bench_out_used) return false;
+    *head = bench_out_heads[index];
+    *payload = bench_out_payloads[index];
+    return true;
 }
 
 bool bench_contains(const unsigned char *hay, size_t hay_len, const char *needle) {

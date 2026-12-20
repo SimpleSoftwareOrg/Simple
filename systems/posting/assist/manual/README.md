@@ -27,7 +27,9 @@ Design sources: [docs/posting/records.md](../../../../docs/posting/records.md),
 | `manual_waiting_for_channel` | Returns the count of open packs waiting on one channel (`1..16`). |
 | `manual_history_of` | Returns the linked or closed history record for one `pub_id`. |
 
-`manual_module` exposes the `assist.manual` selector (`ev_module`) folding all four `assist.manual_*` entries.
+`manual_module` exposes the `assist.manual` selector (`ev_module`) folding `assist.manual_*`, `editorial.pub_due` (via slot 0),
+`assist.clock.tick`, and `assist.clock.wake`. The `editorial.pub_due` handler queues pending due events (`pending_due[64]`) and
+emits `assist.clock.wake`; `assist.clock.tick` drains one queued event per tick using `posting.content` to read the approved hash.
 No credential, token, secret, or network fetch exists in this module.
 
 ## Checklist codes
@@ -78,6 +80,6 @@ No credential, token, secret, or network fetch exists in this module.
 - History cap: `4,096` linked or closed packs; oldest entry evicted when full.
 - Recorded link length: `1..512` bytes, printable non-space ASCII (`0x21..0x7E`), `https://` scheme with host.
 - Image base length: `1..256` bytes, same shape rules as recorded links.
-- State size: `manual_state` is `2,267,424` bytes (`<= EV_MAX_STATE_BYTES`).
+- State size: `manual_state` is `2,270,568` bytes (`<= EV_MAX_STATE_BYTES`).
 - `manual_fold` checks every stored field, reserved byte, tail length sum, URL shape, and state transition; invalid
   records are ignored and increment `unapplied` (saturating at `UINT32_MAX`).

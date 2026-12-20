@@ -9,9 +9,10 @@ and fills checked `editorial.pub_*` or `editorial.rejected` events into a caller
 | Part | Content |
 |---|---|
 | module name | `editorial.publications`; descriptor `publications_module` |
-| selector | `editorial.publications` (`publications_book`, 5,226,640 bytes) |
-| folds | `editorial.pub_due`, `pub_in_flight`, `pub_live`, `pub_failed`, `pub_unknown`, `pub_waits_person`, `rejected`, `channel_set`, `channel_desc` |
-| handlers | `editorial.pub_due_checked`, `editorial.pub_flight_report`, `editorial.pub_live_report`, `editorial.pub_failed_report`, `editorial.pub_unknown_report`, `editorial.pub_wait_report` |
+| selector | `editorial.publications` (`publications_book`, 5,250,080 bytes) |
+| folds | `editorial.pub_due`, `pub_in_flight`, `pub_live`, `pub_failed`, `pub_unknown`, `pub_waits_person`, `rejected`, `channel_set`, `channel_desc`, `clock.tick`, `clock.wake`, and 11 foreign slots |
+| handlers | `editorial.pub_due_checked`, 5 `pub_*_report` handlers, `clock.tick`, and 9 cross-subsystem wake handlers |
+| slots | 11 (`channels.started`, `ended`, `alert`, `refusal_text`; `assist.job_opened`, `claimed`, `lease_expired`, `reported`; `assist.manual_opened`, `link_recorded`, `closed`) |
 | reads | `editorial.publications` |
 | emits | checked `editorial.pub_*` facts or `editorial.rejected` (duplicate system `pub_due` emits nothing) |
 | state | `publications_state` (the book alone); no allocation, no writable globals, no I/O |
@@ -106,6 +107,7 @@ All selectors clamp stored counts to 4,096 and stored text lengths to catalog ca
 | `src/publications_fold.c` | event folds with stored-value bounds checks |
 | `src/publications_apply.c` | checked transitions emitting `pub_*` or `editorial.rejected` |
 | `src/publications_select.c` | bounded selectors |
+| `src/publications_links.c` | cross-subsystem folds (`refusals[16]`, `jobs[64]`, `pending[32]`) and `clock.tick` drain via wake exception |
 | `tests/publications_bench.*` | `evtest_kit` bench and seed helpers |
 | `tests/publications_*_test.c` | key, transition, fold, and selector tests |
 | `tests/publications_fuzz.c` | fuzz target folding extreme stored records before requests |

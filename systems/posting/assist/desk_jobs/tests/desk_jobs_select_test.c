@@ -33,7 +33,7 @@ static void t_limits_pinned_by_literal_value(ctest_t *test) {
     CHECK_EQ_U64(test, DESK_PLAYBOOK_SLOT_BYTES, 72);
     CHECK_EQ_U64(test, DESK_OPEN_JOB_BYTES, 192);
     CHECK_EQ_U64(test, DESK_EVIDENCE_RECORD_BYTES, 304);
-    CHECK_EQ_U64(test, DESK_JOBS_STATE_BYTES, 1258664);
+    CHECK_EQ_U64(test, DESK_JOBS_STATE_BYTES, 1261808);
     CHECK_EQ_STR(test, desk_jobs_text_selector(), "posts_text_of");
 }
 

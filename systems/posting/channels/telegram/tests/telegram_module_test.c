@@ -12,7 +12,8 @@ static bool take_result(outcall_result *result) {
     return true;
 }
 
-static telegram_content mod_content;
+static posting_content_view mod_content;
+static char mod_text[EDITORIAL_TEXT_MAX];
 
 static void t_module_send_photo_go_and_answer_round_trip(ctest_t *test) {
     outcall_go go_ev = tg_bench_make_go(CHANNELS_OP_SEND, NULL);
@@ -21,10 +22,8 @@ static void t_module_send_photo_go_and_answer_round_trip(ctest_t *test) {
     outcall_answered ans;
     outcall_result result;
     channels_done_arg done;
-    tg_bench_default_content(&mod_content);
-    mod_content.has_photo = 1u;
-    mod_content.photo_url_bytes = strlen(tg_fx_photo_url) & UINT16_MAX;
-    memcpy(mod_content.photo_url, tg_fx_photo_url, mod_content.photo_url_bytes);
+    tg_bench_default_content(&mod_content, mod_text);
+    tg_bench_set_photo(&mod_content, tg_fx_photo_url);
     CHECK(test, tg_bench_open());
     tg_bench_set_content(&mod_content);
     CHECK(test, tg_bench_send_go(&go_ev));
@@ -89,7 +88,42 @@ static void t_module_check_go_emits_not_supported_refusal(ctest_t *test) {
     CHECK_EQ_U64(test, result.exchanged, 0);
     memcpy(&done, result.done_arg, sizeof done);
     CHECK_EQ_U64(test, done.flags, CHANNELS_DONE_FLAG_NOT_SENT);
-    CHECK_EQ_U64(test, done.error_code, TELEGRAM_REFUSE_NOT_SUPPORTED);
+    CHECK_EQ_U64(test, done.error_code, 1);
+}
+
+static void t_module_refusal_emits_refusal_text_before_result(ctest_t *test) {
+    outcall_go go_ev = tg_bench_make_go(CHANNELS_OP_SEND, NULL);
+    ev_head head;
+    const unsigned char *payload = NULL;
+    outcall_answered ans;
+    channels_refusal_text ref;
+    outcall_result result;
+    CHECK(test, tg_bench_open());
+    CHECK(test, tg_bench_send_go(&go_ev));
+    CHECK(test, tg_bench_output(0, &head, &payload));
+    ans = tg_bench_make_answered(head.cause, 400u, 0u, 1u);
+    ans.body_bytes = (uint32_t)strlen(tg_fx_err_400_entities);
+    CHECK(test, tg_bench_send_answered(&ans, core_str_from_cstr(tg_fx_err_400_entities)));
+    CHECK_EQ_U64(test, tg_bench_outputs(), 2);
+    CHECK(test, tg_bench_output(0, &head, &payload));
+    CHECK_EQ_U64(test, head.kind, CHANNELS_REFUSAL_TEXT);
+    memcpy(&ref, payload, sizeof ref);
+    CHECK_EQ_U64(test, ref.http_status, 400);
+    CHECK_EQ_U64(test, ref.channel, CHANNELS_SLOT_BOT);
+    CHECK(test, tg_bench_str_is((core_str_t){(const char *)(payload + sizeof ref), ref.text_bytes},
+                                "Bad Request: message text is invalid"));
+    CHECK(test, tg_bench_output(1, &head, &payload));
+    CHECK_EQ_U64(test, head.kind, CHANNELS_OUTCALL_RESULT);
+    memcpy(&result, payload, sizeof result);
+    CHECK_EQ_U64(test, result.outcome, OUTCALL_OUTCOME_REFUSED);
+}
+
+static void t_module_ignores_other_service_go(ctest_t *test) {
+    outcall_go go_ev = tg_bench_make_go(CHANNELS_OP_SEND, NULL);
+    go_ev.service = CHANNELS_SERVICE_BROADCAST;
+    CHECK(test, tg_bench_open());
+    CHECK(test, tg_bench_send_go(&go_ev));
+    CHECK_EQ_U64(test, tg_bench_outputs(), 0);
 }
 
 static void t_module_unknown_go_seq_and_duplicate_ignored(ctest_t *test) {
@@ -133,5 +167,7 @@ CTEST_SUITE("telegram_module",
              t_module_edit_not_modified_preserves_ref_from_go_table},
             {"module_delete_ok_preserves_ref_from_go_table", t_module_delete_ok_preserves_ref_from_go_table},
             {"module_check_go_emits_not_supported_refusal", t_module_check_go_emits_not_supported_refusal},
+            {"module_refusal_emits_refusal_text_before_result", t_module_refusal_emits_refusal_text_before_result},
+            {"module_ignores_other_service_go", t_module_ignores_other_service_go},
             {"module_unknown_go_seq_and_duplicate_ignored", t_module_unknown_go_seq_and_duplicate_ignored},
             {"module_restart_clears_go_table", t_module_restart_clears_go_table})

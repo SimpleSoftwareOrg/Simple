@@ -2,6 +2,19 @@
 
 #include "systems/posting/channels/gbp/src/gbp_request_part.h"
 
+uint32_t gbp_refuse_code(gbp_req_reason reason) {
+    if (reason == GBP_REQ_OK) return CHANNELS_REFUSE_NONE;
+    if (reason == GBP_REQ_UNSUPPORTED_OP) return CHANNELS_REFUSE_UNSUPPORTED_OP;
+    if (reason == GBP_REQ_BAD_ARG || reason == GBP_REQ_BAD_SERVICE || reason == GBP_REQ_BAD_NAME) {
+        return CHANNELS_REFUSE_BAD_ROUTE;
+    }
+    if (reason == GBP_REQ_TEXT_LIMIT || reason == GBP_REQ_TITLE_LIMIT || reason == GBP_REQ_MEDIA_LIMIT ||
+        reason == GBP_REQ_TOO_LARGE) {
+        return CHANNELS_REFUSE_OVER_LIMIT;
+    }
+    return CHANNELS_REFUSE_CONTENT_MISSING;
+}
+
 static gbp_request_work *work_in(gbp_request_scratch *scratch) {
     void *raw;
     gbp_request_work *work;

@@ -59,29 +59,18 @@ static void init_due_record(publications_record *record, const editorial_pub_due
     memset(record, 0, sizeof *record);
     memcpy(record->pub_id, event->pub_id, EDITORIAL_ID_BYTES);
     memcpy(record->post_id, event->post_id, EDITORIAL_ID_BYTES);
-    record->due_utc = event->due_utc;
-    record->created_us = time_us;
-    record->changed_us = time_us;
-    record->revision = event->revision;
-    record->attempt = event->attempt;
-    record->state = EDITORIAL_PUB_DUE_STATE;
-    record->channel = event->channel;
-    record->mode = event->mode;
-    record->actor = EDITORIAL_PUB_ACTOR_SYSTEM;
+    record->due_utc = event->due_utc; record->created_us = time_us; record->changed_us = time_us;
+    record->revision = event->revision; record->attempt = event->attempt;
+    record->state = EDITORIAL_PUB_DUE_STATE; record->channel = event->channel;
+    record->mode = event->mode; record->actor = EDITORIAL_PUB_ACTOR_SYSTEM;
 }
 
 static void requeue_due_record(publications_book *book, uint32_t slot, const editorial_pub_due *event, int64_t time_us) {
     publications_record *record = &book->records[slot];
-    record->due_utc = event->due_utc;
-    record->changed_us = time_us;
-    record->attempt = event->attempt;
-    record->mode = event->mode;
-    record->state = EDITORIAL_PUB_DUE_STATE;
-    record->outcome = 0;
-    record->retryable = 0;
-    record->http_status = 0;
-    record->reason = 0;
-    record->text_bytes = 0;
+    record->due_utc = event->due_utc; record->changed_us = time_us;
+    record->attempt = event->attempt; record->mode = event->mode;
+    record->state = EDITORIAL_PUB_DUE_STATE; record->outcome = 0; record->retryable = 0;
+    record->http_status = 0; record->reason = 0; record->text_bytes = 0;
     memset(book->texts[slot], 0, EDITORIAL_ERROR_MAX);
 }
 
@@ -126,13 +115,11 @@ void publications_book_on_pub_in_flight(void *state, const ev_head *head, const 
     if (slot == PUBLICATIONS_NO_SLOT) return;
     move.actor = flight_actor_map(event->actor);
     if (!allow_fold_move(book, slot, EDITORIAL_PUB_IN_FLIGHT_STATE, &move)) return;
-    book->records[slot].call_seq = event->call_seq;
-    book->records[slot].deadline_utc = event->deadline_utc;
-    book->records[slot].call = event->call;
-    book->records[slot].attempt = event->attempt;
-    book->records[slot].actor = move.actor;
-    book->records[slot].state = EDITORIAL_PUB_IN_FLIGHT_STATE;
+    book->records[slot].call_seq = event->call_seq; book->records[slot].deadline_utc = event->deadline_utc;
+    book->records[slot].call = event->call; book->records[slot].attempt = event->attempt;
+    book->records[slot].actor = move.actor; book->records[slot].state = EDITORIAL_PUB_IN_FLIGHT_STATE;
     book->records[slot].changed_us = head->time_us;
+    publications_clear_pending(book, event->pub_id, PUBLICATIONS_OP_FLIGHT);
 }
 
 static void apply_live_data(publications_book *book, uint32_t slot, const editorial_pub_live *event, ev_bytes tail) {
@@ -144,10 +131,8 @@ static void apply_live_data(publications_book *book, uint32_t slot, const editor
         store_text(book->remote_ids[slot], EDITORIAL_REMOTE_ID_MAX, remote, &book->records[slot].remote_id_bytes);
         store_text(book->urls[slot], EDITORIAL_URL_MAX, url, &book->records[slot].url_bytes);
     }
-    book->records[slot].live_utc = event->live_utc;
-    book->records[slot].person = event->person;
-    book->records[slot].actor = event->actor;
-    book->records[slot].confirmed = event->confirmed;
+    book->records[slot].live_utc = event->live_utc; book->records[slot].person = event->person;
+    book->records[slot].actor = event->actor; book->records[slot].confirmed = event->confirmed;
     book->records[slot].state = EDITORIAL_PUB_LIVE_STATE;
 }
 
@@ -163,6 +148,7 @@ void publications_book_on_pub_live(void *state, const ev_head *head, const edito
     if (!allow_fold_move(book, slot, EDITORIAL_PUB_LIVE_STATE, &move)) return;
     apply_live_data(book, slot, event, tail);
     book->records[slot].changed_us = head->time_us;
+    publications_clear_pending(book, event->pub_id, PUBLICATIONS_OP_LIVE);
 }
 
 void publications_book_on_pub_failed(void *state, const ev_head *head, const editorial_pub_failed *event, ev_bytes tail) {
@@ -175,13 +161,11 @@ void publications_book_on_pub_failed(void *state, const ev_head *head, const edi
     move.actor = event->actor;
     if (!allow_fold_move(book, slot, EDITORIAL_PUB_FAILED_STATE, &move)) return;
     store_text(book->texts[slot], EDITORIAL_ERROR_MAX, tail, &book->records[slot].text_bytes);
-    book->records[slot].person = event->person;
-    book->records[slot].http_status = event->http_status;
-    book->records[slot].outcome = event->outcome;
-    book->records[slot].actor = event->actor;
-    book->records[slot].retryable = event->retryable;
-    book->records[slot].state = EDITORIAL_PUB_FAILED_STATE;
+    book->records[slot].person = event->person; book->records[slot].http_status = event->http_status;
+    book->records[slot].outcome = event->outcome; book->records[slot].actor = event->actor;
+    book->records[slot].retryable = event->retryable; book->records[slot].state = EDITORIAL_PUB_FAILED_STATE;
     book->records[slot].changed_us = head->time_us;
+    publications_clear_pending(book, event->pub_id, PUBLICATIONS_OP_FAILED);
 }
 
 void publications_book_on_pub_unknown(void *state, const ev_head *head, const editorial_pub_unknown *event) {
@@ -194,13 +178,11 @@ void publications_book_on_pub_unknown(void *state, const ev_head *head, const ed
         bump_counter(&book->n_ignored);
         return;
     }
-    book->records[slot].call_seq = event->call_seq;
-    book->records[slot].next_check_utc = event->next_check_utc;
-    book->records[slot].http_status = event->http_status;
-    book->records[slot].reason = event->reason;
-    book->records[slot].checks_done = event->checks_done;
-    book->records[slot].state = EDITORIAL_PUB_UNKNOWN_STATE;
+    book->records[slot].call_seq = event->call_seq; book->records[slot].next_check_utc = event->next_check_utc;
+    book->records[slot].http_status = event->http_status; book->records[slot].reason = event->reason;
+    book->records[slot].checks_done = event->checks_done; book->records[slot].state = EDITORIAL_PUB_UNKNOWN_STATE;
     book->records[slot].changed_us = head->time_us;
+    publications_clear_pending(book, event->pub_id, PUBLICATIONS_OP_UNKNOWN);
 }
 
 static bool wait_allowed_in_fold(const publications_record *record) {
@@ -220,10 +202,9 @@ void publications_book_on_pub_waits_person(void *state, const ev_head *head,
         return;
     }
     store_text(book->texts[slot], EDITORIAL_NOTE_MAX, tail, &book->records[slot].text_bytes);
-    book->records[slot].call_seq = event->call_seq;
-    book->records[slot].reason = event->reason;
-    book->records[slot].state = EDITORIAL_PUB_WAITS_PERSON_STATE;
-    book->records[slot].changed_us = head->time_us;
+    book->records[slot].call_seq = event->call_seq; book->records[slot].reason = event->reason;
+    book->records[slot].state = EDITORIAL_PUB_WAITS_PERSON_STATE; book->records[slot].changed_us = head->time_us;
+    publications_clear_pending(book, event->pub_id, PUBLICATIONS_OP_WAIT);
 }
 
 void publications_book_on_rejected(void *state, const ev_head *head, const editorial_rejected *event) {
@@ -240,9 +221,7 @@ void publications_book_on_channel_set(void *state, const ev_head *head, const ed
     if (book == NULL || event == NULL || event->channel == 0 || event->channel > EDITORIAL_CHANNELS_MAX) return;
     if (event->mode < EDITORIAL_MODE_API || event->mode > EDITORIAL_MODE_DESK || event->enabled > 1u) return;
     slot = &book->channels[event->channel - 1u];
-    slot->channel = event->channel;
-    slot->mode = event->mode;
-    slot->enabled = event->enabled;
+    slot->channel = event->channel; slot->mode = event->mode; slot->enabled = event->enabled;
 }
 
 void publications_book_on_channel_desc(void *state, const ev_head *head, const editorial_channel_desc *event) {
@@ -255,9 +234,6 @@ void publications_book_on_channel_desc(void *state, const ev_head *head, const e
         return;
     }
     slot = &book->channels[event->channel - 1u];
-    slot->channel = event->channel;
-    slot->mode = event->mode;
-    slot->outcome_class = event->outcome_class;
-    slot->enabled = event->enabled;
-    slot->has_desc = 1u;
+    slot->channel = event->channel; slot->mode = event->mode; slot->outcome_class = event->outcome_class;
+    slot->enabled = event->enabled; slot->has_desc = 1u;
 }

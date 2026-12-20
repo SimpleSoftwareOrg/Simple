@@ -3,9 +3,11 @@
 
 #include "systems/posting/channels/facebook/facebook.h"
 
+const posting_content_state *facebook_read_content(const ev_view *view);
 const facebook_book *facebook_read_book(const ev_view *view);
 unsigned char *facebook_emit_request(ev_out *out, const outcall_request *event, uint32_t tail_bytes);
 bool facebook_emit_result(ev_out *out, const outcall_result *event);
+unsigned char *facebook_emit_refusal(ev_out *out, const channels_refusal_text *event, uint32_t tail_bytes);
 
 void facebook_book_on_outcall_go(facebook_book *book, const ev_head *head, const outcall_go *event);
 void facebook_book_on_outcall_answered(facebook_book *book, const ev_head *head, const outcall_answered *event);

@@ -135,19 +135,105 @@ static bool body_from_event(const ev_view *view, const outcall_answered *event, 
     return true;
 }
 
-void viber_on_answered(const ev_view *view, const ev_head *head, const outcall_answered *event, ev_out *out) {
+static const viber_go_slot *find_go(const viber_go_table *table, uint64_t go_seq) {
+    if (table == NULL) return NULL;
+    for (uint32_t idx = 0; idx < VIBER_GO_SLOTS; idx++) {
+        const viber_go_slot *slot = &table->slots[idx];
+        if (slot->used != 0 && slot->answered == 0 && slot->go_seq == go_seq) return slot;
+    }
+    return NULL;
+}
+
+void viber_gos_on_started(void *state, const ev_head *head, const ev_started *event) {
+    viber_go_table *table = state;
+    (void)head;
+    (void)event;
+    if (table != NULL) memset(table, 0, sizeof *table);
+}
+
+void viber_gos_on_go(void *state, const ev_head *head, const outcall_go *event) {
+    viber_go_table *table = state;
+    channels_call_arg arg;
+    uint32_t idx;
+    viber_go_slot *slot;
+    if (table == NULL || head == NULL || event == NULL || event->service != VIBER_SERVICE) return;
+    memcpy(&arg, event->arg, sizeof arg);
+    idx = table->next_slot % VIBER_GO_SLOTS;
+    slot = &table->slots[idx];
+    memset(slot, 0, sizeof *slot);
+    slot->go_seq = head->seq;
+    memcpy(slot->pub_id, arg.pub_id, CHANNELS_ID_BYTES);
+    slot->call = event->call;
+    slot->operation = event->operation;
+    slot->channel = arg.channel;
+    slot->used = 1u;
+    table->next_slot = (idx + 1u) % VIBER_GO_SLOTS;
+}
+
+static void mark_viber_answered(viber_go_table *table, uint64_t go_seq) {
+    if (table == NULL) return;
+    for (uint32_t idx = 0; idx < VIBER_GO_SLOTS; idx++) {
+        if (table->slots[idx].used != 0 && table->slots[idx].go_seq == go_seq) {
+            table->slots[idx].answered = 1u;
+            return;
+        }
+    }
+}
+
+void viber_gos_on_answered(void *state, const ev_head *head, const outcall_answered *event) {
+    (void)head;
+    if (event != NULL) mark_viber_answered(state, event->go_seq);
+}
+
+void viber_gos_on_result(void *state, const ev_head *head, const outcall_result *event) {
+    (void)head;
+    if (event != NULL) mark_viber_answered(state, event->go_seq);
+}
+
+void viber_gos_on_done(void *state, const ev_head *head, const outcall_done *event) {
+    viber_go_table *table = state;
+    (void)head;
+    if (table == NULL || event == NULL || event->service != VIBER_SERVICE) return;
+    for (uint32_t idx = 0; idx < VIBER_GO_SLOTS; idx++) {
+        if (table->slots[idx].used != 0 && table->slots[idx].call == event->call &&
+            table->slots[idx].operation == event->operation) {
+            memset(&table->slots[idx], 0, sizeof table->slots[idx]);
+            return;
+        }
+    }
+}
+
+static void emit_viber_refusal(ev_out *evout, const viber_go_slot *slot, const outcall_result *result,
+                               viber_parse_work *work) {
+    channels_refusal_text ref = {.go_seq = result->go_seq, .call = slot->call,
+                                 .http_status = result->http_status, .channel = slot->channel};
+    uint8_t safe_len;
+    unsigned char *tail;
+    if (result->outcome != OUTCALL_OUTCOME_REFUSED || work->parsed.message_bytes == 0) return;
+    safe_len = channels_sanitize_refusal(work->parsed.status_message, work->parsed.message_bytes, work->safe_refusal);
+    if (safe_len == 0) return;
+    memcpy(ref.pub_id, slot->pub_id, CHANNELS_ID_BYTES);
+    ref.text_bytes = safe_len;
+    tail = viber_emit_refusal(evout, &ref, safe_len);
+    if (tail == NULL) return;
+    memcpy(tail, work->safe_refusal, safe_len);
+    ev_commit(evout);
+}
+
+void viber_on_answered(const ev_view *evview, const ev_head *head, const outcall_answered *event, ev_out *evout) {
+    const viber_go_slot *slot = find_go(viber_read_gos(evview), event->go_seq);
     outcall_result result;
     core_str_t body;
     uint32_t bytes = 0;
-    viber_parse_scratch *scratch = ev_scratch(out, &bytes);
-    bool body_ok;
+    viber_parse_work *work = ev_scratch(evout, &bytes);
+    void *scratch_room = work;
     (void)head;
-    if (event->go_seq == 0 || scratch == NULL || bytes < sizeof(viber_parse_work)) return;
-    body_ok = body_from_event(view, event, &body);
-    if (!body_ok) {
-        body.ptr = NULL;
-        body.len = 1;
+    if (slot == NULL || work == NULL || bytes < sizeof(viber_parse_work)) return;
+    if (!body_from_event(evview, event, &body)) { body.ptr = NULL; body.len = 1; }
+    viber_parse_answered(event, body, scratch_room, &result);
+    if (event->outcome == DRV_ANSWERED && event->status == VIBER_HTTP_OK && body.ptr != NULL) {
+        viber_parse_body(body, scratch_room, &work->parsed);
+        emit_viber_refusal(evout, slot, &result, work);
     }
-    viber_parse_answered(event, body, scratch, &result);
-    (void)viber_emit_result(out, &result);
+    (void)viber_emit_result(evout, &result);
 }

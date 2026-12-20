@@ -184,6 +184,36 @@ const drafting_state *posting_bench_drafting(const posting_bench *bench) {
     return evplan_state(&bench->plan, 0, sel, &bytes);
 }
 
+const posting_content_state *posting_bench_content(const posting_bench *bench) {
+    uint32_t bytes = 0;
+    uint16_t sel = evplan_selector_named(&bench->plan, 0, "posting.content");
+    return evplan_state(&bench->plan, 0, sel, &bytes);
+}
+
+const chan_sync_book *posting_bench_sync(const posting_bench *bench) {
+    uint32_t bytes = 0;
+    uint16_t sel = evplan_selector_named(&bench->plan, 0, "channels.sync");
+    return evplan_state(&bench->plan, 0, sel, &bytes);
+}
+
+const chan_watch_book *posting_bench_watch(const posting_bench *bench) {
+    uint32_t bytes = 0;
+    uint16_t sel = evplan_selector_named(&bench->plan, 0, "channels.watch");
+    return evplan_state(&bench->plan, 0, sel, &bytes);
+}
+
+const desk_jobs_state *posting_bench_desk(const posting_bench *bench) {
+    uint32_t bytes = 0;
+    uint16_t sel = evplan_selector_named(&bench->plan, 0, "assist.desk_jobs");
+    return evplan_state(&bench->plan, 0, sel, &bytes);
+}
+
+const manual_state *posting_bench_manual(const posting_bench *bench) {
+    uint32_t bytes = 0;
+    uint16_t sel = evplan_selector_named(&bench->plan, 0, "assist.manual");
+    return evplan_state(&bench->plan, 0, sel, &bytes);
+}
+
 static uint8_t low_byte_of(uint32_t value) {
     uint32_t masked = value & 0xFFu;
     uint8_t byte;

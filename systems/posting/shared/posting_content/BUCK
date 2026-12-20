@@ -1,0 +1,63 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "posting_content",
+    srcs = [
+        "src/posting_content_fold.c",
+        "src/posting_content_fold_event.c",
+        "src/posting_content_glue.c",
+        "src/posting_content_select.c",
+        "src/posting_content_shape.c",
+        "src/posting_content_time.c",
+    ],
+    headers = [
+        "posting_content.h",
+        "src/posting_content_glue.h",
+        "src/posting_content_internal.h",
+    ],
+    deps = [
+        "//lib/fmt/sha256:sha256",
+        "//systems/posting/foreign:foreign",
+    ],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//lib/fmt/post:post",
+        "//lib/rt/evcontract:evcontract",
+        "//lib/rt/evdecl:evdecl",
+        "//systems/posting/editorial/catalog:catalog",
+        "//systems/venue/calendar/catalog:catalog",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+_TEST_DEPS = [
+    ":posting_content",
+    "//lib/fmt/sha256:sha256",
+    "//systems/posting/editorial/catalog:catalog",
+    "//systems/posting/foreign:foreign",
+    "//systems/venue/calendar/catalog:catalog",
+]
+
+c_test(
+    name = "posting_content_test",
+    srcs = ["tests/posting_content_test.c"],
+    deps = _TEST_DEPS,
+)
+
+c_test(
+    name = "posting_content_evict_test",
+    srcs = ["tests/posting_content_evict_test.c"],
+    deps = _TEST_DEPS,
+)
+
+c_test(
+    name = "posting_content_shape_test",
+    srcs = ["tests/posting_content_shape_test.c"],
+    deps = _TEST_DEPS,
+)
+
+c_fuzz(
+    name = "posting_content_fuzz",
+    srcs = ["tests/posting_content_fuzz.c"],
+    deps = _TEST_DEPS,
+)

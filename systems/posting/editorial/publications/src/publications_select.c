@@ -83,14 +83,11 @@ static void insert_channel_view(publications_channel_view *out, size_t cap, size
 static publications_channel_view build_channel_view(const publications_book *book, uint32_t slot) {
     const publications_record *record = &book->records[slot];
     publications_channel_view item;
-    memset(&item, 0, sizeof item);
-    memcpy(item.pub_id, record->pub_id, EDITORIAL_ID_BYTES);
+    memset(&item, 0, sizeof item); memcpy(item.pub_id, record->pub_id, EDITORIAL_ID_BYTES);
     item.remote_id = bounded_slice(book->remote_ids[slot], record->remote_id_bytes, EDITORIAL_REMOTE_ID_MAX);
     item.url = bounded_slice(book->urls[slot], record->url_bytes, EDITORIAL_URL_MAX);
-    item.revision = record->revision;
-    item.channel = record->channel;
-    item.state = record->state;
-    item.confirmed = record->confirmed;
+    item.revision = record->revision; item.channel = record->channel;
+    item.state = record->state; item.confirmed = record->confirmed;
     return item;
 }
 
@@ -145,12 +142,8 @@ static void insert_unknown_view(publications_unknown_view *out, size_t cap, size
 
 static publications_unknown_view build_unknown_view(const publications_record *record) {
     publications_unknown_view item;
-    memset(&item, 0, sizeof item);
-    item.record = record;
-    item.next_check_utc = record->next_check_utc;
-    item.checks_done = record->checks_done;
-    item.reason = record->reason;
-    item.channel = record->channel;
+    memset(&item, 0, sizeof item); item.record = record; item.next_check_utc = record->next_check_utc;
+    item.checks_done = record->checks_done; item.reason = record->reason; item.channel = record->channel;
     return item;
 }
 

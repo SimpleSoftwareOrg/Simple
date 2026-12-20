@@ -3,11 +3,17 @@
 #include "ctest/ctest.h"
 #include "systems/posting/channels/facebook/tests/facebook_bench.h"
 
+static posting_content_view fb_view;
+
 static outcall_go make_go(uint16_t service, uint16_t operation, const char *ref_text) {
     outcall_go event;
     channels_call_arg arg;
     memset(&event, 0, sizeof event);
     memset(&arg, 0, sizeof arg);
+    arg.pub_id[0] = 0xAAu;
+    arg.revision = 1u;
+    arg.channel = FACEBOOK_CHANNEL_SLOT;
+    arg.step = CHANNELS_STEP_SINGLE;
     event.starts = 1;
     event.call = 12;
     event.service = service;
@@ -16,11 +22,34 @@ static outcall_go make_go(uint16_t service, uint16_t operation, const char *ref_
     event.attempt = 1;
     if (ref_text != NULL) {
         size_t len = strlen(ref_text);
-        arg.ref_bytes = (uint8_t)len;
+        uint8_t len_u8 = 0;
+        memcpy(&len_u8, &len, sizeof len_u8);
+        arg.ref_bytes = len_u8;
         memcpy(arg.ref, ref_text, len);
     }
     memcpy(event.arg, &arg, sizeof arg);
     return event;
+}
+
+static void load_send_view(const char *page_id, const char *message, uint8_t approved) {
+    memset(&fb_view, 0, sizeof fb_view);
+    fb_view.pub_id[0] = 0xAAu;
+    fb_view.revision = 1u;
+    fb_view.channel = FACEBOOK_CHANNEL_SLOT;
+    fb_view.approved = approved;
+    fb_view.text = core_str_from_cstr(message);
+    if (page_id != NULL) {
+        uint8_t plen = 0;
+        size_t raw = strlen(page_id);
+        memcpy(&plen, &raw, sizeof plen);
+        fb_view.route_ids.present = 1u;
+        fb_view.route_ids.count = 1u;
+        fb_view.route_ids.channel = FACEBOOK_CHANNEL_SLOT;
+        fb_view.route_ids.items[0].kind = EDITORIAL_ROUTE_ID_PAGE;
+        fb_view.route_ids.items[0].len = plen;
+        memcpy(fb_view.route_ids.items[0].value, page_id, plen);
+    }
+    bench_set_content(&fb_view);
 }
 
 static void t_module_builds_check_without_leaking_credentials(ctest_t *test) {
@@ -55,10 +84,31 @@ static void t_module_builds_delete_without_leaking_credentials(ctest_t *test) {
     CHECK(test, !bench_contains(payload, head.len, FX_TOKEN));
 }
 
+static void t_module_send_uses_posting_content_and_route_page_id(ctest_t *test) {
+    ev_head head;
+    const unsigned char *payload = NULL;
+    outcall_request fixed;
+    bench_filled_request filled;
+    outcall_go send_go = make_go(4, 1, NULL);
+    CHECK(test, bench_open());
+    load_send_view(FX_PAGE_ID, "Approved show text", 1u);
+    CHECK(test, bench_step_go(&send_go, NULL));
+    CHECK_EQ_U64(test, bench_out_count(), 1);
+    CHECK(test, bench_out_at(0, &head, &payload));
+    CHECK_EQ_U64(test, head.kind, CHANNELS_OUTCALL_REQUEST);
+    CHECK(test, !bench_contains(payload, head.len, FX_TOKEN));
+    memcpy(&fixed, payload, sizeof fixed);
+    CHECK(test, bench_fill_event(&fixed, payload + sizeof fixed, head.len - (uint32_t)sizeof fixed, &filled));
+    CHECK(test, bench_str_is(filled.method, "POST"));
+    CHECK(test, bench_str_is(filled.path, "/v21.0/100000000001/feed"));
+    CHECK(test, bench_str_is(filled.body, "message=Approved%20show%20text"));
+}
+
 static void t_module_refuses_unsupported_ops_and_ignores_other_services(ctest_t *test) {
     ev_head head;
     const unsigned char *payload = NULL;
     outcall_result result;
+    channels_done_arg done;
     outcall_go refresh_go = make_go(4, 5, NULL);
     outcall_go other_go = make_go(1, 4, NULL);
     outcall_go send_go = make_go(4, 1, NULL);
@@ -70,10 +120,46 @@ static void t_module_refuses_unsupported_ops_and_ignores_other_services(ctest_t 
     CHECK(test, bench_out_at(0, &head, &payload));
     CHECK_EQ_U64(test, head.kind, CHANNELS_OUTCALL_RESULT);
     memcpy(&result, payload, sizeof result);
+    memcpy(&done, result.done_arg, sizeof done);
     CHECK_EQ_U64(test, result.outcome, 1);
+    CHECK_EQ_U64(test, done.error_code, 1);
+    load_send_view(FX_PAGE_ID, "Draft only", 0u);
     CHECK(test, bench_step_go(&send_go, NULL));
     CHECK_EQ_U64(test, bench_out_count(), 1);
     CHECK(test, bench_out_at(0, &head, &payload));
+    memcpy(&result, payload, sizeof result);
+    memcpy(&done, result.done_arg, sizeof done);
+    CHECK_EQ_U64(test, result.outcome, 1);
+    CHECK_EQ_U64(test, done.error_code, 2);
+}
+
+static void t_module_refusal_emits_refusal_text_before_result(ctest_t *test) {
+    static const char err_body[] = "{\"error\":{\"message\":\"Bad param\\nline\",\"code\":100}}";
+    uint64_t go_seq = 0;
+    ev_head head;
+    const unsigned char *payload = NULL;
+    channels_refusal_text ref;
+    outcall_result result;
+    outcall_go send_go = make_go(4, 1, NULL);
+    outcall_answered answered;
+    CHECK(test, bench_open());
+    load_send_view(FX_PAGE_ID, "Approved show text", 1u);
+    CHECK(test, bench_step_go(&send_go, &go_seq));
+    memset(&answered, 0, sizeof answered);
+    answered.go_seq = go_seq;
+    answered.status = 400;
+    answered.exchanged = 1;
+    answered.body_bytes = (uint32_t)(sizeof err_body - 1u);
+    CHECK(test, bench_step_answered(&answered, core_str_from_cstr(err_body)));
+    CHECK_EQ_U64(test, bench_out_count(), 2);
+    CHECK(test, bench_out_at(0, &head, &payload));
+    CHECK_EQ_U64(test, head.kind, CHANNELS_REFUSAL_TEXT);
+    memcpy(&ref, payload, sizeof ref);
+    CHECK_EQ_U64(test, ref.http_status, 400);
+    CHECK_EQ_U64(test, ref.channel, 4);
+    CHECK_EQ_MEM(test, payload + sizeof ref, ref.text_bytes, "Bad param line", 14);
+    CHECK(test, bench_out_at(1, &head, &payload));
+    CHECK_EQ_U64(test, head.kind, CHANNELS_OUTCALL_RESULT);
     memcpy(&result, payload, sizeof result);
     CHECK_EQ_U64(test, result.outcome, 1);
 }
@@ -109,7 +195,11 @@ CTEST_SUITE("facebook_module",
              t_module_builds_check_without_leaking_credentials},
             {"module_builds_delete_without_leaking_credentials",
              t_module_builds_delete_without_leaking_credentials},
+            {"module_send_uses_posting_content_and_route_page_id",
+             t_module_send_uses_posting_content_and_route_page_id},
             {"module_refuses_unsupported_ops_and_ignores_other_services",
              t_module_refuses_unsupported_ops_and_ignores_other_services},
+            {"module_refusal_emits_refusal_text_before_result",
+             t_module_refusal_emits_refusal_text_before_result},
             {"module_parses_delete_answer_and_ignores_after_restart",
              t_module_parses_delete_answer_and_ignores_after_restart})

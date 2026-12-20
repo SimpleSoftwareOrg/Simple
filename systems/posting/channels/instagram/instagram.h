@@ -11,6 +11,7 @@
 #include "lib/rt/evdecl/evdecl.h"
 #include "systems/posting/channels/catalog/channels_catalog.h"
 #include "systems/posting/editorial/catalog/editorial_catalog.h"
+#include "systems/posting/shared/posting_content/posting_content.h"
 
 enum {
     INSTAGRAM_SERVICE = CHANNELS_SERVICE_PHOTO_NET,
@@ -25,7 +26,7 @@ enum {
     INSTAGRAM_MEDIA_ID_MAX = CHANNELS_DONE_REMOTE_ID_MAX,
     INSTAGRAM_CONTAINER_ID_MAX = CHANNELS_CALL_REF_MAX,
     INSTAGRAM_CALLS_MAX = 4,
-    INSTAGRAM_REQUEST_SCRATCH_BYTES = 36864,
+    INSTAGRAM_REQUEST_SCRATCH_BYTES = 45056,
     INSTAGRAM_PARSE_SCRATCH_BYTES = 20480
 };
 
@@ -91,28 +92,19 @@ typedef struct instagram_caption_stats {
     uint8_t reserved[3];
 } instagram_caption_stats;
 
-typedef struct instagram_context {
-    editorial_channel_desc desc;
-    uint16_t image_url_bytes;
-    uint16_t caption_bytes;
-    uint8_t has_desc;
-    uint8_t has_draft;
-    uint8_t reserved[2];
-    char image_url[INSTAGRAM_IMAGE_URL_MAX];
-    char caption[INSTAGRAM_CAPTION_BYTES_MAX];
-} instagram_context;
-
 typedef struct instagram_call_record {
     uint64_t go_seq;
     int64_t start_utc;
+    uint8_t pub_id[CHANNELS_ID_BYTES];
     uint32_t call;
     uint32_t retry_after_s;
     uint16_t operation;
     uint8_t step;
     uint8_t answered;
+    uint8_t channel;
     uint8_t ref_bytes;
     char ref[INSTAGRAM_CONTAINER_ID_MAX];
-    uint8_t reserved[4];
+    uint8_t reserved[3];
 } instagram_call_record;
 
 typedef struct instagram_check_target {
@@ -147,15 +139,16 @@ typedef struct instagram_parse_outcome {
     instagram_container_state container_state;
     uint32_t error_subcode;
     uint16_t permalink_bytes;
-    uint8_t reserved[6];
+    uint8_t refusal_bytes;
+    uint8_t reserved[5];
     char permalink[INSTAGRAM_PERMALINK_MAX];
+    char refusal_text[CHANNELS_REFUSAL_TEXT_MAX];
 } instagram_parse_outcome;
 
-_Static_assert(sizeof(instagram_context) == 10928, "instagram_context is 10928 bytes");
-_Static_assert(sizeof(instagram_call_record) == 64, "instagram_call_record is 64 bytes");
+_Static_assert(sizeof(instagram_call_record) == 80, "instagram_call_record is 80 bytes");
 _Static_assert(sizeof(instagram_check_target) == 80, "instagram_check_target is 80 bytes");
-_Static_assert(sizeof(instagram_calls) == 344, "instagram_calls is 344 bytes");
-_Static_assert(sizeof(instagram_state) == 344, "instagram_state is 344 bytes");
+_Static_assert(sizeof(instagram_calls) == 408, "instagram_calls is 408 bytes");
+_Static_assert(sizeof(instagram_state) == 408, "instagram_state is 408 bytes");
 
 core_str_t instagram_api_host(void);
 core_str_t instagram_api_version(void);
@@ -186,7 +179,8 @@ typedef struct instagram_parse_input {
     core_str_t body;
 } instagram_parse_input;
 
-instagram_refuse_reason instagram_build_request(const instagram_context *context, const ev_head *head,
+uint32_t instagram_refuse_code(instagram_refuse_reason reason);
+instagram_refuse_reason instagram_build_request(const posting_content_view *content, const ev_head *head,
                                                 const outcall_go *event, instagram_request_dest *dest);
 
 void instagram_parse_answer(const instagram_parse_input *input, instagram_parse_outcome *outcome);

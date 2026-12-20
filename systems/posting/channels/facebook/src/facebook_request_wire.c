@@ -110,7 +110,7 @@ static facebook_build_reason build_body_template(const facebook_request_input *i
 static void fill_refusal(uint64_t go_seq, facebook_build_reason reason, facebook_request_result *reply) {
     channels_done_arg done_arg;
     memset(&done_arg, 0, sizeof done_arg);
-    done_arg.error_code = (uint32_t)reason;
+    done_arg.error_code = facebook_refuse_code(reason);
     done_arg.flags = CHANNELS_DONE_FLAG_NOT_SENT;
     memset(reply, 0, sizeof *reply);
     reply->reason = reason;

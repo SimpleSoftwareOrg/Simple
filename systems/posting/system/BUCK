@@ -6,13 +6,28 @@ c_library(
     headers = ["posting_system.h"],
     deps = [
         "//lib/mod/clock/catalog:catalog",
+        "//lib/mod/io/catalog:catalog",
+        "//lib/mod/outcall:outcall",
+        "//systems/posting/assist/catalog:catalog",
+        "//systems/posting/assist/desk_jobs:desk_jobs",
+        "//systems/posting/assist/manual:manual",
+        "//systems/posting/channels/catalog:catalog",
+        "//systems/posting/channels/chan_sync:chan_sync",
+        "//systems/posting/channels/chan_watch:chan_watch",
+        "//systems/posting/channels/facebook:facebook",
+        "//systems/posting/channels/gbp:gbp",
+        "//systems/posting/channels/instagram:instagram",
+        "//systems/posting/channels/telegram:telegram",
+        "//systems/posting/channels/viber:viber_parse",
+        "//systems/posting/channels/viber:viber_request",
         "//systems/posting/editorial/catalog:catalog",
         "//systems/posting/editorial/drafting:drafting",
+        "//systems/posting/editorial/editorial_rules:rules",
         "//systems/posting/editorial/posts:posts",
         "//systems/posting/editorial/publications:publications",
-        "//systems/posting/editorial/editorial_rules:rules",
         "//systems/posting/editorial/schedule:schedule",
         "//systems/posting/foreign:foreign",
+        "//systems/posting/shared/posting_content:posting_content",
     ],
     exported_deps = ["//lib/rt/evdecl:evdecl"],
     visibility = ["PUBLIC"],
@@ -37,8 +52,15 @@ c_library(
         "//lib/rt/evwire:evwire",
         "//lib/rt/rawfile:rawfile",
         "//lib/sim/simclock:simclock",
+        "//systems/posting/assist/catalog:catalog",
+        "//systems/posting/assist/desk_jobs:desk_jobs",
+        "//systems/posting/assist/manual:manual",
+        "//systems/posting/channels/catalog:catalog",
+        "//systems/posting/channels/chan_sync:chan_sync",
+        "//systems/posting/channels/chan_watch:chan_watch",
         "//systems/posting/editorial/drafting:drafting",
         "//systems/posting/foreign:foreign",
+        "//systems/posting/shared/posting_content:posting_content",
         "//systems/venue/calendar/catalog:catalog",
     ],
 )
@@ -47,8 +69,15 @@ _TEST_DEPS = [
     ":bench",
     ":system",
     "//lib/mod/clock/catalog:catalog",
+    "//lib/mod/outcall/catalog:catalog",
     "//lib/rt/evplan:evplan",
     "//lib/rt/evwire:evwire",
+    "//systems/posting/assist/catalog:catalog",
+    "//systems/posting/assist/desk_jobs:desk_jobs",
+    "//systems/posting/assist/manual:manual",
+    "//systems/posting/channels/catalog:catalog",
+    "//systems/posting/channels/chan_sync:chan_sync",
+    "//systems/posting/channels/chan_watch:chan_watch",
     "//systems/posting/editorial/catalog:catalog",
     "//systems/posting/editorial/drafting:drafting",
     "//systems/posting/editorial/posts:posts",
@@ -56,6 +85,7 @@ _TEST_DEPS = [
     "//systems/posting/editorial/editorial_rules:rules",
     "//systems/posting/editorial/schedule:schedule",
     "//systems/posting/foreign:foreign",
+    "//systems/posting/shared/posting_content:posting_content",
     "//systems/venue/calendar/catalog:catalog",
 ]
 
@@ -75,4 +105,26 @@ c_test(
     name = "posting_drafting_test",
     srcs = ["tests/posting_drafting_test.c"],
     deps = _TEST_DEPS,
+)
+
+c_library(
+    name = "e2e_helpers",
+    srcs = ["tests/posting_e2e_helpers.c"],
+    headers = ["tests/posting_e2e_helpers.h"],
+    deps = [
+        "//lib/fmt/sha256:sha256",
+    ],
+    exported_deps = _TEST_DEPS,
+)
+
+c_test(
+    name = "posting_e2e_api_test",
+    srcs = ["tests/posting_e2e_api_test.c"],
+    deps = [":e2e_helpers"] + _TEST_DEPS,
+)
+
+c_test(
+    name = "posting_e2e_assist_test",
+    srcs = ["tests/posting_e2e_assist_test.c"],
+    deps = [":e2e_helpers"] + _TEST_DEPS,
 )

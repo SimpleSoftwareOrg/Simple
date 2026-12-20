@@ -37,6 +37,7 @@ c_library(
         "//lib/fmt/cred:cred",
         "//lib/mod/outcall/catalog:catalog",
         "//systems/posting/channels/catalog:catalog",
+        "//systems/posting/shared/posting_content:posting_content",
     ],
     visibility = ["PUBLIC"],
 )
@@ -86,6 +87,7 @@ c_library(
         "//lib/mod/outcall/catalog:catalog",
         "//lib/rt/evdecl:evdecl",
         "//systems/posting/channels/catalog:catalog",
+        "//systems/posting/shared/posting_content:posting_content",
     ],
     visibility = ["PUBLIC"],
 )
@@ -94,6 +96,12 @@ c_library(
     name = "req_bench",
     srcs = ["tests/gbp_request_bench.c"],
     headers = ["tests/gbp_request_bench.h"],
+    deps = [
+        "//lib/fmt/sha256:sha256",
+        "//lib/rt/evplan:evplan",
+        "//systems/posting/editorial/catalog:catalog",
+        "//systems/posting/foreign:foreign",
+    ],
     exported_deps = [
         ":gbp",
         ":gbp_common",
@@ -103,6 +111,7 @@ c_library(
         "//lib/mod/outcall/catalog:catalog",
         "//lib/rt/evtest:evtest",
         "//systems/posting/channels/catalog:catalog",
+        "//systems/posting/shared/posting_content:posting_content",
     ],
 )
 
@@ -110,6 +119,11 @@ c_library(
     name = "parse_bench",
     srcs = ["tests/gbp_parse_bench.c"],
     headers = ["tests/gbp_parse_bench.h"],
+    deps = [
+        "//lib/rt/evplan:evplan",
+        "//systems/posting/editorial/catalog:catalog",
+        "//systems/posting/foreign:foreign",
+    ],
     exported_deps = [
         ":gbp",
         ":gbp_common",
@@ -118,6 +132,7 @@ c_library(
         "//lib/mod/outcall/catalog:catalog",
         "//lib/rt/evtest:evtest",
         "//systems/posting/channels/catalog:catalog",
+        "//systems/posting/shared/posting_content:posting_content",
     ],
 )
 

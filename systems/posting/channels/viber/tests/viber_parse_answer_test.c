@@ -85,11 +85,42 @@ static void t_documented_nonzero_statuses_classify_cleanly(ctest_t *test) {
 
 static void t_bad_data_keeps_sanitized_status_message_for_person(ctest_t *test) {
     viber_parsed parsed;
+    channels_refusal_text ref;
     const char *body = "{\"status\":3,\"status_message\":\"bad\\tdata\\nfield\"}";
     viber_parse_body(core_str_from_cstr(body), &scratch_slot, &parsed);
     CHECK_EQ_U64(test, parsed.outcome, 1);
     CHECK_EQ_U64(test, parsed.status_code, 3);
     CHECK_EQ_STR(test, parsed.status_message, "bad data field");
+    {
+        outcall_answered ans;
+        memset(&ans, 0, sizeof ans);
+        ans.go_seq = 103;
+        ans.status = 200;
+        ans.exchanged = 1;
+        ans.body_bytes = (uint32_t)strlen(body);
+        viber_bench_run_parse_raw(&ans, core_str_from_cstr(body), &cap_slot);
+        CHECK_EQ_U64(test, cap_slot.count, 2);
+        CHECK_EQ_U64(test, cap_slot.first_kind, CHANNELS_REFUSAL_TEXT);
+        CHECK_EQ_U64(test, cap_slot.kind, CHANNELS_OUTCALL_RESULT);
+        memcpy(&ref, cap_slot.refusal_bytes, sizeof ref);
+        CHECK_EQ_U64(test, ref.http_status, 200);
+        CHECK_EQ_U64(test, ref.channel, 2);
+        CHECK_EQ_MEM(test, cap_slot.refusal_bytes + sizeof ref, ref.text_bytes, "bad data field", 14);
+    }
+}
+
+static void t_unknown_go_seq_is_ignored(ctest_t *test) {
+    viber_go_table empty;
+    outcall_answered ans;
+    const char *body = "{\"status\":0,\"status_message\":\"ok\",\"message_token\":123}";
+    memset(&empty, 0, sizeof empty);
+    memset(&ans, 0, sizeof ans);
+    ans.go_seq = 777;
+    ans.status = 200;
+    ans.exchanged = 1;
+    ans.body_bytes = (uint32_t)strlen(body);
+    viber_bench_run_parse_table(&empty, &ans, core_str_from_cstr(body), &cap_slot);
+    CHECK_EQ_U64(test, cap_slot.count, 0);
 }
 
 static void t_undocumented_and_out_of_range_statuses_are_bad_answer(ctest_t *test) {
@@ -133,6 +164,7 @@ CTEST_SUITE("viber_parse_answer",
             {"status_zero_keeps_token_above_int64_max_exact", t_status_zero_keeps_token_above_int64_max_exact},
             {"documented_nonzero_statuses_classify_cleanly", t_documented_nonzero_statuses_classify_cleanly},
             {"bad_data_keeps_sanitized_status_message_for_person", t_bad_data_keeps_sanitized_status_message_for_person},
+            {"unknown_go_seq_is_ignored", t_unknown_go_seq_is_ignored},
             {"undocumented_and_out_of_range_statuses_are_bad_answer",
              t_undocumented_and_out_of_range_statuses_are_bad_answer},
             {"blob_body_is_parsed_when_present", t_blob_body_is_parsed_when_present})

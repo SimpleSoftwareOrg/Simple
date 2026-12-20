@@ -94,6 +94,20 @@ facebook_build_reason facebook_request_validate_input(const facebook_request_inp
     return check_send(input, desc);
 }
 
+uint32_t facebook_refuse_code(facebook_build_reason reason) {
+    if (reason == FACEBOOK_BUILD_OK) return CHANNELS_REFUSE_NONE;
+    if (reason == FACEBOOK_BUILD_UNSUPPORTED_OP) return CHANNELS_REFUSE_UNSUPPORTED_OP;
+    if (reason == FACEBOOK_BUILD_EMPTY_TEXT || reason == FACEBOOK_BUILD_BAD_UTF8 ||
+        reason == FACEBOOK_BUILD_BAD_URL) {
+        return CHANNELS_REFUSE_CONTENT_MISSING;
+    }
+    if (reason == FACEBOOK_BUILD_TEXT_TOO_LONG || reason == FACEBOOK_BUILD_BODY_TOO_LONG ||
+        reason == FACEBOOK_BUILD_TEMPLATE_ERR) {
+        return CHANNELS_REFUSE_OVER_LIMIT;
+    }
+    return CHANNELS_REFUSE_BAD_ROUTE;
+}
+
 const char *facebook_build_reason_text(facebook_build_reason reason) {
     static const char *const texts[] = {
         "ok",
@@ -107,7 +121,6 @@ const char *facebook_build_reason_text(facebook_build_reason reason) {
         "encoded body exceeds limit",
         "invalid https url",
         "schedule window out of range",
-        "go carries no post text",
         "template build failed",
     };
     size_t idx = (size_t)reason;

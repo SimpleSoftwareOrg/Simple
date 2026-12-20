@@ -1,40 +1,49 @@
 # posting.system
 
 The system declaration of `posting`, system 7 of Simple.
-It currently declares the single subsystem `editorial` (slot 1); `channels` (slot 2), `watch` (slot 3), and
-`assist` (slot 4) will be added by later tasks.
-No application links `posting_system` yet.
+It declares subsystems `editorial` (slot 1), `channels` (slot 2), and `assist` (slot 4), plus the shared
+content selector `posting.content`. No application links `posting_system` yet.
 
 | Part | Content |
 |---|---|
-| subsystem `editorial` (slot 1) | `posts`, `publications`, `schedule`, `editorial_rules`, `drafting` (5 instances; catalog `posting.editorial`, 45 entries, library `clock`) |
+| shared (1) | `posting.content` (`posting_content_module`, folding editorial facts/settings and mirrored calendar facts) |
+| subsystem `editorial` (slot 1) | `posts`, `publications`, `schedule`, `editorial_rules`, `drafting` (5 instances; catalog `posting.editorial`, 47 entries, library `clock`) |
+| subsystem `channels` (slot 2) | `chan_sync`, `chan_watch`, `outcall.queue`, `telegram`, `viber_request`, `viber_parse`, `facebook`, `instagram_request`, `instagram_parse`, `gbp` (10 instances; catalog `posting.channels`, 22 entries, libraries `clock`, `outcall`, `io`) |
+| subsystem `assist` (slot 4) | `desk_jobs`, `manual` (2 instances; catalog `posting.assist`, 12 entries, library `clock`) |
 | foreign catalog | `posting.foreign` (7 external Venue `calendar` event fact entries) |
-| shared | none yet (`NULL`) |
-| inputs (27) | `clock.tick`, `draft_wanted`, `edit_wanted`, `approve_wanted`, `reject_wanted`, `withdraw_wanted`, `stale_wanted`, `schedule_wanted`, `pub_due_wanted`, `pub_flight_report`, `pub_live_report`, `pub_failed_report`, `pub_unknown_report`, `pub_wait_report`, 8 `rule_*` settings, `channel_set`, `channel_desc`, `route_set`, `planning_window_set`, `missed_limit_set` |
-| outlets (1) | `clock.wake` |
-| budgets | `step_bytes` 1,048,576, `inbox_bytes` 16,384, `inbox_inputs` 8 |
+| inputs (42) | 29 `editorial.*` (including `route_ids_set` and `image_base_set`), 6 `channels.*` (`clock.tick`, `switch_set`, `outcall.answered`, `io.blob_stored`, `watch_config`, `watch_until_set`), 7 `assist.*` (`playbook_set`, `job_claimed`, `lease_expired`, `job_reported`, `manual_link_recorded`, `manual_closed`, `clock.tick`) |
+| outlets (6) | `editorial.clock.wake`, `channels.clock.wake`, `channels.outcall.request`, `channels.alert`, `assist.manual_alerted`, `assist.clock.wake` |
+| budgets | `step_bytes` 4,194,304, `inbox_bytes` 65,536, `inbox_inputs` 8 |
 
 ## Wiring
 
-- `posts` handles post requests and reads `editorial.posts` and `editorial.rules` (enforcing restricted terms,
-  forbidden prices, and valid UTF-8 at approval).
-- `posts` hands valid `schedule_wanted` and `pub_due_wanted` checks to `schedule` and `publications` through
-  internal events `editorial.schedule_checked` and `editorial.pub_due_checked`.
-- `schedule` handles `editorial.schedule_checked` and `clock.tick`, emitting `editorial.post_scheduled`,
-  `editorial.pub_due`, `editorial.post_missed`, `editorial.rejected`, and `clock.wake`.
-- `publications` handles `editorial.pub_due_checked` and the five `pub_*_report` events.
-- `editorial_rules` folds the eight `editorial.rule_*` setting events.
-- `drafting` folds the 7 foreign Venue calendar event facts, `editorial.route_set`, `editorial.channel_set`,
-  `editorial.planning_window_set`, all `editorial.post_*` facts, `editorial.pub_due`, `editorial.pub_live`,
-  `editorial.pub_attention_needed`, `clock.tick`, and `clock.wake`, emitting request and attention events only.
+Cross-subsystem reactions follow the `evwire` wake-exception pattern: each receiver folds the foreign
+subsystem's event into a bounded queue and posts its own subsystem's `clock.wake`, then drains on its own
+`clock.tick`.
+
+- `editorial.publications` binds slots 0..10 to `channels.started`, `channels.ended`, `channels.alert`,
+  `channels.refusal_text` (fold only), `assist.job_opened` (fold only), `assist.job_claimed`,
+  `assist.lease_expired`, `assist.job_reported`, `assist.manual_opened`, `assist.manual_link_recorded`, and
+  `assist.manual_closed`.
+- `channels.sync` binds slots 0..2 to `editorial.pub_due`, `editorial.channel_desc`, and `editorial.channel_set`,
+  emitting `channels.started`, `channels.ended`, `channels.alert`, and `outcall.want` to `posting`'s
+  `outcall.queue` (initialized with `.blobs.system = 7`).
+- `channels.watch` binds slots 0..5 to `editorial.pub_live`, `editorial.pub_failed`, `editorial.post_withdrawn`,
+  `editorial.pub_due`, `editorial.channel_desc`, and `editorial.channel_set`.
+- All five codecs (`telegram`, `viber`, `facebook`, `instagram`, `gbp`) read `posting.content`, return shared
+  `CHANNELS_REFUSE_*` codes on pre-call refusals, and emit sanitized `channels.refusal_text` before
+  `outcall.result`.
+- `assist.desk_jobs` and `assist.manual` bind slot 0 to `editorial.pub_due`, read `posting.content` for the
+  approved hash, and open desk jobs or manual packs on `assist.clock.tick`.
 
 ## Tests
 
 - `tests/posting_system_test.c` — declaration and budgets by value, strict and bench plan builds, step bounds,
-  every allowed move and every refused move of the Post and Publication state tables in `docs/posting/records.md`.
-- `tests/posting_flow_test.c` — simulated clock ticks emitting exactly one `editorial.pub_due`, restart refold
-  firing nothing twice, restricted-term and forbidden-price approval blocks, overdue `editorial.post_missed`, and
-  idempotent duplicate `pub_due_wanted`.
-- `tests/posting_drafting_test.c` — routed calendar event creating two drafts in `posts`, content change after
-  approval ending as `STALE` while unapproved draft refreshes, cancel withdrawing drafts and flagging live
-  publications with `editorial.pub_attention_needed`, 16-per-tick cap, and restart idempotence.
+  every allowed move and every refused move of the Post and Publication state tables.
+- `tests/posting_flow_test.c` — drafting, approval, scheduling, simulated ticks, overdue, and restart refolds.
+- `tests/posting_drafting_test.c` — routed calendar events, stale vs refreshed drafts, withdraw and attention.
+- `tests/posting_e2e_api_test.c` — end-to-end API flows with scripted answers: `telegram` live (+ restart),
+  switch off (+ restart), rate limit 429 (+ restart), content refusal reaching a person with far-side words,
+  unknown outcome on `record_only` escalating without repeat, and two-step `instagram`.
+- `tests/posting_e2e_assist_test.c` — desk job opened/claimed/reported live, manual pack/link recorded live, and
+  watcher reporting a live `facebook` post gone (`channels.gone` + `channels.alert(POST_GONE)`).

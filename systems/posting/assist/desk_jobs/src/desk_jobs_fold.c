@@ -92,6 +92,68 @@ static void store_open_job(desk_jobs_state *state, uint32_t slot, const assist_j
     state->open_count += 1;
 }
 
+static void clear_pending_pub(desk_jobs_state *state, const uint8_t pub_id[ASSIST_ID_BYTES]) {
+    for (uint32_t idx = 0; idx < DESK_JOBS_PENDING_CAP; idx++) {
+        if (state->pending_used[idx] != 0 && memcmp(state->pending_due[idx].pub_id, pub_id, ASSIST_ID_BYTES) == 0) {
+            state->pending_used[idx] = 0;
+            memset(&state->pending_due[idx], 0, sizeof state->pending_due[idx]);
+            if (state->pending_count > 0) state->pending_count -= 1u;
+        }
+    }
+}
+
+static bool has_pending_pub(const desk_jobs_state *state, const uint8_t pub_id[ASSIST_ID_BYTES]) {
+    for (uint32_t idx = 0; idx < DESK_JOBS_PENDING_CAP; idx++) {
+        if (state->pending_used[idx] != 0 && memcmp(state->pending_due[idx].pub_id, pub_id, ASSIST_ID_BYTES) == 0) {
+            return true;
+        }
+    }
+    return false;
+}
+
+static bool queue_pending_due(desk_jobs_state *state, const editorial_pub_due *event) {
+    for (uint32_t idx = 0; idx < DESK_JOBS_PENDING_CAP; idx++) {
+        if (state->pending_used[idx] == 0) {
+            state->pending_due[idx] = *event;
+            state->pending_used[idx] = 1u;
+            state->pending_count += 1u;
+            return true;
+        }
+    }
+    return false;
+}
+
+void desk_jobs_jobs_on_pub_due(void *raw_state, const ev_head *head, const editorial_pub_due *event) {
+    desk_jobs_state *state = raw_state;
+    (void)head;
+    if (state == NULL || event == NULL || event->mode != EDITORIAL_MODE_DESK) return;
+    if (desk_find_open_by_pub(state, event->pub_id) != DESK_NO_SLOT ||
+        desk_find_evidence_by_pub(state, event->pub_id) != DESK_NO_SLOT) {
+        return;
+    }
+    if (has_pending_pub(state, event->pub_id)) return;
+    if (!queue_pending_due(state, event)) mark_unapplied(state);
+}
+
+void desk_jobs_jobs_on_clock_tick(void *raw_state, const ev_head *head, const clock_tick *event) {
+    desk_jobs_state *state = raw_state;
+    (void)head;
+    (void)event;
+    if (state != NULL) state->wake_s = 0;
+}
+
+void desk_jobs_jobs_on_clock_wake(void *raw_state, const ev_head *head, const clock_wake *event) {
+    desk_jobs_state *state = raw_state;
+    (void)head;
+    if (state != NULL && event != NULL) state->wake_s = clockwake_fold(state->wake_s, event);
+}
+
+static bool job_already_seen(const desk_jobs_state *state, const assist_job_opened *event) {
+    return desk_find_open_by_pub(state, event->pub_id) != DESK_NO_SLOT ||
+           desk_find_open_by_job(state, event->job_id) != DESK_NO_SLOT ||
+           desk_find_evidence_by_pub(state, event->pub_id) != DESK_NO_SLOT;
+}
+
 void desk_jobs_jobs_on_job_opened(void *raw_state, const ev_head *head, const assist_job_opened *event) {
     desk_jobs_state *state = raw_state;
     uint32_t slot;
@@ -100,11 +162,8 @@ void desk_jobs_jobs_on_job_opened(void *raw_state, const ev_head *head, const as
         if (state != NULL) mark_unapplied(state);
         return;
     }
-    if (desk_find_open_by_pub(state, event->pub_id) != DESK_NO_SLOT ||
-        desk_find_open_by_job(state, event->job_id) != DESK_NO_SLOT ||
-        desk_find_evidence_by_pub(state, event->pub_id) != DESK_NO_SLOT) {
-        return;
-    }
+    clear_pending_pub(state, event->pub_id);
+    if (job_already_seen(state, event)) return;
     slot = desk_find_free_open_slot(state);
     if (slot == DESK_NO_SLOT || desk_safe_open_count(state) >= DESK_JOBS_OPEN_CAP) {
         mark_unapplied(state);
@@ -221,7 +280,9 @@ static void record_reported(desk_jobs_state *state, uint32_t slot, const assist_
     record->stop_reason = event->stop_reason;
     record->channel = job->channel;
     record->state = DESK_JOB_REPORTED;
-    if (event->evidence_bytes > 0) memcpy(record->hashes, tail.bytes, event->evidence_bytes);
+    for (uint8_t idx = 0; idx < event->evidence_count && idx < ASSIST_EVIDENCE_MAX; idx++) {
+        memcpy(record->hashes[idx], tail.bytes + (size_t)idx * ASSIST_HASH_BYTES, ASSIST_HASH_BYTES);
+    }
     close_open_slot(state, slot);
 }
 

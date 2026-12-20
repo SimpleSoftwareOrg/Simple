@@ -13,6 +13,7 @@ static void instagram_thunk_go(const ev_view *view, const ev_head *head, const u
 static const ev_emit instagram_go_emits[] = {
     {.kind = CHANNELS_OUTCALL_REQUEST, .most = 1, .entry = &outcall_request_entry},
     {.kind = CHANNELS_OUTCALL_RESULT, .most = 1, .entry = &outcall_result_entry},
+    {.kind = CHANNELS_REFUSAL_TEXT, .most = 1, .entry = &channels_refusal_text_entry},
 };
 
 static const ev_handler instagram_handlers[] = {
@@ -22,12 +23,12 @@ static const ev_handler instagram_handlers[] = {
 };
 
 static const ev_read instagram_reads[] = {
-    {.selector = "instagram.context", .bytes = sizeof(instagram_context)},
-    {.selector = "instagram.calls", .bytes = sizeof(instagram_calls)},
+    {.selector = "posting.content", .bytes = sizeof(posting_content_state)},
+    {.selector = "channels.instagram_calls", .bytes = sizeof(instagram_calls)},
 };
 
 const ev_module instagram_module = {
-    .name = "instagram.request",
+    .name = "channels.instagram_request",
     .handlers = instagram_handlers,
     .handler_count = sizeof instagram_handlers / sizeof instagram_handlers[0],
     .reads = instagram_reads,
@@ -35,8 +36,8 @@ const ev_module instagram_module = {
     .scratch_bytes = sizeof(instagram_request_work),
 };
 
-const instagram_context *instagram_read_context(const ev_view *view) {
-    return ev_view_state(view, 0, sizeof(instagram_context));
+const posting_content_state *instagram_read_content(const ev_view *view) {
+    return ev_view_state(view, 0, sizeof(posting_content_state));
 }
 
 const instagram_calls *instagram_read_calls(const ev_view *view) {
@@ -56,4 +57,11 @@ bool instagram_emit_result(ev_out *out, const outcall_result *event) {
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
     return true;
+}
+
+unsigned char *instagram_emit_refusal(ev_out *out, const channels_refusal_text *event, uint32_t tail_bytes) {
+    unsigned char *payload = ev_reserve(out, CHANNELS_REFUSAL_TEXT, CHANNELS_REFUSAL_TEXT_BYTES + tail_bytes);
+    if (payload == NULL) return NULL;
+    memcpy(payload, event, sizeof *event);
+    return payload + sizeof *event;
 }

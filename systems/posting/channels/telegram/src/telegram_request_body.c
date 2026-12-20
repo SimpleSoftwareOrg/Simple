@@ -47,7 +47,7 @@ bool telegram_req_write_body(const telegram_req_plan *plan, telegram_req_work *w
     core_buf_t out;
     json_writer_t writer;
     size_t written;
-    *refuse_reason = TELEGRAM_REFUSE_BODY_TOO_LONG;
+    *refuse_reason = CHANNELS_REFUSE_OVER_LIMIT;
     if (!core_buf_init(&out, (char *)work->json_room, TELEGRAM_REQ_JSON_BYTES)) return false;
     if (!json_w_init(&writer, &out)) return false;
     encode_fields(&writer, plan);

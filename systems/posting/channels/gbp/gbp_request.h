@@ -11,7 +11,7 @@
 #include "systems/posting/channels/gbp/gbp_common.h"
 
 enum {
-    GBP_REQUEST_SCRATCH_BYTES = 26624,
+    GBP_REQUEST_SCRATCH_BYTES = 34816,
     GBP_REQUEST_TAIL_ROOM = 13312
 };
 
@@ -65,6 +65,7 @@ typedef struct gbp_request_built {
 } gbp_request_built;
 
 gbp_req_reason gbp_request_check_post(const gbp_post_input *input, bool needs_name);
+uint32_t gbp_refuse_code(gbp_req_reason reason);
 
 gbp_req_reason gbp_request_build_send(const gbp_request_call *call, const gbp_post_input *input,
                                       gbp_request_scratch *scratch, gbp_request_built *built);

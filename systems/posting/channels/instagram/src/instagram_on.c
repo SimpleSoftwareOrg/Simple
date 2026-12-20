@@ -16,36 +16,62 @@ static instagram_parse_work *parse_work_of(ev_out *out) {
     return scratch;
 }
 
-static void emit_refused(ev_out *out, const ev_head *head, instagram_refuse_reason reason) {
+uint32_t instagram_refuse_code(instagram_refuse_reason reason) {
+    if (reason == INSTAGRAM_REFUSE_NONE) return CHANNELS_REFUSE_NONE;
+    if (reason == INSTAGRAM_REFUSE_UNSUPPORTED_OP) return CHANNELS_REFUSE_UNSUPPORTED_OP;
+    if (reason == INSTAGRAM_REFUSE_BAD_SERVICE || reason == INSTAGRAM_REFUSE_BAD_CONTAINER_ID) {
+        return CHANNELS_REFUSE_BAD_ROUTE;
+    }
+    if (reason == INSTAGRAM_REFUSE_CAPTION_TOO_LONG || reason == INSTAGRAM_REFUSE_TOO_MANY_HASHTAGS ||
+        reason == INSTAGRAM_REFUSE_TOO_MANY_MENTIONS || reason == INSTAGRAM_REFUSE_BODY_TOO_LONG) {
+        return CHANNELS_REFUSE_OVER_LIMIT;
+    }
+    return CHANNELS_REFUSE_CONTENT_MISSING;
+}
+
+static void emit_refused(ev_out *evout, const ev_head *head, instagram_refuse_reason reason) {
     outcall_result result;
     channels_done_arg done;
     memset(&result, 0, sizeof result);
     memset(&done, 0, sizeof done);
     done.flags = CHANNELS_DONE_FLAG_NOT_SENT;
-    done.error_code = (uint32_t)reason;
+    done.error_code = instagram_refuse_code(reason);
     result.go_seq = head->seq;
     result.outcome = reason == INSTAGRAM_REFUSE_BODY_TOO_LONG ? OUTCALL_OUTCOME_TOO_LARGE : OUTCALL_OUTCOME_REFUSED;
     memcpy(result.done_arg, &done, sizeof done);
-    (void)instagram_emit_result(out, &result);
+    (void)instagram_emit_result(evout, &result);
 }
 
-void instagram_on_go(const ev_view *view, const ev_head *head, const outcall_go *event, ev_out *out) {
-    instagram_request_work *work = req_work_of(out);
-    instagram_refuse_reason reason = INSTAGRAM_REFUSE_NONE;
+static void emit_ig_request(ev_out *evout, const ev_head *head, const outcall_go *event,
+                            instagram_request_work *work) {
     outcall_request fixed;
     unsigned char *tail;
-    uint32_t tail_len;
-    if (!instagram_req_build_into(work, instagram_read_context(view), event, &reason)) {
-        emit_refused(out, head, reason);
-        return;
-    }
-    tail_len = instagram_req_tail_bytes(work, event->operation);
-    if (tail_len > OUTCALL_TAIL_MAX) { emit_refused(out, head, INSTAGRAM_REFUSE_BODY_TOO_LONG); return; }
+    uint32_t tail_len = instagram_req_tail_bytes(work, event->operation);
+    if (tail_len > OUTCALL_TAIL_MAX) { emit_refused(evout, head, INSTAGRAM_REFUSE_BODY_TOO_LONG); return; }
     instagram_req_fixed_of(work, head, event, &fixed);
-    tail = instagram_emit_request(out, &fixed, tail_len);
+    tail = instagram_emit_request(evout, &fixed, tail_len);
     if (tail == NULL) return;
     instagram_req_tail_of(work, event->operation, tail);
-    ev_commit(out);
+    ev_commit(evout);
+}
+
+void instagram_on_go(const ev_view *evview, const ev_head *head, const outcall_go *event, ev_out *evout) {
+    instagram_request_work *work;
+    channels_call_arg arg;
+    const posting_content_view *content = NULL;
+    instagram_refuse_reason reason = INSTAGRAM_REFUSE_NONE;
+    if (event->service != INSTAGRAM_SERVICE) return;
+    work = req_work_of(evout);
+    if (work == NULL) { emit_refused(evout, head, INSTAGRAM_REFUSE_BODY_TOO_LONG); return; }
+    memcpy(&arg, event->arg, sizeof arg);
+    if (posting_content_lookup(instagram_read_content(evview), arg.pub_id, &work->view_room)) {
+        content = &work->view_room;
+    }
+    if (!instagram_req_build_into(work, content, event, &reason)) {
+        emit_refused(evout, head, reason);
+        return;
+    }
+    emit_ig_request(evout, head, event, work);
 }
 
 static const instagram_call_record *find_call(const instagram_calls *calls, uint64_t go_seq) {
@@ -69,10 +95,23 @@ static core_str_t body_of(const ev_view *view, const outcall_answered *event) {
     return (core_str_t){(const char *)raw, event->body_bytes};
 }
 
-void instagram_on_answered(const ev_view *view, const ev_head *head, const outcall_answered *event, ev_out *out) {
-    const instagram_calls *calls = instagram_read_calls(view);
+static void emit_ig_refusal(ev_out *evout, const instagram_call_record *row, const instagram_parse_outcome *outcome) {
+    channels_refusal_text ref = {.go_seq = outcome->result.go_seq, .call = row->call,
+                                 .http_status = outcome->result.http_status, .channel = row->channel};
+    unsigned char *tail;
+    if (outcome->result.outcome != OUTCALL_OUTCOME_REFUSED || outcome->refusal_bytes == 0) return;
+    memcpy(ref.pub_id, row->pub_id, CHANNELS_ID_BYTES);
+    ref.text_bytes = outcome->refusal_bytes;
+    tail = instagram_emit_refusal(evout, &ref, outcome->refusal_bytes);
+    if (tail == NULL) return;
+    memcpy(tail, outcome->refusal_text, outcome->refusal_bytes);
+    ev_commit(evout);
+}
+
+void instagram_on_answered(const ev_view *evview, const ev_head *head, const outcall_answered *event, ev_out *evout) {
+    const instagram_calls *calls = instagram_read_calls(evview);
     const instagram_call_record *row;
-    instagram_parse_work *work = parse_work_of(out);
+    instagram_parse_work *work = parse_work_of(evout);
     instagram_parse_input input;
     (void)head;
     if (calls == NULL || event->go_seq == 0 || work == NULL) return;
@@ -83,28 +122,34 @@ void instagram_on_answered(const ev_view *view, const ev_head *head, const outca
     input.event = event;
     void *raw_scratch = work;
     input.scratch = raw_scratch;
-    input.body = body_of(view, event);
+    input.body = body_of(evview, event);
     instagram_parse_answer(&input, &work->outcome);
-    (void)instagram_emit_result(out, &work->outcome.result);
+    emit_ig_refusal(evout, row, &work->outcome);
+    (void)instagram_emit_result(evout, &work->outcome.result);
+}
+
+static void save_call_slot(instagram_call_record *slot, const ev_head *head, const outcall_go *event,
+                           const channels_call_arg *arg) {
+    memset(slot, 0, sizeof *slot);
+    slot->go_seq = head->seq;
+    slot->start_utc = ev_time_known(head) ? head->time_us / 1000000 : 0;
+    memcpy(slot->pub_id, arg->pub_id, CHANNELS_ID_BYTES);
+    slot->call = event->call;
+    slot->operation = event->operation;
+    slot->channel = arg->channel;
+    slot->step = arg->step <= CHANNELS_STEP_MAX ? arg->step : CHANNELS_STEP_SINGLE;
+    slot->ref_bytes = arg->ref_bytes <= INSTAGRAM_CONTAINER_ID_MAX ? arg->ref_bytes : 0;
+    if (slot->ref_bytes > 0) memcpy(slot->ref, arg->ref, slot->ref_bytes);
 }
 
 void instagram_calls_on_go(void *state, const ev_head *head, const outcall_go *event) {
     instagram_calls *calls = state;
     channels_call_arg arg;
-    instagram_call_record *slot;
     uint8_t idx = calls->next_slot;
     if (event->service != INSTAGRAM_SERVICE) return;
     if (idx >= INSTAGRAM_CALLS_MAX) idx = 0;
     memcpy(&arg, event->arg, sizeof arg);
-    slot = &calls->rows[idx];
-    memset(slot, 0, sizeof *slot);
-    slot->go_seq = head->seq;
-    slot->start_utc = ev_time_known(head) ? head->time_us / 1000000 : 0;
-    slot->call = event->call;
-    slot->operation = event->operation;
-    slot->step = arg.step <= CHANNELS_STEP_MAX ? arg.step : CHANNELS_STEP_SINGLE;
-    slot->ref_bytes = arg.ref_bytes <= INSTAGRAM_CONTAINER_ID_MAX ? arg.ref_bytes : 0;
-    if (slot->ref_bytes > 0) memcpy(slot->ref, arg.ref, slot->ref_bytes);
+    save_call_slot(&calls->rows[idx], head, event, &arg);
     calls->next_slot = instagram_to_u8((idx + 1u) % INSTAGRAM_CALLS_MAX);
 }
 
