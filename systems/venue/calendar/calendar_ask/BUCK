@@ -55,6 +55,12 @@ c_test(
     deps = [":bench", "//lib/rt/evtest:evtest"],
 )
 
+c_test(
+    name = "calendar_ask_content_test",
+    srcs = ["tests/calendar_ask_content_test.c"],
+    deps = [":bench"],
+)
+
 c_library(
     name = "model",
     srcs = ["tests/calendar_ask_model.c", "tests/calendar_ask_model_json.c"],

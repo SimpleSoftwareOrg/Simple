@@ -44,7 +44,7 @@ static void t_every_tool_is_declared_once_and_run_by_one_action(ctest_t *test) {
     declare_clash clash = {0};
     CHECK_EQ_U64(test, declare_tables_check(club_tables, CLUB_TABLES, &clash), DECLARE_FINE);
     CHECK_EQ_U64(test, calendar_table.tool_count + people_table.tool_count + reservations_tool_table.tool_count +
-                           staff_tool_table.tool_count + feedback_table.tool_count, 38);
+                           staff_tool_table.tool_count + feedback_table.tool_count, 39);
     CHECK_EQ_U64(test, money_table.tool_count + pos_table.tool_count + bank_table.tool_count + invoices_table.tool_count +
                            books_table.tool_count, 59);
     CHECK_EQ_U64(test, sync_table.tool_count, 2);
@@ -216,12 +216,12 @@ static void t_the_club_takes_192_tools_and_names_the_limit_at_193(ctest_t *test)
 }
 
 static void t_the_start_line_counts_the_declared_rows(ctest_t *test) {
-    static const char start[] = "tools 160 of 192, actions 160 of 192, families 20 of 24, list bytes ";
+    static const char start[] = "tools 161 of 192, actions 161 of 192, families 20 of 24, list bytes ";
     char text[128] = "";
     club_counts(NULL, text, sizeof text);
     CHECK_EQ_MEM(test, text, sizeof start - 1u, start, sizeof start - 1u);
     CHECK(test, strstr(text, " of 131072") != NULL);
-    CHECK_EQ_U64(test, club_tools(), 160);
+    CHECK_EQ_U64(test, club_tools(), 161);
 }
 
 static void t_the_25th_family_stops_the_check(ctest_t *test) {
@@ -240,7 +240,7 @@ static void t_the_25th_family_stops_the_check(ctest_t *test) {
     CHECK(test, club_check(&list, problem, sizeof problem));
     more.family_count = 5;
     CHECK(test, !club_check(&list, problem, sizeof problem));
-    CHECK_EQ_STR(test, problem, "the tool tables do not fit: tools 160 of 192, actions 160 of 192, families 25 of 24, tables 18 of 80");
+    CHECK_EQ_STR(test, problem, "the tool tables do not fit: tools 161 of 192, actions 161 of 192, families 25 of 24, tables 18 of 80");
 }
 
 static void t_a_table_of_161_tools_stops_the_check(ctest_t *test) {

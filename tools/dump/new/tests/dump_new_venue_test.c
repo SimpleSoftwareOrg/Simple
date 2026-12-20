@@ -92,9 +92,10 @@ static void t_an_empty_log_prints_the_venue_counts_at_zero(ctest_t *test) {
     CHECK(test, has_line("feedback.counts requests=0 comments=0 changes=0 rejected=0"));
     CHECK(test, has_line("shifts.counts events=0 series=0 notes=0 rejected=0 unapplied=0"));
     CHECK(test, has_line("contracts.counts contracts=0 approvals=0 rows=0 rejected=0 approvals_made=0 staged=0 staging_month=0"));
-    CHECK_EQ_U64(test, dumpkit_derived_count(), 2);
+    CHECK_EQ_U64(test, dumpkit_derived_count(), 3);
     CHECK_EQ_STR(test, dumpkit_derived_line(0), "labour.counts raised=0 pending=0 raised_full=0 pending_full=0 ignored=0");
     CHECK_EQ_STR(test, dumpkit_derived_line(1), "money.venue_counts nights=0 devices=0 rejected=0");
+    CHECK_EQ_STR(test, dumpkit_derived_line(2), "calendar_content.counts entries=0 unapplied=0");
 }
 
 static bool derived_lines_are_listed(void) {

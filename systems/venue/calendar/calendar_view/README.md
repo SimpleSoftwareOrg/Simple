@@ -8,16 +8,16 @@ bytes a client gets, as one `call.reply` of rows (`lib/view/rows`), with every r
 | Part | Content |
 |---|---|
 | module name | `calendar.view`; descriptor `calendar_view_module` (`src/calendar_view_glue.c`) |
-| handles | `calendar.answered` (`CALENDAR_ANSWERED`, with its tail: the argument error text) |
+| handles | `calendar.answered` (`CALENDAR_ANSWERED`, tools 0..2) and `calendar.content_answered` (`CALENDAR_CONTENT_ANSWERED`, tool 3) |
 | emits | `call.reply` (`CALENDAR_CALL_REPLY`), exactly one per answer, `conn` the answer's `call.ticket.conn` |
-| reads | `venue.calendar` (`venue_calendar_calendar`: events, brands, series, through `venue_calendar_upcoming`, `_events_between`, `_event_night`, `_series_list`, `_series`, `_series_name`, `_series_upcoming`, `_brand_of`) |
+| reads | `venue.calendar` (`venue_calendar_calendar`) and `venue.calendar_content` (`venue_calendar_content`) |
 | state, selector | none; the module is pure |
-| scratch | 4,608 bytes (`calendar_view_scratch`): the event pointers of one listing (512) and the series pointers (64) |
+| scratch | 12,928 bytes (`calendar_view_scratch`): event/series pointers plus `djs`, `tickets`, `images` buffers |
 
-The tool is `call.ticket.tool`: 0 `list_upcoming_events`, 1 `find_events`, 2 `list_series` (`CALENDAR_VIEW_TOOL_*`, the
-rows of `calendar_table`). "Now" is the call's admission time, `head->time_us` of the answer, in whole seconds
-(D11, 4.10: the old tool read it from the call): events end at or after it, a series counts its upcoming events with it.
-A time that is unknown (`INT64_MIN`) counts as the epoch, as `resv_seconds_of` does.
+The tool is `call.ticket.tool`: 0 `list_upcoming_events`, 1 `find_events`, 2 `list_series`, 3 `get_event_content`
+(`CALENDAR_VIEW_TOOL_*`, the rows of `calendar_table`). "Now" is the call's admission time, `head->time_us` of the
+answer, in whole seconds (D11, 4.10: the old tool read it from the call): events end at or after it, a series counts
+its upcoming events with it. A time that is unknown (`INT64_MIN`) counts as the epoch, as `resv_seconds_of` does.
 
 ## Texts, by outcome
 
@@ -30,6 +30,18 @@ A time that is unknown (`INT64_MIN`) counts as the epoch, as `resv_seconds_of` d
 | `BAD_ARGUMENTS` (4) | any | the tail as it is, no line end added (`caltool_tool_error`) | 1 |
 | `BROKEN` (5), and every combination below | any | `the calendar is not available` | 1 |
 | any read whose text holds a byte sequence that is not UTF-8 | | `the calendar holds text that is not valid UTF-8` | 1 |
+
+`calendar.content_answered` serves `get_event_content` (tool 3):
+
+| Outcome | Tool | Text | `is_error` |
+|---|---|---|---|
+| `CONTENT` (1) | 3 | head, DJs, short/full EN/BG descriptions, EN/BG dress code, tickets, images, and `cut_fields:` when non-zero | 0 |
+| `BAD_ARGUMENTS` (2) | 3 | the tail as it is, no line end added | 1 |
+| `BROKEN` (3), or wrong tool/tail/missing selector | any | `the calendar is not available` | 1 |
+
+For `get_event_content`, an unknown event prints `event not found: <uuid>\n`, absent content prints
+`content not mirrored\n`, empty fields print `(none)`, and exceeding the 24,000-byte budget prints `truncated\n`.
+Cut marks combine `cut_fields` (bits 0..6), `tickets` (bit 7) and `images` (bit 8) via `venue_calendar_content_cut`.
 
 An event line is `<night> <HH:MM>-<end> <name> | series: <series> | status: <status> | id: <uuid>\n` with the night of the
 start (`YYYY-MM-DD`, clamped to 1970-01-01 to 2199-12-31), local clock times (`VENUE_CALENDAR_UTC_OFFSET_S` with summer time,
@@ -57,11 +69,12 @@ a flag and stops, and the handler measures again with the error text. A prefix a
 text buffer is an overflow of the old tool (`call.reply` flagged `overflow`, or a text `rows_render` refuses), and the
 invalid text then is written as it is, so that the overflow stays (`an_invalid_text_after_an_overflowing_prefix_is_still_an_overflow`).
 
-What is broken (the `BROKEN` text): a `text_bytes` unlike the tail's length; a tool above 2; an outcome the tool cannot
-give (`UPCOMING` for a tool but 0, `FOUND` and `FOUND_RANGE` for a tool but 1, `SERIES` for a tool but 2), an outcome
-outside 1..6, an `UPCOMING` with `limit` outside 1..50, a `FOUND` with `first_night` unlike `last_night`, a
-`FOUND_RANGE` of fewer than 1 or more than 62 nights; a missing selector, or scratch that is not 4,608 bytes. These come only
-from a stored record (ruling T3), and a reply is still given so the call ends. The tail of `BROKEN` is ignored.
+What is broken (the `BROKEN` text): a `text_bytes` unlike the tail's length; for `calendar.answered`, a tool above 2,
+an outcome the tool cannot give (`UPCOMING` for a tool but 0, `FOUND` and `FOUND_RANGE` for a tool but 1, `SERIES` for
+a tool but 2), an outcome outside 1..6, an `UPCOMING` with `limit` outside 1..50, a `FOUND` with `first_night` unlike
+`last_night`, a `FOUND_RANGE` of fewer than 1 or more than 62 nights; for `calendar.content_answered`, a tool other than
+3, an outcome outside 1..3, or missing `venue.calendar_content`; a missing `venue.calendar`, or scratch that is not
+12,928 bytes. These come only from a stored record (ruling T3), and a reply is still given so the call ends.
 
 Values from state and from the answer are checked before use (T1, D41): `brand` is a slot only when 1 to 8 (the co-organizer
 bit is shifted only then), a brand record counts only when its stored `brand` equals its slot (`caltool`'s `brand_of`), the
@@ -78,6 +91,7 @@ when the end is above the start.
 | `src/calendar_view_json.c` | `list_upcoming_events`: the JSON writer over rows |
 | `src/calendar_view_find.c` | `find_events`: matching, head, lines, paging |
 | `src/calendar_view_series.c` | `list_series` |
+| `src/calendar_view_content.c` | `get_event_content` |
 | `src/calendar_view_time.c`, `src/calendar_view_put.c` | ISO time, local clock, days, uuids, plain names, counts |
 | `src/calendar_view_text.c` | the argument, unavailable and invalid-text replies |
 | `src/calendar_view_glue.h`, `src/calendar_view_glue.c` | the glue of `runtime.md` 5.2: thunk, handler row, read row, descriptor, emit function, accessor |
@@ -89,6 +103,7 @@ when the end is above the start.
 | `tests/calendar_view_series_test.c` | the reply cases of `caltool_series_test.c` |
 | `tests/calendar_view_user_test.c` | `user_texts_are_written_as_caltool_wrote_them`: every byte value 1 to 127 in names, every byte 0x80 to 0xFF refusing the answer |
 | `tests/calendar_view_table_test.c`, `_broken_test.c`, `_stored_test.c`, `_reply_test.c` | the argument texts of `calendar_ask`, stored answers no tool gives, stored extremes, one reply per answer, the descriptor, the overflow |
+| `tests/calendar_view_content_test.c` | full content, cut marks, not mirrored, invalid UTF-8, truncation, missing event |
 | `tests/calendar_view_model*.c`, `.h`, `tests/calendar_view_fuzz.c` | the model in standard C and the fuzz target: stored calendars with extreme times, bad texts and odd brand bytes, up to 130 events for the paging, arbitrary answers and tails, every reply compared byte for byte; a quarter of the inputs through the kit |
 
 ## Old cases not ported here, and where they went

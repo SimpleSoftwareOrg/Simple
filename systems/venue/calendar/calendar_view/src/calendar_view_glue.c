@@ -10,7 +10,18 @@ static void calendar_view_thunk_calendar_answered(const ev_view *view, const ev_
     calendar_view_on_calendar_answered(view, head, &event, out);
 }
 
+static void calendar_view_thunk_calendar_content_answered(const ev_view *view, const ev_head *head,
+                                                          const unsigned char *payload, ev_out *out) {
+    calendar_content_answered event;
+    memcpy(&event, payload, sizeof event);
+    calendar_view_on_calendar_content_answered(view, head, &event, out);
+}
+
 static const ev_emit calendar_view_calendar_answered_emits[] = {
+    {.kind = CALENDAR_CALL_REPLY, .most = 1, .entry = &call_reply_entry},
+};
+
+static const ev_emit calendar_view_calendar_content_answered_emits[] = {
     {.kind = CALENDAR_CALL_REPLY, .most = 1, .entry = &call_reply_entry},
 };
 
@@ -18,10 +29,16 @@ static const ev_handler calendar_view_handlers[] = {
     {.kind = CALENDAR_ANSWERED, .least = sizeof(calendar_answered), .entry = &calendar_answered_entry,
      .handle = calendar_view_thunk_calendar_answered, .emits = calendar_view_calendar_answered_emits,
      .emit_count = sizeof calendar_view_calendar_answered_emits / sizeof calendar_view_calendar_answered_emits[0]},
+    {.kind = CALENDAR_CONTENT_ANSWERED, .least = sizeof(calendar_content_answered),
+     .entry = &calendar_content_answered_entry, .handle = calendar_view_thunk_calendar_content_answered,
+     .emits = calendar_view_calendar_content_answered_emits,
+     .emit_count =
+         sizeof calendar_view_calendar_content_answered_emits / sizeof calendar_view_calendar_content_answered_emits[0]},
 };
 
 static const ev_read calendar_view_reads[] = {
     {.selector = "venue.calendar", .bytes = sizeof(venue_calendar_calendar)},
+    {.selector = "venue.calendar_content", .bytes = sizeof(venue_calendar_content)},
 };
 
 const ev_module calendar_view_module = {
@@ -43,4 +60,8 @@ unsigned char *calendar_view_emit_call_reply(ev_out *out, const call_reply *even
 
 const venue_calendar_calendar *calendar_view_read_calendar(const ev_view *view) {
     return ev_view_state(view, 0, sizeof(venue_calendar_calendar));
+}
+
+const venue_calendar_content *calendar_view_read_content(const ev_view *view) {
+    return ev_view_state(view, 1, sizeof(venue_calendar_content));
 }

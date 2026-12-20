@@ -23,6 +23,7 @@
 #include "systems/venue/reservations/resv/resv.h"
 #include "systems/venue/reservations/resv_change/resv_change.h"
 #include "systems/venue/shared/venue_calendar/venue_calendar.h"
+#include "systems/venue/shared/venue_calendar_content/venue_calendar_content.h"
 #include "systems/venue/shared/venue_money/venue_money.h"
 #include "systems/venue/shared/venue_people/venue_people.h"
 #include "systems/venue/staff/ask_labour/ask_labour.h"
@@ -130,8 +131,9 @@ static void t_the_feedback_instances_are_in_order(ctest_t *test) {
 static void t_the_shared_instances_are_calendar_people_money(ctest_t *test) {
     CHECK_EQ_U64(test, venue_system.shared_count, VENUE_SHARED_INSTANCES);
     CHECK(test, venue_system.shared[0].module == &venue_calendar_module);
-    CHECK(test, venue_system.shared[1].module == &venue_people_module);
-    CHECK(test, venue_system.shared[2].module == &venue_money_module);
+    CHECK(test, venue_system.shared[1].module == &venue_calendar_content_module);
+    CHECK(test, venue_system.shared[2].module == &venue_people_module);
+    CHECK(test, venue_system.shared[3].module == &venue_money_module);
     for (uint16_t index = 0; index < venue_system.shared_count; index++) {
         CHECK_EQ_U64(test, venue_system.shared[index].state_bytes, venue_system.shared[index].module->state_bytes);
         CHECK(test, venue_system.shared[index].state != NULL);

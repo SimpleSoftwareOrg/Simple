@@ -66,4 +66,45 @@ range field row_kind 1 5
 range field row 0 191
 range field wire_bytes 0 32768
 24 clock.wake 126082e466c2ca5e92926095df476974ca91dfa885ae225492a808ba66ffb803
-head 25 52af3a2f8946ffe91316499b46555c9e2ad634d20796996f4b6f1f4e446345e3
+25 calendar.put_content 6d5d1df5220395d5f75635253338211d1db0b6c9420c6ef25013982e71876681
+range field djs_bytes 0 1024
+range field description_en_bytes 0 4096
+range field description_bg_bytes 0 8192
+range field short_description_en_bytes 0 512
+range field short_description_bg_bytes 0 1024
+range field dress_code_bytes 0 256
+range field dress_code_bg_bytes 0 512
+26 calendar.event_content_set 24c777ab249c00d412a6345196fdd64a6900e776bd1b71fcaf5f48d989573e1e
+range field djs_bytes 0 1024
+range field description_en_bytes 0 4096
+range field description_bg_bytes 0 8192
+range field short_description_en_bytes 0 512
+range field short_description_bg_bytes 0 1024
+range field dress_code_bytes 0 256
+range field dress_code_bg_bytes 0 512
+range field cut_fields 0 127
+27 calendar.put_tickets fddad61b7f4f961a29696af36ed3052e4aaddd336fb94e7d133efadcdd3106d6
+range field count 0 16
+28 calendar.event_tickets_set a1954138b41d64759f7273b5151762fe5bfb7af80e2f386c986344d439c36344
+range field count 0 16
+range field cut 0 1
+range record price 0 9223372036854775807
+range record per_couple 0 1
+range record en_len 0 64
+range record bg_len 0 128
+29 calendar.put_images ed486677f94df01ae08f10bf749436c6cc5b0ffe00d1b4fccb96ed4749de551e
+range field count 0 16
+30 calendar.event_images_set 44ef0a86f9463c3144a9a531972a5481cc93206e7d1a8ddabb4ed5c357ac0201
+range field count 0 16
+range field cut 0 1
+range record var_len 1 32
+range record url_len 9 256
+31 calendar.content_answered 65f3e9a21a3e7fa3cf7d1963dfaa083953fb2d99c580f72113bad0aba0e526ae
+range field call.ticket.tool 0 159
+range field call.ticket.caller 1 3
+range field call.address.system 1 16
+range field call.address.slot 1 5
+range field call.args_bytes 0 65472
+range field text_bytes 0 4096
+range field outcome 1 3
+head 32 96aab010d3ae6f95cdc9698a5aaad8b7fcf22cf2b4f67693891feea8f1f766bb

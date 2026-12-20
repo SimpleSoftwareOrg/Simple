@@ -65,12 +65,16 @@ static void t_a_read_is_not_an_error_and_an_argument_text_is(ctest_t *test) {
 }
 
 static void t_the_module_reads_one_selector_and_emits_one_kind(ctest_t *test) {
-    CHECK_EQ_U64(test, calendar_view_module.read_count, 1u);
-    CHECK_EQ_U64(test, calendar_view_module.handler_count, 1u);
+    CHECK_EQ_U64(test, calendar_view_module.read_count, 2u);
+    CHECK_EQ_U64(test, calendar_view_module.handler_count, 2u);
     CHECK_EQ_U64(test, calendar_view_module.handlers[0].kind, CALENDAR_ANSWERED);
     CHECK_EQ_U64(test, calendar_view_module.handlers[0].emit_count, 1u);
     CHECK_EQ_U64(test, calendar_view_module.handlers[0].emits[0].kind, CALENDAR_CALL_REPLY);
     CHECK_EQ_U64(test, calendar_view_module.handlers[0].emits[0].most, 1u);
+    CHECK_EQ_U64(test, calendar_view_module.handlers[1].kind, CALENDAR_CONTENT_ANSWERED);
+    CHECK_EQ_U64(test, calendar_view_module.handlers[1].emit_count, 1u);
+    CHECK_EQ_U64(test, calendar_view_module.handlers[1].emits[0].kind, CALENDAR_CALL_REPLY);
+    CHECK_EQ_U64(test, calendar_view_module.handlers[1].emits[0].most, 1u);
     CHECK_EQ_U64(test, calendar_view_module.state_bytes, 0u);
     CHECK_EQ_U64(test, calendar_view_module.selector_count, 0u);
     CHECK_EQ_U64(test, calendar_view_module.scratch_bytes, sizeof(calendar_view_scratch));

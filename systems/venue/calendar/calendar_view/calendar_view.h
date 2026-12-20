@@ -6,6 +6,7 @@
 #include "lib/rt/evdecl/evdecl.h"
 #include "systems/venue/calendar/catalog/calendar_catalog.h"
 #include "systems/venue/shared/venue_calendar/venue_calendar.h"
+#include "systems/venue/shared/venue_calendar_content/venue_calendar_content.h"
 
 enum {
     CALENDAR_VIEW_SHAPE_HEAD = 1,
@@ -28,7 +29,12 @@ enum {
     CALENDAR_VIEW_KEY_TEXT = 11
 };
 
-enum { CALENDAR_VIEW_TOOL_UPCOMING = 0, CALENDAR_VIEW_TOOL_FIND = 1, CALENDAR_VIEW_TOOL_SERIES = 2 };
+enum {
+    CALENDAR_VIEW_TOOL_UPCOMING = 0,
+    CALENDAR_VIEW_TOOL_FIND = 1,
+    CALENDAR_VIEW_TOOL_SERIES = 2,
+    CALENDAR_VIEW_TOOL_CONTENT = 3
+};
 
 enum {
     CALENDAR_VIEW_TEXT_BUDGET = 24000,
@@ -43,10 +49,13 @@ enum {
 typedef struct calendar_view_scratch {
     const venue_calendar_entry *events[CALENDAR_VIEW_EVENTS_CAP];
     const venue_calendar_series_entry *series[CALENDAR_VIEW_SERIES_CAP];
+    core_str_t djs[CALENDAR_DJS_COUNT_MAX];
+    calendar_ticket_row tickets[CALENDAR_TICKETS_MAX];
+    calendar_image_row images[CALENDAR_IMAGES_MAX];
 } calendar_view_scratch;
 
-_Static_assert(sizeof(calendar_view_scratch) == 4608, "the view scratch is 4,608 bytes");
-_Static_assert(CALENDAR_VIEW_TOOL_SERIES + 1 == CALENDAR_TOOLS, "one reply per tool row of calendar_table");
+_Static_assert(sizeof(calendar_view_scratch) == 12928, "the view scratch is 12,928 bytes");
+_Static_assert(CALENDAR_VIEW_TOOL_CONTENT + 1 == CALENDAR_TOOLS, "one reply per tool row of calendar_table");
 
 extern const ev_module calendar_view_module;
 

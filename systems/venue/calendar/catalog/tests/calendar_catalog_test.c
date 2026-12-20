@@ -18,7 +18,9 @@ static const char *const entry_names[CALENDAR_ENTRIES] = {
     "calendar.drop_series_gap", "calendar.event_set", "calendar.event_named", "calendar.event_slugged",
     "calendar.brand_set", "calendar.event_removed", "calendar.rejected", "calendar.event_series_set",
     "calendar.series_set", "calendar.series_removed", "calendar.answered", "clock.tick", "call.asked", "call.reply",
-    "declare.row", "clock.wake"};
+    "declare.row", "clock.wake", "calendar.put_content", "calendar.event_content_set", "calendar.put_tickets",
+    "calendar.event_tickets_set", "calendar.put_images", "calendar.event_images_set",
+    "calendar.content_answered"};
 
 static size_t count_lines(const char *line) {
     size_t found = 0;
@@ -81,7 +83,7 @@ static void t_each_own_kind_resolves_to_its_entry(ctest_t *test) {
 }
 
 static void t_kinds_past_the_last_entry_and_of_other_scopes_have_no_entry(ctest_t *test) {
-    CHECK(test, evcat_entry(&calendar_catalog, CALENDAR_CLOCK_WAKE + 1) == NULL);
+    CHECK(test, evcat_entry(&calendar_catalog, CALENDAR_CONTENT_ANSWERED + 1) == NULL);
     CHECK(test, evcat_entry(&calendar_catalog, 0) == NULL);
     CHECK(test, evcat_entry(&calendar_catalog, 2 * EV_SCOPE_KINDS) == NULL);
 }
@@ -89,7 +91,8 @@ static void t_kinds_past_the_last_entry_and_of_other_scopes_have_no_entry(ctest_
 static void t_mirror_inputs_and_facts_are_external_and_answered_is_internal(ctest_t *test) {
     for (uint16_t index = 0; index < CALENDAR_ENTRIES; index++) {
         const ev_entry *entry = calendar_catalog.entries[index];
-        CHECK_EQ_I64(test, entry->border, index == 19 ? EV_INTERNAL : EV_EXTERNAL);
+        bool internal = index == 19 || index == 31;
+        CHECK_EQ_I64(test, entry->border, internal ? EV_INTERNAL : EV_EXTERNAL);
         CHECK_EQ_I64(test, entry->use, EV_CONSUMED);
     }
 }
@@ -101,16 +104,17 @@ static void t_lock_names_the_catalog_and_every_entry_once(ctest_t *test) {
         snprintf(line, sizeof line, "%u %s ", index, entry_names[index]);
         CHECK_EQ_U64(test, count_lines(line), 1);
     }
-    CHECK_EQ_U64(test, count_lines("head 25 52af3a2f8946ffe91316499b46555c9e2ad634d20796996f4b6f1f4e446345e3\n"), 1);
+    CHECK_EQ_U64(test, count_lines("head 32 96aab010d3ae6f95cdc9698a5aaad8b7fcf22cf2b4f67693891feea8f1f766bb\n"), 1);
 }
 
 static void t_lock_holds_the_ranges_of_the_facts_and_none_for_mirror_inputs(ctest_t *test) {
-    CHECK_EQ_U64(test, count_lines("range "), 42);
+    CHECK_EQ_U64(test, count_lines("range "), 76);
     CHECK_EQ_U64(test, count_lines("range field brand 1 8\n"), 2);
     CHECK_EQ_U64(test, count_lines("range field text_bytes 0 56\n"), 4);
     CHECK_EQ_U64(test, count_lines("range field name_bytes 0 56\n"), 2);
     CHECK_EQ_U64(test, count_lines("range field reason 1 5\n"), 1);
     CHECK_EQ_U64(test, count_lines("range field outcome 1 6\n"), 1);
+    CHECK_EQ_U64(test, count_lines("range field outcome 1 3\n"), 1);
     CHECK_EQ_U64(test, count_lines("range field offset 0 9223372036854775807\n"), 1);
     CHECK_EQ_U64(test, count_lines("range field first_night 0 84005\n"), 1);
 }

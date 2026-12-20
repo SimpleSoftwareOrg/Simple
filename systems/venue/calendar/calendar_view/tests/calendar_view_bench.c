@@ -5,8 +5,8 @@
 #include "lib/fmt/eutime/eutime.h"
 
 enum {
-    AREA_BYTES = 1048576,
-    JOURNAL_BYTES = 262144,
+    AREA_BYTES = 2097152,
+    JOURNAL_BYTES = 2097152,
     STEP_BYTES = 262144,
     SENT_BYTES = CALENDAR_ANSWERED_BYTES + CALENDAR_ANSWERED_TEXT_MAX + 16,
     MICROSECONDS = 1000000,
@@ -21,12 +21,15 @@ static _Alignas(16) unsigned char scratch[sizeof(calendar_view_scratch)];
 static _Alignas(16) unsigned char direct_scratch_area[sizeof(calendar_view_scratch)];
 static char rendered[ROWS_TEXT_MAX + 1];
 static venue_calendar_state calendar_state;
+static venue_calendar_content_state content_state;
 static venue_calendar_calendar staged;
+static venue_calendar_content staged_content;
 static int64_t now_us;
 static evtest_kit kit;
 
 static const ev_instance shared[] = {
     {.module = &venue_calendar_module, .state = &calendar_state, .state_bytes = sizeof calendar_state},
+    {.module = &venue_calendar_content_module, .state = &content_state, .state_bytes = sizeof content_state},
 };
 
 static const ev_instance instances[] = {{.module = &calendar_view_module}};
@@ -35,11 +38,12 @@ static const ev_subsystem subsystem = {.name = "calendar", .catalog = &calendar_
                                        .instance_count = 1};
 
 bool vb_open(void) {
-    evtest_config config = {.system_name = "venue", .subsystem = &subsystem, .shared = shared, .shared_count = 1,
+    evtest_config config = {.system_name = "venue", .subsystem = &subsystem, .shared = shared, .shared_count = 2,
                             .module = "calendar.view", .area = area, .area_bytes = sizeof area, .scratch = scratch,
                             .scratch_bytes = sizeof scratch, .system_number = 1};
     evtest_kit_config extra = {.journal = journal, .journal_bytes = sizeof journal, .step_bytes = STEP_BYTES};
     memset(&staged, 0, sizeof staged);
+    memset(&staged_content, 0, sizeof staged_content);
     now_us = 0;
     return evtest_kit_open(&kit, &config, &extra, NULL) == EVTEST_OK;
 }
@@ -51,6 +55,7 @@ bool vb_reset(void) {
         return opened;
     }
     memset(&staged, 0, sizeof staged);
+    memset(&staged_content, 0, sizeof staged_content);
     now_us = 0;
     kit.journal_used = 0;
     kit.bench.next_seq = 1;
@@ -65,10 +70,30 @@ venue_calendar_calendar *vb_staged(void) {
     return &staged;
 }
 
+venue_calendar_content *vb_staged_content(void) {
+    return &staged_content;
+}
+
 evtest_rc calendar_view_vb_publish(void) {
+    evtest_rc first;
     kit.journal_used = 0;
     kit.bench.next_seq = 1;
-    return evtest_kit_preset(&kit, "venue.calendar", &staged, sizeof staged);
+    first = evtest_kit_preset(&kit, "venue.calendar", &staged, sizeof staged);
+    if (first != EVTEST_OK) return first;
+    return evtest_kit_preset(&kit, "venue.calendar_content", &staged_content, sizeof staged_content);
+}
+
+calendar_content_answered vb_content(uint32_t number) {
+    calendar_content_answered answered = {
+        .call = {.ticket = {.conn = 0x1122334455667788u,
+                            .person = 0x01020304u,
+                            .tool = CALENDAR_VIEW_TOOL_CONTENT,
+                            .caller = CALL_CALLER_PERSON},
+                 .starts = 0x0102030405060708u,
+                 .address = {.system = 1, .slot = 1}},
+        .outcome = CALENDAR_CONTENT_OUTCOME_CONTENT};
+    vb_event_id(answered.event_id, number);
+    return answered;
 }
 
 void vb_set_now(int64_t seconds) {
@@ -225,6 +250,36 @@ evtest_rc calendar_view_vb_deliver(const calendar_answered *answered, const char
     return evtest_kit_deliver(&kit, &event);
 }
 
+evtest_rc calendar_view_vb_deliver_content(const calendar_content_answered *answered, const char *tail, bool stored) {
+    size_t raw_length = strlen(tail);
+    calendar_content_answered fixed = *answered;
+    evtest_event event;
+    if (raw_length > VB_TEXT_MAX) return EVTEST_ARG;
+    event = (evtest_event){.kind = CALENDAR_CONTENT_ANSWERED,
+                           .len = CALENDAR_CONTENT_ANSWERED_BYTES + (raw_length & UINT32_MAX),
+                           .payload = sent,
+                           .time_us = now_us,
+                           .stored = stored};
+    fixed.text_bytes = raw_length & UINT16_MAX;
+    memset(sent, 0, sizeof sent);
+    memcpy(sent, &fixed, sizeof fixed);
+    memcpy(sent + sizeof fixed, tail, raw_length);
+    return evtest_kit_deliver(&kit, &event);
+}
+
+bool vb_shows_content(const calendar_content_answered *answered) {
+    return calendar_view_vb_deliver_content(answered, "", false) == EVTEST_OK;
+}
+
+bool vb_content_reply_is(const calendar_content_answered *answered, const char *tail, const vb_reply *reply) {
+    bool is_error = false;
+    core_str_t text;
+    if (calendar_view_vb_deliver_content(answered, tail, false) != EVTEST_OK) return false;
+    if (!calendar_view_vb_rendered(&text, &is_error)) return false;
+    return is_error == reply->is_error && text.len == strlen(reply->text) &&
+           memcmp(text.ptr, reply->text, text.len) == 0;
+}
+
 static bool render_payload(const unsigned char *payload, uint32_t bytes, core_str_t *text, bool *is_error) {
     call_reply fixed;
     core_buf_t buffer;
@@ -348,9 +403,10 @@ static void *direct_scratch(ev_out *out, uint32_t *bytes) {
 }
 
 void calendar_view_vb_direct(const calendar_answered *answered, const char *tail, uint32_t tail_bytes, vb_direct_run *run) {
-    ev_view_read read = {.state = &staged, .bytes = sizeof staged};
-    ev_view view = {.tail = (const unsigned char *)tail, .tail_bytes = tail_bytes, .reads = &read,
-                    .read_count = run->without_state ? 0u : 1u};
+    ev_view_read reads[2] = {{.state = &staged, .bytes = sizeof staged},
+                             {.state = &staged_content, .bytes = sizeof staged_content}};
+    ev_view view = {.tail = (const unsigned char *)tail, .tail_bytes = tail_bytes, .reads = reads,
+                    .read_count = run->without_state ? 0u : 2u};
     ev_out out = {.reserve = direct_reserve, .commit = direct_commit, .host = run, .scratch = direct_scratch};
     unsigned char payload[CALENDAR_ANSWERED_BYTES];
     ev_head head = {.len = CALENDAR_ANSWERED_BYTES + tail_bytes, .kind = CALENDAR_ANSWERED, .seq = 1,
@@ -364,6 +420,27 @@ void calendar_view_vb_direct(const calendar_answered *answered, const char *tail
     run->without_scratch = without_scratch;
     run->scratch_bytes = scratch_bytes == 0u ? VB_SCRATCH_BYTES : scratch_bytes;
     calendar_view_module.handlers[0].handle(&view, &head, payload, &out);
+}
+
+void calendar_view_vb_direct_content(const calendar_content_answered *answered, const char *tail, uint32_t tail_bytes,
+                                     vb_direct_run *run) {
+    ev_view_read reads[2] = {{.state = &staged, .bytes = sizeof staged},
+                             {.state = &staged_content, .bytes = sizeof staged_content}};
+    ev_view view = {.tail = (const unsigned char *)tail, .tail_bytes = tail_bytes, .reads = reads,
+                    .read_count = run->without_state ? 0u : 2u};
+    ev_out out = {.reserve = direct_reserve, .commit = direct_commit, .host = run, .scratch = direct_scratch};
+    unsigned char payload[CALENDAR_CONTENT_ANSWERED_BYTES];
+    ev_head head = {.len = CALENDAR_CONTENT_ANSWERED_BYTES + tail_bytes, .kind = CALENDAR_CONTENT_ANSWERED,
+                    .seq = 1, .time_us = now_us};
+    bool without_state = run->without_state;
+    bool without_scratch = run->without_scratch;
+    uint32_t scratch_bytes = run->scratch_bytes;
+    memcpy(payload, answered, sizeof payload);
+    memset(run, 0, sizeof *run);
+    run->without_state = without_state;
+    run->without_scratch = without_scratch;
+    run->scratch_bytes = scratch_bytes == 0u ? VB_SCRATCH_BYTES : scratch_bytes;
+    calendar_view_module.handlers[1].handle(&view, &head, payload, &out);
 }
 
 bool calendar_view_vb_direct_text(const vb_direct_run *run, core_str_t *text, bool *is_error) {

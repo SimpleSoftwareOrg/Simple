@@ -33,6 +33,7 @@ static void print_venue(dump_new_writer *writer) {
     dump_new_contracts(writer);
     dump_new_labour(writer);
     dump_new_money(writer);
+    dump_new_calendar_content(writer);
 }
 
 static void print_notify(dump_new_writer *writer) {

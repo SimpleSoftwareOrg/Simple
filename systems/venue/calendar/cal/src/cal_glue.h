@@ -9,10 +9,12 @@
 #include "lib/rt/evcontract/evcontract.h"
 #include "systems/venue/calendar/cal/cal.h"
 #include "systems/venue/shared/venue_calendar/venue_calendar.h"
+#include "systems/venue/shared/venue_calendar_content/venue_calendar_content.h"
 
 enum { CAL_ID_BYTES = 16, CAL_REMOVES_MAX = CALENDAR_GAP_REMOVES_MAX, CAL_NO_PROBLEM = 0 };
 
 const venue_calendar_calendar *cal_read_calendar(const ev_view *view);
+const venue_calendar_content *cal_read_content(const ev_view *view);
 
 bool cal_emit_calendar_event_set(ev_out *out, const calendar_event_set *event);
 unsigned char *cal_emit_calendar_event_named(ev_out *out, const calendar_put_name *event, uint32_t tail_bytes);
@@ -23,6 +25,12 @@ bool cal_emit_calendar_rejected(ev_out *out, const calendar_rejected *event);
 bool cal_emit_calendar_event_series_set(ev_out *out, const calendar_put_event_series *event);
 unsigned char *cal_emit_calendar_series_set(ev_out *out, const calendar_put_series *event, uint32_t tail_bytes);
 bool cal_emit_calendar_series_removed(ev_out *out, const calendar_drop_series *event);
+unsigned char *cal_emit_calendar_event_content_set(ev_out *out, const calendar_event_content_set *event,
+                                                   uint32_t tail_bytes);
+unsigned char *cal_emit_calendar_event_tickets_set(ev_out *out, const calendar_event_tickets_set *event,
+                                                   uint32_t tail_bytes);
+unsigned char *cal_emit_calendar_event_images_set(ev_out *out, const calendar_event_images_set *event,
+                                                  uint32_t tail_bytes);
 
 void cal_on_put_event(const ev_view *view, const ev_head *head, const calendar_put_event *event, ev_out *out);
 void cal_on_put_name(const ev_view *view, const ev_head *head, const calendar_put_name *event, ev_out *out);
@@ -34,9 +42,13 @@ void cal_on_put_series(const ev_view *view, const ev_head *head, const calendar_
 void cal_on_drop_series(const ev_view *view, const ev_head *head, const calendar_drop_series *event, ev_out *out);
 void cal_on_drop_event_gap(const ev_view *view, const ev_head *head, const calendar_drop_event_gap *event, ev_out *out);
 void cal_on_drop_series_gap(const ev_view *view, const ev_head *head, const calendar_drop_event_gap *event, ev_out *out);
+void cal_on_put_content(const ev_view *view, const ev_head *head, const calendar_put_content *event, ev_out *out);
+void cal_on_put_tickets(const ev_view *view, const ev_head *head, const calendar_put_tickets *event, ev_out *out);
+void cal_on_put_images(const ev_view *view, const ev_head *head, const calendar_put_images *event, ev_out *out);
 
 bool cal_all_zero(const void *bytes, size_t count);
 bool cal_text_valid(core_str_t text);
+bool cal_utf8_no_nul(const unsigned char *bytes, size_t count);
 bool cal_tail_text(const ev_view *view, uint32_t bytes, core_str_t *text);
 bool cal_brand_tail(const ev_view *view, const calendar_put_brand *event, core_str_t *name, core_str_t *url);
 bool cal_padded_equal(const char *stored, size_t cap, core_str_t text);

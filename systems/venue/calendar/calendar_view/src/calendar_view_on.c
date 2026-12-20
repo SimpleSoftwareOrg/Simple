@@ -43,12 +43,31 @@ static calendar_view_plan calendar_view_read(const calendar_answered *event) {
 
 calendar_view_plan calendar_view_plan_for(const calendar_view_subject *subject, uint32_t tail_bytes) {
     const calendar_answered *event = subject->answered;
-    if (event->text_bytes != tail_bytes || event->call.ticket.tool >= CALENDAR_TOOLS) return calendar_view_broken();
+    if (event->text_bytes != tail_bytes || event->call.ticket.tool >= CALENDAR_VIEW_TOOL_CONTENT) {
+        return calendar_view_broken();
+    }
     if (subject->calendar == NULL || subject->scratch == NULL) return calendar_view_broken();
     if (event->outcome == CALENDAR_OUTCOME_BAD_ARGUMENTS) {
         return (calendar_view_plan){.fill = calendar_view_fill_bad_arguments, .is_error = 1};
     }
     return calendar_view_read(event);
+}
+
+static calendar_view_plan calendar_view_content_plan_for(const calendar_view_subject *subject, uint32_t tail_bytes) {
+    const calendar_content_answered *event = subject->content_answered;
+    if (event->text_bytes != tail_bytes || event->call.ticket.tool != CALENDAR_VIEW_TOOL_CONTENT) {
+        return calendar_view_broken();
+    }
+    if (subject->calendar == NULL || subject->content == NULL || subject->scratch == NULL) {
+        return calendar_view_broken();
+    }
+    if (event->outcome == CALENDAR_CONTENT_OUTCOME_BAD_ARGUMENTS) {
+        return (calendar_view_plan){.fill = calendar_view_fill_bad_arguments, .is_error = 1};
+    }
+    if (event->outcome == CALENDAR_CONTENT_OUTCOME_CONTENT) {
+        return (calendar_view_plan){.fill = calendar_view_fill_content};
+    }
+    return calendar_view_broken();
 }
 
 static uint32_t calendar_view_measure(rows_reply *reply, uint64_t conn, call_reply *fixed, bool *invalid) {
@@ -67,24 +86,40 @@ static calendar_view_subject calendar_view_subject_of(const ev_view *view, const
     const unsigned char *tail = ev_view_tail(view, &tail_bytes);
     void *scratch = ev_scratch(out, &scratch_bytes);
     calendar_view_subject subject = {.answered = event, .calendar = calendar_view_read_calendar(view),
+                                     .content = calendar_view_read_content(view),
                                      .text = {.ptr = (const char *)tail, .len = tail_bytes},
                                      .now_utc = calendar_view_seconds_of(head->time_us)};
     if (scratch != NULL && scratch_bytes == sizeof(calendar_view_scratch)) subject.scratch = scratch;
     return subject;
 }
 
-void calendar_view_on_calendar_answered(const ev_view *view, const ev_head *head, const calendar_answered *event, ev_out *out) {
+static void calendar_view_finish(calendar_view_subject *subject, calendar_view_plan plan, uint64_t conn, ev_out *out) {
     bool invalid = false;
-    calendar_view_subject subject = calendar_view_subject_of(view, head, event, out);
-    calendar_view_plan plan = calendar_view_plan_for(&subject, (uint32_t)subject.text.len);
-    rows_reply reply = {.fill = plan.fill, .subject = &subject, .is_error = plan.is_error};
+    rows_reply reply = {.fill = plan.fill, .subject = subject, .is_error = plan.is_error};
     call_reply fixed = {0};
     uint32_t bytes;
     unsigned char *reply_tail;
-    subject.invalid = &invalid;
-    bytes = calendar_view_measure(&reply, event->call.ticket.conn, &fixed, &invalid);
+    subject->invalid = &invalid;
+    bytes = calendar_view_measure(&reply, conn, &fixed, &invalid);
     reply_tail = calendar_view_emit_call_reply(out, &fixed, bytes);
     if (reply_tail == NULL) return;
     if (bytes > 0u) rows_fill(&reply, reply_tail, bytes);
     ev_commit(out);
+}
+
+void calendar_view_on_calendar_answered(const ev_view *view, const ev_head *head, const calendar_answered *event, ev_out *out) {
+    calendar_view_subject subject = calendar_view_subject_of(view, head, event, out);
+    calendar_view_plan plan = calendar_view_plan_for(&subject, (uint32_t)subject.text.len);
+    calendar_view_finish(&subject, plan, event->call.ticket.conn, out);
+}
+
+void calendar_view_on_calendar_content_answered(const ev_view *view, const ev_head *head,
+                                                const calendar_content_answered *event, ev_out *out) {
+    uint32_t tail_bytes = 0;
+    calendar_view_subject subject = calendar_view_subject_of(view, head, NULL, out);
+    calendar_view_plan plan;
+    (void)ev_view_tail(view, &tail_bytes);
+    subject.content_answered = event;
+    plan = calendar_view_content_plan_for(&subject, tail_bytes);
+    calendar_view_finish(&subject, plan, event->call.ticket.conn, out);
 }

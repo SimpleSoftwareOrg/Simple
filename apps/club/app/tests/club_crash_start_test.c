@@ -6,7 +6,7 @@
 #include "ctest/ctest.h"
 #include "systems/front/mcp/catalog/mcp_catalog.h"
 
-enum { FRONT_NUMBER = CLUB_FRONT + 1, LEAST_POINTS = 25, FRESH_CASES = 22, RESTART_CASES = 5 };
+enum { FRONT_NUMBER = CLUB_FRONT + 1, LEAST_POINTS = 25, FRESH_CASES = 23, RESTART_CASES = 5 };
 
 static const club_sim_range fresh_ranges[FRESH_CASES] = {
     {1, 12},    {13, 24},   {25, 36},   {37, 48},   {49, 60},   {61, 72},   {73, 84},   {85, 96},
@@ -17,6 +17,7 @@ static const club_sim_range fresh_ranges[FRESH_CASES] = {
     {229, 240},
     {241, 252},
     {253, 264},
+    {265, 276},
 };
 
 static const club_sim_range restart_ranges[RESTART_CASES] = {{1, 12}, {13, 24}, {25, 36}, {37, 48}, {49, 60}};
@@ -118,6 +119,10 @@ static void t_a_crash_at_points_253_to_264_of_a_fresh_start_recovers_a_prefix(ct
     sweep(test, false, fresh_ranges[21]);
 }
 
+static void t_a_crash_at_points_265_to_276_of_a_fresh_start_recovers_a_prefix(ctest_t *test) {
+    sweep(test, false, fresh_ranges[22]);
+}
+
 static void t_a_crash_at_points_1_to_12_of_a_restart_recovers_a_prefix(ctest_t *test) {
     sweep(test, true, restart_ranges[0]);
 }
@@ -138,7 +143,7 @@ static void t_a_crash_at_points_49_to_60_of_a_restart_recovers_a_prefix(ctest_t 
     sweep(test, true, restart_ranges[4]);
 }
 
-static void t_the_split_sweeps_cover_every_crash_point_once(ctest_t *test) {
+static void t_cover(ctest_t *test) {
     uint64_t fresh = club_sim_clean_points(false);
     uint64_t restart = club_sim_clean_points(true);
     CHECK(test, fresh > 0 && restart > 0);
@@ -146,8 +151,8 @@ static void t_the_split_sweeps_cover_every_crash_point_once(ctest_t *test) {
     CHECK_EQ_U64(test, club_sim_ranges_cover(restart_ranges, RESTART_CASES, restart), restart);
 }
 
-static void t_a_fresh_start_has_264_crash_points_and_a_restart_52(ctest_t *test) {
-    CHECK_EQ_U64(test, club_sim_clean_points(false), 264);
+static void t_counts(ctest_t *test) {
+    CHECK_EQ_U64(test, club_sim_clean_points(false), 272);
     CHECK_EQ_U64(test, club_sim_clean_points(true), 52);
 }
 
@@ -174,10 +179,10 @@ CTEST_SUITE("club_crash_start",
             {"a_crash_at_points_229_to_240_of_a_fresh_start_recovers_a_prefix", t_a_crash_at_points_229_to_240_of_a_fresh_start_recovers_a_prefix},
             {"a_crash_at_points_241_to_252_of_a_fresh_start_recovers_a_prefix", t_a_crash_at_points_241_to_252_of_a_fresh_start_recovers_a_prefix},
             {"a_crash_at_points_253_to_264_of_a_fresh_start_recovers_a_prefix", t_a_crash_at_points_253_to_264_of_a_fresh_start_recovers_a_prefix},
+            {"a_crash_at_points_265_to_276_of_a_fresh_start_recovers_a_prefix", t_a_crash_at_points_265_to_276_of_a_fresh_start_recovers_a_prefix},
             {"a_crash_at_points_1_to_12_of_a_restart_recovers_a_prefix", t_a_crash_at_points_1_to_12_of_a_restart_recovers_a_prefix},
             {"a_crash_at_points_13_to_24_of_a_restart_recovers_a_prefix", t_a_crash_at_points_13_to_24_of_a_restart_recovers_a_prefix},
             {"a_crash_at_points_25_to_36_of_a_restart_recovers_a_prefix", t_a_crash_at_points_25_to_36_of_a_restart_recovers_a_prefix},
             {"a_crash_at_points_37_to_48_of_a_restart_recovers_a_prefix", t_a_crash_at_points_37_to_48_of_a_restart_recovers_a_prefix},
             {"a_crash_at_points_49_to_60_of_a_restart_recovers_a_prefix", t_a_crash_at_points_49_to_60_of_a_restart_recovers_a_prefix},
-            {"the_split_sweeps_cover_every_crash_point_once", t_the_split_sweeps_cover_every_crash_point_once},
-            {"a_fresh_start_has_264_crash_points_and_a_restart_52", t_a_fresh_start_has_264_crash_points_and_a_restart_52})
+            {"the_split_sweeps_cover_every_crash_point_once", t_cover}, {"a_fresh_start_has_272_crash_points_and_a_restart_52", t_counts})

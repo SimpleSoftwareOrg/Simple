@@ -118,7 +118,7 @@ static golden_tally read_golden(void) {
 static void t_tool_rows_equal_golden(ctest_t *test) {
     golden_tally tally = read_golden();
     CHECK_EQ_U64(test, tally.tools, 3);
-    CHECK_EQ_U64(test, calendar_table.tool_count, 3);
+    CHECK_EQ_U64(test, calendar_table.tool_count, 4);
     CHECK_EQ_U64(test, tally.fields, 15);
     CHECK_EQ_U64(test, tally.wrong, 0);
 }
@@ -127,6 +127,7 @@ static void t_the_tool_rows_are_the_three_calendar_tools_in_golden_order(ctest_t
     CHECK_EQ_STR(test, calendar_table.tools[0].name, "list_upcoming_events");
     CHECK_EQ_STR(test, calendar_table.tools[1].name, "find_events");
     CHECK_EQ_STR(test, calendar_table.tools[2].name, "list_series");
+    CHECK_EQ_STR(test, calendar_table.tools[3].name, "get_event_content");
     for (uint16_t index = 0; index < calendar_table.tool_count; index++)
         CHECK_EQ_U64(test, calendar_table.tools[index].annotations, DECLARE_READ_ONLY);
 }
@@ -162,6 +163,14 @@ static void t_a_changed_byte_would_be_found_by_the_comparison(ctest_t *test) {
     CHECK(test, !field_matches(&calendar_table.tools[1], "tool.title", &value));
 }
 
+static void t_get_event_content_row_is_pinned(ctest_t *test) {
+    const declare_tool *row = &calendar_table.tools[3];
+    CHECK_EQ_STR(test, row->name, "get_event_content");
+    CHECK_EQ_STR(test, row->title, "Get event content");
+    CHECK_EQ_U64(test, row->annotations, DECLARE_READ_ONLY);
+    CHECK(test, strstr(row->schema, "\"event_id\"") != NULL);
+}
+
 CTEST_SUITE("calendar_table",
             {"tool_rows_equal_golden", t_tool_rows_equal_golden},
             {"the_tool_rows_are_the_three_calendar_tools_in_golden_order",
@@ -169,4 +178,5 @@ CTEST_SUITE("calendar_table",
             {"the_tool_count_enum_equals_the_table_count", t_the_tool_count_enum_equals_the_table_count},
             {"the_table_holds_tool_rows_only", t_the_table_holds_tool_rows_only},
             {"the_tool_rows_pass_declare_table_check", t_the_tool_rows_pass_declare_table_check},
-            {"a_changed_byte_would_be_found_by_the_comparison", t_a_changed_byte_would_be_found_by_the_comparison})
+            {"a_changed_byte_would_be_found_by_the_comparison", t_a_changed_byte_would_be_found_by_the_comparison},
+            {"get_event_content_row_is_pinned", t_get_event_content_row_is_pinned})

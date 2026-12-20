@@ -12,6 +12,7 @@ static void calendar_ask_thunk_call_asked(const ev_view *view, const ev_head *he
 
 static const ev_emit calendar_ask_call_asked_emits[] = {
     {.kind = CALENDAR_ANSWERED, .most = 1, .entry = &calendar_answered_entry},
+    {.kind = CALENDAR_CONTENT_ANSWERED, .most = 1, .entry = &calendar_content_answered_entry},
 };
 
 static const ev_handler calendar_ask_handlers[] = {
@@ -36,6 +37,14 @@ const ev_module calendar_ask_module = {
 
 unsigned char *calendar_ask_emit_calendar_answered(ev_out *out, const calendar_answered *event, uint32_t tail_bytes) {
     unsigned char *payload = ev_reserve(out, CALENDAR_ANSWERED, CALENDAR_ANSWERED_BYTES + tail_bytes);
+    if (payload == NULL) return NULL;
+    memcpy(payload, event, sizeof *event);
+    return payload + sizeof *event;
+}
+
+unsigned char *calendar_ask_emit_calendar_content_answered(ev_out *out, const calendar_content_answered *event,
+                                                           uint32_t tail_bytes) {
+    unsigned char *payload = ev_reserve(out, CALENDAR_CONTENT_ANSWERED, CALENDAR_CONTENT_ANSWERED_BYTES + tail_bytes);
     if (payload == NULL) return NULL;
     memcpy(payload, event, sizeof *event);
     return payload + sizeof *event;

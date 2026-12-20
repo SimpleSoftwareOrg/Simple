@@ -75,7 +75,7 @@ ends `initial=1` (the converted seed has no `rt.started`, so even `call.starts` 
 `dump_new_walk` visits every selector of every instance of every system of the application (shared instances included).
 `dump_new_classify` stops with `DUMP_NEW_UNCLASSIFIED` on one that is in no row of `dump_new_rows`
 (`every_selector_is_classified`); no row may be unused (`every_class_row_names_a_selector_of_the_application`). The club
-application has 139 selectors: Venue 25, Money 33, Outside 26, Front 13, Trade 21, House 21 (36 before Money and Outside replaced their placeholders, T650c).
+application has 140 selectors: Venue 26, Money 33, Outside 26, Front 13, Trade 21, House 21 (36 before Money and Outside replaced their placeholders, T650c).
 Of Money's and Outside's 54, the 24 of shared modules (`declare.*` and `call.starts` of each Money subsystem and of Outside `sync`,
 `outcall.*` of `icash`, `d1`, `viva`) are rows already there; Money's other 16 are compared or derived since T651d; of Outside's 14, `viva.sync` and the copies
 `outside.venue` and `outside.money` are derived and 11 start empty since T678b (ruling CM2), and `d1.seen` is derived since F546; the fourth class, not compared yet,
@@ -87,6 +87,7 @@ printed or compared here, and are checked by their own package tests; each such 
 | Selector | Where | Class | Printed as |
 |---|---|---|---|
 | `venue.calendar` | Venue, shared | compared | `calendar.*` |
+| `venue.calendar_content` | Venue, shared | derived | `calendar_content.*` |
 | `venue.people` | Venue, shared | compared | `people.*` |
 | `reservations.book` | Venue `reservations/resv` | compared | `reservations.*` |
 | `people.seed` | Venue `people/people` | starting empty | `initial` |
@@ -141,7 +142,7 @@ below says a log is converted by `tools/convert`, read: the recorded file of tha
 |---|---|
 | `dump_new_line_test` | the writer (the old writer's cases) |
 | `dump_new_frame_test` | `an_empty_file_dumps_initial_states`, `no_side_file_is_written` (no fsync, same file bytes and names, a torn tail kept and reported), a missing file, too little memory, bad arguments, a refusing sink |
-| `dump_new_classes_test` | `every_selector_is_classified` (139 selectors, 19 compared, 12 derived, 81 starting empty, 0 not compared yet, 27 new only), no stale row, an application with other selectors stops with `DUMP_NEW_UNCLASSIFIED`; `every_venue_selector_is_classified_and_has_a_printer` (25 selectors of the Venue system found by the walk, each in a class, the 8 compared or derived ones each with a printer whose counts line the dump holds); `every_front_selector_is_classified_and_has_a_printer` (12 Front selectors); the class not compared yet, empty for Venue, `notify`, Front and Money, and now empty; no key left out of the comparison is the counts line of a compared row or a key of any old golden |
+| `dump_new_classes_test` | `every_selector_is_classified` (140 selectors, 19 compared, 13 derived, 81 starting empty, 0 not compared yet, 27 new only), no stale row, an application with other selectors stops with `DUMP_NEW_UNCLASSIFIED`; `every_venue_selector_is_classified_and_has_a_printer` (26 selectors of the Venue system found by the walk, each in a class, the 9 compared or derived ones each with a printer whose counts line the dump holds); `every_front_selector_is_classified_and_has_a_printer` (12 Front selectors); the class not compared yet, empty for Venue, `notify`, Front and Money, and now empty; no key left out of the comparison is the counts line of a compared row or a key of any old golden |
 | `dump_new_outside_test` (T678b) | `old_and_new_dumps_equal_for_viva_raises` (a log of `fixture_viva_raises(3)`: three failing nights of adapter 4, one of adapter 2, one done; dumped new with `DUMP_NEW_NOTIFY | DUMP_NEW_OUTSIDE`, equal line for line to `golden/viva.dump`), `viva_syncs_raised_set_is_derived_and_equals_notify_raised` (every old `notify.record` of kind 3329 and adapter 4 is a raised line and there is no other; the adapter 2 record is counted ignored), 64 nights all raised, `every_outside_selector_is_classified` (26: 22 starting empty, 4 derived), `other_outside_selectors_are_initial_after_a_conversion` (the 22 `initial` lines of Outside equal 1 after the viva, Money, rich and Venue logs) |
 | `dump_new_outside_copy_test` (T678b) | every `outside_venue.*` line of the rich log held field for field by a `calendar.event`, `calendar.series`, `reservations.record` or `reservations.change` line of `golden/rich.dump`, as many as the owner's; every `outside_money.*` line of the Money log held by a `pos.*`, `money.sales_receipt`, `money.sales_night`, `bank.card_night` or `bank.wallet` line of `golden/money.dump` (all but the sales nights as many as the owner's); the copies' counts equal the owners' old counts |
 | `dump_new_money_test` (T651d) | `old_and_new_dumps_equal_for_money` (a log of `fixture_sales`, `fixture_ledger`, `fixture_pos`, `fixture_bank`, `fixture_invoices`, `fixture_books`, `fixture_recon`, `fixture_month_end` and `fixture_money_raises`, converted by `tools/convert/money` and `tools/convert/books` (and `front` for the notify records), dumped new with `DUMP_NEW_NOTIFY | DUMP_NEW_MONEY`, equal line for line to `golden/money.dump`), pins per family, `every_money_selector_is_classified_and_has_a_printer` (33 selectors, 17 printable, each printed; `invoices.lines` of F523 starts empty, since an old log holds no invoice lines), a missing Money printer |
@@ -173,7 +174,7 @@ convert the seed meet the same record.
 
 `dump_new.h` (the interface), `src/dump_new_line.c` (the writer), `src/dump_new_classes.c` (the table), `src/dump_new_walk.c`
 (every selector), `src/dump_new_initial.c` (classification and `initial` lines), `src/dump_new_state.c` (a state by name),
-`src/dump_new_calendar.c`, `_people.c`, `_reservations.c`, `_feedback.c`, `_shifts.c`, `_roster.c`, `_contracts.c`, `_labour.c`, `_money.c` (printers; `src/dump_new_staff.h` is shared by the two roster files), `src/dump_new_sync.c`, `src/dump_new_run.c`.
+`src/dump_new_calendar.c`, `_calendar_content.c`, `_people.c`, `_reservations.c`, `_feedback.c`, `_shifts.c`, `_roster.c`, `_contracts.c`, `_labour.c`, `_money.c` (printers; `src/dump_new_staff.h` is shared by the two roster files), `src/dump_new_sync.c`, `src/dump_new_run.c`.
 `money/` (T651d) holds Money's printers in a package of its own (it keeps `dump_new` under the module size; read `money/README.md`).
 `golden/` the goldens and their old half, `tests/` the new tests, `tests/data/` the recorded worlds (above),
 and `tests/dumpkit.c`, the test kit (places a recorded world on a simulated file, dumps it, compares with a golden).
@@ -203,7 +204,7 @@ The lines `labour.*` and `money.venue_*` are new only: the kit keeps them apart 
 The kit leaves out of the comparison exactly the lines whose key (the text before the first space) is in `dump_new_no_old_keys`
 (`dump_new_has_no_old_line`): `labour.raised`, `labour.counts`, `money.venue_night`, `money.venue_hour`, `money.venue_device`,
 `money.venue_counts`, `front.person`, `front.people_counts`, `payreq.raised`, `payreq.counts`, `watch.raised`, `watch.counts`,
-`monthcheck.raised`, `monthcheck.counts`, `monthchange.raised`, `monthchange.counts`, `money_venue.event`, `money_venue.person`, `money_venue.counts`. These are classed derived
+`monthcheck.raised`, `monthcheck.counts`, `monthchange.raised`, `monthchange.counts`, `money_venue.event`, `money_venue.person`, `money_venue.counts`, `calendar_content.entry`, `calendar_content.counts`. These are classed derived
 with no old line: the old dump prints no `labour.*` or `*.raised` (their old side is `notify_raised` of the notify slice), and
 no copy line (a copy is compared with its owner's lines by the derived tests). Any other line, `money.other` or `labour.other` included, is compared
 (`only_lines_classed_without_an_old_line_are_left_out`), and the list holds no counts key of a compared selector and no key of any

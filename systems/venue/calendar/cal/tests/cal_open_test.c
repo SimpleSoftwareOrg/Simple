@@ -4,7 +4,7 @@
 #include "systems/venue/calendar/cal/tests/cal_bench.h"
 #include "systems/venue/calendar/cal/tests/cal_direct.h"
 
-enum { INPUTS = 10 };
+enum { INPUTS = 13 };
 
 static bool open_with_state(void) {
     calendar_put_event core = bench_core(1, 1000, 2000, 1);
@@ -13,11 +13,12 @@ static bool open_with_state(void) {
 
 static void t_the_module_handles_the_ten_inputs_and_reads_the_calendar(ctest_t *test) {
     CHECK_EQ_U64(test, cal_module.handler_count, INPUTS);
-    CHECK_EQ_U64(test, cal_module.read_count, 1);
+    CHECK_EQ_U64(test, cal_module.read_count, 2);
     CHECK_EQ_U64(test, cal_module.state_bytes, 0);
     CHECK_EQ_U64(test, cal_module.selector_count, 0);
     CHECK_EQ_STR(test, cal_module.name, "calendar.cal");
     CHECK_EQ_STR(test, cal_module.reads[0].selector, "venue.calendar");
+    CHECK_EQ_STR(test, cal_module.reads[1].selector, "venue.calendar_content");
 }
 
 static bool answered_by_one(evtest_rc result, uint16_t kind) {

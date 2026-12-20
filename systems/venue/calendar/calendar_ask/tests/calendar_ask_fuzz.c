@@ -173,9 +173,30 @@ static void check_read(const calendar_answered *answered, uint16_t tool) {
     require(answered->last_night - answered->first_night < CALENDAR_ASK_NIGHTS_MAX);
 }
 
+static void check_content_answered(const call_request *call, const delivered *seen) {
+    calendar_content_answered answered;
+    const unsigned char *text = seen->payload + sizeof answered;
+    require(seen->count == 1u && seen->kind == CALENDAR_CONTENT_ANSWERED && seen->bytes >= sizeof answered);
+    memcpy(&answered, seen->payload, sizeof answered);
+    require(memcmp(&answered.call, call, sizeof *call) == 0);
+    require(answered.text_bytes == seen->bytes - sizeof answered && answered.reserved[0] == 0u);
+    if (answered.outcome == CALENDAR_CONTENT_OUTCOME_BROKEN) {
+        require(answered.text_bytes == strlen(internal_failure) &&
+                memcmp(text, internal_failure, answered.text_bytes) == 0);
+    } else if (answered.outcome == CALENDAR_CONTENT_OUTCOME_BAD_ARGUMENTS) {
+        require(answered.text_bytes > 0u && memchr(text, '\n', answered.text_bytes) == NULL);
+    } else {
+        require(answered.outcome == CALENDAR_CONTENT_OUTCOME_CONTENT && answered.text_bytes == 0u);
+    }
+}
+
 static void check_answered(const call_request *call, const delivered *seen) {
     calendar_answered answered;
     const unsigned char *text = seen->payload + sizeof answered;
+    if (call->ticket.tool == CALENDAR_ASK_CONTENT) {
+        check_content_answered(call, seen);
+        return;
+    }
     require(seen->count == 1u && seen->kind == CALENDAR_ANSWERED && seen->bytes >= sizeof answered);
     memcpy(&answered, seen->payload, sizeof answered);
     require(memcmp(&answered.call, call, sizeof *call) == 0);
@@ -210,12 +231,24 @@ static bool envelope_holds(const call_request *call) {
            call->address.slot <= CALL_SLOT_MAX;
 }
 
+static void check_raw_broken(const call_request *call, const sending *send, const delivered *seen) {
+    if (call->ticket.tool == CALENDAR_ASK_CONTENT) {
+        if (call->args_bytes != send->tail_bytes) {
+            require(seen->kind == CALENDAR_CONTENT_ANSWERED && seen->payload[50] == CALENDAR_CONTENT_OUTCOME_BROKEN);
+        }
+        return;
+    }
+    if (call->ticket.tool >= CALENDAR_TOOLS || call->args_bytes != send->tail_bytes) {
+        require(seen->kind == CALENDAR_ANSWERED && seen->payload[69] == CALENDAR_OUTCOME_BROKEN);
+    }
+}
+
 static void run_raw(const uint8_t *data, size_t size) {
     delivered seen;
     sending send = {.tail = data + HEADER_BYTES, .flags = data[0]};
     call_request call;
     send.tail_bytes = (uint32_t)(size - HEADER_BYTES < RAW_CAP ? size - HEADER_BYTES : RAW_CAP);
-    call = calendar_ask_bench_call((uint16_t)(data[1] % 4u), send.tail_bytes);
+    call = calendar_ask_bench_call((uint16_t)(data[1] % 5u), send.tail_bytes);
     if ((data[0] & 4u) != 0u) memcpy(&call, data + 16, 16);
     if ((data[0] & 8u) != 0u) call.args_bytes = (uint32_t)(data[2] | (data[3] << 8));
     if (!deliver(&call, &send, &seen)) return;
@@ -224,9 +257,7 @@ static void run_raw(const uint8_t *data, size_t size) {
         return;
     }
     check_answered(&call, &seen);
-    if (call.ticket.tool >= CALENDAR_TOOLS || call.args_bytes != send.tail_bytes) {
-        require(seen.kind == CALENDAR_ANSWERED && seen.payload[69] == CALENDAR_OUTCOME_BROKEN);
-    }
+    check_raw_broken(&call, &send, &seen);
 }
 
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {

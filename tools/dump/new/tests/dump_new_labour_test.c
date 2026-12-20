@@ -72,12 +72,13 @@ static void t_labourwatchs_raised_set_is_derived_and_equals_notify_raised(ctest_
 
 static void t_the_derived_lines_list_the_set_in_order(ctest_t *test) {
     CHECK(test, dumped());
-    CHECK_EQ_U64(test, dumpkit_derived_count(), 5);
+    CHECK_EQ_U64(test, dumpkit_derived_count(), 6);
     CHECK_EQ_STR(test, dumpkit_derived_line(0), "labour.raised kind=1537 subject=03000000305100000500000000000000");
     CHECK_EQ_STR(test, dumpkit_derived_line(1), "labour.raised kind=1538 subject=53510000000000000000000000000000");
     CHECK_EQ_STR(test, dumpkit_derived_line(2), "labour.raised kind=1539 subject=33510000000000000000000000000000");
     CHECK_EQ_STR(test, dumpkit_derived_line(3), "labour.counts raised=3 pending=0 raised_full=0 pending_full=0 ignored=0");
     CHECK_EQ_STR(test, dumpkit_derived_line(4), "money.venue_counts nights=0 devices=0 rejected=0");
+    CHECK_EQ_STR(test, dumpkit_derived_line(5), "calendar_content.counts entries=0 unapplied=0");
 }
 
 static void t_a_pair_neither_side_holds_is_in_neither(ctest_t *test) {

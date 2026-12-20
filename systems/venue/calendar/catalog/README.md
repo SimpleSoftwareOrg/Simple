@@ -33,7 +33,14 @@ send no typed request: `calendar_ask` reads the shared selectors and emits `cale
 | 17 | `CALENDAR_SERIES_SET` | `calendar.series_set` | 24 (`calendar_put_series`) | name, 56 | external |
 | 18 | `CALENDAR_SERIES_REMOVED` | `calendar.series_removed` | 16 (`calendar_drop_series`) | none | external |
 | 19 | `CALENDAR_ANSWERED` | `calendar.answered` | 72 (`calendar_answered`) | argument error text, 4,096 | internal |
-| 20 to 23 | 4116 to 4119 | `clock.tick`, `call.asked`, `call.reply`, `declare.row` | library | library | external |
+| 20 to 24 | 4116 to 4120 | `clock.tick`, `call.asked`, `call.reply`, `declare.row`, `clock.wake` | library | library | external |
+| 25 | `CALENDAR_PUT_CONTENT` 4121 | `calendar.put_content` | 40 (`calendar_put_content`) | 7 UTF-8 parts, 15,616 | external |
+| 26 | `CALENDAR_EVENT_CONTENT_SET` 4122 | `calendar.event_content_set` | 40 (`calendar_event_content_set`) | 7 UTF-8 parts, 15,616 | external |
+| 27 | `CALENDAR_PUT_TICKETS` 4123 | `calendar.put_tickets` | 24 (`calendar_put_tickets`) | up to 16 rows of 208 B, 3,328 | external |
+| 28 | `CALENDAR_EVENT_TICKETS_SET` 4124 | `calendar.event_tickets_set` | 24 (`calendar_event_tickets_set`) | up to 16 rows of 208 B, 3,328 | external |
+| 29 | `CALENDAR_PUT_IMAGES` 4125 | `calendar.put_images` | 24 (`calendar_put_images`) | up to 16 rows of 296 B, 4,736 | external |
+| 30 | `CALENDAR_EVENT_IMAGES_SET` 4126 | `calendar.event_images_set` | 24 (`calendar_event_images_set`) | up to 16 rows of 296 B, 4,736 | external |
+| 31 | `CALENDAR_CONTENT_ANSWERED` 4127 | `calendar.content_answered` | 56 (`calendar_content_answered`) | argument error text, 4,096 | internal |
 
 Layouts are the old payloads of `systems/club/calendar/cal/cal.h`, with its 16-byte ids kept raw. A name, slug, series name, brand name and
 brand url base were NUL-padded fields and are now text tails whose lengths are `part` fields (D10: the name and the slug stay facts of their
@@ -55,11 +62,31 @@ own); the `reserved` bytes of the old payloads are `reserved` fields, which the 
   `limit` 0..50 (the upcoming list's limit, 0 for the other reads); `outcome` 1..6 (`UPCOMING`, `FOUND`, `SERIES`, `BAD_ARGUMENTS`, `BROKEN`, `FOUND_RANGE`; ruling BD1: `find_events` answers `FOUND` for `date` and `FOUND_RANGE` for `from_date` and `to_date`, also for a range of one night, since the old tool printed "on the night of X" for the one and "on the nights X to X" for the other; 6 widened the range from 1..5, no field was added);
   the tail is the argument error text (`BAD_ARGUMENTS`) or the internal-failure text (`BROKEN`). "Now" is `head->time_us`, not a field.
 
+## Content entries and `calendar.content_answered`
+
+Entries 25 to 30 carry event content from `docs/posting/content.md` (external, appended after `clock.wake`):
+`djs` (1,024 B), `description_en` (4,096 B), `description_bg` (8,192 B), `short_description_en` (512 B),
+`short_description_bg` (1,024 B), `dress_code` (256 B) and `dress_code_bg` (512 B) ride in `put_content` /
+`event_content_set` (40 B fixed, tail up to 15,616 B, `cut_fields` 0..127 on the fact).
+Tickets ride in `put_tickets` / `event_tickets_set` (24 B fixed, 0..16 records of 208 B, `price` 0..`INT64_MAX`,
+`per_couple` 0..1, `en_len` 0..64, `bg_len` 0..128, `cut` 0..1 on the fact).
+Image references ride in `put_images` / `event_images_set` (24 B fixed, 0..16 records of 296 B, `var_len` 1..32,
+`url_len` 9..256, `cut` 0..1 on the fact).
+Combined `cut_mask` bits are `CALENDAR_CUT_DJS` (1) through `CALENDAR_CUT_DRESS_CODE_BG` (64),
+`CALENDAR_CUT_TICKETS` (128) and `CALENDAR_CUT_IMAGES` (256).
+
+Entry 31 (`calendar.content_answered`, internal, kind 4127) carries answers for `get_event_content` so
+`calendar.answered` (index 19, outcome 1..6) stays unchanged for older readers: 56 B fixed (`call_request` prefix,
+16 B `event_id`, `text_bytes` 0..4,096, `outcome` 1..3: `CONTENT`, `BAD_ARGUMENTS`, `BROKEN`, 5 reserved zero bytes)
+and a text tail up to 4,096 B.
+
 ## Tool rows
 
-`calendar_table` (`declare_table`, tool rows only) holds the three tools of the old `caltool` toolset, in toolset order, byte for byte:
-`list_upcoming_events`, `find_events`, `list_series`, all read-only. They are the `initial` content of Venue's calendar `declare.rows` instance (T605b).
-`tool_rows_equal_golden` compares them with `tools/e2e/golden/rows/calendar.txt` (`tools/e2e/golden:rows_calendar`).
+`calendar_table` (`declare_table`, tool rows only, `CALENDAR_TOOLS` 4) holds the three tools of the old `caltool`
+toolset in golden order (`list_upcoming_events`, `find_events`, `list_series`) plus `get_event_content` at row 3,
+all read-only. They are the `initial` content of Venue's calendar `declare.rows` instance (T605b).
+`tool_rows_equal_golden` compares the three legacy rows with `tools/e2e/golden/rows/calendar.txt`
+(`tools/e2e/golden:rows_calendar`), and `get_event_content_row_is_pinned` pins row 3.
 
 ## `clock.wake`
 
@@ -75,14 +102,17 @@ produced again with `tools/evlock.py write`. `tests/calendar_wake_test.c` checks
 |---|---|
 | `calendar_catalog.h` | kinds, constants, the payload structs with their size and offset assertions, the declarations |
 | `calendar_entries.c` | field rows and entries 0 to 18 (the shared layouts share their rows) |
-| `calendar_answered.c` | the rows and the entry of `calendar.answered` |
+| `calendar_content_entries.c` | field rows and entries 25 to 31 (content, tickets, images, `calendar.content_answered`) |
+| `calendar_answered.c` | the rows and the entry of `calendar.answered` (unchanged) |
 | `calendar_catalog.c` | the entry list, the three listed libraries and the catalog |
-| `calendar_table.c` | the three tool rows (`calendar_rows`, exported, count `CALENDAR_TOOLS`, ruling AT1) and `calendar_table` |
+| `calendar_table.c` | the four tool rows (`calendar_rows`, exported, count `CALENDAR_TOOLS`, ruling AT1) and `calendar_table` |
 | `calendar.lock` | produced by `python3 -I -B tools/evlock.py write systems/venue/calendar/catalog` |
 | `tests/calendar_lock_test.c` | `calendar_lock_matches` and the layout check |
 | `tests/calendar_catalog_test.c` | name, scope, kinds, `lists_clock_call_and_declare`, borders, the lock's lines, ranges and head |
 | `tests/calendar_rows_test.c` | every layout's rows against its struct: offsets, roles, ranges, tails, largest payloads |
 | `tests/calendar_values_test.c` | layout and value checks per entry: edges, one past, tails, reserved bytes, lengths |
 | `tests/calendar_answered_test.c` | the same for `calendar.answered` and its call prefix |
-| `tests/calendar_table_test.c` | `tool_rows_equal_golden`, `declare_table_check` |
+| `tests/calendar_content_test.c` | kinds 4121..4127, content/ticket/image/cut bounds, and `calendar.content_answered` |
+| `tests/calendar_table_test.c` | `tool_rows_equal_golden`, `get_event_content_row_is_pinned`, `declare_table_check` |
 | `tests/calendar_values_fuzz.c` | fuzz of `evcat_layout` and `evcat_values` on the 20 own entries against a model in standard C |
+| `tests/calendar_content_fuzz.c` | fuzz of `evcat_layout` and `evcat_values` on entries 25 to 31 against a model in standard C |

@@ -23,6 +23,7 @@
 #include "systems/venue/reservations/resv/resv.h"
 #include "systems/venue/reservations/resv_change/resv_change.h"
 #include "systems/venue/shared/venue_calendar/venue_calendar.h"
+#include "systems/venue/shared/venue_calendar_content/venue_calendar_content.h"
 #include "systems/venue/shared/venue_money/venue_money.h"
 #include "systems/venue/shared/venue_people/venue_people.h"
 #include "systems/venue/staff/ask_labour/ask_labour.h"
@@ -37,6 +38,7 @@
 #include "systems/venue/staff/view_shifts/view_shifts.h"
 
 static venue_calendar_state venue_calendar_shared_state;
+static venue_calendar_content_state venue_calendar_content_shared_state;
 static venue_people_state venue_people_shared_state;
 static venue_money_state venue_money_shared_state;
 static call_state venue_calendar_call_state;
@@ -85,6 +87,8 @@ static const ev_bind venue_shifts_binds[] = {{SHIFTS_BIND_EVENT_SET, CALENDAR_EV
 
 static const ev_instance venue_shared[VENUE_SHARED_INSTANCES] = {
     {.module = &venue_calendar_module, .state = &venue_calendar_shared_state, .state_bytes = sizeof venue_calendar_shared_state},
+    {.module = &venue_calendar_content_module, .state = &venue_calendar_content_shared_state,
+     .state_bytes = sizeof venue_calendar_content_shared_state},
     {.module = &venue_people_module, .state = &venue_people_shared_state, .state_bytes = sizeof venue_people_shared_state},
     {.module = &venue_money_module, .state = &venue_money_shared_state, .state_bytes = sizeof venue_money_shared_state},
 };
