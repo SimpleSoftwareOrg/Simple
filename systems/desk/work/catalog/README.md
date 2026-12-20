@@ -26,6 +26,16 @@ Entry names carry the `work.` prefix required by `tools/evlock.py lint`.
 | 18 | 8210 | `work.readback_started` | 48 B | none | external |
 | 19 | 8211 | `work.readback_address` | 16 B | text (max 512 B) | external |
 | 20 | 8212 | `work.readback_ended` | 80 B | text (max 512 B) | external |
+| 21 | 8213 | `work.step_classes_set` | 40 B | records (`work_step_class` 1 B, max 64 = 64 B) | external |
+| 22 | 8214 | `work.retention_set` | 16 B | none | external |
+| 23 | 8215 | `work.frame_removed` | 56 B | none | external |
+| 24 | 8216 | `work.verify_usage` | 48 B | none | external |
+| 25 | 8217 | `work.site_rest_set` | 24 B | none | external |
+| 26 | 8218 | `work.site_hours_set` | 16 B | none | external |
+| 27 | 8219 | `work.site_cleared` | 48 B | none | external |
+| 28 | 8220 | `work.site_clear_refused` | 48 B | none | external |
+| 29 | 8221 | `work.person_needed` | 48 B | none | external |
+| 30 | 8222 | `work.site_start_refused` | 56 B | none | external |
 
 ## Enumerations
 
@@ -64,6 +74,26 @@ Sub-reasons: `NONE` (0), `NOT_READY` (1), `PREVIEW` (2), `APPROVAL` (3), `LOCKED
 Read-back codes:
 Triggers: `SUBMIT` (1), `UNKNOWN` (2). Results: `LIVE` (1), `UNKNOWN` (2).
 Defaults: 3 tries, 60 ticks apart (max 16 tries, 3600 ticks, 16 steps, 512-byte URL).
+
+Retention classes (`work.step_classes_set`, `work.frame_removed`):
+`WORK_RETENTION_KEEP` (1), `WORK_RETENTION_SHORT` (2).
+Retention spans (`work.retention_set`):
+Short: default 86,400 s (24 h), bounds 3,600..2,592,000 s (1 h..30 d).
+Keep: default 7,776,000 s (90 d), bounds 604,800..63,072,000 s (7 d..730 d).
+
+Site rest start reasons (`work.site_start_refused`):
+`WORK_START_ALLOWED` (0), `WORK_START_WAITS_PERSON` (1), `WORK_START_RESTING` (2),
+`WORK_START_OUTSIDE_HOURS` (3), `WORK_START_TOO_SOON` (4), `WORK_START_OTHER_ACTIVE` (5).
+
+Site clear refusal reasons (`work.site_clear_refused`):
+`WORK_CLEAR_REFUSE_UNKNOWN_SITE` (1), `WORK_CLEAR_REFUSE_NOTHING_OPEN` (2),
+`WORK_CLEAR_REFUSE_BAD_PERSON` (3), `WORK_CLEAR_REFUSE_BAD_REASON` (4).
+
+Site rest spans (`work.site_rest_set`, `work.site_hours_set`):
+Warning rest: default 86,400 s (24 h), bounds 3,600..2,592,000 s (1 h..30 d).
+Other person-stop rest: default 0 s, bounds 0..2,592,000 s (0..30 d).
+Minimum run gap: default 1,800 s (30 min), bounds 0..86,400 s (0..24 h).
+Working hours: UTC minute of day `0..1439`, disabled by default (always open).
 
 ## Ranges and padding
 

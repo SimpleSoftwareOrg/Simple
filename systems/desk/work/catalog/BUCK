@@ -5,7 +5,9 @@ c_library(
     srcs = [
         "work_catalog.c",
         "work_entries.c",
+        "work_evidence_entries.c",
         "work_verify_entries.c",
+        "work_site_rest_entries.c",
     ],
     headers = ["work_catalog.h"],
     exported_deps = [
