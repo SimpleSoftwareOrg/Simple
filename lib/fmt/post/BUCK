@@ -1,0 +1,112 @@
+load("@gate//rules:c.bzl", "c_embed", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "post",
+    srcs = [
+        "src/post_images.c",
+        "src/post_render.c",
+        "src/post_validate.c",
+    ],
+    headers = [
+        "post.h",
+        "src/post_internal.h",
+    ],
+    deps = ["//lib/fmt/jutf8:jutf8"],
+    exported_deps = ["//lib/base/core:core"],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "post_fixture",
+    srcs = ["tests/post_fixture.c"],
+    headers = ["tests/post_fixture.h"],
+    deps = ["//lib/fmt/jutf8:jutf8"],
+    exported_deps = [":post"],
+)
+
+c_embed(
+    name = "golden_en_full",
+    src = "tests/golden/en_full.txt",
+    symbol = "golden_en_full",
+)
+
+c_embed(
+    name = "golden_bg_full",
+    src = "tests/golden/bg_full.txt",
+    symbol = "golden_bg_full",
+)
+
+c_embed(
+    name = "golden_en_dropped_dress",
+    src = "tests/golden/en_dropped_dress.txt",
+    symbol = "golden_en_dropped_dress",
+)
+
+c_embed(
+    name = "golden_bg_cut_utf8",
+    src = "tests/golden/bg_cut_utf8.txt",
+    symbol = "golden_bg_cut_utf8",
+)
+
+c_embed(
+    name = "golden_en_longest",
+    src = "tests/golden/en_longest.txt",
+    symbol = "golden_en_longest",
+)
+
+c_embed(
+    name = "golden_bg_longest",
+    src = "tests/golden/bg_longest.txt",
+    symbol = "golden_bg_longest",
+)
+
+c_test(
+    name = "post_text_test",
+    srcs = ["tests/post_text_test.c"],
+    deps = [
+        ":golden_bg_cut_utf8",
+        ":golden_bg_full",
+        ":golden_bg_longest",
+        ":golden_en_dropped_dress",
+        ":golden_en_full",
+        ":golden_en_longest",
+        ":post",
+        ":post_fixture",
+    ],
+)
+
+c_test(
+    name = "post_title_test",
+    srcs = ["tests/post_title_test.c"],
+    deps = [
+        ":post",
+        ":post_fixture",
+    ],
+)
+
+c_test(
+    name = "post_images_test",
+    srcs = ["tests/post_images_test.c"],
+    deps = [
+        ":post",
+        ":post_fixture",
+    ],
+)
+
+c_test(
+    name = "post_validate_test",
+    srcs = ["tests/post_validate_test.c"],
+    deps = [
+        ":post",
+        ":post_fixture",
+    ],
+)
+
+c_fuzz(
+    name = "post_fuzz",
+    srcs = ["tests/post_fuzz.c"],
+    deps = [
+        ":post",
+        "//lib/fmt/jutf8:jutf8",
+    ],
+)
