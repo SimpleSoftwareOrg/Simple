@@ -9,10 +9,10 @@ content selector `posting.content`. No application links `posting_system` yet.
 | shared (1) | `posting.content` (`posting_content_module`, folding editorial facts/settings and mirrored calendar facts) |
 | subsystem `editorial` (slot 1) | `posts`, `publications`, `schedule`, `editorial_rules`, `drafting`, `posting_ask`, `posting_view`, `declare.rows`, `call.unwrap_7` (9 instances; catalog `posting.editorial`, 57 entries, libraries `clock`, `call`, `declare`, `io`) |
 | subsystem `channels` (slot 2) | `chan_sync`, `chan_watch`, `outcall.queue`, `telegram`, `viber_request`, `viber_parse`, `facebook`, `instagram_request`, `instagram_parse`, `gbp` (10 instances; catalog `posting.channels`, 22 entries, libraries `clock`, `outcall`, `io`) |
-| subsystem `assist` (slot 4) | `desk_jobs`, `manual` (2 instances; catalog `posting.assist`, 12 entries, library `clock`) |
+| subsystem `assist` (slot 4) | `desk_jobs`, `manual`, `desk_ask`, `declare.rows`, `call.unwrap_7` (5 instances; catalog `posting.assist`, 20 entries, libraries `clock`, `call`, `declare`) |
 | foreign catalog | `posting.foreign` (7 external Venue `calendar` event fact entries, `call.request_7`, `endpoints.verdict`: 9 total) |
-| inputs (44) | 31 `editorial.*` (including `route_ids_set`, `image_base_set`, `posting_approver_set`, `posting_editor_set`), 6 `channels.*` (`clock.tick`, `switch_set`, `outcall.answered`, `io.blob_stored`, `watch_config`, `watch_until_set`), 7 `assist.*` (`playbook_set`, `job_claimed`, `lease_expired`, `job_reported`, `manual_link_recorded`, `manual_closed`, `clock.tick`) |
-| outlets (10) | `editorial.clock.wake`, `channels.clock.wake`, `channels.outcall.request`, `channels.alert`, `assist.manual_alerted`, `assist.clock.wake`, `editorial.call_reply`, `editorial.declare_row`, `editorial.io_blob_part`, `editorial.io_blob_close` |
+| inputs (47) | 31 `editorial.*` (including `route_ids_set`, `image_base_set`, `posting_approver_set`, `posting_editor_set`), 6 `channels.*` (`clock.tick`, `switch_set`, `outcall.answered`, `io.blob_stored`, `watch_config`, `watch_until_set`), 10 `assist.*` (`playbook_set`, `job_claimed`, `lease_expired`, `job_reported`, `manual_link_recorded`, `manual_closed`, `clock.tick`, `desk_caller_set`, `desk_site_set`, `desk_lease_minutes_set`) |
+| outlets (12) | `editorial.clock.wake`, `channels.clock.wake`, `channels.outcall.request`, `channels.alert`, `assist.manual_alerted`, `assist.clock.wake`, `editorial.call_reply`, `editorial.declare_row`, `editorial.io_blob_part`, `editorial.io_blob_close`, `assist.call_reply`, `assist.declare_row` |
 | budgets | `step_bytes` 4,194,304, `inbox_bytes` 65,536, `inbox_inputs` 8 |
 
 ## Wiring
@@ -38,6 +38,9 @@ subsystem's event into a bounded queue and posts its own subsystem's `clock.wake
   routed `call.request_7` envelopes to `editorial.call_asked`, and `declare.rows` emits `posting_tool_rows`.
 - `assist.desk_jobs` and `assist.manual` bind slot 0 to `editorial.pub_due`, read `posting.content` for the
   approved hash, and open desk jobs or manual packs on `assist.clock.tick`.
+- `assist.desk_ask` answers the desk's `desk_claim`, `desk_report`, and `desk_renew` actions under family
+  `posting`; `assist`'s `call.unwrap_7` forwards routed `call.request_7` envelopes to `assist.call_asked`, and
+  `assist`'s `declare.rows` emits `assist_desk_tool_rows`.
 
 ## Tests
 
@@ -53,3 +56,6 @@ subsystem's event into a bounded queue and posts its own subsystem's `clock.wake
 - `tests/posting_tool_system_test.c` — end-to-end `posting` tool flows: `waiting`, `show` (blob reference, no
   inline text), `edit` (blob hash check), `approve`, `approve_period`, refusals, `where`, `withdraw`, and
   text-is-data.
+- `tests/posting_desk_system_test.c` — end-to-end desk actions: empty claim, claim by reference, renew, report
+  live, repeated report idempotency, report stopped moving to `waits_person`, lease expiry moving to `unknown`
+  and refusing old lease, cross-action caller isolation, and non-desk caller refusals.

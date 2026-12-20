@@ -227,3 +227,85 @@ const ev_entry assist_manual_alerted_entry = {
     .fixed_bytes = sizeof(assist_manual_alerted),
     .fields = assist_manual_alerted_fields,
     .field_count = sizeof assist_manual_alerted_fields / sizeof assist_manual_alerted_fields[0]};
+
+static const ev_field assist_desk_caller_set_fields[] = {
+    {.name = "person", .scalar = EV_U32, .offset = offsetof(assist_desk_caller_set, person), .count = 1,
+     .bounded = true, .low = 1, .high = UINT32_MAX},
+    {.name = "enabled", .scalar = EV_U8, .offset = offsetof(assist_desk_caller_set, enabled), .count = 1,
+     .bounded = true, .low = 0, .high = 1},
+    {.name = "reserved", .scalar = EV_U8, .role = EV_RESERVED,
+     .offset = offsetof(assist_desk_caller_set, reserved), .count = 3},
+};
+
+static const ev_field assist_desk_site_set_fields[] = {
+    {.name = "site_id", .scalar = EV_U16, .offset = offsetof(assist_desk_site_set, site_id), .count = 1,
+     .bounded = true, .low = 1, .high = UINT16_MAX},
+    {.name = "channel", .scalar = EV_U8, .offset = offsetof(assist_desk_site_set, channel), .count = 1,
+     .bounded = true, .low = 1, .high = ASSIST_CHANNELS_MAX},
+    {.name = "flags", .scalar = EV_U8, .offset = offsetof(assist_desk_site_set, flags), .count = 1,
+     .bounded = true, .low = 0, .high = ASSIST_DESK_FLAGS_MAX},
+    {.name = "reserved", .scalar = EV_U8, .role = EV_RESERVED,
+     .offset = offsetof(assist_desk_site_set, reserved), .count = 4},
+};
+
+static const ev_field assist_desk_lease_minutes_set_fields[] = {
+    {.name = "lease_minutes", .scalar = EV_U32, .offset = offsetof(assist_desk_lease_minutes_set, lease_minutes),
+     .count = 1, .bounded = true, .low = ASSIST_DESK_LEASE_MIN, .high = ASSIST_DESK_LEASE_MAX},
+    {.name = "reserved", .scalar = EV_U8, .role = EV_RESERVED,
+     .offset = offsetof(assist_desk_lease_minutes_set, reserved), .count = 4},
+};
+
+static const ev_field assist_lease_renewed_fields[] = {
+    {.name = "job_id", .scalar = EV_U8, .offset = offsetof(assist_lease_renewed, job_id), .count = ASSIST_ID_BYTES},
+    {.name = "lease_seq", .scalar = EV_U64, .offset = offsetof(assist_lease_renewed, lease_seq), .count = 1,
+     .bounded = true, .low = 1, .high = INT64_MAX},
+    {.name = "lease_end_utc", .scalar = EV_I64, .offset = offsetof(assist_lease_renewed, lease_end_utc), .count = 1},
+    {.name = "worker_id", .scalar = EV_U32, .offset = offsetof(assist_lease_renewed, worker_id), .count = 1,
+     .bounded = true, .low = 1, .high = UINT32_MAX},
+    {.name = "reserved", .scalar = EV_U8, .role = EV_RESERVED,
+     .offset = offsetof(assist_lease_renewed, reserved), .count = 4},
+};
+
+static const ev_field assist_desk_audited_fields[] = {
+    {.name = "job_id", .scalar = EV_U8, .offset = offsetof(assist_desk_audited, job_id), .count = ASSIST_ID_BYTES},
+    {.name = "call_conn", .scalar = EV_U64, .offset = offsetof(assist_desk_audited, call_conn), .count = 1},
+    {.name = "person", .scalar = EV_U32, .offset = offsetof(assist_desk_audited, person), .count = 1},
+    {.name = "action", .scalar = EV_U8, .offset = offsetof(assist_desk_audited, action), .count = 1,
+     .bounded = true, .low = 0, .high = ASSIST_DESK_TOOL_UNKNOWN},
+    {.name = "caller", .scalar = EV_U8, .offset = offsetof(assist_desk_audited, caller), .count = 1,
+     .bounded = true, .low = 0, .high = CALL_CALLER_LOGGED},
+    {.name = "outcome", .scalar = EV_U8, .offset = offsetof(assist_desk_audited, outcome), .count = 1,
+     .bounded = true, .low = ASSIST_AUDIT_ALLOWED, .high = ASSIST_AUDIT_INVALID},
+    {.name = "reason", .scalar = EV_U8, .offset = offsetof(assist_desk_audited, reason), .count = 1,
+     .bounded = true, .low = 0, .high = ASSIST_AUDIT_REASON_MAX},
+};
+
+const ev_entry assist_desk_caller_set_entry = {
+    .name = "assist.desk_caller_set", .border = EV_EXTERNAL, .use = EV_CONSUMED,
+    .fixed_bytes = sizeof(assist_desk_caller_set),
+    .fields = assist_desk_caller_set_fields,
+    .field_count = sizeof assist_desk_caller_set_fields / sizeof assist_desk_caller_set_fields[0]};
+
+const ev_entry assist_desk_site_set_entry = {
+    .name = "assist.desk_site_set", .border = EV_EXTERNAL, .use = EV_CONSUMED,
+    .fixed_bytes = sizeof(assist_desk_site_set),
+    .fields = assist_desk_site_set_fields,
+    .field_count = sizeof assist_desk_site_set_fields / sizeof assist_desk_site_set_fields[0]};
+
+const ev_entry assist_desk_lease_minutes_set_entry = {
+    .name = "assist.desk_lease_minutes_set", .border = EV_EXTERNAL, .use = EV_CONSUMED,
+    .fixed_bytes = sizeof(assist_desk_lease_minutes_set),
+    .fields = assist_desk_lease_minutes_set_fields,
+    .field_count = sizeof assist_desk_lease_minutes_set_fields / sizeof assist_desk_lease_minutes_set_fields[0]};
+
+const ev_entry assist_lease_renewed_entry = {
+    .name = "assist.lease_renewed", .border = EV_EXTERNAL, .use = EV_CONSUMED,
+    .fixed_bytes = sizeof(assist_lease_renewed),
+    .fields = assist_lease_renewed_fields,
+    .field_count = sizeof assist_lease_renewed_fields / sizeof assist_lease_renewed_fields[0]};
+
+const ev_entry assist_desk_audited_entry = {
+    .name = "assist.desk_audited", .border = EV_EXTERNAL, .use = EV_CONSUMED,
+    .fixed_bytes = sizeof(assist_desk_audited),
+    .fields = assist_desk_audited_fields,
+    .field_count = sizeof assist_desk_audited_fields / sizeof assist_desk_audited_fields[0]};
