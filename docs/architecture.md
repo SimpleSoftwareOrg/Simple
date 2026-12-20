@@ -970,6 +970,7 @@ flowchart TB
 - **The composition root is one structure of about 90 fields.** It holds the HTTP server, the access check,
   credentials, the queue of outgoing calls, the import and the tick. §12 splits it into the core, the
   drivers and four generic pure modules.
+- **Planned next system:** [posting design notes](posting/README.md).
 
 ## 16. Open questions and not yet measured
 
