@@ -1,0 +1,154 @@
+#include <string.h>
+
+#include "apps/desk/root/tests/desk_root_kit.h"
+
+static const char desk_kit_greeting[] =
+    "{\"QMP\":{\"version\":{\"qemu\":{\"major\":8,\"minor\":2,\"micro\":0}}}}";
+
+uint32_t desk_kit_u32_of(size_t value, size_t limit) {
+    uint32_t out = 0u;
+    size_t clamped = value > limit ? limit : value;
+    memcpy(&out, &clamped, sizeof out);
+    return out;
+}
+
+uint16_t desk_kit_u16_of(size_t value) {
+    uint16_t out = 0u;
+    size_t clamped = value > UINT16_MAX ? UINT16_MAX : value;
+    memcpy(&out, &clamped, sizeof out);
+    return out;
+}
+
+uint8_t desk_kit_u8_of(uint32_t value) {
+    uint8_t out = 0u;
+    uint32_t clamped = value & 0xFFu;
+    memcpy(&out, &clamped, sizeof out);
+    return out;
+}
+
+static bool desk_kit_extract_shot_name(const char *cmd, size_t len, char *out_name) {
+    for (size_t idx = 0u; idx + 25u <= len; idx++) {
+        if (memcmp(cmd + idx, "shot-", 5u) == 0 && memcmp(cmd + idx + 21u, ".png", 4u) == 0) {
+            memcpy(out_name, cmd + idx, 25u);
+            out_name[25u] = '\0';
+            return true;
+        }
+    }
+    return false;
+}
+
+static void desk_kit_write_fake_shot(desk_root_kit *kit, const char *cmd, size_t len) {
+    char shot_name[26];
+    unsigned char pixels[128];
+    ports_kfs_t shots = simfs_port(&kit->shots_fs);
+    if (!desk_kit_extract_shot_name(cmd, len, shot_name)) return;
+    kit->qmp_shot_seq++;
+    memset(pixels, (int)(0x30u + (kit->qmp_shot_seq & 0x3fu)), sizeof pixels);
+    (void)shots.ops->replace(shots.ctx, (core_str_t){shot_name, 25u}, pixels, sizeof pixels, 0600u);
+}
+
+static uint64_t desk_kit_parse_cmd_id(const char *cmd, size_t len) {
+    size_t pos = 0u;
+    uint64_t val = 0u;
+    while (pos + 5u <= len) {
+        if (memcmp(cmd + pos, "\"id\":", 5u) == 0) {
+            pos += 5u;
+            while (pos < len && (unsigned char)cmd[pos] >= '0' && (unsigned char)cmd[pos] <= '9') {
+                val = val * 10u + (uint64_t)((unsigned char)cmd[pos] - '0');
+                pos++;
+            }
+            return val;
+        }
+        pos++;
+    }
+    return 0u;
+}
+
+static void desk_kit_format_ok_reply(desk_root_kit *kit, uint64_t cmd_id) {
+    core_buf_t out;
+    (void)core_buf_init(&out, kit->qmp_line_buf, sizeof kit->qmp_line_buf);
+    core_buf_put_str(&out, core_str_from_cstr("{\"return\":{},\"id\":"));
+    core_buf_put_u64(&out, cmd_id);
+    core_buf_put_char(&out, '}');
+    kit->qmp_reply_step = (qmpsim_step){QMPSIM_STEP_LINE, core_buf_str(&out)};
+    kit->qmp.config.steps = &kit->qmp_reply_step;
+    kit->qmp.config.step_count = 1u;
+    kit->qmp.step_pos = 0u;
+}
+
+static qmp_io_rc desk_kit_qmp_connect(void *context, core_str_t socket_path) {
+    desk_root_kit *kit = context;
+    kit->qmp_after_greeting = 0u;
+    kit->qmp_reply_step = (qmpsim_step){QMPSIM_STEP_LINE, core_str_from_cstr(desk_kit_greeting)};
+    kit->qmp.config.steps = &kit->qmp_reply_step;
+    kit->qmp.config.step_count = 1u;
+    kit->qmp.step_pos = 0u;
+    return qmpsim_connect(&kit->qmp, socket_path);
+}
+
+static qmp_io_rc desk_kit_qmp_send(void *context, const void *buf, size_t len, size_t *sent) {
+    desk_root_kit *kit = context;
+    const char *text = buf;
+    uint64_t cmd_id = desk_kit_parse_cmd_id(text, len);
+    kit->qmp_send_seen++;
+    kit->qmp_cmd_count++;
+    if (desk_kit_has_bytes(text, len, "\"screendump\"")) desk_kit_write_fake_shot(kit, text, len);
+    if (kit->qmp_close_armed != 0u && kit->qmp_cmd_count == kit->qmp_cmds_before_close) {
+        kit->qmp_close_armed = 0u;
+        kit->qmp_reply_step = (qmpsim_step){QMPSIM_STEP_CLOSE, {NULL, 0u}};
+        kit->qmp.config.steps = &kit->qmp_reply_step;
+        kit->qmp.config.step_count = 1u;
+        kit->qmp.step_pos = 0u;
+    } else {
+        desk_kit_format_ok_reply(kit, cmd_id);
+    }
+    return qmpsim_send(&kit->qmp, buf, len, sent);
+}
+
+static qmp_io_rc desk_kit_qmp_recv(void *context, char *out_buf, size_t out_cap, size_t *out_len) {
+    desk_root_kit *kit = context;
+    kit->qmp_recv_seen++;
+    return qmpsim_recv_line(&kit->qmp, out_buf, out_cap, out_len);
+}
+
+static qmp_io_rc desk_kit_qmp_close(void *context) {
+    desk_root_kit *kit = context;
+    return qmpsim_close(&kit->qmp);
+}
+
+const qmp_port_ops desk_kit_qmp_ops = {
+    .connect = desk_kit_qmp_connect,
+    .send = desk_kit_qmp_send,
+    .recv_line = desk_kit_qmp_recv,
+    .close = desk_kit_qmp_close,
+};
+
+static void desk_kit_record_req(desk_root_kit *kit, const https_wire *wire) {
+    if (kit->club_req_count >= DESK_KIT_CLUB_REQS_MAX) return;
+    desk_kit_club_req *rec = &kit->club_reqs[kit->club_req_count];
+    rec->body_len = desk_kit_u32_of(wire->body.len, DESK_KIT_CLUB_BODY_MAX);
+    rec->auth_len = desk_kit_u32_of(wire->authorization.len, DESK_KIT_CLUB_AUTH_MAX);
+    if (rec->body_len > 0u) memcpy(rec->body, wire->body.ptr, rec->body_len);
+    if (rec->auth_len > 0u) memcpy(rec->auth, wire->authorization.ptr, rec->auth_len);
+}
+
+https_outcome desk_kit_https_exchange(void *context, const https_exchange *call, https_reply *reply) {
+    desk_root_kit *kit = context;
+    desk_kit_club_reply scripted = {HTTPS_UNREACHABLE, 0u, 0u, 0u, NULL};
+    memset(reply, 0, sizeof *reply);
+    desk_kit_record_req(kit, call->wire);
+    kit->club_req_count++;
+    if (kit->club_reply_count > 0u) {
+        scripted = kit->club_replies[kit->club_reply_head];
+        kit->club_reply_head = (kit->club_reply_head + 1u) % DESK_KIT_CLUB_REQS_MAX;
+        kit->club_reply_count--;
+    }
+    reply->status = scripted.status;
+    reply->exchanged = scripted.exchanged;
+    if (scripted.body != NULL && strlen(scripted.body) <= call->capacity) {
+        size_t blen = strlen(scripted.body);
+        memcpy(call->answer, scripted.body, blen);
+        reply->body_len = blen;
+    }
+    return scripted.outcome;
+}

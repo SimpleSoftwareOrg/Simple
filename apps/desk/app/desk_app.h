@@ -1,0 +1,326 @@
+#ifndef APPS_DESK_APP_DESK_APP_H
+#define APPS_DESK_APP_DESK_APP_H
+
+#include <stdbool.h>
+#include <stddef.h>
+#include <stdint.h>
+
+#include "lib/base/core/str.h"
+#include "lib/base/ports/ports.h"
+#include "lib/drv/blobs/blobs.h"
+#include "lib/drv/clock/drvclock.h"
+#include "lib/drv/consolelock/consolelock.h"
+#include "lib/drv/guestmon/guestmon.h"
+#include "lib/drv/https/https.h"
+#include "lib/drv/loop/drvloop.h"
+#include "lib/drv/secrets/secrets.h"
+#include "lib/io/qmp/qmp_io.h"
+#include "lib/rt/evdecl/evdecl.h"
+#include "lib/rt/evhost/evhost.h"
+#include "lib/rt/evreplay/evreplay.h"
+#include "lib/rt/rawfile/rawfile.h"
+#include "systems/desk/guest/catalog/guest_catalog.h"
+#include "systems/desk/work/catalog/work_catalog.h"
+
+enum {
+    DESK_APP_SYSTEM = 0,
+    DESK_APP_PLAN_KINDS = 128,
+    DESK_APP_PLAN_REFS = 384,
+    DESK_APP_PLAN_INSTANCES = 16,
+    DESK_APP_GROUP_BYTES = 4194304,
+    DESK_APP_WINDOW_BYTES = 73728,
+    DESK_APP_BLOCK_BYTES = 4096,
+    DESK_APP_REFUSAL_LIMIT = 8,
+    DESK_APP_HOST_MEMORY_BYTES = DESK_APP_GROUP_BYTES + RAWFILE_COMMIT_BYTES +
+                                 2 * DESK_APP_WINDOW_BYTES + 131072,
+    DESK_APP_REPLAY_MEMORY_BYTES = 2 * (DESK_APP_GROUP_BYTES + RAWFILE_COMMIT_BYTES) +
+                                   2 * DESK_APP_WINDOW_BYTES,
+    DESK_APP_SCRATCH_BYTES = 65536,
+    DESK_APP_SECRET_NAMES = 2,
+    DESK_APP_SECRET_NAME_MAX = 64,
+    DESK_APP_BRIDGE_COUNT = 10,
+    DESK_APP_QUEUE_CAP = 64,
+    DESK_APP_QUEUE_PAYLOAD_MAX = 2056,
+    DESK_APP_ERR_UNMAPPED_KEY = 2,
+    DESK_APP_ERR_BAD_COORD = 3,
+    DESK_APP_DEFAULT_WIDTH = 1280,
+    DESK_APP_DEFAULT_HEIGHT = 800,
+    DESK_APP_DEFAULT_VERIFIER_TIMEOUT_S = 5,
+    DESK_APP_VERIFIER_TIMEOUT_MAX_S = 60,
+    DESK_APP_SHIM_INBOX_BYTES = 4096,
+    DESK_APP_SHIM_INBOX_INPUTS = 32,
+    DESK_APP_SHIM_KINDS = 16,
+    DESK_APP_LOOP_DRIVERS = 3,
+    DESK_APP_LOOP_BINDINGS = 5,
+    DESK_APP_GUESTMON_SCOPE = 1,
+    DESK_APP_CONSOLELOCK_SCOPE = 3
+};
+
+enum {
+    DESK_APP_SHIM_MOVE = DESK_APP_GUESTMON_SCOPE * EV_SCOPE_KINDS + 0,
+    DESK_APP_SHIM_BUTTON = DESK_APP_GUESTMON_SCOPE * EV_SCOPE_KINDS + 1,
+    DESK_APP_SHIM_KEY = DESK_APP_GUESTMON_SCOPE * EV_SCOPE_KINDS + 2,
+    DESK_APP_SHIM_SHOT = DESK_APP_GUESTMON_SCOPE * EV_SCOPE_KINDS + 3,
+    DESK_APP_SHIM_DONE = DESK_APP_GUESTMON_SCOPE * EV_SCOPE_KINDS + 4,
+    DESK_APP_SHIM_SHOT_DONE = DESK_APP_GUESTMON_SCOPE * EV_SCOPE_KINDS + 5,
+    DESK_APP_SHIM_FAILED = DESK_APP_GUESTMON_SCOPE * EV_SCOPE_KINDS + 6,
+    DESK_APP_SHIM_UP = DESK_APP_GUESTMON_SCOPE * EV_SCOPE_KINDS + 7,
+    DESK_APP_SHIM_DOWN = DESK_APP_GUESTMON_SCOPE * EV_SCOPE_KINDS + 8,
+    DESK_APP_SHIM_VM_EVENT = DESK_APP_GUESTMON_SCOPE * EV_SCOPE_KINDS + 9,
+    DESK_APP_SHIM_CL_PROBE = DESK_APP_CONSOLELOCK_SCOPE * EV_SCOPE_KINDS + 0,
+    DESK_APP_SHIM_CL_LOCKED = DESK_APP_CONSOLELOCK_SCOPE * EV_SCOPE_KINDS + 1,
+    DESK_APP_SHIM_CL_UNLOCKED = DESK_APP_CONSOLELOCK_SCOPE * EV_SCOPE_KINDS + 2
+};
+
+typedef enum desk_app_rc {
+    DESK_APP_OK = 0,
+    DESK_APP_E_ARG,
+    DESK_APP_E_CONFIG,
+    DESK_APP_E_SECRETS,
+    DESK_APP_E_HOST,
+    DESK_APP_E_DRIVER,
+    DESK_APP_E_FORBIDDEN,
+    DESK_APP_E_FULL,
+    DESK_APP_E_CLOSED,
+    DESK_APP_E_LOW_SPACE
+} desk_app_rc;
+
+typedef enum desk_app_bridge_form {
+    DESK_BRIDGE_COPY = 1,
+    DESK_BRIDGE_RUN_STARTED = 2
+} desk_app_bridge_form;
+
+typedef struct desk_app_bridge_row {
+    uint16_t outlet_kind;
+    uint16_t input_kind;
+    uint8_t form;
+    uint8_t reserved[3];
+} desk_app_bridge_row;
+
+typedef enum desk_app_mon_kind {
+    DESK_MON_NONE = 0,
+    DESK_MON_MOVE = 1,
+    DESK_MON_BUTTON = 2,
+    DESK_MON_KEY = 3,
+    DESK_MON_SHOT = 4
+} desk_app_mon_kind;
+
+typedef struct desk_app_mon_req {
+    uint8_t kind;
+    uint8_t button_or_pressed;
+    uint16_t key_or_pad;
+    uint32_t pos_x;
+    uint32_t pos_y;
+    uint32_t reserved;
+    uint64_t request_id;
+} desk_app_mon_req;
+
+typedef struct desk_app_queued {
+    uint16_t kind;
+    uint16_t reserved;
+    uint32_t len;
+    unsigned char payload[DESK_APP_QUEUE_PAYLOAD_MAX];
+} desk_app_queued;
+
+typedef struct desk_app_verifier_wait {
+    uint8_t active;
+    uint8_t question_kind;
+    uint8_t question_code;
+    uint8_t reserved;
+    uint16_t step_index;
+    uint16_t pad;
+    uint32_t run_id;
+    uint32_t deadline_s;
+    uint8_t frame_hash[WORK_HASH_BYTES];
+    uint8_t field_hash[WORK_HASH_BYTES];
+    uint8_t field_code;
+    uint8_t tail_pad[7];
+} desk_app_verifier_wait;
+
+typedef struct desk_app_landmark_wait {
+    uint8_t active;
+    uint8_t reserved[7];
+    guest_console_landmark_wanted wanted;
+} desk_app_landmark_wait;
+
+typedef struct desk_app_counts {
+    uint64_t bridge_pushed;
+    uint64_t bridge_dropped;
+    uint64_t host_dropped;
+    uint64_t monitor_sent;
+    uint64_t monitor_cancelled;
+    uint64_t unmapped_keys;
+    uint64_t bad_coords;
+    uint64_t monitor_up_events;
+    uint64_t monitor_down_events;
+    uint64_t vm_events;
+    uint64_t verifier_timeouts;
+    uint64_t forbidden_inputs;
+    uint64_t probe_runs;
+} desk_app_counts;
+
+typedef struct desk_app_shim {
+    evhost host;
+    evplan_kind kinds[DESK_APP_SHIM_KINDS];
+    _Alignas(8) unsigned char inbox_mem[DESK_APP_SHIM_INBOX_BYTES];
+    bool ready;
+    uint8_t reserved[7];
+} desk_app_shim;
+
+typedef struct desk_app_config {
+    ports_kfs_t data_files;
+    core_str_t event_file_name;
+    ports_kfs_t blob_files;
+    ports_kfs_t shots_files;
+    ports_kfs_t creds_dir;
+    core_str_t creds_file;
+    ports_lock_t lock;
+    core_str_t lock_key;
+    ports_clock_t mono;
+    ports_wall_t wall;
+    ports_random_t random;
+    qmp_port qmp;
+    consolelock_stat_port console_stat;
+    https_transport transport;
+    https_sink sink;
+    core_str_t socket_path;
+    core_str_t shots_dir;
+    core_str_t lock_path;
+    uint32_t lock_uid;
+    core_str_t club_host;
+    core_str_t club_path;
+    core_str_t club_secret_name;
+    core_str_t verifier_secret_name;
+    uint32_t display_width;
+    uint32_t display_height;
+    uint32_t qmp_timeout_ms;
+    uint32_t verifier_timeout_s;
+    bool check_states;
+    uint8_t reserved[7];
+} desk_app_config;
+
+typedef struct desk_app_memory {
+    _Alignas(8) unsigned char host_bytes[DESK_APP_HOST_MEMORY_BYTES];
+    _Alignas(16) unsigned char scratch[DESK_APP_SCRATCH_BYTES];
+    _Alignas(8) evplan_kind kinds[DESK_APP_PLAN_KINDS];
+    _Alignas(8) evplan_ref refs[DESK_APP_PLAN_REFS];
+    _Alignas(8) evplan_instance instances[DESK_APP_PLAN_INSTANCES];
+    blobs_windows windows;
+    desk_app_config open_config;
+} desk_app_memory;
+
+typedef struct desk_app {
+    desk_app_config config;
+    desk_app_memory *memory;
+    evhost host;
+    evhost_report open_report;
+    rawfile_guard guard;
+    drvloop loop;
+    drvclock clock_drv;
+    blobs blobs_drv;
+    https https_drv;
+    secrets secret_store;
+    desk_app_shim shim;
+    guestmon guestmon_drv;
+    consolelock consolelock_drv;
+    drv guestmon_port;
+    drv consolelock_port;
+    char club_secret[DESK_APP_SECRET_NAME_MAX + 1u];
+    char verifier_secret[DESK_APP_SECRET_NAME_MAX + 1u];
+    size_t club_secret_len;
+    size_t verifier_secret_len;
+    desk_app_queued bridge_q[DESK_APP_QUEUE_CAP];
+    uint32_t bridge_head;
+    uint32_t bridge_count;
+    desk_app_queued host_q[DESK_APP_QUEUE_CAP];
+    uint32_t host_head;
+    uint32_t host_count;
+    desk_app_mon_req mon_q[DESK_APP_QUEUE_CAP];
+    uint32_t mon_head;
+    uint32_t mon_count;
+    uint8_t mon_active_kind;
+    uint8_t monitor_up;
+    uint8_t last_down_reason;
+    uint8_t last_vm_event;
+    uint8_t last_probe_status;
+    uint8_t probe_seen;
+    uint8_t clock_started;
+    uint8_t open;
+    uint64_t mon_active_req_id;
+    uint64_t mon_active_req_num;
+    uint64_t next_mon_req_num;
+    uint64_t next_probe_num;
+    uint64_t tick_origin_ms;
+    uint64_t tick_last_ms;
+    uint32_t tick_last_s;
+    uint8_t club_wake_needed;
+    uint8_t reserved_tick[3];
+    desk_app_verifier_wait verify_wait;
+    desk_app_verifier_wait preview_wait;
+    desk_app_landmark_wait landmark_wait;
+    desk_app_counts counts;
+    uint16_t sel_screen;
+    uint16_t sel_gate;
+    uint16_t sel_console;
+    uint16_t sel_run;
+    uint16_t sel_verify;
+    uint16_t sel_evidence;
+    uint16_t sel_site_rest;
+    uint16_t sel_club_calls;
+    char creds_why[4096];
+} desk_app;
+
+extern const ev_application desk_application;
+extern const desk_app_bridge_row desk_app_bridge_table[DESK_APP_BRIDGE_COUNT];
+extern const uint16_t desk_app_key_map[GUEST_KEY_MAX + 1u];
+
+bool desk_app_secret_name_ok(core_str_t name);
+bool desk_app_scale_coord(uint32_t pos, uint32_t dim, uint16_t *out_scaled);
+bool desk_app_map_key(uint16_t desk_key, uint16_t *out_driver_key);
+bool desk_app_is_external_input(uint16_t kind);
+bool desk_app_translate_bridge(uint16_t outlet_kind, const unsigned char *payload, uint32_t len,
+                               desk_app_queued *out_entry);
+
+bool desk_app_shim_init(desk_app_shim *shim);
+evhost *desk_app_shim_host(desk_app_shim *shim);
+bool desk_app_shim_pop(desk_app_shim *shim, evinbox_entry *out_entry);
+void desk_app_shim_clear(desk_app_shim *shim);
+
+desk_app_rc desk_app_start(desk_app *app, desk_app_memory *memory, const desk_app_config *config);
+void desk_app_stop(desk_app *app);
+desk_app_rc desk_app_turn(desk_app *app);
+desk_app_rc desk_app_push_input(desk_app *app, uint16_t kind, const void *payload, uint32_t len);
+size_t desk_app_secret_names(const desk_app *app, core_str_t *out_names, size_t capacity);
+bool desk_app_pending_verify(const desk_app *app, desk_app_verifier_wait *out_wait);
+bool desk_app_pending_preview(const desk_app *app, desk_app_verifier_wait *out_wait);
+bool desk_app_pending_landmark(const desk_app *app, guest_console_landmark_wanted *out_wanted);
+const desk_app_counts *desk_app_get_counts(const desk_app *app);
+const void *desk_app_selector_state(const desk_app *app, uint16_t selector, uint32_t *out_bytes);
+typedef struct desk_app_replay_mem {
+    evreplay engine;
+    rawfile_guard guard;
+    _Alignas(8) unsigned char bytes[DESK_APP_REPLAY_MEMORY_BYTES];
+    _Alignas(16) unsigned char scratch[DESK_APP_SCRATCH_BYTES];
+    _Alignas(8) evplan_kind kinds[DESK_APP_PLAN_KINDS];
+    _Alignas(8) evplan_ref refs[DESK_APP_PLAN_REFS];
+    _Alignas(8) evplan_instance instances[DESK_APP_PLAN_INSTANCES];
+} desk_app_replay_mem;
+
+evreplay_rc desk_app_replay(ports_kfs_t data_files, core_str_t file_name, desk_app_replay_mem *replay_mem,
+                            evreplay_report *report);
+
+bool desk_app_deliver(void *context, const evhost_delivery *delivery);
+void desk_app_queue_cancel_monitor(desk_app *app);
+bool desk_app_host_locked(const desk_app *app);
+bool desk_app_screen_capturing(const desk_app *app);
+bool desk_app_enqueue_host(desk_app *app, uint16_t kind, const void *payload, uint32_t len);
+bool desk_app_enqueue_mon(desk_app *app, const desk_app_mon_req *req);
+void desk_app_flush_queues(desk_app *app);
+void desk_app_step_drivers(desk_app *app, uint32_t away_ms, bool low_space);
+void desk_app_step_clock(desk_app *app);
+void desk_app_handle_shim(desk_app *app);
+void desk_app_note_verifier(desk_app *app, uint16_t kind, const unsigned char *payload, uint32_t len);
+void desk_app_clear_verifier(desk_app *app, uint16_t kind, const void *payload, uint32_t len);
+bool desk_app_init_drivers(desk_app *app);
+
+#endif

@@ -1,0 +1,21 @@
+# desk app composition
+
+`apps/desk/app` composes `desk_system` with its driver loop, internal bridge table, coordinate and key
+maps, driver shim, and external input gate.
+
+## Limits
+
+- One system (`desk_system`), `events.raw` group size 4 MiB, window size 72 KiB, block size 4 KiB.
+- Bridge, host, and monitor queues: 64 entries each (`DESK_APP_QUEUE_CAP`), max payload 2,056 bytes.
+- Secret names: exactly 2 (`club_secret_name`, `verifier_secret_name`), 1..64 bytes, distinct.
+- Coordinate scaling: `pos * 32767 / (dim - 1)` for `dim` in `1..16384` and `pos < dim` (`0` when `dim == 1`).
+- Verifier bounded wait: `1..60` seconds (default `5`).
+
+## Failure rules
+
+- `desk_app_start` checks all config fields and loads secrets before opening `evhost` or initializing drivers.
+- Missing `club_secret_name` for `club_host`, or `verifier_secret_name` bound to `club_host`, refuses start.
+- `desk_app_push_input` refuses every internal, bridge-target, and driver-reply kind with `DESK_APP_E_FORBIDDEN`.
+- Unmapped desk keys and out-of-range coordinates fail before `guestmon` and push `guest.input_failed`.
+- Console lock cancels queued monitor requests before reaching `guestmon`.
+- `desk_app_replay` runs `evreplay` in `fold_only` mode with no drivers attached.

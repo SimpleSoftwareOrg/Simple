@@ -1,0 +1,85 @@
+load("@gate//rules:c.bzl", "c_binary", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "root",
+    srcs = [
+        "desk_root.c",
+        "desk_root_args.c",
+    ],
+    headers = ["desk_root.h"],
+    deps = [
+        "//lib/fmt/url:url",
+        "//lib/io/httpsx:httpsx",
+        "//lib/io/posix_clock:posix_clock",
+        "//lib/io/posix_fs:posix_fs",
+        "//lib/io/posix_rand:posix_rand",
+        "//systems/desk/guest/screen:screen",
+        "//systems/desk/work/club_calls:club_calls",
+    ],
+    exported_deps = [
+        "//apps/desk/app:app",
+        "//lib/base/core:core",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_binary(
+    name = "desk_worker",
+    srcs = ["main.c"],
+    deps = [":root"],
+)
+
+c_library(
+    name = "desk_root_kit",
+    srcs = [
+        "tests/desk_root_kit.c",
+        "tests/desk_root_kit_twins.c",
+    ],
+    headers = ["tests/desk_root_kit.h"],
+    exported_deps = [
+        ":root",
+        "//lib/fmt/sha256:sha256",
+        "//lib/sim/qmpsim:qmpsim",
+        "//lib/sim/simclock:simclock",
+        "//lib/sim/simfs:simfs",
+        "//lib/sim/simrng:simrng",
+        "//systems/desk/guest/console_lock:console_lock",
+        "//systems/desk/guest/guest_gate:guest_gate",
+        "//systems/desk/guest/input:input",
+        "//systems/desk/guest/screen:screen",
+        "//systems/desk/work/club_calls:club_calls",
+        "//systems/desk/work/evidence:evidence",
+        "//systems/desk/work/run:run",
+        "//systems/desk/work/site_rest:site_rest",
+        "//systems/desk/work/verify:verify",
+    ],
+)
+
+_TEST_DEPS = [
+    ":desk_root_kit",
+    ":root",
+]
+
+c_test(
+    name = "desk_root_args_test",
+    srcs = ["tests/desk_root_args_test.c"],
+    deps = _TEST_DEPS,
+)
+
+c_test(
+    name = "desk_root_e2e_test",
+    srcs = ["tests/desk_root_e2e_test.c"],
+    deps = _TEST_DEPS,
+)
+
+c_test(
+    name = "desk_root_fault_test",
+    srcs = ["tests/desk_root_fault_test.c"],
+    deps = _TEST_DEPS,
+)
+
+c_fuzz(
+    name = "desk_root_args_fuzz",
+    srcs = ["tests/desk_root_args_fuzz.c"],
+    deps = [":root"],
+)
