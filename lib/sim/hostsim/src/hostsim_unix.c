@@ -1,4 +1,3 @@
-/* Simulated Unix-domain socket listener twin over punix_sys_t (see hostsim_unix.h). */
 #include <errno.h>
 #include <limits.h>
 #include <string.h>
@@ -16,234 +15,235 @@ static void copy_str(char dst[PUNIX_PATH_MAX + 1u], const char *src) {
         dst[0] = '\0';
         return;
     }
-    size_t n = strlen(src);
-    if (n > PUNIX_PATH_MAX) {
-        n = PUNIX_PATH_MAX;
+    size_t len = strlen(src);
+    if (len > PUNIX_PATH_MAX) {
+        len = PUNIX_PATH_MAX;
     }
-    memcpy(dst, src, n);
-    dst[n] = '\0';
+    memcpy(dst, src, len);
+    dst[len] = '\0';
 }
 
 enum { OLD_NONE = 0, OLD_STALE_SOCK = 1, OLD_LIVE_SOCK = 2, OLD_OTHER = 3 };
 
-static simclock_t *active_clock(hostsim_unix *u) { return u->clock_ptr != NULL ? u->clock_ptr : &u->clock; }
-static uint64_t now_ms(const hostsim_unix *u) { return (u->clock_ptr != NULL ? u->clock_ptr : &u->clock)->mono_ms; }
+static simclock_t *active_clock(hostsim_unix *sim) { return sim->clock_ptr != NULL ? sim->clock_ptr : &sim->clock; }
+static uint64_t now_ms(const hostsim_unix *sim) { return (sim->clock_ptr != NULL ? sim->clock_ptr : &sim->clock)->mono_ms; }
 
-static void refuse_unheard(hostsim_unix *u, uint64_t now) {
-    if (u->listening) {
+static void refuse_unheard(hostsim_unix *sim, uint64_t now) {
+    if (sim->listening) {
         return;
     }
-    for (uint32_t i = 0; i < u->client_count; i++) {
-        hostsim_unix_client *c = &u->clients[i];
-        if (!c->accepted && !c->refused && c->arrive_ms <= now) {
-            c->refused = true;
+    for (uint32_t index = 0; index < sim->client_count; index++) {
+        hostsim_unix_client *cli = &sim->clients[index];
+        if (!cli->accepted && !cli->refused && cli->arrive_ms <= now) {
+            cli->refused = true;
         }
     }
 }
 
-static hostsim_unix_client *client_of_fd(hostsim_unix *u, int handle) {
+static hostsim_unix_client *client_of_fd(hostsim_unix *sim, int handle) {
     if (handle < HOSTSIM_UNIX_FIRST_HANDLE) {
         return NULL;
     }
     uint32_t idx = (uint32_t)(handle - HOSTSIM_UNIX_FIRST_HANDLE);
-    return idx < u->client_count ? &u->clients[idx] : NULL;
+    return idx < sim->client_count ? &sim->clients[idx] : NULL;
 }
 
-static uint32_t available(const hostsim_unix_client *c, uint64_t now) {
+static uint32_t available(const hostsim_unix_client *cli, uint64_t now) {
     uint32_t end = 0;
-    for (uint32_t i = 0; i < c->chunk_count; i++) {
-        if (c->chunks[i].at_ms <= now && c->chunks[i].end > end) {
-            end = c->chunks[i].end;
+    for (uint32_t index = 0; index < cli->chunk_count; index++) {
+        if (cli->chunks[index].at_ms <= now && cli->chunks[index].end > end) {
+            end = cli->chunks[index].end;
         }
     }
     return end;
 }
 
-static bool ended(const hostsim_unix_client *c, uint64_t now) { return c->end_ms <= now && c->taken == c->request_len; }
-static bool broken(const hostsim_unix_client *c, uint64_t now) { return c->reset_ms <= now; }
-static bool waiting_at(const hostsim_unix_client *c, uint64_t now) { return !c->accepted && !c->refused && c->arrive_ms <= now; }
+static bool ended(const hostsim_unix_client *cli, uint64_t now) { return cli->end_ms <= now && cli->taken == cli->request_len; }
+static bool broken(const hostsim_unix_client *cli, uint64_t now) { return cli->reset_ms <= now; }
+static bool waiting_at(const hostsim_unix_client *cli, uint64_t now) { return !cli->accepted && !cli->refused && cli->arrive_ms <= now; }
 
-static hostsim_unix_client *next_waiting(hostsim_unix *u, uint64_t now) {
+static hostsim_unix_client *next_waiting(hostsim_unix *sim, uint64_t now) {
     hostsim_unix_client *found = NULL;
-    for (uint32_t i = 0; i < u->client_count; i++) {
-        hostsim_unix_client *c = &u->clients[i];
-        if (!waiting_at(c, now)) {
+    for (uint32_t index = 0; index < sim->client_count; index++) {
+        hostsim_unix_client *cli = &sim->clients[index];
+        if (!waiting_at(cli, now)) {
             continue;
         }
-        if (found == NULL || c->arrive_ms < found->arrive_ms) {
-            found = c;
+        if (found == NULL || cli->arrive_ms < found->arrive_ms) {
+            found = cli;
         }
     }
     return found;
 }
 
-static bool is_listener(const hostsim_unix *u, int fd) { return u->listening && u->listener_handle >= 0 && fd == u->listener_handle; }
-static bool is_sock_handle(const hostsim_unix *u, int fd) { return fd >= HOSTSIM_UNIX_FIRST_SOCK_HANDLE && fd < u->next_sock_handle; }
+static bool is_listener(const hostsim_unix *sim, int sock_fd) { return sim->listening && sim->listener_handle >= 0 && sock_fd == sim->listener_handle; }
+static bool is_sock_handle(const hostsim_unix *sim, int sock_fd) { return sock_fd >= HOSTSIM_UNIX_FIRST_SOCK_HANDLE && sock_fd < sim->next_sock_handle; }
 static int64_t u_socket(void *ctx) {
-    hostsim_unix *u = ctx;
-    if (u->next_sock_handle >= INT_MAX) {
+    hostsim_unix *sim = ctx;
+    if (sim->next_sock_handle >= INT_MAX) {
         return -(int64_t)EMFILE;
     }
-    int64_t fd = (int64_t)u->next_sock_handle;
-    u->next_sock_handle++;
-    return fd;
+    int64_t sock_fd = (int64_t)sim->next_sock_handle;
+    sim->next_sock_handle++;
+    return sock_fd;
 }
 
 static int64_t u_lstat(void *ctx, const char *path) {
-    const hostsim_unix *u = ctx;
-    if (u->old_staged && path != NULL && strcmp(path, u->stage_old) == 0) {
-        return u->old_kind == OLD_OTHER ? PUNIX_KIND_OTHER : PUNIX_KIND_SOCK;
+    const hostsim_unix *sim = ctx;
+    if (sim->old_staged && path != NULL && strcmp(path, sim->stage_old) == 0) {
+        return sim->old_kind == OLD_OTHER ? PUNIX_KIND_OTHER : PUNIX_KIND_SOCK;
     }
-    if (u->not_socket) {
+    if (sim->not_socket) {
         return PUNIX_KIND_OTHER;
     }
-    return (u->live_elsewhere || u->stale_socket || u->bound) ? PUNIX_KIND_SOCK : -(int64_t)ENOENT;
+    return (sim->live_elsewhere || sim->stale_socket || sim->bound) ? PUNIX_KIND_SOCK : -(int64_t)ENOENT;
 }
 
-static int64_t u_connect(void *ctx, int fd, const char *path) {
-    const hostsim_unix *u = ctx;
-    (void)fd;
-    if (u->old_staged && path != NULL && strcmp(path, u->stage_old) == 0) {
-        return u->old_kind == OLD_LIVE_SOCK ? 0 : -(int64_t)ECONNREFUSED;
+static int64_t u_connect(void *ctx, int sock_fd, const char *path) {
+    const hostsim_unix *sim = ctx;
+    (void)sock_fd;
+    if (sim->old_staged && path != NULL && strcmp(path, sim->stage_old) == 0) {
+        return sim->old_kind == OLD_LIVE_SOCK ? 0 : -(int64_t)ECONNREFUSED;
     }
-    return (u->live_elsewhere || u->listening) ? 0 : -(int64_t)ECONNREFUSED;
+    return (sim->live_elsewhere || sim->listening) ? 0 : -(int64_t)ECONNREFUSED;
 }
 
 static int64_t u_mkdir(void *ctx, const char *path) {
-    hostsim_unix *u = ctx;
-    if (u->stage_exists) {
+    hostsim_unix *sim = ctx;
+    if (sim->stage_exists) {
         return -(int64_t)EEXIST;
     }
-    copy_str(u->stage_dir, path);
-    u->stage_exists = true;
+    copy_str(sim->stage_dir, path);
+    sim->stage_exists = true;
     return 0;
 }
 
-static int64_t u_bind(void *ctx, int fd, const char *path) {
-    hostsim_unix *u = ctx;
-    (void)fd;
-    copy_str(u->stage_sock, path);
-    u->sock_staged = true;
+static int64_t u_bind(void *ctx, int sock_fd, const char *path) {
+    hostsim_unix *sim = ctx;
+    (void)sock_fd;
+    copy_str(sim->stage_sock, path);
+    sim->sock_staged = true;
     return 0;
 }
 
 static int64_t u_chmod(void *ctx, const char *path, uint32_t mode) {
-    hostsim_unix *u = ctx;
-    (void)path;
-    u->stage_mode = mode;
+    hostsim_unix *sim = ctx;
+    if (path == NULL || strcmp(path, sim->stage_dir) != 0) {
+        sim->stage_mode = mode;
+    }
     return 0;
 }
 
-static int64_t u_listen(void *ctx, int fd, int backlog) {
-    hostsim_unix *u = ctx;
+static int64_t u_listen(void *ctx, int sock_fd, int backlog) {
+    hostsim_unix *sim = ctx;
     (void)backlog;
-    if (!is_sock_handle(u, fd)) {
+    if (!is_sock_handle(sim, sock_fd)) {
         return -(int64_t)EBADF;
     }
-    refuse_unheard(u, now_ms(u));
-    u->listener_handle = fd;
-    u->listening = true;
+    refuse_unheard(sim, now_ms(sim));
+    sim->listener_handle = sock_fd;
+    sim->listening = true;
     return 0;
 }
 
 static int64_t u_rename(void *ctx, const char *old_path, const char *new_path) {
-    hostsim_unix *u = ctx;
-    if (u->not_socket || u->live_elsewhere || u->stale_socket || u->bound) {
+    hostsim_unix *sim = ctx;
+    if (sim->not_socket || sim->live_elsewhere || sim->stale_socket || sim->bound) {
         return -(int64_t)EEXIST;
     }
-    if (u->old_staged && strcmp(old_path, u->stage_old) == 0) {
-        u->stale_socket = (u->old_kind == OLD_STALE_SOCK);
-        u->live_elsewhere = (u->old_kind == OLD_LIVE_SOCK);
-        u->not_socket = (u->old_kind == OLD_OTHER);
-        u->old_staged = false;
-        u->old_kind = OLD_NONE;
+    if (sim->old_staged && strcmp(old_path, sim->stage_old) == 0) {
+        sim->stale_socket = (sim->old_kind == OLD_STALE_SOCK);
+        sim->live_elsewhere = (sim->old_kind == OLD_LIVE_SOCK);
+        sim->not_socket = (sim->old_kind == OLD_OTHER);
+        sim->old_staged = false;
+        sim->old_kind = OLD_NONE;
         return 0;
     }
-    copy_str(u->path, new_path);
-    u->mode = u->stage_mode;
-    u->bound = true;
-    u->sock_staged = false;
+    copy_str(sim->path, new_path);
+    sim->mode = sim->stage_mode;
+    sim->bound = true;
+    sim->sock_staged = false;
     return 0;
 }
 
-static uint8_t take_target(hostsim_unix *u) {
-    if (u->not_socket) {
-        u->not_socket = false;
+static uint8_t take_target(hostsim_unix *sim) {
+    if (sim->not_socket) {
+        sim->not_socket = false;
         return OLD_OTHER;
     }
-    if (u->live_elsewhere) {
-        u->live_elsewhere = false;
+    if (sim->live_elsewhere) {
+        sim->live_elsewhere = false;
         return OLD_LIVE_SOCK;
     }
-    if (u->stale_socket) {
-        u->stale_socket = false;
-        u->bound = false;
+    if (sim->stale_socket) {
+        sim->stale_socket = false;
+        sim->bound = false;
         return OLD_STALE_SOCK;
     }
-    if (u->bound) {
-        u->bound = false;
+    if (sim->bound) {
+        sim->bound = false;
         return OLD_LIVE_SOCK;
     }
     return OLD_NONE;
 }
 
 static int64_t u_rename_move(void *ctx, const char *old_path, const char *new_path) {
-    hostsim_unix *u = ctx;
+    hostsim_unix *sim = ctx;
     (void)old_path;
-    uint8_t kind = take_target(u);
+    uint8_t kind = take_target(sim);
     if (kind == OLD_NONE) {
         return -(int64_t)ENOENT;
     }
-    u->old_kind = kind;
-    copy_str(u->stage_old, new_path);
-    u->old_staged = true;
+    sim->old_kind = kind;
+    copy_str(sim->stage_old, new_path);
+    sim->old_staged = true;
     return 0;
 }
 
 static int64_t u_unlink(void *ctx, const char *path) {
-    hostsim_unix *u = ctx;
-    if (u->old_staged && strcmp(u->stage_old, path) == 0) {
-        u->old_staged = false;
-        u->old_kind = OLD_NONE;
+    hostsim_unix *sim = ctx;
+    if (sim->old_staged && strcmp(sim->stage_old, path) == 0) {
+        sim->old_staged = false;
+        sim->old_kind = OLD_NONE;
         return 0;
     }
-    if (u->sock_staged && strcmp(u->stage_sock, path) == 0) {
-        u->sock_staged = false;
+    if (sim->sock_staged && strcmp(sim->stage_sock, path) == 0) {
+        sim->sock_staged = false;
         return 0;
     }
     return -(int64_t)ENOENT;
 }
 
 static int64_t u_rmdir(void *ctx, const char *path) {
-    hostsim_unix *u = ctx;
+    hostsim_unix *sim = ctx;
     (void)path;
-    u->stage_exists = false;
+    sim->stage_exists = false;
     return 0;
 }
 
-static int64_t u_accept(void *ctx, int fd) {
-    hostsim_unix *u = ctx;
-    uint64_t now = now_ms(u);
-    if (!is_listener(u, fd)) {
-        refuse_unheard(u, now);
+static int64_t u_accept(void *ctx, int sock_fd) {
+    hostsim_unix *sim = ctx;
+    uint64_t now = now_ms(sim);
+    if (!is_listener(sim, sock_fd)) {
+        refuse_unheard(sim, now);
         return -(int64_t)EAGAIN;
     }
-    hostsim_unix_client *c = next_waiting(u, now);
-    if (c == NULL) {
+    hostsim_unix_client *cli = next_waiting(sim, now);
+    if (cli == NULL) {
         return -(int64_t)EAGAIN;
     }
-    c->accepted = true;
-    c->accepted_ms = now;
-    u->moves++;
-    return HOSTSIM_UNIX_FIRST_HANDLE + (int64_t)(c - u->clients);
+    cli->accepted = true;
+    cli->accepted_ms = now;
+    sim->moves++;
+    return HOSTSIM_UNIX_FIRST_HANDLE + (int64_t)(cli - sim->clients);
 }
 
-static uint32_t clamp_u32(size_t v, uint32_t limit) {
-    if (v >= (size_t)limit) {
+static uint32_t clamp_u32(size_t val, uint32_t limit) {
+    if (val >= (size_t)limit) {
         return limit;
     }
     uint32_t out = 0u;
-    size_t rem = v;
+    size_t rem = val;
     for (uint32_t bit = 0x80000000u; bit != 0u; bit >>= 1) {
         if (rem >= (size_t)bit) {
             rem -= (size_t)bit;
@@ -253,248 +253,248 @@ static uint32_t clamp_u32(size_t v, uint32_t limit) {
     return out;
 }
 
-static int64_t u_recv(void *ctx, int fd, void *buf, size_t cap) {
-    hostsim_unix *u = ctx;
-    hostsim_unix_client *c = client_of_fd(u, fd);
-    uint64_t now = now_ms(u);
-    if (c == NULL || c->closed) {
+static int64_t u_recv(void *ctx, int sock_fd, void *buf, size_t cap) {
+    hostsim_unix *sim = ctx;
+    hostsim_unix_client *cli = client_of_fd(sim, sock_fd);
+    uint64_t now = now_ms(sim);
+    if (cli == NULL || cli->closed) {
         return -(int64_t)EBADF;
     }
-    uint32_t give = available(c, now) - c->taken;
-    if (give == 0u && !broken(c, now) && !ended(c, now)) {
+    uint32_t give = available(cli, now) - cli->taken;
+    if (give == 0u && !broken(cli, now) && !ended(cli, now)) {
         return -(int64_t)EAGAIN;
     }
-    u->moves++;
+    sim->moves++;
     if (give == 0u) {
-        return broken(c, now) ? -(int64_t)ECONNRESET : 0;
+        return broken(cli, now) ? -(int64_t)ECONNRESET : 0;
     }
     give = clamp_u32(cap, give);
-    memcpy(buf, c->request + c->taken, give);
-    c->taken += give;
+    memcpy(buf, cli->request + cli->taken, give);
+    cli->taken += give;
     return (int64_t)give;
 }
 
-static int64_t u_send(void *ctx, int fd, const void *buf, size_t len) {
-    hostsim_unix *u = ctx;
-    hostsim_unix_client *c = client_of_fd(u, fd);
-    if (c == NULL || c->closed) {
+static int64_t u_send(void *ctx, int sock_fd, const void *buf, size_t len) {
+    hostsim_unix *sim = ctx;
+    hostsim_unix_client *cli = client_of_fd(sim, sock_fd);
+    if (cli == NULL || cli->closed) {
         return -(int64_t)EBADF;
     }
-    if (broken(c, now_ms(u))) {
+    if (broken(cli, now_ms(sim))) {
         return -(int64_t)EPIPE;
     }
-    uint32_t room = HOSTSIM_UNIX_ANS_BYTES - c->answer_len;
+    uint32_t room = HOSTSIM_UNIX_ANS_BYTES - cli->answer_len;
     if (room == 0u) {
         return -(int64_t)EAGAIN;
     }
     uint32_t put = clamp_u32(len, room);
-    memcpy(c->answer + c->answer_len, buf, put);
-    c->answer_len += put;
-    u->moves++;
+    memcpy(cli->answer + cli->answer_len, buf, put);
+    cli->answer_len += put;
+    sim->moves++;
     return (int64_t)put;
 }
 
-static void close_listener(hostsim_unix *u, uint64_t now) {
-    u->listening = false;
-    u->listener_handle = -1;
-    if (u->bound && !u->live_elsewhere && !u->not_socket) {
-        u->stale_socket = true;
+static void close_listener(hostsim_unix *sim, uint64_t now) {
+    sim->listening = false;
+    sim->listener_handle = -1;
+    if (sim->bound && !sim->live_elsewhere && !sim->not_socket) {
+        sim->stale_socket = true;
     }
-    refuse_unheard(u, now);
+    refuse_unheard(sim, now);
 }
 
-static int64_t u_close(void *ctx, int fd) {
-    hostsim_unix *u = ctx;
-    hostsim_unix_client *c = client_of_fd(u, fd);
-    uint64_t now = now_ms(u);
-    u->moves++;
-    if (is_listener(u, fd)) {
-        close_listener(u, now);
+static int64_t u_close(void *ctx, int sock_fd) {
+    hostsim_unix *sim = ctx;
+    hostsim_unix_client *cli = client_of_fd(sim, sock_fd);
+    uint64_t now = now_ms(sim);
+    sim->moves++;
+    if (is_listener(sim, sock_fd)) {
+        close_listener(sim, now);
         return 0;
     }
-    if (c != NULL) {
-        c->closed = true;
-        c->closes++;
-        c->closed_ms = now;
+    if (cli != NULL) {
+        cli->closed = true;
+        cli->closes++;
+        cli->closed_ms = now;
         return 0;
     }
-    return is_sock_handle(u, fd) ? 0 : -(int64_t)EBADF;
+    return is_sock_handle(sim, sock_fd) ? 0 : -(int64_t)EBADF;
 }
 
-static bool handle_ready(hostsim_unix *u, int fd, bool write) {
-    hostsim_unix_client *c = client_of_fd(u, fd);
-    uint64_t now = now_ms(u);
-    if (is_listener(u, fd)) {
-        return next_waiting(u, now) != NULL;
+static bool handle_ready(hostsim_unix *sim, int sock_fd, bool write) {
+    hostsim_unix_client *cli = client_of_fd(sim, sock_fd);
+    uint64_t now = now_ms(sim);
+    if (is_listener(sim, sock_fd)) {
+        return next_waiting(sim, now) != NULL;
     }
-    if (c == NULL || c->closed) {
+    if (cli == NULL || cli->closed) {
         return true;
     }
     if (write) {
-        return broken(c, now) || c->answer_len < HOSTSIM_UNIX_ANS_BYTES;
+        return broken(cli, now) || cli->answer_len < HOSTSIM_UNIX_ANS_BYTES;
     }
-    return broken(c, now) || c->taken < available(c, now) || ended(c, now);
+    return broken(cli, now) || cli->taken < available(cli, now) || ended(cli, now);
 }
 
 static uint64_t sooner(uint64_t moment, uint64_t now, uint64_t next) { return (moment > now && moment < next) ? moment : next; }
-static uint64_t listener_due(const hostsim_unix *u, uint64_t now, uint64_t next) {
-    for (uint32_t j = 0; j < u->client_count; j++) {
-        if (!u->clients[j].accepted && !u->clients[j].refused) {
-            next = sooner(u->clients[j].arrive_ms, now, next);
+static uint64_t listener_due(const hostsim_unix *sim, uint64_t now, uint64_t next) {
+    for (uint32_t index = 0; index < sim->client_count; index++) {
+        if (!sim->clients[index].accepted && !sim->clients[index].refused) {
+            next = sooner(sim->clients[index].arrive_ms, now, next);
         }
     }
     return next;
 }
 
-static uint64_t client_due(const hostsim_unix_client *c, bool write, uint64_t now, uint64_t next) {
-    if (!c->accepted || c->closed) {
+static uint64_t client_due(const hostsim_unix_client *cli, bool write, uint64_t now, uint64_t next) {
+    if (!cli->accepted || cli->closed) {
         return next;
     }
-    next = sooner(c->reset_ms, now, next);
+    next = sooner(cli->reset_ms, now, next);
     if (write) {
         return next;
     }
-    next = sooner(c->end_ms, now, next);
-    for (uint32_t k = 0; k < c->chunk_count; k++) {
-        next = sooner(c->chunks[k].at_ms, now, next);
+    next = sooner(cli->end_ms, now, next);
+    for (uint32_t index = 0; index < cli->chunk_count; index++) {
+        next = sooner(cli->chunks[index].at_ms, now, next);
     }
     return next;
 }
 
-static uint64_t next_due(const hostsim_unix *u, const unix_watchset *set, uint64_t now) {
+static uint64_t next_due(const hostsim_unix *sim, const unix_watchset *set, uint64_t now) {
     uint64_t next = UINT64_MAX;
-    for (size_t i = 0; i < set->count; i++) {
-        int fd = set->handles[i];
-        if (is_listener(u, fd)) {
-            next = listener_due(u, now, next);
-        } else if (fd >= HOSTSIM_UNIX_FIRST_HANDLE) {
-            uint32_t idx = (uint32_t)(fd - HOSTSIM_UNIX_FIRST_HANDLE);
-            if (idx < u->client_count) {
-                next = client_due(&u->clients[idx], set->write, now, next);
+    for (size_t index = 0; index < set->count; index++) {
+        int sock_fd = set->handles[index];
+        if (is_listener(sim, sock_fd)) {
+            next = listener_due(sim, now, next);
+        } else if (sock_fd >= HOSTSIM_UNIX_FIRST_HANDLE) {
+            uint32_t idx = (uint32_t)(sock_fd - HOSTSIM_UNIX_FIRST_HANDLE);
+            if (idx < sim->client_count) {
+                next = client_due(&sim->clients[idx], set->write, now, next);
             }
         }
     }
     return next;
 }
 
-static int64_t wait_on(hostsim_unix *u, const unix_watchset *set, uint32_t timeout_ms) {
-    uint64_t began = now_ms(u);
+static int64_t wait_on(hostsim_unix *sim, const unix_watchset *set, uint32_t timeout_ms) {
+    uint64_t began = now_ms(sim);
     uint32_t ready = 0u;
-    for (size_t i = 0; i < set->count; i++) {
-        ready += handle_ready(u, set->handles[i], set->write) ? 1u : 0u;
+    for (size_t index = 0; index < set->count; index++) {
+        ready += handle_ready(sim, set->handles[index], set->write) ? 1u : 0u;
     }
     if (ready == 0u) {
-        uint64_t next = next_due(u, set, began);
+        uint64_t next = next_due(sim, set, began);
         uint64_t step = (next != UINT64_MAX && next - began <= timeout_ms) ? (next - began) : timeout_ms;
-        simclock_advance(active_clock(u), step);
-        refuse_unheard(u, now_ms(u));
-        for (size_t i = 0; i < set->count; i++) {
-            ready += handle_ready(u, set->handles[i], set->write) ? 1u : 0u;
+        simclock_advance(active_clock(sim), step);
+        refuse_unheard(sim, now_ms(sim));
+        for (size_t index = 0; index < set->count; index++) {
+            ready += handle_ready(sim, set->handles[index], set->write) ? 1u : 0u;
         }
     }
     return (int64_t)ready;
 }
 
-static int64_t u_wait_readable(void *ctx, const int *fds, size_t n, uint32_t timeout_ms) {
-    unix_watchset set = {.handles = fds, .count = n, .write = false};
+static int64_t u_wait_readable(void *ctx, const int *fds, size_t count, uint32_t timeout_ms) {
+    unix_watchset set = {.handles = fds, .count = count, .write = false};
     return wait_on(ctx, &set, timeout_ms);
 }
-static int64_t u_wait_fd(void *ctx, int fd, bool want_write, uint32_t timeout_ms) {
-    unix_watchset set = {.handles = &fd, .count = 1, .write = want_write};
+static int64_t u_wait_fd(void *ctx, int sock_fd, bool want_write, uint32_t timeout_ms) {
+    unix_watchset set = {.handles = &sock_fd, .count = 1, .write = want_write};
     return wait_on(ctx, &set, timeout_ms) > 0 ? 1 : 0;
 }
 static const punix_sys_t UNIX_TABLE = {u_socket, u_bind,        u_listen, u_connect, u_lstat,  u_mkdir,
                                        u_chmod,  u_rename,      u_rename_move, u_unlink, u_rmdir, u_accept,
                                        u_recv,   u_send,        u_close,  u_wait_readable, u_wait_fd};
 const punix_sys_t *hostsim_unix_table(void) { return &UNIX_TABLE; }
-static void reset_unix(hostsim_unix *u) {
-    memset(u, 0, sizeof *u);
-    u->listener_handle = -1;
-    u->next_sock_handle = HOSTSIM_UNIX_FIRST_SOCK_HANDLE;
+static void reset_unix(hostsim_unix *sim) {
+    memset(sim, 0, sizeof *sim);
+    sim->listener_handle = -1;
+    sim->next_sock_handle = HOSTSIM_UNIX_FIRST_SOCK_HANDLE;
 }
-void hostsim_unix_init(hostsim_unix *u, uint64_t start_ms) {
-    reset_unix(u);
-    simclock_init(&u->clock, start_ms);
-    u->clock_ptr = &u->clock;
+void hostsim_unix_init(hostsim_unix *sim, uint64_t start_ms) {
+    reset_unix(sim);
+    simclock_init(&sim->clock, start_ms);
+    sim->clock_ptr = &sim->clock;
 }
-void hostsim_unix_init_clock(hostsim_unix *u, simclock_t *clock) {
-    reset_unix(u);
+void hostsim_unix_init_clock(hostsim_unix *sim, simclock_t *clock) {
+    reset_unix(sim);
     if (clock != NULL) {
-        u->clock_ptr = clock;
+        sim->clock_ptr = clock;
     } else {
-        simclock_init(&u->clock, 0u);
-        u->clock_ptr = &u->clock;
+        simclock_init(&sim->clock, 0u);
+        sim->clock_ptr = &sim->clock;
     }
 }
-uint64_t hostsim_unix_now(const hostsim_unix *u) { return now_ms(u); }
-void hostsim_unix_advance(hostsim_unix *u, uint64_t millis) {
-    simclock_advance(active_clock(u), millis);
-    refuse_unheard(u, now_ms(u));
+uint64_t hostsim_unix_now(const hostsim_unix *sim) { return now_ms(sim); }
+void hostsim_unix_advance(hostsim_unix *sim, uint64_t millis) {
+    simclock_advance(active_clock(sim), millis);
+    refuse_unheard(sim, now_ms(sim));
 }
 
-static hostsim_unix_client *client_at(hostsim_unix *u, uint32_t client) {
-    return (u == NULL || client == 0u || client > u->client_count) ? NULL : &u->clients[client - 1u];
+static hostsim_unix_client *client_at(hostsim_unix *sim, uint32_t client) {
+    return (sim == NULL || client == 0u || client > sim->client_count) ? NULL : &sim->clients[client - 1u];
 }
 
-static bool add_chunk(hostsim_unix_client *c, uint64_t at_ms, const void *bytes, uint32_t len) {
-    if (c->chunk_count >= HOSTSIM_UNIX_CHUNKS || len > HOSTSIM_UNIX_REQ_BYTES - c->request_len) {
+static bool add_chunk(hostsim_unix_client *cli, uint64_t at_ms, const void *bytes, uint32_t len) {
+    if (cli->chunk_count >= HOSTSIM_UNIX_CHUNKS || len > HOSTSIM_UNIX_REQ_BYTES - cli->request_len) {
         return false;
     }
     if (len > 0u) {
-        memcpy(c->request + c->request_len, bytes, len);
+        memcpy(cli->request + cli->request_len, bytes, len);
     }
-    c->request_len += len;
-    c->chunks[c->chunk_count] = (hostsim_unix_chunk){.at_ms = at_ms, .end = c->request_len};
-    c->chunk_count++;
+    cli->request_len += len;
+    cli->chunks[cli->chunk_count] = (hostsim_unix_chunk){.at_ms = at_ms, .end = cli->request_len};
+    cli->chunk_count++;
     return true;
 }
 
-uint32_t hostsim_unix_client_at(hostsim_unix *u, uint64_t at_ms, const void *bytes, uint32_t len) {
-    if (u == NULL || u->client_count >= HOSTSIM_UNIX_CLIENTS || len > HOSTSIM_UNIX_REQ_BYTES ||
+uint32_t hostsim_unix_client_at(hostsim_unix *sim, uint64_t at_ms, const void *bytes, uint32_t len) {
+    if (sim == NULL || sim->client_count >= HOSTSIM_UNIX_CLIENTS || len > HOSTSIM_UNIX_REQ_BYTES ||
         (bytes == NULL && len > 0u)) {
         return 0u;
     }
-    hostsim_unix_client *c = &u->clients[u->client_count++];
-    memset(c, 0, offsetof(hostsim_unix_client, request));
-    c->arrive_ms = at_ms;
-    c->end_ms = UINT64_MAX;
-    c->reset_ms = UINT64_MAX;
-    c->refused = (!u->listening && at_ms <= now_ms(u));
-    (void)add_chunk(c, at_ms, bytes, len);
-    return u->client_count;
+    hostsim_unix_client *cli = &sim->clients[sim->client_count++];
+    memset(cli, 0, offsetof(hostsim_unix_client, request));
+    cli->arrive_ms = at_ms;
+    cli->end_ms = UINT64_MAX;
+    cli->reset_ms = UINT64_MAX;
+    cli->refused = (!sim->listening && at_ms <= now_ms(sim));
+    (void)add_chunk(cli, at_ms, bytes, len);
+    return sim->client_count;
 }
 
-bool hostsim_unix_client_more(hostsim_unix *u, uint32_t client, uint64_t at_ms, hostsim_unix_span data) {
-    hostsim_unix_client *c = client_at(u, client);
-    if (c == NULL || (data.ptr == NULL && data.len > 0u)) {
+bool hostsim_unix_client_more(hostsim_unix *sim, uint32_t client, uint64_t at_ms, hostsim_unix_span data) {
+    hostsim_unix_client *cli = client_at(sim, client);
+    if (cli == NULL || (data.ptr == NULL && data.len > 0u)) {
         return false;
     }
-    return add_chunk(c, at_ms, data.ptr, data.len);
+    return add_chunk(cli, at_ms, data.ptr, data.len);
 }
 
-bool hostsim_unix_client_end(hostsim_unix *u, uint32_t client, uint64_t at_ms) {
-    hostsim_unix_client *c = client_at(u, client);
-    if (c == NULL) {
+bool hostsim_unix_client_end(hostsim_unix *sim, uint32_t client, uint64_t at_ms) {
+    hostsim_unix_client *cli = client_at(sim, client);
+    if (cli == NULL) {
         return false;
     }
-    c->end_ms = at_ms;
+    cli->end_ms = at_ms;
     return true;
 }
 
-bool hostsim_unix_client_reset(hostsim_unix *u, uint32_t client, uint64_t at_ms) {
-    hostsim_unix_client *c = client_at(u, client);
-    if (c == NULL) {
+bool hostsim_unix_client_reset(hostsim_unix *sim, uint32_t client, uint64_t at_ms) {
+    hostsim_unix_client *cli = client_at(sim, client);
+    if (cli == NULL) {
         return false;
     }
-    c->reset_ms = at_ms;
+    cli->reset_ms = at_ms;
     return true;
 }
 
-const hostsim_unix_client *hostsim_unix_client_of(const hostsim_unix *u, uint32_t client) {
-    return (u == NULL || client == 0u || client > u->client_count) ? NULL : &u->clients[client - 1u];
+const hostsim_unix_client *hostsim_unix_client_of(const hostsim_unix *sim, uint32_t client) {
+    return (sim == NULL || client == 0u || client > sim->client_count) ? NULL : &sim->clients[client - 1u];
 }
 
-bool hostsim_unix_settled(const hostsim_unix *u, uint32_t client) {
-    const hostsim_unix_client *c = hostsim_unix_client_of(u, client);
-    return c != NULL && (c->closed || c->refused);
+bool hostsim_unix_settled(const hostsim_unix *sim, uint32_t client) {
+    const hostsim_unix_client *cli = hostsim_unix_client_of(sim, client);
+    return cli != NULL && (cli->closed || cli->refused);
 }

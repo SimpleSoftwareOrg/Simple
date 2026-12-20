@@ -1,4 +1,3 @@
-/* The real libc seam over POSIX AF_UNIX sockets (see posix_unix.h). Ignores ctx. */
 #define _GNU_SOURCE
 #include <errno.h>
 #include <limits.h>
@@ -16,72 +15,72 @@ static int64_t neg_errno(void) {
     return -(int64_t)errno;
 }
 
-static int64_t fill_sun(struct sockaddr_un *sa, const char *path) {
+static int64_t fill_sun(struct sockaddr_un *addr, const char *path) {
     if (path == NULL) {
         return -(int64_t)EINVAL;
     }
-    size_t n = strlen(path);
-    if (n == 0u || n > PUNIX_PATH_MAX || n >= sizeof(sa->sun_path)) {
+    size_t len = strlen(path);
+    if (len == 0u || len > PUNIX_PATH_MAX || len >= sizeof(addr->sun_path)) {
         return -(int64_t)ENAMETOOLONG;
     }
-    memset(sa, 0, sizeof *sa);
-    sa->sun_family = AF_UNIX;
-    memcpy(sa->sun_path, path, n + 1u);
+    memset(addr, 0, sizeof *addr);
+    addr->sun_family = AF_UNIX;
+    memcpy(addr->sun_path, path, len + 1u);
     return 0;
 }
 
-static int64_t s_socket(void *ctx) {
+static int64_t sys_socket(void *ctx) {
     (void)ctx;
-    int fd = socket(AF_UNIX, SOCK_STREAM | SOCK_NONBLOCK | SOCK_CLOEXEC, 0);
-    return fd < 0 ? neg_errno() : (int64_t)fd;
+    int sock_fd = socket(AF_UNIX, SOCK_STREAM | SOCK_NONBLOCK | SOCK_CLOEXEC, 0);
+    return sock_fd < 0 ? neg_errno() : (int64_t)sock_fd;
 }
 
-static int64_t s_bind(void *ctx, int fd, const char *path) {
+static int64_t sys_bind(void *ctx, int sock_fd, const char *path) {
     (void)ctx;
-    struct sockaddr_un sa;
-    int64_t err = fill_sun(&sa, path);
+    struct sockaddr_un addr;
+    int64_t err = fill_sun(&addr, path);
     if (err < 0) {
         return err;
     }
     _Static_assert(sizeof(struct sockaddr_un) == 110u, "sockaddr_un size");
-    return bind(fd, &sa, 110u) == 0 ? 0 : neg_errno();
+    return bind(sock_fd, &addr, 110u) == 0 ? 0 : neg_errno();
 }
 
-static int64_t s_listen(void *ctx, int fd, int backlog) {
+static int64_t sys_listen(void *ctx, int sock_fd, int backlog) {
     (void)ctx;
-    return listen(fd, backlog) == 0 ? 0 : neg_errno();
+    return listen(sock_fd, backlog) == 0 ? 0 : neg_errno();
 }
 
-static int64_t s_connect(void *ctx, int fd, const char *path) {
+static int64_t sys_connect(void *ctx, int sock_fd, const char *path) {
     (void)ctx;
-    struct sockaddr_un sa;
-    int64_t err = fill_sun(&sa, path);
+    struct sockaddr_un addr;
+    int64_t err = fill_sun(&addr, path);
     if (err < 0) {
         return err;
     }
-    return connect(fd, &sa, 110u) == 0 ? 0 : neg_errno();
+    return connect(sock_fd, &addr, 110u) == 0 ? 0 : neg_errno();
 }
 
-static int64_t s_lstat_kind(void *ctx, const char *path) {
+static int64_t sys_lstat_kind(void *ctx, const char *path) {
     (void)ctx;
-    struct stat st;
-    if (lstat(path, &st) != 0) {
+    struct stat info;
+    if (lstat(path, &info) != 0) {
         return neg_errno();
     }
-    return S_ISSOCK(st.st_mode) ? PUNIX_KIND_SOCK : PUNIX_KIND_OTHER;
+    return S_ISSOCK(info.st_mode) ? PUNIX_KIND_SOCK : PUNIX_KIND_OTHER;
 }
 
-static int64_t s_mkdir_priv(void *ctx, const char *path) {
+static int64_t sys_mkdir_priv(void *ctx, const char *path) {
     (void)ctx;
     return mkdir(path, 0700) == 0 ? 0 : neg_errno();
 }
 
-static int64_t s_chmod(void *ctx, const char *path, uint32_t mode) {
+static int64_t sys_chmod(void *ctx, const char *path, uint32_t mode) {
     (void)ctx;
     return chmod(path, (mode_t)mode) == 0 ? 0 : neg_errno();
 }
 
-static int64_t s_rename(void *ctx, const char *old_path, const char *new_path) {
+static int64_t sys_rename(void *ctx, const char *old_path, const char *new_path) {
     (void)ctx;
     if (link(old_path, new_path) != 0) {
         return neg_errno();
@@ -90,85 +89,85 @@ static int64_t s_rename(void *ctx, const char *old_path, const char *new_path) {
     return 0;
 }
 
-static int64_t s_rename_move(void *ctx, const char *old_path, const char *new_path) {
+static int64_t sys_rename_move(void *ctx, const char *old_path, const char *new_path) {
     (void)ctx;
     return rename(old_path, new_path) == 0 ? 0 : neg_errno();
 }
 
-static int64_t s_unlink(void *ctx, const char *path) {
+static int64_t sys_unlink(void *ctx, const char *path) {
     (void)ctx;
     return unlink(path) == 0 ? 0 : neg_errno();
 }
 
-static int64_t s_rmdir(void *ctx, const char *path) {
+static int64_t sys_rmdir(void *ctx, const char *path) {
     (void)ctx;
     return rmdir(path) == 0 ? 0 : neg_errno();
 }
 
-static int64_t s_accept(void *ctx, int fd) {
+static int64_t sys_accept(void *ctx, int sock_fd) {
     (void)ctx;
-    int c = accept4(fd, NULL, NULL, SOCK_NONBLOCK | SOCK_CLOEXEC);
-    return c < 0 ? neg_errno() : (int64_t)c;
+    int conn_fd = accept4(sock_fd, NULL, NULL, SOCK_NONBLOCK | SOCK_CLOEXEC);
+    return conn_fd < 0 ? neg_errno() : (int64_t)conn_fd;
 }
 
-static int64_t s_recv(void *ctx, int fd, void *buf, size_t cap) {
+static int64_t sys_recv(void *ctx, int sock_fd, void *buf, size_t cap) {
     (void)ctx;
-    ssize_t n = recv(fd, buf, cap, 0);
-    return n < 0 ? neg_errno() : (int64_t)n;
+    ssize_t got = recv(sock_fd, buf, cap, 0);
+    return got < 0 ? neg_errno() : (int64_t)got;
 }
 
-static int64_t s_send(void *ctx, int fd, const void *buf, size_t len) {
+static int64_t sys_send(void *ctx, int sock_fd, const void *buf, size_t len) {
     (void)ctx;
-    ssize_t n = send(fd, buf, len, MSG_NOSIGNAL);
-    return n < 0 ? neg_errno() : (int64_t)n;
+    ssize_t put = send(sock_fd, buf, len, MSG_NOSIGNAL);
+    return put < 0 ? neg_errno() : (int64_t)put;
 }
 
-static int64_t s_close(void *ctx, int fd) {
+static int64_t sys_close(void *ctx, int sock_fd) {
     (void)ctx;
-    return close(fd) == 0 ? 0 : neg_errno();
+    return close(sock_fd) == 0 ? 0 : neg_errno();
 }
 
-static int64_t check_nval(const struct pollfd *pf, size_t n) {
-    for (size_t i = 0; i < n; i++) {
-        if ((pf[i].revents & POLLNVAL) != 0) {
+static int64_t check_nval(const struct pollfd *polls, size_t count) {
+    for (size_t index = 0; index < count; index++) {
+        if ((polls[index].revents & POLLNVAL) != 0) {
             return -(int64_t)EBADF;
         }
     }
     return 0;
 }
 
-static int64_t s_wait(void *ctx, const int *fds, size_t n, uint32_t timeout_ms) {
+static int64_t sys_wait(void *ctx, const int *fds, size_t count, uint32_t timeout_ms) {
     (void)ctx;
-    struct pollfd pf[PUNIX_MAX_CONN + 1u];
-    if ((fds == NULL && n != 0u) || n > PUNIX_MAX_CONN + 1u) {
+    struct pollfd polls[PUNIX_MAX_CONN + 1u];
+    if ((fds == NULL && count != 0u) || count > PUNIX_MAX_CONN + 1u) {
         return -(int64_t)EINVAL;
     }
-    for (size_t i = 0; i < n; i++) {
-        pf[i] = (struct pollfd){fds[i], POLLIN, 0};
+    for (size_t index = 0; index < count; index++) {
+        polls[index] = (struct pollfd){fds[index], POLLIN, 0};
     }
-    int ms = timeout_ms > (uint32_t)INT_MAX ? INT_MAX : (int)timeout_ms;
-    int r = poll(pf, (nfds_t)n, ms);
-    if (r < 0) {
+    int wait_ms = timeout_ms > (uint32_t)INT_MAX ? INT_MAX : (int)timeout_ms;
+    int res = poll(polls, (nfds_t)count, wait_ms);
+    if (res < 0) {
         return neg_errno();
     }
-    int64_t bad = check_nval(pf, n);
-    return bad < 0 ? bad : (int64_t)r;
+    int64_t bad = check_nval(polls, count);
+    return bad < 0 ? bad : (int64_t)res;
 }
 
-static int64_t s_wait_fd(void *ctx, int fd, bool want_write, uint32_t timeout_ms) {
+static int64_t sys_wait_fd(void *ctx, int sock_fd, bool want_write, uint32_t timeout_ms) {
     (void)ctx;
-    struct pollfd pf = {fd, want_write ? POLLOUT : POLLIN, 0};
-    int ms = timeout_ms > (uint32_t)INT_MAX ? INT_MAX : (int)timeout_ms;
-    int r = poll(&pf, 1, ms);
-    if (r < 0) {
+    struct pollfd poll_one = {sock_fd, want_write ? POLLOUT : POLLIN, 0};
+    int wait_ms = timeout_ms > (uint32_t)INT_MAX ? INT_MAX : (int)timeout_ms;
+    int res = poll(&poll_one, 1, wait_ms);
+    if (res < 0) {
         return neg_errno();
     }
-    if ((pf.revents & POLLNVAL) != 0) {
+    if ((poll_one.revents & POLLNVAL) != 0) {
         return -(int64_t)EBADF;
     }
-    return (int64_t)r;
+    return (int64_t)res;
 }
 
-const punix_sys_t punix_sys_libc = {s_socket, s_bind,        s_listen, s_connect, s_lstat_kind, s_mkdir_priv,
-                                    s_chmod,  s_rename,      s_rename_move, s_unlink, s_rmdir,    s_accept,
-                                    s_recv,   s_send,        s_close,  s_wait,    s_wait_fd};
+const punix_sys_t punix_sys_libc = {sys_socket, sys_bind,        sys_listen, sys_connect, sys_lstat_kind, sys_mkdir_priv,
+                                    sys_chmod,  sys_rename,      sys_rename_move, sys_unlink, sys_rmdir,    sys_accept,
+                                    sys_recv,   sys_send,        sys_close,  sys_wait,    sys_wait_fd};

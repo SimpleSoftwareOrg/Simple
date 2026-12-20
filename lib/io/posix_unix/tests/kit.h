@@ -1,4 +1,3 @@
-/* Test scaffolding for posix_unix: a scripted seam with an event log. Test code, not product. */
 #ifndef POSIX_UNIX_TESTS_KIT_H
 #define POSIX_UNIX_TESTS_KIT_H
 
@@ -29,8 +28,8 @@ enum {
 
 typedef struct ukev_t {
     int kind;
-    int64_t a;
-    int64_t b;
+    int64_t arg_a;
+    int64_t arg_b;
     char path[PUNIX_PATH_MAX + 1u];
     char path2[PUNIX_PATH_MAX + 1u];
 } ukev_t;
@@ -42,23 +41,38 @@ typedef struct ukev_t {
 #define KU_WAIT_FDS 16
 
 typedef struct ukscript_t {
-    int64_t v[KU_SCRIPT_MAX];
-    size_t n;
+    int64_t vals[KU_SCRIPT_MAX];
+    size_t count;
     size_t calls;
 } ukscript_t;
 
 typedef struct ukit_t {
-    ukev_t ev[KU_EV_MAX];
-    size_t nev;
+    ukev_t events[KU_EV_MAX];
+    size_t num_events;
     int bad_ctx;
-    ukscript_t sock, bind, listen, connect, lstat, mkdir_priv, chmod, rename, rename_move, unlink, rmdir;
-    ukscript_t accept, recv, send, close, wait, waitfd;
+    ukscript_t sock;
+    ukscript_t bind;
+    ukscript_t listen;
+    ukscript_t connect;
+    ukscript_t lstat;
+    ukscript_t mkdir_priv;
+    ukscript_t chmod;
+    ukscript_t rename;
+    ukscript_t rename_move;
+    ukscript_t unlink;
+    ukscript_t rmdir;
+    ukscript_t accept;
+    ukscript_t recv;
+    ukscript_t send;
+    ukscript_t close;
+    ukscript_t wait;
+    ukscript_t waitfd;
     int wait_fds[KU_WAIT_FDS];
-    size_t wait_n;
+    size_t wait_count;
     int waitfd_write;
     uint32_t chmod_mode;
     unsigned char sent[KU_CAP_MAX];
-    size_t nsent;
+    size_t sent_len;
     unsigned char next_byte;
 } ukit_t;
 
@@ -69,9 +83,9 @@ int *posix_unix_kit_token_ptr(void);
 extern const punix_sys_t posix_unix_k_sys;
 
 void posix_unix_kit_reset(void);
-void posix_unix_kit_set(ukscript_t *s, const int64_t *v, size_t n);
+void posix_unix_kit_set(ukscript_t *script, const int64_t *vals, size_t count);
 size_t posix_unix_kit_count(int kind);
-int posix_unix_kit_matches(const int *kinds, size_t n);
+int posix_unix_kit_matches(const int *kinds, size_t count);
 size_t ukit_closed(int64_t *out, size_t cap);
 
 #define UKIT_SET(script, ...)                                                 \
@@ -80,12 +94,12 @@ size_t ukit_closed(int64_t *out, size_t cap);
         posix_unix_kit_set(&UK.script, kv_, sizeof kv_ / sizeof kv_[0]);      \
     } while (0)
 
-#define UKIT_SEQ(t, ...)                                                      \
+#define UKIT_SEQ(test, ...)                                                   \
     do {                                                                      \
         static const int ks_[] = {__VA_ARGS__};                               \
-        CHECK((t), posix_unix_kit_matches(ks_, sizeof ks_ / sizeof ks_[0]));  \
+        CHECK((test), posix_unix_kit_matches(ks_, sizeof ks_ / sizeof ks_[0])); \
     } while (0)
 
-#define UKIT_NOSEQ(t) CHECK_EQ_U64((t), UK.nev, 0)
+#define UKIT_NOSEQ(test) CHECK_EQ_U64((test), UK.num_events, 0)
 
 #endif

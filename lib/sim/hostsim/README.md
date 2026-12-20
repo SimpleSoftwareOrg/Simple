@@ -98,6 +98,13 @@ wire. Without `serve`, a request no rule takes is `UNREACHABLE` with `exchanged`
 `hostsim_unmatched`. Each rule counts its exchanges (`hostsim_rule_used`, a count per logical request), and the first 64
 exchanges are logged with their time and rule (`hostsim_exchange_at`).
 
+## Unix-domain listener twin (`hostsim_unix.h`)
+
+`lib/sim/hostsim/hostsim_unix.h` provides a simulated Unix-domain stream socket listener twin over `punix_sys_t`.
+`hostsim_unix_init` starts an internal `simclock_t` at `start_ms`; `hostsim_unix_init_clock` uses a caller-provided
+clock (for example `&sim.clock`), falling back to an internal clock at `0` if `clock` is `NULL`.
+
+
 ## The key fixture
 
 The key fixture is `tools/e2e/keys` (T600e), read through its `c_embed` targets: `hostsim_jwks` (the JWKS),

@@ -1,4 +1,3 @@
-/* Scripted seam for posix_unix tests (see kit.h). */
 #include <errno.h>
 #include <string.h>
 
@@ -19,181 +18,181 @@ static void copy_path(char dst[PUNIX_PATH_MAX + 1u], const char *src) {
         dst[0] = '\0';
         return;
     }
-    size_t n = strlen(src);
-    if (n > PUNIX_PATH_MAX) {
-        n = PUNIX_PATH_MAX;
+    size_t len = strlen(src);
+    if (len > PUNIX_PATH_MAX) {
+        len = PUNIX_PATH_MAX;
     }
-    memcpy(dst, src, n);
-    dst[n] = '\0';
+    memcpy(dst, src, len);
+    dst[len] = '\0';
 }
 
-static void add(int kind, int64_t a, int64_t b, const char *p1) {
-    if (UK.nev < KU_EV_MAX) {
-        ukev_t *e = &UK.ev[UK.nev++];
-        e->kind = kind;
-        e->a = a;
-        e->b = b;
-        copy_path(e->path, p1);
-        e->path2[0] = '\0';
-    }
-}
-
-static void add2(int kind, const char *p1, const char *p2) {
-    if (UK.nev < KU_EV_MAX) {
-        ukev_t *e = &UK.ev[UK.nev++];
-        e->kind = kind;
-        e->a = 0;
-        e->b = 0;
-        copy_path(e->path, p1);
-        copy_path(e->path2, p2);
+static void add_event(int kind, int64_t arg_a, int64_t arg_b, const char *path1) {
+    if (UK.num_events < KU_EV_MAX) {
+        ukev_t *ev_item = &UK.events[UK.num_events++];
+        ev_item->kind = kind;
+        ev_item->arg_a = arg_a;
+        ev_item->arg_b = arg_b;
+        copy_path(ev_item->path, path1);
+        ev_item->path2[0] = '\0';
     }
 }
 
-static int64_t next(ukscript_t *s) {
-    size_t i = s->calls < s->n ? s->calls : s->n - 1u;
-    s->calls++;
-    return s->v[i];
+static void add_event2(int kind, const char *path1, const char *path2) {
+    if (UK.num_events < KU_EV_MAX) {
+        ukev_t *ev_item = &UK.events[UK.num_events++];
+        ev_item->kind = kind;
+        ev_item->arg_a = 0;
+        ev_item->arg_b = 0;
+        copy_path(ev_item->path, path1);
+        copy_path(ev_item->path2, path2);
+    }
 }
 
-static void chk(void *ctx) {
+static int64_t next_val(ukscript_t *script) {
+    size_t index = script->calls < script->count ? script->calls : script->count - 1u;
+    script->calls++;
+    return script->vals[index];
+}
+
+static void check_ctx(void *ctx) {
     if (ctx != &uk_token) {
         UK.bad_ctx++;
     }
 }
 
-static int64_t f_socket(void *ctx) {
-    chk(ctx);
-    add(KU_SOCKET, 0, 0, NULL);
-    return next(&UK.sock);
+static int64_t fake_socket(void *ctx) {
+    check_ctx(ctx);
+    add_event(KU_SOCKET, 0, 0, NULL);
+    return next_val(&UK.sock);
 }
 
-static int64_t f_bind(void *ctx, int fd, const char *path) {
-    chk(ctx);
-    add(KU_BIND, fd, 0, path);
-    return next(&UK.bind);
+static int64_t fake_bind(void *ctx, int sock_fd, const char *path) {
+    check_ctx(ctx);
+    add_event(KU_BIND, sock_fd, 0, path);
+    return next_val(&UK.bind);
 }
 
-static int64_t f_listen(void *ctx, int fd, int backlog) {
-    chk(ctx);
-    add(KU_LISTEN, fd, backlog, NULL);
-    return next(&UK.listen);
+static int64_t fake_listen(void *ctx, int sock_fd, int backlog) {
+    check_ctx(ctx);
+    add_event(KU_LISTEN, sock_fd, backlog, NULL);
+    return next_val(&UK.listen);
 }
 
-static int64_t f_connect(void *ctx, int fd, const char *path) {
-    chk(ctx);
-    add(KU_CONNECT, fd, 0, path);
-    return next(&UK.connect);
+static int64_t fake_connect(void *ctx, int sock_fd, const char *path) {
+    check_ctx(ctx);
+    add_event(KU_CONNECT, sock_fd, 0, path);
+    return next_val(&UK.connect);
 }
 
-static int64_t f_lstat(void *ctx, const char *path) {
-    chk(ctx);
-    add(KU_LSTAT, 0, 0, path);
-    return next(&UK.lstat);
+static int64_t fake_lstat(void *ctx, const char *path) {
+    check_ctx(ctx);
+    add_event(KU_LSTAT, 0, 0, path);
+    return next_val(&UK.lstat);
 }
 
-static int64_t f_mkdir(void *ctx, const char *path) {
-    chk(ctx);
-    add(KU_MKDIR, 0, 0, path);
-    return next(&UK.mkdir_priv);
+static int64_t fake_mkdir(void *ctx, const char *path) {
+    check_ctx(ctx);
+    add_event(KU_MKDIR, 0, 0, path);
+    return next_val(&UK.mkdir_priv);
 }
 
-static int64_t f_chmod(void *ctx, const char *path, uint32_t mode) {
-    chk(ctx);
+static int64_t fake_chmod(void *ctx, const char *path, uint32_t mode) {
+    check_ctx(ctx);
     UK.chmod_mode = mode;
-    add(KU_CHMOD, (int64_t)mode, 0, path);
-    return next(&UK.chmod);
+    add_event(KU_CHMOD, (int64_t)mode, 0, path);
+    return next_val(&UK.chmod);
 }
 
-static int64_t f_rename(void *ctx, const char *old_path, const char *new_path) {
-    chk(ctx);
-    add2(KU_RENAME, old_path, new_path);
-    return next(&UK.rename);
+static int64_t fake_rename(void *ctx, const char *old_path, const char *new_path) {
+    check_ctx(ctx);
+    add_event2(KU_RENAME, old_path, new_path);
+    return next_val(&UK.rename);
 }
 
-static int64_t f_rename_move(void *ctx, const char *old_path, const char *new_path) {
-    chk(ctx);
-    add2(KU_RENAME_MOVE, old_path, new_path);
-    return next(&UK.rename_move);
+static int64_t fake_rename_move(void *ctx, const char *old_path, const char *new_path) {
+    check_ctx(ctx);
+    add_event2(KU_RENAME_MOVE, old_path, new_path);
+    return next_val(&UK.rename_move);
 }
 
-static int64_t f_unlink(void *ctx, const char *path) {
-    chk(ctx);
-    add(KU_UNLINK, 0, 0, path);
-    return next(&UK.unlink);
+static int64_t fake_unlink(void *ctx, const char *path) {
+    check_ctx(ctx);
+    add_event(KU_UNLINK, 0, 0, path);
+    return next_val(&UK.unlink);
 }
 
-static int64_t f_rmdir(void *ctx, const char *path) {
-    chk(ctx);
-    add(KU_RMDIR, 0, 0, path);
-    return next(&UK.rmdir);
+static int64_t fake_rmdir(void *ctx, const char *path) {
+    check_ctx(ctx);
+    add_event(KU_RMDIR, 0, 0, path);
+    return next_val(&UK.rmdir);
 }
 
-static int64_t f_accept(void *ctx, int fd) {
-    chk(ctx);
-    add(KU_ACCEPT, fd, 0, NULL);
-    return next(&UK.accept);
+static int64_t fake_accept(void *ctx, int sock_fd) {
+    check_ctx(ctx);
+    add_event(KU_ACCEPT, sock_fd, 0, NULL);
+    return next_val(&UK.accept);
 }
 
-static int64_t f_recv(void *ctx, int fd, void *buf, size_t cap) {
-    chk(ctx);
-    add(KU_RECV, fd, (int64_t)cap, NULL);
-    int64_t v = next(&UK.recv);
-    if (v <= 0) {
-        return v;
+static int64_t fake_recv(void *ctx, int sock_fd, void *buf, size_t cap) {
+    check_ctx(ctx);
+    add_event(KU_RECV, sock_fd, (int64_t)cap, NULL);
+    int64_t val = next_val(&UK.recv);
+    if (val <= 0) {
+        return val;
     }
-    size_t n = (uint64_t)v < cap ? (size_t)v : cap;
-    for (size_t i = 0; i < n; i++) {
-        ((unsigned char *)buf)[i] = UK.next_byte++;
+    size_t count = (uint64_t)val < cap ? (size_t)val : cap;
+    for (size_t index = 0; index < count; index++) {
+        ((unsigned char *)buf)[index] = UK.next_byte++;
     }
-    return (int64_t)n;
+    return (int64_t)count;
 }
 
-static int64_t f_send(void *ctx, int fd, const void *buf, size_t len) {
-    chk(ctx);
-    add(KU_SEND, fd, (int64_t)len, NULL);
-    int64_t v = next(&UK.send);
-    if (v < 0) {
-        return v;
+static int64_t fake_send(void *ctx, int sock_fd, const void *buf, size_t len) {
+    check_ctx(ctx);
+    add_event(KU_SEND, sock_fd, (int64_t)len, NULL);
+    int64_t val = next_val(&UK.send);
+    if (val < 0) {
+        return val;
     }
-    size_t n = (uint64_t)v < len ? (size_t)v : len;
-    if (UK.nsent + n <= KU_CAP_MAX) {
-        memcpy(UK.sent + UK.nsent, buf, n);
-        UK.nsent += n;
+    size_t count = (uint64_t)val < len ? (size_t)val : len;
+    if (UK.sent_len + count <= KU_CAP_MAX) {
+        memcpy(UK.sent + UK.sent_len, buf, count);
+        UK.sent_len += count;
     }
-    return (int64_t)n;
+    return (int64_t)count;
 }
 
-static int64_t f_close(void *ctx, int fd) {
-    chk(ctx);
-    add(KU_CLOSE, fd, 0, NULL);
-    return next(&UK.close);
+static int64_t fake_close(void *ctx, int sock_fd) {
+    check_ctx(ctx);
+    add_event(KU_CLOSE, sock_fd, 0, NULL);
+    return next_val(&UK.close);
 }
 
-static int64_t f_wait(void *ctx, const int *fds, size_t n, uint32_t timeout_ms) {
-    chk(ctx);
-    add(KU_WAIT, (int64_t)n, (int64_t)timeout_ms, NULL);
-    UK.wait_n = n < KU_WAIT_FDS ? n : KU_WAIT_FDS;
-    for (size_t i = 0; i < UK.wait_n; i++) {
-        UK.wait_fds[i] = fds[i];
+static int64_t fake_wait(void *ctx, const int *fds, size_t count, uint32_t timeout_ms) {
+    check_ctx(ctx);
+    add_event(KU_WAIT, (int64_t)count, (int64_t)timeout_ms, NULL);
+    UK.wait_count = count < KU_WAIT_FDS ? count : KU_WAIT_FDS;
+    for (size_t index = 0; index < UK.wait_count; index++) {
+        UK.wait_fds[index] = fds[index];
     }
-    return next(&UK.wait);
+    return next_val(&UK.wait);
 }
 
-static int64_t f_waitfd(void *ctx, int fd, bool want_write, uint32_t timeout_ms) {
-    chk(ctx);
-    add(KU_WAITFD, fd, (int64_t)timeout_ms, NULL);
+static int64_t fake_waitfd(void *ctx, int sock_fd, bool want_write, uint32_t timeout_ms) {
+    check_ctx(ctx);
+    add_event(KU_WAITFD, sock_fd, (int64_t)timeout_ms, NULL);
     UK.waitfd_write = want_write;
-    return next(&UK.waitfd);
+    return next_val(&UK.waitfd);
 }
 
-const punix_sys_t posix_unix_k_sys = {f_socket, f_bind,        f_listen, f_connect, f_lstat,  f_mkdir,
-                                      f_chmod,  f_rename,      f_rename_move, f_unlink, f_rmdir, f_accept,
-                                      f_recv,   f_send,        f_close,  f_wait,    f_waitfd};
+const punix_sys_t posix_unix_k_sys = {fake_socket, fake_bind,        fake_listen, fake_connect, fake_lstat,  fake_mkdir,
+                                      fake_chmod,  fake_rename,      fake_rename_move, fake_unlink, fake_rmdir, fake_accept,
+                                      fake_recv,   fake_send,        fake_close,  fake_wait,    fake_waitfd};
 
-void posix_unix_kit_set(ukscript_t *s, const int64_t *v, size_t n) {
-    memcpy(s->v, v, n * sizeof *v);
-    s->n = n;
-    s->calls = 0;
+void posix_unix_kit_set(ukscript_t *script, const int64_t *vals, size_t count) {
+    memcpy(script->vals, vals, count * sizeof *vals);
+    script->count = count;
+    script->calls = 0;
 }
 
 void posix_unix_kit_reset(void) {
@@ -225,19 +224,19 @@ void posix_unix_kit_reset(void) {
 }
 
 size_t posix_unix_kit_count(int kind) {
-    size_t c = 0;
-    for (size_t i = 0; i < UK.nev; i++) {
-        c += UK.ev[i].kind == kind;
+    size_t count = 0;
+    for (size_t index = 0; index < UK.num_events; index++) {
+        count += UK.events[index].kind == kind;
     }
-    return c;
+    return count;
 }
 
-int posix_unix_kit_matches(const int *kinds, size_t n) {
-    if (n != UK.nev) {
+int posix_unix_kit_matches(const int *kinds, size_t count) {
+    if (count != UK.num_events) {
         return 0;
     }
-    for (size_t i = 0; i < n; i++) {
-        if (UK.ev[i].kind != kinds[i]) {
+    for (size_t index = 0; index < count; index++) {
+        if (UK.events[index].kind != kinds[index]) {
             return 0;
         }
     }
@@ -245,11 +244,11 @@ int posix_unix_kit_matches(const int *kinds, size_t n) {
 }
 
 size_t ukit_closed(int64_t *out, size_t cap) {
-    size_t n = 0;
-    for (size_t i = 0; i < UK.nev && n < cap; i++) {
-        if (UK.ev[i].kind == KU_CLOSE) {
-            out[n++] = UK.ev[i].a;
+    size_t count = 0;
+    for (size_t index = 0; index < UK.num_events && count < cap; index++) {
+        if (UK.events[index].kind == KU_CLOSE) {
+            out[count++] = UK.events[index].arg_a;
         }
     }
-    return n;
+    return count;
 }

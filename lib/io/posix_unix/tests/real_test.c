@@ -1,4 +1,3 @@
-/* posix_unix: real AF_UNIX socket tests in a fresh temporary directory. Public header only. */
 #define _POSIX_C_SOURCE 200809L
 #define _GNU_SOURCE
 #include <errno.h>
@@ -17,24 +16,26 @@
 
 #define WAIT_MS 3000
 
-static bool make_short_tmpdir_from(ctest_t *t, const char *base, char dir[PUNIX_PATH_MAX + 1u]) {
-    if (base != NULL && base[0] == '/') {
-        int n = snprintf(dir, PUNIX_PATH_MAX + 1u, "%s/pu.XXXXXX", base);
-        if (n > 0 && (size_t)n + PUNIX_STAGE_EXTRA + 8u <= PUNIX_PATH_MAX && mkdtemp(dir) != NULL) {
-            return true;
-        }
-    }
-    int n = snprintf(dir, PUNIX_PATH_MAX + 1u, "/tmp/pu.XXXXXX");
-    if (n > 0 && (size_t)n + PUNIX_STAGE_EXTRA + 8u <= PUNIX_PATH_MAX && mkdtemp(dir) != NULL) {
-        return true;
-    }
-    dir[0] = '\0';
-    CHECK(t, false);
-    return false;
+static bool tmpdir_base_valid(const char *base) {
+    return base != NULL && base[0] == '/';
 }
 
-static bool make_short_tmpdir(ctest_t *t, char dir[PUNIX_PATH_MAX + 1u]) {
-    return make_short_tmpdir_from(t, getenv("TMPDIR"), dir);
+static bool make_short_tmpdir(ctest_t *test, char dir[PUNIX_PATH_MAX + 1u]) {
+    const char *base = getenv("TMPDIR");
+    if (!tmpdir_base_valid(base)) {
+        fprintf(stderr, "posix_unix real_test: TMPDIR must be set to an absolute path\n");
+        dir[0] = '\0';
+        CHECK(test, false);
+        return false;
+    }
+    int written = snprintf(dir, PUNIX_PATH_MAX + 1u, "%s/pu.XXXXXX", base);
+    if (written <= 0 || (size_t)written + PUNIX_STAGE_EXTRA + 8u > PUNIX_PATH_MAX || mkdtemp(dir) == NULL) {
+        fprintf(stderr, "posix_unix real_test: cannot create short temporary directory under TMPDIR\n");
+        dir[0] = '\0';
+        CHECK(test, false);
+        return false;
+    }
+    return true;
 }
 
 static void cleanup_tmpdir(const char *dir, const char *path) {
@@ -51,215 +52,251 @@ static void join_path(char out[PUNIX_PATH_MAX + 1u], const char *dir, const char
 }
 
 static int client_to(const char *path) {
-    int fd = socket(AF_UNIX, SOCK_STREAM | SOCK_CLOEXEC, 0);
-    if (fd < 0) {
+    int sock_fd = socket(AF_UNIX, SOCK_STREAM | SOCK_CLOEXEC, 0);
+    if (sock_fd < 0) {
         return -1;
     }
-    struct sockaddr_un sa;
-    memset(&sa, 0, sizeof sa);
-    sa.sun_family = AF_UNIX;
-    size_t n = strlen(path);
-    if (n >= sizeof sa.sun_path) {
-        close(fd);
+    struct sockaddr_un addr;
+    memset(&addr, 0, sizeof addr);
+    addr.sun_family = AF_UNIX;
+    size_t len = strlen(path);
+    if (len >= sizeof addr.sun_path) {
+        close(sock_fd);
         return -1;
     }
-    memcpy(sa.sun_path, path, n + 1u);
-    if (connect(fd, (const struct sockaddr *)&sa, sizeof sa) != 0) {
-        close(fd);
+    memcpy(addr.sun_path, path, len + 1u);
+    if (connect(sock_fd, (const struct sockaddr *)&addr, sizeof addr) != 0) {
+        close(sock_fd);
         return -1;
     }
-    return fd;
+    return sock_fd;
 }
 
-static bool readable(int fd) {
-    struct pollfd pf = {fd, POLLIN, 0};
-    return poll(&pf, 1, WAIT_MS) > 0;
+static bool readable(int sock_fd) {
+    struct pollfd poll_one = {sock_fd, POLLIN, 0};
+    return poll(&poll_one, 1, WAIT_MS) > 0;
 }
 
-static void check_round_trip(ctest_t *t, punix_t *p, int cl) {
-    CHECK_EQ_I64(t, punix_wait(p, WAIT_MS), PUNIX_OK);
-    uint32_t c = 99;
-    CHECK_EQ_I64(t, punix_accept(p, &c), PUNIX_OK);
-    CHECK_EQ_U64(t, c, 0);
-    CHECK_EQ_I64(t, write(cl, "ping\n", 5), 5);
-    CHECK_EQ_I64(t, punix_wait_conn(p, c, PUNIX_READABLE, WAIT_MS), PUNIX_OK);
+static void check_round_trip(ctest_t *test, punix_t *listener, int client_fd) {
+    CHECK_EQ_I64(test, punix_wait(listener, WAIT_MS), PUNIX_OK);
+    uint32_t conn = 99;
+    CHECK_EQ_I64(test, punix_accept(listener, &conn), PUNIX_OK);
+    CHECK_EQ_U64(test, conn, 0);
+    CHECK_EQ_I64(test, write(client_fd, "ping\n", 5), 5);
+    CHECK_EQ_I64(test, punix_wait_conn(listener, conn, PUNIX_READABLE, WAIT_MS), PUNIX_OK);
     unsigned char buf[16];
-    size_t n = 0;
-    CHECK_EQ_I64(t, punix_recv(p, c, (punix_buf_t){buf, sizeof buf}, &n), PUNIX_OK);
-    CHECK_EQ_U64(t, n, 5);
-    CHECK_EQ_MEM(t, buf, 5, "ping\n", 5);
-    CHECK_EQ_I64(t, punix_send(p, c, (punix_cbuf_t){"pong\n", 5}, &n), PUNIX_OK);
-    CHECK_EQ_U64(t, n, 5);
-    CHECK(t, readable(cl));
-    CHECK_EQ_I64(t, read(cl, buf, 5), 5);
-    CHECK_EQ_MEM(t, buf, 5, "pong\n", 5);
+    size_t io_len = 0;
+    CHECK_EQ_I64(test, punix_recv(listener, conn, (punix_buf_t){buf, sizeof buf}, &io_len), PUNIX_OK);
+    CHECK_EQ_U64(test, io_len, 5);
+    CHECK_EQ_MEM(test, buf, 5, "ping\n", 5);
+    CHECK_EQ_I64(test, punix_send(listener, conn, (punix_cbuf_t){"pong\n", 5}, &io_len), PUNIX_OK);
+    CHECK_EQ_U64(test, io_len, 5);
+    CHECK(test, readable(client_fd));
+    CHECK_EQ_I64(test, read(client_fd, buf, 5), 5);
+    CHECK_EQ_MEM(test, buf, 5, "pong\n", 5);
 }
 
-static void t_real_mode_and_round_trip(ctest_t *t) {
+static void t_real_mode_and_round_trip(ctest_t *test) {
     static char dir[PUNIX_PATH_MAX + 1u];
     static char path[PUNIX_PATH_MAX + 1u];
-    if (!make_short_tmpdir(t, dir)) {
+    if (!make_short_tmpdir(test, dir)) {
         return;
     }
     join_path(path, dir, "s.sock");
-    punix_t p;
+    punix_t listener;
     int32_t fds[6];
     int wfds[7];
-    CHECK(t, punix_init_real(&p, (punix_slots_t){fds, wfds, 6}));
+    CHECK(test, punix_init_real(&listener, (punix_slots_t){fds, wfds, 6}));
     mode_t old_umask = umask(0000);
-    punix_rc_t rc = punix_listen(&p, path, 0600);
+    punix_rc_t result = punix_listen(&listener, path, 0600);
     (void)umask(old_umask);
-    CHECK_EQ_I64(t, rc, PUNIX_OK);
-    struct stat st;
-    CHECK_EQ_I64(t, lstat(path, &st), 0);
-    CHECK(t, S_ISSOCK(st.st_mode));
-    CHECK_EQ_U64(t, (uint64_t)(st.st_mode & 0777), 0600);
-    int cl = client_to(path);
-    CHECK(t, cl >= 0);
-    check_round_trip(t, &p, cl);
-    close(cl);
-    CHECK_EQ_I64(t, punix_close(&p), PUNIX_OK);
+    CHECK_EQ_I64(test, result, PUNIX_OK);
+    struct stat info;
+    CHECK_EQ_I64(test, lstat(path, &info), 0);
+    CHECK(test, S_ISSOCK(info.st_mode));
+    CHECK_EQ_U64(test, (uint64_t)(info.st_mode & 0777), 0600);
+    int client_fd = client_to(path);
+    CHECK(test, client_fd >= 0);
+    check_round_trip(test, &listener, client_fd);
+    close(client_fd);
+    CHECK_EQ_I64(test, punix_close(&listener), PUNIX_OK);
     cleanup_tmpdir(dir, path);
 }
 
-static void t_real_second_listener_refused_and_stale_replaced(ctest_t *t) {
+static void check_listen_under_umask(ctest_t *test, const char *path, mode_t mask, uint32_t mode) {
+    punix_t listener;
+    int32_t fds[2];
+    int wfds[3];
+    CHECK(test, punix_init_real(&listener, (punix_slots_t){fds, wfds, 2}));
+    mode_t old_umask = umask(mask);
+    punix_rc_t result = punix_listen(&listener, path, mode);
+    (void)umask(old_umask);
+    CHECK_EQ_I64(test, result, PUNIX_OK);
+    struct stat info;
+    CHECK_EQ_I64(test, lstat(path, &info), 0);
+    CHECK(test, S_ISSOCK(info.st_mode));
+    CHECK_EQ_U64(test, (uint64_t)(info.st_mode & 0777), mode);
+    CHECK_EQ_I64(test, punix_close(&listener), PUNIX_OK);
+}
+
+static void t_real_umask_0177_and_0000(ctest_t *test) {
+    static char dir[PUNIX_PATH_MAX + 1u];
+    static char path_a[PUNIX_PATH_MAX + 1u];
+    static char path_b[PUNIX_PATH_MAX + 1u];
+    if (!make_short_tmpdir(test, dir)) {
+        return;
+    }
+    join_path(path_a, dir, "u1.sock");
+    join_path(path_b, dir, "u2.sock");
+    mode_t saved = umask(0022);
+    check_listen_under_umask(test, path_a, 0177, 0600);
+    check_listen_under_umask(test, path_b, 0000, 0640);
+    (void)umask(saved);
+    (void)unlink(path_a);
+    cleanup_tmpdir(dir, path_b);
+}
+
+static void t_real_second_listener_refused_and_stale_replaced(ctest_t *test) {
     static char dir[PUNIX_PATH_MAX + 1u];
     static char path[PUNIX_PATH_MAX + 1u];
-    if (!make_short_tmpdir(t, dir)) {
+    if (!make_short_tmpdir(test, dir)) {
         return;
     }
     join_path(path, dir, "s.sock");
-    punix_t a, b;
-    int32_t fdsa[2], fdsb[2];
-    int wfdsa[3], wfdsb[3];
-    CHECK(t, punix_init_real(&a, (punix_slots_t){fdsa, wfdsa, 2}));
-    CHECK(t, punix_init_real(&b, (punix_slots_t){fdsb, wfdsb, 2}));
-    CHECK_EQ_I64(t, punix_listen(&a, path, 0600), PUNIX_OK);
-    CHECK_EQ_I64(t, punix_listen(&b, path, 0600), PUNIX_INUSE);
-    CHECK(t, !punix_is_listening(&b));
-    CHECK_EQ_I64(t, punix_close(&a), PUNIX_OK);
-    CHECK_EQ_I64(t, punix_listen(&b, path, 0640), PUNIX_OK);
-    struct stat st;
-    CHECK_EQ_I64(t, lstat(path, &st), 0);
-    CHECK(t, S_ISSOCK(st.st_mode));
-    CHECK_EQ_U64(t, (uint64_t)(st.st_mode & 0777), 0640);
-    CHECK_EQ_I64(t, punix_close(&b), PUNIX_OK);
+    punix_t first;
+    punix_t second;
+    int32_t fds_first[2];
+    int32_t fds_second[2];
+    int wfds_first[3];
+    int wfds_second[3];
+    CHECK(test, punix_init_real(&first, (punix_slots_t){fds_first, wfds_first, 2}));
+    CHECK(test, punix_init_real(&second, (punix_slots_t){fds_second, wfds_second, 2}));
+    CHECK_EQ_I64(test, punix_listen(&first, path, 0600), PUNIX_OK);
+    CHECK_EQ_I64(test, punix_listen(&second, path, 0600), PUNIX_INUSE);
+    CHECK(test, !punix_is_listening(&second));
+    CHECK_EQ_I64(test, punix_close(&first), PUNIX_OK);
+    CHECK_EQ_I64(test, punix_listen(&second, path, 0640), PUNIX_OK);
+    struct stat info;
+    CHECK_EQ_I64(test, lstat(path, &info), 0);
+    CHECK(test, S_ISSOCK(info.st_mode));
+    CHECK_EQ_U64(test, (uint64_t)(info.st_mode & 0777), 0640);
+    CHECK_EQ_I64(test, punix_close(&second), PUNIX_OK);
     cleanup_tmpdir(dir, path);
 }
 
-static void t_real_non_socket_and_long_path_refused(ctest_t *t) {
+static void t_real_non_socket_and_long_path_refused(ctest_t *test) {
     static char dir[PUNIX_PATH_MAX + 1u];
     static char path[PUNIX_PATH_MAX + 1u];
     static char longp[PUNIX_PATH_MAX + 2u];
-    if (!make_short_tmpdir(t, dir)) {
+    if (!make_short_tmpdir(test, dir)) {
         return;
     }
     join_path(path, dir, "reg");
-    int fd = open(path, O_CREAT | O_WRONLY | O_CLOEXEC, 0600);
-    CHECK(t, fd >= 0 && write(fd, "keep", 4) == 4 && close(fd) == 0);
-    punix_t p;
+    int file_fd = open(path, O_CREAT | O_WRONLY | O_CLOEXEC, 0600);
+    CHECK(test, file_fd >= 0 && write(file_fd, "keep", 4) == 4 && close(file_fd) == 0);
+    punix_t listener;
     int32_t fds[2];
     int wfds[3];
-    CHECK(t, punix_init_real(&p, (punix_slots_t){fds, wfds, 2}));
-    CHECK_EQ_I64(t, punix_listen(&p, path, 0600), PUNIX_NOTSOCK);
-    struct stat st;
-    CHECK_EQ_I64(t, lstat(path, &st), 0);
-    CHECK(t, S_ISREG(st.st_mode));
-    CHECK_EQ_I64(t, st.st_size, 4);
+    CHECK(test, punix_init_real(&listener, (punix_slots_t){fds, wfds, 2}));
+    CHECK_EQ_I64(test, punix_listen(&listener, path, 0600), PUNIX_NOTSOCK);
+    struct stat info;
+    CHECK_EQ_I64(test, lstat(path, &info), 0);
+    CHECK(test, S_ISREG(info.st_mode));
+    CHECK_EQ_I64(test, info.st_size, 4);
     memset(longp, 'x', sizeof longp);
     longp[0] = '/';
     longp[PUNIX_PATH_MAX + 1u] = '\0';
-    CHECK_EQ_I64(t, punix_listen(&p, longp, 0600), PUNIX_ARG);
+    CHECK_EQ_I64(test, punix_listen(&listener, longp, 0600), PUNIX_ARG);
     cleanup_tmpdir(dir, path);
 }
 
 static bool write_text_file(const char *path, const char *data, size_t len) {
-    int fd = open(path, O_CREAT | O_WRONLY | O_CLOEXEC, 0600);
-    if (fd < 0) {
+    int file_fd = open(path, O_CREAT | O_WRONLY | O_CLOEXEC, 0600);
+    if (file_fd < 0) {
         return false;
     }
-    bool ok = write(fd, data, len) == (ssize_t)len;
-    return close(fd) == 0 && ok;
+    bool ok_write = write(file_fd, data, len) == (ssize_t)len;
+    return close(file_fd) == 0 && ok_write;
 }
 
 static bool read_text_file(const char *path, char *buf, size_t len) {
-    int fd = open(path, O_RDONLY | O_CLOEXEC);
-    if (fd < 0) {
+    int file_fd = open(path, O_RDONLY | O_CLOEXEC);
+    if (file_fd < 0) {
         return false;
     }
-    bool ok = read(fd, buf, len) == (ssize_t)len;
-    return close(fd) == 0 && ok;
+    bool ok_read = read(file_fd, buf, len) == (ssize_t)len;
+    return close(file_fd) == 0 && ok_read;
 }
 
-static void t_real_rename_noreplace(ctest_t *t) {
+static void t_real_rename_noreplace(ctest_t *test) {
     static char dir[PUNIX_PATH_MAX + 1u];
     static char src[PUNIX_PATH_MAX + 1u];
     static char dst[PUNIX_PATH_MAX + 1u];
-    if (!make_short_tmpdir(t, dir)) {
+    if (!make_short_tmpdir(test, dir)) {
         return;
     }
     join_path(src, dir, "src");
     join_path(dst, dir, "dst");
-    CHECK(t, write_text_file(src, "new", 3));
-    CHECK(t, write_text_file(dst, "old", 3));
-    CHECK_EQ_I64(t, punix_sys_libc.rename(NULL, src, dst), -(int64_t)EEXIST);
+    CHECK(test, write_text_file(src, "new", 3));
+    CHECK(test, write_text_file(dst, "old", 3));
+    CHECK_EQ_I64(test, punix_sys_libc.rename(NULL, src, dst), -(int64_t)EEXIST);
     char buf[8] = {0};
-    CHECK(t, read_text_file(dst, buf, 3));
-    CHECK_EQ_MEM(t, buf, 3, "old", 3);
+    CHECK(test, read_text_file(dst, buf, 3));
+    CHECK_EQ_MEM(test, buf, 3, "old", 3);
     (void)unlink(src);
     cleanup_tmpdir(dir, dst);
 }
 
-static void connect_and_accept_all(ctest_t *t, punix_t *p, const char *path, int *clients) {
-    for (uint32_t i = 0; i < PUNIX_MAX_CONN; i++) {
-        clients[i] = client_to(path);
-        CHECK(t, clients[i] >= 0);
-        uint32_t c = 99;
-        CHECK_EQ_I64(t, punix_wait(p, WAIT_MS), PUNIX_OK);
-        CHECK_EQ_I64(t, punix_accept(p, &c), PUNIX_OK);
-        CHECK_EQ_U64(t, c, i);
+static void connect_and_accept_all(ctest_t *test, punix_t *listener, const char *path, int *clients) {
+    for (uint32_t index = 0; index < PUNIX_MAX_CONN; index++) {
+        clients[index] = client_to(path);
+        CHECK(test, clients[index] >= 0);
+        uint32_t conn = 99;
+        CHECK_EQ_I64(test, punix_wait(listener, WAIT_MS), PUNIX_OK);
+        CHECK_EQ_I64(test, punix_accept(listener, &conn), PUNIX_OK);
+        CHECK_EQ_U64(test, conn, index);
     }
 }
 
-static void t_real_wait_at_max_conn(ctest_t *t) {
+static void t_real_wait_at_max_conn(ctest_t *test) {
     static char dir[PUNIX_PATH_MAX + 1u];
     static char path[PUNIX_PATH_MAX + 1u];
     static int32_t fds[PUNIX_MAX_CONN];
     static int wfds[PUNIX_MAX_CONN + 1u];
     static int clients[PUNIX_MAX_CONN];
-    if (!make_short_tmpdir(t, dir)) {
+    if (!make_short_tmpdir(test, dir)) {
         return;
     }
     join_path(path, dir, "m.sock");
-    punix_t p;
+    punix_t listener;
     memset(clients, -1, sizeof clients);
-    CHECK(t, punix_init_real(&p, (punix_slots_t){fds, wfds, PUNIX_MAX_CONN}));
-    CHECK_EQ_I64(t, punix_listen(&p, path, 0600), PUNIX_OK);
-    connect_and_accept_all(t, &p, path, clients);
-    CHECK_EQ_I64(t, punix_wait(&p, 0), PUNIX_AGAIN);
-    CHECK_EQ_I64(t, write(clients[PUNIX_MAX_CONN - 1u], "x", 1), 1);
-    CHECK_EQ_I64(t, punix_wait(&p, WAIT_MS), PUNIX_OK);
-    for (uint32_t i = 0; i < PUNIX_MAX_CONN; i++) {
-        if (clients[i] >= 0) {
-            close(clients[i]);
+    CHECK(test, punix_init_real(&listener, (punix_slots_t){fds, wfds, PUNIX_MAX_CONN}));
+    CHECK_EQ_I64(test, punix_listen(&listener, path, 0600), PUNIX_OK);
+    connect_and_accept_all(test, &listener, path, clients);
+    CHECK_EQ_I64(test, punix_wait(&listener, 0), PUNIX_AGAIN);
+    CHECK_EQ_I64(test, write(clients[PUNIX_MAX_CONN - 1u], "x", 1), 1);
+    CHECK_EQ_I64(test, punix_wait(&listener, WAIT_MS), PUNIX_OK);
+    for (uint32_t index = 0; index < PUNIX_MAX_CONN; index++) {
+        if (clients[index] >= 0) {
+            close(clients[index]);
         }
     }
-    CHECK_EQ_I64(t, punix_close(&p), PUNIX_OK);
+    CHECK_EQ_I64(test, punix_close(&listener), PUNIX_OK);
     cleanup_tmpdir(dir, path);
 }
 
-static void t_real_tmpdir_fallback_abs(ctest_t *t) {
-    static char dir[PUNIX_PATH_MAX + 1u];
-    if (make_short_tmpdir_from(t, NULL, dir)) {
-        CHECK(t, dir[0] == '/');
-        cleanup_tmpdir(dir, NULL);
-    }
+static void t_real_tmpdir_requires_absolute(ctest_t *test) {
+    CHECK(test, !tmpdir_base_valid(NULL));
+    CHECK(test, !tmpdir_base_valid(""));
+    CHECK(test, !tmpdir_base_valid("relative/dir"));
+    CHECK(test, tmpdir_base_valid(getenv("TMPDIR")));
 }
 
 CTEST_SUITE("posix_unix_real",
     {"real_mode_and_round_trip", t_real_mode_and_round_trip},
+    {"real_umask_0177_and_0000", t_real_umask_0177_and_0000},
     {"real_second_listener_refused_and_stale_replaced", t_real_second_listener_refused_and_stale_replaced},
     {"real_non_socket_and_long_path_refused", t_real_non_socket_and_long_path_refused},
     {"real_rename_noreplace", t_real_rename_noreplace},
     {"real_wait_at_max_conn", t_real_wait_at_max_conn},
-    {"real_tmpdir_fallback_abs", t_real_tmpdir_fallback_abs})
+    {"real_tmpdir_requires_absolute", t_real_tmpdir_requires_absolute})

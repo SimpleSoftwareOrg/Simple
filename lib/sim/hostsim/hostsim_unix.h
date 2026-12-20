@@ -1,4 +1,3 @@
-/* lib/sim/hostsim/hostsim_unix.h: simulated Unix-domain listener twin over punix_sys_t. */
 #ifndef LIB_SIM_HOSTSIM_HOSTSIM_UNIX_H
 #define LIB_SIM_HOSTSIM_HOSTSIM_UNIX_H
 
@@ -46,7 +45,7 @@ typedef struct hostsim_unix_client {
 
 typedef struct hostsim_unix {
     simclock_t clock;
-    simclock_t *clock_ptr; /* caller-provided clock, or &clock by default */
+    simclock_t *clock_ptr;
     char stage_dir[PUNIX_PATH_MAX + 1u];
     char stage_sock[PUNIX_PATH_MAX + 1u];
     char stage_old[PUNIX_PATH_MAX + 1u];
@@ -69,23 +68,22 @@ typedef struct hostsim_unix {
     hostsim_unix_client clients[HOSTSIM_UNIX_CLIENTS];
 } hostsim_unix;
 
-void hostsim_unix_init(hostsim_unix *u, uint64_t start_ms);
-/* Initialise using an existing clock (e.g. &sim.clock); falls back to own clock at 0 if clock is NULL. */
-void hostsim_unix_init_clock(hostsim_unix *u, simclock_t *clock);
+void hostsim_unix_init(hostsim_unix *sim, uint64_t start_ms);
+void hostsim_unix_init_clock(hostsim_unix *sim, simclock_t *clock);
 const punix_sys_t *hostsim_unix_table(void);
-uint64_t hostsim_unix_now(const hostsim_unix *u);
-void hostsim_unix_advance(hostsim_unix *u, uint64_t millis);
+uint64_t hostsim_unix_now(const hostsim_unix *sim);
+void hostsim_unix_advance(hostsim_unix *sim, uint64_t millis);
 
 typedef struct hostsim_unix_span {
     const void *ptr;
     uint32_t len;
 } hostsim_unix_span;
 
-uint32_t hostsim_unix_client_at(hostsim_unix *u, uint64_t at_ms, const void *bytes, uint32_t len);
-bool hostsim_unix_client_more(hostsim_unix *u, uint32_t client, uint64_t at_ms, hostsim_unix_span data);
-bool hostsim_unix_client_end(hostsim_unix *u, uint32_t client, uint64_t at_ms);
-bool hostsim_unix_client_reset(hostsim_unix *u, uint32_t client, uint64_t at_ms);
-const hostsim_unix_client *hostsim_unix_client_of(const hostsim_unix *u, uint32_t client);
-bool hostsim_unix_settled(const hostsim_unix *u, uint32_t client);
+uint32_t hostsim_unix_client_at(hostsim_unix *sim, uint64_t at_ms, const void *bytes, uint32_t len);
+bool hostsim_unix_client_more(hostsim_unix *sim, uint32_t client, uint64_t at_ms, hostsim_unix_span data);
+bool hostsim_unix_client_end(hostsim_unix *sim, uint32_t client, uint64_t at_ms);
+bool hostsim_unix_client_reset(hostsim_unix *sim, uint32_t client, uint64_t at_ms);
+const hostsim_unix_client *hostsim_unix_client_of(const hostsim_unix *sim, uint32_t client);
+bool hostsim_unix_settled(const hostsim_unix *sim, uint32_t client);
 
 #endif
