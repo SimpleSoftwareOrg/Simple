@@ -8,8 +8,9 @@ Nothing links `apps/desk` or `lib/drv/guestmon` into `apps/club` or `apps/demo`.
 
 - `apps/desk/app`: composition root library (`desk_application`, bridge table, key/coordinate maps,
   driver shim for `guestmon` and `consolelock`, driver loop wiring, external input gate, replay).
-- `apps/desk/root`: settings parser and validator, production POSIX world, `desk_worker` binary,
-  and end-to-end tests on simulated twins (`qmpsim`, `simfs`, `simclock`, `simrng`).
+- `apps/desk/ctl_cfg`: pure parsers, validators, playbook/read-back converters, and path/owner helpers.
+- `apps/desk/ctl`: settings applier, status file renderer/reader, spool clear processor, and observer.
+- `apps/desk/root`: CLI parser and validator, POSIX world, `desk_worker` binary, and end-to-end tests.
 
 ## Bound components
 
@@ -80,9 +81,25 @@ Three seams remain worked around inside `apps/desk`; seams 2, 3, 4, 5, 7, 9, 10,
 8. `outcall.request` (`lib/mod/outcall/catalog`) has no custom header slot for `MCP-Protocol-Version`,
    `Mcp-Method`, or `Mcp-Name`. System change: add custom headers to `outcall.request` and `lib/drv/https`.
 
+## Local control (no listening port)
+
+`desk_worker` opens no listening control port and keeps one writer of `events.raw`.
+
+- `desk_worker status --status PATH` prints the status file written atomically by the worker (mode `0600`).
+  It opens no event log, blob store, socket, credentials file, spool directory, or network.
+- `desk_worker clear SITE --spool DIR` writes one request file atomically (mode `0600`) to a `0700` spool
+  directory and exits. It opens only that directory.
+- A settings file (`--settings PATH`) loads playbooks (checked by SHA-256), read-back scripts, hours, rest,
+  step classes, retention, verifier timeout, read-back wait, club config, console settings, landmarks,
+  input caps, frame, seed, and screen size. Only differing values emit events.
+- `systems/desk` has no per-site enable/disable or per-site rest duration entry, so no `rest` or
+  `enable`/`disable` CLI mode is added; `site_hours` and `site_rest` are global.
+
+See [root/README.md](root/README.md) for step-by-step operation.
+
 ## Not built yet
 
 - Verifier client (HTTP/local model) and automatic landmark checker.
-- Operator control tool / CLI status command for `apps/desk`.
 - Guest VM start/stop lifecycle management.
-- Automatic playbook text conversion and post-content field binding in `systems/desk`.
+- Automatic post-content field binding for `work.guest_type_wanted` in `systems/desk`.
+- `Shift+Tab` in `work_step` (playbooks using `Shift+Tab` are refused by the loader).

@@ -114,6 +114,7 @@ static bool desk_app_load_secrets(desk_app *app) {
 }
 
 static void desk_app_lookup_selectors(desk_app *app) {
+    app->sel_input = evhost_selector(&app->host, DESK_APP_SYSTEM, "guest.input");
     app->sel_screen = evhost_selector(&app->host, DESK_APP_SYSTEM, "guest.screen");
     app->sel_gate = evhost_selector(&app->host, DESK_APP_SYSTEM, "guest.guest_gate");
     app->sel_console = evhost_selector(&app->host, DESK_APP_SYSTEM, "guest.console_lock");
@@ -290,6 +291,12 @@ desk_app_rc desk_app_push_input(desk_app *app, uint16_t kind, const void *payloa
     if (pushed != EVHOST_OK) return DESK_APP_E_ARG;
     desk_app_clear_verifier(app, kind, payload, len);
     return DESK_APP_OK;
+}
+
+void desk_app_set_observer(desk_app *app, desk_app_observe_fn observer, void *context) {
+    if (app == NULL) return;
+    app->observer = observer;
+    app->observer_context = context;
 }
 
 size_t desk_app_secret_names(const desk_app *app, core_str_t *out_names, size_t capacity) {

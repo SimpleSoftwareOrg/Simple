@@ -6,6 +6,7 @@
 #include <stdint.h>
 
 #include "apps/desk/app/desk_app.h"
+#include "apps/desk/ctl/desk_ctl.h"
 #include "lib/base/core/buf.h"
 #include "lib/base/core/str.h"
 
@@ -17,6 +18,9 @@ enum {
     DESK_ROOT_PLACE_BLOBS = 2,
     DESK_ROOT_PLACE_SHOTS = 3,
     DESK_ROOT_PLACE_CREDS = 4,
+    DESK_ROOT_PLACE_SETTINGS = 5,
+    DESK_ROOT_PLACE_STATUS = 6,
+    DESK_ROOT_PLACE_SPOOL = 7,
     DESK_ROOT_PATH_MAX = 255
 };
 
@@ -32,14 +36,27 @@ typedef struct desk_root_settings {
     core_str_t club_path;
     core_str_t club_secret_name;
     core_str_t verifier_secret_name;
+    core_str_t settings_dir;
+    core_str_t settings_file;
+    core_str_t settings_full;
+    core_str_t status_dir;
+    core_str_t status_file;
+    core_str_t spool_dir;
+    core_str_t clear_site;
     uint32_t lock_uid;
+    uint32_t owner_uid;
     uint32_t display_width;
     uint32_t display_height;
     uint32_t qmp_timeout_ms;
     uint32_t verifier_timeout_s;
-    uint32_t reserved;
+    uint32_t status_max_age_s;
     uint32_t seen_mask;
+    uint8_t mode;
+    uint8_t has_owner_uid;
+    uint8_t reserved[6];
     char creds_dir_buf[DESK_ROOT_PATH_MAX + 1u];
+    char settings_dir_buf[DESK_ROOT_PATH_MAX + 1u];
+    char status_dir_buf[DESK_ROOT_PATH_MAX + 1u];
 } desk_root_settings;
 
 typedef struct desk_root_world {
@@ -55,6 +72,7 @@ typedef struct desk_root_world {
     ports_random_t random;
     qmp_port qmp;
     consolelock_stat_port console_stat;
+    desk_ctl_stat_port ctl_stat;
     https_transport transport;
     https_sink sink;
 } desk_root_world;
@@ -64,6 +82,12 @@ bool desk_root_parse_args(int32_t count, char **words, desk_root_settings *out, 
 bool desk_root_validate_settings(const desk_root_settings *settings, core_buf_t *why);
 desk_app_rc desk_root_open_app(desk_root_world *world, desk_app *app, desk_app_memory *memory,
                                const desk_root_settings *settings);
+desk_app_rc desk_root_open_ctl(desk_root_world *world, desk_app *app, desk_ctl_state *ctl,
+                               const desk_root_settings *settings);
+desk_app_rc desk_root_turn_ctl(desk_app *app, desk_ctl_state *ctl);
+int32_t desk_root_cmd_status(desk_root_world *world, const desk_root_settings *settings,
+                             desk_ctl_status_io *io_buf);
+int32_t desk_root_cmd_clear(desk_root_world *world, const desk_root_settings *settings);
 int32_t desk_root_run(desk_root_world *world, desk_app *app, desk_app_memory *memory,
                       const desk_root_settings *settings);
 int32_t desk_root_main(int32_t count, char **words);

@@ -5,8 +5,11 @@ c_library(
     srcs = [
         "desk_root.c",
         "desk_root_args.c",
+        "desk_root_ctl_io.c",
     ],
-    headers = ["desk_root.h"],
+    headers = [
+        "desk_root.h",
+    ],
     deps = [
         "//lib/fmt/url:url",
         "//lib/io/httpsx:httpsx",
@@ -19,6 +22,8 @@ c_library(
     ],
     exported_deps = [
         "//apps/desk/app:app",
+        "//apps/desk/ctl:ctl",
+        "//apps/desk/ctl_cfg:ctl_cfg",
         "//lib/base/core:core",
     ],
     visibility = ["PUBLIC"],
@@ -79,8 +84,26 @@ c_test(
     deps = _TEST_DEPS,
 )
 
+c_test(
+    name = "desk_root_ctl_test",
+    srcs = ["tests/desk_root_ctl_test.c"],
+    deps = _TEST_DEPS,
+)
+
 c_fuzz(
     name = "desk_root_args_fuzz",
     srcs = ["tests/desk_root_args_fuzz.c"],
+    deps = [":root"],
+)
+
+c_fuzz(
+    name = "desk_root_settings_fuzz",
+    srcs = ["tests/desk_root_settings_fuzz.c"],
+    deps = [":root"],
+)
+
+c_fuzz(
+    name = "desk_root_request_fuzz",
+    srcs = ["tests/desk_root_request_fuzz.c"],
     deps = [":root"],
 )

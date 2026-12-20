@@ -19,6 +19,11 @@ enum {
     DESK_FLAG_HEIGHT = 1u << 12,
     DESK_FLAG_VERIFIER_TIMEOUT = 1u << 13,
     DESK_FLAG_QMP_TIMEOUT = 1u << 14,
+    DESK_FLAG_SETTINGS = 1u << 15,
+    DESK_FLAG_STATUS = 1u << 16,
+    DESK_FLAG_SPOOL = 1u << 17,
+    DESK_FLAG_OWNER_UID = 1u << 18,
+    DESK_FLAG_MAX_AGE = 1u << 19,
     DESK_FLAGS_REQUIRED = 0xFFu
 };
 
@@ -32,6 +37,7 @@ static bool desk_root_fail(core_buf_t *why, const char *text) {
 
 void desk_root_defaults(desk_root_settings *settings) {
     memset(settings, 0, sizeof *settings);
+    settings->mode = DESK_CTL_MODE_SERVE;
     settings->club_path = core_str_from_cstr("/mcp");
     settings->club_secret_name = core_str_from_cstr("DESK_CLUB_TOKEN");
     settings->verifier_secret_name = core_str_from_cstr("DESK_VERIFIER_KEY");
@@ -39,39 +45,26 @@ void desk_root_defaults(desk_root_settings *settings) {
     settings->display_height = DESK_APP_DEFAULT_HEIGHT;
     settings->qmp_timeout_ms = GUESTMON_TIMEOUT_DEFAULT_MS;
     settings->verifier_timeout_s = DESK_APP_DEFAULT_VERIFIER_TIMEOUT_S;
+    settings->status_max_age_s = DESK_CTL_STATUS_MAX_AGE_DEFAULT_S;
 }
 
-static bool desk_root_parse_u32(core_str_t text, uint32_t *out_val) {
-    uint64_t accum = 0u;
-    if (text.ptr == NULL || text.len == 0u || text.len > 10u) return false;
-    for (size_t idx = 0u; idx < text.len; idx++) {
-        unsigned char byte = (unsigned char)text.ptr[idx];
-        if (byte < '0' || byte > '9') return false;
-        accum = accum * 10u + (uint64_t)(byte - '0');
-        if (accum > UINT32_MAX) return false;
-    }
-    uint32_t narrowed = 0u;
-    memcpy(&narrowed, &accum, sizeof narrowed);
-    *out_val = narrowed;
-    return true;
-}
-
-static bool desk_root_split_creds(desk_root_settings *settings, core_str_t full, core_buf_t *why) {
+static bool desk_root_split_file(core_str_t full, char dir_buf[DESK_ROOT_PATH_MAX + 1u],
+                                 core_str_t *out_dir, core_str_t *out_file) {
     size_t slash = full.len;
-    if (full.len == 0u || full.len > DESK_ROOT_PATH_MAX) return desk_root_fail(why, "invalid credentials path");
+    if (full.len == 0u || full.len > DESK_ROOT_PATH_MAX) return false;
     while (slash > 0u && full.ptr[slash - 1u] != '/') slash--;
     if (slash == 0u) {
-        memcpy(settings->creds_dir_buf, ".", 2u);
-        settings->creds_dir = (core_str_t){settings->creds_dir_buf, 1u};
-        settings->creds_file = full;
-        return settings->creds_file.len > 0u;
+        memcpy(dir_buf, ".", 2u);
+        *out_dir = (core_str_t){dir_buf, 1u};
+        *out_file = full;
+        return out_file->len > 0u;
     }
     size_t dir_len = slash == 1u ? 1u : slash - 1u;
-    memcpy(settings->creds_dir_buf, full.ptr, dir_len);
-    settings->creds_dir_buf[dir_len] = '\0';
-    settings->creds_dir = (core_str_t){settings->creds_dir_buf, dir_len};
-    settings->creds_file = (core_str_t){full.ptr + slash, full.len - slash};
-    return settings->creds_file.len > 0u || desk_root_fail(why, "credentials path has no file name");
+    memcpy(dir_buf, full.ptr, dir_len);
+    dir_buf[dir_len] = '\0';
+    *out_dir = (core_str_t){dir_buf, dir_len};
+    *out_file = (core_str_t){full.ptr + slash, full.len - slash};
+    return out_file->len > 0u;
 }
 
 static bool desk_root_flag_eq(const char *arg, const char *flag) {
@@ -79,9 +72,7 @@ static bool desk_root_flag_eq(const char *arg, const char *flag) {
 }
 
 static bool desk_root_set_once(desk_root_settings *settings, uint32_t bit, core_buf_t *why) {
-    if ((settings->seen_mask & bit) != 0u) {
-        return desk_root_fail(why, "duplicate option");
-    }
+    if ((settings->seen_mask & bit) != 0u) return desk_root_fail(why, "duplicate option");
     settings->seen_mask |= bit;
     return true;
 }
@@ -94,7 +85,12 @@ static bool desk_root_set_str(desk_root_settings *settings, uint32_t bit, core_s
     return true;
 }
 
-static bool desk_root_apply_path(desk_root_settings *settings, const char *flag, core_str_t val, core_buf_t *why) {
+static bool desk_root_parse_u32(core_str_t text, uint32_t *out_val) {
+    return desk_ctl_parse_u32_span((desk_ctl_span){text.ptr, text.len}, out_val);
+}
+
+static bool desk_root_apply_path(desk_root_settings *settings, const char *flag,
+                                 core_str_t val, core_buf_t *why) {
     if (desk_root_flag_eq(flag, "--data")) {
         return desk_root_set_str(settings, DESK_FLAG_DATA, &settings->data_dir, val) ||
                desk_root_fail(why, "duplicate option");
@@ -109,10 +105,32 @@ static bool desk_root_apply_path(desk_root_settings *settings, const char *flag,
     }
     return desk_root_flag_eq(flag, "--credentials") &&
            desk_root_set_once(settings, DESK_FLAG_CREDS, why) &&
-           desk_root_split_creds(settings, val, why);
+           (desk_root_split_file(val, settings->creds_dir_buf, &settings->creds_dir, &settings->creds_file) ||
+            desk_root_fail(why, "invalid credentials path"));
 }
 
-static bool desk_root_apply_endpoint(desk_root_settings *settings, const char *flag, core_str_t val, core_buf_t *why) {
+static bool desk_root_apply_ctl_path(desk_root_settings *settings, const char *flag,
+                                     core_str_t val, core_buf_t *why) {
+    if (desk_root_flag_eq(flag, "--settings")) {
+        if (!desk_root_set_once(settings, DESK_FLAG_SETTINGS, why)) return false;
+        settings->settings_full = val;
+        return desk_root_split_file(val, settings->settings_dir_buf, &settings->settings_dir,
+                                    &settings->settings_file) ||
+               desk_root_fail(why, "invalid settings path");
+    }
+    if (desk_root_flag_eq(flag, "--status")) {
+        return desk_root_set_once(settings, DESK_FLAG_STATUS, why) &&
+               (desk_root_split_file(val, settings->status_dir_buf, &settings->status_dir,
+                                     &settings->status_file) ||
+                desk_root_fail(why, "invalid status path"));
+    }
+    return desk_root_flag_eq(flag, "--spool") &&
+           (desk_root_set_str(settings, DESK_FLAG_SPOOL, &settings->spool_dir, val) ||
+            desk_root_fail(why, "duplicate option"));
+}
+
+static bool desk_root_apply_endpoint(desk_root_settings *settings, const char *flag,
+                                     core_str_t val, core_buf_t *why) {
     if (desk_root_flag_eq(flag, "--socket")) {
         return desk_root_set_str(settings, DESK_FLAG_SOCKET, &settings->socket_path, val) ||
                desk_root_fail(why, "duplicate option");
@@ -130,7 +148,8 @@ static bool desk_root_apply_endpoint(desk_root_settings *settings, const char *f
             desk_root_fail(why, "duplicate option"));
 }
 
-static bool desk_root_apply_names(desk_root_settings *settings, const char *flag, core_str_t val, core_buf_t *why) {
+static bool desk_root_apply_names(desk_root_settings *settings, const char *flag,
+                                  core_str_t val, core_buf_t *why) {
     if (desk_root_flag_eq(flag, "--club-secret")) {
         return desk_root_set_str(settings, DESK_FLAG_CLUB_SECRET, &settings->club_secret_name, val) ||
                desk_root_fail(why, "duplicate option");
@@ -147,16 +166,21 @@ static bool desk_root_set_num(desk_root_settings *settings, uint32_t bit, uint32
     return desk_root_parse_u32(val, target);
 }
 
-static bool desk_root_apply_num(desk_root_settings *settings, const char *flag, core_str_t val, core_buf_t *why) {
-    const char *names[5] = {"--lock-uid", "--width", "--height", "--verifier-timeout", "--qmp-timeout"};
-    uint32_t bits[5] = {DESK_FLAG_LOCK_UID, DESK_FLAG_WIDTH, DESK_FLAG_HEIGHT,
-                        DESK_FLAG_VERIFIER_TIMEOUT, DESK_FLAG_QMP_TIMEOUT};
-    uint32_t *targets[5] = {&settings->lock_uid, &settings->display_width, &settings->display_height,
-                            &settings->verifier_timeout_s, &settings->qmp_timeout_ms};
-    for (size_t idx = 0u; idx < 5u; idx++) {
+static bool desk_root_apply_num(desk_root_settings *settings, const char *flag,
+                                core_str_t val, core_buf_t *why) {
+    const char *names[6] = {"--lock-uid", "--width", "--height", "--verifier-timeout",
+                            "--qmp-timeout", "--owner-uid"};
+    uint32_t bits[6] = {DESK_FLAG_LOCK_UID, DESK_FLAG_WIDTH, DESK_FLAG_HEIGHT,
+                        DESK_FLAG_VERIFIER_TIMEOUT, DESK_FLAG_QMP_TIMEOUT, DESK_FLAG_OWNER_UID};
+    uint32_t *targets[6] = {&settings->lock_uid, &settings->display_width, &settings->display_height,
+                            &settings->verifier_timeout_s, &settings->qmp_timeout_ms, &settings->owner_uid};
+    for (size_t idx = 0u; idx < 6u; idx++) {
         if (desk_root_flag_eq(flag, names[idx])) {
-            return desk_root_set_num(settings, bits[idx], targets[idx], val) ||
-                   desk_root_fail(why, "invalid option");
+            if (!desk_root_set_num(settings, bits[idx], targets[idx], val)) {
+                return desk_root_fail(why, "invalid option");
+            }
+            if (bits[idx] == DESK_FLAG_OWNER_UID) settings->has_owner_uid = 1u;
+            return true;
         }
     }
     return desk_root_fail(why, "unknown option");
@@ -169,12 +193,15 @@ static bool desk_root_flag_in(const char *flag, const char *const *names, size_t
     return false;
 }
 
-static bool desk_root_apply_flag(desk_root_settings *settings, const char *flag, const char *value, core_buf_t *why) {
+static bool desk_root_apply_flag(desk_root_settings *settings, const char *flag,
+                                 const char *value, core_buf_t *why) {
     static const char *const path_flags[4] = {"--data", "--blobs", "--shots", "--credentials"};
+    static const char *const ctl_flags[3] = {"--settings", "--status", "--spool"};
     static const char *const end_flags[4] = {"--socket", "--lock", "--club-host", "--club-path"};
     static const char *const name_flags[2] = {"--club-secret", "--verifier-secret"};
     core_str_t val = core_str_from_cstr(value);
     if (desk_root_flag_in(flag, path_flags, 4u)) return desk_root_apply_path(settings, flag, val, why);
+    if (desk_root_flag_in(flag, ctl_flags, 3u)) return desk_root_apply_ctl_path(settings, flag, val, why);
     if (desk_root_flag_in(flag, end_flags, 4u)) return desk_root_apply_endpoint(settings, flag, val, why);
     if (desk_root_flag_in(flag, name_flags, 2u)) return desk_root_apply_names(settings, flag, val, why);
     return desk_root_apply_num(settings, flag, val, why);
@@ -188,16 +215,6 @@ static bool desk_root_path_clean(core_str_t path, size_t max_len) {
     return true;
 }
 
-static bool desk_root_kfs_name_ok(core_str_t name) {
-    if (name.ptr == NULL || name.len == 0u || name.len > PORTS_KFS_NAME_MAX) return false;
-    if (name.ptr[0] == '.') return false;
-    for (size_t idx = 0u; idx < name.len; idx++) {
-        unsigned char byte = (unsigned char)name.ptr[idx];
-        if (byte == '/' || byte < 0x20u || byte == 0x7fu) return false;
-    }
-    return true;
-}
-
 static bool desk_root_shots_ok(core_str_t path) {
     if (!desk_root_path_clean(path, GUESTMON_DIR_MAX)) return false;
     if (path.len > 1u && path.ptr[path.len - 1u] == '/') return false;
@@ -207,17 +224,34 @@ static bool desk_root_shots_ok(core_str_t path) {
     return true;
 }
 
+static bool desk_root_validate_ctl_paths(const desk_root_settings *settings, core_buf_t *why) {
+    if (settings->settings_full.len > 0u &&
+        (!desk_root_path_clean(settings->settings_dir, DESK_ROOT_PATH_MAX) ||
+         !desk_ctl_kfs_name_ok(settings->settings_file))) {
+        return desk_root_fail(why, "bad settings path");
+    }
+    if (settings->status_file.len > 0u &&
+        (!desk_root_path_clean(settings->status_dir, DESK_ROOT_PATH_MAX) ||
+         !desk_ctl_kfs_name_ok(settings->status_file))) {
+        return desk_root_fail(why, "bad status path");
+    }
+    if (settings->spool_dir.len > 0u && !desk_root_path_clean(settings->spool_dir, DESK_ROOT_PATH_MAX)) {
+        return desk_root_fail(why, "bad spool dir");
+    }
+    return true;
+}
+
 static bool desk_root_validate_paths(const desk_root_settings *settings, core_buf_t *why) {
     if (!desk_root_path_clean(settings->data_dir, DESK_ROOT_PATH_MAX)) return desk_root_fail(why, "bad data dir");
     if (!desk_root_path_clean(settings->blobs_dir, DESK_ROOT_PATH_MAX)) return desk_root_fail(why, "bad blobs dir");
     if (!desk_root_shots_ok(settings->shots_dir)) return desk_root_fail(why, "bad shots dir");
     if (!desk_root_path_clean(settings->creds_dir, DESK_ROOT_PATH_MAX) ||
-        !desk_root_kfs_name_ok(settings->creds_file)) {
+        !desk_ctl_kfs_name_ok(settings->creds_file)) {
         return desk_root_fail(why, "bad credentials path");
     }
     if (!desk_root_path_clean(settings->socket_path, QMP_SOCKET_PATH_MAX)) return desk_root_fail(why, "bad socket");
     if (!desk_root_path_clean(settings->lock_path, CONSOLELOCK_PATH_MAX)) return desk_root_fail(why, "bad lock path");
-    return true;
+    return desk_root_validate_ctl_paths(settings, why);
 }
 
 static bool desk_root_validate_club(const desk_root_settings *settings, core_buf_t *why) {
@@ -252,32 +286,96 @@ static bool desk_root_validate_limits(const desk_root_settings *settings, core_b
     return true;
 }
 
+static bool desk_root_validate_status_mode(const desk_root_settings *settings, core_buf_t *why) {
+    if (settings->status_file.len == 0u || !desk_root_path_clean(settings->status_dir, DESK_ROOT_PATH_MAX) ||
+        !desk_ctl_kfs_name_ok(settings->status_file)) {
+        return desk_root_fail(why, "bad status path");
+    }
+    if (settings->status_max_age_s == 0u || settings->status_max_age_s > DESK_CTL_STATUS_MAX_AGE_LIMIT_S) {
+        return desk_root_fail(why, "bad max age");
+    }
+    return true;
+}
+
 bool desk_root_validate_settings(const desk_root_settings *settings, core_buf_t *why) {
     if (settings == NULL) return desk_root_fail(why, "missing settings");
+    if (settings->mode == DESK_CTL_MODE_STATUS) return desk_root_validate_status_mode(settings, why);
+    if (settings->mode == DESK_CTL_MODE_CLEAR) {
+        if (!desk_ctl_site_name_ok(settings->clear_site)) return desk_root_fail(why, "bad site name");
+        return desk_root_path_clean(settings->spool_dir, DESK_ROOT_PATH_MAX) ||
+               desk_root_fail(why, "bad spool dir");
+    }
     if (!desk_root_validate_paths(settings, why) || !desk_root_validate_club(settings, why)) return false;
     return desk_root_validate_limits(settings, why);
 }
 
-static bool desk_root_args_head_ok(int32_t count, char **words, desk_root_settings *out) {
-    return out != NULL && words != NULL && count >= 2 && words[1] != NULL && strcmp(words[1], "serve") == 0;
+static bool desk_root_apply_status_flag(desk_root_settings *out, const char *flag,
+                                        core_str_t val, core_buf_t *why) {
+    if (desk_root_flag_eq(flag, "--status")) return desk_root_apply_ctl_path(out, "--status", val, why);
+    if (desk_root_flag_eq(flag, "--max-age")) {
+        return desk_root_set_num(out, DESK_FLAG_MAX_AGE, &out->status_max_age_s, val) ||
+               desk_root_fail(why, "invalid max-age");
+    }
+    return desk_root_fail(why, "unknown option");
 }
 
-bool desk_root_parse_args(int32_t count, char **words, desk_root_settings *out, core_buf_t *why) {
-    int32_t index = 2;
-    if (!desk_root_args_head_ok(count, words, out)) {
-        return desk_root_fail(why, "usage: desk_worker serve --data D --blobs D --shots D --credentials P "
-                                   "--socket P --lock P --lock-uid U --club-host H");
-    }
-    desk_root_defaults(out);
-    while (index < count) {
-        if (words[index] == NULL || index + 1 >= count || words[index + 1] == NULL) {
+static bool desk_root_parse_status_args(int32_t count, char **words,
+                                        desk_root_settings *out, core_buf_t *why) {
+    int32_t idx = 2;
+    out->mode = DESK_CTL_MODE_STATUS;
+    while (idx < count) {
+        if (words[idx] == NULL || idx + 1 >= count || words[idx + 1] == NULL) {
             return desk_root_fail(why, "option missing value");
         }
-        if (!desk_root_apply_flag(out, words[index], words[index + 1], why)) return false;
-        index += 2;
+        if (!desk_root_apply_status_flag(out, words[idx], core_str_from_cstr(words[idx + 1]), why)) {
+            return false;
+        }
+        idx += 2;
+    }
+    return desk_root_validate_settings(out, why);
+}
+
+static bool desk_root_parse_clear_args(int32_t count, char **words,
+                                       desk_root_settings *out, core_buf_t *why) {
+    int32_t idx = 3;
+    out->mode = DESK_CTL_MODE_CLEAR;
+    if (count < 3 || words[2] == NULL) return desk_root_fail(why, "usage: desk_worker clear SITE --spool DIR");
+    out->clear_site = core_str_from_cstr(words[2]);
+    while (idx < count) {
+        if (words[idx] == NULL || idx + 1 >= count || words[idx + 1] == NULL) {
+            return desk_root_fail(why, "option missing value");
+        }
+        if (!desk_root_flag_eq(words[idx], "--spool")) return desk_root_fail(why, "unknown option");
+        if (!desk_root_apply_ctl_path(out, "--spool", core_str_from_cstr(words[idx + 1]), why)) return false;
+        idx += 2;
+    }
+    return desk_root_validate_settings(out, why);
+}
+
+static bool desk_root_parse_serve_args(int32_t count, char **words,
+                                       desk_root_settings *out, core_buf_t *why) {
+    int32_t idx = 2;
+    out->mode = DESK_CTL_MODE_SERVE;
+    while (idx < count) {
+        if (words[idx] == NULL || idx + 1 >= count || words[idx + 1] == NULL) {
+            return desk_root_fail(why, "option missing value");
+        }
+        if (!desk_root_apply_flag(out, words[idx], words[idx + 1], why)) return false;
+        idx += 2;
     }
     if ((out->seen_mask & DESK_FLAGS_REQUIRED) != DESK_FLAGS_REQUIRED) {
         return desk_root_fail(why, "missing required option");
     }
     return desk_root_validate_settings(out, why);
+}
+
+bool desk_root_parse_args(int32_t count, char **words, desk_root_settings *out, core_buf_t *why) {
+    if (out == NULL || words == NULL || count < 2 || words[1] == NULL) {
+        return desk_root_fail(why, "usage: desk_worker serve|status|clear ...");
+    }
+    desk_root_defaults(out);
+    if (strcmp(words[1], "serve") == 0) return desk_root_parse_serve_args(count, words, out, why);
+    if (strcmp(words[1], "status") == 0) return desk_root_parse_status_args(count, words, out, why);
+    if (strcmp(words[1], "clear") == 0) return desk_root_parse_clear_args(count, words, out, why);
+    return desk_root_fail(why, "usage: desk_worker serve|status|clear ...");
 }

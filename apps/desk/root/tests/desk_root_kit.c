@@ -10,15 +10,27 @@ static const char desk_kit_creds_default[] =
 
 static const char desk_kit_live_url[] = "https://site.test.example/live/99";
 
+static simfs_t *desk_kit_place_fs(desk_root_kit *kit, uint8_t place) {
+    if (place == DESK_ROOT_PLACE_DATA) return &kit->data_fs;
+    if (place == DESK_ROOT_PLACE_BLOBS) return &kit->blob_fs;
+    if (place == DESK_ROOT_PLACE_SHOTS) return &kit->shots_fs;
+    if (place == DESK_ROOT_PLACE_CREDS) return &kit->creds_fs;
+    if (place == DESK_ROOT_PLACE_SETTINGS) return &kit->settings_fs;
+    if (place == DESK_ROOT_PLACE_STATUS) return &kit->status_fs;
+    if (place == DESK_ROOT_PLACE_SPOOL) return &kit->spool_fs;
+    return NULL;
+}
+
 static bool desk_kit_open_place(void *context, uint8_t place, core_str_t path, ports_kfs_t *out_files) {
     desk_root_kit *kit = context;
+    simfs_t *sim;
     (void)path;
+    if (kit->only_place != 0u && kit->only_place != place) return false;
+    sim = desk_kit_place_fs(kit, place);
+    if (sim == NULL) return false;
     kit->open_place_calls++;
-    if (place == DESK_ROOT_PLACE_DATA) *out_files = simfs_port(&kit->data_fs);
-    else if (place == DESK_ROOT_PLACE_BLOBS) *out_files = simfs_port(&kit->blob_fs);
-    else if (place == DESK_ROOT_PLACE_SHOTS) *out_files = simfs_port(&kit->shots_fs);
-    else if (place == DESK_ROOT_PLACE_CREDS) *out_files = simfs_port(&kit->creds_fs);
-    else return false;
+    kit->open_place_mask |= (1u << place);
+    *out_files = simfs_port(sim);
     return true;
 }
 
@@ -73,6 +85,22 @@ static consolelock_stat_rc desk_kit_stat_probe(void *context, const char *path, 
     return CONSOLELOCK_STAT_REGULAR;
 }
 
+static desk_ctl_stat_rc desk_kit_ctl_stat_probe(void *context, const char *path,
+                                                desk_ctl_stat_info *out_info) {
+    desk_root_kit *kit = context;
+    if (path == NULL || out_info == NULL) return DESK_CTL_STAT_IO;
+    memset(out_info, 0, sizeof *out_info);
+    for (uint32_t idx = 0u; idx < DESK_KIT_STAT_MAX; idx++) {
+        if (kit->stat_rows[idx].used != 0u && strcmp(kit->stat_rows[idx].path, path) == 0) {
+            *out_info = kit->stat_rows[idx].info;
+            return kit->stat_rows[idx].result;
+        }
+    }
+    return DESK_CTL_STAT_MISSING;
+}
+
+static const desk_ctl_stat_ops desk_kit_ctl_stat_ops = {.probe = desk_kit_ctl_stat_probe};
+
 static const consolelock_stat_ops desk_kit_stat_ops = {.probe = desk_kit_stat_probe};
 
 static void desk_kit_init_settings(desk_root_kit *kit) {
@@ -103,18 +131,28 @@ static void desk_kit_bind_world(desk_root_kit *kit) {
         .random = simrng_port(&kit->rng),
         .qmp = {.ops = &desk_kit_qmp_ops, .context = kit},
         .console_stat = {.ops = &desk_kit_stat_ops, .context = kit},
+        .ctl_stat = {.ops = &desk_kit_ctl_stat_ops, .context = kit},
         .transport = {.context = kit, .exchange = desk_kit_https_exchange},
         .sink = {.context = kit, .say = desk_kit_say},
     };
 }
 
-void desk_kit_reset(desk_root_kit *kit, int64_t wall_utc_sec) {
-    qmpsim_config qcfg;
-    memset(kit, 0, sizeof *kit);
+static void desk_kit_reset_fs(desk_root_kit *kit) {
     (void)simfs_init(&kit->data_fs, kit->data_mem, sizeof kit->data_mem, 16u, DESK_KIT_DATA_BYTES);
     (void)simfs_init(&kit->blob_fs, kit->blob_mem, sizeof kit->blob_mem, 64u, DESK_KIT_BLOB_BYTES);
     (void)simfs_init(&kit->shots_fs, kit->shots_mem, sizeof kit->shots_mem, 16u, DESK_KIT_SHOTS_BYTES);
     (void)simfs_init(&kit->creds_fs, kit->creds_mem, sizeof kit->creds_mem, 4u, DESK_KIT_CREDS_BYTES);
+    (void)simfs_init(&kit->settings_fs, kit->settings_mem, sizeof kit->settings_mem, 8u, DESK_KIT_SETTINGS_BYTES);
+    (void)simfs_init(&kit->status_fs, kit->status_mem, sizeof kit->status_mem, 4u, DESK_KIT_STATUS_BYTES);
+    (void)simfs_init(&kit->spool_fs, kit->spool_mem, sizeof kit->spool_mem, 16u, DESK_KIT_SPOOL_BYTES);
+}
+
+void desk_kit_reset(desk_root_kit *kit, int64_t wall_utc_sec) {
+    qmpsim_config qcfg;
+    memset(kit, 0, sizeof *kit);
+    desk_kit_reset_fs(kit);
+    kit->stat_default_uid = DESK_KIT_LOCK_UID;
+    kit->stat_default_mode = 0600u;
     simclock_init(&kit->clock, 5000u);
     simclock_wall_set(&kit->clock, wall_utc_sec, 0u);
     simrng_seed(&kit->rng, 42u);
