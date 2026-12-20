@@ -148,3 +148,24 @@ c_test(name = "hostsim_asked_test", srcs = ["tests/hostsim_asked_test.c"], deps 
 c_fuzz(name = "hostsim_asked_fuzz", srcs = ["tests/hostsim_asked_fuzz.c"], deps = [":hostsim", ":hostsim_wake_kit"])
 
 c_test(name = "hostsim_quiet_test", srcs = ["tests/hostsim_quiet_test.c"], deps = [":hostsim", ":hostsim_wake_kit"])
+
+c_library(
+    name = "hostsim_unix",
+    srcs = ["src/hostsim_unix.c"],
+    headers = ["hostsim_unix.h"],
+    exported_deps = [
+        "//lib/io/posix_unix:posix_unix",
+        "//lib/sim/simclock:simclock",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_test(
+    name = "hostsim_unix_test",
+    srcs = ["tests/hostsim_unix_test.c"],
+    deps = [
+        ":hostsim",
+        ":hostsim_unix",
+        "//lib/io/posix_unix:posix_unix",
+    ],
+)
