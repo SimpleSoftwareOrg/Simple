@@ -15,11 +15,14 @@ System number 8 (after `venue` 1, `money` 2, `outside` 3, `front` 4, `trade` 5, 
 | `mail` | 1 | `mail/catalog` | 33-entry `inbox.mail` catalog (`clock` library), lock file, tests |
 | `mail` | 1 | `mail/messages` | Pure state module: messages, threads, retention sweep, eviction, selectors, fuzz target |
 | `mail` | 1 | `mail/replies` | Pure state module: reply drafts, disclosure flag, answer windows, approval, outcomes, fuzz target |
-| `sources` | 2 | `sources/catalog` | 29-entry `inbox.sources` catalog (`clock`, `io`, `outcall` libraries), lock file, tests |
+| `sources` | 2 | `sources/catalog` | 36-entry `inbox.sources` catalog (`clock`, `io`, `outcall`, `call`, `declare` libraries), lock file, tool rows, tests |
 | `sources` | 2 | `sources/telegram_in` | Pure Telegram Bot API polling module, request codec, streaming JSON parser, fuzz target |
 | `sources` | 2 | `sources/reviews_in` | Pure business profile reviews polling module with token refresh, parser, fuzz target |
 | `sources` | 2 | `sources/hooks_in` | Pure inbound webhook parser for page and instagram bodies, blob-fed, fuzz target |
+| `sources` | 2 | `sources/submit_ask` | Pure MCP tool handler (`inbox_submit`, `inbox_known`) accepting 64-hex digests only, dedup ring, rate limit, fuzz target |
 | `sources` | 2 | `lib/mod/outcall` | Instanced `outcall.queue` (`blobs.system` = 8), one call per service in flight |
+| `sources` | 2 | `lib/mod/declare`, `lib/mod/call` | `declare.rows` emits tool declaration rows; `call.unwrap_8` unwraps `call.request_8` into `call.asked` |
+| (foreign) | 15 | `foreign` | Foreign catalog `inbox.foreign` (`call.request_8`, `endpoints.verdict`), lock file, test |
 | (root) | - | `system` | Composition root (`inbox_system`), `inbox_blob_fate`, and end-to-end system tests |
 
 ## Routes and host links
@@ -30,7 +33,7 @@ so the host loop carries `sources.message_ready` to `mail.receive_message` (iden
 
 | From | Entry | To | Kind / Role |
 |---|---|---|---|
-| `sources` (`telegram_in`, `reviews_in`, `hooks_in`) | `sources.message_ready` (outlet) | `mail` (`messages`) | `mail.receive_message` (input, forwarded by host) |
+| `sources` (`telegram_in`, `reviews_in`, `hooks_in`, `submit_ask`) | `sources.message_ready` (outlet) | `mail` (`messages`) | `mail.receive_message` (input, forwarded by host) |
 | `sources` (`telegram_in`, `reviews_in`) | `outcall.want` | `sources` (`outcall.queue`) | Internal subsystem queue request |
 | `sources` (`outcall.queue`) | `outcall.go` | `sources` (`telegram_in`, `reviews_in`) | Internal subsystem dispatch with `go_seq` |
 | `sources` (`telegram_in`, `reviews_in`) | `outcall.request` (outlet) | HTTPS driver | External outgoing call (names secrets only) |
@@ -47,16 +50,18 @@ so the host loop carries `sources.message_ready` to `mail.receive_message` (iden
 | Person / host | `mail.mark_seen`, `mail.mark_answered`, `mail.mark_dropped`, `mail.set_retention` (inputs) | `mail.messages` | External state transitions and retention config |
 | Host config | `sources.chat_added`, `sources.chat_removed`, `sources.settings_set`, `sources.reviews_settings`, `sources.hook_settings` (inputs) | `sources` (`telegram_in`, `reviews_in`, `hooks_in`) | External allow-list, own-account, and poll config |
 | Webhook endpoint | `sources.hook_received` (input) | `sources` (`hooks_in`) | Verified body blob reference and arrival time (does not use `outcall` or `clock.tick`) |
+| Tool worker | `call.request_8`, `endpoints.verdict` (foreign), `sources.submit_settings` (input) | `sources` (`call.unwrap_8`, `declare.rows`, `submit_ask`) | Unwraps tool calls, declares `inbox_submit` and `inbox_known`, submits digests (channel 7), emits `call.reply` and `declare.row` |
 | `sources` | `sources.poll_started`, `sources.poll_ended`, `sources.text_span`, `sources.review_seen` (outlets) | Host / future slicer | External audit and span observations |
-| `sources` (`hooks_in`) | `sources.hook_seen`, `sources.hook_ended` | `sources` (`hooks_in`) | External entries folded inside `hooks_in` for dedup, windows, and counters |
+| `sources` (`hooks_in`, `submit_ask`) | `sources.hook_seen`, `sources.hook_ended`, `sources.submit_seen`, `sources.submit_refused`, `sources.submit_answered` | `sources` (`hooks_in`, `submit_ask`) | External entries folded inside their modules for dedup, rate limits, windows, and counters |
 
 ## What is external
 
-- All 33 `inbox.mail` entries and all 29 `inbox.sources` entries are marked `EV_EXTERNAL`.
-- Declared inputs (25): the 16 `mail` inputs, `sources` `clock.tick`, `outcall.answered`, `io.blob_stored`,
-  `chat_added`, `chat_removed`, `settings_set`, `reviews_settings`, `hook_received`, and `hook_settings`.
-- Declared outlets (8): `mail.reply_ready`, `outcall.request`, `clock.wake`, `message_ready`, `poll_started`,
-  `poll_ended`, `text_span`, and `review_seen`.
+- All 33 `inbox.mail` entries and all 36 `inbox.sources` entries are marked `EV_EXTERNAL`.
+- Declared inputs (26): the 16 `mail` inputs, `sources` `clock.tick`, `outcall.answered`, `io.blob_stored`,
+  `chat_added`, `chat_removed`, `settings_set`, `reviews_settings`, `hook_received`, `hook_settings`,
+  and `sources.submit_settings`.
+- Declared outlets (9): `mail.reply_ready`, `outcall.request`, `clock.wake`, `message_ready`, `poll_started`,
+  `poll_ended`, `text_span`, `review_seen`, and `sources.submit_answered`.
 - No secret, raw chat id, raw account id, reviewer display name, or message/comment text enters any event.
 
 ## Answer window gap between `hooks_in` and `mail.replies`
@@ -83,5 +88,6 @@ answered or dropped and reached its 7-day deadline earlier).
 
 ## Not yet built
 
-Linking into the club application, the MCP tool, sending replies on any channel, drafting text with a model,
+Linking into the club application, a dedicated ingest
+caller class in `lib/mod/mcpserve`, sending replies on any channel, drafting text with a model,
 other sources, the per-text removable blob driver, and the access-control wrapper using `systems/house/shared/house_access`.

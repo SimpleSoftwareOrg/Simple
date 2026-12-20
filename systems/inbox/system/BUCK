@@ -5,15 +5,19 @@ c_library(
     srcs = ["inbox_system.c"],
     headers = ["inbox_system.h"],
     deps = [
+        "//lib/mod/call:call",
         "//lib/mod/clock/catalog:catalog",
+        "//lib/mod/declare:declare",
         "//lib/mod/io/catalog:catalog",
         "//lib/mod/outcall:outcall",
+        "//systems/inbox/foreign:foreign",
         "//systems/inbox/mail/catalog:catalog",
         "//systems/inbox/mail/messages:messages",
         "//systems/inbox/mail/replies:replies",
         "//systems/inbox/sources/catalog:catalog",
         "//systems/inbox/sources/hooks_in:hooks_in",
         "//systems/inbox/sources/reviews_in:reviews_in",
+        "//systems/inbox/sources/submit_ask:submit_ask",
         "//systems/inbox/sources/telegram_in:telegram_in",
     ],
     exported_deps = ["//lib/rt/evdecl:evdecl"],
@@ -22,11 +26,16 @@ c_library(
 
 c_library(
     name = "bench",
-    srcs = ["tests/inbox_bench.c"],
+    srcs = ["tests/inbox_bench.c", "tests/inbox_bench_submit.c"],
     headers = ["tests/inbox_bench.h"],
     deps = [
         "//lib/fmt/sha256:sha256",
+        "//lib/mod/call/catalog:catalog",
+        "//lib/mod/declare/catalog:catalog",
+        "//lib/mod/endpoints/catalog:catalog",
         "//lib/mod/io/catalog:catalog",
+        "//systems/front/mcp/catalog:catalog",
+        "//systems/inbox/foreign:foreign",
     ],
     exported_deps = [
         ":system",
@@ -42,6 +51,7 @@ c_library(
         "//systems/inbox/sources/catalog:catalog",
         "//systems/inbox/sources/hooks_in:hooks_in",
         "//systems/inbox/sources/reviews_in:reviews_in",
+        "//systems/inbox/sources/submit_ask:submit_ask",
         "//systems/inbox/sources/telegram_in:telegram_in",
     ],
 )
@@ -52,13 +62,17 @@ c_test(
     deps = [
         ":bench",
         ":system",
+        "//lib/mod/call:call",
+        "//lib/mod/declare:declare",
         "//lib/mod/outcall:outcall",
+        "//systems/inbox/foreign:foreign",
         "//systems/inbox/mail/catalog:catalog",
         "//systems/inbox/mail/messages:messages",
         "//systems/inbox/mail/replies:replies",
         "//systems/inbox/sources/catalog:catalog",
         "//systems/inbox/sources/hooks_in:hooks_in",
         "//systems/inbox/sources/reviews_in:reviews_in",
+        "//systems/inbox/sources/submit_ask:submit_ask",
         "//systems/inbox/sources/telegram_in:telegram_in",
     ],
 )
@@ -84,6 +98,15 @@ c_test(
 c_test(
     name = "inbox_fault_test",
     srcs = ["tests/inbox_fault_test.c"],
+    deps = [
+        ":bench",
+        ":system",
+    ],
+)
+
+c_test(
+    name = "inbox_submit_test",
+    srcs = ["tests/inbox_submit_test.c"],
     deps = [
         ":bench",
         ":system",

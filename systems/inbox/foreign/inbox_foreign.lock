@@ -1,0 +1,14 @@
+lock 1 inbox.foreign 15
+0 call.request_8 373d9b97045333591b73cd1d2c015bee1d6b7e674c89168b38ced7c8666d754c
+range field ticket.tool 0 159
+range field ticket.caller 1 3
+range field address.system 1 16
+range field address.slot 1 5
+range field args_bytes 0 65472
+1 endpoints.verdict cb64345ca050d8da554b08391e4116d6eaa652935427cbac8556fbdf88a85483
+range field address.system 1 16
+range field address.slot 1 5
+range field row_kind 1 5
+range field verdict 1 6
+range field row 0 191
+head 2 0f74f8a71965dd18c502ba497b6e5d50da542b602c207913acc92f312b8c2ec7

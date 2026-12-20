@@ -1,7 +1,9 @@
 #include <stddef.h>
 
 #include "ctest/ctest.h"
+#include "lib/mod/call/catalog/call_catalog.h"
 #include "lib/mod/clock/catalog/clock_catalog.h"
+#include "lib/mod/declare/catalog/declare_catalog.h"
 #include "lib/mod/io/catalog/io_catalog.h"
 #include "lib/mod/outcall/catalog/outcall_catalog.h"
 #include "lib/rt/evcat/evcat.h"
@@ -11,11 +13,13 @@ static void t_catalog_identity_and_counts_pinned(ctest_t *test) {
     CHECK_EQ_STR(test, sources_catalog.name, "inbox.sources");
     CHECK_EQ_U64(test, sources_catalog.scope, 2);
     CHECK_EQ_U64(test, SOURCES_SYSTEM_NUMBER, 8);
-    CHECK_EQ_U64(test, sources_catalog.entry_count, 29);
-    CHECK_EQ_U64(test, sources_catalog.library_count, 3);
+    CHECK_EQ_U64(test, sources_catalog.entry_count, 36);
+    CHECK_EQ_U64(test, sources_catalog.library_count, 5);
     CHECK(test, sources_catalog.libraries[0] == &clock_library);
     CHECK(test, sources_catalog.libraries[1] == &io_library);
     CHECK(test, sources_catalog.libraries[2] == &outcall_library);
+    CHECK(test, sources_catalog.libraries[3] == &call_library);
+    CHECK(test, sources_catalog.libraries[4] == &declare_library);
 }
 
 static void t_entry_kinds_and_names_pinned(ctest_t *test) {
@@ -186,6 +190,48 @@ static void t_hook_struct_sizes_and_limits_pinned(ctest_t *test) {
     CHECK_EQ_U64(test, sources_catalog.entries[26]->tail_record_bytes, 40);
 }
 
+static void t_submit_kinds_and_table_pinned(ctest_t *test) {
+    CHECK_EQ_U64(test, SOURCES_CALL_ASKED, 8221);
+    CHECK_EQ_U64(test, SOURCES_CALL_REPLY, 8222);
+    CHECK_EQ_U64(test, SOURCES_DECLARE_ROW, 8223);
+    CHECK_EQ_U64(test, SOURCES_SUBMIT_SETTINGS, 8224);
+    CHECK_EQ_U64(test, SOURCES_SUBMIT_SEEN, 8225);
+    CHECK_EQ_U64(test, SOURCES_SUBMIT_REFUSED, 8226);
+    CHECK_EQ_U64(test, SOURCES_SUBMIT_ANSWERED, 8227);
+    CHECK_EQ_STR(test, sources_catalog.entries[29]->name, "call.asked");
+    CHECK_EQ_STR(test, sources_catalog.entries[30]->name, "call.reply");
+    CHECK_EQ_STR(test, sources_catalog.entries[31]->name, "declare.row");
+    CHECK_EQ_STR(test, sources_catalog.entries[32]->name, "sources.submit_settings");
+    CHECK_EQ_STR(test, sources_catalog.entries[33]->name, "sources.submit_seen");
+    CHECK_EQ_STR(test, sources_catalog.entries[34]->name, "sources.submit_refused");
+    CHECK_EQ_STR(test, sources_catalog.entries[35]->name, "sources.submit_answered");
+    CHECK_EQ_U64(test, SOURCES_CHANNEL_MAIL, 7);
+    CHECK_EQ_I64(test, declare_table_check(&sources_submit_table), DECLARE_FINE);
+    CHECK_EQ_U64(test, sources_submit_table.tool_count, 2);
+    CHECK_EQ_STR(test, sources_submit_rows[0].name, "inbox_submit");
+    CHECK_EQ_STR(test, sources_submit_rows[1].name, "inbox_known");
+}
+
+static void t_submit_sizes_and_limits_pinned(ctest_t *test) {
+    CHECK_EQ_U64(test, sizeof(sources_submit_site), 40);
+    CHECK_EQ_U64(test, sizeof(sources_submit_settings), 144);
+    CHECK_EQ_U64(test, sizeof(sources_submit_seen), 80);
+    CHECK_EQ_U64(test, sizeof(sources_submit_refused), 40);
+    CHECK_EQ_U64(test, sizeof(sources_submit_answered), 40);
+    CHECK_EQ_U64(test, SOURCES_SUBMIT_SITES_MAX, 16);
+    CHECK_EQ_U64(test, SOURCES_SUBMIT_WORKERS_MAX, 4);
+    CHECK_EQ_U64(test, SOURCES_SUBMIT_DEDUP_CAP, 1024);
+    CHECK_EQ_U64(test, SOURCES_SUBMIT_KNOWN_MAX, 32);
+    CHECK_EQ_U64(test, SOURCES_SUBMIT_RATE_DEFAULT, 120);
+    CHECK_EQ_U64(test, SOURCES_SUBMIT_RATE_MAX, 256);
+    CHECK_EQ_U64(test, SOURCES_SUBMIT_RATE_WINDOW_S, 3600);
+    CHECK_EQ_U64(test, SOURCES_SUBMIT_TEXT_BYTES_MAX, 1048576);
+    CHECK_EQ_I64(test, sources_catalog.entries[32]->tail, EV_TAIL_RECORDS);
+    CHECK_EQ_U64(test, sources_catalog.entries[32]->tail_max_bytes, 640);
+    CHECK_EQ_I64(test, sources_catalog.entries[35]->tail, EV_TAIL_TEXT);
+    CHECK_EQ_U64(test, sources_catalog.entries[35]->tail_max_bytes, 256);
+}
+
 CTEST_SUITE("sources_catalog",
             {"catalog_identity_and_counts_pinned", t_catalog_identity_and_counts_pinned},
             {"entry_kinds_and_names_pinned", t_entry_kinds_and_names_pinned},
@@ -196,4 +242,6 @@ CTEST_SUITE("sources_catalog",
             {"review_enums_and_limits_pinned", t_review_enums_and_limits_pinned},
             {"own_entries_carry_no_tail", t_own_entries_carry_no_tail},
             {"hook_kinds_and_names_pinned", t_hook_kinds_and_names_pinned},
-            {"hook_struct_sizes_and_limits_pinned", t_hook_struct_sizes_and_limits_pinned})
+            {"hook_struct_sizes_and_limits_pinned", t_hook_struct_sizes_and_limits_pinned},
+            {"submit_kinds_and_table_pinned", t_submit_kinds_and_table_pinned},
+            {"submit_sizes_and_limits_pinned", t_submit_sizes_and_limits_pinned})

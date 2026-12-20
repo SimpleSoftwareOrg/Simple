@@ -5,13 +5,18 @@ c_library(
     srcs = [
         "sources_catalog.c",
         "sources_entries.c",
+        "sources_submit_entries.c",
+        "sources_submit_table.c",
     ],
     headers = ["sources_catalog.h"],
     exported_deps = [
+        "//lib/mod/call/catalog:catalog",
         "//lib/mod/clock/catalog:catalog",
+        "//lib/mod/declare/catalog:catalog",
         "//lib/mod/io/catalog:catalog",
         "//lib/mod/outcall/catalog:catalog",
         "//lib/rt/evdecl:evdecl",
+        "//lib/view/declare:declare",
     ],
     visibility = ["PUBLIC"],
 )

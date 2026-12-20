@@ -1,8 +1,9 @@
 # inbox.sources catalog
 
 The catalog of the `sources` subsystem of `systems/inbox` (system 8, scope 2, kinds from 8192).
-All 29 entries are external and consumed. It imports `clock_library` (`lib/mod/clock/catalog`),
-`io_library` (`lib/mod/io/catalog`), and `outcall_library` (`lib/mod/outcall/catalog`).
+All 36 entries are external and consumed. It imports `clock_library` (`lib/mod/clock/catalog`),
+`io_library` (`lib/mod/io/catalog`), `outcall_library` (`lib/mod/outcall/catalog`),
+`call_library` (`lib/mod/call/catalog`), and `declare_library` (`lib/mod/declare/catalog`).
 No own entry carries a secret, a raw chat id, a reviewer display name, or any comment/message text byte.
 Only `sources.reviews_page` carries a variable text tail (the percent-encoded opaque pagination cursor, up to 1,024 B).
 
@@ -41,6 +42,13 @@ Design source: [docs/posting/reading.md](../../../../docs/posting/reading.md).
 | 26 | 8218 | `sources.hook_settings` | 16+records | `dm_window_s`, `comment_window_s`, up to 8 `(account_hash[32], product)` |
 | 27 | 8219 | `sources.hook_seen` | 88 | `ext_id_hash`, `thread_key_hash`, `item_utc`, `window_closes_utc`, `channel`, `no_text`, `edited` |
 | 28 | 8220 | `sources.hook_ended` | 56 | `blob_hash[32]`, counts (`accepted`, `no_text`, drops, `cut`), `product` |
+| 29 | 8221 | `call.asked` | 32+tail | From `call_library` |
+| 30 | 8222 | `call.reply` | 16+tail | From `call_library` |
+| 31 | 8223 | `declare.row` | 48+tail | From `declare_library` |
+| 32 | 8224 | `sources.submit_settings` | 144+records | 4 worker hashes, `rate_per_hour` (0..256), `max_text_bytes`, up to 16 site marks |
+| 33 | 8225 | `sources.submit_seen` | 80 | `dedup_hash[32]`, `worker_hash[32]`, `submitted_utc`, `message_utc` |
+| 34 | 8226 | `sources.submit_refused` | 40 | `worker_hash[32]`, `reason` (1..11), `tool` (0..1) |
+| 35 | 8227 | `sources.submit_answered` | 40+tail | `call_request`, `known_bits`, `text_bytes` (0..256), `outcome` (1..6), `reason` (0..11) |
 
 ## Allow-list hashing
 
@@ -51,7 +59,10 @@ messages `chat.id` equals the sender's user id, which is personal data.
 ## Limits and codes
 
 - Channel numbers: `1` Telegram, `2` business profile reviews, `3` page message, `4` page comment,
-  `5` instagram message, `6` instagram comment. Channels: `1..16`.
+  `5` instagram message, `6` instagram comment, `7` notification mail. Channels: `1..16`.
+- Notification mail submit limits: up to `16` sites (name `1..32` B), `4` worker hashes, `1024` dedup digests,
+  `32` digest ids per `inbox_known`, rate default `120`/hour (max `256`, `0` keeps default), max text `1048576` B.
+- Tool declaration rows live in `sources_submit_table.c` (`inbox_submit`, `inbox_known`, family `inbox`).
 - Hook products: `1` page, `2` instagram. Own accounts cap: `8`. Dedup cap: `256`. Items per body cap: `32`.
 - Hook window defaults: `86400` s (direct message), `604800` s (comment), bounds `1..31536000` (`0` keeps current/default).
 - Service numbers: `1` Telegram, `2` reviews. Operations: `1` `getUpdates`, `2` list reviews, `3` refresh token.

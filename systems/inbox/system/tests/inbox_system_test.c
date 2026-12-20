@@ -3,13 +3,17 @@
 #include <string.h>
 
 #include "ctest/ctest.h"
+#include "lib/mod/call/call.h"
+#include "lib/mod/declare/declare.h"
 #include "lib/mod/outcall/outcall.h"
+#include "systems/inbox/foreign/inbox_foreign.h"
 #include "systems/inbox/mail/catalog/mail_catalog.h"
 #include "systems/inbox/mail/messages/messages.h"
 #include "systems/inbox/mail/replies/replies.h"
 #include "systems/inbox/sources/catalog/sources_catalog.h"
 #include "systems/inbox/sources/hooks_in/hooks_in.h"
 #include "systems/inbox/sources/reviews_in/reviews_in.h"
+#include "systems/inbox/sources/submit_ask/submit_ask.h"
 #include "systems/inbox/sources/telegram_in/telegram_in.h"
 #include "systems/inbox/system/inbox_system.h"
 #include "systems/inbox/system/tests/inbox_bench.h"
@@ -17,8 +21,33 @@
 static inbox_bench sys_bench;
 static evwire_report sys_report;
 
-static void check_subsystems_and_instances(ctest_t *test) {
+static void check_sources_initial(ctest_t *test) {
     const outcall_state *initial = inbox_system.subsystems[1].instances[3].initial;
+    const declare_state *declared = inbox_system.subsystems[1].instances[5].initial;
+    CHECK(test, initial != NULL);
+    CHECK_EQ_U64(test, initial->blobs.system, 8);
+    CHECK(test, declared != NULL);
+    CHECK(test, declared->table.tools == sources_submit_rows);
+    CHECK_EQ_U64(test, declared->table.tool_count, 2);
+    CHECK_EQ_U64(test, declared->progress.own.system, 8);
+    CHECK_EQ_U64(test, declared->progress.own.slot, 2);
+}
+
+static void check_sources_instances(ctest_t *test) {
+    CHECK_EQ_STR(test, inbox_system.subsystems[1].name, "sources");
+    CHECK(test, inbox_system.subsystems[1].catalog == &sources_catalog);
+    CHECK_EQ_U64(test, inbox_system.subsystems[1].instance_count, 7);
+    CHECK(test, inbox_system.subsystems[1].instances[0].module == &telegram_in_module);
+    CHECK(test, inbox_system.subsystems[1].instances[1].module == &reviews_in_module);
+    CHECK(test, inbox_system.subsystems[1].instances[2].module == &hooks_in_module);
+    CHECK(test, inbox_system.subsystems[1].instances[3].module == &outcall_module);
+    CHECK(test, inbox_system.subsystems[1].instances[4].module == &submit_ask_module);
+    CHECK(test, inbox_system.subsystems[1].instances[5].module == &declare_module);
+    CHECK(test, inbox_system.subsystems[1].instances[6].module == &call_8_module);
+    check_sources_initial(test);
+}
+
+static void check_subsystems_and_instances(ctest_t *test) {
     CHECK_EQ_STR(test, inbox_system.name, "inbox");
     CHECK_EQ_U64(test, INBOX_SYSTEM_NUMBER, 8);
     CHECK_EQ_U64(test, inbox_system.subsystem_count, 2);
@@ -27,27 +56,19 @@ static void check_subsystems_and_instances(ctest_t *test) {
     CHECK_EQ_U64(test, inbox_system.subsystems[0].instance_count, 2);
     CHECK(test, inbox_system.subsystems[0].instances[0].module == &messages_module);
     CHECK(test, inbox_system.subsystems[0].instances[1].module == &replies_module);
-    CHECK_EQ_STR(test, inbox_system.subsystems[1].name, "sources");
-    CHECK(test, inbox_system.subsystems[1].catalog == &sources_catalog);
-    CHECK_EQ_U64(test, inbox_system.subsystems[1].instance_count, 4);
-    CHECK(test, inbox_system.subsystems[1].instances[0].module == &telegram_in_module);
-    CHECK(test, inbox_system.subsystems[1].instances[1].module == &reviews_in_module);
-    CHECK(test, inbox_system.subsystems[1].instances[2].module == &hooks_in_module);
-    CHECK(test, inbox_system.subsystems[1].instances[3].module == &outcall_module);
-    CHECK(test, initial != NULL);
-    CHECK_EQ_U64(test, initial->blobs.system, 8);
+    check_sources_instances(test);
 }
 
 static void t_inbox_system_declaration_and_budgets_pinned(ctest_t *test) {
     check_subsystems_and_instances(test);
-    CHECK(test, inbox_system.foreign == NULL);
+    CHECK(test, inbox_system.foreign == &inbox_foreign);
     CHECK_EQ_U64(test, inbox_system.shared_count, 0);
-    CHECK_EQ_U64(test, inbox_system.input_count, 25);
-    CHECK_EQ_U64(test, inbox_system.outlet_count, 8);
+    CHECK_EQ_U64(test, inbox_system.input_count, 26);
+    CHECK_EQ_U64(test, inbox_system.outlet_count, 9);
     CHECK_EQ_U64(test, inbox_system.step_bytes, 2097152);
     CHECK_EQ_U64(test, inbox_system.inbox_bytes, 196608);
     CHECK_EQ_U64(test, inbox_system.inbox_inputs, 8);
-    CHECK_EQ_U64(test, INBOX_SCRATCH_BYTES, 49152);
+    CHECK_EQ_U64(test, INBOX_SCRATCH_BYTES, 266240);
 }
 
 static void t_message_ready_and_mail_receive_layout_match(ctest_t *test) {
@@ -75,6 +96,7 @@ static void check_inbox_selectors_present(ctest_t *test) {
     CHECK(test, evplan_selector_named(&sys_bench.plan, 0, "sources.telegram_in") != EVPLAN_NONE);
     CHECK(test, evplan_selector_named(&sys_bench.plan, 0, "sources.reviews_in") != EVPLAN_NONE);
     CHECK(test, evplan_selector_named(&sys_bench.plan, 0, "sources.hooks_in") != EVPLAN_NONE);
+    CHECK(test, evplan_selector_named(&sys_bench.plan, 0, "sources.submit_ask") != EVPLAN_NONE);
     CHECK(test, evplan_selector_named(&sys_bench.plan, 0, "outcall.calls") != EVPLAN_NONE);
     CHECK(test, evplan_selector_named(&sys_bench.plan, 0, "outcall.blobs") != EVPLAN_NONE);
 }

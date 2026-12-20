@@ -13,20 +13,26 @@
 #include "systems/inbox/mail/replies/replies.h"
 #include "systems/inbox/sources/hooks_in/hooks_in.h"
 #include "systems/inbox/sources/reviews_in/reviews_in.h"
+#include "systems/inbox/sources/submit_ask/submit_ask.h"
 #include "systems/inbox/sources/telegram_in/telegram_in.h"
 
 enum {
-    INBOX_BENCH_KINDS = 96,
-    INBOX_BENCH_REFS = 192,
-    INBOX_BENCH_INSTANCES = 8,
+    INBOX_BENCH_KINDS = 128,
+    INBOX_BENCH_REFS = 256,
+    INBOX_BENCH_INSTANCES = 16,
     INBOX_BENCH_AREA_BYTES = 4194304,
-    INBOX_BENCH_SCRATCH_BYTES = 49152,
+    INBOX_BENCH_SCRATCH_BYTES = 266240,
     INBOX_BENCH_REQUESTS_MAX = 16,
     INBOX_BENCH_REQ_TAIL_MAX = 4096,
     INBOX_BENCH_BLOBS_MAX = 16,
     INBOX_BENCH_BLOB_BYTES_MAX = 16384,
     INBOX_BENCH_HOOK_CFG_MAX = 512,
     INBOX_BENCH_FORWARD_MAX = 128,
+    INBOX_BENCH_SYSTEM_NUM = 1,
+    INBOX_BENCH_INBOX = 0,
+    INBOX_BENCH_FRONT = 1,
+    INBOX_BENCH_SYSTEMS = 2,
+    INBOX_BENCH_ROUTES = 4,
     INBOX_BENCH_START_UTC = 1769940000
 };
 
@@ -81,7 +87,14 @@ typedef struct inbox_bench_hook_spec {
 } inbox_bench_hook_spec;
 
 typedef struct inbox_bench {
-    const ev_system *systems[1];
+    const ev_system *systems[INBOX_BENCH_SYSTEMS];
+    ev_system front;
+    ev_subsystem front_sub;
+    ev_module front_mod;
+    ev_handler front_handlers[3];
+    ev_emit front_emits[2];
+    ev_instance front_inst;
+    ev_route routes[INBOX_BENCH_ROUTES];
     ev_application application;
     evplan_kind kinds[INBOX_BENCH_KINDS];
     evplan_ref refs[INBOX_BENCH_REFS];
@@ -101,13 +114,47 @@ typedef struct inbox_bench {
     uint32_t blob_stored_count;
 } inbox_bench;
 
+typedef struct inbox_bench_event {
+    const rawfile_origin *origin;
+    const void *payload;
+    uint32_t len;
+    uint16_t kind;
+    uint16_t reserved;
+} inbox_bench_event;
+
+typedef struct inbox_bench_call_spec {
+    uint64_t starts;
+    uint32_t person;
+    uint16_t tool;
+    uint16_t reserved;
+    const char *args_json;
+} inbox_bench_call_spec;
+
+typedef struct inbox_bench_verdict_spec {
+    const uint8_t *hash;
+    uint16_t row;
+    uint8_t row_kind;
+    uint8_t verdict;
+    uint32_t reserved;
+} inbox_bench_verdict_spec;
+
 bool inbox_bench_open(inbox_bench *bench, evwire_mode mode, evwire_report *report);
+void inbox_bench_wire_front(inbox_bench *bench);
+bool inbox_bench_start(inbox_bench *bench);
 evstep_rc inbox_bench_step(inbox_bench *bench, uint16_t kind, const void *payload, uint32_t len);
+evstep_rc inbox_bench_step_event(inbox_bench *bench, const inbox_bench_event *event);
 bool inbox_bench_tick(inbox_bench *bench, uint32_t advance_s);
 bool inbox_bench_add_chat(inbox_bench *bench, int64_t chat_id);
 bool inbox_bench_set_tg_settings(inbox_bench *bench, uint32_t period_s, uint16_t timeout_s, uint8_t limit);
 bool inbox_bench_set_reviews_settings(inbox_bench *bench, uint32_t period_s, uint16_t cold_start_days);
 bool inbox_bench_set_hook_settings(inbox_bench *bench, const inbox_bench_hook_cfg *cfg);
+bool inbox_bench_set_submit_settings(inbox_bench *bench, uint32_t worker_person, const char *site);
+bool inbox_bench_submit_call(inbox_bench *bench, uint16_t tool, uint32_t person, const char *args_json);
+bool inbox_bench_submit_call_spec(inbox_bench *bench, const inbox_bench_call_spec *spec);
+bool inbox_bench_send_verdict(inbox_bench *bench, const inbox_bench_verdict_spec *spec);
+bool inbox_bench_last_submit_answered(const inbox_bench *bench, sources_submit_answered *out_ans,
+                                      char *out_text, size_t out_cap);
+bool inbox_bench_last_submit_seen(const inbox_bench *bench, sources_submit_seen *out_seen);
 bool inbox_bench_deliver_hook(inbox_bench *bench, const inbox_bench_hook_spec *spec);
 bool inbox_bench_hook_seen_at(const inbox_bench *bench, uint32_t occur, sources_hook_seen *out_seen);
 bool inbox_bench_last_hook_ended(const inbox_bench *bench, sources_hook_ended *out_ended);
@@ -129,12 +176,14 @@ bool inbox_bench_req_host_is(const inbox_bench_req *req, const char *host);
 bool inbox_bench_req_has_text(const inbox_bench_req *req, const char *needle);
 uint32_t inbox_bench_count_log_kind(const inbox_bench *bench, uint16_t kind);
 bool inbox_bench_log_lacks(const inbox_bench *bench, const char *forbidden);
+bool inbox_bench_emitted_lacks(const inbox_bench *bench, const char *forbidden);
 
 const mail_messages_book *inbox_bench_mail(const inbox_bench *bench);
 const mail_replies_book *inbox_bench_replies(const inbox_bench *bench);
 const telegram_in_poll *inbox_bench_telegram(const inbox_bench *bench);
 const reviews_in_poll *inbox_bench_reviews(const inbox_bench *bench);
 const hooks_in_book *inbox_bench_hooks(const inbox_bench *bench);
+const submit_ask_book *inbox_bench_submit(const inbox_bench *bench);
 const outcall_calls *inbox_bench_outcall(const inbox_bench *bench);
 const outcall_blobs *inbox_bench_outcall_blobs(const inbox_bench *bench);
 
