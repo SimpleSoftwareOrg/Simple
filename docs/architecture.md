@@ -811,6 +811,7 @@ flowchart TD
 - **Proposed: a reply above the event cap is paged or becomes a blob** (§9.4).
 - **Not built and not measured.** The first experiment is to move one small subsystem onto this and compare
   lines of code before and after (§16).
+- **Pushed UI stream:** [docs/ui-stream.md](ui-stream.md) describes how a long-lived UI stream fits the event log.
 
 ## 13. What the gate gains
 
