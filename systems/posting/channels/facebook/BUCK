@@ -1,0 +1,134 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "facebook_common",
+    srcs = ["src/facebook_common.c"],
+    headers = ["facebook_common.h"],
+    deps = [
+        "//lib/fmt/jutf8:jutf8",
+    ],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//systems/posting/channels/catalog:catalog",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "facebook_request",
+    srcs = [
+        "src/facebook_request.c",
+        "src/facebook_request_wire.c",
+    ],
+    headers = [
+        "facebook_request.h",
+        "src/facebook_request_priv.h",
+    ],
+    deps = [],
+    exported_deps = [
+        ":facebook_common",
+        "//lib/base/core:core",
+        "//lib/fmt/cred:cred",
+        "//lib/mod/outcall/catalog:catalog",
+        "//lib/rt/evcontract:evcontract",
+        "//systems/posting/editorial/catalog:catalog",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "facebook_parse",
+    srcs = [
+        "src/facebook_parse.c",
+        "src/facebook_parse_json.c",
+        "src/facebook_parse_ok.c",
+    ],
+    headers = [
+        "facebook_parse.h",
+        "src/facebook_parse_priv.h",
+    ],
+    deps = [
+        "//lib/fmt/jutf8:jutf8",
+    ],
+    exported_deps = [
+        ":facebook_common",
+        "//lib/base/core:core",
+        "//lib/fmt/jpull:jpull",
+        "//lib/mod/outcall/catalog:catalog",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "facebook",
+    srcs = [
+        "src/facebook_fold.c",
+        "src/facebook_glue.c",
+    ],
+    headers = [
+        "facebook.h",
+        "src/facebook_glue.h",
+    ],
+    deps = [
+        "//lib/rt/evcontract:evcontract",
+    ],
+    exported_deps = [
+        ":facebook_common",
+        ":facebook_parse",
+        ":facebook_request",
+        "//lib/mod/outcall/catalog:catalog",
+        "//lib/rt/evdecl:evdecl",
+        "//systems/posting/channels/catalog:catalog",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "bench",
+    srcs = ["tests/facebook_bench.c"],
+    headers = ["tests/facebook_bench.h"],
+    exported_deps = [
+        ":facebook",
+        "//lib/base/core:core",
+        "//lib/fmt/cred:cred",
+        "//lib/mod/outcall/catalog:catalog",
+        "//lib/rt/evtest:evtest",
+        "//systems/posting/channels/catalog:catalog",
+    ],
+)
+
+c_test(
+    name = "facebook_request_test",
+    srcs = ["tests/facebook_request_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "facebook_limits_test",
+    srcs = ["tests/facebook_limits_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "facebook_parse_test",
+    srcs = ["tests/facebook_parse_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "facebook_check_test",
+    srcs = ["tests/facebook_check_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "facebook_module_test",
+    srcs = ["tests/facebook_module_test.c"],
+    deps = [":bench"],
+)
+
+c_fuzz(
+    name = "facebook_parse_fuzz",
+    srcs = ["tests/facebook_parse_fuzz.c"],
+    deps = [":facebook_parse"],
+)

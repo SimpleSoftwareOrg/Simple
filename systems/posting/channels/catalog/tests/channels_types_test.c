@@ -36,6 +36,27 @@ static void t_entry_sizes_and_offsets_are_pinned(ctest_t *test) {
     CHECK_EQ_U64(test, offsetof(channels_alert, stopped), 24);
 }
 
+static void t_watch_entry_sizes_and_offsets_are_pinned(ctest_t *test) {
+    CHECK_EQ_U64(test, sizeof(channels_watch_config), 16);
+    CHECK_EQ_U64(test, offsetof(channels_watch_config, first_delay_s), 4);
+    CHECK_EQ_U64(test, offsetof(channels_watch_config, repeat_s), 8);
+    CHECK_EQ_U64(test, offsetof(channels_watch_config, watch_days), 12);
+    CHECK_EQ_U64(test, sizeof(channels_watch_started), 32);
+    CHECK_EQ_U64(test, offsetof(channels_watch_started, call), 16);
+    CHECK_EQ_U64(test, offsetof(channels_watch_started, operation), 20);
+    CHECK_EQ_U64(test, sizeof(channels_confirmed), 32);
+    CHECK_EQ_U64(test, offsetof(channels_confirmed, confirmed_utc), 16);
+    CHECK_EQ_U64(test, offsetof(channels_confirmed, remote_id_bytes), 24);
+    CHECK_EQ_U64(test, sizeof(channels_gone), 32);
+    CHECK_EQ_U64(test, offsetof(channels_gone, gone_utc), 16);
+    CHECK_EQ_U64(test, offsetof(channels_gone, absent_count), 26);
+    CHECK_EQ_U64(test, sizeof(channels_rejected_after), 32);
+    CHECK_EQ_U64(test, offsetof(channels_rejected_after, rejected_utc), 16);
+    CHECK_EQ_U64(test, offsetof(channels_rejected_after, error_code), 24);
+    CHECK_EQ_U64(test, sizeof(channels_watch_until_set), 32);
+    CHECK_EQ_U64(test, offsetof(channels_watch_until_set, until_utc), 16);
+}
+
 static void t_codec_arg_and_done_arg_match_outcall(ctest_t *test) {
     CHECK_EQ_U64(test, sizeof(channels_call_arg), 56);
     CHECK_EQ_U64(test, sizeof(channels_call_arg), sizeof(((outcall_want *)0)->arg));
@@ -109,10 +130,13 @@ static void t_enum_values_are_pinned_by_literal(ctest_t *test) {
     CHECK_EQ_U64(test, CHANNELS_CHECK_PRESENT, 1);
     CHECK_EQ_U64(test, CHANNELS_CHECK_ABSENT, 2);
     CHECK_EQ_U64(test, CHANNELS_CHECK_UNSURE, 3);
+    CHECK_EQ_U64(test, CHANNELS_CHECK_REJECTED_AFTER, 4);
     CHECK_EQ_U64(test, CHANNELS_ALERT_AUTH_EXPIRED, 1);
     CHECK_EQ_U64(test, CHANNELS_ALERT_NOT_CONFIGURED, 2);
     CHECK_EQ_U64(test, CHANNELS_ALERT_REPEATED_FAILURE, 3);
     CHECK_EQ_U64(test, CHANNELS_ALERT_UNKNOWN_GAVE_UP, 4);
+    CHECK_EQ_U64(test, CHANNELS_ALERT_POST_GONE, 5);
+    CHECK_EQ_U64(test, CHANNELS_ALERT_REJECTED_AFTER, 6);
     CHECK_EQ_U64(test, CHANNELS_DONE_FLAG_EXCHANGED, 1);
     CHECK_EQ_U64(test, CHANNELS_DONE_FLAG_NOT_SENT, 2);
     CHECK_EQ_U64(test, CHANNELS_DONE_FLAG_CAPTURED, 4);
@@ -142,6 +166,7 @@ static void t_evcat_values_checks_bounds_and_reserved(ctest_t *test) {
 
 CTEST_SUITE("channels_types",
             {"entry_sizes_and_offsets_are_pinned", t_entry_sizes_and_offsets_are_pinned},
+            {"watch_entry_sizes_and_offsets_are_pinned", t_watch_entry_sizes_and_offsets_are_pinned},
             {"codec_arg_and_done_arg_match_outcall", t_codec_arg_and_done_arg_match_outcall},
             {"operation_and_service_numbers_are_pinned", t_operation_and_service_numbers_are_pinned},
             {"constants_align_with_editorial_catalog", t_constants_align_with_editorial_catalog},

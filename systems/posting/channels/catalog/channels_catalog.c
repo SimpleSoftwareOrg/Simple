@@ -107,6 +107,88 @@ static const ev_field channels_alert_fields[] = {
      .offset = offsetof(channels_alert, reserved), .count = 7},
 };
 
+static const ev_field channels_watch_config_fields[] = {
+    {.name = "person", .scalar = EV_U32, .offset = offsetof(channels_watch_config, person), .count = 1,
+     .bounded = true, .low = 1, .high = UINT32_MAX},
+    {.name = "first_delay_s", .scalar = EV_U32, .offset = offsetof(channels_watch_config, first_delay_s), .count = 1,
+     .bounded = true, .low = CHANNELS_WATCH_FIRST_MIN_S, .high = CHANNELS_WATCH_FIRST_MAX_S},
+    {.name = "repeat_s", .scalar = EV_U32, .offset = offsetof(channels_watch_config, repeat_s), .count = 1,
+     .bounded = true, .low = CHANNELS_WATCH_REPEAT_MIN_S, .high = CHANNELS_WATCH_REPEAT_MAX_S},
+    {.name = "watch_days", .scalar = EV_U16, .offset = offsetof(channels_watch_config, watch_days), .count = 1,
+     .bounded = true, .low = CHANNELS_WATCH_DAYS_MIN, .high = CHANNELS_WATCH_DAYS_MAX},
+    {.name = "reserved", .scalar = EV_U8, .role = EV_RESERVED,
+     .offset = offsetof(channels_watch_config, reserved), .count = 2},
+};
+
+static const ev_field channels_watch_started_fields[] = {
+    {.name = "pub_id", .scalar = EV_U8, .offset = offsetof(channels_watch_started, pub_id),
+     .count = CHANNELS_ID_BYTES},
+    {.name = "call", .scalar = EV_U32, .offset = offsetof(channels_watch_started, call), .count = 1,
+     .bounded = true, .low = 1, .high = UINT32_MAX},
+    {.name = "operation", .scalar = EV_U16, .offset = offsetof(channels_watch_started, operation), .count = 1,
+     .bounded = true, .low = CHANNELS_OP_CHECK, .high = CHANNELS_OP_CHECK},
+    {.name = "channel", .scalar = EV_U8, .offset = offsetof(channels_watch_started, channel), .count = 1,
+     .bounded = true, .low = 1, .high = CHANNELS_CHANNELS_MAX},
+    {.name = "service", .scalar = EV_U8, .offset = offsetof(channels_watch_started, service), .count = 1,
+     .bounded = true, .low = 1, .high = CHANNELS_SERVICES_MAX},
+    {.name = "step", .scalar = EV_U8, .offset = offsetof(channels_watch_started, step), .count = 1,
+     .bounded = true, .low = CHANNELS_STEP_SINGLE, .high = CHANNELS_STEP_MAX},
+    {.name = "reserved", .scalar = EV_U8, .role = EV_RESERVED,
+     .offset = offsetof(channels_watch_started, reserved), .count = 7},
+};
+
+static const ev_field channels_confirmed_fields[] = {
+    {.name = "pub_id", .scalar = EV_U8, .offset = offsetof(channels_confirmed, pub_id), .count = CHANNELS_ID_BYTES},
+    {.name = "confirmed_utc", .scalar = EV_I64, .offset = offsetof(channels_confirmed, confirmed_utc), .count = 1},
+    {.name = "remote_id_bytes", .scalar = EV_U16, .role = EV_TAIL_PART,
+     .offset = offsetof(channels_confirmed, remote_id_bytes), .count = 1,
+     .bounded = true, .low = 0, .high = CHANNELS_REMOTE_ID_MAX},
+    {.name = "channel", .scalar = EV_U8, .offset = offsetof(channels_confirmed, channel), .count = 1,
+     .bounded = true, .low = 1, .high = CHANNELS_CHANNELS_MAX},
+    {.name = "step", .scalar = EV_U8, .offset = offsetof(channels_confirmed, step), .count = 1,
+     .bounded = true, .low = CHANNELS_STEP_SINGLE, .high = CHANNELS_STEP_MAX},
+    {.name = "reserved", .scalar = EV_U8, .role = EV_RESERVED,
+     .offset = offsetof(channels_confirmed, reserved), .count = 4},
+};
+
+static const ev_field channels_gone_fields[] = {
+    {.name = "pub_id", .scalar = EV_U8, .offset = offsetof(channels_gone, pub_id), .count = CHANNELS_ID_BYTES},
+    {.name = "gone_utc", .scalar = EV_I64, .offset = offsetof(channels_gone, gone_utc), .count = 1},
+    {.name = "channel", .scalar = EV_U8, .offset = offsetof(channels_gone, channel), .count = 1,
+     .bounded = true, .low = 1, .high = CHANNELS_CHANNELS_MAX},
+    {.name = "step", .scalar = EV_U8, .offset = offsetof(channels_gone, step), .count = 1,
+     .bounded = true, .low = CHANNELS_STEP_SINGLE, .high = CHANNELS_STEP_MAX},
+    {.name = "absent_count", .scalar = EV_U8, .offset = offsetof(channels_gone, absent_count), .count = 1,
+     .bounded = true, .low = 1, .high = CHANNELS_CHECKS_MAX},
+    {.name = "reserved", .scalar = EV_U8, .role = EV_RESERVED,
+     .offset = offsetof(channels_gone, reserved), .count = 5},
+};
+
+static const ev_field channels_rejected_after_fields[] = {
+    {.name = "pub_id", .scalar = EV_U8, .offset = offsetof(channels_rejected_after, pub_id),
+     .count = CHANNELS_ID_BYTES},
+    {.name = "rejected_utc", .scalar = EV_I64, .offset = offsetof(channels_rejected_after, rejected_utc),
+     .count = 1},
+    {.name = "error_code", .scalar = EV_U32, .offset = offsetof(channels_rejected_after, error_code), .count = 1},
+    {.name = "remote_id_bytes", .scalar = EV_U16, .role = EV_TAIL_PART,
+     .offset = offsetof(channels_rejected_after, remote_id_bytes), .count = 1,
+     .bounded = true, .low = 0, .high = CHANNELS_REMOTE_ID_MAX},
+    {.name = "channel", .scalar = EV_U8, .offset = offsetof(channels_rejected_after, channel), .count = 1,
+     .bounded = true, .low = 1, .high = CHANNELS_CHANNELS_MAX},
+    {.name = "step", .scalar = EV_U8, .offset = offsetof(channels_rejected_after, step), .count = 1,
+     .bounded = true, .low = CHANNELS_STEP_SINGLE, .high = CHANNELS_STEP_MAX},
+};
+
+static const ev_field channels_watch_until_set_fields[] = {
+    {.name = "pub_id", .scalar = EV_U8, .offset = offsetof(channels_watch_until_set, pub_id),
+     .count = CHANNELS_ID_BYTES},
+    {.name = "until_utc", .scalar = EV_I64, .offset = offsetof(channels_watch_until_set, until_utc), .count = 1},
+    {.name = "channel", .scalar = EV_U8, .offset = offsetof(channels_watch_until_set, channel), .count = 1,
+     .bounded = true, .low = 1, .high = CHANNELS_CHANNELS_MAX},
+    {.name = "reserved", .scalar = EV_U8, .role = EV_RESERVED,
+     .offset = offsetof(channels_watch_until_set, reserved), .count = 7},
+};
+
 const ev_entry channels_switch_set_entry = {
     .name = "channels.switch_set", .border = EV_EXTERNAL, .use = EV_CONSUMED,
     .fixed_bytes = sizeof(channels_switch_set),
@@ -145,6 +227,44 @@ const ev_entry channels_alert_entry = {
     .fields = channels_alert_fields,
     .field_count = sizeof channels_alert_fields / sizeof channels_alert_fields[0]};
 
+const ev_entry channels_watch_config_entry = {
+    .name = "channels.watch_config", .border = EV_EXTERNAL, .use = EV_CONSUMED,
+    .fixed_bytes = sizeof(channels_watch_config),
+    .fields = channels_watch_config_fields,
+    .field_count = sizeof channels_watch_config_fields / sizeof channels_watch_config_fields[0]};
+
+const ev_entry channels_watch_started_entry = {
+    .name = "channels.watch_started", .border = EV_EXTERNAL, .use = EV_CONSUMED,
+    .fixed_bytes = sizeof(channels_watch_started),
+    .fields = channels_watch_started_fields,
+    .field_count = sizeof channels_watch_started_fields / sizeof channels_watch_started_fields[0]};
+
+const ev_entry channels_confirmed_entry = {
+    .name = "channels.confirmed", .border = EV_EXTERNAL, .use = EV_CONSUMED,
+    .fixed_bytes = sizeof(channels_confirmed),
+    .fields = channels_confirmed_fields,
+    .field_count = sizeof channels_confirmed_fields / sizeof channels_confirmed_fields[0],
+    .tail = EV_TAIL_TEXT, .tail_max_bytes = CHANNELS_REMOTE_ID_MAX};
+
+const ev_entry channels_gone_entry = {
+    .name = "channels.gone", .border = EV_EXTERNAL, .use = EV_CONSUMED,
+    .fixed_bytes = sizeof(channels_gone),
+    .fields = channels_gone_fields,
+    .field_count = sizeof channels_gone_fields / sizeof channels_gone_fields[0]};
+
+const ev_entry channels_rejected_after_entry = {
+    .name = "channels.rejected_after", .border = EV_EXTERNAL, .use = EV_CONSUMED,
+    .fixed_bytes = sizeof(channels_rejected_after),
+    .fields = channels_rejected_after_fields,
+    .field_count = sizeof channels_rejected_after_fields / sizeof channels_rejected_after_fields[0],
+    .tail = EV_TAIL_TEXT, .tail_max_bytes = CHANNELS_REMOTE_ID_MAX};
+
+const ev_entry channels_watch_until_set_entry = {
+    .name = "channels.watch_until_set", .border = EV_EXTERNAL, .use = EV_CONSUMED,
+    .fixed_bytes = sizeof(channels_watch_until_set),
+    .fields = channels_watch_until_set_fields,
+    .field_count = sizeof channels_watch_until_set_fields / sizeof channels_watch_until_set_fields[0]};
+
 static const ev_entry *const channels_entries[] = {
     &channels_switch_set_entry,
     &channels_started_entry,
@@ -160,6 +280,12 @@ static const ev_entry *const channels_entries[] = {
     &outcall_done_entry,
     &outcall_request_entry,
     &outcall_answered_entry,
+    &channels_watch_config_entry,
+    &channels_watch_started_entry,
+    &channels_confirmed_entry,
+    &channels_gone_entry,
+    &channels_rejected_after_entry,
+    &channels_watch_until_set_entry,
 };
 
 static const ev_catalog *const channels_libraries[] = {&clock_library, &outcall_library};

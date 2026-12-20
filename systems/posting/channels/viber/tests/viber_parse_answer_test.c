@@ -1,0 +1,138 @@
+#include <string.h>
+
+#include "ctest/ctest.h"
+#include "systems/posting/channels/viber/tests/viber_bench.h"
+
+static viber_capture_out cap_slot;
+static viber_parse_scratch scratch_slot;
+
+static void run_http_200(const char *body, outcall_result *out_res, channels_done_arg *out_done) {
+    outcall_answered ans;
+    memset(&ans, 0, sizeof ans);
+    ans.go_seq = 101;
+    ans.status = 200;
+    ans.outcome = 0;
+    ans.exchanged = 1;
+    ans.body_bytes = (uint32_t)strlen(body);
+    viber_bench_run_parse_raw(&ans, core_str_from_cstr(body), &cap_slot);
+    memcpy(out_res, cap_slot.bytes, sizeof *out_res);
+    memcpy(out_done, out_res->done_arg, sizeof *out_done);
+}
+
+static void t_status_zero_extracts_19_digit_message_token(ctest_t *test) {
+    outcall_result res;
+    channels_done_arg done;
+    const char *body = "{\"status\":0,\"status_message\":\"ok\",\"message_token\":5741311803571721087,"
+                       "\"chat_hostname\":\"SN-CHAT-01_\"}";
+    run_http_200(body, &res, &done);
+    CHECK_EQ_U64(test, res.go_seq, 101);
+    CHECK_EQ_U64(test, res.http_status, 200);
+    CHECK_EQ_U64(test, res.outcome, 0);
+    CHECK_EQ_U64(test, res.exchanged, 1);
+    CHECK_EQ_U64(test, done.flags, 1);
+    CHECK_EQ_U64(test, done.error_code, 0);
+    CHECK_EQ_U64(test, done.remote_id_bytes, 19);
+    CHECK_EQ_MEM(test, done.remote_id, done.remote_id_bytes, "5741311803571721087", 19);
+}
+
+static void t_status_zero_keeps_token_above_int64_max_exact(ctest_t *test) {
+    outcall_result res;
+    channels_done_arg done;
+    const char *body = "{\"status\":0,\"status_message\":\"ok\",\"message_token\":9999999999999999999,"
+                       "\"chat_hostname\":\"SN-CHAT-02_\"}";
+    run_http_200(body, &res, &done);
+    CHECK_EQ_U64(test, res.outcome, 0);
+    CHECK_EQ_U64(test, done.remote_id_bytes, 19);
+    CHECK_EQ_MEM(test, done.remote_id, done.remote_id_bytes, "9999999999999999999", 19);
+}
+
+typedef struct viber_status_expect {
+    uint8_t outcome;
+    uint32_t code;
+    uint32_t wait_s;
+} viber_status_expect;
+
+static void check_status_class(ctest_t *test, const char *body, const viber_status_expect *expect) {
+    outcall_result res;
+    channels_done_arg done;
+    run_http_200(body, &res, &done);
+    CHECK_EQ_U64(test, res.http_status, 200);
+    CHECK_EQ_U64(test, res.outcome, expect->outcome);
+    CHECK_EQ_U64(test, res.exchanged, 1);
+    CHECK_EQ_U64(test, res.retry_after_s, expect->wait_s);
+    CHECK_EQ_U64(test, done.flags, 1);
+    CHECK_EQ_U64(test, done.error_code, expect->code);
+    CHECK_EQ_U64(test, done.remote_id_bytes, 0);
+}
+
+static void t_documented_nonzero_statuses_classify_cleanly(ctest_t *test) {
+    static const struct {
+        const char *body;
+        viber_status_expect expect;
+    } cases[] = {
+        {"{\"status\":1,\"status_message\":\"invalidUrl\"}", {1, 1, 0}},
+        {"{\"status\":2,\"status_message\":\"invalidAuthToken\"}", {6, 2, 0}},
+        {"{\"status\":3,\"status_message\":\"badData: caption invalid\"}", {1, 3, 0}},
+        {"{\"status\":4,\"status_message\":\"missingData\"}", {1, 4, 0}},
+        {"{\"status\":7,\"status_message\":\"blocked\"}", {1, 7, 0}},
+        {"{\"status\":10,\"status_message\":\"notAllowed\"}", {6, 10, 0}},
+        {"{\"status\":12,\"status_message\":\"tooManyRequests\"}", {7, 12, 360}},
+    };
+    for (size_t idx = 0; idx < sizeof cases / sizeof cases[0]; idx++) {
+        check_status_class(test, cases[idx].body, &cases[idx].expect);
+    }
+}
+
+static void t_bad_data_keeps_sanitized_status_message_for_person(ctest_t *test) {
+    viber_parsed parsed;
+    const char *body = "{\"status\":3,\"status_message\":\"bad\\tdata\\nfield\"}";
+    viber_parse_body(core_str_from_cstr(body), &scratch_slot, &parsed);
+    CHECK_EQ_U64(test, parsed.outcome, 1);
+    CHECK_EQ_U64(test, parsed.status_code, 3);
+    CHECK_EQ_STR(test, parsed.status_message, "bad data field");
+}
+
+static void t_undocumented_and_out_of_range_statuses_are_bad_answer(ctest_t *test) {
+    static const struct {
+        const char *body;
+        viber_status_expect expect;
+    } cases[] = {
+        {"{\"status\":5,\"status_message\":\"unknown\"}", {4, 5, 0}},
+        {"{\"status\":6,\"status_message\":\"unknown\"}", {4, 6, 0}},
+        {"{\"status\":8,\"status_message\":\"unknown\"}", {4, 8, 0}},
+        {"{\"status\":9,\"status_message\":\"unknown\"}", {4, 9, 0}},
+        {"{\"status\":11,\"status_message\":\"unknown\"}", {4, 11, 0}},
+        {"{\"status\":13,\"status_message\":\"future\"}", {4, 13, 0}},
+        {"{\"status\":99,\"status_message\":\"future\"}", {4, 99, 0}},
+    };
+    for (size_t idx = 0; idx < sizeof cases / sizeof cases[0]; idx++) {
+        check_status_class(test, cases[idx].body, &cases[idx].expect);
+    }
+}
+
+static void t_blob_body_is_parsed_when_present(ctest_t *test) {
+    outcall_answered ans;
+    outcall_result res;
+    channels_done_arg done;
+    const char *body = "{\"status\":0,\"status_message\":\"ok\",\"message_token\":12345678901}";
+    viber_parse_input input = {NULL, 0, (const unsigned char *)body, (uint32_t)strlen(body)};
+    memset(&ans, 0, sizeof ans);
+    ans.go_seq = 102;
+    ans.status = 200;
+    ans.in_blob = 1;
+    ans.exchanged = 1;
+    viber_bench_run_parse(&ans, &input, &cap_slot);
+    memcpy(&res, cap_slot.bytes, sizeof res);
+    memcpy(&done, res.done_arg, sizeof done);
+    CHECK_EQ_U64(test, res.outcome, 0);
+    CHECK_EQ_MEM(test, done.remote_id, done.remote_id_bytes, "12345678901", 11);
+}
+
+CTEST_SUITE("viber_parse_answer",
+            {"status_zero_extracts_19_digit_message_token", t_status_zero_extracts_19_digit_message_token},
+            {"status_zero_keeps_token_above_int64_max_exact", t_status_zero_keeps_token_above_int64_max_exact},
+            {"documented_nonzero_statuses_classify_cleanly", t_documented_nonzero_statuses_classify_cleanly},
+            {"bad_data_keeps_sanitized_status_message_for_person", t_bad_data_keeps_sanitized_status_message_for_person},
+            {"undocumented_and_out_of_range_statuses_are_bad_answer",
+             t_undocumented_and_out_of_range_statuses_are_bad_answer},
+            {"blob_body_is_parsed_when_present", t_blob_body_is_parsed_when_present})

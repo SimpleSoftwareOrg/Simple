@@ -1,0 +1,24 @@
+#ifndef SYSTEMS_POSTING_CHANNELS_INSTAGRAM_SRC_INSTAGRAM_GLUE_H
+#define SYSTEMS_POSTING_CHANNELS_INSTAGRAM_SRC_INSTAGRAM_GLUE_H
+
+#include <stdbool.h>
+#include <stdint.h>
+
+#include "lib/mod/outcall/catalog/outcall_catalog.h"
+#include "lib/rt/evcontract/evcontract.h"
+#include "systems/posting/channels/instagram/src/instagram_part.h"
+
+const instagram_context *instagram_read_context(const ev_view *view);
+const instagram_calls *instagram_read_calls(const ev_view *view);
+
+unsigned char *instagram_emit_request(ev_out *out, const outcall_request *event, uint32_t tail_bytes);
+bool instagram_emit_result(ev_out *out, const outcall_result *event);
+
+void instagram_on_go(const ev_view *view, const ev_head *head, const outcall_go *event, ev_out *out);
+void instagram_on_answered(const ev_view *view, const ev_head *head, const outcall_answered *event, ev_out *out);
+
+void instagram_calls_on_go(void *state, const ev_head *head, const outcall_go *event);
+void instagram_calls_on_result(void *state, const ev_head *head, const outcall_result *event);
+void instagram_calls_on_started(void *state, const ev_head *head, const ev_started *event);
+
+#endif

@@ -1,0 +1,160 @@
+#include <stdint.h>
+
+#include "ctest/ctest.h"
+#include "systems/posting/channels/chan_watch/tests/chan_watch_bench.h"
+
+static void t_default_limits_are_pinned(ctest_t *test) {
+    chan_watch_policy policy;
+    CHECK_EQ_U64(test, CHAN_WATCH_CAP, 1024);
+    CHECK_EQ_U64(test, CHAN_WATCH_MAX_PER_TICK, 8);
+    CHECK_EQ_U64(test, CHAN_WATCH_ABSENT_THRESHOLD, 2);
+    CHECK_EQ_U64(test, CHAN_WATCH_DEFAULT_FIRST_DELAY_S, 600);
+    CHECK_EQ_U64(test, CHAN_WATCH_DEFAULT_REPEAT_S, 21600);
+    CHECK_EQ_U64(test, CHAN_WATCH_DEFAULT_DAYS, 14);
+    CHECK_EQ_U64(test, CHAN_WATCH_MIN_DAYS, 1);
+    CHECK_EQ_U64(test, CHAN_WATCH_MAX_DAYS, 90);
+    CHECK_EQ_U64(test, CHAN_WATCH_MIN_FIRST_DELAY_S, 60);
+    CHECK_EQ_U64(test, CHAN_WATCH_MAX_FIRST_DELAY_S, 86400);
+    CHECK_EQ_U64(test, CHAN_WATCH_MIN_REPEAT_S, 300);
+    CHECK_EQ_U64(test, CHAN_WATCH_MAX_REPEAT_S, 604800);
+    CHECK_EQ_U64(test, CHAN_WATCH_RATE_MIN_S, 360);
+    CHECK_EQ_U64(test, CHAN_WATCH_RATE_MAX_S, 3600);
+    CHECK(test, chan_watch_bench_open());
+    policy = chan_watch_policy_of(chan_watch_bench_book());
+    CHECK_EQ_U64(test, policy.first_delay_s, 600);
+    CHECK_EQ_U64(test, policy.repeat_s, 21600);
+    CHECK_EQ_U64(test, policy.watch_days, 14);
+}
+
+static void setup_and_first_check(ctest_t *test) {
+    uint8_t pub_id[CHANNELS_ID_BYTES];
+    outcall_want want;
+    outcall_done done;
+    chan_watch_pub_view view;
+    chan_watch_bench_make_id(pub_id, 1);
+    CHECK(test, chan_watch_bench_open());
+    CHECK(test, chan_watch_bench_add_channel(3, 3, EDITORIAL_MODE_API, EDITORIAL_CLASS_LISTING));
+    CHECK(test, chan_watch_bench_pub_live(1, 3, CHAN_WATCH_BENCH_BASE_TIME_S, "rmt1"));
+    CHECK(test, chan_watch_bench_tick(0));
+    CHECK_EQ_U64(test, chan_watch_bench_count_kind(CHANNELS_OUTCALL_WANT), 0);
+    CHECK(test, chan_watch_bench_tick(598));
+    CHECK_EQ_U64(test, chan_watch_bench_count_kind(CHANNELS_OUTCALL_WANT), 0);
+    CHECK(test, chan_watch_bench_tick(0));
+    CHECK_EQ_U64(test, chan_watch_bench_count_kind(CHANNELS_OUTCALL_WANT), 1);
+    CHECK(test, chan_watch_bench_find_output(CHANNELS_OUTCALL_WANT, 0, &want, sizeof want));
+    CHECK_EQ_U64(test, want.operation, 4);
+    CHECK_EQ_U64(test, want.service, 3);
+    CHECK_EQ_U64(test, want.attempts_max, 1);
+    done = chan_watch_bench_make_done(want.call, 3, OUTCALL_OUTCOME_OK, CHANNELS_CHECK_PRESENT);
+    CHECK(test, chan_watch_bench_answer(&done));
+    view = chan_watch_of_pub(chan_watch_bench_book(), pub_id);
+    CHECK_EQ_U64(test, view.state, CHAN_WATCH_STATE_CONFIRMED);
+    CHECK_EQ_U64(test, view.next_check_s, 21600);
+}
+
+static void t_first_check_after_ten_minutes_then_six_hour_repeat(ctest_t *test) {
+    setup_and_first_check(test);
+    CHECK(test, chan_watch_bench_tick(0));
+    CHECK(test, chan_watch_bench_tick(21598));
+    CHECK_EQ_U64(test, chan_watch_bench_count_kind(CHANNELS_OUTCALL_WANT), 0);
+    CHECK(test, chan_watch_bench_tick(0));
+    CHECK_EQ_U64(test, chan_watch_bench_count_kind(CHANNELS_OUTCALL_WANT), 1);
+}
+
+static void t_settings_entry_changes_schedule_and_span(ctest_t *test) {
+    uint8_t pub_id[CHANNELS_ID_BYTES];
+    chan_watch_policy policy;
+    chan_watch_pub_view view;
+    chan_watch_bench_make_id(pub_id, 2);
+    CHECK(test, chan_watch_bench_open());
+    CHECK(test, chan_watch_bench_set_config(120, 600, 30));
+    policy = chan_watch_policy_of(chan_watch_bench_book());
+    CHECK_EQ_U64(test, policy.first_delay_s, 120);
+    CHECK_EQ_U64(test, policy.repeat_s, 600);
+    CHECK_EQ_U64(test, policy.watch_days, 30);
+    CHECK(test, chan_watch_bench_add_channel(3, 3, EDITORIAL_MODE_API, EDITORIAL_CLASS_LISTING));
+    CHECK(test, chan_watch_bench_pub_live(2, 3, CHAN_WATCH_BENCH_BASE_TIME_S, "rmt2"));
+    view = chan_watch_of_pub(chan_watch_bench_book(), pub_id);
+    CHECK_EQ_U64(test, view.next_check_s, 120);
+    CHECK_EQ_I64(test, view.until_utc, (int64_t)CHAN_WATCH_BENCH_BASE_TIME_S + 30 * 86400);
+    CHECK(test, chan_watch_bench_tick(0));
+    CHECK(test, chan_watch_bench_tick(119));
+    CHECK_EQ_U64(test, chan_watch_bench_count_kind(CHANNELS_OUTCALL_WANT), 1);
+}
+
+static void t_only_one_check_in_flight_per_channel(ctest_t *test) {
+    chan_watch_channel_info info;
+    CHECK(test, chan_watch_bench_open());
+    CHECK(test, chan_watch_bench_add_channel(3, 3, EDITORIAL_MODE_API, EDITORIAL_CLASS_LISTING));
+    CHECK(test, chan_watch_bench_pub_live(1, 3, CHAN_WATCH_BENCH_BASE_TIME_S, "p1"));
+    CHECK(test, chan_watch_bench_pub_live(2, 3, CHAN_WATCH_BENCH_BASE_TIME_S, "p2"));
+    CHECK(test, chan_watch_bench_tick(0));
+    CHECK(test, chan_watch_bench_tick(600));
+    CHECK_EQ_U64(test, chan_watch_bench_count_kind(CHANNELS_OUTCALL_WANT), 1);
+    info = chan_watch_of_channel(chan_watch_bench_book(), 3);
+    CHECK_EQ_U64(test, info.watch_flying, 1);
+    CHECK_EQ_U64(test, info.waiting, 2);
+    CHECK(test, chan_watch_bench_tick(10));
+    CHECK_EQ_U64(test, chan_watch_bench_count_kind(CHANNELS_OUTCALL_WANT), 0);
+}
+
+static void t_never_starts_while_reactor_has_call_in_flight(ctest_t *test) {
+    chan_watch_channel_info info;
+    CHECK(test, chan_watch_bench_open());
+    CHECK(test, chan_watch_bench_add_channel(3, 3, EDITORIAL_MODE_API, EDITORIAL_CLASS_LISTING));
+    CHECK(test, chan_watch_bench_pub_live(1, 3, CHAN_WATCH_BENCH_BASE_TIME_S, "p1"));
+    CHECK(test, chan_watch_bench_reactor_start(99, 1, 3, 3));
+    CHECK(test, chan_watch_bench_tick(0));
+    CHECK(test, chan_watch_bench_tick(600));
+    CHECK_EQ_U64(test, chan_watch_bench_count_kind(CHANNELS_OUTCALL_WANT), 0);
+    info = chan_watch_of_channel(chan_watch_bench_book(), 3);
+    CHECK_EQ_U64(test, info.reactor_flying, 1);
+    CHECK(test, chan_watch_bench_reactor_end(99, 1, 3));
+    CHECK(test, chan_watch_bench_tick(0));
+    CHECK_EQ_U64(test, chan_watch_bench_count_kind(CHANNELS_OUTCALL_WANT), 1);
+}
+
+static void t_at_most_eight_checks_started_per_tick(ctest_t *test) {
+    CHECK(test, chan_watch_bench_open());
+    for (uint8_t channel = 1; channel <= 12; channel++) {
+        uint8_t service = (uint8_t)(((channel - 1) % 8) + 1);
+        CHECK(test, chan_watch_bench_add_channel(channel, service, EDITORIAL_MODE_API, EDITORIAL_CLASS_LISTING));
+        CHECK(test, chan_watch_bench_pub_live(channel, channel, CHAN_WATCH_BENCH_BASE_TIME_S, "pid"));
+    }
+    CHECK(test, chan_watch_bench_tick(0));
+    CHECK(test, chan_watch_bench_tick(600));
+    CHECK_EQ_U64(test, chan_watch_bench_count_kind(CHANNELS_OUTCALL_WANT), 8);
+    CHECK(test, chan_watch_bench_tick(0));
+    CHECK_EQ_U64(test, chan_watch_bench_count_kind(CHANNELS_OUTCALL_WANT), 4);
+}
+
+static void t_until_slot_and_default_span_stop_watching(ctest_t *test) {
+    uint8_t pub_id[CHANNELS_ID_BYTES];
+    chan_watch_pub_view view;
+    chan_watch_bench_make_id(pub_id, 5);
+    CHECK(test, chan_watch_bench_open());
+    CHECK(test, chan_watch_bench_add_channel(3, 3, EDITORIAL_MODE_API, EDITORIAL_CLASS_LISTING));
+    CHECK(test, chan_watch_bench_pub_live(5, 3, CHAN_WATCH_BENCH_BASE_TIME_S, "end1"));
+    CHECK(test, chan_watch_bench_set_until(5, 3, CHAN_WATCH_BENCH_BASE_TIME_S + 300));
+    view = chan_watch_of_pub(chan_watch_bench_book(), pub_id);
+    CHECK_EQ_I64(test, view.until_utc, CHAN_WATCH_BENCH_BASE_TIME_S + 300);
+    CHECK(test, chan_watch_bench_tick(0));
+    CHECK(test, chan_watch_bench_tick(300));
+    view = chan_watch_of_pub(chan_watch_bench_book(), pub_id);
+    CHECK_EQ_U64(test, view.state, CHAN_WATCH_STATE_NONE);
+    CHECK(test, chan_watch_bench_pub_live(6, 3, CHAN_WATCH_BENCH_BASE_TIME_S, "end2"));
+    CHECK(test, chan_watch_bench_tick(0));
+    CHECK(test, chan_watch_bench_tick(14 * 86400));
+    chan_watch_bench_make_id(pub_id, 6);
+    CHECK_EQ_U64(test, chan_watch_of_pub(chan_watch_bench_book(), pub_id).state, CHAN_WATCH_STATE_NONE);
+}
+
+CTEST_SUITE("chan_watch_schedule",
+            {"default_limits_are_pinned", t_default_limits_are_pinned},
+            {"first_check_after_ten_minutes_then_six_hour_repeat",
+             t_first_check_after_ten_minutes_then_six_hour_repeat},
+            {"settings_entry_changes_schedule_and_span", t_settings_entry_changes_schedule_and_span},
+            {"only_one_check_in_flight_per_channel", t_only_one_check_in_flight_per_channel},
+            {"never_starts_while_reactor_has_call_in_flight", t_never_starts_while_reactor_has_call_in_flight},
+            {"at_most_eight_checks_started_per_tick", t_at_most_eight_checks_started_per_tick},
+            {"until_slot_and_default_span_stop_watching", t_until_slot_and_default_span_stop_watching})

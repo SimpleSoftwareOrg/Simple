@@ -1,0 +1,208 @@
+#include <stdbool.h>
+#include <stddef.h>
+#include <stdint.h>
+#include <string.h>
+
+#include "systems/posting/channels/telegram/src/telegram_parse_part.h"
+
+enum {
+    TG_DRV_ANSWERED = 0,
+    TG_DRV_UNREACHABLE = 1,
+    TG_DRV_TLS = 2,
+    TG_DRV_TIMEOUT = 3,
+    TG_DRV_TOO_LARGE = 4,
+    TG_DRV_BAD_ANSWER = 5,
+    TG_DRV_NO_SECRET = 6,
+    TG_DRV_BUSY = 7,
+    TG_DRV_NO_ROOM = 8,
+    TG_HTTP_OK = 200,
+    TG_HTTP_BAD_REQUEST = 400,
+    TG_HTTP_UNAUTHORIZED = 401,
+    TG_HTTP_FORBIDDEN = 403,
+    TG_HTTP_NOT_FOUND = 404,
+    TG_HTTP_NOT_ACCEPTABLE = 406,
+    TG_HTTP_PAYLOAD_TOO_LARGE = 413,
+    TG_HTTP_UNSUPPORTED_MEDIA = 415,
+    TG_HTTP_UNPROCESSABLE = 422,
+    TG_HTTP_TOO_MANY = 429
+};
+
+typedef struct tg_verdict_ctx {
+    const telegram_parse_input *input;
+    const telegram_json_doc *doc;
+    telegram_parsed *parsed;
+    channels_done_arg done;
+} tg_verdict_ctx;
+
+static uint32_t clamp_wait(uint32_t first, uint32_t second) {
+    uint32_t chosen = first > second ? first : second;
+    return chosen > CHANNELS_WAIT_MAX_S ? (uint32_t)CHANNELS_WAIT_MAX_S : chosen;
+}
+
+static void copy_ref(const telegram_ref *call_ref, channels_done_arg *done) {
+    uint8_t count;
+    if (call_ref == NULL || call_ref->bytes == 0) return;
+    count = call_ref->bytes <= CHANNELS_CALL_REF_MAX ? call_ref->bytes : CHANNELS_CALL_REF_MAX;
+    memcpy(done->remote_id, call_ref->value, count);
+    done->remote_id_bytes = count;
+}
+
+static void finish(tg_verdict_ctx *ctx, uint8_t outcome, uint8_t exchanged) {
+    const outcall_answered *event = ctx->input->event;
+    ctx->parsed->result.go_seq = event->go_seq;
+    ctx->parsed->result.http_status = event->status <= CHANNELS_HTTP_STATUS_MAX ? event->status : 0;
+    ctx->parsed->result.outcome = outcome;
+    ctx->parsed->result.exchanged = exchanged;
+    memcpy(ctx->parsed->result.done_arg, &ctx->done, sizeof ctx->done);
+}
+
+static uint8_t driver_other_of(uint8_t drv, uint8_t *exchanged) {
+    if (drv == TG_DRV_TOO_LARGE || drv == TG_DRV_NO_ROOM) return OUTCALL_OUTCOME_TOO_LARGE;
+    if (drv == TG_DRV_BAD_ANSWER) return OUTCALL_OUTCOME_BAD_ANSWER;
+    if (drv == TG_DRV_NO_SECRET) {
+        *exchanged = 0u;
+        return OUTCALL_OUTCOME_NOT_CONFIGURED;
+    }
+    return drv == TG_DRV_BUSY ? OUTCALL_OUTCOME_LIMITED : OUTCALL_OUTCOME_UNKNOWN;
+}
+
+static uint8_t driver_outcome_of(uint8_t drv, uint8_t event_exchanged, uint8_t *exchanged) {
+    *exchanged = 1u;
+    if (drv == TG_DRV_UNREACHABLE || drv == TG_DRV_TLS) {
+        *exchanged = event_exchanged != 0 ? 1u : 0u;
+        return OUTCALL_OUTCOME_UNREACHABLE;
+    }
+    if (drv == TG_DRV_TIMEOUT) {
+        *exchanged = event_exchanged != 0 ? 1u : 0u;
+        return OUTCALL_OUTCOME_TIMEOUT;
+    }
+    return driver_other_of(drv, exchanged);
+}
+
+static void map_driver_failure(tg_verdict_ctx *ctx) {
+    const outcall_answered *event = ctx->input->event;
+    uint8_t exchanged = 1u;
+    uint8_t outcome = driver_outcome_of(event->outcome, event->exchanged, &exchanged);
+    memset(&ctx->done, 0, sizeof ctx->done);
+    ctx->done.flags = exchanged != 0 ? CHANNELS_DONE_FLAG_EXCHANGED : CHANNELS_DONE_FLAG_NOT_SENT;
+    ctx->parsed->result.retry_after_s = clamp_wait(event->retry_after_s, 0);
+    finish(ctx, outcome, exchanged);
+}
+
+static void copy_desc(const telegram_json_doc *doc, telegram_parsed *parsed) {
+    if (doc->desc_bytes == 0) return;
+    memcpy(parsed->description, doc->description, doc->desc_bytes);
+    parsed->desc_bytes = doc->desc_bytes;
+}
+
+static bool has_valid_msg_result(const telegram_json_doc *doc) {
+    return doc->result_kind == TG_RES_OBJ && doc->has_message_id != 0 && doc->message_id > 0;
+}
+
+static void finish_msg_ok(tg_verdict_ctx *ctx) {
+    telegram_parse_format_remote(ctx->doc, ctx->done.remote_id, &ctx->done.remote_id_bytes);
+    ctx->parsed->has_ok_true = 1;
+    ctx->parsed->has_message_id = 1;
+    ctx->parsed->message_id = ctx->doc->message_id;
+    finish(ctx, OUTCALL_OUTCOME_OK, 1u);
+}
+
+static void judge_ok_true(tg_verdict_ctx *ctx) {
+    uint16_t operation = ctx->input->operation;
+    memset(&ctx->done, 0, sizeof ctx->done);
+    ctx->done.flags = CHANNELS_DONE_FLAG_EXCHANGED;
+    if (operation == CHANNELS_OP_DELETE && ctx->doc->result_kind == TG_RES_TRUE) {
+        copy_ref(ctx->input->call_ref, &ctx->done);
+        ctx->parsed->has_ok_true = 1;
+        ctx->parsed->has_delete_true = 1;
+        finish(ctx, OUTCALL_OUTCOME_OK, 1u);
+        return;
+    }
+    if ((operation == CHANNELS_OP_SEND || operation == CHANNELS_OP_EDIT) && has_valid_msg_result(ctx->doc)) {
+        finish_msg_ok(ctx);
+        return;
+    }
+    finish(ctx, OUTCALL_OUTCOME_BAD_ANSWER, 1u);
+}
+
+static bool is_content_refusal(uint32_t code) {
+    if (code == TG_HTTP_BAD_REQUEST || code == TG_HTTP_NOT_FOUND || code == TG_HTTP_NOT_ACCEPTABLE) return true;
+    return code == TG_HTTP_UNSUPPORTED_MEDIA || code == TG_HTTP_UNPROCESSABLE;
+}
+
+static uint8_t classify_http_error(uint32_t code) {
+    if (code == TG_HTTP_TOO_MANY) return OUTCALL_OUTCOME_LIMITED;
+    if (code == TG_HTTP_UNAUTHORIZED || code == TG_HTTP_FORBIDDEN) return OUTCALL_OUTCOME_UNAUTHORIZED;
+    if (code == TG_HTTP_PAYLOAD_TOO_LARGE) return OUTCALL_OUTCOME_TOO_LARGE;
+    if (is_content_refusal(code)) return OUTCALL_OUTCOME_REFUSED;
+    return code >= 500u && code <= 599u ? OUTCALL_OUTCOME_UNKNOWN : OUTCALL_OUTCOME_BAD_ANSWER;
+}
+
+static void judge_error_code(tg_verdict_ctx *ctx, uint32_t code) {
+    uint8_t outcome;
+    memset(&ctx->done, 0, sizeof ctx->done);
+    ctx->done.flags = CHANNELS_DONE_FLAG_EXCHANGED;
+    ctx->done.error_code = code;
+    copy_desc(ctx->doc, ctx->parsed);
+    if (code == TG_HTTP_BAD_REQUEST && ctx->input->operation == CHANNELS_OP_EDIT && ctx->doc->not_modified != 0) {
+        copy_ref(ctx->input->call_ref, &ctx->done);
+        ctx->parsed->not_modified = 1;
+        finish(ctx, OUTCALL_OUTCOME_OK, 1u);
+        return;
+    }
+    outcome = classify_http_error(code);
+    if (outcome == OUTCALL_OUTCOME_LIMITED || outcome == OUTCALL_OUTCOME_UNKNOWN) {
+        ctx->parsed->result.retry_after_s = clamp_wait(ctx->input->event->retry_after_s, ctx->doc->retry_after_s);
+    }
+    finish(ctx, outcome, 1u);
+}
+
+static void judge_non_200_fallback(tg_verdict_ctx *ctx) {
+    uint16_t status = ctx->input->event->status;
+    uint8_t outcome = OUTCALL_OUTCOME_BAD_ANSWER;
+    memset(&ctx->done, 0, sizeof ctx->done);
+    ctx->done.flags = CHANNELS_DONE_FLAG_EXCHANGED;
+    ctx->done.error_code = status;
+    if (status == TG_HTTP_TOO_MANY) outcome = OUTCALL_OUTCOME_LIMITED;
+    else if (status == TG_HTTP_UNAUTHORIZED || status == TG_HTTP_FORBIDDEN) outcome = OUTCALL_OUTCOME_UNAUTHORIZED;
+    else if (status == TG_HTTP_PAYLOAD_TOO_LARGE) outcome = OUTCALL_OUTCOME_TOO_LARGE;
+    else if (status >= 500u && status <= 599u) outcome = OUTCALL_OUTCOME_UNKNOWN;
+    if (outcome == OUTCALL_OUTCOME_LIMITED || outcome == OUTCALL_OUTCOME_UNKNOWN) {
+        ctx->parsed->result.retry_after_s = clamp_wait(ctx->input->event->retry_after_s, 0);
+    }
+    finish(ctx, outcome, 1u);
+}
+
+static void judge_parsed(tg_verdict_ctx *ctx) {
+    uint16_t status = ctx->input->event->status;
+    if (status == TG_HTTP_OK && ctx->doc->ok_state == 1u) {
+        judge_ok_true(ctx);
+        return;
+    }
+    if (ctx->doc->ok_state == 2u) {
+        uint32_t code = ctx->doc->has_error_code != 0 ? ctx->doc->error_code : (uint32_t)status;
+        if (status >= 400u && status <= 599u && ctx->doc->has_error_code == 0) code = status;
+        judge_error_code(ctx, code);
+        return;
+    }
+    judge_non_200_fallback(ctx);
+}
+
+bool telegram_parse_answer(const telegram_parse_input *input, telegram_parsed *parsed) {
+    telegram_json_doc doc;
+    tg_verdict_ctx ctx = {.input = input, .doc = &doc, .parsed = parsed};
+    if (parsed == NULL) return false;
+    memset(parsed, 0, sizeof *parsed);
+    if (input == NULL || input->event == NULL) return false;
+    memset(&doc, 0, sizeof doc);
+    if (input->event->outcome != TG_DRV_ANSWERED) {
+        map_driver_failure(&ctx);
+        return true;
+    }
+    if (!telegram_parse_json(input, &doc)) {
+        judge_non_200_fallback(&ctx);
+        return true;
+    }
+    judge_parsed(&ctx);
+    return true;
+}

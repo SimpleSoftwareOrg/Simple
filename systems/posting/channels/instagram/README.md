@@ -1,0 +1,63 @@
+# Instagram channel codec
+
+Pure request builder and answer parser for the Instagram Graph API publishing flow in `systems/posting/channels`.
+Host is `graph.facebook.com`, Graph API version lives in one constant (`/v21.0` in `src/instagram_common.c`), and
+service number is `CHANNELS_SERVICE_PHOTO_NET` (`5`).
+
+## Layout note
+
+`tools/evborders.py` recognizes system packages at depth 4 (`systems/<system>/<subsystem>/<module>/BUCK`), so both
+`instagram_request` and `instagram_parse` live as separate `c_library` targets inside one `BUCK` file at
+`systems/posting/channels/instagram/BUCK`, sharing `instagram_common` and using a numbered glue family
+(`src/instagram_glue.c` for `instagram_module` / `instagram.request` and `src/instagram_glue_2.c` for
+`instagram_2_module` / `instagram.parse`).
+
+## Operations
+
+| `operation` | `step` | Method and path template | Body template |
+|---|---|---|---|
+| `CHANNELS_OP_SEND` (1) | 0 or 1 | `POST /v21.0/<IDENTITY IG_USER_ID>/media` | `image_url=<pct>&caption=<pct>` |
+| `CHANNELS_OP_CHECK` (4) | 1 | `GET /v21.0/<container-id>?fields=status_code` | empty |
+| `CHANNELS_OP_PUBLISH_STEP` (6) | 2 | `POST /v21.0/<IDENTITY IG_USER_ID>/media_publish` | `creation_id=<pct>` |
+| `CHANNELS_OP_CHECK` (4) | 0 or 2 | `GET /v21.0/<IDENTITY IG_USER_ID>/media?fields=id,caption,timestamp,permalink&limit=10` | empty |
+| `EDIT`, `DELETE`, `TOKEN_REFRESH`, `NONE` | any | refused locally before any call | `OUTCALL_OUTCOME_REFUSED`, `error_code = INSTAGRAM_REFUSE_UNSUPPORTED_OP` |
+
+Every request uses `Authorization: Bearer <SECRET IG_ACCESS_TOKEN>` via `lib/fmt/cred` templates. Neither the token
+nor the IG user id ever appears in any emitted event or state. Form fields are percent-encoded with `lib/fmt/pct`.
+
+## Limits and local refusals
+
+- Defaults (overridden by non-zero `editorial_channel_desc` fields): 2,200 UTF-8 code points, 30 hashtags, 20 mentions.
+- Hashtags and mentions count `#` and `@` at word starts followed by an ASCII word byte or non-ASCII UTF-8 lead byte.
+- Text-only posts (empty `image_url`), non-`https://` image URLs, invalid UTF-8, invalid container ids (outside
+  `[A-Za-z0-9_-]` or longer than 31 bytes), and encoded bodies above `CRED_BODY_MAX` (16,384 B) are refused before send.
+- All local refusals return `exchanged = 0`, `http_status = 0`, `done_arg.flags = CHANNELS_DONE_FLAG_NOT_SENT`, and
+  `done_arg.error_code = instagram_refuse_reason`.
+
+## Answer classification
+
+- Step 1 / step 2 2xx: requires JSON object with valid `"id"` (1..31 B for step 1, 1..36 B for step 2).
+- Container state 2xx: `FINISHED` and `PUBLISHED` -> `CHECK_PRESENT`; `IN_PROGRESS` -> `CHECK_UNSURE`; `ERROR` and
+  `EXPIRED` -> `CHECK_ABSENT`; anything else -> `BAD_ANSWER`.
+- Listing check 2xx: matches an item with valid UTC timestamp `>= start_utc` whose caption matches the target prefix
+  (first 64 bytes when target length is 64, exact match when shorter). Clean miss -> `CHECK_ABSENT`; missing target,
+  missing caption/id, or malformed timestamp -> `CHECK_UNSURE`; invalid envelope -> `BAD_ANSWER`.
+- Graph API errors: `190` -> `UNAUTHORIZED`; `4`, `17`, `32`, `613`, HTTP `429`, `9`/`2207042` -> `LIMITED`;
+  `10`, `200..299` -> `UNAUTHORIZED`; `9007`/`2207027` on step 2 -> `LIMITED` (wait); `1`, `2`, HTTP `5xx` -> `UNKNOWN`;
+  `100`, `36003` -> `REFUSED`; unknown code or malformed error object -> `BAD_ANSWER`.
+- Driver errors preserve `exchanged` in `done_arg.flags`. An exchanged failure on step 2 never reports clean refusal.
+
+## Assumed, to check against the live service
+
+- Access token template uses `CRED_SECRET` `IG_ACCESS_TOKEN` (no refresh flow is specified for this task); switch to
+  `CRED_TAKEN` if a token-refresh call is added later.
+- Graph API path version `/v21.0` and `application/x-www-form-urlencoded` encoding with `%20` spaces.
+- `channels_done_arg` (48 B) has no URL field, so `outcall.result` carries `remote_id` only; `instagram_parse_answer`
+  also returns `permalink` in `instagram_parse_outcome`.
+- `channels_catalog.h` has no distinct "not supported" or "wait" outcome code: unsupported ops use
+  `OUTCALL_OUTCOME_REFUSED` with `error_code = INSTAGRAM_REFUSE_UNSUPPORTED_OP`, and container-not-ready (`9007` /
+  `2207027`) uses `OUTCALL_OUTCOME_LIMITED`.
+- `instagram_glue_2.c` lists `CHANNELS_OUTCALL_REQUEST` in `instagram_answered_emits` because `tools/evborders.py`
+  requires every kind reserved in the first glue file of a family to appear in sibling glue emit tables.
+- Caption limit `2200` and hashtag limit `30` match `docs/posting/channels.md`; mention limit `20` is not a field
+  in `editorial_channel_desc`, so it stays at 20.

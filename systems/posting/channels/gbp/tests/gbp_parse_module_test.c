@@ -1,0 +1,70 @@
+#include <string.h>
+
+#include "ctest/ctest.h"
+#include "systems/posting/channels/gbp/tests/gbp_parse_bench.h"
+
+static void t_module_claims_service_3_go_and_ignores_unknown_seq(ctest_t *test) {
+    static const char body[] =
+        "{\"name\":\"accounts/1/locations/2/localPosts/m1\",\"state\":\"LIVE\"}";
+    uint64_t go_seq;
+    outcall_answered answered;
+    outcall_result result;
+    channels_done_arg done;
+    CHECK(test, gbp_pbench_open());
+    go_seq = gbp_pbench_fold_go(GBP_SERVICE, CHANNELS_OP_SEND, GBP_PBENCH_CALL);
+    CHECK(test, go_seq != 0);
+    memset(&answered, 0, sizeof answered);
+    answered.go_seq = go_seq + 99;
+    answered.status = 200;
+    answered.exchanged = 1;
+    CHECK_EQ_I64(test, gbp_pbench_step_answered(&answered, core_str_from_cstr(body)), EVTEST_OK);
+    CHECK_EQ_U64(test, gbp_pbench_outputs(), 0);
+    answered.go_seq = go_seq;
+    CHECK_EQ_I64(test, gbp_pbench_step_answered(&answered, core_str_from_cstr(body)), EVTEST_OK);
+    CHECK(test, gbp_pbench_result(&result));
+    done = gbp_pbench_done_of(&result);
+    CHECK_EQ_U64(test, result.outcome, OUTCALL_OUTCOME_OK);
+    CHECK(test, core_str_eq((core_str_t){done.remote_id, done.remote_id_bytes},
+                            core_str_from_cstr("accounts/1/locations/2/localPosts/m1")));
+}
+
+static void t_module_ignores_other_service_and_clears_on_start(ctest_t *test) {
+    uint64_t go_seq;
+    outcall_answered answered;
+    CHECK(test, gbp_pbench_open());
+    CHECK(test, gbp_pbench_fold_go(4, CHANNELS_OP_SEND, 1) != 0);
+    CHECK_EQ_U64(test, gbp_pbench_state()->calls[0].go_seq, 0);
+    go_seq = gbp_pbench_fold_go(GBP_SERVICE, CHANNELS_OP_DELETE, 2);
+    CHECK(test, go_seq != 0);
+    CHECK(test, gbp_pbench_start(2));
+    memset(&answered, 0, sizeof answered);
+    answered.go_seq = go_seq;
+    answered.status = 200;
+    answered.exchanged = 1;
+    CHECK_EQ_I64(test, gbp_pbench_step_answered(&answered, core_str_from_cstr("{}")), EVTEST_OK);
+    CHECK_EQ_U64(test, gbp_pbench_outputs(), 0);
+}
+
+static void t_module_reports_no_secret_and_handles_missing_driver_secret(ctest_t *test) {
+    uint64_t go_seq;
+    outcall_answered answered;
+    outcall_result result;
+    channels_done_arg done;
+    CHECK(test, gbp_pbench_open());
+    go_seq = gbp_pbench_fold_go(GBP_SERVICE, CHANNELS_OP_SEND, 3);
+    memset(&answered, 0, sizeof answered);
+    answered.go_seq = go_seq;
+    answered.outcome = GBP_DRIVER_NO_SECRET;
+    CHECK_EQ_I64(test, gbp_pbench_step_answered(&answered, core_str_from_cstr("")), EVTEST_OK);
+    CHECK(test, gbp_pbench_result(&result));
+    done = gbp_pbench_done_of(&result);
+    CHECK_EQ_U64(test, result.outcome, OUTCALL_OUTCOME_NOT_CONFIGURED);
+    CHECK_EQ_U64(test, done.flags, CHANNELS_DONE_FLAG_NOT_SENT);
+}
+
+CTEST_SUITE("gbp_parse_module",
+            {"module_claims_service_3_go_and_ignores_unknown_seq",
+             t_module_claims_service_3_go_and_ignores_unknown_seq},
+            {"module_ignores_other_service_and_clears_on_start", t_module_ignores_other_service_and_clears_on_start},
+            {"module_reports_no_secret_and_handles_missing_driver_secret",
+             t_module_reports_no_secret_and_handles_missing_driver_secret})
