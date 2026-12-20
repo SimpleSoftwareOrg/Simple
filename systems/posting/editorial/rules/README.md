@@ -1,0 +1,90 @@
+# editorial.rules
+
+Pure module for `systems/posting` subsystem `editorial` that decides when an approved post may go out and
+which text may not be published. All state lives in caller-owned `rules_state`; there is no allocation, no
+writable static data, no I/O, and no clock read.
+
+## Capacities and limits
+
+| Resource | Limit | On overflow or violation |
+|---|---:|---|
+| Channels | 16 (ids 1..16) | `RULES_REFUSE_BAD_CHANNEL` |
+| Quiet local dates | 64 | `RULES_REFUSE_FULL` |
+| Restricted terms | 128 | `RULES_REFUSE_FULL` |
+| Restricted term length | 64 UTF-8 bytes (1..64, no NUL) | `RULES_REFUSE_TERM_TOO_LONG` / `RULES_REFUSE_BAD_TERM` |
+| Scheduled post slots | 256 | `RULES_REFUSE_FULL` |
+| Supported years | 1970..2199 (days 0..84005) | `RULES_TIME_INVALID` / `RULES_REFUSE_BAD_DATE` |
+| UTC offset range | -64800..64800 seconds | `RULES_REFUSE_BAD_RULE` |
+| Backward day search bound | 366 days | stops search and reports first refusal reason |
+
+## Local time and daylight saving
+
+The venue time zone is configured by `rules_zone_set` using two offsets (`std_offset_s`, `dst_offset_s`) and two
+switch rules of the form "last Sunday of month M at hour H UTC". Both northern and southern hemisphere month
+orders are supported. A fixed-offset zone sets `std_offset_s == dst_offset_s` with both months zero.
+
+- `rules_utc_to_local` computes civil date, clock time, weekday (0 Monday .. 6 Sunday), local day, offset, and
+  `is_dst`.
+- `rules_local_to_utc` returns:
+  - `RULES_TIME_UNIQUE` when the wall time maps to one UTC instant;
+  - `RULES_TIME_NONEXISTENT` for the skipped spring-forward hour (`utc` uses `std_offset_s`, `alt_utc` uses
+    `dst_offset_s`);
+  - `RULES_TIME_AMBIGUOUS` for the repeated fall-back hour (`utc` is the earlier instant, `alt_utc` is the
+    later instant);
+  - `RULES_TIME_INVALID` for out-of-range dates, times, or invalid zone rules.
+
+## Cadence and channel order
+
+Each channel has a `rules_cadence_set`: `max_per_day`, preferred local `pref_hour`/`pref_minute`,
+`quiet_weekdays` bitmask (bit 0 Monday .. bit 6 Sunday), `lead_s` before `event_start_utc`, `forbid_prices`,
+`order_rank` (0 unordered, 1..16 lower goes first), and `min_gap_s` after the preceding ordered channel.
+
+`rules_schedule_post` computes the target local day from `event_start_utc - lead_s` (clamped to at least
+`approved_utc`) and searches backward down to the approval day for the latest free day at the preferred local
+time. It enforces:
+
+- `due_utc >= approved_utc` and `due_utc <= event_start_utc` (`RULES_REFUSE_TOO_LATE`);
+- not a quiet weekday or quiet date (`RULES_REFUSE_QUIET_DAY`);
+- day post count for the channel below `max_per_day` (`RULES_REFUSE_CADENCE_LIMIT`);
+- minimum gap from earlier-ranked channels and no conflict with later-ranked channels already scheduled for
+  the same `event_id` (`RULES_REFUSE_CHANNEL_ORDER`, or `RULES_REFUSE_TOO_LATE` when shifting past event start).
+
+When a day is quiet or full and no earlier free day exists, the first refusal reason encountered is returned.
+`rules_post_reject_reason` maps `RULES_REFUSE_QUIET_DAY`, `RULES_REFUSE_RESTRICTED_TERM`, and
+`RULES_REFUSE_CADENCE_LIMIT` to `EDITORIAL_POST_REJECT_*` constants.
+
+## Restricted terms and prices
+
+- All text and term inputs are strictly validated as RFC 3629 UTF-8 before any search. Invalid UTF-8 always
+  returns `RULES_REFUSE_INVALID_UTF8` with `term_len == 0` and never reports a term or price match.
+- Restricted terms match whole words only (boundaries are start/end of text or any non-word codepoint; word
+  codepoints are ASCII `A-Z`, `a-z`, `0-9`, `_`, and Cyrillic `U+0400..U+04FF`).
+- Case folding covers ASCII `A-Z` and Cyrillic `U+0410..U+044F`. Characters outside those ranges (such as
+  `U+0401`/`U+0451`) are compared unchanged.
+- `rules_check_text` scans left-to-right and reports the first matching position (longest term on ties at the
+  same offset), copying the stored term bytes into `rules_text_answer.term`.
+- `rules_check_prices` detects digits (`[0-9]+([.,][0-9]+)?`) preceded or followed (with optional space, tab,
+  or NBSP) by a currency token from: euro sign (`€`), `EUR`, `BGN`, `lv`/`lv.`, or Cyrillic `лв`/`лв.`
+  (case-insensitive, whole-token boundaries). `rules_check_post_text` enforces the price check only when the
+  channel has `forbid_prices == 1`.
+
+## Missing catalog entries
+
+- `rules_post_text_req` is an in-memory call struct (carries a pointer) passed to `rules_check_post_text`.
+- `systems/posting/editorial/catalog` has no entries for rule settings yet. This module takes plain structs in
+`rules.h`: `rules_zone_set` (16 B), `rules_cadence_set` (16 B), `rules_quiet_date_set` (4 B), and
+`rules_slot_set` (32 B). A later catalog task should add entries for zone, cadence, quiet date add/remove,
+restricted term add/remove (64 B tail), and scheduled slot set/remove.
+
+## Files
+
+- `rules.h` — public types, capacities, refusal codes, and entry functions.
+- `src/rules_internal.h` — internal declarations shared by `src/*.c`.
+- `src/rules_time.c` — Gregorian calendar and DST zone conversions.
+- `src/rules_state.c` — state initialization, setting folds, and selectors.
+- `src/rules_cadence.c` — cadence and channel-order scheduling.
+- `src/rules_utf8.c` — strict UTF-8 decoding, case folding, and word boundaries.
+- `src/rules_terms.c` — restricted-term matching and post text checks.
+- `src/rules_price.c` — currency price pattern detection.
+- `tests/` — `rules_time_test.c`, `rules_cadence_test.c`, `rules_terms_test.c`, `rules_price_test.c`,
+  `rules_capacity_test.c`, and `rules_fuzz.c`.
