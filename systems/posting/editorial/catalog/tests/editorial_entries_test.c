@@ -370,6 +370,25 @@ static void t_rule_and_schedule_layouts(ctest_t *test) {
     CHECK_EQ_U64(test, 32 + evcat_payload_max(&editorial_missed_limit_set_entry), 40);
 }
 
+static void t_drafting_entry_layouts(ctest_t *test) {
+    CHECK_EQ_U64(test, sizeof(editorial_planning_window_set), 8);
+    CHECK_EQ_U64(test, offsetof(editorial_planning_window_set, days_before), 0);
+    CHECK_EQ_U64(test, offsetof(editorial_planning_window_set, reserved), 2);
+    CHECK_EQ_U64(test, editorial_planning_window_set_entry.fixed_bytes, 8);
+    CHECK_EQ_I64(test, editorial_planning_window_set_entry.tail, EV_TAIL_NONE);
+    CHECK_EQ_U64(test, 32 + evcat_payload_max(&editorial_planning_window_set_entry), 40);
+    CHECK_EQ_U64(test, sizeof(editorial_pub_attention), 40);
+    CHECK_EQ_U64(test, offsetof(editorial_pub_attention, pub_id), 0);
+    CHECK_EQ_U64(test, offsetof(editorial_pub_attention, post_id), 16);
+    CHECK_EQ_U64(test, offsetof(editorial_pub_attention, revision), 32);
+    CHECK_EQ_U64(test, offsetof(editorial_pub_attention, channel), 36);
+    CHECK_EQ_U64(test, offsetof(editorial_pub_attention, reason), 37);
+    CHECK_EQ_U64(test, offsetof(editorial_pub_attention, reserved), 38);
+    CHECK_EQ_U64(test, editorial_pub_attention_needed_entry.fixed_bytes, 40);
+    CHECK_EQ_I64(test, editorial_pub_attention_needed_entry.tail, EV_TAIL_NONE);
+    CHECK_EQ_U64(test, 32 + evcat_payload_max(&editorial_pub_attention_needed_entry), 72);
+}
+
 CTEST_SUITE("editorial_entries",
             {"post_drafted_layout", t_post_drafted_layout},
             {"post_stale_layout", t_post_stale_layout},
@@ -391,4 +410,5 @@ CTEST_SUITE("editorial_entries",
             {"draft_wanted_layout", t_draft_wanted_layout},
             {"post_request_layouts", t_post_request_layouts},
             {"pub_request_layouts", t_pub_request_layouts},
-            {"rule_and_schedule_layouts", t_rule_and_schedule_layouts})
+            {"rule_and_schedule_layouts", t_rule_and_schedule_layouts},
+            {"drafting_entry_layouts", t_drafting_entry_layouts})

@@ -250,6 +250,30 @@ static void t_request_entries_accept_out_of_range_business_fields(ctest_t *test)
     CHECK_EQ_I64(test, evcat_layout(&editorial_pub_due_wanted_entry, payload, sizeof due), EVCAT_NOT_ZERO);
 }
 
+static void t_drafting_entry_bounds_enforced(ctest_t *test) {
+    editorial_planning_window_set window = {.days_before = 1};
+    editorial_pub_attention attention = {.revision = 1, .channel = 16, .reason = 4};
+    CHECK_EQ_U64(test, EDITORIAL_PLANNING_WINDOW_MIN_DAYS, 1);
+    CHECK_EQ_U64(test, EDITORIAL_PLANNING_WINDOW_DEFAULT_DAYS, 30);
+    CHECK_EQ_U64(test, EDITORIAL_PLANNING_WINDOW_MAX_DAYS, 365);
+    CHECK_EQ_U64(test, EDITORIAL_ATTENTION_EVENT_CHANGED, 1);
+    CHECK_EQ_U64(test, EDITORIAL_ATTENTION_EVENT_REMOVED, 2);
+    CHECK_EQ_U64(test, EDITORIAL_ATTENTION_EVENT_CANCELLED, 3);
+    CHECK_EQ_U64(test, EDITORIAL_ATTENTION_EVENT_HIDDEN, 4);
+    CHECK(test, fixed_valid(&editorial_planning_window_set_entry, &window, sizeof window));
+    window.days_before = 365;
+    CHECK(test, fixed_valid(&editorial_planning_window_set_entry, &window, sizeof window));
+    window.days_before = 0;
+    CHECK(test, !fixed_valid(&editorial_planning_window_set_entry, &window, sizeof window));
+    window.days_before = 366;
+    CHECK(test, !fixed_valid(&editorial_planning_window_set_entry, &window, sizeof window));
+    CHECK(test, fixed_valid(&editorial_pub_attention_needed_entry, &attention, sizeof attention));
+    attention.reason = 0;
+    CHECK(test, !fixed_valid(&editorial_pub_attention_needed_entry, &attention, sizeof attention));
+    attention.reason = 5;
+    CHECK(test, !fixed_valid(&editorial_pub_attention_needed_entry, &attention, sizeof attention));
+}
+
 CTEST_SUITE("editorial_values",
             {"states_hold_stated_values", t_states_hold_stated_values},
             {"actors_modes_classes_and_image_rules", t_actors_modes_classes_and_image_rules},
@@ -264,4 +288,5 @@ CTEST_SUITE("editorial_values",
             {"rule_bounds_enforced", t_rule_bounds_enforced},
             {"term_and_missed_bounds_enforced", t_term_and_missed_bounds_enforced},
             {"request_entries_accept_out_of_range_business_fields",
-             t_request_entries_accept_out_of_range_business_fields})
+             t_request_entries_accept_out_of_range_business_fields},
+            {"drafting_entry_bounds_enforced", t_drafting_entry_bounds_enforced})

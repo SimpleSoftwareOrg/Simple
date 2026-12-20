@@ -1,0 +1,67 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "drafting",
+    srcs = glob(["src/*.c"]),
+    headers = ["drafting.h"] + glob(["src/*.h"]),
+    deps = [
+        "//lib/fmt/sha256:sha256",
+        "//lib/mod/clock/catalog:wake",
+        "//lib/rt/evcontract:evcontract",
+        "//systems/posting/foreign:foreign",
+    ],
+    exported_deps = [
+        "//lib/mod/clock/catalog:catalog",
+        "//lib/rt/evdecl:evdecl",
+        "//systems/posting/editorial/catalog:catalog",
+        "//systems/venue/calendar/catalog:catalog",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "bench",
+    srcs = ["tests/drafting_bench.c"],
+    headers = ["tests/drafting_bench.h"],
+    exported_deps = [
+        ":drafting",
+        "//lib/rt/evtest:evtest",
+        "//systems/posting/foreign:foreign",
+    ],
+)
+
+c_test(
+    name = "drafting_route_test",
+    srcs = ["tests/drafting_route_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "drafting_content_test",
+    srcs = ["tests/drafting_content_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "drafting_change_test",
+    srcs = ["tests/drafting_change_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "drafting_window_test",
+    srcs = ["tests/drafting_window_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "drafting_stored_test",
+    srcs = ["tests/drafting_stored_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_fuzz(
+    name = "drafting_fuzz",
+    srcs = ["tests/drafting_fuzz.c"],
+    deps = [":drafting", "//lib/rt/evtest:evtest", "//systems/posting/foreign:foreign"],
+)

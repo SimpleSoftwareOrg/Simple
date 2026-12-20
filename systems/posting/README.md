@@ -16,18 +16,22 @@ Design notes live in [docs/posting/](../../docs/posting/README.md):
 
 System number 7 (1 `venue`, 2 `money`, 3 `outside`, 4 `front`, 5 `trade`, 6 `house`).
 Subsystems:
-- `editorial` (slot 1) — built: catalog (43 entries), `posts`, `publications`, `schedule`, `editorial_rules`.
+- `editorial` (slot 1) — built: catalog (45 entries), `posts`, `publications`, `schedule`, `editorial_rules`,
+  `drafting`.
 - `channels` (slot 2) — planned: API channel codecs, sync reactors, and `outcall.queue`.
 - `watch` (slot 3) — planned: read-back checks for listing channels.
 - `assist` (slot 4) — planned: manual operator packs and desk jobs.
 
 ## Built so far
 
-- `systems/posting/editorial/catalog` — 43-entry `posting.editorial` catalog (16 original facts, 23 external
-  request/report/rule/missed entries, 2 internal handoff entries, `clock.tick`, `clock.wake`), lock file, and tests.
-- `systems/posting/editorial/posts`, `publications`, `schedule`, `editorial_rules` — event-driven modules with selectors,
-  handlers, folds, tests, and fuzz targets.
-- `systems/posting/system` — composition root declaring `posting_system` with subsystem `editorial`, plus
-  system-level wiring, state-table, clock, restart, and rule tests.
+- `systems/posting/foreign` — 7-entry `posting.foreign` catalog referencing Venue `calendar` event facts, lock
+  file, and tests.
+- `systems/posting/editorial/catalog` — 45-entry `posting.editorial` catalog (16 original facts, 23 external
+  request/report/rule/missed entries, 2 internal handoff entries, `clock.tick`, `clock.wake`,
+  `editorial.planning_window_set`, `editorial.pub_attention_needed`), lock file, and tests.
+- `systems/posting/editorial/posts`, `publications`, `schedule`, `editorial_rules`, `drafting` — event-driven modules
+  with selectors, handlers, folds, tests, and fuzz targets.
+- `systems/posting/system` — composition root declaring `posting_system` with subsystem `editorial` and
+  `posting.foreign`, plus system-level wiring, state-table, clock, restart, rule, and drafting flow tests.
 
-Not yet built: `drafting`, `channels`, `watch`, `assist`, wiring into `apps/club`, and MCP tool.
+Not yet built: `channels`, `watch`, `assist`, wiring into `apps/club`, and MCP tool.

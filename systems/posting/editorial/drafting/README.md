@@ -1,0 +1,81 @@
+# editorial.drafting
+
+Pure event-driven module that creates and refreshes post requests from mirrored Venue calendar events.
+It holds no writable static data, performs no I/O, reads no clock, and calls no other system module.
+It reads Venue calendar facts through `systems/posting/foreign` (`posting.foreign`) and emits only request and
+attention events; `posts` decides every post transition.
+
+Design sources: [docs/posting/content.md](../../../../docs/posting/content.md),
+[docs/posting/records.md](../../../../docs/posting/records.md), and
+[docs/posting/channels.md](../../../../docs/posting/channels.md).
+
+## Inputs folded
+
+Foreign Venue calendar facts (`posting.foreign`):
+- `calendar.event_set` (61440): created, changed, published, cancelled, or hidden
+- `calendar.event_named` (61441): event display name (up to 56 B)
+- `calendar.event_slugged` (61442): event slug (up to 56 B)
+- `calendar.event_removed` (61443): event removed
+- `calendar.event_content_set` (61444): DJs, EN/BG descriptions and teasers, EN/BG dress code, and cut bits
+- `calendar.event_tickets_set` (61445): ticket rows and ticket cut bit
+- `calendar.event_images_set` (61446): ordered image variants, public HTTPS URLs, and image cut bit
+
+Editorial catalog entries (`posting.editorial`):
+- `editorial.route_set`, `editorial.channel_set`, `editorial.planning_window_set`
+- `editorial.post_drafted`, `editorial.post_stale`, `editorial.post_approved`, `editorial.post_scheduled`,
+  `editorial.post_rejected`, `editorial.post_withdrawn`
+- `editorial.pub_due`, `editorial.pub_live`, `editorial.pub_attention_needed`
+- `clock.tick`, `clock.wake`
+
+## Outputs emitted
+
+- `editorial.draft_wanted` (revision 1, system actor, at most 16 per step or tick)
+- `editorial.edit_wanted` (revision + 1, system actor, at most 16 per step)
+- `editorial.stale_wanted` (reason `EVENT_CHANGED` 1 or `CHANNEL_DISABLED` 5, at most 64 per step)
+- `editorial.withdraw_wanted` (reason `EVENT_REMOVED` 2 or `EVENT_CANCELLED` 3, at most 64 per step)
+- `editorial.pub_attention_needed` (reason `REMOVED` 2, `CANCELLED` 3, `HIDDEN` 4, at most 64 per step)
+- `clock.wake` (immediate follow-up when more than 16 drafts are ready, or next planning-window opening)
+
+## Identity, content, and change rules
+
+- `post_id` is the first 16 bytes of `SHA-256(event_id || channel || lang)`.
+- `source_hash` is a two-level SHA-256 over core event fields, name, slug, DJs, language-specific teaser, description,
+  and dress code, ticket rows, ordered image rows (including public URLs), language cut mask, and language.
+- Draft text assembles name, short description, full description, `Lineup:`, `Dress code:`, `Tickets:` (EUR cents,
+  `free` at 0, `(per couple)` when set), and a reserved `Cut: ...` suffix naming set cut bits for that language.
+- Text is capped at 8,192 bytes on a valid UTF-8 boundary while keeping the `Cut: ...` suffix intact.
+- Images hold up to 4 ordered variant names (`a-z`, `0-9`, `-`, 32 B zero-padded slots), never URLs or bytes.
+- Published events inside `[event_start_utc - days_before * 86400, event_start_utc)` get one draft per enabled route
+  on an enabled channel matching `brand` (or `extra_brands` when flagged), `kind_mask`, and `require_named`.
+- Changed published events refresh `draft`, `stale`, and `rejected` posts (`edit_wanted`), mark `approved` and
+  `scheduled` posts stale (`stale_wanted`), and leave `live` publications alone while counting them in
+  `drafting_live_changed_count`.
+- Cancelled, hidden, or removed events withdraw non-live posts and emit `editorial.pub_attention_needed` for live
+  publications (never deleting anything on any channel).
+- Disabling a route or channel stops new drafts and marks unmatched unapproved drafts stale (`CHANNEL_DISABLED`).
+
+## Selectors
+
+| Function | Purpose |
+|---|---|
+| `drafting_window_days` | Planning window in days (default 30, bounds 1..365). |
+| `drafting_routes` | Copies configured routes sorted by `route_id`. |
+| `drafting_channels` | Copies configured channels sorted by channel number. |
+| `drafting_event_channels` | Sorted unique channel numbers that have posts for an event. |
+| `drafting_waiting_count` | Published events with an undrafted route waiting to enter the window. |
+| `drafting_live_changed_count` | Live posts whose published event changed since drafting. |
+| `drafting_attention_count` | Publications marked with any attention bit. |
+| `drafting_event_cut_mask` | Combined 9-bit cut mask for an event. |
+| `drafting_cut_mask_for_lang` | Cut bits affecting a given draft language. |
+| `drafting_unapplied_count` | Count of invalid or over-capacity folded records. |
+
+## Limits and failure cases
+
+- Capacities: 64 events, 2,048 posts, 4,096 publications, 64 routes, 16 channels.
+- Planning window: default 30 days, valid range 1..365 days; out-of-range values are ignored and bump `unapplied`.
+- Tick batch cap: 16 `draft_wanted` per tick; excess drafts emit `clock.wake` (`after_s = 1`) for the next tick.
+- State size: `drafting_state` is 1,849,512 bytes; `drafting_scratch` is 34,624 bytes.
+- Stored values with bad lengths, counts, ranges, padding, or unknown ids are ignored and bump `unapplied`.
+- `drafting_in_window` and `drafting_waiting_window` guard `start_utc - now_utc` against signed 64-bit overflow.
+- Borders check allows `systems/posting/editorial/drafting` to depend on `systems/posting/foreign` and
+  `systems/venue/calendar/catalog` (catalogs only; never `systems/venue/shared/venue_calendar_content`).

@@ -10,18 +10,20 @@
 #include "lib/rt/evwire/evwire.h"
 #include "lib/sim/simclock/simclock.h"
 #include "systems/posting/editorial/catalog/editorial_catalog.h"
+#include "systems/posting/editorial/drafting/drafting.h"
 #include "systems/posting/editorial/posts/posts.h"
 #include "systems/posting/editorial/publications/publications.h"
 #include "systems/posting/editorial/editorial_rules/rules.h"
 #include "systems/posting/editorial/schedule/schedule.h"
+#include "systems/posting/foreign/posting_foreign.h"
 
 enum {
     POSTING_BENCH_KINDS = 256,
     POSTING_BENCH_REFS = 256,
     POSTING_BENCH_INSTANCES = 8,
-    POSTING_BENCH_AREA_BYTES = 524288,
-    POSTING_BENCH_SCRATCH_BYTES = 4096,
-    POSTING_BENCH_RECORDS_MAX = 64,
+    POSTING_BENCH_AREA_BYTES = 4194304,
+    POSTING_BENCH_SCRATCH_BYTES = 65536,
+    POSTING_BENCH_RECORDS_MAX = 128,
     POSTING_BENCH_START_UTC = 1800000000
 };
 
@@ -31,7 +33,7 @@ typedef struct posting_bench_record {
 } posting_bench_record;
 
 typedef struct posting_bench {
-    const ev_system *systems[1];
+    const ev_system *systems[2];
     ev_application application;
     evplan plan;
     _Alignas(8) evplan_kind kinds[POSTING_BENCH_KINDS];
@@ -40,6 +42,7 @@ typedef struct posting_bench {
     evstep_area area;
     simclock_t clock;
     uint64_t next_seq;
+    uint64_t next_origin_seq;
     uint32_t tick_at_s;
     uint32_t record_count;
     posting_bench_record records[POSTING_BENCH_RECORDS_MAX];
@@ -47,6 +50,7 @@ typedef struct posting_bench {
 
 bool posting_bench_open(posting_bench *bench, evwire_mode mode, evwire_report *report);
 evstep_rc posting_bench_step(posting_bench *bench, uint16_t kind, const void *payload, uint32_t len);
+evstep_rc posting_bench_routed(posting_bench *bench, uint16_t kind, const void *payload, uint32_t len);
 bool posting_bench_restart(posting_bench *bench);
 uint32_t posting_bench_count_kind(const posting_bench *bench, uint16_t kind);
 const posting_bench_record *posting_bench_first_kind(const posting_bench *bench, uint16_t kind);
@@ -55,6 +59,7 @@ const posts_state *posting_bench_posts(const posting_bench *bench);
 const publications_book *posting_bench_pubs(const posting_bench *bench);
 const schedule_state *posting_bench_schedule(const posting_bench *bench);
 const rules_state *posting_bench_rules(const posting_bench *bench);
+const drafting_state *posting_bench_drafting(const posting_bench *bench);
 
 typedef struct posting_bench_call {
     int64_t due_utc;

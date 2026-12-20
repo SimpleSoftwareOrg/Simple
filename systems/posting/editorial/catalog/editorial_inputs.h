@@ -33,7 +33,9 @@ enum {
     EDITORIAL_SCHEDULE_CHECKED = EDITORIAL_SCOPE * EV_SCOPE_KINDS + 39,
     EDITORIAL_PUB_DUE_CHECKED = EDITORIAL_SCOPE * EV_SCOPE_KINDS + 40,
     EDITORIAL_CLOCK_TICK = EDITORIAL_SCOPE * EV_SCOPE_KINDS + 41,
-    EDITORIAL_CLOCK_WAKE = EDITORIAL_SCOPE * EV_SCOPE_KINDS + 42
+    EDITORIAL_CLOCK_WAKE = EDITORIAL_SCOPE * EV_SCOPE_KINDS + 42,
+    EDITORIAL_PLANNING_WINDOW_SET = EDITORIAL_SCOPE * EV_SCOPE_KINDS + 43,
+    EDITORIAL_PUB_ATTENTION_NEEDED = EDITORIAL_SCOPE * EV_SCOPE_KINDS + 44
 };
 
 enum {
@@ -45,7 +47,17 @@ enum {
     EDITORIAL_RULE_DAY_MAX = 84005,
     EDITORIAL_RULE_TERM_MAX = 64,
     EDITORIAL_MISSED_LIMIT_MIN_S = 60,
-    EDITORIAL_MISSED_LIMIT_MAX_S = 604800
+    EDITORIAL_MISSED_LIMIT_MAX_S = 604800,
+    EDITORIAL_PLANNING_WINDOW_MIN_DAYS = 1,
+    EDITORIAL_PLANNING_WINDOW_DEFAULT_DAYS = 30,
+    EDITORIAL_PLANNING_WINDOW_MAX_DAYS = 365
+};
+
+enum {
+    EDITORIAL_ATTENTION_EVENT_CHANGED = 1,
+    EDITORIAL_ATTENTION_EVENT_REMOVED = 2,
+    EDITORIAL_ATTENTION_EVENT_CANCELLED = 3,
+    EDITORIAL_ATTENTION_EVENT_HIDDEN = 4
 };
 
 enum {
@@ -67,7 +79,9 @@ enum {
     EDITORIAL_RULE_SLOT_SET_BYTES = 32,
     EDITORIAL_RULE_SLOT_REMOVED_BYTES = 24,
     EDITORIAL_POST_MISSED_BYTES = 32,
-    EDITORIAL_MISSED_LIMIT_SET_BYTES = 8
+    EDITORIAL_MISSED_LIMIT_SET_BYTES = 8,
+    EDITORIAL_PLANNING_WINDOW_SET_BYTES = 8,
+    EDITORIAL_PUB_ATTENTION_BYTES = 40
 };
 
 typedef struct editorial_draft_wanted {
@@ -258,6 +272,20 @@ typedef struct editorial_missed_limit_set {
     uint8_t reserved[4];
 } editorial_missed_limit_set;
 
+typedef struct editorial_planning_window_set {
+    uint16_t days_before;
+    uint8_t reserved[6];
+} editorial_planning_window_set;
+
+typedef struct editorial_pub_attention {
+    uint8_t pub_id[EDITORIAL_ID_BYTES];
+    uint8_t post_id[EDITORIAL_ID_BYTES];
+    uint32_t revision;
+    uint8_t channel;
+    uint8_t reason;
+    uint8_t reserved[2];
+} editorial_pub_attention;
+
 _Static_assert(sizeof(editorial_draft_wanted) == EDITORIAL_DRAFT_WANTED_BYTES, "editorial.draft_wanted is 232 bytes");
 _Static_assert(sizeof(editorial_approve_wanted) == EDITORIAL_APPROVE_WANTED_BYTES,
                "editorial.approve_wanted is 64 bytes");
@@ -291,6 +319,10 @@ _Static_assert(sizeof(editorial_rule_slot_removed) == EDITORIAL_RULE_SLOT_REMOVE
 _Static_assert(sizeof(editorial_post_missed) == EDITORIAL_POST_MISSED_BYTES, "editorial.post_missed is 32 bytes");
 _Static_assert(sizeof(editorial_missed_limit_set) == EDITORIAL_MISSED_LIMIT_SET_BYTES,
                "editorial.missed_limit_set is 8 bytes");
+_Static_assert(sizeof(editorial_planning_window_set) == EDITORIAL_PLANNING_WINDOW_SET_BYTES,
+               "editorial.planning_window_set is 8 bytes");
+_Static_assert(sizeof(editorial_pub_attention) == EDITORIAL_PUB_ATTENTION_BYTES,
+               "editorial.pub_attention_needed is 40 bytes");
 
 extern const ev_entry editorial_draft_wanted_entry;
 extern const ev_entry editorial_edit_wanted_entry;
@@ -317,5 +349,7 @@ extern const ev_entry editorial_post_missed_entry;
 extern const ev_entry editorial_missed_limit_set_entry;
 extern const ev_entry editorial_schedule_checked_entry;
 extern const ev_entry editorial_pub_due_checked_entry;
+extern const ev_entry editorial_planning_window_set_entry;
+extern const ev_entry editorial_pub_attention_needed_entry;
 
 #endif

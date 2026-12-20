@@ -1,0 +1,280 @@
+#include <stddef.h>
+#include <stdint.h>
+#include <string.h>
+
+#include "lib/mod/clock/catalog/clockwake.h"
+#include "systems/posting/editorial/drafting/src/drafting_internal.h"
+
+static const uint8_t ATTENTION_BITS[5] = {0u, 1u, 2u, 4u, 8u};
+
+static drafting_scratch *get_scratch(ev_out *out) {
+    uint32_t bytes = 0;
+    void *room = ev_scratch(out, &bytes);
+    return (room != NULL && bytes >= sizeof(drafting_scratch)) ? room : NULL;
+}
+
+static ev_bytes read_tail(const ev_view *view) {
+    uint32_t bytes = 0;
+    const unsigned char *ptr = ev_view_tail(view, &bytes);
+    return (ev_bytes){.bytes = ptr, .len = bytes};
+}
+
+static void init_ctx(drafting_emit_ctx *ctx, const drafting_state *state, const ev_head *head, ev_out *out) {
+    memset(ctx, 0, sizeof *ctx); ctx->state = state; ctx->room = get_scratch(out); ctx->out = out;
+    ctx->now_utc = head != NULL ? drafting_time_us_to_utc(head->time_us) : 0; ctx->seq = head != NULL ? head->seq : 0;
+}
+static void load_merged(const drafting_state *state, const uint8_t event_id[CALENDAR_ID_BYTES], drafting_event *merged) {
+    drafting_slot slot = drafting_find_event_slot(state, event_id);
+    if (slot.found) { *merged = state->events[slot.index]; return; }
+    memset(merged, 0, sizeof *merged); memcpy(merged->event_id, event_id, CALENDAR_ID_BYTES);
+}
+static void emit_wake_step(const drafting_emit_ctx *ctx) {
+    clockwake_need need = {.seconds = 1u, .data_time = false};
+    if (ctx->need_wake) (void)clockwake_after_step(ctx->out, EDITORIAL_CLOCK_WAKE, need, ctx->state->wake_s);
+}
+
+static bool fill_draft_req(drafting_emit_ctx *ctx, const drafting_event *event,
+                           const drafting_route *route, uint32_t revision) {
+    editorial_draft_wanted *req = &ctx->room->draft;
+    memset(req, 0, sizeof *req);
+    if (!drafting_post_id(event->event_id, route->channel, route->lang, req->post_id)) return false;
+    if (!drafting_source_hash(event, route->lang, req->source_hash)) return false;
+    req->text_bytes = drafting_assemble_text(event, route->lang, ctx->room->text, ctx->room->suffix);
+    memcpy(req->event_id, event->event_id, CALENDAR_ID_BYTES);
+    req->event_start_utc = event->core.start_utc;
+    req->revision = revision;
+    req->channel = route->channel;
+    req->brand = event->core.brand;
+    req->kind = event->core.kind;
+    req->image_count = drafting_select_images(event, req->images, ctx->room->image_order);
+    memcpy(req->lang, route->lang, EDITORIAL_LANG_BYTES);
+    req->origin = EDITORIAL_ORIGIN_SYSTEM;
+    req->actor = EDITORIAL_ORIGIN_SYSTEM;
+    return true;
+}
+
+static bool emit_draft_req(drafting_emit_ctx *ctx, const drafting_event *event,
+                           const drafting_route *route, uint32_t revision) {
+    unsigned char *slot; uint16_t text_len;
+    if (!fill_draft_req(ctx, event, route, revision)) return false;
+    text_len = ctx->room->draft.text_bytes;
+    slot = revision == 1u ? drafting_emit_draft(ctx->out, &ctx->room->draft, text_len)
+                          : drafting_emit_edit(ctx->out, &ctx->room->draft, text_len);
+    if (slot == NULL) return false;
+    if (text_len > 0) memcpy(slot, ctx->room->text, text_len);
+    ev_commit(ctx->out); return true;
+}
+static void emit_stale(drafting_emit_ctx *ctx, const drafting_post *post, uint8_t reason) {
+    editorial_stale_wanted req = {.cause_event_seq = ctx->seq, .revision = post->revision,
+                                  .reason = reason, .actor = EDITORIAL_ORIGIN_SYSTEM};
+    if (ctx->stales >= DRAFTING_ACTION_BATCH_MAX) return;
+    memcpy(req.post_id, post->post_id, EDITORIAL_ID_BYTES);
+    if (drafting_emit_stale(ctx->out, &req)) ctx->stales += 1u;
+}
+static void emit_withdraw(drafting_emit_ctx *ctx, const drafting_post *post, uint8_t reason, const char *note) {
+    uint16_t note_len = drafting_u16_of(drafting_u32_from_size(strlen(note)));
+    editorial_note_wanted req = {.revision = post->revision, .note_bytes = note_len, .reason = reason,
+                                 .actor = EDITORIAL_ORIGIN_SYSTEM, .sender = EDITORIAL_ORIGIN_SYSTEM};
+    unsigned char *slot;
+    if (ctx->withdraws >= DRAFTING_ACTION_BATCH_MAX) return;
+    memcpy(req.post_id, post->post_id, EDITORIAL_ID_BYTES);
+    slot = drafting_emit_withdraw(ctx->out, &req, note_len);
+    if (slot == NULL) return;
+    if (note_len > 0) memcpy(slot, note, note_len);
+    ev_commit(ctx->out); ctx->withdraws += 1u;
+}
+static void emit_attention(drafting_emit_ctx *ctx, const drafting_pub *pub, uint8_t reason) {
+    editorial_pub_attention req = {.revision = pub->revision, .channel = pub->channel, .reason = reason};
+    if (reason < 1u || reason > 4u || ctx->attentions >= DRAFTING_ACTION_BATCH_MAX) return;
+    if ((pub->attention_mask & ATTENTION_BITS[reason]) != 0) return;
+    memcpy(req.pub_id, pub->pub_id, EDITORIAL_ID_BYTES); memcpy(req.post_id, pub->post_id, EDITORIAL_ID_BYTES);
+    if (drafting_emit_attn(ctx->out, &req)) ctx->attentions += 1u;
+}
+static void try_create_draft(drafting_emit_ctx *ctx, const drafting_event *event, const drafting_route *route) {
+    if (ctx->drafts >= DRAFTING_TICK_BATCH_MAX) { ctx->need_wake = true; return; }
+    if (emit_draft_req(ctx, event, route, 1u)) ctx->drafts += 1u;
+}
+static bool post_is_refreshable(uint8_t state) {
+    return state == EDITORIAL_POST_DRAFT || state == EDITORIAL_POST_STALE_STATE || state == EDITORIAL_POST_REJECTED_STATE;
+}
+static bool post_needs_stale(uint8_t state) {
+    return state == EDITORIAL_POST_APPROVED_STATE || state == EDITORIAL_POST_SCHEDULED_STATE;
+}
+
+static void sync_existing_post(drafting_emit_ctx *ctx, const drafting_event *event,
+                               const drafting_route *route, const drafting_post *post) {
+    uint8_t hash[EDITORIAL_HASH_BYTES];
+    if (!drafting_source_hash(event, route->lang, hash)) return;
+    if (memcmp(hash, post->source_hash, EDITORIAL_HASH_BYTES) == 0) return;
+    if (drafting_post_has_live(ctx->state, post->post_id, post->revision)) return;
+    if (post_is_refreshable(post->state) && post->revision < UINT32_MAX && ctx->edits < DRAFTING_TICK_BATCH_MAX) {
+        if (emit_draft_req(ctx, event, route, post->revision + 1u)) ctx->edits += 1u;
+        return;
+    }
+    if (post_needs_stale(post->state)) emit_stale(ctx, post, EDITORIAL_STALE_EVENT_CHANGED);
+}
+
+static void sync_event_routes(drafting_emit_ctx *ctx, const drafting_event *event, bool allow_create) {
+    bool inside = drafting_in_window(ctx->now_utc, event->core.start_utc, drafting_window_days(ctx->state));
+    uint8_t post_id[EDITORIAL_ID_BYTES];
+    if (event->has_core == 0 || event->core.status != DRAFTING_STATUS_PUBLISHED) return;
+    for (size_t index = 0; index < DRAFTING_ROUTES_CAP; index++) {
+        const drafting_route *route = &ctx->state->routes[index];
+        drafting_slot slot;
+        if (!drafting_route_matches(ctx->state, route, event)) continue;
+        if (!drafting_post_id(event->event_id, route->channel, route->lang, post_id)) continue;
+        slot = drafting_find_post_slot(ctx->state, post_id);
+        if (!slot.found && allow_create && inside) try_create_draft(ctx, event, route);
+        if (slot.found) sync_existing_post(ctx, event, route, &ctx->state->posts[slot.index]);
+    }
+}
+
+static void notify_post_live_pubs(drafting_emit_ctx *ctx, const uint8_t post_id[EDITORIAL_ID_BYTES], uint8_t reason) {
+    for (size_t pub_index = 0; pub_index < DRAFTING_PUBS_CAP; pub_index++) {
+        const drafting_pub *pub = &ctx->state->pubs[pub_index];
+        if (pub->used == 0 || pub->state != EDITORIAL_PUB_LIVE_STATE) continue;
+        if (memcmp(pub->post_id, post_id, EDITORIAL_ID_BYTES) == 0) emit_attention(ctx, pub, reason);
+    }
+}
+
+static void maybe_withdraw_post(drafting_emit_ctx *ctx, const drafting_post *post, uint8_t reason, const char *note) {
+    if (drafting_post_has_live(ctx->state, post->post_id, post->revision)) return;
+    if (post->state == EDITORIAL_POST_DRAFT || post->state == EDITORIAL_POST_STALE_STATE ||
+        post_needs_stale(post->state)) {
+        emit_withdraw(ctx, post, reason, note);
+    }
+}
+
+static void withdraw_event_posts(drafting_emit_ctx *ctx, const uint8_t event_id[CALENDAR_ID_BYTES],
+                                 uint8_t withdraw_reason, uint8_t attention_reason) {
+    const char *note = withdraw_reason == EDITORIAL_WITHDRAW_EVENT_CANCELLED ? "event cancelled"
+                       : (attention_reason == EDITORIAL_ATTENTION_EVENT_HIDDEN ? "event hidden" : "event removed");
+    for (size_t index = 0; index < DRAFTING_POSTS_CAP; index++) {
+        const drafting_post *post = &ctx->state->posts[index];
+        if (post->used == 0 || memcmp(post->event_id, event_id, CALENDAR_ID_BYTES) != 0) continue;
+        maybe_withdraw_post(ctx, post, withdraw_reason, note);
+        notify_post_live_pubs(ctx, post->post_id, attention_reason);
+    }
+}
+
+void drafting_on_cal_set(const ev_view *view, const ev_head *head, const calendar_event_set *event, ev_out *out) {
+    drafting_emit_ctx ctx;
+    init_ctx(&ctx, drafting_read_state(view), head, out);
+    if (ctx.state == NULL || ctx.room == NULL) return;
+    load_merged(ctx.state, event->event_id, &ctx.room->merged);
+    if (!drafting_apply_core(&ctx.room->merged, event)) return;
+    if (event->status == DRAFTING_STATUS_PUBLISHED) {
+        sync_event_routes(&ctx, &ctx.room->merged, true); emit_wake_step(&ctx);
+    } else if (event->status == DRAFTING_STATUS_CANCELLED) {
+        withdraw_event_posts(&ctx, event->event_id, EDITORIAL_WITHDRAW_EVENT_CANCELLED, EDITORIAL_ATTENTION_EVENT_CANCELLED);
+    } else if (event->status == DRAFTING_STATUS_HIDDEN) {
+        withdraw_event_posts(&ctx, event->event_id, EDITORIAL_WITHDRAW_EVENT_REMOVED, EDITORIAL_ATTENTION_EVENT_HIDDEN);
+    }
+}
+void drafting_on_cal_name(const ev_view *view, const ev_head *head, const calendar_put_name *event, ev_out *out) {
+    drafting_emit_ctx ctx; init_ctx(&ctx, drafting_read_state(view), head, out);
+    if (ctx.state == NULL || ctx.room == NULL) return;
+    load_merged(ctx.state, event->event_id, &ctx.room->merged);
+    if (!drafting_apply_name(&ctx.room->merged, event, read_tail(view))) return;
+    sync_event_routes(&ctx, &ctx.room->merged, true); emit_wake_step(&ctx);
+}
+void drafting_on_cal_slug(const ev_view *view, const ev_head *head, const calendar_put_name *event, ev_out *out) {
+    drafting_emit_ctx ctx; init_ctx(&ctx, drafting_read_state(view), head, out);
+    if (ctx.state == NULL || ctx.room == NULL) return;
+    load_merged(ctx.state, event->event_id, &ctx.room->merged);
+    if (drafting_apply_slug(&ctx.room->merged, event, read_tail(view))) sync_event_routes(&ctx, &ctx.room->merged, false);
+}
+void drafting_on_cal_drop(const ev_view *view, const ev_head *head, const calendar_drop_event *event, ev_out *out) {
+    drafting_emit_ctx ctx; init_ctx(&ctx, drafting_read_state(view), head, out);
+    if (ctx.state != NULL && ctx.room != NULL)
+        withdraw_event_posts(&ctx, event->event_id, EDITORIAL_WITHDRAW_EVENT_REMOVED, EDITORIAL_ATTENTION_EVENT_REMOVED);
+}
+void drafting_on_cal_body(const ev_view *view, const ev_head *head, const calendar_event_content_set *event, ev_out *out) {
+    drafting_emit_ctx ctx; init_ctx(&ctx, drafting_read_state(view), head, out);
+    if (ctx.state == NULL || ctx.room == NULL) return;
+    load_merged(ctx.state, event->event_id, &ctx.room->merged);
+    if (drafting_apply_content(&ctx.room->merged, event, read_tail(view))) sync_event_routes(&ctx, &ctx.room->merged, false);
+}
+void drafting_on_cal_tix(const ev_view *view, const ev_head *head, const calendar_event_tickets_set *event, ev_out *out) {
+    drafting_emit_ctx ctx; init_ctx(&ctx, drafting_read_state(view), head, out);
+    if (ctx.state == NULL || ctx.room == NULL) return;
+    load_merged(ctx.state, event->event_id, &ctx.room->merged);
+    if (drafting_apply_tickets(&ctx.room->merged, event, read_tail(view))) sync_event_routes(&ctx, &ctx.room->merged, false);
+}
+void drafting_on_cal_img(const ev_view *view, const ev_head *head, const calendar_event_images_set *event, ev_out *out) {
+    drafting_emit_ctx ctx; init_ctx(&ctx, drafting_read_state(view), head, out);
+    if (ctx.state == NULL || ctx.room == NULL) return;
+    load_merged(ctx.state, event->event_id, &ctx.room->merged);
+    if (drafting_apply_images(&ctx.room->merged, event, read_tail(view))) sync_event_routes(&ctx, &ctx.room->merged, false);
+}
+static void stale_unmatched_drafts(drafting_emit_ctx *ctx, const drafting_route *override_route,
+                                   const drafting_channel *override_channel) {
+    for (size_t index = 0; index < DRAFTING_POSTS_CAP; index++) {
+        const drafting_post *post = &ctx->state->posts[index];
+        if (post->used == 0 || post->state != EDITORIAL_POST_DRAFT) continue;
+        if (!drafting_post_matches_any_route(ctx->state, post, override_route, override_channel))
+            emit_stale(ctx, post, EDITORIAL_STALE_CHANNEL_DISABLED);
+    }
+}
+static void maybe_draft_route(drafting_emit_ctx *ctx, const drafting_event *event, const drafting_route *route) {
+    uint8_t post_id[EDITORIAL_ID_BYTES];
+    if (!drafting_post_id(event->event_id, route->channel, route->lang, post_id)) return;
+    if (!drafting_find_post_slot(ctx->state, post_id).found) try_create_draft(ctx, event, route);
+}
+static void draft_events_for_route(drafting_emit_ctx *ctx, const drafting_route *route, uint16_t window_days) {
+    size_t count = drafting_ordered_events(ctx->state, ctx->room->order);
+    for (size_t index = 0; index < count; index++) {
+        const drafting_event *event = &ctx->state->events[ctx->room->order[index].slot];
+        if (drafting_in_window(ctx->now_utc, event->core.start_utc, window_days) &&
+            drafting_route_matches(ctx->state, route, event)) maybe_draft_route(ctx, event, route);
+    }
+}
+static void draft_one_event(drafting_emit_ctx *ctx, const drafting_event *event, const drafting_channel *override_channel) {
+    for (size_t route_idx = 0; route_idx < DRAFTING_ROUTES_CAP; route_idx++) {
+        const drafting_route *route = &ctx->state->routes[route_idx];
+        if (override_channel != NULL && route->channel != override_channel->channel) continue;
+        if (drafting_route_matches_with(ctx->state, route, event, override_channel)) maybe_draft_route(ctx, event, route);
+    }
+}
+static void draft_ready_events(drafting_emit_ctx *ctx, uint16_t window_days, const drafting_channel *override_channel) {
+    size_t count = drafting_ordered_events(ctx->state, ctx->room->order);
+    for (size_t index = 0; index < count; index++) {
+        const drafting_event *event = &ctx->state->events[ctx->room->order[index].slot];
+        if (drafting_in_window(ctx->now_utc, event->core.start_utc, window_days)) draft_one_event(ctx, event, override_channel);
+    }
+}
+void drafting_on_route(const ev_view *view, const ev_head *head, const editorial_route_set *event, ev_out *out) {
+    drafting_emit_ctx ctx; drafting_route route;
+    init_ctx(&ctx, drafting_read_state(view), head, out);
+    if (ctx.state == NULL || ctx.room == NULL || !drafting_valid_route_event(event)) return;
+    route = (drafting_route){.lead_s = event->lead_s, .route_id = event->route_id, .channel = event->channel,
+                             .brand = event->brand, .kind_mask = event->kind_mask, .enabled = event->enabled,
+                             .flags = event->flags, .used = 1u};
+    memcpy(route.lang, event->lang, EDITORIAL_LANG_BYTES);
+    if (event->enabled == 0) stale_unmatched_drafts(&ctx, &route, NULL);
+    else { draft_events_for_route(&ctx, &route, drafting_window_days(ctx.state)); emit_wake_step(&ctx); }
+}
+void drafting_on_channel(const ev_view *view, const ev_head *head, const editorial_channel_set *event, ev_out *out) {
+    drafting_emit_ctx ctx; drafting_channel channel;
+    init_ctx(&ctx, drafting_read_state(view), head, out);
+    if (ctx.state == NULL || ctx.room == NULL || !drafting_valid_channel_event(event, read_tail(view))) return;
+    channel = (drafting_channel){.channel = event->channel, .mode = event->mode, .enabled = event->enabled, .used = 1u};
+    if (event->enabled == 0) stale_unmatched_drafts(&ctx, NULL, &channel);
+    else { draft_ready_events(&ctx, drafting_window_days(ctx.state), &channel); emit_wake_step(&ctx); }
+}
+void drafting_on_window(const ev_view *view, const ev_head *head, const editorial_planning_window_set *event, ev_out *out) {
+    drafting_emit_ctx ctx; init_ctx(&ctx, drafting_read_state(view), head, out);
+    if (ctx.state == NULL || ctx.room == NULL) return;
+    if (event->days_before < DRAFTING_WINDOW_MIN_DAYS || event->days_before > DRAFTING_WINDOW_MAX_DAYS ||
+        !drafting_is_zero(event->reserved, sizeof event->reserved)) return;
+    draft_ready_events(&ctx, event->days_before, NULL); emit_wake_step(&ctx);
+}
+void drafting_on_tick(const ev_view *view, const ev_head *head, const clock_tick *event, ev_out *out) {
+    drafting_emit_ctx ctx; clockwake_need need;
+    init_ctx(&ctx, drafting_read_state(view), head, out);
+    if (ctx.state == NULL || ctx.room == NULL) return;
+    draft_ready_events(&ctx, drafting_window_days(ctx.state), NULL);
+    need = ctx.need_wake ? (clockwake_need){.seconds = 1u, .data_time = false}
+                         : (clockwake_need){.seconds = drafting_next_window_wait(ctx.state, ctx.now_utc), .data_time = true};
+    if (need.seconds > 0) (void)clockwake_after_tick(out, EDITORIAL_CLOCK_WAKE, need, event);
+}

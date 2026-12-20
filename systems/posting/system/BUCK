@@ -7,10 +7,12 @@ c_library(
     deps = [
         "//lib/mod/clock/catalog:catalog",
         "//systems/posting/editorial/catalog:catalog",
+        "//systems/posting/editorial/drafting:drafting",
         "//systems/posting/editorial/posts:posts",
         "//systems/posting/editorial/publications:publications",
         "//systems/posting/editorial/editorial_rules:rules",
         "//systems/posting/editorial/schedule:schedule",
+        "//systems/posting/foreign:foreign",
     ],
     exported_deps = ["//lib/rt/evdecl:evdecl"],
     visibility = ["PUBLIC"],
@@ -35,6 +37,9 @@ c_library(
         "//lib/rt/evwire:evwire",
         "//lib/rt/rawfile:rawfile",
         "//lib/sim/simclock:simclock",
+        "//systems/posting/editorial/drafting:drafting",
+        "//systems/posting/foreign:foreign",
+        "//systems/venue/calendar/catalog:catalog",
     ],
 )
 
@@ -45,10 +50,13 @@ _TEST_DEPS = [
     "//lib/rt/evplan:evplan",
     "//lib/rt/evwire:evwire",
     "//systems/posting/editorial/catalog:catalog",
+    "//systems/posting/editorial/drafting:drafting",
     "//systems/posting/editorial/posts:posts",
     "//systems/posting/editorial/publications:publications",
     "//systems/posting/editorial/editorial_rules:rules",
     "//systems/posting/editorial/schedule:schedule",
+    "//systems/posting/foreign:foreign",
+    "//systems/venue/calendar/catalog:catalog",
 ]
 
 c_test(
@@ -60,5 +68,11 @@ c_test(
 c_test(
     name = "posting_flow_test",
     srcs = ["tests/posting_flow_test.c"],
+    deps = _TEST_DEPS,
+)
+
+c_test(
+    name = "posting_drafting_test",
+    srcs = ["tests/posting_drafting_test.c"],
     deps = _TEST_DEPS,
 )
