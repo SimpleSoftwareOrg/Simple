@@ -1,0 +1,17 @@
+playbook site_b_create 1 1280 800
+host site-b.example
+host media.site-a.example
+precond session_alive
+precond console_unlocked
+precond host_allowed
+landmark signed_in_home
+control submit_btn 900,640,160,44 2222222222222222222222222222222222222222222222222222222222222222:3 locate_control Post
+screen signed_in_home
+check signed_in_home model 0,0,1280,800 session_alive
+screen post_published
+check post_published model 160,120,960,480 screen_matches
+step 1 move submit_btn signed_in_home 2000
+step 2 click submit_btn post_published 5000
+preview 160,120,960,520 preview_matches title
+gate 2 submit_btn submit_ready
+readback post_published readback_outcome 15000
