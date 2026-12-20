@@ -63,7 +63,7 @@ void hooks_in_on_received(const ev_view *view, const ev_head *head,
     core_str_t body;
     hooks_in_parse_work *work = ev_scratch(out, &room_bytes);
     (void)head;
-    if (book == NULL || event == NULL || !hooks_in_valid_product(event->product)) return;
+    if (book == NULL || book->disabled != 0 || event == NULL || !hooks_in_valid_product(event->product)) return;
     if (!fetch_valid_blob(view, event, &body) || work == NULL || room_bytes < sizeof *work) {
         emit_malformed(event, out);
         return;

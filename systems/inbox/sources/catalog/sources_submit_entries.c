@@ -42,7 +42,7 @@ static const ev_field sources_submit_refused_fields[] = {
     {.name = "reason", .scalar = EV_U8, .offset = offsetof(sources_submit_refused, reason), .count = 1,
      .bounded = true, .low = SOURCES_SUBMIT_REASON_CALLER, .high = SOURCES_SUBMIT_REASON_DIGEST},
     {.name = "tool", .scalar = EV_U8, .offset = offsetof(sources_submit_refused, tool), .count = 1,
-     .bounded = true, .low = 0, .high = SOURCES_SUBMIT_TOOLS - 1},
+     .bounded = true, .low = 0, .high = SOURCES_SUBMIT_ASK_TOOLS - 1},
     {.name = "reserved", .scalar = EV_U8, .role = EV_RESERVED,
      .offset = offsetof(sources_submit_refused, reserved), .count = 6},
 };
@@ -106,3 +106,39 @@ const ev_entry sources_submit_answered_entry = {
     .field_count = sizeof sources_submit_answered_fields / sizeof sources_submit_answered_fields[0],
     .tail = EV_TAIL_TEXT,
     .tail_max_bytes = SOURCES_SUBMIT_ANSWERED_TEXT_MAX};
+
+static const ev_field sources_source_enabled_set_fields[] = {
+    {.name = "channel", .scalar = EV_U8, .offset = offsetof(sources_source_enabled_set, channel), .count = 1,
+     .bounded = true, .low = 1, .high = SOURCES_CHANNELS_MAX},
+    {.name = "enabled", .scalar = EV_U8, .offset = offsetof(sources_source_enabled_set, enabled), .count = 1,
+     .bounded = true, .low = 0, .high = 1},
+    {.name = "reserved", .scalar = EV_U8, .role = EV_RESERVED,
+     .offset = offsetof(sources_source_enabled_set, reserved), .count = 6},
+};
+
+static const ev_field sources_setup_viewed_fields[] = {
+    {.name = "conn", .scalar = EV_U64, .offset = offsetof(sources_setup_viewed, conn), .count = 1},
+    {.name = "subject", .scalar = EV_U8, .offset = offsetof(sources_setup_viewed, subject), .count = 16},
+    {.name = "person", .scalar = EV_U32, .offset = offsetof(sources_setup_viewed, person), .count = 1},
+    {.name = "items", .scalar = EV_U16, .offset = offsetof(sources_setup_viewed, items), .count = 1},
+    {.name = "action", .scalar = EV_U8, .offset = offsetof(sources_setup_viewed, action), .count = 1,
+     .bounded = true, .low = SOURCES_SETUP_ACTION_NONE, .high = SOURCES_SETUP_ACTION_CALLER_REMOVE},
+    {.name = "outcome", .scalar = EV_U8, .offset = offsetof(sources_setup_viewed, outcome), .count = 1,
+     .bounded = true, .low = SOURCES_SETUP_AUDIT_ALLOWED, .high = SOURCES_SETUP_AUDIT_INVALID},
+    {.name = "caller", .scalar = EV_U8, .offset = offsetof(sources_setup_viewed, caller), .count = 1,
+     .bounded = true, .low = CALL_CALLER_PERSON, .high = CALL_CALLER_LOGGED},
+    {.name = "reserved", .scalar = EV_U8, .role = EV_RESERVED,
+     .offset = offsetof(sources_setup_viewed, reserved), .count = 7},
+};
+
+const ev_entry sources_source_enabled_set_entry = {
+    .name = "sources.source_enabled_set", .border = EV_EXTERNAL, .use = EV_CONSUMED,
+    .fixed_bytes = sizeof(sources_source_enabled_set),
+    .fields = sources_source_enabled_set_fields,
+    .field_count = sizeof sources_source_enabled_set_fields / sizeof sources_source_enabled_set_fields[0]};
+
+const ev_entry sources_setup_viewed_entry = {
+    .name = "sources.setup_viewed", .border = EV_EXTERNAL, .use = EV_CONSUMED,
+    .fixed_bytes = sizeof(sources_setup_viewed),
+    .fields = sources_setup_viewed_fields,
+    .field_count = sizeof sources_setup_viewed_fields / sizeof sources_setup_viewed_fields[0]};

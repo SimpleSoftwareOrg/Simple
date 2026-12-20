@@ -12,17 +12,19 @@ System number 8 (after `venue` 1, `money` 2, `outside` 3, `front` 4, `trade` 5, 
 
 | Subsystem | Scope | Package | Role |
 |---|---:|---|---|
-| `mail` | 1 | `mail/catalog` | 44-entry `inbox.mail` catalog (`clock`, `call`, `declare`, `io` libraries), lock file, 11 tool rows, tests |
+| `mail` | 1 | `mail/catalog` | 45-entry `inbox.mail` catalog (`clock`, `call`, `declare`, `io` libraries), lock file, 17 tool rows, tests |
 | `mail` | 1 | `mail/messages` | Pure state module: messages, threads, retention sweep, eviction, selectors, fuzz target |
 | `mail` | 1 | `mail/replies` | Pure state module: reply drafts, disclosure flag, answer windows, approval, outcomes, fuzz target |
 | `mail` | 1 | `mail/inbox_view` | Pure state/view module: roles, grants, erased tombstones, split read audit, inline/blob answers, fuzz target |
 | `mail` | 1 | `mail/inbox_ask` | Pure MCP tool handler (11 `inbox_*` tools), role/grant checks, zero oracle, read audit emitter, fuzz target |
-| `mail` | 1 | `lib/mod/declare`, `lib/mod/call` | `declare.rows` emits 11 `inbox_*` rows at `{8, 1}`; `call.unwrap_8` unwraps `call.request_8` into `mail.call_asked` |
-| `sources` | 2 | `sources/catalog` | 37-entry `inbox.sources` catalog (`clock`, `io`, `outcall`, `call`, `declare` libraries), lock file, tool rows, tests |
+| `mail` | 1 | `mail/inbox_setup` | Pure owner-only MCP tool handler (`inbox_settings`, grants, windows, retention, `erase_thread`), audit, fuzz |
+| `mail` | 1 | `lib/mod/declare`, `lib/mod/call` | `declare.rows` emits 17 `inbox_*` rows at `{8, 1}`; `call.unwrap_8` unwraps `call.request_8` into `mail.call_asked` |
+| `sources` | 2 | `sources/catalog` | 39-entry `inbox.sources` catalog (`clock`, `io`, `outcall`, `call`, `declare` libraries), lock file, 6 tool rows, tests |
 | `sources` | 2 | `sources/telegram_in` | Pure Telegram Bot API polling module, request codec, streaming JSON parser, fuzz target |
 | `sources` | 2 | `sources/reviews_in` | Pure business profile reviews polling module with token refresh, parser, fuzz target |
 | `sources` | 2 | `sources/hooks_in` | Pure inbound webhook parser for page and instagram bodies, blob-fed, fuzz target |
 | `sources` | 2 | `sources/submit_ask` | Pure MCP tool handler (`inbox_submit`, `inbox_known`) accepting 64-hex digests only, dedup ring, rate limit, fuzz target |
+| `sources` | 2 | `sources/sources_setup` | Pure owner-only MCP tool handler (`inbox_source_settings`, `inbox_source_set`, caller add/remove), audit, fuzz |
 | `sources` | 2 | `lib/mod/outcall` | Instanced `outcall.queue` (`blobs.system` = 8), one call per service in flight |
 | `sources` | 2 | `lib/mod/declare`, `lib/mod/call` | `declare.rows` emits tool declaration rows; `call.unwrap_8` unwraps `call.request_8` into `call.asked` |
 | (foreign) | 15 | `foreign` | Foreign catalog `inbox.foreign` (`call.request_8`, `endpoints.verdict`, 5 Venue `people.*` facts), lock file, test |
@@ -61,7 +63,7 @@ so the host loop carries `sources.message_ready` to `mail.receive_message` (136 
 
 ## What is external
 
-- All 44 `inbox.mail` entries and all 37 `inbox.sources` entries are marked `EV_EXTERNAL`.
+- All 45 `inbox.mail` entries and all 39 `inbox.sources` entries are marked `EV_EXTERNAL`.
 - Declared inputs (29): the 19 `mail` inputs (including `mail.access_set` and `mail.thread_erased`), `sources`
   `clock.tick`, `outcall.answered`, `io.blob_stored`, `chat_added`, `chat_removed`, `settings_set`,
   `reviews_settings`, `hook_received`, `hook_settings`, and `sources.submit_settings`.
@@ -103,9 +105,11 @@ An application that links `systems/inbox` must provide:
   back for `mail.call_reply`, `mail.declare_row`, `sources.call_reply`, and `sources.declare_row`.
 - Host forwarding of `sources.message_ready` -> `mail.receive_message` and `sources.message_window` ->
   `mail.receive_window` in FIFO order.
-- External `mail.access_set` (responder grants, off by default) and `mail.thread_erased` inputs, plus a blob upload
-  path for callers to upload reply text blobs before calling `inbox_reply_draft` / `inbox_reply_draft_model` /
-  `inbox_reply_rewrite`, and a driver for `mail.io_blob_part` / `mail.io_blob_close` long-list answers.
+- A blob upload path for callers to upload reply text blobs before calling `inbox_reply_draft` /
+  `inbox_reply_draft_model` / `inbox_reply_rewrite`, and a driver for `mail.io_blob_part` / `mail.io_blob_close`
+  long-list answers.
+  (Owner grants, retention, answer windows, thread erasure, source switching, and caller lists are now handled
+  in-system by `mail.inbox_setup` and `sources.sources_setup` through `call.request_8`.)
 
 ## Not yet built
 

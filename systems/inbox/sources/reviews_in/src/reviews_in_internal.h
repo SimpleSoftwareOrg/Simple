@@ -168,6 +168,7 @@ void reviews_in_on_outcall_answered(const ev_view *view, const ev_head *head,
 void reviews_in_on_outcall_done(const ev_view *view, const ev_head *head, const outcall_done *event, ev_out *out);
 
 void reviews_in_poll_on_settings(void *state, const ev_head *head, const sources_reviews_settings *event);
+void reviews_in_poll_on_enabled_set(void *state, const ev_head *head, const sources_source_enabled_set *event);
 void reviews_in_poll_on_stopped(void *state, const ev_head *head, const sources_reviews_stopped *event);
 void reviews_in_poll_on_summary(void *state, const ev_head *head, const sources_reviews_summary *event);
 void reviews_in_poll_on_page(void *state, const ev_head *head, const sources_reviews_page *event, ev_bytes tail);

@@ -31,7 +31,7 @@ void telegram_in_on_clock_tick(const ev_view *view, const ev_head *head, const c
     uint32_t left_s;
     (void)head;
     if (poll == NULL || event == NULL || out == NULL) return;
-    if (telegram_in_stopped(poll, &reason) || poll->in_flight != 0) return;
+    if (poll->disabled != 0 || telegram_in_stopped(poll, &reason) || poll->in_flight != 0) return;
     left_s = next_left_after_tick(poll, event);
     if (left_s == 0) {
         (void)emit_poll_start(poll, event, out);
@@ -48,7 +48,7 @@ void telegram_in_on_outcall_done(const ev_view *view, const ev_head *head, const
     (void)head;
     if (poll == NULL || event == NULL || out == NULL) return;
     if (event->service != SOURCES_SERVICE_TELEGRAM) return;
-    if (telegram_in_stopped(poll, &reason)) return;
+    if (poll->disabled != 0 || telegram_in_stopped(poll, &reason)) return;
     wait_s = event->outcome == OUTCALL_OUTCOME_LIMITED
                  ? telegram_in_clamp_retry(event->retry_after_s, telegram_in_effective_period(poll))
                  : telegram_in_effective_period(poll);

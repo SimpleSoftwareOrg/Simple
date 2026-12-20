@@ -37,7 +37,7 @@ static void t_declare_rows_emitted_and_verdict_accepted(ctest_t *test) {
     declare_row first;
     declare_row second;
     CHECK(test, open_submit_sys_bench(test));
-    CHECK_EQ_U64(test, inbox_bench_count_log_kind(&submit_sys_bench, SOURCES_DECLARE_ROW), 2);
+    CHECK_EQ_U64(test, inbox_bench_count_log_kind(&submit_sys_bench, SOURCES_DECLARE_ROW), 6);
     CHECK(test, find_declare_row(0, &first));
     CHECK(test, find_declare_row(1, &second));
     CHECK_EQ_U64(test, first.address.system, 8);

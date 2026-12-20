@@ -51,7 +51,7 @@ typedef struct hooks_in_book {
     uint32_t dedup_next;
     uint32_t dm_window_s;
     uint32_t comment_window_s;
-    uint32_t reserved;
+    uint32_t disabled;
 } hooks_in_book;
 
 typedef struct hooks_in_state {

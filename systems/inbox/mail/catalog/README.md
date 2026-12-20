@@ -1,7 +1,7 @@
 # inbox.mail catalog
 
 The catalog of the `mail` subsystem of `systems/inbox` (system 8, scope 1, kinds from 4096).
-All 44 entries are external and consumed. It imports `clock_library`, `call_library`, `declare_library`, and
+All 45 entries are external and consumed. It imports `clock_library`, `call_library`, `declare_library`, and
 `io_library`.
 No own entry carries a variable tail or any text byte.
 
@@ -55,6 +55,7 @@ Design source: [docs/posting/reading.md](../../../../docs/posting/reading.md).
 | 41 | 4137 | `mail.inbox_viewed` | 40 | Fact: `conn`, `thread_id[16]`, `person`, `items`, `action` (0..11), `outcome` (1..4), `caller` (1..3) |
 | 42 | 4138 | `mail.inbox_answered` | 96 | Fact: `call`, `thread_id`, `reply_id`, `detail_utc`, `offset`, `items`, `action`, `outcome` (1..8), `reply_reason`, filters |
 | 43 | 4139 | `clock.wake` | 8 | From `clock_library` |
+| 44 | 4140 | `mail.setup_viewed` | 40 | Fact: metadata-only owner setup audit (`action` 0..6, `outcome` 1..4, `caller` 1..3) |
 
 ## Limits and codes
 

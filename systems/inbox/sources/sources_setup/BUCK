@@ -1,0 +1,58 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "sources_setup",
+    srcs = glob(["src/*.c"]),
+    headers = ["sources_setup.h"] + glob(["src/*.h"]),
+    deps = [
+        "//lib/base/core:core",
+        "//lib/rt/evcontract:evcontract",
+        "//lib/view/args:args",
+        "//systems/inbox/sources/hooks_in:hooks_in",
+        "//systems/inbox/sources/reviews_in:reviews_in",
+        "//systems/inbox/sources/submit_ask:submit_ask",
+        "//systems/inbox/sources/telegram_in:telegram_in",
+    ],
+    exported_deps = [
+        "//lib/mod/call/catalog:catalog",
+        "//lib/rt/evdecl:evdecl",
+        "//systems/inbox/foreign:foreign",
+        "//systems/inbox/sources/catalog:catalog",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "bench",
+    srcs = ["tests/sources_setup_bench.c"],
+    headers = ["tests/sources_setup_bench.h"],
+    exported_deps = [
+        ":sources_setup",
+        "//lib/mod/call/catalog:catalog",
+        "//lib/rt/evtest:evtest",
+        "//systems/inbox/foreign:foreign",
+        "//systems/inbox/sources/catalog:catalog",
+        "//systems/inbox/sources/hooks_in:hooks_in",
+        "//systems/inbox/sources/reviews_in:reviews_in",
+        "//systems/inbox/sources/submit_ask:submit_ask",
+        "//systems/inbox/sources/telegram_in:telegram_in",
+    ],
+)
+
+c_test(
+    name = "sources_setup_access_test",
+    srcs = ["tests/sources_setup_access_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "sources_setup_actions_test",
+    srcs = ["tests/sources_setup_actions_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_fuzz(
+    name = "sources_setup_fuzz",
+    srcs = ["tests/sources_setup_fuzz.c"],
+    deps = [":bench"],
+)

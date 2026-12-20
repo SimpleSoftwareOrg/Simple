@@ -44,6 +44,12 @@ static void reviews_in_poll_thunk_settings(void *state, const ev_head *head, con
     reviews_in_poll_on_settings(state, head, &event);
 }
 
+static void reviews_in_poll_thunk_enabled_set(void *state, const ev_head *head, const unsigned char *payload) {
+    sources_source_enabled_set event;
+    memcpy(&event, payload, sizeof event);
+    reviews_in_poll_on_enabled_set(state, head, &event);
+}
+
 static void reviews_in_poll_thunk_stopped(void *state, const ev_head *head, const unsigned char *payload) {
     sources_reviews_stopped event;
     memcpy(&event, payload, sizeof event);
@@ -141,6 +147,8 @@ static const ev_handler reviews_in_handlers[] = {
 static const ev_fold reviews_in_poll_folds[] = {
     {.kind = SOURCES_REVIEWS_SETTINGS, .least = sizeof(sources_reviews_settings),
      .entry = &sources_reviews_settings_entry, .fold = reviews_in_poll_thunk_settings},
+    {.kind = SOURCES_SOURCE_ENABLED_SET, .least = sizeof(sources_source_enabled_set),
+     .entry = &sources_source_enabled_set_entry, .fold = reviews_in_poll_thunk_enabled_set},
     {.kind = SOURCES_REVIEWS_STOPPED, .least = sizeof(sources_reviews_stopped),
      .entry = &sources_reviews_stopped_entry, .fold = reviews_in_poll_thunk_stopped},
     {.kind = SOURCES_REVIEWS_SUMMARY, .least = sizeof(sources_reviews_summary),

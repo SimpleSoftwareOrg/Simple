@@ -49,22 +49,17 @@ enum {
     SOURCES_SUBMIT_SEEN = SOURCES_SCOPE * EV_SCOPE_KINDS + 33,
     SOURCES_SUBMIT_REFUSED = SOURCES_SCOPE * EV_SCOPE_KINDS + 34,
     SOURCES_SUBMIT_ANSWERED = SOURCES_SCOPE * EV_SCOPE_KINDS + 35,
-    SOURCES_MESSAGE_WINDOW = SOURCES_SCOPE * EV_SCOPE_KINDS + 36
+    SOURCES_MESSAGE_WINDOW = SOURCES_SCOPE * EV_SCOPE_KINDS + 36,
+    SOURCES_SOURCE_ENABLED_SET = SOURCES_SCOPE * EV_SCOPE_KINDS + 37,
+    SOURCES_SETUP_VIEWED = SOURCES_SCOPE * EV_SCOPE_KINDS + 38
 };
 
 enum {
-    SOURCES_ENTRIES = 37,
-    SOURCES_LIBRARIES = 5,
-    SOURCES_HASH_BYTES = 32,
-    SOURCES_CHANNEL_TELEGRAM = 1,
-    SOURCES_CHANNEL_REVIEWS = 2,
-    SOURCES_CHANNEL_PAGE_MESSAGE = 3,
-    SOURCES_CHANNEL_PAGE_COMMENT = 4,
-    SOURCES_CHANNEL_INSTAGRAM_MESSAGE = 5,
-    SOURCES_CHANNEL_INSTAGRAM_COMMENT = 6,
-    SOURCES_CHANNEL_MAIL = 7,
-    SOURCES_CHANNELS_MAX = 16,
-    SOURCES_ALLOW_CAP = 64,
+    SOURCES_ENTRIES = 39, SOURCES_LIBRARIES = 5, SOURCES_HASH_BYTES = 32,
+    SOURCES_CHANNEL_TELEGRAM = 1, SOURCES_CHANNEL_REVIEWS = 2,
+    SOURCES_CHANNEL_PAGE_MESSAGE = 3, SOURCES_CHANNEL_PAGE_COMMENT = 4,
+    SOURCES_CHANNEL_INSTAGRAM_MESSAGE = 5, SOURCES_CHANNEL_INSTAGRAM_COMMENT = 6,
+    SOURCES_CHANNEL_MAIL = 7, SOURCES_CHANNELS_MAX = 16, SOURCES_ALLOW_CAP = 64,
     SOURCES_SERVICE_TELEGRAM = 1,
     SOURCES_SERVICE_REVIEWS = 2,
     SOURCES_OP_GET_UPDATES = 1,
@@ -113,7 +108,13 @@ enum {
     SOURCES_SUBMIT_FIELD_MAX = 256,
     SOURCES_SUBMIT_TEXT_BYTES_MAX = OUTCALL_ANSWER_MAX,
     SOURCES_SUBMIT_ANSWERED_TEXT_MAX = 256,
-    SOURCES_SUBMIT_TOOLS = 2
+    SOURCES_SUBMIT_ASK_TOOLS = 2, SOURCES_SETUP_TOOLS = 4, SOURCES_SUBMIT_TOOLS = 6,
+    SOURCES_SETUP_ACTION_NONE = 0, SOURCES_SETUP_ACTION_SETTINGS = 1, SOURCES_SETUP_ACTION_SOURCE_SET = 2,
+    SOURCES_SETUP_ACTION_CALLER_ADD = 3, SOURCES_SETUP_ACTION_CALLER_REMOVE = 4,
+    SOURCES_SETUP_TOOL_SETTINGS = 2, SOURCES_SETUP_TOOL_SOURCE_SET = 3,
+    SOURCES_SETUP_TOOL_CALLER_ADD = 4, SOURCES_SETUP_TOOL_CALLER_REMOVE = 5,
+    SOURCES_SETUP_AUDIT_ALLOWED = 1, SOURCES_SETUP_AUDIT_REFUSED = 2,
+    SOURCES_SETUP_AUDIT_NOT_FOUND = 3, SOURCES_SETUP_AUDIT_INVALID = 4
 };
 
 enum {
@@ -166,7 +167,7 @@ enum {
     SOURCES_SUBMIT_SEEN_BYTES = 80,
     SOURCES_SUBMIT_REFUSED_BYTES = 40,
     SOURCES_SUBMIT_ANSWERED_BYTES = 40,
-    SOURCES_MESSAGE_WINDOW_BYTES = 48
+    SOURCES_MESSAGE_WINDOW_BYTES = 48, SOURCES_SOURCE_ENABLED_SET_BYTES = 8, SOURCES_SETUP_VIEWED_BYTES = 40
 };
 
 enum {
@@ -439,8 +440,27 @@ _Static_assert(sizeof(sources_submit_seen) == SOURCES_SUBMIT_SEEN_BYTES, "source
 _Static_assert(sizeof(sources_submit_refused) == SOURCES_SUBMIT_REFUSED_BYTES, "sources.submit_refused is 40 bytes");
 _Static_assert(sizeof(sources_submit_answered) == SOURCES_SUBMIT_ANSWERED_BYTES,
                "sources.submit_answered is 40 bytes");
+typedef struct sources_source_enabled_set {
+    uint8_t channel;
+    uint8_t enabled;
+    uint8_t reserved[6];
+} sources_source_enabled_set;
+
+typedef struct sources_setup_viewed {
+    uint64_t conn;
+    uint8_t subject[16];
+    uint32_t person;
+    uint16_t items;
+    uint8_t action;
+    uint8_t outcome;
+    uint8_t caller;
+    uint8_t reserved[7];
+} sources_setup_viewed;
+
 _Static_assert(sizeof(sources_message_window) == SOURCES_MESSAGE_WINDOW_BYTES,
                "sources.message_window is 48 bytes");
+_Static_assert(sizeof(sources_source_enabled_set) == SOURCES_SOURCE_ENABLED_SET_BYTES, "8 bytes");
+_Static_assert(sizeof(sources_setup_viewed) == SOURCES_SETUP_VIEWED_BYTES, "40 bytes");
 
 extern const ev_entry sources_poll_started_entry;
 extern const ev_entry sources_poll_ended_entry;
@@ -467,6 +487,8 @@ extern const ev_entry sources_submit_seen_entry;
 extern const ev_entry sources_submit_refused_entry;
 extern const ev_entry sources_submit_answered_entry;
 extern const ev_entry sources_message_window_entry;
+extern const ev_entry sources_source_enabled_set_entry;
+extern const ev_entry sources_setup_viewed_entry;
 extern const declare_tool sources_submit_rows[];
 extern const declare_table sources_submit_table;
 extern const ev_catalog sources_catalog;

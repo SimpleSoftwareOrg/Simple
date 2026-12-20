@@ -10,11 +10,13 @@
 #include "lib/rt/evwire/evwire.h"
 #include "lib/sim/simclock/simclock.h"
 #include "systems/inbox/mail/inbox_ask/inbox_ask.h"
+#include "systems/inbox/mail/inbox_setup/inbox_setup.h"
 #include "systems/inbox/mail/inbox_view/inbox_view.h"
 #include "systems/inbox/mail/messages/messages.h"
 #include "systems/inbox/mail/replies/replies.h"
 #include "systems/inbox/sources/hooks_in/hooks_in.h"
 #include "systems/inbox/sources/reviews_in/reviews_in.h"
+#include "systems/inbox/sources/sources_setup/sources_setup.h"
 #include "systems/inbox/sources/submit_ask/submit_ask.h"
 #include "systems/inbox/sources/telegram_in/telegram_in.h"
 
@@ -219,6 +221,9 @@ typedef struct inbox_bench_mail_req {
     const char *args_json;
 } inbox_bench_mail_req;
 bool inbox_bench_mail_call(inbox_bench *bench, const inbox_bench_mail_req *spec);
+bool inbox_bench_sources_call(inbox_bench *bench, const inbox_bench_mail_req *spec);
+bool inbox_bench_last_sources_reply(const inbox_bench *bench, call_reply *out_fixed, char *out_text,
+                                    size_t out_cap);
 bool inbox_bench_last_call_reply(const inbox_bench *bench, call_reply *out_fixed, char *out_text,
                                  size_t out_cap);
 bool inbox_bench_last_inbox_viewed(const inbox_bench *bench, mail_inbox_viewed *out_viewed);

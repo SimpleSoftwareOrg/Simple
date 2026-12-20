@@ -32,11 +32,14 @@ enum {
     MAIL_DECLARE_ROW = MAIL_SCOPE * EV_SCOPE_KINDS + 36, MAIL_IO_BLOB_PART = MAIL_SCOPE * EV_SCOPE_KINDS + 37,
     MAIL_IO_BLOB_CLOSE = MAIL_SCOPE * EV_SCOPE_KINDS + 38, MAIL_ACCESS_SET = MAIL_SCOPE * EV_SCOPE_KINDS + 39,
     MAIL_THREAD_ERASED = MAIL_SCOPE * EV_SCOPE_KINDS + 40, MAIL_INBOX_VIEWED = MAIL_SCOPE * EV_SCOPE_KINDS + 41,
-    MAIL_INBOX_ANSWERED = MAIL_SCOPE * EV_SCOPE_KINDS + 42, MAIL_CLOCK_WAKE = MAIL_SCOPE * EV_SCOPE_KINDS + 43
+    MAIL_INBOX_ANSWERED = MAIL_SCOPE * EV_SCOPE_KINDS + 42, MAIL_CLOCK_WAKE = MAIL_SCOPE * EV_SCOPE_KINDS + 43,
+    MAIL_SETUP_VIEWED = MAIL_SCOPE * EV_SCOPE_KINDS + 44
 };
 
 enum {
-    MAIL_ENTRIES = 44, MAIL_LIBRARIES = 4, MAIL_INBOX_TOOLS = 11, MAIL_INBOX_OFFSET_MAX = 2048,
+    MAIL_ENTRIES = 45, MAIL_LIBRARIES = 4, MAIL_INBOX_ASK_TOOLS = 11, MAIL_INBOX_SETUP_TOOLS = 6,
+    MAIL_INBOX_TOOLS = 17, MAIL_INBOX_OFFSET_MAX = 2048,
+    MAIL_SETUP_OPEN_MAX_DAYS = 30, MAIL_SETUP_CLOSED_MAX_DAYS = 7, MAIL_SETUP_GRANT_MAX_S = 31536000,
     MAIL_INBOX_FILTER_PERSON = 1, MAIL_INBOX_FILTER_FROM_DAY = 2, MAIL_INBOX_FILTER_TO_DAY = 4,
     MAIL_INBOX_FILTER_MASK = 7, MAIL_ID_BYTES = 16, MAIL_HASH_BYTES = 32, MAIL_CHANNELS_MAX = 16,
     MAIL_TEXT_BYTES_MAX = 1048576, MAIL_RETENTION_MIN_DAYS = 1, MAIL_RETENTION_MAX_DAYS = 365,
@@ -54,7 +57,20 @@ enum {
     MAIL_REPLY_READY_BYTES = 120, MAIL_REPLY_SENT_BYTES = 64, MAIL_REPLY_FAILED_BYTES = 32,
     MAIL_REPLY_UNKNOWN_BYTES = 32, MAIL_REPLY_RESOLVED_BYTES = 64, MAIL_REPLY_WITHDRAWN_BYTES = 32,
     MAIL_REPLY_REJECTED_BYTES = 32, MAIL_RECEIVE_WINDOW_BYTES = 48, MAIL_ACCESS_SET_BYTES = 32,
-    MAIL_THREAD_ERASED_BYTES = 32, MAIL_INBOX_VIEWED_BYTES = 40, MAIL_INBOX_ANSWERED_BYTES = 96
+    MAIL_THREAD_ERASED_BYTES = 32, MAIL_INBOX_VIEWED_BYTES = 40, MAIL_INBOX_ANSWERED_BYTES = 96,
+    MAIL_SETUP_VIEWED_BYTES = 40
+};
+
+enum {
+    MAIL_SETUP_ACTION_NONE = 0, MAIL_SETUP_ACTION_SETTINGS = 1, MAIL_SETUP_ACTION_ACCESS_GRANT = 2,
+    MAIL_SETUP_ACTION_ACCESS_REVOKE = 3, MAIL_SETUP_ACTION_WINDOW_SET = 4,
+    MAIL_SETUP_ACTION_RETENTION_SET = 5, MAIL_SETUP_ACTION_ERASE_THREAD = 6
+};
+
+enum {
+    MAIL_INBOX_TOOL_SETTINGS = 11, MAIL_INBOX_TOOL_ACCESS_GRANT = 12,
+    MAIL_INBOX_TOOL_ACCESS_REVOKE = 13, MAIL_INBOX_TOOL_WINDOW_SET = 14,
+    MAIL_INBOX_TOOL_RETENTION_SET = 15, MAIL_INBOX_TOOL_ERASE_THREAD = 16
 };
 
 enum {
@@ -359,6 +375,17 @@ typedef struct mail_inbox_viewed {
     uint8_t reserved[7];
 } mail_inbox_viewed;
 
+typedef struct mail_setup_viewed {
+    uint64_t conn;
+    uint8_t thread_id[MAIL_ID_BYTES];
+    uint32_t person;
+    uint16_t items;
+    uint8_t action;
+    uint8_t outcome;
+    uint8_t caller;
+    uint8_t reserved[7];
+} mail_setup_viewed;
+
 typedef struct mail_inbox_answered {
     call_request call;
     uint8_t thread_id[MAIL_ID_BYTES];
@@ -408,6 +435,7 @@ _Static_assert(sizeof(mail_receive_window) == MAIL_RECEIVE_WINDOW_BYTES, "mail.r
 _Static_assert(sizeof(mail_access_set) == MAIL_ACCESS_SET_BYTES, "mail.access_set is 32 bytes");
 _Static_assert(sizeof(mail_thread_erased) == MAIL_THREAD_ERASED_BYTES, "mail.thread_erased is 32 bytes");
 _Static_assert(sizeof(mail_inbox_viewed) == MAIL_INBOX_VIEWED_BYTES, "mail.inbox_viewed is 40 bytes");
+_Static_assert(sizeof(mail_setup_viewed) == MAIL_SETUP_VIEWED_BYTES, "mail.setup_viewed is 40 bytes");
 _Static_assert(sizeof(mail_inbox_answered) == MAIL_INBOX_ANSWERED_BYTES, "mail.inbox_answered is 96 bytes");
 
 extern const ev_entry mail_receive_message_entry;
@@ -446,6 +474,7 @@ extern const ev_entry mail_receive_window_entry;
 extern const ev_entry mail_access_set_entry;
 extern const ev_entry mail_thread_erased_entry;
 extern const ev_entry mail_inbox_viewed_entry;
+extern const ev_entry mail_setup_viewed_entry;
 extern const ev_entry mail_inbox_answered_entry;
 extern const declare_tool mail_inbox_rows[];
 extern const declare_table mail_inbox_table;

@@ -12,7 +12,7 @@ static void t_catalog_identity_and_counts_pinned(ctest_t *test) {
     CHECK_EQ_STR(test, mail_catalog.name, "inbox.mail");
     CHECK_EQ_U64(test, mail_catalog.scope, 1);
     CHECK_EQ_U64(test, MAIL_SYSTEM_NUMBER, 8);
-    CHECK_EQ_U64(test, mail_catalog.entry_count, 44);
+    CHECK_EQ_U64(test, mail_catalog.entry_count, 45);
     CHECK_EQ_U64(test, mail_catalog.library_count, 4);
     CHECK(test, mail_catalog.libraries[0] == &clock_library);
     CHECK(test, mail_catalog.libraries[1] == &call_library);
@@ -180,15 +180,18 @@ static void t_inbox_tool_kinds_and_structs_pinned(ctest_t *test) {
     CHECK_EQ_STR(test, mail_catalog.entries[41]->name, "mail.inbox_viewed");
     CHECK_EQ_STR(test, mail_catalog.entries[42]->name, "mail.inbox_answered");
     CHECK_EQ_STR(test, mail_catalog.entries[43]->name, "clock.wake");
+    CHECK_EQ_U64(test, MAIL_SETUP_VIEWED, 4140);
+    CHECK_EQ_STR(test, mail_catalog.entries[44]->name, "mail.setup_viewed");
     CHECK_EQ_U64(test, sizeof(mail_access_set), 32);
     CHECK_EQ_U64(test, sizeof(mail_thread_erased), 32);
     CHECK_EQ_U64(test, sizeof(mail_inbox_viewed), 40);
+    CHECK_EQ_U64(test, sizeof(mail_setup_viewed), 40);
     CHECK_EQ_U64(test, sizeof(mail_inbox_answered), 96);
 }
 
 static void t_inbox_tool_table_pinned(ctest_t *test) {
     CHECK_EQ_I64(test, declare_table_check(&mail_inbox_table), DECLARE_FINE);
-    CHECK_EQ_U64(test, mail_inbox_table.tool_count, 11);
+    CHECK_EQ_U64(test, mail_inbox_table.tool_count, 17);
     CHECK_EQ_STR(test, mail_inbox_rows[0].name, "inbox_waiting");
     CHECK_EQ_STR(test, mail_inbox_rows[1].name, "inbox_get");
     CHECK_EQ_STR(test, mail_inbox_rows[2].name, "inbox_seen");
@@ -200,6 +203,12 @@ static void t_inbox_tool_table_pinned(ctest_t *test) {
     CHECK_EQ_STR(test, mail_inbox_rows[8].name, "inbox_reply_withdraw");
     CHECK_EQ_STR(test, mail_inbox_rows[9].name, "inbox_reply_resolve");
     CHECK_EQ_STR(test, mail_inbox_rows[10].name, "inbox_audit");
+    CHECK_EQ_STR(test, mail_inbox_rows[11].name, "inbox_settings");
+    CHECK_EQ_STR(test, mail_inbox_rows[12].name, "inbox_access_grant");
+    CHECK_EQ_STR(test, mail_inbox_rows[13].name, "inbox_access_revoke");
+    CHECK_EQ_STR(test, mail_inbox_rows[14].name, "inbox_window_set");
+    CHECK_EQ_STR(test, mail_inbox_rows[15].name, "inbox_retention_set");
+    CHECK_EQ_STR(test, mail_inbox_rows[16].name, "inbox_erase_thread");
 }
 
 CTEST_SUITE("mail_catalog",

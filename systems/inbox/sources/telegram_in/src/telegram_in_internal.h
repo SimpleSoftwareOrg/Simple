@@ -150,6 +150,7 @@ void telegram_in_poll_on_offset_advanced(void *state, const ev_head *head, const
 void telegram_in_poll_on_chat_added(void *state, const ev_head *head, const sources_chat_change *event);
 void telegram_in_poll_on_chat_removed(void *state, const ev_head *head, const sources_chat_change *event);
 void telegram_in_poll_on_settings_set(void *state, const ev_head *head, const sources_settings_set *event);
+void telegram_in_poll_on_enabled_set(void *state, const ev_head *head, const sources_source_enabled_set *event);
 void telegram_in_poll_on_stopped(void *state, const ev_head *head, const sources_stopped *event);
 void telegram_in_poll_on_clock_tick(void *state, const ev_head *head, const clock_tick *event);
 void telegram_in_poll_on_clock_wake(void *state, const ev_head *head, const clock_wake *event);

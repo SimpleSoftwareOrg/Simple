@@ -136,6 +136,14 @@ void telegram_in_poll_on_settings_set(void *state, const ev_head *head, const so
     if (poll->left_s > event->period_s) poll->left_s = event->period_s;
 }
 
+void telegram_in_poll_on_enabled_set(void *state, const ev_head *head, const sources_source_enabled_set *event) {
+    telegram_in_poll *poll = state;
+    (void)head;
+    if (poll == NULL || event == NULL || event->channel != SOURCES_CHANNEL_TELEGRAM) return;
+    if (event->enabled > 1U || !telegram_in_all_zero(event->reserved, sizeof event->reserved)) return;
+    poll->disabled = event->enabled == 0U ? 1U : 0U;
+}
+
 void telegram_in_poll_on_stopped(void *state, const ev_head *head, const sources_stopped *event) {
     telegram_in_poll *poll = state;
     (void)head;
