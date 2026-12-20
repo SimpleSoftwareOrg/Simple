@@ -20,11 +20,26 @@ enum {
     GUEST_INPUT_CAPS_SET = GUEST_SCOPE * EV_SCOPE_KINDS + 9,
     GUEST_INPUT_SEED_SET = GUEST_SCOPE * EV_SCOPE_KINDS + 10,
     GUEST_INPUT_FRAME_SET = GUEST_SCOPE * EV_SCOPE_KINDS + 11,
-    GUEST_INPUT_RUN_STARTED = GUEST_SCOPE * EV_SCOPE_KINDS + 12
+    GUEST_INPUT_RUN_STARTED = GUEST_SCOPE * EV_SCOPE_KINDS + 12,
+    GUEST_SCREEN_WANTED = GUEST_SCOPE * EV_SCOPE_KINDS + 13,
+    GUEST_SCREEN_CAPTURED = GUEST_SCOPE * EV_SCOPE_KINDS + 14,
+    GUEST_SCREEN_FAILED = GUEST_SCOPE * EV_SCOPE_KINDS + 15,
+    GUEST_SCREEN_FRAME = GUEST_SCOPE * EV_SCOPE_KINDS + 16,
+    GUEST_SCREEN_REFUSED = GUEST_SCOPE * EV_SCOPE_KINDS + 17,
+    GUEST_SCREEN_SIZE_SET = GUEST_SCOPE * EV_SCOPE_KINDS + 18,
+    GUEST_CONSOLE_LOCKED = GUEST_SCOPE * EV_SCOPE_KINDS + 19,
+    GUEST_CONSOLE_UNLOCKED = GUEST_SCOPE * EV_SCOPE_KINDS + 20,
+    GUEST_CONSOLE_PROBED = GUEST_SCOPE * EV_SCOPE_KINDS + 21,
+    GUEST_CONSOLE_TICK = GUEST_SCOPE * EV_SCOPE_KINDS + 22,
+    GUEST_CONSOLE_SETTINGS_SET = GUEST_SCOPE * EV_SCOPE_KINDS + 23,
+    GUEST_CONSOLE_LANDMARK_SET = GUEST_SCOPE * EV_SCOPE_KINDS + 24,
+    GUEST_CONSOLE_LANDMARK_WANTED = GUEST_SCOPE * EV_SCOPE_KINDS + 25,
+    GUEST_CONSOLE_LANDMARK_CHECKED = GUEST_SCOPE * EV_SCOPE_KINDS + 26,
+    GUEST_CONSOLE_STOP_REQUESTED = GUEST_SCOPE * EV_SCOPE_KINDS + 27
 };
 
 enum {
-    GUEST_ENTRIES = 13,
+    GUEST_ENTRIES = 28,
     GUEST_TEXT_MAX = 2048,
     GUEST_BTN_LEFT = 1,
     GUEST_BTN_MIDDLE = 2,
@@ -36,7 +51,9 @@ enum {
     GUEST_MOD_SUPER = 8,
     GUEST_MOD_MASK = 15,
     GUEST_FRAME_DIM_MAX = 16384,
-    GUEST_KEY_PRESSED_MAX = 1
+    GUEST_KEY_PRESSED_MAX = 1,
+    GUEST_SCREEN_MAX_BYTES = 16777216,
+    GUEST_SCREEN_FLAG_MAX = 1
 };
 
 enum {
@@ -52,7 +69,38 @@ enum {
     GUEST_CAPS_SET_BYTES = 16,
     GUEST_SEED_SET_BYTES = 8,
     GUEST_FRAME_SET_BYTES = 16,
-    GUEST_RUN_STARTED_BYTES = 16
+    GUEST_RUN_STARTED_BYTES = 16,
+    GUEST_SCREEN_WANTED_BYTES = 8,
+    GUEST_SCREEN_CAPTURED_BYTES = 48,
+    GUEST_SCREEN_FAILED_BYTES = 8,
+    GUEST_SCREEN_FRAME_BYTES = 64,
+    GUEST_SCREEN_REFUSED_BYTES = 8,
+    GUEST_SCREEN_SIZE_SET_BYTES = 16,
+    GUEST_CONSOLE_LOCKED_BYTES = 8,
+    GUEST_CONSOLE_UNLOCKED_BYTES = 8,
+    GUEST_CONSOLE_PROBED_BYTES = 16,
+    GUEST_CONSOLE_TICK_BYTES = 8,
+    GUEST_CONSOLE_SETTINGS_SET_BYTES = 16,
+    GUEST_CONSOLE_LANDMARK_SET_BYTES = 40,
+    GUEST_CONSOLE_LANDMARK_WANTED_BYTES = 48,
+    GUEST_CONSOLE_LANDMARK_CHECKED_BYTES = 16,
+    GUEST_CONSOLE_STOP_REQUESTED_BYTES = 8
+};
+
+enum {
+    GUEST_CONSOLE_PROBE_HELD = 1,
+    GUEST_CONSOLE_PROBE_FREE = 2,
+    GUEST_CONSOLE_PROBE_UNKNOWN = 3,
+    GUEST_CONSOLE_PROBE_LIMIT_DEFAULT = 10,
+    GUEST_CONSOLE_PROBE_LIMIT_MIN = 2,
+    GUEST_CONSOLE_PROBE_LIMIT_MAX = 600,
+    GUEST_CONSOLE_REST_DEFAULT = 30,
+    GUEST_CONSOLE_REST_MIN = 0,
+    GUEST_CONSOLE_REST_MAX = 3600,
+    GUEST_LANDMARK_FAILED = 0,
+    GUEST_LANDMARK_PASSED = 1,
+    GUEST_STOP_SIGNIN = 1,
+    GUEST_STOP_MAX = 1
 };
 
 enum {
@@ -72,81 +120,33 @@ enum {
 };
 
 enum {
-    GUEST_KEY_NONE = 0,
-    GUEST_KEY_A = 1,
-    GUEST_KEY_B = 2,
-    GUEST_KEY_C = 3,
-    GUEST_KEY_D = 4,
-    GUEST_KEY_E = 5,
-    GUEST_KEY_F = 6,
-    GUEST_KEY_G = 7,
-    GUEST_KEY_H = 8,
-    GUEST_KEY_I = 9,
-    GUEST_KEY_J = 10,
-    GUEST_KEY_K = 11,
-    GUEST_KEY_L = 12,
-    GUEST_KEY_M = 13,
-    GUEST_KEY_N = 14,
-    GUEST_KEY_O = 15,
-    GUEST_KEY_P = 16,
-    GUEST_KEY_Q = 17,
-    GUEST_KEY_R = 18,
-    GUEST_KEY_S = 19,
-    GUEST_KEY_T = 20,
-    GUEST_KEY_U = 21,
-    GUEST_KEY_V = 22,
-    GUEST_KEY_W = 23,
-    GUEST_KEY_X = 24,
-    GUEST_KEY_Y = 25,
-    GUEST_KEY_Z = 26,
-    GUEST_KEY_0 = 27,
-    GUEST_KEY_1 = 28,
-    GUEST_KEY_2 = 29,
-    GUEST_KEY_3 = 30,
-    GUEST_KEY_4 = 31,
-    GUEST_KEY_5 = 32,
-    GUEST_KEY_6 = 33,
-    GUEST_KEY_7 = 34,
-    GUEST_KEY_8 = 35,
-    GUEST_KEY_9 = 36,
-    GUEST_KEY_MINUS = 37,
-    GUEST_KEY_EQUAL = 38,
-    GUEST_KEY_LBRACKET = 39,
-    GUEST_KEY_RBRACKET = 40,
-    GUEST_KEY_BACKSLASH = 41,
-    GUEST_KEY_SEMICOLON = 42,
-    GUEST_KEY_APOSTROPHE = 43,
-    GUEST_KEY_GRAVE = 44,
-    GUEST_KEY_COMMA = 45,
-    GUEST_KEY_PERIOD = 46,
-    GUEST_KEY_SLASH = 47,
-    GUEST_KEY_SPACE = 48,
-    GUEST_KEY_ENTER = 49,
-    GUEST_KEY_TAB = 50,
-    GUEST_KEY_BACKSPACE = 51,
-    GUEST_KEY_ESCAPE = 52,
-    GUEST_KEY_DELETE = 53,
-    GUEST_KEY_ARROW_UP = 54,
-    GUEST_KEY_ARROW_DOWN = 55,
-    GUEST_KEY_ARROW_LEFT = 56,
-    GUEST_KEY_ARROW_RIGHT = 57,
-    GUEST_KEY_F1 = 58,
-    GUEST_KEY_F2 = 59,
-    GUEST_KEY_F3 = 60,
-    GUEST_KEY_F4 = 61,
-    GUEST_KEY_F5 = 62,
-    GUEST_KEY_F6 = 63,
-    GUEST_KEY_F7 = 64,
-    GUEST_KEY_F8 = 65,
-    GUEST_KEY_F9 = 66,
-    GUEST_KEY_F10 = 67,
-    GUEST_KEY_F11 = 68,
-    GUEST_KEY_F12 = 69,
-    GUEST_KEY_SHIFT = 70,
-    GUEST_KEY_CTRL = 71,
-    GUEST_KEY_ALT = 72,
-    GUEST_KEY_SUPER = 73,
-    GUEST_KEY_MAX = 73
+    GUEST_SCREEN_REFUSE_LOCKED = 1,
+    GUEST_SCREEN_REFUSE_BUSY = 2,
+    GUEST_SCREEN_REFUSE_NO_SIZE = 3,
+    GUEST_SCREEN_REFUSE_BAD_FLAG = 4,
+    GUEST_SCREEN_REFUSE_DRIVER = 5,
+    GUEST_SCREEN_REFUSE_SIZE_MISMATCH = 6,
+    GUEST_SCREEN_REFUSE_EMPTY = 7,
+    GUEST_SCREEN_REFUSE_TOO_LARGE = 8,
+    GUEST_SCREEN_REFUSE_BAD_SIZE = 9,
+    GUEST_SCREEN_REFUSE_MAX = 9
+};
+
+enum {
+    GUEST_KEY_NONE = 0, GUEST_KEY_A = 1, GUEST_KEY_B = 2, GUEST_KEY_C = 3, GUEST_KEY_D = 4, GUEST_KEY_E = 5,
+    GUEST_KEY_F = 6, GUEST_KEY_G = 7, GUEST_KEY_H = 8, GUEST_KEY_I = 9, GUEST_KEY_J = 10, GUEST_KEY_K = 11,
+    GUEST_KEY_L = 12, GUEST_KEY_M = 13, GUEST_KEY_N = 14, GUEST_KEY_O = 15, GUEST_KEY_P = 16, GUEST_KEY_Q = 17,
+    GUEST_KEY_R = 18, GUEST_KEY_S = 19, GUEST_KEY_T = 20, GUEST_KEY_U = 21, GUEST_KEY_V = 22, GUEST_KEY_W = 23,
+    GUEST_KEY_X = 24, GUEST_KEY_Y = 25, GUEST_KEY_Z = 26, GUEST_KEY_0 = 27, GUEST_KEY_1 = 28, GUEST_KEY_2 = 29,
+    GUEST_KEY_3 = 30, GUEST_KEY_4 = 31, GUEST_KEY_5 = 32, GUEST_KEY_6 = 33, GUEST_KEY_7 = 34, GUEST_KEY_8 = 35,
+    GUEST_KEY_9 = 36, GUEST_KEY_MINUS = 37, GUEST_KEY_EQUAL = 38, GUEST_KEY_LBRACKET = 39, GUEST_KEY_RBRACKET = 40,
+    GUEST_KEY_BACKSLASH = 41, GUEST_KEY_SEMICOLON = 42, GUEST_KEY_APOSTROPHE = 43, GUEST_KEY_GRAVE = 44,
+    GUEST_KEY_COMMA = 45, GUEST_KEY_PERIOD = 46, GUEST_KEY_SLASH = 47, GUEST_KEY_SPACE = 48, GUEST_KEY_ENTER = 49,
+    GUEST_KEY_TAB = 50, GUEST_KEY_BACKSPACE = 51, GUEST_KEY_ESCAPE = 52, GUEST_KEY_DELETE = 53,
+    GUEST_KEY_ARROW_UP = 54, GUEST_KEY_ARROW_DOWN = 55, GUEST_KEY_ARROW_LEFT = 56, GUEST_KEY_ARROW_RIGHT = 57,
+    GUEST_KEY_F1 = 58, GUEST_KEY_F2 = 59, GUEST_KEY_F3 = 60, GUEST_KEY_F4 = 61, GUEST_KEY_F5 = 62, GUEST_KEY_F6 = 63,
+    GUEST_KEY_F7 = 64, GUEST_KEY_F8 = 65, GUEST_KEY_F9 = 66, GUEST_KEY_F10 = 67, GUEST_KEY_F11 = 68, GUEST_KEY_F12 = 69,
+    GUEST_KEY_SHIFT = 70, GUEST_KEY_CTRL = 71, GUEST_KEY_ALT = 72, GUEST_KEY_SUPER = 73, GUEST_KEY_MAX = 73
 };
 
 typedef struct guest_input_click_wanted {
@@ -234,6 +234,101 @@ typedef struct guest_input_run_started {
     uint8_t reserved[6];
 } guest_input_run_started;
 
+typedef struct guest_screen_wanted {
+    uint32_t step_num;
+    uint8_t short_lived;
+    uint8_t reserved[3];
+} guest_screen_wanted;
+
+typedef struct guest_screen_captured {
+    uint8_t hash[EV_BLOB_HASH_BYTES];
+    uint32_t byte_len;
+    uint32_t width;
+    uint32_t height;
+    uint8_t reserved[4];
+} guest_screen_captured;
+
+typedef struct guest_screen_failed {
+    uint32_t reason;
+    uint8_t reserved[4];
+} guest_screen_failed;
+
+typedef struct guest_screen_frame {
+    uint64_t frame_seq;
+    uint32_t step_num;
+    uint32_t byte_len;
+    uint32_t width;
+    uint32_t height;
+    uint8_t hash[EV_BLOB_HASH_BYTES];
+    uint8_t short_lived;
+    uint8_t reserved[7];
+} guest_screen_frame;
+
+typedef struct guest_screen_refused {
+    uint16_t reason;
+    uint16_t detail;
+    uint8_t reserved[4];
+} guest_screen_refused;
+
+typedef struct guest_screen_size_set {
+    uint32_t width;
+    uint32_t height;
+    uint8_t reserved[8];
+} guest_screen_size_set;
+
+typedef struct guest_console_locked {
+    uint8_t reserved[8];
+} guest_console_locked;
+
+typedef struct guest_console_unlocked {
+    uint8_t reserved[8];
+} guest_console_unlocked;
+
+typedef struct guest_console_probed {
+    int64_t probe_time_us;
+    uint8_t status;
+    uint8_t reserved[7];
+} guest_console_probed;
+
+typedef struct guest_console_tick {
+    uint32_t missed;
+    uint8_t reserved[4];
+} guest_console_tick;
+
+typedef struct guest_console_settings_set {
+    uint32_t probe_limit_ticks;
+    uint32_t rest_ticks;
+    uint8_t reserved[8];
+} guest_console_settings_set;
+
+typedef struct guest_console_landmark_set {
+    uint8_t playbook_hash[EV_BLOB_HASH_BYTES];
+    uint32_t landmark_code;
+    uint16_t site_id;
+    uint8_t reserved[2];
+} guest_console_landmark_set;
+
+typedef struct guest_console_landmark_wanted {
+    uint64_t check_id;
+    uint8_t playbook_hash[EV_BLOB_HASH_BYTES];
+    uint32_t landmark_code;
+    uint16_t site_id;
+    uint8_t reserved[2];
+} guest_console_landmark_wanted;
+
+typedef struct guest_console_landmark_checked {
+    uint64_t check_id;
+    uint16_t site_id;
+    uint8_t passed;
+    uint8_t reserved[5];
+} guest_console_landmark_checked;
+
+typedef struct guest_console_stop_requested {
+    uint16_t reason;
+    uint16_t site_id;
+    uint8_t reserved[4];
+} guest_console_stop_requested;
+
 _Static_assert(sizeof(guest_input_click_wanted) == GUEST_CLICK_WANTED_BYTES, "click_wanted is 16 bytes");
 _Static_assert(offsetof(guest_input_click_wanted, pos_y) == 4, "click_wanted.pos_y at 4");
 _Static_assert(offsetof(guest_input_click_wanted, site_id) == 8, "click_wanted.site_id at 8");
@@ -280,6 +375,59 @@ _Static_assert(offsetof(guest_input_frame_set, reserved) == 8, "frame_set.reserv
 _Static_assert(sizeof(guest_input_run_started) == GUEST_RUN_STARTED_BYTES, "run_started is 16 bytes");
 _Static_assert(offsetof(guest_input_run_started, site_id) == 8, "run_started.site_id at 8");
 _Static_assert(offsetof(guest_input_run_started, reserved) == 10, "run_started.reserved at 10");
+_Static_assert(sizeof(guest_screen_wanted) == GUEST_SCREEN_WANTED_BYTES, "screen_wanted is 8 bytes");
+_Static_assert(offsetof(guest_screen_wanted, short_lived) == 4, "screen_wanted.short_lived at 4");
+_Static_assert(offsetof(guest_screen_wanted, reserved) == 5, "screen_wanted.reserved at 5");
+_Static_assert(sizeof(guest_screen_captured) == GUEST_SCREEN_CAPTURED_BYTES, "screen_captured is 48 bytes");
+_Static_assert(offsetof(guest_screen_captured, byte_len) == 32, "screen_captured.byte_len at 32");
+_Static_assert(offsetof(guest_screen_captured, width) == 36, "screen_captured.width at 36");
+_Static_assert(offsetof(guest_screen_captured, height) == 40, "screen_captured.height at 40");
+_Static_assert(offsetof(guest_screen_captured, reserved) == 44, "screen_captured.reserved at 44");
+_Static_assert(sizeof(guest_screen_failed) == GUEST_SCREEN_FAILED_BYTES, "screen_failed is 8 bytes");
+_Static_assert(offsetof(guest_screen_failed, reserved) == 4, "screen_failed.reserved at 4");
+_Static_assert(sizeof(guest_screen_frame) == GUEST_SCREEN_FRAME_BYTES, "screen_frame is 64 bytes");
+_Static_assert(offsetof(guest_screen_frame, step_num) == 8, "screen_frame.step_num at 8");
+_Static_assert(offsetof(guest_screen_frame, byte_len) == 12, "screen_frame.byte_len at 12");
+_Static_assert(offsetof(guest_screen_frame, width) == 16, "screen_frame.width at 16");
+_Static_assert(offsetof(guest_screen_frame, height) == 20, "screen_frame.height at 20");
+_Static_assert(offsetof(guest_screen_frame, hash) == 24, "screen_frame.hash at 24");
+_Static_assert(offsetof(guest_screen_frame, short_lived) == 56, "screen_frame.short_lived at 56");
+_Static_assert(offsetof(guest_screen_frame, reserved) == 57, "screen_frame.reserved at 57");
+_Static_assert(sizeof(guest_screen_refused) == GUEST_SCREEN_REFUSED_BYTES, "screen_refused is 8 bytes");
+_Static_assert(offsetof(guest_screen_refused, detail) == 2, "screen_refused.detail at 2");
+_Static_assert(offsetof(guest_screen_refused, reserved) == 4, "screen_refused.reserved at 4");
+_Static_assert(sizeof(guest_screen_size_set) == GUEST_SCREEN_SIZE_SET_BYTES, "screen_size_set is 16 bytes");
+_Static_assert(offsetof(guest_screen_size_set, height) == 4, "screen_size_set.height at 4");
+_Static_assert(offsetof(guest_screen_size_set, reserved) == 8, "screen_size_set.reserved at 8");
+_Static_assert(sizeof(guest_console_locked) == GUEST_CONSOLE_LOCKED_BYTES, "console_locked is 8 bytes");
+_Static_assert(sizeof(guest_console_unlocked) == GUEST_CONSOLE_UNLOCKED_BYTES, "console_unlocked is 8 bytes");
+_Static_assert(sizeof(guest_console_probed) == GUEST_CONSOLE_PROBED_BYTES, "console_probed is 16 bytes");
+_Static_assert(offsetof(guest_console_probed, status) == 8, "console_probed.status at 8");
+_Static_assert(offsetof(guest_console_probed, reserved) == 9, "console_probed.reserved at 9");
+_Static_assert(sizeof(guest_console_tick) == GUEST_CONSOLE_TICK_BYTES, "console_tick is 8 bytes");
+_Static_assert(offsetof(guest_console_tick, reserved) == 4, "console_tick.reserved at 4");
+_Static_assert(sizeof(guest_console_settings_set) == GUEST_CONSOLE_SETTINGS_SET_BYTES, "settings_set is 16 bytes");
+_Static_assert(offsetof(guest_console_settings_set, rest_ticks) == 4, "settings_set.rest_ticks at 4");
+_Static_assert(offsetof(guest_console_settings_set, reserved) == 8, "settings_set.reserved at 8");
+_Static_assert(sizeof(guest_console_landmark_set) == GUEST_CONSOLE_LANDMARK_SET_BYTES, "landmark_set is 40 bytes");
+_Static_assert(offsetof(guest_console_landmark_set, landmark_code) == 32, "landmark_set.landmark_code at 32");
+_Static_assert(offsetof(guest_console_landmark_set, site_id) == 36, "landmark_set.site_id at 36");
+_Static_assert(offsetof(guest_console_landmark_set, reserved) == 38, "landmark_set.reserved at 38");
+_Static_assert(sizeof(guest_console_landmark_wanted) == GUEST_CONSOLE_LANDMARK_WANTED_BYTES,
+               "landmark_wanted is 48 bytes");
+_Static_assert(offsetof(guest_console_landmark_wanted, playbook_hash) == 8, "landmark_wanted.playbook_hash at 8");
+_Static_assert(offsetof(guest_console_landmark_wanted, landmark_code) == 40, "landmark_wanted.landmark_code at 40");
+_Static_assert(offsetof(guest_console_landmark_wanted, site_id) == 44, "landmark_wanted.site_id at 44");
+_Static_assert(offsetof(guest_console_landmark_wanted, reserved) == 46, "landmark_wanted.reserved at 46");
+_Static_assert(sizeof(guest_console_landmark_checked) == GUEST_CONSOLE_LANDMARK_CHECKED_BYTES,
+               "landmark_checked is 16 bytes");
+_Static_assert(offsetof(guest_console_landmark_checked, site_id) == 8, "landmark_checked.site_id at 8");
+_Static_assert(offsetof(guest_console_landmark_checked, passed) == 10, "landmark_checked.passed at 10");
+_Static_assert(offsetof(guest_console_landmark_checked, reserved) == 11, "landmark_checked.reserved at 11");
+_Static_assert(sizeof(guest_console_stop_requested) == GUEST_CONSOLE_STOP_REQUESTED_BYTES,
+               "stop_requested is 8 bytes");
+_Static_assert(offsetof(guest_console_stop_requested, site_id) == 2, "stop_requested.site_id at 2");
+_Static_assert(offsetof(guest_console_stop_requested, reserved) == 4, "stop_requested.reserved at 4");
 
 extern const ev_entry guest_input_click_wanted_entry;
 extern const ev_entry guest_input_type_wanted_entry;
@@ -294,6 +442,21 @@ extern const ev_entry guest_input_caps_set_entry;
 extern const ev_entry guest_input_seed_set_entry;
 extern const ev_entry guest_input_frame_set_entry;
 extern const ev_entry guest_input_run_started_entry;
+extern const ev_entry guest_screen_wanted_entry;
+extern const ev_entry guest_screen_captured_entry;
+extern const ev_entry guest_screen_failed_entry;
+extern const ev_entry guest_screen_frame_entry;
+extern const ev_entry guest_screen_refused_entry;
+extern const ev_entry guest_screen_size_set_entry;
+extern const ev_entry guest_console_locked_entry;
+extern const ev_entry guest_console_unlocked_entry;
+extern const ev_entry guest_console_probed_entry;
+extern const ev_entry guest_console_tick_entry;
+extern const ev_entry guest_console_settings_set_entry;
+extern const ev_entry guest_console_landmark_set_entry;
+extern const ev_entry guest_console_landmark_wanted_entry;
+extern const ev_entry guest_console_landmark_checked_entry;
+extern const ev_entry guest_console_stop_requested_entry;
 extern const ev_catalog guest_catalog;
 
 #endif

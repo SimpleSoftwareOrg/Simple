@@ -21,7 +21,7 @@ static void t_guest_lock_matches(ctest_t *test) {
 static void t_guest_lock_rejects_missing_entry(ctest_t *test) {
     evcat_lock_report report;
     ev_catalog shorter = guest_catalog;
-    shorter.entry_count = 12;
+    shorter.entry_count = 20;
     CHECK_EQ_I64(test, evcat_lock_check(&shorter, guest_lock, guest_lock_len, &report), EVCAT_LOCK_ENTRY_REMOVED);
 }
 

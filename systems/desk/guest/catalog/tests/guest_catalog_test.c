@@ -9,7 +9,7 @@
 static void t_guest_catalog_pins_limits_and_kinds(ctest_t *test) {
     CHECK_EQ_STR(test, guest_catalog.name, "desk.guest");
     CHECK_EQ_U64(test, guest_catalog.scope, 1);
-    CHECK_EQ_U64(test, guest_catalog.entry_count, 13);
+    CHECK_EQ_U64(test, guest_catalog.entry_count, 28);
     CHECK_EQ_U64(test, GUEST_INPUT_CLICK_WANTED, 4096);
     CHECK_EQ_U64(test, GUEST_INPUT_TYPE_WANTED, 4097);
     CHECK_EQ_U64(test, GUEST_INPUT_KEY_WANTED, 4098);
@@ -26,6 +26,37 @@ static void t_guest_catalog_pins_limits_and_kinds(ctest_t *test) {
     CHECK_EQ_U64(test, GUEST_TEXT_MAX, 2048);
     CHECK_EQ_U64(test, GUEST_KEY_MAX, 73);
     CHECK_EQ_U64(test, GUEST_REFUSE_MAX, 12);
+}
+
+static void t_guest_catalog_pins_screen_kinds_and_limits(ctest_t *test) {
+    CHECK_EQ_U64(test, GUEST_SCREEN_WANTED, 4109);
+    CHECK_EQ_U64(test, GUEST_SCREEN_CAPTURED, 4110);
+    CHECK_EQ_U64(test, GUEST_SCREEN_FAILED, 4111);
+    CHECK_EQ_U64(test, GUEST_SCREEN_FRAME, 4112);
+    CHECK_EQ_U64(test, GUEST_SCREEN_REFUSED, 4113);
+    CHECK_EQ_U64(test, GUEST_SCREEN_SIZE_SET, 4114);
+    CHECK_EQ_U64(test, GUEST_CONSOLE_LOCKED, 4115);
+    CHECK_EQ_U64(test, GUEST_CONSOLE_UNLOCKED, 4116);
+    CHECK_EQ_U64(test, GUEST_SCREEN_MAX_BYTES, 16777216);
+    CHECK_EQ_U64(test, GUEST_SCREEN_FLAG_MAX, 1);
+    CHECK_EQ_U64(test, GUEST_FRAME_DIM_MAX, 16384);
+    CHECK_EQ_U64(test, GUEST_SCREEN_REFUSE_MAX, 9);
+    CHECK_EQ_I64(test, guest_catalog.entries[13]->border, EV_EXTERNAL);
+    CHECK_EQ_I64(test, guest_catalog.entries[14]->border, EV_INTERNAL);
+    CHECK_EQ_I64(test, guest_catalog.entries[15]->border, EV_INTERNAL);
+    CHECK_EQ_I64(test, guest_catalog.entries[16]->border, EV_EXTERNAL);
+    CHECK_EQ_I64(test, guest_catalog.entries[17]->border, EV_EXTERNAL);
+    CHECK_EQ_I64(test, guest_catalog.entries[18]->border, EV_EXTERNAL);
+    CHECK_EQ_I64(test, guest_catalog.entries[19]->border, EV_EXTERNAL);
+    CHECK_EQ_I64(test, guest_catalog.entries[20]->border, EV_EXTERNAL);
+    CHECK_EQ_U64(test, sizeof(guest_screen_wanted), 8);
+    CHECK_EQ_U64(test, sizeof(guest_screen_captured), 48);
+    CHECK_EQ_U64(test, sizeof(guest_screen_failed), 8);
+    CHECK_EQ_U64(test, sizeof(guest_screen_frame), 64);
+    CHECK_EQ_U64(test, sizeof(guest_screen_refused), 8);
+    CHECK_EQ_U64(test, sizeof(guest_screen_size_set), 16);
+    CHECK_EQ_U64(test, sizeof(guest_console_locked), 8);
+    CHECK_EQ_U64(test, sizeof(guest_console_unlocked), 8);
 }
 
 static void t_guest_catalog_pins_borders_and_sizes(ctest_t *test) {
@@ -96,9 +127,73 @@ static void t_guest_reserved_bytes_must_be_zero(ctest_t *test) {
     CHECK_EQ_I64(test, evcat_layout(&guest_input_frame_set_entry, raw_frame, 16), EVCAT_NOT_ZERO);
 }
 
+static void t_guest_screen_ranges_checked(ctest_t *test) {
+    guest_screen_frame frame = {.byte_len = 1, .width = 1280, .height = 800, .short_lived = 1};
+    guest_screen_refused refused = {.reason = 9};
+    unsigned char raw_frame[64];
+    unsigned char raw_refused[8];
+    memcpy(raw_frame, &frame, sizeof frame);
+    memcpy(raw_refused, &refused, sizeof refused);
+    CHECK_EQ_I64(test, evcat_values(&guest_screen_frame_entry, raw_frame, 64), EVCAT_VALID);
+    CHECK_EQ_I64(test, evcat_values(&guest_screen_refused_entry, raw_refused, 8), EVCAT_VALID);
+    frame.byte_len = 16777216;
+    frame.width = 16384;
+    frame.height = 16384;
+    frame.short_lived = 0;
+    memcpy(raw_frame, &frame, sizeof frame);
+    CHECK_EQ_I64(test, evcat_values(&guest_screen_frame_entry, raw_frame, 64), EVCAT_VALID);
+    frame.byte_len = 16777217;
+    memcpy(raw_frame, &frame, sizeof frame);
+    CHECK_EQ_I64(test, evcat_values(&guest_screen_frame_entry, raw_frame, 64), EVCAT_OUT_OF_RANGE);
+    frame.byte_len = 0;
+    memcpy(raw_frame, &frame, sizeof frame);
+    CHECK_EQ_I64(test, evcat_values(&guest_screen_frame_entry, raw_frame, 64), EVCAT_OUT_OF_RANGE);
+    frame.byte_len = 10;
+    frame.short_lived = 2;
+    memcpy(raw_frame, &frame, sizeof frame);
+    CHECK_EQ_I64(test, evcat_values(&guest_screen_frame_entry, raw_frame, 64), EVCAT_OUT_OF_RANGE);
+    refused.reason = 10;
+    memcpy(raw_refused, &refused, sizeof refused);
+    CHECK_EQ_I64(test, evcat_values(&guest_screen_refused_entry, raw_refused, 8), EVCAT_OUT_OF_RANGE);
+}
+
+static void t_guest_console_entries_and_ranges(ctest_t *test) {
+    guest_console_stop_requested stop = {.reason = 1, .site_id = 3};
+    unsigned char raw_stop[8];
+    CHECK_EQ_U64(test, GUEST_CONSOLE_PROBED, 4117);
+    CHECK_EQ_U64(test, GUEST_CONSOLE_TICK, 4118);
+    CHECK_EQ_U64(test, GUEST_CONSOLE_SETTINGS_SET, 4119);
+    CHECK_EQ_U64(test, GUEST_CONSOLE_LANDMARK_SET, 4120);
+    CHECK_EQ_U64(test, GUEST_CONSOLE_LANDMARK_WANTED, 4121);
+    CHECK_EQ_U64(test, GUEST_CONSOLE_LANDMARK_CHECKED, 4122);
+    CHECK_EQ_U64(test, GUEST_CONSOLE_STOP_REQUESTED, 4123);
+    CHECK_EQ_U64(test, GUEST_CONSOLE_PROBE_LIMIT_DEFAULT, 10);
+    CHECK_EQ_U64(test, GUEST_CONSOLE_PROBE_LIMIT_MIN, 2);
+    CHECK_EQ_U64(test, GUEST_CONSOLE_PROBE_LIMIT_MAX, 600);
+    CHECK_EQ_U64(test, GUEST_CONSOLE_REST_DEFAULT, 30);
+    CHECK_EQ_U64(test, GUEST_CONSOLE_REST_MIN, 0);
+    CHECK_EQ_U64(test, GUEST_CONSOLE_REST_MAX, 3600);
+    CHECK_EQ_U64(test, GUEST_STOP_SIGNIN, 1);
+    CHECK_EQ_U64(test, sizeof(guest_console_probed), 16);
+    CHECK_EQ_U64(test, sizeof(guest_console_tick), 8);
+    CHECK_EQ_U64(test, sizeof(guest_console_settings_set), 16);
+    CHECK_EQ_U64(test, sizeof(guest_console_landmark_set), 40);
+    CHECK_EQ_U64(test, sizeof(guest_console_landmark_wanted), 48);
+    CHECK_EQ_U64(test, sizeof(guest_console_landmark_checked), 16);
+    CHECK_EQ_U64(test, sizeof(guest_console_stop_requested), 8);
+    memcpy(raw_stop, &stop, sizeof stop);
+    CHECK_EQ_I64(test, evcat_values(&guest_console_stop_requested_entry, raw_stop, 8), EVCAT_VALID);
+    stop.reason = 2;
+    memcpy(raw_stop, &stop, sizeof stop);
+    CHECK_EQ_I64(test, evcat_values(&guest_console_stop_requested_entry, raw_stop, 8), EVCAT_OUT_OF_RANGE);
+}
+
 CTEST_SUITE("guest_catalog",
             {"guest_catalog_pins_limits_and_kinds", t_guest_catalog_pins_limits_and_kinds},
+            {"guest_catalog_pins_screen_kinds_and_limits", t_guest_catalog_pins_screen_kinds_and_limits},
             {"guest_catalog_pins_borders_and_sizes", t_guest_catalog_pins_borders_and_sizes},
             {"guest_type_wanted_tail_bounds", t_guest_type_wanted_tail_bounds},
             {"guest_output_ranges_checked", t_guest_output_ranges_checked},
-            {"guest_reserved_bytes_must_be_zero", t_guest_reserved_bytes_must_be_zero})
+            {"guest_reserved_bytes_must_be_zero", t_guest_reserved_bytes_must_be_zero},
+            {"guest_screen_ranges_checked", t_guest_screen_ranges_checked},
+            {"guest_console_entries_and_ranges", t_guest_console_entries_and_ranges})

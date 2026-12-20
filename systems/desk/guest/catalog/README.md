@@ -18,13 +18,31 @@ Entry names carry the `guest.` prefix required by `tools/evlock.py lint`.
 | 10 | 4106 | `guest.input_seed_set` | 8 B | none | external |
 | 11 | 4107 | `guest.input_frame_set` | 16 B | none | external |
 | 12 | 4108 | `guest.input_run_started` | 16 B | none | external |
+| 13 | 4109 | `guest.screen_wanted` | 8 B | none | external |
+| 14 | 4110 | `guest.screen_captured` | 48 B | none | internal |
+| 15 | 4111 | `guest.screen_failed` | 8 B | none | internal |
+| 16 | 4112 | `guest.screen_frame` | 64 B | none | external |
+| 17 | 4113 | `guest.screen_refused` | 8 B | none | external |
+| 18 | 4114 | `guest.screen_size_set` | 16 B | none | external |
+| 19 | 4115 | `guest.console_locked` | 8 B | none | external |
+| 20 | 4116 | `guest.console_unlocked` | 8 B | none | external |
+| 21 | 4117 | `guest.console_probed` | 16 B | none | external |
+| 22 | 4118 | `guest.console_tick` | 8 B | none | external |
+| 23 | 4119 | `guest.console_settings_set` | 16 B | none | external |
+| 24 | 4120 | `guest.console_landmark_set` | 40 B | none | external |
+| 25 | 4121 | `guest.console_landmark_wanted` | 48 B | none | external |
+| 26 | 4122 | `guest.console_landmark_checked` | 16 B | none | external |
+| 27 | 4123 | `guest.console_stop_requested` | 8 B | none | external |
 
 ## Ranges and padding
 
 Every struct uses fixed-width integers and explicit zero-checked `reserved` bytes with no implicit padding.
-Intent inputs leave enum fields unbounded so the `input` module can emit `guest.input_refused` with the reason code.
-Output facts bound `button` (1..3), `pressed` (0..1), `key_code` (1..73), and `reason` (1..12).
+Intent inputs leave enum fields unbounded so the `input` and `screen` modules can emit refusal events with the reason code.
+Output facts bound `button` (1..3), `pressed` (0..1), `key_code` (1..73), and `reason` (1..12) for input.
+Screen output facts bound `byte_len` (1..16777216), `width` (1..16384), `height` (1..16384), `short_lived` (0..1), and `reason` (1..9).
 `guest.input_type_wanted` bounds `text_bytes` to 0..2048.
+`guest.console_stop_requested` bounds `reason` to 1..1 (`GUEST_STOP_SIGNIN`, "a person is needed: sign in").
+Console probe inputs leave `status` and setting values unbounded so `console_lock` fails closed and ignores invalid settings.
 
 ## Lock file
 

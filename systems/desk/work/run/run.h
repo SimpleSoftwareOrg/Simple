@@ -1,0 +1,87 @@
+#ifndef SYSTEMS_DESK_WORK_RUN_RUN_H
+#define SYSTEMS_DESK_WORK_RUN_RUN_H
+
+#include <stdbool.h>
+#include <stddef.h>
+#include <stdint.h>
+
+#include "lib/rt/evdecl/evdecl.h"
+#include "systems/desk/work/catalog/work_catalog.h"
+
+enum {
+    RUN_MAX_STEPS = WORK_STEPS_MAX
+};
+
+enum {
+    RUN_STATE_IDLE = 0,
+    RUN_STATE_RUNNING = 1,
+    RUN_STATE_AT_GATE = 2,
+    RUN_STATE_WAITING_PERSON = 3,
+    RUN_STATE_DONE = 4,
+    RUN_STATE_STOPPED = 5,
+    RUN_STATE_UNKNOWN = 6
+};
+
+typedef work_step run_step;
+
+typedef struct run_state {
+    uint64_t reserved_pad;
+    uint32_t run_id;
+    uint32_t last_run_id;
+    uint32_t wait_budget_ticks;
+    uint32_t step_cap;
+    uint32_t steps_taken;
+    uint32_t step_attempts;
+    uint32_t step_wait_ticks;
+    uint32_t total_wait_ticks;
+    uint16_t step_count;
+    uint16_t gate_step;
+    uint16_t step_index;
+    uint16_t last_step_index;
+    uint16_t active_site_id;
+    uint8_t active;
+    uint8_t run_phase;
+    uint8_t step_phase;
+    uint8_t has_playbook;
+    uint8_t console_locked;
+    uint8_t gate_open;
+    uint8_t gate_refused_flag;
+    uint8_t active_flags;
+    uint8_t has_frame;
+    uint8_t waiting_verify;
+    uint8_t verify_question;
+    uint8_t last_result;
+    uint8_t last_stop_reason;
+    uint8_t last_next_action;
+    uint8_t playbook_hash[WORK_HASH_BYTES];
+    uint8_t active_job_id[WORK_JOB_ID_BYTES];
+    uint8_t active_pub_id[WORK_PUB_ID_BYTES];
+    uint8_t active_playbook_hash[WORK_HASH_BYTES];
+    uint8_t active_content_hash[WORK_HASH_BYTES];
+    uint8_t last_frame_hash[WORK_HASH_BYTES];
+    run_step steps[RUN_MAX_STEPS];
+} run_state;
+
+uint32_t run_pack_playbook(const work_playbook_loaded *header, const run_step *steps,
+                           unsigned char *buffer, uint32_t buffer_bytes);
+bool run_load_playbook(run_state *state, const work_playbook_loaded *header, const run_step *steps,
+                       uint32_t step_count);
+
+bool run_is_active(const run_state *state);
+uint32_t run_active_id(const run_state *state);
+uint16_t run_current_step(const run_state *state);
+uint8_t run_current_phase(const run_state *state);
+uint8_t run_current_state(const run_state *state);
+uint8_t run_last_result(const run_state *state);
+uint8_t run_last_stop_reason(const run_state *state);
+uint8_t run_last_next_action(const run_state *state);
+bool run_gate_is_open(const run_state *state);
+bool run_console_is_locked(const run_state *state);
+uint32_t run_step_attempts(const run_state *state);
+uint32_t run_steps_taken(const run_state *state);
+uint32_t run_step_wait_ticks(const run_state *state);
+uint32_t run_total_wait_ticks(const run_state *state);
+
+extern const ev_module run_module;
+
+#endif
