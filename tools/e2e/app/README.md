@@ -170,6 +170,73 @@ holds; a disk that would pass it is refused at the kit's `simfs_init`. `the_disk
 - `new_golden_test`: `tools_list_and_initialize_equal_the_golden` (the whole transcript of `golden/listed.case`, the first
   `tools/list` of a start and `initialize`, equals `golden/listed.txt` byte for byte; a change of a tool runs
   `tools/e2e/rerecord.sh listed` and commits the golden) and `a_signed_in_caller_is_listed_the_same_tools`.
+- `new_same_bytes_test` and `same_bytes_print` (sharing `tests/samebytes.{h,c}`): plays the fixed session
+  `same/session.case` from no file on `simfs` with all outside services answering (`serve` advances the simulated
+  clock by `E2E_SECOND_MS` per outgoing call), stores blobs, performs reads, writes
+  and a `crash` restart, and collects the sorted `<sha256 hex>  <place>/<name>` listing of `HOSTSIM_PLACE_DATA`
+  (`data/events.raw`) and `HOSTSIM_PLACE_BLOBS` (`blobs/*`). There is no checked-in reference: `new_same_bytes_test`
+  is a determinism test that plays the session twice from no file and fails unless the two listings are identical, and
+  its `coverage` test asserts `starts == 2`, iCash/D1/Viva/blob/outside calls answered, and per-step success via
+  `newkit_line_starts` for the first `sync.run` (step 2), `cash.add` (step 5, `5 0 Added entry 1.`) and the second
+  `sync.run` (step 11).
+  `same_bytes_print` writes the listing to standard output. `tools/e2e/same-bytes.sh <base-commit>` builds the printer
+  at `<base-commit>` (temporary `git worktree` under `buck-out/same-bytes/`) and in the working tree, diffs the two
+  listings and prints any differing lines. Exit codes: 0 when the listings are equal, or with
+  `base has no same-bytes target: nothing to compare` when a successful `git ls-tree` confirms the base has no
+  `tools/e2e/same-bytes.sh`; 1 only when the two listings differ; 2 on bad usage, a base that does not resolve to a
+  commit (`git rev-parse --verify --quiet "$base^{commit}"`), any git error, a missing `.buckroot` in the base tree, a
+  missing or dirty `gate/` work tree or a `gate/` HEAD differing from the index pin, a printer path outside that side's
+  `buck-out` (or, for the head, inside `buck-out/same-bytes/`), an empty listing or one without `data/events.raw`, or a
+  build or printer run that fails on either side (one line on standard error naming what failed).
+  On every run without a remote cache, the base build in its fresh worktree fetches the toolchain archives again
+  (~1.69 GB compressed: LLVM 19.1.7 ~1.65 GB, `llvm-libs` ~10 MB, Debian bullseye sysroot ~19 MB, `libgcc-10-dev`
+  ~2.3 MB); the script prints that notice to standard error. Rule: a pull request that touches a host path that runs
+  under `hostsim` (`lib/drv/`, `lib/rt/evhost/`, `lib/sim/`, the root's wiring) must give the same listing at its base
+  and its head; club changes are free to change the bytes and need do nothing. CI runs the script only when it is hooked
+  into the workflow (that hook is not part of this change). What the check cannot see: no `lib/io` code runs under
+  `hostsim` (`b2 cquery --target-platforms toolchains//:linux_release "deps(simple//tools/e2e/app:new_same_bytes_test)"`
+  shows it still links `lib/io/cabundle` (`cacert`, `cacert__gen`), `lib/io/httpsx`, `lib/io/posix_clock`,
+  `lib/io/posix_fs`, `lib/io/posix_listen`, `lib/io/posix_net`, `lib/io/posix_rand`, `lib/io/rs256` and
+  `lib/io/tls_stream`); the `crash` step (`new_restart` / `hostsim_crash`) happens at a settled point between file calls
+  so lost syncs, reordered write/sync, torn or partial appends, and disk-full handling are not seen (no `simfs_fault`);
+  drivers with no input in the session (`ROOT_SLOT_DROP`, `ROOT_SLOT_MEDIA`, `ROOT_SLOT_EXPORTS`, `ROOT_SLOT_CONSOLE`);
+  file modes (`simfs_mode`) and the secrets place (`HOSTSIM_PLACE_SECRETS`). A socket-and-clock reorder is caught by
+  `root_order_test`; what neither check sees is a change in how or when the socket and the clock push in one turn (the session
+  has no turn where both push into Front's inbox; accepted limit, no change to the case format). A blobs-and-HTTPS reorder is
+  caught by `root_order_test`; what neither check sees is a change in how or when the blobs and the HTTPS drivers push in one
+  turn (the session has no turn where both push into Outside's inbox).
+  The byte comparison does not see a swap of two drivers that never push into the same system's inbox in one turn (the run
+  steps systems round-robin and takes one input per system per pass in inbox order). After the restart at most 3 of Outside's
+  4 tick bindings are asked at once, so the clock cannot fill its 4-entry inbox. In the first boot the clock advances that
+  would fill it end the case unsettled. `simple//lib/drv/root:root_order_test` (`lib/drv/root/tests/root_order_test.c`)
+  covers the table order itself (failing unless the driver order registered by `root_loop_init` equals its listed names);
+  together they are the guard for host changes. The order test checks the slot table only: a change in the turn logic of
+  `lib/drv/loop` (for example iterating the drivers in another order, or how slot 0's held input is offered first) is
+  invisible to it, and the byte comparison sees such a change only where the session has same-inbox overlaps (the clock and
+  HTTPS into Outside).
+  Recorded by the pipeline operator on a fresh clone of main at 5d5d8127 with this change applied, with
+  `tools/e2e/same-bytes.sh` itself (the agent's container cannot run the script: its gate carries a local toolchain overlay,
+  which the script refuses as a dirty gate; for this run the overlay's four BUCK files were hidden from git status, and they
+  only redirect the pinned downloads, same sha256):
+  - base = the proof base, tree unchanged: exit 0; `root_order_test` passes.
+  - M1 (`ROOT_SLOT_BLOBS` and `ROOT_SLOT_HTTPS` swapped): exit 0 (not seen by the bytes); `root_order_test` fails:
+    `lib/drv/root/tests/root_order_test.c:54: CHECK(check_order(fx_memory.loop.drivers, fx_memory.loop.config.driver_count))`
+    (line number before the idle check was added).
+  - M2 (`ROOT_SLOT_CLOCK` moved to just before `ROOT_SLOT_SOCKET`): exit 1,
+    `-3c331b88184e05641141b119e6092e22321ad5fd1590266013f150dbfa9dec46  data/events.raw` /
+    `+d503beab98ecb59aca96a053f06d835cb64399ab3918dd256963aba0a3eee90a  data/events.raw`; `root_order_test` fails (same line,
+    line number before the idle check was added).
+  - M3 (`ROOT_SLOT_CLOCK` and `ROOT_SLOT_CONSOLE` swapped): exit 0; `root_order_test` fails (same line, line number before the
+    idle check was added; intended: any reorder must be acknowledged).
+  - base = main at 5d5d8127 (has no `tools/e2e/same-bytes.sh`): exit 0, `base has no same-bytes target: nothing to compare`.
+  - base = `0123456789abcdef0123456789abcdef01234567`: exit 2,
+    `same-bytes: base commit does not resolve: 0123456789abcdef0123456789abcdef01234567`.
+  - base = a proof base whose `tools/e2e/app/tests/same_bytes_main.c` has an added `#error proof` line: exit 2,
+    `same-bytes: base build failed`.
+  - base = a proof base whose `tools/e2e` tree object was deleted from the object store: exit 2,
+    `same-bytes: cannot read tree of <that commit>`.
+  - the same checkout reached through a symbolic link: the unchanged base gives exit 0, M2 gives exit 1 with the same two lines.
+  - after every run: no worktree left (`git worktree list` shows only the checkout), `lib/drv/rootslots/rootslots.h` restored.
 - `new_reads_test`: `every_books_read_answers_in_full` (`accounts`, `lines`, `suggest`),
   `every_cash_read_answers_in_full` (`list`, `balance`, `summary`, `counts`) and
   `every_invoices_read_answers_in_full` (`list_files`, `list`, `get`): a short invented story through Front and

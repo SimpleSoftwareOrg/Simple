@@ -1,0 +1,15 @@
+case same_bytes
+at 1796119200
+ticks 900
+call token:caller01 sync.run {}
+ticks 900
+call token:caller01 pos.list_products {}
+call token:caller01 cash.add {"direction":"in","amount":500,"date":"2026-11-20","kind":"opening","counterparty":"Float","note":"SameBytes01"}
+call token:service_reader sync.status {}
+call token:expired sync.status {}
+crash
+ticks 900
+call token:caller01 sync.status {}
+call token:caller01 sync.run {}
+ticks 60
+call token:caller01 cash.balance {}
