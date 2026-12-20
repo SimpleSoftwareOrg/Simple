@@ -162,6 +162,53 @@ static void t_hook_seen_and_ended_bounds(ctest_t *test) {
     CHECK_EQ_I64(test, evcat_values(&sources_hook_ended_entry, buffer, sizeof ended), EVCAT_OUT_OF_RANGE);
 }
 
+static void t_submit_settings_and_seen_bounds(ctest_t *test) {
+    sources_submit_settings cfg = {.rate_per_hour = 120, .max_text_bytes = 1048576,
+                                   .worker_count = 4, .site_count = 0};
+    sources_submit_seen seen = {.submitted_utc = 100, .message_utc = 90};
+    unsigned char buffer[SOURCES_SUBMIT_SETTINGS_BYTES];
+    memcpy(buffer, &cfg, sizeof cfg);
+    CHECK_EQ_I64(test, evcat_values(&sources_submit_settings_entry, buffer, sizeof cfg), EVCAT_VALID);
+    cfg.rate_per_hour = 257;
+    memcpy(buffer, &cfg, sizeof cfg);
+    CHECK_EQ_I64(test, evcat_values(&sources_submit_settings_entry, buffer, sizeof cfg), EVCAT_OUT_OF_RANGE);
+    cfg.rate_per_hour = 120;
+    cfg.worker_count = 5;
+    memcpy(buffer, &cfg, sizeof cfg);
+    CHECK_EQ_I64(test, evcat_values(&sources_submit_settings_entry, buffer, sizeof cfg), EVCAT_OUT_OF_RANGE);
+    cfg.worker_count = 4;
+    cfg.site_count = 17;
+    memcpy(buffer, &cfg, sizeof cfg);
+    CHECK_EQ_I64(test, evcat_values(&sources_submit_settings_entry, buffer, sizeof cfg), EVCAT_OUT_OF_RANGE);
+    memcpy(buffer, &seen, sizeof seen);
+    CHECK_EQ_I64(test, evcat_values(&sources_submit_seen_entry, buffer, sizeof seen), EVCAT_VALID);
+    seen.submitted_utc = -1;
+    memcpy(buffer, &seen, sizeof seen);
+    CHECK_EQ_I64(test, evcat_values(&sources_submit_seen_entry, buffer, sizeof seen), EVCAT_OUT_OF_RANGE);
+}
+
+static void t_submit_refused_and_answered_bounds(ctest_t *test) {
+    sources_submit_refused ref = {.reason = 11, .tool = 1};
+    sources_submit_answered ans = {
+        .call = {.ticket = {.caller = 2}, .address = {.system = 8, .slot = 2}},
+        .outcome = 1, .reason = 11, .text_bytes = 6};
+    unsigned char buffer[SOURCES_SUBMIT_ANSWERED_BYTES];
+    memcpy(buffer, &ref, sizeof ref);
+    CHECK_EQ_I64(test, evcat_values(&sources_submit_refused_entry, buffer, sizeof ref), EVCAT_VALID);
+    ref.reason = 12;
+    memcpy(buffer, &ref, sizeof ref);
+    CHECK_EQ_I64(test, evcat_values(&sources_submit_refused_entry, buffer, sizeof ref), EVCAT_OUT_OF_RANGE);
+    ref.reason = 1;
+    ref.tool = 2;
+    memcpy(buffer, &ref, sizeof ref);
+    CHECK_EQ_I64(test, evcat_values(&sources_submit_refused_entry, buffer, sizeof ref), EVCAT_OUT_OF_RANGE);
+    memcpy(buffer, &ans, sizeof ans);
+    CHECK_EQ_I64(test, evcat_values(&sources_submit_answered_entry, buffer, sizeof ans), EVCAT_VALID);
+    ans.outcome = 7;
+    memcpy(buffer, &ans, sizeof ans);
+    CHECK_EQ_I64(test, evcat_values(&sources_submit_answered_entry, buffer, sizeof ans), EVCAT_OUT_OF_RANGE);
+}
+
 CTEST_SUITE("sources_values",
             {"poll_started_and_ended_bounds", t_poll_started_and_ended_bounds},
             {"settings_and_stopped_bounds", t_settings_and_stopped_bounds},
@@ -170,4 +217,6 @@ CTEST_SUITE("sources_values",
             {"review_seen_and_summary_bounds", t_review_seen_and_summary_bounds},
             {"review_control_entries_bounds", t_review_control_entries_bounds},
             {"hook_received_and_settings_bounds", t_hook_received_and_settings_bounds},
-            {"hook_seen_and_ended_bounds", t_hook_seen_and_ended_bounds})
+            {"hook_seen_and_ended_bounds", t_hook_seen_and_ended_bounds},
+            {"submit_settings_and_seen_bounds", t_submit_settings_and_seen_bounds},
+            {"submit_refused_and_answered_bounds", t_submit_refused_and_answered_bounds})

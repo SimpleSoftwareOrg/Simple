@@ -1,14 +1,18 @@
 #include "systems/inbox/system/inbox_system.h"
 
+#include "lib/mod/call/call.h"
 #include "lib/mod/clock/catalog/clock_catalog.h"
+#include "lib/mod/declare/declare.h"
 #include "lib/mod/io/catalog/io_catalog.h"
 #include "lib/mod/outcall/outcall.h"
+#include "systems/inbox/foreign/inbox_foreign.h"
 #include "systems/inbox/mail/catalog/mail_catalog.h"
 #include "systems/inbox/mail/messages/messages.h"
 #include "systems/inbox/mail/replies/replies.h"
 #include "systems/inbox/sources/catalog/sources_catalog.h"
 #include "systems/inbox/sources/hooks_in/hooks_in.h"
 #include "systems/inbox/sources/reviews_in/reviews_in.h"
+#include "systems/inbox/sources/submit_ask/submit_ask.h"
 #include "systems/inbox/sources/telegram_in/telegram_in.h"
 
 static messages_state inbox_messages_state;
@@ -17,9 +21,17 @@ static telegram_in_state inbox_telegram_in_state;
 static reviews_in_state inbox_reviews_in_state;
 static hooks_in_state inbox_hooks_in_state;
 static outcall_state inbox_outcall_state;
+static submit_ask_state inbox_submit_ask_state;
+static declare_state inbox_sources_declare_state;
+static call_state inbox_sources_call_state;
 
 static const outcall_state inbox_outcall_initial = {
     .blobs = {.system = INBOX_SYSTEM_NUMBER},
+};
+
+static const declare_state inbox_sources_declare_initial = {
+    .table = {.tools = sources_submit_rows, .tool_count = SOURCES_SUBMIT_TOOLS},
+    .progress = {.own = {.system = INBOX_SYSTEM_NUMBER, .slot = INBOX_SOURCES_SLOT}},
 };
 
 static const ev_instance inbox_mail_instances[INBOX_MAIL_INSTANCES] = {
@@ -36,6 +48,12 @@ static const ev_instance inbox_sources_instances[INBOX_SOURCES_INSTANCES] = {
      .state_bytes = sizeof inbox_hooks_in_state},
     {.module = &outcall_module, .state = &inbox_outcall_state, .initial = &inbox_outcall_initial,
      .state_bytes = sizeof inbox_outcall_state},
+    {.module = &submit_ask_module, .state = &inbox_submit_ask_state,
+     .state_bytes = sizeof inbox_submit_ask_state},
+    {.module = &declare_module, .state = &inbox_sources_declare_state,
+     .initial = &inbox_sources_declare_initial, .state_bytes = sizeof inbox_sources_declare_state},
+    {.module = &call_8_module, .state = &inbox_sources_call_state,
+     .state_bytes = sizeof inbox_sources_call_state},
 };
 
 static const ev_subsystem inbox_subsystems[] = {
@@ -71,6 +89,7 @@ static const ev_kind_ref inbox_inputs[INBOX_INPUT_COUNT] = {
     {SOURCES_REVIEWS_SETTINGS, &sources_reviews_settings_entry},
     {SOURCES_HOOK_RECEIVED, &sources_hook_received_entry},
     {SOURCES_HOOK_SETTINGS, &sources_hook_settings_entry},
+    {SOURCES_SUBMIT_SETTINGS, &sources_submit_settings_entry},
 };
 
 static const ev_kind_ref inbox_outlets[INBOX_OUTLET_COUNT] = {
@@ -82,13 +101,14 @@ static const ev_kind_ref inbox_outlets[INBOX_OUTLET_COUNT] = {
     {SOURCES_TEXT_SPAN, &sources_text_span_entry},
     {SOURCES_REVIEW_SEEN, &sources_review_seen_entry},
     {MAIL_REPLY_READY, &mail_reply_ready_entry},
+    {SOURCES_SUBMIT_ANSWERED, &sources_submit_answered_entry},
 };
 
 const ev_system inbox_system = {
     .name = "inbox",
     .subsystems = inbox_subsystems,
     .subsystem_count = sizeof inbox_subsystems / sizeof inbox_subsystems[0],
-    .foreign = NULL,
+    .foreign = &inbox_foreign,
     .shared = NULL,
     .shared_count = 0,
     .inputs = inbox_inputs,

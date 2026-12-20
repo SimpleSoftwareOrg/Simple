@@ -103,14 +103,14 @@ static void bench_collect_outputs(inbox_bench *bench, uint32_t start, uint32_t t
     }
 }
 
-static evstep_rc bench_run_one(inbox_bench *bench, uint16_t kind, const void *payload, uint32_t len) {
+static evstep_rc bench_run_one(inbox_bench *bench, const inbox_bench_event *event) {
     evstep_engine engine = {.plan = &bench->plan, .scratch = inbox_bench_scratch,
                             .scratch_bytes = sizeof inbox_bench_scratch, .check_states = false,
                             .blobs = bench_blob_lookup, .blob_context = bench};
-    evstep_input input = {.system = 0, .stored = false, .origin = NULL,
-                          .head = {.len = len, .kind = kind, .seq = bench->next_seq,
+    evstep_input input = {.system = 0, .stored = false, .origin = event->origin,
+                          .head = {.len = event->len, .kind = event->kind, .seq = bench->next_seq,
                                    .time_us = bench_wall_us(bench)},
-                          .payload = payload};
+                          .payload = event->payload};
     evstep_result result;
     evstep_rc status = evstep_run(&engine, &input, &bench->area, &result);
     if (status == EVSTEP_DONE || status == EVSTEP_REFUSED) {
@@ -123,13 +123,14 @@ static evstep_rc bench_run_one(inbox_bench *bench, uint16_t kind, const void *pa
 static evstep_rc bench_flush_mail(inbox_bench *bench) {
     while (bench->pending_count > 0) {
         mail_receive_message msg = bench->pending_mail[0];
+        inbox_bench_event event = {.kind = MAIL_RECEIVE_MESSAGE, .payload = &msg, .len = sizeof msg};
         if (bench->pending_count > 1) {
             memmove(&bench->pending_mail[0], &bench->pending_mail[1],
                     (size_t)(bench->pending_count - 1U) * sizeof bench->pending_mail[0]);
         }
         bench->pending_count -= 1U;
         bench->forwarded_count += 1U;
-        evstep_rc status = bench_run_one(bench, MAIL_RECEIVE_MESSAGE, &msg, sizeof msg);
+        evstep_rc status = bench_run_one(bench, &event);
         if (status != EVSTEP_DONE) return status;
     }
     return EVSTEP_DONE;
@@ -140,8 +141,7 @@ bool inbox_bench_open(inbox_bench *bench, evwire_mode mode, evwire_report *repor
     memset(bench, 0, sizeof *bench);
     memset(inbox_bench_area, 0, sizeof inbox_bench_area);
     memset(inbox_bench_scratch, 0, sizeof inbox_bench_scratch);
-    bench->systems[0] = &inbox_system;
-    bench->application = (ev_application){.name = "inbox_bench", .systems = bench->systems, .system_count = 1};
+    inbox_bench_wire_front(bench);
     args = (evplan_args){.application = &bench->application, .mode = mode,
                          .tables = {.kinds = bench->kinds, .kind_cap = INBOX_BENCH_KINDS,
                                     .refs = bench->refs, .ref_cap = INBOX_BENCH_REFS,
@@ -154,10 +154,15 @@ bool inbox_bench_open(inbox_bench *bench, evwire_mode mode, evwire_report *repor
     return true;
 }
 
-evstep_rc inbox_bench_step(inbox_bench *bench, uint16_t kind, const void *payload, uint32_t len) {
-    evstep_rc status = bench_run_one(bench, kind, payload, len);
+evstep_rc inbox_bench_step_event(inbox_bench *bench, const inbox_bench_event *event) {
+    evstep_rc status = bench_run_one(bench, event);
     if (status != EVSTEP_DONE) return status;
     return bench_flush_mail(bench);
+}
+
+evstep_rc inbox_bench_step(inbox_bench *bench, uint16_t kind, const void *payload, uint32_t len) {
+    inbox_bench_event event = {.kind = kind, .payload = payload, .len = len};
+    return inbox_bench_step_event(bench, &event);
 }
 
 bool inbox_bench_tick(inbox_bench *bench, uint32_t advance_s) {

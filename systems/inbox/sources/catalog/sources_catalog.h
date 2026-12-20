@@ -4,9 +4,11 @@
 #include <stddef.h>
 #include <stdint.h>
 
+#include "lib/mod/call/catalog/call_catalog.h"
 #include "lib/mod/io/catalog/io_catalog.h"
 #include "lib/mod/outcall/catalog/outcall_catalog.h"
 #include "lib/rt/evdecl/evdecl.h"
+#include "lib/view/declare/declare.h"
 
 enum {
     SOURCES_SYSTEM_NUMBER = 8,
@@ -39,12 +41,19 @@ enum {
     SOURCES_HOOK_RECEIVED = SOURCES_SCOPE * EV_SCOPE_KINDS + 25,
     SOURCES_HOOK_SETTINGS = SOURCES_SCOPE * EV_SCOPE_KINDS + 26,
     SOURCES_HOOK_SEEN = SOURCES_SCOPE * EV_SCOPE_KINDS + 27,
-    SOURCES_HOOK_ENDED = SOURCES_SCOPE * EV_SCOPE_KINDS + 28
+    SOURCES_HOOK_ENDED = SOURCES_SCOPE * EV_SCOPE_KINDS + 28,
+    SOURCES_CALL_ASKED = SOURCES_SCOPE * EV_SCOPE_KINDS + 29,
+    SOURCES_CALL_REPLY = SOURCES_SCOPE * EV_SCOPE_KINDS + 30,
+    SOURCES_DECLARE_ROW = SOURCES_SCOPE * EV_SCOPE_KINDS + 31,
+    SOURCES_SUBMIT_SETTINGS = SOURCES_SCOPE * EV_SCOPE_KINDS + 32,
+    SOURCES_SUBMIT_SEEN = SOURCES_SCOPE * EV_SCOPE_KINDS + 33,
+    SOURCES_SUBMIT_REFUSED = SOURCES_SCOPE * EV_SCOPE_KINDS + 34,
+    SOURCES_SUBMIT_ANSWERED = SOURCES_SCOPE * EV_SCOPE_KINDS + 35
 };
 
 enum {
-    SOURCES_ENTRIES = 29,
-    SOURCES_LIBRARIES = 3,
+    SOURCES_ENTRIES = 36,
+    SOURCES_LIBRARIES = 5,
     SOURCES_HASH_BYTES = 32,
     SOURCES_CHANNEL_TELEGRAM = 1,
     SOURCES_CHANNEL_REVIEWS = 2,
@@ -52,6 +61,7 @@ enum {
     SOURCES_CHANNEL_PAGE_COMMENT = 4,
     SOURCES_CHANNEL_INSTAGRAM_MESSAGE = 5,
     SOURCES_CHANNEL_INSTAGRAM_COMMENT = 6,
+    SOURCES_CHANNEL_MAIL = 7,
     SOURCES_CHANNELS_MAX = 16,
     SOURCES_ALLOW_CAP = 64,
     SOURCES_SERVICE_TELEGRAM = 1,
@@ -89,7 +99,44 @@ enum {
     SOURCES_HOOK_ITEMS_MAX = 32,
     SOURCES_HOOK_DM_WINDOW_DEFAULT_S = 86400,
     SOURCES_HOOK_COMMENT_WINDOW_DEFAULT_S = 604800,
-    SOURCES_HOOK_WINDOW_MAX_S = 31536000
+    SOURCES_HOOK_WINDOW_MAX_S = 31536000,
+    SOURCES_SUBMIT_SITES_MAX = 16,
+    SOURCES_SUBMIT_WORKERS_MAX = 4,
+    SOURCES_SUBMIT_WORKERS_BYTES = 128,
+    SOURCES_SUBMIT_SITE_NAME_MAX = 32,
+    SOURCES_SUBMIT_DEDUP_CAP = 1024,
+    SOURCES_SUBMIT_KNOWN_MAX = 32,
+    SOURCES_SUBMIT_RATE_DEFAULT = 120,
+    SOURCES_SUBMIT_RATE_MAX = 256,
+    SOURCES_SUBMIT_RATE_WINDOW_S = 3600,
+    SOURCES_SUBMIT_FIELD_MAX = 256,
+    SOURCES_SUBMIT_TEXT_BYTES_MAX = OUTCALL_ANSWER_MAX,
+    SOURCES_SUBMIT_ANSWERED_TEXT_MAX = 256,
+    SOURCES_SUBMIT_TOOLS = 2
+};
+
+enum {
+    SOURCES_SUBMIT_OUTCOME_STORED = 1,
+    SOURCES_SUBMIT_OUTCOME_KNOWN = 2,
+    SOURCES_SUBMIT_OUTCOME_BITS = 3,
+    SOURCES_SUBMIT_OUTCOME_REFUSED = 4,
+    SOURCES_SUBMIT_OUTCOME_BAD_ARGS = 5,
+    SOURCES_SUBMIT_OUTCOME_BROKEN = 6
+};
+
+enum {
+    SOURCES_SUBMIT_REASON_NONE = 0,
+    SOURCES_SUBMIT_REASON_CALLER = 1,
+    SOURCES_SUBMIT_REASON_RATE = 2,
+    SOURCES_SUBMIT_REASON_SITE = 3,
+    SOURCES_SUBMIT_REASON_INLINE = 4,
+    SOURCES_SUBMIT_REASON_TOO_LARGE = 5,
+    SOURCES_SUBMIT_REASON_HASH = 6,
+    SOURCES_SUBMIT_REASON_TIME = 7,
+    SOURCES_SUBMIT_REASON_FIELD = 8,
+    SOURCES_SUBMIT_REASON_BATCH = 9,
+    SOURCES_SUBMIT_REASON_UNAVAILABLE = 10,
+    SOURCES_SUBMIT_REASON_DIGEST = 11
 };
 
 enum {
@@ -112,7 +159,12 @@ enum {
     SOURCES_HOOK_ACCOUNT_BYTES = 40,
     SOURCES_HOOK_SETTINGS_BYTES = 16,
     SOURCES_HOOK_SEEN_BYTES = 88,
-    SOURCES_HOOK_ENDED_BYTES = 56
+    SOURCES_HOOK_ENDED_BYTES = 56,
+    SOURCES_SUBMIT_SITE_BYTES = 40,
+    SOURCES_SUBMIT_SETTINGS_BYTES = 144,
+    SOURCES_SUBMIT_SEEN_BYTES = 80,
+    SOURCES_SUBMIT_REFUSED_BYTES = 40,
+    SOURCES_SUBMIT_ANSWERED_BYTES = 40
 };
 
 enum {
@@ -314,6 +366,43 @@ typedef struct sources_hook_ended {
     uint8_t reserved[5];
 } sources_hook_ended;
 
+typedef struct sources_submit_site {
+    uint8_t name[SOURCES_SUBMIT_SITE_NAME_MAX];
+    uint8_t name_bytes;
+    uint8_t reserved[7];
+} sources_submit_site;
+
+typedef struct sources_submit_settings {
+    uint8_t workers[SOURCES_SUBMIT_WORKERS_BYTES];
+    uint32_t rate_per_hour;
+    uint32_t max_text_bytes;
+    uint8_t worker_count;
+    uint8_t site_count;
+    uint8_t reserved[6];
+} sources_submit_settings;
+
+typedef struct sources_submit_seen {
+    uint8_t dedup_hash[SOURCES_HASH_BYTES];
+    uint8_t worker_hash[SOURCES_HASH_BYTES];
+    int64_t submitted_utc;
+    int64_t message_utc;
+} sources_submit_seen;
+
+typedef struct sources_submit_refused {
+    uint8_t worker_hash[SOURCES_HASH_BYTES];
+    uint8_t reason;
+    uint8_t tool;
+    uint8_t reserved[6];
+} sources_submit_refused;
+
+typedef struct sources_submit_answered {
+    call_request call;
+    uint32_t known_bits;
+    uint16_t text_bytes;
+    uint8_t outcome;
+    uint8_t reason;
+} sources_submit_answered;
+
 _Static_assert(sizeof(sources_poll_started) == SOURCES_POLL_STARTED_BYTES, "sources.poll_started is 16 bytes");
 _Static_assert(sizeof(sources_poll_ended) == SOURCES_POLL_ENDED_BYTES, "sources.poll_ended is 32 bytes");
 _Static_assert(sizeof(sources_offset_advanced) == SOURCES_OFFSET_ADVANCED_BYTES, "sources.offset_advanced is 16 bytes");
@@ -334,6 +423,13 @@ _Static_assert(sizeof(sources_hook_account) == SOURCES_HOOK_ACCOUNT_BYTES, "sour
 _Static_assert(sizeof(sources_hook_settings) == SOURCES_HOOK_SETTINGS_BYTES, "sources.hook_settings is 16 bytes");
 _Static_assert(sizeof(sources_hook_seen) == SOURCES_HOOK_SEEN_BYTES, "sources.hook_seen is 88 bytes");
 _Static_assert(sizeof(sources_hook_ended) == SOURCES_HOOK_ENDED_BYTES, "sources.hook_ended is 56 bytes");
+_Static_assert(sizeof(sources_submit_site) == SOURCES_SUBMIT_SITE_BYTES, "sources_submit_site is 40 bytes");
+_Static_assert(sizeof(sources_submit_settings) == SOURCES_SUBMIT_SETTINGS_BYTES,
+               "sources.submit_settings is 144 bytes");
+_Static_assert(sizeof(sources_submit_seen) == SOURCES_SUBMIT_SEEN_BYTES, "sources.submit_seen is 80 bytes");
+_Static_assert(sizeof(sources_submit_refused) == SOURCES_SUBMIT_REFUSED_BYTES, "sources.submit_refused is 40 bytes");
+_Static_assert(sizeof(sources_submit_answered) == SOURCES_SUBMIT_ANSWERED_BYTES,
+               "sources.submit_answered is 40 bytes");
 
 extern const ev_entry sources_poll_started_entry;
 extern const ev_entry sources_poll_ended_entry;
@@ -355,6 +451,12 @@ extern const ev_entry sources_hook_received_entry;
 extern const ev_entry sources_hook_settings_entry;
 extern const ev_entry sources_hook_seen_entry;
 extern const ev_entry sources_hook_ended_entry;
+extern const ev_entry sources_submit_settings_entry;
+extern const ev_entry sources_submit_seen_entry;
+extern const ev_entry sources_submit_refused_entry;
+extern const ev_entry sources_submit_answered_entry;
+extern const declare_tool sources_submit_rows[];
+extern const declare_table sources_submit_table;
 extern const ev_catalog sources_catalog;
 
 #endif

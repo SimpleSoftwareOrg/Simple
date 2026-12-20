@@ -1,6 +1,8 @@
 #include "systems/inbox/sources/catalog/sources_catalog.h"
 
+#include "lib/mod/call/catalog/call_catalog.h"
 #include "lib/mod/clock/catalog/clock_catalog.h"
+#include "lib/mod/declare/catalog/declare_catalog.h"
 #include "lib/mod/io/catalog/io_catalog.h"
 #include "lib/mod/outcall/catalog/outcall_catalog.h"
 
@@ -34,12 +36,21 @@ static const ev_entry *const sources_entries[] = {
     &sources_hook_settings_entry,
     &sources_hook_seen_entry,
     &sources_hook_ended_entry,
+    &call_asked_entry,
+    &call_reply_entry,
+    &declare_row_entry,
+    &sources_submit_settings_entry,
+    &sources_submit_seen_entry,
+    &sources_submit_refused_entry,
+    &sources_submit_answered_entry,
 };
 
 static const ev_catalog *const sources_libraries[] = {
     &clock_library,
     &io_library,
     &outcall_library,
+    &call_library,
+    &declare_library,
 };
 
 const ev_catalog sources_catalog = {

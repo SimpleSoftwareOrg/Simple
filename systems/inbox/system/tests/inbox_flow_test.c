@@ -174,6 +174,22 @@ static void t_retention_sweep_removes_text_refs_and_keeps_records(ctest_t *test)
     CHECK_EQ_U64(test, inbox_bench_count_log_kind(&flow_bench, MAIL_MESSAGE_REMOVED), 1);
 }
 
+static bool flow_seed_mail_privacy(void) {
+    static const char mail_args[] =
+        "{\"site\":\"mail_priv_site\",\"message_id\":\"mail_mid_sentinel_01\",\"time_utc\":1769939900,"
+        "\"sender\":\"mail_sender_sentinel_01\",\"thread\":\"mail_thread_sentinel_01\","
+        "\"text_blob\":{\"hash\":\"efefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefef\","
+        "\"bytes\":32}}";
+    static const char mail_inline[] =
+        "{\"site\":\"mail_priv_site\",\"message_id\":\"mail_mid_inline_01\",\"time_utc\":1769939900,"
+        "\"sender\":\"mail_sender_inline_01\",\"thread\":\"mail_thread_inline_01\","
+        "\"text\":\"mail_body_inline_sentinel\"}";
+    return inbox_bench_start(&flow_bench) &&
+           inbox_bench_set_submit_settings(&flow_bench, 7, "mail_priv_site") &&
+           inbox_bench_submit_call(&flow_bench, 0, 7, mail_args) &&
+           inbox_bench_submit_call(&flow_bench, 0, 7, mail_inline);
+}
+
 static bool flow_seed_privacy_sources(ctest_t *test) {
     static const char tg_body[] =
         "{\"ok\":true,\"result\":["
@@ -198,7 +214,8 @@ static bool flow_seed_privacy_sources(ctest_t *test) {
     CHECK(test, open_flow_bench(test));
     CHECK(test, inbox_bench_tick(&flow_bench, 0));
     CHECK(test, inbox_bench_tick(&flow_bench, 1));
-    return answer_tg_body(tg_body, 200, 1) && answer_rev_body(rev_body, 200, 1) && deliver_hook_body(1, hook_body);
+    return answer_tg_body(tg_body, 200, 1) && answer_rev_body(rev_body, 200, 1) &&
+           deliver_hook_body(1, hook_body) && flow_seed_mail_privacy();
 }
 
 static void t_full_log_lacks_all_text_names_and_tokens(ctest_t *test) {
@@ -210,10 +227,19 @@ static void t_full_log_lacks_all_text_names_and_tokens(ctest_t *test) {
         "hook_guest_dm_sentinel", "hook_guest_cmt_sentinel",
         "hook_acct_page_sentinel", "hook_mid_sentinel_01", "hook_cmt_sentinel_01",
         "hook_post_sentinel_01"};
+    static const char *const mail_forbidden[] = {
+        "mail_mid_sentinel_01", "mail_sender_sentinel_01", "mail_thread_sentinel_01",
+        "mail_mid_inline_01", "mail_sender_inline_01", "mail_thread_inline_01",
+        "mail_body_inline_sentinel"};
     CHECK(test, flow_seed_privacy_sources(test));
     for (size_t index = 0; index < sizeof forbidden / sizeof forbidden[0]; index++) {
         CHECK(test, inbox_bench_log_lacks(&flow_bench, forbidden[index]));
     }
+    for (size_t index = 0; index < sizeof mail_forbidden / sizeof mail_forbidden[0]; index++) {
+        CHECK(test, inbox_bench_emitted_lacks(&flow_bench, mail_forbidden[index]));
+    }
+    CHECK(test, inbox_bench_log_lacks(&flow_bench, "mail_blob_body_sentinel"));
+    CHECK(test, inbox_bench_log_lacks(&flow_bench, "FAKE_MAIL_WORKER_TOKEN"));
 }
 
 static bool flow_seed_one_tg_message(ctest_t *test, uint8_t out_msg_id[MAIL_ID_BYTES],
