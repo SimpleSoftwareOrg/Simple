@@ -50,8 +50,12 @@ static void test_from_in_flight_allowed_and_refused_transitions(ctest_t *test) {
     CHECK_EQ_I64(test, check_move(2, 1, 1, 1), PUB_REASON_BAD_TRANSITION);
     CHECK_EQ_I64(test, check_move(2, 2, 1, 1), PUB_REASON_BAD_TRANSITION);
     CHECK_EQ_I64(test, check_move(2, 6, 1, 1), PUB_REASON_BAD_TRANSITION);
+    CHECK_EQ_I64(test, check_move(2, 6, 1, 2), PUB_REASON_BAD_TRANSITION);
+    CHECK_EQ_I64(test, check_move(2, 6, 1, 3), PUB_REASON_OK);
+    CHECK_EQ_I64(test, check_move(2, 6, 2, 3), PUB_REASON_BAD_ACTOR);
     CHECK_EQ_I64(test, check_move(2, 1, 3, 1), PUB_REASON_WORKER_FORBIDDEN);
     CHECK_EQ_I64(test, check_move(2, 6, 3, 1), PUB_REASON_WORKER_FORBIDDEN);
+    CHECK_EQ_I64(test, check_move(2, 6, 3, 3), PUB_REASON_WORKER_FORBIDDEN);
 }
 
 static void test_live_cannot_leave_live_for_any_other_state(ctest_t *test) {

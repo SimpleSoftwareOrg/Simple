@@ -67,6 +67,10 @@ static publications_reason check_from_due(const publications_transition *move) {
 }
 
 static publications_reason check_from_flight(const publications_transition *move) {
+    if (move->to_state == EDITORIAL_PUB_WAITS_PERSON_STATE) {
+        if (move->actor != EDITORIAL_PUB_ACTOR_SYSTEM) return PUB_REASON_BAD_ACTOR;
+        return move->mode == EDITORIAL_MODE_DESK ? PUB_REASON_OK : PUB_REASON_BAD_TRANSITION;
+    }
     bool valid_target = move->to_state == EDITORIAL_PUB_LIVE_STATE || move->to_state == EDITORIAL_PUB_FAILED_STATE ||
                         move->to_state == EDITORIAL_PUB_UNKNOWN_STATE;
     if (!valid_target) return PUB_REASON_BAD_TRANSITION;

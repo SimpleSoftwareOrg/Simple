@@ -110,7 +110,8 @@ void publications_book_on_pub_in_flight(void *state, const ev_head *head, const 
     publications_book *book = state;
     publications_move move = {0};
     uint32_t slot;
-    if (book == NULL || head == NULL) return;
+    if (book == NULL || head == NULL || event == NULL) return;
+    publications_clear_pending(book, event->pub_id, PUBLICATIONS_OP_FLIGHT);
     slot = checked_slot_for(book, event->pub_id, event->channel, publications_check_flight_fields(event));
     if (slot == PUBLICATIONS_NO_SLOT) return;
     move.actor = flight_actor_map(event->actor);
@@ -119,7 +120,6 @@ void publications_book_on_pub_in_flight(void *state, const ev_head *head, const 
     book->records[slot].call = event->call; book->records[slot].attempt = event->attempt;
     book->records[slot].actor = move.actor; book->records[slot].state = EDITORIAL_PUB_IN_FLIGHT_STATE;
     book->records[slot].changed_us = head->time_us;
-    publications_clear_pending(book, event->pub_id, PUBLICATIONS_OP_FLIGHT);
 }
 
 static void apply_live_data(publications_book *book, uint32_t slot, const editorial_pub_live *event, ev_bytes tail) {
@@ -140,7 +140,8 @@ void publications_book_on_pub_live(void *state, const ev_head *head, const edito
     publications_book *book = state;
     publications_move move = {0};
     uint32_t slot;
-    if (book == NULL || head == NULL) return;
+    if (book == NULL || head == NULL || event == NULL) return;
+    publications_clear_pending(book, event->pub_id, PUBLICATIONS_OP_LIVE);
     slot = checked_slot_for(book, event->pub_id, event->channel, publications_check_live_fields(event, tail.len));
     if (slot == PUBLICATIONS_NO_SLOT) return;
     move.actor = event->actor;
@@ -148,14 +149,14 @@ void publications_book_on_pub_live(void *state, const ev_head *head, const edito
     if (!allow_fold_move(book, slot, EDITORIAL_PUB_LIVE_STATE, &move)) return;
     apply_live_data(book, slot, event, tail);
     book->records[slot].changed_us = head->time_us;
-    publications_clear_pending(book, event->pub_id, PUBLICATIONS_OP_LIVE);
 }
 
 void publications_book_on_pub_failed(void *state, const ev_head *head, const editorial_pub_failed *event, ev_bytes tail) {
     publications_book *book = state;
     publications_move move = {0};
     uint32_t slot;
-    if (book == NULL || head == NULL) return;
+    if (book == NULL || head == NULL || event == NULL) return;
+    publications_clear_pending(book, event->pub_id, PUBLICATIONS_OP_FAILED);
     slot = checked_slot_for(book, event->pub_id, event->channel, publications_check_failed_fields(event, tail.len));
     if (slot == PUBLICATIONS_NO_SLOT) return;
     move.actor = event->actor;
@@ -165,13 +166,13 @@ void publications_book_on_pub_failed(void *state, const ev_head *head, const edi
     book->records[slot].outcome = event->outcome; book->records[slot].actor = event->actor;
     book->records[slot].retryable = event->retryable; book->records[slot].state = EDITORIAL_PUB_FAILED_STATE;
     book->records[slot].changed_us = head->time_us;
-    publications_clear_pending(book, event->pub_id, PUBLICATIONS_OP_FAILED);
 }
 
 void publications_book_on_pub_unknown(void *state, const ev_head *head, const editorial_pub_unknown *event) {
     publications_book *book = state;
     uint32_t slot;
-    if (book == NULL || head == NULL) return;
+    if (book == NULL || head == NULL || event == NULL) return;
+    publications_clear_pending(book, event->pub_id, PUBLICATIONS_OP_UNKNOWN);
     slot = checked_slot_for(book, event->pub_id, event->channel, publications_check_unknown_fields(event));
     if (slot == PUBLICATIONS_NO_SLOT) return;
     if (book->records[slot].state != EDITORIAL_PUB_IN_FLIGHT_STATE) {
@@ -182,11 +183,11 @@ void publications_book_on_pub_unknown(void *state, const ev_head *head, const ed
     book->records[slot].http_status = event->http_status; book->records[slot].reason = event->reason;
     book->records[slot].checks_done = event->checks_done; book->records[slot].state = EDITORIAL_PUB_UNKNOWN_STATE;
     book->records[slot].changed_us = head->time_us;
-    publications_clear_pending(book, event->pub_id, PUBLICATIONS_OP_UNKNOWN);
 }
 
 static bool wait_allowed_in_fold(const publications_record *record) {
     if (record->state == EDITORIAL_PUB_DUE_STATE) return record->mode == EDITORIAL_MODE_MANUAL;
+    if (record->state == EDITORIAL_PUB_IN_FLIGHT_STATE) return record->mode == EDITORIAL_MODE_DESK;
     return record->state == EDITORIAL_PUB_FAILED_STATE || record->state == EDITORIAL_PUB_UNKNOWN_STATE;
 }
 
@@ -194,7 +195,8 @@ void publications_book_on_pub_waits_person(void *state, const ev_head *head,
                                            const editorial_pub_waits_person *event, ev_bytes tail) {
     publications_book *book = state;
     uint32_t slot;
-    if (book == NULL || head == NULL) return;
+    if (book == NULL || head == NULL || event == NULL) return;
+    publications_clear_pending(book, event->pub_id, PUBLICATIONS_OP_WAIT);
     slot = checked_slot_for(book, event->pub_id, event->channel, publications_check_wait_fields(event, tail.len));
     if (slot == PUBLICATIONS_NO_SLOT) return;
     if (!wait_allowed_in_fold(&book->records[slot])) {
@@ -204,7 +206,6 @@ void publications_book_on_pub_waits_person(void *state, const ev_head *head,
     store_text(book->texts[slot], EDITORIAL_NOTE_MAX, tail, &book->records[slot].text_bytes);
     book->records[slot].call_seq = event->call_seq; book->records[slot].reason = event->reason;
     book->records[slot].state = EDITORIAL_PUB_WAITS_PERSON_STATE; book->records[slot].changed_us = head->time_us;
-    publications_clear_pending(book, event->pub_id, PUBLICATIONS_OP_WAIT);
 }
 
 void publications_book_on_rejected(void *state, const ev_head *head, const editorial_rejected *event) {
