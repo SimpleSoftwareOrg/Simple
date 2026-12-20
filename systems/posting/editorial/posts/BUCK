@@ -1,0 +1,62 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "posts",
+    srcs = glob(["src/*.c"]),
+    headers = ["posts.h"] + glob(["src/*.h"]),
+    deps = [
+        "//lib/fmt/sha256:sha256",
+    ],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//lib/rt/evcontract:evcontract",
+        "//lib/rt/evdecl:evdecl",
+        "//systems/posting/editorial/catalog:catalog",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "helpers",
+    srcs = ["tests/posts_helpers.c"],
+    headers = ["tests/posts_helpers.h"],
+    exported_deps = [
+        ":posts",
+    ],
+)
+
+c_test(
+    name = "posts_transition_test",
+    srcs = ["tests/posts_transition_test.c"],
+    deps = [":helpers"],
+)
+
+c_test(
+    name = "posts_approval_test",
+    srcs = ["tests/posts_approval_test.c"],
+    deps = [":helpers"],
+)
+
+c_test(
+    name = "posts_capacity_test",
+    srcs = ["tests/posts_capacity_test.c"],
+    deps = [":helpers"],
+)
+
+c_test(
+    name = "posts_select_test",
+    srcs = ["tests/posts_select_test.c"],
+    deps = [":helpers"],
+)
+
+c_test(
+    name = "posts_property_test",
+    srcs = ["tests/posts_property_test.c"],
+    deps = [":helpers"],
+)
+
+c_fuzz(
+    name = "posts_fuzz",
+    srcs = ["tests/posts_fuzz.c"],
+    deps = [":posts"],
+)
