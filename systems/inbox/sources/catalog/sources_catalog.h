@@ -1,0 +1,281 @@
+#ifndef SYSTEMS_INBOX_SOURCES_CATALOG_SOURCES_CATALOG_H
+#define SYSTEMS_INBOX_SOURCES_CATALOG_SOURCES_CATALOG_H
+
+#include <stddef.h>
+#include <stdint.h>
+
+#include "lib/mod/outcall/catalog/outcall_catalog.h"
+#include "lib/rt/evdecl/evdecl.h"
+
+enum {
+    SOURCES_SYSTEM_NUMBER = 8,
+    SOURCES_SCOPE = 2,
+    SOURCES_POLL_STARTED = SOURCES_SCOPE * EV_SCOPE_KINDS + 0,
+    SOURCES_POLL_ENDED = SOURCES_SCOPE * EV_SCOPE_KINDS + 1,
+    SOURCES_OFFSET_ADVANCED = SOURCES_SCOPE * EV_SCOPE_KINDS + 2,
+    SOURCES_CHAT_ADDED = SOURCES_SCOPE * EV_SCOPE_KINDS + 3,
+    SOURCES_CHAT_REMOVED = SOURCES_SCOPE * EV_SCOPE_KINDS + 4,
+    SOURCES_SETTINGS_SET = SOURCES_SCOPE * EV_SCOPE_KINDS + 5,
+    SOURCES_STOPPED = SOURCES_SCOPE * EV_SCOPE_KINDS + 6,
+    SOURCES_REJECTED = SOURCES_SCOPE * EV_SCOPE_KINDS + 7,
+    SOURCES_TEXT_SPAN = SOURCES_SCOPE * EV_SCOPE_KINDS + 8,
+    SOURCES_MESSAGE_READY = SOURCES_SCOPE * EV_SCOPE_KINDS + 9,
+    SOURCES_CLOCK_TICK = SOURCES_SCOPE * EV_SCOPE_KINDS + 10,
+    SOURCES_CLOCK_WAKE = SOURCES_SCOPE * EV_SCOPE_KINDS + 11,
+    SOURCES_OUTCALL_WANT = SOURCES_SCOPE * EV_SCOPE_KINDS + 12,
+    SOURCES_OUTCALL_GO = SOURCES_SCOPE * EV_SCOPE_KINDS + 13,
+    SOURCES_OUTCALL_RESULT = SOURCES_SCOPE * EV_SCOPE_KINDS + 14,
+    SOURCES_OUTCALL_DONE = SOURCES_SCOPE * EV_SCOPE_KINDS + 15,
+    SOURCES_OUTCALL_REQUEST = SOURCES_SCOPE * EV_SCOPE_KINDS + 16,
+    SOURCES_OUTCALL_ANSWERED = SOURCES_SCOPE * EV_SCOPE_KINDS + 17,
+    SOURCES_REVIEW_SEEN = SOURCES_SCOPE * EV_SCOPE_KINDS + 18,
+    SOURCES_REVIEWS_SUMMARY = SOURCES_SCOPE * EV_SCOPE_KINDS + 19,
+    SOURCES_REVIEWS_STOPPED = SOURCES_SCOPE * EV_SCOPE_KINDS + 20,
+    SOURCES_REVIEWS_SETTINGS = SOURCES_SCOPE * EV_SCOPE_KINDS + 21,
+    SOURCES_REVIEWS_PAGE = SOURCES_SCOPE * EV_SCOPE_KINDS + 22,
+    SOURCES_REVIEWS_MARK = SOURCES_SCOPE * EV_SCOPE_KINDS + 23
+};
+
+enum {
+    SOURCES_ENTRIES = 24,
+    SOURCES_LIBRARIES = 2,
+    SOURCES_HASH_BYTES = 32,
+    SOURCES_CHANNEL_TELEGRAM = 1,
+    SOURCES_CHANNEL_REVIEWS = 2,
+    SOURCES_CHANNELS_MAX = 16,
+    SOURCES_ALLOW_CAP = 64,
+    SOURCES_SERVICE_TELEGRAM = 1,
+    SOURCES_SERVICE_REVIEWS = 2,
+    SOURCES_OP_GET_UPDATES = 1,
+    SOURCES_OP_LIST_REVIEWS = 2,
+    SOURCES_OP_REFRESH_TOKEN = 3,
+    SOURCES_LIMIT_DEFAULT = 20,
+    SOURCES_LIMIT_MIN = 1,
+    SOURCES_LIMIT_MAX = 64,
+    SOURCES_PERIOD_DEFAULT_S = 60,
+    SOURCES_PERIOD_MIN_S = 10,
+    SOURCES_PERIOD_MAX_S = 86400,
+    SOURCES_TIMEOUT_DEFAULT_S = 0,
+    SOURCES_TIMEOUT_MAX_S = 60,
+    SOURCES_RETRY_AFTER_MAX_S = OUTCALL_RETRY_AFTER_MAX,
+    SOURCES_TEXT_BYTES_MAX = OUTCALL_ANSWER_MAX,
+    SOURCES_BUDGET_MS = OUTCALL_BUDGET_MAX_MS,
+    SOURCES_REVIEWS_PAGE_SIZE = 50,
+    SOURCES_REVIEWS_PAGES_MAX = 3,
+    SOURCES_REVIEWS_PERIOD_DEFAULT_S = 3600,
+    SOURCES_REVIEWS_PERIOD_MIN_S = 60,
+    SOURCES_REVIEWS_PERIOD_MAX_S = 86400,
+    SOURCES_REVIEWS_COLD_DEFAULT_DAYS = 7,
+    SOURCES_REVIEWS_COLD_MIN_DAYS = 0,
+    SOURCES_REVIEWS_COLD_MAX_DAYS = 90,
+    SOURCES_REVIEWS_STARS_MAX = 5,
+    SOURCES_REVIEWS_RATING_MILLI_MAX = 5000,
+    SOURCES_REVIEWS_TOKEN_BYTES_MAX = 1024,
+    SOURCES_REVIEWS_NANOS_MAX = 999999999
+};
+
+enum {
+    SOURCES_POLL_STARTED_BYTES = 16,
+    SOURCES_POLL_ENDED_BYTES = 32,
+    SOURCES_OFFSET_ADVANCED_BYTES = 16,
+    SOURCES_CHAT_CHANGE_BYTES = 40,
+    SOURCES_SETTINGS_SET_BYTES = 8,
+    SOURCES_STOPPED_BYTES = 8,
+    SOURCES_REJECTED_BYTES = 40,
+    SOURCES_TEXT_SPAN_BYTES = 120,
+    SOURCES_MESSAGE_READY_BYTES = 136,
+    SOURCES_REVIEW_SEEN_BYTES = 88,
+    SOURCES_REVIEWS_SUMMARY_BYTES = 16,
+    SOURCES_REVIEWS_STOPPED_BYTES = 8,
+    SOURCES_REVIEWS_SETTINGS_BYTES = 8,
+    SOURCES_REVIEWS_PAGE_BYTES = 32,
+    SOURCES_REVIEWS_MARK_BYTES = 24
+};
+
+enum {
+    SOURCES_STOP_NONE = 0,
+    SOURCES_STOP_CONFLICT = 1,
+    SOURCES_STOP_UNAUTHORIZED = 2,
+    SOURCES_REVIEWS_STOP_PERMISSION = 3,
+    SOURCES_REVIEWS_STOP_NOT_FOUND = 4
+};
+
+enum {
+    SOURCES_REJECT_FULL = 1,
+    SOURCES_REJECT_BAD_CHANNEL = 2,
+    SOURCES_REJECT_BAD_HASH = 3,
+    SOURCES_REJECT_BAD_SETTING = 4,
+    SOURCES_REJECT_BAD_INPUT = 5,
+    SOURCES_REJECT_STOPPED = 6
+};
+
+typedef struct sources_poll_started {
+    int64_t offset;
+    uint32_t call;
+    uint8_t limit;
+    uint8_t timeout_s;
+    uint8_t reserved[2];
+} sources_poll_started;
+
+typedef struct sources_poll_ended {
+    int64_t next_offset;
+    uint32_t call;
+    uint32_t retry_after_s;
+    uint16_t updates;
+    uint16_t accepted;
+    uint16_t dropped;
+    uint16_t no_text;
+    uint16_t http_status;
+    uint8_t outcome;
+    uint8_t reserved[5];
+} sources_poll_ended;
+
+typedef struct sources_offset_advanced {
+    int64_t offset;
+    uint32_t call;
+    uint8_t reserved[4];
+} sources_offset_advanced;
+
+typedef struct sources_chat_change {
+    uint8_t chat_hash[SOURCES_HASH_BYTES];
+    uint8_t channel;
+    uint8_t reserved[7];
+} sources_chat_change;
+
+typedef struct sources_settings_set {
+    uint32_t period_s;
+    uint16_t timeout_s;
+    uint8_t limit;
+    uint8_t channel;
+} sources_settings_set;
+
+typedef struct sources_stopped {
+    uint32_t call;
+    uint16_t http_status;
+    uint8_t reason;
+    uint8_t channel;
+} sources_stopped;
+
+typedef struct sources_rejected {
+    uint8_t subject[SOURCES_HASH_BYTES];
+    uint8_t reason;
+    uint8_t channel;
+    uint8_t reserved[6];
+} sources_rejected;
+
+typedef struct sources_text_span {
+    uint8_t ext_id_hash[SOURCES_HASH_BYTES];
+    uint8_t text_hash[SOURCES_HASH_BYTES];
+    uint8_t blob_hash[SOURCES_HASH_BYTES];
+    int64_t received_utc;
+    uint32_t offset;
+    uint32_t raw_bytes;
+    uint32_t text_bytes;
+    uint8_t in_blob;
+    uint8_t channel;
+    uint8_t reserved[2];
+} sources_text_span;
+
+typedef struct sources_message_ready {
+    uint8_t ext_id_hash[SOURCES_HASH_BYTES];
+    uint8_t thread_key_hash[SOURCES_HASH_BYTES];
+    uint8_t text_hash[SOURCES_HASH_BYTES];
+    uint8_t sender_hash[SOURCES_HASH_BYTES];
+    uint32_t text_bytes;
+    uint8_t channel;
+    uint8_t reserved[3];
+} sources_message_ready;
+
+typedef struct sources_review_seen {
+    uint8_t thread_key_hash[SOURCES_HASH_BYTES];
+    uint8_t ext_id_hash[SOURCES_HASH_BYTES];
+    int64_t created_utc;
+    int64_t updated_utc;
+    uint8_t stars;
+    uint8_t has_reply;
+    uint8_t channel;
+    uint8_t reserved[5];
+} sources_review_seen;
+
+typedef struct sources_reviews_summary {
+    uint32_t call;
+    uint32_t total_count;
+    uint16_t average_milli;
+    uint8_t has_rating;
+    uint8_t has_total;
+    uint8_t channel;
+    uint8_t reserved[3];
+} sources_reviews_summary;
+
+typedef struct sources_reviews_stopped {
+    uint32_t call;
+    uint16_t http_status;
+    uint8_t reason;
+    uint8_t channel;
+} sources_reviews_stopped;
+
+typedef struct sources_reviews_settings {
+    uint32_t period_s;
+    uint16_t cold_start_days;
+    uint8_t channel;
+    uint8_t reserved[1];
+} sources_reviews_settings;
+
+typedef struct sources_reviews_page {
+    int64_t newest_utc;
+    uint32_t call;
+    uint32_t newest_nanos;
+    uint16_t token_bytes;
+    uint16_t reviews_so_far;
+    uint16_t accepted_so_far;
+    uint16_t dropped_so_far;
+    uint16_t no_text_so_far;
+    uint8_t page_index;
+    uint8_t has_newest;
+    uint8_t channel;
+    uint8_t reserved[3];
+} sources_reviews_page;
+
+typedef struct sources_reviews_mark {
+    int64_t mark_utc;
+    uint32_t mark_nanos;
+    uint32_t call;
+    uint8_t channel;
+    uint8_t reserved[7];
+} sources_reviews_mark;
+
+_Static_assert(sizeof(sources_poll_started) == SOURCES_POLL_STARTED_BYTES, "sources.poll_started is 16 bytes");
+_Static_assert(sizeof(sources_poll_ended) == SOURCES_POLL_ENDED_BYTES, "sources.poll_ended is 32 bytes");
+_Static_assert(sizeof(sources_offset_advanced) == SOURCES_OFFSET_ADVANCED_BYTES, "sources.offset_advanced is 16 bytes");
+_Static_assert(sizeof(sources_chat_change) == SOURCES_CHAT_CHANGE_BYTES, "sources.chat_change is 40 bytes");
+_Static_assert(sizeof(sources_settings_set) == SOURCES_SETTINGS_SET_BYTES, "sources.settings_set is 8 bytes");
+_Static_assert(sizeof(sources_stopped) == SOURCES_STOPPED_BYTES, "sources.stopped is 8 bytes");
+_Static_assert(sizeof(sources_rejected) == SOURCES_REJECTED_BYTES, "sources.rejected is 40 bytes");
+_Static_assert(sizeof(sources_text_span) == SOURCES_TEXT_SPAN_BYTES, "sources.text_span is 120 bytes");
+_Static_assert(sizeof(sources_message_ready) == SOURCES_MESSAGE_READY_BYTES, "sources.message_ready is 136 bytes");
+_Static_assert(sizeof(sources_review_seen) == SOURCES_REVIEW_SEEN_BYTES, "sources.review_seen is 88 bytes");
+_Static_assert(sizeof(sources_reviews_summary) == SOURCES_REVIEWS_SUMMARY_BYTES, "sources.reviews_summary is 16 bytes");
+_Static_assert(sizeof(sources_reviews_stopped) == SOURCES_REVIEWS_STOPPED_BYTES, "sources.reviews_stopped is 8 bytes");
+_Static_assert(sizeof(sources_reviews_settings) == SOURCES_REVIEWS_SETTINGS_BYTES, "sources.reviews_settings is 8 bytes");
+_Static_assert(sizeof(sources_reviews_page) == SOURCES_REVIEWS_PAGE_BYTES, "sources.reviews_page is 32 bytes");
+_Static_assert(sizeof(sources_reviews_mark) == SOURCES_REVIEWS_MARK_BYTES, "sources.reviews_mark is 24 bytes");
+
+extern const ev_entry sources_poll_started_entry;
+extern const ev_entry sources_poll_ended_entry;
+extern const ev_entry sources_offset_advanced_entry;
+extern const ev_entry sources_chat_added_entry;
+extern const ev_entry sources_chat_removed_entry;
+extern const ev_entry sources_settings_set_entry;
+extern const ev_entry sources_stopped_entry;
+extern const ev_entry sources_rejected_entry;
+extern const ev_entry sources_text_span_entry;
+extern const ev_entry sources_message_ready_entry;
+extern const ev_entry sources_review_seen_entry;
+extern const ev_entry sources_reviews_summary_entry;
+extern const ev_entry sources_reviews_stopped_entry;
+extern const ev_entry sources_reviews_settings_entry;
+extern const ev_entry sources_reviews_page_entry;
+extern const ev_entry sources_reviews_mark_entry;
+extern const ev_catalog sources_catalog;
+
+#endif

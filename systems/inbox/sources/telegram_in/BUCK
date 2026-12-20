@@ -1,0 +1,68 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "telegram_in",
+    srcs = glob(["src/*.c"]),
+    headers = ["telegram_in.h"] + glob(["src/*.h"]),
+    deps = [
+        "//lib/base/core:core",
+        "//lib/fmt/cred:cred",
+        "//lib/fmt/jpull:jpull",
+        "//lib/fmt/sha256:sha256",
+        "//lib/rt/evcontract:evcontract",
+    ],
+    exported_deps = [
+        "//lib/mod/clock/catalog:catalog",
+        "//lib/mod/outcall/catalog:catalog",
+        "//lib/rt/evdecl:evdecl",
+        "//systems/inbox/sources/catalog:catalog",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "bench",
+    srcs = ["tests/telegram_in_bench.c"],
+    headers = ["tests/telegram_in_bench.h"],
+    exported_deps = [
+        ":telegram_in",
+        "//lib/base/core:core",
+        "//lib/fmt/cred:cred",
+        "//lib/fmt/sha256:sha256",
+        "//lib/mod/clock/catalog:catalog",
+        "//lib/mod/outcall/catalog:catalog",
+        "//lib/rt/evtest:evtest",
+        "//systems/inbox/mail/catalog:catalog",
+        "//systems/inbox/sources/catalog:catalog",
+    ],
+)
+
+c_test(
+    name = "telegram_in_poll_test",
+    srcs = ["tests/telegram_in_poll_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "telegram_in_parse_test",
+    srcs = ["tests/telegram_in_parse_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "telegram_in_error_test",
+    srcs = ["tests/telegram_in_error_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "telegram_in_privacy_test",
+    srcs = ["tests/telegram_in_privacy_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_fuzz(
+    name = "telegram_in_parse_fuzz",
+    srcs = ["tests/telegram_in_parse_fuzz.c"],
+    deps = [":bench"],
+)
