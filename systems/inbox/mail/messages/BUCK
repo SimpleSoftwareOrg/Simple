@@ -1,0 +1,54 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "messages",
+    srcs = glob(["src/*.c"]),
+    headers = ["messages.h"] + glob(["src/*.h"]),
+    deps = [
+        "//lib/fmt/sha256:sha256",
+        "//lib/rt/evcontract:evcontract",
+    ],
+    exported_deps = [
+        "//lib/mod/clock/catalog:catalog",
+        "//lib/rt/evdecl:evdecl",
+        "//systems/inbox/mail/catalog:catalog",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "bench",
+    srcs = ["tests/messages_bench.c"],
+    headers = ["tests/messages_bench.h"],
+    exported_deps = [
+        ":messages",
+        "//lib/mod/clock/catalog:catalog",
+        "//lib/rt/evtest:evtest",
+        "//lib/sim/simclock:simclock",
+        "//systems/inbox/mail/catalog:catalog",
+    ],
+)
+
+c_test(
+    name = "messages_state_test",
+    srcs = ["tests/messages_state_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "messages_sweep_test",
+    srcs = ["tests/messages_sweep_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "messages_capacity_test",
+    srcs = ["tests/messages_capacity_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_fuzz(
+    name = "messages_fuzz",
+    srcs = ["tests/messages_fuzz.c"],
+    deps = [":bench"],
+)

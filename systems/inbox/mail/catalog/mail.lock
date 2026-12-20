@@ -1,0 +1,39 @@
+lock 1 inbox.mail 1
+0 mail.receive_message da1919d73b8333d0901dfb868d746eef505615210919d430376e9254c6e1c657
+range field text_bytes 0 1048576
+range field channel 1 16
+1 mail.mark_seen d532f257c5efb5e24edd78b89de8e8bc0b3ceee4456309dce4f0f95028f672c3
+range field person 1 4294967295
+2 mail.mark_answered 72f40a838aae97de762b73b93c07e47384e2d214f2dfb901e38b8f943dbb9e21
+range field person 1 4294967295
+3 mail.mark_dropped ace2f0f8cc96149c92d87893bfc27c1358fc53d63b0a354aa005c6a55e04768c
+range field person 1 4294967295
+4 mail.set_retention 09ca1a7f8fe50261ab7d2f7d8516cb603c83691e480752f8f8267f68bef150fd
+range field open_days 1 365
+range field closed_days 1 365
+range field channel 1 16
+5 mail.thread_opened 7ad8b4a9ead03399bdf54a7ee058bfa34271d941a39c5423d1bccf28440acbc9
+range field channel 1 16
+6 mail.message_received 8ae714d99421fdce948e544783b72a323732070a6372df6f85aaf3809e3c8f55
+range field text_bytes 0 1048576
+range field channel 1 16
+7 mail.message_seen ce182a375e561c9a7234d539c257cdd5cd3bcaa839487ee6b7a90a96b61b6319
+range field person 1 4294967295
+range field channel 1 16
+8 mail.message_answered f8883d122bfdd5d2e48a8843e9b18ea303cbcfce01a7e3a2d3bd7a4649b21ffd
+range field person 1 4294967295
+range field channel 1 16
+9 mail.message_dropped 0a152bf14dbb3650cd130bf899a084ec05b4f411418b68fa39c37381230c7c33
+range field person 1 4294967295
+range field channel 1 16
+10 mail.message_removed 572fd99bd9a02f18ed11d9861860087106504bf4e3a4eb5f451a886e66fd8768
+range field channel 1 16
+range field reason 1 2
+11 mail.retention_set 7882136903e8566a0070f119e2bd20b6ec54c88233816e39bd5319dcc4ec2e9e
+range field open_days 1 365
+range field closed_days 1 365
+range field channel 1 16
+12 mail.rejected 805ae019882b4f09e55570682e8a8af1b594faca58458f997114397ac47f3ba1
+range field reason 1 7
+13 clock.tick 10114b5fba110f46a3959a4e70096c54f80fd9780913ebeb8b4cac8856aa7c75
+head 14 f358f8e8e8cf9310795ff3c35526efe59e2040a3a792af49c250ed07a704209f

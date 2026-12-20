@@ -1,0 +1,35 @@
+load("@gate//rules:c.bzl", "c_embed", "c_library", "c_test")
+
+c_library(
+    name = "catalog",
+    srcs = [
+        "mail_catalog.c",
+        "mail_entries.c",
+    ],
+    headers = ["mail_catalog.h"],
+    exported_deps = [
+        "//lib/mod/clock/catalog:catalog",
+        "//lib/rt/evdecl:evdecl",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_embed(name = "mail_lock", src = "mail.lock", symbol = "mail_lock", max_bytes = 65536)
+
+c_test(
+    name = "mail_lock_test",
+    srcs = ["tests/mail_lock_test.c"],
+    deps = [":catalog", ":mail_lock", "//lib/rt/evcat:evcat"],
+)
+
+c_test(
+    name = "mail_catalog_test",
+    srcs = ["tests/mail_catalog_test.c"],
+    deps = [":catalog", ":mail_lock", "//lib/rt/evcat:evcat"],
+)
+
+c_test(
+    name = "mail_values_test",
+    srcs = ["tests/mail_values_test.c"],
+    deps = [":catalog", "//lib/rt/evcat:evcat"],
+)
