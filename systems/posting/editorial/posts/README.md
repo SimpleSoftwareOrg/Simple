@@ -29,9 +29,23 @@ Design source: [docs/posting/records.md](../../../../docs/posting/records.md).
 | `posts_approved_or_scheduled` | Lists approved and scheduled posts, oldest first, by page. |
 | `posts_why_not_approvable` | Returns `0` if approvable, else an `editorial.rejected` reason code. |
 
-`posts_module` exposes the `editorial.posts` selector (`ev_module`) folding all six `editorial.post_*` events.
-Because `editorial/catalog` has no separate request entries, entry functions take request structs wrapping the fact
-structs and return `true` with `*fact` filled or `false` with `*rejected` filled.
+`posts_module` exposes the `editorial.posts` selector (`ev_module`) folding all six `editorial.post_*` events, reads
+`editorial.posts` and `editorial.rules`, and handles:
+
+| Request | Emits |
+|---|---|
+| `editorial.draft_wanted` | `editorial.post_drafted` or `editorial.rejected` (via `posts_create`) |
+| `editorial.edit_wanted` | `editorial.post_drafted` or `editorial.rejected` (via `posts_edit`) |
+| `editorial.approve_wanted` | `editorial.post_approved` or `editorial.rejected` (via `posts_approve` and `rules_check_post_text`) |
+| `editorial.reject_wanted` | `editorial.post_rejected` or `editorial.rejected` (via `posts_reject`) |
+| `editorial.withdraw_wanted` | `editorial.post_withdrawn` or `editorial.rejected` (via `posts_withdraw`) |
+| `editorial.stale_wanted` | `editorial.post_stale` or `editorial.rejected` (via `posts_mark_stale`) |
+| `editorial.schedule_wanted` | `editorial.schedule_checked` or `editorial.rejected` (via `posts_schedule`) |
+| `editorial.pub_due_wanted` | `editorial.pub_due_checked` or `editorial.rejected` (checks post state) |
+
+At approval, `posts` reads `editorial.rules` and calls `rules_check_post_text`; a restricted term, forbidden price, or
+invalid UTF-8 refuses approval with `editorial.rejected` (`EDITORIAL_REJECTED_BAD_RULE`).
+Handler scratch (`posts_scratch`) is provided by the runtime via `ev_scratch`.
 
 ## Post state transitions
 

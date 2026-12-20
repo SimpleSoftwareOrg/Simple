@@ -1,0 +1,290 @@
+#include <string.h>
+
+#include "lib/mod/clock/catalog/clock_catalog.h"
+#include "systems/posting/system/posting_system.h"
+#include "systems/posting/system/tests/posting_bench.h"
+
+static _Alignas(8) unsigned char bench_area[POSTING_BENCH_AREA_BYTES];
+static _Alignas(8) unsigned char bench_scratch[POSTING_BENCH_SCRATCH_BYTES];
+static _Alignas(8) unsigned char bench_payload[EDITORIAL_DRAFT_WANTED_BYTES + EDITORIAL_TEXT_MAX];
+
+static int64_t bench_time_us(posting_bench *bench) {
+    ports_wall_time_t wall;
+    if (simclock_wall_now(&bench->clock, &wall) != PORTS_WALL_OK) return INT64_MIN;
+    return wall.sec * 1000000 + (int64_t)wall.ms * 1000;
+}
+
+bool posting_bench_open(posting_bench *bench, evwire_mode mode, evwire_report *report) {
+    evplan_args args;
+    memset(bench, 0, sizeof *bench);
+    memset(bench_area, 0, sizeof bench_area);
+    memset(bench_scratch, 0, sizeof bench_scratch);
+    bench->systems[0] = &posting_system;
+    bench->application = (ev_application){.name = "posting_bench", .systems = bench->systems, .system_count = 1};
+    args = (evplan_args){.application = &bench->application, .mode = mode,
+                         .tables = {.kinds = bench->kinds, .kind_cap = POSTING_BENCH_KINDS,
+                                    .refs = bench->refs, .ref_cap = POSTING_BENCH_REFS,
+                                    .instances = bench->instances, .instance_cap = POSTING_BENCH_INSTANCES}};
+    if (evplan_build(&bench->plan, &args, report) != EVPLAN_OK) return false;
+    bench->area = (evstep_area){.bytes = bench_area, .used = 0, .cap = sizeof bench_area};
+    simclock_init(&bench->clock, 1000u);
+    simclock_wall_set(&bench->clock, POSTING_BENCH_START_UTC, 0u);
+    bench->next_seq = 1u;
+    return true;
+}
+
+static void collect_records(posting_bench *bench, uint32_t start, uint32_t total) {
+    uint32_t offset = start;
+    uint32_t end = start + total;
+    rawfile_record rec;
+    bench->record_count = 0;
+    while (offset < end && rawfile_parse(bench->area.bytes + offset, end - offset, offset, &rec)) {
+        if (offset > start && bench->record_count < POSTING_BENCH_RECORDS_MAX) {
+            bench->records[bench->record_count] = (posting_bench_record){.head = rec.head, .payload = rec.payload};
+            bench->record_count++;
+        }
+        offset += rec.size;
+    }
+}
+
+evstep_rc posting_bench_step(posting_bench *bench, uint16_t kind, const void *payload, uint32_t len) {
+    evstep_engine engine = {.plan = &bench->plan, .scratch = bench_scratch,
+                            .scratch_bytes = sizeof bench_scratch, .check_states = false};
+    evstep_input input = {.system = 0, .stored = false, .origin = NULL,
+                          .head = {.len = len, .kind = kind, .seq = bench->next_seq,
+                                   .time_us = bench_time_us(bench)},
+                          .payload = payload};
+    evstep_result result;
+    evstep_rc status = evstep_run(&engine, &input, &bench->area, &result);
+    if (status == EVSTEP_DONE || status == EVSTEP_REFUSED) {
+        bench->next_seq = result.next_seq;
+        collect_records(bench, result.start, result.bytes);
+    }
+    return status;
+}
+
+bool posting_bench_restart(posting_bench *bench) {
+    uint32_t offset = 0;
+    rawfile_record rec;
+    evplan_clear_states(&bench->plan, 0);
+    while (offset < bench->area.used) {
+        if (!rawfile_parse(bench->area.bytes + offset, bench->area.used - offset, offset, &rec)) return false;
+        evstep_fold(&bench->plan, 0, &rec.head, rec.payload);
+        offset += rec.size;
+    }
+    return offset == bench->area.used;
+}
+
+uint32_t posting_bench_count_kind(const posting_bench *bench, uint16_t kind) {
+    uint32_t found = 0;
+    for (uint32_t index = 0; index < bench->record_count; index++) {
+        if (bench->records[index].head.kind == kind) found++;
+    }
+    return found;
+}
+
+const posting_bench_record *posting_bench_first_kind(const posting_bench *bench, uint16_t kind) {
+    for (uint32_t index = 0; index < bench->record_count; index++) {
+        if (bench->records[index].head.kind == kind) return &bench->records[index];
+    }
+    return NULL;
+}
+
+const posts_state *posting_bench_posts(const posting_bench *bench) {
+    uint32_t bytes = 0;
+    uint16_t sel = evplan_selector_named(&bench->plan, 0, "editorial.posts");
+    return evplan_state(&bench->plan, 0, sel, &bytes);
+}
+
+const publications_book *posting_bench_pubs(const posting_bench *bench) {
+    uint32_t bytes = 0;
+    uint16_t sel = evplan_selector_named(&bench->plan, 0, "editorial.publications");
+    return evplan_state(&bench->plan, 0, sel, &bytes);
+}
+
+const schedule_state *posting_bench_schedule(const posting_bench *bench) {
+    uint32_t bytes = 0;
+    uint16_t sel = evplan_selector_named(&bench->plan, 0, "editorial.schedule");
+    return evplan_state(&bench->plan, 0, sel, &bytes);
+}
+
+const rules_state *posting_bench_rules(const posting_bench *bench) {
+    uint32_t bytes = 0;
+    uint16_t sel = evplan_selector_named(&bench->plan, 0, "editorial.rules");
+    return evplan_state(&bench->plan, 0, sel, &bytes);
+}
+
+static uint8_t low_byte_of(uint32_t value) {
+    uint32_t masked = value & 0xFFu;
+    uint8_t byte;
+    memcpy(&byte, &masked, sizeof byte);
+    return byte;
+}
+
+static bool u16_of(size_t value, uint16_t *out) {
+    if (value > UINT16_MAX) return false;
+    memcpy(out, &value, sizeof *out);
+    return true;
+}
+
+static bool u32_of(size_t value, uint32_t *out) {
+    if (value > UINT32_MAX) return false;
+    memcpy(out, &value, sizeof *out);
+    return true;
+}
+
+void posting_bench_id(uint8_t out[EDITORIAL_ID_BYTES], uint8_t tag, uint32_t num) {
+    memset(out, 0, EDITORIAL_ID_BYTES);
+    out[0] = tag;
+    out[12] = low_byte_of(num >> 24);
+    out[13] = low_byte_of(num >> 16);
+    out[14] = low_byte_of(num >> 8);
+    out[15] = low_byte_of(num);
+}
+
+bool posting_bench_hash(const char *text, const char lang[EDITORIAL_LANG_BYTES], uint8_t out[EDITORIAL_HASH_BYTES]) {
+    uint16_t text_len = 0;
+    posts_content_ref ref;
+    if (!u16_of(strlen(text), &text_len)) return false;
+    ref = (posts_content_ref){.text = text, .text_bytes = text_len};
+    ref.lang[0] = lang[0];
+    ref.lang[1] = lang[1];
+    return posts_content_hash(&ref, out);
+}
+
+static void fill_draft(editorial_draft_wanted *req, uint16_t text_len, const posting_bench_call *call) {
+    memset(req, 0, sizeof *req);
+    posting_bench_id(req->post_id, 0x10u, call->num);
+    posting_bench_id(req->event_id, 0x20u, call->num);
+    req->event_start_utc = POSTING_BENCH_START_UTC + 7200;
+    req->revision = call->rev;
+    req->editor = call->actor == EDITORIAL_ORIGIN_PERSON ? 42u : 0u;
+    req->text_bytes = text_len;
+    req->channel = 1u;
+    req->brand = 1u;
+    req->lang[0] = 'e';
+    req->lang[1] = 'n';
+    req->origin = call->actor;
+    req->actor = call->actor;
+}
+
+static evstep_rc send_draft(posting_bench *bench, uint16_t kind, const posting_bench_call *call) {
+    editorial_draft_wanted req;
+    uint16_t text_len = 0;
+    uint32_t total = 0;
+    if (!u16_of(strlen(call->text), &text_len)) return EVSTEP_ARG;
+    if (!u32_of(sizeof req + text_len, &total)) return EVSTEP_ARG;
+    fill_draft(&req, text_len, call);
+    memcpy(bench_payload, &req, sizeof req);
+    if (text_len > 0) memcpy(bench_payload + sizeof req, call->text, text_len);
+    return posting_bench_step(bench, kind, bench_payload, total);
+}
+
+evstep_rc posting_bench_draft(posting_bench *bench, const posting_bench_call *call) {
+    return send_draft(bench, EDITORIAL_DRAFT_WANTED, call);
+}
+
+evstep_rc posting_bench_edit(posting_bench *bench, const posting_bench_call *call) {
+    return send_draft(bench, EDITORIAL_EDIT_WANTED, call);
+}
+
+evstep_rc posting_bench_approve_ex(posting_bench *bench, const editorial_approve_wanted *req) {
+    return posting_bench_step(bench, EDITORIAL_APPROVE_WANTED, req, sizeof *req);
+}
+
+static bool fill_approve_hash(const posts_state *posts, editorial_approve_wanted *req) {
+    core_str_t text = posts_text_of(posts, req->post_id);
+    uint16_t text_len = 0;
+    posts_content_ref ref;
+    if (text.ptr == NULL) return true;
+    if (!u16_of(text.len, &text_len)) return false;
+    ref = (posts_content_ref){.text = text.ptr, .text_bytes = text_len};
+    ref.lang[0] = 'e';
+    ref.lang[1] = 'n';
+    (void)posts_content_hash(&ref, req->content_hash);
+    return true;
+}
+
+evstep_rc posting_bench_approve(posting_bench *bench, const posting_bench_call *call) {
+    editorial_approve_wanted req;
+    const posts_state *posts = posting_bench_posts(bench);
+    memset(&req, 0, sizeof req);
+    posting_bench_id(req.post_id, 0x10u, call->num);
+    req.revision = call->rev;
+    req.person = call->person;
+    req.actor = call->actor;
+    if (!fill_approve_hash(posts, &req)) return EVSTEP_ARG;
+    return posting_bench_approve_ex(bench, &req);
+}
+
+static evstep_rc send_note(posting_bench *bench, uint16_t kind, uint8_t reason, const posting_bench_call *call) {
+    editorial_note_wanted req;
+    uint16_t note_len = 0;
+    uint32_t total = 0;
+    if (!u16_of(strlen(call->text), &note_len)) return EVSTEP_ARG;
+    if (!u32_of(sizeof req + note_len, &total)) return EVSTEP_ARG;
+    memset(&req, 0, sizeof req);
+    posting_bench_id(req.post_id, 0x10u, call->num);
+    req.revision = call->rev;
+    req.person = call->actor == EDITORIAL_ORIGIN_PERSON ? 42u : 0u;
+    req.note_bytes = note_len;
+    req.reason = reason;
+    req.actor = call->actor;
+    req.sender = call->actor;
+    memcpy(bench_payload, &req, sizeof req);
+    if (note_len > 0) memcpy(bench_payload + sizeof req, call->text, note_len);
+    return posting_bench_step(bench, kind, bench_payload, total);
+}
+
+evstep_rc posting_bench_reject(posting_bench *bench, const posting_bench_call *call) {
+    return send_note(bench, EDITORIAL_REJECT_WANTED, EDITORIAL_POST_REJECT_DECLINED, call);
+}
+
+evstep_rc posting_bench_withdraw(posting_bench *bench, const posting_bench_call *call) {
+    return send_note(bench, EDITORIAL_WITHDRAW_WANTED, EDITORIAL_WITHDRAW_PERSON, call);
+}
+
+evstep_rc posting_bench_stale(posting_bench *bench, const posting_bench_call *call) {
+    editorial_stale_wanted req;
+    memset(&req, 0, sizeof req);
+    posting_bench_id(req.post_id, 0x10u, call->num);
+    req.cause_event_seq = bench->next_seq;
+    req.revision = call->rev;
+    req.reason = call->reason;
+    req.actor = call->actor;
+    return posting_bench_step(bench, EDITORIAL_STALE_WANTED, &req, sizeof req);
+}
+
+evstep_rc posting_bench_schedule_post(posting_bench *bench, const posting_bench_call *call) {
+    editorial_schedule_wanted req;
+    memset(&req, 0, sizeof req);
+    posting_bench_id(req.post_id, 0x10u, call->num);
+    req.due_utc = call->due_utc;
+    req.revision = call->rev;
+    req.channel = 1u;
+    req.actor = call->actor;
+    return posting_bench_step(bench, EDITORIAL_SCHEDULE_WANTED, &req, sizeof req);
+}
+
+evstep_rc posting_bench_tick(posting_bench *bench, uint32_t advance_s) {
+    clock_tick tick;
+    uint64_t advance_ms = (uint64_t)advance_s * 1000u;
+    simclock_advance(&bench->clock, advance_ms);
+    bench->tick_at_s += advance_s;
+    memset(&tick, 0, sizeof tick);
+    tick.at_s = bench->tick_at_s;
+    return posting_bench_step(bench, EDITORIAL_CLOCK_TICK, &tick, sizeof tick);
+}
+
+evstep_rc posting_bench_pub_due(posting_bench *bench, const posting_bench_call *call) {
+    editorial_pub_due_wanted req;
+    memset(&req, 0, sizeof req);
+    posting_bench_id(req.post_id, 0x10u, call->num);
+    (void)publications_key(req.post_id, call->rev, 1u, req.pub_id);
+    req.due_utc = POSTING_BENCH_START_UTC + 100;
+    req.revision = call->rev;
+    req.channel = 1u;
+    req.mode = call->mode;
+    req.actor = call->actor;
+    return posting_bench_step(bench, EDITORIAL_PUB_DUE_WANTED, &req, sizeof req);
+}

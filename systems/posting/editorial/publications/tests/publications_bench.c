@@ -7,6 +7,7 @@
 static _Alignas(8) unsigned char bench_area[BENCH_AREA_BYTES];
 static _Alignas(8) unsigned char bench_journal[BENCH_JOURNAL_BYTES];
 static _Alignas(8) unsigned char bench_payload[EDITORIAL_PUB_LIVE_BYTES + EDITORIAL_LIVE_TAIL_MAX];
+static _Alignas(8) unsigned char bench_scratch[sizeof(publications_emitted)];
 static publications_state bench_state;
 static evtest_kit kit_instance;
 static int64_t current_time_us = 1797000000000000;
@@ -25,7 +26,8 @@ static const ev_subsystem bench_subsystem = {
 bool bench_open(void) {
     evtest_config config = {.system_name = "posting", .subsystem = &bench_subsystem,
                             .module = "editorial.publications", .area = bench_area,
-                            .area_bytes = sizeof bench_area, .system_number = BENCH_SYSTEM};
+                            .area_bytes = sizeof bench_area, .scratch = bench_scratch,
+                            .scratch_bytes = sizeof bench_scratch, .system_number = BENCH_SYSTEM};
     evtest_kit_config extra = {.journal = bench_journal, .journal_bytes = sizeof bench_journal,
                                .step_bytes = BENCH_STEP_BYTES};
     memset(&bench_state, 0, sizeof bench_state);

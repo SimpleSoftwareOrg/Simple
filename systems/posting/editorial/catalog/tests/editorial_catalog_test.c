@@ -15,7 +15,16 @@ static const char *const entry_names[EDITORIAL_ENTRIES] = {
     "editorial.pub_due", "editorial.pub_in_flight", "editorial.pub_live",
     "editorial.pub_failed", "editorial.pub_unknown", "editorial.pub_waits_person",
     "editorial.channel_set", "editorial.route_set", "editorial.channel_desc",
-    "editorial.rejected"};
+    "editorial.rejected", "editorial.draft_wanted", "editorial.edit_wanted",
+    "editorial.approve_wanted", "editorial.reject_wanted", "editorial.withdraw_wanted",
+    "editorial.stale_wanted", "editorial.schedule_wanted", "editorial.pub_due_wanted",
+    "editorial.pub_flight_report", "editorial.pub_live_report", "editorial.pub_failed_report",
+    "editorial.pub_unknown_report", "editorial.pub_wait_report", "editorial.rule_zone_set",
+    "editorial.rule_cadence_set", "editorial.rule_quiet_date_set",
+    "editorial.rule_quiet_date_removed", "editorial.rule_term_added",
+    "editorial.rule_term_removed", "editorial.rule_slot_set", "editorial.rule_slot_removed",
+    "editorial.post_missed", "editorial.missed_limit_set", "editorial.schedule_checked",
+    "editorial.pub_due_checked", "clock.tick", "clock.wake"};
 
 static size_t count_lines(const char *line) {
     size_t found = 0;
@@ -30,8 +39,8 @@ static size_t count_lines(const char *line) {
 static void t_catalog_identity_and_counts(ctest_t *test) {
     CHECK_EQ_STR(test, editorial_catalog.name, "posting.editorial");
     CHECK_EQ_U64(test, editorial_catalog.scope, 1);
-    CHECK_EQ_U64(test, editorial_catalog.entry_count, 16);
-    CHECK_EQ_U64(test, editorial_catalog.library_count, 0);
+    CHECK_EQ_U64(test, editorial_catalog.entry_count, 43);
+    CHECK_EQ_U64(test, editorial_catalog.library_count, 1);
 }
 
 static void t_kinds_numbered_from_scope_base(ctest_t *test) {
@@ -53,20 +62,51 @@ static void t_kinds_numbered_from_scope_base(ctest_t *test) {
     CHECK_EQ_U64(test, EDITORIAL_REJECTED, 4111);
 }
 
+static void t_appended_kinds_numbered_in_order(ctest_t *test) {
+    CHECK_EQ_U64(test, EDITORIAL_DRAFT_WANTED, 4112);
+    CHECK_EQ_U64(test, EDITORIAL_EDIT_WANTED, 4113);
+    CHECK_EQ_U64(test, EDITORIAL_APPROVE_WANTED, 4114);
+    CHECK_EQ_U64(test, EDITORIAL_REJECT_WANTED, 4115);
+    CHECK_EQ_U64(test, EDITORIAL_WITHDRAW_WANTED, 4116);
+    CHECK_EQ_U64(test, EDITORIAL_STALE_WANTED, 4117);
+    CHECK_EQ_U64(test, EDITORIAL_SCHEDULE_WANTED, 4118);
+    CHECK_EQ_U64(test, EDITORIAL_PUB_DUE_WANTED, 4119);
+    CHECK_EQ_U64(test, EDITORIAL_PUB_FLIGHT_REPORT, 4120);
+    CHECK_EQ_U64(test, EDITORIAL_PUB_LIVE_REPORT, 4121);
+    CHECK_EQ_U64(test, EDITORIAL_PUB_FAILED_REPORT, 4122);
+    CHECK_EQ_U64(test, EDITORIAL_PUB_UNKNOWN_REPORT, 4123);
+    CHECK_EQ_U64(test, EDITORIAL_PUB_WAIT_REPORT, 4124);
+    CHECK_EQ_U64(test, EDITORIAL_RULE_ZONE_SET, 4125);
+    CHECK_EQ_U64(test, EDITORIAL_RULE_CADENCE_SET, 4126);
+    CHECK_EQ_U64(test, EDITORIAL_RULE_QUIET_DATE_SET, 4127);
+    CHECK_EQ_U64(test, EDITORIAL_RULE_QUIET_DATE_REMOVED, 4128);
+    CHECK_EQ_U64(test, EDITORIAL_RULE_TERM_ADDED, 4129);
+    CHECK_EQ_U64(test, EDITORIAL_RULE_TERM_REMOVED, 4130);
+    CHECK_EQ_U64(test, EDITORIAL_RULE_SLOT_SET, 4131);
+    CHECK_EQ_U64(test, EDITORIAL_RULE_SLOT_REMOVED, 4132);
+    CHECK_EQ_U64(test, EDITORIAL_POST_MISSED, 4133);
+    CHECK_EQ_U64(test, EDITORIAL_MISSED_LIMIT_SET, 4134);
+    CHECK_EQ_U64(test, EDITORIAL_SCHEDULE_CHECKED, 4135);
+    CHECK_EQ_U64(test, EDITORIAL_PUB_DUE_CHECKED, 4136);
+    CHECK_EQ_U64(test, EDITORIAL_CLOCK_TICK, 4137);
+    CHECK_EQ_U64(test, EDITORIAL_CLOCK_WAKE, 4138);
+}
+
 static void t_entries_resolve_in_order_and_reject_unknown_kinds(ctest_t *test) {
     for (uint16_t index = 0; index < EDITORIAL_ENTRIES; index++) {
         CHECK_EQ_STR(test, evcat_entry(&editorial_catalog, (uint16_t)(4096 + index))->name,
                      entry_names[index]);
     }
-    CHECK(test, evcat_entry(&editorial_catalog, 4112) == NULL);
+    CHECK(test, evcat_entry(&editorial_catalog, 4139) == NULL);
     CHECK(test, evcat_entry(&editorial_catalog, 0) == NULL);
     CHECK(test, evcat_entry(&editorial_catalog, 8192) == NULL);
 }
 
-static void t_all_entries_are_external_and_consumed(ctest_t *test) {
+static void t_entries_carry_expected_borders_and_use(ctest_t *test) {
     for (uint16_t index = 0; index < EDITORIAL_ENTRIES; index++) {
         const ev_entry *entry = editorial_catalog.entries[index];
-        CHECK_EQ_I64(test, entry->border, EV_EXTERNAL);
+        ev_border wanted = (index == 39 || index == 40) ? EV_INTERNAL : EV_EXTERNAL;
+        CHECK_EQ_I64(test, entry->border, wanted);
         CHECK_EQ_I64(test, entry->use, EV_CONSUMED);
     }
 }
@@ -79,21 +119,22 @@ static void t_lock_names_catalog_entries_and_head(ctest_t *test) {
         CHECK_EQ_U64(test, count_lines(line), 1);
     }
     CHECK_EQ_U64(test, count_lines(
-        "head 16 6293a49f748747997fc49917c405b73c37e83501fbc4eb61b1418ee86db58ac5\n"), 1);
+        "head 43 98834e772efe411992b6d9648248860f40bd171ca68727b61e796cddae529f47\n"), 1);
 }
 
 static void t_lock_head_chain_bounds(ctest_t *test) {
     uint8_t head[EVCAT_HASH_BYTES];
+    CHECK(test, evcat_head(&editorial_catalog, 43, head));
     CHECK(test, evcat_head(&editorial_catalog, 16, head));
-    CHECK(test, evcat_head(&editorial_catalog, 1, head));
-    CHECK(test, !evcat_head(&editorial_catalog, 17, head));
+    CHECK(test, !evcat_head(&editorial_catalog, 44, head));
 }
 
 CTEST_SUITE("editorial_catalog",
             {"catalog_identity_and_counts", t_catalog_identity_and_counts},
             {"kinds_numbered_from_scope_base", t_kinds_numbered_from_scope_base},
+            {"appended_kinds_numbered_in_order", t_appended_kinds_numbered_in_order},
             {"entries_resolve_in_order_and_reject_unknown_kinds",
              t_entries_resolve_in_order_and_reject_unknown_kinds},
-            {"all_entries_are_external_and_consumed", t_all_entries_are_external_and_consumed},
+            {"entries_carry_expected_borders_and_use", t_entries_carry_expected_borders_and_use},
             {"lock_names_catalog_entries_and_head", t_lock_names_catalog_entries_and_head},
             {"lock_head_chain_bounds", t_lock_head_chain_bounds})

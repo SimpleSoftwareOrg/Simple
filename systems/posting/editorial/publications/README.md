@@ -11,7 +11,9 @@ and fills checked `editorial.pub_*` or `editorial.rejected` events into a caller
 | module name | `editorial.publications`; descriptor `publications_module` |
 | selector | `editorial.publications` (`publications_book`, 5,226,640 bytes) |
 | folds | `editorial.pub_due`, `pub_in_flight`, `pub_live`, `pub_failed`, `pub_unknown`, `pub_waits_person`, `rejected`, `channel_set`, `channel_desc` |
-| handlers | none (avoids `EVWIRE_CYCLE` because `editorial_catalog` has no separate request entries) |
+| handlers | `editorial.pub_due_checked`, `editorial.pub_flight_report`, `editorial.pub_live_report`, `editorial.pub_failed_report`, `editorial.pub_unknown_report`, `editorial.pub_wait_report` |
+| reads | `editorial.publications` |
+| emits | checked `editorial.pub_*` facts or `editorial.rejected` (duplicate system `pub_due` emits nothing) |
 | state | `publications_state` (the book alone); no allocation, no writable globals, no I/O |
 
 ## Identity and idempotency

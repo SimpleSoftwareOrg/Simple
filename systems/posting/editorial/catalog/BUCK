@@ -7,8 +7,16 @@ c_library(
         "editorial_channels.c",
         "editorial_posts.c",
         "editorial_pubs.c",
+        "editorial_requests.c",
+        "editorial_rules.c",
     ],
-    headers = ["editorial_catalog.h"],
+    headers = [
+        "editorial_catalog.h",
+        "editorial_inputs.h",
+    ],
+    deps = [
+        "//lib/mod/clock/catalog:catalog",
+    ],
     exported_deps = [
         "//lib/rt/evdecl:evdecl",
     ],

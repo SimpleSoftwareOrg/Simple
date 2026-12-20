@@ -197,6 +197,59 @@ static void t_channel_and_route_bounds_enforced(ctest_t *test) {
     CHECK(test, !fixed_valid(&editorial_route_set_entry, &route, sizeof route));
 }
 
+static void t_rule_bounds_enforced(ctest_t *test) {
+    editorial_rule_zone_set zone = {.std_offset_s = -64800, .dst_offset_s = 64800, .dst_start_month = 12,
+                                    .dst_start_hour_utc = 23, .dst_end_month = 12, .dst_end_hour_utc = 23};
+    editorial_rule_cadence_set cadence = {.channel = 16, .pref_hour = 23, .pref_minute = 59,
+                                          .quiet_weekdays = 127, .forbid_prices = 1, .order_rank = 16};
+    editorial_rule_quiet_date quiet_date = {.local_day = 84005};
+    CHECK(test, fixed_valid(&editorial_rule_zone_set_entry, &zone, sizeof zone));
+    zone.dst_offset_s = 64801;
+    CHECK(test, !fixed_valid(&editorial_rule_zone_set_entry, &zone, sizeof zone));
+    CHECK(test, fixed_valid(&editorial_rule_cadence_set_entry, &cadence, sizeof cadence));
+    cadence.quiet_weekdays = 128;
+    CHECK(test, !fixed_valid(&editorial_rule_cadence_set_entry, &cadence, sizeof cadence));
+    CHECK(test, fixed_valid(&editorial_rule_quiet_date_set_entry, &quiet_date, sizeof quiet_date));
+    quiet_date.local_day = 84006;
+    CHECK(test, !fixed_valid(&editorial_rule_quiet_date_set_entry, &quiet_date, sizeof quiet_date));
+}
+
+static void t_term_and_missed_bounds_enforced(ctest_t *test) {
+    editorial_rule_term term = {.term_bytes = 64};
+    editorial_post_missed missed = {.revision = 1, .channel = 16};
+    editorial_missed_limit_set limit = {.limit_s = 604800};
+    memset(payload, 't', sizeof payload);
+    memcpy(payload, &term, sizeof term);
+    CHECK_EQ_I64(test, evcat_values(&editorial_rule_term_added_entry, payload, 8 + 64), EVCAT_VALID);
+    term.term_bytes = 0;
+    memcpy(payload, &term, sizeof term);
+    CHECK_EQ_I64(test, evcat_values(&editorial_rule_term_added_entry, payload, 8), EVCAT_OUT_OF_RANGE);
+    CHECK(test, fixed_valid(&editorial_post_missed_entry, &missed, sizeof missed));
+    missed.revision = 0;
+    CHECK(test, !fixed_valid(&editorial_post_missed_entry, &missed, sizeof missed));
+    CHECK(test, fixed_valid(&editorial_missed_limit_set_entry, &limit, sizeof limit));
+    limit.limit_s = 59;
+    CHECK(test, !fixed_valid(&editorial_missed_limit_set_entry, &limit, sizeof limit));
+}
+
+static void t_request_entries_accept_out_of_range_business_fields(ctest_t *test) {
+    editorial_draft_wanted draft = {.channel = 99, .image_count = 9, .origin = 5, .actor = 3};
+    editorial_approve_wanted approve = {.person = 0, .cut_mask = 7, .actor = 3};
+    editorial_pub_due_wanted due = {.attempt = 200, .channel = 99, .mode = 9, .actor = 3};
+    CHECK(test, fixed_valid(&editorial_draft_wanted_entry, &draft, sizeof draft));
+    CHECK(test, fixed_valid(&editorial_approve_wanted_entry, &approve, sizeof approve));
+    CHECK(test, fixed_valid(&editorial_pub_due_wanted_entry, &due, sizeof due));
+    draft.actor_pad[0] = 1;
+    memcpy(payload, &draft, sizeof draft);
+    CHECK_EQ_I64(test, evcat_layout(&editorial_draft_wanted_entry, payload, sizeof draft), EVCAT_NOT_ZERO);
+    approve.reserved[0] = 1;
+    memcpy(payload, &approve, sizeof approve);
+    CHECK_EQ_I64(test, evcat_layout(&editorial_approve_wanted_entry, payload, sizeof approve), EVCAT_NOT_ZERO);
+    due.reserved[0] = 1;
+    memcpy(payload, &due, sizeof due);
+    CHECK_EQ_I64(test, evcat_layout(&editorial_pub_due_wanted_entry, payload, sizeof due), EVCAT_NOT_ZERO);
+}
+
 CTEST_SUITE("editorial_values",
             {"states_hold_stated_values", t_states_hold_stated_values},
             {"actors_modes_classes_and_image_rules", t_actors_modes_classes_and_image_rules},
@@ -207,4 +260,8 @@ CTEST_SUITE("editorial_values",
             {"limits_hold_stated_values", t_limits_hold_stated_values},
             {"post_drafted_bounds_enforced", t_post_drafted_bounds_enforced},
             {"pub_and_rejected_bounds_enforced", t_pub_and_rejected_bounds_enforced},
-            {"channel_and_route_bounds_enforced", t_channel_and_route_bounds_enforced})
+            {"channel_and_route_bounds_enforced", t_channel_and_route_bounds_enforced},
+            {"rule_bounds_enforced", t_rule_bounds_enforced},
+            {"term_and_missed_bounds_enforced", t_term_and_missed_bounds_enforced},
+            {"request_entries_accept_out_of_range_business_fields",
+             t_request_entries_accept_out_of_range_business_fields})

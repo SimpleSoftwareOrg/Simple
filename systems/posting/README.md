@@ -12,17 +12,22 @@ Design notes live in [docs/posting/](../../docs/posting/README.md):
 - [playbooks.md](../../docs/posting/playbooks.md) — playbook format and loader rules.
 - [reading.md](../../docs/posting/reading.md) — inbound messages (separate later system).
 
-## Proposed numbering
+## Numbering
 
 System number 7 (1 `venue`, 2 `money`, 3 `outside`, 4 `front`, 5 `trade`, 6 `house`).
-Planned subsystems:
-- `editorial` (scope 1) — posts, publications, drafting, schedule, rules, and routing.
-- `channels` (scope 2) — API channel codecs, sync reactors, and `outcall.queue`.
-- `watch` (scope 3) — read-back checks for listing channels.
-- `assist` (scope 4) — manual operator packs and desk jobs.
+Subsystems:
+- `editorial` (slot 1) — built: catalog (43 entries), `posts`, `publications`, `schedule`, `editorial_rules`.
+- `channels` (slot 2) — planned: API channel codecs, sync reactors, and `outcall.queue`.
+- `watch` (slot 3) — planned: read-back checks for listing channels.
+- `assist` (slot 4) — planned: manual operator packs and desk jobs.
 
 ## Built so far
 
-- `systems/posting/editorial/catalog` — the 16-entry `posting.editorial` catalog, value enums, lock file, and tests.
+- `systems/posting/editorial/catalog` — 43-entry `posting.editorial` catalog (16 original facts, 23 external
+  request/report/rule/missed entries, 2 internal handoff entries, `clock.tick`, `clock.wake`), lock file, and tests.
+- `systems/posting/editorial/posts`, `publications`, `schedule`, `editorial_rules` — event-driven modules with selectors,
+  handlers, folds, tests, and fuzz targets.
+- `systems/posting/system` — composition root declaring `posting_system` with subsystem `editorial`, plus
+  system-level wiring, state-table, clock, restart, and rule tests.
 
-Not yet built: folding/emitting modules, composition root, wiring into `apps/club`, and MCP tool.
+Not yet built: `drafting`, `channels`, `watch`, `assist`, wiring into `apps/club`, and MCP tool.

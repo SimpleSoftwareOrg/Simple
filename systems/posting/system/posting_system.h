@@ -1,0 +1,17 @@
+#ifndef SYSTEMS_POSTING_SYSTEM_POSTING_SYSTEM_H
+#define SYSTEMS_POSTING_SYSTEM_POSTING_SYSTEM_H
+
+#include "lib/rt/evdecl/evdecl.h"
+
+enum {
+    POSTING_SYSTEM_NUMBER = 7,
+    POSTING_EDITORIAL_SLOT = 1,
+    POSTING_EDITORIAL_INSTANCES = 4,
+    POSTING_STEP_BYTES = 65536,
+    POSTING_INBOX_BYTES = 16384,
+    POSTING_INBOX_INPUTS = 8
+};
+
+extern const ev_system posting_system;
+
+#endif

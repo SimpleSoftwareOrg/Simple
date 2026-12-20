@@ -6,6 +6,7 @@ c_library(
     headers = ["posts.h"] + glob(["src/*.h"]),
     deps = [
         "//lib/fmt/sha256:sha256",
+        "//systems/posting/editorial/editorial_rules:rules",
     ],
     exported_deps = [
         "//lib/base/core:core",

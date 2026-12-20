@@ -35,4 +35,27 @@ void publications_book_on_rejected(void *state, const ev_head *head, const edito
 void publications_book_on_channel_set(void *state, const ev_head *head, const editorial_channel_set *event);
 void publications_book_on_channel_desc(void *state, const ev_head *head, const editorial_channel_desc *event);
 
+const publications_book *publications_read_book(const ev_view *view);
+bool publications_emit_pub_due(ev_out *out, const editorial_pub_due *event);
+bool publications_emit_pub_in_flight(ev_out *out, const editorial_pub_in_flight *event);
+unsigned char *publications_emit_pub_live(ev_out *out, const editorial_pub_live *event, uint32_t tail_bytes);
+unsigned char *publications_emit_pub_failed(ev_out *out, const editorial_pub_failed *event, uint32_t tail_bytes);
+bool publications_emit_pub_unknown(ev_out *out, const editorial_pub_unknown *event);
+unsigned char *publications_emit_pub_waits_person(ev_out *out, const editorial_pub_waits_person *event,
+                                                  uint32_t tail_bytes);
+bool publications_emit_rejected(ev_out *out, const editorial_rejected *event);
+
+void publications_on_pub_due_checked(const ev_view *view, const ev_head *head,
+                                     const editorial_pub_due_wanted *event, ev_out *out);
+void publications_on_pub_flight_report(const ev_view *view, const ev_head *head,
+                                       const editorial_pub_flight_report *event, ev_out *out);
+void publications_on_pub_live_report(const ev_view *view, const ev_head *head,
+                                     const editorial_pub_live_report *event, ev_out *out);
+void publications_on_pub_failed_report(const ev_view *view, const ev_head *head,
+                                       const editorial_pub_failed_report *event, ev_out *out);
+void publications_on_pub_unknown_report(const ev_view *view, const ev_head *head,
+                                        const editorial_pub_unknown_report *event, ev_out *out);
+void publications_on_pub_wait_report(const ev_view *view, const ev_head *head,
+                                     const editorial_pub_wait_report *event, ev_out *out);
+
 #endif

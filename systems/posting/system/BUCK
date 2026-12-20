@@ -1,0 +1,64 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "system",
+    srcs = ["posting_system.c"],
+    headers = ["posting_system.h"],
+    deps = [
+        "//lib/mod/clock/catalog:catalog",
+        "//systems/posting/editorial/catalog:catalog",
+        "//systems/posting/editorial/posts:posts",
+        "//systems/posting/editorial/publications:publications",
+        "//systems/posting/editorial/editorial_rules:rules",
+        "//systems/posting/editorial/schedule:schedule",
+    ],
+    exported_deps = ["//lib/rt/evdecl:evdecl"],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "bench",
+    srcs = ["tests/posting_bench.c"],
+    headers = ["tests/posting_bench.h"],
+    deps = [
+        "//lib/mod/clock/catalog:catalog",
+        "//systems/posting/editorial/catalog:catalog",
+        "//systems/posting/editorial/posts:posts",
+        "//systems/posting/editorial/publications:publications",
+        "//systems/posting/editorial/editorial_rules:rules",
+        "//systems/posting/editorial/schedule:schedule",
+    ],
+    exported_deps = [
+        ":system",
+        "//lib/rt/evplan:evplan",
+        "//lib/rt/evstep:evstep",
+        "//lib/rt/evwire:evwire",
+        "//lib/rt/rawfile:rawfile",
+        "//lib/sim/simclock:simclock",
+    ],
+)
+
+_TEST_DEPS = [
+    ":bench",
+    ":system",
+    "//lib/mod/clock/catalog:catalog",
+    "//lib/rt/evplan:evplan",
+    "//lib/rt/evwire:evwire",
+    "//systems/posting/editorial/catalog:catalog",
+    "//systems/posting/editorial/posts:posts",
+    "//systems/posting/editorial/publications:publications",
+    "//systems/posting/editorial/editorial_rules:rules",
+    "//systems/posting/editorial/schedule:schedule",
+]
+
+c_test(
+    name = "posting_system_test",
+    srcs = ["tests/posting_system_test.c"],
+    deps = _TEST_DEPS,
+)
+
+c_test(
+    name = "posting_flow_test",
+    srcs = ["tests/posting_flow_test.c"],
+    deps = _TEST_DEPS,
+)

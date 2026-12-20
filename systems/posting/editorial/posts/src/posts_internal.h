@@ -6,6 +6,14 @@
 #include <stdint.h>
 
 #include "systems/posting/editorial/posts/posts.h"
+#include "systems/posting/editorial/editorial_rules/rules.h"
+
+typedef struct posts_scratch {
+    posts_draft_req draft_req;
+    editorial_post_drafted draft_fact;
+    editorial_rejected rejected;
+    rules_text_answer text_answer;
+} posts_scratch;
 
 typedef struct posts_slot {
     size_t index;
@@ -49,5 +57,29 @@ void posts_posts_on_post_rejected(posts_state *state, const ev_head *head, const
                                   ev_bytes tail);
 void posts_posts_on_post_withdrawn(posts_state *state, const ev_head *head, const editorial_post_withdrawn *event,
                                    ev_bytes tail);
+
+const posts_state *posts_read_posts(const ev_view *view);
+const rules_state *posts_read_rules(const ev_view *view);
+unsigned char *posts_emit_post_drafted(ev_out *out, const editorial_post_drafted *event, uint32_t tail_bytes);
+bool posts_emit_post_approved(ev_out *out, const editorial_post_approved *event);
+unsigned char *posts_emit_post_rejected(ev_out *out, const editorial_post_rejected *event, uint32_t tail_bytes);
+unsigned char *posts_emit_post_withdrawn(ev_out *out, const editorial_post_withdrawn *event, uint32_t tail_bytes);
+bool posts_emit_post_stale(ev_out *out, const editorial_post_stale *event);
+bool posts_emit_schedule_checked(ev_out *out, const editorial_schedule_wanted *event);
+bool posts_emit_pub_due_checked(ev_out *out, const editorial_pub_due_wanted *event);
+bool posts_emit_rejected(ev_out *out, const editorial_rejected *event);
+
+void posts_on_draft_wanted(const ev_view *view, const ev_head *head, const editorial_draft_wanted *event, ev_out *out);
+void posts_on_edit_wanted(const ev_view *view, const ev_head *head, const editorial_draft_wanted *event, ev_out *out);
+void posts_on_approve_wanted(const ev_view *view, const ev_head *head, const editorial_approve_wanted *event,
+                             ev_out *out);
+void posts_on_reject_wanted(const ev_view *view, const ev_head *head, const editorial_note_wanted *event, ev_out *out);
+void posts_on_withdraw_wanted(const ev_view *view, const ev_head *head, const editorial_note_wanted *event,
+                              ev_out *out);
+void posts_on_stale_wanted(const ev_view *view, const ev_head *head, const editorial_stale_wanted *event, ev_out *out);
+void posts_on_schedule_wanted(const ev_view *view, const ev_head *head, const editorial_schedule_wanted *event,
+                              ev_out *out);
+void posts_on_pub_due_wanted(const ev_view *view, const ev_head *head, const editorial_pub_due_wanted *event,
+                             ev_out *out);
 
 #endif

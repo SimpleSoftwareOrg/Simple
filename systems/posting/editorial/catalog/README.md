@@ -1,48 +1,86 @@
 # posting.editorial catalog
 
-The catalog of the `editorial` subsystem of `systems/posting` (proposed system 7, scope 1, kinds from 4096).
-All 16 entries are external and consumed. No libraries are listed yet; `clock`, `call`, and `declare` can be appended
-when handlers that use them are added.
+The catalog of the `editorial` subsystem of `systems/posting` (system 7, scope 1, kinds from 4096).
+It has 43 entries and lists the `clock` library (`clock.tick`, `clock.wake`).
+Entries 0..15 are the original fact entries, unchanged in index, name, and bytes.
+Entries 16..38 are external request, report, rule-setting, and missed-window entries.
+Entries 39..40 are internal handoff entries inside `editorial` so `posts` checks post state before `schedule` and
+`publications` act, keeping the module dependency graph acyclic.
+Entries 41..42 are `clock.tick` and `clock.wake` from `lib/mod/clock/catalog`.
 
 Design sources: [docs/posting/records.md](../../../../docs/posting/records.md) and
 [docs/posting/channels.md](../../../../docs/posting/channels.md).
 
 ## Entries
 
-| Index | Kind | Entry | Fixed (B) | Tail (max B) | Head + max (B) |
-|---:|---:|---|---:|---:|---:|
-| 0 | 4096 | `editorial.post_drafted` | 224 | text 8,192 | 8,448 |
-| 1 | 4097 | `editorial.post_stale` | 32 | none | 64 |
-| 2 | 4098 | `editorial.post_approved` | 56 | none | 88 |
-| 3 | 4099 | `editorial.post_scheduled` | 32 | none | 64 |
-| 4 | 4100 | `editorial.post_rejected` | 32 | text 512 | 576 |
-| 5 | 4101 | `editorial.post_withdrawn` | 32 | text 512 | 576 |
-| 6 | 4102 | `editorial.pub_due` | 48 | none | 80 |
-| 7 | 4103 | `editorial.pub_in_flight` | 40 | none | 72 |
-| 8 | 4104 | `editorial.pub_live` | 40 | text 640 | 712 |
-| 9 | 4105 | `editorial.pub_failed` | 32 | text 512 | 576 |
-| 10 | 4106 | `editorial.pub_unknown` | 40 | none | 72 |
-| 11 | 4107 | `editorial.pub_waits_person` | 32 | text 512 | 576 |
-| 12 | 4108 | `editorial.channel_set` | 8 | text 32 | 72 |
-| 13 | 4109 | `editorial.route_set` | 16 | none | 48 |
-| 14 | 4110 | `editorial.channel_desc` | 72 | text 32 | 136 |
-| 15 | 4111 | `editorial.rejected` | 24 | none | 56 |
+| Index | Kind | Entry | Border | Fixed (B) | Tail (max B) | Head + max (B) |
+|---:|---:|---|---|---:|---:|---:|
+| 0 | 4096 | `editorial.post_drafted` | external | 224 | text 8,192 | 8,448 |
+| 1 | 4097 | `editorial.post_stale` | external | 32 | none | 64 |
+| 2 | 4098 | `editorial.post_approved` | external | 56 | none | 88 |
+| 3 | 4099 | `editorial.post_scheduled` | external | 32 | none | 64 |
+| 4 | 4100 | `editorial.post_rejected` | external | 32 | text 512 | 576 |
+| 5 | 4101 | `editorial.post_withdrawn` | external | 32 | text 512 | 576 |
+| 6 | 4102 | `editorial.pub_due` | external | 48 | none | 80 |
+| 7 | 4103 | `editorial.pub_in_flight` | external | 40 | none | 72 |
+| 8 | 4104 | `editorial.pub_live` | external | 40 | text 640 | 712 |
+| 9 | 4105 | `editorial.pub_failed` | external | 32 | text 512 | 576 |
+| 10 | 4106 | `editorial.pub_unknown` | external | 40 | none | 72 |
+| 11 | 4107 | `editorial.pub_waits_person` | external | 32 | text 512 | 576 |
+| 12 | 4108 | `editorial.channel_set` | external | 8 | text 32 | 72 |
+| 13 | 4109 | `editorial.route_set` | external | 16 | none | 48 |
+| 14 | 4110 | `editorial.channel_desc` | external | 72 | text 32 | 136 |
+| 15 | 4111 | `editorial.rejected` | external | 24 | none | 56 |
+| 16 | 4112 | `editorial.draft_wanted` | external | 232 | text 8,192 | 8,456 |
+| 17 | 4113 | `editorial.edit_wanted` | external | 232 | text 8,192 | 8,456 |
+| 18 | 4114 | `editorial.approve_wanted` | external | 64 | none | 96 |
+| 19 | 4115 | `editorial.reject_wanted` | external | 32 | text 512 | 576 |
+| 20 | 4116 | `editorial.withdraw_wanted` | external | 32 | text 512 | 576 |
+| 21 | 4117 | `editorial.stale_wanted` | external | 32 | none | 64 |
+| 22 | 4118 | `editorial.schedule_wanted` | external | 32 | none | 64 |
+| 23 | 4119 | `editorial.pub_due_wanted` | external | 56 | none | 88 |
+| 24 | 4120 | `editorial.pub_flight_report` | external | 48 | none | 80 |
+| 25 | 4121 | `editorial.pub_live_report` | external | 40 | text 640 | 712 |
+| 26 | 4122 | `editorial.pub_failed_report` | external | 32 | text 512 | 576 |
+| 27 | 4123 | `editorial.pub_unknown_report` | external | 40 | none | 72 |
+| 28 | 4124 | `editorial.pub_wait_report` | external | 32 | text 512 | 576 |
+| 29 | 4125 | `editorial.rule_zone_set` | external | 16 | none | 48 |
+| 30 | 4126 | `editorial.rule_cadence_set` | external | 16 | none | 48 |
+| 31 | 4127 | `editorial.rule_quiet_date_set` | external | 4 | none | 36 |
+| 32 | 4128 | `editorial.rule_quiet_date_removed` | external | 4 | none | 36 |
+| 33 | 4129 | `editorial.rule_term_added` | external | 8 | text 64 | 104 |
+| 34 | 4130 | `editorial.rule_term_removed` | external | 8 | text 64 | 104 |
+| 35 | 4131 | `editorial.rule_slot_set` | external | 32 | none | 64 |
+| 36 | 4132 | `editorial.rule_slot_removed` | external | 24 | none | 56 |
+| 37 | 4133 | `editorial.post_missed` | external | 32 | none | 64 |
+| 38 | 4134 | `editorial.missed_limit_set` | external | 8 | none | 40 |
+| 39 | 4135 | `editorial.schedule_checked` | internal | 32 | none | 64 |
+| 40 | 4136 | `editorial.pub_due_checked` | internal | 56 | none | 88 |
+| 41 | 4137 | `clock.tick` | external | 16 | none | 64 |
+| 42 | 4138 | `clock.wake` | external | 8 | none | 56 |
 
 ## Decisions
 
-- The field named `by` in `records.md` (`post_rejected`, `post_withdrawn`, `pub_live`, `pub_failed`) is named `actor`
-  because two-letter identifiers are rejected by `tools/evlimits.py`.
+- New structs and entry declarations live in `editorial_inputs.h`, included by `editorial_catalog.h`, to keep every
+  header under 500 lines.
+- Request and report entries leave business scalar fields unbounded so invalid requests reach handlers and emit
+  `editorial.rejected` with the exact reason. Reserved bytes and tail lengths stay strictly checked.
+- Fact, rule-setting, missed-window, and `missed_limit_set` entries bound their declared ranges.
+- The outer requesting actor in `reject_wanted`, `withdraw_wanted`, and `pub_*_report` is named `sender` when the
+  wrapped fact already carries an `actor` field, preserving actor-mismatch checks without renaming existing fields.
+- `editorial.schedule_checked` and `editorial.pub_due_checked` are `EV_INTERNAL` handoff entries from `posts` to
+  `schedule` and `publications` so state preconditions stay in `posts` without cross-reading `posts_state`.
+- The field named `by` in `records.md` is named `actor` because two-letter identifiers are rejected by
+  `tools/evlimits.py`.
 - Distinct enums separate `origin` (1 system, 2 person), `flight_actor` (1 system, 2 worker), and `pub_actor`
-  (1 system, 2 person, 3 worker) because `records.md` assigns 2 differently in `pub_in_flight`.
-- `editorial.rejected` matches `calendar.rejected`: 24 B (`subject[16]`, `reason` 1..7, `reserved[7]`).
-  Reasons: 1 `FULL`, 2 `BAD_CHANNEL`, 3 `TOO_LONG`, 4 `TOO_MANY_IMAGES`, 5 `CUT_FIELD`, 6 `BAD_TRANSITION`, 7 `BAD_RULE`.
-- `posting.answered` from `records.md` is omitted: `tools/evlock.py` requires the `editorial.` prefix in this catalog,
-  and the task scope did not include the MCP reply envelope.
-- State enums number post states 1..6 and publication states 1..6 (0 stays free for empty slots).
+  (1 system, 2 person, 3 worker).
+- `editorial.rejected` is 24 B (`subject[16]`, `reason` 1..7, `reserved[7]`): 1 `FULL`, 2 `BAD_CHANNEL`, 3 `TOO_LONG`,
+  4 `TOO_MANY_IMAGES`, 5 `CUT_FIELD`, 6 `BAD_TRANSITION`, 7 `BAD_RULE`.
 - `editorial.lock` is generated by `python3 -I -B tools/evlock.py write systems/posting/editorial/catalog`.
 
 ## Limits and failure cases
 
 - Every struct is fixed-width, naturally aligned, and zero-padded with explicit `reserved` bytes.
 - Every `evcat_values` call checks declared scalar bounds, tail length sums, and zero reserved bytes.
-- No allocation, no macros beyond include guards, no comments, and no dependencies outside `lib/rt/evdecl`.
+- No allocation, no macros beyond include guards, no comments, and no dependencies outside `lib/rt/evdecl` and
+  `lib/mod/clock/catalog`.
