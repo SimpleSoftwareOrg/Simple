@@ -2,6 +2,7 @@
 #include <string.h>
 
 #include "systems/posting/editorial/posts/src/posts_internal.h"
+#include "systems/posting/foreign/posting_foreign.h"
 
 static void posts_posts_thunk_post_drafted(void *state, const ev_head *head, const unsigned char *payload) {
     editorial_post_drafted event;
@@ -43,6 +44,14 @@ static void posts_posts_thunk_post_withdrawn(void *state, const ev_head *head, c
     uint32_t fixed = sizeof event;
     ev_bytes tail = {.bytes = payload + fixed, .len = head->len - fixed};
     posts_posts_on_post_withdrawn(state, head, &event, tail);
+}
+
+static void posts_posts_thunk_event_images(void *state, const ev_head *head, const unsigned char *payload) {
+    calendar_event_images_set event;
+    memcpy(&event, payload, sizeof event);
+    uint32_t fixed = sizeof event;
+    ev_bytes tail = {.bytes = payload + fixed, .len = head->len - fixed};
+    posts_posts_on_event_images(state, head, &event, tail);
 }
 
 static void posts_thunk_draft_wanted(const ev_view *view, const ev_head *head, const unsigned char *payload,
@@ -181,6 +190,8 @@ static const ev_fold posts_posts_folds[] = {
      .entry = &editorial_post_rejected_entry, .fold = posts_posts_thunk_post_rejected},
     {.kind = EDITORIAL_POST_WITHDRAWN, .least = sizeof(editorial_post_withdrawn),
      .entry = &editorial_post_withdrawn_entry, .fold = posts_posts_thunk_post_withdrawn},
+    {.kind = POSTING_FOREIGN_CALENDAR_EVENT_IMAGES_SET, .least = sizeof(calendar_event_images_set),
+     .entry = &calendar_event_images_set_entry, .fold = posts_posts_thunk_event_images},
 };
 
 static const ev_selector posts_selectors[] = {

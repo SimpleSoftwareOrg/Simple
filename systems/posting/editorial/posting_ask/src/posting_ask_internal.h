@@ -96,6 +96,8 @@ void posting_ask_refuse(const posting_ask_run *run, const uint8_t *post_id, uint
 uint8_t posting_ask_check_approve_one(const posting_ask_run *run, const posting_ask_pair *pair,
                                       editorial_approve_wanted *wanted, uint32_t *out_rev);
 uint16_t posting_ask_cut_mask_of(const posting_ask_facts *facts, const posts_entry *entry);
+uint16_t posting_ask_used_fields_of(const posting_ask_facts *facts, const posts_entry *entry,
+                                    uint8_t *has_used);
 uint8_t posting_ask_reason_from_rules(uint8_t rules_reason);
 bool posting_ask_parse_images(const json_value_t *array, char out_images[EDITORIAL_IMAGES_BYTES],
                               uint8_t *out_count, uint8_t *out_reason);

@@ -87,6 +87,8 @@ static void t_why_not_approvable_reports_reason_codes(ctest_t *test) {
     uint8_t draft_id[16];
     uint8_t stale_id[16];
     uint8_t missing_id[16];
+    posts_cut_check unused = {.cut_mask = 0x0010, .used_fields = 0x0002, .has_used_fields = 1};
+    posts_cut_check used = {.cut_mask = 0x0010, .used_fields = 0x0012, .has_used_fields = 1};
     test_reset();
     CHECK(test, test_seed_state(1, 1, 1000, 1));
     CHECK(test, test_seed_state(2, 2, 1001, 2));
@@ -95,6 +97,8 @@ static void t_why_not_approvable_reports_reason_codes(ctest_t *test) {
     test_make_id(missing_id, 0xA0, 99);
     CHECK_EQ_U64(test, posts_why_not_approvable(&test_state, draft_id, 0), 0);
     CHECK_EQ_U64(test, posts_why_not_approvable(&test_state, draft_id, 0x0010), 5);
+    CHECK_EQ_U64(test, posts_why_not_approvable_for(&test_state, draft_id, &unused), 0);
+    CHECK_EQ_U64(test, posts_why_not_approvable_for(&test_state, draft_id, &used), 5);
     CHECK_EQ_U64(test, posts_why_not_approvable(&test_state, stale_id, 0), 6);
     CHECK_EQ_U64(test, posts_why_not_approvable(&test_state, missing_id, 0), 6);
 }

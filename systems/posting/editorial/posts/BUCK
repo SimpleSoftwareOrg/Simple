@@ -7,12 +7,14 @@ c_library(
     deps = [
         "//lib/fmt/sha256:sha256",
         "//systems/posting/editorial/editorial_rules:rules",
+        "//systems/posting/foreign:foreign",
     ],
     exported_deps = [
         "//lib/base/core:core",
         "//lib/rt/evcontract:evcontract",
         "//lib/rt/evdecl:evdecl",
         "//systems/posting/editorial/catalog:catalog",
+        "//systems/venue/calendar/catalog:catalog",
     ],
     visibility = ["PUBLIC"],
 )
@@ -35,7 +37,7 @@ c_test(
 c_test(
     name = "posts_approval_test",
     srcs = ["tests/posts_approval_test.c"],
-    deps = [":helpers"],
+    deps = [":helpers", "//lib/fmt/sha256:sha256", "//systems/posting/foreign:foreign"],
 )
 
 c_test(
@@ -59,5 +61,5 @@ c_test(
 c_fuzz(
     name = "posts_fuzz",
     srcs = ["tests/posts_fuzz.c"],
-    deps = [":posts"],
+    deps = [":posts", "//systems/posting/foreign:foreign"],
 )

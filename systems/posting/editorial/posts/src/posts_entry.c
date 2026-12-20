@@ -106,11 +106,13 @@ static bool check_approve_hash(const posts_state *state, size_t slot, const uint
 static bool check_approve_state(const posts_state *state, posts_slot slot, const posts_approve_req *request,
                                 uint8_t *reason) {
     const posts_entry *entry = &state->entries[slot.index];
+    posts_cut_check cut = {.cut_mask = request->cut_mask, .used_fields = request->used_fields,
+                           .has_used_fields = request->has_used_fields};
     if (!posts_can_approve(entry->state, request->actor) || request->fact.revision != entry->revision) {
         *reason = EDITORIAL_REJECTED_BAD_TRANSITION;
         return false;
     }
-    if (request->cut_mask != 0) {
+    if (posts_cut_blocks_entry(entry, &cut)) {
         *reason = EDITORIAL_REJECTED_CUT_FIELD;
         return false;
     }

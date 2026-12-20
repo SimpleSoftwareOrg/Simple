@@ -5,7 +5,16 @@
 #include "lib/fmt/sha256/sha256.h"
 #include "systems/posting/editorial/posts/src/posts_internal.h"
 
-enum { HASH_JOIN_BYTES = 69 };
+enum {
+    HASH_V1_JOIN_BYTES = 69,
+    HASH_V2_TAG_BYTES = 9,
+    HASH_V2_JOIN_BYTES = 78,
+    HASH_IMAGE_ITEM_BYTES = 67
+};
+
+static const uint8_t POSTS_HASH_V2_TAG[HASH_V2_TAG_BYTES] = {
+    'P', 'O', 'S', 'T', 'H', 'A', 'S', 'H', 2u
+};
 
 bool posts_is_zero(const void *bytes, size_t len) {
     const uint8_t *data = bytes;
@@ -27,7 +36,7 @@ bool posts_valid_lang(const char lang[EDITORIAL_LANG_BYTES]) {
     return first_ok && second_ok;
 }
 
-static bool valid_image_char(unsigned char byte) {
+bool posts_valid_image_char(unsigned char byte) {
     bool lower = byte >= (unsigned char)'a' && byte <= (unsigned char)'z';
     bool digit = byte >= (unsigned char)'0' && byte <= (unsigned char)'9';
     return lower || digit || byte == (unsigned char)'-';
@@ -36,7 +45,7 @@ static bool valid_image_char(unsigned char byte) {
 static bool valid_image_slot(const char slot[EDITORIAL_IMAGE_NAME_BYTES]) {
     size_t used = 0;
     while (used < EDITORIAL_IMAGE_NAME_BYTES && slot[used] != 0) {
-        if (!valid_image_char((unsigned char)slot[used])) return false;
+        if (!posts_valid_image_char((unsigned char)slot[used])) return false;
         used++;
     }
     if (used == 0) return false;
@@ -106,17 +115,68 @@ static bool hash_parts_valid(const posts_content_ref *content) {
     return true;
 }
 
-bool posts_content_hash(const posts_content_ref *content, uint8_t out[EDITORIAL_HASH_BYTES]) {
+static void put_le16(uint8_t out[2], uint16_t value) {
+    uint32_t low = (uint32_t)value & 0xFFu;
+    uint32_t high = ((uint32_t)value >> 8) & 0xFFu;
+    memcpy(out, &low, 1u);
+    memcpy(out + 1u, &high, 1u);
+}
+
+static size_t slot_name_len(const char *slot) {
+    size_t used = 0;
+    while (used < EDITORIAL_IMAGE_NAME_BYTES && slot[used] != 0) used += 1u;
+    return used;
+}
+
+static size_t write_len_le16(uint8_t *dst, size_t len) {
+    uint16_t narrowed = 0;
+    uint8_t raw[2];
+    memcpy(&narrowed, &len, sizeof narrowed);
+    put_le16(raw, narrowed);
+    memcpy(dst, raw, 2u);
+    return 2u;
+}
+
+static bool hash_one_image_v2(const posts_content_ref *content, uint8_t idx, uint8_t out[SHA256_BYTES]) {
+    uint8_t item[HASH_IMAGE_ITEM_BYTES];
+    const char *name = content->images + (size_t)idx * EDITORIAL_IMAGE_NAME_BYTES;
+    size_t name_len = slot_name_len(name);
+    core_str_t url = content->image_urls != NULL ? content->image_urls[idx] : (core_str_t){NULL, 0};
+    uint8_t name_byte = 0;
+    if (url.len > CALENDAR_IMAGE_URL_MAX || (url.len > 0 && url.ptr == NULL)) return false;
+    if (!sha256_of(name, name_len, item + 1u)) return false;
+    if (!sha256_of(url.len > 0 ? url.ptr : "", url.len, item + 35u)) return false;
+    memcpy(&name_byte, &name_len, sizeof name_byte);
+    item[0] = name_byte;
+    (void)write_len_le16(item + 33u, url.len);
+    return sha256_of(item, sizeof item, out);
+}
+
+static bool hash_images_v2(const posts_content_ref *content, uint8_t out[SHA256_BYTES]) {
+    uint8_t count = content->image_count;
+    uint8_t pair[SHA256_BYTES * 2u];
+    uint8_t item[SHA256_BYTES];
+    if (!sha256_of(&count, 1u, out)) return false;
+    for (uint8_t idx = 0; idx < count; idx++) {
+        if (!hash_one_image_v2(content, idx, item)) return false;
+        memcpy(pair, out, SHA256_BYTES);
+        memcpy(pair + SHA256_BYTES, item, SHA256_BYTES);
+        if (!sha256_of(pair, sizeof pair, out)) return false;
+    }
+    return true;
+}
+
+bool posts_content_hash_legacy(const posts_content_ref *content, uint8_t out[EDITORIAL_HASH_BYTES]) {
     uint8_t text_digest[SHA256_BYTES];
     uint8_t images_digest[SHA256_BYTES];
-    uint8_t joined[HASH_JOIN_BYTES];
+    uint8_t joined[HASH_V1_JOIN_BYTES];
     uint8_t raw_len[2];
     if (out == NULL || !hash_parts_valid(content)) return false;
     if (!sha256_of(content->text, content->text_bytes, text_digest)) return false;
     if (!sha256_of(content->images, (size_t)content->image_count * EDITORIAL_IMAGE_NAME_BYTES, images_digest)) {
         return false;
     }
-    memcpy(raw_len, &content->text_bytes, sizeof raw_len);
+    put_le16(raw_len, content->text_bytes);
     memcpy(joined, text_digest, SHA256_BYTES);
     memcpy(joined + SHA256_BYTES, images_digest, SHA256_BYTES);
     joined[64] = content->image_count;
@@ -126,25 +186,81 @@ bool posts_content_hash(const posts_content_ref *content, uint8_t out[EDITORIAL_
     return sha256_of(joined, sizeof joined, out);
 }
 
-bool posts_entry_hash(const posts_state *state, size_t slot, uint8_t out[EDITORIAL_HASH_BYTES]) {
+bool posts_content_hash(const posts_content_ref *content, uint8_t out[EDITORIAL_HASH_BYTES]) {
+    uint8_t joined[HASH_V2_JOIN_BYTES];
+    uint8_t raw_len[2];
+    if (out == NULL || !hash_parts_valid(content)) return false;
+    if (!sha256_of(content->text, content->text_bytes, joined + 9u)) return false;
+    if (!hash_images_v2(content, joined + 41u)) return false;
+    put_le16(raw_len, content->text_bytes);
+    memcpy(joined, POSTS_HASH_V2_TAG, HASH_V2_TAG_BYTES);
+    joined[73] = content->image_count;
+    joined[74] = raw_len[0];
+    joined[75] = raw_len[1];
+    memcpy(joined + 76u, content->lang, EDITORIAL_LANG_BYTES);
+    return sha256_of(joined, sizeof joined, out);
+}
+
+static void fill_entry_content_ref(const posts_state *state, size_t slot, const core_str_t *urls,
+                                   posts_content_ref *ref) {
     const posts_entry *entry = &state->entries[slot];
+    memset(ref, 0, sizeof *ref);
+    ref->text = state->texts[slot];
+    ref->text_bytes = entry->text_bytes;
+    ref->image_count = entry->image_count;
+    ref->images = entry->images;
+    ref->image_urls = urls;
+    ref->lang[0] = entry->lang[0];
+    ref->lang[1] = entry->lang[1];
+}
+
+bool posts_entry_hash_legacy(const posts_state *state, size_t slot, uint8_t out[EDITORIAL_HASH_BYTES]) {
     posts_content_ref ref;
-    memset(&ref, 0, sizeof ref);
-    ref.text = state->texts[slot];
-    ref.text_bytes = entry->text_bytes;
-    ref.image_count = entry->image_count;
-    ref.images = entry->images;
-    ref.lang[0] = entry->lang[0];
-    ref.lang[1] = entry->lang[1];
+    fill_entry_content_ref(state, slot, NULL, &ref);
+    return posts_content_hash_legacy(&ref, out);
+}
+
+bool posts_entry_hash(const posts_state *state, size_t slot, uint8_t out[EDITORIAL_HASH_BYTES]) {
+    core_str_t urls[EDITORIAL_IMAGES_MAX];
+    posts_content_ref ref;
+    posts_resolve_image_urls(state, &state->entries[slot], urls);
+    fill_entry_content_ref(state, slot, urls, &ref);
     return posts_content_hash(&ref, out);
+}
+
+bool posts_entry_hash_for(const posts_state *state, size_t slot, uint8_t version,
+                          uint8_t out[EDITORIAL_HASH_BYTES]) {
+    if (version == POSTS_HASH_V1) return posts_entry_hash_legacy(state, slot, out);
+    return posts_entry_hash(state, slot, out);
+}
+
+bool posts_post_content_hash(const posts_state *state, const uint8_t post_id[EDITORIAL_ID_BYTES],
+                             uint8_t out[EDITORIAL_HASH_BYTES]) {
+    posts_slot slot = posts_find_slot(state, post_id);
+    if (!slot.found || out == NULL) return false;
+    return posts_entry_hash(state, slot.index, out);
+}
+
+bool posts_cut_blocks_entry(const posts_entry *entry, const posts_cut_check *check) {
+    uint32_t known = POSTS_USED_FIELDS_KNOWN_MASK;
+    uint32_t unknown_bits;
+    if (check->cut_mask == 0) return false;
+    unknown_bits = (uint32_t)check->cut_mask & ~known;
+    if (unknown_bits != 0) return true;
+    if (check->has_used_fields != 0) return (check->cut_mask & check->used_fields) != 0;
+    if (entry != NULL && entry->has_used_fields != 0) return (check->cut_mask & entry->used_fields) != 0;
+    return true;
 }
 
 bool posts_approval_intact(const posts_state *state, size_t slot) {
     const posts_entry *entry = &state->entries[slot];
     uint8_t computed[EDITORIAL_HASH_BYTES];
     if (entry->approver == 0) return false;
-    if (!posts_entry_hash(state, slot, computed)) return false;
-    if (memcmp(computed, entry->content_hash, EDITORIAL_HASH_BYTES) != 0) return false;
+    if (!posts_entry_hash_for(state, slot, entry->hash_version, computed)) return false;
+    if (entry->hash_version != POSTS_HASH_V1 &&
+        memcmp(computed, entry->content_hash, EDITORIAL_HASH_BYTES) != 0) {
+        return false;
+    }
     return memcmp(computed, entry->approved_hash, EDITORIAL_HASH_BYTES) == 0;
 }
 

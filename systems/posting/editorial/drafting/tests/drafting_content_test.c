@@ -161,10 +161,27 @@ static void t_post_id_is_deterministic_per_event_channel_and_lang(ctest_t *test)
     CHECK(test, !drafting_post_id(event_id, 1, "EN", first));
 }
 
+static void t_used_fields_follows_language_tickets_and_images(ctest_t *test) {
+    static drafting_event event;
+    memset(&event, 0, sizeof event);
+    event.has_content = 1u;
+    event.djs_bytes = 4u;
+    event.description_en_bytes = 10u;
+    event.dress_code_bg_bytes = 6u;
+    event.has_tickets = 1u;
+    event.tickets_count = 1u;
+    CHECK_EQ_U64(test, drafting_used_fields(&event, "en", 0), 131);
+    CHECK_EQ_U64(test, drafting_used_fields(&event, "en", 1), 387);
+    CHECK_EQ_U64(test, drafting_used_fields(&event, "bg", 0), 193);
+    CHECK_EQ_U64(test, drafting_used_fields(&event, "bg", 2), 449);
+}
+
 CTEST_SUITE("drafting_content",
             {"text_assembles_fields_per_language_and_omits_image_urls",
              t_text_assembles_fields_per_language_and_omits_image_urls},
             {"cut_marks_preserved_even_past_8192_bytes", t_cut_marks_preserved_even_past_8192_bytes},
             {"source_hash_changes_on_image_url_change", t_source_hash_changes_on_image_url_change},
             {"post_id_is_deterministic_per_event_channel_and_lang",
-             t_post_id_is_deterministic_per_event_channel_and_lang})
+             t_post_id_is_deterministic_per_event_channel_and_lang},
+            {"used_fields_follows_language_tickets_and_images",
+             t_used_fields_follows_language_tickets_and_images})

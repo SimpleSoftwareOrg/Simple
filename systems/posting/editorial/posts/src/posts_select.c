@@ -153,11 +153,19 @@ static uint8_t entry_content_problem(const posts_state *state, size_t slot) {
     return POSTS_NO_REASON;
 }
 
-uint8_t posts_why_not_approvable(const posts_state *state, const uint8_t post_id[EDITORIAL_ID_BYTES], uint16_t cut_mask) {
+uint8_t posts_why_not_approvable_for(const posts_state *state, const uint8_t post_id[EDITORIAL_ID_BYTES],
+                                     const posts_cut_check *check) {
     posts_slot slot = posts_find_slot(state, post_id);
     if (!slot.found || state->entries[slot.index].state != EDITORIAL_POST_DRAFT) {
         return EDITORIAL_REJECTED_BAD_TRANSITION;
     }
-    if (cut_mask != 0) return EDITORIAL_REJECTED_CUT_FIELD;
+    if (check != NULL && posts_cut_blocks_entry(&state->entries[slot.index], check)) {
+        return EDITORIAL_REJECTED_CUT_FIELD;
+    }
     return entry_content_problem(state, slot.index);
+}
+
+uint8_t posts_why_not_approvable(const posts_state *state, const uint8_t post_id[EDITORIAL_ID_BYTES], uint16_t cut_mask) {
+    posts_cut_check check = {.cut_mask = cut_mask};
+    return posts_why_not_approvable_for(state, post_id, &check);
 }

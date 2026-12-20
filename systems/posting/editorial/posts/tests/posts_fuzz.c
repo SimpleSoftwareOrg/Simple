@@ -5,6 +5,7 @@
 #include <string.h>
 
 #include "systems/posting/editorial/posts/posts.h"
+#include "systems/posting/foreign/posting_foreign.h"
 
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size);
 
@@ -26,6 +27,7 @@ static uint16_t pick_kind(uint8_t selector) {
         EDITORIAL_POST_REJECTED,
         EDITORIAL_POST_WITHDRAWN,
         EDITORIAL_REJECTED,
+        POSTING_FOREIGN_CALENDAR_EVENT_IMAGES_SET,
         0xFFFF,
     };
     return kinds[selector % (sizeof kinds / sizeof kinds[0])];
@@ -33,7 +35,6 @@ static uint16_t pick_kind(uint8_t selector) {
 
 static void check_entry_invariant(size_t slot) {
     const posts_entry *entry = &fuzz_state.entries[slot];
-    posts_content_ref ref;
     uint8_t digest[EDITORIAL_HASH_BYTES];
     require(entry->state >= 1 && entry->state <= 6);
     require(entry->text_bytes <= EDITORIAL_TEXT_MAX);
@@ -42,15 +43,9 @@ static void check_entry_invariant(size_t slot) {
     require(entry->channel >= 1 && entry->channel <= EDITORIAL_CHANNELS_MAX);
     if (entry->state != 3 && entry->state != 4) return;
     require(entry->approver >= 1);
-    memset(&ref, 0, sizeof ref);
-    ref.text = fuzz_state.texts[slot];
-    ref.text_bytes = entry->text_bytes;
-    ref.image_count = entry->image_count;
-    ref.images = entry->images;
-    ref.lang[0] = entry->lang[0];
-    ref.lang[1] = entry->lang[1];
-    require(posts_content_hash(&ref, digest));
-    require(memcmp(digest, entry->approved_hash, EDITORIAL_HASH_BYTES) == 0);
+    if (entry->hash_version == POSTS_HASH_V1) return;
+    require(posts_post_content_hash(&fuzz_state, entry->post_id, digest));
+    require(memcmp(digest, entry->content_hash, EDITORIAL_HASH_BYTES) == 0);
 }
 
 static void check_invariants(void) {
@@ -71,6 +66,11 @@ static void reset_touched(void) {
         memset(fuzz_state.texts[slot], 0, EDITORIAL_TEXT_MAX);
         memset(fuzz_state.notes[slot], 0, EDITORIAL_NOTE_MAX);
     }
+    for (size_t slot = 0; slot < POSTS_EVENTS_CAP; slot++) {
+        if (fuzz_state.events[slot].used == 0) continue;
+        memset(&fuzz_state.events[slot], 0, sizeof fuzz_state.events[slot]);
+    }
+    fuzz_state.next_image_order = 0;
     fuzz_state.count = 0;
     fuzz_state.unapplied = 0;
 }
