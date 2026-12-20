@@ -1,0 +1,131 @@
+#ifndef APPS_DESK_ROOT_TESTS_DESK_ROOT_KIT_H
+#define APPS_DESK_ROOT_TESTS_DESK_ROOT_KIT_H
+
+#include <stdbool.h>
+#include <stdint.h>
+
+#include "apps/desk/root/desk_root.h"
+#include "lib/sim/qmpsim/qmpsim.h"
+#include "lib/sim/simclock/simclock.h"
+#include "lib/sim/simfs/simfs.h"
+#include "lib/sim/simrng/simrng.h"
+#include "systems/desk/guest/console_lock/console_lock.h"
+#include "systems/desk/guest/guest_gate/guest_gate.h"
+#include "systems/desk/guest/input/input.h"
+#include "systems/desk/guest/screen/screen.h"
+#include "systems/desk/work/club_calls/club_calls.h"
+#include "systems/desk/work/evidence/evidence.h"
+#include "systems/desk/work/run/run.h"
+#include "systems/desk/work/site_rest/site_rest.h"
+#include "systems/desk/work/verify/verify.h"
+
+enum {
+    DESK_KIT_DATA_BYTES = 25165824,
+    DESK_KIT_BLOB_BYTES = 4194304,
+    DESK_KIT_SHOTS_BYTES = 2097152,
+    DESK_KIT_CREDS_BYTES = 65536,
+    DESK_KIT_SLACK = 65536,
+    DESK_KIT_QMP_LOG_CAP = 32768,
+    DESK_KIT_CLUB_REQS_MAX = 16,
+    DESK_KIT_CLUB_BODY_MAX = 4096,
+    DESK_KIT_CLUB_AUTH_MAX = 256,
+    DESK_KIT_QMP_STEPS_MAX = 8,
+    DESK_KIT_SITE_ID = 1,
+    DESK_KIT_HASH_SEED = 17,
+    DESK_KIT_LOCK_UID = 1001
+};
+
+typedef struct desk_kit_club_reply {
+    https_outcome outcome;
+    uint16_t status;
+    uint8_t exchanged;
+    uint8_t reserved;
+    const char *body;
+} desk_kit_club_reply;
+
+typedef struct desk_kit_club_req {
+    uint32_t body_len;
+    uint32_t auth_len;
+    char body[DESK_KIT_CLUB_BODY_MAX];
+    char auth[DESK_KIT_CLUB_AUTH_MAX];
+} desk_kit_club_req;
+
+typedef struct desk_root_kit {
+    desk_app app;
+    desk_app_memory memory;
+    desk_app_replay_mem replay_mem;
+    desk_root_world world;
+    desk_root_settings settings;
+    simfs_t data_fs;
+    simfs_t blob_fs;
+    simfs_t shots_fs;
+    simfs_t creds_fs;
+    simclock_t clock;
+    simrng_t rng;
+    qmpsim qmp;
+    qmpsim_step qmp_reply_step;
+    char qmp_record[DESK_KIT_QMP_LOG_CAP];
+    char qmp_line_buf[256];
+    uint32_t qmp_cmd_count;
+    uint32_t qmp_cmds_before_close;
+    uint32_t qmp_close_armed;
+    uint32_t qmp_shot_seq;
+    uint32_t qmp_after_greeting;
+    uint32_t qmp_send_seen;
+    uint32_t qmp_recv_seen;
+    uint32_t lock_file_present;
+    uint32_t lock_file_uid;
+    uint32_t lock_probe_calls;
+    consolelock_stat_rc lock_override;
+    uint32_t club_reply_head;
+    uint32_t club_reply_count;
+    desk_kit_club_reply club_replies[DESK_KIT_CLUB_REQS_MAX];
+    uint32_t club_req_count;
+    desk_kit_club_req club_reqs[DESK_KIT_CLUB_REQS_MAX];
+    uint32_t host_lock_held;
+    uint32_t auto_answer_verifier;
+    uint32_t auto_answer_preview;
+    uint32_t auto_answer_readback;
+    uint32_t auto_answer_landmark;
+    uint32_t auto_rb_live;
+    uint32_t verifier_calls;
+    uint32_t open_place_calls;
+    uint32_t pad;
+    _Alignas(16) unsigned char data_mem[DESK_KIT_DATA_BYTES + DESK_KIT_SLACK];
+    _Alignas(16) unsigned char blob_mem[DESK_KIT_BLOB_BYTES + DESK_KIT_SLACK];
+    _Alignas(16) unsigned char shots_mem[DESK_KIT_SHOTS_BYTES + DESK_KIT_SLACK];
+    _Alignas(16) unsigned char creds_mem[DESK_KIT_CREDS_BYTES + DESK_KIT_SLACK];
+    _Alignas(8) unsigned char pack_buf[8192];
+    _Alignas(8) unsigned char scan_buf[DESK_KIT_DATA_BYTES];
+    char rb_url[WORK_READBACK_URL_MAX];
+    uint16_t rb_url_len;
+    uint16_t rb_sent;
+    uint32_t rb_pad;
+} desk_root_kit;
+
+void desk_kit_reset(desk_root_kit *kit, int64_t wall_utc_sec);
+bool desk_kit_write_creds(desk_root_kit *kit, const char *text);
+bool desk_kit_start(desk_root_kit *kit);
+void desk_kit_stop(desk_root_kit *kit);
+bool desk_kit_restart(desk_root_kit *kit);
+void desk_kit_bring_qmp_up(desk_root_kit *kit);
+void desk_kit_queue_club(desk_root_kit *kit, const desk_kit_club_reply *reply);
+bool desk_kit_load_custom_playbook(desk_root_kit *kit, const work_step *steps, uint16_t count, uint16_t gate_step);
+bool desk_kit_load_playbook_and_rb(desk_root_kit *kit);
+bool desk_kit_configure_desk(desk_root_kit *kit);
+void desk_kit_answer_pending(desk_root_kit *kit);
+bool desk_kit_run_turns(desk_root_kit *kit, uint32_t turns, uint64_t step_ms);
+void desk_kit_fill_bytes(uint8_t *dst, uint32_t count, uint8_t seed);
+bool desk_kit_has_bytes(const void *hay, size_t hay_len, const char *needle);
+bool desk_kit_scan_events_for(desk_root_kit *kit, const char *needle);
+bool desk_kit_req_has(const desk_root_kit *kit, uint32_t idx, const char *needle);
+uint32_t desk_kit_count_qmp_substr(const desk_root_kit *kit, const char *needle);
+uint32_t desk_kit_count_blobs(desk_root_kit *kit);
+bool desk_kit_replay_matches_live(desk_root_kit *kit);
+uint32_t desk_kit_u32_of(size_t value, size_t limit);
+uint16_t desk_kit_u16_of(size_t value);
+uint8_t desk_kit_u8_of(uint32_t value);
+extern const qmp_port_ops desk_kit_qmp_ops;
+https_outcome desk_kit_https_exchange(void *context, const https_exchange *call, https_reply *reply);
+
+#endif

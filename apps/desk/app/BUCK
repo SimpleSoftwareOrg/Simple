@@ -1,0 +1,73 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "app",
+    srcs = [
+        "desk_app.c",
+        "desk_bridge.c",
+        "desk_drivers.c",
+        "desk_maps.c",
+        "desk_shim.c",
+    ],
+    headers = ["desk_app.h"],
+    deps = [
+        "//lib/fmt/url:url",
+        "//lib/mod/clock/catalog:catalog",
+        "//lib/mod/consolelock/catalog:catalog",
+        "//lib/mod/guestmon/catalog:catalog",
+        "//lib/mod/outcall/catalog:catalog",
+        "//systems/desk/guest/console_lock:console_lock",
+        "//systems/desk/guest/guest_gate:guest_gate",
+        "//systems/desk/guest/screen:screen",
+        "//systems/desk/system:system",
+    ],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//lib/base/ports:ports",
+        "//lib/drv/blobs:blobs",
+        "//lib/drv/clock:clock",
+        "//lib/drv/consolelock:consolelock",
+        "//lib/drv/guestmon:guestmon",
+        "//lib/drv/https:https",
+        "//lib/drv/loop:loop",
+        "//lib/drv/secrets:secrets",
+        "//lib/io/qmp:qmp",
+        "//lib/rt/evdecl:evdecl",
+        "//lib/rt/evhost:evhost",
+        "//lib/rt/evinbox:evinbox",
+        "//lib/rt/evreplay:evreplay",
+        "//lib/rt/rawfile:rawfile",
+        "//systems/desk/guest/catalog:catalog",
+        "//systems/desk/work/catalog:catalog",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_test(
+    name = "desk_wiring_test",
+    srcs = ["tests/desk_wiring_test.c"],
+    deps = [
+        ":app",
+        "//lib/rt/evplan:evplan",
+        "//lib/rt/evwire:evwire",
+        "//systems/desk/system:system",
+    ],
+)
+
+c_test(
+    name = "desk_maps_test",
+    srcs = ["tests/desk_maps_test.c"],
+    deps = [
+        ":app",
+        "//lib/mod/consolelock/catalog:catalog",
+        "//lib/mod/guestmon/catalog:catalog",
+    ],
+)
+
+c_fuzz(
+    name = "desk_app_fuzz",
+    srcs = ["tests/desk_app_fuzz.c"],
+    deps = [
+        ":app",
+    ],
+)
