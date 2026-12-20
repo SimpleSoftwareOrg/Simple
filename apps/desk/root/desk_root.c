@@ -2,6 +2,7 @@
 #include <signal.h>
 #include <string.h>
 #include <sys/file.h>
+#include <sys/stat.h>
 #include <unistd.h>
 
 #include "apps/desk/root/desk_root.h"
@@ -33,12 +34,16 @@ typedef struct desk_root_https {
 typedef struct desk_root_prod {
     desk_app app;
     desk_app_memory memory;
+    desk_ctl_state ctl;
     desk_root_world world;
     posix_fs_t data_fs;
     posix_fs_t blobs_fs;
     posix_fs_t shots_fs;
     posix_fs_t creds_fs;
-    posix_fs_sys_t creds_sys;
+    posix_fs_t settings_fs;
+    posix_fs_t status_fs;
+    posix_fs_t spool_fs;
+    posix_fs_sys_t ro_sys;
     posix_clock_t clock;
     qmp_io qmp_client;
     char qmp_rx[GUESTMON_LINE_CAP];
@@ -46,6 +51,7 @@ typedef struct desk_root_prod {
     desk_root_https transport;
     char why_buf[256];
     char lock_buf[DESK_ROOT_PATH_MAX + 32u];
+    desk_ctl_status_io status_io;
     unsigned char cfg_buf[512];
     desk_root_settings settings;
 } desk_root_prod;
@@ -59,15 +65,15 @@ static void desk_root_on_signal(int signal_num) {
 }
 
 static void desk_root_say(void *context, bool error, core_str_t line) {
-    int32_t fd_num = error ? DESK_ROOT_STDERR : 1;
+    int32_t desc = error ? DESK_ROOT_STDERR : 1;
     size_t done = 0u;
     (void)context;
     while (done < line.len) {
-        ssize_t wrote = write(fd_num, line.ptr + done, line.len - done);
+        ssize_t wrote = write(desc, line.ptr + done, line.len - done);
         if (wrote <= 0) return;
         done += (size_t)wrote;
     }
-    (void)write(fd_num, "\n", 1u);
+    (void)write(desc, "\n", 1u);
 }
 
 static void desk_root_say_msg(desk_root_world *world, bool error, const char *text) {
@@ -88,14 +94,62 @@ static int64_t desk_root_refuse_mkdir(void *context, const char *path, unsigned 
     return -1;
 }
 
-static posix_fs_t *desk_root_fs_slot(desk_root_prod *prod, uint8_t place, const posix_fs_sys_t **sys) {
+static desk_ctl_stat_rc desk_root_map_lstat(posix_fs_lstat_rc status) {
+    if (status == POSIX_FS_LSTAT_MISSING) return DESK_CTL_STAT_MISSING;
+    if (status == POSIX_FS_LSTAT_REGULAR) return DESK_CTL_STAT_REGULAR;
+    if (status == POSIX_FS_LSTAT_SYMLINK) return DESK_CTL_STAT_SYMLINK;
+    if (status == POSIX_FS_LSTAT_PERM) return DESK_CTL_STAT_PERM;
+    return DESK_CTL_STAT_IO;
+}
+
+static desk_ctl_stat_rc desk_root_stat_dir(const char *path, desk_ctl_stat_info *out_info) {
+    struct stat info;
+    if (stat(path, &info) != 0) {
+        if (errno == ENOENT) return DESK_CTL_STAT_MISSING;
+        if (errno == EACCES || errno == EPERM) return DESK_CTL_STAT_PERM;
+        return DESK_CTL_STAT_IO;
+    }
+    if (!S_ISDIR(info.st_mode)) return DESK_CTL_STAT_NOT_REGULAR;
+    out_info->owner_uid = (uint32_t)info.st_uid;
+    out_info->mode = (uint32_t)(info.st_mode & 07777u);
+    out_info->mtime_sec = (int64_t)info.st_mtime;
+    out_info->size = info.st_size >= 0 ? (uint64_t)info.st_size : 0u;
+    return DESK_CTL_STAT_DIR;
+}
+
+static desk_ctl_stat_rc desk_root_stat_probe(void *context, const char *path,
+                                             desk_ctl_stat_info *out_info) {
+    posix_fs_lstat_info linfo;
+    posix_fs_lstat_rc status;
+    (void)context;
+    if (out_info == NULL || path == NULL || path[0] == '\0') return DESK_CTL_STAT_IO;
+    memset(out_info, 0, sizeof *out_info);
+    status = posix_fs_lstat(path, &linfo);
+    if (status == POSIX_FS_LSTAT_REGULAR) {
+        out_info->owner_uid = linfo.owner_uid;
+        out_info->mode = linfo.mode;
+        return DESK_CTL_STAT_REGULAR;
+    }
+    if (status == POSIX_FS_LSTAT_NOT_REGULAR) {
+        return desk_root_stat_dir(path, out_info);
+    }
+    return desk_root_map_lstat(status);
+}
+
+static const desk_ctl_stat_ops desk_root_stat_ops = {.probe = desk_root_stat_probe};
+
+static posix_fs_t *desk_root_fs_slot(desk_root_prod *prod, uint8_t place,
+                                     const posix_fs_sys_t **sys) {
     *sys = &posix_fs_sys_libc;
     if (place == DESK_ROOT_PLACE_DATA) return &prod->data_fs;
     if (place == DESK_ROOT_PLACE_BLOBS) return &prod->blobs_fs;
     if (place == DESK_ROOT_PLACE_SHOTS) return &prod->shots_fs;
-    prod->creds_sys = posix_fs_sys_libc;
-    prod->creds_sys.mkdir = desk_root_refuse_mkdir;
-    *sys = &prod->creds_sys;
+    prod->ro_sys = posix_fs_sys_libc;
+    prod->ro_sys.mkdir = desk_root_refuse_mkdir;
+    *sys = &prod->ro_sys;
+    if (place == DESK_ROOT_PLACE_SETTINGS) return &prod->settings_fs;
+    if (place == DESK_ROOT_PLACE_STATUS) return &prod->status_fs;
+    if (place == DESK_ROOT_PLACE_SPOOL) return &prod->spool_fs;
     return &prod->creds_fs;
 }
 
@@ -116,53 +170,56 @@ static bool desk_root_open_place(void *context, uint8_t place, core_str_t path, 
 
 static void desk_root_close_places(void *context) {
     desk_root_prod *prod = context;
+    posix_fs_close(&prod->spool_fs);
+    posix_fs_close(&prod->status_fs);
+    posix_fs_close(&prod->settings_fs);
     posix_fs_close(&prod->creds_fs);
     posix_fs_close(&prod->shots_fs);
     posix_fs_close(&prod->blobs_fs);
     posix_fs_close(&prod->data_fs);
 }
 
-static int32_t desk_root_fd_of(int64_t raw) {
+static int32_t desk_root_desc_of(int64_t raw) {
     int32_t out = -1;
     if (raw < 0 || raw > INT32_MAX) return -1;
     memcpy(&out, &raw, sizeof out);
     return out;
 }
 
-static int64_t desk_root_open_lock_fd(desk_root_flock *lock) {
+static int64_t desk_root_open_lock_desc(desk_root_flock *lock) {
     const posix_fs_sys_t *sys = &posix_fs_sys_libc;
     size_t cut = strlen(lock->path);
-    int32_t dir_fd;
-    int64_t file_fd;
+    int32_t dir_desc;
+    int64_t file_desc;
     while (cut > 0u && lock->path[cut - 1u] != '/') cut--;
-    if (cut == 0u) dir_fd = desk_root_fd_of(sys->open_dir(NULL, "."));
-    else if (cut == 1u) dir_fd = desk_root_fd_of(sys->open_dir(NULL, "/"));
+    if (cut == 0u) dir_desc = desk_root_desc_of(sys->open_dir(NULL, "."));
+    else if (cut == 1u) dir_desc = desk_root_desc_of(sys->open_dir(NULL, "/"));
     else {
         lock->path[cut - 1u] = '\0';
-        dir_fd = desk_root_fd_of(sys->open_dir(NULL, lock->path));
+        dir_desc = desk_root_desc_of(sys->open_dir(NULL, lock->path));
     }
-    if (dir_fd < 0) return -1;
-    file_fd = sys->openat(NULL, dir_fd, lock->path + cut, POSIX_FS_OPEN_APPEND_NEW);
-    if (file_fd == -EEXIST) file_fd = sys->openat(NULL, dir_fd, lock->path + cut, POSIX_FS_OPEN_APPEND);
-    (void)sys->close(NULL, dir_fd);
-    return file_fd;
+    if (dir_desc < 0) return -1;
+    file_desc = sys->openat(NULL, dir_desc, lock->path + cut, POSIX_FS_OPEN_APPEND_NEW);
+    if (file_desc == -EEXIST) file_desc = sys->openat(NULL, dir_desc, lock->path + cut, POSIX_FS_OPEN_APPEND);
+    (void)sys->close(NULL, dir_desc);
+    return file_desc;
 }
 
 static ports_lock_err_t desk_root_lock_acquire(void *context, core_str_t key, uint64_t deadline_ms) {
     desk_root_flock *lock = context;
-    int32_t file_fd;
+    int32_t file_desc;
     (void)deadline_ms;
     if (key.ptr == NULL || key.len == 0u || key.len >= sizeof lock->path) return PORTS_LOCK_E_ARG;
     if (lock->descriptor >= 0) return PORTS_LOCK_E_HELD;
     memcpy(lock->path, key.ptr, key.len);
     lock->path[key.len] = '\0';
-    file_fd = desk_root_fd_of(desk_root_open_lock_fd(lock));
-    if (file_fd < 0) return PORTS_LOCK_E_ERROR;
-    if (flock(file_fd, LOCK_EX | LOCK_NB) == 0) {
-        lock->descriptor = file_fd;
+    file_desc = desk_root_desc_of(desk_root_open_lock_desc(lock));
+    if (file_desc < 0) return PORTS_LOCK_E_ERROR;
+    if (flock(file_desc, LOCK_EX | LOCK_NB) == 0) {
+        lock->descriptor = file_desc;
         return PORTS_LOCK_OK;
     }
-    (void)posix_fs_sys_libc.close(NULL, file_fd);
+    (void)posix_fs_sys_libc.close(NULL, file_desc);
     return errno == EWOULDBLOCK ? PORTS_LOCK_E_BUSY : PORTS_LOCK_E_ERROR;
 }
 
@@ -296,6 +353,13 @@ static void desk_root_push_verify_timeout(desk_app *app, const desk_root_setting
     (void)desk_app_enqueue_host(app, WORK_VERIFY_TIMEOUT_SET, &cfg, sizeof cfg);
 }
 
+static void desk_root_push_defaults(desk_app *app, const desk_root_settings *settings) {
+    if (settings->settings_full.len != 0u) return;
+    desk_root_push_display(app, settings);
+    desk_root_push_club_cfg(app, settings);
+    desk_root_push_verify_timeout(app, settings);
+}
+
 desk_app_rc desk_root_open_app(desk_root_world *world, desk_app *app, desk_app_memory *memory,
                                const desk_root_settings *settings) {
     desk_app_config *cfg;
@@ -311,9 +375,7 @@ desk_app_rc desk_root_open_app(desk_root_world *world, desk_app *app, desk_app_m
     desk_root_fill_app_cfg(world, settings, cfg);
     status = desk_app_start(app, memory, cfg);
     if (status != DESK_APP_OK) { world->close_places(world->context); return status; }
-    desk_root_push_display(app, settings);
-    desk_root_push_club_cfg(app, settings);
-    desk_root_push_verify_timeout(app, settings);
+    desk_root_push_defaults(app, settings);
     return DESK_APP_OK;
 }
 
@@ -324,8 +386,9 @@ int32_t desk_root_run(desk_root_world *world, desk_app *app, desk_app_memory *me
         desk_root_say_msg(world, true, "desk_worker: failed to start");
         return DESK_ROOT_EXIT_FAILED;
     }
+    (void)desk_root_open_ctl(world, app, &desk_prod.ctl, settings);
     while (!world->stopping(world->context)) {
-        desk_app_rc turn_rc = desk_app_turn(app);
+        desk_app_rc turn_rc = desk_root_turn_ctl(app, &desk_prod.ctl);
         if (turn_rc != DESK_APP_OK && turn_rc != DESK_APP_E_LOW_SPACE) {
             desk_app_stop(app);
             world->close_places(world->context);
@@ -364,23 +427,53 @@ static bool desk_root_init_prod(desk_root_prod *prod, const desk_root_settings *
     return true;
 }
 
-static void desk_root_bind_prod(desk_root_prod *prod, const char *lock_buf) {
+static void desk_root_bind_prod_min(desk_root_prod *prod) {
     prod->world = (desk_root_world){
         .context = prod,
         .open_place = desk_root_open_place,
         .close_places = desk_root_close_places,
         .say = desk_root_say,
         .stopping = desk_root_stopping,
-        .lock = {.ops = &desk_root_lock_ops, .ctx = &prod->lock},
-        .lock_key = core_str_from_cstr(lock_buf),
         .mono = posix_clock_port(&prod->clock),
         .wall = posix_wall_port(&prod->clock),
         .random = prand_port(),
-        .qmp = qmp_io_port(&prod->qmp_client),
-        .console_stat = consolelock_posix_stat_port(),
-        .transport = {.context = &prod->transport, .exchange = desk_root_exchange},
-        .sink = {.context = prod, .say = desk_root_say},
+        .ctl_stat = {.ops = &desk_root_stat_ops, .context = NULL},
     };
+}
+
+static void desk_root_bind_prod(desk_root_prod *prod, const char *lock_buf) {
+    desk_root_bind_prod_min(prod);
+    prod->world.lock = (ports_lock_t){.ops = &desk_root_lock_ops, .ctx = &prod->lock};
+    prod->world.lock_key = core_str_from_cstr(lock_buf);
+    prod->world.qmp = qmp_io_port(&prod->qmp_client);
+    prod->world.console_stat = consolelock_posix_stat_port();
+    prod->world.transport = (https_transport){.context = &prod->transport, .exchange = desk_root_exchange};
+    prod->world.sink = (https_sink){.context = prod, .say = desk_root_say};
+}
+
+static int32_t desk_root_run_cmd(desk_root_prod *prod) {
+    if (!posix_clock_init_real(&prod->clock)) return DESK_ROOT_EXIT_FAILED;
+    desk_root_bind_prod_min(prod);
+    if (prod->settings.mode == DESK_CTL_MODE_STATUS) {
+        return desk_root_cmd_status(&prod->world, &prod->settings, &prod->status_io);
+    }
+    return desk_root_cmd_clear(&prod->world, &prod->settings);
+}
+
+static int32_t desk_root_serve_main(desk_root_prod *prod) {
+    if (prod->settings.has_owner_uid == 0u) {
+        prod->settings.owner_uid = (uint32_t)geteuid();
+        prod->settings.has_owner_uid = 1u;
+    }
+    if (!desk_root_init_prod(prod, &prod->settings, prod->lock_buf)) {
+        desk_root_say(NULL, true, core_str_from_cstr("desk_worker: driver init failed"));
+        return DESK_ROOT_EXIT_FAILED;
+    }
+    desk_root_bind_prod(prod, prod->lock_buf);
+    desk_stop_asked = 0;
+    (void)signal(SIGTERM, desk_root_on_signal);
+    (void)signal(SIGINT, desk_root_on_signal);
+    return desk_root_run(&prod->world, &prod->app, &prod->memory, &prod->settings);
 }
 
 int32_t desk_root_main(int32_t count, char **words) {
@@ -390,13 +483,8 @@ int32_t desk_root_main(int32_t count, char **words) {
         desk_root_say(NULL, true, core_buf_str(&why));
         return DESK_ROOT_EXIT_USAGE;
     }
-    if (!desk_root_init_prod(&desk_prod, &desk_prod.settings, desk_prod.lock_buf)) {
-        desk_root_say(NULL, true, core_str_from_cstr("desk_worker: driver init failed"));
-        return DESK_ROOT_EXIT_FAILED;
+    if (desk_prod.settings.mode == DESK_CTL_MODE_STATUS || desk_prod.settings.mode == DESK_CTL_MODE_CLEAR) {
+        return desk_root_run_cmd(&desk_prod);
     }
-    desk_root_bind_prod(&desk_prod, desk_prod.lock_buf);
-    desk_stop_asked = 0;
-    (void)signal(SIGTERM, desk_root_on_signal);
-    (void)signal(SIGINT, desk_root_on_signal);
-    return desk_root_run(&desk_prod.world, &desk_prod.app, &desk_prod.memory, &desk_prod.settings);
+    return desk_root_serve_main(&desk_prod);
 }

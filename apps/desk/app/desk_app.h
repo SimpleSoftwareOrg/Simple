@@ -199,6 +199,8 @@ typedef struct desk_app_config {
     uint8_t reserved[7];
 } desk_app_config;
 
+typedef void (*desk_app_observe_fn)(void *context, const evhost_delivery *delivery);
+
 typedef struct desk_app_memory {
     _Alignas(8) unsigned char host_bytes[DESK_APP_HOST_MEMORY_BYTES];
     _Alignas(16) unsigned char scratch[DESK_APP_SCRATCH_BYTES];
@@ -259,6 +261,7 @@ typedef struct desk_app {
     desk_app_verifier_wait preview_wait;
     desk_app_landmark_wait landmark_wait;
     desk_app_counts counts;
+    uint16_t sel_input;
     uint16_t sel_screen;
     uint16_t sel_gate;
     uint16_t sel_console;
@@ -267,6 +270,9 @@ typedef struct desk_app {
     uint16_t sel_evidence;
     uint16_t sel_site_rest;
     uint16_t sel_club_calls;
+    uint16_t sel_pad;
+    desk_app_observe_fn observer;
+    void *observer_context;
     char creds_why[4096];
 } desk_app;
 
@@ -290,6 +296,7 @@ desk_app_rc desk_app_start(desk_app *app, desk_app_memory *memory, const desk_ap
 void desk_app_stop(desk_app *app);
 desk_app_rc desk_app_turn(desk_app *app);
 desk_app_rc desk_app_push_input(desk_app *app, uint16_t kind, const void *payload, uint32_t len);
+void desk_app_set_observer(desk_app *app, desk_app_observe_fn observer, void *context);
 size_t desk_app_secret_names(const desk_app *app, core_str_t *out_names, size_t capacity);
 bool desk_app_pending_verify(const desk_app *app, desk_app_verifier_wait *out_wait);
 bool desk_app_pending_preview(const desk_app *app, desk_app_verifier_wait *out_wait);

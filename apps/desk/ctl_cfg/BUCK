@@ -1,0 +1,28 @@
+load("@gate//rules:c.bzl", "c_library")
+
+c_library(
+    name = "ctl_cfg",
+    srcs = [
+        "desk_ctl_playbook.c",
+        "desk_ctl_settings_guest.c",
+        "desk_ctl_settings_parse.c",
+        "desk_ctl_util.c",
+    ],
+    headers = [
+        "desk_ctl_cfg.h",
+        "desk_ctl_cfg_internal.h",
+    ],
+    deps = [
+        "//lib/fmt/sha256:sha256",
+        "//lib/fmt/url:url",
+    ],
+    exported_deps = [
+        "//apps/desk/app:app",
+        "//lib/base/core:core",
+        "//lib/base/ports:ports",
+        "//lib/fmt/playbook:playbook",
+        "//systems/desk/guest/catalog:catalog",
+        "//systems/desk/work/catalog:catalog",
+    ],
+    visibility = ["PUBLIC"],
+)

@@ -290,19 +290,14 @@ static void desk_app_observe_outlet(desk_app *app, uint16_t kind, const unsigned
 
 bool desk_app_deliver(void *context, const evhost_delivery *delivery) {
     desk_app *app = context;
-    if (app == NULL || delivery == NULL) {
-        return false;
-    }
-    if (!drvloop_deliver(&app->loop, delivery)) {
-        return false;
-    }
-    if (delivery->again || delivery->system != DESK_APP_SYSTEM) {
-        return true;
-    }
+    if (app == NULL || delivery == NULL) return false;
+    if (!drvloop_deliver(&app->loop, delivery)) return false;
+    if (delivery->again || delivery->system != DESK_APP_SYSTEM) return true;
     if (delivery->head.kind == GUEST_CONSOLE_LOCKED) {
         desk_app_queue_cancel_monitor(app);
         app->landmark_wait.active = 0u;
     }
+    if (app->observer != NULL) app->observer(app->observer_context, delivery);
     desk_app_bridge_from_outlet(app, delivery);
     desk_app_observe_outlet(app, delivery->head.kind, delivery->payload, delivery->head.len);
     return true;

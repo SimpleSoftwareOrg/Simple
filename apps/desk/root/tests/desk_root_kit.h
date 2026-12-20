@@ -24,6 +24,10 @@ enum {
     DESK_KIT_BLOB_BYTES = 4194304,
     DESK_KIT_SHOTS_BYTES = 2097152,
     DESK_KIT_CREDS_BYTES = 65536,
+    DESK_KIT_SETTINGS_BYTES = 131072,
+    DESK_KIT_STATUS_BYTES = 65536,
+    DESK_KIT_SPOOL_BYTES = 65536,
+    DESK_KIT_STAT_MAX = 24,
     DESK_KIT_SLACK = 65536,
     DESK_KIT_QMP_LOG_CAP = 32768,
     DESK_KIT_CLUB_REQS_MAX = 16,
@@ -50,16 +54,33 @@ typedef struct desk_kit_club_req {
     char auth[DESK_KIT_CLUB_AUTH_MAX];
 } desk_kit_club_req;
 
+typedef struct desk_kit_stat_entry {
+    uint8_t used;
+    uint8_t pad[3];
+    desk_ctl_stat_rc result;
+    desk_ctl_stat_info info;
+    char path[128];
+} desk_kit_stat_entry;
+
 typedef struct desk_root_kit {
     desk_app app;
     desk_app_memory memory;
     desk_app_replay_mem replay_mem;
+    desk_ctl_state ctl;
     desk_root_world world;
     desk_root_settings settings;
     simfs_t data_fs;
     simfs_t blob_fs;
     simfs_t shots_fs;
     simfs_t creds_fs;
+    simfs_t settings_fs;
+    simfs_t status_fs;
+    simfs_t spool_fs;
+    desk_kit_stat_entry stat_rows[DESK_KIT_STAT_MAX];
+    uint32_t open_place_mask;
+    uint32_t only_place;
+    uint32_t stat_default_uid;
+    uint32_t stat_default_mode;
     simclock_t clock;
     simrng_t rng;
     qmpsim qmp;
@@ -95,6 +116,9 @@ typedef struct desk_root_kit {
     _Alignas(16) unsigned char blob_mem[DESK_KIT_BLOB_BYTES + DESK_KIT_SLACK];
     _Alignas(16) unsigned char shots_mem[DESK_KIT_SHOTS_BYTES + DESK_KIT_SLACK];
     _Alignas(16) unsigned char creds_mem[DESK_KIT_CREDS_BYTES + DESK_KIT_SLACK];
+    _Alignas(16) unsigned char settings_mem[DESK_KIT_SETTINGS_BYTES + DESK_KIT_SLACK];
+    _Alignas(16) unsigned char status_mem[DESK_KIT_STATUS_BYTES + DESK_KIT_SLACK];
+    _Alignas(16) unsigned char spool_mem[DESK_KIT_SPOOL_BYTES + DESK_KIT_SLACK];
     _Alignas(8) unsigned char pack_buf[8192];
     _Alignas(8) unsigned char scan_buf[DESK_KIT_DATA_BYTES];
     char rb_url[WORK_READBACK_URL_MAX];

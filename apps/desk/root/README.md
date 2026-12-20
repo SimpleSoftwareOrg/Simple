@@ -3,17 +3,70 @@
 `apps/desk/root` parses and validates host settings, opens the production POSIX world (or a simulated world
 in tests), replays `events.raw` before running any driver, and runs `desk_app_turn`.
 
-## Command
+## Commands
 
 ```text
 desk_worker serve --data DIR --blobs DIR --shots DIR --credentials PATH \
   --socket PATH --lock PATH --lock-uid UID --club-host HOST \
   [--club-path PATH] [--club-secret NAME] [--verifier-secret NAME] \
-  [--width N] [--height N] [--verifier-timeout SEC] [--qmp-timeout MS]
+  [--width N] [--height N] [--verifier-timeout SEC] [--qmp-timeout MS] \
+  [--settings PATH] [--status PATH] [--spool DIR] [--owner-uid UID]
+
+desk_worker status --status PATH [--max-age SEC]
+
+desk_worker clear SITE --spool DIR
 ```
 
-Exit codes: `0` clean signal stop, `1` config/credentials/host/driver failure, `2` bad CLI usage.
-All settings are validated before any directory or file is opened.
+Exit codes: `0` success or clean stop, `1` worker not running, stale status, or failure, `2` bad CLI usage.
+All arguments are validated before any directory or file is opened.
+`status` opens only the status file directory. `clear` opens only the spool directory.
+
+## How to operate the desk step by step
+
+1. Create directories owned by `desk-app` with mode `0700`: data, blobs, shots, status, spool, and settings.
+2. Put credentials in a mode `0400` file owned by `desk-app`. Put no site credential in it.
+3. Save each reviewed canonical playbook in the settings directory with mode `0600` and owner `--owner-uid`
+   (default: effective UID of `desk_worker`). Compute its lowercase SHA-256 hex digest.
+4. Write the settings file with mode `0600` and owner `--owner-uid` (not writable by group or others).
+   Lines use single ASCII spaces with no blank-field padding:
+   - `site ID NAME` (ID `1..65535`, name `[a-z][a-z0-9_]{2,31}`, max 32)
+   - `playbook FILENAME SHA256HEX` (file in settings directory; hash must match)
+   - `readback FILENAME SHA256HEX` (optional standalone read-back script; hash must match)
+   - `site_hours ENABLED START_MIN_UTC END_MIN_UTC` (`0|1`, `0..1439`, global)
+   - `site_rest WARN_S OTHER_S GAP_S` (`3600..2592000`, `0..2592000`, `0..86400`, global)
+   - `step_classes PLAYBOOK_SHA256HEX keep,short,...` (`1..64` items)
+   - `retention SHORT_S KEEP_S` (`3600..2592000`, `604800..63072000`, `SHORT_S <= KEEP_S`)
+   - `verify_timeout TICKS` (`1..60`) and `readback_wait TICKS` (`1..86400`)
+   - `club_config HOST PATH SECRET RENEW_S BASE_S MAX_S BUDGET_MS`
+   - `console_settings PROBE_LIMIT_TICKS REST_TICKS` (`2..600`, `0..3600`)
+   - `console_landmark SITE_ID PLAYBOOK_SHA256HEX CODE`
+   - `input_caps ACTIONS RUNS SUBMITS`, `input_frame W H`, `input_seed SEED`, `screen_size W H`
+5. Start `desk_worker serve` with `--settings`, `--status`, and `--spool`.
+   The worker checks owner, mode, and symlink status on every file. A bad file changes nothing, increments
+   `settings_errors`, and records `settings_error_line` and `settings_error_reason` in status.
+   Valid files emit only entries that differ from current selector state. Restarting adds no duplicate entry.
+6. Check health with `desk_worker status --status PATH`.
+   It prints `worker=running` or `worker=not_running` (when missing, bad, or older than `--max-age`, default
+   `10` s) followed by `key=value` lines. Status carries no post text, no secret, and no club host.
+7. When a site stops, inspect the console over the SSH lock wrapper, fix the issue, and close the console.
+   Confirm `console_locked=false` and `input_events_since_lock=0` and `capture_events_since_lock=0`.
+8. Run `desk_worker clear SITE --spool DIR` as `--owner-uid`.
+   The worker processes spool files in name order, checks file owner and mode (`!0022`) and spool mode
+   (`0700`), checks `events.raw` so each request runs at most once across crashes, refuses while locked,
+   emits `work.site_cleared` or `work.site_clear_refused`, stores it before removing the file, and updates
+   `last_clear_site`, `last_clear_outcome`, and `last_clear_reason` in status.
+
+## Limits and failure rules
+
+- Settings file: max `32768` bytes, max `160` bytes per line, LF only, no CR or control bytes.
+- Read-back script file: max `4096` bytes (`readback` line then `1..16` `step` lines).
+- Playbooks using `Shift+Tab` are refused because `work_step` has no modifier field.
+- Status file: max `8192` bytes, atomic replace with mode `0600`, written at most once per `1000` ms
+  (heartbeat every `2000` ms).
+- Request file: max `160` bytes (`clear 1 SITE TIME_US NONCE_HEX`), mode `0600`, filename `<20d>-<16hex>.req`.
+- Spool files from wrong owners, writable by others, symlinks, or invalid text are ignored and counted in
+  `spool_ignored`.
+- Per-site `rest` and `enable`/`disable` commands are not present because `systems/desk` has no entries for them.
 
 ## User service description (prose only; nothing is installed)
 
