@@ -31,8 +31,15 @@ static void play_script(ctest_t *test, run_bench_trace *trace) {
     CHECK_EQ_I64(test, run_bench_gate_open(1, 2), EVTEST_OK);
     run_bench_record_outputs(trace);
     play_one_step(test, trace, 0, 1);
-    play_one_step(test, trace, 1, 2);
+    CHECK_EQ_I64(test, run_bench_tick(1), EVTEST_OK);
+    run_bench_record_outputs(trace);
+    CHECK_EQ_I64(test, run_bench_frame(2, 1), EVTEST_OK);
+    run_bench_record_outputs(trace);
+    CHECK_EQ_I64(test, run_bench_preview_ended(1, 1, 1, 1), EVTEST_OK);
+    run_bench_record_outputs(trace);
     play_one_step(test, trace, 2, 3);
+    CHECK_EQ_I64(test, run_bench_readback_ended(1, WORK_RB_RES_LIVE, WORK_STOP_NONE, WORK_NEXT_NONE), EVTEST_OK);
+    run_bench_record_outputs(trace);
 }
 
 static void t_replay_produces_identical_events_and_state(ctest_t *test) {

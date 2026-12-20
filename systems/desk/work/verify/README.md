@@ -9,8 +9,14 @@ Holds no writable static data, performs no I/O, reads no clock, and calls no oth
 - **Preview check:** `work.preview_fields` carries the frame hash and 1..12 approved field references
   (field code and 32-byte SHA-256 hash only; raw field bytes are never stored in an entry).
   The module emits one `work.preview_asked` (`WORK_QID_PREVIEW_MATCHES`, 5) per field, one at a time.
-  Only `WORK_VERIFY_YES` (1) and `WORK_VERIFY_NO` (2) for the matching frame hash and question code are
-  accepted; any other answer counts as `WORK_STOP_VERIFIER_UNAVAILABLE` (6).
+  When `work.typed_fields` has been folded for the run, `work.preview_fields` is compared field by field
+  against `typed_fields` before asking the verifier; a mismatch refuses the gate and emits
+  `work.preview_ended` with `WORK_STOP_PREVIEW_DIFFERS` (3) and `fields_checked = index + 1`.
+  Only `work.verify_replied` with `WORK_QKIND_PREVIEW` (2) (or legacy `work.verify_answered`) and
+  `WORK_VERIFY_YES` (1) or `WORK_VERIFY_NO` (2) for the matching frame hash and question code are accepted;
+  any other answer counts as `WORK_STOP_VERIFIER_UNAVAILABLE` (6).
+  Gate decision events (`work.gate_opened` / `work.gate_refused` / `work.gate_result`) are emitted before
+  `work.preview_ended` so `work.run` folds the gate state first.
   All fields `yes` passes the preview (`work.preview_ended` with `passed = 1`).
   Any `no` fails with `WORK_STOP_PREVIEW_DIFFERS` (3) and the failing `field_code`.
 - **Submit gate:** evaluates all four conditions and emits `work.gate_opened` or `work.gate_refused`
@@ -34,7 +40,12 @@ Holds no writable static data, performs no I/O, reads no clock, and calls no oth
   `WORK_VERIFY_ABSENT` (5) retries up to `max_tries` (default 3) spaced `spacing_ticks` (default 60)
   apart, then ends `WORK_RB_RES_UNKNOWN` (2) with `WORK_NEXT_PERSON` (2).
   `WORK_VERIFY_AMBIGUOUS` (6) or any invalid answer ends `UNKNOWN` asking a person.
+  `work.verify_replied` with `WORK_QKIND_READBACK` (3) (or legacy `work.verify_answered`) carries the
+  read-back answer.
   Read-back never emits `GUEST_INPUT_FLAG_SUBMIT` or `work.gate_opened`.
+  To avoid an `evplan` cycle and stay within the 32,768-byte static step budget, `work.step_ended` and
+  `work.run_ended` suppress missing-readback `work.readback_ended` when no read-back playbook is loaded;
+  `EV_KIND_STARTED` emits it on restart.
 
 ## Limits
 
@@ -52,4 +63,4 @@ Holds no writable static data, performs no I/O, reads no clock, and calls no oth
 `verify_preview_field_result`, `verify_preview_failed_field`, `verify_readback_state`,
 `verify_readback_tries`, `verify_readback_max_tries`, `verify_readback_spacing_ticks`,
 `verify_readback_step`, `verify_readback_result`, `verify_readback_url_len`, `verify_readback_url`,
-`verify_console_locked_since_preview`, `verify_has_typed_hash`.
+`verify_console_locked_since_preview`, `verify_has_typed_hash`, `verify_has_typed_fields`.

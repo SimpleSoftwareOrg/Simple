@@ -140,13 +140,19 @@ static void evidence_clear_run_items(evidence_state *state, uint32_t run_id) {
     }
 }
 
+static bool evidence_run_is_evictable(const evidence_state *state, const evidence_run *run,
+                                      bool need_frame, bool need_exchange) {
+    if (run->used == 0u || run->active != 0u) return false;
+    if (state->has_active_rb != 0u && run->run_id == state->active_rb_run_id) return false;
+    return evidence_run_matches_need(state, run->run_id, need_frame, need_exchange);
+}
+
 bool evidence_evict_one_run(evidence_state *state, bool need_frame, bool need_exchange) {
     uint32_t chosen = EVIDENCE_MAX_RUNS;
     uint32_t best_order = UINT32_MAX;
     for (uint32_t index = 0; index < EVIDENCE_MAX_RUNS; index++) {
         const evidence_run *run = &state->runs[index];
-        if (run->used == 0u || run->active != 0u) continue;
-        if (!evidence_run_matches_need(state, run->run_id, need_frame, need_exchange)) continue;
+        if (!evidence_run_is_evictable(state, run, need_frame, need_exchange)) continue;
         if (chosen == EVIDENCE_MAX_RUNS || run->order_rank < best_order) {
             chosen = index;
             best_order = run->order_rank;

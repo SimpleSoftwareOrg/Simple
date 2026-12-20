@@ -1,0 +1,210 @@
+#include <string.h>
+
+#include "systems/desk/system/tests/desk_sys_kit.h"
+
+static bool desk_kit_is_locked(const desk_sys_kit *kit) {
+    return guest_gate_is_locked(desk_sys_kit_gate(kit)) || screen_is_console_locked(desk_sys_kit_screen(kit));
+}
+
+static void desk_kit_record_submit(desk_sys_kit *kit, uint8_t flags) {
+    if ((flags & GUEST_INPUT_FLAG_SUBMIT) == 0u) return;
+    kit->counts.submit_intents += 1u;
+    kit->counts.submit_in_run += 1u;
+    if (kit->counts.submit_in_run > kit->counts.submit_max_per_run) {
+        kit->counts.submit_max_per_run = kit->counts.submit_in_run;
+    }
+    if (desk_kit_is_locked(kit) || run_console_is_locked(desk_sys_kit_run(kit))) {
+        kit->counts.submit_while_locked += 1u;
+    }
+    if (kit->gate_open_track == 0u) kit->counts.submit_while_gate_closed += 1u;
+}
+
+static uint64_t desk_kit_driver_req_id(desk_sys_kit *kit, uint16_t kind, const unsigned char *payload) {
+    if (kind == GUEST_DRIVER_POINTER_MOVE) {
+        guest_input_pointer_move move;
+        memcpy(&move, payload, sizeof move);
+        kit->counts.driver_moves += 1u;
+        return move.request_id;
+    }
+    if (kind == GUEST_DRIVER_BUTTON) {
+        guest_input_button button;
+        memcpy(&button, payload, sizeof button);
+        kit->counts.driver_buttons += 1u;
+        return button.request_id;
+    }
+    guest_input_key key_ev;
+    memcpy(&key_ev, payload, sizeof key_ev);
+    kit->counts.driver_keys += 1u;
+    return key_ev.request_id;
+}
+
+static void desk_kit_observe_driver(desk_sys_kit *kit, const ev_head *head, const unsigned char *payload) {
+    kit->has_pending_input = 1u;
+    kit->pending_input_id = desk_kit_driver_req_id(kit, head->kind, payload);
+    if (desk_kit_is_locked(kit)) kit->counts.driver_while_locked += 1u;
+    if (kit->lock_seen != 0u) kit->counts.driver_after_lock += 1u;
+    if (kit->landmark_passed_since_lock == 0u) kit->counts.driver_without_landmark += 1u;
+}
+
+static void desk_kit_observe_lock(desk_sys_kit *kit, const ev_head *head, const unsigned char *payload) {
+    if (head->kind == GUEST_CONSOLE_LOCKED) {
+        kit->lock_seen = 1u;
+        kit->landmark_passed_since_lock = 0u;
+        kit->seen_passed_landmark = 0u;
+        kit->gate_open_track = 0u;
+        (void)desk_sys_kit_enqueue(kit, WORK_GUEST_CONSOLE_LOCKED, payload, head->len);
+    } else if (head->kind == GUEST_CONSOLE_UNLOCKED) {
+        kit->lock_seen = 0u;
+        if (kit->seen_passed_landmark != 0u) kit->landmark_passed_since_lock = 1u;
+        kit->seen_passed_landmark = 0u;
+    } else if (head->kind == GUEST_CONSOLE_STOP_REQUESTED) {
+        kit->counts.stop_req_count += 1u;
+    }
+}
+
+static void desk_kit_observe_guest(desk_sys_kit *kit, const ev_head *head, const unsigned char *payload) {
+    if (head->kind == GUEST_DRIVER_POINTER_MOVE || head->kind == GUEST_DRIVER_BUTTON ||
+        head->kind == GUEST_DRIVER_KEY) {
+        desk_kit_observe_driver(kit, head, payload);
+    } else if (head->kind == GUEST_CONSOLE_LANDMARK_WANTED) {
+        memcpy(&kit->pending_landmark, payload, sizeof kit->pending_landmark);
+        kit->has_pending_landmark = 1u;
+    } else {
+        desk_kit_observe_lock(kit, head, payload);
+    }
+}
+
+static void desk_kit_bridge_guest_reply(desk_sys_kit *kit, const ev_head *head, const unsigned char *payload) {
+    if (head->kind == GUEST_INPUT_REFUSED) {
+        (void)desk_sys_kit_enqueue(kit, WORK_GUEST_INPUT_REFUSED, payload, head->len);
+    } else if (head->kind == GUEST_SCREEN_FRAME) {
+        (void)desk_sys_kit_enqueue(kit, WORK_GUEST_SCREEN_FRAME, payload, head->len);
+    } else if (head->kind == GUEST_SCREEN_REFUSED) {
+        (void)desk_sys_kit_enqueue(kit, WORK_GUEST_SCREEN_REFUSED, payload, head->len);
+    }
+}
+
+static void desk_kit_bridge_run_started(desk_sys_kit *kit, const unsigned char *payload) {
+    work_run_started started;
+    guest_input_run_started guest_start = {0};
+    memcpy(&started, payload, sizeof started);
+    guest_start.run_id = started.run_id;
+    guest_start.site_id = started.site_id;
+    kit->counts.submit_in_run = 0u;
+    kit->gate_open_track = 0u;
+    (void)desk_sys_kit_enqueue(kit, GUEST_INPUT_RUN_STARTED, &guest_start, sizeof guest_start);
+}
+
+static void desk_kit_observe_work_req(desk_sys_kit *kit, const ev_head *head, const unsigned char *payload) {
+    if (head->kind == WORK_GUEST_CLICK_WANTED) {
+        guest_input_click_wanted click;
+        memcpy(&click, payload, sizeof click);
+        desk_kit_record_submit(kit, click.flags);
+        (void)desk_sys_kit_enqueue(kit, GUEST_INPUT_CLICK_WANTED, payload, head->len);
+    } else if (head->kind == WORK_GUEST_TYPE_WANTED) {
+        (void)desk_sys_kit_enqueue(kit, GUEST_INPUT_TYPE_WANTED, payload, head->len);
+    } else if (head->kind == WORK_GUEST_KEY_WANTED) {
+        guest_input_key_wanted key_ev;
+        memcpy(&key_ev, payload, sizeof key_ev);
+        desk_kit_record_submit(kit, key_ev.flags);
+        (void)desk_sys_kit_enqueue(kit, GUEST_INPUT_KEY_WANTED, payload, head->len);
+    } else if (head->kind == WORK_GUEST_SCREEN_WANTED) {
+        (void)desk_sys_kit_enqueue(kit, GUEST_SCREEN_WANTED, payload, head->len);
+    } else if (head->kind == WORK_RUN_STARTED) {
+        desk_kit_bridge_run_started(kit, payload);
+    }
+}
+
+static void desk_kit_observe_rb_end(desk_sys_kit *kit, const ev_head *head, const unsigned char *payload) {
+    work_readback_ended ended;
+    memcpy(&ended, payload, sizeof ended);
+    if (kit->counts.rb_ended_count < DESK_KIT_RB_ENDS_MAX) {
+        kit->rb_ends[kit->counts.rb_ended_count] = ended;
+    }
+    kit->counts.rb_ended_count += 1u;
+    kit->last_rb_url_len = 0u;
+    if (ended.url_bytes <= WORK_READBACK_URL_MAX && head->len == sizeof ended + ended.url_bytes) {
+        if (ended.url_bytes > 0u) memcpy(kit->last_rb_url, payload + sizeof ended, ended.url_bytes);
+        kit->last_rb_url_len = ended.url_bytes;
+    }
+}
+
+static void desk_kit_observe_gate(desk_sys_kit *kit, uint16_t kind, const unsigned char *payload) {
+    if (kind == WORK_GATE_OPENED) {
+        kit->counts.gate_opened_count += 1u;
+        kit->gate_open_track = 1u;
+    } else if (kind == WORK_GATE_REFUSED) {
+        kit->counts.gate_refused_count += 1u;
+        kit->gate_open_track = 0u;
+    } else if (kind == WORK_GATE_RESULT) {
+        memcpy(&kit->last_gate_result, payload, sizeof kit->last_gate_result);
+    }
+}
+
+static void desk_kit_observe_verify_asked(desk_sys_kit *kit, const unsigned char *payload) {
+    work_verify_asked asked;
+    memcpy(&asked, payload, sizeof asked);
+    if (asked.question_code == WORK_QID_READBACK_OUTCOME) {
+        kit->pending_readback = asked;
+        kit->has_pending_readback = 1u;
+        return;
+    }
+    kit->pending_verify = asked;
+    kit->has_pending_verify = 1u;
+}
+
+static void desk_kit_observe_work_status(desk_sys_kit *kit, const ev_head *head, const unsigned char *payload) {
+    if (head->kind == WORK_VERIFY_ASKED) {
+        desk_kit_observe_verify_asked(kit, payload);
+    } else if (head->kind == WORK_PREVIEW_ASKED) {
+        memcpy(&kit->pending_preview, payload, sizeof kit->pending_preview);
+        kit->has_pending_preview = 1u;
+    } else if (head->kind == WORK_PREVIEW_ENDED) {
+        memcpy(&kit->last_preview_ended, payload, sizeof kit->last_preview_ended);
+        kit->counts.preview_ended_count += 1u;
+    } else if (head->kind == WORK_RUN_STOP_DETAIL) {
+        memcpy(&kit->last_stop_detail, payload, sizeof kit->last_stop_detail);
+        kit->has_last_stop_detail = 1u;
+    } else if (head->kind == WORK_STEP_STARTED) {
+        kit->counts.steps_started += 1u;
+    } else {
+        desk_kit_observe_gate(kit, head->kind, payload);
+    }
+}
+
+static void desk_kit_observe_run_end(desk_sys_kit *kit, const unsigned char *payload) {
+    work_run_ended ended;
+    memcpy(&ended, payload, sizeof ended);
+    if (kit->counts.run_ended_count < DESK_KIT_RUN_ENDS_MAX) {
+        kit->run_ends[kit->counts.run_ended_count] = ended;
+    }
+    kit->counts.run_ended_count += 1u;
+    kit->gate_open_track = 0u;
+}
+
+static void desk_kit_observe_work_end(desk_sys_kit *kit, const ev_head *head, const unsigned char *payload) {
+    if (head->kind == WORK_RUN_ENDED) {
+        desk_kit_observe_run_end(kit, payload);
+    } else if (head->kind == WORK_READBACK_STARTED) {
+        kit->counts.rb_started_count += 1u;
+    } else if (head->kind == WORK_READBACK_ENDED) {
+        desk_kit_observe_rb_end(kit, head, payload);
+    } else if (head->kind == WORK_PERSON_NEEDED) {
+        memcpy(&kit->last_person_needed, payload, sizeof kit->last_person_needed);
+        kit->counts.person_needed_count += 1u;
+    } else if (head->kind == WORK_SITE_START_REFUSED) {
+        memcpy(&kit->last_site_refused, payload, sizeof kit->last_site_refused);
+        kit->has_last_site_refused = 1u;
+        kit->counts.site_refused_count += 1u;
+    } else if (head->kind == WORK_REJECTED) {
+        kit->counts.rejected_count += 1u;
+    }
+}
+
+void desk_sys_kit_observe_and_bridge(desk_sys_kit *kit, const ev_head *head, const unsigned char *payload) {
+    desk_kit_observe_guest(kit, head, payload);
+    desk_kit_bridge_guest_reply(kit, head, payload);
+    desk_kit_observe_work_req(kit, head, payload);
+    desk_kit_observe_work_status(kit, head, payload);
+    desk_kit_observe_work_end(kit, head, payload);
+}

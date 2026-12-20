@@ -1,0 +1,179 @@
+#include "systems/desk/system/desk_system.h"
+
+#include "systems/desk/guest/catalog/guest_catalog.h"
+#include "systems/desk/guest/console_lock/console_lock.h"
+#include "systems/desk/guest/guest_gate/guest_gate.h"
+#include "systems/desk/guest/input/input.h"
+#include "systems/desk/guest/screen/screen.h"
+#include "systems/desk/work/catalog/work_catalog.h"
+#include "systems/desk/work/evidence/evidence.h"
+#include "systems/desk/work/run/run.h"
+#include "systems/desk/work/site_rest/site_rest.h"
+#include "systems/desk/work/verify/verify.h"
+
+_Static_assert(sizeof(work_guest_click_wanted) == sizeof(guest_input_click_wanted), "click layout matches");
+_Static_assert(sizeof(work_guest_type_wanted) == sizeof(guest_input_type_wanted), "type layout matches");
+_Static_assert(sizeof(work_guest_key_wanted) == sizeof(guest_input_key_wanted), "key layout matches");
+_Static_assert(sizeof(work_guest_screen_wanted) == sizeof(guest_screen_wanted), "screen wanted layout matches");
+_Static_assert(sizeof(work_guest_input_refused) == sizeof(guest_input_refused), "input refused layout matches");
+_Static_assert(sizeof(work_guest_screen_frame) == sizeof(guest_screen_frame), "screen frame layout matches");
+_Static_assert(sizeof(work_guest_screen_refused) == sizeof(guest_screen_refused), "screen refused layout matches");
+_Static_assert(sizeof(work_guest_console_locked) == sizeof(guest_console_locked), "console locked layout matches");
+
+static input_state desk_input_state;
+static screen_state desk_screen_state;
+static console_lock_state desk_console_lock_state;
+static guest_gate_state desk_guest_gate_state;
+static run_state desk_run_state;
+static verify_state desk_verify_state;
+static evidence_state desk_evidence_state;
+static site_rest_state desk_site_rest_state;
+
+static const screen_state desk_screen_initial = {.console_locked = 1u};
+static const guest_gate_state desk_guest_gate_initial = {.locked = 1u};
+static const run_state desk_run_initial = {.console_locked = 1u};
+static const verify_state desk_verify_initial = {.console_locked = 1u};
+
+static const ev_bind desk_run_binds[] = {
+    {0, WORK_GUEST_CLICK_WANTED},
+    {1, WORK_GUEST_TYPE_WANTED},
+    {2, WORK_GUEST_KEY_WANTED},
+    {3, WORK_GUEST_SCREEN_WANTED},
+    {4, WORK_GUEST_INPUT_REFUSED},
+    {5, WORK_GUEST_SCREEN_FRAME},
+    {6, WORK_GUEST_SCREEN_REFUSED},
+    {7, WORK_GUEST_CONSOLE_LOCKED},
+    {8, GUEST_CONSOLE_UNLOCKED},
+};
+
+static const ev_bind desk_verify_binds[] = {
+    {0, WORK_GUEST_CLICK_WANTED},
+    {1, WORK_GUEST_TYPE_WANTED},
+    {2, WORK_GUEST_KEY_WANTED},
+    {3, WORK_GUEST_SCREEN_WANTED},
+    {4, WORK_GUEST_SCREEN_FRAME},
+    {5, WORK_GUEST_CONSOLE_LOCKED},
+    {6, GUEST_CONSOLE_UNLOCKED},
+};
+
+static const ev_bind desk_evidence_binds[] = {
+    {0, GUEST_SCREEN_FRAME},
+};
+
+static const ev_instance desk_guest_instances[DESK_GUEST_INSTANCES] = {
+    {.module = &input_module, .state = &desk_input_state, .state_bytes = sizeof desk_input_state},
+    {.module = &screen_module, .state = &desk_screen_state, .initial = &desk_screen_initial,
+     .state_bytes = sizeof desk_screen_state},
+    {.module = &console_lock_module, .state = &desk_console_lock_state, .state_bytes = sizeof desk_console_lock_state},
+    {.module = &guest_gate_module, .state = &desk_guest_gate_state, .initial = &desk_guest_gate_initial,
+     .state_bytes = sizeof desk_guest_gate_state},
+};
+
+static const ev_instance desk_work_instances[DESK_WORK_INSTANCES] = {
+    {.module = &run_module, .state = &desk_run_state, .initial = &desk_run_initial,
+     .state_bytes = sizeof desk_run_state,
+     .binds = desk_run_binds, .bind_count = sizeof desk_run_binds / sizeof desk_run_binds[0]},
+    {.module = &verify_module, .state = &desk_verify_state, .initial = &desk_verify_initial,
+     .state_bytes = sizeof desk_verify_state,
+     .binds = desk_verify_binds, .bind_count = sizeof desk_verify_binds / sizeof desk_verify_binds[0]},
+    {.module = &evidence_module, .state = &desk_evidence_state, .state_bytes = sizeof desk_evidence_state,
+     .binds = desk_evidence_binds, .bind_count = sizeof desk_evidence_binds / sizeof desk_evidence_binds[0]},
+    {.module = &site_rest_module, .state = &desk_site_rest_state, .state_bytes = sizeof desk_site_rest_state},
+};
+
+static const ev_subsystem desk_subsystems[] = {
+    {.name = "guest", .catalog = &guest_catalog, .instances = desk_guest_instances,
+     .instance_count = DESK_GUEST_INSTANCES},
+    {.name = "work", .catalog = &work_catalog, .instances = desk_work_instances,
+     .instance_count = DESK_WORK_INSTANCES},
+};
+
+static const ev_kind_ref desk_inputs[DESK_INPUT_COUNT] = {
+    {GUEST_INPUT_CLICK_WANTED, &guest_input_click_wanted_entry},
+    {GUEST_INPUT_TYPE_WANTED, &guest_input_type_wanted_entry},
+    {GUEST_INPUT_KEY_WANTED, &guest_input_key_wanted_entry},
+    {GUEST_INPUT_SENT, &guest_input_sent_entry},
+    {GUEST_INPUT_FAILED, &guest_input_failed_entry},
+    {GUEST_INPUT_CAPS_SET, &guest_input_caps_set_entry},
+    {GUEST_INPUT_SEED_SET, &guest_input_seed_set_entry},
+    {GUEST_INPUT_FRAME_SET, &guest_input_frame_set_entry},
+    {GUEST_INPUT_RUN_STARTED, &guest_input_run_started_entry},
+    {GUEST_SCREEN_WANTED, &guest_screen_wanted_entry},
+    {GUEST_SCREEN_CAPTURED, &guest_screen_captured_entry},
+    {GUEST_SCREEN_FAILED, &guest_screen_failed_entry},
+    {GUEST_SCREEN_SIZE_SET, &guest_screen_size_set_entry},
+    {GUEST_CONSOLE_PROBED, &guest_console_probed_entry},
+    {GUEST_CONSOLE_TICK, &guest_console_tick_entry},
+    {GUEST_CONSOLE_SETTINGS_SET, &guest_console_settings_set_entry},
+    {GUEST_CONSOLE_LANDMARK_SET, &guest_console_landmark_set_entry},
+    {GUEST_CONSOLE_LANDMARK_CHECKED, &guest_console_landmark_checked_entry},
+    {WORK_PLAYBOOK_LOADED, &work_playbook_loaded_entry},
+    {WORK_READBACK_LOADED, &work_readback_loaded_entry},
+    {WORK_STEP_CLASSES_SET, &work_step_classes_set_entry},
+    {WORK_RETENTION_SET, &work_retention_set_entry},
+    {WORK_SITE_REST_SET, &work_site_rest_set_entry},
+    {WORK_SITE_HOURS_SET, &work_site_hours_set_entry},
+    {WORK_RUN_WANTED, &work_run_wanted_entry},
+    {WORK_TYPED_CONTENT, &work_typed_content_entry},
+    {WORK_PREVIEW_FIELDS, &work_preview_fields_entry},
+    {WORK_VERIFY_ANSWERED, &work_verify_answered_entry},
+    {WORK_VERIFY_REPLIED, &work_verify_replied_entry},
+    {WORK_VERIFY_USAGE, &work_verify_usage_entry},
+    {WORK_READBACK_ADDRESS, &work_readback_address_entry},
+    {WORK_SITE_CLEARED, &work_site_cleared_entry},
+    {WORK_TICK, &work_tick_entry},
+    {WORK_GUEST_INPUT_REFUSED, &work_guest_input_refused_entry},
+    {WORK_GUEST_SCREEN_FRAME, &work_guest_screen_frame_entry},
+    {WORK_GUEST_SCREEN_REFUSED, &work_guest_screen_refused_entry},
+    {WORK_GUEST_CONSOLE_LOCKED, &work_guest_console_locked_entry},
+};
+
+static const ev_kind_ref desk_outlets[DESK_OUTLET_COUNT] = {
+    {GUEST_DRIVER_POINTER_MOVE, &guest_driver_pointer_move_entry},
+    {GUEST_DRIVER_BUTTON, &guest_driver_button_entry},
+    {GUEST_DRIVER_KEY, &guest_driver_key_entry},
+    {GUEST_SCREEN_WANTED, &guest_screen_wanted_entry},
+    {GUEST_INPUT_REFUSED, &guest_input_refused_entry},
+    {GUEST_SCREEN_FRAME, &guest_screen_frame_entry},
+    {GUEST_SCREEN_REFUSED, &guest_screen_refused_entry},
+    {GUEST_CONSOLE_LOCKED, &guest_console_locked_entry},
+    {GUEST_CONSOLE_UNLOCKED, &guest_console_unlocked_entry},
+    {GUEST_CONSOLE_LANDMARK_WANTED, &guest_console_landmark_wanted_entry},
+    {GUEST_CONSOLE_STOP_REQUESTED, &guest_console_stop_requested_entry},
+    {WORK_GUEST_CLICK_WANTED, &work_guest_click_wanted_entry},
+    {WORK_GUEST_TYPE_WANTED, &work_guest_type_wanted_entry},
+    {WORK_GUEST_KEY_WANTED, &work_guest_key_wanted_entry},
+    {WORK_GUEST_SCREEN_WANTED, &work_guest_screen_wanted_entry},
+    {WORK_RUN_STARTED, &work_run_started_entry},
+    {WORK_VERIFY_ASKED, &work_verify_asked_entry},
+    {WORK_PREVIEW_ASKED, &work_preview_asked_entry},
+    {WORK_PREVIEW_ENDED, &work_preview_ended_entry},
+    {WORK_GATE_OPENED, &work_gate_opened_entry},
+    {WORK_GATE_REFUSED, &work_gate_refused_entry},
+    {WORK_GATE_RESULT, &work_gate_result_entry},
+    {WORK_RUN_ENDED, &work_run_ended_entry},
+    {WORK_READBACK_STARTED, &work_readback_started_entry},
+    {WORK_READBACK_ENDED, &work_readback_ended_entry},
+    {WORK_FRAME_REMOVED, &work_frame_removed_entry},
+    {WORK_PERSON_NEEDED, &work_person_needed_entry},
+    {WORK_SITE_START_REFUSED, &work_site_start_refused_entry},
+    {WORK_SITE_CLEAR_REFUSED, &work_site_clear_refused_entry},
+    {WORK_RUN_STOP_DETAIL, &work_run_stop_detail_entry},
+    {WORK_REJECTED, &work_rejected_entry},
+};
+
+const ev_system desk_system = {
+    .name = "desk",
+    .subsystems = desk_subsystems,
+    .subsystem_count = sizeof desk_subsystems / sizeof desk_subsystems[0],
+    .foreign = NULL,
+    .shared = NULL,
+    .shared_count = 0,
+    .inputs = desk_inputs,
+    .input_count = DESK_INPUT_COUNT,
+    .outlets = desk_outlets,
+    .outlet_count = DESK_OUTLET_COUNT,
+    .step_bytes = DESK_STEP_BYTES,
+    .inbox_bytes = DESK_INBOX_BYTES,
+    .inbox_inputs = DESK_INBOX_INPUTS,
+};

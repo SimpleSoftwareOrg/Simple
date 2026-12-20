@@ -9,7 +9,7 @@
 static void t_guest_catalog_pins_limits_and_kinds(ctest_t *test) {
     CHECK_EQ_STR(test, guest_catalog.name, "desk.guest");
     CHECK_EQ_U64(test, guest_catalog.scope, 1);
-    CHECK_EQ_U64(test, guest_catalog.entry_count, 28);
+    CHECK_EQ_U64(test, guest_catalog.entry_count, 31);
     CHECK_EQ_U64(test, GUEST_INPUT_CLICK_WANTED, 4096);
     CHECK_EQ_U64(test, GUEST_INPUT_TYPE_WANTED, 4097);
     CHECK_EQ_U64(test, GUEST_INPUT_KEY_WANTED, 4098);
@@ -188,6 +188,30 @@ static void t_guest_console_entries_and_ranges(ctest_t *test) {
     CHECK_EQ_I64(test, evcat_values(&guest_console_stop_requested_entry, raw_stop, 8), EVCAT_OUT_OF_RANGE);
 }
 
+static void t_guest_driver_entries_and_ranges(ctest_t *test) {
+    guest_input_button button = {.button = 1, .pressed = 1};
+    guest_input_key key_event = {.key_code = 73, .pressed = 0};
+    unsigned char raw_button[16];
+    unsigned char raw_key[16];
+    CHECK_EQ_U64(test, GUEST_DRIVER_POINTER_MOVE, 4124);
+    CHECK_EQ_U64(test, GUEST_DRIVER_BUTTON, 4125);
+    CHECK_EQ_U64(test, GUEST_DRIVER_KEY, 4126);
+    CHECK_EQ_U64(test, GUEST_ENTRIES, 31);
+    CHECK_EQ_I64(test, guest_catalog.entries[28]->border, EV_EXTERNAL);
+    CHECK_EQ_I64(test, guest_catalog.entries[29]->border, EV_EXTERNAL);
+    CHECK_EQ_I64(test, guest_catalog.entries[30]->border, EV_EXTERNAL);
+    memcpy(raw_button, &button, sizeof button);
+    memcpy(raw_key, &key_event, sizeof key_event);
+    CHECK_EQ_I64(test, evcat_values(&guest_driver_button_entry, raw_button, 16), EVCAT_VALID);
+    CHECK_EQ_I64(test, evcat_values(&guest_driver_key_entry, raw_key, 16), EVCAT_VALID);
+    button.button = 0;
+    key_event.key_code = 74;
+    memcpy(raw_button, &button, sizeof button);
+    memcpy(raw_key, &key_event, sizeof key_event);
+    CHECK_EQ_I64(test, evcat_values(&guest_driver_button_entry, raw_button, 16), EVCAT_OUT_OF_RANGE);
+    CHECK_EQ_I64(test, evcat_values(&guest_driver_key_entry, raw_key, 16), EVCAT_OUT_OF_RANGE);
+}
+
 CTEST_SUITE("guest_catalog",
             {"guest_catalog_pins_limits_and_kinds", t_guest_catalog_pins_limits_and_kinds},
             {"guest_catalog_pins_screen_kinds_and_limits", t_guest_catalog_pins_screen_kinds_and_limits},
@@ -196,4 +220,5 @@ CTEST_SUITE("guest_catalog",
             {"guest_output_ranges_checked", t_guest_output_ranges_checked},
             {"guest_reserved_bytes_must_be_zero", t_guest_reserved_bytes_must_be_zero},
             {"guest_screen_ranges_checked", t_guest_screen_ranges_checked},
-            {"guest_console_entries_and_ranges", t_guest_console_entries_and_ranges})
+            {"guest_console_entries_and_ranges", t_guest_console_entries_and_ranges},
+            {"guest_driver_entries_and_ranges", t_guest_driver_entries_and_ranges})

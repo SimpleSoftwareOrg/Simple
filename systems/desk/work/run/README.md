@@ -11,9 +11,10 @@ Holds no writable static data, performs no I/O, reads no clock, and calls no oth
   `run_pack_playbook` builds the event payload from a step array; `run_load_playbook` validates and stores
   a step array directly into caller-owned `run_state`.
   Loading a playbook while a run is active emits `work.rejected` (`WORK_REJECT_BUSY`, 1).
-- **Single active run:** `work.run_wanted` starts one run (`work.run_started`) when no run is active,
-  flags are valid, and the playbook hash matches.
-  A second `work.run_wanted` while active emits `work.rejected` (`WORK_REJECT_BUSY`, 1).
+- **Single active run:** `work.site_start_allowed` (emitted internally by `work.site_rest` after checking
+  `work.run_wanted`) starts one run (`work.run_started`) when no run is active, flags are valid, and the
+  playbook hash matches.
+  A second start while active emits `work.rejected` (`WORK_REJECT_BUSY`, 1).
 - **Step walk:** each step moves through `WORK_PHASE_ACT` (1), `WORK_PHASE_CAPTURE` (2), and
   `WORK_PHASE_CHECK` (3):
   - `ACT` emits `work.step_started` and the guest input request (`guest.input_click_wanted`,
@@ -21,10 +22,17 @@ Holds no writable static data, performs no I/O, reads no clock, and calls no oth
     `guest.input_click_wanted` with `GUEST_BTN_LEFT` because `desk.guest` has no external move-only entry.
     `wait` steps skip `ACT` and start directly in `CAPTURE`.
   - On `work.tick`, `ACT` advances to `CAPTURE` by emitting `guest.screen_wanted`.
-  - On `guest.screen_frame`, `CAPTURE` advances to `CHECK` by emitting `work.verify_asked` with the
-    frame hash and closed question code.
-  - On `work.verify_answered`, positive answers finish the step (`work.step_ended`) and advance or
-    complete the run (`work.run_ended` with `WORK_RESULT_DONE`).
+  - On `guest.screen_frame`, preview steps emit `work.typed_content` and `work.typed_fields` (SHA-256 hashes
+    and lengths of `text_ref` values, no text) and wait for `work.preview_ended`; other steps emit
+    `work.verify_asked` with the frame hash and closed question code.
+  - On `work.verify_replied` with `WORK_QKIND_STEP` (1) (or legacy `work.verify_answered`), positive answers
+    finish the step (`work.step_ended`) and advance the run.
+    After a final submit step, `run` enters `RUN_STATE_WAIT_READBACK` (7) and waits for `work.readback_ended`
+    (`LIVE` ends `WORK_RESULT_DONE`; otherwise `WORK_RESULT_UNKNOWN`, never submitting twice).
+  - On `work.preview_ended`, failure emits `work.run_stop_detail` with `detail = fields_checked - 1` and
+    stops the run before the gate.
+  - Stopping before advancing to the next step emits `work.run_ended` without a `work.step_ended` for the
+    unstarted step.
 - **Caps:** every wait counts ticks delivered as `work.tick` events against both the step `cap_ticks` and
   the run `wait_budget_ticks`. Total steps started are checked against `step_cap` (default 64).
   Screen mismatch retries on `WORK_QID_SCREEN_MATCHES` are checked against `max_repeats`.
@@ -53,6 +61,7 @@ Holds no writable static data, performs no I/O, reads no clock, and calls no oth
 ## Selectors
 
 `run_is_active`, `run_active_id`, `run_current_step`, `run_current_phase`, `run_current_state`,
-`run_last_result`, `run_last_stop_reason`, `run_last_next_action`, `run_gate_is_open`,
+`run_last_result`, `run_last_stop_reason`, `run_last_stop_detail`, `run_last_next_action`,
+`run_waiting_readback`, `run_gate_is_open`,
 `run_console_is_locked`, `run_step_attempts`, `run_steps_taken`, `run_step_wait_ticks`,
 `run_total_wait_ticks`.

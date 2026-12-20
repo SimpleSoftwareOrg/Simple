@@ -40,6 +40,9 @@ bool run_emit_work_run_started(ev_out *out, const work_run_started *event);
 bool run_emit_work_step_started(ev_out *out, const work_step_started *event);
 bool run_emit_work_step_ended(ev_out *out, const work_step_ended *event);
 bool run_emit_work_verify_asked(ev_out *out, const work_verify_asked *event);
+bool run_emit_work_typed_content(ev_out *out, const work_typed_content *event);
+unsigned char *run_emit_work_typed_fields(ev_out *out, const work_typed_fields *event, uint32_t tail_bytes);
+bool run_emit_work_run_stop_detail(ev_out *out, const work_run_stop_detail *event);
 bool run_emit_work_run_ended(ev_out *out, const work_run_ended *event);
 bool run_emit_work_rejected(ev_out *out, const work_rejected *event);
 bool run_emit_guest_input_click_wanted(ev_out *out, const guest_input_click_wanted *event);
@@ -69,18 +72,23 @@ void run_emit_reject(ev_out *out, uint32_t run_id, uint16_t reason, uint16_t det
 bool run_emit_step_input(const run_step *step, uint16_t site_id, uint16_t step_index, ev_out *out);
 bool run_emit_input_for_step(const run_state *state, uint16_t step_index, ev_out *out);
 bool run_emit_capture_for_step(uint16_t step_index, ev_out *out);
+bool run_emit_typed_for_preview(const run_state *state, ev_out *out);
 void run_advance_to_step(const run_state *state, uint16_t step_index, ev_out *out);
 void run_start_step_after_wanted(const run_state *state, const work_run_started *started, ev_out *out);
 void run_retry_step(const run_state *state, uint32_t attempt, ev_out *out);
 
 void run_on_playbook(const ev_view *view, const ev_head *head, const work_playbook_loaded *event, ev_out *out);
+void run_on_start_allowed(const ev_view *view, const ev_head *head, const work_site_start_allowed *event, ev_out *out);
 void run_on_run_wanted(const ev_view *view, const ev_head *head, const work_run_wanted *event, ev_out *out);
 void run_on_tick(const ev_view *view, const ev_head *head, const work_tick *event, ev_out *out);
-void run_on_screen_frame(const ev_view *view, const ev_head *head, const guest_screen_frame *event, ev_out *out);
+void run_on_screen_frame(const ev_view *view, const ev_head *head, const work_guest_screen_frame *event, ev_out *out);
 void run_on_verify_answered(const ev_view *view, const ev_head *head, const work_verify_answered *event, ev_out *out);
-void run_on_console_locked(const ev_view *view, const ev_head *head, const guest_console_locked *event, ev_out *out);
-void run_on_input_refused(const ev_view *view, const ev_head *head, const guest_input_refused *event, ev_out *out);
-void run_on_screen_refused(const ev_view *view, const ev_head *head, const guest_screen_refused *event, ev_out *out);
+void run_on_verify_replied(const ev_view *view, const ev_head *head, const work_verify_replied *event, ev_out *out);
+void run_on_preview_ended(const ev_view *view, const ev_head *head, const work_preview_ended *event, ev_out *out);
+void run_on_readback_ended(const ev_view *view, const ev_head *head, const work_readback_ended *event, ev_out *out);
+void run_on_console_locked(const ev_view *view, const ev_head *head, const work_guest_console_locked *event, ev_out *out);
+void run_on_input_refused(const ev_view *view, const ev_head *head, const work_guest_input_refused *event, ev_out *out);
+void run_on_screen_refused(const ev_view *view, const ev_head *head, const work_guest_screen_refused *event, ev_out *out);
 void run_on_started(const ev_view *view, const ev_head *head, const ev_started *event, ev_out *out);
 
 void run_state_on_playbook(run_state *state, const ev_head *head, const work_playbook_loaded *event, ev_bytes tail);
@@ -89,12 +97,14 @@ void run_state_on_step_started(run_state *state, const ev_head *head, const work
 void run_state_on_step_ended(run_state *state, const ev_head *head, const work_step_ended *event);
 void run_state_on_verify_asked(run_state *state, const ev_head *head, const work_verify_asked *event);
 void run_state_on_verify_answered(run_state *state, const ev_head *head, const work_verify_answered *event);
+void run_state_on_verify_replied(run_state *state, const ev_head *head, const work_verify_replied *event);
+void run_state_on_run_stop_detail(run_state *state, const ev_head *head, const work_run_stop_detail *event);
 void run_state_on_gate_opened(run_state *state, const ev_head *head, const work_gate_opened *event);
 void run_state_on_gate_refused(run_state *state, const ev_head *head, const work_gate_refused *event);
 void run_state_on_run_ended(run_state *state, const ev_head *head, const work_run_ended *event);
 void run_state_on_tick(run_state *state, const ev_head *head, const work_tick *event);
-void run_state_on_screen_frame(run_state *state, const ev_head *head, const guest_screen_frame *event);
-void run_state_on_console_locked(run_state *state, const ev_head *head, const guest_console_locked *event);
+void run_state_on_screen_frame(run_state *state, const ev_head *head, const work_guest_screen_frame *event);
+void run_state_on_console_locked(run_state *state, const ev_head *head, const work_guest_console_locked *event);
 void run_state_on_console_unlocked(run_state *state, const ev_head *head, const guest_console_unlocked *event);
 
 #endif

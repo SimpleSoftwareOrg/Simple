@@ -85,6 +85,7 @@ typedef struct evidence_state {
     uint32_t short_span_s;
     uint32_t keep_span_s;
     uint32_t active_run_id;
+    uint32_t active_rb_run_id;
     uint32_t next_playbook_version;
     uint32_t next_run_order;
     uint32_t run_count;
@@ -93,8 +94,9 @@ typedef struct evidence_state {
     uint32_t playbook_count;
     uint16_t current_step_index;
     uint8_t has_active_run;
+    uint8_t has_active_rb;
     uint8_t has_tick_time;
-    uint8_t reserved[4];
+    uint8_t reserved[7];
     evidence_run runs[EVIDENCE_MAX_RUNS];
     evidence_frame frames[EVIDENCE_MAX_FRAMES];
     evidence_exchange exchanges[EVIDENCE_MAX_EXCHANGES];

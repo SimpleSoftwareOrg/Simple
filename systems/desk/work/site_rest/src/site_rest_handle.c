@@ -2,16 +2,33 @@
 
 #include "systems/desk/work/site_rest/src/site_rest_internal.h"
 
+static void site_rest_emit_allowed(const work_run_wanted *event, ev_out *out) {
+    work_site_start_allowed allowed;
+    memset(&allowed, 0, sizeof allowed);
+    memcpy(allowed.job_id, event->job_id, WORK_SEAMS_JOB_ID_BYTES);
+    memcpy(allowed.pub_id, event->pub_id, WORK_SEAMS_PUB_ID_BYTES);
+    memcpy(allowed.playbook_hash, event->playbook_hash, WORK_HASH_BYTES);
+    memcpy(allowed.content_hash, event->content_hash, WORK_HASH_BYTES);
+    allowed.site_id = event->site_id;
+    allowed.flags = event->flags;
+    (void)site_rest_emit_start_allowed(out, &allowed);
+}
+
 void site_rest_on_run_wanted(const ev_view *view, const ev_head *head,
                              const work_run_wanted *event, ev_out *out) {
     const site_rest_state *state = site_rest_read_state(view);
+    uint8_t site_key[WORK_HASH_BYTES];
     site_rest_decision decision;
     work_site_start_refused refused;
     if (state == NULL) return;
-    decision = site_rest_may_start(state, event->playbook_hash, head->time_us);
-    if (decision.allowed != 0u) return;
+    site_rest_site_key(event->site_id, site_key);
+    decision = site_rest_may_start(state, site_key, head->time_us);
+    if (decision.allowed != 0u) {
+        site_rest_emit_allowed(event, out);
+        return;
+    }
     memset(&refused, 0, sizeof refused);
-    memcpy(refused.site_key, event->playbook_hash, WORK_HASH_BYTES);
+    memcpy(refused.site_key, site_key, WORK_HASH_BYTES);
     refused.until_us = decision.until_us;
     refused.run_id = decision.run_id;
     refused.reason = decision.reason;
@@ -58,6 +75,7 @@ void site_rest_on_readback_ended(const ev_view *view, const ev_head *head,
     const uint8_t *site_key;
     work_person_needed candidate;
     if (state == NULL || event->next_action != WORK_NEXT_PERSON) return;
+    if (state->has_active_run != 0u && state->active_run_id == event->run_id) return;
     site_key = site_rest_find_run_site(state, event->run_id);
     if (site_key == NULL) return;
     memset(&candidate, 0, sizeof candidate);

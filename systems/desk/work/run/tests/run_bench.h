@@ -9,15 +9,15 @@
 #include "systems/desk/work/run/run.h"
 
 enum {
-    RUN_BENCH_FOREIGN_CLICK = EV_SCOPE_FOREIGN * EV_SCOPE_KINDS + 0,
-    RUN_BENCH_FOREIGN_TYPE = EV_SCOPE_FOREIGN * EV_SCOPE_KINDS + 1,
-    RUN_BENCH_FOREIGN_KEY = EV_SCOPE_FOREIGN * EV_SCOPE_KINDS + 2,
-    RUN_BENCH_FOREIGN_SCREEN_WANTED = EV_SCOPE_FOREIGN * EV_SCOPE_KINDS + 3,
-    RUN_BENCH_FOREIGN_INPUT_REFUSED = EV_SCOPE_FOREIGN * EV_SCOPE_KINDS + 4,
-    RUN_BENCH_FOREIGN_SCREEN_FRAME = EV_SCOPE_FOREIGN * EV_SCOPE_KINDS + 5,
-    RUN_BENCH_FOREIGN_SCREEN_REFUSED = EV_SCOPE_FOREIGN * EV_SCOPE_KINDS + 6,
-    RUN_BENCH_FOREIGN_CONSOLE_LOCKED = EV_SCOPE_FOREIGN * EV_SCOPE_KINDS + 7,
-    RUN_BENCH_FOREIGN_CONSOLE_UNLOCKED = EV_SCOPE_FOREIGN * EV_SCOPE_KINDS + 8
+    RUN_BENCH_FOREIGN_CLICK = WORK_GUEST_CLICK_WANTED,
+    RUN_BENCH_FOREIGN_TYPE = WORK_GUEST_TYPE_WANTED,
+    RUN_BENCH_FOREIGN_KEY = WORK_GUEST_KEY_WANTED,
+    RUN_BENCH_FOREIGN_SCREEN_WANTED = WORK_GUEST_SCREEN_WANTED,
+    RUN_BENCH_FOREIGN_INPUT_REFUSED = WORK_GUEST_INPUT_REFUSED,
+    RUN_BENCH_FOREIGN_SCREEN_FRAME = WORK_GUEST_SCREEN_FRAME,
+    RUN_BENCH_FOREIGN_SCREEN_REFUSED = WORK_GUEST_SCREEN_REFUSED,
+    RUN_BENCH_FOREIGN_CONSOLE_LOCKED = WORK_GUEST_CONSOLE_LOCKED,
+    RUN_BENCH_FOREIGN_CONSOLE_UNLOCKED = EV_SCOPE_FOREIGN * EV_SCOPE_KINDS + 0
 };
 
 enum {
@@ -54,6 +54,9 @@ evtest_rc run_bench_want(uint8_t flags, uint8_t hash_seed);
 evtest_rc run_bench_tick(uint32_t count);
 evtest_rc run_bench_frame(uint8_t seed, uint32_t step_num);
 evtest_rc run_bench_answer(uint8_t answer_code, uint32_t run_id, uint16_t step_index);
+evtest_rc run_bench_replied(uint8_t qkind, uint8_t answer_code, uint32_t run_id, uint16_t step_index);
+evtest_rc run_bench_preview_ended(uint32_t run_id, uint16_t step_index, uint8_t passed, uint8_t fields_checked);
+evtest_rc run_bench_readback_ended(uint32_t run_id, uint8_t result, uint8_t stop_reason, uint8_t next_action);
 evtest_rc run_bench_gate_open(uint32_t run_id, uint16_t step_index);
 evtest_rc run_bench_gate_refuse(uint32_t run_id, uint16_t step_index, uint8_t reason);
 evtest_rc run_bench_lock(void);

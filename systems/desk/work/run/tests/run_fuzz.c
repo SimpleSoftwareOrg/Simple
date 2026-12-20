@@ -66,9 +66,9 @@ static void fuzz_copy_ev(const void *src, uint32_t bytes, uint16_t ev_kind, uint
 
 static void fuzz_build_work_event(uint8_t choice, const uint8_t *rec, uint32_t *out_pair) {
     if (choice == 0u) {
-        work_run_wanted event = {0};
+        work_site_start_allowed event = {0};
         event.flags = rec[1];
-        fuzz_copy_ev(&event, sizeof event, WORK_RUN_WANTED, out_pair);
+        fuzz_copy_ev(&event, sizeof event, WORK_SITE_START_ALLOWED, out_pair);
     } else if (choice == 1u) {
         work_tick event = {.count = fuzz_u32(rec, RUN_FUZZ_REC_BYTES, 1)};
         fuzz_copy_ev(&event, sizeof event, WORK_TICK, out_pair);
@@ -77,18 +77,37 @@ static void fuzz_build_work_event(uint8_t choice, const uint8_t *rec, uint32_t *
         run_bench_fill(event.hash, WORK_HASH_BYTES, rec[1]);
         fuzz_copy_ev(&event, sizeof event, RUN_BENCH_FOREIGN_SCREEN_FRAME, out_pair);
     } else {
-        work_verify_answered event = {0};
+        work_verify_replied event = {0};
         event.run_id = fuzz_u32(rec, RUN_FUZZ_REC_BYTES, 1);
         event.step_index = rec[5];
         event.answer_code = rec[6];
+        event.question_kind = rec[7];
+        fuzz_copy_ev(&event, sizeof event, WORK_VERIFY_REPLIED, out_pair);
+    }
+}
+
+static void fuzz_build_extra_event(uint8_t choice, const uint8_t *rec, uint32_t *out_pair) {
+    if (choice == 8u) {
+        work_preview_ended event = {.run_id = fuzz_u32(rec, RUN_FUZZ_REC_BYTES, 1), .step_index = rec[5],
+                                    .passed = rec[6] & 1u, .stop_reason = rec[7], .fields_checked = rec[8]};
+        fuzz_copy_ev(&event, sizeof event, WORK_PREVIEW_ENDED, out_pair);
+    } else if (choice == 9u) {
+        work_readback_ended event = {.run_id = fuzz_u32(rec, RUN_FUZZ_REC_BYTES, 1), .result = rec[5],
+                                     .stop_reason = rec[6], .next_action = rec[7]};
+        fuzz_copy_ev(&event, sizeof event, WORK_READBACK_ENDED, out_pair);
+    } else {
+        work_verify_answered event = {.run_id = fuzz_u32(rec, RUN_FUZZ_REC_BYTES, 1), .step_index = rec[5],
+                                      .answer_code = rec[6]};
         fuzz_copy_ev(&event, sizeof event, WORK_VERIFY_ANSWERED, out_pair);
     }
 }
 
 static void fuzz_build_event(const uint8_t *rec, uint32_t *out_pair) {
-    uint8_t choice = rec[0] % 8u;
+    uint8_t choice = rec[0] % 11u;
     if (choice < 4u) {
         fuzz_build_work_event(choice, rec, out_pair);
+    } else if (choice >= 8u) {
+        fuzz_build_extra_event(choice, rec, out_pair);
     } else if (choice == 4u) {
         guest_console_locked event = {{0}};
         fuzz_copy_ev(&event, sizeof event, RUN_BENCH_FOREIGN_CONSOLE_LOCKED, out_pair);

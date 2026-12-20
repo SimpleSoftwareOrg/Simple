@@ -7,7 +7,9 @@
 #include "lib/rt/evcat/evcat.h"
 #include "systems/desk/work/catalog/work_catalog.h"
 
-enum { OWN_ENTRIES = 12, PAYLOAD_CAP = 7800, HEADER_BYTES = 2, RANGE_ROWS = 19 };
+enum { OWN_ENTRIES = 43, PAYLOAD_CAP = 7800, HEADER_BYTES = 2, RANGE_ROWS = 75, REC_RANGE_ROWS = 4 };
+
+_Static_assert(OWN_ENTRIES == WORK_ENTRIES, "work_values_fuzz covers every entry");
 
 typedef struct span {
     uint8_t offset;
@@ -20,6 +22,8 @@ typedef struct shape {
     uint16_t record_bytes;
     span reserved;
     span count;
+    span part;
+    span rec_reserved;
 } shape;
 
 typedef struct range_row {
@@ -31,22 +35,65 @@ typedef struct range_row {
 } range_row;
 
 static const shape shapes[OWN_ENTRIES] = {
-    {48, 7680, 120, {44, 4}, {40, 2}}, {104, 0, 0, {99, 5}, {0, 0}},
-    {112, 0, 0, {105, 7}, {0, 0}},     {16, 0, 0, {12, 4}, {0, 0}},
-    {16, 0, 0, {8, 8}, {0, 0}},        {48, 0, 0, {39, 9}, {0, 0}},
-    {48, 0, 0, {44, 4}, {0, 0}},       {40, 0, 0, {38, 2}, {0, 0}},
-    {40, 0, 0, {39, 1}, {0, 0}},       {48, 0, 0, {41, 7}, {0, 0}},
-    {16, 0, 0, {8, 8}, {0, 0}},        {8, 0, 0, {4, 4}, {0, 0}},
+    {48, 7680, 120, {44, 4}, {40, 2}, {0, 0}, {21, 3}},   {104, 0, 0, {99, 5}, {0, 0}, {0, 0}, {0, 0}},
+    {112, 0, 0, {105, 7}, {0, 0}, {0, 0}, {0, 0}},        {16, 0, 0, {12, 4}, {0, 0}, {0, 0}, {0, 0}},
+    {16, 0, 0, {8, 8}, {0, 0}, {0, 0}, {0, 0}},           {48, 0, 0, {39, 9}, {0, 0}, {0, 0}, {0, 0}},
+    {48, 0, 0, {44, 4}, {0, 0}, {0, 0}, {0, 0}},          {40, 0, 0, {38, 2}, {0, 0}, {0, 0}, {0, 0}},
+    {40, 0, 0, {39, 1}, {0, 0}, {0, 0}, {0, 0}},          {48, 0, 0, {41, 7}, {0, 0}, {0, 0}, {0, 0}},
+    {16, 0, 0, {8, 8}, {0, 0}, {0, 0}, {0, 0}},           {8, 0, 0, {4, 4}, {0, 0}, {0, 0}, {0, 0}},
+    {40, 0, 0, {38, 2}, {0, 0}, {0, 0}, {0, 0}},          {48, 480, 40, {40, 8}, {38, 2}, {0, 0}, {33, 7}},
+    {80, 0, 0, {72, 8}, {0, 0}, {0, 0}, {0, 0}},          {48, 0, 0, {42, 6}, {0, 0}, {0, 0}, {0, 0}},
+    {80, 0, 0, {73, 7}, {0, 0}, {0, 0}, {0, 0}},          {48, 1920, 120, {40, 8}, {36, 2}, {0, 0}, {21, 3}},
+    {48, 0, 0, {41, 7}, {0, 0}, {0, 0}, {0, 0}},          {16, 512, 0, {8, 8}, {0, 0}, {6, 2}, {0, 0}},
+    {80, 512, 0, {75, 5}, {0, 0}, {70, 2}, {0, 0}},       {40, 64, 1, {34, 6}, {32, 2}, {0, 0}, {0, 0}},
+    {16, 0, 0, {8, 8}, {0, 0}, {0, 0}, {0, 0}},           {56, 0, 0, {47, 9}, {0, 0}, {0, 0}, {0, 0}},
+    {48, 0, 0, {0, 0}, {0, 0}, {0, 0}, {0, 0}},           {24, 0, 0, {12, 12}, {0, 0}, {0, 0}, {0, 0}},
+    {16, 0, 0, {5, 11}, {0, 0}, {0, 0}, {0, 0}},          {48, 0, 0, {45, 3}, {0, 0}, {0, 0}, {0, 0}},
+    {48, 0, 0, {38, 10}, {0, 0}, {0, 0}, {0, 0}},         {48, 0, 0, {45, 3}, {0, 0}, {0, 0}, {0, 0}},
+    {56, 0, 0, {46, 10}, {0, 0}, {0, 0}, {0, 0}},         {16, 0, 0, {12, 4}, {0, 0}, {0, 0}, {0, 0}},
+    {8, 2048, 0, {2, 6}, {0, 0}, {0, 2}, {0, 0}},         {8, 0, 0, {6, 2}, {0, 0}, {0, 0}, {0, 0}},
+    {8, 0, 0, {5, 3}, {0, 0}, {0, 0}, {0, 0}},            {8, 0, 0, {4, 4}, {0, 0}, {0, 0}, {0, 0}},
+    {64, 0, 0, {57, 7}, {0, 0}, {0, 0}, {0, 0}},          {8, 0, 0, {4, 4}, {0, 0}, {0, 0}, {0, 0}},
+    {8, 0, 0, {0, 8}, {0, 0}, {0, 0}, {0, 0}},            {104, 0, 0, {99, 5}, {0, 0}, {0, 0}, {0, 0}},
+    {48, 480, 40, {40, 8}, {38, 2}, {0, 0}, {35, 5}},     {16, 0, 0, {9, 7}, {0, 0}, {0, 0}, {0, 0}},
+    {48, 0, 0, {45, 3}, {0, 0}, {0, 0}, {0, 0}},
 };
 
 static const range_row ranges[RANGE_ROWS] = {
-    {0, 40, 2, 0, 64}, {2, 100, 2, 1, 64}, {2, 104, 1, 0, 3},
-    {3, 4, 2, 0, 63},  {3, 6, 1, 1, 6},    {3, 7, 1, 1, 3},
-    {4, 4, 2, 0, 63},  {4, 6, 1, 1, 4},    {4, 7, 1, 0, 7},
-    {5, 36, 2, 0, 63}, {5, 38, 1, 1, 8},   {7, 36, 2, 0, 63},
-    {8, 36, 2, 0, 63}, {8, 38, 1, 1, 4},   {9, 36, 2, 0, 63},
-    {9, 38, 1, 1, 4},  {9, 39, 1, 0, 7},   {9, 40, 1, 0, 2},
-    {10, 4, 2, 1, 9},
+    {0, 40, 2, 0, 64},          {2, 100, 2, 1, 64},         {2, 104, 1, 0, 3},
+    {3, 4, 2, 0, 63},           {3, 6, 1, 1, 6},            {3, 7, 1, 1, 3},
+    {4, 4, 2, 0, 63},           {4, 6, 1, 1, 4},            {4, 7, 1, 0, 7},
+    {5, 36, 2, 0, 63},          {5, 38, 1, 1, 8},           {7, 36, 2, 0, 63},
+    {8, 36, 2, 0, 63},          {8, 38, 1, 1, 4},           {9, 36, 2, 0, 63},
+    {9, 38, 1, 1, 4},           {9, 39, 1, 0, 7},           {9, 40, 1, 0, 2},
+    {10, 4, 2, 1, 9},           {12, 36, 2, 0, 63},         {13, 36, 2, 0, 63},
+    {13, 38, 2, 1, 12},         {14, 68, 2, 0, 63},         {14, 70, 1, 1, 8},
+    {14, 71, 1, 1, 10},         {15, 36, 2, 0, 63},         {15, 38, 1, 0, 1},
+    {15, 39, 1, 0, 7},          {15, 40, 1, 0, 10},         {15, 41, 1, 0, 12},
+    {16, 68, 2, 0, 63},         {16, 70, 1, 1, 4},          {16, 71, 1, 0, 6},
+    {16, 72, 1, 0, 2},          {17, 32, 2, 0, 16},         {17, 34, 2, 0, 3600},
+    {17, 36, 2, 1, 16},         {17, 38, 2, 0, 15},         {18, 36, 2, 1, 16},
+    {18, 38, 2, 1, 16},         {18, 40, 1, 1, 2},          {19, 4, 2, 0, 15},
+    {19, 6, 2, 0, 512},         {20, 68, 2, 0, 16},         {20, 70, 2, 0, 512},
+    {20, 72, 1, 1, 2},          {20, 73, 1, 0, 2},          {20, 74, 1, 0, 7},
+    {21, 32, 2, 1, 64},         {22, 0, 4, 3600, 2592000},  {22, 4, 4, 604800, 63072000},
+    {23, 44, 2, 0, 63},         {23, 46, 1, 1, 2},          {24, 44, 2, 0, 63},
+    {24, 46, 1, 1, 8},          {24, 47, 1, 1, 8},          {25, 0, 4, 3600, 2592000},
+    {25, 4, 4, 0, 2592000},     {25, 8, 4, 0, 86400},       {26, 0, 2, 0, 1439},
+    {26, 2, 2, 0, 1439},        {26, 4, 1, 0, 1},           {27, 40, 4, 1, 4294967295},
+    {27, 44, 1, 0, 7},          {28, 36, 1, 1, 4},          {28, 37, 1, 0, 7},
+    {29, 44, 1, 0, 7},          {30, 44, 1, 1, 5},          {30, 45, 1, 0, 7},
+    {32, 0, 2, 0, 2048},        {35, 0, 2, 1, 12},          {36, 12, 4, 1, 16777216},
+    {36, 16, 4, 1, 16384},      {36, 20, 4, 1, 16384},      {36, 56, 1, 0, 1},
+};
+
+static const range_row rec_ranges[REC_RANGE_ROWS] = {
+    {13, 32, 1, 1, 10}, {21, 0, 1, 1, 2}, {40, 32, 2, 0, 2048}, {40, 34, 1, 1, 10},
+};
+
+static const range_row extra_ranges[] = {
+    {37, 0, 2, 1, 9}, {40, 36, 2, 0, 63}, {40, 38, 2, 1, 12},
+    {41, 4, 2, 0, 63}, {41, 8, 1, 0, 7},
 };
 
 static unsigned char buffer[PAYLOAD_CAP];
@@ -74,8 +121,11 @@ static bool reserved_nonzero(const shape *model, uint32_t length) {
 
 static bool records_reserved_nonzero(const shape *model, uint32_t length) {
     uint32_t offset = model->fixed;
+    if (model->rec_reserved.bytes == 0u) return false;
     while (offset + model->record_bytes <= length) {
-        if (buffer[offset + 21] != 0 || buffer[offset + 22] != 0 || buffer[offset + 23] != 0) return true;
+        for (uint32_t byte = 0; byte < model->rec_reserved.bytes; byte++) {
+            if (buffer[offset + model->rec_reserved.offset + byte] != 0) return true;
+        }
         offset += model->record_bytes;
     }
     return false;
@@ -87,7 +137,10 @@ static evcat_validity model_layout(const shape *model, uint32_t length) {
     if (length > (uint32_t)model->fixed + model->tail_max) return EVCAT_LONG;
     if (reserved_nonzero(model, length)) return EVCAT_NOT_ZERO;
     remaining = length - model->fixed;
-    if (model->count.bytes != 0) {
+    if (model->part.bytes != 0u && load_le(buffer, model->part.offset, model->part.bytes) != remaining) {
+        return EVCAT_TAIL_MISMATCH;
+    }
+    if (model->count.bytes != 0u) {
         uint64_t count = load_le(buffer, model->count.offset, model->count.bytes);
         if (count * model->record_bytes != remaining) return EVCAT_TAIL_MISMATCH;
         if (records_reserved_nonzero(model, length)) return EVCAT_NOT_ZERO;
@@ -95,32 +148,54 @@ static evcat_validity model_layout(const shape *model, uint32_t length) {
     return EVCAT_VALID;
 }
 
-static evcat_validity model_values(uint8_t entry) {
-    for (size_t index = 0; index < RANGE_ROWS; index++) {
-        if (ranges[index].entry == entry) {
-            int64_t value = (int64_t)load_le(buffer, ranges[index].offset, ranges[index].bytes);
-            if (value < ranges[index].low || value > ranges[index].high) return EVCAT_OUT_OF_RANGE;
+static bool range_row_fails(const range_row *row, uint32_t base) {
+    int64_t value = (int64_t)load_le(buffer, base + row->offset, row->bytes);
+    return value < row->low || value > row->high;
+}
+
+static evcat_validity model_record_values(uint8_t entry, uint32_t length) {
+    const shape *model = &shapes[entry];
+    uint32_t offset = model->fixed;
+    if (model->record_bytes == 0u) return EVCAT_VALID;
+    while (offset + model->record_bytes <= length) {
+        for (size_t index = 0; index < REC_RANGE_ROWS; index++) {
+            if (rec_ranges[index].entry == entry && range_row_fails(&rec_ranges[index], offset)) {
+                return EVCAT_OUT_OF_RANGE;
+            }
         }
+        offset += model->record_bytes;
     }
     return EVCAT_VALID;
 }
 
+static evcat_validity model_values(uint8_t entry, uint32_t length) {
+    size_t extra_count = sizeof extra_ranges / sizeof extra_ranges[0];
+    for (size_t index = 0; index < RANGE_ROWS; index++) {
+        if (ranges[index].entry == entry && range_row_fails(&ranges[index], 0u)) return EVCAT_OUT_OF_RANGE;
+    }
+    for (size_t index = 0; index < extra_count; index++) {
+        if (extra_ranges[index].entry == entry && range_row_fails(&extra_ranges[index], 0u)) {
+            return EVCAT_OUT_OF_RANGE;
+        }
+    }
+    return model_record_values(entry, length);
+}
+
 static void shape_payload(const shape *model, uint32_t *length) {
-    uint32_t tail = *length > model->fixed ? *length - model->fixed : 0;
-    uint32_t count = 0;
+    uint32_t tail = *length > model->fixed ? *length - model->fixed : 0u;
+    uint32_t value = tail;
     if (tail > model->tail_max) tail = model->tail_max;
-    if (model->record_bytes != 0) {
-        count = tail / model->record_bytes;
-        tail = count * model->record_bytes;
+    if (model->record_bytes != 0u) {
+        value = tail / model->record_bytes;
+        tail = value * model->record_bytes;
     }
     *length = model->fixed + tail;
-    memset(buffer + model->reserved.offset, 0, model->reserved.bytes);
-    if (model->count.bytes == 2) {
-        buffer[model->count.offset] = (unsigned char)(count & 0xFFu);
-        buffer[model->count.offset + 1] = (unsigned char)(count >> 8u);
-    }
-    for (uint32_t rec = 0; rec < count; rec++) {
-        memset(buffer + model->fixed + rec * model->record_bytes + 21u, 0, 3u);
+    if (model->reserved.bytes != 0u) memset(buffer + model->reserved.offset, 0, model->reserved.bytes);
+    if (model->part.bytes == 2u) memcpy(buffer + model->part.offset, &tail, 2u);
+    if (model->count.bytes == 2u) memcpy(buffer + model->count.offset, &value, 2u);
+    for (uint32_t rec = 0; model->rec_reserved.bytes != 0u && rec < value; rec++) {
+        uint32_t off = model->fixed + rec * model->record_bytes + model->rec_reserved.offset;
+        memset(buffer + off, 0, model->rec_reserved.bytes);
     }
 }
 
@@ -136,7 +211,10 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     if ((data[1] & 1u) != 0u) shape_payload(&shapes[entry], &length);
     layout = evcat_layout(work_catalog.entries[entry], buffer, length);
     require(layout == model_layout(&shapes[entry], length));
-    if (layout == EVCAT_VALID) require(evcat_values(work_catalog.entries[entry], buffer, length) == model_values(entry));
-    else require((uint32_t)evcat_values(work_catalog.entries[entry], buffer, length) <= EVCAT_OUT_OF_RANGE);
+    if (layout == EVCAT_VALID) {
+        require(evcat_values(work_catalog.entries[entry], buffer, length) == model_values(entry, length));
+    } else {
+        require((uint32_t)evcat_values(work_catalog.entries[entry], buffer, length) <= EVCAT_OUT_OF_RANGE);
+    }
     return 0;
 }

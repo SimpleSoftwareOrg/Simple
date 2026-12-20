@@ -4,6 +4,7 @@ c_library(
     name = "catalog",
     srcs = [
         "guest_catalog.c",
+        "guest_driver_entries.c",
         "guest_entries.c",
     ],
     headers = ["guest_catalog.h"],

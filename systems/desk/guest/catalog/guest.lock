@@ -39,4 +39,11 @@ range field reason 1 9
 26 guest.console_landmark_checked 4a7aaba3a47f7624729b2545cc8331cb0d1e9b02ceb3ebf01c5feb55dc87349e
 27 guest.console_stop_requested 28861a907c35f39f37671ff70f105bd95ab320478cf322448b1c6f3733a36662
 range field reason 1 1
-head 28 89957dc2d3e62af86abd384fff97c2a44b53d9175cf49ad4e0536536757ff55a
+28 guest.driver_pointer_move 3b7c97f5d743b69e6b6334ff239903e66d6075ab35bc6a1b81acc21cfe8b1de9
+29 guest.driver_button 178a6aaf5ef73271a0f5cdd685b3761b1ae58eaed342b7818002c48ac26bce11
+range field button 1 3
+range field pressed 0 1
+30 guest.driver_key f396267d4d61a8ff47a2638ec5cc9100d8f5b64fb8a24d65580c094f2c62b233
+range field key_code 1 73
+range field pressed 0 1
+head 31 9ec79ef2fdb999de05019d7c6c482466cf688cc0dc112b39dcb788be633ec854

@@ -140,12 +140,12 @@ static void verify_readback_emit_missing(const verify_state *state, ev_out *out)
     if (tail != NULL) ev_commit(out);
 }
 
-void verify_readback_begin(const verify_state *state, ev_out *out, uint8_t trigger) {
+void verify_readback_begin_ex(const verify_state *state, ev_out *out, uint8_t trigger, bool emit_missing) {
     work_readback_started started = {0};
     uint16_t max_tries = verify_effective_max_tries(state->readback_max_tries);
     if (state->readback_started_for_run != 0u) return;
     if (state->has_readback == 0u || state->readback_step_count == 0u) {
-        verify_readback_emit_missing(state, out);
+        if (emit_missing) verify_readback_emit_missing(state, out);
         return;
     }
     memcpy(started.job_id, state->active_job_id, sizeof started.job_id);
@@ -156,6 +156,10 @@ void verify_readback_begin(const verify_state *state, ev_out *out, uint8_t trigg
     started.trigger = trigger;
     (void)verify_emit_readback_started(out, &started);
     (void)verify_readback_emit_step(state, 0u, out);
+}
+
+void verify_readback_begin(const verify_state *state, ev_out *out, uint8_t trigger) {
+    verify_readback_begin_ex(state, out, trigger, true);
 }
 
 static void verify_rb_retry_tick(const verify_state *state, const work_tick *event, ev_out *out) {
@@ -184,7 +188,7 @@ void verify_readback_on_tick(const verify_state *state, const work_tick *event, 
     if (state->readback_phase == VERIFY_RB_WAIT_RETRY) verify_rb_retry_tick(state, event, out);
 }
 
-void verify_readback_on_frame(const verify_state *state, const guest_screen_frame *event, ev_out *out) {
+void verify_readback_on_frame(const verify_state *state, const work_guest_screen_frame *event, ev_out *out) {
     if (state->readback_phase != VERIFY_RB_WAIT_FRAME) return;
     if (state->readback_step_count == 0u || state->readback_step_count > WORK_READBACK_STEPS_MAX) return;
     if (state->readback_step_index >= state->readback_step_count) return;

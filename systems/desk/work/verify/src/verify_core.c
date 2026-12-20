@@ -155,6 +155,37 @@ void verify_on_preview_fields(const ev_view *view, const ev_head *head, const wo
     verify_preview_start(state, event, tail.bytes, out);
 }
 
+static void verify_copy_replied(const work_verify_replied *event, work_verify_answered *answered) {
+    memset(answered, 0, sizeof *answered);
+    memcpy(answered->frame_hash, event->frame_hash, sizeof answered->frame_hash);
+    answered->run_id = event->run_id;
+    answered->step_index = event->step_index;
+    answered->point_x = event->point_x;
+    answered->point_y = event->point_y;
+    answered->question_code = event->question_code;
+    answered->answer_code = event->answer_code;
+}
+
+void verify_on_verify_replied(const ev_view *view, const ev_head *head, const work_verify_replied *event,
+                              ev_out *out) {
+    const verify_state *state = verify_read_state(view);
+    work_verify_answered answered;
+    (void)head;
+    if (state == NULL || event->question_kind == WORK_QKIND_STEP) return;
+    verify_copy_replied(event, &answered);
+    if (event->question_kind == WORK_QKIND_PREVIEW && state->preview_phase == VERIFY_PV_ASKING &&
+        state->active != 0u && event->run_id == state->run_id) {
+        verify_preview_answer(state, &answered, out);
+        return;
+    }
+    if (event->question_kind == WORK_QKIND_READBACK && state->readback_phase == VERIFY_RB_WAIT_VERIFY &&
+        event->run_id == state->readback_run_id) {
+        verify_readback_answer(state, &answered, out);
+        return;
+    }
+    verify_emit_reject(out, state->run_id, WORK_REJECT_BAD_ANSWER, event->question_kind);
+}
+
 void verify_on_verify_answered(const ev_view *view, const ev_head *head, const work_verify_answered *event,
                                ev_out *out) {
     const verify_state *state = verify_read_state(view);
@@ -195,7 +226,7 @@ void verify_on_step_ended(const ev_view *view, const ev_head *head, const work_s
     (void)head;
     if (state == NULL || event->run_id != state->run_id) return;
     if (verify_step_end_triggers_readback(state, event)) {
-        verify_readback_begin(state, out, WORK_RB_TRIGGER_SUBMIT);
+        verify_readback_begin_ex(state, out, WORK_RB_TRIGGER_SUBMIT, false);
         return;
     }
     if (verify_step_end_triggers_gate(state, event)) {
@@ -209,7 +240,7 @@ void verify_on_run_ended(const ev_view *view, const ev_head *head, const work_ru
     if (state == NULL || event->run_id != state->run_id) return;
     if (state->gate_open != 0u) verify_close_gate(state, out, WORK_GATE_REFUSE_NOT_READY);
     if (event->result == WORK_RESULT_UNKNOWN || event->next_action == WORK_NEXT_READBACK) {
-        verify_readback_begin(state, out, WORK_RB_TRIGGER_UNKNOWN);
+        verify_readback_begin_ex(state, out, WORK_RB_TRIGGER_UNKNOWN, false);
     }
 }
 
@@ -220,7 +251,7 @@ void verify_on_tick(const ev_view *view, const ev_head *head, const work_tick *e
     verify_readback_on_tick(state, event, out);
 }
 
-void verify_on_screen_frame(const ev_view *view, const ev_head *head, const guest_screen_frame *event, ev_out *out) {
+void verify_on_screen_frame(const ev_view *view, const ev_head *head, const work_guest_screen_frame *event, ev_out *out) {
     const verify_state *state = verify_read_state(view);
     (void)head;
     if (state == NULL) return;
@@ -238,7 +269,7 @@ void verify_on_readback_address(const ev_view *view, const ev_head *head, const 
     }
 }
 
-void verify_on_console_locked(const ev_view *view, const ev_head *head, const guest_console_locked *event,
+void verify_on_console_locked(const ev_view *view, const ev_head *head, const work_guest_console_locked *event,
                               ev_out *out) {
     const verify_state *state = verify_read_state(view);
     (void)head;
@@ -279,6 +310,10 @@ void verify_on_started(const ev_view *view, const ev_head *head, const ev_starte
     if (state->gate_open != 0u) verify_close_gate(state, out, WORK_GATE_REFUSE_NOT_READY);
     if (state->readback_phase >= VERIFY_RB_WALKING && state->readback_phase <= VERIFY_RB_WAIT_RETRY) {
         verify_restart_readback(state, out);
+        return;
+    }
+    if (state->active != 0u && state->readback_started_for_run == 0u && state->has_readback == 0u) {
+        verify_readback_begin_ex(state, out, WORK_RB_TRIGGER_UNKNOWN, true);
     }
 }
 
@@ -361,4 +396,8 @@ bool verify_console_locked_since_preview(const verify_state *state) {
 
 bool verify_has_typed_hash(const verify_state *state) {
     return state != NULL && state->has_typed_hash != 0u;
+}
+
+bool verify_has_typed_fields(const verify_state *state) {
+    return state != NULL && state->has_typed_fields != 0u;
 }

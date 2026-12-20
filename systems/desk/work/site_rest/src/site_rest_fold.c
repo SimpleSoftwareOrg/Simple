@@ -11,10 +11,13 @@ static void site_rest_touch_last_end(site_rest_site *site, int64_t time_us) {
 
 void site_rest_state_on_run_started(site_rest_state *state, const ev_head *head,
                                     const work_run_started *event) {
-    site_rest_site *site = site_rest_alloc_site(state, event->playbook_hash, head->time_us);
+    uint8_t site_key[WORK_HASH_BYTES];
+    site_rest_site *site;
+    site_rest_site_key(event->site_id, site_key);
+    site = site_rest_alloc_site(state, site_key, head->time_us);
     (void)site;
-    site_rest_record_run(state, event->run_id, event->playbook_hash);
-    memcpy(state->active_site_key, event->playbook_hash, WORK_HASH_BYTES);
+    site_rest_record_run(state, event->run_id, site_key);
+    memcpy(state->active_site_key, site_key, WORK_HASH_BYTES);
     state->active_run_id = event->run_id;
     state->has_active_run = 1u;
 }

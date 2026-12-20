@@ -33,6 +33,9 @@ Entry names carry the `guest.` prefix required by `tools/evlock.py lint`.
 | 25 | 4121 | `guest.console_landmark_wanted` | 48 B | none | external |
 | 26 | 4122 | `guest.console_landmark_checked` | 16 B | none | external |
 | 27 | 4123 | `guest.console_stop_requested` | 8 B | none | external |
+| 28 | 4124 | `guest.driver_pointer_move` | 24 B | none | external |
+| 29 | 4125 | `guest.driver_button` | 16 B | none | external |
+| 30 | 4126 | `guest.driver_key` | 16 B | none | external |
 
 ## Ranges and padding
 
@@ -43,6 +46,10 @@ Screen output facts bound `byte_len` (1..16777216), `width` (1..16384), `height`
 `guest.input_type_wanted` bounds `text_bytes` to 0..2048.
 `guest.console_stop_requested` bounds `reason` to 1..1 (`GUEST_STOP_SIGNIN`, "a person is needed: sign in").
 Console probe inputs leave `status` and setting values unbounded so `console_lock` fails closed and ignores invalid settings.
+
+## Fuzz smoke
+
+`guest_values_fuzz` validates all 31 entries, including `guest.driver_*` (28..30).
 
 ## Lock file
 

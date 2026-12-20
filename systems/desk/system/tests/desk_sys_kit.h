@@ -1,0 +1,166 @@
+#ifndef SYSTEMS_DESK_SYSTEM_TESTS_DESK_SYS_KIT_H
+#define SYSTEMS_DESK_SYSTEM_TESTS_DESK_SYS_KIT_H
+
+#include <stdbool.h>
+#include <stdint.h>
+
+#include "lib/rt/evplan/evplan.h"
+#include "lib/rt/evstep/evstep.h"
+#include "lib/rt/evwire/evwire.h"
+#include "lib/rt/rawfile/rawfile.h"
+#include "systems/desk/guest/catalog/guest_catalog.h"
+#include "systems/desk/guest/console_lock/console_lock.h"
+#include "systems/desk/guest/guest_gate/guest_gate.h"
+#include "systems/desk/guest/input/input.h"
+#include "systems/desk/guest/screen/screen.h"
+#include "systems/desk/system/desk_system.h"
+#include "systems/desk/work/catalog/work_catalog.h"
+#include "systems/desk/work/evidence/evidence.h"
+#include "systems/desk/work/run/run.h"
+#include "systems/desk/work/site_rest/site_rest.h"
+#include "systems/desk/work/verify/verify.h"
+
+enum {
+    DESK_KIT_KINDS = 256,
+    DESK_KIT_REFS = 512,
+    DESK_KIT_INSTANCES = 16,
+    DESK_KIT_AREA_BYTES = 262144,
+    DESK_KIT_JOURNAL_BYTES = 1048576,
+    DESK_KIT_QUEUE_CAP = 64,
+    DESK_KIT_PAYLOAD_MAX = 8192,
+    DESK_KIT_RUN_ENDS_MAX = 16,
+    DESK_KIT_RB_ENDS_MAX = 16
+};
+
+typedef struct desk_kit_queued {
+    uint16_t kind;
+    uint16_t reserved;
+    uint32_t len;
+    int64_t time_us;
+    unsigned char payload[DESK_KIT_PAYLOAD_MAX];
+} desk_kit_queued;
+
+typedef struct desk_kit_counters {
+    uint32_t driver_moves;
+    uint32_t driver_buttons;
+    uint32_t driver_keys;
+    uint32_t driver_while_locked;
+    uint32_t driver_after_lock;
+    uint32_t driver_without_landmark;
+    uint32_t captures_wanted;
+    uint32_t captures_while_locked;
+    uint32_t captures_after_lock;
+    uint32_t captures_without_landmark;
+    uint32_t submit_intents;
+    uint32_t submit_in_run;
+    uint32_t submit_max_per_run;
+    uint32_t submit_while_locked;
+    uint32_t submit_while_gate_closed;
+    uint32_t gate_opened_count;
+    uint32_t gate_refused_count;
+    uint32_t run_ended_count;
+    uint32_t rb_started_count;
+    uint32_t rb_ended_count;
+    uint32_t person_needed_count;
+    uint32_t site_refused_count;
+    uint32_t rejected_count;
+    uint32_t preview_ended_count;
+    uint32_t stop_req_count;
+    uint32_t steps_started;
+} desk_kit_counters;
+
+typedef struct desk_sys_kit {
+    const ev_system *systems[1];
+    ev_application application;
+    evplan plan;
+    evwire_report report;
+    _Alignas(8) evplan_kind kinds[DESK_KIT_KINDS];
+    _Alignas(8) evplan_ref refs[DESK_KIT_REFS];
+    _Alignas(8) evplan_instance instances[DESK_KIT_INSTANCES];
+    _Alignas(8) unsigned char area[DESK_KIT_AREA_BYTES];
+    _Alignas(8) unsigned char journal[DESK_KIT_JOURNAL_BYTES];
+    uint32_t journal_used;
+    uint64_t next_seq;
+    int64_t time_us;
+    uint32_t queue_head;
+    uint32_t queue_count;
+    desk_kit_queued queue[DESK_KIT_QUEUE_CAP];
+    desk_kit_queued active_item;
+    desk_kit_counters counts;
+    uint8_t gate_open_track;
+    uint8_t lock_seen;
+    uint8_t landmark_passed_since_lock;
+    uint8_t seen_passed_landmark;
+    uint8_t has_pending_input;
+    uint8_t has_pending_screen;
+    uint8_t has_pending_landmark;
+    uint8_t has_pending_verify;
+    uint8_t has_pending_preview;
+    uint8_t has_pending_readback;
+    uint8_t has_last_site_refused;
+    uint8_t has_last_stop_detail;
+    uint64_t pending_input_id;
+    uint32_t pending_screen_step;
+    guest_console_landmark_wanted pending_landmark;
+    work_verify_asked pending_verify;
+    work_verify_asked pending_readback;
+    work_preview_asked pending_preview;
+    work_preview_ended last_preview_ended;
+    work_run_stop_detail last_stop_detail;
+    work_gate_result last_gate_result;
+    work_site_start_refused last_site_refused;
+    work_person_needed last_person_needed;
+    work_run_ended run_ends[DESK_KIT_RUN_ENDS_MAX];
+    work_readback_ended rb_ends[DESK_KIT_RB_ENDS_MAX];
+    char last_rb_url[WORK_READBACK_URL_MAX];
+    uint16_t last_rb_url_len;
+    uint16_t reserved_pad;
+    uint32_t last_step_records;
+    evstep_rc last_step_rc;
+} desk_sys_kit;
+
+enum {
+    DESK_KIT_JHEAD_BYTES = 32
+};
+
+typedef struct desk_kit_journal_head {
+    uint16_t kind;
+    uint16_t reserved_low;
+    uint32_t len;
+    int64_t time_us;
+    uint64_t seq;
+    uint64_t cause;
+} desk_kit_journal_head;
+
+_Static_assert(sizeof(desk_kit_journal_head) == DESK_KIT_JHEAD_BYTES, "journal head is 32 bytes");
+
+void desk_sys_kit_describe(desk_sys_kit *kit);
+evplan_rc desk_sys_kit_build(desk_sys_kit *kit, evwire_mode mode);
+bool desk_sys_kit_open(desk_sys_kit *kit);
+void desk_sys_kit_fill(uint8_t *dest, uint32_t count, uint8_t seed);
+
+bool desk_sys_kit_step(desk_sys_kit *kit, uint16_t kind, const void *payload, uint32_t len);
+bool desk_sys_kit_restart(desk_sys_kit *kit, uint64_t starts);
+bool desk_sys_kit_journal_append(desk_sys_kit *kit, const ev_head *head, const unsigned char *payload);
+bool desk_sys_kit_enqueue(desk_sys_kit *kit, uint16_t kind, const void *payload, uint32_t len);
+void desk_sys_kit_observe_and_bridge(desk_sys_kit *kit, const ev_head *head, const unsigned char *payload);
+
+bool desk_sys_kit_drain_input(desk_sys_kit *kit);
+bool desk_sys_kit_answer_screen(desk_sys_kit *kit, uint8_t hash_seed);
+bool desk_sys_kit_answer_landmark(desk_sys_kit *kit, uint8_t passed);
+bool desk_sys_kit_answer_verify(desk_sys_kit *kit, uint8_t answer_code);
+bool desk_sys_kit_answer_readback(desk_sys_kit *kit, uint8_t answer_code);
+bool desk_sys_kit_answer_preview(desk_sys_kit *kit, uint8_t answer_code);
+bool desk_sys_kit_unlock_site(desk_sys_kit *kit, uint16_t site_id, uint8_t hash_seed);
+bool desk_sys_kit_configure_guest(desk_sys_kit *kit, uint32_t action_cap, uint32_t run_cap, uint32_t submit_cap);
+
+const input_state *desk_sys_kit_input(const desk_sys_kit *kit);
+const screen_state *desk_sys_kit_screen(const desk_sys_kit *kit);
+const console_lock_state *desk_sys_kit_console(const desk_sys_kit *kit);
+const guest_gate_state *desk_sys_kit_gate(const desk_sys_kit *kit);
+const run_state *desk_sys_kit_run(const desk_sys_kit *kit);
+const verify_state *desk_sys_kit_verify(const desk_sys_kit *kit);
+const evidence_state *desk_sys_kit_evidence(const desk_sys_kit *kit);
+const site_rest_state *desk_sys_kit_site_rest(const desk_sys_kit *kit);
+
+#endif

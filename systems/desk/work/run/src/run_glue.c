@@ -9,10 +9,11 @@ static void run_thunk_playbook(const ev_view *view, const ev_head *head, const u
     run_on_playbook(view, head, &event, out);
 }
 
-static void run_thunk_run_wanted(const ev_view *view, const ev_head *head, const unsigned char *payload, ev_out *out) {
-    work_run_wanted event;
+static void run_thunk_start_allowed(const ev_view *view, const ev_head *head, const unsigned char *payload,
+                                    ev_out *out) {
+    work_site_start_allowed event;
     memcpy(&event, payload, sizeof event);
-    run_on_run_wanted(view, head, &event, out);
+    run_on_start_allowed(view, head, &event, out);
 }
 
 static void run_thunk_tick(const ev_view *view, const ev_head *head, const unsigned char *payload, ev_out *out) {
@@ -23,7 +24,7 @@ static void run_thunk_tick(const ev_view *view, const ev_head *head, const unsig
 
 static void run_thunk_screen_frame(const ev_view *view, const ev_head *head, const unsigned char *payload,
                                    ev_out *out) {
-    guest_screen_frame event;
+    work_guest_screen_frame event;
     memcpy(&event, payload, sizeof event);
     run_on_screen_frame(view, head, &event, out);
 }
@@ -35,23 +36,44 @@ static void run_thunk_verify_answered(const ev_view *view, const ev_head *head, 
     run_on_verify_answered(view, head, &event, out);
 }
 
+static void run_thunk_verify_replied(const ev_view *view, const ev_head *head, const unsigned char *payload,
+                                     ev_out *out) {
+    work_verify_replied event;
+    memcpy(&event, payload, sizeof event);
+    run_on_verify_replied(view, head, &event, out);
+}
+
+static void run_thunk_preview_ended(const ev_view *view, const ev_head *head, const unsigned char *payload,
+                                    ev_out *out) {
+    work_preview_ended event;
+    memcpy(&event, payload, sizeof event);
+    run_on_preview_ended(view, head, &event, out);
+}
+
+static void run_thunk_readback_ended(const ev_view *view, const ev_head *head, const unsigned char *payload,
+                                     ev_out *out) {
+    work_readback_ended event;
+    memcpy(&event, payload, sizeof event);
+    run_on_readback_ended(view, head, &event, out);
+}
+
 static void run_thunk_console_locked(const ev_view *view, const ev_head *head, const unsigned char *payload,
                                      ev_out *out) {
-    guest_console_locked event;
+    work_guest_console_locked event;
     memcpy(&event, payload, sizeof event);
     run_on_console_locked(view, head, &event, out);
 }
 
 static void run_thunk_input_refused(const ev_view *view, const ev_head *head, const unsigned char *payload,
                                     ev_out *out) {
-    guest_input_refused event;
+    work_guest_input_refused event;
     memcpy(&event, payload, sizeof event);
     run_on_input_refused(view, head, &event, out);
 }
 
 static void run_thunk_screen_refused(const ev_view *view, const ev_head *head, const unsigned char *payload,
                                      ev_out *out) {
-    guest_screen_refused event;
+    work_guest_screen_refused event;
     memcpy(&event, payload, sizeof event);
     run_on_screen_refused(view, head, &event, out);
 }
@@ -100,6 +122,18 @@ static void run_state_thunk_verify_answered(void *state, const ev_head *head, co
     run_state_on_verify_answered(state, head, &event);
 }
 
+static void run_state_thunk_verify_replied(void *state, const ev_head *head, const unsigned char *payload) {
+    work_verify_replied event;
+    memcpy(&event, payload, sizeof event);
+    run_state_on_verify_replied(state, head, &event);
+}
+
+static void run_state_thunk_run_stop_detail(void *state, const ev_head *head, const unsigned char *payload) {
+    work_run_stop_detail event;
+    memcpy(&event, payload, sizeof event);
+    run_state_on_run_stop_detail(state, head, &event);
+}
+
 static void run_state_thunk_gate_opened(void *state, const ev_head *head, const unsigned char *payload) {
     work_gate_opened event;
     memcpy(&event, payload, sizeof event);
@@ -125,13 +159,13 @@ static void run_state_thunk_tick(void *state, const ev_head *head, const unsigne
 }
 
 static void run_state_thunk_screen_frame(void *state, const ev_head *head, const unsigned char *payload) {
-    guest_screen_frame event;
+    work_guest_screen_frame event;
     memcpy(&event, payload, sizeof event);
     run_state_on_screen_frame(state, head, &event);
 }
 
 static void run_state_thunk_console_locked(void *state, const ev_head *head, const unsigned char *payload) {
-    guest_console_locked event;
+    work_guest_console_locked event;
     memcpy(&event, payload, sizeof event);
     run_state_on_console_locked(state, head, &event);
 }
@@ -143,14 +177,14 @@ static void run_state_thunk_console_unlocked(void *state, const ev_head *head, c
 }
 
 static const ev_entry *const run_slots[] = {
-    &guest_input_click_wanted_entry,
-    &guest_input_type_wanted_entry,
-    &guest_input_key_wanted_entry,
-    &guest_screen_wanted_entry,
-    &guest_input_refused_entry,
-    &guest_screen_frame_entry,
-    &guest_screen_refused_entry,
-    &guest_console_locked_entry,
+    &work_guest_click_wanted_entry,
+    &work_guest_type_wanted_entry,
+    &work_guest_key_wanted_entry,
+    &work_guest_screen_wanted_entry,
+    &work_guest_input_refused_entry,
+    &work_guest_screen_frame_entry,
+    &work_guest_screen_refused_entry,
+    &work_guest_console_locked_entry,
     &guest_console_unlocked_entry,
 };
 
@@ -164,33 +198,50 @@ static const ev_emit run_wanted_emits[] = {
     {.kind = WORK_STEP_STARTED, .most = 1, .entry = &work_step_started_entry},
     {.kind = WORK_STEP_ENDED, .most = 1, .entry = &work_step_ended_entry},
     {.kind = WORK_RUN_ENDED, .most = 1, .entry = &work_run_ended_entry},
-    {.kind = RUN_SLOT_INPUT_CLICK, .most = 1, .entry = &guest_input_click_wanted_entry},
-    {.kind = RUN_SLOT_INPUT_TYPE, .most = 1, .entry = &guest_input_type_wanted_entry},
-    {.kind = RUN_SLOT_INPUT_KEY, .most = 1, .entry = &guest_input_key_wanted_entry},
-    {.kind = RUN_SLOT_SCREEN_WANTED, .most = 1, .entry = &guest_screen_wanted_entry},
+    {.kind = RUN_SLOT_INPUT_CLICK, .most = 1, .entry = &work_guest_click_wanted_entry},
+    {.kind = RUN_SLOT_INPUT_TYPE, .most = 1, .entry = &work_guest_type_wanted_entry},
+    {.kind = RUN_SLOT_INPUT_KEY, .most = 1, .entry = &work_guest_key_wanted_entry},
+    {.kind = RUN_SLOT_SCREEN_WANTED, .most = 1, .entry = &work_guest_screen_wanted_entry},
 };
 
 static const ev_emit run_tick_emits[] = {
     {.kind = WORK_STEP_STARTED, .most = 1, .entry = &work_step_started_entry},
     {.kind = WORK_STEP_ENDED, .most = 1, .entry = &work_step_ended_entry},
     {.kind = WORK_RUN_ENDED, .most = 1, .entry = &work_run_ended_entry},
-    {.kind = RUN_SLOT_SCREEN_WANTED, .most = 1, .entry = &guest_screen_wanted_entry},
+    {.kind = RUN_SLOT_SCREEN_WANTED, .most = 1, .entry = &work_guest_screen_wanted_entry},
 };
 
 static const ev_emit run_frame_emits[] = {
     {.kind = WORK_STEP_STARTED, .most = 1, .entry = &work_step_started_entry},
+    {.kind = WORK_TYPED_CONTENT, .most = 1, .entry = &work_typed_content_entry},
+    {.kind = WORK_TYPED_FIELDS, .most = 1, .entry = &work_typed_fields_entry},
     {.kind = WORK_VERIFY_ASKED, .most = 1, .entry = &work_verify_asked_entry},
+};
+
+static const ev_emit run_preview_ended_emits[] = {
+    {.kind = WORK_RUN_STOP_DETAIL, .most = 1, .entry = &work_run_stop_detail_entry},
+    {.kind = WORK_STEP_STARTED, .most = 1, .entry = &work_step_started_entry},
+    {.kind = WORK_STEP_ENDED, .most = 1, .entry = &work_step_ended_entry},
+    {.kind = WORK_RUN_ENDED, .most = 1, .entry = &work_run_ended_entry},
+    {.kind = RUN_SLOT_INPUT_CLICK, .most = 1, .entry = &work_guest_click_wanted_entry},
+    {.kind = RUN_SLOT_INPUT_TYPE, .most = 1, .entry = &work_guest_type_wanted_entry},
+    {.kind = RUN_SLOT_INPUT_KEY, .most = 1, .entry = &work_guest_key_wanted_entry},
+    {.kind = RUN_SLOT_SCREEN_WANTED, .most = 1, .entry = &work_guest_screen_wanted_entry},
+};
+
+static const ev_emit run_readback_ended_emits[] = {
+    {.kind = WORK_RUN_ENDED, .most = 1, .entry = &work_run_ended_entry},
 };
 
 static const ev_emit run_verify_emits[] = {
     {.kind = WORK_REJECTED, .most = 1, .entry = &work_rejected_entry},
     {.kind = WORK_STEP_STARTED, .most = 1, .entry = &work_step_started_entry},
-    {.kind = WORK_STEP_ENDED, .most = 2, .entry = &work_step_ended_entry},
+    {.kind = WORK_STEP_ENDED, .most = 1, .entry = &work_step_ended_entry},
     {.kind = WORK_RUN_ENDED, .most = 1, .entry = &work_run_ended_entry},
-    {.kind = RUN_SLOT_INPUT_CLICK, .most = 1, .entry = &guest_input_click_wanted_entry},
-    {.kind = RUN_SLOT_INPUT_TYPE, .most = 1, .entry = &guest_input_type_wanted_entry},
-    {.kind = RUN_SLOT_INPUT_KEY, .most = 1, .entry = &guest_input_key_wanted_entry},
-    {.kind = RUN_SLOT_SCREEN_WANTED, .most = 1, .entry = &guest_screen_wanted_entry},
+    {.kind = RUN_SLOT_INPUT_CLICK, .most = 1, .entry = &work_guest_click_wanted_entry},
+    {.kind = RUN_SLOT_INPUT_TYPE, .most = 1, .entry = &work_guest_type_wanted_entry},
+    {.kind = RUN_SLOT_INPUT_KEY, .most = 1, .entry = &work_guest_key_wanted_entry},
+    {.kind = RUN_SLOT_SCREEN_WANTED, .most = 1, .entry = &work_guest_screen_wanted_entry},
 };
 
 static const ev_emit run_stop_emits[] = {
@@ -202,26 +253,37 @@ static const ev_handler run_handlers[] = {
     {.kind = WORK_PLAYBOOK_LOADED, .least = sizeof(work_playbook_loaded),
      .entry = &work_playbook_loaded_entry, .handle = run_thunk_playbook,
      .emits = run_playbook_emits, .emit_count = sizeof run_playbook_emits / sizeof run_playbook_emits[0]},
-    {.kind = WORK_RUN_WANTED, .least = sizeof(work_run_wanted),
-     .entry = &work_run_wanted_entry, .handle = run_thunk_run_wanted,
+    {.kind = WORK_SITE_START_ALLOWED, .least = sizeof(work_site_start_allowed),
+     .entry = &work_site_start_allowed_entry, .handle = run_thunk_start_allowed,
      .emits = run_wanted_emits, .emit_count = sizeof run_wanted_emits / sizeof run_wanted_emits[0]},
     {.kind = WORK_TICK, .least = sizeof(work_tick),
      .entry = &work_tick_entry, .handle = run_thunk_tick,
      .emits = run_tick_emits, .emit_count = sizeof run_tick_emits / sizeof run_tick_emits[0]},
-    {.kind = RUN_SLOT_SCREEN_FRAME, .least = sizeof(guest_screen_frame),
-     .entry = &guest_screen_frame_entry, .handle = run_thunk_screen_frame,
+    {.kind = RUN_SLOT_SCREEN_FRAME, .least = sizeof(work_guest_screen_frame),
+     .entry = &work_guest_screen_frame_entry, .handle = run_thunk_screen_frame,
      .emits = run_frame_emits, .emit_count = sizeof run_frame_emits / sizeof run_frame_emits[0]},
     {.kind = WORK_VERIFY_ANSWERED, .least = sizeof(work_verify_answered),
      .entry = &work_verify_answered_entry, .handle = run_thunk_verify_answered,
      .emits = run_verify_emits, .emit_count = sizeof run_verify_emits / sizeof run_verify_emits[0]},
-    {.kind = RUN_SLOT_CONSOLE_LOCKED, .least = sizeof(guest_console_locked),
-     .entry = &guest_console_locked_entry, .handle = run_thunk_console_locked,
+    {.kind = WORK_VERIFY_REPLIED, .least = sizeof(work_verify_replied),
+     .entry = &work_verify_replied_entry, .handle = run_thunk_verify_replied,
+     .emits = run_verify_emits, .emit_count = sizeof run_verify_emits / sizeof run_verify_emits[0]},
+    {.kind = WORK_PREVIEW_ENDED, .least = sizeof(work_preview_ended),
+     .entry = &work_preview_ended_entry, .handle = run_thunk_preview_ended,
+     .emits = run_preview_ended_emits,
+     .emit_count = sizeof run_preview_ended_emits / sizeof run_preview_ended_emits[0]},
+    {.kind = WORK_READBACK_ENDED, .least = sizeof(work_readback_ended),
+     .entry = &work_readback_ended_entry, .handle = run_thunk_readback_ended,
+     .emits = run_readback_ended_emits,
+     .emit_count = sizeof run_readback_ended_emits / sizeof run_readback_ended_emits[0]},
+    {.kind = RUN_SLOT_CONSOLE_LOCKED, .least = sizeof(work_guest_console_locked),
+     .entry = &work_guest_console_locked_entry, .handle = run_thunk_console_locked,
      .emits = run_stop_emits, .emit_count = sizeof run_stop_emits / sizeof run_stop_emits[0]},
-    {.kind = RUN_SLOT_INPUT_REFUSED, .least = sizeof(guest_input_refused),
-     .entry = &guest_input_refused_entry, .handle = run_thunk_input_refused,
+    {.kind = RUN_SLOT_INPUT_REFUSED, .least = sizeof(work_guest_input_refused),
+     .entry = &work_guest_input_refused_entry, .handle = run_thunk_input_refused,
      .emits = run_stop_emits, .emit_count = sizeof run_stop_emits / sizeof run_stop_emits[0]},
-    {.kind = RUN_SLOT_SCREEN_REFUSED, .least = sizeof(guest_screen_refused),
-     .entry = &guest_screen_refused_entry, .handle = run_thunk_screen_refused,
+    {.kind = RUN_SLOT_SCREEN_REFUSED, .least = sizeof(work_guest_screen_refused),
+     .entry = &work_guest_screen_refused_entry, .handle = run_thunk_screen_refused,
      .emits = run_stop_emits, .emit_count = sizeof run_stop_emits / sizeof run_stop_emits[0]},
     {.kind = EV_KIND_STARTED, .least = sizeof(ev_started),
      .entry = &ev_rt_started_entry, .handle = run_thunk_started,
@@ -241,6 +303,10 @@ static const ev_fold run_state_folds[] = {
      .entry = &work_verify_asked_entry, .fold = run_state_thunk_verify_asked},
     {.kind = WORK_VERIFY_ANSWERED, .least = sizeof(work_verify_answered),
      .entry = &work_verify_answered_entry, .fold = run_state_thunk_verify_answered},
+    {.kind = WORK_VERIFY_REPLIED, .least = sizeof(work_verify_replied),
+     .entry = &work_verify_replied_entry, .fold = run_state_thunk_verify_replied},
+    {.kind = WORK_RUN_STOP_DETAIL, .least = sizeof(work_run_stop_detail),
+     .entry = &work_run_stop_detail_entry, .fold = run_state_thunk_run_stop_detail},
     {.kind = WORK_GATE_OPENED, .least = sizeof(work_gate_opened),
      .entry = &work_gate_opened_entry, .fold = run_state_thunk_gate_opened},
     {.kind = WORK_GATE_REFUSED, .least = sizeof(work_gate_refused),
@@ -249,10 +315,10 @@ static const ev_fold run_state_folds[] = {
      .entry = &work_run_ended_entry, .fold = run_state_thunk_run_ended},
     {.kind = WORK_TICK, .least = sizeof(work_tick),
      .entry = &work_tick_entry, .fold = run_state_thunk_tick},
-    {.kind = RUN_SLOT_SCREEN_FRAME, .least = sizeof(guest_screen_frame),
-     .entry = &guest_screen_frame_entry, .fold = run_state_thunk_screen_frame},
-    {.kind = RUN_SLOT_CONSOLE_LOCKED, .least = sizeof(guest_console_locked),
-     .entry = &guest_console_locked_entry, .fold = run_state_thunk_console_locked},
+    {.kind = RUN_SLOT_SCREEN_FRAME, .least = sizeof(work_guest_screen_frame),
+     .entry = &work_guest_screen_frame_entry, .fold = run_state_thunk_screen_frame},
+    {.kind = RUN_SLOT_CONSOLE_LOCKED, .least = sizeof(work_guest_console_locked),
+     .entry = &work_guest_console_locked_entry, .fold = run_state_thunk_console_locked},
     {.kind = RUN_SLOT_CONSOLE_UNLOCKED, .least = sizeof(guest_console_unlocked),
      .entry = &guest_console_unlocked_entry, .fold = run_state_thunk_console_unlocked},
 };
@@ -309,6 +375,29 @@ bool run_emit_work_step_ended(ev_out *out, const work_step_ended *event) {
 
 bool run_emit_work_verify_asked(ev_out *out, const work_verify_asked *event) {
     unsigned char *payload = ev_reserve(out, WORK_VERIFY_ASKED, sizeof *event);
+    if (payload == NULL) return false;
+    memcpy(payload, event, sizeof *event);
+    ev_commit(out);
+    return true;
+}
+
+bool run_emit_work_typed_content(ev_out *out, const work_typed_content *event) {
+    unsigned char *payload = ev_reserve(out, WORK_TYPED_CONTENT, sizeof *event);
+    if (payload == NULL) return false;
+    memcpy(payload, event, sizeof *event);
+    ev_commit(out);
+    return true;
+}
+
+unsigned char *run_emit_work_typed_fields(ev_out *out, const work_typed_fields *event, uint32_t tail_bytes) {
+    unsigned char *payload = ev_reserve(out, WORK_TYPED_FIELDS, WORK_TYPED_FIELDS_BYTES + tail_bytes);
+    if (payload == NULL) return NULL;
+    memcpy(payload, event, sizeof *event);
+    return payload + sizeof *event;
+}
+
+bool run_emit_work_run_stop_detail(ev_out *out, const work_run_stop_detail *event) {
+    unsigned char *payload = ev_reserve(out, WORK_RUN_STOP_DETAIL, sizeof *event);
     if (payload == NULL) return false;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);

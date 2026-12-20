@@ -9,7 +9,7 @@
 static void t_work_catalog_pins_kinds_and_limits(ctest_t *test) {
     CHECK_EQ_STR(test, work_catalog.name, "desk.work");
     CHECK_EQ_U64(test, work_catalog.scope, 2);
-    CHECK_EQ_U64(test, work_catalog.entry_count, 31);
+    CHECK_EQ_U64(test, work_catalog.entry_count, 43);
     CHECK_EQ_U64(test, WORK_PLAYBOOK_LOADED, 8192);
     CHECK_EQ_U64(test, WORK_RUN_WANTED, 8193);
     CHECK_EQ_U64(test, WORK_RUN_STARTED, 8194);
@@ -195,7 +195,7 @@ static void t_work_evidence_entries_pin_kinds_and_limits(ctest_t *test) {
     CHECK_EQ_U64(test, WORK_RETENTION_SET, 8214);
     CHECK_EQ_U64(test, WORK_FRAME_REMOVED, 8215);
     CHECK_EQ_U64(test, WORK_VERIFY_USAGE, 8216);
-    CHECK_EQ_U64(test, WORK_ENTRIES, 31);
+    CHECK_EQ_U64(test, WORK_ENTRIES, 43);
     CHECK_EQ_U64(test, WORK_RETENTION_KEEP, 1);
     CHECK_EQ_U64(test, WORK_RETENTION_SHORT, 2);
     CHECK_EQ_U64(test, WORK_SHORT_SPAN_DEFAULT_S, 86400);
@@ -274,6 +274,49 @@ static void t_work_site_rest_entries_pin_sizes_and_offsets(ctest_t *test) {
     CHECK_EQ_U64(test, offsetof(work_site_start_refused, stop_reason), 45);
 }
 
+static void t_work_bridge_entries_pin_kinds_and_sizes(ctest_t *test) {
+    CHECK_EQ_U64(test, WORK_GUEST_CLICK_WANTED, 8223);
+    CHECK_EQ_U64(test, WORK_GUEST_TYPE_WANTED, 8224);
+    CHECK_EQ_U64(test, WORK_GUEST_KEY_WANTED, 8225);
+    CHECK_EQ_U64(test, WORK_GUEST_SCREEN_WANTED, 8226);
+    CHECK_EQ_U64(test, WORK_GUEST_INPUT_REFUSED, 8227);
+    CHECK_EQ_U64(test, WORK_GUEST_SCREEN_FRAME, 8228);
+    CHECK_EQ_U64(test, WORK_GUEST_SCREEN_REFUSED, 8229);
+    CHECK_EQ_U64(test, WORK_GUEST_CONSOLE_LOCKED, 8230);
+    CHECK_EQ_U64(test, sizeof(work_guest_click_wanted), 16);
+    CHECK_EQ_U64(test, sizeof(work_guest_type_wanted), 8);
+    CHECK_EQ_U64(test, sizeof(work_guest_key_wanted), 8);
+    CHECK_EQ_U64(test, sizeof(work_guest_screen_wanted), 8);
+    CHECK_EQ_U64(test, sizeof(work_guest_input_refused), 8);
+    CHECK_EQ_U64(test, sizeof(work_guest_screen_frame), 64);
+    CHECK_EQ_U64(test, sizeof(work_guest_screen_refused), 8);
+    CHECK_EQ_U64(test, sizeof(work_guest_console_locked), 8);
+    CHECK_EQ_I64(test, work_catalog.entries[31]->border, EV_EXTERNAL);
+    CHECK_EQ_I64(test, work_catalog.entries[38]->border, EV_EXTERNAL);
+}
+
+static void t_work_seams_entries_pin_kinds_and_sizes(ctest_t *test) {
+    CHECK_EQ_U64(test, WORK_SITE_START_ALLOWED, 8231);
+    CHECK_EQ_U64(test, WORK_TYPED_FIELDS, 8232);
+    CHECK_EQ_U64(test, WORK_RUN_STOP_DETAIL, 8233);
+    CHECK_EQ_U64(test, WORK_VERIFY_REPLIED, 8234);
+    CHECK_EQ_U64(test, WORK_QKIND_STEP, 1);
+    CHECK_EQ_U64(test, WORK_QKIND_PREVIEW, 2);
+    CHECK_EQ_U64(test, WORK_QKIND_READBACK, 3);
+    CHECK_EQ_U64(test, WORK_TYPED_FIELDS_MAX, 12);
+    CHECK_EQ_U64(test, sizeof(work_site_start_allowed), 104);
+    CHECK_EQ_U64(test, sizeof(work_typed_field), 40);
+    CHECK_EQ_U64(test, sizeof(work_typed_fields), 48);
+    CHECK_EQ_U64(test, sizeof(work_run_stop_detail), 16);
+    CHECK_EQ_U64(test, sizeof(work_verify_replied), 48);
+    CHECK_EQ_U64(test, offsetof(work_verify_replied, question_kind), 44);
+    CHECK_EQ_U64(test, offsetof(work_run_stop_detail, detail), 6);
+    CHECK_EQ_I64(test, work_catalog.entries[39]->border, EV_INTERNAL);
+    CHECK_EQ_I64(test, work_catalog.entries[40]->border, EV_INTERNAL);
+    CHECK_EQ_I64(test, work_catalog.entries[41]->border, EV_EXTERNAL);
+    CHECK_EQ_I64(test, work_catalog.entries[42]->border, EV_EXTERNAL);
+}
+
 CTEST_SUITE("work_catalog",
             {"work_catalog_pins_kinds_and_limits", t_work_catalog_pins_kinds_and_limits},
             {"work_catalog_pins_stop_reasons_and_enums", t_work_catalog_pins_stop_reasons_and_enums},
@@ -287,4 +330,6 @@ CTEST_SUITE("work_catalog",
             {"work_evidence_entries_pin_kinds_and_limits", t_work_evidence_entries_pin_kinds_and_limits},
             {"work_evidence_entries_pin_sizes_and_offsets", t_work_evidence_entries_pin_sizes_and_offsets},
             {"work_site_rest_entries_pin_kinds_and_limits", t_work_site_rest_entries_pin_kinds_and_limits},
-            {"work_site_rest_entries_pin_sizes_and_offsets", t_work_site_rest_entries_pin_sizes_and_offsets})
+            {"work_site_rest_entries_pin_sizes_and_offsets", t_work_site_rest_entries_pin_sizes_and_offsets},
+            {"work_bridge_entries_pin_kinds_and_sizes", t_work_bridge_entries_pin_kinds_and_sizes},
+            {"work_seams_entries_pin_kinds_and_sizes", t_work_seams_entries_pin_kinds_and_sizes})

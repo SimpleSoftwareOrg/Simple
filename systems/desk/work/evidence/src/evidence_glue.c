@@ -61,6 +61,24 @@ static void evidence_state_thunk_verify_answered(void *state, const ev_head *hea
     evidence_state_on_verify_answered(state, head, &event);
 }
 
+static void evidence_state_thunk_verify_replied(void *state, const ev_head *head, const unsigned char *payload) {
+    work_verify_replied event;
+    memcpy(&event, payload, sizeof event);
+    evidence_state_on_verify_replied(state, head, &event);
+}
+
+static void evidence_state_thunk_readback_started(void *state, const ev_head *head, const unsigned char *payload) {
+    work_readback_started event;
+    memcpy(&event, payload, sizeof event);
+    evidence_state_on_readback_started(state, head, &event);
+}
+
+static void evidence_state_thunk_readback_ended(void *state, const ev_head *head, const unsigned char *payload) {
+    work_readback_ended event;
+    memcpy(&event, payload, sizeof event);
+    evidence_state_on_readback_ended(state, head, &event);
+}
+
 static void evidence_state_thunk_verify_usage(void *state, const ev_head *head, const unsigned char *payload) {
     work_verify_usage event;
     memcpy(&event, payload, sizeof event);
@@ -122,6 +140,12 @@ static const ev_fold evidence_state_folds[] = {
      .entry = &work_verify_asked_entry, .fold = evidence_state_thunk_verify_asked},
     {.kind = WORK_VERIFY_ANSWERED, .least = sizeof(work_verify_answered),
      .entry = &work_verify_answered_entry, .fold = evidence_state_thunk_verify_answered},
+    {.kind = WORK_VERIFY_REPLIED, .least = sizeof(work_verify_replied),
+     .entry = &work_verify_replied_entry, .fold = evidence_state_thunk_verify_replied},
+    {.kind = WORK_READBACK_STARTED, .least = sizeof(work_readback_started),
+     .entry = &work_readback_started_entry, .fold = evidence_state_thunk_readback_started},
+    {.kind = WORK_READBACK_ENDED, .least = sizeof(work_readback_ended),
+     .entry = &work_readback_ended_entry, .fold = evidence_state_thunk_readback_ended},
     {.kind = WORK_VERIFY_USAGE, .least = sizeof(work_verify_usage),
      .entry = &work_verify_usage_entry, .fold = evidence_state_thunk_verify_usage},
     {.kind = WORK_RUN_ENDED, .least = sizeof(work_run_ended),

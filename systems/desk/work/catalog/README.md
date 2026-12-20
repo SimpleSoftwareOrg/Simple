@@ -36,6 +36,18 @@ Entry names carry the `work.` prefix required by `tools/evlock.py lint`.
 | 28 | 8220 | `work.site_clear_refused` | 48 B | none | external |
 | 29 | 8221 | `work.person_needed` | 48 B | none | external |
 | 30 | 8222 | `work.site_start_refused` | 56 B | none | external |
+| 31 | 8223 | `work.guest_click_wanted` | 16 B | none | external |
+| 32 | 8224 | `work.guest_type_wanted` | 8 B | text (max 2048 B) | external |
+| 33 | 8225 | `work.guest_key_wanted` | 8 B | none | external |
+| 34 | 8226 | `work.guest_screen_wanted` | 8 B | none | external |
+| 35 | 8227 | `work.guest_input_refused` | 8 B | none | external |
+| 36 | 8228 | `work.guest_screen_frame` | 64 B | none | external |
+| 37 | 8229 | `work.guest_screen_refused` | 8 B | none | external |
+| 38 | 8230 | `work.guest_console_locked` | 8 B | none | external |
+| 39 | 8231 | `work.site_start_allowed` | 104 B | none | internal |
+| 40 | 8232 | `work.typed_fields` | 48 B | records (`work_typed_field` 40 B, max 12 = 480 B) | internal |
+| 41 | 8233 | `work.run_stop_detail` | 16 B | none | external |
+| 42 | 8234 | `work.verify_replied` | 48 B | none | external |
 
 ## Enumerations
 
@@ -95,10 +107,20 @@ Other person-stop rest: default 0 s, bounds 0..2,592,000 s (0..30 d).
 Minimum run gap: default 1,800 s (30 min), bounds 0..86,400 s (0..24 h).
 Working hours: UTC minute of day `0..1439`, disabled by default (always open).
 
+Verify question kinds (`work.verify_replied.question_kind`):
+`WORK_QKIND_STEP` (1), `WORK_QKIND_PREVIEW` (2), `WORK_QKIND_READBACK` (3).
+`work.verify_replied` leaves `question_kind` unbounded at input so modules ignore or reject unknown kinds.
+`work.typed_fields` carries `field_hash[32]`, `field_len` (`0..2048`), and `field_code` (`1..10`) with no text.
+`work.run_stop_detail` reports the failing field index (`detail`) alongside `stop_reason` (`0..7`).
+
 ## Ranges and padding
 
 Every struct uses fixed-width integers and explicit zero-checked `reserved` bytes with no implicit padding.
 Intent inputs leave enum/flag fields open where the `run` module rejects or stops on invalid values.
+
+## Fuzz smoke
+
+`work_values_fuzz` validates all 43 entries, including `work_typed_field` records and reserved bytes.
 
 ## Lock file
 

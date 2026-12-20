@@ -155,6 +155,34 @@ void evidence_state_on_verify_answered(evidence_state *state, const ev_head *hea
     item->answered = 1u;
 }
 
+void evidence_state_on_verify_replied(evidence_state *state, const ev_head *head,
+                                      const work_verify_replied *event) {
+    work_verify_answered answered = {0};
+    memcpy(answered.frame_hash, event->frame_hash, sizeof answered.frame_hash);
+    answered.run_id = event->run_id;
+    answered.step_index = event->step_index;
+    answered.question_code = event->question_code;
+    answered.answer_code = event->answer_code;
+    evidence_state_on_verify_answered(state, head, &answered);
+}
+
+void evidence_state_on_readback_started(evidence_state *state, const ev_head *head,
+                                        const work_readback_started *event) {
+    evidence_run *run = evidence_find_run(state, event->run_id);
+    if (run == NULL) return;
+    evidence_touch_run_seq(run, head->seq);
+    state->active_rb_run_id = event->run_id;
+    state->has_active_rb = 1u;
+}
+
+void evidence_state_on_readback_ended(evidence_state *state, const ev_head *head, const work_readback_ended *event) {
+    evidence_run *run = evidence_find_run(state, event->run_id);
+    if (run != NULL) evidence_touch_run_seq(run, head->seq);
+    if (state->has_active_rb != 0u && state->active_rb_run_id == event->run_id) {
+        state->has_active_rb = 0u;
+    }
+}
+
 void evidence_state_on_verify_usage(evidence_state *state, const ev_head *head, const work_verify_usage *event) {
     evidence_run *run = evidence_find_run(state, event->run_id);
     evidence_exchange *item;
@@ -230,13 +258,11 @@ static bool evidence_pick_frame_step(const evidence_state *state, uint32_t step_
     return false;
 }
 
-void evidence_state_on_screen_frame(evidence_state *state, const ev_head *head, const guest_screen_frame *event) {
-    evidence_run *run;
-    evidence_frame *frame;
+static void evidence_write_frame(evidence_state *state, evidence_run *run, const ev_head *head,
+                                 const guest_screen_frame *event) {
     uint16_t step_index;
-    if (state->has_active_run == 0u) return;
-    run = evidence_find_run(state, state->active_run_id);
-    if (run == NULL || !evidence_pick_frame_step(state, event->step_num, &step_index)) return;
+    evidence_frame *frame;
+    if (!evidence_pick_frame_step(state, event->step_num, &step_index)) return;
     frame = evidence_alloc_frame(state);
     if (frame == NULL) return;
     memcpy(frame->frame_hash, event->hash, WORK_HASH_BYTES);
@@ -247,4 +273,14 @@ void evidence_state_on_screen_frame(evidence_state *state, const ev_head *head, 
     frame->retention_class = evidence_frame_class(state, run, step_index, event->short_lived);
     run->frame_count = evidence_add_u32_sat(run->frame_count, 1u);
     evidence_touch_run_seq(run, head->seq);
+}
+
+void evidence_state_on_screen_frame(evidence_state *state, const ev_head *head, const guest_screen_frame *event) {
+    evidence_run *run;
+    uint32_t target_id;
+    if (state->has_active_run == 0u && state->has_active_rb == 0u) return;
+    target_id = state->has_active_run != 0u ? state->active_run_id : state->active_rb_run_id;
+    run = evidence_find_run(state, target_id);
+    if (run == NULL) return;
+    evidence_write_frame(state, run, head, event);
 }

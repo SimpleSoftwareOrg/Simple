@@ -47,7 +47,11 @@ void evidence_state_on_step_started(evidence_state *state, const ev_head *head, 
 void evidence_state_on_step_ended(evidence_state *state, const ev_head *head, const work_step_ended *event);
 void evidence_state_on_verify_asked(evidence_state *state, const ev_head *head, const work_verify_asked *event);
 void evidence_state_on_verify_answered(evidence_state *state, const ev_head *head, const work_verify_answered *event);
+void evidence_state_on_verify_replied(evidence_state *state, const ev_head *head, const work_verify_replied *event);
 void evidence_state_on_verify_usage(evidence_state *state, const ev_head *head, const work_verify_usage *event);
+void evidence_state_on_readback_started(evidence_state *state, const ev_head *head,
+                                        const work_readback_started *event);
+void evidence_state_on_readback_ended(evidence_state *state, const ev_head *head, const work_readback_ended *event);
 void evidence_state_on_run_ended(evidence_state *state, const ev_head *head, const work_run_ended *event);
 void evidence_state_on_frame_removed(evidence_state *state, const ev_head *head, const work_frame_removed *event);
 void evidence_state_on_tick(evidence_state *state, const ev_head *head, const work_tick *event);

@@ -62,10 +62,7 @@ bool site_rest_bench_preset(const site_rest_state *state) {
 }
 
 void site_rest_bench_key(uint8_t dest[WORK_HASH_BYTES], uint8_t seed) {
-    for (uint32_t index = 0; index < WORK_HASH_BYTES; index++) {
-        uint32_t value = ((uint32_t)seed + index) & 0xFFu;
-        memcpy(&dest[index], &value, 1u);
-    }
+    site_rest_site_key(seed, dest);
 }
 
 int64_t site_rest_bench_time_us(int64_t offset_sec) {
@@ -89,17 +86,17 @@ evtest_rc site_rest_bench_set_hours(uint16_t start_min, uint16_t end_min, uint8_
 
 evtest_rc site_rest_bench_run_wanted(uint8_t site_seed, int64_t time_us) {
     work_run_wanted event = {0};
-    site_rest_bench_key(event.playbook_hash, site_seed);
-    event.site_id = 1;
+    memset(event.playbook_hash, site_seed, WORK_HASH_BYTES);
+    event.site_id = site_seed;
     return site_rest_bench_step_raw(WORK_RUN_WANTED, &event, sizeof event, time_us);
 }
 
 evtest_rc site_rest_bench_run_started(uint32_t run_id, uint8_t site_seed, int64_t time_us) {
     work_run_started event = {0};
-    site_rest_bench_key(event.playbook_hash, site_seed);
+    memset(event.playbook_hash, site_seed, WORK_HASH_BYTES);
     event.run_id = run_id;
     event.step_count = 1;
-    event.site_id = 1;
+    event.site_id = site_seed;
     return site_rest_bench_step_raw(WORK_RUN_STARTED, &event, sizeof event, time_us);
 }
 

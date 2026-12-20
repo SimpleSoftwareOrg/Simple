@@ -3,13 +3,19 @@ load("@gate//rules:c.bzl", "c_embed", "c_fuzz", "c_library", "c_test")
 c_library(
     name = "catalog",
     srcs = [
+        "work_bridge_entries.c",
         "work_catalog.c",
         "work_entries.c",
         "work_evidence_entries.c",
+        "work_seams_entries.c",
         "work_verify_entries.c",
         "work_site_rest_entries.c",
     ],
-    headers = ["work_catalog.h"],
+    headers = [
+        "work_bridge.h",
+        "work_catalog.h",
+        "work_seams.h",
+    ],
     exported_deps = [
         "//lib/rt/evdecl:evdecl",
     ],

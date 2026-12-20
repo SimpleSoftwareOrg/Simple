@@ -107,6 +107,7 @@ typedef struct site_rest_item_info {
     uint8_t reserved[3];
 } site_rest_item_info;
 
+void site_rest_site_key(uint16_t site_id, uint8_t out[WORK_HASH_BYTES]);
 site_rest_decision site_rest_may_start(const site_rest_state *state,
                                        const uint8_t site_key[WORK_HASH_BYTES],
                                        int64_t now_us);

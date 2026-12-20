@@ -19,14 +19,6 @@ static const int64_t run_bench_time_us = INT64_C(1700000000000000);
 static uint8_t run_bench_pb_hash[WORK_HASH_BYTES];
 
 static const ev_entry *const run_bench_foreign_entries[] = {
-    &guest_input_click_wanted_entry,
-    &guest_input_type_wanted_entry,
-    &guest_input_key_wanted_entry,
-    &guest_screen_wanted_entry,
-    &guest_input_refused_entry,
-    &guest_screen_frame_entry,
-    &guest_screen_refused_entry,
-    &guest_console_locked_entry,
     &guest_console_unlocked_entry,
 };
 
@@ -63,15 +55,19 @@ static const ev_subsystem run_bench_subsystem = {
 
 static const ev_kind_ref run_bench_inputs[] = {
     {WORK_PLAYBOOK_LOADED, &work_playbook_loaded_entry},
-    {WORK_RUN_WANTED, &work_run_wanted_entry},
+    {WORK_SITE_START_ALLOWED, &work_site_start_allowed_entry},
     {WORK_TICK, &work_tick_entry},
     {WORK_VERIFY_ANSWERED, &work_verify_answered_entry},
+    {WORK_VERIFY_REPLIED, &work_verify_replied_entry},
+    {WORK_PREVIEW_ENDED, &work_preview_ended_entry},
+    {WORK_READBACK_ENDED, &work_readback_ended_entry},
+    {WORK_RUN_STOP_DETAIL, &work_run_stop_detail_entry},
     {WORK_GATE_OPENED, &work_gate_opened_entry},
     {WORK_GATE_REFUSED, &work_gate_refused_entry},
-    {RUN_BENCH_FOREIGN_INPUT_REFUSED, &guest_input_refused_entry},
-    {RUN_BENCH_FOREIGN_SCREEN_FRAME, &guest_screen_frame_entry},
-    {RUN_BENCH_FOREIGN_SCREEN_REFUSED, &guest_screen_refused_entry},
-    {RUN_BENCH_FOREIGN_CONSOLE_LOCKED, &guest_console_locked_entry},
+    {RUN_BENCH_FOREIGN_INPUT_REFUSED, &work_guest_input_refused_entry},
+    {RUN_BENCH_FOREIGN_SCREEN_FRAME, &work_guest_screen_frame_entry},
+    {RUN_BENCH_FOREIGN_SCREEN_REFUSED, &work_guest_screen_refused_entry},
+    {RUN_BENCH_FOREIGN_CONSOLE_LOCKED, &work_guest_console_locked_entry},
     {RUN_BENCH_FOREIGN_CONSOLE_UNLOCKED, &guest_console_unlocked_entry},
 };
 
@@ -150,14 +146,14 @@ evtest_rc run_bench_load_capped(const run_step *steps, uint16_t count, uint32_t 
 }
 
 evtest_rc run_bench_want(uint8_t flags, uint8_t hash_seed) {
-    work_run_wanted event = {0};
+    work_site_start_allowed event = {0};
     run_bench_fill(event.job_id, WORK_JOB_ID_BYTES, 1);
     run_bench_fill(event.pub_id, WORK_PUB_ID_BYTES, 2);
     run_bench_fill(event.playbook_hash, WORK_HASH_BYTES, hash_seed);
     run_bench_fill(event.content_hash, WORK_HASH_BYTES, 3);
     event.site_id = 7;
     event.flags = flags;
-    return run_bench_step_raw(WORK_RUN_WANTED, &event, sizeof event);
+    return run_bench_step_raw(WORK_SITE_START_ALLOWED, &event, sizeof event);
 }
 
 evtest_rc run_bench_tick(uint32_t count) {
@@ -183,6 +179,35 @@ evtest_rc run_bench_answer(uint8_t answer_code, uint32_t run_id, uint16_t step_i
     event.step_index = step_index;
     event.answer_code = answer_code;
     return run_bench_step_raw(WORK_VERIFY_ANSWERED, &event, sizeof event);
+}
+
+evtest_rc run_bench_replied(uint8_t qkind, uint8_t answer_code, uint32_t run_id, uint16_t step_index) {
+    work_verify_replied event = {0};
+    run_bench_fill(event.frame_hash, WORK_HASH_BYTES, 9);
+    event.run_id = run_id;
+    event.step_index = step_index;
+    event.answer_code = answer_code;
+    event.question_kind = qkind;
+    return run_bench_step_raw(WORK_VERIFY_REPLIED, &event, sizeof event);
+}
+
+evtest_rc run_bench_preview_ended(uint32_t run_id, uint16_t step_index, uint8_t passed, uint8_t fields_checked) {
+    work_preview_ended event = {0};
+    event.run_id = run_id;
+    event.step_index = step_index;
+    event.passed = passed;
+    event.stop_reason = passed != 0u ? WORK_STOP_NONE : WORK_STOP_PREVIEW_DIFFERS;
+    event.fields_checked = fields_checked;
+    return run_bench_step_raw(WORK_PREVIEW_ENDED, &event, sizeof event);
+}
+
+evtest_rc run_bench_readback_ended(uint32_t run_id, uint8_t result, uint8_t stop_reason, uint8_t next_action) {
+    work_readback_ended event = {0};
+    event.run_id = run_id;
+    event.result = result;
+    event.stop_reason = stop_reason;
+    event.next_action = next_action;
+    return run_bench_step_raw(WORK_READBACK_ENDED, &event, sizeof event);
 }
 
 evtest_rc run_bench_gate_open(uint32_t run_id, uint16_t step_index) {
