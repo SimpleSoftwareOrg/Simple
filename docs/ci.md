@@ -53,3 +53,20 @@ quarantined tests that passed, whose lines should go.
 
 The job's step "Build and test" prints the shard's packages; `.github/ci/test.sh <mode> <out> <packages>` inside the worker image is
 the same build. Every shard is independent: re-running a failed job repeats it on a fresh runner.
+
+## App release build (`tools/appbuild/`)
+
+`tools/appbuild/` prepares the release build for every app binary, not only `clubd`. CI does not call it yet.
+
+- `tools/appbuild/apps.txt`: one Buck2 target per line (blank lines and `#` comments allowed), listing `simple//apps/club/clubd:clubd`
+  and `simple//apps/demo/root:demo`.
+- `tools/appbuild/build.sh OUT [LIST]`: builds every target in `LIST` (default `tools/appbuild/apps.txt`) for
+  `toolchains//:linux_release` with the same flags as `.github/ci/release.sh` plus `--keep-going` in one Buck2 invocation, then stops
+  the daemon. Before building it removes any existing `OUT/<name>` and `OUT/<name>.sha256` for the listed names so a failed build
+  cannot leave stale files behind. For each target it copies the binary to `OUT/<name>` (the name after `:`) and writes
+  `OUT/<name>.sha256` in `sha256sum` form. It refuses duplicate targets or duplicate names before building, prints
+  `appbuild: failed: <target>` for each target without output when the build fails, and does not use `git`. Exit codes: `0` on
+  success, `2` only for wrong usage, and `1` for every other failure regardless of the build tool's own exit code.
+- `tools/appbuild/test.sh`: self-contained test using a stand-in `buck2` via `APPBUILD_BUCK2`. Run `tools/appbuild/test.sh`. CI does
+  not run `tools/appbuild/test.sh` yet either.
+- To add an app, append its Buck2 target line to `tools/appbuild/apps.txt`.
