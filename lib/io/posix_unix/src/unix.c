@@ -150,8 +150,9 @@ static punix_rc_t precheck_existing(punix_t *listener, const char *path, bool *n
     if (kind != PUNIX_KIND_SOCK) {
         return PUNIX_NET;
     }
-    punix_rc_t result = probe_path(listener, path, NULL);
-    if (result == PUNIX_OK) {
+    bool gone = false;
+    punix_rc_t result = probe_path(listener, path, &gone);
+    if (result == PUNIX_OK && !gone) {
         *need_move = true;
     }
     return result;
@@ -258,6 +259,18 @@ static uint64_t stage_seed(const punix_t *listener, const stage_ctx_t *stage, ui
     return hash;
 }
 
+static int mkdir_stage_once(punix_t *listener, const char *dir) {
+    int64_t mk_res = listener->sys->mkdir_priv(listener->sys_ctx, dir);
+    if (mk_res == 0) {
+        if (listener->sys->chmod(listener->sys_ctx, dir, 0700u) < 0) {
+            (void)listener->sys->rmdir(listener->sys_ctx, dir);
+            return -1;
+        }
+        return 0;
+    }
+    return mk_res == -(int64_t)EEXIST ? 1 : -1;
+}
+
 static int try_stage_dir(punix_t *listener, stage_ctx_t *stage, const char *base, uint64_t tag) {
     size_t dlen = 0u;
     if (!make_stage_paths(stage, tag, &dlen)) {
@@ -266,15 +279,14 @@ static int try_stage_dir(punix_t *listener, stage_ctx_t *stage, const char *base
     if (strcmp(stage->dir + dlen + 1u, base) == 0) {
         return 1;
     }
-    int64_t mk_res = listener->sys->mkdir_priv(listener->sys_ctx, stage->dir);
-    if (mk_res == 0) {
-        if (listener->sys->chmod(listener->sys_ctx, stage->dir, 0700u) < 0) {
-            (void)listener->sys->rmdir(listener->sys_ctx, stage->dir);
-            return -1;
-        }
-        return 0;
+    int status = mkdir_stage_once(listener, stage->dir);
+    if (status != 1) {
+        return status;
     }
-    return mk_res == -(int64_t)EEXIST ? 1 : -1;
+    if (listener->sys->rmdir(listener->sys_ctx, stage->dir) != 0) {
+        return 1;
+    }
+    return mkdir_stage_once(listener, stage->dir);
 }
 
 static bool create_stage_dir(punix_t *listener, stage_ctx_t *stage) {

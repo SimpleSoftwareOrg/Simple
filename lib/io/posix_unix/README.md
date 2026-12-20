@@ -14,7 +14,7 @@ Level L2. `sizeof(punix_t) <= 128` bytes of caller storage, plus caller-provided
 
 `punix_listen` never relies on process-wide `umask`. It creates a private staging directory (`0700`, named `/.xx` with two base-36 characters giving 1,296 names) beside the target path, immediately calls `chmod(stage, 0700)` so a restrictive process `umask` cannot leave the staging directory inaccessible, binds and `chmod`s the socket there (`/.xx/s`) to `mode`, calls `listen(PUNIX_BACKLOG)`, publishes the socket onto the target path without replacing (`link` + `unlink` in libc, failing with `-EEXIST` if the target exists), and removes the staging directory.
 
-Stage names are derived from a hash of the path, mode, slot count, a per-listener counter, and the attempt index. If a generated stage name equals the target's last path component, that candidate is skipped and the next attempt is tried. If a process crashes between `mkdir_priv` and `rmdir` (or if restoring a moved file fails), a mode-`0700` `.xx` directory is left in the parent directory; `punix_listen` never deletes leftover stage directories.
+Stage names are derived from a hash of the path, mode, slot count, a per-listener counter, and the attempt index. If a generated stage name equals the target's last path component, that candidate is skipped and the next attempt is tried. If `mkdir_priv` returns `-EEXIST` for a stage name, `punix_listen` calls `rmdir` on that name once through the seam. Because `rmdir` succeeds only on an empty directory, an empty leftover from an earlier crash is removed and `mkdir_priv` is retried with that same name. If `rmdir` fails (for example because the directory is not empty, as when a restored file was preserved there), `punix_listen` leaves it untouched and goes on to the next stage name.
 
 The socket never exists at its final path with a wider mode than requested.
 
@@ -27,7 +27,7 @@ Paths must be absolute (begin with `/`), non-empty, without a trailing `/`, and 
 Before creating the staging directory, `punix_listen` pre-checks the target path with `lstat_kind` (avoiding any transient absence in the common case):
 
 - Non-socket file (`PUNIX_KIND_OTHER`): refused with `PUNIX_NOTSOCK`; never moved or removed.
-- Existing socket (`PUNIX_KIND_SOCK`): probed with `connect`. If `connect` succeeds (or returns `-EAGAIN` / `-EINPROGRESS` on a full backlog), another listener is alive and `PUNIX_INUSE` is returned without moving or removing it.
+- Existing socket (`PUNIX_KIND_SOCK`): probed with `connect`. If `connect` succeeds (or returns `-EAGAIN` / `-EINPROGRESS` on a full backlog), another listener is alive and `PUNIX_INUSE` is returned without moving or removing it. If `connect` returns `-ENOENT`, the entry is gone: proceed directly to bind and publish without moving anything aside.
 - `-ENOENT`: proceed directly to stage, bind, `chmod`, `listen`, and link-without-replace publish.
 
 Only when the pre-check sees a socket whose `connect` fails with `-ECONNREFUSED` does `punix_listen` proceed to replace it.
@@ -77,3 +77,7 @@ Assumption: this protects against concurrent listeners and unprivileged file swa
 - `PUNIX_ARG`: invalid argument, bad path/mode, closed/out-of-range conn, or wrong listening state.
 - `PUNIX_INUSE`: (listen only) another listener is alive on the path.
 - `PUNIX_NOTSOCK`: (listen only) the path exists and is not a socket; it was not removed.
+
+## Tests
+
+The scripted suites test listening, staging, mode handling, stale-socket replacement, and connection operations through the `punix_sys_t` seam. The real-socket suite (`tests/real_test.c`) creates a private `0700` directory with `mkdtemp` using `TMPDIR` when it is set, absolute, and short enough for the directory, staging suffix, and socket name to fit in `sun_path`; otherwise (unset, relative, or too long), it falls back to `/tmp/pu.XXXXXX`. Every real-socket test unlinks its files and removes its temporary directory on completion.

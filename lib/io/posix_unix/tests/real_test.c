@@ -16,21 +16,36 @@
 
 #define WAIT_MS 3000
 
-static bool tmpdir_base_valid(const char *base) {
-    return base != NULL && base[0] == '/';
+static bool tmpdir_base_fits(const char *base, char dir[PUNIX_PATH_MAX + 1u]) {
+    if (base == NULL || base[0] != '/') {
+        return false;
+    }
+    int written = snprintf(dir, PUNIX_PATH_MAX + 1u, "%s/pu.XXXXXX", base);
+    return written > 0 && (size_t)written + PUNIX_STAGE_EXTRA + 8u <= PUNIX_PATH_MAX;
 }
 
 static bool make_short_tmpdir(ctest_t *test, char dir[PUNIX_PATH_MAX + 1u]) {
     const char *base = getenv("TMPDIR");
-    if (!tmpdir_base_valid(base)) {
-        fprintf(stderr, "posix_unix real_test: TMPDIR must be set to an absolute path\n");
+    if (tmpdir_base_fits(base, dir)) {
+        if (mkdtemp(dir) != NULL) {
+            return true;
+        }
+        fprintf(stderr, "posix_unix real_test: mkdtemp failed under TMPDIR: %s\n", strerror(errno));
         dir[0] = '\0';
         CHECK(test, false);
         return false;
     }
-    int written = snprintf(dir, PUNIX_PATH_MAX + 1u, "%s/pu.XXXXXX", base);
-    if (written <= 0 || (size_t)written + PUNIX_STAGE_EXTRA + 8u > PUNIX_PATH_MAX || mkdtemp(dir) == NULL) {
-        fprintf(stderr, "posix_unix real_test: cannot create short temporary directory under TMPDIR\n");
+    int written = snprintf(dir, PUNIX_PATH_MAX + 1u, "/tmp/pu.XXXXXX");
+    if (written <= 0 || (size_t)written + PUNIX_STAGE_EXTRA + 8u > PUNIX_PATH_MAX) {
+        fprintf(stderr,
+                "posix_unix real_test: /tmp template is too long for sun_path (%u bytes max including dir and socket names)\n",
+                (unsigned)PUNIX_PATH_MAX);
+        dir[0] = '\0';
+        CHECK(test, false);
+        return false;
+    }
+    if (mkdtemp(dir) == NULL) {
+        fprintf(stderr, "posix_unix real_test: mkdtemp failed under /tmp: %s\n", strerror(errno));
         dir[0] = '\0';
         CHECK(test, false);
         return false;
@@ -285,11 +300,18 @@ static void t_real_wait_at_max_conn(ctest_t *test) {
     cleanup_tmpdir(dir, path);
 }
 
-static void t_real_tmpdir_requires_absolute(ctest_t *test) {
-    CHECK(test, !tmpdir_base_valid(NULL));
-    CHECK(test, !tmpdir_base_valid(""));
-    CHECK(test, !tmpdir_base_valid("relative/dir"));
-    CHECK(test, tmpdir_base_valid(getenv("TMPDIR")));
+static void t_real_tmpdir_selection(ctest_t *test) {
+    char dir[PUNIX_PATH_MAX + 1u];
+    char long_base[PUNIX_PATH_MAX + 2u];
+    memset(long_base, 'a', sizeof long_base);
+    long_base[0] = '/';
+    long_base[PUNIX_PATH_MAX + 1u] = '\0';
+    CHECK(test, !tmpdir_base_fits(NULL, dir));
+    CHECK(test, !tmpdir_base_fits("", dir));
+    CHECK(test, !tmpdir_base_fits("relative/dir", dir));
+    CHECK(test, !tmpdir_base_fits(long_base, dir));
+    CHECK(test, tmpdir_base_fits("/tmp", dir));
+    CHECK_EQ_STR(test, dir, "/tmp/pu.XXXXXX");
 }
 
 CTEST_SUITE("posix_unix_real",
@@ -299,4 +321,4 @@ CTEST_SUITE("posix_unix_real",
     {"real_non_socket_and_long_path_refused", t_real_non_socket_and_long_path_refused},
     {"real_rename_noreplace", t_real_rename_noreplace},
     {"real_wait_at_max_conn", t_real_wait_at_max_conn},
-    {"real_tmpdir_requires_absolute", t_real_tmpdir_requires_absolute})
+    {"real_tmpdir_selection", t_real_tmpdir_selection})

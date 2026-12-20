@@ -252,6 +252,21 @@ static void t_listen_swapped_live_socket_restored_never_unlinked(ctest_t *test) 
     CHECK(test, !punix_is_listening(&listener));
 }
 
+static void t_listen_first_probe_enoent_proceeds_to_bind(ctest_t *test) {
+    punix_t listener;
+    int32_t fds[2];
+    int wfds[3];
+    start(test, &listener, (punix_slots_t){fds, wfds, 2});
+    UKIT_SET(lstat, PUNIX_KIND_SOCK);
+    UKIT_SET(connect, -(int64_t)ENOENT);
+    CHECK_EQ_I64(test, punix_listen(&listener, "/tmp/gone-first.sock", 0600), PUNIX_OK);
+    UKIT_SEQ(test, KU_LSTAT, KU_SOCKET, KU_CONNECT, KU_CLOSE, KU_MKDIR, KU_CHMOD, KU_SOCKET, KU_BIND, KU_CHMOD,
+             KU_LISTEN, KU_RENAME, KU_RMDIR);
+    CHECK_EQ_U64(test, posix_unix_kit_count(KU_RENAME_MOVE), 0);
+    CHECK_EQ_U64(test, posix_unix_kit_count(KU_UNLINK), 0);
+    CHECK(test, punix_is_listening(&listener));
+}
+
 static void t_listen_probe_enoent_on_old_proceeds_to_bind(ctest_t *test) {
     punix_t listener;
     int32_t fds[2];
@@ -337,6 +352,7 @@ static void t_listen_retries_mkdir_past_36_leftovers(ctest_t *test) {
     posix_unix_kit_reset();
     punix_sys_t custom = posix_unix_k_sys;
     custom.mkdir_priv = mkdir_eexist_many;
+    UKIT_SET(rmdir, -(int64_t)ENOTEMPTY);
     g_eexist_left = 40;
     punix_t listener;
     int32_t fds[2];
@@ -353,9 +369,40 @@ static void t_listen_retries_mkdir_on_eexist(ctest_t *test) {
     int wfds[3];
     start(test, &listener, (punix_slots_t){fds, wfds, 2});
     UKIT_SET(mkdir_priv, -(int64_t)EEXIST, 0);
+    UKIT_SET(rmdir, -(int64_t)ENOTEMPTY, 0);
     CHECK_EQ_I64(test, punix_listen(&listener, "/tmp/x.sock", 0600), PUNIX_OK);
     CHECK_EQ_U64(test, posix_unix_kit_count(KU_MKDIR), 2);
-    CHECK(test, strcmp(UK.events[1].path, UK.events[2].path) != 0);
+    CHECK(test, strcmp(UK.events[1].path, UK.events[3].path) != 0);
+    CHECK(test, punix_is_listening(&listener));
+}
+
+static void t_listen_reuses_empty_leftover_stage_dir(ctest_t *test) {
+    punix_t listener;
+    int32_t fds[2];
+    int wfds[3];
+    start(test, &listener, (punix_slots_t){fds, wfds, 2});
+    UKIT_SET(mkdir_priv, -(int64_t)EEXIST, 0);
+    UKIT_SET(rmdir, 0);
+    CHECK_EQ_I64(test, punix_listen(&listener, "/tmp/x.sock", 0600), PUNIX_OK);
+    UKIT_SEQ(test, KU_LSTAT, KU_MKDIR, KU_RMDIR, KU_MKDIR, KU_CHMOD, KU_SOCKET, KU_BIND, KU_CHMOD, KU_LISTEN,
+             KU_RENAME, KU_RMDIR);
+    CHECK_EQ_STR(test, UK.events[1].path, UK.events[2].path);
+    CHECK_EQ_STR(test, UK.events[1].path, UK.events[3].path);
+    CHECK(test, punix_is_listening(&listener));
+}
+
+static void t_listen_skips_nonempty_leftover_stage_dir(ctest_t *test) {
+    punix_t listener;
+    int32_t fds[2];
+    int wfds[3];
+    start(test, &listener, (punix_slots_t){fds, wfds, 2});
+    UKIT_SET(mkdir_priv, -(int64_t)EEXIST, 0);
+    UKIT_SET(rmdir, -(int64_t)ENOTEMPTY, 0);
+    CHECK_EQ_I64(test, punix_listen(&listener, "/tmp/x.sock", 0600), PUNIX_OK);
+    UKIT_SEQ(test, KU_LSTAT, KU_MKDIR, KU_RMDIR, KU_MKDIR, KU_CHMOD, KU_SOCKET, KU_BIND, KU_CHMOD, KU_LISTEN,
+             KU_RENAME, KU_RMDIR);
+    CHECK_EQ_STR(test, UK.events[1].path, UK.events[2].path);
+    CHECK(test, strcmp(UK.events[1].path, UK.events[3].path) != 0);
     CHECK(test, punix_is_listening(&listener));
 }
 
@@ -384,10 +431,13 @@ CTEST_SUITE("posix_unix_listen",
     {"listen_swapped_nonsocket_restored_never_unlinked", t_listen_swapped_nonsocket_restored_never_unlinked},
     {"listen_swapped_directory_restored_by_fallback", t_listen_swapped_directory_restored_by_fallback},
     {"listen_swapped_live_socket_restored_never_unlinked", t_listen_swapped_live_socket_restored_never_unlinked},
+    {"listen_first_probe_enoent_proceeds_to_bind", t_listen_first_probe_enoent_proceeds_to_bind},
     {"listen_probe_enoent_on_old_proceeds_to_bind", t_listen_probe_enoent_on_old_proceeds_to_bind},
     {"listen_restore_conflict_preserves_file_in_stage", t_listen_restore_conflict_preserves_file_in_stage},
     {"listen_failure_cleans_up_stage", t_listen_failure_cleans_up_stage},
     {"listen_rename_eexist_rechecks_lstat", t_listen_rename_eexist_rechecks_lstat},
     {"listen_retries_mkdir_past_36_leftovers", t_listen_retries_mkdir_past_36_leftovers},
     {"listen_retries_mkdir_on_eexist", t_listen_retries_mkdir_on_eexist},
+    {"listen_reuses_empty_leftover_stage_dir", t_listen_reuses_empty_leftover_stage_dir},
+    {"listen_skips_nonempty_leftover_stage_dir", t_listen_skips_nonempty_leftover_stage_dir},
     {"listen_skips_stage_matching_target_name", t_listen_skips_stage_matching_target_name})
