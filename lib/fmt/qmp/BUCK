@@ -1,0 +1,42 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "qmp",
+    srcs = glob(["src/*.c"]),
+    headers = ["qmp.h"] + glob(["src/*.h"]),
+    deps = [
+        "//lib/fmt/jw:jw",
+    ],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//lib/fmt/jpull:jpull",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_test(
+    name = "qmp_encode_test",
+    srcs = ["tests/qmp_encode_test.c"],
+    deps = [
+        ":qmp",
+        "//lib/base/core:core",
+    ],
+)
+
+c_test(
+    name = "qmp_parse_test",
+    srcs = ["tests/qmp_parse_test.c"],
+    deps = [
+        ":qmp",
+        "//lib/base/core:core",
+    ],
+)
+
+c_fuzz(
+    name = "qmp_parse_fuzz",
+    srcs = ["tests/qmp_parse_fuzz.c"],
+    deps = [
+        ":qmp",
+        "//lib/base/core:core",
+    ],
+)

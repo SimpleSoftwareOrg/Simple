@@ -1,0 +1,55 @@
+#ifndef LIB_SIM_QMPSIM_QMPSIM_H
+#define LIB_SIM_QMPSIM_QMPSIM_H
+
+#include <stdbool.h>
+#include <stddef.h>
+#include <stdint.h>
+
+#include "lib/base/core/str.h"
+#include "lib/io/qmp/qmp_io.h"
+
+typedef enum qmpsim_step_kind {
+    QMPSIM_STEP_LINE = 0,
+    QMPSIM_STEP_AGAIN,
+    QMPSIM_STEP_CLOSE,
+    QMPSIM_STEP_NET_ERR
+} qmpsim_step_kind;
+
+typedef struct qmpsim_step {
+    qmpsim_step_kind kind;
+    core_str_t line;
+} qmpsim_step;
+
+typedef struct qmpsim_config {
+    const qmpsim_step *steps;
+    size_t step_count;
+    char *record_buf;
+    size_t record_cap;
+    size_t max_send_chunk;
+    qmp_io_rc connect_result;
+} qmpsim_config;
+
+typedef struct qmpsim {
+    qmpsim_config config;
+    size_t step_pos;
+    size_t record_len;
+    size_t last_path_len;
+    uint32_t connect_calls;
+    uint32_t send_calls;
+    uint32_t recv_calls;
+    uint32_t close_calls;
+    bool record_overflow;
+    bool open;
+    bool peer_closed;
+    char last_path[QMP_SOCKET_PATH_MAX + 1u];
+} qmpsim;
+
+bool qmpsim_init(qmpsim *sim, const qmpsim_config *config);
+qmp_port qmpsim_port(qmpsim *sim);
+core_str_t qmpsim_recorded(const qmpsim *sim);
+bool qmpsim_record_overflow(const qmpsim *sim);
+core_str_t qmpsim_last_path(const qmpsim *sim);
+bool qmpsim_is_open(const qmpsim *sim);
+size_t qmpsim_step_index(const qmpsim *sim);
+
+#endif

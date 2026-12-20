@@ -1,0 +1,24 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "qmpsim",
+    srcs = ["src/qmpsim.c"],
+    headers = ["qmpsim.h"],
+    deps = [],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//lib/io/qmp:qmp",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_test(
+    name = "qmpsim_test",
+    srcs = ["tests/qmpsim_test.c"],
+    deps = [
+        ":qmpsim",
+        "//lib/base/core:core",
+        "//lib/fmt/qmp:qmp",
+        "//lib/io/qmp:qmp",
+    ],
+)
