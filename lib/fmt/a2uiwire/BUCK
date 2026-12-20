@@ -1,0 +1,74 @@
+load("@gate//rules:c.bzl", "c_embed", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "a2uiwire",
+    srcs = [
+        "src/a2uiwire_in.c",
+        "src/a2uiwire_out.c",
+        "src/a2uiwire_util.c",
+    ],
+    headers = [
+        "a2uiwire.h",
+        "src/a2uiwire_priv.h",
+    ],
+    deps = [
+        "//lib/fmt/jutf8:jutf8",
+    ],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//lib/fmt/jpull:jpull",
+        "//lib/fmt/jw:jw",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_embed(
+    name = "session_server_fixture",
+    src = "tests/session.server.jsonl",
+    symbol = "session_server_fixture",
+)
+
+c_embed(
+    name = "session_client_fixture",
+    src = "tests/session.client.jsonl",
+    symbol = "session_client_fixture",
+)
+
+c_test(
+    name = "a2uiwire_in_test",
+    srcs = ["tests/a2uiwire_in_test.c"],
+    deps = [
+        ":a2uiwire",
+        ":session_client_fixture",
+        "//lib/base/core:core",
+    ],
+)
+
+c_test(
+    name = "a2uiwire_out_test",
+    srcs = ["tests/a2uiwire_out_test.c"],
+    deps = [
+        ":a2uiwire",
+        ":session_server_fixture",
+        "//lib/base/core:core",
+    ],
+)
+
+c_fuzz(
+    name = "a2uiwire_fuzz",
+    srcs = ["tests/a2uiwire_fuzz.c"],
+    deps = [
+        ":a2uiwire",
+        "//lib/base/core:core",
+    ],
+)
+
+c_fuzz(
+    name = "a2uiwire_out_fuzz",
+    srcs = ["tests/a2uiwire_out_fuzz.c"],
+    deps = [
+        ":a2uiwire",
+        "//lib/base/core:core",
+        "//lib/fmt/jutf8:jutf8",
+    ],
+)

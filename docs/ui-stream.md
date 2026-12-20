@@ -477,3 +477,105 @@ Note on backpressure and `evhost`:
 - When `evhost` cannot accept an input event (`HELD` / `FULL` or `low_space`), the driver holds the
   pending `ui.action` or `ui.closed` in its `drv_inlet` (`held` buffer) and stops reading new lines until
   the inlet clears—the same backpressure contract as `lib/drv/socket/README.md:70-78`.
+
+## Wire
+
+This section fixes the byte-level A2UI v1.0 wire framing between Simple and JUI's Linux client over the
+Unix-domain socket (`#274`, matching JUI main at commit `68076fd9`, merged as JUI `#619` for `#598`).
+The framing codec lives in `lib/fmt/a2uiwire`. It has no line/stream framer: splitting the byte stream
+into lines, discarding over-long lines, and resynchronising after a bad line are the driver's job
+(`read_buf`, `#272`).
+
+### Fixed by JUI (not changed here)
+
+From JUI's `docs/transport.md` and `docs/limits.md`:
+
+- **Framing:** Raw JSON lines (JSONL) in both directions on a single `AF_UNIX` `SOCK_STREAM` connection at
+  an absolute `PATH` (at most 107 bytes), **not** HTTP/1.1 streaming. There is no name resolution, no
+  handshake, and no HTTP head; once connected, `state` becomes `open`.
+- **Server to client:** UTF-8 JSONL, one A2UI message per line ending in `\n`, fed into the protocol as
+  bytes arrive (JUI's tokenizer accepts JSON whitespace; Simple chooses compact output below).
+- **Client to server:** On the same connection, each JSON line the protocol produces (`action`, `error`,
+  `rendererFunctionResponse`, `callAgentFunction`, and the `sendDataModel` wrapper) is written as is,
+  one line ending in `\n`.
+- **End of a connection:** There is no close frame and no clean end over `unix:`. The server closing the
+  connection (EOF) or any socket error is a disconnect, whether at a line boundary or inside a line. JUI
+  discards a cut line (`protocol_discard`), emits `surface_delete` for every open surface of the old
+  session, applies backoff (250 ms doubling up to 8 s), and treats the next connection as a new A2UI
+  session.
+- **Access control:** JUI does not check the server's identity. Access is controlled solely by the socket
+  file's mode (for example `0600`) and its directory's mode.
+- **JUI's limits:** JUI's inbound tokenizer streams with no text-size cap. JUI's outbound outbox is
+  `protocol_json_outbox_bytes = 16,384` bytes, so any line JUI sends to Simple is at most 16,384 bytes
+  including its trailing `\n` (at most 16,383 content bytes).
+
+### Simple's choices (decided)
+
+- **Compact JSON (no spaces):** Simple emits compact UTF-8 JSON with no spaces and exactly one trailing
+  `\n`. Caller-supplied JSON fragments (`components`, `value`) are read by `jpull` and re-emitted token
+  by token through `lib/fmt/jw` (never pasted), so raw newlines cannot appear inside a message.
+- **Inbound maximum line length:** `A2UI_MAX_INBOUND_LINE = 16,384` content bytes **excluding** the
+  trailing `\n`, equal to `UI_LINE_MAX`. One trailing `\n` is stripped first, so the verdict is identical
+  with or without it at the boundary. This accepts every line JUI can send (at most 16,383 content bytes).
+- **Outbound maximum line length:** `A2UI_MAX_OUTBOUND_LINE = 65,536` bytes (64 KiB) including the
+  trailing `\n`. `UI_OUT_LINE_MAX` bounds a whole surface unit (all lines together), so a single line can
+  use the whole unit budget. Any line over 65,536 bytes is refused whole, never cut.
+- **Malformed inbound lines and connection lifetime:** A2UI v1.0 gives the server no message kind for
+  "your line was bad" (the server sends only `createSurface`, `updateComponents`, `updateDataModel`, and
+  `deleteSurface`). A malformed but validly framed inbound line therefore receives **no reply on the
+  wire**, produces a local typed refusal (`a2ui_in_reason_t`), and **leaves the connection open**. Only
+  empty and over-long lines close the connection under Decision 5 (enforced by the driver; the library's
+  `A2UI_REASON_EMPTY` and `A2UI_REASON_TOO_LONG` are defensive). By contrast, JUI answers a server line
+  with an unknown key with its own error line
+  (`{"version":"1.0","error":{"code":"VALIDATION_FAILED","path":"/bogus","message":"Unknown message key"}}`).
+- **Version, timestamp, and context:** `"version"` must be exactly `"1.0"` both inbound (else
+  `A2UI_REASON_BAD_VERSION`) and outbound (else `A2UI_OUT_BAD_ARG`). `timestamp` is opaque text, at most 63 bytes (JUI writes 24, at most 29).
+  `context` is any JSON object.
+- **Unknown keys:** Unknown top-level keys are refused (`A2UI_REASON_UNKNOWN_KIND`). Duplicate top-level
+  kind keys are refused (`A2UI_REASON_BAD_JSON`). Unknown members inside `action` or `error` are skipped.
+- **Field capacities:**
+  - `version`: 31 bytes (`A2UI_VERSION_CAP = 32`, Simple's own cap; must be `"1.0"`).
+  - `name`: 255 bytes (`A2UI_NAME_CAP = 256`, Simple's own cap).
+  - `surfaceId`, `sourceComponentId`: 255 bytes each (`A2UI_SURFACE_CAP = A2UI_COMPONENT_CAP = 256`, JUI's caps).
+  - `timestamp`: opaque text, at most 63 bytes (JUI writes 24, at most 29) (`A2UI_TIMESTAMP_CAP = 64`, Simple's own cap).
+  - `code`: at most 63 bytes (JUI's codes are at most 24) (`A2UI_CODE_CAP = 64`, Simple's own cap).
+  - error `path`: 256 bytes (`A2UI_PATH_CAP = 257`, JUI's cap); over-long values are truncated at a UTF-8 boundary
+    and flagged (`path_truncated = true`) rather than refusing the error line.
+  - error `message`: 255 bytes (`A2UI_MESSAGE_CAP = 256`, Simple's own cap); over-long values are truncated at a UTF-8
+    boundary and flagged (`message_truncated = true`) rather than refusing the error line.
+  - Embedded `\u0000` in strict string/identifier fields (`version`, `name`, `surfaceId`,
+    `sourceComponentId`, `timestamp`, `code`) is refused with `A2UI_REASON_BAD_FIELD`.
+- **Inbound message kinds (complete list from JUI `docs/transport.md`):**
+  - `action` (`A2UI_IN_ACTION`): `"version":"1.0"` and `"action"` with string fields `"name"`,
+    `"surfaceId"`, `"sourceComponentId"`, `"timestamp"`, optional object `"context"`, optional
+    `"userMessage"`, and optional `"metadata"`. `context`, `userMessage`, and `metadata` are exposed as
+    raw byte spans (`a2ui_span_t`) into the line, unparsed.
+  - `error` (`A2UI_IN_ERROR`): `"version":"1.0"` and `"error"` with string fields `"code"` and
+    `"message"`, and optional string fields `"surfaceId"` and `"path"` (codes seen in JUI tests include
+    `VALIDATION_FAILED`, `INTEGRITY_ERROR`, `EXECUTION_ERROR`, `RECURSION_LIMIT_EXCEEDED`, and
+    `UNALLOWED_CHILD`).
+  - `rendererFunctionResponse` (`A2UI_IN_RENDERER_FUNCTION_RESPONSE`): `"version":"1.0"` and
+    `"rendererFunctionResponse"`; validated as JSON/UTF-8 and exposed via `raw_line`, not parsed further.
+  - `callAgentFunction` (`A2UI_IN_CALL_AGENT_FUNCTION`): `"version":"1.0"` and `"callAgentFunction"`;
+    validated as JSON/UTF-8 and exposed via `raw_line`, not parsed further.
+  - `sendDataModel` wrapper (`A2UI_IN_DATA_MODEL_WRAPPER`): `{"message": M, "metadata":
+    {"a2uiRendererDataModel": ...}}` (no top-level `"version"`); validated as JSON/UTF-8 and exposed via
+    `raw_line`, not parsed further. When JUI's `sendDataModel` is on for any open surface, every action
+    (and every other client line except unwrapped error reports) arrives inside the `sendDataModel` wrapper
+    and is returned as `A2UI_IN_DATA_MODEL_WRAPPER` with its raw line; this library does not decode the
+    wrapped action; the skeleton does not turn `sendDataModel` on.
+- **Outbound message kinds:** Every outbound line carries `"version":"1.0"` and exactly one of:
+  `createSurface`, `updateComponents`, `updateDataModel`, or `deleteSurface`.
+- **Static memory:** Measured with `sizeof` on x86-64 Linux, `a2ui_scratch_t` is `16,624 B` and
+  `a2ui_out_scratch_t` is `65,928 B`, raising the design note's driver static-memory total from
+  `412,048 B` (`402.39 KiB`) to `494,600 B` (`483.01 KiB`).
+
+### Byte-level fixtures
+
+One short skeleton session (with one `add` action) is checked in under `lib/fmt/a2uiwire/tests/` with the
+two directions kept apart so JUI (`#598`) and Simple can test against the exact same bytes:
+
+- `lib/fmt/a2uiwire/tests/session.server.jsonl` — `createSurface`, `updateComponents`, initial
+  `updateDataModel` (`{"count":0}`), and incremented `updateDataModel` (`path: "/count"`, `value: 1`).
+- `lib/fmt/a2uiwire/tests/session.client.jsonl` — one `add` action line for `surfaceId: "skeleton"`,
+  `sourceComponentId: "add_button"`, `timestamp: "1970-01-01T00:00:01.000Z"`, `context: {}`.
