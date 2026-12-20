@@ -7,6 +7,7 @@
 #include "systems/inbox/mail/messages/messages.h"
 #include "systems/inbox/mail/replies/replies.h"
 #include "systems/inbox/sources/catalog/sources_catalog.h"
+#include "systems/inbox/sources/hooks_in/hooks_in.h"
 #include "systems/inbox/sources/reviews_in/reviews_in.h"
 #include "systems/inbox/sources/telegram_in/telegram_in.h"
 
@@ -14,6 +15,7 @@ static messages_state inbox_messages_state;
 static replies_state inbox_replies_state;
 static telegram_in_state inbox_telegram_in_state;
 static reviews_in_state inbox_reviews_in_state;
+static hooks_in_state inbox_hooks_in_state;
 static outcall_state inbox_outcall_state;
 
 static const outcall_state inbox_outcall_initial = {
@@ -30,6 +32,8 @@ static const ev_instance inbox_sources_instances[INBOX_SOURCES_INSTANCES] = {
      .state_bytes = sizeof inbox_telegram_in_state},
     {.module = &reviews_in_module, .state = &inbox_reviews_in_state,
      .state_bytes = sizeof inbox_reviews_in_state},
+    {.module = &hooks_in_module, .state = &inbox_hooks_in_state,
+     .state_bytes = sizeof inbox_hooks_in_state},
     {.module = &outcall_module, .state = &inbox_outcall_state, .initial = &inbox_outcall_initial,
      .state_bytes = sizeof inbox_outcall_state},
 };
@@ -65,6 +69,8 @@ static const ev_kind_ref inbox_inputs[INBOX_INPUT_COUNT] = {
     {SOURCES_CHAT_REMOVED, &sources_chat_removed_entry},
     {SOURCES_SETTINGS_SET, &sources_settings_set_entry},
     {SOURCES_REVIEWS_SETTINGS, &sources_reviews_settings_entry},
+    {SOURCES_HOOK_RECEIVED, &sources_hook_received_entry},
+    {SOURCES_HOOK_SETTINGS, &sources_hook_settings_entry},
 };
 
 static const ev_kind_ref inbox_outlets[INBOX_OUTLET_COUNT] = {

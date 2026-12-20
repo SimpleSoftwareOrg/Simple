@@ -11,6 +11,7 @@
 #include "lib/sim/simclock/simclock.h"
 #include "systems/inbox/mail/messages/messages.h"
 #include "systems/inbox/mail/replies/replies.h"
+#include "systems/inbox/sources/hooks_in/hooks_in.h"
 #include "systems/inbox/sources/reviews_in/reviews_in.h"
 #include "systems/inbox/sources/telegram_in/telegram_in.h"
 
@@ -24,6 +25,7 @@ enum {
     INBOX_BENCH_REQ_TAIL_MAX = 4096,
     INBOX_BENCH_BLOBS_MAX = 16,
     INBOX_BENCH_BLOB_BYTES_MAX = 16384,
+    INBOX_BENCH_HOOK_CFG_MAX = 512,
     INBOX_BENCH_FORWARD_MAX = 128,
     INBOX_BENCH_START_UTC = 1769940000
 };
@@ -55,6 +57,29 @@ typedef struct inbox_bench_answer_spec {
     uint8_t reserved[3];
 } inbox_bench_answer_spec;
 
+typedef struct inbox_bench_hook_account {
+    uint8_t product;
+    uint8_t reserved[7];
+    const char *account_id;
+} inbox_bench_hook_account;
+
+typedef struct inbox_bench_hook_cfg {
+    uint32_t dm_window_s;
+    uint32_t comment_window_s;
+    const inbox_bench_hook_account *accounts;
+    uint8_t count;
+    uint8_t reserved[7];
+} inbox_bench_hook_cfg;
+
+typedef struct inbox_bench_hook_spec {
+    const char *body;
+    uint32_t claimed_bytes;
+    uint8_t product;
+    uint8_t store_blob;
+    uint8_t override_bytes;
+    uint8_t reserved;
+} inbox_bench_hook_spec;
+
 typedef struct inbox_bench {
     const ev_system *systems[1];
     ev_application application;
@@ -82,6 +107,10 @@ bool inbox_bench_tick(inbox_bench *bench, uint32_t advance_s);
 bool inbox_bench_add_chat(inbox_bench *bench, int64_t chat_id);
 bool inbox_bench_set_tg_settings(inbox_bench *bench, uint32_t period_s, uint16_t timeout_s, uint8_t limit);
 bool inbox_bench_set_reviews_settings(inbox_bench *bench, uint32_t period_s, uint16_t cold_start_days);
+bool inbox_bench_set_hook_settings(inbox_bench *bench, const inbox_bench_hook_cfg *cfg);
+bool inbox_bench_deliver_hook(inbox_bench *bench, const inbox_bench_hook_spec *spec);
+bool inbox_bench_hook_seen_at(const inbox_bench *bench, uint32_t occur, sources_hook_seen *out_seen);
+bool inbox_bench_last_hook_ended(const inbox_bench *bench, sources_hook_ended *out_ended);
 bool inbox_bench_set_retention(inbox_bench *bench, uint8_t channel, uint16_t open_days, uint16_t closed_days);
 bool inbox_bench_mark(inbox_bench *bench, uint16_t kind, const uint8_t message_id[MAIL_ID_BYTES], uint32_t person);
 bool inbox_bench_set_window(inbox_bench *bench, uint8_t channel, uint32_t window_s);
@@ -105,6 +134,7 @@ const mail_messages_book *inbox_bench_mail(const inbox_bench *bench);
 const mail_replies_book *inbox_bench_replies(const inbox_bench *bench);
 const telegram_in_poll *inbox_bench_telegram(const inbox_bench *bench);
 const reviews_in_poll *inbox_bench_reviews(const inbox_bench *bench);
+const hooks_in_book *inbox_bench_hooks(const inbox_bench *bench);
 const outcall_calls *inbox_bench_outcall(const inbox_bench *bench);
 const outcall_blobs *inbox_bench_outcall_blobs(const inbox_bench *bench);
 

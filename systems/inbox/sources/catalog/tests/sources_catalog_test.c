@@ -11,7 +11,7 @@ static void t_catalog_identity_and_counts_pinned(ctest_t *test) {
     CHECK_EQ_STR(test, sources_catalog.name, "inbox.sources");
     CHECK_EQ_U64(test, sources_catalog.scope, 2);
     CHECK_EQ_U64(test, SOURCES_SYSTEM_NUMBER, 8);
-    CHECK_EQ_U64(test, sources_catalog.entry_count, 25);
+    CHECK_EQ_U64(test, sources_catalog.entry_count, 29);
     CHECK_EQ_U64(test, sources_catalog.library_count, 3);
     CHECK(test, sources_catalog.libraries[0] == &clock_library);
     CHECK(test, sources_catalog.libraries[1] == &io_library);
@@ -149,6 +149,43 @@ static void t_own_entries_carry_no_tail(ctest_t *test) {
     }
 }
 
+static void t_hook_kinds_and_names_pinned(ctest_t *test) {
+    CHECK_EQ_U64(test, SOURCES_HOOK_RECEIVED, 8217);
+    CHECK_EQ_U64(test, SOURCES_HOOK_SETTINGS, 8218);
+    CHECK_EQ_U64(test, SOURCES_HOOK_SEEN, 8219);
+    CHECK_EQ_U64(test, SOURCES_HOOK_ENDED, 8220);
+    CHECK_EQ_STR(test, sources_catalog.entries[25]->name, "sources.hook_received");
+    CHECK_EQ_STR(test, sources_catalog.entries[26]->name, "sources.hook_settings");
+    CHECK_EQ_STR(test, sources_catalog.entries[27]->name, "sources.hook_seen");
+    CHECK_EQ_STR(test, sources_catalog.entries[28]->name, "sources.hook_ended");
+    CHECK_EQ_U64(test, SOURCES_CHANNEL_PAGE_MESSAGE, 3);
+    CHECK_EQ_U64(test, SOURCES_CHANNEL_PAGE_COMMENT, 4);
+    CHECK_EQ_U64(test, SOURCES_CHANNEL_INSTAGRAM_MESSAGE, 5);
+    CHECK_EQ_U64(test, SOURCES_CHANNEL_INSTAGRAM_COMMENT, 6);
+    CHECK_EQ_U64(test, SOURCES_HOOK_PRODUCT_PAGE, 1);
+    CHECK_EQ_U64(test, SOURCES_HOOK_PRODUCT_INSTAGRAM, 2);
+}
+
+static void t_hook_struct_sizes_and_limits_pinned(ctest_t *test) {
+    CHECK_EQ_U64(test, sizeof(sources_hook_received), 48);
+    CHECK_EQ_U64(test, offsetof(sources_hook_received, arrived_utc), 32);
+    CHECK_EQ_U64(test, offsetof(sources_hook_received, byte_count), 40);
+    CHECK_EQ_U64(test, offsetof(sources_hook_received, product), 44);
+    CHECK_EQ_U64(test, sizeof(sources_hook_account), 40);
+    CHECK_EQ_U64(test, sizeof(sources_hook_settings), 16);
+    CHECK_EQ_U64(test, sizeof(sources_hook_seen), 88);
+    CHECK_EQ_U64(test, offsetof(sources_hook_seen, window_closes_utc), 72);
+    CHECK_EQ_U64(test, sizeof(sources_hook_ended), 56);
+    CHECK_EQ_U64(test, SOURCES_HOOK_ACCOUNTS_MAX, 8);
+    CHECK_EQ_U64(test, SOURCES_HOOK_DEDUP_CAP, 256);
+    CHECK_EQ_U64(test, SOURCES_HOOK_ITEMS_MAX, 32);
+    CHECK_EQ_U64(test, SOURCES_HOOK_DM_WINDOW_DEFAULT_S, 86400);
+    CHECK_EQ_U64(test, SOURCES_HOOK_COMMENT_WINDOW_DEFAULT_S, 604800);
+    CHECK_EQ_I64(test, sources_catalog.entries[26]->tail, EV_TAIL_RECORDS);
+    CHECK_EQ_U64(test, sources_catalog.entries[26]->tail_max_bytes, 320);
+    CHECK_EQ_U64(test, sources_catalog.entries[26]->tail_record_bytes, 40);
+}
+
 CTEST_SUITE("sources_catalog",
             {"catalog_identity_and_counts_pinned", t_catalog_identity_and_counts_pinned},
             {"entry_kinds_and_names_pinned", t_entry_kinds_and_names_pinned},
@@ -157,4 +194,6 @@ CTEST_SUITE("sources_catalog",
             {"review_struct_sizes_pinned", t_review_struct_sizes_pinned},
             {"enums_and_limits_pinned", t_enums_and_limits_pinned},
             {"review_enums_and_limits_pinned", t_review_enums_and_limits_pinned},
-            {"own_entries_carry_no_tail", t_own_entries_carry_no_tail})
+            {"own_entries_carry_no_tail", t_own_entries_carry_no_tail},
+            {"hook_kinds_and_names_pinned", t_hook_kinds_and_names_pinned},
+            {"hook_struct_sizes_and_limits_pinned", t_hook_struct_sizes_and_limits_pinned})

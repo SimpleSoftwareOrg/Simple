@@ -1,7 +1,7 @@
 # inbox.sources catalog
 
 The catalog of the `sources` subsystem of `systems/inbox` (system 8, scope 2, kinds from 8192).
-All 25 entries are external and consumed. It imports `clock_library` (`lib/mod/clock/catalog`),
+All 29 entries are external and consumed. It imports `clock_library` (`lib/mod/clock/catalog`),
 `io_library` (`lib/mod/io/catalog`), and `outcall_library` (`lib/mod/outcall/catalog`).
 No own entry carries a secret, a raw chat id, a reviewer display name, or any comment/message text byte.
 Only `sources.reviews_page` carries a variable text tail (the percent-encoded opaque pagination cursor, up to 1,024 B).
@@ -37,6 +37,10 @@ Design source: [docs/posting/reading.md](../../../../docs/posting/reading.md).
 | 22 | 8214 | `sources.reviews_page` | 32+tail | Percent-encoded `nextPageToken` tail (max 1024 B), pending newest timestamp, page index (0..3), and running counts |
 | 23 | 8215 | `sources.reviews_mark` | 24 | `mark_utc` (0..`INT64_MAX`), `mark_nanos` (0..999999999), `call`, `channel` (1..16) |
 | 24 | 8216 | `io.blob_stored` | 56 | From `io_library` (slot 5 of `outcall.queue`) |
+| 25 | 8217 | `sources.hook_received` | 48 | `blob_hash[32]`, `arrived_utc`, `byte_count`, `product` (1..2) |
+| 26 | 8218 | `sources.hook_settings` | 16+records | `dm_window_s`, `comment_window_s`, up to 8 `(account_hash[32], product)` |
+| 27 | 8219 | `sources.hook_seen` | 88 | `ext_id_hash`, `thread_key_hash`, `item_utc`, `window_closes_utc`, `channel`, `no_text`, `edited` |
+| 28 | 8220 | `sources.hook_ended` | 56 | `blob_hash[32]`, counts (`accepted`, `no_text`, drops, `cut`), `product` |
 
 ## Allow-list hashing
 
@@ -46,7 +50,10 @@ messages `chat.id` equals the sender's user id, which is personal data.
 
 ## Limits and codes
 
-- Channel numbers: `1` Telegram, `2` business profile reviews. Channels: `1..16`.
+- Channel numbers: `1` Telegram, `2` business profile reviews, `3` page message, `4` page comment,
+  `5` instagram message, `6` instagram comment. Channels: `1..16`.
+- Hook products: `1` page, `2` instagram. Own accounts cap: `8`. Dedup cap: `256`. Items per body cap: `32`.
+- Hook window defaults: `86400` s (direct message), `604800` s (comment), bounds `1..31536000` (`0` keeps current/default).
 - Service numbers: `1` Telegram, `2` reviews. Operations: `1` `getUpdates`, `2` list reviews, `3` refresh token.
 - Allow-list capacity: `64` chats.
 - Telegram poll defaults: `period_s = 60` (`10..86400`), `timeout_s = 0` (`0..60`), `limit = 20` (`1..64`, capped by `EV_MAX_MOST = 64`).

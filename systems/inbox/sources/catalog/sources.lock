@@ -105,4 +105,21 @@ range field channel 1 16
 range field system 1 16
 range field source 1 2
 range field outcome 0 4
-head 25 eab2afb01a84d4c4f0cc82e761baffbd8d8524f6745971eb8d09118a14bc3457
+25 sources.hook_received 3dd669de506ed4495ea810c1ec72c6a52e282527686dfcfe0c73ce9b663a6b4f
+range field arrived_utc 0 9223372036854775807
+range field byte_count 0 1048576
+range field product 1 2
+26 sources.hook_settings 7f75d2ae6c052255baba6d6908d224b3a63bc1a35192ad3e4e6a8b567f189f90
+range field dm_window_s 0 31536000
+range field comment_window_s 0 31536000
+range field account_count 0 8
+range record product 1 2
+27 sources.hook_seen 56343327dc640da5d598ab7ef99fb508cfd6a79c836b8d6f400c341815ad32b8
+range field item_utc 0 9223372036854775807
+range field window_closes_utc 0 9223372036854775807
+range field channel 1 16
+range field no_text 0 1
+range field edited 0 1
+28 sources.hook_ended f6ae42aa78320d3985c545de48a28b7583e0b287a7f6e7fc4b7053c1986fb715
+range field product 1 2
+head 29 771945a88d42f6bf977465fdd965fb8524cbf4f806bc4977fb6ce9a710b72fc1

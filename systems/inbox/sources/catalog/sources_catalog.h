@@ -35,15 +35,23 @@ enum {
     SOURCES_REVIEWS_SETTINGS = SOURCES_SCOPE * EV_SCOPE_KINDS + 21,
     SOURCES_REVIEWS_PAGE = SOURCES_SCOPE * EV_SCOPE_KINDS + 22,
     SOURCES_REVIEWS_MARK = SOURCES_SCOPE * EV_SCOPE_KINDS + 23,
-    SOURCES_IO_BLOB_STORED = SOURCES_SCOPE * EV_SCOPE_KINDS + 24
+    SOURCES_IO_BLOB_STORED = SOURCES_SCOPE * EV_SCOPE_KINDS + 24,
+    SOURCES_HOOK_RECEIVED = SOURCES_SCOPE * EV_SCOPE_KINDS + 25,
+    SOURCES_HOOK_SETTINGS = SOURCES_SCOPE * EV_SCOPE_KINDS + 26,
+    SOURCES_HOOK_SEEN = SOURCES_SCOPE * EV_SCOPE_KINDS + 27,
+    SOURCES_HOOK_ENDED = SOURCES_SCOPE * EV_SCOPE_KINDS + 28
 };
 
 enum {
-    SOURCES_ENTRIES = 25,
+    SOURCES_ENTRIES = 29,
     SOURCES_LIBRARIES = 3,
     SOURCES_HASH_BYTES = 32,
     SOURCES_CHANNEL_TELEGRAM = 1,
     SOURCES_CHANNEL_REVIEWS = 2,
+    SOURCES_CHANNEL_PAGE_MESSAGE = 3,
+    SOURCES_CHANNEL_PAGE_COMMENT = 4,
+    SOURCES_CHANNEL_INSTAGRAM_MESSAGE = 5,
+    SOURCES_CHANNEL_INSTAGRAM_COMMENT = 6,
     SOURCES_CHANNELS_MAX = 16,
     SOURCES_ALLOW_CAP = 64,
     SOURCES_SERVICE_TELEGRAM = 1,
@@ -73,7 +81,15 @@ enum {
     SOURCES_REVIEWS_STARS_MAX = 5,
     SOURCES_REVIEWS_RATING_MILLI_MAX = 5000,
     SOURCES_REVIEWS_TOKEN_BYTES_MAX = 1024,
-    SOURCES_REVIEWS_NANOS_MAX = 999999999
+    SOURCES_REVIEWS_NANOS_MAX = 999999999,
+    SOURCES_HOOK_PRODUCT_PAGE = 1,
+    SOURCES_HOOK_PRODUCT_INSTAGRAM = 2,
+    SOURCES_HOOK_ACCOUNTS_MAX = 8,
+    SOURCES_HOOK_DEDUP_CAP = 256,
+    SOURCES_HOOK_ITEMS_MAX = 32,
+    SOURCES_HOOK_DM_WINDOW_DEFAULT_S = 86400,
+    SOURCES_HOOK_COMMENT_WINDOW_DEFAULT_S = 604800,
+    SOURCES_HOOK_WINDOW_MAX_S = 31536000
 };
 
 enum {
@@ -91,7 +107,12 @@ enum {
     SOURCES_REVIEWS_STOPPED_BYTES = 8,
     SOURCES_REVIEWS_SETTINGS_BYTES = 8,
     SOURCES_REVIEWS_PAGE_BYTES = 32,
-    SOURCES_REVIEWS_MARK_BYTES = 24
+    SOURCES_REVIEWS_MARK_BYTES = 24,
+    SOURCES_HOOK_RECEIVED_BYTES = 48,
+    SOURCES_HOOK_ACCOUNT_BYTES = 40,
+    SOURCES_HOOK_SETTINGS_BYTES = 16,
+    SOURCES_HOOK_SEEN_BYTES = 88,
+    SOURCES_HOOK_ENDED_BYTES = 56
 };
 
 enum {
@@ -246,6 +267,53 @@ typedef struct sources_reviews_mark {
     uint8_t reserved[7];
 } sources_reviews_mark;
 
+typedef struct sources_hook_received {
+    uint8_t blob_hash[SOURCES_HASH_BYTES];
+    int64_t arrived_utc;
+    uint32_t byte_count;
+    uint8_t product;
+    uint8_t reserved[3];
+} sources_hook_received;
+
+typedef struct sources_hook_account {
+    uint8_t account_hash[SOURCES_HASH_BYTES];
+    uint8_t product;
+    uint8_t reserved[7];
+} sources_hook_account;
+
+typedef struct sources_hook_settings {
+    uint32_t dm_window_s;
+    uint32_t comment_window_s;
+    uint8_t account_count;
+    uint8_t reserved[7];
+} sources_hook_settings;
+
+typedef struct sources_hook_seen {
+    uint8_t ext_id_hash[SOURCES_HASH_BYTES];
+    uint8_t thread_key_hash[SOURCES_HASH_BYTES];
+    int64_t item_utc;
+    int64_t window_closes_utc;
+    uint8_t channel;
+    uint8_t no_text;
+    uint8_t edited;
+    uint8_t reserved[5];
+} sources_hook_seen;
+
+typedef struct sources_hook_ended {
+    uint8_t blob_hash[SOURCES_HASH_BYTES];
+    uint16_t accepted;
+    uint16_t no_text;
+    uint16_t malformed;
+    uint16_t wrong_account;
+    uint16_t echo;
+    uint16_t own_sender;
+    uint16_t removed;
+    uint16_t duplicate;
+    uint16_t cut;
+    uint8_t product;
+    uint8_t reserved[5];
+} sources_hook_ended;
+
 _Static_assert(sizeof(sources_poll_started) == SOURCES_POLL_STARTED_BYTES, "sources.poll_started is 16 bytes");
 _Static_assert(sizeof(sources_poll_ended) == SOURCES_POLL_ENDED_BYTES, "sources.poll_ended is 32 bytes");
 _Static_assert(sizeof(sources_offset_advanced) == SOURCES_OFFSET_ADVANCED_BYTES, "sources.offset_advanced is 16 bytes");
@@ -261,6 +329,11 @@ _Static_assert(sizeof(sources_reviews_stopped) == SOURCES_REVIEWS_STOPPED_BYTES,
 _Static_assert(sizeof(sources_reviews_settings) == SOURCES_REVIEWS_SETTINGS_BYTES, "sources.reviews_settings is 8 bytes");
 _Static_assert(sizeof(sources_reviews_page) == SOURCES_REVIEWS_PAGE_BYTES, "sources.reviews_page is 32 bytes");
 _Static_assert(sizeof(sources_reviews_mark) == SOURCES_REVIEWS_MARK_BYTES, "sources.reviews_mark is 24 bytes");
+_Static_assert(sizeof(sources_hook_received) == SOURCES_HOOK_RECEIVED_BYTES, "sources.hook_received is 48 bytes");
+_Static_assert(sizeof(sources_hook_account) == SOURCES_HOOK_ACCOUNT_BYTES, "sources_hook_account is 40 bytes");
+_Static_assert(sizeof(sources_hook_settings) == SOURCES_HOOK_SETTINGS_BYTES, "sources.hook_settings is 16 bytes");
+_Static_assert(sizeof(sources_hook_seen) == SOURCES_HOOK_SEEN_BYTES, "sources.hook_seen is 88 bytes");
+_Static_assert(sizeof(sources_hook_ended) == SOURCES_HOOK_ENDED_BYTES, "sources.hook_ended is 56 bytes");
 
 extern const ev_entry sources_poll_started_entry;
 extern const ev_entry sources_poll_ended_entry;
@@ -278,6 +351,10 @@ extern const ev_entry sources_reviews_stopped_entry;
 extern const ev_entry sources_reviews_settings_entry;
 extern const ev_entry sources_reviews_page_entry;
 extern const ev_entry sources_reviews_mark_entry;
+extern const ev_entry sources_hook_received_entry;
+extern const ev_entry sources_hook_settings_entry;
+extern const ev_entry sources_hook_seen_entry;
+extern const ev_entry sources_hook_ended_entry;
 extern const ev_catalog sources_catalog;
 
 #endif

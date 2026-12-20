@@ -28,24 +28,32 @@ static void t_inbox_plan_sizes_pinned(ctest_t *test) {
     evplan_counts counts = {0};
     CHECK(test, inbox_bench_open(&bounds_bench, EVWIRE_STRICT, &bounds_report));
     CHECK(test, evplan_need(&bounds_bench.application, &counts));
-    CHECK_EQ_U64(test, counts.kinds, 60);
-    CHECK_EQ_U64(test, counts.refs, 81);
-    CHECK_EQ_U64(test, counts.instances, 5);
+    CHECK_EQ_U64(test, counts.kinds, 64);
+    CHECK_EQ_U64(test, counts.refs, 85);
+    CHECK_EQ_U64(test, counts.instances, 6);
+}
+
+static void inbox_check_bound_fits(ctest_t *test, uint64_t bound) {
+    CHECK(test, bound > 0);
+    CHECK(test, bound < INBOX_STEP_BYTES);
 }
 
 static void t_inbox_step_bounds_fit_budget(ctest_t *test) {
     uint64_t highest;
     uint64_t sources_tick;
     uint64_t answered;
+    uint64_t hook_received;
     uint64_t mail_tick;
     CHECK(test, inbox_bench_open(&bounds_bench, EVWIRE_STRICT, &bounds_report));
     highest = inbox_max_step_bound(&bounds_bench.plan);
     sources_tick = evplan_step_bound(&bounds_bench.plan, 0, SOURCES_CLOCK_TICK, false);
     answered = evplan_step_bound(&bounds_bench.plan, 0, SOURCES_OUTCALL_ANSWERED, false);
+    hook_received = evplan_step_bound(&bounds_bench.plan, 0, SOURCES_HOOK_RECEIVED, false);
     mail_tick = evplan_step_bound(&bounds_bench.plan, 0, MAIL_CLOCK_TICK, false);
-    CHECK(test, sources_tick > 0 && sources_tick < INBOX_STEP_BYTES);
-    CHECK(test, answered > 0 && answered < INBOX_STEP_BYTES);
-    CHECK(test, mail_tick > 0 && mail_tick < INBOX_STEP_BYTES);
+    inbox_check_bound_fits(test, sources_tick);
+    inbox_check_bound_fits(test, answered);
+    inbox_check_bound_fits(test, hook_received);
+    inbox_check_bound_fits(test, mail_tick);
     CHECK(test, highest + 80 <= INBOX_STEP_BYTES);
     CHECK_EQ_U64(test, inbox_next_pow2(highest + 80), INBOX_STEP_BYTES);
 }

@@ -9,6 +9,7 @@
 static _Alignas(8) unsigned char inbox_bench_area[INBOX_BENCH_AREA_BYTES];
 static _Alignas(8) unsigned char inbox_bench_scratch[INBOX_BENCH_SCRATCH_BYTES];
 static _Alignas(8) unsigned char inbox_bench_answer_buf[OUTCALL_ANSWERED_BYTES + OUTCALL_ANSWERED_TAIL_MAX];
+static _Alignas(8) unsigned char inbox_bench_hook_cfg_buf[INBOX_BENCH_HOOK_CFG_MAX];
 
 static const unsigned char *bench_blob_lookup(void *context, const unsigned char *hash, uint32_t *bytes) {
     inbox_bench *bench = context;
@@ -185,6 +186,61 @@ bool inbox_bench_set_reviews_settings(inbox_bench *bench, uint32_t period_s, uin
     return inbox_bench_step(bench, SOURCES_REVIEWS_SETTINGS, &settings, sizeof settings) == EVSTEP_DONE;
 }
 
+bool inbox_bench_set_hook_settings(inbox_bench *bench, const inbox_bench_hook_cfg *cfg) {
+    sources_hook_settings head = {.dm_window_s = cfg->dm_window_s, .comment_window_s = cfg->comment_window_s,
+                                  .account_count = cfg->count};
+    uint32_t total = 0;
+    size_t raw_total = sizeof head + (size_t)cfg->count * SOURCES_HOOK_ACCOUNT_BYTES;
+    if (cfg->count > SOURCES_HOOK_ACCOUNTS_MAX) return false;
+    if (!bench_size_u32(raw_total, sizeof inbox_bench_hook_cfg_buf, &total)) return false;
+    memset(inbox_bench_hook_cfg_buf, 0, total);
+    memcpy(inbox_bench_hook_cfg_buf, &head, sizeof head);
+    for (uint8_t index = 0; index < cfg->count; index++) {
+        sources_hook_account row;
+        memset(&row, 0, sizeof row);
+        row.product = cfg->accounts[index].product;
+        if (!hooks_in_account_hash(core_str_from_cstr(cfg->accounts[index].account_id), row.account_hash)) {
+            return false;
+        }
+        memcpy(inbox_bench_hook_cfg_buf + sizeof head + (uint32_t)index * sizeof row, &row, sizeof row);
+    }
+    return inbox_bench_step(bench, SOURCES_HOOK_SETTINGS, inbox_bench_hook_cfg_buf, total) == EVSTEP_DONE;
+}
+
+bool inbox_bench_deliver_hook(inbox_bench *bench, const inbox_bench_hook_spec *spec) {
+    sources_hook_received event;
+    uint32_t body_len = 0;
+    const char *text = spec->body != NULL ? spec->body : "";
+    if (!bench_size_u32(strlen(text), INBOX_BENCH_BLOB_BYTES_MAX, &body_len)) return false;
+    memset(&event, 0, sizeof event);
+    if (spec->store_blob != 0) {
+        if (!bench_store_blob(bench, text, body_len, event.blob_hash)) return false;
+    } else if (!sha256_of(text, body_len, event.blob_hash)) {
+        return false;
+    }
+    event.arrived_utc = bench_wall_sec(bench);
+    event.byte_count = spec->override_bytes != 0 ? spec->claimed_bytes : body_len;
+    event.product = spec->product;
+    return inbox_bench_step(bench, SOURCES_HOOK_RECEIVED, &event, sizeof event) == EVSTEP_DONE;
+}
+
+bool inbox_bench_hook_seen_at(const inbox_bench *bench, uint32_t occur, sources_hook_seen *out_seen) {
+    uint32_t offset = 0;
+    uint32_t found = 0;
+    rawfile_record rec;
+    while (offset < bench->area.used && rawfile_parse(bench->area.bytes + offset, bench->area.used - offset, offset, &rec)) {
+        if (rec.head.kind == SOURCES_HOOK_SEEN && rec.head.len == sizeof *out_seen) {
+            if (found == occur) {
+                memcpy(out_seen, rec.payload, sizeof *out_seen);
+                return true;
+            }
+            found += 1U;
+        }
+        offset += rec.size;
+    }
+    return false;
+}
+
 bool inbox_bench_set_retention(inbox_bench *bench, uint8_t channel, uint16_t open_days, uint16_t closed_days) {
     mail_retention_set settings = {.open_days = open_days, .closed_days = closed_days, .channel = channel};
     return inbox_bench_step(bench, MAIL_SET_RETENTION, &settings, sizeof settings) == EVSTEP_DONE;
@@ -243,6 +299,10 @@ bool inbox_bench_last_reply_ready(const inbox_bench *bench, mail_reply_ready *ou
 
 bool inbox_bench_last_reply_reject(const inbox_bench *bench, mail_reply_rejected *out_rejected) {
     return bench_last_log_record(bench, MAIL_REPLY_REJECTED, out_rejected, sizeof *out_rejected);
+}
+
+bool inbox_bench_last_hook_ended(const inbox_bench *bench, sources_hook_ended *out_ended) {
+    return bench_last_log_record(bench, SOURCES_HOOK_ENDED, out_ended, sizeof *out_ended);
 }
 
 static bool bench_emit_blob_stored(inbox_bench *bench, uint64_t stream, uint32_t bytes,
@@ -385,6 +445,12 @@ const telegram_in_poll *inbox_bench_telegram(const inbox_bench *bench) {
 const reviews_in_poll *inbox_bench_reviews(const inbox_bench *bench) {
     uint32_t bytes = 0;
     uint16_t sel = evplan_selector_named(&bench->plan, 0, "sources.reviews_in");
+    return evplan_state(&bench->plan, 0, sel, &bytes);
+}
+
+const hooks_in_book *inbox_bench_hooks(const inbox_bench *bench) {
+    uint32_t bytes = 0;
+    uint16_t sel = evplan_selector_named(&bench->plan, 0, "sources.hooks_in");
     return evplan_state(&bench->plan, 0, sel, &bytes);
 }
 
