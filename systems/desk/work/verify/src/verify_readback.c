@@ -186,6 +186,7 @@ void verify_readback_on_tick(const verify_state *state, const work_tick *event, 
 
 void verify_readback_on_frame(const verify_state *state, const guest_screen_frame *event, ev_out *out) {
     if (state->readback_phase != VERIFY_RB_WAIT_FRAME) return;
+    if (state->readback_step_count == 0u || state->readback_step_count > WORK_READBACK_STEPS_MAX) return;
     if (state->readback_step_index >= state->readback_step_count) return;
     if ((uint32_t)state->readback_step_index + 1u < state->readback_step_count) {
         uint16_t next_index = state->readback_step_index;

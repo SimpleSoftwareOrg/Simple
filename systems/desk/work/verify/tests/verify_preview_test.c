@@ -117,6 +117,30 @@ static void t_preview_rejects_duplicate_and_out_of_bounds_fields(ctest_t *test) 
     CHECK_EQ_U64(test, WORK_FIELD_MAX, 10);
 }
 
+static void t_preview_rejects_corrupt_state(ctest_t *test) {
+    static verify_state preset;
+    vb_ask ask = {1, 0, 55, 5};
+    memset(&preset, 0, sizeof preset);
+    preset.active = 1;
+    preset.run_id = 1;
+    preset.preview_phase = VERIFY_PV_ASKING;
+    preset.preview_field_count = 200;
+    preset.preview_index = 11;
+    preset.pending_qid = WORK_QID_PREVIEW_MATCHES;
+    vb_fill(preset.pending_frame_hash, 32, 55);
+    CHECK(test, vb_open());
+    CHECK(test, vb_preset(&preset));
+    CHECK_EQ_I64(test, vb_answer(ask, 1), EVTEST_OK);
+    CHECK(test, vb_has_kind(WORK_REJECTED));
+    preset.preview_field_count = 2;
+    preset.preview_index = 0;
+    preset.pending_field_code = 1;
+    CHECK(test, vb_open());
+    CHECK(test, vb_preset(&preset));
+    CHECK_EQ_I64(test, vb_answer(ask, 1), EVTEST_OK);
+    CHECK(test, vb_out_preview_ended(0, 6, 0));
+}
+
 CTEST_SUITE("verify_preview",
             {"preview_asks_one_question_per_field_and_passes",
              t_preview_asks_one_question_per_field_and_passes},
@@ -126,4 +150,5 @@ CTEST_SUITE("verify_preview",
             {"preview_wrong_frame_or_question_is_unavailable",
              t_preview_wrong_frame_or_question_is_unavailable},
             {"preview_rejects_duplicate_and_out_of_bounds_fields",
-             t_preview_rejects_duplicate_and_out_of_bounds_fields})
+             t_preview_rejects_duplicate_and_out_of_bounds_fields},
+            {"preview_rejects_corrupt_state", t_preview_rejects_corrupt_state})

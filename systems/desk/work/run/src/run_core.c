@@ -61,6 +61,7 @@ static uint16_t run_wanted_problem(const run_state *state, const work_run_wanted
     if (memcmp(event->playbook_hash, state->playbook_hash, WORK_HASH_BYTES) != 0) {
         return WORK_REJECT_HASH_MISMATCH;
     }
+    if (!run_steps_array_ok(state->steps, state->step_count)) return WORK_REJECT_BAD_PLAYBOOK;
     return 0;
 }
 
@@ -126,6 +127,7 @@ void run_on_tick(const ev_view *view, const ev_head *head, const work_tick *even
         return;
     }
     if (state->step_phase != WORK_PHASE_ACT) return;
+    if (state->step_index >= state->step_count || !run_step_kind_ok(state->steps[state->step_index].kind)) return;
     started.run_id = state->run_id;
     started.step_index = state->step_index;
     started.step_kind = state->steps[state->step_index].kind;
@@ -135,14 +137,19 @@ void run_on_tick(const ev_view *view, const ev_head *head, const work_tick *even
     (void)run_emit_capture_for_step(state->step_index, out);
 }
 
+static bool run_frame_step_ready(const run_state *state) {
+    if (state == NULL || state->active == 0u || state->step_phase != WORK_PHASE_CAPTURE) return false;
+    if (state->step_index >= state->step_count || state->step_index >= RUN_MAX_STEPS) return false;
+    return run_step_kind_ok(state->steps[state->step_index].kind);
+}
+
 void run_on_screen_frame(const ev_view *view, const ev_head *head,
                          const guest_screen_frame *event, ev_out *out) {
     const run_state *state = run_read_state(view);
     work_step_started started = {0};
     work_verify_asked asked = {0};
     (void)head;
-    if (state == NULL || state->active == 0u || state->step_phase != WORK_PHASE_CAPTURE) return;
-    if (state->step_index >= state->step_count || state->step_index >= RUN_MAX_STEPS) return;
+    if (!run_frame_step_ready(state)) return;
     started.run_id = state->run_id;
     started.step_index = state->step_index;
     started.step_kind = state->steps[state->step_index].kind;
@@ -167,7 +174,8 @@ static void run_handle_verify_negative(const run_state *state, uint8_t answer_co
     const run_step *step = &state->steps[state->step_index];
     uint8_t qid = run_step_question(step);
     run_stop_spec spec = {WORK_STEP_RES_STOPPED, WORK_RESULT_STOPPED, WORK_STOP_UNEXPECTED_SCREEN, WORK_NEXT_PERSON};
-    if (qid == WORK_QID_SCREEN_MATCHES && answer_code == WORK_VERIFY_NO && step->max_repeats > 1u) {
+    if (qid == WORK_QID_SCREEN_MATCHES && answer_code == WORK_VERIFY_NO && step->max_repeats > 1u &&
+        run_step_kind_ok(step->kind)) {
         if (state->step_attempts < step->max_repeats) {
             run_retry_step(state, state->step_attempts + 1u, out);
             return;
@@ -182,6 +190,7 @@ static void run_handle_verify_negative(const run_state *state, uint8_t answer_co
 
 static bool run_answer_matches_active(const run_state *state, const work_verify_answered *event) {
     if (state->active == 0u || state->step_phase != WORK_PHASE_CHECK) return false;
+    if (state->step_index >= state->step_count || state->step_index >= RUN_MAX_STEPS) return false;
     return event->run_id == state->run_id && event->step_index == state->step_index;
 }
 

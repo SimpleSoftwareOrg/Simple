@@ -91,7 +91,7 @@ static void verify_emit_pv_end(const verify_state *state, verify_pv_end_spec spe
     ended.step_index = state->preview_step_index <= WORK_STEP_INDEX_MAX ? state->preview_step_index : 0u;
     ended.passed = spec.passed;
     ended.stop_reason = spec.stop_reason;
-    ended.field_code = spec.field_code;
+    ended.field_code = spec.field_code <= WORK_FIELD_MAX ? spec.field_code : WORK_FIELD_NONE;
     memcpy(&ended.fields_checked, &checked, 1u);
     (void)verify_emit_preview_ended(out, &ended);
 }
@@ -109,12 +109,19 @@ static void verify_preview_fail_and_gate(const verify_state *state, uint8_t stop
 }
 
 static void verify_preview_advance(const verify_state *state, ev_out *out) {
-    if ((uint32_t)state->preview_index + 1u < state->preview_field_count) {
+    uint16_t next_index = state->preview_index;
+    next_index += 1u;
+    if (next_index < state->preview_field_count && next_index < WORK_PREVIEW_FIELDS_MAX) {
+        const work_field_ref *ref = &state->preview_refs[next_index];
         work_preview_fields header = {0};
+        if (ref->field_code < WORK_FIELD_TITLE || ref->field_code > WORK_FIELD_MAX) {
+            verify_preview_fail_and_gate(state, WORK_STOP_VERIFIER_UNAVAILABLE, WORK_FIELD_NONE, out);
+            return;
+        }
         memcpy(header.frame_hash, state->preview_frame_hash, sizeof header.frame_hash);
         header.run_id = state->run_id;
         header.step_index = state->preview_step_index;
-        verify_emit_field_ask(&header, &state->preview_refs[state->preview_index + 1u], out);
+        verify_emit_field_ask(&header, ref, out);
         return;
     }
     verify_pv_end_spec spec = {1u, WORK_STOP_NONE, WORK_FIELD_NONE};
@@ -125,7 +132,8 @@ static void verify_preview_advance(const verify_state *state, ev_out *out) {
 void verify_preview_answer(const verify_state *state, const work_verify_answered *event, ev_out *out) {
     uint8_t field_code = state->pending_field_code;
     if (event->step_index != state->preview_step_index || state->preview_index >= state->preview_field_count ||
-        state->preview_index >= WORK_PREVIEW_FIELDS_MAX) {
+        state->preview_index >= WORK_PREVIEW_FIELDS_MAX || state->preview_field_count > WORK_PREVIEW_FIELDS_MAX ||
+        state->preview_step_index > WORK_STEP_INDEX_MAX) {
         verify_emit_reject(out, state->run_id, WORK_REJECT_BAD_ANSWER, event->answer_code);
         return;
     }

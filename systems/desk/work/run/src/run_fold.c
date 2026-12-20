@@ -2,8 +2,12 @@
 
 #include "systems/desk/work/run/src/run_glue.h"
 
+bool run_step_kind_ok(uint8_t kind) {
+    return kind >= WORK_STEP_MOVE && kind <= WORK_STEP_MAX;
+}
+
 static bool run_step_valid(const run_step *step) {
-    if (step->kind < WORK_STEP_MOVE || step->kind > WORK_STEP_MAX) return false;
+    if (!run_step_kind_ok(step->kind)) return false;
     if (step->question_code > WORK_QID_MAX) return false;
     if (step->reserved[0] != 0 || step->reserved[1] != 0 || step->reserved[2] != 0) return false;
     return true;

@@ -114,6 +114,19 @@ static void t_direct_load_playbook_stores_steps(ctest_t *test) {
     CHECK(test, !run_load_playbook(&local, &header, &step, 65));
 }
 
+static void t_run_wanted_rejects_corrupt_stored_playbook(ctest_t *test) {
+    static run_state preset;
+    work_run_wanted event = {0};
+    memset(&preset, 0, sizeof preset);
+    preset.has_playbook = 1;
+    preset.step_count = 1;
+    CHECK(test, run_bench_open());
+    CHECK(test, run_bench_preset(&preset));
+    CHECK_EQ_I64(test, run_bench_step_raw(WORK_RUN_WANTED, &event, sizeof event), EVTEST_OK);
+    CHECK(test, run_bench_out_rejected(4));
+    CHECK(test, !run_is_active(run_bench_state()));
+}
+
 CTEST_SUITE("run_modes",
             {"second_run_wanted_is_refused_busy", t_second_run_wanted_is_refused_busy},
             {"prepare_only_ends_waiting_for_person", t_prepare_only_ends_waiting_for_person},
@@ -122,4 +135,5 @@ CTEST_SUITE("run_modes",
             {"gate_refused_closes_opened_gate", t_gate_refused_closes_opened_gate},
             {"run_wanted_rejects_bad_hash_flags_and_missing_playbook",
              t_run_wanted_rejects_bad_hash_flags_and_missing_playbook},
-            {"direct_load_playbook_stores_steps", t_direct_load_playbook_stores_steps})
+            {"direct_load_playbook_stores_steps", t_direct_load_playbook_stores_steps},
+            {"run_wanted_rejects_corrupt_stored_playbook", t_run_wanted_rejects_corrupt_stored_playbook})

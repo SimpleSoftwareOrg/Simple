@@ -130,6 +130,19 @@ static void t_readback_ambiguous_and_bad_reply_ask_person(ctest_t *test) {
     CHECK(test, vb_out_rb_ended(2, 2, 6, 1));
 }
 
+static void t_readback_frame_ignores_corrupt_step_count(ctest_t *test) {
+    static verify_state preset;
+    memset(&preset, 0, sizeof preset);
+    preset.readback_phase = VERIFY_RB_WAIT_FRAME;
+    preset.readback_step_count = 200;
+    preset.readback_step_index = 15;
+    CHECK(test, vb_open());
+    CHECK(test, vb_preset(&preset));
+    CHECK_EQ_I64(test, vb_frame(42, 15), EVTEST_OK);
+    CHECK_EQ_U64(test, verify_readback_step(vb_state()), 15);
+    CHECK_EQ_U64(test, verify_readback_state(vb_state()), 2);
+}
+
 CTEST_SUITE("verify_readback",
             {"readback_found_after_submit_reports_live_with_address",
              t_readback_found_after_submit_reports_live_with_address},
@@ -140,4 +153,5 @@ CTEST_SUITE("verify_readback",
             {"readback_refuses_submit_step_and_never_emits_submit",
              t_readback_refuses_submit_step_and_never_emits_submit},
             {"readback_ambiguous_and_bad_reply_ask_person",
-             t_readback_ambiguous_and_bad_reply_ask_person})
+             t_readback_ambiguous_and_bad_reply_ask_person},
+            {"readback_frame_ignores_corrupt_step_count", t_readback_frame_ignores_corrupt_step_count})

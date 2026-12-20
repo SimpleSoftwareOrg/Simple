@@ -103,9 +103,15 @@ static void run_emit_gate_decision(const run_state *state, ev_out *out, uint16_t
 }
 
 void run_advance_to_step(const run_state *state, uint16_t step_index, ev_out *out) {
-    if (step_index >= state->step_count || state->steps_taken >= run_effective_step_cap(state)) {
-        run_stop_spec spec = {WORK_STEP_RES_STOPPED, WORK_RESULT_STOPPED, WORK_STOP_CAP_REACHED, WORK_NEXT_PERSON};
-        run_emit_stop(state, out, step_index >= state->step_count ? state->step_index : step_index, spec);
+    run_stop_spec stop = {WORK_STEP_RES_STOPPED, WORK_RESULT_STOPPED, WORK_STOP_CAP_REACHED, WORK_NEXT_PERSON};
+    if (step_index >= state->step_count || step_index >= RUN_MAX_STEPS ||
+        state->steps_taken >= run_effective_step_cap(state)) {
+        run_emit_stop(state, out, step_index >= state->step_count ? state->step_index : step_index, stop);
+        return;
+    }
+    if (!run_step_kind_ok(state->steps[step_index].kind)) {
+        stop.stop_reason = WORK_STOP_UNEXPECTED_SCREEN;
+        run_emit_stop(state, out, step_index, stop);
         return;
     }
     if (run_step_is_gate(state, step_index) &&
@@ -132,7 +138,9 @@ void run_start_step_after_wanted(const run_state *state, const work_run_started 
 
 void run_retry_step(const run_state *state, uint32_t attempt, ev_out *out) {
     work_step_started event = {0};
-    uint8_t step_kind = state->steps[state->step_index].kind;
+    uint8_t step_kind;
+    if (state->step_index >= RUN_MAX_STEPS || !run_step_kind_ok(state->steps[state->step_index].kind)) return;
+    step_kind = state->steps[state->step_index].kind;
     event.run_id = state->run_id;
     event.step_index = state->step_index;
     event.step_kind = step_kind;

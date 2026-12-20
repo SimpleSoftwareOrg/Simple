@@ -48,6 +48,7 @@ unsigned char *run_emit_guest_input_type_wanted(ev_out *out, const guest_input_t
 bool run_emit_guest_input_key_wanted(ev_out *out, const guest_input_key_wanted *event);
 bool run_emit_guest_screen_wanted(ev_out *out, const guest_screen_wanted *event);
 
+bool run_step_kind_ok(uint8_t kind);
 bool run_playbook_header_ok(const work_playbook_loaded *header, uint32_t tail_bytes);
 bool run_steps_array_ok(const run_step *steps, uint16_t count);
 bool run_tail_steps_ok(const unsigned char *tail, uint32_t tail_bytes, uint16_t count);

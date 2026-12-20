@@ -295,6 +295,7 @@ void verify_state_on_screen_frame(verify_state *state, const ev_head *head, cons
     state->has_frame = 1u;
     if (state->readback_phase != VERIFY_RB_WAIT_FRAME) return;
     memcpy(state->readback_frame_hash, event->hash, sizeof state->readback_frame_hash);
+    if (state->readback_step_count == 0u || state->readback_step_count > WORK_READBACK_STEPS_MAX) return;
     if (state->readback_step_index >= state->readback_step_count) return;
     if ((uint32_t)state->readback_step_index + 1u < state->readback_step_count) {
         uint16_t next_index = state->readback_step_index;
