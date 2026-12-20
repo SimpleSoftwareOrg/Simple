@@ -26,8 +26,19 @@ Design sources: [docs/posting/publish.md](../../../../docs/posting/publish.md),
 | 11 | 8203 | `outcall.done` | library | - | - |
 | 12 | 8204 | `outcall.request` | library | - | - |
 | 13 | 8205 | `outcall.answered` | library | - | - |
+| 14 | 8206 | `channels.watch_config` | 16 | none | 48 |
+| 15 | 8207 | `channels.watch_started` | 32 | none | 64 |
+| 16 | 8208 | `channels.confirmed` | 32 | text 128 | 192 |
+| 17 | 8209 | `channels.gone` | 32 | none | 64 |
+| 18 | 8210 | `channels.rejected_after` | 32 | text 128 | 192 |
+| 19 | 8211 | `channels.watch_until_set` | 32 | none | 64 |
 
-All six own entries are `EV_EXTERNAL` and `EV_CONSUMED`.
+All six original own entries and all six appended watch entries are `EV_EXTERNAL` and `EV_CONSUMED`.
+`channels.watch_config` sets the watch schedule bounds: `first_delay_s` (60..86,400), `repeat_s` (300..604,800), and `watch_days` (1..90).
+`channels.watch_started` locks `operation` to `CHANNELS_OP_CHECK` (4) so watch checks stay distinct from `chan_sync`'s `channels.started`.
+`channels.confirmed` and `channels.rejected_after` carry `remote_id` in the text tail.
+`channels.gone` records a live post that answered cleanly absent twice in a row.
+`channels.watch_until_set` lets a composition root supply a per-publication watch end timestamp.
 `channels.switch_set` starts off (`0`) for every channel until a person (`person >= 1`) turns it on.
 `channels.ended` carries `remote_id` (or step-1 container id) in the text tail.
 Because `channels` may not depend on `editorial` module code, `editorial.publications` turns
@@ -105,7 +116,7 @@ along with `starts`, `start_by_us`, and `deadline_us`.
 | 0 | 4 | `expires_in_s` | Token lifetime for `TOKEN_REFRESH` (0 otherwise) |
 | 4 | 4 | `error_code` | Optional far-side numeric error code (0 if none) |
 | 8 | 1 | `flags` | Bit 0 `EXCHANGED` (1), bit 1 `NOT_SENT` (2), bit 2 `CAPTURED` (4) |
-| 9 | 1 | `check_verdict` | 0 none, 1 `PRESENT`, 2 `ABSENT`, 3 `UNSURE` |
+| 9 | 1 | `check_verdict` | 0 none, 1 `PRESENT`, 2 `ABSENT`, 3 `UNSURE`, 4 `REJECTED_AFTER` |
 | 10 | 1 | `remote_id_bytes` | Bytes used in `remote_id` (0..36) |
 | 11 | 1 | `reserved` | Zero |
 | 12 | 36 | `remote_id` | Remote post id, step-1 container id, or matched id from check |
@@ -136,7 +147,7 @@ Outcome mapping that lets `chan_sync` classify every answer without knowing the 
 0 `NONE`, 1 `RESTART`, 2 `LOST`, 3 `TIMEOUT`, 4 `BAD_ANSWER`, 5 `LEASE_EXPIRED`.
 
 `channels.alert.reason`:
-1 `AUTH_EXPIRED`, 2 `NOT_CONFIGURED`, 3 `REPEATED_FAILURE`, 4 `UNKNOWN_GAVE_UP`.
+1 `AUTH_EXPIRED`, 2 `NOT_CONFIGURED`, 3 `REPEATED_FAILURE`, 4 `UNKNOWN_GAVE_UP`, 5 `POST_GONE`, 6 `REJECTED_AFTER`.
 
 ## Limits and failure cases
 

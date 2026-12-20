@@ -1,0 +1,61 @@
+#ifndef SYSTEMS_POSTING_CHANNELS_VIBER_TESTS_VIBER_BENCH_H
+#define SYSTEMS_POSTING_CHANNELS_VIBER_TESTS_VIBER_BENCH_H
+
+#include <stdbool.h>
+#include <stddef.h>
+#include <stdint.h>
+
+#include "lib/base/core/buf.h"
+#include "lib/base/core/str.h"
+#include "lib/mod/outcall/catalog/outcall_catalog.h"
+#include "lib/rt/evcontract/evcontract.h"
+#include "lib/rt/evtest/evtest.h"
+#include "systems/posting/channels/catalog/channels_catalog.h"
+#include "systems/posting/channels/viber/viber_parse.h"
+#include "systems/posting/channels/viber/viber_request.h"
+
+enum {
+    VIBER_BENCH_AREA = 131072,
+    VIBER_BENCH_OUT_BUF = 32768
+};
+
+typedef struct viber_parts {
+    core_str_t method;
+    core_str_t host;
+    core_str_t path;
+    core_str_t content_type;
+    core_str_t auth;
+    core_str_t capture;
+    core_str_t body;
+} viber_parts;
+
+typedef struct viber_capture_out {
+    uint16_t kind;
+    uint32_t len;
+    uint32_t count;
+    unsigned char bytes[VIBER_BENCH_OUT_BUF];
+} viber_capture_out;
+
+typedef struct viber_parse_input {
+    const unsigned char *tail;
+    uint32_t tail_len;
+    const unsigned char *blob;
+    uint32_t blob_len;
+} viber_parse_input;
+
+void viber_bench_make_id(uint8_t out_id[16], uint32_t seed);
+void viber_bench_init_desc(editorial_channel_desc *desc);
+void viber_bench_init_config(viber_config *cfg, bool with_desc, const char *member);
+void viber_bench_init_draft_text(viber_draft *draft, uint32_t seed, uint32_t rev, const char *text);
+void viber_bench_init_draft_pic(viber_draft *draft, uint32_t seed, const char *caption, const char *url);
+void viber_bench_init_go(outcall_go *req, uint32_t seed, uint16_t service, uint16_t operation);
+void viber_bench_split_request(const unsigned char *payload, uint32_t len, outcall_request *fixed, viber_parts *parts);
+bool viber_bench_fill_tpl(core_str_t tpl, core_str_t secret, core_buf_t *out_buf);
+void viber_bench_run_request(const viber_config *cfg, const viber_draft *draft, const outcall_go *req,
+                             viber_capture_out *captured);
+void viber_bench_run_parse(const outcall_answered *ans, const viber_parse_input *input, viber_capture_out *captured);
+void viber_bench_run_parse_raw(const outcall_answered *ans, core_str_t body, viber_capture_out *captured);
+bool viber_bench_contains_bytes(const unsigned char *hay, size_t hay_len, const char *needle, size_t needle_len);
+void viber_bench_repeat_cyrillic(char *out_buf, size_t count);
+
+#endif

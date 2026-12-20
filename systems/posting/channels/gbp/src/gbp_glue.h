@@ -1,0 +1,23 @@
+#ifndef SYSTEMS_POSTING_CHANNELS_GBP_SRC_GBP_GLUE_H
+#define SYSTEMS_POSTING_CHANNELS_GBP_SRC_GBP_GLUE_H
+
+#include <stdbool.h>
+#include <stdint.h>
+
+#include "lib/rt/evcontract/evcontract.h"
+#include "systems/posting/channels/gbp/gbp.h"
+
+void gbp_on_outcall_go(const ev_view *view, const ev_head *head, const outcall_go *event, ev_out *out);
+void gbp_on_outcall_answered(const ev_view *view, const ev_head *head, const outcall_answered *event, ev_out *out);
+
+void gbp_calls_on_outcall_go(void *state, const ev_head *head, const outcall_go *event);
+void gbp_calls_on_outcall_result(void *state, const ev_head *head, const outcall_result *event);
+void gbp_calls_on_outcall_done(void *state, const ev_head *head, const outcall_done *event);
+void gbp_calls_on_rt_started(void *state, const ev_head *head, const ev_started *event);
+
+const gbp_parse_book *gbp_find_call(const gbp_parse_state *state, uint64_t go_seq);
+const gbp_parse_state *gbp_read_calls(const ev_view *view);
+unsigned char *gbp_emit_request(ev_out *out, const outcall_request *event, uint32_t tail_bytes);
+bool gbp_emit_result(ev_out *out, const outcall_result *event);
+
+#endif

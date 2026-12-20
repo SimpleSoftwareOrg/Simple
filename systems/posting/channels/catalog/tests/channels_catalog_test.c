@@ -32,6 +32,12 @@ static const expected_kind expected[] = {
     {CHANNELS_OUTCALL_DONE, 8203, &outcall_done_entry},
     {CHANNELS_OUTCALL_REQUEST, 8204, &outcall_request_entry},
     {CHANNELS_OUTCALL_ANSWERED, 8205, &outcall_answered_entry},
+    {CHANNELS_WATCH_CONFIG, 8206, &channels_watch_config_entry},
+    {CHANNELS_WATCH_STARTED, 8207, &channels_watch_started_entry},
+    {CHANNELS_CONFIRMED, 8208, &channels_confirmed_entry},
+    {CHANNELS_GONE, 8209, &channels_gone_entry},
+    {CHANNELS_REJECTED_AFTER, 8210, &channels_rejected_after_entry},
+    {CHANNELS_WATCH_UNTIL_SET, 8211, &channels_watch_until_set_entry},
 };
 
 enum { EXPECTED_COUNT = sizeof expected / sizeof expected[0] };
@@ -49,7 +55,7 @@ static size_t count_lines(const char *line) {
 static void t_catalog_identity_and_counts(ctest_t *test) {
     CHECK_EQ_STR(test, channels_catalog.name, "posting.channels");
     CHECK_EQ_U64(test, channels_catalog.scope, 2);
-    CHECK_EQ_U64(test, channels_catalog.entry_count, 14);
+    CHECK_EQ_U64(test, channels_catalog.entry_count, 20);
     CHECK_EQ_U64(test, channels_catalog.library_count, 2);
     CHECK(test, channels_catalog.libraries[0] == &clock_library);
     CHECK(test, channels_catalog.libraries[1] == &outcall_library);
@@ -61,13 +67,18 @@ static void t_kinds_numbered_from_scope_two_base(ctest_t *test) {
         CHECK_EQ_U64(test, expected[index].kind, 8192 + index);
         CHECK(test, evcat_entry(&channels_catalog, expected[index].kind) == expected[index].entry);
     }
-    CHECK(test, evcat_entry(&channels_catalog, 8206) == NULL);
+    CHECK(test, evcat_entry(&channels_catalog, 8212) == NULL);
     CHECK(test, evcat_entry(&channels_catalog, 0) == NULL);
     CHECK(test, evcat_entry(&channels_catalog, 12288) == NULL);
 }
 
 static void t_own_entries_are_external_and_consumed(ctest_t *test) {
     for (size_t index = 0; index < CHANNELS_OWN_COUNT; index++) {
+        const ev_entry *entry = channels_catalog.entries[index];
+        CHECK_EQ_I64(test, entry->border, EV_EXTERNAL);
+        CHECK_EQ_I64(test, entry->use, EV_CONSUMED);
+    }
+    for (size_t index = 14; index < 14 + CHANNELS_WATCH_COUNT; index++) {
         const ev_entry *entry = channels_catalog.entries[index];
         CHECK_EQ_I64(test, entry->border, EV_EXTERNAL);
         CHECK_EQ_I64(test, entry->use, EV_CONSUMED);
@@ -83,9 +94,10 @@ static void t_lock_names_catalog_entries_and_head(ctest_t *test) {
         CHECK_EQ_U64(test, count_lines(line), 1);
     }
     CHECK_EQ_U64(test, count_lines(
-        "head 14 bbc79c23b2639cb46c6217a43ac1916a66e719a5e135063468fc146f9a896e81\n"), 1);
+        "head 20 d37bb0623db26d71b91c7b6d92a6226388baf8dc8c68dfed67ed408fe7e32ddb\n"), 1);
     CHECK(test, evcat_head(&channels_catalog, 14, head));
-    CHECK(test, !evcat_head(&channels_catalog, 15, head));
+    CHECK(test, evcat_head(&channels_catalog, 20, head));
+    CHECK(test, !evcat_head(&channels_catalog, 21, head));
 }
 
 CTEST_SUITE("channels_catalog",

@@ -1,0 +1,82 @@
+# Google Business Profile channel (`systems/posting/channels/gbp`)
+
+Pure request codec (`gbp_request`), pure answer parser (`gbp_parse`), shared helpers (`gbp_common`),
+and event module glue (`gbp`) for Google Business Profile local event posts (`service` 3, slot 3).
+Targets live in one depth-4 package because `tools/evborders.py` requires `systems/<system>/<subsystem>/<module>/`.
+
+## Module contract (`gbp_module`)
+
+| Part | Content |
+|---|---|
+| module | `channels.gbp`; descriptor `gbp_module` |
+| selector | `channels.gbp_calls` (`gbp_state`, 64 bytes: last 4 `outcall.go` calls of service 3) |
+| folds | `outcall.go`, `outcall.result`, `outcall.done`, `rt.started` |
+| handles | `outcall.go` -> `outcall.request` or `outcall.result`; `outcall.answered` -> `outcall.result` |
+| scratch | `GBP_REQUEST_SCRATCH_BYTES` (26,624 bytes) |
+
+No allocation, no writable static data, no I/O, no recursion, and no secrets stored in any event or state.
+
+## Requests (`gbp_request`)
+
+| Operation | Code | Request | Auth |
+|---|---:|---|---|
+| `SEND` | 1 | `POST mybusiness.googleapis.com/v4/accounts/<IDENTITY GBP_ACCOUNT_ID>/locations/<IDENTITY GBP_LOCATION_ID>/localPosts` | `Bearer <TAKEN access_token>` |
+| `EDIT` | 2 | `PATCH mybusiness.googleapis.com/v4/<name>?updateMask=summary,event.title,event.schedule` | `Bearer <TAKEN access_token>` |
+| `DELETE` | 3 | `DELETE mybusiness.googleapis.com/v4/<name>` | `Bearer <TAKEN access_token>` |
+| `CHECK` | 4 | `GET mybusiness.googleapis.com/v4/accounts/<IDENTITY GBP_ACCOUNT_ID>/locations/<IDENTITY GBP_LOCATION_ID>/localPosts?pageSize=20` | `Bearer <TAKEN access_token>` |
+| `TOKEN_REFRESH` | 5 | `POST oauth2.googleapis.com/token` (`application/x-www-form-urlencoded`) | none (secrets in body) |
+| `PUBLISH_STEP` | 6 | unsupported; refused before any call | - |
+
+`TOKEN_REFRESH` encodes `grant_type=refresh_token`, `client_id` (`PERCENT(SECRET GBP_CLIENT_ID)`),
+`client_secret` (`PERCENT(SECRET GBP_CLIENT_SECRET)`), and `refresh_token` (`PERCENT(SECRET GBP_REFRESH_TOKEN)`).
+Capture rules: `TAKEN access_token` and `PLAIN_NUMBER expires_in` (max 86,400, plain index 0).
+
+## Limits and refusals
+
+- `summary`: at most 1,500 Unicode code points (strict UTF-8).
+- `event.title`: 1..58 Unicode code points (strict UTF-8).
+- `media`: at most 1 picture, `https://` URL; omitted when 0.
+- `callToAction`: optional `https://` URL; omitted when empty.
+- Schedule: requires `has_local_time != 0`, `0 < utc < 7258032000`, offset `-43200..50400`, `end_utc > start_utc`.
+- Because `channels_call_arg` in `outcall.go` carries no text, title, UTC times, or zone offsets, `gbp_module`
+  refuses `SEND` and `EDIT` gos with `OUTCALL_OUTCOME_REFUSED`, `exchanged = 0`, `http_status = 0`, and
+  `CHANNELS_DONE_FLAG_NOT_SENT`.
+- `PUBLISH_STEP`, unknown operations, and services other than 3 are refused before any call.
+
+## Answers (`gbp_parse`)
+
+| Condition | `outcome` | `exchanged` / flags | Detail in `gbp_parsed` |
+|---|---|---|---|
+| `SEND`/`EDIT` 200/201, `LIVE` | `OK` (0) | `1` / `EXCHANGED` | full `name`, `searchUrl`, `GBP_POST_LIVE` |
+| `SEND`/`EDIT` 200/201, `PROCESSING` | `OK` (0) | `1` / `EXCHANGED` | `check_later = 1`, `GBP_POST_PROCESSING` |
+| `SEND`/`EDIT` 200/201, `REJECTED` | `REFUSED` (1) | `1` / `EXCHANGED` | `remote_id` kept, `GBP_POST_REJECTED` |
+| `DELETE` 200, `{}` | `OK` (0) | `1` / `EXCHANGED` | empty object only |
+| `CHECK` 200, matched | `OK` (0) | `1` / `EXCHANGED` | `check_verdict = PRESENT` (1) |
+| `CHECK` 200, clean no match | `OK` (0) | `1` / `EXCHANGED` | `check_verdict = ABSENT` (2) |
+| `CHECK` 200, ambiguous / no `expect` | `OK` (0) | `1` / `EXCHANGED` | `check_verdict = UNSURE` (3) |
+| `TOKEN_REFRESH` 200, captured | `OK` (0) | `1` / `EXCHANGED | CAPTURED` | `expires_in_s` 1..86,400 |
+| 400 `INVALID_ARGUMENT`/`FAILED_PRECONDITION` | `REFUSED` (1) | `1` / `EXCHANGED` | first bytes of `error.message` |
+| 401 `UNAUTHENTICATED` | `UNAUTHORIZED` (6) | `1` / `EXCHANGED` | `refresh_then_retry = 1` |
+| 403 `PERMISSION_DENIED` | `UNAUTHORIZED` (6) | `1` / `EXCHANGED` | `GBP_ERR_PERMISSION_DENIED` |
+| 404 on `EDIT`/`DELETE` | `REFUSED` (1) | `1` / `EXCHANGED` | `gone_absent = 1`, `check_verdict = ABSENT` |
+| 429 `RESOURCE_EXHAUSTED` | `LIMITED` (7) | `1` / `EXCHANGED` | `retry_after_s` capped to 3,600 |
+| 5xx (500..599) | `UNKNOWN` (9) | `1` / `EXCHANGED` | post may exist |
+| Pre-send unreachable/TLS/timeout | `UNREACHABLE`/`TIMEOUT` | `0` / `NOT_SENT` | retryable |
+| Post-send cut/timeout/unreachable | `TIMEOUT`/`UNKNOWN` | `1` / `EXCHANGED` | post may exist |
+| `NO_SECRET` / `BUSY` | `NOT_CONFIGURED` / `LIMITED` | `0` / `NOT_SENT` | nothing sent |
+| Malformed body / wrong shape / echo hit | `BAD_ANSWER` (4) | `exchanged` | never yields `OK` |
+
+`channels_done_arg.remote_id` holds 36 bytes while a GBP `name` holds up to 128 bytes. If `name` fits in 36 bytes it is
+copied whole; otherwise the `<post-id>` after `/localPosts/` is copied if it fits. If neither fits, `SEND`/`EDIT`
+emit `BAD_ANSWER` instead of `OK` with a truncated id.
+
+## Assumed, to check against the live service
+
+- `mediaFormat` is `"PHOTO"` and `callToAction.actionType` is `"LEARN_MORE"`.
+- `SEND` accepts HTTP 200 or 201; `EDIT`, `DELETE`, `CHECK`, and `TOKEN_REFRESH` accept HTTP 200.
+- `DELETE` returns `{}` (optional JSON whitespace).
+- `CHECK` matches decoded `event.title` exactly and requires `createTime >= call_start_utc`.
+- `oauth2.googleapis.com/token` accepts RFC 3986 percent-encoding (`%20` rather than `+`).
+- `GBP_ACCOUNT_ID` and `GBP_LOCATION_ID` are supplied via `CRED_IDENTITY` by the host driver.
+- `channels_done_arg` lacks fields for `searchUrl`, `PROCESSING`, error message text, full 128-byte `name`,
+  401-vs-403 distinction, and edit/delete 404 absence; those live in `gbp_parsed`.

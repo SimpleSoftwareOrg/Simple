@@ -1,0 +1,182 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "gbp_common",
+    srcs = [
+        "src/gbp_time.c",
+        "src/gbp_utf8.c",
+    ],
+    headers = ["gbp_common.h"],
+    deps = [
+        "//lib/fmt/jutf8:jutf8",
+    ],
+    exported_deps = [
+        "//lib/base/core:core",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "gbp_request",
+    srcs = [
+        "src/gbp_request_build.c",
+        "src/gbp_request_check.c",
+        "src/gbp_request_json.c",
+        "src/gbp_request_wire.c",
+    ],
+    headers = [
+        "gbp_request.h",
+        "src/gbp_request_part.h",
+    ],
+    deps = [
+        "//lib/fmt/jw:jw",
+    ],
+    exported_deps = [
+        ":gbp_common",
+        "//lib/base/core:core",
+        "//lib/fmt/cred:cred",
+        "//lib/mod/outcall/catalog:catalog",
+        "//systems/posting/channels/catalog:catalog",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "gbp_parse",
+    srcs = [
+        "src/gbp_parse_check.c",
+        "src/gbp_parse_error.c",
+        "src/gbp_parse_json.c",
+        "src/gbp_parse_verdict.c",
+    ],
+    headers = [
+        "gbp_parse.h",
+        "src/gbp_parse_part.h",
+    ],
+    deps = [],
+    exported_deps = [
+        ":gbp_common",
+        "//lib/base/core:core",
+        "//lib/fmt/jpull:jpull",
+        "//lib/mod/outcall/catalog:catalog",
+        "//systems/posting/channels/catalog:catalog",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "gbp",
+    srcs = [
+        "src/gbp_glue.c",
+        "src/gbp_parse_fold.c",
+        "src/gbp_parse_on.c",
+        "src/gbp_request_on.c",
+    ],
+    headers = [
+        "gbp.h",
+        "src/gbp_glue.h",
+    ],
+    deps = [
+        "//lib/rt/evcontract:evcontract",
+    ],
+    exported_deps = [
+        ":gbp_common",
+        ":gbp_parse",
+        ":gbp_request",
+        "//lib/mod/outcall/catalog:catalog",
+        "//lib/rt/evdecl:evdecl",
+        "//systems/posting/channels/catalog:catalog",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "req_bench",
+    srcs = ["tests/gbp_request_bench.c"],
+    headers = ["tests/gbp_request_bench.h"],
+    exported_deps = [
+        ":gbp",
+        ":gbp_common",
+        ":gbp_request",
+        "//lib/base/core:core",
+        "//lib/fmt/cred:cred",
+        "//lib/mod/outcall/catalog:catalog",
+        "//lib/rt/evtest:evtest",
+        "//systems/posting/channels/catalog:catalog",
+    ],
+)
+
+c_library(
+    name = "parse_bench",
+    srcs = ["tests/gbp_parse_bench.c"],
+    headers = ["tests/gbp_parse_bench.h"],
+    exported_deps = [
+        ":gbp",
+        ":gbp_common",
+        ":gbp_parse",
+        "//lib/base/core:core",
+        "//lib/mod/outcall/catalog:catalog",
+        "//lib/rt/evtest:evtest",
+        "//systems/posting/channels/catalog:catalog",
+    ],
+)
+
+c_test(
+    name = "gbp_common_test",
+    srcs = ["tests/gbp_common_test.c"],
+    deps = [":gbp_common"],
+)
+
+c_test(
+    name = "gbp_request_build_test",
+    srcs = ["tests/gbp_request_build_test.c"],
+    deps = [":req_bench"],
+)
+
+c_test(
+    name = "gbp_request_limit_test",
+    srcs = ["tests/gbp_request_limit_test.c"],
+    deps = [":req_bench"],
+)
+
+c_test(
+    name = "gbp_request_secret_test",
+    srcs = ["tests/gbp_request_secret_test.c"],
+    deps = [":req_bench"],
+)
+
+c_test(
+    name = "gbp_request_module_test",
+    srcs = ["tests/gbp_request_module_test.c"],
+    deps = [":req_bench"],
+)
+
+c_test(
+    name = "gbp_parse_post_test",
+    srcs = ["tests/gbp_parse_post_test.c"],
+    deps = [":parse_bench"],
+)
+
+c_test(
+    name = "gbp_parse_check_test",
+    srcs = ["tests/gbp_parse_check_test.c"],
+    deps = [":parse_bench"],
+)
+
+c_test(
+    name = "gbp_parse_error_test",
+    srcs = ["tests/gbp_parse_error_test.c"],
+    deps = [":parse_bench"],
+)
+
+c_test(
+    name = "gbp_parse_module_test",
+    srcs = ["tests/gbp_parse_module_test.c"],
+    deps = [":parse_bench"],
+)
+
+c_fuzz(
+    name = "gbp_parse_fuzz",
+    srcs = ["tests/gbp_parse_fuzz.c"],
+    deps = [":gbp", ":gbp_parse"],
+)

@@ -22,12 +22,19 @@ enum {
     CHANNELS_OUTCALL_RESULT = CHANNELS_SCOPE * EV_SCOPE_KINDS + 10,
     CHANNELS_OUTCALL_DONE = CHANNELS_SCOPE * EV_SCOPE_KINDS + 11,
     CHANNELS_OUTCALL_REQUEST = CHANNELS_SCOPE * EV_SCOPE_KINDS + 12,
-    CHANNELS_OUTCALL_ANSWERED = CHANNELS_SCOPE * EV_SCOPE_KINDS + 13
+    CHANNELS_OUTCALL_ANSWERED = CHANNELS_SCOPE * EV_SCOPE_KINDS + 13,
+    CHANNELS_WATCH_CONFIG = CHANNELS_SCOPE * EV_SCOPE_KINDS + 14,
+    CHANNELS_WATCH_STARTED = CHANNELS_SCOPE * EV_SCOPE_KINDS + 15,
+    CHANNELS_CONFIRMED = CHANNELS_SCOPE * EV_SCOPE_KINDS + 16,
+    CHANNELS_GONE = CHANNELS_SCOPE * EV_SCOPE_KINDS + 17,
+    CHANNELS_REJECTED_AFTER = CHANNELS_SCOPE * EV_SCOPE_KINDS + 18,
+    CHANNELS_WATCH_UNTIL_SET = CHANNELS_SCOPE * EV_SCOPE_KINDS + 19
 };
 
 enum {
-    CHANNELS_ENTRIES = 14,
+    CHANNELS_ENTRIES = 20,
     CHANNELS_OWN_COUNT = 6,
+    CHANNELS_WATCH_COUNT = 6,
     CHANNELS_LIBRARY_COUNT = 2,
     CHANNELS_ID_BYTES = 16,
     CHANNELS_CHANNELS_MAX = 16,
@@ -38,7 +45,13 @@ enum {
     CHANNELS_WAIT_MAX_S = 3600,
     CHANNELS_REMOTE_ID_MAX = 128,
     CHANNELS_CALL_REF_MAX = 31,
-    CHANNELS_DONE_REMOTE_ID_MAX = 36
+    CHANNELS_DONE_REMOTE_ID_MAX = 36,
+    CHANNELS_WATCH_FIRST_MIN_S = 60,
+    CHANNELS_WATCH_FIRST_MAX_S = 86400,
+    CHANNELS_WATCH_REPEAT_MIN_S = 300,
+    CHANNELS_WATCH_REPEAT_MAX_S = 604800,
+    CHANNELS_WATCH_DAYS_MIN = 1,
+    CHANNELS_WATCH_DAYS_MAX = 90
 };
 
 enum {
@@ -48,6 +61,12 @@ enum {
     CHANNELS_CHECK_WANTED_BYTES = 24,
     CHANNELS_CHECK_RESULT_BYTES = 24,
     CHANNELS_ALERT_BYTES = 32,
+    CHANNELS_WATCH_CONFIG_BYTES = 16,
+    CHANNELS_WATCH_STARTED_BYTES = 32,
+    CHANNELS_CONFIRMED_BYTES = 32,
+    CHANNELS_GONE_BYTES = 32,
+    CHANNELS_REJECTED_AFTER_BYTES = 32,
+    CHANNELS_WATCH_UNTIL_SET_BYTES = 32,
     CHANNELS_CALL_ARG_BYTES = OUTCALL_ARG_BYTES,
     CHANNELS_DONE_ARG_BYTES = OUTCALL_DONE_ARG_BYTES
 };
@@ -117,7 +136,8 @@ enum {
     CHANNELS_CHECK_PRESENT = 1,
     CHANNELS_CHECK_ABSENT = 2,
     CHANNELS_CHECK_UNSURE = 3,
-    CHANNELS_CHECK_MAX = 3
+    CHANNELS_CHECK_REJECTED_AFTER = 4,
+    CHANNELS_CHECK_MAX = 4
 };
 
 enum {
@@ -125,7 +145,9 @@ enum {
     CHANNELS_ALERT_NOT_CONFIGURED = 2,
     CHANNELS_ALERT_REPEATED_FAILURE = 3,
     CHANNELS_ALERT_UNKNOWN_GAVE_UP = 4,
-    CHANNELS_ALERT_MAX = 4
+    CHANNELS_ALERT_POST_GONE = 5,
+    CHANNELS_ALERT_REJECTED_AFTER = 6,
+    CHANNELS_ALERT_MAX = 6
 };
 
 enum {
@@ -199,6 +221,58 @@ typedef struct channels_alert {
     uint8_t reserved[7];
 } channels_alert;
 
+typedef struct channels_watch_config {
+    uint32_t person;
+    uint32_t first_delay_s;
+    uint32_t repeat_s;
+    uint16_t watch_days;
+    uint8_t reserved[2];
+} channels_watch_config;
+
+typedef struct channels_watch_started {
+    uint8_t pub_id[CHANNELS_ID_BYTES];
+    uint32_t call;
+    uint16_t operation;
+    uint8_t channel;
+    uint8_t service;
+    uint8_t step;
+    uint8_t reserved[7];
+} channels_watch_started;
+
+typedef struct channels_confirmed {
+    uint8_t pub_id[CHANNELS_ID_BYTES];
+    int64_t confirmed_utc;
+    uint16_t remote_id_bytes;
+    uint8_t channel;
+    uint8_t step;
+    uint8_t reserved[4];
+} channels_confirmed;
+
+typedef struct channels_gone {
+    uint8_t pub_id[CHANNELS_ID_BYTES];
+    int64_t gone_utc;
+    uint8_t channel;
+    uint8_t step;
+    uint8_t absent_count;
+    uint8_t reserved[5];
+} channels_gone;
+
+typedef struct channels_rejected_after {
+    uint8_t pub_id[CHANNELS_ID_BYTES];
+    int64_t rejected_utc;
+    uint32_t error_code;
+    uint16_t remote_id_bytes;
+    uint8_t channel;
+    uint8_t step;
+} channels_rejected_after;
+
+typedef struct channels_watch_until_set {
+    uint8_t pub_id[CHANNELS_ID_BYTES];
+    int64_t until_utc;
+    uint8_t channel;
+    uint8_t reserved[7];
+} channels_watch_until_set;
+
 typedef struct channels_call_arg {
     uint8_t pub_id[CHANNELS_ID_BYTES];
     uint32_t revision;
@@ -225,6 +299,14 @@ _Static_assert(sizeof(channels_ended) == CHANNELS_ENDED_BYTES, "channels.ended i
 _Static_assert(sizeof(channels_check_wanted) == CHANNELS_CHECK_WANTED_BYTES, "channels.check_wanted is 24 bytes");
 _Static_assert(sizeof(channels_check_result) == CHANNELS_CHECK_RESULT_BYTES, "channels.check_result is 24 bytes");
 _Static_assert(sizeof(channels_alert) == CHANNELS_ALERT_BYTES, "channels.alert is 32 bytes");
+_Static_assert(sizeof(channels_watch_config) == CHANNELS_WATCH_CONFIG_BYTES, "channels.watch_config is 16 bytes");
+_Static_assert(sizeof(channels_watch_started) == CHANNELS_WATCH_STARTED_BYTES, "channels.watch_started is 32 bytes");
+_Static_assert(sizeof(channels_confirmed) == CHANNELS_CONFIRMED_BYTES, "channels.confirmed is 32 bytes");
+_Static_assert(sizeof(channels_gone) == CHANNELS_GONE_BYTES, "channels.gone is 32 bytes");
+_Static_assert(sizeof(channels_rejected_after) == CHANNELS_REJECTED_AFTER_BYTES,
+               "channels.rejected_after is 32 bytes");
+_Static_assert(sizeof(channels_watch_until_set) == CHANNELS_WATCH_UNTIL_SET_BYTES,
+               "channels.watch_until_set is 32 bytes");
 _Static_assert(sizeof(channels_call_arg) == CHANNELS_CALL_ARG_BYTES, "channels_call_arg is 56 bytes");
 _Static_assert(sizeof(channels_done_arg) == CHANNELS_DONE_ARG_BYTES, "channels_done_arg is 48 bytes");
 
@@ -234,6 +316,12 @@ extern const ev_entry channels_ended_entry;
 extern const ev_entry channels_check_wanted_entry;
 extern const ev_entry channels_check_result_entry;
 extern const ev_entry channels_alert_entry;
+extern const ev_entry channels_watch_config_entry;
+extern const ev_entry channels_watch_started_entry;
+extern const ev_entry channels_confirmed_entry;
+extern const ev_entry channels_gone_entry;
+extern const ev_entry channels_rejected_after_entry;
+extern const ev_entry channels_watch_until_set_entry;
 extern const ev_catalog channels_catalog;
 
 uint8_t channels_service_of_slot(uint8_t channel_slot);

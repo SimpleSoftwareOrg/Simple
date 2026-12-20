@@ -1,0 +1,80 @@
+# Facebook Page channel codec
+
+Request builder and answer parser for the Facebook Pages Graph API (`graph.facebook.com`, API version `v21.0`).
+Pure C, static memory only, no allocation, no I/O, no writable static state.
+
+## API version and credentials
+
+- The Graph API version is kept in one constant: `FACEBOOK_GRAPH_VERSION` (`"v21.0"`) in `facebook_common.h`.
+- Host: `FACEBOOK_GRAPH_HOST` (`"graph.facebook.com"`).
+- Service number: `CHANNELS_SERVICE_SOCIAL_FEED` (`4`), slot `CHANNELS_SLOT_SOCIAL_FEED` (`4`).
+- The Page access token is named in the authorization template as `CRED_SECRET("FACEBOOK_PAGE_TOKEN")` inside
+  `GROUP(LITERAL("Bearer "), SECRET("FACEBOOK_PAGE_TOKEN"))`. No token byte ever appears in code, events, or state.
+- When building from `outcall.go` (`facebook_module`), the page id is named in the path template as
+  `CRED_IDENTITY("FACEBOOK_PAGE_ID")`.
+
+## Operations
+
+| Operation | Contract code | Method | Path | Body |
+|---|---|---|---|---|
+| Send text | `CHANNELS_OP_SEND` (1) | `POST` | `/v21.0/<page-id>/feed` | `message=...` (optional `&link=...`) |
+| Send photo | `CHANNELS_OP_SEND` (1, `is_photo`) | `POST` | `/v21.0/<page-id>/photos` | `url=...` (optional `&message=...`) |
+| Edit text | `CHANNELS_OP_EDIT` (2) | `POST` | `/v21.0/<post-id>` | `message=...` |
+| Delete | `CHANNELS_OP_DELETE` (3) | `DELETE` | `/v21.0/<post-id>` | empty |
+| Check listing | `CHANNELS_OP_CHECK` (4) | `GET` | `/v21.0/<page-id>/feed?fields=id,message,created_time&limit=10` | empty |
+| Token refresh / publish step / other | 0, 5, 6, >6 | refused | none | `OUTCALL_OUTCOME_REFUSED`, `NOT_SENT`, `http_status = 0` |
+
+Form values are percent-encoded with a small RFC 3986 encoder in `src/facebook_request.c` (unreserved bytes kept;
+space is `%20`; quotes, backslashes, control bytes, `&`, `%`, `+`, and Cyrillic UTF-8 bytes become `%XX`).
+`lib/fmt/pct` is not imported because it transitively includes `lib/fmt/httpdef/httpdef.h`, whose plain `int`
+struct members trigger `debtcheck`.
+
+## Outcome mapping
+
+| Answer / condition | `outcall_outcome` | `flags` | Notes |
+|---|---|---|---|
+| 2xx `SEND` text `{"id":"<page>_<post>"}` | `OK` (0) | `EXCHANGED` | `remote_id` is `id` (1..36 B) |
+| 2xx `SEND` photo `{"id":"<photo>","post_id":"<page>_<post>"}` | `OK` (0) | `EXCHANGED` | `remote_id` is `post_id` (1..36 B) |
+| 2xx `EDIT` / `DELETE` `{"success":true}` | `OK` (0) | `EXCHANGED` | `{"success":false}` or string is `BAD_ANSWER` |
+| 2xx `CHECK` `{"data":[...]}` | `OK` (0) | `EXCHANGED` | `PRESENT` (matched at/after start, first 64 B), `ABSENT`, or `UNSURE` |
+| HTTP 429 | `LIMITED` (7) | `EXCHANGED` | `retry_after_s` defaults to 360 s (clamped to 360..3600 s) |
+| Error code `190` | `UNAUTHORIZED` (6) | `EXCHANGED` | Token expired or invalid |
+| Error codes `4`, `17`, `32`, `613` | `LIMITED` (7) | `EXCHANGED` | `retry_after_s` defaults to 360 s |
+| Error codes `10`, `200..299` | `UNAUTHORIZED` (6) | `EXCHANGED` | Permission refused (credential class) |
+| Error codes `100`, `368` | `REFUSED` (1) | `EXCHANGED` | Content refused; keeps first 256 B sanitized message |
+| Error codes `1`, `2`, other 4xx code, HTTP 5xx | `UNKNOWN` (9) | `EXCHANGED` | Post may exist; never reported as clean failure |
+| Non-JSON or undocumented 2xx / 4xx body | `BAD_ANSWER` (4) | `EXCHANGED` | Treated as unknown by `chan_sync` |
+| Driver `UNREACHABLE` / `TLS` (not exchanged) | `UNREACHABLE` (2) | `NOT_SENT` | Retryable |
+| Driver `UNREACHABLE` / `TLS` / `TOO_LARGE` / `NO_ROOM` (exchanged) | `UNKNOWN` (9) | `EXCHANGED` | Ambiguous post state |
+| Driver `NO_SECRET` | `NOT_CONFIGURED` (8) | `NOT_SENT` | Forces `exchanged = 0` |
+| Driver `AGAIN` / unknown | `UNKNOWN` (9) | `EXCHANGED` | Fail closed |
+
+## Limits and failure cases
+
+- `FACEBOOK_TEXT_MAX_CHARS = 63206` and `FACEBOOK_CAPTION_MAX_CHARS = 63206` (Unicode code points, strict UTF-8).
+- `FACEBOOK_V1_TEXT_MAX_BYTES = 8192` (per `docs/posting/channels.md` §2 v1 `editorial.post_drafted` cap).
+- `FACEBOOK_BODY_MAX_BYTES = 16384` (matches `CRED_BODY_MAX` in `lib/fmt/cred/cred.h`; percent-encoded Cyrillic takes 6 B per char).
+- `FACEBOOK_SCHED_MIN_S = 600`, `FACEBOOK_SCHED_MAX_S = 2592000`.
+- `FACEBOOK_DONE_REMOTE_ID_MAX = 36` (matches `CHANNELS_DONE_REMOTE_ID_MAX`). Ids longer than 36 B yield `BAD_ANSWER` (`UNSURE` in `CHECK`).
+- URLs for `link` and `image_url` must pass `http_url_split` (`https://`, max 2048 B).
+- `page_id` is ASCII digits only (1..32 B). `post_id` is ASCII digits with at most one `_` separating non-empty digit runs (1..128 B).
+- `channels_call_arg` (56 B) does not carry post text, so `facebook_module` refuses `CHANNELS_OP_SEND` from `outcall.go`
+  with `FACEBOOK_BUILD_NO_TEXT_IN_GO` until a post-text source is wired into the `channels` subsystem.
+
+## Package layout
+
+`tools/evborders.py` classifies packages strictly by 4-segment paths (`systems/<system>/<subsystem>/<module>`) and
+requires `src/<basename>_glue.c` defining `<basename>_module`. Therefore `facebook_common`, `facebook_request`,
+`facebook_parse`, and `facebook` live as separate library targets inside `systems/posting/channels/facebook/BUCK`.
+
+## Assumed, to check against the live service
+
+- API version `v21.0` is current and supports all five endpoints above.
+- The Page access token is stored as `CRED_SECRET("FACEBOOK_PAGE_TOKEN")` rather than refreshed via `CRED_TAKEN`.
+- The Page id is stored as `CRED_IDENTITY("FACEBOOK_PAGE_ID")`.
+- Compound post ids match `<digits>_<digits>` and fit within 36 bytes (`CHANNELS_DONE_REMOTE_ID_MAX`).
+- `POST /<version>/<page-id>/photos` returns numeric `id` and compound `post_id`.
+- `GET /<version>/<page-id>/feed` returns `created_time` as ISO-8601 (`+HHMM`, `+HH:MM`, or `Z`) and `message` strings.
+- Form encoding with `%20` for space is accepted identically to `+`.
+- Unrecognized 4xx Graph error codes are classified as `UNKNOWN` to avoid falsely reporting a created post as failed.
+- `outcall_catalog.h` has no separate `NOT_SUPPORTED` outcome, so unsupported operations return `OUTCALL_OUTCOME_REFUSED`.

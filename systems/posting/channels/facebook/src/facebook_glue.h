@@ -1,0 +1,18 @@
+#ifndef SYSTEMS_POSTING_CHANNELS_FACEBOOK_SRC_FACEBOOK_GLUE_H
+#define SYSTEMS_POSTING_CHANNELS_FACEBOOK_SRC_FACEBOOK_GLUE_H
+
+#include "systems/posting/channels/facebook/facebook.h"
+
+const facebook_book *facebook_read_book(const ev_view *view);
+unsigned char *facebook_emit_request(ev_out *out, const outcall_request *event, uint32_t tail_bytes);
+bool facebook_emit_result(ev_out *out, const outcall_result *event);
+
+void facebook_book_on_outcall_go(facebook_book *book, const ev_head *head, const outcall_go *event);
+void facebook_book_on_outcall_answered(facebook_book *book, const ev_head *head, const outcall_answered *event);
+void facebook_book_on_outcall_done(facebook_book *book, const ev_head *head, const outcall_done *event);
+void facebook_book_on_started(facebook_book *book, const ev_head *head, const ev_started *event);
+
+void facebook_on_outcall_go(const ev_view *view, const ev_head *head, const outcall_go *event, ev_out *out);
+void facebook_on_outcall_answered(const ev_view *view, const ev_head *head, const outcall_answered *event, ev_out *out);
+
+#endif

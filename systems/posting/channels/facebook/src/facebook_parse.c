@@ -1,0 +1,171 @@
+#include "systems/posting/channels/facebook/src/facebook_parse_priv.h"
+
+#include <string.h>
+
+static uint32_t clamp_wait(uint32_t retry_after_s, bool use_rate_default) {
+    uint32_t wait_s = retry_after_s;
+    if (use_rate_default && wait_s < FACEBOOK_RATE_DEFAULT_WAIT_S) wait_s = FACEBOOK_RATE_DEFAULT_WAIT_S;
+    if (wait_s > FACEBOOK_WAIT_MAX_S) wait_s = FACEBOOK_WAIT_MAX_S;
+    return wait_s;
+}
+
+static uint8_t done_flag_for(uint8_t exchanged) {
+    if (exchanged != 0) return CHANNELS_DONE_FLAG_EXCHANGED;
+    return CHANNELS_DONE_FLAG_NOT_SENT;
+}
+
+static void finish_result(const facebook_parse_input *input, uint8_t outcome, uint32_t wait_s,
+                          facebook_parse_output *reply) {
+    reply->result.go_seq = input->go_seq;
+    reply->result.retry_after_s = clamp_wait(wait_s, false);
+    reply->result.http_status = input->http_status <= CHANNELS_HTTP_STATUS_MAX ? input->http_status : 0u;
+    reply->result.outcome = outcome;
+    memcpy(reply->result.done_arg, &reply->done_arg, sizeof reply->done_arg);
+}
+
+static void copy_error_info(const facebook_error_info *info, facebook_parse_output *reply) {
+    reply->done_arg.error_code = info->code;
+    reply->error_message_bytes = info->msg_bytes;
+    if (info->msg_bytes > 0) memcpy(reply->error_message, info->msg, info->msg_bytes);
+}
+
+static void mark_check_unsure(const facebook_parse_input *input, facebook_parse_output *reply) {
+    if (input->operation == CHANNELS_OP_CHECK) reply->done_arg.check_verdict = CHANNELS_CHECK_UNSURE;
+}
+
+static uint8_t map_non_sent_driver(uint8_t driver_outcome, uint8_t *flags, uint8_t *exch_out) {
+    if (driver_outcome == FACEBOOK_DRIVER_NO_SECRET) {
+        *flags = CHANNELS_DONE_FLAG_NOT_SENT;
+        *exch_out = 0u;
+        return OUTCALL_OUTCOME_NOT_CONFIGURED;
+    }
+    if (driver_outcome == FACEBOOK_DRIVER_BUSY) return OUTCALL_OUTCOME_LIMITED;
+    *flags = CHANNELS_DONE_FLAG_EXCHANGED;
+    *exch_out = 1u;
+    return OUTCALL_OUTCOME_UNKNOWN;
+}
+
+static uint8_t map_sent_or_bad(uint8_t driver_outcome, uint8_t exchanged, uint8_t *flags) {
+    if (driver_outcome == FACEBOOK_DRIVER_TOO_LARGE || driver_outcome == FACEBOOK_DRIVER_NO_ROOM) {
+        return exchanged != 0 ? OUTCALL_OUTCOME_UNKNOWN : OUTCALL_OUTCOME_TOO_LARGE;
+    }
+    if (driver_outcome == FACEBOOK_DRIVER_BAD_ANSWER) {
+        *flags = exchanged != 0 ? CHANNELS_DONE_FLAG_EXCHANGED : 0u;
+        return OUTCALL_OUTCOME_BAD_ANSWER;
+    }
+    return OUTCALL_OUTCOME_MAX + 1u;
+}
+
+static uint8_t map_driver_outcome(uint8_t driver_outcome, uint8_t exchanged, uint8_t *flags, uint8_t *exch_out) {
+    uint8_t mapped;
+    *flags = done_flag_for(exchanged);
+    *exch_out = exchanged != 0 ? 1u : 0u;
+    if (driver_outcome == FACEBOOK_DRIVER_UNREACHABLE || driver_outcome == FACEBOOK_DRIVER_TLS) {
+        return exchanged != 0 ? OUTCALL_OUTCOME_UNKNOWN : OUTCALL_OUTCOME_UNREACHABLE;
+    }
+    if (driver_outcome == FACEBOOK_DRIVER_TIMEOUT) return OUTCALL_OUTCOME_TIMEOUT;
+    mapped = map_sent_or_bad(driver_outcome, exchanged, flags);
+    if (mapped <= OUTCALL_OUTCOME_MAX) return mapped;
+    return map_non_sent_driver(driver_outcome, flags, exch_out);
+}
+
+static void parse_driver_failure(const facebook_parse_input *input, facebook_parse_output *reply) {
+    uint8_t flags = 0u;
+    uint8_t exchanged = 0u;
+    uint8_t outcome = map_driver_outcome(input->driver_outcome, input->exchanged, &flags, &exchanged);
+    reply->done_arg.flags = flags;
+    reply->result.exchanged = exchanged;
+    mark_check_unsure(input, reply);
+    finish_result(input, outcome, input->retry_after_s, reply);
+}
+
+static bool is_rate_error(uint32_t code) {
+    return code == FACEBOOK_ERR_RATE_APP || code == FACEBOOK_ERR_RATE_USER || code == FACEBOOK_ERR_RATE_PAGE ||
+           code == FACEBOOK_ERR_RATE_CUSTOM;
+}
+
+static bool is_auth_error(uint32_t code) {
+    return code == FACEBOOK_ERR_TOKEN || code == FACEBOOK_ERR_PERMISSION ||
+           (code >= FACEBOOK_ERR_PERM_FIRST && code <= FACEBOOK_ERR_PERM_LAST);
+}
+
+static uint8_t classify_error_code(uint32_t code, const facebook_parse_input *input, uint32_t *wait_s) {
+    *wait_s = 0u;
+    if (is_auth_error(code)) return OUTCALL_OUTCOME_UNAUTHORIZED;
+    if (is_rate_error(code)) {
+        *wait_s = clamp_wait(input->retry_after_s, true);
+        return OUTCALL_OUTCOME_LIMITED;
+    }
+    if (code == FACEBOOK_ERR_PARAM || code == FACEBOOK_ERR_POLICY) return OUTCALL_OUTCOME_REFUSED;
+    return OUTCALL_OUTCOME_UNKNOWN;
+}
+
+static void finish_4xx(const facebook_parse_input *input, const facebook_error_info *info,
+                       facebook_parse_output *reply) {
+    uint32_t wait_s = 0u;
+    uint8_t outcome;
+    copy_error_info(info, reply);
+    outcome = classify_error_code(info->code, input, &wait_s);
+    if (outcome == OUTCALL_OUTCOME_UNKNOWN) mark_check_unsure(input, reply);
+    finish_result(input, outcome, wait_s, reply);
+}
+
+static void parse_4xx(const facebook_parse_input *input, facebook_parse_work *work, facebook_parse_output *reply) {
+    facebook_error_info info;
+    reply->done_arg.flags = CHANNELS_DONE_FLAG_EXCHANGED;
+    reply->result.exchanged = 1u;
+    if (input->http_status == 429u) {
+        mark_check_unsure(input, reply);
+        finish_result(input, OUTCALL_OUTCOME_LIMITED, clamp_wait(input->retry_after_s, true), reply);
+        return;
+    }
+    if (!facebook_parse_error_body(work, input->body, &info)) {
+        mark_check_unsure(input, reply);
+        finish_result(input, OUTCALL_OUTCOME_BAD_ANSWER, 0u, reply);
+        return;
+    }
+    finish_4xx(input, &info, reply);
+}
+
+static void parse_5xx(const facebook_parse_input *input, facebook_parse_work *work, facebook_parse_output *reply) {
+    facebook_error_info info;
+    reply->done_arg.flags = CHANNELS_DONE_FLAG_EXCHANGED;
+    reply->result.exchanged = 1u;
+    if (facebook_parse_error_body(work, input->body, &info)) copy_error_info(&info, reply);
+    mark_check_unsure(input, reply);
+    finish_result(input, OUTCALL_OUTCOME_UNKNOWN, input->retry_after_s, reply);
+}
+
+static void parse_2xx(const facebook_parse_input *input, facebook_parse_work *work, facebook_parse_output *reply) {
+    bool parsed = false;
+    reply->done_arg.flags = CHANNELS_DONE_FLAG_EXCHANGED;
+    reply->result.exchanged = 1u;
+    if (input->operation == CHANNELS_OP_SEND) {
+        parsed = facebook_parse_send_ok(work, input->body, input->is_photo, &reply->done_arg);
+    } else if (input->operation == CHANNELS_OP_EDIT || input->operation == CHANNELS_OP_DELETE) {
+        parsed = facebook_parse_bool_success(work, input->body);
+    } else if (input->operation == CHANNELS_OP_CHECK) {
+        parsed = facebook_parse_check_ok(work, input, &reply->done_arg);
+    }
+    if (!parsed) mark_check_unsure(input, reply);
+    finish_result(input, parsed ? OUTCALL_OUTCOME_OK : OUTCALL_OUTCOME_BAD_ANSWER, 0u, reply);
+}
+
+static void parse_http_status(const facebook_parse_input *input, facebook_parse_work *work,
+                              facebook_parse_output *reply) {
+    if (input->http_status >= 200u && input->http_status <= 299u) { parse_2xx(input, work, reply); return; }
+    if (input->http_status >= 400u && input->http_status <= 499u) { parse_4xx(input, work, reply); return; }
+    if (input->http_status >= 500u && input->http_status <= 599u) { parse_5xx(input, work, reply); return; }
+    reply->done_arg.flags = CHANNELS_DONE_FLAG_EXCHANGED;
+    reply->result.exchanged = 1u;
+    mark_check_unsure(input, reply);
+    finish_result(input, OUTCALL_OUTCOME_BAD_ANSWER, 0u, reply);
+}
+
+void facebook_parse_answer(const facebook_parse_input *input, facebook_parse_work *work, facebook_parse_output *reply) {
+    if (input == NULL || work == NULL || reply == NULL) return;
+    memset(work, 0, sizeof *work);
+    memset(reply, 0, sizeof *reply);
+    if (input->driver_outcome != FACEBOOK_DRIVER_ANSWERED) { parse_driver_failure(input, reply); return; }
+    parse_http_status(input, work, reply);
+}

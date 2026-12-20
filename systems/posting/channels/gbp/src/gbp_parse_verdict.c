@@ -1,0 +1,269 @@
+#include <string.h>
+
+#include "systems/posting/channels/gbp/src/gbp_parse_part.h"
+
+static uint32_t clamp_retry(uint32_t retry_after_s) {
+    return retry_after_s <= OUTCALL_RETRY_AFTER_MAX ? retry_after_s : OUTCALL_RETRY_AFTER_MAX;
+}
+
+static uint16_t clamp_status(uint16_t status) {
+    return status <= CHANNELS_HTTP_STATUS_MAX ? status : 0;
+}
+
+bool gbp_pack_remote_id(core_str_t full_name, channels_done_arg *done) {
+    core_str_t chosen = full_name;
+    if (!gbp_valid_post_name(full_name)) return false;
+    if (chosen.len > CHANNELS_DONE_REMOTE_ID_MAX) chosen = gbp_short_post_id(full_name);
+    if (chosen.len == 0 || chosen.len > CHANNELS_DONE_REMOTE_ID_MAX) return false;
+    memcpy(done->remote_id, chosen.ptr, chosen.len);
+    memcpy(&done->remote_id_bytes, &chosen.len, sizeof done->remote_id_bytes);
+    return true;
+}
+
+void gbp_verdict_init_result(const gbp_parse_input *input, uint8_t outcome, uint8_t exchanged, gbp_parsed *parsed) {
+    channels_done_arg done;
+    memset(parsed, 0, sizeof *parsed);
+    memset(&done, 0, sizeof done);
+    done.flags = exchanged != 0 ? CHANNELS_DONE_FLAG_EXCHANGED : CHANNELS_DONE_FLAG_NOT_SENT;
+    parsed->result.go_seq = input->answered.go_seq;
+    parsed->result.retry_after_s = clamp_retry(input->answered.retry_after_s);
+    parsed->result.http_status = clamp_status(input->answered.status);
+    parsed->result.outcome = outcome;
+    parsed->result.exchanged = exchanged != 0 ? 1u : 0u;
+    memcpy(parsed->result.done_arg, &done, sizeof done);
+}
+
+static uint8_t pre_send_outcome_of(uint8_t driver) {
+    if (driver == GBP_DRIVER_UNREACHABLE || driver == GBP_DRIVER_TLS) return OUTCALL_OUTCOME_UNREACHABLE;
+    if (driver == GBP_DRIVER_TOO_LARGE || driver == GBP_DRIVER_NO_ROOM) return OUTCALL_OUTCOME_TOO_LARGE;
+    return OUTCALL_OUTCOME_UNKNOWN;
+}
+
+static uint8_t driver_outcome_of(uint8_t driver, uint8_t sent) {
+    if (driver == GBP_DRIVER_NO_SECRET) return OUTCALL_OUTCOME_NOT_CONFIGURED;
+    if (driver == GBP_DRIVER_BUSY) return OUTCALL_OUTCOME_LIMITED;
+    if (driver == GBP_DRIVER_BAD_ANSWER) return OUTCALL_OUTCOME_BAD_ANSWER;
+    if (driver == GBP_DRIVER_TIMEOUT) return OUTCALL_OUTCOME_TIMEOUT;
+    if (sent == 0) return pre_send_outcome_of(driver);
+    return OUTCALL_OUTCOME_UNKNOWN;
+}
+
+void gbp_verdict_driver(const gbp_parse_input *input, gbp_parsed *parsed) {
+    uint8_t driver = input->answered.outcome;
+    uint8_t sent = input->answered.exchanged != 0 ? 1u : 0u;
+    uint8_t outcome = driver_outcome_of(driver, sent);
+    if (driver == GBP_DRIVER_NO_SECRET || driver == GBP_DRIVER_BUSY) sent = 0;
+    gbp_verdict_init_result(input, outcome, sent, parsed);
+}
+
+static bool valid_refresh_expiry(const outcall_answered *event) {
+    uint64_t life = event->plain_number[GBP_PLAIN_EXPIRES_IN];
+    if (event->captured == 0 || event->plain_count <= GBP_PLAIN_EXPIRES_IN) return false;
+    if (event->plain_state[GBP_PLAIN_EXPIRES_IN] != 1) return false;
+    return life >= GBP_TOKEN_LIFE_MIN_S && life <= GBP_TOKEN_LIFE_MAX_S;
+}
+
+static void refresh_ok(const gbp_parse_input *input, gbp_parsed *parsed) {
+    uint64_t life = input->answered.plain_number[GBP_PLAIN_EXPIRES_IN];
+    channels_done_arg done;
+    gbp_verdict_init_result(input, OUTCALL_OUTCOME_OK, 1, parsed);
+    memcpy(&done, parsed->result.done_arg, sizeof done);
+    done.flags = CHANNELS_DONE_FLAG_EXCHANGED | CHANNELS_DONE_FLAG_CAPTURED;
+    memcpy(&done.expires_in_s, &life, sizeof done.expires_in_s);
+    memcpy(parsed->result.done_arg, &done, sizeof done);
+}
+
+void gbp_verdict_refresh(const gbp_parse_input *input, gbp_parsed *parsed) {
+    uint16_t status = input->answered.status;
+    if (status == 200 && valid_refresh_expiry(&input->answered)) {
+        refresh_ok(input, parsed);
+        return;
+    }
+    if (status == 400 || status == 401 || status == 403) {
+        gbp_verdict_init_result(input, OUTCALL_OUTCOME_UNAUTHORIZED, 1, parsed);
+        parsed->refresh_then_retry = status == 401 ? 1u : 0u;
+    } else if (status == 429) {
+        gbp_verdict_init_result(input, OUTCALL_OUTCOME_LIMITED, 1, parsed);
+    } else if (status >= 500 && status <= 599) {
+        gbp_verdict_init_result(input, OUTCALL_OUTCOME_UNKNOWN, 1, parsed);
+    } else {
+        gbp_verdict_init_result(input, OUTCALL_OUTCOME_BAD_ANSWER, 1, parsed);
+    }
+}
+
+static uint8_t classify_error_text(core_str_t status_text) {
+    if (core_str_eq(status_text, core_str_from_cstr("UNAUTHENTICATED"))) return GBP_ERR_UNAUTHENTICATED;
+    if (core_str_eq(status_text, core_str_from_cstr("PERMISSION_DENIED"))) return GBP_ERR_PERMISSION_DENIED;
+    if (core_str_eq(status_text, core_str_from_cstr("INVALID_ARGUMENT"))) return GBP_ERR_INVALID_ARGUMENT;
+    if (core_str_eq(status_text, core_str_from_cstr("FAILED_PRECONDITION"))) return GBP_ERR_FAILED_PRECONDITION;
+    if (core_str_eq(status_text, core_str_from_cstr("NOT_FOUND"))) return GBP_ERR_NOT_FOUND;
+    if (core_str_eq(status_text, core_str_from_cstr("RESOURCE_EXHAUSTED"))) return GBP_ERR_RESOURCE_EXHAUSTED;
+    return GBP_ERR_OTHER;
+}
+
+static uint8_t classify_error_status(uint16_t http_status, core_str_t status_text) {
+    uint8_t by_text = classify_error_text(status_text);
+    if (by_text != GBP_ERR_OTHER) return by_text;
+    if (http_status == 401) return GBP_ERR_UNAUTHENTICATED;
+    if (http_status == 403) return GBP_ERR_PERMISSION_DENIED;
+    if (http_status == 404) return GBP_ERR_NOT_FOUND;
+    if (http_status == 429) return GBP_ERR_RESOURCE_EXHAUSTED;
+    return GBP_ERR_OTHER;
+}
+
+static void copy_error_detail(const gbp_error_fields *error, gbp_parsed *parsed) {
+    channels_done_arg done;
+    memcpy(&done, parsed->result.done_arg, sizeof done);
+    done.error_code = error->code;
+    memcpy(parsed->result.done_arg, &done, sizeof done);
+    if (error->message_bytes > 0) {
+        memcpy(parsed->message, error->message, error->message_bytes);
+        parsed->message_bytes = error->message_bytes;
+    }
+}
+
+static void handle_404(const gbp_parse_input *input, gbp_parsed *parsed) {
+    channels_done_arg done;
+    gbp_verdict_init_result(input, OUTCALL_OUTCOME_REFUSED, 1, parsed);
+    parsed->error_kind = GBP_ERR_NOT_FOUND;
+    if (input->operation == CHANNELS_OP_EDIT || input->operation == CHANNELS_OP_DELETE) {
+        parsed->gone_absent = 1;
+        memcpy(&done, parsed->result.done_arg, sizeof done);
+        done.check_verdict = CHANNELS_CHECK_ABSENT;
+        memcpy(parsed->result.done_arg, &done, sizeof done);
+    }
+}
+
+static void handle_400(const gbp_parse_input *input, bool parsed_err, uint8_t err_kind, gbp_parsed *parsed) {
+    if (parsed_err && (err_kind == GBP_ERR_INVALID_ARGUMENT || err_kind == GBP_ERR_FAILED_PRECONDITION)) {
+        gbp_verdict_init_result(input, OUTCALL_OUTCOME_REFUSED, 1, parsed);
+        parsed->error_kind = err_kind;
+    } else {
+        gbp_verdict_init_result(input, OUTCALL_OUTCOME_BAD_ANSWER, 1, parsed);
+    }
+}
+
+static void classify_4xx_body(const gbp_parse_input *input, bool parsed_err, uint8_t err_kind, gbp_parsed *parsed) {
+    uint16_t status = input->answered.status;
+    if (status == 429) {
+        gbp_verdict_init_result(input, OUTCALL_OUTCOME_LIMITED, 1, parsed);
+        parsed->error_kind = GBP_ERR_RESOURCE_EXHAUSTED;
+    } else if (status == 401 || status == 403) {
+        gbp_verdict_init_result(input, OUTCALL_OUTCOME_UNAUTHORIZED, 1, parsed);
+        parsed->error_kind = status == 401 ? GBP_ERR_UNAUTHENTICATED : GBP_ERR_PERMISSION_DENIED;
+        parsed->refresh_then_retry = status == 401 ? 1u : 0u;
+    } else if (status == 404) {
+        handle_404(input, parsed);
+    } else if (status == 400) {
+        handle_400(input, parsed_err, err_kind, parsed);
+    } else {
+        gbp_verdict_init_result(input, OUTCALL_OUTCOME_BAD_ANSWER, 1, parsed);
+    }
+}
+
+static void handle_4xx(gbp_parse_work *work, const gbp_parse_input *input, gbp_parsed *parsed) {
+    bool parsed_err = gbp_json_parse_error(work, input->body);
+    core_str_t status_text = {work->error.status, work->error.status_bytes};
+    uint8_t err_kind = classify_error_status(input->answered.status, status_text);
+    classify_4xx_body(input, parsed_err, err_kind, parsed);
+    if (parsed_err) copy_error_detail(&work->error, parsed);
+}
+
+static void copy_post_detail(const gbp_post_fields *post, gbp_parsed *parsed) {
+    parsed->post_state = post->post_state;
+    parsed->check_later = post->post_state == GBP_POST_PROCESSING ? 1u : 0u;
+    if (post->name_bytes > 0) {
+        memcpy(parsed->remote_name, post->name, post->name_bytes);
+        parsed->remote_name_bytes = post->name_bytes;
+    }
+    if (post->url_bytes > 0) {
+        memcpy(parsed->search_url, post->search_url, post->url_bytes);
+        parsed->search_url_bytes = post->url_bytes;
+    }
+}
+
+static void finish_post_ok(const gbp_post_fields *post, const gbp_parse_input *input, gbp_parsed *parsed) {
+    channels_done_arg done;
+    core_str_t full_name = {post->name, post->name_bytes};
+    uint8_t outcome = post->post_state == GBP_POST_REJECTED ? OUTCALL_OUTCOME_REFUSED : OUTCALL_OUTCOME_OK;
+    gbp_verdict_init_result(input, outcome, 1, parsed);
+    copy_post_detail(post, parsed);
+    memcpy(&done, parsed->result.done_arg, sizeof done);
+    if (!gbp_pack_remote_id(full_name, &done) && outcome == OUTCALL_OUTCOME_OK) {
+        gbp_verdict_init_result(input, OUTCALL_OUTCOME_BAD_ANSWER, 1, parsed);
+        copy_post_detail(post, parsed);
+        return;
+    }
+    memcpy(parsed->result.done_arg, &done, sizeof done);
+}
+
+static void handle_post_ok(gbp_parse_work *work, const gbp_parse_input *input, gbp_parsed *parsed) {
+    core_str_t full_name;
+    if (!gbp_json_parse_post(work, input->body) || work->post.seen_name == 0 || work->post.seen_state == 0) {
+        gbp_verdict_init_result(input, OUTCALL_OUTCOME_BAD_ANSWER, 1, parsed);
+        return;
+    }
+    full_name = (core_str_t){work->post.name, work->post.name_bytes};
+    if (!gbp_valid_post_name(full_name)) {
+        gbp_verdict_init_result(input, OUTCALL_OUTCOME_BAD_ANSWER, 1, parsed);
+        return;
+    }
+    finish_post_ok(&work->post, input, parsed);
+}
+
+static void handle_check_ok(gbp_parse_work *work, const gbp_parse_input *input, gbp_parsed *parsed) {
+    channels_done_arg done;
+    uint8_t verdict = gbp_check_list(work, input, &work->matched);
+    if (verdict == CHANNELS_CHECK_NONE) {
+        gbp_verdict_init_result(input, OUTCALL_OUTCOME_BAD_ANSWER, 1, parsed);
+        return;
+    }
+    gbp_verdict_init_result(input, OUTCALL_OUTCOME_OK, 1, parsed);
+    memcpy(&done, parsed->result.done_arg, sizeof done);
+    done.check_verdict = verdict;
+    if (verdict == CHANNELS_CHECK_PRESENT) {
+        core_str_t full_name = {work->matched.name, work->matched.name_bytes};
+        copy_post_detail(&work->matched, parsed);
+        if (!gbp_pack_remote_id(full_name, &done)) done.check_verdict = CHANNELS_CHECK_UNSURE;
+    }
+    memcpy(parsed->result.done_arg, &done, sizeof done);
+}
+
+static bool is_handled_4xx(uint16_t status) {
+    return status == 400 || status == 401 || status == 403 || status == 404 || status == 429;
+}
+
+static void handle_delete_ok(gbp_parse_work *work, const gbp_parse_input *input, gbp_parsed *parsed) {
+    uint8_t outcome = gbp_json_parse_empty_object(work, input->body) ? OUTCALL_OUTCOME_OK : OUTCALL_OUTCOME_BAD_ANSWER;
+    gbp_verdict_init_result(input, outcome, 1, parsed);
+}
+
+static bool is_post_success(uint16_t operation, uint16_t status) {
+    if (operation == CHANNELS_OP_SEND) return status == 200 || status == 201;
+    return operation == CHANNELS_OP_EDIT && status == 200;
+}
+
+static void handle_2xx(gbp_parse_work *work, const gbp_parse_input *input, gbp_parsed *parsed) {
+    uint16_t status = input->answered.status;
+    if (is_post_success(input->operation, status)) {
+        handle_post_ok(work, input, parsed);
+    } else if (input->operation == CHANNELS_OP_DELETE && status == 200) {
+        handle_delete_ok(work, input, parsed);
+    } else if (input->operation == CHANNELS_OP_CHECK && status == 200) {
+        handle_check_ok(work, input, parsed);
+    } else {
+        gbp_verdict_init_result(input, OUTCALL_OUTCOME_BAD_ANSWER, 1, parsed);
+    }
+}
+
+void gbp_verdict_http(gbp_parse_work *work, const gbp_parse_input *input, gbp_parsed *parsed) {
+    uint16_t status = input->answered.status;
+    if (status >= 500 && status <= 599) {
+        gbp_verdict_init_result(input, OUTCALL_OUTCOME_UNKNOWN, 1, parsed);
+        parsed->error_kind = GBP_ERR_SERVER_ERROR;
+    } else if (is_handled_4xx(status)) {
+        handle_4xx(work, input, parsed);
+    } else {
+        handle_2xx(work, input, parsed);
+    }
+}
