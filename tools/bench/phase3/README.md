@@ -132,6 +132,11 @@ its rounds.
   of Front's `declare.row` grew (the `knowhow` family summary and the `create` action's summary); no record was added or
   removed. `small-prev.raw` is now F540's file (640,192 bytes, 2,895 records), which this build folds `EVREPLAY_SAME` and
   refolds `EVHOST_OK`.
+  With calendar content (`venue.calendar_content` and `get_event_content`) it was written again: 643,240 bytes, 2,914
+  records (2,913 folded), and the prefix holds 557. Only the `calendar` catalog header (25 to 32 kinds), one Venue
+  `declare.row` and Front's copy, one Front `declare.row`, Front's ticks and wakes (+1 tick, +3 wakes), 2 more
+  `endpoints.verdict` copies per system, and seq-only shifts changed. `small-prev.raw` is now the file before it
+  (640,272 bytes, 2,895 records), which this build folds `EVREPLAY_SAME` and refolds `EVHOST_OK`.
 
 ## Layout
 

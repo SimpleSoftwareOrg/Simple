@@ -53,29 +53,29 @@ static bool lengths_valid(const calendar_event_content_set *event, ev_bytes tail
     return total == tail.len && (tail.bytes != NULL || total == 0u);
 }
 
-static void copy_part(char *dest, size_t cap, const unsigned char *src, uint16_t length) {
+typedef struct content_cursor {
+    const unsigned char *bytes;
+    uint32_t pos;
+} content_cursor;
+
+static void copy_part(char *dest, size_t cap, content_cursor *cursor, uint16_t length) {
     memset(dest, 0, cap);
-    if (length > 0u) memcpy(dest, src, length);
+    if (length > 0u && cursor->bytes != NULL) memcpy(dest, cursor->bytes + cursor->pos, length);
+    cursor->pos += length;
 }
 
 static void store_content_parts(venue_calendar_content_entry *entry, const calendar_event_content_set *event,
                                 const unsigned char *bytes) {
-    uint32_t pos = 0;
-    copy_part(entry->djs, sizeof entry->djs, bytes + pos, event->djs_bytes);
-    pos += event->djs_bytes;
-    copy_part(entry->description_en, sizeof entry->description_en, bytes + pos, event->description_en_bytes);
-    pos += event->description_en_bytes;
-    copy_part(entry->description_bg, sizeof entry->description_bg, bytes + pos, event->description_bg_bytes);
-    pos += event->description_bg_bytes;
-    copy_part(entry->short_description_en, sizeof entry->short_description_en, bytes + pos,
+    content_cursor cursor = {.bytes = bytes, .pos = 0u};
+    copy_part(entry->djs, sizeof entry->djs, &cursor, event->djs_bytes);
+    copy_part(entry->description_en, sizeof entry->description_en, &cursor, event->description_en_bytes);
+    copy_part(entry->description_bg, sizeof entry->description_bg, &cursor, event->description_bg_bytes);
+    copy_part(entry->short_description_en, sizeof entry->short_description_en, &cursor,
               event->short_description_en_bytes);
-    pos += event->short_description_en_bytes;
-    copy_part(entry->short_description_bg, sizeof entry->short_description_bg, bytes + pos,
+    copy_part(entry->short_description_bg, sizeof entry->short_description_bg, &cursor,
               event->short_description_bg_bytes);
-    pos += event->short_description_bg_bytes;
-    copy_part(entry->dress_code, sizeof entry->dress_code, bytes + pos, event->dress_code_bytes);
-    pos += event->dress_code_bytes;
-    copy_part(entry->dress_code_bg, sizeof entry->dress_code_bg, bytes + pos, event->dress_code_bg_bytes);
+    copy_part(entry->dress_code, sizeof entry->dress_code, &cursor, event->dress_code_bytes);
+    copy_part(entry->dress_code_bg, sizeof entry->dress_code_bg, &cursor, event->dress_code_bg_bytes);
 }
 
 static void store_content_lengths(venue_calendar_content_entry *entry, const calendar_event_content_set *event) {

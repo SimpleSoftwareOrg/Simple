@@ -4,6 +4,7 @@ c_library(
     name = "dump_new",
     srcs = [
         "src/dump_new_calendar.c",
+        "src/dump_new_calendar_content.c",
         "src/dump_new_classes.c",
         "src/dump_new_contracts.c",
         "src/dump_new_d1_seen.c",
@@ -33,6 +34,7 @@ c_library(
         "//systems/venue/feedback/requests:requests",
         "//systems/venue/reservations/resv:resv",
         "//systems/venue/shared/venue_calendar:venue_calendar",
+        "//systems/venue/shared/venue_calendar_content:venue_calendar_content",
         "//systems/venue/shared/venue_money:venue_money",
         "//systems/venue/shared/venue_people:venue_people",
         "//systems/venue/staff/contracts:contracts",

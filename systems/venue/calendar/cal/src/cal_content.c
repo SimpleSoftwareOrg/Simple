@@ -49,7 +49,8 @@ static bool content_tail_ok(const calendar_put_content *event, const unsigned ch
                                  event->dress_code_bytes, event->dress_code_bg_bytes};
     if (!djs_valid(tail, event->djs_bytes)) return false;
     for (size_t idx = 0; idx < 6u; idx++) {
-        if (!cal_utf8_no_nul(tail + pos, lengths[idx])) return false;
+        if (lengths[idx] == 0u) continue;
+        if (tail == NULL || !cal_utf8_no_nul(tail + pos, lengths[idx])) return false;
         pos += lengths[idx];
     }
     return true;
@@ -57,7 +58,7 @@ static bool content_tail_ok(const calendar_put_content *event, const unsigned ch
 
 static bool same_slice(const char *stored, uint16_t stored_len, const unsigned char *incoming, uint16_t length) {
     if (stored_len != length) return false;
-    return length == 0u || memcmp(stored, incoming, length) == 0;
+    return length == 0u || (incoming != NULL && memcmp(stored, incoming, length) == 0);
 }
 
 static bool text_parts_same(const venue_calendar_content_entry *entry, const calendar_put_content *event,
@@ -73,7 +74,8 @@ static bool text_parts_same(const venue_calendar_content_entry *entry, const cal
                                  entry->dress_code, entry->dress_code_bg};
     uint32_t pos = 0;
     for (size_t idx = 0; idx < 7u; idx++) {
-        if (!same_slice(ptrs[idx], have[idx], tail + pos, want[idx])) return false;
+        const unsigned char *incoming = want[idx] == 0u || tail == NULL ? NULL : tail + pos;
+        if (!same_slice(ptrs[idx], have[idx], incoming, want[idx])) return false;
         pos += want[idx];
     }
     return true;

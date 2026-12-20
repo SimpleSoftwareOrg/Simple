@@ -28,5 +28,8 @@ All selectors return `NULL` or `0` for missing events or `NULL` arguments:
 
 A record with out-of-range lengths, counts, cut bits, negative ticket price, `per_couple` above 1, invalid variant or
 address lengths, mismatched tail bytes, or when all 64 slots are used is ignored and increments `n_unapplied`.
+Empty facts (zero text bytes for `event_content_set`, `count` 0 for `event_tickets_set` or `event_images_set`, with a
+`NULL` or non-`NULL` tail pointer) are valid and clear that group's fields or rows, set its presence flag, store its
+`cut_fields` or `cut`, and leave the other two groups untouched.
 Removing an event (`calendar.event_removed`) clears its slot and decrements `n_entries`.
 No image bytes are stored; images hold only variant, order and public HTTPS address references.

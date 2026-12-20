@@ -43,6 +43,10 @@ Content validation limits (all `BAD_TEXT` on failure, `FULL` when `venue.calenda
   unused name bytes and reserved bytes are zero; names are valid UTF-8 with no NUL bytes.
 - `put_images`: tail is `count * 296` bytes; `var_len` 1..32 with `a-z`, `0-9`, `-`; `url_len` 9..256 starting with
   `https://` and printable ASCII `0x21..0x7E`; unused bytes, `reserved` and `pad` are zero.
+- Empty inputs (zero text bytes for `put_content`, `count` 0 for `put_tickets` or `put_images`) are valid and clear
+  that group: the handler emits its fact with the supplied `cut_fields` or `cut`, sets that group's presence flag,
+  leaves the other two groups untouched, and emits nothing on an identical repeat. A `NULL` tail pointer is accepted
+  when the tail length is 0.
 
 ## Values read from state (ruling T1)
 

@@ -169,9 +169,40 @@ static void t_null_and_missing_arguments_return_empty_results(ctest_t *test) {
     CHECK_EQ_U64(test, venue_calendar_content_cut(NULL, event_id), 0);
 }
 
+static void t_empty_facts_clear_fields_and_rows(ctest_t *test) {
+    calendar_event_content_set empty_content = {0};
+    calendar_event_tickets_set empty_tickets = {0};
+    calendar_event_images_set empty_images = {0};
+    const venue_calendar_content_entry *entry;
+    static core_str_t djs[2];
+    static calendar_ticket_row tickets[2];
+    static calendar_image_row images[2];
+    memset(&holder, 0, sizeof holder);
+    seed_content(4, "Artist", "Text", 0x05);
+    seed_tickets(4, 1);
+    seed_images(4, 1);
+    make_id(empty_content.event_id, 4);
+    make_id(empty_tickets.event_id, 4);
+    make_id(empty_images.event_id, 4);
+    memset(payload, 0, sizeof payload);
+    memcpy(payload, &empty_content, sizeof empty_content);
+    fold_event(CALENDAR_EVENT_CONTENT_SET, sizeof empty_content);
+    memcpy(payload, &empty_tickets, sizeof empty_tickets);
+    fold_event(CALENDAR_EVENT_TICKETS_SET, sizeof empty_tickets);
+    memcpy(payload, &empty_images, sizeof empty_images);
+    fold_event(CALENDAR_EVENT_IMAGES_SET, sizeof empty_images);
+    entry = venue_calendar_content_of(&holder.content, empty_content.event_id);
+    CHECK(test, entry != NULL && entry->has_content == 1u && entry->has_tickets == 1u && entry->has_images == 1u);
+    CHECK_EQ_U64(test, venue_calendar_content_djs(&holder.content, empty_content.event_id, djs, 2), 0);
+    CHECK_EQ_U64(test, venue_calendar_content_tickets(&holder.content, empty_content.event_id, tickets, 2), 0);
+    CHECK_EQ_U64(test, venue_calendar_content_images(&holder.content, empty_content.event_id, images, 2), 0);
+    CHECK_EQ_U64(test, venue_calendar_content_cut(&holder.content, empty_content.event_id), 0);
+}
+
 CTEST_SUITE("venue_calendar_content",
             {"folds_and_selects_all_content_in_one_read", t_folds_and_selects_all_content_in_one_read},
             {"cut_mask_combines_texts_tickets_and_images", t_cut_mask_combines_texts_tickets_and_images},
             {"removing_event_drops_its_content_slot", t_removing_event_drops_its_content_slot},
             {"capacity_stops_at_64_events", t_capacity_stops_at_64_events},
+            {"empty_facts_clear_fields_and_rows", t_empty_facts_clear_fields_and_rows},
             {"null_and_missing_arguments_return_empty_results", t_null_and_missing_arguments_return_empty_results})

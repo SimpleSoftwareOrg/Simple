@@ -130,6 +130,7 @@ bool dump_new_walk(const evreplay *replay, const ev_application *application, du
 const void *dump_new_state_of(dump_new_writer *writer, const char *selector, uint32_t bytes);
 
 void dump_new_calendar(dump_new_writer *writer);
+void dump_new_calendar_content(dump_new_writer *writer);
 void dump_new_people(dump_new_writer *writer);
 void dump_new_reservations(dump_new_writer *writer);
 void dump_new_feedback(dump_new_writer *writer);

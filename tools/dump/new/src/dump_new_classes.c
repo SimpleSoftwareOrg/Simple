@@ -4,6 +4,7 @@
 
 const dump_new_row dump_new_rows[] = {
     {"venue.calendar", DUMP_NEW_COMPARED, "calendar.counts", NULL, NULL, NULL},
+    {"venue.calendar_content", DUMP_NEW_DERIVED, "calendar_content.counts", NULL, NULL, NULL},
     {"venue.people", DUMP_NEW_COMPARED, "people.counts", NULL, NULL, NULL},
     {"reservations.book", DUMP_NEW_COMPARED, "reservations.counts", NULL, NULL, NULL},
     {"people.seed", DUMP_NEW_STARTING_EMPTY, NULL, NULL, NULL, NULL},
@@ -113,7 +114,7 @@ const char *const dump_new_no_old_keys[] = {
     "outside_venue.counts", "outside_money.item", "outside_money.group",
     "outside_money.category", "outside_money.change", "outside_money.receipt",
     "outside_money.sales_night", "outside_money.card_night", "outside_money.wallet",
-    "outside_money.counts", "d1_seen.counts",
+    "outside_money.counts", "d1_seen.counts", "calendar_content.entry", "calendar_content.counts",
 };
 
 const size_t dump_new_no_old_key_count = sizeof dump_new_no_old_keys / sizeof dump_new_no_old_keys[0];
