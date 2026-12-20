@@ -1,0 +1,178 @@
+#include <limits.h>
+#include <string.h>
+
+#include "ctest/ctest.h"
+#include "systems/posting/editorial/publications/tests/publications_bench.h"
+
+static publications_book refold_snapshot;
+
+static void test_live_keeps_remote_id_url_and_event_timestamps(ctest_t *test) {
+    static const char remote[] = "rem-12345";
+    static const char address[] = "https://events.example/post/42";
+    editorial_pub_due due = bench_make_due(1, 1, 2, EDITORIAL_MODE_API);
+    editorial_pub_live live = {.live_utc = 1797000500, .person = 0, .remote_id_bytes = sizeof remote - 1u,
+                               .url_bytes = sizeof address - 1u, .channel = 2,
+                               .actor = EDITORIAL_PUB_ACTOR_SYSTEM, .confirmed = 0};
+    const publications_record *record;
+    CHECK(test, bench_open());
+    bench_set_time(1000000);
+    CHECK(test, bench_seed_to_state(&due, EDITORIAL_PUB_IN_FLIGHT_STATE, 0));
+    bench_set_time(2500000);
+    memcpy(live.pub_id, due.pub_id, 16u);
+    CHECK(test, bench_fold_live(&live, remote, address));
+    record = publications_by_id(bench_book(), due.pub_id);
+    CHECK(test, record != NULL);
+    CHECK_EQ_U64(test, record->state, EDITORIAL_PUB_LIVE_STATE);
+    CHECK_EQ_I64(test, record->created_us, 1000000);
+    CHECK_EQ_I64(test, record->changed_us, 2500000);
+    CHECK(test, core_str_eq(publications_remote_id(bench_book(), record), core_str_from_cstr(remote)));
+    CHECK(test, core_str_eq(publications_url(bench_book(), record), core_str_from_cstr(address)));
+}
+
+static void test_system_confirm_keeps_existing_live_address(ctest_t *test) {
+    static const char remote[] = "rem-keep";
+    static const char address[] = "https://events.example/keep";
+    editorial_pub_due due = bench_make_due(2, 1, 1, EDITORIAL_MODE_API);
+    editorial_pub_live first = {.live_utc = 100, .remote_id_bytes = sizeof remote - 1u,
+                                .url_bytes = sizeof address - 1u, .channel = 1,
+                                .actor = EDITORIAL_PUB_ACTOR_SYSTEM, .confirmed = 0};
+    editorial_pub_live confirm = {.live_utc = 200, .channel = 1,
+                                  .actor = EDITORIAL_PUB_ACTOR_SYSTEM, .confirmed = 1};
+    const publications_record *record;
+    CHECK(test, bench_open());
+    CHECK(test, bench_seed_to_state(&due, EDITORIAL_PUB_IN_FLIGHT_STATE, 0));
+    memcpy(first.pub_id, due.pub_id, 16u);
+    memcpy(confirm.pub_id, due.pub_id, 16u);
+    CHECK(test, bench_fold_live(&first, remote, address));
+    CHECK(test, bench_fold_live(&confirm, NULL, NULL));
+    record = publications_by_id(bench_book(), due.pub_id);
+    CHECK_EQ_U64(test, record->confirmed, 1u);
+    CHECK(test, core_str_eq(publications_remote_id(bench_book(), record), core_str_from_cstr(remote)));
+    CHECK(test, core_str_eq(publications_url(bench_book(), record), core_str_from_cstr(address)));
+}
+
+static void test_failed_keeps_outcome_and_reason_text(ctest_t *test) {
+    static const char reason[] = "upstream returned 422 invalid payload";
+    editorial_pub_due due = bench_make_due(3, 1, 4, EDITORIAL_MODE_API);
+    editorial_pub_failed failed = {.person = 0, .http_status = 422, .error_bytes = sizeof reason - 1u,
+                                   .channel = 4, .outcome = 5, .actor = EDITORIAL_PUB_ACTOR_SYSTEM, .retryable = 0};
+    const publications_record *record;
+    CHECK(test, bench_open());
+    bench_set_time(INT64_MIN);
+    CHECK(test, bench_seed_to_state(&due, EDITORIAL_PUB_IN_FLIGHT_STATE, 0));
+    memcpy(failed.pub_id, due.pub_id, 16u);
+    CHECK(test, bench_fold_failed(&failed, reason));
+    record = publications_by_id(bench_book(), due.pub_id);
+    CHECK_EQ_U64(test, record->state, EDITORIAL_PUB_FAILED_STATE);
+    CHECK_EQ_U64(test, record->http_status, 422u);
+    CHECK_EQ_U64(test, record->outcome, 5u);
+    CHECK_EQ_I64(test, record->changed_us, INT64_MIN);
+    CHECK(test, core_str_eq(publications_text(bench_book(), record), core_str_from_cstr(reason)));
+}
+
+static void test_worker_flight_actor_maps_to_pub_worker(ctest_t *test) {
+    editorial_pub_due due = bench_make_due(4, 1, 5, EDITORIAL_MODE_DESK);
+    editorial_pub_in_flight flight = {.call_seq = 77, .deadline_utc = 900, .call = 9, .attempt = 1,
+                                      .channel = 5, .actor = EDITORIAL_FLIGHT_ACTOR_WORKER};
+    const publications_record *record;
+    CHECK(test, bench_open());
+    CHECK(test, bench_fold_due(&due));
+    memcpy(flight.pub_id, due.pub_id, 16u);
+    CHECK(test, bench_fold_in_flight(&flight));
+    record = publications_by_id(bench_book(), due.pub_id);
+    CHECK_EQ_U64(test, record->state, EDITORIAL_PUB_IN_FLIGHT_STATE);
+    CHECK_EQ_U64(test, record->actor, EDITORIAL_PUB_ACTOR_WORKER);
+}
+
+static void test_fold_ignores_live_to_failed_and_unknown_to_due(ctest_t *test) {
+    editorial_pub_due live_due = bench_make_due(5, 1, 1, EDITORIAL_MODE_API);
+    editorial_pub_due unk_due = bench_make_due(6, 1, 1, EDITORIAL_MODE_API);
+    editorial_pub_failed bad_fail = {.http_status = 500, .channel = 1, .actor = EDITORIAL_PUB_ACTOR_SYSTEM};
+    CHECK(test, bench_open());
+    CHECK(test, bench_seed_to_state(&live_due, EDITORIAL_PUB_LIVE_STATE, 0));
+    CHECK(test, bench_seed_to_state(&unk_due, EDITORIAL_PUB_UNKNOWN_STATE, 0));
+    memcpy(bad_fail.pub_id, live_due.pub_id, 16u);
+    CHECK(test, bench_fold_failed(&bad_fail, NULL));
+    CHECK(test, bench_fold_due(&unk_due));
+    CHECK_EQ_U64(test, publications_by_id(bench_book(), live_due.pub_id)->state, EDITORIAL_PUB_LIVE_STATE);
+    CHECK_EQ_U64(test, publications_by_id(bench_book(), unk_due.pub_id)->state, EDITORIAL_PUB_UNKNOWN_STATE);
+    CHECK_EQ_U64(test, bench_book()->n_ignored, 2u);
+}
+
+static void test_fold_waits_person_note_and_manual_start(ctest_t *test) {
+    static const char note[] = "ready for operator pack";
+    editorial_pub_due due = bench_make_due(7, 1, 6, EDITORIAL_MODE_MANUAL);
+    editorial_pub_waits_person wait = {.call_seq = 12, .note_bytes = sizeof note - 1u,
+                                       .channel = 6, .reason = EDITORIAL_WAIT_MANUAL};
+    const publications_record *record;
+    CHECK(test, bench_open());
+    CHECK(test, bench_fold_due(&due));
+    memcpy(wait.pub_id, due.pub_id, 16u);
+    CHECK(test, bench_fold_wait(&wait, note));
+    record = publications_by_id(bench_book(), due.pub_id);
+    CHECK_EQ_U64(test, record->state, EDITORIAL_PUB_WAITS_PERSON_STATE);
+    CHECK_EQ_U64(test, record->reason, EDITORIAL_WAIT_MANUAL);
+    CHECK(test, core_str_eq(publications_text(bench_book(), record), core_str_from_cstr(note)));
+}
+
+static void test_refold_rebuilds_identical_state(ctest_t *test) {
+    editorial_pub_due first = bench_make_due(8, 1, 1, EDITORIAL_MODE_API);
+    editorial_pub_due second = bench_make_due(9, 2, 2, EDITORIAL_MODE_MANUAL);
+    editorial_rejected rejected = {.reason = EDITORIAL_REJECTED_FULL};
+    CHECK(test, bench_open());
+    CHECK(test, bench_seed_to_state(&first, EDITORIAL_PUB_LIVE_STATE, 0));
+    CHECK(test, bench_seed_to_state(&second, EDITORIAL_PUB_WAITS_PERSON_STATE, 0));
+    CHECK(test, bench_fold_event(EDITORIAL_REJECTED, &rejected, sizeof rejected));
+    memcpy(&refold_snapshot, bench_book(), sizeof refold_snapshot);
+    CHECK_EQ_I64(test, evtest_kit_refold(bench_kit()), EVTEST_OK);
+    CHECK(test, memcmp(&refold_snapshot, bench_book(), sizeof refold_snapshot) == 0);
+}
+
+static void test_channel_desc_and_channel_set_fold(ctest_t *test) {
+    editorial_channel_desc desc = {.channel = 3, .mode = EDITORIAL_MODE_API, .outcome_class = EDITORIAL_CLASS_LISTING,
+                                   .enabled = 1, .lang_count = 1, .name_bytes = 4};
+    editorial_channel_set toggle = {.channel = 3, .mode = EDITORIAL_MODE_API, .enabled = 0, .lang_count = 1,
+                                    .name_bytes = 4};
+    unsigned char desc_buf[EDITORIAL_CHANNEL_DESC_BYTES + 4];
+    unsigned char set_buf[EDITORIAL_CHANNEL_SET_BYTES + 4];
+    CHECK(test, bench_open());
+    memcpy(desc_buf, &desc, sizeof desc);
+    memcpy(desc_buf + sizeof desc, "chan", 4u);
+    CHECK(test, bench_fold_event(EDITORIAL_CHANNEL_DESC, desc_buf, sizeof desc_buf));
+    CHECK_EQ_U64(test, publications_outcome_class(bench_book(), 3), EDITORIAL_CLASS_LISTING);
+    memcpy(set_buf, &toggle, sizeof toggle);
+    memcpy(set_buf + sizeof toggle, "chan", 4u);
+    CHECK(test, bench_fold_event(EDITORIAL_CHANNEL_SET, set_buf, sizeof set_buf));
+    CHECK(test, publications_channel_of(bench_book(), 3) != NULL);
+    CHECK_EQ_U64(test, publications_channel_of(bench_book(), 3)->enabled, 0u);
+    CHECK_EQ_U64(test, publications_outcome_class(bench_book(), 3), EDITORIAL_CLASS_LISTING);
+}
+
+static void test_corrupt_stored_counts_and_lengths_are_clamped(ctest_t *test) {
+    const publications_record *record;
+    editorial_pub_due due = bench_make_due(10, 1, 1, EDITORIAL_MODE_API);
+    CHECK(test, bench_open());
+    CHECK(test, bench_fold_due(&due));
+    memcpy(&refold_snapshot, bench_book(), sizeof refold_snapshot);
+    refold_snapshot.count = UINT32_MAX;
+    refold_snapshot.records[0].remote_id_bytes = 9999;
+    refold_snapshot.records[0].url_bytes = 9999;
+    CHECK(test, bench_preset(&refold_snapshot));
+    CHECK_EQ_U64(test, publications_count(bench_book()), 4096u);
+    CHECK_EQ_U64(test, publications_free(bench_book()), 0u);
+    record = publications_at(bench_book(), 0);
+    CHECK_EQ_U64(test, publications_remote_id(bench_book(), record).len, 128u);
+    CHECK_EQ_U64(test, publications_url(bench_book(), record).len, 512u);
+    CHECK(test, publications_at(bench_book(), 4096) == NULL);
+}
+
+CTEST_SUITE("publications_fold",
+            {"live_keeps_remote_id_url_and_event_timestamps", test_live_keeps_remote_id_url_and_event_timestamps},
+            {"system_confirm_keeps_existing_live_address", test_system_confirm_keeps_existing_live_address},
+            {"failed_keeps_outcome_and_reason_text", test_failed_keeps_outcome_and_reason_text},
+            {"worker_flight_actor_maps_to_pub_worker", test_worker_flight_actor_maps_to_pub_worker},
+            {"fold_ignores_live_to_failed_and_unknown_to_due", test_fold_ignores_live_to_failed_and_unknown_to_due},
+            {"fold_waits_person_note_and_manual_start", test_fold_waits_person_note_and_manual_start},
+            {"refold_rebuilds_identical_state", test_refold_rebuilds_identical_state},
+            {"channel_desc_and_channel_set_fold", test_channel_desc_and_channel_set_fold},
+            {"corrupt_stored_counts_and_lengths_are_clamped", test_corrupt_stored_counts_and_lengths_are_clamped})
