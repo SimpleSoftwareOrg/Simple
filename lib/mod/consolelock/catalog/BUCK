@@ -1,0 +1,23 @@
+load("@gate//rules:c.bzl", "c_embed", "c_library", "c_test")
+
+c_library(
+    name = "catalog",
+    srcs = ["consolelock_catalog.c"],
+    headers = ["consolelock_catalog.h"],
+    exported_deps = ["//lib/rt/evdecl:evdecl"],
+    visibility = ["PUBLIC"],
+)
+
+c_embed(name = "consolelock_lock", src = "consolelock.lock", symbol = "consolelock_lock", max_bytes = 65536)
+
+c_test(
+    name = "consolelock_lock_test",
+    srcs = ["tests/consolelock_lock_test.c"],
+    deps = [":catalog", ":consolelock_lock", "//lib/rt/evcat:evcat"],
+)
+
+c_test(
+    name = "consolelock_rows_test",
+    srcs = ["tests/consolelock_rows_test.c"],
+    deps = [":catalog", "//lib/rt/evcat:evcat"],
+)

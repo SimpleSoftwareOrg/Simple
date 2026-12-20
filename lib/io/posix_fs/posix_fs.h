@@ -211,4 +211,21 @@ ports_kfs_err_t posix_fs_open(posix_fs_t *fs, const posix_fs_sys_t *sys, void *c
 ports_kfs_t posix_fs_port(posix_fs_t *fs);
 void posix_fs_close(posix_fs_t *fs);
 
+typedef enum posix_fs_lstat_rc {
+    POSIX_FS_LSTAT_MISSING = 0,
+    POSIX_FS_LSTAT_REGULAR,
+    POSIX_FS_LSTAT_SYMLINK,
+    POSIX_FS_LSTAT_NOT_REGULAR,
+    POSIX_FS_LSTAT_PERM,
+    POSIX_FS_LSTAT_ARG,
+    POSIX_FS_LSTAT_IO
+} posix_fs_lstat_rc;
+
+typedef struct posix_fs_lstat_info {
+    uint32_t owner_uid;
+    uint32_t mode;
+} posix_fs_lstat_info;
+
+posix_fs_lstat_rc posix_fs_lstat(const char *path, posix_fs_lstat_info *out_info);
+
 #endif
