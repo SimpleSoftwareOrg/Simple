@@ -202,4 +202,5 @@ range field result 1 4
 58 work.club_claim_done 3355e4191313fa8a87598ce2838a6ea00a87d89bb9d5af750555857eb0ad3717
 range field http_status 0 599
 range field outcome 1 6
-head 59 bbefccd8cc140543996bb7410dc2bde116c834a27d46f5427298501ebbed5849
+59 work.guest_move_wanted 81e2bbd95b682a9d6f39ff9048fc4d4213648f89de544ee53d93364bdb49fffd
+head 60 a0fe1afd4c3689750c17007c7dbc1008deceeed1d0c69a8d60e8076f746618c5

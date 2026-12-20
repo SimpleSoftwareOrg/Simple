@@ -54,5 +54,46 @@ static void t_replay_produces_identical_events_and_state(ctest_t *test) {
     CHECK_EQ_I64(test, memcmp(&trace_first, &trace_second, sizeof trace_first), 0);
 }
 
+typedef struct run_replay_raw {
+    uint64_t seq;
+    uint32_t len;
+    uint16_t kind;
+    uint16_t reserved;
+    const void *payload;
+} run_replay_raw;
+
+static void run_replay_fold_legacy(evtest_kit *kit, const run_replay_raw *item) {
+    ev_head head = {.len = item->len, .kind = item->kind, .seq = item->seq, .time_us = INT64_C(1700000000000000)};
+    evstep_fold(&kit->bench.plan, 0u, &head, item->payload);
+}
+
+static void t_run_old_log_move_with_click_folds_equal(ctest_t *test) {
+    static _Alignas(8) unsigned char pb_buf[WORK_PLAYBOOK_LOADED_BYTES + WORK_STEP_BYTES];
+    static const work_run_started started = {.run_id = 1u, .step_count = 1u, .site_id = 7u};
+    static const work_step_started st_act = {.run_id = 1u, .step_index = 0u, .step_kind = WORK_STEP_MOVE,
+                                             .phase = WORK_PHASE_ACT, .attempt = 1u};
+    static const work_guest_click_wanted old_click = {.pos_x = 400u, .pos_y = 300u, .site_id = 7u, .button = 1u};
+    static const work_step_ended st_end = {.run_id = 1u, .step_index = 0u, .result = WORK_STEP_RES_OK};
+    static const work_run_ended run_end = {.run_id = 1u, .last_step = 0u, .result = WORK_RESULT_DONE};
+    work_playbook_loaded header = {.wait_budget_ticks = 100u, .step_count = 1u, .gate_step = 0u};
+    run_step step;
+    uint32_t bytes;
+    run_bench_make_step(&step, WORK_STEP_MOVE, 0u, 10u);
+    run_bench_fill(header.playbook_hash, WORK_HASH_BYTES, 17u);
+    bytes = run_pack_playbook(&header, &step, pb_buf, sizeof pb_buf);
+    const run_replay_raw rows[6] = {
+        {1u, bytes, WORK_PLAYBOOK_LOADED, 0u, pb_buf}, {2u, sizeof started, WORK_RUN_STARTED, 0u, &started},
+        {3u, sizeof st_act, WORK_STEP_STARTED, 0u, &st_act}, {4u, sizeof old_click, WORK_GUEST_CLICK_WANTED, 0u, &old_click},
+        {5u, sizeof st_end, WORK_STEP_ENDED, 0u, &st_end}, {6u, sizeof run_end, WORK_RUN_ENDED, 0u, &run_end},
+    };
+    CHECK(test, bytes > 0u && run_bench_open());
+    for (uint32_t idx = 0u; idx < 6u; idx++) run_replay_fold_legacy(run_bench_kit(), &rows[idx]);
+    CHECK(test, !run_is_active(run_bench_state()));
+    CHECK_EQ_U64(test, run_steps_taken(run_bench_state()), 1);
+    CHECK_EQ_U64(test, run_last_result(run_bench_state()), 1);
+    CHECK_EQ_U64(test, run_current_state(run_bench_state()), 4);
+}
+
 CTEST_SUITE("run_replay",
-            {"replay_produces_identical_events_and_state", t_replay_produces_identical_events_and_state})
+            {"replay_produces_identical_events_and_state", t_replay_produces_identical_events_and_state},
+            {"run_old_log_move_with_click_folds_equal", t_run_old_log_move_with_click_folds_equal})

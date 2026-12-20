@@ -39,6 +39,7 @@ static const ev_bind run_bench_binds[] = {
     {RUN_BENCH_SLOT_FIRST + 6, RUN_BENCH_FOREIGN_SCREEN_REFUSED},
     {RUN_BENCH_SLOT_FIRST + 7, RUN_BENCH_FOREIGN_CONSOLE_LOCKED},
     {RUN_BENCH_SLOT_FIRST + 8, RUN_BENCH_FOREIGN_CONSOLE_UNLOCKED},
+    {RUN_BENCH_SLOT_FIRST + 9, RUN_BENCH_FOREIGN_MOVE},
 };
 
 static const ev_instance run_bench_instances[] = {

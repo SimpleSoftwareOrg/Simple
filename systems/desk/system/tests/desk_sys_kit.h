@@ -37,8 +37,21 @@ enum {
     DESK_KIT_PAYLOAD_MAX = 8192,
     DESK_KIT_RUN_ENDS_MAX = 16,
     DESK_KIT_RB_ENDS_MAX = 16,
-    DESK_KIT_REPORTS_MAX = 16
+    DESK_KIT_REPORTS_MAX = 16,
+    DESK_KIT_DRV_TRACE_MAX = 256
 };
+
+typedef struct desk_kit_driver_ev {
+    uint16_t kind;
+    uint16_t key_code;
+    uint8_t button;
+    uint8_t pressed;
+    uint16_t reserved;
+    uint32_t pos_x;
+    uint32_t pos_y;
+    uint32_t delay_us;
+    uint32_t pad_end;
+} desk_kit_driver_ev;
 
 typedef struct desk_kit_blob {
     uint8_t hash[32];
@@ -151,6 +164,9 @@ typedef struct desk_sys_kit {
     uint16_t reserved_pad;
     uint32_t last_step_records;
     evstep_rc last_step_rc;
+    uint32_t drv_trace_count;
+    uint32_t drv_trace_overflow;
+    desk_kit_driver_ev drv_trace[DESK_KIT_DRV_TRACE_MAX];
 } desk_sys_kit;
 
 enum {

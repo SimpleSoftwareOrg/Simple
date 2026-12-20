@@ -37,6 +37,21 @@ static void input_emit_key_step(const input_state *state, const input_key_step *
     (void)input_emit_key(out, &key_event);
 }
 
+void input_on_move_wanted(const ev_view *view, const ev_head *head, const guest_input_move_wanted *event,
+                          ev_out *out) {
+    const input_state *state = input_read_state(view);
+    input_problem problem;
+    input_click_plan plan = {0};
+    if (state == NULL) return;
+    problem = input_move_problem(state, head, event);
+    if (problem.reason != 0) {
+        (void)input_emit_refused(out, problem.reason, problem.detail);
+        return;
+    }
+    input_plan_move(state, event->pos_x, event->pos_y, &plan);
+    input_emit_move_step(state, &plan, 1u, out);
+}
+
 void input_on_click_wanted(const ev_view *view, const ev_head *head, const guest_input_click_wanted *event,
                            ev_out *out) {
     const input_state *state = input_read_state(view);
@@ -97,6 +112,13 @@ void input_on_key_wanted(const ev_view *view, const ev_head *head, const guest_i
     if (queue_len > 0) input_emit_key_step(state, &queue[0], out);
 }
 
+static void input_continue_move(const input_state *state, ev_out *out) {
+    if (state->phase == INPUT_PHASE_RUNNING && state->click.step_index < state->click.path_points &&
+        state->click.path_points <= INPUT_PATH_MAX_POINTS) {
+        input_emit_move_step(state, &state->click, state->click.step_index + 1u, out);
+    }
+}
+
 static void input_continue_click(const input_state *state, ev_out *out) {
     if (state->phase == INPUT_PHASE_RUNNING && state->click.step_index < state->click.path_points &&
         state->click.path_points <= INPUT_PATH_MAX_POINTS) {
@@ -115,6 +137,10 @@ void input_on_sent(const ev_view *view, const ev_head *head, const guest_input_s
     (void)head;
     if (state == NULL || state->active_kind == INPUT_ACTIVE_IDLE) return;
     if (event->request_id != state->last_request_id) return;
+    if (state->active_kind == INPUT_ACTIVE_MOVE) {
+        input_continue_move(state, out);
+        return;
+    }
     if (state->active_kind == INPUT_ACTIVE_CLICK) {
         input_continue_click(state, out);
         return;
@@ -172,6 +198,15 @@ static void input_clear_active(input_state *state) {
     state->text_pos = 0;
 }
 
+void input_state_on_move_wanted(input_state *state, const ev_head *head, const guest_input_move_wanted *event) {
+    if (input_move_problem(state, head, event).reason != 0) return;
+    input_apply_day(state, head->time_us);
+    if (state->actions_in_run < UINT32_MAX) state->actions_in_run += 1u;
+    input_plan_move(state, event->pos_x, event->pos_y, &state->click);
+    state->active_kind = INPUT_ACTIVE_MOVE;
+    state->phase = INPUT_PHASE_RUNNING;
+}
+
 void input_state_on_click_wanted(input_state *state, const ev_head *head, const guest_input_click_wanted *event) {
     if (input_click_problem(state, head, event).reason != 0) return;
     input_apply_day(state, head->time_us);
@@ -218,9 +253,12 @@ void input_state_on_pointer_move(input_state *state, const ev_head *head, const 
     state->last_x = event->pos_x;
     state->last_y = event->pos_y;
     input_step_request(state, event->request_id);
-    if (state->active_kind != INPUT_ACTIVE_CLICK || state->phase != INPUT_PHASE_RUNNING) return;
+    if (state->active_kind != INPUT_ACTIVE_CLICK && state->active_kind != INPUT_ACTIVE_MOVE) return;
+    if (state->phase != INPUT_PHASE_RUNNING) return;
     if (state->click.step_index < state->click.path_points) state->click.step_index += 1u;
-    if (state->click.step_index >= state->click.path_points) state->phase = INPUT_PHASE_PRESS;
+    if (state->click.step_index >= state->click.path_points) {
+        state->phase = state->active_kind == INPUT_ACTIVE_MOVE ? INPUT_PHASE_WAIT_DONE : INPUT_PHASE_PRESS;
+    }
 }
 
 void input_state_on_button(input_state *state, const ev_head *head, const guest_input_button *event) {

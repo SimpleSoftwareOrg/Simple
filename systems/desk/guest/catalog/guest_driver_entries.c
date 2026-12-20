@@ -45,3 +45,21 @@ const ev_entry guest_driver_key_entry = {
     .name = "guest.driver_key", .border = EV_EXTERNAL, .use = EV_CONSUMED,
     .fixed_bytes = sizeof(guest_input_key), .fields = guest_driver_key_fields,
     .field_count = sizeof guest_driver_key_fields / sizeof guest_driver_key_fields[0]};
+
+_Static_assert(sizeof(guest_input_move_wanted) == GUEST_MOVE_WANTED_BYTES, "move_wanted is 16 bytes");
+_Static_assert(offsetof(guest_input_move_wanted, pos_y) == 4, "move_wanted.pos_y at 4");
+_Static_assert(offsetof(guest_input_move_wanted, site_id) == 8, "move_wanted.site_id at 8");
+_Static_assert(offsetof(guest_input_move_wanted, reserved) == 10, "move_wanted.reserved at 10");
+
+static const ev_field guest_input_move_wanted_fields[] = {
+    {.name = "pos_x", .scalar = EV_U32, .offset = offsetof(guest_input_move_wanted, pos_x), .count = 1},
+    {.name = "pos_y", .scalar = EV_U32, .offset = offsetof(guest_input_move_wanted, pos_y), .count = 1},
+    {.name = "site_id", .scalar = EV_U16, .offset = offsetof(guest_input_move_wanted, site_id), .count = 1},
+    {.name = "reserved", .scalar = EV_U8, .role = EV_RESERVED,
+     .offset = offsetof(guest_input_move_wanted, reserved), .count = 6},
+};
+
+const ev_entry guest_input_move_wanted_entry = {
+    .name = "guest.input_move_wanted", .border = EV_EXTERNAL, .use = EV_CONSUMED,
+    .fixed_bytes = sizeof(guest_input_move_wanted), .fields = guest_input_move_wanted_fields,
+    .field_count = sizeof guest_input_move_wanted_fields / sizeof guest_input_move_wanted_fields[0]};

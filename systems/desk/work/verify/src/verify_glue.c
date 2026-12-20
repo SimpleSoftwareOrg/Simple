@@ -243,6 +243,7 @@ static const ev_entry *const verify_slots[] = {
     &work_guest_screen_frame_entry,
     &work_guest_console_locked_entry,
     &guest_console_unlocked_entry,
+    &work_guest_move_wanted_entry,
 };
 
 static const ev_emit verify_reject_emits[] = {
@@ -279,6 +280,7 @@ static const ev_emit verify_run_ended_emits[] = {
     {.kind = WORK_GATE_REFUSED, .most = 1, .entry = &work_gate_refused_entry},
     {.kind = WORK_GATE_RESULT, .most = 1, .entry = &work_gate_result_entry},
     {.kind = WORK_READBACK_STARTED, .most = 1, .entry = &work_readback_started_entry},
+    {.kind = VERIFY_SLOT_INPUT_MOVE, .most = 1, .entry = &work_guest_move_wanted_entry},
     {.kind = VERIFY_SLOT_INPUT_CLICK, .most = 1, .entry = &work_guest_click_wanted_entry},
     {.kind = VERIFY_SLOT_INPUT_TYPE, .most = 1, .entry = &work_guest_type_wanted_entry},
     {.kind = VERIFY_SLOT_INPUT_KEY, .most = 1, .entry = &work_guest_key_wanted_entry},
@@ -290,6 +292,7 @@ static const ev_emit verify_step_ended_emits[] = {
     {.kind = WORK_GATE_REFUSED, .most = 1, .entry = &work_gate_refused_entry},
     {.kind = WORK_GATE_RESULT, .most = 1, .entry = &work_gate_result_entry},
     {.kind = WORK_READBACK_STARTED, .most = 1, .entry = &work_readback_started_entry},
+    {.kind = VERIFY_SLOT_INPUT_MOVE, .most = 1, .entry = &work_guest_move_wanted_entry},
     {.kind = VERIFY_SLOT_INPUT_CLICK, .most = 1, .entry = &work_guest_click_wanted_entry},
     {.kind = VERIFY_SLOT_INPUT_TYPE, .most = 1, .entry = &work_guest_type_wanted_entry},
     {.kind = VERIFY_SLOT_INPUT_KEY, .most = 1, .entry = &work_guest_key_wanted_entry},
@@ -302,6 +305,7 @@ static const ev_emit verify_rb_start_emits[] = {
     {.kind = WORK_GATE_RESULT, .most = 1, .entry = &work_gate_result_entry},
     {.kind = WORK_READBACK_STARTED, .most = 1, .entry = &work_readback_started_entry},
     {.kind = WORK_READBACK_ENDED, .most = 1, .entry = &work_readback_ended_entry},
+    {.kind = VERIFY_SLOT_INPUT_MOVE, .most = 1, .entry = &work_guest_move_wanted_entry},
     {.kind = VERIFY_SLOT_INPUT_CLICK, .most = 1, .entry = &work_guest_click_wanted_entry},
     {.kind = VERIFY_SLOT_INPUT_TYPE, .most = 1, .entry = &work_guest_type_wanted_entry},
     {.kind = VERIFY_SLOT_INPUT_KEY, .most = 1, .entry = &work_guest_key_wanted_entry},
@@ -312,6 +316,7 @@ static const ev_emit verify_rb_step_emits[] = {
     {.kind = WORK_READBACK_STARTED, .most = 1, .entry = &work_readback_started_entry},
     {.kind = WORK_READBACK_ENDED, .most = 1, .entry = &work_readback_ended_entry},
     {.kind = WORK_VERIFY_ASKED, .most = 1, .entry = &work_verify_asked_entry},
+    {.kind = VERIFY_SLOT_INPUT_MOVE, .most = 1, .entry = &work_guest_move_wanted_entry},
     {.kind = VERIFY_SLOT_INPUT_CLICK, .most = 1, .entry = &work_guest_click_wanted_entry},
     {.kind = VERIFY_SLOT_INPUT_TYPE, .most = 1, .entry = &work_guest_type_wanted_entry},
     {.kind = VERIFY_SLOT_INPUT_KEY, .most = 1, .entry = &work_guest_key_wanted_entry},
@@ -465,6 +470,11 @@ bool verify_emit_rejected(ev_out *out, const work_rejected *event) {
     memcpy(payload, event, sizeof *event); ev_commit(out); return true;
 }
 
+bool verify_emit_move(ev_out *out, const guest_input_move_wanted *event) {
+    unsigned char *payload = ev_reserve(out, VERIFY_SLOT_INPUT_MOVE, sizeof *event);
+    if (payload == NULL) return false;
+    memcpy(payload, event, sizeof *event); ev_commit(out); return true;
+}
 bool verify_emit_click(ev_out *out, const guest_input_click_wanted *event) {
     unsigned char *payload = ev_reserve(out, VERIFY_SLOT_INPUT_CLICK, sizeof *event);
     if (payload == NULL) return false;

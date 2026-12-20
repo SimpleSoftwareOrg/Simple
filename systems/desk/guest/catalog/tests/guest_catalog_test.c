@@ -9,7 +9,7 @@
 static void t_guest_catalog_pins_limits_and_kinds(ctest_t *test) {
     CHECK_EQ_STR(test, guest_catalog.name, "desk.guest");
     CHECK_EQ_U64(test, guest_catalog.scope, 1);
-    CHECK_EQ_U64(test, guest_catalog.entry_count, 31);
+    CHECK_EQ_U64(test, guest_catalog.entry_count, 32);
     CHECK_EQ_U64(test, GUEST_INPUT_CLICK_WANTED, 4096);
     CHECK_EQ_U64(test, GUEST_INPUT_TYPE_WANTED, 4097);
     CHECK_EQ_U64(test, GUEST_INPUT_KEY_WANTED, 4098);
@@ -196,7 +196,7 @@ static void t_guest_driver_entries_and_ranges(ctest_t *test) {
     CHECK_EQ_U64(test, GUEST_DRIVER_POINTER_MOVE, 4124);
     CHECK_EQ_U64(test, GUEST_DRIVER_BUTTON, 4125);
     CHECK_EQ_U64(test, GUEST_DRIVER_KEY, 4126);
-    CHECK_EQ_U64(test, GUEST_ENTRIES, 31);
+    CHECK_EQ_U64(test, GUEST_ENTRIES, 32);
     CHECK_EQ_I64(test, guest_catalog.entries[28]->border, EV_EXTERNAL);
     CHECK_EQ_I64(test, guest_catalog.entries[29]->border, EV_EXTERNAL);
     CHECK_EQ_I64(test, guest_catalog.entries[30]->border, EV_EXTERNAL);
@@ -212,6 +212,22 @@ static void t_guest_driver_entries_and_ranges(ctest_t *test) {
     CHECK_EQ_I64(test, evcat_values(&guest_driver_key_entry, raw_key, 16), EVCAT_OUT_OF_RANGE);
 }
 
+static void t_guest_move_wanted_entry_and_layout(ctest_t *test) {
+    unsigned char raw_move[16];
+    guest_input_move_wanted move = {.pos_x = 640, .pos_y = 400, .site_id = 3};
+    CHECK_EQ_U64(test, GUEST_INPUT_MOVE_WANTED, 4127);
+    CHECK_EQ_U64(test, sizeof(guest_input_move_wanted), 16);
+    CHECK_EQ_U64(test, offsetof(guest_input_move_wanted, pos_y), 4);
+    CHECK_EQ_U64(test, offsetof(guest_input_move_wanted, site_id), 8);
+    CHECK_EQ_U64(test, offsetof(guest_input_move_wanted, reserved), 10);
+    CHECK_EQ_I64(test, guest_catalog.entries[31]->border, EV_EXTERNAL);
+    memcpy(raw_move, &move, sizeof move);
+    CHECK_EQ_I64(test, evcat_layout(&guest_input_move_wanted_entry, raw_move, 16), EVCAT_VALID);
+    CHECK_EQ_I64(test, evcat_values(&guest_input_move_wanted_entry, raw_move, 16), EVCAT_VALID);
+    raw_move[15] = 1;
+    CHECK_EQ_I64(test, evcat_layout(&guest_input_move_wanted_entry, raw_move, 16), EVCAT_NOT_ZERO);
+}
+
 CTEST_SUITE("guest_catalog",
             {"guest_catalog_pins_limits_and_kinds", t_guest_catalog_pins_limits_and_kinds},
             {"guest_catalog_pins_screen_kinds_and_limits", t_guest_catalog_pins_screen_kinds_and_limits},
@@ -221,4 +237,5 @@ CTEST_SUITE("guest_catalog",
             {"guest_reserved_bytes_must_be_zero", t_guest_reserved_bytes_must_be_zero},
             {"guest_screen_ranges_checked", t_guest_screen_ranges_checked},
             {"guest_console_entries_and_ranges", t_guest_console_entries_and_ranges},
-            {"guest_driver_entries_and_ranges", t_guest_driver_entries_and_ranges})
+            {"guest_driver_entries_and_ranges", t_guest_driver_entries_and_ranges},
+            {"guest_move_wanted_entry_and_layout", t_guest_move_wanted_entry_and_layout})

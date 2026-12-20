@@ -3,6 +3,13 @@
 
 #include "systems/desk/guest/input/src/input_glue.h"
 
+static void input_thunk_move_wanted(const ev_view *view, const ev_head *head, const unsigned char *payload,
+                                    ev_out *out) {
+    guest_input_move_wanted event;
+    memcpy(&event, payload, sizeof event);
+    input_on_move_wanted(view, head, &event, out);
+}
+
 static void input_thunk_click_wanted(const ev_view *view, const ev_head *head, const unsigned char *payload,
                                      ev_out *out) {
     guest_input_click_wanted event;
@@ -41,6 +48,12 @@ static void input_thunk_run_started(const ev_view *view, const ev_head *head, co
     guest_input_run_started event;
     memcpy(&event, payload, sizeof event);
     input_on_run_started(view, head, &event, out);
+}
+
+static void input_state_thunk_move_wanted(void *state, const ev_head *head, const unsigned char *payload) {
+    guest_input_move_wanted event;
+    memcpy(&event, payload, sizeof event);
+    input_state_on_move_wanted(state, head, &event);
 }
 
 static void input_state_thunk_click_wanted(void *state, const ev_head *head, const unsigned char *payload) {
@@ -117,6 +130,11 @@ static void input_state_thunk_run_started(void *state, const ev_head *head, cons
     input_state_on_run_started(state, head, &event);
 }
 
+static const ev_emit input_move_emits[] = {
+    {.kind = GUEST_INPUT_POINTER_MOVE, .most = 1, .entry = &guest_input_pointer_move_entry},
+    {.kind = GUEST_INPUT_REFUSED, .most = 1, .entry = &guest_input_refused_entry},
+};
+
 static const ev_emit input_click_emits[] = {
     {.kind = GUEST_INPUT_POINTER_MOVE, .most = 1, .entry = &guest_input_pointer_move_entry},
     {.kind = GUEST_INPUT_REFUSED, .most = 1, .entry = &guest_input_refused_entry},
@@ -147,6 +165,9 @@ static const ev_emit input_run_emits[] = {
 };
 
 static const ev_handler input_handlers[] = {
+    {.kind = GUEST_INPUT_MOVE_WANTED, .least = sizeof(guest_input_move_wanted),
+     .entry = &guest_input_move_wanted_entry, .handle = input_thunk_move_wanted,
+     .emits = input_move_emits, .emit_count = sizeof input_move_emits / sizeof input_move_emits[0]},
     {.kind = GUEST_INPUT_CLICK_WANTED, .least = sizeof(guest_input_click_wanted),
      .entry = &guest_input_click_wanted_entry, .handle = input_thunk_click_wanted,
      .emits = input_click_emits, .emit_count = sizeof input_click_emits / sizeof input_click_emits[0]},
@@ -168,6 +189,8 @@ static const ev_handler input_handlers[] = {
 };
 
 static const ev_fold input_state_folds[] = {
+    {.kind = GUEST_INPUT_MOVE_WANTED, .least = sizeof(guest_input_move_wanted),
+     .entry = &guest_input_move_wanted_entry, .fold = input_state_thunk_move_wanted},
     {.kind = GUEST_INPUT_CLICK_WANTED, .least = sizeof(guest_input_click_wanted),
      .entry = &guest_input_click_wanted_entry, .fold = input_state_thunk_click_wanted},
     {.kind = GUEST_INPUT_TYPE_WANTED, .least = sizeof(guest_input_type_wanted),

@@ -32,6 +32,14 @@ static uint16_t run_cstr_len(const char *text, uint16_t limit) {
     return length;
 }
 
+static bool run_emit_move_step(const run_step *step, uint16_t site_id, ev_out *out) {
+    guest_input_move_wanted event = {0};
+    event.pos_x = step->pos_x;
+    event.pos_y = step->pos_y;
+    event.site_id = site_id;
+    return run_emit_guest_input_move_wanted(out, &event);
+}
+
 static bool run_emit_click_step(const run_step *step, uint16_t site_id, ev_out *out) {
     guest_input_click_wanted event = {0};
     event.pos_x = step->pos_x;
@@ -42,9 +50,24 @@ static bool run_emit_click_step(const run_step *step, uint16_t site_id, ev_out *
     return run_emit_guest_input_click_wanted(out, &event);
 }
 
+static uint8_t run_field_code_for_ref(const char *text_ref);
+
+static bool run_ref_allowed(uint8_t step_kind, const char *text_ref) {
+    uint8_t code = run_field_code_for_ref(text_ref);
+    if (step_kind == WORK_STEP_TYPE) return code >= WORK_FIELD_TITLE && code <= WORK_FIELD_EVENT_URL;
+    if (step_kind == WORK_STEP_UPLOAD) return code == WORK_FIELD_IMAGE_COUNT;
+    return false;
+}
+
+static bool run_key_allowed(uint16_t key_code) {
+    return key_code == GUEST_KEY_ENTER || key_code == GUEST_KEY_TAB || key_code == GUEST_KEY_ESCAPE ||
+           key_code == GUEST_KEY_BACKSPACE || key_code == GUEST_KEY_ARROW_DOWN ||
+           key_code == GUEST_KEY_ARROW_UP || key_code == GUEST_KEY_SPACE;
+}
+
 static bool run_emit_type_step(const run_step *step, ev_out *out) {
     guest_input_type_wanted event = {0};
-    uint16_t text_len = run_cstr_len(step->text_ref, WORK_NAME_BYTES);
+    uint16_t text_len = run_ref_allowed(step->kind, step->text_ref) ? run_cstr_len(step->text_ref, WORK_NAME_BYTES) : 0u;
     unsigned char *tail;
     event.text_bytes = text_len;
     tail = run_emit_guest_input_type_wanted(out, &event, text_len);
@@ -56,17 +79,16 @@ static bool run_emit_type_step(const run_step *step, ev_out *out) {
 
 static bool run_emit_key_step(const run_step *step, uint16_t site_id, ev_out *out) {
     guest_input_key_wanted event = {0};
-    event.key_code = step->key_code == 0u ? GUEST_KEY_ENTER : step->key_code;
+    event.key_code = run_key_allowed(step->key_code) ? step->key_code : 0u;
     event.site_id = site_id;
-    event.modifiers = 0;
-    event.flags = (step->flags & WORK_STEP_FLAG_SUBMIT) != 0u ? GUEST_INPUT_FLAG_SUBMIT : 0u;
+    event.modifiers = 0u;
+    event.flags = 0u;
     return run_emit_guest_input_key_wanted(out, &event);
 }
 
 bool run_emit_step_input(const run_step *step, uint16_t site_id, uint16_t step_index, ev_out *out) {
-    if (step->kind == WORK_STEP_MOVE || step->kind == WORK_STEP_CLICK) {
-        return run_emit_click_step(step, site_id, out);
-    }
+    if (step->kind == WORK_STEP_MOVE) return run_emit_move_step(step, site_id, out);
+    if (step->kind == WORK_STEP_CLICK) return run_emit_click_step(step, site_id, out);
     if (step->kind == WORK_STEP_TYPE || step->kind == WORK_STEP_UPLOAD) {
         return run_emit_type_step(step, out);
     }

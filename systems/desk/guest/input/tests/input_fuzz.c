@@ -53,13 +53,25 @@ static void fuzz_seed_state(uint8_t mode) {
         fuzz_state.frame_height = 800;
         fuzz_state.click.path_points = UINT32_MAX;
         fuzz_state.click.step_index = UINT32_MAX;
-        fuzz_state.active_kind = INPUT_ACTIVE_CLICK;
+        fuzz_state.active_kind = (mode & 4u) != 0u ? INPUT_ACTIVE_MOVE : INPUT_ACTIVE_CLICK;
     }
     fuzz_require(bench_preset(&fuzz_state));
 }
 
+static void fuzz_build_move_intent(const uint8_t *rec, size_t avail, uint16_t *kind, uint32_t *len) {
+    guest_input_move_wanted event = {fuzz_u32(rec, avail, 1), fuzz_u32(rec, avail, 5),
+                                     (uint16_t)(fuzz_u32(rec, avail, 9) & 0xFFFFu), {0}};
+    memcpy(fuzz_payload, &event, sizeof event);
+    *kind = GUEST_INPUT_MOVE_WANTED;
+    *len = sizeof event;
+}
+
 static void fuzz_build_intent(const uint8_t *rec, size_t avail, uint16_t *kind, uint32_t *len) {
-    uint8_t choice = rec[0] % 3u;
+    uint8_t choice = rec[0] % 4u;
+    if (choice == 3) {
+        fuzz_build_move_intent(rec, avail, kind, len);
+        return;
+    }
     if (choice == 0) {
         guest_input_click_wanted event = {fuzz_u32(rec, avail, 1), fuzz_u32(rec, avail, 5),
                                           (uint16_t)(fuzz_u32(rec, avail, 9) & 0xFFFFu), rec[11 % avail],
@@ -131,10 +143,16 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     while (offset + 16 <= size && steps < FUZZ_MAX_STEPS) {
         uint16_t kind = 0;
         uint32_t len = 0;
+        uint8_t active_before = bench_state()->active_kind;
         evtest_rc result;
         fuzz_build_event(data + offset, 16, &kind, &len);
         result = bench_step_raw(kind, fuzz_payload, len);
         fuzz_require(result == EVTEST_OK || result == EVTEST_INVALID);
+        if (active_before == INPUT_ACTIVE_MOVE || kind == GUEST_INPUT_MOVE_WANTED) {
+            for (uint32_t idx = 0; idx < bench_outputs(); idx++) {
+                fuzz_require(bench_out_kind(idx) != GUEST_INPUT_BUTTON);
+            }
+        }
         offset += 16;
         steps += 1u;
     }

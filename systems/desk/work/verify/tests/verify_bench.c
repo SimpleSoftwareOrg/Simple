@@ -36,6 +36,7 @@ static const ev_bind vb_binds[] = {
     {4, VB_FOREIGN_SCREEN_FRAME},
     {5, VB_FOREIGN_CONSOLE_LOCKED},
     {6, VB_FOREIGN_CONSOLE_UNLOCKED},
+    {7, VB_FOREIGN_MOVE},
 };
 
 static const ev_instance vb_instances[] = {

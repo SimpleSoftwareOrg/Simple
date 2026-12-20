@@ -34,6 +34,7 @@ uint64_t input_advance_rng(uint64_t rng_state);
 uint32_t input_delay_in(uint64_t rng_state, uint32_t low_us, uint32_t high_us);
 uint64_t input_effective_rng(const input_state *state);
 uint64_t input_effective_next_req(const input_state *state);
+void input_plan_move(const input_state *state, uint32_t pos_x, uint32_t pos_y, input_click_plan *plan);
 void input_plan_click(const input_state *state, const guest_input_click_wanted *event, input_click_plan *plan);
 void input_point_at(const input_state *state, const input_click_plan *plan, uint32_t step_num, uint32_t *out_pair);
 
@@ -44,11 +45,13 @@ uint32_t input_site_submits(const input_state *state, uint16_t site_id, bool *fu
 void input_record_submit(input_state *state, uint16_t site_id);
 
 input_problem input_cap_problem(const input_state *state, int64_t time_us, uint16_t site_id, uint8_t flags);
+input_problem input_move_problem(const input_state *state, const ev_head *head, const guest_input_move_wanted *event);
 input_problem input_click_problem(const input_state *state, const ev_head *head, const guest_input_click_wanted *event);
 input_problem input_type_problem(const input_state *state, const ev_head *head, const uint8_t *tail, uint32_t len);
 input_problem input_key_problem(const input_state *state, const ev_head *head, const guest_input_key_wanted *event);
 input_problem input_run_problem(const input_state *state, const ev_head *head);
 
+void input_on_move_wanted(const ev_view *view, const ev_head *head, const guest_input_move_wanted *event, ev_out *out);
 void input_on_click_wanted(const ev_view *view, const ev_head *head, const guest_input_click_wanted *event,
                            ev_out *out);
 void input_on_type_wanted(const ev_view *view, const ev_head *head, const guest_input_type_wanted *event, ev_out *out);
@@ -57,6 +60,7 @@ void input_on_sent(const ev_view *view, const ev_head *head, const guest_input_s
 void input_on_failed(const ev_view *view, const ev_head *head, const guest_input_failed *event, ev_out *out);
 void input_on_run_started(const ev_view *view, const ev_head *head, const guest_input_run_started *event, ev_out *out);
 
+void input_state_on_move_wanted(input_state *state, const ev_head *head, const guest_input_move_wanted *event);
 void input_state_on_click_wanted(input_state *state, const ev_head *head, const guest_input_click_wanted *event);
 void input_state_on_type_wanted(input_state *state, const ev_head *head, const guest_input_type_wanted *event,
                                 ev_bytes tail);

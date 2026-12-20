@@ -76,8 +76,32 @@ static uint16_t verify_cstr_len(const char *text, uint16_t limit) {
     return length;
 }
 
+static bool verify_rb_ref_in(const char *text_ref, uint16_t len, const char *const *names, uint32_t count) {
+    for (uint32_t index = 0u; index < count; index++) {
+        size_t name_len = strlen(names[index]);
+        if (name_len == len && memcmp(text_ref, names[index], name_len) == 0) return true;
+    }
+    return false;
+}
+
+static bool verify_rb_ref_allowed(uint8_t step_kind, const char *text_ref, uint16_t len) {
+    static const char *const fields[9] = {"title", "short_text", "body_text", "event_date", "event_time",
+                                          "lineup", "dress_code", "ticket_note", "event_url"};
+    static const char *const slots[4] = {"image_1", "image_2", "image_3", "image_4"};
+    if (step_kind == WORK_STEP_TYPE) return verify_rb_ref_in(text_ref, len, fields, 9u);
+    if (step_kind == WORK_STEP_UPLOAD) return verify_rb_ref_in(text_ref, len, slots, 4u);
+    return false;
+}
+
+static bool verify_rb_key_allowed(uint16_t key_code) {
+    return key_code == GUEST_KEY_ENTER || key_code == GUEST_KEY_TAB || key_code == GUEST_KEY_ESCAPE ||
+           key_code == GUEST_KEY_BACKSPACE || key_code == GUEST_KEY_ARROW_DOWN ||
+           key_code == GUEST_KEY_ARROW_UP || key_code == GUEST_KEY_SPACE;
+}
+
 static bool verify_rb_emit_type(const work_step *step, ev_out *out) {
-    uint16_t text_len = verify_cstr_len(step->text_ref, WORK_NAME_BYTES);
+    uint16_t raw_len = verify_cstr_len(step->text_ref, WORK_NAME_BYTES);
+    uint16_t text_len = verify_rb_ref_allowed(step->kind, step->text_ref, raw_len) ? raw_len : 0u;
     guest_input_type_wanted typed = {text_len, {0}};
     unsigned char *tail = verify_emit_type(out, &typed, text_len);
     if (tail == NULL) return false;
@@ -86,20 +110,26 @@ static bool verify_rb_emit_type(const work_step *step, ev_out *out) {
     return true;
 }
 
+static bool verify_rb_emit_key(const work_step *step, uint16_t site_id, ev_out *out) {
+    uint16_t key_code = verify_rb_key_allowed(step->key_code) ? step->key_code : 0u;
+    guest_input_key_wanted key = {key_code, site_id, 0u, 0u, {0}};
+    return verify_emit_key(out, &key);
+}
+
 bool verify_readback_emit_step(const verify_state *state, uint16_t step_index, ev_out *out) {
     const work_step *step;
     if (step_index >= state->readback_step_count || step_index >= WORK_READBACK_STEPS_MAX) return false;
     step = &state->readback_steps[step_index];
-    if (step->kind == WORK_STEP_MOVE || step->kind == WORK_STEP_CLICK) {
+    if (step->kind == WORK_STEP_MOVE) {
+        guest_input_move_wanted move = {step->pos_x, step->pos_y, state->site_id, {0}};
+        return verify_emit_move(out, &move);
+    }
+    if (step->kind == WORK_STEP_CLICK) {
         guest_input_click_wanted click = {step->pos_x, step->pos_y, state->site_id, GUEST_BTN_LEFT, 0u, {0}};
         return verify_emit_click(out, &click);
     }
     if (step->kind == WORK_STEP_TYPE || step->kind == WORK_STEP_UPLOAD) return verify_rb_emit_type(step, out);
-    if (step->kind == WORK_STEP_KEY) {
-        uint16_t key_code = step->key_code == 0u ? GUEST_KEY_ENTER : step->key_code;
-        guest_input_key_wanted key = {key_code, state->site_id, 0u, 0u, {0}};
-        return verify_emit_key(out, &key);
-    }
+    if (step->kind == WORK_STEP_KEY) return verify_rb_emit_key(step, state->site_id, out);
     guest_screen_wanted screen = {step_index, 0u, {0}};
     return verify_emit_screen_wanted(out, &screen);
 }

@@ -39,6 +39,7 @@ evtest_rc bench_set_frame(uint32_t width, uint32_t height);
 evtest_rc bench_set_seed(uint64_t seed);
 evtest_rc bench_set_caps(uint32_t actions, uint32_t runs, uint32_t submits);
 evtest_rc bench_start_run(uint64_t run_id, uint16_t site_id);
+evtest_rc bench_move(uint32_t pos_x, uint32_t pos_y, uint16_t site_id);
 evtest_rc bench_click(uint32_t pos_x, uint32_t pos_y, uint8_t button, uint8_t flags);
 evtest_rc bench_click_site(uint32_t pos_x, uint32_t pos_y, uint16_t site_id, uint8_t flags);
 evtest_rc bench_type(const unsigned char *bytes, uint16_t len);

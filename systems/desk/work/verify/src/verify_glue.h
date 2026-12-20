@@ -15,7 +15,8 @@ enum {
     VERIFY_SLOT_SCREEN_WANTED = EV_SCOPE_SLOT * EV_SCOPE_KINDS + 3,
     VERIFY_SLOT_SCREEN_FRAME = EV_SCOPE_SLOT * EV_SCOPE_KINDS + 4,
     VERIFY_SLOT_CONSOLE_LOCKED = EV_SCOPE_SLOT * EV_SCOPE_KINDS + 5,
-    VERIFY_SLOT_CONSOLE_UNLOCKED = EV_SCOPE_SLOT * EV_SCOPE_KINDS + 6
+    VERIFY_SLOT_CONSOLE_UNLOCKED = EV_SCOPE_SLOT * EV_SCOPE_KINDS + 6,
+    VERIFY_SLOT_INPUT_MOVE = EV_SCOPE_SLOT * EV_SCOPE_KINDS + 7
 };
 
 typedef struct verify_gate_spec {
@@ -50,6 +51,7 @@ bool verify_emit_gate_result(ev_out *out, const work_gate_result *event);
 bool verify_emit_readback_started(ev_out *out, const work_readback_started *event);
 unsigned char *verify_emit_readback_ended(ev_out *out, const work_readback_ended *event, uint32_t tail_bytes);
 bool verify_emit_rejected(ev_out *out, const work_rejected *event);
+bool verify_emit_move(ev_out *out, const guest_input_move_wanted *event);
 bool verify_emit_click(ev_out *out, const guest_input_click_wanted *event);
 unsigned char *verify_emit_type(ev_out *out, const guest_input_type_wanted *event, uint32_t tail_bytes);
 bool verify_emit_key(ev_out *out, const guest_input_key_wanted *event);
