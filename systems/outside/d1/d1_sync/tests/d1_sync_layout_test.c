@@ -31,19 +31,19 @@ static const uint8_t expected_counts[STATES][INPUTS] = {
 static d1_sync_sync image;
 
 static void t_selector_sizes_and_offsets_are_pinned(ctest_t *test) {
-    CHECK_EQ_U64(test, sizeof(d1_sync_sync), 600);
+    CHECK_EQ_U64(test, sizeof(d1_sync_sync), 664);
     CHECK_EQ_U64(test, sizeof(d1_sync_stream), 64);
     CHECK_EQ_U64(test, sizeof(d1_sync_sent), 16);
     CHECK_EQ_U64(test, sizeof(d1_sync_clock), 16);
     CHECK_EQ_U64(test, offsetof(d1_sync_sync, cursor_id), 8);
     CHECK_EQ_U64(test, offsetof(d1_sync_sync, arg), 24);
     CHECK_EQ_U64(test, offsetof(d1_sync_sync, left_s), 80);
-    CHECK_EQ_U64(test, offsetof(d1_sync_sync, fresh), 116);
-    CHECK_EQ_U64(test, offsetof(d1_sync_sync, call), 120);
-    CHECK_EQ_U64(test, offsetof(d1_sync_sync, push_rounds), 132);
+    CHECK_EQ_U64(test, offsetof(d1_sync_sync, fresh), 120);
+    CHECK_EQ_U64(test, offsetof(d1_sync_sync, call), 124);
+    CHECK_EQ_U64(test, offsetof(d1_sync_sync, push_rounds), 136);
     CHECK_EQ_U64(test, offsetof(d1_sync_sync, book), 144);
     CHECK_EQ_U64(test, offsetof(d1_sync_sync, stream), 272);
-    CHECK_EQ_U64(test, offsetof(d1_sync_sync, wake_s), 592);
+    CHECK_EQ_U64(test, offsetof(d1_sync_sync, wake_s), 656);
     CHECK_EQ_U64(test, offsetof(d1_sync_stream, pages), 56);
 }
 
@@ -57,7 +57,7 @@ static void t_constants_match_the_contract(ctest_t *test) {
     CHECK_EQ_U64(test, D1_SYNC_BURST_CALLS, 20);
     CHECK_EQ_U64(test, D1_SYNC_OVERLAP_MS, 120000);
     CHECK_EQ_U64(test, D1_SYNC_BUDGET_WRITE_MS, OUTCALL_BUDGET_MAX_MS);
-    CHECK_EQ_U64(test, D1_SYNC_COUNTS, 9);
+    CHECK_EQ_U64(test, D1_SYNC_COUNTS, 10);
 }
 
 static bool handles(uint16_t kind, uint16_t emits) {

@@ -80,7 +80,7 @@ static void t_a_wrong_adapter_or_operation_builds_nothing(ctest_t *test) {
     outgoing.service = D1_REQUEST_SERVICE + 1;
     CHECK(test, refused_go(&outgoing));
     CHECK(test, refused_arg(0, &page));
-    CHECK(test, refused_arg(D1_OP_PUSH + 1, &page));
+    CHECK(test, refused_arg(D1_OP_EVENT_CONTENT + 1, &page));
     CHECK(test, refused_arg(UINT16_MAX, &page));
 }
 

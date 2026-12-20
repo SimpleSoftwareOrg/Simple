@@ -24,10 +24,11 @@ enum {
     D1_OUTCALL_ANSWERED = D1_SCOPE * EV_SCOPE_KINDS + 12,
     D1_PARSE_SLICE = D1_SCOPE * EV_SCOPE_KINDS + 13,
     D1_CLOCK_WAKE = D1_SCOPE * EV_SCOPE_KINDS + 14,
-    D1_BRANDS_SET = D1_SCOPE * EV_SCOPE_KINDS + 15
+    D1_BRANDS_SET = D1_SCOPE * EV_SCOPE_KINDS + 15,
+    D1_IMAGE_BASE_SET = D1_SCOPE * EV_SCOPE_KINDS + 16
 };
 
-enum { D1_ENTRY_COUNT = 16, D1_OWN_COUNT = 5, D1_LIBRARY_COUNT = 3, D1_APPENDED_COUNT = 3 };
+enum { D1_ENTRY_COUNT = 17, D1_OWN_COUNT = 5, D1_LIBRARY_COUNT = 3, D1_APPENDED_COUNT = 4 };
 
 enum {
     D1_ARG_BYTES = OUTCALL_ARG_BYTES,
@@ -40,7 +41,10 @@ enum {
     D1_UNSURE_BYTES = 8,
     D1_PARSE_SLICE_BYTES = 56,
     D1_BRANDS_SET_BYTES = 8,
-    D1_BRAND_ROW_BYTES = 96
+    D1_BRAND_ROW_BYTES = 96,
+    D1_IMAGE_BASE_SET_BYTES = 8,
+    D1_IMAGE_BASE_MAX = 256,
+    D1_IMAGE_BASE_RESERVED_BYTES = 6
 };
 
 enum {
@@ -50,7 +54,8 @@ enum {
     D1_OP_EVENTS = 4,
     D1_OP_SERIES = 5,
     D1_OP_CHECK = 6,
-    D1_OP_PUSH = 7
+    D1_OP_PUSH = 7,
+    D1_OP_EVENT_CONTENT = 8
 };
 
 enum {
@@ -233,6 +238,11 @@ typedef struct d1_brand_row {
     uint8_t reserved_tail[D1_BRAND_ROW_TAIL_BYTES];
 } d1_brand_row;
 
+typedef struct d1_image_base_set {
+    uint16_t url_len;
+    uint8_t reserved[D1_IMAGE_BASE_RESERVED_BYTES];
+} d1_image_base_set;
+
 _Static_assert(sizeof(d1_arg_page) == D1_ARG_BYTES, "d1_arg_page is 56 bytes");
 _Static_assert(offsetof(d1_arg_page, after_issued) == 16, "d1_arg_page.after_issued is at 16");
 _Static_assert(offsetof(d1_arg_page, page) == 32, "d1_arg_page.page is at 32");
@@ -310,6 +320,8 @@ _Static_assert(offsetof(d1_brand_row, reserved) == 19, "d1_brand_row.reserved is
 _Static_assert(offsetof(d1_brand_row, name) == 24, "d1_brand_row.name is at 24");
 _Static_assert(offsetof(d1_brand_row, url) == 52, "d1_brand_row.url is at 52");
 _Static_assert(offsetof(d1_brand_row, reserved_tail) == 92, "d1_brand_row.reserved_tail is at 92");
+_Static_assert(sizeof(d1_image_base_set) == D1_IMAGE_BASE_SET_BYTES, "d1.image_base_set is 8 bytes before its text");
+_Static_assert(offsetof(d1_image_base_set, reserved) == 2, "d1_image_base_set.reserved is at 2");
 
 extern const ev_entry d1_started_entry;
 extern const ev_entry d1_ended_entry;
@@ -318,6 +330,7 @@ extern const ev_entry d1_pull_again_entry;
 extern const ev_entry d1_unsure_entry;
 extern const ev_entry d1_parse_slice_entry;
 extern const ev_entry d1_brands_set_entry;
+extern const ev_entry d1_image_base_set_entry;
 extern const ev_catalog d1_catalog;
 
 #endif

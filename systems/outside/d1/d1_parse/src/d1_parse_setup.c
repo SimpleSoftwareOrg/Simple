@@ -22,6 +22,15 @@ static const uint32_t resv_columns =
     1u << D1_ROW_COL_CREATED | 1u << D1_ROW_COL_UPDATED | 1u << D1_ROW_COL_LANG | 1u << D1_ROW_COL_NAME |
     1u << D1_ROW_COL_PHONE | 1u << D1_ROW_COL_EMAIL | 1u << D1_ROW_COL_NOTES | 1u << D1_ROW_COL_REASON;
 
+bool d1_parse_is_list_op(uint16_t operation) {
+    return (operation >= D1_OP_RESV_CHANGED && operation <= D1_OP_SERIES) || operation == D1_OP_EVENT_CONTENT;
+}
+
+static bool is_page_op(uint16_t operation) {
+    return operation == D1_OP_RESV_ALL || operation == D1_OP_EVENTS || operation == D1_OP_SERIES ||
+           operation == D1_OP_EVENT_CONTENT;
+}
+
 bool d1_parse_arg_ok(uint16_t operation, const uint8_t *arg) {
     d1_arg_page page;
     d1_arg_changed changed;
@@ -33,9 +42,7 @@ bool d1_parse_arg_ok(uint16_t operation, const uint8_t *arg) {
     memcpy(&change, arg, sizeof change);
     if (operation == D1_OP_RESV_CHANGED) return d1_text_all_zero(changed.reserved, sizeof changed.reserved);
     if (operation == D1_OP_RESV_MISSING) return d1_text_all_zero(missing.reserved, sizeof missing.reserved);
-    if (operation == D1_OP_RESV_ALL || operation == D1_OP_EVENTS || operation == D1_OP_SERIES) {
-        return d1_text_all_zero(page.reserved, sizeof page.reserved);
-    }
+    if (is_page_op(operation)) return d1_text_all_zero(page.reserved, sizeof page.reserved);
     if (operation != D1_OP_CHECK && operation != D1_OP_PUSH) return false;
     return d1_text_all_zero(change.reserved, sizeof change.reserved) && change.kind >= RESERVATIONS_KIND_UPDATE &&
            change.kind <= RESERVATIONS_KIND_BOOK;
@@ -72,6 +79,9 @@ static void setup_operation(d1_parse_walker *walker) {
     if (walker->operation == D1_OP_EVENTS) setup_page(walker, D1_ROW_EVENT, event_columns, D1_PARSE_EVENTS_PAGE);
     if (walker->operation == D1_OP_SERIES) setup_page(walker, D1_ROW_SERIES, series_columns, D1_PARSE_SERIES_PAGE);
     if (walker->operation == D1_OP_RESV_ALL) setup_page(walker, D1_ROW_RESV, resv_columns, D1_PARSE_RESV_PAGE);
+    if (walker->operation == D1_OP_EVENT_CONTENT) {
+        setup_page(walker, D1_PARSE_FAMILY_CONTENT, 0, D1_PARSE_CONTENT_PAGE);
+    }
     setup_unpaged(walker);
 }
 

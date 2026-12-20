@@ -78,6 +78,9 @@ static const ev_entry *const outside_foreign_entries[] = {
     &mix_backfill_wanted_entry,
     &pos_change_held_entry,
     &pos_category_held_entry,
+    &calendar_put_content_entry,
+    &calendar_put_tickets_entry,
+    &calendar_put_images_entry,
 };
 
 const ev_catalog outside_foreign = {

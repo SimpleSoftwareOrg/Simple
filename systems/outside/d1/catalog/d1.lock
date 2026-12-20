@@ -1,18 +1,18 @@
 lock 1 outside.d1 2
 0 d1.started 497fa4354f03acf518dfac0f6b13d1f88631338dbb22fb6f570f8ee029a004fa
-range field operation 1 7
+range field operation 1 8
 1 d1.ended 5d7be6a934c090463de66711d931c33ef5d049b52a0b3a5563c454d2704e9661
-range field operation 1 7
+range field operation 1 8
 range field outcome 0 10
 range field http_status 0 599
 range field retry_after_s 0 3600
 2 d1.parse_next 3e39b3a04935d3579cf7a4aa5673778e23b755de0906a1a2a11cfec183c2d757
-range field operation 1 5
+range field operation 1 8
 range field phase 0 7
 range field offset 0 1048576
 range field rows 0 1048576
 3 d1.pull_again 49a1070f5be73a818900db67ceadfaf4d89708052c4051dc6ad92b90429cc07f
-range field operation 1 5
+range field operation 1 8
 4 d1.unsure 39b3a4812b57f373f3ecea0a9ddcb3bd4b1f3c0be88c01fea04416b0e8843ab6
 5 clock.tick 10114b5fba110f46a3959a4e70096c54f80fd9780913ebeb8b4cac8856aa7c75
 6 io.blob_stored a2744d8b3a477e2abe88a941deb960852237408b57660752bec5169b57b5932c
@@ -63,4 +63,6 @@ range field count 0 8
 range record brand 1 8
 range record name_bytes 1 28
 range record url_bytes 1 40
-head 16 68b3134adedc9d68489a7aca04e9e27951409de0ed8595072558e5359c0b9ef0
+16 d1.image_base_set e25d02f4d61289556de9413104b07f412187748cd372c15fecd915301be2ed7e
+range field url_len 0 256
+head 17 8703a6ea53200392aca12cc151388d22eafea40fe86da60e44c6d15ff8b318e0

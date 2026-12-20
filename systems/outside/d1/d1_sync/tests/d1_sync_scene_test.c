@@ -10,7 +10,7 @@ enum { WARM = BENCH_NOW + 10, STEADY_END = BENCH_NOW + 7810, EDITED_TAG = 9, EDI
 static bool cold_start(void) {
     if (!d1_sync_scene_open()) return false;
     scene_run(BENCH_NOW, WARM, NULL);
-    return scene_count() == 5;
+    return scene_count() == 6;
 }
 
 static const d1_sync_sync *state(void) {
@@ -34,10 +34,10 @@ static void t_the_first_call_reads_the_reservation_table_from_its_start(ctest_t 
 
 static void t_a_cold_start_pulls_every_stream_one_call_per_tick(ctest_t *test) {
     static const uint16_t expected[] = {D1_OP_RESV_CHANGED, D1_OP_RESV_CHANGED, D1_OP_EVENTS, D1_OP_SERIES,
-                                        D1_OP_RESV_MISSING};
+                                        D1_OP_RESV_MISSING, D1_OP_EVENT_CONTENT};
     d1_arg_missing missing;
     CHECK(test, cold_start());
-    for (uint32_t index = 0; index < 5; index++) {
+    for (uint32_t index = 0; index < 6; index++) {
         CHECK_EQ_U64(test, d1_sync_scene_op_from(0, index), expected[index]);
         CHECK_EQ_I64(test, scene_nth_from(0, index)->at_utc, BENCH_NOW + (int64_t)index);
     }
@@ -74,6 +74,7 @@ static void t_steady_state_reads_each_stream_once_a_period(ctest_t *test) {
     CHECK_EQ_U64(test, scene_between(D1_OP_RESV_CHANGED, WARM, STEADY_END), 128);
     CHECK_EQ_U64(test, scene_between(D1_OP_EVENTS, WARM, STEADY_END), 12);
     CHECK_EQ_U64(test, scene_between(D1_OP_SERIES, WARM, STEADY_END), 12);
+    CHECK_EQ_U64(test, scene_between(D1_OP_EVENT_CONTENT, WARM, STEADY_END), 12);
     CHECK_EQ_U64(test, scene_between(D1_OP_RESV_ALL, WARM, STEADY_END), 4);
     CHECK_EQ_U64(test, scene_between(D1_OP_RESV_MISSING, WARM, STEADY_END), 2);
     CHECK_EQ_U64(test, d1_sync_scene_most_in_window(D1_SYNC_OPERATION_NONE, 1), 1);

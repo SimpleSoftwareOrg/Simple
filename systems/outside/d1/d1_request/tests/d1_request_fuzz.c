@@ -7,7 +7,7 @@
 
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size);
 
-enum { FOLDS_MASK = 7, KIT_MARK = 0xF8, OPERATIONS = 9, RAW_OPERATION = 0xFF, SERVICE_MARK = 0xF0, MS_POOL = 10,
+enum { FOLDS_MASK = 7, KIT_MARK = 0xF8, OPERATIONS = 10, RAW_OPERATION = 0xFF, SERVICE_MARK = 0xF0, MS_POOL = 10,
        BUDGET_POOL = 6, FACT_ROOM = 8192, MICROS = 1000000, SHORT_MASK = 0x1F };
 
 static const int64_t from_ms[MS_POOL] = {INT64_MIN, -1, 0, 1, 1796119500250, 7258118399999, 7258118400000, INT64_MAX,
@@ -102,7 +102,7 @@ static void check_fixed(const outcall_go *outgoing) {
     require(sent.fixed.starts == outgoing->starts && sent.fixed.start_by_us == outgoing->start_by_us);
     require(sent.fixed.deadline_us == outgoing->deadline_us && sent.fixed.budget_ms == budget);
     require(sent.fixed.answer_max == OUTCALL_ANSWER_MAX && sent.fixed.capture_bytes == 0);
-    require(sent.fixed.to_blob == (outgoing->operation <= D1_OP_SERIES ? 1u : 0u));
+    require(sent.fixed.to_blob == (outgoing->operation <= D1_OP_SERIES || outgoing->operation == D1_OP_EVENT_CONTENT ? 1u : 0u));
     require(same(sent.parts.method, "POST", 4) && same(sent.parts.host, "api.cloudflare.com", 18));
     require(same(sent.parts.type, "application/json", 16));
 }

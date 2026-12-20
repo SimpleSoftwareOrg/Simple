@@ -8,12 +8,14 @@
 #include "lib/mod/clock/catalog/clockwake.h"
 #include "lib/rt/evdecl/evdecl.h"
 #include "systems/outside/d1/catalog/d1_catalog.h"
+#include "systems/outside/d1/d1_content/d1_content.h"
 
 enum {
     D1_PARSE_EVENTS_PAGE = 50, D1_PARSE_SERIES_PAGE = 200, D1_PARSE_RESV_PAGE = 25, D1_PARSE_MISSING_PAGE = 128,
+    D1_PARSE_CONTENT_PAGE = 5, D1_PARSE_CONTENT_SLICE_ROWS = 5,
     D1_PARSE_MISSING_DROP_MAX = 32, D1_PARSE_PUSH_ROUNDS_MAX = 5, D1_PARSE_SLICE_ROWS = 63, D1_PARSE_SLICES_MAX = 13,
     D1_PARSE_KIND_MOST = 64,
-    D1_PARSE_REASON_BYTES = 40, D1_PARSE_UTC_OFFSET_S = 7200, D1_PARSE_HTTP_OK = 200, D1_PARSE_SCRATCH_BYTES = 20480,
+    D1_PARSE_REASON_BYTES = 40, D1_PARSE_UTC_OFFSET_S = 7200, D1_PARSE_HTTP_OK = 200, D1_PARSE_SCRATCH_BYTES = 98304,
     D1_PARSE_CALLS = 4
 };
 
@@ -66,6 +68,7 @@ typedef struct d1_parse_scratch {
 typedef struct d1_parse_state {
     d1_parse_walk walk;
     d1_parse_brands brands;
+    d1_content_base image_base;
 } d1_parse_state;
 
 _Static_assert(sizeof(d1_parse_brands) == 776, "the brands are 776 bytes");
@@ -75,6 +78,7 @@ _Static_assert(sizeof(d1_parse_walk) == 672, "the walk is 672 bytes");
 _Static_assert(D1_PARSE_REASON_BYTES == D1_DONE_CHANGE_TAIL_BYTES, "a reason fills the tail of a change result");
 
 void d1_parse_brands_from(const d1_brands_set *event, ev_bytes rows, d1_parse_brands *brands);
+void d1_parse_image_base_from(const d1_image_base_set *event, ev_bytes tail, d1_content_base *base);
 clockwake_need d1_parse_need(const d1_parse_walk *walk, int64_t time_us);
 clockwake_need d1_parse_need_view(const ev_view *view, int64_t time_us);
 

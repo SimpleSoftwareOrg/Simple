@@ -81,7 +81,9 @@ static bool due_call(const d1_sync_sync *sync, const outside_venue_venue *venue,
         return missing_call(venue, &lowest, chosen);
     }
     memset(&page, 0, sizeof page);
-    page.flags = (uint8_t)(D1_PAGE_GAPS_OK | (calendar_empty(venue, stream) ? D1_PAGE_EMPTY_OK : 0));
+    page.flags = stream == D1_SYNC_STREAM_EVENT_CONTENT
+                     ? 0u
+                     : (uint8_t)(D1_PAGE_GAPS_OK | (calendar_empty(venue, stream) ? D1_PAGE_EMPTY_OK : 0));
     chosen->operation = d1_sync_operation_of(stream);
     memcpy(chosen->arg, &page, sizeof page);
     return true;

@@ -16,7 +16,8 @@
 #include "systems/venue/reservations/catalog/reservations_catalog.h"
 
 enum {
-    D1_PARSE_TOKEN_BYTES = 8192, D1_PARSE_DEPTH = 8, D1_PARSE_ERROR_ROWS = 7
+    D1_PARSE_TOKEN_BYTES = 36864, D1_PARSE_DEPTH = 8, D1_PARSE_ERROR_ROWS = 7,
+    D1_PARSE_FAMILY_CONTENT = D1_ROW_MISSING + 1
 };
 
 enum {
@@ -31,7 +32,7 @@ enum { D1_PARSE_OUTCOME_PAUSED = 255 };
 enum {
     D1_PARSE_PUT_EVENT, D1_PARSE_PUT_NAME, D1_PARSE_PUT_SLUG, D1_PARSE_PUT_BRAND, D1_PARSE_PUT_EVENT_SERIES,
     D1_PARSE_PUT_SERIES, D1_PARSE_PUT_EVENT_GAP, D1_PARSE_PUT_SERIES_GAP, D1_PARSE_PUT_RESV, D1_PARSE_PUT_CANCELLED,
-    D1_PARSE_PUT_DROP, D1_PARSE_PUTS
+    D1_PARSE_PUT_DROP, D1_PARSE_PUT_CONTENT, D1_PARSE_PUT_TICKETS, D1_PARSE_PUT_IMAGES, D1_PARSE_PUTS
 };
 
 typedef struct d1_parse_checked {
@@ -45,6 +46,7 @@ typedef struct d1_parse_checked {
 typedef struct d1_parse_span {
     ev_out *out;
     const d1_parse_brands *brands;
+    const d1_content_base *image_base;
     d1_seen_view seen;
     uint32_t first_row, slice_end, resume_offset, pause_offset, element, issued, spare_gaps;
     bool live, paused, misplaced, emit_failed, quiet, tracing;
@@ -80,6 +82,8 @@ typedef struct d1_parse_walker {
     uint8_t arg[D1_ARG_BYTES];
     uint64_t trace;
     d1_row row;
+    d1_content content;
+    char content_tail[CALENDAR_CONTENT_TAIL_MAX];
     unsigned char packed[D1_ROW_TEXT_ROOM];
     char token[D1_PARSE_TOKEN_BYTES];
 } d1_parse_walker;
@@ -91,6 +95,7 @@ typedef struct d1_parse_job {
     uint8_t exchanged;
     bool inline_body;
     const uint8_t *arg, *hash;
+    const d1_content_base *image_base;
     d1_seen_view seen;
     core_str_t body;
 } d1_parse_job;
@@ -120,6 +125,8 @@ void d1_parse_hush(d1_parse_walker *walker, uint8_t family, bool (*issue)(d1_par
 void d1_parse_row_end(d1_parse_walker *walker);
 void d1_parse_row_other(d1_parse_walker *walker);
 void d1_parse_resv_end(d1_parse_walker *walker);
+void d1_parse_content_end(d1_parse_walker *walker);
+bool d1_parse_is_list_op(uint16_t operation);
 uint16_t d1_parse_one_more(uint16_t count);
 bool d1_parse_issue(d1_parse_walker *walker, int put, const void *fixed, core_str_t tail);
 bool d1_parse_put(ev_out *out, int put, const void *fixed, core_str_t tail);

@@ -9,6 +9,9 @@ static unsigned char *place_of(ev_out *out, int put, const void *fixed, uint32_t
     case D1_PARSE_PUT_BRAND: return d1_parse_emit_calendar_put_brand(out, fixed, bytes);
     case D1_PARSE_PUT_SERIES: return d1_parse_emit_calendar_put_series(out, fixed, bytes);
     case D1_PARSE_PUT_RESV: return d1_parse_emit_reservations_put(out, fixed, bytes);
+    case D1_PARSE_PUT_CONTENT: return d1_parse_emit_calendar_put_content(out, fixed, bytes);
+    case D1_PARSE_PUT_TICKETS: return d1_parse_emit_calendar_put_tickets(out, fixed, bytes);
+    case D1_PARSE_PUT_IMAGES: return d1_parse_emit_calendar_put_images(out, fixed, bytes);
     default: return NULL;
     }
 }
@@ -27,7 +30,8 @@ static bool put_fixed(ev_out *out, int put, const void *fixed) {
 
 static bool has_tail(int put) {
     return put == D1_PARSE_PUT_NAME || put == D1_PARSE_PUT_SLUG || put == D1_PARSE_PUT_BRAND ||
-           put == D1_PARSE_PUT_SERIES || put == D1_PARSE_PUT_RESV;
+           put == D1_PARSE_PUT_SERIES || put == D1_PARSE_PUT_RESV || put == D1_PARSE_PUT_CONTENT ||
+           put == D1_PARSE_PUT_TICKETS || put == D1_PARSE_PUT_IMAGES;
 }
 
 bool d1_parse_put(ev_out *out, int put, const void *fixed, core_str_t tail) {

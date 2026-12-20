@@ -8,7 +8,9 @@ enum { MS_PER_S = 1000 };
 static const uint16_t fixed_bytes[D1_PARSE_PUTS] = {
     sizeof(calendar_put_event), sizeof(calendar_put_name), sizeof(calendar_put_name), sizeof(calendar_put_brand),
     sizeof(calendar_put_event_series), sizeof(calendar_put_series), sizeof(calendar_drop_event_gap),
-    sizeof(calendar_drop_event_gap), sizeof(reservations_core), sizeof(reservations_cancelled), sizeof(reservations_removal)};
+    sizeof(calendar_drop_event_gap), sizeof(reservations_core), sizeof(reservations_cancelled),
+    sizeof(reservations_removal), sizeof(calendar_put_content), sizeof(calendar_put_tickets),
+    sizeof(calendar_put_images)};
 
 uint16_t d1_parse_one_more(uint16_t count) { return count == UINT16_MAX ? count : (uint16_t)(count + 1); }
 
@@ -196,6 +198,7 @@ void d1_parse_row_end(d1_parse_walker *walker) {
     if (walker->family == D1_ROW_SERIES) series_end(walker);
     if (walker->family == D1_ROW_RESV) d1_parse_resv_end(walker);
     if (walker->family == D1_ROW_MISSING) missing_end(walker);
+    if (walker->family == D1_PARSE_FAMILY_CONTENT) d1_parse_content_end(walker);
 }
 
 void d1_parse_row_other(d1_parse_walker *walker) {

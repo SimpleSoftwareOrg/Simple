@@ -140,8 +140,8 @@ T605f found), `cross-system-without-link` or `event-without-subscriber` for ever
 
 ## The plan
 
-`evplan_need`: 646 kinds, 1298 references, 169 instances (`CLUB_PLAN_KINDS`, `_REFS`, `_INSTANCES`), for 183 routes, 68 bindings and
-17 tool tables. The measured step bounds of the strict plan: Venue 2,402,768, Money 4,071,864, Outside 697,016, Front 2,180,072,
+`evplan_need`: 650 kinds, 1302 references, 169 instances (`CLUB_PLAN_KINDS`, `_REFS`, `_INSTANCES`), for 186 routes, 68 bindings and
+17 tool tables. The measured step bounds of the strict plan: Venue 2,402,768, Money 4,071,864, Outside 816,576, Front 2,180,072,
 Trade 790,056, House 706,048, each below its budget with a refusal and above half of it (Venue, Money and Front 4,194,304, Outside
 1,048,576, Trade 819,200, House 1,048,576 since F536; rulings AU2, AY1).
 
@@ -311,6 +311,11 @@ the shared selector `venue.calendar_content` (1 instance), and the read action `
 has 646 kinds, 1,298 refs and 169 instances. Venue's bound went to 2,402,768 (still below its 4,194,304 budget). Front's declare
 table went from 184 rows (23 batches of 8) to 185, so a fresh start has 272 crash points and makes 136 syncs (540 with 8 steps a
 group). The marks, memory, routes, bindings and tables did not move.
+
+Issue 313 adds `d1.image_base_set` to `outside.d1` (17 entries), appends `calendar.put_content`, `calendar.put_tickets` and
+`calendar.put_images` to `outside.foreign` (80 entries), and adds their three Outside → Venue routes (186 routes total): the plan
+has 650 kinds, 1,302 refs and 169 instances. Outside's bound went to 816,576 (still below its 1,048,576 budget). The marks,
+memory, bindings, tables, crash points and syncs did not move.
 
 ## Tests
 

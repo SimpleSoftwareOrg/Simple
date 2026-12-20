@@ -22,7 +22,7 @@ static uint32_t trouble_times;
 static bool cold_start(void) {
     if (!d1_sync_scene_open()) return false;
     scene_run(BENCH_NOW, WARM, NULL);
-    return scene_count() == 5;
+    return scene_count() == 6;
 }
 
 static void answer_trouble(const scene_call *call, d1_ended *ended) {

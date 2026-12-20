@@ -61,7 +61,7 @@ static void close_call(d1_parse_walk *state, d1_parse_book *call) {
 
 void d1_parse_walk_on_go(d1_parse_walk *state, const ev_head *head, const outcall_go *event) {
     d1_parse_book *slot = &state->calls[0];
-    if (event->operation < D1_OP_RESV_CHANGED || event->operation > D1_OP_PUSH) return;
+    if (event->operation < D1_OP_RESV_CHANGED || event->operation > D1_OP_EVENT_CONTENT) return;
     for (size_t index = 1; index < D1_PARSE_CALLS; index++) {
         if (state->calls[index].go_seq < slot->go_seq) slot = &state->calls[index];
     }

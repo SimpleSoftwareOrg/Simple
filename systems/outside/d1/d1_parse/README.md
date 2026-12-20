@@ -18,10 +18,11 @@ token are `d1_request`'s templates (D47). The old `d1sync` and `d1wire` parsing 
 |---|---|---|
 | `d1.walk` | `outcall.go`, `answered`, `result`, `done`, `d1.parse_next`, `d1.parse_slice`, `d1.pull_again`, `ev.started`, `clock.tick`, `clock.wake` | the go table, the call being read, the open walk, two put ranges, the wake and the tick's second (672 bytes) |
 | `d1.brands` | `d1.brands_set` (T679a: replaces every brand, count cut to the records held and to 8) | up to 8 brands: outside id, brand number, name, page address |
+| `d1.image_base` | `d1.image_base_set` (replaces the image base; empty if not 9..256 printable ASCII starting with `https://`) | 264 bytes |
 
-Puts: `calendar.put_event`, `put_name`, `put_slug`, `put_brand`, `put_event_series`, `put_series`, `drop_event_gap`,
-`drop_series_gap`, `reservations.put`, `put_cancelled`, `drop`. The scratch (`d1_parse_scratch`, 20 KiB) holds the room:
-the walker and a copy of the walk (14,624 bytes).
+Puts: `calendar.put_event`, `put_name`, `put_slug`, `put_brand`, `put_event_series`, `put_series`, `put_content`,
+`put_tickets`, `put_images`, `drop_event_gap`, `drop_series_gap`, `reservations.put`, `put_cancelled`, `drop`. The scratch (`d1_parse_scratch`, 96 KiB) holds the room:
+the walker, content parser, and a copy of the walk (88,056 bytes).
 
 Reads besides its own selectors: `d1.seen` and `outside.venue`. A row that `d1.seen` says is unchanged and that Venue
 holds as it was put is left out: an event or series of its listing, and a reservation of the hourly listing of all
@@ -32,7 +33,7 @@ copies). A row or a text Venue refused is put again at most once an hour. Each p
 The rules are in `systems/outside/d1/d1_seen/README.md`; the tests are `tests/d1_parse_seen_test.c` (events and series)
 `tests/d1_parse_quiet_test.c` (the hourly listing) and `tests/d1_parse_start_test.c` (the read after a start).
 
-Go table (ruling BH2): the fold of `outcall.go` keeps the last four calls of operations 1..7 (`go_seq`, call,
+Go table (ruling BH2): the fold of `outcall.go` keeps the last four calls of operations 1..8 (`go_seq`, call,
 operation, window; the oldest is replaced). An `outcall.answered` is claimed only when its `go_seq` is in the table,
 not yet answered and no walk is open; any other answer, and a go of another operation, is left alone (so an unknown
 operation is no longer a `BAD_ANSWER`, it is not claimed). A new go ends an open walk.
@@ -91,6 +92,32 @@ other modules (ticks and anything else numbered then); a refusal of one of those
 - Old shared tests that changed: the 200-row series page now walks a blob over 4 slices (inline it is `BAD_ANSWER`);
   text parts, e-mail normalising, the manage token text and key text belong to `d1_request`; the NULL argument cases are
   gone (no pointer is public); a reservation's texts are one put tail.
+
+## Event content pull
+
+`D1_OP_EVENT_CONTENT` (8) is a separate read-only operation with page size 5 (`LIMIT 5`), period 600 s
+(`D1_SYNC_CALENDAR_PERIOD_S`), and `to_blob = 1`. Every `json_extract` runs on `CASE WHEN json_valid(data) THEN data END`,
+every text is bounded with `substr` to the catalog bound plus one, every array is bounded with `LIMIT 17` inside
+`json_each`, and past events are excluded by `datetime(COALESCE(NULLIF(p.end_datetime, ''), p.start_datetime)) >= datetime('now')`.
+Series fallback runs in SQL: an event's non-null, non-empty value wins, otherwise the `event_series` default is used, and
+malformed non-null wrong-typed values return `0` so `d1_content` marks the field cut while mirroring the rest.
+
+`cal` is idempotent: an identical put emits no fact event. The pull simply re-reads upcoming events every 600 s (144
+pulls/day), so a changed description, ticket list or image list reaches the calendar on the next pull.
+Without a configured `https://` image base in `d1.image_base`, no `calendar.put_images` event is sent; texts and tickets
+still mirror. In this change `d1.image_base_set` is not wired to the host, so nothing sends it in production and image
+rows are omitted there until a later task adds the host setting (all six `ROOT_SETTINGS` slots are full in
+`apps/club/venue/` and `lib/drv/rootsetup/rootsetting.h`).
+The helper `systems/outside/d1/d1_content` decodes each content row so this module stays under 2,000 code lines.
+
+| Upcoming events | Calls/pull (incl. closing empty page) | Calls/day | Input rows/pull | Steady-state input bytes/pull (typ / max) |
+|---|---|---|---|---|
+| 50 | 11 | 1,584 | 150 | 164,000 B / 1,195,600 B |
+| 200 | 41 | 5,904 | 600 | 656,000 B / 4,782,400 B |
+
+Cold pull doubles those figures once to include Venue's matching fact records (328,000 B / 2,391,200 B for 50 events;
+1,312,000 B / 9,564,800 B for 200 events). Steady-state growth for unchanged events is 0 B of Venue facts per pull.
+Answers above the inline limit go through a blob (`to_blob = 1`) and walk in slices of 5 rows (`D1_PARSE_CONTENT_SLICE_ROWS`).
 
 ## Files
 
