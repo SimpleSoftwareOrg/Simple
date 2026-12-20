@@ -1,0 +1,337 @@
+#include <string.h>
+
+#include "lib/mod/clock/catalog/clock_catalog.h"
+#include "lib/rt/evlink/evlink.h"
+#include "lib/rt/evstep/evstep.h"
+#include "lib/rt/evwire/evwire.h"
+#include "lib/sim/simclock/simclock.h"
+#include "lib/sim/simfs/simfs.h"
+#include "systems/posting/editorial/editorial_rules/rules.h"
+#include "systems/posting/editorial/publications/publications.h"
+#include "systems/posting/system/posting_system.h"
+#include "tools/postshadow/tests/postshadow_test_kit.h"
+
+enum { KIT_FILES = 4, KIT_AREA_BYTES = POSTSHADOW_GROUP_BYTES + RAWFILE_COMMIT_BYTES };
+
+static const ev_system *const kit_systems[1] = {&posting_system};
+static const ev_application kit_app = {.name = "posting", .systems = kit_systems, .system_count = 1};
+static const char kit_log_name[] = "events";
+
+static simfs_t kit_fs;
+static _Alignas(16) unsigned char kit_fs_storage[POSTSHADOW_KIT_FS_BYTES];
+static _Alignas(16) unsigned char kit_area_bytes[KIT_AREA_BYTES];
+static _Alignas(16) unsigned char kit_window_bytes[POSTSHADOW_WINDOW_BYTES * 2];
+static _Alignas(16) unsigned char kit_scratch[POSTSHADOW_SCRATCH_BYTES];
+static _Alignas(16) unsigned char kit_payload[EDITORIAL_DRAFT_WANTED_BYTES + EDITORIAL_TEXT_MAX];
+static _Alignas(16) unsigned char kit_read_buf[POSTSHADOW_KIT_LOG_BUF_BYTES];
+static _Alignas(8) evplan_kind kit_kinds[POSTSHADOW_KINDS_CAP];
+static _Alignas(8) evplan_ref kit_refs[POSTSHADOW_REFS_CAP];
+static _Alignas(8) evplan_instance kit_instances[POSTSHADOW_INSTANCES_CAP];
+static evplan kit_plan;
+static evlink kit_links;
+static rawfile kit_file;
+static rawfile_guard kit_guard;
+static simclock_t kit_clock;
+static postshadow_work kit_work;
+static uint64_t kit_next_seq;
+static bool kit_file_open;
+
+void postshadow_kit_event_id(uint8_t tag, uint8_t out_id[EDITORIAL_ID_BYTES]) {
+    memset(out_id, 0, EDITORIAL_ID_BYTES);
+    out_id[0] = 0x20u;
+    out_id[15] = tag;
+}
+
+void postshadow_kit_event_hex(uint8_t tag, char out_hex[EDITORIAL_ID_BYTES * 2 + 1]) {
+    static const char digits[] = "0123456789abcdef";
+    uint8_t raw[EDITORIAL_ID_BYTES];
+    postshadow_kit_event_id(tag, raw);
+    for (size_t index = 0; index < EDITORIAL_ID_BYTES; index++) {
+        out_hex[index * 2] = digits[(raw[index] >> 4) & 0x0fu];
+        out_hex[index * 2 + 1] = digits[raw[index] & 0x0fu];
+    }
+    out_hex[EDITORIAL_ID_BYTES * 2] = '\0';
+}
+
+static void kit_post_id(const postshadow_kit_draft *spec, uint8_t out_id[EDITORIAL_ID_BYTES]) {
+    memset(out_id, 0, EDITORIAL_ID_BYTES);
+    out_id[0] = 0x10u;
+    out_id[12] = spec->channel;
+    out_id[13] = (uint8_t)spec->lang[0];
+    out_id[14] = (uint8_t)spec->lang[1];
+    out_id[15] = spec->event_tag;
+}
+
+static int64_t kit_now_us(void) {
+    ports_wall_time_t wall;
+    if (simclock_wall_now(&kit_clock, &wall) != PORTS_WALL_OK) return 0;
+    return wall.sec * 1000000 + (int64_t)wall.ms * 1000;
+}
+
+static bool kit_write_open_group(void) {
+    uint32_t body_len = evlink_body(&kit_links, kit_window_bytes, POSTSHADOW_WINDOW_BYTES);
+    ev_bytes data = {.bytes = kit_window_bytes, .len = body_len, .reserved = 0};
+    uint32_t size;
+    if (body_len == 0) return false;
+    size = rawfile_put_body(kit_area_bytes, POSTSHADOW_GROUP_BYTES, RAWFILE_OPEN, data);
+    if (size == 0) return false;
+    if (rawfile_commit(&kit_file, kit_area_bytes, size, KIT_AREA_BYTES) != RAWFILE_OK) return false;
+    memset(kit_area_bytes, 0, KIT_AREA_BYTES);
+    return true;
+}
+
+static bool kit_step(uint16_t kind, const void *payload, uint32_t len) {
+    evstep_area area = {.bytes = kit_area_bytes, .used = 0, .cap = POSTSHADOW_GROUP_BYTES};
+    evstep_engine engine = {.plan = &kit_plan, .scratch = kit_scratch,
+                            .scratch_bytes = sizeof kit_scratch, .check_states = false};
+    evstep_input input = {.system = 0, .stored = false, .origin = NULL,
+                          .head = {.len = len, .kind = kind, .seq = kit_next_seq, .time_us = kit_now_us()},
+                          .payload = payload};
+    evstep_result result;
+    evstep_rc status;
+    memset(kit_area_bytes, 0, KIT_AREA_BYTES);
+    status = evstep_run(&engine, &input, &area, &result);
+    if (status != EVSTEP_DONE && status != EVSTEP_REFUSED) return false;
+    kit_next_seq = result.next_seq;
+    return rawfile_commit(&kit_file, kit_area_bytes, result.bytes, KIT_AREA_BYTES) == RAWFILE_OK;
+}
+
+static ports_random_err_t postshadow_kit_rand_fill(void *ctx, void *buf, size_t len) {
+    unsigned char *dst = buf;
+    (void)ctx;
+    if (len == 0) return PORTS_RANDOM_OK;
+    if (dst == NULL) return PORTS_RANDOM_E_ARG;
+    for (size_t index = 0; index < len; index++) {
+        dst[index] = (unsigned char)((index + 0x5au) & 0xffu);
+    }
+    return PORTS_RANDOM_OK;
+}
+
+static const ports_random_ops_t kit_rand_ops = {postshadow_kit_rand_fill};
+
+static bool postshadow_kit_visit(void *context, const rawfile_record *record) {
+    (void)context;
+    (void)record;
+    return true;
+}
+
+static bool kit_open_rawfile(void) {
+    rawfile_open_args open_args;
+    rawfile_opened opened;
+    memset(&open_args, 0, sizeof open_args);
+    open_args.files = simfs_port(&kit_fs);
+    open_args.random = (ports_random_t){&kit_rand_ops, NULL};
+    open_args.name = core_str_from_cstr(kit_log_name);
+    open_args.guard = &kit_guard;
+    open_args.group_max = POSTSHADOW_GROUP_BYTES;
+    open_args.buffer = kit_area_bytes;
+    open_args.buffer_bytes = KIT_AREA_BYTES;
+    open_args.visit = postshadow_kit_visit;
+    return rawfile_open(&kit_file, &open_args, &opened) == RAWFILE_OK;
+}
+
+bool postshadow_kit_open(void) {
+    evwire_report wire;
+    evplan_args plan_args = {.application = &kit_app, .mode = EVWIRE_STRICT,
+                             .tables = {kit_kinds, POSTSHADOW_KINDS_CAP, kit_refs, POSTSHADOW_REFS_CAP,
+                                        kit_instances, POSTSHADOW_INSTANCES_CAP}};
+    evlink_args link_args;
+    postshadow_kit_close();
+    if (!simfs_init(&kit_fs, kit_fs_storage, sizeof kit_fs_storage, KIT_FILES, POSTSHADOW_KIT_DATA_BYTES)) {
+        return false;
+    }
+    simclock_init(&kit_clock, 1000u);
+    simclock_wall_set(&kit_clock, POSTSHADOW_KIT_BASE_UTC, 0u);
+    kit_next_seq = 1u;
+    kit_guard.poisoned = false;
+    if (evplan_build(&kit_plan, &plan_args, &wire) != EVPLAN_OK) return false;
+    if (!kit_open_rawfile()) return false;
+    kit_file_open = true;
+    link_args = (evlink_args){&kit_plan, &kit_file, kit_window_bytes, POSTSHADOW_WINDOW_BYTES, false, NULL, 0};
+    if (!evlink_init(&kit_links, &link_args) || evlink_begin(&kit_links) != EVLINK_OK) return false;
+    return kit_write_open_group();
+}
+
+bool postshadow_kit_open_empty_fs(void) {
+    postshadow_kit_close();
+    return simfs_init(&kit_fs, kit_fs_storage, sizeof kit_fs_storage, KIT_FILES, POSTSHADOW_KIT_DATA_BYTES);
+}
+
+void postshadow_kit_close(void) {
+    if (kit_file_open) {
+        rawfile_close(&kit_file);
+        kit_file_open = false;
+    }
+}
+
+bool postshadow_kit_finish_log(void) {
+    postshadow_kit_close();
+    return true;
+}
+
+static void fill_images(const postshadow_kit_draft *spec, editorial_draft_wanted *req) {
+    memset(req->images, 0, sizeof req->images);
+    req->image_count = spec->image_count;
+    for (uint8_t index = 0; index < spec->image_count && index < EDITORIAL_IMAGES_MAX; index++) {
+        size_t length = strlen(spec->images[index]);
+        if (length > EDITORIAL_IMAGE_NAME_BYTES) length = EDITORIAL_IMAGE_NAME_BYTES;
+        memcpy(req->images + (size_t)index * EDITORIAL_IMAGE_NAME_BYTES, spec->images[index], length);
+    }
+}
+
+static bool send_draft_event(const postshadow_kit_draft *spec, uint16_t kind, uint32_t rev, const char *text) {
+    editorial_draft_wanted req;
+    size_t text_len = strlen(text);
+    uint32_t total;
+    memset(&req, 0, sizeof req);
+    kit_post_id(spec, req.post_id);
+    postshadow_kit_event_id(spec->event_tag, req.event_id);
+    req.event_start_utc = spec->event_start_utc;
+    req.revision = rev;
+    req.editor = 0u;
+    req.text_bytes = (uint16_t)text_len;
+    req.channel = spec->channel;
+    req.brand = 1u;
+    req.lang[0] = spec->lang[0];
+    req.lang[1] = spec->lang[1];
+    req.origin = EDITORIAL_ORIGIN_SYSTEM;
+    req.actor = EDITORIAL_ORIGIN_SYSTEM;
+    fill_images(spec, &req);
+    total = (uint32_t)(sizeof req + text_len);
+    memcpy(kit_payload, &req, sizeof req);
+    if (text_len > 0) memcpy(kit_payload + sizeof req, text, text_len);
+    return kit_step(kind, kit_payload, total);
+}
+
+static bool send_approve(const postshadow_kit_draft *spec, uint32_t rev, const char *text) {
+    editorial_approve_wanted req;
+    posts_content_ref ref;
+    memset(&req, 0, sizeof req);
+    memset(&ref, 0, sizeof ref);
+    kit_post_id(spec, req.post_id);
+    req.revision = rev;
+    req.person = 7u;
+    req.actor = EDITORIAL_ORIGIN_PERSON;
+    ref.text = text;
+    ref.text_bytes = (uint16_t)strlen(text);
+    ref.image_count = spec->image_count;
+    ref.lang[0] = spec->lang[0];
+    ref.lang[1] = spec->lang[1];
+    if (spec->image_count > 0) {
+        editorial_draft_wanted tmp;
+        fill_images(spec, &tmp);
+        ref.images = tmp.images;
+        if (!posts_content_hash(&ref, req.content_hash)) return false;
+    } else if (!posts_content_hash(&ref, req.content_hash)) {
+        return false;
+    }
+    return kit_step(EDITORIAL_APPROVE_WANTED, &req, sizeof req);
+}
+
+static bool send_schedule(const postshadow_kit_draft *spec, uint32_t rev) {
+    editorial_schedule_wanted req;
+    memset(&req, 0, sizeof req);
+    kit_post_id(spec, req.post_id);
+    req.due_utc = spec->due_utc;
+    req.revision = rev;
+    req.channel = spec->channel;
+    req.actor = EDITORIAL_ORIGIN_PERSON;
+    return kit_step(EDITORIAL_SCHEDULE_WANTED, &req, sizeof req);
+}
+
+static bool send_closing(const postshadow_kit_draft *spec, uint32_t rev) {
+    if (spec->mark_stale) {
+        editorial_stale_wanted req;
+        memset(&req, 0, sizeof req);
+        kit_post_id(spec, req.post_id);
+        req.cause_event_seq = kit_next_seq;
+        req.revision = rev;
+        req.reason = EDITORIAL_STALE_EVENT_CHANGED;
+        req.actor = EDITORIAL_ORIGIN_SYSTEM;
+        return kit_step(EDITORIAL_STALE_WANTED, &req, sizeof req);
+    }
+    if (spec->reject || spec->withdraw) {
+        editorial_note_wanted req;
+        uint16_t kind = spec->reject ? EDITORIAL_REJECT_WANTED : EDITORIAL_WITHDRAW_WANTED;
+        memset(&req, 0, sizeof req);
+        kit_post_id(spec, req.post_id);
+        req.revision = rev;
+        req.person = 7u;
+        req.reason = 1u;
+        req.actor = EDITORIAL_ORIGIN_PERSON;
+        req.sender = EDITORIAL_ORIGIN_PERSON;
+        return kit_step(kind, &req, sizeof req);
+    }
+    return true;
+}
+
+bool postshadow_kit_add_draft(const postshadow_kit_draft *spec) {
+    const char *final_text = spec->text;
+    uint32_t rev = 1u;
+    if (!send_draft_event(spec, EDITORIAL_DRAFT_WANTED, rev, spec->text)) return false;
+    if (spec->edit_count > 0) {
+        rev += 1u;
+        final_text = spec->edit_text;
+        if (!send_draft_event(spec, EDITORIAL_EDIT_WANTED, rev, final_text)) return false;
+    }
+    if ((spec->approve || spec->schedule) && !send_approve(spec, rev, final_text)) return false;
+    if (spec->schedule && !send_schedule(spec, rev)) return false;
+    return send_closing(spec, rev);
+}
+
+postshadow_log_source postshadow_kit_log_source(void) {
+    return (postshadow_log_source){simfs_port(&kit_fs), core_str_from_cstr(kit_log_name)};
+}
+
+postshadow_work *postshadow_kit_work(void) {
+    return &kit_work;
+}
+
+uint64_t postshadow_kit_fs_fsyncs(void) {
+    return simfs_fsyncs(&kit_fs);
+}
+
+uint32_t postshadow_kit_fs_crc(size_t *out_bytes) {
+    ports_kfs_t files = simfs_port(&kit_fs);
+    *out_bytes = 0;
+    if (files.ops->read_all(files.ctx, core_str_from_cstr(kit_log_name),
+                            kit_read_buf, sizeof kit_read_buf, out_bytes) != PORTS_KFS_OK) {
+        return 0;
+    }
+    return rawfile_crc32c(kit_read_buf, *out_bytes);
+}
+
+static bool kit_sink_line(void *context, core_str_t line) {
+    postshadow_kit_lines *lines = context;
+    if (lines->count >= POSTSHADOW_KIT_MAX_LINES) return false;
+    if (line.len + 1u > sizeof lines->data - lines->used) return false;
+    if (line.len > 0) memcpy(lines->data + lines->used, line.ptr, line.len);
+    lines->data[lines->used + line.len] = '\0';
+    lines->offsets[lines->count] = lines->used;
+    lines->lengths[lines->count] = line.len;
+    lines->count += 1;
+    lines->used += line.len + 1u;
+    return true;
+}
+
+void postshadow_kit_lines_clear(postshadow_kit_lines *lines) {
+    memset(lines, 0, sizeof *lines);
+}
+
+postshadow_sink postshadow_kit_lines_sink(postshadow_kit_lines *lines) {
+    return (postshadow_sink){lines, kit_sink_line};
+}
+
+const char *postshadow_kit_line_at(const postshadow_kit_lines *lines, size_t index) {
+    if (index >= lines->count) return "";
+    return lines->data + lines->offsets[index];
+}
+
+bool postshadow_kit_lines_contain(const postshadow_kit_lines *lines, const char *needle) {
+    core_str_t target = core_str_from_cstr(needle);
+    for (size_t index = 0; index < lines->count; index++) {
+        core_str_t hay = {lines->data + lines->offsets[index], lines->lengths[index]};
+        if (core_str_find(hay, target) != CORE_NPOS) return true;
+    }
+    return false;
+}
