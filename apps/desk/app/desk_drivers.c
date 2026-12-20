@@ -39,14 +39,15 @@ static bool desk_app_init_https(desk_app *app) {
 }
 
 static bool desk_app_init_clock(desk_app *app) {
-    static const drvclock_binding rows[1] = {
+    static const drvclock_binding rows[2] = {
         {.system = DESK_APP_SYSTEM, .tick_kind = WORK_CLOCK_TICK, .wake_kind = WORK_CLOCK_WAKE},
+        {.system = DESK_APP_SYSTEM, .tick_kind = GUEST_CLOCK_TICK, .wake_kind = GUEST_CLOCK_WAKE},
     };
     drvclock_config cfg = {
         .host = &app->host,
         .mono = app->config.mono,
         .bindings = rows,
-        .binding_count = 1u,
+        .binding_count = 2u,
     };
     return drvclock_init(&app->clock_drv, &cfg);
 }
@@ -89,6 +90,7 @@ static bool desk_app_init_consolelock(desk_app *app) {
 
 static const drv_binding desk_app_loop_bindings[DESK_APP_LOOP_BINDINGS] = {
     {.system = DESK_APP_SYSTEM, .kind = WORK_CLOCK_WAKE, .driver = 0u},
+    {.system = DESK_APP_SYSTEM, .kind = GUEST_CLOCK_WAKE, .driver = 0u},
     {.system = DESK_APP_SYSTEM, .kind = EV_KIND_STEP_REFUSED, .driver = 0u},
     {.system = DESK_APP_SYSTEM, .kind = WORK_OUTCALL_REQUEST, .driver = 2u},
     {.system = DESK_APP_SYSTEM, .kind = WORK_IO_BLOB_STORED, .driver = 1u},
@@ -197,21 +199,31 @@ static void desk_app_finish_mon_fail(desk_app *app, const evinbox_entry *entry) 
     (void)desk_app_enqueue_host(app, GUEST_INPUT_FAILED, &input_fail, sizeof input_fail);
 }
 
+static void desk_app_handle_vm_ev(desk_app *app, const evinbox_entry *entry) {
+    guestmon_vm_event ev_msg;
+    guest_vm_event vm_ev = {0};
+    memcpy(&ev_msg, entry->payload, sizeof ev_msg);
+    vm_ev.session_num = app->counts.vm_events + 1u;
+    vm_ev.kind = ev_msg.kind;
+    if (app->counts.vm_events < UINT64_MAX) app->counts.vm_events++;
+    (void)desk_app_enqueue_host(app, GUEST_VM_EVENT, &vm_ev, sizeof vm_ev);
+}
+
 static void desk_app_handle_mon_state(desk_app *app, const evinbox_entry *entry) {
     if (entry->kind == DESK_APP_SHIM_UP) {
-        app->monitor_up = 1u;
+        guest_monitor_up up_ev = {.session_num = app->counts.monitor_up_events + 1u};
         if (app->counts.monitor_up_events < UINT64_MAX) app->counts.monitor_up_events++;
+        (void)desk_app_enqueue_host(app, GUEST_MONITOR_UP, &up_ev, sizeof up_ev);
     } else if (entry->kind == DESK_APP_SHIM_DOWN && entry->len == sizeof(guestmon_down)) {
         guestmon_down down;
+        guest_monitor_down down_ev = {0};
         memcpy(&down, entry->payload, sizeof down);
-        app->monitor_up = 0u;
-        app->last_down_reason = down.reason;
+        down_ev.session_num = app->counts.monitor_down_events + 1u;
+        down_ev.reason = down.reason;
         if (app->counts.monitor_down_events < UINT64_MAX) app->counts.monitor_down_events++;
+        (void)desk_app_enqueue_host(app, GUEST_MONITOR_DOWN, &down_ev, sizeof down_ev);
     } else if (entry->kind == DESK_APP_SHIM_VM_EVENT && entry->len == sizeof(guestmon_vm_event)) {
-        guestmon_vm_event ev_msg;
-        memcpy(&ev_msg, entry->payload, sizeof ev_msg);
-        app->last_vm_event = ev_msg.kind;
-        if (app->counts.vm_events < UINT64_MAX) app->counts.vm_events++;
+        desk_app_handle_vm_ev(app, entry);
     }
 }
 
@@ -368,39 +380,9 @@ static void desk_app_run_probe(desk_app *app) {
     desk_app_handle_shim(app);
 }
 
-static void desk_app_expire_wait(desk_app *app, desk_app_verifier_wait *wait) {
-    work_verify_replied reply;
-    if (wait->active == 0u || app->tick_last_s < wait->deadline_s) {
-        return;
-    }
-    memset(&reply, 0, sizeof reply);
-    memcpy(reply.frame_hash, wait->frame_hash, sizeof reply.frame_hash);
-    reply.run_id = wait->run_id;
-    reply.step_index = wait->step_index;
-    reply.question_code = wait->question_code;
-    reply.answer_code = WORK_VERIFY_UNAVAILABLE;
-    reply.question_kind = wait->question_kind;
-    wait->active = 0u;
-    if (app->counts.verifier_timeouts < UINT64_MAX) app->counts.verifier_timeouts++;
-    (void)desk_app_enqueue_host(app, WORK_VERIFY_REPLIED, &reply, sizeof reply);
-}
-
-static void desk_app_push_ticks(desk_app *app, uint32_t missed) {
-    guest_console_tick ctick = {.missed = missed};
-    work_tick wtick = {.count = missed == UINT32_MAX ? UINT32_MAX : missed + 1u};
+static void desk_app_push_ticks(desk_app *app) {
     desk_app_run_probe(app);
     if (app->probe_seen != 0u) desk_app_push_probe(app);
-    (void)desk_app_enqueue_host(app, GUEST_CONSOLE_TICK, &ctick, sizeof ctick);
-    (void)desk_app_enqueue_host(app, WORK_TICK, &wtick, sizeof wtick);
-    if (app->club_wake_needed != 0u) {
-        app->club_wake_needed = 0u;
-        if (drvclock_due(&app->clock_drv, 0u) == 0u) {
-            clock_tick cclk = {.missed = 0u, .at_s = app->tick_last_s, .asked_s = app->tick_last_s, .reserved = 0u};
-            (void)desk_app_enqueue_host(app, WORK_CLOCK_TICK, &cclk, sizeof cclk);
-        }
-    }
-    desk_app_expire_wait(app, &app->verify_wait);
-    desk_app_expire_wait(app, &app->preview_wait);
 }
 
 static uint32_t desk_app_sec_of(uint64_t elapsed_s) {
@@ -425,6 +407,6 @@ void desk_app_step_clock(desk_app *app) {
     app->tick_last_ms = now_ms;
     new_s = desk_app_sec_of((now_ms - app->tick_origin_ms) / 1000u);
     if (new_s <= app->tick_last_s) return;
-    desk_app_push_ticks(app, new_s - app->tick_last_s - 1u);
+    desk_app_push_ticks(app);
     app->tick_last_s = new_s;
 }

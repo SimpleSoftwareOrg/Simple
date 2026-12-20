@@ -11,18 +11,6 @@ static const unsigned char *desk_kit_get_blob(void *context, const unsigned char
     return kit->blob.data;
 }
 
-static void desk_kit_note_capture_accepted(desk_sys_kit *kit, const void *payload, uint32_t len) {
-    guest_screen_wanted wanted;
-    if (len != sizeof wanted) return;
-    memcpy(&wanted, payload, sizeof wanted);
-    kit->has_pending_screen = 1u;
-    kit->pending_screen_step = wanted.step_num;
-    kit->counts.captures_wanted += 1u;
-    if (screen_is_console_locked(desk_sys_kit_screen(kit))) kit->counts.captures_while_locked += 1u;
-    if (kit->lock_seen != 0u) kit->counts.captures_after_lock += 1u;
-    if (kit->landmark_passed_since_lock == 0u) kit->counts.captures_without_landmark += 1u;
-}
-
 static uint8_t desk_kit_consume_area(desk_sys_kit *kit, uint32_t start, uint32_t used, uint64_t input_seq) {
     uint32_t offset = start;
     uint8_t status = 1u;
@@ -32,7 +20,8 @@ static uint8_t desk_kit_consume_area(desk_sys_kit *kit, uint32_t start, uint32_t
         if (record.size == 0u || record.size > used - offset) return 0u;
         if (!desk_sys_kit_journal_append(kit, &record.head, record.payload)) return 0u;
         if (record.head.kind == GUEST_SCREEN_REFUSED) status = 2u;
-        if (record.head.seq != input_seq) {
+        if (record.head.seq != input_seq || record.head.kind == GUEST_MONITOR_DOWN ||
+            record.head.kind == GUEST_VM_EVENT) {
             desk_sys_kit_observe_and_bridge(kit, &record.head, record.payload);
         }
         offset += record.size;
@@ -68,9 +57,9 @@ static uint8_t desk_kit_snapshot_lock(const desk_sys_kit *kit, uint16_t kind, co
 }
 
 static void desk_kit_finish_run_one(desk_sys_kit *kit, const evstep_input *input, uint8_t status) {
-    if (input->head.kind == GUEST_SCREEN_WANTED && status == 1u) {
-        desk_kit_note_capture_accepted(kit, input->payload, input->head.len);
-    }
+    (void)kit;
+    (void)input;
+    (void)status;
 }
 
 static evstep_engine desk_kit_make_engine(desk_sys_kit *kit) {
@@ -277,10 +266,31 @@ bool desk_sys_kit_config_club(desk_sys_kit *kit, uint32_t renew_s, uint32_t base
     return len > 0u && desk_sys_kit_step(kit, WORK_CLUB_CONFIG_SET, kit->work_buf, len);
 }
 
+bool desk_sys_kit_monitor_up(desk_sys_kit *kit, uint64_t session_num) {
+    guest_monitor_up event = {.session_num = session_num};
+    return desk_sys_kit_step(kit, GUEST_MONITOR_UP, &event, sizeof event);
+}
+
+bool desk_sys_kit_monitor_down(desk_sys_kit *kit, uint64_t session_num, uint8_t reason) {
+    guest_monitor_down event = {.session_num = session_num, .reason = reason};
+    return desk_sys_kit_step(kit, GUEST_MONITOR_DOWN, &event, sizeof event);
+}
+
+bool desk_sys_kit_vm_event(desk_sys_kit *kit, uint64_t session_num, uint8_t kind) {
+    guest_vm_event event = {.session_num = session_num, .kind = kind};
+    return desk_sys_kit_step(kit, GUEST_VM_EVENT, &event, sizeof event);
+}
+
 bool desk_sys_kit_clock_tick(desk_sys_kit *kit, uint32_t missed) {
     clock_tick event = {.missed = missed};
     kit->time_us += (int64_t)(1u + missed) * INT64_C(1000000);
     return desk_sys_kit_step(kit, WORK_CLOCK_TICK, &event, sizeof event);
+}
+
+bool desk_sys_kit_guest_clock_tick(desk_sys_kit *kit, uint32_t missed) {
+    clock_tick event = {.missed = missed};
+    kit->time_us += (int64_t)(1u + missed) * INT64_C(1000000);
+    return desk_sys_kit_step(kit, GUEST_CLOCK_TICK, &event, sizeof event);
 }
 
 static bool desk_kit_answer_blob(desk_sys_kit *kit, outcall_answered *event, const char *body, uint32_t body_len) {

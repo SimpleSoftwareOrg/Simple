@@ -14,6 +14,7 @@ c_library(
         "src/site_rest_internal.h",
     ],
     deps = [
+        "//lib/mod/clock/catalog:catalog",
         "//lib/rt/evcontract:evcontract",
     ],
     exported_deps = [
@@ -29,6 +30,7 @@ c_library(
     headers = ["tests/site_rest_bench.h"],
     exported_deps = [
         ":site_rest",
+        "//lib/mod/clock/catalog:catalog",
         "//lib/rt/evtest:evtest",
         "//systems/desk/work/catalog:catalog",
     ],

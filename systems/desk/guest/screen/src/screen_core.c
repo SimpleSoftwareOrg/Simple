@@ -75,10 +75,15 @@ static screen_problem screen_captured_problem(const screen_state *state, const g
 void screen_on_wanted(const ev_view *view, const ev_head *head, const guest_screen_wanted *event, ev_out *out) {
     const screen_state *state = screen_read_state(view);
     screen_problem problem;
+    guest_screen_wanted accepted = {.step_num = event->step_num, .short_lived = event->short_lived};
     (void)head;
     if (state == NULL) return;
     problem = screen_wanted_problem(state, event);
-    if (problem.reason != 0u) (void)screen_emit_refused(out, problem.reason, problem.detail);
+    if (problem.reason != 0u) {
+        (void)screen_emit_refused(out, problem.reason, problem.detail);
+        return;
+    }
+    (void)screen_emit_driver_wanted(out, &accepted);
 }
 
 void screen_on_captured(const ev_view *view, const ev_head *head, const guest_screen_captured *event, ev_out *out) {
@@ -181,6 +186,13 @@ void screen_state_on_console_unlocked(screen_state *state, const ev_head *head, 
     (void)head;
     (void)event;
     state->console_locked = 0;
+}
+
+void screen_state_on_started(screen_state *state, const ev_head *head, const ev_started *event) {
+    (void)head;
+    (void)event;
+    screen_clear_pending(state);
+    state->console_locked = 1;
 }
 
 void screen_state_on_run_started(screen_state *state, const ev_head *head, const guest_input_run_started *event) {

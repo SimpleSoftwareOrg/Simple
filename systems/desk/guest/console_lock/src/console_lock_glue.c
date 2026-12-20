@@ -17,6 +17,13 @@ static void console_lock_thunk_tick(const ev_view *view, const ev_head *head, co
     console_lock_on_tick(view, head, &event, out);
 }
 
+static void console_lock_thunk_clock_tick(const ev_view *view, const ev_head *head, const unsigned char *payload,
+                                          ev_out *out) {
+    clock_tick event;
+    memcpy(&event, payload, sizeof event);
+    console_lock_on_clock_tick(view, head, &event, out);
+}
+
 static void console_lock_thunk_settings_set(const ev_view *view, const ev_head *head, const unsigned char *payload,
                                             ev_out *out) {
     guest_console_settings_set event;
@@ -55,6 +62,18 @@ static void console_lock_state_thunk_tick(void *state, const ev_head *head, cons
     guest_console_tick event;
     memcpy(&event, payload, sizeof event);
     console_lock_state_on_tick(state, head, &event);
+}
+
+static void console_lock_state_thunk_clock_tick(void *state, const ev_head *head, const unsigned char *payload) {
+    clock_tick event;
+    memcpy(&event, payload, sizeof event);
+    console_lock_state_on_clock_tick(state, head, &event);
+}
+
+static void console_lock_state_thunk_clock_wake(void *state, const ev_head *head, const unsigned char *payload) {
+    clock_wake event;
+    memcpy(&event, payload, sizeof event);
+    console_lock_state_on_clock_wake(state, head, &event);
 }
 
 static void console_lock_state_thunk_settings_set(void *state, const ev_head *head, const unsigned char *payload) {
@@ -108,11 +127,18 @@ static void console_lock_state_thunk_started(void *state, const ev_head *head, c
 static const ev_emit console_lock_probed_emits[] = {
     {.kind = GUEST_CONSOLE_LOCKED, .most = 1, .entry = &guest_console_locked_entry},
     {.kind = GUEST_CONSOLE_LANDMARK_WANTED, .most = 1, .entry = &guest_console_landmark_wanted_entry},
+    {.kind = GUEST_CLOCK_WAKE, .most = 1, .entry = &clock_wake_entry},
 };
 
 static const ev_emit console_lock_tick_emits[] = {
     {.kind = GUEST_CONSOLE_LOCKED, .most = 1, .entry = &guest_console_locked_entry},
     {.kind = GUEST_CONSOLE_LANDMARK_WANTED, .most = 1, .entry = &guest_console_landmark_wanted_entry},
+};
+
+static const ev_emit console_lock_clock_tick_emits[] = {
+    {.kind = GUEST_CONSOLE_LOCKED, .most = 1, .entry = &guest_console_locked_entry},
+    {.kind = GUEST_CONSOLE_LANDMARK_WANTED, .most = 1, .entry = &guest_console_landmark_wanted_entry},
+    {.kind = GUEST_CLOCK_WAKE, .most = 1, .entry = &clock_wake_entry},
 };
 
 static const ev_emit console_lock_landmark_set_emits[] = {
@@ -138,6 +164,10 @@ static const ev_handler console_lock_handlers[] = {
      .entry = &guest_console_tick_entry, .handle = console_lock_thunk_tick,
      .emits = console_lock_tick_emits,
      .emit_count = sizeof console_lock_tick_emits / sizeof console_lock_tick_emits[0]},
+    {.kind = GUEST_CLOCK_TICK, .least = sizeof(clock_tick),
+     .entry = &clock_tick_entry, .handle = console_lock_thunk_clock_tick,
+     .emits = console_lock_clock_tick_emits,
+     .emit_count = sizeof console_lock_clock_tick_emits / sizeof console_lock_clock_tick_emits[0]},
     {.kind = GUEST_CONSOLE_SETTINGS_SET, .least = sizeof(guest_console_settings_set),
      .entry = &guest_console_settings_set_entry, .handle = console_lock_thunk_settings_set,
      .emits = NULL, .emit_count = 0},
@@ -160,6 +190,10 @@ static const ev_fold console_lock_state_folds[] = {
      .entry = &guest_console_probed_entry, .fold = console_lock_state_thunk_probed},
     {.kind = GUEST_CONSOLE_TICK, .least = sizeof(guest_console_tick),
      .entry = &guest_console_tick_entry, .fold = console_lock_state_thunk_tick},
+    {.kind = GUEST_CLOCK_TICK, .least = sizeof(clock_tick),
+     .entry = &clock_tick_entry, .fold = console_lock_state_thunk_clock_tick},
+    {.kind = GUEST_CLOCK_WAKE, .least = sizeof(clock_wake),
+     .entry = &clock_wake_entry, .fold = console_lock_state_thunk_clock_wake},
     {.kind = GUEST_CONSOLE_SETTINGS_SET, .least = sizeof(guest_console_settings_set),
      .entry = &guest_console_settings_set_entry, .fold = console_lock_state_thunk_settings_set},
     {.kind = GUEST_CONSOLE_LANDMARK_SET, .least = sizeof(guest_console_landmark_set),

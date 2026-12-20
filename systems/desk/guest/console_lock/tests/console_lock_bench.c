@@ -29,6 +29,7 @@ static const ev_subsystem clk_bench_subsystem = {
 static const ev_kind_ref clk_bench_inputs[] = {
     {GUEST_CONSOLE_PROBED, &guest_console_probed_entry},
     {GUEST_CONSOLE_TICK, &guest_console_tick_entry},
+    {GUEST_CLOCK_TICK, &clock_tick_entry},
     {GUEST_CONSOLE_SETTINGS_SET, &guest_console_settings_set_entry},
     {GUEST_CONSOLE_LANDMARK_SET, &guest_console_landmark_set_entry},
     {GUEST_CONSOLE_LANDMARK_CHECKED, &guest_console_landmark_checked_entry},
@@ -140,15 +141,25 @@ const unsigned char *clk_bench_out_payload(uint32_t index) {
 }
 
 bool clk_bench_out_wanted(guest_console_landmark_wanted *out_wanted) {
-    if (clk_bench_outputs() != 1u || clk_bench_out_kind(0u) != GUEST_CONSOLE_LANDMARK_WANTED) return false;
-    memcpy(out_wanted, clk_bench_out_payload(0u), sizeof *out_wanted);
-    return true;
+    uint32_t count = clk_bench_outputs();
+    for (uint32_t index = 0; index < count; index++) {
+        if (clk_bench_out_kind(index) == GUEST_CONSOLE_LANDMARK_WANTED) {
+            memcpy(out_wanted, clk_bench_out_payload(index), sizeof *out_wanted);
+            return true;
+        }
+    }
+    return false;
 }
 
 bool clk_bench_out_stop(guest_console_stop_requested *out_stop) {
-    if (clk_bench_outputs() != 1u || clk_bench_out_kind(0u) != GUEST_CONSOLE_STOP_REQUESTED) return false;
-    memcpy(out_stop, clk_bench_out_payload(0u), sizeof *out_stop);
-    return true;
+    uint32_t count = clk_bench_outputs();
+    for (uint32_t index = 0; index < count; index++) {
+        if (clk_bench_out_kind(index) == GUEST_CONSOLE_STOP_REQUESTED) {
+            memcpy(out_stop, clk_bench_out_payload(index), sizeof *out_stop);
+            return true;
+        }
+    }
+    return false;
 }
 
 bool clk_bench_has_output_kind(uint16_t kind) {

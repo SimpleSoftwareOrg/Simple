@@ -15,6 +15,7 @@ c_library(
         "//lib/io/posix_rand:posix_rand",
         "//systems/desk/guest/screen:screen",
         "//systems/desk/work/club_calls:club_calls",
+        "//systems/desk/work/verify:verify",
     ],
     exported_deps = [
         "//apps/desk/app:app",

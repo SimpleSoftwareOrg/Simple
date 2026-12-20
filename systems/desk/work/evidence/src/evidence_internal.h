@@ -4,12 +4,15 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+#include "lib/mod/clock/catalog/clockwake.h"
 #include "lib/rt/evcontract/evcontract.h"
 #include "systems/desk/guest/catalog/guest_catalog.h"
 #include "systems/desk/work/evidence/evidence.h"
 
 enum {
     EVIDENCE_SLOT_SCREEN_FRAME = EV_SCOPE_SLOT * EV_SCOPE_KINDS + 0,
+    EVIDENCE_SLOT_CLOCK_TICK = EV_SCOPE_SLOT * EV_SCOPE_KINDS + 1,
+    EVIDENCE_SLOT_CLOCK_WAKE = EV_SCOPE_SLOT * EV_SCOPE_KINDS + 2,
     EVIDENCE_USEC_PER_SEC = 1000000
 };
 
@@ -36,6 +39,7 @@ evidence_exchange *evidence_alloc_exchange(evidence_state *state);
 void evidence_touch_run_seq(evidence_run *run, uint64_t seq);
 
 void evidence_on_tick(const ev_view *view, const ev_head *head, const work_tick *event, ev_out *out);
+void evidence_on_clock_tick(const ev_view *view, const ev_head *head, const clock_tick *event, ev_out *out);
 
 void evidence_state_on_playbook(evidence_state *state, const ev_head *head,
                                 const work_playbook_loaded *event, ev_bytes tail);
@@ -55,6 +59,8 @@ void evidence_state_on_readback_ended(evidence_state *state, const ev_head *head
 void evidence_state_on_run_ended(evidence_state *state, const ev_head *head, const work_run_ended *event);
 void evidence_state_on_frame_removed(evidence_state *state, const ev_head *head, const work_frame_removed *event);
 void evidence_state_on_tick(evidence_state *state, const ev_head *head, const work_tick *event);
+void evidence_state_on_clock_tick(evidence_state *state, const ev_head *head, const clock_tick *event);
+void evidence_state_on_clock_wake(evidence_state *state, const ev_head *head, const clock_wake *event);
 void evidence_state_on_screen_frame(evidence_state *state, const ev_head *head, const guest_screen_frame *event);
 
 #endif

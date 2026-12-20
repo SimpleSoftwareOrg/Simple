@@ -72,6 +72,13 @@ void site_rest_state_on_tick(site_rest_state *state, const ev_head *head,
     state->has_tick_time = 1u;
 }
 
+void site_rest_state_on_clock_tick(site_rest_state *state, const ev_head *head,
+                                   const clock_tick *event) {
+    (void)event;
+    state->last_tick_time_us = head->time_us;
+    state->has_tick_time = 1u;
+}
+
 void site_rest_state_on_rest_set(site_rest_state *state, const ev_head *head,
                                  const work_site_rest_set *event) {
     (void)head;

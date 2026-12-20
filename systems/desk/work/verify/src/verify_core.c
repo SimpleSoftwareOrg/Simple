@@ -248,7 +248,7 @@ void verify_on_tick(const ev_view *view, const ev_head *head, const work_tick *e
     const verify_state *state = verify_read_state(view);
     (void)head;
     if (state == NULL) return;
-    verify_readback_on_tick(state, event, out);
+    (void)verify_handle_tick(state, event->count, event->count, out);
 }
 
 void verify_on_screen_frame(const ev_view *view, const ev_head *head, const work_guest_screen_frame *event, ev_out *out) {
@@ -287,16 +287,7 @@ static void verify_restart_readback(const verify_state *state, ev_out *out) {
     verify_rb_end_spec spec = {WORK_RB_RES_UNKNOWN, WORK_NEXT_PERSON, WORK_STOP_NONE, state->readback_tries};
     uint16_t max_tries = verify_effective_max_tries(state->readback_max_tries);
     if (state->has_readback != 0u && state->readback_step_count > 0u && state->readback_tries < max_tries) {
-        work_readback_started started = {0};
-        memcpy(started.job_id, state->readback_job_id, sizeof started.job_id);
-        memcpy(started.pub_id, state->readback_pub_id, sizeof started.pub_id);
-        started.run_id = state->readback_run_id;
-        started.try_index = state->readback_tries;
-        started.try_index += 1u;
-        started.max_tries = max_tries;
-        started.trigger = WORK_RB_TRIGGER_UNKNOWN;
-        (void)verify_emit_readback_started(out, &started);
-        (void)verify_readback_emit_step(state, 0u, out);
+        verify_wake_after_start(out);
         return;
     }
     verify_readback_emit_end(state, out, spec, state->last_frame_hash);
@@ -310,6 +301,10 @@ void verify_on_started(const ev_view *view, const ev_head *head, const ev_starte
     if (state->gate_open != 0u) verify_close_gate(state, out, WORK_GATE_REFUSE_NOT_READY);
     if (state->readback_phase >= VERIFY_RB_WALKING && state->readback_phase <= VERIFY_RB_WAIT_RETRY) {
         verify_restart_readback(state, out);
+        return;
+    }
+    if (state->readback_phase == VERIFY_RB_DEFERRED) {
+        verify_wake_after_start(out);
         return;
     }
     if (state->active != 0u && state->readback_started_for_run == 0u && state->has_readback == 0u) {

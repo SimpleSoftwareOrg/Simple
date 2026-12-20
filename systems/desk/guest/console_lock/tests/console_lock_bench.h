@@ -4,6 +4,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+#include "lib/mod/clock/catalog/clock_catalog.h"
 #include "lib/rt/evtest/evtest.h"
 #include "systems/desk/guest/console_lock/console_lock.h"
 

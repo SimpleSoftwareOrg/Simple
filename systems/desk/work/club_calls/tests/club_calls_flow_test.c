@@ -195,6 +195,20 @@ static void t_club_calls_flow_report_refusal_drops_with_counter(ctest_t *test) {
     CHECK_EQ_U64(test, club_calls_get_counters(club_calls_bench_state(&flow_bench))->leases_lost, 1);
 }
 
+static void t_club_calls_flow_unlock_and_monitor_up_emit_wake_and_gate_claim(ctest_t *test) {
+    CHECK(test, club_calls_flow_open_locked());
+    CHECK(test, club_calls_bench_config(&flow_bench, 60u, 5u, 300u));
+    CHECK(test, club_calls_bench_unlock(&flow_bench));
+    CHECK_EQ_U64(test, club_calls_bench_count_out(&flow_bench, WORK_CLOCK_WAKE), 1);
+    CHECK(test, club_calls_bench_monitor_down(&flow_bench));
+    CHECK(test, club_calls_bench_tick(&flow_bench, 0u));
+    CHECK_EQ_U64(test, club_calls_bench_count_out(&flow_bench, WORK_OUTCALL_WANT), 0);
+    CHECK(test, club_calls_bench_monitor_up(&flow_bench));
+    CHECK_EQ_U64(test, club_calls_bench_count_out(&flow_bench, WORK_CLOCK_WAKE), 1);
+    CHECK(test, club_calls_bench_tick(&flow_bench, 0u));
+    CHECK_EQ_U64(test, club_calls_bench_count_out(&flow_bench, WORK_OUTCALL_WANT), 1);
+}
+
 CTEST_SUITE("club_calls_flow",
             {"club_calls_flow_gates_on_lock_config_and_hours", t_club_calls_flow_gates_on_lock_config_and_hours},
             {"club_calls_flow_submit_without_readback_reports_unknown",
@@ -204,4 +218,6 @@ CTEST_SUITE("club_calls_flow",
             {"club_calls_flow_refusal_drops_report_and_lost_lease_stops_run",
              t_club_calls_flow_refusal_drops_report_and_lost_lease_stops_run},
             {"club_calls_flow_report_refusal_drops_with_counter",
-             t_club_calls_flow_report_refusal_drops_with_counter})
+             t_club_calls_flow_report_refusal_drops_with_counter},
+            {"club_calls_flow_unlock_and_monitor_up_emit_wake_and_gate_claim",
+             t_club_calls_flow_unlock_and_monitor_up_emit_wake_and_gate_claim})

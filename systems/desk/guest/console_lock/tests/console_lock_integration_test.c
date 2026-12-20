@@ -3,6 +3,7 @@
 #include <string.h>
 
 #include "ctest/ctest.h"
+#include "lib/mod/clock/catalog/clock_catalog.h"
 #include "lib/rt/evtest/evtest.h"
 #include "systems/desk/guest/catalog/guest_catalog.h"
 #include "systems/desk/guest/console_lock/console_lock.h"
@@ -50,6 +51,7 @@ static const ev_subsystem integ_screen_sub = {
 static const ev_kind_ref integ_lock_inputs[] = {
     {GUEST_CONSOLE_PROBED, &guest_console_probed_entry},
     {GUEST_CONSOLE_TICK, &guest_console_tick_entry},
+    {GUEST_CLOCK_TICK, &clock_tick_entry},
     {GUEST_CONSOLE_SETTINGS_SET, &guest_console_settings_set_entry},
     {GUEST_CONSOLE_LANDMARK_SET, &guest_console_landmark_set_entry},
     {GUEST_CONSOLE_LANDMARK_CHECKED, &guest_console_landmark_checked_entry},
@@ -69,7 +71,7 @@ static bool integ_open_benches(void) {
     };
     evtest_kit_config lock_extra = {
         .journal = integ_journal, .journal_bytes = 131072, .step_bytes = INTEG_STEP_BYTES,
-        .inputs = integ_lock_inputs, .input_count = 5,
+        .inputs = integ_lock_inputs, .input_count = 6,
     };
     evtest_config screen_cfg = {
         .system_name = "desk", .subsystem = &integ_screen_sub, .module = "guest.screen",

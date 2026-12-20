@@ -1,6 +1,7 @@
 #ifndef SYSTEMS_DESK_SYSTEM_DESK_SYSTEM_H
 #define SYSTEMS_DESK_SYSTEM_DESK_SYSTEM_H
 
+#include "lib/mod/outcall/outcall.h"
 #include "lib/rt/evdecl/evdecl.h"
 
 enum {
@@ -9,12 +10,21 @@ enum {
     DESK_GUEST_INSTANCES = 4,
     DESK_WORK_SLOT = 2,
     DESK_WORK_INSTANCES = 6,
-    DESK_INPUT_COUNT = 43,
-    DESK_OUTLET_COUNT = 38,
+    DESK_INPUT_COUNT = 51,
+    DESK_OUTLET_COUNT = 42,
     DESK_STEP_BYTES = 2097152,
     DESK_INBOX_BYTES = 131072,
     DESK_INBOX_INPUTS = 4
 };
+
+typedef struct desk_system_binding {
+    outcall_state outcall_initial;
+    ev_instance work_instances[DESK_WORK_INSTANCES];
+    ev_subsystem subsystems[2];
+    ev_system system;
+} desk_system_binding;
+
+bool desk_system_bind(desk_system_binding *binding, uint16_t system_number);
 
 extern const ev_system desk_system;
 

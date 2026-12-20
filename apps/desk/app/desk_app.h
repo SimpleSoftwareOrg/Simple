@@ -20,6 +20,7 @@
 #include "lib/rt/evreplay/evreplay.h"
 #include "lib/rt/rawfile/rawfile.h"
 #include "systems/desk/guest/catalog/guest_catalog.h"
+#include "systems/desk/system/desk_system.h"
 #include "systems/desk/work/catalog/work_catalog.h"
 
 enum {
@@ -38,7 +39,7 @@ enum {
     DESK_APP_SCRATCH_BYTES = 65536,
     DESK_APP_SECRET_NAMES = 2,
     DESK_APP_SECRET_NAME_MAX = 64,
-    DESK_APP_BRIDGE_COUNT = 10,
+    DESK_APP_BRIDGE_COUNT = 13,
     DESK_APP_QUEUE_CAP = 64,
     DESK_APP_QUEUE_PAYLOAD_MAX = 2056,
     DESK_APP_ERR_UNMAPPED_KEY = 2,
@@ -51,7 +52,7 @@ enum {
     DESK_APP_SHIM_INBOX_INPUTS = 32,
     DESK_APP_SHIM_KINDS = 16,
     DESK_APP_LOOP_DRIVERS = 3,
-    DESK_APP_LOOP_BINDINGS = 5,
+    DESK_APP_LOOP_BINDINGS = 6,
     DESK_APP_GUESTMON_SCOPE = 1,
     DESK_APP_CONSOLELOCK_SCOPE = 3
 };
@@ -130,7 +131,7 @@ typedef struct desk_app_verifier_wait {
     uint16_t step_index;
     uint16_t pad;
     uint32_t run_id;
-    uint32_t deadline_s;
+    uint32_t reserved_pad;
     uint8_t frame_hash[WORK_HASH_BYTES];
     uint8_t field_hash[WORK_HASH_BYTES];
     uint8_t field_code;
@@ -154,7 +155,6 @@ typedef struct desk_app_counts {
     uint64_t monitor_up_events;
     uint64_t monitor_down_events;
     uint64_t vm_events;
-    uint64_t verifier_timeouts;
     uint64_t forbidden_inputs;
     uint64_t probe_runs;
 } desk_app_counts;
@@ -207,6 +207,9 @@ typedef struct desk_app_memory {
     _Alignas(8) evplan_instance instances[DESK_APP_PLAN_INSTANCES];
     blobs_windows windows;
     desk_app_config open_config;
+    desk_system_binding sys_binding;
+    const ev_system *bound_systems[1];
+    ev_application bound_app;
 } desk_app_memory;
 
 typedef struct desk_app {
@@ -239,13 +242,11 @@ typedef struct desk_app {
     uint32_t mon_head;
     uint32_t mon_count;
     uint8_t mon_active_kind;
-    uint8_t monitor_up;
-    uint8_t last_down_reason;
-    uint8_t last_vm_event;
     uint8_t last_probe_status;
     uint8_t probe_seen;
     uint8_t clock_started;
     uint8_t open;
+    uint8_t reserved_state[3];
     uint64_t mon_active_req_id;
     uint64_t mon_active_req_num;
     uint64_t next_mon_req_num;
@@ -253,8 +254,7 @@ typedef struct desk_app {
     uint64_t tick_origin_ms;
     uint64_t tick_last_ms;
     uint32_t tick_last_s;
-    uint8_t club_wake_needed;
-    uint8_t reserved_tick[3];
+    uint32_t reserved_tick;
     desk_app_verifier_wait verify_wait;
     desk_app_verifier_wait preview_wait;
     desk_app_landmark_wait landmark_wait;
@@ -304,6 +304,9 @@ typedef struct desk_app_replay_mem {
     _Alignas(8) evplan_kind kinds[DESK_APP_PLAN_KINDS];
     _Alignas(8) evplan_ref refs[DESK_APP_PLAN_REFS];
     _Alignas(8) evplan_instance instances[DESK_APP_PLAN_INSTANCES];
+    desk_system_binding sys_binding;
+    const ev_system *bound_systems[1];
+    ev_application bound_app;
 } desk_app_replay_mem;
 
 evreplay_rc desk_app_replay(ports_kfs_t data_files, core_str_t file_name, desk_app_replay_mem *replay_mem,
@@ -312,7 +315,6 @@ evreplay_rc desk_app_replay(ports_kfs_t data_files, core_str_t file_name, desk_a
 bool desk_app_deliver(void *context, const evhost_delivery *delivery);
 void desk_app_queue_cancel_monitor(desk_app *app);
 bool desk_app_host_locked(const desk_app *app);
-bool desk_app_screen_capturing(const desk_app *app);
 bool desk_app_enqueue_host(desk_app *app, uint16_t kind, const void *payload, uint32_t len);
 bool desk_app_enqueue_mon(desk_app *app, const desk_app_mon_req *req);
 void desk_app_flush_queues(desk_app *app);

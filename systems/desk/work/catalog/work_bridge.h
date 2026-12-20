@@ -16,7 +16,10 @@ enum {
     WORK_GUEST_SCREEN_FRAME = WORK_BRIDGE_SCOPE * EV_SCOPE_KINDS + 36,
     WORK_GUEST_SCREEN_REFUSED = WORK_BRIDGE_SCOPE * EV_SCOPE_KINDS + 37,
     WORK_GUEST_CONSOLE_LOCKED = WORK_BRIDGE_SCOPE * EV_SCOPE_KINDS + 38,
-    WORK_GUEST_MOVE_WANTED = WORK_BRIDGE_SCOPE * EV_SCOPE_KINDS + 59
+    WORK_GUEST_MOVE_WANTED = WORK_BRIDGE_SCOPE * EV_SCOPE_KINDS + 59,
+    WORK_GUEST_INPUT_DONE = WORK_BRIDGE_SCOPE * EV_SCOPE_KINDS + 60,
+    WORK_GUEST_MONITOR_DOWN = WORK_BRIDGE_SCOPE * EV_SCOPE_KINDS + 61,
+    WORK_GUEST_VM_EVENT = WORK_BRIDGE_SCOPE * EV_SCOPE_KINDS + 62
 };
 
 enum {
@@ -34,7 +37,10 @@ enum {
     WORK_GUEST_INPUT_REFUSED_BYTES = 8,
     WORK_GUEST_SCREEN_FRAME_BYTES = 64,
     WORK_GUEST_SCREEN_REFUSED_BYTES = 8,
-    WORK_GUEST_CONSOLE_LOCKED_BYTES = 8
+    WORK_GUEST_CONSOLE_LOCKED_BYTES = 8,
+    WORK_GUEST_INPUT_DONE_BYTES = 8,
+    WORK_GUEST_MONITOR_DOWN_BYTES = 16,
+    WORK_GUEST_VM_EVENT_BYTES = 16
 };
 
 typedef struct work_guest_click_wanted {
@@ -99,6 +105,22 @@ typedef struct work_guest_console_locked {
     uint8_t reserved[8];
 } work_guest_console_locked;
 
+typedef struct work_guest_input_done {
+    uint64_t request_id;
+} work_guest_input_done;
+
+typedef struct work_guest_monitor_down {
+    uint64_t session_num;
+    uint8_t reason;
+    uint8_t reserved[7];
+} work_guest_monitor_down;
+
+typedef struct work_guest_vm_event {
+    uint64_t session_num;
+    uint8_t kind;
+    uint8_t reserved[7];
+} work_guest_vm_event;
+
 extern const ev_entry work_guest_click_wanted_entry;
 extern const ev_entry work_guest_type_wanted_entry;
 extern const ev_entry work_guest_key_wanted_entry;
@@ -108,5 +130,8 @@ extern const ev_entry work_guest_screen_frame_entry;
 extern const ev_entry work_guest_screen_refused_entry;
 extern const ev_entry work_guest_console_locked_entry;
 extern const ev_entry work_guest_move_wanted_entry;
+extern const ev_entry work_guest_input_done_entry;
+extern const ev_entry work_guest_monitor_down_entry;
+extern const ev_entry work_guest_vm_event_entry;
 
 #endif

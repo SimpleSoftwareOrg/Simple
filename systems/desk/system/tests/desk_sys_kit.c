@@ -2,9 +2,13 @@
 
 #include "systems/desk/system/tests/desk_sys_kit.h"
 
-void desk_sys_kit_describe(desk_sys_kit *kit) {
+void desk_sys_kit_describe_num(desk_sys_kit *kit, uint16_t system_number) {
     memset(kit, 0, sizeof *kit);
-    kit->systems[0] = &desk_system;
+    if (system_number != 0u && desk_system_bind(&kit->binding, system_number)) {
+        kit->systems[0] = &kit->binding.system;
+    } else {
+        kit->systems[0] = &desk_system;
+    }
     kit->application = (ev_application){
         .name = "desk_app",
         .systems = kit->systems,
@@ -15,6 +19,10 @@ void desk_sys_kit_describe(desk_sys_kit *kit) {
     kit->landmark_passed_since_lock = 0u;
     kit->seen_passed_landmark = 0u;
     kit->time_us = INT64_C(1700000000000000);
+}
+
+void desk_sys_kit_describe(desk_sys_kit *kit) {
+    desk_sys_kit_describe_num(kit, 0u);
 }
 
 evplan_rc desk_sys_kit_build(desk_sys_kit *kit, evwire_mode mode) {
@@ -33,9 +41,13 @@ evplan_rc desk_sys_kit_build(desk_sys_kit *kit, evwire_mode mode) {
     return evplan_build(&kit->plan, &args, &kit->report);
 }
 
-bool desk_sys_kit_open(desk_sys_kit *kit) {
-    desk_sys_kit_describe(kit);
+bool desk_sys_kit_open_num(desk_sys_kit *kit, uint16_t system_number) {
+    desk_sys_kit_describe_num(kit, system_number);
     return desk_sys_kit_build(kit, EVWIRE_STRICT) == EVPLAN_OK;
+}
+
+bool desk_sys_kit_open(desk_sys_kit *kit) {
+    return desk_sys_kit_open_num(kit, 0u);
 }
 
 void desk_sys_kit_fill(uint8_t *dest, uint32_t count, uint8_t seed) {

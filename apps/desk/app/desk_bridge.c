@@ -16,6 +16,9 @@ const desk_app_bridge_row desk_app_bridge_table[DESK_APP_BRIDGE_COUNT] = {
     {GUEST_SCREEN_FRAME, WORK_GUEST_SCREEN_FRAME, DESK_BRIDGE_COPY, {0}},
     {GUEST_SCREEN_REFUSED, WORK_GUEST_SCREEN_REFUSED, DESK_BRIDGE_COPY, {0}},
     {GUEST_CONSOLE_LOCKED, WORK_GUEST_CONSOLE_LOCKED, DESK_BRIDGE_COPY, {0}},
+    {GUEST_INPUT_DONE, WORK_GUEST_INPUT_DONE, DESK_BRIDGE_COPY, {0}},
+    {GUEST_MONITOR_DOWN, WORK_GUEST_MONITOR_DOWN, DESK_BRIDGE_COPY, {0}},
+    {GUEST_VM_EVENT, WORK_GUEST_VM_EVENT, DESK_BRIDGE_COPY, {0}},
 };
 
 static const uint16_t desk_app_external_kinds[] = {
@@ -42,6 +45,7 @@ static const uint16_t desk_app_external_kinds[] = {
     WORK_SITE_CLEARED,
     WORK_CLUB_CONFIG_SET,
     WORK_READBACK_WAIT_SET,
+    WORK_VERIFY_TIMEOUT_SET,
 };
 
 bool desk_app_is_external_input(uint16_t kind) {
@@ -171,15 +175,6 @@ bool desk_app_host_locked(const desk_app *app) {
     return gate == NULL || bytes != sizeof *gate || guest_gate_is_locked(gate);
 }
 
-bool desk_app_screen_capturing(const desk_app *app) {
-    uint32_t bytes = 0u;
-    const screen_state *screen = desk_app_selector_state(app, app->sel_screen, &bytes);
-    if (screen == NULL || bytes != sizeof *screen) {
-        return false;
-    }
-    return !screen_is_console_locked(screen) && screen_is_capturing(screen);
-}
-
 static bool desk_app_flush_one(desk_app *app, desk_app_queued *queue, uint32_t *head, uint32_t *count) {
     desk_app_queued *entry = &queue[*head];
     evhost_input input = {
@@ -264,7 +259,7 @@ static void desk_app_capture_mon_key(desk_app *app, const unsigned char *payload
 static void desk_app_capture_mon_shot(desk_app *app, const unsigned char *payload, uint32_t len) {
     guest_screen_wanted wanted;
     desk_app_mon_req req;
-    if (len != sizeof wanted || desk_app_host_locked(app) || !desk_app_screen_capturing(app)) {
+    if (len != sizeof wanted || desk_app_host_locked(app)) {
         if (app->counts.monitor_cancelled < UINT64_MAX) app->counts.monitor_cancelled++;
         return;
     }
@@ -279,7 +274,7 @@ static bool desk_app_observe_mon(desk_app *app, uint16_t kind, const unsigned ch
     if (kind == GUEST_DRIVER_POINTER_MOVE) desk_app_capture_mon_move(app, payload, len);
     else if (kind == GUEST_DRIVER_BUTTON) desk_app_capture_mon_button(app, payload, len);
     else if (kind == GUEST_DRIVER_KEY) desk_app_capture_mon_key(app, payload, len);
-    else if (kind == GUEST_SCREEN_WANTED) desk_app_capture_mon_shot(app, payload, len);
+    else if (kind == GUEST_DRIVER_SCREEN_WANTED) desk_app_capture_mon_shot(app, payload, len);
     else return false;
     return true;
 }
@@ -290,8 +285,6 @@ static void desk_app_observe_outlet(desk_app *app, uint16_t kind, const unsigned
         desk_app_note_verifier(app, kind, payload, len);
     } else if (kind == WORK_RUN_ENDED || kind == WORK_PREVIEW_ENDED || kind == WORK_READBACK_ENDED) {
         desk_app_clear_verifier(app, kind, payload, len);
-    } else if (kind == GUEST_CONSOLE_UNLOCKED) {
-        app->club_wake_needed = 1u;
     }
 }
 

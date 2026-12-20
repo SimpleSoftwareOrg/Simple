@@ -357,7 +357,8 @@ static void t_desk_restart_mid_run_marks_unknown_and_runs_readback(ctest_t *test
     CHECK_EQ_U64(test, sys_kit.counts.steps_started, steps_before);
     CHECK_EQ_U64(test, sys_kit.run_ends[0].result, 3);
     CHECK_EQ_U64(test, sys_kit.run_ends[0].next_action, 1);
-    CHECK_EQ_U64(test, sys_kit.counts.rb_started_count, 1);
+    CHECK_EQ_U64(test, sys_kit.counts.rb_started_count, 0);
+    CHECK_EQ_U64(test, verify_readback_state(desk_sys_kit_verify(&sys_kit)), 7);
     CHECK_EQ_U64(test, sys_kit.counts.submit_intents, 0);
     CHECK(test, guest_gate_is_locked(desk_sys_kit_gate(&sys_kit)));
     CHECK(test, screen_is_console_locked(desk_sys_kit_screen(&sys_kit)));

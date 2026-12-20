@@ -20,6 +20,8 @@ enum {
     CLUB_SLOT_OUTCALL_REQUEST = EV_SCOPE_SLOT * EV_SCOPE_KINDS + 6,
     CLUB_SLOT_OUTCALL_ANSWERED = EV_SCOPE_SLOT * EV_SCOPE_KINDS + 7,
     CLUB_SLOT_CONSOLE_UNLOCKED = EV_SCOPE_SLOT * EV_SCOPE_KINDS + 8,
+    CLUB_SLOT_MONITOR_UP = EV_SCOPE_SLOT * EV_SCOPE_KINDS + 9,
+    CLUB_SLOT_MONITOR_DOWN = EV_SCOPE_SLOT * EV_SCOPE_KINDS + 10,
     CLUB_USEC_PER_SEC = 1000000,
     CLUB_SEC_PER_MIN = 60,
     CLUB_MIN_PER_DAY = 1440,
@@ -92,11 +94,15 @@ void club_calls_on_done(const ev_view *view, const ev_head *head, const outcall_
 void club_calls_on_run_ended(const ev_view *view, const ev_head *head, const work_run_ended *event, ev_out *out);
 void club_calls_on_site_refused(const ev_view *view, const ev_head *head, const work_site_start_refused *event, ev_out *out);
 void club_calls_on_rejected(const ev_view *view, const ev_head *head, const work_rejected *event, ev_out *out);
+void club_calls_on_unlocked(const ev_view *view, const ev_head *head, const guest_console_unlocked *event, ev_out *out);
+void club_calls_on_monitor_up(const ev_view *view, const ev_head *head, const guest_monitor_up *event, ev_out *out);
 
 void club_calls_state_on_config_set(club_calls_state *state, const ev_head *head, const work_club_config_set *event, ev_bytes tail);
 void club_calls_state_on_hours_set(club_calls_state *state, const ev_head *head, const work_site_hours_set *event);
 void club_calls_state_on_locked(club_calls_state *state, const ev_head *head, const work_guest_console_locked *event);
 void club_calls_state_on_unlocked(club_calls_state *state, const ev_head *head, const guest_console_unlocked *event);
+void club_calls_state_on_monitor_up(club_calls_state *state, const ev_head *head, const guest_monitor_up *event);
+void club_calls_state_on_monitor_down(club_calls_state *state, const ev_head *head, const guest_monitor_down *event);
 void club_calls_state_on_want(club_calls_state *state, const ev_head *head, const outcall_want *event);
 void club_calls_state_on_go(club_calls_state *state, const ev_head *head, const outcall_go *event);
 void club_calls_state_on_result(club_calls_state *state, const ev_head *head, const outcall_result *event);

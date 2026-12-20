@@ -154,11 +154,14 @@ static void t_desk_fault_lost_report_repeated_across_restart(ctest_t *test) {
 static void t_desk_fault_verifier_no_answer_stops_unavailable(ctest_t *test) {
     desk_kit_club_reply job_rep = {HTTPS_ANSWERED, 200u, 1u, 0u, desk_fault_job_json};
     desk_kit_club_reply ack_rep = {HTTPS_ANSWERED, 200u, 1u, 0u, desk_fault_ok_json};
+    const run_state *run;
     CHECK(test, desk_fault_setup(false));
     desk_kit_queue_club(&fault_kit, &job_rep);
     desk_kit_queue_club(&fault_kit, &ack_rep);
     CHECK(test, desk_kit_run_turns(&fault_kit, 60u, 500u));
-    CHECK(test, desk_app_get_counts(&fault_kit.app)->verifier_timeouts >= 1u);
+    run = desk_app_selector_state(&fault_kit.app, fault_kit.app.sel_run, NULL);
+    CHECK(test, run != NULL);
+    CHECK_EQ_U64(test, run_last_stop_reason(run), 6);
     CHECK(test, desk_kit_req_has(&fault_kit, 1u, "\"result\":\"stopped\""));
     CHECK(test, desk_kit_req_has(&fault_kit, 1u, "\"model_bad_reply\""));
 }

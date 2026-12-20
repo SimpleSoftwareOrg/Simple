@@ -10,6 +10,8 @@ static run_state saved_state;
 static void play_one_step(ctest_t *test, run_bench_trace *trace, uint16_t step_index, uint8_t frame_seed) {
     CHECK_EQ_I64(test, run_bench_tick(1), EVTEST_OK);
     run_bench_record_outputs(trace);
+    CHECK_EQ_I64(test, run_bench_input_done(1), EVTEST_OK);
+    run_bench_record_outputs(trace);
     CHECK_EQ_I64(test, run_bench_frame(frame_seed, step_index), EVTEST_OK);
     run_bench_record_outputs(trace);
     CHECK_EQ_I64(test, run_bench_answer(WORK_VERIFY_YES, 1, step_index), EVTEST_OK);
@@ -32,6 +34,8 @@ static void play_script(ctest_t *test, run_bench_trace *trace) {
     run_bench_record_outputs(trace);
     play_one_step(test, trace, 0, 1);
     CHECK_EQ_I64(test, run_bench_tick(1), EVTEST_OK);
+    run_bench_record_outputs(trace);
+    CHECK_EQ_I64(test, run_bench_input_done(1), EVTEST_OK);
     run_bench_record_outputs(trace);
     CHECK_EQ_I64(test, run_bench_frame(2, 1), EVTEST_OK);
     run_bench_record_outputs(trace);

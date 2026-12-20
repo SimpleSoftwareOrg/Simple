@@ -101,12 +101,12 @@ static bool desk_e2e_drive_job_to_live(void) {
     desk_kit_club_reply ack_rep = {HTTPS_ANSWERED, 200u, 1u, 0u, desk_e2e_ok_json};
     desk_kit_queue_club(&e2e_kit, &job_rep);
     desk_kit_queue_club(&e2e_kit, &ack_rep);
-    for (uint32_t turn = 0u; turn < 2000u; turn++) {
+    for (uint32_t turn = 0u; turn < 200u; turn++) {
         uint32_t cbytes = 0u;
         const club_calls_state *club = desk_app_selector_state(&e2e_kit.app, e2e_kit.app.sel_club_calls, &cbytes);
         if (club != NULL && club_calls_get_counters(club)->reports_acked == 1u) return true;
         desk_e2e_maybe_push_preview(&pv_pushed);
-        if (!desk_kit_run_turns(&e2e_kit, 1u, 10u)) return false;
+        if (!desk_kit_run_turns(&e2e_kit, 1u, 500u)) return false;
     }
     return false;
 }
@@ -262,15 +262,24 @@ static bool desk_e2e_live_counts_ok(void) {
            desk_kit_count_blobs(&e2e_kit) == 9u;
 }
 
-static bool desk_e2e_live_report_and_log_ok(void) {
-    return e2e_kit.club_req_count == 2u &&
-           desk_kit_req_has(&e2e_kit, 1u, "\"result\":\"live\"") &&
-           desk_kit_req_has(&e2e_kit, 1u, "\"lease_seq\":21") &&
-           desk_kit_req_has(&e2e_kit, 1u, "\"evidence_hashes\":[\"") &&
-           desk_kit_replay_matches_live(&e2e_kit) &&
+static bool desk_e2e_log_clean_and_replays(void) {
+    return desk_kit_replay_matches_live(&e2e_kit) &&
            !desk_kit_scan_events_for(&e2e_kit, "fake-club-secret-token-99") &&
            !desk_kit_scan_events_for(&e2e_kit, "fake-verifier-secret-key-77") &&
            !desk_kit_scan_events_for(&e2e_kit, "fake approved venue copy");
+}
+
+static bool desk_e2e_live_report_and_log_ok(void) {
+    uint16_t sel_blobs = evhost_selector(&e2e_kit.app.host, DESK_APP_SYSTEM, "outcall.blobs");
+    uint32_t bbytes = 0u;
+    const outcall_blobs *blobs = desk_app_selector_state(&e2e_kit.app, sel_blobs, &bbytes);
+    return e2e_kit.club_req_count == 2u &&
+           blobs != NULL && bbytes == sizeof *blobs && blobs->system == 1u &&
+           blobs->by_outcome[0] >= 1u &&
+           desk_kit_req_has(&e2e_kit, 1u, "\"result\":\"live\"") &&
+           desk_kit_req_has(&e2e_kit, 1u, "\"lease_seq\":21") &&
+           desk_kit_req_has(&e2e_kit, 1u, "\"evidence_hashes\":[\"") &&
+           desk_e2e_log_clean_and_replays();
 }
 
 static void t_desk_e2e_job_to_live_exact_commands_and_report(ctest_t *test) {
@@ -313,11 +322,11 @@ static bool desk_e2e_drive_no_btn_to_ack(void) {
     desk_kit_club_reply ack_rep = {HTTPS_ANSWERED, 200u, 1u, 0u, desk_e2e_ok_json};
     desk_kit_queue_club(&e2e_kit, &job_rep);
     desk_kit_queue_club(&e2e_kit, &ack_rep);
-    for (uint32_t turn = 0u; turn < 1200u; turn++) {
+    for (uint32_t turn = 0u; turn < 200u; turn++) {
         uint32_t cbytes = 0u;
         const club_calls_state *club = desk_app_selector_state(&e2e_kit.app, e2e_kit.app.sel_club_calls, &cbytes);
         if (club != NULL && club_calls_get_counters(club)->reports_acked == 1u) return true;
-        if (!desk_kit_run_turns(&e2e_kit, 1u, 10u)) return false;
+        if (!desk_kit_run_turns(&e2e_kit, 1u, 500u)) return false;
     }
     return false;
 }

@@ -155,8 +155,12 @@ static void t_input_move_moves_without_button(ctest_t *test) {
     CHECK_EQ_U64(test, bench_state()->active_kind, 4);
     CHECK(test, bench_drain_sent(&pointer_trace));
     for (uint32_t index = 0; index < pointer_trace.count; index++) {
-        CHECK_EQ_U64(test, pointer_trace.items[index].kind, GUEST_INPUT_POINTER_MOVE);
-        check_pointer_move(test, &pointer_trace.items[index], &sum);
+        if (index + 1u == pointer_trace.count) {
+            CHECK_EQ_U64(test, pointer_trace.items[index].kind, 4128);
+        } else {
+            CHECK_EQ_U64(test, pointer_trace.items[index].kind, GUEST_INPUT_POINTER_MOVE);
+            check_pointer_move(test, &pointer_trace.items[index], &sum);
+        }
     }
     CHECK(test, sum.moves >= 2 && sum.moves <= 16);
     CHECK(test, sum.varied_delay);
@@ -187,6 +191,25 @@ static void t_input_move_refuses_frame_bounds_busy_and_failure(ctest_t *test) {
     CHECK_EQ_U64(test, bench_state()->active_kind, 0);
 }
 
+static void t_input_done_emitted_only_on_final_sent(ctest_t *test) {
+    uint32_t done_count = 0u;
+    uint32_t key_count = 0u;
+    memset(&pointer_trace, 0, sizeof pointer_trace);
+    CHECK(test, bench_open());
+    CHECK_EQ_I64(test, bench_set_seed(55), EVTEST_OK);
+    CHECK_EQ_I64(test, bench_type((const unsigned char *)"abc", 3), EVTEST_OK);
+    CHECK(test, bench_drain_sent(&pointer_trace));
+    for (uint32_t index = 0; index < pointer_trace.count; index++) {
+        if (pointer_trace.items[index].kind == GUEST_INPUT_KEY) key_count += 1u;
+        if (pointer_trace.items[index].kind == GUEST_INPUT_DONE) {
+            CHECK_EQ_U64(test, index, pointer_trace.count - 1u);
+            done_count += 1u;
+        }
+    }
+    CHECK_EQ_U64(test, key_count, 6);
+    CHECK_EQ_U64(test, done_count, 1);
+}
+
 CTEST_SUITE("input_pointer",
             {"pointer_moves_along_bounded_path_then_clicks", t_pointer_moves_along_bounded_path_then_clicks},
             {"pointer_starts_from_last_known_position", t_pointer_starts_from_last_known_position},
@@ -197,4 +220,5 @@ CTEST_SUITE("input_pointer",
             {"pointer_curve_limits_pinned", t_pointer_curve_limits_pinned},
             {"input_move_moves_without_button", t_input_move_moves_without_button},
             {"input_move_refuses_frame_bounds_busy_and_failure",
-             t_input_move_refuses_frame_bounds_busy_and_failure})
+             t_input_move_refuses_frame_bounds_busy_and_failure},
+            {"input_done_emitted_only_on_final_sent", t_input_done_emitted_only_on_final_sent})

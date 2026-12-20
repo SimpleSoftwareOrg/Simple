@@ -6,6 +6,7 @@ c_library(
         "src/run_core.c",
         "src/run_fold.c",
         "src/run_glue.c",
+        "src/run_life.c",
         "src/run_step.c",
     ],
     headers = [
@@ -14,6 +15,8 @@ c_library(
     ],
     deps = [
         "//lib/fmt/sha256:sha256",
+        "//lib/mod/clock/catalog:catalog",
+        "//lib/mod/clock/catalog:wake",
         "//lib/rt/evcontract:evcontract",
         "//systems/desk/guest/catalog:catalog",
     ],
@@ -30,6 +33,8 @@ c_library(
     headers = ["tests/run_bench.h"],
     exported_deps = [
         ":run",
+        "//lib/mod/clock/catalog:catalog",
+        "//lib/mod/clock/catalog:wake",
         "//lib/rt/evtest:evtest",
         "//systems/desk/guest/catalog:catalog",
         "//systems/desk/work/catalog:catalog",
@@ -63,6 +68,12 @@ c_test(
 c_test(
     name = "run_replay_test",
     srcs = ["tests/run_replay_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "run_life_test",
+    srcs = ["tests/run_life_test.c"],
     deps = [":bench", "//lib/rt/evtest:evtest"],
 )
 

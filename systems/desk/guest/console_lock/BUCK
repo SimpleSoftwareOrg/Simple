@@ -12,6 +12,8 @@ c_library(
         "src/console_lock_glue.h",
     ],
     deps = [
+        "//lib/mod/clock/catalog:catalog",
+        "//lib/mod/clock/catalog:wake",
         "//lib/rt/evcontract:evcontract",
     ],
     exported_deps = [
@@ -27,6 +29,7 @@ c_library(
     headers = ["tests/console_lock_bench.h"],
     exported_deps = [
         ":console_lock",
+        "//lib/mod/clock/catalog:catalog",
         "//lib/rt/evtest:evtest",
         "//systems/desk/guest/catalog:catalog",
     ],
@@ -55,6 +58,7 @@ c_test(
     srcs = ["tests/console_lock_integration_test.c"],
     deps = [
         ":console_lock",
+        "//lib/mod/clock/catalog:catalog",
         "//lib/rt/evtest:evtest",
         "//systems/desk/guest/catalog:catalog",
         "//systems/desk/guest/input:input",

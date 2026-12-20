@@ -14,8 +14,24 @@ static _Alignas(8) unsigned char site_rest_journal[SITE_REST_BENCH_JOURNAL_BYTES
 static site_rest_state site_rest_storage;
 static evtest_kit site_rest_evkit;
 
+static const ev_entry *const site_rest_foreign_entries[] = {
+    &clock_tick_entry,
+};
+
+static const ev_catalog site_rest_foreign = {
+    .name = "desk.foreign",
+    .scope = EV_SCOPE_FOREIGN,
+    .entries = site_rest_foreign_entries,
+    .entry_count = 1,
+};
+
+static const ev_bind site_rest_binds[] = {
+    {0, SITE_REST_BENCH_FOREIGN_CLOCK_TICK},
+};
+
 static const ev_instance site_rest_instances[] = {
-    {.module = &site_rest_module, .state = &site_rest_storage, .state_bytes = sizeof site_rest_storage},
+    {.module = &site_rest_module, .state = &site_rest_storage, .state_bytes = sizeof site_rest_storage,
+     .binds = site_rest_binds, .bind_count = 1},
 };
 
 static const ev_subsystem site_rest_subsystem = {
@@ -35,10 +51,12 @@ static const ev_kind_ref site_rest_inputs[] = {
     {WORK_SITE_HOURS_SET, &work_site_hours_set_entry},
     {WORK_PERSON_NEEDED, &work_person_needed_entry},
     {WORK_SITE_CLEARED, &work_site_cleared_entry},
+    {SITE_REST_BENCH_FOREIGN_CLOCK_TICK, &clock_tick_entry},
 };
 
 bool site_rest_bench_open(void) {
     evtest_config config = {.system_name = "desk", .subsystem = &site_rest_subsystem,
+                            .foreign = &site_rest_foreign,
                             .module = "work.site_rest", .area = site_rest_area,
                             .area_bytes = sizeof site_rest_area,
                             .system_number = SITE_REST_BENCH_SYSTEM};
@@ -131,6 +149,11 @@ evtest_rc site_rest_bench_clear(uint8_t site_seed, uint32_t person_id, uint8_t s
 evtest_rc site_rest_bench_tick(int64_t time_us) {
     work_tick event = {.count = 1};
     return site_rest_bench_step_raw(WORK_TICK, &event, sizeof event, time_us);
+}
+
+evtest_rc site_rest_bench_clock_tick(int64_t time_us) {
+    clock_tick event = {.missed = 0u};
+    return site_rest_bench_step_raw(SITE_REST_BENCH_FOREIGN_CLOCK_TICK, &event, sizeof event, time_us);
 }
 
 uint32_t site_rest_bench_count_kind(uint16_t kind) {

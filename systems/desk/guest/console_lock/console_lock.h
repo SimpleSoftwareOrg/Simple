@@ -11,7 +11,7 @@
 enum {
     CONSOLE_SITES_MAX = 32,
     CONSOLE_SITE_ENTRY_BYTES = 40,
-    CONSOLE_STATE_HEADER_BYTES = 72
+    CONSOLE_STATE_HEADER_BYTES = 80
 };
 
 enum {
@@ -57,6 +57,7 @@ typedef struct console_lock_state {
     uint32_t ticks_since_probe;
     uint32_t rest_remaining;
     uint32_t site_count;
+    uint32_t wake_s;
     uint16_t active_site_id;
     uint8_t last_probe;
     uint8_t probe_timed_out;
@@ -67,7 +68,7 @@ typedef struct console_lock_state {
     uint8_t stop_emitted;
     uint8_t last_landmark;
     uint8_t settings_set;
-    uint8_t reserved[1];
+    uint8_t reserved[5];
     console_site_entry sites[CONSOLE_SITES_MAX];
 } console_lock_state;
 
@@ -83,7 +84,7 @@ typedef struct console_lock_status {
 
 _Static_assert(sizeof(console_site_entry) == CONSOLE_SITE_ENTRY_BYTES, "console_site_entry is 40 bytes");
 _Static_assert(offsetof(console_lock_state, sites) == CONSOLE_STATE_HEADER_BYTES,
-               "console_lock_state.sites at 72");
+               "console_lock_state.sites at 80");
 _Static_assert(sizeof(console_lock_state) == CONSOLE_STATE_HEADER_BYTES + CONSOLE_SITES_MAX * CONSOLE_SITE_ENTRY_BYTES,
                "console_lock_state size matches header and sites");
 _Static_assert(sizeof(console_lock_status) == 32, "console_lock_status is 32 bytes");

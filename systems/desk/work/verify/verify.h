@@ -31,7 +31,8 @@ enum {
     VERIFY_RB_WAIT_VERIFY = 3,
     VERIFY_RB_WAIT_RETRY = 4,
     VERIFY_RB_LIVE = 5,
-    VERIFY_RB_UNKNOWN = 6
+    VERIFY_RB_UNKNOWN = 6,
+    VERIFY_RB_DEFERRED = 7
 };
 
 typedef struct verify_state {
@@ -40,6 +41,10 @@ typedef struct verify_state {
     uint32_t run_id;
     uint32_t readback_run_id;
     uint32_t readback_wait_ticks;
+    uint32_t verify_timeout_ticks;
+    uint32_t verify_wait_ticks;
+    uint32_t rb_defer_limit;
+    uint32_t wake_s;
     uint16_t step_count;
     uint16_t gate_step;
     uint16_t site_id;
@@ -81,7 +86,11 @@ typedef struct verify_state {
     uint8_t readback_result;
     uint8_t readback_stop_reason;
     uint8_t readback_trigger;
-    uint8_t reserved_pad[8];
+    uint8_t verify_timeout_set;
+    uint8_t verify_wait_fresh;
+    uint8_t rb_wait_fresh;
+    uint8_t rb_defer_set;
+    uint8_t reserved_pad[4];
     uint8_t playbook_hash[WORK_HASH_BYTES];
     uint8_t active_job_id[WORK_JOB_ID_BYTES];
     uint8_t active_pub_id[WORK_PUB_ID_BYTES];
@@ -127,6 +136,9 @@ const char *verify_readback_url(const verify_state *state);
 bool verify_console_locked_since_preview(const verify_state *state);
 bool verify_has_typed_hash(const verify_state *state);
 bool verify_has_typed_fields(const verify_state *state);
+uint32_t verify_verify_timeout_limit(const verify_state *state);
+uint32_t verify_readback_defer_limit(const verify_state *state);
+uint32_t verify_verify_wait_ticks(const verify_state *state);
 
 extern const ev_module verify_module;
 

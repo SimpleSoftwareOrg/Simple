@@ -27,6 +27,7 @@ static void t_prepare_only_ends_waiting_for_person(ctest_t *test) {
     CHECK_EQ_I64(test, run_bench_want(WORK_RUN_FLAG_PREPARE_ONLY, 17), EVTEST_OK);
     CHECK(test, run_bench_has_output_kind(RUN_BENCH_FOREIGN_TYPE));
     CHECK_EQ_I64(test, run_bench_tick(1), EVTEST_OK);
+    CHECK_EQ_I64(test, run_bench_input_done(1), EVTEST_OK);
     CHECK_EQ_I64(test, run_bench_frame(1, 0), EVTEST_OK);
     CHECK_EQ_I64(test, run_bench_answer(WORK_VERIFY_YES, 1, 0), EVTEST_OK);
     CHECK(test, !run_bench_has_output_kind(RUN_BENCH_FOREIGN_CLICK));
@@ -45,6 +46,7 @@ static void t_dry_run_skips_submit_and_finishes_done(ctest_t *test) {
     CHECK_EQ_I64(test, run_bench_want(WORK_RUN_FLAG_DRY_RUN, 17), EVTEST_OK);
     CHECK(test, run_bench_has_output_kind(RUN_BENCH_FOREIGN_KEY));
     CHECK_EQ_I64(test, run_bench_tick(1), EVTEST_OK);
+    CHECK_EQ_I64(test, run_bench_input_done(1), EVTEST_OK);
     CHECK_EQ_I64(test, run_bench_frame(2, 0), EVTEST_OK);
     CHECK_EQ_I64(test, run_bench_answer(WORK_VERIFY_YES, 1, 0), EVTEST_OK);
     CHECK(test, !run_bench_has_output_kind(RUN_BENCH_FOREIGN_CLICK));
@@ -67,6 +69,7 @@ static void t_open_gate_allows_submit_and_completes_run(ctest_t *test) {
     CHECK(test, run_bench_has_output_kind(RUN_BENCH_FOREIGN_CLICK));
     CHECK_EQ_U64(test, run_current_state(run_bench_state()), 2);
     CHECK_EQ_I64(test, run_bench_tick(1), EVTEST_OK);
+    CHECK_EQ_I64(test, run_bench_input_done(1), EVTEST_OK);
     CHECK_EQ_I64(test, run_bench_frame(5, 1), EVTEST_OK);
     CHECK_EQ_I64(test, run_bench_answer(WORK_VERIFY_YES, 1, 1), EVTEST_OK);
     CHECK(test, run_is_active(run_bench_state()));
@@ -88,6 +91,7 @@ static void t_readback_unknown_ends_run_unknown(ctest_t *test) {
     CHECK_EQ_I64(test, run_bench_frame(4, 0), EVTEST_OK);
     CHECK_EQ_I64(test, run_bench_answer(WORK_VERIFY_YES, 1, 0), EVTEST_OK);
     CHECK_EQ_I64(test, run_bench_tick(1), EVTEST_OK);
+    CHECK_EQ_I64(test, run_bench_input_done(1), EVTEST_OK);
     CHECK_EQ_I64(test, run_bench_frame(5, 1), EVTEST_OK);
     CHECK_EQ_I64(test, run_bench_answer(WORK_VERIFY_YES, 1, 1), EVTEST_OK);
     CHECK_EQ_I64(test, run_bench_readback_ended(1, WORK_RB_RES_UNKNOWN, WORK_STOP_NONE, WORK_NEXT_PERSON), EVTEST_OK);
@@ -176,6 +180,7 @@ static void run_enter_wait_readback(ctest_t *test) {
     CHECK_EQ_I64(test, run_bench_frame(4, 0), EVTEST_OK);
     CHECK_EQ_I64(test, run_bench_answer(WORK_VERIFY_YES, 1, 0), EVTEST_OK);
     CHECK_EQ_I64(test, run_bench_tick(1), EVTEST_OK);
+    CHECK_EQ_I64(test, run_bench_input_done(1), EVTEST_OK);
     CHECK_EQ_I64(test, run_bench_frame(5, 1), EVTEST_OK);
     CHECK_EQ_I64(test, run_bench_answer(WORK_VERIFY_YES, 1, 1), EVTEST_OK);
     CHECK(test, run_waiting_readback(run_bench_state()));
@@ -252,7 +257,9 @@ static void t_run_key_zero_and_submit_flag_stay_safe(ctest_t *test) {
     CHECK_EQ_I64(test, run_bench_load(&step, 1, 0, 100), EVTEST_OK);
     CHECK_EQ_I64(test, run_bench_want(0, 17), EVTEST_OK);
     CHECK(test, run_bench_has_output_kind(RUN_BENCH_FOREIGN_KEY));
-    memcpy(&key_ev, run_bench_out_payload(run_bench_outputs() - 1u), sizeof key_ev);
+    for (uint32_t idx = 0u; idx < run_bench_outputs(); idx++) {
+        if (run_bench_out_kind(idx) == RUN_BENCH_FOREIGN_KEY) memcpy(&key_ev, run_bench_out_payload(idx), sizeof key_ev);
+    }
     CHECK_EQ_U64(test, key_ev.key_code, 0);
     CHECK_EQ_U64(test, key_ev.flags, 0);
     run_bench_make_step(&step, WORK_STEP_KEY, WORK_STEP_FLAG_SUBMIT, 10);
@@ -273,7 +280,9 @@ static void t_run_type_and_upload_reject_unlisted_refs(ctest_t *test) {
     CHECK_EQ_I64(test, run_bench_load(&step, 1, 0, 100), EVTEST_OK);
     CHECK_EQ_I64(test, run_bench_want(0, 17), EVTEST_OK);
     CHECK(test, run_bench_has_output_kind(RUN_BENCH_FOREIGN_TYPE));
-    memcpy(&typed, run_bench_out_payload(run_bench_outputs() - 1u), sizeof typed);
+    for (uint32_t idx = 0u; idx < run_bench_outputs(); idx++) {
+        if (run_bench_out_kind(idx) == RUN_BENCH_FOREIGN_TYPE) memcpy(&typed, run_bench_out_payload(idx), sizeof typed);
+    }
     CHECK_EQ_U64(test, typed.text_bytes, 0);
     run_bench_make_step(&step, WORK_STEP_UPLOAD, 0, 10);
     memcpy(step.text_ref, "/tmp/bad.png", 12);
@@ -281,7 +290,9 @@ static void t_run_type_and_upload_reject_unlisted_refs(ctest_t *test) {
     CHECK_EQ_I64(test, run_bench_load(&step, 1, 0, 100), EVTEST_OK);
     CHECK_EQ_I64(test, run_bench_want(0, 17), EVTEST_OK);
     CHECK(test, run_bench_has_output_kind(RUN_BENCH_FOREIGN_TYPE));
-    memcpy(&typed, run_bench_out_payload(run_bench_outputs() - 1u), sizeof typed);
+    for (uint32_t idx = 0u; idx < run_bench_outputs(); idx++) {
+        if (run_bench_out_kind(idx) == RUN_BENCH_FOREIGN_TYPE) memcpy(&typed, run_bench_out_payload(idx), sizeof typed);
+    }
     CHECK_EQ_U64(test, typed.text_bytes, 0);
 }
 

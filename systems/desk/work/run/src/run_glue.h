@@ -4,6 +4,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+#include "lib/mod/clock/catalog/clockwake.h"
 #include "lib/rt/evcontract/evcontract.h"
 #include "systems/desk/guest/catalog/guest_catalog.h"
 #include "systems/desk/work/run/run.h"
@@ -18,7 +19,13 @@ enum {
     RUN_SLOT_SCREEN_REFUSED = EV_SCOPE_SLOT * EV_SCOPE_KINDS + 6,
     RUN_SLOT_CONSOLE_LOCKED = EV_SCOPE_SLOT * EV_SCOPE_KINDS + 7,
     RUN_SLOT_CONSOLE_UNLOCKED = EV_SCOPE_SLOT * EV_SCOPE_KINDS + 8,
-    RUN_SLOT_INPUT_MOVE = EV_SCOPE_SLOT * EV_SCOPE_KINDS + 9
+    RUN_SLOT_INPUT_MOVE = EV_SCOPE_SLOT * EV_SCOPE_KINDS + 9,
+    RUN_SLOT_INPUT_DONE = EV_SCOPE_SLOT * EV_SCOPE_KINDS + 10,
+    RUN_SLOT_MONITOR_DOWN = EV_SCOPE_SLOT * EV_SCOPE_KINDS + 11,
+    RUN_SLOT_VM_EVENT = EV_SCOPE_SLOT * EV_SCOPE_KINDS + 12,
+    RUN_SLOT_MONITOR_UP = EV_SCOPE_SLOT * EV_SCOPE_KINDS + 13,
+    RUN_SLOT_CLOCK_TICK = EV_SCOPE_SLOT * EV_SCOPE_KINDS + 14,
+    RUN_SLOT_CLOCK_WAKE = EV_SCOPE_SLOT * EV_SCOPE_KINDS + 15
 };
 
 enum {
@@ -52,6 +59,23 @@ unsigned char *run_emit_guest_input_type_wanted(ev_out *out, const guest_input_t
                                                 uint32_t tail_bytes);
 bool run_emit_guest_input_key_wanted(ev_out *out, const guest_input_key_wanted *event);
 bool run_emit_guest_screen_wanted(ev_out *out, const guest_screen_wanted *event);
+bool run_tick_exceeds_cap(const run_state *state, uint32_t delta);
+void run_tick_readback_wait(const run_state *state, uint32_t delta, ev_out *out);
+void run_wake_after_step(const run_state *state, ev_out *out);
+void run_stop_monitor_down_start(const work_run_started *started, ev_out *out);
+void run_on_input_done(const ev_view *view, const ev_head *head, const work_guest_input_done *event, ev_out *out);
+void run_on_monitor_down(const ev_view *view, const ev_head *head, const work_guest_monitor_down *event, ev_out *out);
+void run_on_vm_event(const ev_view *view, const ev_head *head, const work_guest_vm_event *event, ev_out *out);
+void run_on_verify_timeout_set(const ev_view *view, const ev_head *head, const work_verify_timeout_set *event,
+                               ev_out *out);
+void run_on_clock_tick(const ev_view *view, const ev_head *head, const clock_tick *event, ev_out *out);
+void run_state_on_input_done(run_state *state, const ev_head *head, const work_guest_input_done *event);
+void run_state_on_monitor_down(run_state *state, const ev_head *head, const work_guest_monitor_down *event);
+void run_state_on_monitor_up(run_state *state, const ev_head *head, const guest_monitor_up *event);
+void run_state_on_verify_timeout_set(run_state *state, const ev_head *head, const work_verify_timeout_set *event);
+void run_state_on_clock_tick(run_state *state, const ev_head *head, const clock_tick *event);
+void run_state_on_clock_wake(run_state *state, const ev_head *head, const clock_wake *event);
+void run_state_on_started(run_state *state, const ev_head *head, const ev_started *event);
 
 bool run_step_kind_ok(uint8_t kind);
 bool run_playbook_header_ok(const work_playbook_loaded *header, uint32_t tail_bytes);

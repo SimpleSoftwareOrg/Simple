@@ -7,7 +7,13 @@ c_library(
         "guest_driver_entries.c",
         "guest_entries.c",
     ],
-    headers = ["guest_catalog.h"],
+    headers = [
+        "guest_catalog.h",
+        "guest_life.h",
+    ],
+    deps = [
+        "//lib/mod/clock/catalog:catalog",
+    ],
     exported_deps = [
         "//lib/rt/evdecl:evdecl",
     ],

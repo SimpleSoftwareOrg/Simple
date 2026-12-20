@@ -27,13 +27,10 @@ static const ev_field work_step_class_fields[] = {
 };
 
 static const ev_field work_step_classes_set_fields[] = {
-    {.name = "playbook_hash", .scalar = EV_U8, .offset = offsetof(work_step_classes_set, playbook_hash),
-     .count = WORK_HASH_BYTES},
-    {.name = "step_count", .scalar = EV_U16, .role = EV_TAIL_COUNT,
-     .offset = offsetof(work_step_classes_set, step_count), .count = 1,
+    {.name = "playbook_hash", .scalar = EV_U8, .offset = offsetof(work_step_classes_set, playbook_hash), .count = WORK_HASH_BYTES},
+    {.name = "step_count", .scalar = EV_U16, .role = EV_TAIL_COUNT, .offset = offsetof(work_step_classes_set, step_count), .count = 1,
      .bounded = true, .low = 1, .high = WORK_STEPS_MAX},
-    {.name = "reserved", .scalar = EV_U8, .role = EV_RESERVED,
-     .offset = offsetof(work_step_classes_set, reserved), .count = 6},
+    {.name = "reserved", .scalar = EV_U8, .role = EV_RESERVED, .offset = offsetof(work_step_classes_set, reserved), .count = 6},
 };
 
 static const ev_field work_retention_set_fields[] = {
@@ -41,27 +38,22 @@ static const ev_field work_retention_set_fields[] = {
      .count = 1, .bounded = true, .low = WORK_SHORT_SPAN_MIN_S, .high = WORK_SHORT_SPAN_MAX_S},
     {.name = "keep_span_s", .scalar = EV_U32, .offset = offsetof(work_retention_set, keep_span_s),
      .count = 1, .bounded = true, .low = WORK_KEEP_SPAN_MIN_S, .high = WORK_KEEP_SPAN_MAX_S},
-    {.name = "reserved", .scalar = EV_U8, .role = EV_RESERVED,
-     .offset = offsetof(work_retention_set, reserved), .count = 8},
+    {.name = "reserved", .scalar = EV_U8, .role = EV_RESERVED, .offset = offsetof(work_retention_set, reserved), .count = 8},
 };
 
 static const ev_field work_frame_removed_fields[] = {
-    {.name = "frame_hash", .scalar = EV_U8, .offset = offsetof(work_frame_removed, frame_hash),
-     .count = WORK_HASH_BYTES},
-    {.name = "removed_time_us", .scalar = EV_I64, .offset = offsetof(work_frame_removed, removed_time_us),
-     .count = 1},
+    {.name = "frame_hash", .scalar = EV_U8, .offset = offsetof(work_frame_removed, frame_hash), .count = WORK_HASH_BYTES},
+    {.name = "removed_time_us", .scalar = EV_I64, .offset = offsetof(work_frame_removed, removed_time_us), .count = 1},
     {.name = "run_id", .scalar = EV_U32, .offset = offsetof(work_frame_removed, run_id), .count = 1},
     {.name = "step_index", .scalar = EV_U16, .offset = offsetof(work_frame_removed, step_index),
      .count = 1, .bounded = true, .low = 0, .high = WORK_STEP_INDEX_MAX},
     {.name = "retention_class", .scalar = EV_U8, .offset = offsetof(work_frame_removed, retention_class),
      .count = 1, .bounded = true, .low = WORK_RETENTION_KEEP, .high = WORK_RETENTION_MAX},
-    {.name = "reserved", .scalar = EV_U8, .role = EV_RESERVED,
-     .offset = offsetof(work_frame_removed, reserved), .count = 9},
+    {.name = "reserved", .scalar = EV_U8, .role = EV_RESERVED, .offset = offsetof(work_frame_removed, reserved), .count = 9},
 };
 
 static const ev_field work_verify_usage_fields[] = {
-    {.name = "frame_hash", .scalar = EV_U8, .offset = offsetof(work_verify_usage, frame_hash),
-     .count = WORK_HASH_BYTES},
+    {.name = "frame_hash", .scalar = EV_U8, .offset = offsetof(work_verify_usage, frame_hash), .count = WORK_HASH_BYTES},
     {.name = "run_id", .scalar = EV_U32, .offset = offsetof(work_verify_usage, run_id), .count = 1},
     {.name = "tokens_in", .scalar = EV_U32, .offset = offsetof(work_verify_usage, tokens_in), .count = 1},
     {.name = "tokens_out", .scalar = EV_U32, .offset = offsetof(work_verify_usage, tokens_out), .count = 1},

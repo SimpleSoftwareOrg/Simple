@@ -16,7 +16,9 @@ enum {
     CLUB_BENCH_AREA_BYTES = 131072,
     CLUB_BENCH_JOURNAL_BYTES = 524288,
     CLUB_BENCH_BLOB_MAX = 32768,
-    CLUB_BENCH_FOREIGN_UNLOCKED = EV_SCOPE_FOREIGN * EV_SCOPE_KINDS + 0
+    CLUB_BENCH_FOREIGN_UNLOCKED = EV_SCOPE_FOREIGN * EV_SCOPE_KINDS + 0,
+    CLUB_BENCH_FOREIGN_MONITOR_UP = EV_SCOPE_FOREIGN * EV_SCOPE_KINDS + 1,
+    CLUB_BENCH_FOREIGN_MONITOR_DOWN = EV_SCOPE_FOREIGN * EV_SCOPE_KINDS + 2
 };
 
 typedef struct club_calls_bench_blob {
@@ -47,6 +49,8 @@ bool club_calls_bench_open(club_calls_bench *bench);
 bool club_calls_bench_step(club_calls_bench *bench, uint16_t kind, const void *payload, uint32_t len);
 bool club_calls_bench_config(club_calls_bench *bench, uint32_t renew_s, uint32_t base_s, uint32_t max_s);
 bool club_calls_bench_unlock(club_calls_bench *bench);
+bool club_calls_bench_monitor_up(club_calls_bench *bench);
+bool club_calls_bench_monitor_down(club_calls_bench *bench);
 bool club_calls_bench_tick(club_calls_bench *bench, uint32_t missed);
 bool club_calls_bench_restart(club_calls_bench *bench, uint64_t starts);
 bool club_calls_bench_answer(club_calls_bench *bench, uint64_t go_seq, uint16_t status, const char *body);

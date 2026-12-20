@@ -19,6 +19,8 @@ static const int64_t vb_time_us = INT64_C(1700000000000000);
 
 static const ev_entry *const vb_foreign_entries[] = {
     &guest_console_unlocked_entry,
+    &clock_tick_entry,
+    &clock_wake_entry,
 };
 
 static const ev_catalog vb_foreign = {
@@ -37,6 +39,8 @@ static const ev_bind vb_binds[] = {
     {5, VB_FOREIGN_CONSOLE_LOCKED},
     {6, VB_FOREIGN_CONSOLE_UNLOCKED},
     {7, VB_FOREIGN_MOVE},
+    {8, VB_FOREIGN_CLOCK_TICK},
+    {9, VB_FOREIGN_CLOCK_WAKE},
 };
 
 static const ev_instance vb_instances[] = {
@@ -64,10 +68,13 @@ static const ev_kind_ref vb_inputs[] = {
     {WORK_STEP_ENDED, &work_step_ended_entry},
     {WORK_RUN_ENDED, &work_run_ended_entry},
     {WORK_TICK, &work_tick_entry},
+    {WORK_VERIFY_TIMEOUT_SET, &work_verify_timeout_set_entry},
+    {WORK_READBACK_WAIT_SET, &work_readback_wait_set_entry},
     {WORK_READBACK_ADDRESS, &work_readback_address_entry},
     {VB_FOREIGN_SCREEN_FRAME, &work_guest_screen_frame_entry},
     {VB_FOREIGN_CONSOLE_LOCKED, &work_guest_console_locked_entry},
     {VB_FOREIGN_CONSOLE_UNLOCKED, &guest_console_unlocked_entry},
+    {VB_FOREIGN_CLOCK_TICK, &clock_tick_entry},
 };
 
 bool vb_open(void) {
@@ -255,6 +262,21 @@ evtest_rc vb_run_ended(uint32_t run_id, uint8_t result, uint8_t next_action) {
 evtest_rc vb_tick(uint32_t count) {
     work_tick event = {.count = count};
     return vb_step_raw(WORK_TICK, &event, sizeof event);
+}
+
+evtest_rc vb_clock_tick(uint32_t at_s, uint32_t missed) {
+    clock_tick event = {.at_s = at_s, .missed = missed};
+    return vb_step_raw(VB_FOREIGN_CLOCK_TICK, &event, sizeof event);
+}
+
+evtest_rc vb_verify_timeout_set(uint32_t timeout_ticks) {
+    work_verify_timeout_set event = {.timeout_ticks = timeout_ticks};
+    return vb_step_raw(WORK_VERIFY_TIMEOUT_SET, &event, sizeof event);
+}
+
+evtest_rc vb_rb_wait_set(uint32_t wait_ticks) {
+    work_readback_wait_set event = {.wait_ticks = wait_ticks};
+    return vb_step_raw(WORK_READBACK_WAIT_SET, &event, sizeof event);
 }
 
 evtest_rc vb_frame(uint8_t seed, uint32_t step_num) {

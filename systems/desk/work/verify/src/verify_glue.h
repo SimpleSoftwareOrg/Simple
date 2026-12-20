@@ -4,6 +4,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+#include "lib/mod/clock/catalog/clockwake.h"
 #include "lib/rt/evcontract/evcontract.h"
 #include "systems/desk/guest/catalog/guest_catalog.h"
 #include "systems/desk/work/verify/verify.h"
@@ -16,7 +17,9 @@ enum {
     VERIFY_SLOT_SCREEN_FRAME = EV_SCOPE_SLOT * EV_SCOPE_KINDS + 4,
     VERIFY_SLOT_CONSOLE_LOCKED = EV_SCOPE_SLOT * EV_SCOPE_KINDS + 5,
     VERIFY_SLOT_CONSOLE_UNLOCKED = EV_SCOPE_SLOT * EV_SCOPE_KINDS + 6,
-    VERIFY_SLOT_INPUT_MOVE = EV_SCOPE_SLOT * EV_SCOPE_KINDS + 7
+    VERIFY_SLOT_INPUT_MOVE = EV_SCOPE_SLOT * EV_SCOPE_KINDS + 7,
+    VERIFY_SLOT_CLOCK_TICK = EV_SCOPE_SLOT * EV_SCOPE_KINDS + 8,
+    VERIFY_SLOT_CLOCK_WAKE = EV_SCOPE_SLOT * EV_SCOPE_KINDS + 9
 };
 
 typedef struct verify_gate_spec {
@@ -80,15 +83,34 @@ void verify_close_gate(const verify_state *state, ev_out *out, uint8_t refuse_co
 void verify_preview_start(const verify_state *state, const work_preview_fields *header,
                           const unsigned char *tail, ev_out *out);
 void verify_preview_answer(const verify_state *state, const work_verify_answered *event, ev_out *out);
+void verify_preview_timeout(const verify_state *state, ev_out *out);
 
 void verify_readback_begin(const verify_state *state, ev_out *out, uint8_t trigger);
 void verify_readback_begin_ex(const verify_state *state, ev_out *out, uint8_t trigger, bool emit_missing);
 void verify_readback_emit_end(const verify_state *state, ev_out *out, verify_rb_end_spec spec,
                               const uint8_t frame_hash[WORK_HASH_BYTES]);
-void verify_readback_on_tick(const verify_state *state, const work_tick *event, ev_out *out);
+void verify_readback_on_tick(const verify_state *state, uint32_t delta, ev_out *out);
 void verify_readback_on_frame(const verify_state *state, const work_guest_screen_frame *event, ev_out *out);
 void verify_readback_answer(const verify_state *state, const work_verify_answered *event, ev_out *out);
 bool verify_readback_emit_step(const verify_state *state, uint16_t step_index, ev_out *out);
+
+void verify_wake_after_step(const verify_state *state, ev_out *out);
+void verify_wake_after_start(ev_out *out);
+void verify_on_clock_tick(const ev_view *view, const ev_head *head, const clock_tick *event, ev_out *out);
+void verify_on_console_unlocked(const ev_view *view, const ev_head *head, const guest_console_unlocked *event,
+                                ev_out *out);
+void verify_on_verify_timeout_set(const ev_view *view, const ev_head *head, const work_verify_timeout_set *event,
+                                  ev_out *out);
+bool verify_handle_tick(const verify_state *state, uint32_t rb_delta, uint32_t verify_delta, ev_out *out);
+void verify_fold_tick(verify_state *state, uint32_t rb_delta, uint32_t verify_delta);
+void verify_fold_defer_from_active(verify_state *state, uint8_t trigger);
+void verify_state_on_clock_tick(verify_state *state, const ev_head *head, const clock_tick *event);
+void verify_state_on_clock_wake(verify_state *state, const ev_head *head, const clock_wake *event);
+void verify_state_on_started(verify_state *state, const ev_head *head, const ev_started *event);
+void verify_state_on_step_ended(verify_state *state, const ev_head *head, const work_step_ended *event);
+void verify_state_on_verify_timeout_set(verify_state *state, const ev_head *head,
+                                        const work_verify_timeout_set *event);
+void verify_state_on_rb_wait_set(verify_state *state, const ev_head *head, const work_readback_wait_set *event);
 
 void verify_on_readback_loaded(const ev_view *view, const ev_head *head, const work_readback_loaded *event,
                                ev_out *out);

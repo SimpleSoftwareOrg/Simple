@@ -17,22 +17,26 @@ static evtest_kit bench_evkit;
 
 static const ev_entry *const bench_foreign_entries[] = {
     &guest_screen_frame_entry,
+    &clock_tick_entry,
+    &clock_wake_entry,
 };
 
 static const ev_catalog bench_foreign = {
     .name = "desk.foreign",
     .scope = EV_SCOPE_FOREIGN,
     .entries = bench_foreign_entries,
-    .entry_count = 1,
+    .entry_count = 3,
 };
 
 static const ev_bind bench_binds[] = {
     {0, EVIDENCE_BENCH_FOREIGN_FRAME},
+    {1, EVIDENCE_BENCH_FOREIGN_CLOCK_TICK},
+    {2, EVIDENCE_BENCH_FOREIGN_CLOCK_WAKE},
 };
 
 static const ev_instance bench_instances[] = {
     {.module = &evidence_module, .state = &bench_storage, .state_bytes = sizeof bench_storage,
-     .binds = bench_binds, .bind_count = 1},
+     .binds = bench_binds, .bind_count = 3},
 };
 
 static const ev_subsystem bench_subsystem = {
@@ -56,6 +60,7 @@ static const ev_kind_ref bench_inputs[] = {
     {WORK_FRAME_REMOVED, &work_frame_removed_entry},
     {WORK_TICK, &work_tick_entry},
     {EVIDENCE_BENCH_FOREIGN_FRAME, &guest_screen_frame_entry},
+    {EVIDENCE_BENCH_FOREIGN_CLOCK_TICK, &clock_tick_entry},
 };
 
 bool evidence_bench_open(void) {
@@ -196,6 +201,11 @@ evtest_rc evidence_bench_verify_usage(const evidence_bench_verify_args *args) {
 evtest_rc evidence_bench_tick(int64_t time_us) {
     work_tick event = {.count = 1};
     return evidence_bench_step_raw(WORK_TICK, &event, sizeof event, time_us);
+}
+
+evtest_rc evidence_bench_clock_tick(int64_t time_us, uint32_t missed) {
+    clock_tick event = {.missed = missed};
+    return evidence_bench_step_raw(EVIDENCE_BENCH_FOREIGN_CLOCK_TICK, &event, sizeof event, time_us);
 }
 
 evtest_rc evidence_bench_restart(int64_t time_us) {

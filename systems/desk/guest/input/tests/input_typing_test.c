@@ -44,7 +44,8 @@ static void t_ascii_typing_uses_us_layout_shift_and_varied_delays(ctest_t *test)
     CHECK_EQ_I64(test, bench_set_seed(101), EVTEST_OK);
     CHECK_EQ_I64(test, bench_type(text, 3), EVTEST_OK);
     CHECK(test, bench_drain_sent(&typing_trace));
-    CHECK_EQ_U64(test, typing_trace.count, 10);
+    CHECK_EQ_U64(test, typing_trace.count, 11);
+    CHECK_EQ_U64(test, typing_trace.items[10].kind, 4128);
     CHECK_EQ_U64(test, key_at(&typing_trace, 0).key_code, GUEST_KEY_SHIFT);
     CHECK_EQ_U64(test, key_at(&typing_trace, 1).key_code, GUEST_KEY_A);
     CHECK_EQ_U64(test, key_at(&typing_trace, 2).key_code, GUEST_KEY_A);
@@ -53,7 +54,7 @@ static void t_ascii_typing_uses_us_layout_shift_and_varied_delays(ctest_t *test)
     CHECK_EQ_U64(test, key_at(&typing_trace, 6).key_code, GUEST_KEY_SHIFT);
     CHECK_EQ_U64(test, key_at(&typing_trace, 7).key_code, GUEST_KEY_1);
     first_delay = key_at(&typing_trace, 0).delay_us;
-    for (uint32_t index = 0; index < typing_trace.count; index++) {
+    for (uint32_t index = 0; index < 10u; index++) {
         uint32_t delay = key_at(&typing_trace, index).delay_us;
         CHECK(test, delay >= 20000 && delay <= 85000);
         if (delay != first_delay) varied = true;
@@ -68,7 +69,8 @@ static void t_cyrillic_string_uses_unicode_codepoint_entry(ctest_t *test) {
     CHECK_EQ_I64(test, bench_set_seed(202), EVTEST_OK);
     CHECK_EQ_I64(test, bench_type(text, 4), EVTEST_OK);
     CHECK(test, bench_drain_sent(&typing_trace));
-    CHECK_EQ_U64(test, typing_trace.count, 28);
+    CHECK_EQ_U64(test, typing_trace.count, 29);
+    CHECK_EQ_U64(test, typing_trace.items[28].kind, 4128);
     check_unicode_prefix(test, 0);
     check_key_pair(test, 6, GUEST_KEY_4);
     check_key_pair(test, 8, GUEST_KEY_1);
@@ -88,7 +90,8 @@ static void t_mixed_ascii_and_cyrillic_string(ctest_t *test) {
     CHECK_EQ_I64(test, bench_set_seed(303), EVTEST_OK);
     CHECK_EQ_I64(test, bench_type(text, 6), EVTEST_OK);
     CHECK(test, bench_drain_sent(&typing_trace));
-    CHECK_EQ_U64(test, typing_trace.count, 24);
+    CHECK_EQ_U64(test, typing_trace.count, 25);
+    CHECK_EQ_U64(test, typing_trace.items[24].kind, 4128);
     check_key_pair(test, 0, GUEST_KEY_H);
     check_key_pair(test, 2, GUEST_KEY_I);
     check_key_pair(test, 4, GUEST_KEY_SPACE);
