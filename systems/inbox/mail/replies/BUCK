@@ -21,6 +21,7 @@ c_library(
     headers = ["tests/replies_bench.h"],
     exported_deps = [
         ":replies",
+        "//lib/fmt/sha256:sha256",
         "//lib/rt/evtest:evtest",
         "//lib/sim/simclock:simclock",
         "//systems/inbox/mail/catalog:catalog",

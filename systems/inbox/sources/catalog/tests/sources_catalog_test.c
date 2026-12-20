@@ -13,7 +13,7 @@ static void t_catalog_identity_and_counts_pinned(ctest_t *test) {
     CHECK_EQ_STR(test, sources_catalog.name, "inbox.sources");
     CHECK_EQ_U64(test, sources_catalog.scope, 2);
     CHECK_EQ_U64(test, SOURCES_SYSTEM_NUMBER, 8);
-    CHECK_EQ_U64(test, sources_catalog.entry_count, 36);
+    CHECK_EQ_U64(test, sources_catalog.entry_count, 37);
     CHECK_EQ_U64(test, sources_catalog.library_count, 5);
     CHECK(test, sources_catalog.libraries[0] == &clock_library);
     CHECK(test, sources_catalog.libraries[1] == &io_library);
@@ -230,6 +230,12 @@ static void t_submit_sizes_and_limits_pinned(ctest_t *test) {
     CHECK_EQ_U64(test, sources_catalog.entries[32]->tail_max_bytes, 640);
     CHECK_EQ_I64(test, sources_catalog.entries[35]->tail, EV_TAIL_TEXT);
     CHECK_EQ_U64(test, sources_catalog.entries[35]->tail_max_bytes, 256);
+    CHECK_EQ_U64(test, SOURCES_MESSAGE_WINDOW, 8228);
+    CHECK_EQ_STR(test, sources_catalog.entries[36]->name, "sources.message_window");
+    CHECK_EQ_U64(test, sizeof(sources_message_window), 48);
+    CHECK_EQ_U64(test, offsetof(sources_message_window, window_closes_utc), 32);
+    CHECK_EQ_U64(test, offsetof(sources_message_window, channel), 40);
+    CHECK_EQ_I64(test, sources_catalog.entries[36]->tail, EV_TAIL_NONE);
 }
 
 CTEST_SUITE("sources_catalog",

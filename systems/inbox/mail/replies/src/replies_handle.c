@@ -210,8 +210,7 @@ static uint8_t check_approve_window(const mail_replies_book *book, const mail_re
                                     int64_t now_utc, int64_t *out_closes_utc) {
     const mail_reply_thread_slot *thread = mail_replies_find_thread(book, slot->thread_id);
     if (thread == NULL || thread->has_inbound == 0) return MAIL_REPLY_REJECT_THREAD_UNKNOWN;
-    if (mail_reply_window_closed(book, thread, now_utc, out_closes_utc)) return MAIL_REPLY_REJECT_WINDOW_CLOSED;
-    return 0;
+    return mail_reply_window_check(book, thread, now_utc, out_closes_utc);
 }
 
 void replies_on_approve(const ev_view *view, const ev_head *head, const mail_reply_approve *event, ev_out *out) {

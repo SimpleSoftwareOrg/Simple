@@ -24,6 +24,7 @@ bool messages_bench_fold_stored(uint16_t kind, const void *payload, uint32_t len
 void messages_bench_hash(uint8_t out[MAIL_HASH_BYTES], uint8_t tag, uint32_t number);
 mail_receive_message messages_bench_make_receive(uint8_t channel, uint32_t ext_num, uint32_t thread_num, uint32_t text_num);
 bool messages_bench_receive(const mail_receive_message *req);
+bool messages_bench_receive_window(uint8_t channel, const uint8_t ext_hash[MAIL_HASH_BYTES], int64_t closes_utc);
 bool messages_bench_mark(uint16_t kind, const uint8_t message_id[MAIL_ID_BYTES], uint32_t person);
 bool messages_bench_set_retention(uint8_t channel, uint16_t open_days, uint16_t closed_days);
 bool messages_bench_tick(void);

@@ -24,6 +24,9 @@ void replies_bench_id(uint8_t out[MAIL_ID_BYTES], uint8_t tag, uint32_t number);
 bool replies_bench_seed_inbound(uint8_t channel, uint32_t thread_num, uint32_t msg_num, uint32_t mark_num);
 bool replies_bench_seed_inbound_at(uint8_t channel, uint32_t thread_num, uint32_t msg_num,
                                    const uint8_t mark_hash[MAIL_HASH_BYTES]);
+bool replies_bench_seed_receive(uint8_t channel, uint32_t ext_num, uint32_t thread_num,
+                                uint8_t out_thread_id[MAIL_ID_BYTES]);
+bool replies_bench_fold_window(uint8_t channel, uint32_t ext_num, int64_t closes_utc);
 bool replies_bench_draft(const mail_reply_draft *req);
 bool replies_bench_edit(const mail_reply_edit *req);
 bool replies_bench_rewrite(const mail_reply_rewrite *req);

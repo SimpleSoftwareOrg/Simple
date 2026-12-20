@@ -9,7 +9,7 @@ static void t_catalog_identity_and_counts_pinned(ctest_t *test) {
     CHECK_EQ_STR(test, mail_catalog.name, "inbox.mail");
     CHECK_EQ_U64(test, mail_catalog.scope, 1);
     CHECK_EQ_U64(test, MAIL_SYSTEM_NUMBER, 8);
-    CHECK_EQ_U64(test, mail_catalog.entry_count, 33);
+    CHECK_EQ_U64(test, mail_catalog.entry_count, 34);
     CHECK_EQ_U64(test, mail_catalog.library_count, 1);
     CHECK(test, mail_catalog.libraries[0] == &clock_library);
 }
@@ -55,9 +55,11 @@ static void t_reply_entry_kinds_and_names_pinned(ctest_t *test) {
     CHECK_EQ_U64(test, MAIL_REPLY_WITHDRAWN, 4126);
     CHECK_EQ_U64(test, MAIL_ANSWER_WINDOW_SET, 4127);
     CHECK_EQ_U64(test, MAIL_REPLY_REJECTED, 4128);
+    CHECK_EQ_U64(test, MAIL_RECEIVE_WINDOW, 4129);
     CHECK_EQ_STR(test, mail_catalog.entries[14]->name, "mail.reply_draft");
     CHECK_EQ_STR(test, mail_catalog.entries[25]->name, "mail.reply_ready");
     CHECK_EQ_STR(test, mail_catalog.entries[32]->name, "mail.reply_rejected");
+    CHECK_EQ_STR(test, mail_catalog.entries[33]->name, "mail.receive_window");
 }
 
 static void t_reply_struct_sizes_and_offsets_pinned(ctest_t *test) {
@@ -86,6 +88,13 @@ static void t_reply_struct_sizes_and_offsets_pinned(ctest_t *test) {
     CHECK_EQ_U64(test, MAIL_ANSWER_WINDOW_MAX_S, 31536000);
     CHECK_EQ_U64(test, MAIL_AUTHOR_PERSON, 1);
     CHECK_EQ_U64(test, MAIL_AUTHOR_MODEL, 2);
+}
+
+static void t_receive_window_struct_pinned(ctest_t *test) {
+    CHECK_EQ_U64(test, sizeof(mail_receive_window), 48);
+    CHECK_EQ_U64(test, offsetof(mail_receive_window, window_closes_utc), 32);
+    CHECK_EQ_U64(test, offsetof(mail_receive_window, channel), 40);
+    CHECK_EQ_U64(test, MAIL_REPLY_REJECT_RECORD_WINDOW_CLOSED, 17);
 }
 
 static void t_struct_sizes_and_offsets_pinned(ctest_t *test) {
@@ -151,5 +160,6 @@ CTEST_SUITE("mail_catalog",
             {"reply_entry_kinds_and_names_pinned", t_reply_entry_kinds_and_names_pinned},
             {"struct_sizes_and_offsets_pinned", t_struct_sizes_and_offsets_pinned},
             {"reply_struct_sizes_and_offsets_pinned", t_reply_struct_sizes_and_offsets_pinned},
+            {"receive_window_struct_pinned", t_receive_window_struct_pinned},
             {"enums_and_limits_pinned", t_enums_and_limits_pinned},
             {"no_entry_carries_a_tail", t_no_entry_carries_a_tail})

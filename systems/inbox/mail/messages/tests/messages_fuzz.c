@@ -25,7 +25,9 @@ static int64_t fuzz_time(uint8_t sel) {
 }
 
 static uint16_t stored_kind(uint8_t sel) {
-    uint8_t pick = (uint8_t)(sel % 8U);
+    uint8_t pick = (uint8_t)(sel % 10U);
+    if (pick == 8U) return MAIL_RECEIVE_MESSAGE;
+    if (pick == 9U) return MAIL_RECEIVE_WINDOW;
     return (uint16_t)(MAIL_THREAD_OPENED + pick);
 }
 
@@ -42,6 +44,8 @@ static void fill_stored_event(const uint8_t *chunk, evtest_event *event, uint8_t
     else if (kind == MAIL_MESSAGE_REMOVED) event->len = MAIL_MESSAGE_REMOVED_BYTES;
     else if (kind == MAIL_RETENTION_SET) event->len = MAIL_RETENTION_SET_BYTES;
     else if (kind == MAIL_REJECTED) event->len = MAIL_REJECTED_BYTES;
+    else if (kind == MAIL_RECEIVE_MESSAGE) event->len = MAIL_RECEIVE_MESSAGE_BYTES;
+    else if (kind == MAIL_RECEIVE_WINDOW) event->len = MAIL_RECEIVE_WINDOW_BYTES;
     else event->len = MAIL_STATE_CHANGED_BYTES;
 }
 
@@ -79,6 +83,8 @@ static void check_selectors_safe(void) {
     (void)mail_messages_removal_queue(book, INT64_MAX, queue, 4);
     (void)mail_messages_thread(book, hash, listed, 4);
     (void)mail_messages_blob_fate(book, hash);
+    int64_t closes = 0;
+    (void)mail_messages_window_closes_utc(book, hash, &closes);
 }
 
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {

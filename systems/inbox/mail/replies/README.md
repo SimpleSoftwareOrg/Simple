@@ -49,9 +49,12 @@ When `mail.reply_sent` arrives (or `mail.reply_resolve_unknown` resolves as `sen
 
 - Each channel has a configurable `window_s` (`0..31536000`) set by `mail.set_answer_window`.
 - `0` means no limit. Because `reading.md` names no numeric channel window, every channel defaults to `0`.
-- For `window_s > 0`, `closes_utc = last_inbound_utc + window_s` (saturating at `INT64_MAX`).
-- Approval is allowed when `now_utc < closes_utc` and refused at `now_utc >= closes_utc`.
-- A refusal emits `mail.reply_rejected` with `reason = 12` and `detail_utc = closes_utc`.
+- For `window_s > 0`, `channel_close = last_inbound_utc + window_s` (saturating at `INT64_MAX`).
+- Each thread also records the latest inbound message's `window_closes_utc` folded from `mail.receive_window`.
+- Approval is refused when either limit is passed (`now_utc >= limit`). If both are passed, the earlier limit wins.
+- Channel refusal emits `mail.reply_rejected` with `reason = 12` and `detail_utc = channel_close`.
+- Record refusal emits `mail.reply_rejected` with `reason = 17` and `detail_utc = record_close`.
+- Old logs without `mail.receive_window` leave `has_record_close = 0` and enforce only the channel setting.
 
 ## Rejection reason codes
 
@@ -73,12 +76,14 @@ When `mail.reply_sent` arrives (or `mail.reply_resolve_unknown` resolves as `sen
 | 14 | `UNKNOWN_LOCKED` | A reply with unknown outcome cannot be made ready until a person resolves it. |
 | 15 | `BAD_WINDOW` | The answer window exceeds the allowed maximum of 31536000 seconds. |
 | 16 | `DUPLICATE` | A reply with this thread and nonce already exists. |
+| 17 | `RECORD_WINDOW_CLOSED` | The far-side answer window for this record has already closed. |
 
 ## Capacities and eviction
 
 - `MAIL_REPLIES_CAP = 256` replies (at most 256 open replies).
 - `MAIL_REPLIES_THREADS_CAP = 256` tracked threads, `MAIL_REPLIES_MARK_BATCH = 8` recent messages per thread.
-- `mail_replies_book` is 125,080 bytes (`mail_reply_slot` 224 B, `mail_reply_thread_slot` 264 B, window slot 8 B).
+- `mail_replies_book` is 221,408 bytes (`mail_reply_slot` 224 B, `mail_reply_thread_slot` 640 B, `mail_reply_inbound_ref` 64 B,
+  `mail_reply_pending_ext` 72 B, window slot 8 B).
 - At most one reply per thread may be in state `ready` (in flight) at a time.
 - When the table is full, a new draft evicts the oldest closed reply (`sent` or `withdrawn` by `closed_utc`, tie-break
   `reply_id`). If all 256 slots are open, the new draft is refused with `FULL` (1).

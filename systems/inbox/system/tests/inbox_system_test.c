@@ -63,8 +63,8 @@ static void t_inbox_system_declaration_and_budgets_pinned(ctest_t *test) {
     check_subsystems_and_instances(test);
     CHECK(test, inbox_system.foreign == &inbox_foreign);
     CHECK_EQ_U64(test, inbox_system.shared_count, 0);
-    CHECK_EQ_U64(test, inbox_system.input_count, 26);
-    CHECK_EQ_U64(test, inbox_system.outlet_count, 9);
+    CHECK_EQ_U64(test, inbox_system.input_count, 27);
+    CHECK_EQ_U64(test, inbox_system.outlet_count, 10);
     CHECK_EQ_U64(test, inbox_system.step_bytes, 2097152);
     CHECK_EQ_U64(test, inbox_system.inbox_bytes, 196608);
     CHECK_EQ_U64(test, inbox_system.inbox_inputs, 8);
@@ -88,6 +88,19 @@ static void t_message_ready_and_mail_receive_layout_match(ctest_t *test) {
                  offsetof(mail_receive_message, channel));
     CHECK_EQ_U64(test, offsetof(sources_message_ready, reserved),
                  offsetof(mail_receive_message, reserved));
+}
+
+static void t_message_window_and_mail_receive_window_layout_match(ctest_t *test) {
+    CHECK_EQ_U64(test, sizeof(sources_message_window), 48);
+    CHECK_EQ_U64(test, sizeof(mail_receive_window), 48);
+    CHECK_EQ_U64(test, offsetof(sources_message_window, ext_id_hash),
+                 offsetof(mail_receive_window, ext_id_hash));
+    CHECK_EQ_U64(test, offsetof(sources_message_window, window_closes_utc),
+                 offsetof(mail_receive_window, window_closes_utc));
+    CHECK_EQ_U64(test, offsetof(sources_message_window, channel),
+                 offsetof(mail_receive_window, channel));
+    CHECK_EQ_U64(test, offsetof(sources_message_window, reserved),
+                 offsetof(mail_receive_window, reserved));
 }
 
 static void check_inbox_selectors_present(ctest_t *test) {
@@ -120,5 +133,7 @@ static void t_inbox_blob_fate_tracks_unknown_hash(ctest_t *test) {
 CTEST_SUITE("inbox_system",
             {"inbox_system_declaration_and_budgets_pinned", t_inbox_system_declaration_and_budgets_pinned},
             {"message_ready_and_mail_receive_layout_match", t_message_ready_and_mail_receive_layout_match},
+            {"message_window_and_mail_receive_window_layout_match",
+             t_message_window_and_mail_receive_window_layout_match},
             {"inbox_plan_builds_in_both_modes", t_inbox_plan_builds_in_both_modes},
             {"inbox_blob_fate_tracks_unknown_hash", t_inbox_blob_fate_tracks_unknown_hash})

@@ -143,6 +143,11 @@ static void t_person_marks_seen_and_answered_update_waiting(ctest_t *test) {
     CHECK_EQ_U64(test, waiting.total, 1);
 }
 
+static void flow_check_removed_fate(ctest_t *test, const uint8_t text_hash[MAIL_HASH_BYTES]) {
+    CHECK_EQ_U64(test, mail_messages_blob_fate(inbox_bench_mail(&flow_bench), text_hash), 2);
+    CHECK_EQ_U64(test, inbox_blob_fate(NULL, text_hash), 2);
+}
+
 static void t_retention_sweep_removes_text_refs_and_keeps_records(ctest_t *test) {
     static const char body[] =
         "{\"ok\":true,\"result\":["
@@ -164,7 +169,7 @@ static void t_retention_sweep_removes_text_refs_and_keeps_records(ctest_t *test)
     CHECK_EQ_U64(test, inbox_bench_count_log_kind(&flow_bench, MAIL_MESSAGE_REMOVED), 0);
     CHECK(test, inbox_bench_tick(&flow_bench, 2U));
     CHECK_EQ_U64(test, inbox_bench_count_log_kind(&flow_bench, MAIL_MESSAGE_REMOVED), 1);
-    CHECK_EQ_U64(test, mail_messages_blob_fate(inbox_bench_mail(&flow_bench), text_hash), 0);
+    flow_check_removed_fate(test, text_hash);
     slot = mail_messages_find(inbox_bench_mail(&flow_bench), msg_id);
     CHECK(test, slot != NULL);
     CHECK_EQ_U64(test, slot->state, 5);
@@ -428,14 +433,14 @@ static bool flow_seed_webhook_dm_with_split_windows(ctest_t *test, uint8_t out_t
     return flow_draft_model_reply(out_thread_id, 0x44, out_reply_id, out_draft);
 }
 
-static void t_webhook_dm_reply_channel_window_wins_inside_close(ctest_t *test) {
+static void t_webhook_dm_reply_record_window_wins_inside_close(ctest_t *test) {
     uint8_t thread_id[MAIL_ID_BYTES];
     uint8_t reply_id[MAIL_ID_BYTES];
     mail_reply_draft draft;
     mail_reply_approve approve;
     mail_reply_ready ready;
     CHECK(test, flow_seed_webhook_dm_with_split_windows(test, thread_id, reply_id, &draft));
-    CHECK(test, inbox_bench_tick(&flow_bench, 3001));
+    CHECK(test, inbox_bench_tick(&flow_bench, 2999));
     memset(&approve, 0, sizeof approve);
     memcpy(approve.reply_id, reply_id, MAIL_ID_BYTES);
     memcpy(approve.expected_hash, draft.text_hash, MAIL_HASH_BYTES);
@@ -455,7 +460,7 @@ static void t_webhook_dm_reply_refused_one_second_after_window_closes(ctest_t *t
     mail_reply_approve approve;
     mail_reply_rejected rejected;
     CHECK(test, flow_seed_webhook_dm_with_split_windows(test, thread_id, reply_id, &draft));
-    CHECK(test, inbox_bench_tick(&flow_bench, 86401));
+    CHECK(test, inbox_bench_tick(&flow_bench, 3001));
     memset(&approve, 0, sizeof approve);
     memcpy(approve.reply_id, reply_id, MAIL_ID_BYTES);
     memcpy(approve.expected_hash, draft.text_hash, MAIL_HASH_BYTES);
@@ -463,8 +468,8 @@ static void t_webhook_dm_reply_refused_one_second_after_window_closes(ctest_t *t
     approve.person = 9;
     CHECK(test, inbox_bench_approve_reply(&flow_bench, &approve));
     CHECK(test, inbox_bench_last_reply_reject(&flow_bench, &rejected));
-    CHECK_EQ_U64(test, rejected.reason, MAIL_REPLY_REJECT_WINDOW_CLOSED);
-    CHECK_EQ_I64(test, rejected.detail_utc, 1770026400);
+    CHECK_EQ_U64(test, rejected.reason, MAIL_REPLY_REJECT_RECORD_WINDOW_CLOSED);
+    CHECK_EQ_I64(test, rejected.detail_utc, 1769943000);
     CHECK_EQ_U64(test, mail_replies_find(inbox_bench_replies(&flow_bench), reply_id)->state, 1);
 }
 
@@ -489,7 +494,7 @@ CTEST_SUITE("inbox_flow",
              t_webhook_dm_and_comment_wait_with_windows_and_dedup},
             {"webhook_wrong_account_and_malformed_drop_without_records",
              t_webhook_wrong_account_and_malformed_drop_without_records},
-            {"webhook_dm_reply_channel_window_wins_inside_close",
-             t_webhook_dm_reply_channel_window_wins_inside_close},
+            {"webhook_dm_reply_record_window_wins_inside_close",
+             t_webhook_dm_reply_record_window_wins_inside_close},
             {"webhook_dm_reply_refused_one_second_after_window_closes",
              t_webhook_dm_reply_refused_one_second_after_window_closes})

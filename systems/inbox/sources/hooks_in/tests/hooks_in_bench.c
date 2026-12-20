@@ -183,6 +183,15 @@ bool hooks_in_bench_read_ready(uint32_t occur, sources_message_ready *out_event)
     return true;
 }
 
+bool hooks_in_bench_read_window(uint32_t occur, sources_message_window *out_event) {
+    ev_head head;
+    const unsigned char *payload = NULL;
+    if (!hooks_in_bench_find_kind(SOURCES_MESSAGE_WINDOW, occur, &head, &payload)) return false;
+    if (head.len != sizeof *out_event) return false;
+    memcpy(out_event, payload, sizeof *out_event);
+    return true;
+}
+
 bool hooks_in_bench_read_span(uint32_t occur, sources_text_span *out_event) {
     ev_head head;
     const unsigned char *payload = NULL;

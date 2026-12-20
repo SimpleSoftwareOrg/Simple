@@ -46,6 +46,7 @@ bool hooks_in_bench_output(uint32_t index, ev_head *head, const unsigned char **
 uint32_t hooks_in_bench_count_kind(uint16_t kind);
 bool hooks_in_bench_find_kind(uint16_t kind, uint32_t occur, ev_head *head, const unsigned char **payload);
 bool hooks_in_bench_read_ready(uint32_t occur, sources_message_ready *out_event);
+bool hooks_in_bench_read_window(uint32_t occur, sources_message_window *out_event);
 bool hooks_in_bench_read_span(uint32_t occur, sources_text_span *out_event);
 bool hooks_in_bench_read_seen(uint32_t occur, sources_hook_seen *out_event);
 bool hooks_in_bench_read_ended(uint32_t occur, sources_hook_ended *out_event);

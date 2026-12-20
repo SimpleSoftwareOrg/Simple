@@ -83,9 +83,16 @@ static void bench_record_request(inbox_bench *bench, const unsigned char *payloa
     bench->request_count += 1U;
 }
 
-static void bench_queue_ready(inbox_bench *bench, const unsigned char *payload, uint32_t len) {
-    if (len != sizeof(mail_receive_message) || bench->pending_count >= INBOX_BENCH_FORWARD_MAX) return;
-    memcpy(&bench->pending_mail[bench->pending_count], payload, sizeof(mail_receive_message));
+static void bench_queue_forward(inbox_bench *bench, uint16_t kind, const unsigned char *payload, uint32_t len) {
+    inbox_bench_forward *slot;
+    uint16_t len_u16 = 0;
+    if (len == 0 || len > sizeof slot->bytes || bench->pending_count >= INBOX_BENCH_FORWARD_MAX) return;
+    memcpy(&len_u16, &len, sizeof len_u16);
+    slot = &bench->pending_mail[bench->pending_count];
+    slot->kind = kind;
+    slot->len = len_u16;
+    memset(slot->reserved, 0, sizeof slot->reserved);
+    memcpy(slot->bytes, payload, len);
     bench->pending_count += 1U;
 }
 
@@ -97,7 +104,12 @@ static void bench_collect_outputs(inbox_bench *bench, uint32_t start, uint32_t t
         bench->total_records += 1U;
         if (offset > start) {
             if (rec.head.kind == SOURCES_OUTCALL_REQUEST) bench_record_request(bench, rec.payload, rec.head.len);
-            if (rec.head.kind == SOURCES_MESSAGE_READY) bench_queue_ready(bench, rec.payload, rec.head.len);
+            if (rec.head.kind == SOURCES_MESSAGE_READY && rec.head.len == sizeof(mail_receive_message)) {
+                bench_queue_forward(bench, MAIL_RECEIVE_MESSAGE, rec.payload, rec.head.len);
+            }
+            if (rec.head.kind == SOURCES_MESSAGE_WINDOW && rec.head.len == sizeof(mail_receive_window)) {
+                bench_queue_forward(bench, MAIL_RECEIVE_WINDOW, rec.payload, rec.head.len);
+            }
         }
         offset += rec.size;
     }
@@ -122,14 +134,14 @@ static evstep_rc bench_run_one(inbox_bench *bench, const inbox_bench_event *even
 
 static evstep_rc bench_flush_mail(inbox_bench *bench) {
     while (bench->pending_count > 0) {
-        mail_receive_message msg = bench->pending_mail[0];
-        inbox_bench_event event = {.kind = MAIL_RECEIVE_MESSAGE, .payload = &msg, .len = sizeof msg};
+        inbox_bench_forward item = bench->pending_mail[0];
+        inbox_bench_event event = {.kind = item.kind, .payload = item.bytes, .len = item.len};
         if (bench->pending_count > 1) {
             memmove(&bench->pending_mail[0], &bench->pending_mail[1],
                     (size_t)(bench->pending_count - 1U) * sizeof bench->pending_mail[0]);
         }
         bench->pending_count -= 1U;
-        bench->forwarded_count += 1U;
+        if (item.kind == MAIL_RECEIVE_MESSAGE) bench->forwarded_count += 1U;
         evstep_rc status = bench_run_one(bench, &event);
         if (status != EVSTEP_DONE) return status;
     }

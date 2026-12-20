@@ -86,6 +86,13 @@ typedef struct inbox_bench_hook_spec {
     uint8_t reserved;
 } inbox_bench_hook_spec;
 
+typedef struct inbox_bench_forward {
+    uint16_t kind;
+    uint16_t len;
+    uint8_t reserved[4];
+    uint8_t bytes[MAIL_RECEIVE_MESSAGE_BYTES];
+} inbox_bench_forward;
+
 typedef struct inbox_bench {
     const ev_system *systems[INBOX_BENCH_SYSTEMS];
     ev_system front;
@@ -107,7 +114,7 @@ typedef struct inbox_bench {
     uint32_t request_count;
     inbox_bench_blob blobs[INBOX_BENCH_BLOBS_MAX];
     uint32_t blob_count;
-    mail_receive_message pending_mail[INBOX_BENCH_FORWARD_MAX];
+    inbox_bench_forward pending_mail[INBOX_BENCH_FORWARD_MAX];
     uint32_t pending_count;
     uint32_t total_records;
     uint32_t forwarded_count;

@@ -33,7 +33,13 @@ static void t_limits_pinned_by_value(ctest_t *test) {
     CHECK_EQ_U64(test, MAIL_MESSAGES_CAP, 1024);
     CHECK_EQ_U64(test, MAIL_THREADS_CAP, 256);
     CHECK_EQ_U64(test, MAIL_SWEEP_MAX, 32);
-    CHECK_EQ_U64(test, sizeof(mail_messages_book), 149648);
+    CHECK_EQ_U64(test, MAIL_REMOVED_HASHES_CAP, 1024);
+    CHECK_EQ_U64(test, MAIL_FATE_UNKNOWN, 0);
+    CHECK_EQ_U64(test, MAIL_FATE_PRESENT, 1);
+    CHECK_EQ_U64(test, MAIL_FATE_REMOVED, 2);
+    CHECK_EQ_U64(test, sizeof(mail_message_slot), 176);
+    CHECK_EQ_U64(test, sizeof(mail_pending_ext), 72);
+    CHECK_EQ_U64(test, sizeof(mail_messages_book), 223456);
 }
 
 static void t_full_of_waiting_messages_refuses_new_message(ctest_t *test) {
@@ -116,9 +122,51 @@ static void t_threads_cap_evicts_non_waiting_thread(ctest_t *test) {
     CHECK_EQ_U64(test, messages_bench_book()->thread_count, 256);
 }
 
+static void fold_one_removal(uint32_t number, uint8_t out_hash[32]) {
+    mail_message_received recv;
+    mail_message_removed rem;
+    memset(&recv, 0, sizeof recv);
+    messages_bench_hash(recv.message_id, 0x22, number);
+    messages_bench_hash(recv.thread_id, 0x7A, 1);
+    messages_bench_hash(recv.text_hash, 0xD4, number);
+    messages_bench_hash(recv.sender_hash, 0x5E, number);
+    recv.channel = 1;
+    recv.received_utc = 1000;
+    memcpy(out_hash, recv.text_hash, 32);
+    (void)messages_bench_fold_stored(MAIL_MESSAGE_RECEIVED, &recv, sizeof recv);
+    memset(&rem, 0, sizeof rem);
+    memcpy(rem.message_id, recv.message_id, 16);
+    memcpy(rem.blob_hash, recv.text_hash, 32);
+    rem.channel = 1;
+    rem.reason = 1;
+    rem.removed_utc = 2000;
+    (void)messages_bench_fold_stored(MAIL_MESSAGE_REMOVED, &rem, sizeof rem);
+}
+
+static void t_removed_hash_ring_forgets_oldest_past_1024(ctest_t *test) {
+    uint8_t first_hash[32];
+    uint8_t second_hash[32];
+    uint8_t last_hash[32];
+    uint8_t temp_hash[32];
+    CHECK(test, messages_bench_open());
+    fold_one_removal(1, first_hash);
+    fold_one_removal(2, second_hash);
+    for (uint32_t number = 3; number <= 1024; number++) {
+        fold_one_removal(number, temp_hash);
+    }
+    CHECK_EQ_U64(test, messages_bench_book()->removed_count, 1024);
+    CHECK_EQ_U64(test, mail_messages_blob_fate(messages_bench_book(), first_hash), 2);
+    fold_one_removal(1025, last_hash);
+    CHECK_EQ_U64(test, messages_bench_book()->removed_count, 1024);
+    CHECK_EQ_U64(test, mail_messages_blob_fate(messages_bench_book(), first_hash), 0);
+    CHECK_EQ_U64(test, mail_messages_blob_fate(messages_bench_book(), second_hash), 2);
+    CHECK_EQ_U64(test, mail_messages_blob_fate(messages_bench_book(), last_hash), 2);
+}
+
 CTEST_SUITE("messages_capacity",
             {"limits_pinned_by_value", t_limits_pinned_by_value},
             {"full_of_waiting_messages_refuses_new_message", t_full_of_waiting_messages_refuses_new_message},
             {"evicts_oldest_answered_or_dropped_first", t_evicts_oldest_answered_or_dropped_first},
             {"threads_cap_refuses_when_all_wait", t_threads_cap_refuses_when_all_wait},
-            {"threads_cap_evicts_non_waiting_thread", t_threads_cap_evicts_non_waiting_thread})
+            {"threads_cap_evicts_non_waiting_thread", t_threads_cap_evicts_non_waiting_thread},
+            {"removed_hash_ring_forgets_oldest_past_1024", t_removed_hash_ring_forgets_oldest_past_1024})

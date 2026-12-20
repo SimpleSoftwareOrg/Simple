@@ -48,11 +48,12 @@ enum {
     SOURCES_SUBMIT_SETTINGS = SOURCES_SCOPE * EV_SCOPE_KINDS + 32,
     SOURCES_SUBMIT_SEEN = SOURCES_SCOPE * EV_SCOPE_KINDS + 33,
     SOURCES_SUBMIT_REFUSED = SOURCES_SCOPE * EV_SCOPE_KINDS + 34,
-    SOURCES_SUBMIT_ANSWERED = SOURCES_SCOPE * EV_SCOPE_KINDS + 35
+    SOURCES_SUBMIT_ANSWERED = SOURCES_SCOPE * EV_SCOPE_KINDS + 35,
+    SOURCES_MESSAGE_WINDOW = SOURCES_SCOPE * EV_SCOPE_KINDS + 36
 };
 
 enum {
-    SOURCES_ENTRIES = 36,
+    SOURCES_ENTRIES = 37,
     SOURCES_LIBRARIES = 5,
     SOURCES_HASH_BYTES = 32,
     SOURCES_CHANNEL_TELEGRAM = 1,
@@ -164,7 +165,8 @@ enum {
     SOURCES_SUBMIT_SETTINGS_BYTES = 144,
     SOURCES_SUBMIT_SEEN_BYTES = 80,
     SOURCES_SUBMIT_REFUSED_BYTES = 40,
-    SOURCES_SUBMIT_ANSWERED_BYTES = 40
+    SOURCES_SUBMIT_ANSWERED_BYTES = 40,
+    SOURCES_MESSAGE_WINDOW_BYTES = 48
 };
 
 enum {
@@ -260,6 +262,13 @@ typedef struct sources_message_ready {
     uint8_t channel;
     uint8_t reserved[3];
 } sources_message_ready;
+
+typedef struct sources_message_window {
+    uint8_t ext_id_hash[SOURCES_HASH_BYTES];
+    int64_t window_closes_utc;
+    uint8_t channel;
+    uint8_t reserved[7];
+} sources_message_window;
 
 typedef struct sources_review_seen {
     uint8_t thread_key_hash[SOURCES_HASH_BYTES];
@@ -430,6 +439,8 @@ _Static_assert(sizeof(sources_submit_seen) == SOURCES_SUBMIT_SEEN_BYTES, "source
 _Static_assert(sizeof(sources_submit_refused) == SOURCES_SUBMIT_REFUSED_BYTES, "sources.submit_refused is 40 bytes");
 _Static_assert(sizeof(sources_submit_answered) == SOURCES_SUBMIT_ANSWERED_BYTES,
                "sources.submit_answered is 40 bytes");
+_Static_assert(sizeof(sources_message_window) == SOURCES_MESSAGE_WINDOW_BYTES,
+               "sources.message_window is 48 bytes");
 
 extern const ev_entry sources_poll_started_entry;
 extern const ev_entry sources_poll_ended_entry;
@@ -455,6 +466,7 @@ extern const ev_entry sources_submit_settings_entry;
 extern const ev_entry sources_submit_seen_entry;
 extern const ev_entry sources_submit_refused_entry;
 extern const ev_entry sources_submit_answered_entry;
+extern const ev_entry sources_message_window_entry;
 extern const declare_tool sources_submit_rows[];
 extern const declare_table sources_submit_table;
 extern const ev_catalog sources_catalog;

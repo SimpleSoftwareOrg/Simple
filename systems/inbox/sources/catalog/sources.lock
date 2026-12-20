@@ -159,4 +159,7 @@ range field call.args_bytes 0 65472
 range field text_bytes 0 256
 range field outcome 1 6
 range field reason 0 11
-head 36 324e30e2fcf1145e6c24e38b4c3e1f49b4b7d06f62b39a024d732595c4245ef5
+36 sources.message_window 2cfa3af9df8894fdca5991793aa9b2b124cb42c9cabc41bd550f9cb2ae30fbf1
+range field window_closes_utc 1 9223372036854775807
+range field channel 1 16
+head 37 6d03a80a94ce9828af1e931d0ffc53f6a9ca2dfd38d5c845d501c9acccb5c142

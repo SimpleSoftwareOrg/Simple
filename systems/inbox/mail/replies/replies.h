@@ -43,22 +43,37 @@ typedef struct mail_reply_slot {
 
 typedef struct mail_reply_inbound_ref {
     uint8_t message_id[MAIL_ID_BYTES];
+    uint8_t ext_id_hash[MAIL_HASH_BYTES];
     int64_t received_utc;
+    int64_t window_closes_utc;
 } mail_reply_inbound_ref;
 
 typedef struct mail_reply_thread_slot {
     uint8_t thread_id[MAIL_ID_BYTES];
     uint8_t recipient_mark_hash[MAIL_HASH_BYTES];
+    uint8_t last_ext_id_hash[MAIL_HASH_BYTES];
+    uint8_t last_inbound_id[MAIL_ID_BYTES];
     int64_t opened_utc;
     int64_t last_inbound_utc;
+    int64_t record_closes_utc;
     mail_reply_inbound_ref recent[MAIL_REPLIES_MARK_BATCH];
     uint8_t channel;
     uint8_t used;
     uint8_t mark_set;
     uint8_t has_inbound;
     uint8_t recent_count;
-    uint8_t reserved[3];
+    uint8_t has_record_close;
+    uint8_t reserved[2];
 } mail_reply_thread_slot;
+
+typedef struct mail_reply_pending_ext {
+    uint8_t ext_id_hash[MAIL_HASH_BYTES];
+    uint8_t message_id[MAIL_ID_BYTES];
+    uint8_t thread_id[MAIL_ID_BYTES];
+    uint8_t channel;
+    uint8_t used;
+    uint8_t reserved[6];
+} mail_reply_pending_ext;
 
 typedef struct mail_reply_window_slot {
     uint32_t window_s;
@@ -70,6 +85,7 @@ typedef struct mail_replies_book {
     mail_reply_slot replies[MAIL_REPLIES_CAP];
     mail_reply_thread_slot threads[MAIL_REPLIES_THREADS_CAP];
     mail_reply_window_slot windows[MAIL_CHANNELS_MAX];
+    mail_reply_pending_ext pending_ext;
     uint32_t reply_count;
     uint32_t open_count;
     uint32_t thread_count;
@@ -83,10 +99,11 @@ typedef struct replies_state {
 } replies_state;
 
 _Static_assert(sizeof(mail_reply_slot) == 224, "mail_reply_slot is 224 bytes");
-_Static_assert(sizeof(mail_reply_inbound_ref) == 24, "mail_reply_inbound_ref is 24 bytes");
-_Static_assert(sizeof(mail_reply_thread_slot) == 264, "mail_reply_thread_slot is 264 bytes");
+_Static_assert(sizeof(mail_reply_inbound_ref) == 64, "mail_reply_inbound_ref is 64 bytes");
+_Static_assert(sizeof(mail_reply_thread_slot) == 640, "mail_reply_thread_slot is 640 bytes");
 _Static_assert(sizeof(mail_reply_window_slot) == 8, "mail_reply_window_slot is 8 bytes");
-_Static_assert(sizeof(mail_replies_book) == 125080, "mail_replies_book is 125080 bytes");
+_Static_assert(sizeof(mail_reply_pending_ext) == 72, "mail_reply_pending_ext is 72 bytes");
+_Static_assert(sizeof(mail_replies_book) == 221408, "mail_replies_book is 221408 bytes");
 
 extern const ev_module replies_module;
 

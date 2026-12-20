@@ -12,10 +12,10 @@ System number 8 (after `venue` 1, `money` 2, `outside` 3, `front` 4, `trade` 5, 
 
 | Subsystem | Scope | Package | Role |
 |---|---:|---|---|
-| `mail` | 1 | `mail/catalog` | 33-entry `inbox.mail` catalog (`clock` library), lock file, tests |
+| `mail` | 1 | `mail/catalog` | 34-entry `inbox.mail` catalog (`clock` library), lock file, tests |
 | `mail` | 1 | `mail/messages` | Pure state module: messages, threads, retention sweep, eviction, selectors, fuzz target |
 | `mail` | 1 | `mail/replies` | Pure state module: reply drafts, disclosure flag, answer windows, approval, outcomes, fuzz target |
-| `sources` | 2 | `sources/catalog` | 36-entry `inbox.sources` catalog (`clock`, `io`, `outcall`, `call`, `declare` libraries), lock file, tool rows, tests |
+| `sources` | 2 | `sources/catalog` | 37-entry `inbox.sources` catalog (`clock`, `io`, `outcall`, `call`, `declare` libraries), lock file, tool rows, tests |
 | `sources` | 2 | `sources/telegram_in` | Pure Telegram Bot API polling module, request codec, streaming JSON parser, fuzz target |
 | `sources` | 2 | `sources/reviews_in` | Pure business profile reviews polling module with token refresh, parser, fuzz target |
 | `sources` | 2 | `sources/hooks_in` | Pure inbound webhook parser for page and instagram bodies, blob-fed, fuzz target |
@@ -29,11 +29,13 @@ System number 8 (after `venue` 1, `money` 2, `outside` 3, `front` 4, `trade` 5, 
 
 No `ev_route` crosses into or out of another system yet; no application links `systems/inbox`.
 Inside `inbox`, `evwire` and `evreach` forbid self-routes and cross-subsystem handler binds that emit non-wake events,
-so the host loop carries `sources.message_ready` to `mail.receive_message` (identical 136-byte fixed layout).
+so the host loop carries `sources.message_ready` to `mail.receive_message` (136 B) and `sources.message_window` to
+`mail.receive_window` (48 B) in FIFO order.
 
 | From | Entry | To | Kind / Role |
 |---|---|---|---|
-| `sources` (`telegram_in`, `reviews_in`, `hooks_in`, `submit_ask`) | `sources.message_ready` (outlet) | `mail` (`messages`) | `mail.receive_message` (input, forwarded by host) |
+| `sources` (`telegram_in`, `reviews_in`, `hooks_in`, `submit_ask`) | `sources.message_ready` (outlet) | `mail` (`messages`, `replies`) | `mail.receive_message` (input, forwarded by host) |
+| `sources` (`hooks_in`) | `sources.message_window` (outlet) | `mail` (`messages`, `replies`) | `mail.receive_window` (input, forwarded by host) |
 | `sources` (`telegram_in`, `reviews_in`) | `outcall.want` | `sources` (`outcall.queue`) | Internal subsystem queue request |
 | `sources` (`outcall.queue`) | `outcall.go` | `sources` (`telegram_in`, `reviews_in`) | Internal subsystem dispatch with `go_seq` |
 | `sources` (`telegram_in`, `reviews_in`) | `outcall.request` (outlet) | HTTPS driver | External outgoing call (names secrets only) |
@@ -56,28 +58,30 @@ so the host loop carries `sources.message_ready` to `mail.receive_message` (iden
 
 ## What is external
 
-- All 33 `inbox.mail` entries and all 36 `inbox.sources` entries are marked `EV_EXTERNAL`.
-- Declared inputs (26): the 16 `mail` inputs, `sources` `clock.tick`, `outcall.answered`, `io.blob_stored`,
+- All 34 `inbox.mail` entries and all 37 `inbox.sources` entries are marked `EV_EXTERNAL`.
+- Declared inputs (27): the 17 `mail` inputs, `sources` `clock.tick`, `outcall.answered`, `io.blob_stored`,
   `chat_added`, `chat_removed`, `settings_set`, `reviews_settings`, `hook_received`, `hook_settings`,
   and `sources.submit_settings`.
-- Declared outlets (9): `mail.reply_ready`, `outcall.request`, `clock.wake`, `message_ready`, `poll_started`,
-  `poll_ended`, `text_span`, `review_seen`, and `sources.submit_answered`.
+- Declared outlets (10): `mail.reply_ready`, `outcall.request`, `clock.wake`, `message_ready`, `message_window`,
+  `poll_started`, `poll_ended`, `text_span`, `review_seen`, and `sources.submit_answered`.
 - No secret, raw chat id, raw account id, reviewer display name, or message/comment text enters any event.
 
-## Answer window gap between `hooks_in` and `mail.replies`
+## Answer window propagation from `hooks_in` to `mail.replies`
 
-`sources.hook_seen` carries a per-record `window_closes_utc` computed from the webhook body's `item_utc` and
-`hooks_in`'s configured window. `sources.message_ready` and `mail.receive_message` (136 B) carry no timestamp or
-close time. `mail.replies` therefore enforces only its per-channel `mail.set_answer_window` setting relative to the
-host event header's `received_utc` (default 0 means no window limit). The system test pins that `mail.replies`'s
-per-channel setting wins.
+`hooks_in` emits `sources.message_window` (48 B) immediately after `sources.message_ready` with the record's
+`window_closes_utc`. The host forwards it as `mail.receive_window`. `mail.messages` folds it into the message slot
+(exposed via `mail_messages_window_closes_utc`), and `mail.replies` folds it into the thread slot (the latest inbound
+message's close time rules). Approval is refused when either limit is passed: reason `17` for the per-record close time,
+or reason `12` for the per-channel `mail.set_answer_window` setting (default 0 means no channel limit).
 
 ## Retention promise and remaining gap
 
 `mail.messages` removes each message's `text_hash`, `sender_hash`, and `text_bytes` reference once its retention
 deadline passes (default 30 days open, 7 days closed, configurable 1..365 days per channel). It emits
-`mail.message_removed` once per message and keeps the small metadata record in terminal state `removed` (5).
-`inbox_blob_fate(context, hash)` returns `1` while any non-removed message holds `hash`, and `0` once none do.
+`mail.message_removed` once per message, keeps the small metadata record in terminal state `removed` (5), and records
+the removed hash in a 1,024-entry ring (oldest overwritten beyond capacity, then answering `0`).
+`inbox_blob_fate(context, hash)` returns `0` unknown, `1` present while any non-removed message holds `hash`, or `2`
+removed once the last reference has been swept.
 
 **Remaining gap:** each message text does not yet have its own removable blob. A driver change is still needed to
 slice each decoded text range from `sources.text_span` and store it under `text_hash` in a removable blob store.

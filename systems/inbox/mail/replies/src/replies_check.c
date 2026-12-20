@@ -26,6 +26,7 @@ static const char *const MAIL_REPLY_REASON_TEXTS[] = {
     "A reply with unknown outcome cannot be made ready until a person resolves it.",
     "The answer window exceeds the allowed maximum of 31536000 seconds.",
     "A reply with this thread and nonce already exists.",
+    "The far-side answer window for this record has already closed.",
 };
 
 static const uint8_t MAIL_REPLY_MOVE_OK[8][8] = {
@@ -113,13 +114,58 @@ bool mail_reply_thread_older(const mail_reply_thread_slot *left, const mail_repl
     return memcmp(left->thread_id, right->thread_id, MAIL_ID_BYTES) < 0;
 }
 
-bool mail_reply_window_closed(const mail_replies_book *book, const mail_reply_thread_slot *thread,
-                              int64_t now_utc, int64_t *out_closes_utc) {
-    int64_t closes_utc = 0;
-    if (!mail_replies_window_closes_utc(book, thread, &closes_utc)) {
-        if (out_closes_utc != NULL) *out_closes_utc = 0;
-        return false;
+int64_t mail_reply_add_window_sat(int64_t base_utc, uint32_t window_s) {
+    int64_t delta = (int64_t)window_s;
+    if (base_utc > INT64_MAX - delta) return INT64_MAX;
+    return base_utc + delta;
+}
+
+bool mail_reply_derive_msg_id(uint8_t channel, const uint8_t ext_hash[MAIL_HASH_BYTES],
+                              const uint8_t thread_hash[MAIL_HASH_BYTES], uint8_t out_id[MAIL_ID_BYTES]) {
+    uint8_t preimage[1 + MAIL_HASH_BYTES + MAIL_HASH_BYTES];
+    uint8_t digest[MAIL_HASH_BYTES];
+    if (ext_hash == NULL || thread_hash == NULL || out_id == NULL) return false;
+    preimage[0] = channel;
+    memcpy(preimage + 1, ext_hash, MAIL_HASH_BYTES);
+    memcpy(preimage + 1 + MAIL_HASH_BYTES, thread_hash, MAIL_HASH_BYTES);
+    if (!sha256_of(preimage, sizeof preimage, digest)) return false;
+    memcpy(out_id, digest, MAIL_ID_BYTES);
+    return true;
+}
+
+bool mail_reply_derive_thread_id(uint8_t channel, const uint8_t thread_hash[MAIL_HASH_BYTES],
+                                 uint8_t out_id[MAIL_ID_BYTES]) {
+    uint8_t preimage[1 + MAIL_HASH_BYTES];
+    uint8_t digest[MAIL_HASH_BYTES];
+    if (thread_hash == NULL || out_id == NULL) return false;
+    preimage[0] = channel;
+    memcpy(preimage + 1, thread_hash, MAIL_HASH_BYTES);
+    if (!sha256_of(preimage, sizeof preimage, digest)) return false;
+    memcpy(out_id, digest, MAIL_ID_BYTES);
+    return true;
+}
+
+static uint8_t pick_closed_window(int64_t now_utc, int64_t record_close, int64_t channel_close,
+                                  int64_t *out_closes_utc) {
+    bool rec_hit = record_close > 0 && now_utc >= record_close;
+    bool ch_hit = channel_close > 0 && now_utc >= channel_close;
+    if (rec_hit && (!ch_hit || record_close <= channel_close)) {
+        if (out_closes_utc != NULL) *out_closes_utc = record_close;
+        return MAIL_REPLY_REJECT_RECORD_WINDOW_CLOSED;
     }
-    if (out_closes_utc != NULL) *out_closes_utc = closes_utc;
-    return now_utc >= closes_utc;
+    if (ch_hit) {
+        if (out_closes_utc != NULL) *out_closes_utc = channel_close;
+        return MAIL_REPLY_REJECT_WINDOW_CLOSED;
+    }
+    if (out_closes_utc != NULL) *out_closes_utc = 0;
+    return 0;
+}
+
+uint8_t mail_reply_window_check(const mail_replies_book *book, const mail_reply_thread_slot *thread,
+                                int64_t now_utc, int64_t *out_closes_utc) {
+    uint32_t window_s = mail_replies_window_s(book, thread->channel);
+    int64_t record_close = thread->has_record_close != 0 && thread->record_closes_utc > 0
+                               ? thread->record_closes_utc : 0;
+    int64_t channel_close = window_s > 0 ? mail_reply_add_window_sat(thread->last_inbound_utc, window_s) : 0;
+    return pick_closed_window(now_utc, record_close, channel_close, out_closes_utc);
 }

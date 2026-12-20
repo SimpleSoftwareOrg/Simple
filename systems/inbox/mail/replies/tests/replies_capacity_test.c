@@ -33,11 +33,12 @@ static void t_replies_limits_and_sizes_pinned(ctest_t *test) {
     CHECK_EQ_U64(test, MAIL_REPLIES_MARK_BATCH, 8);
     CHECK_EQ_U64(test, MAIL_REPLIES_WINDOW_DEFAULT_S, 0);
     CHECK_EQ_U64(test, sizeof(mail_reply_slot), 224);
-    CHECK_EQ_U64(test, sizeof(mail_reply_inbound_ref), 24);
-    CHECK_EQ_U64(test, sizeof(mail_reply_thread_slot), 264);
+    CHECK_EQ_U64(test, sizeof(mail_reply_inbound_ref), 64);
+    CHECK_EQ_U64(test, sizeof(mail_reply_thread_slot), 640);
     CHECK_EQ_U64(test, sizeof(mail_reply_window_slot), 8);
-    CHECK_EQ_U64(test, sizeof(mail_replies_book), 125080);
-    for (uint8_t reason = 0; reason <= 16; reason++) {
+    CHECK_EQ_U64(test, sizeof(mail_reply_pending_ext), 72);
+    CHECK_EQ_U64(test, sizeof(mail_replies_book), 221408);
+    for (uint8_t reason = 0; reason <= 17; reason++) {
         const char *text = mail_replies_reason_text(reason);
         CHECK(test, text != NULL && text[0] != '\0');
     }

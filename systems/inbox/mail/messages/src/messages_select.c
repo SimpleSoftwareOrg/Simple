@@ -198,14 +198,35 @@ size_t mail_messages_removal_queue(const mail_messages_book *book, int64_t now_u
     return count;
 }
 
+static bool hash_in_removed_ring(const mail_messages_book *book, const uint8_t hash[MAIL_HASH_BYTES]) {
+    uint32_t count = book->removed_count <= MAIL_REMOVED_HASHES_CAP
+                         ? book->removed_count : (uint32_t)MAIL_REMOVED_HASHES_CAP;
+    for (uint32_t index = 0; index < count; index++) {
+        if (memcmp(book->removed_hashes[index], hash, MAIL_HASH_BYTES) == 0) return true;
+    }
+    return false;
+}
+
 uint32_t mail_messages_blob_fate(const mail_messages_book *book, const uint8_t hash[MAIL_HASH_BYTES]) {
-    if (book == NULL || hash == NULL || mail_all_zero(hash, MAIL_HASH_BYTES)) return MAIL_FATE_NOT_LIVE;
+    if (book == NULL || hash == NULL || mail_all_zero(hash, MAIL_HASH_BYTES)) return MAIL_FATE_UNKNOWN;
     for (uint32_t index = 0; index < MAIL_MESSAGES_CAP; index++) {
         const mail_message_slot *slot = &book->messages[index];
         if (slot->state < MAIL_STATE_NEW || slot->state > MAIL_STATE_DROPPED) continue;
-        if (memcmp(slot->text_hash, hash, MAIL_HASH_BYTES) == 0) return MAIL_FATE_LIVE;
+        if (memcmp(slot->text_hash, hash, MAIL_HASH_BYTES) == 0) return MAIL_FATE_PRESENT;
     }
-    return MAIL_FATE_NOT_LIVE;
+    return hash_in_removed_ring(book, hash) ? MAIL_FATE_REMOVED : MAIL_FATE_UNKNOWN;
+}
+
+bool mail_messages_window_closes_utc(const mail_messages_book *book,
+                                     const uint8_t message_id[MAIL_ID_BYTES],
+                                     int64_t *out_closes_utc) {
+    const mail_message_slot *slot;
+    if (out_closes_utc != NULL) *out_closes_utc = 0;
+    if (book == NULL || message_id == NULL) return false;
+    slot = mail_messages_find(book, message_id);
+    if (slot == NULL || slot->state == MAIL_STATE_REMOVED || slot->window_closes_utc <= 0) return false;
+    if (out_closes_utc != NULL) *out_closes_utc = slot->window_closes_utc;
+    return true;
 }
 
 static bool removal_eligible(const mail_removal_item *item, const mail_removal_item *after,

@@ -23,9 +23,20 @@ static void init_parse_work(const hooks_in_book *book, const sources_hook_receiv
     work->ended.product = event->product;
 }
 
+static bool emit_item_window(const hooks_in_parse_work *work, uint16_t index, ev_out *out) {
+    sources_message_window window;
+    if (work->seen[index].window_closes_utc <= 0) return true;
+    memset(&window, 0, sizeof window);
+    memcpy(window.ext_id_hash, work->ready[index].ext_id_hash, SOURCES_HASH_BYTES);
+    window.window_closes_utc = work->seen[index].window_closes_utc;
+    window.channel = work->ready[index].channel;
+    return hooks_in_emit_message_window(out, &window);
+}
+
 static void emit_accepted_items(const hooks_in_parse_work *work, ev_out *out) {
     for (uint16_t index = 0; index < work->ended.accepted; index++) {
         if (!hooks_in_emit_message_ready(out, &work->ready[index])) return;
+        if (!emit_item_window(work, index, out)) return;
         if (!hooks_in_emit_text_span(out, &work->span[index])) return;
         if (!hooks_in_emit_seen(out, &work->seen[index])) return;
     }
