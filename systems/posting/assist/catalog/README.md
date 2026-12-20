@@ -1,9 +1,10 @@
 # posting.assist catalog
 
 The catalog of the `assist` subsystem of `systems/posting` (proposed system 7, scope 4, kinds from 16384).
-All 6 entries are external and consumed. No credential, token, or secret field exists in any entry.
+All 10 entries are external and consumed. No credential, token, or secret field exists in any entry.
 
 Design sources: [docs/posting/records.md](../../../../docs/posting/records.md),
+[docs/posting/channels.md](../../../../docs/posting/channels.md),
 [docs/posting/desk.md](../../../../docs/posting/desk.md), and
 [docs/posting/playbooks.md](../../../../docs/posting/playbooks.md).
 
@@ -17,6 +18,10 @@ Design sources: [docs/posting/records.md](../../../../docs/posting/records.md),
 | 3 | 16387 | `assist.job_reported` | 56 | text 768 | 856 |
 | 4 | 16388 | `assist.rejected` | 24 | none | 56 |
 | 5 | 16389 | `assist.playbook_set` | 40 | text 32 | 104 |
+| 6 | 16390 | `assist.manual_opened` | 80 | none | 112 |
+| 7 | 16391 | `assist.manual_link_recorded` | 32 | text 512 | 576 |
+| 8 | 16392 | `assist.manual_closed` | 32 | none | 64 |
+| 9 | 16393 | `assist.manual_alerted` | 32 | none | 64 |
 
 ## Layouts and tails
 
@@ -31,6 +36,13 @@ Design sources: [docs/posting/records.md](../../../../docs/posting/records.md),
 - `assist.rejected` carries `subject[16]` and `reason` (`1..12`), shaped like `editorial.rejected`.
 - `assist.playbook_set` carries `playbook_hash[32]`, `channel` (`1..16`), `name_bytes` (`1..32`), and the playbook
   name in its text tail.
+- `assist.manual_opened` carries `pub_id`, `post_id`, `due_utc`, `revision`, `attempt`, `channel`, and
+  `approval_hash`.
+- `assist.manual_link_recorded` carries `pub_id`, `recorded_utc`, `person` (`1..UINT32_MAX`), `url_bytes` (`1..512`),
+  `channel` (`1..16`), and the recorded `https://` address in its text tail.
+- `assist.manual_closed` carries `pub_id`, `closed_utc`, `person` (`1..UINT32_MAX`), `channel` (`1..16`), and
+  `reason` (`1` cancelled, `2` skipped, `3` wrong channel, `4` duplicate, `5` other).
+- `assist.manual_alerted` carries `pub_id`, `due_utc`, `revision` (`1..UINT32_MAX`), and `channel` (`1..16`).
 
 ## Limits and failure cases
 

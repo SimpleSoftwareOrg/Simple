@@ -7,6 +7,10 @@ static const ev_entry *const assist_entries[] = {
     &assist_job_reported_entry,
     &assist_rejected_entry,
     &assist_playbook_set_entry,
+    &assist_manual_opened_entry,
+    &assist_manual_link_recorded_entry,
+    &assist_manual_closed_entry,
+    &assist_manual_alerted_entry,
 };
 
 const ev_catalog assist_catalog = {

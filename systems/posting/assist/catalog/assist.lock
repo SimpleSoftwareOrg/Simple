@@ -26,4 +26,19 @@ range field reason 1 12
 5 assist.playbook_set 9fb6085bce1738dd9315f290629abf45f703a4910c7d2c436296f450d36e4fb7
 range field channel 1 16
 range field name_bytes 1 32
-head 6 7a077141f3ad906416b1ddef2156453410e13960f6c1d8a863eae63e46989369
+6 assist.manual_opened e62e7c4dc726e092e3cf72a611aaf77dd6ad2684e0f537b8f8c5b427580adb1c
+range field revision 1 4294967295
+range field attempt 0 100
+range field channel 1 16
+7 assist.manual_link_recorded 31b32699433185cfa81fbdbcfe52d8519305d84574acfc41b71e01b5e416917f
+range field person 1 4294967295
+range field url_bytes 1 512
+range field channel 1 16
+8 assist.manual_closed 3462fc74b18888b793336d93776741cfd3fd4945779e7472d8d41009370e1498
+range field person 1 4294967295
+range field channel 1 16
+range field reason 1 5
+9 assist.manual_alerted 2938516d1ddca333dc41c7f3aa78bd46d4ded82458d34bcdf82eb77cc14dc4ce
+range field revision 1 4294967295
+range field channel 1 16
+head 10 b5c9fc79a8c930f2e1a311dd8ae7525c5f01411b9f75cd832836847163f3e899

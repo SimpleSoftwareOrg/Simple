@@ -1,0 +1,58 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "manual",
+    srcs = glob(["src/*.c"]),
+    headers = ["manual.h"] + glob(["src/*.h"]),
+    deps = [
+        "//lib/fmt/sha256:sha256",
+    ],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//lib/fmt/post:post",
+        "//lib/rt/evcontract:evcontract",
+        "//lib/rt/evdecl:evdecl",
+        "//systems/posting/assist/catalog:catalog",
+        "//systems/posting/editorial/catalog:catalog",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "helpers",
+    srcs = ["tests/manual_helpers.c"],
+    headers = ["tests/manual_helpers.h"],
+    exported_deps = [
+        ":manual",
+    ],
+)
+
+c_test(
+    name = "manual_open_test",
+    srcs = ["tests/manual_open_test.c"],
+    deps = [":helpers"],
+)
+
+c_test(
+    name = "manual_pack_test",
+    srcs = ["tests/manual_pack_test.c"],
+    deps = [":helpers"],
+)
+
+c_test(
+    name = "manual_link_test",
+    srcs = ["tests/manual_link_test.c"],
+    deps = [":helpers"],
+)
+
+c_test(
+    name = "manual_select_test",
+    srcs = ["tests/manual_select_test.c"],
+    deps = [":helpers"],
+)
+
+c_fuzz(
+    name = "manual_fuzz",
+    srcs = ["tests/manual_fuzz.c"],
+    deps = [":manual"],
+)

@@ -91,10 +91,68 @@ static void t_playbook_set_layout(ctest_t *test) {
     CHECK_EQ_U64(test, 32 + evcat_payload_max(&assist_playbook_set_entry), 104);
 }
 
+static void t_manual_opened_layout(ctest_t *test) {
+    CHECK_EQ_U64(test, sizeof(assist_manual_opened), 80);
+    CHECK_EQ_U64(test, offsetof(assist_manual_opened, pub_id), 0);
+    CHECK_EQ_U64(test, offsetof(assist_manual_opened, post_id), 16);
+    CHECK_EQ_U64(test, offsetof(assist_manual_opened, due_utc), 32);
+    CHECK_EQ_U64(test, offsetof(assist_manual_opened, revision), 40);
+    CHECK_EQ_U64(test, offsetof(assist_manual_opened, attempt), 44);
+    CHECK_EQ_U64(test, offsetof(assist_manual_opened, channel), 46);
+    CHECK_EQ_U64(test, offsetof(assist_manual_opened, reserved), 47);
+    CHECK_EQ_U64(test, offsetof(assist_manual_opened, approval_hash), 48);
+    CHECK_EQ_U64(test, assist_manual_opened_entry.fixed_bytes, 80);
+    CHECK_EQ_I64(test, assist_manual_opened_entry.tail, EV_TAIL_NONE);
+    CHECK_EQ_U64(test, 32 + evcat_payload_max(&assist_manual_opened_entry), 112);
+}
+
+static void t_manual_link_recorded_layout(ctest_t *test) {
+    CHECK_EQ_U64(test, sizeof(assist_manual_link_recorded), 32);
+    CHECK_EQ_U64(test, offsetof(assist_manual_link_recorded, pub_id), 0);
+    CHECK_EQ_U64(test, offsetof(assist_manual_link_recorded, recorded_utc), 16);
+    CHECK_EQ_U64(test, offsetof(assist_manual_link_recorded, person), 24);
+    CHECK_EQ_U64(test, offsetof(assist_manual_link_recorded, url_bytes), 28);
+    CHECK_EQ_U64(test, offsetof(assist_manual_link_recorded, channel), 30);
+    CHECK_EQ_U64(test, offsetof(assist_manual_link_recorded, reserved), 31);
+    CHECK_EQ_U64(test, assist_manual_link_recorded_entry.fixed_bytes, 32);
+    CHECK_EQ_I64(test, assist_manual_link_recorded_entry.tail, EV_TAIL_TEXT);
+    CHECK_EQ_U64(test, assist_manual_link_recorded_entry.tail_max_bytes, 512);
+    CHECK_EQ_U64(test, 32 + evcat_payload_max(&assist_manual_link_recorded_entry), 576);
+}
+
+static void t_manual_closed_layout(ctest_t *test) {
+    CHECK_EQ_U64(test, sizeof(assist_manual_closed), 32);
+    CHECK_EQ_U64(test, offsetof(assist_manual_closed, pub_id), 0);
+    CHECK_EQ_U64(test, offsetof(assist_manual_closed, closed_utc), 16);
+    CHECK_EQ_U64(test, offsetof(assist_manual_closed, person), 24);
+    CHECK_EQ_U64(test, offsetof(assist_manual_closed, channel), 28);
+    CHECK_EQ_U64(test, offsetof(assist_manual_closed, reason), 29);
+    CHECK_EQ_U64(test, offsetof(assist_manual_closed, reserved), 30);
+    CHECK_EQ_U64(test, assist_manual_closed_entry.fixed_bytes, 32);
+    CHECK_EQ_I64(test, assist_manual_closed_entry.tail, EV_TAIL_NONE);
+    CHECK_EQ_U64(test, 32 + evcat_payload_max(&assist_manual_closed_entry), 64);
+}
+
+static void t_manual_alerted_layout(ctest_t *test) {
+    CHECK_EQ_U64(test, sizeof(assist_manual_alerted), 32);
+    CHECK_EQ_U64(test, offsetof(assist_manual_alerted, pub_id), 0);
+    CHECK_EQ_U64(test, offsetof(assist_manual_alerted, due_utc), 16);
+    CHECK_EQ_U64(test, offsetof(assist_manual_alerted, revision), 24);
+    CHECK_EQ_U64(test, offsetof(assist_manual_alerted, channel), 28);
+    CHECK_EQ_U64(test, offsetof(assist_manual_alerted, reserved), 29);
+    CHECK_EQ_U64(test, assist_manual_alerted_entry.fixed_bytes, 32);
+    CHECK_EQ_I64(test, assist_manual_alerted_entry.tail, EV_TAIL_NONE);
+    CHECK_EQ_U64(test, 32 + evcat_payload_max(&assist_manual_alerted_entry), 64);
+}
+
 CTEST_SUITE("assist_entries",
             {"job_opened_layout", t_job_opened_layout},
             {"job_claimed_layout", t_job_claimed_layout},
             {"lease_expired_layout", t_lease_expired_layout},
             {"job_reported_layout", t_job_reported_layout},
             {"rejected_layout", t_rejected_layout},
-            {"playbook_set_layout", t_playbook_set_layout})
+            {"playbook_set_layout", t_playbook_set_layout},
+            {"manual_opened_layout", t_manual_opened_layout},
+            {"manual_link_recorded_layout", t_manual_link_recorded_layout},
+            {"manual_closed_layout", t_manual_closed_layout},
+            {"manual_alerted_layout", t_manual_alerted_layout})

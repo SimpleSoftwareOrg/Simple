@@ -142,3 +142,88 @@ const ev_entry assist_playbook_set_entry = {
     .fields = assist_playbook_set_fields,
     .field_count = sizeof assist_playbook_set_fields / sizeof assist_playbook_set_fields[0],
     .tail = EV_TAIL_TEXT, .tail_max_bytes = ASSIST_PLAYBOOK_NAME_MAX};
+
+static const ev_field assist_manual_opened_fields[] = {
+    {.name = "pub_id", .scalar = EV_U8, .offset = offsetof(assist_manual_opened, pub_id),
+     .count = ASSIST_ID_BYTES},
+    {.name = "post_id", .scalar = EV_U8, .offset = offsetof(assist_manual_opened, post_id),
+     .count = ASSIST_ID_BYTES},
+    {.name = "due_utc", .scalar = EV_I64, .offset = offsetof(assist_manual_opened, due_utc), .count = 1},
+    {.name = "revision", .scalar = EV_U32, .offset = offsetof(assist_manual_opened, revision), .count = 1,
+     .bounded = true, .low = 1, .high = UINT32_MAX},
+    {.name = "attempt", .scalar = EV_U16, .offset = offsetof(assist_manual_opened, attempt), .count = 1,
+     .bounded = true, .low = 0, .high = ASSIST_ATTEMPTS_MAX},
+    {.name = "channel", .scalar = EV_U8, .offset = offsetof(assist_manual_opened, channel), .count = 1,
+     .bounded = true, .low = 1, .high = ASSIST_CHANNELS_MAX},
+    {.name = "reserved", .scalar = EV_U8, .role = EV_RESERVED,
+     .offset = offsetof(assist_manual_opened, reserved), .count = 1},
+    {.name = "approval_hash", .scalar = EV_U8, .offset = offsetof(assist_manual_opened, approval_hash),
+     .count = ASSIST_HASH_BYTES},
+};
+
+static const ev_field assist_manual_link_recorded_fields[] = {
+    {.name = "pub_id", .scalar = EV_U8, .offset = offsetof(assist_manual_link_recorded, pub_id),
+     .count = ASSIST_ID_BYTES},
+    {.name = "recorded_utc", .scalar = EV_I64,
+     .offset = offsetof(assist_manual_link_recorded, recorded_utc), .count = 1},
+    {.name = "person", .scalar = EV_U32, .offset = offsetof(assist_manual_link_recorded, person), .count = 1,
+     .bounded = true, .low = 1, .high = UINT32_MAX},
+    {.name = "url_bytes", .scalar = EV_U16, .role = EV_TAIL_PART,
+     .offset = offsetof(assist_manual_link_recorded, url_bytes), .count = 1,
+     .bounded = true, .low = 1, .high = ASSIST_URL_MAX},
+    {.name = "channel", .scalar = EV_U8, .offset = offsetof(assist_manual_link_recorded, channel), .count = 1,
+     .bounded = true, .low = 1, .high = ASSIST_CHANNELS_MAX},
+    {.name = "reserved", .scalar = EV_U8, .role = EV_RESERVED,
+     .offset = offsetof(assist_manual_link_recorded, reserved), .count = 1},
+};
+
+static const ev_field assist_manual_closed_fields[] = {
+    {.name = "pub_id", .scalar = EV_U8, .offset = offsetof(assist_manual_closed, pub_id),
+     .count = ASSIST_ID_BYTES},
+    {.name = "closed_utc", .scalar = EV_I64, .offset = offsetof(assist_manual_closed, closed_utc), .count = 1},
+    {.name = "person", .scalar = EV_U32, .offset = offsetof(assist_manual_closed, person), .count = 1,
+     .bounded = true, .low = 1, .high = UINT32_MAX},
+    {.name = "channel", .scalar = EV_U8, .offset = offsetof(assist_manual_closed, channel), .count = 1,
+     .bounded = true, .low = 1, .high = ASSIST_CHANNELS_MAX},
+    {.name = "reason", .scalar = EV_U8, .offset = offsetof(assist_manual_closed, reason), .count = 1,
+     .bounded = true, .low = ASSIST_MANUAL_CLOSE_CANCELLED, .high = ASSIST_MANUAL_CLOSE_OTHER},
+    {.name = "reserved", .scalar = EV_U8, .role = EV_RESERVED,
+     .offset = offsetof(assist_manual_closed, reserved), .count = 2},
+};
+
+static const ev_field assist_manual_alerted_fields[] = {
+    {.name = "pub_id", .scalar = EV_U8, .offset = offsetof(assist_manual_alerted, pub_id),
+     .count = ASSIST_ID_BYTES},
+    {.name = "due_utc", .scalar = EV_I64, .offset = offsetof(assist_manual_alerted, due_utc), .count = 1},
+    {.name = "revision", .scalar = EV_U32, .offset = offsetof(assist_manual_alerted, revision), .count = 1,
+     .bounded = true, .low = 1, .high = UINT32_MAX},
+    {.name = "channel", .scalar = EV_U8, .offset = offsetof(assist_manual_alerted, channel), .count = 1,
+     .bounded = true, .low = 1, .high = ASSIST_CHANNELS_MAX},
+    {.name = "reserved", .scalar = EV_U8, .role = EV_RESERVED,
+     .offset = offsetof(assist_manual_alerted, reserved), .count = 3},
+};
+
+const ev_entry assist_manual_opened_entry = {
+    .name = "assist.manual_opened", .border = EV_EXTERNAL, .use = EV_CONSUMED,
+    .fixed_bytes = sizeof(assist_manual_opened),
+    .fields = assist_manual_opened_fields,
+    .field_count = sizeof assist_manual_opened_fields / sizeof assist_manual_opened_fields[0]};
+
+const ev_entry assist_manual_link_recorded_entry = {
+    .name = "assist.manual_link_recorded", .border = EV_EXTERNAL, .use = EV_CONSUMED,
+    .fixed_bytes = sizeof(assist_manual_link_recorded),
+    .fields = assist_manual_link_recorded_fields,
+    .field_count = sizeof assist_manual_link_recorded_fields / sizeof assist_manual_link_recorded_fields[0],
+    .tail = EV_TAIL_TEXT, .tail_max_bytes = ASSIST_URL_MAX};
+
+const ev_entry assist_manual_closed_entry = {
+    .name = "assist.manual_closed", .border = EV_EXTERNAL, .use = EV_CONSUMED,
+    .fixed_bytes = sizeof(assist_manual_closed),
+    .fields = assist_manual_closed_fields,
+    .field_count = sizeof assist_manual_closed_fields / sizeof assist_manual_closed_fields[0]};
+
+const ev_entry assist_manual_alerted_entry = {
+    .name = "assist.manual_alerted", .border = EV_EXTERNAL, .use = EV_CONSUMED,
+    .fixed_bytes = sizeof(assist_manual_alerted),
+    .fields = assist_manual_alerted_fields,
+    .field_count = sizeof assist_manual_alerted_fields / sizeof assist_manual_alerted_fields[0]};
