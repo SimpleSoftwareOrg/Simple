@@ -1,0 +1,64 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "playbook",
+    srcs = glob(["src/*.c"]),
+    headers = ["playbook.h"] + glob(["src/*.h"]),
+    deps = [
+        "//lib/fmt/sha256:sha256",
+    ],
+    exported_deps = [
+        "//lib/base/core:core",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "playbook_fixture",
+    srcs = ["tests/playbook_fixture.c"],
+    headers = ["tests/playbook_fixture.h"],
+    deps = [],
+    exported_deps = [
+        ":playbook",
+    ],
+)
+
+c_test(
+    name = "playbook_example_test",
+    srcs = ["tests/playbook_example_test.c"],
+    deps = [
+        ":playbook",
+        ":playbook_fixture",
+        "//lib/base/core:core",
+    ],
+)
+
+c_test(
+    name = "playbook_refusal_test",
+    srcs = ["tests/playbook_refusal_test.c"],
+    deps = [
+        ":playbook",
+        ":playbook_fixture",
+        "//lib/base/core:core",
+    ],
+)
+
+c_test(
+    name = "playbook_bounds_test",
+    srcs = ["tests/playbook_bounds_test.c"],
+    deps = [
+        ":playbook",
+        ":playbook_fixture",
+        "//lib/base/core:core",
+    ],
+)
+
+c_fuzz(
+    name = "playbook_fuzz",
+    srcs = ["tests/playbook_fuzz.c"],
+    deps = [
+        ":playbook",
+        ":playbook_fixture",
+        "//lib/base/core:core",
+    ],
+)
