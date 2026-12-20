@@ -32,6 +32,7 @@ static const ev_kind_ref replies_inputs[] = {
     {MAIL_REPLY_RESOLVE_UNKNOWN, &mail_reply_resolve_unknown_entry},
     {MAIL_SET_ANSWER_WINDOW, &mail_set_answer_window_entry},
     {MAIL_REPLY_SENT, &mail_reply_sent_entry},
+    {MAIL_CLOCK_TICK, &clock_tick_entry},
 };
 
 bool replies_bench_open(void) {
@@ -244,6 +245,53 @@ bool replies_bench_send_outcome_unknown(const uint8_t reply_id[MAIL_ID_BYTES], u
     fact.unknown_utc = replies_bench_now_sec();
     fact.reason = reason;
     return replies_bench_fold_stored(MAIL_REPLY_UNKNOWN, &fact, sizeof fact);
+}
+
+bool replies_bench_tick(void) {
+    int64_t now_utc = replies_bench_now_sec();
+    uint32_t at_sec = 0;
+    clock_tick tick;
+    if (now_utc > 0 && now_utc <= UINT32_MAX) memcpy(&at_sec, &now_utc, sizeof at_sec);
+    tick = (clock_tick){.at_s = at_sec, .asked_s = at_sec};
+    return replies_bench_step(MAIL_CLOCK_TICK, &tick, sizeof tick);
+}
+
+bool replies_bench_fold_retention(uint8_t channel, uint16_t open_days, uint16_t closed_days) {
+    mail_retention_set fact = {.open_days = open_days, .closed_days = closed_days, .channel = channel};
+    return replies_bench_fold_stored(MAIL_RETENTION_SET, &fact, sizeof fact);
+}
+
+bool replies_bench_fold_thread_erased(const uint8_t thread_id[MAIL_ID_BYTES], uint32_t person) {
+    mail_thread_erased fact = {.erased_utc = replies_bench_now_sec(), .person = person};
+    memcpy(fact.thread_id, thread_id, MAIL_ID_BYTES);
+    return replies_bench_fold_stored(MAIL_THREAD_ERASED, &fact, sizeof fact);
+}
+
+bool replies_bench_fold_message_dropped(uint8_t channel, const uint8_t message_id[MAIL_ID_BYTES], uint32_t person) {
+    mail_state_changed fact = {.changed_utc = replies_bench_now_sec(), .person = person, .channel = channel};
+    memcpy(fact.message_id, message_id, MAIL_ID_BYTES);
+    return replies_bench_fold_stored(MAIL_MESSAGE_DROPPED, &fact, sizeof fact);
+}
+
+bool replies_bench_fold_message_removed(uint8_t channel, const uint8_t message_id[MAIL_ID_BYTES],
+                                        const uint8_t blob_hash[MAIL_HASH_BYTES], uint8_t reason) {
+    mail_message_removed fact;
+    memset(&fact, 0, sizeof fact);
+    memcpy(fact.message_id, message_id, MAIL_ID_BYTES);
+    if (blob_hash != NULL) memcpy(fact.blob_hash, blob_hash, MAIL_HASH_BYTES);
+    fact.removed_utc = replies_bench_now_sec();
+    fact.channel = channel;
+    fact.reason = reason;
+    return replies_bench_fold_stored(MAIL_MESSAGE_REMOVED, &fact, sizeof fact);
+}
+
+bool replies_bench_journal_lacks(const char *needle) {
+    size_t need = strlen(needle);
+    if (need == 0 || need > replies_kit.journal_used) return true;
+    for (uint32_t off = 0; (size_t)off + need <= replies_kit.journal_used; off++) {
+        if (memcmp(replies_journal + off, needle, need) == 0) return false;
+    }
+    return true;
 }
 
 uint32_t replies_bench_outputs(void) {

@@ -4,6 +4,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+#include "lib/mod/clock/catalog/clock_catalog.h"
 #include "lib/rt/evtest/evtest.h"
 #include "lib/sim/simclock/simclock.h"
 #include "systems/inbox/mail/replies/replies.h"
@@ -37,6 +38,13 @@ bool replies_bench_set_window(uint8_t channel, uint32_t window_s);
 bool replies_bench_send_outcome_sent(const uint8_t reply_id[MAIL_ID_BYTES], uint32_t far_num);
 bool replies_bench_send_outcome_failed(const uint8_t reply_id[MAIL_ID_BYTES], uint8_t reason);
 bool replies_bench_send_outcome_unknown(const uint8_t reply_id[MAIL_ID_BYTES], uint8_t reason);
+bool replies_bench_tick(void);
+bool replies_bench_fold_retention(uint8_t channel, uint16_t open_days, uint16_t closed_days);
+bool replies_bench_fold_thread_erased(const uint8_t thread_id[MAIL_ID_BYTES], uint32_t person);
+bool replies_bench_fold_message_dropped(uint8_t channel, const uint8_t message_id[MAIL_ID_BYTES], uint32_t person);
+bool replies_bench_fold_message_removed(uint8_t channel, const uint8_t message_id[MAIL_ID_BYTES],
+                                        const uint8_t blob_hash[MAIL_HASH_BYTES], uint8_t reason);
+bool replies_bench_journal_lacks(const char *needle);
 
 uint32_t replies_bench_outputs(void);
 uint16_t replies_bench_output_kind(uint32_t index);

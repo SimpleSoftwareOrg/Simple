@@ -55,6 +55,13 @@ static void replies_thunk_reply_sent(const ev_view *view, const ev_head *head,
     replies_on_reply_sent(view, head, &event, out);
 }
 
+static void replies_thunk_tick(const ev_view *view, const ev_head *head,
+                               const unsigned char *payload, ev_out *out) {
+    clock_tick event;
+    memcpy(&event, payload, sizeof event);
+    replies_on_tick(view, head, &event, out);
+}
+
 static void replies_book_thunk_thread_opened(void *state, const ev_head *head, const unsigned char *payload) {
     mail_thread_opened event;
     memcpy(&event, payload, sizeof event);
@@ -169,6 +176,18 @@ static void replies_book_thunk_receive_window(void *state, const ev_head *head, 
     replies_book_on_receive_window(state, head, &event);
 }
 
+static void replies_book_thunk_retention_set(void *state, const ev_head *head, const unsigned char *payload) {
+    mail_retention_set event;
+    memcpy(&event, payload, sizeof event);
+    replies_book_on_retention_set(state, head, &event);
+}
+
+static void replies_book_thunk_thread_erased(void *state, const ev_head *head, const unsigned char *payload) {
+    mail_thread_erased event;
+    memcpy(&event, payload, sizeof event);
+    replies_book_on_thread_erased(state, head, &event);
+}
+
 static const ev_emit replies_draft_emits[] = {
     {.kind = MAIL_REPLY_DRAFTED, .most = 1, .entry = &mail_reply_drafted_entry},
     {.kind = MAIL_REPLY_REJECTED, .most = 1, .entry = &mail_reply_rejected_entry},
@@ -187,11 +206,13 @@ static const ev_emit replies_rewrite_emits[] = {
 static const ev_emit replies_approve_emits[] = {
     {.kind = MAIL_REPLY_APPROVED, .most = 1, .entry = &mail_reply_approved_entry},
     {.kind = MAIL_REPLY_READY, .most = 1, .entry = &mail_reply_ready_entry},
+    {.kind = MAIL_MESSAGE_REMOVED, .most = MAIL_REPLIES_SWEEP_MAX, .entry = &mail_message_removed_entry},
     {.kind = MAIL_REPLY_REJECTED, .most = 1, .entry = &mail_reply_rejected_entry},
 };
 
 static const ev_emit replies_withdraw_emits[] = {
     {.kind = MAIL_REPLY_WITHDRAWN, .most = 1, .entry = &mail_reply_withdrawn_entry},
+    {.kind = MAIL_MESSAGE_REMOVED, .most = 1, .entry = &mail_message_removed_entry},
     {.kind = MAIL_REPLY_REJECTED, .most = 1, .entry = &mail_reply_rejected_entry},
 };
 
@@ -211,6 +232,10 @@ static const ev_emit replies_reply_sent_emits[] = {
     {.kind = MAIL_REPLY_REJECTED, .most = 1, .entry = &mail_reply_rejected_entry},
 };
 
+static const ev_emit replies_tick_emits[] = {
+    {.kind = MAIL_MESSAGE_REMOVED, .most = MAIL_REPLIES_SWEEP_MAX, .entry = &mail_message_removed_entry},
+};
+
 static const ev_handler replies_handlers[] = {
     {.kind = MAIL_REPLY_DRAFT, .least = sizeof(mail_reply_draft), .entry = &mail_reply_draft_entry,
      .handle = replies_thunk_draft, .emits = replies_draft_emits, .emit_count = 2},
@@ -219,9 +244,9 @@ static const ev_handler replies_handlers[] = {
     {.kind = MAIL_REPLY_REWRITE, .least = sizeof(mail_reply_rewrite), .entry = &mail_reply_rewrite_entry,
      .handle = replies_thunk_rewrite, .emits = replies_rewrite_emits, .emit_count = 2},
     {.kind = MAIL_REPLY_APPROVE, .least = sizeof(mail_reply_approve), .entry = &mail_reply_approve_entry,
-     .handle = replies_thunk_approve, .emits = replies_approve_emits, .emit_count = 3},
+     .handle = replies_thunk_approve, .emits = replies_approve_emits, .emit_count = 4},
     {.kind = MAIL_REPLY_WITHDRAW, .least = sizeof(mail_reply_withdraw), .entry = &mail_reply_withdraw_entry,
-     .handle = replies_thunk_withdraw, .emits = replies_withdraw_emits, .emit_count = 2},
+     .handle = replies_thunk_withdraw, .emits = replies_withdraw_emits, .emit_count = 3},
     {.kind = MAIL_REPLY_RESOLVE_UNKNOWN, .least = sizeof(mail_reply_resolve_unknown),
      .entry = &mail_reply_resolve_unknown_entry, .handle = replies_thunk_resolve_unknown,
      .emits = replies_resolve_unknown_emits, .emit_count = 3},
@@ -230,6 +255,8 @@ static const ev_handler replies_handlers[] = {
      .emits = replies_set_window_emits, .emit_count = 2},
     {.kind = MAIL_REPLY_SENT, .least = sizeof(mail_reply_sent), .entry = &mail_reply_sent_entry,
      .handle = replies_thunk_reply_sent, .emits = replies_reply_sent_emits, .emit_count = 2},
+    {.kind = MAIL_CLOCK_TICK, .least = sizeof(clock_tick), .entry = &clock_tick_entry,
+     .handle = replies_thunk_tick, .emits = replies_tick_emits, .emit_count = 1},
 };
 
 static const ev_fold replies_book_folds[] = {
@@ -271,6 +298,10 @@ static const ev_fold replies_book_folds[] = {
      .fold = replies_book_thunk_receive_message},
     {.kind = MAIL_RECEIVE_WINDOW, .least = sizeof(mail_receive_window), .entry = &mail_receive_window_entry,
      .fold = replies_book_thunk_receive_window},
+    {.kind = MAIL_RETENTION_SET, .least = sizeof(mail_retention_set), .entry = &mail_retention_set_entry,
+     .fold = replies_book_thunk_retention_set},
+    {.kind = MAIL_THREAD_ERASED, .least = sizeof(mail_thread_erased), .entry = &mail_thread_erased_entry,
+     .fold = replies_book_thunk_thread_erased},
 };
 
 static const ev_selector replies_selectors[] = {
@@ -371,6 +402,14 @@ bool replies_emit_mail_reply_rejected(ev_out *out, const mail_reply_rejected *ev
 
 bool replies_emit_mail_mark_answered(ev_out *out, const mail_mark_state *event) {
     unsigned char *payload = ev_reserve(out, MAIL_MARK_ANSWERED, sizeof *event);
+    if (payload == NULL) return false;
+    memcpy(payload, event, sizeof *event);
+    ev_commit(out);
+    return true;
+}
+
+bool replies_emit_mail_message_removed(ev_out *out, const mail_message_removed *event) {
+    unsigned char *payload = ev_reserve(out, MAIL_MESSAGE_REMOVED, sizeof *event);
     if (payload == NULL) return false;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);

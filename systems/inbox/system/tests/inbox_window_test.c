@@ -193,8 +193,8 @@ static void t_telegram_thread_without_close_time_is_unaffected(ctest_t *test) {
     memcpy(thread_id, inbox_bench_mail(&win_bench)->messages[0].thread_id, MAIL_ID_BYTES);
     CHECK(test, !mail_messages_window_closes_utc(inbox_bench_mail(&win_bench), msg_id, &closes));
     CHECK_EQ_I64(test, closes, 0);
-    CHECK(test, inbox_win_draft(thread_id, 0x44, reply_id, &draft));
     CHECK(test, inbox_bench_tick(&win_bench, 20U * 86400U));
+    CHECK(test, inbox_win_draft(thread_id, 0x44, reply_id, &draft));
     CHECK(test, inbox_win_approve(reply_id, &draft));
     CHECK(test, inbox_bench_last_reply_ready(&win_bench, &ready));
     CHECK_EQ_U64(test, ready.channel, 1);

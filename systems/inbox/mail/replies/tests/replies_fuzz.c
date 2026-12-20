@@ -17,7 +17,8 @@ static const uint16_t REPLIES_FUZZ_STORED_KINDS[] = {
     MAIL_MESSAGE_REMOVED, MAIL_REPLY_DRAFTED, MAIL_REPLY_EDITED, MAIL_REPLY_REWRITTEN,
     MAIL_REPLY_APPROVED, MAIL_REPLY_READY, MAIL_REPLY_SENT, MAIL_REPLY_FAILED,
     MAIL_REPLY_UNKNOWN, MAIL_REPLY_RESOLVED, MAIL_REPLY_WITHDRAWN, MAIL_ANSWER_WINDOW_SET,
-    MAIL_REPLY_REJECTED, MAIL_RECEIVE_MESSAGE, MAIL_RECEIVE_WINDOW,
+    MAIL_REPLY_REJECTED, MAIL_RECEIVE_MESSAGE, MAIL_RECEIVE_WINDOW, MAIL_RETENTION_SET,
+    MAIL_THREAD_ERASED,
 };
 
 static const uint32_t REPLIES_FUZZ_STORED_LENS[] = {
@@ -27,7 +28,7 @@ static const uint32_t REPLIES_FUZZ_STORED_LENS[] = {
     MAIL_REPLY_READY_BYTES, MAIL_REPLY_SENT_BYTES, MAIL_REPLY_FAILED_BYTES,
     MAIL_REPLY_UNKNOWN_BYTES, MAIL_REPLY_RESOLVED_BYTES, MAIL_REPLY_WITHDRAWN_BYTES,
     MAIL_ANSWER_WINDOW_SET_BYTES, MAIL_REPLY_REJECTED_BYTES, MAIL_RECEIVE_MESSAGE_BYTES,
-    MAIL_RECEIVE_WINDOW_BYTES,
+    MAIL_RECEIVE_WINDOW_BYTES, MAIL_RETENTION_SET_BYTES, MAIL_THREAD_ERASED_BYTES,
 };
 
 static void replies_fuzz_require(bool holds) {
@@ -80,7 +81,7 @@ static void replies_fuzz_run_other(uint8_t pick, const uint8_t *chunk) {
 }
 
 static void replies_fuzz_run_input(const uint8_t *chunk) {
-    uint8_t pick = (uint8_t)(chunk[0] % 7U);
+    uint8_t pick = (uint8_t)(chunk[0] % 8U);
     if (pick == 0) {
         mail_reply_draft req = {.text_bytes = chunk[1] * 4U, .author_kind = (uint8_t)(chunk[2] % 3U),
                                 .person = chunk[3]};
@@ -96,6 +97,9 @@ static void replies_fuzz_run_input(const uint8_t *chunk) {
         (void)replies_bench_edit(&req);
     } else if (pick == 2) {
         (void)replies_bench_set_window((uint8_t)(chunk[1] % 18U), (uint32_t)chunk[2] * 86400U);
+    } else if (pick == 7) {
+        replies_bench_advance_seconds((uint64_t)chunk[1] * 86400U);
+        (void)replies_bench_tick();
     } else {
         replies_fuzz_run_other(pick, chunk);
     }
@@ -104,13 +108,17 @@ static void replies_fuzz_run_input(const uint8_t *chunk) {
 static void replies_fuzz_check_selectors(void) {
     const mail_replies_book *book = replies_bench_book();
     const mail_reply_slot *listed[4];
+    mail_reply_removal_item queue[4];
     uint8_t key[MAIL_ID_BYTES] = {0};
+    uint8_t hash[MAIL_HASH_BYTES] = {0};
     (void)mail_replies_find(book, key);
     (void)mail_replies_find_thread(book, key);
     (void)mail_replies_in_flight(book, key);
     (void)mail_replies_waiting_approval(book, listed, 4);
     (void)mail_replies_for_thread(book, key, listed, 4);
     (void)mail_replies_window_s(book, 1);
+    (void)mail_replies_removal_queue(book, replies_bench_now_sec(), queue, 4);
+    (void)mail_replies_blob_fate(book, hash);
 }
 
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {

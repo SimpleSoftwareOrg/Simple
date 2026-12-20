@@ -12,7 +12,16 @@ enum {
     MAIL_REPLIES_CAP = 256,
     MAIL_REPLIES_THREADS_CAP = 256,
     MAIL_REPLIES_MARK_BATCH = 8,
-    MAIL_REPLIES_WINDOW_DEFAULT_S = 0
+    MAIL_REPLIES_WINDOW_DEFAULT_S = 0,
+    MAIL_REPLIES_SWEEP_MAX = 32,
+    MAIL_REPLIES_REMOVED_HASHES_CAP = 1024,
+    MAIL_REPLIES_DRAFT_MAX_DAYS = 7,
+    MAIL_REPLIES_APPROVED_MAX_DAYS = 90,
+    MAIL_REPLIES_OPEN_DEFAULT_DAYS = 30,
+    MAIL_REPLIES_DISCLOSURE_VERSION = 1,
+    MAIL_REPLIES_FATE_UNKNOWN = 0,
+    MAIL_REPLIES_FATE_PRESENT = 1,
+    MAIL_REPLIES_FATE_REMOVED = 2
 };
 
 typedef struct mail_reply_slot {
@@ -38,7 +47,11 @@ typedef struct mail_reply_slot {
     uint8_t fail_reason;
     uint8_t unknown_reason;
     uint8_t resolved_by_person;
-    uint8_t reserved[5];
+    uint8_t model_drafted;
+    uint8_t disclosure_version;
+    uint8_t swept;
+    uint8_t sweep_due;
+    uint8_t reserved;
 } mail_reply_slot;
 
 typedef struct mail_reply_inbound_ref {
@@ -81,6 +94,22 @@ typedef struct mail_reply_window_slot {
     uint8_t reserved[3];
 } mail_reply_window_slot;
 
+typedef struct mail_reply_retention_slot {
+    uint16_t open_days;
+    uint16_t closed_days;
+    uint8_t configured;
+    uint8_t reserved[3];
+} mail_reply_retention_slot;
+
+typedef struct mail_reply_removal_item {
+    uint8_t reply_id[MAIL_ID_BYTES];
+    uint8_t text_hash[MAIL_HASH_BYTES];
+    int64_t deadline_utc;
+    uint8_t channel;
+    uint8_t reason;
+    uint8_t reserved[6];
+} mail_reply_removal_item;
+
 typedef struct mail_replies_book {
     mail_reply_slot replies[MAIL_REPLIES_CAP];
     mail_reply_thread_slot threads[MAIL_REPLIES_THREADS_CAP];
@@ -92,6 +121,10 @@ typedef struct mail_replies_book {
     uint32_t rejected_count;
     uint32_t evicted_count;
     uint32_t reserved;
+    mail_reply_retention_slot retention[MAIL_CHANNELS_MAX];
+    uint8_t removed_hashes[MAIL_REPLIES_REMOVED_HASHES_CAP][MAIL_HASH_BYTES];
+    uint32_t removed_count;
+    uint32_t removed_next;
 } mail_replies_book;
 
 typedef struct replies_state {
@@ -103,7 +136,9 @@ _Static_assert(sizeof(mail_reply_inbound_ref) == 64, "mail_reply_inbound_ref is 
 _Static_assert(sizeof(mail_reply_thread_slot) == 640, "mail_reply_thread_slot is 640 bytes");
 _Static_assert(sizeof(mail_reply_window_slot) == 8, "mail_reply_window_slot is 8 bytes");
 _Static_assert(sizeof(mail_reply_pending_ext) == 72, "mail_reply_pending_ext is 72 bytes");
-_Static_assert(sizeof(mail_replies_book) == 221408, "mail_replies_book is 221408 bytes");
+_Static_assert(sizeof(mail_reply_retention_slot) == 8, "mail_reply_retention_slot is 8 bytes");
+_Static_assert(sizeof(mail_reply_removal_item) == 64, "mail_reply_removal_item is 64 bytes");
+_Static_assert(sizeof(mail_replies_book) == 254312, "mail_replies_book is 254312 bytes");
 
 extern const ev_module replies_module;
 
@@ -114,6 +149,10 @@ const char *mail_replies_reason_text(uint8_t reason);
 uint32_t mail_replies_window_s(const mail_replies_book *book, uint8_t channel);
 bool mail_replies_window_closes_utc(const mail_replies_book *book, const mail_reply_thread_slot *thread,
                                     int64_t *out_closes_utc);
+int64_t mail_replies_deadline(const mail_replies_book *book, const mail_reply_slot *slot, uint8_t *out_reason);
+size_t mail_replies_removal_queue(const mail_replies_book *book, int64_t now_utc,
+                                  mail_reply_removal_item *out, size_t cap);
+uint32_t mail_replies_blob_fate(const mail_replies_book *book, const uint8_t hash[MAIL_HASH_BYTES]);
 const mail_reply_slot *mail_replies_find(const mail_replies_book *book, const uint8_t reply_id[MAIL_ID_BYTES]);
 const mail_reply_thread_slot *mail_replies_find_thread(const mail_replies_book *book,
                                                        const uint8_t thread_id[MAIL_ID_BYTES]);

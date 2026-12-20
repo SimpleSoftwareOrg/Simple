@@ -42,7 +42,9 @@ Total module state is 260,432 bytes; scratch is 262,432 bytes (261,920-byte blob
 - Longer `waiting`, `get`, or `audit` answers emit 1..4 `io.blob_part` records (up to 65,480 bytes each,
   261,920 bytes total) and one `io.blob_close`, then return `blob <64-hex sha256> <bytes> bytes (<shown> of <matching> rows)\n`.
 - `get` prints small fields, blob reference `<64-hex>:<bytes>`, and fate (`unknown`, `present`, `removed`).
-  A removed message prints `fate=removed | blob=none` with no hash.
+  A removed message or swept reply prints `fate=removed | blob=none` with no hash. Reply rows also print
+  `disclosure_version=<v>`.
+- Approving a swept draft prints `The reply draft text has been swept by retention and cannot be approved.\n`.
 
 ## Tests
 

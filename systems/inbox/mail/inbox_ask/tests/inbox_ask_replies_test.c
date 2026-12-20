@@ -96,7 +96,8 @@ static void t_inbox_ask_model_draft_disclosure_and_rewrite_flow(ctest_t *test) {
     inbox_ask_rep_format_rewrite(reply_id, 0xbb, inbox_ask_rep_args);
     CHECK(test, inbox_ask_bench_call(1, 1, 6, inbox_ask_rep_args));
     slot = mail_replies_find(inbox_ask_bench_replies(&inbox_ask_rep_b), reply_id);
-    CHECK_EQ_U64(test, slot->disclosure, 0);
+    CHECK_EQ_U64(test, slot->disclosure, 1);
+    CHECK_EQ_U64(test, slot->disclosure_version, 1);
     CHECK_EQ_U64(test, slot->revision, 2);
 }
 

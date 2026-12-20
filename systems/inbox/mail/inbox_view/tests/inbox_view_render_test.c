@@ -21,7 +21,7 @@ static const char *const inbox_view_ren_reasons[17] = {
     "A person identifier greater than zero is required for this action.\n",
     "The reply cannot make that state transition from its current state.\n",
     "The approved hash or revision does not match the current draft.\n",
-    "A person rewrite must change the text hash to clear the disclosure flag.\n",
+    "A person rewrite must change the text hash; disclosure stays set on model drafts.\n",
     "The channel answer window for this thread has already closed (closed at 1769943000 UTC).\n",
     "Another reply for this thread is already ready and in flight.\n",
     "A reply with unknown outcome cannot be made ready until a person resolves it.\n",

@@ -50,7 +50,7 @@ Every call writes exactly one `mail.inbox_viewed` audit entry and one `mail.inbo
 | 8 | `PERSON_REQUIRED` | `A person identifier greater than zero is required for this action.` |
 | 9 | `BAD_TRANSITION` | `The reply cannot make that state transition from its current state.` |
 | 10 | `HASH_MISMATCH` | `The approved hash or revision does not match the current draft.` |
-| 11 | `SAME_HASH` | `A person rewrite must change the text hash to clear the disclosure flag.` |
+| 11 | `SAME_HASH` | `A person rewrite must change the text hash; disclosure stays set on model drafts.` |
 | 12 | `WINDOW_CLOSED` | `The channel answer window for this thread has already closed (closed at <utc> UTC).` |
 | 13 | `IN_FLIGHT` | `Another reply for this thread is already ready and in flight.` |
 | 14 | `UNKNOWN_LOCKED` | `A reply with unknown outcome cannot be made ready until a person resolves it.` |

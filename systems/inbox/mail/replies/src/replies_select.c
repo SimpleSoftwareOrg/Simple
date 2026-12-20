@@ -41,16 +41,25 @@ uint32_t mail_reply_find_free_slot(const mail_replies_book *book) {
     return MAIL_REPLY_NO_SLOT;
 }
 
-uint32_t mail_reply_find_evict_slot(const mail_replies_book *book) {
+static uint32_t find_evict_reply_mode(const mail_replies_book *book, bool swept_only) {
     uint32_t best = MAIL_REPLY_NO_SLOT;
-    if (book == NULL) return MAIL_REPLY_NO_SLOT;
     for (uint32_t index = 0; index < MAIL_REPLIES_CAP; index++) {
-        if (!mail_reply_is_closed_state(book->replies[index].state)) continue;
-        if (best == MAIL_REPLY_NO_SLOT || mail_reply_closed_older(&book->replies[index], &book->replies[best])) {
+        const mail_reply_slot *slot = &book->replies[index];
+        bool match = swept_only ? (slot->state != MAIL_REPLY_STATE_EMPTY && slot->swept != 0U)
+                                : mail_reply_is_closed_state(slot->state);
+        if (!match) continue;
+        if (best == MAIL_REPLY_NO_SLOT || mail_reply_closed_older(slot, &book->replies[best])) {
             best = index;
         }
     }
     return best;
+}
+
+uint32_t mail_reply_find_evict_slot(const mail_replies_book *book) {
+    if (book == NULL) return MAIL_REPLY_NO_SLOT;
+    uint32_t best = find_evict_reply_mode(book, false);
+    if (best != MAIL_REPLY_NO_SLOT) return best;
+    return find_evict_reply_mode(book, true);
 }
 
 uint32_t mail_reply_find_thread_slot(const mail_replies_book *book, const uint8_t thread_id[MAIL_ID_BYTES]) {
@@ -241,4 +250,92 @@ size_t mail_replies_for_thread(const mail_replies_book *book, const uint8_t thre
         insert_reply_sorted(out, &count, cap, slot);
     }
     return count;
+}
+
+static void insert_reply_removal_sorted(mail_reply_removal_item *out, size_t *count, size_t cap,
+                                        const mail_reply_removal_item *item) {
+    size_t pos = *count;
+    if (pos == cap && !mail_reply_removal_older(item, &out[cap - 1U])) return;
+    if (pos < cap) *count += 1U;
+    else pos = cap - 1U;
+    while (pos > 0 && mail_reply_removal_older(item, &out[pos - 1U])) {
+        out[pos] = out[pos - 1U];
+        pos -= 1U;
+    }
+    out[pos] = *item;
+}
+
+static bool consider_reply_removal(const mail_replies_book *book, const mail_reply_slot *slot,
+                                   int64_t now_utc, mail_reply_removal_item *item) {
+    uint8_t reason = MAIL_REMOVE_NONE;
+    int64_t limit = mail_replies_deadline(book, slot, &reason);
+    if (now_utc < limit) return false;
+    memset(item, 0, sizeof *item);
+    memcpy(item->reply_id, slot->reply_id, MAIL_ID_BYTES);
+    memcpy(item->text_hash, slot->text_hash, MAIL_HASH_BYTES);
+    item->deadline_utc = limit;
+    item->channel = slot->channel;
+    item->reason = reason;
+    return true;
+}
+
+size_t mail_replies_removal_queue(const mail_replies_book *book, int64_t now_utc,
+                                  mail_reply_removal_item *out, size_t cap) {
+    size_t count = 0;
+    if (book == NULL || out == NULL || cap == 0) return 0;
+    for (uint32_t index = 0; index < MAIL_REPLIES_CAP; index++) {
+        const mail_reply_slot *slot = &book->replies[index];
+        mail_reply_removal_item item;
+        if (slot->state == MAIL_REPLY_STATE_EMPTY || slot->swept != 0U) continue;
+        if (!consider_reply_removal(book, slot, now_utc, &item)) continue;
+        insert_reply_removal_sorted(out, &count, cap, &item);
+    }
+    return count;
+}
+
+static bool reply_removal_eligible(const mail_reply_removal_item *item,
+                                   const mail_reply_removal_item *after,
+                                   const mail_reply_removal_item *best, bool has_best) {
+    if (after != NULL && !mail_reply_removal_older(after, item)) return false;
+    return !has_best || mail_reply_removal_older(item, best);
+}
+
+bool mail_reply_next_removal_after(const mail_replies_book *book, int64_t now_utc,
+                                   const mail_reply_removal_item *after,
+                                   mail_reply_removal_item *out_item) {
+    bool found = false;
+    mail_reply_removal_item best;
+    if (book == NULL || out_item == NULL) return false;
+    memset(&best, 0, sizeof best);
+    for (uint32_t index = 0; index < MAIL_REPLIES_CAP; index++) {
+        const mail_reply_slot *slot = &book->replies[index];
+        mail_reply_removal_item item;
+        if (slot->state == MAIL_REPLY_STATE_EMPTY || slot->swept != 0U) continue;
+        if (!consider_reply_removal(book, slot, now_utc, &item)) continue;
+        if (!reply_removal_eligible(&item, after, &best, found)) continue;
+        best = item;
+        found = true;
+    }
+    if (found) *out_item = best;
+    return found;
+}
+
+static bool reply_hash_in_removed_ring(const mail_replies_book *book, const uint8_t hash[MAIL_HASH_BYTES]) {
+    uint32_t count = book->removed_count <= MAIL_REPLIES_REMOVED_HASHES_CAP
+                         ? book->removed_count : (uint32_t)MAIL_REPLIES_REMOVED_HASHES_CAP;
+    for (uint32_t index = 0; index < count; index++) {
+        if (memcmp(book->removed_hashes[index], hash, MAIL_HASH_BYTES) == 0) return true;
+    }
+    return false;
+}
+
+uint32_t mail_replies_blob_fate(const mail_replies_book *book, const uint8_t hash[MAIL_HASH_BYTES]) {
+    if (book == NULL || hash == NULL || mail_reply_all_zero(hash, MAIL_HASH_BYTES)) return MAIL_REPLIES_FATE_UNKNOWN;
+    for (uint32_t index = 0; index < MAIL_REPLIES_CAP; index++) {
+        const mail_reply_slot *slot = &book->replies[index];
+        if (slot->state == MAIL_REPLY_STATE_EMPTY || slot->swept != 0U) continue;
+        if (memcmp(slot->text_hash, hash, MAIL_HASH_BYTES) == 0) return MAIL_REPLIES_FATE_PRESENT;
+        if (memcmp(slot->approved_hash, hash, MAIL_HASH_BYTES) == 0) return MAIL_REPLIES_FATE_PRESENT;
+    }
+    return reply_hash_in_removed_ring(book, hash) ? MAIL_REPLIES_FATE_REMOVED : MAIL_REPLIES_FATE_UNKNOWN;
 }
