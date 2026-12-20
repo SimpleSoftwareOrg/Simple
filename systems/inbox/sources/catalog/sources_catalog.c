@@ -30,6 +30,10 @@ static const ev_entry *const sources_entries[] = {
     &sources_reviews_page_entry,
     &sources_reviews_mark_entry,
     &io_blob_stored_entry,
+    &sources_hook_received_entry,
+    &sources_hook_settings_entry,
+    &sources_hook_seen_entry,
+    &sources_hook_ended_entry,
 };
 
 static const ev_catalog *const sources_libraries[] = {

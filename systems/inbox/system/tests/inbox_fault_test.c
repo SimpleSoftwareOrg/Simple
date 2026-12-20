@@ -138,6 +138,33 @@ static void t_both_sources_due_same_tick_run_one_call_each(ctest_t *test) {
     CHECK_EQ_I64(test, telegram_in_offset(inbox_bench_telegram(&fault_bench)), 71);
 }
 
+static void t_webhook_restart_preserves_records_dedup_and_counters(ctest_t *test) {
+    static const inbox_bench_hook_account hook_accounts[] = {{.product = 1, .account_id = "hook_restart_acct"}};
+    static const inbox_bench_hook_cfg hook_cfg = {
+        .dm_window_s = 86400, .comment_window_s = 604800, .accounts = hook_accounts, .count = 1};
+    static const char dm_body[] =
+        "{\"object\":\"page\",\"entry\":[{\"id\":\"hook_restart_acct\",\"time\":1769940000,"
+        "\"messaging\":[{\"sender\":{\"id\":\"hook_restart_guest\"},"
+        "\"recipient\":{\"id\":\"hook_restart_acct\"},\"timestamp\":1769940000000,"
+        "\"message\":{\"mid\":\"hook_restart_mid\",\"text\":\"restart webhook fake\"}}]}]}";
+    inbox_bench_hook_spec spec = {.body = dm_body, .product = 1, .store_blob = 1};
+    sources_hook_ended ended;
+    CHECK(test, open_fault_bench(test));
+    CHECK(test, inbox_bench_set_hook_settings(&fault_bench, &hook_cfg));
+    CHECK(test, inbox_bench_deliver_hook(&fault_bench, &spec));
+    CHECK_EQ_U64(test, inbox_bench_mail(&fault_bench)->message_count, 1);
+    CHECK_EQ_U64(test, hooks_in_dedup_count(inbox_bench_hooks(&fault_bench)), 1);
+    CHECK(test, inbox_bench_restart(&fault_bench));
+    CHECK_EQ_U64(test, inbox_bench_mail(&fault_bench)->message_count, 1);
+    CHECK_EQ_U64(test, hooks_in_dedup_count(inbox_bench_hooks(&fault_bench)), 1);
+    CHECK_EQ_U64(test, hooks_in_counters_of(inbox_bench_hooks(&fault_bench)).accepted, 1);
+    CHECK(test, inbox_bench_deliver_hook(&fault_bench, &spec));
+    CHECK(test, inbox_bench_last_hook_ended(&fault_bench, &ended));
+    CHECK_EQ_U64(test, ended.accepted, 0);
+    CHECK_EQ_U64(test, ended.duplicate, 1);
+    CHECK_EQ_U64(test, inbox_bench_mail(&fault_bench)->message_count, 1);
+}
+
 CTEST_SUITE("inbox_fault",
             {"restart_mid_poll_loses_nothing_and_duplicates_nothing",
              t_restart_mid_poll_loses_nothing_and_duplicates_nothing},
@@ -146,4 +173,6 @@ CTEST_SUITE("inbox_fault",
             {"refused_credential_on_reviews_keeps_telegram_polling",
              t_refused_credential_on_reviews_keeps_telegram_polling},
             {"both_sources_due_same_tick_run_one_call_each",
-             t_both_sources_due_same_tick_run_one_call_each})
+             t_both_sources_due_same_tick_run_one_call_each},
+            {"webhook_restart_preserves_records_dedup_and_counters",
+             t_webhook_restart_preserves_records_dedup_and_counters})

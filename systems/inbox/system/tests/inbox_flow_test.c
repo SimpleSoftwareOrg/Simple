@@ -9,12 +9,25 @@ static inbox_bench flow_bench;
 static evwire_report flow_report;
 
 static bool open_flow_bench(ctest_t *test) {
+    static const inbox_bench_hook_account hook_accounts[] = {
+        {.product = 1, .account_id = "hook_acct_page_sentinel"},
+        {.product = 2, .account_id = "hook_acct_ig_sentinel"},
+    };
+    static const inbox_bench_hook_cfg hook_cfg = {
+        .dm_window_s = 86400, .comment_window_s = 604800,
+        .accounts = hook_accounts, .count = 2};
     if (!inbox_bench_open(&flow_bench, EVWIRE_STRICT, &flow_report)) return false;
     if (!inbox_bench_add_chat(&flow_bench, 1001)) return false;
     if (!inbox_bench_set_tg_settings(&flow_bench, 60, 0, 20)) return false;
     if (!inbox_bench_set_reviews_settings(&flow_bench, 3600, 7)) return false;
+    if (!inbox_bench_set_hook_settings(&flow_bench, &hook_cfg)) return false;
     CHECK(test, flow_bench.plan.built);
     return true;
+}
+
+static bool deliver_hook_body(uint8_t product, const char *body) {
+    inbox_bench_hook_spec spec = {.body = body, .product = product, .store_blob = 1};
+    return inbox_bench_deliver_hook(&flow_bench, &spec);
 }
 
 static bool answer_tg_body(const char *body, uint16_t status, uint8_t in_blob) {
@@ -161,7 +174,7 @@ static void t_retention_sweep_removes_text_refs_and_keeps_records(ctest_t *test)
     CHECK_EQ_U64(test, inbox_bench_count_log_kind(&flow_bench, MAIL_MESSAGE_REMOVED), 1);
 }
 
-static void t_full_log_lacks_all_text_names_and_tokens(ctest_t *test) {
+static bool flow_seed_privacy_sources(ctest_t *test) {
     static const char tg_body[] =
         "{\"ok\":true,\"result\":["
         "{\"update_id\":40,\"message\":{\"message_id\":41,\"date\":1769940030,"
@@ -174,15 +187,30 @@ static void t_full_log_lacks_all_text_names_and_tokens(ctest_t *test) {
         "\"comment\":\"secret-review-body-sentinel\","
         "\"reviewReply\":{\"comment\":\"secret-reply-sentinel\"},"
         "\"updateTime\":\"2026-02-01T08:00:00Z\"}]}";
-    static const char *const forbidden[] = {
-        "secret-tg-body-sentinel", "secret-review-body-sentinel", "secret-reply-sentinel",
-        "Fake Display Sentinel", "fake-access-token", "TELEGRAM_BOT_TOKEN_VALUE",
-        "https://img.example/fake.png"};
+    static const char hook_body[] =
+        "{\"object\":\"page\",\"entry\":[{\"id\":\"hook_acct_page_sentinel\",\"time\":1769940000,"
+        "\"messaging\":[{\"sender\":{\"id\":\"hook_guest_dm_sentinel\"},"
+        "\"recipient\":{\"id\":\"hook_acct_page_sentinel\"},\"timestamp\":1769940000000,"
+        "\"message\":{\"mid\":\"hook_mid_sentinel_01\",\"text\":\"webhook-dm-body-sentinel\"}}],"
+        "\"changes\":[{\"field\":\"feed\",\"value\":{\"comment_id\":\"hook_cmt_sentinel_01\","
+        "\"post_id\":\"hook_post_sentinel_01\",\"from\":{\"id\":\"hook_guest_cmt_sentinel\"},"
+        "\"message\":\"webhook-cmt-body-sentinel\",\"created_time\":1769940000}}]}]}";
     CHECK(test, open_flow_bench(test));
     CHECK(test, inbox_bench_tick(&flow_bench, 0));
     CHECK(test, inbox_bench_tick(&flow_bench, 1));
-    CHECK(test, answer_tg_body(tg_body, 200, 1));
-    CHECK(test, answer_rev_body(rev_body, 200, 1));
+    return answer_tg_body(tg_body, 200, 1) && answer_rev_body(rev_body, 200, 1) && deliver_hook_body(1, hook_body);
+}
+
+static void t_full_log_lacks_all_text_names_and_tokens(ctest_t *test) {
+    static const char *const forbidden[] = {
+        "secret-tg-body-sentinel", "secret-review-body-sentinel", "secret-reply-sentinel",
+        "Fake Display Sentinel", "fake-access-token", "TELEGRAM_BOT_TOKEN_VALUE",
+        "https://img.example/fake.png",
+        "webhook-dm-body-sentinel", "webhook-cmt-body-sentinel",
+        "hook_guest_dm_sentinel", "hook_guest_cmt_sentinel",
+        "hook_acct_page_sentinel", "hook_mid_sentinel_01", "hook_cmt_sentinel_01",
+        "hook_post_sentinel_01"};
+    CHECK(test, flow_seed_privacy_sources(test));
     for (size_t index = 0; index < sizeof forbidden / sizeof forbidden[0]; index++) {
         CHECK(test, inbox_bench_log_lacks(&flow_bench, forbidden[index]));
     }
@@ -299,6 +327,121 @@ static void t_reply_edit_after_approval_returns_to_drafted(ctest_t *test) {
     CHECK_EQ_U64(test, slot->approved_by, 0);
 }
 
+static void t_webhook_dm_and_comment_wait_with_windows_and_dedup(ctest_t *test) {
+    static const char hook_body[] =
+        "{\"object\":\"page\",\"entry\":[{\"id\":\"hook_acct_page_sentinel\",\"time\":1769939900,"
+        "\"messaging\":[{\"sender\":{\"id\":\"hook_guest_11\"},"
+        "\"recipient\":{\"id\":\"hook_acct_page_sentinel\"},\"timestamp\":1769939910000,"
+        "\"message\":{\"mid\":\"hook_mid_11\",\"text\":\"fake webhook dm\"}}],"
+        "\"changes\":[{\"field\":\"feed\",\"value\":{\"comment_id\":\"hook_cmt_11\","
+        "\"post_id\":\"hook_post_11\",\"from\":{\"id\":\"hook_guest_12\"},"
+        "\"message\":\"fake webhook comment\",\"created_time\":1769939920}}]}]}";
+    sources_hook_seen dm_seen;
+    sources_hook_seen cmt_seen;
+    sources_hook_ended ended;
+    CHECK(test, open_flow_bench(test));
+    CHECK(test, deliver_hook_body(1, hook_body));
+    CHECK_EQ_U64(test, mail_messages_waiting(inbox_bench_mail(&flow_bench), 3).new_count, 1);
+    CHECK_EQ_U64(test, mail_messages_waiting(inbox_bench_mail(&flow_bench), 4).new_count, 1);
+    CHECK(test, inbox_bench_hook_seen_at(&flow_bench, 0, &dm_seen));
+    CHECK(test, inbox_bench_hook_seen_at(&flow_bench, 1, &cmt_seen));
+    CHECK_EQ_I64(test, dm_seen.window_closes_utc, 1769939910 + 86400);
+    CHECK_EQ_I64(test, cmt_seen.window_closes_utc, 1769939920 + 604800);
+    CHECK(test, deliver_hook_body(1, hook_body));
+    CHECK(test, inbox_bench_last_hook_ended(&flow_bench, &ended));
+    CHECK_EQ_U64(test, ended.accepted, 0);
+    CHECK_EQ_U64(test, ended.duplicate, 2);
+    CHECK_EQ_U64(test, inbox_bench_mail(&flow_bench)->message_count, 2);
+}
+
+static void t_webhook_wrong_account_and_malformed_drop_without_records(ctest_t *test) {
+    static const char wrong_body[] =
+        "{\"object\":\"page\",\"entry\":[{\"id\":\"other_fake_acct\",\"time\":1769939900,"
+        "\"messaging\":[{\"sender\":{\"id\":\"hook_guest_13\"},"
+        "\"recipient\":{\"id\":\"other_fake_acct\"},\"timestamp\":1769939900000,"
+        "\"message\":{\"mid\":\"hook_mid_13\",\"text\":\"wrong acct fake\"}}]}]}";
+    sources_hook_ended ended;
+    hooks_in_counters totals;
+    CHECK(test, open_flow_bench(test));
+    CHECK(test, deliver_hook_body(1, wrong_body));
+    CHECK(test, inbox_bench_last_hook_ended(&flow_bench, &ended));
+    CHECK_EQ_U64(test, ended.accepted, 0);
+    CHECK_EQ_U64(test, ended.wrong_account, 1);
+    CHECK_EQ_U64(test, ended.malformed, 0);
+    CHECK(test, deliver_hook_body(1, "{malformed-json"));
+    CHECK(test, inbox_bench_last_hook_ended(&flow_bench, &ended));
+    CHECK_EQ_U64(test, ended.accepted, 0);
+    CHECK_EQ_U64(test, ended.malformed, 1);
+    totals = hooks_in_counters_of(inbox_bench_hooks(&flow_bench));
+    CHECK_EQ_U64(test, totals.bodies, 2);
+    CHECK_EQ_U64(test, totals.wrong_account, 1);
+    CHECK_EQ_U64(test, totals.malformed, 1);
+    CHECK_EQ_U64(test, inbox_bench_mail(&flow_bench)->message_count, 0);
+}
+
+static bool flow_seed_webhook_dm_with_split_windows(ctest_t *test, uint8_t out_thread_id[MAIL_ID_BYTES],
+                                                    uint8_t out_reply_id[MAIL_ID_BYTES],
+                                                    mail_reply_draft *out_draft) {
+    static const inbox_bench_hook_account hook_accounts[] = {{.product = 1, .account_id = "hook_acct_win_1"}};
+    static const inbox_bench_hook_cfg hook_cfg = {
+        .dm_window_s = 3600, .comment_window_s = 604800, .accounts = hook_accounts, .count = 1};
+    static const char dm_body[] =
+        "{\"object\":\"page\",\"entry\":[{\"id\":\"hook_acct_win_1\",\"time\":1769939400,"
+        "\"messaging\":[{\"sender\":{\"id\":\"hook_guest_win\"},"
+        "\"recipient\":{\"id\":\"hook_acct_win_1\"},\"timestamp\":1769939400000,"
+        "\"message\":{\"mid\":\"hook_mid_win_1\",\"text\":\"window flow fake\"}}]}]}";
+    sources_hook_seen seen;
+    CHECK(test, inbox_bench_open(&flow_bench, EVWIRE_STRICT, &flow_report));
+    CHECK(test, inbox_bench_set_hook_settings(&flow_bench, &hook_cfg));
+    CHECK(test, inbox_bench_set_window(&flow_bench, 3, 86400));
+    CHECK(test, deliver_hook_body(1, dm_body));
+    CHECK(test, inbox_bench_hook_seen_at(&flow_bench, 0, &seen));
+    CHECK_EQ_I64(test, seen.window_closes_utc, 1769943000);
+    if (inbox_bench_mail(&flow_bench)->message_count != 1) return false;
+    memcpy(out_thread_id, inbox_bench_mail(&flow_bench)->messages[0].thread_id, MAIL_ID_BYTES);
+    return flow_draft_model_reply(out_thread_id, 0x44, out_reply_id, out_draft);
+}
+
+static void t_webhook_dm_reply_channel_window_wins_inside_close(ctest_t *test) {
+    uint8_t thread_id[MAIL_ID_BYTES];
+    uint8_t reply_id[MAIL_ID_BYTES];
+    mail_reply_draft draft;
+    mail_reply_approve approve;
+    mail_reply_ready ready;
+    CHECK(test, flow_seed_webhook_dm_with_split_windows(test, thread_id, reply_id, &draft));
+    CHECK(test, inbox_bench_tick(&flow_bench, 3001));
+    memset(&approve, 0, sizeof approve);
+    memcpy(approve.reply_id, reply_id, MAIL_ID_BYTES);
+    memcpy(approve.expected_hash, draft.text_hash, MAIL_HASH_BYTES);
+    approve.revision = 1;
+    approve.person = 9;
+    CHECK(test, inbox_bench_approve_reply(&flow_bench, &approve));
+    CHECK(test, inbox_bench_last_reply_ready(&flow_bench, &ready));
+    CHECK_EQ_U64(test, ready.channel, 3);
+    CHECK_EQ_U64(test, ready.disclosure, 1);
+    CHECK_EQ_U64(test, ready.approved_by, 9);
+}
+
+static void t_webhook_dm_reply_refused_one_second_after_window_closes(ctest_t *test) {
+    uint8_t thread_id[MAIL_ID_BYTES];
+    uint8_t reply_id[MAIL_ID_BYTES];
+    mail_reply_draft draft;
+    mail_reply_approve approve;
+    mail_reply_rejected rejected;
+    CHECK(test, flow_seed_webhook_dm_with_split_windows(test, thread_id, reply_id, &draft));
+    CHECK(test, inbox_bench_tick(&flow_bench, 86401));
+    memset(&approve, 0, sizeof approve);
+    memcpy(approve.reply_id, reply_id, MAIL_ID_BYTES);
+    memcpy(approve.expected_hash, draft.text_hash, MAIL_HASH_BYTES);
+    approve.revision = 1;
+    approve.person = 9;
+    CHECK(test, inbox_bench_approve_reply(&flow_bench, &approve));
+    CHECK(test, inbox_bench_last_reply_reject(&flow_bench, &rejected));
+    CHECK_EQ_U64(test, rejected.reason, MAIL_REPLY_REJECT_WINDOW_CLOSED);
+    CHECK_EQ_I64(test, rejected.detail_utc, 1770026400);
+    CHECK_EQ_U64(test, mail_replies_find(inbox_bench_replies(&flow_bench), reply_id)->state, 1);
+}
+
 CTEST_SUITE("inbox_flow",
             {"telegram_poll_two_allowed_one_dropped_offset_once",
              t_telegram_poll_two_allowed_one_dropped_offset_once},
@@ -315,4 +458,12 @@ CTEST_SUITE("inbox_flow",
             {"reply_approval_outside_window_is_refused",
              t_reply_approval_outside_window_is_refused},
             {"reply_edit_after_approval_returns_to_drafted",
-             t_reply_edit_after_approval_returns_to_drafted})
+             t_reply_edit_after_approval_returns_to_drafted},
+            {"webhook_dm_and_comment_wait_with_windows_and_dedup",
+             t_webhook_dm_and_comment_wait_with_windows_and_dedup},
+            {"webhook_wrong_account_and_malformed_drop_without_records",
+             t_webhook_wrong_account_and_malformed_drop_without_records},
+            {"webhook_dm_reply_channel_window_wins_inside_close",
+             t_webhook_dm_reply_channel_window_wins_inside_close},
+            {"webhook_dm_reply_refused_one_second_after_window_closes",
+             t_webhook_dm_reply_refused_one_second_after_window_closes})

@@ -15,9 +15,10 @@ System number 8 (after `venue` 1, `money` 2, `outside` 3, `front` 4, `trade` 5, 
 | `mail` | 1 | `mail/catalog` | 33-entry `inbox.mail` catalog (`clock` library), lock file, tests |
 | `mail` | 1 | `mail/messages` | Pure state module: messages, threads, retention sweep, eviction, selectors, fuzz target |
 | `mail` | 1 | `mail/replies` | Pure state module: reply drafts, disclosure flag, answer windows, approval, outcomes, fuzz target |
-| `sources` | 2 | `sources/catalog` | 25-entry `inbox.sources` catalog (`clock`, `io`, `outcall` libraries), lock file, tests |
+| `sources` | 2 | `sources/catalog` | 29-entry `inbox.sources` catalog (`clock`, `io`, `outcall` libraries), lock file, tests |
 | `sources` | 2 | `sources/telegram_in` | Pure Telegram Bot API polling module, request codec, streaming JSON parser, fuzz target |
 | `sources` | 2 | `sources/reviews_in` | Pure business profile reviews polling module with token refresh, parser, fuzz target |
+| `sources` | 2 | `sources/hooks_in` | Pure inbound webhook parser for page and instagram bodies, blob-fed, fuzz target |
 | `sources` | 2 | `lib/mod/outcall` | Instanced `outcall.queue` (`blobs.system` = 8), one call per service in flight |
 | (root) | - | `system` | Composition root (`inbox_system`), `inbox_blob_fate`, and end-to-end system tests |
 
@@ -29,7 +30,7 @@ so the host loop carries `sources.message_ready` to `mail.receive_message` (iden
 
 | From | Entry | To | Kind / Role |
 |---|---|---|---|
-| `sources` (`telegram_in`, `reviews_in`) | `sources.message_ready` (outlet) | `mail` (`messages`) | `mail.receive_message` (input, forwarded by host) |
+| `sources` (`telegram_in`, `reviews_in`, `hooks_in`) | `sources.message_ready` (outlet) | `mail` (`messages`) | `mail.receive_message` (input, forwarded by host) |
 | `sources` (`telegram_in`, `reviews_in`) | `outcall.want` | `sources` (`outcall.queue`) | Internal subsystem queue request |
 | `sources` (`outcall.queue`) | `outcall.go` | `sources` (`telegram_in`, `reviews_in`) | Internal subsystem dispatch with `go_seq` |
 | `sources` (`telegram_in`, `reviews_in`) | `outcall.request` (outlet) | HTTPS driver | External outgoing call (names secrets only) |
@@ -44,17 +45,27 @@ so the host loop carries `sources.message_ready` to `mail.receive_message` (iden
 | Future sender | `mail.reply_sent`, `mail.reply_failed`, `mail.reply_unknown` (inputs) | `mail.replies` | External send outcome facts |
 | `mail` (`replies`) | `mail.mark_answered` | `mail` (`messages`) | Internal subsystem request emitted when a reply is sent |
 | Person / host | `mail.mark_seen`, `mail.mark_answered`, `mail.mark_dropped`, `mail.set_retention` (inputs) | `mail.messages` | External state transitions and retention config |
-| Host config | `sources.chat_added`, `sources.chat_removed`, `sources.settings_set`, `sources.reviews_settings` (inputs) | `sources` (`telegram_in`, `reviews_in`) | External allow-list and poll config |
+| Host config | `sources.chat_added`, `sources.chat_removed`, `sources.settings_set`, `sources.reviews_settings`, `sources.hook_settings` (inputs) | `sources` (`telegram_in`, `reviews_in`, `hooks_in`) | External allow-list, own-account, and poll config |
+| Webhook endpoint | `sources.hook_received` (input) | `sources` (`hooks_in`) | Verified body blob reference and arrival time (does not use `outcall` or `clock.tick`) |
 | `sources` | `sources.poll_started`, `sources.poll_ended`, `sources.text_span`, `sources.review_seen` (outlets) | Host / future slicer | External audit and span observations |
+| `sources` (`hooks_in`) | `sources.hook_seen`, `sources.hook_ended` | `sources` (`hooks_in`) | External entries folded inside `hooks_in` for dedup, windows, and counters |
 
 ## What is external
 
-- All 33 `inbox.mail` entries and all 25 `inbox.sources` entries are marked `EV_EXTERNAL`.
-- Declared inputs (23): the 16 `mail` inputs, `sources` `clock.tick`, `outcall.answered`, `io.blob_stored`,
-  `chat_added`, `chat_removed`, `settings_set`, and `reviews_settings`.
+- All 33 `inbox.mail` entries and all 29 `inbox.sources` entries are marked `EV_EXTERNAL`.
+- Declared inputs (25): the 16 `mail` inputs, `sources` `clock.tick`, `outcall.answered`, `io.blob_stored`,
+  `chat_added`, `chat_removed`, `settings_set`, `reviews_settings`, `hook_received`, and `hook_settings`.
 - Declared outlets (8): `mail.reply_ready`, `outcall.request`, `clock.wake`, `message_ready`, `poll_started`,
   `poll_ended`, `text_span`, and `review_seen`.
-- No secret, raw chat id, reviewer display name, or message/comment text enters any event.
+- No secret, raw chat id, raw account id, reviewer display name, or message/comment text enters any event.
+
+## Answer window gap between `hooks_in` and `mail.replies`
+
+`sources.hook_seen` carries a per-record `window_closes_utc` computed from the webhook body's `item_utc` and
+`hooks_in`'s configured window. `sources.message_ready` and `mail.receive_message` (136 B) carry no timestamp or
+close time. `mail.replies` therefore enforces only its per-channel `mail.set_answer_window` setting relative to the
+host event header's `received_utc` (default 0 means no window limit). The system test pins that `mail.replies`'s
+per-channel setting wins.
 
 ## Retention promise and remaining gap
 

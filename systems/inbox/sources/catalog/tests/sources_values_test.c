@@ -122,10 +122,52 @@ static void t_review_control_entries_bounds(ctest_t *test) {
     CHECK_EQ_I64(test, evcat_values(&sources_reviews_mark_entry, buffer, sizeof mark), EVCAT_VALID);
 }
 
+static void t_hook_received_and_settings_bounds(ctest_t *test) {
+    sources_hook_received received = {.arrived_utc = 100, .byte_count = 1048576, .product = 1};
+    sources_hook_settings cfg = {.dm_window_s = 86400, .comment_window_s = 604800, .account_count = 0};
+    unsigned char buffer[SOURCES_HOOK_RECEIVED_BYTES];
+    memcpy(buffer, &received, sizeof received);
+    CHECK_EQ_I64(test, evcat_values(&sources_hook_received_entry, buffer, sizeof received), EVCAT_VALID);
+    received.product = 3;
+    memcpy(buffer, &received, sizeof received);
+    CHECK_EQ_I64(test, evcat_values(&sources_hook_received_entry, buffer, sizeof received), EVCAT_OUT_OF_RANGE);
+    received.product = 1;
+    received.byte_count = 1048577;
+    memcpy(buffer, &received, sizeof received);
+    CHECK_EQ_I64(test, evcat_values(&sources_hook_received_entry, buffer, sizeof received), EVCAT_OUT_OF_RANGE);
+    memcpy(buffer, &cfg, sizeof cfg);
+    CHECK_EQ_I64(test, evcat_values(&sources_hook_settings_entry, buffer, sizeof cfg), EVCAT_VALID);
+    cfg.account_count = 9;
+    memcpy(buffer, &cfg, sizeof cfg);
+    CHECK_EQ_I64(test, evcat_values(&sources_hook_settings_entry, buffer, sizeof cfg), EVCAT_OUT_OF_RANGE);
+}
+
+static void t_hook_seen_and_ended_bounds(ctest_t *test) {
+    sources_hook_seen seen = {.item_utc = 100, .window_closes_utc = 86500, .channel = 3, .no_text = 1, .edited = 1};
+    sources_hook_ended ended = {.accepted = 1, .product = 2};
+    unsigned char buffer[SOURCES_HOOK_SEEN_BYTES];
+    memcpy(buffer, &seen, sizeof seen);
+    CHECK_EQ_I64(test, evcat_values(&sources_hook_seen_entry, buffer, sizeof seen), EVCAT_VALID);
+    seen.no_text = 2;
+    memcpy(buffer, &seen, sizeof seen);
+    CHECK_EQ_I64(test, evcat_values(&sources_hook_seen_entry, buffer, sizeof seen), EVCAT_OUT_OF_RANGE);
+    seen.no_text = 0;
+    seen.edited = 2;
+    memcpy(buffer, &seen, sizeof seen);
+    CHECK_EQ_I64(test, evcat_values(&sources_hook_seen_entry, buffer, sizeof seen), EVCAT_OUT_OF_RANGE);
+    memcpy(buffer, &ended, sizeof ended);
+    CHECK_EQ_I64(test, evcat_values(&sources_hook_ended_entry, buffer, sizeof ended), EVCAT_VALID);
+    ended.product = 0;
+    memcpy(buffer, &ended, sizeof ended);
+    CHECK_EQ_I64(test, evcat_values(&sources_hook_ended_entry, buffer, sizeof ended), EVCAT_OUT_OF_RANGE);
+}
+
 CTEST_SUITE("sources_values",
             {"poll_started_and_ended_bounds", t_poll_started_and_ended_bounds},
             {"settings_and_stopped_bounds", t_settings_and_stopped_bounds},
             {"chat_rejected_and_span_bounds", t_chat_rejected_and_span_bounds},
             {"message_ready_bounds", t_message_ready_bounds},
             {"review_seen_and_summary_bounds", t_review_seen_and_summary_bounds},
-            {"review_control_entries_bounds", t_review_control_entries_bounds})
+            {"review_control_entries_bounds", t_review_control_entries_bounds},
+            {"hook_received_and_settings_bounds", t_hook_received_and_settings_bounds},
+            {"hook_seen_and_ended_bounds", t_hook_seen_and_ended_bounds})

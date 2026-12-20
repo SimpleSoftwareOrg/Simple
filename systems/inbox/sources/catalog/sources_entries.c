@@ -307,3 +307,105 @@ const ev_entry sources_reviews_mark_entry = {
     .fixed_bytes = sizeof(sources_reviews_mark),
     .fields = sources_reviews_mark_fields,
     .field_count = sizeof sources_reviews_mark_fields / sizeof sources_reviews_mark_fields[0]};
+
+static const ev_field sources_hook_received_fields[] = {
+    {.name = "blob_hash", .scalar = EV_U8, .offset = offsetof(sources_hook_received, blob_hash),
+     .count = SOURCES_HASH_BYTES},
+    {.name = "arrived_utc", .scalar = EV_I64, .offset = offsetof(sources_hook_received, arrived_utc), .count = 1,
+     .bounded = true, .low = 0, .high = INT64_MAX},
+    {.name = "byte_count", .scalar = EV_U32, .offset = offsetof(sources_hook_received, byte_count), .count = 1,
+     .bounded = true, .low = 0, .high = SOURCES_TEXT_BYTES_MAX},
+    {.name = "product", .scalar = EV_U8, .offset = offsetof(sources_hook_received, product), .count = 1,
+     .bounded = true, .low = SOURCES_HOOK_PRODUCT_PAGE, .high = SOURCES_HOOK_PRODUCT_INSTAGRAM},
+    {.name = "reserved", .scalar = EV_U8, .role = EV_RESERVED,
+     .offset = offsetof(sources_hook_received, reserved), .count = 3},
+};
+
+static const ev_field sources_hook_account_fields[] = {
+    {.name = "account_hash", .scalar = EV_U8, .offset = offsetof(sources_hook_account, account_hash),
+     .count = SOURCES_HASH_BYTES},
+    {.name = "product", .scalar = EV_U8, .offset = offsetof(sources_hook_account, product), .count = 1,
+     .bounded = true, .low = SOURCES_HOOK_PRODUCT_PAGE, .high = SOURCES_HOOK_PRODUCT_INSTAGRAM},
+    {.name = "reserved", .scalar = EV_U8, .role = EV_RESERVED,
+     .offset = offsetof(sources_hook_account, reserved), .count = 7},
+};
+
+static const ev_field sources_hook_settings_fields[] = {
+    {.name = "dm_window_s", .scalar = EV_U32, .offset = offsetof(sources_hook_settings, dm_window_s), .count = 1,
+     .bounded = true, .low = 0, .high = SOURCES_HOOK_WINDOW_MAX_S},
+    {.name = "comment_window_s", .scalar = EV_U32,
+     .offset = offsetof(sources_hook_settings, comment_window_s), .count = 1,
+     .bounded = true, .low = 0, .high = SOURCES_HOOK_WINDOW_MAX_S},
+    {.name = "account_count", .scalar = EV_U8, .role = EV_TAIL_COUNT,
+     .offset = offsetof(sources_hook_settings, account_count), .count = 1,
+     .bounded = true, .low = 0, .high = SOURCES_HOOK_ACCOUNTS_MAX},
+    {.name = "reserved", .scalar = EV_U8, .role = EV_RESERVED,
+     .offset = offsetof(sources_hook_settings, reserved), .count = 7},
+};
+
+static const ev_field sources_hook_seen_fields[] = {
+    {.name = "ext_id_hash", .scalar = EV_U8, .offset = offsetof(sources_hook_seen, ext_id_hash),
+     .count = SOURCES_HASH_BYTES},
+    {.name = "thread_key_hash", .scalar = EV_U8, .offset = offsetof(sources_hook_seen, thread_key_hash),
+     .count = SOURCES_HASH_BYTES},
+    {.name = "item_utc", .scalar = EV_I64, .offset = offsetof(sources_hook_seen, item_utc), .count = 1,
+     .bounded = true, .low = 0, .high = INT64_MAX},
+    {.name = "window_closes_utc", .scalar = EV_I64,
+     .offset = offsetof(sources_hook_seen, window_closes_utc), .count = 1,
+     .bounded = true, .low = 0, .high = INT64_MAX},
+    {.name = "channel", .scalar = EV_U8, .offset = offsetof(sources_hook_seen, channel), .count = 1,
+     .bounded = true, .low = 1, .high = SOURCES_CHANNELS_MAX},
+    {.name = "no_text", .scalar = EV_U8, .offset = offsetof(sources_hook_seen, no_text), .count = 1,
+     .bounded = true, .low = 0, .high = 1},
+    {.name = "edited", .scalar = EV_U8, .offset = offsetof(sources_hook_seen, edited), .count = 1,
+     .bounded = true, .low = 0, .high = 1},
+    {.name = "reserved", .scalar = EV_U8, .role = EV_RESERVED,
+     .offset = offsetof(sources_hook_seen, reserved), .count = 5},
+};
+
+static const ev_field sources_hook_ended_fields[] = {
+    {.name = "blob_hash", .scalar = EV_U8, .offset = offsetof(sources_hook_ended, blob_hash),
+     .count = SOURCES_HASH_BYTES},
+    {.name = "accepted", .scalar = EV_U16, .offset = offsetof(sources_hook_ended, accepted), .count = 1},
+    {.name = "no_text", .scalar = EV_U16, .offset = offsetof(sources_hook_ended, no_text), .count = 1},
+    {.name = "malformed", .scalar = EV_U16, .offset = offsetof(sources_hook_ended, malformed), .count = 1},
+    {.name = "wrong_account", .scalar = EV_U16, .offset = offsetof(sources_hook_ended, wrong_account), .count = 1},
+    {.name = "echo", .scalar = EV_U16, .offset = offsetof(sources_hook_ended, echo), .count = 1},
+    {.name = "own_sender", .scalar = EV_U16, .offset = offsetof(sources_hook_ended, own_sender), .count = 1},
+    {.name = "removed", .scalar = EV_U16, .offset = offsetof(sources_hook_ended, removed), .count = 1},
+    {.name = "duplicate", .scalar = EV_U16, .offset = offsetof(sources_hook_ended, duplicate), .count = 1},
+    {.name = "cut", .scalar = EV_U16, .offset = offsetof(sources_hook_ended, cut), .count = 1},
+    {.name = "product", .scalar = EV_U8, .offset = offsetof(sources_hook_ended, product), .count = 1,
+     .bounded = true, .low = SOURCES_HOOK_PRODUCT_PAGE, .high = SOURCES_HOOK_PRODUCT_INSTAGRAM},
+    {.name = "reserved", .scalar = EV_U8, .role = EV_RESERVED,
+     .offset = offsetof(sources_hook_ended, reserved), .count = 5},
+};
+
+const ev_entry sources_hook_received_entry = {
+    .name = "sources.hook_received", .border = EV_EXTERNAL, .use = EV_CONSUMED,
+    .fixed_bytes = sizeof(sources_hook_received),
+    .fields = sources_hook_received_fields,
+    .field_count = sizeof sources_hook_received_fields / sizeof sources_hook_received_fields[0]};
+
+const ev_entry sources_hook_settings_entry = {
+    .name = "sources.hook_settings", .border = EV_EXTERNAL, .use = EV_CONSUMED,
+    .fixed_bytes = sizeof(sources_hook_settings),
+    .fields = sources_hook_settings_fields,
+    .field_count = sizeof sources_hook_settings_fields / sizeof sources_hook_settings_fields[0],
+    .tail = EV_TAIL_RECORDS,
+    .tail_max_bytes = SOURCES_HOOK_ACCOUNTS_MAX * sizeof(sources_hook_account),
+    .tail_record_bytes = sizeof(sources_hook_account),
+    .tail_fields = sources_hook_account_fields,
+    .tail_field_count = sizeof sources_hook_account_fields / sizeof sources_hook_account_fields[0]};
+
+const ev_entry sources_hook_seen_entry = {
+    .name = "sources.hook_seen", .border = EV_EXTERNAL, .use = EV_CONSUMED,
+    .fixed_bytes = sizeof(sources_hook_seen),
+    .fields = sources_hook_seen_fields,
+    .field_count = sizeof sources_hook_seen_fields / sizeof sources_hook_seen_fields[0]};
+
+const ev_entry sources_hook_ended_entry = {
+    .name = "sources.hook_ended", .border = EV_EXTERNAL, .use = EV_CONSUMED,
+    .fixed_bytes = sizeof(sources_hook_ended),
+    .fields = sources_hook_ended_fields,
+    .field_count = sizeof sources_hook_ended_fields / sizeof sources_hook_ended_fields[0]};
