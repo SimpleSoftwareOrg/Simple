@@ -1,0 +1,69 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "console_lock",
+    srcs = [
+        "src/console_lock_core.c",
+        "src/console_lock_glue.c",
+        "src/console_lock_math.c",
+    ],
+    headers = [
+        "console_lock.h",
+        "src/console_lock_glue.h",
+    ],
+    deps = [
+        "//lib/rt/evcontract:evcontract",
+    ],
+    exported_deps = [
+        "//lib/rt/evdecl:evdecl",
+        "//systems/desk/guest/catalog:catalog",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "bench",
+    srcs = ["tests/console_lock_bench.c"],
+    headers = ["tests/console_lock_bench.h"],
+    exported_deps = [
+        ":console_lock",
+        "//lib/rt/evtest:evtest",
+        "//systems/desk/guest/catalog:catalog",
+    ],
+)
+
+c_test(
+    name = "console_lock_transitions_test",
+    srcs = ["tests/console_lock_transitions_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "console_lock_landmark_test",
+    srcs = ["tests/console_lock_landmark_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "console_lock_property_test",
+    srcs = ["tests/console_lock_property_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "console_lock_integration_test",
+    srcs = ["tests/console_lock_integration_test.c"],
+    deps = [
+        ":console_lock",
+        "//lib/rt/evtest:evtest",
+        "//systems/desk/guest/catalog:catalog",
+        "//systems/desk/guest/input:input",
+        "//systems/desk/guest/screen:screen",
+    ],
+)
+
+c_fuzz(
+    name = "console_lock_fuzz",
+    srcs = ["tests/console_lock_fuzz.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
