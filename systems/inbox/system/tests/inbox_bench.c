@@ -196,6 +196,55 @@ bool inbox_bench_mark(inbox_bench *bench, uint16_t kind, const uint8_t message_i
     return inbox_bench_step(bench, kind, &req, sizeof req) == EVSTEP_DONE;
 }
 
+bool inbox_bench_set_window(inbox_bench *bench, uint8_t channel, uint32_t window_s) {
+    mail_answer_window_set req = {.window_s = window_s, .channel = channel};
+    return inbox_bench_step(bench, MAIL_SET_ANSWER_WINDOW, &req, sizeof req) == EVSTEP_DONE;
+}
+
+bool inbox_bench_draft_reply(inbox_bench *bench, const mail_reply_draft *req) {
+    return inbox_bench_step(bench, MAIL_REPLY_DRAFT, req, sizeof *req) == EVSTEP_DONE;
+}
+
+bool inbox_bench_edit_reply(inbox_bench *bench, const mail_reply_edit *req) {
+    return inbox_bench_step(bench, MAIL_REPLY_EDIT, req, sizeof *req) == EVSTEP_DONE;
+}
+
+bool inbox_bench_approve_reply(inbox_bench *bench, const mail_reply_approve *req) {
+    return inbox_bench_step(bench, MAIL_REPLY_APPROVE, req, sizeof *req) == EVSTEP_DONE;
+}
+
+bool inbox_bench_reply_sent(inbox_bench *bench, const uint8_t reply_id[MAIL_ID_BYTES],
+                            const uint8_t far_id_hash[MAIL_HASH_BYTES]) {
+    mail_reply_sent fact;
+    memset(&fact, 0, sizeof fact);
+    memcpy(fact.reply_id, reply_id, MAIL_ID_BYTES);
+    memcpy(fact.far_id_hash, far_id_hash, MAIL_HASH_BYTES);
+    fact.sent_utc = bench_wall_sec(bench);
+    return inbox_bench_step(bench, MAIL_REPLY_SENT, &fact, sizeof fact) == EVSTEP_DONE;
+}
+
+static bool bench_last_log_record(const inbox_bench *bench, uint16_t kind, void *out, uint32_t want_len) {
+    uint32_t offset = 0;
+    bool found = false;
+    rawfile_record rec;
+    while (offset < bench->area.used && rawfile_parse(bench->area.bytes + offset, bench->area.used - offset, offset, &rec)) {
+        if (rec.head.kind == kind && rec.head.len == want_len) {
+            memcpy(out, rec.payload, want_len);
+            found = true;
+        }
+        offset += rec.size;
+    }
+    return found;
+}
+
+bool inbox_bench_last_reply_ready(const inbox_bench *bench, mail_reply_ready *out_ready) {
+    return bench_last_log_record(bench, MAIL_REPLY_READY, out_ready, sizeof *out_ready);
+}
+
+bool inbox_bench_last_reply_reject(const inbox_bench *bench, mail_reply_rejected *out_rejected) {
+    return bench_last_log_record(bench, MAIL_REPLY_REJECTED, out_rejected, sizeof *out_rejected);
+}
+
 static bool bench_emit_blob_stored(inbox_bench *bench, uint64_t stream, uint32_t bytes,
                                    const uint8_t hash[OUTCALL_HASH_BYTES]) {
     io_blob_stored stored = {.stream = stream, .bytes = bytes, .system = INBOX_SYSTEM_NUMBER,
@@ -318,6 +367,12 @@ bool inbox_bench_log_lacks(const inbox_bench *bench, const char *forbidden) {
 const mail_messages_book *inbox_bench_mail(const inbox_bench *bench) {
     uint32_t bytes = 0;
     uint16_t sel = evplan_selector_named(&bench->plan, 0, "mail.messages");
+    return evplan_state(&bench->plan, 0, sel, &bytes);
+}
+
+const mail_replies_book *inbox_bench_replies(const inbox_bench *bench) {
+    uint32_t bytes = 0;
+    uint16_t sel = evplan_selector_named(&bench->plan, 0, "mail.replies");
     return evplan_state(&bench->plan, 0, sel, &bytes);
 }
 

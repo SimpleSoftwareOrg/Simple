@@ -1,0 +1,79 @@
+#ifndef SYSTEMS_INBOX_MAIL_REPLIES_SRC_REPLIES_INTERNAL_H
+#define SYSTEMS_INBOX_MAIL_REPLIES_SRC_REPLIES_INTERNAL_H
+
+#include <stdbool.h>
+#include <stddef.h>
+#include <stdint.h>
+
+#include "lib/rt/evcontract/evcontract.h"
+#include "systems/inbox/mail/replies/replies.h"
+
+static const uint32_t MAIL_REPLY_NO_SLOT = 0xFFFFFFFFU;
+
+const mail_replies_book *replies_read_book(const ev_view *view);
+
+bool replies_emit_mail_reply_drafted(ev_out *out, const mail_reply_drafted *event);
+bool replies_emit_mail_reply_edited(ev_out *out, const mail_reply_revised *event);
+bool replies_emit_mail_reply_rewritten(ev_out *out, const mail_reply_revised *event);
+bool replies_emit_mail_reply_approved(ev_out *out, const mail_reply_approved *event);
+bool replies_emit_mail_reply_ready(ev_out *out, const mail_reply_ready *event);
+bool replies_emit_mail_reply_resolved(ev_out *out, const mail_reply_resolved *event);
+bool replies_emit_mail_reply_withdrawn(ev_out *out, const mail_reply_withdrawn *event);
+bool replies_emit_mail_answer_window_set(ev_out *out, const mail_answer_window_set *event);
+bool replies_emit_mail_reply_rejected(ev_out *out, const mail_reply_rejected *event);
+bool replies_emit_mail_mark_answered(ev_out *out, const mail_mark_state *event);
+
+bool mail_reply_all_zero(const uint8_t *bytes, size_t count);
+bool mail_reply_valid_channel(uint8_t channel);
+bool mail_reply_valid_author(uint8_t author_kind, uint32_t person);
+bool mail_reply_is_open_state(uint8_t state);
+bool mail_reply_is_closed_state(uint8_t state);
+bool mail_reply_older(const mail_reply_slot *left, const mail_reply_slot *right);
+bool mail_reply_closed_older(const mail_reply_slot *left, const mail_reply_slot *right);
+bool mail_reply_thread_older(const mail_reply_thread_slot *left, const mail_reply_thread_slot *right);
+int64_t mail_reply_time_seconds(int64_t time_us);
+bool mail_reply_window_closed(const mail_replies_book *book, const mail_reply_thread_slot *thread,
+                              int64_t now_utc, int64_t *out_closes_utc);
+
+uint32_t mail_reply_find_slot(const mail_replies_book *book, const uint8_t reply_id[MAIL_ID_BYTES]);
+uint32_t mail_reply_find_free_slot(const mail_replies_book *book);
+uint32_t mail_reply_find_evict_slot(const mail_replies_book *book);
+uint32_t mail_reply_find_thread_slot(const mail_replies_book *book, const uint8_t thread_id[MAIL_ID_BYTES]);
+uint32_t mail_reply_find_free_thread(const mail_replies_book *book);
+uint32_t mail_reply_find_evict_thread(const mail_replies_book *book);
+void mail_reply_recount(mail_replies_book *book);
+void mail_reply_bump_counter(uint32_t *counter);
+void mail_reply_record_recent(mail_reply_thread_slot *thread, const uint8_t message_id[MAIL_ID_BYTES],
+                              int64_t received_utc);
+void mail_reply_remove_recent(mail_replies_book *book, const uint8_t message_id[MAIL_ID_BYTES]);
+
+void replies_on_draft(const ev_view *view, const ev_head *head, const mail_reply_draft *event, ev_out *out);
+void replies_on_edit(const ev_view *view, const ev_head *head, const mail_reply_edit *event, ev_out *out);
+void replies_on_rewrite(const ev_view *view, const ev_head *head, const mail_reply_rewrite *event, ev_out *out);
+void replies_on_approve(const ev_view *view, const ev_head *head, const mail_reply_approve *event, ev_out *out);
+void replies_on_withdraw(const ev_view *view, const ev_head *head, const mail_reply_withdraw *event, ev_out *out);
+void replies_on_resolve_unknown(const ev_view *view, const ev_head *head,
+                                const mail_reply_resolve_unknown *event, ev_out *out);
+void replies_on_set_window(const ev_view *view, const ev_head *head,
+                           const mail_answer_window_set *event, ev_out *out);
+void replies_on_reply_sent(const ev_view *view, const ev_head *head, const mail_reply_sent *event, ev_out *out);
+
+void replies_book_on_thread_opened(void *state, const ev_head *head, const mail_thread_opened *event);
+void replies_book_on_message_received(void *state, const ev_head *head, const mail_message_received *event);
+void replies_book_on_message_answered(void *state, const ev_head *head, const mail_state_changed *event);
+void replies_book_on_message_dropped(void *state, const ev_head *head, const mail_state_changed *event);
+void replies_book_on_message_removed(void *state, const ev_head *head, const mail_message_removed *event);
+void replies_book_on_reply_drafted(void *state, const ev_head *head, const mail_reply_drafted *event);
+void replies_book_on_reply_edited(void *state, const ev_head *head, const mail_reply_revised *event);
+void replies_book_on_reply_rewritten(void *state, const ev_head *head, const mail_reply_revised *event);
+void replies_book_on_reply_approved(void *state, const ev_head *head, const mail_reply_approved *event);
+void replies_book_on_reply_ready(void *state, const ev_head *head, const mail_reply_ready *event);
+void replies_book_on_reply_sent(void *state, const ev_head *head, const mail_reply_sent *event);
+void replies_book_on_reply_failed(void *state, const ev_head *head, const mail_reply_failed *event);
+void replies_book_on_reply_unknown(void *state, const ev_head *head, const mail_reply_unknown *event);
+void replies_book_on_reply_resolved(void *state, const ev_head *head, const mail_reply_resolved *event);
+void replies_book_on_reply_withdrawn(void *state, const ev_head *head, const mail_reply_withdrawn *event);
+void replies_book_on_answer_window_set(void *state, const ev_head *head, const mail_answer_window_set *event);
+void replies_book_on_reply_rejected(void *state, const ev_head *head, const mail_reply_rejected *event);
+
+#endif
