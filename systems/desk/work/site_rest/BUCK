@@ -1,0 +1,71 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "site_rest",
+    srcs = [
+        "src/site_rest_fold.c",
+        "src/site_rest_glue.c",
+        "src/site_rest_handle.c",
+        "src/site_rest_lookup.c",
+        "src/site_rest_select.c",
+    ],
+    headers = [
+        "site_rest.h",
+        "src/site_rest_internal.h",
+    ],
+    deps = [
+        "//lib/rt/evcontract:evcontract",
+    ],
+    exported_deps = [
+        "//lib/rt/evdecl:evdecl",
+        "//systems/desk/work/catalog:catalog",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "bench",
+    srcs = ["tests/site_rest_bench.c"],
+    headers = ["tests/site_rest_bench.h"],
+    exported_deps = [
+        ":site_rest",
+        "//lib/rt/evtest:evtest",
+        "//systems/desk/work/catalog:catalog",
+    ],
+)
+
+c_test(
+    name = "site_rest_warning_test",
+    srcs = ["tests/site_rest_warning_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "site_rest_items_test",
+    srcs = ["tests/site_rest_items_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "site_rest_schedule_test",
+    srcs = ["tests/site_rest_schedule_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "site_rest_capacity_test",
+    srcs = ["tests/site_rest_capacity_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "site_rest_property_test",
+    srcs = ["tests/site_rest_property_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_fuzz(
+    name = "site_rest_fuzz",
+    srcs = ["tests/site_rest_fuzz.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)

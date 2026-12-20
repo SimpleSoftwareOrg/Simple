@@ -36,4 +36,64 @@ range field channel 1 16
 12 mail.rejected 805ae019882b4f09e55570682e8a8af1b594faca58458f997114397ac47f3ba1
 range field reason 1 7
 13 clock.tick 10114b5fba110f46a3959a4e70096c54f80fd9780913ebeb8b4cac8856aa7c75
-head 14 f358f8e8e8cf9310795ff3c35526efe59e2040a3a792af49c250ed07a704209f
+14 mail.reply_draft 9543151775dbbe3f0f291230ca886af3340ff454bfcd064916b47629460229ab
+range field text_bytes 0 1048576
+range field author_kind 1 2
+15 mail.reply_edit 2f850bfc525c5f56b87ec4a15d92dcc637d3fa3ce0e703970a2e535eb8d65f24
+range field text_bytes 0 1048576
+range field author_kind 1 2
+16 mail.reply_rewrite 020e1b6c2e6f797c785ee6482557996581bf4a45ce5c41c3626f5139da7abd0c
+range field text_bytes 0 1048576
+range field person 1 4294967295
+17 mail.reply_approve 9d0fef51fffe0e535c746fdaef031a93347d3b9d5205fe28237e5343fd630f8f
+range field revision 1 4294967295
+range field person 1 4294967295
+18 mail.reply_withdraw e34c43265ca5136858aef37251526f81c5f5f6c409a23c71dd944668f2290305
+range field person 1 4294967295
+19 mail.reply_resolve_unknown 293c84e10e6a75433f4544b73ae17a197b24d21a79a587e8e9cb8f63d421d926
+range field person 1 4294967295
+range field resolution 1 2
+20 mail.set_answer_window 85ac4ff50e7d335adfc750ef00bc2c583c2385ad247d04b92bb96aed8a3ab457
+range field window_s 0 31536000
+range field channel 1 16
+21 mail.reply_drafted 4b0a10d9d7fed63122683ea0b10f61f6a12aec86e1295d04224bda9277c7d254
+range field text_bytes 0 1048576
+range field channel 1 16
+range field author_kind 1 2
+range field disclosure 0 1
+22 mail.reply_edited 0593caf385ebea1f8251eb39802cc63d7ebf97b0ae424443e09f3bde703e1169
+range field revision 2 4294967295
+range field text_bytes 0 1048576
+range field author_kind 1 2
+range field disclosure 0 1
+23 mail.reply_rewritten dc9946af4fe6848bd297ef065980237d1464230869e72f4d4ddf886b818daf81
+range field revision 2 4294967295
+range field text_bytes 0 1048576
+range field author_kind 1 2
+range field disclosure 0 1
+24 mail.reply_approved 36c7efe5454a53b0b2dc482bb452dabbf30628bfbfc4bf55dcd8d0fba4c371cf
+range field revision 1 4294967295
+range field person 1 4294967295
+range field disclosure 0 1
+25 mail.reply_ready 2981cd03995716a24736e6247f77c9726f30b79e10ce2153255cf3357c28b474
+range field revision 1 4294967295
+range field text_bytes 0 1048576
+range field approved_by 1 4294967295
+range field channel 1 16
+range field disclosure 0 1
+26 mail.reply_sent 574fb114b8f02f26be940471aded9319aaebc89c535478694405617b3ec7bfd6
+27 mail.reply_failed 93b4fc7dd6a7e546efcac6d64af8f16946fa0c05d4144c30e279c2b01709be80
+range field reason 1 4
+28 mail.reply_unknown cbe81faabdc2a5a838253fba6a1bffd1ddeba471f77f585d4df16fcece01a3b8
+range field reason 1 5
+29 mail.reply_resolved 20f6b82b4279545a95e3cc54e7366a07dd682c81a9f452bf167f7509abf00620
+range field person 1 4294967295
+range field resolution 1 2
+30 mail.reply_withdrawn 1e4250b8cf0a107f5f13f8b999489a450ba54d7f4e8e35d8087e0d730ffca3e5
+range field person 1 4294967295
+31 mail.answer_window_set 9991ec23f96ba6c333d60153865f36e7f6b3a80912cf482bcde9b142554745aa
+range field window_s 0 31536000
+range field channel 1 16
+32 mail.reply_rejected da392565cfbc73af683ee6053097a7e8af12b31648f1462b0f241a149c9e488a
+range field reason 1 16
+head 33 b45446cf55b9523bb273470eb43faa4657be1d9cdaa569a9e0a35b4a666c6d95

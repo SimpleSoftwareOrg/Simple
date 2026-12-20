@@ -77,8 +77,37 @@ static void t_mark_and_state_changed_bounds(ctest_t *test) {
     CHECK_EQ_I64(test, evcat_values(&mail_message_seen_entry, buffer, sizeof changed), EVCAT_OUT_OF_RANGE);
 }
 
+static void t_reply_request_and_fact_bounds(ctest_t *test) {
+    mail_reply_draft draft = {.text_bytes = 128, .author_kind = 2};
+    mail_reply_approve approve = {.revision = 1, .person = 1};
+    mail_answer_window_set window = {.window_s = 86400, .channel = 1};
+    mail_reply_rejected rejected = {.reason = 16};
+    unsigned char buffer[MAIL_REPLY_DRAFT_BYTES];
+    memcpy(buffer, &draft, sizeof draft);
+    CHECK_EQ_I64(test, evcat_values(&mail_reply_draft_entry, buffer, sizeof draft), EVCAT_VALID);
+    draft.author_kind = 3;
+    memcpy(buffer, &draft, sizeof draft);
+    CHECK_EQ_I64(test, evcat_values(&mail_reply_draft_entry, buffer, sizeof draft), EVCAT_OUT_OF_RANGE);
+    memcpy(buffer, &approve, sizeof approve);
+    CHECK_EQ_I64(test, evcat_values(&mail_reply_approve_entry, buffer, sizeof approve), EVCAT_VALID);
+    approve.person = 0;
+    memcpy(buffer, &approve, sizeof approve);
+    CHECK_EQ_I64(test, evcat_values(&mail_reply_approve_entry, buffer, sizeof approve), EVCAT_OUT_OF_RANGE);
+    memcpy(buffer, &window, sizeof window);
+    CHECK_EQ_I64(test, evcat_values(&mail_set_answer_window_entry, buffer, sizeof window), EVCAT_VALID);
+    window.window_s = 31536001;
+    memcpy(buffer, &window, sizeof window);
+    CHECK_EQ_I64(test, evcat_values(&mail_set_answer_window_entry, buffer, sizeof window), EVCAT_OUT_OF_RANGE);
+    memcpy(buffer, &rejected, sizeof rejected);
+    CHECK_EQ_I64(test, evcat_values(&mail_reply_rejected_entry, buffer, sizeof rejected), EVCAT_VALID);
+    rejected.reason = 17;
+    memcpy(buffer, &rejected, sizeof rejected);
+    CHECK_EQ_I64(test, evcat_values(&mail_reply_rejected_entry, buffer, sizeof rejected), EVCAT_OUT_OF_RANGE);
+}
+
 CTEST_SUITE("mail_values",
             {"receive_message_bounds", t_receive_message_bounds},
             {"retention_bounds", t_retention_bounds},
             {"removed_and_rejected_bounds", t_removed_and_rejected_bounds},
-            {"mark_and_state_changed_bounds", t_mark_and_state_changed_bounds})
+            {"mark_and_state_changed_bounds", t_mark_and_state_changed_bounds},
+            {"reply_request_and_fact_bounds", t_reply_request_and_fact_bounds})

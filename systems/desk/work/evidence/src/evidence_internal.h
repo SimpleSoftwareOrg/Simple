@@ -1,0 +1,56 @@
+#ifndef SYSTEMS_DESK_WORK_EVIDENCE_SRC_EVIDENCE_INTERNAL_H
+#define SYSTEMS_DESK_WORK_EVIDENCE_SRC_EVIDENCE_INTERNAL_H
+
+#include <stdbool.h>
+#include <stdint.h>
+
+#include "lib/rt/evcontract/evcontract.h"
+#include "systems/desk/guest/catalog/guest_catalog.h"
+#include "systems/desk/work/evidence/evidence.h"
+
+enum {
+    EVIDENCE_SLOT_SCREEN_FRAME = EV_SCOPE_SLOT * EV_SCOPE_KINDS + 0,
+    EVIDENCE_USEC_PER_SEC = 1000000
+};
+
+const evidence_state *evidence_read_state(const ev_view *view);
+bool evidence_emit_frame_removed(ev_out *out, const work_frame_removed *event);
+
+uint64_t evidence_add_u64_sat(uint64_t base, uint64_t delta);
+uint32_t evidence_add_u32_sat(uint32_t base, uint32_t delta);
+bool evidence_is_older(int64_t now_us, int64_t captured_us, uint32_t span_s);
+bool evidence_valid_class(uint8_t retention_class);
+uint32_t evidence_effective_short_span(const evidence_state *state);
+uint32_t evidence_effective_keep_span(const evidence_state *state);
+
+evidence_playbook *evidence_find_playbook(evidence_state *state, const uint8_t hash[WORK_HASH_BYTES]);
+const evidence_playbook *evidence_find_playbook_const(const evidence_state *state, const uint8_t hash[WORK_HASH_BYTES]);
+evidence_playbook *evidence_alloc_playbook(evidence_state *state, const uint8_t hash[WORK_HASH_BYTES]);
+
+evidence_run *evidence_find_run(evidence_state *state, uint32_t run_id);
+const evidence_run *evidence_find_run_const(const evidence_state *state, uint32_t run_id);
+bool evidence_evict_one_run(evidence_state *state, bool need_frame, bool need_exchange);
+evidence_run *evidence_alloc_run(evidence_state *state, uint32_t run_id);
+evidence_frame *evidence_alloc_frame(evidence_state *state);
+evidence_exchange *evidence_alloc_exchange(evidence_state *state);
+void evidence_touch_run_seq(evidence_run *run, uint64_t seq);
+
+void evidence_on_tick(const ev_view *view, const ev_head *head, const work_tick *event, ev_out *out);
+
+void evidence_state_on_playbook(evidence_state *state, const ev_head *head,
+                                const work_playbook_loaded *event, ev_bytes tail);
+void evidence_state_on_step_classes(evidence_state *state, const ev_head *head,
+                                    const work_step_classes_set *event, ev_bytes tail);
+void evidence_state_on_retention(evidence_state *state, const ev_head *head, const work_retention_set *event);
+void evidence_state_on_run_started(evidence_state *state, const ev_head *head, const work_run_started *event);
+void evidence_state_on_step_started(evidence_state *state, const ev_head *head, const work_step_started *event);
+void evidence_state_on_step_ended(evidence_state *state, const ev_head *head, const work_step_ended *event);
+void evidence_state_on_verify_asked(evidence_state *state, const ev_head *head, const work_verify_asked *event);
+void evidence_state_on_verify_answered(evidence_state *state, const ev_head *head, const work_verify_answered *event);
+void evidence_state_on_verify_usage(evidence_state *state, const ev_head *head, const work_verify_usage *event);
+void evidence_state_on_run_ended(evidence_state *state, const ev_head *head, const work_run_ended *event);
+void evidence_state_on_frame_removed(evidence_state *state, const ev_head *head, const work_frame_removed *event);
+void evidence_state_on_tick(evidence_state *state, const ev_head *head, const work_tick *event);
+void evidence_state_on_screen_frame(evidence_state *state, const ev_head *head, const guest_screen_frame *event);
+
+#endif

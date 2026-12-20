@@ -4,6 +4,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
+#include "lib/mod/io/catalog/io_catalog.h"
 #include "lib/mod/outcall/catalog/outcall_catalog.h"
 #include "lib/rt/evdecl/evdecl.h"
 
@@ -33,12 +34,13 @@ enum {
     SOURCES_REVIEWS_STOPPED = SOURCES_SCOPE * EV_SCOPE_KINDS + 20,
     SOURCES_REVIEWS_SETTINGS = SOURCES_SCOPE * EV_SCOPE_KINDS + 21,
     SOURCES_REVIEWS_PAGE = SOURCES_SCOPE * EV_SCOPE_KINDS + 22,
-    SOURCES_REVIEWS_MARK = SOURCES_SCOPE * EV_SCOPE_KINDS + 23
+    SOURCES_REVIEWS_MARK = SOURCES_SCOPE * EV_SCOPE_KINDS + 23,
+    SOURCES_IO_BLOB_STORED = SOURCES_SCOPE * EV_SCOPE_KINDS + 24
 };
 
 enum {
-    SOURCES_ENTRIES = 24,
-    SOURCES_LIBRARIES = 2,
+    SOURCES_ENTRIES = 25,
+    SOURCES_LIBRARIES = 3,
     SOURCES_HASH_BYTES = 32,
     SOURCES_CHANNEL_TELEGRAM = 1,
     SOURCES_CHANNEL_REVIEWS = 2,

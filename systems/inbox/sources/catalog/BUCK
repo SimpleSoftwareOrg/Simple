@@ -9,6 +9,7 @@ c_library(
     headers = ["sources_catalog.h"],
     exported_deps = [
         "//lib/mod/clock/catalog:catalog",
+        "//lib/mod/io/catalog:catalog",
         "//lib/mod/outcall/catalog:catalog",
         "//lib/rt/evdecl:evdecl",
     ],

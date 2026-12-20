@@ -1,0 +1,95 @@
+load("@gate//rules:c.bzl", "c_binary", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "postshadow_lib",
+    srcs = [
+        "src/postshadow_channel.c",
+        "src/postshadow_compare.c",
+        "src/postshadow_export.c",
+        "src/postshadow_print.c",
+        "src/postshadow_run.c",
+        "src/postshadow_text.c",
+        "src/postshadow_time.c",
+    ],
+    headers = [
+        "postshadow.h",
+        "src/postshadow_internal.h",
+    ],
+    deps = [
+        "//lib/fmt/jutf8:jutf8",
+        "//systems/posting/editorial/editorial_rules:rules",
+        "//systems/posting/system:system",
+    ],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//lib/base/ports:ports",
+        "//lib/rt/evdecl:evdecl",
+        "//lib/rt/evplan:evplan",
+        "//lib/rt/evreplay:evreplay",
+        "//lib/rt/rawfile:rawfile",
+        "//systems/posting/editorial/catalog:catalog",
+        "//systems/posting/editorial/posts:posts",
+        "//systems/posting/editorial/schedule:schedule",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_binary(
+    name = "postshadow",
+    srcs = ["src/postshadow_main.c"],
+    deps = [
+        ":postshadow_lib",
+        "//lib/io/posix_fs:posix_fs",
+    ],
+)
+
+c_library(
+    name = "test_kit",
+    srcs = ["tests/postshadow_test_kit.c"],
+    headers = ["tests/postshadow_test_kit.h"],
+    deps = [
+        "//lib/mod/clock/catalog:catalog",
+        "//lib/rt/evlink:evlink",
+        "//lib/rt/evstep:evstep",
+        "//lib/rt/evwire:evwire",
+        "//lib/sim/simclock:simclock",
+        "//lib/sim/simfs:simfs",
+        "//systems/posting/editorial/editorial_rules:rules",
+        "//systems/posting/editorial/publications:publications",
+        "//systems/posting/system:system",
+    ],
+    exported_deps = [
+        ":postshadow_lib",
+        "//lib/base/ports:ports",
+    ],
+)
+
+c_test(
+    name = "postshadow_export_test",
+    srcs = ["tests/postshadow_export_test.c"],
+    deps = [":postshadow_lib"],
+)
+
+c_test(
+    name = "postshadow_text_test",
+    srcs = ["tests/postshadow_text_test.c"],
+    deps = [":postshadow_lib"],
+)
+
+c_test(
+    name = "postshadow_compare_test",
+    srcs = ["tests/postshadow_compare_test.c"],
+    deps = [":test_kit"],
+)
+
+c_test(
+    name = "postshadow_cli_test",
+    srcs = ["tests/postshadow_cli_test.c"],
+    deps = [":test_kit"],
+)
+
+c_fuzz(
+    name = "postshadow_export_fuzz",
+    srcs = ["tests/postshadow_export_fuzz.c"],
+    deps = [":postshadow_lib"],
+)

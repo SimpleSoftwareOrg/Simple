@@ -1,0 +1,72 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "run",
+    srcs = [
+        "src/run_core.c",
+        "src/run_fold.c",
+        "src/run_glue.c",
+        "src/run_step.c",
+    ],
+    headers = [
+        "run.h",
+        "src/run_glue.h",
+    ],
+    deps = [
+        "//lib/rt/evcontract:evcontract",
+        "//systems/desk/guest/catalog:catalog",
+    ],
+    exported_deps = [
+        "//lib/rt/evdecl:evdecl",
+        "//systems/desk/work/catalog:catalog",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "bench",
+    srcs = ["tests/run_bench.c"],
+    headers = ["tests/run_bench.h"],
+    exported_deps = [
+        ":run",
+        "//lib/rt/evtest:evtest",
+        "//systems/desk/guest/catalog:catalog",
+        "//systems/desk/work/catalog:catalog",
+    ],
+)
+
+c_test(
+    name = "run_stops_test",
+    srcs = ["tests/run_stops_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "run_modes_test",
+    srcs = ["tests/run_modes_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "run_caps_test",
+    srcs = ["tests/run_caps_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "run_restart_test",
+    srcs = ["tests/run_restart_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "run_replay_test",
+    srcs = ["tests/run_replay_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_fuzz(
+    name = "run_fuzz",
+    srcs = ["tests/run_fuzz.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)

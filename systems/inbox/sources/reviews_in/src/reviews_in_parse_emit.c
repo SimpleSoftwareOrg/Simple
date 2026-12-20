@@ -33,11 +33,26 @@ uint16_t reviews_in_effective_status(const reviews_in_parse_work *work) {
     return work->status;
 }
 
-static void emit_result_only(const reviews_in_parse_work *work, uint8_t outcome, uint32_t retry_s, ev_out *out) {
-    outcall_result result = {.go_seq = work->go_seq, .retry_after_s = retry_s,
-                             .http_status = reviews_in_effective_status(work), .outcome = outcome,
+typedef struct reviews_in_result_spec {
+    uint32_t retry_s;
+    uint32_t commands;
+    const reviews_in_done_arg *done_arg;
+    uint8_t outcome;
+    uint8_t reserved[7];
+} reviews_in_result_spec;
+
+static void emit_result_ext(const reviews_in_parse_work *work, const reviews_in_result_spec *spec, ev_out *out) {
+    outcall_result result = {.go_seq = work->go_seq, .retry_after_s = spec->retry_s,
+                             .commands = spec->commands,
+                             .http_status = reviews_in_effective_status(work), .outcome = spec->outcome,
                              .exchanged = work->exchanged};
+    if (spec->done_arg != NULL) memcpy(result.done_arg, spec->done_arg, sizeof *spec->done_arg);
     (void)reviews_in_emit_result(out, &result);
+}
+
+static void emit_result_only(const reviews_in_parse_work *work, uint8_t outcome, uint32_t retry_s, ev_out *out) {
+    reviews_in_result_spec spec = {.retry_s = retry_s, .commands = 1U, .outcome = outcome};
+    emit_result_ext(work, &spec, out);
 }
 
 static void emit_stop_and_end(const reviews_in_poll *poll, const reviews_in_parse_work *work,
@@ -46,21 +61,28 @@ static void emit_stop_and_end(const reviews_in_poll *poll, const reviews_in_pars
     uint16_t status = reviews_in_effective_status(work);
     sources_poll_ended ended = {.next_offset = poll->mark_utc, .call = work->call, .retry_after_s = spec->retry_s,
                                 .http_status = status, .outcome = spec->outcome};
+    reviews_in_done_arg done_arg = {.mark_utc = poll->mark_utc, .mark_nanos = poll->mark_nanos,
+                                    .stopped_reason = spec->stop_reason};
+    reviews_in_result_spec res_spec = {.retry_s = spec->retry_s, .commands = 0U,
+                                       .done_arg = &done_arg, .outcome = spec->outcome};
     if (spec->stop_reason != SOURCES_STOP_NONE && !reviews_in_stopped(poll, &already)) {
         sources_reviews_stopped stopped = {.call = work->call, .http_status = status,
                                            .reason = spec->stop_reason, .channel = SOURCES_CHANNEL_REVIEWS};
         (void)reviews_in_emit_stopped(out, &stopped);
     }
     (void)reviews_in_emit_poll_ended(out, &ended);
-    emit_result_only(work, spec->outcome, spec->retry_s, out);
+    emit_result_ext(work, &res_spec, out);
 }
 
 static void emit_end_no_stop(const reviews_in_poll *poll, const reviews_in_parse_work *work,
                              const reviews_in_end_spec *spec, ev_out *out) {
     sources_poll_ended ended = {.next_offset = poll->mark_utc, .call = work->call, .retry_after_s = spec->retry_s,
                                 .http_status = reviews_in_effective_status(work), .outcome = spec->outcome};
+    reviews_in_done_arg done_arg = {.mark_utc = poll->mark_utc, .mark_nanos = poll->mark_nanos};
+    reviews_in_result_spec res_spec = {.retry_s = spec->retry_s, .commands = 0U,
+                                       .done_arg = &done_arg, .outcome = spec->outcome};
     (void)reviews_in_emit_poll_ended(out, &ended);
-    emit_result_only(work, spec->outcome, spec->retry_s, out);
+    emit_result_ext(work, &res_spec, out);
 }
 
 static void emit_want_op(uint32_t call, uint16_t operation, uint8_t page_index, ev_out *out) {
@@ -140,25 +162,33 @@ static int64_t next_mark_value(const reviews_in_poll *poll, const reviews_in_par
     return -1;
 }
 
+static void emit_completed_mark(const reviews_in_parse_work *work, int64_t mark_utc,
+                                uint32_t mark_nanos, ev_out *out) {
+    sources_reviews_mark mark = {.mark_utc = mark_utc, .mark_nanos = mark_nanos,
+                                 .call = work->call, .channel = SOURCES_CHANNEL_REVIEWS};
+    (void)reviews_in_emit_mark(out, &mark);
+}
+
 static void finish_complete_poll(const reviews_in_poll *poll, const reviews_in_parse_work *work,
                                  const reviews_in_stamp *newest, ev_out *out) {
     int64_t mark_utc = next_mark_value(poll, work, newest);
-    int64_t next_mark_utc = poll->mark_utc;
-    if (mark_utc >= 0) {
-        uint32_t mark_nanos = newest != NULL && mark_utc == newest->utc ? newest->nanos : 0U;
-        sources_reviews_mark mark = {.mark_utc = mark_utc, .mark_nanos = mark_nanos,
-                                     .call = work->call, .channel = SOURCES_CHANNEL_REVIEWS};
-        next_mark_utc = mark_utc;
-        (void)reviews_in_emit_mark(out, &mark);
-    }
+    int64_t next_mark_utc = mark_utc >= 0 ? mark_utc : poll->mark_utc;
+    uint32_t next_nanos = mark_utc >= 0
+                              ? (newest != NULL && mark_utc == newest->utc ? newest->nanos : 0U)
+                              : poll->mark_nanos;
+    if (mark_utc >= 0) emit_completed_mark(work, mark_utc, next_nanos, out);
     sources_poll_ended ended = {.next_offset = next_mark_utc, .call = work->call,
                                 .updates = reviews_in_sat_add(poll->poll_reviews, work->sum.reviews),
                                 .accepted = reviews_in_sat_add(poll->poll_accepted, work->sum.accepted),
                                 .dropped = reviews_in_sat_add(poll->poll_dropped, work->sum.dropped),
                                 .no_text = reviews_in_sat_add(poll->poll_no_text, work->sum.no_text),
                                 .http_status = REVIEWS_IN_HTTP_OK, .outcome = OUTCALL_OUTCOME_OK};
+    reviews_in_done_arg done_arg = {.mark_utc = next_mark_utc, .mark_nanos = next_nanos,
+                                    .reviews = ended.updates, .accepted = ended.accepted,
+                                    .dropped = ended.dropped, .no_text = ended.no_text};
+    reviews_in_result_spec res_spec = {.commands = 0U, .done_arg = &done_arg, .outcome = OUTCALL_OUTCOME_OK};
     (void)reviews_in_emit_poll_ended(out, &ended);
-    emit_result_only(work, OUTCALL_OUTCOME_OK, 0, out);
+    emit_result_ext(work, &res_spec, out);
 }
 
 static void emit_next_page(const reviews_in_poll *poll, const reviews_in_parse_work *work,

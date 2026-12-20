@@ -1,0 +1,134 @@
+#include <stdbool.h>
+#include <stddef.h>
+#include <stdint.h>
+#include <stdlib.h>
+#include <string.h>
+
+#include "systems/desk/work/site_rest/tests/site_rest_bench.h"
+
+enum {
+    SITE_REST_FUZZ_HDR = 2,
+    SITE_REST_FUZZ_REC = 24,
+    SITE_REST_FUZZ_MAX_STEPS = 24
+};
+
+static site_rest_state site_rest_fuzz_state;
+static site_rest_state site_rest_fuzz_saved;
+static site_rest_item_info site_rest_fuzz_items[16];
+
+int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size);
+
+static void site_rest_fuzz_require(bool holds) {
+    if (!holds) abort();
+}
+
+static uint32_t site_rest_fuzz_u32(const uint8_t *bytes, size_t offset) {
+    uint32_t value = 0;
+    for (size_t index = 0; index < 4u; index++) {
+        value |= (uint32_t)bytes[offset + index] << (8u * index);
+    }
+    return value;
+}
+
+static int64_t site_rest_fuzz_i64(const uint8_t *bytes, size_t offset) {
+    uint64_t value = 0;
+    int64_t signed_val = 0;
+    for (size_t index = 0; index < 8u; index++) {
+        value |= (uint64_t)bytes[offset + index] << (8u * index);
+    }
+    memcpy(&signed_val, &value, sizeof signed_val);
+    return signed_val;
+}
+
+static void site_rest_fuzz_seed_extreme(uint8_t mode) {
+    memset(&site_rest_fuzz_state, 0, sizeof site_rest_fuzz_state);
+    if ((mode & 3u) == 1u) {
+        site_rest_fuzz_state.warning_rest_s = UINT32_MAX;
+        site_rest_fuzz_state.other_rest_s = UINT32_MAX;
+        site_rest_fuzz_state.run_gap_s = UINT32_MAX;
+        site_rest_fuzz_state.has_run_gap = 1u;
+        site_rest_fuzz_state.work_start_min = UINT16_MAX;
+        site_rest_fuzz_state.work_end_min = UINT16_MAX;
+        site_rest_fuzz_state.hours_enabled = 1u;
+        site_rest_fuzz_state.next_site_order = UINT64_MAX;
+        site_rest_fuzz_state.next_item_order = UINT64_MAX;
+    } else if ((mode & 3u) == 2u) {
+        site_rest_fuzz_state.has_active_run = 1u;
+        site_rest_fuzz_state.active_run_id = UINT32_MAX;
+        site_rest_fuzz_state.run_ring_cursor = UINT32_MAX;
+        site_rest_fuzz_state.sites[0].used = 1u;
+        site_rest_fuzz_state.sites[0].has_rest = 1u;
+        site_rest_fuzz_state.sites[0].rest_until_us = INT64_MAX;
+        site_rest_fuzz_state.sites[0].has_last_run_end = 1u;
+        site_rest_fuzz_state.sites[0].last_run_end_us = INT64_MIN;
+        site_rest_fuzz_state.items[0].used = 1u;
+        site_rest_fuzz_state.items[0].stop_reason = 255u;
+    }
+    site_rest_fuzz_require(site_rest_bench_preset(&site_rest_fuzz_state));
+}
+
+static void site_rest_fuzz_step_more(uint8_t kind, const uint8_t *rec, int64_t time_us) {
+    if (kind == 4u) {
+        work_site_rest_set event = {.warning_rest_s = site_rest_fuzz_u32(rec, 1),
+                                    .other_rest_s = site_rest_fuzz_u32(rec, 16),
+                                    .run_gap_s = site_rest_fuzz_u32(rec, 20)};
+        (void)site_rest_bench_step_raw(WORK_SITE_REST_SET, &event, sizeof event, time_us);
+    } else if (kind == 5u) {
+        work_site_hours_set event = {.start_min_utc = (uint16_t)site_rest_fuzz_u32(rec, 1),
+                                     .end_min_utc = (uint16_t)site_rest_fuzz_u32(rec, 16),
+                                     .enabled = rec[5]};
+        (void)site_rest_bench_step_raw(WORK_SITE_HOURS_SET, &event, sizeof event, time_us);
+    } else if (kind == 6u) {
+        work_person_needed event = {.rest_until_us = time_us, .run_id = site_rest_fuzz_u32(rec, 1),
+                                    .stop_reason = rec[5]};
+        site_rest_bench_key(event.site_key, rec[6]);
+        (void)site_rest_bench_step_raw(WORK_PERSON_NEEDED, &event, sizeof event, time_us);
+    } else if (kind == 7u) {
+        (void)site_rest_bench_clear(rec[1], site_rest_fuzz_u32(rec, 16), rec[5], time_us);
+    } else {
+        (void)site_rest_bench_tick(time_us);
+    }
+}
+
+static void site_rest_fuzz_step_record(const uint8_t *rec) {
+    uint8_t kind = rec[0] % 9u;
+    int64_t time_us = site_rest_fuzz_i64(rec, 8);
+    if (kind == 0u) {
+        (void)site_rest_bench_run_wanted(rec[1], time_us);
+    } else if (kind == 1u) {
+        (void)site_rest_bench_run_started(site_rest_fuzz_u32(rec, 1), rec[5], time_us);
+    } else if (kind == 2u) {
+        work_run_ended event = {.run_id = site_rest_fuzz_u32(rec, 1), .result = rec[5],
+                                .stop_reason = rec[6], .next_action = rec[7]};
+        (void)site_rest_bench_step_raw(WORK_RUN_ENDED, &event, sizeof event, time_us);
+    } else if (kind == 3u) {
+        (void)site_rest_bench_readback_ended(site_rest_fuzz_u32(rec, 1), rec[5], rec[6], time_us);
+    } else {
+        site_rest_fuzz_step_more(kind, rec, time_us);
+    }
+}
+
+int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
+    size_t offset = SITE_REST_FUZZ_HDR;
+    uint32_t steps = 0;
+    uint8_t probe_key[WORK_HASH_BYTES];
+    site_rest_site_info info;
+    if (size < SITE_REST_FUZZ_HDR + SITE_REST_FUZZ_REC) return 0;
+    site_rest_fuzz_require(site_rest_bench_open());
+    site_rest_fuzz_seed_extreme(data[0]);
+    while (offset + SITE_REST_FUZZ_REC <= size && steps < SITE_REST_FUZZ_MAX_STEPS) {
+        site_rest_fuzz_step_record(data + offset);
+        offset += SITE_REST_FUZZ_REC;
+        steps += 1u;
+    }
+    site_rest_bench_key(probe_key, data[1]);
+    (void)site_rest_may_start(site_rest_bench_state(), probe_key, INT64_MAX);
+    (void)site_rest_may_start(site_rest_bench_state(), probe_key, INT64_MIN);
+    (void)site_rest_get_site(site_rest_bench_state(), probe_key, 0, &info);
+    (void)site_rest_list_open(site_rest_bench_state(), site_rest_fuzz_items, 16u);
+    memcpy(&site_rest_fuzz_saved, site_rest_bench_state(), sizeof site_rest_fuzz_saved);
+    site_rest_fuzz_require(evtest_kit_refold(site_rest_bench_kit()) == EVTEST_OK);
+    site_rest_fuzz_require(memcmp(&site_rest_fuzz_saved, site_rest_bench_state(),
+                                  sizeof site_rest_fuzz_saved) == 0);
+    return 0;
+}

@@ -1,0 +1,364 @@
+#include <stddef.h>
+#include <string.h>
+
+#include "systems/desk/work/run/src/run_glue.h"
+
+static void run_thunk_playbook(const ev_view *view, const ev_head *head, const unsigned char *payload, ev_out *out) {
+    work_playbook_loaded event;
+    memcpy(&event, payload, sizeof event);
+    run_on_playbook(view, head, &event, out);
+}
+
+static void run_thunk_run_wanted(const ev_view *view, const ev_head *head, const unsigned char *payload, ev_out *out) {
+    work_run_wanted event;
+    memcpy(&event, payload, sizeof event);
+    run_on_run_wanted(view, head, &event, out);
+}
+
+static void run_thunk_tick(const ev_view *view, const ev_head *head, const unsigned char *payload, ev_out *out) {
+    work_tick event;
+    memcpy(&event, payload, sizeof event);
+    run_on_tick(view, head, &event, out);
+}
+
+static void run_thunk_screen_frame(const ev_view *view, const ev_head *head, const unsigned char *payload,
+                                   ev_out *out) {
+    guest_screen_frame event;
+    memcpy(&event, payload, sizeof event);
+    run_on_screen_frame(view, head, &event, out);
+}
+
+static void run_thunk_verify_answered(const ev_view *view, const ev_head *head, const unsigned char *payload,
+                                      ev_out *out) {
+    work_verify_answered event;
+    memcpy(&event, payload, sizeof event);
+    run_on_verify_answered(view, head, &event, out);
+}
+
+static void run_thunk_console_locked(const ev_view *view, const ev_head *head, const unsigned char *payload,
+                                     ev_out *out) {
+    guest_console_locked event;
+    memcpy(&event, payload, sizeof event);
+    run_on_console_locked(view, head, &event, out);
+}
+
+static void run_thunk_input_refused(const ev_view *view, const ev_head *head, const unsigned char *payload,
+                                    ev_out *out) {
+    guest_input_refused event;
+    memcpy(&event, payload, sizeof event);
+    run_on_input_refused(view, head, &event, out);
+}
+
+static void run_thunk_screen_refused(const ev_view *view, const ev_head *head, const unsigned char *payload,
+                                     ev_out *out) {
+    guest_screen_refused event;
+    memcpy(&event, payload, sizeof event);
+    run_on_screen_refused(view, head, &event, out);
+}
+
+static void run_thunk_started(const ev_view *view, const ev_head *head, const unsigned char *payload, ev_out *out) {
+    ev_started event;
+    memcpy(&event, payload, sizeof event);
+    run_on_started(view, head, &event, out);
+}
+
+static void run_state_thunk_playbook(void *state, const ev_head *head, const unsigned char *payload) {
+    work_playbook_loaded event;
+    memcpy(&event, payload, sizeof event);
+    uint32_t fixed = sizeof event;
+    ev_bytes tail = {.bytes = payload + fixed, .len = head->len - fixed};
+    run_state_on_playbook(state, head, &event, tail);
+}
+
+static void run_state_thunk_run_started(void *state, const ev_head *head, const unsigned char *payload) {
+    work_run_started event;
+    memcpy(&event, payload, sizeof event);
+    run_state_on_run_started(state, head, &event);
+}
+
+static void run_state_thunk_step_started(void *state, const ev_head *head, const unsigned char *payload) {
+    work_step_started event;
+    memcpy(&event, payload, sizeof event);
+    run_state_on_step_started(state, head, &event);
+}
+
+static void run_state_thunk_step_ended(void *state, const ev_head *head, const unsigned char *payload) {
+    work_step_ended event;
+    memcpy(&event, payload, sizeof event);
+    run_state_on_step_ended(state, head, &event);
+}
+
+static void run_state_thunk_verify_asked(void *state, const ev_head *head, const unsigned char *payload) {
+    work_verify_asked event;
+    memcpy(&event, payload, sizeof event);
+    run_state_on_verify_asked(state, head, &event);
+}
+
+static void run_state_thunk_verify_answered(void *state, const ev_head *head, const unsigned char *payload) {
+    work_verify_answered event;
+    memcpy(&event, payload, sizeof event);
+    run_state_on_verify_answered(state, head, &event);
+}
+
+static void run_state_thunk_gate_opened(void *state, const ev_head *head, const unsigned char *payload) {
+    work_gate_opened event;
+    memcpy(&event, payload, sizeof event);
+    run_state_on_gate_opened(state, head, &event);
+}
+
+static void run_state_thunk_gate_refused(void *state, const ev_head *head, const unsigned char *payload) {
+    work_gate_refused event;
+    memcpy(&event, payload, sizeof event);
+    run_state_on_gate_refused(state, head, &event);
+}
+
+static void run_state_thunk_run_ended(void *state, const ev_head *head, const unsigned char *payload) {
+    work_run_ended event;
+    memcpy(&event, payload, sizeof event);
+    run_state_on_run_ended(state, head, &event);
+}
+
+static void run_state_thunk_tick(void *state, const ev_head *head, const unsigned char *payload) {
+    work_tick event;
+    memcpy(&event, payload, sizeof event);
+    run_state_on_tick(state, head, &event);
+}
+
+static void run_state_thunk_screen_frame(void *state, const ev_head *head, const unsigned char *payload) {
+    guest_screen_frame event;
+    memcpy(&event, payload, sizeof event);
+    run_state_on_screen_frame(state, head, &event);
+}
+
+static void run_state_thunk_console_locked(void *state, const ev_head *head, const unsigned char *payload) {
+    guest_console_locked event;
+    memcpy(&event, payload, sizeof event);
+    run_state_on_console_locked(state, head, &event);
+}
+
+static void run_state_thunk_console_unlocked(void *state, const ev_head *head, const unsigned char *payload) {
+    guest_console_unlocked event;
+    memcpy(&event, payload, sizeof event);
+    run_state_on_console_unlocked(state, head, &event);
+}
+
+static const ev_entry *const run_slots[] = {
+    &guest_input_click_wanted_entry,
+    &guest_input_type_wanted_entry,
+    &guest_input_key_wanted_entry,
+    &guest_screen_wanted_entry,
+    &guest_input_refused_entry,
+    &guest_screen_frame_entry,
+    &guest_screen_refused_entry,
+    &guest_console_locked_entry,
+    &guest_console_unlocked_entry,
+};
+
+static const ev_emit run_playbook_emits[] = {
+    {.kind = WORK_REJECTED, .most = 1, .entry = &work_rejected_entry},
+};
+
+static const ev_emit run_wanted_emits[] = {
+    {.kind = WORK_REJECTED, .most = 1, .entry = &work_rejected_entry},
+    {.kind = WORK_RUN_STARTED, .most = 1, .entry = &work_run_started_entry},
+    {.kind = WORK_STEP_STARTED, .most = 1, .entry = &work_step_started_entry},
+    {.kind = WORK_STEP_ENDED, .most = 1, .entry = &work_step_ended_entry},
+    {.kind = WORK_RUN_ENDED, .most = 1, .entry = &work_run_ended_entry},
+    {.kind = RUN_SLOT_INPUT_CLICK, .most = 1, .entry = &guest_input_click_wanted_entry},
+    {.kind = RUN_SLOT_INPUT_TYPE, .most = 1, .entry = &guest_input_type_wanted_entry},
+    {.kind = RUN_SLOT_INPUT_KEY, .most = 1, .entry = &guest_input_key_wanted_entry},
+    {.kind = RUN_SLOT_SCREEN_WANTED, .most = 1, .entry = &guest_screen_wanted_entry},
+};
+
+static const ev_emit run_tick_emits[] = {
+    {.kind = WORK_STEP_STARTED, .most = 1, .entry = &work_step_started_entry},
+    {.kind = WORK_STEP_ENDED, .most = 1, .entry = &work_step_ended_entry},
+    {.kind = WORK_RUN_ENDED, .most = 1, .entry = &work_run_ended_entry},
+    {.kind = RUN_SLOT_SCREEN_WANTED, .most = 1, .entry = &guest_screen_wanted_entry},
+};
+
+static const ev_emit run_frame_emits[] = {
+    {.kind = WORK_STEP_STARTED, .most = 1, .entry = &work_step_started_entry},
+    {.kind = WORK_VERIFY_ASKED, .most = 1, .entry = &work_verify_asked_entry},
+};
+
+static const ev_emit run_verify_emits[] = {
+    {.kind = WORK_REJECTED, .most = 1, .entry = &work_rejected_entry},
+    {.kind = WORK_STEP_STARTED, .most = 1, .entry = &work_step_started_entry},
+    {.kind = WORK_STEP_ENDED, .most = 2, .entry = &work_step_ended_entry},
+    {.kind = WORK_RUN_ENDED, .most = 1, .entry = &work_run_ended_entry},
+    {.kind = RUN_SLOT_INPUT_CLICK, .most = 1, .entry = &guest_input_click_wanted_entry},
+    {.kind = RUN_SLOT_INPUT_TYPE, .most = 1, .entry = &guest_input_type_wanted_entry},
+    {.kind = RUN_SLOT_INPUT_KEY, .most = 1, .entry = &guest_input_key_wanted_entry},
+    {.kind = RUN_SLOT_SCREEN_WANTED, .most = 1, .entry = &guest_screen_wanted_entry},
+};
+
+static const ev_emit run_stop_emits[] = {
+    {.kind = WORK_STEP_ENDED, .most = 1, .entry = &work_step_ended_entry},
+    {.kind = WORK_RUN_ENDED, .most = 1, .entry = &work_run_ended_entry},
+};
+
+static const ev_handler run_handlers[] = {
+    {.kind = WORK_PLAYBOOK_LOADED, .least = sizeof(work_playbook_loaded),
+     .entry = &work_playbook_loaded_entry, .handle = run_thunk_playbook,
+     .emits = run_playbook_emits, .emit_count = sizeof run_playbook_emits / sizeof run_playbook_emits[0]},
+    {.kind = WORK_RUN_WANTED, .least = sizeof(work_run_wanted),
+     .entry = &work_run_wanted_entry, .handle = run_thunk_run_wanted,
+     .emits = run_wanted_emits, .emit_count = sizeof run_wanted_emits / sizeof run_wanted_emits[0]},
+    {.kind = WORK_TICK, .least = sizeof(work_tick),
+     .entry = &work_tick_entry, .handle = run_thunk_tick,
+     .emits = run_tick_emits, .emit_count = sizeof run_tick_emits / sizeof run_tick_emits[0]},
+    {.kind = RUN_SLOT_SCREEN_FRAME, .least = sizeof(guest_screen_frame),
+     .entry = &guest_screen_frame_entry, .handle = run_thunk_screen_frame,
+     .emits = run_frame_emits, .emit_count = sizeof run_frame_emits / sizeof run_frame_emits[0]},
+    {.kind = WORK_VERIFY_ANSWERED, .least = sizeof(work_verify_answered),
+     .entry = &work_verify_answered_entry, .handle = run_thunk_verify_answered,
+     .emits = run_verify_emits, .emit_count = sizeof run_verify_emits / sizeof run_verify_emits[0]},
+    {.kind = RUN_SLOT_CONSOLE_LOCKED, .least = sizeof(guest_console_locked),
+     .entry = &guest_console_locked_entry, .handle = run_thunk_console_locked,
+     .emits = run_stop_emits, .emit_count = sizeof run_stop_emits / sizeof run_stop_emits[0]},
+    {.kind = RUN_SLOT_INPUT_REFUSED, .least = sizeof(guest_input_refused),
+     .entry = &guest_input_refused_entry, .handle = run_thunk_input_refused,
+     .emits = run_stop_emits, .emit_count = sizeof run_stop_emits / sizeof run_stop_emits[0]},
+    {.kind = RUN_SLOT_SCREEN_REFUSED, .least = sizeof(guest_screen_refused),
+     .entry = &guest_screen_refused_entry, .handle = run_thunk_screen_refused,
+     .emits = run_stop_emits, .emit_count = sizeof run_stop_emits / sizeof run_stop_emits[0]},
+    {.kind = EV_KIND_STARTED, .least = sizeof(ev_started),
+     .entry = &ev_rt_started_entry, .handle = run_thunk_started,
+     .emits = run_stop_emits, .emit_count = sizeof run_stop_emits / sizeof run_stop_emits[0]},
+};
+
+static const ev_fold run_state_folds[] = {
+    {.kind = WORK_PLAYBOOK_LOADED, .least = sizeof(work_playbook_loaded),
+     .entry = &work_playbook_loaded_entry, .fold = run_state_thunk_playbook},
+    {.kind = WORK_RUN_STARTED, .least = sizeof(work_run_started),
+     .entry = &work_run_started_entry, .fold = run_state_thunk_run_started},
+    {.kind = WORK_STEP_STARTED, .least = sizeof(work_step_started),
+     .entry = &work_step_started_entry, .fold = run_state_thunk_step_started},
+    {.kind = WORK_STEP_ENDED, .least = sizeof(work_step_ended),
+     .entry = &work_step_ended_entry, .fold = run_state_thunk_step_ended},
+    {.kind = WORK_VERIFY_ASKED, .least = sizeof(work_verify_asked),
+     .entry = &work_verify_asked_entry, .fold = run_state_thunk_verify_asked},
+    {.kind = WORK_VERIFY_ANSWERED, .least = sizeof(work_verify_answered),
+     .entry = &work_verify_answered_entry, .fold = run_state_thunk_verify_answered},
+    {.kind = WORK_GATE_OPENED, .least = sizeof(work_gate_opened),
+     .entry = &work_gate_opened_entry, .fold = run_state_thunk_gate_opened},
+    {.kind = WORK_GATE_REFUSED, .least = sizeof(work_gate_refused),
+     .entry = &work_gate_refused_entry, .fold = run_state_thunk_gate_refused},
+    {.kind = WORK_RUN_ENDED, .least = sizeof(work_run_ended),
+     .entry = &work_run_ended_entry, .fold = run_state_thunk_run_ended},
+    {.kind = WORK_TICK, .least = sizeof(work_tick),
+     .entry = &work_tick_entry, .fold = run_state_thunk_tick},
+    {.kind = RUN_SLOT_SCREEN_FRAME, .least = sizeof(guest_screen_frame),
+     .entry = &guest_screen_frame_entry, .fold = run_state_thunk_screen_frame},
+    {.kind = RUN_SLOT_CONSOLE_LOCKED, .least = sizeof(guest_console_locked),
+     .entry = &guest_console_locked_entry, .fold = run_state_thunk_console_locked},
+    {.kind = RUN_SLOT_CONSOLE_UNLOCKED, .least = sizeof(guest_console_unlocked),
+     .entry = &guest_console_unlocked_entry, .fold = run_state_thunk_console_unlocked},
+};
+
+static const ev_selector run_selectors[] = {
+    {.name = "work.run", .offset = 0, .bytes = sizeof(run_state),
+     .folds = run_state_folds, .fold_count = sizeof run_state_folds / sizeof run_state_folds[0]},
+};
+
+static const ev_read run_reads[] = {
+    {.selector = "work.run", .bytes = sizeof(run_state)},
+};
+
+const ev_module run_module = {
+    .name = "work.run",
+    .handlers = run_handlers,
+    .handler_count = sizeof run_handlers / sizeof run_handlers[0],
+    .reads = run_reads,
+    .read_count = sizeof run_reads / sizeof run_reads[0],
+    .selectors = run_selectors,
+    .selector_count = sizeof run_selectors / sizeof run_selectors[0],
+    .slots = run_slots,
+    .slot_count = sizeof run_slots / sizeof run_slots[0],
+    .state_bytes = sizeof(run_state),
+};
+
+const run_state *run_read_state(const ev_view *view) {
+    return ev_view_state(view, 0, sizeof(run_state));
+}
+
+bool run_emit_work_run_started(ev_out *out, const work_run_started *event) {
+    unsigned char *payload = ev_reserve(out, WORK_RUN_STARTED, sizeof *event);
+    if (payload == NULL) return false;
+    memcpy(payload, event, sizeof *event);
+    ev_commit(out);
+    return true;
+}
+
+bool run_emit_work_step_started(ev_out *out, const work_step_started *event) {
+    unsigned char *payload = ev_reserve(out, WORK_STEP_STARTED, sizeof *event);
+    if (payload == NULL) return false;
+    memcpy(payload, event, sizeof *event);
+    ev_commit(out);
+    return true;
+}
+
+bool run_emit_work_step_ended(ev_out *out, const work_step_ended *event) {
+    unsigned char *payload = ev_reserve(out, WORK_STEP_ENDED, sizeof *event);
+    if (payload == NULL) return false;
+    memcpy(payload, event, sizeof *event);
+    ev_commit(out);
+    return true;
+}
+
+bool run_emit_work_verify_asked(ev_out *out, const work_verify_asked *event) {
+    unsigned char *payload = ev_reserve(out, WORK_VERIFY_ASKED, sizeof *event);
+    if (payload == NULL) return false;
+    memcpy(payload, event, sizeof *event);
+    ev_commit(out);
+    return true;
+}
+
+bool run_emit_work_run_ended(ev_out *out, const work_run_ended *event) {
+    unsigned char *payload = ev_reserve(out, WORK_RUN_ENDED, sizeof *event);
+    if (payload == NULL) return false;
+    memcpy(payload, event, sizeof *event);
+    ev_commit(out);
+    return true;
+}
+
+bool run_emit_work_rejected(ev_out *out, const work_rejected *event) {
+    unsigned char *payload = ev_reserve(out, WORK_REJECTED, sizeof *event);
+    if (payload == NULL) return false;
+    memcpy(payload, event, sizeof *event);
+    ev_commit(out);
+    return true;
+}
+
+bool run_emit_guest_input_click_wanted(ev_out *out, const guest_input_click_wanted *event) {
+    unsigned char *payload = ev_reserve(out, RUN_SLOT_INPUT_CLICK, sizeof *event);
+    if (payload == NULL) return false;
+    memcpy(payload, event, sizeof *event);
+    ev_commit(out);
+    return true;
+}
+
+unsigned char *run_emit_guest_input_type_wanted(ev_out *out, const guest_input_type_wanted *event,
+                                                uint32_t tail_bytes) {
+    unsigned char *payload = ev_reserve(out, RUN_SLOT_INPUT_TYPE, GUEST_TYPE_WANTED_BYTES + tail_bytes);
+    if (payload == NULL) return NULL;
+    memcpy(payload, event, sizeof *event);
+    return payload + sizeof *event;
+}
+
+bool run_emit_guest_input_key_wanted(ev_out *out, const guest_input_key_wanted *event) {
+    unsigned char *payload = ev_reserve(out, RUN_SLOT_INPUT_KEY, sizeof *event);
+    if (payload == NULL) return false;
+    memcpy(payload, event, sizeof *event);
+    ev_commit(out);
+    return true;
+}
+
+bool run_emit_guest_screen_wanted(ev_out *out, const guest_screen_wanted *event) {
+    unsigned char *payload = ev_reserve(out, RUN_SLOT_SCREEN_WANTED, sizeof *event);
+    if (payload == NULL) return false;
+    memcpy(payload, event, sizeof *event);
+    ev_commit(out);
+    return true;
+}

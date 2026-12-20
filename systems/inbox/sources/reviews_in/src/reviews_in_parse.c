@@ -193,13 +193,24 @@ static void init_work(const reviews_in_poll *poll, const ev_head *head,
     init_cutoff(poll, now_utc, work);
 }
 
+static bool matches_active_go(const reviews_in_poll *poll, const outcall_answered *event) {
+    return poll->in_flight != 0 && poll->go_active != 0 && event->go_seq == poll->go_seq;
+}
+
+static void handle_list_answer(const reviews_in_poll *poll, core_str_t body,
+                               reviews_in_parse_work *work, ev_out *out) {
+    if (body.ptr == NULL || !reviews_in_parse_envelope(work, body)) work->sum.has_error = 1;
+    memset(work->reader.text, 0, sizeof work->reader.text);
+    reviews_in_finish_list(poll, work, out);
+}
+
 void reviews_in_on_outcall_answered(const ev_view *view, const ev_head *head,
                                     const outcall_answered *event, ev_out *out) {
     const reviews_in_poll *poll = reviews_in_read_poll(view);
     uint32_t room_bytes = 0;
     reviews_in_parse_work *work = ev_scratch(out, &room_bytes);
-    core_str_t body;
-    if (poll == NULL || head == NULL || event == NULL || work == NULL || room_bytes < sizeof *work) return;
+    if (poll == NULL || head == NULL || event == NULL || work == NULL) return;
+    if (room_bytes < sizeof *work || !matches_active_go(poll, event)) return;
     init_work(poll, head, event, work);
     if (poll->refresh_pending != 0) {
         reviews_in_finish_refresh(poll, work, out);
@@ -209,8 +220,5 @@ void reviews_in_on_outcall_answered(const ev_view *view, const ev_head *head,
         reviews_in_finish_driver_error(poll, work, out);
         return;
     }
-    body = read_answer_body(view, event);
-    if (body.ptr == NULL || !reviews_in_parse_envelope(work, body)) work->sum.has_error = 1;
-    memset(work->reader.text, 0, sizeof work->reader.text);
-    reviews_in_finish_list(poll, work, out);
+    handle_list_answer(poll, read_answer_body(view, event), work, out);
 }

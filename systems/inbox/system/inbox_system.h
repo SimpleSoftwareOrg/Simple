@@ -1,0 +1,26 @@
+#ifndef SYSTEMS_INBOX_SYSTEM_INBOX_SYSTEM_H
+#define SYSTEMS_INBOX_SYSTEM_INBOX_SYSTEM_H
+
+#include <stdint.h>
+
+#include "lib/rt/evdecl/evdecl.h"
+
+enum {
+    INBOX_SYSTEM_NUMBER = 8,
+    INBOX_MAIL_SLOT = 1,
+    INBOX_MAIL_INSTANCES = 2,
+    INBOX_SOURCES_SLOT = 2,
+    INBOX_SOURCES_INSTANCES = 3,
+    INBOX_INPUT_COUNT = 23,
+    INBOX_OUTLET_COUNT = 8,
+    INBOX_STEP_BYTES = 2097152,
+    INBOX_INBOX_BYTES = 196608,
+    INBOX_INBOX_INPUTS = 8,
+    INBOX_SCRATCH_BYTES = 49152
+};
+
+extern const ev_system inbox_system;
+
+uint32_t inbox_blob_fate(const void *context, const unsigned char *hash);
+
+#endif

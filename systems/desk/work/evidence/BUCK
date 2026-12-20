@@ -1,0 +1,85 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "evidence",
+    srcs = [
+        "src/evidence_fold.c",
+        "src/evidence_glue.c",
+        "src/evidence_lookup.c",
+        "src/evidence_select.c",
+        "src/evidence_sweep.c",
+    ],
+    headers = [
+        "evidence.h",
+        "src/evidence_internal.h",
+    ],
+    deps = [
+        "//lib/rt/evcontract:evcontract",
+        "//systems/desk/guest/catalog:catalog",
+    ],
+    exported_deps = [
+        "//lib/rt/evdecl:evdecl",
+        "//systems/desk/work/catalog:catalog",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "bench",
+    srcs = ["tests/evidence_bench.c"],
+    headers = ["tests/evidence_bench.h"],
+    exported_deps = [
+        ":evidence",
+        "//lib/rt/evtest:evtest",
+        "//systems/desk/guest/catalog:catalog",
+        "//systems/desk/work/catalog:catalog",
+    ],
+)
+
+c_test(
+    name = "evidence_list_in_order_test",
+    srcs = ["tests/evidence_list_in_order_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "evidence_classes_test",
+    srcs = ["tests/evidence_classes_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "evidence_sweep_test",
+    srcs = ["tests/evidence_sweep_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "evidence_replay_test",
+    srcs = ["tests/evidence_replay_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "evidence_capacity_test",
+    srcs = ["tests/evidence_capacity_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "evidence_fate_test",
+    srcs = ["tests/evidence_fate_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "evidence_limits_test",
+    srcs = ["tests/evidence_limits_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_fuzz(
+    name = "evidence_fuzz",
+    srcs = ["tests/evidence_fuzz.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)

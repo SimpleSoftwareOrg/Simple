@@ -270,3 +270,23 @@ A web form cannot be trusted to deduplicate by our sequence number, so a submit 
 7. **Who runs read-back on unknown outcome.**
    Options: (a) automated playbook read-back step; (b) always a person at the console.
    Recommendation: **(a) where a safe read-back view exists, else (b)** — check only the published post view or profile, never a feed or inbox.
+
+## Evidence retention
+
+Each playbook step assigns one of two retention classes to the frames it captures: `short` or `keep`.
+Steps marked as showing a sign-in screen or personal data default to `short`; all other steps default to `keep`.
+An explicit `work.step_classes_set` event sets the class of every step for a given playbook hash.
+
+| Class | Default span | Allowed bounds |
+|---|---|---|
+| `short` | 24 hours (86,400 s) | 1 hour to 30 days (3,600 s to 2,592,000 s) |
+| `keep` | 90 days (7,776,000 s) | 7 days to 730 days (604,800 s to 63,072,000 s) |
+
+On each tick, `systems/desk/work/evidence` compares every unremoved frame against its class span using the event timestamp.
+Expired frames emit `work.frame_removed` with the run id, step index, frame hash, class, and removal time; at most 64 are emitted per tick.
+A blob driver deletes the frame bytes only once no unremoved frame record still shares that hash.
+
+After removal, the index keeps the frame's step index, capture time, retention class, SHA-256 hash, and removal timestamp.
+A later fetch by hash can therefore distinguish a removed frame from a hash that never existed.
+The events in `events.raw` are the input log: each run record stores its first and last sequence numbers instead of copying input bytes.
+Replaying the event log after a sweep rebuilds the same index and reports removed frames as removed, never as an error.

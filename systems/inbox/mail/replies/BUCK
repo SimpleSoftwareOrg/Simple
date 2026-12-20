@@ -1,0 +1,52 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "replies",
+    srcs = glob(["src/*.c"]),
+    headers = ["replies.h"] + glob(["src/*.h"]),
+    deps = [
+        "//lib/fmt/sha256:sha256",
+        "//lib/rt/evcontract:evcontract",
+    ],
+    exported_deps = [
+        "//lib/rt/evdecl:evdecl",
+        "//systems/inbox/mail/catalog:catalog",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "bench",
+    srcs = ["tests/replies_bench.c"],
+    headers = ["tests/replies_bench.h"],
+    exported_deps = [
+        ":replies",
+        "//lib/rt/evtest:evtest",
+        "//lib/sim/simclock:simclock",
+        "//systems/inbox/mail/catalog:catalog",
+    ],
+)
+
+c_test(
+    name = "replies_state_test",
+    srcs = ["tests/replies_state_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "replies_policy_test",
+    srcs = ["tests/replies_policy_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "replies_capacity_test",
+    srcs = ["tests/replies_capacity_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_fuzz(
+    name = "replies_fuzz",
+    srcs = ["tests/replies_fuzz.c"],
+    deps = [":bench"],
+)

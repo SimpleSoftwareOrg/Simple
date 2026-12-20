@@ -1,0 +1,100 @@
+#include "systems/inbox/system/inbox_system.h"
+
+#include "lib/mod/clock/catalog/clock_catalog.h"
+#include "lib/mod/io/catalog/io_catalog.h"
+#include "lib/mod/outcall/outcall.h"
+#include "systems/inbox/mail/catalog/mail_catalog.h"
+#include "systems/inbox/mail/messages/messages.h"
+#include "systems/inbox/mail/replies/replies.h"
+#include "systems/inbox/sources/catalog/sources_catalog.h"
+#include "systems/inbox/sources/reviews_in/reviews_in.h"
+#include "systems/inbox/sources/telegram_in/telegram_in.h"
+
+static messages_state inbox_messages_state;
+static replies_state inbox_replies_state;
+static telegram_in_state inbox_telegram_in_state;
+static reviews_in_state inbox_reviews_in_state;
+static outcall_state inbox_outcall_state;
+
+static const outcall_state inbox_outcall_initial = {
+    .blobs = {.system = INBOX_SYSTEM_NUMBER},
+};
+
+static const ev_instance inbox_mail_instances[INBOX_MAIL_INSTANCES] = {
+    {.module = &messages_module, .state = &inbox_messages_state, .state_bytes = sizeof inbox_messages_state},
+    {.module = &replies_module, .state = &inbox_replies_state, .state_bytes = sizeof inbox_replies_state},
+};
+
+static const ev_instance inbox_sources_instances[INBOX_SOURCES_INSTANCES] = {
+    {.module = &telegram_in_module, .state = &inbox_telegram_in_state,
+     .state_bytes = sizeof inbox_telegram_in_state},
+    {.module = &reviews_in_module, .state = &inbox_reviews_in_state,
+     .state_bytes = sizeof inbox_reviews_in_state},
+    {.module = &outcall_module, .state = &inbox_outcall_state, .initial = &inbox_outcall_initial,
+     .state_bytes = sizeof inbox_outcall_state},
+};
+
+static const ev_subsystem inbox_subsystems[] = {
+    {.name = "mail", .catalog = &mail_catalog, .instances = inbox_mail_instances,
+     .instance_count = INBOX_MAIL_INSTANCES},
+    {.name = "sources", .catalog = &sources_catalog, .instances = inbox_sources_instances,
+     .instance_count = INBOX_SOURCES_INSTANCES},
+};
+
+static const ev_kind_ref inbox_inputs[INBOX_INPUT_COUNT] = {
+    {MAIL_RECEIVE_MESSAGE, &mail_receive_message_entry},
+    {MAIL_MARK_SEEN, &mail_mark_seen_entry},
+    {MAIL_MARK_ANSWERED, &mail_mark_answered_entry},
+    {MAIL_MARK_DROPPED, &mail_mark_dropped_entry},
+    {MAIL_SET_RETENTION, &mail_set_retention_entry},
+    {MAIL_CLOCK_TICK, &clock_tick_entry},
+    {MAIL_REPLY_DRAFT, &mail_reply_draft_entry},
+    {MAIL_REPLY_EDIT, &mail_reply_edit_entry},
+    {MAIL_REPLY_REWRITE, &mail_reply_rewrite_entry},
+    {MAIL_REPLY_APPROVE, &mail_reply_approve_entry},
+    {MAIL_REPLY_WITHDRAW, &mail_reply_withdraw_entry},
+    {MAIL_REPLY_RESOLVE_UNKNOWN, &mail_reply_resolve_unknown_entry},
+    {MAIL_SET_ANSWER_WINDOW, &mail_set_answer_window_entry},
+    {MAIL_REPLY_SENT, &mail_reply_sent_entry},
+    {MAIL_REPLY_FAILED, &mail_reply_failed_entry},
+    {MAIL_REPLY_UNKNOWN, &mail_reply_unknown_entry},
+    {SOURCES_CLOCK_TICK, &clock_tick_entry},
+    {SOURCES_OUTCALL_ANSWERED, &outcall_answered_entry},
+    {SOURCES_IO_BLOB_STORED, &io_blob_stored_entry},
+    {SOURCES_CHAT_ADDED, &sources_chat_added_entry},
+    {SOURCES_CHAT_REMOVED, &sources_chat_removed_entry},
+    {SOURCES_SETTINGS_SET, &sources_settings_set_entry},
+    {SOURCES_REVIEWS_SETTINGS, &sources_reviews_settings_entry},
+};
+
+static const ev_kind_ref inbox_outlets[INBOX_OUTLET_COUNT] = {
+    {SOURCES_OUTCALL_REQUEST, &outcall_request_entry},
+    {SOURCES_CLOCK_WAKE, &clock_wake_entry},
+    {SOURCES_MESSAGE_READY, &sources_message_ready_entry},
+    {SOURCES_POLL_STARTED, &sources_poll_started_entry},
+    {SOURCES_POLL_ENDED, &sources_poll_ended_entry},
+    {SOURCES_TEXT_SPAN, &sources_text_span_entry},
+    {SOURCES_REVIEW_SEEN, &sources_review_seen_entry},
+    {MAIL_REPLY_READY, &mail_reply_ready_entry},
+};
+
+const ev_system inbox_system = {
+    .name = "inbox",
+    .subsystems = inbox_subsystems,
+    .subsystem_count = sizeof inbox_subsystems / sizeof inbox_subsystems[0],
+    .foreign = NULL,
+    .shared = NULL,
+    .shared_count = 0,
+    .inputs = inbox_inputs,
+    .input_count = INBOX_INPUT_COUNT,
+    .outlets = inbox_outlets,
+    .outlet_count = INBOX_OUTLET_COUNT,
+    .step_bytes = INBOX_STEP_BYTES,
+    .inbox_bytes = INBOX_INBOX_BYTES,
+    .inbox_inputs = INBOX_INBOX_INPUTS,
+};
+
+uint32_t inbox_blob_fate(const void *context, const unsigned char *hash) {
+    (void)context;
+    return mail_messages_blob_fate(&inbox_messages_state.book, hash);
+}

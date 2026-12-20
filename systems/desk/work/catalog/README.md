@@ -1,0 +1,105 @@
+# desk.work catalog
+
+Subsystem catalog for `systems/desk/work` (scope 2, kinds from 8192).
+Entry names carry the `work.` prefix required by `tools/evlock.py lint`.
+
+| Index | Kind | Entry | Fixed | Tail (max) | Border |
+|---|---|---|---|---|---|
+| 0 | 8192 | `work.playbook_loaded` | 48 B | records (`work_step` 120 B, max 64 = 7680 B) | external |
+| 1 | 8193 | `work.run_wanted` | 104 B | none | external |
+| 2 | 8194 | `work.run_started` | 112 B | none | external |
+| 3 | 8195 | `work.step_started` | 16 B | none | external |
+| 4 | 8196 | `work.step_ended` | 16 B | none | external |
+| 5 | 8197 | `work.verify_asked` | 48 B | none | external |
+| 6 | 8198 | `work.verify_answered` | 48 B | none | external |
+| 7 | 8199 | `work.gate_opened` | 40 B | none | external |
+| 8 | 8200 | `work.gate_refused` | 40 B | none | external |
+| 9 | 8201 | `work.run_ended` | 48 B | none | external |
+| 10 | 8202 | `work.rejected` | 16 B | none | external |
+| 11 | 8203 | `work.tick` | 8 B | none | external |
+| 12 | 8204 | `work.typed_content` | 40 B | none | external |
+| 13 | 8205 | `work.preview_fields` | 48 B | records (`work_field_ref` 40 B, max 12 = 480 B) | external |
+| 14 | 8206 | `work.preview_asked` | 80 B | none | external |
+| 15 | 8207 | `work.preview_ended` | 48 B | none | external |
+| 16 | 8208 | `work.gate_result` | 80 B | none | external |
+| 17 | 8209 | `work.readback_loaded` | 48 B | records (`work_step` 120 B, max 16 = 1920 B) | external |
+| 18 | 8210 | `work.readback_started` | 48 B | none | external |
+| 19 | 8211 | `work.readback_address` | 16 B | text (max 512 B) | external |
+| 20 | 8212 | `work.readback_ended` | 80 B | text (max 512 B) | external |
+| 21 | 8213 | `work.step_classes_set` | 40 B | records (`work_step_class` 1 B, max 64 = 64 B) | external |
+| 22 | 8214 | `work.retention_set` | 16 B | none | external |
+| 23 | 8215 | `work.frame_removed` | 56 B | none | external |
+| 24 | 8216 | `work.verify_usage` | 48 B | none | external |
+| 25 | 8217 | `work.site_rest_set` | 24 B | none | external |
+| 26 | 8218 | `work.site_hours_set` | 16 B | none | external |
+| 27 | 8219 | `work.site_cleared` | 48 B | none | external |
+| 28 | 8220 | `work.site_clear_refused` | 48 B | none | external |
+| 29 | 8221 | `work.person_needed` | 48 B | none | external |
+| 30 | 8222 | `work.site_start_refused` | 56 B | none | external |
+
+## Enumerations
+
+Stop reasons (closed list, pinned by value):
+`WORK_STOP_NONE` (0), `WORK_STOP_LANDMARK_FAILED` (1), `WORK_STOP_UNEXPECTED_SCREEN` (2),
+`WORK_STOP_PREVIEW_DIFFERS` (3), `WORK_STOP_CAP_REACHED` (4), `WORK_STOP_PERSON_AT_CONSOLE` (5),
+`WORK_STOP_VERIFIER_UNAVAILABLE` (6), `WORK_STOP_SUBMIT_GATE_CLOSED` (7).
+
+Run results:
+`WORK_RESULT_NONE` (0), `WORK_RESULT_DONE` (1), `WORK_RESULT_STOPPED` (2),
+`WORK_RESULT_UNKNOWN` (3), `WORK_RESULT_WAITS_PERSON` (4).
+
+Next actions on end:
+`WORK_NEXT_NONE` (0), `WORK_NEXT_READBACK` (1), `WORK_NEXT_PERSON` (2).
+
+Step kinds:
+`WORK_STEP_MOVE` (1), `WORK_STEP_CLICK` (2), `WORK_STEP_TYPE` (3),
+`WORK_STEP_UPLOAD` (4), `WORK_STEP_KEY` (5), `WORK_STEP_WAIT` (6).
+
+Step phases:
+`WORK_PHASE_ACT` (1), `WORK_PHASE_CAPTURE` (2), `WORK_PHASE_CHECK` (3).
+
+Reject reasons:
+`BUSY` (1), `NO_PLAYBOOK` (2), `HASH_MISMATCH` (3), `BAD_PLAYBOOK` (4),
+`BAD_FLAGS` (5), `BAD_STEP` (6), `BAD_ANSWER` (7), `NO_RUN` (8), `CONSOLE_LOCKED` (9).
+
+Preview field codes (`work.preview_fields`, `work.preview_asked`, `work.preview_ended`):
+`NONE` (0), `TITLE` (1), `SHORT_TEXT` (2), `BODY_TEXT` (3), `EVENT_DATE` (4), `EVENT_TIME` (5),
+`LINEUP` (6), `DRESS_CODE` (7), `TICKET_NOTE` (8), `EVENT_URL` (9), `IMAGE_COUNT` (10).
+
+Gate results (`work.gate_result`):
+`OPENED` (1), `REFUSED` (2), `WAITS_PERSON` (3), `DONE_DRY` (4).
+Sub-reasons: `NONE` (0), `NOT_READY` (1), `PREVIEW` (2), `APPROVAL` (3), `LOCKED` (4),
+`DRY_RUN` (5), `PREPARE_ONLY` (6).
+
+Read-back codes:
+Triggers: `SUBMIT` (1), `UNKNOWN` (2). Results: `LIVE` (1), `UNKNOWN` (2).
+Defaults: 3 tries, 60 ticks apart (max 16 tries, 3600 ticks, 16 steps, 512-byte URL).
+
+Retention classes (`work.step_classes_set`, `work.frame_removed`):
+`WORK_RETENTION_KEEP` (1), `WORK_RETENTION_SHORT` (2).
+Retention spans (`work.retention_set`):
+Short: default 86,400 s (24 h), bounds 3,600..2,592,000 s (1 h..30 d).
+Keep: default 7,776,000 s (90 d), bounds 604,800..63,072,000 s (7 d..730 d).
+
+Site rest start reasons (`work.site_start_refused`):
+`WORK_START_ALLOWED` (0), `WORK_START_WAITS_PERSON` (1), `WORK_START_RESTING` (2),
+`WORK_START_OUTSIDE_HOURS` (3), `WORK_START_TOO_SOON` (4), `WORK_START_OTHER_ACTIVE` (5).
+
+Site clear refusal reasons (`work.site_clear_refused`):
+`WORK_CLEAR_REFUSE_UNKNOWN_SITE` (1), `WORK_CLEAR_REFUSE_NOTHING_OPEN` (2),
+`WORK_CLEAR_REFUSE_BAD_PERSON` (3), `WORK_CLEAR_REFUSE_BAD_REASON` (4).
+
+Site rest spans (`work.site_rest_set`, `work.site_hours_set`):
+Warning rest: default 86,400 s (24 h), bounds 3,600..2,592,000 s (1 h..30 d).
+Other person-stop rest: default 0 s, bounds 0..2,592,000 s (0..30 d).
+Minimum run gap: default 1,800 s (30 min), bounds 0..86,400 s (0..24 h).
+Working hours: UTC minute of day `0..1439`, disabled by default (always open).
+
+## Ranges and padding
+
+Every struct uses fixed-width integers and explicit zero-checked `reserved` bytes with no implicit padding.
+Intent inputs leave enum/flag fields open where the `run` module rejects or stops on invalid values.
+
+## Lock file
+
+`work.lock` is generated by `python3 -I -B tools/evlock.py write systems/desk/work/catalog > systems/desk/work/catalog/work.lock`.

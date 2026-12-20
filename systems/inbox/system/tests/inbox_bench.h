@@ -1,0 +1,111 @@
+#ifndef SYSTEMS_INBOX_SYSTEM_TESTS_INBOX_BENCH_H
+#define SYSTEMS_INBOX_SYSTEM_TESTS_INBOX_BENCH_H
+
+#include <stdbool.h>
+#include <stdint.h>
+
+#include "lib/mod/outcall/outcall.h"
+#include "lib/rt/evplan/evplan.h"
+#include "lib/rt/evstep/evstep.h"
+#include "lib/rt/evwire/evwire.h"
+#include "lib/sim/simclock/simclock.h"
+#include "systems/inbox/mail/messages/messages.h"
+#include "systems/inbox/mail/replies/replies.h"
+#include "systems/inbox/sources/reviews_in/reviews_in.h"
+#include "systems/inbox/sources/telegram_in/telegram_in.h"
+
+enum {
+    INBOX_BENCH_KINDS = 96,
+    INBOX_BENCH_REFS = 192,
+    INBOX_BENCH_INSTANCES = 8,
+    INBOX_BENCH_AREA_BYTES = 4194304,
+    INBOX_BENCH_SCRATCH_BYTES = 49152,
+    INBOX_BENCH_REQUESTS_MAX = 16,
+    INBOX_BENCH_REQ_TAIL_MAX = 4096,
+    INBOX_BENCH_BLOBS_MAX = 16,
+    INBOX_BENCH_BLOB_BYTES_MAX = 16384,
+    INBOX_BENCH_FORWARD_MAX = 128,
+    INBOX_BENCH_START_UTC = 1769940000
+};
+
+typedef struct inbox_bench_req {
+    outcall_request fixed;
+    unsigned char tail[INBOX_BENCH_REQ_TAIL_MAX];
+    uint32_t tail_len;
+    uint32_t reserved;
+} inbox_bench_req;
+
+typedef struct inbox_bench_blob {
+    uint8_t hash[OUTCALL_HASH_BYTES];
+    unsigned char bytes[INBOX_BENCH_BLOB_BYTES_MAX];
+    uint32_t len;
+    uint8_t used;
+    uint8_t reserved[3];
+} inbox_bench_blob;
+
+typedef struct inbox_bench_answer_spec {
+    uint64_t go_seq;
+    const char *body;
+    uint32_t retry_after_s;
+    uint32_t captured;
+    uint16_t status;
+    uint8_t driver_outcome;
+    uint8_t in_blob;
+    uint8_t exchanged;
+    uint8_t reserved[3];
+} inbox_bench_answer_spec;
+
+typedef struct inbox_bench {
+    const ev_system *systems[1];
+    ev_application application;
+    evplan_kind kinds[INBOX_BENCH_KINDS];
+    evplan_ref refs[INBOX_BENCH_REFS];
+    evplan_instance instances[INBOX_BENCH_INSTANCES];
+    evplan plan;
+    evstep_area area;
+    simclock_t clock;
+    uint64_t next_seq;
+    inbox_bench_req requests[INBOX_BENCH_REQUESTS_MAX];
+    uint32_t request_count;
+    inbox_bench_blob blobs[INBOX_BENCH_BLOBS_MAX];
+    uint32_t blob_count;
+    mail_receive_message pending_mail[INBOX_BENCH_FORWARD_MAX];
+    uint32_t pending_count;
+    uint32_t total_records;
+    uint32_t forwarded_count;
+    uint32_t blob_stored_count;
+} inbox_bench;
+
+bool inbox_bench_open(inbox_bench *bench, evwire_mode mode, evwire_report *report);
+evstep_rc inbox_bench_step(inbox_bench *bench, uint16_t kind, const void *payload, uint32_t len);
+bool inbox_bench_tick(inbox_bench *bench, uint32_t advance_s);
+bool inbox_bench_add_chat(inbox_bench *bench, int64_t chat_id);
+bool inbox_bench_set_tg_settings(inbox_bench *bench, uint32_t period_s, uint16_t timeout_s, uint8_t limit);
+bool inbox_bench_set_reviews_settings(inbox_bench *bench, uint32_t period_s, uint16_t cold_start_days);
+bool inbox_bench_set_retention(inbox_bench *bench, uint8_t channel, uint16_t open_days, uint16_t closed_days);
+bool inbox_bench_mark(inbox_bench *bench, uint16_t kind, const uint8_t message_id[MAIL_ID_BYTES], uint32_t person);
+bool inbox_bench_set_window(inbox_bench *bench, uint8_t channel, uint32_t window_s);
+bool inbox_bench_draft_reply(inbox_bench *bench, const mail_reply_draft *req);
+bool inbox_bench_edit_reply(inbox_bench *bench, const mail_reply_edit *req);
+bool inbox_bench_approve_reply(inbox_bench *bench, const mail_reply_approve *req);
+bool inbox_bench_reply_sent(inbox_bench *bench, const uint8_t reply_id[MAIL_ID_BYTES],
+                            const uint8_t far_id_hash[MAIL_HASH_BYTES]);
+bool inbox_bench_last_reply_ready(const inbox_bench *bench, mail_reply_ready *out_ready);
+bool inbox_bench_last_reply_reject(const inbox_bench *bench, mail_reply_rejected *out_rejected);
+bool inbox_bench_answer(inbox_bench *bench, const inbox_bench_answer_spec *spec);
+bool inbox_bench_restart(inbox_bench *bench);
+
+const inbox_bench_req *inbox_bench_find_host(const inbox_bench *bench, const char *host, uint32_t occur);
+bool inbox_bench_req_host_is(const inbox_bench_req *req, const char *host);
+bool inbox_bench_req_has_text(const inbox_bench_req *req, const char *needle);
+uint32_t inbox_bench_count_log_kind(const inbox_bench *bench, uint16_t kind);
+bool inbox_bench_log_lacks(const inbox_bench *bench, const char *forbidden);
+
+const mail_messages_book *inbox_bench_mail(const inbox_bench *bench);
+const mail_replies_book *inbox_bench_replies(const inbox_bench *bench);
+const telegram_in_poll *inbox_bench_telegram(const inbox_bench *bench);
+const reviews_in_poll *inbox_bench_reviews(const inbox_bench *bench);
+const outcall_calls *inbox_bench_outcall(const inbox_bench *bench);
+const outcall_blobs *inbox_bench_outcall_blobs(const inbox_bench *bench);
+
+#endif

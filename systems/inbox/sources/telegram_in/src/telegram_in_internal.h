@@ -143,8 +143,9 @@ void telegram_in_on_outcall_answered(const ev_view *view, const ev_head *head,
                                      const outcall_answered *event, ev_out *out);
 void telegram_in_on_outcall_done(const ev_view *view, const ev_head *head, const outcall_done *event, ev_out *out);
 
-void telegram_in_poll_on_poll_started(void *state, const ev_head *head, const sources_poll_started *event);
-void telegram_in_poll_on_poll_ended(void *state, const ev_head *head, const sources_poll_ended *event);
+void telegram_in_poll_on_outcall_want(void *state, const ev_head *head, const outcall_want *event);
+void telegram_in_poll_on_outcall_go(void *state, const ev_head *head, const outcall_go *event);
+void telegram_in_poll_on_outcall_result(void *state, const ev_head *head, const outcall_result *event);
 void telegram_in_poll_on_offset_advanced(void *state, const ev_head *head, const sources_offset_advanced *event);
 void telegram_in_poll_on_chat_added(void *state, const ev_head *head, const sources_chat_change *event);
 void telegram_in_poll_on_chat_removed(void *state, const ev_head *head, const sources_chat_change *event);

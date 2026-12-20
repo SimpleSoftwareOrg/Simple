@@ -9,7 +9,7 @@ static void t_catalog_identity_and_counts_pinned(ctest_t *test) {
     CHECK_EQ_STR(test, mail_catalog.name, "inbox.mail");
     CHECK_EQ_U64(test, mail_catalog.scope, 1);
     CHECK_EQ_U64(test, MAIL_SYSTEM_NUMBER, 8);
-    CHECK_EQ_U64(test, mail_catalog.entry_count, 14);
+    CHECK_EQ_U64(test, mail_catalog.entry_count, 33);
     CHECK_EQ_U64(test, mail_catalog.library_count, 1);
     CHECK(test, mail_catalog.libraries[0] == &clock_library);
 }
@@ -33,6 +33,59 @@ static void t_entry_kinds_and_names_pinned(ctest_t *test) {
     CHECK_EQ_STR(test, mail_catalog.entries[10]->name, "mail.message_removed");
     CHECK_EQ_STR(test, mail_catalog.entries[12]->name, "mail.rejected");
     CHECK_EQ_STR(test, mail_catalog.entries[13]->name, "clock.tick");
+}
+
+static void t_reply_entry_kinds_and_names_pinned(ctest_t *test) {
+    CHECK_EQ_U64(test, MAIL_REPLY_DRAFT, 4110);
+    CHECK_EQ_U64(test, MAIL_REPLY_EDIT, 4111);
+    CHECK_EQ_U64(test, MAIL_REPLY_REWRITE, 4112);
+    CHECK_EQ_U64(test, MAIL_REPLY_APPROVE, 4113);
+    CHECK_EQ_U64(test, MAIL_REPLY_WITHDRAW, 4114);
+    CHECK_EQ_U64(test, MAIL_REPLY_RESOLVE_UNKNOWN, 4115);
+    CHECK_EQ_U64(test, MAIL_SET_ANSWER_WINDOW, 4116);
+    CHECK_EQ_U64(test, MAIL_REPLY_DRAFTED, 4117);
+    CHECK_EQ_U64(test, MAIL_REPLY_EDITED, 4118);
+    CHECK_EQ_U64(test, MAIL_REPLY_REWRITTEN, 4119);
+    CHECK_EQ_U64(test, MAIL_REPLY_APPROVED, 4120);
+    CHECK_EQ_U64(test, MAIL_REPLY_READY, 4121);
+    CHECK_EQ_U64(test, MAIL_REPLY_SENT, 4122);
+    CHECK_EQ_U64(test, MAIL_REPLY_FAILED, 4123);
+    CHECK_EQ_U64(test, MAIL_REPLY_UNKNOWN, 4124);
+    CHECK_EQ_U64(test, MAIL_REPLY_RESOLVED, 4125);
+    CHECK_EQ_U64(test, MAIL_REPLY_WITHDRAWN, 4126);
+    CHECK_EQ_U64(test, MAIL_ANSWER_WINDOW_SET, 4127);
+    CHECK_EQ_U64(test, MAIL_REPLY_REJECTED, 4128);
+    CHECK_EQ_STR(test, mail_catalog.entries[14]->name, "mail.reply_draft");
+    CHECK_EQ_STR(test, mail_catalog.entries[25]->name, "mail.reply_ready");
+    CHECK_EQ_STR(test, mail_catalog.entries[32]->name, "mail.reply_rejected");
+}
+
+static void t_reply_struct_sizes_and_offsets_pinned(ctest_t *test) {
+    CHECK_EQ_U64(test, sizeof(mail_reply_draft), 80);
+    CHECK_EQ_U64(test, offsetof(mail_reply_draft, text_bytes), 64);
+    CHECK_EQ_U64(test, offsetof(mail_reply_draft, author_kind), 72);
+    CHECK_EQ_U64(test, sizeof(mail_reply_edit), 64);
+    CHECK_EQ_U64(test, sizeof(mail_reply_rewrite), 64);
+    CHECK_EQ_U64(test, sizeof(mail_reply_approve), 64);
+    CHECK_EQ_U64(test, sizeof(mail_reply_withdraw), 24);
+    CHECK_EQ_U64(test, sizeof(mail_reply_resolve_unknown), 64);
+    CHECK_EQ_U64(test, sizeof(mail_answer_window_set), 8);
+    CHECK_EQ_U64(test, sizeof(mail_reply_drafted), 120);
+    CHECK_EQ_U64(test, sizeof(mail_reply_revised), 72);
+    CHECK_EQ_U64(test, sizeof(mail_reply_approved), 72);
+    CHECK_EQ_U64(test, sizeof(mail_reply_ready), 120);
+    CHECK_EQ_U64(test, offsetof(mail_reply_ready, disclosure), 117);
+    CHECK_EQ_U64(test, sizeof(mail_reply_sent), 64);
+    CHECK_EQ_U64(test, sizeof(mail_reply_failed), 32);
+    CHECK_EQ_U64(test, sizeof(mail_reply_unknown), 32);
+    CHECK_EQ_U64(test, sizeof(mail_reply_resolved), 64);
+    CHECK_EQ_U64(test, sizeof(mail_reply_withdrawn), 32);
+    CHECK_EQ_U64(test, sizeof(mail_reply_rejected), 32);
+    CHECK_EQ_U64(test, offsetof(mail_reply_rejected, detail_utc), 16);
+    CHECK_EQ_U64(test, offsetof(mail_reply_rejected, reason), 24);
+    CHECK_EQ_U64(test, MAIL_ANSWER_WINDOW_MAX_S, 31536000);
+    CHECK_EQ_U64(test, MAIL_AUTHOR_PERSON, 1);
+    CHECK_EQ_U64(test, MAIL_AUTHOR_MODEL, 2);
 }
 
 static void t_struct_sizes_and_offsets_pinned(ctest_t *test) {
@@ -95,6 +148,8 @@ static void t_no_entry_carries_a_tail(ctest_t *test) {
 CTEST_SUITE("mail_catalog",
             {"catalog_identity_and_counts_pinned", t_catalog_identity_and_counts_pinned},
             {"entry_kinds_and_names_pinned", t_entry_kinds_and_names_pinned},
+            {"reply_entry_kinds_and_names_pinned", t_reply_entry_kinds_and_names_pinned},
             {"struct_sizes_and_offsets_pinned", t_struct_sizes_and_offsets_pinned},
+            {"reply_struct_sizes_and_offsets_pinned", t_reply_struct_sizes_and_offsets_pinned},
             {"enums_and_limits_pinned", t_enums_and_limits_pinned},
             {"no_entry_carries_a_tail", t_no_entry_carries_a_tail})

@@ -1,0 +1,207 @@
+#include <string.h>
+
+#include "systems/posting/system/posting_system.h"
+#include "tools/postshadow/src/postshadow_internal.h"
+
+static const ev_system *const postshadow_systems[1] = {&posting_system};
+
+static const ev_application postshadow_app = {
+    .name = "posting",
+    .systems = postshadow_systems,
+    .system_count = 1,
+};
+
+void postshadow_default_options(postshadow_options *options) {
+    if (options == NULL) return;
+    options->tolerance_s = POSTSHADOW_DEFAULT_TOLERANCE_S;
+    options->text.ignore_trailing_space = true;
+    options->text.ignore_trailing_empty = true;
+    options->text.ignore_crlf = true;
+    options->show_text = false;
+    options->counts_only = false;
+}
+
+static bool parse_u64_strict(const char *text, uint64_t *out) {
+    uint64_t total = 0;
+    size_t index = 0;
+    if (text == NULL || text[0] == '\0') return false;
+    while (text[index] != '\0') {
+        uint8_t digit = postshadow_digit_value((unsigned char)text[index]);
+        if (digit == 255) return false;
+        if (total > (UINT64_MAX - digit) / 10u) return false;
+        total = total * 10u + digit;
+        index += 1;
+    }
+    *out = total;
+    return true;
+}
+
+static bool handle_ignore_flag(const char *arg, postshadow_options *options) {
+    if (strcmp(arg, "--no-ignore-trailing-space") == 0) {
+        options->text.ignore_trailing_space = false;
+        return true;
+    }
+    if (strcmp(arg, "--no-ignore-trailing-empty") == 0) {
+        options->text.ignore_trailing_empty = false;
+        return true;
+    }
+    if (strcmp(arg, "--no-ignore-crlf") == 0) {
+        options->text.ignore_crlf = false;
+        return true;
+    }
+    return false;
+}
+
+static bool handle_flag_option(const char *arg, postshadow_options *options) {
+    if (strcmp(arg, "--show-text") == 0) {
+        options->show_text = true;
+        return true;
+    }
+    if (strcmp(arg, "--counts-only") == 0) {
+        options->counts_only = true;
+        return true;
+    }
+    return handle_ignore_flag(arg, options);
+}
+
+static bool parse_option_step(int count, char **arguments, int *index, postshadow_options *options) {
+    const char *arg = arguments[*index];
+    if (strcmp(arg, "--tolerance") == 0) {
+        if (*index + 1 >= count) return false;
+        if (!parse_u64_strict(arguments[*index + 1], &options->tolerance_s)) return false;
+        *index += 2;
+        return true;
+    }
+    if (!handle_flag_option(arg, options)) return false;
+    *index += 1;
+    return true;
+}
+
+static bool record_positional(const char *arg, postshadow_cli_args *parsed, int *pos_count) {
+    if (*pos_count == 0) {
+        parsed->log_path = arg;
+    } else if (*pos_count == 1) {
+        parsed->export_path = arg;
+    } else {
+        return false;
+    }
+    *pos_count += 1;
+    return true;
+}
+
+static bool finish_cli_args(postshadow_cli_args *parsed, int pos_count, postshadow_sink error_sink) {
+    if (pos_count != 2 || parsed->log_path == NULL || parsed->export_path == NULL) {
+        (void)postshadow_emit_cstr(error_sink, "usage: postshadow [options] <log-file> <export-file>");
+        return false;
+    }
+    if (parsed->options.show_text && parsed->options.counts_only) {
+        (void)postshadow_emit_cstr(error_sink, "--show-text and --counts-only cannot be used together");
+        return false;
+    }
+    return true;
+}
+
+typedef struct arg_cursor {
+    int count;
+    int index;
+    int pos_count;
+    bool end_opts;
+    char **arguments;
+    postshadow_cli_args *parsed;
+    postshadow_sink error_sink;
+} arg_cursor;
+
+static bool parse_one_arg(arg_cursor *cursor) {
+    const char *arg = cursor->arguments[cursor->index];
+    if (!cursor->end_opts && strcmp(arg, "--") == 0) {
+        cursor->end_opts = true;
+        cursor->index += 1;
+        return true;
+    }
+    if (!cursor->end_opts && arg[0] == '-' && arg[1] == '-') {
+        if (parse_option_step(cursor->count, cursor->arguments, &cursor->index, &cursor->parsed->options)) return true;
+        (void)postshadow_emit_cstr(cursor->error_sink, "invalid option or value");
+        return false;
+    }
+    if (record_positional(arg, cursor->parsed, &cursor->pos_count)) {
+        cursor->index += 1;
+        return true;
+    }
+    (void)postshadow_emit_cstr(cursor->error_sink, "too many positional arguments");
+    return false;
+}
+
+bool postshadow_parse_args(int count, char **arguments, postshadow_cli_args *parsed, postshadow_sink error_sink) {
+    arg_cursor cursor = {count, 1, 0, false, arguments, parsed, error_sink};
+    if (parsed == NULL || (count > 0 && arguments == NULL)) return false;
+    memset(parsed, 0, sizeof *parsed);
+    postshadow_default_options(&parsed->options);
+    while (cursor.index < cursor.count) {
+        if (!parse_one_arg(&cursor)) return false;
+    }
+    return finish_cli_args(parsed, cursor.pos_count, error_sink);
+}
+
+static evreplay_config build_replay_config(postshadow_log_source log_source, postshadow_work *work) {
+    evplan_tables tables = {work->kinds, POSTSHADOW_KINDS_CAP, work->refs, POSTSHADOW_REFS_CAP,
+                            work->instances, POSTSHADOW_INSTANCES_CAP};
+    evreplay_config config;
+    memset(&config, 0, sizeof config);
+    config.application = &postshadow_app;
+    config.files = log_source.files;
+    config.file_name = log_source.file_name;
+    config.guard = &work->guard;
+    config.tables = tables;
+    config.memory = work->memory;
+    config.memory_bytes = sizeof work->memory;
+    config.scratch = work->scratch;
+    config.scratch_bytes = sizeof work->scratch;
+    config.group_bytes = POSTSHADOW_GROUP_BYTES;
+    config.window_bytes = POSTSHADOW_WINDOW_BYTES;
+    config.fold_only = true;
+    return config;
+}
+
+static const void *find_selector(const evreplay *replay, const char *name, uint32_t expected_bytes) {
+    uint16_t index = evreplay_selector(replay, 0, name);
+    uint32_t found = 0;
+    const void *state;
+    if (index == EVPLAN_NONE) return NULL;
+    state = evreplay_state(replay, 0, index, &found);
+    if (state == NULL || found != expected_bytes) return NULL;
+    return state;
+}
+
+static bool replay_posting_log(postshadow_log_source log_source, postshadow_work *work, postshadow_sink err_sink) {
+    evreplay_config config = build_replay_config(log_source, work);
+    evreplay_report replay_report;
+    evreplay_rc result;
+    work->guard.poisoned = false;
+    result = evreplay_run(&work->replay, &config, &replay_report);
+    if (result != EVREPLAY_SAME || replay_report.skipped > 0) {
+        (void)postshadow_emit_cstr(err_sink, "failed to replay event log");
+        return false;
+    }
+    return true;
+}
+
+postshadow_status postshadow_run_memory(const postshadow_run_args *args, postshadow_work *work) {
+    const posts_state *posts;
+    const schedule_state *sched;
+    postshadow_print_ctx print_ctx;
+    if (args == NULL || args->options == NULL || work == NULL) return POSTSHADOW_ERR_USAGE;
+    if (!postshadow_export_parse(&work->exported, args->export_data, args->export_size, args->err_sink)) {
+        return POSTSHADOW_ERR_EXPORT;
+    }
+    if (!replay_posting_log(args->log_source, work, args->err_sink)) return POSTSHADOW_ERR_LOG;
+    posts = find_selector(&work->replay, "editorial.posts", sizeof(posts_state));
+    sched = find_selector(&work->replay, "editorial.schedule", sizeof(schedule_state));
+    if (posts == NULL || sched == NULL) {
+        (void)postshadow_emit_cstr(args->err_sink, "posting selectors missing from replay");
+        return POSTSHADOW_ERR_LOG;
+    }
+    postshadow_compare_states(posts, sched, args->options, work);
+    print_ctx = (postshadow_print_ctx){&work->report, posts, work, args->options, args->out_sink};
+    if (!postshadow_print_report(&print_ctx)) return POSTSHADOW_ERR_OUTPUT;
+    return work->report.non_matching == 0 ? POSTSHADOW_OK : POSTSHADOW_DIFF;
+}
