@@ -39,3 +39,9 @@ c_test(
     srcs = ["tests/outcall_answered_test.c"],
     deps = [":catalog", "//lib/rt/evcat:evcat"],
 )
+
+c_test(
+    name = "outcall_request_blobs_test",
+    srcs = ["tests/outcall_request_blobs_test.c"],
+    deps = [":catalog", "//lib/rt/evcat:evcat"],
+)

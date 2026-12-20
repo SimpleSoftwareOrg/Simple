@@ -114,6 +114,20 @@ typedef struct hostsim_exchange {
     uint32_t reserved;
 } hostsim_exchange;
 
+typedef struct hostsim_wire_copy {
+    unsigned char *bytes;
+    size_t capacity;
+    size_t method_len;
+    size_t host_len;
+    size_t path_len;
+    size_t content_type_len;
+    size_t authorization_len;
+    size_t body_len;
+    bool recorded;
+    bool truncated;
+    uint8_t reserved[6];
+} hostsim_wire_copy;
+
 typedef struct hostsim_request {
     core_str_t path;
     core_str_t token;
@@ -169,6 +183,7 @@ typedef struct hostsim {
     evreplay replay;
     hostsim_rule rules[HOSTSIM_RULES];
     hostsim_exchange exchange_log[HOSTSIM_EXCHANGE_LOG];
+    hostsim_wire_copy *sent;
     hostsim_line lines[HOSTSIM_LINES];
     char *word_list[HOSTSIM_WORDS];
     char word_bytes[HOSTSIM_WORDS][HOSTSIM_WORD_BYTES];
@@ -232,6 +247,8 @@ uint32_t hostsim_rule_used(const hostsim *sim, uint32_t rule);
 uint64_t hostsim_exchanges(const hostsim *sim);
 uint64_t hostsim_unmatched(const hostsim *sim);
 const hostsim_exchange *hostsim_exchange_at(const hostsim *sim, uint32_t index);
+void hostsim_watch_sent(hostsim *sim, hostsim_wire_copy *copy);
+bool hostsim_last_wire(const hostsim_wire_copy *copy, https_wire *wire);
 
 core_str_t hostsim_jwks(void);
 core_str_t hostsim_token(const char *name);

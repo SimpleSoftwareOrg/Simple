@@ -58,6 +58,48 @@ static https_outcome no_rule(hostsim *sim, const https_exchange *call, https_rep
     return HTTPS_UNREACHABLE;
 }
 
+static bool hostsim_copy_slice(hostsim_wire_copy *copy, size_t *used, core_str_t slice, size_t *kept_len) {
+    if (slice.ptr == NULL && slice.len > 0) {
+        copy->truncated = true;
+        return false;
+    }
+    if (slice.len > copy->capacity - *used) {
+        copy->truncated = true;
+        return false;
+    }
+    if (slice.len > 0) memcpy(copy->bytes + *used, slice.ptr, slice.len);
+    *used += slice.len;
+    *kept_len = slice.len;
+    return true;
+}
+
+static void hostsim_reset_copy(hostsim_wire_copy *copy) {
+    copy->method_len = 0;
+    copy->host_len = 0;
+    copy->path_len = 0;
+    copy->content_type_len = 0;
+    copy->authorization_len = 0;
+    copy->body_len = 0;
+    copy->truncated = false;
+    copy->recorded = true;
+}
+
+static void hostsim_record_sent(hostsim_wire_copy *copy, const https_wire *wire) {
+    size_t used = 0;
+    if (copy == NULL) return;
+    hostsim_reset_copy(copy);
+    if (copy->bytes == NULL && copy->capacity > 0) {
+        copy->truncated = true;
+        return;
+    }
+    if (!hostsim_copy_slice(copy, &used, wire->method, &copy->method_len)) return;
+    if (!hostsim_copy_slice(copy, &used, wire->host, &copy->host_len)) return;
+    if (!hostsim_copy_slice(copy, &used, wire->path, &copy->path_len)) return;
+    if (!hostsim_copy_slice(copy, &used, wire->content_type, &copy->content_type_len)) return;
+    if (!hostsim_copy_slice(copy, &used, wire->authorization, &copy->authorization_len)) return;
+    (void)hostsim_copy_slice(copy, &used, wire->body, &copy->body_len);
+}
+
 static https_outcome exchange(void *context, const root_asked *asked) {
     hostsim *sim = context;
     const https_exchange *call = asked->exchange;
@@ -65,6 +107,7 @@ static https_outcome exchange(void *context, const root_asked *asked) {
     hostsim_rule *rule;
     memset(reply, 0, sizeof *reply);
     if (call == NULL || call->wire == NULL) return HTTPS_UNREACHABLE;
+    hostsim_record_sent(sim->sent, call->wire);
     rule = rule_for(sim, call->wire);
     log_exchange(sim, rule);
     if (rule == NULL) return no_rule(sim, call, reply);
@@ -104,4 +147,27 @@ uint64_t hostsim_unmatched(const hostsim *sim) {
 const hostsim_exchange *hostsim_exchange_at(const hostsim *sim, uint32_t index) {
     if (sim == NULL || index >= HOSTSIM_EXCHANGE_LOG || index >= sim->exchanges) return NULL;
     return &sim->exchange_log[index];
+}
+
+void hostsim_watch_sent(hostsim *sim, hostsim_wire_copy *copy) {
+    if (sim != NULL) sim->sent = copy;
+}
+
+static bool hostsim_take_slice(const hostsim_wire_copy *copy, size_t *offset, size_t len, core_str_t *slice) {
+    if (len > copy->capacity - *offset) return false;
+    *slice = (core_str_t){.ptr = len > 0 ? (const char *)copy->bytes + *offset : NULL, .len = len};
+    *offset += len;
+    return true;
+}
+
+bool hostsim_last_wire(const hostsim_wire_copy *copy, https_wire *wire) {
+    size_t offset = 0;
+    if (copy == NULL || wire == NULL || !copy->recorded || copy->truncated) return false;
+    memset(wire, 0, sizeof *wire);
+    if (!hostsim_take_slice(copy, &offset, copy->method_len, &wire->method)) return false;
+    if (!hostsim_take_slice(copy, &offset, copy->host_len, &wire->host)) return false;
+    if (!hostsim_take_slice(copy, &offset, copy->path_len, &wire->path)) return false;
+    if (!hostsim_take_slice(copy, &offset, copy->content_type_len, &wire->content_type)) return false;
+    if (!hostsim_take_slice(copy, &offset, copy->authorization_len, &wire->authorization)) return false;
+    return hostsim_take_slice(copy, &offset, copy->body_len, &wire->body);
 }

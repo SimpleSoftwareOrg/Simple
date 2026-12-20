@@ -30,6 +30,7 @@ void https_exchange_once(https_call *call, const https_filled *filled) {
                        .path = filled->outputs[HTTPS_OUT_PATH], .authorization = filled->outputs[HTTPS_OUT_AUTH],
                        .body = filled->outputs[HTTPS_OUT_BODY]};
     size_t capacity = https_capacity(&request->fixed);
+    size_t wipe_len = capacity > filled->body_len ? capacity : filled->body_len;
     https_exchange exchange = {.wire = &wire, .deadline_ms = now_ms(driver) + https_budget_ms(request->fixed.budget_ms),
                                .answer = driver->answer, .capacity = capacity};
     https_reply reply;
@@ -40,5 +41,5 @@ void https_exchange_once(https_call *call, const https_filled *filled) {
     outcome = settle(call, outcome, &reply, capacity);
     if (outcome == HTTPS_ANSWERED) https_answer(call, reply.body_len);
     else (void)https_push_fixed(call, (uint8_t)outcome);
-    https_wipe(driver->answer, capacity);
+    https_wipe(driver->answer, wipe_len);
 }

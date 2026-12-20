@@ -22,10 +22,17 @@ drv_push_rc https_push(https *driver, uint8_t row, const void *payload, uint32_t
     return drv_inlet_push(&driver->inlet, &input);
 }
 
+drv_push_rc https_push_call(const https_call *call, const void *payload, uint32_t len) {
+    const https_kinds *row = &call->driver->config.kinds[call->row];
+    uint16_t kind = call->request.blob_request != 0 ? row->blob_answered_kind : row->answered_kind;
+    evhost_input input = {.system = row->system, .kind = kind, .len = len, .payload = payload};
+    return drv_inlet_push(&call->driver->inlet, &input);
+}
+
 drv_push_rc https_push_fixed(https_call *call, uint8_t outcome) {
     outcall_answered fixed;
     https_answered(call, outcome, &fixed);
-    return https_push(call->driver, call->row, &fixed, (uint32_t)sizeof fixed);
+    return https_push_call(call, &fixed, (uint32_t)sizeof fixed);
 }
 
 void https_refuse(https_call *call, size_t body_len) {
@@ -41,7 +48,7 @@ static void answer_inline(https_call *call, size_t body_len) {
     fixed.body_bytes = (uint32_t)body_len;
     memmove(driver->answer + sizeof fixed, driver->answer, body_len);
     memcpy(driver->answer, &fixed, sizeof fixed);
-    (void)https_push(driver, call->row, driver->answer, (uint32_t)(sizeof fixed + body_len));
+    (void)https_push_call(call, driver->answer, (uint32_t)(sizeof fixed + body_len));
     https_wipe(driver->answer, sizeof fixed + body_len);
 }
 
@@ -67,7 +74,7 @@ static void answer_blob(https_call *call, size_t given_len) {
     }
     fixed.body_bytes = 0;
     fixed.in_blob = 1;
-    (void)https_push(driver, call->row, &fixed, (uint32_t)sizeof fixed);
+    (void)https_push_call(call, &fixed, (uint32_t)sizeof fixed);
 }
 
 void https_answer(https_call *call, size_t body_len) {

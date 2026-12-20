@@ -4,6 +4,7 @@ c_library(
     name = "https",
     srcs = [
         "src/https_answer.c",
+        "src/https_blobs.c",
         "src/https_capture.c",
         "src/https_exchange.c",
         "src/https_fill.c",
@@ -17,6 +18,7 @@ c_library(
         "src/https_internal.h",
     ],
     deps = [
+        "//lib/fmt/jutf8:jutf8",
         "//lib/mod/outcall/catalog:catalog",
     ],
     exported_deps = [
@@ -92,4 +94,16 @@ c_test(name = "https_sink_test", srcs = ["tests/https_sink_test.c"], deps = _DEP
 
 c_test(name = "https_wipe_test", srcs = ["tests/https_wipe_test.c"], deps = _DEPS)
 
+c_test(
+    name = "https_req_blobs_test",
+    srcs = ["tests/https_req_blobs_test.c"],
+    deps = _DEPS + ["//lib/fmt/jw:jw", "//lib/fmt/pct:pct"],
+)
+
 c_fuzz(name = "https_fuzz", srcs = ["tests/https_fuzz.c"], deps = _DEPS + [":https_fuzz_kit"])
+
+c_fuzz(
+    name = "https_req_blobs_fuzz",
+    srcs = ["tests/https_req_blobs_fuzz.c"],
+    deps = _DEPS + ["//lib/fmt/jutf8:jutf8"],
+)

@@ -83,6 +83,28 @@ void https_line_fill(const https *driver, core_str_t host, const https_filled *f
     line_end(driver, &line);
 }
 
+static const char *https_blob_reason(https_blob_rc code) {
+    switch (code) {
+    case HTTPS_BLOB_OK: return "ok";
+    case HTTPS_BLOB_MALFORMED: return "malformed";
+    case HTTPS_BLOB_MISSING: return "missing or corrupt";
+    case HTTPS_BLOB_LENGTH: return "length mismatch";
+    case HTTPS_BLOB_INVALID_UTF8: return "invalid utf8";
+    case HTTPS_BLOB_TOO_LONG: return "too long";
+    }
+    return "unknown";
+}
+
+void https_line_blob(const https *driver, core_str_t host, https_blob_rc code) {
+    char storage[HTTPS_LINE_BYTES];
+    core_buf_t line;
+    line_begin(&line, storage, host);
+    put_text(&line, "a body blob could not be used (");
+    put_text(&line, https_blob_reason(code));
+    put_text(&line, "); request refused");
+    line_end(driver, &line);
+}
+
 void https_line_capture(const https *driver, core_str_t host, cred_rc code) {
     char storage[HTTPS_LINE_BYTES];
     core_buf_t line;

@@ -17,6 +17,7 @@ enum {
     HTTPS_BUDGET_DEFAULT_MS = 10000,
     HTTPS_BUDGET_MAX_MS = 15000,
     HTTPS_BODY_MAX = 1048576,
+    HTTPS_BLOB_BODY_MAX = 1048576,
     HTTPS_INLINE_MAX = 65400,
     HTTPS_REQUEST_MAX = 65504,
     HTTPS_WORK_BYTES = 53248,
@@ -34,7 +35,8 @@ typedef enum {
     HTTPS_NO_SECRET,
     HTTPS_BUSY,
     HTTPS_NO_ROOM,
-    HTTPS_AGAIN
+    HTTPS_AGAIN,
+    HTTPS_BAD_BLOB
 } https_outcome;
 
 typedef struct https_wire {
@@ -74,6 +76,9 @@ typedef struct https_kinds {
     uint16_t stored_kind;
     uint16_t reserved;
     https_settle_fn settle;
+    uint16_t blob_request_kind;
+    uint16_t blob_answered_kind;
+    uint32_t blob_reserved;
 } https_kinds;
 
 typedef struct https_sink {

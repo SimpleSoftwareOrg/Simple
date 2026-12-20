@@ -21,12 +21,7 @@ static uint64_t tail_bytes(const outcall_request *fixed) {
     return sum + fixed->auth_bytes + fixed->capture_bytes + fixed->body_bytes;
 }
 
-bool https_request_read(const unsigned char *bytes, uint32_t len, https_request *request) {
-    uint64_t offset = OUTCALL_REQUEST_BYTES;
-    memset(request, 0, sizeof *request);
-    if (bytes == NULL || len < OUTCALL_REQUEST_BYTES || len > HTTPS_REQUEST_MAX) return false;
-    memcpy(&request->fixed, bytes, sizeof request->fixed);
-    if (!fixed_valid(&request->fixed) || tail_bytes(&request->fixed) != (uint64_t)len - OUTCALL_REQUEST_BYTES) return false;
+static void fill_parts(const unsigned char *bytes, uint64_t offset, https_request *request) {
     request->method = part_at(bytes, &offset, request->fixed.method_bytes);
     request->host = part_at(bytes, &offset, request->fixed.host_bytes);
     request->path = part_at(bytes, &offset, request->fixed.path_bytes);
@@ -34,6 +29,27 @@ bool https_request_read(const unsigned char *bytes, uint32_t len, https_request 
     request->auth = part_at(bytes, &offset, request->fixed.auth_bytes);
     request->capture = part_at(bytes, &offset, request->fixed.capture_bytes);
     request->body = part_at(bytes, &offset, request->fixed.body_bytes);
+}
+
+bool https_request_read(const unsigned char *bytes, uint32_t len, https_request *request) {
+    memset(request, 0, sizeof *request);
+    if (bytes == NULL || len < OUTCALL_REQUEST_BYTES || len > HTTPS_REQUEST_MAX) return false;
+    memcpy(&request->fixed, bytes, sizeof request->fixed);
+    if (!fixed_valid(&request->fixed) || tail_bytes(&request->fixed) != (uint64_t)len - OUTCALL_REQUEST_BYTES) return false;
+    fill_parts(bytes, OUTCALL_REQUEST_BYTES, request);
+    return true;
+}
+
+bool https_blob_request_read(const unsigned char *bytes, uint32_t len, https_request *request) {
+    memset(request, 0, sizeof *request);
+    if (bytes == NULL || len < OUTCALL_REQUEST_BLOBS_BYTES || len > HTTPS_REQUEST_MAX) return false;
+    memcpy(&request->fixed, bytes, offsetof(outcall_request, reserved));
+    if (!fixed_valid(&request->fixed) || tail_bytes(&request->fixed) != (uint64_t)len - OUTCALL_REQUEST_BLOBS_BYTES) {
+        return false;
+    }
+    request->raw = bytes;
+    request->blob_request = 1;
+    fill_parts(bytes, OUTCALL_REQUEST_BLOBS_BYTES, request);
     return true;
 }
 
