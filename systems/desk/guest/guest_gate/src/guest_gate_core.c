@@ -40,6 +40,17 @@ void guest_gate_on_key(const ev_view *view, const ev_head *head,
     (void)guest_gate_emit_driver_key(out, event);
 }
 
+void guest_gate_on_blob_key(const ev_view *view, const ev_head *head,
+                            const guest_input_blob_key *event, ev_out *out) {
+    const guest_gate_state *state = guest_gate_read_state(view);
+    (void)head;
+    if (guest_gate_is_locked(state)) {
+        guest_gate_fail_locked(out, event->request_id);
+        return;
+    }
+    (void)guest_gate_emit_driver_blob_key(out, event);
+}
+
 void guest_gate_state_on_locked(guest_gate_state *state, const ev_head *head,
                                 const guest_console_locked *event) {
     (void)head;

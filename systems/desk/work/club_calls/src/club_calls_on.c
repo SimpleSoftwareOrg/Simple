@@ -191,9 +191,25 @@ static void club_calls_emit_staged_job(const club_calls_job *job, ev_out *out) {
     ev_commit(out);
 }
 
+static void club_calls_emit_content_ev(const club_calls_job *job, uint8_t committed, ev_out *out) {
+    work_club_job_content event = {.lease_seq = job->lease_seq, .text_bytes = job->text_bytes, .site_id = job->site_id,
+        .flags = job->flags, .has_text_blob = job->has_text_blob, .image_count = job->image_count, .committed = committed};
+    uint32_t tail_bytes = (uint32_t)job->image_count * WORK_CLUB_IMAGE_REF_BYTES;
+    unsigned char *tail;
+    memcpy(event.job_id, job->job_id, WORK_CLUB_ID_BYTES); memcpy(event.pub_id, job->pub_id, WORK_CLUB_ID_BYTES);
+    memcpy(event.playbook_hash, job->playbook_hash, WORK_CLUB_HASH_BYTES); memcpy(event.content_hash, job->content_hash, WORK_CLUB_HASH_BYTES);
+    memcpy(event.text_blob_hash, job->text_blob_hash, WORK_CLUB_HASH_BYTES);
+    tail = club_calls_emit_job_content(out, &event, tail_bytes);
+    if (tail == NULL) return;
+    if (tail_bytes > 0u) memcpy(tail, job->images, tail_bytes);
+    ev_commit(out);
+}
 static void club_calls_dispatch_answered(const club_calls_parse_in *input, club_calls_parse_out *parsed, ev_out *out) {
     if (!club_calls_parse_answer(input, parsed)) return;
-    if (parsed->has_job != 0u) club_calls_emit_staged_job(&parsed->job, out);
+    if (parsed->has_job != 0u) {
+        club_calls_emit_staged_job(&parsed->job, out);
+        if (parsed->job.has_text_blob != 0u || parsed->job.image_count > 0u) club_calls_emit_content_ev(&parsed->job, 0u, out);
+    }
     (void)club_calls_emit_result(out, &parsed->result);
 }
 
@@ -252,7 +268,11 @@ static void club_calls_handle_claim_done(const club_calls_state *state, const ou
     if (is_ok && arg->verdict == CLUB_VERDICT_NO_JOB) {
         club_calls_emit_claim_done_ev(out, 0u, event->http_status, WORK_CLUB_CLAIM_EMPTY); return;
     }
-    if (is_ok && club_calls_claim_matches_staged(state, arg)) { club_calls_claim_emit_wanted(&state->staged_job, out); return; }
+    if (is_ok && club_calls_claim_matches_staged(state, arg)) {
+        if (state->staged_job.has_text_blob != 0u || state->staged_job.image_count > 0u) club_calls_emit_content_ev(&state->staged_job, 1u, out);
+        else club_calls_claim_emit_wanted(&state->staged_job, out);
+        return;
+    }
     if (arg->verdict == CLUB_VERDICT_BAD_JOB) { club_calls_claim_emit_bad(state, event, arg, out); return; }
     club_calls_emit_claim_done_ev(out, 0u, event->http_status,
         (event->outcome == OUTCALL_OUTCOME_REFUSED || event->outcome == OUTCALL_OUTCOME_UNAUTHORIZED)
@@ -387,6 +407,13 @@ void club_calls_on_run_ended(const ev_view *view, const ev_head *head, const wor
     if (state->lease_lost != 0u) { club_calls_end_lease_lost(state, head->time_us, event->run_id, out); return; }
     if (memcmp(state->active_job.job_id, event->job_id, WORK_CLUB_ID_BYTES) != 0) return;
     club_calls_classify_run_end(state, event, &spec);
+    club_calls_emit_job_report(state, head->time_us, &spec, out);
+}
+void club_calls_on_content_failed(const ev_view *view, const ev_head *head, const work_content_failed *event, ev_out *out) {
+    const club_calls_state *state = club_calls_read_state(view);
+    club_calls_report_spec spec = {.result = WORK_CLUB_RES_FAILED, .stop_reason = WORK_CLUB_STOP_PRECOND};
+    if (state == NULL || state->has_active_job == 0u || event->lease_seq != state->active_job.lease_seq) return;
+    if (memcmp(state->active_job.job_id, event->job_id, WORK_CLUB_ID_BYTES) != 0) return;
     club_calls_emit_job_report(state, head->time_us, &spec, out);
 }
 

@@ -130,15 +130,22 @@ const club_calls_state *desk_sys_kit_club_calls(const desk_sys_kit *kit) {
     return desk_sys_kit_selector(kit, "work.club_calls");
 }
 
+const content_bind_state *desk_sys_kit_content_bind(const desk_sys_kit *kit) {
+    return desk_sys_kit_selector(kit, "work.content_bind");
+}
+
 const outcall_calls *desk_sys_kit_outcall(const desk_sys_kit *kit) {
     return desk_sys_kit_selector(kit, "outcall.calls");
 }
 
-bool desk_sys_kit_journal_has(const desk_sys_kit *kit, const char *needle) {
-    size_t nlen = strlen(needle);
-    if (nlen == 0u || kit->journal_used < nlen) return false;
+bool desk_sys_kit_journal_has_bytes(const desk_sys_kit *kit, const void *needle, size_t nlen) {
+    if (needle == NULL || nlen == 0u || kit->journal_used < nlen) return false;
     for (uint32_t pos = 0u; pos + nlen <= kit->journal_used; pos++) {
         if (memcmp(kit->journal + pos, needle, nlen) == 0) return true;
     }
     return false;
+}
+
+bool desk_sys_kit_journal_has(const desk_sys_kit *kit, const char *needle) {
+    return needle != NULL && desk_sys_kit_journal_has_bytes(kit, needle, strlen(needle));
 }

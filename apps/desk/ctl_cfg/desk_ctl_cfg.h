@@ -101,7 +101,10 @@ typedef struct desk_ctl_parsed {
     uint8_t has_playbook;
     uint8_t has_readback_ref;
     uint8_t has_readback;
-    uint8_t reserved;
+    uint8_t has_guest_media_dir;
+    uint8_t guest_media_dir_len;
+    uint8_t reserved_pad;
+    char guest_media_dir[WORK_MEDIA_DIR_MAX + 1u];
     uint32_t site_count;
     uint32_t landmark_count;
     uint32_t class_count;

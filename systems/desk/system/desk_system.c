@@ -10,6 +10,7 @@
 #include "systems/desk/guest/screen/screen.h"
 #include "systems/desk/work/catalog/work_catalog.h"
 #include "systems/desk/work/club_calls/club_calls.h"
+#include "systems/desk/work/content_bind/content_bind.h"
 #include "systems/desk/work/evidence/evidence.h"
 #include "systems/desk/work/run/run.h"
 #include "systems/desk/work/site_rest/site_rest.h"
@@ -35,12 +36,14 @@ static evidence_state desk_evidence_state;
 static site_rest_state desk_site_rest_state;
 static club_calls_state desk_club_calls_state;
 static outcall_state desk_outcall_state;
+static content_bind_state desk_content_bind_state;
 
 static const screen_state desk_screen_initial = {.console_locked = 1u};
 static const guest_gate_state desk_guest_gate_initial = {.locked = 1u};
 static const run_state desk_run_initial = {.console_locked = 1u};
 static const verify_state desk_verify_initial = {.console_locked = 1u};
 static const club_calls_state desk_club_calls_initial = {.console_locked = 1u, .monitor_down = 1u};
+static const content_bind_state desk_content_bind_initial = {.console_locked = 1u, .monitor_down = 1u};
 static const outcall_state desk_outcall_initial = {.blobs = {.system = DESK_SYSTEM_NUMBER}};
 
 static const ev_bind desk_run_binds[] = {
@@ -60,6 +63,7 @@ static const ev_bind desk_run_binds[] = {
     {13, GUEST_MONITOR_UP},
     {14, WORK_CLOCK_TICK},
     {15, WORK_CLOCK_WAKE},
+    {16, WORK_GUEST_BLOB_TYPE_WANTED},
 };
 
 static const ev_bind desk_verify_binds[] = {
@@ -135,6 +139,9 @@ static const ev_instance desk_work_instances[DESK_WORK_INSTANCES] = {
     {.module = &outcall_module, .state = &desk_outcall_state, .initial = &desk_outcall_initial,
      .state_bytes = sizeof desk_outcall_state,
      .binds = desk_outcall_binds, .bind_count = sizeof desk_outcall_binds / sizeof desk_outcall_binds[0]},
+    {.module = &content_bind_module, .state = &desk_content_bind_state, .initial = &desk_content_bind_initial,
+     .state_bytes = sizeof desk_content_bind_state,
+     .binds = desk_club_calls_binds, .bind_count = sizeof desk_club_calls_binds / sizeof desk_club_calls_binds[0]},
 };
 
 static const ev_subsystem desk_subsystems[] = {
@@ -196,6 +203,9 @@ static const ev_kind_ref desk_inputs[DESK_INPUT_COUNT] = {
     {WORK_GUEST_MONITOR_DOWN, &work_guest_monitor_down_entry},
     {WORK_GUEST_VM_EVENT, &work_guest_vm_event_entry},
     {WORK_VERIFY_TIMEOUT_SET, &work_verify_timeout_set_entry},
+    {GUEST_INPUT_BLOB_TYPE_WANTED, &guest_input_blob_type_wanted_entry},
+    {WORK_MEDIA_STAGED, &work_media_staged_entry},
+    {WORK_MEDIA_DIR_SET, &work_media_dir_set_entry},
 };
 
 static const ev_kind_ref desk_outlets[DESK_OUTLET_COUNT] = {
@@ -241,6 +251,12 @@ static const ev_kind_ref desk_outlets[DESK_OUTLET_COUNT] = {
     {WORK_CLUB_REPORT_QUEUED, &work_club_report_queued_entry},
     {WORK_CLUB_REPORT_DONE, &work_club_report_done_entry},
     {WORK_CLUB_CLAIM_DONE, &work_club_claim_done_entry},
+    {GUEST_DRIVER_BLOB_KEY, &guest_driver_blob_key_entry},
+    {WORK_GUEST_BLOB_TYPE_WANTED, &work_guest_blob_type_wanted_entry},
+    {WORK_CLUB_JOB_CONTENT, &work_club_job_content_entry},
+    {WORK_CLUB_FAIL_DETAIL, &work_club_fail_detail_entry},
+    {WORK_CONTENT_BOUND, &work_content_bound_entry},
+    {WORK_MEDIA_STAGE_WANTED, &work_media_stage_wanted_entry},
 };
 
 const ev_system desk_system = {

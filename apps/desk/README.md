@@ -18,7 +18,8 @@ Nothing links `apps/desk` or `lib/drv/guestmon` into `apps/club` or `apps/demo`.
 |---|---|---|
 | `work.guest_move_wanted` | `guest.input_move_wanted` | Bridge table (`desk_app_bridge_table`) |
 | `work.guest_click_wanted` | `guest.input_click_wanted` | Bridge table (`desk_app_bridge_table`) |
-| `work.guest_type_wanted` | `guest.input_type_wanted` | Bridge table (with tail) |
+| `work.guest_type_wanted` | `guest.input_type_wanted` | Bridge table (with tail; literals and staged media paths) |
+| `work.guest_blob_type_wanted` | `guest.input_blob_type_wanted` | Bridge table (hash, offset, length, key event count only) |
 | `work.guest_key_wanted` | `guest.input_key_wanted` | Bridge table |
 | `work.guest_screen_wanted` | `guest.screen_wanted` | Bridge table |
 | `work.run_started` | `guest.input_run_started` | Bridge table (`run_id`, `site_id`) |
@@ -32,6 +33,7 @@ Nothing links `apps/desk` or `lib/drv/guestmon` into `apps/club` or `apps/demo`.
 | `guest.driver_pointer_move` | `lib/drv/guestmon` (`pointer_move`) | Scaled `0..dim-1` to `0..32767` |
 | `guest.driver_button` | `lib/drv/guestmon` (`button`) | Same codes `1..3` and `pressed` `0..1` |
 | `guest.driver_key` | `lib/drv/guestmon` (`key`) | Closed key map; unmapped keys refused and counted |
+| `guest.driver_blob_key` | `lib/drv/guestmon` (`key`) | Reads slice from `blobs_drv` at send time; zeroes scratch |
 | `guest.driver_screen_wanted` | `lib/drv/guestmon` (`screendump`) | Emitted only when `guest.screen` accepts |
 | `guestmon.done` / `shot_done` | `guest.input_sent` / `guest.screen_captured` | Supplies configured `display_width`, `display_height` |
 | `guestmon.failed` | `guest.input_failed` / `guest.screen_failed` | Routed by active request kind |
@@ -40,13 +42,15 @@ Nothing links `apps/desk` or `lib/drv/guestmon` into `apps/club` or `apps/demo`.
 | `work.clock_tick` / `work.clock_wake` | `lib/drv/clock` (binding 0, loop slot 0) | Asked clock over `ports_clock_t` |
 | `guest.clock_tick` / `guest.clock_wake` | `lib/drv/clock` (binding 1, loop slot 0) | Asked clock over `ports_clock_t` |
 | `work.outcall_request` / `answered` | `lib/drv/https` | Auth injected by secret name via `lib/drv/secrets` |
+| `work.media_stage_wanted` / `staged` | `desk_media.c` | Stages `image_1..image_4` (`0640`); clears on run end, start, and claim |
 | `work.io_blob_stored` | `lib/drv/blobs` | Shared `stored_only` row for `https` and `guestmon` |
 | `events.raw` | `lib/rt/evhost` / `lib/rt/evreplay` | Replayed before any driver runs |
 
 ## External ports and secret names
 
 - Never reachable from outside the application: `guest.input_move_wanted`, `guest.input_click_wanted`,
-  `guest.input_type_wanted`, `guest.input_key_wanted`, all other bridge target inputs, and driver-only reply inputs.
+  `guest.input_type_wanted`, `guest.input_blob_type_wanted`, `guest.input_key_wanted`, `work.media_staged`,
+  all other bridge target inputs, and driver-only reply inputs.
 - External verifier port (no client built yet): `work.verify_asked`, `work.preview_asked`, and
   `guest.console_landmark_wanted` remain external entries. Unanswered step, preview, and read-back questions
   expire inside `systems/desk` after `work.verify_timeout_set` (configured from `verifier_timeout_s`, default 5 s)
@@ -66,18 +70,49 @@ Divergent codes mapped by `desk_app_key_map`: `BACKSPACE` (`51->52`), `ESCAPE` (
 `SHIFT` (`70->62`), `CTRL` (`71->63`), `ALT` (`72->64`).
 `guestmon` keys `58..61` (`HOME`, `END`, `PAGE_UP`, `PAGE_DOWN`) have no `GUEST_KEY_*` code.
 
+## Text the keys cannot type
+
+The monitor key table (`lib/drv/guestmon`) with the assumed US QWERTY guest layout can type exactly 97 characters:
+printable ASCII `0x20..0x7E` (95 characters), `\n` (`ret`), and `\t` (`tab`).
+Any content field containing a character outside that set (including non-ASCII UTF-8 letters, emoji, accented
+characters, `\r`, other control bytes `< 0x20`, or `0x7F`) fails the job before the first key with reason
+`"text not typeable"` and the total count of untypeable characters.
+The desk does not type partial or altered text and uses no workaround.
+
+How text outside those 97 characters should reach the guest is an open owner decision. Possible options:
+
+- **Unicode hex input (`Ctrl+Shift+U`):** needs confirmed GTK/Chromium support in the guest image, predictable
+  timing for multi-key hex entry, and an explicit rule permitting synthetic input chords for text entry.
+- **Guest keyboard layout switching:** needs configured guest layouts, verified layout state before typing,
+  layout-specific key maps in the desk, and recovery when the guest is left in a non-US layout.
+- **Shared clipboard:** needs a host-guest clipboard channel, clear rules for clearing it after every step,
+  and acceptance of a wider host-to-guest boundary.
+- **Guest agent or browser DevTools protocol:** needs software inside the guest and changes the current
+  no-guest-agent boundary.
+- **Restrict approved post text to ASCII:** needs club-side editorial validation and rejects non-ASCII posts
+  before they are queued.
+
+## Open decisions and upstream gaps
+
+- **Club blob endpoint:** `apps/club` only exposes `POST /mcp` and `systems/posting/assist/desk_jobs` has no
+  `desk_blob` action. `docs/posting/content.md` also forbids image bytes in the club's blob store.
+  The desk calls `POST <path>` JSON-RPC 2.0 `tools/call` `name: "posting"` with `action: "desk_blob"`,
+  `job_id`, `lease_seq`, and `hash` (`to_blob = 1`) against the twin.
+- **Blob size cap:** `lib/drv/blobs` caps stored blobs at `1048576` bytes (1 MiB), while the catalog allows
+  images up to `16777216` bytes (16 MiB). Claimed images over 1 MiB fail before fetch with `"blob too large"`.
+- **Media staging:** `docs/posting/desk.md` leaves open the guest mount path (desk defaults to `/media`,
+  configurable via `--guest-media-dir` or `guest_media_dir`), sharing mechanism (`virtio-fs` vs `9p`), and
+  file extensions (staging writes literal slot names `image_1..image_4` with mode `0640` in a `0750` dir).
+
 ## Seams worked around inside `apps/desk`
 
-Three seams remain worked around inside `apps/desk`; seams 2, 3, 4, 5, 7, 9, 10, and 11 are now closed in
+Two seams remain worked around inside `apps/desk`; seams 2, 3, 4, 5, 6, 7, 9, 10, and 11 are now closed in
 `systems/desk`.
 
 1. `guestmon` and `consolelock` push via `drv_inlet_push` to an `evhost`, using `lib/mod/guestmon/catalog`
    and `lib/mod/consolelock/catalog` entries not present in `desk_system`. `desk_shim.c` provides an
    in-process RAM-backed `evhost` inbox validated against those locked library entries with zero file growth.
    System change: expose those driver entries or bind `guestmon` and `consolelock` directly in `desk_system`.
-6. `systems/desk/work/run` (`run_emit_type_step`) emits `text_ref` (field names like `"title"`) instead of
-   approved post text in `work.guest_type_wanted` because playbook content binding is not built yet.
-   System change: resolve approved post fields (and upload media paths) before emitting `work.guest_type_wanted`.
 8. `outcall.request` (`lib/mod/outcall/catalog`) has no custom header slot for `MCP-Protocol-Version`,
    `Mcp-Method`, or `Mcp-Name`. System change: add custom headers to `outcall.request` and `lib/drv/https`.
 
@@ -101,5 +136,5 @@ See [root/README.md](root/README.md) for step-by-step operation.
 
 - Verifier client (HTTP/local model) and automatic landmark checker.
 - Guest VM start/stop lifecycle management.
-- Automatic post-content field binding for `work.guest_type_wanted` in `systems/desk`.
+- `desk_blob` action on the club side and image blob size above `1048576` bytes in `lib/drv/blobs`.
 - `Shift+Tab` in `work_step` (playbooks using `Shift+Tab` are refused by the loader).

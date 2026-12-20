@@ -21,6 +21,7 @@ enum {
     DESK_ROOT_PLACE_SETTINGS = 5,
     DESK_ROOT_PLACE_STATUS = 6,
     DESK_ROOT_PLACE_SPOOL = 7,
+    DESK_ROOT_PLACE_MEDIA = 8,
     DESK_ROOT_PATH_MAX = 255
 };
 
@@ -28,6 +29,8 @@ typedef struct desk_root_settings {
     core_str_t data_dir;
     core_str_t blobs_dir;
     core_str_t shots_dir;
+    core_str_t media_dir;
+    core_str_t guest_media_dir;
     core_str_t creds_dir;
     core_str_t creds_file;
     core_str_t socket_path;

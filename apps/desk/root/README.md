@@ -9,6 +9,7 @@ in tests), replays `events.raw` before running any driver, and runs `desk_app_tu
 desk_worker serve --data DIR --blobs DIR --shots DIR --credentials PATH \
   --socket PATH --lock PATH --lock-uid UID --club-host HOST \
   [--club-path PATH] [--club-secret NAME] [--verifier-secret NAME] \
+  [--media-dir PATH] [--guest-media-dir PATH] \
   [--width N] [--height N] [--verifier-timeout SEC] [--qmp-timeout MS] \
   [--settings PATH] [--status PATH] [--spool DIR] [--owner-uid UID]
 
@@ -38,6 +39,7 @@ All arguments are validated before any directory or file is opened.
    - `retention SHORT_S KEEP_S` (`3600..2592000`, `604800..63072000`, `SHORT_S <= KEEP_S`)
    - `verify_timeout TICKS` (`1..60`) and `readback_wait TICKS` (`1..86400`)
    - `club_config HOST PATH SECRET RENEW_S BASE_S MAX_S BUDGET_MS`
+   - `guest_media_dir PATH` (absolute path seen by the guest, max `128` bytes, default `/media`)
    - `console_settings PROBE_LIMIT_TICKS REST_TICKS` (`2..600`, `0..3600`)
    - `console_landmark SITE_ID PLAYBOOK_SHA256HEX CODE`
    - `input_caps ACTIONS RUNS SUBMITS`, `input_frame W H`, `input_seed SEED`, `screen_size W H`
@@ -78,6 +80,8 @@ All arguments are validated before any directory or file is opened.
   - Blobs directory (`--blobs`): `desk-app:desk-app`, `0700`; immutable SHA-256 files `0600` (driver mode).
   - Screenshots directory (`--shots`): `desk-app:desk-vm` or `desk-app:desk-app`, `0700`; temporary PNGs removed
     after storage in blobs and swept on start.
+  - Media staging directory (`--media-dir`): `desk-app:desk-vm`, `0750`; holds only the current job's
+    `image_1..image_4` files with mode `0640` and is emptied on run end, start, and before each claim.
   - Credentials file (`--credentials`): `desk-app:desk-app`, `0400` in a `0700` directory; holds only the club
     identity secret and verifier key (no site credentials).
   - QMP socket (`--socket`): `desk-vm:desk-qmp`, `0660`, Unix domain socket only.

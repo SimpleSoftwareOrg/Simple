@@ -24,6 +24,13 @@ static void guest_gate_thunk_key(const ev_view *view, const ev_head *head,
     guest_gate_on_key(view, head, &event, out);
 }
 
+static void guest_gate_thunk_blob_key(const ev_view *view, const ev_head *head,
+                                      const unsigned char *payload, ev_out *out) {
+    guest_input_blob_key event;
+    memcpy(&event, payload, sizeof event);
+    guest_gate_on_blob_key(view, head, &event, out);
+}
+
 static void guest_gate_state_thunk_locked(void *state, const ev_head *head, const unsigned char *payload) {
     guest_console_locked event;
     memcpy(&event, payload, sizeof event);
@@ -51,6 +58,11 @@ static const ev_emit guest_gate_key_emits[] = {
     {.kind = GUEST_INPUT_FAILED, .most = 1, .entry = &guest_input_failed_entry},
 };
 
+static const ev_emit guest_gate_blob_key_emits[] = {
+    {.kind = GUEST_DRIVER_BLOB_KEY, .most = 1, .entry = &guest_driver_blob_key_entry},
+    {.kind = GUEST_INPUT_FAILED, .most = 1, .entry = &guest_input_failed_entry},
+};
+
 static const ev_handler guest_gate_handlers[] = {
     {.kind = GUEST_INPUT_POINTER_MOVE, .least = sizeof(guest_input_pointer_move),
      .entry = &guest_input_pointer_move_entry, .handle = guest_gate_thunk_pointer_move,
@@ -62,6 +74,10 @@ static const ev_handler guest_gate_handlers[] = {
     {.kind = GUEST_INPUT_KEY, .least = sizeof(guest_input_key),
      .entry = &guest_input_key_entry, .handle = guest_gate_thunk_key,
      .emits = guest_gate_key_emits, .emit_count = sizeof guest_gate_key_emits / sizeof guest_gate_key_emits[0]},
+    {.kind = GUEST_INPUT_BLOB_KEY, .least = sizeof(guest_input_blob_key),
+     .entry = &guest_input_blob_key_entry, .handle = guest_gate_thunk_blob_key,
+     .emits = guest_gate_blob_key_emits,
+     .emit_count = sizeof guest_gate_blob_key_emits / sizeof guest_gate_blob_key_emits[0]},
 };
 
 static const ev_fold guest_gate_state_folds[] = {
@@ -114,6 +130,14 @@ bool guest_gate_emit_driver_button(ev_out *out, const guest_input_button *event)
 
 bool guest_gate_emit_driver_key(ev_out *out, const guest_input_key *event) {
     unsigned char *payload = ev_reserve(out, GUEST_DRIVER_KEY, sizeof *event);
+    if (payload == NULL) return false;
+    memcpy(payload, event, sizeof *event);
+    ev_commit(out);
+    return true;
+}
+
+bool guest_gate_emit_driver_blob_key(ev_out *out, const guest_input_blob_key *event) {
+    unsigned char *payload = ev_reserve(out, GUEST_DRIVER_BLOB_KEY, sizeof *event);
     if (payload == NULL) return false;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);

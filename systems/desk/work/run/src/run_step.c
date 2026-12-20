@@ -86,20 +86,108 @@ static bool run_emit_key_step(const run_step *step, uint16_t site_id, ev_out *ou
     return run_emit_guest_input_key_wanted(out, &event);
 }
 
-bool run_emit_step_input(const run_step *step, uint16_t site_id, uint16_t step_index, ev_out *out) {
-    if (step->kind == WORK_STEP_MOVE) return run_emit_move_step(step, site_id, out);
-    if (step->kind == WORK_STEP_CLICK) return run_emit_click_step(step, site_id, out);
-    if (step->kind == WORK_STEP_TYPE || step->kind == WORK_STEP_UPLOAD) {
-        return run_emit_type_step(step, out);
+static uint8_t run_media_slot_idx(const char *text_ref) {
+    static const char *const names[4] = {"image_1", "image_2", "image_3", "image_4"};
+    uint16_t length = run_cstr_len(text_ref, WORK_NAME_BYTES);
+    for (uint8_t idx = 0u; idx < 4u; idx++) {
+        if (length == 7u && memcmp(text_ref, names[idx], 7u) == 0) return idx;
     }
-    if (step->kind == WORK_STEP_KEY) {
-        return run_emit_key_step(step, site_id, out);
+    return 255u;
+}
+
+static bool run_job_is_bound(const run_state *state, const uint8_t job_id[WORK_JOB_ID_BYTES]) {
+    return state->bound_valid != 0u && memcmp(state->bound_job_id, job_id, WORK_JOB_ID_BYTES) == 0;
+}
+
+static const work_content_field *run_find_bound_field(const run_state *state, uint8_t field_code) {
+    uint16_t count = state->bound_field_count <= WORK_CONTENT_TEXT_FIELDS_MAX
+                         ? state->bound_field_count : WORK_CONTENT_TEXT_FIELDS_MAX;
+    for (uint16_t idx = 0u; idx < count; idx++) {
+        if (state->bound_fields[idx].field_code == field_code) return &state->bound_fields[idx];
     }
+    return NULL;
+}
+
+static uint16_t run_u16_of(uint32_t value) {
+    uint16_t out = 0u;
+    if (value > UINT16_MAX) return 0u;
+    memcpy(&out, &value, sizeof out);
+    return out;
+}
+
+static bool run_bound_step_ready(const run_state *state, const uint8_t job_id[WORK_JOB_ID_BYTES], uint16_t step_index) {
+    const run_step *step = &state->steps[step_index];
+    if (!run_job_is_bound(state, job_id)) return true;
+    if (step->kind == WORK_STEP_TYPE) {
+        const work_content_field *field = state->bound_has_text_blob != 0u
+            ? run_find_bound_field(state, run_field_code_for_ref(step->text_ref)) : NULL;
+        return field != NULL && field->key_events >= 2u && field->length >= 2u;
+    }
+    if (step->kind == WORK_STEP_UPLOAD) {
+        uint8_t slot_idx = run_media_slot_idx(step->text_ref);
+        return slot_idx < state->bound_image_count && slot_idx < WORK_CONTENT_IMAGES_MAX;
+    }
+    return true;
+}
+
+static bool run_emit_bound_type(const run_state *state, const run_stop_ctx *ctx, uint16_t step_index, ev_out *out) {
+    const run_step *step = &state->steps[step_index];
+    uint8_t code = run_field_code_for_ref(step->text_ref);
+    const work_content_field *field = state->bound_has_text_blob != 0u ? run_find_bound_field(state, code) : NULL;
+    work_guest_blob_type_wanted event = {0};
+    if (field == NULL || field->key_events < 2u || field->length < 2u) return false;
+    memcpy(event.blob_hash, state->bound_text_blob_hash, WORK_HASH_BYTES);
+    event.offset = field->offset; event.length = field->length;
+    event.key_events = field->key_events; event.site_id = ctx->site_id; event.field_code = code;
+    return run_emit_guest_input_blob_type_wanted(out, &event);
+}
+
+static void run_write_media_path(unsigned char *tail, const char *dir, uint32_t dir_len, uint8_t slot_idx) {
+    static const unsigned char digits[4] = {'1', '2', '3', '4'};
+    uint32_t sep = (dir_len == 1u && dir[0] == '/') ? 0u : 1u;
+    memcpy(tail, dir, dir_len);
+    if (sep != 0u) tail[dir_len] = '/';
+    memcpy(tail + dir_len + sep, "image_1", 7u);
+    tail[dir_len + sep + 6u] = digits[slot_idx];
+}
+
+static bool run_emit_bound_upload(const run_state *state, const run_stop_ctx *ctx, uint16_t step_index, ev_out *out) {
+    uint8_t slot_idx = run_media_slot_idx(state->steps[step_index].text_ref);
+    const char *dir = state->media_dir_len > 0u ? state->media_dir : "/media";
+    uint32_t dir_len = state->media_dir_len > 0u ? state->media_dir_len : 6u;
+    uint32_t sep = (dir_len == 1u && dir[0] == '/') ? 0u : 1u;
+    uint16_t total = run_u16_of(dir_len + sep + 7u);
+    guest_input_type_wanted event = {.text_bytes = total};
+    unsigned char *tail;
+    (void)ctx;
+    if (slot_idx >= state->bound_image_count || slot_idx >= WORK_CONTENT_IMAGES_MAX || total > WORK_MEDIA_DIR_MAX + 8u) return false;
+    tail = run_emit_guest_input_type_wanted(out, &event, total);
+    if (tail == NULL) return false;
+    run_write_media_path(tail, dir, dir_len, slot_idx);
+    ev_commit(out); return true;
+}
+
+bool run_emit_step_input(const run_state *state, const run_stop_ctx *ctx, uint16_t step_index, ev_out *out) {
+    const run_step *step = &state->steps[step_index];
+    if (step->kind == WORK_STEP_MOVE) return run_emit_move_step(step, ctx->site_id, out);
+    if (step->kind == WORK_STEP_CLICK) return run_emit_click_step(step, ctx->site_id, out);
+    if (step->kind == WORK_STEP_TYPE) {
+        return run_job_is_bound(state, ctx->job_id) ? run_emit_bound_type(state, ctx, step_index, out)
+                                                    : run_emit_type_step(step, out);
+    }
+    if (step->kind == WORK_STEP_UPLOAD) {
+        return run_job_is_bound(state, ctx->job_id) ? run_emit_bound_upload(state, ctx, step_index, out)
+                                                    : run_emit_type_step(step, out);
+    }
+    if (step->kind == WORK_STEP_KEY) return run_emit_key_step(step, ctx->site_id, out);
     return run_emit_capture_for_step(step_index, out);
 }
 
 bool run_emit_input_for_step(const run_state *state, uint16_t step_index, ev_out *out) {
-    return run_emit_step_input(&state->steps[step_index], state->active_site_id, step_index, out);
+    run_stop_ctx ctx = {.run_id = state->run_id, .site_id = state->active_site_id};
+    memcpy(ctx.job_id, state->active_job_id, sizeof ctx.job_id);
+    memcpy(ctx.pub_id, state->active_pub_id, sizeof ctx.pub_id);
+    return run_emit_step_input(state, &ctx, step_index, out);
 }
 
 bool run_emit_capture_for_step(uint16_t step_index, ev_out *out) {
@@ -168,38 +256,42 @@ static void run_emit_gate_decision(const run_state *state, ev_out *out, uint16_t
     run_emit_gate_decision_ctx(&ctx, out, step_index, flags);
 }
 
+static bool run_step_runnable(const run_state *state, uint16_t step_index) {
+    return run_step_kind_ok(state->steps[step_index].kind) &&
+           run_bound_step_ready(state, state->active_job_id, step_index);
+}
+
 void run_advance_to_step(const run_state *state, uint16_t step_index, ev_out *out) {
     run_stop_spec stop = {WORK_STEP_RES_STOPPED, WORK_RESULT_STOPPED, WORK_STOP_CAP_REACHED, WORK_NEXT_PERSON};
-    if (step_index >= state->step_count || step_index >= RUN_MAX_STEPS ||
-        state->steps_taken >= run_effective_step_cap(state)) {
-        run_emit_unstarted_stop(state, out, step_index >= state->step_count ? state->step_index : step_index, stop);
-        return;
+    if (step_index >= state->step_count || step_index >= RUN_MAX_STEPS || state->steps_taken >= run_effective_step_cap(state)) {
+        run_emit_unstarted_stop(state, out, step_index >= state->step_count ? state->step_index : step_index, stop); return;
     }
-    if (!run_step_kind_ok(state->steps[step_index].kind)) {
-        stop.stop_reason = WORK_STOP_UNEXPECTED_SCREEN;
-        run_emit_unstarted_stop(state, out, step_index, stop);
-        return;
+    if (!run_step_runnable(state, step_index)) {
+        stop.stop_reason = WORK_STOP_UNEXPECTED_SCREEN; run_emit_unstarted_stop(state, out, step_index, stop); return;
     }
     if (run_step_is_gate(state, step_index) && ((state->active_flags & WORK_RUN_FLAG_MASK) != 0u || state->gate_open == 0u)) {
-        run_emit_gate_decision(state, out, step_index, state->active_flags);
-        return;
+        run_emit_gate_decision(state, out, step_index, state->active_flags); return;
     }
     (void)run_emit_step_start_row(out, state->run_id, step_index, state->steps[step_index].kind);
-    (void)run_emit_input_for_step(state, step_index, out);
+    if (!run_emit_input_for_step(state, step_index, out)) return;
     run_wake_after_step(state, out);
 }
 
 void run_start_step_after_wanted(const run_state *state, const work_run_started *started, ev_out *out) {
+    run_stop_ctx ctx = {.run_id = started->run_id, .site_id = started->site_id};
+    memcpy(ctx.job_id, started->job_id, sizeof ctx.job_id);
+    memcpy(ctx.pub_id, started->pub_id, sizeof ctx.pub_id);
+    if (!run_bound_step_ready(state, started->job_id, 0u)) {
+        run_stop_spec stop = {WORK_STEP_RES_STOPPED, WORK_RESULT_STOPPED, WORK_STOP_UNEXPECTED_SCREEN, WORK_NEXT_PERSON};
+        run_emit_unstarted_stop_ctx(&ctx, out, 0u, stop);
+        return;
+    }
     if (run_step_is_gate(state, 0u)) {
-        run_stop_ctx ctx = {0};
-        ctx.run_id = started->run_id;
-        memcpy(ctx.job_id, started->job_id, sizeof ctx.job_id);
-        memcpy(ctx.pub_id, started->pub_id, sizeof ctx.pub_id);
         run_emit_gate_decision_ctx(&ctx, out, 0u, started->flags);
         return;
     }
     (void)run_emit_step_start_row(out, started->run_id, 0u, state->steps[0].kind);
-    (void)run_emit_step_input(&state->steps[0], started->site_id, 0u, out);
+    if (!run_emit_step_input(state, &ctx, 0u, out)) return;
     run_wake_after_step(state, out);
 }
 
@@ -260,13 +352,34 @@ static uint16_t run_collect_typed_steps(const run_state *state, uint16_t *indice
     return count;
 }
 
+static void run_fill_bound_typed(const run_state *state, const run_step *step, work_typed_field *record) {
+    uint8_t code = run_field_code_for_ref(step->text_ref);
+    if (step->kind == WORK_STEP_UPLOAD) {
+        uint8_t slot_idx = run_media_slot_idx(step->text_ref);
+        if (slot_idx < state->bound_image_count && slot_idx < WORK_CONTENT_IMAGES_MAX) {
+            memcpy(record->field_hash, state->bound_image_hashes + (size_t)slot_idx * WORK_HASH_BYTES, WORK_HASH_BYTES);
+            record->field_code = WORK_FIELD_IMAGE_COUNT;
+        }
+        return;
+    }
+    const work_content_field *field = run_find_bound_field(state, code);
+    if (field != NULL) {
+        uint32_t raw_len = field->length >= 2u ? field->length - 2u : 0u;
+        memcpy(record->field_hash, field->field_hash, WORK_HASH_BYTES);
+        record->field_len = run_u16_of(raw_len > WORK_SEAMS_FIELD_LEN_MAX ? WORK_SEAMS_FIELD_LEN_MAX : raw_len);
+        record->field_code = code;
+    }
+}
+
 static void run_write_typed_records(const run_state *state, const uint16_t *indices,
                                     uint16_t count, unsigned char *tail) {
+    bool is_bound = run_job_is_bound(state, state->active_job_id);
     for (uint16_t slot = 0; slot < count; slot++) {
         const run_step *step = &state->steps[indices[slot]];
         uint16_t length = run_cstr_len(step->text_ref, WORK_NAME_BYTES);
         work_typed_field record = {0};
-        if (sha256_of(step->text_ref, length, record.field_hash)) {
+        if (is_bound) run_fill_bound_typed(state, step, &record);
+        else if (sha256_of(step->text_ref, length, record.field_hash)) {
             record.field_len = length;
             record.field_code = run_field_code_for_ref(step->text_ref);
         }

@@ -21,7 +21,11 @@ left to the driver or future `outcall` extension.
 | renew | 3 | `desk_renew` | 0 | `action`, `job_id`, `lease_seq` |
 
 - `desk_claim` sets `to_blob = 1` so large answers and inline text are delivered via the blob store and never written
-  inline into the event log.
+  inline into the event log. When a job carries `text_blob_hash` or any image reference, `club_calls` emits
+  `work.club_job_content` (`committed = 0` on answer to record `text_blob_hash`, then `committed = 1` on `outcall.done`)
+  so `systems/desk/work/content_bind` fetches and verifies the blobs before `work.run_wanted` is emitted.
+- `work.club_fail_detail` carries content fetch/typeability/staging failure codes (and `untypeable_count` for
+  `"text not typeable"`); `club_calls` formats the exact `"reason"` in `desk_report` when `work.content_failed` arrives.
 - `desk_report` repeats with the same `lease_seq` until acknowledged; the club uses `lease_seq` to treat repeats as
   idempotent.
 - `desk_renew` is included because `desk_jobs` leases expire. Setting `lease_renew_s = 0` disables periodic renew.

@@ -116,6 +116,9 @@ void run_state_on_run_started(run_state *state, const ev_head *head, const work_
     memcpy(state->active_pub_id, event->pub_id, sizeof state->active_pub_id);
     memcpy(state->active_playbook_hash, event->playbook_hash, sizeof state->active_playbook_hash);
     memcpy(state->active_content_hash, event->content_hash, sizeof state->active_content_hash);
+    if (state->bound_valid != 0u && memcmp(state->bound_job_id, event->job_id, WORK_JOB_ID_BYTES) != 0) {
+        state->bound_valid = 0u;
+    }
     state->run_id = event->run_id;
     state->active_site_id = event->site_id;
     state->active_flags = event->flags;
@@ -239,6 +242,7 @@ void run_state_on_run_ended(run_state *state, const ev_head *head, const work_ru
     state->step_wait_fresh = 0u;
     state->input_done = 0u;
     state->waiting_readback = 0;
+    state->bound_valid = 0u;
     state->last_run_id = event->run_id;
     state->last_step_index = event->last_step;
     state->last_result = event->result;
@@ -280,4 +284,54 @@ void run_state_on_rb_wait_set(run_state *state, const ev_head *head, const work_
     if (event->wait_ticks < WORK_READBACK_WAIT_MIN_TICKS || event->wait_ticks > WORK_READBACK_WAIT_MAX_TICKS) return;
     state->readback_wait_ticks = event->wait_ticks;
     state->readback_wait_set = 1u;
+}
+
+static bool run_media_byte_ok(const unsigned char *bytes, uint16_t idx, uint16_t len) {
+    if (bytes[idx] < 0x20u || bytes[idx] == 0x7fu) return false;
+    return !(idx + 1u < len && bytes[idx] == '.' && bytes[idx + 1u] == '.');
+}
+
+static bool run_media_dir_valid(const unsigned char *bytes, uint16_t len) {
+    if (bytes == NULL || len == 0u || len > WORK_MEDIA_DIR_MAX || bytes[0] != '/') return false;
+    if (len > 1u && bytes[len - 1u] == '/') return false;
+    for (uint16_t idx = 0u; idx < len; idx++) {
+        if (!run_media_byte_ok(bytes, idx, len)) return false;
+    }
+    return true;
+}
+
+void run_state_on_content_bound(run_state *state, const ev_head *head, const work_content_bound *event, ev_bytes tail) {
+    (void)head;
+    if (event->field_count > WORK_CONTENT_TEXT_FIELDS_MAX || event->has_text_blob > 1u) return;
+    if (event->image_count > WORK_CONTENT_IMAGES_MAX) return;
+    if (tail.len != (uint32_t)event->field_count * WORK_CONTENT_FIELD_BYTES) return;
+    if (event->field_count > 0u && tail.bytes == NULL) return;
+    memcpy(state->bound_job_id, event->job_id, WORK_JOB_ID_BYTES);
+    memcpy(state->bound_text_blob_hash, event->text_blob_hash, WORK_HASH_BYTES);
+    memcpy(state->bound_image_hashes, event->image_hashes, WORK_CONTENT_IMAGE_HASHES_BYTES);
+    memset(state->bound_fields, 0, sizeof state->bound_fields);
+    for (uint16_t idx = 0u; idx < event->field_count; idx++) {
+        memcpy(&state->bound_fields[idx], tail.bytes + (uint32_t)idx * WORK_CONTENT_FIELD_BYTES,
+               WORK_CONTENT_FIELD_BYTES);
+    }
+    state->bound_field_count = event->field_count;
+    state->bound_has_text_blob = event->has_text_blob;
+    state->bound_image_count = event->image_count;
+    state->bound_valid = 1u;
+}
+
+void run_state_on_content_failed(run_state *state, const ev_head *head, const work_content_failed *event) {
+    (void)head;
+    if (state->bound_valid != 0u && memcmp(state->bound_job_id, event->job_id, WORK_JOB_ID_BYTES) == 0) {
+        state->bound_valid = 0u;
+    }
+}
+
+void run_state_on_media_dir_set(run_state *state, const ev_head *head, const work_media_dir_set *event, ev_bytes tail) {
+    uint8_t byte_len = 0u;
+    (void)head;
+    if (event->path_bytes != tail.len || !run_media_dir_valid(tail.bytes, event->path_bytes)) return;
+    memcpy(state->media_dir, tail.bytes, event->path_bytes);
+    memcpy(&byte_len, &event->path_bytes, 1u);
+    state->media_dir_len = byte_len;
 }

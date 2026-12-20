@@ -123,6 +123,7 @@ static void desk_app_lookup_selectors(desk_app *app) {
     app->sel_evidence = evhost_selector(&app->host, DESK_APP_SYSTEM, "work.evidence");
     app->sel_site_rest = evhost_selector(&app->host, DESK_APP_SYSTEM, "work.site_rest");
     app->sel_club_calls = evhost_selector(&app->host, DESK_APP_SYSTEM, "work.club_calls");
+    app->sel_content_bind = evhost_selector(&app->host, DESK_APP_SYSTEM, "work.content_bind");
 }
 
 static evhost_rc desk_app_open_host(desk_app *app) {
@@ -141,7 +142,7 @@ static evhost_rc desk_app_open_host(desk_app *app) {
         .scratch = app->memory->scratch, .scratch_bytes = sizeof app->memory->scratch,
         .group_bytes = DESK_APP_GROUP_BYTES, .window_bytes = DESK_APP_WINDOW_BYTES,
         .block_bytes = DESK_APP_BLOCK_BYTES, .group_steps = DRVLOOP_RUN_STEPS, .refusal_limit = DESK_APP_REFUSAL_LIMIT,
-        .reserve_bytes = (uint64_t)4u * (uint64_t)2097152u, .check_states = app->config.check_states,
+        .reserve_bytes = (uint64_t)DESK_INBOX_INPUTS * (uint64_t)DESK_STEP_BYTES, .check_states = app->config.check_states,
     };
     return evhost_open(&app->host, &host_cfg, &app->open_report);
 }
@@ -155,7 +156,21 @@ static void desk_app_seed_state(desk_app *app, desk_app_memory *memory, const de
     desk_app_copy_secret_names(app, config);
 }
 
+static desk_app_rc desk_app_open_and_clear(desk_app *app) {
+    if (desk_app_open_host(app) != EVHOST_OK) {
+        secrets_forget(&app->secret_store);
+        return DESK_APP_E_HOST;
+    }
+    if (!desk_media_clear(app)) {
+        evhost_close(&app->host);
+        secrets_forget(&app->secret_store);
+        return DESK_APP_E_DRIVER;
+    }
+    return DESK_APP_OK;
+}
+
 desk_app_rc desk_app_start(desk_app *app, desk_app_memory *memory, const desk_app_config *config) {
+    desk_app_rc opened;
     if (app == NULL || memory == NULL) return DESK_APP_E_ARG;
     memset(app, 0, sizeof *app);
     if (!desk_app_config_ok(config)) return DESK_APP_E_CONFIG;
@@ -165,10 +180,8 @@ desk_app_rc desk_app_start(desk_app *app, desk_app_memory *memory, const desk_ap
         secrets_forget(&app->secret_store);
         return DESK_APP_E_DRIVER;
     }
-    if (desk_app_open_host(app) != EVHOST_OK) {
-        secrets_forget(&app->secret_store);
-        return DESK_APP_E_HOST;
-    }
+    opened = desk_app_open_and_clear(app);
+    if (opened != DESK_APP_OK) return opened;
     desk_app_lookup_selectors(app);
     app->open = 1u;
     return DESK_APP_OK;
@@ -177,6 +190,7 @@ desk_app_rc desk_app_start(desk_app *app, desk_app_memory *memory, const desk_ap
 void desk_app_stop(desk_app *app) {
     if (app == NULL) return;
     if (app->open != 0u) {
+        (void)desk_media_clear(app);
         evhost_close(&app->host);
         app->open = 0u;
     }

@@ -22,11 +22,12 @@
 #include "systems/desk/guest/catalog/guest_catalog.h"
 #include "systems/desk/system/desk_system.h"
 #include "systems/desk/work/catalog/work_catalog.h"
+#include "systems/desk/work/content_bind/content_bind.h"
 
 enum {
     DESK_APP_SYSTEM = 0,
-    DESK_APP_PLAN_KINDS = 128,
-    DESK_APP_PLAN_REFS = 384,
+    DESK_APP_PLAN_KINDS = 160,
+    DESK_APP_PLAN_REFS = 512,
     DESK_APP_PLAN_INSTANCES = 16,
     DESK_APP_GROUP_BYTES = 4194304,
     DESK_APP_WINDOW_BYTES = 73728,
@@ -39,11 +40,12 @@ enum {
     DESK_APP_SCRATCH_BYTES = 65536,
     DESK_APP_SECRET_NAMES = 2,
     DESK_APP_SECRET_NAME_MAX = 64,
-    DESK_APP_BRIDGE_COUNT = 13,
+    DESK_APP_BRIDGE_COUNT = 14,
     DESK_APP_QUEUE_CAP = 64,
     DESK_APP_QUEUE_PAYLOAD_MAX = 2056,
     DESK_APP_ERR_UNMAPPED_KEY = 2,
     DESK_APP_ERR_BAD_COORD = 3,
+    DESK_APP_ERR_BLOB_KEY = 4,
     DESK_APP_DEFAULT_WIDTH = 1280,
     DESK_APP_DEFAULT_HEIGHT = 800,
     DESK_APP_DEFAULT_VERIFIER_TIMEOUT_S = 5,
@@ -103,7 +105,8 @@ typedef enum desk_app_mon_kind {
     DESK_MON_MOVE = 1,
     DESK_MON_BUTTON = 2,
     DESK_MON_KEY = 3,
-    DESK_MON_SHOT = 4
+    DESK_MON_SHOT = 4,
+    DESK_MON_BLOB_KEY = 5
 } desk_app_mon_kind;
 
 typedef struct desk_app_mon_req {
@@ -112,8 +115,9 @@ typedef struct desk_app_mon_req {
     uint16_t key_or_pad;
     uint32_t pos_x;
     uint32_t pos_y;
-    uint32_t reserved;
+    uint32_t key_index;
     uint64_t request_id;
+    uint8_t blob_hash[EV_BLOB_HASH_BYTES];
 } desk_app_mon_req;
 
 typedef struct desk_app_queued {
@@ -157,6 +161,9 @@ typedef struct desk_app_counts {
     uint64_t vm_events;
     uint64_t forbidden_inputs;
     uint64_t probe_runs;
+    uint64_t media_staged_count;
+    uint64_t media_cleared_count;
+    uint64_t media_clear_failures;
 } desk_app_counts;
 
 typedef struct desk_app_shim {
@@ -172,6 +179,7 @@ typedef struct desk_app_config {
     core_str_t event_file_name;
     ports_kfs_t blob_files;
     ports_kfs_t shots_files;
+    ports_kfs_t media_files;
     ports_kfs_t creds_dir;
     core_str_t creds_file;
     ports_lock_t lock;
@@ -204,6 +212,7 @@ typedef void (*desk_app_observe_fn)(void *context, const evhost_delivery *delive
 typedef struct desk_app_memory {
     _Alignas(8) unsigned char host_bytes[DESK_APP_HOST_MEMORY_BYTES];
     _Alignas(16) unsigned char scratch[DESK_APP_SCRATCH_BYTES];
+    _Alignas(8) unsigned char blob_key_scratch[CBIND_JPULL_SCRATCH];
     _Alignas(8) evplan_kind kinds[DESK_APP_PLAN_KINDS];
     _Alignas(8) evplan_ref refs[DESK_APP_PLAN_REFS];
     _Alignas(8) evplan_instance instances[DESK_APP_PLAN_INSTANCES];
@@ -270,7 +279,12 @@ typedef struct desk_app {
     uint16_t sel_evidence;
     uint16_t sel_site_rest;
     uint16_t sel_club_calls;
+    uint16_t sel_content_bind;
     uint16_t sel_pad;
+    uint8_t has_pending_media_stage;
+    uint8_t media_pad[7];
+    work_media_stage_wanted pending_media_stage;
+    work_club_image_ref pending_media_images[WORK_CONTENT_IMAGES_MAX];
     desk_app_observe_fn observer;
     void *observer_context;
     char creds_why[4096];
@@ -331,5 +345,8 @@ void desk_app_handle_shim(desk_app *app);
 void desk_app_note_verifier(desk_app *app, uint16_t kind, const unsigned char *payload, uint32_t len);
 void desk_app_clear_verifier(desk_app *app, uint16_t kind, const void *payload, uint32_t len);
 bool desk_app_init_drivers(desk_app *app);
+bool desk_media_clear(desk_app *app);
+void desk_media_note_stage_wanted(desk_app *app, const unsigned char *payload, uint32_t len);
+void desk_media_run_pending_stage(desk_app *app);
 
 #endif

@@ -9,7 +9,7 @@
 static void t_guest_catalog_pins_limits_and_kinds(ctest_t *test) {
     CHECK_EQ_STR(test, guest_catalog.name, "desk.guest");
     CHECK_EQ_U64(test, guest_catalog.scope, 1);
-    CHECK_EQ_U64(test, guest_catalog.entry_count, 39);
+    CHECK_EQ_U64(test, guest_catalog.entry_count, 42);
     CHECK_EQ_U64(test, GUEST_INPUT_CLICK_WANTED, 4096);
     CHECK_EQ_U64(test, GUEST_INPUT_TYPE_WANTED, 4097);
     CHECK_EQ_U64(test, GUEST_INPUT_KEY_WANTED, 4098);
@@ -196,7 +196,7 @@ static void t_guest_driver_entries_and_ranges(ctest_t *test) {
     CHECK_EQ_U64(test, GUEST_DRIVER_POINTER_MOVE, 4124);
     CHECK_EQ_U64(test, GUEST_DRIVER_BUTTON, 4125);
     CHECK_EQ_U64(test, GUEST_DRIVER_KEY, 4126);
-    CHECK_EQ_U64(test, GUEST_ENTRIES, 39);
+    CHECK_EQ_U64(test, GUEST_ENTRIES, 42);
     CHECK_EQ_I64(test, guest_catalog.entries[28]->border, EV_EXTERNAL);
     CHECK_EQ_I64(test, guest_catalog.entries[29]->border, EV_EXTERNAL);
     CHECK_EQ_I64(test, guest_catalog.entries[30]->border, EV_EXTERNAL);
@@ -253,6 +253,29 @@ static void t_guest_life_and_clock_entries_and_ranges(ctest_t *test) {
     CHECK_EQ_I64(test, evcat_values(&guest_driver_screen_wanted_entry, raw_shot, 8), EVCAT_OUT_OF_RANGE);
 }
 
+static void t_guest_blob_entries_and_layout(ctest_t *test) {
+    unsigned char raw_req[48];
+    unsigned char raw_key[56];
+    guest_input_blob_type_wanted req = {.offset = 10, .length = 12, .key_events = 20, .site_id = 1, .field_code = 1};
+    guest_input_blob_key key_ev = {.request_id = 5, .offset = 10, .length = 12, .key_index = 3, .delay_us = 25000};
+    CHECK_EQ_U64(test, GUEST_INPUT_BLOB_TYPE_WANTED, 4135);
+    CHECK_EQ_U64(test, GUEST_INPUT_BLOB_KEY, 4136);
+    CHECK_EQ_U64(test, GUEST_DRIVER_BLOB_KEY, 4137);
+    CHECK_EQ_U64(test, sizeof(guest_input_blob_type_wanted), 48);
+    CHECK_EQ_U64(test, sizeof(guest_input_blob_key), 56);
+    CHECK_EQ_U64(test, GUEST_BLOB_TEXT_MAX, 8192);
+    CHECK_EQ_I64(test, guest_catalog.entries[39]->border, EV_EXTERNAL);
+    CHECK_EQ_I64(test, guest_catalog.entries[40]->border, EV_INTERNAL);
+    CHECK_EQ_I64(test, guest_catalog.entries[41]->border, EV_EXTERNAL);
+    memcpy(raw_req, &req, sizeof req);
+    memcpy(raw_key, &key_ev, sizeof key_ev);
+    CHECK_EQ_I64(test, evcat_layout(&guest_input_blob_type_wanted_entry, raw_req, 48), EVCAT_VALID);
+    CHECK_EQ_I64(test, evcat_layout(&guest_input_blob_key_entry, raw_key, 56), EVCAT_VALID);
+    CHECK_EQ_I64(test, evcat_layout(&guest_driver_blob_key_entry, raw_key, 56), EVCAT_VALID);
+    raw_req[47] = 1;
+    CHECK_EQ_I64(test, evcat_layout(&guest_input_blob_type_wanted_entry, raw_req, 48), EVCAT_NOT_ZERO);
+}
+
 CTEST_SUITE("guest_catalog",
             {"guest_catalog_pins_limits_and_kinds", t_guest_catalog_pins_limits_and_kinds},
             {"guest_catalog_pins_screen_kinds_and_limits", t_guest_catalog_pins_screen_kinds_and_limits},
@@ -264,4 +287,5 @@ CTEST_SUITE("guest_catalog",
             {"guest_console_entries_and_ranges", t_guest_console_entries_and_ranges},
             {"guest_driver_entries_and_ranges", t_guest_driver_entries_and_ranges},
             {"guest_move_wanted_entry_and_layout", t_guest_move_wanted_entry_and_layout},
-            {"guest_life_and_clock_entries_and_ranges", t_guest_life_and_clock_entries_and_ranges})
+            {"guest_life_and_clock_entries_and_ranges", t_guest_life_and_clock_entries_and_ranges},
+            {"guest_blob_entries_and_layout", t_guest_blob_entries_and_layout})

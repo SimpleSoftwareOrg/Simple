@@ -97,7 +97,7 @@ static void desk_wiring_check_rows_declared(ctest_t *test) {
 }
 
 static void t_desk_app_bridge_table_matches_system_ports(ctest_t *test) {
-    CHECK_EQ_U64(test, sizeof desk_app_bridge_table / sizeof desk_app_bridge_table[0], 13u);
+    CHECK_EQ_U64(test, sizeof desk_app_bridge_table / sizeof desk_app_bridge_table[0], 14u);
     for (size_t idx = 0u; idx < DESK_APP_BRIDGE_COUNT; idx++) {
         const desk_app_bridge_row *row = &desk_app_bridge_table[idx];
         CHECK(test, desk_app_has_ref(desk_system.outlets, desk_system.outlet_count, row->outlet_kind));
@@ -135,6 +135,9 @@ static void t_desk_app_guest_input_intents_unreachable(ctest_t *test) {
         CHECK(test, !desk_app_is_external_input(blocked[idx]));
     }
     CHECK(test, desk_app_is_external_input(WORK_VERIFY_TIMEOUT_SET));
+    CHECK(test, desk_app_is_external_input(WORK_MEDIA_DIR_SET));
+    CHECK(test, !desk_app_is_external_input(GUEST_INPUT_BLOB_TYPE_WANTED));
+    CHECK(test, !desk_app_is_external_input(WORK_MEDIA_STAGED));
 }
 
 static void t_desk_app_bridge_translates_move_to_input_move(ctest_t *test) {

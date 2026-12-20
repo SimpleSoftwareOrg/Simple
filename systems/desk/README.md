@@ -6,20 +6,21 @@ It accepts only narrow posting intents and never runs code or agents inside the 
 
 ## Subsystems
 
-- `guest` (scope 1, slot 1, `systems/desk/guest/catalog`, 39 entries):
-  - `input` — pointer Bezier paths, UTF-8 typing, pacing, refused chords, caps, `guest.input_done`.
+- `guest` (scope 1, slot 1, `systems/desk/guest/catalog`, 42 entries):
+  - `input` — pointer Bezier paths, UTF-8 typing, blob-key pacing without text in events, refused chords, caps, `guest.input_done`.
   - `screen` — display size, frame capture lifecycle, 64-frame history ring, accepted `guest.driver_screen_wanted`.
   - `console_lock` — fail-closed lockout, probe silence timeout, rest countdown, landmark check gate, `clock.tick`/`wake`.
-  - `guest_gate` — fail-closed gate between `guest.input` and external `guest.driver_*` entries.
-- `work` (scope 2, slot 2, `systems/desk/work/catalog`, 64 entries):
-  - `run` — playbook run state machine, waits for `input_done` before capture, verifier deadline, monitor/VM stops,
-    `clock.tick`/`wake`, bounded read-back wait, restart to `unknown`.
+  - `guest_gate` — fail-closed gate between `guest.input` and external `guest.driver_*` entries (including `guest.driver_blob_key`).
+- `work` (scope 2, slot 2, `systems/desk/work/catalog`, 72 entries):
+  - `run` — playbook run state machine, binds content field hashes/slices and media slot paths, waits for `input_done` before capture.
   - `verify` — closed preview checks with verifier deadline, single-use submit gate, prepare-only and dry-run,
     read-back deferred across restart while locked (bounded wait, never resubmits), `clock.tick`/`wake`.
   - `evidence` — per-run index of frames and verifier exchanges, retention sweep on `clock.tick`/`wake`.
   - `site_rest` — per-site rest, person-needed items, UTC working hours, minimum run gap.
   - `club_calls` — MCP client for club `desk_claim`, `desk_report`, and `desk_renew` over `outcall.queue`;
-    wakes on `guest.console_unlocked` and `guest.monitor_up`, blocks claims while monitor is down.
+    stages `work.club_job_content`, reports `work.club_fail_detail` reasons, wakes on unlock and monitor up.
+  - `content_bind` — fetches text/media blobs as `outcall` service `2` (`desk_blob`), verifies hash and length,
+    validates 97-character US-layout typeability, emits `work.content_bound` and `work.media_stage_wanted`.
   - `outcall.queue` — shared `lib/mod/outcall` queue driving HTTPS requests and blob-backed claim answers.
 
 `guest_gate`, `screen`, `run`, `verify`, and `club_calls` start with `console_locked` / `locked` set to `1` in
@@ -42,6 +43,7 @@ outlets and inputs, bridged by the host (or `desk_sys_kit` in tests).
 | `work.run`, `work.verify` | `work.guest_move_wanted` | `guest.input` (`guest.input_move_wanted`) | outlet -> bridge -> input |
 | `work.run`, `work.verify` | `work.guest_click_wanted` | `guest.input` (`guest.input_click_wanted`) | outlet -> bridge -> input |
 | `work.run`, `work.verify` | `work.guest_type_wanted` | `guest.input` (`guest.input_type_wanted`) | outlet -> bridge -> input |
+| `work.run` | `work.guest_blob_type_wanted` | `guest.input` (`guest.input_blob_type_wanted`) | outlet -> bridge -> input |
 | `work.run`, `work.verify` | `work.guest_key_wanted` | `guest.input` (`guest.input_key_wanted`) | outlet -> bridge -> input |
 | `work.run`, `work.verify` | `work.guest_screen_wanted` | `guest.screen` (`guest.screen_wanted`) | outlet -> bridge -> input |
 | `work.run` | `work.run_started` | `guest.input`, `guest.screen` (`guest.input_run_started`) | outlet -> bridge -> input |
@@ -60,7 +62,11 @@ outlets and inputs, bridged by the host (or `desk_sys_kit` in tests).
 | monitor driver | `guest.monitor_down` | `work.club_calls` (fold), `work.run` (`work.guest_monitor_down`) | fold / outlet -> bridge -> input |
 | monitor driver | `guest.vm_event` | `work.run` (`work.guest_vm_event`) | outlet -> bridge -> input |
 | `work.site_rest` | `work.site_start_allowed` | `work.run` | internal to `work` |
-| `work.club_calls` | `work.run_wanted` | `work.site_rest` | direct in `work` |
+| `work.club_calls` | `work.club_job_content` | `work.content_bind` | direct in `work` |
+| `work.content_bind` | `work.content_bound` | `work.run` (fold) | direct in `work` |
+| `work.content_bind` | `work.club_fail_detail`, `work.content_failed` | `work.club_calls`, `work.run` (fold) | direct in `work` |
+| `work.content_bind` | `work.media_stage_wanted` | app media adapter (`work.media_staged`) | outlet -> adapter -> input |
+| `work.club_calls`, `work.content_bind` | `work.run_wanted` | `work.site_rest` | direct in `work` |
 | `work.club_calls` | `work.run_stop_wanted` | `work.run` | internal to `work` |
 | `work.site_rest` | `work.site_start_refused` | `work.club_calls` | direct in `work` |
 | `work.run` | `work.run_ended`, `work.rejected` | `work.club_calls` | direct in `work` |
@@ -127,9 +133,9 @@ Legacy `work.tick` and `guest.console_tick` remain wired and folded so older sto
   restart (`EV_KIND_STARTED`) emits it if no read-back playbook was loaded.
 - `work.site_rest` keys by `site_id` (little-endian in bytes 0..1 of `site_key`) because neither
   `lib/fmt/playbook` nor `docs/posting/playbooks.md` carries a site id in playbooks.
-- Not built yet: approved field-content and media-slot path resolution, custom HTTP headers in `outcall.request`,
-  verifier outside call, landmark checker, crop/`locate_control` lookup, `hash`/`crop` screen checks, `Shift+Tab`
-  in `work_step`, and automatic playbook text conversion from `lib/fmt/playbook`.
+- Not built yet: custom HTTP headers in `outcall.request`, verifier outside call, landmark checker,
+  crop/`locate_control` lookup, `hash`/`crop` screen checks, `Shift+Tab` in `work_step`, automatic playbook
+  text conversion from `lib/fmt/playbook`, club-side `desk_blob` action, and images above `1048576` bytes.
 
 ## Design notes
 

@@ -20,13 +20,14 @@
 #include "systems/desk/work/verify/verify.h"
 
 enum {
-    DESK_KIT_DATA_BYTES = 25165824,
+    DESK_KIT_DATA_BYTES = 41943040,
     DESK_KIT_BLOB_BYTES = 4194304,
     DESK_KIT_SHOTS_BYTES = 2097152,
     DESK_KIT_CREDS_BYTES = 65536,
     DESK_KIT_SETTINGS_BYTES = 131072,
     DESK_KIT_STATUS_BYTES = 65536,
     DESK_KIT_SPOOL_BYTES = 65536,
+    DESK_KIT_MEDIA_BYTES = 524288,
     DESK_KIT_STAT_MAX = 24,
     DESK_KIT_SLACK = 65536,
     DESK_KIT_QMP_LOG_CAP = 32768,
@@ -76,6 +77,7 @@ typedef struct desk_root_kit {
     simfs_t settings_fs;
     simfs_t status_fs;
     simfs_t spool_fs;
+    simfs_t media_fs;
     desk_kit_stat_entry stat_rows[DESK_KIT_STAT_MAX];
     uint32_t open_place_mask;
     uint32_t only_place;
@@ -101,6 +103,7 @@ typedef struct desk_root_kit {
     uint32_t club_reply_head;
     uint32_t club_reply_count;
     desk_kit_club_reply club_replies[DESK_KIT_CLUB_REQS_MAX];
+    uint32_t club_reply_lens[DESK_KIT_CLUB_REQS_MAX];
     uint32_t club_req_count;
     desk_kit_club_req club_reqs[DESK_KIT_CLUB_REQS_MAX];
     uint32_t host_lock_held;
@@ -119,6 +122,7 @@ typedef struct desk_root_kit {
     _Alignas(16) unsigned char settings_mem[DESK_KIT_SETTINGS_BYTES + DESK_KIT_SLACK];
     _Alignas(16) unsigned char status_mem[DESK_KIT_STATUS_BYTES + DESK_KIT_SLACK];
     _Alignas(16) unsigned char spool_mem[DESK_KIT_SPOOL_BYTES + DESK_KIT_SLACK];
+    _Alignas(16) unsigned char media_mem[DESK_KIT_MEDIA_BYTES + DESK_KIT_SLACK];
     _Alignas(8) unsigned char pack_buf[8192];
     _Alignas(8) unsigned char scan_buf[DESK_KIT_DATA_BYTES];
     char rb_url[WORK_READBACK_URL_MAX];
@@ -134,6 +138,7 @@ void desk_kit_stop(desk_root_kit *kit);
 bool desk_kit_restart(desk_root_kit *kit);
 void desk_kit_bring_qmp_up(desk_root_kit *kit);
 void desk_kit_queue_club(desk_root_kit *kit, const desk_kit_club_reply *reply);
+void desk_kit_queue_club_bytes(desk_root_kit *kit, const desk_kit_club_reply *reply, uint32_t body_len);
 bool desk_kit_load_custom_playbook(desk_root_kit *kit, const work_step *steps, uint16_t count, uint16_t gate_step);
 bool desk_kit_load_playbook_and_rb(desk_root_kit *kit);
 bool desk_kit_configure_desk(desk_root_kit *kit);
@@ -141,10 +146,14 @@ void desk_kit_answer_pending(desk_root_kit *kit);
 bool desk_kit_run_turns(desk_root_kit *kit, uint32_t turns, uint64_t step_ms);
 void desk_kit_fill_bytes(uint8_t *dst, uint32_t count, uint8_t seed);
 bool desk_kit_has_bytes(const void *hay, size_t hay_len, const char *needle);
+bool desk_kit_has_raw(const void *hay, size_t hay_len, const void *needle, size_t nlen);
 bool desk_kit_scan_events_for(desk_root_kit *kit, const char *needle);
+bool desk_kit_scan_events_raw(desk_root_kit *kit, const void *needle, size_t nlen);
 bool desk_kit_req_has(const desk_root_kit *kit, uint32_t idx, const char *needle);
 uint32_t desk_kit_count_qmp_substr(const desk_root_kit *kit, const char *needle);
 uint32_t desk_kit_count_blobs(desk_root_kit *kit);
+uint32_t desk_kit_count_media(desk_root_kit *kit);
+bool desk_kit_has_media_file(desk_root_kit *kit, const char *name, const void *expected, size_t len);
 bool desk_kit_replay_matches_live(desk_root_kit *kit);
 uint32_t desk_kit_u32_of(size_t value, size_t limit);
 uint16_t desk_kit_u16_of(size_t value);

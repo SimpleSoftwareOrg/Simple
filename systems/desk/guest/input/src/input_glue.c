@@ -24,6 +24,13 @@ static void input_thunk_type_wanted(const ev_view *view, const ev_head *head, co
     input_on_type_wanted(view, head, &event, out);
 }
 
+static void input_thunk_blob_type_wanted(const ev_view *view, const ev_head *head, const unsigned char *payload,
+                                         ev_out *out) {
+    guest_input_blob_type_wanted event;
+    memcpy(&event, payload, sizeof event);
+    input_on_blob_type_wanted(view, head, &event, out);
+}
+
 static void input_thunk_key_wanted(const ev_view *view, const ev_head *head, const unsigned char *payload,
                                    ev_out *out) {
     guest_input_key_wanted event;
@@ -68,6 +75,18 @@ static void input_state_thunk_type_wanted(void *state, const ev_head *head, cons
     uint32_t fixed = sizeof event;
     ev_bytes tail = {.bytes = payload + fixed, .len = head->len - fixed};
     input_state_on_type_wanted(state, head, &event, tail);
+}
+
+static void input_state_thunk_blob_type_wanted(void *state, const ev_head *head, const unsigned char *payload) {
+    guest_input_blob_type_wanted event;
+    memcpy(&event, payload, sizeof event);
+    input_state_on_blob_type_wanted(state, head, &event);
+}
+
+static void input_state_thunk_blob_key(void *state, const ev_head *head, const unsigned char *payload) {
+    guest_input_blob_key event;
+    memcpy(&event, payload, sizeof event);
+    input_state_on_blob_key(state, head, &event);
 }
 
 static void input_state_thunk_key_wanted(void *state, const ev_head *head, const unsigned char *payload) {
@@ -150,10 +169,16 @@ static const ev_emit input_key_emits[] = {
     {.kind = GUEST_INPUT_REFUSED, .most = 1, .entry = &guest_input_refused_entry},
 };
 
+static const ev_emit input_blob_type_emits[] = {
+    {.kind = GUEST_INPUT_BLOB_KEY, .most = 1, .entry = &guest_input_blob_key_entry},
+    {.kind = GUEST_INPUT_REFUSED, .most = 1, .entry = &guest_input_refused_entry},
+};
+
 static const ev_emit input_sent_emits[] = {
     {.kind = GUEST_INPUT_POINTER_MOVE, .most = 1, .entry = &guest_input_pointer_move_entry},
     {.kind = GUEST_INPUT_BUTTON, .most = 1, .entry = &guest_input_button_entry},
     {.kind = GUEST_INPUT_KEY, .most = 1, .entry = &guest_input_key_entry},
+    {.kind = GUEST_INPUT_BLOB_KEY, .most = 1, .entry = &guest_input_blob_key_entry},
     {.kind = GUEST_INPUT_DONE, .most = 1, .entry = &guest_input_done_entry},
 };
 
@@ -175,6 +200,9 @@ static const ev_handler input_handlers[] = {
     {.kind = GUEST_INPUT_TYPE_WANTED, .least = sizeof(guest_input_type_wanted),
      .entry = &guest_input_type_wanted_entry, .handle = input_thunk_type_wanted,
      .emits = input_type_emits, .emit_count = sizeof input_type_emits / sizeof input_type_emits[0]},
+    {.kind = GUEST_INPUT_BLOB_TYPE_WANTED, .least = sizeof(guest_input_blob_type_wanted),
+     .entry = &guest_input_blob_type_wanted_entry, .handle = input_thunk_blob_type_wanted,
+     .emits = input_blob_type_emits, .emit_count = sizeof input_blob_type_emits / sizeof input_blob_type_emits[0]},
     {.kind = GUEST_INPUT_KEY_WANTED, .least = sizeof(guest_input_key_wanted),
      .entry = &guest_input_key_wanted_entry, .handle = input_thunk_key_wanted,
      .emits = input_key_emits, .emit_count = sizeof input_key_emits / sizeof input_key_emits[0]},
@@ -196,6 +224,10 @@ static const ev_fold input_state_folds[] = {
      .entry = &guest_input_click_wanted_entry, .fold = input_state_thunk_click_wanted},
     {.kind = GUEST_INPUT_TYPE_WANTED, .least = sizeof(guest_input_type_wanted),
      .entry = &guest_input_type_wanted_entry, .fold = input_state_thunk_type_wanted},
+    {.kind = GUEST_INPUT_BLOB_TYPE_WANTED, .least = sizeof(guest_input_blob_type_wanted),
+     .entry = &guest_input_blob_type_wanted_entry, .fold = input_state_thunk_blob_type_wanted},
+    {.kind = GUEST_INPUT_BLOB_KEY, .least = sizeof(guest_input_blob_key),
+     .entry = &guest_input_blob_key_entry, .fold = input_state_thunk_blob_key},
     {.kind = GUEST_INPUT_KEY_WANTED, .least = sizeof(guest_input_key_wanted),
      .entry = &guest_input_key_wanted_entry, .fold = input_state_thunk_key_wanted},
     {.kind = GUEST_INPUT_POINTER_MOVE, .least = sizeof(guest_input_pointer_move),
@@ -260,6 +292,14 @@ bool input_emit_button(ev_out *out, const guest_input_button *event) {
 
 bool input_emit_key(ev_out *out, const guest_input_key *event) {
     unsigned char *payload = ev_reserve(out, GUEST_INPUT_KEY, sizeof *event);
+    if (payload == NULL) return false;
+    memcpy(payload, event, sizeof *event);
+    ev_commit(out);
+    return true;
+}
+
+bool input_emit_blob_key(ev_out *out, const guest_input_blob_key *event) {
+    unsigned char *payload = ev_reserve(out, GUEST_INPUT_BLOB_KEY, sizeof *event);
     if (payload == NULL) return false;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
