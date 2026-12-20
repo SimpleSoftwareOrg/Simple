@@ -1,0 +1,4 @@
+# App binaries built in release and twin-checked in CI (tools/appbuild/build.sh).
+# One Buck2 target per line; blank lines and # comments are allowed.
+simple//apps/club/clubd:clubd
+simple//apps/demo/root:demo
