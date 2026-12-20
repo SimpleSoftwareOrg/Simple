@@ -16,3 +16,4 @@ Once all steps are consumed, `recv_line` returns `QMP_IO_AGAIN`.
 Every accepted `send` byte is appended to `record_buf`; if full, extra bytes are dropped and `qmpsim_record_overflow` returns `true`.
 Setting `max_send_chunk > 0` simulates short writes.
 Setting `connect_result` to a non-OK value simulates connect failure.
+`qmpsim_connect`, `qmpsim_send`, `qmpsim_recv_line`, and `qmpsim_close` expose the same operations for direct calls without `qmp_port`.

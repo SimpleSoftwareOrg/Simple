@@ -1,0 +1,52 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "consolelock",
+    srcs = [
+        "src/consolelock.c",
+        "src/consolelock_posix.c",
+    ],
+    headers = [
+        "consolelock.h",
+    ],
+    deps = [
+        "//lib/io/posix_fs:posix_fs",
+    ],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//lib/drv/loop:loop",
+        "//lib/mod/consolelock/catalog:catalog",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "consolelock_kit",
+    srcs = [
+        "tests/kit_app.c",
+        "tests/kit_host.c",
+    ],
+    headers = ["tests/kit.h"],
+    deps = [
+        "//lib/sim/simrng:simrng",
+    ],
+    exported_deps = [
+        ":consolelock",
+        "//lib/drv/loop:loop",
+        "//lib/mod/consolelock/catalog:catalog",
+        "//lib/rt/evhost:evhost",
+        "//lib/sim/simclock:simclock",
+        "//lib/sim/simfs:simfs",
+    ],
+)
+
+_DEPS = [
+    ":consolelock",
+    ":consolelock_kit",
+]
+
+c_test(name = "consolelock_test", srcs = ["tests/consolelock_test.c"], deps = _DEPS)
+
+c_test(name = "consolelock_posix_test", srcs = ["tests/consolelock_posix_test.c"], deps = _DEPS)
+
+c_fuzz(name = "consolelock_fuzz", srcs = ["tests/consolelock_fuzz.c"], deps = _DEPS)

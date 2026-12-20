@@ -52,4 +52,9 @@ core_str_t qmpsim_last_path(const qmpsim *sim);
 bool qmpsim_is_open(const qmpsim *sim);
 size_t qmpsim_step_index(const qmpsim *sim);
 
+qmp_io_rc qmpsim_connect(qmpsim *sim, core_str_t socket_path);
+qmp_io_rc qmpsim_send(qmpsim *sim, const void *buf, size_t len, size_t *sent);
+qmp_io_rc qmpsim_recv_line(qmpsim *sim, char *out_buf, size_t out_cap, size_t *out_len);
+qmp_io_rc qmpsim_close(qmpsim *sim);
+
 #endif

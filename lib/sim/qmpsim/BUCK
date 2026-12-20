@@ -22,3 +22,13 @@ c_test(
         "//lib/io/qmp:qmp",
     ],
 )
+
+c_test(
+    name = "qmpsim_direct_test",
+    srcs = ["tests/qmpsim_direct_test.c"],
+    deps = [
+        ":qmpsim",
+        "//lib/base/core:core",
+        "//lib/io/qmp:qmp",
+    ],
+)

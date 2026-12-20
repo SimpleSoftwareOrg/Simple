@@ -1,4 +1,4 @@
-load("@gate//rules:c.bzl", "c_library", "c_test")
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
 
 c_library(
     name = "qmp",
@@ -39,6 +39,26 @@ c_test(
 c_test(
     name = "qmp_io_real_test",
     srcs = ["tests/qmp_io_real_test.c"],
+    deps = [
+        ":qmp",
+        "//lib/base/core:core",
+        "//lib/fmt/qmp:qmp",
+    ],
+)
+
+c_test(
+    name = "qmp_cmd_test",
+    srcs = ["tests/qmp_cmd_test.c"],
+    deps = [
+        ":qmp",
+        "//lib/base/core:core",
+        "//lib/fmt/qmp:qmp",
+    ],
+)
+
+c_fuzz(
+    name = "qmp_cmd_fuzz",
+    srcs = ["tests/qmp_cmd_fuzz.c"],
     deps = [
         ":qmp",
         "//lib/base/core:core",

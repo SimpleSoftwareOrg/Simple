@@ -1,0 +1,67 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "guestmon",
+    srcs = [
+        "src/guestmon_emit.c",
+        "src/guestmon_init.c",
+        "src/guestmon_session.c",
+        "src/guestmon_shot.c",
+        "src/guestmon_tables.c",
+        "src/guestmon_take.c",
+    ],
+    headers = [
+        "guestmon.h",
+        "src/guestmon_internal.h",
+    ],
+    deps = [
+        "//lib/mod/io/catalog:catalog",
+    ],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//lib/base/ports:ports",
+        "//lib/drv/blobs:blobs",
+        "//lib/drv/loop:loop",
+        "//lib/io/qmp:qmp",
+        "//lib/mod/guestmon/catalog:catalog",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "guestmon_kit",
+    srcs = [
+        "tests/kit_app.c",
+        "tests/kit_host.c",
+    ],
+    headers = ["tests/kit.h"],
+    deps = [
+        "//lib/sim/simrng:simrng",
+    ],
+    exported_deps = [
+        ":guestmon",
+        "//lib/drv/blobs:blobs",
+        "//lib/drv/loop:loop",
+        "//lib/mod/guestmon/catalog:catalog",
+        "//lib/mod/io/catalog:catalog",
+        "//lib/rt/evhost:evhost",
+        "//lib/sim/qmpsim:qmpsim",
+        "//lib/sim/simclock:simclock",
+        "//lib/sim/simfs:simfs",
+    ],
+)
+
+_DEPS = [
+    ":guestmon",
+    ":guestmon_kit",
+]
+
+c_test(name = "guestmon_session_test", srcs = ["tests/guestmon_session_test.c"], deps = _DEPS)
+
+c_test(name = "guestmon_requests_test", srcs = ["tests/guestmon_requests_test.c"], deps = _DEPS)
+
+c_test(name = "guestmon_shot_test", srcs = ["tests/guestmon_shot_test.c"], deps = _DEPS)
+
+c_test(name = "guestmon_replay_test", srcs = ["tests/guestmon_replay_test.c"], deps = _DEPS)
+
+c_fuzz(name = "guestmon_fuzz", srcs = ["tests/guestmon_fuzz.c"], deps = _DEPS)

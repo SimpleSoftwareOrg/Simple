@@ -183,3 +183,19 @@ bool qmpsim_is_open(const qmpsim *sim) {
 size_t qmpsim_step_index(const qmpsim *sim) {
     return sim != NULL ? sim->step_pos : 0u;
 }
+
+qmp_io_rc qmpsim_connect(qmpsim *sim, core_str_t socket_path) {
+    return sim_connect(sim, socket_path);
+}
+
+qmp_io_rc qmpsim_send(qmpsim *sim, const void *buf, size_t len, size_t *sent) {
+    return sim_send(sim, buf, len, sent);
+}
+
+qmp_io_rc qmpsim_recv_line(qmpsim *sim, char *out_buf, size_t out_cap, size_t *out_len) {
+    return sim_recv_line(sim, out_buf, out_cap, out_len);
+}
+
+qmp_io_rc qmpsim_close(qmpsim *sim) {
+    return sim_close(sim);
+}

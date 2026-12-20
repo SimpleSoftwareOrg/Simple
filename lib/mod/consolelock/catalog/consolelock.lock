@@ -1,0 +1,6 @@
+lock 1 consolelock library
+0 consolelock.probe 5e6117697820bd80e5ee974e816314ceddb9a68d3d2a976b16287997165f3d32
+1 consolelock.locked fa22a72670a3d5997b19cfeec082c1778aa5d90941eb75828a859de9fb9caff6
+range field reason 1 6
+2 consolelock.unlocked 59530912a3c1a90d5a13ad0b9d4924be4690f386c29aa9808d6efefb1beabd08
+head 3 9453b4aa90ab34d85d50276a8c587abc95e58709c830fd363a241788af7fa1be
