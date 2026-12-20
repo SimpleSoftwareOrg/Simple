@@ -20,7 +20,7 @@ static const char *const MAIL_REPLY_REASON_TEXTS[] = {
     "A person identifier greater than zero is required for this action.",
     "The reply cannot make that state transition from its current state.",
     "The approved hash or revision does not match the current draft.",
-    "A person rewrite must change the text hash to clear the disclosure flag.",
+    "A person rewrite must change the text hash; disclosure stays set on model drafts.",
     "The channel answer window for this thread has already closed.",
     "Another reply for this thread is already ready and in flight.",
     "A reply with unknown outcome cannot be made ready until a person resolves it.",
@@ -56,6 +56,10 @@ bool mail_reply_valid_author(uint8_t author_kind, uint32_t person) {
     if (author_kind == MAIL_AUTHOR_PERSON) return person >= 1;
     if (author_kind == MAIL_AUTHOR_MODEL) return person == 0;
     return false;
+}
+
+bool mail_reply_valid_retention(uint16_t days) {
+    return days >= MAIL_RETENTION_MIN_DAYS && days <= MAIL_RETENTION_MAX_DAYS;
 }
 
 bool mail_reply_is_open_state(uint8_t state) {
@@ -106,6 +110,64 @@ bool mail_reply_older(const mail_reply_slot *left, const mail_reply_slot *right)
 bool mail_reply_closed_older(const mail_reply_slot *left, const mail_reply_slot *right) {
     if (left->closed_utc != right->closed_utc) return left->closed_utc < right->closed_utc;
     return memcmp(left->reply_id, right->reply_id, MAIL_ID_BYTES) < 0;
+}
+
+bool mail_reply_removal_older(const mail_reply_removal_item *left, const mail_reply_removal_item *right) {
+    if (left->deadline_utc != right->deadline_utc) return left->deadline_utc < right->deadline_utc;
+    return memcmp(left->reply_id, right->reply_id, MAIL_ID_BYTES) < 0;
+}
+
+static int64_t add_reply_days_sat(int64_t base_utc, uint16_t days) {
+    int64_t delta = (int64_t)days * (int64_t)MAIL_SECONDS_PER_DAY;
+    if (base_utc > INT64_MAX - delta) return INT64_MAX;
+    return base_utc + delta;
+}
+
+uint16_t mail_reply_draft_days(const mail_replies_book *book, uint8_t channel) {
+    uint16_t days = MAIL_REPLIES_DRAFT_MAX_DAYS;
+    if (book == NULL || !mail_reply_valid_channel(channel)) return days;
+    const mail_reply_retention_slot *slot = &book->retention[channel - 1U];
+    if (slot->configured == 0U) return days;
+    if (mail_reply_valid_retention(slot->closed_days) && slot->closed_days < days) days = slot->closed_days;
+    if (mail_reply_valid_retention(slot->open_days) && slot->open_days < days) days = slot->open_days;
+    return days;
+}
+
+uint16_t mail_reply_approved_days(const mail_replies_book *book, uint8_t channel) {
+    uint16_t days = MAIL_REPLIES_APPROVED_MAX_DAYS;
+    if (book == NULL || !mail_reply_valid_channel(channel)) return days;
+    const mail_reply_retention_slot *slot = &book->retention[channel - 1U];
+    if (slot->configured == 0U) return days;
+    if (mail_reply_valid_retention(slot->open_days) && slot->open_days < MAIL_REPLIES_OPEN_DEFAULT_DAYS) {
+        days = slot->open_days;
+    }
+    return days;
+}
+
+static int64_t reply_approved_anchor(const mail_reply_slot *slot) {
+    if (slot->approved_utc > 0) return slot->approved_utc;
+    if (slot->closed_utc > 0) return slot->closed_utc;
+    return slot->created_utc;
+}
+
+int64_t mail_replies_deadline(const mail_replies_book *book, const mail_reply_slot *slot, uint8_t *out_reason) {
+    int64_t anchor;
+    uint16_t days;
+    uint8_t reason = MAIL_REMOVE_OPEN_RETENTION;
+    if (book == NULL || slot == NULL) return INT64_MAX;
+    if (slot->sweep_due != 0U || slot->state == MAIL_REPLY_STATE_WITHDRAWN) {
+        if (out_reason != NULL) *out_reason = MAIL_REMOVE_CLOSED_RETENTION;
+        return slot->state == MAIL_REPLY_STATE_WITHDRAWN ? slot->closed_utc : 0;
+    }
+    anchor = slot->created_utc;
+    days = mail_reply_draft_days(book, slot->channel);
+    if (slot->state != MAIL_REPLY_STATE_DRAFTED) {
+        anchor = reply_approved_anchor(slot);
+        days = mail_reply_approved_days(book, slot->channel);
+        reason = MAIL_REMOVE_CLOSED_RETENTION;
+    }
+    if (out_reason != NULL) *out_reason = reason;
+    return add_reply_days_sat(anchor, days);
 }
 
 bool mail_reply_thread_older(const mail_reply_thread_slot *left, const mail_reply_thread_slot *right) {

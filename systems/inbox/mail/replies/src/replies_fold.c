@@ -83,14 +83,23 @@ void replies_book_on_message_dropped(void *state, const ev_head *head, const mai
     replies_state *holder = state;
     (void)head;
     if (!mail_reply_valid_channel(event->channel)) return;
-    mail_reply_remove_recent(&holder->book, event->message_id);
+    mail_reply_remove_recent_and_mark(&holder->book, event->message_id);
 }
 
 void replies_book_on_message_removed(void *state, const ev_head *head, const mail_message_removed *event) {
     replies_state *holder = state;
+    mail_replies_book *book = &holder->book;
+    uint32_t slot;
     (void)head;
     if (!mail_reply_valid_channel(event->channel)) return;
-    mail_reply_remove_recent(&holder->book, event->message_id);
+    if (event->reason < MAIL_REMOVE_OPEN_RETENTION || event->reason > MAIL_REMOVE_CLOSED_RETENTION) return;
+    if (!mail_reply_all_zero(event->reserved, sizeof event->reserved)) return;
+    slot = mail_reply_find_slot(book, event->message_id);
+    if (slot != MAIL_REPLY_NO_SLOT) {
+        mail_reply_apply_swept_slot(book, &book->replies[slot], event->removed_utc);
+        return;
+    }
+    mail_reply_remove_recent_and_mark(book, event->message_id);
 }
 
 static bool valid_drafted_thread(const mail_replies_book *book, const mail_reply_drafted *event) {
@@ -127,6 +136,8 @@ static void fill_drafted_slot(mail_reply_slot *slot, const mail_reply_drafted *e
     slot->channel = event->channel;
     slot->author_kind = event->author_kind;
     slot->disclosure = event->disclosure;
+    slot->model_drafted = event->author_kind == MAIL_AUTHOR_MODEL ? 1U : 0U;
+    slot->disclosure_version = slot->model_drafted != 0U ? MAIL_REPLIES_DISCLOSURE_VERSION : 0U;
     slot->state = MAIL_REPLY_STATE_DRAFTED;
 }
 
@@ -145,6 +156,11 @@ void replies_book_on_reply_drafted(void *state, const ev_head *head, const mail_
     mail_reply_recount(book);
 }
 
+static uint8_t next_disclosure_version(uint8_t existing, uint8_t disclosure) {
+    if (disclosure == 0U) return 0U;
+    return existing != 0U ? existing : MAIL_REPLIES_DISCLOSURE_VERSION;
+}
+
 static void apply_revised_to_slot(mail_reply_slot *slot, const mail_reply_revised *event, uint8_t disclosure) {
     memcpy(slot->text_hash, event->text_hash, MAIL_HASH_BYTES);
     slot->changed_utc = event->changed_utc;
@@ -153,6 +169,8 @@ static void apply_revised_to_slot(mail_reply_slot *slot, const mail_reply_revise
     slot->author_person = event->person;
     slot->author_kind = event->author_kind;
     slot->disclosure = disclosure;
+    slot->model_drafted = disclosure;
+    slot->disclosure_version = next_disclosure_version(slot->disclosure_version, disclosure);
     slot->state = MAIL_REPLY_STATE_DRAFTED;
     slot->approved_by = 0;
     slot->approved_utc = 0;
@@ -163,6 +181,7 @@ static void apply_revised_to_slot(mail_reply_slot *slot, const mail_reply_revise
 }
 
 static bool valid_revised_event(const mail_reply_slot *slot, const mail_reply_revised *event) {
+    if (slot->swept != 0U) return false;
     if (!mail_replies_can_move(slot->state, MAIL_REPLY_STATE_DRAFTED)) return false;
     if (!mail_reply_valid_author(event->author_kind, event->person)) return false;
     if (event->revision <= slot->revision || event->text_bytes > MAIL_TEXT_BYTES_MAX) return false;
@@ -178,8 +197,11 @@ void replies_book_on_reply_edited(void *state, const ev_head *head, const mail_r
     if (slot == MAIL_REPLY_NO_SLOT) return;
     mail_reply_slot *item = &book->replies[slot];
     if (!valid_revised_event(item, event)) return;
-    uint8_t disclosure = (item->disclosure != 0 || event->author_kind == MAIL_AUTHOR_MODEL) ? 1 : 0;
+    uint8_t disclosure = (item->model_drafted != 0U || item->disclosure != 0U ||
+                          event->author_kind == MAIL_AUTHOR_MODEL) ? 1U : 0U;
     if (event->disclosure != disclosure) return;
+    mail_reply_record_removed_hash(book, item->text_hash);
+    mail_reply_record_removed_hash(book, item->approved_hash);
     apply_revised_to_slot(item, event, disclosure);
     mail_reply_recount(book);
 }
@@ -192,13 +214,18 @@ void replies_book_on_reply_rewritten(void *state, const ev_head *head, const mai
     if (slot == MAIL_REPLY_NO_SLOT) return;
     mail_reply_slot *item = &book->replies[slot];
     if (!valid_revised_event(item, event)) return;
-    if (event->author_kind != MAIL_AUTHOR_PERSON || event->disclosure != 0) return;
+    uint8_t disclosure = (item->model_drafted != 0U || item->disclosure != 0U) ? 1U : 0U;
+    if (event->author_kind != MAIL_AUTHOR_PERSON || event->disclosure != disclosure) return;
     if (memcmp(event->text_hash, item->text_hash, MAIL_HASH_BYTES) == 0) return;
-    apply_revised_to_slot(item, event, 0);
+    mail_reply_record_removed_hash(book, item->text_hash);
+    mail_reply_record_removed_hash(book, item->approved_hash);
+    apply_revised_to_slot(item, event, disclosure);
     mail_reply_recount(book);
 }
 
 static bool valid_approved_event(const mail_reply_slot *item, const mail_reply_approved *event) {
+    if (item->swept != 0U || item->disclosure != item->model_drafted) return false;
+    if (item->model_drafted != 0U && item->disclosure_version == 0U) return false;
     if (!mail_replies_can_move(item->state, MAIL_REPLY_STATE_APPROVED)) return false;
     if (event->person == 0 || event->revision != item->revision || event->disclosure != item->disclosure) return false;
     if (memcmp(event->approved_hash, item->text_hash, MAIL_HASH_BYTES) != 0) return false;
@@ -232,6 +259,7 @@ static bool ready_matches_slot(const mail_reply_slot *item, const mail_reply_rea
 
 static bool valid_ready_event(const mail_replies_book *book, const mail_reply_slot *item,
                               const mail_reply_ready *event) {
+    if (item->swept != 0U || item->disclosure != item->model_drafted) return false;
     if (!mail_replies_can_move(item->state, MAIL_REPLY_STATE_READY)) return false;
     if (!ready_matches_slot(item, event)) return false;
     if (!mail_reply_all_zero(event->reserved, sizeof event->reserved)) return false;

@@ -12,7 +12,7 @@ static bool inbox_view_thread_has_draft(const mail_replies_book *replies,
                                         const uint8_t thread_id[MAIL_ID_BYTES]) {
     for (uint32_t index = 0; index < MAIL_REPLIES_CAP; index++) {
         const mail_reply_slot *slot = &replies->replies[index];
-        if (slot->state != MAIL_REPLY_STATE_DRAFTED) continue;
+        if (slot->state != MAIL_REPLY_STATE_DRAFTED || slot->swept != 0U) continue;
         if (memcmp(slot->thread_id, thread_id, MAIL_ID_BYTES) == 0) return true;
     }
     return false;

@@ -153,6 +153,10 @@ const ev_system inbox_system = {
 };
 
 uint32_t inbox_blob_fate(const void *context, const unsigned char *hash) {
+    uint32_t msg_fate = mail_messages_blob_fate(&inbox_messages_state.book, hash);
+    uint32_t rep_fate = mail_replies_blob_fate(&inbox_replies_state.book, hash);
     (void)context;
-    return mail_messages_blob_fate(&inbox_messages_state.book, hash);
+    if (msg_fate == MAIL_FATE_PRESENT || rep_fate == MAIL_FATE_PRESENT) return MAIL_FATE_PRESENT;
+    if (msg_fate == MAIL_FATE_REMOVED || rep_fate == MAIL_FATE_REMOVED) return MAIL_FATE_REMOVED;
+    return MAIL_FATE_UNKNOWN;
 }

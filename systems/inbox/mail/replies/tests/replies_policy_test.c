@@ -118,7 +118,9 @@ static void t_replies_disclosure_sticky_on_edit_and_cleared_only_by_rewrite(ctes
     replies_bench_hash(rewrite.text_hash, 0xD0, 7);
     CHECK(test, replies_bench_rewrite(&rewrite));
     slot = mail_replies_find(replies_bench_book(), reply_id);
-    CHECK_EQ_U64(test, slot->disclosure, 0);
+    CHECK_EQ_U64(test, slot->disclosure, 1);
+    CHECK_EQ_U64(test, slot->model_drafted, 1);
+    CHECK_EQ_U64(test, slot->disclosure_version, 1);
     CHECK_EQ_U64(test, slot->author_kind, 1);
     CHECK_EQ_U64(test, slot->revision, 3);
 }

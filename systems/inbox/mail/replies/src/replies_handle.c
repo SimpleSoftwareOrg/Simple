@@ -80,6 +80,7 @@ static uint8_t check_editable_slot(const mail_replies_book *book, const uint8_t 
                                    const mail_reply_slot **out_slot) {
     const mail_reply_slot *slot = mail_replies_find(book, reply_id);
     if (slot == NULL) return MAIL_REPLY_REJECT_NOT_FOUND;
+    if (slot->swept != 0U) return MAIL_REPLY_REJECT_BAD_TRANSITION;
     if (slot->state == MAIL_REPLY_STATE_UNKNOWN) return MAIL_REPLY_REJECT_UNKNOWN_LOCKED;
     if (!mail_replies_can_move(slot->state, MAIL_REPLY_STATE_DRAFTED)) return MAIL_REPLY_REJECT_BAD_TRANSITION;
     if (slot->revision == UINT32_MAX) return MAIL_REPLY_REJECT_BAD_INPUT;
@@ -122,7 +123,8 @@ void replies_on_edit(const ev_view *view, const ev_head *head, const mail_reply_
     fact.text_bytes = event->text_bytes;
     fact.person = event->person;
     fact.author_kind = event->author_kind;
-    fact.disclosure = (slot->disclosure != 0 || event->author_kind == MAIL_AUTHOR_MODEL) ? 1 : 0;
+    fact.disclosure = (slot->model_drafted != 0U || slot->disclosure != 0U ||
+                       event->author_kind == MAIL_AUTHOR_MODEL) ? 1U : 0U;
     (void)replies_emit_mail_reply_edited(out, &fact);
 }
 
@@ -152,7 +154,7 @@ void replies_on_rewrite(const ev_view *view, const ev_head *head, const mail_rep
     fact.text_bytes = event->text_bytes;
     fact.person = event->person;
     fact.author_kind = MAIL_AUTHOR_PERSON;
-    fact.disclosure = 0;
+    fact.disclosure = (slot->model_drafted != 0U || slot->disclosure != 0U) ? 1U : 0U;
     (void)replies_emit_mail_reply_rewritten(out, &fact);
 }
 
@@ -160,6 +162,8 @@ static uint8_t check_approve_slot(const mail_replies_book *book, const mail_repl
                                   const mail_reply_slot **out_slot) {
     const mail_reply_slot *slot = mail_replies_find(book, event->reply_id);
     if (slot == NULL) return MAIL_REPLY_REJECT_NOT_FOUND;
+    if (slot->swept != 0U) return MAIL_REPLY_REJECT_BAD_TRANSITION;
+    if (slot->disclosure != slot->model_drafted) return MAIL_REPLY_REJECT_BAD_INPUT;
     if (slot->state == MAIL_REPLY_STATE_UNKNOWN) return MAIL_REPLY_REJECT_UNKNOWN_LOCKED;
     if (!mail_replies_can_move(slot->state, MAIL_REPLY_STATE_APPROVED)) return MAIL_REPLY_REJECT_BAD_TRANSITION;
     if (event->revision != slot->revision) return MAIL_REPLY_REJECT_HASH_MISMATCH;
@@ -188,7 +192,7 @@ static void fill_ready_fact(mail_reply_ready *ready, const mail_reply_slot *slot
     ready->text_bytes = slot->text_bytes;
     ready->approved_by = person;
     ready->channel = slot->channel;
-    ready->disclosure = slot->disclosure;
+    ready->disclosure = (slot->model_drafted != 0U || slot->disclosure != 0U) ? 1U : 0U;
 }
 
 static void emit_approved_and_ready(const mail_reply_slot *slot, uint32_t person, int64_t now_utc, ev_out *out) {
@@ -200,7 +204,7 @@ static void emit_approved_and_ready(const mail_reply_slot *slot, uint32_t person
     approved.approved_utc = now_utc;
     approved.revision = slot->revision;
     approved.person = person;
-    approved.disclosure = slot->disclosure;
+    approved.disclosure = (slot->model_drafted != 0U || slot->disclosure != 0U) ? 1U : 0U;
     if (!replies_emit_mail_reply_approved(out, &approved)) return;
     fill_ready_fact(&ready, slot, person, now_utc);
     (void)replies_emit_mail_reply_ready(out, &ready);
@@ -230,6 +234,7 @@ void replies_on_approve(const ev_view *view, const ev_head *head, const mail_rep
         return;
     }
     emit_approved_and_ready(slot, event->person, now_utc, out);
+    mail_reply_emit_superseded_drafts(book, slot, now_utc, out);
 }
 
 static uint8_t check_withdraw_input(const mail_replies_book *book, const mail_reply_withdraw *event) {
@@ -244,18 +249,21 @@ static uint8_t check_withdraw_input(const mail_replies_book *book, const mail_re
 
 void replies_on_withdraw(const ev_view *view, const ev_head *head, const mail_reply_withdraw *event, ev_out *out) {
     const mail_replies_book *book = replies_read_book(view);
+    mail_reply_withdrawn fact;
     if (book == NULL || head == NULL || event == NULL || out == NULL) return;
     uint8_t problem = check_withdraw_input(book, event);
     if (problem != 0) {
         reply_reject(out, event->reply_id, problem, 0);
         return;
     }
-    mail_reply_withdrawn fact;
+    int64_t now_utc = mail_reply_time_seconds(head->time_us);
     memset(&fact, 0, sizeof fact);
     memcpy(fact.reply_id, event->reply_id, MAIL_ID_BYTES);
-    fact.withdrawn_utc = mail_reply_time_seconds(head->time_us);
+    fact.withdrawn_utc = now_utc;
     fact.person = event->person;
-    (void)replies_emit_mail_reply_withdrawn(out, &fact);
+    if (replies_emit_mail_reply_withdrawn(out, &fact)) {
+        mail_reply_emit_withdrawn_sweep(mail_replies_find(book, event->reply_id), now_utc, out);
+    }
 }
 
 static void emit_mark_answered_for_reply(const mail_replies_book *book, const mail_reply_slot *slot,

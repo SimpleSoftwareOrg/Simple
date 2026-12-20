@@ -145,8 +145,20 @@ static void inbox_view_format_reason(inbox_view_writer *writer, uint8_t reason, 
     inbox_view_put_cstr(writer, "\n");
 }
 
+static bool inbox_view_reply_is_swept(const inbox_view_ctx *ctx, uint8_t reason) {
+    const mail_reply_slot *slot;
+    if (reason != MAIL_REPLY_REJECT_BAD_TRANSITION) return false;
+    slot = mail_replies_find(ctx->replies, ctx->answer->reply_id);
+    return slot != NULL && slot->swept != 0U;
+}
+
 void inbox_view_render_reply_reason(const inbox_view_ctx *ctx, uint8_t reason, int64_t detail_utc) {
     inbox_view_writer writer;
+    if (inbox_view_reply_is_swept(ctx, reason)) {
+        inbox_view_reply_text(ctx, "The reply draft text has been swept by retention and cannot be approved.\n",
+                              1U, 0U);
+        return;
+    }
     inbox_view_writer_init(&writer, (unsigned char *)ctx->scratch->line, INBOX_VIEW_LINE_CAP);
     inbox_view_format_reason(&writer, reason, detail_utc);
     if (writer.used < INBOX_VIEW_LINE_CAP) ctx->scratch->line[writer.used] = '\0';

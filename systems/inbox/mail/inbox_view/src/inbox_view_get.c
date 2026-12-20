@@ -109,19 +109,38 @@ static void inbox_view_put_reply_head(inbox_view_writer *writer, const mail_repl
     inbox_view_put_u64(writer, slot->revision);
 }
 
-static void inbox_view_put_reply_row(inbox_view_writer *writer, const mail_reply_slot *slot) {
+static void inbox_view_put_reply_ref(inbox_view_writer *writer, const mail_replies_book *replies,
+                                     const mail_reply_slot *slot) {
+    uint32_t fate = MAIL_REPLIES_FATE_REMOVED;
+    if (slot->swept == 0U) {
+        fate = mail_replies_blob_fate(replies, slot->text_hash);
+        if (fate > MAIL_REPLIES_FATE_REMOVED) fate = MAIL_REPLIES_FATE_UNKNOWN;
+    }
+    inbox_view_put_cstr(writer, " | fate=");
+    inbox_view_put_cstr(writer, inbox_view_fates[fate]);
+    inbox_view_put_cstr(writer, " | blob=");
+    if (slot->swept != 0U || fate == MAIL_REPLIES_FATE_REMOVED) {
+        inbox_view_put_cstr(writer, "none\n");
+        return;
+    }
+    inbox_view_put_hex(writer, slot->text_hash, MAIL_HASH_BYTES);
+    inbox_view_put_cstr(writer, ":");
+    inbox_view_put_u64(writer, slot->text_bytes);
+    inbox_view_put_cstr(writer, "\n");
+}
+
+static void inbox_view_put_reply_row(inbox_view_writer *writer, const mail_replies_book *replies,
+                                     const mail_reply_slot *slot) {
     inbox_view_put_reply_head(writer, slot);
     inbox_view_put_cstr(writer, " | author=");
     inbox_view_put_cstr(writer, slot->author_kind == MAIL_AUTHOR_MODEL ? "model" : "person");
     inbox_view_put_cstr(writer, " | disclosure=");
     inbox_view_put_u64(writer, slot->disclosure != 0U ? 1U : 0U);
+    inbox_view_put_cstr(writer, " | disclosure_version=");
+    inbox_view_put_u64(writer, slot->disclosure_version);
     inbox_view_put_cstr(writer, " | approved_by=");
     inbox_view_put_u64(writer, slot->approved_by);
-    inbox_view_put_cstr(writer, " | blob=");
-    inbox_view_put_hex(writer, slot->text_hash, MAIL_HASH_BYTES);
-    inbox_view_put_cstr(writer, ":");
-    inbox_view_put_u64(writer, slot->text_bytes);
-    inbox_view_put_cstr(writer, "\n");
+    inbox_view_put_reply_ref(writer, replies, slot);
 }
 
 static void inbox_view_put_thread_header(inbox_view_writer *writer, const inbox_view_ctx *ctx,
@@ -169,9 +188,10 @@ static uint32_t inbox_view_append_msgs(const inbox_view_ctx *ctx, inbox_view_wri
     return shown;
 }
 
-static bool inbox_view_put_reply_checked(inbox_view_writer *writer, const mail_reply_slot *slot) {
+static bool inbox_view_put_reply_checked(const inbox_view_ctx *ctx, inbox_view_writer *writer,
+                                         const mail_reply_slot *slot) {
     inbox_view_writer save = *writer;
-    inbox_view_put_reply_row(writer, slot);
+    inbox_view_put_reply_row(writer, ctx->replies, slot);
     if (!writer->overflow) return true;
     *writer = save;
     writer->overflow = true;
@@ -190,7 +210,7 @@ static uint32_t inbox_view_append_replies(const inbox_view_ctx *ctx, inbox_view_
         memcpy(cursor.reply_id, slot->reply_id, MAIL_ID_BYTES);
         *out_seen += 1U;
         if (*out_seen <= ctx->answer->offset || writer->overflow) continue;
-        if (inbox_view_put_reply_checked(writer, slot)) shown += 1U;
+        if (inbox_view_put_reply_checked(ctx, writer, slot)) shown += 1U;
     }
     return shown;
 }

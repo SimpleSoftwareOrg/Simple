@@ -90,6 +90,7 @@ void inbox_ask_handle_draft(inbox_ask_run *run, bool model) {
 }
 
 static uint8_t inbox_ask_rewrite_problem(const mail_reply_slot *slot, const inbox_ask_blob_ref *blob) {
+    if (slot->swept != 0U) return MAIL_REPLY_REJECT_BAD_TRANSITION;
     if (slot->state == MAIL_REPLY_STATE_UNKNOWN) return MAIL_REPLY_REJECT_UNKNOWN_LOCKED;
     if (!mail_replies_can_move(slot->state, MAIL_REPLY_STATE_DRAFTED)) return MAIL_REPLY_REJECT_BAD_TRANSITION;
     if (slot->revision == UINT32_MAX) return MAIL_REPLY_REJECT_BAD_INPUT;
@@ -165,6 +166,8 @@ static uint8_t inbox_ask_window_reason(const inbox_ask_run *run, const mail_repl
 static uint8_t inbox_ask_approve_problem(const inbox_ask_run *run, const mail_reply_slot *slot,
                                          const mail_reply_approve *req, int64_t *out_close) {
     *out_close = 0;
+    if (slot->swept != 0U) return MAIL_REPLY_REJECT_BAD_TRANSITION;
+    if (slot->disclosure != slot->model_drafted) return MAIL_REPLY_REJECT_BAD_INPUT;
     if (slot->state == MAIL_REPLY_STATE_UNKNOWN) return MAIL_REPLY_REJECT_UNKNOWN_LOCKED;
     if (!mail_replies_can_move(slot->state, MAIL_REPLY_STATE_APPROVED)) return MAIL_REPLY_REJECT_BAD_TRANSITION;
     if (req->revision != slot->revision) return MAIL_REPLY_REJECT_HASH_MISMATCH;

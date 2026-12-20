@@ -6,6 +6,7 @@ c_library(
     headers = ["replies.h"] + glob(["src/*.h"]),
     deps = [
         "//lib/fmt/sha256:sha256",
+        "//lib/mod/clock/catalog:catalog",
         "//lib/rt/evcontract:evcontract",
     ],
     exported_deps = [
@@ -22,6 +23,7 @@ c_library(
     exported_deps = [
         ":replies",
         "//lib/fmt/sha256:sha256",
+        "//lib/mod/clock/catalog:catalog",
         "//lib/rt/evtest:evtest",
         "//lib/sim/simclock:simclock",
         "//systems/inbox/mail/catalog:catalog",
@@ -43,6 +45,12 @@ c_test(
 c_test(
     name = "replies_capacity_test",
     srcs = ["tests/replies_capacity_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "replies_retention_test",
+    srcs = ["tests/replies_retention_test.c"],
     deps = [":bench", "//lib/rt/evtest:evtest"],
 )
 

@@ -34,7 +34,8 @@ No application links `inbox_system` yet.
   per-record close time (reason 17) and the per-channel `mail.set_answer_window` setting (reason 12).
 - `telegram_in` and `reviews_in` isolate their state in the shared `sources` subsystem by filtering `outcall.want`,
   `outcall.go`, and `outcall.done` by `service`, and matching `outcall.answered` and `outcall.result` by `go_seq`.
-- `inbox_blob_fate(context, hash)` delegates to `mail_messages_blob_fate` (`0` unknown, `1` present, `2` removed).
+- `inbox_blob_fate(context, hash)` combines `mail_messages_blob_fate` and `mail_replies_blob_fate` (`1` present if
+  either holds the hash live, else `2` removed if either removed it, else `0` unknown).
 
 ## Budgets and plan sizes
 
@@ -65,3 +66,6 @@ No application links `inbox_system` yet.
 - `tests/inbox_setup_test.c` — responder grant/revoke/expiry through owner tools, window change moving deadlines,
   switching sources off stopping ingest and polls, `erase_thread` sweeping blobs and hiding threads byte-identically
   with zero leaked text, and non-owner refusal on every setup action.
+- `tests/inbox_replies_retention_test.c` — reply draft 7-day sweep, `get` fate, refused approval of a swept draft,
+  shortened retention, immediate superseded draft sweep on approval, sticky disclosure across rewrites, raw-log scan,
+  and old-log restart with bounded 32-per-tick sweep.

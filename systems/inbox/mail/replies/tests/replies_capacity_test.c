@@ -32,12 +32,19 @@ static void t_replies_limits_and_sizes_pinned(ctest_t *test) {
     CHECK_EQ_U64(test, MAIL_REPLIES_THREADS_CAP, 256);
     CHECK_EQ_U64(test, MAIL_REPLIES_MARK_BATCH, 8);
     CHECK_EQ_U64(test, MAIL_REPLIES_WINDOW_DEFAULT_S, 0);
+    CHECK_EQ_U64(test, MAIL_REPLIES_SWEEP_MAX, 32);
+    CHECK_EQ_U64(test, MAIL_REPLIES_REMOVED_HASHES_CAP, 1024);
+    CHECK_EQ_U64(test, MAIL_REPLIES_DRAFT_MAX_DAYS, 7);
+    CHECK_EQ_U64(test, MAIL_REPLIES_APPROVED_MAX_DAYS, 90);
+    CHECK_EQ_U64(test, MAIL_REPLIES_DISCLOSURE_VERSION, 1);
     CHECK_EQ_U64(test, sizeof(mail_reply_slot), 224);
     CHECK_EQ_U64(test, sizeof(mail_reply_inbound_ref), 64);
     CHECK_EQ_U64(test, sizeof(mail_reply_thread_slot), 640);
     CHECK_EQ_U64(test, sizeof(mail_reply_window_slot), 8);
     CHECK_EQ_U64(test, sizeof(mail_reply_pending_ext), 72);
-    CHECK_EQ_U64(test, sizeof(mail_replies_book), 221408);
+    CHECK_EQ_U64(test, sizeof(mail_reply_retention_slot), 8);
+    CHECK_EQ_U64(test, sizeof(mail_reply_removal_item), 64);
+    CHECK_EQ_U64(test, sizeof(mail_replies_book), 254312);
     for (uint8_t reason = 0; reason <= 17; reason++) {
         const char *text = mail_replies_reason_text(reason);
         CHECK(test, text != NULL && text[0] != '\0');
@@ -66,8 +73,8 @@ static void t_replies_one_in_flight_per_thread(ctest_t *test) {
     CHECK(test, replies_bench_open());
     CHECK(test, replies_bench_seed_inbound(1, 1, 1, 1));
     CHECK(test, replies_cap_draft_and_id(1, 1, first_id));
-    CHECK(test, replies_cap_draft_and_id(1, 2, second_id));
     CHECK(test, replies_cap_approve_current(first_id, 5));
+    CHECK(test, replies_cap_draft_and_id(1, 2, second_id));
     CHECK(test, replies_cap_approve_current(second_id, 5));
     CHECK_EQ_U64(test, replies_bench_last_reject(NULL), MAIL_REPLY_REJECT_IN_FLIGHT);
     CHECK(test, replies_bench_send_outcome_sent(first_id, 10));
