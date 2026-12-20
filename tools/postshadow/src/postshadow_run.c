@@ -1,15 +1,63 @@
 #include <string.h>
 
+#include "systems/posting/foreign/posting_foreign.h"
 #include "systems/posting/system/posting_system.h"
+#include "systems/venue/calendar/catalog/calendar_catalog.h"
 #include "tools/postshadow/src/postshadow_internal.h"
 
-static const ev_system *const postshadow_systems[1] = {&posting_system};
+enum { POSTSHADOW_VENUE_STEP_BYTES = 65536, POSTSHADOW_VENUE_INBOX_BYTES = 32768, POSTSHADOW_VENUE_INBOX_INPUTS = 8 };
+
+static const ev_subsystem postshadow_venue_subsystems[] = {
+    {.name = "calendar", .catalog = &calendar_catalog, .instances = NULL, .instance_count = 0},
+};
+
+static const ev_kind_ref postshadow_venue_inputs[] = {
+    {CALENDAR_EVENT_SET, &calendar_event_set_entry},
+    {CALENDAR_EVENT_NAMED, &calendar_event_named_entry},
+    {CALENDAR_EVENT_SLUGGED, &calendar_event_slugged_entry},
+    {CALENDAR_EVENT_REMOVED, &calendar_event_removed_entry},
+    {CALENDAR_EVENT_CONTENT_SET, &calendar_event_content_set_entry},
+    {CALENDAR_EVENT_TICKETS_SET, &calendar_event_tickets_set_entry},
+    {CALENDAR_EVENT_IMAGES_SET, &calendar_event_images_set_entry},
+};
+
+static const ev_system postshadow_venue_stub = {
+    .name = "venue",
+    .subsystems = postshadow_venue_subsystems,
+    .subsystem_count = 1,
+    .inputs = postshadow_venue_inputs,
+    .input_count = sizeof postshadow_venue_inputs / sizeof postshadow_venue_inputs[0],
+    .step_bytes = POSTSHADOW_VENUE_STEP_BYTES,
+    .inbox_bytes = POSTSHADOW_VENUE_INBOX_BYTES,
+    .inbox_inputs = POSTSHADOW_VENUE_INBOX_INPUTS,
+};
+
+static const ev_route postshadow_routes[] = {
+    {1, CALENDAR_EVENT_SET, 0, POSTING_FOREIGN_CALENDAR_EVENT_SET, &calendar_event_set_entry, false},
+    {1, CALENDAR_EVENT_NAMED, 0, POSTING_FOREIGN_CALENDAR_EVENT_NAMED, &calendar_event_named_entry, false},
+    {1, CALENDAR_EVENT_SLUGGED, 0, POSTING_FOREIGN_CALENDAR_EVENT_SLUGGED, &calendar_event_slugged_entry, false},
+    {1, CALENDAR_EVENT_REMOVED, 0, POSTING_FOREIGN_CALENDAR_EVENT_REMOVED, &calendar_event_removed_entry, false},
+    {1, CALENDAR_EVENT_CONTENT_SET, 0, POSTING_FOREIGN_CALENDAR_EVENT_CONTENT_SET,
+     &calendar_event_content_set_entry, false},
+    {1, CALENDAR_EVENT_TICKETS_SET, 0, POSTING_FOREIGN_CALENDAR_EVENT_TICKETS_SET,
+     &calendar_event_tickets_set_entry, false},
+    {1, CALENDAR_EVENT_IMAGES_SET, 0, POSTING_FOREIGN_CALENDAR_EVENT_IMAGES_SET,
+     &calendar_event_images_set_entry, false},
+};
+
+static const ev_system *const postshadow_systems[POSTSHADOW_SYSTEM_COUNT] = {&posting_system, &postshadow_venue_stub};
 
 static const ev_application postshadow_app = {
     .name = "posting",
     .systems = postshadow_systems,
-    .system_count = 1,
+    .system_count = POSTSHADOW_SYSTEM_COUNT,
+    .routes = postshadow_routes,
+    .route_count = sizeof postshadow_routes / sizeof postshadow_routes[0],
 };
+
+const ev_application *postshadow_application(void) {
+    return &postshadow_app;
+}
 
 void postshadow_default_options(postshadow_options *options) {
     if (options == NULL) return;

@@ -14,6 +14,7 @@
 #include "systems/posting/editorial/catalog/editorial_catalog.h"
 #include "systems/posting/editorial/posts/posts.h"
 #include "systems/posting/editorial/schedule/schedule.h"
+#include "systems/posting/system/posting_system.h"
 
 enum {
     POSTSHADOW_MAX_RECORDS = 4096,
@@ -22,13 +23,15 @@ enum {
     POSTSHADOW_EXPORT_FILE_MAX = 67108864,
     POSTSHADOW_DEFAULT_TOLERANCE_S = 3600,
     POSTSHADOW_CHANNEL_NAME_MAX = 16,
+    POSTSHADOW_SYSTEM_COUNT = 2,
     POSTSHADOW_KINDS_CAP = 256,
     POSTSHADOW_REFS_CAP = 256,
     POSTSHADOW_INSTANCES_CAP = 8,
-    POSTSHADOW_GROUP_BYTES = 131072,
+    POSTSHADOW_GROUP_BYTES = POSTING_STEP_BYTES,
     POSTSHADOW_WINDOW_BYTES = 131072,
-    POSTSHADOW_REPLAY_BYTES = 1048576,
-    POSTSHADOW_SCRATCH_BYTES = 4096,
+    POSTSHADOW_SLOT_BYTES = ((POSTSHADOW_GROUP_BYTES + RAWFILE_COMMIT_BYTES + 7) / 8) * 8,
+    POSTSHADOW_REPLAY_BYTES = 2 * POSTSHADOW_SLOT_BYTES + (POSTSHADOW_SYSTEM_COUNT + 1) * POSTSHADOW_WINDOW_BYTES,
+    POSTSHADOW_SCRATCH_BYTES = 65536,
     POSTSHADOW_LINE_BUF_BYTES = 32768,
     POSTSHADOW_ERROR_BUF_BYTES = 65536
 };
@@ -226,6 +229,7 @@ typedef struct postshadow_print_ctx {
 
 bool postshadow_print_report(const postshadow_print_ctx *ctx);
 
+const ev_application *postshadow_application(void);
 postshadow_status postshadow_run_memory(const postshadow_run_args *args, postshadow_work *work);
 
 #endif
