@@ -1,0 +1,29 @@
+lock 1 posting.assist 4
+0 assist.job_opened 55c53287e29dc2311529ad7670cba140171493f3d36b0b535251c1184db0fc01
+range field revision 1 4294967295
+range field attempt 0 100
+range field channel 1 16
+range field playbook_name_bytes 1 32
+1 assist.job_claimed 87f38078e7aa70515d3ca595bb7fc8f132f7bbd9b8b82eb5fe7cbbddd2bdaa94
+range field lease_seq 1 9223372036854775807
+range field worker_id 1 4294967295
+2 assist.lease_expired 32fab9feeff8a9a988d8ae8a155f6b03d53b1b37ed8d7b39d0bf3fc810743470
+range field lease_seq 1 9223372036854775807
+range field worker_id 1 4294967295
+range field channel 1 16
+3 assist.job_reported 7bbe36ef61c1e0b27e0e64274735ec816f179b147793778f1c3e5c3af93e354c
+range field lease_seq 1 9223372036854775807
+range field worker_id 1 4294967295
+range field evidence_bytes 0 256
+range field url_bytes 0 512
+range field channel 1 16
+range field result 1 4
+range field stop_reason 0 11
+range field submitted 0 1
+range field evidence_count 0 8
+4 assist.rejected 81bd778eeb4877eaaa579d04b74a2ba12b578683c7fa82f1c0cffe74f97ffe1a
+range field reason 1 12
+5 assist.playbook_set 9fb6085bce1738dd9315f290629abf45f703a4910c7d2c436296f450d36e4fb7
+range field channel 1 16
+range field name_bytes 1 32
+head 6 7a077141f3ad906416b1ddef2156453410e13960f6c1d8a863eae63e46989369

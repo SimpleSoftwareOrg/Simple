@@ -1,0 +1,56 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "desk_jobs",
+    srcs = glob(["src/*.c"]),
+    headers = ["desk_jobs.h"] + glob(["src/*.h"]),
+    deps = [
+        "//lib/fmt/sha256:sha256",
+    ],
+    exported_deps = [
+        "//lib/rt/evcontract:evcontract",
+        "//lib/rt/evdecl:evdecl",
+        "//systems/posting/assist/catalog:catalog",
+        "//systems/posting/editorial/catalog:catalog",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "helpers",
+    srcs = ["tests/desk_jobs_helpers.c"],
+    headers = ["tests/desk_jobs_helpers.h"],
+    exported_deps = [
+        ":desk_jobs",
+    ],
+)
+
+c_test(
+    name = "desk_jobs_claim_test",
+    srcs = ["tests/desk_jobs_claim_test.c"],
+    deps = [":helpers"],
+)
+
+c_test(
+    name = "desk_jobs_report_test",
+    srcs = ["tests/desk_jobs_report_test.c"],
+    deps = [":helpers"],
+)
+
+c_test(
+    name = "desk_jobs_capacity_test",
+    srcs = ["tests/desk_jobs_capacity_test.c"],
+    deps = [":helpers"],
+)
+
+c_test(
+    name = "desk_jobs_select_test",
+    srcs = ["tests/desk_jobs_select_test.c"],
+    deps = [":helpers"],
+)
+
+c_fuzz(
+    name = "desk_jobs_fuzz",
+    srcs = ["tests/desk_jobs_fuzz.c"],
+    deps = [":desk_jobs"],
+)

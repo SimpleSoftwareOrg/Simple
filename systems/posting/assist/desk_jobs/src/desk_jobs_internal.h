@@ -1,0 +1,39 @@
+#ifndef SYSTEMS_POSTING_ASSIST_DESK_JOBS_SRC_DESK_JOBS_INTERNAL_H
+#define SYSTEMS_POSTING_ASSIST_DESK_JOBS_SRC_DESK_JOBS_INTERNAL_H
+
+#include <stdbool.h>
+#include <stddef.h>
+#include <stdint.h>
+
+#include "systems/posting/assist/desk_jobs/desk_jobs.h"
+
+static const uint32_t DESK_NO_SLOT = 0xFFFFFFFFu;
+
+bool desk_all_zero(const void *bytes, size_t count);
+bool desk_playbook_name_valid(const char *name, uint8_t name_bytes);
+bool desk_url_valid(const char *url, uint16_t url_bytes);
+bool desk_caller_allowed(const desk_jobs_state *state, uint32_t caller_id);
+uint8_t desk_wait_reason_of_stop(uint8_t stop_reason);
+void desk_clear_outcome(desk_jobs_outcome *outcome);
+bool desk_emit_reject(desk_jobs_outcome *outcome, const uint8_t subject[ASSIST_ID_BYTES], uint8_t reason);
+bool desk_emit_fixed(desk_jobs_outcome *outcome, uint16_t kind, const void *value, uint32_t bytes);
+uint16_t desk_u16_of_size(size_t value);
+uint32_t desk_u32_of_size(size_t value);
+uint32_t desk_find_open_by_job(const desk_jobs_state *state, const uint8_t job_id[ASSIST_ID_BYTES]);
+uint32_t desk_find_open_by_pub(const desk_jobs_state *state, const uint8_t pub_id[ASSIST_ID_BYTES]);
+uint32_t desk_find_evidence_by_pub(const desk_jobs_state *state, const uint8_t pub_id[ASSIST_ID_BYTES]);
+uint32_t desk_find_oldest_unclaimed(const desk_jobs_state *state);
+uint32_t desk_find_free_open_slot(const desk_jobs_state *state);
+uint32_t desk_safe_open_count(const desk_jobs_state *state);
+uint32_t desk_safe_lease_minutes(const desk_jobs_state *state);
+void desk_fill_claim_view(const desk_open_job *job, uint64_t lease_seq, int64_t lease_end_utc,
+                          desk_job_claim_view *claim);
+
+void desk_jobs_jobs_on_job_opened(void *state, const ev_head *head, const assist_job_opened *event);
+void desk_jobs_jobs_on_job_claimed(void *state, const ev_head *head, const assist_job_claimed *event);
+void desk_jobs_jobs_on_lease_expired(void *state, const ev_head *head, const assist_lease_expired *event);
+void desk_jobs_jobs_on_job_reported(void *state, const ev_head *head, const assist_job_reported *event, ev_bytes tail);
+void desk_jobs_jobs_on_rejected(void *state, const ev_head *head, const assist_rejected *event);
+void desk_jobs_jobs_on_playbook_set(void *state, const ev_head *head, const assist_playbook_set *event, ev_bytes tail);
+
+#endif
