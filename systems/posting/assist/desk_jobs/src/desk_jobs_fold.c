@@ -316,7 +316,9 @@ void desk_jobs_jobs_on_rejected(void *raw_state, const ev_head *head, const assi
     if (event->reason < ASSIST_REJECTED_FULL || event->reason > ASSIST_REJECTED_BAD_STATE ||
         !desk_all_zero(event->reserved, sizeof event->reserved)) {
         mark_unapplied(state);
+        return;
     }
+    clear_pending_pub(state, event->subject);
 }
 
 static bool fold_reported(desk_jobs_state *state, const ev_head *head, const unsigned char *bytes) {

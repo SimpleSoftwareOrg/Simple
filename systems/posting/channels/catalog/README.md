@@ -47,8 +47,10 @@ Because `channels` may not depend on `editorial` module code, `editorial.publica
 `channels.ended` and `channels.check_result` into `editorial.pub_*` facts when the composition root is built.
 A composition root that wires `outcall.queue` with `lib/drv/https` appends `io.blob_stored` to its subsystem catalog.
 Entry 20 (`channels.refusal_text`) carries up to 128 sanitized UTF-8 bytes (control bytes replaced with spaces) of a
-far side's refusal text for a person. A parse module emits it before `outcall.result` on a refusal; `chan_sync` and
-`publications` fold it so `editorial.pub_failed.error` carries the text for a person.
+far side's refusal text for a person. Because `outcall.done` carries only 48 bytes in `done_arg`, a parse module emits
+`channels.refusal_text` directly before `outcall.result` on a refusal; `publications` folds it (not `chan_sync`) so
+`editorial.pub_failed.error` carries the text for a person. Pure parse modules never hold secret bytes; `lib/drv/https`
+blocks echoed secrets before `outcall.answered` by emitting `HTTPS_BAD_ANSWER` with an empty body.
 Entry 21 (`io.blob_stored`) comes from `lib/mod/io/catalog` so `outcall.queue` can run in `posting_system`.
 
 ## Codec contract

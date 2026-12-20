@@ -24,6 +24,7 @@ evwire_report gbp_pbench_last_report(void);
 evtest_rc gbp_pbench_last_open_rc(void);
 bool gbp_pbench_start(uint64_t starts);
 uint64_t gbp_pbench_fold_go(uint16_t service, uint16_t operation, uint32_t call);
+void gbp_pbench_seed_content(const char *title, uint8_t approved);
 evtest_rc gbp_pbench_step_answered(const outcall_answered *event, core_str_t body);
 uint32_t gbp_pbench_outputs(void);
 bool gbp_pbench_output(uint32_t index, ev_head *head, const unsigned char **payload);

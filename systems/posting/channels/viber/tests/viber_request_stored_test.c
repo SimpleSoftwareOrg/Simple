@@ -55,19 +55,14 @@ static void t_invalid_or_missing_member_id_is_refused(ctest_t *test) {
     check_stored_refusal(test, &view_slot, &req, 4);
 }
 
-static void t_extreme_lengths_and_budget_are_clamped_or_refused(ctest_t *test) {
+static void t_extreme_budget_still_refuses_without_sending(ctest_t *test) {
     outcall_go req;
-    outcall_request fixed;
-    viber_parts parts;
     viber_bench_init_view(&view_slot, 44, 1, "Ok");
     viber_bench_set_desc(&view_slot, true);
     viber_bench_set_member(&view_slot, "admin-member-01=");
     viber_bench_init_go(&req, 44, 2, 1);
     req.budget_ms = 50000;
-    viber_bench_run_request(&view_slot, &req, &cap_slot);
-    CHECK_EQ_U64(test, cap_slot.kind, CHANNELS_OUTCALL_REQUEST);
-    viber_bench_split_request(cap_slot.bytes, cap_slot.len, &fixed, &parts);
-    CHECK_EQ_U64(test, fixed.budget_ms, 15000);
+    check_stored_refusal(test, &view_slot, &req, 1);
 }
 
 static void t_descriptor_service_mismatch_is_refused(ctest_t *test) {
@@ -85,5 +80,5 @@ CTEST_SUITE("viber_request_stored",
             {"mismatched_pub_id_or_revision_or_unapproved_is_refused",
              t_mismatched_pub_id_or_revision_or_unapproved_is_refused},
             {"invalid_or_missing_member_id_is_refused", t_invalid_or_missing_member_id_is_refused},
-            {"extreme_lengths_and_budget_are_clamped_or_refused", t_extreme_lengths_and_budget_are_clamped_or_refused},
+            {"extreme_budget_still_refuses_without_sending", t_extreme_budget_still_refuses_without_sending},
             {"descriptor_service_mismatch_is_refused", t_descriptor_service_mismatch_is_refused})

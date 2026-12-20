@@ -120,17 +120,21 @@ static uint32_t fill_send_content(const posting_content_view *item, const channe
     return CHANNELS_REFUSE_NONE;
 }
 
-static bool check_send_view(const posting_content_view *item, const channels_call_arg *arg) {
-    if (item == NULL || !content_matches(item, arg) || item->approved == 0) return false;
-    return item->image_count == 0 || (item->images[0].has_url != 0 && item->images[0].url_len > 0);
+static uint32_t check_send_view(const posting_content_view *item, const channels_call_arg *arg) {
+    if (item == NULL || !content_matches(item, arg) || item->approved == 0) {
+        return CHANNELS_REFUSE_CONTENT_MISSING;
+    }
+    if (item->image_count > 1u) return CHANNELS_REFUSE_OVER_LIMIT;
+    if (item->image_count == 1u && (item->images[0].has_url == 0 || item->images[0].url_len == 0)) {
+        return CHANNELS_REFUSE_CONTENT_MISSING;
+    }
+    return CHANNELS_REFUSE_NONE;
 }
 
 static uint32_t fill_go_input(const outcall_go *event, const channels_call_arg *arg,
                               const posting_content_view *item) {
     if (arg->step != CHANNELS_STEP_SINGLE) return CHANNELS_REFUSE_UNSUPPORTED_OP;
-    if (event->operation == CHANNELS_OP_SEND && !check_send_view(item, arg)) {
-        return CHANNELS_REFUSE_CONTENT_MISSING;
-    }
+    if (event->operation == CHANNELS_OP_SEND) return check_send_view(item, arg);
     if (event->operation == CHANNELS_OP_EDIT &&
         (item == NULL || !content_matches(item, arg) || item->approved == 0)) {
         return CHANNELS_REFUSE_CONTENT_MISSING;
@@ -235,6 +239,13 @@ static void emit_fb_refusal(ev_out *evout, const facebook_book_entry *entry, fac
     ev_commit(evout);
 }
 
+static void fill_send_photo_fallback(const ev_view *evview, const facebook_book_entry *entry,
+                                     facebook_scratch *scratch, facebook_parse_input *input) {
+    if (entry->operation != CHANNELS_OP_SEND || input->is_photo) return;
+    if (!posting_content_lookup(facebook_read_content(evview), entry->pub_id, &scratch->view_room)) return;
+    input->is_photo = scratch->view_room.image_count == 1u;
+}
+
 static void fill_check_prefix(const ev_view *evview, const facebook_book_entry *entry, facebook_scratch *scratch,
                               facebook_parse_input *input) {
     size_t copy_len;
@@ -258,6 +269,7 @@ void facebook_on_outcall_answered(const ev_view *evview, const ev_head *head, co
     entry = find_const_entry(book, event->go_seq);
     if (entry == NULL || entry->answered != 0) return;
     fill_parse_input(evview, entry, event, &input);
+    fill_send_photo_fallback(evview, entry, scratch, &input);
     fill_check_prefix(evview, entry, scratch, &input);
     facebook_parse_answer(&input, &scratch->parse, &scratch->parsed);
     emit_fb_refusal(evout, entry, scratch);

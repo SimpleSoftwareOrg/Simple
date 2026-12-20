@@ -34,6 +34,7 @@ void gbp_calls_on_outcall_go(void *raw_state, const ev_head *head, const outcall
     state->calls[slot].call = event->call;
     state->calls[slot].operation = event->operation;
     state->calls[slot].channel = arg.channel;
+    state->calls[slot].call_start_utc = ev_time_known(head) ? head->time_us / 1000000 : 0;
 }
 
 void gbp_calls_on_outcall_result(void *raw_state, const ev_head *head, const outcall_result *event) {

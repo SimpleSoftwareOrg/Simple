@@ -33,6 +33,14 @@ static void emit_desk_outcome(ev_out *out, const desk_jobs_outcome *outcome) {
     }
 }
 
+static void reject_pending_due(ev_out *out, const uint8_t pub_id[ASSIST_ID_BYTES], uint8_t reason) {
+    assist_rejected rejected;
+    memset(&rejected, 0, sizeof rejected);
+    memcpy(rejected.subject, pub_id, ASSIST_ID_BYTES);
+    rejected.reason = reason;
+    (void)desk_jobs_emit_rejected(out, &rejected);
+}
+
 static void open_pending_due(const posting_content_state *content, const desk_jobs_state *state, uint32_t idx,
                              ev_out *out) {
     uint32_t room_bytes = 0;
@@ -41,10 +49,16 @@ static void open_pending_due(const posting_content_state *content, const desk_jo
     if (outcome == NULL || room_bytes < sizeof *outcome) return;
     memset(&req, 0, sizeof req);
     req.due = state->pending_due[idx];
-    if (posting_content_post_hash(content, req.due.post_id, req.due.revision, req.approval_hash)) {
-        (void)desk_jobs_open(state, &req, outcome);
-        emit_desk_outcome(out, outcome);
+    if (!posting_content_post_hash(content, req.due.post_id, req.due.revision, req.approval_hash)) {
+        reject_pending_due(out, req.due.pub_id, ASSIST_REJECTED_NOT_FOUND);
+        return;
     }
+    (void)desk_jobs_open(state, &req, outcome);
+    if (outcome->emit_count == 0) {
+        reject_pending_due(out, req.due.pub_id, ASSIST_REJECTED_BAD_STATE);
+        return;
+    }
+    emit_desk_outcome(out, outcome);
 }
 
 void desk_jobs_on_clock_tick(const ev_view *view, const ev_head *head, const clock_tick *event, ev_out *out) {

@@ -129,14 +129,19 @@ evstep_rc posting_bench_routed(posting_bench *bench, uint16_t kind, const void *
 
 bool posting_bench_restart(posting_bench *bench) {
     uint32_t offset = 0;
+    uint64_t starts = 2u;
     rawfile_record rec;
+    ev_started started;
     evplan_clear_states(&bench->plan, 0);
     while (offset < bench->area.used) {
         if (!rawfile_parse(bench->area.bytes + offset, bench->area.used - offset, offset, &rec)) return false;
+        if (rec.head.kind == EV_KIND_STARTED) starts += 1u;
         evstep_fold(&bench->plan, 0, &rec.head, rec.payload);
         offset += rec.size;
     }
-    return offset == bench->area.used;
+    if (offset != bench->area.used) return false;
+    started.starts = starts;
+    return posting_bench_step(bench, EV_KIND_STARTED, &started, sizeof started) == EVSTEP_DONE;
 }
 
 uint32_t posting_bench_count_kind(const posting_bench *bench, uint16_t kind) {

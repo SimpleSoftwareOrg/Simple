@@ -2,11 +2,83 @@
 #include <string.h>
 
 #include "ctest/ctest.h"
+#include "lib/mod/clock/catalog/clock_catalog.h"
 #include "systems/posting/assist/manual/tests/manual_helpers.h"
+#include "systems/posting/shared/posting_content/posting_content.h"
 
 static manual_state test_state;
 static manual_outcome test_outcome;
 static manual_history_view test_history;
+static posting_content_state manual_pc_state;
+static unsigned char manual_cap_buf[1024];
+static uint16_t manual_cap_kind;
+static uint32_t manual_cap_len;
+static uint32_t manual_cap_rejects;
+static uint32_t manual_cap_opens;
+
+static unsigned char *manual_cap_reserve(ev_out *evout, uint16_t kind, uint32_t len) {
+    (void)evout;
+    if (len > sizeof manual_cap_buf) return NULL;
+    manual_cap_kind = kind;
+    manual_cap_len = len;
+    return manual_cap_buf;
+}
+
+static void manual_cap_commit(ev_out *evout) {
+    ev_head head = {.kind = manual_cap_kind, .len = manual_cap_len, .seq = 1u};
+    (void)evout;
+    if (manual_cap_kind == ASSIST_REJECTED) {
+        manual_cap_rejects += 1u;
+    } else if (manual_cap_kind == ASSIST_MANUAL_OPENED) {
+        manual_cap_opens += 1u;
+        manual_module.selectors[0].folds[0].fold(&test_state, &head, manual_cap_buf);
+    }
+}
+
+static void *manual_cap_scratch(ev_out *evout, uint32_t *bytes) {
+    (void)evout;
+    *bytes = sizeof test_outcome;
+    return &test_outcome;
+}
+
+static void manual_cap_tick(void) {
+    clock_tick tick = {.at_s = 10u};
+    ev_head head = {.kind = ASSIST_CLOCK_TICK, .len = sizeof tick, .seq = 1u};
+    ev_view_read reads[2] = {{&manual_pc_state, sizeof manual_pc_state, 0}, {&test_state, sizeof test_state, 0}};
+    ev_view view = {.reads = reads, .read_count = 2};
+    ev_out evout = {manual_cap_reserve, manual_cap_commit, manual_cap_scratch, NULL};
+    manual_module.handlers[1].handle(&view, &head, (const unsigned char *)&tick, &evout);
+    manual_module.selectors[0].folds[5].fold(&test_state, &head, (const unsigned char *)&tick);
+}
+
+static void t_pending_hash_failures_release_slots_for_next_pack(ctest_t *test) {
+    manual_open_req req;
+    ev_head head = {.kind = EV_SCOPE_SLOT * EV_SCOPE_KINDS + 0, .len = sizeof req.due, .seq = 1u};
+    manual_init(&test_state);
+    memset(&manual_pc_state, 0, sizeof manual_pc_state);
+    manual_cap_rejects = 0u;
+    manual_cap_opens = 0u;
+    for (uint8_t seed = 1u; seed <= 64u; seed++) {
+        manual_fx_make_open_req(&req, seed, 6u, (int64_t)seed * 100);
+        CHECK(test, manual_pub_key(req.due.post_id, req.due.revision, req.due.channel, req.due.pub_id));
+        manual_module.selectors[0].folds[4].fold(&test_state, &head, (const unsigned char *)&req.due);
+    }
+    CHECK_EQ_U64(test, test_state.pending_count, 64);
+    for (uint32_t step = 0u; step < 64u; step++) manual_cap_tick();
+    CHECK_EQ_U64(test, manual_cap_rejects, 64);
+    CHECK_EQ_U64(test, test_state.pending_count, 0);
+    manual_fx_make_open_req(&req, 65u, 6u, 9900);
+    CHECK(test, manual_pub_key(req.due.post_id, req.due.revision, req.due.channel, req.due.pub_id));
+    manual_pc_state.posts[0].used = 1u;
+    memcpy(manual_pc_state.posts[0].post_id, req.due.post_id, ASSIST_ID_BYTES);
+    manual_pc_state.posts[0].revision = req.due.revision;
+    manual_pc_state.posts[0].has_approval = 1u;
+    manual_pc_state.posts[0].approved_hash[0] = 0x55u;
+    manual_module.selectors[0].folds[4].fold(&test_state, &head, (const unsigned char *)&req.due);
+    manual_cap_tick();
+    CHECK_EQ_U64(test, manual_cap_opens, 1);
+    CHECK_EQ_U64(test, manual_open_count(&test_state), 1);
+}
 
 static void open_one(uint8_t seed, uint8_t channel, int64_t due_utc, uint8_t pub_id[ASSIST_ID_BYTES]) {
     manual_fx_spec spec = {.seed = seed, .channel = channel, .due_utc = due_utc};
@@ -140,4 +212,6 @@ CTEST_SUITE("manual_open",
             {"open_rejects_non_manual_mode_and_bad_fields", t_open_rejects_non_manual_mode_and_bad_fields},
             {"open_cap_refuses_sixty_fifth_pack", t_open_cap_refuses_sixty_fifth_pack},
             {"pack_stays_open_across_time_alone", t_pack_stays_open_across_time_alone},
-            {"limits_and_sizes_pinned", t_limits_and_sizes_pinned})
+            {"limits_and_sizes_pinned", t_limits_and_sizes_pinned},
+            {"pending_hash_failures_release_slots_for_next_pack",
+             t_pending_hash_failures_release_slots_for_next_pack})

@@ -61,9 +61,13 @@ struct members trigger `debtcheck`.
 - `channels_done_arg.error_code` uses the shared `CHANNELS_REFUSE_*` codes (`UNSUPPORTED_OP` = 1, `CONTENT_MISSING` = 2,
   `OVER_LIMIT` = 3, `BAD_ROUTE` = 4).
 - `facebook_module` reads `"posting.content"` (slot 0) for `SEND` (requiring `approved == 1`, matching `pub_id`, `revision`,
-  and `channel`, optional `images[0]` URL) and `EDIT`, plus `EDITORIAL_ROUTE_ID_PAGE` (`2`) and `remote_id` fallback.
+  and `channel`; `0` images posts to `/feed`, `1` image posts to `/photos`, and `> 1` images is refused with
+  `CHANNELS_REFUSE_OVER_LIMIT`) and `EDIT`, plus `EDITORIAL_ROUTE_ID_PAGE` (`2`) and `remote_id` fallback.
+- On `SEND` answers, `facebook_on_outcall_answered` derives `is_photo` from `"posting.content"`
+  (`image_count == 1`) when `entry->is_photo` is `0`, so photo answers parse `post_id` instead of expecting a
+  text-post `id`. (Adding an `outcall.request` fold is avoided to keep `posting_system` at `need->refs = 251`.)
 - On `REFUSED` with a non-empty error message, `facebook_on_outcall_answered` emits `channels.refusal_text` (sanitized
-  via `channels_sanitize_refusal`, up to 128 bytes) before `outcall.result`.
+  via `channels_sanitize_refusal`, up to 128 bytes) directly before `outcall.result`.
 - On `CHECK` answers where `entry->prefix_bytes` is 0, `facebook_on_outcall_answered` fills up to 64 prefix bytes from
   `"posting.content"` so listing checks return `PRESENT` or `ABSENT` instead of `UNSURE`.
 

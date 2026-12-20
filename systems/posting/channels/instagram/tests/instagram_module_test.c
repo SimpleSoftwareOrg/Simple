@@ -133,10 +133,47 @@ static void t_short_scratch_refuses_cleanly(ctest_t *test) {
     CHECK_EQ_U64(test, res.outcome, OUTCALL_OUTCOME_TOO_LARGE);
 }
 
+static uint8_t run_ig_check(ctest_t *test, const char *body, uint8_t approved) {
+    outcall_go go_ev = bench_make_go(CHANNELS_OP_CHECK, CHANNELS_STEP_PUBLISH, NULL);
+    ev_head go_head = bench_make_head(CHANNELS_OUTCALL_GO, 30, 1769889600);
+    outcall_answered ans = bench_make_answered(30, 200, INSTAGRAM_DRIVER_ANSWERED, 1);
+    ev_head ans_head = bench_make_head(CHANNELS_OUTCALL_ANSWERED, 31, 1769889601);
+    outcall_result res;
+    channels_done_arg done;
+    memset(&state, 0, sizeof state);
+    bench_host_fold(&instagram_2_module, &state, &go_head, &go_ev);
+    bench_init_view(&view, bench_fake_image_url, "Concert tonight");
+    view.approved = approved;
+    bench_load_pc(&pc_state, &view);
+    memset(&host, 0, sizeof host);
+    host.content = &pc_state;
+    host.calls = &state.calls;
+    host.tail = core_str_from_cstr(body);
+    ans.body_bytes = (uint32_t)host.tail.len;
+    ans_head.len = sizeof ans;
+    CHECK(test, bench_host_run_handler(&host, &instagram_2_module, &ans_head, &ans));
+    CHECK_EQ_U64(test, host.count, 1);
+    memcpy(&res, host.items[0].bytes, sizeof res);
+    memcpy(&done, res.done_arg, sizeof done);
+    return done.check_verdict;
+}
+
+static void t_parse_module_check_uses_approved_caption_target(ctest_t *test) {
+    static const char match_body[] =
+        "{\"data\":[{\"id\":\"med_1\",\"caption\":\"Concert tonight\",\"timestamp\":\"2026-01-31T20:05:00+0000\"}]}";
+    static const char other_body[] =
+        "{\"data\":[{\"id\":\"med_2\",\"caption\":\"Different post\",\"timestamp\":\"2026-01-31T20:05:00+0000\"}]}";
+    CHECK_EQ_U64(test, run_ig_check(test, match_body, 1u), 1);
+    CHECK_EQ_U64(test, run_ig_check(test, other_body, 1u), 2);
+    CHECK_EQ_U64(test, run_ig_check(test, match_body, 0u), 3);
+}
+
 CTEST_SUITE("instagram_module",
             {"request_module_emits_request_and_refuses_edit", t_request_module_emits_request_and_refuses_edit},
             {"parse_module_emits_refusal_text_before_result", t_parse_module_emits_refusal_text_before_result},
             {"parse_module_folds_go_handles_answer_and_ignores_dup",
              t_parse_module_folds_go_handles_answer_and_ignores_dup},
             {"parse_module_reads_blob_and_clears_on_start", t_parse_module_reads_blob_and_clears_on_start},
-            {"short_scratch_refuses_cleanly", t_short_scratch_refuses_cleanly})
+            {"short_scratch_refuses_cleanly", t_short_scratch_refuses_cleanly},
+            {"parse_module_check_uses_approved_caption_target",
+             t_parse_module_check_uses_approved_caption_target})

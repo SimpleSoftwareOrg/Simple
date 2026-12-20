@@ -33,7 +33,11 @@ c_library(
 c_test(
     name = "manual_open_test",
     srcs = ["tests/manual_open_test.c"],
-    deps = [":helpers"],
+    deps = [
+        ":helpers",
+        "//lib/mod/clock/catalog:catalog",
+        "//systems/posting/shared/posting_content:posting_content",
+    ],
 )
 
 c_test(
