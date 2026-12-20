@@ -5,6 +5,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
+#include "lib/base/core/str.h"
 #include "lib/mod/outcall/catalog/outcall_catalog.h"
 #include "lib/rt/evdecl/evdecl.h"
 #include "systems/inbox/sources/catalog/sources_catalog.h"
@@ -72,6 +73,7 @@ typedef struct reviews_in_poll {
     int64_t mark_utc;
     int64_t pending_newest_utc;
     int64_t poll_base_utc;
+    uint64_t go_seq;
     char page_token[SOURCES_REVIEWS_TOKEN_BYTES_MAX];
     uint32_t mark_nanos;
     uint32_t pending_newest_nanos;
@@ -106,7 +108,7 @@ typedef struct reviews_in_poll {
     uint8_t retry_after_refresh;
     uint8_t stopped_reason;
     uint8_t tick_seen;
-    uint8_t reserved[1];
+    uint8_t go_active;
 } reviews_in_poll;
 
 typedef struct reviews_in_state {
@@ -115,8 +117,8 @@ typedef struct reviews_in_state {
 
 _Static_assert(sizeof(reviews_in_arg) == OUTCALL_ARG_BYTES, "reviews_in_arg is 56 bytes");
 _Static_assert(sizeof(reviews_in_done_arg) == OUTCALL_DONE_ARG_BYTES, "reviews_in_done_arg is 48 bytes");
-_Static_assert(sizeof(reviews_in_poll) == 1120, "reviews_in_poll is 1120 bytes");
-_Static_assert(sizeof(reviews_in_state) == 1120, "reviews_in_state is 1120 bytes");
+_Static_assert(sizeof(reviews_in_poll) == 1128, "reviews_in_poll is 1128 bytes");
+_Static_assert(sizeof(reviews_in_state) == 1128, "reviews_in_state is 1128 bytes");
 
 extern const ev_module reviews_in_module;
 

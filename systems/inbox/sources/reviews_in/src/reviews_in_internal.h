@@ -167,8 +167,6 @@ void reviews_in_on_outcall_answered(const ev_view *view, const ev_head *head,
                                     const outcall_answered *event, ev_out *out);
 void reviews_in_on_outcall_done(const ev_view *view, const ev_head *head, const outcall_done *event, ev_out *out);
 
-void reviews_in_poll_on_poll_started(void *state, const ev_head *head, const sources_poll_started *event);
-void reviews_in_poll_on_poll_ended(void *state, const ev_head *head, const sources_poll_ended *event);
 void reviews_in_poll_on_settings(void *state, const ev_head *head, const sources_reviews_settings *event);
 void reviews_in_poll_on_stopped(void *state, const ev_head *head, const sources_reviews_stopped *event);
 void reviews_in_poll_on_summary(void *state, const ev_head *head, const sources_reviews_summary *event);
@@ -178,6 +176,7 @@ void reviews_in_poll_on_clock_tick(void *state, const ev_head *head, const clock
 void reviews_in_poll_on_clock_wake(void *state, const ev_head *head, const clock_wake *event);
 void reviews_in_poll_on_outcall_want(void *state, const ev_head *head, const outcall_want *event);
 void reviews_in_poll_on_outcall_go(void *state, const ev_head *head, const outcall_go *event);
+void reviews_in_poll_on_outcall_result(void *state, const ev_head *head, const outcall_result *event);
 void reviews_in_poll_on_outcall_done(void *state, const ev_head *head, const outcall_done *event);
 
 const reviews_in_poll *reviews_in_read_poll(const ev_view *view);

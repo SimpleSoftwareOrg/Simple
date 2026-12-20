@@ -1,0 +1,346 @@
+#include <string.h>
+
+#include "lib/fmt/sha256/sha256.h"
+#include "lib/mod/clock/catalog/clock_catalog.h"
+#include "lib/mod/io/catalog/io_catalog.h"
+#include "systems/inbox/system/inbox_system.h"
+#include "systems/inbox/system/tests/inbox_bench.h"
+
+static _Alignas(8) unsigned char inbox_bench_area[INBOX_BENCH_AREA_BYTES];
+static _Alignas(8) unsigned char inbox_bench_scratch[INBOX_BENCH_SCRATCH_BYTES];
+static _Alignas(8) unsigned char inbox_bench_answer_buf[OUTCALL_ANSWERED_BYTES + OUTCALL_ANSWERED_TAIL_MAX];
+
+static const unsigned char *bench_blob_lookup(void *context, const unsigned char *hash, uint32_t *bytes) {
+    inbox_bench *bench = context;
+    uint32_t limit = bench->blob_count <= INBOX_BENCH_BLOBS_MAX ? bench->blob_count : (uint32_t)INBOX_BENCH_BLOBS_MAX;
+    for (uint32_t index = 0; index < limit; index++) {
+        if (bench->blobs[index].used == 0) continue;
+        if (memcmp(bench->blobs[index].hash, hash, OUTCALL_HASH_BYTES) != 0) continue;
+        if (bytes != NULL) *bytes = bench->blobs[index].len;
+        return bench->blobs[index].bytes;
+    }
+    return NULL;
+}
+
+static bool bench_store_blob(inbox_bench *bench, const char *body, uint32_t body_len,
+                             uint8_t out_hash[OUTCALL_HASH_BYTES]) {
+    inbox_bench_blob *slot;
+    if (body_len > INBOX_BENCH_BLOB_BYTES_MAX || bench->blob_count >= INBOX_BENCH_BLOBS_MAX) return false;
+    if (!sha256_of(body, body_len, out_hash)) return false;
+    for (uint32_t index = 0; index < bench->blob_count; index++) {
+        if (memcmp(bench->blobs[index].hash, out_hash, OUTCALL_HASH_BYTES) == 0) return true;
+    }
+    slot = &bench->blobs[bench->blob_count];
+    memset(slot, 0, sizeof *slot);
+    memcpy(slot->hash, out_hash, OUTCALL_HASH_BYTES);
+    if (body_len > 0) memcpy(slot->bytes, body, body_len);
+    slot->len = body_len;
+    slot->used = 1;
+    bench->blob_count += 1U;
+    return true;
+}
+
+static int64_t bench_wall_sec(inbox_bench *bench) {
+    ports_wall_time_t wall;
+    if (simclock_wall_now(&bench->clock, &wall) != PORTS_WALL_OK) return 0;
+    return wall.sec;
+}
+
+static int64_t bench_wall_us(inbox_bench *bench) {
+    ports_wall_time_t wall;
+    if (simclock_wall_now(&bench->clock, &wall) != PORTS_WALL_OK) return INT64_MIN;
+    return wall.sec * 1000000 + (int64_t)wall.ms * 1000;
+}
+
+static uint32_t bench_tick_sec(inbox_bench *bench) {
+    int64_t sec = bench_wall_sec(bench);
+    uint32_t out = 0;
+    if (sec <= 0 || sec > UINT32_MAX) return 0U;
+    memcpy(&out, &sec, sizeof out);
+    return out;
+}
+
+static bool bench_size_u32(size_t value, uint32_t limit, uint32_t *out) {
+    if (value > limit) return false;
+    memcpy(out, &value, sizeof *out);
+    return true;
+}
+
+static void bench_record_request(inbox_bench *bench, const unsigned char *payload, uint32_t len) {
+    inbox_bench_req *slot;
+    uint32_t fixed_len = 0;
+    uint32_t tail_len;
+    if (!bench_size_u32(sizeof(outcall_request), UINT32_MAX, &fixed_len)) return;
+    if (len < fixed_len || bench->request_count >= INBOX_BENCH_REQUESTS_MAX) return;
+    tail_len = len - fixed_len;
+    if (tail_len > INBOX_BENCH_REQ_TAIL_MAX) return;
+    slot = &bench->requests[bench->request_count];
+    memset(slot, 0, sizeof *slot);
+    memcpy(&slot->fixed, payload, sizeof slot->fixed);
+    if (tail_len > 0) memcpy(slot->tail, payload + sizeof slot->fixed, tail_len);
+    slot->tail_len = tail_len;
+    bench->request_count += 1U;
+}
+
+static void bench_queue_ready(inbox_bench *bench, const unsigned char *payload, uint32_t len) {
+    if (len != sizeof(mail_receive_message) || bench->pending_count >= INBOX_BENCH_FORWARD_MAX) return;
+    memcpy(&bench->pending_mail[bench->pending_count], payload, sizeof(mail_receive_message));
+    bench->pending_count += 1U;
+}
+
+static void bench_collect_outputs(inbox_bench *bench, uint32_t start, uint32_t total) {
+    uint32_t offset = start;
+    uint32_t end = start + total;
+    rawfile_record rec;
+    while (offset < end && rawfile_parse(bench->area.bytes + offset, end - offset, offset, &rec)) {
+        bench->total_records += 1U;
+        if (offset > start) {
+            if (rec.head.kind == SOURCES_OUTCALL_REQUEST) bench_record_request(bench, rec.payload, rec.head.len);
+            if (rec.head.kind == SOURCES_MESSAGE_READY) bench_queue_ready(bench, rec.payload, rec.head.len);
+        }
+        offset += rec.size;
+    }
+}
+
+static evstep_rc bench_run_one(inbox_bench *bench, uint16_t kind, const void *payload, uint32_t len) {
+    evstep_engine engine = {.plan = &bench->plan, .scratch = inbox_bench_scratch,
+                            .scratch_bytes = sizeof inbox_bench_scratch, .check_states = false,
+                            .blobs = bench_blob_lookup, .blob_context = bench};
+    evstep_input input = {.system = 0, .stored = false, .origin = NULL,
+                          .head = {.len = len, .kind = kind, .seq = bench->next_seq,
+                                   .time_us = bench_wall_us(bench)},
+                          .payload = payload};
+    evstep_result result;
+    evstep_rc status = evstep_run(&engine, &input, &bench->area, &result);
+    if (status == EVSTEP_DONE || status == EVSTEP_REFUSED) {
+        bench->next_seq = result.next_seq;
+        bench_collect_outputs(bench, result.start, result.bytes);
+    }
+    return status;
+}
+
+static evstep_rc bench_flush_mail(inbox_bench *bench) {
+    while (bench->pending_count > 0) {
+        mail_receive_message msg = bench->pending_mail[0];
+        if (bench->pending_count > 1) {
+            memmove(&bench->pending_mail[0], &bench->pending_mail[1],
+                    (size_t)(bench->pending_count - 1U) * sizeof bench->pending_mail[0]);
+        }
+        bench->pending_count -= 1U;
+        bench->forwarded_count += 1U;
+        evstep_rc status = bench_run_one(bench, MAIL_RECEIVE_MESSAGE, &msg, sizeof msg);
+        if (status != EVSTEP_DONE) return status;
+    }
+    return EVSTEP_DONE;
+}
+
+bool inbox_bench_open(inbox_bench *bench, evwire_mode mode, evwire_report *report) {
+    evplan_args args;
+    memset(bench, 0, sizeof *bench);
+    memset(inbox_bench_area, 0, sizeof inbox_bench_area);
+    memset(inbox_bench_scratch, 0, sizeof inbox_bench_scratch);
+    bench->systems[0] = &inbox_system;
+    bench->application = (ev_application){.name = "inbox_bench", .systems = bench->systems, .system_count = 1};
+    args = (evplan_args){.application = &bench->application, .mode = mode,
+                         .tables = {.kinds = bench->kinds, .kind_cap = INBOX_BENCH_KINDS,
+                                    .refs = bench->refs, .ref_cap = INBOX_BENCH_REFS,
+                                    .instances = bench->instances, .instance_cap = INBOX_BENCH_INSTANCES}};
+    if (evplan_build(&bench->plan, &args, report) != EVPLAN_OK) return false;
+    bench->area = (evstep_area){.bytes = inbox_bench_area, .used = 0, .cap = sizeof inbox_bench_area};
+    simclock_init(&bench->clock, 1000u);
+    simclock_wall_set(&bench->clock, INBOX_BENCH_START_UTC, 0u);
+    bench->next_seq = 1u;
+    return true;
+}
+
+evstep_rc inbox_bench_step(inbox_bench *bench, uint16_t kind, const void *payload, uint32_t len) {
+    evstep_rc status = bench_run_one(bench, kind, payload, len);
+    if (status != EVSTEP_DONE) return status;
+    return bench_flush_mail(bench);
+}
+
+bool inbox_bench_tick(inbox_bench *bench, uint32_t advance_s) {
+    clock_tick tick;
+    if (advance_s > 0) simclock_advance(&bench->clock, (uint64_t)advance_s * 1000u);
+    tick = (clock_tick){.at_s = bench_tick_sec(bench), .asked_s = bench_tick_sec(bench)};
+    if (inbox_bench_step(bench, SOURCES_CLOCK_TICK, &tick, sizeof tick) != EVSTEP_DONE) return false;
+    return inbox_bench_step(bench, MAIL_CLOCK_TICK, &tick, sizeof tick) == EVSTEP_DONE;
+}
+
+bool inbox_bench_add_chat(inbox_bench *bench, int64_t chat_id) {
+    sources_chat_change change = {.channel = SOURCES_CHANNEL_TELEGRAM};
+    if (!telegram_in_chat_hash(chat_id, change.chat_hash)) return false;
+    return inbox_bench_step(bench, SOURCES_CHAT_ADDED, &change, sizeof change) == EVSTEP_DONE;
+}
+
+bool inbox_bench_set_tg_settings(inbox_bench *bench, uint32_t period_s, uint16_t timeout_s, uint8_t limit) {
+    sources_settings_set settings = {.period_s = period_s, .timeout_s = timeout_s,
+                                     .limit = limit, .channel = SOURCES_CHANNEL_TELEGRAM};
+    return inbox_bench_step(bench, SOURCES_SETTINGS_SET, &settings, sizeof settings) == EVSTEP_DONE;
+}
+
+bool inbox_bench_set_reviews_settings(inbox_bench *bench, uint32_t period_s, uint16_t cold_start_days) {
+    sources_reviews_settings settings = {.period_s = period_s, .cold_start_days = cold_start_days,
+                                         .channel = SOURCES_CHANNEL_REVIEWS};
+    return inbox_bench_step(bench, SOURCES_REVIEWS_SETTINGS, &settings, sizeof settings) == EVSTEP_DONE;
+}
+
+bool inbox_bench_set_retention(inbox_bench *bench, uint8_t channel, uint16_t open_days, uint16_t closed_days) {
+    mail_retention_set settings = {.open_days = open_days, .closed_days = closed_days, .channel = channel};
+    return inbox_bench_step(bench, MAIL_SET_RETENTION, &settings, sizeof settings) == EVSTEP_DONE;
+}
+
+bool inbox_bench_mark(inbox_bench *bench, uint16_t kind, const uint8_t message_id[MAIL_ID_BYTES], uint32_t person) {
+    mail_mark_state req = {.person = person};
+    memcpy(req.message_id, message_id, MAIL_ID_BYTES);
+    return inbox_bench_step(bench, kind, &req, sizeof req) == EVSTEP_DONE;
+}
+
+static bool bench_emit_blob_stored(inbox_bench *bench, uint64_t stream, uint32_t bytes,
+                                   const uint8_t hash[OUTCALL_HASH_BYTES]) {
+    io_blob_stored stored = {.stream = stream, .bytes = bytes, .system = INBOX_SYSTEM_NUMBER,
+                             .source = IO_SOURCE_DRIVER, .outcome = IO_STORED_OK};
+    memcpy(stored.hash, hash, OUTCALL_HASH_BYTES);
+    bench->blob_stored_count += 1U;
+    return inbox_bench_step(bench, SOURCES_IO_BLOB_STORED, &stored, sizeof stored) == EVSTEP_DONE;
+}
+
+static void fill_answer_scalars(const inbox_bench_answer_spec *spec, outcall_answered *head) {
+    memset(head, 0, sizeof *head);
+    head->go_seq = spec->go_seq;
+    head->retry_after_s = spec->retry_after_s;
+    head->captured = spec->captured;
+    head->status = spec->status;
+    head->outcome = spec->driver_outcome;
+    head->in_blob = spec->in_blob;
+    head->exchanged = spec->exchanged;
+}
+
+static bool prepare_answer_head(inbox_bench *bench, const inbox_bench_answer_spec *spec,
+                                outcall_answered *head, uint32_t *out_tail_len) {
+    uint32_t body_len = 0;
+    fill_answer_scalars(spec, head);
+    if (spec->body != NULL && !bench_size_u32(strlen(spec->body), INBOX_BENCH_BLOB_BYTES_MAX, &body_len)) return false;
+    if (spec->in_blob != 0) {
+        *out_tail_len = 0;
+        if (!bench_store_blob(bench, spec->body != NULL ? spec->body : "", body_len, head->blob_hash)) return false;
+        return bench_emit_blob_stored(bench, spec->go_seq, body_len, head->blob_hash);
+    }
+    if (body_len > OUTCALL_ANSWERED_TAIL_MAX) return false;
+    head->body_bytes = body_len;
+    *out_tail_len = body_len;
+    return true;
+}
+
+bool inbox_bench_answer(inbox_bench *bench, const inbox_bench_answer_spec *spec) {
+    outcall_answered head;
+    uint32_t head_len = 0;
+    uint32_t tail_len = 0;
+    if (!bench_size_u32(sizeof head, UINT32_MAX, &head_len)) return false;
+    if (!prepare_answer_head(bench, spec, &head, &tail_len)) return false;
+    if (head_len > UINT32_MAX - tail_len) return false;
+    memcpy(inbox_bench_answer_buf, &head, sizeof head);
+    if (tail_len > 0 && spec->body != NULL) memcpy(inbox_bench_answer_buf + sizeof head, spec->body, tail_len);
+    return inbox_bench_step(bench, SOURCES_OUTCALL_ANSWERED, inbox_bench_answer_buf,
+                            head_len + tail_len) == EVSTEP_DONE;
+}
+
+bool inbox_bench_restart(inbox_bench *bench) {
+    uint32_t offset = 0;
+    rawfile_record rec;
+    ev_started started = {.starts = 1};
+    evplan_clear_states(&bench->plan, 0);
+    while (offset < bench->area.used) {
+        if (!rawfile_parse(bench->area.bytes + offset, bench->area.used - offset, offset, &rec)) return false;
+        evstep_fold(&bench->plan, 0, &rec.head, rec.payload);
+        offset += rec.size;
+    }
+    if (offset != bench->area.used) return false;
+    return inbox_bench_step(bench, EV_KIND_STARTED, &started, sizeof started) == EVSTEP_DONE;
+}
+
+bool inbox_bench_req_host_is(const inbox_bench_req *req, const char *host) {
+    size_t host_len = strlen(host);
+    size_t off = req->fixed.method_bytes;
+    if (host_len != req->fixed.host_bytes || off + req->fixed.host_bytes > req->tail_len) return false;
+    return memcmp(req->tail + off, host, host_len) == 0;
+}
+
+const inbox_bench_req *inbox_bench_find_host(const inbox_bench *bench, const char *host, uint32_t occur) {
+    uint32_t seen = 0;
+    for (uint32_t index = 0; index < bench->request_count; index++) {
+        if (!inbox_bench_req_host_is(&bench->requests[index], host)) continue;
+        if (seen == occur) return &bench->requests[index];
+        seen += 1U;
+    }
+    return NULL;
+}
+
+bool inbox_bench_req_has_text(const inbox_bench_req *req, const char *needle) {
+    size_t need = strlen(needle);
+    if (need == 0 || need > req->tail_len) return false;
+    for (uint32_t off = 0; off + need <= req->tail_len; off++) {
+        if (memcmp(req->tail + off, needle, need) == 0) return true;
+    }
+    return false;
+}
+
+uint32_t inbox_bench_count_log_kind(const inbox_bench *bench, uint16_t kind) {
+    uint32_t offset = 0;
+    uint32_t found = 0;
+    rawfile_record rec;
+    while (offset < bench->area.used && rawfile_parse(bench->area.bytes + offset, bench->area.used - offset, offset, &rec)) {
+        if (rec.head.kind == kind) found += 1U;
+        offset += rec.size;
+    }
+    return found;
+}
+
+static bool bytes_contain(const unsigned char *haystack, uint32_t hay_len, const char *needle, size_t need) {
+    if (need == 0 || need > hay_len) return false;
+    for (uint32_t off = 0; off + need <= hay_len; off++) {
+        if (memcmp(haystack + off, needle, need) == 0) return true;
+    }
+    return false;
+}
+
+bool inbox_bench_log_lacks(const inbox_bench *bench, const char *forbidden) {
+    uint32_t offset = 0;
+    size_t need = strlen(forbidden);
+    rawfile_record rec;
+    while (offset < bench->area.used && rawfile_parse(bench->area.bytes + offset, bench->area.used - offset, offset, &rec)) {
+        if (bytes_contain(rec.payload, rec.head.len, forbidden, need)) return false;
+        offset += rec.size;
+    }
+    return true;
+}
+
+const mail_messages_book *inbox_bench_mail(const inbox_bench *bench) {
+    uint32_t bytes = 0;
+    uint16_t sel = evplan_selector_named(&bench->plan, 0, "mail.messages");
+    return evplan_state(&bench->plan, 0, sel, &bytes);
+}
+
+const telegram_in_poll *inbox_bench_telegram(const inbox_bench *bench) {
+    uint32_t bytes = 0;
+    uint16_t sel = evplan_selector_named(&bench->plan, 0, "sources.telegram_in");
+    return evplan_state(&bench->plan, 0, sel, &bytes);
+}
+
+const reviews_in_poll *inbox_bench_reviews(const inbox_bench *bench) {
+    uint32_t bytes = 0;
+    uint16_t sel = evplan_selector_named(&bench->plan, 0, "sources.reviews_in");
+    return evplan_state(&bench->plan, 0, sel, &bytes);
+}
+
+const outcall_calls *inbox_bench_outcall(const inbox_bench *bench) {
+    uint32_t bytes = 0;
+    uint16_t sel = evplan_selector_named(&bench->plan, 0, "outcall.calls");
+    return evplan_state(&bench->plan, 0, sel, &bytes);
+}
+
+const outcall_blobs *inbox_bench_outcall_blobs(const inbox_bench *bench) {
+    uint32_t bytes = 0;
+    uint16_t sel = evplan_selector_named(&bench->plan, 0, "outcall.blobs");
+    return evplan_state(&bench->plan, 0, sel, &bytes);
+}

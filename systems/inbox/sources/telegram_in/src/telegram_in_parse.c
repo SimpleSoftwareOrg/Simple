@@ -319,6 +319,7 @@ void telegram_in_on_outcall_answered(const ev_view *view, const ev_head *head,
     telegram_in_parse_work *work = ev_scratch(out, &room_bytes);
     (void)head;
     if (poll == NULL || event == NULL || work == NULL || room_bytes < sizeof *work) return;
+    if (poll->in_flight == 0 || poll->go_active == 0 || event->go_seq != poll->go_seq) return;
     init_work(poll, event, work);
     if (event->outcome != TELEGRAM_IN_DRIVER_ANSWERED) {
         work->outcome = driver_to_outcome(event->outcome);

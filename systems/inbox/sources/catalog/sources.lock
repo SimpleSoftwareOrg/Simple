@@ -101,4 +101,8 @@ range field channel 1 16
 range field mark_utc 0 9223372036854775807
 range field mark_nanos 0 999999999
 range field channel 1 16
-head 24 c7d2ac1b8b2c981e2d69d9c98639a3e931cf7c87a70158ee17d10acdf95737dc
+24 io.blob_stored a2744d8b3a477e2abe88a941deb960852237408b57660752bec5169b57b5932c
+range field system 1 16
+range field source 1 2
+range field outcome 0 4
+head 25 eab2afb01a84d4c4f0cc82e761baffbd8d8524f6745971eb8d09118a14bc3457

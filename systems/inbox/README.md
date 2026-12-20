@@ -1,28 +1,71 @@
 # systems/inbox
 
 `systems/inbox` holds inbound message and thread records as a separate system from `systems/posting`.
-Inbound text is untrusted input and personal data. Message text never enters any event, state slot, or selector.
-Every message refers to its text only by a 32-byte SHA-256 blob hash and a byte count.
+Inbound text is untrusted input and personal data. Message text, display names, and credentials never enter any event,
+state slot, or selector. Every message refers to its text only by a 32-byte SHA-256 hash and a byte count.
 
 Design source: [docs/posting/reading.md](../../docs/posting/reading.md).
 
-## Numbering
+## Numbering and subsystems
 
 System number 8 (after `venue` 1, `money` 2, `outside` 3, `front` 4, `trade` 5, `house` 6, and `posting` 7).
-`reading.md` places inbound messages in a separate system and proposes no number, so 8 is the next free slot.
 
-Subsystems:
-- `mail` (scope 1) — `catalog` (`inbox.mail`) and `messages` (`mail.messages`).
-- `sources` (scope 2) — `catalog` (`inbox.sources`), `telegram_in` (`sources.telegram_in`), and `reviews_in` (`sources.reviews_in`).
+| Subsystem | Scope | Package | Role |
+|---|---:|---|---|
+| `mail` | 1 | `mail/catalog` | 14-entry `inbox.mail` catalog (`clock` library), lock file, tests |
+| `mail` | 1 | `mail/messages` | Pure state module: messages, threads, retention sweep, eviction, selectors, fuzz target |
+| `sources` | 2 | `sources/catalog` | 25-entry `inbox.sources` catalog (`clock`, `io`, `outcall` libraries), lock file, tests |
+| `sources` | 2 | `sources/telegram_in` | Pure Telegram Bot API polling module, request codec, streaming JSON parser, fuzz target |
+| `sources` | 2 | `sources/reviews_in` | Pure business profile reviews polling module with token refresh, parser, fuzz target |
+| `sources` | 2 | `lib/mod/outcall` | Instanced `outcall.queue` (`blobs.system` = 8), one call per service in flight |
+| (root) | - | `system` | Composition root (`inbox_system`), `inbox_blob_fate`, and end-to-end system tests |
 
-## Built so far
+## Routes and host links
 
-- `systems/inbox/mail/catalog` — 14-entry `inbox.mail` catalog (13 own entries plus `clock.tick`), lock file, and tests.
-- `systems/inbox/mail/messages` — pure module with state folds, retention sweep, eviction, selectors, tests, and fuzz target.
-- `systems/inbox/sources/catalog` — 24-entry `inbox.sources` catalog (16 own entries plus `clock` and `outcall` libraries), lock file, and tests.
-- `systems/inbox/sources/telegram_in` — pure Telegram Bot API long-polling module (`sources.telegram_in`), request codec, streaming JSON parser, selectors, tests, and fuzz target.
-- `systems/inbox/sources/reviews_in` — pure business profile reviews polling module (`sources.reviews_in`), request codec with token refresh, streaming JSON parser, selectors, tests, and fuzz target.
+No `ev_route` crosses into or out of another system yet; no application links `systems/inbox`.
+Inside `inbox`, `evwire` and `evreach` forbid self-routes and cross-subsystem handler binds that emit non-wake events,
+so the host loop carries `sources.message_ready` to `mail.receive_message` (identical 136-byte fixed layout).
 
-Not yet built: removable per-text blob driver, reply sending, MCP tool, composition root, and access wrapper.
-A later access-control task guards the `mail.messages` selector using the roles and no-oracle rules of
-`systems/house/shared/house_access`.
+| From | Entry | To | Kind / Role |
+|---|---|---|---|
+| `sources` (`telegram_in`, `reviews_in`) | `sources.message_ready` (outlet) | `mail` (`messages`) | `mail.receive_message` (input, forwarded by host) |
+| `sources` (`telegram_in`, `reviews_in`) | `outcall.want` | `sources` (`outcall.queue`) | Internal subsystem queue request |
+| `sources` (`outcall.queue`) | `outcall.go` | `sources` (`telegram_in`, `reviews_in`) | Internal subsystem dispatch with `go_seq` |
+| `sources` (`telegram_in`, `reviews_in`) | `outcall.request` (outlet) | HTTPS driver | External outgoing call (names secrets only) |
+| HTTPS driver | `outcall.answered` (input) | `sources` (`telegram_in`, `reviews_in`) | External answer routed by `go_seq` |
+| Blob driver | `io.blob_stored` (input) | `sources` (`outcall.queue`) | External blob notification (`outcall.blobs`) |
+| `sources` (`telegram_in`, `reviews_in`) | `outcall.result` | `sources` (`outcall.queue`) | Internal call outcome and `done_arg` |
+| `sources` (`outcall.queue`) | `outcall.done` | `sources` (`telegram_in`, `reviews_in`) | Internal completion and wake trigger |
+| Clock driver | `clock.tick` (inputs) | `mail.messages`, `sources` (all 3) | External time ticks |
+| `sources` (all 3) | `clock.wake` (outlet) | Clock driver | External next-wake hint |
+| Person / host | `mail.mark_seen`, `mail.mark_answered`, `mail.mark_dropped`, `mail.set_retention` (inputs) | `mail.messages` | External state transitions and retention config |
+| Host config | `sources.chat_added`, `sources.chat_removed`, `sources.settings_set`, `sources.reviews_settings` (inputs) | `sources` (`telegram_in`, `reviews_in`) | External allow-list and poll config |
+| `sources` | `sources.poll_started`, `sources.poll_ended`, `sources.text_span`, `sources.review_seen` (outlets) | Host / future slicer | External audit and span observations |
+
+## What is external
+
+- All 14 `inbox.mail` entries and all 25 `inbox.sources` entries are marked `EV_EXTERNAL`.
+- Declared inputs (13): the 6 `mail` inputs, `sources` `clock.tick`, `outcall.answered`, `io.blob_stored`,
+  `chat_added`, `chat_removed`, `settings_set`, and `reviews_settings`.
+- Declared outlets (7): `outcall.request`, `clock.wake`, `message_ready`, `poll_started`, `poll_ended`,
+  `text_span`, and `review_seen`.
+- No secret, raw chat id, reviewer display name, or message/comment text enters any event.
+
+## Retention promise and remaining gap
+
+`mail.messages` removes each message's `text_hash`, `sender_hash`, and `text_bytes` reference once its retention
+deadline passes (default 30 days open, 7 days closed, configurable 1..365 days per channel). It emits
+`mail.message_removed` once per message and keeps the small metadata record in terminal state `removed` (5).
+`inbox_blob_fate(context, hash)` returns `1` while any non-removed message holds `hash`, and `0` once none do.
+
+**Remaining gap:** each message text does not yet have its own removable blob. A driver change is still needed to
+slice each decoded text range from `sources.text_span` and store it under `text_hash` in a removable blob store.
+Until that driver exists, the entire HTTP answer blob is the unit of removal. That means a message text inside a
+shared answer blob can remain on disk until the **last** message in that same answer blob expires (up to 30 days
+after arrival for an open message in the same poll answer, even if another message in that answer was marked
+answered or dropped and reached its 7-day deadline earlier).
+
+## Not yet built
+
+Linking into the club application, the MCP tool, outbound replies, other sources, the per-text removable blob
+driver, and the access-control wrapper using `systems/house/shared/house_access`.

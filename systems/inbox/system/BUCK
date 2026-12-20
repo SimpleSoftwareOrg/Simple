@@ -1,0 +1,85 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "system",
+    srcs = ["inbox_system.c"],
+    headers = ["inbox_system.h"],
+    deps = [
+        "//lib/mod/clock/catalog:catalog",
+        "//lib/mod/io/catalog:catalog",
+        "//lib/mod/outcall:outcall",
+        "//systems/inbox/mail/catalog:catalog",
+        "//systems/inbox/mail/messages:messages",
+        "//systems/inbox/sources/catalog:catalog",
+        "//systems/inbox/sources/reviews_in:reviews_in",
+        "//systems/inbox/sources/telegram_in:telegram_in",
+    ],
+    exported_deps = ["//lib/rt/evdecl:evdecl"],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "bench",
+    srcs = ["tests/inbox_bench.c"],
+    headers = ["tests/inbox_bench.h"],
+    deps = [
+        "//lib/fmt/sha256:sha256",
+        "//lib/mod/io/catalog:catalog",
+    ],
+    exported_deps = [
+        ":system",
+        "//lib/mod/clock/catalog:catalog",
+        "//lib/mod/outcall:outcall",
+        "//lib/rt/evplan:evplan",
+        "//lib/rt/evstep:evstep",
+        "//lib/rt/evwire:evwire",
+        "//lib/sim/simclock:simclock",
+        "//systems/inbox/mail/catalog:catalog",
+        "//systems/inbox/mail/messages:messages",
+        "//systems/inbox/sources/catalog:catalog",
+        "//systems/inbox/sources/reviews_in:reviews_in",
+        "//systems/inbox/sources/telegram_in:telegram_in",
+    ],
+)
+
+c_test(
+    name = "inbox_system_test",
+    srcs = ["tests/inbox_system_test.c"],
+    deps = [
+        ":bench",
+        ":system",
+        "//lib/mod/outcall:outcall",
+        "//systems/inbox/mail/catalog:catalog",
+        "//systems/inbox/mail/messages:messages",
+        "//systems/inbox/sources/catalog:catalog",
+        "//systems/inbox/sources/reviews_in:reviews_in",
+        "//systems/inbox/sources/telegram_in:telegram_in",
+    ],
+)
+
+c_test(
+    name = "inbox_bounds_test",
+    srcs = ["tests/inbox_bounds_test.c"],
+    deps = [
+        ":bench",
+        ":system",
+    ],
+)
+
+c_test(
+    name = "inbox_flow_test",
+    srcs = ["tests/inbox_flow_test.c"],
+    deps = [
+        ":bench",
+        ":system",
+    ],
+)
+
+c_test(
+    name = "inbox_fault_test",
+    srcs = ["tests/inbox_fault_test.c"],
+    deps = [
+        ":bench",
+        ":system",
+    ],
+)
