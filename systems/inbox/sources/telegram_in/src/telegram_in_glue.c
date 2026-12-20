@@ -32,16 +32,22 @@ static void telegram_in_thunk_outcall_done(const ev_view *view, const ev_head *h
     telegram_in_on_outcall_done(view, head, &event, out);
 }
 
-static void telegram_in_poll_thunk_poll_started(void *state, const ev_head *head, const unsigned char *payload) {
-    sources_poll_started event;
+static void telegram_in_poll_thunk_outcall_want(void *state, const ev_head *head, const unsigned char *payload) {
+    outcall_want event;
     memcpy(&event, payload, sizeof event);
-    telegram_in_poll_on_poll_started(state, head, &event);
+    telegram_in_poll_on_outcall_want(state, head, &event);
 }
 
-static void telegram_in_poll_thunk_poll_ended(void *state, const ev_head *head, const unsigned char *payload) {
-    sources_poll_ended event;
+static void telegram_in_poll_thunk_outcall_go(void *state, const ev_head *head, const unsigned char *payload) {
+    outcall_go event;
     memcpy(&event, payload, sizeof event);
-    telegram_in_poll_on_poll_ended(state, head, &event);
+    telegram_in_poll_on_outcall_go(state, head, &event);
+}
+
+static void telegram_in_poll_thunk_outcall_result(void *state, const ev_head *head, const unsigned char *payload) {
+    outcall_result event;
+    memcpy(&event, payload, sizeof event);
+    telegram_in_poll_on_outcall_result(state, head, &event);
 }
 
 static void telegram_in_poll_thunk_offset_advanced(void *state, const ev_head *head, const unsigned char *payload) {
@@ -127,10 +133,12 @@ static const ev_handler telegram_in_handlers[] = {
 };
 
 static const ev_fold telegram_in_poll_folds[] = {
-    {.kind = SOURCES_POLL_STARTED, .least = sizeof(sources_poll_started), .entry = &sources_poll_started_entry,
-     .fold = telegram_in_poll_thunk_poll_started},
-    {.kind = SOURCES_POLL_ENDED, .least = sizeof(sources_poll_ended), .entry = &sources_poll_ended_entry,
-     .fold = telegram_in_poll_thunk_poll_ended},
+    {.kind = SOURCES_OUTCALL_WANT, .least = sizeof(outcall_want), .entry = &outcall_want_entry,
+     .fold = telegram_in_poll_thunk_outcall_want},
+    {.kind = SOURCES_OUTCALL_GO, .least = sizeof(outcall_go), .entry = &outcall_go_entry,
+     .fold = telegram_in_poll_thunk_outcall_go},
+    {.kind = SOURCES_OUTCALL_RESULT, .least = sizeof(outcall_result), .entry = &outcall_result_entry,
+     .fold = telegram_in_poll_thunk_outcall_result},
     {.kind = SOURCES_OFFSET_ADVANCED, .least = sizeof(sources_offset_advanced), .entry = &sources_offset_advanced_entry,
      .fold = telegram_in_poll_thunk_offset_advanced},
     {.kind = SOURCES_CHAT_ADDED, .least = sizeof(sources_chat_change), .entry = &sources_chat_added_entry,

@@ -60,6 +60,7 @@ typedef struct telegram_in_counts {
 typedef struct telegram_in_poll {
     uint8_t allow[SOURCES_ALLOW_CAP][SOURCES_HASH_BYTES];
     int64_t next_offset;
+    uint64_t go_seq;
     uint32_t allow_count;
     uint32_t period_s;
     uint32_t left_s;
@@ -75,7 +76,8 @@ typedef struct telegram_in_poll {
     uint8_t in_flight;
     uint8_t stopped_reason;
     uint8_t tick_seen;
-    uint8_t reserved[2];
+    uint8_t go_active;
+    uint8_t reserved[1];
 } telegram_in_poll;
 
 typedef struct telegram_in_state {
@@ -84,8 +86,8 @@ typedef struct telegram_in_state {
 
 _Static_assert(sizeof(telegram_in_arg) == OUTCALL_ARG_BYTES, "telegram_in_arg is 56 bytes");
 _Static_assert(sizeof(telegram_in_done_arg) == OUTCALL_DONE_ARG_BYTES, "telegram_in_done_arg is 48 bytes");
-_Static_assert(sizeof(telegram_in_poll) == 2096, "telegram_in_poll is 2096 bytes");
-_Static_assert(sizeof(telegram_in_state) == 2096, "telegram_in_state is 2096 bytes");
+_Static_assert(sizeof(telegram_in_poll) == 2104, "telegram_in_poll is 2104 bytes");
+_Static_assert(sizeof(telegram_in_state) == 2104, "telegram_in_state is 2104 bytes");
 
 extern const ev_module telegram_in_module;
 

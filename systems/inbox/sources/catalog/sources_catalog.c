@@ -1,6 +1,7 @@
 #include "systems/inbox/sources/catalog/sources_catalog.h"
 
 #include "lib/mod/clock/catalog/clock_catalog.h"
+#include "lib/mod/io/catalog/io_catalog.h"
 #include "lib/mod/outcall/catalog/outcall_catalog.h"
 
 static const ev_entry *const sources_entries[] = {
@@ -28,10 +29,12 @@ static const ev_entry *const sources_entries[] = {
     &sources_reviews_settings_entry,
     &sources_reviews_page_entry,
     &sources_reviews_mark_entry,
+    &io_blob_stored_entry,
 };
 
 static const ev_catalog *const sources_libraries[] = {
     &clock_library,
+    &io_library,
     &outcall_library,
 };
 

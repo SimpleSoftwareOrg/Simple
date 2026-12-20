@@ -32,16 +32,10 @@ static void reviews_in_thunk_outcall_done(const ev_view *view, const ev_head *he
     reviews_in_on_outcall_done(view, head, &event, out);
 }
 
-static void reviews_in_poll_thunk_poll_started(void *state, const ev_head *head, const unsigned char *payload) {
-    sources_poll_started event;
+static void reviews_in_poll_thunk_outcall_result(void *state, const ev_head *head, const unsigned char *payload) {
+    outcall_result event;
     memcpy(&event, payload, sizeof event);
-    reviews_in_poll_on_poll_started(state, head, &event);
-}
-
-static void reviews_in_poll_thunk_poll_ended(void *state, const ev_head *head, const unsigned char *payload) {
-    sources_poll_ended event;
-    memcpy(&event, payload, sizeof event);
-    reviews_in_poll_on_poll_ended(state, head, &event);
+    reviews_in_poll_on_outcall_result(state, head, &event);
 }
 
 static void reviews_in_poll_thunk_settings(void *state, const ev_head *head, const unsigned char *payload) {
@@ -145,10 +139,6 @@ static const ev_handler reviews_in_handlers[] = {
 };
 
 static const ev_fold reviews_in_poll_folds[] = {
-    {.kind = SOURCES_POLL_STARTED, .least = sizeof(sources_poll_started), .entry = &sources_poll_started_entry,
-     .fold = reviews_in_poll_thunk_poll_started},
-    {.kind = SOURCES_POLL_ENDED, .least = sizeof(sources_poll_ended), .entry = &sources_poll_ended_entry,
-     .fold = reviews_in_poll_thunk_poll_ended},
     {.kind = SOURCES_REVIEWS_SETTINGS, .least = sizeof(sources_reviews_settings),
      .entry = &sources_reviews_settings_entry, .fold = reviews_in_poll_thunk_settings},
     {.kind = SOURCES_REVIEWS_STOPPED, .least = sizeof(sources_reviews_stopped),
@@ -167,6 +157,8 @@ static const ev_fold reviews_in_poll_folds[] = {
      .fold = reviews_in_poll_thunk_outcall_want},
     {.kind = SOURCES_OUTCALL_GO, .least = sizeof(outcall_go), .entry = &outcall_go_entry,
      .fold = reviews_in_poll_thunk_outcall_go},
+    {.kind = SOURCES_OUTCALL_RESULT, .least = sizeof(outcall_result), .entry = &outcall_result_entry,
+     .fold = reviews_in_poll_thunk_outcall_result},
     {.kind = SOURCES_OUTCALL_DONE, .least = sizeof(outcall_done), .entry = &outcall_done_entry,
      .fold = reviews_in_poll_thunk_outcall_done},
 };

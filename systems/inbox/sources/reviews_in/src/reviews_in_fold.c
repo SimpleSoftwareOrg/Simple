@@ -53,13 +53,9 @@ static void reset_poll_counts(reviews_in_poll *poll) {
     poll->retry_after_refresh = 0;
 }
 
-void reviews_in_poll_on_poll_started(void *state, const ev_head *head, const sources_poll_started *event) {
-    reviews_in_poll *poll = state;
-    (void)head;
-    if (poll == NULL || event == NULL) return;
-    poll->in_flight = 1;
+static void begin_poll_from_want(reviews_in_poll *poll, uint32_t call) {
     poll->poll_active = 1;
-    poll->call = event->call;
+    poll->call = call;
     poll->page_index = 1;
     poll->page_token_bytes = 0;
     poll->has_pending_newest = 0;
@@ -70,19 +66,18 @@ void reviews_in_poll_on_poll_started(void *state, const ev_head *head, const sou
     reset_poll_counts(poll);
 }
 
-void reviews_in_poll_on_poll_ended(void *state, const ev_head *head, const sources_poll_ended *event) {
-    reviews_in_poll *poll = state;
-    (void)head;
-    if (poll == NULL || event == NULL) return;
+static void close_poll_state(reviews_in_poll *poll, const outcall_result *event) {
+    reviews_in_done_arg done_arg;
+    memcpy(&done_arg, event->done_arg, sizeof done_arg);
     poll->poll_active = 0;
     poll->page_index = 0;
     poll->page_token_bytes = 0;
     poll->refresh_pending = 0;
     poll->retry_after_refresh = 0;
-    poll->last_reviews = event->updates;
-    poll->last_accepted = event->accepted;
-    poll->last_dropped = event->dropped;
-    poll->last_no_text = event->no_text;
+    poll->last_reviews = done_arg.reviews;
+    poll->last_accepted = done_arg.accepted;
+    poll->last_dropped = done_arg.dropped;
+    poll->last_no_text = done_arg.no_text;
     if (event->outcome == OUTCALL_OUTCOME_LIMITED) {
         poll->left_s = reviews_in_clamp_retry(event->retry_after_s, reviews_in_effective_period(poll));
     }
@@ -107,6 +102,8 @@ void reviews_in_poll_on_stopped(void *state, const ev_head *head, const sources_
     if (poll->stopped_reason == SOURCES_STOP_NONE) poll->stopped_reason = event->reason;
     poll->in_flight = 0;
     poll->poll_active = 0;
+    poll->go_active = 0;
+    poll->go_seq = 0;
     poll->refresh_pending = 0;
     poll->retry_after_refresh = 0;
     poll->wake_s = 0;
@@ -198,6 +195,9 @@ void reviews_in_poll_on_outcall_want(void *state, const ev_head *head, const out
     reviews_in_poll *poll = state;
     (void)head;
     if (poll == NULL || event == NULL || event->service != SOURCES_SERVICE_REVIEWS) return;
+    if (event->operation == SOURCES_OP_LIST_REVIEWS && poll->poll_active == 0) {
+        begin_poll_from_want(poll, event->call);
+    }
     poll->in_flight = 1;
     if (event->operation == SOURCES_OP_REFRESH_TOKEN) {
         poll->refresh_pending = 1;
@@ -208,17 +208,30 @@ void reviews_in_poll_on_outcall_want(void *state, const ev_head *head, const out
 
 void reviews_in_poll_on_outcall_go(void *state, const ev_head *head, const outcall_go *event) {
     reviews_in_poll *poll = state;
-    (void)head;
-    if (poll == NULL || event == NULL || event->service != SOURCES_SERVICE_REVIEWS) return;
+    if (poll == NULL || head == NULL || event == NULL) return;
+    if (event->service != SOURCES_SERVICE_REVIEWS) return;
     poll->in_flight = 1;
+    poll->go_seq = head->seq;
+    poll->go_active = 1;
     poll->refresh_pending = event->operation == SOURCES_OP_REFRESH_TOKEN ? 1U : 0U;
     if (event->operation == SOURCES_OP_LIST_REVIEWS) poll->retry_after_refresh = 0;
+}
+
+void reviews_in_poll_on_outcall_result(void *state, const ev_head *head, const outcall_result *event) {
+    reviews_in_poll *poll = state;
+    (void)head;
+    if (poll == NULL || event == NULL) return;
+    if (poll->go_active == 0 || event->go_seq != poll->go_seq) return;
+    if (event->commands != 0) return;
+    close_poll_state(poll, event);
 }
 
 void reviews_in_poll_on_outcall_done(void *state, const ev_head *head, const outcall_done *event) {
     reviews_in_poll *poll = state;
     (void)head;
     if (poll == NULL || event == NULL || event->service != SOURCES_SERVICE_REVIEWS) return;
+    poll->go_active = 0;
+    poll->go_seq = 0;
     if (event->operation == SOURCES_OP_REFRESH_TOKEN) poll->refresh_pending = 0;
     if (event->outcome == OUTCALL_OUTCOME_LOST || event->outcome == OUTCALL_OUTCOME_UNKNOWN) {
         poll->poll_active = 0;

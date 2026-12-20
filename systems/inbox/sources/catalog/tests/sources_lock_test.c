@@ -21,7 +21,7 @@ static void t_sources_lock_matches(ctest_t *test) {
 static void t_sources_lock_is_stale_when_entry_removed(ctest_t *test) {
     evcat_lock_report report;
     ev_catalog shorter = sources_catalog;
-    shorter.entry_count = 23;
+    shorter.entry_count = 24;
     CHECK_EQ_I64(test, evcat_lock_check(&shorter, sources_lock, sources_lock_len, &report),
                  EVCAT_LOCK_ENTRY_REMOVED);
 }

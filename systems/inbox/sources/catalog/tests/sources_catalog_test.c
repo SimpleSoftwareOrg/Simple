@@ -2,6 +2,7 @@
 
 #include "ctest/ctest.h"
 #include "lib/mod/clock/catalog/clock_catalog.h"
+#include "lib/mod/io/catalog/io_catalog.h"
 #include "lib/mod/outcall/catalog/outcall_catalog.h"
 #include "lib/rt/evcat/evcat.h"
 #include "systems/inbox/sources/catalog/sources_catalog.h"
@@ -10,10 +11,11 @@ static void t_catalog_identity_and_counts_pinned(ctest_t *test) {
     CHECK_EQ_STR(test, sources_catalog.name, "inbox.sources");
     CHECK_EQ_U64(test, sources_catalog.scope, 2);
     CHECK_EQ_U64(test, SOURCES_SYSTEM_NUMBER, 8);
-    CHECK_EQ_U64(test, sources_catalog.entry_count, 24);
-    CHECK_EQ_U64(test, sources_catalog.library_count, 2);
+    CHECK_EQ_U64(test, sources_catalog.entry_count, 25);
+    CHECK_EQ_U64(test, sources_catalog.library_count, 3);
     CHECK(test, sources_catalog.libraries[0] == &clock_library);
-    CHECK(test, sources_catalog.libraries[1] == &outcall_library);
+    CHECK(test, sources_catalog.libraries[1] == &io_library);
+    CHECK(test, sources_catalog.libraries[2] == &outcall_library);
 }
 
 static void t_entry_kinds_and_names_pinned(ctest_t *test) {
@@ -47,6 +49,8 @@ static void t_review_kinds_and_names_pinned(ctest_t *test) {
     CHECK_EQ_U64(test, SOURCES_REVIEWS_MARK, 8215);
     CHECK_EQ_STR(test, sources_catalog.entries[18]->name, "sources.review_seen");
     CHECK_EQ_STR(test, sources_catalog.entries[23]->name, "sources.reviews_mark");
+    CHECK_EQ_U64(test, SOURCES_IO_BLOB_STORED, 8216);
+    CHECK_EQ_STR(test, sources_catalog.entries[24]->name, "io.blob_stored");
 }
 
 static void t_struct_sizes_and_offsets_pinned(ctest_t *test) {

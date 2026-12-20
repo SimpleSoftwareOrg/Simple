@@ -128,9 +128,24 @@ static bool size_to_u32(size_t value, uint32_t limit, uint32_t *out) {
     return true;
 }
 
+static void ensure_active_go(void) {
+    outcall_go go_event;
+    if (module_state.poll.stopped_reason != SOURCES_STOP_NONE) return;
+    if (module_state.poll.in_flight == 0 || module_state.poll.go_active != 0) return;
+    memset(&go_event, 0, sizeof go_event);
+    go_event.call = module_state.poll.call;
+    go_event.service = SOURCES_SERVICE_TELEGRAM;
+    go_event.operation = SOURCES_OP_GET_UPDATES;
+    go_event.budget_ms = TELEGRAM_IN_REQUEST_BUDGET_MS;
+    go_event.attempt = 1;
+    evtest_event wrapped = {.kind = SOURCES_OUTCALL_GO, .len = sizeof go_event, .payload = &go_event,
+                            .time_us = (int64_t)BENCH_BASE_TIME_S * 1000000, .stored = true};
+    (void)evtest_kit_fold(&kit_store, &wrapped);
+}
+
 static void fill_answer_head(const bench_answer_spec *spec, uint32_t tail_len, outcall_answered *head) {
     memset(head, 0, sizeof *head);
-    head->go_seq = 1;
+    head->go_seq = module_state.poll.go_active != 0 ? module_state.poll.go_seq : 1;
     head->retry_after_s = spec->retry_after_s;
     head->body_bytes = tail_len;
     head->status = spec->status;
@@ -145,6 +160,7 @@ bool telegram_in_bench_answer(const bench_answer_spec *spec) {
     uint32_t tail_len = spec->in_blob != 0 ? 0U : spec->body_len;
     uint32_t total = 0;
     if (sizeof head + tail_len > sizeof answer_room) return false;
+    ensure_active_go();
     fill_answer_head(spec, tail_len, &head);
     memcpy(answer_room, &head, sizeof head);
     if (tail_len > 0 && spec->body != NULL) memcpy(answer_room + sizeof head, spec->body, tail_len);

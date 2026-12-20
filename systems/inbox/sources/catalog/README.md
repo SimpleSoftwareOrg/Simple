@@ -1,8 +1,8 @@
 # inbox.sources catalog
 
 The catalog of the `sources` subsystem of `systems/inbox` (system 8, scope 2, kinds from 8192).
-All 24 entries are external and consumed. It imports `clock_library` (`lib/mod/clock/catalog`) and
-`outcall_library` (`lib/mod/outcall/catalog`).
+All 25 entries are external and consumed. It imports `clock_library` (`lib/mod/clock/catalog`),
+`io_library` (`lib/mod/io/catalog`), and `outcall_library` (`lib/mod/outcall/catalog`).
 No own entry carries a secret, a raw chat id, a reviewer display name, or any comment/message text byte.
 Only `sources.reviews_page` carries a variable text tail (the percent-encoded opaque pagination cursor, up to 1,024 B).
 
@@ -36,6 +36,7 @@ Design source: [docs/posting/reading.md](../../../../docs/posting/reading.md).
 | 21 | 8213 | `sources.reviews_settings` | 8 | `period_s` (60..86400), `cold_start_days` (0..90), `channel` (1..16) |
 | 22 | 8214 | `sources.reviews_page` | 32+tail | Percent-encoded `nextPageToken` tail (max 1024 B), pending newest timestamp, page index (0..3), and running counts |
 | 23 | 8215 | `sources.reviews_mark` | 24 | `mark_utc` (0..`INT64_MAX`), `mark_nanos` (0..999999999), `call`, `channel` (1..16) |
+| 24 | 8216 | `io.blob_stored` | 56 | From `io_library` (slot 5 of `outcall.queue`) |
 
 ## Allow-list hashing
 

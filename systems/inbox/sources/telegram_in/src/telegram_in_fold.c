@@ -53,23 +53,35 @@ static uint32_t find_allow_slot(const telegram_in_poll *poll, const uint8_t chat
     return SOURCES_ALLOW_CAP;
 }
 
-void telegram_in_poll_on_poll_started(void *state, const ev_head *head, const sources_poll_started *event) {
+void telegram_in_poll_on_outcall_want(void *state, const ev_head *head, const outcall_want *event) {
     telegram_in_poll *poll = state;
     (void)head;
-    if (poll == NULL || event == NULL) return;
+    if (poll == NULL || event == NULL || event->service != SOURCES_SERVICE_TELEGRAM) return;
     poll->in_flight = 1;
     poll->call = event->call;
     poll->left_s = telegram_in_effective_period(poll);
 }
 
-void telegram_in_poll_on_poll_ended(void *state, const ev_head *head, const sources_poll_ended *event) {
+void telegram_in_poll_on_outcall_go(void *state, const ev_head *head, const outcall_go *event) {
     telegram_in_poll *poll = state;
+    if (poll == NULL || head == NULL || event == NULL) return;
+    if (event->service != SOURCES_SERVICE_TELEGRAM) return;
+    poll->in_flight = 1;
+    poll->go_seq = head->seq;
+    poll->go_active = 1;
+}
+
+void telegram_in_poll_on_outcall_result(void *state, const ev_head *head, const outcall_result *event) {
+    telegram_in_poll *poll = state;
+    telegram_in_done_arg done_arg;
     (void)head;
     if (poll == NULL || event == NULL) return;
-    poll->last_updates = event->updates;
-    poll->last_accepted = event->accepted;
-    poll->last_dropped = event->dropped;
-    poll->last_no_text = event->no_text;
+    if (poll->go_active == 0 || event->go_seq != poll->go_seq) return;
+    memcpy(&done_arg, event->done_arg, sizeof done_arg);
+    poll->last_updates = done_arg.updates;
+    poll->last_accepted = done_arg.accepted;
+    poll->last_dropped = done_arg.dropped;
+    poll->last_no_text = done_arg.no_text;
     if (event->outcome == OUTCALL_OUTCOME_LIMITED) {
         poll->left_s = telegram_in_clamp_retry(event->retry_after_s, telegram_in_effective_period(poll));
     }
@@ -131,6 +143,8 @@ void telegram_in_poll_on_stopped(void *state, const ev_head *head, const sources
     if (event->reason != SOURCES_STOP_CONFLICT && event->reason != SOURCES_STOP_UNAUTHORIZED) return;
     if (poll->stopped_reason == SOURCES_STOP_NONE) poll->stopped_reason = event->reason;
     poll->in_flight = 0;
+    poll->go_active = 0;
+    poll->go_seq = 0;
     poll->wake_s = TELEGRAM_IN_DEFAULT_WAKE_S;
 }
 
@@ -163,6 +177,8 @@ void telegram_in_poll_on_outcall_done(void *state, const ev_head *head, const ou
     if (poll == NULL || event == NULL) return;
     if (event->service != SOURCES_SERVICE_TELEGRAM) return;
     poll->in_flight = 0;
+    poll->go_active = 0;
+    poll->go_seq = 0;
     if (event->outcome == OUTCALL_OUTCOME_LIMITED) {
         poll->left_s = telegram_in_clamp_retry(event->retry_after_s, telegram_in_effective_period(poll));
     } else {
