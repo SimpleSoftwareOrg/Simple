@@ -51,22 +51,58 @@ quarantined tests that passed, whose lines should go.
 
 ## Club byte-identity check
 
-`simple//tools/e2e/app:new_same_bytes_test` plays a fixed club session (`tools/e2e/app/same/session.case`) on `simfs` from no file,
-with reads, writes, outgoing calls to iCash, D1 and Viva (each delayed 1 s in `serve` so clock ticks overlap queued HTTPS calls), stored
-blobs and a `crash` restart, and checks the SHA-256 of `data/events.raw` and every file in `blobs/` against the checked-in reference
-`tools/e2e/app/same/digests.txt`. Because the test depends on `//apps/club/clubd:root` and `//lib/sim/hostsim`, Buck2 reverse-dependency
-selection runs it on pull requests touching the host code that runs under `hostsim` (`lib/drv`, `lib/rt/evhost`, `lib/sim`, and the
-root's wiring, including `lib/drv/rootslots`, `lib/drv/rootserve`, `lib/sim/hostsim` and `lib/rt/evhost`) with no workflow change.
-Only a pull request that changes club code (`apps/club/`, the club's `systems/`, `lib/mod/`, catalogs) and none of those host paths may
-update `digests.txt`; a pull request touching a host path must leave it unchanged. In the last 30 days, 1,531 of 3,090 commits
-(about 50%) touched `apps/club`, `systems` or `lib/mod`; many of those are refactors or read/view helpers that keep the bytes identical,
-while commits changing catalogs, emitted records or sync behaviour (roughly a third to half of club commits) would update `digests.txt`.
-Because `hostsim` replaces the clock, network, files and transport, no `lib/io` code runs in the session:
-`b2 cquery --target-platforms toolchains//:linux_release "deps(simple//tools/e2e/app:new_same_bytes_test)"` shows the test still links
-`lib/io/posix_fs`, `lib/io/posix_net`, `lib/io/posix_clock`, `lib/io/posix_listen`, `lib/io/posix_rand`, `lib/io/httpsx` and
-`lib/io/tls_stream` (through `//apps/club/clubd:root` and `//lib/sim/hostsim`), so a pull request changing any of them selects this test
-and the test passes whatever the change does. It also cannot catch driver reorderings that its session does not put into the same turn
-(such as `ROOT_SLOT_BLOBS` vs `ROOT_SLOT_HTTPS` or `ROOT_SLOT_CLOCK` vs `ROOT_SLOT_CONSOLE`).
+`tools/e2e/same-bytes.sh <base-commit>` builds `simple//tools/e2e/app:same_bytes_print` at `<base-commit>` (in a temporary
+`git worktree` under `buck-out/same-bytes/`) and in the working tree, runs each, and diffs the sorted SHA-256 listings of
+`data/events.raw` and every file in `blobs/` from the fixed club session `tools/e2e/app/same/session.case` (fresh start on
+`simfs` from no file, reads, writes, outgoing calls to iCash, D1 and Viva, stored blobs and a
+`crash` restart). There is no checked-in reference file. Rule: a pull request that touches a host path that runs under
+`hostsim` (`lib/drv/`, `lib/rt/evhost/`, `lib/sim/`, the root's wiring) must give the same listing at its base and its head;
+club changes are free to change the bytes and need do nothing. Alongside this byte comparison,
+`simple//lib/drv/root:root_order_test` (`lib/drv/root/tests/root_order_test.c`) checks the driver table order directly from
+`root_loop_init`; together they are the guard for host changes. If the base commit resolves and a successful `git ls-tree`
+confirms `tools/e2e/same-bytes.sh` does not exist there, the script prints
+`base has no same-bytes target: nothing to compare` and exits 0; if the base has that script, the head script builds the
+printer target at both sides and any failure to build or run it is exit 2. Exit codes: 0 when the listings are equal or the
+resolved base has no `tools/e2e/same-bytes.sh`; 1 when the two listings differ (the differing lines are printed); 2 on bad
+usage, a base that does not resolve to a commit in the clone (`git rev-parse --verify --quiet "$base^{commit}"`), any git
+error (missing or corrupt object, partial clone without lazy fetch), a missing `.buckroot` in the base tree, a missing or
+dirty `gate/` work tree or a `gate/` HEAD differing from the index pin, a printer path outside that side's `buck-out` (or,
+for the head, inside `buck-out/same-bytes/`), an empty listing or one without `data/events.raw`, or a build or printer run
+that fails on either side (one line on standard error naming what failed). On every run without a remote cache, the base
+build in its fresh worktree fetches the toolchain archives again (~1.69 GB compressed: LLVM 19.1.7 ~1.65 GB, `llvm-libs`
+~10 MB, Debian bullseye sysroot ~19 MB, `libgcc-10-dev` ~2.3 MB); the script prints that notice to standard error. CI runs
+the script only when it is hooked into the workflow (that hook is not part of this change). Alongside it,
+`simple//tools/e2e/app:new_same_bytes_test` runs the same session twice from no file as a determinism test, and its
+`coverage` test asserts `starts == 2`, iCash/D1/Viva/blob/outside calls answered, and per-step success via
+`newkit_line_starts` for the first `sync.run` (step 2), `cash.add` (step 5, `5 0 Added entry 1.`) and the second `sync.run`
+(step 11).
+What the check cannot see:
+- No `lib/io` code runs under `hostsim`, which replaces the clock, network, files and transport:
+  `b2 cquery --target-platforms toolchains//:linux_release "deps(simple//tools/e2e/app:new_same_bytes_test)"` shows it still
+  links `lib/io/cabundle` (`cacert`, `cacert__gen`), `lib/io/httpsx`, `lib/io/posix_clock`, `lib/io/posix_fs`,
+  `lib/io/posix_listen`, `lib/io/posix_net`, `lib/io/posix_rand`, `lib/io/rs256` and `lib/io/tls_stream` (through
+  `//apps/club/clubd:root` and `//lib/sim/hostsim`), so a pull request changing any of them selects the test without being
+  checked by it.
+- The `crash` step (`new_restart` / `hostsim_crash`) happens at a settled point between file calls, so a lost sync, a reordered
+  write and sync, torn or partial appends, and disk-full handling are not seen (no `simfs_fault` is set).
+- Drivers that push no input in the session: `ROOT_SLOT_DROP`, `ROOT_SLOT_MEDIA`, `ROOT_SLOT_EXPORTS` and
+  `ROOT_SLOT_CONSOLE`.
+- File modes (`simfs_mode`) and the secrets place (`HOSTSIM_PLACE_SECRETS`) are not included in the listing.
+- The byte comparison does not see a swap of two drivers that never push into the same system's inbox in one turn (the run
+  steps systems round-robin and takes one input per system per pass in inbox order). A socket-and-clock reorder is caught by
+  `root_order_test`; what neither check sees is a change in how or when the socket and the clock push in one turn (the session
+  has no turn where both push into Front's inbox; accepted limit, no change to the case format). A blobs-and-HTTPS reorder is
+  caught by `root_order_test`; what neither check sees is a change in how or when the blobs and the HTTPS drivers push in one
+  turn (the session has no turn where both push into Outside's inbox). In this session, M2 (`ROOT_SLOT_CLOCK` moved to just
+  before `ROOT_SLOT_SOCKET`) is caught (exit 1) because the clock leaves slot 0 and turns behind HTTPS; M3 (`ROOT_SLOT_CLOCK`
+  and `ROOT_SLOT_CONSOLE` swapped) is not seen (exit 0, console pushes no input); M1 (`ROOT_SLOT_BLOBS` and `ROOT_SLOT_HTTPS`
+  swapped) is not seen (exit 0) because after the restart at most 3 of Outside's 4 tick bindings are asked at once, so the
+  clock cannot fill its 4-entry inbox. In the first boot the clock advances that would fill it end the case unsettled.
+  `simple//lib/drv/root:root_order_test` covers the table order itself (failing on M1, M3 and any other reorder until the
+  test's list is updated); together with `same-bytes.sh` it is the guard for host changes. The order test checks the slot
+  table only: a change in the turn logic of `lib/drv/loop` (for example iterating the drivers in another order, or how slot
+  0's held input is offered first) is invisible to it, and the byte comparison sees such a change only where the session has
+  same-inbox overlaps (the clock and HTTPS into Outside).
 
 ## Reproduce a shard locally
 

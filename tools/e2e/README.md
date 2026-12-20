@@ -13,6 +13,7 @@ pins the reply texts it is about.
 | `seeds` | the seed event file of the dump's tests and the speed test |
 | `golden` | the old server's tool rows, frozen |
 | `keys` | the key fixture |
+| `same-bytes.sh` | compares the club's `data/events.raw` and `blobs/` SHA-256 listing at a base commit against the working tree (`app/same/session.case`) |
 
 ## The kits
 

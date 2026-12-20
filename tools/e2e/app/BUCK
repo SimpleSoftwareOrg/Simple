@@ -223,14 +223,26 @@ c_test(
 
 c_embed(name = "same_case", src = "same/session.case", symbol = "e2e_same_case", max_bytes = 4096, nul = True)
 
-c_embed(name = "same_digests", src = "same/digests.txt", symbol = "e2e_same_digests", max_bytes = 65536)
+c_library(
+    name = "samebytes",
+    srcs = ["tests/samebytes.c"],
+    headers = ["tests/samebytes.h"],
+    deps = [
+        ":newkit",
+        ":same_case",
+        "//lib/fmt/sha256:sha256",
+    ],
+    exported_deps = ["//lib/base/core:core"],
+)
+
+c_binary(
+    name = "same_bytes_print",
+    srcs = ["tests/same_bytes_main.c"],
+    deps = [":samebytes"],
+)
 
 c_test(
     name = "new_same_bytes_test",
     srcs = ["tests/new_same_bytes_test.c"],
-    deps = _KIT + [
-        ":same_case",
-        ":same_digests",
-        "//lib/fmt/sha256:sha256",
-    ],
+    deps = [":samebytes"],
 )
