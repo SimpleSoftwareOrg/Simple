@@ -18,7 +18,8 @@ c_library(
     deps = [
         "//lib/fmt/jutf8:jutf8",
         "//systems/posting/editorial/editorial_rules:rules",
-        "//systems/posting/system:system",
+        "//systems/posting/foreign:foreign",
+        "//systems/venue/calendar/catalog:catalog",
     ],
     exported_deps = [
         "//lib/base/core:core",
@@ -30,6 +31,7 @@ c_library(
         "//systems/posting/editorial/catalog:catalog",
         "//systems/posting/editorial/posts:posts",
         "//systems/posting/editorial/schedule:schedule",
+        "//systems/posting/system:system",
     ],
     visibility = ["PUBLIC"],
 )
@@ -56,7 +58,9 @@ c_library(
         "//lib/sim/simfs:simfs",
         "//systems/posting/editorial/editorial_rules:rules",
         "//systems/posting/editorial/publications:publications",
+        "//systems/posting/foreign:foreign",
         "//systems/posting/system:system",
+        "//systems/venue/calendar/catalog:catalog",
     ],
     exported_deps = [
         ":postshadow_lib",

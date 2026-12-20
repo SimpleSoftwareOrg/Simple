@@ -43,9 +43,12 @@ typedef struct postshadow_kit_lines {
 } postshadow_kit_lines;
 
 bool postshadow_kit_open(void);
+bool postshadow_kit_open_posting_only(void);
 bool postshadow_kit_open_empty_fs(void);
 void postshadow_kit_close(void);
 bool postshadow_kit_add_draft(const postshadow_kit_draft *spec);
+bool postshadow_kit_add_routed_calendar_draft(uint8_t event_tag, uint8_t channel,
+                                              const char lang[EDITORIAL_LANG_BYTES], const char *desc_en);
 bool postshadow_kit_finish_log(void);
 postshadow_log_source postshadow_kit_log_source(void);
 postshadow_work *postshadow_kit_work(void);

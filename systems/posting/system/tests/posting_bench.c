@@ -14,22 +14,68 @@ static int64_t bench_time_us(posting_bench *bench) {
     return wall.sec * 1000000 + (int64_t)wall.ms * 1000;
 }
 
+static const ev_subsystem bench_venue_subsystems[] = {
+    {.name = "calendar", .catalog = &calendar_catalog, .instances = NULL, .instance_count = 0},
+};
+
+static const ev_kind_ref bench_venue_inputs[] = {
+    {CALENDAR_EVENT_SET, &calendar_event_set_entry},
+    {CALENDAR_EVENT_NAMED, &calendar_event_named_entry},
+    {CALENDAR_EVENT_SLUGGED, &calendar_event_slugged_entry},
+    {CALENDAR_EVENT_REMOVED, &calendar_event_removed_entry},
+    {CALENDAR_EVENT_CONTENT_SET, &calendar_event_content_set_entry},
+    {CALENDAR_EVENT_TICKETS_SET, &calendar_event_tickets_set_entry},
+    {CALENDAR_EVENT_IMAGES_SET, &calendar_event_images_set_entry},
+};
+
+static const ev_system bench_venue_stub = {
+    .name = "venue_stub",
+    .subsystems = bench_venue_subsystems,
+    .subsystem_count = 1,
+    .inputs = bench_venue_inputs,
+    .input_count = sizeof bench_venue_inputs / sizeof bench_venue_inputs[0],
+    .step_bytes = 65536,
+    .inbox_bytes = 32768,
+    .inbox_inputs = 8,
+};
+
+static const ev_route bench_routes[] = {
+    {1, CALENDAR_EVENT_SET, 0, POSTING_FOREIGN_CALENDAR_EVENT_SET, &calendar_event_set_entry, false},
+    {1, CALENDAR_EVENT_NAMED, 0, POSTING_FOREIGN_CALENDAR_EVENT_NAMED, &calendar_event_named_entry, false},
+    {1, CALENDAR_EVENT_SLUGGED, 0, POSTING_FOREIGN_CALENDAR_EVENT_SLUGGED, &calendar_event_slugged_entry, false},
+    {1, CALENDAR_EVENT_REMOVED, 0, POSTING_FOREIGN_CALENDAR_EVENT_REMOVED, &calendar_event_removed_entry, false},
+    {1, CALENDAR_EVENT_CONTENT_SET, 0, POSTING_FOREIGN_CALENDAR_EVENT_CONTENT_SET,
+     &calendar_event_content_set_entry, false},
+    {1, CALENDAR_EVENT_TICKETS_SET, 0, POSTING_FOREIGN_CALENDAR_EVENT_TICKETS_SET,
+     &calendar_event_tickets_set_entry, false},
+    {1, CALENDAR_EVENT_IMAGES_SET, 0, POSTING_FOREIGN_CALENDAR_EVENT_IMAGES_SET,
+     &calendar_event_images_set_entry, false},
+};
+
+static void reset_bench_clock(posting_bench *bench) {
+    bench->area = (evstep_area){.bytes = bench_area, .used = 0, .cap = sizeof bench_area};
+    simclock_init(&bench->clock, 1000u);
+    simclock_wall_set(&bench->clock, POSTING_BENCH_START_UTC, 0u);
+    bench->next_seq = 1u;
+    bench->next_origin_seq = 1u;
+}
+
 bool posting_bench_open(posting_bench *bench, evwire_mode mode, evwire_report *report) {
     evplan_args args;
     memset(bench, 0, sizeof *bench);
     memset(bench_area, 0, sizeof bench_area);
     memset(bench_scratch, 0, sizeof bench_scratch);
     bench->systems[0] = &posting_system;
-    bench->application = (ev_application){.name = "posting_bench", .systems = bench->systems, .system_count = 1};
+    bench->systems[1] = &bench_venue_stub;
+    bench->application = (ev_application){
+        .name = "posting_bench", .systems = bench->systems, .system_count = 2,
+        .routes = bench_routes, .route_count = sizeof bench_routes / sizeof bench_routes[0]};
     args = (evplan_args){.application = &bench->application, .mode = mode,
                          .tables = {.kinds = bench->kinds, .kind_cap = POSTING_BENCH_KINDS,
                                     .refs = bench->refs, .ref_cap = POSTING_BENCH_REFS,
                                     .instances = bench->instances, .instance_cap = POSTING_BENCH_INSTANCES}};
     if (evplan_build(&bench->plan, &args, report) != EVPLAN_OK) return false;
-    bench->area = (evstep_area){.bytes = bench_area, .used = 0, .cap = sizeof bench_area};
-    simclock_init(&bench->clock, 1000u);
-    simclock_wall_set(&bench->clock, POSTING_BENCH_START_UTC, 0u);
-    bench->next_seq = 1u;
+    reset_bench_clock(bench);
     return true;
 }
 
@@ -58,6 +104,24 @@ evstep_rc posting_bench_step(posting_bench *bench, uint16_t kind, const void *pa
     evstep_rc status = evstep_run(&engine, &input, &bench->area, &result);
     if (status == EVSTEP_DONE || status == EVSTEP_REFUSED) {
         bench->next_seq = result.next_seq;
+        collect_records(bench, result.start, result.bytes);
+    }
+    return status;
+}
+
+evstep_rc posting_bench_routed(posting_bench *bench, uint16_t kind, const void *payload, uint32_t len) {
+    evstep_engine engine = {.plan = &bench->plan, .scratch = bench_scratch,
+                            .scratch_bytes = sizeof bench_scratch, .check_states = false};
+    rawfile_origin origin = {.system = 2u, .seq = bench->next_origin_seq};
+    evstep_input input = {.system = 0, .stored = false, .origin = &origin,
+                          .head = {.len = len, .kind = kind, .seq = bench->next_seq,
+                                   .time_us = bench_time_us(bench)},
+                          .payload = payload};
+    evstep_result result;
+    evstep_rc status = evstep_run(&engine, &input, &bench->area, &result);
+    if (status == EVSTEP_DONE || status == EVSTEP_REFUSED) {
+        bench->next_seq = result.next_seq;
+        bench->next_origin_seq += 1u;
         collect_records(bench, result.start, result.bytes);
     }
     return status;
@@ -111,6 +175,12 @@ const schedule_state *posting_bench_schedule(const posting_bench *bench) {
 const rules_state *posting_bench_rules(const posting_bench *bench) {
     uint32_t bytes = 0;
     uint16_t sel = evplan_selector_named(&bench->plan, 0, "editorial.rules");
+    return evplan_state(&bench->plan, 0, sel, &bytes);
+}
+
+const drafting_state *posting_bench_drafting(const posting_bench *bench) {
+    uint32_t bytes = 0;
+    uint16_t sel = evplan_selector_named(&bench->plan, 0, "editorial.drafting");
     return evplan_state(&bench->plan, 0, sel, &bytes);
 }
 

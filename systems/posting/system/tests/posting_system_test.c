@@ -3,10 +3,12 @@
 
 #include "ctest/ctest.h"
 #include "lib/mod/clock/catalog/clock_catalog.h"
+#include "systems/posting/editorial/drafting/drafting.h"
 #include "systems/posting/editorial/editorial_rules/rules.h"
 #include "systems/posting/editorial/posts/posts.h"
 #include "systems/posting/editorial/publications/publications.h"
 #include "systems/posting/editorial/schedule/schedule.h"
+#include "systems/posting/foreign/posting_foreign.h"
 #include "systems/posting/system/posting_system.h"
 #include "systems/posting/system/tests/posting_bench.h"
 
@@ -108,17 +110,18 @@ static void t_posting_system_declares_editorial_with_four_instances(ctest_t *tes
     CHECK_EQ_U64(test, posting_system.subsystem_count, 1);
     CHECK_EQ_STR(test, posting_system.subsystems[0].name, "editorial");
     CHECK(test, posting_system.subsystems[0].catalog == &editorial_catalog);
-    CHECK_EQ_U64(test, posting_system.subsystems[0].instance_count, 4);
+    CHECK_EQ_U64(test, posting_system.subsystems[0].instance_count, 5);
     CHECK(test, posting_system.subsystems[0].instances[0].module == &posts_module);
     CHECK(test, posting_system.subsystems[0].instances[1].module == &publications_module);
     CHECK(test, posting_system.subsystems[0].instances[2].module == &schedule_module);
     CHECK(test, posting_system.subsystems[0].instances[3].module == &editorial_rules_module);
-    CHECK(test, posting_system.foreign == NULL);
+    CHECK(test, posting_system.subsystems[0].instances[4].module == &drafting_module);
+    CHECK(test, posting_system.foreign == &posting_foreign);
     CHECK_EQ_U64(test, posting_system.shared_count, 0);
-    CHECK_EQ_U64(test, posting_system.input_count, 25);
+    CHECK_EQ_U64(test, posting_system.input_count, 27);
     CHECK_EQ_U64(test, posting_system.outlet_count, 1);
     CHECK_EQ_U64(test, posting_system.outlets[0].kind, 4138);
-    CHECK_EQ_U64(test, posting_system.step_bytes, 65536);
+    CHECK_EQ_U64(test, posting_system.step_bytes, 1048576);
     CHECK_EQ_U64(test, posting_system.inbox_bytes, 16384);
     CHECK_EQ_U64(test, posting_system.inbox_inputs, 8);
 }
@@ -128,10 +131,11 @@ static void t_posting_plan_builds_in_both_modes(ctest_t *test) {
     CHECK(test, bench.plan.built);
     CHECK(test, posting_bench_open(&bench, EVWIRE_STRICT, &wire_report));
     CHECK(test, bench.plan.built);
-    CHECK(test, evplan_step_bound(&bench.plan, 0, EDITORIAL_DRAFT_WANTED, false) < 65536);
-    CHECK(test, evplan_step_bound(&bench.plan, 0, EDITORIAL_SCHEDULE_WANTED, false) < 65536);
-    CHECK(test, evplan_step_bound(&bench.plan, 0, EDITORIAL_PUB_DUE_WANTED, false) < 65536);
-    CHECK(test, evplan_step_bound(&bench.plan, 0, EDITORIAL_CLOCK_TICK, false) < 65536);
+    CHECK(test, evplan_step_bound(&bench.plan, 0, EDITORIAL_DRAFT_WANTED, false) < 1048576);
+    CHECK(test, evplan_step_bound(&bench.plan, 0, EDITORIAL_SCHEDULE_WANTED, false) < 1048576);
+    CHECK(test, evplan_step_bound(&bench.plan, 0, EDITORIAL_PUB_DUE_WANTED, false) < 1048576);
+    CHECK(test, evplan_step_bound(&bench.plan, 0, EDITORIAL_CLOCK_TICK, false) < 1048576);
+    CHECK(test, evplan_step_bound(&bench.plan, 0, POSTING_FOREIGN_CALENDAR_EVENT_SET, true) < 1048576);
 }
 
 static void t_every_post_move_runs_by_event(ctest_t *test) {

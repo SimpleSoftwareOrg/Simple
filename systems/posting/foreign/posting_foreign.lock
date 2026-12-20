@@ -1,0 +1,33 @@
+lock 1 posting.foreign 15
+0 calendar.event_set 9b70ac725488073223529c8ac797e8cbb400150335619c2b10edb62f55f6672d
+range field brand 1 8
+range field status 0 4
+range field kind 0 3
+range field flags 0 1
+1 calendar.event_named 7eac8abae45d7e961965ad328345ab9d00f1e86c9df382f0a79490535cdbe4e1
+range field text_bytes 0 56
+2 calendar.event_slugged e9d6bc964b3533cdc4393db04832a43c31e7e688d6cc4c1342e69cd70f5858bc
+range field text_bytes 0 56
+3 calendar.event_removed c8b7bd90c9ce375d2950a41bb437feeaa3872c9f1e8fa0e9535a466252c97140
+4 calendar.event_content_set 24c777ab249c00d412a6345196fdd64a6900e776bd1b71fcaf5f48d989573e1e
+range field djs_bytes 0 1024
+range field description_en_bytes 0 4096
+range field description_bg_bytes 0 8192
+range field short_description_en_bytes 0 512
+range field short_description_bg_bytes 0 1024
+range field dress_code_bytes 0 256
+range field dress_code_bg_bytes 0 512
+range field cut_fields 0 127
+5 calendar.event_tickets_set a1954138b41d64759f7273b5151762fe5bfb7af80e2f386c986344d439c36344
+range field count 0 16
+range field cut 0 1
+range record price 0 9223372036854775807
+range record per_couple 0 1
+range record en_len 0 64
+range record bg_len 0 128
+6 calendar.event_images_set 44ef0a86f9463c3144a9a531972a5481cc93206e7d1a8ddabb4ed5c357ac0201
+range field count 0 16
+range field cut 0 1
+range record var_len 1 32
+range record url_len 9 256
+head 7 c2c079d407badb1a571087f5ef6f7f44c8a69d111928049a1cf5a320215f20ba

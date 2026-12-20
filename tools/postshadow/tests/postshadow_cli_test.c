@@ -115,9 +115,103 @@ static void postshadow_cli_arg_parsing_flags_and_errors(ctest_t *test) {
     CHECK(test, !postshadow_parse_args(2, missing, &parsed, postshadow_kit_lines_sink(&cli_err)));
 }
 
+static uint32_t postshadow_cli_system_scratch(const ev_system *sys) {
+    uint32_t largest = 0;
+    for (uint16_t sub_idx = 0; sub_idx < sys->subsystem_count; sub_idx++) {
+        const ev_subsystem *sub = &sys->subsystems[sub_idx];
+        for (uint16_t inst_idx = 0; inst_idx < sub->instance_count; inst_idx++) {
+            uint32_t need = sub->instances[inst_idx].module->scratch_bytes;
+            if (need > largest) largest = need;
+        }
+    }
+    return largest;
+}
+
+static uint32_t postshadow_cli_largest_scratch(const ev_application *app) {
+    uint32_t largest = 0;
+    for (uint16_t sys_idx = 0; sys_idx < app->system_count; sys_idx++) {
+        uint32_t need = postshadow_cli_system_scratch(app->systems[sys_idx]);
+        if (need > largest) largest = need;
+    }
+    return largest;
+}
+
+static void postshadow_cli_pin_bounds(ctest_t *test, const evplan_counts *need, size_t replay_need,
+                                      uint32_t largest_scratch) {
+    CHECK(test, replay_need > 0);
+    CHECK(test, POSTSHADOW_WINDOW_BYTES >= RAWFILE_MIN_WINDOW_BYTES);
+    CHECK_EQ_U64(test, POSTSHADOW_SYSTEM_COUNT, 2);
+    CHECK_EQ_U64(test, POSTSHADOW_GROUP_BYTES, 1048576);
+    CHECK_EQ_U64(test, POSTSHADOW_WINDOW_BYTES, 131072);
+    CHECK_EQ_U64(test, POSTSHADOW_SLOT_BYTES, 1048616);
+    CHECK_EQ_U64(test, POSTSHADOW_REPLAY_BYTES, 2490448);
+    CHECK_EQ_U64(test, POSTSHADOW_SCRATCH_BYTES, 65536);
+    CHECK_EQ_U64(test, POSTSHADOW_KINDS_CAP, 256);
+    CHECK_EQ_U64(test, POSTSHADOW_REFS_CAP, 256);
+    CHECK_EQ_U64(test, POSTSHADOW_INSTANCES_CAP, 8);
+    CHECK_EQ_U64(test, need->kinds, 88);
+    CHECK_EQ_U64(test, need->refs, 90);
+    CHECK_EQ_U64(test, need->instances, 5);
+    CHECK_EQ_U64(test, replay_need, 2490448);
+    CHECK_EQ_U64(test, largest_scratch, 34624);
+}
+
+static void postshadow_cli_system_bounds_hold(ctest_t *test) {
+    const ev_application *app = postshadow_application();
+    evplan_counts need;
+    evreplay_config cfg;
+    size_t replay_need;
+    uint32_t largest_scratch = postshadow_cli_largest_scratch(app);
+    memset(&cfg, 0, sizeof cfg);
+    cfg.application = app;
+    cfg.group_bytes = POSTSHADOW_GROUP_BYTES;
+    cfg.window_bytes = POSTSHADOW_WINDOW_BYTES;
+    replay_need = evreplay_memory_bytes(&cfg);
+    CHECK(test, evplan_need(app, &need));
+    CHECK(test, app->system_count <= POSTSHADOW_SYSTEM_COUNT);
+    CHECK(test, need.kinds <= POSTSHADOW_KINDS_CAP);
+    CHECK(test, need.refs <= POSTSHADOW_REFS_CAP);
+    CHECK(test, need.instances <= POSTSHADOW_INSTANCES_CAP);
+    CHECK(test, POSTING_STEP_BYTES <= POSTSHADOW_GROUP_BYTES);
+    CHECK(test, replay_need <= POSTSHADOW_REPLAY_BYTES);
+    CHECK(test, largest_scratch <= POSTSHADOW_SCRATCH_BYTES);
+    postshadow_cli_pin_bounds(test, &need, replay_need, largest_scratch);
+}
+
+static void postshadow_cli_replays_one_system_log_without_calendar_facts(ctest_t *test) {
+    postshadow_options opts;
+    postshadow_kit_draft draft = {.event_tag = 6, .channel = 1, .lang = {'e', 'n'},
+                                  .event_start_utc = 1800000000, .text = "Plain draft"};
+    const char *exp = "telegram\t20000000000000000000000000000006\t2027-01-15T08:00:00Z\ten\tPlain draft\t\n";
+    postshadow_default_options(&opts);
+    CHECK(test, postshadow_kit_open_posting_only());
+    CHECK(test, postshadow_kit_add_draft(&draft));
+    CHECK(test, postshadow_kit_finish_log());
+    CHECK_EQ_I64(test, postshadow_cli_run(exp, &opts), POSTSHADOW_OK);
+    CHECK_EQ_U64(test, postshadow_kit_work()->report.total.match, 1);
+    CHECK_EQ_U64(test, postshadow_kit_work()->report.non_matching, 0);
+}
+
+static void postshadow_cli_replays_routed_calendar_fact(ctest_t *test) {
+    postshadow_options opts;
+    const char lang[EDITORIAL_LANG_BYTES] = {'e', 'n'};
+    const char *exp = "telegram\t20000000000000000000000000000007\t2027-01-20T08:00:00Z\ten\tCalendar show\t\n";
+    postshadow_default_options(&opts);
+    CHECK(test, postshadow_kit_open());
+    CHECK(test, postshadow_kit_add_routed_calendar_draft(7u, 1u, lang, "Calendar show"));
+    CHECK(test, postshadow_kit_finish_log());
+    CHECK_EQ_I64(test, postshadow_cli_run(exp, &opts), POSTSHADOW_OK);
+    CHECK_EQ_U64(test, postshadow_kit_work()->report.total.match, 1);
+    CHECK_EQ_U64(test, postshadow_kit_work()->report.non_matching, 0);
+}
+
 CTEST_SUITE("postshadow_cli",
             {"counts_only_hides_text_and_ids", postshadow_cli_counts_only_hides_text_and_ids},
             {"default_hides_text_show_text_adds_lines", postshadow_cli_default_hides_text_show_text_adds_lines},
             {"log_is_never_modified", postshadow_cli_log_is_never_modified},
             {"bad_export_and_missing_log", postshadow_cli_bad_export_and_missing_log},
-            {"arg_parsing_flags_and_errors", postshadow_cli_arg_parsing_flags_and_errors})
+            {"arg_parsing_flags_and_errors", postshadow_cli_arg_parsing_flags_and_errors},
+            {"system_bounds_hold", postshadow_cli_system_bounds_hold},
+            {"replays_one_system_log_without_calendar_facts",
+             postshadow_cli_replays_one_system_log_without_calendar_facts},
+            {"replays_routed_calendar_fact", postshadow_cli_replays_routed_calendar_fact})

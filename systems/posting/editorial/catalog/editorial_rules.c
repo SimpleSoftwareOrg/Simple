@@ -149,3 +149,38 @@ const ev_entry editorial_missed_limit_set_entry = {
     .fixed_bytes = sizeof(editorial_missed_limit_set),
     .fields = editorial_missed_limit_set_fields,
     .field_count = sizeof editorial_missed_limit_set_fields / sizeof editorial_missed_limit_set_fields[0]};
+
+static const ev_field editorial_planning_window_set_fields[] = {
+    {.name = "days_before", .scalar = EV_U16, .offset = offsetof(editorial_planning_window_set, days_before),
+     .count = 1, .bounded = true, .low = EDITORIAL_PLANNING_WINDOW_MIN_DAYS,
+     .high = EDITORIAL_PLANNING_WINDOW_MAX_DAYS},
+    {.name = "reserved", .scalar = EV_U8, .role = EV_RESERVED,
+     .offset = offsetof(editorial_planning_window_set, reserved), .count = 6},
+};
+
+static const ev_field editorial_pub_attention_fields[] = {
+    {.name = "pub_id", .scalar = EV_U8, .offset = offsetof(editorial_pub_attention, pub_id),
+     .count = EDITORIAL_ID_BYTES},
+    {.name = "post_id", .scalar = EV_U8, .offset = offsetof(editorial_pub_attention, post_id),
+     .count = EDITORIAL_ID_BYTES},
+    {.name = "revision", .scalar = EV_U32, .offset = offsetof(editorial_pub_attention, revision), .count = 1,
+     .bounded = true, .low = 1, .high = UINT32_MAX},
+    {.name = "channel", .scalar = EV_U8, .offset = offsetof(editorial_pub_attention, channel), .count = 1,
+     .bounded = true, .low = 1, .high = EDITORIAL_CHANNELS_MAX},
+    {.name = "reason", .scalar = EV_U8, .offset = offsetof(editorial_pub_attention, reason), .count = 1,
+     .bounded = true, .low = EDITORIAL_ATTENTION_EVENT_CHANGED, .high = EDITORIAL_ATTENTION_EVENT_HIDDEN},
+    {.name = "reserved", .scalar = EV_U8, .role = EV_RESERVED,
+     .offset = offsetof(editorial_pub_attention, reserved), .count = 2},
+};
+
+const ev_entry editorial_planning_window_set_entry = {
+    .name = "editorial.planning_window_set", .border = EV_EXTERNAL, .use = EV_CONSUMED,
+    .fixed_bytes = sizeof(editorial_planning_window_set),
+    .fields = editorial_planning_window_set_fields,
+    .field_count = sizeof editorial_planning_window_set_fields / sizeof editorial_planning_window_set_fields[0]};
+
+const ev_entry editorial_pub_attention_needed_entry = {
+    .name = "editorial.pub_attention_needed", .border = EV_EXTERNAL, .use = EV_CONSUMED,
+    .fixed_bytes = sizeof(editorial_pub_attention),
+    .fields = editorial_pub_attention_fields,
+    .field_count = sizeof editorial_pub_attention_fields / sizeof editorial_pub_attention_fields[0]};

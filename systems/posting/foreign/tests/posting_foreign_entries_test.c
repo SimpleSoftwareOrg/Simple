@@ -1,0 +1,89 @@
+#include <stdbool.h>
+#include <stddef.h>
+#include <stdint.h>
+#include <stdio.h>
+#include <string.h>
+
+#include "ctest/ctest.h"
+#include "lib/rt/evcat/evcat.h"
+#include "systems/posting/foreign/posting_foreign.h"
+#include "systems/posting/foreign/posting_foreign_lock.h"
+#include "systems/venue/calendar/catalog/calendar_catalog.h"
+
+static size_t count_lines(const char *line) {
+    size_t found = 0;
+    size_t length = strlen(line);
+    for (size_t position = 0; position + length <= posting_foreign_lock_len; position++) {
+        bool starts_line = position == 0 || posting_foreign_lock[position - 1] == '\n';
+        if (starts_line && memcmp(posting_foreign_lock + position, line, length) == 0) found++;
+    }
+    return found;
+}
+
+static bool hash_line_holds(size_t index, const ev_entry *entry) {
+    uint8_t hash[EVCAT_HASH_BYTES];
+    char line[EVCAT_LOCK_LINE_BYTES];
+    int used = snprintf(line, sizeof line, "%zu %s ", index, entry->name);
+    if (!evcat_entry_hash(entry, hash)) return false;
+    for (size_t byte = 0; byte < EVCAT_HASH_BYTES; byte++) {
+        used += snprintf(line + used, sizeof line - (size_t)used, "%02x", hash[byte]);
+    }
+    snprintf(line + used, sizeof line - (size_t)used, "\n");
+    return count_lines(line) == 1;
+}
+
+static void t_catalog_is_posting_foreign_in_scope_fifteen_with_seven_entries(ctest_t *test) {
+    CHECK_EQ_STR(test, posting_foreign.name, "posting.foreign");
+    CHECK_EQ_U64(test, posting_foreign.scope, 15);
+    CHECK_EQ_U64(test, posting_foreign.entry_count, 7);
+    CHECK_EQ_U64(test, posting_foreign.library_count, 0);
+}
+
+static void t_lists_calendar_event_facts_by_pointer(ctest_t *test) {
+    CHECK(test, posting_foreign.entries[0] == &calendar_event_set_entry);
+    CHECK(test, posting_foreign.entries[1] == &calendar_event_named_entry);
+    CHECK(test, posting_foreign.entries[2] == &calendar_event_slugged_entry);
+    CHECK(test, posting_foreign.entries[3] == &calendar_event_removed_entry);
+    CHECK(test, posting_foreign.entries[4] == &calendar_event_content_set_entry);
+    CHECK(test, posting_foreign.entries[5] == &calendar_event_tickets_set_entry);
+    CHECK(test, posting_foreign.entries[6] == &calendar_event_images_set_entry);
+}
+
+static void t_kinds_numbered_from_foreign_scope_base(ctest_t *test) {
+    CHECK_EQ_U64(test, POSTING_FOREIGN_CALENDAR_EVENT_SET, 61440);
+    CHECK_EQ_U64(test, POSTING_FOREIGN_CALENDAR_EVENT_NAMED, 61441);
+    CHECK_EQ_U64(test, POSTING_FOREIGN_CALENDAR_EVENT_SLUGGED, 61442);
+    CHECK_EQ_U64(test, POSTING_FOREIGN_CALENDAR_EVENT_REMOVED, 61443);
+    CHECK_EQ_U64(test, POSTING_FOREIGN_CALENDAR_EVENT_CONTENT_SET, 61444);
+    CHECK_EQ_U64(test, POSTING_FOREIGN_CALENDAR_EVENT_TICKETS_SET, 61445);
+    CHECK_EQ_U64(test, POSTING_FOREIGN_CALENDAR_EVENT_IMAGES_SET, 61446);
+}
+
+static void t_each_kind_resolves_and_crosses_border(ctest_t *test) {
+    for (uint16_t index = 0; index < 7; index++) {
+        const ev_entry *entry = evcat_entry(&posting_foreign, (uint16_t)(61440 + index));
+        CHECK(test, entry == posting_foreign.entries[index]);
+        CHECK_EQ_I64(test, entry->border, EV_EXTERNAL);
+    }
+    CHECK(test, evcat_entry(&posting_foreign, 61447) == NULL);
+}
+
+static void t_lock_names_catalog_entries_and_hashes(ctest_t *test) {
+    CHECK_EQ_U64(test, count_lines("lock 1 posting.foreign 15\n"), 1);
+    CHECK_EQ_U64(test, count_lines("head 7 "), 1);
+    CHECK(test, hash_line_holds(0, &calendar_event_set_entry));
+    CHECK(test, hash_line_holds(1, &calendar_event_named_entry));
+    CHECK(test, hash_line_holds(2, &calendar_event_slugged_entry));
+    CHECK(test, hash_line_holds(3, &calendar_event_removed_entry));
+    CHECK(test, hash_line_holds(4, &calendar_event_content_set_entry));
+    CHECK(test, hash_line_holds(5, &calendar_event_tickets_set_entry));
+    CHECK(test, hash_line_holds(6, &calendar_event_images_set_entry));
+}
+
+CTEST_SUITE("posting_foreign_entries",
+            {"catalog_is_posting_foreign_in_scope_fifteen_with_seven_entries",
+             t_catalog_is_posting_foreign_in_scope_fifteen_with_seven_entries},
+            {"lists_calendar_event_facts_by_pointer", t_lists_calendar_event_facts_by_pointer},
+            {"kinds_numbered_from_foreign_scope_base", t_kinds_numbered_from_foreign_scope_base},
+            {"each_kind_resolves_and_crosses_border", t_each_kind_resolves_and_crosses_border},
+            {"lock_names_catalog_entries_and_hashes", t_lock_names_catalog_entries_and_hashes})

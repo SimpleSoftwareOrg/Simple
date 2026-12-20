@@ -8,19 +8,21 @@
 #include "lib/sim/simfs/simfs.h"
 #include "systems/posting/editorial/editorial_rules/rules.h"
 #include "systems/posting/editorial/publications/publications.h"
+#include "systems/posting/foreign/posting_foreign.h"
 #include "systems/posting/system/posting_system.h"
+#include "systems/venue/calendar/catalog/calendar_catalog.h"
 #include "tools/postshadow/tests/postshadow_test_kit.h"
 
 enum { KIT_FILES = 4, KIT_AREA_BYTES = POSTSHADOW_GROUP_BYTES + RAWFILE_COMMIT_BYTES };
 
-static const ev_system *const kit_systems[1] = {&posting_system};
-static const ev_application kit_app = {.name = "posting", .systems = kit_systems, .system_count = 1};
+static const ev_system *const kit_only_systems[1] = {&posting_system};
+static const ev_application kit_only_app = {.name = "posting", .systems = kit_only_systems, .system_count = 1};
 static const char kit_log_name[] = "events";
 
 static simfs_t kit_fs;
 static _Alignas(16) unsigned char kit_fs_storage[POSTSHADOW_KIT_FS_BYTES];
 static _Alignas(16) unsigned char kit_area_bytes[KIT_AREA_BYTES];
-static _Alignas(16) unsigned char kit_window_bytes[POSTSHADOW_WINDOW_BYTES * 2];
+static _Alignas(16) unsigned char kit_window_bytes[POSTSHADOW_SYSTEM_COUNT * POSTSHADOW_WINDOW_BYTES];
 static _Alignas(16) unsigned char kit_scratch[POSTSHADOW_SCRATCH_BYTES];
 static _Alignas(16) unsigned char kit_payload[EDITORIAL_DRAFT_WANTED_BYTES + EDITORIAL_TEXT_MAX];
 static _Alignas(16) unsigned char kit_read_buf[POSTSHADOW_KIT_LOG_BUF_BYTES];
@@ -34,6 +36,7 @@ static rawfile_guard kit_guard;
 static simclock_t kit_clock;
 static postshadow_work kit_work;
 static uint64_t kit_next_seq;
+static uint64_t kit_venue_seq;
 static bool kit_file_open;
 
 void postshadow_kit_event_id(uint8_t tag, uint8_t out_id[EDITORIAL_ID_BYTES]) {
@@ -130,12 +133,7 @@ static bool kit_open_rawfile(void) {
     return rawfile_open(&kit_file, &open_args, &opened) == RAWFILE_OK;
 }
 
-bool postshadow_kit_open(void) {
-    evwire_report wire;
-    evplan_args plan_args = {.application = &kit_app, .mode = EVWIRE_STRICT,
-                             .tables = {kit_kinds, POSTSHADOW_KINDS_CAP, kit_refs, POSTSHADOW_REFS_CAP,
-                                        kit_instances, POSTSHADOW_INSTANCES_CAP}};
-    evlink_args link_args;
+static bool kit_prepare_open(void) {
     postshadow_kit_close();
     if (!simfs_init(&kit_fs, kit_fs_storage, sizeof kit_fs_storage, KIT_FILES, POSTSHADOW_KIT_DATA_BYTES)) {
         return false;
@@ -143,13 +141,32 @@ bool postshadow_kit_open(void) {
     simclock_init(&kit_clock, 1000u);
     simclock_wall_set(&kit_clock, POSTSHADOW_KIT_BASE_UTC, 0u);
     kit_next_seq = 1u;
+    kit_venue_seq = 1u;
     kit_guard.poisoned = false;
+    return true;
+}
+
+static bool kit_open_with_app(const ev_application *app, evwire_mode mode) {
+    evwire_report wire;
+    evplan_args plan_args = {.application = app, .mode = mode,
+                             .tables = {kit_kinds, POSTSHADOW_KINDS_CAP, kit_refs, POSTSHADOW_REFS_CAP,
+                                        kit_instances, POSTSHADOW_INSTANCES_CAP}};
+    evlink_args link_args;
+    if (!kit_prepare_open()) return false;
     if (evplan_build(&kit_plan, &plan_args, &wire) != EVPLAN_OK) return false;
     if (!kit_open_rawfile()) return false;
     kit_file_open = true;
     link_args = (evlink_args){&kit_plan, &kit_file, kit_window_bytes, POSTSHADOW_WINDOW_BYTES, false, NULL, 0};
     if (!evlink_init(&kit_links, &link_args) || evlink_begin(&kit_links) != EVLINK_OK) return false;
     return kit_write_open_group();
+}
+
+bool postshadow_kit_open(void) {
+    return kit_open_with_app(postshadow_application(), EVWIRE_STRICT);
+}
+
+bool postshadow_kit_open_posting_only(void) {
+    return kit_open_with_app(&kit_only_app, EVWIRE_BENCH);
 }
 
 bool postshadow_kit_open_empty_fs(void) {
@@ -277,6 +294,100 @@ bool postshadow_kit_add_draft(const postshadow_kit_draft *spec) {
     if ((spec->approve || spec->schedule) && !send_approve(spec, rev, final_text)) return false;
     if (spec->schedule && !send_schedule(spec, rev)) return false;
     return send_closing(spec, rev);
+}
+
+static bool kit_commit_venue_event(uint16_t venue_kind, const void *payload, uint32_t len,
+                                   rawfile_origin *origin) {
+    evstep_area area = {.bytes = kit_area_bytes, .used = 0, .cap = POSTSHADOW_GROUP_BYTES};
+    evstep_engine engine = {.plan = &kit_plan, .scratch = kit_scratch,
+                            .scratch_bytes = sizeof kit_scratch, .check_states = false};
+    evstep_input venue_in = {.system = 1, .stored = false, .origin = NULL,
+                             .head = {.len = len, .kind = venue_kind, .seq = kit_venue_seq, .time_us = kit_now_us()},
+                             .payload = payload};
+    evstep_result res;
+    rawfile_record rec;
+    *origin = (rawfile_origin){.system = 2u, .seq = kit_venue_seq, .offset = rawfile_synced_end(&kit_file), .crc = 0};
+    memset(kit_area_bytes, 0, KIT_AREA_BYTES);
+    if (evstep_run(&engine, &venue_in, &area, &res) != EVSTEP_DONE) return false;
+    if (!rawfile_parse(kit_area_bytes + res.start, res.bytes, origin->offset, &rec)) return false;
+    origin->crc = rec.crc;
+    if (rawfile_commit(&kit_file, kit_area_bytes, res.bytes, KIT_AREA_BYTES) != RAWFILE_OK) return false;
+    kit_venue_seq = res.next_seq;
+    return true;
+}
+
+static bool kit_route_step(uint16_t venue_kind, uint16_t foreign_kind, const void *payload, uint32_t len) {
+    evstep_area area = {.bytes = kit_area_bytes, .used = 0, .cap = POSTSHADOW_GROUP_BYTES};
+    evstep_engine engine = {.plan = &kit_plan, .scratch = kit_scratch,
+                            .scratch_bytes = sizeof kit_scratch, .check_states = false};
+    rawfile_origin origin;
+    evstep_input post_in;
+    evstep_result res;
+    if (!kit_commit_venue_event(venue_kind, payload, len, &origin)) return false;
+    post_in = (evstep_input){.system = 0, .stored = false, .origin = &origin,
+                             .head = {.len = len, .kind = foreign_kind, .seq = kit_next_seq, .time_us = kit_now_us()},
+                             .payload = payload};
+    memset(kit_area_bytes, 0, KIT_AREA_BYTES);
+    if (evstep_run(&engine, &post_in, &area, &res) != EVSTEP_DONE) return false;
+    kit_next_seq = res.next_seq;
+    return rawfile_commit(&kit_file, kit_area_bytes, res.bytes, KIT_AREA_BYTES) == RAWFILE_OK;
+}
+
+static bool kit_send_route_set(uint8_t channel, const char lang[EDITORIAL_LANG_BYTES]) {
+    editorial_route_set route;
+    memset(&route, 0, sizeof route);
+    route.route_id = 1u;
+    route.channel = channel;
+    route.brand = 1u;
+    route.kind_mask = 1u;
+    route.enabled = 1u;
+    memcpy(route.lang, lang, EDITORIAL_LANG_BYTES);
+    return kit_step(EDITORIAL_ROUTE_SET, &route, sizeof route);
+}
+
+static bool kit_enable_channel_and_route(uint8_t channel, const char lang[EDITORIAL_LANG_BYTES]) {
+    editorial_channel_set chan;
+    const char *chan_name = postshadow_channel_name(channel);
+    size_t name_len = strlen(chan_name);
+    memset(&chan, 0, sizeof chan);
+    chan.channel = channel;
+    chan.mode = EDITORIAL_MODE_API;
+    chan.enabled = 1u;
+    chan.lang_count = 1u;
+    chan.name_bytes = (uint8_t)name_len;
+    memcpy(kit_payload, &chan, sizeof chan);
+    memcpy(kit_payload + sizeof chan, chan_name, name_len);
+    if (!kit_step(EDITORIAL_CHANNEL_SET, kit_payload, (uint32_t)(sizeof chan + name_len))) return false;
+    return kit_send_route_set(channel, lang);
+}
+
+static bool kit_route_calendar_content(uint8_t event_tag, const char *desc_en) {
+    calendar_event_content_set body;
+    size_t desc_len = strlen(desc_en);
+    if (desc_len > CALENDAR_DESCRIPTION_EN_MAX) return false;
+    memset(&body, 0, sizeof body);
+    postshadow_kit_event_id(event_tag, body.event_id);
+    body.description_en_bytes = (uint16_t)desc_len;
+    memcpy(kit_payload, &body, sizeof body);
+    if (desc_len > 0) memcpy(kit_payload + sizeof body, desc_en, desc_len);
+    return kit_route_step(CALENDAR_EVENT_CONTENT_SET, POSTING_FOREIGN_CALENDAR_EVENT_CONTENT_SET, kit_payload,
+                          (uint32_t)(sizeof body + desc_len));
+}
+
+bool postshadow_kit_add_routed_calendar_draft(uint8_t event_tag, uint8_t channel,
+                                              const char lang[EDITORIAL_LANG_BYTES], const char *desc_en) {
+    calendar_event_set event;
+    if (lang == NULL || desc_en == NULL) return false;
+    if (!kit_enable_channel_and_route(channel, lang)) return false;
+    if (!kit_route_calendar_content(event_tag, desc_en)) return false;
+    memset(&event, 0, sizeof event);
+    postshadow_kit_event_id(event_tag, event.event_id);
+    event.start_utc = POSTSHADOW_KIT_BASE_UTC + 5 * 86400;
+    event.end_utc = event.start_utc + 10800;
+    event.brand = 1u;
+    event.status = 1u;
+    event.kind = 0u;
+    return kit_route_step(CALENDAR_EVENT_SET, POSTING_FOREIGN_CALENDAR_EVENT_SET, &event, sizeof event);
 }
 
 postshadow_log_source postshadow_kit_log_source(void) {
