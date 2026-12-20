@@ -12,13 +12,17 @@ static unsigned char payload[PAYLOAD_CAP];
 
 static void t_kinds_and_scope_pinned(ctest_t *test) {
     CHECK_EQ_U64(test, ASSIST_SCOPE, 4);
-    CHECK_EQ_U64(test, ASSIST_ENTRIES, 6);
+    CHECK_EQ_U64(test, ASSIST_ENTRIES, 10);
     CHECK_EQ_U64(test, ASSIST_JOB_OPENED, 16384);
     CHECK_EQ_U64(test, ASSIST_JOB_CLAIMED, 16385);
     CHECK_EQ_U64(test, ASSIST_LEASE_EXPIRED, 16386);
     CHECK_EQ_U64(test, ASSIST_JOB_REPORTED, 16387);
     CHECK_EQ_U64(test, ASSIST_REJECTED, 16388);
     CHECK_EQ_U64(test, ASSIST_PLAYBOOK_SET, 16389);
+    CHECK_EQ_U64(test, ASSIST_MANUAL_OPENED, 16390);
+    CHECK_EQ_U64(test, ASSIST_MANUAL_LINK_RECORDED, 16391);
+    CHECK_EQ_U64(test, ASSIST_MANUAL_CLOSED, 16392);
+    CHECK_EQ_U64(test, ASSIST_MANUAL_ALERTED, 16393);
 }
 
 static void t_results_and_stop_reasons_pinned(ctest_t *test) {
@@ -61,6 +65,7 @@ static void t_limits_pinned(ctest_t *test) {
     CHECK_EQ_U64(test, ASSIST_CHANNELS_MAX, 16);
     CHECK_EQ_U64(test, ASSIST_ATTEMPTS_MAX, 100);
     CHECK_EQ_U64(test, ASSIST_OPEN_JOBS_MAX, 64);
+    CHECK_EQ_U64(test, ASSIST_MANUAL_OPEN_MAX, 64);
     CHECK_EQ_U64(test, ASSIST_PLAYBOOK_NAME_MAX, 32);
     CHECK_EQ_U64(test, ASSIST_EVIDENCE_MAX, 8);
     CHECK_EQ_U64(test, ASSIST_EVIDENCE_BYTES_MAX, 256);
@@ -133,6 +138,37 @@ static void t_expired_rejected_and_playbook_bounds(ctest_t *test) {
     CHECK_EQ_I64(test, evcat_values(&assist_playbook_set_entry, payload, 40 + 32), EVCAT_OUT_OF_RANGE);
 }
 
+static void t_manual_close_reasons_pinned(ctest_t *test) {
+    CHECK_EQ_U64(test, ASSIST_MANUAL_CLOSE_CANCELLED, 1);
+    CHECK_EQ_U64(test, ASSIST_MANUAL_CLOSE_SKIPPED, 2);
+    CHECK_EQ_U64(test, ASSIST_MANUAL_CLOSE_WRONG_CHANNEL, 3);
+    CHECK_EQ_U64(test, ASSIST_MANUAL_CLOSE_DUPLICATE, 4);
+    CHECK_EQ_U64(test, ASSIST_MANUAL_CLOSE_OTHER, 5);
+}
+
+static void t_manual_entries_bounds(ctest_t *test) {
+    assist_manual_opened opened = {.revision = 1, .attempt = 100, .channel = 16};
+    assist_manual_link_recorded link = {.person = 4, .url_bytes = 512, .channel = 16};
+    assist_manual_closed closed = {.person = 4, .channel = 16, .reason = 5};
+    assist_manual_alerted alerted = {.revision = 1, .channel = 16};
+    CHECK(test, fixed_valid(&assist_manual_opened_entry, &opened, sizeof opened));
+    opened.revision = 0;
+    CHECK(test, !fixed_valid(&assist_manual_opened_entry, &opened, sizeof opened));
+    memset(payload, 'u', sizeof payload);
+    memcpy(payload, &link, sizeof link);
+    CHECK_EQ_I64(test, evcat_values(&assist_manual_link_recorded_entry, payload, 32 + 512), EVCAT_VALID);
+    CHECK_EQ_I64(test, evcat_layout(&assist_manual_link_recorded_entry, payload, 32 + 513), EVCAT_LONG);
+    link.url_bytes = 0;
+    memcpy(payload, &link, sizeof link);
+    CHECK_EQ_I64(test, evcat_values(&assist_manual_link_recorded_entry, payload, 32), EVCAT_OUT_OF_RANGE);
+    CHECK(test, fixed_valid(&assist_manual_closed_entry, &closed, sizeof closed));
+    closed.reason = 6;
+    CHECK(test, !fixed_valid(&assist_manual_closed_entry, &closed, sizeof closed));
+    CHECK(test, fixed_valid(&assist_manual_alerted_entry, &alerted, sizeof alerted));
+    alerted.channel = 17;
+    CHECK(test, !fixed_valid(&assist_manual_alerted_entry, &alerted, sizeof alerted));
+}
+
 CTEST_SUITE("assist_values",
             {"kinds_and_scope_pinned", t_kinds_and_scope_pinned},
             {"results_and_stop_reasons_pinned", t_results_and_stop_reasons_pinned},
@@ -140,4 +176,6 @@ CTEST_SUITE("assist_values",
             {"limits_pinned", t_limits_pinned},
             {"job_opened_and_claimed_bounds", t_job_opened_and_claimed_bounds},
             {"job_reported_bounds", t_job_reported_bounds},
-            {"expired_rejected_and_playbook_bounds", t_expired_rejected_and_playbook_bounds})
+            {"expired_rejected_and_playbook_bounds", t_expired_rejected_and_playbook_bounds},
+            {"manual_close_reasons_pinned", t_manual_close_reasons_pinned},
+            {"manual_entries_bounds", t_manual_entries_bounds})

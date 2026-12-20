@@ -13,17 +13,22 @@ enum {
     ASSIST_LEASE_EXPIRED = ASSIST_SCOPE * EV_SCOPE_KINDS + 2,
     ASSIST_JOB_REPORTED = ASSIST_SCOPE * EV_SCOPE_KINDS + 3,
     ASSIST_REJECTED = ASSIST_SCOPE * EV_SCOPE_KINDS + 4,
-    ASSIST_PLAYBOOK_SET = ASSIST_SCOPE * EV_SCOPE_KINDS + 5
+    ASSIST_PLAYBOOK_SET = ASSIST_SCOPE * EV_SCOPE_KINDS + 5,
+    ASSIST_MANUAL_OPENED = ASSIST_SCOPE * EV_SCOPE_KINDS + 6,
+    ASSIST_MANUAL_LINK_RECORDED = ASSIST_SCOPE * EV_SCOPE_KINDS + 7,
+    ASSIST_MANUAL_CLOSED = ASSIST_SCOPE * EV_SCOPE_KINDS + 8,
+    ASSIST_MANUAL_ALERTED = ASSIST_SCOPE * EV_SCOPE_KINDS + 9
 };
 
 enum {
-    ASSIST_ENTRIES = 6,
+    ASSIST_ENTRIES = 10,
     ASSIST_LIBRARIES = 0,
     ASSIST_ID_BYTES = 16,
     ASSIST_HASH_BYTES = 32,
     ASSIST_CHANNELS_MAX = 16,
     ASSIST_ATTEMPTS_MAX = 100,
     ASSIST_OPEN_JOBS_MAX = 64,
+    ASSIST_MANUAL_OPEN_MAX = 64,
     ASSIST_PLAYBOOK_NAME_MAX = 32,
     ASSIST_EVIDENCE_MAX = 8,
     ASSIST_EVIDENCE_BYTES_MAX = 256,
@@ -37,7 +42,19 @@ enum {
     ASSIST_LEASE_EXPIRED_BYTES = 56,
     ASSIST_JOB_REPORTED_BYTES = 56,
     ASSIST_REJECTED_BYTES = 24,
-    ASSIST_PLAYBOOK_SET_BYTES = 40
+    ASSIST_PLAYBOOK_SET_BYTES = 40,
+    ASSIST_MANUAL_OPENED_BYTES = 80,
+    ASSIST_MANUAL_LINK_RECORDED_BYTES = 32,
+    ASSIST_MANUAL_CLOSED_BYTES = 32,
+    ASSIST_MANUAL_ALERTED_BYTES = 32
+};
+
+enum {
+    ASSIST_MANUAL_CLOSE_CANCELLED = 1,
+    ASSIST_MANUAL_CLOSE_SKIPPED = 2,
+    ASSIST_MANUAL_CLOSE_WRONG_CHANNEL = 3,
+    ASSIST_MANUAL_CLOSE_DUPLICATE = 4,
+    ASSIST_MANUAL_CLOSE_OTHER = 5
 };
 
 enum {
@@ -137,12 +154,54 @@ typedef struct assist_playbook_set {
     uint8_t reserved[6];
 } assist_playbook_set;
 
+typedef struct assist_manual_opened {
+    uint8_t pub_id[ASSIST_ID_BYTES];
+    uint8_t post_id[ASSIST_ID_BYTES];
+    int64_t due_utc;
+    uint32_t revision;
+    uint16_t attempt;
+    uint8_t channel;
+    uint8_t reserved;
+    uint8_t approval_hash[ASSIST_HASH_BYTES];
+} assist_manual_opened;
+
+typedef struct assist_manual_link_recorded {
+    uint8_t pub_id[ASSIST_ID_BYTES];
+    int64_t recorded_utc;
+    uint32_t person;
+    uint16_t url_bytes;
+    uint8_t channel;
+    uint8_t reserved;
+} assist_manual_link_recorded;
+
+typedef struct assist_manual_closed {
+    uint8_t pub_id[ASSIST_ID_BYTES];
+    int64_t closed_utc;
+    uint32_t person;
+    uint8_t channel;
+    uint8_t reason;
+    uint8_t reserved[2];
+} assist_manual_closed;
+
+typedef struct assist_manual_alerted {
+    uint8_t pub_id[ASSIST_ID_BYTES];
+    int64_t due_utc;
+    uint32_t revision;
+    uint8_t channel;
+    uint8_t reserved[3];
+} assist_manual_alerted;
+
 _Static_assert(sizeof(assist_job_opened) == ASSIST_JOB_OPENED_BYTES, "assist.job_opened is 160 bytes");
 _Static_assert(sizeof(assist_job_claimed) == ASSIST_JOB_CLAIMED_BYTES, "assist.job_claimed is 40 bytes");
 _Static_assert(sizeof(assist_lease_expired) == ASSIST_LEASE_EXPIRED_BYTES, "assist.lease_expired is 56 bytes");
 _Static_assert(sizeof(assist_job_reported) == ASSIST_JOB_REPORTED_BYTES, "assist.job_reported is 56 bytes");
 _Static_assert(sizeof(assist_rejected) == ASSIST_REJECTED_BYTES, "assist.rejected is 24 bytes");
 _Static_assert(sizeof(assist_playbook_set) == ASSIST_PLAYBOOK_SET_BYTES, "assist.playbook_set is 40 bytes");
+_Static_assert(sizeof(assist_manual_opened) == ASSIST_MANUAL_OPENED_BYTES, "assist.manual_opened is 80 bytes");
+_Static_assert(sizeof(assist_manual_link_recorded) == ASSIST_MANUAL_LINK_RECORDED_BYTES,
+               "assist.manual_link_recorded is 32 bytes");
+_Static_assert(sizeof(assist_manual_closed) == ASSIST_MANUAL_CLOSED_BYTES, "assist.manual_closed is 32 bytes");
+_Static_assert(sizeof(assist_manual_alerted) == ASSIST_MANUAL_ALERTED_BYTES, "assist.manual_alerted is 32 bytes");
 
 extern const ev_entry assist_job_opened_entry;
 extern const ev_entry assist_job_claimed_entry;
@@ -150,6 +209,10 @@ extern const ev_entry assist_lease_expired_entry;
 extern const ev_entry assist_job_reported_entry;
 extern const ev_entry assist_rejected_entry;
 extern const ev_entry assist_playbook_set_entry;
+extern const ev_entry assist_manual_opened_entry;
+extern const ev_entry assist_manual_link_recorded_entry;
+extern const ev_entry assist_manual_closed_entry;
+extern const ev_entry assist_manual_alerted_entry;
 extern const ev_catalog assist_catalog;
 
 #endif
