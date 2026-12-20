@@ -15,6 +15,7 @@ All six notes below are design notes only; no posting code exists yet.
 4. [desk.md](desk.md) — workstation desk boundary, kiosk, guest network, stop rules, and failure recovery.
 5. [playbooks.md](playbooks.md) — playbook format, screen checks, closed model contract, run states, and loader refusals.
 6. [reading.md](reading.md) — inbound message data classes, retention, reader/actor split, and system placement.
+7. [publish.md](publish.md) — publish effect, unknown outcomes, rate limits, edits/deletes, and cutover rule.
 
 ## Glossary
 
