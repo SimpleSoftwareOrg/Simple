@@ -279,3 +279,50 @@ bool run_emit_typed_for_preview(const run_state *state, ev_out *out) {
     run_emit_typed_header_and_tail(state, indices, count, out);
     return true;
 }
+
+void run_on_rb_wait_set(const ev_view *view, const ev_head *head, const work_readback_wait_set *event, ev_out *out) {
+    const run_state *state = run_read_state(view);
+    (void)head;
+    if (state == NULL) return;
+    if (event->wait_ticks < WORK_READBACK_WAIT_MIN_TICKS || event->wait_ticks > WORK_READBACK_WAIT_MAX_TICKS) {
+        run_emit_reject(out, state->run_id, WORK_REJECT_BAD_STEP, 0u);
+    }
+}
+
+static bool run_stop_job_matches(const run_state *state, const work_run_stop_wanted *event) {
+    static const uint8_t zero_id[WORK_JOB_ID_BYTES] = {0};
+    if (event->run_id != 0u && event->run_id != state->run_id) return false;
+    if (memcmp(event->job_id, zero_id, WORK_JOB_ID_BYTES) != 0 &&
+        memcmp(event->job_id, state->active_job_id, WORK_JOB_ID_BYTES) != 0) {
+        return false;
+    }
+    return true;
+}
+
+static bool run_in_submit_step(const run_state *state) {
+    if (state->waiting_readback != 0u) return true;
+    if (state->step_phase == WORK_PHASE_NONE || state->step_index >= RUN_MAX_STEPS) return false;
+    return (state->steps[state->step_index].flags & WORK_STEP_FLAG_SUBMIT) != 0u;
+}
+
+void run_on_stop_wanted(const ev_view *view, const ev_head *head, const work_run_stop_wanted *event, ev_out *out) {
+    const run_state *state = run_read_state(view);
+    run_stop_spec spec = {WORK_STEP_RES_STOPPED, WORK_RESULT_STOPPED, WORK_STOP_NONE, WORK_NEXT_NONE};
+    (void)head;
+    if (state == NULL || state->active == 0u || !run_stop_job_matches(state, event)) return;
+    if (run_in_submit_step(state)) {
+        spec.step_result = WORK_STEP_RES_UNKNOWN;
+        spec.run_result = WORK_RESULT_UNKNOWN;
+        spec.next_action = WORK_NEXT_PERSON;
+    }
+    run_emit_stop(state, out, state->step_index, spec);
+}
+
+uint32_t run_readback_wait_limit(const run_state *state) {
+    if (state == NULL || state->readback_wait_set == 0u) return WORK_READBACK_WAIT_DEFAULT_TICKS;
+    if (state->readback_wait_ticks < WORK_READBACK_WAIT_MIN_TICKS ||
+        state->readback_wait_ticks > WORK_READBACK_WAIT_MAX_TICKS) {
+        return WORK_READBACK_WAIT_DEFAULT_TICKS;
+    }
+    return state->readback_wait_ticks;
+}

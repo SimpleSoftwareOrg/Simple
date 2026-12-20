@@ -183,13 +183,14 @@ static void t_desk_system_wires_strict_and_fails_closed(ctest_t *test) {
     CHECK_EQ_STR(test, desk_system.name, "desk");
     CHECK_EQ_U64(test, desk_system.subsystem_count, 2);
     CHECK_EQ_U64(test, desk_system.subsystems[0].instance_count, 4);
-    CHECK_EQ_U64(test, desk_system.subsystems[1].instance_count, 4);
+    CHECK_EQ_U64(test, desk_system.subsystems[1].instance_count, 6);
     CHECK_EQ_I64(test, desk_sys_kit_build(&sys_kit, EVWIRE_BENCH), EVPLAN_OK);
     desk_sys_kit_describe(&sys_kit);
     CHECK_EQ_I64(test, desk_sys_kit_build(&sys_kit, EVWIRE_STRICT), EVPLAN_OK);
     CHECK(test, guest_gate_is_locked(desk_sys_kit_gate(&sys_kit)));
     CHECK(test, screen_is_console_locked(desk_sys_kit_screen(&sys_kit)));
     CHECK(test, run_console_is_locked(desk_sys_kit_run(&sys_kit)));
+    CHECK(test, club_calls_console_locked(desk_sys_kit_club_calls(&sys_kit)));
 }
 
 static void t_desk_happy_path_submits_once_and_reads_back_live(ctest_t *test) {
@@ -348,8 +349,6 @@ static void t_desk_verifier_unavailable_and_input_cap_stop_run(ctest_t *test) {
 
 static void t_desk_restart_mid_run_marks_unknown_and_runs_readback(ctest_t *test) {
     uint32_t steps_before;
-    uint32_t ev_count;
-    uint8_t rb_hash[WORK_HASH_BYTES];
     CHECK(test, sys_setup_ready(32u));
     CHECK(test, sys_want_run(TEST_SITE_ONE, TEST_HASH_SITE_A, 0u));
     CHECK(test, sys_finish_act_step(15u, WORK_VERIFY_YES));
@@ -360,17 +359,11 @@ static void t_desk_restart_mid_run_marks_unknown_and_runs_readback(ctest_t *test
     CHECK_EQ_U64(test, sys_kit.run_ends[0].next_action, 1);
     CHECK_EQ_U64(test, sys_kit.counts.rb_started_count, 1);
     CHECK_EQ_U64(test, sys_kit.counts.submit_intents, 0);
-    CHECK(test, sys_send_readback_url(1u, "https://form.test.example/posts/44"));
-    CHECK(test, desk_sys_kit_answer_screen(&sys_kit, 25u));
-    ev_count = evidence_list_run(desk_sys_kit_evidence(&sys_kit), 1u, sys_ev_items, 32u);
-    CHECK_EQ_U64(test, ev_count >= 2u, 1);
-    desk_sys_kit_fill(rb_hash, WORK_HASH_BYTES, 25u);
-    uint32_t found_rb = 0u;
-    for (uint32_t index = 0; index < ev_count; index++) {
-        if (sys_ev_items[index].kind == EVIDENCE_ITEM_FRAME &&
-            memcmp(sys_ev_items[index].hash, rb_hash, WORK_HASH_BYTES) == 0) found_rb = 1u;
-    }
-    CHECK_EQ_U64(test, found_rb, 1);
+    CHECK(test, guest_gate_is_locked(desk_sys_kit_gate(&sys_kit)));
+    CHECK(test, screen_is_console_locked(desk_sys_kit_screen(&sys_kit)));
+    CHECK_EQ_U64(test, console_lock_reason(desk_sys_kit_console(&sys_kit)), 1);
+    CHECK_EQ_U64(test, sys_kit.counts.captures_after_lock, 0);
+    CHECK_EQ_U64(test, sys_kit.has_pending_screen, 0);
 }
 
 static bool sys_lock_and_unlock_site_one(void) {

@@ -165,6 +165,73 @@ static void t_run_wanted_rejects_corrupt_stored_playbook(ctest_t *test) {
     CHECK(test, !run_is_active(run_bench_state()));
 }
 
+static void run_enter_wait_readback(ctest_t *test) {
+    run_step steps[2];
+    run_bench_make_step(&steps[0], WORK_STEP_WAIT, 0, 10);
+    run_bench_make_step(&steps[1], WORK_STEP_CLICK, WORK_STEP_FLAG_SUBMIT, 10);
+    CHECK(test, run_bench_open());
+    CHECK_EQ_I64(test, run_bench_load(steps, 2, 1, 100), EVTEST_OK);
+    CHECK_EQ_I64(test, run_bench_want(0, 17), EVTEST_OK);
+    CHECK_EQ_I64(test, run_bench_gate_open(1, 1), EVTEST_OK);
+    CHECK_EQ_I64(test, run_bench_frame(4, 0), EVTEST_OK);
+    CHECK_EQ_I64(test, run_bench_answer(WORK_VERIFY_YES, 1, 0), EVTEST_OK);
+    CHECK_EQ_I64(test, run_bench_tick(1), EVTEST_OK);
+    CHECK_EQ_I64(test, run_bench_frame(5, 1), EVTEST_OK);
+    CHECK_EQ_I64(test, run_bench_answer(WORK_VERIFY_YES, 1, 1), EVTEST_OK);
+    CHECK(test, run_waiting_readback(run_bench_state()));
+}
+
+static void t_readback_wait_defaults_and_expires_unknown(ctest_t *test) {
+    run_enter_wait_readback(test);
+    CHECK_EQ_U64(test, run_readback_wait_limit(run_bench_state()), 600);
+    CHECK_EQ_I64(test, run_bench_tick(599), EVTEST_OK);
+    CHECK_EQ_U64(test, run_bench_outputs(), 0);
+    CHECK(test, run_waiting_readback(run_bench_state()));
+    CHECK_EQ_I64(test, run_bench_tick(1), EVTEST_OK);
+    CHECK(test, !run_bench_has_output_kind(RUN_BENCH_FOREIGN_CLICK));
+    CHECK(test, run_bench_out_ended(3, 4, 2));
+    CHECK(test, !run_is_active(run_bench_state()));
+    CHECK_EQ_I64(test, run_bench_readback_ended(1, WORK_RB_RES_LIVE, WORK_STOP_NONE, WORK_NEXT_NONE), EVTEST_OK);
+    CHECK_EQ_U64(test, run_bench_outputs(), 0);
+}
+
+static void t_readback_wait_setting_bounds_and_custom_limit(ctest_t *test) {
+    work_readback_wait_set bad_low = {.wait_ticks = 0u};
+    work_readback_wait_set bad_high = {.wait_ticks = 86401u};
+    work_readback_wait_set good = {.wait_ticks = 5u};
+    run_enter_wait_readback(test);
+    CHECK_EQ_I64(test, run_bench_step_raw(WORK_READBACK_WAIT_SET, &bad_low, sizeof bad_low), EVTEST_OK);
+    CHECK(test, run_bench_out_rejected(WORK_REJECT_BAD_STEP));
+    CHECK_EQ_I64(test, run_bench_step_raw(WORK_READBACK_WAIT_SET, &bad_high, sizeof bad_high), EVTEST_OK);
+    CHECK(test, run_bench_out_rejected(WORK_REJECT_BAD_STEP));
+    CHECK_EQ_U64(test, run_readback_wait_limit(run_bench_state()), 600);
+    CHECK_EQ_I64(test, run_bench_step_raw(WORK_READBACK_WAIT_SET, &good, sizeof good), EVTEST_OK);
+    CHECK_EQ_U64(test, run_readback_wait_limit(run_bench_state()), 5);
+    CHECK_EQ_I64(test, run_bench_tick(4), EVTEST_OK);
+    CHECK_EQ_U64(test, run_bench_outputs(), 0);
+    CHECK_EQ_I64(test, run_bench_tick(1), EVTEST_OK);
+    CHECK(test, run_bench_out_ended(3, 4, 2));
+}
+
+static void t_stop_wanted_stops_before_and_at_submit(ctest_t *test) {
+    work_run_stop_wanted stop = {.run_id = 1u, .reason = WORK_STOP_REQ_LEASE_LOST};
+    run_step steps[2];
+    run_bench_make_step(&steps[0], WORK_STEP_WAIT, 0, 10);
+    run_bench_make_step(&steps[1], WORK_STEP_CLICK, WORK_STEP_FLAG_SUBMIT, 10);
+    CHECK(test, run_bench_open());
+    CHECK_EQ_I64(test, run_bench_load(steps, 2, 1, 100), EVTEST_OK);
+    CHECK_EQ_I64(test, run_bench_want(0, 17), EVTEST_OK);
+    stop.job_id[0] = 0xAAu;
+    CHECK_EQ_I64(test, run_bench_step_raw(WORK_RUN_STOP_WANTED, &stop, sizeof stop), EVTEST_OK);
+    CHECK_EQ_U64(test, run_bench_outputs(), 0);
+    memset(stop.job_id, 0, sizeof stop.job_id);
+    CHECK_EQ_I64(test, run_bench_step_raw(WORK_RUN_STOP_WANTED, &stop, sizeof stop), EVTEST_OK);
+    CHECK(test, run_bench_out_ended(2, 0, 0));
+    run_enter_wait_readback(test);
+    CHECK_EQ_I64(test, run_bench_step_raw(WORK_RUN_STOP_WANTED, &stop, sizeof stop), EVTEST_OK);
+    CHECK(test, run_bench_out_ended(3, 0, 2));
+}
+
 CTEST_SUITE("run_modes",
             {"second_run_wanted_is_refused_busy", t_second_run_wanted_is_refused_busy},
             {"prepare_only_ends_waiting_for_person", t_prepare_only_ends_waiting_for_person},
@@ -176,4 +243,7 @@ CTEST_SUITE("run_modes",
             {"direct_load_playbook_stores_steps", t_direct_load_playbook_stores_steps},
             {"run_wanted_rejects_corrupt_stored_playbook", t_run_wanted_rejects_corrupt_stored_playbook},
             {"readback_unknown_ends_run_unknown", t_readback_unknown_ends_run_unknown},
-            {"verify_replied_ignores_other_question_kinds", t_verify_replied_ignores_other_question_kinds})
+            {"verify_replied_ignores_other_question_kinds", t_verify_replied_ignores_other_question_kinds},
+            {"readback_wait_defaults_and_expires_unknown", t_readback_wait_defaults_and_expires_unknown},
+            {"readback_wait_setting_bounds_and_custom_limit", t_readback_wait_setting_bounds_and_custom_limit},
+            {"stop_wanted_stops_before_and_at_submit", t_stop_wanted_stops_before_and_at_submit})

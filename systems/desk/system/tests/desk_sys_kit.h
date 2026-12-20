@@ -4,6 +4,9 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+#include "lib/mod/clock/catalog/clock_catalog.h"
+#include "lib/mod/io/catalog/io_catalog.h"
+#include "lib/mod/outcall/outcall.h"
 #include "lib/rt/evplan/evplan.h"
 #include "lib/rt/evstep/evstep.h"
 #include "lib/rt/evwire/evwire.h"
@@ -15,6 +18,7 @@
 #include "systems/desk/guest/screen/screen.h"
 #include "systems/desk/system/desk_system.h"
 #include "systems/desk/work/catalog/work_catalog.h"
+#include "systems/desk/work/club_calls/club_calls.h"
 #include "systems/desk/work/evidence/evidence.h"
 #include "systems/desk/work/run/run.h"
 #include "systems/desk/work/site_rest/site_rest.h"
@@ -24,13 +28,25 @@ enum {
     DESK_KIT_KINDS = 256,
     DESK_KIT_REFS = 512,
     DESK_KIT_INSTANCES = 16,
-    DESK_KIT_AREA_BYTES = 262144,
+    DESK_KIT_AREA_BYTES = 2097152,
     DESK_KIT_JOURNAL_BYTES = 1048576,
+    DESK_KIT_SCRATCH_BYTES = 65536,
+    DESK_KIT_BLOB_MAX = 32768,
+    DESK_KIT_REQ_BODY_MAX = 4224,
     DESK_KIT_QUEUE_CAP = 64,
     DESK_KIT_PAYLOAD_MAX = 8192,
     DESK_KIT_RUN_ENDS_MAX = 16,
-    DESK_KIT_RB_ENDS_MAX = 16
+    DESK_KIT_RB_ENDS_MAX = 16,
+    DESK_KIT_REPORTS_MAX = 16
 };
+
+typedef struct desk_kit_blob {
+    uint8_t hash[32];
+    uint32_t bytes;
+    uint8_t present;
+    uint8_t reserved[3];
+    unsigned char data[DESK_KIT_BLOB_MAX];
+} desk_kit_blob;
 
 typedef struct desk_kit_queued {
     uint16_t kind;
@@ -67,6 +83,11 @@ typedef struct desk_kit_counters {
     uint32_t preview_ended_count;
     uint32_t stop_req_count;
     uint32_t steps_started;
+    uint32_t club_req_count;
+    uint32_t club_report_queued_count;
+    uint32_t club_report_done_count;
+    uint32_t club_claim_done_count;
+    uint32_t club_stop_wanted_count;
 } desk_kit_counters;
 
 typedef struct desk_sys_kit {
@@ -79,6 +100,10 @@ typedef struct desk_sys_kit {
     _Alignas(8) evplan_instance instances[DESK_KIT_INSTANCES];
     _Alignas(8) unsigned char area[DESK_KIT_AREA_BYTES];
     _Alignas(8) unsigned char journal[DESK_KIT_JOURNAL_BYTES];
+    _Alignas(8) unsigned char scratch[DESK_KIT_SCRATCH_BYTES];
+    _Alignas(8) unsigned char work_buf[DESK_KIT_BLOB_MAX + 128];
+    evstep_page pages[EVSTEP_BLOB_WINDOWS];
+    desk_kit_blob blob;
     uint32_t journal_used;
     uint64_t next_seq;
     int64_t time_us;
@@ -99,7 +124,16 @@ typedef struct desk_sys_kit {
     uint8_t has_pending_readback;
     uint8_t has_last_site_refused;
     uint8_t has_last_stop_detail;
+    uint8_t has_pending_req;
+    uint8_t reserved_flags;
     uint64_t pending_input_id;
+    outcall_request pending_req;
+    uint32_t pending_req_body_len;
+    char pending_req_body[DESK_KIT_REQ_BODY_MAX];
+    work_club_report_queued reports[DESK_KIT_REPORTS_MAX];
+    work_club_report_done last_report_done;
+    work_club_claim_done last_claim_done;
+    work_run_stop_wanted last_stop_wanted;
     uint32_t pending_screen_step;
     guest_console_landmark_wanted pending_landmark;
     work_verify_asked pending_verify;
@@ -153,6 +187,11 @@ bool desk_sys_kit_answer_readback(desk_sys_kit *kit, uint8_t answer_code);
 bool desk_sys_kit_answer_preview(desk_sys_kit *kit, uint8_t answer_code);
 bool desk_sys_kit_unlock_site(desk_sys_kit *kit, uint16_t site_id, uint8_t hash_seed);
 bool desk_sys_kit_configure_guest(desk_sys_kit *kit, uint32_t action_cap, uint32_t run_cap, uint32_t submit_cap);
+bool desk_sys_kit_config_club(desk_sys_kit *kit, uint32_t renew_s, uint32_t base_s, uint32_t max_s);
+bool desk_sys_kit_clock_tick(desk_sys_kit *kit, uint32_t missed);
+bool desk_sys_kit_answer_club(desk_sys_kit *kit, uint16_t status, const char *body, bool as_blob);
+bool desk_sys_kit_answer_club_outcome(desk_sys_kit *kit, uint8_t outcome, uint16_t status);
+bool desk_sys_kit_journal_has(const desk_sys_kit *kit, const char *needle);
 
 const input_state *desk_sys_kit_input(const desk_sys_kit *kit);
 const screen_state *desk_sys_kit_screen(const desk_sys_kit *kit);
@@ -162,5 +201,7 @@ const run_state *desk_sys_kit_run(const desk_sys_kit *kit);
 const verify_state *desk_sys_kit_verify(const desk_sys_kit *kit);
 const evidence_state *desk_sys_kit_evidence(const desk_sys_kit *kit);
 const site_rest_state *desk_sys_kit_site_rest(const desk_sys_kit *kit);
+const club_calls_state *desk_sys_kit_club_calls(const desk_sys_kit *kit);
+const outcall_calls *desk_sys_kit_outcall(const desk_sys_kit *kit);
 
 #endif

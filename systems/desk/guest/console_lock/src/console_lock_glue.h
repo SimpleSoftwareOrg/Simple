@@ -37,6 +37,7 @@ void console_lock_on_landmark_set(const ev_view *view, const ev_head *head, cons
                                   ev_out *out);
 void console_lock_on_landmark_checked(const ev_view *view, const ev_head *head,
                                       const guest_console_landmark_checked *event, ev_out *out);
+void console_lock_on_started(const ev_view *view, const ev_head *head, const ev_started *event, ev_out *out);
 
 void console_lock_state_on_probed(console_lock_state *state, const ev_head *head, const guest_console_probed *event);
 void console_lock_state_on_tick(console_lock_state *state, const ev_head *head, const guest_console_tick *event);
@@ -53,5 +54,6 @@ void console_lock_state_on_unlocked(console_lock_state *state, const ev_head *he
                                     const guest_console_unlocked *event);
 void console_lock_state_on_stop_requested(console_lock_state *state, const ev_head *head,
                                           const guest_console_stop_requested *event);
+void console_lock_state_on_started(console_lock_state *state, const ev_head *head, const ev_started *event);
 
 #endif

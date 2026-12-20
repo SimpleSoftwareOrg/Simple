@@ -1,0 +1,85 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "club_calls",
+    srcs = [
+        "src/club_calls_fold.c",
+        "src/club_calls_glue.c",
+        "src/club_calls_json.c",
+        "src/club_calls_math.c",
+        "src/club_calls_on.c",
+        "src/club_calls_outer.c",
+        "src/club_calls_parse.c",
+        "src/club_calls_req.c",
+    ],
+    headers = [
+        "club_calls.h",
+        "src/club_calls_internal.h",
+    ],
+    deps = [
+        "//lib/fmt/cred:cred",
+        "//lib/fmt/jpull:jpull",
+        "//lib/fmt/jutf8:jutf8",
+        "//lib/fmt/jw:jw",
+        "//lib/fmt/sha256:sha256",
+        "//lib/fmt/url:url",
+        "//lib/rt/evcontract:evcontract",
+        "//systems/desk/guest/catalog:catalog",
+    ],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//lib/mod/clock/catalog:catalog",
+        "//lib/mod/clock/catalog:wake",
+        "//lib/mod/outcall/catalog:catalog",
+        "//lib/rt/evdecl:evdecl",
+        "//systems/desk/work/catalog:catalog",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "bench",
+    srcs = ["tests/club_calls_bench.c"],
+    headers = ["tests/club_calls_bench.h"],
+    exported_deps = [
+        ":club_calls",
+        "//lib/fmt/cred:cred",
+        "//lib/fmt/sha256:sha256",
+        "//lib/mod/clock/catalog:catalog",
+        "//lib/mod/io/catalog:catalog",
+        "//lib/mod/outcall:outcall",
+        "//lib/rt/evtest:evtest",
+        "//systems/desk/guest/catalog:catalog",
+        "//systems/desk/work/catalog:catalog",
+    ],
+)
+
+c_test(
+    name = "club_calls_req_test",
+    srcs = ["tests/club_calls_req_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "club_calls_parse_test",
+    srcs = ["tests/club_calls_parse_test.c"],
+    deps = [":bench", "//lib/fmt/sha256:sha256", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "club_calls_flow_test",
+    srcs = ["tests/club_calls_flow_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "club_calls_secret_test",
+    srcs = ["tests/club_calls_secret_test.c"],
+    deps = [":bench", "//lib/fmt/cred:cred", "//lib/rt/evtest:evtest"],
+)
+
+c_fuzz(
+    name = "club_calls_fuzz",
+    srcs = ["tests/club_calls_fuzz.c"],
+    deps = [":club_calls"],
+)

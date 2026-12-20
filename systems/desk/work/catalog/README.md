@@ -48,6 +48,22 @@ Entry names carry the `work.` prefix required by `tools/evlock.py lint`.
 | 40 | 8232 | `work.typed_fields` | 48 B | records (`work_typed_field` 40 B, max 12 = 480 B) | internal |
 | 41 | 8233 | `work.run_stop_detail` | 16 B | none | external |
 | 42 | 8234 | `work.verify_replied` | 48 B | none | external |
+| 43 | 8235 | `clock.tick` (library) | 8 B | none | external |
+| 44 | 8236 | `clock.wake` (library) | 8 B | none | external |
+| 45 | 8237 | `io.blob_stored` (library) | 40 B | none | external |
+| 46 | 8238 | `outcall.want` (library) | 72 B | none | internal |
+| 47 | 8239 | `outcall.go` (library) | 96 B | none | internal |
+| 48 | 8240 | `outcall.result` (library) | 72 B | none | internal |
+| 49 | 8241 | `outcall.done` (library) | 72 B | none | internal |
+| 50 | 8242 | `outcall.request` (library) | 64 B | text (max 65440 B) | external |
+| 51 | 8243 | `outcall.answered` (library) | 104 B | text (max 65400 B) | external |
+| 52 | 8244 | `work.readback_wait_set` | 8 B | none | external |
+| 53 | 8245 | `work.run_stop_wanted` | 48 B | none | internal |
+| 54 | 8246 | `work.club_config_set` | 24 B | text (max 384 B) | external |
+| 55 | 8247 | `work.club_job_claimed` | 152 B | records (`work_club_image_ref` 40 B, max 4 = 160 B) | external |
+| 56 | 8248 | `work.club_report_queued` | 56 B | text (max 768 B) | external |
+| 57 | 8249 | `work.club_report_done` | 48 B | none | external |
+| 58 | 8250 | `work.club_claim_done` | 16 B | none | external |
 
 ## Enumerations
 
@@ -118,9 +134,25 @@ Verify question kinds (`work.verify_replied.question_kind`):
 Every struct uses fixed-width integers and explicit zero-checked `reserved` bytes with no implicit padding.
 Intent inputs leave enum/flag fields open where the `run` module rejects or stops on invalid values.
 
+Read-back wait limit (`work.readback_wait_set`): default 600 ticks, bounds 1..86400 ticks.
+
+Stop request reasons (`work.run_stop_wanted`):
+`WORK_STOP_REQ_LEASE_LOST` (1), `WORK_STOP_REQ_JOB_UNKNOWN` (2), `WORK_STOP_REQ_NOT_ALLOWED` (3).
+
+Club call results (`work.club_report_queued`, `work.club_report_done`):
+`WORK_CLUB_RES_LIVE` (1), `WORK_CLUB_RES_FAILED` (2), `WORK_CLUB_RES_UNKNOWN` (3), `WORK_CLUB_RES_STOPPED` (4).
+
+Club report outcomes (`work.club_report_done`):
+`WORK_CLUB_REP_ACKED` (1), `WORK_CLUB_REP_LEASE_LOST` (2), `WORK_CLUB_REP_JOB_UNKNOWN` (3),
+`WORK_CLUB_REP_NOT_ALLOWED` (4).
+
+Club claim/renew outcomes (`work.club_claim_done`):
+`WORK_CLUB_CLAIM_EMPTY` (1), `WORK_CLUB_CLAIM_BAD_JOB` (2), `WORK_CLUB_CLAIM_REFUSED` (3),
+`WORK_CLUB_CLAIM_FAILED` (4), `WORK_CLUB_CLAIM_LEASE_LOST` (5), `WORK_CLUB_CLAIM_RENEWED` (6).
+
 ## Fuzz smoke
 
-`work_values_fuzz` validates all 43 entries, including `work_typed_field` records and reserved bytes.
+`work_values_fuzz` validates all 59 entries, including `work_club_image_ref` records, multi-part tails, and reserved bytes.
 
 ## Lock file
 

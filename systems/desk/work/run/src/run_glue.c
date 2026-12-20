@@ -84,6 +84,18 @@ static void run_thunk_started(const ev_view *view, const ev_head *head, const un
     run_on_started(view, head, &event, out);
 }
 
+static void run_thunk_rb_wait_set(const ev_view *view, const ev_head *head, const unsigned char *payload, ev_out *out) {
+    work_readback_wait_set event;
+    memcpy(&event, payload, sizeof event);
+    run_on_rb_wait_set(view, head, &event, out);
+}
+
+static void run_thunk_stop_wanted(const ev_view *view, const ev_head *head, const unsigned char *payload, ev_out *out) {
+    work_run_stop_wanted event;
+    memcpy(&event, payload, sizeof event);
+    run_on_stop_wanted(view, head, &event, out);
+}
+
 static void run_state_thunk_playbook(void *state, const ev_head *head, const unsigned char *payload) {
     work_playbook_loaded event;
     memcpy(&event, payload, sizeof event);
@@ -174,6 +186,12 @@ static void run_state_thunk_console_unlocked(void *state, const ev_head *head, c
     guest_console_unlocked event;
     memcpy(&event, payload, sizeof event);
     run_state_on_console_unlocked(state, head, &event);
+}
+
+static void run_state_thunk_rb_wait_set(void *state, const ev_head *head, const unsigned char *payload) {
+    work_readback_wait_set event;
+    memcpy(&event, payload, sizeof event);
+    run_state_on_rb_wait_set(state, head, &event);
 }
 
 static const ev_entry *const run_slots[] = {
@@ -288,6 +306,12 @@ static const ev_handler run_handlers[] = {
     {.kind = EV_KIND_STARTED, .least = sizeof(ev_started),
      .entry = &ev_rt_started_entry, .handle = run_thunk_started,
      .emits = run_stop_emits, .emit_count = sizeof run_stop_emits / sizeof run_stop_emits[0]},
+    {.kind = WORK_READBACK_WAIT_SET, .least = sizeof(work_readback_wait_set),
+     .entry = &work_readback_wait_set_entry, .handle = run_thunk_rb_wait_set,
+     .emits = run_playbook_emits, .emit_count = sizeof run_playbook_emits / sizeof run_playbook_emits[0]},
+    {.kind = WORK_RUN_STOP_WANTED, .least = sizeof(work_run_stop_wanted),
+     .entry = &work_run_stop_wanted_entry, .handle = run_thunk_stop_wanted,
+     .emits = run_stop_emits, .emit_count = sizeof run_stop_emits / sizeof run_stop_emits[0]},
 };
 
 static const ev_fold run_state_folds[] = {
@@ -321,6 +345,8 @@ static const ev_fold run_state_folds[] = {
      .entry = &work_guest_console_locked_entry, .fold = run_state_thunk_console_locked},
     {.kind = RUN_SLOT_CONSOLE_UNLOCKED, .least = sizeof(guest_console_unlocked),
      .entry = &guest_console_unlocked_entry, .fold = run_state_thunk_console_unlocked},
+    {.kind = WORK_READBACK_WAIT_SET, .least = sizeof(work_readback_wait_set),
+     .entry = &work_readback_wait_set_entry, .fold = run_state_thunk_rb_wait_set},
 };
 
 static const ev_selector run_selectors[] = {

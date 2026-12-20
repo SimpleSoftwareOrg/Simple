@@ -5,12 +5,16 @@ c_library(
     srcs = ["desk_system.c"],
     headers = ["desk_system.h"],
     deps = [
+        "//lib/mod/clock/catalog:catalog",
+        "//lib/mod/io/catalog:catalog",
+        "//lib/mod/outcall:outcall",
         "//systems/desk/guest/catalog:catalog",
         "//systems/desk/guest/console_lock:console_lock",
         "//systems/desk/guest/guest_gate:guest_gate",
         "//systems/desk/guest/input:input",
         "//systems/desk/guest/screen:screen",
         "//systems/desk/work/catalog:catalog",
+        "//systems/desk/work/club_calls:club_calls",
         "//systems/desk/work/evidence:evidence",
         "//systems/desk/work/run:run",
         "//systems/desk/work/site_rest:site_rest",
@@ -31,6 +35,9 @@ c_library(
     exported_deps = [
         ":system",
         "//lib/fmt/sha256:sha256",
+        "//lib/mod/clock/catalog:catalog",
+        "//lib/mod/io/catalog:catalog",
+        "//lib/mod/outcall:outcall",
         "//lib/rt/evplan:evplan",
         "//lib/rt/evstep:evstep",
         "//lib/rt/evwire:evwire",
@@ -41,6 +48,7 @@ c_library(
         "//systems/desk/guest/input:input",
         "//systems/desk/guest/screen:screen",
         "//systems/desk/work/catalog:catalog",
+        "//systems/desk/work/club_calls:club_calls",
         "//systems/desk/work/evidence:evidence",
         "//systems/desk/work/run:run",
         "//systems/desk/work/site_rest:site_rest",
@@ -63,5 +71,11 @@ c_test(
 c_test(
     name = "desk_bounds_test",
     srcs = ["tests/desk_bounds_test.c"],
+    deps = [":desk_sys_kit", ":system"],
+)
+
+c_test(
+    name = "desk_club_test",
+    srcs = ["tests/desk_club_test.c"],
     deps = [":desk_sys_kit", ":system"],
 )

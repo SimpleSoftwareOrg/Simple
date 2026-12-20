@@ -5,6 +5,7 @@ c_library(
     srcs = [
         "work_bridge_entries.c",
         "work_catalog.c",
+        "work_club_entries.c",
         "work_entries.c",
         "work_evidence_entries.c",
         "work_seams_entries.c",
@@ -14,7 +15,13 @@ c_library(
     headers = [
         "work_bridge.h",
         "work_catalog.h",
+        "work_club.h",
         "work_seams.h",
+    ],
+    deps = [
+        "//lib/mod/clock/catalog:catalog",
+        "//lib/mod/io/catalog:catalog",
+        "//lib/mod/outcall/catalog:catalog",
     ],
     exported_deps = [
         "//lib/rt/evdecl:evdecl",

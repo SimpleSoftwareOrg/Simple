@@ -28,7 +28,8 @@ typedef work_step run_step;
 typedef struct run_state {
     uint16_t last_stop_detail;
     uint8_t waiting_readback;
-    uint8_t state_pad[5];
+    uint8_t readback_wait_set;
+    uint32_t readback_wait_ticks;
     uint32_t run_id;
     uint32_t last_run_id;
     uint32_t wait_budget_ticks;
@@ -80,6 +81,7 @@ uint8_t run_last_stop_reason(const run_state *state);
 uint16_t run_last_stop_detail(const run_state *state);
 uint8_t run_last_next_action(const run_state *state);
 bool run_waiting_readback(const run_state *state);
+uint32_t run_readback_wait_limit(const run_state *state);
 bool run_gate_is_open(const run_state *state);
 bool run_console_is_locked(const run_state *state);
 uint32_t run_step_attempts(const run_state *state);

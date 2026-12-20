@@ -113,3 +113,20 @@ const evidence_state *desk_sys_kit_evidence(const desk_sys_kit *kit) {
 const site_rest_state *desk_sys_kit_site_rest(const desk_sys_kit *kit) {
     return desk_sys_kit_selector(kit, "work.site_rest");
 }
+
+const club_calls_state *desk_sys_kit_club_calls(const desk_sys_kit *kit) {
+    return desk_sys_kit_selector(kit, "work.club_calls");
+}
+
+const outcall_calls *desk_sys_kit_outcall(const desk_sys_kit *kit) {
+    return desk_sys_kit_selector(kit, "outcall.calls");
+}
+
+bool desk_sys_kit_journal_has(const desk_sys_kit *kit, const char *needle) {
+    size_t nlen = strlen(needle);
+    if (nlen == 0u || kit->journal_used < nlen) return false;
+    for (uint32_t pos = 0u; pos + nlen <= kit->journal_used; pos++) {
+        if (memcmp(kit->journal + pos, needle, nlen) == 0) return true;
+    }
+    return false;
+}

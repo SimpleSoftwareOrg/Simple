@@ -116,6 +116,11 @@ evtest_rc clk_bench_landmark_checked(uint64_t check_id, uint16_t site_id, uint8_
     return clk_bench_step_raw(GUEST_CONSOLE_LANDMARK_CHECKED, &event, sizeof event);
 }
 
+evtest_rc clk_bench_restart(uint64_t starts) {
+    if (evtest_kit_refold(&clk_bench_evkit) != EVTEST_OK) return EVTEST_OUTPUT;
+    return evtest_kit_start(&clk_bench_evkit, starts, clk_bench_time_us);
+}
+
 uint32_t clk_bench_outputs(void) {
     return evtest_output_count(&clk_bench_evkit.bench);
 }

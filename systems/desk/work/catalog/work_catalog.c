@@ -1,5 +1,9 @@
 #include "systems/desk/work/catalog/work_catalog.h"
 
+#include "lib/mod/clock/catalog/clock_catalog.h"
+#include "lib/mod/io/catalog/io_catalog.h"
+#include "lib/mod/outcall/catalog/outcall_catalog.h"
+
 static const ev_entry *const work_entries[] = {
     &work_playbook_loaded_entry,
     &work_run_wanted_entry,
@@ -44,6 +48,28 @@ static const ev_entry *const work_entries[] = {
     &work_typed_fields_entry,
     &work_run_stop_detail_entry,
     &work_verify_replied_entry,
+    &clock_tick_entry,
+    &clock_wake_entry,
+    &io_blob_stored_entry,
+    &outcall_want_entry,
+    &outcall_go_entry,
+    &outcall_result_entry,
+    &outcall_done_entry,
+    &outcall_request_entry,
+    &outcall_answered_entry,
+    &work_readback_wait_set_entry,
+    &work_run_stop_wanted_entry,
+    &work_club_config_set_entry,
+    &work_club_job_claimed_entry,
+    &work_club_report_queued_entry,
+    &work_club_report_done_entry,
+    &work_club_claim_done_entry,
+};
+
+static const ev_catalog *const work_libraries[] = {
+    &clock_library,
+    &io_library,
+    &outcall_library,
 };
 
 const ev_catalog work_catalog = {
@@ -51,4 +77,6 @@ const ev_catalog work_catalog = {
     .scope = WORK_SCOPE,
     .entries = work_entries,
     .entry_count = sizeof work_entries / sizeof work_entries[0],
+    .libraries = work_libraries,
+    .library_count = sizeof work_libraries / sizeof work_libraries[0],
 };
