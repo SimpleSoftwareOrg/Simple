@@ -5,51 +5,42 @@
 typedef struct club_calls_wake_snap {
     uint32_t lease_renew_s, retry_wait_s, claim_wait_s, renew_wait_s;
     uint8_t configured, call_in_flight, phase, has_report, run_active, lease_lost;
-    uint8_t console_locked, retry_fresh, claim_fresh, renew_fresh, hours_allow, reserved;
+    uint8_t console_locked, retry_fresh, claim_fresh, renew_fresh, hours_allow, monitor_down;
 } club_calls_wake_snap;
 
 static club_calls_wake_snap club_calls_snap_of(const club_calls_state *state, int64_t time_us) {
     return (club_calls_wake_snap){
         .lease_renew_s = state->config.lease_renew_s, .retry_wait_s = state->retry_wait_s,
         .claim_wait_s = state->claim_wait_s, .renew_wait_s = state->renew_wait_s,
-        .configured = state->config.configured, .call_in_flight = state->call_in_flight,
-        .phase = state->phase, .has_report = state->has_report, .run_active = state->run_active,
-        .lease_lost = state->lease_lost, .console_locked = state->console_locked,
-        .retry_fresh = state->retry_fresh, .claim_fresh = state->claim_fresh,
-        .renew_fresh = state->renew_fresh, .hours_allow = club_calls_hours_allow(state, time_us) ? 1u : 0u};
+        .configured = state->config.configured, .call_in_flight = state->call_in_flight, .phase = state->phase,
+        .has_report = state->has_report, .run_active = state->run_active, .lease_lost = state->lease_lost,
+        .console_locked = state->console_locked, .retry_fresh = state->retry_fresh, .claim_fresh = state->claim_fresh,
+        .renew_fresh = state->renew_fresh, .hours_allow = club_calls_hours_allow(state, time_us) ? 1u : 0u, .monitor_down = state->monitor_down};
 }
-
 static clockwake_need club_calls_snap_wait(uint32_t wait_s, uint8_t fresh) {
     uint32_t seconds = (fresh != 0u || wait_s == 0u) ? 1u : wait_s;
     return (clockwake_need){.seconds = seconds > CLOCKWAKE_DATA_MAX_S ? CLOCKWAKE_DATA_MAX_S : seconds, .data_time = true};
 }
-
 static clockwake_need club_calls_need_idle(const club_calls_wake_snap *snap) {
-    if (snap->phase != CLUB_PHASE_IDLE || snap->console_locked != 0u || snap->run_active != 0u) {
+    if (snap->phase != CLUB_PHASE_IDLE || snap->console_locked != 0u || snap->monitor_down != 0u || snap->run_active != 0u)
         return (clockwake_need){.seconds = 0u, .data_time = false};
-    }
     return snap->hours_allow != 0u ? club_calls_snap_wait(snap->claim_wait_s, snap->claim_fresh)
                                    : (clockwake_need){.seconds = CLOCKWAKE_UNKNOWN_S, .data_time = true};
 }
-
 static clockwake_need club_calls_need_snap(const club_calls_wake_snap *snap) {
     if (snap->configured == 0u || snap->call_in_flight != 0u) return (clockwake_need){.seconds = 0u, .data_time = false};
     if (snap->phase == CLUB_PHASE_REPORTING && snap->has_report != 0u) return club_calls_snap_wait(snap->retry_wait_s, snap->retry_fresh);
-    if (snap->phase == CLUB_PHASE_RUNNING && snap->run_active != 0u && snap->lease_renew_s > 0u && snap->lease_lost == 0u) {
+    if (snap->phase == CLUB_PHASE_RUNNING && snap->run_active != 0u && snap->lease_renew_s > 0u && snap->lease_lost == 0u)
         return club_calls_snap_wait(snap->renew_wait_s, snap->renew_fresh);
-    }
     return club_calls_need_idle(snap);
 }
-
 clockwake_need club_calls_need(const club_calls_state *state, int64_t time_us) {
     club_calls_wake_snap snap;
     if (state == NULL) return (clockwake_need){.seconds = 0u, .data_time = false};
     snap = club_calls_snap_of(state, time_us);
     return club_calls_need_snap(&snap);
 }
-
-static void club_calls_fill_report_head(const club_calls_state *state, const club_calls_report_spec *spec,
-                                        work_club_report_queued *event) {
+static void club_calls_fill_report_head(const club_calls_state *state, const club_calls_report_spec *spec, work_club_report_queued *event) {
     uint8_t ev_count = spec->include_evidence != 0u ? state->evidence_count : 0u;
     uint16_t url_len = (spec->result == WORK_CLUB_RES_LIVE && spec->include_evidence != 0u) ? state->url_len : 0u;
     if (ev_count > WORK_CLUB_EVIDENCE_MAX) ev_count = WORK_CLUB_EVIDENCE_MAX;
@@ -59,46 +50,36 @@ static void club_calls_fill_report_head(const club_calls_state *state, const clu
         .evidence_bytes = club_calls_u16_of((uint32_t)ev_count * WORK_CLUB_HASH_BYTES), .url_bytes = url_len,
         .result = spec->result, .stop_reason = spec->stop_reason, .submitted = spec->submitted,
         .evidence_count = ev_count, .bad_job = spec->bad_job, .reason_detail = spec->reason_detail};
-    memcpy(event->job_id, spec->job_id, WORK_CLUB_ID_BYTES);
-    memcpy(event->pub_id, spec->pub_id, WORK_CLUB_ID_BYTES);
+    memcpy(event->job_id, spec->job_id, WORK_CLUB_ID_BYTES); memcpy(event->pub_id, spec->pub_id, WORK_CLUB_ID_BYTES);
 }
-
 static bool club_calls_emit_report_event(const club_calls_state *state, const club_calls_report_spec *spec, ev_out *out) {
-    work_club_report_queued event;
-    unsigned char *tail;
+    work_club_report_queued event; unsigned char *tail;
     club_calls_fill_report_head(state, spec, &event);
     tail = club_calls_emit_report_queued(out, &event, (uint32_t)event.evidence_bytes + event.url_bytes);
     if (tail == NULL) return false;
-    for (uint8_t index = 0u; index < event.evidence_count; index++) {
+    for (uint8_t index = 0u; index < event.evidence_count; index++)
         memcpy(tail + (size_t)index * WORK_CLUB_HASH_BYTES, state->evidence[index], WORK_CLUB_HASH_BYTES);
-    }
     if (event.url_bytes > 0u) memcpy(tail + event.evidence_bytes, state->readback_url, event.url_bytes);
-    ev_commit(out);
-    return true;
+    ev_commit(out); return true;
 }
-
 static void club_calls_post_report_wake(const club_calls_state *state, int64_t time_us, ev_out *out) {
     club_calls_wake_snap snap = club_calls_snap_of(state, time_us);
     snap.phase = CLUB_PHASE_REPORTING; snap.has_report = 1u; snap.retry_wait_s = 0u; snap.retry_fresh = 1u;
     (void)clockwake_after_step(out, CLUB_SLOT_CLOCK_WAKE, club_calls_need_snap(&snap), state->wake_s);
 }
-
 static bool club_calls_wait_due(uint32_t wait_s, uint8_t fresh, uint64_t advance) {
     return fresh == 0u && club_calls_sat_sub_u32(wait_s, advance) == 0u;
 }
-
 static bool club_calls_claim_due(const club_calls_state *state, int64_t time_us, uint64_t advance) {
-    return state->phase == CLUB_PHASE_IDLE && state->console_locked == 0u && state->run_active == 0u &&
-           club_calls_hours_allow(state, time_us) && club_calls_wait_due(state->claim_wait_s, state->claim_fresh, advance);
+    return state->phase == CLUB_PHASE_IDLE && state->console_locked == 0u && state->monitor_down == 0u &&
+           state->run_active == 0u && club_calls_hours_allow(state, time_us) &&
+           club_calls_wait_due(state->claim_wait_s, state->claim_fresh, advance);
 }
-
 static uint16_t club_calls_pick_tick_op(const club_calls_state *state, int64_t time_us, uint64_t advance) {
-    if (state->phase == CLUB_PHASE_REPORTING && state->has_report != 0u) {
+    if (state->phase == CLUB_PHASE_REPORTING && state->has_report != 0u)
         return club_calls_wait_due(state->retry_wait_s, state->retry_fresh, advance) ? CLUB_OP_REPORT : 0u;
-    }
-    if (state->phase == CLUB_PHASE_RUNNING && state->run_active != 0u && state->config.lease_renew_s > 0u && state->lease_lost == 0u) {
+    if (state->phase == CLUB_PHASE_RUNNING && state->run_active != 0u && state->config.lease_renew_s > 0u && state->lease_lost == 0u)
         return club_calls_wait_due(state->renew_wait_s, state->renew_fresh, advance) ? CLUB_OP_RENEW : 0u;
-    }
     return club_calls_claim_due(state, time_us, advance) ? CLUB_OP_CLAIM : 0u;
 }
 
@@ -426,4 +407,24 @@ void club_calls_on_rejected(const ev_view *view, const ev_head *head, const work
         (event->run_id == 0u || event->run_id == state->active_run_id)) {
         club_calls_emit_job_report(state, head->time_us, &spec, out);
     }
+}
+
+void club_calls_on_unlocked(const ev_view *view, const ev_head *head, const guest_console_unlocked *event, ev_out *out) {
+    const club_calls_state *state = club_calls_read_state(view);
+    club_calls_wake_snap snap;
+    (void)event;
+    if (state == NULL) return;
+    snap = club_calls_snap_of(state, head->time_us);
+    snap.console_locked = 0u;
+    (void)clockwake_after_step(out, CLUB_SLOT_CLOCK_WAKE, club_calls_need_snap(&snap), state->wake_s);
+}
+
+void club_calls_on_monitor_up(const ev_view *view, const ev_head *head, const guest_monitor_up *event, ev_out *out) {
+    const club_calls_state *state = club_calls_read_state(view);
+    club_calls_wake_snap snap;
+    (void)event;
+    if (state == NULL) return;
+    snap = club_calls_snap_of(state, head->time_us);
+    snap.monitor_down = 0u;
+    (void)clockwake_after_step(out, CLUB_SLOT_CLOCK_WAKE, club_calls_need_snap(&snap), state->wake_s);
 }

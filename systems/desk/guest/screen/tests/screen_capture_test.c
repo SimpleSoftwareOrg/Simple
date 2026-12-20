@@ -41,7 +41,9 @@ static void t_wanted_while_locked_is_refused(ctest_t *test) {
     CHECK_EQ_I64(test, scr_bench_unlock(), EVTEST_OK);
     CHECK(test, !screen_is_console_locked(scr_bench_state()));
     CHECK_EQ_I64(test, scr_bench_wanted(2, 0), EVTEST_OK);
-    CHECK_EQ_U64(test, scr_bench_outputs(), 0);
+    CHECK_EQ_U64(test, scr_bench_outputs(), 1);
+    CHECK_EQ_U64(test, scr_bench_out_kind(0), 4129);
+    CHECK_EQ_U64(test, scr_bench_out_len(0), 8);
     CHECK(test, screen_is_capturing(scr_bench_state()));
 }
 

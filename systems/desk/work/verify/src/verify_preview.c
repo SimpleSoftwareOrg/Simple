@@ -99,6 +99,7 @@ void verify_preview_start(const verify_state *state, const work_preview_fields *
     }
     memcpy(&first, tail, sizeof first);
     verify_emit_field_ask(header, &first, out);
+    verify_wake_after_step(state, out);
 }
 
 static bool verify_typed_record_ok(const work_typed_field *rec) {
@@ -180,20 +181,22 @@ static void verify_preview_fail_and_gate(const verify_state *state, uint8_t stop
     verify_emit_pv_end(state, spec, out);
 }
 
+void verify_preview_timeout(const verify_state *state, ev_out *out) {
+    verify_preview_fail_and_gate(state, WORK_STOP_VERIFIER_UNAVAILABLE, state->pending_field_code, out);
+}
+
 static void verify_preview_advance(const verify_state *state, ev_out *out) {
-    uint16_t next_index = state->preview_index;
-    next_index += 1u;
+    uint32_t next_index = (uint32_t)state->preview_index + 1u;
     if (next_index < state->preview_field_count && next_index < WORK_PREVIEW_FIELDS_MAX) {
         const work_field_ref *ref = &state->preview_refs[next_index];
-        work_preview_fields header = {0};
+        work_preview_fields header = {.run_id = state->run_id, .step_index = state->preview_step_index};
         if (ref->field_code < WORK_FIELD_TITLE || ref->field_code > WORK_FIELD_MAX) {
             verify_preview_fail_and_gate(state, WORK_STOP_VERIFIER_UNAVAILABLE, WORK_FIELD_NONE, out);
             return;
         }
         memcpy(header.frame_hash, state->preview_frame_hash, sizeof header.frame_hash);
-        header.run_id = state->run_id;
-        header.step_index = state->preview_step_index;
         verify_emit_field_ask(&header, ref, out);
+        verify_wake_after_step(state, out);
         return;
     }
     verify_pv_end_spec spec = {1u, WORK_STOP_NONE, WORK_FIELD_NONE};

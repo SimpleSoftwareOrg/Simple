@@ -180,13 +180,13 @@ void run_advance_to_step(const run_state *state, uint16_t step_index, ev_out *ou
         run_emit_unstarted_stop(state, out, step_index, stop);
         return;
     }
-    if (run_step_is_gate(state, step_index) &&
-        ((state->active_flags & WORK_RUN_FLAG_MASK) != 0u || state->gate_open == 0u)) {
+    if (run_step_is_gate(state, step_index) && ((state->active_flags & WORK_RUN_FLAG_MASK) != 0u || state->gate_open == 0u)) {
         run_emit_gate_decision(state, out, step_index, state->active_flags);
         return;
     }
     (void)run_emit_step_start_row(out, state->run_id, step_index, state->steps[step_index].kind);
     (void)run_emit_input_for_step(state, step_index, out);
+    run_wake_after_step(state, out);
 }
 
 void run_start_step_after_wanted(const run_state *state, const work_run_started *started, ev_out *out) {
@@ -200,6 +200,7 @@ void run_start_step_after_wanted(const run_state *state, const work_run_started 
     }
     (void)run_emit_step_start_row(out, started->run_id, 0u, state->steps[0].kind);
     (void)run_emit_step_input(&state->steps[0], started->site_id, 0u, out);
+    run_wake_after_step(state, out);
 }
 
 void run_retry_step(const run_state *state, uint32_t attempt, ev_out *out) {
@@ -214,6 +215,7 @@ void run_retry_step(const run_state *state, uint32_t attempt, ev_out *out) {
     event.attempt = attempt;
     (void)run_emit_work_step_started(out, &event);
     (void)run_emit_input_for_step(state, state->step_index, out);
+    run_wake_after_step(state, out);
 }
 
 static uint8_t run_field_code_for_ref(const char *text_ref) {

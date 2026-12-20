@@ -101,7 +101,7 @@ typedef struct club_calls_state {
     uint16_t work_start_min, work_end_min, active_op, url_len;
     uint8_t phase, console_locked, hours_enabled, run_active, staged_valid, call_in_flight;
     uint8_t submitted, readback_live, lease_lost, evidence_count, retry_fresh, claim_fresh;
-    uint8_t renew_fresh, has_report, has_active_job, reserved_pad[1];
+    uint8_t renew_fresh, has_report, has_active_job, monitor_down;
     uint8_t evidence[WORK_CLUB_EVIDENCE_MAX][WORK_CLUB_HASH_BYTES];
     char readback_url[WORK_CLUB_URL_MAX];
 } club_calls_state;

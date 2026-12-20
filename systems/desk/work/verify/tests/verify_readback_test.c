@@ -78,6 +78,12 @@ static void t_readback_after_unknown_and_restart_in_flight(ctest_t *test) {
     CHECK(test, !vb_any_submit_emitted());
     CHECK_EQ_U64(test, verify_readback_tries(vb_state()), 1);
     CHECK_EQ_I64(test, vb_restart(), EVTEST_OK);
+    CHECK(test, !vb_has_kind(WORK_READBACK_STARTED));
+    CHECK(test, vb_has_kind(VB_FOREIGN_CLOCK_WAKE));
+    CHECK_EQ_U64(test, verify_readback_state(vb_state()), 7);
+    CHECK_EQ_I64(test, vb_unlock(), EVTEST_OK);
+    CHECK_EQ_U64(test, vb_state()->wake_s, 1);
+    CHECK_EQ_I64(test, vb_tick(1), EVTEST_OK);
     CHECK(test, vb_has_kind(WORK_READBACK_STARTED));
     CHECK(test, !vb_any_submit_emitted());
     CHECK_EQ_U64(test, verify_readback_tries(vb_state()), 2);

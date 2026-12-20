@@ -19,6 +19,7 @@ bool input_emit_pointer_move(ev_out *out, const guest_input_pointer_move *event)
 bool input_emit_button(ev_out *out, const guest_input_button *event);
 bool input_emit_key(ev_out *out, const guest_input_key *event);
 bool input_emit_guest_input_refused(ev_out *out, const guest_input_refused *event);
+bool input_emit_input_done(ev_out *out, const guest_input_done *event);
 uint16_t input_detail_u16(uint32_t value);
 
 bool input_is_refused_chord(uint16_t key_code, uint8_t modifiers);

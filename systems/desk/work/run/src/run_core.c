@@ -118,20 +118,15 @@ void run_on_run_wanted(const ev_view *view, const ev_head *head, const work_run_
     (void)head;
     if (state == NULL) return;
     problem = run_wanted_problem(state, event);
-    if (problem != 0u) {
-        run_emit_reject(out, state->run_id, problem, event->flags);
-        return;
-    }
+    if (problem != 0u) { run_emit_reject(out, state->run_id, problem, event->flags); return; }
     run_build_started(state, event, &started);
     if (!run_emit_work_run_started(out, &started)) return;
-    if (state->console_locked != 0u) {
-        run_stop_locked_start(&started, out);
-        return;
-    }
+    if (state->console_locked != 0u) { run_stop_locked_start(&started, out); return; }
+    if (state->monitor_down != 0u) { run_stop_monitor_down_start(&started, out); return; }
     run_start_step_after_wanted(state, &started, out);
 }
 
-static bool run_tick_exceeds_cap(const run_state *state, uint32_t delta) {
+bool run_tick_exceeds_cap(const run_state *state, uint32_t delta) {
     uint32_t step_cap = state->steps[state->step_index].cap_ticks;
     uint32_t next_step = run_add_ticks_sat(state->step_wait_ticks, delta);
     uint32_t next_total = run_add_ticks_sat(state->total_wait_ticks, delta);
@@ -139,18 +134,7 @@ static bool run_tick_exceeds_cap(const run_state *state, uint32_t delta) {
     return state->wait_budget_ticks > 0u && next_total >= state->wait_budget_ticks;
 }
 
-static void run_emit_capture_phase(const run_state *state, ev_out *out) {
-    work_step_started started = {0};
-    started.run_id = state->run_id;
-    started.step_index = state->step_index;
-    started.step_kind = state->steps[state->step_index].kind;
-    started.phase = WORK_PHASE_CAPTURE;
-    started.attempt = state->step_attempts;
-    (void)run_emit_work_step_started(out, &started);
-    (void)run_emit_capture_for_step(state->step_index, out);
-}
-
-static void run_tick_readback_wait(const run_state *state, uint32_t delta, ev_out *out) {
+void run_tick_readback_wait(const run_state *state, uint32_t delta, ev_out *out) {
     uint32_t limit = run_readback_wait_limit(state);
     run_stop_spec spec = {WORK_STEP_RES_UNKNOWN, WORK_RESULT_UNKNOWN, WORK_STOP_CAP_REACHED, WORK_NEXT_PERSON};
     if (run_add_ticks_sat(state->step_wait_ticks, delta) >= limit) {
@@ -162,19 +146,18 @@ void run_on_tick(const ev_view *view, const ev_head *head, const work_tick *even
     const run_state *state = run_read_state(view);
     (void)head;
     if (state == NULL || state->active == 0u) return;
-    if (state->waiting_readback != 0u) {
-        run_tick_readback_wait(state, event->count, out);
-        return;
-    }
+    if (state->waiting_readback != 0u) { run_tick_readback_wait(state, event->count, out); return; }
     if (state->step_index >= RUN_MAX_STEPS) return;
-    if (run_tick_exceeds_cap(state, event->count)) {
-        run_stop_spec spec = {WORK_STEP_RES_STOPPED, WORK_RESULT_STOPPED, WORK_STOP_CAP_REACHED, WORK_NEXT_PERSON};
+    if (state->verify_asked_pending != 0u &&
+        run_add_ticks_sat(state->verify_wait_ticks, event->count) >= run_verify_timeout_limit(state)) {
+        run_stop_spec spec = {WORK_STEP_RES_STOPPED, WORK_RESULT_STOPPED, WORK_STOP_VERIFIER_UNAVAILABLE, WORK_NEXT_PERSON};
         run_emit_stop(state, out, state->step_index, spec);
         return;
     }
-    if (state->step_phase != WORK_PHASE_ACT) return;
-    if (state->step_index >= state->step_count || !run_step_kind_ok(state->steps[state->step_index].kind)) return;
-    run_emit_capture_phase(state, out);
+    if (run_tick_exceeds_cap(state, event->count)) {
+        run_stop_spec spec = {WORK_STEP_RES_STOPPED, WORK_RESULT_STOPPED, WORK_STOP_CAP_REACHED, WORK_NEXT_PERSON};
+        run_emit_stop(state, out, state->step_index, spec);
+    }
 }
 
 static bool run_frame_step_ready(const run_state *state) {
@@ -204,6 +187,7 @@ void run_on_screen_frame(const ev_view *view, const ev_head *head,
     (void)head;
     if (!run_frame_step_ready(state)) return;
     run_emit_check_phase(state, event->hash, out);
+    run_wake_after_step(state, out);
 }
 
 static uint8_t run_stop_for_qid(uint8_t qid) {

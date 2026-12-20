@@ -11,7 +11,8 @@ enum {
     WORK_SITE_START_ALLOWED = WORK_SEAMS_SCOPE * EV_SCOPE_KINDS + 39,
     WORK_TYPED_FIELDS = WORK_SEAMS_SCOPE * EV_SCOPE_KINDS + 40,
     WORK_RUN_STOP_DETAIL = WORK_SEAMS_SCOPE * EV_SCOPE_KINDS + 41,
-    WORK_VERIFY_REPLIED = WORK_SEAMS_SCOPE * EV_SCOPE_KINDS + 42
+    WORK_VERIFY_REPLIED = WORK_SEAMS_SCOPE * EV_SCOPE_KINDS + 42,
+    WORK_VERIFY_TIMEOUT_SET = WORK_SEAMS_SCOPE * EV_SCOPE_KINDS + 63
 };
 
 enum {
@@ -25,7 +26,11 @@ enum {
     WORK_SITE_START_ALLOWED_BYTES = 104,
     WORK_TYPED_FIELDS_BYTES = 48,
     WORK_RUN_STOP_DETAIL_BYTES = 16,
-    WORK_VERIFY_REPLIED_BYTES = 48
+    WORK_VERIFY_REPLIED_BYTES = 48,
+    WORK_VERIFY_TIMEOUT_SET_BYTES = 8,
+    WORK_VERIFY_TIMEOUT_DEFAULT_TICKS = 5,
+    WORK_VERIFY_TIMEOUT_MIN_TICKS = 1,
+    WORK_VERIFY_TIMEOUT_MAX_TICKS = 60
 };
 
 enum {
@@ -80,9 +85,15 @@ typedef struct work_verify_replied {
     uint8_t reserved[3];
 } work_verify_replied;
 
+typedef struct work_verify_timeout_set {
+    uint32_t timeout_ticks;
+    uint8_t reserved[4];
+} work_verify_timeout_set;
+
 extern const ev_entry work_site_start_allowed_entry;
 extern const ev_entry work_typed_fields_entry;
 extern const ev_entry work_run_stop_detail_entry;
 extern const ev_entry work_verify_replied_entry;
+extern const ev_entry work_verify_timeout_set_entry;
 
 #endif

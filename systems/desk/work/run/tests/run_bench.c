@@ -20,6 +20,9 @@ static uint8_t run_bench_pb_hash[WORK_HASH_BYTES];
 
 static const ev_entry *const run_bench_foreign_entries[] = {
     &guest_console_unlocked_entry,
+    &guest_monitor_up_entry,
+    &clock_tick_entry,
+    &clock_wake_entry,
 };
 
 static const ev_catalog run_bench_foreign = {
@@ -40,6 +43,12 @@ static const ev_bind run_bench_binds[] = {
     {RUN_BENCH_SLOT_FIRST + 7, RUN_BENCH_FOREIGN_CONSOLE_LOCKED},
     {RUN_BENCH_SLOT_FIRST + 8, RUN_BENCH_FOREIGN_CONSOLE_UNLOCKED},
     {RUN_BENCH_SLOT_FIRST + 9, RUN_BENCH_FOREIGN_MOVE},
+    {RUN_BENCH_SLOT_FIRST + 10, RUN_BENCH_FOREIGN_INPUT_DONE},
+    {RUN_BENCH_SLOT_FIRST + 11, RUN_BENCH_FOREIGN_MONITOR_DOWN},
+    {RUN_BENCH_SLOT_FIRST + 12, RUN_BENCH_FOREIGN_VM_EVENT},
+    {RUN_BENCH_SLOT_FIRST + 13, RUN_BENCH_FOREIGN_MONITOR_UP},
+    {RUN_BENCH_SLOT_FIRST + 14, RUN_BENCH_FOREIGN_CLOCK_TICK},
+    {RUN_BENCH_SLOT_FIRST + 15, RUN_BENCH_FOREIGN_CLOCK_WAKE},
 };
 
 static const ev_instance run_bench_instances[] = {
@@ -66,12 +75,18 @@ static const ev_kind_ref run_bench_inputs[] = {
     {WORK_GATE_OPENED, &work_gate_opened_entry},
     {WORK_GATE_REFUSED, &work_gate_refused_entry},
     {WORK_READBACK_WAIT_SET, &work_readback_wait_set_entry},
+    {WORK_VERIFY_TIMEOUT_SET, &work_verify_timeout_set_entry},
     {WORK_RUN_STOP_WANTED, &work_run_stop_wanted_entry},
     {RUN_BENCH_FOREIGN_INPUT_REFUSED, &work_guest_input_refused_entry},
     {RUN_BENCH_FOREIGN_SCREEN_FRAME, &work_guest_screen_frame_entry},
     {RUN_BENCH_FOREIGN_SCREEN_REFUSED, &work_guest_screen_refused_entry},
     {RUN_BENCH_FOREIGN_CONSOLE_LOCKED, &work_guest_console_locked_entry},
     {RUN_BENCH_FOREIGN_CONSOLE_UNLOCKED, &guest_console_unlocked_entry},
+    {RUN_BENCH_FOREIGN_INPUT_DONE, &work_guest_input_done_entry},
+    {RUN_BENCH_FOREIGN_MONITOR_DOWN, &work_guest_monitor_down_entry},
+    {RUN_BENCH_FOREIGN_VM_EVENT, &work_guest_vm_event_entry},
+    {RUN_BENCH_FOREIGN_MONITOR_UP, &guest_monitor_up_entry},
+    {RUN_BENCH_FOREIGN_CLOCK_TICK, &clock_tick_entry},
 };
 
 bool run_bench_open(void) {
@@ -162,6 +177,36 @@ evtest_rc run_bench_want(uint8_t flags, uint8_t hash_seed) {
 evtest_rc run_bench_tick(uint32_t count) {
     work_tick event = {.count = count};
     return run_bench_step_raw(WORK_TICK, &event, sizeof event);
+}
+
+evtest_rc run_bench_clock_tick(uint32_t at_s, uint32_t missed) {
+    clock_tick event = {.at_s = at_s, .missed = missed};
+    return run_bench_step_raw(RUN_BENCH_FOREIGN_CLOCK_TICK, &event, sizeof event);
+}
+
+evtest_rc run_bench_input_done(uint64_t request_id) {
+    work_guest_input_done event = {.request_id = request_id};
+    return run_bench_step_raw(RUN_BENCH_FOREIGN_INPUT_DONE, &event, sizeof event);
+}
+
+evtest_rc run_bench_monitor_down(uint64_t session_num, uint8_t reason) {
+    work_guest_monitor_down event = {.session_num = session_num, .reason = reason};
+    return run_bench_step_raw(RUN_BENCH_FOREIGN_MONITOR_DOWN, &event, sizeof event);
+}
+
+evtest_rc run_bench_monitor_up(uint64_t session_num) {
+    guest_monitor_up event = {.session_num = session_num};
+    return run_bench_step_raw(RUN_BENCH_FOREIGN_MONITOR_UP, &event, sizeof event);
+}
+
+evtest_rc run_bench_vm_event(uint64_t session_num, uint8_t kind) {
+    work_guest_vm_event event = {.session_num = session_num, .kind = kind};
+    return run_bench_step_raw(RUN_BENCH_FOREIGN_VM_EVENT, &event, sizeof event);
+}
+
+evtest_rc run_bench_verify_timeout_set(uint32_t timeout_ticks) {
+    work_verify_timeout_set event = {.timeout_ticks = timeout_ticks};
+    return run_bench_step_raw(WORK_VERIFY_TIMEOUT_SET, &event, sizeof event);
 }
 
 evtest_rc run_bench_frame(uint8_t seed, uint32_t step_num) {

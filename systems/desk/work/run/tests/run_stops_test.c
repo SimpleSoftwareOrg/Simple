@@ -25,6 +25,7 @@ static void t_stop_unexpected_screen(ctest_t *test) {
     CHECK_EQ_I64(test, run_bench_load(&step, 1, 0, 100), EVTEST_OK);
     CHECK_EQ_I64(test, run_bench_want(0, 17), EVTEST_OK);
     CHECK_EQ_I64(test, run_bench_tick(1), EVTEST_OK);
+    CHECK_EQ_I64(test, run_bench_input_done(1), EVTEST_OK);
     CHECK_EQ_I64(test, run_bench_frame(7, 0), EVTEST_OK);
     CHECK_EQ_I64(test, run_bench_answer(WORK_VERIFY_NO, 1, 0), EVTEST_OK);
     CHECK(test, run_bench_out_ended(2, 2, 2));

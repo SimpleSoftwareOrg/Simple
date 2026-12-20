@@ -4,12 +4,15 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+#include "lib/mod/clock/catalog/clock_catalog.h"
 #include "lib/rt/evtest/evtest.h"
 #include "systems/desk/guest/catalog/guest_catalog.h"
 #include "systems/desk/work/evidence/evidence.h"
 
 enum {
     EVIDENCE_BENCH_FOREIGN_FRAME = EV_SCOPE_FOREIGN * EV_SCOPE_KINDS + 0,
+    EVIDENCE_BENCH_FOREIGN_CLOCK_TICK = EV_SCOPE_FOREIGN * EV_SCOPE_KINDS + 1,
+    EVIDENCE_BENCH_FOREIGN_CLOCK_WAKE = EV_SCOPE_FOREIGN * EV_SCOPE_KINDS + 2,
     EVIDENCE_BENCH_BASE_SEC = 1700000000,
     EVIDENCE_BENCH_USEC = 1000000
 };
@@ -52,6 +55,7 @@ evtest_rc evidence_bench_verify_asked(const evidence_bench_verify_args *args);
 evtest_rc evidence_bench_verify_answered(const evidence_bench_verify_args *args);
 evtest_rc evidence_bench_verify_usage(const evidence_bench_verify_args *args);
 evtest_rc evidence_bench_tick(int64_t time_us);
+evtest_rc evidence_bench_clock_tick(int64_t time_us, uint32_t missed);
 evtest_rc evidence_bench_restart(int64_t time_us);
 
 uint32_t evidence_bench_outputs(void);

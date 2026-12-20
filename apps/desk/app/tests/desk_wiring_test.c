@@ -97,7 +97,7 @@ static void desk_wiring_check_rows_declared(ctest_t *test) {
 }
 
 static void t_desk_app_bridge_table_matches_system_ports(ctest_t *test) {
-    CHECK_EQ_U64(test, sizeof desk_app_bridge_table / sizeof desk_app_bridge_table[0], 10u);
+    CHECK_EQ_U64(test, sizeof desk_app_bridge_table / sizeof desk_app_bridge_table[0], 13u);
     for (size_t idx = 0u; idx < DESK_APP_BRIDGE_COUNT; idx++) {
         const desk_app_bridge_row *row = &desk_app_bridge_table[idx];
         CHECK(test, desk_app_has_ref(desk_system.outlets, desk_system.outlet_count, row->outlet_kind));
@@ -112,13 +112,16 @@ static void t_desk_app_bridge_complete_for_work_guest_outlets(ctest_t *test) {
 }
 
 static void t_desk_app_guest_input_intents_unreachable(ctest_t *test) {
-    static const uint16_t blocked[20] = {
+    static const uint16_t blocked[28] = {
         GUEST_INPUT_MOVE_WANTED, GUEST_INPUT_CLICK_WANTED, GUEST_INPUT_TYPE_WANTED,
         GUEST_INPUT_KEY_WANTED, GUEST_INPUT_RUN_STARTED, GUEST_SCREEN_WANTED,
         GUEST_INPUT_SENT, GUEST_INPUT_FAILED, GUEST_SCREEN_CAPTURED, GUEST_SCREEN_FAILED,
-        GUEST_CONSOLE_PROBED, WORK_GUEST_INPUT_REFUSED, WORK_GUEST_SCREEN_FRAME,
-        WORK_GUEST_SCREEN_REFUSED, WORK_GUEST_CONSOLE_LOCKED, WORK_OUTCALL_ANSWERED,
-        WORK_IO_BLOB_STORED, WORK_CLOCK_TICK, WORK_TICK, GUEST_CONSOLE_TICK,
+        GUEST_CONSOLE_PROBED, GUEST_MONITOR_UP, GUEST_MONITOR_DOWN, GUEST_VM_EVENT,
+        GUEST_INPUT_DONE, GUEST_CLOCK_TICK, WORK_GUEST_INPUT_REFUSED,
+        WORK_GUEST_SCREEN_FRAME, WORK_GUEST_SCREEN_REFUSED, WORK_GUEST_CONSOLE_LOCKED,
+        WORK_GUEST_INPUT_DONE, WORK_GUEST_MONITOR_DOWN, WORK_GUEST_VM_EVENT,
+        WORK_OUTCALL_ANSWERED, WORK_IO_BLOB_STORED, WORK_CLOCK_TICK, WORK_TICK,
+        GUEST_CONSOLE_TICK,
     };
     unsigned char zeros[64] = {0};
     memset(&wiring_app, 0, sizeof wiring_app);
@@ -128,9 +131,10 @@ static void t_desk_app_guest_input_intents_unreachable(ctest_t *test) {
     CHECK_EQ_I64(test, desk_app_push_input(&wiring_app, GUEST_INPUT_TYPE_WANTED, zeros, 8u), DESK_APP_E_FORBIDDEN);
     CHECK_EQ_I64(test, desk_app_push_input(&wiring_app, GUEST_INPUT_KEY_WANTED, zeros, 8u), DESK_APP_E_FORBIDDEN);
     CHECK_EQ_U64(test, wiring_app.counts.forbidden_inputs, 4u);
-    for (size_t idx = 0u; idx < 20u; idx++) {
+    for (size_t idx = 0u; idx < 28u; idx++) {
         CHECK(test, !desk_app_is_external_input(blocked[idx]));
     }
+    CHECK(test, desk_app_is_external_input(WORK_VERIFY_TIMEOUT_SET));
 }
 
 static void t_desk_app_bridge_translates_move_to_input_move(ctest_t *test) {

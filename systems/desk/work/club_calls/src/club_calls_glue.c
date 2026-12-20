@@ -30,6 +30,12 @@ static void club_calls_thunk_site_refused(const ev_view *view, const ev_head *he
 static void club_calls_thunk_rejected(const ev_view *view, const ev_head *head, const unsigned char *payload, ev_out *out) {
     work_rejected event; memcpy(&event, payload, sizeof event); club_calls_on_rejected(view, head, &event, out);
 }
+static void club_calls_thunk_unlocked(const ev_view *view, const ev_head *head, const unsigned char *payload, ev_out *out) {
+    guest_console_unlocked event; memcpy(&event, payload, sizeof event); club_calls_on_unlocked(view, head, &event, out);
+}
+static void club_calls_thunk_monitor_up(const ev_view *view, const ev_head *head, const unsigned char *payload, ev_out *out) {
+    guest_monitor_up event; memcpy(&event, payload, sizeof event); club_calls_on_monitor_up(view, head, &event, out);
+}
 
 static void club_calls_state_thunk_config_set(void *state, const ev_head *head, const unsigned char *payload) {
     work_club_config_set event; memcpy(&event, payload, sizeof event); uint32_t fixed = sizeof event;
@@ -43,6 +49,12 @@ static void club_calls_state_thunk_locked(void *state, const ev_head *head, cons
 }
 static void club_calls_state_thunk_unlocked(void *state, const ev_head *head, const unsigned char *payload) {
     guest_console_unlocked event; memcpy(&event, payload, sizeof event); club_calls_state_on_unlocked(state, head, &event);
+}
+static void club_calls_state_thunk_monitor_up(void *state, const ev_head *head, const unsigned char *payload) {
+    guest_monitor_up event; memcpy(&event, payload, sizeof event); club_calls_state_on_monitor_up(state, head, &event);
+}
+static void club_calls_state_thunk_monitor_down(void *state, const ev_head *head, const unsigned char *payload) {
+    guest_monitor_down event; memcpy(&event, payload, sizeof event); club_calls_state_on_monitor_down(state, head, &event);
 }
 static void club_calls_state_thunk_want(void *state, const ev_head *head, const unsigned char *payload) {
     outcall_want event; memcpy(&event, payload, sizeof event); club_calls_state_on_want(state, head, &event);
@@ -111,7 +123,7 @@ static void club_calls_state_thunk_started(void *state, const ev_head *head, con
 static const ev_entry *const club_calls_slots[] = {
     &clock_tick_entry, &clock_wake_entry, &outcall_want_entry, &outcall_go_entry,
     &outcall_result_entry, &outcall_done_entry, &outcall_request_entry,
-    &outcall_answered_entry, &guest_console_unlocked_entry,
+    &outcall_answered_entry, &guest_console_unlocked_entry, &guest_monitor_up_entry, &guest_monitor_down_entry,
 };
 static const ev_emit club_calls_tick_emits[] = {
     {.kind = CLUB_SLOT_OUTCALL_WANT, .most = 1, .entry = &outcall_want_entry},
@@ -158,24 +170,29 @@ static const ev_handler club_calls_handlers[] = {
      .handle = club_calls_thunk_site_refused, .emits = club_calls_report_emits, .emit_count = 2},
     {.kind = WORK_REJECTED, .least = sizeof(work_rejected), .entry = &work_rejected_entry,
      .handle = club_calls_thunk_rejected, .emits = club_calls_report_emits, .emit_count = 2},
+    {.kind = CLUB_SLOT_CONSOLE_UNLOCKED, .least = sizeof(guest_console_unlocked), .entry = &guest_console_unlocked_entry,
+     .handle = club_calls_thunk_unlocked, .emits = club_calls_wake_emits, .emit_count = 1},
+    {.kind = CLUB_SLOT_MONITOR_UP, .least = sizeof(guest_monitor_up), .entry = &guest_monitor_up_entry,
+     .handle = club_calls_thunk_monitor_up, .emits = club_calls_wake_emits, .emit_count = 1},
 };
 
 static const ev_fold club_calls_state_folds[] = {
     {.kind = WORK_CLUB_CONFIG_SET, .least = sizeof(work_club_config_set), .entry = &work_club_config_set_entry, .fold = club_calls_state_thunk_config_set},
-    {.kind = WORK_SITE_HOURS_SET, .least = sizeof(work_site_hours_set),
-     .entry = &work_site_hours_set_entry, .fold = club_calls_state_thunk_hours_set},
-    {.kind = WORK_GUEST_CONSOLE_LOCKED, .least = sizeof(work_guest_console_locked),
-     .entry = &work_guest_console_locked_entry, .fold = club_calls_state_thunk_locked},
-    {.kind = CLUB_SLOT_CONSOLE_UNLOCKED, .least = sizeof(guest_console_unlocked),
-     .entry = &guest_console_unlocked_entry, .fold = club_calls_state_thunk_unlocked},
+    {.kind = WORK_SITE_HOURS_SET, .least = sizeof(work_site_hours_set), .entry = &work_site_hours_set_entry, .fold = club_calls_state_thunk_hours_set},
+    {.kind = WORK_GUEST_CONSOLE_LOCKED, .least = sizeof(work_guest_console_locked), .entry = &work_guest_console_locked_entry,
+     .fold = club_calls_state_thunk_locked},
+    {.kind = CLUB_SLOT_CONSOLE_UNLOCKED, .least = sizeof(guest_console_unlocked), .entry = &guest_console_unlocked_entry,
+     .fold = club_calls_state_thunk_unlocked},
+    {.kind = CLUB_SLOT_MONITOR_UP, .least = sizeof(guest_monitor_up), .entry = &guest_monitor_up_entry, .fold = club_calls_state_thunk_monitor_up},
+    {.kind = CLUB_SLOT_MONITOR_DOWN, .least = sizeof(guest_monitor_down), .entry = &guest_monitor_down_entry, .fold = club_calls_state_thunk_monitor_down},
     {.kind = CLUB_SLOT_OUTCALL_WANT, .least = sizeof(outcall_want), .entry = &outcall_want_entry, .fold = club_calls_state_thunk_want},
     {.kind = CLUB_SLOT_OUTCALL_GO, .least = sizeof(outcall_go), .entry = &outcall_go_entry, .fold = club_calls_state_thunk_go},
     {.kind = CLUB_SLOT_OUTCALL_RESULT, .least = sizeof(outcall_result), .entry = &outcall_result_entry, .fold = club_calls_state_thunk_result},
     {.kind = CLUB_SLOT_OUTCALL_DONE, .least = sizeof(outcall_done), .entry = &outcall_done_entry, .fold = club_calls_state_thunk_done},
     {.kind = WORK_CLUB_JOB_CLAIMED, .least = sizeof(work_club_job_claimed), .entry = &work_club_job_claimed_entry, .fold = club_calls_state_thunk_job_claimed},
     {.kind = WORK_CLUB_CLAIM_DONE, .least = sizeof(work_club_claim_done), .entry = &work_club_claim_done_entry, .fold = club_calls_state_thunk_claim_done},
-    {.kind = WORK_CLUB_REPORT_QUEUED, .least = sizeof(work_club_report_queued),
-     .entry = &work_club_report_queued_entry, .fold = club_calls_state_thunk_report_queued},
+    {.kind = WORK_CLUB_REPORT_QUEUED, .least = sizeof(work_club_report_queued), .entry = &work_club_report_queued_entry,
+     .fold = club_calls_state_thunk_report_queued},
     {.kind = WORK_CLUB_REPORT_DONE, .least = sizeof(work_club_report_done), .entry = &work_club_report_done_entry, .fold = club_calls_state_thunk_report_done},
     {.kind = WORK_RUN_WANTED, .least = sizeof(work_run_wanted), .entry = &work_run_wanted_entry, .fold = club_calls_state_thunk_run_wanted},
     {.kind = WORK_RUN_STARTED, .least = sizeof(work_run_started), .entry = &work_run_started_entry, .fold = club_calls_state_thunk_run_started},
@@ -184,8 +201,8 @@ static const ev_fold club_calls_state_folds[] = {
     {.kind = WORK_READBACK_ENDED, .least = sizeof(work_readback_ended), .entry = &work_readback_ended_entry, .fold = club_calls_state_thunk_rb_ended},
     {.kind = WORK_GUEST_SCREEN_FRAME, .least = sizeof(work_guest_screen_frame), .entry = &work_guest_screen_frame_entry, .fold = club_calls_state_thunk_frame},
     {.kind = WORK_RUN_ENDED, .least = sizeof(work_run_ended), .entry = &work_run_ended_entry, .fold = club_calls_state_thunk_run_ended},
-    {.kind = WORK_SITE_START_REFUSED, .least = sizeof(work_site_start_refused),
-     .entry = &work_site_start_refused_entry, .fold = club_calls_state_thunk_site_refused},
+    {.kind = WORK_SITE_START_REFUSED, .least = sizeof(work_site_start_refused), .entry = &work_site_start_refused_entry,
+     .fold = club_calls_state_thunk_site_refused},
     {.kind = WORK_RUN_STOP_WANTED, .least = sizeof(work_run_stop_wanted), .entry = &work_run_stop_wanted_entry, .fold = club_calls_state_thunk_stop_wanted},
     {.kind = CLUB_SLOT_CLOCK_TICK, .least = sizeof(clock_tick), .entry = &clock_tick_entry, .fold = club_calls_state_thunk_tick},
     {.kind = CLUB_SLOT_CLOCK_WAKE, .least = sizeof(clock_wake), .entry = &clock_wake_entry, .fold = club_calls_state_thunk_wake},
@@ -198,8 +215,8 @@ static const ev_selector club_calls_selectors[] = {
 };
 static const ev_read club_calls_reads[] = {{.selector = "work.club_calls", .bytes = sizeof(club_calls_state)}};
 const ev_module club_calls_module = {
-    .name = "work.club_calls", .handlers = club_calls_handlers, .handler_count = 9, .reads = club_calls_reads, .read_count = 1,
-    .selectors = club_calls_selectors, .selector_count = 1, .slots = club_calls_slots, .slot_count = 9,
+    .name = "work.club_calls", .handlers = club_calls_handlers, .handler_count = 11, .reads = club_calls_reads, .read_count = 1,
+    .selectors = club_calls_selectors, .selector_count = 1, .slots = club_calls_slots, .slot_count = 11,
     .state_bytes = sizeof(club_calls_state), .scratch_bytes = CLUB_SCRATCH_BYTES,
 };
 

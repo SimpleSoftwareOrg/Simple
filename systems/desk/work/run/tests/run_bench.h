@@ -4,6 +4,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+#include "lib/mod/clock/catalog/clock_catalog.h"
 #include "lib/rt/evtest/evtest.h"
 #include "systems/desk/guest/catalog/guest_catalog.h"
 #include "systems/desk/work/run/run.h"
@@ -18,7 +19,13 @@ enum {
     RUN_BENCH_FOREIGN_SCREEN_REFUSED = WORK_GUEST_SCREEN_REFUSED,
     RUN_BENCH_FOREIGN_CONSOLE_LOCKED = WORK_GUEST_CONSOLE_LOCKED,
     RUN_BENCH_FOREIGN_CONSOLE_UNLOCKED = EV_SCOPE_FOREIGN * EV_SCOPE_KINDS + 0,
-    RUN_BENCH_FOREIGN_MOVE = WORK_GUEST_MOVE_WANTED
+    RUN_BENCH_FOREIGN_MOVE = WORK_GUEST_MOVE_WANTED,
+    RUN_BENCH_FOREIGN_INPUT_DONE = WORK_GUEST_INPUT_DONE,
+    RUN_BENCH_FOREIGN_MONITOR_DOWN = WORK_GUEST_MONITOR_DOWN,
+    RUN_BENCH_FOREIGN_VM_EVENT = WORK_GUEST_VM_EVENT,
+    RUN_BENCH_FOREIGN_MONITOR_UP = EV_SCOPE_FOREIGN * EV_SCOPE_KINDS + 1,
+    RUN_BENCH_FOREIGN_CLOCK_TICK = EV_SCOPE_FOREIGN * EV_SCOPE_KINDS + 2,
+    RUN_BENCH_FOREIGN_CLOCK_WAKE = EV_SCOPE_FOREIGN * EV_SCOPE_KINDS + 3
 };
 
 enum {
@@ -53,6 +60,12 @@ evtest_rc run_bench_load(const run_step *steps, uint16_t count, uint16_t gate_st
 evtest_rc run_bench_load_capped(const run_step *steps, uint16_t count, uint32_t step_cap);
 evtest_rc run_bench_want(uint8_t flags, uint8_t hash_seed);
 evtest_rc run_bench_tick(uint32_t count);
+evtest_rc run_bench_clock_tick(uint32_t at_s, uint32_t missed);
+evtest_rc run_bench_input_done(uint64_t request_id);
+evtest_rc run_bench_monitor_down(uint64_t session_num, uint8_t reason);
+evtest_rc run_bench_monitor_up(uint64_t session_num);
+evtest_rc run_bench_vm_event(uint64_t session_num, uint8_t kind);
+evtest_rc run_bench_verify_timeout_set(uint32_t timeout_ticks);
 evtest_rc run_bench_frame(uint8_t seed, uint32_t step_num);
 evtest_rc run_bench_answer(uint8_t answer_code, uint32_t run_id, uint16_t step_index);
 evtest_rc run_bench_replied(uint8_t qkind, uint8_t answer_code, uint32_t run_id, uint16_t step_index);

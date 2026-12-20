@@ -35,6 +35,7 @@ static void t_restart_in_flight_at_capture_ends_unknown(ctest_t *test) {
     CHECK_EQ_I64(test, run_bench_load(&step, 1, 0, 100), EVTEST_OK);
     CHECK_EQ_I64(test, run_bench_want(0, 17), EVTEST_OK);
     CHECK_EQ_I64(test, run_bench_tick(1), EVTEST_OK);
+    CHECK_EQ_I64(test, run_bench_input_done(1), EVTEST_OK);
     CHECK_EQ_U64(test, run_current_phase(run_bench_state()), 2);
     assert_unknown_no_further_step(test);
 }
@@ -46,6 +47,7 @@ static void t_restart_in_flight_at_check_ends_unknown(ctest_t *test) {
     CHECK_EQ_I64(test, run_bench_load(&step, 1, 0, 100), EVTEST_OK);
     CHECK_EQ_I64(test, run_bench_want(0, 17), EVTEST_OK);
     CHECK_EQ_I64(test, run_bench_tick(1), EVTEST_OK);
+    CHECK_EQ_I64(test, run_bench_input_done(1), EVTEST_OK);
     CHECK_EQ_I64(test, run_bench_frame(21, 0), EVTEST_OK);
     CHECK_EQ_U64(test, run_current_phase(run_bench_state()), 3);
     assert_unknown_no_further_step(test);

@@ -125,19 +125,21 @@ static void desk_app_lookup_selectors(desk_app *app) {
 }
 
 static evhost_rc desk_app_open_host(desk_app *app) {
-    evhost_config host_cfg = {
-        .application = &desk_application, .files = app->config.data_files,
+    evhost_config host_cfg;
+    if (!desk_system_bind(&app->memory->sys_binding, DESK_APP_SYSTEM + 1u)) return EVHOST_ARG;
+    app->memory->bound_systems[0] = &app->memory->sys_binding.system;
+    app->memory->bound_app = (ev_application){.name = "desk", .systems = app->memory->bound_systems, .system_count = 1u};
+    host_cfg = (evhost_config){
+        .application = &app->memory->bound_app, .files = app->config.data_files,
         .file_name = app->config.event_file_name, .lock = app->config.lock,
         .lock_key = app->config.lock_key, .wall = app->config.wall, .random = app->config.random,
         .outlet = {.context = app, .deliver = desk_app_deliver}, .guard = &app->guard,
-        .tables = {.kinds = app->memory->kinds, .kind_cap = DESK_APP_PLAN_KINDS,
-                   .refs = app->memory->refs, .ref_cap = DESK_APP_PLAN_REFS,
-                   .instances = app->memory->instances, .instance_cap = DESK_APP_PLAN_INSTANCES},
+        .tables = {.kinds = app->memory->kinds, .kind_cap = DESK_APP_PLAN_KINDS, .refs = app->memory->refs,
+                   .ref_cap = DESK_APP_PLAN_REFS, .instances = app->memory->instances, .instance_cap = DESK_APP_PLAN_INSTANCES},
         .memory = {.bytes = app->memory->host_bytes, .size = sizeof app->memory->host_bytes},
         .scratch = app->memory->scratch, .scratch_bytes = sizeof app->memory->scratch,
         .group_bytes = DESK_APP_GROUP_BYTES, .window_bytes = DESK_APP_WINDOW_BYTES,
-        .block_bytes = DESK_APP_BLOCK_BYTES, .group_steps = DRVLOOP_RUN_STEPS,
-        .refusal_limit = DESK_APP_REFUSAL_LIMIT,
+        .block_bytes = DESK_APP_BLOCK_BYTES, .group_steps = DRVLOOP_RUN_STEPS, .refusal_limit = DESK_APP_REFUSAL_LIMIT,
         .reserve_bytes = (uint64_t)4u * (uint64_t)2097152u, .check_states = app->config.check_states,
     };
     return evhost_open(&app->host, &host_cfg, &app->open_report);
@@ -209,7 +211,7 @@ desk_app_rc desk_app_turn(desk_app *app) {
     return desk_app_map_loop_rc(drvloop_turn(&app->loop));
 }
 
-static void desk_app_note_verify_asked(desk_app *app, const unsigned char *payload, uint32_t deadline) {
+static void desk_app_note_verify_asked(desk_app *app, const unsigned char *payload) {
     work_verify_asked asked;
     memcpy(&asked, payload, sizeof asked);
     memset(&app->verify_wait, 0, sizeof app->verify_wait);
@@ -220,11 +222,10 @@ static void desk_app_note_verify_asked(desk_app *app, const unsigned char *paylo
     app->verify_wait.question_code = asked.question_code;
     app->verify_wait.step_index = asked.step_index;
     app->verify_wait.run_id = asked.run_id;
-    app->verify_wait.deadline_s = deadline;
     memcpy(app->verify_wait.frame_hash, asked.frame_hash, WORK_HASH_BYTES);
 }
 
-static void desk_app_note_preview_asked(desk_app *app, const unsigned char *payload, uint32_t deadline) {
+static void desk_app_note_preview_asked(desk_app *app, const unsigned char *payload) {
     work_preview_asked asked;
     memcpy(&asked, payload, sizeof asked);
     memset(&app->preview_wait, 0, sizeof app->preview_wait);
@@ -233,20 +234,16 @@ static void desk_app_note_preview_asked(desk_app *app, const unsigned char *payl
     app->preview_wait.question_code = asked.question_code;
     app->preview_wait.step_index = asked.step_index;
     app->preview_wait.run_id = asked.run_id;
-    app->preview_wait.deadline_s = deadline;
     app->preview_wait.field_code = asked.field_code;
     memcpy(app->preview_wait.frame_hash, asked.frame_hash, WORK_HASH_BYTES);
     memcpy(app->preview_wait.field_hash, asked.field_hash, WORK_HASH_BYTES);
 }
 
 void desk_app_note_verifier(desk_app *app, uint16_t kind, const unsigned char *payload, uint32_t len) {
-    uint32_t deadline = app->tick_last_s > UINT32_MAX - app->config.verifier_timeout_s
-                            ? UINT32_MAX
-                            : app->tick_last_s + app->config.verifier_timeout_s;
     if (kind == WORK_VERIFY_ASKED && len == sizeof(work_verify_asked)) {
-        desk_app_note_verify_asked(app, payload, deadline);
+        desk_app_note_verify_asked(app, payload);
     } else if (kind == WORK_PREVIEW_ASKED && len == sizeof(work_preview_asked)) {
-        desk_app_note_preview_asked(app, payload, deadline);
+        desk_app_note_preview_asked(app, payload);
     } else if (kind == GUEST_CONSOLE_LANDMARK_WANTED && len == sizeof(guest_console_landmark_wanted)) {
         memcpy(&app->landmark_wait.wanted, payload, sizeof app->landmark_wait.wanted);
         app->landmark_wait.active = 1u;
@@ -331,17 +328,19 @@ const void *desk_app_selector_state(const desk_app *app, uint16_t selector, uint
 
 evreplay_rc desk_app_replay(ports_kfs_t data_files, core_str_t file_name, desk_app_replay_mem *replay_mem,
                             evreplay_report *report) {
+    evreplay_config cfg;
     if (replay_mem == NULL) return EVREPLAY_ARG;
-    evreplay_config cfg = {
-        .application = &desk_application, .files = data_files, .file_name = file_name,
+    if (!desk_system_bind(&replay_mem->sys_binding, DESK_APP_SYSTEM + 1u)) return EVREPLAY_ARG;
+    replay_mem->bound_systems[0] = &replay_mem->sys_binding.system;
+    replay_mem->bound_app = (ev_application){.name = "desk", .systems = replay_mem->bound_systems, .system_count = 1u};
+    cfg = (evreplay_config){
+        .application = &replay_mem->bound_app, .files = data_files, .file_name = file_name,
         .guard = &replay_mem->guard,
-        .tables = {.kinds = replay_mem->kinds, .kind_cap = DESK_APP_PLAN_KINDS,
-                   .refs = replay_mem->refs, .ref_cap = DESK_APP_PLAN_REFS,
-                   .instances = replay_mem->instances, .instance_cap = DESK_APP_PLAN_INSTANCES},
+        .tables = {.kinds = replay_mem->kinds, .kind_cap = DESK_APP_PLAN_KINDS, .refs = replay_mem->refs,
+                   .ref_cap = DESK_APP_PLAN_REFS, .instances = replay_mem->instances, .instance_cap = DESK_APP_PLAN_INSTANCES},
         .memory = replay_mem->bytes, .memory_bytes = sizeof replay_mem->bytes,
         .scratch = replay_mem->scratch, .scratch_bytes = sizeof replay_mem->scratch,
-        .group_bytes = DESK_APP_GROUP_BYTES, .window_bytes = DESK_APP_WINDOW_BYTES,
-        .fold_only = true,
+        .group_bytes = DESK_APP_GROUP_BYTES, .window_bytes = DESK_APP_WINDOW_BYTES, .fold_only = true,
     };
     replay_mem->guard.poisoned = false;
     return evreplay_run(&replay_mem->engine, &cfg, report);

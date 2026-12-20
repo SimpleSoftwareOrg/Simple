@@ -45,28 +45,15 @@ void verify_state_on_readback_loaded(verify_state *state, const ev_head *head, c
 }
 
 static void verify_reset_gate_fields(verify_state *state) {
-    state->gate_state = VERIFY_GATE_CLOSED;
-    state->gate_open = 0u;
-    state->gate_opened_once = 0u;
-    state->gate_decided = 0u;
-    state->gate_used = 0u;
-    state->gate_refuse_reason = 0u;
-    state->readback_started_for_run = 0u;
+    state->gate_state = VERIFY_GATE_CLOSED; state->gate_open = 0u; state->gate_opened_once = 0u;
+    state->gate_decided = 0u; state->gate_used = 0u; state->gate_refuse_reason = 0u; state->readback_started_for_run = 0u;
 }
 
 static void verify_reset_run_fields(verify_state *state) {
-    state->has_typed_hash = 0u;
-    state->has_typed_fields = 0u;
-    state->typed_field_count = 0u;
-    state->lock_since_preview = 0u;
-    state->preview_phase = VERIFY_PV_NONE;
-    state->preview_passed = 0u;
-    state->preview_field_count = 0u;
-    state->preview_index = 0u;
-    state->preview_failed_field = WORK_FIELD_NONE;
-    state->waiting_verify = 0u;
-    state->pending_qid = WORK_QID_NONE;
-    state->pending_field_code = WORK_FIELD_NONE;
+    state->has_typed_hash = 0u; state->has_typed_fields = 0u; state->typed_field_count = 0u; state->lock_since_preview = 0u;
+    state->preview_phase = VERIFY_PV_NONE; state->preview_passed = 0u; state->preview_field_count = 0u; state->preview_index = 0u;
+    state->preview_failed_field = WORK_FIELD_NONE; state->waiting_verify = 0u; state->verify_wait_ticks = 0u; state->verify_wait_fresh = 0u;
+    state->pending_qid = WORK_QID_NONE; state->pending_field_code = WORK_FIELD_NONE;
     verify_reset_gate_fields(state);
     memset(state->preview_results, 0, sizeof state->preview_results);
     memset(state->typed_content_hash, 0, sizeof state->typed_content_hash);
@@ -74,16 +61,12 @@ static void verify_reset_run_fields(verify_state *state) {
 
 void verify_state_on_run_started(verify_state *state, const ev_head *head, const work_run_started *event) {
     (void)head;
-    if (event->step_count == 0u || event->step_count > WORK_STEPS_MAX) return;
-    if ((event->flags & ~WORK_RUN_FLAG_MASK) != 0u) return;
+    if (event->step_count == 0u || event->step_count > WORK_STEPS_MAX || (event->flags & ~WORK_RUN_FLAG_MASK) != 0u) return;
     memcpy(state->active_job_id, event->job_id, sizeof state->active_job_id);
     memcpy(state->active_pub_id, event->pub_id, sizeof state->active_pub_id);
     memcpy(state->playbook_hash, event->playbook_hash, sizeof state->playbook_hash);
     memcpy(state->content_hash, event->content_hash, sizeof state->content_hash);
-    state->run_id = event->run_id;
-    state->site_id = event->site_id;
-    state->run_flags = event->flags;
-    state->active = 1u;
+    state->run_id = event->run_id; state->site_id = event->site_id; state->run_flags = event->flags; state->active = 1u;
     verify_reset_run_fields(state);
 }
 
@@ -152,6 +135,8 @@ void verify_state_on_preview_asked(verify_state *state, const ev_head *head, con
     state->pending_qid = event->question_code;
     state->pending_field_code = event->field_code;
     state->waiting_verify = 1u;
+    state->verify_wait_ticks = 0u;
+    state->verify_wait_fresh = 1u;
 }
 
 void verify_state_on_preview_ended(verify_state *state, const ev_head *head, const work_preview_ended *event) {
@@ -161,6 +146,8 @@ void verify_state_on_preview_ended(verify_state *state, const ev_head *head, con
     state->preview_phase = event->passed != 0u ? VERIFY_PV_PASSED : VERIFY_PV_FAILED;
     state->preview_failed_field = event->field_code;
     state->waiting_verify = 0u;
+    state->verify_wait_ticks = 0u;
+    state->verify_wait_fresh = 0u;
 }
 
 void verify_state_on_gate_opened(verify_state *state, const ev_head *head, const work_gate_opened *event) {
@@ -200,8 +187,15 @@ void verify_state_on_step_started(verify_state *state, const ev_head *head, cons
 void verify_state_on_run_ended(verify_state *state, const ev_head *head, const work_run_ended *event) {
     (void)head;
     if (event->run_id != state->run_id) return;
+    if (state->console_locked != 0u && state->readback_started_for_run == 0u &&
+        state->has_readback != 0u && state->readback_step_count > 0u &&
+        (event->result == WORK_RESULT_UNKNOWN || event->next_action == WORK_NEXT_READBACK)) {
+        verify_fold_defer_from_active(state, WORK_RB_TRIGGER_UNKNOWN);
+    }
     state->active = 0u;
     state->waiting_verify = 0u;
+    state->verify_wait_ticks = 0u;
+    state->verify_wait_fresh = 0u;
 }
 
 void verify_state_on_verify_asked(verify_state *state, const ev_head *head, const work_verify_asked *event) {
@@ -211,6 +205,8 @@ void verify_state_on_verify_asked(verify_state *state, const ev_head *head, cons
     state->pending_step = event->step_index;
     state->pending_qid = event->question_code;
     state->waiting_verify = 1u;
+    state->verify_wait_ticks = 0u;
+    state->verify_wait_fresh = 1u;
 }
 
 static void verify_fold_pv_answer(verify_state *state, const work_verify_answered *event) {
@@ -231,12 +227,15 @@ static void verify_fold_pv_answer(verify_state *state, const work_verify_answere
 
 static void verify_fold_rb_answer(verify_state *state, const work_verify_answered *event) {
     state->waiting_verify = 0u;
+    state->verify_wait_ticks = 0u;
+    state->verify_wait_fresh = 0u;
     if (event->question_code != WORK_QID_READBACK_OUTCOME) return;
     if (!verify_hash_equal(event->frame_hash, state->pending_frame_hash)) return;
     if (event->answer_code == WORK_VERIFY_ABSENT &&
         state->readback_tries < verify_effective_max_tries(state->readback_max_tries)) {
         state->readback_phase = VERIFY_RB_WAIT_RETRY;
         state->readback_wait_ticks = 0u;
+        state->rb_wait_fresh = 1u;
     }
 }
 
@@ -312,6 +311,9 @@ void verify_state_on_readback_ended(verify_state *state, const ev_head *head, co
     state->readback_tries = event->tries_done;
     state->readback_started_for_run = 1u;
     state->waiting_verify = 0u;
+    state->verify_wait_ticks = 0u;
+    state->verify_wait_fresh = 0u;
+    state->rb_wait_fresh = 0u;
     state->readback_phase = event->result == WORK_RB_RES_LIVE ? VERIFY_RB_LIVE : VERIFY_RB_UNKNOWN;
     if (event->url_bytes <= WORK_READBACK_URL_MAX && tail.len == event->url_bytes) {
         if (event->url_bytes > 0u && tail.bytes != NULL) memcpy(state->readback_url, tail.bytes, event->url_bytes);
@@ -321,13 +323,7 @@ void verify_state_on_readback_ended(verify_state *state, const ev_head *head, co
 
 void verify_state_on_tick(verify_state *state, const ev_head *head, const work_tick *event) {
     (void)head;
-    if (state->readback_phase == VERIFY_RB_WALKING) {
-        state->readback_phase = VERIFY_RB_WAIT_FRAME;
-        return;
-    }
-    if (state->readback_phase == VERIFY_RB_WAIT_RETRY) {
-        state->readback_wait_ticks = verify_add_ticks_sat(state->readback_wait_ticks, event->count);
-    }
+    verify_fold_tick(state, event->count, event->count);
 }
 
 void verify_state_on_screen_frame(verify_state *state, const ev_head *head, const work_guest_screen_frame *event) {

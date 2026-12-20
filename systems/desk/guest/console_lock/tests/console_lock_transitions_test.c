@@ -10,7 +10,7 @@ static void t_limits_pinned_by_value(ctest_t *test) {
     CHECK_EQ_U64(test, GUEST_CONSOLE_REST_MAX, 3600);
     CHECK_EQ_U64(test, CONSOLE_SITES_MAX, 32);
     CHECK_EQ_U64(test, GUEST_STOP_SIGNIN, 1);
-    CHECK_EQ_U64(test, sizeof(console_lock_state), 1352);
+    CHECK_EQ_U64(test, sizeof(console_lock_state), 1360);
     CHECK_EQ_U64(test, sizeof(console_lock_status), 32);
 }
 

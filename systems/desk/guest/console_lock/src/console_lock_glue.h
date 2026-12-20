@@ -4,6 +4,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+#include "lib/mod/clock/catalog/clockwake.h"
 #include "lib/rt/evcontract/evcontract.h"
 #include "systems/desk/guest/console_lock/console_lock.h"
 
@@ -31,6 +32,7 @@ bool console_lock_probe_free_fresh(const console_lock_state *state);
 
 void console_lock_on_probed(const ev_view *view, const ev_head *head, const guest_console_probed *event, ev_out *out);
 void console_lock_on_tick(const ev_view *view, const ev_head *head, const guest_console_tick *event, ev_out *out);
+void console_lock_on_clock_tick(const ev_view *view, const ev_head *head, const clock_tick *event, ev_out *out);
 void console_lock_on_settings_set(const ev_view *view, const ev_head *head, const guest_console_settings_set *event,
                                   ev_out *out);
 void console_lock_on_landmark_set(const ev_view *view, const ev_head *head, const guest_console_landmark_set *event,
@@ -41,6 +43,8 @@ void console_lock_on_started(const ev_view *view, const ev_head *head, const ev_
 
 void console_lock_state_on_probed(console_lock_state *state, const ev_head *head, const guest_console_probed *event);
 void console_lock_state_on_tick(console_lock_state *state, const ev_head *head, const guest_console_tick *event);
+void console_lock_state_on_clock_tick(console_lock_state *state, const ev_head *head, const clock_tick *event);
+void console_lock_state_on_clock_wake(console_lock_state *state, const ev_head *head, const clock_wake *event);
 void console_lock_state_on_settings_set(console_lock_state *state, const ev_head *head,
                                         const guest_console_settings_set *event);
 void console_lock_state_on_lm_set(console_lock_state *state, const ev_head *head,

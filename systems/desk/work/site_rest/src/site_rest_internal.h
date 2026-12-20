@@ -4,10 +4,12 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+#include "lib/mod/clock/catalog/clock_catalog.h"
 #include "lib/rt/evcontract/evcontract.h"
 #include "systems/desk/work/site_rest/site_rest.h"
 
 enum {
+    SITE_REST_SLOT_CLOCK_TICK = EV_SCOPE_SLOT * EV_SCOPE_KINDS + 0,
     SITE_REST_USEC_PER_SEC = 1000000,
     SITE_REST_SEC_PER_MIN = 60,
     SITE_REST_MIN_PER_DAY = 1440
@@ -66,6 +68,8 @@ void site_rest_state_on_readback_ended(site_rest_state *state, const ev_head *he
                                        const work_readback_ended *event);
 void site_rest_state_on_tick(site_rest_state *state, const ev_head *head,
                              const work_tick *event);
+void site_rest_state_on_clock_tick(site_rest_state *state, const ev_head *head,
+                                   const clock_tick *event);
 void site_rest_state_on_rest_set(site_rest_state *state, const ev_head *head,
                                  const work_site_rest_set *event);
 void site_rest_state_on_hours_set(site_rest_state *state, const ev_head *head,

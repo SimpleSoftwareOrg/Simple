@@ -63,3 +63,67 @@ const ev_entry guest_input_move_wanted_entry = {
     .name = "guest.input_move_wanted", .border = EV_EXTERNAL, .use = EV_CONSUMED,
     .fixed_bytes = sizeof(guest_input_move_wanted), .fields = guest_input_move_wanted_fields,
     .field_count = sizeof guest_input_move_wanted_fields / sizeof guest_input_move_wanted_fields[0]};
+
+_Static_assert(sizeof(guest_input_done) == GUEST_INPUT_DONE_BYTES, "input_done is 8 bytes");
+_Static_assert(sizeof(guest_monitor_up) == GUEST_MONITOR_UP_BYTES, "monitor_up is 8 bytes");
+_Static_assert(sizeof(guest_monitor_down) == GUEST_MONITOR_DOWN_BYTES, "monitor_down is 16 bytes");
+_Static_assert(offsetof(guest_monitor_down, reason) == 8, "monitor_down.reason at 8");
+_Static_assert(offsetof(guest_monitor_down, reserved) == 9, "monitor_down.reserved at 9");
+_Static_assert(sizeof(guest_vm_event) == GUEST_VM_EVENT_BYTES, "vm_event is 16 bytes");
+_Static_assert(offsetof(guest_vm_event, kind) == 8, "vm_event.kind at 8");
+_Static_assert(offsetof(guest_vm_event, reserved) == 9, "vm_event.reserved at 9");
+
+static const ev_field guest_input_done_fields[] = {
+    {.name = "request_id", .scalar = EV_U64, .offset = offsetof(guest_input_done, request_id), .count = 1},
+};
+
+static const ev_field guest_driver_screen_wanted_fields[] = {
+    {.name = "step_num", .scalar = EV_U32, .offset = offsetof(guest_screen_wanted, step_num), .count = 1},
+    {.name = "short_lived", .scalar = EV_U8, .offset = offsetof(guest_screen_wanted, short_lived), .count = 1,
+     .bounded = true, .low = 0, .high = GUEST_SCREEN_FLAG_MAX},
+    {.name = "reserved", .scalar = EV_U8, .role = EV_RESERVED,
+     .offset = offsetof(guest_screen_wanted, reserved), .count = 3},
+};
+
+static const ev_field guest_monitor_up_fields[] = {
+    {.name = "session_num", .scalar = EV_U64, .offset = offsetof(guest_monitor_up, session_num), .count = 1},
+};
+
+static const ev_field guest_monitor_down_fields[] = {
+    {.name = "session_num", .scalar = EV_U64, .offset = offsetof(guest_monitor_down, session_num), .count = 1},
+    {.name = "reason", .scalar = EV_U8, .offset = offsetof(guest_monitor_down, reason), .count = 1},
+    {.name = "reserved", .scalar = EV_U8, .role = EV_RESERVED,
+     .offset = offsetof(guest_monitor_down, reserved), .count = 7},
+};
+
+static const ev_field guest_vm_event_fields[] = {
+    {.name = "session_num", .scalar = EV_U64, .offset = offsetof(guest_vm_event, session_num), .count = 1},
+    {.name = "kind", .scalar = EV_U8, .offset = offsetof(guest_vm_event, kind), .count = 1},
+    {.name = "reserved", .scalar = EV_U8, .role = EV_RESERVED,
+     .offset = offsetof(guest_vm_event, reserved), .count = 7},
+};
+
+const ev_entry guest_input_done_entry = {
+    .name = "guest.input_done", .border = EV_EXTERNAL, .use = EV_CONSUMED,
+    .fixed_bytes = sizeof(guest_input_done), .fields = guest_input_done_fields,
+    .field_count = sizeof guest_input_done_fields / sizeof guest_input_done_fields[0]};
+
+const ev_entry guest_driver_screen_wanted_entry = {
+    .name = "guest.driver_screen_wanted", .border = EV_EXTERNAL, .use = EV_CONSUMED,
+    .fixed_bytes = sizeof(guest_screen_wanted), .fields = guest_driver_screen_wanted_fields,
+    .field_count = sizeof guest_driver_screen_wanted_fields / sizeof guest_driver_screen_wanted_fields[0]};
+
+const ev_entry guest_monitor_up_entry = {
+    .name = "guest.monitor_up", .border = EV_EXTERNAL, .use = EV_CONSUMED,
+    .fixed_bytes = sizeof(guest_monitor_up), .fields = guest_monitor_up_fields,
+    .field_count = sizeof guest_monitor_up_fields / sizeof guest_monitor_up_fields[0]};
+
+const ev_entry guest_monitor_down_entry = {
+    .name = "guest.monitor_down", .border = EV_EXTERNAL, .use = EV_CONSUMED,
+    .fixed_bytes = sizeof(guest_monitor_down), .fields = guest_monitor_down_fields,
+    .field_count = sizeof guest_monitor_down_fields / sizeof guest_monitor_down_fields[0]};
+
+const ev_entry guest_vm_event_entry = {
+    .name = "guest.vm_event", .border = EV_EXTERNAL, .use = EV_CONSUMED,
+    .fixed_bytes = sizeof(guest_vm_event), .fields = guest_vm_event_fields,
+    .field_count = sizeof guest_vm_event_fields / sizeof guest_vm_event_fields[0]};

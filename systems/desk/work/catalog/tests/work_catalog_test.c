@@ -9,7 +9,7 @@
 static void t_work_catalog_pins_kinds_and_limits(ctest_t *test) {
     CHECK_EQ_STR(test, work_catalog.name, "desk.work");
     CHECK_EQ_U64(test, work_catalog.scope, 2);
-    CHECK_EQ_U64(test, work_catalog.entry_count, 60);
+    CHECK_EQ_U64(test, work_catalog.entry_count, 64);
     CHECK_EQ_U64(test, WORK_PLAYBOOK_LOADED, 8192);
     CHECK_EQ_U64(test, WORK_RUN_WANTED, 8193);
     CHECK_EQ_U64(test, WORK_RUN_STARTED, 8194);
@@ -38,7 +38,9 @@ static void t_work_catalog_pins_stop_reasons_and_enums(ctest_t *test) {
     CHECK_EQ_U64(test, WORK_STOP_PERSON_AT_CONSOLE, 5);
     CHECK_EQ_U64(test, WORK_STOP_VERIFIER_UNAVAILABLE, 6);
     CHECK_EQ_U64(test, WORK_STOP_SUBMIT_GATE_CLOSED, 7);
-    CHECK_EQ_U64(test, WORK_STOP_MAX, 7);
+    CHECK_EQ_U64(test, WORK_STOP_MONITOR_DOWN, 8);
+    CHECK_EQ_U64(test, WORK_STOP_VM_GONE, 9);
+    CHECK_EQ_U64(test, WORK_STOP_MAX, 9);
     CHECK_EQ_U64(test, WORK_RESULT_NONE, 0);
     CHECK_EQ_U64(test, WORK_RESULT_DONE, 1);
     CHECK_EQ_U64(test, WORK_RESULT_STOPPED, 2);
@@ -124,7 +126,7 @@ static void t_work_playbook_tail_bounds(ctest_t *test) {
 }
 
 static void t_work_output_ranges_checked(ctest_t *test) {
-    work_run_ended ended = {.last_step = 63, .result = 4, .stop_reason = 7, .next_action = 2};
+    work_run_ended ended = {.last_step = 63, .result = 4, .stop_reason = 9, .next_action = 2};
     work_step_started started = {.step_index = 63, .step_kind = 6, .phase = 3};
     work_rejected rejected = {.reason = 9};
     unsigned char raw_ended[48];
@@ -136,7 +138,7 @@ static void t_work_output_ranges_checked(ctest_t *test) {
     CHECK_EQ_I64(test, evcat_values(&work_run_ended_entry, raw_ended, 48), EVCAT_VALID);
     CHECK_EQ_I64(test, evcat_values(&work_step_started_entry, raw_started, 16), EVCAT_VALID);
     CHECK_EQ_I64(test, evcat_values(&work_rejected_entry, raw_rejected, 16), EVCAT_VALID);
-    ended.stop_reason = 8;
+    ended.stop_reason = 10;
     started.step_kind = 7;
     rejected.reason = 10;
     memcpy(raw_ended, &ended, sizeof ended);
@@ -195,7 +197,7 @@ static void t_work_evidence_entries_pin_kinds_and_limits(ctest_t *test) {
     CHECK_EQ_U64(test, WORK_RETENTION_SET, 8214);
     CHECK_EQ_U64(test, WORK_FRAME_REMOVED, 8215);
     CHECK_EQ_U64(test, WORK_VERIFY_USAGE, 8216);
-    CHECK_EQ_U64(test, WORK_ENTRIES, 60);
+    CHECK_EQ_U64(test, WORK_ENTRIES, 64);
     CHECK_EQ_U64(test, WORK_RETENTION_KEEP, 1);
     CHECK_EQ_U64(test, WORK_RETENTION_SHORT, 2);
     CHECK_EQ_U64(test, WORK_SHORT_SPAN_DEFAULT_S, 86400);
@@ -380,6 +382,24 @@ static void t_work_move_wanted_entry_and_layout(ctest_t *test) {
     CHECK_EQ_I64(test, evcat_layout(&work_guest_move_wanted_entry, raw_move, 16), EVCAT_NOT_ZERO);
 }
 
+static void t_work_life_and_timeout_entries_and_limits(ctest_t *test) {
+    CHECK_EQ_U64(test, WORK_GUEST_INPUT_DONE, 8252);
+    CHECK_EQ_U64(test, WORK_GUEST_MONITOR_DOWN, 8253);
+    CHECK_EQ_U64(test, WORK_GUEST_VM_EVENT, 8254);
+    CHECK_EQ_U64(test, WORK_VERIFY_TIMEOUT_SET, 8255);
+    CHECK_EQ_U64(test, WORK_VERIFY_TIMEOUT_DEFAULT_TICKS, 5);
+    CHECK_EQ_U64(test, WORK_VERIFY_TIMEOUT_MIN_TICKS, 1);
+    CHECK_EQ_U64(test, WORK_VERIFY_TIMEOUT_MAX_TICKS, 60);
+    CHECK_EQ_U64(test, sizeof(work_guest_input_done), 8);
+    CHECK_EQ_U64(test, sizeof(work_guest_monitor_down), 16);
+    CHECK_EQ_U64(test, sizeof(work_guest_vm_event), 16);
+    CHECK_EQ_U64(test, sizeof(work_verify_timeout_set), 8);
+    CHECK_EQ_I64(test, work_catalog.entries[60]->border, EV_EXTERNAL);
+    CHECK_EQ_I64(test, work_catalog.entries[61]->border, EV_EXTERNAL);
+    CHECK_EQ_I64(test, work_catalog.entries[62]->border, EV_EXTERNAL);
+    CHECK_EQ_I64(test, work_catalog.entries[63]->border, EV_EXTERNAL);
+}
+
 CTEST_SUITE("work_catalog",
             {"work_catalog_pins_kinds_and_limits", t_work_catalog_pins_kinds_and_limits},
             {"work_catalog_pins_stop_reasons_and_enums", t_work_catalog_pins_stop_reasons_and_enums},
@@ -398,4 +418,5 @@ CTEST_SUITE("work_catalog",
             {"work_seams_entries_pin_kinds_and_sizes", t_work_seams_entries_pin_kinds_and_sizes},
             {"work_club_entries_pin_kinds_and_sizes", t_work_club_entries_pin_kinds_and_sizes},
             {"work_club_entries_pin_limits_and_borders", t_work_club_entries_pin_limits_and_borders},
-            {"work_move_wanted_entry_and_layout", t_work_move_wanted_entry_and_layout})
+            {"work_move_wanted_entry_and_layout", t_work_move_wanted_entry_and_layout},
+            {"work_life_and_timeout_entries_and_limits", t_work_life_and_timeout_entries_and_limits})

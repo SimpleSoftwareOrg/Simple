@@ -58,6 +58,13 @@ static void site_rest_state_thunk_tick(void *state, const ev_head *head,
     site_rest_state_on_tick(state, head, &event);
 }
 
+static void site_rest_state_thunk_clock_tick(void *state, const ev_head *head,
+                                             const unsigned char *payload) {
+    clock_tick event;
+    memcpy(&event, payload, sizeof event);
+    site_rest_state_on_clock_tick(state, head, &event);
+}
+
 static void site_rest_state_thunk_rest_set(void *state, const ev_head *head,
                                            const unsigned char *payload) {
     work_site_rest_set event;
@@ -122,6 +129,10 @@ static const ev_handler site_rest_handlers[] = {
      .emit_count = sizeof site_rest_site_cleared_emits / sizeof site_rest_site_cleared_emits[0]},
 };
 
+static const ev_entry *const site_rest_slots[] = {
+    &clock_tick_entry,
+};
+
 static const ev_fold site_rest_state_folds[] = {
     {.kind = WORK_RUN_STARTED, .least = sizeof(work_run_started),
      .entry = &work_run_started_entry, .fold = site_rest_state_thunk_run_started},
@@ -131,6 +142,8 @@ static const ev_fold site_rest_state_folds[] = {
      .entry = &work_readback_ended_entry, .fold = site_rest_state_thunk_readback_ended},
     {.kind = WORK_TICK, .least = sizeof(work_tick),
      .entry = &work_tick_entry, .fold = site_rest_state_thunk_tick},
+    {.kind = SITE_REST_SLOT_CLOCK_TICK, .least = sizeof(clock_tick),
+     .entry = &clock_tick_entry, .fold = site_rest_state_thunk_clock_tick},
     {.kind = WORK_SITE_REST_SET, .least = sizeof(work_site_rest_set),
      .entry = &work_site_rest_set_entry, .fold = site_rest_state_thunk_rest_set},
     {.kind = WORK_SITE_HOURS_SET, .least = sizeof(work_site_hours_set),
@@ -159,6 +172,8 @@ const ev_module site_rest_module = {
     .read_count = sizeof site_rest_reads / sizeof site_rest_reads[0],
     .selectors = site_rest_selectors,
     .selector_count = sizeof site_rest_selectors / sizeof site_rest_selectors[0],
+    .slots = site_rest_slots,
+    .slot_count = sizeof site_rest_slots / sizeof site_rest_slots[0],
     .state_bytes = sizeof(site_rest_state),
 };
 

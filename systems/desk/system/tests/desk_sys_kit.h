@@ -101,9 +101,12 @@ typedef struct desk_kit_counters {
     uint32_t club_report_done_count;
     uint32_t club_claim_done_count;
     uint32_t club_stop_wanted_count;
+    uint32_t guest_clock_wakes;
+    uint32_t work_clock_wakes;
 } desk_kit_counters;
 
 typedef struct desk_sys_kit {
+    desk_system_binding binding;
     const ev_system *systems[1];
     ev_application application;
     evplan plan;
@@ -185,8 +188,10 @@ typedef struct desk_kit_journal_head {
 _Static_assert(sizeof(desk_kit_journal_head) == DESK_KIT_JHEAD_BYTES, "journal head is 32 bytes");
 
 void desk_sys_kit_describe(desk_sys_kit *kit);
+void desk_sys_kit_describe_num(desk_sys_kit *kit, uint16_t system_number);
 evplan_rc desk_sys_kit_build(desk_sys_kit *kit, evwire_mode mode);
 bool desk_sys_kit_open(desk_sys_kit *kit);
+bool desk_sys_kit_open_num(desk_sys_kit *kit, uint16_t system_number);
 void desk_sys_kit_fill(uint8_t *dest, uint32_t count, uint8_t seed);
 
 bool desk_sys_kit_step(desk_sys_kit *kit, uint16_t kind, const void *payload, uint32_t len);
@@ -204,7 +209,11 @@ bool desk_sys_kit_answer_preview(desk_sys_kit *kit, uint8_t answer_code);
 bool desk_sys_kit_unlock_site(desk_sys_kit *kit, uint16_t site_id, uint8_t hash_seed);
 bool desk_sys_kit_configure_guest(desk_sys_kit *kit, uint32_t action_cap, uint32_t run_cap, uint32_t submit_cap);
 bool desk_sys_kit_config_club(desk_sys_kit *kit, uint32_t renew_s, uint32_t base_s, uint32_t max_s);
+bool desk_sys_kit_monitor_up(desk_sys_kit *kit, uint64_t session_num);
+bool desk_sys_kit_monitor_down(desk_sys_kit *kit, uint64_t session_num, uint8_t reason);
+bool desk_sys_kit_vm_event(desk_sys_kit *kit, uint64_t session_num, uint8_t kind);
 bool desk_sys_kit_clock_tick(desk_sys_kit *kit, uint32_t missed);
+bool desk_sys_kit_guest_clock_tick(desk_sys_kit *kit, uint32_t missed);
 bool desk_sys_kit_answer_club(desk_sys_kit *kit, uint16_t status, const char *body, bool as_blob);
 bool desk_sys_kit_answer_club_outcome(desk_sys_kit *kit, uint8_t outcome, uint16_t status);
 bool desk_sys_kit_journal_has(const desk_sys_kit *kit, const char *needle);

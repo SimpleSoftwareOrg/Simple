@@ -154,6 +154,7 @@ static const ev_emit input_sent_emits[] = {
     {.kind = GUEST_INPUT_POINTER_MOVE, .most = 1, .entry = &guest_input_pointer_move_entry},
     {.kind = GUEST_INPUT_BUTTON, .most = 1, .entry = &guest_input_button_entry},
     {.kind = GUEST_INPUT_KEY, .most = 1, .entry = &guest_input_key_entry},
+    {.kind = GUEST_INPUT_DONE, .most = 1, .entry = &guest_input_done_entry},
 };
 
 static const ev_emit input_failed_emits[] = {
@@ -267,6 +268,14 @@ bool input_emit_key(ev_out *out, const guest_input_key *event) {
 
 bool input_emit_guest_input_refused(ev_out *out, const guest_input_refused *event) {
     unsigned char *payload = ev_reserve(out, GUEST_INPUT_REFUSED, sizeof *event);
+    if (payload == NULL) return false;
+    memcpy(payload, event, sizeof *event);
+    ev_commit(out);
+    return true;
+}
+
+bool input_emit_input_done(ev_out *out, const guest_input_done *event) {
+    unsigned char *payload = ev_reserve(out, GUEST_INPUT_DONE, sizeof *event);
     if (payload == NULL) return false;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);

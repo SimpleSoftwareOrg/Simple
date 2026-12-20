@@ -77,8 +77,15 @@ static void screen_state_thunk_run_started(void *state, const ev_head *head, con
     screen_state_on_run_started(state, head, &event);
 }
 
+static void screen_state_thunk_started(void *state, const ev_head *head, const unsigned char *payload) {
+    ev_started event;
+    memcpy(&event, payload, sizeof event);
+    screen_state_on_started(state, head, &event);
+}
+
 static const ev_emit screen_wanted_emits[] = {
     {.kind = GUEST_SCREEN_REFUSED, .most = 1, .entry = &guest_screen_refused_entry},
+    {.kind = GUEST_DRIVER_SCREEN_WANTED, .most = 1, .entry = &guest_driver_screen_wanted_entry},
 };
 
 static const ev_emit screen_captured_emits[] = {
@@ -126,6 +133,8 @@ static const ev_fold screen_state_folds[] = {
      .entry = &guest_console_unlocked_entry, .fold = screen_state_thunk_console_unlocked},
     {.kind = GUEST_INPUT_RUN_STARTED, .least = sizeof(guest_input_run_started),
      .entry = &guest_input_run_started_entry, .fold = screen_state_thunk_run_started},
+    {.kind = EV_KIND_STARTED, .least = sizeof(ev_started),
+     .entry = &ev_rt_started_entry, .fold = screen_state_thunk_started},
 };
 
 static const ev_selector screen_selectors[] = {
@@ -162,6 +171,14 @@ bool screen_emit_frame(ev_out *out, const guest_screen_frame *event) {
 
 bool screen_emit_guest_screen_refused(ev_out *out, const guest_screen_refused *event) {
     unsigned char *payload = ev_reserve(out, GUEST_SCREEN_REFUSED, sizeof *event);
+    if (payload == NULL) return false;
+    memcpy(payload, event, sizeof *event);
+    ev_commit(out);
+    return true;
+}
+
+bool screen_emit_driver_wanted(ev_out *out, const guest_screen_wanted *event) {
+    unsigned char *payload = ev_reserve(out, GUEST_DRIVER_SCREEN_WANTED, sizeof *event);
     if (payload == NULL) return false;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);

@@ -90,6 +90,7 @@ static bool desk_club_load_playbook_and_rb(void) {
 static bool desk_club_setup(uint32_t renew_s) {
     work_site_rest_set rest = {.warning_rest_s = 3600u, .other_rest_s = 0u, .run_gap_s = 0u};
     if (!desk_sys_kit_open(&club_kit)) return false;
+    if (!desk_sys_kit_monitor_up(&club_kit, 1u)) return false;
     if (!desk_sys_kit_unlock_site(&club_kit, DESK_CLUB_SITE_ONE, DESK_CLUB_HASH_SEED)) return false;
     if (!desk_sys_kit_configure_guest(&club_kit, 32u, 5u, 2u)) return false;
     if (!desk_sys_kit_step(&club_kit, WORK_SITE_REST_SET, &rest, sizeof rest)) return false;
@@ -374,6 +375,7 @@ static void t_desk_club_console_locked_after_restart_until_probe(ctest_t *test) 
     CHECK(test, guest_gate_is_locked(desk_sys_kit_gate(&club_kit)));
     CHECK(test, desk_sys_kit_answer_landmark(&club_kit, GUEST_LANDMARK_PASSED));
     CHECK(test, !guest_gate_is_locked(desk_sys_kit_gate(&club_kit)));
+    CHECK(test, desk_sys_kit_monitor_up(&club_kit, 2u));
     CHECK(test, club_calls_send_and_has(0u, "\"action\":\"desk_claim\""));
 }
 

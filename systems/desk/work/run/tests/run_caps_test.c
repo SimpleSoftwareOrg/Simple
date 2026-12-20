@@ -39,6 +39,7 @@ static void t_total_wait_budget_cap_stops_run(ctest_t *test) {
     CHECK_EQ_I64(test, run_bench_want(0, 17), EVTEST_OK);
     CHECK_EQ_I64(test, run_bench_tick(2), EVTEST_OK);
     CHECK_EQ_U64(test, run_total_wait_ticks(run_bench_state()), 2);
+    CHECK_EQ_I64(test, run_bench_input_done(1), EVTEST_OK);
     CHECK_EQ_I64(test, run_bench_frame(1, 0), EVTEST_OK);
     CHECK_EQ_I64(test, run_bench_answer(WORK_VERIFY_YES, 1, 0), EVTEST_OK);
     CHECK_EQ_I64(test, run_bench_tick(1), EVTEST_OK);

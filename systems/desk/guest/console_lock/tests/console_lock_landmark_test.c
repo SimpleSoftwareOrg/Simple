@@ -32,7 +32,8 @@ static void t_rest_period_delays_landmark_request(ctest_t *test) {
     CHECK_EQ_I64(test, clk_bench_landmark_set(1u, 42u, 0x11u), EVTEST_OK);
     CHECK_EQ_I64(test, clk_bench_probe(INT64_C(1), GUEST_CONSOLE_PROBE_HELD), EVTEST_OK);
     CHECK_EQ_I64(test, clk_bench_probe(INT64_C(2), GUEST_CONSOLE_PROBE_FREE), EVTEST_OK);
-    CHECK_EQ_U64(test, clk_bench_outputs(), 0);
+    CHECK_EQ_U64(test, clk_bench_outputs(), 1);
+    CHECK_EQ_U64(test, clk_bench_out_kind(0u), GUEST_CLOCK_WAKE);
     CHECK_EQ_U64(test, console_lock_reason(clk_bench_state()), 5);
     CHECK_EQ_I64(test, clk_bench_ticks(29u), EVTEST_OK);
     CHECK_EQ_U64(test, clk_bench_outputs(), 0);
@@ -90,7 +91,8 @@ static void t_no_configured_landmark_stays_locked(ctest_t *test) {
     CHECK(test, clk_bench_open());
     CHECK_EQ_I64(test, clk_bench_settings(10u, 0u), EVTEST_OK);
     CHECK_EQ_I64(test, clk_bench_probe(INT64_C(10), GUEST_CONSOLE_PROBE_FREE), EVTEST_OK);
-    CHECK_EQ_U64(test, clk_bench_outputs(), 0);
+    CHECK_EQ_U64(test, clk_bench_outputs(), 1);
+    CHECK_EQ_U64(test, clk_bench_out_kind(0u), GUEST_CLOCK_WAKE);
     CHECK(test, !console_lock_work_allowed(clk_bench_state()));
     CHECK_EQ_U64(test, console_lock_reason(clk_bench_state()), 6);
     CHECK_EQ_I64(test, clk_bench_landmark_set(9u, 90u, 0x90u), EVTEST_OK);

@@ -11,6 +11,7 @@
 #include "lib/io/posix_rand/posix_rand.h"
 #include "systems/desk/guest/screen/screen.h"
 #include "systems/desk/work/club_calls/club_calls.h"
+#include "systems/desk/work/verify/verify.h"
 
 enum {
     DESK_ROOT_DIR_MODE = 0700,
@@ -284,6 +285,17 @@ static void desk_root_fill_app_cfg(const desk_root_world *world, const desk_root
     cfg->check_states = true;
 }
 
+static void desk_root_push_verify_timeout(desk_app *app, const desk_root_settings *settings) {
+    uint32_t bytes = 0u;
+    const verify_state *ver = desk_app_selector_state(app, app->sel_verify, &bytes);
+    work_verify_timeout_set cfg = {.timeout_ticks = settings->verifier_timeout_s};
+    if (ver != NULL && bytes == sizeof *ver &&
+        ver->verify_timeout_set != 0u && ver->verify_timeout_ticks == settings->verifier_timeout_s) {
+        return;
+    }
+    (void)desk_app_enqueue_host(app, WORK_VERIFY_TIMEOUT_SET, &cfg, sizeof cfg);
+}
+
 desk_app_rc desk_root_open_app(desk_root_world *world, desk_app *app, desk_app_memory *memory,
                                const desk_root_settings *settings) {
     desk_app_config *cfg;
@@ -301,6 +313,7 @@ desk_app_rc desk_root_open_app(desk_root_world *world, desk_app *app, desk_app_m
     if (status != DESK_APP_OK) { world->close_places(world->context); return status; }
     desk_root_push_display(app, settings);
     desk_root_push_club_cfg(app, settings);
+    desk_root_push_verify_timeout(app, settings);
     return DESK_APP_OK;
 }
 

@@ -111,9 +111,8 @@ static void club_calls_outer_open(club_outer_scan *scan, bool is_array) {
     uint8_t key = scan->pending; uint8_t next_ctx = 9u;
     scan->pending = CLUB_OKEY_NONE;
     if (scan->depth + 1u >= CLUB_JSON_DEPTH_MAX || (is_array && scan->depth == 0u)) { scan->failed = 1u; return; }
-    if (is_array) {
-        if (scan->ctx[scan->depth] == 2u && key == CLUB_OKEY_CONTENT) next_ctx = 3u;
-    } else next_ctx = club_calls_outer_next_obj(scan, key);
+    if (is_array && scan->ctx[scan->depth] == 2u && key == CLUB_OKEY_CONTENT) next_ctx = 3u;
+    else if (!is_array) next_ctx = club_calls_outer_next_obj(scan, key);
     scan->depth += 1u; scan->ctx[scan->depth] = next_ctx;
 }
 

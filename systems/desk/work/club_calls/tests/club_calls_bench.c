@@ -5,13 +5,15 @@
 
 static const ev_entry *const club_calls_bench_foreign_entries[] = {
     &guest_console_unlocked_entry,
+    &guest_monitor_up_entry,
+    &guest_monitor_down_entry,
 };
 
 static const ev_catalog club_calls_bench_foreign = {
     .name = "desk.foreign",
     .scope = EV_SCOPE_FOREIGN,
     .entries = club_calls_bench_foreign_entries,
-    .entry_count = 1,
+    .entry_count = 3,
 };
 
 static const ev_bind club_calls_bench_binds[] = {
@@ -24,6 +26,8 @@ static const ev_bind club_calls_bench_binds[] = {
     {6, WORK_OUTCALL_REQUEST},
     {7, WORK_OUTCALL_ANSWERED},
     {8, CLUB_BENCH_FOREIGN_UNLOCKED},
+    {9, CLUB_BENCH_FOREIGN_MONITOR_UP},
+    {10, CLUB_BENCH_FOREIGN_MONITOR_DOWN},
 };
 
 static const ev_kind_ref club_calls_bench_inputs[] = {
@@ -32,6 +36,8 @@ static const ev_kind_ref club_calls_bench_inputs[] = {
     {WORK_SITE_HOURS_SET, &work_site_hours_set_entry},
     {WORK_GUEST_CONSOLE_LOCKED, &work_guest_console_locked_entry},
     {CLUB_BENCH_FOREIGN_UNLOCKED, &guest_console_unlocked_entry},
+    {CLUB_BENCH_FOREIGN_MONITOR_UP, &guest_monitor_up_entry},
+    {CLUB_BENCH_FOREIGN_MONITOR_DOWN, &guest_monitor_down_entry},
     {WORK_OUTCALL_WANT, &outcall_want_entry},
     {WORK_OUTCALL_GO, &outcall_go_entry},
     {WORK_OUTCALL_RESULT, &outcall_result_entry},
@@ -120,6 +126,16 @@ bool club_calls_bench_config(club_calls_bench *bench, uint32_t renew_s, uint32_t
 bool club_calls_bench_unlock(club_calls_bench *bench) {
     guest_console_unlocked event = {0};
     return club_calls_bench_step(bench, CLUB_BENCH_FOREIGN_UNLOCKED, &event, sizeof event);
+}
+
+bool club_calls_bench_monitor_up(club_calls_bench *bench) {
+    guest_monitor_up event = {.session_num = 1u};
+    return club_calls_bench_step(bench, CLUB_BENCH_FOREIGN_MONITOR_UP, &event, sizeof event);
+}
+
+bool club_calls_bench_monitor_down(club_calls_bench *bench) {
+    guest_monitor_down event = {.session_num = 1u, .reason = 1u};
+    return club_calls_bench_step(bench, CLUB_BENCH_FOREIGN_MONITOR_DOWN, &event, sizeof event);
 }
 
 bool club_calls_bench_tick(club_calls_bench *bench, uint32_t missed) {

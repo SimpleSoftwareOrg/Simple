@@ -9,6 +9,13 @@ static void evidence_thunk_tick(const ev_view *view, const ev_head *head,
     evidence_on_tick(view, head, &event, out);
 }
 
+static void evidence_thunk_clock_tick(const ev_view *view, const ev_head *head,
+                                      const unsigned char *payload, ev_out *out) {
+    clock_tick event;
+    memcpy(&event, payload, sizeof event);
+    evidence_on_clock_tick(view, head, &event, out);
+}
+
 static void evidence_state_thunk_playbook(void *state, const ev_head *head, const unsigned char *payload) {
     work_playbook_loaded event;
     memcpy(&event, payload, sizeof event);
@@ -103,6 +110,18 @@ static void evidence_state_thunk_tick(void *state, const ev_head *head, const un
     evidence_state_on_tick(state, head, &event);
 }
 
+static void evidence_state_thunk_clock_tick(void *state, const ev_head *head, const unsigned char *payload) {
+    clock_tick event;
+    memcpy(&event, payload, sizeof event);
+    evidence_state_on_clock_tick(state, head, &event);
+}
+
+static void evidence_state_thunk_clock_wake(void *state, const ev_head *head, const unsigned char *payload) {
+    clock_wake event;
+    memcpy(&event, payload, sizeof event);
+    evidence_state_on_clock_wake(state, head, &event);
+}
+
 static void evidence_state_thunk_screen_frame(void *state, const ev_head *head, const unsigned char *payload) {
     guest_screen_frame event;
     memcpy(&event, payload, sizeof event);
@@ -111,16 +130,27 @@ static void evidence_state_thunk_screen_frame(void *state, const ev_head *head, 
 
 static const ev_entry *const evidence_slots[] = {
     &guest_screen_frame_entry,
+    &clock_tick_entry,
+    &clock_wake_entry,
 };
 
 static const ev_emit evidence_tick_emits[] = {
     {.kind = WORK_FRAME_REMOVED, .most = EVIDENCE_MAX_SWEEP_PER_TICK, .entry = &work_frame_removed_entry},
 };
 
+static const ev_emit evidence_clock_tick_emits[] = {
+    {.kind = WORK_FRAME_REMOVED, .most = EVIDENCE_MAX_SWEEP_PER_TICK, .entry = &work_frame_removed_entry},
+    {.kind = EVIDENCE_SLOT_CLOCK_WAKE, .most = 1, .entry = &clock_wake_entry},
+};
+
 static const ev_handler evidence_handlers[] = {
     {.kind = WORK_TICK, .least = sizeof(work_tick),
      .entry = &work_tick_entry, .handle = evidence_thunk_tick,
      .emits = evidence_tick_emits, .emit_count = sizeof evidence_tick_emits / sizeof evidence_tick_emits[0]},
+    {.kind = EVIDENCE_SLOT_CLOCK_TICK, .least = sizeof(clock_tick),
+     .entry = &clock_tick_entry, .handle = evidence_thunk_clock_tick,
+     .emits = evidence_clock_tick_emits,
+     .emit_count = sizeof evidence_clock_tick_emits / sizeof evidence_clock_tick_emits[0]},
 };
 
 static const ev_fold evidence_state_folds[] = {
@@ -154,6 +184,10 @@ static const ev_fold evidence_state_folds[] = {
      .entry = &work_frame_removed_entry, .fold = evidence_state_thunk_frame_removed},
     {.kind = WORK_TICK, .least = sizeof(work_tick),
      .entry = &work_tick_entry, .fold = evidence_state_thunk_tick},
+    {.kind = EVIDENCE_SLOT_CLOCK_TICK, .least = sizeof(clock_tick),
+     .entry = &clock_tick_entry, .fold = evidence_state_thunk_clock_tick},
+    {.kind = EVIDENCE_SLOT_CLOCK_WAKE, .least = sizeof(clock_wake),
+     .entry = &clock_wake_entry, .fold = evidence_state_thunk_clock_wake},
     {.kind = EVIDENCE_SLOT_SCREEN_FRAME, .least = sizeof(guest_screen_frame),
      .entry = &guest_screen_frame_entry, .fold = evidence_state_thunk_screen_frame},
 };

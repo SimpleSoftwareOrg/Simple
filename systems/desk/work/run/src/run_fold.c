@@ -99,6 +99,11 @@ static void run_reset_active_counters(run_state *state) {
     state->gate_open = 0;
     state->gate_refused_flag = 0;
     state->waiting_verify = 0;
+    state->verify_asked_pending = 0;
+    state->verify_wait_ticks = 0;
+    state->verify_wait_fresh = 0;
+    state->step_wait_fresh = 0;
+    state->input_done = 0;
     state->waiting_readback = 0;
     state->verify_question = WORK_QID_NONE;
 }
@@ -128,14 +133,19 @@ static void run_bump_steps_taken(run_state *state, uint16_t step_index) {
 void run_state_on_step_started(run_state *state, const ev_head *head, const work_step_started *event) {
     (void)head;
     if (state->active == 0u || event->run_id != state->run_id) return;
-    if (event->step_index >= RUN_MAX_STEPS || event->phase < WORK_PHASE_ACT || event->phase > WORK_PHASE_MAX) {
-        return;
-    }
+    if (event->step_index >= RUN_MAX_STEPS || event->phase < WORK_PHASE_ACT || event->phase > WORK_PHASE_MAX) return;
     run_bump_steps_taken(state, event->step_index);
     state->step_index = event->step_index;
     state->step_phase = event->phase;
     state->step_attempts = event->attempt;
     state->step_wait_ticks = 0;
+    state->step_wait_fresh = 1u;
+    if (event->phase == WORK_PHASE_ACT) state->input_done = 0u;
+    if (event->phase != WORK_PHASE_CHECK) {
+        state->verify_asked_pending = 0u;
+        state->verify_wait_ticks = 0u;
+        state->verify_wait_fresh = 0u;
+    }
     state->waiting_verify = event->phase == WORK_PHASE_CHECK ? 1u : 0u;
     state->run_phase = run_step_is_gate(state, event->step_index) ? RUN_STATE_AT_GATE : RUN_STATE_RUNNING;
 }
@@ -145,6 +155,9 @@ void run_state_on_step_ended(run_state *state, const ev_head *head, const work_s
     if (state->active == 0u || event->run_id != state->run_id) return;
     state->last_step_index = event->step_index;
     state->waiting_verify = 0;
+    state->verify_asked_pending = 0u;
+    state->verify_wait_ticks = 0u;
+    state->verify_wait_fresh = 0u;
     if (event->result == WORK_STEP_RES_OK || event->result == WORK_STEP_RES_SKIPPED) {
         state->step_phase = WORK_PHASE_NONE;
     }
@@ -153,6 +166,7 @@ void run_state_on_step_ended(run_state *state, const ev_head *head, const work_s
         (state->steps[event->step_index].flags & WORK_STEP_FLAG_SUBMIT) != 0u) {
         state->waiting_readback = 1u;
         state->step_wait_ticks = 0u;
+        state->step_wait_fresh = 1u;
         state->run_phase = RUN_STATE_WAIT_READBACK;
     }
 }
@@ -161,6 +175,9 @@ void run_state_on_verify_asked(run_state *state, const ev_head *head, const work
     (void)head;
     if (state->active == 0u || event->run_id != state->run_id) return;
     state->waiting_verify = 1;
+    state->verify_asked_pending = 1u;
+    state->verify_wait_ticks = 0u;
+    state->verify_wait_fresh = 1u;
     state->verify_question = event->question_code;
 }
 
@@ -169,6 +186,7 @@ void run_state_on_verify_answered(run_state *state, const ev_head *head, const w
     if (state->active == 0u || event->run_id != state->run_id) return;
     if (event->step_index != state->step_index) return;
     state->waiting_verify = 0;
+    state->verify_asked_pending = 0u;
 }
 
 void run_state_on_verify_replied(run_state *state, const ev_head *head, const work_verify_replied *event) {
@@ -177,6 +195,7 @@ void run_state_on_verify_replied(run_state *state, const ev_head *head, const wo
     if (state->active == 0u || event->run_id != state->run_id) return;
     if (event->step_index != state->step_index) return;
     state->waiting_verify = 0;
+    state->verify_asked_pending = 0u;
 }
 
 void run_state_on_run_stop_detail(run_state *state, const ev_head *head, const work_run_stop_detail *event) {
@@ -214,6 +233,11 @@ void run_state_on_run_ended(run_state *state, const ev_head *head, const work_ru
     state->active = 0;
     state->step_phase = WORK_PHASE_NONE;
     state->waiting_verify = 0;
+    state->verify_asked_pending = 0u;
+    state->verify_wait_ticks = 0u;
+    state->verify_wait_fresh = 0u;
+    state->step_wait_fresh = 0u;
+    state->input_done = 0u;
     state->waiting_readback = 0;
     state->last_run_id = event->run_id;
     state->last_step_index = event->last_step;
@@ -228,6 +252,9 @@ void run_state_on_tick(run_state *state, const ev_head *head, const work_tick *e
     if (state->active == 0u) return;
     state->step_wait_ticks = run_add_ticks_sat(state->step_wait_ticks, event->count);
     state->total_wait_ticks = run_add_ticks_sat(state->total_wait_ticks, event->count);
+    if (state->verify_asked_pending != 0u) {
+        state->verify_wait_ticks = run_add_ticks_sat(state->verify_wait_ticks, event->count);
+    }
 }
 
 void run_state_on_screen_frame(run_state *state, const ev_head *head, const work_guest_screen_frame *event) {

@@ -132,11 +132,7 @@ static void input_continue_click(const input_state *state, ev_out *out) {
     if (state->phase == INPUT_PHASE_RELEASE) input_emit_button_step(state, 0u, out);
 }
 
-void input_on_sent(const ev_view *view, const ev_head *head, const guest_input_sent *event, ev_out *out) {
-    const input_state *state = input_read_state(view);
-    (void)head;
-    if (state == NULL || state->active_kind == INPUT_ACTIVE_IDLE) return;
-    if (event->request_id != state->last_request_id) return;
+static void input_continue_active(const input_state *state, ev_out *out) {
     if (state->active_kind == INPUT_ACTIVE_MOVE) {
         input_continue_move(state, out);
         return;
@@ -149,6 +145,19 @@ void input_on_sent(const ev_view *view, const ev_head *head, const guest_input_s
         state->queue_len <= INPUT_QUEUE_MAX) {
         input_emit_key_step(state, &state->queue[state->queue_pos], out);
     }
+}
+
+void input_on_sent(const ev_view *view, const ev_head *head, const guest_input_sent *event, ev_out *out) {
+    const input_state *state = input_read_state(view);
+    (void)head;
+    if (state == NULL || state->active_kind == INPUT_ACTIVE_IDLE) return;
+    if (event->request_id != state->last_request_id) return;
+    if (state->phase == INPUT_PHASE_WAIT_DONE) {
+        guest_input_done done = {.request_id = event->request_id};
+        (void)input_emit_input_done(out, &done);
+        return;
+    }
+    input_continue_active(state, out);
 }
 
 void input_on_failed(const ev_view *view, const ev_head *head, const guest_input_failed *event, ev_out *out) {

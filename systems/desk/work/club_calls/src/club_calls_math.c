@@ -4,14 +4,11 @@
 #include "systems/desk/work/club_calls/src/club_calls_internal.h"
 
 uint8_t club_calls_u8_of(uint32_t value) {
-    uint8_t narrowed = 0u; if (value > UINT8_MAX) return 0u; memcpy(&narrowed, &value, sizeof narrowed); return narrowed;
-}
+    uint8_t out = 0u; if (value > UINT8_MAX) return 0u; memcpy(&out, &value, sizeof out); return out; }
 uint16_t club_calls_u16_of(uint32_t value) {
-    uint16_t narrowed = 0u; if (value > UINT16_MAX) return 0u; memcpy(&narrowed, &value, sizeof narrowed); return narrowed;
-}
+    uint16_t out = 0u; if (value > UINT16_MAX) return 0u; memcpy(&out, &value, sizeof out); return out; }
 uint32_t club_calls_u32_of(size_t value) {
-    uint32_t narrowed = 0u; if (value > UINT32_MAX) return 0u; memcpy(&narrowed, &value, sizeof narrowed); return narrowed;
-}
+    uint32_t out = 0u; if (value > UINT32_MAX) return 0u; memcpy(&out, &value, sizeof out); return out; }
 uint32_t club_calls_sat_sub_u32(uint32_t left, uint64_t right) {
     uint64_t diff; uint32_t result = 0u;
     if (right >= (uint64_t)left) return 0u;
@@ -195,9 +192,10 @@ const char *club_calls_report_reason_text(const work_club_report_queued *head) {
     return head->stop_reason <= WORK_CLUB_STOP_MAX ? names[head->stop_reason] : "precond";
 }
 uint8_t club_calls_map_run_stop(uint8_t stop_reason) {
-    static const uint8_t table[8] = {WORK_CLUB_STOP_PRECOND, WORK_CLUB_STOP_SIGNIN, WORK_CLUB_STOP_SCREEN,
-                                     WORK_CLUB_STOP_PREVIEW, WORK_CLUB_STOP_IO, WORK_CLUB_STOP_LOCKED,
-                                     WORK_CLUB_STOP_MODEL_BAD_REPLY, WORK_CLUB_STOP_GATE};
+    static const uint8_t table[10] = {WORK_CLUB_STOP_PRECOND, WORK_CLUB_STOP_SIGNIN, WORK_CLUB_STOP_SCREEN,
+                                      WORK_CLUB_STOP_PREVIEW, WORK_CLUB_STOP_IO, WORK_CLUB_STOP_LOCKED,
+                                      WORK_CLUB_STOP_MODEL_BAD_REPLY, WORK_CLUB_STOP_GATE,
+                                      WORK_CLUB_STOP_IO, WORK_CLUB_STOP_IO};
     return stop_reason <= WORK_STOP_MAX ? table[stop_reason] : WORK_CLUB_STOP_PRECOND;
 }
 uint8_t club_calls_map_site_refuse(uint8_t reason) {

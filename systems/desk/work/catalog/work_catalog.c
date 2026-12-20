@@ -65,6 +65,10 @@ static const ev_entry *const work_entries[] = {
     &work_club_report_done_entry,
     &work_club_claim_done_entry,
     &work_guest_move_wanted_entry,
+    &work_guest_input_done_entry,
+    &work_guest_monitor_down_entry,
+    &work_guest_vm_event_entry,
+    &work_verify_timeout_set_entry,
 };
 
 static const ev_catalog *const work_libraries[] = {

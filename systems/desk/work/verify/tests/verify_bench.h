@@ -4,6 +4,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+#include "lib/mod/clock/catalog/clock_catalog.h"
 #include "lib/rt/evtest/evtest.h"
 #include "systems/desk/guest/catalog/guest_catalog.h"
 #include "systems/desk/work/verify/verify.h"
@@ -16,7 +17,9 @@ enum {
     VB_FOREIGN_SCREEN_FRAME = WORK_GUEST_SCREEN_FRAME,
     VB_FOREIGN_CONSOLE_LOCKED = WORK_GUEST_CONSOLE_LOCKED,
     VB_FOREIGN_CONSOLE_UNLOCKED = EV_SCOPE_FOREIGN * EV_SCOPE_KINDS + 0,
-    VB_FOREIGN_MOVE = WORK_GUEST_MOVE_WANTED
+    VB_FOREIGN_MOVE = WORK_GUEST_MOVE_WANTED,
+    VB_FOREIGN_CLOCK_TICK = EV_SCOPE_FOREIGN * EV_SCOPE_KINDS + 1,
+    VB_FOREIGN_CLOCK_WAKE = EV_SCOPE_FOREIGN * EV_SCOPE_KINDS + 2
 };
 
 enum {
@@ -64,6 +67,9 @@ evtest_rc vb_step_started(uint32_t run_id, uint16_t step_index, uint8_t phase);
 evtest_rc vb_step_ended(uint32_t run_id, uint16_t step_index, uint8_t result);
 evtest_rc vb_run_ended(uint32_t run_id, uint8_t result, uint8_t next_action);
 evtest_rc vb_tick(uint32_t count);
+evtest_rc vb_clock_tick(uint32_t at_s, uint32_t missed);
+evtest_rc vb_verify_timeout_set(uint32_t timeout_ticks);
+evtest_rc vb_rb_wait_set(uint32_t wait_ticks);
 evtest_rc vb_frame(uint8_t seed, uint32_t step_num);
 evtest_rc vb_address(uint32_t run_id, uint16_t step_index, const char *url);
 evtest_rc vb_lock(void);
