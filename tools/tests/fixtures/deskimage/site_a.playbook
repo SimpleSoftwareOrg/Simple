@@ -1,0 +1,60 @@
+playbook site_a_create 1 1280 800
+host site-a.example
+host media.site-a.example
+precond session_alive
+precond console_unlocked
+precond media_staged
+precond host_allowed
+landmark signed_in_home
+control title_input 240,180,640,40 1111111111111111111111111111111111111111111111111111111111111111:3 locate_control Title
+control date_input 240,260,320,40 2222222222222222222222222222222222222222222222222222222222222222:3 locate_control Date
+control body_input 240,340,640,160 3333333333333333333333333333333333333333333333333333333333333333:3 locate_control Description
+control upload_btn 240,540,180,40 4444444444444444444444444444444444444444444444444444444444444444:3 locate_control Add image
+control preview_btn 720,660,160,44 5555555555555555555555555555555555555555555555555555555555555555:3 locate_control Preview
+control submit_btn 920,660,160,44 6666666666666666666666666666666666666666666666666666666666666666:3 locate_control Publish
+screen signed_in_home
+check signed_in_home hash 0,0,1280,64 7777777777777777777777777777777777777777777777777777777777777777
+check signed_in_home model 0,0,1280,800 session_alive
+screen title_focused
+check title_focused model 220,160,680,80 screen_matches
+screen title_filled
+check title_filled model 220,160,680,80 screen_matches
+screen date_focused
+check date_focused model 220,240,360,80 screen_matches
+screen date_filled
+check date_filled model 220,240,360,80 screen_matches
+screen body_focused
+check body_focused model 220,320,680,200 screen_matches
+screen body_filled
+check body_filled model 220,320,680,200 screen_matches
+screen file_dialog_open
+check file_dialog_open model 160,100,960,600 screen_matches
+screen image_attached
+check image_attached crop 240,540,260,80 8888888888888888888888888888888888888888888888888888888888888888 5
+check image_attached model 220,520,320,120 screen_matches
+screen preview_shown
+check preview_shown crop 160,120,960,520 9999999999999999999999999999999999999999999999999999999999999999 4
+check preview_shown model 160,120,960,520 screen_matches
+screen post_published
+check post_published hash 0,0,1280,64 aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+check post_published model 160,120,960,480 screen_matches
+step 1 move title_input signed_in_home 2000
+step 2 click title_input title_focused 2000
+step 3 type title title_filled 5000
+step 4 move date_input title_filled 2000
+step 5 click date_input date_focused 2000
+step 6 type event_date date_filled 4000
+step 7 move body_input date_filled 2000
+step 8 click body_input body_focused 2000
+step 9 type body_text body_filled 10000
+step 10 move upload_btn body_filled 2000
+step 11 click upload_btn file_dialog_open 3000
+step 12 upload image_1 file_dialog_open 5000
+step 13 key Enter image_attached 8000
+step 14 move preview_btn image_attached 2000
+step 15 click preview_btn preview_shown 8000
+step 16 move submit_btn preview_shown 2000
+step 17 click submit_btn post_published 10000
+preview 160,120,960,520 preview_matches title,event_date,body_text,image_1
+gate 17 submit_btn submit_ready
+readback post_published readback_outcome 15000
