@@ -23,7 +23,8 @@ enum {
     INPUT_ACTIVE_IDLE = 0,
     INPUT_ACTIVE_CLICK = 1,
     INPUT_ACTIVE_TYPE = 2,
-    INPUT_ACTIVE_KEY = 3
+    INPUT_ACTIVE_KEY = 3,
+    INPUT_ACTIVE_MOVE = 4
 };
 
 enum {

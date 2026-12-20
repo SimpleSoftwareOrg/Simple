@@ -17,7 +17,8 @@ enum {
     RUN_SLOT_SCREEN_FRAME = EV_SCOPE_SLOT * EV_SCOPE_KINDS + 5,
     RUN_SLOT_SCREEN_REFUSED = EV_SCOPE_SLOT * EV_SCOPE_KINDS + 6,
     RUN_SLOT_CONSOLE_LOCKED = EV_SCOPE_SLOT * EV_SCOPE_KINDS + 7,
-    RUN_SLOT_CONSOLE_UNLOCKED = EV_SCOPE_SLOT * EV_SCOPE_KINDS + 8
+    RUN_SLOT_CONSOLE_UNLOCKED = EV_SCOPE_SLOT * EV_SCOPE_KINDS + 8,
+    RUN_SLOT_INPUT_MOVE = EV_SCOPE_SLOT * EV_SCOPE_KINDS + 9
 };
 
 enum {
@@ -45,6 +46,7 @@ unsigned char *run_emit_work_typed_fields(ev_out *out, const work_typed_fields *
 bool run_emit_work_run_stop_detail(ev_out *out, const work_run_stop_detail *event);
 bool run_emit_work_run_ended(ev_out *out, const work_run_ended *event);
 bool run_emit_work_rejected(ev_out *out, const work_rejected *event);
+bool run_emit_guest_input_move_wanted(ev_out *out, const guest_input_move_wanted *event);
 bool run_emit_guest_input_click_wanted(ev_out *out, const guest_input_click_wanted *event);
 unsigned char *run_emit_guest_input_type_wanted(ev_out *out, const guest_input_type_wanted *event,
                                                 uint32_t tail_bytes);

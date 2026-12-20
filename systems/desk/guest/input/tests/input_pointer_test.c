@@ -145,6 +145,48 @@ static void t_pointer_curve_limits_pinned(ctest_t *test) {
     CHECK_EQ_U64(test, INPUT_QUEUE_MAX, 20);
 }
 
+static void t_input_move_moves_without_button(ctest_t *test) {
+    pointer_summary sum = {0};
+    memset(&pointer_trace, 0, sizeof pointer_trace);
+    CHECK(test, bench_open());
+    CHECK_EQ_I64(test, bench_set_frame(1280, 800), EVTEST_OK);
+    CHECK_EQ_I64(test, bench_set_seed(42), EVTEST_OK);
+    CHECK_EQ_I64(test, bench_move(900, 600, 3), EVTEST_OK);
+    CHECK_EQ_U64(test, bench_state()->active_kind, 4);
+    CHECK(test, bench_drain_sent(&pointer_trace));
+    for (uint32_t index = 0; index < pointer_trace.count; index++) {
+        CHECK_EQ_U64(test, pointer_trace.items[index].kind, GUEST_INPUT_POINTER_MOVE);
+        check_pointer_move(test, &pointer_trace.items[index], &sum);
+    }
+    CHECK(test, sum.moves >= 2 && sum.moves <= 16);
+    CHECK(test, sum.varied_delay);
+    CHECK_EQ_U64(test, sum.last_x, 900);
+    CHECK_EQ_U64(test, sum.last_y, 600);
+    CHECK_EQ_U64(test, bench_state()->last_x, 900);
+    CHECK_EQ_U64(test, bench_state()->last_y, 600);
+    CHECK_EQ_U64(test, sum.presses, 0);
+    CHECK_EQ_U64(test, sum.releases, 0);
+}
+
+static void t_input_move_refuses_frame_bounds_busy_and_failure(ctest_t *test) {
+    uint64_t active_req;
+    CHECK(test, bench_open());
+    CHECK_EQ_I64(test, bench_move(10, 10, 1), EVTEST_OK);
+    CHECK(test, bench_out_refused(6));
+    CHECK_EQ_I64(test, bench_set_frame(1280, 800), EVTEST_OK);
+    CHECK_EQ_I64(test, bench_move(1280, 10, 1), EVTEST_OK);
+    CHECK(test, bench_out_refused(7));
+    CHECK_EQ_I64(test, bench_move(10, 800, 1), EVTEST_OK);
+    CHECK(test, bench_out_refused(7));
+    CHECK_EQ_I64(test, bench_move(300, 300, 1), EVTEST_OK);
+    active_req = bench_last_req_id();
+    CHECK_EQ_I64(test, bench_move(400, 400, 1), EVTEST_OK);
+    CHECK(test, bench_out_refused(1));
+    CHECK_EQ_I64(test, bench_failed(active_req, 55), EVTEST_OK);
+    CHECK(test, bench_out_refused(8));
+    CHECK_EQ_U64(test, bench_state()->active_kind, 0);
+}
+
 CTEST_SUITE("input_pointer",
             {"pointer_moves_along_bounded_path_then_clicks", t_pointer_moves_along_bounded_path_then_clicks},
             {"pointer_starts_from_last_known_position", t_pointer_starts_from_last_known_position},
@@ -152,4 +194,7 @@ CTEST_SUITE("input_pointer",
             {"second_intent_while_busy_is_refused", t_second_intent_while_busy_is_refused},
             {"driver_failure_ends_intent_and_emits_nothing_further",
              t_driver_failure_ends_intent_and_emits_nothing_further},
-            {"pointer_curve_limits_pinned", t_pointer_curve_limits_pinned})
+            {"pointer_curve_limits_pinned", t_pointer_curve_limits_pinned},
+            {"input_move_moves_without_button", t_input_move_moves_without_button},
+            {"input_move_refuses_frame_bounds_busy_and_failure",
+             t_input_move_refuses_frame_bounds_busy_and_failure})

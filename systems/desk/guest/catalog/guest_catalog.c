@@ -32,6 +32,7 @@ static const ev_entry *const guest_entries[] = {
     &guest_driver_pointer_move_entry,
     &guest_driver_button_entry,
     &guest_driver_key_entry,
+    &guest_input_move_wanted_entry,
 };
 
 const ev_catalog guest_catalog = {

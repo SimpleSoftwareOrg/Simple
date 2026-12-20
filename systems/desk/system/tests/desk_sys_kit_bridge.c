@@ -19,23 +19,53 @@ static void desk_kit_record_submit(desk_sys_kit *kit, uint8_t flags) {
     if (kit->gate_open_track == 0u) kit->counts.submit_while_gate_closed += 1u;
 }
 
-static uint64_t desk_kit_driver_req_id(desk_sys_kit *kit, uint16_t kind, const unsigned char *payload) {
-    if (kind == GUEST_DRIVER_POINTER_MOVE) {
-        guest_input_pointer_move move;
-        memcpy(&move, payload, sizeof move);
-        kit->counts.driver_moves += 1u;
-        return move.request_id;
+static void desk_kit_push_driver_row(desk_sys_kit *kit, const desk_kit_driver_ev *row) {
+    if (kit->drv_trace_count < DESK_KIT_DRV_TRACE_MAX) {
+        kit->drv_trace[kit->drv_trace_count] = *row;
+        kit->drv_trace_count += 1u;
+    } else {
+        kit->drv_trace_overflow = 1u;
     }
-    if (kind == GUEST_DRIVER_BUTTON) {
-        guest_input_button button;
-        memcpy(&button, payload, sizeof button);
-        kit->counts.driver_buttons += 1u;
-        return button.request_id;
-    }
+}
+
+static uint64_t desk_kit_move_row(desk_sys_kit *kit, const unsigned char *payload, desk_kit_driver_ev *row) {
+    guest_input_pointer_move move;
+    memcpy(&move, payload, sizeof move);
+    kit->counts.driver_moves += 1u;
+    row->pos_x = move.pos_x;
+    row->pos_y = move.pos_y;
+    row->delay_us = move.delay_us;
+    return move.request_id;
+}
+
+static uint64_t desk_kit_button_row(desk_sys_kit *kit, const unsigned char *payload, desk_kit_driver_ev *row) {
+    guest_input_button button;
+    memcpy(&button, payload, sizeof button);
+    kit->counts.driver_buttons += 1u;
+    row->button = button.button;
+    row->pressed = button.pressed;
+    row->delay_us = button.delay_us;
+    return button.request_id;
+}
+
+static uint64_t desk_kit_key_row(desk_sys_kit *kit, const unsigned char *payload, desk_kit_driver_ev *row) {
     guest_input_key key_ev;
     memcpy(&key_ev, payload, sizeof key_ev);
     kit->counts.driver_keys += 1u;
+    row->key_code = key_ev.key_code;
+    row->pressed = key_ev.pressed;
+    row->delay_us = key_ev.delay_us;
     return key_ev.request_id;
+}
+
+static uint64_t desk_kit_driver_req_id(desk_sys_kit *kit, uint16_t kind, const unsigned char *payload) {
+    desk_kit_driver_ev row = {.kind = kind};
+    uint64_t req_id;
+    if (kind == GUEST_DRIVER_POINTER_MOVE) req_id = desk_kit_move_row(kit, payload, &row);
+    else if (kind == GUEST_DRIVER_BUTTON) req_id = desk_kit_button_row(kit, payload, &row);
+    else req_id = desk_kit_key_row(kit, payload, &row);
+    desk_kit_push_driver_row(kit, &row);
+    return req_id;
 }
 
 static void desk_kit_observe_driver(desk_sys_kit *kit, const ev_head *head, const unsigned char *payload) {
@@ -95,19 +125,28 @@ static void desk_kit_bridge_run_started(desk_sys_kit *kit, const unsigned char *
     (void)desk_sys_kit_enqueue(kit, GUEST_INPUT_RUN_STARTED, &guest_start, sizeof guest_start);
 }
 
-static void desk_kit_observe_work_req(desk_sys_kit *kit, const ev_head *head, const unsigned char *payload) {
-    if (head->kind == WORK_GUEST_CLICK_WANTED) {
+static void desk_kit_observe_work_input(desk_sys_kit *kit, const ev_head *head, const unsigned char *payload) {
+    if (head->kind == WORK_GUEST_MOVE_WANTED) {
+        (void)desk_sys_kit_enqueue(kit, GUEST_INPUT_MOVE_WANTED, payload, head->len);
+    } else if (head->kind == WORK_GUEST_CLICK_WANTED) {
         guest_input_click_wanted click;
         memcpy(&click, payload, sizeof click);
         desk_kit_record_submit(kit, click.flags);
         (void)desk_sys_kit_enqueue(kit, GUEST_INPUT_CLICK_WANTED, payload, head->len);
-    } else if (head->kind == WORK_GUEST_TYPE_WANTED) {
-        (void)desk_sys_kit_enqueue(kit, GUEST_INPUT_TYPE_WANTED, payload, head->len);
-    } else if (head->kind == WORK_GUEST_KEY_WANTED) {
+    } else {
         guest_input_key_wanted key_ev;
         memcpy(&key_ev, payload, sizeof key_ev);
         desk_kit_record_submit(kit, key_ev.flags);
         (void)desk_sys_kit_enqueue(kit, GUEST_INPUT_KEY_WANTED, payload, head->len);
+    }
+}
+
+static void desk_kit_observe_work_req(desk_sys_kit *kit, const ev_head *head, const unsigned char *payload) {
+    if (head->kind == WORK_GUEST_MOVE_WANTED || head->kind == WORK_GUEST_CLICK_WANTED ||
+        head->kind == WORK_GUEST_KEY_WANTED) {
+        desk_kit_observe_work_input(kit, head, payload);
+    } else if (head->kind == WORK_GUEST_TYPE_WANTED) {
+        (void)desk_sys_kit_enqueue(kit, GUEST_INPUT_TYPE_WANTED, payload, head->len);
     } else if (head->kind == WORK_GUEST_SCREEN_WANTED) {
         (void)desk_sys_kit_enqueue(kit, GUEST_SCREEN_WANTED, payload, head->len);
     } else if (head->kind == WORK_RUN_STARTED) {

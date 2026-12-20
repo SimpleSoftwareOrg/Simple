@@ -64,6 +64,7 @@ Entry names carry the `work.` prefix required by `tools/evlock.py lint`.
 | 56 | 8248 | `work.club_report_queued` | 56 B | text (max 768 B) | external |
 | 57 | 8249 | `work.club_report_done` | 48 B | none | external |
 | 58 | 8250 | `work.club_claim_done` | 16 B | none | external |
+| 59 | 8251 | `work.guest_move_wanted` | 16 B | none | external |
 
 ## Enumerations
 
@@ -152,7 +153,7 @@ Club claim/renew outcomes (`work.club_claim_done`):
 
 ## Fuzz smoke
 
-`work_values_fuzz` validates all 59 entries, including `work_club_image_ref` records, multi-part tails, and reserved bytes.
+`work_values_fuzz` validates all 60 entries, including `work_club_image_ref` records, multi-part tails, and reserved bytes.
 
 ## Lock file
 

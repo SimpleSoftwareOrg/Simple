@@ -96,6 +96,19 @@ input_problem input_cap_problem(const input_state *state, int64_t time_us, uint1
     return input_make_problem(0, 0);
 }
 
+input_problem input_move_problem(const input_state *state, const ev_head *head,
+                                 const guest_input_move_wanted *event) {
+    input_problem cap;
+    if (state->active_kind != INPUT_ACTIVE_IDLE) return input_make_problem(GUEST_REFUSE_BUSY, state->active_kind);
+    cap = input_cap_problem(state, head->time_us, event->site_id, 0u);
+    if (cap.reason != 0) return cap;
+    if (state->frame_width == 0 || state->frame_height == 0) return input_make_problem(GUEST_REFUSE_NO_FRAME, 0);
+    if (event->pos_x >= state->frame_width || event->pos_y >= state->frame_height) {
+        return input_make_problem(GUEST_REFUSE_BOUNDS, 0);
+    }
+    return input_make_problem(0, 0);
+}
+
 input_problem input_click_problem(const input_state *state, const ev_head *head,
                                   const guest_input_click_wanted *event) {
     input_problem cap;

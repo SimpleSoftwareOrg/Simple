@@ -15,6 +15,7 @@
 #include "systems/desk/work/site_rest/site_rest.h"
 #include "systems/desk/work/verify/verify.h"
 
+_Static_assert(sizeof(work_guest_move_wanted) == sizeof(guest_input_move_wanted), "move layout matches");
 _Static_assert(sizeof(work_guest_click_wanted) == sizeof(guest_input_click_wanted), "click layout matches");
 _Static_assert(sizeof(work_guest_type_wanted) == sizeof(guest_input_type_wanted), "type layout matches");
 _Static_assert(sizeof(work_guest_key_wanted) == sizeof(guest_input_key_wanted), "key layout matches");
@@ -52,6 +53,7 @@ static const ev_bind desk_run_binds[] = {
     {6, WORK_GUEST_SCREEN_REFUSED},
     {7, WORK_GUEST_CONSOLE_LOCKED},
     {8, GUEST_CONSOLE_UNLOCKED},
+    {9, WORK_GUEST_MOVE_WANTED},
 };
 
 static const ev_bind desk_verify_binds[] = {
@@ -62,6 +64,7 @@ static const ev_bind desk_verify_binds[] = {
     {4, WORK_GUEST_SCREEN_FRAME},
     {5, WORK_GUEST_CONSOLE_LOCKED},
     {6, GUEST_CONSOLE_UNLOCKED},
+    {7, WORK_GUEST_MOVE_WANTED},
 };
 
 static const ev_bind desk_evidence_binds[] = {
@@ -125,6 +128,7 @@ static const ev_subsystem desk_subsystems[] = {
 };
 
 static const ev_kind_ref desk_inputs[DESK_INPUT_COUNT] = {
+    {GUEST_INPUT_MOVE_WANTED, &guest_input_move_wanted_entry},
     {GUEST_INPUT_CLICK_WANTED, &guest_input_click_wanted_entry},
     {GUEST_INPUT_TYPE_WANTED, &guest_input_type_wanted_entry},
     {GUEST_INPUT_KEY_WANTED, &guest_input_key_wanted_entry},
@@ -181,6 +185,7 @@ static const ev_kind_ref desk_outlets[DESK_OUTLET_COUNT] = {
     {GUEST_CONSOLE_UNLOCKED, &guest_console_unlocked_entry},
     {GUEST_CONSOLE_LANDMARK_WANTED, &guest_console_landmark_wanted_entry},
     {GUEST_CONSOLE_STOP_REQUESTED, &guest_console_stop_requested_entry},
+    {WORK_GUEST_MOVE_WANTED, &work_guest_move_wanted_entry},
     {WORK_GUEST_CLICK_WANTED, &work_guest_click_wanted_entry},
     {WORK_GUEST_TYPE_WANTED, &work_guest_type_wanted_entry},
     {WORK_GUEST_KEY_WANTED, &work_guest_key_wanted_entry},

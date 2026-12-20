@@ -42,7 +42,9 @@ Holds no writable static data, performs no I/O, reads no clock, and calls no oth
   `WORK_VERIFY_AMBIGUOUS` (6) or any invalid answer ends `UNKNOWN` asking a person.
   `work.verify_replied` with `WORK_QKIND_READBACK` (3) (or legacy `work.verify_answered`) carries the
   read-back answer.
-  Read-back never emits `GUEST_INPUT_FLAG_SUBMIT` or `work.gate_opened`.
+  Read-back emits `work.guest_move_wanted` for `WORK_STEP_MOVE` (never `click`), rejects unlisted
+  `type`/`upload` refs as 0 bytes, passes 0 for unlisted `key` codes (never turning 0 into `Enter`), and
+  never emits `GUEST_INPUT_FLAG_SUBMIT` or `work.gate_opened`.
   To avoid an `evplan` cycle and stay within the 32,768-byte static step budget, `work.step_ended` and
   `work.run_ended` suppress missing-readback `work.readback_ended` when no read-back playbook is loaded;
   `EV_KIND_STARTED` emits it on restart.

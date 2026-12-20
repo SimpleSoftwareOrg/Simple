@@ -15,7 +15,8 @@ enum {
     WORK_GUEST_INPUT_REFUSED = WORK_BRIDGE_SCOPE * EV_SCOPE_KINDS + 35,
     WORK_GUEST_SCREEN_FRAME = WORK_BRIDGE_SCOPE * EV_SCOPE_KINDS + 36,
     WORK_GUEST_SCREEN_REFUSED = WORK_BRIDGE_SCOPE * EV_SCOPE_KINDS + 37,
-    WORK_GUEST_CONSOLE_LOCKED = WORK_BRIDGE_SCOPE * EV_SCOPE_KINDS + 38
+    WORK_GUEST_CONSOLE_LOCKED = WORK_BRIDGE_SCOPE * EV_SCOPE_KINDS + 38,
+    WORK_GUEST_MOVE_WANTED = WORK_BRIDGE_SCOPE * EV_SCOPE_KINDS + 59
 };
 
 enum {
@@ -26,6 +27,7 @@ enum {
     WORK_BRIDGE_FRAME_DIM_MAX = 16384,
     WORK_BRIDGE_SCREEN_FLAG_MAX = 1,
     WORK_GUEST_CLICK_WANTED_BYTES = 16,
+    WORK_GUEST_MOVE_WANTED_BYTES = 16,
     WORK_GUEST_TYPE_WANTED_BYTES = 8,
     WORK_GUEST_KEY_WANTED_BYTES = 8,
     WORK_GUEST_SCREEN_WANTED_BYTES = 8,
@@ -43,6 +45,13 @@ typedef struct work_guest_click_wanted {
     uint8_t flags;
     uint8_t reserved[4];
 } work_guest_click_wanted;
+
+typedef struct work_guest_move_wanted {
+    uint32_t pos_x;
+    uint32_t pos_y;
+    uint16_t site_id;
+    uint8_t reserved[6];
+} work_guest_move_wanted;
 
 typedef struct work_guest_type_wanted {
     uint16_t text_bytes;
@@ -98,5 +107,6 @@ extern const ev_entry work_guest_input_refused_entry;
 extern const ev_entry work_guest_screen_frame_entry;
 extern const ev_entry work_guest_screen_refused_entry;
 extern const ev_entry work_guest_console_locked_entry;
+extern const ev_entry work_guest_move_wanted_entry;
 
 #endif

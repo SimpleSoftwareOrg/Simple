@@ -6,12 +6,12 @@ It accepts only narrow posting intents and never runs code or agents inside the 
 
 ## Subsystems
 
-- `guest` (scope 1, slot 1, `systems/desk/guest/catalog`, 31 entries):
+- `guest` (scope 1, slot 1, `systems/desk/guest/catalog`, 32 entries):
   - `input` — pointer Bezier paths, UTF-8 typing, pacing, refused chords, caps.
   - `screen` — display size, frame capture lifecycle, 64-frame history ring, coordinate mapping.
   - `console_lock` — fail-closed lockout, probe silence timeout, rest countdown, landmark check gate.
   - `guest_gate` — fail-closed gate between `guest.input` and external `guest.driver_*` entries.
-- `work` (scope 2, slot 2, `systems/desk/work/catalog`, 59 entries):
+- `work` (scope 2, slot 2, `systems/desk/work/catalog`, 60 entries):
   - `run` — playbook run state machine, step walk, caps, bounded read-back wait, stops, restart to `unknown`.
   - `verify` — closed preview checks, single-use submit gate, prepare-only and dry-run, read-back.
   - `evidence` — per-run index of frames and verifier exchanges, retention sweep.
@@ -33,6 +33,7 @@ Command and reply events between `work` and `guest` therefore use appended `work
 
 | From | Entry | To | Path |
 |---|---|---|---|
+| `work.run`, `work.verify` | `work.guest_move_wanted` | `guest.input` (`guest.input_move_wanted`) | outlet -> bridge -> input |
 | `work.run`, `work.verify` | `work.guest_click_wanted` | `guest.input` (`guest.input_click_wanted`) | outlet -> bridge -> input |
 | `work.run`, `work.verify` | `work.guest_type_wanted` | `guest.input` (`guest.input_type_wanted`) | outlet -> bridge -> input |
 | `work.run`, `work.verify` | `work.guest_key_wanted` | `guest.input` (`guest.input_key_wanted`) | outlet -> bridge -> input |
@@ -93,7 +94,7 @@ Command and reply events between `work` and `guest` therefore use appended `work
 - Internal only (not exposed at system border): `work.site_start_allowed`, `work.typed_fields`,
   `work.run_stop_wanted`.
 
-`apps/desk` must never expose `guest.input_click_wanted`, `guest.input_type_wanted`, or
+`apps/desk` must never expose `guest.input_move_wanted`, `guest.input_click_wanted`, `guest.input_type_wanted`, or
 `guest.input_key_wanted` directly; those inputs exist only for the `work` -> `guest` bridge.
 
 ## Known seams and not built yet
@@ -112,7 +113,8 @@ Command and reply events between `work` and `guest` therefore use appended `work
 - `work.site_rest` keys by `site_id` (little-endian in bytes 0..1 of `site_key`) because neither
   `lib/fmt/playbook` nor `docs/posting/playbooks.md` carries a site id in playbooks.
 - Not built yet: `apps/desk` binary/tool/service, QMP driver, console probe driver, verifier outside
-  call, and automatic playbook text conversion from `lib/fmt/playbook`.
+  call, approved field-content and media-slot path resolution, crop/`locate_control` lookup, `hash`/`crop`
+  screen checks, `Shift+Tab` in `work_step`, and automatic playbook text conversion from `lib/fmt/playbook`.
 
 ## Design notes
 

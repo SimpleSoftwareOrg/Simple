@@ -143,3 +143,21 @@ const ev_entry work_guest_console_locked_entry = {
     .name = "work.guest_console_locked", .border = EV_EXTERNAL, .use = EV_CONSUMED,
     .fixed_bytes = sizeof(work_guest_console_locked), .fields = work_guest_console_locked_fields,
     .field_count = sizeof work_guest_console_locked_fields / sizeof work_guest_console_locked_fields[0]};
+
+_Static_assert(sizeof(work_guest_move_wanted) == WORK_GUEST_MOVE_WANTED_BYTES, "move_wanted is 16 bytes");
+_Static_assert(offsetof(work_guest_move_wanted, pos_y) == 4, "move_wanted.pos_y at 4");
+_Static_assert(offsetof(work_guest_move_wanted, site_id) == 8, "move_wanted.site_id at 8");
+_Static_assert(offsetof(work_guest_move_wanted, reserved) == 10, "move_wanted.reserved at 10");
+
+static const ev_field work_guest_move_wanted_fields[] = {
+    {.name = "pos_x", .scalar = EV_U32, .offset = offsetof(work_guest_move_wanted, pos_x), .count = 1},
+    {.name = "pos_y", .scalar = EV_U32, .offset = offsetof(work_guest_move_wanted, pos_y), .count = 1},
+    {.name = "site_id", .scalar = EV_U16, .offset = offsetof(work_guest_move_wanted, site_id), .count = 1},
+    {.name = "reserved", .scalar = EV_U8, .role = EV_RESERVED,
+     .offset = offsetof(work_guest_move_wanted, reserved), .count = 6},
+};
+
+const ev_entry work_guest_move_wanted_entry = {
+    .name = "work.guest_move_wanted", .border = EV_EXTERNAL, .use = EV_CONSUMED,
+    .fixed_bytes = sizeof(work_guest_move_wanted), .fields = work_guest_move_wanted_fields,
+    .field_count = sizeof work_guest_move_wanted_fields / sizeof work_guest_move_wanted_fields[0]};

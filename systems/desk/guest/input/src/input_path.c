@@ -79,22 +79,27 @@ static uint32_t input_offset_cap(uint32_t dist) {
     return cap > 48u ? 48u : cap;
 }
 
-void input_plan_click(const input_state *state, const guest_input_click_wanted *event, input_click_plan *plan) {
-    uint32_t diff_x = input_abs_diff(state->last_x, event->pos_x);
-    uint32_t diff_y = input_abs_diff(state->last_y, event->pos_y);
+void input_plan_move(const input_state *state, uint32_t pos_x, uint32_t pos_y, input_click_plan *plan) {
+    uint32_t diff_x = input_abs_diff(state->last_x, pos_x);
+    uint32_t diff_y = input_abs_diff(state->last_y, pos_y);
     uint32_t dist = diff_x > diff_y ? diff_x : diff_y;
     uint32_t offset_cap = input_offset_cap(dist);
     uint64_t rng_val = input_mix(input_effective_rng(state));
-    int64_t mid_x = ((int64_t)state->last_x + (int64_t)event->pos_x) / 2;
-    int64_t mid_y = ((int64_t)state->last_y + (int64_t)event->pos_y) / 2;
+    int64_t mid_x = ((int64_t)state->last_x + (int64_t)pos_x) / 2;
+    int64_t mid_y = ((int64_t)state->last_y + (int64_t)pos_y) / 2;
     plan->start_x = input_clamp_u32(state->last_x, state->frame_width);
     plan->start_y = input_clamp_u32(state->last_y, state->frame_height);
-    plan->target_x = event->pos_x;
-    plan->target_y = event->pos_y;
+    plan->target_x = pos_x;
+    plan->target_y = pos_y;
     plan->ctrl_x = input_clamp_signed(mid_x + input_signed_offset(rng_val, offset_cap), state->frame_width);
     plan->ctrl_y = input_clamp_signed(mid_y + input_signed_offset(input_mix(rng_val), offset_cap), state->frame_height);
     plan->path_points = input_path_count(dist);
     plan->step_index = 0;
+    plan->button = 0;
+}
+
+void input_plan_click(const input_state *state, const guest_input_click_wanted *event, input_click_plan *plan) {
+    input_plan_move(state, event->pos_x, event->pos_y, plan);
     plan->button = event->button;
 }
 

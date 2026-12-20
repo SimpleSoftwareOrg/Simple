@@ -143,6 +143,11 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
         fuzz_build_event(data + offset, out_pair);
         result = run_bench_step_raw((uint16_t)(out_pair[0] & 0xFFFFu), fuzz_payload, out_pair[1]);
         fuzz_require(result == EVTEST_OK || result == EVTEST_INVALID);
+        if (run_bench_state()->step_count > 0u && run_bench_state()->step_index < run_bench_state()->step_count &&
+            run_bench_state()->step_index < RUN_MAX_STEPS &&
+            run_bench_state()->steps[run_bench_state()->step_index].kind == WORK_STEP_MOVE) {
+            fuzz_require(!run_bench_has_output_kind(RUN_BENCH_FOREIGN_CLICK));
+        }
         (void)run_current_state(run_bench_state());
         (void)run_last_stop_reason(run_bench_state());
         offset += RUN_FUZZ_REC_BYTES;

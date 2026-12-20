@@ -143,6 +143,30 @@ static void t_readback_frame_ignores_corrupt_step_count(ctest_t *test) {
     CHECK_EQ_U64(test, verify_readback_state(vb_state()), 2);
 }
 
+static void t_verify_readback_move_and_key_zero_safe(ctest_t *test) {
+    static work_step pb_steps[3];
+    static work_step rb_steps[2];
+    guest_input_key_wanted key_ev;
+    vb_make_step(&pb_steps[0], WORK_STEP_TYPE, 0);
+    vb_make_step(&pb_steps[1], WORK_STEP_WAIT, WORK_STEP_FLAG_PREVIEW);
+    vb_make_step(&pb_steps[2], WORK_STEP_CLICK, WORK_STEP_FLAG_SUBMIT);
+    vb_make_step(&rb_steps[0], WORK_STEP_MOVE, 0);
+    vb_make_step(&rb_steps[1], WORK_STEP_KEY, 0);
+    CHECK(test, vb_open());
+    CHECK_EQ_I64(test, vb_load_playbook(pb_steps, 3, 2), EVTEST_OK);
+    CHECK_EQ_I64(test, vb_load_readback(rb_steps, 2, 2, 10), EVTEST_OK);
+    CHECK_EQ_I64(test, vb_start_run(1, 0, 77), EVTEST_OK);
+    CHECK_EQ_I64(test, vb_step_ended(1, 2, 1), EVTEST_OK);
+    CHECK(test, vb_has_kind(VB_FOREIGN_MOVE));
+    CHECK(test, !vb_has_kind(VB_FOREIGN_CLICK));
+    CHECK_EQ_I64(test, vb_tick(1), EVTEST_OK);
+    CHECK_EQ_I64(test, vb_frame(91, 0), EVTEST_OK);
+    CHECK(test, vb_has_kind(VB_FOREIGN_KEY));
+    memcpy(&key_ev, vb_out_payload(0), sizeof key_ev);
+    CHECK_EQ_U64(test, key_ev.key_code, 0);
+    CHECK_EQ_U64(test, key_ev.flags, 0);
+}
+
 CTEST_SUITE("verify_readback",
             {"readback_found_after_submit_reports_live_with_address",
              t_readback_found_after_submit_reports_live_with_address},
@@ -154,4 +178,5 @@ CTEST_SUITE("verify_readback",
              t_readback_refuses_submit_step_and_never_emits_submit},
             {"readback_ambiguous_and_bad_reply_ask_person",
              t_readback_ambiguous_and_bad_reply_ask_person},
-            {"readback_frame_ignores_corrupt_step_count", t_readback_frame_ignores_corrupt_step_count})
+            {"readback_frame_ignores_corrupt_step_count", t_readback_frame_ignores_corrupt_step_count},
+            {"verify_readback_move_and_key_zero_safe", t_verify_readback_move_and_key_zero_safe})

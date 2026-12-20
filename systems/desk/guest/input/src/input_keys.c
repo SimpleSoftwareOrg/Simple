@@ -24,7 +24,8 @@ static const input_ascii_entry input_ascii_punct[] = {
 
 static const uint16_t input_ctrl_blocked[] = {
     GUEST_KEY_L, GUEST_KEY_T, GUEST_KEY_N, GUEST_KEY_W, GUEST_KEY_J,
-    GUEST_KEY_H, GUEST_KEY_U, GUEST_KEY_P, GUEST_KEY_S,
+    GUEST_KEY_H, GUEST_KEY_U, GUEST_KEY_P, GUEST_KEY_S, GUEST_KEY_Q,
+    GUEST_KEY_R,
 };
 
 static bool input_key_in_list(uint16_t key_code, const uint16_t *list, size_t count) {
@@ -51,7 +52,7 @@ bool input_is_refused_chord(uint16_t key_code, uint8_t modifiers) {
     bool has_ctrl = (modifiers & GUEST_MOD_CTRL) != 0;
     bool has_alt = (modifiers & GUEST_MOD_ALT) != 0;
     if (key_code == GUEST_KEY_SUPER || (modifiers & GUEST_MOD_SUPER) != 0) return true;
-    if (key_code == GUEST_KEY_F12 || key_code == GUEST_KEY_F6) return true;
+    if (key_code == GUEST_KEY_F12 || key_code == GUEST_KEY_F6 || key_code == GUEST_KEY_F5) return true;
     if (has_ctrl && input_is_ctrl_chord(key_code, has_shift, has_alt)) return true;
     return has_alt && input_is_alt_chord(key_code);
 }

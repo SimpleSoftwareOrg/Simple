@@ -36,6 +36,7 @@ Entry names carry the `guest.` prefix required by `tools/evlock.py lint`.
 | 28 | 4124 | `guest.driver_pointer_move` | 24 B | none | external |
 | 29 | 4125 | `guest.driver_button` | 16 B | none | external |
 | 30 | 4126 | `guest.driver_key` | 16 B | none | external |
+| 31 | 4127 | `guest.input_move_wanted` | 16 B | none | external |
 
 ## Ranges and padding
 
@@ -49,7 +50,7 @@ Console probe inputs leave `status` and setting values unbounded so `console_loc
 
 ## Fuzz smoke
 
-`guest_values_fuzz` validates all 31 entries, including `guest.driver_*` (28..30).
+`guest_values_fuzz` validates all 32 entries, including `guest.driver_*` (28..30) and `guest.input_move_wanted` (31).
 
 ## Lock file
 

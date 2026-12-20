@@ -204,6 +204,7 @@ static const ev_entry *const run_slots[] = {
     &work_guest_screen_refused_entry,
     &work_guest_console_locked_entry,
     &guest_console_unlocked_entry,
+    &work_guest_move_wanted_entry,
 };
 
 static const ev_emit run_playbook_emits[] = {
@@ -216,6 +217,7 @@ static const ev_emit run_wanted_emits[] = {
     {.kind = WORK_STEP_STARTED, .most = 1, .entry = &work_step_started_entry},
     {.kind = WORK_STEP_ENDED, .most = 1, .entry = &work_step_ended_entry},
     {.kind = WORK_RUN_ENDED, .most = 1, .entry = &work_run_ended_entry},
+    {.kind = RUN_SLOT_INPUT_MOVE, .most = 1, .entry = &work_guest_move_wanted_entry},
     {.kind = RUN_SLOT_INPUT_CLICK, .most = 1, .entry = &work_guest_click_wanted_entry},
     {.kind = RUN_SLOT_INPUT_TYPE, .most = 1, .entry = &work_guest_type_wanted_entry},
     {.kind = RUN_SLOT_INPUT_KEY, .most = 1, .entry = &work_guest_key_wanted_entry},
@@ -241,6 +243,7 @@ static const ev_emit run_preview_ended_emits[] = {
     {.kind = WORK_STEP_STARTED, .most = 1, .entry = &work_step_started_entry},
     {.kind = WORK_STEP_ENDED, .most = 1, .entry = &work_step_ended_entry},
     {.kind = WORK_RUN_ENDED, .most = 1, .entry = &work_run_ended_entry},
+    {.kind = RUN_SLOT_INPUT_MOVE, .most = 1, .entry = &work_guest_move_wanted_entry},
     {.kind = RUN_SLOT_INPUT_CLICK, .most = 1, .entry = &work_guest_click_wanted_entry},
     {.kind = RUN_SLOT_INPUT_TYPE, .most = 1, .entry = &work_guest_type_wanted_entry},
     {.kind = RUN_SLOT_INPUT_KEY, .most = 1, .entry = &work_guest_key_wanted_entry},
@@ -256,6 +259,7 @@ static const ev_emit run_verify_emits[] = {
     {.kind = WORK_STEP_STARTED, .most = 1, .entry = &work_step_started_entry},
     {.kind = WORK_STEP_ENDED, .most = 1, .entry = &work_step_ended_entry},
     {.kind = WORK_RUN_ENDED, .most = 1, .entry = &work_run_ended_entry},
+    {.kind = RUN_SLOT_INPUT_MOVE, .most = 1, .entry = &work_guest_move_wanted_entry},
     {.kind = RUN_SLOT_INPUT_CLICK, .most = 1, .entry = &work_guest_click_wanted_entry},
     {.kind = RUN_SLOT_INPUT_TYPE, .most = 1, .entry = &work_guest_type_wanted_entry},
     {.kind = RUN_SLOT_INPUT_KEY, .most = 1, .entry = &work_guest_key_wanted_entry},
@@ -440,6 +444,14 @@ bool run_emit_work_run_ended(ev_out *out, const work_run_ended *event) {
 
 bool run_emit_work_rejected(ev_out *out, const work_rejected *event) {
     unsigned char *payload = ev_reserve(out, WORK_REJECTED, sizeof *event);
+    if (payload == NULL) return false;
+    memcpy(payload, event, sizeof *event);
+    ev_commit(out);
+    return true;
+}
+
+bool run_emit_guest_input_move_wanted(ev_out *out, const guest_input_move_wanted *event) {
+    unsigned char *payload = ev_reserve(out, RUN_SLOT_INPUT_MOVE, sizeof *event);
     if (payload == NULL) return false;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);

@@ -79,3 +79,9 @@ c_test(
     srcs = ["tests/desk_club_test.c"],
     deps = [":desk_sys_kit", ":system"],
 )
+
+c_test(
+    name = "desk_steps_test",
+    srcs = ["tests/desk_steps_test.c"],
+    deps = [":desk_sys_kit", ":system"],
+)

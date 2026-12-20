@@ -38,11 +38,12 @@ enum {
     GUEST_CONSOLE_STOP_REQUESTED = GUEST_SCOPE * EV_SCOPE_KINDS + 27,
     GUEST_DRIVER_POINTER_MOVE = GUEST_SCOPE * EV_SCOPE_KINDS + 28,
     GUEST_DRIVER_BUTTON = GUEST_SCOPE * EV_SCOPE_KINDS + 29,
-    GUEST_DRIVER_KEY = GUEST_SCOPE * EV_SCOPE_KINDS + 30
+    GUEST_DRIVER_KEY = GUEST_SCOPE * EV_SCOPE_KINDS + 30,
+    GUEST_INPUT_MOVE_WANTED = GUEST_SCOPE * EV_SCOPE_KINDS + 31
 };
 
 enum {
-    GUEST_ENTRIES = 31,
+    GUEST_ENTRIES = 32,
     GUEST_TEXT_MAX = 2048,
     GUEST_BTN_LEFT = 1,
     GUEST_BTN_MIDDLE = 2,
@@ -61,6 +62,7 @@ enum {
 
 enum {
     GUEST_CLICK_WANTED_BYTES = 16,
+    GUEST_MOVE_WANTED_BYTES = 16,
     GUEST_TYPE_WANTED_BYTES = 8,
     GUEST_KEY_WANTED_BYTES = 8,
     GUEST_POINTER_MOVE_BYTES = 24,
@@ -160,6 +162,13 @@ typedef struct guest_input_click_wanted {
     uint8_t flags;
     uint8_t reserved[4];
 } guest_input_click_wanted;
+
+typedef struct guest_input_move_wanted {
+    uint32_t pos_x;
+    uint32_t pos_y;
+    uint16_t site_id;
+    uint8_t reserved[6];
+} guest_input_move_wanted;
 
 typedef struct guest_input_type_wanted {
     uint16_t text_bytes;
@@ -463,6 +472,7 @@ extern const ev_entry guest_console_stop_requested_entry;
 extern const ev_entry guest_driver_pointer_move_entry;
 extern const ev_entry guest_driver_button_entry;
 extern const ev_entry guest_driver_key_entry;
+extern const ev_entry guest_input_move_wanted_entry;
 extern const ev_catalog guest_catalog;
 
 #endif

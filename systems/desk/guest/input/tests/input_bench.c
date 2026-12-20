@@ -29,6 +29,7 @@ static const ev_subsystem bench_subsystem = {
 };
 
 static const ev_kind_ref bench_inputs[] = {
+    {GUEST_INPUT_MOVE_WANTED, &guest_input_move_wanted_entry},
     {GUEST_INPUT_CLICK_WANTED, &guest_input_click_wanted_entry},
     {GUEST_INPUT_TYPE_WANTED, &guest_input_type_wanted_entry},
     {GUEST_INPUT_KEY_WANTED, &guest_input_key_wanted_entry},
@@ -104,6 +105,11 @@ evtest_rc bench_set_caps(uint32_t actions, uint32_t runs, uint32_t submits) {
 evtest_rc bench_start_run(uint64_t run_id, uint16_t site_id) {
     guest_input_run_started event = {.run_id = run_id, .site_id = site_id};
     return bench_step_raw(GUEST_INPUT_RUN_STARTED, &event, sizeof event);
+}
+
+evtest_rc bench_move(uint32_t pos_x, uint32_t pos_y, uint16_t site_id) {
+    guest_input_move_wanted event = {.pos_x = pos_x, .pos_y = pos_y, .site_id = site_id};
+    return bench_step_raw(GUEST_INPUT_MOVE_WANTED, &event, sizeof event);
 }
 
 evtest_rc bench_click(uint32_t pos_x, uint32_t pos_y, uint8_t button, uint8_t flags) {

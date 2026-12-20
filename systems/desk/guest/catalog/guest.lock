@@ -46,4 +46,5 @@ range field pressed 0 1
 30 guest.driver_key f396267d4d61a8ff47a2638ec5cc9100d8f5b64fb8a24d65580c094f2c62b233
 range field key_code 1 73
 range field pressed 0 1
-head 31 9ec79ef2fdb999de05019d7c6c482466cf688cc0dc112b39dcb788be633ec854
+31 guest.input_move_wanted 54d2624d19f73ee2882b1cef57189464c61dfb0b16d7ab743b1ec37f8ade9a50
+head 32 c0e08f5334c8aa18fa84de4ea98890b4e07bc21f6a19782c21ae1c62819bdcfa

@@ -9,7 +9,7 @@
 static void t_work_catalog_pins_kinds_and_limits(ctest_t *test) {
     CHECK_EQ_STR(test, work_catalog.name, "desk.work");
     CHECK_EQ_U64(test, work_catalog.scope, 2);
-    CHECK_EQ_U64(test, work_catalog.entry_count, 59);
+    CHECK_EQ_U64(test, work_catalog.entry_count, 60);
     CHECK_EQ_U64(test, WORK_PLAYBOOK_LOADED, 8192);
     CHECK_EQ_U64(test, WORK_RUN_WANTED, 8193);
     CHECK_EQ_U64(test, WORK_RUN_STARTED, 8194);
@@ -195,7 +195,7 @@ static void t_work_evidence_entries_pin_kinds_and_limits(ctest_t *test) {
     CHECK_EQ_U64(test, WORK_RETENTION_SET, 8214);
     CHECK_EQ_U64(test, WORK_FRAME_REMOVED, 8215);
     CHECK_EQ_U64(test, WORK_VERIFY_USAGE, 8216);
-    CHECK_EQ_U64(test, WORK_ENTRIES, 59);
+    CHECK_EQ_U64(test, WORK_ENTRIES, 60);
     CHECK_EQ_U64(test, WORK_RETENTION_KEEP, 1);
     CHECK_EQ_U64(test, WORK_RETENTION_SHORT, 2);
     CHECK_EQ_U64(test, WORK_SHORT_SPAN_DEFAULT_S, 86400);
@@ -364,6 +364,22 @@ static void t_work_club_entries_pin_limits_and_borders(ctest_t *test) {
     CHECK_EQ_I64(test, work_catalog.entries[58]->border, EV_EXTERNAL);
 }
 
+static void t_work_move_wanted_entry_and_layout(ctest_t *test) {
+    unsigned char raw_move[16];
+    work_guest_move_wanted move = {.pos_x = 320, .pos_y = 240, .site_id = 4};
+    CHECK_EQ_U64(test, WORK_GUEST_MOVE_WANTED, 8251);
+    CHECK_EQ_U64(test, sizeof(work_guest_move_wanted), 16);
+    CHECK_EQ_U64(test, offsetof(work_guest_move_wanted, pos_y), 4);
+    CHECK_EQ_U64(test, offsetof(work_guest_move_wanted, site_id), 8);
+    CHECK_EQ_U64(test, offsetof(work_guest_move_wanted, reserved), 10);
+    CHECK_EQ_I64(test, work_catalog.entries[59]->border, EV_EXTERNAL);
+    memcpy(raw_move, &move, sizeof move);
+    CHECK_EQ_I64(test, evcat_layout(&work_guest_move_wanted_entry, raw_move, 16), EVCAT_VALID);
+    CHECK_EQ_I64(test, evcat_values(&work_guest_move_wanted_entry, raw_move, 16), EVCAT_VALID);
+    raw_move[15] = 1;
+    CHECK_EQ_I64(test, evcat_layout(&work_guest_move_wanted_entry, raw_move, 16), EVCAT_NOT_ZERO);
+}
+
 CTEST_SUITE("work_catalog",
             {"work_catalog_pins_kinds_and_limits", t_work_catalog_pins_kinds_and_limits},
             {"work_catalog_pins_stop_reasons_and_enums", t_work_catalog_pins_stop_reasons_and_enums},
@@ -381,4 +397,5 @@ CTEST_SUITE("work_catalog",
             {"work_bridge_entries_pin_kinds_and_sizes", t_work_bridge_entries_pin_kinds_and_sizes},
             {"work_seams_entries_pin_kinds_and_sizes", t_work_seams_entries_pin_kinds_and_sizes},
             {"work_club_entries_pin_kinds_and_sizes", t_work_club_entries_pin_kinds_and_sizes},
-            {"work_club_entries_pin_limits_and_borders", t_work_club_entries_pin_limits_and_borders})
+            {"work_club_entries_pin_limits_and_borders", t_work_club_entries_pin_limits_and_borders},
+            {"work_move_wanted_entry_and_layout", t_work_move_wanted_entry_and_layout})
