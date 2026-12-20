@@ -26,7 +26,11 @@ static const char *const entry_names[EDITORIAL_ENTRIES] = {
     "editorial.post_missed", "editorial.missed_limit_set", "editorial.schedule_checked",
     "editorial.pub_due_checked", "clock.tick", "clock.wake",
     "editorial.planning_window_set", "editorial.pub_attention_needed",
-    "editorial.route_ids_set", "editorial.image_base_set"};
+    "editorial.route_ids_set", "editorial.image_base_set",
+    "call.asked", "call.reply", "declare.row", "io.blob_part", "io.blob_close",
+    "editorial.posting_approver_set", "editorial.posting_editor_set",
+    "editorial.posting_audited", "editorial.posting_answered",
+    "editorial.posting_edit_blob"};
 
 static size_t count_lines(const char *line) {
     size_t found = 0;
@@ -41,8 +45,8 @@ static size_t count_lines(const char *line) {
 static void t_catalog_identity_and_counts(ctest_t *test) {
     CHECK_EQ_STR(test, editorial_catalog.name, "posting.editorial");
     CHECK_EQ_U64(test, editorial_catalog.scope, 1);
-    CHECK_EQ_U64(test, editorial_catalog.entry_count, 47);
-    CHECK_EQ_U64(test, editorial_catalog.library_count, 1);
+    CHECK_EQ_U64(test, editorial_catalog.entry_count, 57);
+    CHECK_EQ_U64(test, editorial_catalog.library_count, 4);
 }
 
 static void t_kinds_numbered_from_scope_base(ctest_t *test) {
@@ -99,6 +103,16 @@ static void t_drafting_kinds_numbered_in_order(ctest_t *test) {
     CHECK_EQ_U64(test, EDITORIAL_PUB_ATTENTION_NEEDED, 4140);
     CHECK_EQ_U64(test, EDITORIAL_ROUTE_IDS_SET, 4141);
     CHECK_EQ_U64(test, EDITORIAL_IMAGE_BASE_SET, 4142);
+    CHECK_EQ_U64(test, EDITORIAL_CALL_ASKED, 4143);
+    CHECK_EQ_U64(test, EDITORIAL_CALL_REPLY, 4144);
+    CHECK_EQ_U64(test, EDITORIAL_DECLARE_ROW, 4145);
+    CHECK_EQ_U64(test, EDITORIAL_IO_BLOB_PART, 4146);
+    CHECK_EQ_U64(test, EDITORIAL_IO_BLOB_CLOSE, 4147);
+    CHECK_EQ_U64(test, EDITORIAL_POSTING_APPROVER_SET, 4148);
+    CHECK_EQ_U64(test, EDITORIAL_POSTING_EDITOR_SET, 4149);
+    CHECK_EQ_U64(test, EDITORIAL_POSTING_AUDITED, 4150);
+    CHECK_EQ_U64(test, EDITORIAL_POSTING_ANSWERED, 4151);
+    CHECK_EQ_U64(test, EDITORIAL_POSTING_EDIT_BLOB, 4152);
 }
 
 static void t_entries_resolve_in_order_and_reject_unknown_kinds(ctest_t *test) {
@@ -106,7 +120,7 @@ static void t_entries_resolve_in_order_and_reject_unknown_kinds(ctest_t *test) {
         CHECK_EQ_STR(test, evcat_entry(&editorial_catalog, (uint16_t)(4096 + index))->name,
                      entry_names[index]);
     }
-    CHECK(test, evcat_entry(&editorial_catalog, 4143) == NULL);
+    CHECK(test, evcat_entry(&editorial_catalog, 4153) == NULL);
     CHECK(test, evcat_entry(&editorial_catalog, 0) == NULL);
     CHECK(test, evcat_entry(&editorial_catalog, 8192) == NULL);
 }
@@ -114,7 +128,8 @@ static void t_entries_resolve_in_order_and_reject_unknown_kinds(ctest_t *test) {
 static void t_entries_carry_expected_borders_and_use(ctest_t *test) {
     for (uint16_t index = 0; index < EDITORIAL_ENTRIES; index++) {
         const ev_entry *entry = editorial_catalog.entries[index];
-        ev_border wanted = (index == 39 || index == 40) ? EV_INTERNAL : EV_EXTERNAL;
+        bool internal = index == 39 || index == 40 || index == 55 || index == 56;
+        ev_border wanted = internal ? EV_INTERNAL : EV_EXTERNAL;
         CHECK_EQ_I64(test, entry->border, wanted);
         CHECK_EQ_I64(test, entry->use, EV_CONSUMED);
     }
@@ -128,16 +143,17 @@ static void t_lock_names_catalog_entries_and_head(ctest_t *test) {
         CHECK_EQ_U64(test, count_lines(line), 1);
     }
     CHECK_EQ_U64(test, count_lines(
-        "head 47 259df3806799371cacbb032ef7adf8681da5a7f6ea0ed413b1f320af88c74777\n"), 1);
+        "head 57 b7d668d5c3625428d599d2a5baf3a88ee622f364a31557d74e47fb2d3666cad4\n"), 1);
 }
 
 static void t_lock_head_chain_bounds(ctest_t *test) {
     uint8_t head[EVCAT_HASH_BYTES];
+    CHECK(test, evcat_head(&editorial_catalog, 57, head));
     CHECK(test, evcat_head(&editorial_catalog, 47, head));
     CHECK(test, evcat_head(&editorial_catalog, 45, head));
     CHECK(test, evcat_head(&editorial_catalog, 43, head));
     CHECK(test, evcat_head(&editorial_catalog, 16, head));
-    CHECK(test, !evcat_head(&editorial_catalog, 48, head));
+    CHECK(test, !evcat_head(&editorial_catalog, 58, head));
 }
 
 CTEST_SUITE("editorial_catalog",

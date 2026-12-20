@@ -5,6 +5,8 @@ c_library(
     srcs = [
         "editorial_catalog.c",
         "editorial_channels.c",
+        "editorial_posting.c",
+        "editorial_posting_table.c",
         "editorial_posts.c",
         "editorial_pubs.c",
         "editorial_requests.c",
@@ -13,12 +15,17 @@ c_library(
     headers = [
         "editorial_catalog.h",
         "editorial_inputs.h",
+        "editorial_posting.h",
     ],
     deps = [
         "//lib/mod/clock/catalog:catalog",
+        "//lib/mod/declare/catalog:catalog",
+        "//lib/mod/io/catalog:catalog",
     ],
     exported_deps = [
+        "//lib/mod/call/catalog:catalog",
         "//lib/rt/evdecl:evdecl",
+        "//lib/view/declare:declare",
     ],
     visibility = ["PUBLIC"],
 )
@@ -47,4 +54,10 @@ c_test(
     name = "editorial_values_test",
     srcs = ["tests/editorial_values_test.c"],
     deps = [":catalog", "//lib/rt/evcat:evcat"],
+)
+
+c_test(
+    name = "editorial_posting_test",
+    srcs = ["tests/editorial_posting_test.c"],
+    deps = [":catalog", "//lib/rt/evcat:evcat", "//lib/view/declare:declare"],
 )

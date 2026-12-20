@@ -1,0 +1,90 @@
+#ifndef SYSTEMS_POSTING_EDITORIAL_POSTING_VIEW_SRC_POSTING_VIEW_INTERNAL_H
+#define SYSTEMS_POSTING_EDITORIAL_POSTING_VIEW_SRC_POSTING_VIEW_INTERNAL_H
+
+#include <stdbool.h>
+#include <stddef.h>
+#include <stdint.h>
+
+#include "lib/base/core/buf.h"
+#include "lib/base/core/str.h"
+#include "lib/mod/call/catalog/call_catalog.h"
+#include "lib/mod/io/catalog/io_catalog.h"
+#include "lib/rt/evcontract/evcontract.h"
+#include "lib/view/rows/rows.h"
+#include "systems/posting/editorial/drafting/drafting.h"
+#include "systems/posting/editorial/posting_view/posting_view.h"
+#include "systems/posting/editorial/posts/posts.h"
+#include "systems/posting/editorial/publications/publications.h"
+
+typedef struct posting_view_facts {
+    const posts_state *posts;
+    const publications_book *pubs;
+    const drafting_state *drafting;
+} posting_view_facts;
+
+typedef struct posting_view_ctx {
+    const editorial_posting_answered *answer;
+    ev_bytes tail;
+    posting_view_facts facts;
+    posting_view_scratch *scratch;
+    ev_out *out;
+} posting_view_ctx;
+
+typedef struct posting_view_wait_key {
+    int64_t stamp_us;
+    uint32_t slot;
+    uint8_t is_pub;
+    uint8_t active;
+    uint8_t reserved[2];
+    uint8_t item_id[EDITORIAL_ID_BYTES];
+} posting_view_wait_key;
+
+typedef struct posting_view_where_key {
+    uint32_t slot;
+    uint8_t channel;
+    char lang[EDITORIAL_LANG_BYTES];
+    uint8_t active;
+    uint8_t post_id[EDITORIAL_ID_BYTES];
+} posting_view_where_key;
+
+typedef struct posting_view_buf {
+    char *data;
+    size_t cap;
+    size_t used;
+    bool overflow;
+    uint8_t pad[7];
+} posting_view_buf;
+
+void posting_view_on_posting_answered(const ev_view *view, const ev_head *head,
+                                      const editorial_posting_answered *event, ev_out *out);
+
+const posts_state *posting_view_read_posts(const ev_view *view);
+const publications_book *posting_view_read_pubs(const ev_view *view);
+const drafting_state *posting_view_read_drafting(const ev_view *view);
+
+unsigned char *posting_view_emit_call_reply(ev_out *out, const call_reply *event, uint32_t tail_bytes);
+unsigned char *posting_view_emit_io_blob_part(ev_out *out, const io_blob_part *event, uint32_t tail_bytes);
+bool posting_view_emit_io_blob_close(ev_out *out, const io_blob_close *event);
+
+void posting_view_buf_raw(posting_view_buf *buf, const char *text, size_t len);
+void posting_view_buf_cstr(posting_view_buf *buf, const char *text);
+void posting_view_buf_hex(posting_view_buf *buf, const uint8_t *bytes, size_t len);
+void posting_view_buf_u64(posting_view_buf *buf, uint64_t value);
+void posting_view_buf_i64(posting_view_buf *buf, int64_t value);
+void posting_view_buf_plain(posting_view_buf *buf, const char *text, size_t len);
+bool posting_view_narrow_u32(size_t value, uint32_t *out);
+bool posting_view_narrow_u8(uint32_t value, uint8_t *out);
+
+void posting_view_send_text(const posting_view_ctx *ctx, core_str_t text, uint8_t is_error);
+bool posting_view_emit_blob(const posting_view_ctx *ctx, const unsigned char *bytes, uint32_t len,
+                            uint8_t out_hash[IO_HASH_BYTES]);
+void posting_view_put_blob_ref(posting_view_buf *buf, const char *label, const uint8_t hash[IO_HASH_BYTES],
+                               uint32_t bytes);
+
+void posting_view_render_waiting(const posting_view_ctx *ctx);
+void posting_view_render_show(const posting_view_ctx *ctx);
+void posting_view_render_where(const posting_view_ctx *ctx);
+void posting_view_render_period(const posting_view_ctx *ctx);
+void posting_view_render_simple(const posting_view_ctx *ctx);
+
+#endif

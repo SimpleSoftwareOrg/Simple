@@ -1,6 +1,8 @@
 #include "systems/posting/system/posting_system.h"
 
+#include "lib/mod/call/call.h"
 #include "lib/mod/clock/catalog/clock_catalog.h"
+#include "lib/mod/declare/declare.h"
 #include "lib/mod/io/catalog/io_catalog.h"
 #include "lib/mod/outcall/outcall.h"
 #include "systems/posting/assist/catalog/assist_catalog.h"
@@ -18,6 +20,8 @@
 #include "systems/posting/editorial/catalog/editorial_catalog.h"
 #include "systems/posting/editorial/drafting/drafting.h"
 #include "systems/posting/editorial/editorial_rules/rules.h"
+#include "systems/posting/editorial/posting_ask/posting_ask.h"
+#include "systems/posting/editorial/posting_view/posting_view.h"
 #include "systems/posting/editorial/posts/posts.h"
 #include "systems/posting/editorial/publications/publications.h"
 #include "systems/posting/editorial/schedule/schedule.h"
@@ -30,6 +34,9 @@ static publications_state posting_publications_state;
 static schedule_state posting_schedule_state;
 static editorial_rules_state posting_rules_state;
 static drafting_state posting_drafting_state;
+static posting_ask_state posting_tool_ask_state;
+static declare_state posting_editorial_declare_state;
+static call_state posting_editorial_call_state;
 static chan_sync_state posting_chan_sync_state;
 static chan_watch_state posting_chan_watch_state;
 static outcall_state posting_outcall_state;
@@ -42,6 +49,12 @@ static desk_jobs_state posting_desk_jobs_state;
 static manual_state posting_manual_state;
 
 static const outcall_state posting_outcall_initial = {.blobs = {.system = POSTING_SYSTEM_NUMBER}};
+
+static const declare_state posting_editorial_declare_initial = {
+    .table = {.tools = posting_tool_rows, .families = posting_family_rows, .actions = posting_action_rows,
+              .tool_count = POSTING_TOOLS, .family_count = POSTING_FAMILIES, .action_count = POSTING_ACTIONS},
+    .progress = {.own = {.system = POSTING_SYSTEM_NUMBER, .slot = POSTING_EDITORIAL_SLOT}},
+};
 
 static const ev_bind posting_pub_binds[] = {
     {0, CHANNELS_STARTED}, {1, CHANNELS_ENDED}, {2, CHANNELS_ALERT}, {3, CHANNELS_REFUSAL_TEXT},
@@ -74,6 +87,13 @@ static const ev_instance posting_editorial_instances[POSTING_EDITORIAL_INSTANCES
     {.module = &schedule_module, .state = &posting_schedule_state, .state_bytes = sizeof posting_schedule_state},
     {.module = &editorial_rules_module, .state = &posting_rules_state, .state_bytes = sizeof posting_rules_state},
     {.module = &drafting_module, .state = &posting_drafting_state, .state_bytes = sizeof posting_drafting_state},
+    {.module = &posting_ask_module, .state = &posting_tool_ask_state,
+     .state_bytes = sizeof posting_tool_ask_state},
+    {.module = &posting_view_module},
+    {.module = &declare_module, .state = &posting_editorial_declare_state,
+     .initial = &posting_editorial_declare_initial, .state_bytes = sizeof posting_editorial_declare_state},
+    {.module = &call_7_module, .state = &posting_editorial_call_state,
+     .state_bytes = sizeof posting_editorial_call_state},
 };
 
 static const ev_instance posting_channels_instances[POSTING_CHANNELS_INSTANCES] = {
@@ -138,6 +158,8 @@ static const ev_kind_ref posting_inputs[] = {
     {EDITORIAL_IMAGE_BASE_SET, &editorial_image_base_set_entry},
     {EDITORIAL_PLANNING_WINDOW_SET, &editorial_planning_window_set_entry},
     {EDITORIAL_MISSED_LIMIT_SET, &editorial_missed_limit_set_entry},
+    {EDITORIAL_POSTING_APPROVER_SET, &editorial_posting_approver_set_entry},
+    {EDITORIAL_POSTING_EDITOR_SET, &editorial_posting_editor_set_entry},
     {CHANNELS_CLOCK_TICK, &clock_tick_entry},
     {CHANNELS_SWITCH_SET, &channels_switch_set_entry},
     {CHANNELS_OUTCALL_ANSWERED, &outcall_answered_entry},
@@ -160,6 +182,10 @@ static const ev_kind_ref posting_outlets[] = {
     {CHANNELS_ALERT, &channels_alert_entry},
     {ASSIST_MANUAL_ALERTED, &assist_manual_alerted_entry},
     {ASSIST_CLOCK_WAKE, &clock_wake_entry},
+    {EDITORIAL_CALL_REPLY, &call_reply_entry},
+    {EDITORIAL_DECLARE_ROW, &declare_row_entry},
+    {EDITORIAL_IO_BLOB_PART, &io_blob_part_entry},
+    {EDITORIAL_IO_BLOB_CLOSE, &io_blob_close_entry},
 };
 
 const ev_system posting_system = {

@@ -17,6 +17,9 @@ c_library(
     ],
     deps = [
         "//lib/fmt/jutf8:jutf8",
+        "//lib/mod/call/catalog:catalog",
+        "//lib/mod/declare/catalog:catalog",
+        "//lib/mod/endpoints/catalog:catalog",
         "//systems/posting/editorial/editorial_rules:rules",
         "//systems/posting/foreign:foreign",
         "//systems/venue/calendar/catalog:catalog",

@@ -1,0 +1,153 @@
+#include <string.h>
+
+#include "systems/posting/editorial/posting_view/src/posting_view_internal.h"
+
+static bool is_waiting_post(uint8_t state) {
+    return state == EDITORIAL_POST_DRAFT || state == EDITORIAL_POST_STALE_STATE;
+}
+
+static bool is_waiting_pub(uint8_t state) {
+    return state == EDITORIAL_PUB_FAILED_STATE || state == EDITORIAL_PUB_UNKNOWN_STATE ||
+           state == EDITORIAL_PUB_WAITS_PERSON_STATE;
+}
+
+static int cmp_wait_key(const posting_view_wait_key *left, const posting_view_wait_key *right) {
+    if (left->stamp_us != right->stamp_us) return left->stamp_us < right->stamp_us ? -1 : 1;
+    if (left->is_pub != right->is_pub) return left->is_pub < right->is_pub ? -1 : 1;
+    return memcmp(left->item_id, right->item_id, EDITORIAL_ID_BYTES);
+}
+
+static size_t count_waiting(const posting_view_facts *facts) {
+    size_t total = 0;
+    for (size_t idx = 0; idx < POSTS_CAP; idx++) {
+        if (is_waiting_post(facts->posts->entries[idx].state)) total += 1u;
+    }
+    for (size_t idx = 0; idx < PUBLICATIONS_CAP; idx++) {
+        if (is_waiting_pub(facts->pubs->records[idx].state)) total += 1u;
+    }
+    return total;
+}
+
+static void consider_wait(const posting_view_wait_key *cand, const posting_view_wait_key *cursor,
+                          posting_view_wait_key *best) {
+    if (cursor->active != 0 && cmp_wait_key(cand, cursor) <= 0) return;
+    if (best->active == 0 || cmp_wait_key(cand, best) < 0) *best = *cand;
+}
+
+static void scan_waiting_posts(const posts_state *posts, const posting_view_wait_key *cursor,
+                               posting_view_wait_key *best) {
+    for (uint32_t idx = 0; idx < POSTS_CAP; idx++) {
+        const posts_entry *entry = &posts->entries[idx];
+        posting_view_wait_key cand = {.slot = idx, .is_pub = 0, .active = 1u};
+        if (!is_waiting_post(entry->state)) continue;
+        cand.stamp_us = entry->state == EDITORIAL_POST_DRAFT ? entry->created_us : entry->updated_us;
+        memcpy(cand.item_id, entry->post_id, EDITORIAL_ID_BYTES);
+        consider_wait(&cand, cursor, best);
+    }
+}
+
+static void scan_waiting_pubs(const publications_book *pubs, const posting_view_wait_key *cursor,
+                              posting_view_wait_key *best) {
+    for (uint32_t idx = 0; idx < PUBLICATIONS_CAP; idx++) {
+        const publications_record *rec = &pubs->records[idx];
+        posting_view_wait_key cand = {.stamp_us = rec->changed_us, .slot = idx, .is_pub = 1u, .active = 1u};
+        if (!is_waiting_pub(rec->state)) continue;
+        memcpy(cand.item_id, rec->pub_id, EDITORIAL_ID_BYTES);
+        consider_wait(&cand, cursor, best);
+    }
+}
+
+static void format_wait_post(posting_view_buf *buf, const posts_entry *entry, int64_t stamp_us) {
+    const char *action = entry->state == EDITORIAL_POST_DRAFT ? "approve" : "edit";
+    posting_view_buf_cstr(buf, "post ");
+    posting_view_buf_hex(buf, entry->post_id, EDITORIAL_ID_BYTES);
+    posting_view_buf_cstr(buf, " rev=");
+    posting_view_buf_u64(buf, entry->revision);
+    posting_view_buf_cstr(buf, " ch=");
+    posting_view_buf_u64(buf, entry->channel);
+    posting_view_buf_cstr(buf, " state=");
+    posting_view_buf_cstr(buf, posting_view_post_state_name(entry->state));
+    posting_view_buf_cstr(buf, " ts=");
+    posting_view_buf_i64(buf, stamp_us / 1000000);
+    posting_view_buf_cstr(buf, " action=");
+    posting_view_buf_cstr(buf, action);
+    posting_view_buf_raw(buf, "\n", 1u);
+}
+
+static void format_wait_pub(posting_view_buf *buf, const publications_record *rec) {
+    posting_view_buf_cstr(buf, "pub ");
+    posting_view_buf_hex(buf, rec->pub_id, EDITORIAL_ID_BYTES);
+    posting_view_buf_cstr(buf, " post=");
+    posting_view_buf_hex(buf, rec->post_id, EDITORIAL_ID_BYTES);
+    posting_view_buf_cstr(buf, " rev=");
+    posting_view_buf_u64(buf, rec->revision);
+    posting_view_buf_cstr(buf, " ch=");
+    posting_view_buf_u64(buf, rec->channel);
+    posting_view_buf_cstr(buf, " state=");
+    posting_view_buf_cstr(buf, posting_view_pub_state_name(rec->state));
+    posting_view_buf_cstr(buf, " action=");
+    posting_view_buf_cstr(buf, posting_view_pub_action_name(rec->state, rec->reason));
+    posting_view_buf_raw(buf, "\n", 1u);
+}
+
+static void fill_wait_row(const posting_view_facts *facts, const posting_view_wait_key *item, posting_view_buf *buf) {
+    if (item->is_pub == 0) {
+        format_wait_post(buf, &facts->posts->entries[item->slot], item->stamp_us);
+        return;
+    }
+    format_wait_pub(buf, &facts->pubs->records[item->slot]);
+}
+
+static bool collect_waiting_rows(const posting_view_facts *facts, size_t offset, size_t cap, posting_view_buf *buf) {
+    posting_view_wait_key cursor = {0};
+    size_t step = 0;
+    size_t emitted = 0;
+    while (emitted < cap) {
+        posting_view_wait_key best = {0};
+        scan_waiting_posts(facts->posts, &cursor, &best);
+        scan_waiting_pubs(facts->pubs, &cursor, &best);
+        if (best.active == 0) break;
+        if (step >= offset) {
+            fill_wait_row(facts, &best, buf);
+            if (buf->overflow) return true;
+            emitted += 1u;
+        }
+        cursor = best;
+        step += 1u;
+    }
+    return false;
+}
+
+static void send_waiting_blob(const posting_view_ctx *ctx, size_t total, size_t offset) {
+    posting_view_buf list = {.data = (char *)ctx->scratch->list_buf, .cap = POSTING_VIEW_LIST_CAP};
+    posting_view_buf reply = {.data = ctx->scratch->reply_buf, .cap = POSTING_VIEW_REPLY_MAX};
+    bool truncated = collect_waiting_rows(&ctx->facts, offset, POSTING_VIEW_BLOB_ROWS_MAX, &list);
+    uint32_t list_len = 0;
+    if (!posting_view_narrow_u32(list.used, &list_len)) return;
+    if (total > offset + POSTING_VIEW_BLOB_ROWS_MAX) truncated = true;
+    (void)posting_view_emit_blob(ctx, ctx->scratch->list_buf, list_len, ctx->scratch->blob_hash);
+    posting_view_buf_cstr(&reply, "waiting: ");
+    posting_view_buf_u64(&reply, total);
+    posting_view_buf_raw(&reply, "\n", 1u);
+    posting_view_put_blob_ref(&reply, "list_blob", ctx->scratch->blob_hash, list_len);
+    if (truncated) posting_view_buf_cstr(&reply, " truncated=1");
+    posting_view_buf_raw(&reply, "\n", 1u);
+    posting_view_send_text(ctx, (core_str_t){reply.data, reply.used}, 0);
+}
+
+void posting_view_render_waiting(const posting_view_ctx *ctx) {
+    size_t total = count_waiting(&ctx->facts);
+    size_t offset = ctx->answer->revision;
+    size_t limit = ctx->answer->count;
+    posting_view_buf reply = {.data = ctx->scratch->reply_buf, .cap = POSTING_VIEW_REPLY_MAX};
+    if (limit == 0 || limit > POSTING_VIEW_INLINE_MAX) limit = POSTING_VIEW_INLINE_MAX;
+    if (total > limit && offset < total) { send_waiting_blob(ctx, total, offset); return; }
+    posting_view_buf_cstr(&reply, "waiting: ");
+    posting_view_buf_u64(&reply, total);
+    posting_view_buf_raw(&reply, "\n", 1u);
+    if (offset < total && collect_waiting_rows(&ctx->facts, offset, limit, &reply)) {
+        send_waiting_blob(ctx, total, offset);
+        return;
+    }
+    posting_view_send_text(ctx, (core_str_t){reply.data, reply.used}, 0);
+}

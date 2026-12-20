@@ -1,0 +1,119 @@
+#include <string.h>
+
+#include "systems/posting/editorial/posting_view/src/posting_view_internal.h"
+
+static void append_images(posting_view_buf *buf, const posts_entry *entry) {
+    uint8_t count = entry->image_count <= EDITORIAL_IMAGES_MAX ? entry->image_count : EDITORIAL_IMAGES_MAX;
+    posting_view_buf_cstr(buf, "images: ");
+    if (count == 0) { posting_view_buf_cstr(buf, "none\n"); return; }
+    for (uint8_t idx = 0; idx < count; idx++) {
+        const char *slot = entry->images + (size_t)idx * EDITORIAL_IMAGE_NAME_BYTES;
+        size_t len = 0;
+        while (len < EDITORIAL_IMAGE_NAME_BYTES && slot[len] != '\0') len += 1u;
+        if (idx > 0) posting_view_buf_raw(buf, ",", 1u);
+        posting_view_buf_plain(buf, slot, len);
+    }
+    posting_view_buf_raw(buf, "\n", 1u);
+}
+
+static const char *cut_reason_of(uint16_t bit) {
+    if (bit < 7u) return " (over byte bound)";
+    return bit == 7u ? " (over item or name bound)" : " (over limit or invalid url/variant)";
+}
+
+static void append_cuts(posting_view_buf *buf, const drafting_state *drafting, const posts_entry *entry) {
+    static const char *const names[9] = {
+        "djs", "description_en", "description_bg", "short_description_en",
+        "short_description_bg", "dress_code", "dress_code_bg", "tickets", "images"};
+    const drafting_event *event = drafting_event_find(drafting, entry->event_id);
+    uint16_t mask = event == NULL ? 0 : drafting_cut_mask_for_lang(event, entry->lang);
+    bool first = true;
+    posting_view_buf_cstr(buf, "cut: ");
+    if (mask == 0) { posting_view_buf_cstr(buf, "none\n"); return; }
+    for (uint16_t bit = 0; bit < 9u; bit++) {
+        if (((mask >> bit) & 1u) == 0) continue;
+        if (!first) posting_view_buf_cstr(buf, ", ");
+        posting_view_buf_cstr(buf, names[bit]);
+        posting_view_buf_cstr(buf, cut_reason_of(bit));
+        first = false;
+    }
+    posting_view_buf_raw(buf, "\n", 1u);
+}
+
+static void append_pub_row(posting_view_buf *buf, const publications_channel_view *item) {
+    posting_view_buf_cstr(buf, "pub ");
+    posting_view_buf_hex(buf, item->pub_id, EDITORIAL_ID_BYTES);
+    posting_view_buf_cstr(buf, " rev=");
+    posting_view_buf_u64(buf, item->revision);
+    posting_view_buf_cstr(buf, " ch=");
+    posting_view_buf_u64(buf, item->channel);
+    posting_view_buf_cstr(buf, " state=");
+    posting_view_buf_cstr(buf, posting_view_pub_state_name(item->state));
+    posting_view_buf_cstr(buf, " confirmed=");
+    posting_view_buf_u64(buf, item->confirmed);
+    if (item->url.len > 0 && item->url.ptr != NULL) {
+        posting_view_buf_cstr(buf, " address=");
+        posting_view_buf_plain(buf, item->url.ptr, item->url.len);
+    }
+    posting_view_buf_raw(buf, "\n", 1u);
+}
+
+static void append_show_pubs(const posting_view_ctx *ctx, posting_view_buf *buf, const posts_entry *entry) {
+    size_t total = publications_by_post(ctx->facts.pubs, entry->post_id, ctx->scratch->pub_views,
+                                        POSTING_VIEW_INLINE_MAX);
+    size_t shown = total < POSTING_VIEW_INLINE_MAX ? total : POSTING_VIEW_INLINE_MAX;
+    if (total == 0) { posting_view_buf_cstr(buf, "publications: none\n"); return; }
+    posting_view_buf_cstr(buf, "publications:\n");
+    for (size_t idx = 0; idx < shown; idx++) append_pub_row(buf, &ctx->scratch->pub_views[idx]);
+    if (total > shown) {
+        posting_view_buf_cstr(buf, "more_publications=");
+        posting_view_buf_u64(buf, total - shown);
+        posting_view_buf_raw(buf, "\n", 1u);
+    }
+}
+
+static void append_show_head(posting_view_buf *buf, const posts_entry *entry) {
+    posting_view_buf_cstr(buf, "post: ");
+    posting_view_buf_hex(buf, entry->post_id, EDITORIAL_ID_BYTES);
+    posting_view_buf_cstr(buf, "\nevent: ");
+    posting_view_buf_hex(buf, entry->event_id, EDITORIAL_ID_BYTES);
+    posting_view_buf_cstr(buf, "\nchannel: ");
+    posting_view_buf_u64(buf, entry->channel);
+    posting_view_buf_cstr(buf, "\nlang: ");
+    posting_view_buf_plain(buf, entry->lang, EDITORIAL_LANG_BYTES);
+    posting_view_buf_cstr(buf, "\nrevision: ");
+    posting_view_buf_u64(buf, entry->revision);
+    posting_view_buf_cstr(buf, "\nstate: ");
+    posting_view_buf_cstr(buf, posting_view_post_state_name(entry->state));
+    posting_view_buf_cstr(buf, "\ncontent_hash: ");
+    posting_view_buf_hex(buf, entry->content_hash, EDITORIAL_HASH_BYTES);
+    posting_view_buf_raw(buf, "\n", 1u);
+}
+
+static void render_show_found(const posting_view_ctx *ctx, const posts_entry *entry, posting_view_buf *reply) {
+    core_str_t text = posts_text_of(ctx->facts.posts, entry->post_id);
+    uint32_t text_len = 0;
+    size_t bounded = text.len <= EDITORIAL_TEXT_MAX ? text.len : EDITORIAL_TEXT_MAX;
+    if (!posting_view_narrow_u32(bounded, &text_len)) return;
+    (void)posting_view_emit_blob(ctx, (const unsigned char *)(text.ptr != NULL ? text.ptr : ""),
+                                 text_len, ctx->scratch->blob_hash);
+    append_show_head(reply, entry);
+    posting_view_put_blob_ref(reply, "text_blob", ctx->scratch->blob_hash, text_len);
+    posting_view_buf_raw(reply, "\n", 1u);
+    append_images(reply, entry);
+    append_cuts(reply, ctx->facts.drafting, entry);
+    append_show_pubs(ctx, reply, entry);
+    posting_view_send_text(ctx, (core_str_t){reply->data, reply->used}, 0);
+}
+
+void posting_view_render_show(const posting_view_ctx *ctx) {
+    const posts_entry *entry = posts_find(ctx->facts.posts, ctx->answer->post_id);
+    posting_view_buf reply = {.data = ctx->scratch->reply_buf, .cap = POSTING_VIEW_REPLY_MAX};
+    if (entry == NULL) {
+        posting_view_buf_cstr(&reply, posting_view_reason_text(POSTING_REASON_POST_NOT_FOUND));
+        posting_view_buf_raw(&reply, "\n", 1u);
+        posting_view_send_text(ctx, (core_str_t){reply.data, reply.used}, 1u);
+        return;
+    }
+    render_show_found(ctx, entry, &reply);
+}

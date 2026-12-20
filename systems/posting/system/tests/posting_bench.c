@@ -1,6 +1,9 @@
 #include <string.h>
 
+#include "lib/mod/call/catalog/call_catalog.h"
 #include "lib/mod/clock/catalog/clock_catalog.h"
+#include "lib/mod/declare/catalog/declare_catalog.h"
+#include "lib/mod/endpoints/catalog/endpoints_catalog.h"
 #include "systems/posting/system/posting_system.h"
 #include "systems/posting/system/tests/posting_bench.h"
 
@@ -39,6 +42,34 @@ static const ev_system bench_venue_stub = {
     .inbox_inputs = 8,
 };
 
+static void posting_bench_front_noop(const ev_view *view, const ev_head *head,
+                                     const unsigned char *payload, ev_out *out) {
+    (void)view; (void)head; (void)payload; (void)out;
+}
+
+static const ev_entry *const bench_front_entries[] = {
+    &call_request_7_entry, &endpoints_verdict_entry, &call_reply_entry, &declare_row_entry};
+static const ev_catalog *const bench_front_libs[] = {&call_library, &endpoints_library, &declare_library};
+static const ev_catalog bench_front_catalog = {
+    .name = "frontstub.mcp", .scope = 1, .entries = bench_front_entries, .entry_count = 4,
+    .libraries = bench_front_libs, .library_count = 3};
+static const ev_emit bench_front_emits[] = {
+    {.kind = 4096, .most = 1, .entry = &call_request_7_entry},
+    {.kind = 4097, .most = 1, .entry = &endpoints_verdict_entry}};
+static const ev_handler bench_front_handlers[] = {
+    {.kind = 4098, .least = sizeof(call_reply), .entry = &call_reply_entry, .handle = posting_bench_front_noop},
+    {.kind = 4099, .least = sizeof(declare_row), .entry = &declare_row_entry, .handle = posting_bench_front_noop},
+    {.kind = EV_KIND_STARTED, .least = sizeof(ev_started), .entry = &ev_rt_started_entry,
+     .handle = posting_bench_front_noop, .emits = bench_front_emits, .emit_count = 2}};
+static const ev_module bench_front_mod = {
+    .name = "mcp.standin", .handlers = bench_front_handlers, .handler_count = 3};
+static const ev_instance bench_front_inst[] = {{.module = &bench_front_mod}};
+static const ev_subsystem bench_front_sub[] = {
+    {.name = "mcp", .catalog = &bench_front_catalog, .instances = bench_front_inst, .instance_count = 1}};
+static const ev_system bench_front_stub = {
+    .name = "frontstub", .subsystems = bench_front_sub, .subsystem_count = 1,
+    .step_bytes = 262144, .inbox_bytes = 0, .inbox_inputs = 0};
+
 static const ev_route bench_routes[] = {
     {1, CALENDAR_EVENT_SET, 0, POSTING_FOREIGN_CALENDAR_EVENT_SET, &calendar_event_set_entry, false},
     {1, CALENDAR_EVENT_NAMED, 0, POSTING_FOREIGN_CALENDAR_EVENT_NAMED, &calendar_event_named_entry, false},
@@ -50,6 +81,10 @@ static const ev_route bench_routes[] = {
      &calendar_event_tickets_set_entry, false},
     {1, CALENDAR_EVENT_IMAGES_SET, 0, POSTING_FOREIGN_CALENDAR_EVENT_IMAGES_SET,
      &calendar_event_images_set_entry, false},
+    {2, 4096, 0, POSTING_FOREIGN_CALL_REQUEST_7, &call_request_7_entry, false},
+    {2, 4097, 0, POSTING_FOREIGN_ENDPOINTS_VERDICT, &endpoints_verdict_entry, false},
+    {0, EDITORIAL_CALL_REPLY, 2, 4098, &call_reply_entry, false},
+    {0, EDITORIAL_DECLARE_ROW, 2, 4099, &declare_row_entry, false},
 };
 
 static void reset_bench_clock(posting_bench *bench) {
@@ -67,8 +102,9 @@ bool posting_bench_open(posting_bench *bench, evwire_mode mode, evwire_report *r
     memset(bench_scratch, 0, sizeof bench_scratch);
     bench->systems[0] = &posting_system;
     bench->systems[1] = &bench_venue_stub;
+    bench->systems[2] = &bench_front_stub;
     bench->application = (ev_application){
-        .name = "posting_bench", .systems = bench->systems, .system_count = 2,
+        .name = "posting_bench", .systems = bench->systems, .system_count = 3,
         .routes = bench_routes, .route_count = sizeof bench_routes / sizeof bench_routes[0]};
     args = (evplan_args){.application = &bench->application, .mode = mode,
                          .tables = {.kinds = bench->kinds, .kind_cap = POSTING_BENCH_KINDS,

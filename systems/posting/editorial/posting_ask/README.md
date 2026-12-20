@@ -1,0 +1,116 @@
+# editorial.posting_ask
+
+Handles the `posting` MCP tool family for `systems/posting` subsystem `editorial` (scope 1).
+It checks caller class, role, approver rights, JSON arguments, hashes, cut fields, rules, and blob references,
+then emits typed `editorial.*_wanted` requests, one `editorial.posting_answered` for `posting_view`, and one
+metadata-only `editorial.posting_audited` entry per call.
+
+Tool family: `posting` (tools 0..8 in `editorial_posting_table.c`).
+
+| Index | Tool | Action | Right required | Emits on accept |
+|---:|---|---|---|---|
+| 0 | `posting_waiting` | `waiting` | reader (1+) | `posting_answered`, `posting_audited` |
+| 1 | `posting_show` | `show` | reader (1+) | `posting_answered`, `posting_audited` |
+| 2 | `posting_edit` | `edit` | editor (2) | `posting_edit_blob` -> `edit_wanted`, `posting_answered`, `posting_audited` |
+| 3 | `posting_approve` | `approve` | approver right | `approve_wanted`, `posting_answered`, `posting_audited` |
+| 4 | `posting_approve_period` | `approve_period` | approver right | up to 64 `approve_wanted`, `posting_answered`, `posting_audited` |
+| 5 | `posting_reject` | `reject` | editor (2) | `reject_wanted`, `posting_answered`, `posting_audited` |
+| 6 | `posting_withdraw` | `withdraw` | editor (2) | `withdraw_wanted`, `posting_answered`, `posting_audited` |
+| 7 | `posting_schedule` | `schedule` | editor (2) | `schedule_wanted`, `posting_answered`, `posting_audited` |
+| 8 | `posting_where` | `where` | reader (1+) | `posting_answered`, `posting_audited` |
+
+`unschedule` is not implemented because `editorial.schedule`, `editorial.posts`, and `docs/posting/records.md`
+define no unschedule transition; use `withdraw` to stop a scheduled post or `schedule` to move its time.
+
+## Access control (fail closed)
+
+- Only `CALL_CALLER_PERSON` (1) with `person != 0` is admitted; service readers (2) and log mode (3) are refused.
+- `editorial.posting_editor_set` sets `role` per person (`0` none, `1` reader, `2` editor; cap 128).
+  Empty list means nobody may read or edit.
+- `editorial.posting_approver_set` grants or revokes the separate approver right (`enabled` 0 or 1; cap 64).
+  Empty list means nobody may approve. An editor without the approver right is refused on `approve` and
+  `approve_period`.
+
+## Blob reference handoff for `edit`
+
+Inline `text` in `posting_edit` is refused. The caller passes `text_blob: {"hash": "<64 hex>", "bytes": 0..8192}`.
+Because `ev_view_blob` only serves a hash present as 32 raw bytes in the handler's payload, `call.asked` emits
+internal `editorial.posting_edit_blob` carrying the raw 32-byte hash, and its handler reads and SHA-256 checks
+the blob bytes before emitting `editorial.edit_wanted`.
+
+## Audit
+
+Every completed call writes one `editorial.posting_audited` event (32 B): `post_id` (or zero for lists, period
+approvals, and `where`), `call_conn`, `person`, `action`, `caller`, `outcome` (1 allowed, 2 refused, 3 not found,
+4 invalid), and `reason`. No post text, note, or argument text is ever written to the audit record.
+
+## Text is data
+
+Post text and event text are never parsed as commands and never select an action, post, or channel.
+Arguments are strict JSON objects with closed key lists; IDs and hashes require lowercase hexadecimal digits.
+
+## Refusal reason codes and plain sentences
+
+`posting_view_reason_text` maps every code below to one plain sentence (`1..7` come from `posts_reason_text`,
+`8..29` from `publications_reason_text` offset by `+7`).
+
+| Code | Source | Sentence |
+|---:|---|---|
+| 0 | ok | `` |
+| 1 | `posts` `FULL` | `posts list is full` |
+| 2 | `posts` `BAD_CHANNEL` | `channel must be between 1 and 16` |
+| 3 | `posts` `TOO_LONG` | `text exceeds 8192 bytes` |
+| 4 | `posts` `TOO_MANY_IMAGES` | `too many images (max 4)` |
+| 5 | `posts` `CUT_FIELD` | `source event has a cut field and cannot be approved` |
+| 6 | `posts` `BAD_TRANSITION` | `transition is not allowed for the current post state` |
+| 7 | `posts` `BAD_RULE` | `request violates an editorial rule` |
+| 8 | `publications` `PUB_REASON_BAD_ARG` | `invalid publication request` |
+| 9 | `publications` `PUB_REASON_BAD_ACTOR` | `actor is not allowed to perform this transition` |
+| 10 | `publications` `PUB_REASON_WORKER_FORBIDDEN` | `a worker cannot move a publication to due or waits for a person` |
+| 11 | `publications` `PUB_REASON_BAD_TRANSITION` | `transition is not allowed from the current publication state` |
+| 12 | `publications` `PUB_REASON_UNKNOWN_LOCKED` | `an unknown publication moves only by read-back, escalation, or a person` |
+| 13 | `publications` `PUB_REASON_LIVE_TERMINAL` | `a live publication cannot leave the live state` |
+| 14 | `publications` `PUB_REASON_NOT_RETRYABLE` | `a non-retryable failed publication cannot be retried by the system` |
+| 15 | `publications` `PUB_REASON_NOT_CONFIRMED` | `the system can update a live publication only when confirmed` |
+| 16 | `publications` `PUB_REASON_MANUAL_MODE` | `a manual channel publication cannot enter in-flight` |
+| 17 | `publications` `PUB_REASON_NOT_MANUAL` | `only a manual channel publication moves directly from due to waits for a person` |
+| 18 | `publications` `PUB_REASON_BAD_CHANNEL` | `channel is outside 1 to 16` |
+| 19 | `publications` `PUB_REASON_CHANNEL_MISMATCH` | `channel does not match the stored publication` |
+| 20 | `publications` `PUB_REASON_BAD_KEY` | `publication id does not match post, revision, and channel` |
+| 21 | `publications` `PUB_REASON_NOT_FOUND` | `publication does not exist` |
+| 22 | `publications` `PUB_REASON_FULL` | `publications list is full` |
+| 23 | `publications` `PUB_REASON_BAD_FIELD` | `field value is outside catalog bounds` |
+| 24 | `publications` `PUB_REASON_TOO_LONG` | `text tail exceeds catalog limit` |
+| 25 | `publications` `PUB_REASON_DUPLICATE` | `publication already exists for this post revision and channel` |
+| 26 | `publications` `PUB_REASON_BAD_MODE` | `publication mode is outside 1 to 3` |
+| 27 | `publications` `PUB_REASON_BAD_ATTEMPT` | `attempt count is outside catalog bounds` |
+| 28 | `publications` `PUB_REASON_BAD_POST` | `post id is empty` |
+| 29 | `publications` `PUB_REASON_BAD_REVISION` | `post revision must be at least 1` |
+| 30 | `POSTING_REASON_CALLER_CLASS` | `Refused: only an active person may use the posting tool.` |
+| 31 | `POSTING_REASON_ROLE_DENIED` | `Refused: you do not have permission for this posting action.` |
+| 32 | `POSTING_REASON_NOT_APPROVER` | `Refused: only a person with the approver right may approve posts.` |
+| 33 | `POSTING_REASON_UNKNOWN_TOOL` | `Refused: this tool is not in the version of the server that runs now.` |
+| 34 | `POSTING_REASON_UNAVAILABLE` | `Failed: the posting tool is not available; nothing was changed.` |
+| 35 | `POSTING_REASON_BAD_ARGS` | `Refused: invalid argument.` |
+| 36 | `POSTING_REASON_POST_NOT_FOUND` | `Not found: no post with that id.` |
+| 37 | `POSTING_REASON_EVENT_NOT_FOUND` | `Not found: no posts for that event.` |
+| 38 | `POSTING_REASON_STALE_HASH` | `Refused: content hash does not match the current revision; review and try again.` |
+| 39 | `POSTING_REASON_INLINE_TEXT` | `Refused: upload the text and pass its blob reference.` |
+| 40 | `POSTING_REASON_BAD_BLOB` | `Refused: invalid blob reference.` |
+| 41 | `POSTING_REASON_BLOB_MISSING` | `Refused: text blob is not available or size does not match.` |
+| 42 | `POSTING_REASON_BLOB_MISMATCH` | `Refused: text blob hash does not match.` |
+| 43 | `POSTING_REASON_BAD_PERIOD` | `Refused: invalid period; give start and end UTC seconds with end not before start.` |
+| 44 | `POSTING_REASON_TOO_MANY_PAIRS` | `Refused: at most 64 posts may be approved per call.` |
+| 45 | `POSTING_REASON_RESTRICTED_TERM` | `Refused: post text contains a restricted term.` |
+| 46 | `POSTING_REASON_FORBIDDEN_PRICE` | `Refused: post text contains a forbidden price.` |
+| 47 | `POSTING_REASON_INVALID_UTF8` | `Refused: post text is not valid UTF-8.` |
+| 48 | `POSTING_REASON_BLIND_APPROVAL` | `Refused: every post in the period must be listed with its current content hash.` |
+| 49 | `POSTING_REASON_OUT_OF_PERIOD` | `Refused: post event start is outside the requested period.` |
+
+## Limits
+
+- Approvers: 64; editors/readers: 128; audit ring: 64 (metadata only; `audit_total` saturates at `UINT32_MAX`).
+- `approve_period`: at most 64 `(post_id, content_hash)` pairs per call; no duplicate `post_id`s.
+- `edit`: text blob 0..8,192 bytes; optional `images` 0..4 variant names (1..32 bytes of `[a-z0-9-]`).
+- `reject` / `withdraw`: optional `reason` 1..4 (default 1); optional `note` 0..512 bytes.
+- State size: `posting_ask_state` is 3,616 bytes.
