@@ -1,0 +1,34 @@
+load("@gate//rules:c.bzl", "c_embed", "c_library", "c_test")
+
+c_library(
+    name = "catalog",
+    srcs = [
+        "assist_catalog.c",
+        "assist_entries.c",
+    ],
+    headers = ["assist_catalog.h"],
+    exported_deps = [
+        "//lib/rt/evdecl:evdecl",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_embed(name = "assist_lock", src = "assist.lock", symbol = "assist_lock", max_bytes = 65536)
+
+c_test(
+    name = "assist_lock_test",
+    srcs = ["tests/assist_lock_test.c"],
+    deps = [":catalog", ":assist_lock", "//lib/rt/evcat:evcat"],
+)
+
+c_test(
+    name = "assist_entries_test",
+    srcs = ["tests/assist_entries_test.c"],
+    deps = [":catalog", "//lib/rt/evcat:evcat"],
+)
+
+c_test(
+    name = "assist_values_test",
+    srcs = ["tests/assist_values_test.c"],
+    deps = [":catalog", "//lib/rt/evcat:evcat"],
+)

@@ -1,0 +1,144 @@
+#include "systems/posting/assist/catalog/assist_catalog.h"
+
+static const ev_field assist_job_opened_fields[] = {
+    {.name = "job_id", .scalar = EV_U8, .offset = offsetof(assist_job_opened, job_id),
+     .count = ASSIST_ID_BYTES},
+    {.name = "pub_id", .scalar = EV_U8, .offset = offsetof(assist_job_opened, pub_id),
+     .count = ASSIST_ID_BYTES},
+    {.name = "post_id", .scalar = EV_U8, .offset = offsetof(assist_job_opened, post_id),
+     .count = ASSIST_ID_BYTES},
+    {.name = "due_utc", .scalar = EV_I64, .offset = offsetof(assist_job_opened, due_utc), .count = 1},
+    {.name = "revision", .scalar = EV_U32, .offset = offsetof(assist_job_opened, revision), .count = 1,
+     .bounded = true, .low = 1, .high = UINT32_MAX},
+    {.name = "attempt", .scalar = EV_U16, .offset = offsetof(assist_job_opened, attempt), .count = 1,
+     .bounded = true, .low = 0, .high = ASSIST_ATTEMPTS_MAX},
+    {.name = "channel", .scalar = EV_U8, .offset = offsetof(assist_job_opened, channel), .count = 1,
+     .bounded = true, .low = 1, .high = ASSIST_CHANNELS_MAX},
+    {.name = "playbook_name_bytes", .scalar = EV_U8,
+     .offset = offsetof(assist_job_opened, playbook_name_bytes), .count = 1,
+     .bounded = true, .low = 1, .high = ASSIST_PLAYBOOK_NAME_MAX},
+    {.name = "approval_hash", .scalar = EV_U8, .offset = offsetof(assist_job_opened, approval_hash),
+     .count = ASSIST_HASH_BYTES},
+    {.name = "playbook_hash", .scalar = EV_U8, .offset = offsetof(assist_job_opened, playbook_hash),
+     .count = ASSIST_HASH_BYTES},
+    {.name = "playbook_name", .scalar = EV_CHAR, .offset = offsetof(assist_job_opened, playbook_name),
+     .count = ASSIST_PLAYBOOK_NAME_MAX},
+};
+
+static const ev_field assist_job_claimed_fields[] = {
+    {.name = "job_id", .scalar = EV_U8, .offset = offsetof(assist_job_claimed, job_id),
+     .count = ASSIST_ID_BYTES},
+    {.name = "lease_seq", .scalar = EV_U64, .offset = offsetof(assist_job_claimed, lease_seq), .count = 1,
+     .bounded = true, .low = 1, .high = INT64_MAX},
+    {.name = "lease_end_utc", .scalar = EV_I64, .offset = offsetof(assist_job_claimed, lease_end_utc),
+     .count = 1},
+    {.name = "worker_id", .scalar = EV_U32, .offset = offsetof(assist_job_claimed, worker_id), .count = 1,
+     .bounded = true, .low = 1, .high = UINT32_MAX},
+    {.name = "reserved", .scalar = EV_U8, .role = EV_RESERVED,
+     .offset = offsetof(assist_job_claimed, reserved), .count = 4},
+};
+
+static const ev_field assist_lease_expired_fields[] = {
+    {.name = "job_id", .scalar = EV_U8, .offset = offsetof(assist_lease_expired, job_id),
+     .count = ASSIST_ID_BYTES},
+    {.name = "pub_id", .scalar = EV_U8, .offset = offsetof(assist_lease_expired, pub_id),
+     .count = ASSIST_ID_BYTES},
+    {.name = "lease_seq", .scalar = EV_U64, .offset = offsetof(assist_lease_expired, lease_seq), .count = 1,
+     .bounded = true, .low = 1, .high = INT64_MAX},
+    {.name = "expired_utc", .scalar = EV_I64, .offset = offsetof(assist_lease_expired, expired_utc),
+     .count = 1},
+    {.name = "worker_id", .scalar = EV_U32, .offset = offsetof(assist_lease_expired, worker_id), .count = 1,
+     .bounded = true, .low = 1, .high = UINT32_MAX},
+    {.name = "channel", .scalar = EV_U8, .offset = offsetof(assist_lease_expired, channel), .count = 1,
+     .bounded = true, .low = 1, .high = ASSIST_CHANNELS_MAX},
+    {.name = "reserved", .scalar = EV_U8, .role = EV_RESERVED,
+     .offset = offsetof(assist_lease_expired, reserved), .count = 3},
+};
+
+static const ev_field assist_job_reported_fields[] = {
+    {.name = "job_id", .scalar = EV_U8, .offset = offsetof(assist_job_reported, job_id),
+     .count = ASSIST_ID_BYTES},
+    {.name = "pub_id", .scalar = EV_U8, .offset = offsetof(assist_job_reported, pub_id),
+     .count = ASSIST_ID_BYTES},
+    {.name = "lease_seq", .scalar = EV_U64, .offset = offsetof(assist_job_reported, lease_seq), .count = 1,
+     .bounded = true, .low = 1, .high = INT64_MAX},
+    {.name = "worker_id", .scalar = EV_U32, .offset = offsetof(assist_job_reported, worker_id), .count = 1,
+     .bounded = true, .low = 1, .high = UINT32_MAX},
+    {.name = "evidence_bytes", .scalar = EV_U16, .role = EV_TAIL_PART,
+     .offset = offsetof(assist_job_reported, evidence_bytes), .count = 1,
+     .bounded = true, .low = 0, .high = ASSIST_EVIDENCE_BYTES_MAX},
+    {.name = "url_bytes", .scalar = EV_U16, .role = EV_TAIL_PART,
+     .offset = offsetof(assist_job_reported, url_bytes), .count = 1,
+     .bounded = true, .low = 0, .high = ASSIST_URL_MAX},
+    {.name = "channel", .scalar = EV_U8, .offset = offsetof(assist_job_reported, channel), .count = 1,
+     .bounded = true, .low = 1, .high = ASSIST_CHANNELS_MAX},
+    {.name = "result", .scalar = EV_U8, .offset = offsetof(assist_job_reported, result), .count = 1,
+     .bounded = true, .low = ASSIST_RESULT_LIVE, .high = ASSIST_RESULT_STOPPED},
+    {.name = "stop_reason", .scalar = EV_U8, .offset = offsetof(assist_job_reported, stop_reason), .count = 1,
+     .bounded = true, .low = ASSIST_STOP_NONE, .high = ASSIST_STOP_IO},
+    {.name = "submitted", .scalar = EV_U8, .offset = offsetof(assist_job_reported, submitted), .count = 1,
+     .bounded = true, .low = 0, .high = 1},
+    {.name = "evidence_count", .scalar = EV_U8, .offset = offsetof(assist_job_reported, evidence_count),
+     .count = 1, .bounded = true, .low = 0, .high = ASSIST_EVIDENCE_MAX},
+    {.name = "reserved", .scalar = EV_U8, .role = EV_RESERVED,
+     .offset = offsetof(assist_job_reported, reserved), .count = 3},
+};
+
+static const ev_field assist_rejected_fields[] = {
+    {.name = "subject", .scalar = EV_U8, .offset = offsetof(assist_rejected, subject),
+     .count = ASSIST_ID_BYTES},
+    {.name = "reason", .scalar = EV_U8, .offset = offsetof(assist_rejected, reason), .count = 1,
+     .bounded = true, .low = ASSIST_REJECTED_FULL, .high = ASSIST_REJECTED_BAD_STATE},
+    {.name = "reserved", .scalar = EV_U8, .role = EV_RESERVED,
+     .offset = offsetof(assist_rejected, reserved), .count = 7},
+};
+
+static const ev_field assist_playbook_set_fields[] = {
+    {.name = "playbook_hash", .scalar = EV_U8, .offset = offsetof(assist_playbook_set, playbook_hash),
+     .count = ASSIST_HASH_BYTES},
+    {.name = "channel", .scalar = EV_U8, .offset = offsetof(assist_playbook_set, channel), .count = 1,
+     .bounded = true, .low = 1, .high = ASSIST_CHANNELS_MAX},
+    {.name = "name_bytes", .scalar = EV_U8, .role = EV_TAIL_PART,
+     .offset = offsetof(assist_playbook_set, name_bytes), .count = 1,
+     .bounded = true, .low = 1, .high = ASSIST_PLAYBOOK_NAME_MAX},
+    {.name = "reserved", .scalar = EV_U8, .role = EV_RESERVED,
+     .offset = offsetof(assist_playbook_set, reserved), .count = 6},
+};
+
+const ev_entry assist_job_opened_entry = {
+    .name = "assist.job_opened", .border = EV_EXTERNAL, .use = EV_CONSUMED,
+    .fixed_bytes = sizeof(assist_job_opened),
+    .fields = assist_job_opened_fields,
+    .field_count = sizeof assist_job_opened_fields / sizeof assist_job_opened_fields[0]};
+
+const ev_entry assist_job_claimed_entry = {
+    .name = "assist.job_claimed", .border = EV_EXTERNAL, .use = EV_CONSUMED,
+    .fixed_bytes = sizeof(assist_job_claimed),
+    .fields = assist_job_claimed_fields,
+    .field_count = sizeof assist_job_claimed_fields / sizeof assist_job_claimed_fields[0]};
+
+const ev_entry assist_lease_expired_entry = {
+    .name = "assist.lease_expired", .border = EV_EXTERNAL, .use = EV_CONSUMED,
+    .fixed_bytes = sizeof(assist_lease_expired),
+    .fields = assist_lease_expired_fields,
+    .field_count = sizeof assist_lease_expired_fields / sizeof assist_lease_expired_fields[0]};
+
+const ev_entry assist_job_reported_entry = {
+    .name = "assist.job_reported", .border = EV_EXTERNAL, .use = EV_CONSUMED,
+    .fixed_bytes = sizeof(assist_job_reported),
+    .fields = assist_job_reported_fields,
+    .field_count = sizeof assist_job_reported_fields / sizeof assist_job_reported_fields[0],
+    .tail = EV_TAIL_TEXT, .tail_max_bytes = ASSIST_REPORT_TAIL_MAX};
+
+const ev_entry assist_rejected_entry = {
+    .name = "assist.rejected", .border = EV_EXTERNAL, .use = EV_CONSUMED,
+    .fixed_bytes = sizeof(assist_rejected),
+    .fields = assist_rejected_fields,
+    .field_count = sizeof assist_rejected_fields / sizeof assist_rejected_fields[0]};
+
+const ev_entry assist_playbook_set_entry = {
+    .name = "assist.playbook_set", .border = EV_EXTERNAL, .use = EV_CONSUMED,
+    .fixed_bytes = sizeof(assist_playbook_set),
+    .fields = assist_playbook_set_fields,
+    .field_count = sizeof assist_playbook_set_fields / sizeof assist_playbook_set_fields[0],
+    .tail = EV_TAIL_TEXT, .tail_max_bytes = ASSIST_PLAYBOOK_NAME_MAX};
