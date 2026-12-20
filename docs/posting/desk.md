@@ -1,6 +1,6 @@
 # Posting desk: boundary, kiosk, and stop rules
 
-*Design note for issue 341 · status: design only, not yet implemented*
+*Design note for issue 341 · status: `systems/desk` modules, `lib/io/qmp`, and `lib/sim/qmpsim` exist; no `apps/desk` app yet*
 
 A **post** is what will be said about one calendar event on one channel, approved by a person.
 A **publication** is one attempt to put an approved post on one channel.
@@ -9,7 +9,7 @@ Sites without an API use a **desk**: a QEMU/KVM guest on a workstation, driven o
 
 No agent, shell, remote debugging port, file-transfer daemon, or automation interface runs inside the guest.
 The desk sends pointer and key input with `input-send-event` and reads the framebuffer with `screendump`.
-The QMP client library is planned in `lib/io/qmp` (issue 342).
+The QMP client library lives in `lib/io/qmp` (with simulated peer `lib/sim/qmpsim`).
 
 Which sites may be driven is the operator's decision, recorded outside this repository.
 Site playbooks live outside this repository.
@@ -194,8 +194,8 @@ Its identity grants only `desk_jobs` actions (`systems/posting`, subsystem `assi
 - **Claim** the next due desk **job** (receives `job_id`, `pub_id`, `playbook_hash`, approved post content, `lease_seq`,
   site rest state).
 - Report job **result** with SHA-256 **evidence hashes** (immutable frame digests; bytes stay in `apps/desk`):
-  `live` (confirmed by read-back; `pub_live`, `by = 3`), `failed` (absent or pre-submit failure; `pub_failed`,
-  `by = 3`), `unknown` (at/after submit, ambiguous, or fault; `pub_unknown`), or `stopped` (with reason; `desk_jobs`
+  `live` (confirmed by read-back; `pub_live`, `actor = 3`), `failed` (absent or pre-submit failure; `pub_failed`,
+  `actor = 3`), `unknown` (at/after submit, ambiguous, or fault; `pub_unknown`), or `stopped` (with reason; `desk_jobs`
   emits `pub_waits_person` or `pub_failed`, never the worker directly).
 
 It cannot approve posts, read messages, edit calendar or people records, or call unrelated tools.
@@ -241,8 +241,8 @@ A web form cannot be trusted to deduplicate by our sequence number, so a submit 
 | Desk dies mid-run | Submit without result | Replay folds `events.raw` with no drivers; mark `unknown`, read back |
 | Desk dies mid-run | Before submit | No submit logged; stop and resume from step 0 on clean start |
 | Submit outcome unknown | Confirmation lost | **Never submit twice.** Read back via playbook or person first |
-| Read-back sees post live | Verified present | Report `live` (`pub_live`, `by = 3`) with read-back evidence hash; close job |
-| Read-back sees post absent | Verified absent | Report `failed` (`pub_failed`, `by = 3`); only then allow retry (or ask person) |
+| Read-back sees post live | Verified present | Report `live` (`pub_live`, `actor = 3`) with read-back evidence hash; close job |
+| Read-back sees post absent | Verified absent | Report `failed` (`pub_failed`, `actor = 3`); only then allow retry (or ask person) |
 | Read-back cannot tell | Still ambiguous | Report `unknown` (`pub_unknown`); remain stopped and ask a person; never guess |
 | Club MCP link lost | Result in `events.raw` | Pause new work for job; resend idempotent report when link returns |
 | Blob disk full | Capture fails | Stop before next input step; never act without evidence |
@@ -290,3 +290,11 @@ After removal, the index keeps the frame's step index, capture time, retention c
 A later fetch by hash can therefore distinguish a removed frame from a hash that never existed.
 The events in `events.raw` are the input log: each run record stores its first and last sequence numbers instead of copying input bytes.
 Replaying the event log after a sweep rebuilds the same index and reports removed frames as removed, never as an error.
+
+## Built so far and open gaps
+
+- §1: no `apps/desk` composition root, sequencer, blob driver, console-lock probe, HTTPS/MCP client, or vision client exists (`systems/desk`).
+- §7: `desk_jobs` sets `pub_live.confirmed = 1` on a worker `live` report and uses `EDITORIAL_UNKNOWN_LOST` (2)
+  for `unknown` (`systems/posting/assist/desk_jobs`).
+- §9: `work.site_rest` applies fixed `warning_rest_s` (default 86,400 s, bounds 3,600..2,592,000 s) without doubling on repeat (`systems/desk/work/site_rest`).
+- §9: `work.site_rest` keys sites by `playbook_hash` (32 B) because `work.run_wanted` carries only 16-bit `site_id` (`systems/desk/work/site_rest`).

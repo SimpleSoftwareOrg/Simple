@@ -1,6 +1,6 @@
 # Posting publish effect, unknown outcomes, and cutover
 
-*Design note for issue 329 · status: design note, no code yet*
+*Design note for issue 329 · status: `chan_sync`, `chan_watch`, and codecs exist; not wired into `posting_system` yet*
 
 This note describes how `systems/posting` publishes an approved post over an API channel, handles unknown outcomes,
 tells rate limits from content refusals, edits or deletes live posts, and cuts over from an earlier publisher.
@@ -49,7 +49,7 @@ sequenceDiagram
 3. **Queue slot and send tick (`outcall.queue`).** `outcall.queue` folds `outcall.want` into one of its 16 slots
    (services 1..8). On the next `clock.tick` of known time with the service idle and holds at 0, it emits
    `outcall.go {starts, start_by_us, deadline_us, call, service, operation, budget_ms, attempt, arg}` and sets
-   `lost_left_s` (21..35 s; 31 s for the 10 s default, 35 s for a 15 s write budget).
+   `lost_left_s` (21..35 s; 30 s for the 10 s default, 31 ticks after go; 35 s for a 15 s write budget).
 4. **Request codec (`<chan>_request`) and in-flight record.** `<chan>_request` turns `outcall.go` into
    `outcall.request` naming secret templates only (never secret bytes), and adds `pub_id` in hex when the channel
    accepts a client idempotency key.
@@ -70,7 +70,7 @@ sequenceDiagram
    slot. It repeats nothing when `exchanged` is non-zero or `attempts_max = 1`.
 9. **Confirm (`chan_sync` and `publications`).** `chan_sync` matches `outcall.done` by `(call, service, operation)`.
    On `OUTCALL_OUTCOME_OK` (after step 2 for `TWO_STEP`), it reports success *(proposed)* so `publications` emits
-   `editorial.pub_live` (`by = 1`, `confirmed = 0`, `remote_id`, `url`).
+   `editorial.pub_live` (`actor = 1`, `confirmed = 0`, `remote_id`, `url`).
    Later, `watch` schedules read-back on `listing` channels and records `pub_live` with `confirmed = 1`.
 
 ## 2. Unknown outcomes by outcome class
@@ -88,9 +88,9 @@ limit 16; `d1_sync` uses the same 60 s doubling to 900 s cap).
 
 | Class (code) | Check | Repeat when | Give up | Person sees |
 |---|---|---|---|---|
-| `listing` (1), 1-step | `watch` emits `verify_wanted`; list posts | Absent (`pub_failed`, then `pub_due`) | 5 checks | `checks_done`; `reason = 2` |
+| `listing` (1), 1-step | `chan_watch`: `check_wanted`; list posts | Absent (`pub_failed`, then `pub_due`) | 5 checks | `checks_done`; `reason = 2` |
 | `listing` (1), container | List pending containers if API allows | Absent/expired (unpublished; may orphan) | 5 checks | Container step; `reason = 2` |
-| `listing` (1), publish | `watch` emits `verify_wanted`; list media | Confirmed absent; never on timeout alone | 5 checks | Publish step; `reason = 2` |
+| `listing` (1), publish | `chan_watch`: `check_wanted`; list media | Confirmed absent; never on timeout alone | 5 checks | Publish step; `reason = 2` |
 | `record_only` (2) | None (no listing API) | Never auto; person marks absent | 0 checks | `reason = 2`: link or absent |
 | `neither` (3) | None (no listing, no undo) | Never auto; person checks outside | 0 checks | `reason = 2`: duplicate risk |
 | `desk` (4) | `apps/desk` read-back ([desk.md](desk.md)) | Never auto ([desk.md](desk.md)) | Per lease | `reason = 2`/`3` + hash |
@@ -174,7 +174,7 @@ If active API channels exceed 8 or one channel's traffic starves others, split A
 When a calendar event changes after a publication is `pub_live`, `drafting` computes a new `source_hash`, emits
 `editorial.post_stale` for the old revision, and drafts `revision + 1` via `editorial.post_drafted`.
 A person must approve the new revision before anything goes out.
-When a calendar event is removed or cancelled, `drafting` emits `editorial.post_withdrawn` (`reason` 2 or 3, `by = 1`).
+When a calendar event is removed or cancelled, `drafting` emits `editorial.post_withdrawn` (`reason` 2 or 3, `actor = 1`).
 
 Generic modules read descriptor flags `CAN_EDIT` (bit 0) and `CAN_DELETE` (bit 1) from [channels.md](channels.md) §1
 and never compare channel names:
@@ -196,8 +196,8 @@ in-place edits and deletes of an already-live post need companion tracking event
 **Rule:** exactly **one publisher per channel** at any time.
 Simple and an existing publishing tool never both hold active publish permission for the same channel.
 
-**Per-channel publish switch *(proposed state)*:** each channel has a runtime publish switch stored as state from a
-person-only event via the MCP tool `posting` (proposed name: `editorial.channel_publish_set`, distinct from
+**Per-channel publish switch:** each channel has a runtime publish switch stored as state from a
+person-only event (`channels.switch_set`, kind 8192 in `posting.channels`, distinct from
 `editorial.channel_set.enabled` which stops drafts too).
 It starts **off** (`shadow`) for every channel and is displayed in the `posting` tool (`shadow` or `on`).
 While `shadow`:
@@ -237,8 +237,8 @@ accepted post, and emits `editorial.pub_live` (`confirmed = 1`) without resendin
 Simple cannot verify it and escalates to `pub_waits_person` (`reason = 2`) for a person to record the link.
 
 **Far side accepts and later removes the post.** The publication already reached `editorial.pub_live`.
-On a `listing` channel, a later `watch` read-back fails to find `remote_id` and emits `watch.removed` plus
-`notify.raise` (keeping `pub_live` unchanged per [records.md](records.md) §8 question 3).
+On a `listing` channel, a later `chan_watch` read-back fails to find `remote_id` twice in a row and emits
+`channels.gone` plus `channels.alert` (keeping `pub_live` unchanged per [records.md](records.md) §8 question 3).
 Simple never automatically reposts a removed publication; a person decides whether to withdraw the post or draft
 a new revision (`revision + 1`) for fresh approval.
 
@@ -251,7 +251,7 @@ If refresh fails (`captured = 0`, HTTP 400, or `BAD_ANSWER`), the channel stays 
 affected post to `pub_waits_person` (`reason = 4`), `notify.raise` fires, and other channels continue unaffected.
 
 **Person withdraws the post while its publication is in flight.** `posts` accepts `editorial.post_withdrawn`
-(`reason = 1`, `by = 2`), because `scheduled -> withdrawn` is allowed ([records.md](records.md) §3).
+(`reason = 1`, `actor = 2`), because `scheduled -> withdrawn` is allowed ([records.md](records.md) §3).
 Because `outcall.request` is already in flight, Simple cannot cancel the wire call in progress.
 When `outcall.done` arrives, the publication still settles honestly into `pub_live`, `pub_failed`, or `pub_unknown`
 (never dropped or forced back to `due`).
@@ -266,9 +266,9 @@ path when `CAN_DELETE = 1`, or asks a person to remove it when `CAN_DELETE = 0`.
    - Recommendation: **(b)** before catalog lock to avoid a second config entry; **(a)** after lock so existing
      records stay unchanged.
 2. **Report event entries from `chan_sync` to `publications`.**
-   - Options: (a) add small internal report entries (`pub_report_in_flight`, `pub_report_done`) carrying `pub_id`,
-     `call_seq`, `outcome`, `http_status`, `remote_id`/`url`; (b) let `publications` fold `outcall.go`/`outcall.done`
-     directly via cross-subsystem selectors.
+   - Options: (a) add small internal report entries (`editorial.pub_flight_report`, `editorial.pub_live_report`,
+     `editorial.pub_failed_report`, `editorial.pub_unknown_report`, `editorial.pub_wait_report`); (b) let
+     `publications` fold `outcall.go`/`outcall.done` directly via cross-subsystem selectors.
    - Recommendation: **(a)**, matching `records.md` §6 ("reports to `editorial`/`watch`") and keeping `publications`
      decoupled from `outcall.queue` internals.
 3. **`pub_failed.retryable` on HTTP 429.**
@@ -291,3 +291,11 @@ path when `CAN_DELETE = 1`, or asks a person to remove it when `CAN_DELETE = 0`.
    - Options: (a) 5 checks at 60, 120, 240, 480, 900 s (total ~30 min), then `pub_waits_person`;
      (b) fill the full `checks_done` cap (16 checks).
    - Recommendation: **(a)**, surfacing stuck publications to a person within 30 minutes instead of hours.
+
+## Built so far and open gaps
+
+- §1: `channels` (`chan_sync`, `chan_watch`, codecs, `outcall.queue`) is not wired into `posting_system` yet (`systems/posting/system`).
+- §5: `notify.raise` `0x0B01` is not emitted on queue saturation; `chan_sync` and `chan_watch` emit `channels.alert` instead (`systems/posting/channels`).
+- §6: `drafting` and automatic edit/delete calls for live posts with `CAN_EDIT`/`CAN_DELETE` are not built (`systems/posting/editorial`).
+- §8: `chan_sync` classifies `CHANNELS_OP_TOKEN_REFRESH` answers but does not send a refresh on HTTP 401 (`systems/posting/channels/chan_sync`).
+- §8: `tools/postshadow` compares an existing raw log against an export offline; no live cutover wiring exists (`tools/postshadow`).

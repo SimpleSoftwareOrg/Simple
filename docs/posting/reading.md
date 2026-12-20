@@ -1,6 +1,6 @@
 # Reading inbound messages: data classes, retention, and the reader/actor split
 
-*Status: design note (issue 360). No code, wire format, or automatic replies.*
+*Status: design note (issue 360). `systems/inbox` is merged (system 8); no `apps/club` wiring or MCP tool yet.*
 
 Simple's posting system handles outbound **posts** and **publications** approved by a person.
 A later step reads inbound guest text (direct messages, comments, and reviews) into one list so a person can answer.
@@ -69,11 +69,11 @@ All times come from the host event header (`time_us`) so replay produces identic
 | `new` | Inbound message arrived and is unread | Ingest adapter or MCP worker submit | (created) |
 | `seen` | An authorised person opened or read it | Active owner (or granted responder) | `new` |
 | `answered` | Approved reply sent and confirmed by actor | Actor result event after owner approval and recipient confirm | `new`, `seen` |
-| `dismissed` | No reply needed (e.g. spam or closed elsewhere) | Active owner (or granted responder) | `new`, `seen` |
-| `expired` | Retention deadline reached or owner erased it | Clock sweep module, or owner erasure tool | `new`, `seen`, `answered`, `dismissed` |
+| `dropped` | No reply needed (e.g. spam or closed elsewhere) | Active owner (or granted responder) | `new`, `seen` |
+| `removed` | Retention deadline reached or owner erased it | Clock sweep module, or owner erasure tool | `new`, `seen`, `answered`, `dropped` |
 
 - A failed send leaves the message `seen` (not `answered`) so a person can decide whether to retry.
-- `expired` is terminal. Neither an external source nor a model may resurrect, dismiss, or answer a message.
+- `removed` is terminal. Neither an external source nor a model may resurrect, drop, or answer a message.
 - A model never causes any state transition. It only proposes a summary, label, or draft blob.
 
 ## 3. Minimisation and explicit person linking
@@ -148,7 +148,7 @@ and private reverse-engineered endpoints are forbidden.
 
 Duplicate rules:
 - The dedup selector stores a keyed SHA-256 digest of `(channel, external_id)` using a rotating key (90-day window).
-- A duplicate inside the window is an idempotent no-op. It does not create a second message or resurrect an `expired` one.
+- A duplicate inside the window is an idempotent no-op. It does not create a second message or resurrect a `removed` one.
 - If a notification e-mail lacks a site message id, the worker computes the digest from the `Message-ID` header before
   dropping all headers.
 
@@ -207,7 +207,7 @@ Where law or operator policy requires disclosure, a reply drafted with a model c
 
 | Target | Trigger |
 | --- | --- |
-| Message body, raw sender mark, channel thread id, model summary | 30 days after arrival, or 7 days after `answered`/`dismissed` (earlier wins) |
+| Message body, raw sender mark, channel thread id, model summary | 30 days after arrival, or 7 days after `answered`/`dropped` (earlier wins) |
 | Unapproved drafted reply | 7 days after creation, or immediately on approve, dismiss, or expire |
 | Approved reply text blob | 90 days after send (unless shortened by operator config) |
 | All blobs of a thread | Immediately when an owner executes an erasure request |
@@ -215,7 +215,7 @@ Where law or operator policy requires disclosure, a reply drafted with a model c
 ### How it runs
 
 - Pure posting modules compare each record's `expires_at_s` against the clock tick's time (`lib/drv/clock`, asked clock)
-  and emit `expired` events. Replay sees the same ticks and head times, so state is deterministic.
+  and emit `removed` events. Replay sees the same ticks and head times, so state is deterministic.
 - The sweep driver runs on schedule (e.g. hourly or nightly), immediately after an owner erasure event, and at startup
   to finish any interrupted pass.
 - It uses a fate callback modeled on `cases_media_fate`: `0` unknown, `1` used by any live record, `2` referenced only
@@ -227,7 +227,7 @@ Where law or operator policy requires disclosure, a reply drafted with a model c
 
 A deterministic test runs on `lib/sim/hostsim`, `lib/sim/simclock`, and `lib/sim/simfs` (like `club_media_test` and
 `cases_gate_fate_test`) with invented fixtures:
-1. Seed messages: open past 30 days, `answered` past 7 days, `dismissed` past 7 days, active 1-day-old, an unapproved
+1. Seed messages: open past 30 days, `answered` past 7 days, `dropped` past 7 days, active 1-day-old, an unapproved
    draft past 7 days, an approved reply at 89 and 90 days, and two messages sharing identical body bytes.
 2. Advance `simclock` to 1 second before each deadline: blobs remain readable and fate is `1`.
 3. Advance to the deadline: `clock.tick` fires, state becomes `expired`, fate becomes `2`, sweep deletes the blob, and
@@ -235,7 +235,7 @@ A deterministic test runs on `lib/sim/hostsim`, `lib/sim/simclock`, and `lib/sim
 4. Trigger an owner erasure: target blobs disappear immediately before the deadline.
 5. Inject `SIMFS_FAULT_DIE` at every sweep step: restart finishes cleanly with no torn file and no live blob deleted.
 6. Scan the raw event log: zero plaintext bytes of any body, sender mark, channel thread id, or reply text appear.
-7. Replay the log: identical `expired` states byte for byte.
+7. Replay the log: identical `removed` states byte for byte.
 
 ## 9. Operator duties outside the code
 
@@ -270,3 +270,17 @@ Before enabling inbound reading in any deployment, the operator must have four i
    tombstone with rotating key. **Recommendation:** (b).
 10. **Audit log retention.** Options: (a) indefinite metadata-only events (matches §9 and `cases.audit`); (b) rolling file
     outside the event log. **Recommendation:** (a), with no message text, sender mark, or thread id ever logged.
+
+## Built so far and open gaps
+
+- §1: no per-text removable blob slicer driver exists; `sources.text_span` points into the full answer blob (`systems/inbox/sources`).
+- §2: `mail.thread_opened`, `mail.message_received`, and `mail.reply_drafted` omit `person_id`, `summary`, `label`,
+  `expires_at_s`, and `message_id` (`systems/inbox/mail/catalog`).
+- §2: answer windows (`mail.set_answer_window`) are per-channel (`0..31536000` s, default `0`), not per-record
+  (`systems/inbox/mail/catalog`, `systems/inbox/mail/replies`).
+- §3: explicit person linking (`link_thread_person`, `thread.linked`) is not built (`systems/inbox/mail`).
+- §4: reader and drafting models, outbound reply sender, and `apps/club` wiring are not built (`systems/inbox`).
+- §5: social page API, notification e-mail ingest, and an ingest-only MCP caller class are not built (`systems/inbox/sources`, `lib/mod/mcpserve`).
+- §6: `house_access` role checks, metadata-only read audit, and `apps/club/reads` regression are not built (`systems/inbox/mail/messages`).
+- §7: `mail.reply_approved` stores `disclosure` (`0..1`), not `model_drafted` or `disclosure_version` (`systems/inbox/mail/catalog`).
+- §8: `sources` `outcall.queue` fan-out raises `inbox.system` `step_bytes` to 2,097,152 B (`systems/inbox/system`).
