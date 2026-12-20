@@ -20,12 +20,12 @@ service number is `CHANNELS_SERVICE_PHOTO_NET` (`5`).
 | `CHANNELS_OP_CHECK` (4) | 1 | `GET /v21.0/<container-id>?fields=status_code` | empty |
 | `CHANNELS_OP_PUBLISH_STEP` (6) | 2 | `POST /v21.0/<IDENTITY IG_USER_ID>/media_publish` | `creation_id=<pct>` |
 | `CHANNELS_OP_CHECK` (4) | 0 or 2 | `GET /v21.0/<IDENTITY IG_USER_ID>/media?fields=id,caption,timestamp,permalink&limit=10` | empty |
-| `EDIT`, `DELETE`, `TOKEN_REFRESH`, `NONE` | any | refused locally before any call | `OUTCALL_OUTCOME_REFUSED`, `error_code = INSTAGRAM_REFUSE_UNSUPPORTED_OP` |
+| `EDIT`, `DELETE`, `TOKEN_REFRESH`, `NONE` | any | refused locally before any call | `OUTCALL_OUTCOME_REFUSED`, `error_code = CHANNELS_REFUSE_UNSUPPORTED_OP` |
 
 Every request uses `Authorization: Bearer <SECRET IG_ACCESS_TOKEN>` via `lib/fmt/cred` templates. The token never
 appears in any emitted event or state. The IG user id is taken from `EDITORIAL_ROUTE_ID_USER` (`7`) or
 `EDITORIAL_ROUTE_ID_ACCOUNT` (`3`) in `"posting.content"` when present, falling back to `CRED_IDENTITY("IG_USER_ID")`.
-Form fields are percent-encoded with `lib/fmt/pct`.
+Form fields are percent-encoded with an internal RFC 3986 encoder (`pct_append` in `src/instagram_common.c`).
 
 ## Limits and local refusals
 
@@ -39,7 +39,10 @@ Form fields are percent-encoded with `lib/fmt/pct`.
   `done_arg.error_code` set to a shared `CHANNELS_REFUSE_*` value (`1` unsupported op, `2` content missing, `3` over limit,
   `4` bad route).
 - On `REFUSED` with a Graph error `"message"`, `instagram_on_answered` emits `channels.refusal_text` (sanitized via
-  `channels_sanitize_refusal`, up to 128 bytes) before `outcall.result`.
+  `channels_sanitize_refusal`, up to 128 bytes) directly before `outcall.result`.
+- On `CHECK` listing answers without an explicit `calls->target`, `instagram_on_answered` fills the check prefix
+  (up to 64 bytes) and `start_utc` from approved `"posting.content"`, returning `CHECK_UNSURE` when missing or
+  unapproved and `CHECK_ABSENT` when captions do not match.
 
 ## Answer classification
 
@@ -62,8 +65,8 @@ Form fields are percent-encoded with `lib/fmt/pct`.
 - `channels_done_arg` (48 B) has no URL field, so `outcall.result` carries `remote_id` only; `instagram_parse_answer`
   also returns `permalink` in `instagram_parse_outcome`.
 - `channels_catalog.h` has no distinct "not supported" or "wait" outcome code: unsupported ops use
-  `OUTCALL_OUTCOME_REFUSED` with `error_code = INSTAGRAM_REFUSE_UNSUPPORTED_OP`, and container-not-ready (`9007` /
-  `2207027`) uses `OUTCALL_OUTCOME_LIMITED`.
+  `OUTCALL_OUTCOME_REFUSED` with `error_code = CHANNELS_REFUSE_UNSUPPORTED_OP` (`1`), and container-not-ready
+  (`9007` / `2207027`) uses `OUTCALL_OUTCOME_LIMITED`.
 - `instagram_glue_2.c` lists `CHANNELS_OUTCALL_REQUEST` in `instagram_answered_emits` because `tools/evborders.py`
   requires every kind reserved in the first glue file of a family to appear in sibling glue emit tables.
 - Caption limit `2200` and hashtag limit `30` match `docs/posting/channels.md`; mention limit `20` is not a field

@@ -108,21 +108,40 @@ static void emit_ig_refusal(ev_out *evout, const instagram_call_record *row, con
     ev_commit(evout);
 }
 
+static const instagram_check_target *fill_ig_check_target(const ev_view *evview, const instagram_call_record *row,
+                                                          instagram_parse_work *work,
+                                                          instagram_check_target *room) {
+    size_t copy_len;
+    if (row->operation != CHANNELS_OP_CHECK || row->step == CHANNELS_STEP_CONTAINER) return NULL;
+    if (!posting_content_lookup(instagram_read_content(evview), row->pub_id, &work->view_room)) return NULL;
+    if (work->view_room.approved == 0 || work->view_room.text.ptr == NULL || work->view_room.text.len == 0) {
+        return NULL;
+    }
+    copy_len = work->view_room.text.len;
+    if (copy_len > INSTAGRAM_CHECK_PREFIX_BYTES) copy_len = INSTAGRAM_CHECK_PREFIX_BYTES;
+    memset(room, 0, sizeof *room);
+    room->start_utc = row->start_utc;
+    room->prefix_bytes = instagram_to_u8(copy_len);
+    room->has_target = 1u;
+    memcpy(room->prefix, work->view_room.text.ptr, copy_len);
+    return room;
+}
+
 void instagram_on_answered(const ev_view *evview, const ev_head *head, const outcall_answered *event, ev_out *evout) {
     const instagram_calls *calls = instagram_read_calls(evview);
     const instagram_call_record *row;
     instagram_parse_work *work = parse_work_of(evout);
+    instagram_check_target target_room;
     instagram_parse_input input;
+    void *raw_scratch = work;
     (void)head;
     if (calls == NULL || event->go_seq == 0 || work == NULL) return;
     row = find_call(calls, event->go_seq);
     if (row == NULL) return;
-    input.record = row;
-    input.target = calls->target.has_target != 0 ? &calls->target : NULL;
-    input.event = event;
-    void *raw_scratch = work;
-    input.scratch = raw_scratch;
-    input.body = body_of(evview, event);
+    input = (instagram_parse_input){.record = row, .event = event, .scratch = raw_scratch,
+                                    .body = body_of(evview, event)};
+    input.target = calls->target.has_target != 0 ? &calls->target
+                                                 : fill_ig_check_target(evview, row, work, &target_room);
     instagram_parse_answer(&input, &work->outcome);
     emit_ig_refusal(evout, row, &work->outcome);
     (void)instagram_emit_result(evout, &work->outcome.result);

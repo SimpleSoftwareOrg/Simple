@@ -43,11 +43,22 @@ static bool answer_body_of(const ev_view *view, const outcall_answered *event, c
     return true;
 }
 
-static gbp_parse_work *work_of(ev_out *out) {
+static gbp_parse_work *work_of(ev_out *out, posting_content_view **view_room) {
     uint32_t bytes = 0;
-    gbp_parse_work *work = ev_scratch(out, &bytes);
-    if (work == NULL || bytes < sizeof *work) return NULL;
-    return work;
+    void *base = ev_scratch(out, &bytes);
+    unsigned char *area = base;
+    if (base == NULL || bytes < sizeof(gbp_parse_work) + sizeof(posting_content_view)) return NULL;
+    *view_room = (void *)(area + sizeof(gbp_parse_work));
+    return base;
+}
+
+static void fill_gbp_check_expect(const ev_view *evview, const gbp_parse_book *book,
+                                  posting_content_view *view_room, gbp_parse_input *input) {
+    if (book->operation != CHANNELS_OP_CHECK || input->has_expect != 0) return;
+    if (!posting_content_lookup(gbp_read_content(evview), book->pub_id, view_room)) return;
+    if (view_room->approved == 0 || view_room->event_title.len == 0 || view_room->event_title.ptr == NULL) return;
+    input->expect = (gbp_check_expect){.title = view_room->event_title, .call_start_utc = book->call_start_utc};
+    input->has_expect = 1u;
 }
 
 static void decide_answered(const ev_view *view, gbp_parse_work *work, gbp_parse_input *input) {
@@ -82,13 +93,15 @@ static void emit_gbp_refusal(ev_out *evout, const gbp_parse_book *book, const gb
 void gbp_on_outcall_answered(const ev_view *evview, const ev_head *head, const outcall_answered *event, ev_out *evout) {
     const gbp_parse_state *state = gbp_read_calls(evview);
     const gbp_parse_book *book = gbp_find_call(state, event->go_seq);
-    gbp_parse_work *work = work_of(evout);
+    posting_content_view *view_room = NULL;
+    gbp_parse_work *work = work_of(evout, &view_room);
     gbp_parse_input input;
     (void)head;
     if (book == NULL || book->answered != 0 || work == NULL) return;
     memset(&input, 0, sizeof input);
     input.answered = *event;
     input.operation = book->operation;
+    fill_gbp_check_expect(evview, book, view_room, &input);
     memset(work, 0, sizeof *work);
     decide_answered(evview, work, &input);
     emit_gbp_refusal(evout, book, &work->detail);

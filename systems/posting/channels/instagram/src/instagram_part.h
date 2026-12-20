@@ -106,6 +106,7 @@ typedef struct instagram_parse_work {
     instagram_list_walk list_walk;
     instagram_list_verdict list_verdict;
     instagram_parse_outcome outcome;
+    posting_content_view view_room;
 } instagram_parse_work;
 
 typedef struct instagram_status_verdict {

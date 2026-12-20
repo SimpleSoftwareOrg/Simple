@@ -126,6 +126,37 @@ static void fb_seed_pub(const posting_content_view *item) {
     bench_pc_state.channel_route_ids[FACEBOOK_CHANNEL_SLOT - 1u] = item->route_ids;
 }
 
+static void fb_copy_one_image(const posting_content_view *item, posting_content_post *post,
+                              posting_content_event *event_row, uint8_t idx) {
+    const posting_content_image *src = &item->images[idx];
+    calendar_image_row *dst = &event_row->images[idx];
+    memcpy(post->images + (size_t)idx * EDITORIAL_IMAGE_NAME_BYTES, src->variant, src->variant_len);
+    dst->order = idx;
+    dst->var_len = src->variant_len;
+    dst->url_len = src->url_len;
+    memcpy(dst->variant, src->variant, src->variant_len);
+    if (src->url_len > 0) memcpy(dst->url, src->url, src->url_len);
+}
+
+static void fb_seed_images(const posting_content_view *item, posting_content_post *post) {
+    posting_content_event *event_row = &bench_pc_state.events[0];
+    static const char base[] = "https://img.example.test/";
+    size_t base_len = sizeof base - 1u;
+    if (item->image_count == 0) return;
+    bench_pc_state.has_image_base = 1u;
+    memcpy(&bench_pc_state.image_base_bytes, &base_len, sizeof bench_pc_state.image_base_bytes);
+    memcpy(bench_pc_state.image_base, base, base_len);
+    event_row->used = 1u;
+    event_row->has_images = 1u;
+    event_row->event_id[0] = 0xCCu;
+    event_row->images_count = item->image_count;
+    post->event_id[0] = 0xCCu;
+    post->image_count = item->image_count;
+    for (uint8_t idx = 0; idx < item->image_count && idx < POSTING_CONTENT_IMAGES_MAX; idx++) {
+        fb_copy_one_image(item, post, event_row, idx);
+    }
+}
+
 void bench_set_content(const posting_content_view *item) {
     posting_content_post *post = &bench_pc_state.posts[0];
     uint16_t text_len = 0;
@@ -140,6 +171,7 @@ void bench_set_content(const posting_content_view *item) {
     post->has_approval = item->approved;
     post->text_bytes = text_len;
     if (text_len > 0) memcpy(post->text, item->text.ptr, text_len);
+    fb_seed_images(item, post);
     fb_fill_hash(post);
     fb_seed_pub(item);
 }

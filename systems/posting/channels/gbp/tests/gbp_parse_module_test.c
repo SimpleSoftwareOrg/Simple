@@ -93,10 +93,43 @@ static void t_module_emits_refusal_text_before_result(ctest_t *test) {
     CHECK_EQ_U64(test, result.outcome, OUTCALL_OUTCOME_REFUSED);
 }
 
+static uint8_t run_gbp_check(ctest_t *test, const char *body) {
+    uint64_t go_seq = gbp_pbench_fold_go(GBP_SERVICE, CHANNELS_OP_CHECK, GBP_PBENCH_CALL);
+    outcall_answered answered;
+    outcall_result result;
+    channels_done_arg done;
+    memset(&answered, 0, sizeof answered);
+    answered.go_seq = go_seq;
+    answered.status = 200;
+    answered.exchanged = 1;
+    CHECK_EQ_I64(test, gbp_pbench_step_answered(&answered, core_str_from_cstr(body)), EVTEST_OK);
+    CHECK(test, gbp_pbench_result(&result));
+    CHECK_EQ_U64(test, result.outcome, OUTCALL_OUTCOME_OK);
+    done = gbp_pbench_done_of(&result);
+    return done.check_verdict;
+}
+
+static void t_module_check_verdicts_use_approved_content_title(ctest_t *test) {
+    static const char match_body[] =
+        "{\"localPosts\":[{\"name\":\"accounts/1/locations/2/localPosts/m9\",\"state\":\"LIVE\","
+        "\"createTime\":\"1970-01-01T00:00:05Z\",\"event\":{\"title\":\"Winter Show\"}}]}";
+    static const char wrong_body[] =
+        "{\"localPosts\":[{\"name\":\"accounts/1/locations/2/localPosts/m9\",\"state\":\"LIVE\","
+        "\"createTime\":\"1970-01-01T00:00:05Z\",\"event\":{\"title\":\"Other Event\"}}]}";
+    CHECK(test, gbp_pbench_open());
+    gbp_pbench_seed_content("Winter Show", 1u);
+    CHECK_EQ_U64(test, run_gbp_check(test, match_body), 1);
+    CHECK_EQ_U64(test, run_gbp_check(test, wrong_body), 2);
+    gbp_pbench_seed_content("Winter Show", 0u);
+    CHECK_EQ_U64(test, run_gbp_check(test, match_body), 3);
+}
+
 CTEST_SUITE("gbp_parse_module",
             {"module_claims_service_3_go_and_ignores_unknown_seq",
              t_module_claims_service_3_go_and_ignores_unknown_seq},
             {"module_ignores_other_service_and_clears_on_start", t_module_ignores_other_service_and_clears_on_start},
             {"module_reports_no_secret_and_handles_missing_driver_secret",
              t_module_reports_no_secret_and_handles_missing_driver_secret},
-            {"module_emits_refusal_text_before_result", t_module_emits_refusal_text_before_result})
+            {"module_emits_refusal_text_before_result", t_module_emits_refusal_text_before_result},
+            {"module_check_verdicts_use_approved_content_title",
+             t_module_check_verdicts_use_approved_content_title})

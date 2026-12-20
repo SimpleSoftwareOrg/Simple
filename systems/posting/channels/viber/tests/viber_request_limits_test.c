@@ -51,25 +51,19 @@ static void setup_case(bool with_desc, const char *text) {
 }
 
 static void t_cyrillic_text_at_and_over_descriptor_limit_768(ctest_t *test) {
-    outcall_go req;
     viber_bench_repeat_cyrillic(cyrillic_text, 768);
     setup_case(true, cyrillic_text);
-    viber_bench_init_go(&req, 20, 2, 1);
-    viber_bench_run_request(&view_slot, &req, &cap_slot);
-    CHECK_EQ_U64(test, cap_slot.kind, CHANNELS_OUTCALL_REQUEST);
+    check_request_error(test, 1);
     viber_bench_repeat_cyrillic(cyrillic_text, 769);
     setup_case(true, cyrillic_text);
     check_request_error(test, 3);
 }
 
 static void t_cyrillic_caption_at_and_over_limit_768(ctest_t *test) {
-    outcall_go req;
     viber_bench_repeat_cyrillic(cyrillic_text, 768);
     setup_case(true, cyrillic_text);
     viber_bench_set_pic(&view_slot, "https://media.example.test/p.jpg");
-    viber_bench_init_go(&req, 20, 2, 1);
-    viber_bench_run_request(&view_slot, &req, &cap_slot);
-    CHECK_EQ_U64(test, cap_slot.kind, CHANNELS_OUTCALL_REQUEST);
+    check_request_error(test, 1);
     viber_bench_repeat_cyrillic(cyrillic_text, 769);
     setup_case(true, cyrillic_text);
     viber_bench_set_pic(&view_slot, "https://media.example.test/p.jpg");
@@ -77,13 +71,10 @@ static void t_cyrillic_caption_at_and_over_limit_768(ctest_t *test) {
 }
 
 static void t_ascii_text_at_and_over_fallback_limit_7000(ctest_t *test) {
-    outcall_go req;
     memset(cyrillic_text, 'x', 7000);
     cyrillic_text[7000] = '\0';
     setup_case(false, cyrillic_text);
-    viber_bench_init_go(&req, 20, 2, 1);
-    viber_bench_run_request(&view_slot, &req, &cap_slot);
-    CHECK_EQ_U64(test, cap_slot.kind, CHANNELS_OUTCALL_REQUEST);
+    check_request_error(test, 1);
     cyrillic_text[7000] = 'y';
     cyrillic_text[7001] = '\0';
     setup_case(false, cyrillic_text);

@@ -43,7 +43,11 @@ c_test(
 c_test(
     name = "desk_jobs_capacity_test",
     srcs = ["tests/desk_jobs_capacity_test.c"],
-    deps = [":helpers"],
+    deps = [
+        ":helpers",
+        "//lib/mod/clock/catalog:catalog",
+        "//systems/posting/shared/posting_content:posting_content",
+    ],
 )
 
 c_test(

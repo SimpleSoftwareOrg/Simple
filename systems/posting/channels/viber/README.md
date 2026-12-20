@@ -13,8 +13,14 @@ The channel slot is `2` (`CHANNELS_SLOT_BROADCAST`), service is `2` (`CHANNELS_S
 
 ## Request codec
 
-Requests use `POST /pa/post` on `chatapi.viber.com` with `Content-Type: application/json` and `to_blob = 0`.
-The auth template names the secret reference only: `GROUP(LITERAL("X-Viber-Auth-Token: "), SECRET("VIBER_AUTH_TOKEN"))`.
+`viber_on_go` checks `posting.content`, limits, routes, and operations, then refuses every Viber call before sending
+with `OUTCALL_OUTCOME_REFUSED` (`1`), `exchanged = 0`, `http_status = 0`, `CHANNELS_DONE_FLAG_NOT_SENT` (`2`), and
+`CHANNELS_REFUSE_UNSUPPORTED_OP` (`1`). It never emits `outcall.request` while the transport cannot send the
+`X-Viber-Auth-Token` header verbatim.
+
+The internal request builder (`src/viber_request_body.c`) targets `POST /pa/post` on `chatapi.viber.com` with
+`Content-Type: application/json` and `to_blob = 0`.
+Its auth template names the secret reference only: `GROUP(LITERAL("X-Viber-Auth-Token: "), SECRET("VIBER_AUTH_TOKEN"))`.
 No credential byte ever enters an event, state, scratch buffer, or test expectation.
 
 - `CHANNELS_OP_SEND` (`1`) with no media builds `{"from":"<member>","type":"text","text":"<escaped>"}`.
@@ -75,8 +81,10 @@ On `REFUSED` with a non-empty `status_message`, `viber_on_answered` emits `chann
 
 ## Known gaps outside this package
 
-- `lib/io/httpsx/src/request.c` unconditionally writes `Authorization: ` before `outcall_request.auth`, and `lib/mod/outcall/catalog/outcall_catalog.h` has no header-name field.
-  Sending `X-Viber-Auth-Token: <token>` verbatim on the wire requires extending those files outside this task's allowed paths.
+- `lib/io/httpsx/src/request.c` unconditionally writes `Authorization: ` before `outcall_request.auth`, and
+  `lib/mod/outcall/catalog/outcall_catalog.h` has no header-name field. Because `lib/fmt/cred` cannot name a custom
+  header either, `viber_on_go` refuses before any call with `CHANNELS_REFUSE_UNSUPPORTED_OP` (`1`) instead of sending
+  the token inside `Authorization: `.
 
 ## Assumed, to check against the live service
 

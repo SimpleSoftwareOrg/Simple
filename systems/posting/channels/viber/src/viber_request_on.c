@@ -44,16 +44,10 @@ static uint32_t prepare_request(const ev_view *evview, const outcall_go *event, 
 
 void viber_on_go(const ev_view *evview, const ev_head *head, const outcall_go *event, ev_out *out) {
     viber_request_work *work;
-    outcall_request fixed;
-    unsigned char *tail;
     uint32_t err;
     if (event->service != VIBER_SERVICE) return;
     work = work_from_out(out);
     err = prepare_request(evview, event, work);
     if (err != CHANNELS_REFUSE_NONE) { emit_refused(out, head, err); return; }
-    viber_request_fill_fixed(work, head, event, &fixed);
-    tail = viber_emit_request(out, &fixed, viber_request_tail_bytes(work));
-    if (tail == NULL) return;
-    viber_request_write_tail(work, tail);
-    ev_commit(out);
+    emit_refused(out, head, CHANNELS_REFUSE_UNSUPPORTED_OP);
 }

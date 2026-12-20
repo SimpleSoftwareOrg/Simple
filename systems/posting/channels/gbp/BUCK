@@ -120,6 +120,7 @@ c_library(
     srcs = ["tests/gbp_parse_bench.c"],
     headers = ["tests/gbp_parse_bench.h"],
     deps = [
+        "//lib/fmt/sha256:sha256",
         "//lib/rt/evplan:evplan",
         "//systems/posting/editorial/catalog:catalog",
         "//systems/posting/foreign:foreign",

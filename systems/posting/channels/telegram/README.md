@@ -26,9 +26,9 @@ The bot token is named only by secret reference and never appears in any event, 
 | `CHANNELS_OP_EDIT` (2) | 0 | `/editMessageText` | `{"chat_id":"...","message_id":N,"text":"..."}` |
 | `CHANNELS_OP_EDIT` (2) | 1 | `/editMessageCaption` | `{"chat_id":"...","message_id":N,"caption":"..."}` |
 | `CHANNELS_OP_DELETE` (3) | any | `/deleteMessage` | `{"chat_id":"...","message_id":N}` |
-| `CHANNELS_OP_CHECK` (4) | any | refused | `OUTCALL_OUTCOME_REFUSED`, `NOT_SENT`, `error_code = 1` (`NOT_SUPPORTED`) |
-| `CHANNELS_OP_TOKEN_REFRESH` (5) | any | refused | `OUTCALL_OUTCOME_REFUSED`, `NOT_SENT`, `error_code = 1` (`NOT_SUPPORTED`) |
-| `CHANNELS_OP_PUBLISH_STEP` (6) | any | refused | `OUTCALL_OUTCOME_REFUSED`, `NOT_SENT`, `error_code = 1` (`NOT_SUPPORTED`) |
+| `CHANNELS_OP_CHECK` (4) | any | refused | `OUTCALL_OUTCOME_REFUSED`, `NOT_SENT`, `error_code = 1` (`CHANNELS_REFUSE_UNSUPPORTED_OP`) |
+| `CHANNELS_OP_TOKEN_REFRESH` (5) | any | refused | `OUTCALL_OUTCOME_REFUSED`, `NOT_SENT`, `error_code = 1` (`CHANNELS_REFUSE_UNSUPPORTED_OP`) |
+| `CHANNELS_OP_PUBLISH_STEP` (6) | any | refused | `OUTCALL_OUTCOME_REFUSED`, `NOT_SENT`, `error_code = 1` (`CHANNELS_REFUSE_UNSUPPORTED_OP`) |
 
 Text and caption are sent as plain text with no `parse_mode`. Strings are JSON-encoded with `lib/fmt/jw`
 (quotes, backslashes, control bytes as `\u00xx`, valid UTF-8 including Cyrillic passed through verbatim).
@@ -39,8 +39,8 @@ Text and caption are sent as plain text with no `parse_mode`. Strings are JSON-e
 - Caption limit (`sendPhoto`, `editMessageCaption`): 0 to 1,024 characters.
 - Text byte buffer limit: 8,192 bytes (holds 4,096 Cyrillic characters or 2,048 4-byte emoji).
 - Escaped JSON body limit: 16,384 bytes (`CRED_BODY_MAX`).
-- When `posting_content_view.has_desc != 0` and `desc.text_max > 0` is lower than 4,096 (or 1,024 for captions),
-  the descriptor limit applies.
+- When `posting_content_view.has_desc != 0` and `desc.text_max_chars > 0` (or `desc.caption_max_chars > 0` for photos)
+  is lower than 4,096 (or 1,024 for captions), the descriptor limit applies.
 - For `SEND` and `EDIT`, `posting_content_view.approved` must be `1`. `DELETE` ignores approval state.
 - Characters are counted in UTF-16 code units using `lib/fmt/jutf8`: 1..3-byte UTF-8 sequences count as 1,
   4-byte sequences count as 2. Invalid UTF-8 is refused before any call.
@@ -92,7 +92,8 @@ Every driver failure, `5xx`, garbled body, and ambiguous response reports `excha
 | Any other status or bad JSON shape | `BAD_ANSWER` (4) | `EXCHANGED` | Treated as unknown |
 
 On `REFUSED` or `TOO_LARGE` with a non-empty far-side `description`, `telegram_on_answered` emits
-`channels.refusal_text` (sanitized via `channels_sanitize_refusal`, up to 128 bytes) before `outcall.result`.
+`channels.refusal_text` (sanitized via `channels_sanitize_refusal`, up to 128 bytes) directly before `outcall.result`.
+Echoed secrets are blocked by `lib/drv/https` before `outcall.answered` (`HTTPS_BAD_ANSWER` with empty body).
 
 ## State and selectors
 

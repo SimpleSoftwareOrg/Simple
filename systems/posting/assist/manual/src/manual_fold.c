@@ -97,11 +97,24 @@ void manual_manual_on_pub_due(void *raw_state, const ev_head *head, const editor
     if (!queue_pending_due(state, event)) mark_unapplied(state);
 }
 
+static void clear_first_pending(manual_state *state) {
+    for (uint32_t idx = 0; idx < MANUAL_PENDING_CAP; idx++) {
+        if (state->pending_used[idx] != 0) {
+            state->pending_used[idx] = 0;
+            memset(&state->pending_due[idx], 0, sizeof state->pending_due[idx]);
+            if (state->pending_count > 0) state->pending_count -= 1u;
+            return;
+        }
+    }
+}
+
 void manual_manual_on_clock_tick(void *raw_state, const ev_head *head, const clock_tick *event) {
     manual_state *state = raw_state;
     (void)head;
     (void)event;
-    if (state != NULL) state->wake_s = 0;
+    if (state == NULL) return;
+    state->wake_s = 0;
+    clear_first_pending(state);
 }
 
 void manual_manual_on_clock_wake(void *raw_state, const ev_head *head, const clock_wake *event) {

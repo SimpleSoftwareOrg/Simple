@@ -70,7 +70,10 @@ Capture rules: `TAKEN access_token` and `PLAIN_NUMBER expires_in` (max 86,400, p
 | Malformed body / wrong shape / echo hit | `BAD_ANSWER` (4) | `exchanged` | never yields `OK` |
 
 On `REFUSED` with non-empty `error.message`, `gbp_module` emits sanitized `channels.refusal_text` (control bytes replaced with spaces,
-at most 128 bytes) before `outcall.result`.
+at most 128 bytes) directly before `outcall.result`.
+On `CHECK` answers, `gbp_on_outcall_answered` fills `expect.title` from approved `"posting.content"` `event_title` and
+`expect.call_start_utc` from `gbp_parse_book.call_start_utc`, returning `CHECK_PRESENT` only on match, `CHECK_ABSENT` on
+mismatch, and `CHECK_UNSURE` when approved content or title is missing.
 
 `channels_done_arg.remote_id` holds 36 bytes while a GBP `name` holds up to 128 bytes. If `name` fits in 36 bytes it is
 copied whole; otherwise the `<post-id>` after `/localPosts/` is copied if it fits. If neither fits, `SEND`/`EDIT`

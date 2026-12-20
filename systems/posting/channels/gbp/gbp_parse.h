@@ -47,7 +47,7 @@ typedef struct gbp_parse_book {
     uint16_t operation;
     uint8_t channel;
     uint8_t answered;
-    uint8_t reserved[8];
+    int64_t call_start_utc;
 } gbp_parse_book;
 
 typedef struct gbp_parse_state {

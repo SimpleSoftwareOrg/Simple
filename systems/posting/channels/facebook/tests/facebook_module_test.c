@@ -164,6 +164,92 @@ static void t_module_refusal_emits_refusal_text_before_result(ctest_t *test) {
     CHECK_EQ_U64(test, result.outcome, 1);
 }
 
+static void add_view_image(posting_content_view *view, uint8_t slot, const char *variant, const char *url) {
+    size_t var_raw = strlen(variant);
+    size_t url_raw = strlen(url);
+    uint8_t var_len = 0u;
+    uint16_t url_len = 0u;
+    memcpy(&var_len, &var_raw, sizeof var_len);
+    memcpy(&url_len, &url_raw, sizeof url_len);
+    view->images[slot].variant_len = var_len;
+    view->images[slot].has_url = 1u;
+    view->images[slot].url_len = url_len;
+    memcpy(view->images[slot].variant, variant, var_len);
+    memcpy(view->images[slot].url, url, url_len);
+}
+
+static void check_photo_answer(ctest_t *test, uint64_t go_seq) {
+    static const char photo_ok[] = "{\"id\":\"999888777\",\"post_id\":\"100000000001_555666\"}";
+    size_t body_raw = sizeof photo_ok - 1u;
+    ev_head head;
+    const unsigned char *payload = NULL;
+    outcall_answered answered;
+    outcall_result result;
+    channels_done_arg done;
+    memset(&answered, 0, sizeof answered);
+    answered.go_seq = go_seq;
+    answered.status = 200;
+    answered.exchanged = 1;
+    memcpy(&answered.body_bytes, &body_raw, sizeof answered.body_bytes);
+    CHECK(test, bench_step_answered(&answered, core_str_from_cstr(photo_ok)));
+    CHECK_EQ_U64(test, bench_out_count(), 1);
+    CHECK(test, bench_out_at(0, &head, &payload));
+    CHECK_EQ_U64(test, head.kind, CHANNELS_OUTCALL_RESULT);
+    memcpy(&result, payload, sizeof result);
+    memcpy(&done, result.done_arg, sizeof done);
+    CHECK_EQ_U64(test, result.outcome, 0);
+    CHECK_EQ_MEM(test, done.remote_id, done.remote_id_bytes, "100000000001_555666", 19);
+}
+
+static outcall_request fb_photo_fixed;
+static bench_filled_request fb_photo_filled;
+
+static void t_module_send_photo_posts_to_photos_and_parses_photo_answer(ctest_t *test) {
+    uint64_t go_seq = 0;
+    ev_head head;
+    const unsigned char *payload = NULL;
+    outcall_go send_go = make_go(4, 1, NULL);
+    CHECK(test, bench_open());
+    load_send_view(FX_PAGE_ID, "Photo show tonight", 1u);
+    fb_view.image_count = 1u;
+    add_view_image(&fb_view, 0u, "poster", FX_IMAGE_URL);
+    bench_set_content(&fb_view);
+    CHECK(test, bench_step_go(&send_go, &go_seq));
+    CHECK_EQ_U64(test, bench_out_count(), 1);
+    CHECK(test, bench_out_at(0, &head, &payload));
+    CHECK_EQ_U64(test, head.kind, CHANNELS_OUTCALL_REQUEST);
+    memcpy(&fb_photo_fixed, payload, sizeof fb_photo_fixed);
+    CHECK(test, bench_fill_event(&fb_photo_fixed, payload + sizeof fb_photo_fixed,
+                                 head.len - (uint32_t)sizeof fb_photo_fixed, &fb_photo_filled));
+    CHECK(test, bench_str_is(fb_photo_filled.path, "/v21.0/100000000001/photos"));
+    CHECK(test, bench_str_is(fb_photo_filled.body,
+                             "url=https%3A%2F%2Fimg.example.test%2Fposter.jpg&message=Photo%20show%20tonight"));
+    check_photo_answer(test, go_seq);
+}
+
+static void t_module_send_multiple_images_is_refused(ctest_t *test) {
+    ev_head head;
+    const unsigned char *payload = NULL;
+    outcall_result result;
+    channels_done_arg done;
+    outcall_go send_go = make_go(4, 1, NULL);
+    CHECK(test, bench_open());
+    load_send_view(FX_PAGE_ID, "Two photos", 1u);
+    fb_view.image_count = 2u;
+    add_view_image(&fb_view, 0u, "poster", FX_IMAGE_URL);
+    add_view_image(&fb_view, 1u, "second", "https://img.example.test/second.jpg");
+    bench_set_content(&fb_view);
+    CHECK(test, bench_step_go(&send_go, NULL));
+    CHECK_EQ_U64(test, bench_out_count(), 1);
+    CHECK(test, bench_out_at(0, &head, &payload));
+    CHECK_EQ_U64(test, head.kind, CHANNELS_OUTCALL_RESULT);
+    memcpy(&result, payload, sizeof result);
+    memcpy(&done, result.done_arg, sizeof done);
+    CHECK_EQ_U64(test, result.outcome, 1);
+    CHECK_EQ_U64(test, done.error_code, 3);
+    CHECK_EQ_U64(test, done.flags, 2);
+}
+
 static void t_module_parses_delete_answer_and_ignores_after_restart(ctest_t *test) {
     uint64_t go_seq = 0;
     ev_head head;
@@ -201,5 +287,9 @@ CTEST_SUITE("facebook_module",
              t_module_refuses_unsupported_ops_and_ignores_other_services},
             {"module_refusal_emits_refusal_text_before_result",
              t_module_refusal_emits_refusal_text_before_result},
+            {"module_send_photo_posts_to_photos_and_parses_photo_answer",
+             t_module_send_photo_posts_to_photos_and_parses_photo_answer},
+            {"module_send_multiple_images_is_refused",
+             t_module_send_multiple_images_is_refused},
             {"module_parses_delete_answer_and_ignores_after_restart",
              t_module_parses_delete_answer_and_ignores_after_restart})
