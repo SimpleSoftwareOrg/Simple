@@ -1,0 +1,54 @@
+#ifndef SYSTEMS_POSTING_CHANNELS_CHAN_SYNC_TESTS_CHAN_SYNC_BENCH_H
+#define SYSTEMS_POSTING_CHANNELS_CHAN_SYNC_TESTS_CHAN_SYNC_BENCH_H
+
+#include <stdbool.h>
+#include <stdint.h>
+
+#include "lib/mod/clock/catalog/clock_catalog.h"
+#include "lib/mod/outcall/catalog/outcall_catalog.h"
+#include "lib/rt/evtest/evtest.h"
+#include "systems/posting/channels/catalog/channels_catalog.h"
+#include "systems/posting/channels/chan_sync/chan_sync.h"
+#include "systems/posting/editorial/catalog/editorial_catalog.h"
+
+enum {
+    BENCH_SYSTEM = 7,
+    BENCH_PUB_DUE_KIND = EV_SCOPE_FOREIGN * EV_SCOPE_KINDS + 0,
+    BENCH_CHANNEL_DESC_KIND = EV_SCOPE_FOREIGN * EV_SCOPE_KINDS + 1,
+    BENCH_CHANNEL_SET_KIND = EV_SCOPE_FOREIGN * EV_SCOPE_KINDS + 2,
+    BENCH_BASE_TIME_S = 1796032800
+};
+
+bool bench_open(void);
+const chan_sync_book *bench_book(void);
+void bench_set_time_s(int64_t time_s);
+void bench_set_unknown_time(void);
+bool bench_preset(const chan_sync_book *book);
+bool bench_fold(uint16_t kind, const void *payload, uint32_t len);
+bool bench_step(uint16_t kind, const void *payload, uint32_t len);
+bool bench_start(uint64_t starts);
+bool bench_tick(uint32_t missed);
+
+void bench_make_id(uint8_t out_id[CHANNELS_ID_BYTES], uint32_t number);
+bool bench_add_channel(uint8_t channel, uint8_t service, uint8_t outcome_class, uint16_t flags);
+bool bench_add_mode_channel(uint8_t channel, uint8_t mode, uint8_t outcome_class);
+bool bench_set_switch(uint8_t channel, uint8_t enabled);
+bool bench_set_channel_enabled(uint8_t channel, uint8_t enabled);
+bool bench_queue_pub(uint32_t pub_num, uint8_t channel, uint8_t mode);
+bool bench_answer(const outcall_done *done);
+outcall_done bench_make_done(uint32_t call, uint8_t service, uint16_t operation, uint8_t outcome);
+outcall_done bench_done_with_arg(const outcall_done *base, const channels_done_arg *arg);
+
+typedef struct bench_tail_buf {
+    void *fixed;
+    uint32_t fixed_len;
+    char *tail;
+    uint32_t tail_cap;
+} bench_tail_buf;
+
+uint32_t bench_out_count(void);
+uint32_t bench_count_kind(uint16_t kind);
+bool bench_find_output(uint16_t kind, uint32_t nth, void *out, uint32_t len);
+bool bench_find_output_tail(uint16_t kind, uint32_t nth, const bench_tail_buf *buf);
+
+#endif

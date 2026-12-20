@@ -1,0 +1,141 @@
+#include <stddef.h>
+#include <stdint.h>
+#include <string.h>
+
+#include "ctest/ctest.h"
+#include "systems/posting/channels/chan_sync/tests/chan_sync_bench.h"
+
+static void t_switch_starts_off_and_blocks_due_publication(ctest_t *test) {
+    chan_sync_waiting_info wait;
+    CHECK(test, bench_open());
+    CHECK(test, bench_add_channel(1, 1, EDITORIAL_CLASS_RECORD_ONLY, 0));
+    CHECK(test, !chan_sync_switch_is_on(bench_book(), 1));
+    CHECK(test, bench_queue_pub(10, 1, EDITORIAL_MODE_API));
+    CHECK(test, bench_tick(0));
+    CHECK_EQ_U64(test, bench_count_kind(CHANNELS_OUTCALL_WANT), 0);
+    CHECK_EQ_U64(test, bench_count_kind(CHANNELS_STARTED), 0);
+    wait = chan_sync_waiting(bench_book(), 1);
+    CHECK_EQ_U64(test, wait.total, 1);
+    CHECK_EQ_U64(test, wait.switch_off, 1);
+    CHECK_EQ_I64(test, wait.reason, CHAN_WAIT_SWITCH_OFF);
+}
+
+static void t_turning_switch_on_emits_one_outcall_want(ctest_t *test) {
+    outcall_want want;
+    channels_call_arg arg;
+    uint8_t expected_id[16];
+    CHECK(test, bench_open());
+    CHECK(test, bench_add_channel(3, 3, EDITORIAL_CLASS_LISTING, 0));
+    CHECK(test, bench_queue_pub(20, 3, EDITORIAL_MODE_API));
+    CHECK(test, bench_set_switch(3, 1));
+    CHECK(test, chan_sync_switch_is_on(bench_book(), 3));
+    CHECK(test, bench_tick(0));
+    CHECK_EQ_U64(test, bench_count_kind(CHANNELS_STARTED), 1);
+    CHECK_EQ_U64(test, bench_count_kind(CHANNELS_OUTCALL_WANT), 1);
+    CHECK(test, bench_find_output(CHANNELS_OUTCALL_WANT, 0, &want, sizeof want));
+    CHECK_EQ_U64(test, want.service, 3);
+    CHECK_EQ_U64(test, want.operation, 1);
+    CHECK_EQ_U64(test, want.attempts_max, 1);
+    CHECK_EQ_U64(test, want.budget_ms, 10000);
+    memcpy(&arg, want.arg, sizeof arg);
+    bench_make_id(expected_id, 20);
+    CHECK_EQ_I64(test, memcmp(arg.pub_id, expected_id, 16), 0);
+    CHECK_EQ_U64(test, arg.attempt, 1);
+    CHECK_EQ_U64(test, arg.channel, 3);
+}
+
+static void setup_two_busy_channels(ctest_t *test) {
+    CHECK(test, bench_open());
+    CHECK(test, bench_add_channel(1, 1, EDITORIAL_CLASS_RECORD_ONLY, 0));
+    CHECK(test, bench_add_channel(3, 3, EDITORIAL_CLASS_LISTING, 0));
+    CHECK(test, bench_set_switch(1, 1));
+    CHECK(test, bench_set_switch(3, 1));
+    CHECK(test, bench_queue_pub(1, 1, EDITORIAL_MODE_API));
+    CHECK(test, bench_queue_pub(2, 1, EDITORIAL_MODE_API));
+    CHECK(test, bench_queue_pub(3, 3, EDITORIAL_MODE_API));
+}
+
+static void t_one_in_flight_per_channel_with_two_channels_busy(ctest_t *test) {
+    outcall_want first_want;
+    outcall_want second_want;
+    setup_two_busy_channels(test);
+    CHECK(test, bench_tick(0));
+    CHECK_EQ_U64(test, bench_count_kind(CHANNELS_OUTCALL_WANT), 2);
+    CHECK(test, bench_find_output(CHANNELS_OUTCALL_WANT, 0, &first_want, sizeof first_want));
+    CHECK(test, bench_find_output(CHANNELS_OUTCALL_WANT, 1, &second_want, sizeof second_want));
+    CHECK_EQ_U64(test, first_want.service, 1);
+    CHECK_EQ_U64(test, second_want.service, 3);
+    CHECK(test, chan_sync_in_flight(bench_book(), 1) != NULL);
+    CHECK(test, chan_sync_in_flight(bench_book(), 3) != NULL);
+    CHECK_EQ_U64(test, chan_sync_waiting(bench_book(), 1).busy, 1);
+    CHECK(test, bench_tick(0));
+    CHECK_EQ_U64(test, bench_count_kind(CHANNELS_OUTCALL_WANT), 0);
+}
+
+static void t_manual_and_desk_publications_are_ignored(ctest_t *test) {
+    CHECK(test, bench_open());
+    CHECK(test, bench_add_mode_channel(6, EDITORIAL_MODE_MANUAL, EDITORIAL_CLASS_MANUAL));
+    CHECK(test, bench_add_mode_channel(7, EDITORIAL_MODE_DESK, EDITORIAL_CLASS_DESK));
+    CHECK(test, bench_set_switch(6, 1));
+    CHECK(test, bench_set_switch(7, 1));
+    CHECK(test, bench_queue_pub(1, 6, EDITORIAL_MODE_MANUAL));
+    CHECK(test, bench_queue_pub(2, 7, EDITORIAL_MODE_DESK));
+    CHECK(test, bench_tick(0));
+    CHECK_EQ_U64(test, bench_count_kind(CHANNELS_OUTCALL_WANT), 0);
+    CHECK_EQ_U64(test, bench_book()->ignored, 2);
+    CHECK_EQ_U64(test, chan_sync_waiting(bench_book(), 6).total, 0);
+    CHECK_EQ_U64(test, chan_sync_waiting(bench_book(), 7).total, 0);
+}
+
+static void setup_two_step(ctest_t *test, outcall_want *want) {
+    CHECK(test, bench_open());
+    CHECK(test, bench_add_channel(5, 5, EDITORIAL_CLASS_LISTING, EDITORIAL_CHAN_TWO_STEP));
+    CHECK(test, bench_set_switch(5, 1));
+    CHECK(test, bench_queue_pub(55, 5, EDITORIAL_MODE_API));
+    CHECK(test, bench_tick(0));
+    CHECK(test, bench_find_output(CHANNELS_OUTCALL_WANT, 0, want, sizeof *want));
+}
+
+static void t_two_step_channel_runs_container_then_publish_separately(ctest_t *test) {
+    outcall_want want;
+    channels_call_arg call_arg;
+    channels_done_arg done_arg = {.flags = CHANNELS_DONE_FLAG_EXCHANGED, .remote_id_bytes = 5, .remote_id = "ctr42"};
+    outcall_done done;
+    channels_ended ended;
+    char tail[32];
+    bench_tail_buf tail_buf = {.fixed = &ended, .fixed_len = sizeof ended, .tail = tail, .tail_cap = sizeof tail};
+    setup_two_step(test, &want);
+    CHECK_EQ_U64(test, want.operation, 1);
+    done = bench_make_done(want.call, 5, 1, OUTCALL_OUTCOME_OK);
+    done = bench_done_with_arg(&done, &done_arg);
+    CHECK(test, bench_answer(&done));
+    CHECK(test, bench_find_output_tail(CHANNELS_ENDED, 0, &tail_buf));
+    CHECK_EQ_U64(test, ended.result, 8);
+    CHECK_EQ_STR(test, tail, "ctr42");
+    CHECK(test, bench_tick(0));
+    CHECK(test, bench_find_output(CHANNELS_OUTCALL_WANT, 0, &want, sizeof want));
+    CHECK_EQ_U64(test, want.operation, 6);
+    memcpy(&call_arg, want.arg, sizeof call_arg);
+    CHECK_EQ_U64(test, call_arg.step, 2);
+    CHECK_EQ_I64(test, memcmp(call_arg.ref, "ctr42", 5), 0);
+}
+
+static void t_unknown_time_tick_emits_no_call(ctest_t *test) {
+    CHECK(test, bench_open());
+    CHECK(test, bench_add_channel(1, 1, EDITORIAL_CLASS_RECORD_ONLY, 0));
+    CHECK(test, bench_set_switch(1, 1));
+    CHECK(test, bench_queue_pub(7, 1, EDITORIAL_MODE_API));
+    bench_set_unknown_time();
+    CHECK(test, bench_tick(0));
+    CHECK_EQ_U64(test, bench_count_kind(CHANNELS_OUTCALL_WANT), 0);
+    CHECK_EQ_U64(test, bench_count_kind(CHANNELS_STARTED), 0);
+}
+
+CTEST_SUITE("chan_sync_flow",
+            {"switch_starts_off_and_blocks_due_publication", t_switch_starts_off_and_blocks_due_publication},
+            {"turning_switch_on_emits_one_outcall_want", t_turning_switch_on_emits_one_outcall_want},
+            {"one_in_flight_per_channel_with_two_channels_busy", t_one_in_flight_per_channel_with_two_channels_busy},
+            {"manual_and_desk_publications_are_ignored", t_manual_and_desk_publications_are_ignored},
+            {"two_step_channel_runs_container_then_publish_separately",
+             t_two_step_channel_runs_container_then_publish_separately},
+            {"unknown_time_tick_emits_no_call", t_unknown_time_tick_emits_no_call})

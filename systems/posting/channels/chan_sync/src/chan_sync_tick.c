@@ -1,0 +1,90 @@
+#include <limits.h>
+#include <stdbool.h>
+#include <stdint.h>
+#include <string.h>
+
+#include "systems/posting/channels/chan_sync/src/chan_sync_glue.h"
+
+static void fill_call_arg(const chan_sync_item *item, uint16_t attempt, outcall_want *want) {
+    channels_call_arg arg;
+    memset(&arg, 0, sizeof arg);
+    memcpy(arg.pub_id, item->pub_id, CHANNELS_ID_BYTES);
+    arg.revision = item->revision;
+    arg.attempt = attempt;
+    arg.channel = item->channel;
+    arg.step = item->step;
+    if (item->container_bytes > 0 && item->container_bytes <= CHANNELS_CALL_REF_MAX) {
+        arg.ref_bytes = item->container_bytes;
+        memcpy(arg.ref, item->container_id, item->container_bytes);
+    }
+    memcpy(want->arg, &arg, sizeof arg);
+}
+
+static void fill_started(const chan_sync_channel *chan, const chan_sync_item *item,
+                         uint32_t call, channels_started *started) {
+    uint16_t attempt = item->attempt;
+    if (started->operation != CHANNELS_OP_CHECK) {
+        if (attempt < CHANNELS_ATTEMPTS_MAX) attempt += 1;
+        else attempt = CHANNELS_ATTEMPTS_MAX;
+    } else if (attempt == 0) {
+        attempt = 1;
+    }
+    memcpy(started->pub_id, item->pub_id, CHANNELS_ID_BYTES);
+    started->call = call;
+    started->attempt = attempt;
+    started->channel = chan->channel;
+    started->service = chan->service;
+    started->step = item->step;
+}
+
+static bool start_item(chan_sync_after *after, const chan_sync_item *item, uint16_t operation, ev_out *out) {
+    const chan_sync_channel *chan = &after->book.channels[item->channel - 1];
+    channels_started started;
+    outcall_want want;
+    uint32_t call = chan_sync_next_call_of(&after->book);
+    memset(&started, 0, sizeof started);
+    started.operation = operation;
+    fill_started(chan, item, call, &started);
+    memset(&want, 0, sizeof want);
+    want.call = call;
+    want.service = chan->service;
+    want.operation = operation;
+    want.budget_ms = CHAN_SYNC_BUDGET_MS;
+    want.attempts_max = CHAN_SYNC_ATTEMPTS;
+    fill_call_arg(item, started.attempt, &want);
+    if (!chan_sync_emit_started(out, &started) || !chan_sync_emit_want(out, &want)) return false;
+    chan_sync_book_on_started(&after->book, &after->head, &started);
+    return true;
+}
+
+static void pick_for_channel(chan_sync_after *after, uint8_t channel, ev_out *out) {
+    const chan_sync_channel *chan = &after->book.channels[channel - 1];
+    uint32_t index;
+    uint16_t operation;
+    if (!chan_sync_chan_usable(chan) || chan_sync_chan_flying(&after->book, channel)) return;
+    if (chan->wait_s > 0) return;
+    index = chan_sync_pick_check(&after->book, channel);
+    if (index < CHAN_SYNC_QUEUE_CAP) {
+        (void)start_item(after, &after->book.items[index], CHANNELS_OP_CHECK, out);
+        return;
+    }
+    if (chan->switch_on == 0) return;
+    index = chan_sync_pick_due(&after->book, channel);
+    if (index == CHAN_SYNC_QUEUE_CAP) return;
+    operation = after->book.items[index].step == CHANNELS_STEP_PUBLISH
+                    ? CHANNELS_OP_PUBLISH_STEP
+                    : CHANNELS_OP_SEND;
+    (void)start_item(after, &after->book.items[index], operation, out);
+}
+
+void chan_sync_on_clock_tick(const ev_view *view, const ev_head *head, const clock_tick *event, ev_out *out) {
+    chan_sync_after *after = chan_sync_begin(view, head, out);
+    if (after == NULL) return;
+    chan_sync_book_on_clock_tick(&after->book, head, event);
+    if (head->time_us != INT64_MIN) {
+        for (uint8_t channel = 1; channel <= CHANNELS_CHANNELS_MAX; channel++) {
+            pick_for_channel(after, channel, out);
+        }
+    }
+    chan_sync_wake_after_tick(out, event);
+}

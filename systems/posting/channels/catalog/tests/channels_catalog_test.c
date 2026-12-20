@@ -1,0 +1,95 @@
+#include <stdbool.h>
+#include <stddef.h>
+#include <stdint.h>
+#include <stdio.h>
+#include <string.h>
+
+#include "ctest/ctest.h"
+#include "lib/mod/clock/catalog/clock_catalog.h"
+#include "lib/mod/outcall/catalog/outcall_catalog.h"
+#include "lib/rt/evcat/evcat.h"
+#include "systems/posting/channels/catalog/channels_catalog.h"
+#include "systems/posting/channels/catalog/channels_lock.h"
+
+typedef struct expected_kind {
+    uint16_t kind;
+    uint16_t number;
+    const ev_entry *entry;
+} expected_kind;
+
+static const expected_kind expected[] = {
+    {CHANNELS_SWITCH_SET, 8192, &channels_switch_set_entry},
+    {CHANNELS_STARTED, 8193, &channels_started_entry},
+    {CHANNELS_ENDED, 8194, &channels_ended_entry},
+    {CHANNELS_CHECK_WANTED, 8195, &channels_check_wanted_entry},
+    {CHANNELS_CHECK_RESULT, 8196, &channels_check_result_entry},
+    {CHANNELS_ALERT, 8197, &channels_alert_entry},
+    {CHANNELS_CLOCK_TICK, 8198, &clock_tick_entry},
+    {CHANNELS_CLOCK_WAKE, 8199, &clock_wake_entry},
+    {CHANNELS_OUTCALL_WANT, 8200, &outcall_want_entry},
+    {CHANNELS_OUTCALL_GO, 8201, &outcall_go_entry},
+    {CHANNELS_OUTCALL_RESULT, 8202, &outcall_result_entry},
+    {CHANNELS_OUTCALL_DONE, 8203, &outcall_done_entry},
+    {CHANNELS_OUTCALL_REQUEST, 8204, &outcall_request_entry},
+    {CHANNELS_OUTCALL_ANSWERED, 8205, &outcall_answered_entry},
+};
+
+enum { EXPECTED_COUNT = sizeof expected / sizeof expected[0] };
+
+static size_t count_lines(const char *line) {
+    size_t found = 0;
+    size_t length = strlen(line);
+    for (size_t position = 0; position + length <= channels_lock_len; position++) {
+        bool starts_line = position == 0 || channels_lock[position - 1] == '\n';
+        if (starts_line && memcmp(channels_lock + position, line, length) == 0) found++;
+    }
+    return found;
+}
+
+static void t_catalog_identity_and_counts(ctest_t *test) {
+    CHECK_EQ_STR(test, channels_catalog.name, "posting.channels");
+    CHECK_EQ_U64(test, channels_catalog.scope, 2);
+    CHECK_EQ_U64(test, channels_catalog.entry_count, 14);
+    CHECK_EQ_U64(test, channels_catalog.library_count, 2);
+    CHECK(test, channels_catalog.libraries[0] == &clock_library);
+    CHECK(test, channels_catalog.libraries[1] == &outcall_library);
+}
+
+static void t_kinds_numbered_from_scope_two_base(ctest_t *test) {
+    for (size_t index = 0; index < EXPECTED_COUNT; index++) {
+        CHECK_EQ_U64(test, expected[index].kind, expected[index].number);
+        CHECK_EQ_U64(test, expected[index].kind, 8192 + index);
+        CHECK(test, evcat_entry(&channels_catalog, expected[index].kind) == expected[index].entry);
+    }
+    CHECK(test, evcat_entry(&channels_catalog, 8206) == NULL);
+    CHECK(test, evcat_entry(&channels_catalog, 0) == NULL);
+    CHECK(test, evcat_entry(&channels_catalog, 12288) == NULL);
+}
+
+static void t_own_entries_are_external_and_consumed(ctest_t *test) {
+    for (size_t index = 0; index < CHANNELS_OWN_COUNT; index++) {
+        const ev_entry *entry = channels_catalog.entries[index];
+        CHECK_EQ_I64(test, entry->border, EV_EXTERNAL);
+        CHECK_EQ_I64(test, entry->use, EV_CONSUMED);
+    }
+}
+
+static void t_lock_names_catalog_entries_and_head(ctest_t *test) {
+    char line[EVCAT_LOCK_LINE_BYTES];
+    uint8_t head[EVCAT_HASH_BYTES];
+    CHECK_EQ_U64(test, count_lines("lock 1 posting.channels 2\n"), 1);
+    for (size_t index = 0; index < EXPECTED_COUNT; index++) {
+        snprintf(line, sizeof line, "%zu %s ", index, expected[index].entry->name);
+        CHECK_EQ_U64(test, count_lines(line), 1);
+    }
+    CHECK_EQ_U64(test, count_lines(
+        "head 14 bbc79c23b2639cb46c6217a43ac1916a66e719a5e135063468fc146f9a896e81\n"), 1);
+    CHECK(test, evcat_head(&channels_catalog, 14, head));
+    CHECK(test, !evcat_head(&channels_catalog, 15, head));
+}
+
+CTEST_SUITE("channels_catalog",
+            {"catalog_identity_and_counts", t_catalog_identity_and_counts},
+            {"kinds_numbered_from_scope_two_base", t_kinds_numbered_from_scope_two_base},
+            {"own_entries_are_external_and_consumed", t_own_entries_are_external_and_consumed},
+            {"lock_names_catalog_entries_and_head", t_lock_names_catalog_entries_and_head})

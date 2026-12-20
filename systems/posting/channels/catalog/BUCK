@@ -1,0 +1,46 @@
+load("@gate//rules:c.bzl", "c_embed", "c_library", "c_test")
+
+c_library(
+    name = "catalog",
+    srcs = ["channels_catalog.c"],
+    headers = ["channels_catalog.h"],
+    deps = [
+        "//lib/mod/clock/catalog:catalog",
+    ],
+    exported_deps = [
+        "//lib/mod/outcall/catalog:catalog",
+        "//lib/rt/evdecl:evdecl",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_embed(name = "channels_lock", src = "channels.lock", symbol = "channels_lock", max_bytes = 65536)
+
+c_test(
+    name = "channels_lock_test",
+    srcs = ["tests/channels_lock_test.c"],
+    deps = [":catalog", ":channels_lock", "//lib/rt/evcat:evcat"],
+)
+
+c_test(
+    name = "channels_catalog_test",
+    srcs = ["tests/channels_catalog_test.c"],
+    deps = [
+        ":catalog",
+        ":channels_lock",
+        "//lib/mod/clock/catalog:catalog",
+        "//lib/mod/outcall/catalog:catalog",
+        "//lib/rt/evcat:evcat",
+    ],
+)
+
+c_test(
+    name = "channels_types_test",
+    srcs = ["tests/channels_types_test.c"],
+    deps = [
+        ":catalog",
+        "//lib/mod/outcall/catalog:catalog",
+        "//lib/rt/evcat:evcat",
+        "//systems/posting/editorial/catalog:catalog",
+    ],
+)
