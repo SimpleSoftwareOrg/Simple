@@ -4,7 +4,9 @@
 #include <stddef.h>
 #include <stdint.h>
 
+#include "lib/mod/call/catalog/call_catalog.h"
 #include "lib/rt/evdecl/evdecl.h"
+#include "lib/view/declare/declare.h"
 
 enum {
     ASSIST_SCOPE = 4,
@@ -19,12 +21,20 @@ enum {
     ASSIST_MANUAL_CLOSED = ASSIST_SCOPE * EV_SCOPE_KINDS + 8,
     ASSIST_MANUAL_ALERTED = ASSIST_SCOPE * EV_SCOPE_KINDS + 9,
     ASSIST_CLOCK_TICK = ASSIST_SCOPE * EV_SCOPE_KINDS + 10,
-    ASSIST_CLOCK_WAKE = ASSIST_SCOPE * EV_SCOPE_KINDS + 11
+    ASSIST_CLOCK_WAKE = ASSIST_SCOPE * EV_SCOPE_KINDS + 11,
+    ASSIST_CALL_ASKED = ASSIST_SCOPE * EV_SCOPE_KINDS + 12,
+    ASSIST_CALL_REPLY = ASSIST_SCOPE * EV_SCOPE_KINDS + 13,
+    ASSIST_DECLARE_ROW = ASSIST_SCOPE * EV_SCOPE_KINDS + 14,
+    ASSIST_DESK_CALLER_SET = ASSIST_SCOPE * EV_SCOPE_KINDS + 15,
+    ASSIST_DESK_SITE_SET = ASSIST_SCOPE * EV_SCOPE_KINDS + 16,
+    ASSIST_DESK_LEASE_MINUTES_SET = ASSIST_SCOPE * EV_SCOPE_KINDS + 17,
+    ASSIST_LEASE_RENEWED = ASSIST_SCOPE * EV_SCOPE_KINDS + 18,
+    ASSIST_DESK_AUDITED = ASSIST_SCOPE * EV_SCOPE_KINDS + 19
 };
 
 enum {
-    ASSIST_ENTRIES = 12,
-    ASSIST_LIBRARIES = 1,
+    ASSIST_ENTRIES = 20,
+    ASSIST_LIBRARIES = 3,
     ASSIST_ID_BYTES = 16,
     ASSIST_HASH_BYTES = 32,
     ASSIST_CHANNELS_MAX = 16,
@@ -48,7 +58,31 @@ enum {
     ASSIST_MANUAL_OPENED_BYTES = 80,
     ASSIST_MANUAL_LINK_RECORDED_BYTES = 32,
     ASSIST_MANUAL_CLOSED_BYTES = 32,
-    ASSIST_MANUAL_ALERTED_BYTES = 32
+    ASSIST_MANUAL_ALERTED_BYTES = 32,
+    ASSIST_DESK_CALLER_SET_BYTES = 8,
+    ASSIST_DESK_SITE_SET_BYTES = 8,
+    ASSIST_DESK_LEASE_MINUTES_BYTES = 8,
+    ASSIST_LEASE_RENEWED_BYTES = 40,
+    ASSIST_DESK_AUDITED_BYTES = 32
+};
+
+enum {
+    ASSIST_DESK_TOOL_CLAIM = 0,
+    ASSIST_DESK_TOOL_REPORT = 1,
+    ASSIST_DESK_TOOL_RENEW = 2,
+    ASSIST_DESK_TOOL_UNKNOWN = 3,
+    ASSIST_DESK_TOOLS = 3,
+    ASSIST_DESK_ACTIONS = 3,
+    ASSIST_DESK_FAMILIES = 0,
+    ASSIST_DESK_CALLERS_MAX = 16,
+    ASSIST_DESK_LEASE_MIN = 1,
+    ASSIST_DESK_LEASE_MAX = 120,
+    ASSIST_DESK_FLAGS_MAX = 3,
+    ASSIST_AUDIT_ALLOWED = 1,
+    ASSIST_AUDIT_REFUSED = 2,
+    ASSIST_AUDIT_NOT_FOUND = 3,
+    ASSIST_AUDIT_INVALID = 4,
+    ASSIST_AUDIT_REASON_MAX = 15
 };
 
 enum {
@@ -193,6 +227,42 @@ typedef struct assist_manual_alerted {
     uint8_t reserved[3];
 } assist_manual_alerted;
 
+typedef struct assist_desk_caller_set {
+    uint32_t person;
+    uint8_t enabled;
+    uint8_t reserved[3];
+} assist_desk_caller_set;
+
+typedef struct assist_desk_site_set {
+    uint16_t site_id;
+    uint8_t channel;
+    uint8_t flags;
+    uint8_t reserved[4];
+} assist_desk_site_set;
+
+typedef struct assist_desk_lease_minutes_set {
+    uint32_t lease_minutes;
+    uint8_t reserved[4];
+} assist_desk_lease_minutes_set;
+
+typedef struct assist_lease_renewed {
+    uint8_t job_id[ASSIST_ID_BYTES];
+    uint64_t lease_seq;
+    int64_t lease_end_utc;
+    uint32_t worker_id;
+    uint8_t reserved[4];
+} assist_lease_renewed;
+
+typedef struct assist_desk_audited {
+    uint8_t job_id[ASSIST_ID_BYTES];
+    uint64_t call_conn;
+    uint32_t person;
+    uint8_t action;
+    uint8_t caller;
+    uint8_t outcome;
+    uint8_t reason;
+} assist_desk_audited;
+
 _Static_assert(sizeof(assist_job_opened) == ASSIST_JOB_OPENED_BYTES, "assist.job_opened is 160 bytes");
 _Static_assert(sizeof(assist_job_claimed) == ASSIST_JOB_CLAIMED_BYTES, "assist.job_claimed is 40 bytes");
 _Static_assert(sizeof(assist_lease_expired) == ASSIST_LEASE_EXPIRED_BYTES, "assist.lease_expired is 56 bytes");
@@ -204,6 +274,13 @@ _Static_assert(sizeof(assist_manual_link_recorded) == ASSIST_MANUAL_LINK_RECORDE
                "assist.manual_link_recorded is 32 bytes");
 _Static_assert(sizeof(assist_manual_closed) == ASSIST_MANUAL_CLOSED_BYTES, "assist.manual_closed is 32 bytes");
 _Static_assert(sizeof(assist_manual_alerted) == ASSIST_MANUAL_ALERTED_BYTES, "assist.manual_alerted is 32 bytes");
+_Static_assert(sizeof(assist_desk_caller_set) == ASSIST_DESK_CALLER_SET_BYTES,
+               "assist.desk_caller_set is 8 bytes");
+_Static_assert(sizeof(assist_desk_site_set) == ASSIST_DESK_SITE_SET_BYTES, "assist.desk_site_set is 8 bytes");
+_Static_assert(sizeof(assist_desk_lease_minutes_set) == ASSIST_DESK_LEASE_MINUTES_BYTES,
+               "assist.desk_lease_minutes_set is 8 bytes");
+_Static_assert(sizeof(assist_lease_renewed) == ASSIST_LEASE_RENEWED_BYTES, "assist.lease_renewed is 40 bytes");
+_Static_assert(sizeof(assist_desk_audited) == ASSIST_DESK_AUDITED_BYTES, "assist.desk_audited is 32 bytes");
 
 extern const ev_entry assist_job_opened_entry;
 extern const ev_entry assist_job_claimed_entry;
@@ -215,6 +292,14 @@ extern const ev_entry assist_manual_opened_entry;
 extern const ev_entry assist_manual_link_recorded_entry;
 extern const ev_entry assist_manual_closed_entry;
 extern const ev_entry assist_manual_alerted_entry;
+extern const ev_entry assist_desk_caller_set_entry;
+extern const ev_entry assist_desk_site_set_entry;
+extern const ev_entry assist_desk_lease_minutes_set_entry;
+extern const ev_entry assist_lease_renewed_entry;
+extern const ev_entry assist_desk_audited_entry;
+extern const declare_tool assist_desk_tool_rows[];
+extern const declare_action assist_desk_action_rows[];
+extern const declare_table assist_desk_tool_table;
 extern const ev_catalog assist_catalog;
 
 #endif

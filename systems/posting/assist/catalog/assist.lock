@@ -43,4 +43,37 @@ range field revision 1 4294967295
 range field channel 1 16
 10 clock.tick 10114b5fba110f46a3959a4e70096c54f80fd9780913ebeb8b4cac8856aa7c75
 11 clock.wake 126082e466c2ca5e92926095df476974ca91dfa885ae225492a808ba66ffb803
-head 12 3111a241f7917e54b94f8df9e485733c9cde4d2c636598861662cdffafb75ff0
+12 call.asked 9850136c1a5c4ea36bef23c3c071fef7293e6e1adedd85c57cb163f0c0b31018
+range field ticket.tool 0 159
+range field ticket.caller 1 3
+range field address.system 1 16
+range field address.slot 1 5
+range field args_bytes 0 65472
+13 call.reply 0347b3077ce31be7c80bf2b4209acb4d74ecf5f0d90389bfbc716cf622de170f
+range field is_error 0 1
+range field overflow 0 1
+range field bytes 0 65488
+14 declare.row 69c55a27836dbf97f4493c3b8f5c5803dd426261e398ac399169279a738b832b
+range field address.system 1 16
+range field address.slot 1 5
+range field row_kind 1 5
+range field row 0 191
+range field wire_bytes 0 32768
+15 assist.desk_caller_set 56b8c69b14a62d14481bdc4cd172ab88fe8bb9574fc90fecd90c0195f203b3ea
+range field person 1 4294967295
+range field enabled 0 1
+16 assist.desk_site_set 525ee074e04819ab689bceb14fc8159d5fc589a2cde777437feef8174b556959
+range field site_id 1 65535
+range field channel 1 16
+range field flags 0 3
+17 assist.desk_lease_minutes_set 2fcc0f92d933e047ca6f820d91a3452f0bbd60756cde9d5a22e8dbee008e7d50
+range field lease_minutes 1 120
+18 assist.lease_renewed 485e08780dbfca5ba095b5b89be31877cfcd3a9bf5b6d769df5a07e4d50559bb
+range field lease_seq 1 9223372036854775807
+range field worker_id 1 4294967295
+19 assist.desk_audited 7f8c0fc4af60833e9bc7e9633bf41f82498b83fd14e4e303ffb1d509274e1d08
+range field action 0 3
+range field caller 0 3
+range field outcome 1 4
+range field reason 0 15
+head 20 6605a9c560322f0738f7539243387a7d0c2342bf0a327e37576582ec7249347c

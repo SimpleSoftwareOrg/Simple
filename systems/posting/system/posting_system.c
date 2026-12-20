@@ -6,6 +6,7 @@
 #include "lib/mod/io/catalog/io_catalog.h"
 #include "lib/mod/outcall/outcall.h"
 #include "systems/posting/assist/catalog/assist_catalog.h"
+#include "systems/posting/assist/desk_ask/desk_ask.h"
 #include "systems/posting/assist/desk_jobs/desk_jobs.h"
 #include "systems/posting/assist/manual/manual.h"
 #include "systems/posting/channels/catalog/channels_catalog.h"
@@ -47,6 +48,9 @@ static instagram_state posting_instagram_state;
 static gbp_state posting_gbp_state;
 static desk_jobs_state posting_desk_jobs_state;
 static manual_state posting_manual_state;
+static desk_ask_state posting_desk_ask_state;
+static declare_state posting_assist_declare_state;
+static call_state posting_assist_call_state;
 
 static const outcall_state posting_outcall_initial = {.blobs = {.system = POSTING_SYSTEM_NUMBER}};
 
@@ -54,6 +58,12 @@ static const declare_state posting_editorial_declare_initial = {
     .table = {.tools = posting_tool_rows, .families = posting_family_rows, .actions = posting_action_rows,
               .tool_count = POSTING_TOOLS, .family_count = POSTING_FAMILIES, .action_count = POSTING_ACTIONS},
     .progress = {.own = {.system = POSTING_SYSTEM_NUMBER, .slot = POSTING_EDITORIAL_SLOT}},
+};
+
+static const declare_state posting_assist_declare_initial = {
+    .table = {.tools = assist_desk_tool_rows, .families = NULL, .actions = assist_desk_action_rows,
+              .tool_count = ASSIST_DESK_TOOLS, .family_count = 0, .action_count = ASSIST_DESK_ACTIONS},
+    .progress = {.own = {.system = POSTING_SYSTEM_NUMBER, .slot = POSTING_ASSIST_SLOT}},
 };
 
 static const ev_bind posting_pub_binds[] = {
@@ -117,6 +127,11 @@ static const ev_instance posting_assist_instances[POSTING_ASSIST_INSTANCES] = {
      .binds = posting_assist_binds, .bind_count = 1},
     {.module = &manual_module, .state = &posting_manual_state, .state_bytes = sizeof posting_manual_state,
      .binds = posting_assist_binds, .bind_count = 1},
+    {.module = &desk_ask_module, .state = &posting_desk_ask_state, .state_bytes = sizeof posting_desk_ask_state},
+    {.module = &declare_module, .state = &posting_assist_declare_state,
+     .initial = &posting_assist_declare_initial, .state_bytes = sizeof posting_assist_declare_state},
+    {.module = &call_7_module, .state = &posting_assist_call_state,
+     .state_bytes = sizeof posting_assist_call_state},
 };
 
 static const ev_subsystem posting_subsystems[] = {
@@ -173,6 +188,9 @@ static const ev_kind_ref posting_inputs[] = {
     {ASSIST_MANUAL_LINK_RECORDED, &assist_manual_link_recorded_entry},
     {ASSIST_MANUAL_CLOSED, &assist_manual_closed_entry},
     {ASSIST_CLOCK_TICK, &clock_tick_entry},
+    {ASSIST_DESK_CALLER_SET, &assist_desk_caller_set_entry},
+    {ASSIST_DESK_SITE_SET, &assist_desk_site_set_entry},
+    {ASSIST_DESK_LEASE_MINUTES_SET, &assist_desk_lease_minutes_set_entry},
 };
 
 static const ev_kind_ref posting_outlets[] = {
@@ -186,6 +204,8 @@ static const ev_kind_ref posting_outlets[] = {
     {EDITORIAL_DECLARE_ROW, &declare_row_entry},
     {EDITORIAL_IO_BLOB_PART, &io_blob_part_entry},
     {EDITORIAL_IO_BLOB_CLOSE, &io_blob_close_entry},
+    {ASSIST_CALL_REPLY, &call_reply_entry},
+    {ASSIST_DECLARE_ROW, &declare_row_entry},
 };
 
 const ev_system posting_system = {

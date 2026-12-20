@@ -11,6 +11,7 @@ c_library(
         "//lib/mod/io/catalog:catalog",
         "//lib/mod/outcall:outcall",
         "//systems/posting/assist/catalog:catalog",
+        "//systems/posting/assist/desk_ask:desk_ask",
         "//systems/posting/assist/desk_jobs:desk_jobs",
         "//systems/posting/assist/manual:manual",
         "//systems/posting/channels/catalog:catalog",
@@ -60,6 +61,7 @@ c_library(
         "//lib/rt/rawfile:rawfile",
         "//lib/sim/simclock:simclock",
         "//systems/posting/assist/catalog:catalog",
+        "//systems/posting/assist/desk_ask:desk_ask",
         "//systems/posting/assist/desk_jobs:desk_jobs",
         "//systems/posting/assist/manual:manual",
         "//systems/posting/channels/catalog:catalog",
@@ -151,5 +153,22 @@ c_test(
         "//lib/view/rows:rows",
         "//systems/posting/editorial/posting_ask:posting_ask",
         "//systems/posting/editorial/posting_view:posting_view",
+    ],
+)
+
+c_test(
+    name = "posting_desk_system_test",
+    srcs = ["tests/posting_desk_system_test.c"],
+    deps = _TEST_DEPS + [
+        "//lib/fmt/sha256:sha256",
+        "//lib/mod/call/catalog:catalog",
+        "//lib/mod/declare/catalog:catalog",
+        "//lib/mod/endpoints/catalog:catalog",
+        "//lib/rt/evstep:evstep",
+        "//lib/rt/rawfile:rawfile",
+        "//lib/view/declare:declare",
+        "//lib/view/rows:rows",
+        "//systems/posting/assist/desk_ask:desk_ask",
+        "//systems/posting/editorial/posting_ask:posting_ask",
     ],
 )

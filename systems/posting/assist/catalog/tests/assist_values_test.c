@@ -12,8 +12,8 @@ static unsigned char payload[PAYLOAD_CAP];
 
 static void t_kinds_and_scope_pinned(ctest_t *test) {
     CHECK_EQ_U64(test, ASSIST_SCOPE, 4);
-    CHECK_EQ_U64(test, ASSIST_ENTRIES, 12);
-    CHECK_EQ_U64(test, ASSIST_LIBRARIES, 1);
+    CHECK_EQ_U64(test, ASSIST_ENTRIES, 20);
+    CHECK_EQ_U64(test, ASSIST_LIBRARIES, 3);
     CHECK_EQ_U64(test, ASSIST_JOB_OPENED, 16384);
     CHECK_EQ_U64(test, ASSIST_JOB_CLAIMED, 16385);
     CHECK_EQ_U64(test, ASSIST_LEASE_EXPIRED, 16386);
