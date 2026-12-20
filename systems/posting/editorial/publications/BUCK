@@ -1,0 +1,58 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "publications",
+    srcs = glob(["src/*.c"]),
+    headers = ["publications.h"] + glob(["src/*.h"]),
+    deps = [
+        "//lib/fmt/sha256:sha256",
+        "//lib/rt/evcontract:evcontract",
+    ],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//lib/rt/evdecl:evdecl",
+        "//systems/posting/editorial/catalog:catalog",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "bench",
+    srcs = ["tests/publications_bench.c"],
+    headers = ["tests/publications_bench.h"],
+    exported_deps = [
+        ":publications",
+        "//lib/rt/evtest:evtest",
+        "//systems/posting/editorial/catalog:catalog",
+    ],
+)
+
+c_test(
+    name = "publications_key_test",
+    srcs = ["tests/publications_key_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "publications_transition_test",
+    srcs = ["tests/publications_transition_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "publications_fold_test",
+    srcs = ["tests/publications_fold_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "publications_select_test",
+    srcs = ["tests/publications_select_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_fuzz(
+    name = "publications_fuzz",
+    srcs = ["tests/publications_fuzz.c"],
+    deps = [":bench"],
+)

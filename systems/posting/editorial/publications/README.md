@@ -1,0 +1,109 @@
+# editorial.publications
+
+Pure state and transition-check module for `systems/posting` subsystem `editorial` (scope 1).
+It owns the `editorial.publications` selector, computes and checks publication idempotency keys,
+checks every transition and actor against the Publication state table in `docs/posting/records.md`,
+and fills checked `editorial.pub_*` or `editorial.rejected` events into a caller-provided
+`publications_emitted` buffer.
+
+| Part | Content |
+|---|---|
+| module name | `editorial.publications`; descriptor `publications_module` |
+| selector | `editorial.publications` (`publications_book`, 5,226,640 bytes) |
+| folds | `editorial.pub_due`, `pub_in_flight`, `pub_live`, `pub_failed`, `pub_unknown`, `pub_waits_person`, `rejected`, `channel_set`, `channel_desc` |
+| handlers | none (avoids `EVWIRE_CYCLE` because `editorial_catalog` has no separate request entries) |
+| state | `publications_state` (the book alone); no allocation, no writable globals, no I/O |
+
+## Identity and idempotency
+
+`publications_key` computes `SHA-256(post_id || revision_le32 || channel)` with `lib/fmt/sha256`
+and takes the first 16 bytes as `pub_id`.
+In `publications_apply_due`, an all-zero `pub_id` is filled with the computed key; any non-zero
+`pub_id` that does not match is refused with `PUB_REASON_BAD_KEY`.
+When `pub_id` already exists in state `due` and the actor is `system`, `publications_apply_due`
+emits the first publication's `editorial.pub_due` again and returns `PUB_REASON_DUPLICATE`.
+The fold ignores that duplicate so nothing is overwritten or stored twice.
+
+## Transitions and actors
+
+Every transition matches the Publication state table in `docs/posting/records.md` section 3:
+
+| From | To | Allowed actors | Condition |
+|---|---|---|---|
+| empty | `due` | `system` | valid key, non-zero `post_id`, `revision >= 1`, `channel` 1..16, `mode` 1..3, `attempt` 0..100, count < 4,096 |
+| `due` | `in_flight` | `system`, `worker` | `mode` is API or desk (never manual) |
+| `due` | `waits_person` | `system` | `mode` is manual |
+| `due` | `failed` | `system`, `person` | never sent |
+| `in_flight` | `live`, `failed`, `unknown` | `system`, `worker` | matching channel |
+| `live` | `live` | `system` (`confirmed == 1`), `person` | `worker` refused |
+| `failed` | `due` | `system` (`retryable == 1`), `person` | `worker` refused |
+| `failed` | `waits_person` | `person` | `system` and `worker` refused |
+| `unknown` | `live`, `failed` | `system`, `person` | read-back or person |
+| `unknown` | `waits_person` | `system` | escalate by outcome class |
+| `waits_person` | `live`, `failed`, `due` | `person` | `system` and `worker` refused |
+
+A worker can never move any publication to `due` or `waits_person` (`PUB_REASON_WORKER_FORBIDDEN`).
+Nothing leaves `live` for any other state (`PUB_REASON_LIVE_TERMINAL`).
+Nothing moves `unknown` to `due`, `in_flight`, or `unknown` (`PUB_REASON_UNKNOWN_LOCKED`).
+`publications_reason_text` maps each `publications_reason` value to one plain sentence.
+`publications_catalog_reason` maps it to an `editorial.rejected` reason code.
+`editorial.pub_in_flight.actor` uses `EDITORIAL_FLIGHT_ACTOR_WORKER` (2); it is mapped to
+`EDITORIAL_PUB_ACTOR_WORKER` (3) internally.
+
+## Limits and failure cases
+
+| What | Limit | Past the limit |
+|---|---|---|
+| Publications | 4,096 | `PUB_REASON_FULL` (`EDITORIAL_REJECTED_FULL`); no partial state |
+| Index slots | 8,192 | power of two, linear probing with fallback scan |
+| Channels | 16 | `PUB_REASON_BAD_CHANNEL` |
+| `remote_id` tail | 128 bytes | `PUB_REASON_TOO_LONG` |
+| `url` tail | 512 bytes | `PUB_REASON_TOO_LONG` |
+| `pub_live` combined tail | 640 bytes | `PUB_REASON_TOO_LONG` |
+| `error` / `note` tail | 512 bytes | `PUB_REASON_TOO_LONG` |
+| `attempt` | 0..100 (`due`), 1..100 (`in_flight`) | `PUB_REASON_BAD_ATTEMPT` |
+| `http_status` | 0..599 | `PUB_REASON_BAD_FIELD` |
+| `outcome` | 0..10 | `PUB_REASON_BAD_FIELD` |
+| `checks_done` | 0..16 | `PUB_REASON_BAD_FIELD` |
+
+No eviction is performed because `docs/posting/records.md` specifies no eviction rule for
+publications.
+Event timestamps (`created_us`, `changed_us`) are copied directly from `head->time_us`, keeping
+`INT64_MIN` when the time is unknown.
+All selectors clamp stored counts to 4,096 and stored text lengths to catalog caps.
+
+## Selectors
+
+- `publications_count`, `publications_free`: used and remaining capacity.
+- `publications_by_id`, `publications_at`: lookup by `pub_id` or slot index.
+- `publications_remote_id`, `publications_url`, `publications_text`: bounded slices of stored text.
+- `publications_by_post`: every publication for one `post_id` sorted by `(channel, revision)`.
+  Because `editorial.pub_due` does not carry `event_id`, this selector is keyed by `post_id`.
+- `publications_waiting_person`: every publication in `waits_person`.
+- `publications_unknown_list`: every publication in `unknown` sorted by `next_check_utc` ascending.
+- `publications_channel_of`, `publications_outcome_class`: folded channel descriptor lookup.
+
+## Catalog notes
+
+- `editorial.pub_due`, `editorial.pub_unknown`, and `editorial.pub_waits_person` carry no `actor`
+  field in `editorial_catalog.h`. Their folds accept any transition permitted to at least one valid
+  actor; `publications_apply_*` enforce the exact actor passed in `publications_move`.
+- `editorial.pub_due` carries `post_id`, not `event_id`.
+- `live -> live` from `system` with empty `remote_id` and `url` keeps the stored address.
+- `editorial.pub_live`, `editorial.pub_failed`, and `editorial.pub_waits_person` reject non-zero
+  `reserved` bytes and tail lengths that disagree with fixed-part length fields.
+
+## Files
+
+| File | Content |
+|---|---|
+| `publications.h` | public types, reason codes, module descriptor, key, apply, and selectors |
+| `src/publications_glue.h`, `src/publications_glue.c` | `ev_module`, fold thunks, selector |
+| `src/publications_key.c` | SHA-256 key derivation and hash index |
+| `src/publications_rules.c` | transition table, actor checks, field bounds, reason text |
+| `src/publications_fold.c` | event folds with stored-value bounds checks |
+| `src/publications_apply.c` | checked transitions emitting `pub_*` or `editorial.rejected` |
+| `src/publications_select.c` | bounded selectors |
+| `tests/publications_bench.*` | `evtest_kit` bench and seed helpers |
+| `tests/publications_*_test.c` | key, transition, fold, and selector tests |
+| `tests/publications_fuzz.c` | fuzz target folding extreme stored records before requests |
