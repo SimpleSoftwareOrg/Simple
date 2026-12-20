@@ -1,6 +1,6 @@
 # Posting system: records and vocabulary
 
-*2026-12-20 · status: design note, no code yet*
+*2026-12-20 · status: partially built (see end of note)*
 
 `systems/posting` announces a venue's calendar events on outside channels. It reads calendar facts through a local
 selector copy and never changes calendar state. All outside calls use the existing `outcall.queue` and HTTPS driver
@@ -72,18 +72,18 @@ Remaining Post entries (offset, size, field, type, role/range):
   28,1 `channel` `u8` 1..16; 29,3 `reserved` `u8[3]`.
 - `editorial.post_rejected` (32 B fixed + 512 B text tail = 576 B max):
   0,16 `post_id` `u8[16]`; 16,4 `revision` `u32`; 20,4 `person` `u32`;
-  24,2 `note_bytes` `u16` part 0..512; 26,1 `reason` `u8` 1..4; 27,1 `by` `u8` 1..2; 28,4 `reserved` `u8[4]`.
+  24,2 `note_bytes` `u16` part 0..512; 26,1 `reason` `u8` 1..4; 27,1 `actor` `u8` 1..2; 28,4 `reserved` `u8[4]`.
 - `editorial.post_withdrawn` (32 B fixed + 512 B text tail = 576 B max):
   0,16 `post_id` `u8[16]`; 16,4 `revision` `u32`; 20,4 `person` `u32`;
-  24,2 `note_bytes` `u16` part 0..512; 26,1 `reason` `u8` 1..4; 27,1 `by` `u8` 1..2; 28,4 `reserved` `u8[4]`.
+  24,2 `note_bytes` `u16` part 0..512; 26,1 `reason` `u8` 1..4; 27,1 `actor` `u8` 1..2; 28,4 `reserved` `u8[4]`.
 
 Field values:
 
 - `post_stale.reason`: 1 event changed, 2 event removed, 3 event cancelled, 4 rule changed, 5 channel disabled.
 - `post_approved.content_hash`: SHA-256 of the draft's `text`, resolved `calendar.event_images_set` rows (`variant`
   and public `https://` `url`) for `images[0..image_count)`, and `lang`.
-- `post_rejected.reason`: 1 person declined, 2 quiet day, 3 restricted term, 4 cadence limit. `by`: 1 system, 2 person.
-- `post_withdrawn.reason`: 1 person withdrew, 2 event removed, 3 event cancelled, 4 superseded. `by`: 1 system, 2 person.
+- `post_rejected.reason`: 1 person declined, 2 quiet day, 3 restricted term, 4 cadence limit. `actor`: 1 system, 2 person.
+- `post_withdrawn.reason`: 1 person withdrew, 2 event removed, 3 event cancelled, 4 superseded. `actor`: 1 system, 2 person.
 - Text tails of `post_rejected` and `post_withdrawn` hold an optional short explanation.
 
 ### Publication entries
@@ -108,11 +108,11 @@ Field layouts (offset, size, field, type, role/range):
 - `editorial.pub_live` (40 B fixed + 640 B text tail = 712 B max):
   0,16 `pub_id` `u8[16]`; 16,8 `live_utc` `i64`; 24,4 `person` `u32`;
   28,2 `remote_id_bytes` `u16` part 0..128; 30,2 `url_bytes` `u16` part 0..512;
-  32,1 `channel` `u8` 1..16; 33,1 `by` `u8` 1..3; 34,1 `confirmed` `u8` 0..1; 35,5 `reserved` `u8[5]`.
+  32,1 `channel` `u8` 1..16; 33,1 `actor` `u8` 1..3; 34,1 `confirmed` `u8` 0..1; 35,5 `reserved` `u8[5]`.
 - `editorial.pub_failed` (32 B fixed + 512 B text tail = 576 B max):
   0,16 `pub_id` `u8[16]`; 16,4 `person` `u32`; 20,2 `http_status` `u16` 0..599;
   22,2 `error_bytes` `u16` part 0..512; 24,1 `channel` `u8` 1..16;
-  25,1 `outcome` `u8` 0..10; 26,1 `by` `u8` 1..3; 27,1 `retryable` `u8` 0..1; 28,4 `reserved` `u8[4]`.
+  25,1 `outcome` `u8` 0..10; 26,1 `actor` `u8` 1..3; 27,1 `retryable` `u8` 0..1; 28,4 `reserved` `u8[4]`.
 - `editorial.pub_unknown` (40 B fixed, no tail, 72 B total):
   0,16 `pub_id` `u8[16]`; 16,8 `call_seq` `u64`; 24,8 `next_check_utc` `i64`;
   32,2 `http_status` `u16` 0..599; 34,1 `channel` `u8` 1..16;
@@ -125,14 +125,15 @@ Field values:
 
 - `pub_due.mode`: 1 API, 2 manual, 3 desk worker.
 - `pub_in_flight.actor`: 1 system (`chan_sync`), 2 worker (`desk_jobs`). `call_seq` holds `outcall.go.seq` or `lease_seq`.
-- `pub_live.tail`: `remote_id` bytes followed by `url` bytes. `by`: 1 system, 2 person, 3 worker.
+- `pub_live.tail`: `remote_id` bytes followed by `url` bytes. `actor`: 1 system, 2 person, 3 worker.
 - `pub_failed.outcome`: matches `outcall` outcome codes (0 for non-HTTP failure). `retryable` is 1 only when nothing left
   the host. The error tail holds sanitized text, never a credential or header secret.
 - `pub_unknown.reason`: 1 restart, 2 lost, 3 timeout after send, 4 bad answer, 5 worker lease expired.
 - `pub_waits_person.reason`: 1 manual channel, 2 unknown unresolved, 3 login or challenge, 4 auth failed.
 
-`editorial` also carries `editorial.rejected` (capacity, rule, and `CUT_FIELD` refusals, shaped like `calendar.rejected`)
-and `posting.answered` (MCP reply envelope). Their full byte layouts are left to the catalog task.
+`editorial` also carries `editorial.rejected` (24 B fixed: `subject[16]`, `reason` 1..7, `reserved[7]`: 1 `FULL`,
+2 `BAD_CHANNEL`, 3 `TOO_LONG`, 4 `TOO_MANY_IMAGES`, 5 `CUT_FIELD`, 6 `BAD_TRANSITION`, 7 `BAD_RULE`) and
+`posting.answered` (MCP reply envelope, not built yet).
 
 ## 3. States and transitions
 
@@ -252,7 +253,7 @@ new drafts and marks unapproved drafts `stale` with reason `channel_disabled`.
 
 ## 6. Layout of `systems/posting`
 
-System number 7 is proposed (after `venue` 1, `money` 2, `outside` 3, `front` 4, `trade` 5, `house` 6;
+System number 7 (after `venue` 1, `money` 2, `outside` 3, `front` 4, `trade` 5, `house` 6;
 `EV_MAX_SYSTEMS = 16`). It uses 4 of the 5 subsystem slots (`EV_MAX_SUBSYSTEMS = 5`); inbound messages belong to a later
 system of their own ([reading.md](reading.md)). Shared selector `posting.venue` folds Venue's external calendar and
 content facts. Each of the five API channels also has one pure formatter (stateless C function in a library, event fields
@@ -264,16 +265,16 @@ to channel text) called by `drafting` or `<chan>_request`.
 | `editorial` (1) | `publications` | All six `pub_*` events, `channels`, reports | Checked `pub_*` events; `notify.raise` on `unknown`/`waits_person` |
 | `editorial` (1) | `drafting` | `posting.venue`, `editorial.channels`, `route_set`, Post hashes | `post_drafted`, `post_stale`, `post_withdrawn` |
 | `editorial` (1) | `schedule` | `post_approved`, `post_scheduled`, `stale`, `withdrawn`, tick | `post_scheduled`, `pub_due`, `clock.wake` |
-| `editorial` (1) | `rules` | Routing, quiet days, cadence counts, restricted terms | `post_rejected` (system); verdicts for ask and schedule |
+| `editorial` (1) | `editorial_rules` | Routing, quiet days, cadence counts, restricted terms | `post_rejected` (system); verdicts for ask and schedule |
 | `editorial` (1) | `posting_ask` | None (stateless) | Typed requests or `posting.answered` |
 | `editorial` (1) | `posting_view` | None (reads selectors) | Reply rows for MCP tool `posting` via `call.reply` |
 | `editorial` (1) | `declare.rows` | `endpoints.verdict`, `clock.tick` | `declare.row`, `clock.wake` |
 | `editorial` (1) | `call.unwrap_7` | None (generic) | `call.asked` from routed `call.request_7` |
-| `channels` (2) | `chan_sync` (×5) | `pub_due`, `outcall.done`, `verify_wanted`, `clock.tick` | `outcall.want`, reports to `editorial`/`watch`, `clock.wake` |
+| `channels` (2) | `chan_sync` | `pub_due`, `outcall.done`, `channels.check_wanted`, `clock.tick` | `outcall.want`, `channels.ended`/`alert`, `clock.wake` |
 | `channels` (2) | `<chan>_request` (×5) | Channel config | `outcall.request` from `outcall.go` (names secrets only) |
 | `channels` (2) | `<chan>_parse` (×5) | Walk state for paged reads | `outcall.result` from `outcall.answered` |
 | `channels` (2) | `outcall.queue` | `want`, `go`, `result`, `done`, tick, `io.blob_stored` | `outcall.go`, `outcall.done`, `clock.wake` |
-| `watch` (3) | `watch` | `pub_live`, `pub_unknown`, `editorial.channels`, verify, tick | `verify_wanted` (`listing`), `watch.confirmed`/`removed`, wake |
+| `channels` (2) | `chan_watch` | `pub_live`, `pub_failed`, `withdrawn`, `pub_due`, `channel_desc`, tick | `confirmed`/`gone`/`rejected_after`, wake |
 | `assist` (4) | `manual` | `pub_due` (manual), `waits_person`, link submissions | Prepared pack events; reports to `publications` |
 | `assist` (4) | `desk_jobs` | `pub_due` (desk), claims, leases (`lease_seq`), results, hashes, tick | Job events; lease expiry (`unknown`); reports; wake |
 
@@ -294,14 +295,14 @@ Sizes follow existing systems (`venue.calendar`: 512 events, 8 brands, 64 series
 
 | Resource | Cap | Basis | Past the cap |
 |---|---|---|---|
-| Posts (total) | 2,048 | 4× `venue.calendar` across channels | `editorial.rejected` (`FULL`); `notify.raise` 0x0B01 at 80%/95% |
-| Publications (total) | 4,096 | ~2 attempts or revisions per post | `editorial.rejected` (`FULL`); `notify.raise` 0x0B01 |
+| Posts (total) | 2,048 | 4× `venue.calendar` across channels | `editorial.rejected` (`FULL`) |
+| Publications (total) | 4,096 | ~2 attempts or revisions per post | `editorial.rejected` (`FULL`) |
 | Channels | 16 | `channel` u8 1..16 (5 API + manual + desk) | Layout check or `editorial.rejected` (`BAD_CHANNEL`) |
 | Routing entries | 64 | Matches `venue.calendar` series cap | `editorial.rejected` (`FULL`) |
 | Post text length | 8,192 B | Fits channel limits; below 65,504 B | Layout check or `editorial.rejected` (`TOO_LONG`) |
 | Images per post | 4 | 4 × 32 B variant names in `post_drafted` fixed part | `editorial.rejected` (`TOO_MANY_IMAGES`); MCP error |
 | Outgoing API calls | 16 | `outcall.queue` cap (8 services max) | `outcall.done` (`LIMITED`); `pub_due` waits for tick |
-| Watch checks pending | 256 | Active upcoming live posts | Oldest confirmed evicted; 0x0B01 if unconfirmed fills |
+| Watch checks pending | 1,024 | Active upcoming live posts | Oldest confirmed evicted; new entry dropped |
 | Desk jobs open | 64 | Low manual/browser throughput | `assist.rejected` (`FULL`); publication stays `due` |
 
 MCP calls hitting any cap return a structured error naming the limit (`posts list is full`, `too many images (max 4)`,
@@ -322,7 +323,7 @@ MCP calls hitting any cap return a structured error naming the limit (`posts lis
    - Recommendation: (a) for the first version (at most 4 images, no blobs); albums of up to 10 stay open for a later
      `post_media_set` entry.
 3. **Externally removed live posts.**
-   - Options: (a) keep Publication's 6 fixed states and record removals in `watch.removed` (plus `withdrawn` on the Post
+   - Options: (a) keep Publication's 6 fixed states and record removals in `channels.gone` (plus `withdrawn` on the Post
      if a person acts); (b) add a 7th Publication state `removed`.
    - Recommendation: (a) to keep the fixed state machine minimal; revisit after the first channel watch runs in
      production.
@@ -351,3 +352,14 @@ MCP calls hitting any cap return a structured error naming the limit (`posts lis
 10. **System number.**
     - Options: (a) assign system 7 now; (b) assign the next free number when the first catalog PR merges.
     - Recommendation: (b), reserving `systems/posting` in `docs/architecture.md` without locking the slot prematurely.
+
+## Built so far and open gaps
+
+- §2: `posting.answered` MCP reply envelope is not built (`systems/posting/editorial/catalog`).
+- §2: `editorial.post_missed` and `editorial.missed_limit_set` exist (default 21,600 s, bounds 60..604,800 s)
+  (`systems/posting/editorial/schedule`).
+- §4: `drafting` and shared selector `posting.venue` are not built; `editorial.route_set` is not folded by any module (`systems/posting/editorial`).
+- §6: `posting_system` wires only `editorial` (4 instances); `channels`, `assist`, `outcall.queue`, `posting_ask`,
+  `posting_view`, `declare.rows`, and `call.unwrap_7` are not wired (`systems/posting/system`).
+- §6: `apps/club` does not link `posting_system` and no MCP tool `posting` exists yet (`systems/posting/system`).
+- §7: `notify.raise` `0x0B01` alerts at 80%/95% capacity are not emitted (`systems/posting/editorial`, `systems/posting/channels/chan_watch`).

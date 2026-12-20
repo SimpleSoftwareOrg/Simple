@@ -1,6 +1,6 @@
 # Posting channels: descriptors, limits, and outcome classes
 
-*Design note for issue 324. No code, no wire format, no cutover.*
+*Design note for issue 324. Descriptor entry and API codecs exist; see end of note for open gaps.*
 
 This note describes a posting channel as data, so generic modules never name a channel in code.
 It follows [records.md](records.md) (vocabulary, states, routing), [content.md](content.md) (image addresses),
@@ -153,9 +153,9 @@ and builds a **pack** event for the person to open and download:
 
 No channel credential leaves Simple for the manual channel.
 After posting, the person records the outcome through the MCP tool `posting`:
-- **Posted:** records `pub_live` with `by = 2` (person), the post link in `url` (up to 512 B in `pub_live` tail),
+- **Posted:** records `pub_live` with `actor = 2` (person), the post link in `url` (up to 512 B in `pub_live` tail),
   and an optional `remote_id` (up to 128 B).
-- **Not posted:** records `pub_failed` with `by = 2` and a short sanitized note, so it can be requeued or closed.
+- **Not posted:** records `pub_failed` with `actor = 2` and a short sanitized note, so it can be requeued or closed.
 
 ## 5. Where descriptors live and adding a channel
 
@@ -188,7 +188,7 @@ For an API channel (`mode = 1`), the four pieces are:
 ### Generic modules that stay untouched
 
 When a new channel is added, none of these modules change:
-`drafting`, `rules`, `schedule`, `posts`, `publications`, `chan_sync`, `outcall.queue`, `watch`,
+`drafting`, `editorial_rules`, `schedule`, `posts`, `publications`, `chan_sync`, `outcall.queue`, `chan_watch`,
 `manual`, `desk_jobs`, `posting_ask`, `posting_view`, `declare.rows`, and `call.unwrap_7`.
 
 ## 6. How formatters and rules read a descriptor
@@ -209,7 +209,7 @@ How each consumer uses the selectors:
 - **Formatter (`drafting`):** reads text limits, title limit, hashtag limit, `NEEDS_TIMES`, and `langs` to shape
   event content for the channel. If the event lacks required times or exceeds a bound, the formatter reports it
   instead of guessing or silently cutting a URL.
-- **Rules (`rules`):** checks drafted text length against `editorial_channel_text_limit`, image count/format/size
+- **Rules (`editorial_rules`):** checks drafted text length against `editorial_channel_text_limit`, image count/format/size
   and aspect bounds against `editorial_channel_image_rule`, `hashtag_max`, and `rate_per_day` / `rate_per_hour` /
   `min_gap_s` before approval or scheduling.
 - **Schedule and sync (`schedule`, `chan_sync`, `watch`):** read `CAN_SCHEDULE` and `sched_min_s..sched_max_s`
@@ -243,3 +243,18 @@ How each consumer uses the selectors:
    - Options: (a) one `outcall.queue` for the 5 API channels in `systems/posting/channels`;
      (b) separate system if more than 8 API channels are added later.
    - Recommendation: **(a)** now; split only when active API channels exceed 8 or need isolated queues.
+
+## Built so far and open gaps
+
+- §2: `editorial.route_set` lacks per-route ids (`chat_id`, `member_id`), and `channels_call_arg` (56 B) lacks post text; `gbp`, `facebook`, and `instagram`
+  refuse `SEND` from `outcall.go` until wired (`systems/posting/channels/{telegram,viber,gbp,facebook,instagram}`).
+- §2: `lib/io/httpsx/src/request.c` always writes `Authorization: ` before `outcall_request.auth`, so Viber cannot send
+  `X-Viber-Auth-Token` verbatim (`lib/io/httpsx`, `lib/mod/outcall/catalog`).
+- §2: `channels_done_arg` (48 B) lacks fields for `searchUrl`, `permalink`, `PROCESSING`, error text, 128-byte GBP `name`,
+  401-vs-403 split, and 404 absence (`systems/posting/channels/catalog`).
+- §2: `instagram` enforces a 20-mention limit not present in `editorial_channel_desc` (`systems/posting/channels/instagram`).
+- §2: `viber` falls back to 7,000 text chars without a descriptor (descriptor sets 768) (`systems/posting/channels/viber`).
+- §4: `manual_pack` requires `image_base` and uses `lib/fmt/post`; no MCP tool `posting` records links yet (`systems/posting/assist/manual`).
+- §5: no startup handler emits `editorial.channel_desc` rows yet (`systems/posting/editorial`).
+- §6: `editorial_channel_of`, `editorial_channel_text_limit`, `editorial_channel_image_rule`, `editorial_channel_can`,
+  `editorial_channel_outcome_class`, and `editorial_channel_langs` do not exist under those names (`systems/posting/editorial`).

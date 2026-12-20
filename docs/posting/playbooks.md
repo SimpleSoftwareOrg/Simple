@@ -1,6 +1,6 @@
 # Posting desk playbooks and the model's narrow role
 
-*Design note for issue 349 · status: design only, not yet implemented*
+*Design note for issue 349 · status: `lib/fmt/playbook`, `tools/deskimage.py`, and `systems/desk` modules exist; no `apps/desk` app yet*
 
 This note specifies the playbook format, controls, screen checks, model contract, run state machine,
 versioning, and loader refusals for `apps/desk` (`docs/posting/desk.md`).
@@ -292,11 +292,12 @@ No driver runs until its request event is synced to `events.raw`.
 Playbooks are immutable versioned data loaded only by events, matching the catalog discipline in `docs/architecture.md`.
 
 1. A host loader reads a local playbook file and validates every rule in sections 1 and 8.
-2. It computes `playbook_hash = SHA-256(canonical bytes)` and emits `playbook.loaded` carrying `name`, `format_ver`,
-   `host_count`, `step_count`, `playbook_hash`, and the canonical text tail (<= 32,768 B).
+2. It computes `playbook_hash = SHA-256(canonical bytes)` and emits `work.playbook_loaded` carrying `playbook_hash`,
+   `wait_budget_ticks`, `step_cap`, `step_count`, `gate_step`, and parsed `work_step` records (120 B each, max 7,680 B).
 3. The playbook selector indexes active playbooks by `(name, playbook_hash)`. Old versions remain in the log.
-4. When a claimed job begins, `job_started` records `job_id`, `lease_seq`, `playbook_hash`, `content_hash`, and `pub_id`
-   (job, claim, lease, result, and SHA-256 evidence hashes are owned club-side by `systems/posting` `assist`/`desk_jobs`).
+4. When a claimed job begins, `work.run_started` records `job_id`, `pub_id`, `playbook_hash`, `content_hash`,
+   `run_id`, `step_count`, `site_id`, and `flags` (job, claim, lease, result, and SHA-256 evidence hashes are owned
+   club-side by `systems/posting` `assist`/`desk_jobs`).
 5. On replay, `run` folds the recorded `playbook.loaded` bytes matching `playbook_hash`; no file on disk is re-read.
 
 **Midway change rule:** a running job is pinned to the `playbook_hash` written in `job_started`.
@@ -348,3 +349,14 @@ The loader fails closed: any single violation rejects the entire playbook and em
 6. **Multi-step upload dialogs (two clicks before typing path).**
    Options: (a) model as ordinary `click`/`key` steps before `upload`; (b) add a composite `upload_dialog` step.
    Recommendation: **(a)** — keeps the step kinds small and gives each dialog state its own expected-screen check.
+
+## Built so far and open gaps
+
+- §1: `guest.input_type_wanted` caps `text_bytes` at 2,048 B (`GUEST_TEXT_MAX`), below `editorial.post_drafted`'s 8,192 B (`systems/desk/guest/catalog`).
+- §1: playbooks carry no `site_id`, while `desk.guest` and `desk.work` entries carry `uint16_t site_id` (`lib/fmt/playbook`, `systems/desk`).
+- §1: `guest.input_key_wanted` refuses `Ctrl+Shift+U` externally and uses it internally for non-ASCII typing (`systems/desk/guest/input`).
+- §3: local `hash` and `crop` pixel checks on captured frames are not built; `work.run` emits `work.verify_asked` directly (`systems/desk/work/run`).
+- §6: `desk.work` has 7 stop reasons (`WORK_STOP_*` 1..7), fewer than the 11 reasons in §6 and `assist_catalog.h` (`systems/desk/work/catalog`).
+- §6: `work.verify` preview checks one field hash at a time; `readback` emits `LIVE` (1) or `UNKNOWN` (2) only, never `failed` (`systems/desk/work/verify`).
+- §7: `work.playbook_loaded` stores `work_step` records (max 7,680 B) and omits `name`, `format_ver`, `host_count`, and raw text (`systems/desk/work/catalog`).
+- §8: no host loader driver emits `playbook.rejected` with `REFUSED_HOST` or `REFUSED_BLOB` yet (`lib/fmt/playbook`).

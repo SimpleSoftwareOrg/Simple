@@ -1,6 +1,6 @@
 # Event content for posting and where its master lives
 
-*Design note for issue 311. No code changes. Target: `systems/venue/calendar` and `systems/outside/d1`.*
+*Design note for issue 311. `venue.calendar` content entries, `venue.calendar_content`, and `calendar_view` exist; `outside/d1` mirroring is open.*
 
 ## 1. Context
 
@@ -17,7 +17,8 @@ In Simple's event model (`lib/rt/evcontract/evcontract.h`):
 
 ## 2. Content fields and catalog entries
 
-All new content rides in three new input-and-fact entry pairs appended to `systems/venue/calendar/catalog` at indices 25..30 (kinds 4121..4126).
+All new content rides in three new input-and-fact entry pairs appended to `systems/venue/calendar/catalog` at indices 25..30 (kinds 4121..4126),
+plus `calendar.content_answered` at index 31 (kind 4127).
 Splitting text, tickets and images into three pairs lets each change independently without rewriting the other two.
 Every pair is `EV_EXTERNAL` so Outside can send inputs and Venue can emit facts.
 
@@ -185,7 +186,7 @@ All selectors are pure functions taking `const venue_calendar_content *`, return
 The three existing tools (`list_upcoming_events`, `find_events`, `list_series`) keep their current wire output byte for byte.
 No existing caller breaks.
 
-Add one read-only tool `get_event_content` (row index 3 in `calendar_table`, taking `event_id`):
+Add one read-only tool `get_event_content` (row index 3 in `calendar_table`, taking `event_id`, answered via `calendar.content_answered`):
 - Shows name, times, series, status, DJs, short and full descriptions (both languages), dress code (both languages),
   ticket tiers (price, per person or couple, both names), and image references (variant, order, public address).
 - Shows a clear `cut_fields` line whenever `cut_mask != 0`, naming each cut field.
@@ -217,3 +218,11 @@ Add one read-only tool `get_event_content` (row index 3 in `calendar_table`, tak
 7. **Image address form.**
    Options: (a) full `https://` address (256 B); (b) base URL on brand plus relative path.
    Recommendation: **(a) full address**, which handles external CDNs without coupling images to brand URLs.
+
+## Built so far and open gaps
+
+- §4: `systems/outside/d1` does not mirror content, tickets, or images into `calendar.put_content`,
+  `calendar.put_tickets`, or `calendar.put_images` (`systems/outside/d1`).
+- §6: `D1_OP_EVENT_CONTENT` is not built; `D1_OP_EVENTS` selects `LIMIT 50` (`systems/outside/d1/d1_request/src/d1_request_sql.c`).
+- §6: `outside.foreign` does not yet carry foreign entries for kinds 4121..4126 (`systems/outside/foreign`).
+- §7: `venue.calendar_content` holds 64 slots (1,518,088 bytes) (`systems/venue/shared/venue_calendar_content`).
