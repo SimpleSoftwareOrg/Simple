@@ -12,6 +12,7 @@ c_library(
         "//lib/rt/evdecl:evdecl",
         "//systems/venue/calendar/catalog:catalog",
         "//systems/venue/shared/venue_calendar:venue_calendar",
+        "//systems/venue/shared/venue_calendar_content:venue_calendar_content",
     ],
     visibility = ["PUBLIC"],
 )
@@ -25,6 +26,7 @@ c_library(
         "//lib/rt/evtest:evtest",
         "//systems/venue/calendar/catalog:catalog",
         "//systems/venue/shared/venue_calendar:venue_calendar",
+        "//systems/venue/shared/venue_calendar_content:venue_calendar_content",
     ],
 )
 
@@ -93,4 +95,16 @@ c_fuzz(
     name = "cal_fuzz",
     srcs = ["tests/cal_fuzz.c"],
     deps = [":model"],
+)
+
+c_test(
+    name = "cal_content_test",
+    srcs = ["tests/cal_content_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_fuzz(
+    name = "cal_content_fuzz",
+    srcs = ["tests/cal_content_fuzz.c"],
+    deps = [":cal", "//lib/rt/evcontract:evcontract", "//systems/venue/shared/venue_calendar:venue_calendar"],
 )

@@ -52,6 +52,7 @@ fragments = [
     "apps/club/app/club_trade_tables.h",
     "systems/front/system/front_actions_attend.h",
     "systems/front/system/front_actions_backfill.h",
+    "systems/front/system/front_actions_content.h",
     "systems/front/system/front_actions_f533.h",
     "systems/front/system/front_actions_f534.h",
     "systems/front/system/front_actions_f536.h",

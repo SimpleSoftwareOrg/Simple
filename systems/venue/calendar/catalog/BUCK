@@ -5,6 +5,7 @@ c_library(
     srcs = [
         "calendar_answered.c",
         "calendar_catalog.c",
+        "calendar_content_entries.c",
         "calendar_entries.c",
         "calendar_table.c",
     ],
@@ -78,4 +79,16 @@ c_test(
     name = "calendar_wake_test",
     srcs = ["tests/calendar_wake_test.c"],
     deps = [":catalog", ":calendar_before_wake", ":calendar_lock", "//lib/mod/clock/catalog:listing_kit"],
+)
+
+c_test(
+    name = "calendar_content_test",
+    srcs = ["tests/calendar_content_test.c"],
+    deps = [":catalog", "//lib/rt/evcat:evcat"],
+)
+
+c_fuzz(
+    name = "calendar_content_fuzz",
+    srcs = ["tests/calendar_content_fuzz.c"],
+    deps = [":catalog", "//lib/rt/evcat:evcat"],
 )

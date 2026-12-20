@@ -5,7 +5,7 @@
 
 enum {
     AREA_BYTES = 65536,
-    STEP_BYTES = 16384,
+    STEP_BYTES = 65536,
     JOURNAL_BYTES = 4194304,
     TAIL_BYTES = 128,
     MICROSECONDS = 1000000,
@@ -16,6 +16,7 @@ enum {
 static _Alignas(8) unsigned char area[AREA_BYTES];
 static _Alignas(8) unsigned char journal[JOURNAL_BYTES];
 static venue_calendar_state calendar_state;
+static venue_calendar_content_state content_state;
 static venue_calendar_state image;
 static evtest_kit kit;
 static bool refusing;
@@ -42,6 +43,7 @@ static const ev_instance instances[] = {
 
 static const ev_instance shared[] = {
     {.module = &venue_calendar_module, .state = &calendar_state, .state_bytes = sizeof calendar_state},
+    {.module = &venue_calendar_content_module, .state = &content_state, .state_bytes = sizeof content_state},
 };
 
 static const ev_subsystem subsystem = {.name = "calendar", .catalog = &calendar_catalog, .instances = instances,
@@ -58,10 +60,13 @@ static const ev_kind_ref inputs[] = {
     {CALENDAR_DROP_SERIES, &calendar_drop_series_entry},
     {CALENDAR_DROP_EVENT_GAP, &calendar_drop_event_gap_entry},
     {CALENDAR_DROP_SERIES_GAP, &calendar_drop_series_gap_entry},
+    {CALENDAR_PUT_CONTENT, &calendar_put_content_entry},
+    {CALENDAR_PUT_TICKETS, &calendar_put_tickets_entry},
+    {CALENDAR_PUT_IMAGES, &calendar_put_images_entry},
 };
 
 bool cal_bench_open(void) {
-    evtest_config config = {.system_name = "venue", .subsystem = &subsystem, .shared = shared, .shared_count = 1,
+    evtest_config config = {.system_name = "venue", .subsystem = &subsystem, .shared = shared, .shared_count = 2,
                             .module = "calendar.cal", .area = area, .area_bytes = sizeof area,
                             .system_number = BENCH_SYSTEM};
     evtest_kit_config extra = {.journal = journal, .journal_bytes = sizeof journal, .step_bytes = STEP_BYTES,
@@ -78,6 +83,14 @@ evtest_kit *cal_bench_kit(void) {
 
 const venue_calendar_calendar *bench_calendar(void) {
     return &calendar_state.calendar;
+}
+
+const venue_calendar_content *bench_content(void) {
+    return &content_state.content;
+}
+
+bool cal_bench_preset_content(const venue_calendar_content *content) {
+    return evtest_kit_preset(&kit, "venue.calendar_content", content, sizeof *content) == EVTEST_OK;
 }
 
 void cal_bench_refusing(bool value) {

@@ -20,6 +20,8 @@ typedef struct calendar_ask_run {
 } calendar_ask_run;
 
 unsigned char *calendar_ask_emit_calendar_answered(ev_out *out, const calendar_answered *event, uint32_t tail_bytes);
+unsigned char *calendar_ask_emit_calendar_content_answered(ev_out *out, const calendar_content_answered *event,
+                                                           uint32_t tail_bytes);
 const venue_calendar_calendar *calendar_ask_read_calendar(const ev_view *view);
 
 void calendar_ask_on_call_asked(const ev_view *view, const ev_head *head, const call_request *event, ev_out *out);
@@ -27,9 +29,12 @@ void calendar_ask_on_call_asked(const ev_view *view, const ev_head *head, const 
 void calendar_ask_upcoming(const calendar_ask_run *run);
 void calendar_ask_find(const calendar_ask_run *run);
 void calendar_ask_series(const calendar_ask_run *run);
+void calendar_ask_content(const calendar_ask_run *run);
 
 void calendar_ask_refuse(const calendar_ask_run *run);
 void calendar_ask_read(const calendar_ask_run *run, calendar_answered *answered);
+void calendar_ask_content_refuse(const calendar_ask_run *run);
+void calendar_ask_content_read(const calendar_ask_run *run, calendar_content_answered *answered);
 void calendar_ask_brand(const calendar_ask_run *run, uint8_t *brand);
 
 bool calendar_ask_same_letters(core_str_t left, core_str_t right);

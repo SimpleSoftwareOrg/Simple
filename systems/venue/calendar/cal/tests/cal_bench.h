@@ -8,6 +8,7 @@
 #include "lib/rt/evtest/evtest.h"
 #include "systems/venue/calendar/cal/cal.h"
 #include "systems/venue/shared/venue_calendar/venue_calendar.h"
+#include "systems/venue/shared/venue_calendar_content/venue_calendar_content.h"
 
 enum { BENCH_NOW = 1795600000, BENCH_SYSTEM = 1, BENCH_NO_KIND = 0xFFFF, BENCH_FACT_BYTES = 160, BENCH_REPLY_CAP = 4096 };
 
@@ -20,6 +21,8 @@ typedef struct bench_fact {
 bool cal_bench_open(void);
 evtest_kit *cal_bench_kit(void);
 const venue_calendar_calendar *bench_calendar(void);
+const venue_calendar_content *bench_content(void);
+bool cal_bench_preset_content(const venue_calendar_content *content);
 void cal_bench_refusing(bool value);
 void cal_bench_set_time(int64_t time_us);
 int64_t cal_bench_step_time(void);

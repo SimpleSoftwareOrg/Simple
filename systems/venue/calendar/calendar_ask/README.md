@@ -4,31 +4,32 @@ The argument module of Venue's calendar tools (`plan/wave5/port.md` 4.1, 4.5 and
 `plan/wave5/host.md` 5.1 its shape; `plan/wave5/arguments.md` "calendar" its order and texts). It reads the raw
 arguments of a `call.asked` with `lib/view/args`, `lib/view/argday` and `lib/view/argtext` in the order and with the
 texts of the old `caltool` (`systems/club/calendar/caltool`), looks up what the old tool looked up before it answered
-(a brand by name, a series by name), and closes every call with one `calendar.answered`. The three tools only read,
-so there is no typed request (D8: a read goes from `ask` straight to `answered`).
+(a brand by name, a series by name), and closes every call with one `calendar.answered` (tools 0 to 2) or
+`calendar.content_answered` (tool 3, `get_event_content`). All four tools only read, so there is no typed request.
 
 | Part | Content |
 |---|---|
 | module name | `calendar.ask`; descriptor `calendar_ask_module` (`src/calendar_ask_glue.c`) |
 | handles | `call.asked` (`CALENDAR_CALL_ASKED`, with its tail: the arguments object) |
-| emits | `calendar.answered` (at most 1, exactly one per call that is not dropped) |
+| emits | `calendar.answered` (at most 1) and `calendar.content_answered` (at most 1); one emitted per call not dropped |
 | reads | `venue.calendar` (`venue_calendar_calendar`: brand records, series records) |
 | state | none; scratch `calendar_ask_scratch` (arena 262,144 and text 4,096 bytes, 266,240, Venue's scratch) |
-| tool index | `call.ticket.tool` is the row of `calendar_table`: 0 `list_upcoming_events` (`CALENDAR_ASK_UPCOMING`), 1 `find_events` (`CALENDAR_ASK_FIND`), 2 `list_series` (`CALENDAR_ASK_SERIES`) |
+| tool index | `call.ticket.tool`: 0 `list_upcoming_events`, 1 `find_events`, 2 `list_series`, 3 `get_event_content` |
 
 ## Order of checks
 
 1. A `call.asked` whose fixed part is outside the ranges `calendar.answered` accepts (`ticket.tool` above 159, a caller
    outside 1..3, a non-zero reserved byte, a system outside 1..16, a slot outside 1..5, `args_bytes` above 65,472) is
    dropped without an answer (ruling AQ1, AF2, as `people.ask`). Only a stored record can carry one.
-2. No `venue.calendar` selector, no scratch or a smaller one, a tool of 3 or more, a tail not as long as `args_bytes`,
+2. No `venue.calendar` selector, no scratch or a smaller one, a tool of 4 or more, a tail not as long as `args_bytes`,
    or arguments that are not a JSON object (not JSON, a duplicate key, invalid UTF-8, another JSON type):
-   `calendar.answered {BROKEN}` with the internal-failure text `the calendar is not available` (the old tool's text
-   before any argument check, for all three tools) as its tail. Front sends only objects, so this is a defect path.
+   `calendar.content_answered {BROKEN}` for tool 3, or `calendar.answered {BROKEN}` for all other tools, with the
+   internal-failure text `the calendar is not available`.
 3. The unknown-key check over the whole object, no key echoed, constant text per tool:
    `unknown argument; the arguments are limit and brand`,
    `unknown argument; the arguments are date, from_date, to_date, brand, series_id and offset`,
-   `list_series takes no arguments` (any member at all).
+   `list_series takes no arguments` (any member at all),
+   `unknown argument; the argument is event_id`.
 4. The arguments in `caltool`'s order; the first failure is `calendar.answered {BAD_ARGUMENTS}` with the text as its
    tail and no newline:
 
@@ -37,6 +38,7 @@ so there is no typed request (D8: a read goes from `ask` straight to `answered`)
 | `list_upcoming_events` | `limit` (`args_i64` 1..50, default 20): `limit must be an integer from 1 to 50` for a wrong type, a fraction, `null`, a bool or a value out of range; `brand`: `brand must be a string`, then the lookup `unknown brand` |
 | `find_events` | the presence rules of `date`, `from_date`, `to_date` before any format (`give either date or from_date and to_date, not both`; `give date, or from_date and to_date`; `from_date and to_date go together`; a `null` member is present); then `date` or `from_date` then `to_date` (`argday_day_1970`, 1970-01-01 to 2199-12-31: `<name> must be a date as YYYY-MM-DD`); `to_date must not be before from_date`; `the range is at most 62 nights` (63 nights or more); `brand` as above; `series_id`: `series_id must be a string`, then a UUID (36 bytes, dashes at 8, 13, 18, 23, hex in either case) is taken as given, also when no series has it, else a name: `unknown series` (none, and always for the empty name), `more than one series has that name; give its id`; `offset` (`args_i64` 0..`INT64_MAX`): `offset must be an integer, 0 or more` |
 | `list_series` | nothing after the key check |
+| `get_event_content` | `event_id` (required UUID string via `argtext_uuid`): `event_id is required` or `event_id must be a UUID string` |
 
 Lookups, as the old `caltool_brand_by_name` and `series_by_name`: a name ends at the first NUL of its padded field (a
 full field has none) and compares in ASCII case only (bytes from 0x80 compare exactly). A brand is the first of
@@ -59,6 +61,12 @@ Every answer starts with the `call.asked` fixed part copied whole; `reserved` is
 
 "Now" is the call's admission time, `head->time_us` of the answer (D11, 4.10): the view compares event ends with it.
 
+## Outputs (`calendar.content_answered`)
+
+Tool 3 (`get_event_content`) emits `calendar.content_answered` so `calendar.answered` stays unchanged:
+`CONTENT` (1) carries the parsed 16-byte `event_id` and no tail; `BAD_ARGUMENTS` (2) carries the argument error text;
+`BROKEN` (3) carries `the calendar is not available`.
+
 ## Values from state (T1, D41)
 
 The module reads brand and series records only: it never uses a stored value as an index, a size or a count, and does
@@ -73,7 +81,7 @@ bytes unlike their slot, unterminated names and repeated series, and only then d
 |---|---|
 | `calendar_ask.h` | `calendar_ask_scratch`, the tool indexes, the limits and the descriptor |
 | `src/calendar_ask_on.c` | the handler: envelope, selector, scratch, tool and tail checks, the reader, the answers |
-| `src/calendar_ask_tools.c` | `list_upcoming_events`, `list_series` and the brand argument |
+| `src/calendar_ask_tools.c` | `list_upcoming_events`, `list_series`, `get_event_content` and the brand argument |
 | `src/calendar_ask_find.c` | `find_events`: presence rules, nights, series, offset |
 | `src/calendar_ask_names.c` | the ASCII-case comparison, padded names, the brand and series lookups |
 | `src/calendar_ask_glue.h`, `src/calendar_ask_glue.c` | the glue of `runtime.md` 5.2 |
@@ -82,6 +90,7 @@ bytes unlike their slot, unterminated names and repeated series, and only then d
 | `tests/calendar_ask_find_test.c` | every case of the old `caltool_find_args_test.c`; `presence_rules_run_before_formats` |
 | `tests/calendar_ask_lookup_test.c` | brand and series lookups, the fields of `FOUND` and `FOUND_RANGE`, the date bounds, `arguments_are_refused` of the old `caltool_series_test.c` |
 | `tests/calendar_ask_call_test.c` | broken and dropped calls, the call prefix, one record per call, the argument parts of the old `caltool_toolset_test.c` |
+| `tests/calendar_ask_content_test.c` | `get_event_content` UUID parsing and error texts on `calendar.content_answered` |
 | `tests/calendar_ask_model*.c`, `.h`, `tests/calendar_ask_fuzz.c` | arbitrary fixed parts and tails, and structured arguments over a calendar of stored extremes against a model in standard C; a quarter of the inputs through the kit, the rest straight to the handler |
 
 ## Old cases not ported here

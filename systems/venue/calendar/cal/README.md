@@ -10,9 +10,9 @@ emits; the readers of the calendar are `calendar_ask` (T611b) and `calendar_view
 | Part | Content |
 |---|---|
 | module name | `calendar.cal`; descriptor `cal_module` (`src/cal_glue.c`) |
-| handles | `calendar.put_event`, `put_name`, `put_slug`, `put_brand`, `drop_event`, `put_event_series`, `put_series`, `drop_series`, `drop_event_gap`, `drop_series_gap` |
-| emits | `calendar.event_set`, `event_named`, `event_slugged`, `brand_set`, `event_removed`, `event_series_set`, `series_set`, `series_removed`, `rejected` |
-| reads | the system-scope `venue.calendar` (`venue_calendar_calendar`) |
+| handles | the 10 schedule/series inputs plus `calendar.put_content`, `put_tickets`, `put_images` (13 total) |
+| emits | the 8 schedule/series facts plus `event_content_set`, `event_tickets_set`, `event_images_set`, `rejected` |
+| reads | `venue.calendar` (`venue_calendar_calendar`) and `venue.calendar_content` (`venue_calendar_content`) |
 | state | none (`state_bytes` 0): no conversation, no deadline, no tick, no forward |
 
 Every input is answered in its own step: a fact when it changes something, a `calendar.rejected` when it is refused, and
@@ -32,6 +32,17 @@ close.
 | `put_event_series` | an unknown event, a non-zero series and `n_events` full: `FULL` (subject: the event). Unchanged series (or an unknown event with a zero series): nothing; else the link, which makes a draft entry for an unknown event. The series is not checked against the series table |
 | `put_series` | zero id: `BAD_SERIES`; text as above: `BAD_TEXT`; an unknown id with `n_series` at or above 64: `FULL`. Unchanged record: nothing |
 | `drop_event_gap`, `drop_series_gap` | reserved not zero or a bound bit other than 1 and 2: `BAD_TEXT` (subject: `after`). Else the removals of every used entry (drafts included) or series strictly between `after` and `before` (16 bytes compared with `memcmp`), `FROM_LOWEST` ignoring `after` and `TO_HIGHEST` ignoring `before`, lowest first, at most 8 |
+| `put_content` | reserved, `cut_fields` > 127, bounds/tail, DJs or UTF-8/NUL: `BAD_TEXT`; full (64): `FULL`; unchanged: nothing |
+| `put_tickets` | reserved, `count` > 16, `cut` > 1, tail, row bounds/padding or UTF-8/NUL: `BAD_TEXT`; full (64): `FULL`; unchanged: nothing |
+| `put_images` | reserved, `count` > 16, `cut` > 1, tail, variant/URL rules or padding: `BAD_TEXT`; full (64): `FULL`; unchanged: nothing |
+
+Content validation limits (all `BAD_TEXT` on failure, `FULL` when `venue.calendar_content` already has 64 entries):
+- `put_content`: text part sums equal tail; `djs` has at most 16 non-empty names of at most 64 B each, `\n`-separated;
+  all seven parts are valid UTF-8 with no NUL bytes.
+- `put_tickets`: tail is `count * 208` bytes; `price >= 0`, `per_couple` 0..1, `en_len` 0..64, `bg_len` 0..128;
+  unused name bytes and reserved bytes are zero; names are valid UTF-8 with no NUL bytes.
+- `put_images`: tail is `count * 296` bytes; `var_len` 1..32 with `a-z`, `0-9`, `-`; `url_len` 9..256 starting with
+  `https://` and printable ASCII `0x21..0x7E`; unused bytes, `reserved` and `pad` are zero.
 
 ## Values read from state (ruling T1)
 
@@ -65,7 +76,9 @@ compared with its declared lengths before a byte is read; no time is used in a s
 | `src/cal_event.c`, `cal_brand.c`, `cal_series.c`, `cal_gap.c` | the ten handlers |
 | `src/cal_check.c` | the text rule (UTF-8, NULs), the event and brand problems, the limits |
 | `src/cal_text.c` | the tails and the text facts |
+| `src/cal_content.c`, `src/cal_content_lists.c` | `put_content`, `put_tickets`, `put_images` validation, idempotence and facts |
 | `tests/cal_bench.*`, `cal_bench_send.c`, `cal_direct.*` | the bench on the kit (the calendar subsystem with this module and `venue.calendar` as the system's shared instance, a refusing instance) and a direct harness for payloads the layout check refuses |
 | `tests/cal_react_test.c`, `cal_series_react_test.c`, `cal_gap_test.c`, `cal_capacity_test.c`, `cal_series_capacity_test.c`, `cal_mirror_test.c` | the old cases of `cal_react_test`, `cal_series_react_test`, `cal_gap_test`, `cal_capacity_test`, `cal_series_capacity_test` and `cal_mirror_test`, with their names |
 | `tests/cal_open_test.c`, `cal_stored_test.c`, `cal_direct_test.c` | the step, the refused step, refold, time, stored values with extremes, the tails the layout check would refuse |
 | `tests/cal_model.*`, `cal_fuzz*.c` | a model of the rules in standard C and the fuzz target: up to 12 stored facts with extreme fields (and a prelude of counts at the limits), then up to 2 inputs, compared with the model byte for byte, by the kit and directly |
+| `tests/cal_content_test.c`, `tests/cal_content_fuzz.c` | tests and fuzz target for `put_content`, `put_tickets`, `put_images`, cut marks and capacity (64) |

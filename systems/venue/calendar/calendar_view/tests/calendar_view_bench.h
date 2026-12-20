@@ -49,6 +49,7 @@ bool vb_link(unsigned event, unsigned series);
 void vb_event_id(uint8_t identity[16], unsigned number);
 void vb_series_id(uint8_t identity[16], unsigned number);
 venue_calendar_calendar *vb_staged(void);
+venue_calendar_content *vb_staged_content(void);
 evtest_rc calendar_view_vb_publish(void);
 void vb_set_now(int64_t seconds);
 void vb_set_time_us(int64_t time_us);
@@ -59,16 +60,20 @@ calendar_answered vb_upcoming(uint8_t limit, uint8_t brand);
 calendar_answered vb_find(const char *from_date, const char *to_date);
 calendar_answered vb_date(const char *date);
 calendar_answered vb_list_series(void);
+calendar_content_answered vb_content(uint32_t number);
 evtest_rc calendar_view_vb_deliver(const calendar_answered *answered, const char *tail, bool stored);
+evtest_rc calendar_view_vb_deliver_content(const calendar_content_answered *answered, const char *tail, bool stored);
 evtest_rc calendar_view_vb_deliver_bytes(const calendar_answered *answered, const unsigned char *tail, uint32_t length);
 bool calendar_view_vb_rendered(core_str_t *text, bool *is_error);
 bool vb_shows(const calendar_answered *answered);
+bool vb_shows_content(const calendar_content_answered *answered);
 bool vb_shows_stored(const calendar_answered *answered);
 const char *calendar_view_vb_text(void);
 size_t vb_text_bytes(void);
 bool vb_is_error(void);
 bool vb_text_is(const char *expected);
 bool vb_reply_is(const calendar_answered *answered, const char *tail, const vb_reply *reply);
+bool vb_content_reply_is(const calendar_content_answered *answered, const char *tail, const vb_reply *reply);
 bool vb_stored_reply_is(const calendar_answered *answered, const char *tail, const vb_reply *reply);
 bool vb_payload_is(const unsigned char *payload, uint32_t bytes, const vb_reply *reply, core_str_t text);
 size_t vb_lines(void);
@@ -76,6 +81,8 @@ bool vb_has(const char *part);
 const char *vb_last_line(void);
 
 void calendar_view_vb_direct(const calendar_answered *answered, const char *tail, uint32_t tail_bytes, vb_direct_run *run);
+void calendar_view_vb_direct_content(const calendar_content_answered *answered, const char *tail, uint32_t tail_bytes,
+                                     vb_direct_run *run);
 bool calendar_view_vb_direct_text(const vb_direct_run *run, core_str_t *text, bool *is_error);
 
 #endif

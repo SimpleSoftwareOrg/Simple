@@ -7,7 +7,7 @@
 typedef void (*calendar_ask_fn)(const calendar_ask_run *run);
 
 static const calendar_ask_fn calendar_ask_tools[CALENDAR_TOOLS] = {calendar_ask_upcoming, calendar_ask_find,
-                                                                   calendar_ask_series};
+                                                                   calendar_ask_series, calendar_ask_content};
 
 static const char calendar_ask_internal_failure[] = "the calendar is not available";
 
@@ -27,9 +27,26 @@ static void calendar_ask_answer(const calendar_answered *answered, core_str_t te
     ev_commit(out);
 }
 
+static void calendar_ask_content_answer(const calendar_content_answered *answered, core_str_t text, ev_out *out) {
+    calendar_content_answered fixed = *answered;
+    unsigned char *tail = NULL;
+    if (text.len > CALENDAR_ANSWERED_TEXT_MAX) return;
+    fixed.text_bytes = text.len & UINT16_MAX;
+    tail = calendar_ask_emit_calendar_content_answered(out, &fixed, text.len & UINT32_MAX);
+    if (tail == NULL) return;
+    if (text.len > 0u) memcpy(tail, text.ptr, text.len);
+    ev_commit(out);
+}
+
 static void calendar_ask_broken(const call_request *call, ev_out *out) {
+    core_str_t text = core_str_from_cstr(calendar_ask_internal_failure);
+    if (call->ticket.tool == CALENDAR_ASK_CONTENT) {
+        calendar_content_answered answered = {.call = *call, .outcome = CALENDAR_CONTENT_OUTCOME_BROKEN};
+        calendar_ask_content_answer(&answered, text, out);
+        return;
+    }
     calendar_answered answered = {.call = *call, .outcome = CALENDAR_OUTCOME_BROKEN};
-    calendar_ask_answer(&answered, core_str_from_cstr(calendar_ask_internal_failure), out);
+    calendar_ask_answer(&answered, text, out);
 }
 
 void calendar_ask_refuse(const calendar_ask_run *run) {
@@ -40,6 +57,16 @@ void calendar_ask_refuse(const calendar_ask_run *run) {
 void calendar_ask_read(const calendar_ask_run *run, calendar_answered *answered) {
     answered->call = *run->call;
     calendar_ask_answer(answered, (core_str_t){NULL, 0}, run->out);
+}
+
+void calendar_ask_content_refuse(const calendar_ask_run *run) {
+    calendar_content_answered answered = {.call = *run->call, .outcome = CALENDAR_CONTENT_OUTCOME_BAD_ARGUMENTS};
+    calendar_ask_content_answer(&answered, core_buf_str(run->reader->text), run->out);
+}
+
+void calendar_ask_content_read(const calendar_ask_run *run, calendar_content_answered *answered) {
+    answered->call = *run->call;
+    calendar_ask_content_answer(answered, (core_str_t){NULL, 0}, run->out);
 }
 
 static bool calendar_ask_ticket_holds(const call_request *call) {

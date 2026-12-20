@@ -64,6 +64,24 @@ static void cal_thunk_drop_series_gap(const ev_view *view, const ev_head *head, 
     cal_on_drop_series_gap(view, head, &event, out);
 }
 
+static void cal_thunk_put_content(const ev_view *view, const ev_head *head, const unsigned char *payload, ev_out *out) {
+    calendar_put_content event;
+    memcpy(&event, payload, sizeof event);
+    cal_on_put_content(view, head, &event, out);
+}
+
+static void cal_thunk_put_tickets(const ev_view *view, const ev_head *head, const unsigned char *payload, ev_out *out) {
+    calendar_put_tickets event;
+    memcpy(&event, payload, sizeof event);
+    cal_on_put_tickets(view, head, &event, out);
+}
+
+static void cal_thunk_put_images(const ev_view *view, const ev_head *head, const unsigned char *payload, ev_out *out) {
+    calendar_put_images event;
+    memcpy(&event, payload, sizeof event);
+    cal_on_put_images(view, head, &event, out);
+}
+
 static const ev_emit cal_put_event_emits[] = {
     {.kind = CALENDAR_EVENT_SET, .most = 1, .entry = &calendar_event_set_entry},
     {.kind = CALENDAR_REJECTED, .most = 1, .entry = &calendar_rejected_entry},
@@ -112,6 +130,21 @@ static const ev_emit cal_drop_series_gap_emits[] = {
     {.kind = CALENDAR_REJECTED, .most = 1, .entry = &calendar_rejected_entry},
 };
 
+static const ev_emit cal_put_content_emits[] = {
+    {.kind = CALENDAR_EVENT_CONTENT_SET, .most = 1, .entry = &calendar_event_content_set_entry},
+    {.kind = CALENDAR_REJECTED, .most = 1, .entry = &calendar_rejected_entry},
+};
+
+static const ev_emit cal_put_tickets_emits[] = {
+    {.kind = CALENDAR_EVENT_TICKETS_SET, .most = 1, .entry = &calendar_event_tickets_set_entry},
+    {.kind = CALENDAR_REJECTED, .most = 1, .entry = &calendar_rejected_entry},
+};
+
+static const ev_emit cal_put_images_emits[] = {
+    {.kind = CALENDAR_EVENT_IMAGES_SET, .most = 1, .entry = &calendar_event_images_set_entry},
+    {.kind = CALENDAR_REJECTED, .most = 1, .entry = &calendar_rejected_entry},
+};
+
 static const ev_handler cal_handlers[] = {
     {.kind = CALENDAR_PUT_EVENT, .least = sizeof(calendar_put_event), .entry = &calendar_put_event_entry,
      .handle = cal_thunk_put_event, .emits = cal_put_event_emits,
@@ -143,10 +176,20 @@ static const ev_handler cal_handlers[] = {
     {.kind = CALENDAR_DROP_SERIES_GAP, .least = sizeof(calendar_drop_event_gap), .entry = &calendar_drop_series_gap_entry,
      .handle = cal_thunk_drop_series_gap, .emits = cal_drop_series_gap_emits,
      .emit_count = sizeof cal_drop_series_gap_emits / sizeof cal_drop_series_gap_emits[0]},
+    {.kind = CALENDAR_PUT_CONTENT, .least = sizeof(calendar_put_content), .entry = &calendar_put_content_entry,
+     .handle = cal_thunk_put_content, .emits = cal_put_content_emits,
+     .emit_count = sizeof cal_put_content_emits / sizeof cal_put_content_emits[0]},
+    {.kind = CALENDAR_PUT_TICKETS, .least = sizeof(calendar_put_tickets), .entry = &calendar_put_tickets_entry,
+     .handle = cal_thunk_put_tickets, .emits = cal_put_tickets_emits,
+     .emit_count = sizeof cal_put_tickets_emits / sizeof cal_put_tickets_emits[0]},
+    {.kind = CALENDAR_PUT_IMAGES, .least = sizeof(calendar_put_images), .entry = &calendar_put_images_entry,
+     .handle = cal_thunk_put_images, .emits = cal_put_images_emits,
+     .emit_count = sizeof cal_put_images_emits / sizeof cal_put_images_emits[0]},
 };
 
 static const ev_read cal_reads[] = {
     {.selector = "venue.calendar", .bytes = sizeof(venue_calendar_calendar)},
+    {.selector = "venue.calendar_content", .bytes = sizeof(venue_calendar_content)},
 };
 
 const ev_module cal_module = {
@@ -160,6 +203,10 @@ const ev_module cal_module = {
 
 const venue_calendar_calendar *cal_read_calendar(const ev_view *view) {
     return ev_view_state(view, 0, sizeof(venue_calendar_calendar));
+}
+
+const venue_calendar_content *cal_read_content(const ev_view *view) {
+    return ev_view_state(view, 1, sizeof(venue_calendar_content));
 }
 
 bool cal_emit_calendar_event_set(ev_out *out, const calendar_event_set *event) {
@@ -228,4 +275,28 @@ bool cal_emit_calendar_series_removed(ev_out *out, const calendar_drop_series *e
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
     return true;
+}
+
+unsigned char *cal_emit_calendar_event_content_set(ev_out *out, const calendar_event_content_set *event,
+                                                   uint32_t tail_bytes) {
+    unsigned char *payload = ev_reserve(out, CALENDAR_EVENT_CONTENT_SET, CALENDAR_CONTENT_BYTES + tail_bytes);
+    if (payload == NULL) return NULL;
+    memcpy(payload, event, sizeof *event);
+    return payload + sizeof *event;
+}
+
+unsigned char *cal_emit_calendar_event_tickets_set(ev_out *out, const calendar_event_tickets_set *event,
+                                                   uint32_t tail_bytes) {
+    unsigned char *payload = ev_reserve(out, CALENDAR_EVENT_TICKETS_SET, CALENDAR_TICKETS_BYTES + tail_bytes);
+    if (payload == NULL) return NULL;
+    memcpy(payload, event, sizeof *event);
+    return payload + sizeof *event;
+}
+
+unsigned char *cal_emit_calendar_event_images_set(ev_out *out, const calendar_event_images_set *event,
+                                                  uint32_t tail_bytes) {
+    unsigned char *payload = ev_reserve(out, CALENDAR_EVENT_IMAGES_SET, CALENDAR_IMAGES_BYTES + tail_bytes);
+    if (payload == NULL) return NULL;
+    memcpy(payload, event, sizeof *event);
+    return payload + sizeof *event;
 }

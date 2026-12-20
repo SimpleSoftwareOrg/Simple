@@ -79,8 +79,12 @@ evtest_rc calendar_ask_bench_send(const call_request *call, const void *tail, ui
 }
 
 evtest_rc calendar_ask_bench_ask(uint16_t tool, const char *arguments) {
-    uint32_t length = (uint32_t)strlen(arguments);
-    call_request call = calendar_ask_bench_call(tool, length);
+    size_t raw_length = strlen(arguments);
+    uint32_t length;
+    call_request call;
+    if (raw_length > ASK_BENCH_TAIL_MAX) return EVTEST_ARG;
+    length = raw_length & UINT32_MAX;
+    call = calendar_ask_bench_call(tool, length);
     return calendar_ask_bench_send(&call, arguments, length, false);
 }
 
@@ -113,6 +117,34 @@ bool calendar_ask_bench_answered_is(uint16_t tool, const char *arguments, const 
     memcpy(expected, &fixed, sizeof fixed);
     memcpy(expected + sizeof fixed, text, length);
     return evtest_only_output(&kit.bench, &want);
+}
+
+bool calendar_ask_bench_content_answered_is(const char *arguments, const calendar_content_answered *answered,
+                                            const char *text) {
+    calendar_content_answered fixed = *answered;
+    size_t raw_text = strlen(text);
+    size_t raw_args = strlen(arguments);
+    evtest_expect want;
+    if (raw_text > CALENDAR_ANSWERED_TEXT_MAX || raw_args > ASK_BENCH_TAIL_MAX) return false;
+    want = (evtest_expect){.kind = CALENDAR_CONTENT_ANSWERED,
+                           .len = CALENDAR_CONTENT_ANSWERED_BYTES + (raw_text & UINT32_MAX),
+                           .payload = expected};
+    if (calendar_ask_bench_ask(CALENDAR_ASK_CONTENT, arguments) != EVTEST_OK) return false;
+    fixed.call = calendar_ask_bench_call(CALENDAR_ASK_CONTENT, raw_args & UINT32_MAX);
+    fixed.text_bytes = raw_text & UINT16_MAX;
+    memset(expected, 0, sizeof expected);
+    memcpy(expected, &fixed, sizeof fixed);
+    memcpy(expected + sizeof fixed, text, raw_text);
+    return evtest_only_output(&kit.bench, &want);
+}
+
+bool calendar_ask_bench_content_refused(const char *arguments, const char *text) {
+    calendar_content_answered answered = {.outcome = CALENDAR_CONTENT_OUTCOME_BAD_ARGUMENTS};
+    return calendar_ask_bench_content_answered_is(arguments, &answered, text);
+}
+
+bool calendar_ask_bench_content_read_is(const char *arguments, const calendar_content_answered *answered) {
+    return calendar_ask_bench_content_answered_is(arguments, answered, "");
 }
 
 bool calendar_ask_bench_refused(uint16_t tool, const char *arguments, const char *text) {

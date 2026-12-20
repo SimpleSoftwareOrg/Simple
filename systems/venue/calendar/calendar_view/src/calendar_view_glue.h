@@ -15,7 +15,9 @@ enum { CALENDAR_VIEW_ISO_BYTES = 20, CALENDAR_VIEW_UUID_BYTES = 36 };
 
 typedef struct calendar_view_subject {
     const calendar_answered *answered;
+    const calendar_content_answered *content_answered;
     const venue_calendar_calendar *calendar;
+    const venue_calendar_content *content;
     calendar_view_scratch *scratch;
     core_str_t text;
     int64_t now_utc;
@@ -30,8 +32,11 @@ typedef struct calendar_view_plan {
 
 unsigned char *calendar_view_emit_call_reply(ev_out *out, const call_reply *event, uint32_t tail_bytes);
 const venue_calendar_calendar *calendar_view_read_calendar(const ev_view *view);
+const venue_calendar_content *calendar_view_read_content(const ev_view *view);
 
 void calendar_view_on_calendar_answered(const ev_view *view, const ev_head *head, const calendar_answered *event, ev_out *out);
+void calendar_view_on_calendar_content_answered(const ev_view *view, const ev_head *head,
+                                                const calendar_content_answered *event, ev_out *out);
 calendar_view_plan calendar_view_plan_for(const calendar_view_subject *subject, uint32_t tail_bytes);
 
 void calendar_view_fill_bad_arguments(rows *builder, const void *subject);
@@ -40,6 +45,7 @@ void calendar_view_fill_invalid(rows *builder, const void *subject);
 void calendar_view_fill_upcoming(rows *builder, const void *subject);
 void calendar_view_fill_find(rows *builder, const void *subject);
 void calendar_view_fill_series(rows *builder, const void *subject);
+void calendar_view_fill_content(rows *builder, const void *subject);
 
 int64_t calendar_view_seconds_of(int64_t time_us);
 void calendar_view_iso(char out[CALENDAR_VIEW_ISO_BYTES], int64_t seconds);

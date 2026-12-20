@@ -128,9 +128,18 @@ static calendar_answered answered_for(uint16_t tool) {
     return answered;
 }
 
+static bool direct_content_is_broken(const calendar_content_answered *answered, const char *tail, uint32_t tail_bytes) {
+    core_str_t text;
+    bool is_error = false;
+    calendar_view_vb_direct_content(answered, tail, tail_bytes, &run);
+    return calendar_view_vb_direct_text(&run, &text, &is_error) && is_error && text.len == strlen(unavailable) &&
+           memcmp(text.ptr, unavailable, text.len) == 0;
+}
+
 static void t_a_context_without_calendar_or_call_is_unavailable_for_every_tool(ctest_t *test) {
+    calendar_content_answered content = vb_content(1);
     CHECK(test, seeded());
-    for (uint16_t tool = 0; tool < CALENDAR_TOOLS; tool++) {
+    for (uint16_t tool = 0; tool < CALENDAR_VIEW_TOOL_CONTENT; tool++) {
         calendar_answered answered = answered_for(tool);
         memset(&run, 0, sizeof run);
         CHECK(test, !direct_is_broken(&answered, "", 0));
@@ -138,11 +147,17 @@ static void t_a_context_without_calendar_or_call_is_unavailable_for_every_tool(c
         run.without_state = true;
         CHECK(test, direct_is_broken(&answered, "", 0));
     }
+    memset(&run, 0, sizeof run);
+    CHECK(test, !direct_content_is_broken(&content, "", 0));
+    memset(&run, 0, sizeof run);
+    run.without_state = true;
+    CHECK(test, direct_content_is_broken(&content, "", 0));
 }
 
 static void t_a_missing_or_short_scratch_is_unavailable_for_every_tool(ctest_t *test) {
+    calendar_content_answered content = vb_content(1);
     CHECK(test, seeded());
-    for (uint16_t tool = 0; tool < CALENDAR_TOOLS; tool++) {
+    for (uint16_t tool = 0; tool < CALENDAR_VIEW_TOOL_CONTENT; tool++) {
         calendar_answered answered = answered_for(tool);
         memset(&run, 0, sizeof run);
         run.without_scratch = true;
@@ -151,6 +166,31 @@ static void t_a_missing_or_short_scratch_is_unavailable_for_every_tool(ctest_t *
         run.scratch_bytes = VB_SCRATCH_BYTES - 1u;
         CHECK(test, direct_is_broken(&answered, "", 0));
     }
+    memset(&run, 0, sizeof run);
+    run.without_scratch = true;
+    CHECK(test, direct_content_is_broken(&content, "", 0));
+    memset(&run, 0, sizeof run);
+    run.scratch_bytes = VB_SCRATCH_BYTES - 1u;
+    CHECK(test, direct_content_is_broken(&content, "", 0));
+}
+
+static void t_broken_content_answer_cases_report_unavailable(ctest_t *test) {
+    calendar_content_answered content = vb_content(1);
+    CHECK(test, seeded());
+    content.call.ticket.tool = CALENDAR_VIEW_TOOL_FIND;
+    memset(&run, 0, sizeof run);
+    CHECK(test, direct_content_is_broken(&content, "", 0));
+    content = vb_content(1);
+    content.outcome = CALENDAR_CONTENT_OUTCOME_BROKEN;
+    memset(&run, 0, sizeof run);
+    CHECK(test, direct_content_is_broken(&content, "ignored", 7));
+    content.outcome = 4;
+    memset(&run, 0, sizeof run);
+    CHECK(test, direct_content_is_broken(&content, "", 0));
+    content = vb_content(1);
+    content.text_bytes = 2;
+    memset(&run, 0, sizeof run);
+    CHECK(test, direct_content_is_broken(&content, "", 0));
 }
 
 CTEST_SUITE("calendar_view_broken",
@@ -164,4 +204,5 @@ CTEST_SUITE("calendar_view_broken",
             {"a_text_length_unlike_the_tail_is_broken", t_a_text_length_unlike_the_tail_is_broken},
             {"a_context_without_calendar_or_call_is_unavailable_for_every_tool",
              t_a_context_without_calendar_or_call_is_unavailable_for_every_tool},
-            {"a_missing_or_short_scratch_is_unavailable_for_every_tool", t_a_missing_or_short_scratch_is_unavailable_for_every_tool})
+            {"a_missing_or_short_scratch_is_unavailable_for_every_tool", t_a_missing_or_short_scratch_is_unavailable_for_every_tool},
+            {"broken_content_answer_cases_report_unavailable", t_broken_content_answer_cases_report_unavailable})

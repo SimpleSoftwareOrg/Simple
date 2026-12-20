@@ -9,8 +9,21 @@ static ask_bench_book book;
 
 static const char internal_failure[] = "the calendar is not available";
 
+static bool direct_content_broken(const ask_bench_book *seen, const call_request *call) {
+    calendar_content_answered answered;
+    if (seen->commits != 1u || seen->reserved_kind != CALENDAR_CONTENT_ANSWERED) return false;
+    if (seen->reserved_bytes != CALENDAR_CONTENT_ANSWERED_BYTES + strlen(internal_failure)) return false;
+    memcpy(&answered, seen->bytes, sizeof answered);
+    if (memcmp(&answered.call, call, sizeof *call) != 0 || answered.outcome != CALENDAR_CONTENT_OUTCOME_BROKEN) {
+        return false;
+    }
+    if (answered.text_bytes != strlen(internal_failure)) return false;
+    return memcmp(seen->bytes + sizeof answered, internal_failure, strlen(internal_failure)) == 0;
+}
+
 static bool direct_broken(const ask_bench_book *seen, const call_request *call) {
     calendar_answered answered;
+    if (call->ticket.tool == CALENDAR_ASK_CONTENT) return direct_content_broken(seen, call);
     if (seen->commits != 1u || seen->reserved_kind != CALENDAR_ANSWERED) return false;
     if (seen->reserved_bytes != CALENDAR_ANSWERED_BYTES + strlen(internal_failure)) return false;
     memcpy(&answered, seen->bytes, sizeof answered);
@@ -117,12 +130,14 @@ static void t_a_stored_call_is_answered_with_its_prefix(ctest_t *test) {
 }
 
 static void t_every_tool_answers_with_one_record(ctest_t *test) {
-    static const char *const arguments[CALENDAR_TOOLS] = {"{}", "{\"date\":\"2026-12-04\"}", "{}"};
+    static const char *const arguments[CALENDAR_TOOLS] = {
+        "{}", "{\"date\":\"2026-12-04\"}", "{}", "{\"event_id\":\"e1000000-0000-0000-0000-000000000001\"}"};
     CHECK(test, calendar_ask_bench_standard());
     for (uint16_t tool = 0; tool < CALENDAR_TOOLS; tool++) {
+        uint16_t expected_kind = tool == CALENDAR_ASK_CONTENT ? CALENDAR_CONTENT_ANSWERED : CALENDAR_ANSWERED;
         CHECK_EQ_I64(test, calendar_ask_bench_ask(tool, arguments[tool]), EVTEST_OK);
         CHECK_EQ_U64(test, calendar_ask_bench_outputs(), 1);
-        CHECK_EQ_U64(test, calendar_ask_bench_output_kind(0), CALENDAR_ANSWERED);
+        CHECK_EQ_U64(test, calendar_ask_bench_output_kind(0), expected_kind);
     }
 }
 

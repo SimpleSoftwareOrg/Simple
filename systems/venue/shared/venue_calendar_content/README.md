@@ -1,0 +1,32 @@
+# venue.calendar_content
+
+The shared content selector of Venue (`docs/posting/content.md` sections 7 and 8).
+It folds `calendar.event_content_set`, `calendar.event_tickets_set`, `calendar.event_images_set` and
+`calendar.event_removed` in its own state so `venue.calendar` stays 95,312 bytes.
+
+| Part | Content |
+|---|---|
+| module / selector | `venue.calendar_content` (`venue_calendar_content_module`) |
+| folds | `calendar.event_content_set`, `calendar.event_tickets_set`, `calendar.event_images_set`, `calendar.event_removed` |
+| capacity | 64 events (`VENUE_CALENDAR_CONTENT_CAP`), 16 tickets and 16 images per event |
+| state size | 1,518,088 bytes (`64 * 23,720 + 8`) |
+
+## Selectors
+
+All selectors return `NULL` or `0` for missing events or `NULL` arguments:
+
+- `venue_calendar_content_of(state, event_id)`: returns the stored entry (texts, lengths, `cut_fields`, presence flags,
+  ticket rows, image rows).
+- `venue_calendar_content_djs(state, event_id, out, cap)`: splits `djs` on `\n` into `core_str_t` slices.
+- `venue_calendar_content_tickets(state, event_id, out, cap)`: copies ticket rows in tier order.
+- `venue_calendar_content_images(state, event_id, out, cap)`: copies image rows sorted by `order`.
+- `venue_calendar_content_image_by_variant(state, event_id, variant)`: first row matching `variant` by lowest `order`.
+- `venue_calendar_content_cut(state, event_id)`: combined `uint16_t` cut mask (bits 0..6 texts, bit 7 tickets, bit 8
+  images).
+
+## Failure cases and limits
+
+A record with out-of-range lengths, counts, cut bits, negative ticket price, `per_couple` above 1, invalid variant or
+address lengths, mismatched tail bytes, or when all 64 slots are used is ignored and increments `n_unapplied`.
+Removing an event (`calendar.event_removed`) clears its slot and decrements `n_entries`.
+No image bytes are stored; images hold only variant, order and public HTTPS address references.

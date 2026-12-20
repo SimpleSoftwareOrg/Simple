@@ -50,6 +50,13 @@ static bool utf8_valid(const uint8_t *bytes, size_t count) {
     return true;
 }
 
+bool cal_utf8_no_nul(const unsigned char *bytes, size_t count) {
+    for (size_t index = 0; index < count; index++) {
+        if (bytes[index] == 0u) return false;
+    }
+    return utf8_valid(bytes, count);
+}
+
 bool cal_text_valid(core_str_t text) {
     const uint8_t *bytes = (const uint8_t *)text.ptr;
     size_t length = 0;

@@ -1,6 +1,6 @@
 system 1 venue
 catalog venue 0 rt 2
-catalog venue 1 venue.calendar 25
+catalog venue 1 venue.calendar 32
 catalog venue 2 venue.people 21
 catalog venue 3 venue.reservations 25
 catalog venue 4 venue.staff 30
@@ -94,6 +94,7 @@ backfill venue venue.staff 17 staff.contracts_role_set house house.foreign 16 st
 declare venue 1 1 tool 0 list_upcoming_events
 declare venue 1 1 tool 1 find_events
 declare venue 1 1 tool 2 list_series
+declare venue 1 1 tool 3 get_event_content
 declare venue 1 2 tool 0 list_people
 declare venue 1 2 tool 1 add_person
 declare venue 1 2 tool 2 update_person

@@ -16,6 +16,7 @@ c_library(
         "//lib/rt/evdecl:evdecl",
         "//systems/venue/calendar/catalog:catalog",
         "//systems/venue/shared/venue_calendar:venue_calendar",
+        "//systems/venue/shared/venue_calendar_content:venue_calendar_content",
     ],
     visibility = ["PUBLIC"],
 )
@@ -32,6 +33,7 @@ c_library(
         "//lib/view/rows:rows",
         "//systems/venue/calendar/catalog:catalog",
         "//systems/venue/shared/venue_calendar:venue_calendar",
+        "//systems/venue/shared/venue_calendar_content:venue_calendar_content",
     ],
 )
 
@@ -98,6 +100,12 @@ c_test(
 c_test(
     name = "calendar_view_reply_test",
     srcs = ["tests/calendar_view_reply_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "calendar_view_content_test",
+    srcs = ["tests/calendar_view_content_test.c"],
     deps = [":bench", "//lib/rt/evtest:evtest"],
 )
 

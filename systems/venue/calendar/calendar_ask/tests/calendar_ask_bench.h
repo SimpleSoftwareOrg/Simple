@@ -49,6 +49,10 @@ call_request calendar_ask_bench_call(uint16_t tool, uint32_t args_bytes);
 evtest_rc calendar_ask_bench_send(const call_request *call, const void *tail, uint32_t tail_bytes, bool stored);
 evtest_rc calendar_ask_bench_ask(uint16_t tool, const char *arguments);
 bool calendar_ask_bench_answered_is(uint16_t tool, const char *arguments, const calendar_answered *answered, const char *text);
+bool calendar_ask_bench_content_answered_is(const char *arguments, const calendar_content_answered *answered,
+                                            const char *text);
+bool calendar_ask_bench_content_refused(const char *arguments, const char *text);
+bool calendar_ask_bench_content_read_is(const char *arguments, const calendar_content_answered *answered);
 bool calendar_ask_bench_refused(uint16_t tool, const char *arguments, const char *text);
 bool ask_bench_broken(uint16_t tool, const char *arguments);
 bool calendar_ask_bench_read_is(uint16_t tool, const char *arguments, const calendar_answered *answered);

@@ -38,6 +38,14 @@ const declare_tool calendar_rows[CALENDAR_TOOLS] = {
                   " it changes nothing.",
      .schema = "{\"type\":\"object\",\"properties\":{},\"additionalProperties\":false}",
      .annotations = DECLARE_READ_ONLY},
+    {.name = "get_event_content",
+     .title = "Get event content",
+     .description = "Shows one event in full: name, times, series, status, DJs, short and full descriptions in both lan"
+                  "guages, dress code in both languages, ticket tiers, public image references and any cut field marks."
+                  " Read-only: it changes nothing.",
+     .schema = "{\"type\":\"object\",\"properties\":{\"event_id\":{\"type\":\"string\",\"description\":\"The event id as "
+                  "find_events shows it.\"}},\"required\":[\"event_id\"],\"additionalProperties\":false}",
+     .annotations = DECLARE_READ_ONLY},
 };
 
 const declare_table calendar_table = {

@@ -36,6 +36,7 @@ c_library(
         "front_actions_backfill.h",
         "front_actions_f533.h",
         "front_actions_attend.h",
+        "front_actions_content.h",
         "front_actions_f534.h",
         "front_actions_f536.h",
         "front_actions_f537.h",
@@ -171,6 +172,8 @@ c_test(name = "front_f536_rows_test", srcs = ["tests/front_f536_rows_test.c"], d
 
 c_test(name = "front_f537_rows_test", srcs = ["tests/front_f537_rows_test.c"], deps = _DEPS)
 c_test(name = "front_f538_rows_test", srcs = ["tests/front_f538_rows_test.c"], deps = _DEPS)
+
+c_test(name = "front_content_rows_test", srcs = ["tests/front_content_rows_test.c"], deps = _DEPS)
 
 c_test(name = "front_declaring_test", srcs = ["tests/front_declaring_test.c"], deps = _DEPS + ["//lib/mod/declare:declare"])
 
