@@ -14,7 +14,8 @@ and fills checked `editorial.pub_*` or `editorial.rejected` events into a caller
   `rejected`, `channel_set`, `channel_desc`, `channels.address`, `clock.tick`, `clock.wake`, and 11 foreign slots |
 | handlers | `editorial.pub_due_checked`, `editorial.pub_due`, 5 `pub_*_report` handlers, `channels.confirmed`,
   `clock.tick`, and 9 cross-subsystem wake handlers |
-| slots | 11 (`channels.started`, `ended`, `alert`, `refusal_text`; `assist.job_opened`, `claimed`, `lease_expired`, `reported`; `assist.manual_opened`, `link_recorded`, `closed`) |
+| slots | 11 (`channels.started`, `ended`, `alert`, `refusal_text`; `assist.job_opened`, `claimed`,
+  `lease_expired`, `reported`; `assist.manual_opened`, `link_recorded`, `closed`) |
 | reads | `editorial.publications`, `editorial.posts`, `editorial.drafting`, `editorial.rules` |
 | emits | checked `editorial.pub_*` facts or `editorial.rejected` (duplicate system `pub_due` emits nothing) |
 | state | `publications_state` (the book alone); no allocation, no writable globals, no I/O |
@@ -116,13 +117,17 @@ On the next `clock.tick`, the handler runs `publications_check_desk_post` (`post
 images, untypeable characters, or exceeds 8,192 bytes, it emits `editorial.pub_waits_person` with reason `5` and a
 metadata-only note (counts and field name only, never text), and the `clock.tick` fold pops the pending check once.
 
-## Shared rules package
+## Shared packages
 
 The reason texts, the reason-to-catalog mapping, and the transition rules live in
 `systems/posting/shared/posting_pub_rules`. `publications.h` includes its header and re-exports
-`publications_reason`, `publications_transition`, and their functions. `src/publications_rules.c`
-holds the event field bounds checks and pins the shared state, mode, actor, wait, and rejected
-constants against `editorial_catalog.h` with static asserts.
+`publications_reason`, `publications_transition`, and their functions.
+
+The stateless derivations live in `systems/posting/shared/posting_pub_derive`: key and hash derivation,
+the bounded hash index helpers, channel view construction and ordering, shared record, channel, pending and
+emitted types, and small fold and apply helpers. `publications.h` includes its header and re-exports those
+declarations. `src/publications_rules.c` holds the event field bounds checks and pins the shared state, mode,
+actor, wait, and rejected constants plus the derive constants against `editorial_catalog.h` with static asserts.
 
 ## Files
 
@@ -130,12 +135,12 @@ constants against `editorial_catalog.h` with static asserts.
 |---|---|
 | `publications.h` | public types, module descriptor, key, apply, and selectors |
 | `src/publications_glue.h`, `src/publications_glue.c` | `ev_module`, fold thunks, selector |
-| `src/publications_key.c` | SHA-256 key derivation and hash index |
+| `src/publications_key.c` | wrappers over the shared hash index, stored-count bounds and slot validation |
 | `src/publications_rules.c` | field bounds checks and catalog value static asserts |
 | `src/publications_fold.c` | event folds with stored-value bounds checks |
 | `src/publications_apply.c` | checked transitions emitting `pub_*` or `editorial.rejected` |
 | `src/publications_desk.c` | builds and checks a desk channel post through `posting_desk_json` |
-| `src/publications_select.c` | bounded selectors |
+| `src/publications_select.c` | bounded selectors and view lookups |
 | `src/publications_links.c` | cross-subsystem folds (`refusals[16]`, `jobs[64]`, `pending[32]`) and `clock.tick` drain via wake exception |
 | `tests/publications_bench.*` | `evtest_kit` bench and seed helpers |
 | `tests/publications_*_test.c` | key, transition, fold, and selector tests |

@@ -30,12 +30,10 @@ enum {
     PUBLICATIONS_SLOT_MANUAL_CLOSED = EV_SCOPE_SLOT * EV_SCOPE_KINDS + 10
 };
 
-bool publications_all_zero(const void *bytes, size_t count);
 uint32_t publications_safe_count(const publications_book *book);
 bool publications_slot_valid(const publications_book *book, size_t slot);
 uint32_t publications_find_slot(const publications_book *book, const uint8_t pub_id[EDITORIAL_ID_BYTES]);
 bool publications_index_insert(publications_book *book, const uint8_t pub_id[EDITORIAL_ID_BYTES], uint32_t slot);
-bool publications_key_matches(const editorial_pub_due *event, uint8_t out_key[EDITORIAL_ID_BYTES]);
 publications_reason publications_check_due_fields(const editorial_pub_due *event);
 publications_reason publications_check_flight_fields(const editorial_pub_in_flight *event);
 publications_reason publications_check_live_fields(const editorial_pub_live *event, uint32_t tail_bytes);

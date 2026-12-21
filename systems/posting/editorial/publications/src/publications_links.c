@@ -100,12 +100,9 @@ static ev_bytes live_address_of(const publications_book *book, const uint8_t pub
 }
 
 static void fill_chan_live(publications_pending *slot, ev_bytes tail, ev_bytes url, uint32_t total) {
-    uint16_t total_bytes = 0; uint16_t url_bytes = 0;
-    memcpy(&total_bytes, &total, sizeof total_bytes);
-    memcpy(&url_bytes, &url.len, sizeof url_bytes);
-    slot->tail_len = total_bytes; slot->url_bytes = url_bytes;
-    slot->confirmed = 1u; if (tail.len > 0) memcpy(slot->tail, tail.bytes, tail.len);
-    if (url.len > 0) memcpy(slot->tail + tail.len, url.bytes, url.len);
+    posting_pub_slice tail_slice = {tail.bytes, tail.len};
+    posting_pub_slice url_slice = {url.bytes, url.len};
+    posting_pub_fill_chan_live(slot, tail_slice, url_slice, total);
 }
 
 static publications_pending *queue_chan_live(publications_book *book, const channels_ended *event, ev_bytes tail) {
@@ -286,16 +283,11 @@ void publications_on_manual_link(const ev_view *view, const ev_head *head, const
 void publications_on_manual_closed(const ev_view *view, const ev_head *head, const assist_manual_closed *event, ev_out *out) {
     (void)head; (void)event; wake_for_pending(view, out);
 }
-static uint16_t pending_remote_len(const publications_pending *item, uint16_t url_len) {
-    uint32_t difference = (uint32_t)item->tail_len - (uint32_t)url_len; uint16_t result = 0;
-    memcpy(&result, &difference, sizeof result); return result;
-}
-
 static unsigned char *reserve_live_tail(ev_out *out, const publications_pending *item) {
     editorial_pub_live live = {.live_utc = item->time_utc, .person = item->person, .channel = item->channel,
                                .actor = item->actor, .confirmed = item->confirmed};
     uint16_t url_len = item->url_bytes <= item->tail_len ? item->url_bytes : 0; uint16_t remote_len = 0;
-    if (item->actor == EDITORIAL_PUB_ACTOR_SYSTEM) remote_len = pending_remote_len(item, url_len);
+    if (item->actor == EDITORIAL_PUB_ACTOR_SYSTEM) remote_len = posting_pub_pending_remote_len(item, url_len);
     else url_len = item->tail_len;
     live.remote_id_bytes = remote_len; live.url_bytes = url_len;
     memcpy(live.pub_id, item->pub_id, EDITORIAL_ID_BYTES); return publications_emit_pub_live(out, &live, item->tail_len);

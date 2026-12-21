@@ -5,7 +5,6 @@ c_library(
     srcs = glob(["src/*.c"]),
     headers = ["publications.h"] + glob(["src/*.h"]),
     deps = [
-        "//lib/fmt/sha256:sha256",
         "//lib/mod/clock/catalog:catalog",
         "//lib/mod/clock/catalog:wake",
         "//lib/rt/evcontract:evcontract",
@@ -19,6 +18,7 @@ c_library(
         "//systems/posting/editorial/drafting:drafting",
         "//systems/posting/editorial/editorial_rules:rules",
         "//systems/posting/editorial/posts:posts",
+        "//systems/posting/shared/posting_pub_derive:posting_pub_derive",
         "//systems/posting/shared/posting_pub_rules:posting_pub_rules",
         "//systems/posting/shared/posting_desk_json:posting_desk_json",
     ],

@@ -156,9 +156,13 @@ static void desk_sys_collect(uint32_t start, uint32_t total) {
     desk_sys_state.rec_count = 0; desk_sys_state.has_reply = 0; desk_sys_state.reply_err = 0; desk_sys_state.reply_text[0] = '\0';
     while (offset < end && rawfile_parse(desk_sys_state.area.bytes + offset, end - offset, offset, &rec)) {
         if (offset > start && desk_sys_state.rec_count < DESK_SYS_RECS) {
-            desk_sys_state.recs[desk_sys_state.rec_count] = (desk_sys_rec){rec.head, rec.payload}; desk_sys_state.rec_count += 1u; }
-        offset += rec.size; }
-    desk_sys_decode_reply(); }
+            desk_sys_state.recs[desk_sys_state.rec_count] = (desk_sys_rec){rec.head, rec.payload};
+            desk_sys_state.rec_count += 1u;
+        }
+        offset += rec.size;
+    }
+    desk_sys_decode_reply();
+}
 static evstep_rc desk_sys_step(uint16_t kind, const void *payload, uint32_t len, uint16_t from_sys) {
     evstep_engine engine = {.plan = &desk_sys_state.plan, .scratch = desk_sys_scratch, .scratch_bytes = sizeof desk_sys_scratch};
     rawfile_origin origin = {.system = (uint16_t)(from_sys + 1u), .seq = desk_sys_state.origin_seq};
@@ -168,8 +172,10 @@ static evstep_rc desk_sys_step(uint16_t kind, const void *payload, uint32_t len,
     evstep_result result; evstep_rc status = evstep_run(&engine, &input, &desk_sys_state.area, &result);
     if (status == EVSTEP_DONE || status == EVSTEP_REFUSED) {
         desk_sys_state.next_seq = result.next_seq; if (from_sys > 0) desk_sys_state.origin_seq += 1u;
-        desk_sys_collect(result.start, result.bytes); }
-    return status; }
+        desk_sys_collect(result.start, result.bytes);
+    }
+    return status;
+}
 static bool desk_sys_open(void) {
     evwire_report report; evplan_args args; ev_started started = {.starts = 1};
     memset(&desk_sys_state, 0, sizeof desk_sys_state); memset(desk_sys_area, 0, sizeof desk_sys_area); memset(desk_sys_scratch, 0, sizeof desk_sys_scratch);
@@ -182,7 +188,8 @@ static bool desk_sys_open(void) {
     desk_sys_state.area = (evstep_area){.bytes = desk_sys_area, .used = 0, .cap = sizeof desk_sys_area};
     desk_sys_state.next_seq = 1u; desk_sys_state.origin_seq = 1u;
     if (evplan_build(&desk_sys_state.plan, &args, &report) != EVPLAN_OK) return false;
-    return desk_sys_step(EV_KIND_STARTED, &started, sizeof started, 0) == EVSTEP_DONE; }
+    return desk_sys_step(EV_KIND_STARTED, &started, sizeof started, 0) == EVSTEP_DONE;
+}
 
 static void desk_sys_tick(ctest_t *test, uint16_t kind, uint32_t advance_sec) {
     clock_tick tick;

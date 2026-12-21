@@ -3,20 +3,16 @@
 #include <string.h>
 #include "systems/posting/editorial/publications/src/publications_glue.h"
 
-static core_str_t pub_desk_slice(const char *ptr, uint16_t len, uint16_t max_len) {
-    return (ptr == NULL || len == 0u || len > max_len) ? (core_str_t){NULL, 0u} : (core_str_t){ptr, len};
-}
-static bool pub_desk_is_bg(const char lang[EDITORIAL_LANG_BYTES]) { return lang[0] == 'b' && lang[1] == 'g'; }
 static void pub_desk_fill_content(const drafting_event *event, bool use_bg, posting_desk_json_fields *fields) {
     if (event->has_content == 0u) return;
-    fields->lineup = pub_desk_slice(event->djs, event->djs_bytes, CALENDAR_DJS_MAX);
+    fields->lineup = posting_pub_desk_slice(event->djs, event->djs_bytes, CALENDAR_DJS_MAX);
     if (use_bg) {
-        fields->short_text = pub_desk_slice(event->short_description_bg, event->short_description_bg_bytes, CALENDAR_SHORT_DESCRIPTION_BG_MAX);
-        fields->dress_code = pub_desk_slice(event->dress_code_bg, event->dress_code_bg_bytes, CALENDAR_DRESS_CODE_BG_MAX);
+        fields->short_text = posting_pub_desk_slice(event->short_description_bg, event->short_description_bg_bytes, CALENDAR_SHORT_DESCRIPTION_BG_MAX);
+        fields->dress_code = posting_pub_desk_slice(event->dress_code_bg, event->dress_code_bg_bytes, CALENDAR_DRESS_CODE_BG_MAX);
         return;
     }
-    fields->short_text = pub_desk_slice(event->short_description_en, event->short_description_en_bytes, CALENDAR_SHORT_DESCRIPTION_EN_MAX);
-    fields->dress_code = pub_desk_slice(event->dress_code, event->dress_code_bytes, CALENDAR_DRESS_CODE_MAX);
+    fields->short_text = posting_pub_desk_slice(event->short_description_en, event->short_description_en_bytes, CALENDAR_SHORT_DESCRIPTION_EN_MAX);
+    fields->dress_code = posting_pub_desk_slice(event->dress_code, event->dress_code_bytes, CALENDAR_DRESS_CODE_MAX);
 }
 static void pub_desk_copy_local(const rules_local_time *src, post_local_date *dst) {
     dst->year = src->year; dst->month = src->month; dst->day = src->day;
@@ -61,7 +57,7 @@ bool publications_check_desk_post(const publications_desk_sources *sources, cons
     if (out_images != NULL) *out_images = entry->image_count;
     fields.body_text = posts_text_of(sources->posts, post_id);
     event = sources->drafting != NULL ? drafting_event_find(sources->drafting, entry->event_id) : NULL;
-    if (event != NULL) pub_desk_fill_event(sources, event, pub_desk_is_bg(entry->lang), &fields);
+    if (event != NULL) pub_desk_fill_event(sources, event, posting_pub_desk_is_bg(entry->lang), &fields);
     *out_result = posting_desk_json_build(&fields, sources->work, sources->work_cap);
     return true;
 }
