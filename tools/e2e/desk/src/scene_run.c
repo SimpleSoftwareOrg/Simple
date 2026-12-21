@@ -55,6 +55,8 @@ static bool desk_scene_kill_due(const desk_scene *scene, uint32_t case_id) {
 }
 
 bool desk_scene_run(desk_scene *scene, uint32_t seed, uint32_t case_id) {
+    if (case_id == DESK_SCENE_CASE_CONSOLE_THEN_LANDMARK) return desk_scene_run_console_yes(scene, seed);
+    if (case_id == DESK_SCENE_CASE_CONSOLE_THEN_LANDMARK_NO) return desk_scene_run_console_no(scene, seed);
     if (!desk_scene_open_scene(scene, seed, case_id)) return false;
     if (!desk_scene_settle_initial(scene)) return false;
     for (uint32_t turn = 0u; turn < DESK_SCENE_MAX_TURNS; turn++) {

@@ -13,11 +13,12 @@ clock and randomness. It never links `systems/posting`.
 | `src/scene_internal.h` | shared declarations of the scene kit |
 | `src/scene_state.c` | scene reset, settings, files, app start and restart |
 | `src/scene_monitor.c` | scripted screens and QMP monitor answers |
-| `src/scene_verifier.c` | scripted verifier, preview and read-back answers |
+| `src/scene_verifier.c` | scripted verifier, landmark frame, preview and read-back answers |
 | `src/scene_club.c` | scripted club replies, request recording and report parsing |
 | `src/scene_util.c` | JSON key extraction, key-run extraction and reply helpers |
 | `src/scene_run.c` | run loop, outcome text, event-file listing and selectors |
-| `tests/desk_e2e_test.c` | the six named cases, club-form proof, determinism and pacing |
+| `src/scene_case.c` | console-then-landmark cases, console status and status text |
+| `tests/desk_e2e_test.c` | the nine named cases, club-form proof, determinism and pacing |
 | `tests/desk_scene_parse_fuzz.c` | fuzz target for the JSON and key-run parsers |
 
 ## Fixture
@@ -49,7 +50,8 @@ authorization and the three literal MCP headers, and returns a real
 JSON-RPC envelope whose text content is:
 
 - claim: `{"status":"job", ...}` with the playbook hash, lease sequence, lease end, field hash and field bytes;
-  later claims answer `{"status":"none"}`.
+  the first job uses lease sequence 21, the second job (when scripted) uses 22, and later claims answer
+  `{"status":"none"}`.
 - blob: the field object above in the envelope.
 - report: `{"status":"ok"}`.
 - renew: `{"status":"ok","lease_end_utc":1800100000}`.
@@ -66,10 +68,13 @@ JSON-RPC envelope whose text content is:
 | `kill_after_submit` | an app restart between submit and report causes no second submit and one `unknown` report with `submitted=true` |
 | `prepare_only` | the run pauses at the gate with no submit, reports `stopped`/`gate`, and awaits a person |
 | `no_default_question` | the `title_focused` screen names `no_blocker`; the verifier answers only `no_blocker` for that step and returns `unavailable` for the default `screen_matches`, and the run reports `live` |
+| `verifier_refused` | verifier refuses preview; no submit; site waits for a person; report is `stopped`/`model_bad_reply` (stop 10); no field text in events |
+| `console_then_landmark` | a job runs to live; a console session ends; landmark checker asks `session_alive`; scripted `yes` unlocks; next claim runs |
+| `console_then_landmark_no` | same with scripted `no`; console stays locked; next wake sends no claim; status shows `console_lock_reason=signin` |
 
 ## Determinism and pacing
 
-For each of the six cases the test runs the scene twice with seed 42 and compares the sorted SHA-256 listing of
+For each of the nine cases the test runs the scene twice with seed 42 and compares the sorted SHA-256 listing of
 `data/events.raw` and `blobs/` byte for byte. It then runs seed 99 and checks that the outcome text (report fields,
 run state, site state and request counts) is identical while the QMP recording differs, proving pacing follows the
 seed without changing the outcome. The listing must contain `data/events.raw`.
@@ -84,14 +89,14 @@ hashes identify screens for the scripted verifier.
 
 ## Proof
 
-`//tools/e2e/desk:desk_e2e_test` runs the nine tests (six named cases, scripted club bytes, same bytes each case,
+`//tools/e2e/desk:desk_e2e_test` runs the twelve tests (nine named cases, scripted club bytes, same bytes each case,
 second seed pacing). `//tools/e2e/desk:desk_scene_parse_fuzz` fuzzes the key-run, JSON-string and renew-reply
 helpers.
 
-Wall time of `desk_e2e_test --seed 1` on the development machine (all nine tests), measured over
+Wall time of `desk_e2e_test --seed 1` on the development machine (all twelve tests), measured over
 three runs with the built binaries:
 
 | Build | Runs | Median |
 |---|---|---|
-| `linux_release` | 1.747 s, 1.754 s, 1.722 s | 1.747 s |
-| `linux_san` | 2.652 s, 2.600 s, 2.814 s | 2.652 s |
+| `linux_release` | 3.354 s, 3.352 s, 3.241 s | 3.352 s |
+| `linux_san` | 6.646 s, 8.569 s, 8.288 s | 8.288 s |

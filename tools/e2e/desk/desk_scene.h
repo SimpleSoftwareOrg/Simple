@@ -79,7 +79,10 @@ enum {
     DESK_SCENE_CASE_KILL_AFTER_SUBMIT = 3,
     DESK_SCENE_CASE_PREPARE_ONLY = 4,
     DESK_SCENE_CASE_NO_DEFAULT_QUESTION = 5,
-    DESK_SCENE_CASE_COUNT = 6
+    DESK_SCENE_CASE_VERIFIER_REFUSED = 6,
+    DESK_SCENE_CASE_CONSOLE_THEN_LANDMARK = 7,
+    DESK_SCENE_CASE_CONSOLE_THEN_LANDMARK_NO = 8,
+    DESK_SCENE_CASE_COUNT = 9
 };
 
 typedef struct desk_scene_club_req {
@@ -151,11 +154,17 @@ typedef struct desk_scene {
     uint8_t readback_screen;
     uint8_t job_flags;
     uint8_t preview_pushed;
+    uint8_t preview_refused;
+    uint8_t landmark_answer;
+    uint8_t landmark_screen;
     uint8_t strict_step_question;
     uint8_t claim_served;
+    uint8_t claim_limit;
     uint8_t lock_file_present;
     uint8_t restarted;
     uint8_t host_lock_held;
+    uint32_t preview_run_id;
+    uint32_t landmark_replies;
     desk_scene_club_req club_reqs[DESK_SCENE_CLUB_REQS_MAX];
     uint32_t club_req_count;
     char claim_inner[1024];
@@ -222,5 +231,8 @@ bool desk_scene_advance(desk_scene *scene, uint32_t turns);
 bool desk_scene_extract_key_run(core_str_t record, uint32_t run_index, core_buf_t *out);
 bool desk_scene_extract_json_string(core_str_t body, const char *key, core_buf_t *out);
 bool desk_scene_build_renew_reply(core_str_t request_body, core_buf_t *out);
+uint8_t desk_scene_console_reason(const desk_scene *scene);
+uint32_t desk_scene_landmark_replies(const desk_scene *scene);
+bool desk_scene_status_text(desk_scene *scene, core_buf_t *out);
 
 #endif

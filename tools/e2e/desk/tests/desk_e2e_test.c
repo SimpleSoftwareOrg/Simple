@@ -4,6 +4,7 @@
 #include "tools/e2e/desk/desk_scene.h"
 
 static desk_scene stage_scene;
+static char stage_status[1024];
 static char stage_listing_first[DESK_SCENE_LISTING_BYTES];
 static char stage_listing_second[DESK_SCENE_LISTING_BYTES];
 static char stage_listing_third[DESK_SCENE_LISTING_BYTES];
@@ -246,6 +247,99 @@ static void desk_stage_t_second_seed_pacing(ctest_t *test) {
     desk_stage_check_pacing(test);
 }
 
+
+static void desk_stage_check_refused_report(ctest_t *test) {
+    CHECK(test, desk_scene_club_request_has(&stage_scene, 2u, "\"action\":\"desk_report\""));
+    CHECK(test, desk_scene_club_request_has(&stage_scene, 2u, "\"result\":\"stopped\""));
+    CHECK(test, desk_scene_club_request_has(&stage_scene, 2u, "\"reason\":\"model_bad_reply\""));
+    CHECK(test, desk_scene_club_request_has(&stage_scene, 2u, "\"stop_reason\":10"));
+    CHECK(test, desk_scene_club_request_has(&stage_scene, 2u, "\"submitted\":false"));
+}
+
+static void desk_stage_check_refused_site(ctest_t *test) {
+    desk_scene_site_snapshot site = {0};
+    CHECK(test, desk_scene_site_state(&stage_scene, &site));
+    CHECK_EQ_U64(test, site.stopped, 1u);
+    CHECK_EQ_U64(test, site.stop_reason, WORK_STOP_VERIFIER_REFUSED);
+    CHECK_EQ_U64(test, site.rest_length_s, 86400u);
+    CHECK_EQ_U64(test, site.warnings_7d, 1u);
+}
+
+static void desk_stage_check_refused_events(ctest_t *test) {
+    CHECK(test, !desk_scene_events_has(&stage_scene, "Show 1"));
+    CHECK(test, !desk_scene_events_has(&stage_scene, "Doors 20:00"));
+    CHECK(test, !desk_scene_events_has(&stage_scene, "2027-03-14"));
+}
+
+static void desk_stage_t_verifier_refused(ctest_t *test) {
+    CHECK(test, desk_scene_run(&stage_scene, DESK_SCENE_SEED_FIRST, DESK_SCENE_CASE_VERIFIER_REFUSED));
+    CHECK_EQ_U64(test, desk_scene_report_count(&stage_scene), 1u);
+    CHECK_EQ_STR(test, desk_scene_report_result(&stage_scene), "stopped");
+    CHECK_EQ_STR(test, desk_scene_report_reason(&stage_scene), "model_bad_reply");
+    CHECK_EQ_U64(test, desk_scene_report_submitted(&stage_scene), 0u);
+    CHECK_EQ_U64(test, desk_scene_report_stop_reason(&stage_scene), WORK_CLUB_STOP_MODEL_BAD_REPLY);
+    CHECK_EQ_U64(test, desk_scene_run_result(&stage_scene), WORK_RESULT_STOPPED);
+    CHECK_EQ_U64(test, desk_scene_run_stop_reason(&stage_scene), WORK_STOP_VERIFIER_REFUSED);
+    CHECK_EQ_U64(test, desk_scene_run_next_action(&stage_scene), WORK_NEXT_PERSON);
+    CHECK_EQ_U64(test, desk_scene_run_steps_taken(&stage_scene), 11u);
+    CHECK_EQ_U64(test, desk_scene_qmp_count(&stage_scene, "\"button\":\"left\",\"down\":true"), 3u);
+    desk_stage_check_refused_report(test);
+    desk_stage_check_refused_site(test);
+    desk_stage_check_refused_events(test);
+}
+
+static void desk_stage_check_console_yes_reports(ctest_t *test) {
+    CHECK_EQ_U64(test, desk_scene_report_count(&stage_scene), 2u);
+    CHECK_EQ_STR(test, desk_scene_report_result(&stage_scene), "live");
+    CHECK_EQ_STR(test, desk_scene_report_reason(&stage_scene), "");
+    CHECK_EQ_STR(test, desk_scene_report_url(&stage_scene), desk_stage_live_url);
+    CHECK_EQ_U64(test, desk_scene_report_submitted(&stage_scene), 1u);
+    CHECK_EQ_U64(test, desk_scene_club_contains_count(&stage_scene, "\"action\":\"desk_claim\""), 2u);
+    CHECK_EQ_U64(test, desk_scene_club_contains_count(&stage_scene, "\"action\":\"desk_blob\""), 2u);
+    CHECK_EQ_U64(test, desk_scene_club_contains_count(&stage_scene, "\"action\":\"desk_report\""), 2u);
+}
+
+static void desk_stage_check_console_yes_run(ctest_t *test) {
+    desk_scene_site_snapshot site = {0};
+    CHECK_EQ_U64(test, desk_scene_run_result(&stage_scene), WORK_RESULT_DONE);
+    CHECK_EQ_U64(test, desk_scene_run_steps_taken(&stage_scene), 12u);
+    CHECK_EQ_U64(test, desk_scene_landmark_replies(&stage_scene), 2u);
+    CHECK_EQ_U64(test, desk_scene_console_reason(&stage_scene), 0u);
+    CHECK_EQ_U64(test, desk_scene_qmp_count(&stage_scene, "\"button\":\"left\",\"down\":true"), 8u);
+    CHECK(test, desk_scene_site_state(&stage_scene, &site));
+    CHECK_EQ_U64(test, site.stopped, 0u);
+}
+
+static void desk_stage_t_console_then_landmark(ctest_t *test) {
+    CHECK(test, desk_scene_run(&stage_scene, DESK_SCENE_SEED_FIRST,
+                               DESK_SCENE_CASE_CONSOLE_THEN_LANDMARK));
+    desk_stage_check_console_yes_reports(test);
+    desk_stage_check_console_yes_run(test);
+}
+
+static void desk_stage_check_console_no_status(ctest_t *test) {
+    core_buf_t out;
+    CHECK(test, core_buf_init(&out, stage_status, sizeof stage_status));
+    CHECK(test, desk_scene_status_text(&stage_scene, &out));
+    CHECK(test, core_str_find(core_buf_str(&out), core_str_from_cstr("console_locked=true\n")) != CORE_NPOS);
+    CHECK(test, core_str_find(core_buf_str(&out), core_str_from_cstr("console_lock_reason=signin\n")) != CORE_NPOS);
+}
+
+static void desk_stage_t_console_then_landmark_no(ctest_t *test) {
+    CHECK(test, desk_scene_run(&stage_scene, DESK_SCENE_SEED_FIRST,
+                               DESK_SCENE_CASE_CONSOLE_THEN_LANDMARK_NO));
+    CHECK_EQ_U64(test, desk_scene_report_count(&stage_scene), 1u);
+    CHECK_EQ_STR(test, desk_scene_report_result(&stage_scene), "live");
+    CHECK_EQ_STR(test, desk_scene_report_url(&stage_scene), desk_stage_live_url);
+    CHECK_EQ_U64(test, desk_scene_report_submitted(&stage_scene), 1u);
+    CHECK_EQ_U64(test, stage_scene.claim_requests, 1u);
+    CHECK_EQ_U64(test, stage_scene.blob_requests, 1u);
+    CHECK_EQ_U64(test, desk_scene_run_result(&stage_scene), WORK_RESULT_DONE);
+    CHECK_EQ_U64(test, desk_scene_landmark_replies(&stage_scene), 2u);
+    CHECK_EQ_U64(test, desk_scene_console_reason(&stage_scene), 8u);
+    desk_stage_check_console_no_status(test);
+}
+
 CTEST_SUITE("desk_e2e",
             {"desk_e2e_success_claim_type_preview_gate_submit_readback_live", desk_stage_t_success},
             {"desk_e2e_unexpected_screen_stops_untouched_report_rests", desk_stage_t_unexpected_screen},
@@ -255,4 +349,10 @@ CTEST_SUITE("desk_e2e",
             {"desk_e2e_screen_own_question_reaches_verifier", desk_stage_t_no_default_question},
             {"desk_e2e_scripted_club_forms_are_real_bytes", desk_stage_t_scripted_club_forms},
             {"desk_e2e_same_bytes_each_case", desk_stage_t_same_bytes_each_case},
-            {"desk_e2e_second_seed_same_outcome_and_pacing", desk_stage_t_second_seed_pacing})
+            {"desk_e2e_second_seed_same_outcome_and_pacing", desk_stage_t_second_seed_pacing},
+            {"desk_e2e_verifier_refused_preview_stops_model_bad_reply",
+             desk_stage_t_verifier_refused},
+            {"desk_e2e_console_then_landmark_yes_unlocks_next_claim",
+             desk_stage_t_console_then_landmark},
+            {"desk_e2e_console_then_landmark_no_stays_signin",
+             desk_stage_t_console_then_landmark_no})

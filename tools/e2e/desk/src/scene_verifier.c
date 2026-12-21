@@ -38,10 +38,12 @@ static uint8_t desk_scene_choose_step(const desk_scene *scene, const desk_app_ve
 
 static uint8_t desk_scene_choose_answer(const desk_scene *scene, const desk_app_verifier_wait *wait) {
     uint8_t screen = desk_scene_screen_of_hash(scene, wait->frame_hash);
+    if (wait->run_id == WORK_LANDMARK_RUN_ID) return scene->landmark_answer;
     if (wait->question_kind == WORK_QKIND_READBACK) {
         return screen == DESK_SCENE_SCREEN_POST_PUBLISHED ? WORK_VERIFY_PRESENT : WORK_VERIFY_AMBIGUOUS;
     }
     if (wait->question_kind == WORK_QKIND_PREVIEW) {
+        if (scene->preview_refused != 0u) return WORK_VERIFY_REFUSED;
         bool match = screen == DESK_SCENE_SCREEN_PREVIEW_SHOWN && desk_scene_preview_hash_matches(scene, wait);
         return match ? WORK_VERIFY_YES : WORK_VERIFY_NO;
     }
@@ -50,13 +52,18 @@ static uint8_t desk_scene_choose_answer(const desk_scene *scene, const desk_app_
 
 static bool desk_scene_push_reply(desk_scene *scene, const desk_app_verifier_wait *wait, uint8_t answer) {
     work_verify_replied reply = {0};
+    bool landmark = wait->run_id == WORK_LANDMARK_RUN_ID;
     memcpy(reply.frame_hash, wait->frame_hash, WORK_HASH_BYTES);
     reply.run_id = wait->run_id;
     reply.step_index = wait->step_index;
     reply.question_code = wait->question_code;
     reply.answer_code = answer;
-    reply.question_kind = wait->question_kind;
-    return desk_app_push_input(&scene->app, WORK_VERIFY_REPLIED, &reply, sizeof reply) == DESK_APP_OK;
+    reply.question_kind = landmark ? WORK_QKIND_LANDMARK : wait->question_kind;
+    if (desk_app_push_input(&scene->app, WORK_VERIFY_REPLIED, &reply, sizeof reply) != DESK_APP_OK) {
+        return false;
+    }
+    if (landmark) scene->landmark_replies++;
+    return true;
 }
 
 static bool desk_scene_push_readback_address(desk_scene *scene, uint32_t run_id) {
@@ -71,15 +78,25 @@ static bool desk_scene_push_readback_address(desk_scene *scene, uint32_t run_id)
                                desk_scene_u32_of(sizeof header + length)) == DESK_APP_OK;
 }
 
-static bool desk_scene_answer_landmark(desk_scene *scene) {
-    guest_console_landmark_wanted wanted;
-    guest_console_landmark_checked checked = {0};
-    if (!desk_app_pending_landmark(&scene->app, &wanted)) return true;
-    checked.check_id = wanted.check_id;
-    checked.site_id = wanted.site_id;
-    checked.passed = GUEST_LANDMARK_PASSED;
-    return desk_app_push_input(&scene->app, GUEST_CONSOLE_LANDMARK_CHECKED,
-                               &checked, sizeof checked) == DESK_APP_OK;
+static bool desk_scene_answer_landmark_frame(desk_scene *scene) {
+    uint32_t bytes = 0u;
+    const screen_state *screen = desk_scene_selector(scene, scene->app.sel_screen, &bytes);
+    guestmon_screendump shot = {0};
+    evhost_delivery delivery;
+    if (screen == NULL || bytes != sizeof *screen) return false;
+    if (screen->capturing == 0u || screen->pending_step != (uint32_t)GUEST_SCREEN_LANDMARK_STEP) {
+        return true;
+    }
+    if (guestmon_in_flight(&scene->app.guestmon_drv)) return true;
+    if (scene->landmark_screen == DESK_SCENE_SCREEN_NONE ||
+        scene->landmark_screen >= DESK_SCENE_SCREEN_COUNT) return false;
+    shot.request_num = 1u;
+    memset(&delivery, 0, sizeof delivery);
+    delivery.system = DESK_APP_SYSTEM;
+    delivery.head.kind = GUEST_GUESTMON_SCREENDUMP;
+    delivery.head.len = sizeof shot;
+    delivery.payload = (const unsigned char *)&shot;
+    return scene->app.guestmon_port.take(scene->app.guestmon_port.self, &delivery);
 }
 
 static bool desk_scene_preview_ready(const desk_scene *scene) {
@@ -87,10 +104,10 @@ static bool desk_scene_preview_ready(const desk_scene *scene) {
     const run_state *run;
     const verify_state *verify;
     uint16_t preview_step;
-    if (scene->preview_pushed != 0u) return false;
     run = desk_scene_selector(scene, scene->app.sel_run, &bytes);
     verify = desk_scene_selector(scene, scene->app.sel_verify, &bytes);
     if (run == NULL || verify == NULL || !run_is_active(run)) return false;
+    if (scene->preview_pushed != 0u && scene->preview_run_id == run_active_id(run)) return false;
     if (run->gate_step == 0u) return false;
     preview_step = (uint16_t)(run->gate_step - 1u);
     if (run_current_step(run) != preview_step || run_current_phase(run) != WORK_PHASE_CHECK) return false;
@@ -120,6 +137,7 @@ static bool desk_scene_send_preview(desk_scene *scene, const work_preview_fields
     if (packed == 0u) return false;
     if (desk_app_push_input(&scene->app, WORK_PREVIEW_FIELDS, scene->pack_buf, packed) != DESK_APP_OK) return false;
     scene->preview_pushed = 1u;
+    scene->preview_run_id = header->run_id;
     return true;
 }
 
@@ -160,7 +178,7 @@ static bool desk_scene_answer_verify_wait(desk_scene *scene) {
 }
 
 bool desk_scene_answer_pending(desk_scene *scene) {
-    if (!desk_scene_answer_landmark(scene)) return false;
+    if (!desk_scene_answer_landmark_frame(scene)) return false;
     if (!desk_scene_answer_preview_ready(scene)) return false;
     if (!desk_scene_answer_preview_wait(scene)) return false;
     return desk_scene_answer_verify_wait(scene);

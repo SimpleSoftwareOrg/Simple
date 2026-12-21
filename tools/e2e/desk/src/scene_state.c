@@ -183,12 +183,19 @@ static bool desk_scene_parse_steps(desk_scene *scene) {
     return true;
 }
 
-static void desk_scene_configure_case(desk_scene *scene, uint32_t case_id) {
+static void desk_scene_configure_defaults(desk_scene *scene) {
     scene->job_flags = 0u;
     scene->strict_step_question = 0u;
     scene->override_step = DESK_SCENE_NO_STEP;
     scene->override_screen = DESK_SCENE_SCREEN_NONE;
     scene->readback_screen = DESK_SCENE_SCREEN_POST_PUBLISHED;
+    scene->preview_refused = 0u;
+    scene->landmark_answer = WORK_VERIFY_YES;
+    scene->landmark_screen = DESK_SCENE_SCREEN_SIGNED_IN_HOME;
+    scene->claim_limit = 1u;
+}
+
+static void desk_scene_configure_special(desk_scene *scene, uint32_t case_id) {
     if (case_id == DESK_SCENE_CASE_UNEXPECTED_SCREEN) {
         scene->override_step = 5u;
         scene->override_screen = DESK_SCENE_SCREEN_UNEXPECTED_POPUP;
@@ -201,7 +208,16 @@ static void desk_scene_configure_case(desk_scene *scene, uint32_t case_id) {
         scene->job_flags = WORK_RUN_FLAG_PREPARE_ONLY;
     } else if (case_id == DESK_SCENE_CASE_NO_DEFAULT_QUESTION) {
         scene->strict_step_question = 1u;
+    } else if (case_id == DESK_SCENE_CASE_VERIFIER_REFUSED) {
+        scene->preview_refused = 1u;
+    } else if (case_id == DESK_SCENE_CASE_CONSOLE_THEN_LANDMARK) {
+        scene->claim_limit = 2u;
     }
+}
+
+static void desk_scene_configure_case(desk_scene *scene, uint32_t case_id) {
+    desk_scene_configure_defaults(scene);
+    desk_scene_configure_special(scene, case_id);
 }
 
 static bool desk_scene_write_settings(desk_scene *scene, uint32_t seed) {
