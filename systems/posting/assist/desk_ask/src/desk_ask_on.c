@@ -101,6 +101,7 @@ void desk_ask_on_call_asked(const ev_view *view, const ev_head *head, const call
     desk_ask_run run;
     if (view == NULL || head == NULL || event == NULL || out == NULL) return;
     if (!desk_ask_ticket_valid(event) || !desk_ask_address_own(view, event)) return;
+    if (event->ticket.tool >= ASSIST_SETUP_TOOL_FIRST && event->ticket.tool <= ASSIST_SETUP_TOOL_LAST) return;
     if (event->ticket.tool < ASSIST_DESK_TOOLS) (void)desk_ask_narrow_u8(event->ticket.tool, &action);
     run = (desk_ask_run){.call = event, .out = out, .now_utc = desk_ask_now_utc(head), .action = action};
     desk_ask_dispatch_call(view, &run, &work);

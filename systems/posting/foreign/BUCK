@@ -9,6 +9,7 @@ c_library(
         "//lib/mod/endpoints/catalog:catalog",
         "//lib/rt/evdecl:evdecl",
         "//systems/venue/calendar/catalog:catalog",
+        "//systems/venue/people/catalog:catalog",
     ],
     visibility = ["PUBLIC"],
 )
@@ -31,5 +32,6 @@ c_test(
         "//lib/mod/endpoints/catalog:catalog",
         "//lib/rt/evcat:evcat",
         "//systems/venue/calendar/catalog:catalog",
+        "//systems/venue/people/catalog:catalog",
     ],
 )

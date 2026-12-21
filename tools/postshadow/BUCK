@@ -21,8 +21,10 @@ c_library(
         "//lib/mod/declare/catalog:catalog",
         "//lib/mod/endpoints/catalog:catalog",
         "//systems/posting/editorial/editorial_rules:rules",
+        "//systems/posting/channels/catalog:catalog",
         "//systems/posting/foreign:foreign",
         "//systems/venue/calendar/catalog:catalog",
+        "//systems/venue/people/catalog:catalog",
     ],
     exported_deps = [
         "//lib/base/core:core",

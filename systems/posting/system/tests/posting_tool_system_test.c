@@ -14,6 +14,7 @@
 #include "lib/rt/evwire/evwire.h"
 #include "lib/rt/rawfile/rawfile.h"
 #include "lib/view/rows/rows.h"
+#include "systems/posting/channels/catalog/channels_catalog.h"
 #include "systems/posting/editorial/drafting/drafting.h"
 #include "systems/posting/editorial/posting_ask/posting_ask.h"
 #include "systems/posting/editorial/posting_view/posting_view.h"
@@ -22,6 +23,7 @@
 #include "systems/posting/foreign/posting_foreign.h"
 #include "systems/posting/system/posting_system.h"
 #include "systems/venue/calendar/catalog/calendar_catalog.h"
+#include "systems/venue/people/catalog/people_catalog.h"
 
 enum { TOOL_TEST_KINDS = 512, TOOL_TEST_REFS = 512, TOOL_TEST_INSTANCES = 32,
        TOOL_TEST_AREA = 8388608, TOOL_TEST_SCRATCH = 524288, TOOL_TEST_RECS = 128, TOOL_TEST_START_UTC = 1800000000 };
@@ -60,15 +62,18 @@ static const ev_catalog *const tool_front_libs[] = {&call_library, &endpoints_li
 static const ev_catalog tool_front_catalog = {
     .name = "frontstub.mcp", .scope = 1, .entries = tool_front_entries, .entry_count = 4,
     .libraries = tool_front_libs, .library_count = 3};
-static const ev_subsystem tool_venue_sub[] = {{.name = "calendar", .catalog = &calendar_catalog}};
+static const ev_subsystem tool_venue_sub[] = {
+    {.name = "calendar", .catalog = &calendar_catalog}, {.name = "people", .catalog = &people_catalog}};
 static const ev_kind_ref tool_venue_inputs[] = {
     {CALENDAR_EVENT_SET, &calendar_event_set_entry}, {CALENDAR_EVENT_NAMED, &calendar_event_named_entry},
     {CALENDAR_EVENT_SLUGGED, &calendar_event_slugged_entry}, {CALENDAR_EVENT_REMOVED, &calendar_event_removed_entry},
     {CALENDAR_EVENT_CONTENT_SET, &calendar_event_content_set_entry},
-    {CALENDAR_EVENT_TICKETS_SET, &calendar_event_tickets_set_entry}, {CALENDAR_EVENT_IMAGES_SET, &calendar_event_images_set_entry}};
+    {CALENDAR_EVENT_TICKETS_SET, &calendar_event_tickets_set_entry}, {CALENDAR_EVENT_IMAGES_SET, &calendar_event_images_set_entry},
+    {PEOPLE_ADDED, &people_added_entry}, {PEOPLE_EMAIL_SET, &people_email_set_entry},
+    {PEOPLE_REMOVED, &people_removed_entry}, {PEOPLE_OWNERS_SEEDED, &people_owners_seeded_entry}};
 static const ev_system tool_venue_sys = {
-    .name = "venuestub", .subsystems = tool_venue_sub, .subsystem_count = 1, .inputs = tool_venue_inputs,
-    .input_count = 7, .step_bytes = 65536, .inbox_bytes = 32768, .inbox_inputs = 8};
+    .name = "venuestub", .subsystems = tool_venue_sub, .subsystem_count = 2, .inputs = tool_venue_inputs,
+    .input_count = 11, .step_bytes = 65536, .inbox_bytes = 32768, .inbox_inputs = 8};
 
 static void posting_tool_noop(const ev_view *view, const ev_head *head, const unsigned char *payload, ev_out *out) {
     (void)view; (void)head; (void)payload; (void)out;
@@ -103,6 +108,12 @@ static const ev_route tool_routes[] = {
     {2, 4097, 0, POSTING_FOREIGN_ENDPOINTS_VERDICT, &endpoints_verdict_entry, false},
     {0, EDITORIAL_CALL_REPLY, 2, 4098, &call_reply_entry, false},
     {0, EDITORIAL_DECLARE_ROW, 2, 4099, &declare_row_entry, false},
+    {0, CHANNELS_CALL_REPLY, 2, 4098, &call_reply_entry, false},
+    {0, CHANNELS_DECLARE_ROW, 2, 4099, &declare_row_entry, false},
+    {1, PEOPLE_ADDED, 0, POSTING_FOREIGN_PEOPLE_ADDED, &people_added_entry, false},
+    {1, PEOPLE_EMAIL_SET, 0, POSTING_FOREIGN_PEOPLE_EMAIL_SET, &people_email_set_entry, false},
+    {1, PEOPLE_REMOVED, 0, POSTING_FOREIGN_PEOPLE_REMOVED, &people_removed_entry, false},
+    {1, PEOPLE_OWNERS_SEEDED, 0, POSTING_FOREIGN_PEOPLE_OWNERS_SEEDED, &people_owners_seeded_entry, false},
 };
 
 static const unsigned char *posting_tool_blob_cb(void *context, const unsigned char *hash, uint32_t *bytes) {
@@ -208,7 +219,7 @@ static bool posting_tool_open(evwire_report *report) {
     tool_env.systems[1] = &tool_venue_sys;
     tool_env.systems[2] = &tool_front_sys;
     tool_env.app = (ev_application){.name = "posting_tool_test", .systems = tool_env.systems, .system_count = 3,
-                                    .routes = tool_routes, .route_count = 11};
+                                    .routes = tool_routes, .route_count = 17};
     args = (evplan_args){.application = &tool_env.app, .mode = EVWIRE_STRICT,
                          .tables = {.kinds = tool_env.kinds, .kind_cap = TOOL_TEST_KINDS,
                                     .refs = tool_env.refs, .ref_cap = TOOL_TEST_REFS,

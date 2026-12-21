@@ -2,7 +2,9 @@
 
 #include "systems/posting/channels/catalog/channels_catalog.h"
 
+#include "lib/mod/call/catalog/call_catalog.h"
 #include "lib/mod/clock/catalog/clock_catalog.h"
+#include "lib/mod/declare/catalog/declare_catalog.h"
 #include "lib/mod/io/catalog/io_catalog.h"
 #include "lib/mod/outcall/catalog/outcall_catalog.h"
 
@@ -289,6 +291,30 @@ const ev_entry channels_refusal_text_entry = {
     .field_count = sizeof channels_refusal_text_fields / sizeof channels_refusal_text_fields[0],
     .tail = EV_TAIL_TEXT, .tail_max_bytes = CHANNELS_REFUSAL_TEXT_MAX};
 
+static const ev_field channels_setup_audited_fields[] = {
+    {.name = "value_hash", .scalar = EV_U8, .offset = offsetof(channels_setup_audited, value_hash), .count = 32},
+    {.name = "call_conn", .scalar = EV_U64, .offset = offsetof(channels_setup_audited, call_conn), .count = 1},
+    {.name = "person", .scalar = EV_U32, .offset = offsetof(channels_setup_audited, person), .count = 1},
+    {.name = "action", .scalar = EV_U16, .offset = offsetof(channels_setup_audited, action), .count = 1,
+     .bounded = true, .low = 0, .high = CALL_TOOL_MAX},
+    {.name = "caller", .scalar = EV_U8, .offset = offsetof(channels_setup_audited, caller), .count = 1,
+     .bounded = true, .low = 0, .high = CALL_CALLER_LOGGED},
+    {.name = "setting_kind", .scalar = EV_U8, .offset = offsetof(channels_setup_audited, setting_kind), .count = 1,
+     .bounded = true, .low = 0, .high = CHANNELS_SETUP_SETTING_MAX},
+    {.name = "outcome", .scalar = EV_U8, .offset = offsetof(channels_setup_audited, outcome), .count = 1,
+     .bounded = true, .low = CHANNELS_SETUP_OUTCOME_ALLOWED, .high = CHANNELS_SETUP_OUTCOME_INVALID},
+    {.name = "reason", .scalar = EV_U8, .offset = offsetof(channels_setup_audited, reason), .count = 1,
+     .bounded = true, .low = 0, .high = CHANNELS_SETUP_REASON_MAX},
+    {.name = "reserved", .scalar = EV_U8, .role = EV_RESERVED,
+     .offset = offsetof(channels_setup_audited, reserved), .count = 6},
+};
+
+const ev_entry channels_setup_audited_entry = {
+    .name = "channels.setup_audited", .border = EV_EXTERNAL, .use = EV_CONSUMED,
+    .fixed_bytes = sizeof(channels_setup_audited),
+    .fields = channels_setup_audited_fields,
+    .field_count = sizeof channels_setup_audited_fields / sizeof channels_setup_audited_fields[0]};
+
 static const ev_entry *const channels_entries[] = {
     &channels_switch_set_entry,
     &channels_started_entry,
@@ -312,9 +338,14 @@ static const ev_entry *const channels_entries[] = {
     &channels_watch_until_set_entry,
     &channels_refusal_text_entry,
     &io_blob_stored_entry,
+    &call_asked_entry,
+    &call_reply_entry,
+    &declare_row_entry,
+    &channels_setup_audited_entry,
 };
 
-static const ev_catalog *const channels_libraries[] = {&clock_library, &outcall_library, &io_library};
+static const ev_catalog *const channels_libraries[] = {
+    &clock_library, &outcall_library, &io_library, &call_library, &declare_library};
 
 const ev_catalog channels_catalog = {
     .name = "posting.channels",

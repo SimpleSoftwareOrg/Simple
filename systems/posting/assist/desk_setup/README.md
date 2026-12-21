@@ -1,0 +1,30 @@
+# assist/desk_setup
+
+Owner-only setup actions for the `assist` subsystem of the `posting` system.
+
+## Ownership and authorization
+
+- Reads `people.added`, `people.email_set`, `people.removed`, and `people.owners_seeded` from `systems/posting/foreign`.
+- Allows only `caller == 1` (`CALL_CALLER_PERSON`), person 1..128, active, with case-insensitive email match in `people.owners_seeded`.
+- Refuses unseeded owners, non-owners, removed people, desk callers, and service callers.
+- Fails closed. Writes one `assist.setup_audited` (56 B) per handled call.
+- Logs the playbook SHA-256 hash in `value_hash` for `playbook_set`.
+
+## Tool indices and actions (family `posting`)
+
+Tool slot 3 stays retired empty for compatibility with `desk_ask`. This module handles tool indices 4..8.
+
+- 4 `desk_setup_show` (`posting_desk_setup_show`): `{channel?: 1..16}`. Shows lease minutes, callers, site ids, and playbooks.
+- 5 `desk_caller_set` (`posting_desk_caller_set`): `{person: 1..u32max, enabled: bool}` (cap 16 active).
+- 6 `desk_site_set` (`posting_desk_site_set`): `{channel: 1..16, site_id: 1..65535, flags: 0..3}`.
+- 7 `desk_lease_set` (`posting_desk_lease_set`): `{lease_minutes: 1..120}`.
+- 8 `playbook_set` (`posting_playbook_set`): `{channel: 1..16, name: [a-z][a-z0-9_]* 1..32, playbook_hash: 64 lowercase hex non-zero}`.
+
+## Credentials
+
+Credentials are never arguments to any action. Place tokens and keys in the host secrets store loaded by `lib/drv/secrets`.
+
+## Limits and failure cases
+
+- Passes over tool indices outside 4..8 so `desk_ask` handles 0..3.
+- `desk_setup_state` is 15,144 B (128 people, 4 seeded owners, 64-entry audit ring).

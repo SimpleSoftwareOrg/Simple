@@ -30,6 +30,7 @@ static const ev_entry *const assist_entries[] = {
     &assist_desk_lease_minutes_set_entry,
     &assist_lease_renewed_entry,
     &assist_desk_audited_entry,
+    &assist_setup_audited_entry,
 };
 
 const ev_catalog assist_catalog = {

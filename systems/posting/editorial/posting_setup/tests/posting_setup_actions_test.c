@@ -1,0 +1,153 @@
+#include <stdint.h>
+#include <stdio.h>
+#include <string.h>
+
+#include "ctest/ctest.h"
+#include "lib/fmt/sha256/sha256.h"
+#include "systems/posting/editorial/posting_setup/tests/posting_setup_bench.h"
+
+static posting_setup_bench setup_act_bench;
+
+static void posting_setup_act_open(ctest_t *test) {
+    const char *owners[1] = {"owner@venue-example.test"};
+    CHECK(test, posting_setup_bench_open(&setup_act_bench));
+    CHECK_EQ_I64(test, posting_setup_bench_add_person(&setup_act_bench, 1u, "Owner", owners[0]), EVTEST_OK);
+    CHECK_EQ_I64(test, posting_setup_bench_seed_owners(&setup_act_bench, owners, 1u, 100), EVTEST_OK);
+}
+
+static evtest_rc posting_setup_act_ask(uint16_t tool, const char *args) {
+    posting_setup_bench_call call = {.tool = tool, .caller = 1u, .person = 1u, .args = args};
+    return posting_setup_bench_ask(&setup_act_bench, &call);
+}
+
+static void t_posting_setup_channel_and_desc_bounds(ctest_t *test) {
+    posting_setup_act_open(test);
+    CHECK_EQ_I64(test, posting_setup_act_ask(11u, "{\"channel\":1,\"mode\":1,\"enabled\":true,\"lang_count\":1,\"name\":\"bot_main\"}"), EVTEST_OK);
+    CHECK_EQ_U64(test, setup_act_bench.reply_error, 0);
+    CHECK_EQ_U64(test, posting_setup_bench_count(&setup_act_bench, EDITORIAL_CHANNEL_SET), 1);
+    CHECK_EQ_I64(test, posting_setup_act_ask(11u, "{\"channel\":1,\"mode\":1,\"enabled\":true,\"lang_count\":1,\"name\":\"BAD NAME\"}"), EVTEST_OK);
+    CHECK_EQ_U64(test, setup_act_bench.reply_error, 1);
+    CHECK_EQ_I64(test, posting_setup_act_ask(12u, "{\"channel\":1,\"mode\":1,\"outcome_class\":1,\"service\":0,\"enabled\":true,"
+                                                  "\"langs\":[\"en\"],\"name\":\"bot_main\"}"), EVTEST_OK);
+    CHECK_EQ_U64(test, setup_act_bench.reply_error, 1);
+    CHECK_EQ_I64(test, posting_setup_act_ask(12u, "{\"channel\":1,\"mode\":1,\"outcome_class\":1,\"service\":1,\"enabled\":true,"
+                                                  "\"langs\":[\"en\"],\"name\":\"bot_main\"}"), EVTEST_OK);
+    CHECK_EQ_U64(test, setup_act_bench.reply_error, 0);
+    CHECK_EQ_U64(test, posting_setup_bench_count(&setup_act_bench, EDITORIAL_CHANNEL_DESC), 1);
+}
+
+static void t_posting_setup_route_and_hashed_route_ids(ctest_t *test) {
+    const char *raw_id = "chan-dest-991";
+    uint8_t expect_hash[32];
+    editorial_setup_audited audit;
+    posting_setup_act_open(test);
+    CHECK(test, sha256_of(raw_id, strlen(raw_id), expect_hash));
+    CHECK_EQ_I64(test, posting_setup_bench_ask(&setup_act_bench,
+                                               &(posting_setup_bench_call){
+                                                   .tool = 13u, .caller = 1u, .person = 1u,
+                                                   .args = "{\"route_id\":1,\"channel\":1,\"brand\":1,"
+                                                           "\"kind_mask\":15,\"enabled\":true,\"lang\":\"en\"}"}),
+                 EVTEST_OK);
+    CHECK_EQ_U64(test, setup_act_bench.reply_error, 0);
+    CHECK_EQ_U64(test, posting_setup_bench_count(&setup_act_bench, EDITORIAL_ROUTE_SET), 1);
+    CHECK_EQ_I64(test, posting_setup_bench_ask(&setup_act_bench,
+                                               &(posting_setup_bench_call){
+                                                   .tool = 14u, .caller = 1u, .person = 1u,
+                                                   .args = "{\"route_id\":0,\"channel\":1,"
+                                                           "\"items\":[{\"kind\":1,\"value\":\"chan-dest-991\"}]}"}),
+                 EVTEST_OK);
+    CHECK_EQ_U64(test, setup_act_bench.reply_error, 0);
+    CHECK_EQ_U64(test, posting_setup_bench_count(&setup_act_bench, EDITORIAL_ROUTE_IDS_SET), 1);
+    CHECK(test, posting_setup_bench_audit(&setup_act_bench, &audit));
+    CHECK_EQ_I64(test, memcmp(audit.value_hash, expect_hash, 32), 0);
+    CHECK(test, strstr(setup_act_bench.reply_text, raw_id) == NULL);
+}
+
+static void t_posting_setup_image_base_hash_and_clear(ctest_t *test) {
+    const char *base = "https://media.venue-example.test/img";
+    uint8_t expect_hash[32];
+    editorial_setup_audited audit;
+    posting_setup_act_open(test);
+    CHECK(test, sha256_of(base, strlen(base), expect_hash));
+    CHECK_EQ_I64(test, posting_setup_bench_ask(&setup_act_bench,
+                                               &(posting_setup_bench_call){
+                                                   .tool = 15u, .caller = 1u, .person = 1u,
+                                                   .args = "{\"base_url\":\"http://insecure.test/img\"}"}),
+                 EVTEST_OK);
+    CHECK_EQ_U64(test, setup_act_bench.reply_error, 1);
+    CHECK_EQ_I64(test, posting_setup_bench_ask(&setup_act_bench,
+                                               &(posting_setup_bench_call){
+                                                   .tool = 15u, .caller = 1u, .person = 1u,
+                                                   .args = "{\"base_url\":\"https://media.venue-example.test/img\"}"}),
+                 EVTEST_OK);
+    CHECK_EQ_U64(test, setup_act_bench.reply_error, 0);
+    CHECK(test, posting_setup_bench_audit(&setup_act_bench, &audit));
+    CHECK_EQ_I64(test, memcmp(audit.value_hash, expect_hash, 32), 0);
+    CHECK_EQ_I64(test, posting_setup_bench_ask(&setup_act_bench,
+                                               &(posting_setup_bench_call){.tool = 15u, .caller = 1u, .person = 1u,
+                                                                           .args = "{\"base_url\":\"\"}"}),
+                 EVTEST_OK);
+    CHECK_EQ_U64(test, setup_act_bench.reply_error, 0);
+    CHECK_EQ_U64(test, posting_setup_bench_count(&setup_act_bench, EDITORIAL_IMAGE_BASE_SET), 1);
+}
+
+static void t_posting_setup_limits_editors_approvers_caps(ctest_t *test) {
+    posting_ask_access *access = posting_setup_bench_access();
+    posting_setup_act_open(test);
+    CHECK_EQ_I64(test, posting_setup_act_ask(16u, "{}"), EVTEST_OK);
+    CHECK_EQ_U64(test, setup_act_bench.reply_error, 1);
+    CHECK_EQ_I64(test, posting_setup_act_ask(16u, "{\"missed_limit_s\":600,\"planning_window_days\":14}"), EVTEST_OK);
+    CHECK_EQ_U64(test, posting_setup_bench_count(&setup_act_bench, EDITORIAL_MISSED_LIMIT_SET), 1);
+    CHECK_EQ_U64(test, posting_setup_bench_count(&setup_act_bench, EDITORIAL_PLANNING_WINDOW_SET), 1);
+    for (uint32_t person = 1u; person <= 128u; person++) {
+        editorial_posting_editor_set item = {.person = person, .role = 1u};
+        ev_head head = {.kind = EDITORIAL_POSTING_EDITOR_SET, .len = sizeof item, .seq = person};
+        CHECK(test, posting_ask_fold(access, &head, &item));
+    }
+    CHECK_EQ_I64(test, posting_setup_act_ask(17u, "{\"person\":129,\"role\":1}"), EVTEST_OK);
+    CHECK_EQ_U64(test, setup_act_bench.reply_error, 1);
+    for (uint32_t person = 1u; person <= 64u; person++) {
+        editorial_posting_approver_set item = {.person = person, .enabled = 1u};
+        ev_head head = {.kind = EDITORIAL_POSTING_APPROVER_SET, .len = sizeof item, .seq = 200u + person};
+        CHECK(test, posting_ask_fold(access, &head, &item));
+    }
+    CHECK_EQ_I64(test, posting_setup_act_ask(18u, "{\"person\":65,\"enabled\":true}"), EVTEST_OK);
+    CHECK_EQ_U64(test, setup_act_bench.reply_error, 1);
+}
+
+static void t_posting_setup_show_inline_and_blob(ctest_t *test) {
+    posting_content_state *content = posting_setup_bench_content();
+    posting_setup_act_open(test);
+    CHECK_EQ_I64(test, posting_setup_bench_ask(&setup_act_bench,
+                                               &(posting_setup_bench_call){.tool = 10u, .caller = 1u, .person = 1u,
+                                                                           .args = "{\"section\":\"limits\"}"}),
+                 EVTEST_OK);
+    CHECK_EQ_U64(test, posting_setup_bench_count(&setup_act_bench, EDITORIAL_SETUP_SHOW_WANTED), 1);
+    CHECK_EQ_I64(test, posting_setup_bench_run_show_handoff(&setup_act_bench), EVTEST_OK);
+    CHECK_EQ_U64(test, setup_act_bench.has_reply, 1);
+    CHECK_EQ_U64(test, setup_act_bench.has_blob, 0);
+    CHECK(test, strstr(setup_act_bench.reply_text, "image_base=unset") != NULL);
+    for (uint32_t idx = 0u; idx < 64u; idx++) {
+        content->routes[idx].used = 1u;
+        content->routes[idx].route_id = (uint16_t)(idx + 1u);
+        content->routes[idx].channel = 1u;
+        content->routes[idx].lang[0] = 'e';
+        content->routes[idx].lang[1] = 'n';
+    }
+    CHECK_EQ_I64(test, posting_setup_bench_ask(&setup_act_bench,
+                                               &(posting_setup_bench_call){.tool = 10u, .caller = 1u, .person = 1u,
+                                                                           .args = "{\"section\":\"routes\"}"}),
+                 EVTEST_OK);
+    CHECK_EQ_I64(test, posting_setup_bench_run_show_handoff(&setup_act_bench), EVTEST_OK);
+    CHECK_EQ_U64(test, setup_act_bench.has_blob, 1);
+    CHECK_EQ_U64(test, posting_setup_bench_count(&setup_act_bench, EDITORIAL_IO_BLOB_CLOSE), 1);
+    CHECK(test, setup_act_bench.blob_len > 1500u);
+    CHECK(test, strstr(setup_act_bench.reply_text, "setup_show_blob: ") != NULL);
+}
+
+CTEST_SUITE("posting_setup_actions",
+            {"channel_and_desc_bounds", t_posting_setup_channel_and_desc_bounds},
+            {"route_and_hashed_route_ids", t_posting_setup_route_and_hashed_route_ids},
+            {"image_base_hash_and_clear", t_posting_setup_image_base_hash_and_clear},
+            {"limits_editors_approvers_caps", t_posting_setup_limits_editors_approvers_caps},
+            {"show_inline_and_blob", t_posting_setup_show_inline_and_blob})

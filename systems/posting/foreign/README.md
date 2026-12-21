@@ -2,7 +2,8 @@
 
 The foreign catalog of the `posting` system (scope 15, kinds from 61440).
 It lists the external Venue `calendar` event facts that `systems/posting` receives across the system border,
-plus the `call.request_7` and `endpoints.verdict` entries needed to declare tools and unwrap calls.
+the `call.request_7` and `endpoints.verdict` entries needed to declare tools and unwrap calls,
+and the 4 Venue `people` entries needed for active-owner checks in setup modules.
 It lists the owner's entries by pointer, owns none, and carries the owner's lock lines.
 No subsystem catalog of `posting` lists these entries.
 
@@ -17,8 +18,13 @@ No subsystem catalog of `posting` lists these entries.
 | 6 | `POSTING_FOREIGN_CALENDAR_EVENT_IMAGES_SET` | `calendar.event_images_set` | image variants, order, public HTTPS URLs, and cut bit |
 | 7 | `POSTING_FOREIGN_CALL_REQUEST_7` | `call.request_7` | MCP tool call routed into `posting` |
 | 8 | `POSTING_FOREIGN_ENDPOINTS_VERDICT` | `endpoints.verdict` | endpoint table verdict for declared rows |
+| 9 | `POSTING_FOREIGN_PEOPLE_ADDED` | `people.added` | person added with email and active flag |
+| 10 | `POSTING_FOREIGN_PEOPLE_EMAIL_SET` | `people.email_set` | person email updated |
+| 11 | `POSTING_FOREIGN_PEOPLE_REMOVED` | `people.removed` | person deactivated |
+| 12 | `POSTING_FOREIGN_PEOPLE_OWNERS_SEEDED` | `people.owners_seeded` | seeded owner email allowlist (1..4) |
 
-Every listed entry is `EV_EXTERNAL` in `systems/venue/calendar/catalog`.
+Every listed entry is `EV_EXTERNAL` in its owner catalog (`calendar`, `people`, `call`, or `endpoints`).
+Applications wiring `posting_system` must route the 4 `people.*` entries from `venue.people`.
 `posting_system` sets `.foreign` to `&posting_foreign`.
 
 ## Files

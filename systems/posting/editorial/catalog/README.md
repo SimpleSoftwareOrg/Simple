@@ -1,7 +1,7 @@
 # posting.editorial catalog
 
 The catalog of the `editorial` subsystem of `systems/posting` (system 7, scope 1, kinds from 4096).
-It has 57 entries and lists the `clock`, `call`, `declare`, and `io` libraries.
+It has 59 entries and lists the `clock`, `call`, `declare`, and `io` libraries.
 Entries 0..15 are the original fact entries, unchanged in index, name, and bytes.
 Entries 16..38 are external request, report, rule-setting, and missed-window entries.
 Entries 39..40 are internal handoff entries inside `editorial` so `posts` checks post state before `schedule` and
@@ -10,7 +10,7 @@ Entries 41..42 are `clock.tick` and `clock.wake` from `lib/mod/clock/catalog`.
 Entries 43..44 are `editorial.planning_window_set` and `editorial.pub_attention_needed` appended for `drafting`.
 Entries 45..46 are `editorial.route_ids_set` and `editorial.image_base_set` appended for the shared content handoff.
 Entries 47..56 declare the `call`, `declare`, and `io` library entries plus the `posting` tool access, audit, answer,
-and edit-blob handoff entries.
+Entries 57..58 append `editorial.setup_audited` (external) and `editorial.setup_show_wanted` (internal) for `posting_setup`.
 
 Design sources: [docs/posting/records.md](../../../../docs/posting/records.md) and
 [docs/posting/channels.md](../../../../docs/posting/channels.md).
@@ -76,6 +76,8 @@ Design sources: [docs/posting/records.md](../../../../docs/posting/records.md) a
 | 54 | 4150 | `editorial.posting_audited` | external | 32 | none | 64 |
 | 55 | 4151 | `editorial.posting_answered` | internal | 96 | text 4,096 | 4,224 |
 | 56 | 4152 | `editorial.posting_edit_blob` | internal | 216 | none | 248 |
+| 57 | 4153 | `editorial.setup_audited` | external | 56 | none | 88 |
+| 58 | 4154 | `editorial.setup_show_wanted` | internal | 40 | none | 72 |
 
 ## Decisions
 

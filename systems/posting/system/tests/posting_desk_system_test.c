@@ -17,12 +17,14 @@
 #include "systems/posting/assist/catalog/assist_catalog.h"
 #include "systems/posting/assist/desk_ask/desk_ask.h"
 #include "systems/posting/assist/desk_jobs/desk_jobs.h"
+#include "systems/posting/channels/catalog/channels_catalog.h"
 #include "systems/posting/editorial/posting_ask/posting_ask.h"
 #include "systems/posting/editorial/posts/posts.h"
 #include "systems/posting/editorial/publications/publications.h"
 #include "systems/posting/foreign/posting_foreign.h"
 #include "systems/posting/system/posting_system.h"
 #include "systems/venue/calendar/catalog/calendar_catalog.h"
+#include "systems/venue/people/catalog/people_catalog.h"
 
 enum {
     DESK_SYS_KINDS = 512,
@@ -81,25 +83,22 @@ static const ev_catalog *const desk_sys_front_libs[] = {&call_library, &endpoint
 static const ev_catalog desk_sys_front_catalog = {
     .name = "frontstub.mcp", .scope = 1, .entries = desk_sys_front_entries, .entry_count = 4,
     .libraries = desk_sys_front_libs, .library_count = 3};
-static const ev_subsystem desk_sys_venue_sub[] = {{.name = "calendar", .catalog = &calendar_catalog}};
+static const ev_subsystem desk_sys_venue_sub[] = {
+    {.name = "calendar", .catalog = &calendar_catalog}, {.name = "people", .catalog = &people_catalog}};
 static const ev_kind_ref desk_sys_venue_inputs[] = {
-    {CALENDAR_EVENT_SET, &calendar_event_set_entry},
-    {CALENDAR_EVENT_NAMED, &calendar_event_named_entry},
-    {CALENDAR_EVENT_SLUGGED, &calendar_event_slugged_entry},
-    {CALENDAR_EVENT_REMOVED, &calendar_event_removed_entry},
-    {CALENDAR_EVENT_CONTENT_SET, &calendar_event_content_set_entry},
-    {CALENDAR_EVENT_TICKETS_SET, &calendar_event_tickets_set_entry},
-    {CALENDAR_EVENT_IMAGES_SET, &calendar_event_images_set_entry}};
+    {CALENDAR_EVENT_SET, &calendar_event_set_entry}, {CALENDAR_EVENT_NAMED, &calendar_event_named_entry},
+    {CALENDAR_EVENT_SLUGGED, &calendar_event_slugged_entry}, {CALENDAR_EVENT_REMOVED, &calendar_event_removed_entry},
+    {CALENDAR_EVENT_CONTENT_SET, &calendar_event_content_set_entry}, {CALENDAR_EVENT_TICKETS_SET, &calendar_event_tickets_set_entry},
+    {CALENDAR_EVENT_IMAGES_SET, &calendar_event_images_set_entry}, {PEOPLE_ADDED, &people_added_entry},
+    {PEOPLE_EMAIL_SET, &people_email_set_entry}, {PEOPLE_REMOVED, &people_removed_entry},
+    {PEOPLE_OWNERS_SEEDED, &people_owners_seeded_entry}};
 static const ev_system desk_sys_venue = {
-    .name = "venuestub", .subsystems = desk_sys_venue_sub, .subsystem_count = 1,
-    .inputs = desk_sys_venue_inputs, .input_count = 7, .step_bytes = 65536, .inbox_bytes = 32768,
+    .name = "venuestub", .subsystems = desk_sys_venue_sub, .subsystem_count = 2,
+    .inputs = desk_sys_venue_inputs, .input_count = 11, .step_bytes = 65536, .inbox_bytes = 32768,
     .inbox_inputs = 8};
 
 static void desk_sys_noop(const ev_view *view, const ev_head *head, const unsigned char *payload, ev_out *out) {
-    (void)view;
-    (void)head;
-    (void)payload;
-    (void)out;
+    (void)view; (void)head; (void)payload; (void)out;
 }
 
 static const ev_emit desk_sys_front_emits[] = {
@@ -136,21 +135,22 @@ static const ev_route desk_sys_routes[] = {
     {0, EDITORIAL_DECLARE_ROW, 2, 4099, &declare_row_entry, false},
     {0, ASSIST_CALL_REPLY, 2, 4098, &call_reply_entry, false},
     {0, ASSIST_DECLARE_ROW, 2, 4099, &declare_row_entry, false},
+    {0, CHANNELS_CALL_REPLY, 2, 4098, &call_reply_entry, false},
+    {0, CHANNELS_DECLARE_ROW, 2, 4099, &declare_row_entry, false},
+    {1, PEOPLE_ADDED, 0, POSTING_FOREIGN_PEOPLE_ADDED, &people_added_entry, false},
+    {1, PEOPLE_EMAIL_SET, 0, POSTING_FOREIGN_PEOPLE_EMAIL_SET, &people_email_set_entry, false},
+    {1, PEOPLE_REMOVED, 0, POSTING_FOREIGN_PEOPLE_REMOVED, &people_removed_entry, false},
+    {1, PEOPLE_OWNERS_SEEDED, 0, POSTING_FOREIGN_PEOPLE_OWNERS_SEEDED, &people_owners_seeded_entry, false},
 };
-
 static void desk_sys_hex(const uint8_t *bytes, size_t len, char *out) {
     static const char digits[16] = "0123456789abcdef";
     for (size_t idx = 0; idx < len; idx++) {
-        out[idx * 2u] = digits[(bytes[idx] >> 4) & 0x0Fu];
-        out[idx * 2u + 1u] = digits[bytes[idx] & 0x0Fu];
+        out[idx * 2u] = digits[(bytes[idx] >> 4) & 0x0Fu]; out[idx * 2u + 1u] = digits[bytes[idx] & 0x0Fu];
     }
     out[len * 2u] = '\0';
 }
-
 static void desk_sys_id(uint8_t out[16], uint8_t tag, uint32_t num) {
-    memset(out, 0, 16);
-    out[0] = tag;
-    out[15] = (uint8_t)(num & 0xFFu);
+    memset(out, 0, 16); out[0] = tag; out[15] = (uint8_t)(num & 0xFFu);
 }
 
 static uint32_t desk_sys_count_kind(uint16_t kind) {
@@ -230,7 +230,7 @@ static bool desk_sys_open(void) {
     desk_sys_state.systems[1] = &desk_sys_venue;
     desk_sys_state.systems[2] = &desk_sys_front;
     desk_sys_state.app = (ev_application){.name = "posting_desk_test", .systems = desk_sys_state.systems,
-                                          .system_count = 3, .routes = desk_sys_routes, .route_count = 13};
+                                          .system_count = 3, .routes = desk_sys_routes, .route_count = 19};
     args = (evplan_args){.application = &desk_sys_state.app, .mode = EVWIRE_STRICT,
                          .tables = {.kinds = desk_sys_state.kinds, .kind_cap = DESK_SYS_KINDS,
                                     .refs = desk_sys_state.refs, .ref_cap = DESK_SYS_REFS,

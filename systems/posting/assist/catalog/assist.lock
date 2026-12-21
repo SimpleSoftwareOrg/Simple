@@ -76,4 +76,10 @@ range field action 0 3
 range field caller 0 3
 range field outcome 1 4
 range field reason 0 15
-head 20 6605a9c560322f0738f7539243387a7d0c2342bf0a327e37576582ec7249347c
+20 assist.setup_audited 1bdf8964ce363dc2993d265da851946fd836bdbabe3a083f1688ab975c0a0e24
+range field action 0 159
+range field caller 0 3
+range field setting_kind 0 15
+range field outcome 1 4
+range field reason 0 63
+head 21 d9399c392fe4565b8c02bfc07daf2f187a053721f7cc9f04bc87072c1de09cc1

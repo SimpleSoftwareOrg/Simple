@@ -6,6 +6,7 @@
 #include "lib/mod/endpoints/catalog/endpoints_catalog.h"
 #include "systems/posting/system/posting_system.h"
 #include "systems/posting/system/tests/posting_bench.h"
+#include "systems/venue/people/catalog/people_catalog.h"
 
 static _Alignas(8) unsigned char bench_area[POSTING_BENCH_AREA_BYTES];
 static _Alignas(8) unsigned char bench_scratch[POSTING_BENCH_SCRATCH_BYTES];
@@ -19,6 +20,7 @@ static int64_t bench_time_us(posting_bench *bench) {
 
 static const ev_subsystem bench_venue_subsystems[] = {
     {.name = "calendar", .catalog = &calendar_catalog, .instances = NULL, .instance_count = 0},
+    {.name = "people", .catalog = &people_catalog, .instances = NULL, .instance_count = 0},
 };
 
 static const ev_kind_ref bench_venue_inputs[] = {
@@ -29,12 +31,16 @@ static const ev_kind_ref bench_venue_inputs[] = {
     {CALENDAR_EVENT_CONTENT_SET, &calendar_event_content_set_entry},
     {CALENDAR_EVENT_TICKETS_SET, &calendar_event_tickets_set_entry},
     {CALENDAR_EVENT_IMAGES_SET, &calendar_event_images_set_entry},
+    {PEOPLE_ADDED, &people_added_entry},
+    {PEOPLE_EMAIL_SET, &people_email_set_entry},
+    {PEOPLE_REMOVED, &people_removed_entry},
+    {PEOPLE_OWNERS_SEEDED, &people_owners_seeded_entry},
 };
 
 static const ev_system bench_venue_stub = {
     .name = "venue_stub",
     .subsystems = bench_venue_subsystems,
-    .subsystem_count = 1,
+    .subsystem_count = 2,
     .inputs = bench_venue_inputs,
     .input_count = sizeof bench_venue_inputs / sizeof bench_venue_inputs[0],
     .step_bytes = 65536,
@@ -85,6 +91,12 @@ static const ev_route bench_routes[] = {
     {2, 4097, 0, POSTING_FOREIGN_ENDPOINTS_VERDICT, &endpoints_verdict_entry, false},
     {0, EDITORIAL_CALL_REPLY, 2, 4098, &call_reply_entry, false},
     {0, EDITORIAL_DECLARE_ROW, 2, 4099, &declare_row_entry, false},
+    {0, CHANNELS_CALL_REPLY, 2, 4098, &call_reply_entry, false},
+    {0, CHANNELS_DECLARE_ROW, 2, 4099, &declare_row_entry, false},
+    {1, PEOPLE_ADDED, 0, POSTING_FOREIGN_PEOPLE_ADDED, &people_added_entry, false},
+    {1, PEOPLE_EMAIL_SET, 0, POSTING_FOREIGN_PEOPLE_EMAIL_SET, &people_email_set_entry, false},
+    {1, PEOPLE_REMOVED, 0, POSTING_FOREIGN_PEOPLE_REMOVED, &people_removed_entry, false},
+    {1, PEOPLE_OWNERS_SEEDED, 0, POSTING_FOREIGN_PEOPLE_OWNERS_SEEDED, &people_owners_seeded_entry, false},
 };
 
 static void reset_bench_clock(posting_bench *bench) {

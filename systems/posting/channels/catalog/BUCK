@@ -6,9 +6,11 @@ c_library(
     headers = ["channels_catalog.h"],
     deps = [
         "//lib/mod/clock/catalog:catalog",
+        "//lib/mod/declare/catalog:catalog",
         "//lib/mod/io/catalog:catalog",
     ],
     exported_deps = [
+        "//lib/mod/call/catalog:catalog",
         "//lib/mod/outcall/catalog:catalog",
         "//lib/rt/evdecl:evdecl",
     ],
@@ -29,7 +31,9 @@ c_test(
     deps = [
         ":catalog",
         ":channels_lock",
+        "//lib/mod/call/catalog:catalog",
         "//lib/mod/clock/catalog:catalog",
+        "//lib/mod/declare/catalog:catalog",
         "//lib/mod/io/catalog:catalog",
         "//lib/mod/outcall/catalog:catalog",
         "//lib/rt/evcat:evcat",
