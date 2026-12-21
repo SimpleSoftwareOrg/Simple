@@ -123,9 +123,6 @@ typedef struct instagram_status_verdict {
 _Static_assert(sizeof(instagram_request_work) <= sizeof(instagram_request_scratch), "request work fits scratch");
 _Static_assert(sizeof(instagram_parse_work) <= sizeof(instagram_parse_scratch), "parse work fits scratch");
 
-uint8_t instagram_to_u8(size_t val);
-uint16_t instagram_to_u16(size_t val);
-uint32_t instagram_to_u32(size_t val);
 bool instagram_https_url_valid(core_str_t url);
 
 bool instagram_req_plan_valid(const posting_content_view *content, const instagram_carousel_table *carousel,

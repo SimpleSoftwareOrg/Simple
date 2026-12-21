@@ -127,6 +127,10 @@ static void posting_content_book_thunk_rids(void *state, const ev_head *head, co
     posting_content_book_on_rids(state, head, &event, tail);
 }
 
+static void posting_content_book_thunk_rstory(void *state, const ev_head *head, const unsigned char *payload) {
+    editorial_route_story_set event; memcpy(&event, payload, sizeof event); posting_content_book_on_rstory(state, head, &event);
+}
+
 static void posting_content_book_thunk_ibase(void *state, const ev_head *head, const unsigned char *payload) {
     editorial_image_base_set event;
     memcpy(&event, payload, sizeof event);
@@ -228,6 +232,8 @@ static const ev_fold posting_content_book_folds[] = {
      .entry = &editorial_route_set_entry, .fold = posting_content_book_thunk_rset},
     {.kind = EDITORIAL_ROUTE_IDS_SET, .least = sizeof(editorial_route_ids_set),
      .entry = &editorial_route_ids_set_entry, .fold = posting_content_book_thunk_rids},
+    {.kind = EDITORIAL_ROUTE_STORY_SET, .least = sizeof(editorial_route_story_set),
+     .entry = &editorial_route_story_set_entry, .fold = posting_content_book_thunk_rstory},
     {.kind = EDITORIAL_IMAGE_BASE_SET, .least = sizeof(editorial_image_base_set),
      .entry = &editorial_image_base_set_entry, .fold = posting_content_book_thunk_ibase},
     {.kind = EDITORIAL_RULE_ZONE_SET, .least = sizeof(editorial_rule_zone_set),

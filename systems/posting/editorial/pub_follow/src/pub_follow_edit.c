@@ -137,8 +137,10 @@ static const posts_entry *attention_post_for(const posts_state *posts, const edi
 static bool attention_edit_prepared(const ev_view *view, const posts_entry *post, uint32_t revision,
                                     pub_follow_scratch *scratch) {
     const drafting_state *drafting = pub_follow_read_drafting(view);
+    const posting_content_state *content = pub_follow_read_content(view);
     const drafting_event *draft_event;
-    if (drafting == NULL) return false;
+    if (drafting == NULL || content == NULL) return false;
+    if (posting_content_post_story_of(content, post->post_id, post->channel) != 0u) return false;
     draft_event = drafting_event_find(drafting, post->event_id);
     if (draft_event == NULL) return false;
     pub_follow_fill_edit_identity(&scratch->request, post);

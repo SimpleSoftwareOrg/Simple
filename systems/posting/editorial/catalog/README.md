@@ -1,7 +1,7 @@
 # posting.editorial catalog
 
 The catalog of the `editorial` subsystem of `systems/posting` (system 7, scope 1, kinds from 4096).
-It has 66 entries and lists the `clock`, `call`, `declare`, and `io` libraries.
+It has 67 entries and lists the `clock`, `call`, `declare`, and `io` libraries.
 Entries 0..15 are the original fact entries, unchanged in index, name, and bytes.
 Entries 16..38 are external request, report, rule-setting, and missed-window entries.
 Entries 39..40 are internal handoff entries inside `editorial` so `posts` checks post state before `schedule` and
@@ -15,6 +15,8 @@ Entries 57..60 append `editorial.setup_audited` (external), `editorial.setup_sho
 Entries 61..62 append `editorial.rule_week_batch_set` (external) and `editorial.week_batch_released` (internal) for
 `week_batch` and `week_rule_setup`. Entries 63..65 append `editorial.pub_follow_op`, `editorial.pub_follow_alert`, and
 `editorial.pub_follow_closed` for `pub_follow` live-post follow actions, alerts, and closed marks.
+Entry 66 appends `editorial.route_story_set` (external) for the owner route story setting and the
+`posting_content`/`drafting` folds.
 
 Design sources: [docs/posting/records.md](../../../../docs/posting/records.md) and
 [docs/posting/channels.md](../../../../docs/posting/channels.md).
@@ -89,11 +91,12 @@ Design sources: [docs/posting/records.md](../../../../docs/posting/records.md) a
 | 63 | 4159 | `editorial.pub_follow_op` | external | 64 | `remote_id` 128 | 224 |
 | 64 | 4160 | `editorial.pub_follow_alert` | external | 56 | none | 88 |
 | 65 | 4161 | `editorial.pub_follow_closed` | external | 40 | none | 72 |
+| 66 | 4162 | `editorial.route_story_set` | external | 8 | none | 40 |
 
 ## Decisions
 
-- New structs and entry declarations live in `editorial_inputs.h`, included by `editorial_catalog.h`, to keep every
-  header under 500 lines.
+- New structs and entry declarations live in the `editorial_inputs` helper header, included by `editorial_catalog.h`,
+  to keep every header under 500 lines and the catalog module under the code-line limit.
 - Request and report entries leave business scalar fields unbounded so invalid requests reach handlers and emit
   `editorial.rejected` with the exact reason. Reserved bytes and tail lengths stay strictly checked.
 - Fact, rule-setting, missed-window, and `missed_limit_set` entries bound their declared ranges.

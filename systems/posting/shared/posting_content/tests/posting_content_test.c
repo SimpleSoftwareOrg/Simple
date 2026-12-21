@@ -160,6 +160,66 @@ static void push_route_ids(uint16_t route_id, uint8_t channel, uint8_t kind, con
     fold_ev(EDITORIAL_ROUTE_IDS_SET, buf, (uint32_t)sizeof item + item.len_0);
 }
 
+static void push_route_story(uint16_t route_id, uint8_t channel, uint8_t story) {
+    editorial_route_story_set item = {.route_id = route_id, .channel = channel, .story = story};
+    fold_ev(EDITORIAL_ROUTE_STORY_SET, &item, sizeof item);
+}
+
+static void posting_content_story_setup(uint8_t pub_id[16], uint8_t post_id[16]) {
+    editorial_route_set route = {.route_id = 1, .channel = 1, .brand = 1, .kind_mask = 1,
+                                 .enabled = 1, .lang = {'e', 'n'}};
+    memset(&state, 0, sizeof state);
+    make_id(pub_id, 0x30, 1);
+    push_draft_approve_due("Story body", "portrait", 1, false);
+    memcpy(post_id, state.posts[0].post_id, 16);
+    fold_ev(EDITORIAL_ROUTE_SET, &route, sizeof route);
+}
+
+static void t_story_setting_resolves_route_then_channel(ctest_t *test) {
+    uint8_t pub_id[16], post_id[16];
+    posting_content_story_setup(pub_id, post_id);
+    CHECK(test, posting_content_lookup(&state, pub_id, &view));
+    CHECK_EQ_U64(test, view.story, 0);
+    push_route_story(1, 1, 1);
+    CHECK(test, posting_content_lookup(&state, pub_id, &view));
+    CHECK_EQ_U64(test, view.story, 1);
+    CHECK_EQ_U64(test, posting_content_route_story_of(&state, 1, 1), 1);
+    CHECK_EQ_U64(test, posting_content_post_story_of(&state, post_id, 1), 1);
+    push_route_story(0, 1, 1);
+    CHECK(test, posting_content_lookup(&state, pub_id, &view));
+    CHECK_EQ_U64(test, view.story, 1);
+}
+
+static void t_post_story_lookup_uses_route_and_channel_defaults(ctest_t *test) {
+    uint8_t pub_id[16], post_id[16];
+    posting_content_story_setup(pub_id, post_id);
+    push_route_story(0, 1, 1);
+    CHECK_EQ_U64(test, posting_content_post_story_of(&state, post_id, 1), 1);
+    push_route_story(1, 1, 0);
+    CHECK_EQ_U64(test, posting_content_post_story_of(&state, post_id, 1), 0);
+    CHECK_EQ_U64(test, posting_content_route_story_of(&state, 1, 1), 0);
+    push_route_story(0, 1, 0);
+    CHECK_EQ_U64(test, posting_content_post_story_of(&state, post_id, 1), 0);
+    CHECK_EQ_U64(test, posting_content_post_story_of(&state, post_id, 17), 0);
+    CHECK_EQ_U64(test, posting_content_post_story_of(NULL, post_id, 1), 0);
+}
+
+static void t_story_setting_rejects_invalid_and_ignores_bad_lookup(ctest_t *test) {
+    editorial_route_story_set bad[4] = {
+        {.route_id = 65, .channel = 1, .story = 1},
+        {.route_id = 1, .channel = 0, .story = 1},
+        {.route_id = 1, .channel = 1, .story = 2},
+        {.route_id = 1, .channel = 1, .story = 1, .reserved = {1}}
+    };
+    memset(&state, 0, sizeof state);
+    for (size_t idx = 0; idx < 4; idx++) fold_ev(EDITORIAL_ROUTE_STORY_SET, &bad[idx], sizeof bad[idx]);
+    CHECK_EQ_U64(test, posting_content_counts_of(&state).unapplied, 4);
+    CHECK_EQ_U64(test, posting_content_route_story_of(&state, 1, 1), 0);
+    CHECK_EQ_U64(test, posting_content_route_story_of(NULL, 1, 1), 0);
+    CHECK_EQ_U64(test, posting_content_route_story_of(&state, 1, 0), 0);
+    CHECK_EQ_U64(test, posting_content_route_story_of(&state, 1, 17), 0);
+}
+
 static void t_lookup_requires_image_base(ctest_t *test) {
     uint8_t pub_id[16];
     const char *url = "https://media.club.example/events/poster.jpg";
@@ -172,6 +232,7 @@ static void t_lookup_requires_image_base(ctest_t *test) {
     push_route_ids(0, 1, 1, "@club_channel");
     CHECK(test, posting_content_lookup(&state, pub_id, &view));
     CHECK_EQ_U64(test, view.approved, 1);
+    CHECK_EQ_U64(test, view.story, 0);
     CHECK_EQ_U64(test, view.has_image_base, 0);
     CHECK_EQ_U64(test, view.images[0].has_url, 0);
     CHECK_EQ_STR(test, view.text.ptr, "Live tonight");
@@ -403,6 +464,11 @@ static void t_follow_op_copies_remote_id_to_publication(ctest_t *test) {
 
 CTEST_SUITE("posting_content",
             {"lookup_requires_image_base", t_lookup_requires_image_base},
+            {"story_setting_resolves_route_then_channel", t_story_setting_resolves_route_then_channel},
+            {"post_story_lookup_uses_route_and_channel_defaults",
+             t_post_story_lookup_uses_route_and_channel_defaults},
+            {"story_setting_rejects_invalid_and_ignores_bad_lookup",
+             t_story_setting_rejects_invalid_and_ignores_bad_lookup},
             {"tampered_approval_hash_marks_unapproved", t_tampered_approval_hash_marks_unapproved},
             {"zone_offsets_follow_dst_and_route_slot_overrides_default",
              t_zone_offsets_follow_dst_and_route_slot_overrides_default},

@@ -108,6 +108,16 @@ static void t_carousel_quota_entry_sizes_and_offsets_are_pinned(ctest_t *test) {
     CHECK_EQ_U64(test, CHANNELS_CAROUSEL_ID_MAX, 31);
 }
 
+static void t_story_refused_entry_layout_is_pinned(ctest_t *test) {
+    CHECK_EQ_U64(test, sizeof(channels_story_refused), 24);
+    CHECK_EQ_U64(test, offsetof(channels_story_refused, pub_id), 0);
+    CHECK_EQ_U64(test, offsetof(channels_story_refused, channel), 16);
+    CHECK_EQ_U64(test, offsetof(channels_story_refused, reason), 17);
+    CHECK_EQ_U64(test, offsetof(channels_story_refused, reserved), 18);
+    CHECK_EQ_U64(test, CHANNELS_STORY_REFUSED, 8224);
+    CHECK_EQ_U64(test, CHANNELS_STORY_REFUSED_BYTES, 24);
+}
+
 static void t_new_entries_check_bounds_and_tail(ctest_t *test) {
     channels_carousel_item_ready ready = {.channel = 5, .slot = 2, .container_id_bytes = 4, .total = 3};
     channels_quota_read read_event = {.used = 7, .total = 100, .read_utc = 1796032800, .channel = 5};
@@ -130,6 +140,21 @@ static void t_new_entries_check_bounds_and_tail(ctest_t *test) {
     failed.result = 1;
     memcpy(raw, &failed, sizeof failed);
     CHECK(test, evcat_values(&channels_quota_failed_entry, raw, sizeof failed) != EVCAT_VALID);
+}
+
+static void t_story_refused_entry_bounds(ctest_t *test) {
+    channels_story_refused story = {.channel = 5, .reason = 2};
+    unsigned char raw[32];
+    memset(story.pub_id, 1, sizeof story.pub_id);
+    memcpy(raw, &story, sizeof story);
+    CHECK_EQ_I64(test, evcat_values(&channels_story_refused_entry, raw, sizeof story), EVCAT_VALID);
+    story.reason = 3;
+    memcpy(raw, &story, sizeof story);
+    CHECK(test, evcat_values(&channels_story_refused_entry, raw, sizeof story) != EVCAT_VALID);
+    story.reason = 1;
+    story.channel = 0;
+    memcpy(raw, &story, sizeof story);
+    CHECK(test, evcat_values(&channels_story_refused_entry, raw, sizeof story) != EVCAT_VALID);
 }
 
 static void t_codec_arg_and_done_arg_match_outcall(ctest_t *test) {
@@ -225,6 +250,8 @@ static void t_refuse_enum_values_are_pinned_by_literal(ctest_t *test) {
     CHECK_EQ_U64(test, CHANNELS_REFUSE_CONTENT_MISSING, 2);
     CHECK_EQ_U64(test, CHANNELS_REFUSE_OVER_LIMIT, 3);
     CHECK_EQ_U64(test, CHANNELS_REFUSE_BAD_ROUTE, 4);
+    CHECK_EQ_U64(test, CHANNELS_REFUSE_STORY_NO_IMAGE, 5);
+    CHECK_EQ_U64(test, CHANNELS_REFUSE_STORY_MANY_IMAGES, 6);
 }
 
 static void t_evcat_values_checks_bounds_and_reserved(ctest_t *test) {
@@ -331,7 +358,9 @@ CTEST_SUITE("channels_types",
             {"entry_sizes_and_offsets_are_pinned", t_entry_sizes_and_offsets_are_pinned},
             {"carousel_quota_entry_sizes_and_offsets_are_pinned",
              t_carousel_quota_entry_sizes_and_offsets_are_pinned},
+            {"story_refused_entry_layout_is_pinned", t_story_refused_entry_layout_is_pinned},
             {"new_entries_check_bounds_and_tail", t_new_entries_check_bounds_and_tail},
+            {"story_refused_entry_bounds", t_story_refused_entry_bounds},
             {"address_sizes_and_values_are_pinned", t_address_sizes_and_values_are_pinned},
             {"watch_entry_sizes_and_offsets_are_pinned", t_watch_entry_sizes_and_offsets_are_pinned},
             {"codec_arg_and_done_arg_match_outcall", t_codec_arg_and_done_arg_match_outcall},

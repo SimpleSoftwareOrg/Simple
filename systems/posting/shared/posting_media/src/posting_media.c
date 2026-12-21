@@ -66,6 +66,27 @@ bool posting_media_carousel_ready_add(posting_media_carousel_state *state,
     return posting_media_carousel_add(state, &item);
 }
 
+uint8_t posting_media_to_u8(size_t value) {
+    uint8_t result = 0;
+    size_t capped = value <= UINT8_MAX ? value : UINT8_MAX;
+    memcpy(&result, &capped, sizeof result);
+    return result;
+}
+
+uint16_t posting_media_to_u16(size_t value) {
+    uint16_t result = 0;
+    size_t capped = value <= UINT16_MAX ? value : UINT16_MAX;
+    memcpy(&result, &capped, sizeof result);
+    return result;
+}
+
+uint32_t posting_media_to_u32(size_t value) {
+    uint32_t result = 0;
+    size_t capped = value <= UINT32_MAX ? value : UINT32_MAX;
+    memcpy(&result, &capped, sizeof result);
+    return result;
+}
+
 bool posting_media_parse_u32(core_str_t text, uint32_t *val_dest) {
     uint64_t total = 0;
     if (val_dest == NULL || text.ptr == NULL || text.len == 0) return false;

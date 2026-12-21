@@ -255,6 +255,33 @@ static void t_pub_attention_raise(ctest_t *test) {
     if (record != NULL) CHECK_EQ_U64(test, record->reason, 2);
 }
 
+static void t_story_refused_raises_pub_attention(ctest_t *test) {
+    uint8_t pub_id[16], post_id[16];
+    channels_story_refused story = {.channel = 4u, .reason = 2u};
+    const posting_alert_record *record;
+    posting_alerts_init(&raise_state);
+    posting_alerts_raise_id(pub_id, 0x30u, 10u);
+    posting_alerts_raise_id(post_id, 0x10u, 10u);
+    posting_alerts_raise_pub_due(pub_id, post_id, 4u);
+    memcpy(story.pub_id, pub_id, 16);
+    CHECK(test, posting_alerts_raise_fold(CHANNELS_STORY_REFUSED, &story, sizeof story, 1500000000));
+    record = posting_alerts_raise_find(POSTING_ALERT_PUB_ATTENTION, pub_id);
+    CHECK(test, record != NULL);
+    if (record != NULL) {
+        CHECK_EQ_U64(test, record->reason, 8);
+        CHECK_EQ_U64(test, record->channel, 4);
+        CHECK_EQ_MEM(test, record->post_id, 16, post_id, 16);
+    }
+    CHECK_EQ_STR(test, posting_alerts_reason_text(POSTING_ALERT_PUB_ATTENTION, 7u), "story has no image");
+    CHECK_EQ_STR(test, posting_alerts_reason_text(POSTING_ALERT_PUB_ATTENTION, 8u), "story has many images");
+    story.reason = 1u;
+    CHECK(test, posting_alerts_raise_fold(CHANNELS_STORY_REFUSED, &story, sizeof story, 1600000000));
+    if (record != NULL) CHECK_EQ_U64(test, record->reason, 7);
+    story.reason = 0u;
+    CHECK(test, posting_alerts_raise_fold(CHANNELS_STORY_REFUSED, &story, sizeof story, 1700000000));
+    CHECK_EQ_U64(test, posting_alerts_unapplied(&raise_state), 1u);
+}
+
 static void t_invalid_stored_event_is_ignored_and_counted(ctest_t *test) {
     editorial_post_drafted event;
     posting_alerts_init(&raise_state);
@@ -278,4 +305,5 @@ CTEST_SUITE("posting_alerts_raise",
             {"manual_raise", t_manual_raise},
             {"desk_raise", t_desk_raise},
             {"pub_attention_raise", t_pub_attention_raise},
+            {"story_refused_raises_pub_attention", t_story_refused_raises_pub_attention},
             {"invalid_stored_event_is_ignored_and_counted", t_invalid_stored_event_is_ignored_and_counted})

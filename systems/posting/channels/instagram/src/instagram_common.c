@@ -25,28 +25,6 @@ core_str_t instagram_identity_user_id(void) {
     return core_str_from_cstr(identity_user_text);
 }
 
-uint8_t instagram_to_u8(size_t val) {
-    uint8_t res = 0;
-    size_t capped = val <= UINT8_MAX ? val : UINT8_MAX;
-    memcpy(&res, &capped, sizeof res);
-    return res;
-}
-
-uint16_t instagram_to_u16(size_t val) {
-    uint16_t res = 0;
-    size_t capped = val <= UINT16_MAX ? val : UINT16_MAX;
-    memcpy(&res, &capped, sizeof res);
-    return res;
-}
-
-uint32_t instagram_to_u32(size_t val) {
-    uint32_t res = 0;
-    size_t capped = val <= UINT32_MAX ? val : UINT32_MAX;
-    memcpy(&res, &capped, sizeof res);
-    return res;
-}
-
-
 instagram_limits instagram_limits_from_desc(const editorial_channel_desc *desc) {
     instagram_limits limits = {
         .caption_max_chars = INSTAGRAM_CAPTION_MAX_CHARS,

@@ -44,6 +44,7 @@ Design sources: [docs/posting/publish.md](../../../../docs/posting/publish.md),
 | 29 | 8221 | `channels.quota_failed` | 16 | none | 48 |
 | 30 | 8222 | `outcall.request_headers` | library | - | - |
 | 31 | 8223 | `outcall.answered_headers` | library | - | - |
+| 32 | 8224 | `channels.story_refused` | 24 | none | 56 |
 
 All entries are `EV_EXTERNAL` and `EV_CONSUMED`.
 `channels.watch_config` sets the watch schedule bounds: `first_delay_s` (60..86,400), `repeat_s` (300..604,800), and `watch_days` (1..90).
@@ -82,6 +83,11 @@ Entry 29 (`channels.quota_failed`) records one failed quota check: fixed 16 B
 text tail; new carousel and quota facts use entries 27..29 instead.
 Entries 30 and 31 list the header-carrying outcall pair (`outcall.request_headers` and
 `outcall.answered_headers`) so a channel codec can send custom request headers through `lib/drv/https`.
+Entry 32 (`channels.story_refused`) records one local story refusal: fixed 24 B (`pub_id[16]`, `channel` u8 1..16,
+`reason` u8 1..2 where 1 = no image and 2 = many images, `reserved[6]`), no tail. `chan_sync` emits it after
+`channels.ended` when a codec returns `CHANNELS_REFUSE_STORY_NO_IMAGE` or `CHANNELS_REFUSE_STORY_MANY_IMAGES` with
+`NOT_SENT`, and `editorial.posting_alerts` folds it into `pub_attention` reasons 7 and 8; far-side error codes alone
+do not raise it.
 
 ## Codec contract
 
@@ -182,7 +188,8 @@ Outcome mapping that lets `chan_sync` classify every answer without knowing the 
 Pre-call refusal codes in `channels_done_arg.error_code` (`OUTCALL_OUTCOME_REFUSED` or `TOO_LARGE`, `exchanged = 0`,
 `http_status = 0`, `flags = CHANNELS_DONE_FLAG_NOT_SENT`):
 0 `CHANNELS_REFUSE_NONE`, 1 `CHANNELS_REFUSE_UNSUPPORTED_OP`, 2 `CHANNELS_REFUSE_CONTENT_MISSING`,
-3 `CHANNELS_REFUSE_OVER_LIMIT`, 4 `CHANNELS_REFUSE_BAD_ROUTE`.
+3 `CHANNELS_REFUSE_OVER_LIMIT`, 4 `CHANNELS_REFUSE_BAD_ROUTE`, 5 `CHANNELS_REFUSE_STORY_NO_IMAGE`,
+6 `CHANNELS_REFUSE_STORY_MANY_IMAGES`.
 
 `channels_sanitize_refusal` copies up to 128 bytes on a UTF-8 boundary, replacing control bytes (`< 0x20`, `0x7F`)
 with spaces.

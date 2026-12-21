@@ -121,6 +121,13 @@ static void posting_alerts_list_thunk_chan_alert(void *state, const ev_head *hea
     posting_alerts_list_on_chan_alert(state, head, &event);
 }
 
+static void posting_alerts_list_thunk_story_refused(void *state, const ev_head *head,
+                                                    const unsigned char *payload) {
+    channels_story_refused event;
+    memcpy(&event, payload, sizeof event);
+    posting_alerts_list_on_story_refused(state, head, &event);
+}
+
 static void posting_alerts_list_thunk_chan_ended(void *state, const ev_head *head,
                                                            const unsigned char *payload) {
     channels_ended event;
@@ -233,6 +240,8 @@ static const ev_fold posting_alerts_list_folds[] = {
      .entry = &channels_switch_set_entry, .fold = posting_alerts_list_thunk_switch_set},
     {.kind = POSTING_ALERTS_SLOT_ALERT, .least = sizeof(channels_alert),
      .entry = &channels_alert_entry, .fold = posting_alerts_list_thunk_chan_alert},
+    {.kind = POSTING_ALERTS_SLOT_STORY_REFUSED, .least = sizeof(channels_story_refused),
+     .entry = &channels_story_refused_entry, .fold = posting_alerts_list_thunk_story_refused},
     {.kind = POSTING_ALERTS_SLOT_ENDED, .least = sizeof(channels_ended),
      .entry = &channels_ended_entry, .fold = posting_alerts_list_thunk_chan_ended},
     {.kind = POSTING_ALERTS_SLOT_CONFIRMED, .least = sizeof(channels_confirmed),
@@ -261,7 +270,7 @@ static const ev_entry *const posting_alerts_slots[] = {
     &channels_switch_set_entry, &channels_alert_entry, &channels_ended_entry, &channels_confirmed_entry,
     &assist_manual_opened_entry, &assist_manual_alerted_entry, &assist_manual_link_recorded_entry,
     &assist_manual_closed_entry, &assist_job_opened_entry, &assist_job_reported_entry,
-    &assist_lease_expired_entry, &assist_desk_site_set_entry
+    &assist_lease_expired_entry, &assist_desk_site_set_entry, &channels_story_refused_entry
 };
 
 static const ev_selector posting_alerts_selectors[] = {

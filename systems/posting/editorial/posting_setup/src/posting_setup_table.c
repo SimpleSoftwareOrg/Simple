@@ -107,7 +107,7 @@ const declare_tool posting_setup_tool_rows[POSTING_SETUP_TOOL_COUNT] = {
      .description = "Sets zone, cadence, quiet date, restricted term, slot or week batch rules.",
      .schema = "{\"type\":\"object\",\"properties\":{\"kind\":{\"type\":\"string\","
                "\"enum\":[\"zone\",\"cadence\",\"quiet_date_add\",\"quiet_date_remove\","
-               "\"term_add\",\"term_remove\",\"slot_set\",\"slot_remove\",\"week_batch_add\",\"week_batch_remove\"]},"
+               "\"term_add\",\"term_remove\",\"slot_set\",\"slot_remove\",\"week_batch_add\",\"week_batch_remove\",\"route_story\"]},"
                "\"std_offset_s\":{\"type\":\"integer\",\"minimum\":-64800,\"maximum\":64800},"
                "\"dst_offset_s\":{\"type\":\"integer\",\"minimum\":-64800,\"maximum\":64800},"
                "\"dst_start_month\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":12},"
@@ -122,6 +122,7 @@ const declare_tool posting_setup_tool_rows[POSTING_SETUP_TOOL_COUNT] = {
                "\"quiet_weekdays\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":127},"
                "\"forbid_prices\":{\"type\":\"boolean\"},"
                "\"order_rank\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":16},"
+               "\"story\":{\"type\":\"boolean\"}, "
                "\"local_day\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":84005},"
                "\"term\":{\"type\":\"string\",\"minLength\":1,\"maxLength\":64},"
                "\"event_id\":{\"type\":\"string\",\"minLength\":32,\"maxLength\":32,\"pattern\":\"^[0-9a-f]{32}$\"},"

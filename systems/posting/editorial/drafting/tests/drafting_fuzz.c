@@ -7,6 +7,7 @@
 #include "lib/rt/evtest/evtest.h"
 #include "systems/posting/editorial/drafting/drafting.h"
 #include "systems/posting/foreign/posting_foreign.h"
+#include "systems/posting/shared/posting_content/posting_content.h"
 
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size);
 
@@ -14,6 +15,7 @@ enum { FUZZ_MAX_STORED = 12, FUZZ_MAX_EVENTS = 4, FUZZ_PAYLOAD_MAX = 512, FUZZ_S
 
 static _Alignas(8) unsigned char fuzz_area[262144];
 static drafting_state fuzz_state;
+static posting_content_state fuzz_content_state;
 static drafting_scratch fuzz_scratch;
 static evtest fuzz_bench;
 static unsigned char fuzz_payload[FUZZ_PAYLOAD_MAX];
@@ -27,6 +29,10 @@ static const ev_instance fuzz_instances[] = {
     {.module = &drafting_module, .state = &fuzz_state, .state_bytes = sizeof fuzz_state},
 };
 
+static const ev_instance fuzz_shared[] = {
+    {.module = &posting_content_module, .state = &fuzz_content_state, .state_bytes = sizeof fuzz_content_state},
+};
+
 static const ev_subsystem fuzz_subsystem = {
     .name = "editorial", .catalog = &editorial_catalog, .instances = fuzz_instances, .instance_count = 1,
 };
@@ -38,12 +44,14 @@ static void require(bool holds) {
 static void open_bench(void) {
     evtest_config config = {
         .system_name = "posting", .subsystem = &fuzz_subsystem, .foreign = &posting_foreign,
+        .shared = fuzz_shared, .shared_count = 1,
         .module = "editorial.drafting", .area = fuzz_area, .area_bytes = sizeof fuzz_area,
         .scratch = &fuzz_scratch, .scratch_bytes = sizeof fuzz_scratch, .system_number = 7};
     if (!fuzz_opened) {
         require(evtest_open(&fuzz_bench, &config, NULL) == EVTEST_OK);
         fuzz_opened = true;
     }
+    memset(&fuzz_content_state, 0, sizeof fuzz_content_state);
     drafting_init(&fuzz_state);
 }
 
@@ -52,7 +60,8 @@ static uint16_t pick_kind(uint8_t selector) {
         POSTING_FOREIGN_CALENDAR_EVENT_SET, POSTING_FOREIGN_CALENDAR_EVENT_NAMED,
         POSTING_FOREIGN_CALENDAR_EVENT_SLUGGED, POSTING_FOREIGN_CALENDAR_EVENT_REMOVED,
         POSTING_FOREIGN_CALENDAR_EVENT_CONTENT_SET, POSTING_FOREIGN_CALENDAR_EVENT_TICKETS_SET,
-        POSTING_FOREIGN_CALENDAR_EVENT_IMAGES_SET, EDITORIAL_ROUTE_SET, EDITORIAL_CHANNEL_SET,
+        POSTING_FOREIGN_CALENDAR_EVENT_IMAGES_SET, EDITORIAL_ROUTE_SET,
+        EDITORIAL_CHANNEL_SET,
         EDITORIAL_PLANNING_WINDOW_SET, EDITORIAL_POST_DRAFTED, EDITORIAL_POST_STALE,
         EDITORIAL_POST_APPROVED, EDITORIAL_POST_SCHEDULED, EDITORIAL_POST_REJECTED,
         EDITORIAL_POST_WITHDRAWN, EDITORIAL_PUB_DUE, EDITORIAL_PUB_LIVE,

@@ -287,7 +287,8 @@ void posting_setup_do_rule(posting_setup_run *run) {
         return;
     }
     if (core_str_eq(kind, core_str_from_cstr("week_batch_add")) ||
-        core_str_eq(kind, core_str_from_cstr("week_batch_remove"))) {
+        core_str_eq(kind, core_str_from_cstr("week_batch_remove")) ||
+        core_str_eq(kind, core_str_from_cstr("route_story"))) {
         return;
     }
     if (posting_setup_dispatch_rule_a(run, kind) || posting_setup_dispatch_rule_b(run, kind)) return;

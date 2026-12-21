@@ -105,6 +105,10 @@ Notes:
 - For Business profile, `1333` represents the preferred 4:3 aspect ratio; post payload carries start and end times.
 - For Social page feed, the schedule window is 10 minutes (`600` s) to 30 days (`2,592,000` s) ahead; v1 text cap is 8,192 B.
 - For Photo network, `800..1910` represents aspect 4:5 to 1.91:1; `rate_per_day` is set in operator config; v1 sends at most 4 images.
+  A per-route story setting (`editorial.route_story_set`, 1 = story) makes that route's Instagram posts single-image
+  story containers (`media_type=STORIES`, no caption); zero or more than one image is refused before the container
+  call with codes 5/6 and raises a publication-attention alert. Changed story posts never emit edits; a person is
+  alerted instead.
 - For Manual and Desk, capabilities not known to Simple are encoded as `0` so generic modules never assume support.
 - `unspec` means the given channel facts do not pin a tighter bound; operator config or the codec may tighten it.
 
@@ -259,7 +263,9 @@ How each consumer uses the selectors:
 - §2: `instagram` enforces a 20-mention limit not present in `editorial_channel_desc` (`systems/posting/channels/instagram`).
 - §2: `instagram` carousels send 2..4 images as item containers then a carousel container; each finished item is
   appended as `channels.carousel_item_ready` (24 B fixed + 1..31 B container id tail), alt text is not sent because
-  the calendar holds none, and stories are not built (`systems/posting/channels/catalog`, `chan_sync`).
+  the calendar holds none, and stories send one image as `media_type=STORIES` without caption; zero/many images
+  refuse locally with `channels.story_refused` and alert reasons 7/8, and a per-route `editorial.route_story_set`
+  selects story routes (`systems/posting/channels/catalog`, `chan_sync`, `instagram`, `drafting`).
 - §2: `instagram` reads the publishing limit (`GET /content_publishing_limit?fields=quota_usage,config`) before a
   two-step publication when the cached reading is over an hour old or full, and waits up to an hour for the 24-hour
   window instead of repeating calls; readings and failed checks are appended as `channels.quota_read` (24 B fixed)

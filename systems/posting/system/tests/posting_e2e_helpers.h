@@ -45,6 +45,8 @@ bool e2e_open(posting_bench *bench);
 evstep_rc e2e_set_channel(posting_bench *bench, const e2e_chan_spec *spec);
 evstep_rc e2e_set_route_id(posting_bench *bench, uint8_t channel, uint8_t kind, const char *value);
 evstep_rc e2e_set_image_base(posting_bench *bench, const char *base_url);
+evstep_rc e2e_set_route(posting_bench *bench, uint16_t route_id, uint8_t channel, const char *lang);
+evstep_rc e2e_set_route_story(posting_bench *bench, uint16_t route_id, uint8_t channel, uint8_t story);
 evstep_rc e2e_set_switch(posting_bench *bench, uint8_t channel, uint8_t enabled);
 evstep_rc e2e_seed_event_image(posting_bench *bench, uint32_t num, const char *variant, const char *url);
 evstep_rc e2e_seed_event_images(posting_bench *bench, uint32_t num, const e2e_image_spec *rows, uint8_t count);

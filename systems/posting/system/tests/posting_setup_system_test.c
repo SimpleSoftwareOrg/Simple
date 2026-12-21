@@ -466,8 +466,32 @@ static void t_posting_setup_sys_show_blob_when_long(ctest_t *test) {
     CHECK_EQ_U64(test, posting_setup_sys_count(EDITORIAL_IO_BLOB_CLOSE), 1u);
     CHECK(test, strstr(sys_env.reply_text, "setup_show_blob: ") != NULL);
 }
+static void t_posting_setup_sys_route_story_applies_and_replays(ctest_t *test) {
+    uint32_t offset = 0u;
+    rawfile_record rec;
+    const posting_content_state *content;
+    CHECK(test, posting_setup_sys_open());
+    posting_setup_sys_add_person(test, 1u, "Owner", "owner@venue-example.test");
+    posting_setup_sys_seed_owner(test, "owner@venue-example.test");
+    posting_setup_sys_ask(test, &(setup_sys_call){.slot = EDITORIAL_SCOPE, .tool = 18u, .caller = 1u,
+        .person = 1u, .args = "{\"kind\":\"route_story\",\"route_id\":1,\"channel\":1,\"story\":true}"});
+    CHECK_EQ_U64(test, sys_env.reply_err, 0u);
+    CHECK_EQ_U64(test, posting_setup_sys_count(EDITORIAL_ROUTE_STORY_SET), 1u);
+    content = posting_setup_sys_state("posting.content");
+    CHECK_EQ_U64(test, content->route_story[0], 2u);
+    evplan_clear_states(&sys_env.plan, 0u);
+    while (offset < sys_env.area.used &&
+           rawfile_parse(sys_env.area.bytes + offset, sys_env.area.used - offset, offset, &rec)) {
+        evstep_fold(&sys_env.plan, 0u, &rec.head, rec.payload);
+        offset += rec.size;
+    }
+    content = posting_setup_sys_state("posting.content");
+    CHECK_EQ_U64(test, content->route_story[0], 2u);
+}
+
 CTEST_SUITE("posting_setup_system", {"tables_and_dispatch_once", t_posting_setup_sys_tables_and_dispatch_once},
             {"non_owner_refused_every_action", t_posting_setup_sys_non_owner_refused_every_action},
             {"empty_to_draft_and_approve", t_posting_setup_sys_empty_to_draft_and_approve},
             {"switch_reactor_and_restart", t_posting_setup_sys_switch_reactor_and_restart},
-            {"show_blob_when_long", t_posting_setup_sys_show_blob_when_long})
+            {"show_blob_when_long", t_posting_setup_sys_show_blob_when_long},
+            {"route_story_applies_and_replays", t_posting_setup_sys_route_story_applies_and_replays})

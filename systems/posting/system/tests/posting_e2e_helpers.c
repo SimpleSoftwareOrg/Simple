@@ -73,6 +73,18 @@ evstep_rc e2e_set_image_base(posting_bench *bench, const char *base_url) {
     return posting_bench_step(bench, EDITORIAL_IMAGE_BASE_SET, e2e_buf, total);
 }
 
+evstep_rc e2e_set_route(posting_bench *bench, uint16_t route_id, uint8_t channel, const char *lang) {
+    editorial_route_set req = {.route_id = route_id, .channel = channel, .brand = 1u,
+                               .kind_mask = 1u, .enabled = 1u};
+    memcpy(req.lang, lang, EDITORIAL_LANG_BYTES);
+    return posting_bench_step(bench, EDITORIAL_ROUTE_SET, &req, sizeof req);
+}
+
+evstep_rc e2e_set_route_story(posting_bench *bench, uint16_t route_id, uint8_t channel, uint8_t story) {
+    editorial_route_story_set req = {.route_id = route_id, .channel = channel, .story = story};
+    return posting_bench_step(bench, EDITORIAL_ROUTE_STORY_SET, &req, sizeof req);
+}
+
 evstep_rc e2e_set_switch(posting_bench *bench, uint8_t channel, uint8_t enabled) {
     channels_switch_set req = {.person = 9u, .channel = channel, .enabled = enabled};
     return posting_bench_step(bench, CHANNELS_SWITCH_SET, &req, sizeof req);

@@ -30,3 +30,8 @@ time, clears the in-flight quota call, and returns the hold wait for a full read
 `outcall` outcomes to OK, rate-limit (wait `max(retry_after_s, 360)` clamped to one hour), auth alert, or retry.
 `posting_media_parse_quota` reads `quota_usage` and `config.quota_total` from the first `data[]` object or the root
 object, rejecting missing, duplicated, negative, or non-numeric fields.
+
+## Width casts
+
+`posting_media_to_u8`, `posting_media_to_u16` and `posting_media_to_u32` clamp a `size_t` to the target unsigned
+type's maximum without narrowing casts; values at or below the maximum convert exactly.

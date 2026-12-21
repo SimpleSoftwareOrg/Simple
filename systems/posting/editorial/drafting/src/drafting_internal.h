@@ -2,6 +2,8 @@
 #define SYSTEMS_POSTING_EDITORIAL_DRAFTING_SRC_DRAFTING_INTERNAL_H
 
 #include "systems/posting/editorial/drafting/drafting.h"
+#include "systems/posting/shared/posting_content/posting_content.h"
+#include "systems/posting/shared/posting_pub_derive/posting_pub_derive.h"
 
 typedef struct drafting_slot {
     size_t index;
@@ -27,6 +29,7 @@ typedef struct drafting_emit_ctx {
     uint32_t withdraws;
     uint32_t attentions;
     bool need_wake;
+    const posting_content_state *content;
 } drafting_emit_ctx;
 
 typedef struct drafting_content_parts {
@@ -47,7 +50,6 @@ bool drafting_is_zero(const void *bytes, size_t len);
 bool drafting_valid_lang(const char lang[EDITORIAL_LANG_BYTES]);
 bool drafting_is_bg(const char lang[EDITORIAL_LANG_BYTES]);
 bool drafting_valid_variant(const char *variant, size_t len);
-size_t drafting_utf8_prefix(const char *bytes, size_t len, size_t limit);
 void drafting_bump_unapplied(drafting_state *state);
 bool drafting_valid_tail(uint32_t expected, ev_bytes tail);
 bool drafting_split_content(const calendar_event_content_set *event, ev_bytes tail, drafting_content_parts *parts);
@@ -113,6 +115,7 @@ void drafting_on_window(const ev_view *view, const ev_head *head, const editoria
 void drafting_on_tick(const ev_view *view, const ev_head *head, const clock_tick *event, ev_out *out);
 
 const drafting_state *drafting_read_state(const ev_view *view);
+const posting_content_state *drafting_read_content(const ev_view *view);
 unsigned char *drafting_emit_draft(ev_out *out, const editorial_draft_wanted *event, uint32_t tail_bytes);
 unsigned char *drafting_emit_edit(ev_out *out, const editorial_draft_wanted *event, uint32_t tail_bytes);
 bool drafting_emit_stale(ev_out *out, const editorial_stale_wanted *event);

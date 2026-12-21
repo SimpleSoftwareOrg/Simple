@@ -175,3 +175,20 @@ const ev_entry editorial_image_base_set_entry = {
     .fixed_bytes = sizeof(editorial_image_base_set),
     .fields = editorial_image_base_set_fields, .field_count = sizeof editorial_image_base_set_fields / sizeof editorial_image_base_set_fields[0],
     .tail = EV_TAIL_TEXT, .tail_max_bytes = EDITORIAL_IMAGE_BASE_MAX};
+
+static const ev_field editorial_route_story_set_fields[] = {
+    {.name = "route_id", .scalar = EV_U16, .offset = offsetof(editorial_route_story_set, route_id),
+     .count = 1, .bounded = true, .low = 0, .high = EDITORIAL_ROUTES_MAX},
+    {.name = "channel", .scalar = EV_U8, .offset = offsetof(editorial_route_story_set, channel),
+     .count = 1, .bounded = true, .low = 1, .high = EDITORIAL_CHANNELS_MAX},
+    {.name = "story", .scalar = EV_U8, .offset = offsetof(editorial_route_story_set, story),
+     .count = 1, .bounded = true, .low = 0, .high = 1},
+    {.name = "reserved", .scalar = EV_U8, .role = EV_RESERVED,
+     .offset = offsetof(editorial_route_story_set, reserved), .count = 4},
+};
+
+const ev_entry editorial_route_story_set_entry = {
+    .name = "editorial.route_story_set", .border = EV_EXTERNAL, .use = EV_CONSUMED,
+    .fixed_bytes = sizeof(editorial_route_story_set),
+    .fields = editorial_route_story_set_fields,
+    .field_count = sizeof editorial_route_story_set_fields / sizeof editorial_route_story_set_fields[0]};

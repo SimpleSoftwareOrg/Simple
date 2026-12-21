@@ -13,7 +13,7 @@ and handles restarts with calls in flight according to each channel's `outcome_c
 | selector | `channels.sync` (`chan_sync_book`, 35,736 bytes) |
 | slots | 0 `editorial.pub_due`, 1 `editorial.channel_desc`, 2 `editorial.channel_set`, 3 `editorial.pub_follow_op` |
 | handles | `clock.tick`, `outcall.done`, `rt.started`, `channels.switch_set`, slots 0..3 |
-| emits | `channels.started`, `channels.ended`, `channels.check_wanted`, `channels.check_result`, `channels.alert`, `outcall.want`, `clock.wake` |
+| emits | `channels.started`, `channels.ended`, `channels.check_wanted`, `channels.check_result`, `channels.alert`, `channels.story_refused`, `outcall.want`, `clock.wake` |
 | scratch | `CHAN_SYNC_SCRATCH_BYTES` (40,960 bytes) for wake computation and staged work |
 
 The module is pure: no allocation, no writable static data, no I/O, and no calls into other modules.
@@ -57,7 +57,9 @@ Because subsystem `channels` may not depend on `editorial` module code, `chan_sy
   - `LIMITED` with `attempts = 0`: `QUEUE_BUSY` (`retryable = 1`, wait 5 s); stays due and does not count as failure.
   - `LIMITED` with `attempts > 0`: `RATE_LIMITED` (`retryable = 0`), channel hold `max(retry_after_s, 360)` clamped
     to 3,600 s; stays due.
-  - `REFUSED` / `TOO_LARGE`: `CONTENT_REFUSED` (`retryable = 0`); never repeated.
+  - `REFUSED` / `TOO_LARGE`: `CONTENT_REFUSED` (`retryable = 0`); never repeated. A local (`NOT_SENT`) story refusal
+    with code 5 (no image) or 6 (many images) also emits `channels.story_refused` with reason 1 or 2 after
+    `channels.ended`; far-side HTTP error codes do not emit it.
   - `UNAUTHORIZED` / `NOT_CONFIGURED`: `AUTH_REFUSED` (`retryable = 0`); halts only that channel and emits
     `channels.alert` (`stopped = 1`). A codec that can refresh also sets `done_arg.flags`
     `CHANNELS_DONE_FLAG_REFRESH` (8) on its unauthorized answer (`gbp` on HTTP 401, not 403).

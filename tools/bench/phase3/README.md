@@ -166,6 +166,10 @@ its rounds.
   entries) it was written again: 798,040 bytes and the same 3,966 records (3,965 folded), prefix 517.
   `small-prev.raw` is now the file before it (798,032 bytes, 3,966 records), which this build folds `EVREPLAY_SAME`
   and refolds `EVHOST_OK`.
+  With Instagram stories (`editorial.route_story_set`, `channels.story_refused`, editorial catalog 66 to 67
+  entries, channels catalog 32 to 33 entries) it was written again: 798,120 bytes and the same 3,966 records
+  (3,965 folded), prefix 517. `small-prev.raw` is now the file before it (798,040 bytes, 3,966 records), which this
+  build folds `EVREPLAY_SAME` and refolds `EVHOST_OK`.
 
 ## Layout
 

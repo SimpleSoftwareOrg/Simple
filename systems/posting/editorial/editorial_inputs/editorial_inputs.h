@@ -1,10 +1,18 @@
-#ifndef SYSTEMS_POSTING_EDITORIAL_CATALOG_EDITORIAL_INPUTS_H
-#define SYSTEMS_POSTING_EDITORIAL_CATALOG_EDITORIAL_INPUTS_H
+#ifndef SYSTEMS_POSTING_EDITORIAL_EDITORIAL_INPUTS_EDITORIAL_INPUTS_H
+#define SYSTEMS_POSTING_EDITORIAL_EDITORIAL_INPUTS_EDITORIAL_INPUTS_H
 
 #include <stddef.h>
 #include <stdint.h>
 
 #include "lib/rt/evdecl/evdecl.h"
+
+enum {
+    EDITORIAL_SCOPE = 1,
+    EDITORIAL_ID_BYTES = 16,
+    EDITORIAL_HASH_BYTES = 32,
+    EDITORIAL_LANG_BYTES = 2,
+    EDITORIAL_IMAGES_BYTES = 128
+};
 
 enum {
     EDITORIAL_DRAFT_WANTED = EDITORIAL_SCOPE * EV_SCOPE_KINDS + 16,
@@ -39,7 +47,8 @@ enum {
     EDITORIAL_ROUTE_IDS_SET = EDITORIAL_SCOPE * EV_SCOPE_KINDS + 45,
     EDITORIAL_IMAGE_BASE_SET = EDITORIAL_SCOPE * EV_SCOPE_KINDS + 46,
     EDITORIAL_RULE_WEEK_BATCH_SET = EDITORIAL_SCOPE * EV_SCOPE_KINDS + 61,
-    EDITORIAL_WEEK_BATCH_RELEASED = EDITORIAL_SCOPE * EV_SCOPE_KINDS + 62
+    EDITORIAL_WEEK_BATCH_RELEASED = EDITORIAL_SCOPE * EV_SCOPE_KINDS + 62,
+    EDITORIAL_ROUTE_STORY_SET = EDITORIAL_SCOPE * EV_SCOPE_KINDS + 66
 };
 
 enum {
@@ -109,7 +118,8 @@ enum {
     EDITORIAL_ROUTE_IDS_SET_BYTES = 16,
     EDITORIAL_IMAGE_BASE_SET_BYTES = 8,
     EDITORIAL_RULE_WEEK_BATCH_BYTES = 8,
-    EDITORIAL_WEEK_BATCH_RELEASED_BYTES = 12
+    EDITORIAL_WEEK_BATCH_RELEASED_BYTES = 12,
+    EDITORIAL_ROUTE_STORY_SET_BYTES = 8
 };
 
 typedef struct editorial_draft_wanted {
@@ -345,6 +355,13 @@ typedef struct editorial_week_batch_released {
     uint8_t reserved[3];
 } editorial_week_batch_released;
 
+typedef struct editorial_route_story_set {
+    uint16_t route_id;
+    uint8_t channel;
+    uint8_t story;
+    uint8_t reserved[4];
+} editorial_route_story_set;
+
 _Static_assert(sizeof(editorial_draft_wanted) == EDITORIAL_DRAFT_WANTED_BYTES, "editorial.draft_wanted is 232 bytes");
 _Static_assert(sizeof(editorial_approve_wanted) == EDITORIAL_APPROVE_WANTED_BYTES,
                "editorial.approve_wanted is 64 bytes");
@@ -390,37 +407,8 @@ _Static_assert(sizeof(editorial_rule_week_batch) == EDITORIAL_RULE_WEEK_BATCH_BY
                "editorial.rule_week_batch_set is 8 bytes");
 _Static_assert(sizeof(editorial_week_batch_released) == EDITORIAL_WEEK_BATCH_RELEASED_BYTES,
                "editorial.week_batch_released is 12 bytes");
+_Static_assert(sizeof(editorial_route_story_set) == EDITORIAL_ROUTE_STORY_SET_BYTES,
+               "editorial.route_story_set is 8 bytes");
 
-extern const ev_entry editorial_draft_wanted_entry;
-extern const ev_entry editorial_edit_wanted_entry;
-extern const ev_entry editorial_approve_wanted_entry;
-extern const ev_entry editorial_reject_wanted_entry;
-extern const ev_entry editorial_withdraw_wanted_entry;
-extern const ev_entry editorial_stale_wanted_entry;
-extern const ev_entry editorial_schedule_wanted_entry;
-extern const ev_entry editorial_pub_due_wanted_entry;
-extern const ev_entry editorial_pub_flight_report_entry;
-extern const ev_entry editorial_pub_live_report_entry;
-extern const ev_entry editorial_pub_failed_report_entry;
-extern const ev_entry editorial_pub_unknown_report_entry;
-extern const ev_entry editorial_pub_wait_report_entry;
-extern const ev_entry editorial_rule_zone_set_entry;
-extern const ev_entry editorial_rule_cadence_set_entry;
-extern const ev_entry editorial_rule_quiet_date_set_entry;
-extern const ev_entry editorial_rule_quiet_date_removed_entry;
-extern const ev_entry editorial_rule_term_added_entry;
-extern const ev_entry editorial_rule_term_removed_entry;
-extern const ev_entry editorial_rule_slot_set_entry;
-extern const ev_entry editorial_rule_slot_removed_entry;
-extern const ev_entry editorial_post_missed_entry;
-extern const ev_entry editorial_missed_limit_set_entry;
-extern const ev_entry editorial_schedule_checked_entry;
-extern const ev_entry editorial_pub_due_checked_entry;
-extern const ev_entry editorial_planning_window_set_entry;
-extern const ev_entry editorial_pub_attention_needed_entry;
-extern const ev_entry editorial_route_ids_set_entry;
-extern const ev_entry editorial_image_base_set_entry;
-extern const ev_entry editorial_rule_week_batch_set_entry;
-extern const ev_entry editorial_week_batch_released_entry;
 
 #endif

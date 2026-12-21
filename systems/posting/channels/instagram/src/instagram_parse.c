@@ -48,7 +48,7 @@ static void on_simple_string(simple_walk *walk, const jpull_tok_t *tok) {
             walk->dest->malformed = true;
             return;
         }
-        walk->dest->id_bytes = instagram_to_u8(tok->text.len);
+        walk->dest->id_bytes = posting_media_to_u8(tok->text.len);
         memcpy(walk->dest->remote_id, tok->text.ptr, tok->text.len);
     } else if (walk->expect == SIMPLE_EXPECT_STATUS) {
         instagram_container_state state = tok->overlong ? INSTAGRAM_STATUS_UNKNOWN : state_from_text(tok->text);

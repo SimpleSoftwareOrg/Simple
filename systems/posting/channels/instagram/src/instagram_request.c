@@ -6,7 +6,8 @@ typedef enum instagram_send_kind {
     INSTAGRAM_SEND_NONE = 0,
     INSTAGRAM_SEND_SINGLE = 1,
     INSTAGRAM_SEND_ITEM = 2,
-    INSTAGRAM_SEND_CAROUSEL = 3
+    INSTAGRAM_SEND_CAROUSEL = 3,
+    INSTAGRAM_SEND_STORY = 4
 } instagram_send_kind;
 
 typedef struct instagram_send_plan {
@@ -72,6 +73,19 @@ static bool valid_send_images(const posting_content_view *content, instagram_ref
         return false;
     }
     return true;
+}
+
+static bool valid_story_images(const posting_content_view *content, instagram_refuse_reason *reason) {
+    if (content->image_count == 0) { *reason = INSTAGRAM_REFUSE_STORY_NO_IMAGE; return false; }
+    if (content->image_count > 1) { *reason = INSTAGRAM_REFUSE_STORY_MANY_IMAGES; return false; }
+    if (image_valid(&content->images[0])) return true; *reason = INSTAGRAM_REFUSE_BAD_IMAGE_URL; return false;
+}
+
+static bool story_send_plan(const posting_content_view *content, const channels_call_arg *arg,
+                            instagram_send_plan *plan) {
+    if (arg->step != CHANNELS_STEP_CONTAINER || arg->ref_bytes != 0) { plan->reason = INSTAGRAM_REFUSE_BAD_CONTENT; return false; }
+    if (!valid_story_images(content, &plan->reason)) return false;
+    plan->kind = INSTAGRAM_SEND_STORY; return true;
 }
 
 static bool valid_send_caption(const posting_content_view *content, instagram_refuse_reason *reason) {
@@ -158,6 +172,7 @@ static bool send_plan_of(const posting_content_view *content, const instagram_ca
         plan->reason = INSTAGRAM_REFUSE_BAD_CONTENT;
         return false;
     }
+    if (content->story != 0) return story_send_plan(content, arg, plan);
     if (!valid_send_images(content, &plan->reason) || !valid_send_caption(content, &plan->reason)) return false;
     if (content->image_count == 1) return single_send_plan(arg, plan);
     return multi_send_plan(content, carousel, arg, plan);
@@ -222,7 +237,7 @@ static void capture_user_id(instagram_request_work *work, const posting_content_
     if (user_id.len > 0 && user_id.len <= POSTING_CONTENT_ROUTE_ID_BYTES &&
         instagram_container_id_valid(user_id, POSTING_CONTENT_ROUTE_ID_BYTES)) {
         memcpy(work->user_id_room, user_id.ptr, user_id.len);
-        work->user_id_bytes = instagram_to_u8(user_id.len);
+        work->user_id_bytes = posting_media_to_u8(user_id.len);
     }
 }
 
@@ -326,6 +341,12 @@ static bool build_carousel_form(instagram_request_work *work, const posting_cont
     return append_caption_pair(work, content->text, false, true);
 }
 
+static bool build_story_form(instagram_request_work *work, const posting_content_view *content) {
+    if (!core_buf_init(&work->form, work->form_room, sizeof work->form_room)) return false;
+    if (!instagram_form_encode_pair(&work->form, core_str_from_cstr("media_type"), core_str_from_cstr("STORIES"), true)) return false;
+    return append_image_pair(work, content, 0, false);
+}
+
 static bool build_send_form(instagram_request_work *work, const posting_content_view *content,
                             const channels_call_arg *arg) {
     instagram_send_plan plan;
@@ -333,6 +354,7 @@ static bool build_send_form(instagram_request_work *work, const posting_content_
     if (plan.kind == INSTAGRAM_SEND_SINGLE) return build_single_form(work, content);
     if (plan.kind == INSTAGRAM_SEND_ITEM) return build_item_form(work, content, plan.item_index);
     if (plan.kind == INSTAGRAM_SEND_CAROUSEL) return build_carousel_form(work, content);
+    if (plan.kind == INSTAGRAM_SEND_STORY) return build_story_form(work, content);
     return false;
 }
 
@@ -380,7 +402,7 @@ bool instagram_req_build_into(instagram_request_work *work, const posting_conten
 uint32_t instagram_req_tail_bytes(const instagram_request_work *work, uint16_t operation) {
     size_t sum = method_of(operation).len + instagram_api_host().len + type_of(operation).len;
     sum += core_buf_len(&work->path) + core_buf_len(&work->auth) + core_buf_len(&work->body);
-    return instagram_to_u32(sum);
+    return posting_media_to_u32(sum);
 }
 
 void instagram_req_fixed_of(const instagram_request_work *work, const ev_head *head, const outcall_go *event,
@@ -393,13 +415,13 @@ void instagram_req_fixed_of(const instagram_request_work *work, const ev_head *h
     fixed->deadline_us = event->deadline_us;
     fixed->budget_ms = event->budget_ms <= OUTCALL_BUDGET_MAX_MS ? event->budget_ms : (uint32_t)OUTCALL_BUDGET_MAX_MS;
     fixed->answer_max = OUTCALL_ANSWER_MAX;
-    fixed->method_bytes = instagram_to_u16(method_of(operation).len);
-    fixed->host_bytes = instagram_to_u16(instagram_api_host().len);
-    fixed->path_bytes = instagram_to_u16(core_buf_len(&work->path));
-    fixed->type_bytes = instagram_to_u16(type_of(operation).len);
-    fixed->auth_bytes = instagram_to_u16(core_buf_len(&work->auth));
+    fixed->method_bytes = posting_media_to_u16(method_of(operation).len);
+    fixed->host_bytes = posting_media_to_u16(instagram_api_host().len);
+    fixed->path_bytes = posting_media_to_u16(core_buf_len(&work->path));
+    fixed->type_bytes = posting_media_to_u16(type_of(operation).len);
+    fixed->auth_bytes = posting_media_to_u16(core_buf_len(&work->auth));
     fixed->capture_bytes = 0;
-    fixed->body_bytes = instagram_to_u32(core_buf_len(&work->body));
+    fixed->body_bytes = posting_media_to_u32(core_buf_len(&work->body));
     fixed->to_blob = 0;
 }
 

@@ -428,6 +428,17 @@ static void t_handoff_entry_layouts(ctest_t *test) {
     CHECK_EQ_U64(test, 32 + evcat_payload_max(&editorial_image_base_set_entry), 296);
 }
 
+static void t_route_story_layout(ctest_t *test) {
+    CHECK_EQ_U64(test, sizeof(editorial_route_story_set), 8);
+    CHECK_EQ_U64(test, offsetof(editorial_route_story_set, route_id), 0);
+    CHECK_EQ_U64(test, offsetof(editorial_route_story_set, channel), 2);
+    CHECK_EQ_U64(test, offsetof(editorial_route_story_set, story), 3);
+    CHECK_EQ_U64(test, offsetof(editorial_route_story_set, reserved), 4);
+    CHECK_EQ_U64(test, editorial_route_story_set_entry.fixed_bytes, 8);
+    CHECK_EQ_I64(test, editorial_route_story_set_entry.tail, EV_TAIL_NONE);
+    CHECK_EQ_U64(test, 32 + evcat_payload_max(&editorial_route_story_set_entry), 40);
+}
+
 CTEST_SUITE("editorial_entries",
             {"post_drafted_layout", t_post_drafted_layout},
             {"post_stale_layout", t_post_stale_layout},
@@ -452,4 +463,5 @@ CTEST_SUITE("editorial_entries",
             {"rule_and_schedule_layouts", t_rule_and_schedule_layouts},
             {"drafting_entry_layouts", t_drafting_entry_layouts},
             {"handoff_entry_layouts", t_handoff_entry_layouts},
-            {"week_batch_entry_layouts", t_week_batch_entry_layouts})
+            {"week_batch_entry_layouts", t_week_batch_entry_layouts},
+            {"route_story_layout", t_route_story_layout})

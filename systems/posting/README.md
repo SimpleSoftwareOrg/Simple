@@ -16,10 +16,10 @@ Design notes live in [docs/posting/](../../docs/posting/README.md):
 
 System number 7 (1 `venue`, 2 `money`, 3 `outside`, 4 `front`, 5 `trade`, 6 `house`).
 Subsystems:
-- `editorial` (slot 1) — built: catalog (66 entries), `posts`, `publications`, `pub_marks`, `pub_follow`, `schedule`,
+- `editorial` (slot 1) — built: catalog (67 entries), `posts`, `publications`, `pub_marks`, `pub_follow`, `schedule`,
   `editorial_rules`, `drafting`, `posting_ask`, `posting_alerts`, `posting_view`, `posting_setup`, `declare.rows`,
   `call.unwrap_7`.
-- `channels` (slot 2) — built: catalog (26 entries), `chan_sync`, `chan_watch`, `chan_setup`, `outcall.queue`,
+- `channels` (slot 2) — built: catalog (33 entries), `chan_sync`, `chan_watch`, `chan_setup`, `outcall.queue`,
   codecs, `declare.rows`, `call.unwrap_7`.
 - `watch` (slot 3) — planned: read-back checks for listing channels.
 - `assist` (slot 4) — built: catalog (21 entries), `desk_jobs`, `manual`, `desk_ask`, `desk_setup`,
@@ -29,11 +29,10 @@ Subsystems:
 
 - `systems/posting/foreign` — 13-entry `posting.foreign` catalog (7 Venue `calendar` event facts,
   `call.request_7`, `endpoints.verdict`, and 4 Venue `people` facts for owner checks), lock file, and tests.
-- `systems/posting/editorial/catalog` — 66-entry `posting.editorial` catalog (adds `editorial.setup_audited`,
-  `editorial.setup_show_wanted`, `io.blob_stored`, `editorial.pub_follow_op`, `editorial.pub_follow_alert`, and
-  `editorial.pub_follow_closed`), lock file, and tests.
-- `systems/posting/channels/catalog` — 26-entry `posting.channels` catalog (adds `call.asked`, `call.reply`,
-  `declare.row`, and `channels.setup_audited`), lock file, and tests.
+- `systems/posting/editorial/catalog` — 67-entry `posting.editorial` catalog (ends with
+  `editorial.route_story_set`), lock file, and tests.
+- `systems/posting/channels/catalog` — 33-entry `posting.channels` catalog (ends with `channels.story_refused`),
+  lock file, and tests.
 - `systems/posting/assist/catalog` — 21-entry `posting.assist` catalog (adds `assist.setup_audited`), lock
   file, and tests.
 - `editorial/posting_setup`, `channels/chan_setup`, `assist/desk_setup` — owner-only setup actions for every

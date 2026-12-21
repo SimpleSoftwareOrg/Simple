@@ -5,9 +5,9 @@
 #include <stdint.h>
 
 #include "lib/rt/evdecl/evdecl.h"
+#include "systems/posting/editorial/editorial_inputs/editorial_inputs.h"
 
 enum {
-    EDITORIAL_SCOPE = 1,
     EDITORIAL_POST_DRAFTED = EDITORIAL_SCOPE * EV_SCOPE_KINDS + 0,
     EDITORIAL_POST_STALE = EDITORIAL_SCOPE * EV_SCOPE_KINDS + 1,
     EDITORIAL_POST_APPROVED = EDITORIAL_SCOPE * EV_SCOPE_KINDS + 2,
@@ -27,15 +27,11 @@ enum {
 };
 
 enum {
-    EDITORIAL_ENTRIES = 66,
+    EDITORIAL_ENTRIES = 67,
     EDITORIAL_LIBRARIES = 4,
-    EDITORIAL_ID_BYTES = 16,
-    EDITORIAL_HASH_BYTES = 32,
-    EDITORIAL_LANG_BYTES = 2,
     EDITORIAL_LANGS_BYTES = 8,
     EDITORIAL_IMAGES_MAX = 4,
     EDITORIAL_IMAGE_NAME_BYTES = 32,
-    EDITORIAL_IMAGES_BYTES = 128,
     EDITORIAL_CHANNELS_MAX = 16,
     EDITORIAL_BRANDS_MAX = 8,
     EDITORIAL_KIND_MAX = 3,
@@ -415,9 +411,40 @@ extern const ev_entry editorial_rejected_entry;
 extern const ev_entry editorial_pub_follow_op_entry;
 extern const ev_entry editorial_pub_follow_alert_entry;
 extern const ev_entry editorial_pub_follow_closed_entry;
+extern const ev_entry editorial_draft_wanted_entry;
+extern const ev_entry editorial_edit_wanted_entry;
+extern const ev_entry editorial_approve_wanted_entry;
+extern const ev_entry editorial_reject_wanted_entry;
+extern const ev_entry editorial_withdraw_wanted_entry;
+extern const ev_entry editorial_stale_wanted_entry;
+extern const ev_entry editorial_schedule_wanted_entry;
+extern const ev_entry editorial_pub_due_wanted_entry;
+extern const ev_entry editorial_pub_flight_report_entry;
+extern const ev_entry editorial_pub_live_report_entry;
+extern const ev_entry editorial_pub_failed_report_entry;
+extern const ev_entry editorial_pub_unknown_report_entry;
+extern const ev_entry editorial_pub_wait_report_entry;
+extern const ev_entry editorial_rule_zone_set_entry;
+extern const ev_entry editorial_rule_cadence_set_entry;
+extern const ev_entry editorial_rule_quiet_date_set_entry;
+extern const ev_entry editorial_rule_quiet_date_removed_entry;
+extern const ev_entry editorial_rule_term_added_entry;
+extern const ev_entry editorial_rule_term_removed_entry;
+extern const ev_entry editorial_rule_slot_set_entry;
+extern const ev_entry editorial_rule_slot_removed_entry;
+extern const ev_entry editorial_post_missed_entry;
+extern const ev_entry editorial_missed_limit_set_entry;
+extern const ev_entry editorial_schedule_checked_entry;
+extern const ev_entry editorial_pub_due_checked_entry;
+extern const ev_entry editorial_planning_window_set_entry;
+extern const ev_entry editorial_pub_attention_needed_entry;
+extern const ev_entry editorial_route_ids_set_entry;
+extern const ev_entry editorial_image_base_set_entry;
+extern const ev_entry editorial_rule_week_batch_set_entry;
+extern const ev_entry editorial_week_batch_released_entry;
+extern const ev_entry editorial_route_story_set_entry;
 extern const ev_catalog editorial_catalog;
 
-#include "systems/posting/editorial/catalog/editorial_inputs.h"
 #include "systems/posting/editorial/catalog/editorial_posting.h"
 #include "systems/posting/editorial/editorial_follow/editorial_follow.h"
 

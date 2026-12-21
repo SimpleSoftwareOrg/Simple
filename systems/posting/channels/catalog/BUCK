@@ -2,7 +2,7 @@ load("@gate//rules:c.bzl", "c_embed", "c_library", "c_test")
 
 c_library(
     name = "catalog",
-    srcs = ["channels_catalog.c", "channels_address.c"],
+    srcs = ["channels_catalog.c", "channels_address.c", "channels_story.c"],
     headers = ["channels_catalog.h"],
     deps = [
         "//lib/mod/clock/catalog:catalog",

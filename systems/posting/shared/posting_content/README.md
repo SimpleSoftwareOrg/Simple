@@ -7,7 +7,7 @@ content handoff by `pub_id` without per-codec stub selectors.
 | Part | Content |
 |---|---|
 | module / selector | `posting.content` (`posting_content_module`) |
-| folds | 19 editorial entries (posts, pubs, channels, routes, route ids, image base, rule zone, editors) and 6 foreign calendar entries |
+| folds | 21 editorial entries (posts, pubs, follow ops, channels, routes, route ids, route story, image base, rule zone, editors) and 6 foreign calendar entries |
 | formatter | Calls `lib/fmt/post` (`post_pick_images`, `post_format_title`, `post_format_text`) in the helper `systems/posting/editorial/posting_content_shape` |
 
 ## What `posting_content_lookup` returns
@@ -17,6 +17,7 @@ content handoff by `pub_id` without per-codec stub selectors.
 - `text`: exact approved text bytes from `editorial.post_drafted` (never mutated)
 - `images[0..image_count)`: ordered variant names and resolved public `https://` addresses (empty unless `editorial.image_base_set` is set and the URL matches it at a `/` boundary)
 - `route_ids`: up to 4 far-side ids (up to 64 B each, with kind) matching an enabled `editorial.route_set` or falling back to channel default (`route_id = 0`)
+- `story`: `1` when a matching enabled route's `editorial.route_story_set` is 1, or its explicit 0/1 override is absent and the channel default (`route_id = 0`) is 1; `0` otherwise
 - `remote_id`: stored from `editorial.pub_live` when available
 - `event_id`, `event_title`, `event_start_utc`, `event_end_utc`, `start_offset_s`, `end_offset_s` (offsets marked absent when `editorial.rule_zone_set` is unset; times marked absent when `calendar.event_set` is absent or removed)
 
@@ -41,6 +42,11 @@ content handoff by `pub_id` without per-codec stub selectors.
 | Publications | 128 | Oldest final `FAILED` (`retryable = 0`), else oldest final `LIVE`; drops if none final |
 | Roles | 128 | extra people ignored; `unapplied` increments |
 | Events | 64 | Removed immediately by `calendar.event_removed`; else oldest event not referenced by a post |
+
+`editorial.route_story_set` (8 B: `route_id` 0..64, `channel` 1..16, `story` 0..1, zero `reserved[4]`) sets a route
+override (`route_id` 1..64) or channel default (`0`). `posting_content_route_story_of` returns 1 for a story setting
+with route precedence over channel default, 0 for explicit false or unset/out-of-range, and invalid events bump
+`unapplied`.
 
 ## Limits and failure cases
 

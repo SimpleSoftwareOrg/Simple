@@ -4,8 +4,10 @@
 #include "lib/view/rows/rows.h"
 
 static const char *const RULE_NAMES[2] = {"kind", "channel"};
+static const char *const STORY_KEYS[4] = {"kind", "route_id", "channel", "story"};
 static const char *const ADD_NAME = "week_batch_add";
 static const char *const REMOVE_NAME = "week_batch_remove";
+static const char *const STORY_NAME = "route_story";
 
 static uint8_t week_rule_setup_channel_byte(uint64_t raw) {
     uint8_t narrowed = 0u;
@@ -73,7 +75,8 @@ static bool week_rule_setup_open_reader(week_rule_setup_run *run, const ev_view 
 
 static bool week_rule_setup_kind_ours(const core_str_t *kind) {
     return core_str_eq(*kind, core_str_from_cstr(ADD_NAME)) ||
-           core_str_eq(*kind, core_str_from_cstr(REMOVE_NAME));
+           core_str_eq(*kind, core_str_from_cstr(REMOVE_NAME)) ||
+           core_str_eq(*kind, core_str_from_cstr(STORY_NAME));
 }
 
 static uint8_t week_rule_setup_parse_kind(const week_rule_setup_run *run, core_str_t *out_kind) {
@@ -144,6 +147,43 @@ static bool week_rule_setup_check_state(const week_rule_setup_run *run, uint8_t 
     return true;
 }
 
+
+static bool week_rule_setup_story_valid(const editorial_route_story_set *item) {
+    if (item->route_id > EDITORIAL_ROUTES_MAX) return false;
+    if (item->channel < 1u || item->channel > EDITORIAL_CHANNELS_MAX) return false;
+    return item->story <= 1u;
+}
+
+static bool week_rule_setup_parse_story(const week_rule_setup_run *run, editorial_route_story_set *item) {
+    args_keys keys = {.names = STORY_KEYS, .count = 4u};
+    args_field route_field = {"route_id", "Refused: route_id is required (0..64).\n", "Refused: route_id must be 0..64.\n",
+                              "Refused: route_id must be 0..64.\n", 0, EDITORIAL_ROUTES_MAX};
+    args_field channel_field = {"channel", "Refused: channel is required (1..16).\n", "Refused: channel must be 1..16.\n",
+                                "Refused: channel must be 1..16.\n", 1, EDITORIAL_CHANNELS_MAX};
+    args_field story_field = {"story", "Refused: story boolean is required.\n", "Refused: story must be true or false.\n",
+                              "Refused: story must be true or false.\n", 0, 0};
+    uint64_t raw_route = 0u, raw_channel = 0u; bool story = false;
+    (void)args_known(run->reader, &keys);
+    if (args_u64(run->reader, &route_field, &raw_route) != ARGS_GIVEN ||
+        args_u64(run->reader, &channel_field, &raw_channel) != ARGS_GIVEN ||
+        args_bool(run->reader, &story_field, &story) != ARGS_GIVEN || args_failing(run->reader)) return false;
+    item->route_id = week_rule_setup_channel_byte(raw_route); item->channel = week_rule_setup_channel_byte(raw_channel); item->story = story ? 1u : 0u;
+    return week_rule_setup_story_valid(item) && raw_route <= EDITORIAL_ROUTES_MAX;
+}
+
+static void week_rule_setup_apply_story(week_rule_setup_run *run) {
+    editorial_route_story_set item;
+    week_rule_setup_spec spec = {.text = "Updated route story setting.\n", .outcome = EDITORIAL_SETUP_OUTCOME_ALLOWED};
+    memset(&item, 0, sizeof item);
+    if (!week_rule_setup_parse_story(run, &item)) {
+        week_rule_setup_refuse(run, EDITORIAL_SETUP_OUTCOME_INVALID, WEEK_RULE_SETUP_REASON_OUT_OF_RANGE,
+                               "Refused: route_story needs route_id 0..64, channel 1..16 and story boolean.\n");
+        return;
+    }
+    if (!week_rule_setup_emit_route_story(run->out, &item)) return;
+    week_rule_setup_finish(run, &spec);
+}
+
 static bool week_rule_setup_own_address(const ev_view *view, const call_request *event) {
     uint32_t expected_slot = ev_view_base(view) / EV_SCOPE_KINDS;
     uint32_t system = event->address.system;
@@ -178,6 +218,10 @@ static bool week_rule_setup_load(week_rule_setup_run *run, const ev_view *view) 
 static void week_rule_setup_apply(week_rule_setup_run *run, core_str_t kind) {
     uint8_t channel = 0u;
     uint8_t enabled = 0u;
+    if (core_str_eq(kind, core_str_from_cstr(STORY_NAME))) {
+        week_rule_setup_apply_story(run);
+        return;
+    }
     if (week_rule_setup_parse(run, kind, &channel, &enabled) != WEEK_RULE_SETUP_PARSE_OK) {
         week_rule_setup_refuse(run, EDITORIAL_SETUP_OUTCOME_INVALID, WEEK_RULE_SETUP_REASON_OUT_OF_RANGE,
                                "Refused: week_batch_add or week_batch_remove needs channel 1..16.\n");

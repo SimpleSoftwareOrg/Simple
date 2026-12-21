@@ -30,6 +30,7 @@ void posting_content_book_on_cdesc(void *state, const ev_head *head, const edito
 void posting_content_book_on_rset(void *state, const ev_head *head, const editorial_route_set *event);
 void posting_content_book_on_rids(void *state, const ev_head *head, const editorial_route_ids_set *event,
                                   ev_bytes tail);
+void posting_content_book_on_rstory(void *state, const ev_head *head, const editorial_route_story_set *event);
 void posting_content_book_on_ibase(void *state, const ev_head *head, const editorial_image_base_set *event,
                                    ev_bytes tail);
 void posting_content_book_on_zone(void *state, const ev_head *head, const editorial_rule_zone_set *event);

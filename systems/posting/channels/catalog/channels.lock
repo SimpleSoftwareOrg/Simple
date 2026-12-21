@@ -175,4 +175,7 @@ range field plain_bytes_1 0 256
 range field plain_bytes_2 0 256
 range field plain_bytes_3 0 256
 range field plain_bytes_4 0 256
-head 32 2d849e222e0df608c6f4cc016923601114d242afe7999c0ff3c510bf5fe7a52b
+32 channels.story_refused 5ecaaf24d860e39c9ed633f69d6db92bdfbf7fe0e4c5635a9cd0c337ffbe8cb0
+range field channel 1 16
+range field reason 1 2
+head 33 994f7496eacdf70328a4d9655b10ca1151937fc1a21829fe28e0cba2fd8c9911

@@ -177,9 +177,79 @@ static void t_instagram_unknown_container_without_id_never_repeats(ctest_t *test
     e2e_drain_editorial(&bench, 4u);
 }
 
+static const posting_alert_record *ig_story_alert(const posting_bench *item, const uint8_t pub_id[16],
+                                                  uint8_t reason) {
+    const posting_alerts_state *alerts = posting_bench_alerts(item);
+    if (alerts == NULL) return NULL;
+    for (uint32_t slot = 0u; slot < POSTING_ALERTS_CAP; slot++) {
+        const posting_alert_record *rec = &alerts->records[slot];
+        if (rec->active == 0u || rec->kind != POSTING_ALERT_PUB_ATTENTION || rec->reason != reason) continue;
+        if (memcmp(rec->subject, pub_id, EDITORIAL_ID_BYTES) == 0) return rec;
+    }
+    return NULL;
+}
+
+static void ig_story_setup(ctest_t *test) {
+    ig_setup(test, 4u);
+    CHECK_EQ_I64(test, e2e_set_route(&bench, 1u, 5u, "en"), EVSTEP_DONE);
+    CHECK_EQ_I64(test, e2e_set_route_story(&bench, 1u, 5u, 1u), EVSTEP_DONE);
+}
+
+static void t_instagram_story_two_step_publishes(ctest_t *test) {
+    e2e_post_spec spec = {.num = 30u, .channel = 5u, .mode = 1u, .has_image = 1u,
+                          .text = "Story caption ignored", .variant = "poster",
+                          .due_utc = POSTING_BENCH_START_UTC + 50};
+    ig_story_setup(test);
+    CHECK_EQ_I64(test, e2e_seed_event_image(&bench, 30u, "poster", "https://media.example.test/poster.jpg"),
+                 EVSTEP_DONE);
+    CHECK_EQ_I64(test, e2e_schedule_to_due(&bench, &spec), EVSTEP_DONE);
+    ig_tick(test);
+    CHECK_EQ_U64(test, e2e_area_count_kind(&bench, CHANNELS_OUTCALL_REQUEST), 1u);
+    ig_answer_json(test, ig_quota_free);
+    ig_restart_expect(test, 2u, "media_type=STORIES", "poster.jpg");
+    CHECK(test, !e2e_area_has_request_text(&bench, "caption="));
+    CHECK(test, !e2e_area_has_request_text(&bench, "Story%20caption"));
+    ig_answer_json(test, "{\"id\":\"ctr_story\"}");
+    ig_restart_expect(test, 3u, "media_publish", "creation_id=ctr_story");
+    ig_answer_json(test, "{\"id\":\"med_story\"}");
+    CHECK(test, posting_bench_restart(&bench));
+    CHECK_EQ_I64(test, e2e_tick_channels(&bench, 1u), EVSTEP_DONE);
+    CHECK_EQ_U64(test, e2e_area_count_kind(&bench, CHANNELS_OUTCALL_REQUEST), 3u);
+    ig_finish_live(test, 30u, "med_story");
+}
+
+static void ig_story_refusal_case(ctest_t *test, uint32_t num, uint8_t images, uint8_t reason) {
+    e2e_post_spec spec = {.num = num, .channel = 5u, .mode = 1u, .has_image = images != 0u,
+                          .image_count = images, .text = "Refused story", .variant = "poster",
+                          .variants = ig_carousel_variants, .due_utc = POSTING_BENCH_START_UTC + 50};
+    uint8_t pub_id[EDITORIAL_ID_BYTES];
+    ig_story_setup(test);
+    if (images > 0u) {
+        CHECK_EQ_I64(test, e2e_seed_event_images(&bench, num, ig_carousel_rows, images), EVSTEP_DONE);
+    }
+    CHECK_EQ_I64(test, e2e_schedule_to_due(&bench, &spec), EVSTEP_DONE);
+    ig_tick(test);
+    CHECK_EQ_U64(test, e2e_area_count_kind(&bench, CHANNELS_OUTCALL_REQUEST), 1u);
+    ig_answer_json(test, ig_quota_free);
+    ig_tick(test);
+    e2e_pub_id_of(num, 1u, 5u, pub_id);
+    CHECK(test, ig_story_alert(&bench, pub_id, reason) != NULL);
+    CHECK_EQ_U64(test, e2e_area_count_kind(&bench, CHANNELS_OUTCALL_REQUEST), 1u);
+    CHECK(test, !e2e_area_has_request_text(&bench, "media_type=STORIES"));
+    CHECK(test, !e2e_area_has_request_text(&bench, "media_publish"));
+}
+
+static void t_instagram_story_refuses_zero_and_many_images(ctest_t *test) {
+    ig_story_refusal_case(test, 31u, 0u, 7u);
+    ig_story_refusal_case(test, 32u, 2u, 8u);
+}
+
 CTEST_SUITE("posting_instagram_e2e",
             {"instagram_carousel_restart_steps", t_instagram_carousel_restart_steps},
             {"instagram_quota_full_waits_then_publishes", t_instagram_quota_full_waits_then_publishes},
             {"instagram_unknown_publish_resolves_by_listing", t_instagram_unknown_publish_resolves_by_listing},
             {"instagram_unknown_container_without_id_never_repeats",
-             t_instagram_unknown_container_without_id_never_repeats})
+             t_instagram_unknown_container_without_id_never_repeats},
+            {"instagram_story_two_step_publishes", t_instagram_story_two_step_publishes},
+            {"instagram_story_refuses_zero_and_many_images",
+             t_instagram_story_refuses_zero_and_many_images})

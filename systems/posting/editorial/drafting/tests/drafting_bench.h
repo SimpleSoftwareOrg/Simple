@@ -50,6 +50,7 @@ evtest_rc drafting_bench_deliver(uint16_t kind, const void *payload, uint32_t le
 
 evtest_rc drafting_bench_enable_channel(uint8_t channel, uint8_t enabled, const char *name);
 evtest_rc drafting_bench_set_route(const drafting_bench_route *route);
+evtest_rc drafting_bench_set_route_story(uint16_t route_id, uint8_t channel, uint8_t story);
 evtest_rc drafting_bench_set_window(uint16_t days_before);
 evtest_rc drafting_bench_put_event(const calendar_event_set *event);
 evtest_rc drafting_bench_put_name(const uint8_t event_id[16], const char *name);

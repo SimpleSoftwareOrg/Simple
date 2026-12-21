@@ -1,0 +1,11 @@
+load("@gate//rules:c.bzl", "c_library")
+
+c_library(
+    name = "editorial_inputs",
+    srcs = [],
+    headers = ["editorial_inputs.h"],
+    exported_deps = [
+        "//lib/rt/evdecl:evdecl",
+    ],
+    visibility = ["PUBLIC"],
+)

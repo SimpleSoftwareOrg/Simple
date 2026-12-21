@@ -95,7 +95,64 @@ static void t_week_rule_setup_bad_args_and_non_owner(ctest_t *test) {
     CHECK_EQ_U64(test, week_rule_setup_bench_count(EDITORIAL_SETUP_AUDITED), 0u);
 }
 
+static bool week_rule_setup_test_story_out(ctest_t *test, uint16_t route_id, uint8_t channel, uint8_t story) {
+    ev_head head;
+    const unsigned char *payload = NULL;
+    editorial_route_story_set event;
+    if (week_rule_setup_bench_count(EDITORIAL_ROUTE_STORY_SET) != 1u) return false;
+    if (!week_rule_setup_bench_output(EDITORIAL_ROUTE_STORY_SET, 0u, &head, &payload)) return false;
+    if (head.len != sizeof event) return false;
+    memcpy(&event, payload, sizeof event);
+    CHECK_EQ_U64(test, event.route_id, route_id);
+    CHECK_EQ_U64(test, event.channel, channel);
+    CHECK_EQ_U64(test, event.story, story);
+    return true;
+}
+
+static void week_rule_setup_expect_story_refused(ctest_t *test, const char *args) {
+    CHECK(test, week_rule_setup_bench_open());
+    week_rule_setup_bench_seed_owner("owner@example.test");
+    CHECK_EQ_I64(test, week_rule_setup_bench_submit(args, 1u, 1u, 18u), EVTEST_OK);
+    CHECK_EQ_U64(test, week_rule_setup_bench_count(EDITORIAL_ROUTE_STORY_SET), 0u);
+    CHECK(test, week_rule_setup_test_reply_error(1u));
+}
+
+static void t_week_rule_setup_owner_sets_route_story(ctest_t *test) {
+    editorial_setup_audited audit;
+    ev_head head;
+    const unsigned char *payload = NULL;
+    week_rule_setup_test_open(test);
+    CHECK_EQ_I64(test, week_rule_setup_bench_submit(
+        "{\"kind\":\"route_story\",\"route_id\":1,\"channel\":2,\"story\":true}", 1u, 1u, 18u), EVTEST_OK);
+    CHECK(test, week_rule_setup_test_story_out(test, 1u, 2u, 1u));
+    CHECK(test, week_rule_setup_test_reply_error(0u));
+    CHECK(test, week_rule_setup_bench_output(EDITORIAL_SETUP_AUDITED, 0u, &head, &payload));
+    memcpy(&audit, payload, sizeof audit);
+    CHECK_EQ_U64(test, audit.setting_kind, 18u);
+    CHECK_EQ_U64(test, audit.outcome, EDITORIAL_SETUP_OUTCOME_ALLOWED);
+    CHECK(test, week_rule_setup_bench_open());
+    week_rule_setup_bench_seed_owner("owner@example.test");
+    CHECK_EQ_I64(test, week_rule_setup_bench_submit(
+        "{\"kind\":\"route_story\",\"route_id\":0,\"channel\":1,\"story\":false}", 1u, 1u, 18u), EVTEST_OK);
+    CHECK(test, week_rule_setup_test_story_out(test, 0u, 1u, 0u));
+}
+
+static void t_week_rule_setup_refuses_bad_route_story(ctest_t *test) {
+    week_rule_setup_expect_story_refused(test,
+        "{\"kind\":\"route_story\",\"route_id\":65,\"channel\":1,\"story\":true}");
+    week_rule_setup_expect_story_refused(test,
+        "{\"kind\":\"route_story\",\"route_id\":1,\"channel\":0,\"story\":true}");
+    week_rule_setup_expect_story_refused(test,
+        "{\"kind\":\"route_story\",\"route_id\":1,\"channel\":1,\"story\":true,\"extra\":1}");
+    week_rule_setup_expect_story_refused(test,
+        "{\"kind\":\"route_story\",\"route_id\":1,\"channel\":1}");
+    week_rule_setup_expect_story_refused(test,
+        "{\"kind\":\"route_story\",\"route_id\":1,\"channel\":1,\"story\":\"yes\"}");
+}
+
 CTEST_SUITE("week_rule_setup",
             {"owner_adds_and_removes", t_week_rule_setup_owner_adds_and_removes},
             {"refuses_duplicate_missing_and_no_zone", t_week_rule_setup_refuses_duplicate_missing_and_no_zone},
-            {"bad_args_and_non_owner", t_week_rule_setup_bad_args_and_non_owner})
+            {"bad_args_and_non_owner", t_week_rule_setup_bad_args_and_non_owner},
+            {"owner_sets_route_story", t_week_rule_setup_owner_sets_route_story},
+            {"refuses_bad_route_story", t_week_rule_setup_refuses_bad_route_story})

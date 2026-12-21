@@ -312,18 +312,16 @@ static void handle_publish_after(chan_sync_done_ctx *ctx, const chan_sync_channe
     }
 }
 
-static bool container_ready_carousel(chan_sync_done_ctx *ctx, const chan_sync_channel *chan) {
-    return carousel_next_item(ctx, chan);
-}
-
-static void handle_publish_done(chan_sync_done_ctx *ctx) {
+static void handle_publish_done(chan_sync_done_ctx *ctx) { channels_story_refused ref = {0}; uint32_t err = ctx->arg.error_code;
     const chan_sync_channel *chan = &ctx->after->book.channels[ctx->item.channel - 1];
     if (ctx->parsed.result == CHANNELS_RESULT_AUTH_REFUSED && refresh_wanted(ctx, chan)) {
         handle_refreshable_publish(ctx, chan);
         return;
     }
-    if (ctx->parsed.result == CHANNELS_RESULT_CONTAINER_READY && container_ready_carousel(ctx, chan)) return;
+    if (ctx->parsed.result == CHANNELS_RESULT_CONTAINER_READY && carousel_next_item(ctx, chan)) return;
     emit_ended_and_fold(ctx);
+    memcpy(ref.pub_id, ctx->item.pub_id, CHANNELS_ID_BYTES); ref.channel = ctx->item.channel; ref.reason = err == CHANNELS_REFUSE_STORY_NO_IMAGE ? 1u : 2u;
+    if (ctx->arg.flags == CHANNELS_DONE_FLAG_NOT_SENT && (err - CHANNELS_REFUSE_STORY_NO_IMAGE) <= 1u) { (void)chan_sync_emit_refused(ctx->out, &ref); }
     handle_publish_after(ctx, chan);
 }
 

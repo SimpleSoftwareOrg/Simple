@@ -42,11 +42,12 @@ enum {
     CHANNELS_QUOTA_READ = CHANNELS_SCOPE * EV_SCOPE_KINDS + 28,
     CHANNELS_QUOTA_FAILED = CHANNELS_SCOPE * EV_SCOPE_KINDS + 29,
     CHANNELS_OUTCALL_REQUEST_HEADERS = CHANNELS_SCOPE * EV_SCOPE_KINDS + 30,
-    CHANNELS_OUTCALL_ANSWERED_HEADERS = CHANNELS_SCOPE * EV_SCOPE_KINDS + 31
+    CHANNELS_OUTCALL_ANSWERED_HEADERS = CHANNELS_SCOPE * EV_SCOPE_KINDS + 31,
+    CHANNELS_STORY_REFUSED = CHANNELS_SCOPE * EV_SCOPE_KINDS + 32
 };
 
 enum {
-    CHANNELS_ENTRIES = 32,
+    CHANNELS_ENTRIES = 33,
     CHANNELS_OWN_COUNT = 6,
     CHANNELS_WATCH_COUNT = 6,
     CHANNELS_LIBRARY_COUNT = 5,
@@ -92,6 +93,7 @@ enum {
     CHANNELS_CAROUSEL_ITEM_READY_BYTES = 24,
     CHANNELS_QUOTA_READ_BYTES = 24,
     CHANNELS_QUOTA_FAILED_BYTES = 16,
+    CHANNELS_STORY_REFUSED_BYTES = 24,
     CHANNELS_ADDRESS_CACHE_CAP = 32,
     CHANNELS_ADDRESS_SLOT_BYTES = 536,
     CHANNELS_CALL_ARG_BYTES = OUTCALL_ARG_BYTES,
@@ -204,7 +206,9 @@ enum {
     CHANNELS_REFUSE_CONTENT_MISSING = 2,
     CHANNELS_REFUSE_OVER_LIMIT = 3,
     CHANNELS_REFUSE_BAD_ROUTE = 4,
-    CHANNELS_REFUSE_MAX = 4
+    CHANNELS_REFUSE_STORY_NO_IMAGE = 5,
+    CHANNELS_REFUSE_STORY_MANY_IMAGES = 6,
+    CHANNELS_REFUSE_MAX = 6
 };
 
 typedef struct channels_switch_set {
@@ -377,6 +381,13 @@ typedef struct channels_quota_failed {
     uint8_t reserved_tail[7];
 } channels_quota_failed;
 
+typedef struct channels_story_refused {
+    uint8_t pub_id[CHANNELS_ID_BYTES];
+    uint8_t channel;
+    uint8_t reason;
+    uint8_t reserved[6];
+} channels_story_refused;
+
 typedef struct channels_address_slot {
     uint8_t pub_id[CHANNELS_ID_BYTES];
     uint16_t url_bytes;
@@ -441,6 +452,7 @@ _Static_assert(sizeof(channels_carousel_item_ready) == CHANNELS_CAROUSEL_ITEM_RE
                "a carousel item ready event is 24 bytes");
 _Static_assert(sizeof(channels_quota_read) == CHANNELS_QUOTA_READ_BYTES, "a quota read event is 24 bytes");
 _Static_assert(sizeof(channels_quota_failed) == CHANNELS_QUOTA_FAILED_BYTES, "a quota failed event is 16 bytes");
+_Static_assert(sizeof(channels_story_refused) == CHANNELS_STORY_REFUSED_BYTES, "a story refused event is 24 bytes");
 _Static_assert(sizeof(channels_address_slot) == CHANNELS_ADDRESS_SLOT_BYTES, "an address slot is 536 bytes");
 _Static_assert(sizeof(channels_call_arg) == CHANNELS_CALL_ARG_BYTES, "channels_call_arg is 56 bytes");
 _Static_assert(sizeof(channels_done_arg) == CHANNELS_DONE_ARG_BYTES, "channels_done_arg is 48 bytes");
@@ -463,6 +475,7 @@ extern const ev_entry channels_address_entry;
 extern const ev_entry channels_carousel_item_ready_entry;
 extern const ev_entry channels_quota_read_entry;
 extern const ev_entry channels_quota_failed_entry;
+extern const ev_entry channels_story_refused_entry;
 extern const ev_catalog channels_catalog;
 
 uint8_t channels_service_of_slot(uint8_t channel_slot);

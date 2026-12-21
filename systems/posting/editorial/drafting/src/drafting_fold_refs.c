@@ -84,11 +84,13 @@ static bool valid_attention_event(const editorial_pub_attention *event) {
     return drafting_is_zero(event->reserved, sizeof event->reserved);
 }
 void drafting_state_on_pub_attn(void *state, const ev_head *head, const editorial_pub_attention *event) {
-    drafting_state *data = state; drafting_slot slot; (void)head;
+    drafting_state *data = state; (void)head;
     if (data == NULL || event == NULL) return;
     if (!valid_attention_event(event)) { drafting_bump_unapplied(data); return; }
-    slot = drafting_find_pub_slot(data, event->pub_id);
-    if (!slot.found) { drafting_bump_unapplied(data); return; }
+    drafting_slot slot = drafting_find_pub_slot(data, event->pub_id);
+    if (!slot.found) { slot = find_free_pub(data); if (!slot.found || data->pub_count >= DRAFTING_PUBS_CAP) { drafting_bump_unapplied(data); return; }
+        { drafting_pub *pub = &data->pubs[slot.index]; memcpy(pub, event, sizeof *event);
+        pub->state = EDITORIAL_PUB_DUE_STATE; pub->used = 1u; data->pub_count += 1u; } }
     data->pubs[slot.index].attention_mask |= ATTENTION_BITS[event->reason];
 }
 void drafting_state_on_tick(void *state, const ev_head *head, const clock_tick *event) {

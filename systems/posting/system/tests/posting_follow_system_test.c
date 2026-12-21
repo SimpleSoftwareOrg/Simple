@@ -277,6 +277,21 @@ static uint32_t follow_alert_count(uint8_t kind, uint8_t reason) {
     return found;
 }
 
+static void t_story_change_alerts_without_follow_edit(ctest_t *test) {
+    uint8_t post_id[EDITORIAL_ID_BYTES];
+    follow_setup_channel(test, 3u);
+    CHECK_EQ_I64(test, e2e_set_route_story(&follow_bench, 1u, 1u, 1u), EVSTEP_DONE);
+    follow_publish_initial(test, post_id);
+    CHECK_EQ_U64(test, e2e_area_count_kind(&follow_bench, CHANNELS_OUTCALL_REQUEST), 1u);
+    CHECK_EQ_I64(test, follow_put_content(1u, "Changed story body"), EVSTEP_DONE);
+    e2e_drain_editorial(&follow_bench, 3u);
+    CHECK_EQ_U64(test, e2e_area_count_kind(&follow_bench, EDITORIAL_PUB_ATTENTION_NEEDED), 1u);
+    CHECK_EQ_U64(test, e2e_area_count_kind(&follow_bench, EDITORIAL_EDIT_WANTED), 0u);
+    CHECK_EQ_U64(test, follow_alert_count(POSTING_ALERT_PUB_ATTENTION, 1u), 1u);
+    CHECK_EQ_I64(test, e2e_tick_channels(&follow_bench, 1u), EVSTEP_DONE);
+    CHECK_EQ_U64(test, e2e_area_count_kind(&follow_bench, CHANNELS_OUTCALL_REQUEST), 1u);
+}
+
 static void t_edit_unsupported_alerts_and_publishes_new(ctest_t *test) {
     uint8_t post_id[EDITORIAL_ID_BYTES];
     uint8_t pub1[EDITORIAL_ID_BYTES];
@@ -453,6 +468,7 @@ static void t_edit_unknown_survives_restart(ctest_t *test) {
 
 CTEST_SUITE("posting_follow",
             {"live_change_approval_edits", t_live_change_approval_edits},
+            {"story_change_alerts_without_follow_edit", t_story_change_alerts_without_follow_edit},
             {"edit_unsupported_alerts_and_publishes_new", t_edit_unsupported_alerts_and_publishes_new},
             {"cancel_deletes_live_and_404_is_success", t_cancel_deletes_live_and_404_is_success},
             {"cancel_without_delete_alerts", t_cancel_without_delete_alerts},

@@ -30,6 +30,7 @@ static const ev_entry *const editorial_entries[] = {
     &editorial_rule_week_batch_set_entry, &editorial_week_batch_released_entry,
     &editorial_pub_follow_op_entry, &editorial_pub_follow_alert_entry,
     &editorial_pub_follow_closed_entry,
+    &editorial_route_story_set_entry,
 };
 
 static const ev_catalog *const editorial_libraries[] = {

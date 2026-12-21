@@ -28,6 +28,7 @@ static assist_job_opened fuzz_job;
 static assist_job_reported fuzz_report;
 static assist_lease_expired fuzz_expired;
 static assist_desk_site_set fuzz_site;
+static channels_story_refused fuzz_story;
 static editorial_desk_cleared fuzz_cleared;
 
 static void fuzz_require(bool holds) {
@@ -130,6 +131,10 @@ static void fuzz_prepare_channels(const uint8_t *source) {
     fuzz_toggle.channel = fuzz_draft.channel;
     fuzz_toggle.person = 1u;
     fuzz_toggle.enabled = 1u;
+    memset(&fuzz_story, 0, sizeof fuzz_story);
+    memcpy(fuzz_story.pub_id, fuzz_pub_id, 16);
+    fuzz_story.channel = fuzz_draft.channel;
+    fuzz_story.reason = (uint8_t)(1u + source[7] % 2u);
 }
 
 static void fuzz_editorial_posts(uint8_t selector, int64_t time_us) {
@@ -154,6 +159,7 @@ static void fuzz_channels(uint8_t selector, int64_t time_us) {
     if (selector == 0u) { (void)fuzz_fold(CHANNELS_SWITCH_SET, &fuzz_toggle, sizeof fuzz_toggle, time_us); return; }
     if (selector == 1u) { (void)fuzz_fold(CHANNELS_ALERT, &fuzz_alert, sizeof fuzz_alert, time_us); return; }
     if (selector == 2u) { (void)fuzz_fold(CHANNELS_ENDED, &fuzz_ended, sizeof fuzz_ended, time_us); return; }
+    if (selector == 3u) { (void)fuzz_fold(CHANNELS_STORY_REFUSED, &fuzz_story, sizeof fuzz_story, time_us); return; }
     (void)fuzz_fold(CHANNELS_CONFIRMED, &fuzz_confirmed, sizeof fuzz_confirmed, time_us);
 }
 
@@ -183,7 +189,7 @@ static void fuzz_check_state(void) {
 }
 
 static void fuzz_one_step(const uint8_t *source, uint32_t step) {
-    uint8_t selector = (uint8_t)(source[0] % 25u);
+    uint8_t selector = (uint8_t)(source[0] % 26u);
     int64_t time_us = (int64_t)(step + 1u) * 1000000;
     fuzz_id(fuzz_post_id, 0x10u, source, 8u);
     fuzz_id(fuzz_pub_id, 0x30u, source, 8u);
@@ -195,8 +201,8 @@ static void fuzz_one_step(const uint8_t *source, uint32_t step) {
     fuzz_prepare_channels(source);
     if (selector < 5u) fuzz_editorial_posts(selector, time_us);
     else if (selector < 12u) fuzz_editorial_pubs(selector, time_us);
-    else if (selector < 16u) fuzz_channels((uint8_t)(selector - 12u), time_us);
-    else fuzz_assist((uint8_t)(selector - 16u), time_us);
+    else if (selector < 17u) fuzz_channels((uint8_t)(selector - 12u), time_us);
+    else fuzz_assist((uint8_t)(selector - 17u), time_us);
     fuzz_check_state();
 }
 

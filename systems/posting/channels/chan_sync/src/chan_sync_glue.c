@@ -184,7 +184,7 @@ static const ev_emit chan_sync_done_emits[] = {
     {.kind = CHANNELS_QUOTA_FAILED, .most = 1, .entry = &channels_quota_failed_entry},
     {.kind = CHANNELS_CHECK_WANTED, .most = 1, .entry = &channels_check_wanted_entry},
     {.kind = CHANNELS_CHECK_RESULT, .most = 1, .entry = &channels_check_result_entry},
-    {.kind = CHANNELS_ALERT, .most = 1, .entry = &channels_alert_entry},
+    {.kind = CHANNELS_ALERT, .most = 1, .entry = &channels_alert_entry}, {.kind = CHANNELS_STORY_REFUSED, .most = 1, .entry = &channels_story_refused_entry},
     {.kind = CHANNELS_CLOCK_WAKE, .most = 1, .entry = &clock_wake_entry},
 };
 
@@ -203,7 +203,7 @@ static const ev_handler chan_sync_handlers[] = {
     {.kind = CHANNELS_CLOCK_TICK, .least = sizeof(clock_tick), .entry = &clock_tick_entry,
      .handle = chan_sync_thunk_clock_tick, .emits = chan_sync_tick_emits, .emit_count = 3},
     {.kind = CHANNELS_OUTCALL_DONE, .least = sizeof(outcall_done), .entry = &outcall_done_entry,
-     .handle = chan_sync_thunk_outcall_done, .emits = chan_sync_done_emits, .emit_count = 8},
+     .handle = chan_sync_thunk_outcall_done, .emits = chan_sync_done_emits, .emit_count = 9},
     {.kind = EV_KIND_STARTED, .least = sizeof(ev_started), .entry = &ev_rt_started_entry,
      .handle = chan_sync_thunk_rt_started, .emits = chan_sync_start_emits, .emit_count = 4},
     {.kind = CHANNELS_SWITCH_SET, .least = sizeof(channels_switch_set), .entry = &channels_switch_set_entry,
@@ -352,4 +352,7 @@ bool chan_sync_emit_alert(ev_out *out, const channels_alert *event) {
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
     return true;
+}
+bool chan_sync_emit_refused(ev_out *out, const channels_story_refused *event) { unsigned char *payload = ev_reserve(out, CHANNELS_STORY_REFUSED, sizeof *event);
+    if (payload == NULL) return false; memcpy(payload, event, sizeof *event); ev_commit(out); return true;
 }

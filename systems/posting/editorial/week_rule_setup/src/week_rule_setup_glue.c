@@ -11,6 +11,7 @@ static void week_rule_setup_thunk_call_asked(const ev_view *view, const ev_head 
 
 static const ev_emit week_rule_setup_shared_emits[] = {
     {.kind = EDITORIAL_RULE_WEEK_BATCH_SET, .most = 1, .entry = &editorial_rule_week_batch_set_entry},
+    {.kind = EDITORIAL_ROUTE_STORY_SET, .most = 1, .entry = &editorial_route_story_set_entry},
     {.kind = EDITORIAL_SETUP_AUDITED, .most = 1, .entry = &editorial_setup_audited_entry},
     {.kind = EDITORIAL_CALL_REPLY, .most = 1, .entry = &call_reply_entry},
 };
@@ -46,6 +47,14 @@ const rules_state *week_rule_setup_read_rules(const ev_view *view) {
 
 bool week_rule_setup_emit_rule_set(ev_out *out, const editorial_rule_week_batch *event) {
     unsigned char *payload = ev_reserve(out, EDITORIAL_RULE_WEEK_BATCH_SET, sizeof *event);
+    if (payload == NULL) return false;
+    memcpy(payload, event, sizeof *event);
+    ev_commit(out);
+    return true;
+}
+
+bool week_rule_setup_emit_route_story(ev_out *out, const editorial_route_story_set *event) {
+    unsigned char *payload = ev_reserve(out, EDITORIAL_ROUTE_STORY_SET, sizeof *event);
     if (payload == NULL) return false;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);

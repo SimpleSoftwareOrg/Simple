@@ -64,6 +64,7 @@ typedef struct week_rule_setup_reply_ctx {
 const posting_setup_state *week_rule_setup_read_owners(const ev_view *view);
 const rules_state *week_rule_setup_read_rules(const ev_view *view);
 bool week_rule_setup_emit_rule_set(ev_out *out, const editorial_rule_week_batch *event);
+bool week_rule_setup_emit_route_story(ev_out *out, const editorial_route_story_set *event);
 bool week_rule_setup_emit_setup_audited(ev_out *out, const editorial_setup_audited *event);
 unsigned char *week_rule_setup_emit_call_reply(ev_out *out, const call_reply *event, uint32_t tail_bytes);
 

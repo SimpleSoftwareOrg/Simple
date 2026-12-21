@@ -189,6 +189,15 @@ static bool copy_chan_alert(posting_alerts_state *state, const ev_head *head, co
     return true;
 }
 
+static bool copy_chan_story_refused(posting_alerts_state *state, const ev_head *head,
+                                    const unsigned char *payload) {
+    channels_story_refused event;
+    if (short_payload(head, sizeof event)) return false;
+    memcpy(&event, payload, sizeof event);
+    posting_alerts_list_on_story_refused(state, head, &event);
+    return true;
+}
+
 static bool copy_chan_ended(posting_alerts_state *state, const ev_head *head, const unsigned char *payload) {
     channels_ended event;
     if (short_payload(head, sizeof event)) return false;
@@ -209,6 +218,7 @@ static bool dispatch_channels(posting_alerts_state *state, const ev_head *head, 
     switch (head->kind) {
     case CHANNELS_SWITCH_SET: return copy_switch_set(state, head, payload);
     case CHANNELS_ALERT: return copy_chan_alert(state, head, payload);
+    case CHANNELS_STORY_REFUSED: return copy_chan_story_refused(state, head, payload);
     case CHANNELS_ENDED: return copy_chan_ended(state, head, payload);
     case CHANNELS_CONFIRMED: return copy_chan_confirmed(state, head, payload);
     default: return false;

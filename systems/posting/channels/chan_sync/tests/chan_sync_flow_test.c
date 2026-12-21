@@ -139,6 +139,57 @@ static void t_unknown_time_tick_emits_no_call(ctest_t *test) {
     CHECK_EQ_U64(test, bench_count_kind(CHANNELS_STARTED), 0);
 }
 
+static void story_refusal_case(ctest_t *test, uint32_t num, uint8_t code, uint8_t reason) {
+    outcall_want want;
+    channels_done_arg arg = {.flags = CHANNELS_DONE_FLAG_NOT_SENT, .error_code = code};
+    outcall_done done;
+    channels_story_refused story;
+    uint8_t expected[16];
+    int matched;
+    CHECK(test, bench_open());
+    CHECK(test, bench_add_channel(5u, 5u, EDITORIAL_CLASS_LISTING, 0));
+    CHECK(test, bench_set_switch(5u, 1u));
+    CHECK(test, bench_queue_pub(num, 5u, EDITORIAL_MODE_API));
+    CHECK(test, bench_tick(0));
+    CHECK(test, bench_find_output(CHANNELS_OUTCALL_WANT, 0, &want, sizeof want));
+    done = bench_make_done(want.call, 5u, CHANNELS_OP_SEND, OUTCALL_OUTCOME_REFUSED);
+    done = bench_done_with_arg(&done, &arg);
+    CHECK(test, bench_answer(&done));
+    bench_make_id(expected, num);
+    CHECK(test, bench_find_output(CHANNELS_STORY_REFUSED, 0, &story, sizeof story));
+    matched = memcmp(story.pub_id, expected, sizeof expected) == 0;
+    CHECK(test, matched);
+    CHECK_EQ_U64(test, story.channel, 5u);
+    CHECK_EQ_U64(test, story.reason, reason);
+}
+
+static void story_far_side_case(ctest_t *test) {
+    outcall_want want;
+    channels_done_arg arg = {.flags = CHANNELS_DONE_FLAG_EXCHANGED,
+                             .error_code = CHANNELS_REFUSE_STORY_NO_IMAGE};
+    outcall_done done;
+    CHECK(test, bench_open());
+    CHECK(test, bench_add_channel(5u, 5u, EDITORIAL_CLASS_LISTING, 0));
+    CHECK(test, bench_set_switch(5u, 1u));
+    CHECK(test, bench_queue_pub(72u, 5u, EDITORIAL_MODE_API));
+    CHECK(test, bench_tick(0));
+    CHECK(test, bench_find_output(CHANNELS_OUTCALL_WANT, 0, &want, sizeof want));
+    done = bench_make_done(want.call, 5u, CHANNELS_OP_SEND, OUTCALL_OUTCOME_REFUSED);
+    done.http_status = 400;
+    done = bench_done_with_arg(&done, &arg);
+    CHECK(test, bench_answer(&done));
+    CHECK_EQ_U64(test, bench_count_kind(CHANNELS_STORY_REFUSED), 0u);
+}
+
+static void t_chan_story_refusal_emits_reason_event(ctest_t *test) {
+    story_refusal_case(test, 70u, CHANNELS_REFUSE_STORY_NO_IMAGE, 1u);
+    story_refusal_case(test, 71u, CHANNELS_REFUSE_STORY_MANY_IMAGES, 2u);
+}
+
+static void t_chan_story_far_side_code_not_emitted(ctest_t *test) {
+    story_far_side_case(test);
+}
+
 CTEST_SUITE("chan_sync_flow",
             {"switch_starts_off_and_blocks_due_publication", t_switch_starts_off_and_blocks_due_publication},
             {"turning_switch_on_emits_one_outcall_want", t_turning_switch_on_emits_one_outcall_want},
@@ -146,4 +197,6 @@ CTEST_SUITE("chan_sync_flow",
             {"manual_and_desk_publications_are_ignored", t_manual_and_desk_publications_are_ignored},
             {"two_step_channel_runs_container_then_publish_separately",
              t_two_step_channel_runs_container_then_publish_separately},
-            {"unknown_time_tick_emits_no_call", t_unknown_time_tick_emits_no_call})
+            {"unknown_time_tick_emits_no_call", t_unknown_time_tick_emits_no_call},
+            {"story_refusal_emits_reason_event", t_chan_story_refusal_emits_reason_event},
+            {"story_far_side_code_not_emitted", t_chan_story_far_side_code_not_emitted})

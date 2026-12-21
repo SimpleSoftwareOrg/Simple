@@ -430,6 +430,7 @@ static const ev_entry *const channels_entries[] = {
     &channels_quota_failed_entry,
     &outcall_request_headers_entry,
     &outcall_answered_headers_entry,
+    &channels_story_refused_entry,
 };
 
 static const ev_catalog *const channels_libraries[] = {

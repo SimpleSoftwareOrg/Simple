@@ -243,4 +243,8 @@ range field reason 1 6
 65 editorial.pub_follow_closed 8fbcda845e511cfb94c4190eaf9443c58dee582ec047bc938685af1dda6bf1ff
 range field channel 1 16
 range field reason 1 2
-head 66 5b816fa64f6e76164ba13b9486affbe1e5210c4ed8811588f4c1a908cc4fde57
+66 editorial.route_story_set 8d6faf4edd36f7ece33a91a4338df36659f9ddd8cef4219e79f27f7318a5cae2
+range field route_id 0 64
+range field channel 1 16
+range field story 0 1
+head 67 199ad6a8b58118297e7fd8b7284f8671a3c8dd5bec99c33984408943176e131e

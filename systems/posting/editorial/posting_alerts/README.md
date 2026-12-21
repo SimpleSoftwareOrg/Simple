@@ -41,12 +41,14 @@ exists.
 | `manual_pack` | 8 | person | publication id | `A.manual_alerted` | `A.manual_link_recorded`,`A.manual_closed`,`E.pub_live`,`E.pub_failed`,`E.post_withdrawn` |
 | `desk_job` | 9 | info | desk job id | `A.job_opened` | `A.job_reported`, `A.lease_expired` |
 | `desk_stopped` | 10 | person | `(site_id, reason)` encoded | `A.job_reported` result 4, reason 1..11 | `E.desk_cleared` for that site and reason |
-| `pub_attention` | 11 | person | publication id | `E.pub_attention_needed`, `E.pub_follow_alert` |
+| `pub_attention` | 11 | person | publication id | `E.pub_attention_needed`, `E.pub_follow_alert`, `C.story_refused` |
   `E.pub_live`, `E.pub_failed`, `E.post_withdrawn`, `E.pub_follow_closed` |
 | `week_batch_incomplete` | 12 | person | week and channel | `E.week_batch_released` with `left_out > 0` | none (stays until reviewed) |
 
 `E.`, `C.`, and `A.` stand for the `editorial.`, `channels.`, and `assist.` catalogs. `on` means `enabled = 1`;
-`C.ended` values are the `channels.ended.result` codes.
+`C.ended` values are the `channels.ended.result` codes. `C.story_refused` reasons 1 and 2 raise `pub_attention`
+reasons 7 ("story has no image") and 8 ("story has many images") with the publication link's `post_id` when known.
+Follow alert reasons 1..6 keep the existing "old post remains live" texts in the one attention reason table.
 
 A later `C.confirmed` (present again) keeps a gone publication's `editorial.pub_marks` mark and its `post_gone` alert
 open until a person acts.

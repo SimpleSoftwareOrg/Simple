@@ -159,6 +159,50 @@ static bool route_matches_post(const posting_content_route_entry *route, const p
     return memcmp(route->lang, post->lang, EDITORIAL_LANG_BYTES) == 0;
 }
 
+static bool route_story_matches(const posting_content_route_entry *route, const posting_content_post *post) {
+    return route_matches_post(route, post);
+}
+
+static uint8_t post_story_flag(const posting_content_state *state, const posting_content_post *post,
+                               uint8_t channel) {
+    bool explicit_post = false;
+    if (post != NULL) {
+        for (uint32_t idx = 0; idx < POSTING_CONTENT_ROUTES_CAP; idx++) {
+            if (!route_story_matches(&state->routes[idx], post)) continue;
+            if (state->route_story[idx] == 2u) return 1u;
+            if (state->route_story[idx] == 1u) explicit_post = true;
+        }
+    }
+    if (explicit_post) return 0u;
+    if (channel >= 1u && channel <= POSTING_CONTENT_CHANNELS_CAP && state->channel_story[channel - 1u] == 2u) {
+        return 1u;
+    }
+    return 0u;
+}
+
+static void fill_story(const posting_content_state *state, const posting_content_post *post, uint8_t channel,
+                       posting_content_view *dest) {
+    dest->story = post_story_flag(state, post, channel);
+}
+
+uint8_t posting_content_post_story_of(const posting_content_state *state, const uint8_t post_id[EDITORIAL_ID_BYTES],
+                                      uint8_t channel) {
+    uint32_t slot;
+    if (state == NULL || post_id == NULL) return 0u;
+    slot = pc_find_post(state, post_id);
+    if (slot == PC_NO_SLOT) return 0u;
+    return post_story_flag(state, &state->posts[slot], channel);
+}
+
+uint8_t posting_content_route_story_of(const posting_content_state *state, uint16_t route_id, uint8_t channel) {
+    if (state == NULL || channel < 1u || channel > POSTING_CONTENT_CHANNELS_CAP) return 0u;
+    if (route_id >= 1u && route_id <= POSTING_CONTENT_ROUTES_CAP) {
+        if (state->route_story[route_id - 1u] == 2u) return 1u;
+        if (state->route_story[route_id - 1u] == 1u) return 0u;
+    }
+    return state->channel_story[channel - 1u] == 2u ? 1u : 0u;
+}
+
 static void fill_route_ids(const posting_content_state *state, const posting_content_post *post,
                            uint8_t channel, posting_content_view *dest) {
     if (post != NULL) {
@@ -309,6 +353,7 @@ bool posting_content_lookup(const posting_content_state *state, const uint8_t pu
     fill_pub_header(state, pub, dest);
     post = fill_post_section(state, pub, dest);
     fill_route_ids(state, post, pub->channel, dest);
+    fill_story(state, post, pub->channel, dest);
     return true;
 }
 

@@ -174,6 +174,7 @@ static const ev_handler drafting_handlers[] = {
 
 static const ev_read drafting_reads[] = {
     {.selector = "editorial.drafting", .bytes = sizeof(drafting_state)},
+    {.selector = "posting.content", .bytes = sizeof(posting_content_state)},
 };
 
 static const ev_fold drafting_state_folds[] = {
@@ -239,6 +240,8 @@ const ev_module drafting_module = {
 };
 
 const drafting_state *drafting_read_state(const ev_view *view) { return ev_view_state(view, 0, sizeof(drafting_state)); }
+
+const posting_content_state *drafting_read_content(const ev_view *view) { return ev_view_state(view, 1, sizeof(posting_content_state)); }
 
 unsigned char *drafting_emit_draft(ev_out *out, const editorial_draft_wanted *event, uint32_t tail_bytes) {
     unsigned char *payload = ev_reserve(out, EDITORIAL_DRAFT_WANTED, EDITORIAL_DRAFT_WANTED_BYTES + tail_bytes);

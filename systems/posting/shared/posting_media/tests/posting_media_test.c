@@ -74,6 +74,15 @@ static void t_quota_wait_uses_oldest_in_window_or_one_hour(ctest_t *test) {
     CHECK_EQ_U64(test, posting_media_quota_wait(100, 100, now, &window), 1);
 }
 
+static void t_width_casts_clamp_at_type_max(ctest_t *test) {
+    CHECK_EQ_U64(test, posting_media_to_u8(7u), 7);
+    CHECK_EQ_U64(test, posting_media_to_u8(300u), 255);
+    CHECK_EQ_U64(test, posting_media_to_u16(65535u), 65535);
+    CHECK_EQ_U64(test, posting_media_to_u16(70000u), 65535);
+    CHECK_EQ_U64(test, posting_media_to_u32(4294967295u), 4294967295u);
+    CHECK_EQ_U64(test, posting_media_to_u32((size_t)4294967296u), 4294967295u);
+}
+
 static void t_container_id_validation(ctest_t *test) {
     CHECK(test, posting_media_container_id("ctr_7-A", 7));
     CHECK(test, !posting_media_container_id("ctr 7", 5));
@@ -87,4 +96,5 @@ CTEST_SUITE("posting_media",
             {"carousel_add_records_slot", t_carousel_add_records_slot},
             {"carousel_add_rejects_bounds", t_carousel_add_rejects_bounds},
             {"quota_wait_uses_oldest_in_window_or_one_hour", t_quota_wait_uses_oldest_in_window_or_one_hour},
+            {"width_casts_clamp_at_type_max", t_width_casts_clamp_at_type_max},
             {"container_id_validation", t_container_id_validation})

@@ -223,6 +223,36 @@ static void t_instagram_module_check_drops_permalink_with_token(ctest_t *test) {
     CHECK_EQ_U64(test, res.outcome, OUTCALL_OUTCOME_OK);
 }
 
+static void ig_story_refusal_no_request(ctest_t *test, uint8_t images, uint32_t expected_code) {
+    outcall_go send_ev = bench_make_go(CHANNELS_OP_SEND, CHANNELS_STEP_CONTAINER, NULL);
+    ev_head head = bench_make_head(CHANNELS_OUTCALL_GO, 6, 1769889600);
+    outcall_result res;
+    channels_done_arg done;
+    head.len = sizeof send_ev;
+    if (images == 0u) bench_init_view(&view, NULL, "Story text");
+    else if (images == 1u) bench_init_view(&view, bench_fake_image_url, "Story text");
+    else bench_init_carousel_view(&view, "Story text");
+    view.story = 1u;
+    if (images == 2u) view.image_count = 2u;
+    bench_load_pc(&pc_state, &view);
+    pc_state.channel_story[view.channel - 1u] = 2u;
+    memset(&host, 0, sizeof host);
+    host.content = &pc_state;
+    CHECK(test, bench_host_run_handler(&host, &instagram_module, &head, &send_ev));
+    CHECK_EQ_U64(test, host.count, 1);
+    CHECK_EQ_U64(test, host.items[0].kind, CHANNELS_OUTCALL_RESULT);
+    memcpy(&res, host.items[0].bytes, sizeof res);
+    memcpy(&done, res.done_arg, sizeof done);
+    CHECK_EQ_U64(test, res.outcome, OUTCALL_OUTCOME_REFUSED);
+    CHECK_EQ_U64(test, done.flags, CHANNELS_DONE_FLAG_NOT_SENT);
+    CHECK_EQ_U64(test, done.error_code, expected_code);
+}
+
+static void t_story_refused_locally_before_request(ctest_t *test) {
+    ig_story_refusal_no_request(test, 0u, 5u);
+    ig_story_refusal_no_request(test, 2u, 6u);
+}
+
 CTEST_SUITE("instagram_module",
             {"request_module_emits_request_and_refuses_edit", t_request_module_emits_request_and_refuses_edit},
             {"parse_module_emits_refusal_text_before_result", t_parse_module_emits_refusal_text_before_result},
@@ -235,4 +265,5 @@ CTEST_SUITE("instagram_module",
             {"parse_module_check_permalink_emits_address_before_result",
              t_instagram_module_check_permalink_emits_address},
             {"parse_module_check_drops_permalink_with_token_query",
-             t_instagram_module_check_drops_permalink_with_token})
+             t_instagram_module_check_drops_permalink_with_token},
+            {"story_refused_locally_before_request", t_story_refused_locally_before_request})

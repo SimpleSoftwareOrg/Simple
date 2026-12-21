@@ -21,7 +21,8 @@ enum {
     POSTING_ALERTS_SLOT_JOB_REPORTED = EV_SCOPE_SLOT * EV_SCOPE_KINDS + 9,
     POSTING_ALERTS_SLOT_LEASE_EXPIRED = EV_SCOPE_SLOT * EV_SCOPE_KINDS + 10,
     POSTING_ALERTS_SLOT_DESK_SITE_SET = EV_SCOPE_SLOT * EV_SCOPE_KINDS + 11,
-    POSTING_ALERTS_SLOTS = 12
+    POSTING_ALERTS_SLOT_STORY_REFUSED = EV_SCOPE_SLOT * EV_SCOPE_KINDS + 12,
+    POSTING_ALERTS_SLOTS = 13
 };
 
 typedef struct posting_alert_raise_req {
@@ -96,6 +97,8 @@ void posting_alerts_list_on_switch_set(posting_alerts_state *state, const ev_hea
                                                  const channels_switch_set *event);
 void posting_alerts_list_on_chan_alert(posting_alerts_state *state, const ev_head *head,
                                                  const channels_alert *event);
+void posting_alerts_list_on_story_refused(posting_alerts_state *state, const ev_head *head,
+                                          const channels_story_refused *event);
 void posting_alerts_list_on_chan_ended(posting_alerts_state *state, const ev_head *head,
                                                  const channels_ended *event);
 void posting_alerts_list_on_chan_confirmed(posting_alerts_state *state, const ev_head *head,

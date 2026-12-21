@@ -173,6 +173,9 @@ bool posting_media_carousel_add(posting_media_carousel_state *state, const posti
 bool posting_media_carousel_ready_add(posting_media_carousel_state *state,
                                       const posting_media_carousel_ready *ready);
 bool posting_media_item_digit(unsigned char digit, uint8_t *index_out);
+uint8_t posting_media_to_u8(size_t value);
+uint16_t posting_media_to_u16(size_t value);
+uint32_t posting_media_to_u32(size_t value);
 bool posting_media_parse_u32(core_str_t text, uint32_t *val_dest);
 void posting_media_done_classify(const posting_media_done_input *input, posting_media_done_output *output);
 bool posting_media_container_id(const char *text, uint8_t len);

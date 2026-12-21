@@ -83,6 +83,32 @@ static void raise_refresh_failed(posting_alerts_state *state, const ev_head *hea
     posting_alerts_raise(state, &req);
 }
 
+static bool story_refused_valid(const ev_head *head, const channels_story_refused *event) {
+    if (head->len != CHANNELS_STORY_REFUSED_BYTES) return false;
+    if (!nonzero_channel_id(event->pub_id) || event->channel == 0 ||
+        event->channel > CHANNELS_CHANNELS_MAX || event->reason < 1u || event->reason > 2u) {
+        return false;
+    }
+    return posting_alerts_zero(event->reserved, sizeof event->reserved);
+}
+
+void posting_alerts_list_on_story_refused(posting_alerts_state *state, const ev_head *head,
+                                          const channels_story_refused *event) {
+    uint8_t post_id[EDITORIAL_ID_BYTES] = {0};
+    const posting_alert_link *link;
+    posting_alert_raise_req req;
+    if (!story_refused_valid(head, event)) {
+        posting_alerts_note_unapplied(state);
+        return;
+    }
+    link = posting_alerts_link_find(state, POSTING_ALERT_LINK_PUB, event->pub_id);
+    if (link != NULL) memcpy(post_id, link->post_id, EDITORIAL_ID_BYTES);
+    req = (posting_alert_raise_req){.subject = event->pub_id, .post_id = post_id, .time_us = head->time_us,
+                                    .kind = POSTING_ALERT_PUB_ATTENTION, .channel = event->channel,
+                                    .reason = event->reason == 1u ? 7u : 8u};
+    posting_alerts_raise(state, &req);
+}
+
 static bool chan_ended_valid(const ev_head *head, const channels_ended *event) {
     if (head->len < CHANNELS_ENDED_BYTES || head->len > CHANNELS_ENDED_BYTES + CHANNELS_REFUSAL_TEXT_MAX) {
         return false;

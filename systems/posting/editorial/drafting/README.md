@@ -27,6 +27,10 @@ Editorial catalog entries (`posting.editorial`):
 - `editorial.pub_due`, `editorial.pub_live`, `editorial.pub_attention_needed`
 - `clock.tick`, `clock.wake`
 
+Shared selector (`posting.content`):
+- `posting_content_route_story_of` supplies each route's story setting, fed by `editorial.route_story_set` folds in
+  the shared content module.
+
 ## Outputs emitted
 
 - `editorial.draft_wanted` (revision 1, system actor, at most 16 per step or tick)
@@ -50,6 +54,9 @@ Editorial catalog entries (`posting.editorial`):
 - Changed published events refresh `draft`, `stale`, and `rejected` posts (`edit_wanted`), mark `approved` and
   `scheduled` posts stale (`stale_wanted`), and emit `editorial.pub_attention_needed` for live publications
   (`EVENT_CHANGED`) while counting them in `drafting_live_changed_count`.
+- On a story route (`posting_content_route_story_of` from `posting.content`), a changed post never gets
+  `edit_wanted`: it emits `editorial.pub_attention_needed` with reason `EVENT_CHANGED` for the derived
+  publication id, or notifies live publications of that post, and marks approved/scheduled non-live posts stale.
 - Cancelled, hidden, or removed events withdraw non-live posts (also live posts on removal or cancellation,
   except hidden) and emit `editorial.pub_attention_needed` for live publications (never deleting anything on any
   channel).
