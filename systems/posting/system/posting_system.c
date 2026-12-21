@@ -211,8 +211,14 @@ static const declare_tool posting_ed_tools[POSTING_EDITORIAL_TOOLS] = {
                "\"limit\":{\"type\":\"integer\",\"minimum\":1,\"maximum\":16}},\"additionalProperties\":false}"},
     {.name = "posting_waiting_all", .title = "Summarize everything waiting for a person", .annotations = DECLARE_READ_ONLY,
      .description = "Summarizes counts, oldest age and resolving action for drafts, waiting publications, "
-                    "unknowns, manual packs, desk stops and halted channels.",
+                    "unknowns, manual packs, desk stops and halted channels, with per-site open stops.",
      .schema = "{\"type\":\"object\",\"properties\":{},\"additionalProperties\":false}"},
+    {.name = "posting_clear", .title = "Clear an open desk stop", .annotations = 0,
+     .description = "Closes the open desk stop for one site and stop reason after a person handled it at the console.",
+     .schema = "{\"type\":\"object\",\"properties\":{"
+               "\"site_id\":{\"type\":\"integer\",\"minimum\":1,\"maximum\":65535},"
+               "\"stop_reason\":{\"type\":\"integer\",\"minimum\":1,\"maximum\":11}},"
+               "\"required\":[\"site_id\",\"stop_reason\"],\"additionalProperties\":false}"},
 };
 
 static const declare_tool posting_as_tools[POSTING_ASSIST_TOOLS] = {
@@ -340,6 +346,7 @@ static const ev_bind posting_alerts_binds[] = {
     {0, CHANNELS_SWITCH_SET}, {1, CHANNELS_ALERT}, {2, CHANNELS_ENDED}, {3, CHANNELS_CONFIRMED},
     {4, ASSIST_MANUAL_OPENED}, {5, ASSIST_MANUAL_ALERTED}, {6, ASSIST_MANUAL_LINK_RECORDED},
     {7, ASSIST_MANUAL_CLOSED}, {8, ASSIST_JOB_OPENED}, {9, ASSIST_JOB_REPORTED}, {10, ASSIST_LEASE_EXPIRED},
+    {11, ASSIST_DESK_SITE_SET},
 };
 
 static const ev_instance posting_shared[POSTING_SHARED_INSTANCES] = {
@@ -356,7 +363,7 @@ static const ev_instance posting_editorial_instances[POSTING_EDITORIAL_INSTANCES
     {.module = &drafting_module, .state = &posting_drafting_state, .state_bytes = sizeof posting_drafting_state},
     {.module = &posting_ask_module, .state = &posting_tool_ask_state, .state_bytes = sizeof posting_tool_ask_state},
     {.module = &posting_alerts_module, .state = &posting_alerts_instance_state,
-     .state_bytes = sizeof posting_alerts_instance_state, .binds = posting_alerts_binds, .bind_count = 11},
+     .state_bytes = sizeof posting_alerts_instance_state, .binds = posting_alerts_binds, .bind_count = 12},
     {.module = &posting_view_module},
     {.module = &declare_module, .state = &posting_editorial_declare_state,
      .initial = &posting_editorial_declare_initial, .state_bytes = sizeof posting_editorial_declare_state},

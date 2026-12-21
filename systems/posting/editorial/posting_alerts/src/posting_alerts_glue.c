@@ -115,6 +115,20 @@ static void posting_alerts_list_thunk_chan_confirmed(void *state, const ev_head 
     posting_alerts_list_on_chan_confirmed(state, head, &event);
 }
 
+static void posting_alerts_list_thunk_desk_cleared(void *state, const ev_head *head,
+                                                  const unsigned char *payload) {
+    editorial_desk_cleared event;
+    memcpy(&event, payload, sizeof event);
+    posting_alerts_list_on_desk_cleared(state, head, &event);
+}
+
+static void posting_alerts_list_thunk_desk_site_set(void *state, const ev_head *head,
+                                                   const unsigned char *payload) {
+    assist_desk_site_set event;
+    memcpy(&event, payload, sizeof event);
+    posting_alerts_list_on_desk_site_set(state, head, &event);
+}
+
 static void posting_alerts_list_thunk_manual_opened(void *state, const ev_head *head,
                                                               const unsigned char *payload) {
     assist_manual_opened event;
@@ -210,14 +224,18 @@ static const ev_fold posting_alerts_list_folds[] = {
     {.kind = POSTING_ALERTS_SLOT_JOB_REPORTED, .least = sizeof(assist_job_reported),
      .entry = &assist_job_reported_entry, .fold = posting_alerts_list_thunk_job_reported},
     {.kind = POSTING_ALERTS_SLOT_LEASE_EXPIRED, .least = sizeof(assist_lease_expired),
-     .entry = &assist_lease_expired_entry, .fold = posting_alerts_list_thunk_lease_expired}
+     .entry = &assist_lease_expired_entry, .fold = posting_alerts_list_thunk_lease_expired},
+    {.kind = POSTING_ALERTS_SLOT_DESK_SITE_SET, .least = sizeof(assist_desk_site_set),
+     .entry = &assist_desk_site_set_entry, .fold = posting_alerts_list_thunk_desk_site_set},
+    {.kind = EDITORIAL_DESK_CLEARED, .least = sizeof(editorial_desk_cleared),
+     .entry = &editorial_desk_cleared_entry, .fold = posting_alerts_list_thunk_desk_cleared}
 };
 
 static const ev_entry *const posting_alerts_slots[] = {
     &channels_switch_set_entry, &channels_alert_entry, &channels_ended_entry, &channels_confirmed_entry,
     &assist_manual_opened_entry, &assist_manual_alerted_entry, &assist_manual_link_recorded_entry,
     &assist_manual_closed_entry, &assist_job_opened_entry, &assist_job_reported_entry,
-    &assist_lease_expired_entry
+    &assist_lease_expired_entry, &assist_desk_site_set_entry
 };
 
 static const ev_selector posting_alerts_selectors[] = {

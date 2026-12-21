@@ -20,7 +20,8 @@ enum {
     POSTING_ALERTS_SLOT_JOB_OPENED = EV_SCOPE_SLOT * EV_SCOPE_KINDS + 8,
     POSTING_ALERTS_SLOT_JOB_REPORTED = EV_SCOPE_SLOT * EV_SCOPE_KINDS + 9,
     POSTING_ALERTS_SLOT_LEASE_EXPIRED = EV_SCOPE_SLOT * EV_SCOPE_KINDS + 10,
-    POSTING_ALERTS_SLOTS = 11
+    POSTING_ALERTS_SLOT_DESK_SITE_SET = EV_SCOPE_SLOT * EV_SCOPE_KINDS + 11,
+    POSTING_ALERTS_SLOTS = 12
 };
 
 typedef struct posting_alert_raise_req {
@@ -31,11 +32,16 @@ typedef struct posting_alert_raise_req {
     uint8_t channel;
     uint8_t reason;
     uint8_t reserved;
+    uint16_t site_id;
 } posting_alert_raise_req;
 
 void posting_alerts_note_unapplied(posting_alerts_state *state);
 bool posting_alerts_zero(const void *bytes, size_t count);
 void posting_alerts_channel_id(uint8_t channel, uint8_t out[EDITORIAL_ID_BYTES]);
+void posting_alerts_desk_subject(uint16_t site_id, uint8_t reason, uint8_t out[EDITORIAL_ID_BYTES]);
+uint16_t posting_alerts_site_of(const posting_alerts_state *state, uint8_t channel);
+void posting_alerts_close_site_reason(posting_alerts_state *state, uint16_t site_id, uint8_t reason,
+                                      uint32_t person);
 void posting_alerts_raise(posting_alerts_state *state, const posting_alert_raise_req *req);
 void posting_alerts_close_subject(posting_alerts_state *state, uint8_t kind,
                                   const uint8_t subject[EDITORIAL_ID_BYTES]);
@@ -99,5 +105,9 @@ void posting_alerts_list_on_job_reported(posting_alerts_state *state, const ev_h
                                                    const assist_job_reported *event);
 void posting_alerts_list_on_lease_expired(posting_alerts_state *state, const ev_head *head,
                                                     const assist_lease_expired *event);
+void posting_alerts_list_on_desk_site_set(posting_alerts_state *state, const ev_head *head,
+                                          const assist_desk_site_set *event);
+void posting_alerts_list_on_desk_cleared(posting_alerts_state *state, const ev_head *head,
+                                         const editorial_desk_cleared *event);
 
 #endif

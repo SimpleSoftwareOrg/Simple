@@ -229,6 +229,14 @@ bool posting_ask_bench_audit(const posting_ask_bench *bench, editorial_posting_a
     return true;
 }
 
+bool posting_ask_bench_cleared(const posting_ask_bench *bench, editorial_desk_cleared *out) {
+    ev_head head;
+    const unsigned char *payload = NULL;
+    if (!ask_bench_first(bench, EDITORIAL_DESK_CLEARED, &head, &payload) || head.len != sizeof *out) return false;
+    memcpy(out, payload, sizeof *out);
+    return true;
+}
+
 bool posting_ask_bench_seed_post(const posting_ask_bench_post_spec *spec, uint8_t out_hash[EDITORIAL_HASH_BYTES]) {
     editorial_post_drafted fact = {.event_start_utc = spec->start_utc, .revision = 1u, .channel = spec->channel,
                                    .brand = 1u, .origin = EDITORIAL_ORIGIN_SYSTEM, .lang = {'e', 'n'}};

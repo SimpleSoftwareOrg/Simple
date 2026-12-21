@@ -9,7 +9,8 @@ typedef struct posting_view_group {
     uint8_t channel;
     uint8_t reason;
     uint8_t has;
-    uint8_t reserved[3];
+    uint8_t reserved;
+    uint16_t site_id;
 } posting_view_group;
 
 typedef struct posting_view_group_desc {
@@ -67,6 +68,7 @@ static void scan_alert_kind(const posting_alerts_state *alerts, uint8_t kind, po
         group_consider(group, record->first_us, record->subject);
         group->channel = record->channel;
         group->reason = record->reason;
+        group->site_id = record->site_id;
     }
 }
 
@@ -102,6 +104,11 @@ static void append_group_arg(posting_view_buf *buf, uint8_t arg, const posting_v
     } else if (arg == POSTING_ALERT_ARG_JOB) {
         posting_view_buf_cstr(buf, " job_id=");
         posting_view_buf_hex(buf, group->subject, EDITORIAL_ID_BYTES);
+    } else if (arg == POSTING_ALERT_ARG_SITE) {
+        posting_view_buf_cstr(buf, " site_id=");
+        posting_view_buf_u64(buf, group->site_id);
+        posting_view_buf_cstr(buf, " reason=");
+        posting_view_buf_u64(buf, group->reason);
     }
 }
 
@@ -134,7 +141,7 @@ static const posting_view_group_desc WAIT_GROUP_DESCS[6] = {
     {"publications_wait", "record_link", POSTING_ALERT_ARG_PUB, {0}},
     {"unknown", "check_or_resolve", POSTING_ALERT_ARG_PUB, {0}},
     {"manual_packs", "manual_posted", POSTING_ALERT_ARG_PUB, {0}},
-    {"desk_runs", "desk_report", POSTING_ALERT_ARG_JOB, {0}},
+    {"desk_runs", "clear", POSTING_ALERT_ARG_SITE, {0}},
     {"channels_halted", "switch_set", POSTING_ALERT_ARG_CHANNEL, {0}}
 };
 
@@ -154,5 +161,7 @@ void posting_view_render_waiting_all(const posting_view_ctx *ctx) {
     fill_groups(ctx, &groups);
     posting_view_buf_cstr(&reply, "waiting_all:\n");
     append_wait_groups(&reply, ctx, &groups);
+    posting_view_append_needs(ctx, &reply);
+    if (reply.overflow) return;
     posting_view_send_text(ctx, (core_str_t){reply.data, reply.used}, 0);
 }

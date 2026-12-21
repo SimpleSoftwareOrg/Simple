@@ -100,5 +100,6 @@ void posting_view_render_period(const posting_view_ctx *ctx);
 void posting_view_render_simple(const posting_view_ctx *ctx);
 void posting_view_render_alerts(const posting_view_ctx *ctx);
 void posting_view_render_waiting_all(const posting_view_ctx *ctx);
+void posting_view_append_needs(const posting_view_ctx *ctx, posting_view_buf *buf);
 
 #endif

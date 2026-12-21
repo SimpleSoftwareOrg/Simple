@@ -13,6 +13,17 @@ static const char *const FIXED_REASONS[POSTING_ALERT_MAX + 1] = {
     "desk run stopped", "publication needs attention"
 };
 
+static const char *const STOP_ACTIONS[12] = {
+    "none", "Fix the playbook or its content.", "Wait for the console lock to be released.",
+    "Fix the precondition and clear the stop.", "Sign in at the console.",
+    "Clear the challenge or consent prompt at the console and clear the stop.",
+    "Check the control at the console and clear the stop.",
+    "Inspect the unexpected screen or popup at the console and clear the stop.",
+    "Fix the preview and clear the stop.", "Check the submit gate and clear the stop.",
+    "Check the screen at the console and clear the stop.",
+    "Check the guest and network, then clear the stop."
+};
+
 static const char *const WAIT_REASONS[6] = {
     "none", "manual channel", "unknown unresolved", "login or challenge", "auth failed", "desk content"
 };
@@ -33,18 +44,23 @@ static const char *const DESK_STOP_REASONS[12] = {
 
 static const char *const DEFAULT_ACTIONS[POSTING_ALERT_MAX + 1] = {
     "review", "approve", "resolve_unknown", "resolve_unknown", "switch_set", "refresh_auth",
-    "withdraw", "withdraw", "manual_posted", "desk_claim", "desk_report", "withdraw"
+    "withdraw", "withdraw", "manual_posted", "desk_claim", "clear", "withdraw"
 };
 
 static const uint8_t DEFAULT_ARGS[POSTING_ALERT_MAX + 1] = {
     POSTING_ALERT_ARG_PUB, POSTING_ALERT_ARG_POST, POSTING_ALERT_ARG_PUB, POSTING_ALERT_ARG_PUB,
     POSTING_ALERT_ARG_CHANNEL, POSTING_ALERT_ARG_CHANNEL, POSTING_ALERT_ARG_POST, POSTING_ALERT_ARG_POST,
-    POSTING_ALERT_ARG_PUB, POSTING_ALERT_ARG_JOB, POSTING_ALERT_ARG_JOB, POSTING_ALERT_ARG_POST
+    POSTING_ALERT_ARG_PUB, POSTING_ALERT_ARG_JOB, POSTING_ALERT_ARG_SITE, POSTING_ALERT_ARG_POST
 };
 
 static const char *const WAIT_ACTION_NAMES[6] = {
     "review", "manual_posted", "resolve_unknown", "complete_challenge", "refresh_auth", "fix_desk_content"
 };
+
+const char *posting_alerts_stop_action_text(uint8_t reason) {
+    if (reason == 0 || reason > ASSIST_STOP_IO) return STOP_ACTIONS[0];
+    return STOP_ACTIONS[reason];
+}
 
 const char *posting_alerts_kind_name(uint8_t kind) {
     if (kind == 0 || kind > POSTING_ALERT_MAX) return "unknown";

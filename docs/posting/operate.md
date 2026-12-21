@@ -15,7 +15,7 @@ The `inbox` tool actions are not reachable through the club endpoint yet because
 | Part | State today | Notes and exact limits |
 |---|---|---|
 | `systems/posting` (`editorial`, `channels`, `assist`) | works in tests with twins | Linked and served in `apps/club` |
-| `posting` people tools (`posting_waiting`..`posting_where`, `alerts`, `waiting_all`) | works in tests | No `unschedule`; use `withdraw` or `schedule` |
+| `posting` people tools (`posting_waiting`..`posting_where`, `alerts`, `waiting_all`, `clear`) | works in tests | No `unschedule`; use `withdraw` or `schedule` |
 | `posting` owner setup (`posting_setup`, `chan_setup`, `desk_setup`) | works in tests with twins | Seeded active owner email required |
 | API channel `telegram` (`service` 1) | works in tests with twins | Plain text only; no `parse_mode`; `CHECK`/refresh refused |
 | API channel `viber` (`service` 2) | refuses every send | `lib/io/httpsx` always writes `Authorization: `, not `X-Viber-Auth-Token` |
@@ -24,7 +24,7 @@ The `inbox` tool actions are not reachable through the club endpoint yet because
 | API channel `instagram` (`service` 5) | works in tests with twins | Graph `v21.0` two-step; image required; 20-mention cap |
 | Auto token refresh on HTTP 401 in `chan_sync` | not built | `chan_sync` classifies refresh answers but does not trigger refresh |
 | Live edit or delete of `pub_live` posts | not built | `drafting` flags live changes; no automatic edit/delete call leaves |
-| Alerts (`posting_alerts`) | works in tests with twins | `alerts` lists open alerts and `waiting_all` summarizes waits; `notify.raise` is not emitted |
+| Alerts (`posting_alerts`) | works in tests with twins | One open `desk_stopped` alert per `(site, reason)`; `where` and `waiting_all` list it and approver `clear` closes it; `notify.raise` is not emitted |
 | Manual channel module (`assist.manual`) | works in tests with twins | No MCP tool action wraps pack reading, link recording, or close |
 | Desk server actions (`desk_claim`, `desk_report`, `desk_renew`) | works in tests with twins | Jobs with `image_count > 0` refused with `bad_content` |
 | Desk application (`apps/desk`, `desk_worker`) | works in tests with twins | Separate app; not linked into `apps/club` |
@@ -174,12 +174,15 @@ Post text and event text are always treated as data and never parsed as commands
 | `schedule` (`posting_schedule`) | editor (`2`) | `post_id`, `due_utc` (UTC seconds) | Schedules approved post or reschedules scheduled post |
 | `where` (`posting_where`) | reader (`1+`) | `event_id` (32 hex) | Lists channels, post states, pub states, and live links for one event |
 | `alerts` (`posting_alerts`) | reader (`1+`) | `offset?` (`0..6144`), `limit?` (`1..16`) | Open alerts newest first with kind, subject, reason, times, action |
-| `waiting_all` (`posting_waiting_all`) | reader (`1+`) | none | Inline summary of drafts, waiting pubs, unknowns, manual packs, desk stops, halted channels |
+| `waiting_all` (`posting_waiting_all`) | reader (`1+`) | none | Inline summary of drafts, waiting pubs, unknowns, manual packs, desk stops, halted channels and per-site open stops |
+| `clear` (`posting_clear`) | approver | `site_id` (alias `site`) `1..65535`, `stop_reason` (alias `reason`) `1..11` | Closes the open desk stop for that site and reason and answers `Cleared stop site_id=<n> reason=<n>` |
 
 `reject` reasons: `1` declined, `2` quiet day, `3` term, `4` cadence. `withdraw` reasons: `1` person, `2` removed, `3` cancelled, `4` superseded.
 No `unschedule` action exists. Use `withdraw` to stop a scheduled post or `schedule` to move its time.
 Long answers from `waiting`, `where`, and `approve_period` (> 16 rows or > 4,096 B) return `list_blob: <sha256> bytes=<len>`.
-`alerts` pages the same way; `waiting_all` stays inline.
+`alerts` pages the same way; `waiting_all` stays inline. An open desk stop keeps one alert per `(site, reason)`; `alerts`
+shows `site=`, `event=` and `action=clear site_id=... reason=...`, and `waiting_all` adds up to 16 `needs_person` lines
+with site, plain reason, `since_utc`, event id, the clear action and one plain sentence per reason.
 
 **What "stale" means:** an approved, scheduled, or draft post loses its approval when the source event changes,
 when an image URL changes under the same variant name, or when its route or channel is disabled.
@@ -250,6 +253,8 @@ The desk itself calls only `posting_desk_claim` (`{}`), `posting_desk_renew` (`j
 `posting_desk_report` (`job_id`, `pub_id`, `lease_seq`, `result`, `stop_reason`, `submitted`, `evidence_hashes`,
 optional `reason` <= 64 B and `url` <= 512 B).
 Lease expiry moves the publication to `unknown` (`reason = 5`) and refuses the old lease with `lease_lost`.
+A `stopped` report opens one desk-stop alert per mapped `(site_id, stop_reason)` until an approver calls
+`posting_clear`; `where` and `waiting_all` show the site, reason and clear action while it is open.
 
 ### Settings file (`--settings PATH`)
 
@@ -493,6 +498,7 @@ Checked against: `systems/posting/editorial/posting_ask/README.md`, `posting_set
 | `reading.md` §7: keep disclosure flag across edits | `reply_edit` keeps it; owner `reply_rewrite` (new hash) clears it |
 | `reading.md` §1/§8: 7 d draft / 90 d reply sweeps; 1..365 d | No sweep in `mail.replies`; `inbox_retention_set` caps 1..30 / 1..7 d |
 | `desk_jobs/README.md` vs `desk_setup`: single `desk_identity` | `desk_setup` and `desk_ask` use an allow-list of up to 16 callers (`assist.desk_caller_set`) |
+| `desk.md` §5/§8: stops close through the desk clear spool only | Club MCP `posting_clear` (approver) also closes the open stop alert per `(site, reason)` and records the person |
 
 Checked against: `docs/posting/README.md`, `docs/posting/channels.md`, `docs/posting/desk.md`, `docs/posting/publish.md`,
 `docs/posting/reading.md`, `systems/posting/system/README.md`, `systems/posting/assist/desk_jobs/README.md`,

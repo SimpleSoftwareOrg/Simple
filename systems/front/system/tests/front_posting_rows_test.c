@@ -7,7 +7,7 @@
 enum {
     POSTING_FAMILY_INDEX = 20,
     POSTING_ACTION_INDEX = 161,
-    POSTING_ACTION_COUNT = 38,
+    POSTING_ACTION_COUNT = 39,
     CONTENT_PREV_INDEX = 160,
     POSTING_BIND_INDEX = 6,
     POSTING_SERVE_INSTANCE = 1
@@ -90,6 +90,8 @@ static const declare_action posting_expected[POSTING_ACTION_COUNT] = {
      .summary = "Summarize counts, oldest age and resolving action for everything waiting for a person."},
     {.family = "posting", .name = "status", .tool = "posting_status",
      .summary = "Show each channel's mode, switch, halt reason, last success and last failure."},
+    {.family = "posting", .name = "clear", .tool = "posting_clear",
+     .summary = "Clear an open desk stop for a site and reason after handling it at the console."},
 };
 
 static void front_posting_rows_family_pinned(ctest_t *test) {
@@ -125,7 +127,7 @@ static void front_posting_rows_bind_pinned(ctest_t *test) {
 
 static void front_posting_rows_totals_pinned(ctest_t *test) {
     CHECK_EQ_U64(test, FRONT_FAMILIES, 21);
-    CHECK_EQ_U64(test, FRONT_ACTIONS, 199);
+    CHECK_EQ_U64(test, FRONT_ACTIONS, 200);
     CHECK_EQ_U64(test, front_table.family_count, FRONT_FAMILIES);
     CHECK_EQ_U64(test, front_table.action_count, FRONT_ACTIONS);
 }

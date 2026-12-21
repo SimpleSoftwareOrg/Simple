@@ -130,6 +130,22 @@ static void t_limits_hold_stated_values(ctest_t *test) {
     CHECK_EQ_U64(test, EDITORIAL_CHANNEL_NAME_MAX, 32);
 }
 
+static void t_posting_tools_hold_stated_values(ctest_t *test) {
+    CHECK_EQ_U64(test, POSTING_TOOL_WAITING, 0);
+    CHECK_EQ_U64(test, POSTING_TOOL_SHOW, 1);
+    CHECK_EQ_U64(test, POSTING_TOOL_EDIT, 2);
+    CHECK_EQ_U64(test, POSTING_TOOL_APPROVE, 3);
+    CHECK_EQ_U64(test, POSTING_TOOL_APPROVE_PERIOD, 4);
+    CHECK_EQ_U64(test, POSTING_TOOL_REJECT, 5);
+    CHECK_EQ_U64(test, POSTING_TOOL_WITHDRAW, 6);
+    CHECK_EQ_U64(test, POSTING_TOOL_SCHEDULE, 7);
+    CHECK_EQ_U64(test, POSTING_TOOL_WHERE, 8);
+    CHECK_EQ_U64(test, POSTING_TOOL_ALERTS, 19);
+    CHECK_EQ_U64(test, POSTING_TOOL_WAITING_ALL, 20);
+    CHECK_EQ_U64(test, POSTING_TOOL_CLEAR, 21);
+    CHECK_EQ_U64(test, POSTING_TOOL_UNKNOWN, 22);
+}
+
 static bool fixed_valid(const ev_entry *entry, const void *value, size_t bytes) {
     memset(payload, 0, sizeof payload);
     memcpy(payload, value, bytes);
@@ -326,4 +342,5 @@ CTEST_SUITE("editorial_values",
             {"request_entries_accept_out_of_range_business_fields",
              t_request_entries_accept_out_of_range_business_fields},
             {"drafting_entry_bounds_enforced", t_drafting_entry_bounds_enforced},
-            {"handoff_entry_bounds_enforced", t_handoff_entry_bounds_enforced})
+            {"handoff_entry_bounds_enforced", t_handoff_entry_bounds_enforced},
+            {"posting_tools_hold_stated_values", t_posting_tools_hold_stated_values})

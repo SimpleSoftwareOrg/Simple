@@ -364,8 +364,80 @@ static void t_posting_view_waiting_all_alert_groups(ctest_t *test) {
     view_ren_alert_fold(ASSIST_JOB_REPORTED, &report, sizeof report, POSTING_VIEW_BENCH_BASE_US - 20000000);
     view_ren_alert_fold(CHANNELS_ALERT, &alert, sizeof alert, POSTING_VIEW_BENCH_BASE_US - 10000000);
     CHECK_EQ_I64(test, posting_view_bench_render(&view_ren_bench, &ans, NULL, 0), EVTEST_OK);
-    CHECK(test, strstr(view_ren_bench.rendered, "desk_runs count=1 oldest_age_s=20 action=desk_report job_id=40000000000000000000000000000002") != NULL);
+    CHECK(test, strstr(view_ren_bench.rendered, "desk_runs count=1 oldest_age_s=20 action=clear site_id=7 reason=4") != NULL);
     CHECK(test, strstr(view_ren_bench.rendered, "channels_halted count=1 oldest_age_s=10 action=switch_set channel=4") != NULL);
+}
+
+static void view_ren_seed_desk_stop(uint32_t post_num, int64_t time_us) {
+    assist_desk_site_set site = {.site_id = 23u, .channel = 7u, .flags = 0u};
+    assist_job_opened job = {.channel = 7u, .revision = 1u, .playbook_name_bytes = 1u};
+    assist_job_reported report = {.channel = 7u, .result = 4u, .stop_reason = 4u};
+    uint8_t job_id[16], pub_id[16];
+    posting_view_bench_id(job_id, 0x40u, post_num);
+    posting_view_bench_id(pub_id, 0x30u, post_num);
+    memcpy(job.job_id, job_id, 16);
+    memcpy(job.pub_id, pub_id, 16);
+    posting_view_bench_id(job.post_id, 0x10u, post_num);
+    job.playbook_name[0] = 'p';
+    view_ren_alert_fold(ASSIST_DESK_SITE_SET, &site, sizeof site, time_us - 3000000);
+    view_ren_alert_fold(ASSIST_JOB_OPENED, &job, sizeof job, time_us - 2000000);
+    memcpy(report.job_id, job_id, 16);
+    memcpy(report.pub_id, pub_id, 16);
+    view_ren_alert_fold(ASSIST_JOB_REPORTED, &report, sizeof report, time_us - 1000000);
+}
+
+static void view_ren_check_desk_alert(ctest_t *test, const char *hex_event) {
+    char expected[256];
+    CHECK(test, strstr(view_ren_bench.rendered, "alerts: 1 dropped=0\n") != NULL);
+    CHECK(test, strstr(view_ren_bench.rendered, "kind=desk_stopped") != NULL);
+    CHECK(test, strstr(view_ren_bench.rendered, "site=23") != NULL);
+    (void)snprintf(expected, sizeof expected, "event=%s", hex_event);
+    CHECK(test, strstr(view_ren_bench.rendered, expected) != NULL);
+    CHECK(test, strstr(view_ren_bench.rendered, "reason=sign-in needed") != NULL);
+    CHECK(test, strstr(view_ren_bench.rendered, "action=clear site_id=23 reason=4") != NULL);
+}
+
+static void t_posting_view_alerts_show_desk_place_and_clear(ctest_t *test) {
+    editorial_posting_answered ans = {.call = {.ticket = {.conn = 1, .person = 1, .caller = 1},
+                                               .address = {.system = 1, .slot = 1}},
+                                      .action = 19, .outcome = 1, .count = 16};
+    posting_view_bench_post_spec post_spec = {.num = 4, .channel = 7, .state = 3, .text = "Post",
+                                              .stamp_us = POSTING_VIEW_BENCH_BASE_US};
+    uint8_t event_id[16];
+    char hex_event[33];
+    posting_view_ren_open(test);
+    posting_view_bench_seed_post(&post_spec);
+    posting_view_bench_id(event_id, 0x20u, 4u);
+    posting_view_bench_hex(event_id, 16u, hex_event);
+    view_ren_seed_desk_stop(4u, POSTING_VIEW_BENCH_BASE_US);
+    CHECK_EQ_I64(test, posting_view_bench_render(&view_ren_bench, &ans, NULL, 0), EVTEST_OK);
+    view_ren_check_desk_alert(test, hex_event);
+}
+
+static void view_ren_check_desk_needs(ctest_t *test, const char *hex_event) {
+    char expected[256];
+    CHECK(test, strstr(view_ren_bench.rendered, "needs_person site=23 reason=sign-in needed since_utc=") != NULL);
+    (void)snprintf(expected, sizeof expected, "event=%s action=clear site_id=23 reason=4 do=Sign in at the console.",
+                   hex_event);
+    CHECK(test, strstr(view_ren_bench.rendered, expected) != NULL);
+    CHECK(test, strstr(view_ren_bench.rendered, "desk_runs count=1 oldest_age_s=1 action=clear site_id=23 reason=4") != NULL);
+}
+
+static void t_posting_view_waiting_all_lists_needs_per_site(ctest_t *test) {
+    editorial_posting_answered ans = {.call = {.ticket = {.conn = 1, .person = 1, .caller = 1},
+                                               .address = {.system = 1, .slot = 1}},
+                                      .action = 20, .outcome = 1};
+    posting_view_bench_post_spec post_spec = {.num = 4, .channel = 7, .state = 3, .text = "Post",
+                                              .stamp_us = POSTING_VIEW_BENCH_BASE_US};
+    uint8_t event_id[16];
+    char hex_event[33];
+    posting_view_ren_open(test);
+    posting_view_bench_seed_post(&post_spec);
+    posting_view_bench_id(event_id, 0x20u, 4u);
+    posting_view_bench_hex(event_id, 16u, hex_event);
+    view_ren_seed_desk_stop(4u, POSTING_VIEW_BENCH_BASE_US);
+    CHECK_EQ_I64(test, posting_view_bench_render(&view_ren_bench, &ans, NULL, 0), EVTEST_OK);
+    view_ren_check_desk_needs(test, hex_event);
 }
 
 CTEST_SUITE("posting_view_render",
@@ -379,4 +451,6 @@ CTEST_SUITE("posting_view_render",
             {"alerts_newest_first_and_actions", t_posting_view_alerts_newest_first_and_actions},
             {"alerts_switch_to_blob", t_posting_view_alerts_switch_to_blob},
             {"waiting_all_groups_and_small_with_full_tables", t_posting_view_waiting_all_groups_and_small_with_full_tables},
-            {"waiting_all_alert_groups", t_posting_view_waiting_all_alert_groups})
+            {"waiting_all_alert_groups", t_posting_view_waiting_all_alert_groups},
+            {"alerts_show_desk_place_and_clear", t_posting_view_alerts_show_desk_place_and_clear},
+            {"waiting_all_lists_needs_per_site", t_posting_view_waiting_all_lists_needs_per_site})

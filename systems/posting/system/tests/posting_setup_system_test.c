@@ -316,9 +316,8 @@ static void posting_setup_sys_approve_and_schedule(ctest_t *test, const uint8_t 
     CHECK_EQ_U64(test, sys_env.reply_err, 0u);
 }
 
-static void posting_setup_sys_check_tool_rows(ctest_t *test, const declare_table *editorial,
-                                              const declare_table *channels, const declare_table *assist) {
-    CHECK_EQ_U64(test, editorial->tool_count, 21u);
+static void posting_setup_sys_check_tool_rows(ctest_t *test, const declare_table *editorial, const declare_table *channels, const declare_table *assist) {
+    CHECK_EQ_U64(test, editorial->tool_count, 22u);
     CHECK_EQ_U64(test, editorial->action_count, 0u);
     CHECK_EQ_U64(test, editorial->family_count, 0u);
     CHECK_EQ_U64(test, channels->tool_count, 4u);
@@ -335,6 +334,7 @@ static void posting_setup_sys_check_tool_rows(ctest_t *test, const declare_table
     }
     CHECK_EQ_STR(test, editorial->tools[19].name, "posting_alerts");
     CHECK_EQ_STR(test, editorial->tools[20].name, "posting_waiting_all");
+    CHECK_EQ_STR(test, editorial->tools[21].name, "posting_clear");
     for (uint16_t idx = 0u; idx < 3u; idx++) {
         CHECK_EQ_STR(test, channels->tools[idx].name, chan_setup_tool_rows[idx].name);
         CHECK_EQ_STR(test, assist->tools[idx].name, assist_desk_tool_rows[idx].name);

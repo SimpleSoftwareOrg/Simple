@@ -70,6 +70,20 @@ static void posting_alerts_close_post_withdrawn(const uint8_t post_id[16]) {
     posting_alerts_close_fold(EDITORIAL_POST_WITHDRAWN, &event, 32u, 9000000000);
 }
 
+static void posting_alerts_close_clear(uint16_t site_id, uint8_t reason, uint32_t person, int64_t time_us) {
+    editorial_desk_cleared event = {.person = person, .site_id = site_id, .reason = reason};
+    posting_alerts_close_fold(EDITORIAL_DESK_CLEARED, &event, sizeof event, time_us);
+}
+
+static const posting_alert_record *posting_alerts_close_desk(uint16_t site_id, uint8_t reason, uint8_t active) {
+    for (uint32_t slot = 0; slot < POSTING_ALERTS_CAP; slot++) {
+        const posting_alert_record *record = &close_state.records[slot];
+        if (record->kind != POSTING_ALERT_DESK_STOPPED || record->active != active) continue;
+        if (record->site_id == site_id && record->reason == reason) return record;
+    }
+    return NULL;
+}
+
 static void posting_alerts_close_pub_live(const uint8_t pub_id[16], uint8_t channel) {
     editorial_pub_live live = {.channel = channel, .actor = 1u, .confirmed = 1u};
     memcpy(live.pub_id, pub_id, 16);
@@ -249,7 +263,6 @@ static void t_desk_job_and_stopped_close(ctest_t *test) {
     uint8_t pub_id[16], post_id[16], job_id[16];
     assist_job_reported report = {.channel = 7u, .result = 1u};
     assist_lease_expired expired = {.channel = 7u};
-    assist_job_reported stopped = {.channel = 7u, .result = 4u, .stop_reason = 4u};
     posting_alerts_init(&close_state);
     posting_alerts_close_id(pub_id, 0x30u, 6u);
     posting_alerts_close_id(post_id, 0x10u, 6u);
@@ -264,13 +277,27 @@ static void t_desk_job_and_stopped_close(ctest_t *test) {
     memcpy(expired.pub_id, pub_id, 16);
     posting_alerts_close_fold(ASSIST_LEASE_EXPIRED, &expired, sizeof expired, 3000000000);
     CHECK_EQ_U64(test, posting_alerts_close_count(POSTING_ALERT_DESK_JOB), 0);
+}
+
+static void t_desk_stopped_closes_only_on_clear(ctest_t *test) {
+    uint8_t pub_id[16], post_id[16], job_id[16];
+    assist_job_reported stopped = {.channel = 7u, .result = 4u, .stop_reason = 4u};
+    const posting_alert_record *record;
+    posting_alerts_init(&close_state);
+    posting_alerts_close_id(pub_id, 0x30u, 6u);
+    posting_alerts_close_id(post_id, 0x10u, 6u);
+    posting_alerts_close_id(job_id, 0x40u, 6u);
     posting_alerts_close_raise_job(job_id, pub_id, post_id);
     memcpy(stopped.job_id, job_id, 16);
     memcpy(stopped.pub_id, pub_id, 16);
     posting_alerts_close_fold(ASSIST_JOB_REPORTED, &stopped, sizeof stopped, 4000000000);
-    CHECK_EQ_U64(test, posting_alerts_close_count(POSTING_ALERT_DESK_STOPPED), 1);
+    CHECK(test, posting_alerts_close_desk(7u, 4u, 1u) != NULL);
     posting_alerts_close_pub_live(pub_id, 7u);
-    CHECK_EQ_U64(test, posting_alerts_close_count(POSTING_ALERT_DESK_STOPPED), 0);
+    CHECK(test, posting_alerts_close_desk(7u, 4u, 1u) != NULL);
+    posting_alerts_close_clear(7u, 4u, 9u, 5000000000);
+    record = posting_alerts_close_desk(7u, 4u, 0u);
+    CHECK(test, record != NULL);
+    if (record != NULL) CHECK_EQ_U64(test, record->person, 9u);
 }
 
 static void t_pub_attention_closes_on_live_failed_withdrawn(ctest_t *test) {
@@ -322,6 +349,7 @@ CTEST_SUITE("posting_alerts_close",
             {"manual_pack_closes_on_link_closed_and_publication",
              t_manual_pack_closes_on_link_closed_and_publication},
             {"desk_job_and_stopped_close", t_desk_job_and_stopped_close},
+            {"desk_stopped_closes_only_on_clear", t_desk_stopped_closes_only_on_clear},
             {"pub_attention_closes_on_live_failed_withdrawn", t_pub_attention_closes_on_live_failed_withdrawn},
             {"post_gone_stays_open_on_confirmed_and_closes_on_withdraw",
              t_post_gone_stays_open_on_confirmed_and_closes_on_withdraw})

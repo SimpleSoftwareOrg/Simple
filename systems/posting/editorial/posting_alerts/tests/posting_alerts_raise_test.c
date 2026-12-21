@@ -1,3 +1,4 @@
+#include <stddef.h>
 #include <stdint.h>
 #include <string.h>
 
@@ -45,7 +46,9 @@ static const posting_alert_record *posting_alerts_raise_find(uint8_t kind, const
 static void t_layout_and_limits_are_pinned(ctest_t *test) {
     CHECK_EQ_U64(test, sizeof(posting_alert_record), 64);
     CHECK_EQ_U64(test, sizeof(posting_alert_link), 56);
-    CHECK_EQ_U64(test, sizeof(posting_alerts_state), 90144);
+    CHECK_EQ_U64(test, sizeof(posting_alerts_state), 90176);
+    CHECK_EQ_U64(test, offsetof(posting_alert_record, site_id), 58);
+    CHECK_EQ_U64(test, offsetof(posting_alert_record, person), 60);
     CHECK_EQ_U64(test, POSTING_ALERTS_CAP, 512);
     CHECK_EQ_U64(test, POSTING_ALERT_MAX, 11);
     CHECK_EQ_U64(test, posting_alerts_severity(POSTING_ALERT_DESK_JOB), 1);
@@ -157,29 +160,80 @@ static void t_manual_raise(ctest_t *test) {
     CHECK(test, record != NULL && record->post_id[0] == post_id[0]);
 }
 
-static void t_desk_raise(ctest_t *test) {
-    uint8_t pub_id[16], post_id[16], job_id[16];
-    assist_job_opened job = {.channel = 7u, .revision = 1u, .playbook_name_bytes = 1u};
-    assist_job_reported report = {.channel = 7u, .result = 4u, .stop_reason = 4u};
-    const posting_alert_record *record;
-    posting_alerts_init(&raise_state);
-    posting_alerts_raise_id(pub_id, 0x30u, 8u);
-    posting_alerts_raise_id(post_id, 0x10u, 8u);
-    posting_alerts_raise_id(job_id, 0x40u, 8u);
+static const posting_alert_record *raise_find_desk(uint16_t site_id, uint8_t reason) {
+    for (uint32_t slot = 0; slot < POSTING_ALERTS_CAP; slot++) {
+        const posting_alert_record *record = &raise_state.records[slot];
+        if (record->active == 0 || record->kind != POSTING_ALERT_DESK_STOPPED) continue;
+        if (record->site_id == site_id && record->reason == reason) return record;
+    }
+    return NULL;
+}
+
+static void raise_desk_setup_job(uint32_t num, uint8_t channel, const uint8_t post_id[16],
+                                 const uint8_t job_id[16]) {
+    uint8_t pub_id[16];
+    assist_job_opened job = {.channel = channel, .revision = 1u, .playbook_name_bytes = 1u};
+    posting_alerts_raise_id(pub_id, 0x30u, num);
     memcpy(job.job_id, job_id, 16);
     memcpy(job.pub_id, pub_id, 16);
     memcpy(job.post_id, post_id, 16);
     job.playbook_name[0] = 'p';
-    CHECK(test, posting_alerts_raise_fold(ASSIST_JOB_OPENED, &job, sizeof job, 1200000000));
-    record = posting_alerts_raise_find(POSTING_ALERT_DESK_JOB, job_id);
-    CHECK(test, record != NULL);
-    if (record != NULL) CHECK_EQ_U64(test, record->severity, 1);
+    (void)posting_alerts_raise_fold(ASSIST_JOB_OPENED, &job, sizeof job, 1200000000);
+}
+
+static void raise_desk_report(uint32_t num, const uint8_t job_id[16], uint8_t reason, int64_t time_us) {
+    uint8_t pub_id[16];
+    assist_job_reported report = {.channel = 7u, .result = 4u, .stop_reason = reason};
+    posting_alerts_raise_id(pub_id, 0x30u, num);
     memcpy(report.job_id, job_id, 16);
     memcpy(report.pub_id, pub_id, 16);
-    CHECK(test, posting_alerts_raise_fold(ASSIST_JOB_REPORTED, &report, sizeof report, 1300000000));
-    record = posting_alerts_raise_find(POSTING_ALERT_DESK_STOPPED, job_id);
+    (void)posting_alerts_raise_fold(ASSIST_JOB_REPORTED, &report, sizeof report, time_us);
+}
+
+static void raise_desk_first(ctest_t *test, const uint8_t post_one[16], const uint8_t job_one[16]) {
+    const posting_alert_record *record;
+    raise_desk_setup_job(8u, 7u, post_one, job_one);
+    record = posting_alerts_raise_find(POSTING_ALERT_DESK_JOB, job_one);
     CHECK(test, record != NULL);
-    if (record != NULL) CHECK_EQ_U64(test, record->reason, 4);
+    if (record != NULL) CHECK_EQ_U64(test, record->severity, 1);
+    raise_desk_report(8u, job_one, 4u, 1300000000);
+    record = raise_find_desk(23u, 4u);
+    CHECK(test, record != NULL);
+    if (record != NULL) {
+        CHECK_EQ_U64(test, record->count, 1);
+        CHECK_EQ_MEM(test, record->post_id, 16, post_one, 16);
+    }
+}
+
+static void raise_desk_repeat(ctest_t *test, const uint8_t post_two[16], const uint8_t job_two[16]) {
+    const posting_alert_record *record;
+    raise_desk_setup_job(9u, 7u, post_two, job_two);
+    raise_desk_report(9u, job_two, 4u, 1400000000);
+    record = raise_find_desk(23u, 4u);
+    CHECK(test, record != NULL);
+    if (record != NULL) {
+        CHECK_EQ_U64(test, record->count, 2);
+        CHECK_EQ_I64(test, record->first_us, 1300000000);
+        CHECK_EQ_I64(test, record->last_us, 1400000000);
+        CHECK_EQ_MEM(test, record->post_id, 16, post_two, 16);
+    }
+    raise_desk_report(9u, job_two, 5u, 1500000000);
+    CHECK(test, raise_find_desk(23u, 5u) != NULL);
+    CHECK_EQ_STR(test, posting_alerts_stop_action_text(4u), "Sign in at the console.");
+    CHECK_EQ_STR(test, posting_alerts_action(POSTING_ALERT_DESK_STOPPED, 4u, true).name, "clear");
+}
+
+static void t_desk_raise(ctest_t *test) {
+    uint8_t post_one[16], post_two[16], job_one[16], job_two[16];
+    assist_desk_site_set site = {.site_id = 23u, .channel = 7u, .flags = 1u};
+    posting_alerts_init(&raise_state);
+    posting_alerts_raise_id(post_one, 0x10u, 8u);
+    posting_alerts_raise_id(post_two, 0x10u, 9u);
+    posting_alerts_raise_id(job_one, 0x40u, 8u);
+    posting_alerts_raise_id(job_two, 0x40u, 9u);
+    CHECK(test, posting_alerts_raise_fold(ASSIST_DESK_SITE_SET, &site, sizeof site, 1000000000));
+    raise_desk_first(test, post_one, job_one);
+    raise_desk_repeat(test, post_two, job_two);
 }
 
 static void t_pub_attention_raise(ctest_t *test) {

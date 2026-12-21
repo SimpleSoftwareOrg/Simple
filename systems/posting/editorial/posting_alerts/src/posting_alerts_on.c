@@ -94,6 +94,14 @@ static bool copy_pub_attention(posting_alerts_state *state, const ev_head *head,
     return true;
 }
 
+static bool copy_desk_cleared(posting_alerts_state *state, const ev_head *head, const unsigned char *payload) {
+    editorial_desk_cleared event;
+    if (short_payload(head, sizeof event)) return false;
+    memcpy(&event, payload, sizeof event);
+    posting_alerts_list_on_desk_cleared(state, head, &event);
+    return true;
+}
+
 static bool copy_channel_set(posting_alerts_state *state, const ev_head *head, const unsigned char *payload) {
     editorial_channel_set event;
     if (short_payload(head, sizeof event)) return false;
@@ -122,6 +130,7 @@ static bool dispatch_pubs(posting_alerts_state *state, const ev_head *head, cons
     case EDITORIAL_PUB_WAITS_PERSON: return copy_pub_waits(state, head, payload);
     case EDITORIAL_PUB_ATTENTION_NEEDED: return copy_pub_attention(state, head, payload);
     case EDITORIAL_CHANNEL_SET: return copy_channel_set(state, head, payload);
+    case EDITORIAL_DESK_CLEARED: return copy_desk_cleared(state, head, payload);
     default: return false;
     }
 }
@@ -216,6 +225,14 @@ static bool copy_job_reported(posting_alerts_state *state, const ev_head *head, 
     return true;
 }
 
+static bool copy_desk_site_set(posting_alerts_state *state, const ev_head *head, const unsigned char *payload) {
+    assist_desk_site_set event;
+    if (short_payload(head, sizeof event)) return false;
+    memcpy(&event, payload, sizeof event);
+    posting_alerts_list_on_desk_site_set(state, head, &event);
+    return true;
+}
+
 static bool copy_lease_expired(posting_alerts_state *state, const ev_head *head, const unsigned char *payload) {
     assist_lease_expired event;
     if (short_payload(head, sizeof event)) return false;
@@ -233,6 +250,7 @@ static bool dispatch_assist(posting_alerts_state *state, const ev_head *head, co
     case ASSIST_JOB_OPENED: return copy_job_opened(state, head, payload);
     case ASSIST_JOB_REPORTED: return copy_job_reported(state, head, payload);
     case ASSIST_LEASE_EXPIRED: return copy_lease_expired(state, head, payload);
+    case ASSIST_DESK_SITE_SET: return copy_desk_site_set(state, head, payload);
     default: return false;
     }
 }

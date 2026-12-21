@@ -41,6 +41,7 @@ static const ev_emit posting_ask_call_asked_emits[] = {
     {.kind = EDITORIAL_REJECT_WANTED, .most = 1, .entry = &editorial_reject_wanted_entry},
     {.kind = EDITORIAL_WITHDRAW_WANTED, .most = 1, .entry = &editorial_withdraw_wanted_entry},
     {.kind = EDITORIAL_SCHEDULE_WANTED, .most = 1, .entry = &editorial_schedule_wanted_entry},
+    {.kind = EDITORIAL_DESK_CLEARED, .most = 1, .entry = &editorial_desk_cleared_entry},
     {.kind = EDITORIAL_POSTING_ANSWERED, .most = 1, .entry = &editorial_posting_answered_entry},
     {.kind = EDITORIAL_POSTING_AUDITED, .most = 1, .entry = &editorial_posting_audited_entry},
 };
@@ -172,6 +173,14 @@ unsigned char *posting_ask_emit_posting_answered(ev_out *out, const editorial_po
 
 bool posting_ask_emit_posting_audited(ev_out *out, const editorial_posting_audited *event) {
     unsigned char *payload = ev_reserve(out, EDITORIAL_POSTING_AUDITED, sizeof *event);
+    if (payload == NULL) return false;
+    memcpy(payload, event, sizeof *event);
+    ev_commit(out);
+    return true;
+}
+
+bool posting_ask_emit_desk_cleared(ev_out *out, const editorial_desk_cleared *event) {
+    unsigned char *payload = ev_reserve(out, EDITORIAL_DESK_CLEARED, sizeof *event);
     if (payload == NULL) return false;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);

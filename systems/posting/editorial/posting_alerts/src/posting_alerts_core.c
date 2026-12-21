@@ -74,6 +74,7 @@ static void update_existing(posting_alert_record *record, const posting_alert_ra
     record->last_us = req->time_us;
     record->reason = req->reason;
     record->channel = req->channel;
+    record->site_id = req->site_id;
     if (!posting_alerts_zero(req->post_id, EDITORIAL_ID_BYTES)) {
         memcpy(record->post_id, req->post_id, EDITORIAL_ID_BYTES);
     }
@@ -90,6 +91,7 @@ static void fill_new(posting_alert_record *record, const posting_alert_raise_req
     }
     record->count = 1u;
     record->channel = req->channel;
+    record->site_id = req->site_id;
     record->kind = req->kind;
     record->reason = req->reason;
     record->severity = posting_alerts_severity(req->kind);
@@ -134,7 +136,7 @@ static bool closes_with_post(uint8_t kind) {
     return kind == POSTING_ALERT_DRAFT_WAIT || kind == POSTING_ALERT_PUB_WAIT ||
            kind == POSTING_ALERT_UNKNOWN_GAVE_UP || kind == POSTING_ALERT_POST_GONE ||
            kind == POSTING_ALERT_REJECTED_AFTER || kind == POSTING_ALERT_MANUAL_PACK ||
-           kind == POSTING_ALERT_DESK_STOPPED || kind == POSTING_ALERT_PUB_ATTENTION;
+           kind == POSTING_ALERT_PUB_ATTENTION;
 }
 
 void posting_alerts_close_post(posting_alerts_state *state, const uint8_t post_id[EDITORIAL_ID_BYTES]) {
@@ -158,9 +160,6 @@ void posting_alerts_close_pub(posting_alerts_state *state, const uint8_t pub_id[
         posting_alert_record *record = &state->records[slot];
         if (record->active == 0) continue;
         if (pub_subject_kind(record->kind) && memcmp(record->subject, pub_id, EDITORIAL_ID_BYTES) == 0) {
-            record->active = 0;
-        } else if (record->kind == POSTING_ALERT_DESK_STOPPED &&
-                   posting_alerts_linked_pub_is(state, record->subject, pub_id)) {
             record->active = 0;
         }
     }

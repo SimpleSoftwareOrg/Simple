@@ -53,16 +53,50 @@ static bool view_channel_askable(const posting_view_ctx *ctx, uint8_t channel) {
     return channel_info.desc.enabled != 0u;
 }
 
-static void format_where_marks(const posting_view_ctx *ctx, posting_view_buf *buf,
-                               const publications_channel_view *item) {
-    int64_t gone_utc = 0;
+static const posting_alert_record *view_desk_alert(const posting_view_ctx *ctx,
+                                                   const uint8_t post_id[EDITORIAL_ID_BYTES]) {
+    const posting_alert_record *best = NULL;
+    if (ctx->facts.alerts == NULL || post_id == NULL) return NULL;
+    for (uint32_t slot = 0; slot < POSTING_ALERTS_CAP; slot++) {
+        const posting_alert_record *record = &ctx->facts.alerts->records[slot];
+        if (record->active == 0 || record->kind != POSTING_ALERT_DESK_STOPPED) continue;
+        if (memcmp(record->post_id, post_id, EDITORIAL_ID_BYTES) != 0) continue;
+        if (best == NULL || record->last_us > best->last_us) best = record;
+    }
+    return best;
+}
+
+static void format_where_alert_reason(posting_view_buf *buf, const posting_alert_record *alert) {
+    posting_view_buf_cstr(buf, " reason=");
+    posting_view_buf_cstr(buf, posting_alerts_reason_text(POSTING_ALERT_DESK_STOPPED, alert->reason));
+    posting_view_buf_cstr(buf, " site=");
+    posting_view_buf_u64(buf, alert->site_id);
+}
+
+static void format_where_wait(const posting_view_ctx *ctx, posting_view_buf *buf,
+                              const publications_channel_view *item,
+                              const uint8_t post_id[EDITORIAL_ID_BYTES]) {
+    const posting_alert_record *alert = view_desk_alert(ctx, post_id);
     if (item->state == EDITORIAL_PUB_WAITS_PERSON_STATE) {
+        posting_view_buf_cstr(buf, " waits for a person");
+        if (alert != NULL) { format_where_alert_reason(buf, alert); return; }
         const publications_record *record = publications_by_id(ctx->facts.pubs, item->pub_id);
         uint8_t reason = record != NULL ? record->reason : 0u;
         posting_view_buf_cstr(buf, " reason=");
         posting_view_buf_cstr(buf, posting_alerts_reason_text(POSTING_ALERT_PUB_WAIT, reason));
         return;
     }
+    if (item->state == EDITORIAL_PUB_FAILED_STATE && alert != NULL) {
+        posting_view_buf_cstr(buf, " waits for a person");
+        format_where_alert_reason(buf, alert);
+    }
+}
+
+static void format_where_marks(const posting_view_ctx *ctx, posting_view_buf *buf,
+                               const publications_channel_view *item,
+                               const uint8_t post_id[EDITORIAL_ID_BYTES]) {
+    int64_t gone_utc = 0;
+    format_where_wait(ctx, buf, item, post_id);
     if (item->state != EDITORIAL_PUB_LIVE_STATE) return;
     if (pub_marks_gone_utc(ctx->facts.marks, item->pub_id, item->channel, &gone_utc)) {
         posting_view_buf_cstr(buf, " gone=1 gone_utc=");
@@ -84,7 +118,7 @@ static void format_where_pub(const posting_view_ctx *ctx, posting_view_buf *buf,
     posting_view_buf_cstr(buf, posting_view_pub_state_name(item->state));
     posting_view_buf_cstr(buf, " confirmed=");
     posting_view_buf_u64(buf, item->confirmed);
-    format_where_marks(ctx, buf, item);
+    format_where_marks(ctx, buf, item, entry->post_id);
     if (item->url.len > 0 && item->url.ptr != NULL) {
         posting_view_buf_cstr(buf, " address=");
         posting_view_buf_plain(buf, item->url.ptr, item->url.len);

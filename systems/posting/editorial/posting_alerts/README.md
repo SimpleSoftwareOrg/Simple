@@ -2,8 +2,10 @@
 
 Pure state module for the `posting` system's own list of open alerts in subsystem `editorial` (scope 1).
 It folds the alert-raising and alert-closing entries of `editorial`, `channels`, and `assist` into one bounded
-table, one record per `(kind, subject)`, and serves the `alerts` and `waiting_all` views. It holds no writable
-data, does no I/O, reads no clock, allocates nothing, and calls no other module.
+table, one record per `(kind, subject)`, and serves the `alerts` and `waiting_all` views. A desk stop is keyed
+by its encoded `(site_id, reason)` subject, not by a desk job id, so one open alert covers every job for that site
+and reason until a person clears it. It holds no writable data, does no I/O, reads no clock, allocates nothing, and
+calls no other module.
 
 The subsystem is `editorial` because `posting_ask` and `posting_view` live there and read this selector directly.
 Every folded entry of `channels` and `assist` is external, so the composition root binds them on fold-only slots
@@ -38,7 +40,7 @@ exists.
 | `rejected_after` | 7 | person | publication id | `C.alert` 6 | `E.pub_live`, `E.pub_failed`, `E.post_withdrawn` |
 | `manual_pack` | 8 | person | publication id | `A.manual_alerted` | `A.manual_link_recorded`,`A.manual_closed`,`E.pub_live`,`E.pub_failed`,`E.post_withdrawn` |
 | `desk_job` | 9 | info | desk job id | `A.job_opened` | `A.job_reported`, `A.lease_expired` |
-| `desk_stopped` | 10 | person | desk job id | `A.job_reported` result 4 | `A.job_reported` other, `E.pub_live`, `E.pub_failed`, `E.post_withdrawn` |
+| `desk_stopped` | 10 | person | `(site_id, reason)` encoded | `A.job_reported` result 4, reason 1..11 | `E.desk_cleared` for that site and reason |
 | `pub_attention` | 11 | person | publication id | `E.pub_attention_needed` | `E.pub_live`, `E.pub_failed`, `E.post_withdrawn` |
 
 `E.`, `C.`, and `A.` stand for the `editorial.`, `channels.`, and `assist.` catalogs. `on` means `enabled = 1`;
@@ -46,9 +48,12 @@ exists.
 
 A later `C.confirmed` (present again) keeps a gone publication's `editorial.pub_marks` mark and its `post_gone` alert
 open until a person acts.
-A channel subject is 16 bytes with the channel number in byte 0 and zeros after. A repeat of the same cause updates
-`last_us` and increments `count` (saturating at `UINT32_MAX`); it never adds a second record. An alert carries no
-post text and no message text.
+A channel subject is 16 bytes with the channel number in byte 0 and zeros after. A desk-stop subject is 16 bytes
+with the 16-bit `site_id` little-endian in bytes `0..1`, the stop reason in byte `2`, and zeros after. The site of a
+stop is folded from `assist.desk_site_set` per channel, defaulting to the channel number when unset. A repeat of the
+same cause updates `last_us` and increments `count` (saturating at `UINT32_MAX`); it never adds a second record.
+Closing a desk stop records the clearing `person` on the inactive record. An alert carries no post text and no
+message text.
 
 ## Actions and reasons
 
@@ -58,20 +63,21 @@ reason in plain words, first and last UTC seconds, count, and the resolving acti
 `approve post_id=...`, `edit post_id=...`, `manual_posted pub_id=...`, `resolve_unknown pub_id=...`,
 `complete_challenge pub_id=...`, `refresh_auth pub_id=...`, `fix_desk_content pub_id=...`, `review pub_id=...`,
 `switch_set channel=...`, `refresh_auth channel=...`, `withdraw post_id=...`, `desk_claim job_id=...`, or
-`desk_report job_id=...`.
+`clear site_id=... reason=...`. A `desk_stopped` row also prints `site=...` and the event id of its post.
 
 `waiting_all` is one small answer with six groups: drafts to approve, publications waiting for a person, unknown
 outcomes, manual packs, desk runs that need a person, and channels halted. Each group gives its count, the age in
-seconds of the oldest item, and the resolving action with its argument. It always stays inline and never emits a
-blob.
+seconds of the oldest item, and the resolving action with its argument. Up to 16 open desk stops are then listed per
+site as `needs_person site=... reason=... since_utc=... event=... action=clear site_id=... reason=... do=<sentence>`,
+followed by `needs_person_more=N` when more are open. It always stays inline and never emits a blob.
 
 ## Limits and failure cases
 
 - Alert records: 512 (`POSTING_ALERTS_CAP`); a full table drops the oldest lowest-severity alert and counts it.
 - Publication and job link ring: 1,024 entries (`POSTING_ALERTS_LINKS`); the oldest link is overwritten.
-- Record size: 64 bytes; link size: 56 bytes; state size: 90,144 bytes.
+- Record size: 64 bytes; link size: 56 bytes; state size: 90,176 bytes, ending with the 16-entry channel-to-site map.
 - Invalid stored fields (wrong length, zero subject, channel outside 1..16, reason or result outside range,
-  non-zero reserved byte) are ignored and increment `unapplied`.
+  site id zero or outside 1..65535, non-zero reserved byte) are ignored and increment `unapplied`.
 - Unknown event kinds are ignored and increment `unapplied`.
 
 ## Files
@@ -86,6 +92,7 @@ blob.
 | `src/posting_alerts_fold_editorial.c` | editorial event folds |
 | `src/posting_alerts_fold_channels.c` | channel event folds |
 | `src/posting_alerts_fold_assist.c` | manual and desk job folds |
+| `src/posting_alerts_site.c` | desk site map, desk-stop subject, and clear fold |
 | `tests/posting_alerts_raise_test.c` | layout, every raising event, repeat, invalid stored event |
 | `tests/posting_alerts_close_test.c` | every closing event of every kind |
 | `tests/posting_alerts_capacity_test.c` | full table, severity drop order, dropped count, repeat on full table |

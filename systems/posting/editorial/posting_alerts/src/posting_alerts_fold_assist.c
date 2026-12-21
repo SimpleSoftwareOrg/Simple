@@ -104,11 +104,27 @@ static bool job_report_valid(const ev_head *head, const assist_job_reported *eve
            job_report_values_valid(event);
 }
 
+static void raise_desk_stopped(posting_alerts_state *state, const ev_head *head,
+                               const assist_job_reported *event,
+                               const uint8_t post_id[EDITORIAL_ID_BYTES]) {
+    uint8_t subject[EDITORIAL_ID_BYTES];
+    uint16_t site_id = posting_alerts_site_of(state, event->channel);
+    posting_alert_raise_req req;
+    if (event->stop_reason < ASSIST_STOP_PLAYBOOK || event->stop_reason > ASSIST_STOP_IO) {
+        posting_alerts_note_unapplied(state);
+        return;
+    }
+    posting_alerts_desk_subject(site_id, event->stop_reason, subject);
+    req = (posting_alert_raise_req){.subject = subject, .post_id = post_id, .time_us = head->time_us,
+                                    .kind = POSTING_ALERT_DESK_STOPPED, .channel = event->channel,
+                                    .reason = event->stop_reason, .site_id = site_id};
+    posting_alerts_raise(state, &req);
+}
+
 void posting_alerts_list_on_job_reported(posting_alerts_state *state, const ev_head *head,
                                                    const assist_job_reported *event) {
     const posting_alert_link *link;
     uint8_t post_id[EDITORIAL_ID_BYTES] = {0};
-    posting_alert_raise_req req;
     if (!job_report_valid(head, event)) {
         posting_alerts_note_unapplied(state);
         return;
@@ -116,14 +132,7 @@ void posting_alerts_list_on_job_reported(posting_alerts_state *state, const ev_h
     link = posting_alerts_link_find(state, POSTING_ALERT_LINK_JOB, event->job_id);
     if (link != NULL) memcpy(post_id, link->post_id, EDITORIAL_ID_BYTES);
     posting_alerts_close_subject(state, POSTING_ALERT_DESK_JOB, event->job_id);
-    if (event->result != ASSIST_RESULT_STOPPED) {
-        posting_alerts_close_subject(state, POSTING_ALERT_DESK_STOPPED, event->job_id);
-        return;
-    }
-    req = (posting_alert_raise_req){.subject = event->job_id, .post_id = post_id, .time_us = head->time_us,
-                                    .kind = POSTING_ALERT_DESK_STOPPED, .channel = event->channel,
-                                    .reason = event->stop_reason};
-    posting_alerts_raise(state, &req);
+    if (event->result == ASSIST_RESULT_STOPPED) raise_desk_stopped(state, head, event, post_id);
 }
 
 void posting_alerts_list_on_lease_expired(posting_alerts_state *state, const ev_head *head,

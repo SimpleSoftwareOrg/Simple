@@ -26,6 +26,7 @@ static const ev_entry *const editorial_entries[] = {
     &io_blob_close_entry, &editorial_posting_approver_set_entry, &editorial_posting_editor_set_entry,
     &editorial_posting_audited_entry, &editorial_posting_answered_entry, &editorial_posting_edit_blob_entry,
     &editorial_setup_audited_entry, &editorial_setup_show_wanted_entry, &io_blob_stored_entry,
+    &editorial_desk_cleared_entry,
 };
 
 static const ev_catalog *const editorial_libraries[] = {

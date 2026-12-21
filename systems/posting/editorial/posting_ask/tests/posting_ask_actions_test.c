@@ -374,6 +374,64 @@ static void t_posting_ask_alerts_action(ctest_t *test) {
     CHECK_EQ_U64(test, ans.reason, 35);
 }
 
+static void t_posting_ask_clear_action(ctest_t *test) {
+    editorial_posting_answered ans;
+    editorial_posting_audited audit;
+    editorial_desk_cleared cleared;
+    posting_ask_bench_call call = {.tool = 21, .caller = 1, .person = 6, .args = "{\"site_id\":23,\"reason\":4}"};
+    posting_ask_act_setup(test);
+    CHECK_EQ_I64(test, posting_ask_bench_set_editor(&ask_act_bench, 6, 2), EVTEST_OK);
+    CHECK_EQ_I64(test, posting_ask_bench_ask(&ask_act_bench, &call), EVTEST_OK);
+    CHECK(test, posting_ask_bench_answer(&ask_act_bench, &ans));
+    CHECK_EQ_U64(test, ans.outcome, 2);
+    CHECK_EQ_U64(test, ans.reason, 32);
+    call.person = 5;
+    CHECK_EQ_I64(test, posting_ask_bench_ask(&ask_act_bench, &call), EVTEST_OK);
+    CHECK(test, posting_ask_bench_answer(&ask_act_bench, &ans));
+    CHECK_EQ_U64(test, ans.outcome, 1);
+    CHECK_EQ_U64(test, ans.action, 21);
+    CHECK_EQ_U64(test, ans.revision, 23);
+    CHECK_EQ_U64(test, ans.count, 4);
+    CHECK(test, posting_ask_bench_cleared(&ask_act_bench, &cleared));
+    CHECK_EQ_U64(test, cleared.person, 5);
+    CHECK_EQ_U64(test, cleared.site_id, 23);
+    CHECK_EQ_U64(test, cleared.reason, 4);
+    CHECK(test, posting_ask_bench_audit(&ask_act_bench, &audit));
+    CHECK_EQ_U64(test, audit.action, 21);
+}
+
+static void t_posting_ask_clear_aliases_and_bounds(ctest_t *test) {
+    editorial_posting_answered ans;
+    posting_ask_bench_call call = {.tool = 21, .caller = 1, .person = 5,
+                                   .args = "{\"site\":23,\"stop_reason\":4}"};
+    posting_ask_act_setup(test);
+    CHECK_EQ_I64(test, posting_ask_bench_ask(&ask_act_bench, &call), EVTEST_OK);
+    CHECK(test, posting_ask_bench_answer(&ask_act_bench, &ans));
+    CHECK_EQ_U64(test, ans.outcome, 1);
+    call.args = "{\"site_id\":0,\"reason\":4}";
+    CHECK_EQ_I64(test, posting_ask_bench_ask(&ask_act_bench, &call), EVTEST_OK);
+    CHECK(test, posting_ask_bench_answer(&ask_act_bench, &ans));
+    CHECK_EQ_U64(test, ans.outcome, 4);
+    CHECK_EQ_U64(test, ans.reason, 35);
+}
+
+static void t_posting_ask_unknown_tool_runs_no_clear(ctest_t *test) {
+    editorial_posting_answered answered;
+    editorial_posting_audited audited;
+    posting_ask_bench_call call = {.tool = 22, .caller = 1, .person = 5,
+                                   .args = "{\"site_id\":23,\"reason\":4}"};
+    posting_ask_act_setup(test);
+    CHECK_EQ_I64(test, posting_ask_bench_ask(&ask_act_bench, &call), EVTEST_OK);
+    CHECK(test, posting_ask_bench_answer(&ask_act_bench, &answered));
+    CHECK_EQ_U64(test, answered.outcome, 2);
+    CHECK_EQ_U64(test, answered.reason, 33);
+    CHECK_EQ_U64(test, answered.action, 22);
+    CHECK_EQ_U64(test, posting_ask_bench_count(&ask_act_bench, EDITORIAL_DESK_CLEARED), 0);
+    CHECK(test, posting_ask_bench_audit(&ask_act_bench, &audited));
+    CHECK_EQ_U64(test, audited.action, 22);
+    CHECK_EQ_U64(test, audited.reason, 33);
+}
+
 static void t_posting_ask_waiting_all_action_and_roles(ctest_t *test) {
     editorial_posting_answered ans;
     posting_ask_bench_call call = {.tool = 20, .caller = 1, .person = 6, .args = "{}"};
@@ -409,4 +467,7 @@ CTEST_SUITE("posting_ask_actions",
             {"desk_too_long_and_typeable", t_posting_ask_desk_too_long_and_typeable},
             {"desk_period_refusal_keeps_api", t_posting_ask_desk_period_refusal_keeps_api},
             {"alerts_action", t_posting_ask_alerts_action},
+            {"clear_action", t_posting_ask_clear_action},
+            {"clear_aliases_and_bounds", t_posting_ask_clear_aliases_and_bounds},
+            {"unknown_tool_runs_no_clear", t_posting_ask_unknown_tool_runs_no_clear},
             {"waiting_all_action_and_roles", t_posting_ask_waiting_all_action_and_roles})

@@ -76,7 +76,7 @@ static void t_posting_ask_revocation_and_unknown_tool(ctest_t *test) {
     posting_ask_acc_expect_reason(test, &call, 2, 32);
     CHECK_EQ_I64(test, posting_ask_bench_set_editor(&ask_acc_bench, 21, 0), EVTEST_OK);
     CHECK_EQ_U64(test, posting_ask_role_of(posting_ask_bench_access(), 21), 0);
-    call.tool = 21;
+    call.tool = 22;
     posting_ask_acc_expect_reason(test, &call, 2, 33);
 }
 

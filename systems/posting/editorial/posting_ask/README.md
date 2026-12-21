@@ -5,7 +5,8 @@ It checks caller class, role, approver rights, JSON arguments, hashes, cut field
 then emits typed `editorial.*_wanted` requests, one `editorial.posting_answered` for `posting_view`, and one
 metadata-only `editorial.posting_audited` entry per call.
 
-Tool family: `posting` (tools 0..8 in `editorial_posting_table.c`; tools 19 and 20 are `alerts` and `waiting_all`).
+Tool family: `posting` (tools 0..8 in `editorial_posting_table.c`; tools 19, 20, and 21 are `alerts`, `waiting_all`,
+and `clear`).
 
 | Index | Tool | Action | Right required | Emits on accept |
 |---:|---|---|---|---|
@@ -20,6 +21,7 @@ Tool family: `posting` (tools 0..8 in `editorial_posting_table.c`; tools 19 and 
 | 8 | `posting_where` | `where` | reader (1+) | `posting_answered`, `posting_audited` |
 | 19 | `posting_alerts` | `alerts` | reader (1+) | `posting_answered`, `posting_audited` |
 | 20 | `posting_waiting_all` | `waiting_all` | reader (1+) | `posting_answered`, `posting_audited` |
+| 21 | `posting_clear` | `clear` | approver right | `desk_cleared`, `posting_answered`, `posting_audited` |
 
 `unschedule` is not implemented because `editorial.schedule`, `editorial.posts`, and `docs/posting/records.md`
 define no unschedule transition; use `withdraw` to stop a scheduled post or `schedule` to move its time.
@@ -30,8 +32,8 @@ define no unschedule transition; use `withdraw` to stop a scheduled post or `sch
 - `editorial.posting_editor_set` sets `role` per person (`0` none, `1` reader, `2` editor; cap 128).
   Empty list means nobody may read or edit.
 - `editorial.posting_approver_set` grants or revokes the separate approver right (`enabled` 0 or 1; cap 64).
-  Empty list means nobody may approve. An editor without the approver right is refused on `approve` and
-  `approve_period`.
+  Empty list means nobody may approve. An editor without the approver right is refused on `approve`,
+  `approve_period`, and `clear`.
 
 ## Blob reference handoff for `edit`
 
@@ -44,7 +46,9 @@ the blob bytes before emitting `editorial.edit_wanted`.
 
 Every completed call writes one `editorial.posting_audited` event (32 B): `post_id` (or zero for lists, period
 approvals, and `where`), `call_conn`, `person`, `action`, `caller`, `outcome` (1 allowed, 2 refused, 3 not found,
-4 invalid), and `reason`. No post text, note, or argument text is ever written to the audit record.
+4 invalid), and `reason`. `action` is the posting tool number, 21 for `clear`, and 22 for an unknown tool number.
+Audit records written before `clear` with action 21 were unknown tools and stay read as `clear`. No post text,
+note, or argument text is ever written to the audit record.
 
 ## Text is data
 
@@ -117,6 +121,10 @@ Arguments are strict JSON objects with closed key lists; IDs and hashes require 
 - `approve_period`: at most 64 `(post_id, content_hash)` pairs per call; no duplicate `post_id`s.
 - `edit`: text blob 0..8,192 bytes; optional `images` 0..4 variant names (1..32 bytes of `[a-z0-9-]`).
 - `reject` / `withdraw`: optional `reason_code` 1..4 (default 1); optional `note` 0..512 bytes.
+- `clear`: `site_id` (alias `site`) 1..65535 and `stop_reason` (alias `reason`) 1..11; emits one
+  `editorial.desk_cleared` with the caller person, site id, and reason, and answers
+  `Cleared stop site_id=<n> reason=<n>` with `revision` site id and `count` reason. The published schema names
+  `site_id` and `stop_reason`.
 - `approve` and `approve_period`: for a post routed to a desk-mode channel (`mode == 3`), check the field object via
   `publications_check_desk_post` (`posting_desk_json_build`). Untypeable posts are refused with reason `50`, the count
   in `revision` (clamped in `count`), and the static first field name in `tail`; oversized objects return reason `51`.

@@ -130,6 +130,14 @@ static void render_schedule_simple(posting_view_buf *buf, const posting_view_ctx
     posting_view_buf_raw(buf, "\n", 1u);
 }
 
+static void render_clear_simple(posting_view_buf *buf, const posting_view_ctx *ctx) {
+    posting_view_buf_cstr(buf, "Cleared stop site_id=");
+    posting_view_buf_u64(buf, ctx->answer->revision);
+    posting_view_buf_cstr(buf, " reason=");
+    posting_view_buf_u64(buf, ctx->answer->count);
+    posting_view_buf_raw(buf, "\n", 1u);
+}
+
 void posting_view_render_simple(const posting_view_ctx *ctx) {
     posting_view_buf reply = {.data = ctx->scratch->reply_buf, .cap = POSTING_VIEW_REPLY_MAX};
     uint8_t action = ctx->answer->action;
@@ -137,6 +145,8 @@ void posting_view_render_simple(const posting_view_ctx *ctx) {
         render_edit_simple(&reply, ctx);
     } else if (action == POSTING_TOOL_SCHEDULE) {
         render_schedule_simple(&reply, ctx);
+    } else if (action == POSTING_TOOL_CLEAR) {
+        render_clear_simple(&reply, ctx);
     } else {
         const char *verb = action == POSTING_TOOL_APPROVE ? "Approved post "
                            : (action == POSTING_TOOL_REJECT ? "Rejected post " : "Withdrawn post ");

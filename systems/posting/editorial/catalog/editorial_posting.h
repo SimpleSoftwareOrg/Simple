@@ -21,7 +21,8 @@ enum {
     EDITORIAL_POSTING_EDIT_BLOB = EDITORIAL_SCOPE * EV_SCOPE_KINDS + 56,
     EDITORIAL_SETUP_AUDITED = EDITORIAL_SCOPE * EV_SCOPE_KINDS + 57,
     EDITORIAL_SETUP_SHOW_WANTED = EDITORIAL_SCOPE * EV_SCOPE_KINDS + 58,
-    EDITORIAL_IO_BLOB_STORED = EDITORIAL_SCOPE * EV_SCOPE_KINDS + 59
+    EDITORIAL_IO_BLOB_STORED = EDITORIAL_SCOPE * EV_SCOPE_KINDS + 59,
+    EDITORIAL_DESK_CLEARED = EDITORIAL_SCOPE * EV_SCOPE_KINDS + 60
 };
 
 enum {
@@ -38,7 +39,7 @@ enum {
     POSTING_TOOL_WAITING = 0, POSTING_TOOL_SHOW = 1, POSTING_TOOL_EDIT = 2,
     POSTING_TOOL_APPROVE = 3, POSTING_TOOL_APPROVE_PERIOD = 4, POSTING_TOOL_REJECT = 5,
     POSTING_TOOL_WITHDRAW = 6, POSTING_TOOL_SCHEDULE = 7, POSTING_TOOL_WHERE = 8,
-    POSTING_TOOL_ALERTS = 19, POSTING_TOOL_WAITING_ALL = 20, POSTING_TOOL_UNKNOWN = 21,
+    POSTING_TOOL_ALERTS = 19, POSTING_TOOL_WAITING_ALL = 20, POSTING_TOOL_CLEAR = 21, POSTING_TOOL_UNKNOWN = 22,
     POSTING_TOOLS = 9, POSTING_FAMILIES = 1,
     POSTING_ACTIONS = 9, POSTING_APPROVE_PERIOD_MAX = 64
 };
@@ -65,7 +66,8 @@ enum {
 enum {
     EDITORIAL_POSTING_APPROVER_BYTES = 8, EDITORIAL_POSTING_EDITOR_BYTES = 8,
     EDITORIAL_POSTING_AUDITED_BYTES = 32, EDITORIAL_POSTING_ANSWERED_BYTES = 96,
-    EDITORIAL_POSTING_TAIL_MAX = 4096, EDITORIAL_POSTING_EDIT_BLOB_BYTES = 216
+    EDITORIAL_POSTING_TAIL_MAX = 4096, EDITORIAL_POSTING_EDIT_BLOB_BYTES = 216,
+    EDITORIAL_DESK_CLEARED_BYTES = 8
 };
 
 typedef struct editorial_posting_approver_set { uint32_t person; uint8_t enabled; uint8_t reserved[3]; } editorial_posting_approver_set;
@@ -109,6 +111,13 @@ typedef struct editorial_posting_edit_blob {
     char images[EDITORIAL_IMAGES_BYTES];
 } editorial_posting_edit_blob;
 
+typedef struct editorial_desk_cleared {
+    uint32_t person;
+    uint16_t site_id;
+    uint8_t reason;
+    uint8_t reserved;
+} editorial_desk_cleared;
+
 typedef struct editorial_setup_audited {
     uint8_t value_hash[EDITORIAL_HASH_BYTES]; uint64_t call_conn; uint32_t person; uint16_t action;
     uint8_t caller; uint8_t setting_kind; uint8_t outcome; uint8_t reason; uint8_t reserved[6];
@@ -120,6 +129,9 @@ _Static_assert(sizeof(editorial_posting_editor_set) == EDITORIAL_POSTING_EDITOR_
 _Static_assert(sizeof(editorial_posting_audited) == EDITORIAL_POSTING_AUDITED_BYTES, "audited is 32 B");
 _Static_assert(sizeof(editorial_posting_answered) == EDITORIAL_POSTING_ANSWERED_BYTES, "answered is 96 B");
 _Static_assert(sizeof(editorial_posting_edit_blob) == EDITORIAL_POSTING_EDIT_BLOB_BYTES, "edit_blob is 216 B");
+_Static_assert(sizeof(editorial_desk_cleared) == EDITORIAL_DESK_CLEARED_BYTES, "desk_cleared is 8 B");
+_Static_assert(offsetof(editorial_desk_cleared, site_id) == 4, "desk_cleared.site_id at 4");
+_Static_assert(offsetof(editorial_desk_cleared, reason) == 6, "desk_cleared.reason at 6");
 _Static_assert(sizeof(editorial_setup_audited) == EDITORIAL_SETUP_AUDITED_BYTES, "setup_audited is 56 B");
 _Static_assert(sizeof(editorial_setup_show_wanted) == EDITORIAL_SETUP_SHOW_WANTED_BYTES, "setup_show_wanted is 40 B");
 
@@ -128,6 +140,7 @@ extern const ev_entry editorial_posting_editor_set_entry;
 extern const ev_entry editorial_posting_audited_entry;
 extern const ev_entry editorial_posting_answered_entry;
 extern const ev_entry editorial_posting_edit_blob_entry;
+extern const ev_entry editorial_desk_cleared_entry;
 extern const ev_entry editorial_setup_audited_entry;
 extern const ev_entry editorial_setup_show_wanted_entry;
 

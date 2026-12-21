@@ -37,6 +37,13 @@ static void t_posting_tool_layouts_pinned(ctest_t *test) {
     CHECK_EQ_U64(test, offsetof(editorial_posting_edit_blob, images), 88);
 }
 
+static void t_desk_cleared_layout_pinned(ctest_t *test) {
+    CHECK_EQ_U64(test, sizeof(editorial_desk_cleared), 8);
+    CHECK_EQ_U64(test, offsetof(editorial_desk_cleared, site_id), 4);
+    CHECK_EQ_U64(test, offsetof(editorial_desk_cleared, reason), 6);
+    CHECK_EQ_U64(test, offsetof(editorial_desk_cleared, reserved), 7);
+}
+
 static evcat_validity editorial_posting_check_val(const ev_entry *entry, const void *item, uint32_t len) {
     unsigned char raw[256];
     memcpy(raw, item, len);
@@ -73,6 +80,25 @@ static void t_posting_tool_bounds_checked(ctest_t *test) {
     CHECK_EQ_I64(test, editorial_posting_edit_blob_entry.border, EV_INTERNAL);
 }
 
+static void t_desk_cleared_bounds_checked(ctest_t *test) {
+    editorial_desk_cleared cleared = {.person = 5, .site_id = 65535, .reason = 11};
+    CHECK_EQ_I64(test, editorial_posting_check_val(&editorial_desk_cleared_entry, &cleared, sizeof cleared), EVCAT_VALID);
+    cleared.reason = 0;
+    CHECK_EQ_I64(test, editorial_posting_check_val(&editorial_desk_cleared_entry, &cleared, sizeof cleared),
+                 EVCAT_OUT_OF_RANGE);
+    cleared.reason = 12;
+    CHECK_EQ_I64(test, editorial_posting_check_val(&editorial_desk_cleared_entry, &cleared, sizeof cleared),
+                 EVCAT_OUT_OF_RANGE);
+    cleared.reason = 1;
+    cleared.site_id = 0;
+    CHECK_EQ_I64(test, editorial_posting_check_val(&editorial_desk_cleared_entry, &cleared, sizeof cleared),
+                 EVCAT_OUT_OF_RANGE);
+    cleared.site_id = 1;
+    cleared.person = 0;
+    CHECK_EQ_I64(test, editorial_posting_check_val(&editorial_desk_cleared_entry, &cleared, sizeof cleared),
+                 EVCAT_OUT_OF_RANGE);
+}
+
 static void t_posting_tool_table_valid_and_ordered(ctest_t *test) {
     CHECK_EQ_I64(test, declare_table_check(&posting_tool_table), DECLARE_FINE);
     CHECK_EQ_U64(test, posting_tool_table.tool_count, 9);
@@ -99,4 +125,6 @@ static void t_posting_tool_table_valid_and_ordered(ctest_t *test) {
 CTEST_SUITE("editorial_posting",
             {"posting_tool_layouts_pinned", t_posting_tool_layouts_pinned},
             {"posting_tool_bounds_checked", t_posting_tool_bounds_checked},
+            {"desk_cleared_layout_pinned", t_desk_cleared_layout_pinned},
+            {"desk_cleared_bounds_checked", t_desk_cleared_bounds_checked},
             {"posting_tool_table_valid_and_ordered", t_posting_tool_table_valid_and_ordered})

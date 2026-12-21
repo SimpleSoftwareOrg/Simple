@@ -26,15 +26,21 @@ It holds no state, performs no I/O, reads no clock, and renders every `editorial
 - `where`: lists channels, post states, publication states, and live addresses for one event, sorted by channel,
   language, and `post_id`. A live publication whose channel cannot be asked per `posting.content` prints
   `watch=unwatched (channel cannot be asked)`. A live publication with an `editorial.pub_marks` gone mark prints
-  `gone=1 gone_utc=<seconds>` and keeps its address. A `waits_person` publication prints `reason=<plain words>`
-  (`manual channel`, `unknown unresolved`, `login or challenge`, `auth failed`, `desk content`). More than 16 rows or
-  4,096 bytes moves to `list_blob` (max 512 rows / 65,480 bytes), so the answer stays small with every table full.
+  `gone=1 gone_utc=<seconds>` and keeps its address. A `waits_person` publication prints `waits for a person`
+  with `reason=<plain words>` and, when an open desk stop covers its post, `site=<site id>` using the stop's
+  reason; a `failed` publication with an open desk stop prints the same wait line. More than 16 rows or 4,096 bytes
+  moves to `list_blob` (max 512 rows / 65,480 bytes), so the answer stays small with every table full.
 - `alerts`: open alerts newest first with kind, subject, severity, plain reason words, first and last UTC seconds,
-  count, and resolving action with its argument by name. Paging uses `offset`/`limit` (1..16); more than 16 rows
-  or 4,096 bytes moves to `list_blob` (max 512 rows / 65,480 bytes), never including post or message text.
+  count, and resolving action with its argument by name. A `desk_stopped` row prints `site=<n> event=<32 hex>` and
+  `action=clear site_id=<n> reason=<n>`. Paging uses `offset`/`limit` (1..16); more than 16 rows or 4,096 bytes moves
+  to `list_blob` (max 512 rows / 65,480 bytes), never including post or message text.
 - `waiting_all`: one small inline answer grouped by drafts, publications waiting, unknown outcomes, manual packs,
   desk runs that need a person, and channels halted. Each group gives count, age of the oldest item, and resolving
-  action; it never emits a blob whatever the counts are. Inbox messages are not included.
+  action (`desk_runs` uses `clear site_id=<n> reason=<n>`). Up to 16 open desk stops follow as `needs_person`
+  lines with site, plain reason, `since_utc`, event id, `action=clear site_id=<n> reason=<n>`, and one plain action
+  sentence, then `needs_person_more=<n>` when more are open. It never emits a blob whatever the counts are. Inbox
+  messages are not included.
+- `clear`: `Cleared stop site_id=<n> reason=<n>`.
 - `approve_period`: shows `approved`, `refused`, and `unlisted_in_period` counts plus per-post results with plain
   refusal sentences; more than 16 pairs moves the per-post lines to `list_blob`.
 - Control bytes (`< 0x20` or `0x7F`) in displayed strings (language, variant names, live addresses) become spaces.

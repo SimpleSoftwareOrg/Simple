@@ -178,7 +178,7 @@ range field enabled 0 1
 range field person 1 4294967295
 range field role 0 2
 54 editorial.posting_audited ced2512895d9ef93ac9dfec354af2302c80f8e0b5c413b3f0fb694827eb55ab7
-range field action 0 21
+range field action 0 22
 range field caller 0 3
 range field outcome 1 4
 range field reason 0 63
@@ -189,7 +189,7 @@ range field call.address.system 1 16
 range field call.address.slot 1 5
 range field call.args_bytes 0 65472
 range field tail_bytes 0 4096
-range field action 0 21
+range field action 0 22
 range field outcome 1 5
 range field reason 0 63
 range field has_blob 0 1
@@ -219,4 +219,8 @@ range field section 0 5
 range field system 1 16
 range field source 1 2
 range field outcome 0 4
-head 60 90c03caf8639f3bf0a01aef20777e54b6cc902a2e1e154c515b49b980d7d7724
+60 editorial.desk_cleared f0373bf487911ec882429b6c59e565eb8827a0b3335e334875a10be4ea259402
+range field person 1 4294967295
+range field site_id 1 65535
+range field reason 1 11
+head 61 b018cc8b33e9a32ad51072b3ea8b942efb7ca10866c33fc36f2d8ef73ffed1b5

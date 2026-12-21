@@ -15,7 +15,7 @@ enum {
     POSTING_ALERTS_LINKS = 1024,
     POSTING_ALERTS_RECORD_BYTES = 64,
     POSTING_ALERTS_LINK_BYTES = 56,
-    POSTING_ALERTS_STATE_BYTES = 90144
+    POSTING_ALERTS_STATE_BYTES = 90176
 };
 
 enum {
@@ -43,7 +43,8 @@ enum {
     POSTING_ALERT_ARG_POST = 1,
     POSTING_ALERT_ARG_PUB = 2,
     POSTING_ALERT_ARG_CHANNEL = 3,
-    POSTING_ALERT_ARG_JOB = 4
+    POSTING_ALERT_ARG_JOB = 4,
+    POSTING_ALERT_ARG_SITE = 5
 };
 
 enum {
@@ -62,7 +63,9 @@ typedef struct posting_alert_record {
     uint8_t reason;
     uint8_t severity;
     uint8_t active;
-    uint8_t reserved[7];
+    uint8_t reserved;
+    uint16_t site_id;
+    uint32_t person;
 } posting_alert_record;
 
 typedef struct posting_alert_link {
@@ -88,6 +91,7 @@ typedef struct posting_alerts_state {
     uint32_t link_count;
     uint32_t link_head;
     uint32_t reserved[4];
+    uint16_t site_ids[EDITORIAL_CHANNELS_MAX];
 } posting_alerts_state;
 
 _Static_assert(sizeof(posting_alert_record) == POSTING_ALERTS_RECORD_BYTES, "an alert record is 64 bytes");
@@ -95,8 +99,11 @@ _Static_assert(offsetof(posting_alert_record, subject) == 16, "alert subject is 
 _Static_assert(offsetof(posting_alert_record, post_id) == 32, "alert post id is at 32");
 _Static_assert(offsetof(posting_alert_record, count) == 48, "alert count is at 48");
 _Static_assert(offsetof(posting_alert_record, active) == 56, "alert active is at 56");
+_Static_assert(offsetof(posting_alert_record, site_id) == 58, "alert site id is at 58");
+_Static_assert(offsetof(posting_alert_record, person) == 60, "alert person is at 60");
 _Static_assert(sizeof(posting_alert_link) == POSTING_ALERTS_LINK_BYTES, "an alert link is 56 bytes");
-_Static_assert(sizeof(posting_alerts_state) == POSTING_ALERTS_STATE_BYTES, "posting alerts state is 90144 bytes");
+_Static_assert(sizeof(posting_alerts_state) == POSTING_ALERTS_STATE_BYTES, "posting alerts state is 90176 bytes");
+_Static_assert(offsetof(posting_alerts_state, site_ids) == 90144, "alert site map is at 90144");
 _Static_assert(POSTING_ALERTS_STATE_BYTES <= EV_MAX_STATE_BYTES, "posting alerts state fits the runtime cap");
 
 extern const ev_module posting_alerts_module;
@@ -109,6 +116,8 @@ uint32_t posting_alerts_unapplied(const posting_alerts_state *state);
 uint8_t posting_alerts_severity(uint8_t kind);
 const char *posting_alerts_kind_name(uint8_t kind);
 const char *posting_alerts_reason_text(uint8_t kind, uint8_t reason);
+const char *posting_alerts_stop_action_text(uint8_t reason);
+uint16_t posting_alerts_site_of(const posting_alerts_state *state, uint8_t channel);
 posting_alert_action posting_alerts_action(uint8_t kind, uint8_t reason, bool has_post);
 
 #endif

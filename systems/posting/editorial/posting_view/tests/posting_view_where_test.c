@@ -138,7 +138,56 @@ static void t_where_stays_small_with_every_table_full(ctest_t *test) {
     CHECK(test, blob_len > 0u);
 }
 
+static void posting_view_where_seed_desk_stop(ctest_t *test, uint32_t post_num, uint8_t reason,
+                                             int64_t stamp_us) {
+    assist_desk_site_set site = {.site_id = 23u, .channel = 7u, .flags = 0u};
+    assist_job_opened job = {.channel = 7u, .revision = 1u, .playbook_name_bytes = 1u};
+    assist_job_reported report = {.channel = 7u, .result = 4u, .stop_reason = reason};
+    uint8_t job_id[16], pub_id[16];
+    ev_head head;
+    posting_view_bench_id(job_id, 0x40u, post_num);
+    posting_view_bench_id(pub_id, 0x30u, post_num);
+    memcpy(job.job_id, job_id, 16);
+    memcpy(job.pub_id, pub_id, 16);
+    memcpy(job.post_id, posting_view_bench_posts()->entries[post_num - 1u].post_id, 16);
+    job.playbook_name[0] = 'p';
+    memset(&head, 0, sizeof head);
+    head.kind = ASSIST_DESK_SITE_SET;
+    head.len = sizeof site;
+    head.time_us = stamp_us - 2000000;
+    CHECK(test, posting_alerts_fold(posting_view_bench_alerts(), &head, &site));
+    head.kind = ASSIST_JOB_OPENED;
+    head.len = sizeof job;
+    head.time_us = stamp_us - 1000000;
+    CHECK(test, posting_alerts_fold(posting_view_bench_alerts(), &head, &job));
+    memcpy(report.job_id, job_id, 16);
+    memcpy(report.pub_id, pub_id, 16);
+    head.kind = ASSIST_JOB_REPORTED;
+    head.len = sizeof report;
+    head.time_us = stamp_us;
+    CHECK(test, posting_alerts_fold(posting_view_bench_alerts(), &head, &report));
+}
+
+static void t_where_shows_desk_stop_wait_with_reason(ctest_t *test) {
+    editorial_posting_answered ans;
+    publications_book *pubs = posting_view_bench_pubs();
+    posting_view_where_open(test, &ans, 52u);
+    posting_view_where_seed_post(1u, 7u, 3u, ans.event_id);
+    posting_view_where_seed_post(2u, 7u, 3u, ans.event_id);
+    posting_view_where_seed_pub(1u, 7u, 4u, NULL);
+    posting_view_where_seed_pub(2u, 7u, 6u, NULL);
+    pubs->records[1].reason = 4u;
+    posting_view_where_seed_desk_stop(test, 1u, 4u, POSTING_VIEW_BENCH_BASE_US);
+    posting_view_where_seed_desk_stop(test, 2u, 7u, POSTING_VIEW_BENCH_BASE_US + 1000000);
+    CHECK_EQ_I64(test, posting_view_bench_render(&posting_view_where_bench, &ans, NULL, 0), EVTEST_OK);
+    CHECK(test, strstr(posting_view_where_bench.rendered, "state=failed") != NULL);
+    CHECK(test, strstr(posting_view_where_bench.rendered, "waits for a person reason=sign-in needed site=23") != NULL);
+    CHECK(test, strstr(posting_view_where_bench.rendered, "state=waits_person") != NULL);
+    CHECK(test, strstr(posting_view_where_bench.rendered, "reason=unexpected screen site=23") != NULL);
+}
+
 CTEST_SUITE("posting_view_where",
             {"where_shows_gone_and_unwatched", t_where_shows_gone_and_unwatched},
             {"where_shows_wait_reasons_in_plain_words", t_where_shows_wait_reasons_in_plain_words},
-            {"where_stays_small_with_every_table_full", t_where_stays_small_with_every_table_full})
+            {"where_stays_small_with_every_table_full", t_where_stays_small_with_every_table_full},
+            {"where_shows_desk_stop_wait_with_reason", t_where_shows_desk_stop_wait_with_reason})

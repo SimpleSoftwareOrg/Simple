@@ -1,6 +1,6 @@
 system 7 posting
 catalog posting 0 rt 2
-catalog posting 1 posting.editorial 60
+catalog posting 1 posting.editorial 61
 catalog posting 2 posting.channels 27
 catalog posting 4 posting.assist 26
 catalog posting 15 posting.foreign 13
@@ -31,6 +31,7 @@ declare posting 7 1 tool 17 posting_approvers_set
 declare posting 7 1 tool 18 posting_rule_set
 declare posting 7 1 tool 19 posting_alerts
 declare posting 7 1 tool 20 posting_waiting_all
+declare posting 7 1 tool 21 posting_clear
 declare posting 7 2 tool 0 posting_chan_setup_show
 declare posting 7 2 tool 1 posting_switch_set
 declare posting 7 2 tool 2 posting_watch_set

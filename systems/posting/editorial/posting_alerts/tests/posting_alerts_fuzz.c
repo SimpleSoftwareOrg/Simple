@@ -27,6 +27,8 @@ static assist_manual_closed fuzz_closed;
 static assist_job_opened fuzz_job;
 static assist_job_reported fuzz_report;
 static assist_lease_expired fuzz_expired;
+static assist_desk_site_set fuzz_site;
+static editorial_desk_cleared fuzz_cleared;
 
 static void fuzz_require(bool holds) {
     if (!holds) abort();
@@ -91,6 +93,8 @@ static void fuzz_prepare_manual(void) {
 }
 
 static void fuzz_prepare_desk(const uint8_t *source) {
+    uint16_t site_id = (uint16_t)(1u + source[1] % 255u);
+    uint8_t reason = (uint8_t)(1u + source[4] % 11u);
     memset(&fuzz_job, 0, sizeof fuzz_job);
     memcpy(fuzz_job.job_id, fuzz_job_id, 16); memcpy(fuzz_job.pub_id, fuzz_pub_id, 16);
     memcpy(fuzz_job.post_id, fuzz_post_id, 16); fuzz_job.channel = 7u; fuzz_job.revision = 1u;
@@ -98,10 +102,15 @@ static void fuzz_prepare_desk(const uint8_t *source) {
     memset(&fuzz_report, 0, sizeof fuzz_report);
     memcpy(fuzz_report.job_id, fuzz_job_id, 16); memcpy(fuzz_report.pub_id, fuzz_pub_id, 16);
     fuzz_report.channel = 7u; fuzz_report.result = (uint8_t)(1u + source[3] % 4u);
-    fuzz_report.stop_reason = (uint8_t)(source[4] % 12u);
+    fuzz_report.stop_reason = reason;
     memset(&fuzz_expired, 0, sizeof fuzz_expired);
     memcpy(fuzz_expired.job_id, fuzz_job_id, 16); memcpy(fuzz_expired.pub_id, fuzz_pub_id, 16);
     fuzz_expired.channel = 7u;
+    memset(&fuzz_site, 0, sizeof fuzz_site);
+    fuzz_site.channel = 7u; fuzz_site.site_id = site_id; fuzz_site.flags = (uint8_t)(source[5] % 4u);
+    memset(&fuzz_cleared, 0, sizeof fuzz_cleared);
+    fuzz_cleared.person = (uint32_t)(1u + source[6] % 8u); fuzz_cleared.site_id = site_id;
+    fuzz_cleared.reason = reason;
 }
 
 static void fuzz_prepare_channels(const uint8_t *source) {
@@ -155,7 +164,9 @@ static void fuzz_assist(uint8_t selector, int64_t time_us) {
     if (selector == 3u) { (void)fuzz_fold(ASSIST_MANUAL_CLOSED, &fuzz_closed, sizeof fuzz_closed, time_us); return; }
     if (selector == 4u) { (void)fuzz_fold(ASSIST_JOB_OPENED, &fuzz_job, sizeof fuzz_job, time_us); return; }
     if (selector == 5u) { (void)fuzz_fold(ASSIST_JOB_REPORTED, &fuzz_report, sizeof fuzz_report, time_us); return; }
-    (void)fuzz_fold(ASSIST_LEASE_EXPIRED, &fuzz_expired, sizeof fuzz_expired, time_us);
+    if (selector == 6u) { (void)fuzz_fold(ASSIST_LEASE_EXPIRED, &fuzz_expired, sizeof fuzz_expired, time_us); return; }
+    if (selector == 7u) { (void)fuzz_fold(ASSIST_DESK_SITE_SET, &fuzz_site, sizeof fuzz_site, time_us); return; }
+    (void)fuzz_fold(EDITORIAL_DESK_CLEARED, &fuzz_cleared, sizeof fuzz_cleared, time_us);
 }
 
 static void fuzz_check_state(void) {
@@ -172,7 +183,7 @@ static void fuzz_check_state(void) {
 }
 
 static void fuzz_one_step(const uint8_t *source, uint32_t step) {
-    uint8_t selector = (uint8_t)(source[0] % 23u);
+    uint8_t selector = (uint8_t)(source[0] % 25u);
     int64_t time_us = (int64_t)(step + 1u) * 1000000;
     fuzz_id(fuzz_post_id, 0x10u, source, 8u);
     fuzz_id(fuzz_pub_id, 0x30u, source, 8u);

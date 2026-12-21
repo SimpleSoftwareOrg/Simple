@@ -55,11 +55,26 @@ static bool alert_post_present(const uint8_t post_id[EDITORIAL_ID_BYTES]) {
     return false;
 }
 
-static void format_alert_identity(posting_view_buf *buf, const posting_alert_record *record) {
+static void format_alert_place(posting_view_buf *buf, const posting_view_ctx *ctx,
+                               const posting_alert_record *record) {
+    const posts_entry *entry;
+    if (record->kind != POSTING_ALERT_DESK_STOPPED) return;
+    posting_view_buf_cstr(buf, " site=");
+    posting_view_buf_u64(buf, record->site_id);
+    entry = posts_find(ctx->facts.posts, record->post_id);
+    if (entry != NULL) {
+        posting_view_buf_cstr(buf, " event=");
+        posting_view_buf_hex(buf, entry->event_id, EDITORIAL_ID_BYTES);
+    }
+}
+
+static void format_alert_identity(posting_view_buf *buf, const posting_view_ctx *ctx,
+                                  const posting_alert_record *record) {
     posting_view_buf_cstr(buf, "alert kind=");
     posting_view_buf_cstr(buf, posting_alerts_kind_name(record->kind));
     posting_view_buf_cstr(buf, " subject=");
     posting_view_buf_hex(buf, record->subject, EDITORIAL_ID_BYTES);
+    format_alert_place(buf, ctx, record);
     posting_view_buf_cstr(buf, " severity=");
     posting_view_buf_cstr(buf, record->severity == POSTING_ALERT_SEVERITY_INFO ? "info" : "person");
     posting_view_buf_cstr(buf, " reason=");
@@ -88,6 +103,11 @@ static void format_alert_action_arg(posting_view_buf *buf, const posting_alert_r
     } else if (arg == POSTING_ALERT_ARG_JOB) {
         posting_view_buf_cstr(buf, " job_id=");
         posting_view_buf_hex(buf, record->subject, EDITORIAL_ID_BYTES);
+    } else if (arg == POSTING_ALERT_ARG_SITE) {
+        posting_view_buf_cstr(buf, " site_id=");
+        posting_view_buf_u64(buf, record->site_id);
+        posting_view_buf_cstr(buf, " reason=");
+        posting_view_buf_u64(buf, record->reason);
     }
 }
 
@@ -99,24 +119,25 @@ static void format_alert_action(posting_view_buf *buf, const posting_alert_recor
     format_alert_action_arg(buf, record, action.arg);
 }
 
-static void format_alert_row(posting_view_buf *buf, const posting_alert_record *record) {
-    format_alert_identity(buf, record);
+static void format_alert_row(posting_view_buf *buf, const posting_view_ctx *ctx,
+                             const posting_alert_record *record) {
+    format_alert_identity(buf, ctx, record);
     format_alert_times(buf, record);
     format_alert_action(buf, record);
     posting_view_buf_raw(buf, "\n", 1u);
 }
 
-static size_t collect_alert_rows(const posting_alerts_state *state, size_t offset, size_t cap,
+static size_t collect_alert_rows(const posting_view_ctx *ctx, size_t offset, size_t cap,
                                  posting_view_buf *buf) {
     posting_view_alert_cursor cursor = {0};
     size_t step = 0;
     size_t emitted = 0;
     while (emitted < cap) {
         posting_view_alert_cursor next;
-        const posting_alert_record *record = next_alert(state, &cursor, &next);
+        const posting_alert_record *record = next_alert(ctx->facts.alerts, &cursor, &next);
         if (record == NULL) break;
         if (step >= offset) {
-            format_alert_row(buf, record);
+            format_alert_row(buf, ctx, record);
             if (buf->overflow) return emitted;
             emitted += 1u;
         }
@@ -137,7 +158,7 @@ static void append_alerts_header(posting_view_buf *buf, const posting_view_ctx *
 static void send_alerts_blob(const posting_view_ctx *ctx, size_t total, size_t offset) {
     posting_view_buf list = {.data = (char *)ctx->scratch->list_buf, .cap = POSTING_VIEW_LIST_CAP};
     posting_view_buf reply = {.data = ctx->scratch->reply_buf, .cap = POSTING_VIEW_REPLY_MAX};
-    size_t emitted = collect_alert_rows(ctx->facts.alerts, offset, POSTING_VIEW_BLOB_ROWS_MAX, &list);
+    size_t emitted = collect_alert_rows(ctx, offset, POSTING_VIEW_BLOB_ROWS_MAX, &list);
     uint32_t list_len = 0;
     if (!posting_view_narrow_u32(list.used, &list_len)) return;
     (void)posting_view_emit_blob(ctx, ctx->scratch->list_buf, list_len, ctx->scratch->blob_hash);
@@ -151,7 +172,7 @@ static void send_alerts_blob(const posting_view_ctx *ctx, size_t total, size_t o
 static void send_alerts_inline(const posting_view_ctx *ctx, size_t total, size_t offset, size_t limit) {
     posting_view_buf reply = {.data = ctx->scratch->reply_buf, .cap = POSTING_VIEW_REPLY_MAX};
     append_alerts_header(&reply, ctx, total);
-    if (offset < total) (void)collect_alert_rows(ctx->facts.alerts, offset, limit, &reply);
+    if (offset < total) (void)collect_alert_rows(ctx, offset, limit, &reply);
     if (reply.overflow) { send_alerts_blob(ctx, total, offset); return; }
     posting_view_send_text(ctx, (core_str_t){reply.data, reply.used}, 0);
 }

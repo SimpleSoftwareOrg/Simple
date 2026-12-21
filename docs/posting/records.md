@@ -132,8 +132,13 @@ Field values:
 - `pub_waits_person.reason`: 1 manual channel, 2 unknown unresolved, 3 login or challenge, 4 auth failed.
 
 `editorial` also carries `editorial.rejected` (24 B fixed: `subject[16]`, `reason` 1..7, `reserved[7]`: 1 `FULL`,
-2 `BAD_CHANNEL`, 3 `TOO_LONG`, 4 `TOO_MANY_IMAGES`, 5 `CUT_FIELD`, 6 `BAD_TRANSITION`, 7 `BAD_RULE`) and
-`posting.answered` (MCP reply envelope, not built yet).
+2 `BAD_CHANNEL`, 3 `TOO_LONG`, 4 `TOO_MANY_IMAGES`, 5 `CUT_FIELD`, 6 `BAD_TRANSITION`, 7 `BAD_RULE`),
+`editorial.desk_cleared` (8 B fixed: `person` u32 1..`UINT32_MAX`, `site_id` u16 1..65535, `reason` u8 1..11,
+`reserved` u8), and `posting.answered` (MCP reply envelope, not built yet).
+
+`editorial.posting_audited` and `editorial.posting_answered` carry `action` from 0 to 22: 21 is `clear` and 22 is
+an unknown tool number. Audit records written before this change with action 21 were unknown tools; readers keep
+reading 21 as `clear`.
 
 ## 3. States and transitions
 
@@ -369,8 +374,11 @@ MCP calls hitting any cap return a structured error naming the limit (`posts lis
 - §6: `posting_system` wires `editorial`, `channels`, and `assist`, including `outcall.queue`, `posting_ask`,
   `posting_alerts`, `posting_view`, `declare.rows`, and `call.unwrap_7`; `watch` (slot 3) is still not built
   (`systems/posting/system`).
-- §6: `apps/club` links `posting_system` and serves the MCP tool `posting`, including `alerts` and `waiting_all`
-  (`systems/posting/system`).
+- §6: `apps/club` links `posting_system` and serves the MCP tool `posting`, including `alerts`, `waiting_all`,
+  and `clear` (`systems/posting/system`).
 - §7: posting keeps its own bounded open-alert list (`posting_alerts`, cap 512) with `alerts` and `waiting_all`;
-  `notify.raise` `0x0B01` alerts at 80%/95% capacity are not emitted (`systems/posting/editorial`,
+  a desk stop is one open alert per encoded `(site_id, reason)` subject (site from `assist.desk_site_set`,
+  defaulting to the channel), shown in `where` with site and reason, listed per site in `waiting_all` as
+  `needs_person` lines, and closed only by approver `clear` emitting `editorial.desk_cleared`; `notify.raise`
+  `0x0B01` alerts at 80%/95% capacity are not emitted (`systems/posting/editorial`,
   `systems/posting/channels/chan_watch`).

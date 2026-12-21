@@ -18,6 +18,7 @@ static assist_job_opened replay_job;
 static assist_job_reported replay_report;
 static channels_alert replay_alert;
 static channels_ended replay_ended;
+static editorial_desk_cleared replay_cleared;
 
 static void replay_id(uint8_t out[16], uint8_t tag, uint32_t num) {
     memset(out, 0, 16);
@@ -122,6 +123,11 @@ static void replay_tail(posting_alerts_state *state, const uint8_t post_id[16], 
     replay_attention.channel = 2u;
     replay_attention.reason = 1u;
     replay_fold(state, &(const replay_event){EDITORIAL_PUB_ATTENTION_NEEDED, 40u, 13000000000}, &replay_attention);
+    memset(&replay_cleared, 0, sizeof replay_cleared);
+    replay_cleared.person = 5u;
+    replay_cleared.site_id = 7u;
+    replay_cleared.reason = 4u;
+    replay_fold(state, &(const replay_event){EDITORIAL_DESK_CLEARED, 8u, 14000000000}, &replay_cleared);
 }
 
 static void replay_sequence(posting_alerts_state *state) {

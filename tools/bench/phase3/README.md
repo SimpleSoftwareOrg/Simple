@@ -149,6 +149,9 @@ its rounds.
   With the channel `status` action (posting channels tools 4, front actions 199) it was written again: 794,880 bytes,
   3,945 records (3,944 folded), prefix 517. `small-prev.raw` is now the file before it (792,240 bytes, 3,928 records),
   which this build folds `EVREPLAY_SAME` and refolds `EVHOST_OK`.
+  With the desk-stop alert and `clear` action (posting editorial tools 22, front actions 200) it was written again:
+  797,936 bytes, 3,966 records (3,965 folded), prefix 517. `small-prev.raw` is now the file before it (794,880 bytes,
+  3,945 records), which this build folds `EVREPLAY_SAME` and refolds `EVHOST_OK`.
 
 ## Layout
 
