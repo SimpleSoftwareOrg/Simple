@@ -1,0 +1,26 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "guest_launch",
+    srcs = ["src/guest_launch.c"],
+    headers = ["guest_launch.h"],
+    visibility = ["PUBLIC"],
+)
+
+c_test(
+    name = "guest_launch_build_test",
+    srcs = ["tests/guest_launch_build_test.c"],
+    deps = [":guest_launch"],
+)
+
+c_test(
+    name = "guest_launch_refuse_test",
+    srcs = ["tests/guest_launch_refuse_test.c"],
+    deps = [":guest_launch"],
+)
+
+c_fuzz(
+    name = "guest_launch_fuzz",
+    srcs = ["tests/guest_launch_fuzz.c"],
+    deps = [":guest_launch"],
+)
