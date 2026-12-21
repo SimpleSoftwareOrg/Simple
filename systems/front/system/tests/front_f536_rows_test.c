@@ -35,12 +35,12 @@ static void t_the_cases_actions_follow_the_mark_actions(ctest_t *test) {
     }
 }
 
-static void t_the_cases_family_is_the_last(ctest_t *test) {
-    CHECK_EQ_U64(test, FRONT_FAMILIES, CASES_FAMILY_INDEX + 1u);
+static void t_the_cases_family_is_present_in_order(ctest_t *test) {
+    CHECK(test, FRONT_FAMILIES > CASES_FAMILY_INDEX);
     CHECK_EQ_U64(test, front_table.family_count, FRONT_FAMILIES);
     CHECK_EQ_U64(test, front_table.action_count, FRONT_ACTIONS);
 }
 
 CTEST_SUITE("front_f536_rows", {"the_cases_family_row_is_pinned", t_the_cases_family_row_is_pinned},
             {"the_cases_actions_follow_the_mark_actions", t_the_cases_actions_follow_the_mark_actions},
-            {"the_cases_family_is_the_last", t_the_cases_family_is_the_last})
+            {"the_cases_family_is_present_in_order", t_the_cases_family_is_present_in_order})

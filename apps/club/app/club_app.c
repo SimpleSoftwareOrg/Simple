@@ -1,6 +1,7 @@
 #include "apps/club/app/club_app.h"
 
 #include "apps/club/app/club_house.h"
+#include "apps/club/app/club_posting.h"
 #include "apps/club/app/club_trade.h"
 #include "lib/mod/call/catalog/call_catalog.h"
 #include "lib/mod/caller/catalog/caller_catalog.h"
@@ -37,6 +38,7 @@ static const ev_system *const club_systems[] = {
     &venue_system, &money_system, &outside_system, &front_system,
 #include "apps/club/app/club_trade_systems.h"
 #include "apps/club/app/club_house_systems.h"
+    &posting_system,
 };
 
 static const ev_route club_routes[CLUB_ROUTES] = {
@@ -304,6 +306,44 @@ static const ev_route club_routes[CLUB_ROUTES] = {
      .entry = &pos_change_held_entry},
     {.from = CLUB_OUTSIDE, .from_kind = OUTSIDE_FOREIGN_POS_CATEGORY_HELD, .into = CLUB_MONEY, .into_kind = POS_CATEGORY_HELD,
      .entry = &pos_category_held_entry},
+    {.from = CLUB_FRONT, .from_kind = MCP_CALL_REQUEST_7, .into = CLUB_POSTING,
+     .into_kind = POSTING_FOREIGN_CALL_REQUEST_7, .entry = &call_request_7_entry},
+    {.from = CLUB_FRONT, .from_kind = MCP_ENDPOINTS_VERDICT, .into = CLUB_POSTING,
+     .into_kind = POSTING_FOREIGN_ENDPOINTS_VERDICT, .entry = &endpoints_verdict_entry},
+    {.from = CLUB_VENUE, .from_kind = CALENDAR_EVENT_SET, .into = CLUB_POSTING,
+     .into_kind = POSTING_FOREIGN_CALENDAR_EVENT_SET, .entry = &calendar_event_set_entry},
+    {.from = CLUB_VENUE, .from_kind = CALENDAR_EVENT_NAMED, .into = CLUB_POSTING,
+     .into_kind = POSTING_FOREIGN_CALENDAR_EVENT_NAMED, .entry = &calendar_event_named_entry},
+    {.from = CLUB_VENUE, .from_kind = CALENDAR_EVENT_SLUGGED, .into = CLUB_POSTING,
+     .into_kind = POSTING_FOREIGN_CALENDAR_EVENT_SLUGGED, .entry = &calendar_event_slugged_entry},
+    {.from = CLUB_VENUE, .from_kind = CALENDAR_EVENT_REMOVED, .into = CLUB_POSTING,
+     .into_kind = POSTING_FOREIGN_CALENDAR_EVENT_REMOVED, .entry = &calendar_event_removed_entry},
+    {.from = CLUB_VENUE, .from_kind = CALENDAR_EVENT_CONTENT_SET, .into = CLUB_POSTING,
+     .into_kind = POSTING_FOREIGN_CALENDAR_EVENT_CONTENT_SET, .entry = &calendar_event_content_set_entry},
+    {.from = CLUB_VENUE, .from_kind = CALENDAR_EVENT_TICKETS_SET, .into = CLUB_POSTING,
+     .into_kind = POSTING_FOREIGN_CALENDAR_EVENT_TICKETS_SET, .entry = &calendar_event_tickets_set_entry},
+    {.from = CLUB_VENUE, .from_kind = CALENDAR_EVENT_IMAGES_SET, .into = CLUB_POSTING,
+     .into_kind = POSTING_FOREIGN_CALENDAR_EVENT_IMAGES_SET, .entry = &calendar_event_images_set_entry},
+    {.from = CLUB_POSTING, .from_kind = EDITORIAL_CALL_REPLY, .into = CLUB_FRONT,
+     .into_kind = MCP_CALL_REPLY, .entry = &call_reply_entry},
+    {.from = CLUB_POSTING, .from_kind = EDITORIAL_DECLARE_ROW, .into = CLUB_FRONT,
+     .into_kind = MCP_DECLARE_ROW, .entry = &declare_row_entry},
+    {.from = CLUB_POSTING, .from_kind = ASSIST_CALL_REPLY, .into = CLUB_FRONT,
+     .into_kind = MCP_CALL_REPLY, .entry = &call_reply_entry},
+    {.from = CLUB_POSTING, .from_kind = ASSIST_DECLARE_ROW, .into = CLUB_FRONT,
+     .into_kind = MCP_DECLARE_ROW, .entry = &declare_row_entry},
+    {.from = CLUB_POSTING, .from_kind = CHANNELS_CALL_REPLY, .into = CLUB_FRONT,
+     .into_kind = MCP_CALL_REPLY, .entry = &call_reply_entry},
+    {.from = CLUB_POSTING, .from_kind = CHANNELS_DECLARE_ROW, .into = CLUB_FRONT,
+     .into_kind = MCP_DECLARE_ROW, .entry = &declare_row_entry},
+    {.from = CLUB_VENUE, .from_kind = PEOPLE_ADDED, .into = CLUB_POSTING,
+     .into_kind = POSTING_FOREIGN_PEOPLE_ADDED, .entry = &people_added_entry, .backfill = true},
+    {.from = CLUB_VENUE, .from_kind = PEOPLE_EMAIL_SET, .into = CLUB_POSTING,
+     .into_kind = POSTING_FOREIGN_PEOPLE_EMAIL_SET, .entry = &people_email_set_entry, .backfill = true},
+    {.from = CLUB_VENUE, .from_kind = PEOPLE_REMOVED, .into = CLUB_POSTING,
+     .into_kind = POSTING_FOREIGN_PEOPLE_REMOVED, .entry = &people_removed_entry, .backfill = true},
+    {.from = CLUB_VENUE, .from_kind = PEOPLE_OWNERS_SEEDED, .into = CLUB_POSTING,
+     .into_kind = POSTING_FOREIGN_PEOPLE_OWNERS_SEEDED, .entry = &people_owners_seeded_entry, .backfill = true},
 };
 
 const ev_application club_application = {
@@ -365,4 +405,19 @@ const root_binding club_bindings[CLUB_BINDINGS] = {
     {.system = CLUB_FRONT, .kind = MCP_IO_BLOB_CLOSE, .reply = MCP_IO_BLOB_STORED, .driver = ROOT_DRIVER_BLOBS},
 #include "apps/club/app/club_trade_bindings.h"
 #include "apps/club/app/club_house_bindings.h"
+    {.system = CLUB_POSTING, .kind = EDITORIAL_CLOCK_TICK, .driver = ROOT_DRIVER_CLOCK},
+    {.system = CLUB_POSTING, .kind = EDITORIAL_CLOCK_WAKE, .driver = ROOT_DRIVER_CLOCK},
+    {.system = CLUB_POSTING, .kind = CHANNELS_CLOCK_TICK, .driver = ROOT_DRIVER_CLOCK},
+    {.system = CLUB_POSTING, .kind = CHANNELS_CLOCK_WAKE, .driver = ROOT_DRIVER_CLOCK},
+    {.system = CLUB_POSTING, .kind = ASSIST_CLOCK_TICK, .driver = ROOT_DRIVER_CLOCK},
+    {.system = CLUB_POSTING, .kind = ASSIST_CLOCK_WAKE, .driver = ROOT_DRIVER_CLOCK},
+    {.system = CLUB_POSTING, .kind = EV_KIND_STEP_REFUSED, .driver = ROOT_DRIVER_CLOCK},
+    {.system = CLUB_POSTING, .kind = CHANNELS_OUTCALL_REQUEST, .reply = CHANNELS_OUTCALL_ANSWERED,
+     .driver = ROOT_DRIVER_HTTPS},
+    {.system = CLUB_POSTING, .kind = CHANNELS_ALERT, .driver = ROOT_DRIVER_DROP},
+    {.system = CLUB_POSTING, .kind = ASSIST_MANUAL_ALERTED, .driver = ROOT_DRIVER_DROP},
+    {.system = CLUB_POSTING, .kind = EDITORIAL_IO_BLOB_PART, .reply = EDITORIAL_IO_BLOB_STORED,
+     .driver = ROOT_DRIVER_BLOBS},
+    {.system = CLUB_POSTING, .kind = EDITORIAL_IO_BLOB_CLOSE, .reply = EDITORIAL_IO_BLOB_STORED,
+     .driver = ROOT_DRIVER_BLOBS},
 };

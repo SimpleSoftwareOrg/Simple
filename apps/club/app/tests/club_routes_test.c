@@ -3,6 +3,7 @@
 
 #include "apps/club/app/club_app.h"
 #include "apps/club/app/club_house.h"
+#include "apps/club/app/club_posting.h"
 #include "apps/club/app/club_trade.h"
 #include "apps/club/app/tests/club_bench.h"
 #include "ctest/ctest.h"
@@ -228,6 +229,25 @@ static const club_wanted wanted_routes[CLUB_ROUTES] = {
     {CLUB_HOUSE, HOUSE_FOREIGN_NOTIFY_RAISE, CLUB_FRONT, NOTIFY_RAISE, &notify_raise_entry},
     {CLUB_OUTSIDE, OUTSIDE_FOREIGN_POS_CHANGE_HELD, CLUB_MONEY, POS_CHANGE_HELD, &pos_change_held_entry},
     {CLUB_OUTSIDE, OUTSIDE_FOREIGN_POS_CATEGORY_HELD, CLUB_MONEY, POS_CATEGORY_HELD, &pos_category_held_entry},
+    {CLUB_FRONT, MCP_CALL_REQUEST_7, CLUB_POSTING, POSTING_FOREIGN_CALL_REQUEST_7, &call_request_7_entry},
+    {CLUB_FRONT, MCP_ENDPOINTS_VERDICT, CLUB_POSTING, POSTING_FOREIGN_ENDPOINTS_VERDICT, &endpoints_verdict_entry},
+    {CLUB_VENUE, CALENDAR_EVENT_SET, CLUB_POSTING, POSTING_FOREIGN_CALENDAR_EVENT_SET, &calendar_event_set_entry},
+    {CLUB_VENUE, CALENDAR_EVENT_NAMED, CLUB_POSTING, POSTING_FOREIGN_CALENDAR_EVENT_NAMED, &calendar_event_named_entry},
+    {CLUB_VENUE, CALENDAR_EVENT_SLUGGED, CLUB_POSTING, POSTING_FOREIGN_CALENDAR_EVENT_SLUGGED, &calendar_event_slugged_entry},
+    {CLUB_VENUE, CALENDAR_EVENT_REMOVED, CLUB_POSTING, POSTING_FOREIGN_CALENDAR_EVENT_REMOVED, &calendar_event_removed_entry},
+    {CLUB_VENUE, CALENDAR_EVENT_CONTENT_SET, CLUB_POSTING, POSTING_FOREIGN_CALENDAR_EVENT_CONTENT_SET, &calendar_event_content_set_entry},
+    {CLUB_VENUE, CALENDAR_EVENT_TICKETS_SET, CLUB_POSTING, POSTING_FOREIGN_CALENDAR_EVENT_TICKETS_SET, &calendar_event_tickets_set_entry},
+    {CLUB_VENUE, CALENDAR_EVENT_IMAGES_SET, CLUB_POSTING, POSTING_FOREIGN_CALENDAR_EVENT_IMAGES_SET, &calendar_event_images_set_entry},
+    {CLUB_POSTING, EDITORIAL_CALL_REPLY, CLUB_FRONT, MCP_CALL_REPLY, &call_reply_entry},
+    {CLUB_POSTING, EDITORIAL_DECLARE_ROW, CLUB_FRONT, MCP_DECLARE_ROW, &declare_row_entry},
+    {CLUB_POSTING, ASSIST_CALL_REPLY, CLUB_FRONT, MCP_CALL_REPLY, &call_reply_entry},
+    {CLUB_POSTING, ASSIST_DECLARE_ROW, CLUB_FRONT, MCP_DECLARE_ROW, &declare_row_entry},
+    {CLUB_POSTING, CHANNELS_CALL_REPLY, CLUB_FRONT, MCP_CALL_REPLY, &call_reply_entry},
+    {CLUB_POSTING, CHANNELS_DECLARE_ROW, CLUB_FRONT, MCP_DECLARE_ROW, &declare_row_entry},
+    {CLUB_VENUE, PEOPLE_ADDED, CLUB_POSTING, POSTING_FOREIGN_PEOPLE_ADDED, &people_added_entry},
+    {CLUB_VENUE, PEOPLE_EMAIL_SET, CLUB_POSTING, POSTING_FOREIGN_PEOPLE_EMAIL_SET, &people_email_set_entry},
+    {CLUB_VENUE, PEOPLE_REMOVED, CLUB_POSTING, POSTING_FOREIGN_PEOPLE_REMOVED, &people_removed_entry},
+    {CLUB_VENUE, PEOPLE_OWNERS_SEEDED, CLUB_POSTING, POSTING_FOREIGN_PEOPLE_OWNERS_SEEDED, &people_owners_seeded_entry},
 };
 
 static const evwire_finding removed_finding[CLUB_ROUTES] = {
@@ -254,19 +274,34 @@ static const evwire_finding removed_finding[CLUB_ROUTES] = {
     LINK, LINK, LINK, LINK, LINK, LINK, LINK, LINK, LINK,
     HEARD, FINE, HEARD, FINE, LINK,
     LINK, LINK,
+    LINK, LINK, LINK, LINK, LINK, LINK, LINK, LINK, LINK,
+    HEARD, FINE, HEARD, FINE, HEARD, FINE,
+    LINK, LINK, LINK, LINK,
 };
 
 static const uint16_t pair_routes[CLUB_SYSTEMS][CLUB_SYSTEMS] = {
-    {0, 14, 13, 18, 7, 13},
-    {2, 0, 21, 11, 5, 0},
-    {13, 21, 0, 4, 7, 0},
-    {5, 4, 5, 0, 4, 4},
-    {0, 0, 1, 6, 0, 0},
-    {0, 0, 0, 5, 0, 0},
+    {0, 14, 13, 18, 7, 13, 11},
+    {2, 0, 21, 11, 5, 0, 0},
+    {13, 21, 0, 4, 7, 0, 0},
+    {5, 4, 5, 0, 4, 4, 2},
+    {0, 0, 1, 6, 0, 0, 0},
+    {0, 0, 0, 5, 0, 0, 0},
+    {0, 0, 0, 6, 0, 0, 0},
 };
+
+static bool club_routes_is_posting_people(const club_wanted *want) {
+    static const ev_entry *const entries[4] = {
+        &people_added_entry, &people_email_set_entry, &people_removed_entry, &people_owners_seeded_entry};
+    if (want->from != CLUB_VENUE || want->into != CLUB_POSTING) return false;
+    for (uint32_t index = 0; index < 4u; index++) {
+        if (want->entry == entries[index]) return true;
+    }
+    return false;
+}
 
 static bool takes_history(const club_wanted *want) {
     if (want->from == CLUB_VENUE && want->into == CLUB_HOUSE) return true;
+    if (club_routes_is_posting_people(want)) return true;
     if (want->from == CLUB_MONEY && want->into_kind == TRADE_FOREIGN_MONEY_SALES_RECEIPT_SET) return want->into == CLUB_TRADE;
     return want->from == CLUB_VENUE && want->into == CLUB_TRADE;
 }
@@ -340,6 +375,7 @@ static void t_each_bound_serve_slot_reaches_its_system(ctest_t *test) {
     CHECK(test, request_routed(MCP_CALL_REQUEST_3, CLUB_OUTSIDE, &call_request_3_entry));
     CHECK(test, request_routed(MCP_CALL_REQUEST_5, CLUB_TRADE, &call_request_5_entry));
     CHECK(test, request_routed(MCP_CALL_REQUEST_6, CLUB_HOUSE, &call_request_6_entry));
+    CHECK(test, request_routed(MCP_CALL_REQUEST_7, CLUB_POSTING, &call_request_7_entry));
     for (uint16_t into = 0; into < CLUB_SYSTEMS; into++) CHECK(test, !request_routed(MCP_CALL_REQUEST_4, into, &call_request_4_entry));
 }
 

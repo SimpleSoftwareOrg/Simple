@@ -37,7 +37,7 @@ c_library(
         "//systems/posting/foreign:foreign",
         "//systems/posting/shared/posting_content:posting_content",
     ],
-    exported_deps = ["//lib/rt/evdecl:evdecl"],
+    exported_deps = ["//lib/rt/evdecl:evdecl", "//lib/view/declare:declare"],
     visibility = ["PUBLIC"],
 )
 

@@ -12,13 +12,13 @@ Owner-only setup actions for the `assist` subsystem of the `posting` system.
 
 ## Tool indices and actions (family `posting`)
 
-Tool slot 3 stays retired empty for compatibility with `desk_ask`. This module handles tool indices 4..8.
+This module handles tool indices 3..7 directly after `desk_ask`'s 0..2, with no empty retired slot so `apps/club` fits in 192 tools.
 
-- 4 `desk_setup_show` (`posting_desk_setup_show`): `{channel?: 1..16}`. Shows lease minutes, callers, site ids, and playbooks.
-- 5 `desk_caller_set` (`posting_desk_caller_set`): `{person: 1..u32max, enabled: bool}` (cap 16 active).
-- 6 `desk_site_set` (`posting_desk_site_set`): `{channel: 1..16, site_id: 1..65535, flags: 0..3}`.
-- 7 `desk_lease_set` (`posting_desk_lease_set`): `{lease_minutes: 1..120}`.
-- 8 `playbook_set` (`posting_playbook_set`): `{channel: 1..16, name: [a-z][a-z0-9_]* 1..32, playbook_hash: 64 lowercase hex non-zero}`.
+- 3 `desk_setup_show` (`posting_desk_setup_show`): `{channel?: 1..16}`. Shows lease minutes, callers, site ids, and playbooks.
+- 4 `desk_caller_set` (`posting_desk_caller_set`): `{person: 1..u32max, enabled: bool}` (cap 16 active).
+- 5 `desk_site_set` (`posting_desk_site_set`): `{channel: 1..16, site_id: 1..65535, flags: 0..3}`.
+- 6 `desk_lease_set` (`posting_desk_lease_set`): `{lease_minutes: 1..120}`.
+- 7 `playbook_set` (`posting_playbook_set`): `{channel: 1..16, name: [a-z][a-z0-9_]* 1..32, playbook_hash: 64 lowercase hex non-zero}`.
 
 ## Credentials
 
@@ -26,5 +26,5 @@ Credentials are never arguments to any action. Place tokens and keys in the host
 
 ## Limits and failure cases
 
-- Passes over tool indices outside 4..8 so `desk_ask` handles 0..3.
+- Passes over tool indices outside 3..7 so `desk_ask` handles 0..2.
 - `desk_setup_state` is 15,144 B (128 people, 4 seeded owners, 64-entry audit ring).

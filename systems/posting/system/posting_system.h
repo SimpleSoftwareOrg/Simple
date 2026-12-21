@@ -2,6 +2,7 @@
 #define SYSTEMS_POSTING_SYSTEM_POSTING_SYSTEM_H
 
 #include "lib/rt/evdecl/evdecl.h"
+#include "lib/view/declare/declare.h"
 
 enum {
     POSTING_SYSTEM_NUMBER = 7,
@@ -12,11 +13,17 @@ enum {
     POSTING_CHANNELS_INSTANCES = 13,
     POSTING_ASSIST_INSTANCES = 6,
     POSTING_SHARED_INSTANCES = 1,
+    POSTING_EDITORIAL_TOOLS = 19,
+    POSTING_CHANNELS_TOOLS = 3,
+    POSTING_ASSIST_TOOLS = 8,
     POSTING_STEP_BYTES = 4194304,
     POSTING_INBOX_BYTES = 65536,
     POSTING_INBOX_INPUTS = 8
 };
 
 extern const ev_system posting_system;
+extern const declare_table posting_editorial_tools_table;
+extern const declare_table posting_channels_tools_table;
+extern const declare_table posting_assist_tools_table;
 
 #endif

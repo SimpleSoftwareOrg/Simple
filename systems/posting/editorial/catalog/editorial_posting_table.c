@@ -37,14 +37,16 @@ const declare_tool posting_tool_rows[POSTING_TOOLS] = {
                "\"pattern\":\"^[0-9a-f]{32}$\"}},\"required\":[\"post_id\"],\"additionalProperties\":false}"},
     {.name = "posting_edit", .title = "Edit a post revision from a blob", .annotations = 0,
      .description = "Creates the next post revision from an uploaded text blob reference (at most 8192 bytes). Inline text is refused.",
-     .schema = "{\"type\":\"object\",\"properties\":{\"post_id\":{\"type\":\"string\",\"minLength\":32,\"maxLength\":32},"
+     .schema = "{\"type\":\"object\",\"properties\":{\"post_id\":{\"type\":\"string\",\"minLength\":32,\"maxLength\":32,"
+               "\"pattern\":\"^[0-9a-f]{32}$\"},"
                "\"text_blob\":{\"type\":\"object\",\"properties\":{\"hash\":{\"type\":\"string\",\"minLength\":64,\"maxLength\":64},"
                "\"bytes\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":8192}},\"required\":[\"hash\",\"bytes\"],\"additionalProperties\":false},"
                "\"images\":{\"type\":\"array\",\"maxItems\":4,\"items\":{\"type\":\"string\",\"minLength\":1,\"maxLength\":32}}},"
                "\"required\":[\"post_id\",\"text_blob\"],\"additionalProperties\":false}"},
     {.name = "posting_approve", .title = "Approve a draft post", .annotations = 0,
      .description = "Approves one draft post if the caller holds the approver right and the content hash matches.",
-     .schema = "{\"type\":\"object\",\"properties\":{\"post_id\":{\"type\":\"string\",\"minLength\":32,\"maxLength\":32},"
+     .schema = "{\"type\":\"object\",\"properties\":{\"post_id\":{\"type\":\"string\",\"minLength\":32,\"maxLength\":32,"
+               "\"pattern\":\"^[0-9a-f]{32}$\"},"
                "\"content_hash\":{\"type\":\"string\",\"minLength\":64,\"maxLength\":64}},\"required\":[\"post_id\",\"content_hash\"],"
                "\"additionalProperties\":false}"},
     {.name = "posting_approve_period", .title = "Approve listed posts in a period", .annotations = 0,
@@ -56,17 +58,20 @@ const declare_tool posting_tool_rows[POSTING_TOOLS] = {
                "\"additionalProperties\":false}}},\"required\":[\"from_utc\",\"to_utc\",\"items\"],\"additionalProperties\":false}"},
     {.name = "posting_reject", .title = "Reject a draft post", .annotations = 0,
      .description = "Rejects a draft post with an optional reason code (1 to 4) and note (at most 512 bytes).",
-     .schema = "{\"type\":\"object\",\"properties\":{\"post_id\":{\"type\":\"string\",\"minLength\":32,\"maxLength\":32},"
-               "\"reason\":{\"type\":\"integer\",\"minimum\":1,\"maximum\":4},\"note\":{\"type\":\"string\",\"maxLength\":512}},"
+     .schema = "{\"type\":\"object\",\"properties\":{\"post_id\":{\"type\":\"string\",\"minLength\":32,\"maxLength\":32,"
+               "\"pattern\":\"^[0-9a-f]{32}$\"},"
+               "\"reason_code\":{\"type\":\"integer\",\"minimum\":1,\"maximum\":4},\"note\":{\"type\":\"string\",\"maxLength\":512}},"
                "\"required\":[\"post_id\"],\"additionalProperties\":false}"},
     {.name = "posting_withdraw", .title = "Withdraw a post", .annotations = DECLARE_DESTRUCTIVE,
      .description = "Withdraws a post before publication with an optional reason code (1 to 4) and note (at most 512 bytes).",
-     .schema = "{\"type\":\"object\",\"properties\":{\"post_id\":{\"type\":\"string\",\"minLength\":32,\"maxLength\":32},"
-               "\"reason\":{\"type\":\"integer\",\"minimum\":1,\"maximum\":4},\"note\":{\"type\":\"string\",\"maxLength\":512}},"
+     .schema = "{\"type\":\"object\",\"properties\":{\"post_id\":{\"type\":\"string\",\"minLength\":32,\"maxLength\":32,"
+               "\"pattern\":\"^[0-9a-f]{32}$\"},"
+               "\"reason_code\":{\"type\":\"integer\",\"minimum\":1,\"maximum\":4},\"note\":{\"type\":\"string\",\"maxLength\":512}},"
                "\"required\":[\"post_id\"],\"additionalProperties\":false}"},
     {.name = "posting_schedule", .title = "Schedule or reschedule an approved post", .annotations = 0,
      .description = "Schedules an approved post or reschedules a scheduled post at due_utc (UTC seconds).",
-     .schema = "{\"type\":\"object\",\"properties\":{\"post_id\":{\"type\":\"string\",\"minLength\":32,\"maxLength\":32},"
+     .schema = "{\"type\":\"object\",\"properties\":{\"post_id\":{\"type\":\"string\",\"minLength\":32,\"maxLength\":32,"
+               "\"pattern\":\"^[0-9a-f]{32}$\"},"
                "\"due_utc\":{\"type\":\"integer\"}},\"required\":[\"post_id\",\"due_utc\"],\"additionalProperties\":false}"},
     {.name = "posting_where", .title = "Show where an event is live", .annotations = DECLARE_READ_ONLY,
      .description = "Lists every channel, post state, publication state and live address for one event id.",
@@ -77,4 +82,9 @@ const declare_tool posting_tool_rows[POSTING_TOOLS] = {
 const declare_table posting_tool_table = {
     .tools = posting_tool_rows, .families = posting_family_rows, .actions = posting_action_rows,
     .tool_count = POSTING_TOOLS, .family_count = POSTING_FAMILIES, .action_count = POSTING_ACTIONS,
+};
+
+const declare_table posting_tools_table = {
+    .tools = posting_tool_rows,
+    .tool_count = POSTING_TOOLS,
 };

@@ -3,6 +3,7 @@
 #include "lib/mod/call/catalog/call_catalog.h"
 #include "lib/mod/declare/catalog/declare_catalog.h"
 #include "lib/mod/endpoints/catalog/endpoints_catalog.h"
+#include "systems/posting/assist/catalog/assist_catalog.h"
 #include "systems/posting/channels/catalog/channels_catalog.h"
 #include "systems/posting/foreign/posting_foreign.h"
 #include "systems/posting/system/posting_system.h"
@@ -87,6 +88,8 @@ static const ev_route postshadow_routes[] = {
     {0, EDITORIAL_DECLARE_ROW, 2, 4099, &declare_row_entry, false},
     {0, CHANNELS_CALL_REPLY, 2, 4098, &call_reply_entry, false},
     {0, CHANNELS_DECLARE_ROW, 2, 4099, &declare_row_entry, false},
+    {0, ASSIST_CALL_REPLY, 2, 4098, &call_reply_entry, false},
+    {0, ASSIST_DECLARE_ROW, 2, 4099, &declare_row_entry, false},
     {1, PEOPLE_ADDED, 0, POSTING_FOREIGN_PEOPLE_ADDED, &people_added_entry, false},
     {1, PEOPLE_EMAIL_SET, 0, POSTING_FOREIGN_PEOPLE_EMAIL_SET, &people_email_set_entry, false},
     {1, PEOPLE_REMOVED, 0, POSTING_FOREIGN_PEOPLE_REMOVED, &people_removed_entry, false},

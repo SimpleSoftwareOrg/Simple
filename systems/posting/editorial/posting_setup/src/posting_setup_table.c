@@ -21,8 +21,6 @@ const declare_action posting_setup_action_rows[POSTING_SETUP_TOOL_COUNT] = {
      .summary = "Grant or revoke post approval right for a person."},
     {.family = "posting", .name = "rule_set", .tool = "posting_rule_set",
      .summary = "Set or remove timezone, cadence, quiet date, term or slot rules."},
-    {.family = "", .name = "", .summary = "", .tool = ""},
-    {.family = "", .name = "", .summary = "", .tool = ""},
 };
 
 const declare_tool posting_setup_tool_rows[POSTING_SETUP_TOOL_COUNT] = {
@@ -80,11 +78,11 @@ const declare_tool posting_setup_tool_rows[POSTING_SETUP_TOOL_COUNT] = {
      .description = "Sets up to 4 non-secret far-side destination ids for a channel or route slot.",
      .schema = "{\"type\":\"object\",\"properties\":{\"route_id\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":64},"
                "\"channel\":{\"type\":\"integer\",\"minimum\":1,\"maximum\":16},"
-               "\"items\":{\"type\":\"array\",\"maxItems\":4,\"items\":{\"type\":\"object\",\"properties\":{"
+               "\"destinations\":{\"type\":\"array\",\"maxItems\":4,\"items\":{\"type\":\"object\",\"properties\":{"
                "\"kind\":{\"type\":\"integer\",\"minimum\":1,\"maximum\":8},"
                "\"value\":{\"type\":\"string\",\"minLength\":1,\"maxLength\":64}},"
                "\"required\":[\"kind\",\"value\"],\"additionalProperties\":false}}},"
-               "\"required\":[\"route_id\",\"channel\",\"items\"],\"additionalProperties\":false}"},
+               "\"required\":[\"route_id\",\"channel\",\"destinations\"],\"additionalProperties\":false}"},
     {.name = "posting_image_base_set", .title = "Set public HTTPS image base", .annotations = 0,
      .description = "Sets a public https:// image base prefix (9-256 bytes) or clears it with an empty string.",
      .schema = "{\"type\":\"object\",\"properties\":{\"base_url\":{\"type\":\"string\",\"maxLength\":256}},"
@@ -126,8 +124,6 @@ const declare_tool posting_setup_tool_rows[POSTING_SETUP_TOOL_COUNT] = {
                "\"order_rank\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":16},"
                "\"local_day\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":84005},"
                "\"term\":{\"type\":\"string\",\"minLength\":1,\"maxLength\":64},"
-               "\"event_id\":{\"type\":\"string\",\"minLength\":32,\"maxLength\":32},"
+               "\"event_id\":{\"type\":\"string\",\"minLength\":32,\"maxLength\":32,\"pattern\":\"^[0-9a-f]{32}$\"},"
                "\"due_utc\":{\"type\":\"integer\"}},\"required\":[\"kind\"],\"additionalProperties\":false}"},
-    {.name = "", .title = "", .description = "", .schema = ""},
-    {.name = "", .title = "", .description = "", .schema = ""},
 };

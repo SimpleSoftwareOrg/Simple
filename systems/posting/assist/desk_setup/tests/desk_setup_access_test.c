@@ -19,7 +19,7 @@ static void t_desk_setup_unseeded_and_non_owners_refused(ctest_t *test) {
     CHECK(test, desk_setup_bench_open(&desk_acc_bench));
     CHECK_EQ_I64(test, desk_setup_bench_add_person(&desk_acc_bench, 1u, "Owner", "owner@venue-example.test"),
                  EVTEST_OK);
-    for (uint16_t tool = 4u; tool <= 8u; tool++) {
+    for (uint16_t tool = 3u; tool <= 7u; tool++) {
         CHECK_EQ_I64(test, desk_setup_bench_ask(&desk_acc_bench,
                                                 &(desk_setup_bench_call){.tool = tool, .caller = 1u, .person = 1u,
                                                                          .args = "{}"}), EVTEST_OK);
@@ -30,7 +30,7 @@ static void t_desk_setup_unseeded_and_non_owners_refused(ctest_t *test) {
     }
     desk_setup_acc_seed(test);
     CHECK_EQ_I64(test, desk_setup_bench_ask(&desk_acc_bench,
-                                            &(desk_setup_bench_call){.tool = 7u, .caller = 2u, .person = 1u,
+                                            &(desk_setup_bench_call){.tool = 6u, .caller = 2u, .person = 1u,
                                                                      .args = "{\"lease_minutes\":20}"}), EVTEST_OK);
     CHECK_EQ_U64(test, desk_acc_bench.reply_error, 1);
     CHECK_EQ_U64(test, desk_setup_bench_count(&desk_acc_bench, ASSIST_DESK_LEASE_MINUTES_SET), 0);
@@ -47,12 +47,16 @@ static void t_desk_setup_passes_foreign_tools_and_removal(ctest_t *test) {
                                                                      .args = "{}"}), EVTEST_OK);
     CHECK_EQ_U64(test, desk_acc_bench.has_reply, 0);
     CHECK_EQ_I64(test, desk_setup_bench_ask(&desk_acc_bench,
-                                            &(desk_setup_bench_call){.tool = 3u, .caller = 1u, .person = 1u,
+                                            &(desk_setup_bench_call){.tool = 2u, .caller = 1u, .person = 1u,
+                                                                     .args = "{}"}), EVTEST_OK);
+    CHECK_EQ_U64(test, desk_acc_bench.has_reply, 0);
+    CHECK_EQ_I64(test, desk_setup_bench_ask(&desk_acc_bench,
+                                            &(desk_setup_bench_call){.tool = 8u, .caller = 1u, .person = 1u,
                                                                      .args = "{}"}), EVTEST_OK);
     CHECK_EQ_U64(test, desk_acc_bench.has_reply, 0);
     CHECK_EQ_I64(test, desk_setup_bench_remove_person(&desk_acc_bench, 1u, 200), EVTEST_OK);
     CHECK_EQ_I64(test, desk_setup_bench_ask(&desk_acc_bench,
-                                            &(desk_setup_bench_call){.tool = 4u, .caller = 1u, .person = 1u,
+                                            &(desk_setup_bench_call){.tool = 3u, .caller = 1u, .person = 1u,
                                                                      .args = "{}"}), EVTEST_OK);
     CHECK_EQ_U64(test, desk_acc_bench.reply_error, 1);
     CHECK(test, desk_setup_bench_records_valid(&desk_acc_bench));

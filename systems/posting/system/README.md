@@ -7,12 +7,12 @@ content selector `posting.content`. No application links `posting_system` yet.
 | Part | Content |
 |---|---|
 | shared (1) | `posting.content` (`posting_content_module`, folding editorial facts/settings and mirrored calendar facts) |
-| subsystem `editorial` (slot 1) | `posts`, `publications`, `schedule`, `editorial_rules`, `drafting`, `posting_ask`, `posting_view`, `declare.rows`, `call.unwrap_7`, `posting_setup` (10 instances; catalog `posting.editorial`, 59 entries, libraries `clock`, `call`, `declare`, `io`) |
+| subsystem `editorial` (slot 1) | `posts`, `publications`, `schedule`, `editorial_rules`, `drafting`, `posting_ask`, `posting_view`, `declare.rows`, `call.unwrap_7`, `posting_setup` (10 instances; catalog `posting.editorial`, 60 entries, libraries `clock`, `call`, `declare`, `io`) |
 | subsystem `channels` (slot 2) | `chan_sync`, `chan_watch`, `outcall.queue`, `telegram`, `viber_request`, `viber_parse`, `facebook`, `instagram_request`, `instagram_parse`, `gbp`, `chan_setup`, `declare.rows`, `call.unwrap_7` (13 instances; catalog `posting.channels`, 26 entries, libraries `clock`, `outcall`, `io`, `call`, `declare`) |
 | subsystem `assist` (slot 4) | `desk_jobs`, `manual`, `desk_ask`, `declare.rows`, `call.unwrap_7`, `desk_setup` (6 instances; catalog `posting.assist`, 21 entries, libraries `clock`, `call`, `declare`) |
 | foreign catalog | `posting.foreign` (7 Venue `calendar` facts, `call.request_7`, `endpoints.verdict`, 4 Venue `people` facts: 13 total) |
-| inputs (47) | 31 `editorial.*`, 6 `channels.*`, 10 `assist.*` (kept for existing fixture tests; operator writes go through setup actions) |
-| outlets (14) | `editorial.clock.wake`, `channels.clock.wake`, `channels.outcall.request`, `channels.alert`, `assist.manual_alerted`, `assist.clock.wake`, `editorial.call_reply`, `editorial.declare_row`, `editorial.io_blob_part`, `editorial.io_blob_close`, `assist.call_reply`, `assist.declare_row`, `channels.call_reply`, `channels.declare_row` |
+| inputs (48) | 32 `editorial.*` (including `route_ids_set`, `image_base_set`, `posting_approver_set`, `posting_editor_set`, `io.blob_stored`), 6 `channels.*`, 10 `assist.*` |
+| outlets (8) | `editorial.clock.wake`, `channels.clock.wake`, `channels.outcall.request`, `channels.alert`, `assist.manual_alerted`, `assist.clock.wake`, `editorial.io_blob_part`, `editorial.io_blob_close` |
 | budgets | `step_bytes` 4,194,304, `inbox_bytes` 65,536, `inbox_inputs` 8 |
 
 ## Wiring
@@ -67,7 +67,6 @@ subsystem's event into a bounded queue and posts its own subsystem's `clock.wake
 
 - Route Venue `people.added`, `people.email_set`, `people.removed`, and `people.owners_seeded` to `posting.foreign`.
 - Route `channels.call_reply` and `channels.declare_row` to the front/MCP endpoint.
-- Add `posting_setup`, `chan_setup`, and `desk_setup` tool rows (30 active actions across 3 subsystem tables:
-  `editorial` tools 0..8 and 10..19 with slot 9 and 20..21 empty, `channels` tools 0..2, `assist` tools 0..2 and
-  4..8 with slot 3 empty).
+- Add `posting_setup`, `chan_setup`, and `desk_setup` tool rows (30 active actions across 3 tools-only subsystem tables:
+  `editorial` tools 0..18, `channels` tools 0..2, `assist` tools 0..7; families and actions live in `front`).
 - Secrets stay in the host secrets store (`lib/drv/secrets`), never in tool arguments.

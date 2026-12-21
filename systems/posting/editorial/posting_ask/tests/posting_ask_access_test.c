@@ -76,7 +76,7 @@ static void t_posting_ask_revocation_and_unknown_tool(ctest_t *test) {
     posting_ask_acc_expect_reason(test, &call, 2, 32);
     CHECK_EQ_I64(test, posting_ask_bench_set_editor(&ask_acc_bench, 21, 0), EVTEST_OK);
     CHECK_EQ_U64(test, posting_ask_role_of(posting_ask_bench_access(), 21), 0);
-    call.tool = 9;
+    call.tool = 19;
     posting_ask_acc_expect_reason(test, &call, 2, 33);
 }
 
@@ -113,7 +113,7 @@ static void posting_ask_acc_run_reject(ctest_t *test, uint32_t num, const char *
     posting_ask_bench_call call = {.tool = 5, .caller = 1, .person = 9, .args = args};
     posting_ask_bench_id(post_id, 0x10u, num);
     posting_ask_bench_hex(post_id, 16, hex_post);
-    (void)snprintf(args, sizeof args, "{\"post_id\":\"%s\",\"reason\":1,\"note\":\"%s\"}", hex_post, note);
+    (void)snprintf(args, sizeof args, "{\"post_id\":\"%s\",\"reason_code\":1,\"note\":\"%s\"}", hex_post, note);
     CHECK_EQ_I64(test, posting_ask_bench_ask(&ask_acc_bench, &call), EVTEST_OK);
     CHECK(test, posting_ask_bench_audit(&ask_acc_bench, aud));
 }

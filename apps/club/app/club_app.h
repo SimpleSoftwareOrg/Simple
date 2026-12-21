@@ -9,9 +9,9 @@
 #include "lib/rt/evhost/evhost.h"
 #include "lib/view/declare/declare.h"
 
-enum { CLUB_VENUE = 0, CLUB_MONEY = 1, CLUB_OUTSIDE = 2, CLUB_FRONT = 3, CLUB_SYSTEMS = 6 };
+enum { CLUB_VENUE = 0, CLUB_MONEY = 1, CLUB_OUTSIDE = 2, CLUB_FRONT = 3, CLUB_SYSTEMS = 7 };
 
-enum { CLUB_PLAN_KINDS = 646, CLUB_PLAN_REFS = 1298, CLUB_PLAN_INSTANCES = 169, CLUB_ROUTES = 183, CLUB_TABLES = 17, CLUB_BINDINGS = 68 };
+enum { CLUB_PLAN_KINDS = 768, CLUB_PLAN_REFS = 1633, CLUB_PLAN_INSTANCES = 199, CLUB_ROUTES = 202, CLUB_TABLES = 20, CLUB_BINDINGS = 80 };
 
 typedef struct club_list {
     const declare_table *const *tables;

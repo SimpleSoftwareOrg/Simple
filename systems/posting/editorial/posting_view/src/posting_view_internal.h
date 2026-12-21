@@ -57,6 +57,8 @@ typedef struct posting_view_buf {
 
 void posting_view_on_posting_answered(const ev_view *view, const ev_head *head,
                                       const editorial_posting_answered *event, ev_out *out);
+void posting_view_on_io_blob_stored(const ev_view *view, const ev_head *head,
+                                    const io_blob_stored *event, ev_out *out);
 
 const posts_state *posting_view_read_posts(const ev_view *view);
 const publications_book *posting_view_read_pubs(const ev_view *view);

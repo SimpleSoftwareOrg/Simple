@@ -69,9 +69,9 @@ enum {
 };
 
 enum {
-    ASSIST_SETUP_TOOL_FIRST = 4,
+    ASSIST_SETUP_TOOL_FIRST = 3,
     ASSIST_SETUP_TOOLS = 5,
-    ASSIST_SETUP_TOOL_LAST = 8,
+    ASSIST_SETUP_TOOL_LAST = 7,
     ASSIST_SETUP_SETTING_MAX = 15,
     ASSIST_SETUP_OUTCOME_ALLOWED = 1,
     ASSIST_SETUP_OUTCOME_REFUSED = 2,
@@ -328,6 +328,7 @@ extern const ev_entry assist_setup_audited_entry;
 extern const declare_tool assist_desk_tool_rows[];
 extern const declare_action assist_desk_action_rows[];
 extern const declare_table assist_desk_tool_table;
+extern const declare_table assist_desk_tools_table;
 extern const ev_catalog assist_catalog;
 
 #endif

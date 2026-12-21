@@ -10,6 +10,13 @@ static void posting_view_thunk_posting_answered(const ev_view *view, const ev_he
     posting_view_on_posting_answered(view, head, &event, out);
 }
 
+static void posting_view_thunk_io_blob_stored(const ev_view *view, const ev_head *head,
+                                              const unsigned char *payload, ev_out *out) {
+    io_blob_stored event;
+    memcpy(&event, payload, sizeof event);
+    posting_view_on_io_blob_stored(view, head, &event, out);
+}
+
 static const ev_emit posting_view_posting_answered_emits[] = {
     {.kind = EDITORIAL_CALL_REPLY, .most = 1, .entry = &call_reply_entry},
     {.kind = EDITORIAL_IO_BLOB_PART, .most = 1, .entry = &io_blob_part_entry},
@@ -21,6 +28,8 @@ static const ev_handler posting_view_handlers[] = {
      .entry = &editorial_posting_answered_entry, .handle = posting_view_thunk_posting_answered,
      .emits = posting_view_posting_answered_emits,
      .emit_count = sizeof posting_view_posting_answered_emits / sizeof posting_view_posting_answered_emits[0]},
+    {.kind = EDITORIAL_IO_BLOB_STORED, .least = sizeof(io_blob_stored),
+     .entry = &io_blob_stored_entry, .handle = posting_view_thunk_io_blob_stored},
 };
 
 static const ev_read posting_view_reads[] = {

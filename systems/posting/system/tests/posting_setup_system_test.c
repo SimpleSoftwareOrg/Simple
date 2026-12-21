@@ -260,28 +260,28 @@ static const void *posting_setup_sys_state(const char *selector) {
 
 static void posting_setup_sys_configure_full(ctest_t *test) {
     posting_setup_sys_ask(test, &(setup_sys_call){
-        .slot = EDITORIAL_SCOPE, .tool = 12u, .caller = 1u, .person = 1u,
+        .slot = EDITORIAL_SCOPE, .tool = 11u, .caller = 1u, .person = 1u,
         .args = "{\"channel\":1,\"mode\":1,\"outcome_class\":2,\"service\":1,"
                 "\"enabled\":true,\"text_max_chars\":2200,\"langs\":[\"en\"],\"name\":\"bot_main\"}"});
     CHECK_EQ_U64(test, sys_env.reply_err, 0u);
     posting_setup_sys_ask(test, &(setup_sys_call){
-        .slot = EDITORIAL_SCOPE, .tool = 11u, .caller = 1u, .person = 1u,
+        .slot = EDITORIAL_SCOPE, .tool = 10u, .caller = 1u, .person = 1u,
         .args = "{\"channel\":1,\"mode\":1,\"enabled\":true,\"lang_count\":1,\"name\":\"bot_main\"}"});
     CHECK_EQ_U64(test, sys_env.reply_err, 0u);
     posting_setup_sys_ask(test, &(setup_sys_call){
-        .slot = EDITORIAL_SCOPE, .tool = 13u, .caller = 1u, .person = 1u,
+        .slot = EDITORIAL_SCOPE, .tool = 12u, .caller = 1u, .person = 1u,
         .args = "{\"route_id\":1,\"channel\":1,\"brand\":1,\"kind_mask\":15,\"enabled\":true,\"lang\":\"en\"}"});
     CHECK_EQ_U64(test, sys_env.reply_err, 0u);
     posting_setup_sys_ask(test, &(setup_sys_call){
-        .slot = EDITORIAL_SCOPE, .tool = 14u, .caller = 1u, .person = 1u,
-        .args = "{\"route_id\":0,\"channel\":1,\"items\":[{\"kind\":1,\"value\":\"-1009998887776\"}]}"});
+        .slot = EDITORIAL_SCOPE, .tool = 13u, .caller = 1u, .person = 1u,
+        .args = "{\"route_id\":0,\"channel\":1,\"destinations\":[{\"kind\":1,\"value\":\"-1009998887776\"}]}"});
     CHECK_EQ_U64(test, sys_env.reply_err, 0u);
     posting_setup_sys_ask(test, &(setup_sys_call){
-        .slot = EDITORIAL_SCOPE, .tool = 17u, .caller = 1u, .person = 1u,
+        .slot = EDITORIAL_SCOPE, .tool = 16u, .caller = 1u, .person = 1u,
         .args = "{\"person\":2,\"role\":2}"});
     CHECK_EQ_U64(test, sys_env.reply_err, 0u);
     posting_setup_sys_ask(test, &(setup_sys_call){
-        .slot = EDITORIAL_SCOPE, .tool = 18u, .caller = 1u, .person = 1u,
+        .slot = EDITORIAL_SCOPE, .tool = 17u, .caller = 1u, .person = 1u,
         .args = "{\"person\":3,\"enabled\":true}"});
     CHECK_EQ_U64(test, sys_env.reply_err, 0u);
 }
@@ -318,24 +318,28 @@ static void posting_setup_sys_approve_and_schedule(ctest_t *test, const uint8_t 
 }
 
 static void posting_setup_sys_check_tool_rows(ctest_t *test, const declare_table *editorial,
-                                              const declare_table *assist) {
+                                              const declare_table *channels, const declare_table *assist) {
+    CHECK_EQ_U64(test, editorial->tool_count, 19u);
+    CHECK_EQ_U64(test, editorial->action_count, 0u);
+    CHECK_EQ_U64(test, editorial->family_count, 0u);
+    CHECK_EQ_U64(test, channels->tool_count, 3u);
+    CHECK_EQ_U64(test, channels->action_count, 0u);
+    CHECK_EQ_U64(test, channels->family_count, 0u);
+    CHECK_EQ_U64(test, assist->tool_count, 8u);
+    CHECK_EQ_U64(test, assist->action_count, 0u);
+    CHECK_EQ_U64(test, assist->family_count, 0u);
     for (uint16_t idx = 0u; idx < 9u; idx++) {
         CHECK_EQ_STR(test, editorial->tools[idx].name, posting_tool_rows[idx].name);
-        CHECK_EQ_STR(test, editorial->actions[idx].name, posting_action_rows[idx].name);
     }
-    CHECK_EQ_STR(test, editorial->tools[9].name, "");
-    for (uint16_t idx = 0u; idx < 12u; idx++) {
-        CHECK_EQ_STR(test, editorial->tools[10u + idx].name, posting_setup_tool_rows[idx].name);
-        CHECK_EQ_STR(test, editorial->actions[10u + idx].name, posting_setup_action_rows[idx].name);
+    for (uint16_t idx = 0u; idx < 10u; idx++) {
+        CHECK_EQ_STR(test, editorial->tools[9u + idx].name, posting_setup_tool_rows[idx].name);
     }
     for (uint16_t idx = 0u; idx < 3u; idx++) {
+        CHECK_EQ_STR(test, channels->tools[idx].name, chan_setup_tool_rows[idx].name);
         CHECK_EQ_STR(test, assist->tools[idx].name, assist_desk_tool_rows[idx].name);
-        CHECK_EQ_STR(test, assist->actions[idx].name, assist_desk_action_rows[idx].name);
     }
-    CHECK_EQ_STR(test, assist->tools[3].name, "");
     for (uint16_t idx = 0u; idx < 5u; idx++) {
-        CHECK_EQ_STR(test, assist->tools[4u + idx].name, desk_setup_tool_rows[idx].name);
-        CHECK_EQ_STR(test, assist->actions[4u + idx].name, desk_setup_action_rows[idx].name);
+        CHECK_EQ_STR(test, assist->tools[3u + idx].name, desk_setup_tool_rows[idx].name);
     }
 }
 
@@ -343,12 +347,12 @@ static void t_posting_setup_sys_tables_and_dispatch_once(ctest_t *test) {
     const declare_state *ed_init = posting_system.subsystems[0].instances[7].initial;
     const declare_state *ch_init = posting_system.subsystems[1].instances[11].initial;
     const declare_state *as_init = posting_system.subsystems[2].instances[3].initial;
-    const declare_table *tables[3] = {&ed_init->table, &ch_init->table, &as_init->table};
-    declare_clash clash;
-    CHECK_EQ_I64(test, declare_tables_check(tables, 3u, &clash), DECLARE_FINE);
-    posting_setup_sys_check_tool_rows(test, &ed_init->table, &as_init->table);
+    CHECK_EQ_I64(test, declare_table_check(&ed_init->table), DECLARE_FINE);
+    CHECK_EQ_I64(test, declare_table_check(&ch_init->table), DECLARE_FINE);
+    CHECK_EQ_I64(test, declare_table_check(&as_init->table), DECLARE_FINE);
+    posting_setup_sys_check_tool_rows(test, &ed_init->table, &ch_init->table, &as_init->table);
     CHECK(test, posting_setup_sys_open());
-    for (uint16_t tool = 0u; tool <= 21u; tool++) {
+    for (uint16_t tool = 0u; tool <= 18u; tool++) {
         posting_setup_sys_ask(test, &(setup_sys_call){.slot = EDITORIAL_SCOPE, .tool = tool, .caller = 1u,
                                                       .person = 1u, .args = "{}"});
     }
@@ -356,7 +360,7 @@ static void t_posting_setup_sys_tables_and_dispatch_once(ctest_t *test) {
         posting_setup_sys_ask(test, &(setup_sys_call){.slot = CHANNELS_SCOPE, .tool = tool, .caller = 1u,
                                                       .person = 1u, .args = "{}"});
     }
-    for (uint16_t tool = 0u; tool <= 8u; tool++) {
+    for (uint16_t tool = 0u; tool <= 7u; tool++) {
         posting_setup_sys_ask(test, &(setup_sys_call){.slot = ASSIST_SCOPE, .tool = tool, .caller = 1u,
                                                       .person = 1u, .args = "{}"});
     }
@@ -367,7 +371,7 @@ static void t_posting_setup_sys_non_owner_refused_every_action(ctest_t *test) {
     posting_setup_sys_add_person(test, 1u, "Owner", "owner@venue-example.test");
     posting_setup_sys_add_person(test, 2u, "Staff", "staff@venue-example.test");
     posting_setup_sys_seed_owner(test, "owner@venue-example.test");
-    for (uint16_t tool = 10u; tool <= 19u; tool++) {
+    for (uint16_t tool = 9u; tool <= 18u; tool++) {
         posting_setup_sys_ask(test, &(setup_sys_call){.slot = EDITORIAL_SCOPE, .tool = tool, .caller = 1u,
                                                       .person = 2u, .args = "{}"});
         CHECK_EQ_U64(test, sys_env.reply_err, 1u);
@@ -380,7 +384,7 @@ static void t_posting_setup_sys_non_owner_refused_every_action(ctest_t *test) {
                                                       .person = 2u, .args = "{}"});
         CHECK_EQ_U64(test, sys_env.reply_err, 1u);
     }
-    for (uint16_t tool = 4u; tool <= 8u; tool++) {
+    for (uint16_t tool = 3u; tool <= 7u; tool++) {
         posting_setup_sys_ask(test, &(setup_sys_call){.slot = ASSIST_SCOPE, .tool = tool, .caller = 3u,
                                                       .person = 1u, .args = "{}"});
         CHECK_EQ_U64(test, sys_env.reply_err, 1u);
@@ -394,7 +398,7 @@ static void t_posting_setup_sys_empty_to_draft_and_approve(ctest_t *test) {
     posting_setup_sys_add_person(test, 1u, "Owner", "owner@venue-example.test");
     posting_setup_sys_seed_owner(test, "owner@venue-example.test");
     posting_setup_sys_configure_full(test);
-    posting_setup_sys_ask(test, &(setup_sys_call){.slot = EDITORIAL_SCOPE, .tool = 10u, .caller = 1u,
+    posting_setup_sys_ask(test, &(setup_sys_call){.slot = EDITORIAL_SCOPE, .tool = 9u, .caller = 1u,
                                                   .person = 1u, .args = "{}"});
     CHECK_EQ_U64(test, sys_env.reply_err, 0u);
     CHECK(test, strstr(sys_env.reply_text, "-1009998887776") == NULL);
@@ -478,19 +482,18 @@ static void t_posting_setup_sys_show_blob_when_long(ctest_t *test) {
         (void)snprintf(sys_json, sizeof sys_json,
                        "{\"route_id\":%u,\"channel\":1,\"brand\":1,\"kind_mask\":15,\"enabled\":true,\"lang\":\"en\"}",
                        route);
-        posting_setup_sys_ask(test, &(setup_sys_call){.slot = EDITORIAL_SCOPE, .tool = 13u, .caller = 1u,
+        posting_setup_sys_ask(test, &(setup_sys_call){.slot = EDITORIAL_SCOPE, .tool = 12u, .caller = 1u,
                                                       .person = 1u, .args = sys_json});
         CHECK_EQ_U64(test, sys_env.reply_err, 0u);
     }
-    posting_setup_sys_ask(test, &(setup_sys_call){.slot = EDITORIAL_SCOPE, .tool = 10u, .caller = 1u,
+    posting_setup_sys_ask(test, &(setup_sys_call){.slot = EDITORIAL_SCOPE, .tool = 9u, .caller = 1u,
                                                   .person = 1u, .args = "{\"section\":\"routes\"}"});
     CHECK_EQ_U64(test, posting_setup_sys_count(EDITORIAL_IO_BLOB_PART), 1u);
     CHECK_EQ_U64(test, posting_setup_sys_count(EDITORIAL_IO_BLOB_CLOSE), 1u);
     CHECK(test, strstr(sys_env.reply_text, "setup_show_blob: ") != NULL);
 }
 
-CTEST_SUITE("posting_setup_system",
-            {"tables_and_dispatch_once", t_posting_setup_sys_tables_and_dispatch_once},
+CTEST_SUITE("posting_setup_system", {"tables_and_dispatch_once", t_posting_setup_sys_tables_and_dispatch_once},
             {"non_owner_refused_every_action", t_posting_setup_sys_non_owner_refused_every_action},
             {"empty_to_draft_and_approve", t_posting_setup_sys_empty_to_draft_and_approve},
             {"switch_reactor_and_restart", t_posting_setup_sys_switch_reactor_and_restart},

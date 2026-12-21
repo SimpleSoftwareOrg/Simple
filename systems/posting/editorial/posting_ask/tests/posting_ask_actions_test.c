@@ -230,7 +230,7 @@ static void t_posting_ask_reject_withdraw_and_schedule(ctest_t *test) {
     posting_ask_act_ask(test, 7, ask_act_json, &ans);
     CHECK_EQ_U64(test, ans.outcome, 1);
     CHECK_EQ_U64(test, posting_ask_bench_count(&ask_act_bench, EDITORIAL_SCHEDULE_WANTED), 1);
-    (void)snprintf(ask_act_json, sizeof ask_act_json, "{\"post_id\":\"%s\",\"reason\":2,\"note\":\"stop\"}", hex_post);
+    (void)snprintf(ask_act_json, sizeof ask_act_json, "{\"post_id\":\"%s\",\"reason_code\":2,\"note\":\"stop\"}", hex_post);
     posting_ask_act_ask(test, 6, ask_act_json, &ans);
     CHECK_EQ_U64(test, ans.outcome, 1);
     CHECK_EQ_U64(test, posting_ask_bench_count(&ask_act_bench, EDITORIAL_WITHDRAW_WANTED), 1);

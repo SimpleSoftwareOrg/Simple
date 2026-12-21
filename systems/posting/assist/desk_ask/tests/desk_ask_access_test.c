@@ -55,7 +55,7 @@ static void t_desk_ask_revoke_and_unknown_tool_and_bad_address(ctest_t *test) {
     CHECK(test, desk_ask_bench_open(&access_bench));
     CHECK_EQ_I64(test, desk_ask_bench_set_caller(&access_bench, 77u, 1u), EVTEST_OK);
     CHECK_EQ_I64(test, desk_ask_bench_ask(&access_bench,
-                                          &(desk_ask_bench_call){.tool = 3u, .caller = 2u, .person = 77u,
+                                          &(desk_ask_bench_call){.tool = 8u, .caller = 2u, .person = 77u,
                                                                  .conn = 5u, .args = "{}"}), EVTEST_OK);
     CHECK_EQ_STR(test, access_bench.reply_text, "not_allowed");
     CHECK(test, desk_ask_bench_audit(&access_bench, &audit));

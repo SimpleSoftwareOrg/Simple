@@ -215,4 +215,8 @@ range field call.address.system 1 16
 range field call.address.slot 1 5
 range field call.args_bytes 0 65472
 range field section 0 5
-head 59 6b0bb22850592132b74821f1986efb653e358055edea3385bd68df774956d2d7
+59 io.blob_stored a2744d8b3a477e2abe88a941deb960852237408b57660752bec5169b57b5932c
+range field system 1 16
+range field source 1 2
+range field outcome 0 4
+head 60 90c03caf8639f3bf0a01aef20777e54b6cc902a2e1e154c515b49b980d7d7724

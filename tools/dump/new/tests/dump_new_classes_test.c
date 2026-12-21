@@ -14,10 +14,10 @@
 enum {
     COMPARED_IN_CLUB = 19,
     DERIVED_IN_CLUB = 13,
-    STARTING_IN_CLUB = 81,
+    STARTING_IN_CLUB = 92,
     NOT_COMPARED_IN_CLUB = 0,
-    NEW_ONLY_IN_CLUB = 27,
-    SELECTORS_IN_CLUB = 140,
+    NEW_ONLY_IN_CLUB = 47,
+    SELECTORS_IN_CLUB = 171,
     VENUE_SELECTORS = 26,
     FRONT_SELECTORS = 13,
     MONEY_SELECTORS = 33,
@@ -297,7 +297,7 @@ static void t_an_unbuilt_plan_walks_nothing(ctest_t *test) {
     CHECK(test, !dump_new_walk(NULL, &demo_application, count_selector, &counts));
 }
 
-static const char *const system_names[CLUB_SYSTEMS] = {"venue", "money", "outside", "front", "trade", "house"};
+static const char *const system_names[CLUB_SYSTEMS] = {"venue", "money", "outside", "front", "trade", "house", "posting"};
 
 static bool checked_in_its_system(const dump_new_row *row) {
     char prefix[DUMP_NEW_QUALIFIED_BYTES];

@@ -8,7 +8,7 @@
 #include "lib/sim/hostsim/hostsim.h"
 #include "lib/sim/simfs/simfs.h"
 
-enum { CLUB_DISK_FILES = 8, CLUB_DISK_RUN_BYTES = 16777216, CLUB_DISK_STORE_BYTES = 134217728 };
+enum { CLUB_DISK_FILES = 8, CLUB_DISK_RUN_BYTES = 16777216, CLUB_DISK_STORE_BYTES = 268435456 };
 
 uint64_t club_disk_bytes(const root_config *root);
 bool club_disk_ready(hostsim_config *config);

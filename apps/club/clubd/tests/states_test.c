@@ -16,10 +16,10 @@ enum {
     LINE_BYTES = 192,
     NAME_BYTES = 96,
     FILE_ROOM = 8388608,
-    STATE_ROOM = 8388608,
+    STATE_ROOM = 33554432,
     TORN_BYTES = 5,
     GAP_MAX = 8,
-    FIXED_STATES = 17
+    FIXED_STATES = 20
 };
 
 typedef struct lines {

@@ -87,6 +87,12 @@ static bool media_fits(const ev_system *system, const root_binding *binding, con
     return media_entry(entry) && (!told || club_input_of(system, binding->kind));
 }
 
+static bool club_kit_drop_fits(const ev_entry *entry) {
+    return !socket_entry(entry) && entry != &outcall_request_entry && entry != &io_blob_part_entry &&
+           entry != &io_blob_close_entry && entry != &io_line_entry && entry != &clock_wake_entry &&
+           !media_entry(entry);
+}
+
 static bool by_driver(const ev_system *system, const root_binding *binding) {
     const ev_entry *entry = club_entry_of(system, binding->kind);
     if (entry == NULL) return false;
@@ -97,6 +103,7 @@ static bool by_driver(const ev_system *system, const root_binding *binding) {
         case ROOT_DRIVER_BLOBS: return store_fits(system, binding, entry);
         case ROOT_DRIVER_CLOCK: return clock_fits(system, binding, entry);
         case ROOT_DRIVER_MEDIA: return media_fits(system, binding, entry);
+        case ROOT_DRIVER_DROP: return club_kit_drop_fits(entry);
         default: return false;
     }
 }
