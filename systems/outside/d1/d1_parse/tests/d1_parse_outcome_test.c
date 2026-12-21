@@ -113,7 +113,7 @@ static void t_an_unparsed_operation_is_unclaimed_and_a_bad_window_is_bad(ctest_t
     uint8_t arg[D1_ARG_BYTES];
     CHECK(test, d1_parse_bench_open());
     memset(arg, 0, sizeof arg);
-    CHECK_EQ_U64(test, d1_parse_bench_call(8, arg, BENCH_HTTP_OK, fx_answer(NULL, 0)), UINT8_MAX - 1);
+    CHECK_EQ_U64(test, d1_parse_bench_call(9, arg, BENCH_HTTP_OK, fx_answer(NULL, 0)), UINT8_MAX - 1);
     CHECK_EQ_U64(test, d1_parse_bench_call(0, arg, BENCH_HTTP_OK, fx_answer(NULL, 0)), UINT8_MAX - 1);
     CHECK_EQ_U64(test, bench_total(), 0);
     arg[PAGE_RESERVED_AT + 3] = 1;

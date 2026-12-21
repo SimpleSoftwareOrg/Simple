@@ -9,7 +9,7 @@ enum { CALL_BIT = 1, NO_STREAM = D1_SYNC_STREAMS };
 static d1_sync_sync expected;
 
 bool d1_sync_fuzz_known(uint16_t operation) {
-    return operation >= D1_OP_RESV_CHANGED && operation <= D1_OP_PUSH;
+    return operation >= D1_OP_RESV_CHANGED && operation <= D1_OP_EVENT_CONTENT;
 }
 
 bool fuzz_change_op(uint16_t operation) {
@@ -18,7 +18,8 @@ bool fuzz_change_op(uint16_t operation) {
 
 uint8_t fuzz_stream_of(uint16_t operation) {
     static const uint8_t streams[] = {NO_STREAM, D1_SYNC_STREAM_RESV_CHANGED, D1_SYNC_STREAM_RESV_ALL,
-                                      D1_SYNC_STREAM_RESV_MISSING, D1_SYNC_STREAM_EVENTS, D1_SYNC_STREAM_SERIES};
+                                      D1_SYNC_STREAM_RESV_MISSING, D1_SYNC_STREAM_EVENTS, D1_SYNC_STREAM_SERIES,
+                                      NO_STREAM, NO_STREAM, D1_SYNC_STREAM_EVENT_CONTENT};
     return operation < sizeof streams ? streams[operation] : (uint8_t)NO_STREAM;
 }
 

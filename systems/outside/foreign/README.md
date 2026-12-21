@@ -24,6 +24,7 @@ Outside lists them. Outside is system 3, so the envelope is `call.request_3`.
 | 73 | `mix.put_receipt_lines` | Trade `mix` | the lines of one receipt that `icash.parse_lines` emits (F513, R-5); the first entry of another system than Venue, Money and Front |
 | 74 | `mix.backfill_wanted` | Trade `mix` | a request to read past nights' receipt lines again (F515, R-5): `{from_night, to_night}`, folded by `icash.sync` |
 | 75, 76 | `pos.change_held`, `pos.category_held` | Money `pos` | an add iCash did not answer waits for two listings; emitted and folded by `icash.sync` |
+| 77 to 79 | `calendar.put_content`, `put_tickets`, `put_images` | Venue `calendar` | event content mirror inputs `d1_parse` emits for `D1_OP_EVENT_CONTENT` |
 
 The kind constants are `OUTSIDE_FOREIGN_<ENTRY NAME>` with the dot written as `_` (`OUTSIDE_FOREIGN_CALENDAR_EVENT_SET`). Every
 listed entry is external in its owner's catalog (`every_entry_crosses_the_border`). Outside's own kinds, and `signin.fetch_now`

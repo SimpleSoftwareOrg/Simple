@@ -41,11 +41,12 @@ static evcat_validity judge_unsure(uint32_t reserved) {
     return judge(&d1_unsure_entry, &unsure, sizeof unsure, sizeof unsure);
 }
 
-static void t_started_op_is_one_to_seven(ctest_t *test) {
+static void t_started_op_is_one_to_eight(ctest_t *test) {
     CHECK_EQ_I64(test, judge_started(0), EVCAT_OUT_OF_RANGE);
     CHECK_EQ_I64(test, judge_started(1), EVCAT_VALID);
     CHECK_EQ_I64(test, judge_started(D1_OP_PUSH), EVCAT_VALID);
-    CHECK_EQ_I64(test, judge_started(8), EVCAT_OUT_OF_RANGE);
+    CHECK_EQ_I64(test, judge_started(8), EVCAT_VALID);
+    CHECK_EQ_I64(test, judge_started(9), EVCAT_OUT_OF_RANGE);
     CHECK_EQ_I64(test, judge_started(UINT16_MAX), EVCAT_OUT_OF_RANGE);
 }
 
@@ -91,9 +92,9 @@ static void t_parse_next_phase_offset_and_rows_at_their_edges(ctest_t *test) {
 static void t_parse_next_takes_a_read_operation_only(ctest_t *test) {
     d1_parse_next next = {.operation = D1_OP_SERIES};
     CHECK_EQ_I64(test, judge(&d1_parse_next_entry, &next, sizeof next, sizeof next), EVCAT_VALID);
-    next.operation = D1_OP_CHECK;
-    CHECK_EQ_I64(test, judge(&d1_parse_next_entry, &next, sizeof next, sizeof next), EVCAT_OUT_OF_RANGE);
-    next.operation = D1_OP_PUSH;
+    next.operation = D1_OP_EVENT_CONTENT;
+    CHECK_EQ_I64(test, judge(&d1_parse_next_entry, &next, sizeof next, sizeof next), EVCAT_VALID);
+    next.operation = 9;
     CHECK_EQ_I64(test, judge(&d1_parse_next_entry, &next, sizeof next, sizeof next), EVCAT_OUT_OF_RANGE);
 }
 
@@ -110,7 +111,9 @@ static void t_parse_next_op_and_reserved_byte(ctest_t *test) {
 static void t_pull_again_op_and_reserved_bytes(ctest_t *test) {
     d1_pull_again again = {.operation = D1_OP_SERIES};
     CHECK_EQ_I64(test, judge(&d1_pull_again_entry, &again, sizeof again, sizeof again), EVCAT_VALID);
-    again.operation = D1_OP_CHECK;
+    again.operation = D1_OP_EVENT_CONTENT;
+    CHECK_EQ_I64(test, judge(&d1_pull_again_entry, &again, sizeof again, sizeof again), EVCAT_VALID);
+    again.operation = 9;
     CHECK_EQ_I64(test, judge(&d1_pull_again_entry, &again, sizeof again, sizeof again), EVCAT_OUT_OF_RANGE);
     again.operation = D1_OP_EVENTS;
     again.reserved[D1_PULL_AGAIN_RESERVED_BYTES - 1] = 1;
@@ -202,10 +205,24 @@ static void t_brand_record_fields_at_their_edges(ctest_t *test) {
     CHECK_EQ_I64(test, judge_brand_row(1, 1, 1, 1), EVCAT_NOT_ZERO);
 }
 
+static void t_image_base_set_bounds_and_reserved_bytes(ctest_t *test) {
+    d1_image_base_set fixed = {.url_len = 0};
+    CHECK_EQ_I64(test, judge(&d1_image_base_set_entry, &fixed, sizeof fixed, 8), EVCAT_VALID);
+    fixed.url_len = 256;
+    CHECK_EQ_I64(test, judge(&d1_image_base_set_entry, &fixed, sizeof fixed, 264), EVCAT_VALID);
+    fixed.url_len = 257;
+    CHECK_EQ_I64(test, judge(&d1_image_base_set_entry, &fixed, sizeof fixed, 265), EVCAT_LONG);
+    fixed.url_len = 9;
+    CHECK_EQ_I64(test, judge(&d1_image_base_set_entry, &fixed, sizeof fixed, 16), EVCAT_TAIL_MISMATCH);
+    fixed.reserved[5] = 1;
+    CHECK_EQ_I64(test, judge(&d1_image_base_set_entry, &fixed, sizeof fixed, 17), EVCAT_NOT_ZERO);
+}
+
 CTEST_SUITE("d1_payload",
             {"brands_set_holds_zero_to_eight_records", t_brands_set_holds_zero_to_eight_records},
             {"brand_record_fields_at_their_edges", t_brand_record_fields_at_their_edges},
-            {"started_op_is_one_to_seven", t_started_op_is_one_to_seven},
+            {"image_base_set_bounds_and_reserved_bytes", t_image_base_set_bounds_and_reserved_bytes},
+            {"started_op_is_one_to_eight", t_started_op_is_one_to_eight},
             {"started_arg_takes_any_bytes", t_started_arg_takes_any_bytes},
             {"ended_outcome_range_and_reserved_byte", t_ended_outcome_range_and_reserved_byte},
             {"ended_status_and_retry_after_ranges", t_ended_status_and_retry_after_ranges},

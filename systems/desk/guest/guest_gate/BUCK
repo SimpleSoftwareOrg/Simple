@@ -16,6 +16,7 @@ c_library(
     exported_deps = [
         "//lib/rt/evdecl:evdecl",
         "//systems/desk/guest/catalog:catalog",
+        "//systems/desk/guest/guest_launch:guest_launch",
     ],
     visibility = ["PUBLIC"],
 )
@@ -28,6 +29,12 @@ c_test(
         "//lib/rt/evtest:evtest",
         "//systems/desk/guest/catalog:catalog",
     ],
+)
+
+c_test(
+    name = "guest_gate_launch_test",
+    srcs = ["tests/guest_gate_launch_test.c"],
+    deps = [":guest_gate"],
 )
 
 c_fuzz(

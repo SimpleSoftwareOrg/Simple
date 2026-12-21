@@ -1,6 +1,6 @@
 # Posting desk playbooks and the model's narrow role
 
-*Design note for issue 349 · status: `lib/fmt/playbook`, `tools/deskimage.py`, and `systems/desk` modules exist; no `apps/desk` app yet*
+*Design note for issue 349 · status: `lib/fmt/playbook`, `tools/deskimage`, and `systems/desk` modules exist; no `apps/desk` app yet*
 
 This note specifies the playbook format, controls, screen checks, model contract, run state machine,
 versioning, and loader refusals for `apps/desk` (`docs/posting/desk.md`).

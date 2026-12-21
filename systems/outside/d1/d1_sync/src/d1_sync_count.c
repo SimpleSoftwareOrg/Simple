@@ -3,11 +3,11 @@
 enum { MICROS_PER_SECOND = 1000000 };
 
 static const uint16_t stream_operations[D1_SYNC_STREAMS] = {D1_OP_RESV_CHANGED, D1_OP_EVENTS, D1_OP_SERIES,
-                                                           D1_OP_RESV_ALL, D1_OP_RESV_MISSING};
+                                                           D1_OP_RESV_ALL, D1_OP_RESV_MISSING, D1_OP_EVENT_CONTENT};
 
 static const uint32_t stream_periods[D1_SYNC_STREAMS] = {D1_SYNC_RESV_PERIOD_S, D1_SYNC_CALENDAR_PERIOD_S,
                                                          D1_SYNC_CALENDAR_PERIOD_S, D1_SYNC_RECONCILE_PERIOD_S,
-                                                         D1_SYNC_RECONCILE_PERIOD_S};
+                                                         D1_SYNC_RECONCILE_PERIOD_S, D1_SYNC_CALENDAR_PERIOD_S};
 
 int64_t d1_sync_seconds(int64_t time_us) {
     if (time_us <= 0) return 0;
@@ -57,7 +57,7 @@ uint8_t d1_sync_outcome_of(uint8_t outcome) {
 }
 
 bool d1_sync_operation_known(uint16_t operation) {
-    return operation >= D1_OP_RESV_CHANGED && operation <= D1_OP_PUSH;
+    return operation >= D1_OP_RESV_CHANGED && operation <= D1_OP_EVENT_CONTENT;
 }
 
 bool d1_sync_is_change(uint16_t operation) {

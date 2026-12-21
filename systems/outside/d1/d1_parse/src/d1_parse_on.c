@@ -58,6 +58,7 @@ void d1_parse_answered_decide(const ev_view *view, const ev_head *head, const ou
         return;
     }
     job.body = answer_body(view, event);
+    job.image_base = d1_parse_read_image_base(view);
     job.seen = (d1_seen_view){d1_parse_read_seen(view), d1_parse_read_venue(view), head->time_us};
     d1_parse_run(&job, brands, walker, out);
 }
@@ -85,6 +86,7 @@ void d1_parse_slice_decide(const ev_view *view, const ev_head *head, const d1_pa
     if (call == NULL) return;
     job = resume_job(walk, call);
     job.body = blob_body(view, event->hash);
+    job.image_base = d1_parse_read_image_base(view);
     job.seen = (d1_seen_view){d1_parse_read_seen(view), d1_parse_read_venue(view), head->time_us};
     d1_parse_run(&job, brands, walker, out);
 }
@@ -105,7 +107,7 @@ void d1_parse_refused_decide(const ev_view *view, const ev_head *head, const ev_
     (void)head;
     if (walk == NULL || event->origin_seq == 0 || event->origin_system != ev_view_system(view)) return;
     range = refused_range(walk, event->origin_seq);
-    if (range == NULL || range->operation < D1_OP_RESV_CHANGED || range->operation > D1_OP_SERIES) return;
+    if (range == NULL || !d1_parse_is_list_op(range->operation)) return;
     memset(&again, 0, sizeof again);
     again.operation = range->operation;
     memcpy(again.arg, range->arg, sizeof again.arg);

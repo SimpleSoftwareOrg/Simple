@@ -14,6 +14,7 @@ const d1_parse_walk *d1_parse_read_walk(const ev_view *view);
 const d1_parse_brands *d1_parse_read_brands(const ev_view *view);
 const d1_seen_rows *d1_parse_read_seen(const ev_view *view);
 const outside_venue_venue *d1_parse_read_venue(const ev_view *view);
+const d1_content_base *d1_parse_read_image_base(const ev_view *view);
 
 bool d1_parse_emit_calendar_put_event(ev_out *out, const calendar_put_event *event);
 unsigned char *d1_parse_emit_calendar_put_name(ev_out *out, const calendar_put_name *event, uint32_t tail_bytes);
@@ -26,6 +27,9 @@ bool d1_parse_emit_calendar_drop_series_gap(ev_out *out, const calendar_drop_eve
 unsigned char *d1_parse_emit_reservations_put(ev_out *out, const reservations_core *event, uint32_t tail_bytes);
 bool d1_parse_emit_reservations_put_cancelled(ev_out *out, const reservations_cancelled *event);
 bool d1_parse_emit_reservations_drop(ev_out *out, const reservations_removal *event);
+unsigned char *d1_parse_emit_calendar_put_content(ev_out *out, const calendar_put_content *event, uint32_t tail_bytes);
+unsigned char *d1_parse_emit_calendar_put_tickets(ev_out *out, const calendar_put_tickets *event, uint32_t tail_bytes);
+unsigned char *d1_parse_emit_calendar_put_images(ev_out *out, const calendar_put_images *event, uint32_t tail_bytes);
 bool d1_parse_emit_result(ev_out *out, const outcall_result *event);
 bool d1_parse_emit_parse_next(ev_out *out, const d1_parse_next *event);
 bool d1_parse_emit_pull_again(ev_out *out, const d1_pull_again *event);
@@ -69,5 +73,6 @@ void d1_parse_walk_on_parse_slice(d1_parse_walk *state, const ev_head *head, con
 void d1_parse_walk_on_clock_tick(d1_parse_walk *state, const ev_head *head, const clock_tick *event);
 void d1_parse_walk_on_clock_wake(d1_parse_walk *state, const ev_head *head, const clock_wake *event);
 void d1_parse_brands_on_brands_set(d1_parse_brands *state, const ev_head *head, const d1_brands_set *event, ev_bytes tail);
+void d1_parse_image_base_on_set(d1_content_base *state, const ev_head *head, const d1_image_base_set *event, ev_bytes tail);
 
 #endif

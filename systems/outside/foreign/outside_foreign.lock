@@ -232,4 +232,16 @@ range field to_night 10957 47481
 range field change 1 4294967295
 76 pos.category_held ce32cae278a4dba9dfe6cae4051c3d7cec38b574f064b6964ee38420c6babb37
 range field change 1 4294967295
-head 77 13beba9fa9b73851377d75520124068f1dbf181fef15853399a5f86d3310c504
+77 calendar.put_content 6d5d1df5220395d5f75635253338211d1db0b6c9420c6ef25013982e71876681
+range field djs_bytes 0 1024
+range field description_en_bytes 0 4096
+range field description_bg_bytes 0 8192
+range field short_description_en_bytes 0 512
+range field short_description_bg_bytes 0 1024
+range field dress_code_bytes 0 256
+range field dress_code_bg_bytes 0 512
+78 calendar.put_tickets fddad61b7f4f961a29696af36ed3052e4aaddd336fb94e7d133efadcdd3106d6
+range field count 0 16
+79 calendar.put_images ed486677f94df01ae08f10bf749436c6cc5b0ffe00d1b4fccb96ed4749de551e
+range field count 0 16
+head 80 8657c5f29460ec8344f9a468f1003fb5e8c8ddb679724cf6783afe8777497cf6

@@ -128,6 +128,9 @@ and `Mcp-Name` headers. Seams 2, 3, 4, 5, 6, 7, 9, 10, and 11 are also closed in
 
 `desk_worker` opens no listening control port and keeps one writer of `events.raw`.
 
+- `desk_worker guest-args --settings PATH [--program PATH]` prints the program path (`qemu-system-x86_64` by
+  default) then the guest launch argument list one per line from the settings file, and opens only that settings
+  file. The desk does not start the guest yet; `systems/desk/guest/guest_launch` builds the list.
 - `desk_worker status --status PATH [--max-age SEC] [--net-counter PATH]` prints the status file written
   atomically by the worker (mode `0600`) and the guest refused-connection counter.
   `--net-counter` defaults to `/run/desk-net/refused`; the file is read with a bounded read of at most 64 bytes
@@ -135,7 +138,7 @@ and `Mcp-Name` headers. Seams 2, 3, 4, 5, 6, 7, 9, 10, and 11 are also closed in
   `refused_counter_age_s=<seconds since the file changed>`. A missing, unreadable, or malformed file prints
   `refused_connections=unknown`, `refused_counter_age_s=unknown`, and `refused_counter_reason=missing` or `bad`
   without failing the status. It opens no event log, blob store, socket, credentials file, spool directory, or network.
-  The root `desk-net-counter.service` and timer from `tools/deskimage.py` run the installed
+  The root `desk-net-counter.service` and timer from `tools/deskimage` run the installed
   `/usr/local/libexec/desk-net-counter` script (mode `0755`) every `60` s; install the script with both units.
 - `desk_worker clear SITE --spool DIR`, `rest SITE MINUTES --spool DIR`, `enable SITE --spool DIR`, and
   `disable SITE --spool DIR` each write one request file atomically (mode `0600`) to a `0700` spool

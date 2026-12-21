@@ -9,6 +9,7 @@
 #include "apps/desk/ctl/desk_ctl.h"
 #include "lib/base/core/buf.h"
 #include "lib/base/core/str.h"
+#include "systems/desk/guest/guest_gate/guest_gate.h"
 
 enum {
     DESK_ROOT_EXIT_OK = 0,
@@ -49,6 +50,7 @@ typedef struct desk_root_settings {
     core_str_t net_counter_full;
     core_str_t spool_dir;
     core_str_t clear_site;
+    core_str_t guest_program;
     uint32_t lock_uid;
     uint32_t owner_uid;
     uint32_t rest_minutes;
@@ -66,6 +68,17 @@ typedef struct desk_root_settings {
     char status_dir_buf[DESK_ROOT_PATH_MAX + 1u];
     char net_counter_dir_buf[DESK_ROOT_PATH_MAX + 1u];
 } desk_root_settings;
+
+typedef struct desk_root_guest_args_io {
+    desk_ctl_parsed parsed;
+    desk_ctl_parse_err parse_error;
+    char settings_text[DESK_CTL_SETTINGS_FILE_MAX];
+    char monitor_default[GUEST_LAUNCH_PATH_BYTES_MAX + 1u];
+    char shared_default[GUEST_LAUNCH_PATH_BYTES_MAX + 1u];
+    char args_buffer[GUEST_LAUNCH_ARGUMENT_BYTES_MAX];
+    size_t settings_len;
+    uint32_t reserved;
+} desk_root_guest_args_io;
 
 typedef struct desk_root_world {
     void *context;
@@ -87,7 +100,11 @@ typedef struct desk_root_world {
 
 void desk_root_defaults(desk_root_settings *settings);
 bool desk_root_parse_args(int32_t count, char **words, desk_root_settings *out, core_buf_t *why);
+bool desk_root_parse_guest_args(int32_t count, char **words, desk_root_settings *out, core_buf_t *why);
+bool desk_root_validate_guest_args(const desk_root_settings *settings, core_buf_t *why);
 bool desk_root_validate_settings(const desk_root_settings *settings, core_buf_t *why);
+int32_t desk_root_check_modes(desk_root_world *world, const desk_root_settings *settings);
+desk_ctl_stat_port desk_root_stat_port(void);
 desk_app_rc desk_root_open_app(desk_root_world *world, desk_app *app, desk_app_memory *memory,
                                const desk_root_settings *settings);
 desk_app_rc desk_root_open_ctl(desk_root_world *world, desk_app *app, desk_ctl_state *ctl,
@@ -97,6 +114,8 @@ int32_t desk_root_cmd_status(desk_root_world *world, const desk_root_settings *s
                              desk_ctl_status_io *io_buf);
 int32_t desk_root_cmd_clear(desk_root_world *world, const desk_root_settings *settings);
 int32_t desk_root_cmd_request(desk_root_world *world, const desk_root_settings *settings);
+int32_t desk_root_cmd_guest_args(desk_root_world *world, const desk_root_settings *settings,
+                                 desk_root_guest_args_io *io_buf);
 int32_t desk_root_run(desk_root_world *world, desk_app *app, desk_app_memory *memory,
                       const desk_root_settings *settings);
 int32_t desk_root_main(int32_t count, char **words);

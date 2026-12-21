@@ -10,15 +10,15 @@ the budgets. The BUCK target is `system`. It does not wire Outside into the club
 | Part | Content |
 |---|---|
 | subsystems | `icash` (slot 1), `d1` (2), `viva` (3), `sync` (4), each with its own catalog |
-| foreign catalog | `outside_foreign` (77 entries: `call.request_3`, `endpoints.verdict`, the copied facts, the mirror inputs, the three `notify.*`) |
+| foreign catalog | `outside_foreign` (80 entries: `call.request_3`, `endpoints.verdict`, the copied facts, the mirror inputs, the three `notify.*`) |
 | shared (3) | `outside.venue` 520,752 bytes, `outside.money` 3,230,672, `outside.status` 192, each with its state object |
 | `icash` (7) | `icash.sync` 21,408 bytes (scratch 21,480; 16,432 of it the F515 backfill), `icash.request` 72 (scratch 6,672), `icash.parse_menu` 624 (scratch 7,168), `icash.parse_receipts` 848 (scratch 7,168), `outcall.queue` 1,656, `icash.seen` 26,664 (folds only), `icash.parse_lines` 72 (scratch: one `icash_lines_receipt`, F513) |
-| `d1` (5) | `d1.sync` 600 (scratch 640), `d1.request` (stateless, scratch 40,728), `d1.parse` 1,448 (scratch 14,624), `outcall.queue`, `d1.seen` 129,112 (folds only) |
+| `d1` (5) | `d1.sync` 664 (scratch 704), `d1.request` (stateless, scratch 40,728), `d1.parse` 1,712 (scratch 88,056), `outcall.queue`, `d1.seen` 129,112 (folds only) |
 | `viva` (4) | `viva.sync` 552 (scratch 1,024), `viva.request` (stateless, scratch 1,248), `viva.parse` 744 (scratch 26,400), `outcall.queue` |
 | `sync` (4) | `sync.ask` (stateless, scratch 262,400), `sync.view` (stateless), `declare.rows` 23,408 (scratch 32,768), `call.unwrap_3` (`call_3_module`, 8) |
 | binds | slot 0 of `icash.sync`, `d1.sync`, `viva.sync`, `icash.seen` and `d1.seen` to `sync.run_wanted` (fold-only binds to the kind of the `sync` subsystem); no other bind: the slots of `call.unwrap_3` resolve through `outside_foreign` |
 | initial | `declare.rows`: `table.tools` = `sync_rows` (`SYNC_TOOLS` 2), `progress.own` {3, 4}; each `outcall.queue`: `blobs.system` 3 |
-| inputs (14) | `clock.tick` of `icash`, `d1`, `viva`, `sync`; `outcall.answered` of `icash`, `d1`, `viva`; `io.blob_stored` of `icash`, `d1`, `viva`; the venue settings `icash.tills_set`, `d1.brands_set`, `viva.config_set` (T679a, posted by the club's start), `viva.account_set` (CW8: whether both Viva account keys are given) |
+| inputs (15) | `clock.tick` of `icash`, `d1`, `viva`, `sync`; `outcall.answered` of `icash`, `d1`, `viva`; `io.blob_stored` of `icash`, `d1`, `viva`; the venue settings `icash.tills_set`, `d1.brands_set`, `d1.image_base_set`, `viva.config_set` (T679a, posted by the club's start), `viva.account_set` (CW8: whether both Viva account keys are given) |
 | outlets (7) | `outcall.request` of `icash`, `d1`, `viva` (no `io.blob_part` or `io.blob_close`, D46), then the `clock.wake` of `icash`, `d1`, `viva`, `sync` (P751, bound to the clock driver; emitted once the modules post wakes); `rt.step_refused` is not listed |
 | `outside_settle_icash`, `outside_settle_d1` | the functions of `shared/outside_steady` for the `settle` of the two HTTPS bindings; an application may name a system package, not a shared helper |
 | budgets | `inbox_inputs` 4, `inbox_bytes` 196,608, `step_bytes` 1,048,576 (below) |
@@ -68,10 +68,10 @@ the plan carries both across (`outside_front_test`); that the real `front_system
 | Start kind | Bound in bytes |
 |---|---|
 | `clock.tick` of `icash` | 680,648 |
-| `clock.tick` of `d1` | 697,016 (the largest) |
+| `clock.tick` of `d1` | 816,576 (the largest) |
 | `clock.tick` of `viva` | 573,992 |
-| `clock.tick` of `sync` | 262,976 |
-| `outcall.answered` of `icash`, `d1`, `viva` | 129,136, 221,656, 101,832 |
+| `clock.tick` of `sync` | 263,032 |
+| `outcall.answered` of `icash`, `d1`, `viva` | 131,520, 341,216, 101,832 |
 | `io.blob_stored` (each) | 104 |
 | `rt.started` | 290,112 |
 | routed `call.request_3` | 197,744 |
@@ -81,7 +81,7 @@ the plan carries both across (`outside_front_test`); that the real `front_system
 | every other routed kind | 72 to 216 (pinned one by one in `outside_bounds_test`) |
 | routed `rt.step_refused` | 1,400 |
 
-The largest bound plus 80 (a refusal) is 697,096. `step_bytes` is the next power of two above it, 1,048,576 (ruling AU2), not 4.8's
+The largest bound plus 80 (a refusal) is 816,656. `step_bytes` is the next power of two above it, 1,048,576 (ruling AU2), not 4.8's
 prediction of 2,097,152 (4.8 says each system declaration task reports its exact bound; the bound passes the budget with room, so no
 doubling). The inbox holds the largest input record (`evplan_largest_input` is below 196,608).
 

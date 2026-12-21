@@ -24,6 +24,9 @@ module of this subsystem; it is not listed here.
 | 11 | `D1_OUTCALL_REQUEST` 8203 | `outcall.request` | library | | |
 | 12 | `D1_OUTCALL_ANSWERED` 8204 | `outcall.answered` | library | | |
 | 13 | `D1_PARSE_SLICE` 8205 | `d1.parse_slice` | internal | 56 (`d1_parse_slice`) | none |
+| 14 | `D1_CLOCK_WAKE` 8206 | `clock.wake` | library | | |
+| 15 | `D1_BRANDS_SET` 8207 | `d1.brands_set` | internal | 8 (`d1_brands_set`) | up to 8 rows of 96 B, 768 |
+| 16 | `D1_IMAGE_BASE_SET` 8208 | `d1.image_base_set` | internal | 8 (`d1_image_base_set`) | text, 256 |
 
 Entry 13 is appended after the libraries by ruling BH1 (T673c): a catalog only grows, so no kind before it moves.
 
@@ -152,6 +155,15 @@ moves and the lock grows by one line. It is internal and consumed: the club's st
 host's credentials file differ from the folded `d1.brands`. Its 8 fixed bytes hold the count (0..8, `EV_TAIL_COUNT`) and
 7 reserved bytes; the tail holds that many records of 96 bytes (`d1_brand_row`: the outside id, the brand number 1..8,
 the name length 1..28, the address length 1..40, the name and the address), at most 768 bytes.
+
+## `d1.image_base_set`
+
+`d1.image_base_set` (`D1_IMAGE_BASE_SET` 8208, index 16) is appended after `d1.brands_set` for the website image base
+address (`WEBSITE_IMAGE_BASE`). Its 8 fixed bytes hold `url_len` (u16, 0..256, `EV_TAIL_PART`) and 6 reserved zero bytes;
+the text tail holds up to 256 bytes. `url_len` 0 means unconfigured.
+
+`D1_OP_EVENT_CONTENT` (8) is added after `D1_OP_PUSH` (7), and the `operation` ranges on `d1.started`, `d1.ended`,
+`d1.parse_next` and `d1.pull_again` widen to `1..8`.
 
 ## Files
 

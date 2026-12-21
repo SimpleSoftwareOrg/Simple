@@ -205,11 +205,14 @@ static void t_pulls_in_progress_come_in_priority_order(ctest_t *test) {
 }
 
 static void t_due_pulls_come_in_priority_order(ctest_t *test) {
-    static const uint16_t order[] = {D1_OP_RESV_CHANGED, D1_OP_EVENTS, D1_OP_SERIES, D1_OP_RESV_ALL};
+    static const uint8_t streams[] = {D1_SYNC_STREAM_RESV_CHANGED, D1_SYNC_STREAM_EVENTS, D1_SYNC_STREAM_SERIES,
+                                      D1_SYNC_STREAM_RESV_ALL, D1_SYNC_STREAM_EVENT_CONTENT};
+    static const uint16_t order[] = {D1_OP_RESV_CHANGED, D1_OP_EVENTS, D1_OP_SERIES, D1_OP_RESV_ALL,
+                                     D1_OP_EVENT_CONTENT};
     CHECK(test, d1_sync_bench_reset());
-    for (uint8_t stream = 0; stream < 4; stream++) {
-        CHECK_EQ_U64(test, bench_next_operation(), order[stream]);
-        edit()->left_s[D1_SYNC_COUNT_DUE + stream] = BENCH_FAR;
+    for (uint8_t step = 0; step < 5; step++) {
+        CHECK_EQ_U64(test, bench_next_operation(), order[step]);
+        edit()->left_s[D1_SYNC_COUNT_DUE + streams[step]] = BENCH_FAR;
         CHECK(test, apply());
     }
     CHECK_EQ_U64(test, bench_next_operation(), 0);

@@ -15,13 +15,14 @@ typedef struct listed_entry {
 } listed_entry;
 
 enum {
-    LISTED_COUNT = 77,
+    LISTED_COUNT = 80,
     FIRST_FACT = 2,
     FIRST_INPUT = 33,
     FIRST_NOTIFY = 67,
     FIRST_ITEM = 70,
     FIRST_TRADE = 73,
-    FIRST_HELD = 75
+    FIRST_HELD = 75,
+    FIRST_CONTENT = 77
 };
 
 static const listed_entry listed[LISTED_COUNT] = {
@@ -102,6 +103,9 @@ static const listed_entry listed[LISTED_COUNT] = {
     {&mix_backfill_wanted_entry, "mix.backfill_wanted"},
     {&pos_change_held_entry, "pos.change_held"},
     {&pos_category_held_entry, "pos.category_held"},
+    {&calendar_put_content_entry, "calendar.put_content"},
+    {&calendar_put_tickets_entry, "calendar.put_tickets"},
+    {&calendar_put_images_entry, "calendar.put_images"},
 };
 
 static size_t count_lines(const char *line) {
@@ -170,7 +174,9 @@ static void t_kinds_are_numbered_from_the_foreign_scope_base(ctest_t *test) {
     CHECK_EQ_U64(test, OUTSIDE_FOREIGN_POS_ITEM_SET, 15 * EV_SCOPE_KINDS + FIRST_ITEM);
     CHECK_EQ_U64(test, OUTSIDE_FOREIGN_POS_ITEM_DROPPED, 15 * EV_SCOPE_KINDS + FIRST_TRADE - 1);
     CHECK_EQ_U64(test, OUTSIDE_FOREIGN_MIX_PUT_RECEIPT_LINES, 15 * EV_SCOPE_KINDS + FIRST_TRADE);
-    CHECK_EQ_U64(test, OUTSIDE_FOREIGN_POS_CATEGORY_HELD, 15 * EV_SCOPE_KINDS + LISTED_COUNT - 1);
+    CHECK_EQ_U64(test, OUTSIDE_FOREIGN_POS_CATEGORY_HELD, 15 * EV_SCOPE_KINDS + FIRST_CONTENT - 1);
+    CHECK_EQ_U64(test, OUTSIDE_FOREIGN_CALENDAR_PUT_CONTENT, 15 * EV_SCOPE_KINDS + FIRST_CONTENT);
+    CHECK_EQ_U64(test, OUTSIDE_FOREIGN_CALENDAR_PUT_IMAGES, 15 * EV_SCOPE_KINDS + LISTED_COUNT - 1);
 }
 
 static void t_each_kind_resolves_to_the_owner_entry(ctest_t *test) {
@@ -218,6 +224,13 @@ static void t_the_notify_entries_follow_the_mirror_inputs(ctest_t *test) {
     CHECK(test, outside_foreign.entries[FIRST_NOTIFY + 2] == &notify_rejected_entry);
 }
 
+static void check_tail_content(ctest_t *test) {
+    CHECK(test, outside_foreign.entries[FIRST_CONTENT] == &calendar_put_content_entry);
+    CHECK(test, outside_foreign.entries[FIRST_CONTENT + 1] == &calendar_put_tickets_entry);
+    CHECK(test, outside_foreign.entries[FIRST_CONTENT + 2] == &calendar_put_images_entry);
+    CHECK_EQ_U64(test, FIRST_CONTENT + 3, LISTED_COUNT);
+}
+
 static void t_the_item_facts_then_the_trade_input_end_the_list(ctest_t *test) {
     CHECK(test, outside_foreign.entries[FIRST_ITEM] == &pos_item_set_entry);
     CHECK(test, outside_foreign.entries[FIRST_ITEM + 1] == &pos_item_gone_entry);
@@ -228,7 +241,8 @@ static void t_the_item_facts_then_the_trade_input_end_the_list(ctest_t *test) {
     CHECK_EQ_U64(test, FIRST_TRADE + 2, FIRST_HELD);
     CHECK(test, outside_foreign.entries[FIRST_HELD] == &pos_change_held_entry);
     CHECK(test, outside_foreign.entries[FIRST_HELD + 1] == &pos_category_held_entry);
-    CHECK_EQ_U64(test, FIRST_HELD + 2, LISTED_COUNT);
+    CHECK_EQ_U64(test, FIRST_HELD + 2, FIRST_CONTENT);
+    check_tail_content(test);
 }
 
 static void t_lock_names_the_catalog_and_every_entry_once(ctest_t *test) {
@@ -236,7 +250,7 @@ static void t_lock_names_the_catalog_and_every_entry_once(ctest_t *test) {
     for (size_t index = 0; index < LISTED_COUNT; index++) {
         CHECK(test, name_line_holds(index, listed[index].name));
     }
-    CHECK_EQ_U64(test, count_lines("head 77 "), 1);
+    CHECK_EQ_U64(test, count_lines("head 80 "), 1);
 }
 
 static void t_lock_hash_lines_equal_the_owner_entry_hashes(ctest_t *test) {

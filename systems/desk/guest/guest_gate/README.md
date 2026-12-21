@@ -18,6 +18,12 @@ Holds no writable static data, performs no I/O, reads no clock, and calls no oth
 - The composition root sets the initial state to `{.locked = 1}` so no driver input leaves before
   `console_lock` unlocks the console after a passed landmark check.
 
+## Launch arguments
+
+`guest_gate_launch_arguments` forwards a guest launch settings value to the `guest_launch` helper and returns
+its status, argument count and packed argument bytes. Validation, limits, failure codes and the exact list are
+the helper's (`../guest_launch/README.md`); the public header includes the helper header for its types and codes.
+
 ## Limits
 
 - State size: 8 bytes (`guest_gate_state`).

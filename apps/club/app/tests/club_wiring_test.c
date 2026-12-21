@@ -25,7 +25,7 @@
 #include "systems/venue/foreign/venue_foreign.h"
 #include "systems/venue/system/venue_system.h"
 
-enum { VENUE_BOUND = 2402768, MONEY_BOUND = 4071864, OUTSIDE_BOUND = 697016, FRONT_BOUND = 2245624,
+enum { VENUE_BOUND = 2402768, MONEY_BOUND = 4071864, OUTSIDE_BOUND = 816576, FRONT_BOUND = 2245624,
        TRADE_BOUND = 790056, HOUSE_BOUND = 706048, POSTING_BOUND = 3153248 };
 
 static club_bench bench;
@@ -63,10 +63,10 @@ static void t_plan_need_equals_the_three_declared_sizes(ctest_t *test) {
 }
 
 static void t_plan_sizes_are_pinned(ctest_t *test) {
-    CHECK_EQ_U64(test, CLUB_PLAN_KINDS, 787);
-    CHECK_EQ_U64(test, CLUB_PLAN_REFS, 1709);
+    CHECK_EQ_U64(test, CLUB_PLAN_KINDS, 791);
+    CHECK_EQ_U64(test, CLUB_PLAN_REFS, 1713);
     CHECK_EQ_U64(test, CLUB_PLAN_INSTANCES, 205);
-    CHECK_EQ_U64(test, CLUB_ROUTES, 202);
+    CHECK_EQ_U64(test, CLUB_ROUTES, 205);
     CHECK_EQ_U64(test, CLUB_BINDINGS, 81);
     CHECK_EQ_U64(test, CLUB_TABLES, 20);
 }

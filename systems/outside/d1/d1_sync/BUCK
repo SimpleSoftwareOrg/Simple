@@ -146,3 +146,9 @@ c_fuzz(
     srcs = ["tests/d1_sync_fuzz.c"],
     deps = [":fuzzkit"],
 )
+
+c_test(
+    name = "d1_sync_fuzz_repro_test",
+    srcs = ["tests/d1_sync_fuzz_repro_test.c"],
+    deps = [":fuzzkit"],
+)

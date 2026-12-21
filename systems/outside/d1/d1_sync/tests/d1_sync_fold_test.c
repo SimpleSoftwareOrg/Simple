@@ -139,7 +139,7 @@ static void t_wake_makes_everything_due_and_twice_is_once(ctest_t *test) {
 }
 
 static void t_the_fold_ignores_foreign_and_unknown_records(ctest_t *test) {
-    d1_started started = {.call = 4, .operation = D1_OP_PUSH + 1u};
+    d1_started started = {.call = 4, .operation = D1_OP_EVENT_CONTENT + 1u};
     CHECK(test, d1_sync_bench_reset());
     before = *state();
     CHECK(test, d1_sync_bench_run_wanted(SYNC_ADAPTER_ICASH) && d1_sync_bench_run_wanted(SYNC_ADAPTER_VIVA));

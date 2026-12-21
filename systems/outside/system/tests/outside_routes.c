@@ -173,4 +173,10 @@ const ev_route outside_bench_routes[OUTSIDE_BENCH_ROUTES] = {
      .entry = &pos_change_held_entry},
     {.from = OUTSIDE_BENCH_OUTSIDE, .from_kind = OUTSIDE_FOREIGN_POS_CATEGORY_HELD, .into = OUTSIDE_BENCH_MONEY, .into_kind = POS_CATEGORY_HELD,
      .entry = &pos_category_held_entry},
+    {.from = OUTSIDE_BENCH_OUTSIDE, .from_kind = OUTSIDE_FOREIGN_CALENDAR_PUT_CONTENT,
+     .into = OUTSIDE_BENCH_VENUE, .into_kind = CALENDAR_PUT_CONTENT, .entry = &calendar_put_content_entry},
+    {.from = OUTSIDE_BENCH_OUTSIDE, .from_kind = OUTSIDE_FOREIGN_CALENDAR_PUT_TICKETS,
+     .into = OUTSIDE_BENCH_VENUE, .into_kind = CALENDAR_PUT_TICKETS, .entry = &calendar_put_tickets_entry},
+    {.from = OUTSIDE_BENCH_OUTSIDE, .from_kind = OUTSIDE_FOREIGN_CALENDAR_PUT_IMAGES,
+     .into = OUTSIDE_BENCH_VENUE, .into_kind = CALENDAR_PUT_IMAGES, .entry = &calendar_put_images_entry},
 };

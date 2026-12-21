@@ -38,7 +38,7 @@ and `deadline_us` are the go's, `go_seq` is the go's seq, `budget_ms` is the go'
 | Operation | Statement | Params |
 |---|---|---|
 | 1 `RESV_CHANGED` | changed since | the key twice (`YYYY-MM-DDTHH:MM:SS.mmm`, or `""` when `from_ms` ≤ 0), then `""` on page 0 or `from_id` |
-| 2, 4, 5 | all reservations, events, series | `""` on page 0, else `after_row` |
+| 2, 4, 5, 8 | all reservations, events, series, event content | `""` on page 0, else `after_row` |
 | 3 `RESV_MISSING` | missing | one JSON string holding the JSON array of the mirror ids after `after` (or from the lowest) up to `upto`, at most 128 |
 | 6 `CHECK` | check | the reservation id |
 | 7 `PUSH` | update, cancel, reinstate or book by the change's kind | update: a flag and a value (or `null`) for table, party, arrival, notes, then the id; cancel: `at_utc` as `…Z`, the reason or `null`, the id; reinstate: the id; book: id, event, table, party, arrival, name, phone (or `manual`), e-mail and its normalized form (or `manual+<uuid>@booking.invalid` twice), the token, the two language bytes, the notes or `null` |
@@ -73,5 +73,6 @@ the reservation of the result itself does a go end with nothing emitted.
 | `src/d1_request_push.c` | the params of the four push kinds |
 | `src/d1_request_wire.c` | the templates, the fixed part and the tail |
 | `src/d1_request_text.c` | uuid, key, UTC, clock and table texts, the normalized e-mail |
-| `src/d1_request_sql.c` | the ten statements |
+| `src/d1_request_sql.c` | the ten reservation, event and series statements |
+| `src/d1_request_content_sql.c` | the `D1_OP_EVENT_CONTENT` statement (read-only, upcoming events, `LIMIT 5`) |
 | `tests/` | the bench (kit), the direct harness, the plain-C model and the fuzz target `d1_request_fuzz` |

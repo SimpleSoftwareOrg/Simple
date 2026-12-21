@@ -9,6 +9,7 @@
 #include "lib/base/core/buf.h"
 #include "lib/base/core/str.h"
 #include "lib/fmt/playbook/playbook.h"
+#include "systems/desk/guest/guest_gate/guest_gate.h"
 
 enum {
     DESK_CTL_SETTINGS_FILE_MAX = 32768,
@@ -21,6 +22,7 @@ enum {
     DESK_CTL_SITE_NAME_MIN = 3,
     DESK_CTL_SITE_NAME_MAX = 32,
     DESK_CTL_REASON_MAX = 48,
+    DESK_CTL_GUEST_KEY_MAX = 31,
     DESK_CTL_SPOOL_LIST_CAP = 32,
     DESK_CTL_IGNORED_CAP = 32,
     DESK_CTL_STATUS_MIN_INTERVAL_MS = 1000,
@@ -34,6 +36,7 @@ enum {
     DESK_CTL_MODE_REST = 4,
     DESK_CTL_MODE_ENABLE = 5,
     DESK_CTL_MODE_DISABLE = 6,
+    DESK_CTL_MODE_GUEST_ARGS = 7,
     DESK_CTL_REQ_CLEAR = 1,
     DESK_CTL_REQ_REST = 2,
     DESK_CTL_REQ_ENABLE = 3,
@@ -52,7 +55,8 @@ typedef enum desk_ctl_stat_rc {
     DESK_CTL_STAT_SYMLINK,
     DESK_CTL_STAT_NOT_REGULAR,
     DESK_CTL_STAT_PERM,
-    DESK_CTL_STAT_IO
+    DESK_CTL_STAT_IO,
+    DESK_CTL_STAT_SOCKET
 } desk_ctl_stat_rc;
 
 typedef struct desk_ctl_stat_info {
@@ -91,8 +95,34 @@ typedef struct desk_ctl_class_spec {
 
 typedef struct desk_ctl_parse_err {
     uint32_t line;
+    char key[DESK_CTL_GUEST_KEY_MAX + 1u];
     char reason[DESK_CTL_REASON_MAX];
 } desk_ctl_parse_err;
+
+typedef struct desk_ctl_guest_settings {
+    uint8_t has_image_path;
+    uint8_t has_memory_mib;
+    uint8_t has_cpu_count;
+    uint8_t has_monitor_socket_path;
+    uint8_t has_console_socket_path;
+    uint8_t has_tap_name;
+    uint8_t has_shared_folder_path;
+    uint8_t has_guest_name;
+    uint16_t image_path_len;
+    uint16_t monitor_socket_path_len;
+    uint16_t console_socket_path_len;
+    uint16_t shared_folder_path_len;
+    uint16_t tap_name_len;
+    uint16_t guest_name_len;
+    uint32_t memory_mib;
+    uint32_t cpu_count;
+    char image_path[GUEST_LAUNCH_PATH_BYTES_MAX + 1u];
+    char monitor_socket_path[GUEST_LAUNCH_PATH_BYTES_MAX + 1u];
+    char console_socket_path[GUEST_LAUNCH_PATH_BYTES_MAX + 1u];
+    char shared_folder_path[GUEST_LAUNCH_PATH_BYTES_MAX + 1u];
+    char guest_name[GUEST_LAUNCH_GUEST_NAME_BYTES_MAX + 1u];
+    char tap_name[GUEST_LAUNCH_TAP_NAME_BYTES_MAX + 1u];
+} desk_ctl_guest_settings;
 
 typedef struct desk_ctl_parsed {
     uint8_t has_hours;
@@ -114,6 +144,7 @@ typedef struct desk_ctl_parsed {
     uint8_t guest_media_dir_len;
     uint8_t reserved_pad;
     char guest_media_dir[WORK_MEDIA_DIR_MAX + 1u];
+    desk_ctl_guest_settings guest;
     uint32_t site_count;
     uint32_t landmark_count;
     uint32_t class_count;
@@ -181,5 +212,7 @@ bool desk_pb_parse_readback_file(core_str_t text, const uint8_t expected_hash[WO
                                  desk_ctl_parsed *out, desk_ctl_parse_err *err);
 bool desk_ctl_parse_settings(core_str_t text, core_str_t verifier_secret,
                              desk_ctl_parsed *out, desk_ctl_parse_err *err);
+const char *desk_ctl_guest_reason(uint32_t status);
+const char *desk_ctl_guest_status_key(const guest_launch_settings *settings, uint32_t status);
 
 #endif

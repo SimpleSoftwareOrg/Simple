@@ -33,7 +33,18 @@ void desk_ctl_copy_reason(char dst[DESK_CTL_REASON_MAX], const char *src) {
 void desk_ctl_set_err(desk_ctl_parse_err *err, uint32_t line, const char *reason) {
     if (err == NULL) return;
     err->line = line;
+    memset(err->key, 0, sizeof err->key);
     desk_ctl_copy_reason(err->reason, reason);
+}
+
+void desk_cfg_set_key_err(desk_ctl_parse_err *err, uint32_t line, desk_ctl_span key, const char *reason) {
+    size_t length;
+    if (err == NULL) return;
+    err->line = line;
+    desk_ctl_copy_reason(err->reason, reason);
+    length = key.len < DESK_CTL_GUEST_KEY_MAX ? key.len : DESK_CTL_GUEST_KEY_MAX;
+    memset(err->key, 0, sizeof err->key);
+    if (key.ptr != NULL && length > 0u) memcpy(err->key, key.ptr, length);
 }
 
 static bool desk_ctl_lower_or_digit_ok(unsigned char byte) {

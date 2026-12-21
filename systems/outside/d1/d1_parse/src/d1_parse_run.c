@@ -26,9 +26,14 @@ static bool sliced(const d1_parse_walker *walker) {
     return walker->family != D1_ROW_MISSING && walker->family != D1_ROW_NONE;
 }
 
+static uint32_t slice_rows(const d1_parse_walker *walker) {
+    return walker->family == D1_PARSE_FAMILY_CONTENT ? D1_PARSE_CONTENT_SLICE_ROWS : D1_PARSE_SLICE_ROWS;
+}
+
 static bool may_pause(const d1_parse_job *job, const d1_parse_walker *walker) {
-    return !job->inline_body && job->operation >= D1_OP_RESV_CHANGED && job->operation <= D1_OP_SERIES &&
-           walker->slice.slice_end < walk_rows_max && walker->slice.pause_offset <= OFFSET_MAX;
+    uint32_t limit = slice_rows(walker) * D1_PARSE_SLICES_MAX;
+    return !job->inline_body && d1_parse_is_list_op(job->operation) &&
+           walker->slice.slice_end < limit && walker->slice.pause_offset <= OFFSET_MAX;
 }
 
 static void open_slice(const d1_parse_job *job, const d1_parse_brands *brands, d1_parse_walker *walker, ev_out *out) {
@@ -36,9 +41,10 @@ static void open_slice(const d1_parse_job *job, const d1_parse_brands *brands, d
     d1_parse_walker_start(walker, job->operation, job->arg);
     slice->out = out;
     slice->brands = brands;
+    slice->image_base = job->image_base;
     slice->seen = job->seen;
     slice->first_row = job->first_row;
-    slice->slice_end = sliced(walker) ? job->first_row + D1_PARSE_SLICE_ROWS : UINT32_MAX;
+    slice->slice_end = sliced(walker) ? job->first_row + slice_rows(walker) : UINT32_MAX;
     slice->resume_offset = job->resume_offset;
     slice->live = job->first_row == 0;
 }

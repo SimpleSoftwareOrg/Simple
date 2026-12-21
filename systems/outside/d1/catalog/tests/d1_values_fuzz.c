@@ -9,11 +9,11 @@
 
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size);
 
-enum { BUFFER_BYTES = 1024, OWN_ENTRIES = 7 };
+enum { BUFFER_BYTES = 1024, OWN_ENTRIES = 8 };
 
 static const ev_entry *const entries[OWN_ENTRIES] = {&d1_started_entry, &d1_ended_entry, &d1_parse_next_entry,
                                                       &d1_pull_again_entry, &d1_unsure_entry, &d1_parse_slice_entry,
-                                                      &d1_brands_set_entry};
+                                                      &d1_brands_set_entry, &d1_image_base_set_entry};
 
 static unsigned char buffer[BUFFER_BYTES];
 
@@ -28,14 +28,14 @@ static bool model_started(uint32_t length) {
     d1_started started;
     if (length != sizeof started) return false;
     memcpy(&started, buffer, sizeof started);
-    return started.operation >= 1 && started.operation <= 7 && started.reserved == 0;
+    return started.operation >= 1 && started.operation <= 8 && started.reserved == 0;
 }
 
 static bool model_ended(uint32_t length) {
     d1_ended ended;
     if (length != sizeof ended) return false;
     memcpy(&ended, buffer, sizeof ended);
-    return ended.operation >= 1 && ended.operation <= 7 && ended.reserved == 0 && ended.outcome <= 10 &&
+    return ended.operation >= 1 && ended.operation <= 8 && ended.reserved == 0 && ended.outcome <= 10 &&
            ended.http_status <= 599 && ended.retry_after_s <= 3600;
 }
 
@@ -43,7 +43,7 @@ static bool model_parse_next(uint32_t length) {
     d1_parse_next next;
     if (length != sizeof next) return false;
     memcpy(&next, buffer, sizeof next);
-    return next.operation >= 1 && next.operation <= 5 && next.phase <= 7 && next.reserved == 0 && next.offset <= 1048576 &&
+    return next.operation >= 1 && next.operation <= 8 && next.phase <= 7 && next.reserved == 0 && next.offset <= 1048576 &&
            next.rows <= 1048576;
 }
 
@@ -51,7 +51,7 @@ static bool model_pull_again(uint32_t length) {
     d1_pull_again again;
     if (length != sizeof again) return false;
     memcpy(&again, buffer, sizeof again);
-    return again.operation >= 1 && again.operation <= 5 && zeroes(again.reserved, sizeof again.reserved);
+    return again.operation >= 1 && again.operation <= 8 && zeroes(again.reserved, sizeof again.reserved);
 }
 
 static bool model_unsure(uint32_t length) {
@@ -89,10 +89,18 @@ static bool model_brands_set(uint32_t length) {
     return true;
 }
 
+static bool model_image_base_set(uint32_t length) {
+    d1_image_base_set fixed;
+    if (length < sizeof fixed) return false;
+    memcpy(&fixed, buffer, sizeof fixed);
+    return fixed.url_len <= 256 && length == sizeof fixed + fixed.url_len &&
+           zeroes(fixed.reserved, sizeof fixed.reserved);
+}
+
 static bool model(size_t which, uint32_t length) {
     static bool (*const models[OWN_ENTRIES])(uint32_t) = {model_started, model_ended, model_parse_next,
                                                            model_pull_again, model_unsure, model_parse_slice,
-                                                           model_brands_set};
+                                                           model_brands_set, model_image_base_set};
     return models[which](length);
 }
 

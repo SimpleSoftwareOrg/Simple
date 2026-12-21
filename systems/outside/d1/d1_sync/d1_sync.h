@@ -31,14 +31,16 @@ enum {
     D1_SYNC_SERIES_PAGE = 200,
     D1_SYNC_RESV_PAGE = 25,
     D1_SYNC_MISSING_PAGE = 128,
+    D1_SYNC_CONTENT_PAGE = 5,
     D1_SYNC_EVENTS_PAGES_MAX = 16,
     D1_SYNC_SERIES_PAGES_MAX = 4,
     D1_SYNC_RESV_PAGES_MAX = 128,
     D1_SYNC_MISSING_PAGES_MAX = 32,
+    D1_SYNC_CONTENT_PAGES_MAX = 160,
     D1_SYNC_BOOK_CAP = 8,
     D1_SYNC_STREAK_MAX = 255,
     D1_SYNC_COUNT_MAX = 65535,
-    D1_SYNC_SCRATCH_BYTES = 640
+    D1_SYNC_SCRATCH_BYTES = 704
 };
 
 enum {
@@ -47,7 +49,8 @@ enum {
     D1_SYNC_STREAM_SERIES = 2,
     D1_SYNC_STREAM_RESV_ALL = 3,
     D1_SYNC_STREAM_RESV_MISSING = 4,
-    D1_SYNC_STREAMS = 5
+    D1_SYNC_STREAM_EVENT_CONTENT = 5,
+    D1_SYNC_STREAMS = 6
 };
 
 enum {
@@ -95,7 +98,7 @@ typedef struct d1_sync_sync {
     uint8_t streak;
     uint8_t configured;
     uint8_t not_configured;
-    uint8_t reserved[7];
+    uint8_t reserved[3];
     d1_sync_sent book[D1_SYNC_BOOK_CAP];
     d1_sync_stream stream[D1_SYNC_STREAMS];
     uint32_t wake_s;
@@ -117,14 +120,14 @@ _Static_assert(offsetof(d1_sync_stream, pages) == 56, "d1_sync_stream has no imp
 _Static_assert(sizeof(d1_sync_sent) == 16, "a book entry is 16 bytes");
 _Static_assert(offsetof(d1_sync_sync, arg) == 24, "d1_sync_sync has no implicit padding");
 _Static_assert(offsetof(d1_sync_sync, left_s) == 80, "d1_sync_sync has no implicit padding");
-_Static_assert(offsetof(d1_sync_sync, fresh) == 116, "d1_sync_sync has no implicit padding");
-_Static_assert(offsetof(d1_sync_sync, call) == 120, "d1_sync_sync has no implicit padding");
-_Static_assert(offsetof(d1_sync_sync, push_rounds) == 132, "d1_sync_sync has no implicit padding");
+_Static_assert(offsetof(d1_sync_sync, fresh) == 120, "d1_sync_sync has no implicit padding");
+_Static_assert(offsetof(d1_sync_sync, call) == 124, "d1_sync_sync has no implicit padding");
+_Static_assert(offsetof(d1_sync_sync, push_rounds) == 136, "d1_sync_sync has no implicit padding");
 _Static_assert(offsetof(d1_sync_sync, book) == 144, "d1_sync_sync has no implicit padding");
 _Static_assert(offsetof(d1_sync_sync, stream) == 272, "d1_sync_sync has no implicit padding");
-_Static_assert(offsetof(d1_sync_sync, wake_s) == 592, "d1_sync_sync has no implicit padding");
-_Static_assert(sizeof(d1_sync_sync) == 600, "the sync selector is 600 bytes");
-_Static_assert(sizeof(d1_sync_state) == 600, "the module state is the selector");
+_Static_assert(offsetof(d1_sync_sync, wake_s) == 656, "d1_sync_sync has no implicit padding");
+_Static_assert(sizeof(d1_sync_sync) == 664, "the sync selector is 664 bytes");
+_Static_assert(sizeof(d1_sync_state) == 664, "the module state is the selector");
 _Static_assert(D1_SYNC_COUNTS <= 16, "every count has a fresh bit");
 
 extern const ev_module d1_sync_module;

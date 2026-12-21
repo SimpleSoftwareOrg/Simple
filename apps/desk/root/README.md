@@ -15,6 +15,8 @@ desk_worker serve --data DIR --blobs DIR --shots DIR --credentials PATH \
   [--width N] [--height N] [--verifier-timeout SEC] [--qmp-timeout MS] \
   [--settings PATH] [--status PATH] [--spool DIR] [--owner-uid UID]
 
+desk_worker guest-args --settings PATH [--program PATH]
+
 desk_worker status --status PATH [--max-age SEC] [--net-counter PATH]
 
 desk_worker clear SITE --spool DIR
@@ -29,7 +31,61 @@ desk_worker disable SITE --spool DIR
 Exit codes: `0` success or clean stop, `1` worker not running, stale status, or failure, `2` bad CLI usage.
 All arguments are validated before any directory or file is opened.
 `status` opens only the status file directory and the net-counter directory. `clear`, `rest`, `enable`, and
-`disable` open only the spool directory.
+`disable` open only the spool directory. `guest-args` opens only the settings file, checks its owner, mode, and
+symlink status as for other commands, prints the program path (`--program`, default `qemu-system-x86_64`) then one
+argument per line, and exits `0`; a bad settings value prints one line `desk_worker: <key>: <reason>` and exits `1`.
+The optional `--socket PATH` supplies the monitor socket default when `guest_monitor_socket_path` is absent.
+
+## Guest argument list
+
+`desk_worker guest-args --settings PATH [--program PATH]` prints the exact QEMU argument list from the desk's
+settings so an operator's service unit and the desk cannot drift. It reads the settings file lines above and starts
+nothing. The desk does not start the guest yet.
+
+Example settings lines (invented paths):
+
+```text
+guest_image_path /fixture/guest/disk.img
+guest_memory_mib 2048
+guest_cpu_count 2
+guest_monitor_socket_path /fixture/run/monitor.sock
+guest_console_socket_path /fixture/run/console.sock
+guest_tap_name tap-guest-1
+guest_shared_folder_path /fixture/media
+guest_name kiosk-guest
+```
+
+Example output of `desk_worker guest-args --settings /etc/desk/desk.cfg`:
+
+```text
+qemu-system-x86_64
+-name
+guest=kiosk-guest
+-enable-kvm
+-nodefaults
+-m
+2048
+-smp
+2
+-drive
+file=/fixture/guest/disk.img,if=virtio,media=disk
+-device
+virtio-vga,edid=on,xres=1280,yres=800
+-device
+virtio-keyboard-pci
+-device
+virtio-tablet-pci
+-qmp
+unix:/fixture/run/monitor.sock,server=on,wait=off
+-vnc
+unix:/fixture/run/console.sock
+-netdev
+tap,id=guestnet0,ifname=tap-guest-1,script=no,downscript=no
+-device
+virtio-net-pci,netdev=guestnet0
+-virtfs
+local,path=/fixture/media,mount_tag=media,security_model=none,readonly=on
+```
 
 ## How to operate the desk step by step
 
@@ -49,10 +105,26 @@ All arguments are validated before any directory or file is opened.
    - `verify_timeout TICKS` (`1..60`) and `readback_wait TICKS` (`1..86400`)
    - `club_config HOST PATH SECRET RENEW_S BASE_S MAX_S BUDGET_MS`
    - `guest_media_dir PATH` (absolute path seen by the guest, max `128` bytes, default `/media`)
+   - `guest_image_path PATH` (guest disk image, required by `guest-args`)
+   - `guest_memory_mib N` (`1024..16384`, required by `guest-args`)
+   - `guest_cpu_count N` (`1..8`, required by `guest-args`)
+   - `guest_monitor_socket_path PATH` (default in `guest-args`: the `--socket` value)
+   - `guest_console_socket_path PATH` (required by `guest-args`)
+   - `guest_tap_name NAME` (`[a-z0-9-]`, `1..15` bytes, required by `guest-args`)
+   - `guest_shared_folder_path PATH` (default: `guest_media_dir`, then `/media`)
+   - `guest_name NAME` (`[a-z0-9-]`, `1..32` bytes, required by `guest-args`)
+   Guest paths are absolute, `1..256` bytes, without control bytes, `,`, or a `..` segment; every guest value is
+   checked by `guest_launch`.
    - `console_settings PROBE_LIMIT_TICKS REST_TICKS` (`2..600`, `0..3600`)
    - `console_landmark SITE_ID PLAYBOOK_SHA256HEX CODE`
    - `input_caps ACTIONS RUNS SUBMITS`, `input_frame W H`, `input_seed SEED`, `screen_size W H`
 5. Start `desk_worker serve` with `--settings`, `--status`, and `--spool`.
+   Before any directory, file, or event log opens, the worker checks `--socket` and `--lock`. A missing path is
+   allowed. A `--socket` path that is a symlink, not a Unix socket, or has any mode bit in `0007` is refused with
+   `desk_worker: socket symlink`, `desk_worker: socket not a socket`, or `desk_worker: socket open to others`.
+   A `--lock` path that is a symlink, not a regular file, or has any mode bit in `0007` is refused with
+   `desk_worker: lock symlink`, `desk_worker: lock not a regular file`, or `desk_worker: lock open to others`.
+   A refusal prints that one line on standard error, exits `1`, and opens no event log.
    The worker checks owner, mode, and symlink status on every file. A bad file changes nothing, increments
    `settings_errors`, and records `settings_error_line` and `settings_error_reason` in status.
    Valid files emit only entries that differ from current selector state. Restarting adds no duplicate entry.
@@ -85,7 +157,7 @@ All arguments are validated before any directory or file is opened.
 - Status file: max `8192` bytes, atomic replace with mode `0600`, written at most once per `1000` ms
   (heartbeat every `2000` ms).
 - Net-counter file: read with a bounded read of at most `64` bytes; digits only, no overflow; format
-  `refused_count <packets> <bytes>` written by the root counter service and timer from `tools/deskimage.py`.
+  `refused_count <packets> <bytes>` written by the root counter service and timer from `tools/deskimage`.
   Install that generator's `# deskimage: counter` script as `/usr/local/libexec/desk-net-counter` (mode `0755`)
   together with the `desk-net-counter.service` and `desk-net-counter.timer` units.
 - Request file: max `160` bytes, mode `0600`, filename `<20d>-<16hex>.req`.
@@ -108,8 +180,10 @@ All arguments are validated before any directory or file is opened.
     `image_1..image_4` files with mode `0640` and is emptied on run end, start, and before each claim.
   - Credentials file (`--credentials`): `desk-app:desk-app`, `0400` in a `0700` directory; holds only the club
     identity secret and verifier key (no site credentials).
-  - QMP socket (`--socket`): `desk-vm:desk-qmp`, `0660`, Unix domain socket only.
-  - Console lock file (`--lock`): `desk-console:desk-lock`, `0640`; probed with `lstat` only (never opened).
+  - QMP socket (`--socket`): `desk-vm:desk-qmp`, `0660`, Unix domain socket only; checked at start for not symlink,
+    socket type, and no mode bits in `0007`.
+  - Console lock file (`--lock`): `desk-console:desk-lock`, `0640`; probed with `lstat` only (never opened);
+    checked at start for not symlink, regular file, and no mode bits in `0007`.
   - Net-counter directory: root-owned `/run/desk-net`, `0755`; file `refused`, `0644`, written atomically by
     `/usr/local/libexec/desk-net-counter` (mode `0755`, installed with the generated `desk-net-counter.service`
     and `desk-net-counter.timer` units) every `60` s. The desk user only reads it.

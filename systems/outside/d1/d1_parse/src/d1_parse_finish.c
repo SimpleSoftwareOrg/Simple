@@ -21,7 +21,7 @@ static uint8_t finish_page(d1_parse_walker *walker, uint8_t *done) {
     result.verdict = D1_DONE_ROWS;
     if (page->rows >= page->limit && !page->last_good) return OUTCALL_OUTCOME_BAD_ANSWER;
     if (page->rows < page->limit && walker->operation != D1_OP_RESV_ALL &&
-        !d1_parse_sweep_end(walker, gap, &result.verdict)) {
+        walker->operation != D1_OP_EVENT_CONTENT && !d1_parse_sweep_end(walker, gap, &result.verdict)) {
         return OUTCALL_OUTCOME_BAD_ANSWER;
     }
     result.flags = page->flags;
@@ -127,7 +127,8 @@ static uint8_t finish_push(const d1_parse_walker *walker, uint16_t http_status, 
 
 uint8_t d1_parse_finish(d1_parse_walker *walker, uint16_t http_status, uint8_t done[D1_DONE_BYTES]) {
     uint16_t operation = walker->operation;
-    if (operation == D1_OP_EVENTS || operation == D1_OP_SERIES || operation == D1_OP_RESV_ALL) {
+    if (operation == D1_OP_EVENTS || operation == D1_OP_SERIES || operation == D1_OP_RESV_ALL ||
+        operation == D1_OP_EVENT_CONTENT) {
         return finish_page(walker, done);
     }
     if (operation == D1_OP_RESV_CHANGED) return finish_changed(walker, done);
