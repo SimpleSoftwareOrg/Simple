@@ -343,16 +343,29 @@ log line, an answer or a counter.
 
 ## Built so far and open gaps
 
-- §4: waiting summary (`mail.waiting_summary`) counts waiting messages, oldest arrival, and pending replies (`systems/inbox/mail/waiting_summary`).
-- §1: no per-text removable blob slicer driver exists; `sources.text_span` points into the full answer blob (`systems/inbox/sources`).
-- §2: `mail.thread_opened`, `mail.message_received`, and `mail.reply_drafted` omit `person_id`, `summary`, `label`,
-  `expires_at_s`, and `message_id` (`systems/inbox/mail/catalog`).
-- §2: answer windows (`mail.set_answer_window`) are per-channel (`0..31536000` s, default `0`), not per-record
-  (`systems/inbox/mail/catalog`, `systems/inbox/mail/replies`).
-- §3: explicit person linking (`link_thread_person`, `thread.linked`) is not built (`systems/inbox/mail`).
-- §4: reader and drafting models, outbound reply sender, and `apps/club` wiring are not built (`systems/inbox`).
-- §5: social page API, notification e-mail ingest, and an ingest-only MCP caller class are not built (`systems/inbox/sources`, `lib/mod/mcpserve`).
-- §6: `house_access` role checks, metadata-only read audit, and `apps/club/reads` regression are not built (`systems/inbox/mail/messages`).
-- §7: `mail.reply_approved` stores `disclosure` (`0..1`), not `model_drafted` or `disclosure_version` (`systems/inbox/mail/catalog`).
-- §8: `sources` `outcall.queue` fan-out raises `inbox.system` `step_bytes` to 2,097,152 B (`systems/inbox/system`).
-- §9a: no public webhook endpoint is built; checks, request decision, listener driver and `apps/club` binding are planned (`systems/inbox/sources/hooks_in`).
+- §1: message text, sender marks, and reply text are SHA-256 references with lengths. No per-text removable blob slicer,
+  removable store, or sweep driver exists; `sources.text_span` points into the full answer/body blob and
+  `lib/drv/blobs` removes nothing. `inbox_blob_fate` returns `0`, `1`, or `2`, but no driver consumes it.
+- §2: ids are deterministic SHA-256 prefixes, not random. `mail.thread_opened`, `mail.message_received`, and
+  `mail.reply_drafted` omit `summary`, `label`, and `expires_at_s`. Answer windows are per-channel
+  (`mail.set_answer_window`, `0..31536000` s, default `0`) plus the per-record `window_closes_utc` from `hooks_in`
+  (refusal reasons `12` and `17`).
+- §3: explicit linking exists as `inbox_link_thread_person` and `inbox_unlink_thread_person`, emitting
+  `mail.thread_linked` and `mail.thread_unlinked` with `mail.link_viewed` audit. `erase_thread` and `people.removed`
+  clear the link. The names differ from `link_thread_person` and `thread.linked`.
+- §4: `mail.actor` and senders for channels 1..6 exist (Telegram, reviews, Page comments and messages, Instagram
+  comments and messages) using `outcall.request_blobs`; reader and drafting models do not. `apps/club/app` links
+  `inbox_system` with 11 routes, 27 bindings, and 25 tool rows.
+- §5: Telegram poll, review poll, Page and Instagram webhook body parsing, and `submit_ask` exist. `lib/drv/hooks`,
+  `lib/drv/hookserve`, and `lib/mod/hooks/catalog` exist but are not linked into `inbox` or the club. `submit_ask`
+  uses `CALL_CALLER_READER` plus a worker allow-list, not an ingest-only class. Dedup uses 256/1,024-entry rings and
+  state checks, not a rotating 90-day keyed digest.
+- §6: roles, grants, zero oracle, and metadata-only audit use `mail.inbox_roles`, `mail.inbox_access`, and
+  `mail.inbox_audit`, not `house_access`; audit selectors are 2,048-row rings. `apps/club/reads` does not cover inbox;
+  `club_inbox_test` covers the flow and zero oracle.
+- §7: `mail.reply_approved` stores only `disclosure`; `model_drafted` and `disclosure_version` live in reply state.
+- §8: state sweeps references on clock ticks (at most 32 per tick); approved replies use `approved_utc + 90 days`, not
+  `sent_utc`; no removable blob deletion. `inbox.system` `step_bytes` is 4,194,304 B.
+- §9a: `lib/fmt/hooksig`, `lib/drv/hooks`, `lib/drv/hookserve`, and `lib/mod/hooks/catalog` exist, but the endpoint is
+  not linked into `inbox` or the club. The driver emits `hooks.received` (layout equal to `sources.hook_received`),
+  stores the raw body blob, and answers `429` with `Retry-After: 2` over the 60-per-minute limit (reading says `503`).
