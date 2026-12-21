@@ -24,6 +24,7 @@ enum {
     CHAN_SYNC_BUDGET_MS = 10000,
     CHAN_SYNC_ATTEMPTS = 1,
     CHAN_SYNC_CONTAINER_CAP = 32,
+    CHAN_SYNC_REFRESH_FLOOR_S = 600,
     CHAN_SYNC_SCRATCH_BYTES = 8192
 };
 
@@ -50,6 +51,7 @@ typedef enum chan_sync_wait_reason {
 typedef struct chan_sync_channel {
     int64_t last_ok_utc;
     int64_t last_fail_utc;
+    int64_t last_refresh_utc;
     uint32_t fail_streak;
     uint32_t wait_s;
     uint16_t flags;
@@ -68,7 +70,10 @@ typedef struct chan_sync_channel {
     uint8_t last_fail_result;
     uint8_t last_fail_outcome;
     uint8_t fresh;
-    uint8_t reserved[6];
+    uint8_t refresh_used;
+    uint8_t refresh_pending;
+    uint8_t refresh_time_set;
+    uint8_t reserved[3];
 } chan_sync_channel;
 
 typedef struct chan_sync_item {
@@ -126,10 +131,10 @@ typedef struct chan_sync_waiting_info {
     chan_sync_wait_reason reason;
 } chan_sync_waiting_info;
 
-_Static_assert(sizeof(chan_sync_channel) == 48, "chan_sync_channel is 48 bytes");
+_Static_assert(sizeof(chan_sync_channel) == 56, "chan_sync_channel is 56 bytes");
 _Static_assert(sizeof(chan_sync_item) == 104, "chan_sync_item is 104 bytes");
-_Static_assert(sizeof(chan_sync_book) == 7448, "chan_sync_book is 7448 bytes");
-_Static_assert(sizeof(chan_sync_state) == 7448, "chan_sync_state is 7448 bytes");
+_Static_assert(sizeof(chan_sync_book) == 7576, "chan_sync_book is 7576 bytes");
+_Static_assert(sizeof(chan_sync_state) == 7576, "chan_sync_state is 7576 bytes");
 _Static_assert(sizeof(chan_sync_failure) == 16, "chan_sync_failure is 16 bytes");
 _Static_assert(sizeof(chan_sync_waiting_info) == 36, "chan_sync_waiting_info is 36 bytes");
 _Static_assert(sizeof(chan_sync_book) <= EV_MAX_STATE_BYTES, "state fits runtime cap");

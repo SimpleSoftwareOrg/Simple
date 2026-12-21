@@ -56,8 +56,37 @@ static void fold_stored_one(fuzz_cursor *cursor, uint8_t tag) {
     (void)bench_fold(kinds[slot], buf, sizes[slot] + extra);
 }
 
+static void fuzz_answer_flying(fuzz_cursor *cursor) {
+    const chan_sync_book *book = bench_book();
+    for (uint8_t channel = 1; channel <= CHANNELS_CHANNELS_MAX; channel++) {
+        const chan_sync_item *item = chan_sync_in_flight(book, channel);
+        const chan_sync_channel *chan = chan_sync_channel_of(book, channel);
+        channels_done_arg arg;
+        outcall_done done;
+        uint8_t pick;
+        if (item == NULL || chan == NULL) continue;
+        pick = (uint8_t)(take_byte(cursor) % 3);
+        memset(&arg, 0, sizeof arg);
+        arg.flags = CHANNELS_DONE_FLAG_EXCHANGED;
+        if (item->operation == CHANNELS_OP_TOKEN_REFRESH && pick == 0) {
+            arg.flags |= CHANNELS_DONE_FLAG_CAPTURED;
+            done = bench_make_done(item->call, chan->service, item->operation, OUTCALL_OUTCOME_OK);
+            done.http_status = 200;
+        } else if (pick == 1) {
+            arg.flags |= CHANNELS_DONE_FLAG_REFRESH;
+            done = bench_make_done(item->call, chan->service, item->operation, OUTCALL_OUTCOME_UNAUTHORIZED);
+            done.http_status = 401;
+        } else {
+            done = bench_make_done(item->call, chan->service, item->operation, OUTCALL_OUTCOME_BAD_ANSWER);
+        }
+        done = bench_done_with_arg(&done, &arg);
+        (void)bench_answer(&done);
+        return;
+    }
+}
+
 static void drive_step(fuzz_cursor *cursor, uint8_t tag) {
-    uint8_t choice = (uint8_t)(tag % 6);
+    uint8_t choice = (uint8_t)(tag % 7);
     if (choice == 0) {
         (void)bench_add_channel((uint8_t)(take_byte(cursor) % 18), (uint8_t)(take_byte(cursor) % 10),
                                 (uint8_t)(take_byte(cursor) % 5), (uint16_t)take_byte(cursor));
@@ -71,6 +100,8 @@ static void drive_step(fuzz_cursor *cursor, uint8_t tag) {
         outcall_done done;
         take_bytes(cursor, &done, sizeof done);
         (void)bench_answer(&done);
+    } else if (choice == 5) {
+        fuzz_answer_flying(cursor);
     } else {
         (void)bench_start(take_u32(cursor));
     }

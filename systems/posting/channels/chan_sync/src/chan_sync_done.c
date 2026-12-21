@@ -8,6 +8,7 @@ typedef struct chan_sync_done_ctx {
     chan_sync_after *after;
     chan_sync_item item;
     const outcall_done *event;
+    channels_done_arg arg;
     chan_sync_parsed_done parsed;
     ev_out *out;
 } chan_sync_done_ctx;
@@ -132,8 +133,58 @@ static uint8_t auth_alert_reason(uint8_t outcome) {
     return outcome == OUTCALL_OUTCOME_NOT_CONFIGURED ? CHANNELS_ALERT_NOT_CONFIGURED : CHANNELS_ALERT_AUTH_EXPIRED;
 }
 
+static bool refresh_wanted(const chan_sync_done_ctx *ctx, const chan_sync_channel *chan) {
+    int64_t now_utc = chan_sync_time_utc(&ctx->after->head);
+    if (ctx->item.operation == CHANNELS_OP_TOKEN_REFRESH) return false;
+    if (chan->refresh_used != 0) return false;
+    if (ctx->event->outcome != OUTCALL_OUTCOME_UNAUTHORIZED) return false;
+    if ((ctx->arg.flags & CHANNELS_DONE_FLAG_REFRESH) == 0) return false;
+    if (!chan_sync_refresh_floor_ok(chan, now_utc)) return false;
+    return chan->service >= 1 && chan->service <= CHANNELS_SERVICES_MAX;
+}
+
+static void handle_refresh_done(chan_sync_done_ctx *ctx) {
+    if (ctx->parsed.result == CHANNELS_RESULT_REFRESHED) {
+        emit_ended_and_fold(ctx);
+        return;
+    }
+    ctx->parsed.result = CHANNELS_RESULT_AUTH_REFUSED;
+    ctx->parsed.reason = 0;
+    ctx->parsed.retryable = 0;
+    ctx->parsed.wait_s = 0;
+    ctx->parsed.remote_bytes = 0;
+    emit_ended_and_fold(ctx);
+    emit_alert_and_fold(ctx, auth_alert_reason(ctx->event->outcome));
+}
+
+static void emit_unknown_follow_quiet(chan_sync_done_ctx *ctx, const chan_sync_channel *chan) {
+    uint8_t next_check = ctx->item.checks_done;
+    next_check += 1;
+    if (chan->outcome_class != EDITORIAL_CLASS_LISTING || ctx->item.checks_done >= CHAN_SYNC_CHECKS_MAX) return;
+    emit_check_next(ctx, next_check, ctx->parsed.reason);
+}
+
+static void mark_refresh_unknown(chan_sync_done_ctx *ctx) {
+    ctx->parsed.result = CHANNELS_RESULT_UNKNOWN;
+    ctx->parsed.reason = CHANNELS_UNKNOWN_BAD_ANSWER;
+    ctx->parsed.retryable = 0;
+    ctx->parsed.wait_s = 0;
+}
+
+static void handle_refreshable_publish(chan_sync_done_ctx *ctx, const chan_sync_channel *chan) {
+    mark_refresh_unknown(ctx);
+    emit_ended_and_fold(ctx);
+    emit_unknown_follow_quiet(ctx, chan);
+}
+
 static void handle_check_done(chan_sync_done_ctx *ctx) {
+    const chan_sync_channel *chan = &ctx->after->book.channels[ctx->item.channel - 1];
     if (ctx->parsed.result == CHANNELS_RESULT_AUTH_REFUSED) {
+        if (refresh_wanted(ctx, chan)) {
+            mark_refresh_unknown(ctx);
+            emit_ended_and_fold(ctx);
+            return;
+        }
         emit_ended_and_fold(ctx);
         emit_alert_and_fold(ctx, auth_alert_reason(ctx->event->outcome));
         return;
@@ -156,9 +207,7 @@ static void handle_publish_unknown(chan_sync_done_ctx *ctx, const chan_sync_chan
     emit_alert_and_fold(ctx, CHANNELS_ALERT_UNKNOWN_GAVE_UP);
 }
 
-static void handle_publish_done(chan_sync_done_ctx *ctx) {
-    const chan_sync_channel *chan = &ctx->after->book.channels[ctx->item.channel - 1];
-    emit_ended_and_fold(ctx);
+static void handle_publish_after(chan_sync_done_ctx *ctx, const chan_sync_channel *chan) {
     if (ctx->parsed.result == CHANNELS_RESULT_AUTH_REFUSED) {
         emit_alert_and_fold(ctx, auth_alert_reason(ctx->event->outcome));
         return;
@@ -170,6 +219,16 @@ static void handle_publish_done(chan_sync_done_ctx *ctx) {
     if (chan->fail_streak >= CHAN_SYNC_ALERT_STREAK && chan->halted == 0) {
         emit_alert_and_fold(ctx, CHANNELS_ALERT_REPEATED_FAILURE);
     }
+}
+
+static void handle_publish_done(chan_sync_done_ctx *ctx) {
+    const chan_sync_channel *chan = &ctx->after->book.channels[ctx->item.channel - 1];
+    if (ctx->parsed.result == CHANNELS_RESULT_AUTH_REFUSED && refresh_wanted(ctx, chan)) {
+        handle_refreshable_publish(ctx, chan);
+        return;
+    }
+    emit_ended_and_fold(ctx);
+    handle_publish_after(ctx, chan);
 }
 
 static uint32_t find_flying_for_done(const chan_sync_book *book, const outcall_done *event) {
@@ -193,8 +252,10 @@ void chan_sync_on_outcall_done(const ev_view *view, const ev_head *head, const o
     ctx.item = ctx.after->book.items[index];
     ctx.event = event;
     ctx.out = out;
+    memcpy(&ctx.arg, event->done_arg, sizeof ctx.arg);
     chan_sync_classify_done(&ctx.after->book.channels[ctx.item.channel - 1], &ctx.item, event, &ctx.parsed);
-    if (ctx.item.operation == CHANNELS_OP_CHECK) handle_check_done(&ctx);
+    if (ctx.item.operation == CHANNELS_OP_TOKEN_REFRESH) handle_refresh_done(&ctx);
+    else if (ctx.item.operation == CHANNELS_OP_CHECK) handle_check_done(&ctx);
     else handle_publish_done(&ctx);
     chan_sync_wake_after_step(out);
 }

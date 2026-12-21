@@ -48,6 +48,19 @@ bool chan_sync_chan_usable(const chan_sync_channel *chan) {
     return chan->enabled != 0 && chan->halted == 0;
 }
 
+bool chan_sync_refresh_due(const chan_sync_channel *chan) {
+    if (chan == NULL || chan->has_desc == 0 || chan->mode != EDITORIAL_MODE_API) return false;
+    if (chan->service < 1 || chan->service > CHANNELS_SERVICES_MAX) return false;
+    return chan->halted != 0 && chan->refresh_pending != 0 && chan->refresh_used == 0;
+}
+
+bool chan_sync_refresh_floor_ok(const chan_sync_channel *chan, int64_t now_utc) {
+    if (chan == NULL) return false;
+    if (chan->refresh_time_set == 0) return true;
+    if (now_utc < chan->last_refresh_utc) return false;
+    return now_utc - chan->last_refresh_utc >= CHAN_SYNC_REFRESH_FLOOR_S;
+}
+
 bool chan_sync_chan_flying(const chan_sync_book *book, uint8_t channel) {
     for (uint32_t index = 0; index < CHAN_SYNC_QUEUE_CAP; index++) {
         const chan_sync_item *item = &book->items[index];

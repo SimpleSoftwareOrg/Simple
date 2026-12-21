@@ -59,7 +59,7 @@ Capture rules: `TAKEN access_token` and `PLAIN_NUMBER expires_in` (max 86,400, p
 | `CHECK` 200, ambiguous / no `expect` | `OK` (0) | `1` / `EXCHANGED` | `check_verdict = UNSURE` (3) |
 | `TOKEN_REFRESH` 200, captured | `OK` (0) | `1` / `EXCHANGED | CAPTURED` | `expires_in_s` 1..86,400 |
 | 400 `INVALID_ARGUMENT`/`FAILED_PRECONDITION` | `REFUSED` (1) | `1` / `EXCHANGED` | first bytes of `error.message` |
-| 401 `UNAUTHENTICATED` | `UNAUTHORIZED` (6) | `1` / `EXCHANGED` | `refresh_then_retry = 1` |
+| 401 `UNAUTHENTICATED` | `UNAUTHORIZED` (6) | `1` / `EXCHANGED | REFRESH` | `refresh_then_retry = 1`; `done_arg.flags` carries `CHANNELS_DONE_FLAG_REFRESH` |
 | 403 `PERMISSION_DENIED` | `UNAUTHORIZED` (6) | `1` / `EXCHANGED` | `GBP_ERR_PERMISSION_DENIED` |
 | 404 on `EDIT`/`DELETE` | `REFUSED` (1) | `1` / `EXCHANGED` | `gone_absent = 1`, `check_verdict = ABSENT` |
 | 429 `RESOURCE_EXHAUSTED` | `LIMITED` (7) | `1` / `EXCHANGED` | `retry_after_s` capped to 3,600 |
@@ -83,6 +83,10 @@ emit `BAD_ANSWER` instead of `OK` with a truncated id.
 
 - `mediaFormat` is `"PHOTO"` and `callToAction.actionType` is `"LEARN_MORE"`.
 - `SEND` accepts HTTP 200 or 201; `EDIT`, `DELETE`, `CHECK`, and `TOKEN_REFRESH` accept HTTP 200.
+- Only HTTP 401 (or `UNAUTHENTICATED`) sets `CHANNELS_DONE_FLAG_REFRESH` in `done_arg.flags`; 403 permission
+  refusal leaves it clear so `chan_sync` halts without a refresh. Refresh answers never carry the refresh flag.
+- `TOKEN_REFRESH` answers use the driver-filled `captured`, `plain_count`, `plain_state`, and `plain_number`
+  fields; a 200 without a captured `expires_in` in 1..86,400 is a bad answer.
 - `DELETE` returns `{}` (optional JSON whitespace).
 - `CHECK` matches decoded `event.title` exactly and requires `createTime >= call_start_utc`.
 - `oauth2.googleapis.com/token` accepts RFC 3986 percent-encoding (`%20` rather than `+`).

@@ -24,6 +24,7 @@ const chan_sync_book *bench_book(void);
 void bench_set_time_s(int64_t time_s);
 void bench_set_unknown_time(void);
 bool bench_preset(const chan_sync_book *book);
+bool bench_refold(void);
 bool bench_fold(uint16_t kind, const void *payload, uint32_t len);
 bool bench_step(uint16_t kind, const void *payload, uint32_t len);
 bool bench_start(uint64_t starts);

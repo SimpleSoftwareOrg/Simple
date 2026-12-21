@@ -297,5 +297,4 @@ path when `CAN_DELETE = 1`, or asks a person to remove it when `CAN_DELETE = 0`.
 - §1: `channels` (`chan_sync`, `chan_watch`, codecs, `outcall.queue`) is not wired into `posting_system` yet (`systems/posting/system`).
 - §5: `notify.raise` `0x0B01` is not emitted on queue saturation; `chan_sync` and `chan_watch` emit `channels.alert` instead (`systems/posting/channels`).
 - §6: `drafting` and automatic edit/delete calls for live posts with `CAN_EDIT`/`CAN_DELETE` are not built (`systems/posting/editorial`).
-- §8: `chan_sync` classifies `CHANNELS_OP_TOKEN_REFRESH` answers but does not send a refresh on HTTP 401 (`systems/posting/channels/chan_sync`).
 - §8: `tools/postshadow` compares an existing raw log against an export offline; no live cutover wiring exists (`tools/postshadow`).

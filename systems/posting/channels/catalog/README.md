@@ -127,7 +127,7 @@ along with `starts`, `start_by_us`, and `deadline_us`.
 |---:|---:|---|---|
 | 0 | 4 | `expires_in_s` | Token lifetime for `TOKEN_REFRESH` (0 otherwise) |
 | 4 | 4 | `error_code` | Optional far-side numeric error code (0 if none) |
-| 8 | 1 | `flags` | Bit 0 `EXCHANGED` (1), bit 1 `NOT_SENT` (2), bit 2 `CAPTURED` (4) |
+| 8 | 1 | `flags` | Bit 0 `EXCHANGED` (1), bit 1 `NOT_SENT` (2), bit 2 `CAPTURED` (4), bit 3 `REFRESH` (8) |
 | 9 | 1 | `check_verdict` | 0 none, 1 `PRESENT`, 2 `ABSENT`, 3 `UNSURE`, 4 `REJECTED_AFTER` |
 | 10 | 1 | `remote_id_bytes` | Bytes used in `remote_id` (0..36) |
 | 11 | 1 | `reserved` | Zero |
@@ -143,7 +143,7 @@ Outcome mapping that lets `chan_sync` classify every answer without knowing the 
 | `TOKEN_REFRESH` ok | `OK` (0) | 2xx | 0 | 1 / `EXCHANGED | CAPTURED` | `expires_in_s` |
 | Rate limited | `LIMITED` (7) | 429 or 2xx | 0..3600 | 1 / `EXCHANGED` | wait clamped to 360..3600 s |
 | Content refused | `REFUSED` (1) or `TOO_LARGE` (5) | 4xx | 0 | 1 / `EXCHANGED` (or 0 / `NOT_SENT` local build) | optional `error_code` |
-| Credential refused | `UNAUTHORIZED` (6) | 401/403 | 0 | 1 / `EXCHANGED` | optional `error_code` |
+| Credential refused | `UNAUTHORIZED` (6) | 401/403 | 0 | 1 / `EXCHANGED` plus `REFRESH` 8 when codec 401 | optional `error_code` |
 | Missing secret | `NOT_CONFIGURED` (8) | 0 | 0 | 0 / `NOT_SENT` | halts channel |
 | Far side down (pre-send) | `UNREACHABLE` (2) or `TIMEOUT` (3) | 0 | 0 | 0 / `NOT_SENT` | retryable |
 | Far side down (5xx/post-send) | `TIMEOUT` (3) or `UNKNOWN` (9) | 5xx or 0 | 0..3600 | 1 / `EXCHANGED` | treated as unknown |
@@ -158,6 +158,8 @@ Pre-call refusal codes in `channels_done_arg.error_code` (`OUTCALL_OUTCOME_REFUS
 
 `channels_sanitize_refusal` copies up to 128 bytes on a UTF-8 boundary, replacing control bytes (`< 0x20`, `0x7F`)
 with spaces.
+`CHANNELS_DONE_FLAG_REFRESH` (8) tells `chan_sync` that the channel codec supports one refresh exchange after
+this unauthorized answer; `gbp` sets it on HTTP 401 or `UNAUTHENTICATED`, never on 403 or `PERMISSION_DENIED`.
 
 `channels.ended.result`:
 1 `LIVE`, 2 `RETRY`, 3 `RATE_LIMITED`, 4 `QUEUE_BUSY`, 5 `CONTENT_REFUSED`,
