@@ -10,6 +10,7 @@
 #include "systems/inbox/mail/inbox_ask/inbox_ask.h"
 #include "systems/inbox/mail/inbox_setup/inbox_setup.h"
 #include "systems/inbox/mail/inbox_view/inbox_view.h"
+#include "systems/inbox/mail/mail_actor/mail_actor.h"
 #include "systems/inbox/mail/messages/messages.h"
 #include "systems/inbox/mail/replies/replies.h"
 #include "systems/inbox/sources/catalog/sources_catalog.h"
@@ -18,6 +19,7 @@
 #include "systems/inbox/sources/sources_setup/sources_setup.h"
 #include "systems/inbox/sources/submit_ask/submit_ask.h"
 #include "systems/inbox/sources/telegram_in/telegram_in.h"
+#include "systems/inbox/sources/telegram_send/telegram_send.h"
 
 static messages_state inbox_messages_state;
 static replies_state inbox_replies_state;
@@ -25,6 +27,7 @@ static inbox_view_state inbox_mail_view_state;
 static inbox_setup_state inbox_mail_setup_state;
 static declare_state inbox_mail_declare_state;
 static call_state inbox_mail_call_state;
+static mail_actor_state inbox_mail_actor_state;
 static telegram_in_state inbox_telegram_in_state;
 static reviews_in_state inbox_reviews_in_state;
 static hooks_in_state inbox_hooks_in_state;
@@ -33,6 +36,7 @@ static submit_ask_state inbox_submit_ask_state;
 static sources_setup_state inbox_sources_setup_state;
 static declare_state inbox_sources_declare_state;
 static call_state inbox_sources_call_state;
+static telegram_send_state inbox_telegram_send_state;
 
 static const outcall_state inbox_outcall_initial = {
     .blobs = {.system = INBOX_SYSTEM_NUMBER},
@@ -60,6 +64,8 @@ static const ev_instance inbox_mail_instances[INBOX_MAIL_INSTANCES] = {
      .initial = &inbox_mail_declare_initial, .state_bytes = sizeof inbox_mail_declare_state},
     {.module = &call_8_module, .state = &inbox_mail_call_state,
      .state_bytes = sizeof inbox_mail_call_state},
+    {.module = &mail_actor_module, .state = &inbox_mail_actor_state,
+     .state_bytes = sizeof inbox_mail_actor_state},
 };
 
 static const ev_instance inbox_sources_instances[INBOX_SOURCES_INSTANCES] = {
@@ -79,6 +85,8 @@ static const ev_instance inbox_sources_instances[INBOX_SOURCES_INSTANCES] = {
      .initial = &inbox_sources_declare_initial, .state_bytes = sizeof inbox_sources_declare_state},
     {.module = &call_8_module, .state = &inbox_sources_call_state,
      .state_bytes = sizeof inbox_sources_call_state},
+    {.module = &telegram_send_module, .state = &inbox_telegram_send_state,
+     .state_bytes = sizeof inbox_telegram_send_state},
 };
 
 static const ev_subsystem inbox_subsystems[] = {
@@ -118,6 +126,11 @@ static const ev_kind_ref inbox_inputs[INBOX_INPUT_COUNT] = {
     {MAIL_RECEIVE_WINDOW, &mail_receive_window_entry},
     {MAIL_ACCESS_SET, &mail_access_set_entry},
     {MAIL_THREAD_ERASED, &mail_thread_erased_entry},
+    {MAIL_RECIPIENT_BLOB, &mail_recipient_blob_entry},
+    {MAIL_SEND_ENDED, &mail_send_ended_entry},
+    {SOURCES_SEND_WANTED, &sources_send_wanted_entry},
+    {SOURCES_SEND_CANCEL, &sources_send_cancel_entry},
+    {SOURCES_OUTCALL_ANSWERED_BLOBS, &outcall_answered_blobs_entry},
 };
 
 static const ev_kind_ref inbox_outlets[INBOX_OUTLET_COUNT] = {
@@ -134,6 +147,13 @@ static const ev_kind_ref inbox_outlets[INBOX_OUTLET_COUNT] = {
     {MAIL_IO_BLOB_PART, &io_blob_part_entry},
     {MAIL_IO_BLOB_CLOSE, &io_blob_close_entry},
     {MAIL_CLOCK_WAKE, &clock_wake_entry},
+    {MAIL_SEND_WANTED, &mail_send_wanted_entry},
+    {MAIL_SEND_CANCEL, &mail_send_cancel_entry},
+    {MAIL_SEND_REFUSED, &mail_send_refused_entry},
+    {MAIL_REPLY_UNSUPPORTED, &mail_reply_unsupported_entry},
+    {SOURCES_RECIPIENT_BLOB, &sources_recipient_blob_entry},
+    {SOURCES_SEND_ENDED, &sources_send_ended_entry},
+    {SOURCES_OUTCALL_REQUEST_BLOBS, &outcall_request_blobs_entry},
 };
 
 const ev_system inbox_system = {

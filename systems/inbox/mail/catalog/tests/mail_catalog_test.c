@@ -12,7 +12,7 @@ static void t_catalog_identity_and_counts_pinned(ctest_t *test) {
     CHECK_EQ_STR(test, mail_catalog.name, "inbox.mail");
     CHECK_EQ_U64(test, mail_catalog.scope, 1);
     CHECK_EQ_U64(test, MAIL_SYSTEM_NUMBER, 8);
-    CHECK_EQ_U64(test, mail_catalog.entry_count, 45);
+    CHECK_EQ_U64(test, mail_catalog.entry_count, 51);
     CHECK_EQ_U64(test, mail_catalog.library_count, 4);
     CHECK(test, mail_catalog.libraries[0] == &clock_library);
     CHECK(test, mail_catalog.libraries[1] == &call_library);
@@ -211,6 +211,27 @@ static void t_inbox_tool_table_pinned(ctest_t *test) {
     CHECK_EQ_STR(test, mail_inbox_rows[16].name, "inbox_erase_thread");
 }
 
+static void t_mail_actor_entries_pinned(ctest_t *test) {
+    CHECK_EQ_U64(test, MAIL_RECIPIENT_BLOB, 4141);
+    CHECK_EQ_U64(test, MAIL_SEND_WANTED, 4142);
+    CHECK_EQ_U64(test, MAIL_SEND_ENDED, 4143);
+    CHECK_EQ_U64(test, MAIL_SEND_CANCEL, 4144);
+    CHECK_EQ_U64(test, MAIL_REPLY_UNSUPPORTED, 4145);
+    CHECK_EQ_U64(test, MAIL_SEND_REFUSED, 4146);
+    CHECK_EQ_STR(test, mail_catalog.entries[45]->name, "mail.recipient_blob");
+    CHECK_EQ_STR(test, mail_catalog.entries[46]->name, "mail.send_wanted");
+    CHECK_EQ_STR(test, mail_catalog.entries[47]->name, "mail.send_ended");
+    CHECK_EQ_STR(test, mail_catalog.entries[48]->name, "mail.send_cancel");
+    CHECK_EQ_STR(test, mail_catalog.entries[49]->name, "mail.reply_unsupported");
+    CHECK_EQ_STR(test, mail_catalog.entries[50]->name, "mail.send_refused");
+    CHECK_EQ_U64(test, sizeof(mail_recipient_blob), 104);
+    CHECK_EQ_U64(test, sizeof(mail_send_wanted), 160);
+    CHECK_EQ_U64(test, sizeof(mail_send_ended), 64);
+    CHECK_EQ_U64(test, sizeof(mail_send_cancel), 24);
+    CHECK_EQ_U64(test, sizeof(mail_reply_unsupported), 32);
+    CHECK_EQ_U64(test, sizeof(mail_send_refused), 32);
+}
+
 CTEST_SUITE("mail_catalog",
             {"catalog_identity_and_counts_pinned", t_catalog_identity_and_counts_pinned},
             {"entry_kinds_and_names_pinned", t_entry_kinds_and_names_pinned},
@@ -221,4 +242,5 @@ CTEST_SUITE("mail_catalog",
             {"enums_and_limits_pinned", t_enums_and_limits_pinned},
             {"no_entry_carries_a_tail", t_no_entry_carries_a_tail},
             {"inbox_tool_kinds_and_structs_pinned", t_inbox_tool_kinds_and_structs_pinned},
-            {"inbox_tool_table_pinned", t_inbox_tool_table_pinned})
+            {"inbox_tool_table_pinned", t_inbox_tool_table_pinned},
+            {"mail_actor_entries_pinned", t_mail_actor_entries_pinned})

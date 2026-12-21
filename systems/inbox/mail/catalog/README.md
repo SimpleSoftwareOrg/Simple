@@ -1,7 +1,7 @@
 # inbox.mail catalog
 
 The catalog of the `mail` subsystem of `systems/inbox` (system 8, scope 1, kinds from 4096).
-All 45 entries are external and consumed. It imports `clock_library`, `call_library`, `declare_library`, and
+All 51 entries are external and consumed. It imports `clock_library`, `call_library`, `declare_library`, and
 `io_library`.
 No own entry carries a variable tail or any text byte.
 
@@ -56,6 +56,12 @@ Design source: [docs/posting/reading.md](../../../../docs/posting/reading.md).
 | 42 | 4138 | `mail.inbox_answered` | 96 | Fact: `call`, `thread_id`, `reply_id`, `detail_utc`, `offset`, `items`, `action`, `outcome` (1..8), `reply_reason`, filters |
 | 43 | 4139 | `clock.wake` | 8 | From `clock_library` |
 | 44 | 4140 | `mail.setup_viewed` | 40 | Fact: metadata-only owner setup audit (`action` 0..6, `outcome` 1..4, `caller` 1..3) |
+| 45 | 4141 | `mail.recipient_blob` | 104 | Request: matches `sources.recipient_blob` (hashes and byte length only, no raw id) |
+| 46 | 4142 | `mail.send_wanted` | 160 | Outlet: matches `sources.send_wanted` (hashes and lengths only, no text or raw id) |
+| 47 | 4143 | `mail.send_ended` | 64 | Input: matches `sources.send_ended` (`outcome` 1..3, `reason` 0..5, `http_status` 0..599) |
+| 48 | 4144 | `mail.send_cancel` | 24 | Outlet: matches `sources.send_cancel` (`reason` 1 withdrawn, 2 edited, 3 erased) |
+| 49 | 4145 | `mail.reply_unsupported` | 32 | Fact: reply channel has no sender; `replies` returns `ready` to `approved` |
+| 50 | 4146 | `mail.send_refused` | 32 | Fact: actor send-time refusal (`reason` 1..11) |
 
 ## Limits and codes
 

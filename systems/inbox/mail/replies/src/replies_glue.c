@@ -122,6 +122,13 @@ static void replies_book_thunk_reply_ready(void *state, const ev_head *head, con
     replies_book_on_reply_ready(state, head, &event);
 }
 
+static void replies_book_thunk_reply_unsupported(void *state, const ev_head *head,
+                                                 const unsigned char *payload) {
+    mail_reply_unsupported event;
+    memcpy(&event, payload, sizeof event);
+    replies_book_on_reply_unsupported(state, head, &event);
+}
+
 static void replies_book_thunk_reply_sent(void *state, const ev_head *head, const unsigned char *payload) {
     mail_reply_sent event;
     memcpy(&event, payload, sizeof event);
@@ -280,6 +287,8 @@ static const ev_fold replies_book_folds[] = {
      .fold = replies_book_thunk_reply_approved},
     {.kind = MAIL_REPLY_READY, .least = sizeof(mail_reply_ready), .entry = &mail_reply_ready_entry,
      .fold = replies_book_thunk_reply_ready},
+    {.kind = MAIL_REPLY_UNSUPPORTED, .least = sizeof(mail_reply_unsupported),
+     .entry = &mail_reply_unsupported_entry, .fold = replies_book_thunk_reply_unsupported},
     {.kind = MAIL_REPLY_SENT, .least = sizeof(mail_reply_sent), .entry = &mail_reply_sent_entry,
      .fold = replies_book_thunk_reply_sent},
     {.kind = MAIL_REPLY_FAILED, .least = sizeof(mail_reply_failed), .entry = &mail_reply_failed_entry,

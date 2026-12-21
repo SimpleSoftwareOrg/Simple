@@ -89,6 +89,7 @@ void replies_book_on_reply_edited(void *state, const ev_head *head, const mail_r
 void replies_book_on_reply_rewritten(void *state, const ev_head *head, const mail_reply_revised *event);
 void replies_book_on_reply_approved(void *state, const ev_head *head, const mail_reply_approved *event);
 void replies_book_on_reply_ready(void *state, const ev_head *head, const mail_reply_ready *event);
+void replies_book_on_reply_unsupported(void *state, const ev_head *head, const mail_reply_unsupported *event);
 void replies_book_on_reply_sent(void *state, const ev_head *head, const mail_reply_sent *event);
 void replies_book_on_reply_failed(void *state, const ev_head *head, const mail_reply_failed *event);
 void replies_book_on_reply_unknown(void *state, const ev_head *head, const mail_reply_unknown *event);

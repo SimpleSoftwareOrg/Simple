@@ -135,7 +135,84 @@ static void t_inbox_view_long_waiting_list_returns_blob_ref(ctest_t *test) {
     CHECK(test, strstr(inbox_view_ren_small, " (55 of 55 rows)\n") != NULL);
 }
 
+static bool inbox_view_ren_fold(uint16_t kind, const void *payload, uint32_t len) {
+    evtest_event event = {.kind = kind, .len = len, .payload = payload,
+                          .time_us = inbox_view_ren_b.time_us, .stored = true};
+    return evtest_kit_fold(&inbox_view_ren_b.kit, &event) == EVTEST_OK;
+}
+
+static bool inbox_view_ren_seed_reply(uint8_t channel, uint8_t tag, uint8_t reply_id[MAIL_ID_BYTES],
+                                      uint8_t thread_id[MAIL_ID_BYTES]) {
+    uint8_t thread_key[MAIL_HASH_BYTES];
+    mail_reply_drafted drafted = {.created_utc = 1769940000, .text_bytes = 24, .person = 1,
+                                  .channel = channel, .author_kind = 1};
+    mail_reply_approved approved = {.approved_utc = 1769940005, .revision = 1, .person = 1};
+    if (!inbox_view_bench_receive_msg(&inbox_view_ren_b, channel, tag, 24)) return false;
+    memset(thread_key, tag, sizeof thread_key);
+    if (!mail_messages_derive_thread_id(channel, thread_key, thread_id)) return false;
+    memset(reply_id, (uint8_t)(tag + 0x10U), MAIL_ID_BYTES);
+    memcpy(drafted.reply_id, reply_id, MAIL_ID_BYTES);
+    memcpy(drafted.thread_id, thread_id, MAIL_ID_BYTES);
+    memset(drafted.recipient_mark_hash, (int)((uint32_t)tag ^ 0xA5U), MAIL_HASH_BYTES);
+    memset(drafted.text_hash, (int)((uint32_t)tag ^ 0x5AU), MAIL_HASH_BYTES);
+    if (!inbox_view_ren_fold(MAIL_REPLY_DRAFTED, &drafted, sizeof drafted)) return false;
+    memcpy(approved.reply_id, reply_id, MAIL_ID_BYTES);
+    memcpy(approved.approved_hash, drafted.text_hash, MAIL_HASH_BYTES);
+    return inbox_view_ren_fold(MAIL_REPLY_APPROVED, &approved, sizeof approved);
+}
+
+static bool inbox_view_ren_mark_unknown(uint8_t tag, const uint8_t reply_id[MAIL_ID_BYTES],
+                                        const uint8_t thread_id[MAIL_ID_BYTES]) {
+    mail_reply_ready ready = {.ready_utc = 1769940006, .revision = 1, .text_bytes = 24, .approved_by = 1, .channel = 1};
+    mail_reply_unknown unk = {.unknown_utc = 1769940007, .reason = 3};
+    memcpy(ready.reply_id, reply_id, MAIL_ID_BYTES);
+    memcpy(ready.thread_id, thread_id, MAIL_ID_BYTES);
+    memset(ready.recipient_mark_hash, (int)((uint32_t)tag ^ 0xA5U), MAIL_HASH_BYTES);
+    memset(ready.text_hash, (int)((uint32_t)tag ^ 0x5AU), MAIL_HASH_BYTES);
+    if (!inbox_view_ren_fold(MAIL_REPLY_READY, &ready, sizeof ready)) return false;
+    memcpy(unk.reply_id, reply_id, MAIL_ID_BYTES);
+    return inbox_view_ren_fold(MAIL_REPLY_UNKNOWN, &unk, sizeof unk);
+}
+
+static bool inbox_view_ren_open_owner(void) {
+    if (!inbox_view_bench_open(&inbox_view_ren_b)) return false;
+    if (!inbox_view_bench_seed_owner(&inbox_view_ren_b, "owner-fake@example.invalid")) return false;
+    return inbox_view_bench_add_person(&inbox_view_ren_b, 1, "Owner", "owner-fake@example.invalid");
+}
+
+static void t_inbox_view_unknown_shows_resolve_action(ctest_t *test) {
+    uint8_t tg_reply[MAIL_ID_BYTES];
+    uint8_t tg_thread[MAIL_ID_BYTES];
+    call_reply fixed;
+    CHECK(test, inbox_view_ren_open_owner() && inbox_view_ren_seed_reply(1, 0x51U, tg_reply, tg_thread));
+    CHECK(test, inbox_view_ren_mark_unknown(0x51U, tg_reply, tg_thread));
+    CHECK(test, inbox_view_ren_answer(MAIL_INBOX_ACTION_WAITING, MAIL_INBOX_OUTCOME_ALLOWED, 0, 0));
+    CHECK(test, inbox_view_bench_last_reply(&inbox_view_ren_b, &fixed, inbox_view_ren_text, sizeof inbox_view_ren_text));
+    CHECK(test, strstr(inbox_view_ren_text, " | action=inbox_reply_resolve\n") != NULL);
+    CHECK(test, inbox_view_ren_get(tg_thread));
+    CHECK(test, inbox_view_bench_last_reply(&inbox_view_ren_b, &fixed, inbox_view_ren_text, sizeof inbox_view_ren_text));
+    CHECK(test, strstr(inbox_view_ren_text, " | action=inbox_reply_resolve | fate=") != NULL);
+}
+
+static void t_inbox_view_unsupported_approve_and_waiting(ctest_t *test) {
+    uint8_t page_reply[MAIL_ID_BYTES];
+    uint8_t page_thread[MAIL_ID_BYTES];
+    mail_inbox_answered ans = {.action = MAIL_INBOX_ACTION_REPLY_APPROVE, .outcome = MAIL_INBOX_OUTCOME_ALLOWED};
+    call_reply fixed;
+    CHECK(test, inbox_view_ren_open_owner() && inbox_view_ren_seed_reply(3, 0x52U, page_reply, page_thread));
+    CHECK(test, inbox_view_ren_answer(MAIL_INBOX_ACTION_WAITING, MAIL_INBOX_OUTCOME_ALLOWED, 0, 0));
+    CHECK(test, inbox_view_bench_last_reply(&inbox_view_ren_b, &fixed, inbox_view_ren_text, sizeof inbox_view_ren_text));
+    CHECK(test, strstr(inbox_view_ren_text, " | status=not supported\n") != NULL);
+    memcpy(ans.reply_id, page_reply, MAIL_ID_BYTES);
+    ans.call = (call_request){.ticket = {.conn = 9, .person = 1, .caller = 1}, .starts = 1, .address = {.system = 8, .slot = 1}};
+    CHECK(test, inbox_view_bench_step(&inbox_view_ren_b, MAIL_INBOX_ANSWERED, &ans, sizeof ans));
+    CHECK(test, inbox_view_bench_last_reply(&inbox_view_ren_b, &fixed, inbox_view_ren_small, sizeof inbox_view_ren_small));
+    CHECK(test, strstr(inbox_view_ren_small, "not supported: outbound replies are not supported on this channel.\n") != NULL);
+}
+
 CTEST_SUITE("inbox_view_render",
             {"inbox_view_reply_reasons_all_17_pinned", t_inbox_view_reply_reasons_all_17_pinned},
             {"inbox_view_get_shows_ref_and_omits_removed_ref", t_inbox_view_get_shows_ref_and_omits_removed_ref},
-            {"inbox_view_long_waiting_list_returns_blob_ref", t_inbox_view_long_waiting_list_returns_blob_ref})
+            {"inbox_view_long_waiting_list_returns_blob_ref", t_inbox_view_long_waiting_list_returns_blob_ref},
+            {"inbox_view_unknown_shows_resolve_action", t_inbox_view_unknown_shows_resolve_action},
+            {"inbox_view_unsupported_approve_and_waiting", t_inbox_view_unsupported_approve_and_waiting})

@@ -1,0 +1,46 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "mail_actor",
+    srcs = glob(["src/*.c"]),
+    headers = ["mail_actor.h"] + glob(["src/*.h"]),
+    deps = [
+        "//lib/rt/evcontract:evcontract",
+        "//systems/inbox/mail/inbox_view:inbox_view",
+        "//systems/inbox/mail/messages:messages",
+        "//systems/inbox/mail/replies:replies",
+    ],
+    exported_deps = [
+        "//lib/rt/evdecl:evdecl",
+        "//systems/inbox/mail/catalog:catalog",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "bench",
+    srcs = ["tests/mail_actor_bench.c"],
+    headers = ["tests/mail_actor_bench.h"],
+    exported_deps = [
+        ":mail_actor",
+        "//lib/fmt/sha256:sha256",
+        "//lib/rt/evtest:evtest",
+        "//systems/inbox/foreign:foreign",
+        "//systems/inbox/mail/catalog:catalog",
+        "//systems/inbox/mail/inbox_view:inbox_view",
+        "//systems/inbox/mail/messages:messages",
+        "//systems/inbox/mail/replies:replies",
+    ],
+)
+
+c_test(
+    name = "mail_actor_test",
+    srcs = ["tests/mail_actor_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_fuzz(
+    name = "mail_actor_fuzz",
+    srcs = ["tests/mail_actor_fuzz.c"],
+    deps = [":bench"],
+)

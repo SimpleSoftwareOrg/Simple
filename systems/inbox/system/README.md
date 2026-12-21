@@ -6,12 +6,12 @@ No application links `inbox_system` yet.
 
 | Part | Content |
 |---|---|
-| subsystem `mail` (slot 1) | `mail.messages`, `mail.replies`, `mail.inbox_view`, `mail.inbox_ask`, `mail.inbox_setup`, `declare.rows`, `call.unwrap_8` (7 instances; catalog `inbox.mail`, 45 entries, libraries `clock`, `call`, `declare`, `io`) |
-| subsystem `sources` (slot 2) | `sources.telegram_in`, `sources.reviews_in`, `sources.hooks_in`, `outcall.queue`, `sources.submit_ask`, `sources.sources_setup`, `declare.rows`, `call.unwrap_8` (8 instances; catalog `inbox.sources`, 39 entries, libraries `clock`, `io`, `outcall`, `call`, `declare`) |
+| subsystem `mail` (slot 1) | `mail.messages`, `mail.replies`, `mail.inbox_view`, `mail.inbox_ask`, `mail.inbox_setup`, `declare.rows`, `call.unwrap_8`, `mail.actor` (8 instances; catalog `inbox.mail`, 51 entries, libraries `clock`, `call`, `declare`, `io`) |
+| subsystem `sources` (slot 2) | `sources.telegram_in`, `sources.reviews_in`, `sources.hooks_in`, `outcall.queue`, `sources.submit_ask`, `sources.sources_setup`, `declare.rows`, `call.unwrap_8`, `sources.telegram_send` (9 instances; catalog `inbox.sources`, 45 entries, libraries `clock`, `io`, `outcall`, `call`, `declare`) |
 | foreign catalog | `inbox.foreign` (`call.request_8`, `endpoints.verdict`, 5 Venue `people.*` facts, scope 15) |
 | shared | none (`NULL`) |
-| inputs (29) | `mail`: `receive_message`, `receive_window`, `mark_seen`, `mark_answered`, `mark_dropped`, `set_retention`, `clock.tick`, `reply_draft`, `reply_edit`, `reply_rewrite`, `reply_approve`, `reply_withdraw`, `reply_resolve_unknown`, `set_answer_window`, `reply_sent`, `reply_failed`, `reply_unknown`, `access_set`, `thread_erased`; `sources`: `clock.tick`, `outcall.answered`, `io.blob_stored`, `chat_added`, `chat_removed`, `settings_set`, `reviews_settings`, `hook_received`, `hook_settings`, `submit_settings` |
-| outlets (13) | `mail`: `reply_ready`, `io.blob_part`, `io.blob_close`, `clock.wake`; `sources`: `outcall.request`, `clock.wake`, `message_ready`, `message_window`, `poll_started`, `poll_ended`, `text_span`, `review_seen`, `submit_answered` |
+| inputs (34) | `mail`: `receive_message`, `receive_window`, `mark_seen`, `mark_answered`, `mark_dropped`, `set_retention`, `clock.tick`, `reply_draft`, `reply_edit`, `reply_rewrite`, `reply_approve`, `reply_withdraw`, `reply_resolve_unknown`, `set_answer_window`, `reply_sent`, `reply_failed`, `reply_unknown`, `access_set`, `thread_erased`, `recipient_blob`, `send_ended`; `sources`: `clock.tick`, `outcall.answered`, `io.blob_stored`, `chat_added`, `chat_removed`, `settings_set`, `reviews_settings`, `hook_received`, `hook_settings`, `submit_settings`, `send_wanted`, `send_cancel`, `outcall.answered_blobs` |
+| outlets (20) | `mail`: `reply_ready`, `io.blob_part`, `io.blob_close`, `clock.wake`, `send_wanted`, `send_cancel`, `send_refused`, `reply_unsupported`; `sources`: `outcall.request`, `clock.wake`, `message_ready`, `message_window`, `poll_started`, `poll_ended`, `text_span`, `review_seen`, `submit_answered`, `recipient_blob`, `send_ended`, `outcall.request_blobs` |
 | initial | `outcall.queue`: `blobs.system` = 8; `mail` `declare.rows`: `mail_inbox_rows` (17 tools), `own` = `{8, 1}`; `sources` `declare.rows`: `sources_submit_rows` (6 tools), `own` = `{8, 2}` |
 | budgets | `step_bytes` 2,097,152, `inbox_bytes` 196,608, `inbox_inputs` 8, `scratch_bytes` 266,240 |
 
@@ -22,7 +22,16 @@ No application links `inbox_system` yet.
 - `sources.message_ready` and `sources.message_window` are outlets of `sources`; `mail.receive_message` and
   `mail.receive_window` are inputs of `mail`.
 - Both pairs carry identical byte-for-byte layouts (136 B and 48 B), pinned by `inbox_system` layout tests.
-- The host loop forwards every emitted `sources.message_ready` and `sources.message_window` payload in FIFO order.
+- The host loop forwards six cross-subsystem pairs in FIFO order: `sources.message_ready` -> `mail.receive_message`,
+  `sources.message_window` -> `mail.receive_window`, `sources.recipient_blob` -> `mail.recipient_blob`,
+  `mail.send_wanted` -> `sources.send_wanted`, `mail.send_cancel` -> `sources.send_cancel`, and
+  `sources.send_ended` -> `mail.send_ended`.
+- Application bindings for outbound sending: bind `sources.outcall.request` / `sources.outcall.answered` and
+  `sources.outcall.request_blobs` / `sources.outcall.answered_blobs` on one `https_kinds` row backed by `blobs`,
+  bind secret `TELEGRAM_BOT_TOKEN` to host `api.telegram.org`, and have the ingest edge store each canonical decimal
+  `chat_id` blob in `lib/drv/blobs` before sending replies.
+- `mail.replies` retains the `approved_utc + 90 days` anchor for sent replies (the earlier safe bound kept by
+  `replies_check.c` and pinned by `replies_retention_test.c`).
 - `outcall.queue` sits in `sources` alongside `telegram_in`, `reviews_in`, and `hooks_in`.
 - `declare.rows` declares `inbox_submit` and `inbox_known` via `sources.declare_row` and receives `endpoints.verdict`.
 - `call.unwrap_8` receives `call.request_8` via `inbox.foreign` and emits `sources.call_asked` to `submit_ask`.
@@ -39,7 +48,7 @@ No application links `inbox_system` yet.
 
 ## Budgets and plan sizes
 
-- With the `front` and `venue` stand-ins and 11 routes in `inbox_bench`, `evplan_need` returns `kinds` 169, `refs` 154, `instances` 17.
+- With the `front` and `venue` stand-ins and 11 routes in `inbox_bench`, `evplan_need` returns `kinds` 181, `refs` 192, `instances` 19.
 - `evplan_largest_input` is 65,512 bytes (`outcall.answered`).
 - `step_bytes` is 2,097,152 (the next power of two above the worst-case `sources` tick bound plus 80 bytes).
 - The large tick bound comes from `outcall.queue`'s fan-out of up to 8 `outcall.go` records multiplied by the two
@@ -69,3 +78,7 @@ No application links `inbox_system` yet.
 - `tests/inbox_replies_retention_test.c` — reply draft 7-day sweep, `get` fate, refused approval of a swept draft,
   shortened retention, immediate superseded draft sweep on approval, sticky disclosure across rewrites, raw-log scan,
   and old-log restart with bounded 32-per-tick sweep.
+- `tests/inbox_actor_test.c` — full `evhost` + `simfs` + `blobs` + `secrets` + `https` actor tests with a scripted
+  Telegram twin: JSON-escaped hostile text from blobs, secret hiding, full `telegram_in` to `telegram_send` chain,
+  withdrawn/edited/erased/missing-blob refusals, 400 refusal, bounded 429 retry (3 attempts), timeout and restart
+  ending `unknown` with no resend, unsupported channel staying `approved`, and model-draft disclosure flag.

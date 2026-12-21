@@ -70,8 +70,10 @@ static void t_first_poll_starts_and_builds_request(ctest_t *test) {
     CHECK(test, core_str_eq(parts.host, core_str_from_cstr("api.telegram.org")));
     CHECK(test, core_str_eq(parts.content_type, core_str_from_cstr("application/json")));
     CHECK_EQ_U64(test, parts.fixed.to_blob, 1);
-    CHECK(test, core_str_eq(parts.body, core_str_from_cstr(
-        "{\"offset\":0,\"limit\":20,\"timeout\":0,\"allowed_updates\":[\"message\",\"channel_post\"]}")));
+    CHECK_EQ_I64(test, cred_check(parts.body), CRED_OK);
+    CHECK_EQ_MEM(test, parts.body.ptr, parts.body.len,
+                 "\x01\x00\x50\x00{\"offset\":0,\"limit\":20,\"timeout\":0,"
+                 "\"allowed_updates\":[\"message\",\"channel_post\"]}", 84);
     CHECK_EQ_I64(test, cred_check(parts.path), CRED_OK);
 }
 

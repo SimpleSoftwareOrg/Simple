@@ -175,10 +175,27 @@ static void inbox_view_render_id_action(const inbox_view_ctx *ctx, const char *p
     inbox_view_reply_buf(ctx, writer.bytes, writer.used, 1U);
 }
 
+static void inbox_view_render_unsupported_approve(const inbox_view_ctx *ctx,
+                                                  const uint8_t value[MAIL_ID_BYTES]) {
+    inbox_view_writer writer;
+    inbox_view_writer_init(&writer, (unsigned char *)ctx->scratch->line, INBOX_VIEW_LINE_CAP);
+    inbox_view_put_cstr(&writer, "approved=");
+    inbox_view_put_hex(&writer, value, MAIL_ID_BYTES);
+    inbox_view_put_cstr(&writer, " | not supported: outbound replies are not supported on this channel.\n");
+    inbox_view_reply_buf(ctx, writer.bytes, writer.used, 1U);
+}
+
 static void inbox_view_render_reply_action(const inbox_view_ctx *ctx, uint8_t action) {
     static const char *const prefixes[] = {
         "drafted=", "drafted_model=", "rewritten=", "approved=", "withdrawn=", "resolved="};
     if (action < MAIL_INBOX_ACTION_REPLY_DRAFT || action > MAIL_INBOX_ACTION_REPLY_RESOLVE) return;
+    if (action == MAIL_INBOX_ACTION_REPLY_APPROVE) {
+        const mail_reply_slot *slot = mail_replies_find(ctx->replies, ctx->answer->reply_id);
+        if (slot != NULL && slot->channel != 1U) {
+            inbox_view_render_unsupported_approve(ctx, ctx->answer->reply_id);
+            return;
+        }
+    }
     inbox_view_render_id_action(ctx, prefixes[action - MAIL_INBOX_ACTION_REPLY_DRAFT], ctx->answer->reply_id);
 }
 

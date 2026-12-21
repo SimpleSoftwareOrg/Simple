@@ -5,6 +5,7 @@ c_library(
     srcs = [
         "sources_catalog.c",
         "sources_entries.c",
+        "sources_send_entries.c",
         "sources_submit_entries.c",
         "sources_submit_table.c",
     ],

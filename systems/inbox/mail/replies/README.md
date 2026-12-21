@@ -64,7 +64,8 @@ States: `empty` (0), `drafted` (1), `approved` (2), `ready` (3), `sent` (4), `fa
 
 - `drafted` -> `drafted` (edit, rewrite), `approved` (person approve), `withdrawn` (person).
 - `approved` -> `drafted` (edit, rewrite; clears approval), `ready` (emitted with approval), `withdrawn` (person).
-- `ready` -> `drafted` (edit, rewrite; clears approval), `sent` (sender), `failed` (sender), `unknown` (sender),
+- `ready` -> `drafted` (edit, rewrite; clears approval), `approved` (unsupported channel via
+  `mail.reply_unsupported`; clears in-flight mark), `sent` (sender), `failed` (sender), `unknown` (sender),
   `withdrawn` (person).
 - `failed` -> `drafted` (edit, rewrite), `approved` (person approve), `withdrawn` (person).
 - `unknown` -> `sent` or `failed` via `mail.reply_resolve_unknown` (person only). Never made `ready` directly.

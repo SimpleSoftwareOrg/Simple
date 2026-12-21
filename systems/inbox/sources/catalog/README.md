@@ -1,7 +1,7 @@
 # inbox.sources catalog
 
 The catalog of the `sources` subsystem of `systems/inbox` (system 8, scope 2, kinds from 8192).
-All 39 entries are external and consumed. It imports `clock_library` (`lib/mod/clock/catalog`),
+All 45 entries are external and consumed. It imports `clock_library` (`lib/mod/clock/catalog`),
 `io_library` (`lib/mod/io/catalog`), `outcall_library` (`lib/mod/outcall/catalog`),
 `call_library` (`lib/mod/call/catalog`), and `declare_library` (`lib/mod/declare/catalog`).
 No own entry carries a secret, a raw chat id, a reviewer display name, or any comment/message text byte.
@@ -52,6 +52,12 @@ Design source: [docs/posting/reading.md](../../../../docs/posting/reading.md).
 | 36 | 8228 | `sources.message_window` | 48 | Matches `mail.receive_window` layout byte for byte (`ext_id_hash[32]`, `window_closes_utc`, `channel`) |
 | 37 | 8229 | `sources.source_enabled_set` | 8 | Fact: `channel` (1..16), `enabled` (0..1) to switch sources off or on |
 | 38 | 8230 | `sources.setup_viewed` | 40 | Fact: metadata-only owner setup audit (`action` 0..4, `outcome` 1..4, `caller` 1..3) |
+| 39 | 8231 | `outcall.request_blobs` | 224+tail | From `outcall_library` |
+| 40 | 8232 | `outcall.answered_blobs` | 104+tail | From `outcall_library` |
+| 41 | 8233 | `sources.recipient_blob` | 104 | Outlet: matches `mail.recipient_blob` (`thread_key_hash`, `recipient_mark_hash`, `blob_hash`, `blob_bytes`) |
+| 42 | 8234 | `sources.send_wanted` | 160 | Input: matches `mail.send_wanted` (forwarded from `mail.send_wanted`) |
+| 43 | 8235 | `sources.send_ended` | 64 | Outlet: matches `mail.send_ended` (forwarded to `mail.send_ended`) |
+| 44 | 8236 | `sources.send_cancel` | 24 | Input: matches `mail.send_cancel` (forwarded from `mail.send_cancel`) |
 
 ## Allow-list hashing
 

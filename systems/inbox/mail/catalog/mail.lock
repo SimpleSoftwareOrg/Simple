@@ -147,4 +147,24 @@ range field audit_filter_flags 0 7
 range field action 0 6
 range field outcome 1 4
 range field caller 1 3
-head 45 ce3f981deca56d90cd0db19f3bc77b1d980e850e24cb7ec71a65c8d87adebf3d
+45 mail.recipient_blob 1367e193a8b90a76078971b511476271933234beb67f1264b09404205f8251a8
+range field blob_bytes 1 64
+range field channel 1 16
+46 mail.send_wanted 77f187cc98cfd06c3649e031198674d530f01c0fdf4eb8e9f0229cec0e302ba3
+range field revision 1 4294967295
+range field text_bytes 1 1048576
+range field recipient_blob_bytes 1 64
+range field approved_by 1 4294967295
+range field channel 1 16
+range field disclosure 0 1
+47 mail.send_ended 8a117cd823ec7cbe525eae055b5d0009c0e0044791f8e41e27b92657440056ef
+range field http_status 0 599
+range field outcome 1 3
+range field reason 0 5
+48 mail.send_cancel 8515ca15ec525742093a5804478bc3e717a3d9eced463ca63dbaf237cd97f28e
+range field reason 1 3
+49 mail.reply_unsupported 25ce2739e43fa02608c30b99528f5050979af506fe2cdedecf13d983ec6e0cc2
+range field channel 1 16
+50 mail.send_refused e62a992490c91eebbf8dbb5f306d81f5b8e0b7e863fa989ceb22f798a2b596b6
+range field reason 1 11
+head 51 830adb95c0315394212b16df1af77e49c102fd9cf63ca362f6d884dbcdbdc076

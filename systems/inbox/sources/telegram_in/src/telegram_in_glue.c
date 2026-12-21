@@ -117,6 +117,7 @@ static const ev_emit telegram_in_go_emits[] = {
 static const ev_emit telegram_in_answered_emits[] = {
     {.kind = SOURCES_MESSAGE_READY, .most = SOURCES_LIMIT_MAX, .entry = &sources_message_ready_entry},
     {.kind = SOURCES_TEXT_SPAN, .most = SOURCES_LIMIT_MAX, .entry = &sources_text_span_entry},
+    {.kind = SOURCES_RECIPIENT_BLOB, .most = SOURCES_LIMIT_MAX, .entry = &sources_recipient_blob_entry},
     {.kind = SOURCES_OFFSET_ADVANCED, .most = 1, .entry = &sources_offset_advanced_entry},
     {.kind = SOURCES_STOPPED, .most = 1, .entry = &sources_stopped_entry},
     {.kind = SOURCES_POLL_ENDED, .most = 1, .entry = &sources_poll_ended_entry},
@@ -133,7 +134,7 @@ static const ev_handler telegram_in_handlers[] = {
     {.kind = SOURCES_OUTCALL_GO, .least = sizeof(outcall_go), .entry = &outcall_go_entry,
      .handle = telegram_in_thunk_outcall_go, .emits = telegram_in_go_emits, .emit_count = 1},
     {.kind = SOURCES_OUTCALL_ANSWERED, .least = sizeof(outcall_answered), .entry = &outcall_answered_entry,
-     .handle = telegram_in_thunk_outcall_answered, .emits = telegram_in_answered_emits, .emit_count = 6},
+     .handle = telegram_in_thunk_outcall_answered, .emits = telegram_in_answered_emits, .emit_count = 7},
     {.kind = SOURCES_OUTCALL_DONE, .least = sizeof(outcall_done), .entry = &outcall_done_entry,
      .handle = telegram_in_thunk_outcall_done, .emits = telegram_in_done_emits, .emit_count = 1},
 };
@@ -224,6 +225,14 @@ bool telegram_in_emit_stopped(ev_out *out, const sources_stopped *event) {
 
 bool telegram_in_emit_text_span(ev_out *out, const sources_text_span *event) {
     unsigned char *payload = ev_reserve(out, SOURCES_TEXT_SPAN, sizeof *event);
+    if (payload == NULL) return false;
+    memcpy(payload, event, sizeof *event);
+    ev_commit(out);
+    return true;
+}
+
+bool telegram_in_emit_recipient_blob(ev_out *out, const sources_recipient_blob *event) {
+    unsigned char *payload = ev_reserve(out, SOURCES_RECIPIENT_BLOB, sizeof *event);
     if (payload == NULL) return false;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);

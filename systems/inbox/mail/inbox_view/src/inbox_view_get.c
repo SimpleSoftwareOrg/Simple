@@ -140,6 +140,8 @@ static void inbox_view_put_reply_row(inbox_view_writer *writer, const mail_repli
     inbox_view_put_u64(writer, slot->disclosure_version);
     inbox_view_put_cstr(writer, " | approved_by=");
     inbox_view_put_u64(writer, slot->approved_by);
+    if (slot->state == MAIL_REPLY_STATE_UNKNOWN) inbox_view_put_cstr(writer, " | action=inbox_reply_resolve");
+    else if (slot->state == MAIL_REPLY_STATE_APPROVED) inbox_view_put_cstr(writer, " | status=not supported");
     inbox_view_put_reply_ref(writer, replies, slot);
 }
 

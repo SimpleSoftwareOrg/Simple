@@ -41,7 +41,7 @@ typedef struct inbox_view_wait_item {
     uint8_t channel;
     uint8_t has_close;
     uint8_t approval;
-    uint8_t reserved;
+    uint8_t reply_tag;
 } inbox_view_wait_item;
 
 typedef struct inbox_view_msg_cursor {

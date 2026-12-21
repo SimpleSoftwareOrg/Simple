@@ -51,6 +51,12 @@ static const ev_entry *const mail_entries[] = {
     &mail_inbox_answered_entry,
     &clock_wake_entry,
     &mail_setup_viewed_entry,
+    &mail_recipient_blob_entry,
+    &mail_send_wanted_entry,
+    &mail_send_ended_entry,
+    &mail_send_cancel_entry,
+    &mail_reply_unsupported_entry,
+    &mail_send_refused_entry,
 };
 
 static const ev_catalog *const mail_libraries[] = {
