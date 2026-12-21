@@ -35,7 +35,7 @@ The `inbox` tool actions are not reachable through the club endpoint yet because
 | Desk per-site enable/disable and rest CLI | works in tests with twins | `desk_worker clear`, `rest`, `enable`, `disable`; hours/rest stay global |
 | `systems/inbox` (`mail`, `sources`) | works in tests with twins | Not linked in `apps/club` |
 | `inbox` people, owner setup, and `submit_ask` tools | works in tests with twins | `CALL_CALLER_PERSON` for people; `CALL_CALLER_READER` for submit worker |
-| `inbox` webhook parser (`sources.hooks_in`) | works in tests with twins | `hookserve` and `hooks` drivers exist; endpoint not wired into `apps/club` yet |
+| `inbox` webhook endpoint (`lib/drv/hookserve`, `sources.hooks_in`) | built; off unless `--hooks-port` is set | `lib/fmt/hooksig`, `lib/drv/hooks`, `lib/drv/hookserve`; no route |
 | `inbox` sending an approved reply | works in tests with twins | `mail_actor` routes `reply_ready` to `telegram_send`, `reviews_send`, or `hooks_send` |
 | `inbox` `erase_sender` and person linking | linking works; `erase_sender` not built | `inbox_link_thread_person` and `inbox_unlink_thread_person` exist |
 | `inbox` per-text removable blob slicer | not built | `sources.text_span` points into the full answer blob |
@@ -461,6 +461,70 @@ Checked against: `systems/inbox/mail/inbox_ask/README.md`, `systems/inbox/mail/i
 `systems/inbox/sources/sources_setup/README.md`, `systems/inbox/sources/submit_ask/README.md`,
 `systems/inbox/sources/telegram_in/README.md`, `systems/inbox/sources/reviews_in/README.md`,
 `systems/inbox/sources/hooks_in/README.md`.
+
+### The webhook endpoint
+
+Production use is the owner's decision; this section says how to switch it on, not that it is on.
+`lib/drv/hookserve` listens on a loopback port and serves the public webhook edge of `docs/posting/reading.md` §9a.
+
+- Accepts signed `POST /hooks/page` (product `1`) and `POST /hooks/instagram` (product `2`) with bodies `1..1048576` bytes
+  (`lib/drv/hooks/README.md`, `lib/drv/rootserve/src/rootserve_hooks.c`).
+- Stores the raw body as one SHA-256-named blob, pushes one `hooks.received` entry, then answers `200`
+  (`lib/drv/hookserve/README.md`, `lib/mod/hooks/catalog/README.md`).
+- Other method or path answers `404`; malformed `400`, body over `1,048,576` `413`, bad signature `403`, storage failure
+  `503` (`lib/drv/hooks/README.md`, `lib/drv/hookserve/README.md`).
+- `GET` on either path is the handshake: `hub.mode=subscribe`, a matching token and `hub.challenge` up to `256` printable
+  bytes give `200` echoing the challenge, else `403` (`lib/fmt/hooksig/README.md`, `lib/drv/hooks/README.md`).
+- The record goes to the bound system's `hooks.received` input; `systems/inbox/sources/catalog` lists it at index `49`
+  and `hooks_in` consumes it (`systems/inbox/sources/catalog/README.md`, `systems/inbox/sources/hooks_in/README.md`).
+
+**Switching it on.** Add `--hooks-port P` to `clubd serve`, for example `--hooks-port 18443`; `P` is `1..65535`, differs
+from `--port` and `--media-port`, and may appear once (`lib/drv/rootsetup/src/rootsetup_args.c`,
+`lib/drv/rootsetup/README.md`). When the flag is absent the port is `0` and no listener opens
+(`lib/drv/root/tests/root_hooks_args_test.c`, `lib/drv/rootserve/src/rootserve_hooks.c`).
+The root also needs a `ROOT_DRIVER_HOOKS` binding to the system's `hooks.received` input; the club's direct binding to
+inbox belongs in `apps/club/app/club_inbox_bindings.h` with no route in `apps/club/app/club_inbox_routes.h`
+(`lib/drv/root/README.md`). This work tree has no such row, so `--hooks-port` alone opens no listener
+(`lib/drv/root/src/root_start.c`).
+
+The listener reads four names with `secrets_local` from the credentials file loaded at start by `--credentials PATH`:
+`PAGE_SECRET` and `PAGE_TOKEN` for Page, `INSTAGRAM_SECRET` and `INSTAGRAM_TOKEN` for Instagram
+(`lib/drv/root/README.md`, `lib/drv/rootserve/src/rootserve_hooks.c`, `lib/drv/hookserve/src/hookserve_secret.c`).
+`secrets_local` returns only keys without a host line, so give each name a value and no `_HOSTS` line
+(`lib/drv/secrets/README.md`); the listener never writes a secret into a blob, event, answer or counter and wipes its copy
+after each use (`lib/drv/hookserve/README.md`).
+
+It listens on loopback only and prints `serving hooks on http://127.0.0.1:<P>/hooks/page and /hooks/instagram`
+(`lib/drv/rootserve/src/rootserve_hooks.c`); if the port is taken it prints
+`cannot listen for hooks on 127.0.0.1; going on without it` and the server continues (`lib/drv/rootserve/README.md`).
+The public side is the machine's existing tunnel or route, as `reading.md` §9a says: "Reached from outside only through
+the operator's existing tunnel or route, configured outside this repository."
+
+On the far side enter the callback path `/hooks/page` for Page or `/hooks/instagram` for Instagram on that public route,
+and the verify token value of `PAGE_TOKEN` or `INSTAGRAM_TOKEN` by name only, never its value here
+(`lib/drv/rootserve/src/rootserve_hooks.c`). Sign deliveries with HMAC-SHA-256 of the raw body using `PAGE_SECRET` or
+`INSTAGRAM_SECRET`, sent as `X-Hub-Signature-256: sha256=<64 hex>` (`lib/fmt/hooksig/README.md`, `lib/drv/hooks/README.md`).
+
+**Checking it.** The listener keeps saturating counters in memory in `hookserve.counters`
+(`lib/drv/hookserve/hookserve.h`, `lib/drv/hookserve/README.md`): `counters.hooks` has `bad_request`, `not_found`,
+`too_large`, `forbidden`, `internal`, `accepted` and `handshake`; `counters.product[0]` (Page) and `product[1]`
+(Instagram) each add `limited` and `timeout`; `timeout_unrouted` counts a timeout before the product is known
+(`lib/drv/hooks/README.md`, `lib/drv/hookserve/README.md`). The counters are readable by the caller in memory only; this
+tree's root prints no counter line, so `clubd` shows no operator counter today (`lib/drv/hookserve/README.md`,
+`lib/drv/rootserve/src/rootserve_hooks.c`). A refused call stores no blob and emits no event; it counts one result
+(`lib/drv/hookserve/README.md`). A wrong or missing signature or verify token answers `403 Forbidden`; any other method or
+path answers `404 Not Found`, told apart by status and the `forbidden` versus `not_found` counter
+(`lib/drv/hooks/src/hooks_answer.c`, `lib/drv/hooks/README.md`). The rate limit is `60` stored bodies per product in any
+`60` s window (`HOOKSERVE_LIMIT_BODIES = 60`, `HOOKSERVE_LIMIT_WINDOW_MS = 60000` in `lib/drv/hookserve/hookserve.h`);
+the next answers `429 Too Many Requests` with `Retry-After: 2`, stores nothing and counts `limited`
+(`lib/drv/hookserve/README.md`, `lib/drv/hookserve/src/hookserve_answer.c`). Other limits: `4` connections at once, one
+request each, a fifth waits up to `30` s then closes with a timeout counter; head at most `8,192` bytes, body at most
+`1,048,576` bytes, head and body reads `10` s each, whole request `30` s (`lib/drv/hookserve/README.md`,
+`lib/drv/hookserve/hookserve.h`).
+
+**Turning it off.** Remove `--hooks-port` and restart: without the flag the root opens no listener and the port stays
+closed (`lib/drv/root/README.md`, `lib/drv/root/tests/root_hooks_test.c`). Calls to the old loopback port then get no
+HTTP answer and nothing is stored.
 
 ## 7. When something goes wrong
 
