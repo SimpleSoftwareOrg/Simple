@@ -274,6 +274,9 @@ static void t_send_entries_pinned(ctest_t *test) {
     CHECK_EQ_U64(test, SOURCES_OP_REPLY_REVIEW, 5);
     CHECK_EQ_U64(test, SOURCES_REVIEWS_SEND_MAX_ATTEMPTS, 3);
     CHECK_EQ_U64(test, SOURCES_REVIEWS_SEND_TEXT_MAX_BYTES, 4096);
+    CHECK_EQ_U64(test, SOURCES_SERVICE_PAGE_SEND, 5);
+    CHECK_EQ_U64(test, SOURCES_OP_REPLY_COMMENT, 6);
+    CHECK_EQ_U64(test, SOURCES_PAGE_SEND_TEXT_MAX_BYTES, 8192);
 }
 
 static void t_long_send_entries_pinned(ctest_t *test) {

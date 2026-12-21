@@ -26,7 +26,8 @@ System number 8 (after `venue` 1, `money` 2, `outside` 3, `front` 4, `trade` 5, 
 | `sources` | 2 | `sources/telegram_send` | Pure Telegram Bot API reply sender using `outcall.request_blobs`, answer parser, fuzz target |
 | `sources` | 2 | `sources/reviews_send` | Pure review reply sender using `outcall.request_blobs`, answer parser, fuzz target |
 | `sources` | 2 | `sources/reviews_in` | Pure business profile reviews polling module with token refresh, parser, fuzz target |
-| `sources` | 2 | `sources/hooks_in` | Pure inbound webhook parser for page and instagram bodies, blob-fed, fuzz target |
+| `sources` | 2 | `sources/hooks_in` | Pure inbound webhook parser for page and instagram bodies, blob-fed, recipient blob for page comments, fuzz target |
+| `sources` | 2 | `sources/hooks_send` | Pure Page comment reply sender using `outcall.request_blobs`, answer parser, fuzz target |
 | `sources` | 2 | `sources/submit_ask` | Pure MCP tool handler (`inbox_submit`, `inbox_known`) accepting 64-hex digests only, dedup ring, rate limit, fuzz target |
 | `sources` | 2 | `sources/sources_setup` | Pure owner-only MCP tool handler (`inbox_source_settings`, `inbox_source_set`, caller add/remove), audit, fuzz |
 | `sources` | 2 | `lib/mod/outcall` | Instanced `outcall.queue` (`blobs.system` = 8), one call per service in flight |
@@ -118,13 +119,14 @@ An application that links `systems/inbox` must provide:
   recipient refs, send requests, long send requests, send cancels, and send outcomes).
 - An HTTPS driver row binding both `outcall.request`/`outcall.answered` and
   `outcall.request_blobs`/`outcall.answered_blobs` with `lib/drv/blobs`, secret `TELEGRAM_BOT_TOKEN` bound to
-  `api.telegram.org`, and the review credentials (`GMB_ACCOUNT_ID`, `GMB_LOCATION_ID`, `GMB_CLIENT_ID`,
-  `GMB_CLIENT_SECRET`, `GMB_REFRESH_TOKEN`) bound to `mybusiness.googleapis.com`/`oauth2.googleapis.com` with a
-  `GMB_TAKEN_HOSTS` passage from `oauth2.googleapis.com` to `mybusiness.googleapis.com`.
-- An ingest edge that stores each canonical decimal `chat_id` blob and each decoded review id blob in
-  `lib/drv/blobs` under the hash emitted in `sources.recipient_blob` or `sources.recipient_blob_long` (and note
-  `blobs_put` emits `io.blob_stored.system = system + 1`, so `outcall.blobs` requires matching system numbering when
-  the application wires `ev_application`).
+  `api.telegram.org`, secret `FACEBOOK_PAGE_TOKEN` bound to `graph.facebook.com`, and the review credentials
+  (`GMB_ACCOUNT_ID`, `GMB_LOCATION_ID`, `GMB_CLIENT_ID`, `GMB_CLIENT_SECRET`, `GMB_REFRESH_TOKEN`) bound to
+  `mybusiness.googleapis.com`/`oauth2.googleapis.com` with a `GMB_TAKEN_HOSTS` passage from `oauth2.googleapis.com`
+  to `mybusiness.googleapis.com`.
+- An ingest edge that stores each canonical decimal `chat_id` blob, each decoded review id blob, and each decoded Page
+  comment id blob in `lib/drv/blobs` under the hash emitted in `sources.recipient_blob` or
+  `sources.recipient_blob_long` (and note `blobs_put` emits `io.blob_stored.system = system + 1`, so `outcall.blobs`
+  requires matching system numbering when the application wires `ev_application`).
 - A blob upload path for callers to upload reply text blobs before calling `inbox_reply_draft` /
   `inbox_reply_draft_model` / `inbox_reply_rewrite`, and a driver for `mail.io_blob_part` / `mail.io_blob_close`
   long-list answers.
@@ -134,4 +136,5 @@ An application that links `systems/inbox` must provide:
 ## Not yet built
 
 Linking into the club application, a dedicated ingest caller class in `lib/mod/mcpserve`, sending replies on channels
-other than Telegram and reviews, drafting text with a model, other sources, and the per-text removable blob driver.
+other than Telegram, reviews, and Page comments, Page messages and Instagram sending, drafting text with a model,
+other sources, and the per-text removable blob driver.

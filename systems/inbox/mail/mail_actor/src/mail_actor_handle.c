@@ -64,7 +64,9 @@ static uint8_t mail_actor_check_approval(const mail_reply_slot *slot, const mail
 }
 
 static uint32_t mail_actor_recipient_max(uint8_t channel) {
-    if (channel == MAIL_ACTOR_CHANNEL_REVIEWS) return MAIL_ACTOR_REVIEW_NAME_MAX;
+    if (channel == MAIL_ACTOR_CHANNEL_REVIEWS || channel == MAIL_ACTOR_CHANNEL_PAGE_COMMENT) {
+        return MAIL_ACTOR_REVIEW_NAME_MAX;
+    }
     return MAIL_ACTOR_TELEGRAM_CHAT_MAX;
 }
 
@@ -108,24 +110,32 @@ static uint8_t mail_actor_check_send(const mail_actor_ctx *ctx, const mail_reply
     return mail_actor_check_recipient(ctx, ready, out_rec);
 }
 
+static void mail_actor_fill_wanted(mail_send_wanted *wanted, const mail_actor_ctx *ctx,
+                                   const mail_reply_ready *ready, const mail_actor_recipient *rec) {
+    memset(wanted, 0, sizeof *wanted);
+    wanted->send_seq = ctx->book->next_seq + 1U;
+    memcpy(wanted->reply_id, ready->reply_id, MAIL_ID_BYTES);
+    memcpy(wanted->thread_id, ready->thread_id, MAIL_ID_BYTES);
+    memcpy(wanted->recipient_blob_hash, rec->blob_hash, MAIL_HASH_BYTES);
+    memcpy(wanted->text_hash, ready->text_hash, MAIL_HASH_BYTES);
+    memcpy(wanted->recipient_mark_hash, ready->recipient_mark_hash, MAIL_HASH_BYTES);
+    wanted->revision = ready->revision;
+    wanted->text_bytes = ready->text_bytes;
+    wanted->recipient_blob_bytes = rec->blob_bytes;
+    wanted->approved_by = ready->approved_by;
+    wanted->channel = ready->channel;
+    wanted->disclosure = ready->disclosure;
+}
+
 static void mail_actor_emit_wanted(const mail_actor_ctx *ctx, const mail_reply_ready *ready,
                                    const mail_actor_recipient *rec) {
     mail_send_wanted wanted;
-    memset(&wanted, 0, sizeof wanted);
-    wanted.send_seq = ctx->book->next_seq + 1U;
-    memcpy(wanted.reply_id, ready->reply_id, MAIL_ID_BYTES);
-    memcpy(wanted.thread_id, ready->thread_id, MAIL_ID_BYTES);
-    memcpy(wanted.recipient_blob_hash, rec->blob_hash, MAIL_HASH_BYTES);
-    memcpy(wanted.text_hash, ready->text_hash, MAIL_HASH_BYTES);
-    memcpy(wanted.recipient_mark_hash, ready->recipient_mark_hash, MAIL_HASH_BYTES);
-    wanted.revision = ready->revision;
-    wanted.text_bytes = ready->text_bytes;
-    wanted.recipient_blob_bytes = rec->blob_bytes;
-    wanted.approved_by = ready->approved_by;
-    wanted.channel = ready->channel;
-    wanted.disclosure = ready->disclosure;
-    if (ready->channel == MAIL_ACTOR_CHANNEL_REVIEWS) (void)mail_actor_emit_send_wanted_long(ctx->out, &wanted);
-    else (void)mail_actor_emit_send_wanted(ctx->out, &wanted);
+    mail_actor_fill_wanted(&wanted, ctx, ready, rec);
+    if (ready->channel == MAIL_ACTOR_CHANNEL_REVIEWS || ready->channel == MAIL_ACTOR_CHANNEL_PAGE_COMMENT) {
+        (void)mail_actor_emit_send_wanted_long(ctx->out, &wanted);
+    } else {
+        (void)mail_actor_emit_send_wanted(ctx->out, &wanted);
+    }
 }
 
 static void mail_actor_emit_unsupported(const mail_actor_ctx *ctx, const mail_reply_ready *ready) {
@@ -156,7 +166,8 @@ void mail_actor_on_reply_ready(const ev_view *view, const ev_head *head,
     uint8_t problem;
     if (event == NULL || !mail_actor_load_ctx(view, head, out, &ctx)) return;
     if (!mail_actor_handle_precheck(&ctx, event)) return;
-    if (event->channel != MAIL_ACTOR_CHANNEL_TELEGRAM && event->channel != MAIL_ACTOR_CHANNEL_REVIEWS) {
+    if (event->channel != MAIL_ACTOR_CHANNEL_TELEGRAM && event->channel != MAIL_ACTOR_CHANNEL_REVIEWS &&
+        event->channel != MAIL_ACTOR_CHANNEL_PAGE_COMMENT) {
         mail_actor_emit_unsupported(&ctx, event);
         return;
     }

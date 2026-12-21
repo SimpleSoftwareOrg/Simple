@@ -60,6 +60,29 @@ static void t_mail_actor_approved_reviews_emits_send_wanted(ctest_t *test) {
                  mail_actor_find_recipient(&mail_actor_test_bench.actor.book, thread_id)->blob_hash, 32);
 }
 
+static void t_mail_actor_approved_page_comment_emits_send_wanted_long(ctest_t *test) {
+    uint8_t thread_id[MAIL_ID_BYTES];
+    uint8_t reply_id[MAIL_ID_BYTES];
+    mail_actor_bench_draft spec = {.thread_id = thread_id, .text_bytes = 52U,
+                                   .author_kind = MAIL_AUTHOR_PERSON, .tag = 0x0bU};
+    mail_send_wanted wanted;
+    CHECK(test, mail_actor_bench_open(&mail_actor_test_bench));
+    CHECK(test, mail_actor_bench_seed_thread(&mail_actor_test_bench, 4U, 0x0bU, thread_id));
+    CHECK(test, mail_actor_bench_add_recipient(&mail_actor_test_bench, 4U, 0x0bU,
+                                               "cmt_actor_01"));
+    CHECK(test, mail_actor_bench_draft_and_approve(&mail_actor_test_bench, &spec, reply_id));
+    CHECK_EQ_U64(test, mail_actor_bench_count_kind(&mail_actor_test_bench, MAIL_SEND_WANTED_LONG), 1);
+    CHECK_EQ_U64(test, mail_actor_bench_count_kind(&mail_actor_test_bench, MAIL_SEND_WANTED), 0);
+    CHECK(test, mail_actor_bench_find_kind(&mail_actor_test_bench, MAIL_SEND_WANTED_LONG,
+                                           &wanted, sizeof wanted));
+    CHECK_EQ_U64(test, wanted.channel, 4);
+    CHECK_EQ_U64(test, wanted.recipient_blob_bytes, 12);
+    CHECK_EQ_U64(test, wanted.text_bytes, 52);
+    CHECK_EQ_MEM(test, wanted.recipient_blob_hash, 32,
+                 mail_actor_find_recipient(&mail_actor_test_bench.actor.book, thread_id)->blob_hash, 32);
+    CHECK(test, mail_actor_bench_refold(&mail_actor_test_bench));
+}
+
 static void t_mail_actor_other_channel_answers_unsupported(ctest_t *test) {
     uint8_t thread_id[MAIL_ID_BYTES];
     uint8_t reply_id[MAIL_ID_BYTES];
@@ -171,6 +194,7 @@ static void t_mail_actor_withdraw_emits_cancel_and_limits_pinned(ctest_t *test) 
     CHECK_EQ_U64(test, MAIL_ACTOR_TELEGRAM_TEXT_MAX, 8192);
     CHECK_EQ_U64(test, MAIL_ACTOR_TELEGRAM_CHAT_MAX, 20);
     CHECK_EQ_U64(test, MAIL_ACTOR_CHANNEL_REVIEWS, 2);
+    CHECK_EQ_U64(test, MAIL_ACTOR_CHANNEL_PAGE_COMMENT, 4);
     CHECK_EQ_U64(test, MAIL_ACTOR_REVIEW_NAME_MAX, 128);
     CHECK(test, mail_actor_seed_tg_recipient(9U, "55000000005", thread_id));
     CHECK(test, mail_actor_draft_approve(thread_id, MAIL_AUTHOR_PERSON, 9U, reply_id));
@@ -203,6 +227,8 @@ static void t_mail_actor_too_long_outcome_fails_with_too_long_class(ctest_t *tes
 CTEST_SUITE("mail_actor",
             {"approved_telegram_emits_send_wanted", t_mail_actor_approved_telegram_emits_send_wanted},
             {"approved_reviews_emits_send_wanted", t_mail_actor_approved_reviews_emits_send_wanted},
+            {"approved_page_comment_emits_send_wanted_long",
+             t_mail_actor_approved_page_comment_emits_send_wanted_long},
             {"other_channel_answers_unsupported", t_mail_actor_other_channel_answers_unsupported},
             {"missing_recipient_blob_refuses_without_send",
              t_mail_actor_missing_recipient_blob_refuses_without_send},

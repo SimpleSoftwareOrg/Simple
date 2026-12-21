@@ -29,8 +29,8 @@ static void t_inbox_plan_sizes_pinned(ctest_t *test) {
     CHECK(test, inbox_bench_open(&bounds_bench, EVWIRE_STRICT, &bounds_report));
     CHECK(test, evplan_need(&bounds_bench.application, &counts));
     CHECK_EQ_U64(test, counts.kinds, 190);
-    CHECK_EQ_U64(test, counts.refs, 220);
-    CHECK_EQ_U64(test, counts.instances, 21);
+    CHECK_EQ_U64(test, counts.refs, 237);
+    CHECK_EQ_U64(test, counts.instances, 22);
 }
 
 static void inbox_check_bound_fits(ctest_t *test, uint64_t bound) {

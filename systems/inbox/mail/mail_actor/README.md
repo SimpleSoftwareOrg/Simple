@@ -12,11 +12,12 @@ Design source: [docs/posting/reading.md](../../../../docs/posting/reading.md).
 - On `mail.reply_ready`, checks that the reply exists, is unswept, is in state `approved`, matches the ready event,
   has `disclosure == model_drafted` (with non-zero `disclosure_version` when `model_drafted == 1`), and belongs to a
   thread that is not erased and still has a `new` or `seen` message.
-- On unsupported channels (`channel` other than `1` Telegram and `2` reviews), emits `mail.reply_unsupported` so
+- On unsupported channels (`channel` other than `1` Telegram, `2` reviews, and `4` Page comments), emits `mail.reply_unsupported` so
   `mail.replies` returns the reply to `approved` without sending.
-- On channels `1` (Telegram) and `2` (reviews), checks text length `1..8192`, no in-flight send on the thread, and a
-  matching recipient blob (`1..20` bytes on Telegram, `1..128` bytes on reviews, non-zero hash), then emits
-  `mail.send_wanted_long` on channel `2` and `mail.send_wanted` on channel `1`.
+- On channels `1` (Telegram), `2` (reviews), and `4` (Page comments), checks text length `1..8192`, no in-flight
+  send on the thread, and a matching recipient blob (`1..20` bytes on Telegram, `1..128` bytes on reviews and Page
+  comments, non-zero hash), then emits `mail.send_wanted_long` on channels `2` and `4` and `mail.send_wanted` on
+  channel `1`.
 - Because `evstep_blob` only exposes blobs whose 32-byte hash appears in the triggering payload (`mail.reply_ready`
   carries `text_hash`, not the recipient hash), `mail_actor` checks the recorded recipient metadata while
   `lib/drv/https` re-verifies that both blobs exist with exact length and SHA-256 before sending.
@@ -35,4 +36,4 @@ Design source: [docs/posting/reading.md](../../../../docs/posting/reading.md).
 | Sends in flight per thread | 1 | Refused (`IN_FLIGHT`, reason 9) |
 | Telegram text length | 1..8192 bytes | Refused (`BAD_LENGTH`, reason 8) and marked `failed` (`NOT_SENT`) |
 | Telegram recipient blob length | 1..20 bytes | Refused (`BAD_LENGTH`, reason 8) |
-| Reviews review id blob length | 1..128 bytes | Refused (`BAD_LENGTH`, reason 8) |
+| Reviews review id and Page comment id blob length | 1..128 bytes | Refused (`BAD_LENGTH`, reason 8) |

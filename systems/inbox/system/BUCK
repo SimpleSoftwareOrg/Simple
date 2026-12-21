@@ -21,6 +21,7 @@ c_library(
         "//systems/inbox/mail/replies:replies",
         "//systems/inbox/sources/catalog:catalog",
         "//systems/inbox/sources/hooks_in:hooks_in",
+        "//systems/inbox/sources/hooks_send:hooks_send",
         "//systems/inbox/sources/reviews_in:reviews_in",
         "//systems/inbox/sources/reviews_send:reviews_send",
         "//systems/inbox/sources/sources_setup:sources_setup",
@@ -64,6 +65,7 @@ c_library(
         "//systems/inbox/mail/replies:replies",
         "//systems/inbox/sources/catalog:catalog",
         "//systems/inbox/sources/hooks_in:hooks_in",
+        "//systems/inbox/sources/hooks_send:hooks_send",
         "//systems/inbox/sources/reviews_in:reviews_in",
         "//systems/inbox/sources/reviews_send:reviews_send",
         "//systems/inbox/sources/sources_setup:sources_setup",
@@ -93,6 +95,7 @@ c_test(
         "//systems/inbox/mail/replies:replies",
         "//systems/inbox/sources/catalog:catalog",
         "//systems/inbox/sources/hooks_in:hooks_in",
+        "//systems/inbox/sources/hooks_send:hooks_send",
         "//systems/inbox/sources/reviews_in:reviews_in",
         "//systems/inbox/sources/reviews_send:reviews_send",
         "//systems/inbox/sources/sources_setup:sources_setup",
@@ -190,8 +193,8 @@ c_test(
 
 c_library(
     name = "actor_bench",
-    srcs = ["tests/inbox_actor_bench.c"],
-    headers = ["tests/inbox_actor_bench.h"],
+    srcs = ["tests/inbox_actor_bench.c", "tests/inbox_actor_twin.c"],
+    headers = ["tests/inbox_actor_bench.h", "tests/inbox_actor_twin.h"],
     deps = ["//lib/fmt/sha256:sha256"],
     exported_deps = [
         ":bench",
@@ -210,6 +213,8 @@ c_library(
         "//systems/inbox/mail/messages:messages",
         "//systems/inbox/mail/replies:replies",
         "//systems/inbox/sources/catalog:catalog",
+        "//systems/inbox/sources/hooks_in:hooks_in",
+        "//systems/inbox/sources/hooks_send:hooks_send",
         "//systems/inbox/sources/telegram_in:telegram_in",
         "//systems/inbox/sources/telegram_send:telegram_send",
         "//systems/inbox/sources/reviews_send:reviews_send",
@@ -225,5 +230,11 @@ c_test(
 c_test(
     name = "inbox_reviews_actor_test",
     srcs = ["tests/inbox_reviews_actor_test.c"],
+    deps = [":actor_bench"],
+)
+
+c_test(
+    name = "inbox_hooks_actor_test",
+    srcs = ["tests/inbox_hooks_actor_test.c"],
     deps = [":actor_bench"],
 )

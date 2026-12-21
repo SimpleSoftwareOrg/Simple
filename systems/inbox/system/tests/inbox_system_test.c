@@ -17,6 +17,7 @@
 #include "systems/inbox/mail/replies/replies.h"
 #include "systems/inbox/sources/catalog/sources_catalog.h"
 #include "systems/inbox/sources/hooks_in/hooks_in.h"
+#include "systems/inbox/sources/hooks_send/hooks_send.h"
 #include "systems/inbox/sources/reviews_in/reviews_in.h"
 #include "systems/inbox/sources/reviews_send/reviews_send.h"
 #include "systems/inbox/sources/sources_setup/sources_setup.h"
@@ -47,12 +48,13 @@ static void check_sources_tail_instances(ctest_t *test) {
     CHECK(test, inbox_system.subsystems[1].instances[7].module == &call_8_module);
     CHECK(test, inbox_system.subsystems[1].instances[8].module == &telegram_send_module);
     CHECK(test, inbox_system.subsystems[1].instances[9].module == &reviews_send_module);
+    CHECK(test, inbox_system.subsystems[1].instances[10].module == &hooks_send_module);
 }
 
 static void check_sources_instances(ctest_t *test) {
     CHECK_EQ_STR(test, inbox_system.subsystems[1].name, "sources");
     CHECK(test, inbox_system.subsystems[1].catalog == &sources_catalog);
-    CHECK_EQ_U64(test, inbox_system.subsystems[1].instance_count, 10);
+    CHECK_EQ_U64(test, inbox_system.subsystems[1].instance_count, 11);
     CHECK(test, inbox_system.subsystems[1].instances[0].module == &telegram_in_module);
     CHECK(test, inbox_system.subsystems[1].instances[1].module == &reviews_in_module);
     CHECK(test, inbox_system.subsystems[1].instances[2].module == &hooks_in_module);
@@ -169,6 +171,7 @@ static void check_inbox_selectors_present(ctest_t *test) {
     CHECK(test, evplan_selector_named(&sys_bench.plan, 0, "sources.reviews_in") != EVPLAN_NONE);
     CHECK(test, evplan_selector_named(&sys_bench.plan, 0, "sources.reviews_send") != EVPLAN_NONE);
     CHECK(test, evplan_selector_named(&sys_bench.plan, 0, "sources.hooks_in") != EVPLAN_NONE);
+    CHECK(test, evplan_selector_named(&sys_bench.plan, 0, "sources.hooks_send") != EVPLAN_NONE);
     CHECK(test, evplan_selector_named(&sys_bench.plan, 0, "sources.submit_ask") != EVPLAN_NONE);
     CHECK(test, evplan_selector_named(&sys_bench.plan, 0, "outcall.calls") != EVPLAN_NONE);
     CHECK(test, evplan_selector_named(&sys_bench.plan, 0, "outcall.blobs") != EVPLAN_NONE);

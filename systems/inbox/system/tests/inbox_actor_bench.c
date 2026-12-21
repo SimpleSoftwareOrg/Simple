@@ -1,6 +1,7 @@
 #include <string.h>
 #include "lib/fmt/sha256/sha256.h"
 #include "systems/inbox/system/tests/inbox_actor_bench.h"
+#include "systems/inbox/system/tests/inbox_actor_twin.h"
 enum {
     ACTOR_EVENT_FILES = 4,
     ACTOR_EVENT_DATA = 96 * 1024 * 1024,
@@ -65,7 +66,6 @@ static uint32_t actor_fwd_tail;
 static actor_req_item actor_req_queue[ACTOR_REQ_Q_CAP];
 static uint32_t actor_req_head;
 static uint32_t actor_req_tail;
-static actor_twin_state actor_twin;
 static uint64_t actor_next_stream = 100U;
 static uint64_t actor_delivery_seq;
 static const blobs_kinds actor_blob_kinds[] = {
@@ -216,78 +216,6 @@ static bool actor_outlet_deliver(void *context, const evhost_delivery *delivery)
     if (target != 0U) actor_fwd_push(target, delivery->payload, delivery->head.len);
     return true;
 }
-static void actor_copy_str(char *dst, size_t cap, core_str_t src) {
-    size_t len = src.len < cap - 1U ? src.len : cap - 1U;
-    if (len > 0U) memcpy(dst, src.ptr, len);
-    dst[len] = '\0';
-}
-static https_outcome actor_reply_script(const https_exchange *exchange, https_reply *reply,
-                                        const actor_twin_script *script) {
-    size_t len = script->body != NULL ? strlen(script->body) : 0U;
-    reply->status = script->status;
-    reply->exchanged = script->exchanged;
-    reply->retry_after_s = script->retry_after_s;
-    if (len > 0U && len <= exchange->capacity) {
-        memcpy(exchange->answer, script->body, len);
-        reply->body_len = len;
-    }
-    return script->outcome;
-}
-static void actor_twin_record_wire(const https_wire *wire) {
-    actor_copy_str(actor_twin.last_method, sizeof actor_twin.last_method, wire->method);
-    actor_copy_str(actor_twin.last_host, sizeof actor_twin.last_host, wire->host);
-    actor_copy_str(actor_twin.last_path, sizeof actor_twin.last_path, wire->path);
-    actor_copy_str(actor_twin.last_type, sizeof actor_twin.last_type, wire->content_type);
-}
-static void actor_twin_record_reply(const https_wire *wire) {
-    actor_copy_str(actor_twin.last_reply_method, sizeof actor_twin.last_reply_method, wire->method);
-    actor_copy_str(actor_twin.last_reply_host, sizeof actor_twin.last_reply_host, wire->host);
-    actor_copy_str(actor_twin.last_reply_path, sizeof actor_twin.last_reply_path, wire->path);
-    actor_copy_str(actor_twin.last_reply_type, sizeof actor_twin.last_reply_type, wire->content_type);
-    actor_copy_str(actor_twin.last_reply_auth, sizeof actor_twin.last_reply_auth, wire->authorization);
-    actor_copy_str(actor_twin.last_reply_body, sizeof actor_twin.last_reply_body, wire->body);
-    actor_twin.last_reply_body_len = actor_u32_of_size(wire->body.len);
-}
-static https_outcome actor_twin_exchange_reviews(const https_exchange *exchange, https_reply *reply) {
-    uint32_t idx;
-    actor_twin_script fallback = {.outcome = HTTPS_ANSWERED, .status = 200, .exchanged = 1,
-                                  .body = "{\"comment\":\"ok\"}"};
-    if (strcmp(actor_twin.last_method, "GET") == 0) {
-        fallback.body = actor_twin.review_poll_body != NULL ? actor_twin.review_poll_body : "{\"reviews\":[]}";
-        actor_twin.review_poll_calls += 1U;
-        return actor_reply_script(exchange, reply, &fallback);
-    }
-    actor_twin_record_reply(exchange->wire);
-    idx = actor_twin.reply_calls;
-    actor_twin.reply_calls += 1U;
-    if (idx < actor_twin.reply_script_count) return actor_reply_script(exchange, reply, &actor_twin.reply_scripts[idx]);
-    return actor_reply_script(exchange, reply, &fallback);
-}
-static https_outcome actor_twin_exchange_telegram(const https_exchange *exchange, https_reply *reply) {
-    uint32_t idx = actor_twin.send_calls;
-    actor_twin_script fallback = {.outcome = HTTPS_ANSWERED, .status = 200, .exchanged = 1,
-                                  .body = "{\"ok\":true,\"result\":{\"message_id\":7001}}"};
-    actor_twin.send_calls += 1U;
-    actor_copy_str(actor_twin.last_body, sizeof actor_twin.last_body, exchange->wire->body);
-    actor_twin.last_body_len = actor_u32_of_size(exchange->wire->body.len);
-    if (idx < actor_twin.send_script_count) return actor_reply_script(exchange, reply, &actor_twin.send_scripts[idx]);
-    return actor_reply_script(exchange, reply, &fallback);
-}
-static https_outcome actor_twin_exchange(void *context, const https_exchange *exchange, https_reply *reply) {
-    actor_twin_script fallback = {.outcome = HTTPS_ANSWERED, .status = 200, .exchanged = 1,
-                                  .body = "{\"ok\":true,\"result\":[]}"};
-    (void)context;
-    actor_twin_record_wire(exchange->wire);
-    if (strstr(actor_twin.last_path, "getUpdates") != NULL) {
-        fallback.body = actor_twin.poll_body != NULL ? actor_twin.poll_body : fallback.body;
-        actor_twin.poll_calls += 1U;
-        return actor_reply_script(exchange, reply, &fallback);
-    }
-    if (strcmp(actor_twin.last_host, "mybusiness.googleapis.com") == 0) {
-        return actor_twin_exchange_reviews(exchange, reply);
-    }
-    return actor_twin_exchange_telegram(exchange, reply);
-}
 static void actor_sink_say(void *context, bool error, core_str_t line) {
     (void)context;
     (void)error;
@@ -296,7 +224,7 @@ static void actor_sink_say(void *context, bool error, core_str_t line) {
 static bool actor_open_drivers(void) {
     blobs_config blob_cfg = {.host = &actor_host, .files = simfs_port(&actor_blob_fs),
                              .kinds = actor_blob_kinds, .windows = &actor_windows, .kind_count = 1};
-    https_config http_cfg = {.host = &actor_host, .transport = {.exchange = actor_twin_exchange},
+    https_config http_cfg = {.host = &actor_host, .transport = {.exchange = actor_bench_exchange},
                              .sink = {.say = actor_sink_say}, .secrets = &actor_secrets, .blobs = &actor_blobs,
                              .mono = simclock_port(&actor_clock), .wall = simclock_wall_port(&actor_clock),
                              .kinds = actor_https_kinds, .kind_count = 1};
@@ -327,7 +255,7 @@ static bool actor_pump_fwd_one(void) {
     evhost_input inp;
     if (actor_fwd_head == actor_fwd_tail) return false;
     item = actor_fwd_queue[actor_fwd_head];
-    if (actor_twin.pause_send_wanted && item.kind == SOURCES_SEND_WANTED) return false;
+    if (actor_bench_twin()->pause_send_wanted && item.kind == SOURCES_SEND_WANTED) return false;
     actor_fwd_head = (actor_fwd_head + 1U) % ACTOR_FWD_CAP;
     inp = (evhost_input){.system = 0, .kind = item.kind, .len = item.len, .payload = item.bytes};
     return evhost_push(&actor_host, &inp) == EVHOST_OK;
@@ -339,7 +267,7 @@ static bool actor_pump_driver(drv *http_port, drv *blob_port) {
         blob_port->turn(blob_port->self, &turn);
         return true;
     }
-    if (!actor_twin.pause_send && http_port->busy(http_port->self)) {
+    if (!actor_bench_twin()->pause_send && http_port->busy(http_port->self)) {
         http_port->turn(http_port->self, &turn);
         return true;
     }
@@ -355,9 +283,10 @@ bool actor_bench_flush_all(void) {
     }
     return false;
 }
-actor_twin_state *actor_bench_twin(void) { return &actor_twin; }
 static const char actor_creds_file[] = "TELEGRAM_BOT_TOKEN=000000:FAKE_ACTOR_BOT_TOKEN_001\n"
-    "TELEGRAM_BOT_TOKEN_HOSTS=api.telegram.org\nGMB_ACCOUNT_ID=100001\n"
+    "TELEGRAM_BOT_TOKEN_HOSTS=api.telegram.org\n"
+    "FACEBOOK_PAGE_TOKEN=000000:FAKE_ACTOR_PAGE_TOKEN_001\n"
+    "FACEBOOK_PAGE_TOKEN_HOSTS=graph.facebook.com\nGMB_ACCOUNT_ID=100001\n"
     "GMB_ACCOUNT_ID_HOSTS=mybusiness.googleapis.com\nGMB_LOCATION_ID=200002\n"
     "GMB_LOCATION_ID_HOSTS=mybusiness.googleapis.com\nGMB_CLIENT_ID=FAKE_REVIEWS_CLIENT_ID\n"
     "GMB_CLIENT_ID_HOSTS=oauth2.googleapis.com\nGMB_CLIENT_SECRET=FAKE_REVIEWS_CLIENT_SECRET\n"
@@ -385,7 +314,7 @@ static void actor_reset_queues(void) {
 }
 bool actor_bench_open_fresh(void) {
     memset(&actor_room, 0, sizeof actor_room);
-    memset(&actor_twin, 0, sizeof actor_twin);
+    memset(actor_bench_twin(), 0, sizeof(actor_twin_state));
     memset(&actor_host, 0, sizeof actor_host);
     actor_reset_queues();
     actor_delivery_seq = 0U;
@@ -403,8 +332,8 @@ bool actor_bench_restart_host(void) {
     memset(&actor_room, 0, sizeof actor_room);
     memset(&actor_host, 0, sizeof actor_host);
     actor_reset_queues();
-    actor_twin.pause_send = false;
-    actor_twin.pause_send_wanted = false;
+    actor_bench_twin()->pause_send = false;
+    actor_bench_twin()->pause_send_wanted = false;
     return actor_open_drivers_and_host() && actor_bench_flush_all();
 }
 bool actor_bench_push(uint16_t kind, const void *payload, uint32_t len) {
@@ -431,7 +360,8 @@ bool actor_bench_put_blob(const char *text, uint8_t out_hash[32], uint32_t *out_
 static bool actor_seed_recipient(const actor_seed_spec *spec, const uint8_t thread_key[32],
                                  const uint8_t mark[32]) {
     mail_recipient_blob rec = {.channel = spec->channel};
-    uint16_t kind = spec->channel == 2U ? MAIL_RECIPIENT_BLOB_LONG : MAIL_RECIPIENT_BLOB;
+    uint16_t kind = (spec->channel == 2U || spec->channel == 4U)
+                        ? MAIL_RECIPIENT_BLOB_LONG : MAIL_RECIPIENT_BLOB;
     if (spec->chat_text == NULL) return true;
     if (spec->store_blob && !actor_bench_put_blob(spec->chat_text, rec.blob_hash, &rec.blob_bytes)) return false;
     if (!spec->store_blob) {

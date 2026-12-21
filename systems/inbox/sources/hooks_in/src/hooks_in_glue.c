@@ -42,13 +42,15 @@ static const ev_emit hooks_in_received_emits[] = {
     {.kind = SOURCES_MESSAGE_WINDOW, .most = SOURCES_HOOK_ITEMS_MAX, .entry = &sources_message_window_entry},
     {.kind = SOURCES_TEXT_SPAN, .most = SOURCES_HOOK_ITEMS_MAX, .entry = &sources_text_span_entry},
     {.kind = SOURCES_HOOK_SEEN, .most = SOURCES_HOOK_ITEMS_MAX, .entry = &sources_hook_seen_entry},
+    {.kind = SOURCES_RECIPIENT_BLOB_LONG, .most = SOURCES_HOOK_ITEMS_MAX,
+     .entry = &sources_recipient_blob_long_entry},
     {.kind = SOURCES_HOOK_ENDED, .most = 1, .entry = &sources_hook_ended_entry},
 };
 
 static const ev_handler hooks_in_handlers[] = {
     {.kind = SOURCES_HOOK_RECEIVED, .least = sizeof(sources_hook_received),
      .entry = &sources_hook_received_entry, .handle = hooks_in_thunk_received,
-     .emits = hooks_in_received_emits, .emit_count = 5},
+     .emits = hooks_in_received_emits, .emit_count = 6},
 };
 
 static const ev_fold hooks_in_book_folds[] = {
@@ -113,6 +115,14 @@ bool hooks_in_emit_text_span(ev_out *out, const sources_text_span *event) {
 
 bool hooks_in_emit_seen(ev_out *out, const sources_hook_seen *event) {
     unsigned char *payload = ev_reserve(out, SOURCES_HOOK_SEEN, sizeof *event);
+    if (payload == NULL) return false;
+    memcpy(payload, event, sizeof *event);
+    ev_commit(out);
+    return true;
+}
+
+bool hooks_in_emit_recipient_blob_long(ev_out *out, const sources_recipient_blob *event) {
+    unsigned char *payload = ev_reserve(out, SOURCES_RECIPIENT_BLOB_LONG, sizeof *event);
     if (payload == NULL) return false;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);

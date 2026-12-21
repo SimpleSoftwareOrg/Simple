@@ -190,6 +190,24 @@ static bool cmt_text_hash(const hooks_in_comment_fields *item, uint8_t text_hash
     return hooks_in_text_hash(NULL, 0, text_hash);
 }
 
+static bool stage_cmt_recipient(hooks_in_parse_work *work, uint16_t slot,
+                                  const uint8_t sender_hash[SOURCES_HASH_BYTES]) {
+    sources_recipient_blob *recipient = &work->recipient[slot];
+    if (work->product != SOURCES_HOOK_PRODUCT_PAGE) return true;
+    if (!hooks_in_segment_ok(work->cmt_item.comment_id, work->cmt_item.comment_len)) return true;
+    memset(recipient, 0, sizeof *recipient);
+    memcpy(recipient->thread_key_hash, work->ready[slot].thread_key_hash, SOURCES_HASH_BYTES);
+    memcpy(recipient->recipient_mark_hash, sender_hash, SOURCES_HASH_BYTES);
+    if (!hooks_in_text_hash((const unsigned char *)work->cmt_item.comment_id,
+                            work->cmt_item.comment_len, recipient->blob_hash)) {
+        return false;
+    }
+    recipient->blob_bytes = work->cmt_item.comment_len;
+    recipient->channel = hooks_in_channel_for(work->product, true);
+    work->has_recipient[slot] = 1U;
+    return true;
+}
+
 static void write_cmt_slot(hooks_in_parse_work *work, uint16_t slot, int64_t item_utc,
                            const uint8_t text_hash[SOURCES_HASH_BYTES]) {
     bool defer_edit = work->cmt_item.has_time == 0 && work->cmt_item.verb == HOOKS_IN_VERB_EDITED;
@@ -216,6 +234,7 @@ static bool stage_cmt_accepted(const hooks_in_book *book, hooks_in_parse_work *w
         return true;
     }
     fill_cmt_ready(&work->ready[work->ended.accepted], work->tmp_ext_hash, work->tmp_thread_hash, sender_hash);
+    if (!stage_cmt_recipient(work, work->ended.accepted, sender_hash)) return false;
     write_cmt_slot(work, work->ended.accepted, item_utc, work->tmp_text_hash);
     return true;
 }

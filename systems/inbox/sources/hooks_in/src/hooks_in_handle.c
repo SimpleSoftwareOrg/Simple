@@ -39,6 +39,8 @@ static void emit_accepted_items(const hooks_in_parse_work *work, ev_out *out) {
         if (!emit_item_window(work, index, out)) return;
         if (!hooks_in_emit_text_span(out, &work->span[index])) return;
         if (!hooks_in_emit_seen(out, &work->seen[index])) return;
+        if (work->has_recipient[index] != 0U &&
+            !hooks_in_emit_recipient_blob_long(out, &work->recipient[index])) return;
     }
 }
 

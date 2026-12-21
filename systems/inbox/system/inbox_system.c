@@ -16,6 +16,7 @@
 #include "systems/inbox/mail/replies/replies.h"
 #include "systems/inbox/sources/catalog/sources_catalog.h"
 #include "systems/inbox/sources/hooks_in/hooks_in.h"
+#include "systems/inbox/sources/hooks_send/hooks_send.h"
 #include "systems/inbox/sources/reviews_in/reviews_in.h"
 #include "systems/inbox/sources/reviews_send/reviews_send.h"
 #include "systems/inbox/sources/sources_setup/sources_setup.h"
@@ -41,6 +42,7 @@ static declare_state inbox_sources_declare_state;
 static call_state inbox_sources_call_state;
 static telegram_send_state inbox_telegram_send_state;
 static reviews_send_state inbox_reviews_send_state;
+static hooks_send_state inbox_hooks_send_state;
 
 static const outcall_state inbox_outcall_initial = {
     .blobs = {.system = INBOX_SYSTEM_NUMBER},
@@ -95,6 +97,8 @@ static const ev_instance inbox_sources_instances[INBOX_SOURCES_INSTANCES] = {
      .state_bytes = sizeof inbox_telegram_send_state},
     {.module = &reviews_send_module, .state = &inbox_reviews_send_state,
      .state_bytes = sizeof inbox_reviews_send_state},
+    {.module = &hooks_send_module, .state = &inbox_hooks_send_state,
+     .state_bytes = sizeof inbox_hooks_send_state},
 };
 
 static const ev_subsystem inbox_subsystems[] = {

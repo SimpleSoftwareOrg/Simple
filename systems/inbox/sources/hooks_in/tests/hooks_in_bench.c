@@ -210,6 +210,15 @@ bool hooks_in_bench_read_seen(uint32_t occur, sources_hook_seen *out_event) {
     return true;
 }
 
+bool hooks_in_bench_read_recipient(uint32_t occur, sources_recipient_blob *out_event) {
+    ev_head head;
+    const unsigned char *payload = NULL;
+    if (!hooks_in_bench_find_kind(SOURCES_RECIPIENT_BLOB_LONG, occur, &head, &payload)) return false;
+    if (head.len != sizeof *out_event) return false;
+    memcpy(out_event, payload, sizeof *out_event);
+    return true;
+}
+
 bool hooks_in_bench_read_ended(uint32_t occur, sources_hook_ended *out_event) {
     ev_head head;
     const unsigned char *payload = NULL;
