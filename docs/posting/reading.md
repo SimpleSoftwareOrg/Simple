@@ -248,6 +248,76 @@ Before enabling inbound reading in any deployment, the operator must have four i
 | Provider terms | Written check per channel: API rules, webhooks, caching, deletion duties, and external model prohibitions. |
 | Erasure contact | Published contact and steps: verify sender mark, run owner erasure, honour backup rotation, confirm done. |
 
+## 9a. The public webhook endpoint
+
+This is the webhook edge row of §4: it sees untrusted text and holds only read-only verification secrets; it cannot
+send. Raw HTTP headers are dropped, and no secret enters an event, a blob or a log line (§1, `docs/architecture.md` §9.6).
+
+### Where it runs
+
+- Its own listener on loopback with its own port flag `--hooks-port` and its own driver row, modeled on `/media`
+  (`lib/drv/mediaserve/README.md`, `lib/drv/root/README.md`). It is off unless both flag and row are given.
+- Reached from outside only through the operator's existing tunnel or route, configured outside this repository.
+- One path per product, `1` page and `2` instagram (`systems/inbox/sources/hooks_in/README.md`):
+  `POST /hooks/page`, `POST /hooks/instagram`, and `GET` on the same two paths for the subscribe handshake.
+
+### Order of checks and stored data
+
+1. Method and path: a `POST` on a product path is a delivery; a `GET` on it is the handshake. Any other method or
+   path answers `404`, one counter, and stores nothing.
+2. Size and reading: a body above `1,048,576` bytes answers `413`, one counter, and stores nothing. The whole request
+   must be read within `30` s; otherwise the connection closes with no answer, one counter, nothing stored.
+3. `GET` handshake: `lib/fmt/hooksig` (planned) compares the verify token with the driver's secret in constant time.
+   A match answers `200` and echoes a challenge of at most `256` bytes; a missing or wrong token answers `403`, one
+   counter. No blob or event is written.
+4. `POST` signature: `lib/fmt/hooksig` (planned) checks the one signature header `X-Hub-Signature-256`, an HMAC-SHA-256
+   of the raw body with the app secret, in constant time. A missing or bad signature answers `403` (the forged-caller
+   status of `lib/edge/access/README.md`), one counter, nothing else. Before a good signature there is no event, no
+   blob and no log line holding any byte of the request.
+5. After a good signature, store the raw body as one blob named by its SHA-256 (`lib/drv/blobs/README.md`; its
+   `BLOBS_BYTES_MAX` is `1,048,576` in `lib/drv/blobs/blobs.h`), then emit one `sources.hook_received` with
+   `blob_hash`, `byte_count` `0..1048576`, `arrived_utc` and `product` (`systems/inbox/sources/catalog/README.md`,
+   `systems/inbox/sources/hooks_in/README.md`). A blob failure answers `503` with `Retry-After: 2`, one counter, no
+   event and no `200`.
+
+**Secrets.** The app secret and the verify token are two names per product in the credentials file. The listener driver
+reads them by name with `secrets_local` (`lib/drv/secrets/README.md`) and never copies them into an event, a blob, a
+log line, an answer or a counter.
+
+### Answers, retries and limits
+
+- `200` is sent only after the host has stored the `sources.hook_received` event in the raw event file
+  (`docs/architecture.md` §9; `plan/wave5.md` §3). A slow or failed answer makes the far side retry the same body.
+- A repeat is harmless: the same body hashes to the same blob name and stores as a no-op (`lib/drv/blobs/README.md`),
+  and `hooks_in` counts items already in its 256-entry dedup ring as duplicates and emits no message record. The test
+  `repeat_and_restart_produce_nothing_twice` (`systems/inbox/sources/hooks_in/tests/hooks_in_rules_test.c`) proves
+  repeat and restart; `dedup_ring_evicts_oldest_after_256` (`hooks_in_limits_test.c`) shows the ring bound.
+- Limits: `4` connections at once, one request each; the next waits in the listener queue for at most `30` s, then
+  closes with one counter. `60` delivery bodies per minute per product; over that answers `503` with `Retry-After: 2`,
+  one counter, nothing stored.
+- The listener driver keeps saturating counters per product in memory, not in events: accepted, handshake, `404`,
+  `403`, `413`, limited and timeout. The operator sees them in one line on standard error when a limit first holds
+  and at exit, like the low-space line in `lib/drv/root/README.md`; no line holds request bytes or a secret.
+
+### Retention
+
+- Each accepted body blob is the raw webhook body, holding message text and envelope fields `hooks_in` does not
+  extract; it is personal data. Today `lib/drv/blobs` removes no blob (`lib/drv/blobs/README.md`), and
+  `systems/inbox/README.md` states the remaining gap: message text has no removable blob of its own and the whole
+  answer blob is the unit of removal. This endpoint adds one raw body blob per accepted signed request, referenced
+  by `sources.hook_received` and `sources.text_span` (`systems/inbox/sources/catalog/README.md`), sharing it across
+  duplicate deliveries. It is not shortened or erased when a message expires, is answered, dropped or erased; it
+  stays until a removal driver exists (Open Question 1).
+
+### What builds it
+
+| Task | What it builds | State |
+| --- | --- | --- |
+| Check library | `lib/fmt/hooksig` (planned): constant-time signature and handshake checks, pure, tests and fuzz | not built |
+| Request decision library | Planned pure module: method, path, header, size and check result to status and action | not built |
+| Listener driver | Planned driver: listener, port flag, slots, timers, counters, secrets, blob store and event | not built |
+| Club binding | Planned `apps/club` row and port flag; changes the production daemon (`apps/club/clubd/README.md`) | waits for owner |
+
 ## 10. Open questions and recommendations
 
 1. **Store for expiring blobs.** Options: (a) add deletion to `lib/drv/blobs` (breaks ruling R); (b) separate swept store
@@ -284,3 +354,4 @@ Before enabling inbound reading in any deployment, the operator must have four i
 - §6: `house_access` role checks, metadata-only read audit, and `apps/club/reads` regression are not built (`systems/inbox/mail/messages`).
 - §7: `mail.reply_approved` stores `disclosure` (`0..1`), not `model_drafted` or `disclosure_version` (`systems/inbox/mail/catalog`).
 - §8: `sources` `outcall.queue` fan-out raises `inbox.system` `step_bytes` to 2,097,152 B (`systems/inbox/system`).
+- §9a: no public webhook endpoint is built; checks, request decision, listener driver and `apps/club` binding are planned (`systems/inbox/sources/hooks_in`).
