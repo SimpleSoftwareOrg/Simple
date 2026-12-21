@@ -9,26 +9,16 @@
 #include "lib/mod/clock/catalog/clockwake.h"
 #include "lib/mod/outcall/catalog/outcall_catalog.h"
 #include "lib/rt/evdecl/evdecl.h"
+#include "systems/desk/shared/club_calls_parse/club_calls_parse.h"
 #include "systems/desk/work/catalog/work_catalog.h"
 
-enum { CLUB_SERVICE = 1, CLUB_OP_CLAIM = 1, CLUB_OP_REPORT = 2, CLUB_OP_RENEW = 3, CLUB_OP_MAX = 3, CLUB_GO_SLOTS = 4 };
+enum { CLUB_SERVICE = 1, CLUB_GO_SLOTS = 4 };
 enum { CLUB_PHASE_IDLE = 0, CLUB_PHASE_CLAIMING = 1, CLUB_PHASE_STARTING = 2, CLUB_PHASE_RUNNING = 3, CLUB_PHASE_REPORTING = 4 };
-enum {
-    CLUB_VERDICT_NONE = 0, CLUB_VERDICT_NO_JOB = 1, CLUB_VERDICT_JOB = 2, CLUB_VERDICT_BAD_JOB = 3,
-    CLUB_VERDICT_ACKED = 4, CLUB_VERDICT_LEASE_LOST = 5, CLUB_VERDICT_JOB_UNKNOWN = 6,
-    CLUB_VERDICT_NOT_ALLOWED = 7, CLUB_VERDICT_RENEWED = 8, CLUB_VERDICT_REFUSED = 9
-};
-enum {
-    CLUB_BAD_NONE = 0, CLUB_BAD_JSON = 1, CLUB_BAD_MISSING = 2, CLUB_BAD_RANGE = 3,
-    CLUB_BAD_UNKNOWN_FIELD = 4, CLUB_BAD_DUPLICATE = 5, CLUB_BAD_TYPE = 6, CLUB_BAD_HEX = 7, CLUB_BAD_MIXED_TEXT = 8
-};
 enum {
     CLUB_REQ_JSON_MAX = 4096, CLUB_REQ_PATH_MAX = 192, CLUB_REQ_AUTH_MAX = 192, CLUB_REQ_BODY_MAX = 4224,
     CLUB_REQ_TAIL_MAX = 4992,
     CLUB_REQ_ARENA_BYTES = CLUB_REQ_JSON_MAX + CLUB_REQ_PATH_MAX + CLUB_REQ_AUTH_MAX + CLUB_REQ_BODY_MAX,
-    CLUB_PARSE_TEXT_MAX = 32768, CLUB_PARSE_JSON_SCRATCH = 8192,
-    CLUB_PARSE_WORK_BYTES = CLUB_PARSE_TEXT_MAX + CLUB_PARSE_JSON_SCRATCH,
-    CLUB_PARSE_OUT_ROOM = 512, CLUB_SCRATCH_BYTES = CLUB_PARSE_WORK_BYTES + CLUB_PARSE_OUT_ROOM
+    CLUB_SCRATCH_BYTES = CLUB_PARSE_WORK_BYTES + CLUB_PARSE_OUT_ROOM
 };
 
 typedef struct club_calls_config {
@@ -39,15 +29,6 @@ typedef struct club_calls_config {
     char path[WORK_CLUB_PATH_MAX + 1];
     char secret_name[WORK_CLUB_SECRET_MAX + 1];
 } club_calls_config;
-
-typedef struct club_calls_job {
-    uint8_t job_id[WORK_CLUB_ID_BYTES], pub_id[WORK_CLUB_ID_BYTES];
-    uint8_t playbook_hash[WORK_CLUB_HASH_BYTES], content_hash[WORK_CLUB_HASH_BYTES];
-    uint8_t text_hash[WORK_CLUB_HASH_BYTES], text_blob_hash[WORK_CLUB_HASH_BYTES];
-    uint64_t lease_seq; int64_t lease_end_utc; uint32_t text_bytes; uint16_t site_id;
-    uint8_t flags, image_count, has_text_blob;
-    work_club_image_ref images[WORK_CLUB_IMAGES_MAX];
-} club_calls_job;
 
 typedef struct club_calls_pending_report {
     work_club_report_queued head;
@@ -64,16 +45,6 @@ typedef struct club_calls_go_slot {
     uint8_t answered;
     uint8_t job_id[WORK_CLUB_ID_BYTES];
 } club_calls_go_slot;
-
-typedef struct club_calls_done_arg {
-    uint64_t lease_seq;
-    int64_t lease_end_utc;
-    uint8_t job_id[WORK_CLUB_ID_BYTES];
-    uint8_t verdict;
-    uint8_t bad_detail;
-    uint8_t has_bad_ids;
-    uint8_t reserved[13];
-} club_calls_done_arg;
 
 typedef struct club_calls_counters {
     uint32_t claims_sent, claims_empty, claims_job, bad_jobs;

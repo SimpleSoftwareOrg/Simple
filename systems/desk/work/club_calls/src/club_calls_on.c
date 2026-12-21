@@ -110,8 +110,11 @@ void club_calls_on_started(const ev_view *view, const ev_head *head, const ev_st
     if (state == NULL) return;
     snap = club_calls_snap_of(state, 0);
     snap.console_locked = 1u; snap.call_in_flight = 0u;
-    if (snap.has_report != 0u) { snap.phase = CLUB_PHASE_REPORTING; snap.retry_wait_s = 0u; snap.retry_fresh = 1u; }
-    else if (snap.phase == CLUB_PHASE_CLAIMING || snap.phase == CLUB_PHASE_STARTING) {
+    if (snap.has_report != 0u) {
+        snap.phase = CLUB_PHASE_REPORTING;
+        snap.retry_wait_s = 0u;
+        snap.retry_fresh = 1u;
+    } else if (snap.phase == CLUB_PHASE_CLAIMING || snap.phase == CLUB_PHASE_STARTING) {
         snap.phase = CLUB_PHASE_IDLE; snap.claim_wait_s = 0u; snap.claim_fresh = 1u;
     }
     (void)clockwake_after_start(out, CLUB_SLOT_CLOCK_WAKE, club_calls_need_snap(&snap));
@@ -125,7 +128,10 @@ void club_calls_on_config_set(const ev_view *view, const ev_head *head, const wo
     if (state == NULL) return;
     tail.bytes = ev_view_tail(view, &tail.len);
     snap = club_calls_snap_of(state, head->time_us);
-    if (club_calls_config_valid(event, tail, &parts)) { snap.configured = 1u; snap.lease_renew_s = event->lease_renew_s; }
+    if (club_calls_config_valid(event, tail, &parts)) {
+        snap.configured = 1u;
+        snap.lease_renew_s = event->lease_renew_s;
+    }
     (void)clockwake_after_step(out, CLUB_SLOT_CLOCK_WAKE, club_calls_need_snap(&snap), state->wake_s);
 }
 
@@ -273,7 +279,10 @@ static void club_calls_handle_claim_done(const club_calls_state *state, const ou
         else club_calls_claim_emit_wanted(&state->staged_job, out);
         return;
     }
-    if (arg->verdict == CLUB_VERDICT_BAD_JOB) { club_calls_claim_emit_bad(state, event, arg, out); return; }
+    if (arg->verdict == CLUB_VERDICT_BAD_JOB) {
+        club_calls_claim_emit_bad(state, event, arg, out);
+        return;
+    }
     club_calls_emit_claim_done_ev(out, 0u, event->http_status,
         (event->outcome == OUTCALL_OUTCOME_REFUSED || event->outcome == OUTCALL_OUTCOME_UNAUTHORIZED)
             ? WORK_CLUB_CLAIM_REFUSED : WORK_CLUB_CLAIM_FAILED);
@@ -404,7 +413,10 @@ void club_calls_on_run_ended(const ev_view *view, const ev_head *head, const wor
     const club_calls_state *state = club_calls_read_state(view);
     club_calls_report_spec spec = {.run_id = event->run_id, .include_evidence = 1u};
     if (state == NULL || state->has_active_job == 0u) return;
-    if (state->lease_lost != 0u) { club_calls_end_lease_lost(state, head->time_us, event->run_id, out); return; }
+    if (state->lease_lost != 0u) {
+        club_calls_end_lease_lost(state, head->time_us, event->run_id, out);
+        return;
+    }
     if (memcmp(state->active_job.job_id, event->job_id, WORK_CLUB_ID_BYTES) != 0) return;
     club_calls_classify_run_end(state, event, &spec);
     club_calls_emit_job_report(state, head->time_us, &spec, out);

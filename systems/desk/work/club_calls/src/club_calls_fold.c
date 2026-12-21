@@ -17,19 +17,27 @@ void club_calls_state_on_config_set(club_calls_state *state, const ev_head *head
 }
 void club_calls_state_on_hours_set(club_calls_state *state, const ev_head *head, const work_site_hours_set *event) {
     (void)head; if (event->enabled > 1u || event->start_min_utc > WORK_UTC_MIN_MAX || event->end_min_utc > WORK_UTC_MIN_MAX) return;
-    state->work_start_min = event->start_min_utc; state->work_end_min = event->end_min_utc; state->hours_enabled = event->enabled; }
+    state->work_start_min = event->start_min_utc; state->work_end_min = event->end_min_utc; state->hours_enabled = event->enabled;
+}
 void club_calls_state_on_locked(club_calls_state *state, const ev_head *head, const work_guest_console_locked *event) {
-    (void)head; (void)event; state->console_locked = 1u; }
+    (void)head; (void)event; state->console_locked = 1u;
+}
 void club_calls_state_on_unlocked(club_calls_state *state, const ev_head *head, const guest_console_unlocked *event) {
-    (void)head; (void)event; state->console_locked = 0u; }
+    (void)head; (void)event; state->console_locked = 0u;
+}
 void club_calls_state_on_monitor_up(club_calls_state *state, const ev_head *head, const guest_monitor_up *event) {
-    (void)head; (void)event; state->monitor_down = 0u; }
+    (void)head; (void)event; state->monitor_down = 0u;
+}
 void club_calls_state_on_monitor_down(club_calls_state *state, const ev_head *head, const guest_monitor_down *event) {
-    (void)head; (void)event; state->monitor_down = 1u; }
+    (void)head; (void)event; state->monitor_down = 1u;
+}
 void club_calls_state_on_site_refused(club_calls_state *state, const ev_head *head, const work_site_start_refused *event) {
-    (void)head; (void)event; if (state->phase == CLUB_PHASE_STARTING) state->phase = CLUB_PHASE_IDLE; }
+    (void)head; (void)event;
+    if (state->phase == CLUB_PHASE_STARTING) state->phase = CLUB_PHASE_IDLE;
+}
 void club_calls_state_on_wake(club_calls_state *state, const ev_head *head, const clock_wake *event) {
-    (void)head; state->wake_s = clockwake_fold(state->wake_s, event); }
+    (void)head; state->wake_s = clockwake_fold(state->wake_s, event);
+}
 
 void club_calls_state_on_want(club_calls_state *state, const ev_head *head, const outcall_want *event) {
     (void)head;
@@ -139,7 +147,10 @@ static void club_calls_promote_content(club_calls_state *state, const work_club_
 void club_calls_state_on_job_content(club_calls_state *state, const ev_head *head, const work_club_job_content *event, ev_bytes tail) {
     (void)head;
     if (!club_calls_job_content_valid(event, tail)) return;
-    if (event->committed != 0u) { club_calls_promote_content(state, event); return; }
+    if (event->committed != 0u) {
+        club_calls_promote_content(state, event);
+        return;
+    }
     if (state->staged_valid != 0u && state->staged_job.lease_seq == event->lease_seq &&
         memcmp(state->staged_job.job_id, event->job_id, WORK_CLUB_ID_BYTES) == 0) {
         memcpy(state->staged_job.text_blob_hash, event->text_blob_hash, WORK_CLUB_HASH_BYTES);
@@ -171,7 +182,10 @@ void club_calls_state_on_claim_done(club_calls_state *state, const ev_head *head
     } else if (event->outcome == WORK_CLUB_CLAIM_REFUSED || (event->outcome == WORK_CLUB_CLAIM_FAILED && state->phase == CLUB_PHASE_CLAIMING))
         state->phase = CLUB_PHASE_IDLE;
     else if (event->outcome == WORK_CLUB_CLAIM_LEASE_LOST) state->lease_lost = 1u;
-    else if (event->outcome == WORK_CLUB_CLAIM_RENEWED) { state->renew_wait_s = state->config.lease_renew_s; state->renew_fresh = 1u; }
+    else if (event->outcome == WORK_CLUB_CLAIM_RENEWED) {
+        state->renew_wait_s = state->config.lease_renew_s;
+        state->renew_fresh = 1u;
+    }
 }
 static bool club_calls_report_ranges_ok(const work_club_report_queued *event) {
     if (event->lease_seq == 0u || event->lease_seq > (uint64_t)INT64_MAX) return false;
@@ -231,9 +245,13 @@ void club_calls_state_on_run_started(club_calls_state *state, const ev_head *hea
 }
 
 void club_calls_state_on_gate_opened(club_calls_state *state, const ev_head *head, const work_gate_opened *event) {
-    (void)head; if (state->run_active != 0u && event->run_id == state->active_run_id) state->submitted = 1u; }
+    (void)head;
+    if (state->run_active != 0u && event->run_id == state->active_run_id) state->submitted = 1u;
+}
 void club_calls_state_on_rb_started(club_calls_state *state, const ev_head *head, const work_readback_started *event) {
-    (void)head; if (state->run_active != 0u && event->run_id == state->active_run_id) state->submitted = 1u; }
+    (void)head;
+    if (state->run_active != 0u && event->run_id == state->active_run_id) state->submitted = 1u;
+}
 
 static void club_calls_record_frame(club_calls_state *state, const uint8_t hash[WORK_CLUB_HASH_BYTES]) {
     if (state->evidence_count > 0u && memcmp(state->evidence[state->evidence_count - 1u], hash, WORK_CLUB_HASH_BYTES) == 0) return;
@@ -257,13 +275,20 @@ void club_calls_state_on_rb_ended(club_calls_state *state, const ev_head *head, 
 }
 
 void club_calls_state_on_frame(club_calls_state *state, const ev_head *head, const work_guest_screen_frame *event) {
-    (void)head; if (state->run_active != 0u) club_calls_record_frame(state, event->hash); }
+    (void)head;
+    if (state->run_active != 0u) club_calls_record_frame(state, event->hash);
+}
 void club_calls_state_on_stop_wanted(club_calls_state *state, const ev_head *head, const work_run_stop_wanted *event) {
     (void)head;
-    if (state->has_active_job != 0u && memcmp(state->active_job.job_id, event->job_id, WORK_CLUB_ID_BYTES) == 0) state->lease_lost = 1u; }
+    if (state->has_active_job != 0u && memcmp(state->active_job.job_id, event->job_id, WORK_CLUB_ID_BYTES) == 0) state->lease_lost = 1u;
+}
 void club_calls_tick_timer(uint32_t *wait_s, uint8_t *fresh, uint64_t advance) {
-    if (*fresh != 0u) { *fresh = 0u; return; }
-    *wait_s = club_calls_sat_sub_u32(*wait_s, advance); }
+    if (*fresh != 0u) {
+        *fresh = 0u;
+        return;
+    }
+    *wait_s = club_calls_sat_sub_u32(*wait_s, advance);
+}
 void club_calls_state_on_run_ended(club_calls_state *state, const ev_head *head, const work_run_ended *event) {
     (void)head;
     if (event->run_id == state->active_run_id) state->run_active = 0u;
@@ -284,8 +309,11 @@ void club_calls_state_on_started(club_calls_state *state, const ev_head *head, c
     state->console_locked = 1u; state->monitor_down = 1u; state->call_in_flight = 0u; state->active_op = 0u;
     state->staged_valid = 0u; state->wake_s = 0u;
     memset(state->gos, 0, sizeof state->gos);
-    if (state->has_report != 0u) { state->phase = CLUB_PHASE_REPORTING; state->retry_wait_s = 0u; state->retry_fresh = 1u; }
-    else if (state->phase == CLUB_PHASE_CLAIMING || state->phase == CLUB_PHASE_STARTING) {
+    if (state->has_report != 0u) {
+        state->phase = CLUB_PHASE_REPORTING;
+        state->retry_wait_s = 0u;
+        state->retry_fresh = 1u;
+    } else if (state->phase == CLUB_PHASE_CLAIMING || state->phase == CLUB_PHASE_STARTING) {
         state->phase = CLUB_PHASE_IDLE; state->claim_wait_s = 0u; state->claim_fresh = 1u;
     }
 }
