@@ -154,6 +154,8 @@ static void inbox_view_put_thread_header(inbox_view_writer *writer, const inbox_
     inbox_view_put_hex(writer, thread_id, MAIL_ID_BYTES);
     inbox_view_put_cstr(writer, " | ch=");
     inbox_view_put_u64(writer, thread != NULL ? thread->channel : 0U);
+    inbox_view_put_cstr(writer, " | person_id=");
+    inbox_view_put_u64(writer, thread != NULL ? thread->person_id : 0U);
     inbox_view_put_cstr(writer, " | window=");
     if (mail_replies_window_closes_utc(ctx->replies, reply_thread, &closes)) {
         inbox_view_put_i64(writer, closes);

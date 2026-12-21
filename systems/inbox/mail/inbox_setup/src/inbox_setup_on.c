@@ -96,7 +96,8 @@ void inbox_setup_on_call_asked(const ev_view *view, const ev_head *head,
     mail_setup_viewed viewed;
     inbox_setup_run run;
     if (!inbox_setup_ticket_valid(event) || !inbox_setup_address_own(view, event)) return;
-    if (event->ticket.tool < MAIL_INBOX_ASK_TOOLS || event->ticket.tool >= MAIL_INBOX_TOOLS) return;
+    if (event->ticket.tool < MAIL_INBOX_ASK_TOOLS ||
+        event->ticket.tool >= MAIL_INBOX_ASK_TOOLS + MAIL_INBOX_SETUP_TOOLS) return;
     inbox_setup_init_viewed(event, &viewed);
     run = (inbox_setup_run){.call = event, .messages = inbox_setup_read_messages(view),
         .replies = inbox_setup_read_replies(view), .roles = inbox_setup_read_roles(view),

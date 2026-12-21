@@ -46,6 +46,7 @@ static void inbox_view_fill_wait_item(const inbox_view_ctx *ctx, const mail_thre
     }
     item->approval = inbox_view_thread_has_draft(ctx->replies, thread->thread_id) ? 1U : 0U;
     item->reply_tag = inbox_view_thread_reply_tag(ctx->replies, thread->thread_id);
+    item->linked = thread->person_id != 0U ? 1U : 0U;
 }
 
 static bool inbox_view_consider_wait(const inbox_view_ctx *ctx, const mail_thread_slot *thread,
@@ -91,6 +92,8 @@ static void inbox_view_put_wait_row(inbox_view_writer *writer, const inbox_view_
     else inbox_view_put_cstr(writer, "none");
     inbox_view_put_cstr(writer, " | approval=");
     inbox_view_put_cstr(writer, item->approval != 0U ? "yes" : "no");
+    inbox_view_put_cstr(writer, " | linked=");
+    inbox_view_put_cstr(writer, item->linked != 0U ? "yes" : "no");
     if (item->reply_tag == 1U) inbox_view_put_cstr(writer, " | action=inbox_reply_resolve");
     else if (item->reply_tag == 2U) inbox_view_put_cstr(writer, " | status=not supported");
     inbox_view_put_cstr(writer, "\n");

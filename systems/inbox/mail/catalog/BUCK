@@ -8,6 +8,7 @@ c_library(
         "mail_entries.c",
         "mail_inbox_entries.c",
         "mail_inbox_table.c",
+        "mail_link_entries.c",
     ],
     headers = ["mail_catalog.h"],
     exported_deps = [

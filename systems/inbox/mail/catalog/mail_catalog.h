@@ -34,17 +34,15 @@ enum {
     MAIL_THREAD_ERASED = MAIL_SCOPE * EV_SCOPE_KINDS + 40, MAIL_INBOX_VIEWED = MAIL_SCOPE * EV_SCOPE_KINDS + 41,
     MAIL_INBOX_ANSWERED = MAIL_SCOPE * EV_SCOPE_KINDS + 42, MAIL_CLOCK_WAKE = MAIL_SCOPE * EV_SCOPE_KINDS + 43,
     MAIL_SETUP_VIEWED = MAIL_SCOPE * EV_SCOPE_KINDS + 44,
-    MAIL_RECIPIENT_BLOB = MAIL_SCOPE * EV_SCOPE_KINDS + 45,
-    MAIL_SEND_WANTED = MAIL_SCOPE * EV_SCOPE_KINDS + 46,
-    MAIL_SEND_ENDED = MAIL_SCOPE * EV_SCOPE_KINDS + 47,
-    MAIL_SEND_CANCEL = MAIL_SCOPE * EV_SCOPE_KINDS + 48,
+    MAIL_RECIPIENT_BLOB = MAIL_SCOPE * EV_SCOPE_KINDS + 45, MAIL_SEND_WANTED = MAIL_SCOPE * EV_SCOPE_KINDS + 46,
+    MAIL_SEND_ENDED = MAIL_SCOPE * EV_SCOPE_KINDS + 47, MAIL_SEND_CANCEL = MAIL_SCOPE * EV_SCOPE_KINDS + 48,
     MAIL_REPLY_UNSUPPORTED = MAIL_SCOPE * EV_SCOPE_KINDS + 49,
-    MAIL_SEND_REFUSED = MAIL_SCOPE * EV_SCOPE_KINDS + 50
+    MAIL_SEND_REFUSED = MAIL_SCOPE * EV_SCOPE_KINDS + 50, MAIL_THREAD_LINKED = MAIL_SCOPE * EV_SCOPE_KINDS + 51,
+    MAIL_THREAD_UNLINKED = MAIL_SCOPE * EV_SCOPE_KINDS + 52, MAIL_LINK_VIEWED = MAIL_SCOPE * EV_SCOPE_KINDS + 53
 };
-
 enum {
-    MAIL_ENTRIES = 51, MAIL_LIBRARIES = 4, MAIL_INBOX_ASK_TOOLS = 11, MAIL_INBOX_SETUP_TOOLS = 6,
-    MAIL_INBOX_TOOLS = 17, MAIL_INBOX_OFFSET_MAX = 2048,
+    MAIL_ENTRIES = 54, MAIL_LIBRARIES = 4, MAIL_INBOX_ASK_TOOLS = 11, MAIL_INBOX_SETUP_TOOLS = 6,
+    MAIL_LINK_TOOLS = 2, MAIL_INBOX_TOOLS = 19, MAIL_INBOX_OFFSET_MAX = 2048, MAIL_LINK_REASON_MAX = 128,
     MAIL_RECIPIENT_BLOB_MAX_BYTES = 64,
     MAIL_SEND_OUTCOME_SENT = 1, MAIL_SEND_OUTCOME_FAILED = 2, MAIL_SEND_OUTCOME_UNKNOWN = 3,
     MAIL_CANCEL_WITHDRAWN = 1, MAIL_CANCEL_EDITED = 2, MAIL_CANCEL_ERASED = 3,
@@ -75,9 +73,11 @@ enum {
     MAIL_THREAD_ERASED_BYTES = 32, MAIL_INBOX_VIEWED_BYTES = 40, MAIL_INBOX_ANSWERED_BYTES = 96,
     MAIL_SETUP_VIEWED_BYTES = 40, MAIL_RECIPIENT_BLOB_BYTES = 104,
     MAIL_SEND_WANTED_BYTES = 160, MAIL_SEND_ENDED_BYTES = 64,
-    MAIL_SEND_CANCEL_BYTES = 24, MAIL_REPLY_UNSUPPORTED_BYTES = 32,
-    MAIL_SEND_REFUSED_BYTES = 32
+    MAIL_SEND_CANCEL_BYTES = 24, MAIL_REPLY_UNSUPPORTED_BYTES = 32, MAIL_SEND_REFUSED_BYTES = 32,
+    MAIL_THREAD_LINKED_BYTES = 32, MAIL_THREAD_UNLINKED_BYTES = 32, MAIL_LINK_VIEWED_BYTES = 40
 };
+enum { MAIL_LINK_ACTION_NONE = 0, MAIL_LINK_ACTION_LINK = 1, MAIL_LINK_ACTION_UNLINK = 2 };
+enum { MAIL_INBOX_TOOL_LINK_THREAD_PERSON = 17, MAIL_INBOX_TOOL_UNLINK_THREAD_PERSON = 18 };
 
 enum {
     MAIL_SETUP_ACTION_NONE = 0, MAIL_SETUP_ACTION_SETTINGS = 1, MAIL_SETUP_ACTION_ACCESS_GRANT = 2,
@@ -444,6 +444,16 @@ typedef struct mail_reply_unsupported {
 typedef struct mail_send_refused {
     uint8_t reply_id[MAIL_ID_BYTES]; int64_t detail_utc; uint8_t reason; uint8_t reserved[7];
 } mail_send_refused;
+typedef struct mail_thread_linked {
+    uint8_t thread_id[MAIL_ID_BYTES]; int64_t linked_utc; uint32_t person_id; uint32_t linked_by;
+} mail_thread_linked;
+typedef struct mail_thread_unlinked {
+    uint8_t thread_id[MAIL_ID_BYTES]; int64_t unlinked_utc; uint32_t person_id; uint32_t unlinked_by;
+} mail_thread_unlinked;
+typedef struct mail_link_viewed {
+    uint64_t conn; uint8_t thread_id[MAIL_ID_BYTES]; uint32_t person; uint16_t items;
+    uint8_t action; uint8_t outcome; uint8_t caller; uint8_t reserved[7];
+} mail_link_viewed;
 _Static_assert(sizeof(mail_receive_message) == MAIL_RECEIVE_MESSAGE_BYTES, "136");
 _Static_assert(sizeof(mail_mark_state) == MAIL_MARK_STATE_BYTES, "24");
 _Static_assert(sizeof(mail_retention_set) == MAIL_RETENTION_SET_BYTES, "8");
@@ -469,6 +479,8 @@ _Static_assert(sizeof(mail_recipient_blob) == MAIL_RECIPIENT_BLOB_BYTES, "104");
 _Static_assert(sizeof(mail_send_ended) == MAIL_SEND_ENDED_BYTES, "64"); _Static_assert(sizeof(mail_send_cancel) == MAIL_SEND_CANCEL_BYTES, "24");
 _Static_assert(sizeof(mail_reply_unsupported) == MAIL_REPLY_UNSUPPORTED_BYTES, "32");
 _Static_assert(sizeof(mail_send_refused) == MAIL_SEND_REFUSED_BYTES, "32");
+_Static_assert(sizeof(mail_thread_linked) == MAIL_THREAD_LINKED_BYTES, "32"); _Static_assert(sizeof(mail_thread_unlinked) == MAIL_THREAD_UNLINKED_BYTES, "32");
+_Static_assert(sizeof(mail_link_viewed) == MAIL_LINK_VIEWED_BYTES, "40");
 extern const ev_entry mail_receive_message_entry, mail_mark_seen_entry, mail_mark_answered_entry, mail_mark_dropped_entry;
 extern const ev_entry mail_set_retention_entry, mail_thread_opened_entry, mail_message_received_entry, mail_message_seen_entry;
 extern const ev_entry mail_message_answered_entry, mail_message_dropped_entry, mail_message_removed_entry, mail_retention_set_entry;
@@ -480,6 +492,7 @@ extern const ev_entry mail_reply_resolved_entry, mail_reply_withdrawn_entry, mai
 extern const ev_entry mail_receive_window_entry, mail_access_set_entry, mail_thread_erased_entry, mail_inbox_viewed_entry;
 extern const ev_entry mail_setup_viewed_entry, mail_inbox_answered_entry, mail_recipient_blob_entry, mail_send_wanted_entry;
 extern const ev_entry mail_send_ended_entry, mail_send_cancel_entry, mail_reply_unsupported_entry, mail_send_refused_entry;
+extern const ev_entry mail_thread_linked_entry, mail_thread_unlinked_entry, mail_link_viewed_entry;
 extern const declare_tool mail_inbox_rows[];
 extern const declare_table mail_inbox_table;
 extern const ev_catalog mail_catalog;

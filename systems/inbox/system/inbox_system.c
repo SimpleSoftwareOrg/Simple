@@ -11,6 +11,7 @@
 #include "systems/inbox/mail/inbox_setup/inbox_setup.h"
 #include "systems/inbox/mail/inbox_view/inbox_view.h"
 #include "systems/inbox/mail/mail_actor/mail_actor.h"
+#include "systems/inbox/mail/mail_link/mail_link.h"
 #include "systems/inbox/mail/messages/messages.h"
 #include "systems/inbox/mail/replies/replies.h"
 #include "systems/inbox/sources/catalog/sources_catalog.h"
@@ -28,6 +29,7 @@ static inbox_setup_state inbox_mail_setup_state;
 static declare_state inbox_mail_declare_state;
 static call_state inbox_mail_call_state;
 static mail_actor_state inbox_mail_actor_state;
+static mail_link_state inbox_mail_link_state;
 static telegram_in_state inbox_telegram_in_state;
 static reviews_in_state inbox_reviews_in_state;
 static hooks_in_state inbox_hooks_in_state;
@@ -66,6 +68,8 @@ static const ev_instance inbox_mail_instances[INBOX_MAIL_INSTANCES] = {
      .state_bytes = sizeof inbox_mail_call_state},
     {.module = &mail_actor_module, .state = &inbox_mail_actor_state,
      .state_bytes = sizeof inbox_mail_actor_state},
+    {.module = &mail_link_module, .state = &inbox_mail_link_state,
+     .state_bytes = sizeof inbox_mail_link_state},
 };
 
 static const ev_instance inbox_sources_instances[INBOX_SOURCES_INSTANCES] = {

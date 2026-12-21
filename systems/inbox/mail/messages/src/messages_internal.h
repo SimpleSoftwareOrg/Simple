@@ -7,6 +7,7 @@
 
 #include "lib/mod/clock/catalog/clock_catalog.h"
 #include "lib/rt/evcontract/evcontract.h"
+#include "systems/inbox/foreign/inbox_foreign.h"
 #include "systems/inbox/mail/messages/messages.h"
 
 static const uint32_t MAIL_NO_SLOT = 0xFFFFFFFFU;
@@ -57,5 +58,9 @@ void messages_book_on_retention_set(void *state, const ev_head *head, const mail
 void messages_book_on_rejected(void *state, const ev_head *head, const mail_rejected *event);
 void messages_book_on_receive_message(void *state, const ev_head *head, const mail_receive_message *event);
 void messages_book_on_receive_window(void *state, const ev_head *head, const mail_receive_window *event);
+void messages_book_on_thread_linked(void *state, const ev_head *head, const mail_thread_linked *event);
+void messages_book_on_thread_unlinked(void *state, const ev_head *head, const mail_thread_unlinked *event);
+void messages_book_on_thread_erased(void *state, const ev_head *head, const mail_thread_erased *event);
+void messages_book_on_people_removed(void *state, const ev_head *head, const people_removed *event);
 
 #endif

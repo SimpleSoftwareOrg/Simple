@@ -6,13 +6,13 @@ No application links `inbox_system` yet.
 
 | Part | Content |
 |---|---|
-| subsystem `mail` (slot 1) | `mail.messages`, `mail.replies`, `mail.inbox_view`, `mail.inbox_ask`, `mail.inbox_setup`, `declare.rows`, `call.unwrap_8`, `mail.actor` (8 instances; catalog `inbox.mail`, 51 entries, libraries `clock`, `call`, `declare`, `io`) |
+| subsystem `mail` (slot 1) | `mail.messages`, `mail.replies`, `mail.inbox_view`, `mail.inbox_ask`, `mail.inbox_setup`, `declare.rows`, `call.unwrap_8`, `mail.actor`, `mail.mail_link` (9 instances; catalog `inbox.mail`, 54 entries, libraries `clock`, `call`, `declare`, `io`) |
 | subsystem `sources` (slot 2) | `sources.telegram_in`, `sources.reviews_in`, `sources.hooks_in`, `outcall.queue`, `sources.submit_ask`, `sources.sources_setup`, `declare.rows`, `call.unwrap_8`, `sources.telegram_send` (9 instances; catalog `inbox.sources`, 45 entries, libraries `clock`, `io`, `outcall`, `call`, `declare`) |
 | foreign catalog | `inbox.foreign` (`call.request_8`, `endpoints.verdict`, 5 Venue `people.*` facts, scope 15) |
 | shared | none (`NULL`) |
 | inputs (34) | `mail`: `receive_message`, `receive_window`, `mark_seen`, `mark_answered`, `mark_dropped`, `set_retention`, `clock.tick`, `reply_draft`, `reply_edit`, `reply_rewrite`, `reply_approve`, `reply_withdraw`, `reply_resolve_unknown`, `set_answer_window`, `reply_sent`, `reply_failed`, `reply_unknown`, `access_set`, `thread_erased`, `recipient_blob`, `send_ended`; `sources`: `clock.tick`, `outcall.answered`, `io.blob_stored`, `chat_added`, `chat_removed`, `settings_set`, `reviews_settings`, `hook_received`, `hook_settings`, `submit_settings`, `send_wanted`, `send_cancel`, `outcall.answered_blobs` |
 | outlets (20) | `mail`: `reply_ready`, `io.blob_part`, `io.blob_close`, `clock.wake`, `send_wanted`, `send_cancel`, `send_refused`, `reply_unsupported`; `sources`: `outcall.request`, `clock.wake`, `message_ready`, `message_window`, `poll_started`, `poll_ended`, `text_span`, `review_seen`, `submit_answered`, `recipient_blob`, `send_ended`, `outcall.request_blobs` |
-| initial | `outcall.queue`: `blobs.system` = 8; `mail` `declare.rows`: `mail_inbox_rows` (17 tools), `own` = `{8, 1}`; `sources` `declare.rows`: `sources_submit_rows` (6 tools), `own` = `{8, 2}` |
+| initial | `outcall.queue`: `blobs.system` = 8; `mail` `declare.rows`: `mail_inbox_rows` (19 tools), `own` = `{8, 1}`; `sources` `declare.rows`: `sources_submit_rows` (6 tools), `own` = `{8, 2}` |
 | budgets | `step_bytes` 2,097,152, `inbox_bytes` 196,608, `inbox_inputs` 8, `scratch_bytes` 266,240 |
 
 ## Wiring notes
@@ -48,7 +48,7 @@ No application links `inbox_system` yet.
 
 ## Budgets and plan sizes
 
-- With the `front` and `venue` stand-ins and 11 routes in `inbox_bench`, `evplan_need` returns `kinds` 181, `refs` 192, `instances` 19.
+- With the `front` and `venue` stand-ins and 11 routes in `inbox_bench`, `evplan_need` returns `kinds` 184, `refs` 198, `instances` 20.
 - `evplan_largest_input` is 65,512 bytes (`outcall.answered`).
 - `step_bytes` is 2,097,152 (the next power of two above the worst-case `sources` tick bound plus 80 bytes).
 - The large tick bound comes from `outcall.queue`'s fan-out of up to 8 `outcall.go` records multiplied by the two
@@ -82,3 +82,6 @@ No application links `inbox_system` yet.
   Telegram twin: JSON-escaped hostile text from blobs, secret hiding, full `telegram_in` to `telegram_send` chain,
   withdrawn/edited/erased/missing-blob refusals, 400 refusal, bounded 429 retry (3 attempts), timeout and restart
   ending `unknown` with no resend, unsupported channel staying `approved`, and model-draft disclosure flag.
+- `tests/inbox_link_test.c` — owner explicit link/unlink through the tool, `get` shows `person_id`, `waiting` shows
+  `linked` flag only, granted responder refused and audited, erase and `people.removed` clear links, inbound message
+  identifiers stay unlinked, module-table isolation check, and confirmation check without existence oracle.

@@ -12,14 +12,15 @@ System number 8 (after `venue` 1, `money` 2, `outside` 3, `front` 4, `trade` 5, 
 
 | Subsystem | Scope | Package | Role |
 |---|---:|---|---|
-| `mail` | 1 | `mail/catalog` | 51-entry `inbox.mail` catalog (`clock`, `call`, `declare`, `io` libraries), lock file, 17 tool rows, tests |
+| `mail` | 1 | `mail/catalog` | 54-entry `inbox.mail` catalog (`clock`, `call`, `declare`, `io` libraries), lock file, 19 tool rows, tests |
 | `mail` | 1 | `mail/messages` | Pure state module: messages, threads, retention sweep, eviction, selectors, fuzz target |
 | `mail` | 1 | `mail/replies` | Pure state module: reply drafts, disclosure flag, answer windows, approval, outcomes, fuzz target |
 | `mail` | 1 | `mail/mail_actor` | Pure outbound gatekeeper: re-checks approved replies, emits `send_wanted`/`send_cancel`/`reply_unsupported`, fuzz target |
 | `mail` | 1 | `mail/inbox_view` | Pure state/view module: roles, grants, erased tombstones, split read audit, inline/blob answers, fuzz target |
 | `mail` | 1 | `mail/inbox_ask` | Pure MCP tool handler (11 `inbox_*` tools), role/grant checks, zero oracle, read audit emitter, fuzz target |
 | `mail` | 1 | `mail/inbox_setup` | Pure owner-only MCP tool handler (`inbox_settings`, grants, windows, retention, `erase_thread`), audit, fuzz |
-| `mail` | 1 | `lib/mod/declare`, `lib/mod/call` | `declare.rows` emits 17 `inbox_*` rows at `{8, 1}`; `call.unwrap_8` unwraps `call.request_8` into `mail.call_asked` |
+| `mail` | 1 | `mail/mail_link` | Pure owner-only explicit thread-to-person link/unlink (`inbox_link_thread_person`, `inbox_unlink_thread_person`), audit, fuzz |
+| `mail` | 1 | `lib/mod/declare`, `lib/mod/call` | `declare.rows` emits 19 `inbox_*` rows at `{8, 1}`; `call.unwrap_8` unwraps `call.request_8` into `mail.call_asked` |
 | `sources` | 2 | `sources/catalog` | 45-entry `inbox.sources` catalog (`clock`, `io`, `outcall`, `call`, `declare` libraries), lock file, 6 tool rows, tests |
 | `sources` | 2 | `sources/telegram_in` | Pure Telegram Bot API polling module, request codec, streaming JSON parser, fuzz target |
 | `sources` | 2 | `sources/telegram_send` | Pure Telegram Bot API reply sender using `outcall.request_blobs`, answer parser, fuzz target |

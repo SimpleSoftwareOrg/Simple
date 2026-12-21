@@ -100,6 +100,30 @@ static void messages_book_thunk_receive_window(void *state, const ev_head *head,
     messages_book_on_receive_window(state, head, &event);
 }
 
+static void messages_book_thunk_thread_linked(void *state, const ev_head *head, const unsigned char *payload) {
+    mail_thread_linked event;
+    memcpy(&event, payload, sizeof event);
+    messages_book_on_thread_linked(state, head, &event);
+}
+
+static void messages_book_thunk_thread_unlinked(void *state, const ev_head *head, const unsigned char *payload) {
+    mail_thread_unlinked event;
+    memcpy(&event, payload, sizeof event);
+    messages_book_on_thread_unlinked(state, head, &event);
+}
+
+static void messages_book_thunk_thread_erased(void *state, const ev_head *head, const unsigned char *payload) {
+    mail_thread_erased event;
+    memcpy(&event, payload, sizeof event);
+    messages_book_on_thread_erased(state, head, &event);
+}
+
+static void messages_book_thunk_people_removed(void *state, const ev_head *head, const unsigned char *payload) {
+    people_removed event;
+    memcpy(&event, payload, sizeof event);
+    messages_book_on_people_removed(state, head, &event);
+}
+
 static const ev_emit messages_receive_emits[] = {
     {.kind = MAIL_THREAD_OPENED, .most = 1, .entry = &mail_thread_opened_entry},
     {.kind = MAIL_MESSAGE_RECEIVED, .most = 1, .entry = &mail_message_received_entry},
@@ -166,6 +190,14 @@ static const ev_fold messages_book_folds[] = {
      .fold = messages_book_thunk_receive_message},
     {.kind = MAIL_RECEIVE_WINDOW, .least = sizeof(mail_receive_window), .entry = &mail_receive_window_entry,
      .fold = messages_book_thunk_receive_window},
+    {.kind = MAIL_THREAD_LINKED, .least = sizeof(mail_thread_linked), .entry = &mail_thread_linked_entry,
+     .fold = messages_book_thunk_thread_linked},
+    {.kind = MAIL_THREAD_UNLINKED, .least = sizeof(mail_thread_unlinked), .entry = &mail_thread_unlinked_entry,
+     .fold = messages_book_thunk_thread_unlinked},
+    {.kind = MAIL_THREAD_ERASED, .least = sizeof(mail_thread_erased), .entry = &mail_thread_erased_entry,
+     .fold = messages_book_thunk_thread_erased},
+    {.kind = INBOX_FOREIGN_PEOPLE_REMOVED, .least = sizeof(people_removed), .entry = &people_removed_entry,
+     .fold = messages_book_thunk_people_removed},
 };
 
 static const ev_selector messages_selectors[] = {

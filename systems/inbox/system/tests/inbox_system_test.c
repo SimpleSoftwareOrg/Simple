@@ -12,6 +12,7 @@
 #include "systems/inbox/mail/inbox_setup/inbox_setup.h"
 #include "systems/inbox/mail/inbox_view/inbox_view.h"
 #include "systems/inbox/mail/mail_actor/mail_actor.h"
+#include "systems/inbox/mail/mail_link/mail_link.h"
 #include "systems/inbox/mail/messages/messages.h"
 #include "systems/inbox/mail/replies/replies.h"
 #include "systems/inbox/sources/catalog/sources_catalog.h"
@@ -63,21 +64,26 @@ static void check_mail_initial(ctest_t *test) {
     const declare_state *mail_decl = inbox_system.subsystems[0].instances[5].initial;
     CHECK(test, mail_decl != NULL);
     CHECK(test, mail_decl->table.tools == mail_inbox_rows);
-    CHECK_EQ_U64(test, mail_decl->table.tool_count, 17);
+    CHECK_EQ_U64(test, mail_decl->table.tool_count, 19);
+}
+
+static void check_mail_tail_instances(ctest_t *test) {
+    CHECK(test, inbox_system.subsystems[0].instances[5].module == &declare_module);
+    CHECK(test, inbox_system.subsystems[0].instances[6].module == &call_8_module);
+    CHECK(test, inbox_system.subsystems[0].instances[7].module == &mail_actor_module);
+    CHECK(test, inbox_system.subsystems[0].instances[8].module == &mail_link_module);
 }
 
 static void check_mail_instances(ctest_t *test) {
     CHECK_EQ_STR(test, inbox_system.subsystems[0].name, "mail");
     CHECK(test, inbox_system.subsystems[0].catalog == &mail_catalog);
-    CHECK_EQ_U64(test, inbox_system.subsystems[0].instance_count, 8);
+    CHECK_EQ_U64(test, inbox_system.subsystems[0].instance_count, 9);
     CHECK(test, inbox_system.subsystems[0].instances[0].module == &messages_module);
     CHECK(test, inbox_system.subsystems[0].instances[1].module == &replies_module);
     CHECK(test, inbox_system.subsystems[0].instances[2].module == &inbox_view_module);
     CHECK(test, inbox_system.subsystems[0].instances[3].module == &inbox_ask_module);
     CHECK(test, inbox_system.subsystems[0].instances[4].module == &inbox_setup_module);
-    CHECK(test, inbox_system.subsystems[0].instances[5].module == &declare_module);
-    CHECK(test, inbox_system.subsystems[0].instances[6].module == &call_8_module);
-    CHECK(test, inbox_system.subsystems[0].instances[7].module == &mail_actor_module);
+    check_mail_tail_instances(test);
     check_mail_initial(test);
 }
 
@@ -148,6 +154,7 @@ static void check_mail_selectors(ctest_t *test) {
     CHECK(test, evplan_selector_named(&sys_bench.plan, 0, "mail.messages") != EVPLAN_NONE);
     CHECK(test, evplan_selector_named(&sys_bench.plan, 0, "mail.replies") != EVPLAN_NONE);
     CHECK(test, evplan_selector_named(&sys_bench.plan, 0, "mail.actor") != EVPLAN_NONE);
+    CHECK(test, evplan_selector_named(&sys_bench.plan, 0, "mail.link_audit") != EVPLAN_NONE);
     CHECK(test, evplan_selector_named(&sys_bench.plan, 0, "mail.inbox_roles") != EVPLAN_NONE);
     CHECK(test, evplan_selector_named(&sys_bench.plan, 0, "mail.inbox_access") != EVPLAN_NONE);
     CHECK(test, evplan_selector_named(&sys_bench.plan, 0, "mail.inbox_audit") != EVPLAN_NONE);

@@ -12,7 +12,7 @@ static void t_catalog_identity_and_counts_pinned(ctest_t *test) {
     CHECK_EQ_STR(test, mail_catalog.name, "inbox.mail");
     CHECK_EQ_U64(test, mail_catalog.scope, 1);
     CHECK_EQ_U64(test, MAIL_SYSTEM_NUMBER, 8);
-    CHECK_EQ_U64(test, mail_catalog.entry_count, 51);
+    CHECK_EQ_U64(test, mail_catalog.entry_count, 54);
     CHECK_EQ_U64(test, mail_catalog.library_count, 4);
     CHECK(test, mail_catalog.libraries[0] == &clock_library);
     CHECK(test, mail_catalog.libraries[1] == &call_library);
@@ -191,7 +191,7 @@ static void t_inbox_tool_kinds_and_structs_pinned(ctest_t *test) {
 
 static void t_inbox_tool_table_pinned(ctest_t *test) {
     CHECK_EQ_I64(test, declare_table_check(&mail_inbox_table), DECLARE_FINE);
-    CHECK_EQ_U64(test, mail_inbox_table.tool_count, 17);
+    CHECK_EQ_U64(test, mail_inbox_table.tool_count, 19);
     CHECK_EQ_STR(test, mail_inbox_rows[0].name, "inbox_waiting");
     CHECK_EQ_STR(test, mail_inbox_rows[1].name, "inbox_get");
     CHECK_EQ_STR(test, mail_inbox_rows[2].name, "inbox_seen");
@@ -209,6 +209,8 @@ static void t_inbox_tool_table_pinned(ctest_t *test) {
     CHECK_EQ_STR(test, mail_inbox_rows[14].name, "inbox_window_set");
     CHECK_EQ_STR(test, mail_inbox_rows[15].name, "inbox_retention_set");
     CHECK_EQ_STR(test, mail_inbox_rows[16].name, "inbox_erase_thread");
+    CHECK_EQ_STR(test, mail_inbox_rows[17].name, "inbox_link_thread_person");
+    CHECK_EQ_STR(test, mail_inbox_rows[18].name, "inbox_unlink_thread_person");
 }
 
 static void t_mail_actor_entries_pinned(ctest_t *test) {
@@ -232,6 +234,33 @@ static void t_mail_actor_entries_pinned(ctest_t *test) {
     CHECK_EQ_U64(test, sizeof(mail_send_refused), 32);
 }
 
+static void t_mail_link_entries_pinned(ctest_t *test) {
+    CHECK_EQ_U64(test, MAIL_THREAD_LINKED, 4147);
+    CHECK_EQ_U64(test, MAIL_THREAD_UNLINKED, 4148);
+    CHECK_EQ_U64(test, MAIL_LINK_VIEWED, 4149);
+    CHECK_EQ_STR(test, mail_catalog.entries[51]->name, "mail.thread_linked");
+    CHECK_EQ_STR(test, mail_catalog.entries[52]->name, "mail.thread_unlinked");
+    CHECK_EQ_STR(test, mail_catalog.entries[53]->name, "mail.link_viewed");
+    CHECK_EQ_I64(test, mail_catalog.entries[51]->tail, EV_TAIL_NONE);
+    CHECK_EQ_I64(test, mail_catalog.entries[52]->tail, EV_TAIL_NONE);
+    CHECK_EQ_I64(test, mail_catalog.entries[53]->tail, EV_TAIL_NONE);
+    CHECK_EQ_U64(test, sizeof(mail_thread_linked), 32);
+    CHECK_EQ_U64(test, offsetof(mail_thread_linked, linked_utc), 16);
+    CHECK_EQ_U64(test, offsetof(mail_thread_linked, person_id), 24);
+    CHECK_EQ_U64(test, offsetof(mail_thread_linked, linked_by), 28);
+    CHECK_EQ_U64(test, sizeof(mail_thread_unlinked), 32);
+    CHECK_EQ_U64(test, offsetof(mail_thread_unlinked, unlinked_utc), 16);
+    CHECK_EQ_U64(test, offsetof(mail_thread_unlinked, person_id), 24);
+    CHECK_EQ_U64(test, offsetof(mail_thread_unlinked, unlinked_by), 28);
+    CHECK_EQ_U64(test, sizeof(mail_link_viewed), 40);
+    CHECK_EQ_U64(test, MAIL_LINK_ACTION_NONE, 0);
+    CHECK_EQ_U64(test, MAIL_LINK_ACTION_LINK, 1);
+    CHECK_EQ_U64(test, MAIL_LINK_ACTION_UNLINK, 2);
+    CHECK_EQ_U64(test, MAIL_INBOX_TOOL_LINK_THREAD_PERSON, 17);
+    CHECK_EQ_U64(test, MAIL_INBOX_TOOL_UNLINK_THREAD_PERSON, 18);
+    CHECK_EQ_U64(test, MAIL_LINK_REASON_MAX, 128);
+}
+
 CTEST_SUITE("mail_catalog",
             {"catalog_identity_and_counts_pinned", t_catalog_identity_and_counts_pinned},
             {"entry_kinds_and_names_pinned", t_entry_kinds_and_names_pinned},
@@ -243,4 +272,5 @@ CTEST_SUITE("mail_catalog",
             {"no_entry_carries_a_tail", t_no_entry_carries_a_tail},
             {"inbox_tool_kinds_and_structs_pinned", t_inbox_tool_kinds_and_structs_pinned},
             {"inbox_tool_table_pinned", t_inbox_tool_table_pinned},
-            {"mail_actor_entries_pinned", t_mail_actor_entries_pinned})
+            {"mail_actor_entries_pinned", t_mail_actor_entries_pinned},
+            {"mail_link_entries_pinned", t_mail_link_entries_pinned})

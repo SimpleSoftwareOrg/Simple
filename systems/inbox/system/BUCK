@@ -16,6 +16,7 @@ c_library(
         "//systems/inbox/mail/inbox_setup:inbox_setup",
         "//systems/inbox/mail/inbox_view:inbox_view",
         "//systems/inbox/mail/mail_actor:mail_actor",
+        "//systems/inbox/mail/mail_link:mail_link",
         "//systems/inbox/mail/messages:messages",
         "//systems/inbox/mail/replies:replies",
         "//systems/inbox/sources/catalog:catalog",
@@ -57,6 +58,7 @@ c_library(
         "//systems/inbox/mail/inbox_setup:inbox_setup",
         "//systems/inbox/mail/inbox_view:inbox_view",
         "//systems/inbox/mail/mail_actor:mail_actor",
+        "//systems/inbox/mail/mail_link:mail_link",
         "//systems/inbox/mail/messages:messages",
         "//systems/inbox/mail/replies:replies",
         "//systems/inbox/sources/catalog:catalog",
@@ -84,6 +86,7 @@ c_test(
         "//systems/inbox/mail/inbox_setup:inbox_setup",
         "//systems/inbox/mail/inbox_view:inbox_view",
         "//systems/inbox/mail/mail_actor:mail_actor",
+        "//systems/inbox/mail/mail_link:mail_link",
         "//systems/inbox/mail/messages:messages",
         "//systems/inbox/mail/replies:replies",
         "//systems/inbox/sources/catalog:catalog",
@@ -162,6 +165,17 @@ c_test(
 )
 
 c_test(
+    name = "inbox_link_test",
+    srcs = ["tests/inbox_link_test.c"],
+    deps = [
+        ":bench",
+        ":system",
+        "//systems/inbox/foreign:foreign",
+        "//systems/inbox/mail/mail_link:mail_link",
+    ],
+)
+
+c_test(
     name = "inbox_replies_retention_test",
     srcs = ["tests/inbox_replies_retention_test.c"],
     deps = [
@@ -189,6 +203,7 @@ c_library(
         "//lib/sim/simfs:simfs",
         "//systems/inbox/mail/catalog:catalog",
         "//systems/inbox/mail/mail_actor:mail_actor",
+        "//systems/inbox/mail/mail_link:mail_link",
         "//systems/inbox/mail/messages:messages",
         "//systems/inbox/mail/replies:replies",
         "//systems/inbox/sources/catalog:catalog",

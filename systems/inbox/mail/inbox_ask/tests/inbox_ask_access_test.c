@@ -102,7 +102,7 @@ static void t_inbox_ask_roles_service_removed_and_audit_counts(ctest_t *test) {
     inbox_ask_acc_expect(test, &c_gone);
     inbox_ask_acc_expect(test, &c_staff);
     inbox_ask_acc_expect(test, &c_audit);
-    CHECK(test, inbox_ask_bench_call(1, 1, 17, "{}"));
+    CHECK(test, inbox_ask_bench_call(1, 1, 19, "{}"));
     CHECK_EQ_U64(test, inbox_ask_bench_count_kind(MAIL_INBOX_VIEWED), 6);
     CHECK_EQ_U64(test, inbox_ask_bench_count_kind(MAIL_CALL_REPLY), 6);
 }

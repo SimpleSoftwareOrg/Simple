@@ -210,9 +210,35 @@ static void t_inbox_view_unsupported_approve_and_waiting(ctest_t *test) {
     CHECK(test, strstr(inbox_view_ren_small, "not supported: outbound replies are not supported on this channel.\n") != NULL);
 }
 
+static void inbox_view_ren_check_wait_and_get(ctest_t *test, const uint8_t thread_id[MAIL_ID_BYTES],
+                                              const char *want_wait, const char *want_get) {
+    call_reply fixed;
+    CHECK(test, inbox_view_ren_answer(MAIL_INBOX_ACTION_WAITING, MAIL_INBOX_OUTCOME_ALLOWED, 0, 0));
+    CHECK(test, inbox_view_bench_last_reply(&inbox_view_ren_b, &fixed, inbox_view_ren_text, sizeof inbox_view_ren_text));
+    CHECK(test, strstr(inbox_view_ren_text, want_wait) != NULL);
+    CHECK(test, strstr(inbox_view_ren_text, "person_id=") == NULL);
+    CHECK(test, inbox_view_ren_get(thread_id));
+    CHECK(test, inbox_view_bench_last_reply(&inbox_view_ren_b, &fixed, inbox_view_ren_text, sizeof inbox_view_ren_text));
+    CHECK(test, strstr(inbox_view_ren_text, want_get) != NULL);
+}
+
+static void t_inbox_view_get_and_waiting_show_person_link(ctest_t *test) {
+    uint8_t thread_key[MAIL_HASH_BYTES];
+    uint8_t thread_id[MAIL_ID_BYTES];
+    mail_thread_linked linked = {.linked_utc = 1769940000, .person_id = 42, .linked_by = 1};
+    CHECK(test, inbox_view_ren_open_owner() && inbox_view_bench_receive_msg(&inbox_view_ren_b, 1, 0x61U, 24));
+    memset(thread_key, 0x61U, sizeof thread_key);
+    CHECK(test, mail_messages_derive_thread_id(1, thread_key, thread_id));
+    inbox_view_ren_check_wait_and_get(test, thread_id, " | linked=no\n", " | person_id=0 | ");
+    memcpy(linked.thread_id, thread_id, MAIL_ID_BYTES);
+    CHECK(test, inbox_view_ren_fold(MAIL_THREAD_LINKED, &linked, sizeof linked));
+    inbox_view_ren_check_wait_and_get(test, thread_id, " | linked=yes\n", " | person_id=42 | ");
+}
+
 CTEST_SUITE("inbox_view_render",
             {"inbox_view_reply_reasons_all_17_pinned", t_inbox_view_reply_reasons_all_17_pinned},
             {"inbox_view_get_shows_ref_and_omits_removed_ref", t_inbox_view_get_shows_ref_and_omits_removed_ref},
             {"inbox_view_long_waiting_list_returns_blob_ref", t_inbox_view_long_waiting_list_returns_blob_ref},
             {"inbox_view_unknown_shows_resolve_action", t_inbox_view_unknown_shows_resolve_action},
-            {"inbox_view_unsupported_approve_and_waiting", t_inbox_view_unsupported_approve_and_waiting})
+            {"inbox_view_unsupported_approve_and_waiting", t_inbox_view_unsupported_approve_and_waiting},
+            {"inbox_view_get_and_waiting_show_person_link", t_inbox_view_get_and_waiting_show_person_link})

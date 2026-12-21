@@ -57,6 +57,9 @@ static const ev_entry *const mail_entries[] = {
     &mail_send_cancel_entry,
     &mail_reply_unsupported_entry,
     &mail_send_refused_entry,
+    &mail_thread_linked_entry,
+    &mail_thread_unlinked_entry,
+    &mail_link_viewed_entry,
 };
 
 static const ev_catalog *const mail_libraries[] = {

@@ -1,7 +1,7 @@
 # inbox.mail catalog
 
 The catalog of the `mail` subsystem of `systems/inbox` (system 8, scope 1, kinds from 4096).
-All 51 entries are external and consumed. It imports `clock_library`, `call_library`, `declare_library`, and
+All 54 entries are external and consumed. It imports `clock_library`, `call_library`, `declare_library`, and
 `io_library`.
 No own entry carries a variable tail or any text byte.
 
@@ -62,6 +62,9 @@ Design source: [docs/posting/reading.md](../../../../docs/posting/reading.md).
 | 48 | 4144 | `mail.send_cancel` | 24 | Outlet: matches `sources.send_cancel` (`reason` 1 withdrawn, 2 edited, 3 erased) |
 | 49 | 4145 | `mail.reply_unsupported` | 32 | Fact: reply channel has no sender; `replies` returns `ready` to `approved` |
 | 50 | 4146 | `mail.send_refused` | 32 | Fact: actor send-time refusal (`reason` 1..11) |
+| 51 | 4147 | `mail.thread_linked` | 32 | Fact: `thread_id[16]`, `linked_utc`, `person_id` (>= 1), `linked_by` (>= 1) |
+| 52 | 4148 | `mail.thread_unlinked` | 32 | Fact: `thread_id[16]`, `unlinked_utc`, `person_id` (>= 1), `unlinked_by` (>= 1) |
+| 53 | 4149 | `mail.link_viewed` | 40 | Fact: metadata-only link audit (`action` 0..2, `outcome` 1..4, `caller` 1..3) |
 
 ## Limits and codes
 
