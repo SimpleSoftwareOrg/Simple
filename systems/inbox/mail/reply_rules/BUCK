@@ -1,0 +1,44 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "reply_rules",
+    srcs = glob(["src/*.c"]),
+    headers = ["reply_rules.h"],
+    deps = [
+        "//lib/fmt/sha256:sha256",
+    ],
+    exported_deps = [
+        "//systems/inbox/mail/catalog:catalog",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_test(
+    name = "reply_rules_state_test",
+    srcs = ["tests/reply_rules_state_test.c"],
+    deps = [":reply_rules"],
+)
+
+c_test(
+    name = "reply_rules_id_test",
+    srcs = ["tests/reply_rules_id_test.c"],
+    deps = [":reply_rules"],
+)
+
+c_test(
+    name = "reply_rules_window_test",
+    srcs = ["tests/reply_rules_window_test.c"],
+    deps = [":reply_rules"],
+)
+
+c_test(
+    name = "reply_rules_fields_test",
+    srcs = ["tests/reply_rules_fields_test.c"],
+    deps = [":reply_rules"],
+)
+
+c_test(
+    name = "reply_rules_fold_fields_test",
+    srcs = ["tests/reply_rules_fold_fields_test.c"],
+    deps = [":reply_rules"],
+)

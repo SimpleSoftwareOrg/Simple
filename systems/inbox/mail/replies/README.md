@@ -2,7 +2,8 @@
 
 Pure state module for reply drafts, human approvals, answer windows, and sender outcomes in `systems/inbox/mail`.
 It holds no writable static data, performs no I/O, reads no clock, and calls no other module.
-Only `lib/fmt/sha256` is used to derive deterministic reply ids.
+Argument-only rules (field checks, state moves, reason texts, id derivation, saturating time, windows) live in `systems/inbox/mail/reply_rules`.
+Only the helper uses `lib/fmt/sha256` to derive deterministic reply ids.
 
 Design source: [docs/posting/reading.md](../../../../docs/posting/reading.md) and
 [docs/posting/publish.md](../../../../docs/posting/publish.md).

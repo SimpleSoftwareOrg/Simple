@@ -104,11 +104,7 @@ static bool valid_drafted_thread(const mail_replies_book *book, const mail_reply
 }
 
 static bool valid_drafted_event(const mail_replies_book *book, const mail_reply_drafted *event) {
-    uint8_t expect_disc = event->author_kind == MAIL_AUTHOR_MODEL ? 1 : 0;
-    if (!mail_reply_valid_channel(event->channel) || !mail_reply_valid_author(event->author_kind, event->person)) return false;
-    if (event->disclosure != expect_disc || event->text_bytes > MAIL_TEXT_BYTES_MAX) return false;
-    if (!mail_reply_all_zero(event->reserved, sizeof event->reserved)) return false;
-    if (mail_reply_all_zero(event->reply_id, MAIL_ID_BYTES) || mail_reply_all_zero(event->text_hash, MAIL_HASH_BYTES)) return false;
+    if (!mail_reply_valid_drafted_fields(event)) return false;
     return valid_drafted_thread(book, event);
 }
 
@@ -146,11 +142,6 @@ void replies_book_on_reply_drafted(void *state, const ev_head *head, const mail_
     mail_reply_recount(book);
 }
 
-static uint8_t next_disclosure_version(uint8_t existing, uint8_t disclosure) {
-    if (disclosure == 0U) return 0U;
-    return existing != 0U ? existing : MAIL_REPLIES_DISCLOSURE_VERSION;
-}
-
 static void apply_revised_to_slot(mail_reply_slot *slot, const mail_reply_revised *event, uint8_t disclosure) {
     memcpy(slot->text_hash, event->text_hash, MAIL_HASH_BYTES);
     slot->changed_utc = event->changed_utc;
@@ -160,7 +151,7 @@ static void apply_revised_to_slot(mail_reply_slot *slot, const mail_reply_revise
     slot->author_kind = event->author_kind;
     slot->disclosure = disclosure;
     slot->model_drafted = disclosure;
-    slot->disclosure_version = next_disclosure_version(slot->disclosure_version, disclosure);
+    slot->disclosure_version = mail_reply_next_disclosure_version(slot->disclosure_version, disclosure, MAIL_REPLIES_DISCLOSURE_VERSION);
     slot->state = MAIL_REPLY_STATE_DRAFTED;
     slot->approved_by = 0;
     slot->approved_utc = 0;
@@ -173,10 +164,7 @@ static void apply_revised_to_slot(mail_reply_slot *slot, const mail_reply_revise
 static bool valid_revised_event(const mail_reply_slot *slot, const mail_reply_revised *event) {
     if (slot->swept != 0U) return false;
     if (!mail_replies_can_move(slot->state, MAIL_REPLY_STATE_DRAFTED)) return false;
-    if (!mail_reply_valid_author(event->author_kind, event->person)) return false;
-    if (event->revision <= slot->revision || event->text_bytes > MAIL_TEXT_BYTES_MAX) return false;
-    if (mail_reply_all_zero(event->text_hash, MAIL_HASH_BYTES)) return false;
-    return mail_reply_all_zero(event->reserved, sizeof event->reserved);
+    return mail_reply_valid_revised_fields(event, slot->revision);
 }
 
 void replies_book_on_reply_edited(void *state, const ev_head *head, const mail_reply_revised *event) {
@@ -217,9 +205,7 @@ static bool valid_approved_event(const mail_reply_slot *item, const mail_reply_a
     if (item->swept != 0U || item->disclosure != item->model_drafted) return false;
     if (item->model_drafted != 0U && item->disclosure_version == 0U) return false;
     if (!mail_replies_can_move(item->state, MAIL_REPLY_STATE_APPROVED)) return false;
-    if (event->person == 0 || event->revision != item->revision || event->disclosure != item->disclosure) return false;
-    if (memcmp(event->approved_hash, item->text_hash, MAIL_HASH_BYTES) != 0) return false;
-    return mail_reply_all_zero(event->reserved, sizeof event->reserved);
+    return mail_reply_valid_approved_fields(event, item->text_hash, item->revision, item->disclosure);
 }
 
 void replies_book_on_reply_approved(void *state, const ev_head *head, const mail_reply_approved *event) {
@@ -395,19 +381,12 @@ void replies_book_on_reply_rejected(void *state, const ev_head *head, const mail
     mail_reply_bump_counter(&holder->book.rejected_count);
 }
 
-static bool valid_reply_receive_for_ext(const mail_receive_message *event) {
-    if (!mail_reply_all_zero(event->reserved, sizeof event->reserved)) return false;
-    if (event->text_bytes > MAIL_TEXT_BYTES_MAX || !mail_reply_valid_channel(event->channel)) return false;
-    if (mail_reply_all_zero(event->ext_id_hash, MAIL_HASH_BYTES) || mail_reply_all_zero(event->thread_key_hash, MAIL_HASH_BYTES)) return false;
-    return !mail_reply_all_zero(event->text_hash, MAIL_HASH_BYTES) && !mail_reply_all_zero(event->sender_hash, MAIL_HASH_BYTES);
-}
-
 void replies_book_on_receive_message(void *state, const ev_head *head, const mail_receive_message *event) {
     replies_state *holder = state;
     mail_reply_pending_ext *pending = &holder->book.pending_ext;
     (void)head;
     memset(pending, 0, sizeof *pending);
-    if (!valid_reply_receive_for_ext(event)) return;
+    if (!mail_reply_valid_receive_fields(event)) return;
     if (!mail_reply_derive_msg_id(event->channel, event->ext_id_hash, event->thread_key_hash, pending->message_id)) return;
     if (!mail_reply_derive_thread_id(event->channel, event->thread_key_hash, pending->thread_id)) { memset(pending, 0, sizeof *pending); return; }
     memcpy(pending->ext_id_hash, event->ext_id_hash, MAIL_HASH_BYTES);
