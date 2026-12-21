@@ -46,6 +46,30 @@ c_test(
     deps = [":instagram_answer"],
 )
 
+c_test(
+    name = "instagram_refusal_answer_test",
+    srcs = ["tests/instagram_refusal_answer_test.c"],
+    deps = [":instagram_answer"],
+)
+
+c_test(
+    name = "instagram_refusal_error_test",
+    srcs = ["tests/instagram_refusal_error_test.c"],
+    deps = [":instagram_answer"],
+)
+
+c_test(
+    name = "instagram_refusal_list_test",
+    srcs = ["tests/instagram_refusal_list_test.c"],
+    deps = [":instagram_answer"],
+)
+
+c_test(
+    name = "instagram_refusal_parse_test",
+    srcs = ["tests/instagram_refusal_parse_test.c"],
+    deps = [":instagram_answer"],
+)
+
 c_fuzz(
     name = "instagram_answer_fuzz",
     srcs = ["tests/instagram_answer_fuzz.c"],

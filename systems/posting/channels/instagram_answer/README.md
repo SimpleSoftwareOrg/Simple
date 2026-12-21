@@ -42,4 +42,6 @@ unsure verdict and never a clean success. Error messages are copied raw up to 12
 - `src/instagram_parse_err.c`: Graph error object parsing and code classification.
 - `src/instagram_parse_list.c`: media listing walk and caption prefix matching.
 - `src/instagram_answer_support.c`: id validation, ISO UTC wrapper and quota call check.
-- `tests/`: moved parse, list, quota and fuzz tests, plus direct tests of each public function.
+- `tests/`: moved parse, list, quota and fuzz tests, direct tests of each public function, and refusal tests
+  `instagram_refusal_answer_test`, `instagram_refusal_error_test`, `instagram_refusal_list_test` and
+  `instagram_refusal_parse_test`.
