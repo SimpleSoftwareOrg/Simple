@@ -98,7 +98,7 @@ static bool club_inbox_test_log_lacks(const char *needle) {
 static bool club_inbox_test_inbox_kind(uint16_t kind) {
     return kind == EV_KIND_STARTED || kind == MAIL_CLOCK_TICK || kind == MAIL_CLOCK_WAKE ||
            kind == MAIL_DECLARE_ROW || kind == SOURCES_CLOCK_TICK || kind == SOURCES_CLOCK_WAKE ||
-           kind == SOURCES_DECLARE_ROW;
+           kind == SOURCES_DECLARE_ROW || kind == MAIL_WAITING_SUMMARY;
 }
 
 static bool club_inbox_test_inbox_rec(void *context, const rawfile_record *rec) {

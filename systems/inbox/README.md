@@ -12,7 +12,7 @@ System number 8 (after `venue` 1, `money` 2, `outside` 3, `front` 4, `trade` 5, 
 
 | Subsystem | Scope | Package | Role |
 |---|---:|---|---|
-| `mail` | 1 | `mail/catalog` | 59-entry `inbox.mail` catalog (`clock`, `call`, `declare`, `io` libraries), lock file, 19 tool rows, tests |
+| `mail` | 1 | `mail/catalog` | 61-entry `inbox.mail` catalog (`clock`, `call`, `declare`, `io` libraries), lock file, 19 tool rows, tests |
 | `mail` | 1 | `mail/messages` | Pure state module: messages, threads, retention sweep, eviction, selectors, fuzz target |
 | `mail` | 1 | `mail/replies` | Pure state module: reply drafts, disclosure flag, answer windows, approval, outcomes, fuzz target |
 | `mail` | 1 | `mail/mail_actor` | Pure outbound gatekeeper: re-checks approved replies, emits `send_wanted`/`send_cancel`/`reply_unsupported`, fuzz target |
@@ -20,6 +20,7 @@ System number 8 (after `venue` 1, `money` 2, `outside` 3, `front` 4, `trade` 5, 
 | `mail` | 1 | `mail/inbox_ask` | Pure MCP tool handler (11 `inbox_*` tools), role/grant checks, zero oracle, read audit emitter, fuzz target |
 | `mail` | 1 | `mail/inbox_setup` | Pure owner-only MCP tool handler (`inbox_settings`, grants, windows, retention, `erase_thread`), audit, fuzz |
 | `mail` | 1 | `mail/mail_link` | Pure owner-only explicit thread-to-person link/unlink (`inbox_link_thread_person`, `inbox_unlink_thread_person`), audit, fuzz |
+| `mail` | 1 | `mail/waiting_summary` | Pure state/emitter module: waiting message count, oldest arrival, pending reply count summary outlet, fuzz target |
 | `mail` | 1 | `lib/mod/declare`, `lib/mod/call` | `declare.rows` emits 19 `inbox_*` rows at `{8, 1}`; `call.unwrap_8` unwraps `call.request_8` into `mail.call_asked` |
 | `sources` | 2 | `sources/catalog` | 49-entry `inbox.sources` catalog (`clock`, `io`, `outcall`, `call`, `declare` libraries), lock file, 6 tool rows, tests |
 | `sources` | 2 | `sources/telegram_in` | Pure Telegram Bot API polling module, request codec, streaming JSON parser, fuzz target |
@@ -69,20 +70,23 @@ so the host loop forwards nine pairs in FIFO order: `sources.message_ready` -> `
 | Tool worker | `call.request_8`, `endpoints.verdict` (foreign), `sources.submit_settings` (input) | `sources` (`call.unwrap_8`, `declare.rows`, `submit_ask`) | Unwraps tool calls, declares `inbox_submit` and `inbox_known`, submits digests (channel 7), emits `call.reply` and `declare.row` |
 | `sources` | `sources.poll_started`, `sources.poll_ended`, `sources.text_span`, `sources.review_seen` (outlets) | Host / future slicer | External audit and span observations |
 | `sources` (`hooks_in`, `submit_ask`) | `sources.hook_seen`, `sources.hook_ended`, `sources.submit_seen`, `sources.submit_refused`, `sources.submit_answered` | `sources` (`hooks_in`, `submit_ask`) | External entries folded inside their modules for dedup, rate limits, windows, and counters |
+| `mail` (`waiting_summary`) | `mail.waiting_summary` (outlet) | Host / application route | External fixed 16 B waiting-message and pending-reply summary; see "What is external" |
 
 ## What is external
 
-- All 59 `inbox.mail` entries and all 49 `inbox.sources` entries are marked `EV_EXTERNAL`.
-- Declared inputs (38): the 23 `mail` inputs (including `mail.access_set`, `mail.thread_erased`, `mail.recipient_blob`,
-  `mail.recipient_blob_long`, and `mail.send_ended`), and the 15 `sources` inputs (`clock.tick`, `outcall.answered`,
+- All 61 `inbox.mail` entries and all 49 `inbox.sources` entries are marked `EV_EXTERNAL`.
+- Declared inputs (39): the 23 `mail` inputs (including `mail.access_set`, `mail.thread_erased`, `mail.recipient_blob`,
+  `mail.recipient_blob_long`, `mail.send_ended`, and `mail.io_blob_stored`), and the 16 `sources` inputs (`clock.tick`, `outcall.answered`,
   `io.blob_stored`, `chat_added`, `chat_removed`, `settings_set`, `reviews_settings`, `reviews_target`,
   `hook_received`, `hook_settings`, `submit_settings`, `send_wanted`, `send_wanted_long`, `send_wanted_page`, `send_cancel`,
   `outcall.answered_blobs`).
-- Declared outlets (23): `mail.reply_ready`, `mail.io_blob_part`, `mail.io_blob_close`, `mail.clock_wake`,
+- Declared outlets (24): `mail.reply_ready`, `mail.io_blob_part`, `mail.io_blob_close`, `mail.clock_wake`,
   `mail.send_wanted`, `mail.send_wanted_long`, `mail.send_wanted_page`, `mail.send_cancel`, `mail.send_refused`, `mail.reply_unsupported`,
-  `outcall.request`, `clock.wake`, `message_ready`, `message_window`, `poll_started`, `poll_ended`, `text_span`,
-  `review_seen`, `sources.submit_answered`, `sources.recipient_blob`, `sources.recipient_blob_long`,
-  `sources.send_ended`, and `outcall.request_blobs`.
+  `mail.waiting_summary`, `outcall.request`, `clock.wake`, `message_ready`, `message_window`, `poll_started`,
+  `poll_ended`, `text_span`, `review_seen`, `sources.submit_answered`, `sources.recipient_blob`,
+  `sources.recipient_blob_long`, `sources.send_ended`, and `outcall.request_blobs`.
+- `mail.waiting_summary` is an external outlet that an application may route to another system. Its counts reveal
+  only that messages exist, which is why the receiving side must show them to owners only.
 - No secret, raw chat id, raw account id, reviewer display name, or message/comment text enters any event.
 
 ## Answer window propagation from `hooks_in` to `mail.replies`

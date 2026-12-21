@@ -6,12 +6,12 @@ No application links `inbox_system` yet.
 
 | Part | Content |
 |---|---|
-| subsystem `mail` (slot 1) | `mail.messages`, `mail.replies`, `mail.inbox_view`, `mail.inbox_ask`, `mail.inbox_setup`, `declare.rows`, `call.unwrap_8`, `mail.actor`, `mail.mail_link` (9 instances; catalog `inbox.mail`, 59 entries, libraries `clock`, `call`, `declare`, `io`) |
+| subsystem `mail` (slot 1) | `mail.messages`, `mail.replies`, `mail.inbox_view`, `mail.inbox_ask`, `mail.inbox_setup`, `declare.rows`, `call.unwrap_8`, `mail.actor`, `mail.mail_link`, `mail.bridge`, `mail.waiting_summary` (11 instances; catalog `inbox.mail`, 61 entries, libraries `clock`, `call`, `declare`, `io`) |
 | subsystem `sources` (slot 2) | `sources.telegram_in`, `sources.reviews_in`, `sources.hooks_in`, `outcall.queue`, `sources.submit_ask`, `sources.sources_setup`, `declare.rows`, `call.unwrap_8`, `sources.telegram_send`, `sources.reviews_send`, `sources.hooks_send` (11 instances; catalog `inbox.sources`, 49 entries, libraries `clock`, `io`, `outcall`, `call`, `declare`) |
 | foreign catalog | `inbox.foreign` (`call.request_8`, `endpoints.verdict`, 5 Venue `people.*` facts, scope 15) |
 | shared | none (`NULL`) |
-| inputs (38) | `mail`: `receive_message`, `receive_window`, `mark_seen`, `mark_answered`, `mark_dropped`, `set_retention`, `clock.tick`, `reply_draft`, `reply_edit`, `reply_rewrite`, `reply_approve`, `reply_withdraw`, `reply_resolve_unknown`, `set_answer_window`, `reply_sent`, `reply_failed`, `reply_unknown`, `access_set`, `thread_erased`, `recipient_blob`, `recipient_blob_long`, `send_ended`; `sources`: `clock.tick`, `outcall.answered`, `io.blob_stored`, `chat_added`, `chat_removed`, `settings_set`, `reviews_settings`, `reviews_target`, `hook_received`, `hook_settings`, `submit_settings`, `send_wanted`, `send_wanted_long`, `send_wanted_page`, `send_cancel`, `outcall.answered_blobs` |
-| outlets (23) | `mail`: `reply_ready`, `io.blob_part`, `io.blob_close`, `clock.wake`, `send_wanted`, `send_wanted_long`, `send_wanted_page`, `send_cancel`, `send_refused`, `reply_unsupported`; `sources`: `outcall.request`, `clock.wake`, `message_ready`, `message_window`, `poll_started`, `poll_ended`, `text_span`, `review_seen`, `submit_answered`, `recipient_blob`, `recipient_blob_long`, `send_ended`, `outcall.request_blobs` |
+| inputs (39) | `mail`: `receive_message`, `receive_window`, `mark_seen`, `mark_answered`, `mark_dropped`, `set_retention`, `clock.tick`, `reply_draft`, `reply_edit`, `reply_rewrite`, `reply_approve`, `reply_withdraw`, `reply_resolve_unknown`, `set_answer_window`, `reply_sent`, `reply_failed`, `reply_unknown`, `access_set`, `thread_erased`, `recipient_blob`, `recipient_blob_long`, `send_ended`, `io.blob_stored`; `sources`: `clock.tick`, `outcall.answered`, `io.blob_stored`, `chat_added`, `chat_removed`, `settings_set`, `reviews_settings`, `reviews_target`, `hook_received`, `hook_settings`, `submit_settings`, `send_wanted`, `send_wanted_long`, `send_wanted_page`, `send_cancel`, `outcall.answered_blobs` |
+| outlets (24) | `mail`: `reply_ready`, `io.blob_part`, `io.blob_close`, `clock.wake`, `send_wanted`, `send_wanted_long`, `send_wanted_page`, `send_cancel`, `send_refused`, `reply_unsupported`, `waiting_summary`; `sources`: `outcall.request`, `clock.wake`, `message_ready`, `message_window`, `poll_started`, `poll_ended`, `text_span`, `review_seen`, `submit_answered`, `recipient_blob`, `recipient_blob_long`, `send_ended`, `outcall.request_blobs` |
 | initial | `outcall.queue`: `blobs.system` = 8; `mail` `declare.rows`: `mail_inbox_rows` (19 tools), `own` = `{8, 1}`; `sources` `declare.rows`: `sources_submit_rows` (6 tools), `own` = `{8, 2}` |
 | budgets | `step_bytes` 4,194,304, `inbox_bytes` 196,608, `inbox_inputs` 8, `scratch_bytes` 266,240 |
 
@@ -76,10 +76,12 @@ No application links `inbox_system` yet.
   answer window closes.
 - `inbox_blob_fate(context, hash)` combines `mail_messages_blob_fate` and `mail_replies_blob_fate` (`1` present if
   either holds the hash live, else `2` removed if either removed it, else `0` unknown).
+- `mail.waiting_summary` reads `mail.messages` and `mail.replies` and emits `mail.waiting_summary` from `clock.tick`
+  when its waiting count, oldest arrival, or pending approved/unknown reply count changes, and once after a start.
 
 ## Budgets and plan sizes
 
-- With the `front` and `venue` stand-ins and 11 routes in `inbox_bench`, `evplan_need` returns `kinds` 193, `refs` 242, `instances` 22.
+- With the `front` and `venue` stand-ins and 11 routes in `inbox_bench`, `evplan_need` returns `kinds` 195, `refs` 258, `instances` 24.
 - `evplan_largest_input` is 65,512 bytes (`outcall.answered`).
 - `step_bytes` is 4,194,304 (the next power of two above the worst-case `sources` tick bound plus 80 bytes).
 - The large tick bound comes from `outcall.queue`'s fan-out of up to 8 `outcall.go` records multiplied by the two
@@ -89,7 +91,7 @@ No application links `inbox_system` yet.
 
 - `tests/inbox_system_test.c` — declaration, `inbox.foreign`, `declare.rows`, `call.unwrap_8`, budgets,
   `sources.message_ready` / `mail.receive_message` layout equality, strict and bench plan builds, and `inbox_blob_fate`.
-- `tests/inbox_bounds_test.c` — `evplan_need` counts (193 kinds, 242 refs, 22 instances), step bounds against
+- `tests/inbox_bounds_test.c` — `evplan_need` counts (195 kinds, 258 refs, 24 instances), step bounds against
   `step_bytes`, and `inbox_bytes` against `evplan_largest_input`.
 - `tests/inbox_flow_test.c` — Telegram poll, review edit threading, person state marks, retention sweep with `simclock`,
   webhook DM/comment delivery and dedup, wrong-account and malformed drops, webhook reply window check, and full raw-log scan.

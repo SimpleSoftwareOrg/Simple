@@ -7,13 +7,13 @@
 
 static char *const serve_words[] = {"--dir", "/srv/clubd", "--port", "8080", "--credentials", "/etc/hostsim/credentials"};
 
-static void check_refused(ctest_t *test, const char *text) {
+static void check_refused(ctest_t *test, const char *text, uint64_t dropped) {
     char line[200] = "clubd: ";
     strcat(line, text);
     CHECK_EQ_I64(test, kit_run_serve(serve_words, 6), ROOT_EXIT_FAILED);
     CHECK(test, kit_said_error(line));
     CHECK_EQ_U64(test, kit_said("serving"), 0);
-    CHECK_EQ_U64(test, kit_said("dropped"), 0);
+    CHECK_EQ_U64(test, kit_said("dropped"), dropped);
 }
 
 static bool allowed(uint8_t place, uint8_t refused) {
@@ -37,32 +37,32 @@ static bool no_blobs(void *context, uint8_t place, const char *path, ports_kfs_t
 static void t_an_unopened_data_directory_is_refused(ctest_t *test) {
     CHECK(test, kit_ready(NULL));
     clubd_kit_sim.world.open = no_data;
-    check_refused(test, "cannot open the data directory: /srv/clubd");
+    check_refused(test, "cannot open the data directory: /srv/clubd", 0);
 }
 
 static void t_an_unopened_blob_directory_is_refused(ctest_t *test) {
     CHECK(test, kit_ready(NULL));
     clubd_kit_sim.world.open = no_blobs;
-    check_refused(test, "cannot open the blob directory: /srv/clubd/blobs");
+    check_refused(test, "cannot open the blob directory: /srv/clubd/blobs", 0);
 }
 
 static void t_a_held_lock_says_another_server_runs(ctest_t *test) {
     CHECK(test, kit_ready(NULL));
     clubd_kit_sim.lock_busy = true;
-    check_refused(test, "another server is already running on /srv/clubd/events.raw.lock");
+    check_refused(test, "another server is already running on /srv/clubd/events.raw.lock", 0);
     CHECK(test, !kit_data_has("events.raw"));
 }
 
 static void t_a_poisoned_file_is_refused(ctest_t *test) {
     CHECK(test, kit_ready(NULL));
     CHECK(test, kit_data_put("events.raw.poisoned", "1024\n"));
-    check_refused(test, "the event file is poisoned; reboot or verify it, then run clubd unpoison");
+    check_refused(test, "the event file is poisoned; reboot or verify it, then run clubd unpoison", 0);
 }
 
 static void t_a_port_in_use_is_refused(ctest_t *test) {
     CHECK(test, kit_ready(NULL));
     clubd_kit_sim.port_in_use = true;
-    check_refused(test, "cannot listen on 127.0.0.1: the port is in use");
+    check_refused(test, "cannot listen on 127.0.0.1: the port is in use", 1);
 }
 
 static void t_a_start_says_the_serving_line_and_exits_0(ctest_t *test) {
@@ -70,7 +70,7 @@ static void t_a_start_says_the_serving_line_and_exits_0(ctest_t *test) {
     CHECK_EQ_I64(test, kit_run_serve(serve_words, 6), ROOT_EXIT_OK);
     CHECK_EQ_U64(test, kit_said("serving http://127.0.0.1:8080/mcp, events replayed 0, torn bytes cut 0"), 1);
     CHECK(test, kit_data_has("events.raw"));
-    CHECK_EQ_U64(test, kit_said("dropped"), 0);
+    CHECK_EQ_U64(test, kit_said("dropped"), 1);
 }
 
 static void t_a_restart_replays_the_log(ctest_t *test) {

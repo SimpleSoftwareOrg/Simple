@@ -139,6 +139,8 @@ const dump_new_row dump_new_rows[] = {
      "//systems/inbox/mail/inbox_setup:inbox_setup_actions_test"},
     {"mail.bridge_windows", DUMP_NEW_NEW_ONLY, NULL, NULL, "inbox",
      "//systems/inbox/mail/mail_bridge:mail_bridge_test"},
+    {"mail.waiting_summary", DUMP_NEW_NEW_ONLY, NULL, NULL, "inbox",
+     "//systems/inbox/mail/waiting_summary:waiting_summary_test"},
     {"sources.telegram_in", DUMP_NEW_NEW_ONLY, NULL, NULL, "inbox",
      "//systems/inbox/sources/telegram_in:telegram_in_poll_test"},
     {"sources.telegram_send", DUMP_NEW_NEW_ONLY, NULL, NULL, "inbox",

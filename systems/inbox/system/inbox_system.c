@@ -15,6 +15,7 @@
 #include "systems/inbox/mail/mail_link/mail_link.h"
 #include "systems/inbox/mail/messages/messages.h"
 #include "systems/inbox/mail/replies/replies.h"
+#include "systems/inbox/mail/waiting_summary/waiting_summary.h"
 #include "systems/inbox/sources/catalog/sources_catalog.h"
 #include "systems/inbox/sources/hooks_in/hooks_in.h"
 #include "systems/inbox/sources/hooks_send/hooks_send.h"
@@ -34,6 +35,7 @@ static call_state inbox_mail_call_state;
 static mail_actor_state inbox_mail_actor_state;
 static mail_link_state inbox_mail_link_state;
 static mail_bridge_state inbox_mail_bridge_state;
+static waiting_summary_state inbox_waiting_summary_state;
 static telegram_in_state inbox_telegram_in_state;
 static reviews_in_state inbox_reviews_in_state;
 static hooks_in_state inbox_hooks_in_state;
@@ -83,6 +85,8 @@ static const ev_instance inbox_mail_instances[INBOX_MAIL_INSTANCES] = {
      .state_bytes = sizeof inbox_mail_link_state},
     {.module = &mail_bridge_module, .state = &inbox_mail_bridge_state,
      .state_bytes = sizeof inbox_mail_bridge_state},
+    {.module = &waiting_summary_module, .state = &inbox_waiting_summary_state,
+     .state_bytes = sizeof inbox_waiting_summary_state},
 };
 
 static const ev_instance inbox_sources_instances[INBOX_SOURCES_INSTANCES] = {
@@ -183,6 +187,7 @@ static const ev_kind_ref inbox_outlets[INBOX_OUTLET_COUNT] = {
     {SOURCES_RECIPIENT_BLOB_LONG, &sources_recipient_blob_long_entry},
     {MAIL_SEND_WANTED_LONG, &mail_send_wanted_long_entry},
     {MAIL_SEND_WANTED_PAGE, &mail_send_wanted_page_entry},
+    {MAIL_WAITING_SUMMARY, &mail_waiting_summary_entry},
 };
 
 const ev_system inbox_system = {

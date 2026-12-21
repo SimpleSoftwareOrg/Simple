@@ -343,6 +343,7 @@ log line, an answer or a counter.
 
 ## Built so far and open gaps
 
+- §4: waiting summary (`mail.waiting_summary`) counts waiting messages, oldest arrival, and pending replies (`systems/inbox/mail/waiting_summary`).
 - §1: no per-text removable blob slicer driver exists; `sources.text_span` points into the full answer blob (`systems/inbox/sources`).
 - §2: `mail.thread_opened`, `mail.message_received`, and `mail.reply_drafted` omit `person_id`, `summary`, `label`,
   `expires_at_s`, and `message_id` (`systems/inbox/mail/catalog`).

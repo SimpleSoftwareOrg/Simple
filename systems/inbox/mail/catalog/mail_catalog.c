@@ -66,6 +66,7 @@ static const ev_entry *const mail_entries[] = {
     &mail_reply_failed_window_closed_entry,
     &mail_send_wanted_page_entry,
     &io_blob_stored_entry,
+    &mail_waiting_summary_entry,
 };
 
 static const ev_catalog *const mail_libraries[] = {
