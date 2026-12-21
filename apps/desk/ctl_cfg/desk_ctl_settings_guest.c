@@ -112,6 +112,7 @@ bool desk_cfg_on_console_and_guest(desk_ctl_span key, desk_ctl_span rest, desk_c
     if (desk_cfg_key_eq(key, "input_frame") || desk_cfg_key_eq(key, "screen_size")) {
         return desk_cfg_on_frame_or_size(key, rest, ctx);
     }
+    if (desk_cfg_guest_key(key)) return desk_cfg_on_guest_const(key, rest, ctx);
     desk_ctl_set_err(ctx->err, ctx->line_num, "unknown_setting");
     return false;
 }

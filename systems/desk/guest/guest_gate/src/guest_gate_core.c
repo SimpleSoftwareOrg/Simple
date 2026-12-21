@@ -110,6 +110,11 @@ void guest_gate_state_on_run_started(guest_gate_state *state, const ev_head *hea
     state->held_mods = 0u;
 }
 
+uint32_t guest_gate_launch_arguments(const guest_launch_settings *settings, char *buffer,
+                                    uint32_t buffer_bytes, uint32_t *arg_count) {
+    return guest_launch_build(settings, buffer, buffer_bytes, arg_count);
+}
+
 bool guest_gate_is_locked(const guest_gate_state *state) {
     return state == NULL || state->locked != 0u;
 }

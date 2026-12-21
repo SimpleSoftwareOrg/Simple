@@ -6,6 +6,7 @@ c_library(
         "desk_root.c",
         "desk_root_args.c",
         "desk_root_ctl_io.c",
+        "desk_root_guest_args.c",
         "desk_root_modes.c",
         "desk_root_transport.c",
     ],
@@ -29,6 +30,7 @@ c_library(
         "//apps/desk/ctl:ctl",
         "//apps/desk/ctl_cfg:ctl_cfg",
         "//lib/base/core:core",
+        "//systems/desk/guest/guest_gate:guest_gate",
     ],
     visibility = ["PUBLIC"],
 )
@@ -125,6 +127,12 @@ c_test(
 )
 
 c_test(
+    name = "desk_root_guest_args_test",
+    srcs = ["tests/desk_root_guest_args_test.c"],
+    deps = _TEST_DEPS + ["//systems/desk/guest/guest_gate:guest_gate"],
+)
+
+c_test(
     name = "desk_root_playbook_test",
     srcs = ["tests/desk_root_playbook_test.c"],
     deps = [
@@ -170,6 +178,12 @@ c_fuzz(
 c_fuzz(
     name = "desk_root_request_fuzz",
     srcs = ["tests/desk_root_request_fuzz.c"],
+    deps = [":root"],
+)
+
+c_fuzz(
+    name = "desk_root_settings_guest_fuzz",
+    srcs = ["tests/desk_root_settings_guest_fuzz.c"],
     deps = [":root"],
 )
 

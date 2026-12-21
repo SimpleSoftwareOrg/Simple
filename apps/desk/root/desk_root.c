@@ -49,6 +49,7 @@ typedef struct desk_root_prod {
     char why_buf[256];
     char lock_buf[DESK_ROOT_PATH_MAX + 32u];
     desk_ctl_status_io status_io;
+    desk_root_guest_args_io guest_args_io;
     unsigned char cfg_buf[512];
     desk_root_settings settings;
 } desk_root_prod;
@@ -402,6 +403,9 @@ static int32_t desk_root_run_cmd(desk_root_prod *prod) {
     if (!posix_clock_init_real(&prod->clock)) return DESK_ROOT_EXIT_FAILED;
     desk_root_bind_prod_min(prod);
     if (prod->settings.mode == DESK_CTL_MODE_STATUS) return desk_root_cmd_status(&prod->world, &prod->settings, &prod->status_io);
+    if (prod->settings.mode == DESK_CTL_MODE_GUEST_ARGS) {
+        return desk_root_cmd_guest_args(&prod->world, &prod->settings, &prod->guest_args_io);
+    }
     return desk_root_cmd_request(&prod->world, &prod->settings);
 }
 

@@ -128,6 +128,9 @@ and `Mcp-Name` headers. Seams 2, 3, 4, 5, 6, 7, 9, 10, and 11 are also closed in
 
 `desk_worker` opens no listening control port and keeps one writer of `events.raw`.
 
+- `desk_worker guest-args --settings PATH [--program PATH]` prints the program path (`qemu-system-x86_64` by
+  default) then the guest launch argument list one per line from the settings file, and opens only that settings
+  file. The desk does not start the guest yet; `systems/desk/guest/guest_launch` builds the list.
 - `desk_worker status --status PATH [--max-age SEC] [--net-counter PATH]` prints the status file written
   atomically by the worker (mode `0600`) and the guest refused-connection counter.
   `--net-counter` defaults to `/run/desk-net/refused`; the file is read with a bounded read of at most 64 bytes
