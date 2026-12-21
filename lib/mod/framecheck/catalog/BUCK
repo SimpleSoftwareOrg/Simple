@@ -1,0 +1,23 @@
+load("@gate//rules:c.bzl", "c_embed", "c_library", "c_test")
+
+c_library(
+    name = "catalog",
+    srcs = ["framecheck_catalog.c"],
+    headers = ["framecheck_catalog.h"],
+    exported_deps = ["//lib/rt/evdecl:evdecl"],
+    visibility = ["PUBLIC"],
+)
+
+c_embed(name = "framecheck_lock", src = "framecheck.lock", symbol = "framecheck_lock", max_bytes = 65536)
+
+c_test(
+    name = "framecheck_lock_test",
+    srcs = ["tests/framecheck_lock_test.c"],
+    deps = [":catalog", ":framecheck_lock", "//lib/rt/evcat:evcat"],
+)
+
+c_test(
+    name = "framecheck_rows_test",
+    srcs = ["tests/framecheck_rows_test.c"],
+    deps = [":catalog", "//lib/rt/evcat:evcat"],
+)

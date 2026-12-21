@@ -1,0 +1,72 @@
+load("@gate//rules:c.bzl", "c_embed", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "framecheck",
+    srcs = [
+        "src/framecheck_check.c",
+        "src/framecheck_emit.c",
+        "src/framecheck_init.c",
+        "src/framecheck_take.c",
+    ],
+    headers = [
+        "framecheck.h",
+        "src/framecheck_internal.h",
+    ],
+    exported_deps = [
+        "//lib/drv/loop:loop",
+        "//lib/fmt/pixcheck:pixcheck",
+        "//lib/fmt/pngrows:pngrows",
+        "//lib/mod/framecheck/catalog:catalog",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_embed(
+    name = "fixture_frame_1280x800",
+    src = "tests/fixtures/frame_1280x800.png",
+    symbol = "framecheck_fixture_frame_1280x800",
+    max_bytes = 65536,
+)
+
+c_embed(
+    name = "fixture_rgb_1x1",
+    src = "tests/fixtures/rgb_1x1.png",
+    symbol = "framecheck_fixture_rgb_1x1",
+    max_bytes = 65536,
+)
+
+c_library(
+    name = "framecheck_kit",
+    srcs = [
+        "tests/kit_app.c",
+        "tests/kit_host.c",
+    ],
+    headers = ["tests/kit.h"],
+    deps = [
+        "//lib/sim/simrng:simrng",
+    ],
+    exported_deps = [
+        ":framecheck",
+        "//lib/drv/blobs:blobs",
+        "//lib/drv/loop:loop",
+        "//lib/mod/framecheck/catalog:catalog",
+        "//lib/mod/io/catalog:catalog",
+        "//lib/rt/evhost:evhost",
+        "//lib/sim/simclock:simclock",
+        "//lib/sim/simfs:simfs",
+    ],
+)
+
+_DEPS = [
+    ":framecheck",
+    ":framecheck_kit",
+    ":fixture_frame_1280x800",
+    ":fixture_rgb_1x1",
+    "//lib/fmt/sha256:sha256",
+]
+
+c_test(name = "framecheck_driver_test", srcs = ["tests/framecheck_driver_test.c"], deps = _DEPS)
+
+c_test(name = "framecheck_full_frame_test", srcs = ["tests/framecheck_full_frame_test.c"], deps = _DEPS)
+
+c_fuzz(name = "framecheck_fuzz", srcs = ["tests/framecheck_fuzz.c"], deps = _DEPS)
