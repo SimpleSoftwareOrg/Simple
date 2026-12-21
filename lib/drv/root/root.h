@@ -7,19 +7,9 @@
 #include "lib/drv/exports/exports.h"
 #include "lib/drv/https/https.h"
 #include "lib/drv/mediaserve/mediaserve.h"
+#include "lib/drv/rootsetup/rootdriver.h"
 #include "lib/drv/rootsetup/rootsetting.h"
 #include "lib/rt/evhost/evhost.h"
-
-typedef enum {
-    ROOT_DRIVER_SOCKET = 1,
-    ROOT_DRIVER_HTTPS,
-    ROOT_DRIVER_BLOBS,
-    ROOT_DRIVER_CONSOLE,
-    ROOT_DRIVER_CLOCK,
-    ROOT_DRIVER_DROP,
-    ROOT_DRIVER_MEDIA,
-    ROOT_DRIVER_EXPORTS
-} root_driver;
 
 typedef struct root_binding {
     uint16_t system;
@@ -44,6 +34,9 @@ typedef struct root_config {
     uint16_t front;
     uint16_t issuer_kind;
     uint16_t setting_count;
+    const root_driver_spec *drivers;
+    uint8_t driver_count;
+    uint8_t reserved[3];
     const char *keys_selector;
     const char *endpoints_selector;
     const char *pace_selector;

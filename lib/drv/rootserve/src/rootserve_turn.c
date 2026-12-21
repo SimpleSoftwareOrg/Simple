@@ -11,14 +11,33 @@ static uint32_t failed_push(const drv_inlet *inlet) {
     return inlet->last_rc;
 }
 
-static uint32_t stop_cause(const root_memory *memory) {
-    const drv_inlet *inlets[] = {&memory->clock.inlet, &memory->sockets.inlet, &memory->calls.inlet, &memory->stores.inlet,
-                                 &memory->media.maker.inlet, &memory->issuer_inlet};
-    uint32_t result = memory->loop.host_rc;
-    if (result != EVHOST_OK && result != EVHOST_NOT_OPEN) return result;
+static uint32_t default_stop_cause(const root_memory *memory) {
+    const drv_inlet *inlets[] = {&memory->clock.inlet, &memory->sockets.inlet, &memory->calls.inlet,
+                                 &memory->stores.inlet, &memory->media.maker.inlet, &memory->issuer_inlet};
     for (size_t index = 0; index < sizeof inlets / sizeof inlets[0]; index++) {
-        if (failed_push(inlets[index]) != EVHOST_OK) return failed_push(inlets[index]);
+        uint32_t code = failed_push(inlets[index]);
+        if (code != EVHOST_OK) return code;
     }
+    return EVHOST_OK;
+}
+
+static uint32_t custom_stop_cause(const root_memory *memory) {
+    uint8_t count = 0;
+    const root_driver_spec *drivers = root_active_drivers(memory, &count);
+    for (uint8_t index = 0; index < count; index++) {
+        const drv_inlet *inlet = drivers[index].inlet != NULL ? drivers[index].inlet(memory) : NULL;
+        uint32_t code = inlet != NULL ? failed_push(inlet) : EVHOST_OK;
+        if (code != EVHOST_OK) return code;
+    }
+    return failed_push(&memory->issuer_inlet);
+}
+
+static uint32_t stop_cause(const root_memory *memory) {
+    uint32_t result = memory->loop.host_rc;
+    uint32_t code;
+    if (result != EVHOST_OK && result != EVHOST_NOT_OPEN) return result;
+    code = memory->driver_count == 0 ? default_stop_cause(memory) : custom_stop_cause(memory);
+    if (code != EVHOST_OK) return code;
     if (root_settings_stop_cause(memory) != EVHOST_OK) return root_settings_stop_cause(memory);
     return result;
 }

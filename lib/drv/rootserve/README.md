@@ -6,8 +6,8 @@ Everything here works on a `root_crew` (`lib/drv/rootsetup`). External names kee
 | File | What it holds |
 |---|---|
 | `src/rootserve_places.c` | `root_places_open` (the data directory, the lock `<dir>/events.raw.lock`, `<dir>/blobs`), `root_hosting_prepare` (the hosting config over `events.raw`, `reserve_bytes` = `evhost_drain_bytes`, `refusal_limit` 8), `root_push_mark` |
-| `src/rootserve_drivers.c` | `root_drivers_init`: the blob, HTTPS and socket drivers, then the loop |
-| `src/rootserve_loop.c` | `root_loop_init`: the slot table filled, the loop |
+| `src/rootserve_drivers.c` | `root_default_drivers`, `root_active_drivers`, `root_drivers_init`: starts each row of the active driver table (the built-in eight in order when `root_config.driver_count` is 0), then the loop |
+| `src/rootserve_loop.c` | `root_loop_init`: fills each slot of `wiring->drivers` from the active driver table's `port` functions, then starts the loop |
 | `src/rootserve_media.c` | `root_media_init`, `root_media_listen`: the `/media` handler, its directory `<dir>/media` (at most 10 GiB, 20 GiB of the disk stay free) and its own port. Without `--media-port` or without rows for `ROOT_DRIVER_MEDIA` nothing is opened. A directory that cannot be used or a taken port is an error line, and everything else goes on. `root_exports_init`: the export driver and `<dir>/exports` (at most 256 MiB, the same floor), only with rows for `ROOT_DRIVER_EXPORTS`; with a directory that cannot be used every request is answered with `EXPORT_DISK` |
 | `src/rootserve_open.c` | `root_events_open`: `evhost_open`, the poisoned and locked lines, the cut line |
 | `src/rootserve_mend.c` | `root_kept_mend`: after the open, for each row the config's `kept` names (`root_kept`: the selector of Front's table, its size, a function giving each row's `blobs_wanted`), `blobs_mend` on Front's system; one line `blobs: rebuilt N kept answers from events.raw; M not found there` when either is not 0, an error line when M is not 0 |

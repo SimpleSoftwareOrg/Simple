@@ -78,7 +78,7 @@ bool root_wire_media(root_wiring *wiring, const ev_system *system, const root_wi
                                    .revoked_kind = outlet_of(system, &upload_revoked_entry),
                                    .finished_kind = input_of(system, &upload_finished_entry),
                                    .sweep_kind = outlet_of(system, &upload_sweep_entry)};
-    return root_slot_add(wiring, wish, ROOT_SLOT_MEDIA);
+    return root_slot_add(wiring, wish, wish->slot);
 }
 
 bool root_exports_bound(const root_wiring *wiring) {
@@ -97,7 +97,7 @@ bool root_wire_exports(root_wiring *wiring, const ev_system *system, const root_
     if (root_exports_bound(wiring) && wiring->exports.system != wish->system) return false;
     if (kinds.write_kind == EVHOST_NONE || kinds.written_kind == EVHOST_NONE || kinds.drop_kind == EVHOST_NONE) return false;
     wiring->exports = kinds;
-    return root_slot_add(wiring, wish, ROOT_SLOT_EXPORTS);
+    return root_slot_add(wiring, wish, wish->slot);
 }
 
 static bool driven_entry(const ev_entry *entry) {
@@ -115,7 +115,7 @@ static bool front_kind(const root_wiring *wiring, const root_wish *wish) {
 bool root_wire_drop(root_wiring *wiring, const ev_system *system, const root_wish *wish) {
     const ev_entry *entry = root_entry_of(system, wish->kind);
     if (entry == NULL || driven_entry(entry) || front_kind(wiring, wish)) return false;
-    return root_slot_add(wiring, wish, ROOT_SLOT_DROP);
+    return root_slot_add(wiring, wish, wish->slot);
 }
 
 static bool bound(const root_wiring *wiring, uint16_t system, uint16_t kind) {

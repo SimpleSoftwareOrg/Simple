@@ -3,10 +3,18 @@
 `root_main(config, count, words)` is the whole life of a server process: it reads its words, loads the secrets,
 checks the access values, runs the application's start check, wires the drivers (socket, HTTPS, blobs, console,
 clock, drop) to the host core, opens the raw event file, refuses to start on any finding, pushes the issuer, runs the
-driver loop until the start settles, listens, and then runs turns until a signal or a host failure. `root.h` is the
-block of section 4.12 of `plan/wave5/host.md`, byte for byte. The application supplies the `root_config`: the
+driver loop until the start settles, listens, and then runs turns until a signal or a host failure. `root.h` grew from
+the block of section 4.12 of `plan/wave5/host.md`. The application supplies the `root_config`: the
 `evhost_config` template (application, tables, memory, group and window sizes), the bindings, the front system, the
-issuer kind, the two selector names, the optional start check and the optional settings (T679a).
+issuer kind, the two selector names, the optional start check, the optional settings (T679a), and the optional driver
+table (`drivers` / `driver_count`, at most `DRVLOOP_DRIVERS`, 16; `root_driver_spec` in
+`lib/drv/rootsetup/rootdriver.h`). When `driver_count` is 0, the root uses its built-in table of eight drivers in
+today's order (clock at slot 0, console, blobs, HTTPS, drop, media, exports, socket last). Each row of a declared
+table names its binding id, its turn slot (`0` to `driver_count - 1`), its optional `start`, its `port` returning a
+`drv`, its `wire` function for bindings, its optional `inlet` for stop-cause reporting, and `takes_settle`.
+`ROOT_DRIVER_CLOCK` must stay at slot 0 and `ROOT_DRIVER_SOCKET` must stay at the last slot (`driver_count - 1`).
+A built-in `root_wire_*` function may only be used under its own built-in driver id. A declared table's stop-cause
+order is its row order.
 
 Everything that touches the operating system is behind `root_world` (`src/root_internal.h`): opening the three
 places (data directory, blob directory, credentials directory), saying a line, asking whether a signal came, the
@@ -31,7 +39,7 @@ drivers, the event file, settling, turns and the exit path). Their external name
 
 | File | What it holds |
 |---|---|
-| `root.h` | the block of section 4.12 |
+| `root.h` | grew from the block of section 4.12 |
 | `src/root_internal.h` | `root_job` and the job's calls (what the tests and `lib/sim/hostsim` call) |
 | `src/root_run.c` | `root_run`: the configuration and world checks, the usage line, the start check (`root_config.check`), the job's wrappers |
 | `src/root_start.c` | bindings to driver rows (`root_wire`, through `rootslots`), the unbound-outlet finding, the start in order |

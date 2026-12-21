@@ -95,7 +95,7 @@ bool root_wire_socket(root_wiring *wiring, const ev_system *system, const root_w
     const ev_entry *entry = root_entry_of(system, wish->kind);
     if (wish->system != wiring->sockets.system) return false;
     if (!root_socket_entry(entry)) return false;
-    return root_slot_add(wiring, wish, ROOT_SLOT_SOCKET);
+    return root_slot_add(wiring, wish, wish->slot);
 }
 
 bool root_wire_call(root_wiring *wiring, const ev_system *system, const root_wish *wish) {
@@ -106,7 +106,7 @@ bool root_wire_call(root_wiring *wiring, const ev_system *system, const root_wis
     if (!add_answer_store(wiring, system, wish)) return false;
     wiring->calls[wiring->call_count] = row;
     wiring->call_count++;
-    return root_slot_add(wiring, wish, ROOT_SLOT_HTTPS);
+    return root_slot_add(wiring, wish, wish->slot);
 }
 
 bool root_wire_store(root_wiring *wiring, const ev_system *system, const root_wish *wish) {
@@ -114,12 +114,12 @@ bool root_wire_store(root_wiring *wiring, const ev_system *system, const root_wi
     if (entry != &io_blob_part_entry && entry != &io_blob_close_entry) return false;
     if (!answered_by(system, wish, &io_blob_stored_entry)) return false;
     if (!add_store(wiring, system, wish)) return false;
-    return root_slot_add(wiring, wish, ROOT_SLOT_BLOBS);
+    return root_slot_add(wiring, wish, wish->slot);
 }
 
 bool root_wire_console(root_wiring *wiring, const ev_system *system, const root_wish *wish) {
     if (root_entry_of(system, wish->kind) != &io_line_entry) return false;
-    return root_slot_add(wiring, wish, ROOT_SLOT_CONSOLE);
+    return root_slot_add(wiring, wish, wish->slot);
 }
 
 static uint16_t row_scope(const drvclock_binding *row) {
@@ -157,6 +157,7 @@ static bool wire_wake(root_wiring *wiring, const root_wish *wish) {
 
 bool root_wire_clock(root_wiring *wiring, const ev_system *system, const root_wish *wish) {
     const ev_entry *entry = root_entry_of(system, wish->kind);
+    if (wish->slot != ROOT_SLOT_CLOCK) return false;
     if (entry == &clock_wake_entry) return wire_wake(wiring, wish);
     if (entry == &ev_rt_step_refused_entry) return root_slot_add(wiring, wish, ROOT_SLOT_CLOCK);
     if (entry != &clock_tick_entry) return false;
