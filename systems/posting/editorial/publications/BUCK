@@ -19,6 +19,7 @@ c_library(
         "//systems/posting/editorial/drafting:drafting",
         "//systems/posting/editorial/editorial_rules:rules",
         "//systems/posting/editorial/posts:posts",
+        "//systems/posting/shared/posting_pub_rules:posting_pub_rules",
         "//systems/posting/shared/posting_desk_json:posting_desk_json",
     ],
     visibility = ["PUBLIC"],

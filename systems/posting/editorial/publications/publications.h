@@ -13,6 +13,7 @@
 #include "systems/posting/editorial/editorial_rules/rules.h"
 #include "systems/posting/editorial/posts/posts.h"
 #include "systems/posting/shared/posting_desk_json/posting_desk_json.h"
+#include "systems/posting/shared/posting_pub_rules/posting_pub_rules.h"
 
 enum {
     PUBLICATIONS_CAP = 4096,
@@ -29,33 +30,6 @@ enum {
     PUBLICATIONS_BOOK_BYTES = 5271336,
     PUBLICATIONS_NO_CLASS = 0xFF
 };
-
-typedef enum publications_reason {
-    PUB_REASON_OK = 0,
-    PUB_REASON_BAD_ARG = 1,
-    PUB_REASON_BAD_ACTOR = 2,
-    PUB_REASON_WORKER_FORBIDDEN = 3,
-    PUB_REASON_BAD_TRANSITION = 4,
-    PUB_REASON_UNKNOWN_LOCKED = 5,
-    PUB_REASON_LIVE_TERMINAL = 6,
-    PUB_REASON_NOT_RETRYABLE = 7,
-    PUB_REASON_NOT_CONFIRMED = 8,
-    PUB_REASON_MANUAL_MODE = 9,
-    PUB_REASON_NOT_MANUAL = 10,
-    PUB_REASON_BAD_CHANNEL = 11,
-    PUB_REASON_CHANNEL_MISMATCH = 12,
-    PUB_REASON_BAD_KEY = 13,
-    PUB_REASON_NOT_FOUND = 14,
-    PUB_REASON_FULL = 15,
-    PUB_REASON_BAD_FIELD = 16,
-    PUB_REASON_TOO_LONG = 17,
-    PUB_REASON_DUPLICATE = 18,
-    PUB_REASON_BAD_MODE = 19,
-    PUB_REASON_BAD_ATTEMPT = 20,
-    PUB_REASON_BAD_POST = 21,
-    PUB_REASON_BAD_REVISION = 22,
-    PUB_REASON_COUNT = 23
-} publications_reason;
 
 typedef struct publications_record {
     uint8_t pub_id[EDITORIAL_ID_BYTES];
@@ -167,17 +141,6 @@ typedef struct publications_move {
     uint8_t reserved[7];
 } publications_move;
 
-typedef struct publications_transition {
-    uint8_t from_state;
-    uint8_t to_state;
-    uint8_t actor;
-    uint8_t mode;
-    uint8_t retryable;
-    uint8_t confirmed;
-    uint8_t reason;
-    uint8_t reserved[1];
-} publications_transition;
-
 typedef struct publications_live_input {
     const editorial_pub_live *event;
     ev_bytes remote_id;
@@ -246,9 +209,6 @@ extern const ev_module publications_module;
 
 bool publications_key(const uint8_t post_id[EDITORIAL_ID_BYTES], uint32_t revision, uint8_t channel,
                       uint8_t out_key[EDITORIAL_ID_BYTES]);
-const char *publications_reason_text(publications_reason reason);
-uint8_t publications_catalog_reason(publications_reason reason);
-publications_reason publications_check_transition(const publications_transition *move);
 
 publications_reason publications_apply_due(const publications_book *book, const publications_move *move,
                                            const editorial_pub_due *event, publications_emitted *out);

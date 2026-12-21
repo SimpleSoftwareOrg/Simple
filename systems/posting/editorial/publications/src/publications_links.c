@@ -260,23 +260,32 @@ void publications_on_pub_due(const ev_view *view, const ev_head *head, const edi
     (void)head; if (event != NULL && event->mode == EDITORIAL_MODE_DESK) wake_for_pending(view, out);
 }
 void publications_on_chan_started(const ev_view *view, const ev_head *head, const channels_started *event, ev_out *out) {
-    (void)head; (void)event; wake_for_pending(view, out); }
+    (void)head; (void)event; wake_for_pending(view, out);
+}
 void publications_on_chan_ended(const ev_view *view, const ev_head *head, const channels_ended *event, ev_out *out) {
-    (void)head; (void)event; wake_for_pending(view, out); }
+    (void)head; (void)event; wake_for_pending(view, out);
+}
 void publications_on_chan_alert(const ev_view *view, const ev_head *head, const channels_alert *event, ev_out *out) {
-    (void)head; (void)event; wake_for_pending(view, out); }
+    (void)head; (void)event; wake_for_pending(view, out);
+}
 void publications_on_job_claimed(const ev_view *view, const ev_head *head, const assist_job_claimed *event, ev_out *out) {
-    (void)head; (void)event; wake_for_pending(view, out); }
+    (void)head; (void)event; wake_for_pending(view, out);
+}
 void publications_on_lease_expired(const ev_view *view, const ev_head *head, const assist_lease_expired *event, ev_out *out) {
-    (void)head; (void)event; wake_for_pending(view, out); }
+    (void)head; (void)event; wake_for_pending(view, out);
+}
 void publications_on_job_reported(const ev_view *view, const ev_head *head, const assist_job_reported *event, ev_out *out) {
-    (void)head; (void)event; wake_for_pending(view, out); }
+    (void)head; (void)event; wake_for_pending(view, out);
+}
 void publications_on_manual_opened(const ev_view *view, const ev_head *head, const assist_manual_opened *event, ev_out *out) {
-    (void)head; (void)event; wake_for_pending(view, out); }
+    (void)head; (void)event; wake_for_pending(view, out);
+}
 void publications_on_manual_link(const ev_view *view, const ev_head *head, const assist_manual_link_recorded *event, ev_out *out) {
-    (void)head; (void)event; wake_for_pending(view, out); }
+    (void)head; (void)event; wake_for_pending(view, out);
+}
 void publications_on_manual_closed(const ev_view *view, const ev_head *head, const assist_manual_closed *event, ev_out *out) {
-    (void)head; (void)event; wake_for_pending(view, out); }
+    (void)head; (void)event; wake_for_pending(view, out);
+}
 static uint16_t pending_remote_len(const publications_pending *item, uint16_t url_len) {
     uint32_t difference = (uint32_t)item->tail_len - (uint32_t)url_len; uint16_t result = 0;
     memcpy(&result, &difference, sizeof result); return result;

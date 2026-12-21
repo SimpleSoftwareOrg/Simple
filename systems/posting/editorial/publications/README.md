@@ -116,14 +116,22 @@ On the next `clock.tick`, the handler runs `publications_check_desk_post` (`post
 images, untypeable characters, or exceeds 8,192 bytes, it emits `editorial.pub_waits_person` with reason `5` and a
 metadata-only note (counts and field name only, never text), and the `clock.tick` fold pops the pending check once.
 
+## Shared rules package
+
+The reason texts, the reason-to-catalog mapping, and the transition rules live in
+`systems/posting/shared/posting_pub_rules`. `publications.h` includes its header and re-exports
+`publications_reason`, `publications_transition`, and their functions. `src/publications_rules.c`
+holds the event field bounds checks and pins the shared state, mode, actor, wait, and rejected
+constants against `editorial_catalog.h` with static asserts.
+
 ## Files
 
 | File | Content |
 |---|---|
-| `publications.h` | public types, reason codes, module descriptor, key, apply, and selectors |
+| `publications.h` | public types, module descriptor, key, apply, and selectors |
 | `src/publications_glue.h`, `src/publications_glue.c` | `ev_module`, fold thunks, selector |
 | `src/publications_key.c` | SHA-256 key derivation and hash index |
-| `src/publications_rules.c` | transition table, actor checks, field bounds, reason text |
+| `src/publications_rules.c` | field bounds checks and catalog value static asserts |
 | `src/publications_fold.c` | event folds with stored-value bounds checks |
 | `src/publications_apply.c` | checked transitions emitting `pub_*` or `editorial.rejected` |
 | `src/publications_desk.c` | builds and checks a desk channel post through `posting_desk_json` |
