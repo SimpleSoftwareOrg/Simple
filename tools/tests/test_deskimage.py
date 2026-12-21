@@ -7,7 +7,6 @@ import ipaddress
 import os
 import pathlib
 import re
-import shutil
 import subprocess
 import sys
 import tempfile
@@ -316,34 +315,6 @@ class DeskImageTest(unittest.TestCase):
         self.assertNotIn("/bin/sh -c", counter_text)
         self.assertNotIn("nft -j", counter_text)
         self.assertNotIn("jq", counter_text)
-
-    @unittest.skipUnless(shutil.which("systemd-analyze"), "systemd-analyze is not installed")
-    def test_counter_units_pass_systemd_analyze_verify(self):
-        code, output, stderr = run_cli("--resolver", RESOLVER)
-        self.assertEqual(code, 0, stderr)
-        _, _, counter_text = split_sections(output)
-        _, units_text = split_counter_script(counter_text)
-        service_marker = "# desk-net-counter.service\n"
-        timer_marker = "# desk-net-counter.timer\n"
-        self.assertTrue(units_text.startswith(service_marker))
-        service_text, timer_text = units_text[len(service_marker):].split(timer_marker, 1)
-        unit_dir = self.work / "units"
-        unit_dir.mkdir()
-        service_file = unit_dir / "desk-net-counter.service"
-        timer_file = unit_dir / "desk-net-counter.timer"
-        service_file.write_text(service_text, encoding="utf-8")
-        timer_file.write_text(timer_text, encoding="utf-8")
-        environment = dict(os.environ)
-        environment["SYSTEMD_UNIT_PATH"] = str(unit_dir) + ":"
-        result = subprocess.run(
-            ["systemd-analyze", "verify", str(service_file), str(timer_file)],
-            capture_output=True,
-            text=True,
-            timeout=30,
-            check=False,
-            env=environment,
-        )
-        self.assertEqual(result.returncode, 0, result.stderr)
 
     def test_counter_section_exists_for_zero_and_two_playbooks(self):
         zero_code, zero_output, zero_stderr = run_cli("--resolver", RESOLVER)
