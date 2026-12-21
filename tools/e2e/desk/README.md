@@ -17,7 +17,7 @@ clock and randomness. It never links `systems/posting`.
 | `src/scene_club.c` | scripted club replies, request recording and report parsing |
 | `src/scene_util.c` | JSON key extraction, key-run extraction and reply helpers |
 | `src/scene_run.c` | run loop, outcome text, event-file listing and selectors |
-| `tests/desk_e2e_test.c` | the five named cases, club-form proof, determinism and pacing |
+| `tests/desk_e2e_test.c` | the six named cases, club-form proof, determinism and pacing |
 | `tests/desk_scene_parse_fuzz.c` | fuzz target for the JSON and key-run parsers |
 
 ## Fixture
@@ -26,11 +26,11 @@ The playbook is `apps/desk/root/tests/desk_test_site.pb`, embedded by `//apps/de
 pins its SHA-256 literal:
 
 ```
-723c704451013e835be8f2d513384e4db23b2304f73fba61111098ec8599b533
+14981046a67859eb67af3731a6e8ed3b93f5738fd2fd8c573e59825afccb2b45
 ```
 
 It has three text fields (`title`, `event_date`, `body_text`), a preview step before the submit gate, and a read-back
-step. The blob field object is:
+step. The `title_focused` screen names the non-default `no_blocker` question. The blob field object is:
 
 ```
 {"title":"Show 1","body_text":"Doors 20:00","event_date":"2027-03-14"}
@@ -64,10 +64,11 @@ JSON-RPC envelope whose text content is:
 | `landmark_failed` | a failed landmark before typing stops with `stopped`/`signin`, sends no input and stops the site |
 | `kill_after_submit` | an app restart between submit and report causes no second submit and one `unknown` report with `submitted=true` |
 | `prepare_only` | the run pauses at the gate with no submit, reports `stopped`/`gate`, and awaits a person |
+| `no_default_question` | the `title_focused` screen names `no_blocker`; the verifier answers only `no_blocker` for that step and returns `unavailable` for the default `screen_matches`, and the run reports `live` |
 
 ## Determinism and pacing
 
-For each of the five cases the test runs the scene twice with seed 42 and compares the sorted SHA-256 listing of
+For each of the six cases the test runs the scene twice with seed 42 and compares the sorted SHA-256 listing of
 `data/events.raw` and `blobs/` byte for byte. It then runs seed 99 and checks that the outcome text (report fields,
 run state, site state and request counts) is identical while the QMP recording differs, proving pacing follows the
 seed without changing the outcome. The listing must contain `data/events.raw`.
@@ -82,11 +83,11 @@ hashes identify screens for the scripted verifier.
 
 ## Proof
 
-`//tools/e2e/desk:desk_e2e_test` runs the eight tests (five named cases, scripted club bytes, same bytes each case,
+`//tools/e2e/desk:desk_e2e_test` runs the nine tests (six named cases, scripted club bytes, same bytes each case,
 second seed pacing). `//tools/e2e/desk:desk_scene_parse_fuzz` fuzzes the key-run, JSON-string and renew-reply
 helpers.
 
-Wall time of `desk_e2e_test --seed 1` on the development machine (all eight tests, 171 assertions), measured over
+Wall time of `desk_e2e_test --seed 1` on the development machine (all nine tests), measured over
 three runs with the built binaries:
 
 | Build | Runs | Median |

@@ -1,7 +1,8 @@
 # desk root and `desk_worker`
 
 `apps/desk/root` parses and validates host settings, opens the production POSIX world (or a simulated world
-in tests), replays `events.raw` before running any driver, and runs `desk_app_turn`.
+in tests), replays `events.raw` before running any driver, and runs `desk_app_turn`. The end-to-end scenario
+lives in `tools/e2e/desk`.
 
 ## Commands
 

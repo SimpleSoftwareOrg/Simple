@@ -76,7 +76,8 @@ enum {
     DESK_SCENE_CASE_LANDMARK_FAILED = 2,
     DESK_SCENE_CASE_KILL_AFTER_SUBMIT = 3,
     DESK_SCENE_CASE_PREPARE_ONLY = 4,
-    DESK_SCENE_CASE_COUNT = 5
+    DESK_SCENE_CASE_NO_DEFAULT_QUESTION = 5,
+    DESK_SCENE_CASE_COUNT = 6
 };
 
 typedef struct desk_scene_club_req {
@@ -144,6 +145,7 @@ typedef struct desk_scene {
     uint8_t readback_screen;
     uint8_t job_flags;
     uint8_t preview_pushed;
+    uint8_t strict_step_question;
     uint8_t claim_served;
     uint8_t lock_file_present;
     uint8_t restarted;

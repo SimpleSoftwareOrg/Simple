@@ -86,10 +86,24 @@ static qmp_io_rc desk_kit_qmp_connect(void *context, core_str_t socket_path) {
     return qmpsim_connect(&kit->qmp, socket_path);
 }
 
+static void desk_kit_note_qmp_site(desk_root_kit *kit, const char *text, size_t len) {
+    const run_state *run;
+    if (!desk_kit_has_bytes(text, len, "input-send-event") &&
+        !desk_kit_has_bytes(text, len, "screendump")) {
+        return;
+    }
+    run = desk_app_selector_state(&kit->app, kit->app.sel_run, NULL);
+    if (run == NULL || !run_is_active(run)) return;
+    if (kit->qmp_input_site_count >= DESK_KIT_QMP_SITES_MAX) return;
+    kit->qmp_input_sites[kit->qmp_input_site_count] = run->active_site_id;
+    kit->qmp_input_site_count++;
+}
+
 static qmp_io_rc desk_kit_qmp_send(void *context, const void *buf, size_t len, size_t *sent) {
     desk_root_kit *kit = context;
     const char *text = buf;
     uint64_t cmd_id = desk_kit_parse_cmd_id(text, len);
+    desk_kit_note_qmp_site(kit, text, len);
     kit->qmp_send_seen++;
     kit->qmp_cmd_count++;
     if (desk_kit_has_bytes(text, len, "\"screendump\"")) desk_kit_write_fake_shot(kit, text, len);
@@ -124,10 +138,15 @@ const qmp_port_ops desk_kit_qmp_ops = {
 };
 
 static void desk_kit_record_req(desk_root_kit *kit, const https_wire *wire) {
+    const run_state *run;
     if (kit->club_req_count >= DESK_KIT_CLUB_REQS_MAX) return;
     desk_kit_club_req *rec = &kit->club_reqs[kit->club_req_count];
+    run = desk_app_selector_state(&kit->app, kit->app.sel_run, NULL);
     rec->body_len = desk_kit_u32_of(wire->body.len, DESK_KIT_CLUB_BODY_MAX);
     rec->auth_len = desk_kit_u32_of(wire->authorization.len, DESK_KIT_CLUB_AUTH_MAX);
+    rec->run_active = run != NULL && run_is_active(run) ? 1u : 0u;
+    rec->active_site_id = run != NULL && run_is_active(run) ? run->active_site_id : 0u;
+    rec->req_pad = 0u;
     if (rec->body_len > 0u) memcpy(rec->body, wire->body.ptr, rec->body_len);
     if (rec->auth_len > 0u) memcpy(rec->auth, wire->authorization.ptr, rec->auth_len);
 }

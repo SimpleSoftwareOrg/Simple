@@ -35,6 +35,7 @@ enum {
     DESK_KIT_CLUB_BODY_MAX = 4096,
     DESK_KIT_CLUB_AUTH_MAX = 256,
     DESK_KIT_QMP_STEPS_MAX = 8,
+    DESK_KIT_QMP_SITES_MAX = 1024,
     DESK_KIT_SITE_ID = 1,
     DESK_KIT_HASH_SEED = 17,
     DESK_KIT_LOCK_UID = 1001
@@ -51,6 +52,9 @@ typedef struct desk_kit_club_reply {
 typedef struct desk_kit_club_req {
     uint32_t body_len;
     uint32_t auth_len;
+    uint16_t active_site_id;
+    uint8_t run_active;
+    uint8_t req_pad;
     char body[DESK_KIT_CLUB_BODY_MAX];
     char auth[DESK_KIT_CLUB_AUTH_MAX];
 } desk_kit_club_req;
@@ -89,6 +93,8 @@ typedef struct desk_root_kit {
     qmpsim_step qmp_reply_step;
     char qmp_record[DESK_KIT_QMP_LOG_CAP];
     char qmp_line_buf[256];
+    uint16_t qmp_input_sites[DESK_KIT_QMP_SITES_MAX];
+    uint32_t qmp_input_site_count;
     uint32_t qmp_cmd_count;
     uint32_t qmp_cmds_before_close;
     uint32_t qmp_close_armed;

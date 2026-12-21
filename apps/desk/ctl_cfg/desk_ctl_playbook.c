@@ -63,11 +63,10 @@ static uint32_t desk_pb_ticks_of(uint32_t wait_ms) {
 }
 
 static uint8_t desk_pb_screen_qid(const playbook_screen_t *screen) {
-    for (uint8_t idx = 0u; idx < screen->check_count && idx < PLAYBOOK_CHECKS_MAX; idx++) {
-        if (screen->checks[idx].kind == PLAYBOOK_CHECK_MODEL &&
-            screen->checks[idx].qid <= WORK_QID_MAX) {
-            return screen->checks[idx].qid;
-        }
+    const playbook_check_t *model = &screen->checks[PLAYBOOK_CHECK_MODEL];
+    if (model->present != 0u && model->kind == PLAYBOOK_CHECK_MODEL &&
+        model->qid <= WORK_QID_MAX) {
+        return model->qid;
     }
     return WORK_QID_NONE;
 }

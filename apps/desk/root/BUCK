@@ -119,6 +119,12 @@ c_test(
     ],
 )
 
+c_test(
+    name = "desk_root_sites_test",
+    srcs = ["tests/desk_root_sites_test.c"],
+    deps = _TEST_DEPS,
+)
+
 c_fuzz(
     name = "desk_root_args_fuzz",
     srcs = ["tests/desk_root_args_fuzz.c"],
