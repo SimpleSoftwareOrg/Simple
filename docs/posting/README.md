@@ -75,7 +75,7 @@ Eight notes below cover the design; parts of `systems/posting`, `systems/desk`, 
 | `lib/io/qmp` | Non-blocking Unix-socket QMP client port |
 | `lib/sim/qmpsim` | Simulated QMP peer behind `qmp_port` |
 | `tools/postshadow` | Read-only shadow comparison tool for posting drafts against exports |
-| `tools/deskimage.py` | `nftables` and `dnsmasq` allow-list generator from canonical playbooks |
+| `tools/deskimage` | C tool: `nftables` and `dnsmasq` allow-list generator from canonical playbooks |
 | `systems/venue/calendar/catalog` | Calendar content entries (kinds 4121..4127) and `calendar_table` tool row 3 |
 | `systems/venue/shared/venue_calendar_content` | 64-slot `venue.calendar_content` shared selector |
 | `systems/venue/calendar/calendar_view` | `get_event_content` view handler for `calendar.content_answered` |

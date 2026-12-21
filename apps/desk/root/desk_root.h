@@ -88,6 +88,8 @@ typedef struct desk_root_world {
 void desk_root_defaults(desk_root_settings *settings);
 bool desk_root_parse_args(int32_t count, char **words, desk_root_settings *out, core_buf_t *why);
 bool desk_root_validate_settings(const desk_root_settings *settings, core_buf_t *why);
+int32_t desk_root_check_modes(desk_root_world *world, const desk_root_settings *settings);
+desk_ctl_stat_port desk_root_stat_port(void);
 desk_app_rc desk_root_open_app(desk_root_world *world, desk_app *app, desk_app_memory *memory,
                                const desk_root_settings *settings);
 desk_app_rc desk_root_open_ctl(desk_root_world *world, desk_app *app, desk_ctl_state *ctl,

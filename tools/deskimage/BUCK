@@ -1,0 +1,94 @@
+load("@gate//rules:c.bzl", "c_binary", "c_embed", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "deskimage_lib",
+    srcs = [
+        "src/deskimage_api.c",
+        "src/deskimage_args.c",
+        "src/deskimage_hosts.c",
+        "src/deskimage_load.c",
+        "src/deskimage_playbook_early.c",
+        "src/deskimage_playbook_fields.c",
+        "src/deskimage_playbook_late.c",
+        "src/deskimage_playbook_lines.c",
+        "src/deskimage_playbook_sections.c",
+        "src/deskimage_render.c",
+        "src/deskimage_run.c",
+    ],
+    headers = [
+        "deskimage.h",
+        "src/deskimage_internal.h",
+    ],
+    deps = [
+        "//lib/io/posix_fs:posix_fs",
+    ],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//tools/deskimage/base:base",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_binary(
+    name = "deskimage",
+    srcs = ["src/deskimage_main.c"],
+    deps = [":deskimage_lib"],
+)
+
+c_embed(name = "fixture_site_a", src = "tests/fixtures/site_a.playbook", symbol = "deskimage_fixture_site_a", max_bytes = 4096)
+
+c_embed(name = "fixture_site_b", src = "tests/fixtures/site_b.playbook", symbol = "deskimage_fixture_site_b", max_bytes = 4096)
+
+c_embed(name = "fixture_expected_two", src = "tests/fixtures/expected_two_playbooks.txt", symbol = "deskimage_fixture_expected_two", max_bytes = 8192)
+
+c_library(
+    name = "deskimage_test_kit",
+    srcs = ["tests/deskimage_kit.c"],
+    headers = [
+        "tests/deskimage_kit.h",
+        "tests/deskimage_assert.h",
+    ],
+    exported_deps = [
+        ":deskimage_lib",
+    ],
+)
+
+_DESKIMAGE_TEST_DEPS = [
+    ":deskimage_test_kit",
+    ":fixture_site_a",
+    ":fixture_site_b",
+    ":fixture_expected_two",
+]
+
+c_test(
+    name = "deskimage_cli_test",
+    srcs = [
+        "tests/deskimage_assert.c",
+        "tests/deskimage_cli_test.c",
+    ],
+    deps = _DESKIMAGE_TEST_DEPS,
+)
+
+c_test(
+    name = "deskimage_format_test",
+    srcs = [
+        "tests/deskimage_assert.c",
+        "tests/deskimage_format_test.c",
+    ],
+    deps = _DESKIMAGE_TEST_DEPS,
+)
+
+c_test(
+    name = "deskimage_validate_test",
+    srcs = [
+        "tests/deskimage_assert.c",
+        "tests/deskimage_validate_test.c",
+    ],
+    deps = _DESKIMAGE_TEST_DEPS,
+)
+
+c_fuzz(
+    name = "deskimage_playbook_fuzz",
+    srcs = ["tests/deskimage_playbook_fuzz.c"],
+    deps = [":deskimage_lib"],
+)

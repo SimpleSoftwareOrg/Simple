@@ -1,0 +1,14 @@
+load("@gate//rules:c.bzl", "c_library")
+
+c_library(
+    name = "base",
+    srcs = [
+        "src/deskimage_address.c",
+        "src/deskimage_error.c",
+        "src/deskimage_hostname.c",
+        "src/deskimage_text.c",
+    ],
+    headers = ["deskimage_base.h"],
+    exported_deps = ["//lib/base/core:core"],
+    visibility = ["PUBLIC"],
+)
