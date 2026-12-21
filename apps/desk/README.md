@@ -126,13 +126,16 @@ Two seams remain worked around inside `apps/desk`; seams 2, 3, 4, 5, 6, 7, 9, 10
 
 - `desk_worker status --status PATH` prints the status file written atomically by the worker (mode `0600`).
   It opens no event log, blob store, socket, credentials file, spool directory, or network.
-- `desk_worker clear SITE --spool DIR` writes one request file atomically (mode `0600`) to a `0700` spool
-  directory and exits. It opens only that directory.
+- `desk_worker clear SITE --spool DIR`, `rest SITE MINUTES --spool DIR`, `enable SITE --spool DIR`, and
+  `disable SITE --spool DIR` each write one request file atomically (mode `0600`) to a `0700` spool
+  directory and exit. Each opens only that directory.
 - A settings file (`--settings PATH`) loads playbooks (checked by SHA-256), read-back scripts, hours, rest,
   step classes, retention, verifier timeout, read-back wait, club config, console settings, landmarks,
   input caps, frame, seed, and screen size. Only differing values emit events.
-- `systems/desk` has no per-site enable/disable or per-site rest duration entry, so no `rest` or
-  `enable`/`disable` CLI mode is added; `site_hours` and `site_rest` are global.
+- `site_hours` and `site_rest` remain global defaults; per-site `rest`, `enable`, and `disable` requests
+  append `work.site_rested` or `work.site_enabled_set` for one site.
+- The status file shows per site `enabled`, `resting_until_utc`, `rest_length_s`, and `warnings_7d`, plus
+  `last_control_site`, `last_control_command`, `last_control_outcome`, and `last_control_reason`.
 
 See [root/README.md](root/README.md) for step-by-step operation.
 

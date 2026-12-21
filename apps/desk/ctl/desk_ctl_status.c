@@ -150,31 +150,46 @@ static void desk_st_put_site_str(core_buf_t *out, core_str_t name, const char *f
     core_buf_put_char(out, '\n');
 }
 
-static uint64_t desk_st_site_rest_sec(const desk_app *app, const uint8_t site_key[WORK_HASH_BYTES],
-                                      int64_t now_us) {
-    site_rest_site_info info = {0};
+static void desk_st_get_site(const desk_app *app, const uint8_t site_key[WORK_HASH_BYTES],
+                             int64_t now_us, site_rest_site_info *info) {
     const site_rest_state *srest = desk_app_selector_state(app, app->sel_site_rest, NULL);
-    if (srest == NULL || !site_rest_get_site(srest, site_key, now_us, &info)) return 0u;
-    if (info.resting == 0u || info.rest_until_us <= 0) return 0u;
-    return (uint64_t)(info.rest_until_us / INT64_C(1000000));
+    memset(info, 0, sizeof *info);
+    if (srest == NULL || !site_rest_get_site(srest, site_key, now_us, info)) {
+        info->enabled = 1u;
+    }
+}
+
+static uint64_t desk_st_site_rest_sec(const site_rest_site_info *info) {
+    if (info->resting == 0u || info->rest_until_us <= 0) return 0u;
+    return (uint64_t)(info->rest_until_us / INT64_C(1000000));
+}
+
+static void desk_st_put_site_rest(core_buf_t *out, core_str_t name,
+                                  const site_rest_site_info *info) {
+    desk_st_put_site_u64(out, name, "resting_until_utc", desk_st_site_rest_sec(info));
+    desk_st_put_site_u64(out, name, "rest_length_s", (uint64_t)info->rest_length_s);
+    desk_st_put_site_u64(out, name, "warnings_7d", (uint64_t)info->warnings_7d);
+}
+
+static uint64_t desk_st_open_since(const site_rest_item_info *open_item) {
+    if (open_item == NULL || open_item->opened_time_us <= 0) return 0u;
+    return (uint64_t)(open_item->opened_time_us / INT64_C(1000000));
 }
 
 static void desk_st_put_site_state(const desk_app *app, desk_ctl_state *ctl,
                                    const desk_st_site_req *req, core_buf_t *out) {
     uint8_t site_key[WORK_HASH_BYTES];
     const site_rest_item_info *open_item;
+    site_rest_site_info info;
     char hex_buf[65];
-    uint64_t stop_s = 0u;
     site_rest_site_key(req->site_id, site_key);
+    desk_st_get_site(app, site_key, req->now_us, &info);
     open_item = desk_st_find_open(ctl, req->open_count, site_key);
-    if (open_item != NULL && open_item->opened_time_us > 0) {
-        stop_s = (uint64_t)(open_item->opened_time_us / INT64_C(1000000));
-    }
-    desk_st_put_site_u64(out, req->name, "resting_until_utc", desk_st_site_rest_sec(app, site_key, req->now_us));
+    desk_st_put_site_rest(out, req->name, &info);
     desk_st_put_site_str(out, req->name, "stopped", open_item != NULL ? "true" : "false");
     desk_st_put_site_str(out, req->name, "stop_reason",
                          open_item != NULL ? desk_st_stop_reason_name(open_item->stop_reason) : "none");
-    desk_st_put_site_u64(out, req->name, "stop_since_utc", stop_s);
+    desk_st_put_site_u64(out, req->name, "stop_since_utc", desk_st_open_since(open_item));
     desk_st_put_site_str(out, req->name, "evidence_hash",
                          open_item != NULL ? desk_st_find_evidence_hex(app, ctl, open_item->run_id, hex_buf)
                                            : "none");
@@ -183,7 +198,11 @@ static void desk_st_put_site_state(const desk_app *app, desk_ctl_state *ctl,
 static void desk_st_put_one_site(const desk_app *app, desk_ctl_state *ctl,
                                  const desk_st_site_req *req, core_buf_t *out) {
     const club_calls_state *club = desk_app_selector_state(app, app->sel_club_calls, NULL);
-    desk_st_put_site_str(out, req->name, "enabled", "true");
+    uint8_t site_key[WORK_HASH_BYTES];
+    site_rest_site_info info;
+    site_rest_site_key(req->site_id, site_key);
+    desk_st_get_site(app, site_key, req->now_us, &info);
+    desk_st_put_site_str(out, req->name, "enabled", info.enabled != 0u ? "true" : "false");
     desk_st_put_site_str(out, req->name, "in_hours", club_calls_hours_allow(club, req->now_us) ? "true" : "false");
     desk_st_put_site_state(app, ctl, req, out);
 }
@@ -243,6 +262,17 @@ static void desk_st_put_header(const desk_app *app, const desk_ctl_state *ctl, c
     desk_st_put_job(out, club, run);
 }
 
+static void desk_st_put_last_control(const desk_ctl_state *ctl, core_buf_t *out) {
+    desk_st_put_kv(out, "last_control_site",
+                   ctl->last_control_site[0] != '\0' ? ctl->last_control_site : "none");
+    desk_st_put_kv(out, "last_control_command",
+                   ctl->last_control_command[0] != '\0' ? ctl->last_control_command : "none");
+    desk_st_put_kv(out, "last_control_outcome",
+                   ctl->last_control_outcome[0] != '\0' ? ctl->last_control_outcome : "none");
+    desk_st_put_kv(out, "last_control_reason",
+                   ctl->last_control_reason[0] != '\0' ? ctl->last_control_reason : "none");
+}
+
 static void desk_st_put_outcomes(const desk_ctl_state *ctl, core_buf_t *out) {
     desk_st_put_i64(out, "last_claim_utc", ctl->obs.last_claim_utc);
     desk_st_put_kv(out, "last_claim_outcome", desk_st_claim_outcome_name(ctl->obs.last_claim_outcome));
@@ -258,6 +288,7 @@ static void desk_st_put_outcomes(const desk_ctl_state *ctl, core_buf_t *out) {
                    ctl->last_clear_outcome[0] != '\0' ? ctl->last_clear_outcome : "none");
     desk_st_put_kv(out, "last_clear_reason",
                    ctl->last_clear_reason[0] != '\0' ? ctl->last_clear_reason : "none");
+    desk_st_put_last_control(ctl, out);
 }
 
 static void desk_st_put_body(const desk_app *app, desk_ctl_state *ctl,

@@ -30,6 +30,8 @@ evtest_rc site_rest_bench_run_ended(uint32_t run_id, uint8_t result, uint8_t sto
 evtest_rc site_rest_bench_run_ended_at(uint32_t run_id, uint8_t result, uint8_t stop_reason, int64_t time_us);
 evtest_rc site_rest_bench_readback_ended(uint32_t run_id, uint8_t stop_reason, uint8_t next_action, int64_t time_us);
 evtest_rc site_rest_bench_clear(uint8_t site_seed, uint32_t person_id, uint8_t stop_reason, int64_t time_us);
+evtest_rc site_rest_bench_set_enabled(uint8_t site_seed, uint8_t enabled, int64_t time_us);
+evtest_rc site_rest_bench_rest_site(uint8_t site_seed, uint32_t minutes, int64_t time_us);
 evtest_rc site_rest_bench_tick(int64_t time_us);
 evtest_rc site_rest_bench_clock_tick(int64_t time_us);
 

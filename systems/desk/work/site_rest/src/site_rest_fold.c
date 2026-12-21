@@ -25,13 +25,19 @@ void site_rest_state_on_run_started(site_rest_state *state, const ev_head *head,
 static void site_rest_apply_stop_rest(const site_rest_state *state, site_rest_site *site,
                                       int64_t time_us, const work_person_needed *info) {
     uint32_t rest_s;
+    site_rest_rest_spec spec;
     if (info->stop_reason > WORK_STOP_MAX) return;
-    rest_s = site_rest_is_warning_stop(info->stop_reason) ?
-        site_rest_effective_warn_s(state) : site_rest_effective_other_s(state);
-    if (rest_s > 0u) {
-        site_rest_extend_rest(site, site_rest_add_sec_sat(time_us, rest_s),
-                              info->stop_reason, info->run_id);
+    if (site_rest_is_warning_stop(info->stop_reason)) {
+        rest_s = site_rest_next_warning_rest_s(state, site, time_us);
+        site_rest_record_warning(site, time_us, rest_s);
+    } else {
+        rest_s = site_rest_effective_other_s(state);
     }
+    if (rest_s == 0u) return;
+    spec = (site_rest_rest_spec){.until_us = site_rest_add_sec_sat(time_us, rest_s),
+                                 .rest_length_s = rest_s, .run_id = info->run_id,
+                                 .stop_reason = info->stop_reason};
+    site_rest_extend_rest(site, &spec);
 }
 
 void site_rest_state_on_run_ended(site_rest_state *state, const ev_head *head,
@@ -123,6 +129,27 @@ static void site_rest_write_item(site_rest_state *state, site_rest_item *item,
     item->used = 1u;
 }
 
+static uint32_t site_rest_span_sec(int64_t until_us, int64_t from_us) {
+    int64_t delta;
+    if (from_us < 0 || until_us <= from_us) return 0u;
+    delta = until_us - from_us;
+    if (delta / (int64_t)SITE_REST_USEC_PER_SEC > (int64_t)UINT32_MAX) return UINT32_MAX;
+    return site_rest_u32_from_u64((uint64_t)(delta / (int64_t)SITE_REST_USEC_PER_SEC));
+}
+
+static void site_rest_apply_person_rest(site_rest_site *site, const ev_head *head,
+                                        const work_person_needed *event) {
+    site_rest_rest_spec spec;
+    if (event->rest_until_us <= 0) return;
+    spec = (site_rest_rest_spec){
+        .until_us = event->rest_until_us,
+        .rest_length_s = site_rest_span_sec(event->rest_until_us, head->time_us),
+        .run_id = event->run_id,
+        .stop_reason = event->stop_reason,
+    };
+    site_rest_extend_rest(site, &spec);
+}
+
 void site_rest_state_on_person_needed(site_rest_state *state, const ev_head *head,
                                       const work_person_needed *event) {
     site_rest_site *site;
@@ -134,9 +161,7 @@ void site_rest_state_on_person_needed(site_rest_state *state, const ev_head *hea
     item = site_rest_alloc_item(state);
     if (item == NULL) return;
     site_rest_write_item(state, item, head->time_us, event);
-    if (event->rest_until_us > 0) {
-        site_rest_extend_rest(site, event->rest_until_us, event->stop_reason, event->run_id);
-    }
+    site_rest_apply_person_rest(site, head, event);
 }
 
 void site_rest_state_on_site_cleared(site_rest_state *state, const ev_head *head,
@@ -152,4 +177,33 @@ void site_rest_state_on_site_cleared(site_rest_state *state, const ev_head *head
             item->stop_reason == event->stop_reason;
         if (same_site && match_reason) memset(item, 0, sizeof *item);
     }
+}
+
+void site_rest_state_on_enabled_set(site_rest_state *state, const ev_head *head,
+                                    const work_site_enabled_set *event) {
+    site_rest_site *site;
+    if (event->person_id == 0u || event->enabled > 1u) return;
+    if (event->changed_time_us <= 0) return;
+    site = site_rest_alloc_site(state, event->site_key, head->time_us);
+    if (site == NULL) return;
+    site->enabled = event->enabled;
+}
+
+void site_rest_state_on_rested(site_rest_state *state, const ev_head *head,
+                               const work_site_rested *event) {
+    site_rest_site *site;
+    site_rest_rest_spec spec;
+    int64_t span_us;
+    uint32_t rest_s;
+    if (event->person_id == 0u || event->requested_time_us <= 0) return;
+    if (event->rest_until_us <= event->requested_time_us) return;
+    span_us = event->rest_until_us - event->requested_time_us;
+    if (span_us > (int64_t)SITE_REST_WARN_CAP_S * (int64_t)SITE_REST_USEC_PER_SEC) return;
+    rest_s = site_rest_u32_from_u64((uint64_t)(span_us / (int64_t)SITE_REST_USEC_PER_SEC));
+    if (rest_s == 0u) return;
+    site = site_rest_alloc_site(state, event->site_key, head->time_us);
+    if (site == NULL) return;
+    spec = (site_rest_rest_spec){.until_us = event->rest_until_us, .rest_length_s = rest_s,
+                                 .run_id = 0u, .stop_reason = WORK_STOP_NONE};
+    site_rest_extend_rest(site, &spec);
 }

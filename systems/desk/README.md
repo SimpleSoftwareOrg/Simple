@@ -16,7 +16,8 @@ It accepts only narrow posting intents and never runs code or agents inside the 
   - `verify` — closed preview checks with verifier deadline, single-use submit gate, prepare-only and dry-run,
     read-back deferred across restart while locked (bounded wait, never resubmits), `clock.tick`/`wake`.
   - `evidence` — per-run index of frames and verifier exchanges, retention sweep on `clock.tick`/`wake`.
-  - `site_rest` — per-site rest, person-needed items, UTC working hours, minimum run gap.
+  - `site_rest` — per-site warning rest (24 h base, doubling within 7 days up to 30 days), person rest and
+    enable/disable switch, person-needed items, UTC working hours, minimum run gap.
   - `club_calls` — MCP client for club `desk_claim`, `desk_report`, and `desk_renew` over `outcall.queue`;
     stages `work.club_job_content`, reports `work.club_fail_detail` reasons, wakes on unlock and monitor up.
   - `content_bind` — fetches text/media blobs as `outcall` service `2` (`desk_blob`), verifies hash and length,
@@ -104,7 +105,8 @@ Legacy `work.tick` and `guest.console_tick` remain wired and folded so older sto
 - Club job boundary and operator (in): `work.playbook_loaded`, `work.readback_loaded`,
   `work.step_classes_set`, `work.retention_set`, `work.site_rest_set`, `work.site_hours_set`,
   `work.run_wanted`, `work.typed_content`, `work.preview_fields`, `work.readback_address`,
-  `work.site_cleared`, `work.readback_wait_set`, `work.verify_timeout_set`, `work.club_config_set`.
+  `work.site_cleared`, `work.site_enabled_set`, `work.site_rested`, `work.readback_wait_set`,
+  `work.verify_timeout_set`, `work.club_config_set`.
 - Club HTTPS driver and clocks (in): `work.clock_tick`, `guest.clock_tick`, `work.io_blob_stored`,
   `work.outcall_answered`.
 - Club job boundary and operator (out): `guest.console_unlocked`, `guest.console_stop_requested`,
@@ -133,6 +135,8 @@ Legacy `work.tick` and `guest.console_tick` remain wired and folded so older sto
   restart (`EV_KIND_STARTED`) emits it if no read-back playbook was loaded.
 - `work.site_rest` keys by `site_id` (little-endian in bytes 0..1 of `site_key`) because neither
   `lib/fmt/playbook` nor `docs/posting/playbooks.md` carries a site id in playbooks.
+- A disabled site's `work.run_wanted` is refused with `WORK_START_DISABLED` before a run starts; the club claim
+  itself is site-agnostic, so a job already claimed for a disabled site is reported stopped, not run.
 - Not built yet: custom HTTP headers in `outcall.request`, verifier outside call, landmark checker,
   crop/`locate_control` lookup, `hash`/`crop` screen checks, automatic playbook
   text conversion from `lib/fmt/playbook`, club-side `desk_blob` action, and images above `1048576` bytes.

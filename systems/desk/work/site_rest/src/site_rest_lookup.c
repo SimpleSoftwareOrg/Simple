@@ -79,6 +79,65 @@ uint32_t site_rest_effective_gap_s(const site_rest_state *state) {
     return state->run_gap_s;
 }
 
+static bool site_rest_within_window(int64_t now_us, int64_t then_us, uint32_t window_s) {
+    int64_t window_us;
+    if (then_us <= 0 || now_us < then_us) return false;
+    window_us = (int64_t)window_s * (int64_t)SITE_REST_USEC_PER_SEC;
+    return now_us - then_us <= window_us;
+}
+
+uint32_t site_rest_u32_from_u64(uint64_t value) {
+    uint32_t out = 0u;
+    memcpy(&out, &value, sizeof out);
+    return out;
+}
+
+static uint8_t site_rest_u8_from_u32(uint32_t value) {
+    uint8_t out = 0u;
+    memcpy(&out, &value, sizeof out);
+    return out;
+}
+
+uint32_t site_rest_next_warning_rest_s(const site_rest_state *state, const site_rest_site *site,
+                                       int64_t time_us) {
+    uint32_t base = site_rest_effective_warn_s(state);
+    uint64_t doubled;
+    if (site == NULL || site->has_warning == 0u) return base;
+    if (!site_rest_within_window(time_us, site->last_warning_time_us, SITE_REST_WARN_WINDOW_S)) {
+        return base;
+    }
+    if (site->last_warning_rest_s == 0u) return base;
+    doubled = (uint64_t)site->last_warning_rest_s * 2u;
+    if (doubled > SITE_REST_WARN_CAP_S) return SITE_REST_WARN_CAP_S;
+    return site_rest_u32_from_u64(doubled);
+}
+
+void site_rest_record_warning(site_rest_site *site, int64_t time_us, uint32_t rest_s) {
+    uint32_t slot;
+    if (site == NULL) return;
+    slot = (uint32_t)site->warning_cursor % SITE_REST_WARNING_SLOTS;
+    site->warning_times_us[slot] = time_us;
+    site->warning_cursor = site_rest_u8_from_u32((slot + 1u) % SITE_REST_WARNING_SLOTS);
+    if (site->warning_count < SITE_REST_WARNING_SLOTS) site->warning_count += 1u;
+    site->last_warning_time_us = time_us;
+    site->last_warning_rest_s = rest_s;
+    site->has_warning = 1u;
+}
+
+uint32_t site_rest_count_recent_warnings(const site_rest_site *site, int64_t now_us) {
+    uint32_t total = 0u;
+    uint32_t slots;
+    if (site == NULL) return 0u;
+    slots = site->warning_count > SITE_REST_WARNING_SLOTS ? SITE_REST_WARNING_SLOTS
+                                                           : (uint32_t)site->warning_count;
+    for (uint32_t index = 0u; index < slots; index++) {
+        if (site_rest_within_window(now_us, site->warning_times_us[index], SITE_REST_WARN_WINDOW_S)) {
+            total += 1u;
+        }
+    }
+    return total;
+}
+
 site_rest_site *site_rest_find_site(site_rest_state *state, const uint8_t site_key[WORK_HASH_BYTES]) {
     for (uint32_t index = 0; index < SITE_REST_MAX_SITES; index++) {
         if (state->sites[index].used != 0u &&
@@ -141,6 +200,7 @@ site_rest_site *site_rest_alloc_site(site_rest_state *state, const uint8_t site_
     memset(slot, 0, sizeof *slot);
     memcpy(slot->site_key, site_key, WORK_HASH_BYTES);
     slot->order_rank = site_rest_next_order(&state->next_site_order);
+    slot->enabled = 1u;
     slot->used = 1u;
     return slot;
 }
@@ -216,11 +276,13 @@ bool site_rest_has_matching_open(const site_rest_state *state,
     return site_rest_find_open_item(state, site_key, stop_reason) != NULL;
 }
 
-void site_rest_extend_rest(site_rest_site *site, int64_t until_us, uint8_t stop_reason, uint32_t run_id) {
-    if (site->has_rest == 0u || until_us > site->rest_until_us) {
-        site->rest_until_us = until_us;
-        site->rest_stop_reason = stop_reason;
-        site->rest_run_id = run_id;
+void site_rest_extend_rest(site_rest_site *site, const site_rest_rest_spec *spec) {
+    if (site == NULL || spec == NULL) return;
+    if (site->has_rest == 0u || spec->until_us > site->rest_until_us) {
+        site->rest_until_us = spec->until_us;
+        site->rest_length_s = spec->rest_length_s;
+        site->rest_stop_reason = spec->stop_reason;
+        site->rest_run_id = spec->run_id;
         site->has_rest = 1u;
     }
 }

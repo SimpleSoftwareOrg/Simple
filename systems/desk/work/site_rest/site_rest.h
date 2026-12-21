@@ -10,7 +10,10 @@
 enum {
     SITE_REST_MAX_SITES = 32,
     SITE_REST_MAX_ITEMS = 256,
-    SITE_REST_MAX_RUNS = 64
+    SITE_REST_MAX_RUNS = 64,
+    SITE_REST_WARNING_SLOTS = 16,
+    SITE_REST_WARN_CAP_S = 2592000,
+    SITE_REST_WARN_WINDOW_S = 604800
 };
 
 enum {
@@ -24,12 +27,21 @@ typedef struct site_rest_site {
     uint8_t site_key[WORK_HASH_BYTES];
     int64_t rest_until_us;
     int64_t last_run_end_us;
+    int64_t last_warning_time_us;
+    int64_t warning_times_us[SITE_REST_WARNING_SLOTS];
     uint64_t order_rank;
     uint32_t rest_run_id;
+    uint32_t rest_length_s;
+    uint32_t last_warning_rest_s;
     uint8_t rest_stop_reason;
     uint8_t has_rest;
     uint8_t has_last_run_end;
     uint8_t used;
+    uint8_t enabled;
+    uint8_t has_warning;
+    uint8_t warning_cursor;
+    uint8_t warning_count;
+    uint8_t reserved[4];
 } site_rest_site;
 
 typedef struct site_rest_item {
@@ -89,12 +101,15 @@ typedef struct site_rest_site_info {
     uint32_t active_run_id;
     uint32_t wait_run_id;
     uint32_t open_item_count;
+    uint32_t rest_length_s;
+    uint32_t warnings_7d;
     uint8_t state_code;
     uint8_t wait_stop_reason;
     uint8_t resting;
     uint8_t active;
     uint8_t has_last_run_end;
-    uint8_t reserved[7];
+    uint8_t enabled;
+    uint8_t reserved[6];
 } site_rest_site_info;
 
 typedef struct site_rest_item_info {
@@ -123,6 +138,7 @@ bool site_rest_hours_enabled(const site_rest_state *state);
 uint16_t site_rest_work_start_min(const site_rest_state *state);
 uint16_t site_rest_work_end_min(const site_rest_state *state);
 bool site_rest_is_warning_stop(uint8_t stop_reason);
+bool site_rest_site_enabled(const site_rest_state *state, const uint8_t site_key[WORK_HASH_BYTES]);
 
 extern const ev_module site_rest_module;
 

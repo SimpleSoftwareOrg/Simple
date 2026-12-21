@@ -29,6 +29,16 @@ _Static_assert(offsetof(work_site_start_refused, run_id) == 40, "site_start_refu
 _Static_assert(offsetof(work_site_start_refused, reason) == 44, "site_start_refused.reason at 44");
 _Static_assert(offsetof(work_site_start_refused, stop_reason) == 45, "site_start_refused.stop_reason at 45");
 _Static_assert(offsetof(work_site_start_refused, reserved) == 46, "site_start_refused.reserved at 46");
+_Static_assert(sizeof(work_site_enabled_set) == WORK_SITE_ENABLED_SET_BYTES, "site_enabled_set is 48 bytes");
+_Static_assert(offsetof(work_site_enabled_set, changed_time_us) == 32, "site_enabled_set.changed_time_us at 32");
+_Static_assert(offsetof(work_site_enabled_set, person_id) == 40, "site_enabled_set.person_id at 40");
+_Static_assert(offsetof(work_site_enabled_set, enabled) == 44, "site_enabled_set.enabled at 44");
+_Static_assert(offsetof(work_site_enabled_set, reserved) == 45, "site_enabled_set.reserved at 45");
+_Static_assert(sizeof(work_site_rested) == WORK_SITE_RESTED_BYTES, "site_rested is 56 bytes");
+_Static_assert(offsetof(work_site_rested, rest_until_us) == 32, "site_rested.rest_until_us at 32");
+_Static_assert(offsetof(work_site_rested, requested_time_us) == 40, "site_rested.requested_time_us at 40");
+_Static_assert(offsetof(work_site_rested, person_id) == 48, "site_rested.person_id at 48");
+_Static_assert(offsetof(work_site_rested, reserved) == 52, "site_rested.reserved at 52");
 
 static const ev_field work_site_rest_set_fields[] = {
     {.name = "warning_rest_s", .scalar = EV_U32, .offset = offsetof(work_site_rest_set, warning_rest_s),
@@ -88,6 +98,25 @@ static const ev_field work_site_start_refused_fields[] = {
     {.name = "reserved", .scalar = EV_U8, .role = EV_RESERVED, .offset = offsetof(work_site_start_refused, reserved), .count = 10},
 };
 
+static const ev_field work_site_enabled_set_fields[] = {
+    {.name = "site_key", .scalar = EV_U8, .offset = offsetof(work_site_enabled_set, site_key), .count = WORK_HASH_BYTES},
+    {.name = "changed_time_us", .scalar = EV_I64, .offset = offsetof(work_site_enabled_set, changed_time_us), .count = 1},
+    {.name = "person_id", .scalar = EV_U32, .offset = offsetof(work_site_enabled_set, person_id),
+     .count = 1, .bounded = true, .low = 1, .high = UINT32_MAX},
+    {.name = "enabled", .scalar = EV_U8, .offset = offsetof(work_site_enabled_set, enabled),
+     .count = 1, .bounded = true, .low = 0, .high = 1},
+    {.name = "reserved", .scalar = EV_U8, .role = EV_RESERVED, .offset = offsetof(work_site_enabled_set, reserved), .count = 3},
+};
+
+static const ev_field work_site_rested_fields[] = {
+    {.name = "site_key", .scalar = EV_U8, .offset = offsetof(work_site_rested, site_key), .count = WORK_HASH_BYTES},
+    {.name = "rest_until_us", .scalar = EV_I64, .offset = offsetof(work_site_rested, rest_until_us), .count = 1},
+    {.name = "requested_time_us", .scalar = EV_I64, .offset = offsetof(work_site_rested, requested_time_us), .count = 1},
+    {.name = "person_id", .scalar = EV_U32, .offset = offsetof(work_site_rested, person_id),
+     .count = 1, .bounded = true, .low = 1, .high = UINT32_MAX},
+    {.name = "reserved", .scalar = EV_U8, .role = EV_RESERVED, .offset = offsetof(work_site_rested, reserved), .count = 4},
+};
+
 const ev_entry work_site_rest_set_entry = { .name = "work.site_rest_set", .border = EV_EXTERNAL, .use = EV_CONSUMED,
     .fixed_bytes = sizeof(work_site_rest_set), .fields = work_site_rest_set_fields,
     .field_count = sizeof work_site_rest_set_fields / sizeof work_site_rest_set_fields[0]};
@@ -111,3 +140,11 @@ const ev_entry work_person_needed_entry = { .name = "work.person_needed", .borde
 const ev_entry work_site_start_refused_entry = { .name = "work.site_start_refused", .border = EV_EXTERNAL, .use = EV_CONSUMED,
     .fixed_bytes = sizeof(work_site_start_refused), .fields = work_site_start_refused_fields,
     .field_count = sizeof work_site_start_refused_fields / sizeof work_site_start_refused_fields[0]};
+
+const ev_entry work_site_enabled_set_entry = { .name = "work.site_enabled_set", .border = EV_EXTERNAL, .use = EV_CONSUMED,
+    .fixed_bytes = sizeof(work_site_enabled_set), .fields = work_site_enabled_set_fields,
+    .field_count = sizeof work_site_enabled_set_fields / sizeof work_site_enabled_set_fields[0]};
+
+const ev_entry work_site_rested_entry = { .name = "work.site_rested", .border = EV_EXTERNAL, .use = EV_CONSUMED,
+    .fixed_bytes = sizeof(work_site_rested), .fields = work_site_rested_fields,
+    .field_count = sizeof work_site_rested_fields / sizeof work_site_rested_fields[0]};

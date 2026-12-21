@@ -4,8 +4,10 @@ c_library(
     name = "ctl",
     srcs = [
         "desk_ctl.c",
+        "desk_ctl_request.c",
         "desk_ctl_settings_apply.c",
         "desk_ctl_spool.c",
+        "desk_ctl_spool_apply.c",
         "desk_ctl_status.c",
     ],
     headers = [

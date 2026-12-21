@@ -40,31 +40,59 @@ static int64_t site_rest_fuzz_i64(const uint8_t *bytes, size_t offset) {
     return signed_val;
 }
 
+static void site_rest_fuzz_seed_bounds(site_rest_state *state) {
+    state->warning_rest_s = UINT32_MAX;
+    state->other_rest_s = UINT32_MAX;
+    state->run_gap_s = UINT32_MAX;
+    state->has_run_gap = 1u;
+    state->work_start_min = UINT16_MAX;
+    state->work_end_min = UINT16_MAX;
+    state->hours_enabled = 1u;
+    state->next_site_order = UINT64_MAX;
+    state->next_item_order = UINT64_MAX;
+}
+
+static void site_rest_fuzz_seed_active(site_rest_state *state) {
+    state->has_active_run = 1u;
+    state->active_run_id = UINT32_MAX;
+    state->run_ring_cursor = UINT32_MAX;
+    state->sites[0].used = 1u;
+    state->sites[0].has_rest = 1u;
+    state->sites[0].rest_until_us = INT64_MAX;
+    state->sites[0].has_last_run_end = 1u;
+    state->sites[0].last_run_end_us = INT64_MIN;
+    state->sites[0].has_warning = 1u;
+    state->sites[0].last_warning_time_us = INT64_MAX;
+    state->sites[0].last_warning_rest_s = UINT32_MAX;
+    state->sites[0].warning_count = 255u;
+    state->sites[0].warning_cursor = 255u;
+    state->sites[0].rest_length_s = UINT32_MAX;
+    state->items[0].used = 1u;
+    state->items[0].stop_reason = 255u;
+}
+
 static void site_rest_fuzz_seed_extreme(uint8_t mode) {
     memset(&site_rest_fuzz_state, 0, sizeof site_rest_fuzz_state);
-    if ((mode & 3u) == 1u) {
-        site_rest_fuzz_state.warning_rest_s = UINT32_MAX;
-        site_rest_fuzz_state.other_rest_s = UINT32_MAX;
-        site_rest_fuzz_state.run_gap_s = UINT32_MAX;
-        site_rest_fuzz_state.has_run_gap = 1u;
-        site_rest_fuzz_state.work_start_min = UINT16_MAX;
-        site_rest_fuzz_state.work_end_min = UINT16_MAX;
-        site_rest_fuzz_state.hours_enabled = 1u;
-        site_rest_fuzz_state.next_site_order = UINT64_MAX;
-        site_rest_fuzz_state.next_item_order = UINT64_MAX;
-    } else if ((mode & 3u) == 2u) {
-        site_rest_fuzz_state.has_active_run = 1u;
-        site_rest_fuzz_state.active_run_id = UINT32_MAX;
-        site_rest_fuzz_state.run_ring_cursor = UINT32_MAX;
-        site_rest_fuzz_state.sites[0].used = 1u;
-        site_rest_fuzz_state.sites[0].has_rest = 1u;
-        site_rest_fuzz_state.sites[0].rest_until_us = INT64_MAX;
-        site_rest_fuzz_state.sites[0].has_last_run_end = 1u;
-        site_rest_fuzz_state.sites[0].last_run_end_us = INT64_MIN;
-        site_rest_fuzz_state.items[0].used = 1u;
-        site_rest_fuzz_state.items[0].stop_reason = 255u;
-    }
+    if ((mode & 3u) == 1u) site_rest_fuzz_seed_bounds(&site_rest_fuzz_state);
+    if ((mode & 3u) == 2u) site_rest_fuzz_seed_active(&site_rest_fuzz_state);
     site_rest_fuzz_require(site_rest_bench_preset(&site_rest_fuzz_state));
+}
+
+static void site_rest_fuzz_step_control(uint8_t kind, const uint8_t *rec, int64_t time_us) {
+    if (kind == 8u) {
+        work_site_enabled_set event = {.changed_time_us = time_us, .person_id = site_rest_fuzz_u32(rec, 16),
+                                       .enabled = rec[5]};
+        site_rest_bench_key(event.site_key, rec[6]);
+        (void)site_rest_bench_step_raw(WORK_SITE_ENABLED_SET, &event, sizeof event, time_us);
+        return;
+    }
+    {
+        uint32_t minutes = (site_rest_fuzz_u32(rec, 1) % 43200u) + 1u;
+        work_site_rested event = {.rest_until_us = time_us + (int64_t)minutes * 60 * 1000000,
+                                  .requested_time_us = time_us, .person_id = site_rest_fuzz_u32(rec, 16)};
+        site_rest_bench_key(event.site_key, rec[6]);
+        (void)site_rest_bench_step_raw(WORK_SITE_RESTED, &event, sizeof event, time_us);
+    }
 }
 
 static void site_rest_fuzz_step_more(uint8_t kind, const uint8_t *rec, int64_t time_us) {
@@ -85,13 +113,15 @@ static void site_rest_fuzz_step_more(uint8_t kind, const uint8_t *rec, int64_t t
         (void)site_rest_bench_step_raw(WORK_PERSON_NEEDED, &event, sizeof event, time_us);
     } else if (kind == 7u) {
         (void)site_rest_bench_clear(rec[1], site_rest_fuzz_u32(rec, 16), rec[5], time_us);
+    } else if (kind == 8u || kind == 9u) {
+        site_rest_fuzz_step_control(kind, rec, time_us);
     } else {
         (void)site_rest_bench_tick(time_us);
     }
 }
 
 static void site_rest_fuzz_step_record(const uint8_t *rec) {
-    uint8_t kind = rec[0] % 9u;
+    uint8_t kind = rec[0] % 11u;
     int64_t time_us = site_rest_fuzz_i64(rec, 8);
     if (kind == 0u) {
         (void)site_rest_bench_run_wanted(rec[1], time_us);

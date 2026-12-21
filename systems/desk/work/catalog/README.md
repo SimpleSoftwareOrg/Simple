@@ -66,6 +66,8 @@ Entry names carry the `work.` prefix required by `tools/evlock.py lint`.
 | 58 | 8250 | `work.club_claim_done` | 16 B | none | external |
 | 59 | 8251 | `work.guest_move_wanted` | 16 B | none | external |
 | 72 | 8264 | `work.playbook_mods_set` | 40 B | records (`work_step_mod` 1 B, max 64 = 64 B) | external |
+| 73 | 8265 | `work.site_enabled_set` | 48 B | none | external |
+| 74 | 8266 | `work.site_rested` | 56 B | none | external |
 
 ## Enumerations
 
@@ -113,7 +115,8 @@ Keep: default 7,776,000 s (90 d), bounds 604,800..63,072,000 s (7 d..730 d).
 
 Site rest start reasons (`work.site_start_refused`):
 `WORK_START_ALLOWED` (0), `WORK_START_WAITS_PERSON` (1), `WORK_START_RESTING` (2),
-`WORK_START_OUTSIDE_HOURS` (3), `WORK_START_TOO_SOON` (4), `WORK_START_OTHER_ACTIVE` (5).
+`WORK_START_OUTSIDE_HOURS` (3), `WORK_START_TOO_SOON` (4), `WORK_START_OTHER_ACTIVE` (5),
+`WORK_START_DISABLED` (6).
 
 Site clear refusal reasons (`work.site_clear_refused`):
 `WORK_CLEAR_REFUSE_UNKNOWN_SITE` (1), `WORK_CLEAR_REFUSE_NOTHING_OPEN` (2),
@@ -121,6 +124,8 @@ Site clear refusal reasons (`work.site_clear_refused`):
 
 Site rest spans (`work.site_rest_set`, `work.site_hours_set`):
 Warning rest: default 86,400 s (24 h), bounds 3,600..2,592,000 s (1 h..30 d).
+Repeat within 7 days (604,800 s) doubles the previous warning rest up to 2,592,000 s (30 d).
+Person rest command minutes: 1..43,200 (1 min..30 d).
 Other person-stop rest: default 0 s, bounds 0..2,592,000 s (0..30 d).
 Minimum run gap: default 1,800 s (30 min), bounds 0..86,400 s (0..24 h).
 Working hours: UTC minute of day `0..1439`, disabled by default (always open).
@@ -130,6 +135,10 @@ Verify question kinds (`work.verify_replied.question_kind`):
 `work.verify_replied` leaves `question_kind` unbounded at input so modules ignore or reject unknown kinds.
 `work.typed_fields` carries `field_hash[32]`, `field_len` (`0..2048`), and `field_code` (`1..10`) with no text.
 `work.run_stop_detail` reports the failing field index (`detail`) alongside `stop_reason` (`0..7`).
+
+Site control entries:
+- `work.site_enabled_set`: `site_key[32]`, `changed_time_us` (i64), `person_id` (1..UINT32_MAX), `enabled` (0..1), `reserved[3]`.
+- `work.site_rested`: `site_key[32]`, `rest_until_us` (i64), `requested_time_us` (i64), `person_id` (1..UINT32_MAX), `reserved[4]`.
 
 ## Ranges and padding
 
@@ -154,7 +163,8 @@ Club claim/renew outcomes (`work.club_claim_done`):
 
 ## Fuzz smoke
 
-`work_values_fuzz` validates all 73 entries, including `work.playbook_mods_set` (72), `work_club_image_ref` records, and reserved bytes.
+`work_values_fuzz` validates all 75 entries, including `work.playbook_mods_set` (72), `work.site_enabled_set` (73),
+`work.site_rested` (74), `work_club_image_ref` records, and reserved bytes.
 
 ## Lock file
 

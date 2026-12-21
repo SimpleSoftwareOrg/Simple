@@ -3,18 +3,35 @@
 #include "apps/desk/ctl/desk_ctl.h"
 #include "systems/desk/guest/console_lock/console_lock.h"
 
+static void desk_ctl_set_refused_text(desk_ctl_state *ctl, const char *text) {
+    memset(ctl->last_clear_outcome, 0, sizeof ctl->last_clear_outcome);
+    memcpy(ctl->last_clear_outcome, "refused", 7u);
+    desk_ctl_copy_reason(ctl->last_clear_reason, text);
+    memset(ctl->last_control_outcome, 0, sizeof ctl->last_control_outcome);
+    memcpy(ctl->last_control_outcome, "refused", 7u);
+    desk_ctl_copy_reason(ctl->last_control_reason, text);
+}
+
+static void desk_ctl_note_clear_pending(desk_ctl_state *ctl, const work_site_clear_refused *ref) {
+    if (ctl->pending_clear.active == 0u ||
+        memcmp(ref->site_key, ctl->pending_clear.site_key, WORK_HASH_BYTES) != 0) {
+        return;
+    }
+    ctl->pending_clear.refused_seen = 1u;
+    memset(ctl->last_control_site, 0, sizeof ctl->last_control_site);
+    memcpy(ctl->last_control_site, ctl->pending_clear.site_name,
+           strlen(ctl->pending_clear.site_name));
+    memset(ctl->last_control_command, 0, sizeof ctl->last_control_command);
+    memcpy(ctl->last_control_command, "clear", 5u);
+}
+
 static void desk_ctl_note_clear_refused(desk_ctl_state *ctl, const work_site_clear_refused *ref) {
     static const char *const reasons[5] = {
         "unknown", "unknown_site", "nothing_open", "bad_person", "bad_reason",
     };
     const char *text = ref->reason <= WORK_CLEAR_REFUSE_MAX ? reasons[ref->reason] : "unknown";
-    memset(ctl->last_clear_outcome, 0, sizeof ctl->last_clear_outcome);
-    memcpy(ctl->last_clear_outcome, "refused", 7u);
-    desk_ctl_copy_reason(ctl->last_clear_reason, text);
-    if (ctl->pending_clear.active != 0u &&
-        memcmp(ref->site_key, ctl->pending_clear.site_key, WORK_HASH_BYTES) == 0) {
-        ctl->pending_clear.refused_seen = 1u;
-    }
+    desk_ctl_set_refused_text(ctl, text);
+    desk_ctl_note_clear_pending(ctl, ref);
     ctl->status_dirty = 1u;
 }
 
@@ -78,18 +95,29 @@ static void desk_ctl_note_lock_and_drv(desk_ctl_state *ctl, uint16_t kind) {
     desk_ctl_note_drv_activity(ctl, kind);
 }
 
+static bool desk_ctl_status_kind(uint16_t kind) {
+    return kind == WORK_PERSON_NEEDED || kind == WORK_RUN_ENDED || kind == GUEST_MONITOR_DOWN ||
+           kind == WORK_SITE_ENABLED_SET || kind == WORK_SITE_RESTED;
+}
+
+static bool desk_ctl_note_clear_event(desk_ctl_state *ctl, const evhost_delivery *delivery) {
+    work_site_clear_refused ref;
+    if (delivery->head.kind != WORK_SITE_CLEAR_REFUSED ||
+        delivery->head.len != sizeof ref || delivery->payload == NULL) {
+        return false;
+    }
+    memcpy(&ref, delivery->payload, sizeof ref);
+    desk_ctl_note_clear_refused(ctl, &ref);
+    return true;
+}
+
 static void desk_ctl_note_work_event(desk_ctl_state *ctl, const evhost_delivery *delivery) {
     uint16_t kind = delivery->head.kind;
     if (kind == WORK_CLUB_JOB_CLAIMED || kind == WORK_CLUB_CLAIM_DONE) {
         desk_ctl_note_claim(ctl, delivery);
     } else if (kind == WORK_CLUB_REPORT_DONE) {
         desk_ctl_note_report(ctl, delivery);
-    } else if (kind == WORK_SITE_CLEAR_REFUSED &&
-               delivery->head.len == sizeof(work_site_clear_refused) && delivery->payload != NULL) {
-        work_site_clear_refused ref;
-        memcpy(&ref, delivery->payload, sizeof ref);
-        desk_ctl_note_clear_refused(ctl, &ref);
-    } else if (kind == WORK_PERSON_NEEDED || kind == WORK_RUN_ENDED || kind == GUEST_MONITOR_DOWN) {
+    } else if (!desk_ctl_note_clear_event(ctl, delivery) && desk_ctl_status_kind(kind)) {
         ctl->status_dirty = 1u;
     }
 }

@@ -27,11 +27,13 @@ enum {
     WORK_VERIFY_USAGE = WORK_SCOPE * EV_SCOPE_KINDS + 24, WORK_SITE_REST_SET = WORK_SCOPE * EV_SCOPE_KINDS + 25,
     WORK_SITE_HOURS_SET = WORK_SCOPE * EV_SCOPE_KINDS + 26, WORK_SITE_CLEARED = WORK_SCOPE * EV_SCOPE_KINDS + 27,
     WORK_SITE_CLEAR_REFUSED = WORK_SCOPE * EV_SCOPE_KINDS + 28, WORK_PERSON_NEEDED = WORK_SCOPE * EV_SCOPE_KINDS + 29,
-    WORK_SITE_START_REFUSED = WORK_SCOPE * EV_SCOPE_KINDS + 30
+    WORK_SITE_START_REFUSED = WORK_SCOPE * EV_SCOPE_KINDS + 30,
+    WORK_SITE_ENABLED_SET = WORK_SCOPE * EV_SCOPE_KINDS + 73,
+    WORK_SITE_RESTED = WORK_SCOPE * EV_SCOPE_KINDS + 74
 };
 
 enum {
-    WORK_ENTRIES = 73, WORK_STEPS_MAX = 64, WORK_STEP_INDEX_MAX = 63, WORK_NAME_BYTES = 32, WORK_JOB_ID_BYTES = 16,
+    WORK_ENTRIES = 75, WORK_STEPS_MAX = 64, WORK_STEP_INDEX_MAX = 63, WORK_NAME_BYTES = 32, WORK_JOB_ID_BYTES = 16,
     WORK_PUB_ID_BYTES = 16, WORK_HASH_BYTES = 32, WORK_STEP_BYTES = 120, WORK_PLAYBOOK_TAIL_MAX = 7680,
     WORK_PREVIEW_FIELDS_MAX = 12, WORK_FIELD_REF_BYTES = 40, WORK_PREVIEW_TAIL_MAX = 480,
     WORK_READBACK_STEPS_MAX = 16, WORK_READBACK_TAIL_MAX = 1920, WORK_READBACK_URL_MAX = 512,
@@ -40,6 +42,7 @@ enum {
     WORK_SHORT_SPAN_DEFAULT_S = 86400, WORK_SHORT_SPAN_MIN_S = 3600, WORK_SHORT_SPAN_MAX_S = 2592000,
     WORK_KEEP_SPAN_DEFAULT_S = 7776000, WORK_KEEP_SPAN_MIN_S = 604800, WORK_KEEP_SPAN_MAX_S = 63072000,
     WORK_WARN_REST_DEFAULT_S = 86400, WORK_WARN_REST_MIN_S = 3600, WORK_WARN_REST_MAX_S = 2592000,
+    WORK_WARN_REST_WINDOW_S = 604800, WORK_REST_CAP_MINUTES = 43200,
     WORK_OTHER_REST_DEFAULT_S = 0, WORK_OTHER_REST_MAX_S = 2592000, WORK_RUN_GAP_DEFAULT_S = 1800, WORK_RUN_GAP_MAX_S = 86400,
     WORK_UTC_MIN_MAX = 1439
 };
@@ -54,7 +57,8 @@ enum {
     WORK_READBACK_STARTED_BYTES = 48, WORK_READBACK_ADDRESS_BYTES = 16, WORK_READBACK_ENDED_BYTES = 80,
     WORK_STEP_CLASSES_SET_BYTES = 40, WORK_RETENTION_SET_BYTES = 16, WORK_FRAME_REMOVED_BYTES = 56, WORK_VERIFY_USAGE_BYTES = 48,
     WORK_SITE_REST_SET_BYTES = 24, WORK_SITE_HOURS_SET_BYTES = 16, WORK_SITE_CLEARED_BYTES = 48,
-    WORK_SITE_CLEAR_REFUSED_BYTES = 48, WORK_PERSON_NEEDED_BYTES = 48, WORK_SITE_START_REFUSED_BYTES = 56
+    WORK_SITE_CLEAR_REFUSED_BYTES = 48, WORK_PERSON_NEEDED_BYTES = 48, WORK_SITE_START_REFUSED_BYTES = 56,
+    WORK_SITE_ENABLED_SET_BYTES = 48, WORK_SITE_RESTED_BYTES = 56
 };
 
 enum {
@@ -240,7 +244,8 @@ typedef struct work_verify_usage {
 
 enum {
     WORK_START_ALLOWED = 0, WORK_START_WAITS_PERSON = 1, WORK_START_RESTING = 2,
-    WORK_START_OUTSIDE_HOURS = 3, WORK_START_TOO_SOON = 4, WORK_START_OTHER_ACTIVE = 5, WORK_START_REFUSE_MAX = 5,
+    WORK_START_OUTSIDE_HOURS = 3, WORK_START_TOO_SOON = 4, WORK_START_OTHER_ACTIVE = 5,
+    WORK_START_DISABLED = 6, WORK_START_REFUSE_MAX = 6,
     WORK_CLEAR_REFUSE_UNKNOWN_SITE = 1, WORK_CLEAR_REFUSE_NOTHING_OPEN = 2,
     WORK_CLEAR_REFUSE_BAD_PERSON = 3, WORK_CLEAR_REFUSE_BAD_REASON = 4, WORK_CLEAR_REFUSE_MAX = 4
 };
@@ -268,6 +273,14 @@ typedef struct work_person_needed {
 typedef struct work_site_start_refused {
     uint8_t site_key[WORK_HASH_BYTES]; int64_t until_us; uint32_t run_id; uint8_t reason; uint8_t stop_reason; uint8_t reserved[10];
 } work_site_start_refused;
+
+typedef struct work_site_enabled_set {
+    uint8_t site_key[WORK_HASH_BYTES]; int64_t changed_time_us; uint32_t person_id; uint8_t enabled; uint8_t reserved[3];
+} work_site_enabled_set;
+
+typedef struct work_site_rested {
+    uint8_t site_key[WORK_HASH_BYTES]; int64_t rest_until_us; int64_t requested_time_us; uint32_t person_id; uint8_t reserved[4];
+} work_site_rested;
 
 _Static_assert(sizeof(work_step) == WORK_STEP_BYTES, "work_step is 120 bytes"); _Static_assert(offsetof(work_step, pos_y) == 4, "work_step.pos_y at 4");
 _Static_assert(offsetof(work_step, cap_ticks) == 8, "work_step.cap_ticks at 8");
@@ -375,6 +388,8 @@ extern const ev_entry work_site_cleared_entry;
 extern const ev_entry work_site_clear_refused_entry;
 extern const ev_entry work_person_needed_entry;
 extern const ev_entry work_site_start_refused_entry;
+extern const ev_entry work_site_enabled_set_entry;
+extern const ev_entry work_site_rested_entry;
 extern const ev_catalog work_catalog;
 
 #endif

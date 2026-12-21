@@ -132,19 +132,41 @@ int32_t desk_root_cmd_status(desk_root_world *world, const desk_root_settings *s
     return running ? DESK_ROOT_EXIT_OK : DESK_ROOT_EXIT_FAILED;
 }
 
-int32_t desk_root_cmd_clear(desk_root_world *world, const desk_root_settings *settings) {
+static int32_t desk_root_write_request(desk_root_world *world, const desk_root_settings *settings,
+                                       uint8_t kind, uint32_t minutes) {
     ports_kfs_t spool_files = {0};
+    desk_ctl_request_spec spec = {.site_name = settings->clear_site, .minutes = minutes, .kind = kind};
     bool wrote;
-    if (world == NULL || settings == NULL) return DESK_ROOT_EXIT_FAILED;
     if (!world->open_place(world->context, DESK_ROOT_PLACE_SPOOL, settings->spool_dir, &spool_files)) {
         desk_root_say_line(world, true, "desk_worker: failed to open spool");
         return DESK_ROOT_EXIT_FAILED;
     }
-    wrote = desk_ctl_write_clear_req(spool_files, world->wall, world->random, settings->clear_site);
+    wrote = desk_ctl_write_request(spool_files, world->wall, world->random, &spec);
     world->close_places(world->context);
     if (!wrote) {
-        desk_root_say_line(world, true, "desk_worker: failed to write clear request");
+        desk_root_say_line(world, true, "desk_worker: failed to write request");
         return DESK_ROOT_EXIT_FAILED;
     }
     return DESK_ROOT_EXIT_OK;
+}
+
+static uint8_t desk_root_request_kind(uint8_t mode) {
+    if (mode == DESK_CTL_MODE_CLEAR) return DESK_CTL_REQ_CLEAR;
+    if (mode == DESK_CTL_MODE_REST) return DESK_CTL_REQ_REST;
+    if (mode == DESK_CTL_MODE_ENABLE) return DESK_CTL_REQ_ENABLE;
+    if (mode == DESK_CTL_MODE_DISABLE) return DESK_CTL_REQ_DISABLE;
+    return 0u;
+}
+
+int32_t desk_root_cmd_request(desk_root_world *world, const desk_root_settings *settings) {
+    uint8_t kind;
+    if (world == NULL || settings == NULL) return DESK_ROOT_EXIT_FAILED;
+    kind = desk_root_request_kind(settings->mode);
+    if (kind == 0u) return DESK_ROOT_EXIT_USAGE;
+    return desk_root_write_request(world, settings, kind, settings->rest_minutes);
+}
+
+int32_t desk_root_cmd_clear(desk_root_world *world, const desk_root_settings *settings) {
+    if (world == NULL || settings == NULL) return DESK_ROOT_EXIT_FAILED;
+    return desk_root_write_request(world, settings, DESK_CTL_REQ_CLEAR, 0u);
 }
