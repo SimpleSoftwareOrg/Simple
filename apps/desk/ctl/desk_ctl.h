@@ -133,6 +133,18 @@ typedef struct desk_ctl_status_io {
     size_t out_len;
 } desk_ctl_status_io;
 
+enum {
+    DESK_CTL_NET_COUNTER_MAX = 64
+};
+
+typedef struct desk_ctl_net_input {
+    ports_kfs_t files;
+    desk_ctl_stat_port stat_port;
+    core_str_t file_name;
+    core_str_t full_path;
+    int64_t now_utc_s;
+} desk_ctl_net_input;
+
 bool desk_ctl_apply_next_setting(desk_app *app, desk_ctl_state *ctl);
 bool desk_ctl_settings_load(desk_app *app, desk_ctl_state *ctl, bool force);
 
@@ -154,6 +166,8 @@ bool desk_ctl_render_status(const desk_app *app, desk_ctl_state *ctl,
 bool desk_ctl_maybe_write_status(const desk_app *app, desk_ctl_state *ctl, bool force);
 bool desk_ctl_eval_status_text(core_str_t text, int64_t now_utc_s, uint32_t max_age_s,
                                core_buf_t *out_msg);
+bool desk_ctl_parse_net_counter(core_str_t text, uint64_t *out_packets, uint64_t *out_bytes);
+void desk_ctl_put_net_status(const desk_ctl_net_input *input, core_buf_t *out);
 
 void desk_ctl_observe(void *context, const evhost_delivery *delivery);
 void desk_ctl_init(desk_ctl_state *ctl, desk_app *app);

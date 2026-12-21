@@ -26,6 +26,7 @@ enum {
     DESK_FLAG_MAX_AGE = 1u << 19,
     DESK_FLAG_MEDIA = 1u << 20,
     DESK_FLAG_GUEST_MEDIA = 1u << 21,
+    DESK_FLAG_NET_COUNTER = 1u << 22,
     DESK_FLAGS_REQUIRED = 0xFFu
 };
 
@@ -49,6 +50,9 @@ void desk_root_defaults(desk_root_settings *settings) {
     settings->qmp_timeout_ms = GUESTMON_TIMEOUT_DEFAULT_MS;
     settings->verifier_timeout_s = DESK_APP_DEFAULT_VERIFIER_TIMEOUT_S;
     settings->status_max_age_s = DESK_CTL_STATUS_MAX_AGE_DEFAULT_S;
+    settings->net_counter_full = core_str_from_cstr("/run/desk-net/refused");
+    settings->net_counter_dir = core_str_from_cstr("/run/desk-net");
+    settings->net_counter_file = core_str_from_cstr("refused");
 }
 
 static bool desk_root_split_file(core_str_t full, char dir_buf[DESK_ROOT_PATH_MAX + 1u],
@@ -308,6 +312,11 @@ static bool desk_root_validate_status_mode(const desk_root_settings *settings, c
     if (settings->status_max_age_s == 0u || settings->status_max_age_s > DESK_CTL_STATUS_MAX_AGE_LIMIT_S) {
         return desk_root_fail(why, "bad max age");
     }
+    if (settings->net_counter_file.len == 0u ||
+        !desk_root_path_clean(settings->net_counter_dir, DESK_ROOT_PATH_MAX) ||
+        !desk_ctl_kfs_name_ok(settings->net_counter_file)) {
+        return desk_root_fail(why, "bad net counter path");
+    }
     return true;
 }
 
@@ -341,6 +350,13 @@ static bool desk_root_apply_status_flag(desk_root_settings *out, const char *fla
     if (desk_root_flag_eq(flag, "--max-age")) {
         return desk_root_set_num(out, DESK_FLAG_MAX_AGE, &out->status_max_age_s, val) ||
                desk_root_fail(why, "invalid max-age");
+    }
+    if (desk_root_flag_eq(flag, "--net-counter")) {
+        if (!desk_root_set_once(out, DESK_FLAG_NET_COUNTER, why)) return false;
+        out->net_counter_full = val;
+        return desk_root_split_file(val, out->net_counter_dir_buf, &out->net_counter_dir,
+                                    &out->net_counter_file) ||
+               desk_root_fail(why, "invalid net counter path");
     }
     return desk_root_fail(why, "unknown option");
 }

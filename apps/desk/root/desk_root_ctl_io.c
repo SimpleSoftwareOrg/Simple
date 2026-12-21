@@ -86,14 +86,6 @@ static void desk_root_emit_lines(desk_root_world *world, core_str_t text) {
     }
 }
 
-static int32_t desk_root_status_missing(desk_root_world *world, const desk_root_settings *settings,
-                                        desk_ctl_status_io *io_buf, core_buf_t *out) {
-    (void)desk_ctl_eval_status_text((core_str_t){NULL, 0u}, -1, settings->status_max_age_s, out);
-    io_buf->out_len = core_buf_len(out);
-    desk_root_emit_lines(world, core_buf_str(out));
-    return DESK_ROOT_EXIT_FAILED;
-}
-
 static int64_t desk_root_status_now_sec(const desk_root_world *world) {
     ports_wall_time_t now = {0};
     if (world->wall.ops != NULL && world->wall.ops->now_utc(world->wall.ctx, &now) == PORTS_WALL_OK) {
@@ -115,21 +107,59 @@ static bool desk_root_read_status_file(desk_root_world *world, const desk_root_s
     return read_rc == PORTS_KFS_OK;
 }
 
+static bool desk_root_copy_path(core_str_t src, char *dst, size_t cap) {
+    if (src.ptr == NULL || src.len == 0u || src.len >= cap) return false;
+    memcpy(dst, src.ptr, src.len);
+    dst[src.len] = '\0';
+    return true;
+}
+
+static void desk_root_append_net_status(desk_root_world *world, const desk_root_settings *settings,
+                                        int64_t now_utc_s, core_buf_t *out) {
+    char path_buf[DESK_ROOT_PATH_MAX + 1u];
+    desk_ctl_net_input net;
+    ports_kfs_t net_files = {0};
+    memset(&net, 0, sizeof net);
+    net.now_utc_s = now_utc_s;
+    net.file_name = settings->net_counter_file;
+    net.stat_port = world->ctl_stat;
+    if (desk_root_copy_path(settings->net_counter_full, path_buf, sizeof path_buf)) {
+        net.full_path = (core_str_t){path_buf, settings->net_counter_full.len};
+    }
+    if (world->open_place(world->context, DESK_ROOT_PLACE_STATUS, settings->net_counter_dir, &net_files)) {
+        net.files = net_files;
+        desk_ctl_put_net_status(&net, out);
+        world->close_places(world->context);
+        return;
+    }
+    desk_ctl_put_net_status(&net, out);
+}
+
+static int32_t desk_root_emit_status(desk_root_world *world, desk_ctl_status_io *io_buf,
+                                     core_buf_t *out, bool running) {
+    io_buf->out_len = core_buf_len(out);
+    desk_root_emit_lines(world, core_buf_str(out));
+    return running ? DESK_ROOT_EXIT_OK : DESK_ROOT_EXIT_FAILED;
+}
+
 int32_t desk_root_cmd_status(desk_root_world *world, const desk_root_settings *settings,
                              desk_ctl_status_io *io_buf) {
     core_buf_t out;
     size_t got = 0u;
     bool running;
+    int64_t now_sec;
     if (world == NULL || settings == NULL || io_buf == NULL) return DESK_ROOT_EXIT_FAILED;
     if (!core_buf_init(&out, io_buf->out, sizeof io_buf->out)) return DESK_ROOT_EXIT_FAILED;
+    now_sec = desk_root_status_now_sec(world);
     if (!desk_root_read_status_file(world, settings, io_buf, &got)) {
-        return desk_root_status_missing(world, settings, io_buf, &out);
+        (void)desk_ctl_eval_status_text((core_str_t){NULL, 0u}, -1, settings->status_max_age_s, &out);
+        desk_root_append_net_status(world, settings, now_sec, &out);
+        return desk_root_emit_status(world, io_buf, &out, false);
     }
-    running = desk_ctl_eval_status_text((core_str_t){io_buf->raw, got},
-                                        desk_root_status_now_sec(world), settings->status_max_age_s, &out);
-    io_buf->out_len = core_buf_len(&out);
-    desk_root_emit_lines(world, core_buf_str(&out));
-    return running ? DESK_ROOT_EXIT_OK : DESK_ROOT_EXIT_FAILED;
+    running = desk_ctl_eval_status_text((core_str_t){io_buf->raw, got}, now_sec,
+                                        settings->status_max_age_s, &out);
+    desk_root_append_net_status(world, settings, now_sec, &out);
+    return desk_root_emit_status(world, io_buf, &out, running);
 }
 
 static int32_t desk_root_write_request(desk_root_world *world, const desk_root_settings *settings,

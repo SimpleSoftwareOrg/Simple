@@ -96,3 +96,38 @@ nftset=/site-a.example/4#inet#desk_guest#allowed_ipv4,6#inet#desk_guest#allowed_
 server=/site-b.example/192.0.2.53
 nftset=/site-b.example/4#inet#desk_guest#allowed_ipv4,6#inet#desk_guest#allowed_ipv6
 local=/#/
+
+# deskimage: counter
+# desk-net-counter
+#!/bin/sh
+set -eu
+net_dir="${DESK_NET_DIR:-/run/desk-net}"
+install -d -m 0755 "$net_dir"
+counts=$(nft list counter inet desk_guest refused_count | sed -n 's/^[[:space:]]*packets \([0-9][0-9]*\) bytes \([0-9][0-9]*\)$/\1 \2/p')
+set -- $counts
+[ "$#" -eq 2 ] || exit 1
+refused_tmp="$net_dir/refused.tmp"
+printf 'refused_count %s %s\n' "$1" "$2" > "$refused_tmp"
+chmod 0644 "$refused_tmp"
+mv -f "$refused_tmp" "$net_dir/refused"
+
+# desk-net-counter.service
+[Unit]
+Description=Desk guest refused connection counter
+
+[Service]
+Type=oneshot
+User=root
+ExecStart=/usr/local/libexec/desk-net-counter
+
+# desk-net-counter.timer
+[Unit]
+Description=Read the desk guest refused connection counter every 60 seconds
+
+[Timer]
+OnBootSec=60s
+OnUnitActiveSec=60s
+Unit=desk-net-counter.service
+
+[Install]
+WantedBy=timers.target

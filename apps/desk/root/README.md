@@ -14,7 +14,7 @@ desk_worker serve --data DIR --blobs DIR --shots DIR --credentials PATH \
   [--width N] [--height N] [--verifier-timeout SEC] [--qmp-timeout MS] \
   [--settings PATH] [--status PATH] [--spool DIR] [--owner-uid UID]
 
-desk_worker status --status PATH [--max-age SEC]
+desk_worker status --status PATH [--max-age SEC] [--net-counter PATH]
 
 desk_worker clear SITE --spool DIR
 
@@ -27,7 +27,8 @@ desk_worker disable SITE --spool DIR
 
 Exit codes: `0` success or clean stop, `1` worker not running, stale status, or failure, `2` bad CLI usage.
 All arguments are validated before any directory or file is opened.
-`status` opens only the status file directory. `clear`, `rest`, `enable`, and `disable` open only the spool directory.
+`status` opens only the status file directory and the net-counter directory. `clear`, `rest`, `enable`, and
+`disable` open only the spool directory.
 
 ## How to operate the desk step by step
 
@@ -54,9 +55,13 @@ All arguments are validated before any directory or file is opened.
    The worker checks owner, mode, and symlink status on every file. A bad file changes nothing, increments
    `settings_errors`, and records `settings_error_line` and `settings_error_reason` in status.
    Valid files emit only entries that differ from current selector state. Restarting adds no duplicate entry.
-6. Check health with `desk_worker status --status PATH`.
+6. Check health with `desk_worker status --status PATH [--net-counter PATH]`.
    It prints `worker=running` or `worker=not_running` (when missing, bad, or older than `--max-age`, default
-   `10` s) followed by `key=value` lines. Status carries no post text, no secret, and no club host.
+   `10` s) followed by `key=value` lines. It also prints `refused_connections=<packets>` and
+   `refused_counter_age_s=<seconds since the file changed>` from `--net-counter` (default
+   `/run/desk-net/refused`). A missing, unreadable, or malformed counter file prints `refused_connections=unknown`,
+   `refused_counter_age_s=unknown`, and `refused_counter_reason=missing` or `bad`, never failing the status.
+   Status carries no post text, no secret, and no club host.
 7. When a site stops, inspect the console over the SSH lock wrapper, fix the issue, and close the console.
    Confirm `console_locked=false` and `input_events_since_lock=0` and `capture_events_since_lock=0`.
 8. Run `desk_worker clear SITE --spool DIR`, `rest SITE MINUTES --spool DIR`, `enable SITE --spool DIR`, or
@@ -78,6 +83,10 @@ All arguments are validated before any directory or file is opened.
   `ArrowUp`, `Space`); `Shift+Tab` is emitted via `work.playbook_mods_set` (kind 8264).
 - Status file: max `8192` bytes, atomic replace with mode `0600`, written at most once per `1000` ms
   (heartbeat every `2000` ms).
+- Net-counter file: read with a bounded read of at most `64` bytes; digits only, no overflow; format
+  `refused_count <packets> <bytes>` written by the root counter service and timer from `tools/deskimage.py`.
+  Install that generator's `# deskimage: counter` script as `/usr/local/libexec/desk-net-counter` (mode `0755`)
+  together with the `desk-net-counter.service` and `desk-net-counter.timer` units.
 - Request file: max `160` bytes, mode `0600`, filename `<20d>-<16hex>.req`.
   Forms: `clear|enable|disable 1 SITE TIME_US NONCE_HEX` and `rest 1 SITE MINUTES TIME_US NONCE_HEX`.
   `MINUTES` is `1..43200` (1 minute to the 30-day warning rest cap).
@@ -100,6 +109,9 @@ All arguments are validated before any directory or file is opened.
     identity secret and verifier key (no site credentials).
   - QMP socket (`--socket`): `desk-vm:desk-qmp`, `0660`, Unix domain socket only.
   - Console lock file (`--lock`): `desk-console:desk-lock`, `0640`; probed with `lstat` only (never opened).
+  - Net-counter directory: root-owned `/run/desk-net`, `0755`; file `refused`, `0644`, written atomically by
+    `/usr/local/libexec/desk-net-counter` (mode `0755`, installed with the generated `desk-net-counter.service`
+    and `desk-net-counter.timer` units) every `60` s. The desk user only reads it.
 - **Network reachability:** `desk_worker` opens no listening port. Outbound network rules allow only HTTPS
   to the club endpoint (`--club-host`, port `443`) and, once built, the verifier endpoint. The guest's own
   internet access is separate and controlled by the host firewall on the guest tap interface.

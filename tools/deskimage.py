@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Generate nftables and dnsmasq allow-list configs from desk playbooks.
 
-Reads canonical posting desk playbooks (`docs/posting/playbooks.md`) and prints two
+Reads canonical posting desk playbooks (`docs/posting/playbooks.md`) and prints three
 deterministic sections to standard output:
 
 1. `# deskimage: nftables`: a standalone `inet desk_guest` filter table scoped to the
@@ -13,6 +13,13 @@ deterministic sections to standard output:
 2. `# deskimage: dnsmasq`: a `dnsmasq` fragment bound to `--interface` and
    `--resolver` with `no-resolv`, `no-hosts`, `no-dhcp-interface`, `server=` and
    `nftset=` lines for each sorted unique allowed host, ending with `local=/#/`.
+3. `# deskimage: counter`: a POSIX shell script and a root systemd service and
+   timer pair that reads the `refused_count` counter every 60 seconds and atomically
+   replaces `/run/desk-net/refused` (mode 0644, directory mode 0755) with one line
+   `refused_count <packets> <bytes>`. The command is fixed and contains no playbook
+   value. The section holds the script under `# desk-net-counter`, the service unit
+   under `# desk-net-counter.service`, and the timer unit under
+   `# desk-net-counter.timer`.
 
 Passing zero playbook files produces a valid deny-all configuration with no `server=`
 or `nftset=` lines. Every playbook file passed must conform to the canonical grammar
@@ -20,8 +27,9 @@ and bounds of `docs/posting/playbooks.md` section 1 (1..32,768 bytes, LF endings
 no CR/tabs/blank lines/comments, line length 1..160 bytes, 1..8 `host` records right
 after `header`, hostnames 4..128 lowercase ASCII bytes).
 
-Before installing generated output, split on `# deskimage: dnsmasq` and verify both
-files with the commands a person runs on a host that has those programs:
+Before installing generated output, split on `# deskimage: dnsmasq` and
+`# deskimage: counter` and verify the nftables and dnsmasq files with the commands a
+person runs on a host that has those programs:
 
     nft -c -f <file>
     dnsmasq --test --conf-file=<file>
@@ -609,6 +617,48 @@ def render_dnsmasq(interface, resolver, upstream, hosts):
     return "\n".join(lines) + "\n"
 
 
+def render_counter():
+    lines = [
+        "# deskimage: counter",
+        "# desk-net-counter",
+        "#!/bin/sh",
+        "set -eu",
+        'net_dir="${DESK_NET_DIR:-/run/desk-net}"',
+        'install -d -m 0755 "$net_dir"',
+        "counts=$(nft list counter inet desk_guest refused_count | "
+        "sed -n 's/^[[:space:]]*packets \\([0-9][0-9]*\\) bytes "
+        "\\([0-9][0-9]*\\)$/\\1 \\2/p')",
+        "set -- $counts",
+        '[ "$#" -eq 2 ] || exit 1',
+        'refused_tmp="$net_dir/refused.tmp"',
+        'printf \'refused_count %s %s\\n\' "$1" "$2" > "$refused_tmp"',
+        'chmod 0644 "$refused_tmp"',
+        'mv -f "$refused_tmp" "$net_dir/refused"',
+        "",
+        "# desk-net-counter.service",
+        "[Unit]",
+        "Description=Desk guest refused connection counter",
+        "",
+        "[Service]",
+        "Type=oneshot",
+        "User=root",
+        "ExecStart=/usr/local/libexec/desk-net-counter",
+        "",
+        "# desk-net-counter.timer",
+        "[Unit]",
+        "Description=Read the desk guest refused connection counter every 60 seconds",
+        "",
+        "[Timer]",
+        "OnBootSec=60s",
+        "OnUnitActiveSec=60s",
+        "Unit=desk-net-counter.service",
+        "",
+        "[Install]",
+        "WantedBy=timers.target",
+    ]
+    return "\n".join(lines) + "\n"
+
+
 def generate_text(paths, interface, resolver_text, upstream_text=DEFAULT_UPSTREAM):
     checked_interface = validate_interface(interface)
     checked_resolver = validate_address(resolver_text, "resolver")
@@ -616,7 +666,8 @@ def generate_text(paths, interface, resolver_text, upstream_text=DEFAULT_UPSTREA
     hosts = load_hosts(paths)
     nft_part = render_nftables(checked_interface, checked_resolver)
     dns_part = render_dnsmasq(checked_interface, checked_resolver, checked_upstream, hosts)
-    return nft_part + "\n" + dns_part
+    counter_part = render_counter()
+    return nft_part + "\n" + dns_part + "\n" + counter_part
 
 
 class StrictParser(argparse.ArgumentParser):
