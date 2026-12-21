@@ -1,6 +1,6 @@
 #include <string.h>
 
-#include "apps/desk/ctl/desk_ctl.h"
+#include "apps/desk/ctl_status/desk_ctl_status.h"
 #include "ctest/ctest.h"
 #include "lib/sim/simfs/simfs.h"
 
@@ -71,6 +71,20 @@ static core_str_t desk_net_test_run(const desk_net_test_case *test_case) {
 
 static void desk_net_test_expect(ctest_t *test, const char *expected) {
     CHECK_EQ_MEM(test, desk_net_test_out, strlen(desk_net_test_out), expected, strlen(expected));
+}
+
+static void t_desk_ctl_net_parse_counter_line(ctest_t *test) {
+    uint64_t packets = 0u;
+    uint64_t bytes = 0u;
+    CHECK(test, desk_ctl_parse_net_counter(core_str_from_cstr("refused_count 123 456\n"), &packets, &bytes));
+    CHECK_EQ_U64(test, packets, 123u);
+    CHECK_EQ_U64(test, bytes, 456u);
+    CHECK(test, desk_ctl_parse_net_counter(core_str_from_cstr("refused_count 7 9"), &packets, &bytes));
+    CHECK_EQ_U64(test, packets, 7u);
+    CHECK_EQ_U64(test, bytes, 9u);
+    CHECK(test, !desk_ctl_parse_net_counter(core_str_from_cstr("refused_count 12"), &packets, &bytes));
+    CHECK(test, !desk_ctl_parse_net_counter(core_str_from_cstr("refused_count 1 2 3\n"), &packets, &bytes));
+    CHECK(test, !desk_ctl_parse_net_counter(core_str_from_cstr("refused_count 1 2\n\n"), &packets, &bytes));
 }
 
 static void t_desk_net_status_good_file(ctest_t *test) {
@@ -151,6 +165,7 @@ static void t_desk_net_status_too_long_bad(ctest_t *test) {
 }
 
 CTEST_SUITE("desk_ctl_net",
+            {"desk_ctl_net_parse_counter_line", t_desk_ctl_net_parse_counter_line},
             {"desk_net_status_good_file", t_desk_net_status_good_file},
             {"desk_net_status_missing_file", t_desk_net_status_missing_file},
             {"desk_net_status_letters_bad", t_desk_net_status_letters_bad},

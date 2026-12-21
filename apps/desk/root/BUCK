@@ -29,6 +29,7 @@ c_library(
         "//apps/desk/app:app",
         "//apps/desk/ctl:ctl",
         "//apps/desk/ctl_cfg:ctl_cfg",
+        "//apps/desk/ctl_status:ctl_status",
         "//lib/base/core:core",
         "//systems/desk/guest/guest_gate:guest_gate",
     ],

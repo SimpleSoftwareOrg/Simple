@@ -1,7 +1,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
-#include "apps/desk/ctl/desk_ctl.h"
+#include "apps/desk/ctl_status/desk_ctl_status.h"
 
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     core_str_t text = {(const char *)data, size};

@@ -13,99 +13,6 @@ enum {
     DESK_ST_FACTS_RESERVE = 128
 };
 
-void desk_ctl_status_put_kv(core_buf_t *out, const char *key, const char *val) {
-    core_buf_put_str(out, core_str_from_cstr(key));
-    core_buf_put_char(out, '=');
-    core_buf_put_str(out, core_str_from_cstr(val));
-    core_buf_put_char(out, '\n');
-}
-
-void desk_ctl_status_put_u64(core_buf_t *out, const char *key, uint64_t val) {
-    core_buf_put_str(out, core_str_from_cstr(key));
-    core_buf_put_char(out, '=');
-    core_buf_put_u64(out, val);
-    core_buf_put_char(out, '\n');
-}
-
-static void desk_st_put_i64(core_buf_t *out, const char *key, int64_t val) {
-    core_buf_put_str(out, core_str_from_cstr(key));
-    core_buf_put_char(out, '=');
-    if (val < 0) {
-        core_buf_put_char(out, '-');
-        uint64_t mag = val == INT64_MIN ? (uint64_t)INT64_MAX + 1u : (uint64_t)(-val);
-        core_buf_put_u64(out, mag);
-    } else {
-        core_buf_put_u64(out, (uint64_t)val);
-    }
-    core_buf_put_char(out, '\n');
-}
-
-static const char *desk_st_lock_reason_name(uint8_t reason) {
-    static const char *const names[9] = {
-        "none", "start", "held", "unknown", "probe_timeout",
-        "rest", "no_landmark", "landmark_pending", "signin",
-    };
-    return reason < 9u ? names[reason] : "unknown";
-}
-
-const char *desk_ctl_status_stop_reason_name(uint8_t reason) {
-    static const char *const names[11] = {
-        "none", "landmark_failed", "unexpected_screen", "preview_differs", "cap_reached",
-        "person_at_console", "verifier_unavailable", "submit_gate_closed", "monitor_down", "vm_gone",
-        "verifier_refused",
-    };
-    return (size_t)reason < sizeof names / sizeof names[0] ? names[reason] : "unknown";
-}
-
-static const char *desk_st_job_phase_name(const run_state *run) {
-    static const char *const names[8] = {
-        "idle", "running", "at_gate", "waiting_person", "done", "stopped", "unknown", "waiting_readback",
-    };
-    uint8_t state = run_current_state(run);
-    if (run == NULL || !run_is_active(run)) return state < 8u ? names[state] : "none";
-    if (run_waiting_readback(run)) return "waiting_readback";
-    if (run_current_phase(run) == WORK_PHASE_ACT) return "act";
-    if (run_current_phase(run) == WORK_PHASE_CAPTURE) return "capture";
-    if (run_current_phase(run) == WORK_PHASE_CHECK) return "check";
-    return state < 8u ? names[state] : "running";
-}
-
-static const char *desk_st_claim_outcome_name(uint8_t code) {
-    static const char *const names[6] = {"none", "job", "empty", "bad_job", "refused", "failed"};
-    return code < 6u ? names[code] : "none";
-}
-
-static const char *desk_st_report_outcome_name(uint8_t code) {
-    static const char *const names[5] = {"none", "acked", "lease_lost", "job_unknown", "not_allowed"};
-    return code < 5u ? names[code] : "none";
-}
-
-static void desk_st_put_job(core_buf_t *out, const club_calls_state *club, const run_state *run) {
-    if (club != NULL && club->has_active_job != 0u) {
-        char hex[33];
-        desk_ctl_hex_lower(club->active_job.job_id, WORK_CLUB_ID_BYTES, hex);
-        hex[32] = '\0';
-        desk_ctl_status_put_kv(out, "job", hex);
-    } else if (run != NULL && run_is_active(run)) {
-        char hex[33];
-        desk_ctl_hex_lower(run->active_job_id, WORK_JOB_ID_BYTES, hex);
-        hex[32] = '\0';
-        desk_ctl_status_put_kv(out, "job", hex);
-    } else {
-        desk_ctl_status_put_kv(out, "job", "none");
-    }
-    desk_ctl_status_put_u64(out, "job_step", run != NULL && run_is_active(run) ? run_current_step(run) : 0u);
-    desk_ctl_status_put_kv(out, "job_phase", desk_st_job_phase_name(run));
-}
-
-static void desk_st_put_site_prefix(core_buf_t *out, core_str_t name, const char *field) {
-    core_buf_put_str(out, core_str_from_cstr("site."));
-    core_buf_put_str(out, name);
-    core_buf_put_char(out, '.');
-    core_buf_put_str(out, core_str_from_cstr(field));
-    core_buf_put_char(out, '=');
-}
-
 static const char *desk_st_find_evidence_hex(const desk_app *app, desk_ctl_state *ctl,
                                              uint32_t run_id, char hex_buf[65]) {
     uint32_t ebytes = 0u;
@@ -144,18 +51,6 @@ typedef struct desk_st_site_req {
     uint32_t open_count;
     int64_t now_us;
 } desk_st_site_req;
-
-static void desk_st_put_site_u64(core_buf_t *out, core_str_t name, const char *field, uint64_t val) {
-    desk_st_put_site_prefix(out, name, field);
-    core_buf_put_u64(out, val);
-    core_buf_put_char(out, '\n');
-}
-
-static void desk_st_put_site_str(core_buf_t *out, core_str_t name, const char *field, const char *val) {
-    desk_st_put_site_prefix(out, name, field);
-    core_buf_put_str(out, core_str_from_cstr(val));
-    core_buf_put_char(out, '\n');
-}
 
 static void desk_st_get_site(const desk_app *app, const uint8_t site_key[WORK_HASH_BYTES],
                              int64_t now_us, site_rest_site_info *info) {
@@ -442,43 +337,4 @@ bool desk_ctl_maybe_write_status(const desk_app *app, desk_ctl_state *ctl, bool 
     return true;
 }
 
-static bool desk_st_find_updated(core_str_t text, int64_t *out_sec) {
-    size_t pos = 0u;
-    while (pos < text.len) {
-        size_t start = pos;
-        while (pos < text.len && text.ptr[pos] != '\n') pos++;
-        if (pos - start > 12u && memcmp(text.ptr + start, "updated_utc=", 12u) == 0) {
-            desk_ctl_span val = {text.ptr + start + 12u, pos - start - 12u};
-            return desk_ctl_parse_i64_span(val, out_sec) && *out_sec >= 0;
-        }
-        if (pos < text.len) pos++;
-    }
-    return false;
-}
 
-static bool desk_st_stale_msg(int64_t updated, core_buf_t *out_msg) {
-    core_buf_put_str(out_msg, core_str_from_cstr("worker=not_running\nreason=stale\n"));
-    desk_st_put_i64(out_msg, "updated_utc", updated);
-    return false;
-}
-
-bool desk_ctl_eval_status_text(core_str_t text, int64_t now_utc_s, uint32_t max_age_s,
-                               core_buf_t *out_msg) {
-    int64_t updated = 0;
-    if (out_msg == NULL) return false;
-    if (text.ptr == NULL || text.len == 0u) {
-        core_buf_put_str(out_msg, core_str_from_cstr("worker=not_running\nreason=missing\n"));
-        return false;
-    }
-    if (!desk_st_find_updated(text, &updated)) {
-        core_buf_put_str(out_msg, core_str_from_cstr("worker=not_running\nreason=bad_file\n"));
-        return false;
-    }
-    if (now_utc_s < 0 || (now_utc_s > updated && (uint64_t)(now_utc_s - updated) > max_age_s)) {
-        return desk_st_stale_msg(updated, out_msg);
-    }
-    core_buf_put_str(out_msg, core_str_from_cstr("worker=running\n"));
-    core_buf_put_str(out_msg, text);
-    if (text.ptr[text.len - 1u] != '\n') core_buf_put_char(out_msg, '\n');
-    return true;
-}
