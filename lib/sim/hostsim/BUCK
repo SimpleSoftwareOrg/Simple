@@ -155,7 +155,10 @@ c_test(name = "hostsim_quiet_test", srcs = ["tests/hostsim_quiet_test.c"], deps 
 
 c_library(
     name = "hostsim_unix",
-    srcs = ["src/hostsim_unix.c"],
+    srcs = [
+        "src/hostsim_unix.c",
+        "src/hostsim_unix_more.c",
+    ],
     headers = ["hostsim_unix.h"],
     exported_deps = [
         "//lib/io/posix_unix:posix_unix",

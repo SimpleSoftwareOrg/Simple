@@ -113,6 +113,15 @@ received.
 `hostsim_unix_init` starts an internal `simclock_t` at `start_ms`; `hostsim_unix_init_clock` uses a caller-provided
 clock (for example `&sim.clock`), falling back to an internal clock at `0` if `clock` is `NULL`.
 
+A request may hold up to `HOSTSIM_UNIX_REQ_BYTES` (20480) bytes, so a test can send one 16385-byte line.
+`hostsim_unix_crash(sim)` models the process that owns the listener dying: the listener stops and its file is
+left as a stale socket (unless it was never bound, is live elsewhere or is not a socket), every accepted client
+that is still open is closed, and every client that arrived but was not accepted is refused; the next
+`punix_listen` on the path replaces the stale socket. `hostsim_unix_client_drain(sim, client, most)` reads up to
+`most` bytes off the front of a client's answer (the client reading its socket), adds them to the client's
+`drained` count and returns how many it read; `answer_len` never exceeds `HOSTSIM_UNIX_ANS_BYTES` (4096), so a
+client that never drains blocks the sender after 4096 bytes.
+
 
 ## The key fixture
 
