@@ -11,7 +11,7 @@
 enum {
     HOSTSIM_UNIX_CLIENTS = 16,
     HOSTSIM_UNIX_CHUNKS = 8,
-    HOSTSIM_UNIX_REQ_BYTES = 4096,
+    HOSTSIM_UNIX_REQ_BYTES = 20480,
     HOSTSIM_UNIX_ANS_BYTES = 4096,
     HOSTSIM_UNIX_LISTENER_HANDLE = 3,
     HOSTSIM_UNIX_FIRST_HANDLE = 16,
@@ -30,6 +30,7 @@ typedef struct hostsim_unix_client {
     uint64_t reset_ms;
     uint64_t accepted_ms;
     uint64_t closed_ms;
+    uint64_t drained;
     hostsim_unix_chunk chunks[HOSTSIM_UNIX_CHUNKS];
     uint32_t chunk_count;
     uint32_t request_len;
@@ -85,5 +86,7 @@ bool hostsim_unix_client_end(hostsim_unix *sim, uint32_t client, uint64_t at_ms)
 bool hostsim_unix_client_reset(hostsim_unix *sim, uint32_t client, uint64_t at_ms);
 const hostsim_unix_client *hostsim_unix_client_of(const hostsim_unix *sim, uint32_t client);
 bool hostsim_unix_settled(const hostsim_unix *sim, uint32_t client);
+void hostsim_unix_crash(hostsim_unix *sim);
+uint32_t hostsim_unix_client_drain(hostsim_unix *sim, uint32_t client, uint32_t most);
 
 #endif

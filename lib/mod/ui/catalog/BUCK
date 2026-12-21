@@ -15,3 +15,15 @@ c_test(
     srcs = ["tests/ui_lock_test.c"],
     deps = [":catalog", ":ui_lock", "//lib/rt/evcat:evcat"],
 )
+
+c_test(
+    name = "ui_rows_test",
+    srcs = ["tests/ui_rows_test.c"],
+    deps = [":catalog", "//lib/rt/evcat:evcat"],
+)
+
+c_test(
+    name = "ui_payload_test",
+    srcs = ["tests/ui_payload_test.c"],
+    deps = [":catalog", "//lib/rt/evcat:evcat"],
+)
