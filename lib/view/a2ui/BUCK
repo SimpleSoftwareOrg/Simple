@@ -1,0 +1,80 @@
+load("@gate//rules:c.bzl", "c_embed", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "a2ui",
+    srcs = [
+        "src/a2ui_build.c",
+        "src/a2ui_diff.c",
+        "src/a2ui_emit.c",
+        "src/a2ui_json.c",
+    ],
+    headers = [
+        "a2ui.h",
+        "src/a2ui_priv.h",
+    ],
+    deps = [],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//lib/fmt/a2uiwire:a2uiwire",
+        "//lib/fmt/jpull:jpull",
+        "//lib/fmt/jw:jw",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_embed(
+    name = "skeleton_server_fixture",
+    src = "tests/skeleton.server.jsonl",
+    symbol = "skeleton_server_fixture",
+)
+
+c_library(
+    name = "a2ui_peer",
+    srcs = [
+        "tests/a2ui_peer.c",
+        "tests/a2ui_peer_check.c",
+        "tests/a2ui_peer_tree.c",
+        "tests/a2ui_peer_tree_ops.c",
+    ],
+    headers = [
+        "tests/a2ui_peer.h",
+        "tests/a2ui_peer_tree_priv.h",
+    ],
+    exported_deps = [
+        ":a2ui",
+        "//lib/base/core:core",
+        "//lib/fmt/jpull:jpull",
+        "//lib/fmt/jw:jw",
+    ],
+)
+
+c_test(
+    name = "a2ui_test",
+    srcs = ["tests/a2ui_test.c"],
+    deps = [
+        ":a2ui",
+        ":a2ui_peer",
+        ":skeleton_server_fixture",
+        "//lib/base/core:core",
+    ],
+)
+
+c_test(
+    name = "a2ui_tree_test",
+    srcs = ["tests/a2ui_tree_test.c"],
+    deps = [
+        ":a2ui",
+        ":a2ui_peer",
+        "//lib/base/core:core",
+    ],
+)
+
+c_fuzz(
+    name = "a2ui_fuzz",
+    srcs = ["tests/a2ui_fuzz.c"],
+    deps = [
+        ":a2ui",
+        ":a2ui_peer",
+        "//lib/base/core:core",
+    ],
+)
