@@ -5,10 +5,8 @@ c_library(
     srcs = [
         "src/club_calls_fold.c",
         "src/club_calls_glue.c",
-        "src/club_calls_json.c",
         "src/club_calls_math.c",
         "src/club_calls_on.c",
-        "src/club_calls_outer.c",
         "src/club_calls_parse.c",
         "src/club_calls_req.c",
     ],
@@ -32,6 +30,7 @@ c_library(
         "//lib/mod/clock/catalog:wake",
         "//lib/mod/outcall/catalog:catalog",
         "//lib/rt/evdecl:evdecl",
+        "//systems/desk/shared/club_calls_parse:club_calls_parse",
         "//systems/desk/work/catalog:catalog",
     ],
     visibility = ["PUBLIC"],

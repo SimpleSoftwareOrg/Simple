@@ -4,91 +4,206 @@
 #include "systems/desk/work/club_calls/src/club_calls_internal.h"
 
 static void club_calls_thunk_tick(const ev_view *view, const ev_head *head, const unsigned char *payload, ev_out *out) {
-    clock_tick event; memcpy(&event, payload, sizeof event); club_calls_on_tick(view, head, &event, out); }
+    clock_tick event;
+    memcpy(&event, payload, sizeof event);
+    club_calls_on_tick(view, head, &event, out);
+}
 static void club_calls_thunk_started(const ev_view *view, const ev_head *head, const unsigned char *payload, ev_out *out) {
-    ev_started event; memcpy(&event, payload, sizeof event); club_calls_on_started(view, head, &event, out); }
+    ev_started event;
+    memcpy(&event, payload, sizeof event);
+    club_calls_on_started(view, head, &event, out);
+}
 static void club_calls_thunk_config_set(const ev_view *view, const ev_head *head, const unsigned char *payload, ev_out *out) {
-    work_club_config_set event; memcpy(&event, payload, sizeof event); club_calls_on_config_set(view, head, &event, out); }
+    work_club_config_set event;
+    memcpy(&event, payload, sizeof event);
+    club_calls_on_config_set(view, head, &event, out);
+}
 static void club_calls_thunk_go(const ev_view *view, const ev_head *head, const unsigned char *payload, ev_out *out) {
-    outcall_go event; memcpy(&event, payload, sizeof event); club_calls_on_go(view, head, &event, out); }
+    outcall_go event;
+    memcpy(&event, payload, sizeof event);
+    club_calls_on_go(view, head, &event, out);
+}
 static void club_calls_thunk_answered(const ev_view *view, const ev_head *head, const unsigned char *payload, ev_out *out) {
-    outcall_answered event; memcpy(&event, payload, sizeof event); club_calls_on_answered(view, head, &event, out); }
+    outcall_answered event;
+    memcpy(&event, payload, sizeof event);
+    club_calls_on_answered(view, head, &event, out);
+}
 static void club_calls_thunk_done(const ev_view *view, const ev_head *head, const unsigned char *payload, ev_out *out) {
-    outcall_done event; memcpy(&event, payload, sizeof event); club_calls_on_done(view, head, &event, out); }
+    outcall_done event;
+    memcpy(&event, payload, sizeof event);
+    club_calls_on_done(view, head, &event, out);
+}
 static void club_calls_thunk_run_ended(const ev_view *view, const ev_head *head, const unsigned char *payload, ev_out *out) {
-    work_run_ended event; memcpy(&event, payload, sizeof event); club_calls_on_run_ended(view, head, &event, out); }
+    work_run_ended event;
+    memcpy(&event, payload, sizeof event);
+    club_calls_on_run_ended(view, head, &event, out);
+}
 static void club_calls_thunk_content_failed(const ev_view *view, const ev_head *head, const unsigned char *payload, ev_out *out) {
-    work_content_failed event; memcpy(&event, payload, sizeof event); club_calls_on_content_failed(view, head, &event, out); }
+    work_content_failed event;
+    memcpy(&event, payload, sizeof event);
+    club_calls_on_content_failed(view, head, &event, out);
+}
 static void club_calls_thunk_site_refused(const ev_view *view, const ev_head *head, const unsigned char *payload, ev_out *out) {
-    work_site_start_refused event; memcpy(&event, payload, sizeof event); club_calls_on_site_refused(view, head, &event, out); }
+    work_site_start_refused event;
+    memcpy(&event, payload, sizeof event);
+    club_calls_on_site_refused(view, head, &event, out);
+}
 static void club_calls_thunk_rejected(const ev_view *view, const ev_head *head, const unsigned char *payload, ev_out *out) {
-    work_rejected event; memcpy(&event, payload, sizeof event); club_calls_on_rejected(view, head, &event, out); }
+    work_rejected event;
+    memcpy(&event, payload, sizeof event);
+    club_calls_on_rejected(view, head, &event, out);
+}
 static void club_calls_thunk_unlocked(const ev_view *view, const ev_head *head, const unsigned char *payload, ev_out *out) {
-    guest_console_unlocked event; memcpy(&event, payload, sizeof event); club_calls_on_unlocked(view, head, &event, out); }
+    guest_console_unlocked event;
+    memcpy(&event, payload, sizeof event);
+    club_calls_on_unlocked(view, head, &event, out);
+}
 static void club_calls_thunk_monitor_up(const ev_view *view, const ev_head *head, const unsigned char *payload, ev_out *out) {
-    guest_monitor_up event; memcpy(&event, payload, sizeof event); club_calls_on_monitor_up(view, head, &event, out); }
+    guest_monitor_up event;
+    memcpy(&event, payload, sizeof event);
+    club_calls_on_monitor_up(view, head, &event, out);
+}
 
 static void club_calls_state_thunk_config_set(void *state, const ev_head *head, const unsigned char *payload) {
     work_club_config_set event; memcpy(&event, payload, sizeof event); uint32_t fixed = sizeof event;
-    ev_bytes tail = {.bytes = payload + fixed, .len = head->len - fixed}; club_calls_state_on_config_set(state, head, &event, tail); }
+    ev_bytes tail = {.bytes = payload + fixed, .len = head->len - fixed};
+    club_calls_state_on_config_set(state, head, &event, tail);
+}
 static void club_calls_state_thunk_hours_set(void *state, const ev_head *head, const unsigned char *payload) {
-    work_site_hours_set event; memcpy(&event, payload, sizeof event); club_calls_state_on_hours_set(state, head, &event); }
+    work_site_hours_set event;
+    memcpy(&event, payload, sizeof event);
+    club_calls_state_on_hours_set(state, head, &event);
+}
 static void club_calls_state_thunk_locked(void *state, const ev_head *head, const unsigned char *payload) {
-    work_guest_console_locked event; memcpy(&event, payload, sizeof event); club_calls_state_on_locked(state, head, &event); }
+    work_guest_console_locked event;
+    memcpy(&event, payload, sizeof event);
+    club_calls_state_on_locked(state, head, &event);
+}
 static void club_calls_state_thunk_unlocked(void *state, const ev_head *head, const unsigned char *payload) {
-    guest_console_unlocked event; memcpy(&event, payload, sizeof event); club_calls_state_on_unlocked(state, head, &event); }
+    guest_console_unlocked event;
+    memcpy(&event, payload, sizeof event);
+    club_calls_state_on_unlocked(state, head, &event);
+}
 static void club_calls_state_thunk_monitor_up(void *state, const ev_head *head, const unsigned char *payload) {
-    guest_monitor_up event; memcpy(&event, payload, sizeof event); club_calls_state_on_monitor_up(state, head, &event); }
+    guest_monitor_up event;
+    memcpy(&event, payload, sizeof event);
+    club_calls_state_on_monitor_up(state, head, &event);
+}
 static void club_calls_state_thunk_monitor_down(void *state, const ev_head *head, const unsigned char *payload) {
-    guest_monitor_down event; memcpy(&event, payload, sizeof event); club_calls_state_on_monitor_down(state, head, &event); }
+    guest_monitor_down event;
+    memcpy(&event, payload, sizeof event);
+    club_calls_state_on_monitor_down(state, head, &event);
+}
 static void club_calls_state_thunk_want(void *state, const ev_head *head, const unsigned char *payload) {
-    outcall_want event; memcpy(&event, payload, sizeof event); club_calls_state_on_want(state, head, &event); }
+    outcall_want event;
+    memcpy(&event, payload, sizeof event);
+    club_calls_state_on_want(state, head, &event);
+}
 static void club_calls_state_thunk_go(void *state, const ev_head *head, const unsigned char *payload) {
-    outcall_go event; memcpy(&event, payload, sizeof event); club_calls_state_on_go(state, head, &event); }
+    outcall_go event;
+    memcpy(&event, payload, sizeof event);
+    club_calls_state_on_go(state, head, &event);
+}
 static void club_calls_state_thunk_result(void *state, const ev_head *head, const unsigned char *payload) {
-    outcall_result event; memcpy(&event, payload, sizeof event); club_calls_state_on_result(state, head, &event); }
+    outcall_result event;
+    memcpy(&event, payload, sizeof event);
+    club_calls_state_on_result(state, head, &event);
+}
 static void club_calls_state_thunk_done(void *state, const ev_head *head, const unsigned char *payload) {
-    outcall_done event; memcpy(&event, payload, sizeof event); club_calls_state_on_done(state, head, &event); }
+    outcall_done event;
+    memcpy(&event, payload, sizeof event);
+    club_calls_state_on_done(state, head, &event);
+}
 static void club_calls_state_thunk_job_claimed(void *state, const ev_head *head, const unsigned char *payload) {
     work_club_job_claimed event; memcpy(&event, payload, sizeof event); uint32_t fixed = sizeof event;
-    ev_bytes tail = {.bytes = payload + fixed, .len = head->len - fixed}; club_calls_state_on_job_claimed(state, head, &event, tail); }
+    ev_bytes tail = {.bytes = payload + fixed, .len = head->len - fixed};
+    club_calls_state_on_job_claimed(state, head, &event, tail);
+}
 static void club_calls_state_thunk_job_content(void *state, const ev_head *head, const unsigned char *payload) {
     work_club_job_content event; memcpy(&event, payload, sizeof event); uint32_t fixed = sizeof event;
-    ev_bytes tail = {.bytes = payload + fixed, .len = head->len - fixed}; club_calls_state_on_job_content(state, head, &event, tail); }
+    ev_bytes tail = {.bytes = payload + fixed, .len = head->len - fixed};
+    club_calls_state_on_job_content(state, head, &event, tail);
+}
 static void club_calls_state_thunk_fail_detail(void *state, const ev_head *head, const unsigned char *payload) {
-    work_club_fail_detail event; memcpy(&event, payload, sizeof event); club_calls_state_on_fail_detail(state, head, &event); }
+    work_club_fail_detail event;
+    memcpy(&event, payload, sizeof event);
+    club_calls_state_on_fail_detail(state, head, &event);
+}
 static void club_calls_state_thunk_claim_done(void *state, const ev_head *head, const unsigned char *payload) {
-    work_club_claim_done event; memcpy(&event, payload, sizeof event); club_calls_state_on_claim_done(state, head, &event); }
+    work_club_claim_done event;
+    memcpy(&event, payload, sizeof event);
+    club_calls_state_on_claim_done(state, head, &event);
+}
 static void club_calls_state_thunk_report_queued(void *state, const ev_head *head, const unsigned char *payload) {
     work_club_report_queued event; memcpy(&event, payload, sizeof event); uint32_t fixed = sizeof event;
-    ev_bytes tail = {.bytes = payload + fixed, .len = head->len - fixed}; club_calls_state_on_report_queued(state, head, &event, tail); }
+    ev_bytes tail = {.bytes = payload + fixed, .len = head->len - fixed};
+    club_calls_state_on_report_queued(state, head, &event, tail);
+}
 static void club_calls_state_thunk_report_done(void *state, const ev_head *head, const unsigned char *payload) {
-    work_club_report_done event; memcpy(&event, payload, sizeof event); club_calls_state_on_report_done(state, head, &event); }
+    work_club_report_done event;
+    memcpy(&event, payload, sizeof event);
+    club_calls_state_on_report_done(state, head, &event);
+}
 static void club_calls_state_thunk_run_wanted(void *state, const ev_head *head, const unsigned char *payload) {
-    work_run_wanted event; memcpy(&event, payload, sizeof event); club_calls_state_on_run_wanted(state, head, &event); }
+    work_run_wanted event;
+    memcpy(&event, payload, sizeof event);
+    club_calls_state_on_run_wanted(state, head, &event);
+}
 static void club_calls_state_thunk_run_started(void *state, const ev_head *head, const unsigned char *payload) {
-    work_run_started event; memcpy(&event, payload, sizeof event); club_calls_state_on_run_started(state, head, &event); }
+    work_run_started event;
+    memcpy(&event, payload, sizeof event);
+    club_calls_state_on_run_started(state, head, &event);
+}
 static void club_calls_state_thunk_gate_opened(void *state, const ev_head *head, const unsigned char *payload) {
-    work_gate_opened event; memcpy(&event, payload, sizeof event); club_calls_state_on_gate_opened(state, head, &event); }
+    work_gate_opened event;
+    memcpy(&event, payload, sizeof event);
+    club_calls_state_on_gate_opened(state, head, &event);
+}
 static void club_calls_state_thunk_rb_started(void *state, const ev_head *head, const unsigned char *payload) {
-    work_readback_started event; memcpy(&event, payload, sizeof event); club_calls_state_on_rb_started(state, head, &event); }
+    work_readback_started event;
+    memcpy(&event, payload, sizeof event);
+    club_calls_state_on_rb_started(state, head, &event);
+}
 static void club_calls_state_thunk_rb_ended(void *state, const ev_head *head, const unsigned char *payload) {
     work_readback_ended event; memcpy(&event, payload, sizeof event); uint32_t fixed = sizeof event;
-    ev_bytes tail = {.bytes = payload + fixed, .len = head->len - fixed}; club_calls_state_on_rb_ended(state, head, &event, tail); }
+    ev_bytes tail = {.bytes = payload + fixed, .len = head->len - fixed};
+    club_calls_state_on_rb_ended(state, head, &event, tail);
+}
 static void club_calls_state_thunk_frame(void *state, const ev_head *head, const unsigned char *payload) {
-    work_guest_screen_frame event; memcpy(&event, payload, sizeof event); club_calls_state_on_frame(state, head, &event); }
+    work_guest_screen_frame event;
+    memcpy(&event, payload, sizeof event);
+    club_calls_state_on_frame(state, head, &event);
+}
 static void club_calls_state_thunk_run_ended(void *state, const ev_head *head, const unsigned char *payload) {
-    work_run_ended event; memcpy(&event, payload, sizeof event); club_calls_state_on_run_ended(state, head, &event); }
+    work_run_ended event;
+    memcpy(&event, payload, sizeof event);
+    club_calls_state_on_run_ended(state, head, &event);
+}
 static void club_calls_state_thunk_site_refused(void *state, const ev_head *head, const unsigned char *payload) {
-    work_site_start_refused event; memcpy(&event, payload, sizeof event); club_calls_state_on_site_refused(state, head, &event); }
+    work_site_start_refused event;
+    memcpy(&event, payload, sizeof event);
+    club_calls_state_on_site_refused(state, head, &event);
+}
 static void club_calls_state_thunk_stop_wanted(void *state, const ev_head *head, const unsigned char *payload) {
-    work_run_stop_wanted event; memcpy(&event, payload, sizeof event); club_calls_state_on_stop_wanted(state, head, &event); }
+    work_run_stop_wanted event;
+    memcpy(&event, payload, sizeof event);
+    club_calls_state_on_stop_wanted(state, head, &event);
+}
 static void club_calls_state_thunk_tick(void *state, const ev_head *head, const unsigned char *payload) {
-    clock_tick event; memcpy(&event, payload, sizeof event); club_calls_state_on_tick(state, head, &event); }
+    clock_tick event;
+    memcpy(&event, payload, sizeof event);
+    club_calls_state_on_tick(state, head, &event);
+}
 static void club_calls_state_thunk_wake(void *state, const ev_head *head, const unsigned char *payload) {
-    clock_wake event; memcpy(&event, payload, sizeof event); club_calls_state_on_wake(state, head, &event); }
+    clock_wake event;
+    memcpy(&event, payload, sizeof event);
+    club_calls_state_on_wake(state, head, &event);
+}
 static void club_calls_state_thunk_started(void *state, const ev_head *head, const unsigned char *payload) {
-    ev_started event; memcpy(&event, payload, sizeof event); club_calls_state_on_started(state, head, &event); }
+    ev_started event;
+    memcpy(&event, payload, sizeof event);
+    club_calls_state_on_started(state, head, &event);
+}
 
 static const ev_entry *const club_calls_slots[] = {
     &clock_tick_entry, &clock_wake_entry, &outcall_want_entry, &outcall_go_entry, &outcall_result_entry,
@@ -186,34 +301,72 @@ const ev_module club_calls_module = {
     .state_bytes = sizeof(club_calls_state), .scratch_bytes = CLUB_SCRATCH_BYTES,
 };
 
-const club_calls_state *club_calls_read_state(const ev_view *view) { return ev_view_state(view, 0, sizeof(club_calls_state)); }
+const club_calls_state *club_calls_read_state(const ev_view *view) {
+    return ev_view_state(view, 0, sizeof(club_calls_state));
+}
 bool club_calls_emit_want(ev_out *out, const outcall_want *event) {
     unsigned char *payload = ev_reserve(out, CLUB_SLOT_OUTCALL_WANT, sizeof *event);
-    if (payload == NULL) return false; memcpy(payload, event, sizeof *event); ev_commit(out); return true; }
+    if (payload == NULL) return false;
+    memcpy(payload, event, sizeof *event);
+    ev_commit(out);
+    return true;
+}
 unsigned char *club_calls_emit_request(ev_out *out, const outcall_request *event, uint32_t tail_bytes) {
     unsigned char *payload = ev_reserve(out, CLUB_SLOT_OUTCALL_REQUEST, OUTCALL_REQUEST_BYTES + tail_bytes);
-    if (payload == NULL) return NULL; memcpy(payload, event, sizeof *event); return payload + sizeof *event; }
+    if (payload == NULL) return NULL;
+    memcpy(payload, event, sizeof *event);
+    return payload + sizeof *event;
+}
 bool club_calls_emit_result(ev_out *out, const outcall_result *event) {
     unsigned char *payload = ev_reserve(out, CLUB_SLOT_OUTCALL_RESULT, sizeof *event);
-    if (payload == NULL) return false; memcpy(payload, event, sizeof *event); ev_commit(out); return true; }
+    if (payload == NULL) return false;
+    memcpy(payload, event, sizeof *event);
+    ev_commit(out);
+    return true;
+}
 bool club_calls_emit_run_wanted(ev_out *out, const work_run_wanted *event) {
     unsigned char *payload = ev_reserve(out, WORK_RUN_WANTED, sizeof *event);
-    if (payload == NULL) return false; memcpy(payload, event, sizeof *event); ev_commit(out); return true; }
+    if (payload == NULL) return false;
+    memcpy(payload, event, sizeof *event);
+    ev_commit(out);
+    return true;
+}
 bool club_calls_emit_stop_wanted(ev_out *out, const work_run_stop_wanted *event) {
     unsigned char *payload = ev_reserve(out, WORK_RUN_STOP_WANTED, sizeof *event);
-    if (payload == NULL) return false; memcpy(payload, event, sizeof *event); ev_commit(out); return true; }
+    if (payload == NULL) return false;
+    memcpy(payload, event, sizeof *event);
+    ev_commit(out);
+    return true;
+}
 unsigned char *club_calls_emit_job_claimed(ev_out *out, const work_club_job_claimed *event, uint32_t tail_bytes) {
     unsigned char *payload = ev_reserve(out, WORK_CLUB_JOB_CLAIMED, WORK_CLUB_JOB_CLAIMED_BYTES + tail_bytes);
-    if (payload == NULL) return NULL; memcpy(payload, event, sizeof *event); return payload + sizeof *event; }
+    if (payload == NULL) return NULL;
+    memcpy(payload, event, sizeof *event);
+    return payload + sizeof *event;
+}
 unsigned char *club_calls_emit_job_content(ev_out *out, const work_club_job_content *event, uint32_t tail_bytes) {
     unsigned char *payload = ev_reserve(out, WORK_CLUB_JOB_CONTENT, WORK_CLUB_JOB_CONTENT_BYTES + tail_bytes);
-    if (payload == NULL) return NULL; memcpy(payload, event, sizeof *event); return payload + sizeof *event; }
+    if (payload == NULL) return NULL;
+    memcpy(payload, event, sizeof *event);
+    return payload + sizeof *event;
+}
 unsigned char *club_calls_emit_report_queued(ev_out *out, const work_club_report_queued *event, uint32_t tail_bytes) {
     unsigned char *payload = ev_reserve(out, WORK_CLUB_REPORT_QUEUED, WORK_CLUB_REPORT_QUEUED_BYTES + tail_bytes);
-    if (payload == NULL) return NULL; memcpy(payload, event, sizeof *event); return payload + sizeof *event; }
+    if (payload == NULL) return NULL;
+    memcpy(payload, event, sizeof *event);
+    return payload + sizeof *event;
+}
 bool club_calls_emit_report_done(ev_out *out, const work_club_report_done *event) {
     unsigned char *payload = ev_reserve(out, WORK_CLUB_REPORT_DONE, sizeof *event);
-    if (payload == NULL) return false; memcpy(payload, event, sizeof *event); ev_commit(out); return true; }
+    if (payload == NULL) return false;
+    memcpy(payload, event, sizeof *event);
+    ev_commit(out);
+    return true;
+}
 bool club_calls_emit_claim_done(ev_out *out, const work_club_claim_done *event) {
     unsigned char *payload = ev_reserve(out, WORK_CLUB_CLAIM_DONE, sizeof *event);
-    if (payload == NULL) return false; memcpy(payload, event, sizeof *event); ev_commit(out); return true; }
+    if (payload == NULL) return false;
+    memcpy(payload, event, sizeof *event);
+    ev_commit(out);
+    return true;
+}

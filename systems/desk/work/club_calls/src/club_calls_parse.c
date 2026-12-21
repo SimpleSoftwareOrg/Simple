@@ -15,14 +15,18 @@ static uint8_t club_calls_map_http_status(uint16_t status) {
     return status == 200u ? OUTCALL_OUTCOME_OK : OUTCALL_OUTCOME_BAD_ANSWER;
 }
 
-static void club_calls_set_result(const outcall_answered *event, uint8_t outcome, uint8_t exchanged, outcall_result *result) {
+static void club_calls_set_result(const outcall_answered *event, uint8_t outcome, uint8_t exchanged,
+                                  outcall_result *result) {
     memset(result, 0, sizeof *result);
-    result->go_seq = event->go_seq; result->http_status = event->status <= OUTCALL_STATUS_MAX ? event->status : 0u;
+    result->go_seq = event->go_seq;
+    result->http_status = event->status <= OUTCALL_STATUS_MAX ? event->status : 0u;
     result->retry_after_s = event->retry_after_s <= OUTCALL_RETRY_AFTER_MAX ? event->retry_after_s : OUTCALL_RETRY_AFTER_MAX;
-    result->outcome = outcome; result->exchanged = exchanged != 0u ? 1u : 0u;
+    result->outcome = outcome;
+    result->exchanged = exchanged != 0u ? 1u : 0u;
 }
 
-static void club_calls_finish_inner(const outcall_answered *event, const club_calls_done_arg *done, club_calls_parse_out *parsed) {
+static void club_calls_finish_inner(const outcall_answered *event, const club_calls_done_arg *done,
+                                    club_calls_parse_out *parsed) {
     if (done->verdict == CLUB_VERDICT_BAD_JOB) {
         club_calls_set_result(event, OUTCALL_OUTCOME_BAD_ANSWER, 1u, &parsed->result);
     } else if (done->verdict >= CLUB_VERDICT_LEASE_LOST && done->verdict <= CLUB_VERDICT_NOT_ALLOWED) {
@@ -34,21 +38,36 @@ static void club_calls_finish_inner(const outcall_answered *event, const club_ca
     memcpy(parsed->result.done_arg, done, sizeof *done);
 }
 
+static void club_calls_finish_outer_error(const outcall_answered *event, const club_calls_outer_out *outer,
+                                          club_calls_parse_out *parsed) {
+    club_calls_done_arg done = {0};
+    done.verdict = outer->rpc_error != 0u ? outer->err_code : club_calls_classify_error(outer->text);
+    club_calls_set_result(event, OUTCALL_OUTCOME_REFUSED, 1u, &parsed->result);
+    memcpy(parsed->result.done_arg, &done, sizeof done);
+}
+
+static club_calls_inner_in club_calls_make_inner(const club_calls_parse_in *input, core_str_t text) {
+    club_calls_inner_in inner = {.text = text, .scratch = input->scratch + CLUB_PARSE_TEXT_MAX,
+                                 .scratch_cap = CLUB_PARSE_JSON_SCRATCH, .operation = input->operation};
+    return inner;
+}
+
 static void club_calls_parse_body(const club_calls_parse_in *input, club_calls_parse_out *parsed) {
     club_calls_outer_out outer;
     club_calls_done_arg done = {0};
-    club_calls_parse_in inner_in = *input;
+    club_calls_inner_in inner;
     if (!club_calls_json_parse_outer(input->body, input->scratch, CLUB_PARSE_TEXT_MAX, &outer)) {
-        club_calls_set_result(input->event, OUTCALL_OUTCOME_BAD_ANSWER, 1u, &parsed->result); return;
+        club_calls_set_result(input->event, OUTCALL_OUTCOME_BAD_ANSWER, 1u, &parsed->result);
+        return;
     }
     if (outer.rpc_error != 0u || outer.is_error != 0u) {
-        done.verdict = outer.rpc_error != 0u ? outer.err_code : club_calls_classify_error(outer.text);
-        club_calls_set_result(input->event, OUTCALL_OUTCOME_REFUSED, 1u, &parsed->result);
-        memcpy(parsed->result.done_arg, &done, sizeof done); return;
+        club_calls_finish_outer_error(input->event, &outer, parsed);
+        return;
     }
-    inner_in.scratch = input->scratch + CLUB_PARSE_TEXT_MAX; inner_in.scratch_cap = CLUB_PARSE_JSON_SCRATCH;
-    if (!club_calls_json_parse_inner(&inner_in, outer.text, &done, &parsed->job)) {
-        club_calls_set_result(input->event, OUTCALL_OUTCOME_BAD_ANSWER, 1u, &parsed->result); return;
+    inner = club_calls_make_inner(input, outer.text);
+    if (!club_calls_json_parse_inner(&inner, &done, &parsed->job)) {
+        club_calls_set_result(input->event, OUTCALL_OUTCOME_BAD_ANSWER, 1u, &parsed->result);
+        return;
     }
     club_calls_finish_inner(input->event, &done, parsed);
 }
@@ -60,12 +79,14 @@ bool club_calls_parse_answer(const club_calls_parse_in *input, club_calls_parse_
     if (input->scratch == NULL || input->scratch_cap < CLUB_PARSE_WORK_BYTES ||
         input->operation < CLUB_OP_CLAIM || input->operation > CLUB_OP_MAX) return false;
     if (input->event->outcome != OUTCALL_OUTCOME_OK) {
-        club_calls_set_result(input->event, club_calls_map_driver_outcome(input->event->outcome), input->event->exchanged, &parsed->result);
+        club_calls_set_result(input->event, club_calls_map_driver_outcome(input->event->outcome),
+                              input->event->exchanged, &parsed->result);
         return true;
     }
     status_outcome = club_calls_map_http_status(input->event->status);
     if (status_outcome != OUTCALL_OUTCOME_OK) {
-        club_calls_set_result(input->event, status_outcome, 1u, &parsed->result); return true;
+        club_calls_set_result(input->event, status_outcome, 1u, &parsed->result);
+        return true;
     }
     club_calls_parse_body(input, parsed);
     return true;
