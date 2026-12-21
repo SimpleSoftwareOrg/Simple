@@ -2,14 +2,14 @@
 
 #include "systems/posting/editorial/posting_ask/src/posting_ask_internal.h"
 
-static const char *const NOTE_NAMES[] = {"post_id", "reason", "note"};
+static const char *const NOTE_NAMES[] = {"post_id", "reason_code", "note"};
 static const char *const SCHED_NAMES[] = {"post_id", "due_utc"};
 
 static const args_keys NOTE_KEYS = {.names = NOTE_NAMES, .count = 3, .echo = ARGS_ECHO_NONE};
 static const args_keys SCHED_KEYS = {.names = SCHED_NAMES, .count = 2, .echo = ARGS_ECHO_NONE};
 
 static const args_field POST_ID_FIELD = {.name = "post_id", .missing = "bad", .wrong = "bad"};
-static const args_field REASON_FIELD = {.name = "reason", .missing = NULL, .wrong = "bad", .low = 1, .high = 4};
+static const args_field REASON_FIELD = {.name = "reason_code", .missing = NULL, .wrong = "bad", .low = 1, .high = 4};
 static const args_field NOTE_FIELD = {.name = "note", .missing = NULL, .wrong = "bad"};
 static const args_field DUE_FIELD = {.name = "due_utc", .missing = "bad", .wrong = "bad",
                                      .low = INT64_MIN, .high = INT64_MAX};

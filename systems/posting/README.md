@@ -16,7 +16,7 @@ Design notes live in [docs/posting/](../../docs/posting/README.md):
 
 System number 7 (1 `venue`, 2 `money`, 3 `outside`, 4 `front`, 5 `trade`, 6 `house`).
 Subsystems:
-- `editorial` (slot 1) — built: catalog (59 entries), `posts`, `publications`, `schedule`, `editorial_rules`,
+- `editorial` (slot 1) — built: catalog (60 entries), `posts`, `publications`, `schedule`, `editorial_rules`,
   `drafting`, `posting_ask`, `posting_view`, `posting_setup`, `declare.rows`, `call.unwrap_7`.
 - `channels` (slot 2) — built: catalog (26 entries), `chan_sync`, `chan_watch`, `chan_setup`, `outcall.queue`,
   codecs, `declare.rows`, `call.unwrap_7`.
@@ -28,8 +28,8 @@ Subsystems:
 
 - `systems/posting/foreign` — 13-entry `posting.foreign` catalog (7 Venue `calendar` event facts,
   `call.request_7`, `endpoints.verdict`, and 4 Venue `people` facts for owner checks), lock file, and tests.
-- `systems/posting/editorial/catalog` — 59-entry `posting.editorial` catalog (adds `editorial.setup_audited`
-  and `editorial.setup_show_wanted`), lock file, and tests.
+- `systems/posting/editorial/catalog` — 60-entry `posting.editorial` catalog (adds `editorial.setup_audited`,
+  `editorial.setup_show_wanted`, and `io.blob_stored`), lock file, and tests.
 - `systems/posting/channels/catalog` — 26-entry `posting.channels` catalog (adds `call.asked`, `call.reply`,
   `declare.row`, and `channels.setup_audited`), lock file, and tests.
 - `systems/posting/assist/catalog` — 21-entry `posting.assist` catalog (adds `assist.setup_audited`), lock

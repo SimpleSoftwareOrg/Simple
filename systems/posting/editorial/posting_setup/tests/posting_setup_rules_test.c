@@ -16,7 +16,7 @@ static void posting_setup_rul_open(ctest_t *test) {
 }
 
 static evtest_rc posting_setup_rul_ask(const char *args) {
-    posting_setup_bench_call call = {.tool = 19u, .caller = 1u, .person = 1u, .args = args};
+    posting_setup_bench_call call = {.tool = 18u, .caller = 1u, .person = 1u, .args = args};
     return posting_setup_bench_ask(&setup_rul_bench, &call);
 }
 
@@ -65,13 +65,13 @@ static void t_posting_setup_term_utf8_hash_and_remove(ctest_t *test) {
     CHECK(test, sha256_of(word, strlen(word), expect_hash));
     CHECK_EQ_I64(test, posting_setup_bench_ask(&setup_rul_bench,
                                                &(posting_setup_bench_call){
-                                                   .tool = 19u, .caller = 1u, .person = 1u,
+                                                   .tool = 18u, .caller = 1u, .person = 1u,
                                                    .args = "{\"kind\":\"term_add\",\"term\":\"bad\\u0007\"}"}),
                  EVTEST_OK);
     CHECK_EQ_U64(test, setup_rul_bench.reply_error, 1);
     CHECK_EQ_I64(test, posting_setup_bench_ask(&setup_rul_bench,
                                                &(posting_setup_bench_call){
-                                                   .tool = 19u, .caller = 1u, .person = 1u,
+                                                   .tool = 18u, .caller = 1u, .person = 1u,
                                                    .args = "{\"kind\":\"term_add\",\"term\":\"promo-word\"}"}),
                  EVTEST_OK);
     CHECK_EQ_U64(test, setup_rul_bench.reply_error, 0);
@@ -79,7 +79,7 @@ static void t_posting_setup_term_utf8_hash_and_remove(ctest_t *test) {
     CHECK_EQ_I64(test, memcmp(audit.value_hash, expect_hash, 32), 0);
     CHECK_EQ_I64(test, posting_setup_bench_ask(&setup_rul_bench,
                                                &(posting_setup_bench_call){
-                                                   .tool = 19u, .caller = 1u, .person = 1u,
+                                                   .tool = 18u, .caller = 1u, .person = 1u,
                                                    .args = "{\"kind\":\"term_remove\",\"term\":\"missing\"}"}),
                  EVTEST_OK);
     CHECK_EQ_U64(test, setup_rul_bench.reply_error, 1);

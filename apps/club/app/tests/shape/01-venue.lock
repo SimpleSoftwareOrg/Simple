@@ -71,6 +71,17 @@ route venue venue.calendar 17 calendar.series_set house house.foreign 13 calenda
 route venue venue.calendar 16 calendar.event_series_set house house.foreign 14 calendar.event_series_set
 route venue venue.calendar 18 calendar.series_removed house house.foreign 15 calendar.series_removed
 route venue venue.staff 17 staff.contracts_role_set house house.foreign 16 staff.contracts_role_set
+route venue venue.calendar 10 calendar.event_set posting posting.foreign 0 calendar.event_set
+route venue venue.calendar 11 calendar.event_named posting posting.foreign 1 calendar.event_named
+route venue venue.calendar 12 calendar.event_slugged posting posting.foreign 2 calendar.event_slugged
+route venue venue.calendar 14 calendar.event_removed posting posting.foreign 3 calendar.event_removed
+route venue venue.calendar 26 calendar.event_content_set posting posting.foreign 4 calendar.event_content_set
+route venue venue.calendar 28 calendar.event_tickets_set posting posting.foreign 5 calendar.event_tickets_set
+route venue venue.calendar 30 calendar.event_images_set posting posting.foreign 6 calendar.event_images_set
+route venue venue.people 3 people.added posting posting.foreign 9 people.added
+route venue venue.people 5 people.email_set posting posting.foreign 10 people.email_set
+route venue venue.people 6 people.removed posting posting.foreign 11 people.removed
+route venue venue.people 20 people.owners_seeded posting posting.foreign 12 people.owners_seeded
 backfill venue venue.staff 11 staff.shifts_row_set trade trade.foreign 9 staff.shifts_row_set
 backfill venue venue.staff 12 staff.shifts_row_dropped trade trade.foreign 10 staff.shifts_row_dropped
 backfill venue venue.staff 14 staff.shifts_event_frozen trade trade.foreign 11 staff.shifts_event_frozen
@@ -91,6 +102,10 @@ backfill venue venue.calendar 17 calendar.series_set house house.foreign 13 cale
 backfill venue venue.calendar 16 calendar.event_series_set house house.foreign 14 calendar.event_series_set
 backfill venue venue.calendar 18 calendar.series_removed house house.foreign 15 calendar.series_removed
 backfill venue venue.staff 17 staff.contracts_role_set house house.foreign 16 staff.contracts_role_set
+backfill venue venue.people 3 people.added posting posting.foreign 9 people.added
+backfill venue venue.people 5 people.email_set posting posting.foreign 10 people.email_set
+backfill venue venue.people 6 people.removed posting posting.foreign 11 people.removed
+backfill venue venue.people 20 people.owners_seeded posting posting.foreign 12 people.owners_seeded
 declare venue 1 1 tool 0 list_upcoming_events
 declare venue 1 1 tool 1 find_events
 declare venue 1 1 tool 2 list_series

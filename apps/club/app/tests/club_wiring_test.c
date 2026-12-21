@@ -3,6 +3,7 @@
 
 #include "apps/club/app/club_app.h"
 #include "apps/club/app/club_house.h"
+#include "apps/club/app/club_posting.h"
 #include "apps/club/app/club_trade.h"
 #include "apps/club/app/tests/club_bench.h"
 #include "ctest/ctest.h"
@@ -18,8 +19,8 @@
 #include "systems/venue/foreign/venue_foreign.h"
 #include "systems/venue/system/venue_system.h"
 
-enum { VENUE_BOUND = 2402768, MONEY_BOUND = 4071864, OUTSIDE_BOUND = 697016, FRONT_BOUND = 2180072,
-       TRADE_BOUND = 790056, HOUSE_BOUND = 706048 };
+enum { VENUE_BOUND = 2402768, MONEY_BOUND = 4071864, OUTSIDE_BOUND = 697016, FRONT_BOUND = 2245624,
+       TRADE_BOUND = 790056, HOUSE_BOUND = 706048, POSTING_BOUND = 3032736 };
 
 static club_bench bench;
 static evwire_report report;
@@ -56,12 +57,12 @@ static void t_plan_need_equals_the_three_declared_sizes(ctest_t *test) {
 }
 
 static void t_plan_sizes_are_pinned(ctest_t *test) {
-    CHECK_EQ_U64(test, CLUB_PLAN_KINDS, 646);
-    CHECK_EQ_U64(test, CLUB_PLAN_REFS, 1298);
-    CHECK_EQ_U64(test, CLUB_PLAN_INSTANCES, 169);
-    CHECK_EQ_U64(test, CLUB_ROUTES, 183);
-    CHECK_EQ_U64(test, CLUB_BINDINGS, 68);
-    CHECK_EQ_U64(test, CLUB_TABLES, 17);
+    CHECK_EQ_U64(test, CLUB_PLAN_KINDS, 768);
+    CHECK_EQ_U64(test, CLUB_PLAN_REFS, 1633);
+    CHECK_EQ_U64(test, CLUB_PLAN_INSTANCES, 199);
+    CHECK_EQ_U64(test, CLUB_ROUTES, 202);
+    CHECK_EQ_U64(test, CLUB_BINDINGS, 80);
+    CHECK_EQ_U64(test, CLUB_TABLES, 20);
 }
 
 static void t_the_systems_are_venue_money_outside_and_front(ctest_t *test) {
@@ -82,6 +83,9 @@ static void t_the_systems_are_venue_money_outside_and_front(ctest_t *test) {
     CHECK(test, club_application.systems[CLUB_HOUSE] == &house_system);
     CHECK_EQ_U64(test, HOUSE_SYSTEM_NUMBER, CLUB_HOUSE + 1u);
     CHECK_EQ_U64(test, HOUSE_SYSTEM_NUMBER, 6);
+    CHECK(test, club_application.systems[CLUB_POSTING] == &posting_system);
+    CHECK_EQ_U64(test, POSTING_SYSTEM_NUMBER, CLUB_POSTING + 1u);
+    CHECK_EQ_U64(test, POSTING_SYSTEM_NUMBER, 7);
 }
 
 static void t_strict_wiring_check_finds_nothing(ctest_t *test) {
@@ -149,6 +153,7 @@ static void t_the_step_bounds_are_pinned_and_below_the_budgets(ctest_t *test) {
     CHECK_EQ_U64(test, largest_bound(CLUB_FRONT), FRONT_BOUND);
     CHECK_EQ_U64(test, largest_bound(CLUB_TRADE), TRADE_BOUND);
     CHECK_EQ_U64(test, largest_bound(CLUB_HOUSE), HOUSE_BOUND);
+    CHECK_EQ_U64(test, largest_bound(CLUB_POSTING), POSTING_BOUND);
     for (uint16_t system = 0; system < club_application.system_count; system++) {
         CHECK(test, largest_bound(system) + EV_STEP_REFUSAL_BYTES <= club_application.systems[system]->step_bytes);
         CHECK(test, largest_bound(system) + EV_STEP_REFUSAL_BYTES > club_application.systems[system]->step_bytes / 2u);
@@ -162,21 +167,24 @@ static void t_the_budgets_are_the_phase_4_ones(ctest_t *test) {
     CHECK_EQ_U64(test, front_system.step_bytes, 4194304);
     CHECK_EQ_U64(test, trade_system.step_bytes, TRADE_STEP_BYTES);
     CHECK_EQ_U64(test, house_system.step_bytes, HOUSE_STEP_BYTES);
+    CHECK_EQ_U64(test, posting_system.step_bytes, POSTING_STEP_BYTES);
     CHECK_EQ_U64(test, venue_system.inbox_inputs, 5);
     CHECK_EQ_U64(test, money_system.inbox_inputs, 5);
     CHECK_EQ_U64(test, outside_system.inbox_inputs, 4);
     CHECK_EQ_U64(test, front_system.inbox_inputs, 4);
     CHECK_EQ_U64(test, trade_system.inbox_inputs, 3);
     CHECK_EQ_U64(test, house_system.inbox_inputs, 4);
+    CHECK_EQ_U64(test, posting_system.inbox_inputs, 8);
     CHECK_EQ_U64(test, venue_system.inbox_bytes, 4096);
     CHECK_EQ_U64(test, money_system.inbox_bytes, 4096);
     CHECK_EQ_U64(test, outside_system.inbox_bytes, 196608);
     CHECK_EQ_U64(test, front_system.inbox_bytes, 131072);
     CHECK_EQ_U64(test, trade_system.inbox_bytes, 4096);
     CHECK_EQ_U64(test, house_system.inbox_bytes, 8192);
+    CHECK_EQ_U64(test, posting_system.inbox_bytes, 65536);
 }
 
-enum { CLUB_SERVED_SYSTEMS = 0x7e };
+enum { CLUB_SERVED_SYSTEMS = 0xfe };
 
 static const evplan_instance *serve_instance(void) {
     for (uint16_t number = 0; number < CLUB_PLAN_INSTANCES; number++) {
@@ -187,7 +195,7 @@ static const evplan_instance *serve_instance(void) {
     return NULL;
 }
 
-static void t_front_serves_the_tools_of_systems_1_to_6(ctest_t *test) {
+static void t_front_serves_the_tools_of_systems_1_to_7(ctest_t *test) {
     const evplan_instance *serve = NULL;
     club_bench_describe(&bench);
     CHECK_EQ_U64(test, club_bench_build(&bench, EVWIRE_STRICT, &report), EVPLAN_OK);
@@ -200,7 +208,7 @@ static void t_front_serves_the_tools_of_systems_1_to_6(ctest_t *test) {
 CTEST_SUITE("club_wiring",
             {"plan_need_equals_the_three_declared_sizes", t_plan_need_equals_the_three_declared_sizes},
             {"plan_sizes_are_pinned", t_plan_sizes_are_pinned},
-            {"front_serves_the_tools_of_systems_1_to_6", t_front_serves_the_tools_of_systems_1_to_6},
+            {"front_serves_the_tools_of_systems_1_to_7", t_front_serves_the_tools_of_systems_1_to_7},
             {"the_systems_are_venue_money_outside_and_front", t_the_systems_are_venue_money_outside_and_front},
             {"strict_wiring_check_finds_nothing", t_strict_wiring_check_finds_nothing},
             {"strict_plan_builds_in_both_modes", t_strict_plan_builds_in_both_modes},

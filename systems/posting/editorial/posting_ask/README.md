@@ -112,5 +112,5 @@ Arguments are strict JSON objects with closed key lists; IDs and hashes require 
 - Approvers: 64; editors/readers: 128; audit ring: 64 (metadata only; `audit_total` saturates at `UINT32_MAX`).
 - `approve_period`: at most 64 `(post_id, content_hash)` pairs per call; no duplicate `post_id`s.
 - `edit`: text blob 0..8,192 bytes; optional `images` 0..4 variant names (1..32 bytes of `[a-z0-9-]`).
-- `reject` / `withdraw`: optional `reason` 1..4 (default 1); optional `note` 0..512 bytes.
+- `reject` / `withdraw`: optional `reason_code` 1..4 (default 1); optional `note` 0..512 bytes.
 - State size: `posting_ask_state` is 3,616 bytes.

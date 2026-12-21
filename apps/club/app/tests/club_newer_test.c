@@ -8,7 +8,7 @@
 #include "systems/front/system/front_system.h"
 #include "systems/front/system/front_table.h"
 
-enum { LIST_ROOM = 262144, MORE = 2, PARTS = 2, TEN_MINUTES_MS = 600000 };
+enum { LIST_ROOM = 262144, MORE = 1, PARTS = 2, TEN_MINUTES_MS = 600000 };
 
 typedef struct version {
     evhost_config host;
@@ -25,9 +25,7 @@ typedef struct version {
 
 static const char TOOLS_LIST[] = "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/list\"}";
 static const declare_action lamp_action = {.family = "people", .name = "lamp", .summary = "Invented.", .tool = "light_lamp"};
-static const declare_action bell_action = {.family = "people", .name = "bell", .summary = "Invented.", .tool = "ring_bell"};
 static const declare_tool lamp_tool = {.name = "light_lamp", .title = "Lamp", .description = "Invented.", .schema = "{\"type\":\"object\"}"};
-static const declare_tool bell_tool = {.name = "ring_bell", .title = "Bell", .description = "Invented.", .schema = "{\"type\":\"object\"}"};
 static version newer;
 static version moved;
 static char before[LIST_ROOM];
@@ -68,11 +66,16 @@ static void add_row(version *made, const declare_action *action, const declare_t
 }
 
 static void make_versions(void) {
+    declare_action last_action;
     make(&newer);
-    add_row(&newer, &bell_action, &bell_tool);
     add_row(&newer, &lamp_action, &lamp_tool);
     make(&moved);
-    add_row(&moved, &lamp_action, &lamp_tool);
+    last_action = moved.actions[FRONT_ACTIONS - 1u];
+    moved.actions[FRONT_ACTIONS - 1u] = lamp_action;
+    moved.actions[FRONT_ACTIONS] = last_action;
+    moved.tools[FRONT_TOOLS] = lamp_tool;
+    moved.declared.table.action_count++;
+    moved.declared.table.tool_count++;
 }
 
 static bool go_to(const root_config *root) {

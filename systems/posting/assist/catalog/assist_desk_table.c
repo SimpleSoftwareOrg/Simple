@@ -40,3 +40,8 @@ const declare_table assist_desk_tool_table = {
     .tools = assist_desk_tool_rows, .families = NULL, .actions = assist_desk_action_rows,
     .tool_count = ASSIST_DESK_TOOLS, .family_count = ASSIST_DESK_FAMILIES, .action_count = ASSIST_DESK_ACTIONS,
 };
+
+const declare_table assist_desk_tools_table = {
+    .tools = assist_desk_tool_rows,
+    .tool_count = ASSIST_DESK_TOOLS,
+};

@@ -25,6 +25,8 @@ route front front.mcp 14 call.request_6 house house.foreign 0 call.request_6
 route front front.mcp 28 endpoints.verdict house house.foreign 1 endpoints.verdict
 route front front.notify 1 notify.opened house house.foreign 2 notify.opened
 route front front.notify 2 notify.rejected house house.foreign 3 notify.rejected
+route front front.mcp 15 call.request_7 posting posting.foreign 7 call.request_7
+route front front.mcp 28 endpoints.verdict posting posting.foreign 8 endpoints.verdict
 declare front 4 1 tool 0 list_notifications
 declare front 4 1 tool 1 mark_notification_done
 declare front 4 1 family 0 calendar
@@ -47,6 +49,7 @@ declare front 4 1 family 16 knowhow
 declare front 4 1 family 17 recipes
 declare front 4 1 family 18 supply
 declare front 4 1 family 19 cases
+declare front 4 1 family 20 posting
 declare front 4 1 action 0 calendar upcoming
 declare front 4 1 action 1 calendar find
 declare front 4 1 action 2 calendar series
@@ -208,5 +211,35 @@ declare front 4 1 action 157 cases bans
 declare front 4 1 action 158 cases audit
 declare front 4 1 action 159 cases erase
 declare front 4 1 action 160 calendar content
+declare front 4 1 action 161 posting waiting
+declare front 4 1 action 162 posting show
+declare front 4 1 action 163 posting edit
+declare front 4 1 action 164 posting approve
+declare front 4 1 action 165 posting approve_period
+declare front 4 1 action 166 posting reject
+declare front 4 1 action 167 posting withdraw
+declare front 4 1 action 168 posting schedule
+declare front 4 1 action 169 posting where
+declare front 4 1 action 170 posting desk_claim
+declare front 4 1 action 171 posting desk_report
+declare front 4 1 action 172 posting desk_renew
+declare front 4 1 action 173 posting setup_show
+declare front 4 1 action 174 posting channel_set
+declare front 4 1 action 175 posting channel_desc_set
+declare front 4 1 action 176 posting route_set
+declare front 4 1 action 177 posting route_ids_set
+declare front 4 1 action 178 posting image_base_set
+declare front 4 1 action 179 posting limits_set
+declare front 4 1 action 180 posting editors_set
+declare front 4 1 action 181 posting approvers_set
+declare front 4 1 action 182 posting rule_set
+declare front 4 1 action 183 posting chan_setup_show
+declare front 4 1 action 184 posting switch_set
+declare front 4 1 action 185 posting watch_set
+declare front 4 1 action 186 posting desk_setup_show
+declare front 4 1 action 187 posting desk_caller_set
+declare front 4 1 action 188 posting desk_site_set
+declare front 4 1 action 189 posting desk_lease_set
+declare front 4 1 action 190 posting playbook_set
 declare front 4 1 server 0 simple-club
 declare front 4 1 endpoint 0 /mcp

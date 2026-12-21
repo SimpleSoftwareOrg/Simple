@@ -5,7 +5,7 @@
 
 static const char *const CHANNEL_KEYS[5] = {"channel", "mode", "enabled", "lang_count", "name"};
 static const char *const ROUTE_KEYS[8] = {"route_id", "channel", "brand", "kind_mask", "enabled", "lang", "lead_s", "flags"};
-static const char *const ROUTE_IDS_KEYS[3] = {"route_id", "channel", "items"};
+static const char *const ROUTE_IDS_KEYS[3] = {"route_id", "channel", "destinations"};
 static const char *const IMAGE_BASE_KEYS[1] = {"base_url"};
 static const char *const DESC_KEYS_WITH_NAME[27] = {
     "channel", "mode", "outcome_class", "service", "enabled", "image_rule", "image_min", "image_max",
@@ -264,7 +264,7 @@ static void posting_setup_store_rid_lens(editorial_route_ids_set *item, const ui
 }
 
 static bool posting_setup_collect_route_ids(posting_setup_run *run, editorial_route_ids_set *item, uint32_t *tail_len) {
-    const json_value_t *arr = args_value(run->reader, "items");
+    const json_value_t *arr = args_value(run->reader, "destinations");
     uint8_t lens[EDITORIAL_ROUTE_IDS_MAX] = {0};
     size_t count;
     uint32_t offset = 0u;
@@ -303,7 +303,7 @@ void posting_setup_do_route_ids(posting_setup_run *run) {
     (void)args_u64(run->reader, &FIELD_ROUTE_ID_OPT, &r_id);
     (void)args_u64(run->reader, &FIELD_CHANNEL, &ch_val);
     if (args_failing(run->reader) || !posting_setup_collect_route_ids(run, &item, &tail_len)) {
-        (void)posting_setup_fail_chan(run, "Refused: route_ids items must hold 0..4 {kind:1..8, value:1..64 printable ASCII}.\n");
+        (void)posting_setup_fail_chan(run, "Refused: destinations must hold 0..4 {kind:1..8, value:1..64 printable ASCII}.\n");
         return;
     }
     (void)posting_setup_narrow_u16(r_id, &item.route_id);

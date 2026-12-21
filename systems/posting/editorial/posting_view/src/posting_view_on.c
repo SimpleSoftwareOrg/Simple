@@ -80,3 +80,11 @@ void posting_view_on_posting_answered(const ev_view *view, const ev_head *head,
     }
     send_refusal(&ctx);
 }
+
+void posting_view_on_io_blob_stored(const ev_view *view, const ev_head *head,
+                                    const io_blob_stored *event, ev_out *out) {
+    (void)view;
+    (void)head;
+    (void)event;
+    (void)out;
+}

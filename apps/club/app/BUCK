@@ -17,6 +17,7 @@ c_library(
         "club_house_routes.h",
         "club_house_systems.h",
         "club_house_tables.h",
+        "club_posting.h",
         "club_trade.h",
         "club_trade_bindings.h",
         "club_trade_routes.h",
@@ -61,6 +62,11 @@ c_library(
     "//systems/house/foreign:foreign",
         "//systems/house/knowhow/catalog:catalog",
         "//systems/house/system:system",
+        "//systems/posting/assist/catalog:catalog",
+        "//systems/posting/channels/catalog:catalog",
+        "//systems/posting/editorial/catalog:catalog",
+        "//systems/posting/foreign:foreign",
+        "//systems/posting/system:system",
         "//systems/trade/foreign:foreign",
         "//systems/trade/mix/catalog:catalog",
         "//systems/trade/recipes/catalog:catalog",
@@ -129,6 +135,11 @@ _DEPS = [
     "//systems/house/foreign:foreign",
     "//systems/house/knowhow/catalog:catalog",
     "//systems/house/system:system",
+    "//systems/posting/assist/catalog:catalog",
+    "//systems/posting/channels/catalog:catalog",
+    "//systems/posting/editorial/catalog:catalog",
+    "//systems/posting/foreign:foreign",
+    "//systems/posting/system:system",
     "//systems/trade/foreign:foreign",
     "//systems/trade/mix/catalog:catalog",
     "//systems/trade/recipes/catalog:catalog",
@@ -202,6 +213,8 @@ c_embed(name = "shape_lock_trade", src = "tests/shape/05-trade.lock", symbol = "
 
 c_embed(name = "shape_lock_house", src = "tests/shape/06-house.lock", symbol = "club_shape_lock_house", max_bytes = 65536)
 
+c_embed(name = "shape_lock_posting", src = "tests/shape/07-posting.lock", symbol = "club_shape_lock_posting", max_bytes = 65536)
+
 c_library(
     name = "shape_lock",
     srcs = ["tests/club_shape_lock.c"],
@@ -213,6 +226,7 @@ c_library(
         ":shape_lock_house",
         ":shape_lock_money",
         ":shape_lock_outside",
+        ":shape_lock_posting",
         ":shape_lock_trade",
         ":shape_lock_venue",
     ],
@@ -314,6 +328,51 @@ c_test(
     ],
 )
 
+c_test(
+    name = "club_posting_test",
+    srcs = ["tests/club_posting_test.c", "tests/club_sim.c", "tests/club_sim_run.c"],
+    deps = [
+        ":sim_kit",
+        "//lib/mod/call/catalog:catalog",
+        "//lib/mod/clock/catalog:catalog",
+        "//lib/mod/declare:declare",
+        "//lib/mod/endpoints/catalog:catalog",
+        "//lib/mod/mcpserve:mcpserve",
+        "//systems/front/system:system",
+        "//systems/front/system:table",
+        "//systems/posting/assist/catalog:catalog",
+        "//systems/posting/channels/catalog:catalog",
+        "//systems/posting/editorial/catalog:catalog",
+        "//systems/posting/editorial/drafting:drafting",
+        "//systems/posting/editorial/posts:posts",
+        "//systems/posting/editorial/publications:publications",
+        "//systems/posting/foreign:foreign",
+        "//systems/posting/system:system",
+        "//systems/venue/calendar/catalog:catalog",
+        "//systems/venue/feedback/catalog:catalog",
+        "//systems/venue/foreign:foreign",
+        "//systems/venue/people/catalog:catalog",
+        "//systems/venue/reservations/catalog:catalog",
+        "//systems/venue/staff/catalog:catalog",
+    ],
+)
+
+c_test(
+    name = "club_posting_setup_test",
+    srcs = ["tests/club_posting_setup_test.c", "tests/club_sim.c", "tests/club_sim_run.c"],
+    deps = [
+        ":sim_kit",
+        "//lib/mod/call/catalog:catalog",
+        "//lib/mod/declare/catalog:catalog",
+        "//systems/posting/assist/catalog:catalog",
+        "//systems/posting/channels/catalog:catalog",
+        "//systems/posting/editorial/catalog:catalog",
+        "//systems/posting/editorial/publications:publications",
+        "//systems/posting/foreign:foreign",
+        "//systems/posting/system:system",
+    ],
+)
+
 c_library(
     name = "files_kit",
     srcs = [],
@@ -390,6 +449,14 @@ c_test(
         ":files_kit",
         "//lib/mod/call/catalog:catalog",
         "//lib/mod/endpoints/catalog:catalog",
+        "//systems/posting/assist/catalog:catalog",
+        "//systems/posting/assist/desk_ask:desk_ask",
+        "//systems/posting/channels/catalog:catalog",
+        "//systems/posting/channels/chan_setup:chan_setup",
+        "//systems/posting/editorial/catalog:catalog",
+        "//systems/posting/editorial/posting_ask:posting_ask",
+        "//systems/posting/foreign:foreign",
+        "//systems/posting/system:system",
     ],
 )
 

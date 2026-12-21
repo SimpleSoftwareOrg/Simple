@@ -93,6 +93,8 @@ static const ev_route bench_routes[] = {
     {0, EDITORIAL_DECLARE_ROW, 2, 4099, &declare_row_entry, false},
     {0, CHANNELS_CALL_REPLY, 2, 4098, &call_reply_entry, false},
     {0, CHANNELS_DECLARE_ROW, 2, 4099, &declare_row_entry, false},
+    {0, ASSIST_CALL_REPLY, 2, 4098, &call_reply_entry, false},
+    {0, ASSIST_DECLARE_ROW, 2, 4099, &declare_row_entry, false},
     {1, PEOPLE_ADDED, 0, POSTING_FOREIGN_PEOPLE_ADDED, &people_added_entry, false},
     {1, PEOPLE_EMAIL_SET, 0, POSTING_FOREIGN_PEOPLE_EMAIL_SET, &people_email_set_entry, false},
     {1, PEOPLE_REMOVED, 0, POSTING_FOREIGN_PEOPLE_REMOVED, &people_removed_entry, false},

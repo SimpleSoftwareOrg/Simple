@@ -1,0 +1,42 @@
+system 7 posting
+catalog posting 0 rt 2
+catalog posting 1 posting.editorial 60
+catalog posting 2 posting.channels 26
+catalog posting 4 posting.assist 21
+catalog posting 15 posting.foreign 13
+route posting posting.editorial 48 call.reply front front.mcp 26 call.reply
+route posting posting.editorial 49 declare.row front front.mcp 27 declare.row
+route posting posting.assist 13 call.reply front front.mcp 26 call.reply
+route posting posting.assist 14 declare.row front front.mcp 27 declare.row
+route posting posting.channels 23 call.reply front front.mcp 26 call.reply
+route posting posting.channels 24 declare.row front front.mcp 27 declare.row
+declare posting 7 1 tool 0 posting_waiting
+declare posting 7 1 tool 1 posting_show
+declare posting 7 1 tool 2 posting_edit
+declare posting 7 1 tool 3 posting_approve
+declare posting 7 1 tool 4 posting_approve_period
+declare posting 7 1 tool 5 posting_reject
+declare posting 7 1 tool 6 posting_withdraw
+declare posting 7 1 tool 7 posting_schedule
+declare posting 7 1 tool 8 posting_where
+declare posting 7 1 tool 9 posting_setup_show
+declare posting 7 1 tool 10 posting_channel_set
+declare posting 7 1 tool 11 posting_channel_desc_set
+declare posting 7 1 tool 12 posting_route_set
+declare posting 7 1 tool 13 posting_route_ids_set
+declare posting 7 1 tool 14 posting_image_base_set
+declare posting 7 1 tool 15 posting_limits_set
+declare posting 7 1 tool 16 posting_editors_set
+declare posting 7 1 tool 17 posting_approvers_set
+declare posting 7 1 tool 18 posting_rule_set
+declare posting 7 2 tool 0 posting_chan_setup_show
+declare posting 7 2 tool 1 posting_switch_set
+declare posting 7 2 tool 2 posting_watch_set
+declare posting 7 4 tool 0 posting_desk_claim
+declare posting 7 4 tool 1 posting_desk_report
+declare posting 7 4 tool 2 posting_desk_renew
+declare posting 7 4 tool 3 posting_desk_setup_show
+declare posting 7 4 tool 4 posting_desk_caller_set
+declare posting 7 4 tool 5 posting_desk_site_set
+declare posting 7 4 tool 6 posting_desk_lease_set
+declare posting 7 4 tool 7 posting_playbook_set

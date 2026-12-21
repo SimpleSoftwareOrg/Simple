@@ -8,6 +8,7 @@
 #include "apps/club/app/shape_lock_house.h"
 #include "apps/club/app/shape_lock_money.h"
 #include "apps/club/app/shape_lock_outside.h"
+#include "apps/club/app/shape_lock_posting.h"
 #include "apps/club/app/shape_lock_trade.h"
 #include "apps/club/app/shape_lock_venue.h"
 #include "lib/base/core/buf.h"
@@ -28,5 +29,6 @@ core_str_t club_shape_lock(void) {
     put(&text, club_shape_lock_front, club_shape_lock_front_len);
     put(&text, club_shape_lock_trade, club_shape_lock_trade_len);
     put(&text, club_shape_lock_house, club_shape_lock_house_len);
+    put(&text, club_shape_lock_posting, club_shape_lock_posting_len);
     return core_buf_overflow(&text) ? (core_str_t){NULL, 0} : (core_str_t){g_lock, core_buf_len(&text)};
 }

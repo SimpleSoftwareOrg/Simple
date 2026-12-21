@@ -3,11 +3,15 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "apps/club/app/club_posting.h"
 #include "apps/club/app/tests/club_files.h"
 #include "apps/club/app/tests/club_sim.h"
 #include "ctest/ctest.h"
 #include "lib/mod/call/catalog/call_catalog.h"
 #include "lib/mod/endpoints/catalog/endpoints_catalog.h"
+#include "systems/posting/assist/desk_ask/desk_ask.h"
+#include "systems/posting/channels/chan_setup/chan_setup.h"
+#include "systems/posting/editorial/posting_ask/posting_ask.h"
 
 enum { ANSWER_BYTES = 1024, SERIES_ROW = 2, SUMS_MAX = 192, AT_ONCE_MS = 1000 };
 
@@ -15,6 +19,9 @@ static char answer[ANSWER_BYTES];
 static uint64_t sums_before[SUMS_MAX];
 static uint64_t sums_after[SUMS_MAX];
 static const char *sum_names[SUMS_MAX];
+static uint32_t posting_audits_before;
+static uint32_t desk_audits_before;
+static uint32_t chan_audits_before;
 
 static endpoints_tool *tools_now(uint16_t *count) {
     uint32_t bytes = 0;
@@ -83,12 +90,50 @@ static uint64_t mixed(uint64_t sum, const unsigned char *bytes, uint32_t count) 
     return sum;
 }
 
+static uint64_t posting_access_sum(const unsigned char *bytes, uint32_t count) {
+    static posting_ask_access copy;
+    if (count != sizeof copy) return 0;
+    memcpy(&copy, bytes, sizeof copy);
+    memset(copy.audits, 0, sizeof copy.audits);
+    copy.audit_head = 0;
+    copy.audit_count = 0;
+    copy.audit_total = 0;
+    return mixed(14695981039346656037u, (const unsigned char *)&copy, sizeof copy);
+}
+
+static uint64_t desk_ask_non_audit_sum(const unsigned char *bytes, uint32_t count) {
+    static desk_ask_state copy;
+    if (count != sizeof copy) return 0;
+    memcpy(&copy, bytes, sizeof copy);
+    memset(copy.audits, 0, sizeof copy.audits);
+    copy.audit_head = 0;
+    copy.audit_count = 0;
+    copy.audit_total = 0;
+    return mixed(14695981039346656037u, (const unsigned char *)&copy, sizeof copy);
+}
+
+static uint64_t club_unknown_chan_owners_sum(const unsigned char *bytes, uint32_t count) {
+    static chan_setup_state copy;
+    if (count != sizeof copy) return 0;
+    memcpy(&copy, bytes, sizeof copy);
+    memset(copy.audits, 0, sizeof copy.audits);
+    copy.audit_head = 0;
+    copy.audit_count = 0;
+    copy.audit_total = 0;
+    return mixed(14695981039346656037u, (const unsigned char *)&copy, sizeof copy);
+}
+
 static uint64_t module_sum(uint16_t system, const ev_module *module) {
     uint64_t sum = 14695981039346656037u;
     for (uint16_t index = 0; index < module->selector_count; index++) {
         uint32_t bytes = 0;
-        const unsigned char *state = hostsim_state(&club_sim_host, system, module->selectors[index].name, &bytes);
-        if (state != NULL) sum = mixed(sum, state, bytes);
+        const char *name = module->selectors[index].name;
+        const unsigned char *state = hostsim_state(&club_sim_host, system, name, &bytes);
+        if (state == NULL) continue;
+        if (strcmp(name, "editorial.posting_access") == 0) sum = posting_access_sum(state, bytes);
+        else if (strcmp(name, "assist.desk_ask") == 0) sum = desk_ask_non_audit_sum(state, bytes);
+        else if (strcmp(name, "channels.setup_owners") == 0) sum = club_unknown_chan_owners_sum(state, bytes);
+        else sum = mixed(sum, state, bytes);
     }
     return sum;
 }
@@ -128,6 +173,27 @@ static void check_same_sums(ctest_t *test, uint32_t sums) {
     }
 }
 
+static void check_audit_bumps(ctest_t *test) {
+    uint32_t bytes = 0;
+    const posting_ask_access *access = hostsim_state(&club_sim_host, CLUB_POSTING, "editorial.posting_access", &bytes);
+    const desk_ask_state *desk = hostsim_state(&club_sim_host, CLUB_POSTING, "assist.desk_ask", &bytes);
+    const chan_setup_state *chan = hostsim_state(&club_sim_host, CLUB_POSTING, "channels.setup_owners", &bytes);
+    CHECK(test, access != NULL && desk != NULL && chan != NULL);
+    if (access != NULL) CHECK_EQ_U64(test, access->audit_total, posting_audits_before + 2u);
+    if (desk != NULL) CHECK_EQ_U64(test, desk->audit_total, desk_audits_before + 2u);
+    if (chan != NULL) CHECK_EQ_U64(test, chan->audit_total, chan_audits_before + 2u);
+}
+
+static void record_audits(void) {
+    uint32_t bytes = 0;
+    const posting_ask_access *access = hostsim_state(&club_sim_host, CLUB_POSTING, "editorial.posting_access", &bytes);
+    const desk_ask_state *desk = hostsim_state(&club_sim_host, CLUB_POSTING, "assist.desk_ask", &bytes);
+    const chan_setup_state *chan = hostsim_state(&club_sim_host, CLUB_POSTING, "channels.setup_owners", &bytes);
+    posting_audits_before = access != NULL ? access->audit_total : 0u;
+    desk_audits_before = desk != NULL ? desk->audit_total : 0u;
+    chan_audits_before = chan != NULL ? chan->audit_total : 0u;
+}
+
 static void t_every_system_refuses_a_tool_it_does_not_know(ctest_t *test) {
     uint16_t count = 0;
     uint32_t sums = 0;
@@ -138,9 +204,11 @@ static void t_every_system_refuses_a_tool_it_does_not_know(ctest_t *test) {
     lent = tools == NULL ? NULL : calendar_list(tools, count);
     CHECK(test, lent != NULL && ask() && strstr(answer, "\"isError\":false") != NULL);
     if (lent == NULL) return;
+    record_audits();
     sums = sums_of(sums_before, sum_names);
     CHECK_EQ_U64(test, places_asked(test, tools, count, lent), CLUB_TABLES);
     check_same_sums(test, sums);
+    check_audit_bumps(test);
 }
 
 CTEST_SUITE("club_unknown", {"every_system_refuses_a_tool_it_does_not_know", t_every_system_refuses_a_tool_it_does_not_know})

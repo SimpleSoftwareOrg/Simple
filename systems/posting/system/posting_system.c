@@ -62,32 +62,7 @@ static call_state posting_assist_call_state;
 
 static const outcall_state posting_outcall_initial = {.blobs = {.system = POSTING_SYSTEM_NUMBER}};
 
-static const declare_action posting_ed_actions[22] = {
-    {"posting", "waiting", "List posts and publications waiting for a person, oldest first.", "posting_waiting"},
-    {"posting", "show", "Show one post's metadata, text blob reference, hash, cuts and publications.", "posting_show"},
-    {"posting", "edit", "Create a new post revision from an uploaded text blob reference.", "posting_edit"},
-    {"posting", "approve", "Approve one draft post matching the content hash the caller saw.", "posting_approve"},
-    {"posting", "approve_period", "Approve listed draft posts in a UTC period whose hashes still match.", "posting_approve_period"},
-    {"posting", "reject", "Reject a draft post with an optional reason code and short note.", "posting_reject"},
-    {"posting", "withdraw", "Withdraw a post before publication with an optional reason code and note.", "posting_withdraw"},
-    {"posting", "schedule", "Schedule or reschedule an approved post at a UTC timestamp.", "posting_schedule"},
-    {"posting", "where", "Show every channel, publication state and live address for an event.", "posting_where"},
-    {"", "", "", ""},
-    {"posting", "setup_show", "Show editorial posting settings without raw addresses or far-side ids.", "posting_setup_show"},
-    {"posting", "channel_set", "Configure a posting channel's mode, enabled flag, language count and label.", "posting_channel_set"},
-    {"posting", "channel_desc_set", "Declare a posting channel descriptor with limits, flags and languages.", "posting_channel_desc_set"},
-    {"posting", "route_set", "Configure an editorial draft routing entry for events to a channel.", "posting_route_set"},
-    {"posting", "route_ids_set", "Set far-side destination ids for a channel or route slot.", "posting_route_ids_set"},
-    {"posting", "image_base_set", "Set or clear the public HTTPS image base prefix.", "posting_image_base_set"},
-    {"posting", "limits_set", "Set the missed-window limit and or planning window days.", "posting_limits_set"},
-    {"posting", "editors_set", "Grant or revoke reader or editor role for a person.", "posting_editors_set"},
-    {"posting", "approvers_set", "Grant or revoke post approval right for a person.", "posting_approvers_set"},
-    {"posting", "rule_set", "Set or remove timezone, cadence, quiet date, term or slot rules.", "posting_rule_set"},
-    {"", "", "", ""},
-    {"", "", "", ""},
-};
-
-static const declare_tool posting_ed_tools[22] = {
+static const declare_tool posting_ed_tools[POSTING_EDITORIAL_TOOLS] = {
     {.name = "posting_waiting", .title = "List posting items waiting for a person", .annotations = DECLARE_READ_ONLY,
      .description = "Lists draft and stale posts plus failed, unknown and waiting publications oldest first, with resolving actions.",
      .schema = "{\"type\":\"object\",\"properties\":{\"offset\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":6144},"
@@ -98,14 +73,16 @@ static const declare_tool posting_ed_tools[22] = {
                "\"pattern\":\"^[0-9a-f]{32}$\"}},\"required\":[\"post_id\"],\"additionalProperties\":false}"},
     {.name = "posting_edit", .title = "Edit a post revision from a blob", .annotations = 0,
      .description = "Creates the next post revision from an uploaded text blob reference (at most 8192 bytes). Inline text is refused.",
-     .schema = "{\"type\":\"object\",\"properties\":{\"post_id\":{\"type\":\"string\",\"minLength\":32,\"maxLength\":32},"
+     .schema = "{\"type\":\"object\",\"properties\":{\"post_id\":{\"type\":\"string\",\"minLength\":32,\"maxLength\":32,"
+               "\"pattern\":\"^[0-9a-f]{32}$\"},"
                "\"text_blob\":{\"type\":\"object\",\"properties\":{\"hash\":{\"type\":\"string\",\"minLength\":64,\"maxLength\":64},"
                "\"bytes\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":8192}},\"required\":[\"hash\",\"bytes\"],\"additionalProperties\":false},"
                "\"images\":{\"type\":\"array\",\"maxItems\":4,\"items\":{\"type\":\"string\",\"minLength\":1,\"maxLength\":32}}},"
                "\"required\":[\"post_id\",\"text_blob\"],\"additionalProperties\":false}"},
     {.name = "posting_approve", .title = "Approve a draft post", .annotations = 0,
      .description = "Approves one draft post if the caller holds the approver right and the content hash matches.",
-     .schema = "{\"type\":\"object\",\"properties\":{\"post_id\":{\"type\":\"string\",\"minLength\":32,\"maxLength\":32},"
+     .schema = "{\"type\":\"object\",\"properties\":{\"post_id\":{\"type\":\"string\",\"minLength\":32,\"maxLength\":32,"
+               "\"pattern\":\"^[0-9a-f]{32}$\"},"
                "\"content_hash\":{\"type\":\"string\",\"minLength\":64,\"maxLength\":64}},\"required\":[\"post_id\",\"content_hash\"],"
                "\"additionalProperties\":false}"},
     {.name = "posting_approve_period", .title = "Approve listed posts in a period", .annotations = 0,
@@ -117,23 +94,25 @@ static const declare_tool posting_ed_tools[22] = {
                "\"additionalProperties\":false}}},\"required\":[\"from_utc\",\"to_utc\",\"items\"],\"additionalProperties\":false}"},
     {.name = "posting_reject", .title = "Reject a draft post", .annotations = 0,
      .description = "Rejects a draft post with an optional reason code (1 to 4) and note (at most 512 bytes).",
-     .schema = "{\"type\":\"object\",\"properties\":{\"post_id\":{\"type\":\"string\",\"minLength\":32,\"maxLength\":32},"
-               "\"reason\":{\"type\":\"integer\",\"minimum\":1,\"maximum\":4},\"note\":{\"type\":\"string\",\"maxLength\":512}},"
+     .schema = "{\"type\":\"object\",\"properties\":{\"post_id\":{\"type\":\"string\",\"minLength\":32,\"maxLength\":32,"
+               "\"pattern\":\"^[0-9a-f]{32}$\"},"
+               "\"reason_code\":{\"type\":\"integer\",\"minimum\":1,\"maximum\":4},\"note\":{\"type\":\"string\",\"maxLength\":512}},"
                "\"required\":[\"post_id\"],\"additionalProperties\":false}"},
     {.name = "posting_withdraw", .title = "Withdraw a post", .annotations = DECLARE_DESTRUCTIVE,
      .description = "Withdraws a post before publication with an optional reason code (1 to 4) and note (at most 512 bytes).",
-     .schema = "{\"type\":\"object\",\"properties\":{\"post_id\":{\"type\":\"string\",\"minLength\":32,\"maxLength\":32},"
-               "\"reason\":{\"type\":\"integer\",\"minimum\":1,\"maximum\":4},\"note\":{\"type\":\"string\",\"maxLength\":512}},"
+     .schema = "{\"type\":\"object\",\"properties\":{\"post_id\":{\"type\":\"string\",\"minLength\":32,\"maxLength\":32,"
+               "\"pattern\":\"^[0-9a-f]{32}$\"},"
+               "\"reason_code\":{\"type\":\"integer\",\"minimum\":1,\"maximum\":4},\"note\":{\"type\":\"string\",\"maxLength\":512}},"
                "\"required\":[\"post_id\"],\"additionalProperties\":false}"},
     {.name = "posting_schedule", .title = "Schedule or reschedule an approved post", .annotations = 0,
      .description = "Schedules an approved post or reschedules a scheduled post at due_utc (UTC seconds).",
-     .schema = "{\"type\":\"object\",\"properties\":{\"post_id\":{\"type\":\"string\",\"minLength\":32,\"maxLength\":32},"
+     .schema = "{\"type\":\"object\",\"properties\":{\"post_id\":{\"type\":\"string\",\"minLength\":32,\"maxLength\":32,"
+               "\"pattern\":\"^[0-9a-f]{32}$\"},"
                "\"due_utc\":{\"type\":\"integer\"}},\"required\":[\"post_id\",\"due_utc\"],\"additionalProperties\":false}"},
     {.name = "posting_where", .title = "Show where an event is live", .annotations = DECLARE_READ_ONLY,
      .description = "Lists every channel, post state, publication state and live address for one event id.",
      .schema = "{\"type\":\"object\",\"properties\":{\"event_id\":{\"type\":\"string\",\"minLength\":32,\"maxLength\":32,"
                "\"pattern\":\"^[0-9a-f]{32}$\"}},\"required\":[\"event_id\"],\"additionalProperties\":false}"},
-    {.name = "", .title = "", .description = "", .schema = ""},
     {.name = "posting_setup_show", .title = "Show editorial setup", .annotations = DECLARE_READ_ONLY,
      .description = "Shows editorial settings by section; uses a blob reference when long.",
      .schema = "{\"type\":\"object\",\"properties\":{\"section\":{\"type\":\"string\","
@@ -182,10 +161,10 @@ static const declare_tool posting_ed_tools[22] = {
      .description = "Sets up to 4 non-secret far-side destination ids for a channel or route slot.",
      .schema = "{\"type\":\"object\",\"properties\":{\"route_id\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":64},"
                "\"channel\":{\"type\":\"integer\",\"minimum\":1,\"maximum\":16},"
-               "\"items\":{\"type\":\"array\",\"maxItems\":4,\"items\":{\"type\":\"object\",\"properties\":{"
+               "\"destinations\":{\"type\":\"array\",\"maxItems\":4,\"items\":{\"type\":\"object\",\"properties\":{"
                "\"kind\":{\"type\":\"integer\",\"minimum\":1,\"maximum\":8},"
                "\"value\":{\"type\":\"string\",\"minLength\":1,\"maxLength\":64}},\"required\":[\"kind\",\"value\"],\"additionalProperties\":false}}},"
-               "\"required\":[\"route_id\",\"channel\",\"items\"],\"additionalProperties\":false}"},
+               "\"required\":[\"route_id\",\"channel\",\"destinations\"],\"additionalProperties\":false}"},
     {.name = "posting_image_base_set", .title = "Set public HTTPS image base", .annotations = 0,
      .description = "Sets a public https:// image base prefix (9-256 bytes) or clears it with an empty string.",
      .schema = "{\"type\":\"object\",\"properties\":{\"base_url\":{\"type\":\"string\",\"maxLength\":256}},"
@@ -217,25 +196,12 @@ static const declare_tool posting_ed_tools[22] = {
                "\"pref_hour\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":23},\"pref_minute\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":59},"
                "\"quiet_weekdays\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":127},\"forbid_prices\":{\"type\":\"boolean\"},"
                "\"order_rank\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":16},\"local_day\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":84005},"
-               "\"term\":{\"type\":\"string\",\"minLength\":1,\"maxLength\":64},\"event_id\":{\"type\":\"string\",\"minLength\":32,\"maxLength\":32},"
+               "\"term\":{\"type\":\"string\",\"minLength\":1,\"maxLength\":64},"
+               "\"event_id\":{\"type\":\"string\",\"minLength\":32,\"maxLength\":32,\"pattern\":\"^[0-9a-f]{32}$\"},"
                "\"due_utc\":{\"type\":\"integer\"}},\"required\":[\"kind\"],\"additionalProperties\":false}"},
-    {.name = "", .title = "", .description = "", .schema = ""},
-    {.name = "", .title = "", .description = "", .schema = ""},
 };
 
-static const declare_action posting_as_actions[9] = {
-    {"posting", "desk_claim", "Claim the next due desk job, or return the job currently held by this desk.", "posting_desk_claim"},
-    {"posting", "desk_report", "Report the outcome and evidence hashes of the leased desk job.", "posting_desk_report"},
-    {"posting", "desk_renew", "Extend the lease deadline of the desk job currently held by this desk.", "posting_desk_renew"},
-    {"", "", "", ""},
-    {"posting", "desk_setup_show", "Show desk callers, site ids, lease length and playbooks without secrets.", "posting_desk_setup_show"},
-    {"posting", "desk_caller_set", "Allow or revoke a desk caller person id (max 16 active).", "posting_desk_caller_set"},
-    {"posting", "desk_site_set", "Set a desk site id and flags for a channel.", "posting_desk_site_set"},
-    {"posting", "desk_lease_set", "Set the desk job lease length in minutes (1 to 120).", "posting_desk_lease_set"},
-    {"posting", "playbook_set", "Bind a channel to a named playbook and its SHA-256 hash.", "posting_playbook_set"},
-};
-
-static const declare_tool posting_as_tools[9] = {
+static const declare_tool posting_as_tools[POSTING_ASSIST_TOOLS] = {
     {.name = "posting_desk_claim", .title = "Claim the next desk job", .annotations = 0,
      .description = "Claims the next due desk job for the authorized desk identity, returning content by reference.",
      .schema = "{\"type\":\"object\",\"properties\":{},\"additionalProperties\":false}"},
@@ -253,7 +219,6 @@ static const declare_tool posting_as_tools[9] = {
      .description = "Extends the lease of the job held by the authorized desk identity.",
      .schema = "{\"type\":\"object\",\"properties\":{\"job_id\":{\"type\":\"string\",\"minLength\":32,\"maxLength\":32},"
                "\"lease_seq\":{\"type\":\"integer\",\"minimum\":1}},\"required\":[\"job_id\",\"lease_seq\"],\"additionalProperties\":false}"},
-    {.name = "", .title = "", .description = "", .schema = ""},
     {.name = "posting_desk_setup_show", .title = "Show desk setup", .annotations = DECLARE_READ_ONLY,
      .description = "Shows desk callers, lease minutes, site ids and configured playbooks.",
      .schema = "{\"type\":\"object\",\"properties\":{\"channel\":{\"type\":\"integer\",\"minimum\":1,\"maximum\":16}},\"additionalProperties\":false}"},
@@ -278,21 +243,27 @@ static const declare_tool posting_as_tools[9] = {
                "\"required\":[\"channel\",\"name\",\"playbook_hash\"],\"additionalProperties\":false}"},
 };
 
+const declare_table posting_editorial_tools_table = {
+    .tools = posting_ed_tools, .tool_count = POSTING_EDITORIAL_TOOLS};
+
+const declare_table posting_channels_tools_table = {
+    .tools = chan_setup_tool_rows, .tool_count = POSTING_CHANNELS_TOOLS};
+
+const declare_table posting_assist_tools_table = {
+    .tools = posting_as_tools, .tool_count = POSTING_ASSIST_TOOLS};
+
 static const declare_state posting_editorial_declare_initial = {
-    .table = {.tools = posting_ed_tools, .families = posting_family_rows, .actions = posting_ed_actions,
-              .tool_count = 22u, .family_count = POSTING_FAMILIES, .action_count = 22u},
+    .table = {.tools = posting_ed_tools, .tool_count = POSTING_EDITORIAL_TOOLS},
     .progress = {.own = {.system = POSTING_SYSTEM_NUMBER, .slot = POSTING_EDITORIAL_SLOT}},
 };
 
 static const declare_state posting_channels_declare_initial = {
-    .table = {.tools = chan_setup_tool_rows, .families = NULL, .actions = chan_setup_action_rows,
-              .tool_count = CHAN_SETUP_TOOL_COUNT, .family_count = 0u, .action_count = CHAN_SETUP_TOOL_COUNT},
+    .table = {.tools = chan_setup_tool_rows, .tool_count = POSTING_CHANNELS_TOOLS},
     .progress = {.own = {.system = POSTING_SYSTEM_NUMBER, .slot = POSTING_CHANNELS_SLOT}},
 };
 
 static const declare_state posting_assist_declare_initial = {
-    .table = {.tools = posting_as_tools, .families = NULL, .actions = posting_as_actions,
-              .tool_count = 9u, .family_count = 0u, .action_count = 9u},
+    .table = {.tools = posting_as_tools, .tool_count = POSTING_ASSIST_TOOLS},
     .progress = {.own = {.system = POSTING_SYSTEM_NUMBER, .slot = POSTING_ASSIST_SLOT}},
 };
 
@@ -409,6 +380,7 @@ static const ev_kind_ref posting_inputs[] = {
     {EDITORIAL_MISSED_LIMIT_SET, &editorial_missed_limit_set_entry},
     {EDITORIAL_POSTING_APPROVER_SET, &editorial_posting_approver_set_entry},
     {EDITORIAL_POSTING_EDITOR_SET, &editorial_posting_editor_set_entry},
+    {EDITORIAL_IO_BLOB_STORED, &io_blob_stored_entry},
     {CHANNELS_CLOCK_TICK, &clock_tick_entry},
     {CHANNELS_SWITCH_SET, &channels_switch_set_entry},
     {CHANNELS_OUTCALL_ANSWERED, &outcall_answered_entry},
@@ -434,14 +406,8 @@ static const ev_kind_ref posting_outlets[] = {
     {CHANNELS_ALERT, &channels_alert_entry},
     {ASSIST_MANUAL_ALERTED, &assist_manual_alerted_entry},
     {ASSIST_CLOCK_WAKE, &clock_wake_entry},
-    {EDITORIAL_CALL_REPLY, &call_reply_entry},
-    {EDITORIAL_DECLARE_ROW, &declare_row_entry},
     {EDITORIAL_IO_BLOB_PART, &io_blob_part_entry},
     {EDITORIAL_IO_BLOB_CLOSE, &io_blob_close_entry},
-    {ASSIST_CALL_REPLY, &call_reply_entry},
-    {ASSIST_DECLARE_ROW, &declare_row_entry},
-    {CHANNELS_CALL_REPLY, &call_reply_entry},
-    {CHANNELS_DECLARE_ROW, &declare_row_entry},
 };
 
 const ev_system posting_system = {

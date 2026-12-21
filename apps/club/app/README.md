@@ -18,10 +18,10 @@ ends with fragments, one per owning system, included in a fixed order. These are
 
 | Array | File | Fragments, in order |
 |---|---|---|
-| `club_systems` | `club_app.c` | `club_trade_systems.h`, `club_house_systems.h` |
-| `club_routes` | `club_app.c` | `club_trade_routes.h`, `club_house_routes.h` |
-| `club_bindings` | `club_app.c` | `club_trade_bindings.h`, `club_house_bindings.h` |
-| `club_tables` | `club_check.c` | `club_trade_tables.h`, `club_house_tables.h` |
+| `club_systems` | `club_app.c` | `club_trade_systems.h`, `club_house_systems.h` (posting inline) |
+| `club_routes` | `club_app.c` | `club_trade_routes.h`, `club_house_routes.h` (posting inline) |
+| `club_bindings` | `club_app.c` | `club_trade_bindings.h`, `club_house_bindings.h` (posting inline) |
+| `club_tables` | `club_check.c` | `club_trade_tables.h`, `club_house_tables.h` (posting inline) |
 
 - `club_trade.h` and `club_house.h` are ordinary headers, included at the top of `club_app.c` and `club_check.c`. They
   hold the includes and the index enum (`CLUB_TRADE`, `CLUB_HOUSE`) that the owning system's rows need.
@@ -140,10 +140,10 @@ T605f found), `cross-system-without-link` or `event-without-subscriber` for ever
 
 ## The plan
 
-`evplan_need`: 646 kinds, 1298 references, 169 instances (`CLUB_PLAN_KINDS`, `_REFS`, `_INSTANCES`), for 183 routes, 68 bindings and
-17 tool tables. The measured step bounds of the strict plan: Venue 2,402,768, Money 4,071,864, Outside 697,016, Front 2,180,072,
-Trade 790,056, House 706,048, each below its budget with a refusal and above half of it (Venue, Money and Front 4,194,304, Outside
-1,048,576, Trade 819,200, House 1,048,576 since F536; rulings AU2, AY1).
+`evplan_need`: 757 kinds, 1596 references, 194 instances (`CLUB_PLAN_KINDS`, `_REFS`, `_INSTANCES`), for 196 routes, 80 bindings and
+19 tool tables. The measured step bounds of the strict plan: Venue 2,402,768, Money 4,071,864, Outside 697,016, Front 2,245,624,
+Trade 790,056, House 706,048, Posting 2,769,768, each below its budget with a refusal and above half of it (Venue, Money, Front
+and Posting 4,194,304, Outside 1,048,576, Trade 819,200, House 1,048,576 since F536; rulings AU2, AY1).
 
 ## The bindings and the template
 
@@ -314,6 +314,14 @@ group). The marks, memory, routes, bindings and tables did not move.
 
 ## Tests
 
+`posting` (system 7, `CLUB_POSTING = 6`) appends `07-posting.lock`, 13 routes (`.backfill = false` on the 7 Venue calendar fact
+routes), 12 bindings (`CHANNELS_ALERT` and `ASSIST_MANUAL_ALERTED` on `ROOT_DRIVER_DROP`, `CHANNELS_OUTCALL_REQUEST` on
+`ROOT_DRIVER_HTTPS`, `EDITORIAL_IO_BLOB_PART`/`CLOSE` on `ROOT_DRIVER_BLOBS`), 2 tools-only tables (`posting_tools_table`,
+`assist_desk_tools_table`), and Front's family `posting` (order 20, actions 161 to 172, bind 6 to `MCP_CALL_REQUEST_7`).
+The marks moved to `F` 23,994,792, `S` 28,197,328, `D` 107,315,200, `P` 135,512,528; `club_host.memory.size` to 8,978,512;
+`club_disk` storage to 256 MiB. Fresh start: 146 syncs (666 with 8 steps) and 292 crash points; restart 26 (30 with 8 steps)
+and 52 crash points. `editorial.posting_editor_set` and `editorial.posting_approver_set` start empty (fail closed).
+
 | Target | Checks |
 |---|---|
 | `club_wiring_test` | sizes, the six systems, strict and bench builds, the envelope route removed, the catalogs, the pinned bounds, the budgets, the systems whose tools Front serves (1 to 6: 1 to 5 since F512 added Trade, 6 since F532 added House; `mcpserve_served_systems` of the plan's mcpserve view; a PR that adds a system updates it) |
@@ -330,6 +338,7 @@ group). The marks, memory, routes, bindings and tables did not move.
 | `club_newer_test` | one file under this version, under one with two more tools and back again: the list is the same bytes as before and the newer tools are refused by name; forward again they are there at once; a version that has a live tool at a lower index answers `/mcp` with 503 until the older one runs again |
 | `club_media_test` | the whole club with an owner, a person and a case, and the handler's events pushed into House: a file from the upload to a view, a grant taken away in the middle, the erase and the sweep, each record written once and the log replays the same; both of the handler's places full for 8 rounds of half a day, while every tick and every `cases` call goes on and no step is refused |
 | `club_viva_echo_test` | the real Viva templates (`viva_request` bench) through the real HTTPS driver (CW5): a transaction list carrying the merchant id, also upper case, is stored for sales, wallets and bank accounts; an answer echoing the API key or a piece of the Basic form is refused and logs no value |
+| `club_posting_test` | silent default day with D1 sync (no draft, no posting call, empty lists refuse owner), Venue event bytes match 6-system club, switch off waits with 0 calls, switch on sends 1 request with approved text, endpoint owner vs unauthorized |
 | `club_copies_test` | five recorded files folded by the whole club, and every state that copies another system's facts compared row by row with the owner's state, with the number of equal rows pinned per file: `front.people` with `venue.people`; `money.venue` (persons, events) with `venue.people` and `venue.calendar`; `outside.venue` (events, series, reservations, changes, their texts, counts) with `venue.calendar` and `reservations.book`; `venue.money` (hours, source, final, devices) with `money.sales_shared` and `books.fiscal`; `outside.money` (menu, categories, changes, receipts, nights, wallets, counts) with `pos.menu`, `money.sales_shared`, `money.bank` and `bank.wallet`. Of the sales nights the copy holds a part, so only its own rows are looked up. `money.venue`'s roster is not compared |
 | `club_raised_test` | the same files: what each of the six watchers (`labourwatch`, `payreq`, `watch`, `monthcheck`, `monthchange`, `viva_sync`) holds as raised is exactly what `notify.list` holds of its kinds. The files hold only the answers (`notify.opened`), never an open raise, so the release of a raise is not checked here but in the tests of each module |
 | `club_group_fuzz` | `group_fuzz_one` (`lib/rt/evhost`) with `CLUB_GROUP_STEPS` and a literal bound of 64 |

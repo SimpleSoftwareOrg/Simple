@@ -20,6 +20,7 @@ c_library(
         "//lib/mod/call/catalog:catalog",
         "//lib/mod/declare/catalog:catalog",
         "//lib/mod/endpoints/catalog:catalog",
+        "//systems/posting/assist/catalog:catalog",
         "//systems/posting/editorial/editorial_rules:rules",
         "//systems/posting/channels/catalog:catalog",
         "//systems/posting/foreign:foreign",
