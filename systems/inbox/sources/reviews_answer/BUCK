@@ -1,0 +1,43 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "reviews_answer",
+    srcs = [
+        "src/reviews_answer_hash.c",
+        "src/reviews_answer_item.c",
+        "src/reviews_answer_json.c",
+        "src/reviews_answer_parse.c",
+        "src/reviews_answer_root.c",
+        "src/reviews_answer_time.c",
+    ],
+    headers = ["reviews_answer.h"],
+    deps = [
+        "//lib/fmt/pct:pct",
+        "//lib/fmt/sha256:sha256",
+        "//systems/inbox/sources/reviews_shared:reviews_shared",
+    ],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//lib/fmt/jpull:jpull",
+        "//systems/inbox/sources/catalog:catalog",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_test(
+    name = "reviews_answer_test",
+    srcs = ["tests/reviews_answer_test.c"],
+    deps = [":reviews_answer"],
+)
+
+c_test(
+    name = "reviews_answer_parse_test",
+    srcs = ["tests/reviews_answer_parse_test.c"],
+    deps = [":reviews_answer"],
+)
+
+c_fuzz(
+    name = "reviews_answer_parse_fuzz",
+    srcs = ["tests/reviews_answer_fuzz.c"],
+    deps = [":reviews_answer"],
+)

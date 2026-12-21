@@ -9,11 +9,13 @@ Design sources: [docs/posting/reading.md](../../../../docs/posting/reading.md),
 [docs/posting/token-refresh.md](../../../../docs/posting/token-refresh.md), and
 [inbox.sources catalog](../catalog/README.md).
 
+The list answer parser (JSON reader, item/summary parse, hashing, RFC 3339 and rating conversion) moved to `../reviews_answer`.
+
 ## Package targets
 
-- `:core` — state fold, selectors, RFC 3339 and rating parsing, domain-separated hashing, JSON helpers.
+- `:core` — state fold, selectors, and public hash wrappers.
 - `:request` — `outcall.go` codec for list reviews and OAuth2 token refresh.
-- `:parse` — `outcall.answered` streaming JSON parser and error handling.
+- `:parse` — answer staging, event emission, and error handling.
 - `:sync` — `clock.tick` and `outcall.done` scheduling.
 - `:reviews_in` — `reviews_in_module` descriptor and event glue.
 

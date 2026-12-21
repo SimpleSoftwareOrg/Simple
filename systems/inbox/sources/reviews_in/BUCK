@@ -5,25 +5,20 @@ c_library(
     srcs = [
         "src/reviews_in_fold.c",
         "src/reviews_in_hash.c",
-        "src/reviews_in_json.c",
-        "src/reviews_in_time.c",
     ],
     headers = [
         "reviews_in.h",
         "src/reviews_in_internal.h",
     ],
-    deps = [
-        "//lib/fmt/sha256:sha256",
-    ],
     exported_deps = [
         "//lib/base/core:core",
         "//lib/fmt/cred:cred",
-        "//lib/fmt/jpull:jpull",
         "//lib/mod/clock/catalog:catalog",
         "//lib/mod/outcall/catalog:catalog",
         "//lib/rt/evcontract:evcontract",
         "//lib/rt/evdecl:evdecl",
         "//systems/inbox/sources/catalog:catalog",
+        "//systems/inbox/sources/reviews_answer:reviews_answer",
     ],
     visibility = ["PUBLIC"],
 )
@@ -49,8 +44,6 @@ c_library(
     srcs = [
         "src/reviews_in_parse.c",
         "src/reviews_in_parse_emit.c",
-        "src/reviews_in_parse_item.c",
-        "src/reviews_in_parse_root.c",
     ],
     headers = [
         "reviews_in.h",
@@ -58,12 +51,12 @@ c_library(
     ],
     deps = [
         "//lib/base/core:core",
-        "//lib/fmt/jpull:jpull",
-        "//lib/fmt/pct:pct",
         "//lib/rt/evcontract:evcontract",
-        "//systems/inbox/sources/reviews_shared:reviews_shared",
     ],
-    exported_deps = [":core"],
+    exported_deps = [
+        ":core",
+        "//systems/inbox/sources/reviews_answer:reviews_answer",
+    ],
     visibility = ["PUBLIC"],
 )
 

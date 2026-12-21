@@ -35,14 +35,6 @@ uint32_t reviews_in_clamp_retry(uint32_t retry_s, uint32_t fallback_s) {
     return chosen > SOURCES_RETRY_AFTER_MAX_S ? (uint32_t)SOURCES_RETRY_AFTER_MAX_S : chosen;
 }
 
-uint16_t reviews_in_sat_add(uint16_t left, uint16_t right) {
-    uint32_t sum = (uint32_t)left + (uint32_t)right;
-    uint16_t out = 0;
-    if (sum > UINT16_MAX) return UINT16_MAX;
-    memcpy(&out, &sum, sizeof out);
-    return out;
-}
-
 static void reset_poll_counts(reviews_in_poll *poll) {
     poll->poll_reviews = 0;
     poll->poll_accepted = 0;
@@ -180,14 +172,14 @@ void reviews_in_poll_on_target(void *state, const ev_head *head, const sources_r
 
 void reviews_in_poll_on_mark(void *state, const ev_head *head, const sources_reviews_mark *event) {
     reviews_in_poll *poll = state;
-    reviews_in_stamp incoming;
-    reviews_in_stamp current;
+    reviews_answer_stamp incoming;
+    reviews_answer_stamp current;
     (void)head;
     if (poll == NULL || event == NULL || event->channel != SOURCES_CHANNEL_REVIEWS) return;
     if (event->mark_utc < 0 || event->mark_nanos > SOURCES_REVIEWS_NANOS_MAX) return;
-    incoming = (reviews_in_stamp){.utc = event->mark_utc, .nanos = event->mark_nanos};
-    current = (reviews_in_stamp){.utc = poll->mark_utc, .nanos = poll->mark_nanos};
-    if (poll->has_mark == 0 || reviews_in_stamp_cmp(&incoming, &current) > 0) {
+    incoming = (reviews_answer_stamp){.utc = event->mark_utc, .nanos = event->mark_nanos};
+    current = (reviews_answer_stamp){.utc = poll->mark_utc, .nanos = poll->mark_nanos};
+    if (poll->has_mark == 0 || reviews_answer_stamp_cmp(&incoming, &current) > 0) {
         poll->mark_utc = event->mark_utc;
         poll->mark_nanos = event->mark_nanos;
         poll->has_mark = 1;

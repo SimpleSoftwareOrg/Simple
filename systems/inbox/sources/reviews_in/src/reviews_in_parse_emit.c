@@ -26,8 +26,8 @@ static uint8_t driver_to_outcome(uint8_t driver_outcome) {
 uint16_t reviews_in_effective_status(const reviews_in_parse_work *work) {
     uint16_t narrowed = 0;
     if (work->status != 0 && work->status != REVIEWS_IN_HTTP_OK) return work->status;
-    if (work->sum.has_error != 0 && work->sum.error_code > 0 && work->sum.error_code <= OUTCALL_STATUS_MAX) {
-        memcpy(&narrowed, &work->sum.error_code, sizeof narrowed);
+    if (work->answer.sum.has_error != 0 && work->answer.sum.error_code > 0 && work->answer.sum.error_code <= OUTCALL_STATUS_MAX) {
+        memcpy(&narrowed, &work->answer.sum.error_code, sizeof narrowed);
         return narrowed;
     }
     return work->status;
@@ -120,44 +120,44 @@ void reviews_in_finish_refresh(const reviews_in_poll *poll, const reviews_in_par
 }
 
 static void emit_staged_items(const reviews_in_parse_work *work, ev_out *out) {
-    for (uint16_t index = 0; index < work->sum.accepted; index++) {
+    for (uint16_t index = 0; index < work->answer.sum.accepted; index++) {
         if (!reviews_in_emit_message_ready(out, &work->ready[index])) return;
         if (!reviews_in_emit_text_span(out, &work->span[index])) return;
         if (!reviews_in_emit_review_seen(out, &work->seen[index])) return;
         if (work->has_recipient[index] != 0U &&
             !reviews_in_emit_recipient_blob_long(out, &work->recipient[index])) return;
     }
-    if (work->sum.has_rating != 0 || work->sum.has_total != 0) {
-        sources_reviews_summary sum = {.call = work->call, .total_count = work->sum.total_count,
-                                       .average_milli = work->sum.average_milli,
-                                       .has_rating = work->sum.has_rating, .has_total = work->sum.has_total,
+    if (work->answer.sum.has_rating != 0 || work->answer.sum.has_total != 0) {
+        sources_reviews_summary sum = {.call = work->call, .total_count = work->answer.sum.total_count,
+                                       .average_milli = work->answer.sum.average_milli,
+                                       .has_rating = work->answer.sum.has_rating, .has_total = work->answer.sum.has_total,
                                        .channel = SOURCES_CHANNEL_REVIEWS};
         (void)reviews_in_emit_summary(out, &sum);
     }
 }
 
 static bool pick_newest(const reviews_in_poll *poll, const reviews_in_parse_work *work,
-                        reviews_in_stamp *out_newest) {
-    reviews_in_stamp pending = {.utc = poll->pending_newest_utc, .nanos = poll->pending_newest_nanos};
-    if (poll->has_pending_newest != 0 && work->sum.has_newest != 0) {
-        *out_newest = reviews_in_stamp_cmp(&pending, &work->sum.newest) >= 0 ? pending : work->sum.newest;
+                        reviews_answer_stamp *out_newest) {
+    reviews_answer_stamp pending = {.utc = poll->pending_newest_utc, .nanos = poll->pending_newest_nanos};
+    if (poll->has_pending_newest != 0 && work->answer.sum.has_newest != 0) {
+        *out_newest = reviews_answer_stamp_cmp(&pending, &work->answer.sum.newest) >= 0 ? pending : work->answer.sum.newest;
         return true;
     }
     if (poll->has_pending_newest != 0) {
         *out_newest = pending;
         return true;
     }
-    if (work->sum.has_newest != 0) {
-        *out_newest = work->sum.newest;
+    if (work->answer.sum.has_newest != 0) {
+        *out_newest = work->answer.sum.newest;
         return true;
     }
     return false;
 }
 
 static int64_t next_mark_value(const reviews_in_poll *poll, const reviews_in_parse_work *work,
-                               const reviews_in_stamp *newest) {
-    reviews_in_stamp cur_mark = {.utc = poll->mark_utc, .nanos = poll->mark_nanos};
-    if (newest != NULL && (poll->has_mark == 0 || reviews_in_stamp_cmp(newest, &cur_mark) > 0)) {
+                               const reviews_answer_stamp *newest) {
+    reviews_answer_stamp cur_mark = {.utc = poll->mark_utc, .nanos = poll->mark_nanos};
+    if (newest != NULL && (poll->has_mark == 0 || reviews_answer_stamp_cmp(newest, &cur_mark) > 0)) {
         return newest->utc;
     }
     if (work->has_base_mark == 0) return work->now_utc;
@@ -172,7 +172,7 @@ static void emit_completed_mark(const reviews_in_parse_work *work, int64_t mark_
 }
 
 static void finish_complete_poll(const reviews_in_poll *poll, const reviews_in_parse_work *work,
-                                 const reviews_in_stamp *newest, ev_out *out) {
+                                 const reviews_answer_stamp *newest, ev_out *out) {
     int64_t mark_utc = next_mark_value(poll, work, newest);
     int64_t next_mark_utc = mark_utc >= 0 ? mark_utc : poll->mark_utc;
     uint32_t next_nanos = mark_utc >= 0
@@ -180,10 +180,10 @@ static void finish_complete_poll(const reviews_in_poll *poll, const reviews_in_p
                               : poll->mark_nanos;
     if (mark_utc >= 0) emit_completed_mark(work, mark_utc, next_nanos, out);
     sources_poll_ended ended = {.next_offset = next_mark_utc, .call = work->call,
-                                .updates = reviews_in_sat_add(poll->poll_reviews, work->sum.reviews),
-                                .accepted = reviews_in_sat_add(poll->poll_accepted, work->sum.accepted),
-                                .dropped = reviews_in_sat_add(poll->poll_dropped, work->sum.dropped),
-                                .no_text = reviews_in_sat_add(poll->poll_no_text, work->sum.no_text),
+                                .updates = reviews_answer_sat_add(poll->poll_reviews, work->answer.sum.reviews),
+                                .accepted = reviews_answer_sat_add(poll->poll_accepted, work->answer.sum.accepted),
+                                .dropped = reviews_answer_sat_add(poll->poll_dropped, work->answer.sum.dropped),
+                                .no_text = reviews_answer_sat_add(poll->poll_no_text, work->answer.sum.no_text),
                                 .http_status = REVIEWS_IN_HTTP_OK, .outcome = OUTCALL_OUTCOME_OK};
     reviews_in_done_arg done_arg = {.mark_utc = next_mark_utc, .mark_nanos = next_nanos,
                                     .reviews = ended.updates, .accepted = ended.accepted,
@@ -194,7 +194,7 @@ static void finish_complete_poll(const reviews_in_poll *poll, const reviews_in_p
 }
 
 static void emit_next_page(const reviews_in_poll *poll, const reviews_in_parse_work *work,
-                           const reviews_in_stamp *newest, ev_out *out) {
+                           const reviews_answer_stamp *newest, ev_out *out) {
     uint32_t next_val = (uint32_t)work->page_index + 1U;
     uint8_t next_page = 0;
     unsigned char *tail;
@@ -202,14 +202,14 @@ static void emit_next_page(const reviews_in_poll *poll, const reviews_in_parse_w
     memcpy(&next_page, &next_val, sizeof next_page);
     sources_reviews_page page = {
         .newest_utc = newest != NULL ? newest->utc : 0, .call = work->call,
-        .newest_nanos = newest != NULL ? newest->nanos : 0, .token_bytes = work->sum.token_bytes,
-        .reviews_so_far = reviews_in_sat_add(poll->poll_reviews, work->sum.reviews),
-        .accepted_so_far = reviews_in_sat_add(poll->poll_accepted, work->sum.accepted),
-        .dropped_so_far = reviews_in_sat_add(poll->poll_dropped, work->sum.dropped),
-        .no_text_so_far = reviews_in_sat_add(poll->poll_no_text, work->sum.no_text),
+        .newest_nanos = newest != NULL ? newest->nanos : 0, .token_bytes = work->answer.sum.token_bytes,
+        .reviews_so_far = reviews_answer_sat_add(poll->poll_reviews, work->answer.sum.reviews),
+        .accepted_so_far = reviews_answer_sat_add(poll->poll_accepted, work->answer.sum.accepted),
+        .dropped_so_far = reviews_answer_sat_add(poll->poll_dropped, work->answer.sum.dropped),
+        .no_text_so_far = reviews_answer_sat_add(poll->poll_no_text, work->answer.sum.no_text),
         .page_index = next_page, .has_newest = newest != NULL ? 1U : 0U, .channel = SOURCES_CHANNEL_REVIEWS};
-    tail = reviews_in_emit_page(out, &page, work->sum.token_bytes);
-    if (tail != NULL && work->sum.token_bytes > 0) memcpy(tail, work->token_enc, work->sum.token_bytes);
+    tail = reviews_in_emit_page(out, &page, work->answer.sum.token_bytes);
+    if (tail != NULL && work->answer.sum.token_bytes > 0) memcpy(tail, work->answer.token_enc, work->answer.sum.token_bytes);
     if (tail != NULL) ev_commit(out);
     emit_want_op(work->call, SOURCES_OP_LIST_REVIEWS, next_page, out);
     emit_result_only(work, OUTCALL_OUTCOME_OK, 0, out);
@@ -248,15 +248,15 @@ static void handle_list_error(const reviews_in_poll *poll, const reviews_in_pars
 
 void reviews_in_finish_list(const reviews_in_poll *poll, const reviews_in_parse_work *work, ev_out *out) {
     uint16_t status = reviews_in_effective_status(work);
-    reviews_in_stamp newest = {0, 0, 0};
-    const reviews_in_stamp *chosen;
+    reviews_answer_stamp newest = {0, 0, 0};
+    const reviews_answer_stamp *chosen;
     bool can_page;
-    if (status != REVIEWS_IN_HTTP_OK || work->sum.has_error != 0) {
+    if (status != REVIEWS_IN_HTTP_OK || work->answer.sum.has_error != 0) {
         handle_list_error(poll, work, status, out);
         return;
     }
     chosen = pick_newest(poll, work, &newest) ? &newest : NULL;
-    can_page = work->sum.hit_cutoff == 0 && work->sum.has_next_token != 0 &&
+    can_page = work->answer.sum.hit_cutoff == 0 && work->answer.sum.has_next_token != 0 &&
                work->page_index < SOURCES_REVIEWS_PAGES_MAX;
     emit_staged_items(work, out);
     if (can_page) emit_next_page(poll, work, chosen, out);
