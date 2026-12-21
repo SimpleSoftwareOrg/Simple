@@ -45,7 +45,8 @@ enum {
     DESK_CTL_REST_MAX_MINUTES = WORK_REST_CAP_MINUTES,
     DESK_CTL_NONCE_BYTES = 8,
     DESK_CTL_REQ_NAME_MAX = 64,
-    DESK_CTL_READBACK_FILE_MAX = 4096
+    DESK_CTL_READBACK_FILE_MAX = 4096,
+    DESK_CTL_CROP_BLOBS_MAX = 192
 };
 
 typedef enum desk_ctl_stat_rc {
@@ -124,6 +125,16 @@ typedef struct desk_ctl_guest_settings {
     char tap_name[GUEST_LAUNCH_TAP_NAME_BYTES_MAX + 1u];
 } desk_ctl_guest_settings;
 
+typedef struct desk_ctl_crop_blob {
+    uint8_t hash[WORK_HASH_BYTES];
+    uint32_t length;
+} desk_ctl_crop_blob;
+
+typedef struct desk_ctl_crop_blobs {
+    uint32_t count;
+    desk_ctl_crop_blob blobs[DESK_CTL_CROP_BLOBS_MAX];
+} desk_ctl_crop_blobs;
+
 typedef struct desk_ctl_parsed {
     uint8_t has_hours;
     uint8_t has_rest;
@@ -172,6 +183,9 @@ typedef struct desk_ctl_parsed {
     work_playbook_loaded playbook_hdr;
     work_step playbook_steps[WORK_STEPS_MAX];
     uint8_t playbook_mods[WORK_STEPS_MAX];
+    work_screen_checks_loaded screen_checks_hdr;
+    work_screen_check screen_checks[WORK_SCREEN_CHECKS_MAX];
+    desk_ctl_crop_blobs crop_blobs;
     work_readback_loaded readback_hdr;
     work_step readback_steps[WORK_READBACK_STEPS_MAX];
     desk_ctl_site_map sites[DESK_CTL_SITES_MAX];
@@ -208,6 +222,10 @@ bool desk_ctl_dir_owner_mode_ok(const desk_ctl_stat_info *info, uint32_t owner_u
 bool desk_ctl_join_path(core_str_t dir, core_str_t name, char out[324]);
 
 bool desk_pb_convert_file(const desk_pb_input *input, desk_ctl_parsed *out, desk_ctl_parse_err *err);
+bool desk_pb_fill_screen_checks(const playbook_t *book, const uint8_t playbook_hash[WORK_HASH_BYTES],
+                                desk_ctl_parsed *out, desk_ctl_parse_err *err);
+bool desk_pb_fill_crop_blobs(const playbook_t *book, core_str_t text,
+                             desk_ctl_crop_blobs *out, desk_ctl_parse_err *err);
 bool desk_pb_parse_readback_file(core_str_t text, const uint8_t expected_hash[WORK_HASH_BYTES],
                                  desk_ctl_parsed *out, desk_ctl_parse_err *err);
 bool desk_ctl_parse_settings(core_str_t text, core_str_t verifier_secret,
