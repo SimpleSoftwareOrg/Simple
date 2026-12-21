@@ -1,0 +1,42 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "screen_rules",
+    srcs = ["src/screen_rules.c"],
+    headers = ["screen_rules.h"],
+    exported_deps = [
+        "//lib/mod/framecheck/catalog:catalog",
+        "//systems/desk/work/catalog:catalog",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_test(
+    name = "screen_rules_valid_test",
+    srcs = ["tests/screen_rules_valid_test.c"],
+    deps = [":screen_rules"],
+)
+
+c_test(
+    name = "screen_rules_order_test",
+    srcs = ["tests/screen_rules_order_test.c"],
+    deps = [":screen_rules"],
+)
+
+c_test(
+    name = "screen_rules_wanted_test",
+    srcs = ["tests/screen_rules_wanted_test.c"],
+    deps = [":screen_rules"],
+)
+
+c_test(
+    name = "screen_rules_after_test",
+    srcs = ["tests/screen_rules_after_test.c"],
+    deps = [":screen_rules"],
+)
+
+c_fuzz(
+    name = "screen_rules_fuzz",
+    srcs = ["tests/screen_rules_fuzz.c"],
+    deps = [":screen_rules"],
+)
