@@ -63,6 +63,8 @@ static const ev_entry *const mail_entries[] = {
     &mail_reply_failed_too_long_entry,
     &mail_recipient_blob_long_entry,
     &mail_send_wanted_long_entry,
+    &mail_reply_failed_window_closed_entry,
+    &mail_send_wanted_page_entry,
 };
 
 static const ev_catalog *const mail_libraries[] = {

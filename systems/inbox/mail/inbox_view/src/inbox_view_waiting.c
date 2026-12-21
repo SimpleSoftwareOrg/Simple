@@ -26,6 +26,8 @@ static uint8_t inbox_view_thread_reply_tag(const mail_replies_book *replies,
         if (slot->swept != 0U || memcmp(slot->thread_id, thread_id, MAIL_ID_BYTES) != 0) continue;
         if (slot->state == MAIL_REPLY_STATE_UNKNOWN) return 1U;
         if (slot->state == MAIL_REPLY_STATE_APPROVED) tag = 2U;
+        if (slot->state == MAIL_REPLY_STATE_FAILED && tag == 0U &&
+            slot->fail_reason == MAIL_REPLY_FAIL_WINDOW_CLOSED) tag = 3U;
     }
     return tag;
 }
@@ -79,6 +81,13 @@ static bool inbox_view_next_waiting(const inbox_view_ctx *ctx, const inbox_view_
     return found;
 }
 
+static void inbox_view_put_wait_tag(inbox_view_writer *writer, const inbox_view_wait_item *item) {
+    if (item->reply_tag == 1U) inbox_view_put_cstr(writer, " | action=inbox_reply_resolve");
+    else if (item->reply_tag == 2U) inbox_view_put_cstr(writer, " | status=not supported");
+    else if (item->reply_tag == 3U) inbox_view_put_cstr(writer, " | status=window closed");
+    inbox_view_put_cstr(writer, "\n");
+}
+
 static void inbox_view_put_wait_row(inbox_view_writer *writer, const inbox_view_wait_item *item) {
     inbox_view_put_hex(writer, item->thread_id, MAIL_ID_BYTES);
     inbox_view_put_cstr(writer, " | ch=");
@@ -94,9 +103,7 @@ static void inbox_view_put_wait_row(inbox_view_writer *writer, const inbox_view_
     inbox_view_put_cstr(writer, item->approval != 0U ? "yes" : "no");
     inbox_view_put_cstr(writer, " | linked=");
     inbox_view_put_cstr(writer, item->linked != 0U ? "yes" : "no");
-    if (item->reply_tag == 1U) inbox_view_put_cstr(writer, " | action=inbox_reply_resolve");
-    else if (item->reply_tag == 2U) inbox_view_put_cstr(writer, " | status=not supported");
-    inbox_view_put_cstr(writer, "\n");
+    inbox_view_put_wait_tag(writer, item);
 }
 
 static void inbox_view_advance_wait(inbox_view_wait_cursor *cursor, const inbox_view_wait_item *item) {

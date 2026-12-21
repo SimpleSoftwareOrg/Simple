@@ -191,7 +191,7 @@ static void inbox_view_render_reply_action(const inbox_view_ctx *ctx, uint8_t ac
     if (action < MAIL_INBOX_ACTION_REPLY_DRAFT || action > MAIL_INBOX_ACTION_REPLY_RESOLVE) return;
     if (action == MAIL_INBOX_ACTION_REPLY_APPROVE) {
         const mail_reply_slot *slot = mail_replies_find(ctx->replies, ctx->answer->reply_id);
-        if (slot != NULL && slot->channel != 1U) {
+        if (slot != NULL && slot->channel != 1U && slot->channel != 3U) {
             inbox_view_render_unsupported_approve(ctx, ctx->answer->reply_id);
             return;
         }

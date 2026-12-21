@@ -154,3 +154,35 @@ void mail_actor_book_on_thread_erased(void *state, const ev_head *head, const ma
     }
     mail_actor_recount(book);
 }
+
+static bool mail_actor_valid_send_wanted_page(const mail_send_wanted_page *event) {
+    if (event == NULL || event->channel != MAIL_ACTOR_CHANNEL_PAGE_MESSAGE || event->send_seq == 0U) return false;
+    if (!mail_actor_all_zero(event->reserved, sizeof event->reserved)) return false;
+    if (event->window_closes_utc < 0) return false;
+    if (mail_actor_all_zero(event->reply_id, MAIL_ID_BYTES)) return false;
+    return !mail_actor_all_zero(event->thread_id, MAIL_ID_BYTES);
+}
+
+static void mail_actor_fill_flight_page(mail_actor_flight *flight, const mail_send_wanted_page *event) {
+    memset(flight, 0, sizeof *flight);
+    memcpy(flight->reply_id, event->reply_id, MAIL_ID_BYTES);
+    memcpy(flight->thread_id, event->thread_id, MAIL_ID_BYTES);
+    flight->send_seq = event->send_seq;
+    flight->channel = event->channel;
+    flight->used = 1U;
+}
+
+void mail_actor_book_on_send_wanted_page(void *state, const ev_head *head,
+                                         const mail_send_wanted_page *event) {
+    mail_actor_state *holder = state;
+    uint32_t slot;
+    (void)head;
+    if (!mail_actor_valid_send_wanted_page(event)) return;
+    if (event->send_seq > holder->book.next_seq) holder->book.next_seq = event->send_seq;
+    if (mail_actor_flight_slot(&holder->book, event->reply_id) != MAIL_ACTOR_NO_SLOT) return;
+    if (mail_actor_flight_for_thread(&holder->book, event->thread_id) != NULL) return;
+    slot = mail_actor_free_flight(&holder->book);
+    if (slot == MAIL_ACTOR_NO_SLOT) return;
+    mail_actor_fill_flight_page(&holder->book.flights[slot], event);
+    mail_actor_recount(&holder->book);
+}

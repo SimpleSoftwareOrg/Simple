@@ -20,12 +20,18 @@ static bool hooks_send_emit_item_want(ev_out *out, uint32_t last_call,
     memset(&want, 0, sizeof want);
     want.call = hooks_send_next_call(last_call);
     want.service = SOURCES_SERVICE_PAGE_SEND;
-    want.operation = SOURCES_OP_REPLY_COMMENT;
+    want.operation = item->operation;
     want.budget_ms = HOOKS_SEND_BUDGET_MS;
     want.attempts_max = 1U;
     memcpy(want.arg, &arg, sizeof arg);
     if (!hooks_send_emit_want(out, &want)) return false;
     return hooks_send_emit_wake(out, &wake);
+}
+
+static bool hooks_send_emit_refusal(ev_out *out, const uint8_t reply_id[16], uint8_t refusal) {
+    if (refusal == 0U) return false;
+    hooks_send_emit_ended(out, reply_id, SOURCES_SEND_OUTCOME_FAILED, refusal);
+    return true;
 }
 
 static uint8_t hooks_send_wanted_refusal(const hooks_send_book *book,
@@ -39,21 +45,44 @@ static uint8_t hooks_send_wanted_refusal(const hooks_send_book *book,
 void hooks_send_on_send_wanted(const ev_view *view, const ev_head *head,
                                const sources_send_wanted *event, ev_out *out) {
     const hooks_send_book *book = hooks_send_read_book(view);
-    hooks_send_item staged;
+    hooks_send_item staged = {0};
     uint8_t refusal;
     (void)head;
     if (book == NULL || event == NULL || out == NULL) return;
     if (event->channel != SOURCES_CHANNEL_PAGE_COMMENT) return;
     if (hooks_send_find_slot_reply(book, event->reply_id) != HOOKS_SEND_NO_SLOT) return;
     refusal = hooks_send_wanted_refusal(book, event);
-    if (refusal != 0U) {
-        hooks_send_emit_ended(out, event->reply_id, SOURCES_SEND_OUTCOME_FAILED, refusal);
-        return;
-    }
+    if (hooks_send_emit_refusal(out, event->reply_id, refusal)) return;
     if (hooks_send_has_active(book)) return;
-    memset(&staged, 0, sizeof staged);
     staged.send_seq = event->send_seq;
     memcpy(staged.reply_id, event->reply_id, 16U);
+    staged.operation = SOURCES_OP_REPLY_COMMENT;
+    (void)hooks_send_emit_item_want(out, book->last_call, &staged, 0U);
+}
+
+static uint8_t hooks_send_page_refusal(const hooks_send_book *book,
+                                       const sources_send_wanted_page *event) {
+    if (event->text_bytes > HOOKS_SEND_TEXT_MAX_BYTES) return SOURCES_SEND_FAIL_TOO_LONG;
+    if (!hooks_send_valid_wanted_page(event)) return SOURCES_SEND_FAIL_NOT_SENT;
+    if (hooks_send_find_free_slot(book) == HOOKS_SEND_NO_SLOT) return SOURCES_SEND_FAIL_NOT_SENT;
+    return 0U;
+}
+
+void hooks_send_on_send_wanted_page(const ev_view *view, const ev_head *head,
+                                    const sources_send_wanted_page *event, ev_out *out) {
+    const hooks_send_book *book = hooks_send_read_book(view);
+    hooks_send_item staged = {0};
+    uint8_t refusal;
+    (void)head;
+    if (book == NULL || event == NULL || out == NULL) return;
+    if (event->channel != SOURCES_CHANNEL_PAGE_MESSAGE) return;
+    if (hooks_send_find_slot_reply(book, event->reply_id) != HOOKS_SEND_NO_SLOT) return;
+    refusal = hooks_send_page_refusal(book, event);
+    if (hooks_send_emit_refusal(out, event->reply_id, refusal)) return;
+    if (hooks_send_has_active(book)) return;
+    staged.send_seq = event->send_seq;
+    memcpy(staged.reply_id, event->reply_id, 16U);
+    staged.operation = SOURCES_OP_REPLY_MESSAGE;
     (void)hooks_send_emit_item_want(out, book->last_call, &staged, 0U);
 }
 

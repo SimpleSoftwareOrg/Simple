@@ -14,6 +14,36 @@ bool hooks_send_valid_wanted(const sources_send_wanted *event) {
     return !hooks_send_all_zero(event->text_hash, SOURCES_HASH_BYTES);
 }
 
+static bool hooks_send_lengths_valid(uint32_t text_bytes, uint32_t recipient_bytes) {
+    if (text_bytes == 0U || text_bytes > HOOKS_SEND_TEXT_MAX_BYTES) return false;
+    if (recipient_bytes == 0U || recipient_bytes > HOOKS_SEND_RECIPIENT_MAX_BYTES) return false;
+    return true;
+}
+
+static bool hooks_send_hashes_present(const uint8_t reply_id[16], const uint8_t recipient_hash[32],
+                                      const uint8_t text_hash[32]) {
+    if (hooks_send_all_zero(reply_id, 16U)) return false;
+    if (hooks_send_all_zero(recipient_hash, SOURCES_HASH_BYTES)) return false;
+    return !hooks_send_all_zero(text_hash, SOURCES_HASH_BYTES);
+}
+
+bool hooks_send_valid_wanted_page(const sources_send_wanted_page *event) {
+    if (event == NULL || event->channel != SOURCES_CHANNEL_PAGE_MESSAGE || event->send_seq == 0U) return false;
+    if (!hooks_send_all_zero(event->reserved, sizeof event->reserved)) return false;
+    if (event->window_closes_utc < 0) return false;
+    if (!hooks_send_lengths_valid(event->text_bytes, event->recipient_blob_bytes)) return false;
+    return hooks_send_hashes_present(event->reply_id, event->recipient_blob_hash, event->text_hash);
+}
+
+static void hooks_send_insert_queued(hooks_send_book *book, const hooks_send_item *staged) {
+    uint32_t slot;
+    if (hooks_send_find_slot_reply(book, staged->reply_id) != HOOKS_SEND_NO_SLOT) return;
+    slot = hooks_send_find_free_slot(book);
+    if (slot == HOOKS_SEND_NO_SLOT) return;
+    book->items[slot] = *staged;
+    hooks_send_recount(book);
+}
+
 static void hooks_send_fill_queued(hooks_send_item *item, const sources_send_wanted *event) {
     memset(item, 0, sizeof *item);
     item->send_seq = event->send_seq;
@@ -22,20 +52,40 @@ static void hooks_send_fill_queued(hooks_send_item *item, const sources_send_wan
     memcpy(item->text_hash, event->text_hash, SOURCES_HASH_BYTES);
     item->text_bytes = event->text_bytes;
     item->recipient_blob_bytes = event->recipient_blob_bytes;
+    item->operation = SOURCES_OP_REPLY_COMMENT;
+    item->state = HOOKS_SEND_SLOT_QUEUED;
+}
+
+static void hooks_send_fill_queued_page(hooks_send_item *item, const sources_send_wanted_page *event) {
+    memset(item, 0, sizeof *item);
+    item->send_seq = event->send_seq;
+    memcpy(item->reply_id, event->reply_id, 16U);
+    memcpy(item->recipient_blob_hash, event->recipient_blob_hash, SOURCES_HASH_BYTES);
+    memcpy(item->text_hash, event->text_hash, SOURCES_HASH_BYTES);
+    item->window_closes_utc = event->window_closes_utc;
+    item->text_bytes = event->text_bytes;
+    item->recipient_blob_bytes = event->recipient_blob_bytes;
+    item->operation = SOURCES_OP_REPLY_MESSAGE;
     item->state = HOOKS_SEND_SLOT_QUEUED;
 }
 
 void hooks_send_book_on_send_wanted(void *state, const ev_head *head, const sources_send_wanted *event) {
     hooks_send_state *holder = state;
-    hooks_send_book *book = &holder->book;
-    uint32_t slot;
+    hooks_send_item staged;
     (void)head;
     if (!hooks_send_valid_wanted(event)) return;
-    if (hooks_send_find_slot_reply(book, event->reply_id) != HOOKS_SEND_NO_SLOT) return;
-    slot = hooks_send_find_free_slot(book);
-    if (slot == HOOKS_SEND_NO_SLOT) return;
-    hooks_send_fill_queued(&book->items[slot], event);
-    hooks_send_recount(book);
+    hooks_send_fill_queued(&staged, event);
+    hooks_send_insert_queued(&holder->book, &staged);
+}
+
+void hooks_send_book_on_send_wanted_page(void *state, const ev_head *head,
+                                         const sources_send_wanted_page *event) {
+    hooks_send_state *holder = state;
+    hooks_send_item staged;
+    (void)head;
+    if (!hooks_send_valid_wanted_page(event)) return;
+    hooks_send_fill_queued_page(&staged, event);
+    hooks_send_insert_queued(&holder->book, &staged);
 }
 
 void hooks_send_book_on_send_cancel(void *state, const ev_head *head,

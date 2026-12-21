@@ -25,7 +25,7 @@ typedef struct actor_fwd_item {
     uint16_t kind;
     uint16_t len;
     uint8_t reserved[4];
-    unsigned char bytes[MAIL_SEND_WANTED_BYTES];
+    unsigned char bytes[MAIL_SEND_WANTED_PAGE_BYTES];
 } actor_fwd_item;
 typedef struct actor_req_item {
     ev_head head;
@@ -197,6 +197,7 @@ static uint16_t actor_forward_kind(uint16_t kind) {
         {SOURCES_RECIPIENT_BLOB_LONG, MAIL_RECIPIENT_BLOB_LONG},
         {MAIL_SEND_WANTED, SOURCES_SEND_WANTED},
         {MAIL_SEND_WANTED_LONG, SOURCES_SEND_WANTED_LONG},
+        {MAIL_SEND_WANTED_PAGE, SOURCES_SEND_WANTED_PAGE},
         {MAIL_SEND_CANCEL, SOURCES_SEND_CANCEL},
         {SOURCES_SEND_ENDED, MAIL_SEND_ENDED},
     };
@@ -360,7 +361,7 @@ bool actor_bench_put_blob(const char *text, uint8_t out_hash[32], uint32_t *out_
 static bool actor_seed_recipient(const actor_seed_spec *spec, const uint8_t thread_key[32],
                                  const uint8_t mark[32]) {
     mail_recipient_blob rec = {.channel = spec->channel};
-    uint16_t kind = (spec->channel == 2U || spec->channel == 4U)
+    uint16_t kind = (spec->channel == 2U || spec->channel == 3U || spec->channel == 4U)
                         ? MAIL_RECIPIENT_BLOB_LONG : MAIL_RECIPIENT_BLOB;
     if (spec->chat_text == NULL) return true;
     if (spec->store_blob && !actor_bench_put_blob(spec->chat_text, rec.blob_hash, &rec.blob_bytes)) return false;

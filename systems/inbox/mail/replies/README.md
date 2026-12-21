@@ -109,6 +109,12 @@ When `mail.reply_sent` arrives (or `mail.reply_resolve_unknown` resolves as `sen
 | 16 | `DUPLICATE` | A reply with this thread and nonce already exists. |
 | 17 | `RECORD_WINDOW_CLOSED` | The far-side answer window for this record has already closed. |
 
+## Send failure classes
+
+- `mail.reply_failed` carries reasons `1..4` (`refused`, `unreachable`, `bad config`, `not sent`) and
+  `mail.reply_failed_too_long` carries `5`. `mail.reply_failed_window_closed` carries `6` (`window closed`).
+- All three fold a `ready` reply to `failed` with the reason recorded in `fail_reason`.
+
 ## Capacities and eviction
 
 - `MAIL_REPLIES_CAP = 256` replies (at most 256 open replies), `MAIL_REPLIES_SWEEP_MAX = 32` removals per tick,

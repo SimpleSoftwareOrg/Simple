@@ -41,17 +41,41 @@ static void hooks_in_recipient_check_none(ctest_t *test, uint8_t product, const 
     CHECK_EQ_U64(test, hooks_in_bench_count_kind(SOURCES_RECIPIENT_BLOB_LONG), 0);
 }
 
-static void t_page_message_and_instagram_comment_emit_no_recipient(ctest_t *test) {
+static void t_page_message_emits_recipient_blob_long(ctest_t *test) {
     static const char dm_body[] =
-        "{\"object\":\"page\",\"entry\":[{\"id\":\"page_acct_no\",\"time\":1700000100,"
-        "\"messaging\":[{\"sender\":{\"id\":\"guest_no\"},\"recipient\":{\"id\":\"page_acct_no\"},"
-        "\"timestamp\":1700000140000,\"message\":{\"mid\":\"mid_no\",\"text\":\"no recipient\"}}]}]}";
+        "{\"object\":\"page\",\"entry\":[{\"id\":\"page_acct_rcpt\",\"time\":1700000100,"
+        "\"messaging\":[{\"sender\":{\"id\":\"guest_dm_rcpt\"},\"recipient\":{\"id\":\"page_acct_rcpt\"},"
+        "\"timestamp\":1700000140000,\"message\":{\"mid\":\"mid_rcpt\",\"text\":\"dm recipient\"}}]}]}";
+    sources_message_ready ready;
+    sources_recipient_blob recipient;
+    uint8_t expect_hash[SOURCES_HASH_BYTES];
+    uint8_t expect_mark[SOURCES_HASH_BYTES];
+    CHECK(test, hooks_in_bench_open());
+    CHECK(test, hooks_in_bench_set_one_account(1, "page_acct_rcpt"));
+    CHECK(test, hooks_in_bench_deliver_json(1, 1700000200, dm_body, NULL));
+    CHECK(test, hooks_in_bench_read_ready(0, &ready));
+    CHECK(test, hooks_in_bench_read_recipient(0, &recipient));
+    CHECK(test, sha256_of("guest_dm_rcpt", 13, expect_hash));
+    CHECK(test, hooks_in_account_hash(core_str_from_cstr("guest_dm_rcpt"), expect_mark));
+    CHECK_EQ_U64(test, recipient.channel, 3);
+    CHECK_EQ_U64(test, recipient.blob_bytes, 13);
+    CHECK_EQ_MEM(test, recipient.thread_key_hash, 32, ready.thread_key_hash, 32);
+    CHECK_EQ_MEM(test, recipient.recipient_mark_hash, 32, expect_mark, 32);
+    CHECK_EQ_MEM(test, recipient.blob_hash, 32, expect_hash, 32);
+    CHECK(test, hooks_in_bench_refold());
+}
+
+static void t_instagram_comment_and_dm_emit_no_recipient(ctest_t *test) {
     static const char ig_body[] =
         "{\"object\":\"instagram\",\"entry\":[{\"id\":\"ig_acct_no\",\"time\":1700000100,"
         "\"changes\":[{\"field\":\"comments\",\"value\":{\"id\":\"ig_cmt_no\","
         "\"media\":{\"id\":\"media_no\"},\"from\":{\"id\":\"guest_ig_no\"},\"text\":\"no recipient\"}}]}]}";
-    hooks_in_recipient_check_none(test, 1, "page_acct_no", dm_body);
+    static const char ig_dm_body[] =
+        "{\"object\":\"instagram\",\"entry\":[{\"id\":\"ig_acct_no\",\"time\":1700000100,"
+        "\"messaging\":[{\"sender\":{\"id\":\"guest_ig_dm\"},\"recipient\":{\"id\":\"ig_acct_no\"},"
+        "\"timestamp\":1700000140000,\"message\":{\"mid\":\"mid_ig_no\",\"text\":\"no recipient\"}}]}]}";
     hooks_in_recipient_check_none(test, 2, "ig_acct_no", ig_body);
+    hooks_in_recipient_check_none(test, 2, "ig_acct_no", ig_dm_body);
 }
 
 static void hooks_in_recipient_unlawful_case(ctest_t *test, const char *comment_id) {
@@ -100,7 +124,9 @@ static void t_unlawful_page_comment_ids_emit_no_recipient(ctest_t *test) {
 CTEST_SUITE("hooks_in_recipient",
             {"page_comment_emits_recipient_blob_long_for_comment_id",
              t_page_comment_emits_recipient_blob_long_for_comment_id},
-            {"page_message_and_instagram_comment_emit_no_recipient",
-             t_page_message_and_instagram_comment_emit_no_recipient},
+            {"page_message_emits_recipient_blob_long",
+             t_page_message_emits_recipient_blob_long},
+            {"instagram_comment_and_dm_emit_no_recipient",
+             t_instagram_comment_and_dm_emit_no_recipient},
             {"unlawful_page_comment_ids_emit_no_recipient",
              t_unlawful_page_comment_ids_emit_no_recipient})

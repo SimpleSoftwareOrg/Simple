@@ -1,13 +1,18 @@
 # sources.hooks_send
 
-Pure outbound Page comment reply sender, `outcall.request_blobs` codec, and answer parser in
+Pure outbound Page comment and Page direct message reply sender, `outcall.request_blobs` codec, and answer parser in
 `systems/inbox/sources`. It holds no writable static data, performs no I/O, reads no clock, and never reads the comment
-id or reply text blob bytes. The approved reply is public under the Page's name.
+id, recipient id, or reply text blob bytes.
+The Page comment reply is public under the Page's name. The Page direct message reply goes privately to the person who
+wrote it, inside the answer window recorded for the thread.
 Design source: [docs/posting/reading.md](../../../../docs/posting/reading.md).
 
 ## Assumed request format
 
-The repository states no Page comment reply call; this form is **assumed** from the Graph API shape:
+The repository states no Page comment reply call and no Page direct message call; both forms are **assumed** from the
+Graph API shape.
+
+Page comment reply (existing form):
 
 - Service `SOURCES_SERVICE_PAGE_SEND` (5), operation `SOURCES_OP_REPLY_COMMENT` (6).
 - Method `POST`, host `graph.facebook.com`, version `v21.0`, content type
@@ -19,27 +24,53 @@ The repository states no Page comment reply call; this form is **assumed** from 
   `GROUP(LITERAL "Bearer ", SECRET "FACEBOOK_PAGE_TOKEN")`. No token byte is stored in any event or state.
 - Body: `message=<approved reply text>`; blob `1` is the reply text blob as `OUTCALL_BLOB_ENC_URLENCODED`
   (`1..8192` bytes).
-- `hooks_in` emits `sources.recipient_blob_long` for a lawful Page comment id with `thread_key_hash`,
-  `recipient_mark_hash`, `blob_hash = SHA-256(comment id)`, `blob_bytes`, and `channel = 4`. The application ingest edge
-  stores the decoded comment id bytes in `lib/drv/blobs` under that hash. A comment with an unlawful id gets no recipient
-  blob: the thread stays readable, and a reply to it ends `failed` before any call.
+
+Page direct message reply (assumed Graph Send API form):
+
+- Service `SOURCES_SERVICE_PAGE_SEND` (5), operation `SOURCES_OP_REPLY_MESSAGE` (7).
+- Method `POST`, host `graph.facebook.com`, version `v21.0`, content type
+  `application/x-www-form-urlencoded`, `to_blob = 1`.
+- Path template: `/v21.0/me/messages` (Page token identifies the Page; no Page id is stored raw).
+- Authorization template: the same `Bearer FACEBOOK_PAGE_TOKEN` template.
+- Body form fields: `recipient=%7B%22id%22%3A%22<blob 0>%22%7D&messaging_type=RESPONSE&message=<blob 1>`.
+  Blob `0` is the far-side sender id from `hooks_in` as `OUTCALL_BLOB_ENC_URLENCODED` (`1..128` letter, digit,
+  `-`, `.`, `_`, `~` bytes); blob `1` is the approved reply text as `OUTCALL_BLOB_ENC_URLENCODED` (`1..8192` bytes).
+- The `messaging_type=RESPONSE` field marks the call as a response to the person's message, inside the answer window.
+
+`hooks_in` emits `sources.recipient_blob_long` for a lawful Page comment id with `thread_key_hash`,
+`recipient_mark_hash`, `blob_hash = SHA-256(comment id)`, `blob_bytes`, and `channel = 4`. It emits the same entry for
+a lawful Page direct message sender id with `blob_hash = SHA-256(sender id)`, `blob_bytes`, and `channel = 3`. The
+application ingest edge stores the decoded id bytes in `lib/drv/blobs` under that hash. A comment or message with an
+unlawful id gets no recipient blob: the thread stays readable, and a reply to it ends `failed` before any call.
 
 ## Retry and outcome rules
 
 - At most one call in flight on service `5` (queue holds up to `16` items).
-- Success answer: `HTTP 200` with a JSON object holding a string `"id"` and no `"error"` field. It emits
+- Success comment answer: `HTTP 200` with a JSON object holding a string `"id"` and no `"error"` field. It emits
   `sources.send_ended` with outcome `sent` (1) and `far_id_hash = SHA-256("fb:sent:" || reply id)`.
+- Success message answer: `HTTP 200` with a JSON object holding a string `"message_id"` and no `"error"` field. It
+  emits `sources.send_ended` with outcome `sent` (1) and `far_id_hash = SHA-256("fb:sent:" || message id)`.
+  `"recipient_id"` is ignored and never stored. A message answer with only `"id"` ends `unknown`.
 - Error answer: `{"error":{"code":N,...}}`; only the numeric code is read, never any text.
 - `401`, `403`, error codes `10`, `190`, `200` to `299`, and `HTTPS_NO_SECRET` end `failed` with the authorization
   class (`BAD_CONFIG`, 3) and are not retried.
 - `429` and Graph rate codes `4`, `17`, `32`, `613` with positive `Retry-After` or `retry_after_s` (clamped
   `1..3600` s) retry up to `3` total attempts; without a wait they end `failed` (`REFUSED`, 1).
 - Other `4xx`, `413`, error codes `100` and `368` end `failed` (`REFUSED`, 1). `5xx`, malformed JSON, a `200`
-  without a lawful `"id"`, `BAD_ANSWER`, `TOO_LARGE`, `NO_ROOM`, `LOST`, `AGAIN`, exchanged
+  without a lawful id field, `BAD_ANSWER`, `TOO_LARGE`, `NO_ROOM`, `LOST`, `AGAIN`, exchanged
   `TIMEOUT`/`UNREACHABLE`, and `rt.started` end `unknown` and are never retried.
 - `HTTPS_BAD_BLOB`, `HTTPS_BUSY`, pre-send `UNREACHABLE`/`TLS`/`TIMEOUT` (`exchanged = 0`), and cancels before
   `outcall.go` end `failed` (`NOT_SENT` 4 or `UNREACHABLE` 2).
 - A timeout or a restart in flight ends `unknown`, never sent twice without a person.
+
+## Answer window at send time
+
+- Each Page message send carries the thread's effective `window_closes_utc` from `mail.replies` (`0` means no limit).
+- At `outcall.go` the sender checks the host event time against that close time. At the window's last second the call
+  is built; at or after the close time the call is refused before any request blob is emitted and ends `failed`.
+- The actor also checks the same close time against its own host event clock when handling `mail.reply_ready` and
+  classifies the failed send as `window closed` (reply fail reason `6`), shown as `status=window closed` in `waiting`.
+- The reply's message stays open after that failure, so a person still sees the thread in `waiting`.
 
 ## Limits
 
@@ -48,11 +79,12 @@ The repository states no Page comment reply call; this form is **assumed** from 
 | Queue | 16 |
 | Retry attempts | 3 |
 | Reply text | `1..8192` bytes |
-| Comment id blob | `1..128` bytes |
+| Comment id or Page message sender id blob | `1..128` bytes |
 | Retry wait | `1..3600` s |
 
 ## Selectors and tests
 
 - `sources.hooks_send` holds the queue, counters, wake time, and retry state.
-- `tests/hooks_send_test.c` pins the request, path, auth, body, outcomes, retries, restart, cancel, and limits.
-- `tests/hooks_send_parse_fuzz.c` is the answer parser fuzz target.
+- `tests/hooks_send_test.c` pins the comment request, path, auth, body, outcomes, retries, restart, cancel, and limits.
+- `tests/hooks_send_page_test.c` pins the Page message request, path, auth, body, answer form, and window close check.
+- `tests/hooks_send_parse_fuzz.c` is the answer parser fuzz target for both answer forms.

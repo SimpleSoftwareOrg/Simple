@@ -59,19 +59,24 @@ typedef struct hooks_send_req_work {
 typedef struct hooks_send_json_doc {
     uint32_t error_code;
     uint32_t id_len;
+    uint32_t message_id_len;
     uint8_t id_state;
+    uint8_t message_id_state;
     uint8_t has_error;
     uint8_t has_error_code;
     uint8_t malformed;
     uint8_t saw_root;
     uint8_t reserved[2];
     char reply_id_text[HOOKS_SEND_ID_MAX_BYTES];
+    char message_id_text[HOOKS_SEND_ID_MAX_BYTES];
 } hooks_send_json_doc;
 
 typedef struct hooks_send_parse_work {
     jpull_t pull;
     jpull_tok_t tok;
     hooks_send_json_doc doc;
+    uint16_t operation;
+    uint8_t reserved[6];
     char scratch[HOOKS_SEND_JSON_SCRATCH];
 } hooks_send_parse_work;
 
@@ -83,6 +88,7 @@ void hooks_send_bump(uint32_t *counter);
 uint32_t hooks_send_next_call(uint32_t current_call);
 uint32_t hooks_send_clamp_retry(uint32_t first, uint32_t second);
 bool hooks_send_valid_wanted(const sources_send_wanted *event);
+bool hooks_send_valid_wanted_page(const sources_send_wanted_page *event);
 bool hooks_send_segment_ok(const char *bytes, uint32_t length);
 uint32_t hooks_send_find_slot_reply(const hooks_send_book *book, const uint8_t reply_id[16]);
 uint32_t hooks_send_find_slot_call(const hooks_send_book *book, uint32_t call);
@@ -95,6 +101,8 @@ bool hooks_send_parse_json(hooks_send_parse_work *work, core_str_t body);
 
 void hooks_send_on_send_wanted(const ev_view *view, const ev_head *head,
                                const sources_send_wanted *event, ev_out *out);
+void hooks_send_on_send_wanted_page(const ev_view *view, const ev_head *head,
+                                    const sources_send_wanted_page *event, ev_out *out);
 void hooks_send_on_send_cancel(const ev_view *view, const ev_head *head,
                                const sources_send_cancel *event, ev_out *out);
 void hooks_send_on_clock_tick(const ev_view *view, const ev_head *head,
@@ -109,6 +117,8 @@ void hooks_send_on_started(const ev_view *view, const ev_head *head,
                            const ev_started *event, ev_out *out);
 
 void hooks_send_book_on_send_wanted(void *state, const ev_head *head, const sources_send_wanted *event);
+void hooks_send_book_on_send_wanted_page(void *state, const ev_head *head,
+                                         const sources_send_wanted_page *event);
 void hooks_send_book_on_send_cancel(void *state, const ev_head *head, const sources_send_cancel *event);
 void hooks_send_book_on_send_ended(void *state, const ev_head *head, const sources_send_ended *event);
 void hooks_send_book_on_outcall_want(void *state, const ev_head *head, const outcall_want *event);

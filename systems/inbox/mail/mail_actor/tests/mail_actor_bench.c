@@ -32,6 +32,8 @@ static const ev_kind_ref mail_actor_bench_inputs[] = {
     {MAIL_REPLY_REWRITTEN, &mail_reply_rewritten_entry},
     {MAIL_SEND_WANTED, &mail_send_wanted_entry},
     {MAIL_SEND_WANTED_LONG, &mail_send_wanted_long_entry},
+    {MAIL_SEND_WANTED_PAGE, &mail_send_wanted_page_entry},
+    {MAIL_REPLY_FAILED_WINDOW_CLOSED, &mail_reply_failed_window_closed_entry},
 };
 
 static const unsigned char *mail_actor_bench_blob_fn(void *context, const unsigned char *hash, uint32_t *bytes) {
@@ -130,7 +132,8 @@ bool mail_actor_bench_seed_thread(mail_actor_bench *bench, uint8_t channel, uint
 bool mail_actor_bench_add_recipient(mail_actor_bench *bench, uint8_t channel, uint8_t tag,
                                     const char *chat_text) {
     mail_recipient_blob rec;
-    uint16_t kind = (channel == 2U || channel == 4U) ? MAIL_RECIPIENT_BLOB_LONG : MAIL_RECIPIENT_BLOB;
+    uint16_t kind = (channel == 2U || channel == 3U || channel == 4U)
+                        ? MAIL_RECIPIENT_BLOB_LONG : MAIL_RECIPIENT_BLOB;
     memset(&rec, 0, sizeof rec);
     memset(rec.thread_key_hash, (int)(0x40U + tag), MAIL_HASH_BYTES);
     memset(rec.recipient_mark_hash, (int)(0x90U + tag), MAIL_HASH_BYTES);

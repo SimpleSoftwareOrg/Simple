@@ -148,10 +148,34 @@ static uint8_t hooks_send_http_class(uint32_t code, bool from_error, hooks_send_
     return OUTCALL_OUTCOME_UNKNOWN;
 }
 
+static bool hooks_send_has_reply_id(const hooks_send_parse_work *work) {
+    if (work->operation == SOURCES_OP_REPLY_MESSAGE) return work->doc.message_id_state != 0U;
+    return work->doc.id_state != 0U;
+}
+
 static bool hooks_send_confirmed_ok(const outcall_answered_blobs *event,
-                                    const hooks_send_json_doc *doc, bool parsed_ok) {
+                                    const hooks_send_parse_work *work, bool parsed_ok) {
     if (!parsed_ok || event->status != HOOKS_SEND_HTTP_OK) return false;
-    return doc->has_error == 0U && doc->id_state != 0U;
+    return work->doc.has_error == 0U && hooks_send_has_reply_id(work);
+}
+
+static core_str_t hooks_send_pick_reply_id(const hooks_send_parse_work *work) {
+    if (work->operation == SOURCES_OP_REPLY_MESSAGE) {
+        return (core_str_t){work->doc.message_id_text, work->doc.message_id_len};
+    }
+    return (core_str_t){work->doc.reply_id_text, work->doc.id_len};
+}
+
+static bool hooks_send_accept_answer(const outcall_answered_blobs *event,
+                                     const hooks_send_parse_work *work, bool parsed_ok,
+                                     hooks_send_parsed *parsed) {
+    core_str_t reply_id;
+    if (!hooks_send_confirmed_ok(event, work, parsed_ok)) return false;
+    reply_id = hooks_send_pick_reply_id(work);
+    if (!hooks_send_far_id_hash(reply_id, parsed->done_arg.far_id_hash)) return false;
+    parsed->done_arg.has_far_id = 1U;
+    parsed->outcome = OUTCALL_OUTCOME_OK;
+    return true;
 }
 
 static void hooks_send_judge_body(const outcall_answered_blobs *event, const hooks_send_parse_work *work,
@@ -159,11 +183,7 @@ static void hooks_send_judge_body(const outcall_answered_blobs *event, const hoo
     const hooks_send_json_doc *doc = &work->doc;
     hooks_send_parsed parsed = {0};
     uint32_t code;
-    core_str_t reply_id = {doc->reply_id_text, doc->id_len};
-    if (hooks_send_confirmed_ok(event, doc, parsed_ok) &&
-        hooks_send_far_id_hash(reply_id, parsed.done_arg.far_id_hash)) {
-        parsed.done_arg.has_far_id = 1U;
-        parsed.outcome = OUTCALL_OUTCOME_OK;
+    if (hooks_send_accept_answer(event, work, parsed_ok, &parsed)) {
         hooks_send_emit_parsed(out, event, &parsed);
         return;
     }
@@ -205,5 +225,6 @@ void hooks_send_on_answered_blobs(const ev_view *view, const ev_head *head,
         hooks_send_emit_driver_err(event, out);
         return;
     }
+    work->operation = book->items[slot].operation;
     hooks_send_parse_answer(view, event, work, out);
 }

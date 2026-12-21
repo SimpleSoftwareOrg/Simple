@@ -103,8 +103,8 @@ static void t_inbox_system_declaration_and_budgets_pinned(ctest_t *test) {
     check_subsystems_and_instances(test);
     CHECK(test, inbox_system.foreign == &inbox_foreign);
     CHECK_EQ_U64(test, inbox_system.shared_count, 0);
-    CHECK_EQ_U64(test, inbox_system.input_count, 37);
-    CHECK_EQ_U64(test, inbox_system.outlet_count, 22);
+    CHECK_EQ_U64(test, inbox_system.input_count, 38);
+    CHECK_EQ_U64(test, inbox_system.outlet_count, 23);
     CHECK_EQ_U64(test, inbox_system.step_bytes, 4194304);
     CHECK_EQ_U64(test, inbox_system.inbox_bytes, 196608);
     CHECK_EQ_U64(test, inbox_system.inbox_inputs, 8);
@@ -152,6 +152,10 @@ static void t_actor_bridge_layouts_match(ctest_t *test) {
     CHECK_EQ_U64(test, sizeof(mail_send_ended), 64);
     CHECK_EQ_U64(test, sizeof(mail_send_cancel), 24);
     CHECK_EQ_U64(test, sizeof(sources_send_cancel), 24);
+    CHECK_EQ_U64(test, sizeof(mail_send_wanted_page), 168);
+    CHECK_EQ_U64(test, sizeof(sources_send_wanted_page), 168);
+    CHECK_EQ_U64(test, offsetof(mail_send_wanted_page, window_closes_utc), 136);
+    CHECK_EQ_U64(test, offsetof(sources_send_wanted_page, window_closes_utc), 136);
 }
 
 static void check_mail_selectors(ctest_t *test) {

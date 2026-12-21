@@ -11,6 +11,13 @@ static void hooks_send_thunk_send_wanted(const ev_view *view, const ev_head *hea
     hooks_send_on_send_wanted(view, head, &event, out);
 }
 
+static void hooks_send_thunk_send_wanted_page(const ev_view *view, const ev_head *head,
+                                              const unsigned char *payload, ev_out *out) {
+    sources_send_wanted_page event;
+    memcpy(&event, payload, sizeof event);
+    hooks_send_on_send_wanted_page(view, head, &event, out);
+}
+
 static void hooks_send_thunk_send_cancel(const ev_view *view, const ev_head *head,
                                          const unsigned char *payload, ev_out *out) {
     sources_send_cancel event;
@@ -57,6 +64,13 @@ static void hooks_send_book_thunk_send_wanted(void *state, const ev_head *head, 
     sources_send_wanted event;
     memcpy(&event, payload, sizeof event);
     hooks_send_book_on_send_wanted(state, head, &event);
+}
+
+static void hooks_send_book_thunk_send_wanted_page(void *state, const ev_head *head,
+                                                   const unsigned char *payload) {
+    sources_send_wanted_page event;
+    memcpy(&event, payload, sizeof event);
+    hooks_send_book_on_send_wanted_page(state, head, &event);
 }
 
 static void hooks_send_book_thunk_send_cancel(void *state, const ev_head *head, const unsigned char *payload) {
@@ -140,6 +154,9 @@ static const ev_handler hooks_send_handlers[] = {
     {.kind = SOURCES_SEND_WANTED_LONG, .least = sizeof(sources_send_wanted),
      .entry = &sources_send_wanted_long_entry,
      .handle = hooks_send_thunk_send_wanted, .emits = hooks_send_wanted_emits, .emit_count = 3},
+    {.kind = SOURCES_SEND_WANTED_PAGE, .least = sizeof(sources_send_wanted_page),
+     .entry = &sources_send_wanted_page_entry,
+     .handle = hooks_send_thunk_send_wanted_page, .emits = hooks_send_wanted_emits, .emit_count = 3},
     {.kind = SOURCES_SEND_CANCEL, .least = sizeof(sources_send_cancel), .entry = &sources_send_cancel_entry,
      .handle = hooks_send_thunk_send_cancel, .emits = hooks_send_cancel_emits, .emit_count = 1},
     {.kind = SOURCES_CLOCK_TICK, .least = sizeof(clock_tick), .entry = &clock_tick_entry,
@@ -160,6 +177,8 @@ static const ev_fold hooks_send_book_folds[] = {
      .fold = hooks_send_book_thunk_send_wanted},
     {.kind = SOURCES_SEND_WANTED_LONG, .least = sizeof(sources_send_wanted),
      .entry = &sources_send_wanted_long_entry, .fold = hooks_send_book_thunk_send_wanted},
+    {.kind = SOURCES_SEND_WANTED_PAGE, .least = sizeof(sources_send_wanted_page),
+     .entry = &sources_send_wanted_page_entry, .fold = hooks_send_book_thunk_send_wanted_page},
     {.kind = SOURCES_SEND_CANCEL, .least = sizeof(sources_send_cancel), .entry = &sources_send_cancel_entry,
      .fold = hooks_send_book_thunk_send_cancel},
     {.kind = SOURCES_SEND_ENDED, .least = sizeof(sources_send_ended), .entry = &sources_send_ended_entry,

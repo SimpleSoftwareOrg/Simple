@@ -43,6 +43,8 @@ void mail_actor_on_started(const ev_view *view, const ev_head *head,
 
 void mail_actor_book_on_recipient_blob(void *state, const ev_head *head, const mail_recipient_blob *event);
 void mail_actor_book_on_send_wanted(void *state, const ev_head *head, const mail_send_wanted *event);
+void mail_actor_book_on_send_wanted_page(void *state, const ev_head *head,
+                                         const mail_send_wanted_page *event);
 void mail_actor_book_on_send_ended(void *state, const ev_head *head, const mail_send_ended *event);
 void mail_actor_book_on_send_cancel(void *state, const ev_head *head, const mail_send_cancel *event);
 void mail_actor_book_on_reply_sent(void *state, const ev_head *head, const mail_reply_sent *event);
@@ -62,12 +64,14 @@ const inbox_view_access_book *mail_actor_read_access(const ev_view *view);
 
 bool mail_actor_emit_send_wanted(ev_out *out, const mail_send_wanted *event);
 bool mail_actor_emit_send_wanted_long(ev_out *out, const mail_send_wanted *event);
+bool mail_actor_emit_send_wanted_page(ev_out *out, const mail_send_wanted_page *event);
 bool mail_actor_emit_send_refused(ev_out *out, const mail_send_refused *event);
 bool mail_actor_emit_send_cancel(ev_out *out, const mail_send_cancel *event);
 bool mail_actor_emit_reply_unsupported(ev_out *out, const mail_reply_unsupported *event);
 bool mail_actor_emit_reply_sent(ev_out *out, const mail_reply_sent *event);
 bool mail_actor_emit_reply_failed(ev_out *out, const mail_reply_failed *event);
 bool mail_actor_emit_reply_failed_too_long(ev_out *out, const mail_reply_failed *event);
+bool mail_actor_emit_reply_failed_window_closed(ev_out *out, const mail_reply_failed *event);
 bool mail_actor_emit_reply_unknown(ev_out *out, const mail_reply_unknown *event);
 
 #endif
