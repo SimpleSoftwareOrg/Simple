@@ -132,4 +132,18 @@ range field reason 0 63
 26 channels.address 6d6928f6ef54355fe9fbe0fda4431dd2aadd23c8bdb76998019a445cda01c3b6
 range field url_bytes 0 512
 range field channel 1 16
-head 27 e9a1cfd15a4a159b1d1773940823979f4fa5b1a56f83b3cdc3c41c6f276bb106
+27 channels.carousel_item_ready 8b9df3baf718ed00e2cbeb7c43bc5b6eb5848d64b0a66adbfac9239cab9de887
+range field channel 1 16
+range field slot 1 4
+range field container_id_bytes 1 31
+range field total 2 4
+28 channels.quota_read 01f12a932b210b9042ebc8969f290d3789d8fed2550e78057447e37387189331
+range field used 0 4294967295
+range field total 0 4294967295
+range field channel 1 16
+29 channels.quota_failed d45d2d793da2eb4c02d636a6005cd09d8188b790e0233c1d59d7c1b8497c85e1
+range field channel 1 16
+range field result 2 7
+range field wait_s 0 3600
+range field outcall_outcome 0 10
+head 30 84a5c33688421ec3505defb07d01149197fd9d6efe10bb57829d2a8f2ba13ff4

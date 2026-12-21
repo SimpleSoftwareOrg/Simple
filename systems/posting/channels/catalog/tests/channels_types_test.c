@@ -75,6 +75,61 @@ static void t_watch_entry_sizes_and_offsets_are_pinned(ctest_t *test) {
     CHECK_EQ_U64(test, offsetof(channels_refusal_text, text_bytes), 31);
 }
 
+static void t_carousel_quota_entry_sizes_and_offsets_are_pinned(ctest_t *test) {
+    CHECK_EQ_U64(test, sizeof(channels_carousel_item_ready), 24);
+    CHECK_EQ_U64(test, offsetof(channels_carousel_item_ready, pub_id), 0);
+    CHECK_EQ_U64(test, offsetof(channels_carousel_item_ready, channel), 16);
+    CHECK_EQ_U64(test, offsetof(channels_carousel_item_ready, slot), 17);
+    CHECK_EQ_U64(test, offsetof(channels_carousel_item_ready, container_id_bytes), 18);
+    CHECK_EQ_U64(test, offsetof(channels_carousel_item_ready, total), 20);
+    CHECK_EQ_U64(test, offsetof(channels_carousel_item_ready, reserved), 21);
+    CHECK_EQ_U64(test, sizeof(channels_quota_read), 24);
+    CHECK_EQ_U64(test, offsetof(channels_quota_read, used), 0);
+    CHECK_EQ_U64(test, offsetof(channels_quota_read, total), 4);
+    CHECK_EQ_U64(test, offsetof(channels_quota_read, read_utc), 8);
+    CHECK_EQ_U64(test, offsetof(channels_quota_read, channel), 16);
+    CHECK_EQ_U64(test, offsetof(channels_quota_read, reserved), 17);
+    CHECK_EQ_U64(test, sizeof(channels_quota_failed), 16);
+    CHECK_EQ_U64(test, offsetof(channels_quota_failed, channel), 0);
+    CHECK_EQ_U64(test, offsetof(channels_quota_failed, result), 1);
+    CHECK_EQ_U64(test, offsetof(channels_quota_failed, wait_s), 4);
+    CHECK_EQ_U64(test, offsetof(channels_quota_failed, outcall_outcome), 8);
+    CHECK_EQ_U64(test, offsetof(channels_quota_failed, reserved_tail), 9);
+    CHECK_EQ_U64(test, CHANNELS_CAROUSEL_ITEM_READY, 8219);
+    CHECK_EQ_U64(test, CHANNELS_QUOTA_READ, 8220);
+    CHECK_EQ_U64(test, CHANNELS_QUOTA_FAILED, 8221);
+    CHECK_EQ_U64(test, CHANNELS_CAROUSEL_ITEM_READY_BYTES, 24);
+    CHECK_EQ_U64(test, CHANNELS_QUOTA_READ_BYTES, 24);
+    CHECK_EQ_U64(test, CHANNELS_QUOTA_FAILED_BYTES, 16);
+    CHECK_EQ_U64(test, CHANNELS_CAROUSEL_MIN, 2);
+    CHECK_EQ_U64(test, CHANNELS_CAROUSEL_MAX, 4);
+    CHECK_EQ_U64(test, CHANNELS_CAROUSEL_ID_MAX, 31);
+}
+
+static void t_new_entries_check_bounds_and_tail(ctest_t *test) {
+    channels_carousel_item_ready ready = {.channel = 5, .slot = 2, .container_id_bytes = 4, .total = 3};
+    channels_quota_read read_event = {.used = 7, .total = 100, .read_utc = 1796032800, .channel = 5};
+    channels_quota_failed failed = {.channel = 5, .result = 3, .wait_s = 360, .outcall_outcome = 7};
+    unsigned char ready_buf[sizeof ready + 4];
+    unsigned char raw[32];
+    memcpy(ready_buf, &ready, sizeof ready);
+    memcpy(ready_buf + sizeof ready, "ctr7", 4);
+    CHECK_EQ_I64(test, evcat_values(&channels_carousel_item_ready_entry, ready_buf, sizeof ready_buf), EVCAT_VALID);
+    ready.slot = 5;
+    memcpy(ready_buf, &ready, sizeof ready);
+    CHECK(test, evcat_values(&channels_carousel_item_ready_entry, ready_buf, sizeof ready_buf) != EVCAT_VALID);
+    memcpy(raw, &read_event, sizeof read_event);
+    CHECK_EQ_I64(test, evcat_values(&channels_quota_read_entry, raw, sizeof read_event), EVCAT_VALID);
+    read_event.channel = 0;
+    memcpy(raw, &read_event, sizeof read_event);
+    CHECK(test, evcat_values(&channels_quota_read_entry, raw, sizeof read_event) != EVCAT_VALID);
+    memcpy(raw, &failed, sizeof failed);
+    CHECK_EQ_I64(test, evcat_values(&channels_quota_failed_entry, raw, sizeof failed), EVCAT_VALID);
+    failed.result = 1;
+    memcpy(raw, &failed, sizeof failed);
+    CHECK(test, evcat_values(&channels_quota_failed_entry, raw, sizeof failed) != EVCAT_VALID);
+}
+
 static void t_codec_arg_and_done_arg_match_outcall(ctest_t *test) {
     CHECK_EQ_U64(test, sizeof(channels_call_arg), 56);
     CHECK_EQ_U64(test, sizeof(channels_call_arg), sizeof(((outcall_want *)0)->arg));
@@ -272,6 +327,9 @@ static void t_address_cache_keeps_latest_and_evicts_oldest(ctest_t *test) {
 
 CTEST_SUITE("channels_types",
             {"entry_sizes_and_offsets_are_pinned", t_entry_sizes_and_offsets_are_pinned},
+            {"carousel_quota_entry_sizes_and_offsets_are_pinned",
+             t_carousel_quota_entry_sizes_and_offsets_are_pinned},
+            {"new_entries_check_bounds_and_tail", t_new_entries_check_bounds_and_tail},
             {"address_sizes_and_values_are_pinned", t_address_sizes_and_values_are_pinned},
             {"watch_entry_sizes_and_offsets_are_pinned", t_watch_entry_sizes_and_offsets_are_pinned},
             {"codec_arg_and_done_arg_match_outcall", t_codec_arg_and_done_arg_match_outcall},

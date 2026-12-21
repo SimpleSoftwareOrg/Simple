@@ -36,7 +36,7 @@ evstep_rc e2e_set_channel(posting_bench *bench, const e2e_chan_spec *spec) {
     editorial_channel_desc desc = {
         .text_max_chars = 2200u, .caption_max_chars = 1024u, .image_max_bytes = 5242880u,
         .sched_min_s = 0u, .sched_max_s = 86400u, .flags = spec->flags,
-        .media_formats = EDITORIAL_MEDIA_JPEG, .image_max = 1u,
+        .media_formats = EDITORIAL_MEDIA_JPEG, .image_max = spec->image_max != 0u ? spec->image_max : 1u,
         .channel = spec->channel, .mode = spec->mode, .outcome_class = spec->outcome_class, .service = spec->service,
         .enabled = 1u, .image_rule = EDITORIAL_IMAGE_PUBLIC_HTTPS, .lang_count = 1u,
         .langs = {'e', 'n'}, .name_bytes = 4u};
@@ -78,12 +78,12 @@ evstep_rc e2e_set_switch(posting_bench *bench, uint8_t channel, uint8_t enabled)
     return posting_bench_step(bench, CHANNELS_SWITCH_SET, &req, sizeof req);
 }
 
-static bool fill_image_row(const char *variant, const char *url, calendar_image_row *row) {
+static bool fill_image_row(const char *variant, const char *url, uint16_t order, calendar_image_row *row) {
     uint8_t var_len = 0;
     uint16_t url_len = 0;
     if (!e2e_u8(strlen(variant), &var_len) || !e2e_u16(strlen(url), &url_len)) return false;
     memset(row, 0, sizeof *row);
-    row->order = 0u;
+    row->order = order;
     row->var_len = var_len;
     row->url_len = url_len;
     memcpy(row->variant, variant, var_len);
@@ -91,17 +91,26 @@ static bool fill_image_row(const char *variant, const char *url, calendar_image_
     return true;
 }
 
-evstep_rc e2e_seed_event_image(posting_bench *bench, uint32_t num, const char *variant, const char *url) {
+evstep_rc e2e_seed_event_images(posting_bench *bench, uint32_t num, const e2e_image_spec *rows, uint8_t count) {
     calendar_event_images_set head;
-    calendar_image_row row;
     uint32_t total = 0;
-    if (!fill_image_row(variant, url, &row) || !e2e_u32(sizeof head + sizeof row, &total)) return EVSTEP_ARG;
+    if (rows == NULL || count == 0u || count > CALENDAR_IMAGES_MAX) return EVSTEP_ARG;
+    if (!e2e_u32(sizeof head + (size_t)count * sizeof(calendar_image_row), &total)) return EVSTEP_ARG;
     memset(&head, 0, sizeof head);
     posting_bench_id(head.event_id, 0x20u, num);
-    head.count = 1u;
+    head.count = count;
     memcpy(e2e_buf, &head, sizeof head);
-    memcpy(e2e_buf + sizeof head, &row, sizeof row);
+    for (uint8_t idx = 0; idx < count; idx++) {
+        calendar_image_row row;
+        if (!fill_image_row(rows[idx].variant, rows[idx].url, idx, &row)) return EVSTEP_ARG;
+        memcpy(e2e_buf + sizeof head + (size_t)idx * sizeof row, &row, sizeof row);
+    }
     return posting_bench_routed(bench, POSTING_FOREIGN_CALENDAR_EVENT_IMAGES_SET, e2e_buf, total);
+}
+
+evstep_rc e2e_seed_event_image(posting_bench *bench, uint32_t num, const char *variant, const char *url) {
+    e2e_image_spec row = {.variant = variant, .url = url};
+    return e2e_seed_event_images(bench, num, &row, 1u);
 }
 
 static const calendar_image_row *pick_e2e_image_row(const posting_content_event *item,
@@ -135,28 +144,55 @@ static core_str_t find_e2e_image_url(const posting_bench *bench, uint32_t num, c
 static char e2e_hash_images[EDITORIAL_IMAGES_BYTES];
 static core_str_t e2e_hash_urls[EDITORIAL_IMAGES_MAX];
 
+static uint8_t image_total_of(const e2e_post_spec *spec) {
+    if (spec->image_count > 0u && spec->variants != NULL) return spec->image_count;
+    return spec->has_image != 0u && spec->variant != NULL ? 1u : 0u;
+}
+
+static const char *variant_at(const e2e_post_spec *spec, uint8_t index) {
+    if (spec->image_count > 0u && spec->variants != NULL) return spec->variants[index];
+    return spec->variant;
+}
+
+static void fill_hash_images(const posting_bench *bench, const e2e_post_spec *spec, posts_content_ref *ref) {
+    uint8_t total = image_total_of(spec);
+    memset(e2e_hash_images, 0, sizeof e2e_hash_images);
+    memset(e2e_hash_urls, 0, sizeof e2e_hash_urls);
+    for (uint8_t index = 0; index < total; index++) {
+        const char *variant = variant_at(spec, index);
+        size_t vlen = strlen(variant);
+        if (vlen > EDITORIAL_IMAGE_NAME_BYTES) vlen = EDITORIAL_IMAGE_NAME_BYTES;
+        memcpy(e2e_hash_images + (size_t)index * EDITORIAL_IMAGE_NAME_BYTES, variant, vlen);
+        e2e_hash_urls[index] = find_e2e_image_url(bench, spec->num, variant);
+    }
+    if (total == 0u) return;
+    ref->images = e2e_hash_images;
+    ref->image_urls = e2e_hash_urls;
+    ref->image_count = total;
+}
+
 static void fill_post_hash(const posting_bench *bench, const e2e_post_spec *spec,
                            uint8_t out_hash[EDITORIAL_HASH_BYTES]) {
     uint16_t text_len = 0;
     posts_content_ref ref;
-    memset(e2e_hash_images, 0, sizeof e2e_hash_images);
-    memset(e2e_hash_urls, 0, sizeof e2e_hash_urls);
     if (!e2e_u16(strlen(spec->text), &text_len)) return;
     ref = (posts_content_ref){.text = spec->text, .text_bytes = text_len, .lang = {'e', 'n'}};
-    if (spec->has_image != 0 && spec->variant != NULL) {
-        size_t vlen = strlen(spec->variant);
-        if (vlen > EDITORIAL_IMAGE_NAME_BYTES) vlen = EDITORIAL_IMAGE_NAME_BYTES;
-        memcpy(e2e_hash_images, spec->variant, vlen);
-        e2e_hash_urls[0] = find_e2e_image_url(bench, spec->num, spec->variant);
-        ref.images = e2e_hash_images;
-        ref.image_urls = e2e_hash_urls;
-        ref.image_count = 1u;
-    }
+    fill_hash_images(bench, spec, &ref);
     (void)posts_content_hash(&ref, out_hash);
 }
 
+static void fill_draft_images(const e2e_post_spec *spec, editorial_draft_wanted *req) {
+    uint8_t total = image_total_of(spec);
+    for (uint8_t index = 0; index < total; index++) {
+        const char *variant = variant_at(spec, index);
+        size_t vlen = strlen(variant);
+        if (vlen > EDITORIAL_IMAGE_NAME_BYTES) vlen = EDITORIAL_IMAGE_NAME_BYTES;
+        memcpy(req->images + (size_t)index * EDITORIAL_IMAGE_NAME_BYTES, variant, vlen);
+    }
+    req->image_count = total;
+}
+
 static void fill_draft_req(const e2e_post_spec *spec, uint16_t text_len, editorial_draft_wanted *req) {
-    uint8_t var_len = 0;
     memset(req, 0, sizeof *req);
     posting_bench_id(req->post_id, 0x10u, spec->num);
     posting_bench_id(req->event_id, 0x20u, spec->num);
@@ -169,10 +205,7 @@ static void fill_draft_req(const e2e_post_spec *spec, uint16_t text_len, editori
     req->lang[1] = 'n';
     req->origin = 1u;
     req->actor = 1u;
-    if (spec->has_image != 0 && spec->variant != NULL && e2e_u8(strlen(spec->variant), &var_len)) {
-        req->image_count = 1u;
-        memcpy(req->images, spec->variant, var_len <= EDITORIAL_IMAGE_NAME_BYTES ? var_len : EDITORIAL_IMAGE_NAME_BYTES);
-    }
+    fill_draft_images(spec, req);
 }
 
 static evstep_rc send_draft_spec(posting_bench *bench, const e2e_post_spec *spec) {

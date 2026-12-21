@@ -22,5 +22,7 @@ void instagram_on_answered(const ev_view *view, const ev_head *head, const outca
 void instagram_calls_on_go(void *state, const ev_head *head, const outcall_go *event);
 void instagram_calls_on_result(void *state, const ev_head *head, const outcall_result *event);
 void instagram_calls_on_started(void *state, const ev_head *head, const ev_started *event);
+void instagram_calls_on_carousel_item_ready(void *state, const ev_head *head,
+                                            const channels_carousel_item_ready *event, ev_bytes tail);
 
 #endif

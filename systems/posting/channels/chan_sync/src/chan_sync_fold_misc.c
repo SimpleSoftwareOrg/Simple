@@ -13,7 +13,7 @@ static void tick_timer(uint32_t *wait_s, uint8_t *fresh, uint64_t step_s) {
         *fresh = 0;
         return;
     }
-    *wait_s = chan_sync_left_after(*wait_s, 0, step_s);
+    *wait_s = posting_media_left_after(*wait_s, 0, step_s);
 }
 
 void chan_sync_book_on_check_wanted(chan_sync_book *book, const ev_head *head, const channels_check_wanted *event) {
@@ -24,7 +24,7 @@ void chan_sync_book_on_check_wanted(chan_sync_book *book, const ev_head *head, c
     chan_sync_item *item = &book->items[index];
     item->call = 0;
     item->phase = CHAN_PHASE_UNKNOWN_WAIT;
-    item->wait_s = chan_sync_clamp_wait(event->wait_s);
+    item->wait_s = posting_media_clamp_wait(event->wait_s);
     item->fresh = item->wait_s > 0 ? 1 : 0;
     item->unknown_reason = event->reason <= CHANNELS_UNKNOWN_MAX ? event->reason : CHANNELS_UNKNOWN_RESTART;
 }
@@ -70,7 +70,9 @@ void chan_sync_book_on_clock_tick(chan_sync_book *book, const ev_head *head, con
     (void)head;
     book->wake_s = 0;
     for (uint32_t index = 0; index < CHANNELS_CHANNELS_MAX; index++) {
-        tick_timer(&book->channels[index].wait_s, &book->channels[index].fresh, step_s);
+        chan_sync_channel *chan = &book->channels[index];
+        tick_timer(&chan->wait_s, &chan->fresh, step_s);
+        if (chan->wait_s == 0) chan->wait_is_quota = 0;
     }
     for (uint32_t index = 0; index < CHAN_SYNC_QUEUE_CAP; index++) {
         chan_sync_item *item = &book->items[index];
@@ -101,12 +103,18 @@ static void restart_refresh_item(chan_sync_channel *chan, chan_sync_item *item) 
     memset(item, 0, sizeof *item);
 }
 
+static bool restart_check_allowed(const chan_sync_channel *chan, const chan_sync_item *item) {
+    if (chan->outcome_class != EDITORIAL_CLASS_LISTING || item->checks_done >= CHAN_SYNC_CHECKS_MAX) return false;
+    if ((chan->flags & EDITORIAL_CHAN_TWO_STEP) == 0) return true;
+    return item->step == CHANNELS_STEP_PUBLISH || item->container_bytes > 0;
+}
+
 static void restart_follow_item(chan_sync_channel *chan, chan_sync_item *item) {
     if (item->operation == CHANNELS_OP_TOKEN_REFRESH) {
         restart_refresh_item(chan, item);
         return;
     }
-    if (chan->outcome_class == EDITORIAL_CLASS_LISTING && item->checks_done < CHAN_SYNC_CHECKS_MAX) {
+    if (restart_check_allowed(chan, item)) {
         item->phase = CHAN_PHASE_UNKNOWN_WAIT;
         item->wait_s = chan_sync_backoff_s(CHAN_SYNC_CHECK_BASE_S, CHAN_SYNC_CHECK_CAP_S, item->checks_done);
         item->fresh = 1;
@@ -124,14 +132,13 @@ static void restart_one_item(chan_sync_book *book, chan_sync_item *item, int64_t
 }
 
 void chan_sync_book_on_rt_started(chan_sync_book *book, const ev_head *head, const ev_started *event) {
-    int64_t time_utc = chan_sync_time_utc(head);
     (void)event;
     book->wake_s = 0;
     for (uint32_t index = 0; index < CHAN_SYNC_QUEUE_CAP; index++) {
         chan_sync_item *item = &book->items[index];
         bool flying = item->phase == CHAN_PHASE_IN_FLIGHT || item->phase == CHAN_PHASE_CHECK_IN_FLIGHT;
         if (!flying || !valid_channel(item->channel)) continue;
-        restart_one_item(book, item, time_utc);
+        restart_one_item(book, item, posting_media_time_utc(head->time_us));
     }
 }
 
@@ -147,6 +154,7 @@ static void fill_due_item(chan_sync_book *book, chan_sync_item *item, const edit
     item->attempt = event->attempt <= CHANNELS_ATTEMPTS_MAX ? event->attempt : 0;
     item->channel = event->channel;
     item->phase = CHAN_PHASE_DUE;
+    item->stage = CHAN_STAGE_FIRST;
     item->operation = CHANNELS_OP_SEND;
     item->step = (chan->flags & EDITORIAL_CHAN_TWO_STEP) != 0 ? CHANNELS_STEP_CONTAINER : CHANNELS_STEP_SINGLE;
 }

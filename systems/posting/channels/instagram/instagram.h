@@ -12,6 +12,7 @@
 #include "systems/posting/channels/catalog/channels_catalog.h"
 #include "systems/posting/editorial/catalog/editorial_catalog.h"
 #include "systems/posting/shared/posting_content/posting_content.h"
+#include "systems/posting/shared/posting_media/posting_media.h"
 
 enum {
     INSTAGRAM_SERVICE = CHANNELS_SERVICE_PHOTO_NET,
@@ -26,6 +27,9 @@ enum {
     INSTAGRAM_MEDIA_ID_MAX = CHANNELS_DONE_REMOTE_ID_MAX,
     INSTAGRAM_CONTAINER_ID_MAX = CHANNELS_CALL_REF_MAX,
     INSTAGRAM_CALLS_MAX = 4,
+    INSTAGRAM_CAROUSEL_MAX = POSTING_MEDIA_CAROUSEL_MAX,
+    INSTAGRAM_CAROUSEL_SLOTS = 4,
+    INSTAGRAM_QUOTA_REF_BYTES = 5,
     INSTAGRAM_REQUEST_SCRATCH_BYTES = 45056,
     INSTAGRAM_PARSE_SCRATCH_BYTES = 20480
 };
@@ -66,7 +70,9 @@ typedef enum instagram_refuse_reason {
     INSTAGRAM_REFUSE_BAD_CONTAINER_ID = 9,
     INSTAGRAM_REFUSE_BODY_TOO_LONG = 10,
     INSTAGRAM_REFUSE_BAD_CONTENT = 11,
-    INSTAGRAM_REFUSE_BAD_CHECK_PREFIX = 12
+    INSTAGRAM_REFUSE_BAD_CHECK_PREFIX = 12,
+    INSTAGRAM_REFUSE_BAD_CAROUSEL = 13,
+    INSTAGRAM_REFUSE_TOO_MANY_IMAGES = 14
 } instagram_refuse_reason;
 
 typedef enum instagram_container_state {
@@ -115,11 +121,27 @@ typedef struct instagram_check_target {
     char prefix[INSTAGRAM_CHECK_PREFIX_BYTES];
 } instagram_check_target;
 
+typedef struct instagram_carousel_slot {
+    uint8_t pub_id[CHANNELS_ID_BYTES];
+    uint8_t total;
+    uint8_t used;
+    uint8_t id_lens[INSTAGRAM_CAROUSEL_MAX];
+    uint8_t reserved[2];
+    char ids[INSTAGRAM_CAROUSEL_MAX][INSTAGRAM_CONTAINER_ID_MAX + 1];
+} instagram_carousel_slot;
+
+typedef struct instagram_carousel_table {
+    instagram_carousel_slot slots[INSTAGRAM_CAROUSEL_SLOTS];
+    uint8_t next_slot;
+    uint8_t reserved[7];
+} instagram_carousel_table;
+
 typedef struct instagram_calls {
     instagram_call_record rows[INSTAGRAM_CALLS_MAX];
     instagram_check_target target;
     uint8_t next_slot;
     uint8_t reserved[7];
+    instagram_carousel_table carousel;
 } instagram_calls;
 
 typedef struct instagram_state {
@@ -147,8 +169,10 @@ typedef struct instagram_parse_outcome {
 
 _Static_assert(sizeof(instagram_call_record) == 80, "instagram_call_record is 80 bytes");
 _Static_assert(sizeof(instagram_check_target) == 80, "instagram_check_target is 80 bytes");
-_Static_assert(sizeof(instagram_calls) == 408, "instagram_calls is 408 bytes");
-_Static_assert(sizeof(instagram_state) == 408, "instagram_state is 408 bytes");
+_Static_assert(sizeof(instagram_carousel_slot) == 152, "instagram_carousel_slot is 152 bytes");
+_Static_assert(sizeof(instagram_carousel_table) == 616, "instagram_carousel_table is 616 bytes");
+_Static_assert(sizeof(instagram_calls) == 1024, "instagram_calls is 1024 bytes");
+_Static_assert(sizeof(instagram_state) == 1024, "instagram_state is 1024 bytes");
 
 core_str_t instagram_api_host(void);
 core_str_t instagram_api_version(void);
@@ -169,6 +193,7 @@ typedef struct instagram_request_dest {
     size_t tail_cap;
     uint32_t tail_bytes;
     uint8_t reserved[4];
+    const instagram_carousel_table *carousel;
 } instagram_request_dest;
 
 typedef struct instagram_parse_input {
@@ -176,6 +201,8 @@ typedef struct instagram_parse_input {
     const instagram_check_target *target;
     const outcall_answered *event;
     instagram_parse_scratch *scratch;
+    uint8_t media_count;
+    uint8_t reserved[7];
     core_str_t body;
 } instagram_parse_input;
 

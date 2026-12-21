@@ -74,9 +74,72 @@ static void emit_ended_and_fold(chan_sync_done_ctx *ctx) {
     chan_sync_book_on_ended(&ctx->after->book, &ctx->after->head, &ended, tail);
 }
 
+static bool carousel_item_id_valid(const chan_sync_done_ctx *ctx) {
+    if (ctx->parsed.remote_bytes < 1 || ctx->parsed.remote_bytes > CHANNELS_CAROUSEL_ID_MAX) return false;
+    return posting_media_container_id((const char *)ctx->parsed.remote_id, ctx->parsed.remote_bytes);
+}
+
+static void emit_carousel_item_ready(chan_sync_done_ctx *ctx, uint8_t total, uint8_t index) {
+    channels_carousel_item_ready ready;
+    unsigned char *tail_dst;
+    ev_bytes tail;
+    memset(&ready, 0, sizeof ready);
+    memcpy(ready.pub_id, ctx->item.pub_id, CHANNELS_ID_BYTES);
+    ready.channel = ctx->item.channel;
+    ready.slot = index;
+    ready.slot += 1u;
+    ready.total = total;
+    ready.container_id_bytes = ctx->parsed.remote_bytes;
+    tail_dst = chan_sync_emit_carousel_item_ready(ctx->out, &ready, ctx->parsed.remote_bytes);
+    if (tail_dst == NULL) return;
+    if (ctx->parsed.remote_bytes > 0) memcpy(tail_dst, ctx->parsed.remote_id, ctx->parsed.remote_bytes);
+    ev_commit(ctx->out);
+    tail = (ev_bytes){.bytes = (const unsigned char *)ctx->parsed.remote_id, .len = ctx->parsed.remote_bytes};
+    chan_sync_book_on_carousel_item_ready(&ctx->after->book, &ctx->after->head, &ready, tail);
+}
+
+static void fail_carousel_item(chan_sync_done_ctx *ctx) {
+    ctx->parsed.result = CHANNELS_RESULT_UNKNOWN;
+    ctx->parsed.reason = CHANNELS_UNKNOWN_BAD_ANSWER;
+    ctx->parsed.retryable = 0;
+    ctx->parsed.wait_s = 0;
+    ctx->parsed.remote_bytes = 0;
+}
+
+static void emit_item_with_total(chan_sync_done_ctx *ctx, uint8_t total, uint8_t index) {
+    if (!carousel_item_id_valid(ctx)) {
+        fail_carousel_item(ctx);
+        emit_ended_and_fold(ctx);
+        return;
+    }
+    ctx->parsed.result = CHANNELS_RESULT_CONTAINER_READY;
+    emit_ended_and_fold(ctx);
+    emit_carousel_item_ready(ctx, total, index);
+}
+
+static bool carousel_next_item(chan_sync_done_ctx *ctx, const chan_sync_channel *chan) {
+    uint8_t total;
+    uint8_t index;
+    if ((chan->flags & EDITORIAL_CHAN_TWO_STEP) == 0 || ctx->item.stage == CHAN_STAGE_PUBLISH) return false;
+    if (ctx->item.stage == CHAN_STAGE_FIRST) {
+        total = ctx->parsed.media_count;
+        index = 0;
+    } else if (ctx->item.stage == CHAN_STAGE_CAROUSEL_ITEM) {
+        total = ctx->item.carousel.total;
+        index = ctx->item.carousel.done;
+    } else {
+        return false;
+    }
+    if (total < 2) return false;
+    emit_item_with_total(ctx, total, index);
+    return true;
+}
+
 static bool handle_check_present(chan_sync_done_ctx *ctx) {
+    const chan_sync_channel *chan = &ctx->after->book.channels[ctx->item.channel - 1];
     if (ctx->item.step == CHANNELS_STEP_CONTAINER) {
         if (ctx->parsed.remote_bytes == 0 || ctx->parsed.remote_bytes > CHANNELS_CALL_REF_MAX) return false;
+        if (carousel_next_item(ctx, chan)) return true;
         ctx->parsed.result = CHANNELS_RESULT_CONTAINER_READY;
     } else {
         ctx->parsed.result = CHANNELS_RESULT_LIVE;
@@ -134,7 +197,7 @@ static uint8_t auth_alert_reason(uint8_t outcome) {
 }
 
 static bool refresh_wanted(const chan_sync_done_ctx *ctx, const chan_sync_channel *chan) {
-    int64_t now_utc = chan_sync_time_utc(&ctx->after->head);
+    int64_t now_utc = posting_media_time_utc(ctx->after->head.time_us);
     if (ctx->item.operation == CHANNELS_OP_TOKEN_REFRESH) return false;
     if (chan->refresh_used != 0) return false;
     if (ctx->event->outcome != OUTCALL_OUTCOME_UNAUTHORIZED) return false;
@@ -198,7 +261,12 @@ static void handle_check_done(chan_sync_done_ctx *ctx) {
 }
 
 static void handle_publish_unknown(chan_sync_done_ctx *ctx, const chan_sync_channel *chan) {
-    if (chan->outcome_class == EDITORIAL_CLASS_LISTING && ctx->item.checks_done < CHAN_SYNC_CHECKS_MAX) {
+    bool checkable = chan->outcome_class == EDITORIAL_CLASS_LISTING &&
+                     ctx->item.checks_done < CHAN_SYNC_CHECKS_MAX;
+    if ((chan->flags & EDITORIAL_CHAN_TWO_STEP) != 0 && ctx->item.step != CHANNELS_STEP_PUBLISH) {
+        checkable = checkable && ctx->parsed.remote_bytes > 0;
+    }
+    if (checkable) {
         uint8_t next_check = ctx->item.checks_done;
         next_check += 1;
         emit_check_next(ctx, next_check, ctx->parsed.reason);
@@ -221,14 +289,30 @@ static void handle_publish_after(chan_sync_done_ctx *ctx, const chan_sync_channe
     }
 }
 
+static bool container_ready_carousel(chan_sync_done_ctx *ctx, const chan_sync_channel *chan) {
+    return carousel_next_item(ctx, chan);
+}
+
 static void handle_publish_done(chan_sync_done_ctx *ctx) {
     const chan_sync_channel *chan = &ctx->after->book.channels[ctx->item.channel - 1];
     if (ctx->parsed.result == CHANNELS_RESULT_AUTH_REFUSED && refresh_wanted(ctx, chan)) {
         handle_refreshable_publish(ctx, chan);
         return;
     }
+    if (ctx->parsed.result == CHANNELS_RESULT_CONTAINER_READY && container_ready_carousel(ctx, chan)) return;
     emit_ended_and_fold(ctx);
     handle_publish_after(ctx, chan);
+}
+
+static uint8_t find_quota_channel(const chan_sync_book *book, const outcall_done *event) {
+    if (event->operation != CHANNELS_OP_CHECK) return 0;
+    for (uint8_t channel = 1; channel <= CHANNELS_CHANNELS_MAX; channel++) {
+        const chan_sync_channel *chan = &book->channels[channel - 1];
+        if (chan->quota.call != 0 && chan->quota.call == event->call && chan->service == event->service) {
+            return channel;
+        }
+    }
+    return 0;
 }
 
 static uint32_t find_flying_for_done(const chan_sync_book *book, const outcall_done *event) {
@@ -242,20 +326,31 @@ static uint32_t find_flying_for_done(const chan_sync_book *book, const outcall_d
     return CHAN_SYNC_QUEUE_CAP;
 }
 
+static void dispatch_done(chan_sync_done_ctx *ctx) {
+    memcpy(&ctx->arg, ctx->event->done_arg, sizeof ctx->arg);
+    chan_sync_classify_done(&ctx->after->book.channels[ctx->item.channel - 1], &ctx->item, ctx->event, &ctx->parsed);
+    if (ctx->item.operation == CHANNELS_OP_TOKEN_REFRESH) handle_refresh_done(ctx);
+    else if (ctx->item.operation == CHANNELS_OP_CHECK) handle_check_done(ctx);
+    else handle_publish_done(ctx);
+}
+
 void chan_sync_on_outcall_done(const ev_view *view, const ev_head *head, const outcall_done *event, ev_out *out) {
     chan_sync_done_ctx ctx;
     uint32_t index;
+    uint8_t quota_channel;
     ctx.after = chan_sync_begin(view, head, out);
     if (ctx.after == NULL || event->call == 0 || event->service < 1 || event->service > CHANNELS_SERVICES_MAX) return;
+    quota_channel = find_quota_channel(&ctx.after->book, event);
+    if (quota_channel != 0) {
+        chan_sync_quota_on_done(ctx.after, event, quota_channel, out);
+        chan_sync_wake_after_step(out);
+        return;
+    }
     index = find_flying_for_done(&ctx.after->book, event);
     if (index == CHAN_SYNC_QUEUE_CAP) return;
     ctx.item = ctx.after->book.items[index];
     ctx.event = event;
     ctx.out = out;
-    memcpy(&ctx.arg, event->done_arg, sizeof ctx.arg);
-    chan_sync_classify_done(&ctx.after->book.channels[ctx.item.channel - 1], &ctx.item, event, &ctx.parsed);
-    if (ctx.item.operation == CHANNELS_OP_TOKEN_REFRESH) handle_refresh_done(&ctx);
-    else if (ctx.item.operation == CHANNELS_OP_CHECK) handle_check_done(&ctx);
-    else handle_publish_done(&ctx);
+    dispatch_done(&ctx);
     chan_sync_wake_after_step(out);
 }

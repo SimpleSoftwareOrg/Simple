@@ -35,7 +35,11 @@ static void emit_restart_check(const chan_sync_item *item, ev_out *out) {
 
 static void emit_restart_follow(const chan_sync_channel *chan, const chan_sync_item *item, ev_out *out) {
     channels_alert alert;
-    if (chan->outcome_class == EDITORIAL_CLASS_LISTING && item->checks_done < CHAN_SYNC_CHECKS_MAX) {
+    bool checkable = chan->outcome_class == EDITORIAL_CLASS_LISTING && item->checks_done < CHAN_SYNC_CHECKS_MAX;
+    if ((chan->flags & EDITORIAL_CHAN_TWO_STEP) != 0 && item->step != CHANNELS_STEP_PUBLISH) {
+        checkable = checkable && item->container_bytes > 0;
+    }
+    if (checkable) {
         emit_restart_check(item, out);
         return;
     }

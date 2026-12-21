@@ -16,8 +16,9 @@ service number is `CHANNELS_SERVICE_PHOTO_NET` (`5`).
 
 | `operation` | `step` | Method and path template | Body template |
 |---|---|---|---|
-| `CHANNELS_OP_SEND` (1) | 0 or 1 | `POST /v21.0/<IDENTITY IG_USER_ID>/media` | `image_url=<pct>&caption=<pct>` |
+| `CHANNELS_OP_SEND` (1) | 0 or 1 | `POST /v21.0/<IDENTITY IG_USER_ID>/media` | `image_url` + caption/`is_carousel_item`, or `media_type=CAROUSEL` ids |
 | `CHANNELS_OP_CHECK` (4) | 1 | `GET /v21.0/<container-id>?fields=status_code` | empty |
+| `CHANNELS_OP_CHECK` (4) | 0, ref `"quota"` | `GET /v21.0/<IDENTITY IG_USER_ID>/content_publishing_limit?fields=quota_usage,config` | empty |
 | `CHANNELS_OP_PUBLISH_STEP` (6) | 2 | `POST /v21.0/<IDENTITY IG_USER_ID>/media_publish` | `creation_id=<pct>` |
 | `CHANNELS_OP_CHECK` (4) | 0 or 2 | `GET /v21.0/<IDENTITY IG_USER_ID>/media?fields=id,caption,timestamp,permalink&limit=10` | empty |
 | `EDIT`, `DELETE`, `TOKEN_REFRESH`, `NONE` | any | refused locally before any call | `OUTCALL_OUTCOME_REFUSED`, `error_code = CHANNELS_REFUSE_UNSUPPORTED_OP` |
@@ -34,7 +35,20 @@ Form fields are percent-encoded with an internal RFC 3986 encoder (`pct_append` 
 - Text-only posts (empty `image_url`), non-`https://` image URLs, invalid UTF-8, invalid container ids (outside
   `[A-Za-z0-9_-]` or longer than 31 bytes), and encoded bodies above `CRED_BODY_MAX` (16,384 B) are refused before send.
 - `instagram_module` reads `"posting.content"` (slot 0) for `SEND` (requiring `approved == 1`, matching `pub_id`, `revision`,
-  and `channel`, and `images[0]` URL) and ignores `outcall.go` for other services.
+  and `channel`, and the image URLs) and ignores `outcall.go` for other services.
+- Carousel posts carry 2..4 images. The first item uses an empty ref or `"0"`, later items use `"0".."3"` (the item
+  index), and the carousel container uses `"carousel"` with `children` in item order. One image keeps the single-image
+  form. More than 4 images are refused as `bad content`. The calendar holds no alt text, so none is sent; stories are
+  not built.
+- The carousel table (`instagram_carousel_table`, four publication slots) is filled from
+  `channels.carousel_item_ready` entries: `pub_id`, `channel`, 1-based `slot`, `total` 2..4, and the container id as
+  its 1..31-byte text tail. Container status `CHECK` answers that resolve an item also produce the same entry
+  through `chan_sync`, so the table never relies on a length test of `channels.ended`.
+- The publishing-limit `CHECK` parses `{"data":[{"quota_usage":N,"config":{"quota_total":M}}]}` (or the same fields at
+  the root) into `done_arg.error_code = quota_usage` and `done_arg.expires_in_s = quota_total`, with a zero remote
+  id; `chan_sync` turns the answer into `channels.quota_read` or `channels.quota_failed`. Both container `SEND` 2xx
+  answers and container status `CHECK` 2xx answers copy the post image count (0..4) into `done_arg.expires_in_s`;
+  `chan_sync` turns each item into `channels.carousel_item_ready`.
 - All local refusals return `exchanged = 0`, `http_status = 0`, `done_arg.flags = CHANNELS_DONE_FLAG_NOT_SENT`, and
   `done_arg.error_code` set to a shared `CHANNELS_REFUSE_*` value (`1` unsupported op, `2` content missing, `3` over limit,
   `4` bad route).
@@ -71,6 +85,7 @@ carry only an id and no address. A missing, non-`https://`, credential-bearing, 
 - Graph API path version `/v21.0` and `application/x-www-form-urlencoded` encoding with `%20` spaces.
 - `channels_done_arg` (48 B) has no URL field, so `outcall.result` carries `remote_id` only; `instagram_parse_answer`
   also returns `permalink` in `instagram_parse_outcome`.
+- Alt text is not sent: the calendar holds none. Stories are not built in this version.
 - `channels_catalog.h` has no distinct "not supported" or "wait" outcome code: unsupported ops use
   `OUTCALL_OUTCOME_REFUSED` with `error_code = CHANNELS_REFUSE_UNSUPPORTED_OP` (`1`), and container-not-ready
   (`9007` / `2207027`) uses `OUTCALL_OUTCOME_LIMITED`.

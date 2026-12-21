@@ -23,7 +23,8 @@ uint32_t instagram_refuse_code(instagram_refuse_reason reason) {
         return CHANNELS_REFUSE_BAD_ROUTE;
     }
     if (reason == INSTAGRAM_REFUSE_CAPTION_TOO_LONG || reason == INSTAGRAM_REFUSE_TOO_MANY_HASHTAGS ||
-        reason == INSTAGRAM_REFUSE_TOO_MANY_MENTIONS || reason == INSTAGRAM_REFUSE_BODY_TOO_LONG) {
+        reason == INSTAGRAM_REFUSE_TOO_MANY_MENTIONS || reason == INSTAGRAM_REFUSE_BODY_TOO_LONG ||
+        reason == INSTAGRAM_REFUSE_TOO_MANY_IMAGES) {
         return CHANNELS_REFUSE_OVER_LIMIT;
     }
     return CHANNELS_REFUSE_CONTENT_MISSING;
@@ -58,6 +59,7 @@ static void emit_ig_request(ev_out *evout, const ev_head *head, const outcall_go
 void instagram_on_go(const ev_view *evview, const ev_head *head, const outcall_go *event, ev_out *evout) {
     instagram_request_work *work;
     channels_call_arg arg;
+    const instagram_calls *calls = instagram_read_calls(evview);
     const posting_content_view *content = NULL;
     instagram_refuse_reason reason = INSTAGRAM_REFUSE_NONE;
     if (event->service != INSTAGRAM_SERVICE) return;
@@ -67,6 +69,7 @@ void instagram_on_go(const ev_view *evview, const ev_head *head, const outcall_g
     if (posting_content_lookup(instagram_read_content(evview), arg.pub_id, &work->view_room)) {
         content = &work->view_room;
     }
+    work->carousel = calls != NULL ? &calls->carousel : NULL;
     if (!instagram_req_build_into(work, content, event, &reason)) {
         emit_refused(evout, head, reason);
         return;
@@ -146,12 +149,26 @@ static const instagram_check_target *fill_ig_check_target(const ev_view *evview,
     return room;
 }
 
+static bool nonzero_id(const uint8_t *value) {
+    for (size_t index = 0; index < CHANNELS_ID_BYTES; index++) {
+        if (value[index] != 0) return true;
+    }
+    return false;
+}
+
+static uint8_t media_count_for(const ev_view *evview, const instagram_call_record *row, instagram_parse_work *work) {
+    uint8_t count;
+    if (!nonzero_id(row->pub_id)) return 0;
+    if (!posting_content_lookup(instagram_read_content(evview), row->pub_id, &work->view_room)) return 0;
+    count = work->view_room.image_count;
+    return count <= INSTAGRAM_CAROUSEL_MAX ? count : 0;
+}
+
 void instagram_on_answered(const ev_view *evview, const ev_head *head, const outcall_answered *event, ev_out *evout) {
     const instagram_calls *calls = instagram_read_calls(evview);
     const instagram_call_record *row;
     instagram_parse_work *work = parse_work_of(evout);
-    instagram_check_target target_room;
-    instagram_parse_input input;
+    instagram_check_target target_room; instagram_parse_input input;
     void *raw_scratch = work;
     (void)head;
     if (calls == NULL || event->go_seq == 0 || work == NULL) return;
@@ -159,6 +176,7 @@ void instagram_on_answered(const ev_view *evview, const ev_head *head, const out
     if (row == NULL) return;
     input = (instagram_parse_input){.record = row, .event = event, .scratch = raw_scratch,
                                     .body = body_of(evview, event)};
+    input.media_count = media_count_for(evview, row, work);
     input.target = calls->target.has_target != 0 ? &calls->target
                                                  : fill_ig_check_target(evview, row, work, &target_room);
     instagram_parse_answer(&input, &work->outcome);
@@ -209,4 +227,64 @@ void instagram_calls_on_started(void *state, const ev_head *head, const ev_start
     (void)event;
     memset(calls->rows, 0, sizeof calls->rows);
     calls->next_slot = 0;
+}
+
+static instagram_carousel_slot *carousel_slot_for(instagram_carousel_table *table,
+                                                  const uint8_t pub_id[CHANNELS_ID_BYTES]) {
+    for (uint8_t slot = 0; slot < INSTAGRAM_CAROUSEL_SLOTS; slot++) {
+        if (table->slots[slot].used != 0 && memcmp(table->slots[slot].pub_id, pub_id, CHANNELS_ID_BYTES) == 0) {
+            return &table->slots[slot];
+        }
+    }
+    for (uint8_t slot = 0; slot < INSTAGRAM_CAROUSEL_SLOTS; slot++) {
+        if (table->slots[slot].used == 0) return &table->slots[slot];
+    }
+    return &table->slots[table->next_slot % INSTAGRAM_CAROUSEL_SLOTS];
+}
+
+static instagram_carousel_slot *carousel_slot_ready(instagram_carousel_table *table,
+                                                    const uint8_t pub_id[CHANNELS_ID_BYTES]) {
+    instagram_carousel_slot *slot = carousel_slot_for(table, pub_id);
+    if (slot->used != 0 && memcmp(slot->pub_id, pub_id, CHANNELS_ID_BYTES) == 0) return slot;
+    memset(slot, 0, sizeof *slot);
+    memcpy(slot->pub_id, pub_id, CHANNELS_ID_BYTES);
+    slot->used = 1;
+    table->next_slot = instagram_to_u8((table->next_slot + 1u) % INSTAGRAM_CAROUSEL_SLOTS);
+    return slot;
+}
+
+static bool carousel_tail_valid(const channels_carousel_item_ready *event, ev_bytes tail) {
+    if (tail.bytes == NULL || tail.len != event->container_id_bytes) return false;
+    return instagram_container_id_valid((core_str_t){(const char *)tail.bytes, tail.len},
+                                        INSTAGRAM_CONTAINER_ID_MAX);
+}
+
+static bool carousel_event_valid(const channels_carousel_item_ready *event, ev_bytes tail) {
+    if (event->channel < 1 || event->channel > CHANNELS_CHANNELS_MAX) return false;
+    if (event->total < CHANNELS_CAROUSEL_MIN || event->total > CHANNELS_CAROUSEL_MAX) return false;
+    if (event->slot < 1 || event->slot > event->total) return false;
+    if (event->container_id_bytes < 1 || event->container_id_bytes > INSTAGRAM_CONTAINER_ID_MAX) return false;
+    return carousel_tail_valid(event, tail);
+}
+
+static void store_carousel_item(instagram_carousel_table *table, const channels_carousel_item_ready *event,
+                                ev_bytes tail) {
+    instagram_carousel_slot *slot;
+    uint8_t index;
+    if (event == NULL || !carousel_event_valid(event, tail)) return;
+    if (!nonzero_id(event->pub_id)) return;
+    slot = carousel_slot_ready(table, event->pub_id);
+    slot->total = event->total;
+    index = event->slot - 1u;
+    memset(slot->ids[index], 0, INSTAGRAM_CONTAINER_ID_MAX + 1);
+    memcpy(slot->ids[index], tail.bytes, tail.len);
+    slot->id_lens[index] = instagram_to_u8(tail.len);
+}
+
+void instagram_calls_on_carousel_item_ready(void *state, const ev_head *head,
+                                            const channels_carousel_item_ready *event, ev_bytes tail) {
+    instagram_calls *calls = state;
+    (void)head;
+    if (calls == NULL) return;
+    store_carousel_item(&calls->carousel, event, tail);
 }

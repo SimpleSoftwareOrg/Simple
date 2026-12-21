@@ -152,6 +152,13 @@ its rounds.
   With the desk-stop alert and `clear` action (posting editorial tools 22, front actions 200) it was written again:
   797,936 bytes, 3,966 records (3,965 folded), prefix 517. `small-prev.raw` is now the file before it (794,880 bytes,
   3,945 records), which this build folds `EVREPLAY_SAME` and refolds `EVHOST_OK`.
+  With the weekly batch rules (`editorial.rule_week_batch_set` and `editorial.week_batch_released`, editorial catalog
+  61 to 63 entries) it was written again: 798,032 bytes, 3,966 records (3,965 folded), prefix 517. `small-prev.raw`
+  is now the file before it (797,936 bytes, 3,966 records), which this build folds `EVREPLAY_SAME` and refolds
+  `EVHOST_OK`.
+  With the Instagram carousel and publishing limit (`channels` catalog 27 to 30 entries) it was written again:
+  798,032 bytes, 3,966 records (3,965 folded), prefix 517. `small-prev.raw` is now the file before it (798,032 bytes,
+  3,966 records), which this build folds `EVREPLAY_SAME` and refolds `EVHOST_OK`.
 
 ## Layout
 

@@ -65,10 +65,17 @@ static void count_due_item(const chan_sync_channel *chan, const chan_sync_item *
     } else if (flying) {
         info->busy++;
     } else if (chan->wait_s > 0 || item->wait_s > 0) {
-        info->rate_limited++;
+        if (chan->wait_is_quota != 0) info->quota++;
+        else info->rate_limited++;
     } else {
         info->ready++;
     }
+}
+
+static chan_sync_wait_reason due_wait_reason(const chan_sync_waiting_info *info) {
+    if (info->quota > 0) return CHAN_WAIT_QUOTA;
+    if (info->rate_limited > 0) return CHAN_WAIT_RATE_LIMITED;
+    return CHAN_WAIT_READY;
 }
 
 static chan_sync_wait_reason primary_reason(const chan_sync_channel *chan, const chan_sync_waiting_info *info) {
@@ -79,8 +86,7 @@ static chan_sync_wait_reason primary_reason(const chan_sync_channel *chan, const
     if (info->checking > 0) return CHAN_WAIT_CHECKING;
     if (chan->switch_on == 0) return CHAN_WAIT_SWITCH_OFF;
     if (info->busy > 0) return CHAN_WAIT_BUSY;
-    if (info->rate_limited > 0) return CHAN_WAIT_RATE_LIMITED;
-    return CHAN_WAIT_READY;
+    return due_wait_reason(info);
 }
 
 static void count_item_for_channel(const chan_sync_channel *chan, const chan_sync_item *item,

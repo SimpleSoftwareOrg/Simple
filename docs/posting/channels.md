@@ -254,6 +254,13 @@ How each consumer uses the selectors:
   401-vs-403 split, and 404 absence (`systems/posting/channels/catalog`); `searchUrl` and `permalink` travel in the
   appended `channels.address` entry (24 B fixed + 512 B tail) to `editorial.publications` (`systems/posting/channels/catalog`).
 - §2: `instagram` enforces a 20-mention limit not present in `editorial_channel_desc` (`systems/posting/channels/instagram`).
+- §2: `instagram` carousels send 2..4 images as item containers then a carousel container; each finished item is
+  appended as `channels.carousel_item_ready` (24 B fixed + 1..31 B container id tail), alt text is not sent because
+  the calendar holds none, and stories are not built (`systems/posting/channels/catalog`, `chan_sync`).
+- §2: `instagram` reads the publishing limit (`GET /content_publishing_limit?fields=quota_usage,config`) before a
+  two-step publication when the cached reading is over an hour old or full, and waits up to an hour for the 24-hour
+  window instead of repeating calls; readings and failed checks are appended as `channels.quota_read` (24 B fixed)
+  and `channels.quota_failed` (16 B fixed), never in a `channels.ended` tail (`systems/posting/channels/catalog`).
 - §2: `viber` falls back to 7,000 text chars without a descriptor (descriptor sets 768) (`systems/posting/channels/viber`).
 - §4: `manual_pack` requires `image_base` and uses `lib/fmt/post`; no MCP tool `posting` records links yet (`systems/posting/assist/manual`).
 - §5: no startup handler emits `editorial.channel_desc` rows yet (`systems/posting/editorial`).

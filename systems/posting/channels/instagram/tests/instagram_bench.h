@@ -45,6 +45,7 @@ typedef struct bench_request_buf {
     unsigned char tail[BENCH_TAIL_CAP];
     instagram_request_dest dest;
     bench_parts parts;
+    const instagram_carousel_table *carousel;
 } bench_request_buf;
 
 typedef struct bench_emitted {
@@ -71,6 +72,7 @@ extern const char bench_fake_user_id[];
 extern const char bench_fake_image_url[];
 
 void bench_init_view(posting_content_view *item, const char *image_url, const char *caption);
+void bench_init_carousel_view(posting_content_view *item, const char *caption);
 void bench_load_pc(posting_content_state *dest, const posting_content_view *item);
 void bench_set_user_id(posting_content_view *item, const char *user_id);
 outcall_go bench_make_go(uint16_t operation, uint8_t step, const char *ref);

@@ -5,7 +5,9 @@
 
 #include "systems/posting/channels/chan_sync/src/chan_sync_glue.h"
 
-static void fill_call_arg(const chan_sync_item *item, uint16_t attempt, outcall_want *want) {
+static const char item_refs[] = "0123";
+
+static void fill_call_arg(const chan_sync_item *item, uint16_t operation, uint16_t attempt, outcall_want *want) {
     channels_call_arg arg;
     memset(&arg, 0, sizeof arg);
     memcpy(arg.pub_id, item->pub_id, CHANNELS_ID_BYTES);
@@ -13,7 +15,13 @@ static void fill_call_arg(const chan_sync_item *item, uint16_t attempt, outcall_
     arg.attempt = attempt;
     arg.channel = item->channel;
     arg.step = item->step;
-    if (item->container_bytes > 0 && item->container_bytes <= CHANNELS_CALL_REF_MAX) {
+    if (operation == CHANNELS_OP_SEND && item->stage == CHAN_STAGE_CAROUSEL_ITEM) {
+        arg.ref_bytes = 1;
+        arg.ref[0] = item_refs[item->carousel.done];
+    } else if (operation == CHANNELS_OP_SEND && item->stage == CHAN_STAGE_CAROUSEL) {
+        memcpy(arg.ref, "carousel", 8);
+        arg.ref_bytes = 8;
+    } else if (item->container_bytes > 0 && item->container_bytes <= CHANNELS_CALL_REF_MAX) {
         arg.ref_bytes = item->container_bytes;
         memcpy(arg.ref, item->container_id, item->container_bytes);
     }
@@ -51,7 +59,7 @@ static bool start_item(chan_sync_after *after, const chan_sync_item *item, uint1
     want.operation = operation;
     want.budget_ms = CHAN_SYNC_BUDGET_MS;
     want.attempts_max = CHAN_SYNC_ATTEMPTS;
-    fill_call_arg(item, started.attempt, &want);
+    fill_call_arg(item, operation, started.attempt, &want);
     if (!chan_sync_emit_started(out, &started) || !chan_sync_emit_want(out, &want)) return false;
     chan_sync_book_on_started(&after->book, &after->head, &started);
     return true;
@@ -65,6 +73,19 @@ static void start_refresh_item(chan_sync_after *after, uint8_t channel, ev_out *
     (void)start_item(after, &item, CHANNELS_OP_TOKEN_REFRESH, out);
 }
 
+static bool quota_gate(chan_sync_after *after, const chan_sync_channel *chan, uint8_t channel, ev_out *out) {
+    uint32_t index = chan_sync_pick_due(&after->book, channel);
+    chan_sync_item *item;
+    int64_t now_utc;
+    if (index == CHAN_SYNC_QUEUE_CAP) return false;
+    item = &after->book.items[index];
+    if ((chan->flags & EDITORIAL_CHAN_TWO_STEP) == 0 || item->stage != CHAN_STAGE_FIRST) return true;
+    now_utc = posting_media_time_utc(after->head.time_us);
+    if (!posting_media_quota_needs_read(&chan->quota, now_utc)) return true;
+    (void)chan_sync_start_quota(after, channel, item, out);
+    return false;
+}
+
 static void pick_ready_call(chan_sync_after *after, const chan_sync_channel *chan, uint8_t channel, ev_out *out) {
     uint16_t operation;
     uint32_t index = chan_sync_pick_check(&after->book, channel);
@@ -73,6 +94,7 @@ static void pick_ready_call(chan_sync_after *after, const chan_sync_channel *cha
         return;
     }
     if (chan->switch_on == 0) return;
+    if (!quota_gate(after, chan, channel, out)) return;
     index = chan_sync_pick_due(&after->book, channel);
     if (index == CHAN_SYNC_QUEUE_CAP) return;
     operation = after->book.items[index].step == CHANNELS_STEP_PUBLISH

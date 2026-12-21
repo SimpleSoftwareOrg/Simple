@@ -149,25 +149,33 @@ static void t_unknown_on_record_only_waits_person_without_repeat(ctest_t *test) 
     CHECK_EQ_U64(test, rec->reason, 2u);
 }
 
-static void t_two_step_instagram_publishes_live(ctest_t *test) {
+static void api_ig_single_channel(ctest_t *test) {
     e2e_chan_spec chan = {.channel = 5u, .mode = 1u, .outcome_class = 1u, .service = 5u, .flags = 8u};
-    e2e_post_spec spec = {.num = 7u, .channel = 5u, .mode = 1u, .has_image = 1u,
-                          .text = "Photo caption", .variant = "poster",
-                          .due_utc = POSTING_BENCH_START_UTC + 50};
-    uint8_t pub_id[EDITORIAL_ID_BYTES];
-    const publications_record *rec;
     CHECK(test, e2e_open(&bench));
     CHECK_EQ_I64(test, e2e_set_channel(&bench, &chan), EVSTEP_DONE);
     CHECK_EQ_I64(test, e2e_set_route_id(&bench, 5u, 7u, "17841400000000001"), EVSTEP_DONE);
     CHECK_EQ_I64(test, e2e_set_image_base(&bench, "https://media.example.test/"), EVSTEP_DONE);
     CHECK_EQ_I64(test, e2e_set_switch(&bench, 5u, 1u), EVSTEP_DONE);
+}
+
+static void t_two_step_instagram_publishes_live(ctest_t *test) {
+    e2e_post_spec spec = {.num = 7u, .channel = 5u, .mode = 1u, .has_image = 1u,
+                          .text = "Photo caption", .variant = "poster",
+                          .due_utc = POSTING_BENCH_START_UTC + 50};
+    uint8_t pub_id[EDITORIAL_ID_BYTES];
+    const publications_record *rec;
+    api_ig_single_channel(test);
     CHECK_EQ_I64(test, e2e_seed_event_image(&bench, 7u, "poster", "https://media.example.test/poster.jpg"), EVSTEP_DONE);
     CHECK_EQ_I64(test, e2e_schedule_to_due(&bench, &spec), EVSTEP_DONE);
     CHECK_EQ_I64(test, e2e_tick_channels(&bench, 1u), EVSTEP_DONE);
     CHECK_EQ_U64(test, e2e_area_count_kind(&bench, CHANNELS_OUTCALL_REQUEST), 1u);
-    CHECK_EQ_I64(test, ans_ok("{\"id\":\"1789000000001\"}"), EVSTEP_DONE);
+    CHECK(test, e2e_area_has_request_text(&bench, "content_publishing_limit?fields=quota_usage,config"));
+    CHECK_EQ_I64(test, ans_ok("{\"data\":[{\"quota_usage\":0,\"config\":{\"quota_total\":100}}]}"), EVSTEP_DONE);
     CHECK_EQ_I64(test, e2e_tick_channels(&bench, 1u), EVSTEP_DONE);
     CHECK_EQ_U64(test, e2e_area_count_kind(&bench, CHANNELS_OUTCALL_REQUEST), 2u);
+    CHECK_EQ_I64(test, ans_ok("{\"id\":\"1789000000001\"}"), EVSTEP_DONE);
+    CHECK_EQ_I64(test, e2e_tick_channels(&bench, 1u), EVSTEP_DONE);
+    CHECK_EQ_U64(test, e2e_area_count_kind(&bench, CHANNELS_OUTCALL_REQUEST), 3u);
     CHECK(test, e2e_area_has_request_text(&bench, "1789000000001"));
     CHECK_EQ_I64(test, ans_ok("{\"id\":\"1789000000002\"}"), EVSTEP_DONE);
     e2e_drain_editorial(&bench, 3u);

@@ -53,6 +53,42 @@ static bool ended_rearmed_token(const channels_ended *event) {
     return event->result == CHANNELS_RESULT_CONTENT_REFUSED && event->http_status != 0;
 }
 
+void chan_sync_item_set_stage(chan_sync_item *item, uint8_t stage) {
+    item->stage = stage;
+    item->step = stage == CHAN_STAGE_PUBLISH ? CHANNELS_STEP_PUBLISH : CHANNELS_STEP_CONTAINER;
+    item->operation = stage == CHAN_STAGE_PUBLISH ? CHANNELS_OP_PUBLISH_STEP : CHANNELS_OP_SEND;
+    item->phase = CHAN_PHASE_DUE;
+    item->call = 0;
+    item->wait_s = 0;
+    item->fresh = 0;
+    item->checks_done = 0;
+    item->retry_count = 0;
+}
+
+static posting_media_carousel_ready carousel_ready_of(const channels_carousel_item_ready *event, ev_bytes tail) {
+    posting_media_carousel_ready ready = {.tail = tail.bytes, .tail_len = tail.len,
+                                          .container_id_bytes = event->container_id_bytes,
+                                          .channel = event->channel, .slot = event->slot, .total = event->total};
+    return ready;
+}
+
+void chan_sync_book_on_carousel_item_ready(chan_sync_book *book, const ev_head *head,
+                                           const channels_carousel_item_ready *event, ev_bytes tail) {
+    posting_media_carousel_ready ready;
+    uint32_t index;
+    chan_sync_item *item;
+    (void)head;
+    if (book == NULL || event == NULL || !valid_channel(event->channel)) return;
+    index = chan_sync_find_by_pub(book, event->pub_id);
+    if (index == CHAN_SYNC_QUEUE_CAP) return;
+    item = &book->items[index];
+    if (item->channel != event->channel) return;
+    ready = carousel_ready_of(event, tail);
+    if (!posting_media_carousel_ready_add(&item->carousel, &ready)) return;
+    if (item->carousel.done < item->carousel.total) chan_sync_item_set_stage(item, CHAN_STAGE_CAROUSEL_ITEM);
+    else chan_sync_item_set_stage(item, CHAN_STAGE_CAROUSEL);
+}
+
 void chan_sync_book_on_switch_set(chan_sync_book *book, const ev_head *head, const channels_switch_set *event) {
     (void)head;
     if (event->person == 0 || !valid_channel(event->channel) || event->enabled > 1) return;
@@ -88,10 +124,29 @@ static void assign_started(chan_sync_item *item, const channels_started *event) 
     item->fresh = 0;
 }
 
+static bool quota_started(const channels_started *event) {
+    return event->operation == CHANNELS_OP_CHECK && posting_media_id_zero(event->pub_id, CHANNELS_ID_BYTES);
+}
+
+static void token_refresh_started(chan_sync_channel *chan, const ev_head *head) {
+    chan->refresh_used = 1;
+    chan->refresh_pending = 0;
+    chan->last_refresh_utc = (head == NULL ? 0 : posting_media_time_utc(head->time_us));
+    chan->refresh_time_set = 1;
+}
+
+static void advance_next_call(chan_sync_book *book, uint32_t call) {
+    if (call >= book->next_call) book->next_call = call;
+}
+
 void chan_sync_book_on_started(chan_sync_book *book, const ev_head *head, const channels_started *event) {
     uint32_t index;
-    chan_sync_channel *chan;
     if (!started_valid(event)) return;
+    if (quota_started(event)) {
+        book->channels[event->channel - 1].quota.call = event->call;
+        advance_next_call(book, event->call);
+        return;
+    }
     index = chan_sync_find_by_pub(book, event->pub_id);
     if (index == CHAN_SYNC_QUEUE_CAP) {
         index = chan_sync_find_free(book);
@@ -100,27 +155,16 @@ void chan_sync_book_on_started(chan_sync_book *book, const ev_head *head, const 
     }
     assign_started(&book->items[index], event);
     if (event->operation == CHANNELS_OP_TOKEN_REFRESH) {
-        chan = &book->channels[event->channel - 1];
-        chan->refresh_used = 1;
-        chan->refresh_pending = 0;
-        chan->last_refresh_utc = chan_sync_time_utc(head);
-        chan->refresh_time_set = 1;
+        token_refresh_started(&book->channels[event->channel - 1], head);
     }
-    if (event->call >= book->next_call) book->next_call = event->call;
+    advance_next_call(book, event->call);
 }
 
 static void fold_ended_live_or_step(chan_sync_channel *chan, chan_sync_item *item,
                                     const channels_ended *event, ev_bytes tail) {
     if (event->result == CHANNELS_RESULT_CONTAINER_READY) {
         save_container(item, tail);
-        item->phase = CHAN_PHASE_DUE;
-        item->step = CHANNELS_STEP_PUBLISH;
-        item->operation = CHANNELS_OP_PUBLISH_STEP;
-        item->call = 0;
-        item->wait_s = 0;
-        item->fresh = 0;
-        item->checks_done = 0;
-        item->retry_count = 0;
+        chan_sync_item_set_stage(item, CHAN_STAGE_PUBLISH);
         return;
     }
     if (event->result == CHANNELS_RESULT_REFRESHED) {
@@ -132,7 +176,7 @@ static void fold_ended_live_or_step(chan_sync_channel *chan, chan_sync_item *ite
 }
 
 static void fold_ended_wait(chan_sync_channel *chan, chan_sync_item *item, const channels_ended *event) {
-    uint32_t wait_s = chan_sync_clamp_wait(event->wait_s);
+    uint32_t wait_s = posting_media_clamp_wait(event->wait_s);
     item->call = 0;
     item->phase = event->operation == CHANNELS_OP_CHECK ? CHAN_PHASE_UNKNOWN_WAIT : CHAN_PHASE_DUE;
     if (event->result == CHANNELS_RESULT_QUEUE_BUSY) {
@@ -150,9 +194,22 @@ static void fold_ended_wait(chan_sync_channel *chan, chan_sync_item *item, const
     if (event->operation != CHANNELS_OP_CHECK && item->retry_count < UINT8_MAX) item->retry_count++;
 }
 
-static void fold_ended_unknown(chan_sync_channel *chan, chan_sync_item *item, const channels_ended *event) {
+static void save_unknown_container(chan_sync_item *item, const channels_ended *event, ev_bytes tail) {
+    if (event->operation != CHANNELS_OP_SEND || event->step != CHANNELS_STEP_CONTAINER) return;
+    if (event->remote_id_bytes != tail.len || tail.len > CHANNELS_CALL_REF_MAX) return;
+    if (tail.len > 0) {
+        save_container(item, tail);
+        return;
+    }
+    memset(item->container_id, 0, sizeof item->container_id);
+    item->container_bytes = 0;
+}
+
+static void fold_ended_unknown(chan_sync_channel *chan, chan_sync_item *item, const channels_ended *event,
+                               ev_bytes tail) {
     item->call = 0;
     item->unknown_reason = event->reason <= CHANNELS_UNKNOWN_MAX ? event->reason : CHANNELS_UNKNOWN_RESTART;
+    save_unknown_container(item, event, tail);
     if (event->outcall_outcome == OUTCALL_OUTCOME_UNAUTHORIZED) {
         chan->halted = 1;
         chan->halt_reason = CHANNELS_ALERT_AUTH_EXPIRED;
@@ -199,8 +256,17 @@ static void apply_ended_item(chan_sync_channel *chan, chan_sync_item *item,
                              const channels_ended *event, ev_bytes tail) {
     if (ended_is_ok(event->result)) fold_ended_live_or_step(chan, item, event, tail);
     else if (ended_is_wait(event->result)) fold_ended_wait(chan, item, event);
-    else if (event->result == CHANNELS_RESULT_UNKNOWN) fold_ended_unknown(chan, item, event);
+    else if (event->result == CHANNELS_RESULT_UNKNOWN) fold_ended_unknown(chan, item, event, tail);
     else fold_ended_terminal(chan, item, event);
+}
+
+static void record_ended_outcome(chan_sync_channel *chan, int64_t now_utc, const channels_ended *event, ev_bytes tail) {
+    if (ended_is_ok(event->result)) record_success(chan, now_utc, event, tail);
+    else if (event->result != CHANNELS_RESULT_QUEUE_BUSY) record_failure(chan, now_utc, event);
+    if (ended_rearmed_token(event) && chan->refresh_used != 0 && chan->halted == 0) chan->refresh_used = 0;
+    if (event->result == CHANNELS_RESULT_LIVE && !posting_media_id_zero(event->pub_id, CHANNELS_ID_BYTES)) {
+        posting_media_quota_record_live(&chan->quota, now_utc, (chan->flags & EDITORIAL_CHAN_TWO_STEP) != 0);
+    }
 }
 
 void chan_sync_book_on_ended(chan_sync_book *book, const ev_head *head, const channels_ended *event, ev_bytes tail) {
@@ -208,9 +274,7 @@ void chan_sync_book_on_ended(chan_sync_book *book, const ev_head *head, const ch
     chan_sync_channel *chan;
     if (!valid_channel(event->channel)) return;
     chan = &book->channels[event->channel - 1];
-    if (ended_is_ok(event->result)) record_success(chan, chan_sync_time_utc(head), event, tail);
-    else if (event->result != CHANNELS_RESULT_QUEUE_BUSY) record_failure(chan, chan_sync_time_utc(head), event);
-    if (ended_rearmed_token(event) && chan->refresh_used != 0 && chan->halted == 0) chan->refresh_used = 0;
+    record_ended_outcome(chan, (head == NULL ? 0 : posting_media_time_utc(head->time_us)), event, tail);
     index = chan_sync_find_by_pub(book, event->pub_id);
     if (index == CHAN_SYNC_QUEUE_CAP) return;
     apply_ended_item(chan, &book->items[index], event, tail);

@@ -39,6 +39,9 @@ Design sources: [docs/posting/publish.md](../../../../docs/posting/publish.md),
 | 24 | 8216 | `declare.row` | library | - | - |
 | 25 | 8217 | `channels.setup_audited` | 56 | none | 88 |
 | 26 | 8218 | `channels.address` | 24 | text 512 | 568 |
+| 27 | 8219 | `channels.carousel_item_ready` | 24 | text 31 | 87 |
+| 28 | 8220 | `channels.quota_read` | 24 | none | 56 |
+| 29 | 8221 | `channels.quota_failed` | 16 | none | 48 |
 
 All entries are `EV_EXTERNAL` and `EV_CONSUMED`.
 `channels.watch_config` sets the watch schedule bounds: `first_delay_s` (60..86,400), `repeat_s` (300..604,800), and `watch_days` (1..90).
@@ -64,6 +67,17 @@ credential in the authority, has no query parameter whose name looks like a toke
 and fits 512 B. An invalid or oversized address is dropped, so the publication stays live with an empty address.
 `channels_address_valid` implements that rule. `channels_address_cache` keeps the last 32 pending addresses by
 `(pub_id, channel)`, replacing an older entry for the same publication and evicting the oldest slot past capacity.
+Entry 27 (`channels.carousel_item_ready`) records one finished carousel item container: fixed 24 B
+(`pub_id[16]`, `channel` u8 1..16, `slot` u8 1..4, `container_id_bytes` u16 at 18 range 1..31, `total` u8 2..4,
+`reserved[3]`) plus the container id as a UTF-8 text tail of 1..31 bytes. `slot` is 1-based and never exceeds
+`total`; the tail is the item's own id, never a packed record.
+Entry 28 (`channels.quota_read`) records one successful publishing-limit reading: fixed 24 B
+(`used` u32, `total` u32, `read_utc` i64 at 8, `channel` u8 1..16, `reserved[7]`), no tail.
+Entry 29 (`channels.quota_failed`) records one failed quota check: fixed 16 B
+(`channel` u8 1..16, `result` u8 2..7, `reserved[2]`, `wait_s` u32 at 4 range 0..3600,
+`outcall_outcome` u8 0..10, `reserved_tail[7]`), no tail.
+`channels.ended` keeps its original 40 B layout and only ever carries a remote id or step-1 container id in its
+text tail; new carousel and quota facts use entries 27..29 instead.
 
 ## Codec contract
 
@@ -149,6 +163,8 @@ Outcome mapping that lets `chan_sync` classify every answer without knowing the 
 | `TWO_STEP` step 1 ok | `OK` (0) | 2xx | 0 | 1 / `EXCHANGED` | container id in `remote_id` (1..31 B) |
 | `CHECK` verdict | `OK` (0) | 2xx | 0 | 1 / `EXCHANGED` | `check_verdict` 1/2/3; id if `PRESENT` |
 | `TOKEN_REFRESH` ok | `OK` (0) | 2xx | 0 | 1 / `EXCHANGED | CAPTURED` | `expires_in_s` |
+| Two-step container ok | `OK` (0) | 2xx | 0 | 1 / `EXCHANGED` | `remote_id` container id; `expires_in_s` image count 0..4 |
+| Quota check ok | `OK` (0) | 2xx | 0 | 1 / `EXCHANGED` | `error_code` used, `expires_in_s` total, zero `remote_id` |
 | Rate limited | `LIMITED` (7) | 429 or 2xx | 0..3600 | 1 / `EXCHANGED` | wait clamped to 360..3600 s |
 | Content refused | `REFUSED` (1) or `TOO_LARGE` (5) | 4xx | 0 | 1 / `EXCHANGED` (or 0 / `NOT_SENT` local build) | optional `error_code` |
 | Credential refused | `UNAUTHORIZED` (6) | 401/403 | 0 | 1 / `EXCHANGED` plus `REFRESH` 8 when codec 401 | optional `error_code` |

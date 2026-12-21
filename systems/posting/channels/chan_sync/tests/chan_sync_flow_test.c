@@ -88,10 +88,18 @@ static void t_manual_and_desk_publications_are_ignored(ctest_t *test) {
 }
 
 static void setup_two_step(ctest_t *test, outcall_want *want) {
+    channels_done_arg quota_arg = {.flags = CHANNELS_DONE_FLAG_EXCHANGED, .error_code = 0, .expires_in_s = 100};
+    outcall_done done;
     CHECK(test, bench_open());
     CHECK(test, bench_add_channel(5, 5, EDITORIAL_CLASS_LISTING, EDITORIAL_CHAN_TWO_STEP));
     CHECK(test, bench_set_switch(5, 1));
     CHECK(test, bench_queue_pub(55, 5, EDITORIAL_MODE_API));
+    CHECK(test, bench_tick(0));
+    CHECK(test, bench_find_output(CHANNELS_OUTCALL_WANT, 0, want, sizeof *want));
+    CHECK_EQ_U64(test, want->operation, CHANNELS_OP_CHECK);
+    done = bench_make_done(want->call, 5, CHANNELS_OP_CHECK, OUTCALL_OUTCOME_OK);
+    done = bench_done_with_arg(&done, &quota_arg);
+    CHECK(test, bench_answer(&done));
     CHECK(test, bench_tick(0));
     CHECK(test, bench_find_output(CHANNELS_OUTCALL_WANT, 0, want, sizeof *want));
 }

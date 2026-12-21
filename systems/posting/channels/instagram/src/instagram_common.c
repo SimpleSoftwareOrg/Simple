@@ -46,18 +46,6 @@ uint32_t instagram_to_u32(size_t val) {
     return res;
 }
 
-bool instagram_parse_u32(core_str_t text, uint32_t *val_dest) {
-    uint64_t total = 0;
-    if (val_dest == NULL || text.ptr == NULL || text.len == 0) return false;
-    for (size_t pos = 0; pos < text.len; pos++) {
-        unsigned char byte = (unsigned char)text.ptr[pos];
-        if (byte < '0' || byte > '9') return false;
-        total = total * 10u + (uint64_t)(byte - '0');
-        if (total > UINT32_MAX) return false;
-    }
-    memcpy(val_dest, &total, sizeof *val_dest);
-    return true;
-}
 
 instagram_limits instagram_limits_from_desc(const editorial_channel_desc *desc) {
     instagram_limits limits = {
@@ -183,7 +171,7 @@ static bool url_bytes_clean(core_str_t url) {
 static bool valid_port(core_str_t port_text) {
     uint32_t port = 0;
     if (port_text.len == 0 || port_text.len > 5 || port_text.ptr[0] == '0') return false;
-    return instagram_parse_u32(port_text, &port) && port >= 1u && port <= 65535u;
+    return posting_media_parse_u32(port_text, &port) && port >= 1u && port <= 65535u;
 }
 
 static bool valid_authority(core_str_t auth) {
@@ -210,4 +198,36 @@ bool instagram_https_url_valid(core_str_t url) {
     while (slash < rest.len && rest.ptr[slash] != '/') slash++;
     if (slash == rest.len) return false;
     return valid_authority((core_str_t){rest.ptr, slash});
+}
+
+bool instagram_carousel_index(const instagram_call_record *record, uint8_t *index_out) {
+    if (record == NULL || index_out == NULL) return false;
+    if (record->operation != CHANNELS_OP_SEND || record->step != CHANNELS_STEP_CONTAINER) return false;
+    if (record->ref_bytes == 0) {
+        *index_out = 0;
+        return true;
+    }
+    if (record->ref_bytes != 1) return false;
+    return posting_media_item_digit((unsigned char)record->ref[0], index_out);
+}
+
+bool instagram_call_is_quota(const instagram_call_record *record) {
+    static const char quota[] = "quota";
+    if (record == NULL || record->operation != CHANNELS_OP_CHECK || record->step != CHANNELS_STEP_SINGLE) return false;
+    if (record->ref_bytes != INSTAGRAM_QUOTA_REF_BYTES) return false;
+    return memcmp(record->ref, quota, INSTAGRAM_QUOTA_REF_BYTES) == 0;
+}
+
+bool instagram_call_is_carousel_container(const instagram_call_record *record) {
+    static const char carousel[] = "carousel";
+    if (record == NULL || record->operation != CHANNELS_OP_SEND || record->step != CHANNELS_STEP_CONTAINER) return false;
+    if (record->ref_bytes != 8) return false;
+    return memcmp(record->ref, carousel, 8) == 0;
+}
+
+bool instagram_call_is_carousel_item(const instagram_call_record *record) {
+    uint8_t index = 0;
+    if (record == NULL || record->operation != CHANNELS_OP_SEND) return false;
+    if (instagram_call_is_carousel_container(record)) return false;
+    return instagram_carousel_index(record, &index);
 }

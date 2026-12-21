@@ -55,6 +55,22 @@ void bench_init_view(posting_content_view *item, const char *image_url, const ch
     if (caption != NULL) item->text = core_str_from_cstr(caption);
 }
 
+void bench_init_carousel_view(posting_content_view *item, const char *caption) {
+    static const char *const urls[3] = {
+        "https://cdn.example.invalid/events/poster-01.jpg",
+        "https://cdn.example.invalid/events/poster-02.jpg",
+        "https://cdn.example.invalid/events/poster-03.jpg"
+    };
+    bench_init_view(item, NULL, caption);
+    item->image_count = 3u;
+    for (uint8_t index = 0; index < 3u; index++) {
+        size_t ulen = strlen(urls[index]);
+        item->images[index].has_url = 1u;
+        item->images[index].url_len = bench_u16(ulen);
+        memcpy(item->images[index].url, urls[index], ulen);
+    }
+}
+
 void bench_set_user_id(posting_content_view *item, const char *user_id) {
     size_t len = user_id != NULL ? strlen(user_id) : 0;
     memset(&item->route_ids, 0, sizeof item->route_ids);
@@ -84,25 +100,36 @@ static void ig_fill_hash(posting_content_post *post) {
     (void)sha256_of(joined, sizeof joined, post->approved_hash);
 }
 
+static const char *const ig_variants[POSTING_CONTENT_IMAGES_MAX] = {"poster", "wide", "square", "tall"};
+
+static void ig_seed_photo_row(posting_content_event *row, const posting_content_view *item, uint8_t index) {
+    const char *variant = ig_variants[index];
+    size_t variant_len = strlen(variant);
+    row->images[index].var_len = bench_u8(variant_len);
+    row->images[index].url_len = item->images[index].url_len;
+    memcpy(row->images[index].variant, variant, variant_len);
+    memcpy(row->images[index].url, item->images[index].url, item->images[index].url_len);
+}
+
 static void ig_seed_photo(posting_content_state *dest, const posting_content_view *item) {
     static const char base[] = "https://cdn.example.invalid/";
-    static const char variant[] = "poster";
     posting_content_post *post = &dest->posts[0];
     posting_content_event *row = &dest->events[0];
-    post->image_count = 1u;
+    uint8_t count = item->image_count <= POSTING_CONTENT_IMAGES_MAX ? item->image_count : 1u;
+    post->image_count = count;
     post->event_id[0] = 0x11u;
-    memcpy(post->images, variant, 6u);
     dest->has_image_base = 1u;
     dest->image_base_bytes = 28u;
     memcpy(dest->image_base, base, 28u);
     row->used = 1u;
     row->has_images = 1u;
-    row->images_count = 1u;
+    row->images_count = count;
     row->event_id[0] = 0x11u;
-    row->images[0].var_len = 6u;
-    row->images[0].url_len = item->images[0].url_len;
-    memcpy(row->images[0].variant, variant, 6u);
-    memcpy(row->images[0].url, item->images[0].url, item->images[0].url_len);
+    for (uint8_t index = 0; index < count; index++) {
+        const char *variant = ig_variants[index];
+        memcpy(post->images + (size_t)index * EDITORIAL_IMAGE_NAME_BYTES, variant, strlen(variant));
+        ig_seed_photo_row(row, item, index);
+    }
 }
 
 static void ig_seed_pub(posting_content_state *dest, const posting_content_view *item) {
@@ -223,6 +250,7 @@ instagram_refuse_reason bench_build(const posting_content_view *item, const outc
     buf->dest.fixed = &buf->fixed;
     buf->dest.tail = buf->tail;
     buf->dest.tail_cap = sizeof buf->tail;
+    buf->dest.carousel = buf->carousel;
     reason = instagram_build_request(item, &head, event, &buf->dest);
     if (reason == INSTAGRAM_REFUSE_NONE) bench_split_parts(&buf->fixed, buf->tail, &buf->parts);
     return reason;

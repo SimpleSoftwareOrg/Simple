@@ -1,0 +1,28 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "posting_media",
+    srcs = [
+        "src/posting_media.c",
+        "src/posting_media_quota.c",
+        "src/posting_media_quota_decision.c",
+        "src/posting_media_quota_state.c",
+        "src/posting_media_retry.c",
+        "src/posting_media_time.c",
+        "src/posting_media_done.c",
+    ],
+    headers = ["posting_media.h"],
+    deps = [
+        "//lib/fmt/jpull:jpull",
+    ],
+    exported_deps = [
+        "//lib/base/core:core",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_test(
+    name = "posting_media_test",
+    srcs = ["tests/posting_media_test.c"],
+    deps = [":posting_media"],
+)

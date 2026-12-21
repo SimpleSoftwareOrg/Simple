@@ -9,6 +9,7 @@
 #include "lib/rt/evdecl/evdecl.h"
 #include "systems/posting/channels/catalog/channels_catalog.h"
 #include "systems/posting/editorial/catalog/editorial_catalog.h"
+#include "systems/posting/shared/posting_media/posting_media.h"
 
 enum {
     CHAN_SYNC_QUEUE_CAP = 64,
@@ -25,7 +26,8 @@ enum {
     CHAN_SYNC_ATTEMPTS = 1,
     CHAN_SYNC_CONTAINER_CAP = 32,
     CHAN_SYNC_REFRESH_FLOOR_S = 600,
-    CHAN_SYNC_SCRATCH_BYTES = 16384
+    CHAN_SYNC_CAROUSEL_MAX = POSTING_MEDIA_CAROUSEL_MAX,
+    CHAN_SYNC_SCRATCH_BYTES = 40960
 };
 
 enum {
@@ -45,8 +47,16 @@ typedef enum chan_sync_wait_reason {
     CHAN_WAIT_BUSY = 5,
     CHAN_WAIT_RATE_LIMITED = 6,
     CHAN_WAIT_CHECKING = 7,
-    CHAN_WAIT_READY = 8
+    CHAN_WAIT_READY = 8,
+    CHAN_WAIT_QUOTA = 9
 } chan_sync_wait_reason;
+
+typedef enum chan_sync_stage {
+    CHAN_STAGE_FIRST = 0,
+    CHAN_STAGE_CAROUSEL_ITEM = 1,
+    CHAN_STAGE_CAROUSEL = 2,
+    CHAN_STAGE_PUBLISH = 3
+} chan_sync_stage;
 
 typedef struct chan_sync_channel {
     int64_t last_ok_utc;
@@ -76,6 +86,9 @@ typedef struct chan_sync_channel {
     uint8_t last_ok_remote_bytes;
     uint8_t reserved[2];
     char last_ok_remote_id[CHANNELS_REMOTE_ID_MAX];
+    posting_media_quota_state quota;
+    uint8_t wait_is_quota;
+    uint8_t reserved_quota[7];
 } chan_sync_channel;
 
 typedef struct chan_sync_item {
@@ -97,6 +110,9 @@ typedef struct chan_sync_item {
     uint8_t container_bytes;
     uint8_t retry_count;
     char container_id[CHAN_SYNC_CONTAINER_CAP];
+    uint8_t stage;
+    posting_media_carousel_state carousel;
+    uint8_t reserved[7];
 } chan_sync_item;
 
 typedef struct chan_sync_book {
@@ -130,15 +146,16 @@ typedef struct chan_sync_waiting_info {
     uint32_t rate_limited;
     uint32_t checking;
     uint32_t ready;
+    uint32_t quota;
     chan_sync_wait_reason reason;
 } chan_sync_waiting_info;
 
-_Static_assert(sizeof(chan_sync_channel) == 184, "chan_sync_channel is 184 bytes");
-_Static_assert(sizeof(chan_sync_item) == 104, "chan_sync_item is 104 bytes");
-_Static_assert(sizeof(chan_sync_book) == 9624, "chan_sync_book is 9624 bytes");
-_Static_assert(sizeof(chan_sync_state) == 9624, "chan_sync_state is 9624 bytes");
+_Static_assert(sizeof(chan_sync_channel) == 1240, "chan_sync_channel is 1240 bytes");
+_Static_assert(sizeof(chan_sync_item) == 248, "chan_sync_item is 248 bytes");
+_Static_assert(sizeof(chan_sync_book) == 35736, "chan_sync_book is 35736 bytes");
+_Static_assert(sizeof(chan_sync_state) == 35736, "chan_sync_state is 35736 bytes");
 _Static_assert(sizeof(chan_sync_failure) == 16, "chan_sync_failure is 16 bytes");
-_Static_assert(sizeof(chan_sync_waiting_info) == 36, "chan_sync_waiting_info is 36 bytes");
+_Static_assert(sizeof(chan_sync_waiting_info) == 40, "chan_sync_waiting_info is 40 bytes");
 _Static_assert(sizeof(chan_sync_book) <= EV_MAX_STATE_BYTES, "state fits runtime cap");
 _Static_assert(CHANNELS_CALL_REF_MAX < CHAN_SYNC_CONTAINER_CAP, "container buffer fits ref");
 

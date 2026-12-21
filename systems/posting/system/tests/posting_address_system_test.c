@@ -191,11 +191,15 @@ static void address_instagram_setup(ctest_t *test) {
 static void address_instagram_publish(ctest_t *test) {
     e2e_post_spec spec = {.num = 2u, .channel = 5u, .mode = 1u, .has_image = 1u, .text = "Photo caption",
                           .variant = "poster", .due_utc = POSTING_BENCH_START_UTC + 50};
+    e2e_answer_spec quota = {.status = 200u, .outcome = 0u, .exchanged = 1u,
+                             .body = "{\"data\":[{\"quota_usage\":0,\"config\":{\"quota_total\":100}}]}"};
     e2e_answer_spec container = {.status = 200u, .outcome = 0u, .exchanged = 1u, .body = "{\"id\":\"ctr_1\"}"};
     e2e_answer_spec media = {.status = 200u, .outcome = 0u, .exchanged = 1u, .body = "{\"id\":\"med_2\"}"};
     uint8_t pub_id[EDITORIAL_ID_BYTES];
     const publications_record *record;
     CHECK_EQ_I64(test, e2e_schedule_to_due(&address_bench, &spec), EVSTEP_DONE);
+    CHECK_EQ_I64(test, e2e_tick_channels(&address_bench, 1u), EVSTEP_DONE);
+    CHECK_EQ_I64(test, e2e_answer_latest_go(&address_bench, &quota), EVSTEP_DONE);
     CHECK_EQ_I64(test, e2e_tick_channels(&address_bench, 1u), EVSTEP_DONE);
     CHECK_EQ_I64(test, e2e_answer_latest_go(&address_bench, &container), EVSTEP_DONE);
     CHECK_EQ_I64(test, e2e_tick_channels(&address_bench, 1u), EVSTEP_DONE);

@@ -72,6 +72,27 @@ static void chan_sync_book_thunk_ended(void *state, const ev_head *head, const u
     chan_sync_book_on_ended(state, head, &event, tail);
 }
 
+static void chan_sync_book_thunk_carousel_item_ready(void *state, const ev_head *head,
+                                                     const unsigned char *payload) {
+    channels_carousel_item_ready event;
+    memcpy(&event, payload, sizeof event);
+    uint32_t fixed = sizeof event;
+    ev_bytes tail = {.bytes = payload + fixed, .len = head->len - fixed};
+    chan_sync_book_on_carousel_item_ready(state, head, &event, tail);
+}
+
+static void chan_sync_book_thunk_quota_read(void *state, const ev_head *head, const unsigned char *payload) {
+    channels_quota_read event;
+    memcpy(&event, payload, sizeof event);
+    chan_sync_book_on_quota_read(state, head, &event);
+}
+
+static void chan_sync_book_thunk_quota_failed(void *state, const ev_head *head, const unsigned char *payload) {
+    channels_quota_failed event;
+    memcpy(&event, payload, sizeof event);
+    chan_sync_book_on_quota_failed(state, head, &event);
+}
+
 static void chan_sync_book_thunk_check_wanted(void *state, const ev_head *head, const unsigned char *payload) {
     channels_check_wanted event;
     memcpy(&event, payload, sizeof event);
@@ -142,6 +163,9 @@ static const ev_emit chan_sync_tick_emits[] = {
 
 static const ev_emit chan_sync_done_emits[] = {
     {.kind = CHANNELS_ENDED, .most = 1, .entry = &channels_ended_entry},
+    {.kind = CHANNELS_CAROUSEL_ITEM_READY, .most = 1, .entry = &channels_carousel_item_ready_entry},
+    {.kind = CHANNELS_QUOTA_READ, .most = 1, .entry = &channels_quota_read_entry},
+    {.kind = CHANNELS_QUOTA_FAILED, .most = 1, .entry = &channels_quota_failed_entry},
     {.kind = CHANNELS_CHECK_WANTED, .most = 1, .entry = &channels_check_wanted_entry},
     {.kind = CHANNELS_CHECK_RESULT, .most = 1, .entry = &channels_check_result_entry},
     {.kind = CHANNELS_ALERT, .most = 1, .entry = &channels_alert_entry},
@@ -163,7 +187,7 @@ static const ev_handler chan_sync_handlers[] = {
     {.kind = CHANNELS_CLOCK_TICK, .least = sizeof(clock_tick), .entry = &clock_tick_entry,
      .handle = chan_sync_thunk_clock_tick, .emits = chan_sync_tick_emits, .emit_count = 3},
     {.kind = CHANNELS_OUTCALL_DONE, .least = sizeof(outcall_done), .entry = &outcall_done_entry,
-     .handle = chan_sync_thunk_outcall_done, .emits = chan_sync_done_emits, .emit_count = 5},
+     .handle = chan_sync_thunk_outcall_done, .emits = chan_sync_done_emits, .emit_count = 8},
     {.kind = EV_KIND_STARTED, .least = sizeof(ev_started), .entry = &ev_rt_started_entry,
      .handle = chan_sync_thunk_rt_started, .emits = chan_sync_start_emits, .emit_count = 4},
     {.kind = CHANNELS_SWITCH_SET, .least = sizeof(channels_switch_set), .entry = &channels_switch_set_entry,
@@ -185,6 +209,12 @@ static const ev_fold chan_sync_book_folds[] = {
      .entry = &channels_started_entry, .fold = chan_sync_book_thunk_started},
     {.kind = CHANNELS_ENDED, .least = sizeof(channels_ended),
      .entry = &channels_ended_entry, .fold = chan_sync_book_thunk_ended},
+    {.kind = CHANNELS_CAROUSEL_ITEM_READY, .least = sizeof(channels_carousel_item_ready),
+     .entry = &channels_carousel_item_ready_entry, .fold = chan_sync_book_thunk_carousel_item_ready},
+    {.kind = CHANNELS_QUOTA_READ, .least = sizeof(channels_quota_read),
+     .entry = &channels_quota_read_entry, .fold = chan_sync_book_thunk_quota_read},
+    {.kind = CHANNELS_QUOTA_FAILED, .least = sizeof(channels_quota_failed),
+     .entry = &channels_quota_failed_entry, .fold = chan_sync_book_thunk_quota_failed},
     {.kind = CHANNELS_CHECK_WANTED, .least = sizeof(channels_check_wanted),
      .entry = &channels_check_wanted_entry, .fold = chan_sync_book_thunk_check_wanted},
     {.kind = CHANNELS_CHECK_RESULT, .least = sizeof(channels_check_result),
@@ -253,6 +283,31 @@ unsigned char *chan_sync_emit_ended(ev_out *out, const channels_ended *event, ui
     if (payload == NULL) return NULL;
     memcpy(payload, event, sizeof *event);
     return payload + sizeof *event;
+}
+
+unsigned char *chan_sync_emit_carousel_item_ready(ev_out *out, const channels_carousel_item_ready *event,
+                                                  uint32_t tail_bytes) {
+    unsigned char *payload = ev_reserve(out, CHANNELS_CAROUSEL_ITEM_READY,
+                                        CHANNELS_CAROUSEL_ITEM_READY_BYTES + tail_bytes);
+    if (payload == NULL) return NULL;
+    memcpy(payload, event, sizeof *event);
+    return payload + sizeof *event;
+}
+
+bool chan_sync_emit_quota_read(ev_out *out, const channels_quota_read *event) {
+    unsigned char *payload = ev_reserve(out, CHANNELS_QUOTA_READ, sizeof *event);
+    if (payload == NULL) return false;
+    memcpy(payload, event, sizeof *event);
+    ev_commit(out);
+    return true;
+}
+
+bool chan_sync_emit_quota_failed(ev_out *out, const channels_quota_failed *event) {
+    unsigned char *payload = ev_reserve(out, CHANNELS_QUOTA_FAILED, sizeof *event);
+    if (payload == NULL) return false;
+    memcpy(payload, event, sizeof *event);
+    ev_commit(out);
+    return true;
 }
 
 bool chan_sync_emit_check_wanted(ev_out *out, const channels_check_wanted *event) {
