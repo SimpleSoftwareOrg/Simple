@@ -182,6 +182,152 @@ static void t_telegram_module_answer_without_url_emits_no_address(ctest_t *test)
     CHECK_EQ_U64(test, result.outcome, OUTCALL_OUTCOME_OK);
 }
 
+static unsigned char telegram_refusal_small_result[OUTCALL_RESULT_BYTES];
+static uint32_t telegram_refusal_small_commits;
+static uint16_t telegram_refusal_small_kind;
+static unsigned char telegram_refusal_small_scratch_byte;
+
+static unsigned char *telegram_refusal_small_reserve(ev_out *out, uint16_t kind, uint32_t len) {
+    (void)out;
+    if (len > sizeof telegram_refusal_small_result) return NULL;
+    telegram_refusal_small_kind = kind;
+    memset(telegram_refusal_small_result, 0, sizeof telegram_refusal_small_result);
+    return telegram_refusal_small_result;
+}
+
+static void telegram_refusal_small_commit(ev_out *out) {
+    (void)out;
+    telegram_refusal_small_commits++;
+}
+
+static void *telegram_refusal_small_scratch(ev_out *out, uint32_t *bytes) {
+    (void)out;
+    *bytes = 1u;
+    return &telegram_refusal_small_scratch_byte;
+}
+
+static void t_telegram_refusal_module_go_missing_content(ctest_t *test) {
+    outcall_go go_ev = tg_bench_make_go(CHANNELS_OP_SEND, NULL);
+    outcall_result result;
+    channels_done_arg done;
+    tg_bench_default_content(&mod_content, mod_text);
+    mod_content.pub_id[0] = 0x99u;
+    CHECK(test, tg_bench_open());
+    tg_bench_set_content(&mod_content);
+    CHECK(test, tg_bench_send_go(&go_ev));
+    CHECK(test, take_result(&result));
+    CHECK_EQ_U64(test, result.outcome, OUTCALL_OUTCOME_REFUSED);
+    CHECK_EQ_U64(test, result.exchanged, 0);
+    memcpy(&done, result.done_arg, sizeof done);
+    CHECK_EQ_U64(test, done.flags, CHANNELS_DONE_FLAG_NOT_SENT);
+    CHECK_EQ_U64(test, done.error_code, 2);
+}
+
+static void t_telegram_refusal_module_go_over_limit(ctest_t *test) {
+    outcall_go go_ev = tg_bench_make_go(CHANNELS_OP_SEND, NULL);
+    outcall_result result;
+    channels_done_arg done;
+    tg_bench_default_content(&mod_content, mod_text);
+    memset(mod_text, 'a', 4097);
+    mod_content.text = (core_str_t){mod_text, 4097};
+    CHECK(test, tg_bench_open());
+    tg_bench_set_content(&mod_content);
+    CHECK(test, tg_bench_send_go(&go_ev));
+    CHECK(test, take_result(&result));
+    CHECK_EQ_U64(test, result.outcome, OUTCALL_OUTCOME_REFUSED);
+    CHECK_EQ_U64(test, result.exchanged, 0);
+    memcpy(&done, result.done_arg, sizeof done);
+    CHECK_EQ_U64(test, done.flags, CHANNELS_DONE_FLAG_NOT_SENT);
+    CHECK_EQ_U64(test, done.error_code, 3);
+}
+
+static void t_telegram_refusal_module_go_bad_route(ctest_t *test) {
+    outcall_go go_ev = tg_bench_make_go(CHANNELS_OP_SEND, NULL);
+    outcall_result result;
+    channels_done_arg done;
+    tg_bench_default_content(&mod_content, mod_text);
+    tg_bench_set_chat(&mod_content, "x");
+    CHECK(test, tg_bench_open());
+    tg_bench_set_content(&mod_content);
+    CHECK(test, tg_bench_send_go(&go_ev));
+    CHECK(test, take_result(&result));
+    CHECK_EQ_U64(test, result.outcome, OUTCALL_OUTCOME_REFUSED);
+    CHECK_EQ_U64(test, result.exchanged, 0);
+    memcpy(&done, result.done_arg, sizeof done);
+    CHECK_EQ_U64(test, done.flags, CHANNELS_DONE_FLAG_NOT_SENT);
+    CHECK_EQ_U64(test, done.error_code, 4);
+}
+
+static void t_telegram_refusal_module_go_small_scratch(ctest_t *test) {
+    outcall_go go_ev = tg_bench_make_go(CHANNELS_OP_SEND, NULL);
+    ev_head head = {.seq = 1u};
+    ev_view view;
+    ev_out out = {.reserve = telegram_refusal_small_reserve, .commit = telegram_refusal_small_commit,
+                  .scratch = telegram_refusal_small_scratch};
+    outcall_result result;
+    channels_done_arg done;
+    unsigned char payload[sizeof go_ev];
+    uint32_t index;
+    memset(&view, 0, sizeof view);
+    memcpy(payload, &go_ev, sizeof go_ev);
+    telegram_refusal_small_commits = 0u;
+    telegram_refusal_small_kind = 0u;
+    for (index = 0u; index < telegram_module.handler_count; index++) {
+        if (telegram_module.handlers[index].kind == CHANNELS_OUTCALL_GO) {
+            telegram_module.handlers[index].handle(&view, &head, payload, &out);
+        }
+    }
+    CHECK_EQ_U64(test, telegram_refusal_small_commits, 1);
+    CHECK_EQ_U64(test, telegram_refusal_small_kind, CHANNELS_OUTCALL_RESULT);
+    memcpy(&result, telegram_refusal_small_result, sizeof result);
+    memcpy(&done, result.done_arg, sizeof done);
+    CHECK_EQ_U64(test, result.outcome, OUTCALL_OUTCOME_REFUSED);
+    CHECK_EQ_U64(test, result.exchanged, 0);
+    CHECK_EQ_U64(test, done.flags, CHANNELS_DONE_FLAG_NOT_SENT);
+    CHECK_EQ_U64(test, done.error_code, 3);
+}
+
+static void t_telegram_refusal_module_answered_short_tail(ctest_t *test) {
+    outcall_go go_ev = tg_bench_make_go(CHANNELS_OP_SEND, NULL);
+    ev_head req_head;
+    const unsigned char *req_payload = NULL;
+    outcall_answered answer;
+    outcall_result result;
+    channels_done_arg done;
+    CHECK(test, tg_bench_open());
+    CHECK(test, tg_bench_send_go(&go_ev));
+    CHECK(test, tg_bench_output(0u, &req_head, &req_payload));
+    answer = tg_bench_make_answered(req_head.cause, 200u, 0u, 1u);
+    answer.body_bytes = 1u;
+    CHECK(test, tg_bench_send_answered(&answer, (core_str_t){NULL, 0}));
+    CHECK(test, take_result(&result));
+    CHECK_EQ_U64(test, result.outcome, OUTCALL_OUTCOME_BAD_ANSWER);
+    CHECK_EQ_U64(test, result.exchanged, 1);
+    memcpy(&done, result.done_arg, sizeof done);
+    CHECK_EQ_U64(test, done.flags, CHANNELS_DONE_FLAG_EXCHANGED);
+}
+
+static void t_telegram_refusal_module_answered_missing_blob(ctest_t *test) {
+    outcall_go go_ev = tg_bench_make_go(CHANNELS_OP_SEND, NULL);
+    ev_head req_head;
+    const unsigned char *req_payload = NULL;
+    outcall_answered answer;
+    outcall_result result;
+    channels_done_arg done;
+    CHECK(test, tg_bench_open());
+    CHECK(test, tg_bench_send_go(&go_ev));
+    CHECK(test, tg_bench_output(0u, &req_head, &req_payload));
+    answer = tg_bench_make_answered(req_head.cause, 200u, 0u, 1u);
+    answer.in_blob = 1u;
+    answer.body_bytes = 10u;
+    CHECK(test, tg_bench_send_answered(&answer, (core_str_t){NULL, 0}));
+    CHECK(test, take_result(&result));
+    CHECK_EQ_U64(test, result.outcome, OUTCALL_OUTCOME_BAD_ANSWER);
+    CHECK_EQ_U64(test, result.exchanged, 1);
+    memcpy(&done, result.done_arg, sizeof done);
+    CHECK_EQ_U64(test, done.flags, CHANNELS_DONE_FLAG_EXCHANGED);
+}
+
 CTEST_SUITE("telegram_module",
             {"module_send_photo_go_and_answer_round_trip", t_module_send_photo_go_and_answer_round_trip},
             {"module_edit_not_modified_preserves_ref_from_go_table",
@@ -192,4 +338,10 @@ CTEST_SUITE("telegram_module",
             {"module_ignores_other_service_go", t_module_ignores_other_service_go},
             {"module_unknown_go_seq_and_duplicate_ignored", t_module_unknown_go_seq_and_duplicate_ignored},
             {"module_restart_clears_go_table", t_module_restart_clears_go_table},
-            {"module_answer_without_url_emits_no_address", t_telegram_module_answer_without_url_emits_no_address})
+            {"module_answer_without_url_emits_no_address", t_telegram_module_answer_without_url_emits_no_address},
+            {"module_go_missing_content", t_telegram_refusal_module_go_missing_content},
+            {"module_go_over_limit", t_telegram_refusal_module_go_over_limit},
+            {"module_go_bad_route", t_telegram_refusal_module_go_bad_route},
+            {"module_go_small_scratch", t_telegram_refusal_module_go_small_scratch},
+            {"module_answered_short_tail", t_telegram_refusal_module_answered_short_tail},
+            {"module_answered_missing_blob", t_telegram_refusal_module_answered_missing_blob})
