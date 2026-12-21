@@ -334,3 +334,44 @@ const ev_entry assist_setup_audited_entry = {
     .fixed_bytes = sizeof(assist_setup_audited),
     .fields = assist_setup_audited_fields,
     .field_count = sizeof assist_setup_audited_fields / sizeof assist_setup_audited_fields[0]};
+
+static const ev_field assist_manual_audited_fields[] = {
+    {.name = "pub_id", .scalar = EV_U8, .offset = offsetof(assist_manual_audited, pub_id), .count = ASSIST_ID_BYTES},
+    {.name = "call_conn", .scalar = EV_U64, .offset = offsetof(assist_manual_audited, call_conn), .count = 1},
+    {.name = "person", .scalar = EV_U32, .offset = offsetof(assist_manual_audited, person), .count = 1},
+    {.name = "action", .scalar = EV_U8, .offset = offsetof(assist_manual_audited, action), .count = 1,
+     .bounded = true, .low = 0, .high = ASSIST_MANUAL_ACTION_UNKNOWN},
+    {.name = "caller", .scalar = EV_U8, .offset = offsetof(assist_manual_audited, caller), .count = 1,
+     .bounded = true, .low = 0, .high = CALL_CALLER_LOGGED},
+    {.name = "outcome", .scalar = EV_U8, .offset = offsetof(assist_manual_audited, outcome), .count = 1,
+     .bounded = true, .low = ASSIST_AUDIT_ALLOWED, .high = ASSIST_AUDIT_INVALID},
+    {.name = "reason", .scalar = EV_U8, .offset = offsetof(assist_manual_audited, reason), .count = 1,
+     .bounded = true, .low = 0, .high = ASSIST_AUDIT_REASON_MAX},
+};
+
+const ev_entry assist_manual_audited_entry = {
+    .name = "assist.manual_audited", .border = EV_EXTERNAL, .use = EV_CONSUMED,
+    .fixed_bytes = sizeof(assist_manual_audited),
+    .fields = assist_manual_audited_fields,
+    .field_count = sizeof assist_manual_audited_fields / sizeof assist_manual_audited_fields[0]};
+
+static const ev_field assist_desk_blob_audited_fields[] = {
+    {.name = "job_id", .scalar = EV_U8, .offset = offsetof(assist_desk_blob_audited, job_id),
+     .count = ASSIST_ID_BYTES},
+    {.name = "call_conn", .scalar = EV_U64, .offset = offsetof(assist_desk_blob_audited, call_conn), .count = 1},
+    {.name = "person", .scalar = EV_U32, .offset = offsetof(assist_desk_blob_audited, person), .count = 1},
+    {.name = "action", .scalar = EV_U8, .offset = offsetof(assist_desk_blob_audited, action), .count = 1,
+     .bounded = true, .low = 0, .high = ASSIST_DESK_BLOB_ACTION},
+    {.name = "caller", .scalar = EV_U8, .offset = offsetof(assist_desk_blob_audited, caller), .count = 1,
+     .bounded = true, .low = 0, .high = CALL_CALLER_LOGGED},
+    {.name = "outcome", .scalar = EV_U8, .offset = offsetof(assist_desk_blob_audited, outcome), .count = 1,
+     .bounded = true, .low = ASSIST_AUDIT_ALLOWED, .high = ASSIST_AUDIT_INVALID},
+    {.name = "reason", .scalar = EV_U8, .offset = offsetof(assist_desk_blob_audited, reason), .count = 1,
+     .bounded = true, .low = 0, .high = ASSIST_AUDIT_REASON_MAX},
+};
+
+const ev_entry assist_desk_blob_audited_entry = {
+    .name = "assist.desk_blob_audited", .border = EV_EXTERNAL, .use = EV_CONSUMED,
+    .fixed_bytes = sizeof(assist_desk_blob_audited),
+    .fields = assist_desk_blob_audited_fields,
+    .field_count = sizeof assist_desk_blob_audited_fields / sizeof assist_desk_blob_audited_fields[0]};

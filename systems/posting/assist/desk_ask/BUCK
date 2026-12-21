@@ -63,6 +63,12 @@ c_test(
     deps = [":bench", "//lib/fmt/sha256:sha256"],
 )
 
+c_test(
+    name = "desk_ask_blob_test",
+    srcs = ["tests/desk_ask_blob_test.c"],
+    deps = [":bench", "//lib/fmt/sha256:sha256"],
+)
+
 c_fuzz(
     name = "desk_ask_fuzz",
     srcs = ["tests/desk_ask_fuzz.c"],

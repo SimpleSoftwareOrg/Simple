@@ -7,7 +7,7 @@
 enum {
     POSTING_FAMILY_INDEX = 20,
     POSTING_ACTION_INDEX = 161,
-    POSTING_ACTION_COUNT = 30,
+    POSTING_ACTION_COUNT = 35,
     CONTENT_PREV_INDEX = 160,
     POSTING_BIND_INDEX = 6,
     POSTING_SERVE_INSTANCE = 1
@@ -74,6 +74,16 @@ static const declare_action posting_expected[POSTING_ACTION_COUNT] = {
      .summary = "Set the desk job lease length in minutes (1 to 120)."},
     {.family = "posting", .name = "playbook_set", .tool = "posting_playbook_set",
      .summary = "Bind a channel to a named playbook and its SHA-256 hash."},
+    {.family = "posting", .name = "manual_list", .tool = "posting_manual_list",
+     .summary = "List waiting manual posting packs oldest first without post text."},
+    {.family = "posting", .name = "manual_pack", .tool = "posting_manual_pack",
+     .summary = "Show one manual pack with text by blob reference, images, checklist and due time."},
+    {.family = "posting", .name = "manual_posted", .tool = "posting_manual_posted",
+     .summary = "Record the live HTTPS address of a manually posted publication."},
+    {.family = "posting", .name = "manual_skip", .tool = "posting_manual_skip",
+     .summary = "Close a waiting manual pack without posting, with a reason code."},
+    {.family = "posting", .name = "desk_blob", .tool = "posting_desk_blob",
+     .summary = "Fetch the approved text blob of the desk job held under a live lease."},
 };
 
 static void front_posting_rows_family_pinned(ctest_t *test) {
@@ -109,7 +119,7 @@ static void front_posting_rows_bind_pinned(ctest_t *test) {
 
 static void front_posting_rows_totals_pinned(ctest_t *test) {
     CHECK_EQ_U64(test, FRONT_FAMILIES, 21);
-    CHECK_EQ_U64(test, FRONT_ACTIONS, 191);
+    CHECK_EQ_U64(test, FRONT_ACTIONS, 196);
     CHECK_EQ_U64(test, front_table.family_count, FRONT_FAMILIES);
     CHECK_EQ_U64(test, front_table.action_count, FRONT_ACTIONS);
 }

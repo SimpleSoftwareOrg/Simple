@@ -20,8 +20,22 @@ static void desk_ask_send_rows(ev_out *out, uint64_t conn, core_str_t text, uint
     ev_commit(out);
 }
 
+static void desk_ask_emit_blob_audit(const call_request *call, ev_out *out, const desk_ask_audit_spec *audit) {
+    assist_desk_blob_audited entry;
+    memset(&entry, 0, sizeof entry);
+    if (audit->job_id != NULL) memcpy(entry.job_id, audit->job_id, ASSIST_ID_BYTES);
+    entry.call_conn = call->ticket.conn;
+    entry.person = call->ticket.person;
+    entry.action = ASSIST_DESK_BLOB_ACTION;
+    entry.caller = call->ticket.caller;
+    entry.outcome = audit->outcome;
+    entry.reason = audit->reason;
+    (void)desk_ask_emit_desk_blob_audited(out, &entry);
+}
+
 static void desk_ask_emit_audit(const desk_ask_run *run, const desk_ask_audit_spec *audit) {
     assist_desk_audited entry;
+    if (run->action == ASSIST_DESK_TOOL_BLOB) { desk_ask_emit_blob_audit(run->call, run->out, audit); return; }
     memset(&entry, 0, sizeof entry);
     if (audit->job_id != NULL) memcpy(entry.job_id, audit->job_id, ASSIST_ID_BYTES);
     entry.call_conn = run->call->ticket.conn;
@@ -47,7 +61,13 @@ void desk_ask_refuse(const desk_ask_run *run, const uint8_t *job_id, const char 
 }
 
 void desk_ask_reply_broken(const call_request *call, ev_out *out, uint8_t action) {
+    desk_ask_audit_spec blob_spec = {.outcome = ASSIST_AUDIT_REFUSED, .reason = DESK_ASK_REASON_UNAVAILABLE};
     assist_desk_audited entry;
+    if (action == ASSIST_DESK_TOOL_BLOB) {
+        desk_ask_emit_blob_audit(call, out, &blob_spec);
+        desk_ask_send_rows(out, call->ticket.conn, core_str_from_cstr("unavailable"), 1u);
+        return;
+    }
     memset(&entry, 0, sizeof entry);
     entry.call_conn = call->ticket.conn;
     entry.person = call->ticket.person;

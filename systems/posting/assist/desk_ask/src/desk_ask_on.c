@@ -51,20 +51,15 @@ static bool desk_ask_open_reader(desk_ask_work *work, const ev_view *view, desk_
 }
 
 static void desk_ask_dispatch_action(const desk_ask_run *run) {
-    if (run->action == ASSIST_DESK_TOOL_CLAIM) {
-        desk_ask_do_claim(run);
-        return;
-    }
-    if (run->action == ASSIST_DESK_TOOL_REPORT) {
-        desk_ask_do_report(run);
-        return;
-    }
+    if (run->action == ASSIST_DESK_TOOL_CLAIM) { desk_ask_do_claim(run); return; }
+    if (run->action == ASSIST_DESK_TOOL_REPORT) { desk_ask_do_report(run); return; }
+    if (run->action == ASSIST_DESK_TOOL_BLOB) { desk_ask_do_blob(run); return; }
     desk_ask_do_renew(run);
 }
 
 static bool desk_ask_check_gate(const desk_ask_run *run) {
     desk_ask_audit_spec audit = {.outcome = ASSIST_AUDIT_REFUSED, .reason = DESK_ASK_REASON_NOT_ALLOWED};
-    if (run->call->ticket.tool >= ASSIST_DESK_TOOLS) {
+    if (run->call->ticket.tool >= ASSIST_DESK_TOOLS && run->call->ticket.tool != ASSIST_DESK_TOOL_BLOB) {
         audit.reason = DESK_ASK_REASON_UNKNOWN_TOOL;
         desk_ask_refuse(run, NULL, "not_allowed", &audit);
         return false;
@@ -95,15 +90,26 @@ static void desk_ask_dispatch_call(const ev_view *view, desk_ask_run *run, desk_
     desk_ask_dispatch_action(run);
 }
 
+static bool desk_ask_is_other_tool(uint16_t tool) {
+    if (tool >= ASSIST_SETUP_TOOL_FIRST && tool <= ASSIST_SETUP_TOOL_LAST) return true;
+    return tool >= ASSIST_MANUAL_TOOL_FIRST && tool <= ASSIST_MANUAL_TOOL_LAST;
+}
+
+static uint8_t desk_ask_action_of(uint16_t tool) {
+    uint8_t action = ASSIST_DESK_TOOL_UNKNOWN;
+    if (tool < ASSIST_DESK_TOOLS) (void)desk_ask_narrow_u8(tool, &action);
+    if (tool == ASSIST_DESK_TOOL_BLOB) action = ASSIST_DESK_TOOL_BLOB;
+    return action;
+}
+
 void desk_ask_on_call_asked(const ev_view *view, const ev_head *head, const call_request *event, ev_out *out) {
     desk_ask_work work;
-    uint8_t action = ASSIST_DESK_TOOL_UNKNOWN;
     desk_ask_run run;
     if (view == NULL || head == NULL || event == NULL || out == NULL) return;
     if (!desk_ask_ticket_valid(event) || !desk_ask_address_own(view, event)) return;
-    if (event->ticket.tool >= ASSIST_SETUP_TOOL_FIRST && event->ticket.tool <= ASSIST_SETUP_TOOL_LAST) return;
-    if (event->ticket.tool < ASSIST_DESK_TOOLS) (void)desk_ask_narrow_u8(event->ticket.tool, &action);
-    run = (desk_ask_run){.call = event, .out = out, .now_utc = desk_ask_now_utc(head), .action = action};
+    if (desk_ask_is_other_tool(event->ticket.tool)) return;
+    run = (desk_ask_run){.call = event, .out = out, .now_utc = desk_ask_now_utc(head),
+                         .action = desk_ask_action_of(event->ticket.tool)};
     desk_ask_dispatch_call(view, &run, &work);
 }
 

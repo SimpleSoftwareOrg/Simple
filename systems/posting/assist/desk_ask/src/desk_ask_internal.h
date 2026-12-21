@@ -94,6 +94,9 @@ void desk_ask_wake_for_lease(const desk_ask_run *run, int64_t lease_end_utc);
 void desk_ask_do_claim(const desk_ask_run *run);
 void desk_ask_do_report(const desk_ask_run *run);
 void desk_ask_do_renew(const desk_ask_run *run);
+void desk_ask_do_blob(const desk_ask_run *run);
+const char *desk_ask_content_refusal(const desk_ask_run *run, const desk_job_summary *job,
+                                     desk_ask_job_json *spec);
 
 void desk_ask_on_call_asked(const ev_view *view, const ev_head *head, const call_request *event, ev_out *out);
 void desk_ask_on_clock_tick(const ev_view *view, const ev_head *head, const clock_tick *event, ev_out *out);
@@ -108,6 +111,8 @@ void desk_ask_state_on_lease_expired(void *raw_state, const ev_head *head, const
 void desk_ask_state_on_job_reported(void *raw_state, const ev_head *head, const assist_job_reported *event,
                                     ev_bytes tail);
 void desk_ask_state_on_desk_audited(void *raw_state, const ev_head *head, const assist_desk_audited *event);
+void desk_ask_state_on_desk_blob_audited(void *raw_state, const ev_head *head,
+                                         const assist_desk_blob_audited *event);
 void desk_ask_state_on_clock_tick(void *raw_state, const ev_head *head, const clock_tick *event);
 void desk_ask_state_on_clock_wake(void *raw_state, const ev_head *head, const clock_wake *event);
 
@@ -119,6 +124,7 @@ bool desk_ask_emit_lease_renewed(ev_out *out, const assist_lease_renewed *event)
 bool desk_ask_emit_lease_expired(ev_out *out, const assist_lease_expired *event);
 unsigned char *desk_ask_emit_job_reported(ev_out *out, const assist_job_reported *event, uint32_t tail_bytes);
 bool desk_ask_emit_desk_audited(ev_out *out, const assist_desk_audited *event);
+bool desk_ask_emit_desk_blob_audited(ev_out *out, const assist_desk_blob_audited *event);
 unsigned char *desk_ask_emit_call_reply(ev_out *out, const call_reply *event, uint32_t tail_bytes);
 
 #endif

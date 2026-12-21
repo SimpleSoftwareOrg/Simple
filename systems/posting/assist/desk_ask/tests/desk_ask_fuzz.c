@@ -17,7 +17,8 @@ static uint32_t desk_ask_fuzz_tail_len(size_t size) {
 }
 
 static call_request desk_ask_fuzz_req(const uint8_t *data, size_t size, uint32_t tail_len) {
-    uint16_t tool = size > 0u ? (uint16_t)(data[0] % 5u) : 0u;
+    uint16_t raw = size > 0u ? (uint16_t)(data[0] % 6u) : 0u;
+    uint16_t tool = raw == 5u ? ASSIST_DESK_TOOL_BLOB : raw;
     uint8_t caller = size > 1u ? (uint8_t)(1u + (data[1] % 3u)) : 2u;
     uint32_t person = size > 2u && (data[2] & 1u) != 0u ? DESK_ASK_BENCH_WORKER : 99u;
     call_request req = {.ticket = {.conn = 1u, .person = person, .tool = tool, .caller = caller},

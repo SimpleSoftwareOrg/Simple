@@ -82,4 +82,21 @@ range field caller 0 3
 range field setting_kind 0 15
 range field outcome 1 4
 range field reason 0 63
-head 21 d9399c392fe4565b8c02bfc07daf2f187a053721f7cc9f04bc87072c1de09cc1
+21 io.blob_part f6cd79f863bc5f350e15415098a2bce189c143d1f2d846a49f069002650e4089
+range field bytes 1 65480
+22 io.blob_close e5c3fddeb8b855a2108fdd32d07051cfba64cd9539b8e3c9d2d2ffc2b372f456
+23 io.blob_stored a2744d8b3a477e2abe88a941deb960852237408b57660752bec5169b57b5932c
+range field system 1 16
+range field source 1 2
+range field outcome 0 4
+24 assist.manual_audited 7520c7d22d7161ba340c442d4f9ca8a29cb25f6a42b7b018e8b810b3125a2fbc
+range field action 0 4
+range field caller 0 3
+range field outcome 1 4
+range field reason 0 15
+25 assist.desk_blob_audited 57c0ee7dea11a532cf59f3ccf3691668b07469543dc47cf5a9d9b9cf3aa93fc6
+range field action 0 0
+range field caller 0 3
+range field outcome 1 4
+range field reason 0 15
+head 26 ec9be26a3e096ddc91134825c1d24b5daf5700c4fc67058c4ccedc7e14b9a796

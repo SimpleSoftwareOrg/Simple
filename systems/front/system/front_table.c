@@ -410,6 +410,16 @@ const declare_action front_actions[FRONT_ACTIONS] = {
      .summary = "Set the desk job lease length in minutes (1 to 120)."},
     {.family = "posting", .name = "playbook_set", .tool = "posting_playbook_set",
      .summary = "Bind a channel to a named playbook and its SHA-256 hash."},
+    {.family = "posting", .name = "manual_list", .tool = "posting_manual_list",
+     .summary = "List waiting manual posting packs oldest first without post text."},
+    {.family = "posting", .name = "manual_pack", .tool = "posting_manual_pack",
+     .summary = "Show one manual pack with text by blob reference, images, checklist and due time."},
+    {.family = "posting", .name = "manual_posted", .tool = "posting_manual_posted",
+     .summary = "Record the live HTTPS address of a manually posted publication."},
+    {.family = "posting", .name = "manual_skip", .tool = "posting_manual_skip",
+     .summary = "Close a waiting manual pack without posting, with a reason code."},
+    {.family = "posting", .name = "desk_blob", .tool = "posting_desk_blob",
+     .summary = "Fetch the approved text blob of the desk job held under a live lease."},
 };
 
 const declare_endpoint front_endpoints[FRONT_ENDPOINTS] = {

@@ -247,6 +247,18 @@ void desk_ask_state_on_desk_audited(void *raw_state, const ev_head *head, const 
     if (state->audit_total < UINT32_MAX) state->audit_total += 1u;
 }
 
+void desk_ask_state_on_desk_blob_audited(void *raw_state, const ev_head *head,
+                                         const assist_desk_blob_audited *event) {
+    desk_ask_state *state = raw_state;
+    (void)head;
+    if (state == NULL || event == NULL) return;
+    if (event->action != ASSIST_DESK_BLOB_ACTION || event->caller > CALL_CALLER_LOGGED ||
+        event->outcome < ASSIST_AUDIT_ALLOWED || event->outcome > ASSIST_AUDIT_INVALID ||
+        event->reason > ASSIST_AUDIT_REASON_MAX) {
+        desk_ask_bump_unapplied(state);
+    }
+}
+
 void desk_ask_state_on_clock_tick(void *raw_state, const ev_head *head, const clock_tick *event) {
     desk_ask_state *state = raw_state;
     (void)head;
@@ -296,6 +308,10 @@ static bool desk_ask_fold_tail_event(desk_ask_state *state, const ev_head *head,
     if (head->kind == ASSIST_DESK_AUDITED && head->len == sizeof(assist_desk_audited)) {
         assist_desk_audited event; memcpy(&event, bytes, sizeof event);
         desk_ask_state_on_desk_audited(state, head, &event); return true;
+    }
+    if (head->kind == ASSIST_DESK_BLOB_AUDITED && head->len == sizeof(assist_desk_blob_audited)) {
+        assist_desk_blob_audited event; memcpy(&event, bytes, sizeof event);
+        desk_ask_state_on_desk_blob_audited(state, head, &event); return true;
     }
     if (head->kind == ASSIST_JOB_REPORTED && head->len >= ASSIST_JOB_REPORTED_BYTES &&
         head->len <= ASSIST_JOB_REPORTED_BYTES + ASSIST_REPORT_TAIL_MAX) {

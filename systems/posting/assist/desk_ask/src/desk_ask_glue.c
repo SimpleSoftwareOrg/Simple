@@ -35,6 +35,10 @@ static void desk_ask_state_thunk_job_reported(void *state, const ev_head *head, 
 static void desk_ask_state_thunk_desk_audited(void *state, const ev_head *head, const unsigned char *payload) {
     assist_desk_audited event; memcpy(&event, payload, sizeof event); desk_ask_state_on_desk_audited(state, head, &event);
 }
+static void desk_ask_state_thunk_desk_blob_audited(void *state, const ev_head *head, const unsigned char *payload) {
+    assist_desk_blob_audited event; memcpy(&event, payload, sizeof event);
+    desk_ask_state_on_desk_blob_audited(state, head, &event);
+}
 static void desk_ask_state_thunk_clock_tick(void *state, const ev_head *head, const unsigned char *payload) {
     clock_tick event; memcpy(&event, payload, sizeof event); desk_ask_state_on_clock_tick(state, head, &event);
 }
@@ -48,6 +52,7 @@ static const ev_emit desk_ask_call_asked_emits[] = {
     {.kind = ASSIST_LEASE_EXPIRED, .most = 1, .entry = &assist_lease_expired_entry},
     {.kind = ASSIST_JOB_REPORTED, .most = 1, .entry = &assist_job_reported_entry},
     {.kind = ASSIST_DESK_AUDITED, .most = 1, .entry = &assist_desk_audited_entry},
+    {.kind = ASSIST_DESK_BLOB_AUDITED, .most = 1, .entry = &assist_desk_blob_audited_entry},
     {.kind = ASSIST_CALL_REPLY, .most = 1, .entry = &call_reply_entry},
     {.kind = ASSIST_CLOCK_WAKE, .most = 1, .entry = &clock_wake_entry},
 };
@@ -57,7 +62,7 @@ static const ev_emit desk_ask_clock_tick_emits[] = {
 };
 static const ev_handler desk_ask_handlers[] = {
     {.kind = ASSIST_CALL_ASKED, .least = sizeof(call_request), .entry = &call_asked_entry,
-     .handle = desk_ask_thunk_call_asked, .emits = desk_ask_call_asked_emits, .emit_count = 7},
+     .handle = desk_ask_thunk_call_asked, .emits = desk_ask_call_asked_emits, .emit_count = 8},
     {.kind = ASSIST_CLOCK_TICK, .least = sizeof(clock_tick), .entry = &clock_tick_entry,
      .handle = desk_ask_thunk_clock_tick, .emits = desk_ask_clock_tick_emits, .emit_count = 2},
 };
@@ -83,6 +88,8 @@ static const ev_fold desk_ask_state_folds[] = {
      .entry = &assist_job_reported_entry, .fold = desk_ask_state_thunk_job_reported},
     {.kind = ASSIST_DESK_AUDITED, .least = sizeof(assist_desk_audited),
      .entry = &assist_desk_audited_entry, .fold = desk_ask_state_thunk_desk_audited},
+    {.kind = ASSIST_DESK_BLOB_AUDITED, .least = sizeof(assist_desk_blob_audited),
+     .entry = &assist_desk_blob_audited_entry, .fold = desk_ask_state_thunk_desk_blob_audited},
     {.kind = ASSIST_CLOCK_TICK, .least = sizeof(clock_tick),
      .entry = &clock_tick_entry, .fold = desk_ask_state_thunk_clock_tick},
     {.kind = ASSIST_CLOCK_WAKE, .least = sizeof(clock_wake),
@@ -90,7 +97,7 @@ static const ev_fold desk_ask_state_folds[] = {
 };
 static const ev_selector desk_ask_selectors[] = {
     {.name = "assist.desk_ask", .offset = 0, .bytes = sizeof(desk_ask_state),
-     .folds = desk_ask_state_folds, .fold_count = 10},
+     .folds = desk_ask_state_folds, .fold_count = 11},
 };
 const ev_module desk_ask_module = {
     .name = "assist.desk_ask", .handlers = desk_ask_handlers, .handler_count = 2,
@@ -124,6 +131,11 @@ unsigned char *desk_ask_emit_job_reported(ev_out *out, const assist_job_reported
 }
 bool desk_ask_emit_desk_audited(ev_out *out, const assist_desk_audited *event) {
     unsigned char *payload = ev_reserve(out, ASSIST_DESK_AUDITED, sizeof *event);
+    if (payload == NULL) return false;
+    memcpy(payload, event, sizeof *event); ev_commit(out); return true;
+}
+bool desk_ask_emit_desk_blob_audited(ev_out *out, const assist_desk_blob_audited *event) {
+    unsigned char *payload = ev_reserve(out, ASSIST_DESK_BLOB_AUDITED, sizeof *event);
     if (payload == NULL) return false;
     memcpy(payload, event, sizeof *event); ev_commit(out); return true;
 }

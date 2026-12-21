@@ -154,7 +154,7 @@ static void t_cover(ctest_t *test) {
 }
 
 static void t_counts(ctest_t *test) {
-    CHECK_EQ_U64(test, club_sim_clean_points(false), 316);
+    CHECK_EQ_U64(test, club_sim_clean_points(false), 324);
     CHECK_EQ_U64(test, club_sim_clean_points(true), 52);
 }
 

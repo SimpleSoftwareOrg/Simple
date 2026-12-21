@@ -10,6 +10,7 @@
 #include "systems/posting/assist/desk_jobs/desk_jobs.h"
 #include "systems/posting/assist/desk_setup/desk_setup.h"
 #include "systems/posting/assist/manual/manual.h"
+#include "systems/posting/assist/manual_ask/manual_ask.h"
 #include "systems/posting/channels/catalog/channels_catalog.h"
 #include "systems/posting/channels/chan_setup/chan_setup.h"
 #include "systems/posting/channels/chan_sync/chan_sync.h"
@@ -56,6 +57,7 @@ static call_state posting_channels_call_state;
 static desk_jobs_state posting_desk_jobs_state;
 static manual_state posting_manual_state;
 static desk_ask_state posting_desk_ask_state;
+static manual_ask_state posting_manual_ask_state;
 static desk_setup_state posting_assist_setup_state;
 static declare_state posting_assist_declare_state;
 static call_state posting_assist_call_state;
@@ -241,6 +243,37 @@ static const declare_tool posting_as_tools[POSTING_ASSIST_TOOLS] = {
                "\"name\":{\"type\":\"string\",\"minLength\":1,\"maxLength\":32},"
                "\"playbook_hash\":{\"type\":\"string\",\"minLength\":64,\"maxLength\":64}},"
                "\"required\":[\"channel\",\"name\",\"playbook_hash\"],\"additionalProperties\":false}"},
+    {.name = "posting_manual_list", .title = "List waiting manual packs", .annotations = DECLARE_READ_ONLY,
+     .description = "Lists waiting manual posting packs oldest first (at most 16 per page, no text).",
+     .schema = "{\"type\":\"object\",\"properties\":{"
+               "\"offset\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":6144},"
+               "\"limit\":{\"type\":\"integer\",\"minimum\":1,\"maximum\":16}},"
+               "\"additionalProperties\":false}"},
+    {.name = "posting_manual_pack", .title = "Show one manual pack", .annotations = DECLARE_READ_ONLY,
+     .description = "Returns one manual pack with approved text by blob reference, images, checklist and site name.",
+     .schema = "{\"type\":\"object\",\"properties\":{"
+               "\"pub_id\":{\"type\":\"string\",\"minLength\":32,\"maxLength\":32}},"
+               "\"required\":[\"pub_id\"],\"additionalProperties\":false}"},
+    {.name = "posting_manual_posted", .title = "Record manual post link", .annotations = 0,
+     .description = "Records the live HTTPS address for a waiting manual pack; repeating the same link changes nothing.",
+     .schema = "{\"type\":\"object\",\"properties\":{"
+               "\"pub_id\":{\"type\":\"string\",\"minLength\":32,\"maxLength\":32},"
+               "\"url\":{\"type\":\"string\",\"maxLength\":512},"
+               "\"checklist_checked\":{\"type\":\"boolean\"}},"
+               "\"required\":[\"pub_id\",\"url\"],\"additionalProperties\":false}"},
+    {.name = "posting_manual_skip", .title = "Skip a manual pack", .annotations = 0,
+     .description = "Closes a waiting manual pack without posting using reason code 1 to 5.",
+     .schema = "{\"type\":\"object\",\"properties\":{"
+               "\"pub_id\":{\"type\":\"string\",\"minLength\":32,\"maxLength\":32},"
+               "\"close_reason\":{\"type\":\"integer\",\"minimum\":1,\"maximum\":5}},"
+               "\"required\":[\"pub_id\",\"close_reason\"],\"additionalProperties\":false}"},
+    {.name = "posting_desk_blob", .title = "Fetch leased desk job text blob", .annotations = DECLARE_READ_ONLY,
+     .description = "Returns the approved text blob bytes for the job currently held under a live lease.",
+     .schema = "{\"type\":\"object\",\"properties\":{"
+               "\"job_id\":{\"type\":\"string\",\"minLength\":32,\"maxLength\":32},"
+               "\"lease_seq\":{\"type\":\"integer\",\"minimum\":1},"
+               "\"hash\":{\"type\":\"string\",\"minLength\":64,\"maxLength\":64}},"
+               "\"required\":[\"job_id\",\"lease_seq\",\"hash\"],\"additionalProperties\":false}"},
 };
 
 const declare_table posting_editorial_tools_table = {
@@ -283,6 +316,13 @@ static const ev_bind posting_watch_binds[] = {
 };
 
 static const ev_bind posting_assist_binds[] = {{0, EDITORIAL_PUB_DUE}};
+
+static const ev_bind posting_manual_ask_binds[] = {
+    {0, EDITORIAL_POSTING_EDITOR_SET},
+    {1, EDITORIAL_POSTING_APPROVER_SET},
+    {2, EDITORIAL_CHANNEL_SET},
+    {3, EDITORIAL_CHANNEL_DESC},
+};
 
 static const ev_instance posting_shared[POSTING_SHARED_INSTANCES] = {
     {.module = &posting_content_module, .state = &posting_content_shared_state,
@@ -337,6 +377,8 @@ static const ev_instance posting_assist_instances[POSTING_ASSIST_INSTANCES] = {
     {.module = &call_7_module, .state = &posting_assist_call_state, .state_bytes = sizeof posting_assist_call_state},
     {.module = &desk_setup_module, .state = &posting_assist_setup_state,
      .state_bytes = sizeof posting_assist_setup_state},
+    {.module = &manual_ask_module, .state = &posting_manual_ask_state,
+     .state_bytes = sizeof posting_manual_ask_state, .binds = posting_manual_ask_binds, .bind_count = 4},
 };
 
 static const ev_subsystem posting_subsystems[] = {
@@ -397,6 +439,7 @@ static const ev_kind_ref posting_inputs[] = {
     {ASSIST_DESK_CALLER_SET, &assist_desk_caller_set_entry},
     {ASSIST_DESK_SITE_SET, &assist_desk_site_set_entry},
     {ASSIST_DESK_LEASE_MINUTES_SET, &assist_desk_lease_minutes_set_entry},
+    {ASSIST_IO_BLOB_STORED, &io_blob_stored_entry},
 };
 
 static const ev_kind_ref posting_outlets[] = {
@@ -408,6 +451,8 @@ static const ev_kind_ref posting_outlets[] = {
     {ASSIST_CLOCK_WAKE, &clock_wake_entry},
     {EDITORIAL_IO_BLOB_PART, &io_blob_part_entry},
     {EDITORIAL_IO_BLOB_CLOSE, &io_blob_close_entry},
+    {ASSIST_IO_BLOB_PART, &io_blob_part_entry},
+    {ASSIST_IO_BLOB_CLOSE, &io_blob_close_entry},
 };
 
 const ev_system posting_system = {

@@ -137,6 +137,9 @@ its rounds.
   `declare.row` and Front's copy, one Front `declare.row`, Front's ticks and wakes (+1 tick, +3 wakes), 2 more
   `endpoints.verdict` copies per system, and seq-only shifts changed. `small-prev.raw` is now the file before it
   (640,272 bytes, 2,895 records), which this build folds `EVREPLAY_SAME` and refolds `EVHOST_OK`.
+  With `assist.manual_ask` and `desk_blob` (5 posting actions, `assist` catalog 26 entries, `CLUB_BINDINGS` 82)
+  it was written again: 787,072 bytes, 3,894 records (3,893 folded), prefix 516. `small-prev.raw` is now the file
+  before it (773,464 bytes, 3,805 records), which this build folds `EVREPLAY_SAME` and refolds `EVHOST_OK`.
 
 ## Layout
 

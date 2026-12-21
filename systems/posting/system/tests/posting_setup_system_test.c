@@ -325,7 +325,7 @@ static void posting_setup_sys_check_tool_rows(ctest_t *test, const declare_table
     CHECK_EQ_U64(test, channels->tool_count, 3u);
     CHECK_EQ_U64(test, channels->action_count, 0u);
     CHECK_EQ_U64(test, channels->family_count, 0u);
-    CHECK_EQ_U64(test, assist->tool_count, 8u);
+    CHECK_EQ_U64(test, assist->tool_count, 13u);
     CHECK_EQ_U64(test, assist->action_count, 0u);
     CHECK_EQ_U64(test, assist->family_count, 0u);
     for (uint16_t idx = 0u; idx < 9u; idx++) {
