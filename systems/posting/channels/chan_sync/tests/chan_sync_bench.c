@@ -19,24 +19,26 @@ static const ev_entry *const bench_foreign_entries[] = {
     &editorial_pub_due_entry,
     &editorial_channel_desc_entry,
     &editorial_channel_set_entry,
+    &editorial_pub_follow_op_entry,
 };
 
 static const ev_catalog bench_foreign = {
     .name = "posting.foreign",
     .scope = EV_SCOPE_FOREIGN,
     .entries = bench_foreign_entries,
-    .entry_count = 3,
+    .entry_count = 4,
 };
 
 static const ev_bind bench_binds[] = {
     {.slot = 0, .kind = BENCH_PUB_DUE_KIND},
     {.slot = 1, .kind = BENCH_CHANNEL_DESC_KIND},
     {.slot = 2, .kind = BENCH_CHANNEL_SET_KIND},
+    {.slot = 3, .kind = BENCH_PUB_FOLLOW_KIND},
 };
 
 static const ev_instance bench_instances[] = {
     {.module = &chan_sync_module, .state = &bench_state, .state_bytes = sizeof bench_state,
-     .binds = bench_binds, .bind_count = 3},
+     .binds = bench_binds, .bind_count = 4},
 };
 
 static const ev_subsystem bench_subsystem = {
@@ -53,6 +55,7 @@ static const ev_kind_ref bench_inputs[] = {
     {BENCH_PUB_DUE_KIND, &editorial_pub_due_entry},
     {BENCH_CHANNEL_DESC_KIND, &editorial_channel_desc_entry},
     {BENCH_CHANNEL_SET_KIND, &editorial_channel_set_entry},
+    {BENCH_PUB_FOLLOW_KIND, &editorial_pub_follow_op_entry},
 };
 
 static evtest_need bench_need(const evtest *bench, void *context, bool time_known) {
@@ -81,7 +84,7 @@ bool bench_open(void) {
                             .scratch = bench_scratch, .scratch_bytes = sizeof bench_scratch,
                             .system_number = BENCH_SYSTEM};
     evtest_kit_config extra = {.journal = bench_journal, .journal_bytes = sizeof bench_journal,
-                               .step_bytes = 16384, .inputs = bench_inputs, .input_count = 6,
+                               .step_bytes = 16384, .inputs = bench_inputs, .input_count = 7,
                                .need = &bench_need_config};
     memset(&bench_state, 0, sizeof bench_state);
     memset(&kit, 0, sizeof kit);

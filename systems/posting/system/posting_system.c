@@ -31,6 +31,7 @@
 #include "systems/posting/editorial/posting_view/posting_view.h"
 #include "systems/posting/editorial/posts/posts.h"
 #include "systems/posting/editorial/publications/publications.h"
+#include "systems/posting/editorial/pub_follow/pub_follow.h"
 #include "systems/posting/editorial/pub_marks/pub_marks.h"
 #include "systems/posting/editorial/schedule/schedule.h"
 #include "systems/posting/editorial/week_batch/week_batch.h"
@@ -42,6 +43,7 @@ static posting_content_state posting_content_shared_state;
 static posts_state posting_posts_state;
 static publications_state posting_publications_state;
 static pub_marks_state posting_pub_marks_state;
+static pub_follow_state posting_pub_follow_state;
 static schedule_state posting_schedule_state;
 static week_batch_state posting_week_batch_state;
 static editorial_rules_state posting_rules_state;
@@ -104,6 +106,7 @@ static const ev_bind posting_pub_binds[] = {
 
 static const ev_bind posting_sync_binds[] = {
     {0, EDITORIAL_PUB_DUE}, {1, EDITORIAL_CHANNEL_DESC}, {2, EDITORIAL_CHANNEL_SET},
+    {3, EDITORIAL_PUB_FOLLOW_OP},
 };
 
 static const ev_bind posting_watch_binds[] = {
@@ -150,6 +153,8 @@ static const ev_instance posting_editorial_instances[POSTING_EDITORIAL_INSTANCES
      .state_bytes = sizeof posting_editorial_setup_state},
     {.module = &pub_marks_module, .state = &posting_pub_marks_state,
      .state_bytes = sizeof posting_pub_marks_state},
+    {.module = &pub_follow_module, .state = &posting_pub_follow_state,
+     .state_bytes = sizeof posting_pub_follow_state},
     {.module = &week_batch_module, .state = &posting_week_batch_state,
      .state_bytes = sizeof posting_week_batch_state},
     {.module = &week_rule_setup_module},
@@ -157,7 +162,7 @@ static const ev_instance posting_editorial_instances[POSTING_EDITORIAL_INSTANCES
 
 static const ev_instance posting_channels_instances[POSTING_CHANNELS_INSTANCES] = {
     {.module = &chan_sync_module, .state = &posting_chan_sync_state, .state_bytes = sizeof posting_chan_sync_state,
-     .binds = posting_sync_binds, .bind_count = 3},
+     .binds = posting_sync_binds, .bind_count = 4},
     {.module = &chan_watch_module, .state = &posting_chan_watch_state, .state_bytes = sizeof posting_chan_watch_state,
      .binds = posting_watch_binds, .bind_count = 6},
     {.module = &outcall_module, .state = &posting_outcall_state, .initial = &posting_outcall_initial,

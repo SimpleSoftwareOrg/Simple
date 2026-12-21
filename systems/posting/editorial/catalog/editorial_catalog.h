@@ -27,7 +27,7 @@ enum {
 };
 
 enum {
-    EDITORIAL_ENTRIES = 63,
+    EDITORIAL_ENTRIES = 66,
     EDITORIAL_LIBRARIES = 4,
     EDITORIAL_ID_BYTES = 16,
     EDITORIAL_HASH_BYTES = 32,
@@ -412,9 +412,13 @@ extern const ev_entry editorial_channel_set_entry;
 extern const ev_entry editorial_route_set_entry;
 extern const ev_entry editorial_channel_desc_entry;
 extern const ev_entry editorial_rejected_entry;
+extern const ev_entry editorial_pub_follow_op_entry;
+extern const ev_entry editorial_pub_follow_alert_entry;
+extern const ev_entry editorial_pub_follow_closed_entry;
 extern const ev_catalog editorial_catalog;
 
 #include "systems/posting/editorial/catalog/editorial_inputs.h"
 #include "systems/posting/editorial/catalog/editorial_posting.h"
+#include "systems/posting/editorial/editorial_follow/editorial_follow.h"
 
 #endif

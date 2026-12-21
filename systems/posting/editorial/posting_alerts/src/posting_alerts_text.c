@@ -33,8 +33,10 @@ static const char *const CHANNEL_REASONS[4] = {
     "none", "authorization expired", "not configured", "repeated failure"
 };
 
-static const char *const ATTENTION_REASONS[5] = {
-    "none", "event changed", "event removed", "event cancelled", "event hidden"
+static const char *const ATTENTION_REASONS[7] = {
+    "none", "old post remains live; remove it by hand", "old post remains live; remove it by hand",
+    "old post remains live; remove it by hand", "old post remains live; remove it by hand",
+    "old post remains live; remove it by hand", "old post remains live; automatic removal failed; remove by hand"
 };
 
 static const char *const DESK_STOP_REASONS[12] = {
@@ -84,7 +86,7 @@ static const char *ranged_reason(uint8_t reason, const char *const *table, uint8
 const char *posting_alerts_reason_text(uint8_t kind, uint8_t reason) {
     if (kind == POSTING_ALERT_PUB_WAIT) return ranged_reason(reason, WAIT_REASONS, 5u, "unknown");
     if (kind == POSTING_ALERT_CHANNEL_HALTED) return channel_reason_text(reason);
-    if (kind == POSTING_ALERT_PUB_ATTENTION) return ranged_reason(reason, ATTENTION_REASONS, 4u, "unknown");
+    if (kind == POSTING_ALERT_PUB_ATTENTION) return ranged_reason(reason, ATTENTION_REASONS, 6u, "unknown");
     if (kind == POSTING_ALERT_DESK_STOPPED) return ranged_reason(reason, DESK_STOP_REASONS, 11u, "unknown");
     if (kind == 0 || kind > POSTING_ALERT_MAX) return "unknown";
     return FIXED_REASONS[kind];

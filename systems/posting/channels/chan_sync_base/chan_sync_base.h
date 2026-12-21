@@ -1,0 +1,159 @@
+#ifndef SYSTEMS_POSTING_CHANNELS_CHAN_SYNC_BASE_CHAN_SYNC_BASE_H
+#define SYSTEMS_POSTING_CHANNELS_CHAN_SYNC_BASE_CHAN_SYNC_BASE_H
+
+#include <stdbool.h>
+#include <stddef.h>
+#include <stdint.h>
+
+#include "systems/posting/channels/catalog/channels_catalog.h"
+#include "systems/posting/shared/posting_media/posting_media.h"
+
+enum {
+    CHAN_SYNC_QUEUE_CAP = 64,
+    CHAN_SYNC_CHECKS_MAX = 5,
+    CHAN_SYNC_CHECK_BASE_S = 60,
+    CHAN_SYNC_CHECK_CAP_S = 900,
+    CHAN_SYNC_RETRY_BASE_S = 60,
+    CHAN_SYNC_RETRY_CAP_S = 900,
+    CHAN_SYNC_RATE_MIN_S = 360,
+    CHAN_SYNC_RATE_MAX_S = 3600,
+    CHAN_SYNC_BUSY_WAIT_S = 5,
+    CHAN_SYNC_ALERT_STREAK = 5,
+    CHAN_SYNC_BUDGET_MS = 10000,
+    CHAN_SYNC_ATTEMPTS = 1,
+    CHAN_SYNC_CONTAINER_CAP = 32,
+    CHAN_SYNC_REFRESH_FLOOR_S = 600,
+    CHAN_SYNC_CAROUSEL_MAX = POSTING_MEDIA_CAROUSEL_MAX,
+    CHAN_SYNC_SCRATCH_BYTES = 40960
+};
+
+enum {
+    CHAN_PHASE_FREE = 0,
+    CHAN_PHASE_DUE = 1,
+    CHAN_PHASE_IN_FLIGHT = 2,
+    CHAN_PHASE_UNKNOWN_WAIT = 3,
+    CHAN_PHASE_CHECK_IN_FLIGHT = 4
+};
+
+typedef enum chan_sync_wait_reason {
+    CHAN_WAIT_NONE = 0,
+    CHAN_WAIT_NO_DESC = 1,
+    CHAN_WAIT_DISABLED = 2,
+    CHAN_WAIT_HALTED = 3,
+    CHAN_WAIT_SWITCH_OFF = 4,
+    CHAN_WAIT_BUSY = 5,
+    CHAN_WAIT_RATE_LIMITED = 6,
+    CHAN_WAIT_CHECKING = 7,
+    CHAN_WAIT_READY = 8,
+    CHAN_WAIT_QUOTA = 9
+} chan_sync_wait_reason;
+
+typedef enum chan_sync_stage {
+    CHAN_STAGE_FIRST = 0,
+    CHAN_STAGE_CAROUSEL_ITEM = 1,
+    CHAN_STAGE_CAROUSEL = 2,
+    CHAN_STAGE_PUBLISH = 3
+} chan_sync_stage;
+
+typedef struct chan_sync_channel {
+    int64_t last_ok_utc;
+    int64_t last_fail_utc;
+    int64_t last_refresh_utc;
+    uint32_t fail_streak;
+    uint32_t wait_s;
+    uint16_t flags;
+    uint16_t last_fail_status;
+    uint8_t channel;
+    uint8_t has_desc;
+    uint8_t mode;
+    uint8_t outcome_class;
+    uint8_t service;
+    uint8_t enabled;
+    uint8_t switch_on;
+    uint8_t halted;
+    uint8_t halt_reason;
+    uint8_t last_ok_set;
+    uint8_t last_fail_set;
+    uint8_t last_fail_result;
+    uint8_t last_fail_outcome;
+    uint8_t fresh;
+    uint8_t refresh_used;
+    uint8_t refresh_pending;
+    uint8_t refresh_time_set;
+    uint8_t last_ok_remote_bytes;
+    uint8_t reserved[2];
+    char last_ok_remote_id[CHANNELS_REMOTE_ID_MAX];
+    posting_media_quota_state quota;
+    uint8_t wait_is_quota;
+    uint8_t reserved_quota[7];
+} chan_sync_channel;
+
+typedef struct chan_sync_item {
+    uint8_t pub_id[CHANNELS_ID_BYTES];
+    uint8_t post_id[CHANNELS_ID_BYTES];
+    int64_t due_utc;
+    uint64_t order;
+    uint32_t call;
+    uint32_t revision;
+    uint32_t wait_s;
+    uint16_t attempt;
+    uint16_t operation;
+    uint8_t channel;
+    uint8_t phase;
+    uint8_t step;
+    uint8_t checks_done;
+    uint8_t unknown_reason;
+    uint8_t fresh;
+    uint8_t container_bytes;
+    uint8_t retry_count;
+    char container_id[CHAN_SYNC_CONTAINER_CAP];
+    uint8_t stage;
+    posting_media_carousel_state carousel;
+    uint8_t reserved[7];
+} chan_sync_item;
+
+typedef struct chan_sync_book {
+    chan_sync_channel channels[CHANNELS_CHANNELS_MAX];
+    chan_sync_item items[CHAN_SYNC_QUEUE_CAP];
+    uint64_t next_order;
+    uint32_t next_call;
+    uint32_t wake_s;
+    uint32_t ignored;
+    uint32_t dropped;
+} chan_sync_book;
+
+typedef struct chan_sync_state {
+    chan_sync_book book;
+} chan_sync_state;
+
+typedef struct chan_sync_failure {
+    int64_t time_utc;
+    uint32_t streak;
+    uint16_t http_status;
+    uint8_t result;
+    uint8_t outcall_outcome;
+} chan_sync_failure;
+
+typedef struct chan_sync_waiting_info {
+    uint32_t total;
+    uint32_t switch_off;
+    uint32_t halted;
+    uint32_t disabled;
+    uint32_t busy;
+    uint32_t rate_limited;
+    uint32_t checking;
+    uint32_t ready;
+    uint32_t quota;
+    chan_sync_wait_reason reason;
+} chan_sync_waiting_info;
+
+uint32_t chan_sync_backoff_s(uint32_t base_s, uint32_t cap_s, uint8_t count);
+uint32_t chan_sync_next_call_of(const chan_sync_book *book);
+bool chan_sync_refresh_floor_ok(const chan_sync_channel *chan, int64_t now_utc);
+bool chan_sync_chan_flying(const chan_sync_book *book, uint8_t channel);
+uint32_t chan_sync_find_by_pub(const chan_sync_book *book, const uint8_t pub_id[CHANNELS_ID_BYTES]);
+uint32_t chan_sync_find_free(const chan_sync_book *book);
+uint32_t chan_sync_pick_check(const chan_sync_book *book, uint8_t channel);
+uint32_t chan_sync_pick_due(const chan_sync_book *book, uint8_t channel);
+
+#endif

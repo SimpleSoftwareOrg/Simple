@@ -55,17 +55,26 @@ static bool alert_post_present(const uint8_t post_id[EDITORIAL_ID_BYTES]) {
     return false;
 }
 
+static void format_alert_event(posting_view_buf *buf, const posting_view_ctx *ctx,
+                               const posting_alert_record *record) {
+    const posts_entry *entry = posts_find(ctx->facts.posts, record->post_id);
+    if (entry == NULL) return;
+    posting_view_buf_cstr(buf, " event=");
+    posting_view_buf_hex(buf, entry->event_id, EDITORIAL_ID_BYTES);
+}
+
 static void format_alert_place(posting_view_buf *buf, const posting_view_ctx *ctx,
                                const posting_alert_record *record) {
-    const posts_entry *entry;
+    if (record->kind == POSTING_ALERT_PUB_ATTENTION) {
+        posting_view_buf_cstr(buf, " channel=");
+        posting_view_buf_u64(buf, record->channel);
+        format_alert_event(buf, ctx, record);
+        return;
+    }
     if (record->kind != POSTING_ALERT_DESK_STOPPED) return;
     posting_view_buf_cstr(buf, " site=");
     posting_view_buf_u64(buf, record->site_id);
-    entry = posts_find(ctx->facts.posts, record->post_id);
-    if (entry != NULL) {
-        posting_view_buf_cstr(buf, " event=");
-        posting_view_buf_hex(buf, entry->event_id, EDITORIAL_ID_BYTES);
-    }
+    format_alert_event(buf, ctx, record);
 }
 
 static void format_alert_identity(posting_view_buf *buf, const posting_view_ctx *ctx,

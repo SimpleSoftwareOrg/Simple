@@ -373,6 +373,34 @@ static void t_role_fold_sets_updates_clears_and_caps(ctest_t *test) {
     CHECK_EQ_U64(test, posting_content_counts_of(&state).unapplied, 2u);
 }
 
+static void t_follow_op_copies_remote_id_to_publication(ctest_t *test) {
+    editorial_pub_follow_op operation;
+    uint8_t pub_id[16];
+    char raw[sizeof operation + 4u];
+    memset(&state, 0, sizeof state);
+    make_id(pub_id, 0x30, 1);
+    push_draft_approve_due("Desk post", "portrait", 1, false);
+    memset(&operation, 0, sizeof operation);
+    make_id(operation.pub_id, 0x30, 1);
+    make_id(operation.old_pub_id, 0x30, 1);
+    make_id(operation.post_id, 0x10, 1);
+    operation.revision = 1u;
+    operation.operation = EDITORIAL_FOLLOW_OP_EDIT;
+    operation.channel = 1u;
+    operation.remote_id_bytes = 4u;
+    memcpy(raw, &operation, sizeof operation);
+    memcpy(raw + sizeof operation, "rem1", 4u);
+    fold_ev(EDITORIAL_PUB_FOLLOW_OP, raw, sizeof raw);
+    CHECK_EQ_U64(test, posting_content_lookup(&state, pub_id, &view), 1u);
+    CHECK_EQ_U64(test, view.has_remote_id, 1u);
+    CHECK_EQ_U64(test, view.remote_id.len, 4u);
+    CHECK_EQ_MEM(test, view.remote_id.ptr, 4u, "rem1", 4u);
+    operation.remote_id_bytes = 5u;
+    memcpy(raw, &operation, sizeof operation);
+    fold_ev(EDITORIAL_PUB_FOLLOW_OP, raw, sizeof raw);
+    CHECK_EQ_U64(test, posting_content_counts_of(&state).unapplied, 1u);
+}
+
 CTEST_SUITE("posting_content",
             {"lookup_requires_image_base", t_lookup_requires_image_base},
             {"tampered_approval_hash_marks_unapproved", t_tampered_approval_hash_marks_unapproved},
@@ -383,4 +411,5 @@ CTEST_SUITE("posting_content",
             {"v2_approval_drops_when_image_url_changes", t_v2_approval_drops_when_image_url_changes},
             {"desk_facts_resolves_lang_zone_and_absent_event",
              t_desk_facts_resolves_lang_zone_and_absent_event},
-            {"role_fold_sets_updates_clears_and_caps", t_role_fold_sets_updates_clears_and_caps})
+            {"role_fold_sets_updates_clears_and_caps", t_role_fold_sets_updates_clears_and_caps},
+            {"follow_op_copies_remote_id_to_publication", t_follow_op_copies_remote_id_to_publication})

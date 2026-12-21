@@ -5,6 +5,7 @@ c_library(
     srcs = [
         "editorial_catalog.c",
         "editorial_channels.c",
+        "editorial_follow.c",
         "editorial_posting.c",
         "editorial_posts.c",
         "editorial_pubs.c",
@@ -25,6 +26,7 @@ c_library(
         "//lib/mod/call/catalog:catalog",
         "//lib/rt/evdecl:evdecl",
         "//lib/view/declare:declare",
+        "//systems/posting/editorial/editorial_follow:editorial_follow",
     ],
     visibility = ["PUBLIC"],
 )

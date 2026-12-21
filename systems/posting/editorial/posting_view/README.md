@@ -9,7 +9,8 @@ It holds no state, performs no I/O, reads no clock, and renders every `editorial
 | module name | `editorial.posting_view`; descriptor `posting_view_module` |
 | handles | `editorial.posting_answered` (96 B fixed + up to 4,096 B tail) |
 | emits | `call.reply` (most 1), `io.blob_part` (most 1), `io.blob_close` (most 1) |
-| reads | `editorial.posts`, `editorial.publications`, `editorial.drafting`, `editorial.posting_alerts`, `editorial.pub_marks`, `posting.content`, `editorial.rules`, `editorial.week_batch` |
+| reads | `editorial.posts`, `editorial.publications`, `editorial.drafting`, `editorial.posting_alerts`,
+  `editorial.pub_marks`, `posting.content`, `editorial.rules`, `editorial.week_batch`, `editorial.pub_follow` |
 | state | none |
 
 ## Small answers and blob references
@@ -28,14 +29,19 @@ It holds no state, performs no I/O, reads no clock, and renders every `editorial
 - `where`: lists channels, post states, publication states, and live addresses for one event, sorted by channel,
   language, and `post_id`. A live publication whose channel cannot be asked per `posting.content` prints
   `watch=unwatched (channel cannot be asked)`. A live publication with an `editorial.pub_marks` gone mark prints
-  `gone=1 gone_utc=<seconds>` and keeps its address. A `waits_person` publication prints `waits for a person`
+  `gone=1 gone_utc=<seconds>` and keeps its address. A publication with a `pub_follow` mark prints
+  `state=withdrawn` or `superseded=1`, and a non-marked publication with a follow action prints `follow=<status>`
+  (`edit_pending`, `edit_in_flight`, `edit_applied`, `edit_failed`, `edit_unknown`, `delete_pending`,
+  `delete_in_flight`, `delete_applied`, `delete_failed`, `delete_unknown`, `withdrawn`, `manual_remove`).
+  A `waits_person` publication prints `waits for a person`
   with `reason=<plain words>` and, when an open desk stop covers its post, `site=<site id>` using the stop's
   reason; a `failed` publication with an open desk stop prints the same wait line. An approved post held by the
   weekly batch rule prints `state=held reason=held for the week's batch: N of M approved`. More than 16 rows or
   4,096 bytes moves to `list_blob` (max 512 rows / 65,480 bytes), so the answer stays small with every table full.
 - `alerts`: open alerts newest first with kind, subject, severity, plain reason words, first and last UTC seconds,
   count, and resolving action with its argument by name. A `desk_stopped` row prints `site=<n> event=<32 hex>` and
-  `action=clear site_id=<n> reason=<n>`. Week batch alerts append `week=<YYYY-MM-DD> left_out=N total=M`. Paging uses
+  `action=clear site_id=<n> reason=<n>`. Publication-attention rows include `channel=<n>` and, when the post is
+  present, `event=<32 hex>`. Week batch alerts append `week=<YYYY-MM-DD> left_out=N total=M`. Paging uses
   `offset`/`limit` (1..16); more than 16 rows or 4,096 bytes moves to `list_blob` (max 512 rows / 65,480 bytes),
   never including post or message text.
 - `waiting_all`: one small inline answer grouped by drafts (`drafts`), held week-batch posts (`held_batches`,

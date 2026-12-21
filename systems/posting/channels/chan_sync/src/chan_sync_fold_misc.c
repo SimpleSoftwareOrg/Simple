@@ -104,6 +104,7 @@ static void restart_refresh_item(chan_sync_channel *chan, chan_sync_item *item) 
 }
 
 static bool restart_check_allowed(const chan_sync_channel *chan, const chan_sync_item *item) {
+    if (item->operation == CHANNELS_OP_EDIT || item->operation == CHANNELS_OP_DELETE) return false;
     if (chan->outcome_class != EDITORIAL_CLASS_LISTING || item->checks_done >= CHAN_SYNC_CHECKS_MAX) return false;
     if ((chan->flags & EDITORIAL_CHAN_TWO_STEP) == 0) return true;
     return item->step == CHANNELS_STEP_PUBLISH || item->container_bytes > 0;

@@ -3,7 +3,7 @@
 #include <stdint.h>
 #include <string.h>
 
-#include "systems/posting/channels/chan_sync/src/chan_sync_glue.h"
+#include "systems/posting/channels/chan_sync_base/chan_sync_base.h"
 
 uint32_t chan_sync_backoff_s(uint32_t base_s, uint32_t cap_s, uint8_t count) {
     return posting_media_backoff_s(base_s, cap_s, count);
@@ -13,19 +13,6 @@ uint32_t chan_sync_next_call_of(const chan_sync_book *book) {
     uint32_t call = book->next_call;
     if (call == 0 || call == UINT32_MAX) return 1;
     return call + 1;
-}
-
-bool chan_sync_chan_usable(const chan_sync_channel *chan) {
-    if (chan == NULL || chan->has_desc == 0) return false;
-    if (chan->mode != EDITORIAL_MODE_API) return false;
-    if (chan->service < 1 || chan->service > CHANNELS_SERVICES_MAX) return false;
-    return chan->enabled != 0 && chan->halted == 0;
-}
-
-bool chan_sync_refresh_due(const chan_sync_channel *chan) {
-    if (chan == NULL || chan->has_desc == 0 || chan->mode != EDITORIAL_MODE_API) return false;
-    if (chan->service < 1 || chan->service > CHANNELS_SERVICES_MAX) return false;
-    return chan->halted != 0 && chan->refresh_pending != 0 && chan->refresh_used == 0;
 }
 
 bool chan_sync_refresh_floor_ok(const chan_sync_channel *chan, int64_t now_utc) {

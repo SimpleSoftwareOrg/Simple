@@ -23,7 +23,8 @@ The `inbox` tool actions are not reachable through the club endpoint yet because
 | API channel `facebook` (`service` 4) | works in tests with twins | Graph `v21.0`; max 1 image per send; no token refresh |
 | API channel `instagram` (`service` 5) | works in tests with twins | Graph `v21.0` two-step; image required; 20-mention cap |
 | Auto token refresh on HTTP 401 in `chan_sync` | not built | `chan_sync` classifies refresh answers but does not trigger refresh |
-| Live edit or delete of `pub_live` posts | not built | `drafting` flags live changes; no automatic edit/delete call leaves |
+| Live edit or delete of `pub_live` posts | works in tests with twins | `pub_follow` edits via `CAN_EDIT`/`remote_id`,
+  or deletes via `CAN_DELETE`/`remote_id`; unknown outcomes are not repeated |
 | Alerts (`posting_alerts`) | works in tests with twins | One open `desk_stopped` alert per `(site, reason)`; `where` and `waiting_all` list it and approver `clear` closes it; `notify.raise` is not emitted |
 | Manual channel module (`assist.manual`) | works in tests with twins | No MCP tool action wraps pack reading, link recording, or close |
 | Desk server actions (`desk_claim`, `desk_report`, `desk_renew`) | works in tests with twins | Jobs with `image_count > 0` refused with `bad_content` |

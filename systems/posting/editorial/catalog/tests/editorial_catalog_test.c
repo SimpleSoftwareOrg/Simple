@@ -32,7 +32,8 @@ static const char *const entry_names[EDITORIAL_ENTRIES] = {
     "editorial.posting_audited", "editorial.posting_answered",
     "editorial.posting_edit_blob", "editorial.setup_audited",
     "editorial.setup_show_wanted", "io.blob_stored", "editorial.desk_cleared",
-    "editorial.rule_week_batch_set", "editorial.week_batch_released"};
+    "editorial.rule_week_batch_set", "editorial.week_batch_released",
+    "editorial.pub_follow_op", "editorial.pub_follow_alert", "editorial.pub_follow_closed"};
 
 static size_t count_lines(const char *line) {
     size_t found = 0;
@@ -47,7 +48,7 @@ static size_t count_lines(const char *line) {
 static void t_catalog_identity_and_counts(ctest_t *test) {
     CHECK_EQ_STR(test, editorial_catalog.name, "posting.editorial");
     CHECK_EQ_U64(test, editorial_catalog.scope, 1);
-    CHECK_EQ_U64(test, editorial_catalog.entry_count, 63);
+    CHECK_EQ_U64(test, editorial_catalog.entry_count, 66);
     CHECK_EQ_U64(test, editorial_catalog.library_count, 4);
 }
 
@@ -121,6 +122,9 @@ static void t_drafting_kinds_numbered_in_order(ctest_t *test) {
     CHECK_EQ_U64(test, EDITORIAL_DESK_CLEARED, 4156);
     CHECK_EQ_U64(test, EDITORIAL_RULE_WEEK_BATCH_SET, 4157);
     CHECK_EQ_U64(test, EDITORIAL_WEEK_BATCH_RELEASED, 4158);
+    CHECK_EQ_U64(test, EDITORIAL_PUB_FOLLOW_OP, 4159);
+    CHECK_EQ_U64(test, EDITORIAL_PUB_FOLLOW_ALERT, 4160);
+    CHECK_EQ_U64(test, EDITORIAL_PUB_FOLLOW_CLOSED, 4161);
 }
 
 static void t_entries_resolve_in_order_and_reject_unknown_kinds(ctest_t *test) {
@@ -128,7 +132,7 @@ static void t_entries_resolve_in_order_and_reject_unknown_kinds(ctest_t *test) {
         CHECK_EQ_STR(test, evcat_entry(&editorial_catalog, (uint16_t)(4096 + index))->name,
                      entry_names[index]);
     }
-    CHECK(test, evcat_entry(&editorial_catalog, 4159) == NULL);
+    CHECK(test, evcat_entry(&editorial_catalog, 4162) == NULL);
     CHECK(test, evcat_entry(&editorial_catalog, 0) == NULL);
     CHECK(test, evcat_entry(&editorial_catalog, 8192) == NULL);
 }
@@ -152,20 +156,16 @@ static void t_lock_names_catalog_entries_and_head(ctest_t *test) {
         CHECK_EQ_U64(test, count_lines(line), 1);
     }
     CHECK_EQ_U64(test, count_lines(
-        "head 63 1b01184861a61f94837e6378b003378d1491883c96192e1ab98b0529d5212cb7\n"), 1);
+        "head 66 5b816fa64f6e76164ba13b9486affbe1e5210c4ed8811588f4c1a908cc4fde57\n"), 1);
 }
 
 static void t_lock_head_chain_bounds(ctest_t *test) {
+    static const uint16_t bounds[] = {66, 65, 63, 62, 61, 57, 47, 45, 43, 16};
     uint8_t head[EVCAT_HASH_BYTES];
-    CHECK(test, evcat_head(&editorial_catalog, 63, head));
-    CHECK(test, evcat_head(&editorial_catalog, 62, head));
-    CHECK(test, evcat_head(&editorial_catalog, 61, head));
-    CHECK(test, evcat_head(&editorial_catalog, 57, head));
-    CHECK(test, evcat_head(&editorial_catalog, 47, head));
-    CHECK(test, evcat_head(&editorial_catalog, 45, head));
-    CHECK(test, evcat_head(&editorial_catalog, 43, head));
-    CHECK(test, evcat_head(&editorial_catalog, 16, head));
-    CHECK(test, !evcat_head(&editorial_catalog, 64, head));
+    for (size_t index = 0; index < sizeof bounds / sizeof bounds[0]; index++) {
+        CHECK(test, evcat_head(&editorial_catalog, bounds[index], head));
+    }
+    CHECK(test, !evcat_head(&editorial_catalog, 67, head));
 }
 
 CTEST_SUITE("editorial_catalog",

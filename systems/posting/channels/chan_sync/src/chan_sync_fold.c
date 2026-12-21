@@ -207,6 +207,7 @@ static void save_unknown_container(chan_sync_item *item, const channels_ended *e
 
 static void fold_ended_unknown(chan_sync_channel *chan, chan_sync_item *item, const channels_ended *event,
                                ev_bytes tail) {
+    bool repeatable = item->operation != CHANNELS_OP_EDIT && item->operation != CHANNELS_OP_DELETE;
     item->call = 0;
     item->unknown_reason = event->reason <= CHANNELS_UNKNOWN_MAX ? event->reason : CHANNELS_UNKNOWN_RESTART;
     save_unknown_container(item, event, tail);
@@ -215,7 +216,7 @@ static void fold_ended_unknown(chan_sync_channel *chan, chan_sync_item *item, co
         chan->halt_reason = CHANNELS_ALERT_AUTH_EXPIRED;
         chan->refresh_pending = 1;
     }
-    if (chan->outcome_class == EDITORIAL_CLASS_LISTING && item->checks_done < CHAN_SYNC_CHECKS_MAX) {
+    if (repeatable && chan->outcome_class == EDITORIAL_CLASS_LISTING && item->checks_done < CHAN_SYNC_CHECKS_MAX) {
         item->phase = CHAN_PHASE_UNKNOWN_WAIT;
         return;
     }

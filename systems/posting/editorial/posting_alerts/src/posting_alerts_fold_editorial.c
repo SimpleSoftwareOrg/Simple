@@ -173,6 +173,33 @@ void posting_alerts_list_on_week_batch_released(posting_alerts_state *state, con
     posting_alerts_raise(state, &req);
 }
 
+void posting_alerts_list_on_follow_alert(posting_alerts_state *state, const ev_head *head,
+                                         const editorial_pub_follow_alert *event) {
+    posting_alert_raise_req req = {.subject = event->pub_id, .post_id = event->post_id, .time_us = head->time_us,
+                                   .kind = POSTING_ALERT_PUB_ATTENTION, .channel = event->channel,
+                                   .reason = event->reason};
+    if (!fixed_len(head, EDITORIAL_PUB_FOLLOW_ALERT_BYTES) || !nonzero_id(event->pub_id) ||
+        !nonzero_id(event->post_id) || event->channel == 0 || event->channel > EDITORIAL_CHANNELS_MAX ||
+        event->reason < EDITORIAL_FOLLOW_ALERT_CHANGED || event->reason > EDITORIAL_FOLLOW_ALERT_MAX ||
+        !posting_alerts_zero(event->reserved, sizeof event->reserved)) {
+        posting_alerts_note_unapplied(state);
+        return;
+    }
+    posting_alerts_raise(state, &req);
+}
+
+void posting_alerts_list_on_follow_closed(posting_alerts_state *state, const ev_head *head,
+                                          const editorial_pub_follow_closed *event) {
+    if (!fixed_len(head, EDITORIAL_PUB_FOLLOW_CLOSED_BYTES) || !nonzero_id(event->pub_id) ||
+        !nonzero_id(event->post_id) || event->channel == 0 || event->channel > EDITORIAL_CHANNELS_MAX ||
+        event->reason < EDITORIAL_FOLLOW_CLOSED_SUPERSEDED || event->reason > EDITORIAL_FOLLOW_CLOSED_MAX ||
+        !posting_alerts_zero(event->reserved, sizeof event->reserved)) {
+        posting_alerts_note_unapplied(state);
+        return;
+    }
+    posting_alerts_close_subject(state, POSTING_ALERT_PUB_ATTENTION, event->pub_id);
+}
+
 void posting_alerts_list_on_channel_set(posting_alerts_state *state, const ev_head *head,
                                                   const editorial_channel_set *event) {
     if (!tail_len(head, EDITORIAL_CHANNEL_SET_BYTES, EDITORIAL_CHANNEL_NAME_MAX) ||

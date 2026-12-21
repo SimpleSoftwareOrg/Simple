@@ -40,6 +40,7 @@ static const ev_emit posting_ask_call_asked_emits[] = {
     {.kind = EDITORIAL_APPROVE_WANTED, .most = POSTING_APPROVE_PERIOD_MAX, .entry = &editorial_approve_wanted_entry},
     {.kind = EDITORIAL_REJECT_WANTED, .most = 1, .entry = &editorial_reject_wanted_entry},
     {.kind = EDITORIAL_WITHDRAW_WANTED, .most = 1, .entry = &editorial_withdraw_wanted_entry},
+    {.kind = EDITORIAL_PUB_FOLLOW_CLOSED, .most = 16, .entry = &editorial_pub_follow_closed_entry},
     {.kind = EDITORIAL_SCHEDULE_WANTED, .most = 1, .entry = &editorial_schedule_wanted_entry},
     {.kind = EDITORIAL_DESK_CLEARED, .most = 1, .entry = &editorial_desk_cleared_entry},
     {.kind = EDITORIAL_POSTING_ANSWERED, .most = 1, .entry = &editorial_posting_answered_entry},
@@ -152,6 +153,14 @@ unsigned char *posting_ask_emit_withdraw_wanted(ev_out *out, const editorial_not
     if (payload == NULL) return NULL;
     memcpy(payload, event, sizeof *event);
     return payload + sizeof *event;
+}
+
+bool posting_ask_emit_follow_closed(ev_out *out, const editorial_pub_follow_closed *event) {
+    unsigned char *payload = ev_reserve(out, EDITORIAL_PUB_FOLLOW_CLOSED, sizeof *event);
+    if (payload == NULL) return false;
+    memcpy(payload, event, sizeof *event);
+    ev_commit(out);
+    return true;
 }
 
 bool posting_ask_emit_schedule_wanted(ev_out *out, const editorial_schedule_wanted *event) {

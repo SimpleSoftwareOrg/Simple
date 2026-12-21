@@ -382,3 +382,7 @@ MCP calls hitting any cap return a structured error naming the limit (`posts lis
   `needs_person` lines, and closed only by approver `clear` emitting `editorial.desk_cleared`; `notify.raise`
   `0x0B01` alerts at 80%/95% capacity are not emitted (`systems/posting/editorial`,
   `systems/posting/channels/chan_watch`).
+- §6: live-post follow records are the appended `editorial.pub_follow_op` (64 B fixed + 128 B remote-id tail),
+  `editorial.pub_follow_alert` (56 B), and `editorial.pub_follow_closed` (40 B) entries; `pub_follow` keeps up to
+  4,096 actions and 4,096 marks and `where` prints the follow state (`systems/posting/editorial/catalog`,
+  `systems/posting/editorial/pub_follow`, `systems/posting/editorial/posting_view`).

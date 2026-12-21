@@ -94,7 +94,9 @@ static void classify_unknown(const posting_media_done_input *input, posting_medi
 }
 
 static void classify_non_ok(const posting_media_done_input *input, posting_media_done_output *output) {
-    if (input->outcome == POSTING_MEDIA_OUTCOME_LIMITED) {
+    if (input->operation == POSTING_MEDIA_OP_DELETE && input->http_status == 404u) {
+        output->result = POSTING_MEDIA_RESULT_LIVE;
+    } else if (input->outcome == POSTING_MEDIA_OUTCOME_LIMITED) {
         classify_limited(input, output);
     } else if (input->outcome == POSTING_MEDIA_OUTCOME_REFUSED || input->outcome == POSTING_MEDIA_OUTCOME_TOO_LARGE) {
         output->result = POSTING_MEDIA_RESULT_CONTENT_REFUSED;

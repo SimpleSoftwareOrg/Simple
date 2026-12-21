@@ -266,3 +266,6 @@ How each consumer uses the selectors:
 - §5: no startup handler emits `editorial.channel_desc` rows yet (`systems/posting/editorial`).
 - §6: `editorial_channel_of`, `editorial_channel_text_limit`, `editorial_channel_image_rule`, `editorial_channel_can`,
   `editorial_channel_outcome_class`, and `editorial_channel_langs` do not exist under those names (`systems/posting/editorial`).
+- §6: live edit and delete calls use `CAN_EDIT`/`CAN_DELETE` with the stored `remote_id` through `chan_sync` and
+  `outcall.queue`; unsupported channels or missing remote ids alert a person, delete 404 is success, and unknown
+  outcomes are not repeated (`systems/posting/channels/chan_sync`, `systems/posting/editorial/pub_follow`).

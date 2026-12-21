@@ -12,7 +12,8 @@
 enum {
     CHAN_SYNC_SLOT_PUB_DUE = EV_SCOPE_SLOT * EV_SCOPE_KINDS + 0,
     CHAN_SYNC_SLOT_CHANNEL_DESC = EV_SCOPE_SLOT * EV_SCOPE_KINDS + 1,
-    CHAN_SYNC_SLOT_CHANNEL_SET = EV_SCOPE_SLOT * EV_SCOPE_KINDS + 2
+    CHAN_SYNC_SLOT_CHANNEL_SET = EV_SCOPE_SLOT * EV_SCOPE_KINDS + 2,
+    CHAN_SYNC_SLOT_PUB_FOLLOW = EV_SCOPE_SLOT * EV_SCOPE_KINDS + 3
 };
 
 typedef struct chan_sync_after {
@@ -60,6 +61,8 @@ void chan_sync_on_channel_desc(const ev_view *view, const ev_head *head, const e
                                ev_out *out);
 void chan_sync_on_channel_set(const ev_view *view, const ev_head *head, const editorial_channel_set *event,
                               ev_out *out);
+void chan_sync_on_pub_follow(const ev_view *view, const ev_head *head, const editorial_pub_follow_op *event,
+                             ev_out *out);
 
 void chan_sync_book_on_switch_set(chan_sync_book *book, const ev_head *head, const channels_switch_set *event);
 void chan_sync_book_on_started(chan_sync_book *book, const ev_head *head, const channels_started *event);
@@ -78,6 +81,8 @@ void chan_sync_book_on_rt_started(chan_sync_book *book, const ev_head *head, con
 void chan_sync_book_on_pub_due(chan_sync_book *book, const ev_head *head, const editorial_pub_due *event);
 void chan_sync_book_on_channel_desc(chan_sync_book *book, const ev_head *head, const editorial_channel_desc *event);
 void chan_sync_book_on_channel_set(chan_sync_book *book, const ev_head *head, const editorial_channel_set *event);
+void chan_sync_book_on_pub_follow(chan_sync_book *book, const ev_head *head, const editorial_pub_follow_op *event,
+                                  ev_bytes tail);
 
 chan_sync_after *chan_sync_begin(const ev_view *view, const ev_head *head, ev_out *out);
 chan_sync_after *chan_sync_after_of(ev_out *out);
@@ -85,15 +90,6 @@ void chan_sync_wake_after_step(ev_out *out);
 void chan_sync_wake_after_tick(ev_out *out, const clock_tick *tick);
 void chan_sync_wake_after_start(ev_out *out);
 
-uint32_t chan_sync_next_call_of(const chan_sync_book *book);
-bool chan_sync_chan_usable(const chan_sync_channel *chan);
-bool chan_sync_refresh_due(const chan_sync_channel *chan);
-bool chan_sync_refresh_floor_ok(const chan_sync_channel *chan, int64_t now_utc);
-bool chan_sync_chan_flying(const chan_sync_book *book, uint8_t channel);
-uint32_t chan_sync_find_by_pub(const chan_sync_book *book, const uint8_t pub_id[CHANNELS_ID_BYTES]);
-uint32_t chan_sync_find_free(const chan_sync_book *book);
-uint32_t chan_sync_pick_check(const chan_sync_book *book, uint8_t channel);
-uint32_t chan_sync_pick_due(const chan_sync_book *book, uint8_t channel);
 void chan_sync_classify_done(const chan_sync_channel *chan, const chan_sync_item *item, const outcall_done *event,
                              chan_sync_parsed_done *out);
 void chan_sync_quota_on_done(chan_sync_after *after, const outcall_done *event, uint8_t channel, ev_out *out);

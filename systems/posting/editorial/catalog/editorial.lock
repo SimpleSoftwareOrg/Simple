@@ -231,4 +231,16 @@ range field week_day 0 84005
 range field total 1 2048
 range field left_out 0 2048
 range field channel 1 16
-head 63 1b01184861a61f94837e6378b003378d1491883c96192e1ab98b0529d5212cb7
+63 editorial.pub_follow_op cf7888038bb43d53880b153204228cb535b7847f04bec18f5a3f6ee7226bdbfd
+range field revision 1 4294967295
+range field operation 2 3
+range field channel 1 16
+range field remote_id_bytes 0 128
+64 editorial.pub_follow_alert 46490df228162ba53cc316199235a16034e546b7a7aa77d1cfdfd45dba89014f
+range field revision 1 4294967295
+range field channel 1 16
+range field reason 1 6
+65 editorial.pub_follow_closed 8fbcda845e511cfb94c4190eaf9443c58dee582ec047bc938685af1dda6bf1ff
+range field channel 1 16
+range field reason 1 2
+head 66 5b816fa64f6e76164ba13b9486affbe1e5210c4ed8811588f4c1a908cc4fde57

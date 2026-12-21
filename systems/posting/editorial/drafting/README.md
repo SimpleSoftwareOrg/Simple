@@ -33,7 +33,7 @@ Editorial catalog entries (`posting.editorial`):
 - `editorial.edit_wanted` (revision + 1, system actor, at most 16 per step)
 - `editorial.stale_wanted` (reason `EVENT_CHANGED` 1 or `CHANNEL_DISABLED` 5, at most 64 per step)
 - `editorial.withdraw_wanted` (reason `EVENT_REMOVED` 2 or `EVENT_CANCELLED` 3, at most 64 per step)
-- `editorial.pub_attention_needed` (reason `REMOVED` 2, `CANCELLED` 3, `HIDDEN` 4, at most 64 per step)
+- `editorial.pub_attention_needed` (reason `EVENT_CHANGED` 1, `REMOVED` 2, `CANCELLED` 3, `HIDDEN` 4, at most 64 per step)
 - `clock.wake` (immediate follow-up when more than 16 drafts are ready, or next planning-window opening)
 
 ## Identity, content, and change rules
@@ -48,10 +48,11 @@ Editorial catalog entries (`posting.editorial`):
 - Published events inside `[event_start_utc - days_before * 86400, event_start_utc)` get one draft per enabled route
   on an enabled channel matching `brand` (or `extra_brands` when flagged), `kind_mask`, and `require_named`.
 - Changed published events refresh `draft`, `stale`, and `rejected` posts (`edit_wanted`), mark `approved` and
-  `scheduled` posts stale (`stale_wanted`), and leave `live` publications alone while counting them in
-  `drafting_live_changed_count`.
-- Cancelled, hidden, or removed events withdraw non-live posts and emit `editorial.pub_attention_needed` for live
-  publications (never deleting anything on any channel).
+  `scheduled` posts stale (`stale_wanted`), and emit `editorial.pub_attention_needed` for live publications
+  (`EVENT_CHANGED`) while counting them in `drafting_live_changed_count`.
+- Cancelled, hidden, or removed events withdraw non-live posts (also live posts on removal or cancellation,
+  except hidden) and emit `editorial.pub_attention_needed` for live publications (never deleting anything on any
+  channel).
 - Disabling a route or channel stops new drafts and marks unmatched unapproved drafts stale (`CHANNEL_DISABLED`).
 
 ## Selectors

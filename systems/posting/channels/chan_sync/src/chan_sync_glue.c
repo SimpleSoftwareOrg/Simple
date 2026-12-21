@@ -52,6 +52,13 @@ static void chan_sync_thunk_channel_set(const ev_view *view, const ev_head *head
     chan_sync_on_channel_set(view, head, &event, out);
 }
 
+static void chan_sync_thunk_pub_follow(const ev_view *view, const ev_head *head, const unsigned char *payload,
+                                       ev_out *out) {
+    editorial_pub_follow_op event;
+    memcpy(&event, payload, sizeof event);
+    chan_sync_on_pub_follow(view, head, &event, out);
+}
+
 static void chan_sync_book_thunk_switch_set(void *state, const ev_head *head, const unsigned char *payload) {
     channels_switch_set event;
     memcpy(&event, payload, sizeof event);
@@ -149,10 +156,19 @@ static void chan_sync_book_thunk_channel_set(void *state, const ev_head *head, c
     chan_sync_book_on_channel_set(state, head, &event);
 }
 
+static void chan_sync_book_thunk_pub_follow(void *state, const ev_head *head, const unsigned char *payload) {
+    editorial_pub_follow_op event;
+    memcpy(&event, payload, sizeof event);
+    uint32_t fixed = sizeof event;
+    ev_bytes tail = {.bytes = payload + fixed, .len = head->len - fixed};
+    chan_sync_book_on_pub_follow(state, head, &event, tail);
+}
+
 static const ev_entry *const chan_sync_slots[] = {
     &editorial_pub_due_entry,
     &editorial_channel_desc_entry,
     &editorial_channel_set_entry,
+    &editorial_pub_follow_op_entry,
 };
 
 static const ev_emit chan_sync_tick_emits[] = {
@@ -200,6 +216,9 @@ static const ev_handler chan_sync_handlers[] = {
     {.kind = CHAN_SYNC_SLOT_CHANNEL_SET, .least = sizeof(editorial_channel_set),
      .entry = &editorial_channel_set_entry, .handle = chan_sync_thunk_channel_set,
      .emits = chan_sync_wake_emits, .emit_count = 1},
+    {.kind = CHAN_SYNC_SLOT_PUB_FOLLOW, .least = sizeof(editorial_pub_follow_op),
+     .entry = &editorial_pub_follow_op_entry, .handle = chan_sync_thunk_pub_follow,
+     .emits = chan_sync_wake_emits, .emit_count = 1},
 };
 
 static const ev_fold chan_sync_book_folds[] = {
@@ -233,6 +252,8 @@ static const ev_fold chan_sync_book_folds[] = {
      .entry = &editorial_channel_desc_entry, .fold = chan_sync_book_thunk_channel_desc},
     {.kind = CHAN_SYNC_SLOT_CHANNEL_SET, .least = sizeof(editorial_channel_set),
      .entry = &editorial_channel_set_entry, .fold = chan_sync_book_thunk_channel_set},
+    {.kind = CHAN_SYNC_SLOT_PUB_FOLLOW, .least = sizeof(editorial_pub_follow_op),
+     .entry = &editorial_pub_follow_op_entry, .fold = chan_sync_book_thunk_pub_follow},
 };
 
 static const ev_selector chan_sync_selectors[] = {

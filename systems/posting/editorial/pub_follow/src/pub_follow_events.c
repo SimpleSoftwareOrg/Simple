@@ -1,0 +1,173 @@
+#include <stdbool.h>
+#include <stdint.h>
+#include <string.h>
+
+#include "systems/posting/editorial/pub_follow/src/pub_follow_internal.h"
+
+static bool chan_event_valid(uint8_t channel) {
+    return channel >= 1 && channel <= CHANNELS_CHANNELS_MAX;
+}
+
+static void finish_edit_success(pub_follow_state *state, pub_follow_action *item, const ev_head *head) {
+    pub_follow_mark_value value = {.changed_us = head->time_us, .state = PUB_FOLLOW_MARK_SUPERSEDED};
+    item->status = PUB_FOLLOW_STATUS_APPLIED;
+    pub_follow_set_mark(state, item->old_pub_id, item->channel, value);
+}
+
+void pub_follow_book_on_pub_live(void *state, const ev_head *head, const editorial_pub_live *event) {
+    pub_follow_state *book = state;
+    uint32_t index;
+    if (book == NULL || head == NULL || event == NULL || !chan_event_valid(event->channel)) return;
+    index = pub_follow_find_action_key(book, event->pub_id, event->channel);
+    if (index == PUB_FOLLOW_ACTION_CAP) return;
+    if (book->actions[index].operation != CHANNELS_OP_EDIT) return;
+    finish_edit_success(book, &book->actions[index], head);
+}
+
+void pub_follow_book_on_pub_failed(void *state, const ev_head *head, const editorial_pub_failed *event) {
+    pub_follow_state *book = state;
+    uint32_t index;
+    if (book == NULL || head == NULL || event == NULL || !chan_event_valid(event->channel)) return;
+    index = pub_follow_find_action_key(book, event->pub_id, event->channel);
+    if (index == PUB_FOLLOW_ACTION_CAP || book->actions[index].operation != CHANNELS_OP_EDIT) return;
+    book->actions[index].status = PUB_FOLLOW_STATUS_FAILED;
+    book->actions[index].reason = event->outcome;
+    book->actions[index].changed_us = head->time_us;
+}
+
+void pub_follow_book_on_pub_unknown(void *state, const ev_head *head, const editorial_pub_unknown *event) {
+    pub_follow_state *book = state;
+    uint32_t index;
+    if (book == NULL || head == NULL || event == NULL || !chan_event_valid(event->channel)) return;
+    index = pub_follow_find_action_key(book, event->pub_id, event->channel);
+    if (index == PUB_FOLLOW_ACTION_CAP || book->actions[index].operation != CHANNELS_OP_EDIT) return;
+    book->actions[index].status = PUB_FOLLOW_STATUS_UNKNOWN;
+    book->actions[index].reason = event->reason;
+    book->actions[index].changed_us = head->time_us;
+}
+
+void pub_follow_book_on_chan_started(void *state, const ev_head *head, const channels_started *event) {
+    pub_follow_state *book = state;
+    uint32_t index;
+    if (book == NULL || head == NULL || event == NULL || !chan_event_valid(event->channel)) return;
+    if (event->operation != CHANNELS_OP_EDIT && event->operation != CHANNELS_OP_DELETE) return;
+    index = pub_follow_find_action_key(book, event->pub_id, event->channel);
+    if (index == PUB_FOLLOW_ACTION_CAP) return;
+    if (book->actions[index].operation != event->operation) return;
+    if (book->actions[index].status == PUB_FOLLOW_STATUS_PENDING) {
+        book->actions[index].status = PUB_FOLLOW_STATUS_IN_FLIGHT;
+        book->actions[index].changed_us = head->time_us;
+    }
+}
+
+static void finish_ended_success(pub_follow_state *book, uint32_t index, const ev_head *head) {
+    pub_follow_action *item = &book->actions[index];
+    if (item->operation == CHANNELS_OP_DELETE) {
+        pub_follow_mark_value value = {.changed_us = head->time_us, .state = PUB_FOLLOW_MARK_WITHDRAWN};
+        item->status = PUB_FOLLOW_STATUS_WITHDRAWN;
+        pub_follow_set_mark(book, item->pub_id, item->channel, value);
+    } else {
+        pub_follow_mark_value value = {.changed_us = head->time_us, .state = PUB_FOLLOW_MARK_SUPERSEDED};
+        item->status = PUB_FOLLOW_STATUS_APPLIED;
+        pub_follow_set_mark(book, item->old_pub_id, item->channel, value);
+    }
+    item->changed_us = head->time_us;
+}
+
+static void apply_ended_result(pub_follow_state *book, uint32_t index, const ev_head *head,
+                              const channels_ended *event) {
+    pub_follow_action *item = &book->actions[index];
+    if (event->result == CHANNELS_RESULT_LIVE) { finish_ended_success(book, index, head); return; }
+    if (event->result == CHANNELS_RESULT_CONTENT_REFUSED || event->result == CHANNELS_RESULT_AUTH_REFUSED) {
+        item->status = PUB_FOLLOW_STATUS_FAILED;
+        item->reason = event->result;
+        item->changed_us = head->time_us;
+    } else if (event->result == CHANNELS_RESULT_UNKNOWN) {
+        item->status = PUB_FOLLOW_STATUS_UNKNOWN;
+        item->reason = event->reason;
+        item->changed_us = head->time_us;
+    }
+}
+
+void pub_follow_book_on_chan_ended(void *state, const ev_head *head, const channels_ended *event) {
+    pub_follow_state *book = state;
+    uint32_t index;
+    if (book == NULL || head == NULL || event == NULL || !chan_event_valid(event->channel)) return;
+    if (event->operation != CHANNELS_OP_EDIT && event->operation != CHANNELS_OP_DELETE) return;
+    index = pub_follow_find_action_key(book, event->pub_id, event->channel);
+    if (index == PUB_FOLLOW_ACTION_CAP || book->actions[index].operation != event->operation) return;
+    apply_ended_result(book, index, head, event);
+}
+
+static bool fold_tailed_op(pub_follow_state *state, const ev_head *head, const unsigned char *raw) {
+    editorial_pub_follow_op event;
+    ev_bytes tail;
+    uint32_t fixed = sizeof event;
+    if (head->len < fixed) return false;
+    memcpy(&event, raw, sizeof event);
+    tail = (ev_bytes){.bytes = raw + fixed, .len = head->len - fixed};
+    pub_follow_book_on_op(state, head, &event, tail);
+    return true;
+}
+
+static bool fold_fixed_event(pub_follow_state *state, const ev_head *head, const unsigned char *raw) {
+    if (head->kind == EDITORIAL_PUB_FOLLOW_ALERT && head->len == sizeof(editorial_pub_follow_alert)) {
+        editorial_pub_follow_alert event;
+        memcpy(&event, raw, sizeof event);
+        pub_follow_book_on_alert(state, head, &event);
+        return true;
+    }
+    if (head->kind == EDITORIAL_PUB_FOLLOW_CLOSED && head->len == sizeof(editorial_pub_follow_closed)) {
+        editorial_pub_follow_closed event;
+        memcpy(&event, raw, sizeof event);
+        pub_follow_book_on_closed(state, head, &event);
+        return true;
+    }
+    return false;
+}
+
+static bool fold_tailed_other(pub_follow_state *state, const ev_head *head, const unsigned char *raw) {
+    if (head->kind == EDITORIAL_PUB_LIVE && head->len >= sizeof(editorial_pub_live)) {
+        editorial_pub_live event; memcpy(&event, raw, sizeof event);
+        pub_follow_book_on_pub_live(state, head, &event);
+        return true;
+    }
+    if (head->kind == EDITORIAL_PUB_FAILED && head->len >= sizeof(editorial_pub_failed)) {
+        editorial_pub_failed event; memcpy(&event, raw, sizeof event);
+        pub_follow_book_on_pub_failed(state, head, &event);
+        return true;
+    }
+    if (head->kind == EDITORIAL_PUB_UNKNOWN && head->len == sizeof(editorial_pub_unknown)) {
+        editorial_pub_unknown event; memcpy(&event, raw, sizeof event);
+        pub_follow_book_on_pub_unknown(state, head, &event);
+        return true;
+    }
+    return false;
+}
+
+static bool fold_channel_event(pub_follow_state *state, const ev_head *head, const unsigned char *raw) {
+    if (head->kind == CHANNELS_STARTED &&
+        head->len == sizeof(channels_started)) {
+        channels_started event;
+        memcpy(&event, raw, sizeof event);
+        pub_follow_book_on_chan_started(state, head, &event);
+        return true;
+    }
+    if (head->kind == CHANNELS_ENDED &&
+        head->len >= CHANNELS_ENDED_BYTES) {
+        channels_ended event;
+        memcpy(&event, raw, sizeof event);
+        pub_follow_book_on_chan_ended(state, head, &event);
+        return true;
+    }
+    return false;
+}
+
+bool pub_follow_fold(pub_follow_state *state, const ev_head *head, const void *payload) {
+    const unsigned char *raw = payload;
+    if (state == NULL || head == NULL || (head->len > 0 && raw == NULL)) return false;
+    if (head->kind == EDITORIAL_PUB_FOLLOW_OP) return fold_tailed_op(state, head, raw);
+    if (fold_fixed_event(state, head, raw)) return true;
+    if (fold_tailed_other(state, head, raw)) return true;
+    return fold_channel_event(state, head, raw);
+}

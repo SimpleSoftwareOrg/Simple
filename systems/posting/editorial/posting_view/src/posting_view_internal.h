@@ -18,6 +18,7 @@
 #include "systems/posting/editorial/week_batch/week_batch.h"
 #include "systems/posting/editorial/publications/publications.h"
 #include "systems/posting/editorial/pub_marks/pub_marks.h"
+#include "systems/posting/editorial/pub_follow/pub_follow.h"
 #include "systems/posting/shared/posting_content/posting_content.h"
 
 typedef struct posting_view_facts {
@@ -27,6 +28,7 @@ typedef struct posting_view_facts {
     const posting_alerts_state *alerts;
     const pub_marks_state *marks;
     const posting_content_state *content;
+    const pub_follow_state *follow;
     const rules_state *rules;
     const week_batch_state *week_batch;
 } posting_view_facts;
@@ -76,6 +78,7 @@ const drafting_state *posting_view_read_drafting(const ev_view *view);
 const posting_alerts_state *posting_view_read_alerts(const ev_view *view);
 const pub_marks_state *posting_view_read_marks(const ev_view *view);
 const posting_content_state *posting_view_read_content(const ev_view *view);
+const pub_follow_state *posting_view_read_follow(const ev_view *view);
 const rules_state *posting_view_read_rules(const ev_view *view);
 const week_batch_state *posting_view_read_week_batch(const ev_view *view);
 

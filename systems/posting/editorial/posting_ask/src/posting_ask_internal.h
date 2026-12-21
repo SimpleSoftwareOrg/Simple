@@ -80,6 +80,7 @@ unsigned char *posting_ask_emit_edit_wanted(ev_out *out, const editorial_draft_w
 bool posting_ask_emit_approve_wanted(ev_out *out, const editorial_approve_wanted *event);
 unsigned char *posting_ask_emit_reject_wanted(ev_out *out, const editorial_note_wanted *event, uint32_t tail_bytes);
 unsigned char *posting_ask_emit_withdraw_wanted(ev_out *out, const editorial_note_wanted *event, uint32_t tail_bytes);
+bool posting_ask_emit_follow_closed(ev_out *out, const editorial_pub_follow_closed *event);
 bool posting_ask_emit_schedule_wanted(ev_out *out, const editorial_schedule_wanted *event);
 unsigned char *posting_ask_emit_posting_answered(ev_out *out, const editorial_posting_answered *event,
                                                  uint32_t tail_bytes);

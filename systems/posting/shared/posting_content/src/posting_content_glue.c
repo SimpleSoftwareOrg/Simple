@@ -89,6 +89,14 @@ static void posting_content_book_thunk_pwait(void *state, const ev_head *head, c
     posting_content_book_on_pwait(state, head, &event, tail);
 }
 
+static void posting_content_book_thunk_follow(void *state, const ev_head *head, const unsigned char *payload) {
+    editorial_pub_follow_op event;
+    memcpy(&event, payload, sizeof event);
+    uint32_t fixed = sizeof event;
+    ev_bytes tail = {.bytes = payload + fixed, .len = head->len - fixed};
+    posting_content_book_on_follow(state, head, &event, tail);
+}
+
 static void posting_content_book_thunk_cset(void *state, const ev_head *head, const unsigned char *payload) {
     editorial_channel_set event;
     memcpy(&event, payload, sizeof event);
@@ -208,6 +216,8 @@ static const ev_fold posting_content_book_folds[] = {
      .entry = &editorial_pub_unknown_entry, .fold = posting_content_book_thunk_punk},
     {.kind = EDITORIAL_PUB_WAITS_PERSON, .least = sizeof(editorial_pub_waits_person),
      .entry = &editorial_pub_waits_person_entry, .fold = posting_content_book_thunk_pwait},
+    {.kind = EDITORIAL_PUB_FOLLOW_OP, .least = sizeof(editorial_pub_follow_op),
+     .entry = &editorial_pub_follow_op_entry, .fold = posting_content_book_thunk_follow},
     {.kind = EDITORIAL_POSTING_EDITOR_SET, .least = sizeof(editorial_posting_editor_set),
      .entry = &editorial_posting_editor_set_entry, .fold = posting_content_book_thunk_role},
     {.kind = EDITORIAL_CHANNEL_SET, .least = sizeof(editorial_channel_set),

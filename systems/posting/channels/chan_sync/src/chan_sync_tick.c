@@ -79,6 +79,7 @@ static bool quota_gate(chan_sync_after *after, const chan_sync_channel *chan, ui
     int64_t now_utc;
     if (index == CHAN_SYNC_QUEUE_CAP) return false;
     item = &after->book.items[index];
+    if (item->operation == CHANNELS_OP_EDIT || item->operation == CHANNELS_OP_DELETE) return true;
     if ((chan->flags & EDITORIAL_CHAN_TWO_STEP) == 0 || item->stage != CHAN_STAGE_FIRST) return true;
     now_utc = posting_media_time_utc(after->head.time_us);
     if (!posting_media_quota_needs_read(&chan->quota, now_utc)) return true;
@@ -97,9 +98,7 @@ static void pick_ready_call(chan_sync_after *after, const chan_sync_channel *cha
     if (!quota_gate(after, chan, channel, out)) return;
     index = chan_sync_pick_due(&after->book, channel);
     if (index == CHAN_SYNC_QUEUE_CAP) return;
-    operation = after->book.items[index].step == CHANNELS_STEP_PUBLISH
-                    ? CHANNELS_OP_PUBLISH_STEP
-                    : CHANNELS_OP_SEND;
+    operation = after->book.items[index].operation;
     (void)start_item(after, &after->book.items[index], operation, out);
 }
 

@@ -186,8 +186,68 @@ static void t_where_shows_desk_stop_wait_with_reason(ctest_t *test) {
     CHECK(test, strstr(posting_view_where_bench.rendered, "reason=unexpected screen site=23") != NULL);
 }
 
+static bool posting_view_where_fold_closed(const uint8_t pub_id[EDITORIAL_ID_BYTES],
+                                           const uint8_t post_id[EDITORIAL_ID_BYTES], uint8_t reason) {
+    editorial_pub_follow_closed closed;
+    ev_head head;
+    memset(&closed, 0, sizeof closed);
+    memset(&head, 0, sizeof head);
+    memcpy(closed.pub_id, pub_id, EDITORIAL_ID_BYTES);
+    memcpy(closed.post_id, post_id, EDITORIAL_ID_BYTES);
+    closed.channel = 1u;
+    closed.reason = reason;
+    head.kind = EDITORIAL_PUB_FOLLOW_CLOSED;
+    head.len = (uint32_t)sizeof closed;
+    head.time_us = POSTING_VIEW_BENCH_BASE_US;
+    return pub_follow_fold(posting_view_bench_follow(), &head, &closed);
+}
+
+static bool posting_view_where_fold_alert(const uint8_t pub_id[EDITORIAL_ID_BYTES],
+                                          const uint8_t post_id[EDITORIAL_ID_BYTES]) {
+    editorial_pub_follow_alert alert;
+    ev_head head;
+    memset(&alert, 0, sizeof alert);
+    memset(&head, 0, sizeof head);
+    memcpy(alert.pub_id, pub_id, EDITORIAL_ID_BYTES);
+    memcpy(alert.post_id, post_id, EDITORIAL_ID_BYTES);
+    memcpy(alert.event_id, post_id, EDITORIAL_ID_BYTES);
+    alert.revision = 1u;
+    alert.channel = 1u;
+    alert.reason = EDITORIAL_FOLLOW_ALERT_CHANGED;
+    head.kind = EDITORIAL_PUB_FOLLOW_ALERT;
+    head.len = (uint32_t)sizeof alert;
+    head.time_us = POSTING_VIEW_BENCH_BASE_US;
+    return pub_follow_fold(posting_view_bench_follow(), &head, &alert);
+}
+
+static void t_where_shows_follow_mark_and_manual_action(ctest_t *test) {
+    editorial_posting_answered ans;
+    publications_book *pubs = posting_view_bench_pubs();
+    uint8_t post_id[EDITORIAL_ID_BYTES];
+    posting_view_where_open(test, &ans, 53u);
+    for (uint32_t num = 1u; num <= 3u; num++) {
+        posting_view_where_seed_post(num, 1u, 3u, ans.event_id);
+        posting_view_where_seed_pub(num, 1u, 3u, "https://post.example/follow");
+        memcpy(pubs->records[num - 1u].post_id,
+               posting_view_bench_posts()->entries[num - 1u].post_id, EDITORIAL_ID_BYTES);
+    }
+    memcpy(post_id, posting_view_bench_posts()->entries[0].post_id, EDITORIAL_ID_BYTES);
+    CHECK(test, posting_view_where_fold_closed(pubs->records[0].pub_id, post_id,
+                                               EDITORIAL_FOLLOW_CLOSED_SUPERSEDED));
+    memcpy(post_id, posting_view_bench_posts()->entries[1].post_id, EDITORIAL_ID_BYTES);
+    CHECK(test, posting_view_where_fold_closed(pubs->records[1].pub_id, post_id,
+                                               EDITORIAL_FOLLOW_CLOSED_WITHDRAWN));
+    memcpy(post_id, posting_view_bench_posts()->entries[2].post_id, EDITORIAL_ID_BYTES);
+    CHECK(test, posting_view_where_fold_alert(pubs->records[2].pub_id, post_id));
+    CHECK_EQ_I64(test, posting_view_bench_render(&posting_view_where_bench, &ans, NULL, 0), EVTEST_OK);
+    CHECK(test, strstr(posting_view_where_bench.rendered, "superseded=1") != NULL);
+    CHECK(test, strstr(posting_view_where_bench.rendered, "state=withdrawn") != NULL);
+    CHECK(test, strstr(posting_view_where_bench.rendered, "follow=manual_remove") != NULL);
+}
+
 CTEST_SUITE("posting_view_where",
             {"where_shows_gone_and_unwatched", t_where_shows_gone_and_unwatched},
             {"where_shows_wait_reasons_in_plain_words", t_where_shows_wait_reasons_in_plain_words},
             {"where_stays_small_with_every_table_full", t_where_stays_small_with_every_table_full},
-            {"where_shows_desk_stop_wait_with_reason", t_where_shows_desk_stop_wait_with_reason})
+            {"where_shows_desk_stop_wait_with_reason", t_where_shows_desk_stop_wait_with_reason},
+            {"where_shows_follow_mark_and_manual_action", t_where_shows_follow_mark_and_manual_action})

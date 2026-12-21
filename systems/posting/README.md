@@ -16,7 +16,7 @@ Design notes live in [docs/posting/](../../docs/posting/README.md):
 
 System number 7 (1 `venue`, 2 `money`, 3 `outside`, 4 `front`, 5 `trade`, 6 `house`).
 Subsystems:
-- `editorial` (slot 1) — built: catalog (60 entries), `posts`, `publications`, `pub_marks`, `schedule`,
+- `editorial` (slot 1) — built: catalog (66 entries), `posts`, `publications`, `pub_marks`, `pub_follow`, `schedule`,
   `editorial_rules`, `drafting`, `posting_ask`, `posting_alerts`, `posting_view`, `posting_setup`, `declare.rows`,
   `call.unwrap_7`.
 - `channels` (slot 2) — built: catalog (26 entries), `chan_sync`, `chan_watch`, `chan_setup`, `outcall.queue`,
@@ -29,8 +29,9 @@ Subsystems:
 
 - `systems/posting/foreign` — 13-entry `posting.foreign` catalog (7 Venue `calendar` event facts,
   `call.request_7`, `endpoints.verdict`, and 4 Venue `people` facts for owner checks), lock file, and tests.
-- `systems/posting/editorial/catalog` — 60-entry `posting.editorial` catalog (adds `editorial.setup_audited`,
-  `editorial.setup_show_wanted`, and `io.blob_stored`), lock file, and tests.
+- `systems/posting/editorial/catalog` — 66-entry `posting.editorial` catalog (adds `editorial.setup_audited`,
+  `editorial.setup_show_wanted`, `io.blob_stored`, `editorial.pub_follow_op`, `editorial.pub_follow_alert`, and
+  `editorial.pub_follow_closed`), lock file, and tests.
 - `systems/posting/channels/catalog` — 26-entry `posting.channels` catalog (adds `call.asked`, `call.reply`,
   `declare.row`, and `channels.setup_audited`), lock file, and tests.
 - `systems/posting/assist/catalog` — 21-entry `posting.assist` catalog (adds `assist.setup_audited`), lock
@@ -40,6 +41,9 @@ Subsystems:
 - `systems/posting/system` — composition root declaring `posting_system` with subsystems `editorial`, `channels`,
   and `assist`, `posting.foreign`, and the `posting` MCP tool family, plus system tests.
 
+- `systems/posting/editorial/pub_follow` — live-post follow state and reactions: approval of a later revision with a
+  live old publication edits via `CAN_EDIT` and `remote_id` or alerts, withdrawal/removal/cancellation deletes live
+  publications via `CAN_DELETE` and `remote_id` or alerts, and channel results update the follow table.
 - `systems/posting/editorial/posting_alerts` — posting's own bounded open-alert list, severities, closing events,
   `alerts` and `waiting_all` answers, and its arithmetic and table in the module README.
 - `apps/club` links `posting_system`, binds `channels.alert` and `assist.manual_alerted` to `posting_alerts`, and

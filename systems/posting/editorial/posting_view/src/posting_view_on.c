@@ -26,6 +26,7 @@ static void read_view_facts(const ev_view *view, posting_view_facts *facts) {
         .alerts = posting_view_read_alerts(view),
         .marks = posting_view_read_marks(view),
         .content = posting_view_read_content(view),
+        .follow = posting_view_read_follow(view),
         .rules = posting_view_read_rules(view),
         .week_batch = posting_view_read_week_batch(view),
     };
@@ -34,7 +35,7 @@ static void read_view_facts(const ev_view *view, posting_view_facts *facts) {
 static bool view_facts_present(const posting_view_facts *facts) {
     return facts->posts != NULL && facts->pubs != NULL && facts->drafting != NULL &&
            facts->alerts != NULL && facts->marks != NULL && facts->content != NULL &&
-           facts->rules != NULL && facts->week_batch != NULL;
+           facts->follow != NULL && facts->rules != NULL && facts->week_batch != NULL;
 }
 
 static bool load_view_facts(const ev_view *view, ev_out *out, posting_view_ctx *ctx) {

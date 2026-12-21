@@ -297,7 +297,13 @@ path when `CAN_DELETE = 1`, or asks a person to remove it when `CAN_DELETE = 0`.
 - §1: `channels` (`chan_sync`, `chan_watch`, codecs, `outcall.queue`) is not wired into `posting_system` yet (`systems/posting/system`).
 - §5: `notify.raise` `0x0B01` is not emitted on queue saturation; `chan_sync` and `chan_watch` emit
   `channels.alert` instead, folded by `posting_alerts` into posting's open list (`systems/posting/channels`).
-- §6: `drafting` and automatic edit/delete calls for live posts with `CAN_EDIT`/`CAN_DELETE` are not built (`systems/posting/editorial`).
+- §6: live-post follow is built: `drafting` emits attention for changed, removed, or cancelled live publications
+  (not hidden); `pub_follow` marks the post stale and emits `edit_wanted` revision + 1, approval of a later revision
+  edits a live publication through `CAN_EDIT` and `remote_id` or publishes anew with an alert; withdrawal, removal,
+  or cancellation deletes every live publication through `CAN_DELETE` and `remote_id` or alerts. `chan_sync` runs
+  the edit/delete calls, treats a 404 delete as success, never repeats an `unknown` outcome, and `where` shows
+  `superseded=1`, `state=withdrawn`, and `follow=<status>` (`systems/posting/editorial/pub_follow`, `pub_marks`,
+  `posting_ask`, `posting_view`, `posting_alerts`, `systems/posting/channels/chan_sync`).
 - §8: `tools/postshadow` compares an existing raw log against an export offline; no live cutover wiring exists (`tools/postshadow`).
 - §8: a far-side removed live post is marked `gone` in `pub_marks` (its `publications` record stays `live` with its
   `remote_id` and address), shown by `where` with its time, kept gone on a later present-again answer, never re-sent,

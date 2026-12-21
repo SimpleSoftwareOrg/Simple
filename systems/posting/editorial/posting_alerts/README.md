@@ -41,7 +41,8 @@ exists.
 | `manual_pack` | 8 | person | publication id | `A.manual_alerted` | `A.manual_link_recorded`,`A.manual_closed`,`E.pub_live`,`E.pub_failed`,`E.post_withdrawn` |
 | `desk_job` | 9 | info | desk job id | `A.job_opened` | `A.job_reported`, `A.lease_expired` |
 | `desk_stopped` | 10 | person | `(site_id, reason)` encoded | `A.job_reported` result 4, reason 1..11 | `E.desk_cleared` for that site and reason |
-| `pub_attention` | 11 | person | publication id | `E.pub_attention_needed` | `E.pub_live`, `E.pub_failed`, `E.post_withdrawn` |
+| `pub_attention` | 11 | person | publication id | `E.pub_attention_needed`, `E.pub_follow_alert` |
+  `E.pub_live`, `E.pub_failed`, `E.post_withdrawn`, `E.pub_follow_closed` |
 | `week_batch_incomplete` | 12 | person | week and channel | `E.week_batch_released` with `left_out > 0` | none (stays until reviewed) |
 
 `E.`, `C.`, and `A.` stand for the `editorial.`, `channels.`, and `assist.` catalogs. `on` means `enabled = 1`;

@@ -36,6 +36,7 @@ c_library(
         "//systems/posting/editorial/posts:posts",
         "//systems/posting/editorial/publications:publications",
         "//systems/posting/editorial/pub_marks:pub_marks",
+        "//systems/posting/editorial/pub_follow:pub_follow",
         "//systems/posting/editorial/schedule:schedule",
         "//systems/posting/editorial/week_batch:week_batch",
         "//systems/posting/editorial/week_rule_setup:week_rule_setup",
@@ -82,6 +83,7 @@ c_library(
         "//systems/posting/editorial/drafting:drafting",
         "//systems/posting/editorial/posting_alerts:posting_alerts",
         "//systems/posting/editorial/pub_marks:pub_marks",
+        "//systems/posting/editorial/pub_follow:pub_follow",
         "//systems/posting/foreign:foreign",
         "//systems/posting/shared/posting_content:posting_content",
         "//systems/venue/calendar/catalog:catalog",
@@ -108,6 +110,7 @@ _TEST_DEPS = [
     "//systems/posting/editorial/posts:posts",
     "//systems/posting/editorial/publications:publications",
     "//systems/posting/editorial/pub_marks:pub_marks",
+    "//systems/posting/editorial/pub_follow:pub_follow",
     "//systems/posting/editorial/editorial_rules:rules",
     "//systems/posting/editorial/editorial_tables:editorial_tables",
     "//systems/posting/editorial/schedule:schedule",
@@ -163,6 +166,24 @@ c_library(
         "//lib/fmt/sha256:sha256",
     ],
     exported_deps = _TEST_DEPS,
+)
+
+c_test(
+    name = "posting_follow_system_test",
+    srcs = ["tests/posting_follow_system_test.c"],
+    deps = [":e2e_helpers"] + _TEST_DEPS + ["//lib/mod/call/catalog:catalog"],
+)
+
+c_test(
+    name = "posting_follow_carousel_test",
+    srcs = ["tests/posting_follow_carousel_test.c"],
+    deps = [":e2e_helpers"] + _TEST_DEPS + ["//lib/mod/call/catalog:catalog"],
+)
+
+c_test(
+    name = "posting_follow_held_test",
+    srcs = ["tests/posting_follow_held_test.c"],
+    deps = [":e2e_helpers"] + _TEST_DEPS + ["//lib/mod/call/catalog:catalog"],
 )
 
 c_test(

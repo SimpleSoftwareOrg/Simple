@@ -65,6 +65,46 @@ static bool posting_ask_note_state_ok(uint8_t state, bool is_withdraw) {
            state == EDITORIAL_POST_APPROVED_STATE || state == EDITORIAL_POST_SCHEDULED_STATE;
 }
 
+static void posting_ask_emit_ok_reply(const posting_ask_run *run, const editorial_note_wanted *event) {
+    posting_ask_answer_spec spec = {.post_id = event->post_id, .revision = event->revision,
+                                    .count = event->reason, .outcome = POSTING_OUTCOME_OK,
+                                    .audit_outcome = POSTING_AUDIT_ALLOWED};
+    posting_ask_emit_reply(run, &spec);
+}
+
+static bool posting_ask_clear_live_pubs(const posting_ask_run *run,
+                                        const uint8_t post_id[EDITORIAL_ID_BYTES]) {
+    uint32_t count = publications_count(run->facts.pubs);
+    bool emitted = false;
+    uint32_t sent = 0;
+    for (uint32_t index = 0; index < count && sent < 16u; index++) {
+        const publications_record *record = publications_at(run->facts.pubs, index);
+        editorial_pub_follow_closed closed;
+        if (record == NULL || record->state != EDITORIAL_PUB_LIVE_STATE) continue;
+        if (memcmp(record->post_id, post_id, EDITORIAL_ID_BYTES) != 0) continue;
+        memset(&closed, 0, sizeof closed);
+        memcpy(closed.pub_id, record->pub_id, EDITORIAL_ID_BYTES);
+        memcpy(closed.post_id, record->post_id, EDITORIAL_ID_BYTES);
+        closed.channel = record->channel;
+        closed.reason = EDITORIAL_FOLLOW_CLOSED_WITHDRAWN;
+        if (posting_ask_emit_follow_closed(run->out, &closed)) emitted = true;
+        sent += 1u;
+    }
+    return emitted;
+}
+
+static bool posting_ask_clear_withdrawn(const posting_ask_run *run, editorial_note_wanted *event,
+                                        const posts_entry *entry) {
+    if (entry->state != EDITORIAL_POST_WITHDRAWN_STATE) return false;
+    if (!posting_ask_clear_live_pubs(run, entry->post_id)) return false;
+    event->revision = entry->revision;
+    event->person = run->call->ticket.person;
+    event->actor = EDITORIAL_ORIGIN_PERSON;
+    event->sender = POSTS_ACTOR_PERSON;
+    posting_ask_emit_ok_reply(run, event);
+    return true;
+}
+
 static void submit_note_target(const posting_ask_run *run, editorial_note_wanted *event,
                                core_str_t note, bool is_withdraw) {
     const posts_entry *entry = posts_find(run->facts.posts, event->post_id);
@@ -72,6 +112,7 @@ static void submit_note_target(const posting_ask_run *run, editorial_note_wanted
         posting_ask_refuse(run, event->post_id, POSTING_OUTCOME_NOT_FOUND, POSTING_REASON_POST_NOT_FOUND);
         return;
     }
+    if (is_withdraw && posting_ask_clear_withdrawn(run, event, entry)) return;
     if (!posting_ask_note_state_ok(entry->state, is_withdraw)) {
         posting_ask_refuse(run, event->post_id, POSTING_OUTCOME_REFUSED, POSTING_REASON_BAD_TRANSITION);
         return;

@@ -17,6 +17,7 @@
 #include "systems/posting/editorial/week_batch/week_batch.h"
 #include "systems/posting/editorial/publications/publications.h"
 #include "systems/posting/editorial/pub_marks/pub_marks.h"
+#include "systems/posting/editorial/pub_follow/pub_follow.h"
 #include "systems/posting/shared/posting_content/posting_content.h"
 
 enum {
@@ -63,6 +64,7 @@ publications_book *posting_view_bench_pubs(void);
 drafting_state *posting_view_bench_drafting(void);
 posting_alerts_state *posting_view_bench_alerts(void);
 pub_marks_state *posting_view_bench_marks(void);
+pub_follow_state *posting_view_bench_follow(void);
 posting_content_state *posting_view_bench_content(void);
 rules_state *posting_view_bench_rules(void);
 week_batch_state *posting_view_bench_week_batch(void);

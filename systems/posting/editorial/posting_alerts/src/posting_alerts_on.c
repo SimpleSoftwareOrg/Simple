@@ -110,6 +110,22 @@ static bool copy_desk_cleared(posting_alerts_state *state, const ev_head *head, 
     return true;
 }
 
+static bool copy_follow_alert(posting_alerts_state *state, const ev_head *head, const unsigned char *payload) {
+    editorial_pub_follow_alert event;
+    if (short_payload(head, sizeof event)) return false;
+    memcpy(&event, payload, sizeof event);
+    posting_alerts_list_on_follow_alert(state, head, &event);
+    return true;
+}
+
+static bool copy_follow_closed(posting_alerts_state *state, const ev_head *head, const unsigned char *payload) {
+    editorial_pub_follow_closed event;
+    if (short_payload(head, sizeof event)) return false;
+    memcpy(&event, payload, sizeof event);
+    posting_alerts_list_on_follow_closed(state, head, &event);
+    return true;
+}
+
 static bool copy_channel_set(posting_alerts_state *state, const ev_head *head, const unsigned char *payload) {
     editorial_channel_set event;
     if (short_payload(head, sizeof event)) return false;
@@ -149,6 +165,12 @@ static bool dispatch_pubs(posting_alerts_state *state, const ev_head *head, cons
     case EDITORIAL_PUB_ATTENTION_NEEDED: return copy_pub_attention(state, head, payload);
     default: return dispatch_editorial_control(state, head, payload);
     }
+}
+
+static bool dispatch_follow(posting_alerts_state *state, const ev_head *head, const unsigned char *payload) {
+    if (head->kind == EDITORIAL_PUB_FOLLOW_ALERT) return copy_follow_alert(state, head, payload);
+    if (head->kind == EDITORIAL_PUB_FOLLOW_CLOSED) return copy_follow_closed(state, head, payload);
+    return false;
 }
 
 static bool copy_switch_set(posting_alerts_state *state, const ev_head *head, const unsigned char *payload) {
@@ -280,6 +302,7 @@ bool posting_alerts_fold(posting_alerts_state *state, const ev_head *head, const
     }
     if (dispatch_posts(state, head, bytes)) return true;
     if (dispatch_pubs(state, head, bytes)) return true;
+    if (dispatch_follow(state, head, bytes)) return true;
     if (dispatch_channels(state, head, bytes)) return true;
     if (dispatch_assist(state, head, bytes)) return true;
     posting_alerts_note_unapplied(state);

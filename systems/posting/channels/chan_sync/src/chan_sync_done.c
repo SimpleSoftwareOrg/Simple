@@ -4,6 +4,12 @@
 
 #include "systems/posting/channels/chan_sync/src/chan_sync_glue.h"
 
+static uint16_t done_u16(uint32_t value) {
+    uint16_t out = 0;
+    if (value <= UINT16_MAX) memcpy(&out, &value, sizeof out);
+    return out;
+}
+
 typedef struct chan_sync_done_ctx {
     chan_sync_after *after;
     chan_sync_item item;
@@ -61,15 +67,31 @@ static void fill_ended(const chan_sync_done_ctx *ctx, channels_ended *ended) {
     ended->retryable = ctx->parsed.retryable;
 }
 
+static uint32_t ended_tail_of(const chan_sync_done_ctx *ctx, const unsigned char **out_bytes) {
+    if (ctx->parsed.remote_bytes != 0) {
+        *out_bytes = (const unsigned char *)ctx->parsed.remote_id;
+        return ctx->parsed.remote_bytes;
+    }
+    if ((ctx->item.operation == CHANNELS_OP_EDIT || ctx->item.operation == CHANNELS_OP_DELETE) &&
+        ctx->item.container_bytes > 0) {
+        *out_bytes = (const unsigned char *)ctx->item.container_id;
+        return ctx->item.container_bytes;
+    }
+    *out_bytes = NULL;
+    return 0;
+}
+
 static void emit_ended_and_fold(chan_sync_done_ctx *ctx) {
     channels_ended ended;
-    uint32_t tail_len = ctx->parsed.remote_bytes;
+    const unsigned char *tail_src = NULL;
+    uint32_t tail_len = ended_tail_of(ctx, &tail_src);
     unsigned char *tail_dst;
-    ev_bytes tail = {.bytes = (const unsigned char *)ctx->parsed.remote_id, .len = tail_len};
+    ev_bytes tail = {.bytes = tail_src, .len = tail_len};
     fill_ended(ctx, &ended);
+    ended.remote_id_bytes = done_u16(tail_len);
     tail_dst = chan_sync_emit_ended(ctx->out, &ended, tail_len);
     if (tail_dst == NULL) return;
-    if (tail_len > 0) memcpy(tail_dst, ctx->parsed.remote_id, tail_len);
+    if (tail_len > 0) memcpy(tail_dst, tail_src, tail_len);
     ev_commit(ctx->out);
     chan_sync_book_on_ended(&ctx->after->book, &ctx->after->head, &ended, tail);
 }
@@ -261,7 +283,8 @@ static void handle_check_done(chan_sync_done_ctx *ctx) {
 }
 
 static void handle_publish_unknown(chan_sync_done_ctx *ctx, const chan_sync_channel *chan) {
-    bool checkable = chan->outcome_class == EDITORIAL_CLASS_LISTING &&
+    bool repeatable = ctx->item.operation != CHANNELS_OP_EDIT && ctx->item.operation != CHANNELS_OP_DELETE;
+    bool checkable = repeatable && chan->outcome_class == EDITORIAL_CLASS_LISTING &&
                      ctx->item.checks_done < CHAN_SYNC_CHECKS_MAX;
     if ((chan->flags & EDITORIAL_CHAN_TWO_STEP) != 0 && ctx->item.step != CHANNELS_STEP_PUBLISH) {
         checkable = checkable && ctx->parsed.remote_bytes > 0;

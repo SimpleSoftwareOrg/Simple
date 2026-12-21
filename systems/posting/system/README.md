@@ -7,7 +7,7 @@ content selector `posting.content`. The club application links `posting_system`.
 | Part | Content |
 |---|---|
 | shared (1) | `posting.content` (`posting_content_module`, folding editorial facts/settings and mirrored calendar facts) |
-| subsystem `editorial` (slot 1) | 14 instances (catalog `posting.editorial`, 63 entries; libraries `clock`, `call`, `declare`, `io`) |
+| subsystem `editorial` (slot 1) | 15 instances (catalog `posting.editorial`, 66 entries; libraries `clock`, `call`, `declare`, `io`) |
 | subsystem `channels` (slot 2) | `chan_sync`, `chan_watch`, `outcall.queue`, `telegram`, `viber_request`, `viber_parse`, `facebook`, `instagram_request`, `instagram_parse`, `gbp`, `chan_setup`, `declare.rows`, `call.unwrap_7` (13 instances; catalog `posting.channels`, 26 entries, libraries `clock`, `outcall`, `io`, `call`, `declare`) |
 | subsystem `assist` (slot 4) | `desk_jobs`, `manual`, `desk_ask`, `declare.rows`, `call.unwrap_7`, `desk_setup` (6 instances; catalog `posting.assist`, 21 entries, libraries `clock`, `call`, `declare`) |
 | foreign catalog | `posting.foreign` (7 Venue `calendar` facts, `call.request_7`, `endpoints.verdict`, 4 Venue `people` facts: 13 total) |
@@ -16,7 +16,8 @@ content selector `posting.content`. The club application links `posting_system`.
 | budgets | `step_bytes` 4,194,304, `inbox_bytes` 65,536, `inbox_inputs` 8 |
 
 Editorial instances: `posts`, `publications`, `pub_marks`, `schedule`, `editorial_rules`, `drafting`, `posting_ask`,
-`posting_alerts`, `posting_view`, `declare.rows`, `call.unwrap_7`, `posting_setup`, `week_batch`, `week_rule_setup`.
+`posting_alerts`, `posting_view`, `declare.rows`, `call.unwrap_7`, `posting_setup`, `week_batch`, `week_rule_setup`,
+`pub_follow`.
 
 ## Wiring
 
@@ -25,6 +26,10 @@ subsystem's event into a bounded queue and posts its own subsystem's `clock.wake
 `clock.tick`.
 
 - `editorial.pub_marks` folds `channels.gone` directly and serves `editorial.pub_marks` (publication gone marks).
+- `editorial.pub_follow` folds `editorial.pub_follow_op`, `editorial.pub_follow_alert`, `editorial.pub_follow_closed`,
+  `editorial.pub_live`, `editorial.pub_failed`, `editorial.pub_unknown`, `channels.started`, and `channels.ended`; it
+  reads publications, posts, drafting, posting content, and its own selector, and emits follow operations, alerts,
+  closed marks, revisions, addresses, and channel commands for live edits and deletes.
 - `editorial.posting_alerts` binds slots 0..11 to `channels.switch_set`, `channels.alert`, `channels.ended`,
   `channels.confirmed`, `assist.manual_opened`, `assist.manual_alerted`, `assist.manual_link_recorded`,
   `assist.manual_closed`, `assist.job_opened`, `assist.job_reported`, `assist.lease_expired`, and
@@ -77,6 +82,13 @@ subsystem's event into a bounded queue and posts its own subsystem's `clock.wake
 - `tests/posting_gone_system_test.c` — a live post, two clean absent checks, its `pub_marks` gone mark, `where`
   showing it while the publication stays live, no resend on due paths, restart and replay, and the gone alert
   closed by a person withdraw.
+- `tests/posting_follow_system_test.c` — end-to-end live edit via `CAN_EDIT`/`remote_id`, unsupported edit alert
+  and new publication, cancel delete success on 404, cancel without delete alert and alert clear via withdraw,
+  person withdraw delete, unknown outcome never repeated, and restart replay preserving unknown without resend.
+- `tests/posting_follow_carousel_test.c` — editing a live carousel publication on a two-step channel keeps the
+  carousel intact, reports the refused edit as a follow failure alert, and sends no new story calls.
+- `tests/posting_follow_held_test.c` — an edit held by the weekly batch waits for release, and an edit on a desk
+  site with an open person stop raises a manual follow alert alongside the desk stop without a call.
 - `tests/posting_week_batch_test.c` — weekly batch rules through the system: held posts wait for blocking drafts,
   liveness release at the lead deadline raises `week_batch_incomplete`, and the view shows held rows.
 - `tests/posting_person_system_test.c` — a desk stop keyed per site and reason, `where` and `waiting_all` showing

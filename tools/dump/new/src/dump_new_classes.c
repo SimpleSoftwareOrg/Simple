@@ -96,6 +96,8 @@ const dump_new_row dump_new_rows[] = {
      "//systems/posting/editorial/publications:publications_transition_test"},
     {"editorial.pub_marks", DUMP_NEW_NEW_ONLY, NULL, NULL, "posting",
      "//systems/posting/editorial/pub_marks:pub_marks_fold_test"},
+    {"editorial.pub_follow", DUMP_NEW_NEW_ONLY, NULL, NULL, "posting",
+     "//systems/posting/editorial/pub_follow:pub_follow_actions_test"},
     {"editorial.schedule", DUMP_NEW_NEW_ONLY, NULL, NULL, "posting", "//systems/posting/editorial/schedule:schedule_due_test"},
     {"editorial.rules", DUMP_NEW_NEW_ONLY, NULL, NULL, "posting", "//systems/posting/editorial/editorial_rules:rules_time_test"},
     {"editorial.week_batch", DUMP_NEW_NEW_ONLY, NULL, NULL, "posting",

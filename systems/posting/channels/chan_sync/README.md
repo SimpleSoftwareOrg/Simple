@@ -11,8 +11,8 @@ and handles restarts with calls in flight according to each channel's `outcome_c
 |---|---|
 | module | `channels.sync`; descriptor `chan_sync_module` |
 | selector | `channels.sync` (`chan_sync_book`, 35,736 bytes) |
-| slots | 0 `editorial.pub_due`, 1 `editorial.channel_desc`, 2 `editorial.channel_set` |
-| handles | `clock.tick`, `outcall.done`, `rt.started`, `channels.switch_set`, slots 0..2 |
+| slots | 0 `editorial.pub_due`, 1 `editorial.channel_desc`, 2 `editorial.channel_set`, 3 `editorial.pub_follow_op` |
+| handles | `clock.tick`, `outcall.done`, `rt.started`, `channels.switch_set`, slots 0..3 |
 | emits | `channels.started`, `channels.ended`, `channels.check_wanted`, `channels.check_result`, `channels.alert`, `outcall.want`, `clock.wake` |
 | scratch | `CHAN_SYNC_SCRATCH_BYTES` (40,960 bytes) for wake computation and staged work |
 
@@ -95,6 +95,11 @@ Because subsystem `channels` may not depend on `editorial` module code, `chan_sy
   - `UNKNOWN` / `LOST` / `BAD_ANSWER` / exchanged timeout / 5xx / ambiguous flags: `UNKNOWN` (`retryable = 0`).
 - **Repeated failure:** 5 consecutive failures on a channel halt that channel and emit
   `channels.alert(REPEATED_FAILURE, stopped = 1)`. Any success resets the streak.
+- **Live follow operations:** `editorial.pub_follow_op` queues `EDIT` or `DELETE` for one channel with the old
+  remote id in the item's container field (31 bytes fit `channels_call_arg.ref`; a longer id falls back to the
+  publication's `posting.content` remote id in codecs). `EDIT`/`DELETE` are never repeated after `UNKNOWN` or a
+  restart in flight: restart ends the call `UNKNOWN` (`RESTART`) and emits `channels.alert(UNKNOWN_GAVE_UP)`. A
+  `DELETE` answered 404 is success and is not sent again.
 - **Unknown and restart:** on `rt.started` with a call in flight, the call becomes `UNKNOWN` (`RESTART`).
   - For `listing` (`outcome_class = 1`): read-only `CHECK` calls run first at 60, 120, 240, 480, and 900 s
     (even if the publish switch is off, so rollback resolves unknowns safely).
@@ -145,7 +150,7 @@ Because subsystem `channels` may not depend on `editorial` module code, `chan_sy
 | `src/chan_sync_glue.h`, `src/chan_sync_glue.c` | `ev_module`, slot definitions, thunks, emits |
 | `src/chan_sync_rules.c` | backoff, timer math, channel/item lookup |
 | `src/chan_sync_classify.c` | generic `outcall.done` classification |
-| `src/chan_sync_fold.c`, `src/chan_sync_fold_misc.c` | event folds with bounds checks |
+| `src/chan_sync_fold.c`, `src/chan_sync_fold_misc.c`, `src/chan_sync_follow.c` | event folds with bounds checks |
 | `src/chan_sync_tick.c`, `src/chan_sync_done.c`, `src/chan_sync_start.c` | event handlers |
 | `src/chan_sync_quota.c` | quota reply, decision and start handling |
 | `src/chan_sync_need.c` | wake probe and scratch helpers |

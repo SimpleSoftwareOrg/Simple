@@ -101,12 +101,17 @@ static bool post_needs_stale(uint8_t state) {
     return state == EDITORIAL_POST_APPROVED_STATE || state == EDITORIAL_POST_SCHEDULED_STATE;
 }
 
+static void notify_post_live_pubs(drafting_emit_ctx *ctx, const uint8_t post_id[EDITORIAL_ID_BYTES], uint8_t reason);
+
 static void sync_existing_post(drafting_emit_ctx *ctx, const drafting_event *event,
                                const drafting_route *route, const drafting_post *post) {
     uint8_t hash[EDITORIAL_HASH_BYTES];
     if (!drafting_source_hash(event, route->lang, hash)) return;
     if (memcmp(hash, post->source_hash, EDITORIAL_HASH_BYTES) == 0) return;
-    if (drafting_post_has_live(ctx->state, post->post_id, post->revision)) return;
+    if (drafting_post_has_live(ctx->state, post->post_id, post->revision)) {
+        notify_post_live_pubs(ctx, post->post_id, EDITORIAL_ATTENTION_EVENT_CHANGED);
+        return;
+    }
     if (post_is_refreshable(post->state) && post->revision < UINT32_MAX && ctx->edits < DRAFTING_TICK_BATCH_MAX) {
         if (emit_draft_req(ctx, event, route, post->revision + 1u)) ctx->edits += 1u;
         return;
@@ -137,22 +142,21 @@ static void notify_post_live_pubs(drafting_emit_ctx *ctx, const uint8_t post_id[
     }
 }
 
-static void maybe_withdraw_post(drafting_emit_ctx *ctx, const drafting_post *post, uint8_t reason, const char *note) {
-    if (drafting_post_has_live(ctx->state, post->post_id, post->revision)) return;
-    if (post->state == EDITORIAL_POST_DRAFT || post->state == EDITORIAL_POST_STALE_STATE ||
-        post_needs_stale(post->state)) {
-        emit_withdraw(ctx, post, reason, note);
-    }
+static bool post_withdrawable(drafting_emit_ctx *ctx, const drafting_post *post, bool allow_live) {
+    if (drafting_post_has_live(ctx->state, post->post_id, post->revision) && !allow_live) return false;
+    return post->state == EDITORIAL_POST_DRAFT || post->state == EDITORIAL_POST_STALE_STATE ||
+           post_needs_stale(post->state);
 }
 
 static void withdraw_event_posts(drafting_emit_ctx *ctx, const uint8_t event_id[CALENDAR_ID_BYTES],
                                  uint8_t withdraw_reason, uint8_t attention_reason) {
     const char *note = withdraw_reason == EDITORIAL_WITHDRAW_EVENT_CANCELLED ? "event cancelled"
                        : (attention_reason == EDITORIAL_ATTENTION_EVENT_HIDDEN ? "event hidden" : "event removed");
+    bool allow_live = attention_reason != EDITORIAL_ATTENTION_EVENT_HIDDEN;
     for (size_t index = 0; index < DRAFTING_POSTS_CAP; index++) {
         const drafting_post *post = &ctx->state->posts[index];
         if (post->used == 0 || memcmp(post->event_id, event_id, CALENDAR_ID_BYTES) != 0) continue;
-        maybe_withdraw_post(ctx, post, withdraw_reason, note);
+        if (post_withdrawable(ctx, post, allow_live)) emit_withdraw(ctx, post, withdraw_reason, note);
         notify_post_live_pubs(ctx, post->post_id, attention_reason);
     }
 }

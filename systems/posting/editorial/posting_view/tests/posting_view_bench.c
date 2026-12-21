@@ -10,6 +10,7 @@ static publications_book view_bench_pubs_state;
 static drafting_state view_bench_drafting_state;
 static posting_alerts_state view_bench_alerts_state;
 static pub_marks_state view_bench_marks_state;
+static pub_follow_state view_bench_follow_state;
 static posting_content_state view_bench_content_state;
 static rules_state view_bench_rules_state;
 static week_batch_state view_bench_week_batch_state;
@@ -23,6 +24,7 @@ static const ev_selector view_stub_pubs_sel[] = {{.name = "editorial.publication
 static const ev_selector view_stub_draft_sel[] = {{.name = "editorial.drafting", .bytes = sizeof(drafting_state)}};
 static const ev_selector view_stub_alerts_sel[] = {{.name = "editorial.posting_alerts", .bytes = sizeof(posting_alerts_state)}};
 static const ev_selector view_stub_marks_sel[] = {{.name = "editorial.pub_marks", .bytes = sizeof(pub_marks_state)}};
+static const ev_selector view_stub_follow_sel[] = {{.name = "editorial.pub_follow", .bytes = sizeof(pub_follow_state)}};
 static const ev_selector view_stub_content_sel[] = {{.name = "posting.content", .bytes = sizeof(posting_content_state)}};
 static const ev_selector view_stub_rules_sel[] = {{.name = "editorial.rules", .bytes = sizeof(rules_state)}};
 static const ev_selector view_stub_week_sel[] = {{.name = "editorial.week_batch", .bytes = sizeof(week_batch_state)}};
@@ -41,6 +43,9 @@ static const ev_module view_stub_alerts = {
 static const ev_module view_stub_marks = {
     .name = "editorial.pub_marks", .selectors = view_stub_marks_sel, .selector_count = 1,
     .state_bytes = sizeof(pub_marks_state)};
+static const ev_module view_stub_follow = {
+    .name = "editorial.pub_follow", .selectors = view_stub_follow_sel, .selector_count = 1,
+    .state_bytes = sizeof(pub_follow_state)};
 static const ev_module view_stub_content = {
     .name = "posting.content", .selectors = view_stub_content_sel, .selector_count = 1,
     .state_bytes = sizeof(posting_content_state)};
@@ -58,6 +63,7 @@ static const ev_instance view_bench_instances[] = {
     {.module = &view_stub_draft, .state = &view_bench_drafting_state, .state_bytes = sizeof view_bench_drafting_state},
     {.module = &view_stub_alerts, .state = &view_bench_alerts_state, .state_bytes = sizeof view_bench_alerts_state},
     {.module = &view_stub_marks, .state = &view_bench_marks_state, .state_bytes = sizeof view_bench_marks_state},
+    {.module = &view_stub_follow, .state = &view_bench_follow_state, .state_bytes = sizeof view_bench_follow_state},
     {.module = &view_stub_rules, .state = &view_bench_rules_state, .state_bytes = sizeof view_bench_rules_state},
     {.module = &view_stub_week, .state = &view_bench_week_batch_state, .state_bytes = sizeof view_bench_week_batch_state},
 };
@@ -101,6 +107,7 @@ void posting_view_bench_reset_facts(posting_view_bench *bench) {
     drafting_init(&view_bench_drafting_state);
     posting_alerts_init(&view_bench_alerts_state);
     pub_marks_init(&view_bench_marks_state);
+    pub_follow_init(&view_bench_follow_state);
     memset(&view_bench_content_state, 0, sizeof view_bench_content_state);
     rules_state_init(&view_bench_rules_state);
     week_batch_init(&view_bench_week_batch_state);
@@ -134,6 +141,7 @@ publications_book *posting_view_bench_pubs(void) { return &view_bench_pubs_state
 drafting_state *posting_view_bench_drafting(void) { return &view_bench_drafting_state; }
 posting_alerts_state *posting_view_bench_alerts(void) { return &view_bench_alerts_state; }
 pub_marks_state *posting_view_bench_marks(void) { return &view_bench_marks_state; }
+pub_follow_state *posting_view_bench_follow(void) { return &view_bench_follow_state; }
 posting_content_state *posting_view_bench_content(void) { return &view_bench_content_state; }
 rules_state *posting_view_bench_rules(void) { return &view_bench_rules_state; }
 week_batch_state *posting_view_bench_week_batch(void) { return &view_bench_week_batch_state; }

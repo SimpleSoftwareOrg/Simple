@@ -80,6 +80,20 @@ static void posting_alerts_list_thunk_pub_attention(void *state, const ev_head *
     posting_alerts_list_on_pub_attention(state, head, &event);
 }
 
+static void posting_alerts_list_thunk_follow_alert(void *state, const ev_head *head,
+                                                   const unsigned char *payload) {
+    editorial_pub_follow_alert event;
+    memcpy(&event, payload, sizeof event);
+    posting_alerts_list_on_follow_alert(state, head, &event);
+}
+
+static void posting_alerts_list_thunk_follow_closed(void *state, const ev_head *head,
+                                                    const unsigned char *payload) {
+    editorial_pub_follow_closed event;
+    memcpy(&event, payload, sizeof event);
+    posting_alerts_list_on_follow_closed(state, head, &event);
+}
+
 static void posting_alerts_list_thunk_week_batch_released(void *state, const ev_head *head, const unsigned char *payload) {
     editorial_week_batch_released event;
     memcpy(&event, payload, sizeof event);
@@ -207,6 +221,10 @@ static const ev_fold posting_alerts_list_folds[] = {
      .entry = &editorial_pub_waits_person_entry, .fold = posting_alerts_list_thunk_pub_waits},
     {.kind = EDITORIAL_PUB_ATTENTION_NEEDED, .least = sizeof(editorial_pub_attention),
      .entry = &editorial_pub_attention_needed_entry, .fold = posting_alerts_list_thunk_pub_attention},
+    {.kind = EDITORIAL_PUB_FOLLOW_ALERT, .least = sizeof(editorial_pub_follow_alert),
+     .entry = &editorial_pub_follow_alert_entry, .fold = posting_alerts_list_thunk_follow_alert},
+    {.kind = EDITORIAL_PUB_FOLLOW_CLOSED, .least = sizeof(editorial_pub_follow_closed),
+     .entry = &editorial_pub_follow_closed_entry, .fold = posting_alerts_list_thunk_follow_closed},
     {.kind = EDITORIAL_WEEK_BATCH_RELEASED, .least = sizeof(editorial_week_batch_released),
      .entry = &editorial_week_batch_released_entry, .fold = posting_alerts_list_thunk_week_batch_released},
     {.kind = EDITORIAL_CHANNEL_SET, .least = sizeof(editorial_channel_set),

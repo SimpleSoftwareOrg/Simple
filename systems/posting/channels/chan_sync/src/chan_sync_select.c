@@ -114,3 +114,16 @@ chan_sync_waiting_info chan_sync_waiting(const chan_sync_book *book, uint8_t cha
     info.reason = primary_reason(chan, &info);
     return info;
 }
+
+bool chan_sync_chan_usable(const chan_sync_channel *chan) {
+    if (chan == NULL || chan->has_desc == 0) return false;
+    if (chan->mode != EDITORIAL_MODE_API) return false;
+    if (chan->service < 1 || chan->service > CHANNELS_SERVICES_MAX) return false;
+    return chan->enabled != 0 && chan->halted == 0;
+}
+
+bool chan_sync_refresh_due(const chan_sync_channel *chan) {
+    if (chan == NULL || chan->has_desc == 0 || chan->mode != EDITORIAL_MODE_API) return false;
+    if (chan->service < 1 || chan->service > CHANNELS_SERVICES_MAX) return false;
+    return chan->halted != 0 && chan->refresh_pending != 0 && chan->refresh_used == 0;
+}
