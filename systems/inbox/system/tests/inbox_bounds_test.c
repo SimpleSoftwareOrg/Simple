@@ -28,7 +28,7 @@ static void t_inbox_plan_sizes_pinned(ctest_t *test) {
     evplan_counts counts = {0};
     CHECK(test, inbox_bench_open(&bounds_bench, EVWIRE_STRICT, &bounds_report));
     CHECK(test, evplan_need(&bounds_bench.application, &counts));
-    CHECK_EQ_U64(test, counts.kinds, 195);
+    CHECK_EQ_U64(test, counts.kinds, 196);
     CHECK_EQ_U64(test, counts.refs, 258);
     CHECK_EQ_U64(test, counts.instances, 24);
 }
@@ -48,7 +48,7 @@ static void t_inbox_step_bounds_fit_budget(ctest_t *test) {
     highest = inbox_max_step_bound(&bounds_bench.plan);
     sources_tick = evplan_step_bound(&bounds_bench.plan, 0, SOURCES_CLOCK_TICK, false);
     answered = evplan_step_bound(&bounds_bench.plan, 0, SOURCES_OUTCALL_ANSWERED, false);
-    hook_received = evplan_step_bound(&bounds_bench.plan, 0, SOURCES_HOOK_RECEIVED, false);
+    hook_received = evplan_step_bound(&bounds_bench.plan, 0, SOURCES_HOOKS_RECEIVED, false);
     mail_tick = evplan_step_bound(&bounds_bench.plan, 0, MAIL_CLOCK_TICK, false);
     inbox_check_bound_fits(test, sources_tick);
     inbox_check_bound_fits(test, answered);

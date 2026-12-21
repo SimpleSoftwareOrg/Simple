@@ -4,6 +4,7 @@
 #include "lib/mod/call/catalog/call_catalog.h"
 #include "lib/mod/clock/catalog/clock_catalog.h"
 #include "lib/mod/declare/catalog/declare_catalog.h"
+#include "lib/mod/hooks/catalog/hooks_catalog.h"
 #include "lib/mod/io/catalog/io_catalog.h"
 #include "lib/mod/outcall/catalog/outcall_catalog.h"
 #include "lib/rt/evcat/evcat.h"
@@ -13,13 +14,14 @@ static void t_catalog_identity_and_counts_pinned(ctest_t *test) {
     CHECK_EQ_STR(test, sources_catalog.name, "inbox.sources");
     CHECK_EQ_U64(test, sources_catalog.scope, 2);
     CHECK_EQ_U64(test, SOURCES_SYSTEM_NUMBER, 8);
-    CHECK_EQ_U64(test, sources_catalog.entry_count, 49);
-    CHECK_EQ_U64(test, sources_catalog.library_count, 5);
+    CHECK_EQ_U64(test, sources_catalog.entry_count, 50);
+    CHECK_EQ_U64(test, sources_catalog.library_count, 6);
     CHECK(test, sources_catalog.libraries[0] == &clock_library);
     CHECK(test, sources_catalog.libraries[1] == &io_library);
     CHECK(test, sources_catalog.libraries[2] == &outcall_library);
     CHECK(test, sources_catalog.libraries[3] == &call_library);
     CHECK(test, sources_catalog.libraries[4] == &declare_library);
+    CHECK(test, sources_catalog.libraries[5] == &hooks_library);
 }
 
 static void t_entry_kinds_and_names_pinned(ctest_t *test) {
@@ -170,6 +172,17 @@ static void t_hook_kinds_and_names_pinned(ctest_t *test) {
     CHECK_EQ_U64(test, SOURCES_HOOK_PRODUCT_INSTAGRAM, 2);
 }
 
+static void t_inbox_sources_lists_hooks_received_entry(ctest_t *test) {
+    CHECK_EQ_U64(test, SOURCES_HOOKS_RECEIVED, 8241);
+    CHECK_EQ_U64(test, sources_catalog.entry_count, 50);
+    CHECK_EQ_U64(test, sources_catalog.library_count, 6);
+    CHECK(test, sources_catalog.entries[49] == &hooks_received_entry);
+    CHECK_EQ_STR(test, sources_catalog.entries[49]->name, "hooks.received");
+    CHECK(test, sources_catalog.libraries[5] == &hooks_library);
+    CHECK_EQ_U64(test, sizeof(hooks_received), 48);
+    CHECK_EQ_STR(test, sources_catalog.entries[25]->name, "sources.hook_received");
+}
+
 static void t_hook_struct_sizes_and_limits_pinned(ctest_t *test) {
     CHECK_EQ_U64(test, sizeof(sources_hook_received), 48);
     CHECK_EQ_U64(test, offsetof(sources_hook_received, arrived_utc), 32);
@@ -315,6 +328,7 @@ CTEST_SUITE("sources_catalog",
             {"review_enums_and_limits_pinned", t_review_enums_and_limits_pinned},
             {"own_entries_carry_no_tail", t_own_entries_carry_no_tail},
             {"hook_kinds_and_names_pinned", t_hook_kinds_and_names_pinned},
+            {"inbox_sources_lists_hooks_received_entry", t_inbox_sources_lists_hooks_received_entry},
             {"hook_struct_sizes_and_limits_pinned", t_hook_struct_sizes_and_limits_pinned},
             {"submit_kinds_and_table_pinned", t_submit_kinds_and_table_pinned},
             {"submit_sizes_and_limits_pinned", t_submit_sizes_and_limits_pinned},

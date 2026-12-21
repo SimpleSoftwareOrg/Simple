@@ -229,4 +229,8 @@ range field recipient_blob_bytes 1 128
 range field approved_by 1 4294967295
 range field channel 1 16
 range field disclosure 0 1
-head 49 671ed770202dfc6df3bd59cdb5a421a6c730cef726b952857a69ef2b9eb6bae0
+49 hooks.received 3419b20160c869d4fcb02f01419aa49a2a65ccc013eac653a69d2aba120eb4b8
+range field arrived_utc 0 9223372036854775807
+range field byte_count 0 1048576
+range field product 1 2
+head 50 8189671608aa790e67dd1ad36f60fd75292c823cfa1e42a6c17174df7310ffaa

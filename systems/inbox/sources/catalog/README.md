@@ -1,9 +1,10 @@
 # inbox.sources catalog
 
 The catalog of the `sources` subsystem of `systems/inbox` (system 8, scope 2, kinds from 8192).
-All 49 entries are external and consumed. It imports `clock_library` (`lib/mod/clock/catalog`),
+All 50 entries are external and consumed. It imports `clock_library` (`lib/mod/clock/catalog`),
 `io_library` (`lib/mod/io/catalog`), `outcall_library` (`lib/mod/outcall/catalog`),
-`call_library` (`lib/mod/call/catalog`), and `declare_library` (`lib/mod/declare/catalog`).
+`call_library` (`lib/mod/call/catalog`), `declare_library` (`lib/mod/declare/catalog`), and
+`hooks_library` (`lib/mod/hooks/catalog`).
 No own entry carries a secret, a raw chat id, a reviewer display name, or any comment/message text byte.
 Only `sources.reviews_page` carries a variable text tail (the percent-encoded opaque pagination cursor, up to 1,024 B).
 
@@ -38,7 +39,7 @@ Design source: [docs/posting/reading.md](../../../../docs/posting/reading.md).
 | 22 | 8214 | `sources.reviews_page` | 32+tail | Percent-encoded `nextPageToken` tail (max 1024 B), pending newest timestamp, page index (0..3), and running counts |
 | 23 | 8215 | `sources.reviews_mark` | 24 | `mark_utc` (0..`INT64_MAX`), `mark_nanos` (0..999999999), `call`, `channel` (1..16) |
 | 24 | 8216 | `io.blob_stored` | 56 | From `io_library` (slot 5 of `outcall.queue`) |
-| 25 | 8217 | `sources.hook_received` | 48 | `blob_hash[32]`, `arrived_utc`, `byte_count`, `product` (1..2) |
+| 25 | 8217 | `sources.hook_received` | 48 | Unused (append-only): `blob_hash[32]`, `arrived_utc`, `byte_count`, `product` (1..2) |
 | 26 | 8218 | `sources.hook_settings` | 16+records | `dm_window_s`, `comment_window_s`, up to 8 `(account_hash[32], product)` |
 | 27 | 8219 | `sources.hook_seen` | 88 | `ext_id_hash`, `thread_key_hash`, `item_utc`, `window_closes_utc`, `channel`, `no_text`, `edited` |
 | 28 | 8220 | `sources.hook_ended` | 56 | `blob_hash[32]`, counts (`accepted`, `no_text`, drops, `cut`), `product` |
@@ -62,6 +63,10 @@ Design source: [docs/posting/reading.md](../../../../docs/posting/reading.md).
 | 46 | 8238 | `sources.recipient_blob_long` | 104 | Outlet: matches `mail.recipient_blob_long`; `blob_bytes` `1..128` |
 | 47 | 8239 | `sources.send_wanted_long` | 160 | Input: matches `mail.send_wanted_long`; `recipient_blob_bytes` `1..128` |
 | 48 | 8240 | `sources.send_wanted_page` | 168 | Input: matches `mail.send_wanted_page`; adds `window_closes_utc` |
+| 49 | 8241 | `hooks.received` | 48 | From `hooks_library`; input of `hooks_in`, same layout as `sources.hook_received` |
+
+`hooks.received` at index 49 is the library entry the inbox system uses as the webhook input.
+`hooks_in` reads it instead of the unused `sources.hook_received` at index 25.
 
 ## Allow-list hashing
 

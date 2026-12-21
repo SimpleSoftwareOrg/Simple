@@ -274,20 +274,20 @@ static void club_inbox_test_audit(ctest_t *test) {
 static void club_inbox_test_check_routes(ctest_t *test) {
     for (uint16_t index = 0; index < club_application.route_count; index++) {
         const ev_route *route = &club_application.routes[index];
-        if (route->from == CLUB_INBOX) CHECK(test, route->from_kind != SOURCES_HOOK_RECEIVED);
-        if (route->into == CLUB_INBOX) CHECK(test, route->into_kind != SOURCES_HOOK_RECEIVED);
+        if (route->from == CLUB_INBOX) CHECK(test, route->from_kind != SOURCES_HOOKS_RECEIVED);
+        if (route->into == CLUB_INBOX) CHECK(test, route->into_kind != SOURCES_HOOKS_RECEIVED);
     }
 }
 
 static void club_inbox_test_check_bindings(ctest_t *test) {
     for (uint16_t index = 0; index < CLUB_BINDINGS; index++) {
-        if (club_bindings[index].system == CLUB_INBOX) CHECK(test, club_bindings[index].kind != SOURCES_HOOK_RECEIVED);
+        if (club_bindings[index].system == CLUB_INBOX) CHECK(test, club_bindings[index].kind != SOURCES_HOOKS_RECEIVED);
     }
 }
 
 static void club_inbox_test_check_outlets(ctest_t *test) {
     for (uint16_t index = 0; index < club_application.systems[CLUB_INBOX]->outlet_count; index++) {
-        CHECK(test, club_application.systems[CLUB_INBOX]->outlets[index].kind != SOURCES_HOOK_RECEIVED);
+        CHECK(test, club_application.systems[CLUB_INBOX]->outlets[index].kind != SOURCES_HOOKS_RECEIVED);
     }
 }
 

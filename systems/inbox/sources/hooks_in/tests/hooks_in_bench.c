@@ -30,7 +30,7 @@ static const ev_subsystem hooks_in_subsystem = {
     .name = "sources", .catalog = &sources_catalog, .instances = hooks_in_instances, .instance_count = 1};
 
 static const ev_kind_ref hooks_in_inputs[] = {
-    {SOURCES_HOOK_RECEIVED, &sources_hook_received_entry},
+    {SOURCES_HOOKS_RECEIVED, &hooks_received_entry},
 };
 
 static const unsigned char *hooks_in_bench_blob_lookup(void *context, const unsigned char *hash, uint32_t *bytes) {
@@ -107,7 +107,7 @@ bool hooks_in_bench_set_one_account(uint8_t product, const char *account_id) {
 }
 
 bool hooks_in_bench_deliver(const hooks_in_bench_delivery *spec, uint8_t out_hash[SOURCES_HASH_BYTES]) {
-    sources_hook_received event;
+    hooks_received event;
     evtest_event wrapped;
     if (spec == NULL) return false;
     memset(&event, 0, sizeof event);
@@ -121,7 +121,7 @@ bool hooks_in_bench_deliver(const hooks_in_bench_delivery *spec, uint8_t out_has
     event.arrived_utc = spec->arrived_utc;
     event.byte_count = spec->claimed_bytes;
     event.product = spec->product;
-    wrapped = (evtest_event){.kind = SOURCES_HOOK_RECEIVED, .len = sizeof event, .payload = &event,
+    wrapped = (evtest_event){.kind = SOURCES_HOOKS_RECEIVED, .len = sizeof event, .payload = &event,
                              .time_us = spec->arrived_utc * 1000000, .stored = false};
     return evtest_kit_step(&hooks_in_kit_store, &wrapped) == EVTEST_OK;
 }

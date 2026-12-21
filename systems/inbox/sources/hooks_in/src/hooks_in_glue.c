@@ -6,7 +6,7 @@
 
 static void hooks_in_thunk_received(const ev_view *view, const ev_head *head,
                                     const unsigned char *payload, ev_out *out) {
-    sources_hook_received event;
+    hooks_received event;
     memcpy(&event, payload, sizeof event);
     hooks_in_on_received(view, head, &event, out);
 }
@@ -48,8 +48,8 @@ static const ev_emit hooks_in_received_emits[] = {
 };
 
 static const ev_handler hooks_in_handlers[] = {
-    {.kind = SOURCES_HOOK_RECEIVED, .least = sizeof(sources_hook_received),
-     .entry = &sources_hook_received_entry, .handle = hooks_in_thunk_received,
+    {.kind = SOURCES_HOOKS_RECEIVED, .least = sizeof(hooks_received),
+     .entry = &hooks_received_entry, .handle = hooks_in_thunk_received,
      .emits = hooks_in_received_emits, .emit_count = 6},
 };
 

@@ -177,7 +177,7 @@ bool hooks_in_parse_body(const hooks_in_book *book, hooks_in_parse_work *work, c
 bool hooks_in_seen_in_work(const hooks_in_parse_work *work, const uint8_t ext_id_hash[SOURCES_HASH_BYTES]);
 
 void hooks_in_on_received(const ev_view *view, const ev_head *head,
-                          const sources_hook_received *event, ev_out *out);
+                          const hooks_received *event, ev_out *out);
 
 void hooks_in_book_on_settings(void *state, const ev_head *head, const sources_hook_settings *event,
                                ev_bytes tail);
