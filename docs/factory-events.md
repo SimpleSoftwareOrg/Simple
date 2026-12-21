@@ -150,10 +150,10 @@ Every default below not covered by Decisions 1–14 is labelled **proposed defau
    - *Option A:* stop storing further chunks for that stream, set `output_truncated` bit 0/1, and continue draining stdout/stderr so the child completes cleanly. *Cost:* child keeps running if it only meant to be noisy.
    - *Option B:* kill the child when the chunk cap is hit (adding a `cap_policy` bit to `proc.start_wanted`). *Cost:* one more field to agree on with #284, and risks aborting a run that produced verbose logs.
 
-8. **Initial cap of 32 concurrent runs.** *(proposed default (agent): 32, tunable at init per `AGENTS.md:11`.)*
-   No benchmark yet backs 32.
+8. **Initial cap of 4 concurrent runs.** *(proposed default (agent): 4, tunable at init per `AGENTS.md:11`.)*
+   No benchmark yet backs 4.
    - *Risk (review):* 32 containers of agents need tens to hundreds of GB of RAM. Built literally, this can overcommit the host. The cap should come from host memory (Option B) or start small.
-   - *Option A:* start at 32 concurrent active runs (container/process memory and disk permitting). *Cost:* may overcommit small hosts or underuse large ones.
+   - *Option A:* start at 4 concurrent active runs (container/process memory and disk permitting). *Cost:* may overcommit small hosts or underuse large ones.
    - *Option B:* size from host RAM/CPU at startup via init config. *Cost:* same catalog layout, operator must supply the cap explicitly.
 
 9. **Explicit "not started" refusal answer at the run border.** *(proposed default (agent): Option A — `proc.start_refused` is laid out provisionally below.)*
@@ -252,8 +252,8 @@ Checked item by item against issue #284's quoted process-driver requirements:
 
 | Priority | Verdict | Code | Triggering input |
 |---:|---|---:|---|
-| 1 | `timeout` | 8 | `proc.timed_out` (driver ended the process at deadline) |
-| 2 | `crashed` | 9 | `proc.unknown`, `run.lost`, `proc.start_refused`, `proc.exited` with `term_kind == 2` (signal), or non-zero `exit_code` with no harness result line in the last output chunk |
+| 1 | `timeout` | 8 | `proc.timed_out` (driver ended the process at deadline), or `proc.killed` with `reason == 2` (`timeout_policy`) |
+| 2 | `crashed` | 9 | `proc.unknown`, `run.lost`, `proc.start_refused` (except `reason == 1`, `at_limit`, which requeues the task), `proc.exited` with `term_kind == 2` (signal), or non-zero `exit_code` with no harness result line in the last output chunk |
 | 3 | `auth` | 6 | Harness result code in the last output chunk reports authentication failure |
 | 4 | `quota` | 7 | Harness result code in the last output chunk reports quota / rate-limit exhaustion |
 | 5 | `needs_wider_scope` | 3 | A path in `result.files_changed` lies outside the task's allowed path list (where that list is carried: [OQ 17](#open-questions)) |
@@ -262,6 +262,8 @@ Checked item by item against issue #284's quoted process-driver requirements:
 | 8 | `checks_failed` | 2 | `result.checks_recorded.overall` is `2 failed`, `3 error`, or `4 timed_out` (hop limit not yet reached) |
 | 9 | `done` | 1 | None of the above matched; patch is non-empty and checks passed (`overall == 1`) |
 
+A start refused at the run limit (`proc.start_refused` with `reason == 1`, `at_limit`) gets no `run.verdict`: the run is withdrawn and its task stays `queued`.
+
 ## Capacities
 
 Static memory requires every table to have a declared cap and a defined behaviour when full (`docs/architecture.md:325-334`). Initial capacities below are tunable at init (`AGENTS.md:11`) and not hardcoded into catalog layouts:
@@ -269,7 +271,7 @@ Static memory requires every table to have a declared cap and a defined behaviou
 | Resource | Initial cap | At the cap | One past the cap |
 |---|---|---|---|
 | Tasks held in state (`factory.task`) | **4,096** live slots (freeing rule: [OQ 14](#open-questions)) | New task accepted | Emit `task.refused` with `reason = 1` (`capacity_tasks`); no state allocated, no run started |
-| Runs held at once (`factory.run` / process driver) | **32** concurrent active runs ([OQ 8](#open-questions)) | 32nd run starts normally | Do not emit `proc.start_wanted`; task stays in `queued` until a slot frees. A driver at its own limit emits `proc.start_refused` (`reason = 1`, `at_limit`), never `proc.unknown`. On restart, orphaned children of old `starts` are stopped before any new run starts (Decision 7) |
+| Runs held at once (`factory.run` / process driver) | **4** concurrent active runs ([OQ 8](#open-questions)) | 4th run starts normally | Do not emit `proc.start_wanted`; task stays in `queued` until a slot frees. A driver at its own limit emits `proc.start_refused` (`reason = 1`, `at_limit`), never `proc.unknown`. On restart, orphaned children of old `starts` are stopped before any new run starts (Decision 7) |
 | Output chunks per run (`proc.output_stored`) | **4,096** chunks per stream (`output_limit_chunks`; stdout and stderr counted separately; up to 8 GiB per run at 1 MiB max chunk size, usually capped lower by `output_limit_bytes`) | Chunk stored and `proc.output_stored` emitted | Stop storing further chunks for that stream, set bit 0/1 in terminal `output_truncated`; continue draining or kill per [OQ 7](#open-questions) |
 | Outcall queue (`outcall.queue`) | **16** wants per subsystem, **8** services (`lib/mod/outcall/README.md:136-137`) | Want queued | `outcall.done` (`LIMITED`) at once; polling many PRs must pace itself |
 | Open blob streams in `lib/drv/blobs` | **8** (`BLOBS_STREAMS`, `lib/drv/blobs/README.md:110`) | Opened | First part answered `IO_STORED_LIMIT` (`outcome = 2`, `lib/drv/blobs/README.md:137`) |
@@ -285,7 +287,7 @@ Every request that crosses a border lists all events that can answer it, includi
 | `task.asked` | Client / edge | `factory.task` | `task.created` or `task.refused` | N/A (input event) | N/A (handled synchronously) |
 | `proc.start_wanted` | `factory.run` | Process driver (#284) | `proc.start_refused` (known not started), OR `proc.started`, `proc.output_stored` (0..N), then at most one of `proc.exited`, `proc.killed`, `proc.timed_out`, `proc.unknown` | Proposed: `proc.unknown` (`reason = 1`); child **never** started | `factory.run` emits **`run.lost`** (`reason = 1` restarted / `2` deadline); driver stops old-`starts` children before any new run starts |
 | `proc.kill_wanted` | `factory.run` | Process driver (#284) | At most one of `proc.killed`, `proc.exited`, `proc.timed_out`, `proc.unknown` | Proposed: `proc.unknown` (`reason = 1`); signal **never** re-sent | `factory.run` emits **`run.lost`** (`reason = 1` / `2`); late driver events ignored |
-| `result.checks_asked` | `factory.result` | `factory.run` → `proc` driver | `result.checks_recorded` (from check `proc` run's terminal event & output blob) | Covered by `proc.start_wanted` `again` rule | `run.lost` ends the check run; `result.checks_recorded` (`overall = 3 error`) closes the wait |
+| `result.checks_asked` | `factory.result` | `factory.run` → `proc` driver | `result.checks_recorded` (from check `proc` run's terminal event & output blob) | Covered by `proc.start_wanted` `again` rule | `run.lost` ends the check run; `result.checks_recorded` (`overall = 3 error`) closes the wait; a start refused with `reason == 1`, `at_limit`, is requeued, not closed as `overall = 3 error` |
 | `result.review_asked` | `factory.result` | `factory.run` → `proc` driver | `result.review_recorded` (from review `proc` run's terminal event & output blob) | Covered by `proc.start_wanted` `again` rule | `run.lost` ends the review run; `result.review_recorded` (`outcome = 3 lost`) closes the wait |
 | `scm.commit_wanted` | `factory.git` | `scm` driver | At most one `scm.committed` (`1 ok`, `2 failed`, `3 unknown`) | Proposed: `scm.committed` (`outcome = 3`, `unknown`); commit **never** re-run | `factory.git` emits **`git.commit_lost`** (`reason = 1` / `2`); late `scm.committed` ignored |
 | `scm.push_wanted` | `factory.git` | `scm` driver | At most one `scm.pushed` (`0 accepted`, `1 not_accepted`, `2 unknown`, `3 not_started`) | Proposed: `scm.pushed` (`outcome = 2`, `exchanged = 1`); push **never** re-run | `factory.git` emits **`git.push_lost`** (`reason = 1` / `2`); late `scm.pushed` ignored |
@@ -451,7 +453,7 @@ Every entry uses little-endian fixed-width scalars, no pointers, explicit zeroed
 | 62 | `program_bytes` | `u16` | 2 | `part` | `1..64`; tail part 1 (name from driver's declared allowlist) |
 | 64 | `cwd_bytes` | `u16` | 2 | `part` | `0..256`; tail part 2 (work-tree handle, the same value as `scm.*.work_tree`; no credentials) |
 | 66 | `cred_ref_bytes` | `u16` | 2 | `part` | `0..128`; tail part 3 (credential id only; must be `0` for agent runs, Decision 10) |
-| 68 | `args_bytes` | `u32` | 4 | `part` | `0..64976`; tail part 4 (NUL-separated arguments; no credentials, Decision 10) |
+| 68 | `args_bytes` | `u32` | 4 | `part` | `0..64976`; tail part 4 (NUL-terminated arguments; no credentials, Decision 10) |
 | 72 | `stream_mask` | `u8` | 1 | `plain` | `0..3`: bit 0 stdout, bit 1 stderr |
 | 73 | `reserved` | `u8[7]` | 7 | `reserved` | zero |
 
@@ -703,7 +705,7 @@ Every entry uses little-endian fixed-width scalars, no pointers, explicit zeroed
 | 32 | `findings_hash` | `u8[32]` | 32 | `plain` | SHA-256 of the review run's last stdout chunk (`proc.output_stored.hash`), which holds the findings (zeros when `findings_count == 0` or `outcome != 1`) |
 | 64 | `findings_bytes` | `u64` | 8 | `plain` | byte size of findings blob |
 | 72 | `findings_count` | `u32` | 4 | `plain` | number of findings |
-| 76 | `outcome` | `u8` | 1 | `plain` | `1..3`: 1 recorded (findings blob stored), 2 failed (review run ended without a findings blob: non-zero exit, signal, timeout or refused), 3 lost (`run.lost`) |
+| 76 | `outcome` | `u8` | 1 | `plain` | `1..3`: 1 recorded (findings blob stored), 2 failed (review run ended without a findings blob: non-zero exit, signal or timeout; a start refused with `reason == 1`, `at_limit`, is requeued, not failed), 3 lost (`run.lost`) |
 | 77 | `reserved` | `u8[3]` | 3 | `reserved` | zero |
 
 ---
