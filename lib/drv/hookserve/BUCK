@@ -1,0 +1,76 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "hookserve",
+    srcs = [
+        "src/hookserve_answer.c",
+        "src/hookserve_port.c",
+        "src/hookserve_request.c",
+        "src/hookserve_secret.c",
+        "src/hookserve_slots.c",
+        "src/hookserve_store.c",
+    ],
+    headers = [
+        "hookserve.h",
+        "src/hookserve_internal.h",
+    ],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//lib/base/ports:ports",
+        "//lib/drv/blobs:blobs",
+        "//lib/drv/hooks:hooks",
+        "//lib/drv/loop:loop",
+        "//lib/drv/secrets:secrets",
+        "//lib/io/posix_listen:posix_listen",
+        "//lib/mod/hooks/catalog:catalog",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "hookserve_kit",
+    srcs = [
+        "tests/fixture.c",
+        "tests/fixture_app.c",
+        "tests/fixture_ask.c",
+        "tests/fixture_net.c",
+    ],
+    headers = ["tests/fixture.h"],
+    deps = [
+        "//lib/base/core:core",
+        "//lib/base/ports:ports",
+        "//lib/fmt/hmac:hmac",
+        "//lib/fmt/sha256:sha256",
+    ],
+    exported_deps = [
+        ":hookserve",
+        "//lib/drv/blobs:blobs",
+        "//lib/drv/secrets:secrets",
+        "//lib/mod/hooks/catalog:catalog",
+        "//lib/mod/io/catalog:catalog",
+        "//lib/rt/evhost:evhost",
+        "//lib/sim/simclock:simclock",
+        "//lib/sim/simfs:simfs",
+        "//lib/sim/simrng:simrng",
+    ],
+    visibility = ["//lib/drv/hookserve/..."],
+)
+
+_DEPS = [
+    ":hookserve",
+    ":hookserve_kit",
+]
+
+c_test(name = "hookserve_good_test", srcs = ["tests/hookserve_good_test.c"], deps = _DEPS)
+
+c_test(name = "hookserve_refusal_test", srcs = ["tests/hookserve_refusal_test.c"], deps = _DEPS)
+
+c_test(name = "hookserve_timeout_test", srcs = ["tests/hookserve_timeout_test.c"], deps = _DEPS)
+
+c_test(name = "hookserve_limit_test", srcs = ["tests/hookserve_limit_test.c"], deps = _DEPS)
+
+c_test(name = "hookserve_retry_test", srcs = ["tests/hookserve_retry_test.c"], deps = _DEPS)
+
+c_test(name = "hookserve_handshake_test", srcs = ["tests/hookserve_handshake_test.c"], deps = _DEPS)
+
+c_test(name = "hookserve_init_test", srcs = ["tests/hookserve_init_test.c"], deps = _DEPS)
