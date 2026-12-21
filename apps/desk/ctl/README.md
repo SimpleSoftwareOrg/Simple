@@ -1,0 +1,40 @@
+# apps/desk/ctl: desk settings applier, status file, spool and observer
+
+`apps/desk/ctl` applies loaded desk settings to the event log, renders and writes the worker status file, processes
+the control spool, and observes driver and work events for status. It performs no allocation.
+
+## Playbook checks and local screen checks
+
+After a settings file parses and its playbook converts, `desk_ctl_settings_load` calls
+`desk_ctl_playbook_crops_ok`. Before any playbook event is pushed, every listed crop blob in
+`desk_ctl_parsed.crop_blobs`, including a control's crop blob, is looked up with `blobs_window` on the app blob store.
+No blob byte is copied. A missing blob, or one whose length is not the expected `width * height * 3`, refuses the
+whole playbook on the settings refusal path: `settings_errors` increments, `settings_error_line` is `0`, and
+`settings_error_reason` is `crop_blob_missing:<hash>` or `crop_blob_size:<hash>` with the blob hash in lowercase hex.
+Nothing of that playbook is pushed.
+
+When the active playbook has at least one local screen check record, `desk_ctl_playbook_checks_sync` pushes
+`work.screen_checks_loaded` after `work.playbook_loaded` and `work.playbook_mods_set` when those differ, and before
+`work.readback_loaded`. It reads `verify_client`'s loaded set through `verify_client_checks_loaded` and pushes again
+after a restart when the loaded set is missing or names another playbook hash. A restart with the same loaded set
+pushes nothing, and a playbook with no local record pushes no such event. The packed event fits `pack_buf` (at most
+`40 + 128 * 48` bytes).
+
+## Other responsibilities
+
+`desk_ctl_apply_next_setting` pushes one differing setting event per call. `desk_ctl_render_status` and
+`desk_ctl_maybe_write_status` write the status file at most once per `1000` ms. `desk_ctl_process_spool` reads control
+requests and applies `work.site_cleared`, `work.site_rested`, or `work.site_enabled_set`. `desk_ctl_observe` notes
+refusal and control outcomes for status.
+
+## Limits and failure cases
+
+Settings file `32768` bytes, lines `160` bytes, status file `8192` bytes, at most `192` crop blobs and `128` screen
+check records. Every stored count is bounds-checked before use. Unknown, malformed, or unauthorized input changes
+nothing and is counted or refused in status.
+
+## Tests
+
+`tests/desk_ctl_status_test.c` covers status facts, refusal windows, site truncation, and old status lines.
+`apps/desk/root/tests/desk_root_playbook_checks_test.c` covers crop blob loading and refusal, event order, restart,
+old logs, and a playbook without local checks.

@@ -191,6 +191,24 @@ c_test(
     deps = [":parse_bench"],
 )
 
+c_test(
+    name = "gbp_common_refusal_test",
+    srcs = ["tests/gbp_common_refusal_test.c"],
+    deps = [":gbp_common"],
+)
+
+c_test(
+    name = "gbp_request_refusal_test",
+    srcs = ["tests/gbp_request_refusal_test.c"],
+    deps = [":req_bench"],
+)
+
+c_test(
+    name = "gbp_parse_refusal_test",
+    srcs = ["tests/gbp_parse_refusal_test.c"],
+    deps = [":parse_bench"],
+)
+
 c_fuzz(
     name = "gbp_parse_fuzz",
     srcs = ["tests/gbp_parse_fuzz.c"],

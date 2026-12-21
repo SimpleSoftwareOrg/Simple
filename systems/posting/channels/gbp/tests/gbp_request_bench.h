@@ -67,6 +67,7 @@ bool gbp_bench_holds(const void *bytes, size_t count, const char *needle);
 bool gbp_bench_str_is(core_str_t text, const char *want);
 
 bool gbp_bench_open(void);
+void gbp_bench_set_small_scratch(bool enabled);
 void gbp_bench_seed(const gbp_post_input *input, bool with_ids, bool approved);
 void gbp_bench_fill_pub(outcall_go *outgoing);
 evtest_rc gbp_bench_step_go(const outcall_go *outgoing);

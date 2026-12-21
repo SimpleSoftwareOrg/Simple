@@ -146,6 +146,18 @@ c_test(
     deps = [":bench"],
 )
 
+c_test(
+    name = "telegram_request_refusal_test",
+    srcs = ["tests/telegram_request_refusal_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "telegram_parse_refusal_test",
+    srcs = ["tests/telegram_parse_refusal_test.c"],
+    deps = [":bench"],
+)
+
 c_fuzz(
     name = "telegram_parse_fuzz",
     srcs = ["tests/telegram_parse_fuzz.c"],

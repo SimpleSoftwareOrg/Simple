@@ -136,6 +136,36 @@ c_test(
     deps = [":bench", "//lib/rt/evtest:evtest"],
 )
 
+c_test(
+    name = "reviews_in_refusal_request_test",
+    srcs = ["tests/reviews_in_refusal_request_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "reviews_in_refusal_answer_test",
+    srcs = ["tests/reviews_in_refusal_answer_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "reviews_in_refusal_driver_test",
+    srcs = ["tests/reviews_in_refusal_driver_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "reviews_in_refusal_input_test",
+    srcs = ["tests/reviews_in_refusal_input_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "reviews_in_refusal_event_test",
+    srcs = ["tests/reviews_in_refusal_event_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
 c_fuzz(
     name = "reviews_in_parse_fuzz",
     srcs = ["tests/reviews_in_parse_fuzz.c"],

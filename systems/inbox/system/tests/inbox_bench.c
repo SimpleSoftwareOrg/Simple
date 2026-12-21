@@ -217,7 +217,7 @@ bool inbox_bench_set_hook_settings(inbox_bench *bench, const inbox_bench_hook_cf
 }
 
 bool inbox_bench_deliver_hook(inbox_bench *bench, const inbox_bench_hook_spec *spec) {
-    sources_hook_received event;
+    hooks_received event;
     uint32_t body_len = 0;
     const char *text = spec->body != NULL ? spec->body : "";
     if (!bench_size_u32(strlen(text), INBOX_BENCH_BLOB_BYTES_MAX, &body_len)) return false;
@@ -227,7 +227,7 @@ bool inbox_bench_deliver_hook(inbox_bench *bench, const inbox_bench_hook_spec *s
     event.arrived_utc = bench_wall_sec(bench);
     event.byte_count = spec->override_bytes != 0 ? spec->claimed_bytes : body_len;
     event.product = spec->product;
-    return inbox_bench_step(bench, SOURCES_HOOK_RECEIVED, &event, sizeof event) == EVSTEP_DONE;
+    return inbox_bench_step(bench, SOURCES_HOOKS_RECEIVED, &event, sizeof event) == EVSTEP_DONE;
 }
 
 bool inbox_bench_hook_seen_at(const inbox_bench *bench, uint32_t occur, sources_hook_seen *out_seen) {

@@ -31,14 +31,14 @@ static bool inbox_dm_actor_set_hook_settings(void) {
 static bool inbox_dm_actor_deliver(void) {
     uint8_t body_hash[32];
     uint32_t body_len = 0U;
-    sources_hook_received received;
+    hooks_received received;
     if (!actor_bench_put_blob(inbox_dm_actor_body, body_hash, &body_len)) return false;
     memset(&received, 0, sizeof received);
     memcpy(received.blob_hash, body_hash, 32U);
     received.arrived_utc = ACTOR_BASE_UTC;
     received.byte_count = body_len;
     received.product = SOURCES_HOOK_PRODUCT_PAGE;
-    return actor_bench_push(SOURCES_HOOK_RECEIVED, &received, sizeof received);
+    return actor_bench_push(SOURCES_HOOKS_RECEIVED, &received, sizeof received);
 }
 
 static bool inbox_dm_actor_open(uint8_t out_thread[16]) {

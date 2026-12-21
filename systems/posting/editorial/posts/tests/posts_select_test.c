@@ -103,23 +103,10 @@ static void t_why_not_approvable_reports_reason_codes(ctest_t *test) {
     CHECK_EQ_U64(test, posts_why_not_approvable(&test_state, missing_id, 0), 6);
 }
 
-static void t_reason_text_maps_every_code_to_plain_sentence(ctest_t *test) {
-    CHECK_EQ_STR(test, posts_reason_text(0), "ok");
-    CHECK_EQ_STR(test, posts_reason_text(1), "posts list is full");
-    CHECK_EQ_STR(test, posts_reason_text(2), "channel must be between 1 and 16");
-    CHECK_EQ_STR(test, posts_reason_text(3), "text exceeds 8192 bytes");
-    CHECK_EQ_STR(test, posts_reason_text(4), "too many images (max 4)");
-    CHECK_EQ_STR(test, posts_reason_text(5), "source event has a cut field and cannot be approved");
-    CHECK_EQ_STR(test, posts_reason_text(6), "transition is not allowed for the current post state");
-    CHECK_EQ_STR(test, posts_reason_text(7), "request violates an editorial rule");
-    CHECK_EQ_STR(test, posts_reason_text(99), "unknown rejection reason");
-}
-
 CTEST_SUITE("posts_select",
             {"find_text_and_note_of_post", t_find_text_and_note_of_post},
             {"posts_for_event_groups_matching_posts", t_posts_for_event_groups_matching_posts},
             {"waiting_approval_is_oldest_first_and_paginated", t_waiting_approval_is_oldest_first_and_paginated},
             {"approved_or_scheduled_selector_filters_and_pages",
              t_approved_or_scheduled_selector_filters_and_pages},
-            {"why_not_approvable_reports_reason_codes", t_why_not_approvable_reports_reason_codes},
-            {"reason_text_maps_every_code_to_plain_sentence", t_reason_text_maps_every_code_to_plain_sentence})
+            {"why_not_approvable_reports_reason_codes", t_why_not_approvable_reports_reason_codes})

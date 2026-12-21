@@ -6,6 +6,7 @@ c_library(
     headers = ["chan_sync.h"] + glob(["src/*.h"]),
     deps = [
         "//lib/rt/evcontract:evcontract",
+        "//systems/posting/channels/chan_sync_fold:chan_sync_fold",
     ],
     exported_deps = [
         "//systems/posting/channels/chan_sync_base:chan_sync_base",

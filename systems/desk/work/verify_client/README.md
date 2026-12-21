@@ -108,7 +108,8 @@ that the ask events do not carry, so their request build refuses and those quest
 
 `verify_client_local_asked`, `verify_client_local_matched`, `verify_client_local_model`,
 `verify_client_local_no` and `verify_client_local_run_id` report the active or last run's local check
-counters and run id.
+counters and run id. `verify_client_checks_loaded` reports the loaded check set's playbook hash and
+whether a valid set is loaded.
 
 ## Files
 
@@ -119,6 +120,7 @@ counters and run id.
 | `src/verify_client_fold.c` | folds of asks, timeout, ticks, outcall want/go/answered/done, restart |
 | `src/verify_client_local.c` | local check folds and handler, pending request, counters, run started |
 | `src/verify_client_select.c` | local check counter selectors |
+| `src/verify_client_select_checks.c` | loaded check set playbook hash selector |
 | `src/verify_client_on.c` | ask, go and answer handlers, request and reply building |
 | `src/verify_client_glue.c` | descriptor, thunks, emit helpers |
 | `tests/verify_client_bench.*` | two-module bench with the scripted codec and made-up envelope |

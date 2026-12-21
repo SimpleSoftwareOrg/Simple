@@ -25,7 +25,7 @@ Tool row counts are counted from `mail_inbox_rows` (19 rows) and `sources_submit
 | `mail/mail_actor` | `mail` | - | 0 | Pure outbound gatekeeper: re-checks approved replies, emits send wanted/cancel/refused or unsupported; fuzz |
 | `mail/mail_bridge` | `mail` | - | 0 | Pure bridge between mail and sources events, with a 32-entry window ring |
 | `mail/waiting_summary` | `mail` | - | 0 | Pure waiting message count, oldest arrival, and pending reply count emitter; fuzz target |
-| `sources/catalog` | `sources` (2) | 49 | 6 | Catalog `inbox.sources`, libraries `clock`, `io`, `outcall`, `call`, `declare`, lock, tests |
+| `sources/catalog` | `sources` (2) | 50 | 6 | Catalog `inbox.sources`, libraries `clock`, `io`, `outcall`, `call`, `declare`, `hooks`, lock, tests |
 | `sources/telegram_in` | `sources` | - | 0 | Pure Telegram Bot API polling, request codec, streaming JSON parser; fuzz target |
 | `sources/telegram_send` | `sources` | - | 0 | Pure Telegram Bot API reply sender using `outcall.request_blobs`, answer parser; fuzz target |
 | `sources/reviews_in` | `sources` | - | 0 | Pure business profile review polling with token refresh, parser; fuzz target |
@@ -114,7 +114,7 @@ means `telegram_send`, `reviews_send`, and `hooks_send`.
 | `sources.chat_removed` | `sources_setup`, host | `telegram_in` fold |
 | `sources.settings_set` | `sources_setup`, host | `telegram_in` fold |
 | `sources.reviews_settings` | `sources_setup`, host | `reviews_in` fold |
-| `sources.hook_received` | webhook driver (not linked) or host | `hooks_in` handler |
+| `hooks.received` | webhook driver (not linked) or host | `hooks_in` handler |
 | `sources.hook_settings` | `sources_setup`, host | `hooks_in` fold |
 | `sources.submit_settings` | `sources_setup`, host | `submit_ask` fold, `sources_setup` fold |
 | `mail.receive_window` | `mail.bridge` from `sources.message_window` | `mail.messages` fold, `replies` fold |
@@ -133,8 +133,8 @@ means `telegram_send`, `reviews_send`, and `hooks_send`.
 
 ## What is external
 
-- All 61 `inbox.mail` entries, all 49 `inbox.sources` entries, and all 7 `inbox.foreign` entries are `EV_EXTERNAL`.
-- Catalog entry counts are `inbox.mail` 61, `inbox.sources` 49, and `inbox.foreign` 7; tool row counts are 19 in
+- All 61 `inbox.mail` entries, all 50 `inbox.sources` entries, and all 7 `inbox.foreign` entries are `EV_EXTERNAL`.
+- Catalog entry counts are `inbox.mail` 61, `inbox.sources` 50, and `inbox.foreign` 7; tool row counts are 19 in
   `mail_inbox_rows` and 6 in `sources_submit_rows` (25 rows in the club tables).
 - `mail.waiting_summary` is an external outlet that an application may route to another system. Its counts reveal
   only that messages exist, which is why the receiving side must show them to owners only.
@@ -220,8 +220,9 @@ An application must also:
 
 - The public webhook endpoint is not linked into `inbox` or the club. `lib/drv/hooks` (request decision),
   `lib/drv/hookserve` (listener driver), and `lib/mod/hooks/catalog` (`hooks.received`, layout equal to
-  `sources.hook_received`) exist, but `inbox.sources` does not import that library, club has no `ROOT_DRIVER_HOOKS`
-  row or route for `sources.hook_received`, and no listener starts without `--hooks-port` and a binding.
+  `sources.hook_received`) exist. `inbox.sources` imports that library and `hooks_in` reads `hooks.received`, but club
+  has no `ROOT_DRIVER_HOOKS` row or route for `hooks.received`, and no listener starts without `--hooks-port` and a
+  binding.
 - The per-text removable blob slicer driver, its removable store, and a sweep driver consuming `inbox_blob_fate`.
 - A dedicated ingest-only MCP caller class in `lib/mod/call` or `lib/mod/mcpserve`; `submit_ask` uses
   `CALL_CALLER_READER` (2) with an allow-listed worker hash.

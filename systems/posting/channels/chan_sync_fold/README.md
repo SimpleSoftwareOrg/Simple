@@ -1,0 +1,40 @@
+# posting.channels chan_sync_fold helper
+
+Pure state folds for the channel sync module in `systems/posting/channels/chan_sync`. They apply the channel
+`channels.started`, `channels.ended`, `channels.carousel_item_ready`, `channels.switch_set` records and the
+started, ended, carousel and switch events of subsystem `channels` to a caller's `chan_sync_book`. The module
+`chan_sync` includes `chan_sync_fold.h` and calls `chan_sync_book_on_*`; no event is emitted here and no state
+is owned here. The header defines `CHAN_SYNC_FOLD_CLASS_LISTING` and `CHAN_SYNC_FOLD_TWO_STEP_FLAG`; static
+assertions in `chan_sync` keep both equal to the editorial catalog constants.
+
+## What it folds
+
+- `chan_sync_book_on_switch_set`: person and channel bounds, `enabled` 0 or 1; clears refresh flags and an
+  auth-expired halt when switched on.
+- `chan_sync_book_on_started`: validates channel, service and operation; quota checks (zero pub id) set
+  `quota.call`; other calls find or allocate an item and record call, operation, attempt, step and flight phase;
+  token refresh sets `refresh_used`, clears `refresh_pending` and records the head time.
+- `chan_sync_book_on_carousel_item_ready`: looks up the publication item, requires a matching channel, adds the
+  item through `posting_media_carousel_ready_add` and advances the stage to the next carousel item or the
+  carousel container.
+- `chan_sync_book_on_ended`: records success or failure, re-arms `refresh_used` on an authorized answer, records a
+  live post in the quota ring, and applies the result to the item: live/refreshed free it, container ready keeps
+  its id up to 31 bytes and moves to publish, wait results schedule a retry or hold, unknown halts an
+  unauthorized channel and schedules a listing check, auth/terminal results halt or free the item.
+- `chan_sync_item_set_stage`: sets stage, step, operation and resets call, wait, fresh, checks and retry count.
+
+## Limits and failure cases
+
+- Out-of-range channel numbers, invalid event fields and unknown publication ids are ignored; the book is unchanged.
+- A remote id tail is clamped to 128 bytes for `last_ok_remote_id` and to 31 bytes for `container_id`.
+- Unknown reasons are clamped to `CHANNELS_UNKNOWN_RESTART`; steps above `CHANNELS_STEP_MAX` become
+  `CHANNELS_STEP_SINGLE`; failure streaks saturate at `UINT32_MAX` and retry counts at `UINT8_MAX`.
+- A listing item is kept for a check only while `checks_done < CHAN_SYNC_CHECKS_MAX`; otherwise it is freed.
+- No allocation, no writable static data, no I/O, no recursion.
+
+## Layout
+
+- `chan_sync_fold.h`: public fold declarations and included type headers.
+- `src/chan_sync_fold.c`: the folds and their helper functions.
+- `tests/chan_sync_fold_test.c`: direct tests of every fold function.
+- `tests/chan_sync_fold_fuzz.c`: fuzz target over arbitrary event and tail bytes.

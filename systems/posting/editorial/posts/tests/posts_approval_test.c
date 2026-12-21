@@ -190,34 +190,6 @@ static bool compute_v1_hash(const posts_draft_req *request, uint8_t out[EDITORIA
     return sha256_of(joined, sizeof joined, out);
 }
 
-static void t_content_hash_v2_matches_pinned_vector(ctest_t *test) {
-    static const uint8_t expected[32] = {
-        0xC3u, 0x19u, 0x43u, 0x86u, 0x69u, 0x06u, 0x26u, 0xD8u,
-        0xD1u, 0x0Du, 0x01u, 0xDAu, 0xF5u, 0xBBu, 0xC0u, 0x52u,
-        0xF3u, 0x66u, 0xD6u, 0xE7u, 0xFEu, 0x47u, 0x78u, 0xB5u,
-        0x14u, 0x39u, 0xD3u, 0x32u, 0xF5u, 0x71u, 0x01u, 0x49u
-    };
-    static const char addr[] = "https://media.club.example/e/v1.jpg";
-    char images[EDITORIAL_IMAGES_BYTES];
-    core_str_t urls[EDITORIAL_IMAGES_MAX];
-    posts_content_ref ref;
-    uint8_t actual[32];
-    memset(images, 0, sizeof images);
-    memset(urls, 0, sizeof urls);
-    test_set_image(images, 0, "poster");
-    urls[0] = (core_str_t){addr, 35u};
-    memset(&ref, 0, sizeof ref);
-    ref.text = "Tonight";
-    ref.text_bytes = 7u;
-    ref.image_count = 1u;
-    ref.images = images;
-    ref.image_urls = urls;
-    ref.lang[0] = 'e';
-    ref.lang[1] = 'n';
-    CHECK(test, posts_content_hash(&ref, actual));
-    CHECK_EQ_MEM(test, actual, 32, expected, 32);
-}
-
 static void t_image_url_change_invalidates_approval_and_blocks_schedule(ctest_t *test) {
     uint8_t post_id[16];
     uint8_t first_hash[32];
@@ -338,7 +310,6 @@ CTEST_SUITE("posts_approval",
             {"fold_rejects_corrupt_approval_hash_and_person_zero",
              t_fold_rejects_corrupt_approval_hash_and_person_zero},
             {"edit_refuses_mismatched_identity_or_revision", t_edit_refuses_mismatched_identity_or_revision},
-            {"content_hash_v2_matches_pinned_vector", t_content_hash_v2_matches_pinned_vector},
             {"image_url_change_invalidates_approval_and_blocks_schedule",
              t_image_url_change_invalidates_approval_and_blocks_schedule},
             {"post_content_hash_matches_approve_check", t_post_content_hash_matches_approve_check},

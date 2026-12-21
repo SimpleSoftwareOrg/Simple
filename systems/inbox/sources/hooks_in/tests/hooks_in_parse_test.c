@@ -64,6 +64,33 @@ static void t_page_message_yields_one_record_with_dm_window(ctest_t *test) {
     CHECK_EQ_U64(test, sizeof(hooks_in_test_ready), sizeof(mail_receive_message));
 }
 
+static void t_hooks_received_yields_the_same_message_record(ctest_t *test) {
+    static const char body[] =
+        "{\"object\":\"page\",\"entry\":[{\"id\":\"page_acct_101\",\"time\":1700000100,"
+        "\"messaging\":[{\"sender\":{\"id\":\"guest_901\"},\"recipient\":{\"id\":\"page_acct_101\"},"
+        "\"timestamp\":1700000123999,\"message\":{\"mid\":\"mid_hooks_entry\",\"text\":\"Hello desk\"}}]}]}";
+    static const char ext_preimage[] = "hook:dm:1:mid_hooks_entry";
+    uint8_t blob_hash[32];
+    uint8_t text_hash[32];
+    uint8_t sender_hash[32];
+    uint8_t ext_hash[32];
+    sources_message_ready ready;
+    CHECK(test, hooks_in_bench_open());
+    CHECK(test, hooks_in_bench_set_one_account(1, "page_acct_101"));
+    CHECK(test, hooks_in_bench_deliver_json(1, 1700000200, body, blob_hash));
+    CHECK(test, hooks_in_bench_read_ready(0, &ready));
+    CHECK(test, sha256_of("Hello desk", 10, text_hash));
+    CHECK(test, hooks_in_account_hash(core_str_from_cstr("guest_901"), sender_hash));
+    CHECK(test, sha256_of(ext_preimage, strlen(ext_preimage), ext_hash));
+    CHECK_EQ_U64(test, ready.channel, 3);
+    CHECK_EQ_U64(test, ready.text_bytes, 10);
+    CHECK_EQ_MEM(test, ready.text_hash, 32, text_hash, 32);
+    CHECK_EQ_MEM(test, ready.sender_hash, 32, sender_hash, 32);
+    CHECK_EQ_MEM(test, ready.thread_key_hash, 32, sender_hash, 32);
+    CHECK_EQ_MEM(test, ready.ext_id_hash, 32, ext_hash, 32);
+    CHECK_EQ_U64(test, hooks_in_bench_count_kind(SOURCES_HOOK_ENDED), 1);
+}
+
 static void t_page_comment_yields_one_record_with_comment_window(ctest_t *test) {
     static const char body[] =
         "{\"object\":\"page\",\"entry\":[{\"id\":\"page_acct_101\",\"time\":1700000500,"
@@ -180,6 +207,7 @@ static void t_attachment_only_emits_zero_text_with_flag(ctest_t *test) {
 
 CTEST_SUITE("hooks_in_parse",
             {"page_message_yields_one_record_with_dm_window", t_page_message_yields_one_record_with_dm_window},
+            {"hooks_received_yields_the_same_message_record", t_hooks_received_yields_the_same_message_record},
             {"page_comment_yields_one_record_with_comment_window",
              t_page_comment_yields_one_record_with_comment_window},
             {"instagram_message_yields_one_record_with_dm_window",

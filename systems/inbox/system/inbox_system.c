@@ -3,6 +3,7 @@
 #include "lib/mod/call/call.h"
 #include "lib/mod/clock/catalog/clock_catalog.h"
 #include "lib/mod/declare/declare.h"
+#include "lib/mod/hooks/catalog/hooks_catalog.h"
 #include "lib/mod/io/catalog/io_catalog.h"
 #include "lib/mod/outcall/outcall.h"
 #include "systems/inbox/foreign/inbox_foreign.h"
@@ -145,7 +146,7 @@ static const ev_kind_ref inbox_inputs[INBOX_INPUT_COUNT] = {
     {SOURCES_CHAT_REMOVED, &sources_chat_removed_entry},
     {SOURCES_SETTINGS_SET, &sources_settings_set_entry},
     {SOURCES_REVIEWS_SETTINGS, &sources_reviews_settings_entry},
-    {SOURCES_HOOK_RECEIVED, &sources_hook_received_entry},
+    {SOURCES_HOOKS_RECEIVED, &hooks_received_entry},
     {SOURCES_HOOK_SETTINGS, &sources_hook_settings_entry},
     {SOURCES_SUBMIT_SETTINGS, &sources_submit_settings_entry},
     {MAIL_RECEIVE_WINDOW, &mail_receive_window_entry},

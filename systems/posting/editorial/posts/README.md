@@ -3,6 +3,7 @@
 Pure state machine and selectors for posts in `systems/posting/editorial`.
 It holds no writable static data, performs no I/O, reads no clock, and calls no other system module.
 It uses `systems/posting/editorial/catalog` for event layouts and `lib/fmt/sha256` for content hashes.
+Stateless value checks, content hashes, transition predicates, and reason text moved to `systems/posting/editorial/posts_checks`.
 
 Design source: [docs/posting/records.md](../../../../docs/posting/records.md).
 

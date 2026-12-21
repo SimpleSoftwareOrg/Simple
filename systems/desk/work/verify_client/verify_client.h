@@ -186,6 +186,8 @@ uint32_t verify_client_local_matched(const verify_client_state *state);
 uint32_t verify_client_local_model(const verify_client_state *state);
 uint32_t verify_client_local_no(const verify_client_state *state);
 uint32_t verify_client_local_run_id(const verify_client_state *state);
+bool verify_client_checks_loaded(const verify_client_state *state,
+                                 uint8_t out_playbook_hash[WORK_HASH_BYTES]);
 extern const ev_module verify_client_module;
 
 #endif

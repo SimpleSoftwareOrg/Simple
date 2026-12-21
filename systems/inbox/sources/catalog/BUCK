@@ -10,6 +10,7 @@ c_library(
         "sources_submit_table.c",
     ],
     headers = ["sources_catalog.h", "sources_catalog_long.h"],
+    deps = ["//lib/mod/hooks/catalog:catalog"],
     exported_deps = [
         "//lib/mod/call/catalog:catalog",
         "//lib/mod/clock/catalog:catalog",
@@ -33,7 +34,7 @@ c_test(
 c_test(
     name = "sources_catalog_test",
     srcs = ["tests/sources_catalog_test.c"],
-    deps = [":catalog", ":sources_lock", "//lib/rt/evcat:evcat"],
+    deps = [":catalog", ":sources_lock", "//lib/mod/hooks/catalog:catalog", "//lib/rt/evcat:evcat"],
 )
 
 c_test(

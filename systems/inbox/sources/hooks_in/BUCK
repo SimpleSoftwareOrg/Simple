@@ -11,6 +11,7 @@ c_library(
         "//lib/rt/evcontract:evcontract",
     ],
     exported_deps = [
+        "//lib/mod/hooks/catalog:catalog",
         "//lib/rt/evdecl:evdecl",
         "//systems/inbox/sources/catalog:catalog",
     ],

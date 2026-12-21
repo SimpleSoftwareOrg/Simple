@@ -6,6 +6,7 @@
 #include <stdint.h>
 
 #include "lib/base/core/str.h"
+#include "lib/mod/hooks/catalog/hooks_catalog.h"
 #include "lib/rt/evdecl/evdecl.h"
 #include "systems/inbox/sources/catalog/sources_catalog.h"
 

@@ -2,7 +2,7 @@
 
 #include "systems/inbox/sources/hooks_in/src/hooks_in_internal.h"
 
-static void emit_malformed(const sources_hook_received *event, ev_out *out) {
+static void emit_malformed(const hooks_received *event, ev_out *out) {
     sources_hook_ended ended;
     memset(&ended, 0, sizeof ended);
     memcpy(ended.blob_hash, event->blob_hash, SOURCES_HASH_BYTES);
@@ -11,7 +11,7 @@ static void emit_malformed(const sources_hook_received *event, ev_out *out) {
     (void)hooks_in_emit_ended(out, &ended);
 }
 
-static void init_parse_work(const hooks_in_book *book, const sources_hook_received *event,
+static void init_parse_work(const hooks_in_book *book, const hooks_received *event,
                             hooks_in_parse_work *work) {
     memset(work, 0, sizeof *work);
     memcpy(work->blob_hash, event->blob_hash, SOURCES_HASH_BYTES);
@@ -44,7 +44,7 @@ static void emit_accepted_items(const hooks_in_parse_work *work, ev_out *out) {
     }
 }
 
-static bool fetch_valid_blob(const ev_view *view, const sources_hook_received *event, core_str_t *out_body) {
+static bool fetch_valid_blob(const ev_view *view, const hooks_received *event, core_str_t *out_body) {
     uint32_t blob_bytes = 0;
     const unsigned char *raw = ev_view_blob(view, event->blob_hash, &blob_bytes);
     if (raw == NULL || blob_bytes == 0 || blob_bytes != event->byte_count) return false;
@@ -53,13 +53,13 @@ static bool fetch_valid_blob(const ev_view *view, const sources_hook_received *e
     return true;
 }
 
-static void fail_after_parse(hooks_in_parse_work *work, const sources_hook_received *event, ev_out *out) {
+static void fail_after_parse(hooks_in_parse_work *work, const hooks_received *event, ev_out *out) {
     memset(work->reader.text, 0, sizeof work->reader.text);
     emit_malformed(event, out);
 }
 
 void hooks_in_on_received(const ev_view *view, const ev_head *head,
-                          const sources_hook_received *event, ev_out *out) {
+                          const hooks_received *event, ev_out *out) {
     const hooks_in_book *book = hooks_in_read_book(view);
     uint32_t room_bytes = 0;
     core_str_t body;

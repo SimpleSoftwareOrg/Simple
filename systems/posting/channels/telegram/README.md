@@ -120,3 +120,17 @@ post keeps an empty address.
 - Error `description` matching for `"message is not modified"` is ASCII case-insensitive substring match.
 - Duplicate JSON keys (`ok`, `result`, `message_id`, `chat`, `id`, `error_code`, `parameters`, `retry_after`) fail safe
   to `BAD_ANSWER`.
+
+## Tests and fuzz target
+
+- `telegram_request_build_test`: exact request path, method, body, headers, escaping, and combined ref.
+- `telegram_request_limit_test`: literal text, caption, byte, URL, UTF-8, route, and body limits.
+- `telegram_request_secret_test`: secret template and absence of token bytes in emitted events.
+- `telegram_request_refusal_test`: builder refusals for null arguments, content mismatch, bad media fields,
+  descriptor limits, tail capacity, and validation helper boundaries.
+- `telegram_parse_answer_test`: success shapes, not-modified edit, remote id formatting and fallback.
+- `telegram_parse_error_test`: HTTP and driver failure classifications, clamp, descriptions, and malformed shapes.
+- `telegram_parse_refusal_test`: refusal audit for null arguments, driver failures, HTTP statuses, fallback, duplicates,
+  and current handling of duplicate `chat.id` or `retry_after` after an invalid first value.
+- `telegram_module_test`: module requests, answers, refusals, go table, and missing body paths.
+- `telegram_parse_fuzz`: arbitrary answer bytes never crash or yield `OK` without valid result fields.

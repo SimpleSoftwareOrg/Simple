@@ -170,6 +170,10 @@ its rounds.
   entries, channels catalog 32 to 33 entries) it was written again: 798,120 bytes and the same 3,966 records
   (3,965 folded), prefix 517. `small-prev.raw` is now the file before it (798,040 bytes, 3,966 records), which this
   build folds `EVREPLAY_SAME` and refolds `EVHOST_OK`.
+  With the `hooks.received` library entry at index 49 of `inbox.sources` it was written again: 930,824 bytes and
+  the same 4,900 records (4,899 folded), and the prefix holds 542; only catalog header bytes changed. `small-prev.raw`
+  is the byte copy of `small.raw` at HEAD (930,824 bytes, 4,900 records), which this build folds `EVREPLAY_SAME` and
+  refolds `EVHOST_OK`.
 
 ## Layout
 

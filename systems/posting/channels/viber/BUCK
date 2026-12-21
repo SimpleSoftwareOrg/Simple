@@ -125,6 +125,18 @@ c_test(
     deps = [":bench"],
 )
 
+c_test(
+    name = "viber_parse_refusal_test",
+    srcs = ["tests/viber_parse_refusal_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "viber_request_refusal_test",
+    srcs = ["tests/viber_request_refusal_test.c"],
+    deps = [":bench"],
+)
+
 c_fuzz(
     name = "viber_parse_fuzz",
     srcs = ["tests/viber_parse_fuzz.c"],

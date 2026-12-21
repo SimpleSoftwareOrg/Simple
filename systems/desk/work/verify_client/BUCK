@@ -8,6 +8,7 @@ c_library(
         "src/verify_client_local.c",
         "src/verify_client_on.c",
         "src/verify_client_select.c",
+        "src/verify_client_select_checks.c",
     ],
     headers = [
         "src/verify_client_internal.h",
@@ -64,6 +65,12 @@ c_test(
     name = "verify_client_local_test",
     srcs = ["tests/verify_client_local_test.c"],
     deps = [":bench", "//lib/mod/framecheck/catalog:catalog", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "verify_client_selector_test",
+    srcs = ["tests/verify_client_selector_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
 )
 
 c_fuzz(

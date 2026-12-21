@@ -1,0 +1,488 @@
+#include <string.h>
+
+#include "apps/desk/root/tests/desk_root_kit.h"
+#include "ctest/ctest.h"
+#include "lib/fmt/sha256/sha256.h"
+#include "lib/rt/rawfile/rawfile.h"
+#include "systems/desk/work/verify_client/verify_client.h"
+
+enum {
+    DESK_PBC_CROP_BYTES = 12,
+    DESK_PBC_OTHER_BYTES = 10,
+    DESK_PBC_EVENT_LIMIT = 16,
+    DESK_PBC_REBUILD_GROUP_BYTES = 262144
+};
+
+typedef struct desk_pbc_scan {
+    uint16_t kinds[DESK_PBC_EVENT_LIMIT];
+    uint32_t count;
+    uint32_t overflow;
+} desk_pbc_scan;
+
+typedef struct desk_pbc_rebuild {
+    rawfile *dest;
+    unsigned char *group;
+    uint32_t group_cap;
+    uint64_t removed[EV_MAX_SYSTEMS];
+} desk_pbc_rebuild;
+
+static desk_root_kit desk_pbc_kit;
+static char desk_pbc_playbook[PLAYBOOK_FILE_MAX];
+static char desk_pbc_settings[512];
+static char desk_pbc_status[DESK_CTL_STATUS_BUF_MAX];
+static size_t desk_pbc_status_len;
+static char desk_pbc_expected[160];
+static unsigned char desk_pbc_blob_bytes[DESK_PBC_CROP_BYTES];
+static _Alignas(8) unsigned char desk_pbc_rebuild_group[DESK_PBC_REBUILD_GROUP_BYTES +
+                                                       RAWFILE_COMMIT_BYTES];
+static rawfile desk_pbc_rebuild_dest_file;
+static rawfile desk_pbc_rebuild_old_file;
+static rawfile_guard desk_pbc_rebuild_dest_guard;
+static rawfile_guard desk_pbc_rebuild_old_guard;
+static rawfile_opened desk_pbc_rebuild_dest_opened;
+static rawfile_opened desk_pbc_rebuild_old_opened;
+static rawfile_open_args desk_pbc_rebuild_dest_args;
+static rawfile_open_args desk_pbc_rebuild_old_args;
+static desk_pbc_rebuild desk_pbc_rebuild_state;
+
+static const char desk_pbc_pb_head[] =
+    "playbook checks_site 1 1280 800\n"
+    "host checks.test.example\n"
+    "precond session_alive\n"
+    "precond console_unlocked\n"
+    "landmark check_home\n"
+    "control title_box 200,150,400,40 ";
+
+static const char desk_pbc_pb_mid[] =
+    "control submit_btn 800,600,160,40 none none Publish\n"
+    "screen check_home\n"
+    "check check_home model 0,0,1280,800 session_alive\n"
+    "screen check_after\n"
+    "check check_after model 0,0,1280,800 screen_matches\n";
+
+static const char desk_pbc_pb_tail[] =
+    "step 1 move title_box check_home 2000\n"
+    "step 2 click title_box check_after 2000\n"
+    "step 3 type title check_after 3000\n"
+    "step 4 move submit_btn check_after 2000\n"
+    "step 5 click submit_btn check_after 4000\n"
+    "preview 0,0,1280,800 preview_matches title\n"
+    "gate 5 submit_btn submit_ready\n"
+    "readback check_after readback_outcome 5000\n";
+
+static void desk_pbc_test_init_paths(void) {
+    desk_kit_reset(&desk_pbc_kit, 1800000000);
+    desk_pbc_kit.settings.settings_full = core_str_from_cstr("/etc/desk/desk.cfg");
+    desk_pbc_kit.settings.settings_dir = core_str_from_cstr("/etc/desk");
+    desk_pbc_kit.settings.settings_file = core_str_from_cstr("desk.cfg");
+    desk_pbc_kit.settings.status_dir = core_str_from_cstr("/run/desk");
+    desk_pbc_kit.settings.status_file = core_str_from_cstr("desk.status");
+    desk_pbc_kit.settings.owner_uid = DESK_KIT_LOCK_UID;
+    desk_pbc_kit.settings.has_owner_uid = 1u;
+}
+
+static bool desk_pbc_test_put_file(simfs_t *sim, const char *name, const void *bytes, size_t len) {
+    ports_kfs_t port = simfs_port(sim);
+    return port.ops->replace(port.ctx, core_str_from_cstr(name), bytes, len, 0600u) == PORTS_KFS_OK;
+}
+
+static void desk_pbc_test_set_stat(const char *path, uint32_t uid, uint32_t mode) {
+    for (uint32_t index = 0u; index < DESK_KIT_STAT_MAX; index++) {
+        desk_kit_stat_entry *slot = &desk_pbc_kit.stat_rows[index];
+        if (slot->used != 0u) continue;
+        slot->used = 1u;
+        slot->result = DESK_CTL_STAT_REGULAR;
+        slot->info.owner_uid = uid;
+        slot->info.mode = mode;
+        slot->info.mtime_sec++;
+        memset(slot->path, 0, sizeof slot->path);
+        memcpy(slot->path, path, strlen(path));
+        return;
+    }
+}
+
+static void desk_pbc_test_put_hex(core_buf_t *out, const uint8_t *hash) {
+    char hex[65];
+    desk_ctl_hex_lower(hash, WORK_HASH_BYTES, hex);
+    hex[64] = '\0';
+    core_buf_put_str(out, (core_str_t){hex, 64u});
+}
+
+static bool desk_pbc_test_build_playbook(const uint8_t *screen_hash,
+                                         const uint8_t *control_hash) {
+    core_buf_t out;
+    if (!core_buf_init(&out, desk_pbc_playbook, sizeof desk_pbc_playbook)) return false;
+    core_buf_put_str(&out, core_str_from_cstr(desk_pbc_pb_head));
+    if (control_hash != NULL) {
+        desk_pbc_test_put_hex(&out, control_hash);
+        core_buf_put_str(&out, core_str_from_cstr(":3 locate_control Title\n"));
+    } else {
+        core_buf_put_str(&out, core_str_from_cstr("none none Title\n"));
+    }
+    core_buf_put_str(&out, core_str_from_cstr(desk_pbc_pb_mid));
+    if (screen_hash != NULL) {
+        core_buf_put_str(&out, core_str_from_cstr("check check_after crop 0,0,2,2 "));
+        desk_pbc_test_put_hex(&out, screen_hash);
+        core_buf_put_str(&out, core_str_from_cstr(" 5\n"));
+    }
+    core_buf_put_str(&out, core_str_from_cstr(desk_pbc_pb_tail));
+    return !core_buf_overflow(&out);
+}
+
+static bool desk_pbc_test_write_settings(const uint8_t playbook_hash[WORK_HASH_BYTES]) {
+    core_buf_t out;
+    if (!core_buf_init(&out, desk_pbc_settings, sizeof desk_pbc_settings)) return false;
+    core_buf_put_str(&out, core_str_from_cstr("site 1 site_alpha\nplaybook checks.pb "));
+    desk_pbc_test_put_hex(&out, playbook_hash);
+    core_buf_put_char(&out, '\n');
+    if (core_buf_overflow(&out)) return false;
+    return desk_pbc_test_put_file(&desk_pbc_kit.settings_fs, "desk.cfg",
+                                  desk_pbc_settings, core_buf_len(&out));
+}
+
+static bool desk_pbc_test_prepare_playbook(const uint8_t *screen_hash, const uint8_t *control_hash,
+                                           uint8_t out_hash[WORK_HASH_BYTES]) {
+    size_t length;
+    desk_pbc_test_init_paths();
+    if (!desk_pbc_test_build_playbook(screen_hash, control_hash)) return false;
+    length = strlen(desk_pbc_playbook);
+    if (!sha256_of(desk_pbc_playbook, length, out_hash)) return false;
+    if (!desk_pbc_test_put_file(&desk_pbc_kit.settings_fs, "checks.pb",
+                                desk_pbc_playbook, length)) return false;
+    if (!desk_pbc_test_write_settings(out_hash)) return false;
+    desk_pbc_test_set_stat("/etc/desk/checks.pb", DESK_KIT_LOCK_UID, 0600u);
+    desk_pbc_test_set_stat("/etc/desk/desk.cfg", DESK_KIT_LOCK_UID, 0600u);
+    return true;
+}
+
+static bool desk_pbc_test_write_blob(const unsigned char *bytes, size_t len,
+                                     uint8_t out_hash[WORK_HASH_BYTES]) {
+    char name[65];
+    if (!sha256_of(bytes, len, out_hash)) return false;
+    desk_ctl_hex_lower(out_hash, WORK_HASH_BYTES, name);
+    name[64] = '\0';
+    return desk_pbc_test_put_file(&desk_pbc_kit.blob_fs, name, bytes, len);
+}
+
+static bool desk_pbc_test_start(void) {
+    if (!desk_kit_start(&desk_pbc_kit)) return false;
+    return desk_root_open_ctl(&desk_pbc_kit.world, &desk_pbc_kit.app,
+                              &desk_pbc_kit.ctl, &desk_pbc_kit.settings) == DESK_APP_OK;
+}
+
+static bool desk_pbc_test_turns(uint32_t count) {
+    for (uint32_t index = 0u; index < count; index++) {
+        desk_app_rc status;
+        simclock_advance(&desk_pbc_kit.clock, 100u);
+        status = desk_root_turn_ctl(&desk_pbc_kit.app, &desk_pbc_kit.ctl);
+        if (status != DESK_APP_OK && status != DESK_APP_E_LOW_SPACE) return false;
+    }
+    return true;
+}
+
+static bool desk_pbc_test_restart(void) {
+    desk_kit_stop(&desk_pbc_kit);
+    memset(&desk_pbc_kit.app, 0, sizeof desk_pbc_kit.app);
+    return desk_pbc_test_start();
+}
+
+static bool desk_pbc_test_tracked(uint16_t kind) {
+    return kind == WORK_PLAYBOOK_LOADED || kind == WORK_PLAYBOOK_MODS_SET ||
+           kind == WORK_SCREEN_CHECKS_LOADED || kind == WORK_READBACK_LOADED;
+}
+
+static bool desk_pbc_test_scan_visit(void *context, const rawfile_record *record) {
+    desk_pbc_scan *scan = context;
+    if (record->type != RAWFILE_EVENT || !desk_pbc_test_tracked(record->head.kind)) return true;
+    if (scan->count >= DESK_PBC_EVENT_LIMIT) {
+        scan->overflow = 1u;
+        return true;
+    }
+    scan->kinds[scan->count] = record->head.kind;
+    scan->count++;
+    return true;
+}
+
+static bool desk_pbc_test_scan(desk_pbc_scan *scan) {
+    memset(scan, 0, sizeof *scan);
+    return evhost_scan(&desk_pbc_kit.app.host, desk_pbc_test_scan_visit, scan) == EVHOST_OK;
+}
+
+static bool desk_pbc_test_scan_eq(const desk_pbc_scan *left, const desk_pbc_scan *right) {
+    if (left->count != right->count || left->overflow != right->overflow) return false;
+    return memcmp(left->kinds, right->kinds, left->count * sizeof left->kinds[0]) == 0;
+}
+
+static bool desk_pbc_test_read_status(void) {
+    ports_kfs_t port = simfs_port(&desk_pbc_kit.status_fs);
+    memset(desk_pbc_status, 0, sizeof desk_pbc_status);
+    desk_pbc_status_len = 0u;
+    return port.ops->read_all(port.ctx, core_str_from_cstr("desk.status"),
+                              desk_pbc_status, sizeof desk_pbc_status,
+                              &desk_pbc_status_len) == PORTS_KFS_OK;
+}
+
+static bool desk_pbc_test_build_reason(const char *kind, const uint8_t *hash) {
+    core_buf_t out;
+    memset(desk_pbc_expected, 0, sizeof desk_pbc_expected);
+    if (!core_buf_init(&out, desk_pbc_expected, sizeof desk_pbc_expected)) return false;
+    core_buf_put_str(&out, core_str_from_cstr(kind));
+    core_buf_put_char(&out, ':');
+    desk_pbc_test_put_hex(&out, hash);
+    return !core_buf_overflow(&out);
+}
+
+static bool desk_pbc_test_reason_is(const char *kind, const uint8_t *hash) {
+    return desk_pbc_test_build_reason(kind, hash) &&
+           strcmp(desk_pbc_kit.ctl.settings_error_reason, desk_pbc_expected) == 0;
+}
+
+static bool desk_pbc_test_status_shows(const char *kind, const uint8_t *hash) {
+    if (!desk_pbc_test_read_status() || !desk_pbc_test_build_reason(kind, hash)) return false;
+    return desk_kit_has_bytes(desk_pbc_status, desk_pbc_status_len, "settings_errors=1\n") &&
+           desk_kit_has_bytes(desk_pbc_status, desk_pbc_status_len, "settings_error_line=0\n") &&
+           desk_kit_has_bytes(desk_pbc_status, desk_pbc_status_len, "settings_error_reason=") &&
+           desk_kit_has_bytes(desk_pbc_status, desk_pbc_status_len, desk_pbc_expected);
+}
+
+static bool desk_pbc_test_loaded_hash_is(const uint8_t want[WORK_HASH_BYTES]) {
+    uint32_t bytes = 0u;
+    uint8_t loaded[WORK_HASH_BYTES];
+    uint16_t selector = evhost_selector(&desk_pbc_kit.app.host, DESK_APP_SYSTEM, "work.verify_client");
+    const verify_client_state *state = desk_app_selector_state(&desk_pbc_kit.app, selector, &bytes);
+    if (state == NULL || bytes != sizeof *state) return false;
+    if (!verify_client_checks_loaded(state, loaded)) return false;
+    return memcmp(loaded, want, WORK_HASH_BYTES) == 0;
+}
+
+static bool desk_pbc_test_ignore_visit(void *context, const rawfile_record *record) {
+    (void)context;
+    (void)record;
+    return true;
+}
+
+static bool desk_pbc_test_rebuild_event(desk_pbc_rebuild *state, const rawfile_record *record,
+                                        uint32_t *out_used) {
+    rawfile_event event;
+    uint64_t removed;
+    if (record->system == 0u || record->system > EV_MAX_SYSTEMS) return false;
+    removed = state->removed[record->system - 1u];
+    if (record->head.seq < removed) return false;
+    memset(&event, 0, sizeof event);
+    event.system = record->system;
+    event.head = record->head;
+    event.head.seq -= removed;
+    *out_used = rawfile_put_event(state->group, state->group_cap, &event);
+    if (*out_used == 0u) return false;
+    if (record->head.len > 0u) {
+        memcpy(state->group + RAWFILE_EVENT_HEAD_AT + EV_HEAD_BYTES,
+               record->payload, record->head.len);
+    }
+    return rawfile_seal(state->group, *out_used);
+}
+
+static bool desk_pbc_test_rebuild_visit(void *context, const rawfile_record *record) {
+    desk_pbc_rebuild *state = context;
+    uint32_t used = 0u;
+    if (record->type == RAWFILE_COMMIT) return true;
+    if (record->type == RAWFILE_OPEN) {
+        ev_bytes body = {.bytes = record->body, .len = record->body_bytes, .reserved = 0u};
+        used = rawfile_put_body(state->group, state->group_cap, RAWFILE_OPEN, body);
+    } else if (record->type == RAWFILE_EVENT) {
+        if (record->head.kind == WORK_SCREEN_CHECKS_LOADED) {
+            if (record->system == 0u || record->system > EV_MAX_SYSTEMS) return false;
+            state->removed[record->system - 1u]++;
+            return true;
+        }
+        if (!desk_pbc_test_rebuild_event(state, record, &used)) return false;
+    } else {
+        return false;
+    }
+    if (used == 0u) return false;
+    return rawfile_commit(state->dest, state->group, used, state->group_cap) == RAWFILE_OK;
+}
+
+static bool desk_pbc_test_rebuild_dest_open(void) {
+    desk_pbc_rebuild_dest_guard.poisoned = false;
+    desk_pbc_rebuild_dest_args = (rawfile_open_args){
+        .files = simfs_port(&desk_pbc_kit.data_fs),
+        .random = simrng_port(&desk_pbc_kit.rng),
+        .name = core_str_from_cstr("events.rebuilt"),
+        .guard = &desk_pbc_rebuild_dest_guard,
+        .group_max = DESK_APP_GROUP_BYTES,
+        .buffer = desk_pbc_kit.scan_buf,
+        .buffer_bytes = sizeof desk_pbc_kit.scan_buf,
+        .visit = desk_pbc_test_ignore_visit,
+    };
+    return rawfile_open(&desk_pbc_rebuild_dest_file, &desk_pbc_rebuild_dest_args,
+                        &desk_pbc_rebuild_dest_opened) == RAWFILE_OK;
+}
+
+static bool desk_pbc_test_rebuild_old_open(void) {
+    desk_pbc_rebuild_old_guard.poisoned = false;
+    desk_pbc_rebuild_state = (desk_pbc_rebuild){
+        .dest = &desk_pbc_rebuild_dest_file,
+        .group = desk_pbc_rebuild_group,
+        .group_cap = desk_kit_u32_of(sizeof desk_pbc_rebuild_group, UINT32_MAX),
+    };
+    desk_pbc_rebuild_old_args = (rawfile_open_args){
+        .files = simfs_port(&desk_pbc_kit.data_fs),
+        .random = simrng_port(&desk_pbc_kit.rng),
+        .name = core_str_from_cstr("events.raw"),
+        .guard = &desk_pbc_rebuild_old_guard,
+        .group_max = DESK_APP_GROUP_BYTES,
+        .read_only = true,
+        .buffer = desk_pbc_kit.scan_buf,
+        .buffer_bytes = sizeof desk_pbc_kit.scan_buf,
+        .visit = desk_pbc_test_rebuild_visit,
+        .context = &desk_pbc_rebuild_state,
+    };
+    return rawfile_open(&desk_pbc_rebuild_old_file, &desk_pbc_rebuild_old_args,
+                        &desk_pbc_rebuild_old_opened) == RAWFILE_OK;
+}
+
+static bool desk_pbc_test_rebuild_replace(void) {
+    ports_kfs_t files = simfs_port(&desk_pbc_kit.data_fs);
+    size_t got = 0u;
+    memset(desk_pbc_kit.scan_buf, 0, sizeof desk_pbc_kit.scan_buf);
+    if (files.ops->read_all(files.ctx, core_str_from_cstr("events.rebuilt"),
+                            desk_pbc_kit.scan_buf, sizeof desk_pbc_kit.scan_buf,
+                            &got) != PORTS_KFS_OK) {
+        return false;
+    }
+    if (files.ops->replace(files.ctx, core_str_from_cstr("events.raw"),
+                           desk_pbc_kit.scan_buf, got, 0600u) != PORTS_KFS_OK) return false;
+    return files.ops->remove(files.ctx, core_str_from_cstr("events.rebuilt")) == PORTS_KFS_OK;
+}
+
+static bool desk_pbc_test_crop_ready(uint8_t blob_hash[WORK_HASH_BYTES],
+                                     uint8_t playbook_hash[WORK_HASH_BYTES]) {
+    desk_kit_fill_bytes(desk_pbc_blob_bytes, DESK_PBC_CROP_BYTES, 0x21u);
+    if (!sha256_of(desk_pbc_blob_bytes, DESK_PBC_CROP_BYTES, blob_hash)) return false;
+    if (!desk_pbc_test_prepare_playbook(blob_hash, NULL, playbook_hash)) return false;
+    if (!desk_pbc_test_write_blob(desk_pbc_blob_bytes, DESK_PBC_CROP_BYTES, blob_hash)) return false;
+    return desk_pbc_test_start();
+}
+
+static void t_desk_playbook_checks_crop_blob_loads_three_events(ctest_t *test) {
+    uint8_t blob_hash[WORK_HASH_BYTES];
+    uint8_t playbook_hash[WORK_HASH_BYTES];
+    desk_pbc_scan scan;
+    CHECK(test, desk_pbc_test_crop_ready(blob_hash, playbook_hash));
+    CHECK(test, desk_pbc_test_turns(8u));
+    CHECK(test, desk_pbc_test_scan(&scan));
+    CHECK_EQ_U64(test, scan.count, 3u);
+    CHECK_EQ_U64(test, scan.kinds[0], WORK_PLAYBOOK_LOADED);
+    CHECK_EQ_U64(test, scan.kinds[1], WORK_SCREEN_CHECKS_LOADED);
+    CHECK_EQ_U64(test, scan.kinds[2], WORK_READBACK_LOADED);
+    CHECK(test, desk_pbc_test_loaded_hash_is(playbook_hash));
+}
+
+static void t_desk_playbook_checks_missing_crop_blob_refused(ctest_t *test) {
+    uint8_t blob_hash[WORK_HASH_BYTES];
+    uint8_t playbook_hash[WORK_HASH_BYTES];
+    desk_pbc_scan scan;
+    desk_kit_fill_bytes(desk_pbc_blob_bytes, DESK_PBC_CROP_BYTES, 0x22u);
+    CHECK(test, sha256_of(desk_pbc_blob_bytes, DESK_PBC_CROP_BYTES, blob_hash));
+    CHECK(test, desk_pbc_test_prepare_playbook(blob_hash, NULL, playbook_hash));
+    CHECK(test, desk_pbc_test_start());
+    CHECK(test, desk_pbc_test_turns(4u));
+    CHECK(test, desk_pbc_test_reason_is("crop_blob_missing", blob_hash));
+    CHECK(test, desk_pbc_test_status_shows("crop_blob_missing", blob_hash));
+    CHECK(test, desk_pbc_test_scan(&scan));
+    CHECK_EQ_U64(test, scan.count, 0u);
+}
+
+static void t_desk_playbook_checks_wrong_length_crop_blob_refused(ctest_t *test) {
+    uint8_t blob_hash[WORK_HASH_BYTES];
+    uint8_t playbook_hash[WORK_HASH_BYTES];
+    desk_pbc_scan scan;
+    desk_kit_fill_bytes(desk_pbc_blob_bytes, DESK_PBC_OTHER_BYTES, 0x23u);
+    CHECK(test, sha256_of(desk_pbc_blob_bytes, DESK_PBC_OTHER_BYTES, blob_hash));
+    CHECK(test, desk_pbc_test_prepare_playbook(blob_hash, NULL, playbook_hash));
+    CHECK(test, desk_pbc_test_write_blob(desk_pbc_blob_bytes, DESK_PBC_OTHER_BYTES, blob_hash));
+    CHECK(test, desk_pbc_test_start());
+    CHECK(test, desk_pbc_test_turns(4u));
+    CHECK(test, desk_pbc_test_reason_is("crop_blob_size", blob_hash));
+    CHECK(test, desk_pbc_test_status_shows("crop_blob_size", blob_hash));
+    CHECK(test, desk_pbc_test_scan(&scan));
+    CHECK_EQ_U64(test, scan.count, 0u);
+}
+
+static void t_desk_playbook_checks_control_crop_blob_refused(ctest_t *test) {
+    uint8_t control_hash[WORK_HASH_BYTES];
+    uint8_t playbook_hash[WORK_HASH_BYTES];
+    desk_pbc_scan scan;
+    desk_kit_fill_bytes(control_hash, WORK_HASH_BYTES, 0x44u);
+    CHECK(test, desk_pbc_test_prepare_playbook(NULL, control_hash, playbook_hash));
+    CHECK(test, desk_pbc_test_start());
+    CHECK(test, desk_pbc_test_turns(4u));
+    CHECK(test, desk_pbc_test_reason_is("crop_blob_missing", control_hash));
+    CHECK(test, desk_pbc_test_status_shows("crop_blob_missing", control_hash));
+    CHECK(test, desk_pbc_test_scan(&scan));
+    CHECK_EQ_U64(test, scan.count, 0u);
+}
+
+static void t_desk_playbook_checks_restart_same_playbook_pushes_nothing(ctest_t *test) {
+    uint8_t blob_hash[WORK_HASH_BYTES];
+    uint8_t playbook_hash[WORK_HASH_BYTES];
+    desk_pbc_scan before;
+    desk_pbc_scan after;
+    CHECK(test, desk_pbc_test_crop_ready(blob_hash, playbook_hash));
+    CHECK(test, desk_pbc_test_turns(8u));
+    CHECK(test, desk_pbc_test_scan(&before));
+    CHECK_EQ_U64(test, before.count, 3u);
+    CHECK(test, desk_pbc_test_restart());
+    CHECK(test, desk_pbc_test_turns(6u));
+    CHECK(test, desk_pbc_test_scan(&after));
+    CHECK(test, desk_pbc_test_scan_eq(&before, &after));
+}
+
+static void t_desk_playbook_checks_old_log_restart_pushes_only_screen_checks(ctest_t *test) {
+    uint8_t blob_hash[WORK_HASH_BYTES];
+    uint8_t playbook_hash[WORK_HASH_BYTES];
+    desk_pbc_scan after;
+    CHECK(test, desk_pbc_test_crop_ready(blob_hash, playbook_hash));
+    CHECK(test, desk_pbc_test_turns(8u));
+    desk_kit_stop(&desk_pbc_kit);
+    CHECK(test, desk_pbc_test_rebuild_dest_open());
+    CHECK(test, desk_pbc_test_rebuild_old_open());
+    rawfile_close(&desk_pbc_rebuild_old_file);
+    rawfile_close(&desk_pbc_rebuild_dest_file);
+    CHECK(test, desk_pbc_test_rebuild_replace());
+    CHECK(test, desk_pbc_test_start());
+    CHECK(test, desk_pbc_test_turns(6u));
+    CHECK(test, desk_pbc_test_scan(&after));
+    CHECK_EQ_U64(test, after.count, 3u);
+    CHECK_EQ_U64(test, after.kinds[0], WORK_PLAYBOOK_LOADED);
+    CHECK_EQ_U64(test, after.kinds[1], WORK_READBACK_LOADED);
+    CHECK_EQ_U64(test, after.kinds[2], WORK_SCREEN_CHECKS_LOADED);
+}
+
+static void t_desk_playbook_checks_no_local_checks_pushes_same_events(ctest_t *test) {
+    uint8_t playbook_hash[WORK_HASH_BYTES];
+    desk_pbc_scan scan;
+    CHECK(test, desk_pbc_test_prepare_playbook(NULL, NULL, playbook_hash));
+    CHECK(test, desk_pbc_test_start());
+    CHECK(test, desk_pbc_test_turns(8u));
+    CHECK(test, desk_pbc_test_scan(&scan));
+    CHECK_EQ_U64(test, scan.count, 2u);
+    CHECK_EQ_U64(test, scan.kinds[0], WORK_PLAYBOOK_LOADED);
+    CHECK_EQ_U64(test, scan.kinds[1], WORK_READBACK_LOADED);
+}
+
+CTEST_SUITE("desk_root_playbook_checks",
+            {"desk_playbook_checks_crop_blob_loads_three_events",
+             t_desk_playbook_checks_crop_blob_loads_three_events},
+            {"desk_playbook_checks_missing_crop_blob_refused",
+             t_desk_playbook_checks_missing_crop_blob_refused},
+            {"desk_playbook_checks_wrong_length_crop_blob_refused",
+             t_desk_playbook_checks_wrong_length_crop_blob_refused},
+            {"desk_playbook_checks_control_crop_blob_refused",
+             t_desk_playbook_checks_control_crop_blob_refused},
+            {"desk_playbook_checks_restart_same_playbook_pushes_nothing",
+             t_desk_playbook_checks_restart_same_playbook_pushes_nothing},
+            {"desk_playbook_checks_old_log_restart_pushes_only_screen_checks",
+             t_desk_playbook_checks_old_log_restart_pushes_only_screen_checks},
+            {"desk_playbook_checks_no_local_checks_pushes_same_events",
+             t_desk_playbook_checks_no_local_checks_pushes_same_events})

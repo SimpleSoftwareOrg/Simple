@@ -11,7 +11,7 @@ Design sources: [docs/posting/reading.md](../../../../docs/posting/reading.md) a
 ## How the endpoint feeds this module
 
 A later public endpoint verifies the far-side signature against the raw body bytes, answers the verification
-handshake, stores the raw body as a blob named by its SHA-256 hash, and emits `sources.hook_received` with:
+handshake, stores the raw body as a blob named by its SHA-256 hash, and emits `hooks.received` with:
 - `blob_hash`: 32-byte SHA-256 hash of the stored body blob.
 - `byte_count`: exact byte length of the stored body (`0..1048576`).
 - `arrived_utc`: arrival time in UTC seconds.
@@ -60,7 +60,7 @@ The id is never in an event. The application ingest edge stores the decoded id b
 id) in `lib/drv/blobs` under that hash. An unlawful id (not a path segment of `1..128` bytes of letters, digits,
 `-`, `.`, `_`, `~`, or `.` or `..`) gets no recipient blob.
 
-Every `sources.hook_received` ends with one `sources.hook_ended` carrying per-body counts for `accepted`,
+Every `hooks.received` ends with one `sources.hook_ended` carrying per-body counts for `accepted`,
 `no_text`, `malformed`, `wrong_account`, `echo`, `own_sender`, `removed`, `duplicate`, and `cut`.
 
 ## Channels, hashes, and windows
