@@ -6,6 +6,7 @@ c_library(
         "desk_root.c",
         "desk_root_args.c",
         "desk_root_ctl_io.c",
+        "desk_root_modes.c",
     ],
     headers = [
         "desk_root.h",
@@ -89,6 +90,12 @@ c_test(
     name = "desk_root_site_ctl_test",
     srcs = ["tests/desk_root_site_ctl_test.c"],
     deps = _TEST_DEPS,
+)
+
+c_test(
+    name = "desk_root_modes_test",
+    srcs = ["tests/desk_root_modes_test.c"],
+    deps = _TEST_DEPS + ["//lib/io/posix_unix:posix_unix"],
 )
 
 c_test(
