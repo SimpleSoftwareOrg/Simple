@@ -19,7 +19,7 @@ Design source: [docs/posting/reading.md](../../../../docs/posting/reading.md).
 | 7 | `inbox_reply_approve` | Owner only | `reply_id`, `expected_hash`, `revision` |
 | 8 | `inbox_reply_withdraw` | Owner only | `reply_id` |
 | 9 | `inbox_reply_resolve` | Owner only | `reply_id`, `resolution`, `far_id_hash?` |
-| 10 | `inbox_audit` | Owner only | `show?`, `person?`, `thread_id?`, `action?`, `from_day?`, `to_day?`, `offset?` |
+| 10 | `inbox_audit` | Owner only | `show?`, `person?`, `thread_id?`, `audit_action?`, `from_day?`, `to_day?`, `offset?` |
 
 Every call writes exactly one `mail.inbox_viewed` audit entry and one `mail.inbox_answered` entry in the same step.
 

@@ -23,14 +23,14 @@ const declare_tool mail_inbox_rows[MAIL_INBOX_TOOLS] = {
      .description = "Marks waiting messages in a thread (or one message_id) as seen. Every call is audited.",
      .schema = "{\"type\":\"object\",\"properties\":{"
                "\"thread_id\":{\"type\":\"string\",\"minLength\":32,\"maxLength\":32,\"pattern\":\"^[0-9a-f]{32}$\"},"
-               "\"message_id\":{\"type\":\"string\",\"minLength\":32,\"maxLength\":32,\"pattern\":\"^[0-9a-f]{32}$\"}},"
+               "\"message_id\":{\"type\":\"string\",\"minLength\":32,\"maxLength\":64,\"pattern\":\"^([0-9a-f]{32}|[0-9a-f]{64})$\"}},"
                "\"required\":[\"thread_id\"],\"additionalProperties\":false}"},
     {.name = "inbox_dismiss",
      .title = "Dismiss inbox messages",
      .description = "Marks waiting messages in a thread (or one message_id) as dismissed. Every call is audited.",
      .schema = "{\"type\":\"object\",\"properties\":{"
                "\"thread_id\":{\"type\":\"string\",\"minLength\":32,\"maxLength\":32,\"pattern\":\"^[0-9a-f]{32}$\"},"
-               "\"message_id\":{\"type\":\"string\",\"minLength\":32,\"maxLength\":32,\"pattern\":\"^[0-9a-f]{32}$\"}},"
+               "\"message_id\":{\"type\":\"string\",\"minLength\":32,\"maxLength\":64,\"pattern\":\"^([0-9a-f]{32}|[0-9a-f]{64})$\"}},"
                "\"required\":[\"thread_id\"],\"additionalProperties\":false}"},
     {.name = "inbox_reply_draft",
      .title = "Draft a person reply",
@@ -99,7 +99,7 @@ const declare_tool mail_inbox_rows[MAIL_INBOX_TOOLS] = {
                "\"show\":{\"type\":\"string\",\"enum\":[\"allowed\",\"refused\"]},"
                "\"person\":{\"type\":\"integer\",\"minimum\":1},"
                "\"thread_id\":{\"type\":\"string\",\"minLength\":32,\"maxLength\":32,\"pattern\":\"^[0-9a-f]{32}$\"},"
-               "\"action\":{\"type\":\"integer\",\"minimum\":1,\"maximum\":11},"
+               "\"audit_action\":{\"type\":\"integer\",\"minimum\":1,\"maximum\":11},"
                "\"from_day\":{\"type\":\"integer\"},"
                "\"to_day\":{\"type\":\"integer\"},"
                "\"offset\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":2048}},"
@@ -153,7 +153,7 @@ const declare_tool mail_inbox_rows[MAIL_INBOX_TOOLS] = {
                     "every non-removed message so blob fate turns removed. Owners only. Every call is audited.",
      .schema = "{\"type\":\"object\",\"properties\":{"
                "\"thread_id\":{\"type\":\"string\",\"minLength\":32,\"maxLength\":32,\"pattern\":\"^[0-9a-f]{32}$\"},"
-               "\"confirm\":{\"type\":\"string\",\"minLength\":45,\"maxLength\":45}},"
+               "\"confirm\":{\"type\":\"string\",\"minLength\":45,\"maxLength\":65}},"
                "\"required\":[\"thread_id\",\"confirm\"],\"additionalProperties\":false}"},
     {.name = "inbox_link_thread_person",
      .title = "Link one inbox thread to a person",
@@ -164,7 +164,7 @@ const declare_tool mail_inbox_rows[MAIL_INBOX_TOOLS] = {
                "\"thread_id\":{\"type\":\"string\",\"minLength\":32,\"maxLength\":32,\"pattern\":\"^[0-9a-f]{32}$\"},"
                "\"person_id\":{\"type\":\"integer\",\"minimum\":1},"
                "\"reason\":{\"type\":\"string\",\"minLength\":1,\"maxLength\":128},"
-               "\"confirm\":{\"type\":\"string\",\"minLength\":56,\"maxLength\":65}},"
+               "\"confirm\":{\"type\":\"string\",\"minLength\":45,\"maxLength\":65}},"
                "\"required\":[\"thread_id\",\"person_id\",\"reason\",\"confirm\"],\"additionalProperties\":false}"},
     {.name = "inbox_unlink_thread_person",
      .title = "Unlink one inbox thread from its person",
@@ -172,7 +172,7 @@ const declare_tool mail_inbox_rows[MAIL_INBOX_TOOLS] = {
                     "'unlink thread <thread_id>'. Owners only. Every call is audited.",
      .schema = "{\"type\":\"object\",\"properties\":{"
                "\"thread_id\":{\"type\":\"string\",\"minLength\":32,\"maxLength\":32,\"pattern\":\"^[0-9a-f]{32}$\"},"
-               "\"confirm\":{\"type\":\"string\",\"minLength\":46,\"maxLength\":46}},"
+               "\"confirm\":{\"type\":\"string\",\"minLength\":45,\"maxLength\":65}},"
                "\"required\":[\"thread_id\",\"confirm\"],\"additionalProperties\":false}"},
 };
 

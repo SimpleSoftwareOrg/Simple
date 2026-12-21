@@ -14,7 +14,7 @@ enum {
     CLUB_MDB_HOUR_S = 3600,
     CLUB_MDB_TEN_MIN_MS = 600000,
     CLUB_MDB_SYNC_MS = 30000,
-    CLUB_MDB_BLOBS_STORE = 167772160
+    CLUB_MDB_BLOBS_STORE = 201326592
 };
 
 typedef struct club_mdb_capture {

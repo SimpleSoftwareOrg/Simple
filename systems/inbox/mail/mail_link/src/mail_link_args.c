@@ -1,4 +1,5 @@
 #include <string.h>
+#include "lib/view/rows/rows.h"
 
 #include "lib/fmt/jutf8/jutf8.h"
 #include "systems/inbox/mail/mail_link/src/mail_link_internal.h"
@@ -138,15 +139,30 @@ void mail_link_put_hex(mail_link_writer *writer, const uint8_t *bytes, size_t co
     }
 }
 
+static unsigned char *mail_link_call_tail(const mail_link_run *run, const call_reply *call, uint32_t len) {
+    static const unsigned char head[4] = {ROWS_TAG_ROW, 0, 0, ROWS_TAG_LITERAL};
+    call_reply fixed = *call;
+    unsigned char *tail;
+    uint16_t len16 = 0;
+    if (len > CALL_REPLY_MAX - 6U) return NULL;
+    memcpy(&len16, &len, sizeof len16);
+    fixed.bytes = len + 6U;
+    tail = mail_link_emit_call_reply(run->out, &fixed, len + 6U);
+    if (tail == NULL) return NULL;
+    memcpy(tail, head, sizeof head);
+    memcpy(tail + 4, &len16, sizeof len16);
+    return tail + 6U;
+}
+
 void mail_link_reply(const mail_link_run *run, const char *text, uint8_t is_error, uint8_t audit_outcome) {
     uint32_t len = 0;
     call_reply fixed;
     unsigned char *tail;
     run->viewed->outcome = audit_outcome;
-    if (!mail_link_narrow_u32(strlen(text), &len) || len > CALL_REPLY_MAX) return;
-    fixed = (call_reply){.conn = run->call->ticket.conn, .is_error = is_error,
-                         .overflow = 0U, .rows = is_error == 0U ? 1U : 0U, .bytes = len};
-    tail = mail_link_emit_call_reply(run->out, &fixed, len);
+    if (!mail_link_narrow_u32(strlen(text), &len)) return;
+    fixed = (call_reply){.conn = run->call->ticket.conn, .is_error = is_error, .overflow = 0U,
+                         .rows = is_error == 0U ? 1U : 0U};
+    tail = mail_link_call_tail(run, &fixed, len);
     if (tail == NULL) return;
     if (len > 0U) memcpy(tail, text, len);
     ev_commit(run->out);

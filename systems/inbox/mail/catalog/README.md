@@ -1,7 +1,7 @@
 # inbox.mail catalog
 
 The catalog of the `mail` subsystem of `systems/inbox` (system 8, scope 1, kinds from 4096).
-All 59 entries are external and consumed. It imports `clock_library`, `call_library`, `declare_library`, and
+All 60 entries are external and consumed. It imports `clock_library`, `call_library`, `declare_library`, and
 `io_library`.
 No own entry carries a variable tail or any text byte.
 
@@ -70,6 +70,7 @@ Design source: [docs/posting/reading.md](../../../../docs/posting/reading.md).
 | 56 | 4152 | `mail.send_wanted_long` | 160 | Outlet: matches `sources.send_wanted_long`; `recipient_blob_bytes` `1..128` |
 | 57 | 4153 | `mail.reply_failed_window_closed` | 32 | Fact: `reply_id`, `failed_utc`, `reason` (`6` window closed) |
 | 58 | 4154 | `mail.send_wanted_page` | 168 | Outlet: matches `sources.send_wanted_page`; adds `window_closes_utc` |
+| 59 | 4155 | `io.blob_stored` | 56 | From `io_library`; reply of the blob driver for long-list answers |
 
 ## Limits and codes
 

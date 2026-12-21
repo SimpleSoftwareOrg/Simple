@@ -25,6 +25,9 @@ c_library(
     name = "bench",
     srcs = ["tests/inbox_ask_bench.c"],
     headers = ["tests/inbox_ask_bench.h"],
+    deps = [
+        "//lib/view/rows:rows",
+    ],
     exported_deps = [
         ":inbox_ask",
         "//lib/mod/call/catalog:catalog",

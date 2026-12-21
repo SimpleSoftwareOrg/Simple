@@ -27,7 +27,8 @@ static bool inbox_rret_open(void) {
     if (!inbox_bench_start(&inbox_rret_bench)) return false;
     if (!inbox_bench_set_hook_settings(&inbox_rret_bench, &cfg)) return false;
     if (!inbox_bench_seed_owner(&inbox_rret_bench, "owner-rret@example.invalid")) return false;
-    return inbox_bench_add_person(&inbox_rret_bench, 1, "Owner Rret", "owner-rret@example.invalid");
+    if (!inbox_bench_add_person(&inbox_rret_bench, 1, "Owner Rret", "owner-rret@example.invalid")) return false;
+    return inbox_bench_enable_sources(&inbox_rret_bench);
 }
 
 static bool inbox_rret_deliver_dm(const char *mid, const char *sender, const char *text) {

@@ -118,7 +118,7 @@ static void front_posting_rows_actions_pinned(ctest_t *test) {
 
 static void front_posting_rows_bind_pinned(ctest_t *test) {
     const ev_instance *serve = &front_system.subsystems[0].instances[POSTING_SERVE_INSTANCE];
-    CHECK_EQ_U64(test, FRONT_SERVE_BINDS, POSTING_BIND_INDEX + 1u);
+    CHECK_EQ_U64(test, FRONT_SERVE_BINDS, POSTING_BIND_INDEX + 2u);
     CHECK_EQ_U64(test, serve->bind_count, FRONT_SERVE_BINDS + FRONT_BLOB_BINDS);
     if (serve->bind_count <= POSTING_BIND_INDEX) return;
     CHECK_EQ_U64(test, serve->binds[POSTING_BIND_INDEX].slot, MCPSERVE_ENVELOPE_SLOT_FIRST + 6u);
@@ -126,8 +126,8 @@ static void front_posting_rows_bind_pinned(ctest_t *test) {
 }
 
 static void front_posting_rows_totals_pinned(ctest_t *test) {
-    CHECK_EQ_U64(test, FRONT_FAMILIES, 21);
-    CHECK_EQ_U64(test, FRONT_ACTIONS, 200);
+    CHECK_EQ_U64(test, FRONT_FAMILIES, 22);
+    CHECK_EQ_U64(test, FRONT_ACTIONS, 225);
     CHECK_EQ_U64(test, front_table.family_count, FRONT_FAMILIES);
     CHECK_EQ_U64(test, front_table.action_count, FRONT_ACTIONS);
 }

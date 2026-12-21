@@ -241,22 +241,32 @@ static bool sources_setup_set_submit(sources_setup_run *run, bool enable_given, 
     return sources_setup_send_submit(run, &head, run->submit->sites, site_count);
 }
 
+static void sources_setup_emit_enabled(sources_setup_run *run, uint8_t source_id, bool en_val) {
+    sources_source_enabled_set flag = {.channel = sources_setup_channel_of(source_id),
+                                       .enabled = en_val ? 1U : 0U};
+    (void)sources_setup_emit_enabled_set(run->out, &flag);
+}
+
+static bool sources_setup_set_any(sources_setup_run *run, uint8_t source_id, bool en_given, bool en_val) {
+    if (source_id == SOURCES_SETUP_SRC_TELEGRAM) return sources_setup_set_telegram(run);
+    if (source_id == SOURCES_SETUP_SRC_REVIEWS) return sources_setup_set_reviews(run);
+    if (source_id == SOURCES_SETUP_SRC_HOOKS) return sources_setup_set_hooks(run);
+    return sources_setup_set_submit(run, en_given, en_val);
+}
+
 static void sources_setup_apply_set(sources_setup_run *run, uint8_t source_id, bool en_given, bool en_val) {
     bool applied;
-    if (en_given) {
-        sources_source_enabled_set flag = {.channel = sources_setup_channel_of(source_id),
-                                           .enabled = en_val ? 1U : 0U};
-        (void)sources_setup_emit_enabled_set(run->out, &flag);
-    }
-    if (source_id == SOURCES_SETUP_SRC_TELEGRAM) applied = sources_setup_set_telegram(run);
-    else if (source_id == SOURCES_SETUP_SRC_REVIEWS) applied = sources_setup_set_reviews(run);
-    else if (source_id == SOURCES_SETUP_SRC_HOOKS) applied = sources_setup_set_hooks(run);
-    else applied = sources_setup_set_submit(run, en_given, en_val);
+    if (en_given) sources_setup_emit_enabled(run, source_id, en_val);
+    applied = sources_setup_set_any(run, source_id, en_given, en_val);
     if (!applied) {
         if (!run->replied) {
             sources_setup_reply(run, "Refused: invalid source setting.\n", 1U, SOURCES_SETUP_AUDIT_INVALID);
         }
         return;
+    }
+    if (en_given && en_val) {
+        clock_wake wake = {.after_s = 1U, .from_s = 0U};
+        (void)sources_setup_emit_wake(run->out, &wake);
     }
     run->viewed->items = 1U;
     sources_setup_reply(run, "Updated source settings.\n", 0U, SOURCES_SETUP_AUDIT_ALLOWED);

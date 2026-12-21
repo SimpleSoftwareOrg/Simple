@@ -49,6 +49,7 @@ static const ev_bind front_serve_binds[] = {{MCPSERVE_ENVELOPE_SLOT_FIRST, MCP_C
 #include "systems/front/system/front_binds_trade.h"
 #include "systems/front/system/front_binds_house.h"
     {MCPSERVE_ENVELOPE_SLOT_FIRST + 6, MCP_CALL_REQUEST_7},
+#include "systems/front/system/front_binds_inbox.h"
     {MCPSERVE_BLOB_PART_SLOT, MCP_IO_BLOB_PART},
     {MCPSERVE_BLOB_CLOSE_SLOT, MCP_IO_BLOB_CLOSE},
     {MCPSERVE_SEND_BLOB_SLOT, MCP_HTTP_SEND_BLOB}};

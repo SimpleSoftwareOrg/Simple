@@ -17,12 +17,15 @@ static bool open_flow_bench(ctest_t *test) {
         .dm_window_s = 86400, .comment_window_s = 604800,
         .accounts = hook_accounts, .count = 2};
     if (!inbox_bench_open(&flow_bench, EVWIRE_STRICT, &flow_report)) return false;
+    if (!inbox_bench_start(&flow_bench)) return false;
     if (!inbox_bench_add_chat(&flow_bench, 1001)) return false;
     if (!inbox_bench_set_tg_settings(&flow_bench, 60, 0, 20)) return false;
     if (!inbox_bench_set_reviews_settings(&flow_bench, 3600, 7)) return false;
     if (!inbox_bench_set_hook_settings(&flow_bench, &hook_cfg)) return false;
+    if (!inbox_bench_seed_owner(&flow_bench, "owner-flow@example.invalid")) return false;
+    if (!inbox_bench_add_person(&flow_bench, 1, "Owner Flow", "owner-flow@example.invalid")) return false;
     CHECK(test, flow_bench.plan.built);
-    return true;
+    return inbox_bench_enable_sources(&flow_bench);
 }
 
 static bool deliver_hook_body(uint8_t product, const char *body) {
@@ -189,8 +192,7 @@ static bool flow_seed_mail_privacy(void) {
         "{\"site\":\"mail_priv_site\",\"message_id\":\"mail_mid_inline_01\",\"time_utc\":1769939900,"
         "\"sender\":\"mail_sender_inline_01\",\"thread\":\"mail_thread_inline_01\","
         "\"text\":\"mail_body_inline_sentinel\"}";
-    return inbox_bench_start(&flow_bench) &&
-           inbox_bench_set_submit_settings(&flow_bench, 7, "mail_priv_site") &&
+    return inbox_bench_set_submit_settings(&flow_bench, 7, "mail_priv_site") &&
            inbox_bench_submit_call(&flow_bench, 0, 7, mail_args) &&
            inbox_bench_submit_call(&flow_bench, 0, 7, mail_inline);
 }
@@ -410,6 +412,14 @@ static void t_webhook_wrong_account_and_malformed_drop_without_records(ctest_t *
     CHECK_EQ_U64(test, inbox_bench_mail(&flow_bench)->message_count, 0);
 }
 
+static void flow_open_webhook_bench(ctest_t *test) {
+    CHECK(test, inbox_bench_open(&flow_bench, EVWIRE_STRICT, &flow_report));
+    CHECK(test, inbox_bench_start(&flow_bench));
+    CHECK(test, inbox_bench_seed_owner(&flow_bench, "owner-flow@example.invalid"));
+    CHECK(test, inbox_bench_add_person(&flow_bench, 1, "Owner Flow", "owner-flow@example.invalid"));
+    CHECK(test, inbox_bench_enable_sources(&flow_bench));
+}
+
 static bool flow_seed_webhook_dm_with_split_windows(ctest_t *test, uint8_t out_thread_id[MAIL_ID_BYTES],
                                                     uint8_t out_reply_id[MAIL_ID_BYTES],
                                                     mail_reply_draft *out_draft) {
@@ -422,7 +432,7 @@ static bool flow_seed_webhook_dm_with_split_windows(ctest_t *test, uint8_t out_t
         "\"recipient\":{\"id\":\"hook_acct_win_1\"},\"timestamp\":1769939400000,"
         "\"message\":{\"mid\":\"hook_mid_win_1\",\"text\":\"window flow fake\"}}]}]}";
     sources_hook_seen seen;
-    CHECK(test, inbox_bench_open(&flow_bench, EVWIRE_STRICT, &flow_report));
+    flow_open_webhook_bench(test);
     CHECK(test, inbox_bench_set_hook_settings(&flow_bench, &hook_cfg));
     CHECK(test, inbox_bench_set_window(&flow_bench, 3, 86400));
     CHECK(test, deliver_hook_body(1, dm_body));
@@ -474,27 +484,15 @@ static void t_webhook_dm_reply_refused_one_second_after_window_closes(ctest_t *t
 }
 
 CTEST_SUITE("inbox_flow",
-            {"telegram_poll_two_allowed_one_dropped_offset_once",
-             t_telegram_poll_two_allowed_one_dropped_offset_once},
-            {"review_and_edit_share_one_thread_with_two_records",
-             t_review_and_edit_share_one_thread_with_two_records},
-            {"person_marks_seen_and_answered_update_waiting",
-             t_person_marks_seen_and_answered_update_waiting},
-            {"retention_sweep_removes_text_refs_and_keeps_records",
-             t_retention_sweep_removes_text_refs_and_keeps_records},
-            {"full_log_lacks_all_text_names_and_tokens",
-             t_full_log_lacks_all_text_names_and_tokens},
-            {"reply_model_draft_approved_inside_window_sent_marks_answered",
-             t_reply_model_draft_approved_inside_window_sent_marks_answered},
-            {"reply_approval_outside_window_is_refused",
-             t_reply_approval_outside_window_is_refused},
-            {"reply_edit_after_approval_returns_to_drafted",
-             t_reply_edit_after_approval_returns_to_drafted},
-            {"webhook_dm_and_comment_wait_with_windows_and_dedup",
-             t_webhook_dm_and_comment_wait_with_windows_and_dedup},
-            {"webhook_wrong_account_and_malformed_drop_without_records",
-             t_webhook_wrong_account_and_malformed_drop_without_records},
-            {"webhook_dm_reply_record_window_wins_inside_close",
-             t_webhook_dm_reply_record_window_wins_inside_close},
-            {"webhook_dm_reply_refused_one_second_after_window_closes",
-             t_webhook_dm_reply_refused_one_second_after_window_closes})
+            {"telegram_poll_two_allowed_one_dropped_offset_once", t_telegram_poll_two_allowed_one_dropped_offset_once},
+            {"review_and_edit_share_one_thread_with_two_records", t_review_and_edit_share_one_thread_with_two_records},
+            {"person_marks_seen_and_answered_update_waiting", t_person_marks_seen_and_answered_update_waiting},
+            {"retention_sweep_removes_text_refs_and_keeps_records", t_retention_sweep_removes_text_refs_and_keeps_records},
+            {"full_log_lacks_all_text_names_and_tokens", t_full_log_lacks_all_text_names_and_tokens},
+            {"reply_model_draft_approved_inside_window_sent_marks_answered", t_reply_model_draft_approved_inside_window_sent_marks_answered},
+            {"reply_approval_outside_window_is_refused", t_reply_approval_outside_window_is_refused},
+            {"reply_edit_after_approval_returns_to_drafted", t_reply_edit_after_approval_returns_to_drafted},
+            {"webhook_dm_and_comment_wait_with_windows_and_dedup", t_webhook_dm_and_comment_wait_with_windows_and_dedup},
+            {"webhook_wrong_account_and_malformed_drop_without_records", t_webhook_wrong_account_and_malformed_drop_without_records},
+            {"webhook_dm_reply_record_window_wins_inside_close", t_webhook_dm_reply_record_window_wins_inside_close},
+            {"webhook_dm_reply_refused_one_second_after_window_closes", t_webhook_dm_reply_refused_one_second_after_window_closes})

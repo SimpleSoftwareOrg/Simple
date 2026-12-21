@@ -3,6 +3,7 @@
 
 #include "apps/club/app/club_app.h"
 #include "apps/club/app/club_house.h"
+#include "apps/club/app/club_inbox.h"
 #include "apps/club/app/club_posting.h"
 #include "apps/club/app/club_trade.h"
 #include "apps/club/app/tests/club_bench.h"
@@ -251,6 +252,17 @@ static const club_wanted wanted_routes[CLUB_ROUTES] = {
     {CLUB_VENUE, PEOPLE_EMAIL_SET, CLUB_POSTING, POSTING_FOREIGN_PEOPLE_EMAIL_SET, &people_email_set_entry},
     {CLUB_VENUE, PEOPLE_REMOVED, CLUB_POSTING, POSTING_FOREIGN_PEOPLE_REMOVED, &people_removed_entry},
     {CLUB_VENUE, PEOPLE_OWNERS_SEEDED, CLUB_POSTING, POSTING_FOREIGN_PEOPLE_OWNERS_SEEDED, &people_owners_seeded_entry},
+    {CLUB_FRONT, MCP_CALL_REQUEST_8, CLUB_INBOX, INBOX_FOREIGN_CALL_REQUEST_8, &call_request_8_entry},
+    {CLUB_FRONT, MCP_ENDPOINTS_VERDICT, CLUB_INBOX, INBOX_FOREIGN_ENDPOINTS_VERDICT, &endpoints_verdict_entry},
+    {CLUB_INBOX, MAIL_CALL_REPLY, CLUB_FRONT, MCP_CALL_REPLY, &call_reply_entry},
+    {CLUB_INBOX, MAIL_DECLARE_ROW, CLUB_FRONT, MCP_DECLARE_ROW, &declare_row_entry},
+    {CLUB_INBOX, SOURCES_CALL_REPLY, CLUB_FRONT, MCP_CALL_REPLY, &call_reply_entry},
+    {CLUB_INBOX, SOURCES_DECLARE_ROW, CLUB_FRONT, MCP_DECLARE_ROW, &declare_row_entry},
+    {CLUB_VENUE, PEOPLE_ADDED, CLUB_INBOX, INBOX_FOREIGN_PEOPLE_ADDED, &people_added_entry},
+    {CLUB_VENUE, PEOPLE_NAMED, CLUB_INBOX, INBOX_FOREIGN_PEOPLE_NAMED, &people_named_entry},
+    {CLUB_VENUE, PEOPLE_EMAIL_SET, CLUB_INBOX, INBOX_FOREIGN_PEOPLE_EMAIL_SET, &people_email_set_entry},
+    {CLUB_VENUE, PEOPLE_REMOVED, CLUB_INBOX, INBOX_FOREIGN_PEOPLE_REMOVED, &people_removed_entry},
+    {CLUB_VENUE, PEOPLE_OWNERS_SEEDED, CLUB_INBOX, INBOX_FOREIGN_PEOPLE_OWNERS_SEEDED, &people_owners_seeded_entry},
 };
 
 static const evwire_finding removed_finding[CLUB_ROUTES] = {
@@ -281,16 +293,18 @@ static const evwire_finding removed_finding[CLUB_ROUTES] = {
     LINK, LINK, LINK, LINK, LINK, LINK, LINK, LINK, LINK,
     HEARD, FINE, HEARD, FINE, HEARD, FINE,
     LINK, LINK, LINK, LINK,
+    LINK, LINK, HEARD, FINE, HEARD, FINE, LINK, LINK, LINK, LINK, LINK,
 };
 
 static const uint16_t pair_routes[CLUB_SYSTEMS][CLUB_SYSTEMS] = {
-    {0, 14, 13, 18, 7, 13, 11},
-    {2, 0, 21, 11, 5, 0, 0},
-    {16, 21, 0, 4, 7, 0, 0},
-    {5, 4, 5, 0, 4, 4, 2},
-    {0, 0, 1, 6, 0, 0, 0},
-    {0, 0, 0, 5, 0, 0, 0},
-    {0, 0, 0, 6, 0, 0, 0},
+    {0, 14, 13, 18, 7, 13, 11, 5},
+    {2, 0, 21, 11, 5, 0, 0, 0},
+    {16, 21, 0, 4, 7, 0, 0, 0},
+    {5, 4, 5, 0, 4, 4, 2, 2},
+    {0, 0, 1, 6, 0, 0, 0, 0},
+    {0, 0, 0, 5, 0, 0, 0, 0},
+    {0, 0, 0, 6, 0, 0, 0, 0},
+    {0, 0, 0, 4, 0, 0, 0, 0},
 };
 
 static bool club_routes_is_posting_people(const club_wanted *want) {
@@ -305,6 +319,7 @@ static bool club_routes_is_posting_people(const club_wanted *want) {
 
 static bool takes_history(const club_wanted *want) {
     if (want->from == CLUB_VENUE && want->into == CLUB_HOUSE) return true;
+    if (want->from == CLUB_VENUE && want->into == CLUB_INBOX) return true;
     if (club_routes_is_posting_people(want)) return true;
     if (want->from == CLUB_MONEY && want->into_kind == TRADE_FOREIGN_MONEY_SALES_RECEIPT_SET) return want->into == CLUB_TRADE;
     return want->from == CLUB_VENUE && want->into == CLUB_TRADE;
@@ -380,6 +395,7 @@ static void t_each_bound_serve_slot_reaches_its_system(ctest_t *test) {
     CHECK(test, request_routed(MCP_CALL_REQUEST_5, CLUB_TRADE, &call_request_5_entry));
     CHECK(test, request_routed(MCP_CALL_REQUEST_6, CLUB_HOUSE, &call_request_6_entry));
     CHECK(test, request_routed(MCP_CALL_REQUEST_7, CLUB_POSTING, &call_request_7_entry));
+    CHECK(test, request_routed(MCP_CALL_REQUEST_8, CLUB_INBOX, &call_request_8_entry));
     for (uint16_t into = 0; into < CLUB_SYSTEMS; into++) CHECK(test, !request_routed(MCP_CALL_REQUEST_4, into, &call_request_4_entry));
 }
 

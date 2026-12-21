@@ -1,6 +1,7 @@
 #include <string.h>
 
 #include "systems/inbox/mail/mail_link/tests/mail_link_bench.h"
+#include "lib/view/rows/rows.h"
 
 static messages_state mail_link_bench_msg_state;
 static replies_state mail_link_bench_rep_state;
@@ -57,13 +58,21 @@ static void mail_link_bench_clear_obs(void) {
 }
 
 static void mail_link_bench_record_reply(const ev_head *head, const unsigned char *payload) {
+    core_buf_t render;
     call_reply fixed;
     if (head->len < sizeof fixed) return;
     memcpy(&fixed, payload, sizeof fixed);
-    if (fixed.bytes >= sizeof mail_link_bench_reply_text || head->len != sizeof fixed + fixed.bytes) return;
+    if (head->len != sizeof fixed + fixed.bytes) return;
+    if (!core_buf_init(&render, mail_link_bench_reply_text, sizeof mail_link_bench_reply_text)) return;
+    if (rows_render(payload + sizeof fixed, fixed.bytes, &render) != ROWS_RENDERED) return;
+    {
+        size_t used = core_buf_len(&render);
+        uint32_t used32 = 0;
+        if (used > UINT32_MAX) return;
+        memcpy(&used32, &used, sizeof used32);
+        fixed.bytes = used32;
+    }
     mail_link_bench_reply_fixed = fixed;
-    if (fixed.bytes > 0U) memcpy(mail_link_bench_reply_text, payload + sizeof fixed, fixed.bytes);
-    mail_link_bench_reply_text[fixed.bytes] = '\0';
     mail_link_bench_has_reply = true;
 }
 

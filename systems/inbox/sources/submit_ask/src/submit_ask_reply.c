@@ -1,16 +1,32 @@
 #include <string.h>
 
+#include "lib/view/rows/rows.h"
 #include "systems/inbox/sources/submit_ask/src/submit_ask_internal.h"
+
+static unsigned char *submit_ask_call_tail(ev_out *out, const call_reply *call, uint32_t len) {
+    static const unsigned char head[4] = {ROWS_TAG_ROW, 0, 0, ROWS_TAG_LITERAL};
+    call_reply fixed = *call;
+    unsigned char *tail;
+    uint16_t len16 = 0;
+    if (len > CALL_REPLY_MAX - 6U) return NULL;
+    memcpy(&len16, &len, sizeof len16);
+    fixed.bytes = len + 6U;
+    tail = submit_ask_emit_call_reply(out, &fixed, len + 6U);
+    if (tail == NULL) return NULL;
+    memcpy(tail, head, sizeof head);
+    memcpy(tail + 4, &len16, sizeof len16);
+    return tail + 6U;
+}
 
 static void submit_ask_emit_call_reply_text(const call_request *call, const submit_ask_answer_spec *spec,
                                             ev_out *out) {
     uint32_t len = 0;
     call_reply reply;
-    unsigned char *tail = NULL;
+    unsigned char *tail;
     if (!submit_ask_narrow_u32(spec->text.len, &len)) return;
     reply = (call_reply){.conn = call->ticket.conn, .is_error = spec->is_error,
-                         .overflow = 0, .rows = spec->rows, .bytes = len};
-    tail = submit_ask_emit_call_reply(out, &reply, len);
+                         .overflow = 0, .rows = spec->rows};
+    tail = submit_ask_call_tail(out, &reply, len);
     if (tail == NULL) return;
     if (len > 0 && spec->text.ptr != NULL) memcpy(tail, spec->text.ptr, len);
     ev_commit(out);

@@ -13,7 +13,7 @@ enum {
     CP_HOUR_S = 3600,
     CP_TEN_MIN_MS = 600000,
     CP_SYNC_MS = 30000,
-    CP_BLOBS_STORE = 167772160
+    CP_BLOBS_STORE = 201326592
 };
 
 typedef struct cp_capture {

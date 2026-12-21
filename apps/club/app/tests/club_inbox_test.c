@@ -1,0 +1,329 @@
+#include <stdbool.h>
+#include <stdint.h>
+#include <stdio.h>
+#include <string.h>
+
+#include "apps/club/app/tests/club_inbox_support.h"
+#include "ctest/ctest.h"
+
+static const uint16_t club_inbox_test_front_controls[] = {
+    MCP_CLOCK_TICK, MCP_CLOCK_WAKE, MCP_DECLARE_ROW, MCP_ENDPOINTS_VERDICT, MCP_OUTCALL_WANT, MCP_OUTCALL_GO,
+    MCP_OUTCALL_RESULT, MCP_OUTCALL_DONE, MCP_OUTCALL_REQUEST, MCP_OUTCALL_ANSWERED, NOTIFY_OPENED,
+};
+
+static const uint16_t club_inbox_test_outside_controls[] = {
+    ICASH_OUTCALL_RESULT, ICASH_OUTCALL_DONE, ICASH_OUTCALL_REQUEST, ICASH_OUTCALL_ANSWERED,
+    D1_ENDED, D1_OUTCALL_RESULT, D1_OUTCALL_DONE, D1_OUTCALL_REQUEST, D1_OUTCALL_ANSWERED,
+    VIVA_OUTCALL_RESULT, VIVA_OUTCALL_DONE, VIVA_OUTCALL_REQUEST, VIVA_OUTCALL_ANSWERED,
+};
+
+static bool club_inbox_test_kind_in(const uint16_t *kinds, uint32_t count, uint16_t kind) {
+    for (uint32_t index = 0; index < count; index++) {
+        if (kinds[index] == kind) return true;
+    }
+    return false;
+}
+
+static bool club_inbox_test_control_kind(uint16_t system, uint16_t kind) {
+    if (system == CLUB_FRONT + 1u) {
+        uint32_t count = sizeof club_inbox_test_front_controls / sizeof club_inbox_test_front_controls[0];
+        return club_inbox_test_kind_in(club_inbox_test_front_controls, count, kind);
+    }
+    if (system == CLUB_OUTSIDE + 1u) {
+        uint32_t count = sizeof club_inbox_test_outside_controls / sizeof club_inbox_test_outside_controls[0];
+        return club_inbox_test_kind_in(club_inbox_test_outside_controls, count, kind);
+    }
+    return false;
+}
+
+static bool club_inbox_test_keep_rec(void *context, const rawfile_record *rec) {
+    club_inbox_test_snap *snap = context;
+    if (rec->system < 1u || rec->system > 7u) return true;
+    if (rec->type == RAWFILE_RECEIVED || club_inbox_test_control_kind(rec->system, rec->head.kind)) return true;
+    if (snap->count >= CLUB_INBOX_TEST_RECS || rec->head.len > CLUB_INBOX_TEST_KEEP_BYTES - snap->used) return false;
+    snap->recs[snap->count] = (club_inbox_test_rec){.system = rec->system, .kind = rec->head.kind,
+                                                     .type = rec->type, .offset = snap->used, .len = rec->head.len};
+    if (rec->head.len > 0u) memcpy(snap->bytes + snap->used, rec->payload, rec->head.len);
+    snap->used += rec->head.len;
+    snap->count += 1u;
+    return true;
+}
+
+static void club_inbox_test_build_seven(void) {
+    club_inbox_test_seven *seven = &club_inbox_test_seven_env;
+    seven->host = club_host;
+    seven->application = club_application;
+    seven->application.system_count = 7u;
+    seven->application.route_count = CLUB_INBOX_TEST_SEVEN_ROUTES;
+    for (uint16_t index = 0; index < 7u; index++) seven->systems[index] = club_application.systems[index];
+    seven->front = front_system;
+    memcpy(seven->parts, front_system.subsystems, sizeof seven->parts);
+    memcpy(seven->instances, seven->parts[0].instances, sizeof seven->instances);
+    memcpy(seven->binds, seven->instances[1].binds, 7u * sizeof seven->binds[0]);
+    seven->binds[7] = seven->instances[1].binds[8];
+    seven->binds[8] = seven->instances[1].binds[9];
+    seven->binds[9] = seven->instances[1].binds[10];
+    seven->instances[1].binds = seven->binds;
+    seven->instances[1].bind_count = 10u;
+    memcpy(&seven->declared, seven->instances[5].initial, sizeof seven->declared);
+    seven->declared.table.family_count = FRONT_FAMILIES - 1u;
+    seven->declared.table.action_count = FRONT_ACTIONS - CLUB_INBOX_TEST_INBOX_ACTIONS;
+    seven->instances[5].initial = &seven->declared;
+    seven->parts[0].instances = seven->instances;
+    seven->front.subsystems = seven->parts;
+    seven->systems[CLUB_FRONT] = &seven->front;
+    seven->application.systems = seven->systems;
+    seven->host.application = &seven->application;
+    seven->root = *club_sim_root(0);
+    seven->root.host = &seven->host;
+    seven->root.binding_count = CLUB_INBOX_TEST_SEVEN_BINDINGS;
+    seven->root.check = NULL;
+}
+
+static bool club_inbox_test_scan_rec(void *context, const rawfile_record *rec) {
+    club_inbox_test_scan *scan = context;
+    if (scan->len == 0u || scan->len > rec->head.len) return true;
+    for (uint32_t pos = 0; pos + scan->len <= rec->head.len; pos++) {
+        if (memcmp(rec->payload + pos, scan->needle, scan->len) == 0) scan->found = true;
+    }
+    return true;
+}
+
+static bool club_inbox_test_log_lacks(const char *needle) {
+    club_inbox_test_scan scan = {.needle = needle, .len = strlen(needle), .found = false};
+    if (hostsim_records(&club_sim_host, club_inbox_test_scan_rec, &scan) != RAWFILE_OK) return false;
+    return !scan.found;
+}
+
+static bool club_inbox_test_inbox_kind(uint16_t kind) {
+    return kind == EV_KIND_STARTED || kind == MAIL_CLOCK_TICK || kind == MAIL_CLOCK_WAKE ||
+           kind == MAIL_DECLARE_ROW || kind == SOURCES_CLOCK_TICK || kind == SOURCES_CLOCK_WAKE ||
+           kind == SOURCES_DECLARE_ROW;
+}
+
+static bool club_inbox_test_inbox_rec(void *context, const rawfile_record *rec) {
+    uint32_t *bad = context;
+    if (rec->system != CLUB_INBOX + 1u || rec->type != RAWFILE_EVENT) return true;
+    if (!club_inbox_test_inbox_kind(rec->head.kind)) *bad += 1u;
+    return true;
+}
+
+static void club_inbox_test_snap_equal(ctest_t *test, const club_inbox_test_snap *left,
+                                       const club_inbox_test_snap *right) {
+    CHECK_EQ_U64(test, left->count, right->count);
+    CHECK_EQ_U64(test, left->used, right->used);
+    if (left->count != right->count) return;
+    for (uint32_t index = 0; index < left->count; index++) {
+        const club_inbox_test_rec *first = &left->recs[index];
+        const club_inbox_test_rec *second = &right->recs[index];
+        CHECK_EQ_U64(test, first->system, second->system);
+        CHECK_EQ_U64(test, first->kind, second->kind);
+        CHECK_EQ_U64(test, first->type, second->type);
+        CHECK_EQ_U64(test, first->len, second->len);
+        if (first->len == second->len) {
+            CHECK_EQ_MEM(test, left->bytes + first->offset, first->len, right->bytes + second->offset, second->len);
+        }
+    }
+}
+
+static void club_inbox_test_t_silent_day(ctest_t *test) {
+    uint32_t bad = 0;
+    memset(&club_inbox_test_snap_seven, 0, sizeof club_inbox_test_snap_seven);
+    memset(&club_inbox_test_snap_full, 0, sizeof club_inbox_test_snap_full);
+    club_inbox_test_build_seven();
+    CHECK(test, club_inbox_test_start_with(&club_inbox_test_seven_env.root));
+    CHECK(test, club_inbox_test_run_for(CLUB_INBOX_TEST_DAY_MS));
+    CHECK(test, club_sim_stopped());
+    CHECK_EQ_I64(test, hostsim_records(&club_sim_host, club_inbox_test_keep_rec, &club_inbox_test_snap_seven), RAWFILE_OK);
+    CHECK(test, club_inbox_test_start());
+    CHECK(test, club_inbox_test_run_for(CLUB_INBOX_TEST_DAY_MS));
+    CHECK(test, club_sim_stopped());
+    CHECK_EQ_I64(test, hostsim_records(&club_sim_host, club_inbox_test_keep_rec, &club_inbox_test_snap_full), RAWFILE_OK);
+    CHECK_EQ_I64(test, hostsim_records(&club_sim_host, club_inbox_test_inbox_rec, &bad), RAWFILE_OK);
+    CHECK_EQ_U64(test, bad, 0u);
+    CHECK_EQ_U64(test, club_inbox_test_net.poll.calls, 0u);
+    CHECK_EQ_U64(test, club_inbox_test_net.send.calls, 0u);
+    CHECK_EQ_U64(test, club_inbox_test_net.reviews_calls, 0u);
+    CHECK_EQ_U64(test, club_inbox_test_net.other_calls, 0u);
+    club_inbox_test_snap_equal(test, &club_inbox_test_snap_seven, &club_inbox_test_snap_full);
+}
+
+static void club_inbox_test_add_people(ctest_t *test) {
+    CHECK(test, club_inbox_test_ok("caller01", "people",
+        "\"action\":\"add\",\"name\":\"Guest Two\",\"email\":\"caller02@example.org\""));
+    CHECK(test, club_inbox_test_ok("caller01", "people",
+        "\"action\":\"add\",\"name\":\"Guest Three\",\"email\":\"caller03@example.org\""));
+}
+
+static void club_inbox_test_add_chat(ctest_t *test) {
+    CHECK(test, club_inbox_test_hash_text(club_inbox_test_chat_preimage, club_inbox_test_chat_hash));
+    (void)snprintf(club_inbox_test_args, sizeof club_inbox_test_args,
+                   "\"action\":\"caller_add\",\"source\":\"telegram\",\"chat_hash\":\"%s\"", club_inbox_test_chat_hash);
+    CHECK(test, club_inbox_test_ok("caller01", "inbox", club_inbox_test_args));
+}
+
+static void club_inbox_test_enable_telegram(ctest_t *test) {
+    CHECK(test, club_inbox_test_ok("caller01", "inbox",
+        "\"action\":\"source_set\",\"source\":\"telegram\",\"enabled\":true,\"period_s\":86400,\"timeout_s\":0,\"limit\":20"));
+    CHECK(test, club_inbox_test_run_for(CLUB_INBOX_TEST_WAIT_MS));
+}
+
+static void club_inbox_test_check_source_request(ctest_t *test) {
+    CHECK_EQ_U64(test, club_inbox_test_net.poll.calls, 1u);
+    CHECK_EQ_U64(test, club_inbox_test_net.send.calls, 0u);
+    CHECK_EQ_U64(test, club_inbox_test_net.reviews_calls, 0u);
+    CHECK_EQ_U64(test, club_inbox_test_net.other_calls, 0u);
+    CHECK_EQ_STR(test, club_inbox_test_net.poll.path, club_inbox_test_poll_path);
+    CHECK_EQ_STR(test, club_inbox_test_net.poll.method, "POST");
+    CHECK_EQ_STR(test, club_inbox_test_net.poll.type, "application/json");
+    CHECK_EQ_STR(test, club_inbox_test_net.poll.body, club_inbox_test_poll_body);
+    CHECK_EQ_U64(test, club_inbox_test_net.poll.body_len, strlen(club_inbox_test_poll_body));
+}
+
+static void club_inbox_test_owner_thread(ctest_t *test) {
+    CHECK(test, club_inbox_test_ok("caller01", "inbox", "\"action\":\"waiting\""));
+    CHECK(test, strstr(club_inbox_test_reply, "waiting=1") != NULL);
+    CHECK(test, club_inbox_test_after_hex("waiting=1", club_inbox_test_thread, 32u));
+}
+
+static void club_inbox_test_zero_oracle(ctest_t *test) {
+    (void)snprintf(club_inbox_test_args, sizeof club_inbox_test_args,
+                   "\"action\":\"get\",\"thread_id\":\"%s\"", club_inbox_test_thread);
+    CHECK(test, club_inbox_test_refused("caller02", "inbox", club_inbox_test_args));
+    CHECK(test, strstr(club_inbox_test_reply, "Not found: no such thread.") != NULL);
+    memcpy(club_inbox_test_first_reply, club_inbox_test_reply, sizeof club_inbox_test_first_reply);
+    (void)snprintf(club_inbox_test_args, sizeof club_inbox_test_args,
+                   "\"action\":\"get\",\"thread_id\":\"%s\"", club_inbox_test_missing_thread);
+    CHECK(test, club_inbox_test_refused("caller02", "inbox", club_inbox_test_args));
+    CHECK_EQ_STR(test, club_inbox_test_reply, club_inbox_test_first_reply);
+}
+
+static void club_inbox_test_grant_and_list(ctest_t *test) {
+    CHECK(test, club_inbox_test_ok("caller01", "inbox", "\"action\":\"access_grant\",\"person\":2"));
+    CHECK(test, club_inbox_test_ok("caller02", "inbox", "\"action\":\"waiting\""));
+    CHECK(test, strstr(club_inbox_test_reply, club_inbox_test_thread) != NULL);
+    CHECK(test, strstr(club_inbox_test_reply, "waiting=1") != NULL);
+    (void)snprintf(club_inbox_test_args, sizeof club_inbox_test_args,
+                   "\"action\":\"get\",\"thread_id\":\"%s\"", club_inbox_test_thread);
+    CHECK(test, club_inbox_test_ok("caller02", "inbox", club_inbox_test_args));
+    CHECK(test, strstr(club_inbox_test_reply, club_inbox_test_thread) != NULL);
+    CHECK(test, strstr(club_inbox_test_reply, club_inbox_test_inbound) == NULL);
+}
+
+static void club_inbox_test_grant_refusals(ctest_t *test) {
+    CHECK(test, club_inbox_test_refused("caller02", "inbox", "\"action\":\"access_grant\",\"person\":3"));
+    CHECK(test, strstr(club_inbox_test_reply, "Refused: owner access is required.") != NULL);
+    CHECK(test, club_inbox_test_refused("caller02", "inbox", "\"action\":\"reply_approve\""));
+    CHECK(test, strstr(club_inbox_test_reply, "only owners can approve a reply") != NULL);
+    CHECK(test, club_inbox_test_refused("caller03", "inbox", "\"action\":\"waiting\""));
+    CHECK(test, strstr(club_inbox_test_reply, "Not found: no such thread.") != NULL);
+}
+
+static void club_inbox_test_draft_only(ctest_t *test) {
+    CHECK(test, club_inbox_test_hash_text(club_inbox_test_reply_text, club_inbox_test_reply_hash));
+    (void)snprintf(club_inbox_test_args, sizeof club_inbox_test_args,
+                   "\"action\":\"reply_draft\",\"thread_id\":\"%s\",\"nonce\":\"%s\","
+                   "\"text_blob\":{\"hash\":\"%s\",\"bytes\":%u}",
+                   club_inbox_test_thread, club_inbox_test_nonce, club_inbox_test_reply_hash,
+                   (unsigned)strlen(club_inbox_test_reply_text));
+    CHECK(test, club_inbox_test_ok("caller01", "inbox", club_inbox_test_args));
+    CHECK(test, strstr(club_inbox_test_reply, "drafted=") != NULL);
+    CHECK(test, club_inbox_test_after_hex("drafted=", club_inbox_test_reply_id, 32u));
+    CHECK(test, club_inbox_test_run_for(CLUB_INBOX_TEST_SETTLE_MS));
+    CHECK_EQ_U64(test, club_inbox_test_net.send.calls, 0u);
+    CHECK_EQ_U64(test, club_inbox_test_net.poll.calls, 1u);
+}
+
+static void club_inbox_test_approve_and_send(ctest_t *test) {
+    (void)snprintf(club_inbox_test_args, sizeof club_inbox_test_args,
+                   "\"action\":\"reply_approve\",\"reply_id\":\"%s\",\"expected_hash\":\"%s\",\"revision\":1",
+                   club_inbox_test_reply_id, club_inbox_test_reply_hash);
+    CHECK(test, club_inbox_test_ok("caller01", "inbox", club_inbox_test_args));
+    CHECK(test, strstr(club_inbox_test_reply, "approved=") != NULL);
+    CHECK(test, club_inbox_test_run_for(CLUB_INBOX_TEST_WAIT_MS));
+    CHECK_EQ_U64(test, club_inbox_test_net.send.calls, 1u);
+    CHECK_EQ_STR(test, club_inbox_test_net.send.path, club_inbox_test_send_path);
+    CHECK_EQ_STR(test, club_inbox_test_net.send.method, "POST");
+    CHECK_EQ_STR(test, club_inbox_test_net.send.type, "application/json");
+    CHECK_EQ_STR(test, club_inbox_test_net.send.body, club_inbox_test_send_body);
+    CHECK_EQ_U64(test, club_inbox_test_net.send.body_len, strlen(club_inbox_test_send_body));
+    CHECK(test, strstr(club_inbox_test_net.send.body, "parse_mode") == NULL);
+}
+
+static void club_inbox_test_check_sent_state(ctest_t *test) {
+    (void)snprintf(club_inbox_test_args, sizeof club_inbox_test_args,
+                   "\"action\":\"get\",\"thread_id\":\"%s\"", club_inbox_test_thread);
+    CHECK(test, club_inbox_test_ok("caller01", "inbox", club_inbox_test_args));
+    CHECK(test, strstr(club_inbox_test_reply, "state=sent") != NULL);
+    CHECK(test, strstr(club_inbox_test_reply, "state=answered") != NULL);
+    CHECK(test, club_inbox_test_ok("caller01", "inbox", "\"action\":\"waiting\""));
+    CHECK(test, strstr(club_inbox_test_reply, "waiting=0") != NULL);
+    CHECK(test, club_inbox_test_run_for(CLUB_INBOX_TEST_SETTLE_MS));
+    CHECK_EQ_U64(test, club_inbox_test_net.send.calls, 1u);
+    CHECK_EQ_U64(test, club_inbox_test_net.poll.calls, 1u);
+}
+
+static void club_inbox_test_audit(ctest_t *test) {
+    CHECK(test, club_inbox_test_ok("caller01", "inbox", "\"action\":\"audit\",\"show\":\"allowed\""));
+    CHECK(test, strstr(club_inbox_test_reply, "audit=allowed") != NULL);
+    CHECK(test, strstr(club_inbox_test_reply, club_inbox_test_inbound) == NULL);
+    CHECK(test, strstr(club_inbox_test_reply, club_inbox_test_chat_digits) == NULL);
+    CHECK(test, strstr(club_inbox_test_reply, club_inbox_test_reply_text) == NULL);
+}
+
+static void club_inbox_test_check_routes(ctest_t *test) {
+    for (uint16_t index = 0; index < club_application.route_count; index++) {
+        const ev_route *route = &club_application.routes[index];
+        if (route->from == CLUB_INBOX) CHECK(test, route->from_kind != SOURCES_HOOK_RECEIVED);
+        if (route->into == CLUB_INBOX) CHECK(test, route->into_kind != SOURCES_HOOK_RECEIVED);
+    }
+}
+
+static void club_inbox_test_check_bindings(ctest_t *test) {
+    for (uint16_t index = 0; index < CLUB_BINDINGS; index++) {
+        if (club_bindings[index].system == CLUB_INBOX) CHECK(test, club_bindings[index].kind != SOURCES_HOOK_RECEIVED);
+    }
+}
+
+static void club_inbox_test_check_outlets(ctest_t *test) {
+    for (uint16_t index = 0; index < club_application.systems[CLUB_INBOX]->outlet_count; index++) {
+        CHECK(test, club_application.systems[CLUB_INBOX]->outlets[index].kind != SOURCES_HOOK_RECEIVED);
+    }
+}
+
+static void club_inbox_test_hooks_unreachable(ctest_t *test) {
+    club_inbox_test_check_routes(test);
+    club_inbox_test_check_bindings(test);
+    club_inbox_test_check_outlets(test);
+    CHECK_EQ_U64(test, front_table.endpoint_count, 1u);
+    CHECK_EQ_STR(test, front_table.endpoints[0].path, "/mcp");
+}
+
+static void club_inbox_test_t_flow(ctest_t *test) {
+    CHECK(test, club_inbox_test_start());
+    CHECK_EQ_U64(test, club_inbox_test_net.poll.calls, 0u);
+    CHECK_EQ_U64(test, club_inbox_test_net.send.calls, 0u);
+    club_inbox_test_add_people(test);
+    club_inbox_test_add_chat(test);
+    CHECK_EQ_U64(test, club_inbox_test_net.poll.calls, 0u);
+    club_inbox_test_enable_telegram(test);
+    club_inbox_test_check_source_request(test);
+    club_inbox_test_owner_thread(test);
+    club_inbox_test_zero_oracle(test);
+    club_inbox_test_grant_and_list(test);
+    club_inbox_test_grant_refusals(test);
+    club_inbox_test_draft_only(test);
+    club_inbox_test_approve_and_send(test);
+    club_inbox_test_check_sent_state(test);
+    club_inbox_test_audit(test);
+    club_inbox_test_hooks_unreachable(test);
+    CHECK(test, club_sim_stopped());
+    CHECK(test, club_inbox_test_log_lacks(club_inbox_test_inbound));
+    CHECK(test, club_inbox_test_log_lacks(club_inbox_test_chat_digits));
+    CHECK(test, club_inbox_test_log_lacks(club_inbox_test_reply_text));
+    CHECK(test, club_inbox_test_log_lacks("fake-inbox-token-001"));
+}
+
+CTEST_SUITE("club_inbox",
+            {"silent_day_matches_seven_systems", club_inbox_test_t_silent_day},
+            {"inbox_flow_through_endpoint", club_inbox_test_t_flow})

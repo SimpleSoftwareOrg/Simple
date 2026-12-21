@@ -1,6 +1,7 @@
 #include <string.h>
 
 #include "systems/inbox/sources/submit_ask/tests/submit_ask_bench.h"
+#include "lib/view/rows/rows.h"
 
 enum {
     SUBMIT_ASK_AREA_BYTES = 131072,
@@ -233,15 +234,28 @@ bool submit_ask_bench_read_answered(uint32_t occur, sources_submit_answered *out
     return true;
 }
 
+static bool submit_ask_bench_reply_bytes(const core_buf_t *render, uint32_t *bytes) {
+    size_t used = core_buf_len(render);
+    uint32_t used32 = 0;
+    if (used > UINT32_MAX) return false;
+    memcpy(&used32, &used, sizeof used32);
+    *bytes = used32;
+    return true;
+}
+
 bool submit_ask_bench_read_reply(uint32_t occur, call_reply *out_reply, char *out_text, size_t out_cap) {
+    core_buf_t render;
     ev_head head;
     const unsigned char *payload = NULL;
+    uint32_t bytes32 = 0;
     if (!submit_ask_bench_find_kind(SOURCES_CALL_REPLY, occur, &head, &payload)) return false;
     if (head.len < sizeof *out_reply) return false;
     memcpy(out_reply, payload, sizeof *out_reply);
-    if (out_reply->bytes >= out_cap || head.len != sizeof *out_reply + out_reply->bytes) return false;
-    if (out_reply->bytes > 0) memcpy(out_text, payload + sizeof *out_reply, out_reply->bytes);
-    out_text[out_reply->bytes] = '\0';
+    if (head.len != sizeof *out_reply + out_reply->bytes) return false;
+    if (!core_buf_init(&render, out_text, out_cap)) return false;
+    if (rows_render(payload + sizeof *out_reply, out_reply->bytes, &render) != ROWS_RENDERED) return false;
+    if (!submit_ask_bench_reply_bytes(&render, &bytes32)) return false;
+    out_reply->bytes = bytes32;
     return true;
 }
 

@@ -5,7 +5,9 @@ c_library(
     srcs = glob(["src/*.c"]),
     headers = ["sources_setup.h"] + glob(["src/*.h"]),
     deps = [
+        "//lib/view/rows:rows",
         "//lib/base/core:core",
+        "//lib/mod/clock/catalog:catalog",
         "//lib/rt/evcontract:evcontract",
         "//lib/view/args:args",
         "//systems/inbox/sources/hooks_in:hooks_in",
@@ -26,6 +28,9 @@ c_library(
     name = "bench",
     srcs = ["tests/sources_setup_bench.c"],
     headers = ["tests/sources_setup_bench.h"],
+    deps = [
+        "//lib/view/rows:rows",
+    ],
     exported_deps = [
         ":sources_setup",
         "//lib/mod/call/catalog:catalog",

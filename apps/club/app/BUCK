@@ -13,6 +13,9 @@ c_library(
     headers = [
         "club_app.h",
         "club_house.h",
+        "club_inbox.h",
+        "club_inbox_bindings.h",
+        "club_inbox_routes.h",
         "club_house_bindings.h",
         "club_house_routes.h",
         "club_house_systems.h",
@@ -62,6 +65,10 @@ c_library(
     "//systems/house/foreign:foreign",
         "//systems/house/knowhow/catalog:catalog",
         "//systems/house/system:system",
+        "//systems/inbox/foreign:foreign",
+        "//systems/inbox/mail/catalog:catalog",
+        "//systems/inbox/sources/catalog:catalog",
+        "//systems/inbox/system:system",
         "//systems/posting/assist/catalog:catalog",
         "//systems/posting/channels/catalog:catalog",
         "//systems/posting/editorial/catalog:catalog",
@@ -135,6 +142,10 @@ _DEPS = [
     "//systems/house/foreign:foreign",
     "//systems/house/knowhow/catalog:catalog",
     "//systems/house/system:system",
+    "//systems/inbox/foreign:foreign",
+    "//systems/inbox/mail/catalog:catalog",
+    "//systems/inbox/sources/catalog:catalog",
+    "//systems/inbox/system:system",
     "//systems/posting/assist/catalog:catalog",
     "//systems/posting/channels/catalog:catalog",
     "//systems/posting/editorial/catalog:catalog",
@@ -215,6 +226,8 @@ c_embed(name = "shape_lock_house", src = "tests/shape/06-house.lock", symbol = "
 
 c_embed(name = "shape_lock_posting", src = "tests/shape/07-posting.lock", symbol = "club_shape_lock_posting", max_bytes = 65536)
 
+c_embed(name = "shape_lock_inbox", src = "tests/shape/08-inbox.lock", symbol = "club_shape_lock_inbox", max_bytes = 65536)
+
 c_library(
     name = "shape_lock",
     srcs = ["tests/club_shape_lock.c"],
@@ -224,6 +237,7 @@ c_library(
         ":shape_lock_club",
         ":shape_lock_front",
         ":shape_lock_house",
+        ":shape_lock_inbox",
         ":shape_lock_money",
         ":shape_lock_outside",
         ":shape_lock_posting",
@@ -300,6 +314,12 @@ c_test(
 )
 
 c_test(
+    name = "club_crash_start_more_test",
+    srcs = ["tests/club_crash_start_more_test.c", "tests/club_sim.c", "tests/club_sim_run.c"],
+    deps = [":sim_kit"],
+)
+
+c_test(
     name = "club_crash_replay_test",
     srcs = ["tests/club_crash_replay_test.c", "tests/club_sim.c", "tests/club_sim_run.c"],
     deps = [":sim_kit"],
@@ -325,6 +345,59 @@ c_test(
         "//systems/house/cases/cases_media:cases_media",
         "//systems/house/knowhow/catalog:catalog",
         "//systems/house/system:system",
+        "//systems/inbox/foreign:foreign",
+        "//systems/inbox/mail/catalog:catalog",
+        "//systems/inbox/sources/catalog:catalog",
+        "//systems/inbox/system:system",
+    ],
+)
+
+c_library(
+    name = "inbox_kit",
+    srcs = [],
+    headers = ["tests/club_inbox_support.h"],
+    exported_deps = [
+        ":app",
+        ":sim_kit",
+        "//lib/base/core:core",
+        "//lib/fmt/sha256:sha256",
+        "//lib/mod/call/catalog:catalog",
+        "//lib/mod/declare/catalog:catalog",
+        "//lib/mod/declare:declare",
+        "//lib/rt/rawfile:rawfile",
+        "//systems/front/mcp/catalog:catalog",
+        "//systems/front/notify/catalog:catalog",
+        "//systems/front/system:system",
+        "//systems/front/system:table",
+        "//systems/inbox/foreign:foreign",
+        "//systems/inbox/mail/catalog:catalog",
+        "//systems/inbox/sources/catalog:catalog",
+        "//systems/inbox/system:system",
+        "//systems/outside/d1/catalog:catalog",
+        "//systems/outside/icash/catalog:catalog",
+        "//systems/outside/viva/catalog:catalog",
+    ],
+)
+
+c_test(
+    name = "club_inbox_test",
+    srcs = ["tests/club_inbox_test.c", "tests/club_inbox_support.c", "tests/club_sim.c", "tests/club_sim_run.c"],
+    deps = [
+        ":inbox_kit",
+        ":sim_kit",
+        "//lib/fmt/sha256:sha256",
+        "//lib/mod/declare:declare",
+        "//systems/front/mcp/catalog:catalog",
+        "//systems/front/notify/catalog:catalog",
+        "//systems/front/system:system",
+        "//systems/front/system:table",
+        "//systems/inbox/foreign:foreign",
+        "//systems/inbox/mail/catalog:catalog",
+        "//systems/inbox/sources/catalog:catalog",
+        "//systems/inbox/system:system",
+        "//systems/outside/d1/catalog:catalog",
+        "//systems/outside/icash/catalog:catalog",
+        "//systems/outside/viva/catalog:catalog",
     ],
 )
 
@@ -545,6 +618,10 @@ c_library(
         "//systems/house/cases/cases_media:cases_media",
         "//systems/house/knowhow/catalog:catalog",
         "//systems/house/system:system",
+        "//systems/inbox/foreign:foreign",
+        "//systems/inbox/mail/catalog:catalog",
+        "//systems/inbox/sources/catalog:catalog",
+        "//systems/inbox/system:system",
     ],
 )
 
@@ -580,6 +657,10 @@ c_library(
         "//systems/house/cases/cases_keep:cases_keep",
         "//systems/house/knowhow/knowhow_keep:knowhow_keep",
         "//systems/house/system:system",
+        "//systems/inbox/foreign:foreign",
+        "//systems/inbox/mail/catalog:catalog",
+        "//systems/inbox/sources/catalog:catalog",
+        "//systems/inbox/system:system",
     ],
 )
 

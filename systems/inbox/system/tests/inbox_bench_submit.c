@@ -8,6 +8,7 @@
 #include "systems/inbox/system/inbox_system.h"
 #include "systems/inbox/system/tests/inbox_bench.h"
 #include "systems/venue/people/catalog/people_catalog.h"
+#include "lib/view/rows/rows.h"
 
 static _Alignas(8) unsigned char inbox_bench_submit_buf[CALL_REQUEST_BYTES + 4096];
 
@@ -280,11 +281,19 @@ bool inbox_bench_sources_call(inbox_bench *bench, const inbox_bench_mail_req *sp
 
 static bool inbox_bench_copy_src_reply(const rawfile_record *rec, call_reply *out_fixed, char *out_text,
                                        size_t out_cap) {
+    core_buf_t render;
     if (rec->head.kind != SOURCES_CALL_REPLY || rec->head.len < sizeof *out_fixed) return false;
     memcpy(out_fixed, rec->payload, sizeof *out_fixed);
-    if (out_fixed->bytes >= out_cap || rec->head.len != sizeof *out_fixed + out_fixed->bytes) return false;
-    if (out_fixed->bytes > 0U) memcpy(out_text, rec->payload + sizeof *out_fixed, out_fixed->bytes);
-    out_text[out_fixed->bytes] = '\0';
+    if (rec->head.len != sizeof *out_fixed + out_fixed->bytes) return false;
+    if (!core_buf_init(&render, out_text, out_cap)) return false;
+    if (rows_render(rec->payload + sizeof *out_fixed, out_fixed->bytes, &render) != ROWS_RENDERED) return false;
+    {
+        size_t used = core_buf_len(&render);
+        uint32_t used32 = 0;
+        if (used > UINT32_MAX) return false;
+        memcpy(&used32, &used, sizeof used32);
+        out_fixed->bytes = used32;
+    }
     return true;
 }
 

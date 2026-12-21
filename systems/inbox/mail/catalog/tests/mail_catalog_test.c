@@ -12,7 +12,7 @@ static void t_catalog_identity_and_counts_pinned(ctest_t *test) {
     CHECK_EQ_STR(test, mail_catalog.name, "inbox.mail");
     CHECK_EQ_U64(test, mail_catalog.scope, 1);
     CHECK_EQ_U64(test, MAIL_SYSTEM_NUMBER, 8);
-    CHECK_EQ_U64(test, mail_catalog.entry_count, 59);
+    CHECK_EQ_U64(test, mail_catalog.entry_count, 60);
     CHECK_EQ_U64(test, mail_catalog.library_count, 4);
     CHECK(test, mail_catalog.libraries[0] == &clock_library);
     CHECK(test, mail_catalog.libraries[1] == &call_library);
@@ -241,6 +241,8 @@ static void t_mail_link_entries_pinned(ctest_t *test) {
     CHECK_EQ_STR(test, mail_catalog.entries[51]->name, "mail.thread_linked");
     CHECK_EQ_STR(test, mail_catalog.entries[52]->name, "mail.thread_unlinked");
     CHECK_EQ_STR(test, mail_catalog.entries[53]->name, "mail.link_viewed");
+    CHECK_EQ_U64(test, MAIL_IO_BLOB_STORED, 4155);
+    CHECK_EQ_STR(test, mail_catalog.entries[59]->name, "io.blob_stored");
     CHECK_EQ_I64(test, mail_catalog.entries[51]->tail, EV_TAIL_NONE);
     CHECK_EQ_I64(test, mail_catalog.entries[52]->tail, EV_TAIL_NONE);
     CHECK_EQ_I64(test, mail_catalog.entries[53]->tail, EV_TAIL_NONE);

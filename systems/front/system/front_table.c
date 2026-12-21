@@ -97,6 +97,7 @@ const declare_family front_families[FRONT_FAMILIES] = {
 #include "systems/front/system/front_families_f536.h"
     {.name = "posting", .title = "Posting",
      .summary = "Review, edit, approve, schedule, reject, withdraw and track venue event posts.", .order = 20},
+#include "systems/front/system/front_families_inbox.h"
 };
 
 const declare_action front_actions[FRONT_ACTIONS] = {
@@ -428,6 +429,7 @@ const declare_action front_actions[FRONT_ACTIONS] = {
      .summary = "Show each channel's mode, switch, halt reason, last success and last failure."},
     {.family = "posting", .name = "clear", .tool = "posting_clear",
      .summary = "Clear an open desk stop for a site and reason after handling it at the console."},
+#include "systems/front/system/front_actions_inbox.h"
 };
 
 const declare_endpoint front_endpoints[FRONT_ENDPOINTS] = {

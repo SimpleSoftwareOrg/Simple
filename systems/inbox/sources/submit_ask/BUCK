@@ -5,6 +5,7 @@ c_library(
     srcs = glob(["src/*.c"]),
     headers = ["submit_ask.h"] + glob(["src/*.h"]),
     deps = [
+        "//lib/view/rows:rows",
         "//lib/base/core:core",
         "//lib/fmt/jdom:jdom",
         "//lib/fmt/sha256:sha256",
@@ -23,6 +24,9 @@ c_library(
     name = "bench",
     srcs = ["tests/submit_ask_bench.c"],
     headers = ["tests/submit_ask_bench.h"],
+    deps = [
+        "//lib/view/rows:rows",
+    ],
     exported_deps = [
         ":submit_ask",
         "//lib/base/core:core",

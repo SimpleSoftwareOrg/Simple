@@ -4,6 +4,7 @@
 #include "systems/inbox/foreign/inbox_foreign.h"
 #include "systems/inbox/system/inbox_system.h"
 #include "systems/inbox/system/tests/inbox_bench.h"
+#include "lib/view/rows/rows.h"
 
 static _Alignas(8) unsigned char inbox_bench_people_buf[CALL_REQUEST_BYTES + 4096];
 
@@ -97,11 +98,19 @@ bool inbox_bench_mail_call(inbox_bench *bench, const inbox_bench_mail_req *spec)
 }
 
 static bool inbox_bench_copy_call_reply(const rawfile_record *rec, call_reply *fixed, char *text, size_t cap) {
+    core_buf_t render;
     if (rec->head.kind != MAIL_CALL_REPLY || rec->head.len < sizeof *fixed) return false;
     memcpy(fixed, rec->payload, sizeof *fixed);
-    if (fixed->bytes >= cap || rec->head.len != sizeof *fixed + fixed->bytes) return false;
-    if (fixed->bytes > 0U) memcpy(text, rec->payload + sizeof *fixed, fixed->bytes);
-    text[fixed->bytes] = '\0';
+    if (rec->head.len != sizeof *fixed + fixed->bytes) return false;
+    if (!core_buf_init(&render, text, cap)) return false;
+    if (rows_render(rec->payload + sizeof *fixed, fixed->bytes, &render) != ROWS_RENDERED) return false;
+    {
+        size_t used = core_buf_len(&render);
+        uint32_t used32 = 0;
+        if (used > UINT32_MAX) return false;
+        memcpy(&used32, &used, sizeof used32);
+        fixed->bytes = used32;
+    }
     return true;
 }
 

@@ -82,6 +82,11 @@ route venue venue.people 3 people.added posting posting.foreign 9 people.added
 route venue venue.people 5 people.email_set posting posting.foreign 10 people.email_set
 route venue venue.people 6 people.removed posting posting.foreign 11 people.removed
 route venue venue.people 20 people.owners_seeded posting posting.foreign 12 people.owners_seeded
+route venue venue.people 3 people.added inbox inbox.foreign 2 people.added
+route venue venue.people 4 people.named inbox inbox.foreign 3 people.named
+route venue venue.people 5 people.email_set inbox inbox.foreign 4 people.email_set
+route venue venue.people 6 people.removed inbox inbox.foreign 5 people.removed
+route venue venue.people 20 people.owners_seeded inbox inbox.foreign 6 people.owners_seeded
 backfill venue venue.staff 11 staff.shifts_row_set trade trade.foreign 9 staff.shifts_row_set
 backfill venue venue.staff 12 staff.shifts_row_dropped trade trade.foreign 10 staff.shifts_row_dropped
 backfill venue venue.staff 14 staff.shifts_event_frozen trade trade.foreign 11 staff.shifts_event_frozen
@@ -106,6 +111,11 @@ backfill venue venue.people 3 people.added posting posting.foreign 9 people.adde
 backfill venue venue.people 5 people.email_set posting posting.foreign 10 people.email_set
 backfill venue venue.people 6 people.removed posting posting.foreign 11 people.removed
 backfill venue venue.people 20 people.owners_seeded posting posting.foreign 12 people.owners_seeded
+backfill venue venue.people 3 people.added inbox inbox.foreign 2 people.added
+backfill venue venue.people 4 people.named inbox inbox.foreign 3 people.named
+backfill venue venue.people 5 people.email_set inbox inbox.foreign 4 people.email_set
+backfill venue venue.people 6 people.removed inbox inbox.foreign 5 people.removed
+backfill venue venue.people 20 people.owners_seeded inbox inbox.foreign 6 people.owners_seeded
 declare venue 1 1 tool 0 list_upcoming_events
 declare venue 1 1 tool 1 find_events
 declare venue 1 1 tool 2 list_series

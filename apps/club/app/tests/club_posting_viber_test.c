@@ -19,7 +19,7 @@ enum {
     CLUB_VIBER_HOUR_S = 3600,
     CLUB_VIBER_TEN_MIN_MS = 600000,
     CLUB_VIBER_SYNC_MS = 30000,
-    CLUB_VIBER_BLOBS_STORE = 167772160
+    CLUB_VIBER_BLOBS_STORE = 201326592
 };
 
 typedef struct club_viber_capture {

@@ -62,6 +62,7 @@ static bool outcall_pair_fits(const ev_system *system, const root_binding *bindi
 
 static bool outcall_fits(const ev_system *system, const root_binding *binding) {
     if (outcall_pair_fits(system, binding, &outcall_request_entry, &outcall_answered_entry)) return true;
+    if (outcall_pair_fits(system, binding, &outcall_request_blobs_entry, &outcall_answered_blobs_entry)) return true;
     return outcall_pair_fits(system, binding, &outcall_request_headers_entry, &outcall_answered_headers_entry);
 }
 
@@ -94,7 +95,8 @@ static bool media_fits(const ev_system *system, const root_binding *binding, con
 }
 
 static bool club_kit_drop_fits(const ev_entry *entry) {
-    return !socket_entry(entry) && entry != &outcall_request_entry && entry != &io_blob_part_entry &&
+    return !socket_entry(entry) && entry != &outcall_request_entry && entry != &outcall_request_blobs_entry &&
+           entry != &outcall_request_headers_entry && entry != &io_blob_part_entry &&
            entry != &io_blob_close_entry && entry != &io_line_entry && entry != &clock_wake_entry &&
            !media_entry(entry);
 }

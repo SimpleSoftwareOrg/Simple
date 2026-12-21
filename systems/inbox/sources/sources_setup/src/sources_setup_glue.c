@@ -3,6 +3,7 @@
 
 #include "systems/inbox/sources/sources_setup/src/sources_setup_internal.h"
 
+
 static void sources_setup_thunk_call_asked(const ev_view *view, const ev_head *head,
                                            const unsigned char *payload, ev_out *out) {
     call_request event;
@@ -76,6 +77,7 @@ static const ev_emit sources_setup_call_asked_emits[] = {
     {.kind = SOURCES_CHAT_REMOVED, .most = 1, .entry = &sources_chat_removed_entry},
     {.kind = SOURCES_SETUP_VIEWED, .most = 1, .entry = &sources_setup_viewed_entry},
     {.kind = SOURCES_CALL_REPLY, .most = 1, .entry = &call_reply_entry},
+    {.kind = SOURCES_CLOCK_WAKE, .most = 1, .entry = &clock_wake_entry},
 };
 
 static const ev_handler sources_setup_handlers[] = {
@@ -228,6 +230,14 @@ bool sources_setup_emit_chat_removed(ev_out *out, const sources_chat_change *eve
 
 bool sources_setup_emit_viewed(ev_out *out, const sources_setup_viewed *event) {
     unsigned char *payload = ev_reserve(out, SOURCES_SETUP_VIEWED, sizeof *event);
+    if (payload == NULL) return false;
+    memcpy(payload, event, sizeof *event);
+    ev_commit(out);
+    return true;
+}
+
+bool sources_setup_emit_wake(ev_out *out, const clock_wake *event) {
+    unsigned char *payload = ev_reserve(out, SOURCES_CLOCK_WAKE, sizeof *event);
     if (payload == NULL) return false;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);

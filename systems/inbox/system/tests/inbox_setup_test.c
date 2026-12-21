@@ -31,7 +31,8 @@ static bool inbox_setup_sys_open(void) {
     if (!inbox_bench_set_hook_settings(&sys_setup_bench, &cfg)) return false;
     if (!inbox_bench_seed_owner(&sys_setup_bench, "owner-set@example.invalid")) return false;
     if (!inbox_bench_add_person(&sys_setup_bench, 1, "Owner Set", "owner-set@example.invalid")) return false;
-    return inbox_bench_add_person(&sys_setup_bench, 2, "Staff Set", "staff-set@example.invalid");
+    if (!inbox_bench_add_person(&sys_setup_bench, 2, "Staff Set", "staff-set@example.invalid")) return false;
+    return inbox_bench_enable_sources(&sys_setup_bench);
 }
 
 static int64_t inbox_setup_sys_now_s(void) {

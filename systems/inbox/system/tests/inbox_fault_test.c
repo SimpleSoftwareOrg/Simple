@@ -9,11 +9,14 @@ static evwire_report fault_report;
 
 static bool open_fault_bench(ctest_t *test) {
     if (!inbox_bench_open(&fault_bench, EVWIRE_STRICT, &fault_report)) return false;
+    if (!inbox_bench_start(&fault_bench)) return false;
     if (!inbox_bench_add_chat(&fault_bench, 1001)) return false;
     if (!inbox_bench_set_tg_settings(&fault_bench, 60, 0, 20)) return false;
     if (!inbox_bench_set_reviews_settings(&fault_bench, 3600, 7)) return false;
+    if (!inbox_bench_seed_owner(&fault_bench, "owner-fault@example.invalid")) return false;
+    if (!inbox_bench_add_person(&fault_bench, 1, "Owner Fault", "owner-fault@example.invalid")) return false;
     CHECK(test, fault_bench.plan.built);
-    return true;
+    return inbox_bench_enable_sources(&fault_bench);
 }
 
 static const inbox_bench_req *latest_req_for(const char *host) {
