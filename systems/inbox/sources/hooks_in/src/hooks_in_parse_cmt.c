@@ -193,7 +193,6 @@ static bool cmt_text_hash(const hooks_in_comment_fields *item, uint8_t text_hash
 static bool stage_cmt_recipient(hooks_in_parse_work *work, uint16_t slot,
                                   const uint8_t sender_hash[SOURCES_HASH_BYTES]) {
     sources_recipient_blob *recipient = &work->recipient[slot];
-    if (work->product != SOURCES_HOOK_PRODUCT_PAGE) return true;
     if (!hooks_in_segment_ok(work->cmt_item.comment_id, work->cmt_item.comment_len)) return true;
     memset(recipient, 0, sizeof *recipient);
     memcpy(recipient->thread_key_hash, work->ready[slot].thread_key_hash, SOURCES_HASH_BYTES);

@@ -47,16 +47,18 @@ static void hooks_send_fuzz_fill_spec(const uint8_t *data, size_t size, hooks_se
     hooks_send_fuzz_fill_body(body, body_len, spec);
 }
 
-static const hooks_send_item *hooks_send_fuzz_arm(bool use_page) {
+static const hooks_send_item *hooks_send_fuzz_arm(bool use_message, bool use_instagram) {
     sources_send_wanted wanted = {0};
     sources_send_wanted_page page_wanted = {0};
     const hooks_send_item *item;
-    if (use_page) {
+    if (use_message) {
         hooks_send_bench_make_page_wanted(0x15U, 1U, 16U, &page_wanted);
+        page_wanted.channel = use_instagram ? 5U : 3U;
         hooks_send_fuzz_require(hooks_send_bench_send_wanted_page(&page_wanted));
         item = hooks_send_find_reply(hooks_send_bench_book(), page_wanted.reply_id);
     } else {
         hooks_send_bench_make_wanted(0x15U, 1U, 16U, &wanted);
+        wanted.channel = use_instagram ? 6U : 4U;
         hooks_send_fuzz_require(hooks_send_bench_send_wanted_long(&wanted));
         item = hooks_send_find_reply(hooks_send_bench_book(), wanted.reply_id);
     }
@@ -67,15 +69,18 @@ static const hooks_send_item *hooks_send_fuzz_arm(bool use_page) {
 }
 
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
-    bool use_page = size > 0U && (data[0] & 1U) != 0U;
-    bool valid_page = use_page && size > 1U && (data[1] & 2U) != 0U;
+    bool use_message = size > 0U && (data[0] & 1U) != 0U;
+    bool use_instagram = size > 1U && (data[1] & 1U) != 0U;
+    bool valid_answer = size > 1U && (data[1] & 2U) != 0U;
     const hooks_send_item *item;
     hooks_send_answer_spec spec;
     hooks_send_fuzz_require(hooks_send_bench_open());
-    item = hooks_send_fuzz_arm(use_page);
-    if (valid_page) {
-        hooks_send_fuzz_require(hooks_send_bench_answer_inline(
-            200U, "{\"recipient_id\":\"r_fuzz_1\",\"message_id\":\"m_fuzz_7001\"}", 0U, item->go_seq));
+    item = hooks_send_fuzz_arm(use_message, use_instagram);
+    if (valid_answer) {
+        const char *answer = use_message
+            ? "{\"recipient_id\":\"r_fuzz_1\",\"message_id\":\"m_fuzz_7001\"}"
+            : "{\"id\":\"m_fuzz_7002\"}";
+        hooks_send_fuzz_require(hooks_send_bench_answer_inline(200U, answer, 0U, item->go_seq));
     } else {
         hooks_send_fuzz_fill_spec(data, size, &spec);
         hooks_send_fuzz_require(hooks_send_bench_answer(&spec, item->go_seq));

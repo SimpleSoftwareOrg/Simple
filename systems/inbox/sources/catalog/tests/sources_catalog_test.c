@@ -289,6 +289,10 @@ static void t_long_send_entries_pinned(ctest_t *test) {
     CHECK_EQ_U64(test, SOURCES_SEND_WANTED_PAGE, 8240);
     CHECK_EQ_U64(test, SOURCES_OP_REPLY_COMMENT, 6);
     CHECK_EQ_U64(test, SOURCES_OP_REPLY_MESSAGE, 7);
+    CHECK_EQ_U64(test, SOURCES_SERVICE_INSTAGRAM_SEND, 6);
+    CHECK_EQ_U64(test, SOURCES_OP_REPLY_INSTAGRAM_COMMENT, 8);
+    CHECK_EQ_U64(test, SOURCES_OP_REPLY_INSTAGRAM_MESSAGE, 9);
+    CHECK_EQ_U64(test, SOURCES_INSTAGRAM_SEND_TEXT_MAX_BYTES, 8192);
     CHECK_EQ_STR(test, sources_catalog.entries[45]->name, "sources.reviews_target");
     CHECK_EQ_STR(test, sources_catalog.entries[46]->name, "sources.recipient_blob_long");
     CHECK_EQ_STR(test, sources_catalog.entries[47]->name, "sources.send_wanted_long");

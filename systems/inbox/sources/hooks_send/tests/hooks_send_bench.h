@@ -60,6 +60,7 @@ typedef struct hooks_send_done_spec {
     uint32_t call;
     uint32_t retry_s;
     uint16_t status;
+    uint16_t service;
     uint8_t outcome;
     uint8_t reserved;
     const hooks_send_done_arg *done_arg;

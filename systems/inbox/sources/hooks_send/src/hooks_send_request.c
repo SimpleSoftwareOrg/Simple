@@ -20,28 +20,42 @@ static uint32_t hooks_send_u32(size_t value) {
     return result;
 }
 
+static core_str_t hooks_send_comment_suffix(uint16_t operation) {
+    if (operation == SOURCES_OP_REPLY_INSTAGRAM_COMMENT) {
+        return core_str_from_cstr("/replies");
+    }
+    return core_str_from_cstr("/comments");
+}
+
 static bool hooks_send_build_path(hooks_send_req_work *work, uint16_t operation, uint32_t *out_place) {
     memset(&work->writer, 0, sizeof work->writer);
     if (!core_buf_init(&work->path, work->path_room, sizeof work->path_room)) return false;
     work->writer.out = &work->path;
-    if (operation == SOURCES_OP_REPLY_MESSAGE) {
+    if (hooks_send_operation_is_message(operation)) {
         cred_put_literal(&work->writer, core_str_from_cstr("/v21.0/me/messages"));
         *out_place = 0U;
     } else {
         cred_put_literal(&work->writer, core_str_from_cstr("/v21.0/"));
         *out_place = hooks_send_u32(core_buf_len(&work->path));
-        cred_put_literal(&work->writer, core_str_from_cstr("/comments"));
+        cred_put_literal(&work->writer, hooks_send_comment_suffix(operation));
     }
     return !core_buf_overflow(&work->path) && work->writer.depth == 0U;
 }
 
-static bool hooks_send_build_auth(hooks_send_req_work *work) {
+static core_str_t hooks_send_secret_name(uint16_t operation) {
+    if (hooks_send_service_for(operation) == SOURCES_SERVICE_INSTAGRAM_SEND) {
+        return core_str_from_cstr("IG_ACCESS_TOKEN");
+    }
+    return core_str_from_cstr("FACEBOOK_PAGE_TOKEN");
+}
+
+static bool hooks_send_build_auth(hooks_send_req_work *work, uint16_t operation) {
     memset(&work->writer, 0, sizeof work->writer);
     if (!core_buf_init(&work->auth, work->auth_room, sizeof work->auth_room)) return false;
     work->writer.out = &work->auth;
     cred_open(&work->writer, CRED_GROUP, 0);
     cred_put_literal(&work->writer, core_str_from_cstr("Bearer "));
-    cred_put_name(&work->writer, CRED_SECRET, core_str_from_cstr("FACEBOOK_PAGE_TOKEN"));
+    cred_put_name(&work->writer, CRED_SECRET, hooks_send_secret_name(operation));
     cred_close(&work->writer);
     return !core_buf_overflow(&work->auth) && work->writer.depth == 0U;
 }
@@ -67,7 +81,7 @@ static bool hooks_send_build_body_message(hooks_send_req_work *work, uint32_t pl
 }
 
 static bool hooks_send_build_body(hooks_send_req_work *work, uint16_t operation, uint32_t places[2]) {
-    if (operation == SOURCES_OP_REPLY_MESSAGE) return hooks_send_build_body_message(work, places);
+    if (hooks_send_operation_is_message(operation)) return hooks_send_build_body_message(work, places);
     return hooks_send_build_body_comment(work, &places[0]);
 }
 
@@ -78,7 +92,7 @@ static unsigned char *hooks_send_put_bytes(unsigned char *place, const void *byt
 
 static void hooks_send_fill_blobs(const hooks_send_item *item, outcall_request_blobs *fixed) {
     fixed->blob_count = 2U;
-    if (item->operation == SOURCES_OP_REPLY_MESSAGE) {
+    if (hooks_send_operation_is_message(item->operation)) {
         fixed->blob_encoding[0] = OUTCALL_BLOB_ENC_URLENCODED;
     } else {
         fixed->blob_encoding[0] = OUTCALL_BLOB_ENC_PATH_SEGMENT;
@@ -158,9 +172,7 @@ static void hooks_send_emit_built(hooks_send_req_work *work, const outcall_reque
 static bool hooks_send_go_ready(const hooks_send_book *book, const ev_head *head,
                                 const outcall_go *event) {
     if (book == NULL || head == NULL || event == NULL) return false;
-    if (event->service != SOURCES_SERVICE_PAGE_SEND) return false;
-    return event->operation == SOURCES_OP_REPLY_COMMENT ||
-           event->operation == SOURCES_OP_REPLY_MESSAGE;
+    return hooks_send_route_valid(event->service, event->operation);
 }
 
 static bool hooks_send_build_parts(hooks_send_req_work *work, uint16_t operation,
@@ -168,9 +180,9 @@ static bool hooks_send_build_parts(hooks_send_req_work *work, uint16_t operation
     uint32_t path_place = 0U;
     uint32_t body_places[2] = {0U, 0U};
     if (!hooks_send_build_path(work, operation, &path_place)) return false;
-    if (!hooks_send_build_auth(work)) return false;
+    if (!hooks_send_build_auth(work, operation)) return false;
     if (!hooks_send_build_body(work, operation, body_places)) return false;
-    if (operation == SOURCES_OP_REPLY_MESSAGE) {
+    if (hooks_send_operation_is_message(operation)) {
         fixed->blob_place[0] = body_places[0];
         fixed->blob_place[1] = body_places[1];
     } else {

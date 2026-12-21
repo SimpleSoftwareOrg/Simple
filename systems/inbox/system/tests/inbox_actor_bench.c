@@ -287,7 +287,9 @@ bool actor_bench_flush_all(void) {
 static const char actor_creds_file[] = "TELEGRAM_BOT_TOKEN=000000:FAKE_ACTOR_BOT_TOKEN_001\n"
     "TELEGRAM_BOT_TOKEN_HOSTS=api.telegram.org\n"
     "FACEBOOK_PAGE_TOKEN=000000:FAKE_ACTOR_PAGE_TOKEN_001\n"
-    "FACEBOOK_PAGE_TOKEN_HOSTS=graph.facebook.com\nGMB_ACCOUNT_ID=100001\n"
+    "FACEBOOK_PAGE_TOKEN_HOSTS=graph.facebook.com\n"
+    "IG_ACCESS_TOKEN=000000:FAKE_ACTOR_IG_TOKEN_001\n"
+    "IG_ACCESS_TOKEN_HOSTS=graph.facebook.com\nGMB_ACCOUNT_ID=100001\n"
     "GMB_ACCOUNT_ID_HOSTS=mybusiness.googleapis.com\nGMB_LOCATION_ID=200002\n"
     "GMB_LOCATION_ID_HOSTS=mybusiness.googleapis.com\nGMB_CLIENT_ID=FAKE_REVIEWS_CLIENT_ID\n"
     "GMB_CLIENT_ID_HOSTS=oauth2.googleapis.com\nGMB_CLIENT_SECRET=FAKE_REVIEWS_CLIENT_SECRET\n"
@@ -358,10 +360,15 @@ bool actor_bench_put_blob(const char *text, uint8_t out_hash[32], uint32_t *out_
     if (out_len != NULL) *out_len = actor_u32_of_size(len);
     return actor_bench_flush_all();
 }
+static bool actor_seed_long_channel(uint8_t channel) {
+    if (channel == 2U || channel == 3U || channel == 4U) return true;
+    return channel == 5U || channel == 6U;
+}
+
 static bool actor_seed_recipient(const actor_seed_spec *spec, const uint8_t thread_key[32],
                                  const uint8_t mark[32]) {
     mail_recipient_blob rec = {.channel = spec->channel};
-    uint16_t kind = (spec->channel == 2U || spec->channel == 3U || spec->channel == 4U)
+    uint16_t kind = actor_seed_long_channel(spec->channel)
                         ? MAIL_RECIPIENT_BLOB_LONG : MAIL_RECIPIENT_BLOB;
     if (spec->chat_text == NULL) return true;
     if (spec->store_blob && !actor_bench_put_blob(spec->chat_text, rec.blob_hash, &rec.blob_bytes)) return false;

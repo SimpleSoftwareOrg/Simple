@@ -58,6 +58,46 @@ bool hooks_send_segment_ok(const char *bytes, uint32_t length) {
     return true;
 }
 
+bool hooks_send_comment_channel(uint8_t channel) {
+    return channel == SOURCES_CHANNEL_PAGE_COMMENT || channel == SOURCES_CHANNEL_INSTAGRAM_COMMENT;
+}
+
+bool hooks_send_message_channel(uint8_t channel) {
+    return channel == SOURCES_CHANNEL_PAGE_MESSAGE || channel == SOURCES_CHANNEL_INSTAGRAM_MESSAGE;
+}
+
+uint16_t hooks_send_comment_operation(uint8_t channel) {
+    return channel == SOURCES_CHANNEL_INSTAGRAM_COMMENT
+               ? SOURCES_OP_REPLY_INSTAGRAM_COMMENT : SOURCES_OP_REPLY_COMMENT;
+}
+
+uint16_t hooks_send_message_operation(uint8_t channel) {
+    return channel == SOURCES_CHANNEL_INSTAGRAM_MESSAGE
+               ? SOURCES_OP_REPLY_INSTAGRAM_MESSAGE : SOURCES_OP_REPLY_MESSAGE;
+}
+
+bool hooks_send_operation_is_message(uint16_t operation) {
+    return operation == SOURCES_OP_REPLY_MESSAGE ||
+           operation == SOURCES_OP_REPLY_INSTAGRAM_MESSAGE;
+}
+
+uint16_t hooks_send_service_for(uint16_t operation) {
+    if (operation == SOURCES_OP_REPLY_COMMENT ||
+        operation == SOURCES_OP_REPLY_MESSAGE) {
+        return SOURCES_SERVICE_PAGE_SEND;
+    }
+    if (operation == SOURCES_OP_REPLY_INSTAGRAM_COMMENT ||
+        operation == SOURCES_OP_REPLY_INSTAGRAM_MESSAGE) {
+        return SOURCES_SERVICE_INSTAGRAM_SEND;
+    }
+    return 0U;
+}
+
+bool hooks_send_route_valid(uint16_t service, uint16_t operation) {
+    uint16_t wanted = hooks_send_service_for(operation);
+    return wanted != 0U && wanted == service;
+}
+
 uint32_t hooks_send_find_slot_reply(const hooks_send_book *book, const uint8_t reply_id[16]) {
     if (book == NULL || reply_id == NULL) return HOOKS_SEND_NO_SLOT;
     for (uint32_t index = 0U; index < HOOKS_SEND_QUEUE_CAP; index++) {
