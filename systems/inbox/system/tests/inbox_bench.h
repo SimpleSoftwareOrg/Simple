@@ -17,6 +17,7 @@
 #include "systems/inbox/mail/replies/replies.h"
 #include "systems/inbox/sources/hooks_in/hooks_in.h"
 #include "systems/inbox/sources/reviews_in/reviews_in.h"
+#include "systems/inbox/sources/reviews_send/reviews_send.h"
 #include "systems/inbox/sources/sources_setup/sources_setup.h"
 #include "systems/inbox/sources/submit_ask/submit_ask.h"
 #include "systems/inbox/sources/telegram_in/telegram_in.h"
@@ -25,7 +26,7 @@
 enum {
     INBOX_BENCH_KINDS = 256,
     INBOX_BENCH_REFS = 512,
-    INBOX_BENCH_INSTANCES = 20,
+    INBOX_BENCH_INSTANCES = 24,
     INBOX_BENCH_AREA_BYTES = 4194304,
     INBOX_BENCH_SCRATCH_BYTES = 266240,
     INBOX_BENCH_REQUESTS_MAX = 16,

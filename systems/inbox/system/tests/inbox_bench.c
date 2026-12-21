@@ -102,15 +102,17 @@ typedef struct bench_bridge_row {
 } bench_bridge_row;
 
 static void bench_forward_bridge(inbox_bench *bench, const rawfile_record *rec) {
-    static const bench_bridge_row rows[6] = {
+    static const bench_bridge_row rows[8] = {
         {SOURCES_MESSAGE_READY, MAIL_RECEIVE_MESSAGE, sizeof(mail_receive_message)},
         {SOURCES_MESSAGE_WINDOW, MAIL_RECEIVE_WINDOW, sizeof(mail_receive_window)},
         {SOURCES_RECIPIENT_BLOB, MAIL_RECIPIENT_BLOB, sizeof(mail_recipient_blob)},
+        {SOURCES_RECIPIENT_BLOB_LONG, MAIL_RECIPIENT_BLOB_LONG, sizeof(mail_recipient_blob)},
         {MAIL_SEND_WANTED, SOURCES_SEND_WANTED, sizeof(sources_send_wanted)},
+        {MAIL_SEND_WANTED_LONG, SOURCES_SEND_WANTED_LONG, sizeof(sources_send_wanted)},
         {MAIL_SEND_CANCEL, SOURCES_SEND_CANCEL, sizeof(sources_send_cancel)},
         {SOURCES_SEND_ENDED, MAIL_SEND_ENDED, sizeof(mail_send_ended)},
     };
-    for (uint32_t index = 0U; index < 6U; index++) {
+    for (uint32_t index = 0U; index < 8U; index++) {
         if (rec->head.kind == rows[index].from_kind && rec->head.len == rows[index].bytes) {
             bench_queue_forward(bench, rows[index].to_kind, rec->payload, rec->head.len);
             return;
@@ -332,11 +334,16 @@ static bool bench_last_log_record(const inbox_bench *bench, uint16_t kind, void 
 }
 
 bool inbox_bench_last_reply_ready(const inbox_bench *bench, mail_reply_ready *out_ready) {
-    return bench_last_log_record(bench, MAIL_REPLY_READY, out_ready, sizeof *out_ready); }
+    return bench_last_log_record(bench, MAIL_REPLY_READY, out_ready, sizeof *out_ready);
+}
+
 bool inbox_bench_last_reply_reject(const inbox_bench *bench, mail_reply_rejected *out_rejected) {
-    return bench_last_log_record(bench, MAIL_REPLY_REJECTED, out_rejected, sizeof *out_rejected); }
+    return bench_last_log_record(bench, MAIL_REPLY_REJECTED, out_rejected, sizeof *out_rejected);
+}
+
 bool inbox_bench_last_hook_ended(const inbox_bench *bench, sources_hook_ended *out_ended) {
-    return bench_last_log_record(bench, SOURCES_HOOK_ENDED, out_ended, sizeof *out_ended); }
+    return bench_last_log_record(bench, SOURCES_HOOK_ENDED, out_ended, sizeof *out_ended);
+}
 
 static bool bench_emit_blob_stored(inbox_bench *bench, uint64_t stream, uint32_t bytes,
                                    const uint8_t hash[OUTCALL_HASH_BYTES]) {
@@ -459,22 +466,35 @@ bool inbox_bench_log_lacks(const inbox_bench *bench, const char *forbidden) {
 
 const mail_messages_book *inbox_bench_mail(const inbox_bench *bench) {
     uint32_t bytes = 0;
-    return evplan_state(&bench->plan, 0, evplan_selector_named(&bench->plan, 0, "mail.messages"), &bytes); }
+    return evplan_state(&bench->plan, 0, evplan_selector_named(&bench->plan, 0, "mail.messages"), &bytes);
+}
+
 const mail_replies_book *inbox_bench_replies(const inbox_bench *bench) {
     uint32_t bytes = 0;
-    return evplan_state(&bench->plan, 0, evplan_selector_named(&bench->plan, 0, "mail.replies"), &bytes); }
+    return evplan_state(&bench->plan, 0, evplan_selector_named(&bench->plan, 0, "mail.replies"), &bytes);
+}
+
 const telegram_in_poll *inbox_bench_telegram(const inbox_bench *bench) {
     uint32_t bytes = 0;
-    return evplan_state(&bench->plan, 0, evplan_selector_named(&bench->plan, 0, "sources.telegram_in"), &bytes); }
+    return evplan_state(&bench->plan, 0, evplan_selector_named(&bench->plan, 0, "sources.telegram_in"), &bytes);
+}
+
 const reviews_in_poll *inbox_bench_reviews(const inbox_bench *bench) {
     uint32_t bytes = 0;
-    return evplan_state(&bench->plan, 0, evplan_selector_named(&bench->plan, 0, "sources.reviews_in"), &bytes); }
+    return evplan_state(&bench->plan, 0, evplan_selector_named(&bench->plan, 0, "sources.reviews_in"), &bytes);
+}
+
 const hooks_in_book *inbox_bench_hooks(const inbox_bench *bench) {
     uint32_t bytes = 0;
-    return evplan_state(&bench->plan, 0, evplan_selector_named(&bench->plan, 0, "sources.hooks_in"), &bytes); }
+    return evplan_state(&bench->plan, 0, evplan_selector_named(&bench->plan, 0, "sources.hooks_in"), &bytes);
+}
+
 const outcall_calls *inbox_bench_outcall(const inbox_bench *bench) {
     uint32_t bytes = 0;
-    return evplan_state(&bench->plan, 0, evplan_selector_named(&bench->plan, 0, "outcall.calls"), &bytes); }
+    return evplan_state(&bench->plan, 0, evplan_selector_named(&bench->plan, 0, "outcall.calls"), &bytes);
+}
+
 const outcall_blobs *inbox_bench_outcall_blobs(const inbox_bench *bench) {
     uint32_t bytes = 0;
-    return evplan_state(&bench->plan, 0, evplan_selector_named(&bench->plan, 0, "outcall.blobs"), &bytes); }
+    return evplan_state(&bench->plan, 0, evplan_selector_named(&bench->plan, 0, "outcall.blobs"), &bytes);
+}

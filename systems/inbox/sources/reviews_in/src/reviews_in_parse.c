@@ -26,6 +26,15 @@ static void fill_span(const reviews_in_parse_work *work, const reviews_in_item *
     span->channel = SOURCES_CHANNEL_REVIEWS;
 }
 
+static void fill_recipient(const reviews_in_item *item, sources_recipient_blob *recipient) {
+    memset(recipient, 0, sizeof *recipient);
+    memcpy(recipient->thread_key_hash, item->thread_key_hash, SOURCES_HASH_BYTES);
+    memcpy(recipient->recipient_mark_hash, item->sender_hash, SOURCES_HASH_BYTES);
+    memcpy(recipient->blob_hash, item->recipient_hash, SOURCES_HASH_BYTES);
+    recipient->blob_bytes = item->recipient_bytes;
+    recipient->channel = SOURCES_CHANNEL_REVIEWS;
+}
+
 static void fill_seen(const reviews_in_item *item, sources_review_seen *seen) {
     memset(seen, 0, sizeof *seen);
     memcpy(seen->thread_key_hash, item->thread_key_hash, SOURCES_HASH_BYTES);
@@ -54,15 +63,17 @@ static void stage_item(reviews_in_parse_work *work, uint8_t item_rc) {
     fill_ready(&work->item, &work->ready[slot]);
     fill_span(work, &work->item, &work->span[slot]);
     fill_seen(&work->item, &work->seen[slot]);
+    fill_recipient(&work->item, &work->recipient[slot]);
+    work->has_recipient[slot] = work->item.has_recipient;
     work->sum.accepted = reviews_in_sat_add(slot, 1);
 }
 
-static bool parse_reviews_array(reviews_in_parse_work *work, core_str_t body) {
+bool reviews_in_parse_reviews_array(reviews_in_parse_work *work, core_str_t body) {
     for (;;) {
         jpull_kind_t kind = reviews_in_next_tok(&work->reader);
         if (kind == JP_END_ARR) return true;
         if (kind != JP_BEGIN_OBJ || work->sum.reviews >= SOURCES_REVIEWS_PAGE_SIZE) return false;
-        uint8_t item_rc = reviews_in_parse_item(&work->reader, body, &work->item);
+        uint8_t item_rc = reviews_in_parse_item(work, body, &work->item);
         if (item_rc == REVIEWS_IN_ITEM_BAD) return false;
         work->sum.reviews = reviews_in_sat_add(work->sum.reviews, 1);
         if (work->sum.hit_cutoff != 0 || reviews_in_stamp_cmp(&work->item.updated, &work->cutoff) <= 0) {
@@ -75,7 +86,7 @@ static bool parse_reviews_array(reviews_in_parse_work *work, core_str_t body) {
     }
 }
 
-static bool parse_error_obj(reviews_in_parse_work *work) {
+bool reviews_in_parse_error_obj(reviews_in_parse_work *work) {
     for (;;) {
         jpull_kind_t kind = reviews_in_next_tok(&work->reader);
         if (kind == JP_END_OBJ) return true;
@@ -108,7 +119,7 @@ static bool parse_next_token(reviews_in_parse_work *work, jpull_kind_t kind) {
     return true;
 }
 
-static bool parse_root_scalar(reviews_in_parse_work *work, const jpull_tok_t *key, jpull_kind_t kind) {
+bool reviews_in_parse_root_scalar(reviews_in_parse_work *work, const jpull_tok_t *key, jpull_kind_t kind) {
     if (reviews_in_key_is(key, "averageRating")) {
         if (kind != JP_NUMBER || work->reader.tok.overlong) return false;
         if (!reviews_in_parse_rating(work->reader.tok.text, &work->sum.average_milli)) return false;
@@ -126,33 +137,6 @@ static bool parse_root_scalar(reviews_in_parse_work *work, const jpull_tok_t *ke
     return reviews_in_skip_value(&work->reader, kind);
 }
 
-static bool handle_root_key(reviews_in_parse_work *work, const jpull_tok_t *key, core_str_t body) {
-    jpull_kind_t kind = reviews_in_next_tok(&work->reader);
-    if (reviews_in_key_is(key, "reviews")) {
-        if (kind != JP_BEGIN_ARR) return false;
-        work->sum.has_reviews = 1;
-        return parse_reviews_array(work, body);
-    }
-    if (reviews_in_key_is(key, "error")) {
-        if (kind != JP_BEGIN_OBJ) return false;
-        work->sum.has_error = 1;
-        return parse_error_obj(work);
-    }
-    return parse_root_scalar(work, key, kind);
-}
-
-bool reviews_in_parse_envelope(reviews_in_parse_work *work, core_str_t body) {
-    jpull_tok_t key;
-    if (!reviews_in_reader_open(&work->reader, body)) return false;
-    if (reviews_in_next_tok(&work->reader) != JP_BEGIN_OBJ) return false;
-    for (;;) {
-        jpull_kind_t kind = reviews_in_next_tok(&work->reader);
-        if (kind == JP_END_OBJ) break;
-        if (kind != JP_KEY || !reviews_in_save_key(&work->reader, work->key_room, &key)) return false;
-        if (!handle_root_key(work, &key, body)) return false;
-    }
-    return reviews_in_next_tok(&work->reader) == JP_END;
-}
 
 static core_str_t read_answer_body(const ev_view *view, const outcall_answered *event) {
     uint32_t bytes = 0;
@@ -174,6 +158,16 @@ static void init_cutoff(const reviews_in_poll *poll, int64_t now_utc, reviews_in
     work->cutoff.nanos = poll->poll_base_set != 0 ? poll->poll_base_nanos : 0;
 }
 
+static void copy_target(const reviews_in_poll *poll, reviews_in_parse_work *work) {
+    work->has_target = poll->has_target;
+    work->target_account_bytes = poll->account_bytes;
+    work->target_location_bytes = poll->location_bytes;
+    if (work->has_target != 0U) {
+        memcpy(work->target_account, poll->account, poll->account_bytes);
+        memcpy(work->target_location, poll->location, poll->location_bytes);
+    }
+}
+
 static void init_work(const reviews_in_poll *poll, const ev_head *head,
                       const outcall_answered *event, reviews_in_parse_work *work) {
     int64_t now_utc = head->time_us > 0 ? head->time_us / 1000000 : 0;
@@ -189,6 +183,7 @@ static void init_work(const reviews_in_poll *poll, const ev_head *head,
     work->exchanged = event->exchanged;
     work->in_blob = event->in_blob != 0 ? 1U : 0U;
     work->refreshed = poll->refreshed;
+    copy_target(poll, work);
     if (work->in_blob != 0) memcpy(work->blob_hash, event->blob_hash, SOURCES_HASH_BYTES);
     init_cutoff(poll, now_utc, work);
 }

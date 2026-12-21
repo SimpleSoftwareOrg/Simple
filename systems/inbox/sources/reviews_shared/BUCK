@@ -1,0 +1,17 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "reviews_shared",
+    srcs = glob(["src/*.c"]),
+    headers = ["reviews_shared.h"],
+    exported_deps = [
+        "//lib/base/core:core",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_test(
+    name = "reviews_shared_test",
+    srcs = ["tests/reviews_shared_test.c"],
+    deps = [":reviews_shared", "//lib/rt/evtest:evtest"],
+)

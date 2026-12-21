@@ -63,11 +63,18 @@ static uint8_t mail_actor_check_approval(const mail_reply_slot *slot, const mail
     return 0U;
 }
 
+static uint32_t mail_actor_recipient_max(uint8_t channel) {
+    if (channel == MAIL_ACTOR_CHANNEL_REVIEWS) return MAIL_ACTOR_REVIEW_NAME_MAX;
+    return MAIL_ACTOR_TELEGRAM_CHAT_MAX;
+}
+
 static uint8_t mail_actor_check_recipient(const mail_actor_ctx *ctx, const mail_reply_ready *ready,
                                           const mail_actor_recipient **out_rec) {
     const mail_actor_recipient *rec = mail_actor_find_recipient(ctx->book, ready->thread_id);
     if (rec == NULL || rec->channel != ready->channel) return MAIL_ACTOR_REFUSE_NO_RECIPIENT;
-    if (rec->blob_bytes == 0U || rec->blob_bytes > MAIL_ACTOR_TELEGRAM_CHAT_MAX) return MAIL_ACTOR_REFUSE_BAD_LENGTH;
+    if (rec->blob_bytes == 0U || rec->blob_bytes > mail_actor_recipient_max(ready->channel)) {
+        return MAIL_ACTOR_REFUSE_BAD_LENGTH;
+    }
     if (mail_actor_all_zero(rec->blob_hash, MAIL_HASH_BYTES)) return MAIL_ACTOR_REFUSE_NO_RECIPIENT;
     if (memcmp(rec->recipient_mark_hash, ready->recipient_mark_hash, MAIL_HASH_BYTES) != 0) {
         return MAIL_ACTOR_REFUSE_NO_RECIPIENT;
@@ -117,7 +124,8 @@ static void mail_actor_emit_wanted(const mail_actor_ctx *ctx, const mail_reply_r
     wanted.approved_by = ready->approved_by;
     wanted.channel = ready->channel;
     wanted.disclosure = ready->disclosure;
-    (void)mail_actor_emit_send_wanted(ctx->out, &wanted);
+    if (ready->channel == MAIL_ACTOR_CHANNEL_REVIEWS) (void)mail_actor_emit_send_wanted_long(ctx->out, &wanted);
+    else (void)mail_actor_emit_send_wanted(ctx->out, &wanted);
 }
 
 static void mail_actor_emit_unsupported(const mail_actor_ctx *ctx, const mail_reply_ready *ready) {
@@ -148,7 +156,7 @@ void mail_actor_on_reply_ready(const ev_view *view, const ev_head *head,
     uint8_t problem;
     if (event == NULL || !mail_actor_load_ctx(view, head, out, &ctx)) return;
     if (!mail_actor_handle_precheck(&ctx, event)) return;
-    if (event->channel != MAIL_ACTOR_CHANNEL_TELEGRAM) {
+    if (event->channel != MAIL_ACTOR_CHANNEL_TELEGRAM && event->channel != MAIL_ACTOR_CHANNEL_REVIEWS) {
         mail_actor_emit_unsupported(&ctx, event);
         return;
     }
@@ -182,7 +190,8 @@ static void mail_actor_emit_failed_event(const mail_actor_ctx *ctx, const mail_s
     memcpy(failed.reply_id, event->reply_id, MAIL_ID_BYTES);
     failed.failed_utc = when_utc;
     failed.reason = event->reason;
-    (void)mail_actor_emit_reply_failed(ctx->out, &failed);
+    if (event->reason == MAIL_REPLY_FAIL_TOO_LONG) (void)mail_actor_emit_reply_failed_too_long(ctx->out, &failed);
+    else (void)mail_actor_emit_reply_failed(ctx->out, &failed);
 }
 
 static void mail_actor_finish_outcome(const mail_actor_ctx *ctx, const mail_send_ended *event) {
@@ -194,7 +203,7 @@ static void mail_actor_finish_outcome(const mail_actor_ctx *ctx, const mail_send
         return;
     }
     if (event->outcome == MAIL_SEND_OUTCOME_FAILED && event->reason >= MAIL_REPLY_FAIL_REFUSED &&
-        event->reason <= MAIL_REPLY_FAIL_NOT_SENT) {
+        event->reason <= MAIL_REPLY_FAIL_TOO_LONG) {
         mail_actor_emit_failed_event(ctx, event, when_utc);
         return;
     }

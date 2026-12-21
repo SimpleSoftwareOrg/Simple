@@ -15,6 +15,7 @@ static bool no_sensitive_bytes_in_outputs(void) {
         "PRIVATE_REVIEW_COMMENT_XYZ",
         "OWNER_REPLY_SECRET_ABC",
         "SENSITIVE_ERROR_DETAIL",
+        "accounts/1/locations/2/reviews/rev-priv",
     };
     for (size_t index = 0; index < sizeof forbidden / sizeof forbidden[0]; index++) {
         if (!reviews_in_bench_all_outputs_lack(forbidden[index])) return false;

@@ -25,6 +25,27 @@ static void check_new_review_fields(ctest_t *test, const sources_message_ready *
     CHECK_EQ_U64(test, summary.total_count, 123);
 }
 
+static void check_new_review_recipient(ctest_t *test) {
+    static sources_recipient_blob recipient;
+    static uint8_t expect_id[SOURCES_HASH_BYTES];
+    static uint8_t expect_sender[SOURCES_HASH_BYTES];
+    static uint8_t expect_thread[SOURCES_HASH_BYTES];
+    ev_head head;
+    const unsigned char *payload = NULL;
+    CHECK_EQ_U64(test, reviews_in_bench_count_kind(SOURCES_RECIPIENT_BLOB_LONG), 1);
+    CHECK(test, reviews_in_bench_find_kind(SOURCES_RECIPIENT_BLOB_LONG, 0, &head, &payload));
+    memcpy(&recipient, payload, sizeof recipient);
+    CHECK(test, sha256_of("rev-100", 7, expect_id));
+    CHECK(test, reviews_in_sender_hash(core_str_from_cstr("accounts/100001/locations/200002/reviews/rev-100"),
+                                       expect_sender));
+    CHECK(test, reviews_in_thread_hash(core_str_from_cstr("rev-100"), expect_thread));
+    CHECK_EQ_U64(test, recipient.blob_bytes, 7);
+    CHECK_EQ_U64(test, recipient.channel, 2);
+    CHECK_EQ_MEM(test, recipient.thread_key_hash, 32, expect_thread, 32);
+    CHECK_EQ_MEM(test, recipient.recipient_mark_hash, 32, expect_sender, 32);
+    CHECK_EQ_MEM(test, recipient.blob_hash, 32, expect_id, 32);
+}
+
 static void t_new_review_emits_ready_span_seen_and_summary(ctest_t *test) {
     static const char body[] =
         "{\"reviews\":[{\"reviewId\":\"rev-100\","
@@ -40,6 +61,7 @@ static void t_new_review_emits_ready_span_seen_and_summary(ctest_t *test) {
     ev_head head;
     const unsigned char *payload = NULL;
     CHECK(test, reviews_in_bench_open());
+    CHECK(test, reviews_in_bench_set_target("100001", "200002"));
     CHECK(test, reviews_in_bench_set_mark(1769900000, 0));
     CHECK(test, reviews_in_bench_tick(BENCH_BASE_TIME_S));
     CHECK(test, reviews_in_bench_answer_blob(200, body, NULL));
@@ -50,6 +72,7 @@ static void t_new_review_emits_ready_span_seen_and_summary(ctest_t *test) {
     CHECK(test, reviews_in_bench_find_kind(SOURCES_TEXT_SPAN, 0, &head, &payload));
     memcpy(&span, payload, sizeof span);
     check_new_review_fields(test, &ready, &seen, &span);
+    check_new_review_recipient(test);
     CHECK(test, reviews_in_bench_refold());
 }
 
@@ -96,6 +119,7 @@ static void check_empty_review_outputs(ctest_t *test) {
     CHECK(test, sha256_of("", 0, empty_hash));
     CHECK_EQ_U64(test, reviews_in_bench_count_kind(SOURCES_MESSAGE_READY), 1);
     CHECK_EQ_U64(test, reviews_in_bench_count_kind(SOURCES_REVIEW_SEEN), 1);
+    CHECK_EQ_U64(test, reviews_in_bench_count_kind(SOURCES_RECIPIENT_BLOB_LONG), 1);
     CHECK(test, reviews_in_bench_find_kind(SOURCES_MESSAGE_READY, 0, &head, &payload));
     memcpy(&ready, payload, sizeof ready);
     CHECK(test, reviews_in_bench_find_kind(SOURCES_REVIEW_SEEN, 0, &head, &payload));
@@ -118,6 +142,7 @@ static void t_rating_without_text_emits_zero_byte_record(ctest_t *test) {
         "\"starRating\":\"STAR_RATING_UNSPECIFIED\","
         "\"updateTime\":\"2026-02-01T08:00:00Z\"}]}";
     CHECK(test, reviews_in_bench_open());
+    CHECK(test, reviews_in_bench_set_target("100001", "200002"));
     CHECK(test, reviews_in_bench_set_mark(1769900000, 0));
     CHECK(test, reviews_in_bench_tick(BENCH_BASE_TIME_S));
     CHECK(test, reviews_in_bench_answer_blob(200, body, NULL));
@@ -139,8 +164,82 @@ static void t_absent_reviews_array_is_valid_empty_poll(ctest_t *test) {
     CHECK_EQ_U64(test, summary.total_count, 42);
 }
 
+static void parse_check_no_recipient(ctest_t *test, const char *body) {
+    CHECK(test, reviews_in_bench_open());
+    CHECK(test, reviews_in_bench_set_target("100001", "200002"));
+    CHECK(test, reviews_in_bench_set_mark(1769900000, 0));
+    CHECK(test, reviews_in_bench_tick(BENCH_BASE_TIME_S));
+    CHECK(test, reviews_in_bench_answer_blob(200, body, NULL));
+    CHECK_EQ_U64(test, reviews_in_bench_count_kind(SOURCES_MESSAGE_READY), 1);
+    CHECK_EQ_U64(test, reviews_in_bench_count_kind(SOURCES_REVIEW_SEEN), 1);
+    CHECK_EQ_U64(test, reviews_in_bench_count_kind(SOURCES_RECIPIENT_BLOB_LONG), 0);
+}
+
+static void t_review_name_other_account_gets_no_recipient_blob(ctest_t *test) {
+    static const char body[] =
+        "{\"reviews\":[{\"reviewId\":\"rev-other\","
+        "\"name\":\"accounts/999999/locations/200002/reviews/rev-other\","
+        "\"starRating\":\"FOUR\",\"comment\":\"other account review\","
+        "\"updateTime\":\"2026-02-01T08:00:00Z\"}]}";
+    parse_check_no_recipient(test, body);
+}
+
+static void t_review_id_bad_segment_gets_no_recipient_blob(ctest_t *test) {
+    static const char slash_body[] =
+        "{\"reviews\":[{\"reviewId\":\"rev/bad\","
+        "\"name\":\"accounts/100001/locations/200002/reviews/rev/bad\","
+        "\"starRating\":\"FOUR\",\"comment\":\"slash review\","
+        "\"updateTime\":\"2026-02-01T08:00:00Z\"}]}";
+    static const char percent_body[] =
+        "{\"reviews\":[{\"reviewId\":\"rev%2Fbad\","
+        "\"name\":\"accounts/100001/locations/200002/reviews/rev%2Fbad\","
+        "\"starRating\":\"FOUR\",\"comment\":\"percent review\","
+        "\"updateTime\":\"2026-02-01T08:00:00Z\"}]}";
+    parse_check_no_recipient(test, slash_body);
+    parse_check_no_recipient(test, percent_body);
+}
+
+static void parse_fill_long_id(char identifier[201]) {
+    memset(identifier, 'b', 200U);
+    identifier[200] = '\0';
+}
+
+static void parse_build_long_body(char *body, const char *identifier) {
+    static const char prefix[] = "{\"reviews\":[{\"reviewId\":\"";
+    static const char middle[] = "\",\"name\":\"accounts/100001/locations/200002/reviews/";
+    static const char suffix[] = "\",\"starRating\":\"FOUR\",\"comment\":\"long review\","
+                                 "\"updateTime\":\"2026-02-01T08:00:00Z\"}]}";
+    size_t cursor = 0U;
+    size_t id_len = strlen(identifier);
+    size_t len = strlen(prefix);
+    memcpy(body + cursor, prefix, len);
+    cursor += len;
+    memcpy(body + cursor, identifier, id_len);
+    cursor += id_len;
+    len = strlen(middle);
+    memcpy(body + cursor, middle, len);
+    cursor += len;
+    memcpy(body + cursor, identifier, id_len);
+    cursor += id_len;
+    memcpy(body + cursor, suffix, strlen(suffix) + 1U);
+}
+
+static void t_review_id_200_bytes_gets_no_recipient_blob(ctest_t *test) {
+    static char identifier[201];
+    static char body[768];
+    parse_fill_long_id(identifier);
+    parse_build_long_body(body, identifier);
+    parse_check_no_recipient(test, body);
+}
+
 CTEST_SUITE("reviews_in_parse",
             {"new_review_emits_ready_span_seen_and_summary", t_new_review_emits_ready_span_seen_and_summary},
             {"edited_review_shares_thread_with_new_ext_id", t_edited_review_shares_thread_with_new_ext_id},
             {"rating_without_text_emits_zero_byte_record", t_rating_without_text_emits_zero_byte_record},
-            {"absent_reviews_array_is_valid_empty_poll", t_absent_reviews_array_is_valid_empty_poll})
+            {"absent_reviews_array_is_valid_empty_poll", t_absent_reviews_array_is_valid_empty_poll},
+            {"review_name_other_account_gets_no_recipient_blob",
+             t_review_name_other_account_gets_no_recipient_blob},
+            {"review_id_bad_segment_gets_no_recipient_blob",
+             t_review_id_bad_segment_gets_no_recipient_blob},
+            {"review_id_200_bytes_gets_no_recipient_blob",
+             t_review_id_200_bytes_gets_no_recipient_blob})

@@ -4,7 +4,7 @@
 
 static bool mail_actor_valid_recipient_event(const mail_recipient_blob *event) {
     if (!mail_actor_valid_channel(event->channel)) return false;
-    if (event->blob_bytes == 0U || event->blob_bytes > MAIL_RECIPIENT_BLOB_MAX_BYTES) return false;
+    if (event->blob_bytes == 0U || event->blob_bytes > MAIL_RECIPIENT_BLOB_LONG_MAX_BYTES) return false;
     if (!mail_actor_all_zero(event->reserved, sizeof event->reserved)) return false;
     if (mail_actor_all_zero(event->thread_key_hash, MAIL_HASH_BYTES)) return false;
     if (mail_actor_all_zero(event->recipient_mark_hash, MAIL_HASH_BYTES)) return false;

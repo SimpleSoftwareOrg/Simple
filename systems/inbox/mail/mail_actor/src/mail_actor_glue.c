@@ -127,14 +127,17 @@ static void mail_actor_book_thunk_thread_erased(void *state, const ev_head *head
 
 static const ev_emit mail_actor_ready_emits[] = {
     {.kind = MAIL_SEND_WANTED, .most = 1, .entry = &mail_send_wanted_entry},
+    {.kind = MAIL_SEND_WANTED_LONG, .most = 1, .entry = &mail_send_wanted_long_entry},
     {.kind = MAIL_SEND_REFUSED, .most = 1, .entry = &mail_send_refused_entry},
     {.kind = MAIL_REPLY_UNSUPPORTED, .most = 1, .entry = &mail_reply_unsupported_entry},
     {.kind = MAIL_REPLY_FAILED, .most = 1, .entry = &mail_reply_failed_entry},
+    {.kind = MAIL_REPLY_FAILED_TOO_LONG, .most = 1, .entry = &mail_reply_failed_too_long_entry},
 };
 
 static const ev_emit mail_actor_ended_emits[] = {
     {.kind = MAIL_REPLY_SENT, .most = 1, .entry = &mail_reply_sent_entry},
     {.kind = MAIL_REPLY_FAILED, .most = 1, .entry = &mail_reply_failed_entry},
+    {.kind = MAIL_REPLY_FAILED_TOO_LONG, .most = 1, .entry = &mail_reply_failed_too_long_entry},
     {.kind = MAIL_REPLY_UNKNOWN, .most = 1, .entry = &mail_reply_unknown_entry},
 };
 
@@ -160,9 +163,9 @@ static const ev_emit mail_actor_started_emits[] = {
 
 static const ev_handler mail_actor_handlers[] = {
     {.kind = MAIL_REPLY_READY, .least = sizeof(mail_reply_ready), .entry = &mail_reply_ready_entry,
-     .handle = mail_actor_thunk_reply_ready, .emits = mail_actor_ready_emits, .emit_count = 4},
+     .handle = mail_actor_thunk_reply_ready, .emits = mail_actor_ready_emits, .emit_count = 6},
     {.kind = MAIL_SEND_ENDED, .least = sizeof(mail_send_ended), .entry = &mail_send_ended_entry,
-     .handle = mail_actor_thunk_send_ended, .emits = mail_actor_ended_emits, .emit_count = 3},
+     .handle = mail_actor_thunk_send_ended, .emits = mail_actor_ended_emits, .emit_count = 4},
     {.kind = MAIL_REPLY_WITHDRAWN, .least = sizeof(mail_reply_withdrawn), .entry = &mail_reply_withdrawn_entry,
      .handle = mail_actor_thunk_reply_withdrawn, .emits = mail_actor_withdrawn_emits, .emit_count = 1},
     {.kind = MAIL_REPLY_EDITED, .least = sizeof(mail_reply_revised), .entry = &mail_reply_edited_entry,
@@ -178,7 +181,11 @@ static const ev_handler mail_actor_handlers[] = {
 static const ev_fold mail_actor_book_folds[] = {
     {.kind = MAIL_RECIPIENT_BLOB, .least = sizeof(mail_recipient_blob), .entry = &mail_recipient_blob_entry,
      .fold = mail_actor_book_thunk_recipient_blob},
+    {.kind = MAIL_RECIPIENT_BLOB_LONG, .least = sizeof(mail_recipient_blob),
+     .entry = &mail_recipient_blob_long_entry, .fold = mail_actor_book_thunk_recipient_blob},
     {.kind = MAIL_SEND_WANTED, .least = sizeof(mail_send_wanted), .entry = &mail_send_wanted_entry,
+     .fold = mail_actor_book_thunk_send_wanted},
+    {.kind = MAIL_SEND_WANTED_LONG, .least = sizeof(mail_send_wanted), .entry = &mail_send_wanted_long_entry,
      .fold = mail_actor_book_thunk_send_wanted},
     {.kind = MAIL_SEND_ENDED, .least = sizeof(mail_send_ended), .entry = &mail_send_ended_entry,
      .fold = mail_actor_book_thunk_send_ended},
@@ -188,6 +195,8 @@ static const ev_fold mail_actor_book_folds[] = {
      .fold = mail_actor_book_thunk_reply_sent},
     {.kind = MAIL_REPLY_FAILED, .least = sizeof(mail_reply_failed), .entry = &mail_reply_failed_entry,
      .fold = mail_actor_book_thunk_reply_failed},
+    {.kind = MAIL_REPLY_FAILED_TOO_LONG, .least = sizeof(mail_reply_failed),
+     .entry = &mail_reply_failed_too_long_entry, .fold = mail_actor_book_thunk_reply_failed},
     {.kind = MAIL_REPLY_UNKNOWN, .least = sizeof(mail_reply_unknown), .entry = &mail_reply_unknown_entry,
      .fold = mail_actor_book_thunk_reply_unknown},
     {.kind = MAIL_REPLY_RESOLVED, .least = sizeof(mail_reply_resolved), .entry = &mail_reply_resolved_entry,
@@ -249,6 +258,14 @@ bool mail_actor_emit_send_wanted(ev_out *out, const mail_send_wanted *event) {
     return true;
 }
 
+bool mail_actor_emit_send_wanted_long(ev_out *out, const mail_send_wanted *event) {
+    unsigned char *payload = ev_reserve(out, MAIL_SEND_WANTED_LONG, sizeof *event);
+    if (payload == NULL) return false;
+    memcpy(payload, event, sizeof *event);
+    ev_commit(out);
+    return true;
+}
+
 bool mail_actor_emit_send_refused(ev_out *out, const mail_send_refused *event) {
     unsigned char *payload = ev_reserve(out, MAIL_SEND_REFUSED, sizeof *event);
     if (payload == NULL) return false;
@@ -283,6 +300,14 @@ bool mail_actor_emit_reply_sent(ev_out *out, const mail_reply_sent *event) {
 
 bool mail_actor_emit_reply_failed(ev_out *out, const mail_reply_failed *event) {
     unsigned char *payload = ev_reserve(out, MAIL_REPLY_FAILED, sizeof *event);
+    if (payload == NULL) return false;
+    memcpy(payload, event, sizeof *event);
+    ev_commit(out);
+    return true;
+}
+
+bool mail_actor_emit_reply_failed_too_long(ev_out *out, const mail_reply_failed *event) {
+    unsigned char *payload = ev_reserve(out, MAIL_REPLY_FAILED_TOO_LONG, sizeof *event);
     if (payload == NULL) return false;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);

@@ -162,6 +162,22 @@ void reviews_in_poll_on_page(void *state, const ev_head *head, const sources_rev
     copy_page_counts(poll, event);
 }
 
+void reviews_in_poll_on_target(void *state, const ev_head *head, const sources_reviews_target *event) {
+    reviews_in_poll *poll = state;
+    (void)head;
+    if (poll == NULL || event == NULL) return;
+    if (event->account_bytes < 1U || event->account_bytes > SOURCES_REVIEWS_TARGET_MAX_BYTES) return;
+    if (event->location_bytes < 1U || event->location_bytes > SOURCES_REVIEWS_TARGET_MAX_BYTES) return;
+    if (!reviews_in_all_zero(event->reserved, sizeof event->reserved)) return;
+    memset(poll->account, 0, sizeof poll->account);
+    memset(poll->location, 0, sizeof poll->location);
+    memcpy(poll->account, event->account, event->account_bytes);
+    memcpy(poll->location, event->location, event->location_bytes);
+    poll->account_bytes = event->account_bytes;
+    poll->location_bytes = event->location_bytes;
+    poll->has_target = 1U;
+}
+
 void reviews_in_poll_on_mark(void *state, const ev_head *head, const sources_reviews_mark *event) {
     reviews_in_poll *poll = state;
     reviews_in_stamp incoming;

@@ -22,6 +22,7 @@ c_library(
         "//systems/inbox/sources/catalog:catalog",
         "//systems/inbox/sources/hooks_in:hooks_in",
         "//systems/inbox/sources/reviews_in:reviews_in",
+        "//systems/inbox/sources/reviews_send:reviews_send",
         "//systems/inbox/sources/sources_setup:sources_setup",
         "//systems/inbox/sources/submit_ask:submit_ask",
         "//systems/inbox/sources/telegram_in:telegram_in",
@@ -64,6 +65,7 @@ c_library(
         "//systems/inbox/sources/catalog:catalog",
         "//systems/inbox/sources/hooks_in:hooks_in",
         "//systems/inbox/sources/reviews_in:reviews_in",
+        "//systems/inbox/sources/reviews_send:reviews_send",
         "//systems/inbox/sources/sources_setup:sources_setup",
         "//systems/inbox/sources/submit_ask:submit_ask",
         "//systems/inbox/sources/telegram_in:telegram_in",
@@ -92,6 +94,7 @@ c_test(
         "//systems/inbox/sources/catalog:catalog",
         "//systems/inbox/sources/hooks_in:hooks_in",
         "//systems/inbox/sources/reviews_in:reviews_in",
+        "//systems/inbox/sources/reviews_send:reviews_send",
         "//systems/inbox/sources/sources_setup:sources_setup",
         "//systems/inbox/sources/submit_ask:submit_ask",
         "//systems/inbox/sources/telegram_in:telegram_in",
@@ -209,11 +212,18 @@ c_library(
         "//systems/inbox/sources/catalog:catalog",
         "//systems/inbox/sources/telegram_in:telegram_in",
         "//systems/inbox/sources/telegram_send:telegram_send",
+        "//systems/inbox/sources/reviews_send:reviews_send",
     ],
 )
 
 c_test(
     name = "inbox_actor_test",
     srcs = ["tests/inbox_actor_test.c"],
+    deps = [":actor_bench"],
+)
+
+c_test(
+    name = "inbox_reviews_actor_test",
+    srcs = ["tests/inbox_reviews_actor_test.c"],
     deps = [":actor_bench"],
 )

@@ -60,6 +60,9 @@ static const ev_entry *const mail_entries[] = {
     &mail_thread_linked_entry,
     &mail_thread_unlinked_entry,
     &mail_link_viewed_entry,
+    &mail_reply_failed_too_long_entry,
+    &mail_recipient_blob_long_entry,
+    &mail_send_wanted_long_entry,
 };
 
 static const ev_catalog *const mail_libraries[] = {

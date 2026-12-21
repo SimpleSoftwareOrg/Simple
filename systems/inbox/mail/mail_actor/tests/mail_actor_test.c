@@ -39,6 +39,27 @@ static void t_mail_actor_approved_telegram_emits_send_wanted(ctest_t *test) {
     CHECK(test, mail_actor_bench_refold(&mail_actor_test_bench));
 }
 
+static void t_mail_actor_approved_reviews_emits_send_wanted(ctest_t *test) {
+    static const char review_id[] = "rv-mail-01";
+    uint8_t thread_id[MAIL_ID_BYTES];
+    uint8_t reply_id[MAIL_ID_BYTES];
+    mail_actor_bench_draft spec = {.thread_id = thread_id, .text_bytes = 51U,
+                                   .author_kind = MAIL_AUTHOR_PERSON, .tag = 0x0aU};
+    mail_send_wanted wanted;
+    CHECK(test, mail_actor_bench_open(&mail_actor_test_bench));
+    CHECK(test, mail_actor_bench_seed_thread(&mail_actor_test_bench, 2U, 0x0aU, thread_id));
+    CHECK(test, mail_actor_bench_add_recipient(&mail_actor_test_bench, 2U, 0x0aU, review_id));
+    CHECK(test, mail_actor_bench_draft_and_approve(&mail_actor_test_bench, &spec, reply_id));
+    CHECK_EQ_U64(test, mail_actor_bench_count_kind(&mail_actor_test_bench, MAIL_SEND_WANTED_LONG), 1);
+    CHECK_EQ_U64(test, mail_actor_bench_count_kind(&mail_actor_test_bench, MAIL_SEND_WANTED), 0);
+    CHECK(test, mail_actor_bench_find_kind(&mail_actor_test_bench, MAIL_SEND_WANTED_LONG, &wanted, sizeof wanted));
+    CHECK_EQ_U64(test, wanted.channel, 2);
+    CHECK_EQ_U64(test, wanted.recipient_blob_bytes, 10);
+    CHECK_EQ_U64(test, wanted.text_bytes, 51);
+    CHECK_EQ_MEM(test, wanted.recipient_blob_hash, 32,
+                 mail_actor_find_recipient(&mail_actor_test_bench.actor.book, thread_id)->blob_hash, 32);
+}
+
 static void t_mail_actor_other_channel_answers_unsupported(ctest_t *test) {
     uint8_t thread_id[MAIL_ID_BYTES];
     uint8_t reply_id[MAIL_ID_BYTES];
@@ -149,6 +170,8 @@ static void t_mail_actor_withdraw_emits_cancel_and_limits_pinned(ctest_t *test) 
     CHECK_EQ_U64(test, MAIL_ACTOR_IN_FLIGHT_CAP, 16);
     CHECK_EQ_U64(test, MAIL_ACTOR_TELEGRAM_TEXT_MAX, 8192);
     CHECK_EQ_U64(test, MAIL_ACTOR_TELEGRAM_CHAT_MAX, 20);
+    CHECK_EQ_U64(test, MAIL_ACTOR_CHANNEL_REVIEWS, 2);
+    CHECK_EQ_U64(test, MAIL_ACTOR_REVIEW_NAME_MAX, 128);
     CHECK(test, mail_actor_seed_tg_recipient(9U, "55000000005", thread_id));
     CHECK(test, mail_actor_draft_approve(thread_id, MAIL_AUTHOR_PERSON, 9U, reply_id));
     memcpy(withdraw.reply_id, reply_id, MAIL_ID_BYTES);
@@ -159,12 +182,33 @@ static void t_mail_actor_withdraw_emits_cancel_and_limits_pinned(ctest_t *test) 
     CHECK(test, mail_actor_flight_for_thread(&mail_actor_test_bench.actor.book, thread_id) == NULL);
 }
 
+static void t_mail_actor_too_long_outcome_fails_with_too_long_class(ctest_t *test) {
+    uint8_t thread_id[MAIL_ID_BYTES];
+    uint8_t reply_id[MAIL_ID_BYTES];
+    mail_send_ended ended;
+    CHECK(test, mail_actor_bench_open(&mail_actor_test_bench));
+    CHECK(test, mail_actor_seed_tg_recipient(10U, "55000000006", thread_id));
+    CHECK(test, mail_actor_draft_approve(thread_id, MAIL_AUTHOR_PERSON, 10U, reply_id));
+    memset(&ended, 0, sizeof ended);
+    memcpy(ended.reply_id, reply_id, MAIL_ID_BYTES);
+    ended.outcome = MAIL_SEND_OUTCOME_FAILED;
+    ended.reason = MAIL_REPLY_FAIL_TOO_LONG;
+    CHECK(test, mail_actor_bench_step(&mail_actor_test_bench, MAIL_SEND_ENDED, &ended, sizeof ended));
+    CHECK_EQ_U64(test, mail_actor_bench_count_kind(&mail_actor_test_bench, MAIL_REPLY_FAILED_TOO_LONG), 1);
+    CHECK_EQ_U64(test, mail_actor_bench_count_kind(&mail_actor_test_bench, MAIL_REPLY_FAILED), 0);
+    CHECK_EQ_U64(test, mail_replies_find(&mail_actor_test_bench.replies.book, reply_id)->state, 5);
+    CHECK_EQ_U64(test, mail_replies_find(&mail_actor_test_bench.replies.book, reply_id)->fail_reason, 5);
+}
+
 CTEST_SUITE("mail_actor",
             {"approved_telegram_emits_send_wanted", t_mail_actor_approved_telegram_emits_send_wanted},
+            {"approved_reviews_emits_send_wanted", t_mail_actor_approved_reviews_emits_send_wanted},
             {"other_channel_answers_unsupported", t_mail_actor_other_channel_answers_unsupported},
             {"missing_recipient_blob_refuses_without_send",
              t_mail_actor_missing_recipient_blob_refuses_without_send},
             {"erased_and_dismissed_threads_refuse", t_mail_actor_erased_and_dismissed_threads_refuse},
             {"text_length_and_disclosure_checked", t_mail_actor_text_length_and_disclosure_checked},
             {"outcomes_restart_and_cancel", t_mail_actor_outcomes_restart_and_cancel},
-            {"withdraw_emits_cancel_and_limits_pinned", t_mail_actor_withdraw_emits_cancel_and_limits_pinned})
+            {"withdraw_emits_cancel_and_limits_pinned", t_mail_actor_withdraw_emits_cancel_and_limits_pinned},
+            {"too_long_outcome_fails_with_too_long_class",
+             t_mail_actor_too_long_outcome_fails_with_too_long_class})

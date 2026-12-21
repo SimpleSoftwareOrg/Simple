@@ -293,6 +293,8 @@ static const ev_fold replies_book_folds[] = {
      .fold = replies_book_thunk_reply_sent},
     {.kind = MAIL_REPLY_FAILED, .least = sizeof(mail_reply_failed), .entry = &mail_reply_failed_entry,
      .fold = replies_book_thunk_reply_failed},
+    {.kind = MAIL_REPLY_FAILED_TOO_LONG, .least = sizeof(mail_reply_failed),
+     .entry = &mail_reply_failed_too_long_entry, .fold = replies_book_thunk_reply_failed},
     {.kind = MAIL_REPLY_UNKNOWN, .least = sizeof(mail_reply_unknown), .entry = &mail_reply_unknown_entry,
      .fold = replies_book_thunk_reply_unknown},
     {.kind = MAIL_REPLY_RESOLVED, .least = sizeof(mail_reply_resolved), .entry = &mail_reply_resolved_entry,

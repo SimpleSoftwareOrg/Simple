@@ -179,4 +179,16 @@ range field unlinked_by 1 4294967295
 range field action 0 2
 range field outcome 1 4
 range field caller 1 3
-head 54 c94563560f6226e54430371dc82dc70251bacbd96b2764ff82b23bfdca4bb479
+54 mail.reply_failed_too_long 4ada8ea0004d153d3612a600239d086cc57cb586b2fb1144980e781f77dbf2f4
+range field reason 5 5
+55 mail.recipient_blob_long 7690c70f0d4bdaf0e84b04cf89d22e5a10e766dacef3adf086ab8bc68156fd8c
+range field blob_bytes 1 128
+range field channel 1 16
+56 mail.send_wanted_long df2c2123eaee52bc97d0c9164a29521f5e2ca03dc02afbea83f46f948cf77996
+range field revision 1 4294967295
+range field text_bytes 1 1048576
+range field recipient_blob_bytes 1 128
+range field approved_by 1 4294967295
+range field channel 1 16
+range field disclosure 0 1
+head 57 98e86f92d1acb77ff7cd35fb02d4f01768045cd8a07af8e228f7f4eb23754980

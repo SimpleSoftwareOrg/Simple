@@ -61,11 +61,13 @@ const mail_replies_book *mail_actor_read_replies(const ev_view *view);
 const inbox_view_access_book *mail_actor_read_access(const ev_view *view);
 
 bool mail_actor_emit_send_wanted(ev_out *out, const mail_send_wanted *event);
+bool mail_actor_emit_send_wanted_long(ev_out *out, const mail_send_wanted *event);
 bool mail_actor_emit_send_refused(ev_out *out, const mail_send_refused *event);
 bool mail_actor_emit_send_cancel(ev_out *out, const mail_send_cancel *event);
 bool mail_actor_emit_reply_unsupported(ev_out *out, const mail_reply_unsupported *event);
 bool mail_actor_emit_reply_sent(ev_out *out, const mail_reply_sent *event);
 bool mail_actor_emit_reply_failed(ev_out *out, const mail_reply_failed *event);
+bool mail_actor_emit_reply_failed_too_long(ev_out *out, const mail_reply_failed *event);
 bool mail_actor_emit_reply_unknown(ev_out *out, const mail_reply_unknown *event);
 
 #endif

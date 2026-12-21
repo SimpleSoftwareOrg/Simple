@@ -109,6 +109,12 @@ typedef struct reviews_in_poll {
     uint8_t stopped_reason;
     uint8_t tick_seen;
     uint8_t go_active;
+    uint8_t has_target;
+    uint8_t account_bytes;
+    uint8_t location_bytes;
+    uint8_t target_reserved;
+    char account[SOURCES_REVIEWS_TARGET_MAX_BYTES];
+    char location[SOURCES_REVIEWS_TARGET_MAX_BYTES];
 } reviews_in_poll;
 
 typedef struct reviews_in_state {
@@ -117,8 +123,8 @@ typedef struct reviews_in_state {
 
 _Static_assert(sizeof(reviews_in_arg) == OUTCALL_ARG_BYTES, "reviews_in_arg is 56 bytes");
 _Static_assert(sizeof(reviews_in_done_arg) == OUTCALL_DONE_ARG_BYTES, "reviews_in_done_arg is 48 bytes");
-_Static_assert(sizeof(reviews_in_poll) == 1128, "reviews_in_poll is 1128 bytes");
-_Static_assert(sizeof(reviews_in_state) == 1128, "reviews_in_state is 1128 bytes");
+_Static_assert(sizeof(reviews_in_poll) == 1200, "reviews_in_poll is 1200 bytes");
+_Static_assert(sizeof(reviews_in_state) == 1200, "reviews_in_state is 1200 bytes");
 
 extern const ev_module reviews_in_module;
 

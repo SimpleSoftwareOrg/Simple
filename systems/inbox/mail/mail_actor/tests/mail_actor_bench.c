@@ -20,15 +20,18 @@ static const ev_kind_ref mail_actor_bench_inputs[] = {
     {MAIL_REPLY_WITHDRAW, &mail_reply_withdraw_entry},
     {MAIL_THREAD_ERASED, &mail_thread_erased_entry},
     {MAIL_RECIPIENT_BLOB, &mail_recipient_blob_entry},
+    {MAIL_RECIPIENT_BLOB_LONG, &mail_recipient_blob_long_entry},
     {MAIL_SEND_ENDED, &mail_send_ended_entry},
     {MAIL_REPLY_SENT, &mail_reply_sent_entry},
     {MAIL_REPLY_FAILED, &mail_reply_failed_entry},
+    {MAIL_REPLY_FAILED_TOO_LONG, &mail_reply_failed_too_long_entry},
     {MAIL_REPLY_UNKNOWN, &mail_reply_unknown_entry},
     {MAIL_REPLY_RESOLVED, &mail_reply_resolved_entry},
     {MAIL_REPLY_WITHDRAWN, &mail_reply_withdrawn_entry},
     {MAIL_REPLY_EDITED, &mail_reply_edited_entry},
     {MAIL_REPLY_REWRITTEN, &mail_reply_rewritten_entry},
     {MAIL_SEND_WANTED, &mail_send_wanted_entry},
+    {MAIL_SEND_WANTED_LONG, &mail_send_wanted_long_entry},
 };
 
 static const unsigned char *mail_actor_bench_blob_fn(void *context, const unsigned char *hash, uint32_t *bytes) {
@@ -127,12 +130,13 @@ bool mail_actor_bench_seed_thread(mail_actor_bench *bench, uint8_t channel, uint
 bool mail_actor_bench_add_recipient(mail_actor_bench *bench, uint8_t channel, uint8_t tag,
                                     const char *chat_text) {
     mail_recipient_blob rec;
+    uint16_t kind = channel == 2U ? MAIL_RECIPIENT_BLOB_LONG : MAIL_RECIPIENT_BLOB;
     memset(&rec, 0, sizeof rec);
     memset(rec.thread_key_hash, (int)(0x40U + tag), MAIL_HASH_BYTES);
     memset(rec.recipient_mark_hash, (int)(0x90U + tag), MAIL_HASH_BYTES);
     rec.channel = channel;
     if (!mail_actor_bench_put_blob(bench, chat_text, rec.blob_hash, &rec.blob_bytes)) return false;
-    return mail_actor_bench_step(bench, MAIL_RECIPIENT_BLOB, &rec, sizeof rec);
+    return mail_actor_bench_step(bench, kind, &rec, sizeof rec);
 }
 
 static bool mail_actor_bench_approve_one(mail_actor_bench *bench, const uint8_t reply_id[MAIL_ID_BYTES],

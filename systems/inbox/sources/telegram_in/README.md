@@ -81,7 +81,7 @@ plus payload rounded up to 8 bytes (for `{"ok":true,"result":[]}`):
 - `telegram_in_in_flight` — whether one call is currently in flight.
 - `telegram_in_poll_settings` — effective `period_s`, `timeout_s`, `limit`, and `channel`.
 
-## Assumed, to check against the live service
+## Service checks
 
 - `getUpdates` accepts JSON `POST` bodies with `offset`, `limit`, `timeout`, and `allowed_updates`.
 - `api.telegram.org` accepts `limit` up to `64` (Telegram allows `1..100`; Simple caps `EV_MAX_MOST = 64`).

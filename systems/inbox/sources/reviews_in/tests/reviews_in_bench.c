@@ -99,6 +99,26 @@ bool reviews_in_bench_set_settings(uint32_t period_s, uint16_t cold_start_days) 
     return evtest_kit_fold(&kit_store, &wrapped) == EVTEST_OK;
 }
 
+bool reviews_in_bench_set_target(const char *account, const char *location) {
+    sources_reviews_target target;
+    size_t account_len = strlen(account);
+    size_t location_len = strlen(location);
+    uint8_t account_u8 = 0U;
+    uint8_t location_u8 = 0U;
+    memset(&target, 0, sizeof target);
+    if (account_len == 0U || account_len > SOURCES_REVIEWS_TARGET_MAX_BYTES) return false;
+    if (location_len == 0U || location_len > SOURCES_REVIEWS_TARGET_MAX_BYTES) return false;
+    memcpy(target.account, account, account_len);
+    memcpy(target.location, location, location_len);
+    memcpy(&account_u8, &account_len, sizeof account_u8);
+    memcpy(&location_u8, &location_len, sizeof location_u8);
+    target.account_bytes = account_u8;
+    target.location_bytes = location_u8;
+    evtest_event wrapped = {.kind = SOURCES_REVIEWS_TARGET, .len = sizeof target, .payload = &target,
+                            .time_us = (int64_t)BENCH_BASE_TIME_S * 1000000, .stored = true};
+    return evtest_kit_fold(&kit_store, &wrapped) == EVTEST_OK;
+}
+
 bool reviews_in_bench_set_mark(int64_t mark_utc, uint32_t mark_nanos) {
     sources_reviews_mark event = {.mark_utc = mark_utc, .mark_nanos = mark_nanos,
                                   .call = 1, .channel = SOURCES_CHANNEL_REVIEWS};

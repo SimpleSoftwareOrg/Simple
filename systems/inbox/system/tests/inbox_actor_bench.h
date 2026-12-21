@@ -39,16 +39,28 @@ typedef struct actor_twin_script {
 
 typedef struct actor_twin_state {
     actor_twin_script send_scripts[4];
+    actor_twin_script reply_scripts[4];
     uint32_t send_script_count;
+    uint32_t reply_script_count;
     uint32_t send_calls;
+    uint32_t reply_calls;
     uint32_t poll_calls;
+    uint32_t review_poll_calls;
     const char *poll_body;
+    const char *review_poll_body;
     char last_method[16];
     char last_host[64];
     char last_path[128];
     char last_type[64];
     char last_body[ACTOR_REQ_CAP];
     uint32_t last_body_len;
+    char last_reply_method[16];
+    char last_reply_host[64];
+    char last_reply_path[128];
+    char last_reply_type[64];
+    char last_reply_auth[ACTOR_REQ_CAP];
+    char last_reply_body[ACTOR_REQ_CAP];
+    uint32_t last_reply_body_len;
     bool pause_send;
     bool pause_send_wanted;
     uint8_t reserved[6];

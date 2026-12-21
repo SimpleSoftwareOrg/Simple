@@ -44,7 +44,7 @@ static void t_default_limits_and_ids_pinned(ctest_t *test) {
     CHECK_EQ_U64(test, SOURCES_REVIEWS_PERIOD_MAX_S, 86400);
     CHECK_EQ_U64(test, SOURCES_REVIEWS_COLD_MIN_DAYS, 0);
     CHECK_EQ_U64(test, SOURCES_REVIEWS_COLD_MAX_DAYS, 90);
-    CHECK_EQ_U64(test, sizeof(reviews_in_poll), 1128);
+    CHECK_EQ_U64(test, sizeof(reviews_in_poll), 1200);
     CHECK_EQ_U64(test, SOURCES_SERVICE_REVIEWS, 2);
     CHECK_EQ_U64(test, SOURCES_OP_LIST_REVIEWS, 2);
     CHECK_EQ_U64(test, SOURCES_OP_REFRESH_TOKEN, 3);

@@ -21,11 +21,15 @@ enum {
     REVIEWS_IN_BODY_BYTES = 512,
     REVIEWS_IN_CAPTURE_BYTES = 256,
     REVIEWS_IN_TAIL_BYTES = 4096,
-    REVIEWS_IN_PREIMAGE_BYTES = 256,
+    REVIEWS_IN_PREIMAGE_BYTES = 384,
     REVIEWS_IN_DEFAULT_PERIOD_S = SOURCES_REVIEWS_PERIOD_DEFAULT_S,
     REVIEWS_IN_DEFAULT_COLD_DAYS = SOURCES_REVIEWS_COLD_DEFAULT_DAYS,
     REVIEWS_IN_TOKEN_LIFE_MAX_S = 86400,
-    REVIEWS_IN_ERROR_TEXT_MAX = 64
+    REVIEWS_IN_ERROR_TEXT_MAX = 64,
+    REVIEWS_IN_REVIEW_ID_MAX = 256,
+    REVIEWS_IN_NAME_MAX_BYTES = 360,
+    REVIEWS_IN_SEGMENT_MAX_BYTES = 128,
+    REVIEWS_IN_TARGET_PREFIX_MAX = 96
 };
 
 enum {
@@ -52,17 +56,23 @@ typedef struct reviews_in_item {
     uint8_t thread_key_hash[SOURCES_HASH_BYTES];
     uint8_t sender_hash[SOURCES_HASH_BYTES];
     uint8_t text_hash[SOURCES_HASH_BYTES];
-    char review_id[128];
+    uint8_t recipient_hash[SOURCES_HASH_BYTES];
+    char review_id[REVIEWS_IN_REVIEW_ID_MAX];
+    char name_id[REVIEWS_IN_SEGMENT_MAX_BYTES];
     reviews_in_stamp created;
     reviews_in_stamp updated;
     uint32_t text_offset;
     uint32_t text_raw_bytes;
     uint32_t text_bytes;
     uint16_t review_id_len;
+    uint16_t name_id_len;
+    uint16_t recipient_bytes;
     uint8_t stars;
     uint8_t has_reply;
     uint8_t has_review_id;
     uint8_t has_name;
+    uint8_t has_name_id;
+    uint8_t has_recipient;
     uint8_t has_created;
     uint8_t has_updated;
     uint8_t has_stars;
@@ -110,9 +120,17 @@ typedef struct reviews_in_parse_work {
     sources_message_ready ready[SOURCES_REVIEWS_PAGE_SIZE];
     sources_text_span span[SOURCES_REVIEWS_PAGE_SIZE];
     sources_review_seen seen[SOURCES_REVIEWS_PAGE_SIZE];
+    sources_recipient_blob recipient[SOURCES_REVIEWS_PAGE_SIZE];
+    uint8_t has_recipient[SOURCES_REVIEWS_PAGE_SIZE];
     char token_enc[SOURCES_REVIEWS_TOKEN_BYTES_MAX];
     char key_room[32];
+    jpull_tok_t key_tok;
     uint8_t blob_hash[SOURCES_HASH_BYTES];
+    char target_account[SOURCES_REVIEWS_TARGET_MAX_BYTES];
+    char target_location[SOURCES_REVIEWS_TARGET_MAX_BYTES];
+    uint8_t target_account_bytes;
+    uint8_t target_location_bytes;
+    uint8_t has_target;
     int64_t now_utc;
     uint64_t go_seq;
     uint32_t call;
@@ -154,8 +172,13 @@ bool reviews_in_save_key(const reviews_in_reader *reader, char room[32], jpull_t
 bool reviews_in_key_is(const jpull_tok_t *tok, const char *name);
 uint32_t reviews_in_raw_str_len(core_str_t body, uint64_t start_offset);
 
-uint8_t reviews_in_parse_item(reviews_in_reader *reader, core_str_t body, reviews_in_item *item);
+uint8_t reviews_in_parse_item(reviews_in_parse_work *work, core_str_t body, reviews_in_item *item);
+bool reviews_in_parse_reviews_array(reviews_in_parse_work *work, core_str_t body);
+bool reviews_in_parse_error_obj(reviews_in_parse_work *work);
+bool reviews_in_parse_root_scalar(reviews_in_parse_work *work, const jpull_tok_t *key, jpull_kind_t kind);
+bool reviews_in_parse_handle_root_key(reviews_in_parse_work *work, const jpull_tok_t *key, core_str_t body);
 bool reviews_in_parse_envelope(reviews_in_parse_work *work, core_str_t body);
+void reviews_in_poll_on_target(void *state, const ev_head *head, const sources_reviews_target *event);
 uint16_t reviews_in_effective_status(const reviews_in_parse_work *work);
 void reviews_in_finish_refresh(const reviews_in_poll *poll, const reviews_in_parse_work *work, ev_out *out);
 void reviews_in_finish_driver_error(const reviews_in_poll *poll, const reviews_in_parse_work *work, ev_out *out);
@@ -188,6 +211,7 @@ bool reviews_in_emit_summary(ev_out *out, const sources_reviews_summary *event);
 unsigned char *reviews_in_emit_page(ev_out *out, const sources_reviews_page *event, uint32_t tail_bytes);
 bool reviews_in_emit_mark(ev_out *out, const sources_reviews_mark *event);
 bool reviews_in_emit_review_seen(ev_out *out, const sources_review_seen *event);
+bool reviews_in_emit_recipient_blob_long(ev_out *out, const sources_recipient_blob *event);
 bool reviews_in_emit_text_span(ev_out *out, const sources_text_span *event);
 bool reviews_in_emit_message_ready(ev_out *out, const sources_message_ready *event);
 bool reviews_in_emit_want(ev_out *out, const outcall_want *event);

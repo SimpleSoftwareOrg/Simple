@@ -17,6 +17,7 @@
 #include "systems/inbox/sources/catalog/sources_catalog.h"
 #include "systems/inbox/sources/hooks_in/hooks_in.h"
 #include "systems/inbox/sources/reviews_in/reviews_in.h"
+#include "systems/inbox/sources/reviews_send/reviews_send.h"
 #include "systems/inbox/sources/sources_setup/sources_setup.h"
 #include "systems/inbox/sources/submit_ask/submit_ask.h"
 #include "systems/inbox/sources/telegram_in/telegram_in.h"
@@ -39,6 +40,7 @@ static sources_setup_state inbox_sources_setup_state;
 static declare_state inbox_sources_declare_state;
 static call_state inbox_sources_call_state;
 static telegram_send_state inbox_telegram_send_state;
+static reviews_send_state inbox_reviews_send_state;
 
 static const outcall_state inbox_outcall_initial = {
     .blobs = {.system = INBOX_SYSTEM_NUMBER},
@@ -91,6 +93,8 @@ static const ev_instance inbox_sources_instances[INBOX_SOURCES_INSTANCES] = {
      .state_bytes = sizeof inbox_sources_call_state},
     {.module = &telegram_send_module, .state = &inbox_telegram_send_state,
      .state_bytes = sizeof inbox_telegram_send_state},
+    {.module = &reviews_send_module, .state = &inbox_reviews_send_state,
+     .state_bytes = sizeof inbox_reviews_send_state},
 };
 
 static const ev_subsystem inbox_subsystems[] = {
@@ -135,6 +139,9 @@ static const ev_kind_ref inbox_inputs[INBOX_INPUT_COUNT] = {
     {SOURCES_SEND_WANTED, &sources_send_wanted_entry},
     {SOURCES_SEND_CANCEL, &sources_send_cancel_entry},
     {SOURCES_OUTCALL_ANSWERED_BLOBS, &outcall_answered_blobs_entry},
+    {SOURCES_REVIEWS_TARGET, &sources_reviews_target_entry},
+    {MAIL_RECIPIENT_BLOB_LONG, &mail_recipient_blob_long_entry},
+    {SOURCES_SEND_WANTED_LONG, &sources_send_wanted_long_entry},
 };
 
 static const ev_kind_ref inbox_outlets[INBOX_OUTLET_COUNT] = {
@@ -158,6 +165,8 @@ static const ev_kind_ref inbox_outlets[INBOX_OUTLET_COUNT] = {
     {SOURCES_RECIPIENT_BLOB, &sources_recipient_blob_entry},
     {SOURCES_SEND_ENDED, &sources_send_ended_entry},
     {SOURCES_OUTCALL_REQUEST_BLOBS, &outcall_request_blobs_entry},
+    {SOURCES_RECIPIENT_BLOB_LONG, &sources_recipient_blob_long_entry},
+    {MAIL_SEND_WANTED_LONG, &mail_send_wanted_long_entry},
 };
 
 const ev_system inbox_system = {

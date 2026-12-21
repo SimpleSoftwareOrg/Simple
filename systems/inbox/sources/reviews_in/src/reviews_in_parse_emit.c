@@ -124,6 +124,8 @@ static void emit_staged_items(const reviews_in_parse_work *work, ev_out *out) {
         if (!reviews_in_emit_message_ready(out, &work->ready[index])) return;
         if (!reviews_in_emit_text_span(out, &work->span[index])) return;
         if (!reviews_in_emit_review_seen(out, &work->seen[index])) return;
+        if (work->has_recipient[index] != 0U &&
+            !reviews_in_emit_recipient_blob_long(out, &work->recipient[index])) return;
     }
     if (work->sum.has_rating != 0 || work->sum.has_total != 0) {
         sources_reviews_summary sum = {.call = work->call, .total_count = work->sum.total_count,
