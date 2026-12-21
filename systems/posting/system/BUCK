@@ -139,6 +139,12 @@ c_test(
 )
 
 c_test(
+    name = "posting_refresh_system_test",
+    srcs = ["tests/posting_refresh_system_test.c"],
+    deps = [":e2e_helpers"] + _TEST_DEPS,
+)
+
+c_test(
     name = "posting_e2e_assist_test",
     srcs = ["tests/posting_e2e_assist_test.c"],
     deps = [":e2e_helpers"] + _TEST_DEPS,

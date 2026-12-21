@@ -17,24 +17,42 @@ static uint32_t count_wait(uint32_t left_s, uint8_t fresh) {
     return fresh != 0 && left_s > 0 ? 1 : left_s;
 }
 
-static uint32_t channel_need(const chan_sync_book *book, uint8_t channel, bool *ready) {
-    const chan_sync_channel *chan = &book->channels[channel - 1];
+static bool refresh_pending_ready(const chan_sync_channel *chan, bool *ready) {
+    if (!chan_sync_refresh_due(chan)) return false;
+    *ready = true;
+    return true;
+}
+
+static uint32_t item_need(const chan_sync_channel *chan, const chan_sync_item *item) {
+    bool eligible = item->phase == CHAN_PHASE_UNKNOWN_WAIT ||
+                    (item->phase == CHAN_PHASE_DUE && chan->switch_on != 0);
+    if (!eligible) return no_need;
+    return count_wait(item->wait_s, item->fresh);
+}
+
+static uint32_t items_need(const chan_sync_book *book, const chan_sync_channel *chan, uint8_t channel,
+                           bool *ready) {
     uint32_t found = no_need;
-    uint32_t chan_wait;
-    if (!chan_sync_chan_usable(chan) || chan_sync_chan_flying(book, channel)) return no_need;
-    chan_wait = count_wait(chan->wait_s, chan->fresh);
+    uint32_t chan_wait = count_wait(chan->wait_s, chan->fresh);
     for (uint32_t index = 0; index < CHAN_SYNC_QUEUE_CAP; index++) {
         const chan_sync_item *item = &book->items[index];
+        uint32_t wait;
         if (item->channel != channel) continue;
-        bool eligible = item->phase == CHAN_PHASE_UNKNOWN_WAIT ||
-                        (item->phase == CHAN_PHASE_DUE && chan->switch_on != 0);
-        if (!eligible) continue;
-        uint32_t item_wait = count_wait(item->wait_s, item->fresh);
-        uint32_t wait = item_wait > chan_wait ? item_wait : chan_wait;
+        wait = item_need(chan, item);
+        if (wait == no_need) continue;
+        wait = wait > chan_wait ? wait : chan_wait;
         if (wait == 0) *ready = true;
         else found = least(found, wait);
     }
     return found;
+}
+
+static uint32_t channel_need(const chan_sync_book *book, uint8_t channel, bool *ready) {
+    const chan_sync_channel *chan = &book->channels[channel - 1];
+    if (chan_sync_chan_flying(book, channel)) return no_need;
+    if (refresh_pending_ready(chan, ready)) return 0;
+    if (!chan_sync_chan_usable(chan)) return no_need;
+    return items_need(book, chan, channel, ready);
 }
 
 clockwake_need chan_sync_need(const chan_sync_book *book, int64_t time_us) {

@@ -2,13 +2,8 @@
 
 #include "systems/posting/channels/gbp/src/gbp_parse_part.h"
 
-static uint32_t clamp_retry(uint32_t retry_after_s) {
-    return retry_after_s <= OUTCALL_RETRY_AFTER_MAX ? retry_after_s : OUTCALL_RETRY_AFTER_MAX;
-}
-
-static uint16_t clamp_status(uint16_t status) {
-    return status <= CHANNELS_HTTP_STATUS_MAX ? status : 0;
-}
+static uint32_t clamp_retry(uint32_t retry_after_s) { return retry_after_s <= OUTCALL_RETRY_AFTER_MAX ? retry_after_s : OUTCALL_RETRY_AFTER_MAX; }
+static uint16_t clamp_status(uint16_t status) { return status <= CHANNELS_HTTP_STATUS_MAX ? status : 0; }
 
 bool gbp_pack_remote_id(core_str_t full_name, channels_done_arg *done) {
     core_str_t chosen = full_name;
@@ -25,6 +20,8 @@ void gbp_verdict_init_result(const gbp_parse_input *input, uint8_t outcome, uint
     memset(parsed, 0, sizeof *parsed);
     memset(&done, 0, sizeof done);
     done.flags = exchanged != 0 ? CHANNELS_DONE_FLAG_EXCHANGED : CHANNELS_DONE_FLAG_NOT_SENT;
+    if (outcome == OUTCALL_OUTCOME_UNAUTHORIZED && input->answered.status == 401 &&
+        input->operation != CHANNELS_OP_TOKEN_REFRESH) done.flags |= CHANNELS_DONE_FLAG_REFRESH;
     parsed->result.go_seq = input->answered.go_seq;
     parsed->result.retry_after_s = clamp_retry(input->answered.retry_after_s);
     parsed->result.http_status = clamp_status(input->answered.status);

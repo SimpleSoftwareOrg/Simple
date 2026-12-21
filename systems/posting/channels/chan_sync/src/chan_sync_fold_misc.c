@@ -84,15 +84,28 @@ void chan_sync_book_on_clock_wake(chan_sync_book *book, const ev_head *head, con
     book->wake_s = clockwake_fold(book->wake_s, event);
 }
 
-static void restart_one_item(chan_sync_book *book, chan_sync_item *item, int64_t time_utc) {
-    chan_sync_channel *chan = &book->channels[item->channel - 1];
+static void restart_fail_note(chan_sync_channel *chan, int64_t time_utc) {
     chan->last_fail_utc = time_utc;
     chan->last_fail_set = 1;
     chan->last_fail_result = CHANNELS_RESULT_UNKNOWN;
     chan->last_fail_outcome = OUTCALL_OUTCOME_UNKNOWN;
     chan->last_fail_status = 0;
-    item->call = 0;
-    item->unknown_reason = CHANNELS_UNKNOWN_RESTART;
+}
+
+static void restart_refresh_item(chan_sync_channel *chan, chan_sync_item *item) {
+    if (chan->halted == 0) {
+        chan->halted = 1;
+        chan->halt_reason = CHANNELS_ALERT_AUTH_EXPIRED;
+    }
+    chan->refresh_pending = 0;
+    memset(item, 0, sizeof *item);
+}
+
+static void restart_follow_item(chan_sync_channel *chan, chan_sync_item *item) {
+    if (item->operation == CHANNELS_OP_TOKEN_REFRESH) {
+        restart_refresh_item(chan, item);
+        return;
+    }
     if (chan->outcome_class == EDITORIAL_CLASS_LISTING && item->checks_done < CHAN_SYNC_CHECKS_MAX) {
         item->phase = CHAN_PHASE_UNKNOWN_WAIT;
         item->wait_s = chan_sync_backoff_s(CHAN_SYNC_CHECK_BASE_S, CHAN_SYNC_CHECK_CAP_S, item->checks_done);
@@ -100,6 +113,14 @@ static void restart_one_item(chan_sync_book *book, chan_sync_item *item, int64_t
         return;
     }
     memset(item, 0, sizeof *item);
+}
+
+static void restart_one_item(chan_sync_book *book, chan_sync_item *item, int64_t time_utc) {
+    chan_sync_channel *chan = &book->channels[item->channel - 1];
+    restart_fail_note(chan, time_utc);
+    item->call = 0;
+    item->unknown_reason = CHANNELS_UNKNOWN_RESTART;
+    restart_follow_item(chan, item);
 }
 
 void chan_sync_book_on_rt_started(chan_sync_book *book, const ev_head *head, const ev_started *event) {

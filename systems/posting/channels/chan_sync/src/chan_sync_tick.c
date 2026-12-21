@@ -57,13 +57,17 @@ static bool start_item(chan_sync_after *after, const chan_sync_item *item, uint1
     return true;
 }
 
-static void pick_for_channel(chan_sync_after *after, uint8_t channel, ev_out *out) {
-    const chan_sync_channel *chan = &after->book.channels[channel - 1];
-    uint32_t index;
+static void start_refresh_item(chan_sync_after *after, uint8_t channel, ev_out *out) {
+    chan_sync_item item;
+    memset(&item, 0, sizeof item);
+    item.channel = channel;
+    item.operation = CHANNELS_OP_TOKEN_REFRESH;
+    (void)start_item(after, &item, CHANNELS_OP_TOKEN_REFRESH, out);
+}
+
+static void pick_ready_call(chan_sync_after *after, const chan_sync_channel *chan, uint8_t channel, ev_out *out) {
     uint16_t operation;
-    if (!chan_sync_chan_usable(chan) || chan_sync_chan_flying(&after->book, channel)) return;
-    if (chan->wait_s > 0) return;
-    index = chan_sync_pick_check(&after->book, channel);
+    uint32_t index = chan_sync_pick_check(&after->book, channel);
     if (index < CHAN_SYNC_QUEUE_CAP) {
         (void)start_item(after, &after->book.items[index], CHANNELS_OP_CHECK, out);
         return;
@@ -75,6 +79,17 @@ static void pick_for_channel(chan_sync_after *after, uint8_t channel, ev_out *ou
                     ? CHANNELS_OP_PUBLISH_STEP
                     : CHANNELS_OP_SEND;
     (void)start_item(after, &after->book.items[index], operation, out);
+}
+
+static void pick_for_channel(chan_sync_after *after, uint8_t channel, ev_out *out) {
+    const chan_sync_channel *chan = &after->book.channels[channel - 1];
+    if (chan_sync_chan_flying(&after->book, channel)) return;
+    if (chan_sync_refresh_due(chan)) {
+        start_refresh_item(after, channel, out);
+        return;
+    }
+    if (!chan_sync_chan_usable(chan) || chan->wait_s > 0) return;
+    pick_ready_call(after, chan, channel, out);
 }
 
 void chan_sync_on_clock_tick(const ev_view *view, const ev_head *head, const clock_tick *event, ev_out *out) {

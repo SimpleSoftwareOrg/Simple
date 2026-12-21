@@ -107,6 +107,10 @@ bool bench_preset(const chan_sync_book *book) {
     return opened && evtest_kit_preset(&kit, "channels.sync", book, sizeof *book) == EVTEST_OK;
 }
 
+bool bench_refold(void) {
+    return opened && evtest_kit_refold(&kit) == EVTEST_OK;
+}
+
 bool bench_fold(uint16_t kind, const void *payload, uint32_t len) {
     evtest_event event = {.kind = kind, .len = len, .payload = payload, .time_us = bench_time_us, .stored = true};
     return opened && evtest_kit_fold(&kit, &event) == EVTEST_OK;

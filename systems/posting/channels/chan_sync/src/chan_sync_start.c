@@ -46,6 +46,16 @@ static void emit_restart_follow(const chan_sync_channel *chan, const chan_sync_i
     (void)chan_sync_emit_alert(out, &alert);
 }
 
+static void emit_restart_refresh_alert(const chan_sync_item *item, ev_out *out) {
+    channels_alert alert;
+    memset(&alert, 0, sizeof alert);
+    memcpy(alert.pub_id, item->pub_id, CHANNELS_ID_BYTES);
+    alert.channel = item->channel;
+    alert.reason = CHANNELS_ALERT_AUTH_EXPIRED;
+    alert.stopped = 1;
+    (void)chan_sync_emit_alert(out, &alert);
+}
+
 void chan_sync_on_rt_started(const ev_view *view, const ev_head *head, const ev_started *event, ev_out *out) {
     chan_sync_after *after = chan_sync_begin(view, head, out);
     if (after == NULL) return;
@@ -53,6 +63,10 @@ void chan_sync_on_rt_started(const ev_view *view, const ev_head *head, const ev_
         const chan_sync_item *item = &after->book.items[index];
         bool flying = item->phase == CHAN_PHASE_IN_FLIGHT || item->phase == CHAN_PHASE_CHECK_IN_FLIGHT;
         if (!flying || item->channel < 1 || item->channel > CHANNELS_CHANNELS_MAX) continue;
+        if (item->operation == CHANNELS_OP_TOKEN_REFRESH) {
+            emit_restart_refresh_alert(item, out);
+            continue;
+        }
         emit_restart_ended(item, out);
         emit_restart_follow(&after->book.channels[item->channel - 1], item, out);
     }

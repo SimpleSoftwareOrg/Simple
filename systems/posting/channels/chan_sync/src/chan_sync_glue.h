@@ -81,6 +81,8 @@ uint32_t chan_sync_next_call_of(const chan_sync_book *book);
 int64_t chan_sync_time_utc(const ev_head *head);
 uint32_t chan_sync_clamp_wait(uint32_t wait_s);
 bool chan_sync_chan_usable(const chan_sync_channel *chan);
+bool chan_sync_refresh_due(const chan_sync_channel *chan);
+bool chan_sync_refresh_floor_ok(const chan_sync_channel *chan, int64_t now_utc);
 bool chan_sync_chan_flying(const chan_sync_book *book, uint8_t channel);
 uint32_t chan_sync_find_by_pub(const chan_sync_book *book, const uint8_t pub_id[CHANNELS_ID_BYTES]);
 uint32_t chan_sync_find_by_call(const chan_sync_book *book, uint32_t call, uint8_t channel, uint16_t operation);

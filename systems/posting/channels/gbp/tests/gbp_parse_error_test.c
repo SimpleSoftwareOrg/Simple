@@ -33,14 +33,19 @@ static void t_401_requests_refresh_and_403_is_permission_denied(ctest_t *test) {
         "{\"error\":{\"code\":403,\"message\":\"Forbidden\",\"status\":\"PERMISSION_DENIED\"}}";
     gbp_parse_input input = gbp_pbench_input(CHANNELS_OP_SEND, 401, unauth);
     gbp_parse_answer(&input, &scratch, &parsed);
+    channels_done_arg done;
     CHECK_EQ_U64(test, parsed.result.outcome, OUTCALL_OUTCOME_UNAUTHORIZED);
     CHECK_EQ_U64(test, parsed.error_kind, GBP_ERR_UNAUTHENTICATED);
     CHECK_EQ_U64(test, parsed.refresh_then_retry, 1);
+    done = gbp_pbench_done_of(&parsed.result);
+    CHECK_EQ_U64(test, done.flags, CHANNELS_DONE_FLAG_EXCHANGED | CHANNELS_DONE_FLAG_REFRESH);
     input = gbp_pbench_input(CHANNELS_OP_SEND, 403, denied);
     gbp_parse_answer(&input, &scratch, &parsed);
     CHECK_EQ_U64(test, parsed.result.outcome, OUTCALL_OUTCOME_UNAUTHORIZED);
     CHECK_EQ_U64(test, parsed.error_kind, GBP_ERR_PERMISSION_DENIED);
     CHECK_EQ_U64(test, parsed.refresh_then_retry, 0);
+    done = gbp_pbench_done_of(&parsed.result);
+    CHECK_EQ_U64(test, done.flags, CHANNELS_DONE_FLAG_EXCHANGED);
 }
 
 static void t_404_on_edit_or_delete_marks_absent(ctest_t *test) {
