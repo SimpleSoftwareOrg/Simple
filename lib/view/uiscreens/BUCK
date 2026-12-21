@@ -1,0 +1,36 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "uiscreens",
+    srcs = [
+        "src/uiscreens.c",
+        "src/uiscreens_next.c",
+    ],
+    headers = ["uiscreens.h"],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//lib/fmt/a2uiwire:a2uiwire",
+        "//lib/view/a2ui:a2ui",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "uilook",
+    srcs = ["tests/uilook.c"],
+    headers = ["tests/uilook.h"],
+    exported_deps = [
+        ":uiscreens",
+        "//lib/base/core:core",
+    ],
+    visibility = ["//lib/sim/hostsim/..."],
+)
+
+c_test(
+    name = "uiscreens_test",
+    srcs = ["tests/uiscreens_test.c"],
+    deps = [
+        ":uilook",
+        ":uiscreens",
+    ],
+)
