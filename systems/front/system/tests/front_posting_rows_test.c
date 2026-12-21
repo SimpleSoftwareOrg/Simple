@@ -7,7 +7,7 @@
 enum {
     POSTING_FAMILY_INDEX = 20,
     POSTING_ACTION_INDEX = 161,
-    POSTING_ACTION_COUNT = 35,
+    POSTING_ACTION_COUNT = 37,
     CONTENT_PREV_INDEX = 160,
     POSTING_BIND_INDEX = 6,
     POSTING_SERVE_INSTANCE = 1
@@ -84,6 +84,10 @@ static const declare_action posting_expected[POSTING_ACTION_COUNT] = {
      .summary = "Close a waiting manual pack without posting, with a reason code."},
     {.family = "posting", .name = "desk_blob", .tool = "posting_desk_blob",
      .summary = "Fetch the approved text blob of the desk job held under a live lease."},
+    {.family = "posting", .name = "alerts", .tool = "posting_alerts",
+     .summary = "List open posting alerts newest first with kind, subject, reason, times and resolving action."},
+    {.family = "posting", .name = "waiting_all", .tool = "posting_waiting_all",
+     .summary = "Summarize counts, oldest age and resolving action for everything waiting for a person."},
 };
 
 static void front_posting_rows_family_pinned(ctest_t *test) {
@@ -119,7 +123,7 @@ static void front_posting_rows_bind_pinned(ctest_t *test) {
 
 static void front_posting_rows_totals_pinned(ctest_t *test) {
     CHECK_EQ_U64(test, FRONT_FAMILIES, 21);
-    CHECK_EQ_U64(test, FRONT_ACTIONS, 196);
+    CHECK_EQ_U64(test, FRONT_ACTIONS, 198);
     CHECK_EQ_U64(test, front_table.family_count, FRONT_FAMILIES);
     CHECK_EQ_U64(test, front_table.action_count, FRONT_ACTIONS);
 }

@@ -9,7 +9,7 @@ It holds no state, performs no I/O, reads no clock, and renders every `editorial
 | module name | `editorial.posting_view`; descriptor `posting_view_module` |
 | handles | `editorial.posting_answered` (96 B fixed + up to 4,096 B tail) |
 | emits | `call.reply` (most 1), `io.blob_part` (most 1), `io.blob_close` (most 1) |
-| reads | `editorial.posts`, `editorial.publications`, `editorial.drafting` |
+| reads | `editorial.posts`, `editorial.publications`, `editorial.drafting`, `editorial.posting_alerts` |
 | state | none |
 
 ## Small answers and blob references
@@ -25,6 +25,12 @@ It holds no state, performs no I/O, reads no clock, and renders every `editorial
   512 rows (capped at 65,480 bytes) as a blob and replies with `list_blob: <64-hex> bytes=<len>`.
 - `where`: lists channels, post states, publication states, and live addresses for one event, sorted by channel,
   language, and `post_id`. More than 16 rows or 4,096 bytes moves to `list_blob` (max 512 rows / 65,480 bytes).
+- `alerts`: open alerts newest first with kind, subject, severity, plain reason words, first and last UTC seconds,
+  count, and resolving action with its argument by name. Paging uses `offset`/`limit` (1..16); more than 16 rows
+  or 4,096 bytes moves to `list_blob` (max 512 rows / 65,480 bytes), never including post or message text.
+- `waiting_all`: one small inline answer grouped by drafts, publications waiting, unknown outcomes, manual packs,
+  desk runs that need a person, and channels halted. Each group gives count, age of the oldest item, and resolving
+  action; it never emits a blob whatever the counts are. Inbox messages are not included.
 - `approve_period`: shows `approved`, `refused`, and `unlisted_in_period` counts plus per-post results with plain
   refusal sentences; more than 16 pairs moves the per-post lines to `list_blob`.
 - Control bytes (`< 0x20` or `0x7F`) in displayed strings (language, variant names, live addresses) become spaces.

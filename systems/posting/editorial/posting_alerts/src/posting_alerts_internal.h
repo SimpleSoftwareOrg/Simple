@@ -1,0 +1,103 @@
+#ifndef SYSTEMS_POSTING_EDITORIAL_POSTING_ALERTS_SRC_POSTING_ALERTS_INTERNAL_H
+#define SYSTEMS_POSTING_EDITORIAL_POSTING_ALERTS_SRC_POSTING_ALERTS_INTERNAL_H
+
+#include <stdbool.h>
+#include <stddef.h>
+#include <stdint.h>
+
+#include "lib/rt/evcontract/evcontract.h"
+#include "systems/posting/editorial/posting_alerts/posting_alerts.h"
+
+enum {
+    POSTING_ALERTS_SLOT_SWITCH_SET = EV_SCOPE_SLOT * EV_SCOPE_KINDS + 0,
+    POSTING_ALERTS_SLOT_ALERT = EV_SCOPE_SLOT * EV_SCOPE_KINDS + 1,
+    POSTING_ALERTS_SLOT_ENDED = EV_SCOPE_SLOT * EV_SCOPE_KINDS + 2,
+    POSTING_ALERTS_SLOT_CONFIRMED = EV_SCOPE_SLOT * EV_SCOPE_KINDS + 3,
+    POSTING_ALERTS_SLOT_MANUAL_OPENED = EV_SCOPE_SLOT * EV_SCOPE_KINDS + 4,
+    POSTING_ALERTS_SLOT_MANUAL_ALERTED = EV_SCOPE_SLOT * EV_SCOPE_KINDS + 5,
+    POSTING_ALERTS_SLOT_MANUAL_LINK = EV_SCOPE_SLOT * EV_SCOPE_KINDS + 6,
+    POSTING_ALERTS_SLOT_MANUAL_CLOSED = EV_SCOPE_SLOT * EV_SCOPE_KINDS + 7,
+    POSTING_ALERTS_SLOT_JOB_OPENED = EV_SCOPE_SLOT * EV_SCOPE_KINDS + 8,
+    POSTING_ALERTS_SLOT_JOB_REPORTED = EV_SCOPE_SLOT * EV_SCOPE_KINDS + 9,
+    POSTING_ALERTS_SLOT_LEASE_EXPIRED = EV_SCOPE_SLOT * EV_SCOPE_KINDS + 10,
+    POSTING_ALERTS_SLOTS = 11
+};
+
+typedef struct posting_alert_raise_req {
+    const uint8_t *subject;
+    const uint8_t *post_id;
+    int64_t time_us;
+    uint8_t kind;
+    uint8_t channel;
+    uint8_t reason;
+    uint8_t reserved;
+} posting_alert_raise_req;
+
+void posting_alerts_note_unapplied(posting_alerts_state *state);
+bool posting_alerts_zero(const void *bytes, size_t count);
+void posting_alerts_channel_id(uint8_t channel, uint8_t out[EDITORIAL_ID_BYTES]);
+void posting_alerts_raise(posting_alerts_state *state, const posting_alert_raise_req *req);
+void posting_alerts_close_subject(posting_alerts_state *state, uint8_t kind,
+                                  const uint8_t subject[EDITORIAL_ID_BYTES]);
+void posting_alerts_close_post(posting_alerts_state *state, const uint8_t post_id[EDITORIAL_ID_BYTES]);
+void posting_alerts_close_pub(posting_alerts_state *state, const uint8_t pub_id[EDITORIAL_ID_BYTES]);
+void posting_alerts_close_channel(posting_alerts_state *state, uint8_t channel);
+void posting_alerts_link_pub(posting_alerts_state *state, const uint8_t pub_id[EDITORIAL_ID_BYTES],
+                             const uint8_t post_id[EDITORIAL_ID_BYTES]);
+void posting_alerts_link_job(posting_alerts_state *state, const uint8_t job_id[EDITORIAL_ID_BYTES],
+                             const uint8_t pub_id[EDITORIAL_ID_BYTES], const uint8_t post_id[EDITORIAL_ID_BYTES]);
+const posting_alert_link *posting_alerts_link_find(const posting_alerts_state *state, uint8_t link_kind,
+                                                   const uint8_t key[EDITORIAL_ID_BYTES]);
+bool posting_alerts_linked_pub_is(const posting_alerts_state *state, const uint8_t job_id[EDITORIAL_ID_BYTES],
+                                  const uint8_t pub_id[EDITORIAL_ID_BYTES]);
+bool posting_alerts_linked_post_is(const posting_alerts_state *state, const uint8_t job_id[EDITORIAL_ID_BYTES],
+                                   const uint8_t post_id[EDITORIAL_ID_BYTES]);
+
+void posting_alerts_list_on_post_drafted(posting_alerts_state *state, const ev_head *head,
+                                                   const editorial_post_drafted *event);
+void posting_alerts_list_on_post_stale(posting_alerts_state *state, const ev_head *head,
+                                                 const editorial_post_stale *event);
+void posting_alerts_list_on_post_approved(posting_alerts_state *state, const ev_head *head,
+                                                    const editorial_post_approved *event);
+void posting_alerts_list_on_post_rejected(posting_alerts_state *state, const ev_head *head,
+                                                    const editorial_post_rejected *event);
+void posting_alerts_list_on_post_withdrawn(posting_alerts_state *state, const ev_head *head,
+                                                     const editorial_post_withdrawn *event);
+void posting_alerts_list_on_pub_due(posting_alerts_state *state, const ev_head *head,
+                                              const editorial_pub_due *event);
+void posting_alerts_list_on_pub_live(posting_alerts_state *state, const ev_head *head,
+                                               const editorial_pub_live *event);
+void posting_alerts_list_on_pub_failed(posting_alerts_state *state, const ev_head *head,
+                                                 const editorial_pub_failed *event);
+void posting_alerts_list_on_pub_unknown(posting_alerts_state *state, const ev_head *head,
+                                                  const editorial_pub_unknown *event);
+void posting_alerts_list_on_pub_waits(posting_alerts_state *state, const ev_head *head,
+                                                const editorial_pub_waits_person *event);
+void posting_alerts_list_on_pub_attention(posting_alerts_state *state, const ev_head *head,
+                                                    const editorial_pub_attention *event);
+void posting_alerts_list_on_channel_set(posting_alerts_state *state, const ev_head *head,
+                                                  const editorial_channel_set *event);
+void posting_alerts_list_on_switch_set(posting_alerts_state *state, const ev_head *head,
+                                                 const channels_switch_set *event);
+void posting_alerts_list_on_chan_alert(posting_alerts_state *state, const ev_head *head,
+                                                 const channels_alert *event);
+void posting_alerts_list_on_chan_ended(posting_alerts_state *state, const ev_head *head,
+                                                 const channels_ended *event);
+void posting_alerts_list_on_chan_confirmed(posting_alerts_state *state, const ev_head *head,
+                                                     const channels_confirmed *event);
+void posting_alerts_list_on_manual_opened(posting_alerts_state *state, const ev_head *head,
+                                                    const assist_manual_opened *event);
+void posting_alerts_list_on_manual_alerted(posting_alerts_state *state, const ev_head *head,
+                                                     const assist_manual_alerted *event);
+void posting_alerts_list_on_manual_link(posting_alerts_state *state, const ev_head *head,
+                                                  const assist_manual_link_recorded *event);
+void posting_alerts_list_on_manual_closed(posting_alerts_state *state, const ev_head *head,
+                                                    const assist_manual_closed *event);
+void posting_alerts_list_on_job_opened(posting_alerts_state *state, const ev_head *head,
+                                                 const assist_job_opened *event);
+void posting_alerts_list_on_job_reported(posting_alerts_state *state, const ev_head *head,
+                                                   const assist_job_reported *event);
+void posting_alerts_list_on_lease_expired(posting_alerts_state *state, const ev_head *head,
+                                                    const assist_lease_expired *event);
+
+#endif

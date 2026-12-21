@@ -12,6 +12,7 @@
 #include "lib/rt/evcontract/evcontract.h"
 #include "lib/view/rows/rows.h"
 #include "systems/posting/editorial/drafting/drafting.h"
+#include "systems/posting/editorial/posting_alerts/posting_alerts.h"
 #include "systems/posting/editorial/posting_view/posting_view.h"
 #include "systems/posting/editorial/posts/posts.h"
 #include "systems/posting/editorial/publications/publications.h"
@@ -20,6 +21,7 @@ typedef struct posting_view_facts {
     const posts_state *posts;
     const publications_book *pubs;
     const drafting_state *drafting;
+    const posting_alerts_state *alerts;
 } posting_view_facts;
 
 typedef struct posting_view_ctx {
@@ -28,6 +30,7 @@ typedef struct posting_view_ctx {
     posting_view_facts facts;
     posting_view_scratch *scratch;
     ev_out *out;
+    int64_t now_us;
 } posting_view_ctx;
 
 typedef struct posting_view_wait_key {
@@ -63,6 +66,7 @@ void posting_view_on_io_blob_stored(const ev_view *view, const ev_head *head,
 const posts_state *posting_view_read_posts(const ev_view *view);
 const publications_book *posting_view_read_pubs(const ev_view *view);
 const drafting_state *posting_view_read_drafting(const ev_view *view);
+const posting_alerts_state *posting_view_read_alerts(const ev_view *view);
 
 unsigned char *posting_view_emit_call_reply(ev_out *out, const call_reply *event, uint32_t tail_bytes);
 unsigned char *posting_view_emit_io_blob_part(ev_out *out, const io_blob_part *event, uint32_t tail_bytes);
@@ -88,5 +92,7 @@ void posting_view_render_show(const posting_view_ctx *ctx);
 void posting_view_render_where(const posting_view_ctx *ctx);
 void posting_view_render_period(const posting_view_ctx *ctx);
 void posting_view_render_simple(const posting_view_ctx *ctx);
+void posting_view_render_alerts(const posting_view_ctx *ctx);
+void posting_view_render_waiting_all(const posting_view_ctx *ctx);
 
 #endif

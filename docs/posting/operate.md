@@ -6,16 +6,16 @@ Design background lives in [records.md](records.md), [content.md](content.md), [
 [desk.md](desk.md), [playbooks.md](playbooks.md), [reading.md](reading.md), [publish.md](publish.md), and
 [token-refresh.md](token-refresh.md).
 
-The `posting` and `inbox` tool actions are not reachable through the club endpoint yet because `apps/club/app/BUCK`
-does not link `systems/posting` or `systems/inbox`.
-They become reachable only when the application links those systems and routes their tool tables.
+The `posting` tool actions are reachable through the club endpoint: `apps/club` links and serves `systems/posting`.
+The `inbox` tool actions are not reachable through the club endpoint yet because `apps/club/app/BUCK` does not link
+`systems/inbox`; they become reachable only when the application links that system and routes its tool table.
 
 ## 1. What exists and what does not
 
 | Part | State today | Notes and exact limits |
 |---|---|---|
-| `systems/posting` (`editorial`, `channels`, `assist`) | works in tests with twins | Not linked in `apps/club` |
-| `posting` people tools (`posting_waiting`..`posting_where`) | works in tests with twins | No `unschedule` action; use `withdraw` or `schedule` |
+| `systems/posting` (`editorial`, `channels`, `assist`) | works in tests with twins | Linked and served in `apps/club` |
+| `posting` people tools (`posting_waiting`..`posting_where`, `alerts`, `waiting_all`) | works in tests | No `unschedule`; use `withdraw` or `schedule` |
 | `posting` owner setup (`posting_setup`, `chan_setup`, `desk_setup`) | works in tests with twins | Seeded active owner email required |
 | API channel `telegram` (`service` 1) | works in tests with twins | Plain text only; no `parse_mode`; `CHECK`/refresh refused |
 | API channel `viber` (`service` 2) | refuses every send | `lib/io/httpsx` always writes `Authorization: `, not `X-Viber-Auth-Token` |
@@ -24,7 +24,7 @@ They become reachable only when the application links those systems and routes t
 | API channel `instagram` (`service` 5) | works in tests with twins | Graph `v21.0` two-step; image required; 20-mention cap |
 | Auto token refresh on HTTP 401 in `chan_sync` | not built | `chan_sync` classifies refresh answers but does not trigger refresh |
 | Live edit or delete of `pub_live` posts | not built | `drafting` flags live changes; no automatic edit/delete call leaves |
-| Alerts (`notify.raise`) | not built | Emits `channels.alert` and `assist.manual_alerted` only |
+| Alerts (`posting_alerts`) | works in tests with twins | `alerts` lists open alerts and `waiting_all` summarizes waits; `notify.raise` is not emitted |
 | Manual channel module (`assist.manual`) | works in tests with twins | No MCP tool action wraps pack reading, link recording, or close |
 | Desk server actions (`desk_claim`, `desk_report`, `desk_renew`) | works in tests with twins | Jobs with `image_count > 0` refused with `bad_content` |
 | Desk application (`apps/desk`, `desk_worker`) | works in tests with twins | Separate app; not linked into `apps/club` |
@@ -173,10 +173,13 @@ Post text and event text are always treated as data and never parsed as commands
 | `withdraw` (`posting_withdraw`) | editor (`2`) | `post_id`, `reason?` (`1..4`), `note?` (<= 512 B) | Withdraws non-rejected/non-withdrawn post (`1..4`) |
 | `schedule` (`posting_schedule`) | editor (`2`) | `post_id`, `due_utc` (UTC seconds) | Schedules approved post or reschedules scheduled post |
 | `where` (`posting_where`) | reader (`1+`) | `event_id` (32 hex) | Lists channels, post states, pub states, and live links for one event |
+| `alerts` (`posting_alerts`) | reader (`1+`) | `offset?` (`0..6144`), `limit?` (`1..16`) | Open alerts newest first with kind, subject, reason, times, action |
+| `waiting_all` (`posting_waiting_all`) | reader (`1+`) | none | Inline summary of drafts, waiting pubs, unknowns, manual packs, desk stops, halted channels |
 
 `reject` reasons: `1` declined, `2` quiet day, `3` term, `4` cadence. `withdraw` reasons: `1` person, `2` removed, `3` cancelled, `4` superseded.
 No `unschedule` action exists. Use `withdraw` to stop a scheduled post or `schedule` to move its time.
 Long answers from `waiting`, `where`, and `approve_period` (> 16 rows or > 4,096 B) return `list_blob: <sha256> bytes=<len>`.
+`alerts` pages the same way; `waiting_all` stays inline.
 
 **What "stale" means:** an approved, scheduled, or draft post loses its approval when the source event changes,
 when an image URL changes under the same variant name, or when its route or channel is disabled.
@@ -479,7 +482,7 @@ Checked against: `systems/posting/editorial/posting_ask/README.md`, `posting_set
 | `docs/posting/README.md`: `posting_system` wires `editorial` only | Wires `editorial`, `channels`, and `assist` (`systems/posting/system/README.md`) |
 | `publish.md`: `channels` not wired; 4 subsystems incl. `watch` | Wired in `posting_system`; 3 subsystems (`chan_watch` in `channels`) |
 | `publish.md` §7: switch is "person-only" (`channel_publish_set`) | `posting_switch_set` (`channels.switch_set`), active seeded owner only |
-| `docs/posting/publish.md` §5, §2: emits `notify.raise` (`0x0B01`) on saturation/escalation | Emits `channels.alert` instead; no `notify.raise` is emitted |
+| `docs/posting/publish.md` §5, §2: emits `notify.raise` (`0x0B01`) | Emits `channels.alert`; `posting_alerts` folds it; no `notify.raise` |
 | `channels.md`: `gbp`/`facebook`/`instagram` refuse `SEND` | Those three send; `viber` refuses all sends (`Authorization:` header) |
 | `channels.md` §2: Viber cap 768; no mention cap | `viber` falls back to 7,000 without descriptor; `instagram` caps 20 mentions |
 | `publish.md` §1 vs `desk_jobs`: initial `pub_live` `confirmed = 0` | `desk_jobs` sets `confirmed = 1` on `live` and `UNKNOWN_LOST` (2) on `unknown` |

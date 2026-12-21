@@ -295,6 +295,7 @@ path when `CAN_DELETE = 1`, or asks a person to remove it when `CAN_DELETE = 0`.
 ## Built so far and open gaps
 
 - §1: `channels` (`chan_sync`, `chan_watch`, codecs, `outcall.queue`) is not wired into `posting_system` yet (`systems/posting/system`).
-- §5: `notify.raise` `0x0B01` is not emitted on queue saturation; `chan_sync` and `chan_watch` emit `channels.alert` instead (`systems/posting/channels`).
+- §5: `notify.raise` `0x0B01` is not emitted on queue saturation; `chan_sync` and `chan_watch` emit
+  `channels.alert` instead, folded by `posting_alerts` into posting's open list (`systems/posting/channels`).
 - §6: `drafting` and automatic edit/delete calls for live posts with `CAN_EDIT`/`CAN_DELETE` are not built (`systems/posting/editorial`).
 - §8: `tools/postshadow` compares an existing raw log against an export offline; no live cutover wiring exists (`tools/postshadow`).

@@ -5,7 +5,7 @@ It checks caller class, role, approver rights, JSON arguments, hashes, cut field
 then emits typed `editorial.*_wanted` requests, one `editorial.posting_answered` for `posting_view`, and one
 metadata-only `editorial.posting_audited` entry per call.
 
-Tool family: `posting` (tools 0..8 in `editorial_posting_table.c`).
+Tool family: `posting` (tools 0..8 in `editorial_posting_table.c`; tools 19 and 20 are `alerts` and `waiting_all`).
 
 | Index | Tool | Action | Right required | Emits on accept |
 |---:|---|---|---|---|
@@ -18,6 +18,8 @@ Tool family: `posting` (tools 0..8 in `editorial_posting_table.c`).
 | 6 | `posting_withdraw` | `withdraw` | editor (2) | `withdraw_wanted`, `posting_answered`, `posting_audited` |
 | 7 | `posting_schedule` | `schedule` | editor (2) | `schedule_wanted`, `posting_answered`, `posting_audited` |
 | 8 | `posting_where` | `where` | reader (1+) | `posting_answered`, `posting_audited` |
+| 19 | `posting_alerts` | `alerts` | reader (1+) | `posting_answered`, `posting_audited` |
+| 20 | `posting_waiting_all` | `waiting_all` | reader (1+) | `posting_answered`, `posting_audited` |
 
 `unschedule` is not implemented because `editorial.schedule`, `editorial.posts`, and `docs/posting/records.md`
 define no unschedule transition; use `withdraw` to stop a scheduled post or `schedule` to move its time.

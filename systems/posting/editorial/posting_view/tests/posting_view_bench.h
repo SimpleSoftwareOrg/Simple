@@ -10,6 +10,7 @@
 #include "lib/rt/evtest/evtest.h"
 #include "systems/posting/editorial/catalog/editorial_catalog.h"
 #include "systems/posting/editorial/drafting/drafting.h"
+#include "systems/posting/editorial/posting_alerts/posting_alerts.h"
 #include "systems/posting/editorial/posting_view/posting_view.h"
 #include "systems/posting/editorial/posts/posts.h"
 #include "systems/posting/editorial/publications/publications.h"
@@ -55,6 +56,7 @@ void posting_view_bench_reset_facts(posting_view_bench *bench);
 posts_state *posting_view_bench_posts(void);
 publications_book *posting_view_bench_pubs(void);
 drafting_state *posting_view_bench_drafting(void);
+posting_alerts_state *posting_view_bench_alerts(void);
 
 void posting_view_bench_id(uint8_t out[EDITORIAL_ID_BYTES], uint8_t tag, uint32_t num);
 void posting_view_bench_hex(const uint8_t *bytes, size_t len, char *out);

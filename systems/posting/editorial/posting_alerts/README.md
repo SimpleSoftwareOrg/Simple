@@ -1,0 +1,91 @@
+# editorial.posting_alerts
+
+Pure state module for the `posting` system's own list of open alerts in subsystem `editorial` (scope 1).
+It folds the alert-raising and alert-closing entries of `editorial`, `channels`, and `assist` into one bounded
+table, one record per `(kind, subject)`, and serves the `alerts` and `waiting_all` views. It holds no writable
+data, does no I/O, reads no clock, allocates nothing, and calls no other module.
+
+The subsystem is `editorial` because `posting_ask` and `posting_view` live there and read this selector directly.
+Every folded entry of `channels` and `assist` is external, so the composition root binds them on fold-only slots
+with no route; no internal entry of another subsystem is folded.
+
+## Why posting keeps its own list
+
+The shared `notify.list` holds 2,048 notifications ever and cannot be reused. Arithmetic for one year:
+- 3 events a week is 156 events a year; 6 channels and 2 languages give 12 posts per event, 1,872 posts a year.
+- A 30-day planning window holds about 13 events, so at worst 156 draft alerts are open at once.
+- At a 10% failure rate, 187 publication alerts occur a year; with 30% unresolved at once that is about 56 open.
+- The other open items at once are bounded by 16 channels, 64 manual packs, and 64 desk jobs: about 32 channel
+  alerts and 128 manual or desk alerts. The worst open total is about 372.
+- The chosen cap is `POSTING_ALERTS_CAP = 512`, leaving about 140 records of margin. `waiting_all` never lists
+  items and stays within the small-answer size whatever the counts are. Inbox messages belong to another system
+  and are not in it.
+
+## Alert kinds, severities, raising and closing
+
+Severities are `1` informational (`info`) and `2` needing a person (`person`). A full table drops the oldest alert
+of the lowest severity first and increments `dropped`; a `person` alert is never dropped while an `info` alert
+exists.
+
+| Kind | Value | Severity | Subject | Raised by | Closed by |
+|---|---:|---|---|---|---|
+| `draft_wait` | 1 | person | post id | `E.post_drafted` | `E.post_approved`, `E.post_stale`, `E.post_rejected`, `E.post_withdrawn` |
+| `pub_wait` | 2 | person | publication id | `E.pub_waits_person` | `E.pub_live`, `E.pub_failed`, `E.pub_due`, `E.post_withdrawn` |
+| `unknown_gave_up` | 3 | person | publication id | `C.alert` 4 | `E.pub_live`, `E.pub_failed`, `E.pub_waits_person`, `E.post_withdrawn` |
+| `channel_halted` | 4 | person | channel id | `C.alert` 1, 2, 3 | `C.switch_set` on, `E.channel_set` on, `C.ended` 9 |
+| `refresh_failed` | 5 | person | channel id | `C.ended` op 5 result 6 | `C.ended` 9, `C.switch_set` on, `E.channel_set` on |
+| `post_gone` | 6 | person | publication id | `C.alert` 5 | `E.pub_live`, `E.pub_failed`, `E.post_withdrawn`, `C.confirmed` |
+| `rejected_after` | 7 | person | publication id | `C.alert` 6 | `E.pub_live`, `E.pub_failed`, `E.post_withdrawn` |
+| `manual_pack` | 8 | person | publication id | `A.manual_alerted` | `A.manual_link_recorded`,`A.manual_closed`,`E.pub_live`,`E.pub_failed`,`E.post_withdrawn` |
+| `desk_job` | 9 | info | desk job id | `A.job_opened` | `A.job_reported`, `A.lease_expired` |
+| `desk_stopped` | 10 | person | desk job id | `A.job_reported` result 4 | `A.job_reported` other, `E.pub_live`, `E.pub_failed`, `E.post_withdrawn` |
+| `pub_attention` | 11 | person | publication id | `E.pub_attention_needed` | `E.pub_live`, `E.pub_failed`, `E.post_withdrawn` |
+
+`E.`, `C.`, and `A.` stand for the `editorial.`, `channels.`, and `assist.` catalogs. `on` means `enabled = 1`;
+`C.ended` values are the `channels.ended.result` codes.
+
+A channel subject is 16 bytes with the channel number in byte 0 and zeros after. A repeat of the same cause updates
+`last_us` and increments `count` (saturating at `UINT32_MAX`); it never adds a second record. An alert carries no
+post text and no message text.
+
+## Actions and reasons
+
+`alerts` lists open alerts newest first (`last_us`, then kind, then subject), with paging (`offset`, `limit` 1..16),
+the inline cap of 16 rows or 4,096 bytes, and a blob of up to 512 rows. Each row gives kind, subject, severity,
+reason in plain words, first and last UTC seconds, count, and the resolving action with its argument by name:
+`approve post_id=...`, `edit post_id=...`, `manual_posted pub_id=...`, `resolve_unknown pub_id=...`,
+`complete_challenge pub_id=...`, `refresh_auth pub_id=...`, `fix_desk_content pub_id=...`, `review pub_id=...`,
+`switch_set channel=...`, `refresh_auth channel=...`, `withdraw post_id=...`, `desk_claim job_id=...`, or
+`desk_report job_id=...`.
+
+`waiting_all` is one small answer with six groups: drafts to approve, publications waiting for a person, unknown
+outcomes, manual packs, desk runs that need a person, and channels halted. Each group gives its count, the age in
+seconds of the oldest item, and the resolving action with its argument. It always stays inline and never emits a
+blob.
+
+## Limits and failure cases
+
+- Alert records: 512 (`POSTING_ALERTS_CAP`); a full table drops the oldest lowest-severity alert and counts it.
+- Publication and job link ring: 1,024 entries (`POSTING_ALERTS_LINKS`); the oldest link is overwritten.
+- Record size: 64 bytes; link size: 56 bytes; state size: 90,144 bytes.
+- Invalid stored fields (wrong length, zero subject, channel outside 1..16, reason or result outside range,
+  non-zero reserved byte) are ignored and increment `unapplied`.
+- Unknown event kinds are ignored and increment `unapplied`.
+
+## Files
+
+| File | Content |
+|---|---|
+| `posting_alerts.h` | kinds, severities, records, state, module descriptor, selectors, reason and action words |
+| `src/posting_alerts_glue.c` | selector and fold table, slot list |
+| `src/posting_alerts_core.c` | raise, close, link, drop policy, counts |
+| `src/posting_alerts_text.c` | kind names, plain reason words, resolving actions |
+| `src/posting_alerts_on.c` | event dispatch and public fold |
+| `src/posting_alerts_fold_editorial.c` | editorial event folds |
+| `src/posting_alerts_fold_channels.c` | channel event folds |
+| `src/posting_alerts_fold_assist.c` | manual and desk job folds |
+| `tests/posting_alerts_raise_test.c` | layout, every raising event, repeat, invalid stored event |
+| `tests/posting_alerts_close_test.c` | every closing event of every kind |
+| `tests/posting_alerts_capacity_test.c` | full table, severity drop order, dropped count, repeat on full table |
+| `tests/posting_alerts_replay_test.c` | replay equality and old-log folding |
+| `tests/posting_alerts_fuzz.c` | fuzz target over the fold |

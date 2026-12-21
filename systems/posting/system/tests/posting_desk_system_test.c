@@ -26,7 +26,7 @@
 #include "systems/venue/calendar/catalog/calendar_catalog.h"
 #include "systems/venue/people/catalog/people_catalog.h"
 
-enum { DESK_SYS_KINDS = 512, DESK_SYS_REFS = 512, DESK_SYS_INSTANCES = 32, DESK_SYS_AREA = 8388608,
+enum { DESK_SYS_KINDS = 1024, DESK_SYS_REFS = 4096, DESK_SYS_INSTANCES = 128, DESK_SYS_AREA = 8388608,
        DESK_SYS_SCRATCH = 524288, DESK_SYS_RECS = 128, DESK_SYS_START_UTC = 1800000000, DESK_SYS_WORKER = 77 };
 typedef struct desk_sys_rec { ev_head head; const unsigned char *payload; } desk_sys_rec;
 typedef struct desk_sys_ask_spec {

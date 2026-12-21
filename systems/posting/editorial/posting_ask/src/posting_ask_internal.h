@@ -111,5 +111,7 @@ void posting_ask_do_approve_period(const posting_ask_run *run);
 void posting_ask_do_reject(const posting_ask_run *run);
 void posting_ask_do_withdraw(const posting_ask_run *run);
 void posting_ask_do_schedule(const posting_ask_run *run);
+void posting_ask_do_alerts(const posting_ask_run *run);
+void posting_ask_do_waiting_all(const posting_ask_run *run);
 
 #endif

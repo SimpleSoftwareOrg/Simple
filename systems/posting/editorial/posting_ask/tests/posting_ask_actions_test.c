@@ -360,6 +360,41 @@ static void t_posting_ask_desk_period_refusal_keeps_api(ctest_t *test) {
     CHECK(test, strstr((const char *)payload + sizeof(editorial_posting_answered), "PeriodSecret") == NULL);
 }
 
+
+static void t_posting_ask_alerts_action(ctest_t *test) {
+    editorial_posting_answered ans;
+    posting_ask_act_setup(test);
+    posting_ask_act_ask(test, 19, "{\"offset\":3,\"limit\":7}", &ans);
+    CHECK_EQ_U64(test, ans.outcome, 1);
+    CHECK_EQ_U64(test, ans.action, 19);
+    CHECK_EQ_U64(test, ans.revision, 3);
+    CHECK_EQ_U64(test, ans.count, 7);
+    posting_ask_act_ask(test, 19, "{\"limit\":17}", &ans);
+    CHECK_EQ_U64(test, ans.outcome, 4);
+    CHECK_EQ_U64(test, ans.reason, 35);
+}
+
+static void t_posting_ask_waiting_all_action_and_roles(ctest_t *test) {
+    editorial_posting_answered ans;
+    posting_ask_bench_call call = {.tool = 20, .caller = 1, .person = 6, .args = "{}"};
+    posting_ask_act_setup(test);
+    posting_ask_act_ask(test, 20, "{}", &ans);
+    CHECK_EQ_U64(test, ans.outcome, 1);
+    CHECK_EQ_U64(test, ans.action, 20);
+    posting_ask_act_ask(test, 20, "{\"offset\":1}", &ans);
+    CHECK_EQ_U64(test, ans.outcome, 4);
+    CHECK_EQ_U64(test, ans.reason, 35);
+    CHECK_EQ_I64(test, posting_ask_bench_set_editor(&ask_act_bench, 6, 1), EVTEST_OK);
+    CHECK_EQ_I64(test, posting_ask_bench_ask(&ask_act_bench, &call), EVTEST_OK);
+    CHECK(test, posting_ask_bench_answer(&ask_act_bench, &ans));
+    CHECK_EQ_U64(test, ans.outcome, 1);
+    call.person = 7;
+    CHECK_EQ_I64(test, posting_ask_bench_ask(&ask_act_bench, &call), EVTEST_OK);
+    CHECK(test, posting_ask_bench_answer(&ask_act_bench, &ans));
+    CHECK_EQ_U64(test, ans.outcome, 2);
+    CHECK_EQ_U64(test, ans.reason, 31);
+}
+
 CTEST_SUITE("posting_ask_actions",
             {"waiting_and_show", t_posting_ask_waiting_and_show},
             {"where_action", t_posting_ask_where_action},
@@ -372,4 +407,6 @@ CTEST_SUITE("posting_ask_actions",
             {"cut_checks_used_fields_only", t_posting_ask_cut_checks_used_fields_only},
             {"desk_channel_refusals_and_api_ok", t_posting_ask_desk_channel_refusals_and_api_ok},
             {"desk_too_long_and_typeable", t_posting_ask_desk_too_long_and_typeable},
-            {"desk_period_refusal_keeps_api", t_posting_ask_desk_period_refusal_keeps_api})
+            {"desk_period_refusal_keeps_api", t_posting_ask_desk_period_refusal_keeps_api},
+            {"alerts_action", t_posting_ask_alerts_action},
+            {"waiting_all_action_and_roles", t_posting_ask_waiting_all_action_and_roles})

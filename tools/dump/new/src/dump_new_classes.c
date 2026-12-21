@@ -99,6 +99,8 @@ const dump_new_row dump_new_rows[] = {
     {"editorial.drafting", DUMP_NEW_NEW_ONLY, NULL, NULL, "posting", "//systems/posting/editorial/drafting:drafting_route_test"},
     {"editorial.posting_access", DUMP_NEW_NEW_ONLY, NULL, NULL, "posting",
      "//systems/posting/editorial/posting_ask:posting_ask_access_test"},
+    {"editorial.posting_alerts", DUMP_NEW_NEW_ONLY, NULL, NULL, "posting",
+     "//systems/posting/editorial/posting_alerts:posting_alerts_raise_test"},
     {"editorial.setup_owners", DUMP_NEW_NEW_ONLY, NULL, NULL, "posting",
      "//systems/posting/editorial/posting_setup:posting_setup_access_test"},
     {"channels.sync", DUMP_NEW_NEW_ONLY, NULL, NULL, "posting", "//systems/posting/channels/chan_sync:chan_sync_flow_test"},

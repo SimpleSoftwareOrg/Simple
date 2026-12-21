@@ -1,0 +1,97 @@
+#include <stddef.h>
+
+#include "systems/posting/editorial/posting_alerts/src/posting_alerts_internal.h"
+
+static const char *const KIND_NAMES[POSTING_ALERT_MAX + 1] = {
+    "none", "draft_wait", "pub_wait", "unknown_gave_up", "channel_halted", "refresh_failed",
+    "post_gone", "rejected_after", "manual_pack", "desk_job", "desk_stopped", "pub_attention"
+};
+
+static const char *const FIXED_REASONS[POSTING_ALERT_MAX + 1] = {
+    "unknown", "awaiting approval", "unknown unresolved", "unknown outcome gave up", "channel halted",
+    "refresh failed", "post gone", "rejected after live", "manual pack to post", "desk job queued",
+    "desk run stopped", "publication needs attention"
+};
+
+static const char *const WAIT_REASONS[6] = {
+    "none", "manual channel", "unknown unresolved", "login or challenge", "auth failed", "desk content"
+};
+
+static const char *const CHANNEL_REASONS[4] = {
+    "none", "authorization expired", "not configured", "repeated failure"
+};
+
+static const char *const ATTENTION_REASONS[5] = {
+    "none", "event changed", "event removed", "event cancelled", "event hidden"
+};
+
+static const char *const DESK_STOP_REASONS[12] = {
+    "none", "playbook stop", "console locked", "precondition failed", "sign-in needed",
+    "blocker or popup", "control stop", "unexpected screen", "preview differs",
+    "submit gate closed", "model bad reply", "io failure"
+};
+
+static const char *const DEFAULT_ACTIONS[POSTING_ALERT_MAX + 1] = {
+    "review", "approve", "resolve_unknown", "resolve_unknown", "switch_set", "refresh_auth",
+    "withdraw", "withdraw", "manual_posted", "desk_claim", "desk_report", "withdraw"
+};
+
+static const uint8_t DEFAULT_ARGS[POSTING_ALERT_MAX + 1] = {
+    POSTING_ALERT_ARG_PUB, POSTING_ALERT_ARG_POST, POSTING_ALERT_ARG_PUB, POSTING_ALERT_ARG_PUB,
+    POSTING_ALERT_ARG_CHANNEL, POSTING_ALERT_ARG_CHANNEL, POSTING_ALERT_ARG_POST, POSTING_ALERT_ARG_POST,
+    POSTING_ALERT_ARG_PUB, POSTING_ALERT_ARG_JOB, POSTING_ALERT_ARG_JOB, POSTING_ALERT_ARG_POST
+};
+
+static const char *const WAIT_ACTION_NAMES[6] = {
+    "review", "manual_posted", "resolve_unknown", "complete_challenge", "refresh_auth", "fix_desk_content"
+};
+
+const char *posting_alerts_kind_name(uint8_t kind) {
+    if (kind == 0 || kind > POSTING_ALERT_MAX) return "unknown";
+    return KIND_NAMES[kind];
+}
+
+static const char *channel_reason_text(uint8_t reason) {
+    if (reason <= 3u) return CHANNEL_REASONS[reason];
+    if (reason == CHANNELS_ALERT_UNKNOWN_GAVE_UP) return "unknown outcome gave up";
+    if (reason == CHANNELS_ALERT_POST_GONE) return "post gone";
+    if (reason == CHANNELS_ALERT_REJECTED_AFTER) return "rejected after live";
+    return "unknown";
+}
+
+static const char *ranged_reason(uint8_t reason, const char *const *table, uint8_t limit, const char *fallback) {
+    return reason <= limit ? table[reason] : fallback;
+}
+
+const char *posting_alerts_reason_text(uint8_t kind, uint8_t reason) {
+    if (kind == POSTING_ALERT_PUB_WAIT) return ranged_reason(reason, WAIT_REASONS, 5u, "unknown");
+    if (kind == POSTING_ALERT_CHANNEL_HALTED) return channel_reason_text(reason);
+    if (kind == POSTING_ALERT_PUB_ATTENTION) return ranged_reason(reason, ATTENTION_REASONS, 4u, "unknown");
+    if (kind == POSTING_ALERT_DESK_STOPPED) return ranged_reason(reason, DESK_STOP_REASONS, 11u, "unknown");
+    if (kind == 0 || kind > POSTING_ALERT_MAX) return "unknown";
+    return FIXED_REASONS[kind];
+}
+
+static void wait_action(posting_alert_action *action, uint8_t reason) {
+    action->name = reason <= 5u ? WAIT_ACTION_NAMES[reason] : "review";
+    action->arg = POSTING_ALERT_ARG_PUB;
+}
+
+static bool post_target_kind(uint8_t kind) {
+    return kind == POSTING_ALERT_POST_GONE || kind == POSTING_ALERT_REJECTED_AFTER ||
+           kind == POSTING_ALERT_PUB_ATTENTION;
+}
+
+posting_alert_action posting_alerts_action(uint8_t kind, uint8_t reason, bool has_post) {
+    posting_alert_action action = {.name = "review", .arg = POSTING_ALERT_ARG_PUB};
+    if (kind == POSTING_ALERT_PUB_WAIT) {
+        wait_action(&action, reason);
+    } else if (post_target_kind(kind) && !has_post) {
+        action.name = "review";
+        action.arg = POSTING_ALERT_ARG_PUB;
+    } else if (kind > 0 && kind <= POSTING_ALERT_MAX) {
+        action.name = DEFAULT_ACTIONS[kind];
+        action.arg = DEFAULT_ARGS[kind];
+    }
+    return action;
+}

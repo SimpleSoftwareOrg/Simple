@@ -358,6 +358,35 @@ c_test(
 )
 
 c_test(
+    name = "club_posting_alerts_test",
+    srcs = ["tests/club_posting_alerts_test.c", "tests/club_sim.c", "tests/club_sim_run.c"],
+    deps = [
+        ":sim_kit",
+        "//lib/mod/call/catalog:catalog",
+        "//lib/mod/clock/catalog:catalog",
+        "//lib/mod/declare:declare",
+        "//lib/mod/endpoints/catalog:catalog",
+        "//lib/mod/mcpserve:mcpserve",
+        "//systems/front/system:system",
+        "//systems/front/system:table",
+        "//systems/posting/assist/catalog:catalog",
+        "//systems/posting/channels/catalog:catalog",
+        "//systems/posting/editorial/catalog:catalog",
+        "//systems/posting/editorial/drafting:drafting",
+        "//systems/posting/editorial/posts:posts",
+        "//systems/posting/editorial/publications:publications",
+        "//systems/posting/foreign:foreign",
+        "//systems/posting/system:system",
+        "//systems/venue/calendar/catalog:catalog",
+        "//systems/venue/feedback/catalog:catalog",
+        "//systems/venue/foreign:foreign",
+        "//systems/venue/people/catalog:catalog",
+        "//systems/venue/reservations/catalog:catalog",
+        "//systems/venue/staff/catalog:catalog",
+    ],
+)
+
+c_test(
     name = "club_posting_setup_test",
     srcs = ["tests/club_posting_setup_test.c", "tests/club_sim.c", "tests/club_sim_run.c"],
     deps = [

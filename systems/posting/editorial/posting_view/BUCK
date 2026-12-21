@@ -11,6 +11,7 @@ c_library(
         "//lib/rt/evcontract:evcontract",
         "//lib/view/rows:rows",
         "//systems/posting/editorial/drafting:drafting",
+        "//systems/posting/editorial/posting_alerts:posting_alerts",
         "//systems/posting/editorial/posts:posts",
     ],
     exported_deps = [
@@ -37,6 +38,7 @@ c_library(
         "//lib/rt/evtest:evtest",
         "//systems/posting/editorial/catalog:catalog",
         "//systems/posting/editorial/drafting:drafting",
+        "//systems/posting/editorial/posting_alerts:posting_alerts",
         "//systems/posting/editorial/posts:posts",
         "//systems/posting/editorial/publications:publications",
     ],

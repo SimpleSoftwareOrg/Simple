@@ -9,6 +9,7 @@ static const char *const WHERE_NAMES[] = {"event_id"};
 static const args_keys WAITING_KEYS = {.names = WAITING_NAMES, .count = 2, .echo = ARGS_ECHO_NONE};
 static const args_keys SHOW_KEYS = {.names = SHOW_NAMES, .count = 1, .echo = ARGS_ECHO_NONE};
 static const args_keys WHERE_KEYS = {.names = WHERE_NAMES, .count = 1, .echo = ARGS_ECHO_NONE};
+static const args_keys EMPTY_KEYS = {.names = NULL, .count = 0, .echo = ARGS_ECHO_NONE};
 
 static const args_field OFFSET_FIELD = {.name = "offset", .missing = NULL, .wrong = "bad",
                                         .low = 0, .high = POSTING_ASK_WAIT_OFFSET_MAX};
@@ -71,5 +72,32 @@ void posting_ask_do_where(const posting_ask_run *run) {
     if (!posting_ask_narrow_u16(found > UINT16_MAX ? UINT16_MAX : found, &shown)) return;
     spec = (posting_ask_answer_spec){.event_id = event_id, .count = shown,
                                      .outcome = POSTING_OUTCOME_OK, .audit_outcome = POSTING_AUDIT_ALLOWED};
+    posting_ask_emit_reply(run, &spec);
+}
+
+void posting_ask_do_alerts(const posting_ask_run *run) {
+    uint64_t offset = 0;
+    uint64_t limit = POSTING_ASK_WAIT_LIMIT_MAX;
+    uint32_t off_u32 = 0;
+    uint16_t lim_u16 = 0;
+    posting_ask_answer_spec spec;
+    if (!args_known(run->reader, &WAITING_KEYS) || args_u64(run->reader, &OFFSET_FIELD, &offset) == ARGS_FAILED ||
+        args_u64(run->reader, &LIMIT_FIELD, &limit) == ARGS_FAILED ||
+        !posting_ask_narrow_u32((size_t)offset, &off_u32) || !posting_ask_narrow_u16((size_t)limit, &lim_u16)) {
+        posting_ask_refuse(run, NULL, POSTING_OUTCOME_INVALID, POSTING_REASON_BAD_ARGS);
+        return;
+    }
+    spec = (posting_ask_answer_spec){.revision = off_u32, .count = lim_u16,
+                                     .outcome = POSTING_OUTCOME_OK, .audit_outcome = POSTING_AUDIT_ALLOWED};
+    posting_ask_emit_reply(run, &spec);
+}
+
+void posting_ask_do_waiting_all(const posting_ask_run *run) {
+    posting_ask_answer_spec spec;
+    if (!args_known(run->reader, &EMPTY_KEYS)) {
+        posting_ask_refuse(run, NULL, POSTING_OUTCOME_INVALID, POSTING_REASON_BAD_ARGS);
+        return;
+    }
+    spec = (posting_ask_answer_spec){.outcome = POSTING_OUTCOME_OK, .audit_outcome = POSTING_AUDIT_ALLOWED};
     posting_ask_emit_reply(run, &spec);
 }

@@ -25,7 +25,7 @@
 #include "systems/venue/people/catalog/people_catalog.h"
 
 enum {
-    SETUP_SYS_KINDS = 512, SETUP_SYS_REFS = 1024, SETUP_SYS_INSTANCES = 32,
+    SETUP_SYS_KINDS = 1024, SETUP_SYS_REFS = 4096, SETUP_SYS_INSTANCES = 128,
     SETUP_SYS_AREA = 8388608, SETUP_SYS_SCRATCH = 524288, SETUP_SYS_RECS = 256,
     SETUP_SYS_START_UTC = 1800000000
 };
@@ -319,7 +319,7 @@ static void posting_setup_sys_approve_and_schedule(ctest_t *test, const uint8_t 
 
 static void posting_setup_sys_check_tool_rows(ctest_t *test, const declare_table *editorial,
                                               const declare_table *channels, const declare_table *assist) {
-    CHECK_EQ_U64(test, editorial->tool_count, 19u);
+    CHECK_EQ_U64(test, editorial->tool_count, 21u);
     CHECK_EQ_U64(test, editorial->action_count, 0u);
     CHECK_EQ_U64(test, editorial->family_count, 0u);
     CHECK_EQ_U64(test, channels->tool_count, 3u);
@@ -334,6 +334,8 @@ static void posting_setup_sys_check_tool_rows(ctest_t *test, const declare_table
     for (uint16_t idx = 0u; idx < 10u; idx++) {
         CHECK_EQ_STR(test, editorial->tools[9u + idx].name, posting_setup_tool_rows[idx].name);
     }
+    CHECK_EQ_STR(test, editorial->tools[19].name, "posting_alerts");
+    CHECK_EQ_STR(test, editorial->tools[20].name, "posting_waiting_all");
     for (uint16_t idx = 0u; idx < 3u; idx++) {
         CHECK_EQ_STR(test, channels->tools[idx].name, chan_setup_tool_rows[idx].name);
         CHECK_EQ_STR(test, assist->tools[idx].name, assist_desk_tool_rows[idx].name);
@@ -344,7 +346,7 @@ static void posting_setup_sys_check_tool_rows(ctest_t *test, const declare_table
 }
 
 static void t_posting_setup_sys_tables_and_dispatch_once(ctest_t *test) {
-    const declare_state *ed_init = posting_system.subsystems[0].instances[7].initial;
+    const declare_state *ed_init = posting_system.subsystems[0].instances[8].initial;
     const declare_state *ch_init = posting_system.subsystems[1].instances[11].initial;
     const declare_state *as_init = posting_system.subsystems[2].instances[3].initial;
     CHECK_EQ_I64(test, declare_table_check(&ed_init->table), DECLARE_FINE);
@@ -473,7 +475,6 @@ static void t_posting_setup_sys_switch_reactor_and_restart(ctest_t *test) {
     CHECK(test, chan_sync_waiting(posting_setup_sys_state("channels.sync"), 1u).switch_off >= 1u);
     posting_setup_sys_replay_check(test);
 }
-
 static void t_posting_setup_sys_show_blob_when_long(ctest_t *test) {
     CHECK(test, posting_setup_sys_open());
     posting_setup_sys_add_person(test, 1u, "Owner", "owner@venue-example.test");
@@ -492,7 +493,6 @@ static void t_posting_setup_sys_show_blob_when_long(ctest_t *test) {
     CHECK_EQ_U64(test, posting_setup_sys_count(EDITORIAL_IO_BLOB_CLOSE), 1u);
     CHECK(test, strstr(sys_env.reply_text, "setup_show_blob: ") != NULL);
 }
-
 CTEST_SUITE("posting_setup_system", {"tables_and_dispatch_once", t_posting_setup_sys_tables_and_dispatch_once},
             {"non_owner_refused_every_action", t_posting_setup_sys_non_owner_refused_every_action},
             {"empty_to_draft_and_approve", t_posting_setup_sys_empty_to_draft_and_approve},

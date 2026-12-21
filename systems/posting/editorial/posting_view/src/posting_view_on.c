@@ -28,10 +28,12 @@ static bool load_view_facts(const ev_view *view, ev_out *out, posting_view_ctx *
         .posts = posting_view_read_posts(view),
         .pubs = posting_view_read_pubs(view),
         .drafting = posting_view_read_drafting(view),
+        .alerts = posting_view_read_alerts(view),
     };
     if (ctx->scratch == NULL || scratch_bytes < sizeof *ctx->scratch) return false;
     if (ctx->tail.len != ctx->answer->tail_bytes) return false;
-    return ctx->facts.posts != NULL && ctx->facts.pubs != NULL && ctx->facts.drafting != NULL;
+    return ctx->facts.posts != NULL && ctx->facts.pubs != NULL && ctx->facts.drafting != NULL &&
+           ctx->facts.alerts != NULL;
 }
 
 static void send_refusal(const posting_view_ctx *ctx) {
@@ -69,12 +71,14 @@ static void dispatch_ok(const posting_view_ctx *ctx) {
     if (action == POSTING_TOOL_SHOW) { posting_view_render_show(ctx); return; }
     if (action == POSTING_TOOL_WHERE) { posting_view_render_where(ctx); return; }
     if (action == POSTING_TOOL_APPROVE_PERIOD) { posting_view_render_period(ctx); return; }
+    if (action == POSTING_TOOL_ALERTS) { posting_view_render_alerts(ctx); return; }
+    if (action == POSTING_TOOL_WAITING_ALL) { posting_view_render_waiting_all(ctx); return; }
     posting_view_render_simple(ctx);
 }
 
 void posting_view_on_posting_answered(const ev_view *view, const ev_head *head,
                                       const editorial_posting_answered *event, ev_out *out) {
-    posting_view_ctx ctx = {.answer = event, .out = out};
+    posting_view_ctx ctx = {.answer = event, .out = out, .now_us = head != NULL ? head->time_us : INT64_MIN};
     (void)head;
     if (view == NULL || event == NULL || out == NULL) return;
     if (!load_view_facts(view, out, &ctx)) {

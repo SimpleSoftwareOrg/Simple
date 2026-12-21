@@ -29,6 +29,8 @@ declare posting 7 1 tool 15 posting_limits_set
 declare posting 7 1 tool 16 posting_editors_set
 declare posting 7 1 tool 17 posting_approvers_set
 declare posting 7 1 tool 18 posting_rule_set
+declare posting 7 1 tool 19 posting_alerts
+declare posting 7 1 tool 20 posting_waiting_all
 declare posting 7 2 tool 0 posting_chan_setup_show
 declare posting 7 2 tool 1 posting_switch_set
 declare posting 7 2 tool 2 posting_watch_set

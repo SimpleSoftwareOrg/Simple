@@ -265,6 +265,12 @@ const desk_jobs_state *posting_bench_desk(const posting_bench *bench) {
     return evplan_state(&bench->plan, 0, sel, &bytes);
 }
 
+const posting_alerts_state *posting_bench_alerts(const posting_bench *bench) {
+    uint32_t bytes = 0;
+    uint16_t sel = evplan_selector_named(&bench->plan, 0, "editorial.posting_alerts");
+    return evplan_state(&bench->plan, 0, sel, &bytes);
+}
+
 const manual_state *posting_bench_manual(const posting_bench *bench) {
     uint32_t bytes = 0;
     uint16_t sel = evplan_selector_named(&bench->plan, 0, "assist.manual");

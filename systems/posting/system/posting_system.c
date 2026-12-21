@@ -24,6 +24,7 @@
 #include "systems/posting/editorial/catalog/editorial_catalog.h"
 #include "systems/posting/editorial/drafting/drafting.h"
 #include "systems/posting/editorial/editorial_rules/rules.h"
+#include "systems/posting/editorial/posting_alerts/posting_alerts.h"
 #include "systems/posting/editorial/posting_ask/posting_ask.h"
 #include "systems/posting/editorial/posting_setup/posting_setup.h"
 #include "systems/posting/editorial/posting_view/posting_view.h"
@@ -40,6 +41,7 @@ static schedule_state posting_schedule_state;
 static editorial_rules_state posting_rules_state;
 static drafting_state posting_drafting_state;
 static posting_ask_state posting_tool_ask_state;
+static posting_alerts_state posting_alerts_instance_state;
 static posting_setup_state posting_editorial_setup_state;
 static declare_state posting_editorial_declare_state;
 static call_state posting_editorial_call_state;
@@ -201,6 +203,14 @@ static const declare_tool posting_ed_tools[POSTING_EDITORIAL_TOOLS] = {
                "\"term\":{\"type\":\"string\",\"minLength\":1,\"maxLength\":64},"
                "\"event_id\":{\"type\":\"string\",\"minLength\":32,\"maxLength\":32,\"pattern\":\"^[0-9a-f]{32}$\"},"
                "\"due_utc\":{\"type\":\"integer\"}},\"required\":[\"kind\"],\"additionalProperties\":false}"},
+    {.name = "posting_alerts", .title = "List open posting alerts", .annotations = DECLARE_READ_ONLY,
+     .description = "Lists open posting alerts newest first with kind, subject, reason, times, count and resolving action.",
+     .schema = "{\"type\":\"object\",\"properties\":{\"offset\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":6144},"
+               "\"limit\":{\"type\":\"integer\",\"minimum\":1,\"maximum\":16}},\"additionalProperties\":false}"},
+    {.name = "posting_waiting_all", .title = "Summarize everything waiting for a person", .annotations = DECLARE_READ_ONLY,
+     .description = "Summarizes counts, oldest age and resolving action for drafts, waiting publications, "
+                    "unknowns, manual packs, desk stops and halted channels.",
+     .schema = "{\"type\":\"object\",\"properties\":{},\"additionalProperties\":false}"},
 };
 
 static const declare_tool posting_as_tools[POSTING_ASSIST_TOOLS] = {
@@ -324,6 +334,12 @@ static const ev_bind posting_manual_ask_binds[] = {
     {3, EDITORIAL_CHANNEL_DESC},
 };
 
+static const ev_bind posting_alerts_binds[] = {
+    {0, CHANNELS_SWITCH_SET}, {1, CHANNELS_ALERT}, {2, CHANNELS_ENDED}, {3, CHANNELS_CONFIRMED},
+    {4, ASSIST_MANUAL_OPENED}, {5, ASSIST_MANUAL_ALERTED}, {6, ASSIST_MANUAL_LINK_RECORDED},
+    {7, ASSIST_MANUAL_CLOSED}, {8, ASSIST_JOB_OPENED}, {9, ASSIST_JOB_REPORTED}, {10, ASSIST_LEASE_EXPIRED},
+};
+
 static const ev_instance posting_shared[POSTING_SHARED_INSTANCES] = {
     {.module = &posting_content_module, .state = &posting_content_shared_state,
      .state_bytes = sizeof posting_content_shared_state},
@@ -337,6 +353,8 @@ static const ev_instance posting_editorial_instances[POSTING_EDITORIAL_INSTANCES
     {.module = &editorial_rules_module, .state = &posting_rules_state, .state_bytes = sizeof posting_rules_state},
     {.module = &drafting_module, .state = &posting_drafting_state, .state_bytes = sizeof posting_drafting_state},
     {.module = &posting_ask_module, .state = &posting_tool_ask_state, .state_bytes = sizeof posting_tool_ask_state},
+    {.module = &posting_alerts_module, .state = &posting_alerts_instance_state,
+     .state_bytes = sizeof posting_alerts_instance_state, .binds = posting_alerts_binds, .bind_count = 11},
     {.module = &posting_view_module},
     {.module = &declare_module, .state = &posting_editorial_declare_state,
      .initial = &posting_editorial_declare_initial, .state_bytes = sizeof posting_editorial_declare_state},
@@ -446,8 +464,6 @@ static const ev_kind_ref posting_outlets[] = {
     {EDITORIAL_CLOCK_WAKE, &clock_wake_entry},
     {CHANNELS_CLOCK_WAKE, &clock_wake_entry},
     {CHANNELS_OUTCALL_REQUEST, &outcall_request_entry},
-    {CHANNELS_ALERT, &channels_alert_entry},
-    {ASSIST_MANUAL_ALERTED, &assist_manual_alerted_entry},
     {ASSIST_CLOCK_WAKE, &clock_wake_entry},
     {EDITORIAL_IO_BLOB_PART, &io_blob_part_entry},
     {EDITORIAL_IO_BLOB_CLOSE, &io_blob_close_entry},

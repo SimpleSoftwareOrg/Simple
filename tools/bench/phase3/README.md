@@ -143,6 +143,9 @@ its rounds.
   With the channel address entry (`channels.address`, `channels` catalog 27 entries) it was written again: 787,072 bytes
   and the same 3,894 records (3,893 folded), and the prefix holds 516. `small-prev.raw` is now the file before it
   (787,072 bytes, 3,894 records), which this build folds `EVREPLAY_SAME` and refolds `EVHOST_OK`.
+  With posting's open-alert list and the `alerts` and `waiting_all` actions (`posting_alerts`, `CLUB_BINDINGS` 80)
+  it was written again: 792,240 bytes, 3,928 records (3,927 folded), prefix 516. `small-prev.raw` is now the file
+  before it (787,072 bytes, 3,894 records), which this build folds `EVREPLAY_SAME` and refolds `EVHOST_OK`.
 
 ## Layout
 

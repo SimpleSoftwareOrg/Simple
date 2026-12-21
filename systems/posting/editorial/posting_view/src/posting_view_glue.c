@@ -36,6 +36,7 @@ static const ev_read posting_view_reads[] = {
     {.selector = "editorial.posts", .bytes = sizeof(posts_state)},
     {.selector = "editorial.publications", .bytes = sizeof(publications_book)},
     {.selector = "editorial.drafting", .bytes = sizeof(drafting_state)},
+    {.selector = "editorial.posting_alerts", .bytes = sizeof(posting_alerts_state)},
 };
 
 const ev_module posting_view_module = {
@@ -58,6 +59,10 @@ const publications_book *posting_view_read_pubs(const ev_view *view) {
 
 const drafting_state *posting_view_read_drafting(const ev_view *view) {
     return ev_view_state(view, 2, sizeof(drafting_state));
+}
+
+const posting_alerts_state *posting_view_read_alerts(const ev_view *view) {
+    return ev_view_state(view, 3, sizeof(posting_alerts_state));
 }
 
 unsigned char *posting_view_emit_call_reply(ev_out *out, const call_reply *event, uint32_t tail_bytes) {

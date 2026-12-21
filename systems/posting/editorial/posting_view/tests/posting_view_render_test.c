@@ -214,6 +214,160 @@ static void t_posting_view_desk_refusal_period_and_waiting(ctest_t *test) {
     CHECK(test, strstr(view_ren_bench.rendered, "reason=desk_content (desk cannot type post") != NULL);
 }
 
+
+static void view_ren_alert_fold(uint16_t kind, const void *payload, uint32_t len, int64_t time_us) {
+    ev_head head;
+    memset(&head, 0, sizeof head);
+    head.kind = kind;
+    head.len = len;
+    head.time_us = time_us;
+    (void)posting_alerts_fold(posting_view_bench_alerts(), &head, payload);
+}
+
+static editorial_post_drafted view_ren_draft_event;
+static editorial_pub_due view_ren_due_event;
+static editorial_pub_waits_person view_ren_wait_event;
+static channels_alert view_ren_alert_event = {.channel = 4u, .reason = 1u, .stopped = 1u};
+
+static void view_ren_seed_alert_events(void) {
+    uint8_t post_id[16], pub_id[16];
+    posting_view_bench_id(post_id, 0x10u, 1u);
+    posting_view_bench_id(pub_id, 0x30u, 1u);
+    memset(&view_ren_draft_event, 0, sizeof view_ren_draft_event);
+    memcpy(view_ren_draft_event.post_id, post_id, 16);
+    view_ren_draft_event.channel = 1u;
+    view_ren_draft_event.revision = 1u;
+    view_ren_alert_fold(EDITORIAL_POST_DRAFTED, &view_ren_draft_event, 224u, POSTING_VIEW_BENCH_BASE_US - 30000000);
+    memset(&view_ren_due_event, 0, sizeof view_ren_due_event);
+    memcpy(view_ren_due_event.pub_id, pub_id, 16);
+    memcpy(view_ren_due_event.post_id, post_id, 16);
+    view_ren_due_event.channel = 2u;
+    view_ren_due_event.mode = 1u;
+    view_ren_due_event.revision = 1u;
+    view_ren_alert_fold(EDITORIAL_PUB_DUE, &view_ren_due_event, sizeof view_ren_due_event,
+                        POSTING_VIEW_BENCH_BASE_US - 20000000);
+    memset(&view_ren_wait_event, 0, sizeof view_ren_wait_event);
+    memcpy(view_ren_wait_event.pub_id, pub_id, 16);
+    view_ren_wait_event.channel = 2u;
+    view_ren_wait_event.reason = 2u;
+    view_ren_alert_fold(EDITORIAL_PUB_WAITS_PERSON, &view_ren_wait_event, sizeof view_ren_wait_event,
+                        POSTING_VIEW_BENCH_BASE_US - 20000000);
+    view_ren_alert_fold(CHANNELS_ALERT, &view_ren_alert_event, sizeof view_ren_alert_event,
+                        POSTING_VIEW_BENCH_BASE_US - 10000000);
+}
+
+static void view_ren_check_alerts_head(ctest_t *test) {
+    CHECK(test, strstr(view_ren_bench.rendered, "alerts: 3 dropped=0\n") != NULL);
+    CHECK(test, strstr(view_ren_bench.rendered, "kind=channel_halted") != NULL);
+    CHECK(test, strstr(view_ren_bench.rendered, "action=switch_set channel=4") != NULL);
+    CHECK(test, strstr(view_ren_bench.rendered, "kind=pub_wait") != NULL);
+    CHECK(test, strstr(view_ren_bench.rendered, "reason=unknown unresolved") != NULL);
+    CHECK(test, strstr(view_ren_bench.rendered, "action=resolve_unknown pub_id=30000000000000000000000000000001") != NULL);
+    CHECK(test, strstr(view_ren_bench.rendered, "kind=channel_halted") < strstr(view_ren_bench.rendered, "kind=pub_wait"));
+}
+
+static void view_ren_check_alerts_tail(ctest_t *test) {
+    CHECK(test, strstr(view_ren_bench.rendered, "kind=draft_wait") != NULL);
+    CHECK(test, strstr(view_ren_bench.rendered, "action=approve post_id=10000000000000000000000000000001") != NULL);
+    CHECK(test, strstr(view_ren_bench.rendered, "first_utc=1799999970") != NULL);
+    CHECK(test, strstr(view_ren_bench.rendered, "count=1") != NULL);
+}
+
+static void t_posting_view_alerts_newest_first_and_actions(ctest_t *test) {
+    editorial_posting_answered ans = {.call = {.ticket = {.conn = 1, .person = 1, .caller = 1},
+                                               .address = {.system = 1, .slot = 1}},
+                                      .action = 19, .outcome = 1, .count = 16};
+    posting_view_ren_open(test);
+    view_ren_seed_alert_events();
+    CHECK_EQ_I64(test, posting_view_bench_render(&view_ren_bench, &ans, NULL, 0), EVTEST_OK);
+    view_ren_check_alerts_head(test);
+    view_ren_check_alerts_tail(test);
+}
+
+static void t_posting_view_alerts_switch_to_blob(ctest_t *test) {
+    editorial_posting_answered ans = {.call = {.ticket = {.conn = 1, .person = 1, .caller = 1},
+                                               .address = {.system = 1, .slot = 1}},
+                                      .action = 19, .outcome = 1, .count = 16};
+    const unsigned char *blob = NULL;
+    uint32_t blob_len = 0;
+    posting_view_ren_open(test);
+    for (uint32_t num = 1u; num <= 17u; num++) {
+        uint8_t post_id[16];
+        editorial_post_drafted draft;
+        posting_view_bench_id(post_id, 0x10u, num);
+        memset(&draft, 0, sizeof draft);
+        memcpy(draft.post_id, post_id, 16);
+        draft.channel = 1u;
+        draft.revision = 1u;
+        view_ren_alert_fold(EDITORIAL_POST_DRAFTED, &draft, 224u, POSTING_VIEW_BENCH_BASE_US - (int64_t)num * 1000000);
+    }
+    CHECK_EQ_I64(test, posting_view_bench_render(&view_ren_bench, &ans, NULL, 0), EVTEST_OK);
+    CHECK(test, strstr(view_ren_bench.rendered, "alerts: 17 dropped=0\nlist_blob: ") != NULL);
+    CHECK(test, posting_view_bench_blob(&view_ren_bench, &blob, &blob_len));
+    CHECK(test, blob_len > 0u && view_ren_bench.rendered_len < 200u);
+}
+
+static void view_ren_seed_full_tables(void) {
+    for (uint32_t num = 1u; num <= 2048u; num++) {
+        posting_view_bench_post_spec post_spec = {.num = num, .channel = 1, .state = 1, .text = "Post",
+                                                  .stamp_us = POSTING_VIEW_BENCH_BASE_US - (int64_t)num * 1000000};
+        posting_view_bench_seed_post(&post_spec);
+    }
+    for (uint32_t num = 1u; num <= 4096u; num++) {
+        posting_view_bench_pub_spec wait = {.num = num, .channel = 1, .state = 6, .reason = 2,
+                                            .stamp_us = POSTING_VIEW_BENCH_BASE_US - (int64_t)num * 1000000};
+        posting_view_bench_seed_pub(&wait);
+    }
+}
+
+static void view_ren_check_full_head(ctest_t *test) {
+    CHECK(test, strstr(view_ren_bench.rendered, "waiting_all:\n") != NULL);
+    CHECK(test, strstr(view_ren_bench.rendered, "drafts count=2048 oldest_age_s=2048") != NULL);
+    CHECK(test, strstr(view_ren_bench.rendered, "publications_wait count=4096 oldest_age_s=4096") != NULL);
+    CHECK(test, strstr(view_ren_bench.rendered, "unknown count=0 oldest_age_s=0 action=none") != NULL);
+    CHECK(test, strstr(view_ren_bench.rendered, "manual_packs count=0 oldest_age_s=0 action=none") != NULL);
+}
+
+static void view_ren_check_full_tail(ctest_t *test) {
+    CHECK(test, strstr(view_ren_bench.rendered, "desk_runs count=0 oldest_age_s=0 action=none") != NULL);
+    CHECK(test, strstr(view_ren_bench.rendered, "channels_halted count=0 oldest_age_s=0 action=none") != NULL);
+    CHECK(test, strstr(view_ren_bench.rendered, "list_blob") == NULL);
+    CHECK(test, view_ren_bench.rendered_len < 1000u);
+}
+
+static void t_posting_view_waiting_all_groups_and_small_with_full_tables(ctest_t *test) {
+    editorial_posting_answered ans = {.call = {.ticket = {.conn = 1, .person = 1, .caller = 1},
+                                               .address = {.system = 1, .slot = 1}},
+                                      .action = 20, .outcome = 1};
+    posting_view_ren_open(test);
+    view_ren_seed_full_tables();
+    CHECK_EQ_I64(test, posting_view_bench_render(&view_ren_bench, &ans, NULL, 0), EVTEST_OK);
+    view_ren_check_full_head(test);
+    view_ren_check_full_tail(test);
+}
+
+static void t_posting_view_waiting_all_alert_groups(ctest_t *test) {
+    editorial_posting_answered ans = {.call = {.ticket = {.conn = 1, .person = 1, .caller = 1},
+                                               .address = {.system = 1, .slot = 1}},
+                                      .action = 20, .outcome = 1};
+    uint8_t pub_id[16], job_id[16];
+    assist_job_opened job = {.channel = 7u, .revision = 1u, .playbook_name_bytes = 1u};
+    assist_job_reported report = {.channel = 7u, .result = 4u, .stop_reason = 4u};
+    channels_alert alert = {.channel = 4u, .reason = 1u, .stopped = 1u};
+    posting_view_ren_open(test);
+    posting_view_bench_id(pub_id, 0x30u, 2u);
+    posting_view_bench_id(job_id, 0x40u, 2u);
+    memcpy(job.job_id, job_id, 16); memcpy(job.pub_id, pub_id, 16);
+    job.playbook_name[0] = 'p';
+    view_ren_alert_fold(ASSIST_JOB_OPENED, &job, sizeof job, POSTING_VIEW_BENCH_BASE_US - 30000000);
+    memcpy(report.job_id, job_id, 16); memcpy(report.pub_id, pub_id, 16);
+    view_ren_alert_fold(ASSIST_JOB_REPORTED, &report, sizeof report, POSTING_VIEW_BENCH_BASE_US - 20000000);
+    view_ren_alert_fold(CHANNELS_ALERT, &alert, sizeof alert, POSTING_VIEW_BENCH_BASE_US - 10000000);
+    CHECK_EQ_I64(test, posting_view_bench_render(&view_ren_bench, &ans, NULL, 0), EVTEST_OK);
+    CHECK(test, strstr(view_ren_bench.rendered, "desk_runs count=1 oldest_age_s=20 action=desk_report job_id=40000000000000000000000000000002") != NULL);
+    CHECK(test, strstr(view_ren_bench.rendered, "channels_halted count=1 oldest_age_s=10 action=switch_set channel=4") != NULL);
+}
+
 CTEST_SUITE("posting_view_render",
             {"waiting_order_and_actions", t_posting_view_waiting_order_and_actions},
             {"desk_refusal_period_and_waiting", t_posting_view_desk_refusal_period_and_waiting},
@@ -221,4 +375,8 @@ CTEST_SUITE("posting_view_render",
             {"show_uses_blob_not_inline_text", t_posting_view_show_uses_blob_not_inline_text},
             {"where_inline_and_blob", t_posting_view_where_inline_and_blob},
             {"period_inline_and_blob", t_posting_view_period_inline_and_blob},
-            {"simple_refusal_and_broken", t_posting_view_simple_refusal_and_broken})
+            {"simple_refusal_and_broken", t_posting_view_simple_refusal_and_broken},
+            {"alerts_newest_first_and_actions", t_posting_view_alerts_newest_first_and_actions},
+            {"alerts_switch_to_blob", t_posting_view_alerts_switch_to_blob},
+            {"waiting_all_groups_and_small_with_full_tables", t_posting_view_waiting_all_groups_and_small_with_full_tables},
+            {"waiting_all_alert_groups", t_posting_view_waiting_all_alert_groups})

@@ -64,7 +64,7 @@ static void ask_fuzz_build_req(const uint8_t *data, uint32_t tail_len, call_requ
     memset(req, 0, sizeof *req);
     req->ticket.conn = 1u + data[8];
     req->ticket.person = data[9];
-    req->ticket.tool = (uint16_t)(data[10] % 16u);
+    req->ticket.tool = (uint16_t)(data[10] % 23u);
     req->ticket.caller = (uint8_t)(data[11] % 5u);
     req->ticket.reserved = data[12] & 1u;
     req->starts = 100u;

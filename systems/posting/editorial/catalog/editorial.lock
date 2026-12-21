@@ -178,7 +178,7 @@ range field enabled 0 1
 range field person 1 4294967295
 range field role 0 2
 54 editorial.posting_audited ced2512895d9ef93ac9dfec354af2302c80f8e0b5c413b3f0fb694827eb55ab7
-range field action 0 9
+range field action 0 21
 range field caller 0 3
 range field outcome 1 4
 range field reason 0 63
@@ -189,7 +189,7 @@ range field call.address.system 1 16
 range field call.address.slot 1 5
 range field call.args_bytes 0 65472
 range field tail_bytes 0 4096
-range field action 0 9
+range field action 0 21
 range field outcome 1 5
 range field reason 0 63
 range field has_blob 0 1

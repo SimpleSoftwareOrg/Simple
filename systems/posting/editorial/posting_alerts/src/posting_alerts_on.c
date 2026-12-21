@@ -1,0 +1,253 @@
+#include <string.h>
+
+#include "systems/posting/editorial/posting_alerts/src/posting_alerts_internal.h"
+
+static bool short_payload(const ev_head *head, uint32_t fixed) {
+    return head->len < fixed;
+}
+
+static bool copy_post_drafted(posting_alerts_state *state, const ev_head *head, const unsigned char *payload) {
+    editorial_post_drafted event;
+    if (short_payload(head, sizeof event)) return false;
+    memcpy(&event, payload, sizeof event);
+    posting_alerts_list_on_post_drafted(state, head, &event);
+    return true;
+}
+
+static bool copy_post_stale(posting_alerts_state *state, const ev_head *head, const unsigned char *payload) {
+    editorial_post_stale event;
+    if (short_payload(head, sizeof event)) return false;
+    memcpy(&event, payload, sizeof event);
+    posting_alerts_list_on_post_stale(state, head, &event);
+    return true;
+}
+
+static bool copy_post_approved(posting_alerts_state *state, const ev_head *head, const unsigned char *payload) {
+    editorial_post_approved event;
+    if (short_payload(head, sizeof event)) return false;
+    memcpy(&event, payload, sizeof event);
+    posting_alerts_list_on_post_approved(state, head, &event);
+    return true;
+}
+
+static bool copy_post_rejected(posting_alerts_state *state, const ev_head *head, const unsigned char *payload) {
+    editorial_post_rejected event;
+    if (short_payload(head, sizeof event)) return false;
+    memcpy(&event, payload, sizeof event);
+    posting_alerts_list_on_post_rejected(state, head, &event);
+    return true;
+}
+
+static bool copy_post_withdrawn(posting_alerts_state *state, const ev_head *head, const unsigned char *payload) {
+    editorial_post_withdrawn event;
+    if (short_payload(head, sizeof event)) return false;
+    memcpy(&event, payload, sizeof event);
+    posting_alerts_list_on_post_withdrawn(state, head, &event);
+    return true;
+}
+
+static bool copy_pub_due(posting_alerts_state *state, const ev_head *head, const unsigned char *payload) {
+    editorial_pub_due event;
+    if (short_payload(head, sizeof event)) return false;
+    memcpy(&event, payload, sizeof event);
+    posting_alerts_list_on_pub_due(state, head, &event);
+    return true;
+}
+
+static bool copy_pub_live(posting_alerts_state *state, const ev_head *head, const unsigned char *payload) {
+    editorial_pub_live event;
+    if (short_payload(head, sizeof event)) return false;
+    memcpy(&event, payload, sizeof event);
+    posting_alerts_list_on_pub_live(state, head, &event);
+    return true;
+}
+
+static bool copy_pub_failed(posting_alerts_state *state, const ev_head *head, const unsigned char *payload) {
+    editorial_pub_failed event;
+    if (short_payload(head, sizeof event)) return false;
+    memcpy(&event, payload, sizeof event);
+    posting_alerts_list_on_pub_failed(state, head, &event);
+    return true;
+}
+
+static bool copy_pub_unknown(posting_alerts_state *state, const ev_head *head, const unsigned char *payload) {
+    editorial_pub_unknown event;
+    if (short_payload(head, sizeof event)) return false;
+    memcpy(&event, payload, sizeof event);
+    posting_alerts_list_on_pub_unknown(state, head, &event);
+    return true;
+}
+
+static bool copy_pub_waits(posting_alerts_state *state, const ev_head *head, const unsigned char *payload) {
+    editorial_pub_waits_person event;
+    if (short_payload(head, sizeof event)) return false;
+    memcpy(&event, payload, sizeof event);
+    posting_alerts_list_on_pub_waits(state, head, &event);
+    return true;
+}
+
+static bool copy_pub_attention(posting_alerts_state *state, const ev_head *head, const unsigned char *payload) {
+    editorial_pub_attention event;
+    if (short_payload(head, sizeof event)) return false;
+    memcpy(&event, payload, sizeof event);
+    posting_alerts_list_on_pub_attention(state, head, &event);
+    return true;
+}
+
+static bool copy_channel_set(posting_alerts_state *state, const ev_head *head, const unsigned char *payload) {
+    editorial_channel_set event;
+    if (short_payload(head, sizeof event)) return false;
+    memcpy(&event, payload, sizeof event);
+    posting_alerts_list_on_channel_set(state, head, &event);
+    return true;
+}
+
+static bool dispatch_posts(posting_alerts_state *state, const ev_head *head, const unsigned char *payload) {
+    switch (head->kind) {
+    case EDITORIAL_POST_DRAFTED: return copy_post_drafted(state, head, payload);
+    case EDITORIAL_POST_STALE: return copy_post_stale(state, head, payload);
+    case EDITORIAL_POST_APPROVED: return copy_post_approved(state, head, payload);
+    case EDITORIAL_POST_REJECTED: return copy_post_rejected(state, head, payload);
+    case EDITORIAL_POST_WITHDRAWN: return copy_post_withdrawn(state, head, payload);
+    default: return false;
+    }
+}
+
+static bool dispatch_pubs(posting_alerts_state *state, const ev_head *head, const unsigned char *payload) {
+    switch (head->kind) {
+    case EDITORIAL_PUB_DUE: return copy_pub_due(state, head, payload);
+    case EDITORIAL_PUB_LIVE: return copy_pub_live(state, head, payload);
+    case EDITORIAL_PUB_FAILED: return copy_pub_failed(state, head, payload);
+    case EDITORIAL_PUB_UNKNOWN: return copy_pub_unknown(state, head, payload);
+    case EDITORIAL_PUB_WAITS_PERSON: return copy_pub_waits(state, head, payload);
+    case EDITORIAL_PUB_ATTENTION_NEEDED: return copy_pub_attention(state, head, payload);
+    case EDITORIAL_CHANNEL_SET: return copy_channel_set(state, head, payload);
+    default: return false;
+    }
+}
+
+static bool copy_switch_set(posting_alerts_state *state, const ev_head *head, const unsigned char *payload) {
+    channels_switch_set event;
+    if (short_payload(head, sizeof event)) return false;
+    memcpy(&event, payload, sizeof event);
+    posting_alerts_list_on_switch_set(state, head, &event);
+    return true;
+}
+
+static bool copy_chan_alert(posting_alerts_state *state, const ev_head *head, const unsigned char *payload) {
+    channels_alert event;
+    if (short_payload(head, sizeof event)) return false;
+    memcpy(&event, payload, sizeof event);
+    posting_alerts_list_on_chan_alert(state, head, &event);
+    return true;
+}
+
+static bool copy_chan_ended(posting_alerts_state *state, const ev_head *head, const unsigned char *payload) {
+    channels_ended event;
+    if (short_payload(head, sizeof event)) return false;
+    memcpy(&event, payload, sizeof event);
+    posting_alerts_list_on_chan_ended(state, head, &event);
+    return true;
+}
+
+static bool copy_chan_confirmed(posting_alerts_state *state, const ev_head *head, const unsigned char *payload) {
+    channels_confirmed event;
+    if (short_payload(head, sizeof event)) return false;
+    memcpy(&event, payload, sizeof event);
+    posting_alerts_list_on_chan_confirmed(state, head, &event);
+    return true;
+}
+
+static bool dispatch_channels(posting_alerts_state *state, const ev_head *head, const unsigned char *payload) {
+    switch (head->kind) {
+    case CHANNELS_SWITCH_SET: return copy_switch_set(state, head, payload);
+    case CHANNELS_ALERT: return copy_chan_alert(state, head, payload);
+    case CHANNELS_ENDED: return copy_chan_ended(state, head, payload);
+    case CHANNELS_CONFIRMED: return copy_chan_confirmed(state, head, payload);
+    default: return false;
+    }
+}
+
+static bool copy_manual_opened(posting_alerts_state *state, const ev_head *head, const unsigned char *payload) {
+    assist_manual_opened event;
+    if (short_payload(head, sizeof event)) return false;
+    memcpy(&event, payload, sizeof event);
+    posting_alerts_list_on_manual_opened(state, head, &event);
+    return true;
+}
+
+static bool copy_manual_alerted(posting_alerts_state *state, const ev_head *head, const unsigned char *payload) {
+    assist_manual_alerted event;
+    if (short_payload(head, sizeof event)) return false;
+    memcpy(&event, payload, sizeof event);
+    posting_alerts_list_on_manual_alerted(state, head, &event);
+    return true;
+}
+
+static bool copy_manual_link(posting_alerts_state *state, const ev_head *head, const unsigned char *payload) {
+    assist_manual_link_recorded event;
+    if (short_payload(head, sizeof event)) return false;
+    memcpy(&event, payload, sizeof event);
+    posting_alerts_list_on_manual_link(state, head, &event);
+    return true;
+}
+
+static bool copy_manual_closed(posting_alerts_state *state, const ev_head *head, const unsigned char *payload) {
+    assist_manual_closed event;
+    if (short_payload(head, sizeof event)) return false;
+    memcpy(&event, payload, sizeof event);
+    posting_alerts_list_on_manual_closed(state, head, &event);
+    return true;
+}
+
+static bool copy_job_opened(posting_alerts_state *state, const ev_head *head, const unsigned char *payload) {
+    assist_job_opened event;
+    if (short_payload(head, sizeof event)) return false;
+    memcpy(&event, payload, sizeof event);
+    posting_alerts_list_on_job_opened(state, head, &event);
+    return true;
+}
+
+static bool copy_job_reported(posting_alerts_state *state, const ev_head *head, const unsigned char *payload) {
+    assist_job_reported event;
+    if (short_payload(head, sizeof event)) return false;
+    memcpy(&event, payload, sizeof event);
+    posting_alerts_list_on_job_reported(state, head, &event);
+    return true;
+}
+
+static bool copy_lease_expired(posting_alerts_state *state, const ev_head *head, const unsigned char *payload) {
+    assist_lease_expired event;
+    if (short_payload(head, sizeof event)) return false;
+    memcpy(&event, payload, sizeof event);
+    posting_alerts_list_on_lease_expired(state, head, &event);
+    return true;
+}
+
+static bool dispatch_assist(posting_alerts_state *state, const ev_head *head, const unsigned char *payload) {
+    switch (head->kind) {
+    case ASSIST_MANUAL_OPENED: return copy_manual_opened(state, head, payload);
+    case ASSIST_MANUAL_ALERTED: return copy_manual_alerted(state, head, payload);
+    case ASSIST_MANUAL_LINK_RECORDED: return copy_manual_link(state, head, payload);
+    case ASSIST_MANUAL_CLOSED: return copy_manual_closed(state, head, payload);
+    case ASSIST_JOB_OPENED: return copy_job_opened(state, head, payload);
+    case ASSIST_JOB_REPORTED: return copy_job_reported(state, head, payload);
+    case ASSIST_LEASE_EXPIRED: return copy_lease_expired(state, head, payload);
+    default: return false;
+    }
+}
+
+bool posting_alerts_fold(posting_alerts_state *state, const ev_head *head, const void *payload) {
+    const unsigned char *bytes = payload;
+    if (state == NULL || head == NULL) return false;
+    if (head->len > 0 && bytes == NULL) {
+        posting_alerts_note_unapplied(state);
+        return false;
+    }
+    if (dispatch_posts(state, head, bytes)) return true;
+    if (dispatch_pubs(state, head, bytes)) return true;
+    if (dispatch_channels(state, head, bytes)) return true;
+    if (dispatch_assist(state, head, bytes)) return true;
+    posting_alerts_note_unapplied(state);
+    return false;
+}

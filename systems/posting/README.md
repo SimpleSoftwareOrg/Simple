@@ -17,7 +17,7 @@ Design notes live in [docs/posting/](../../docs/posting/README.md):
 System number 7 (1 `venue`, 2 `money`, 3 `outside`, 4 `front`, 5 `trade`, 6 `house`).
 Subsystems:
 - `editorial` (slot 1) — built: catalog (60 entries), `posts`, `publications`, `schedule`, `editorial_rules`,
-  `drafting`, `posting_ask`, `posting_view`, `posting_setup`, `declare.rows`, `call.unwrap_7`.
+  `drafting`, `posting_ask`, `posting_alerts`, `posting_view`, `posting_setup`, `declare.rows`, `call.unwrap_7`.
 - `channels` (slot 2) — built: catalog (26 entries), `chan_sync`, `chan_watch`, `chan_setup`, `outcall.queue`,
   codecs, `declare.rows`, `call.unwrap_7`.
 - `watch` (slot 3) — planned: read-back checks for listing channels.
@@ -39,4 +39,9 @@ Subsystems:
 - `systems/posting/system` — composition root declaring `posting_system` with subsystems `editorial`, `channels`,
   and `assist`, `posting.foreign`, and the `posting` MCP tool family, plus system tests.
 
-Not yet built: `watch` (slot 3), wiring into `apps/club`, and alerts/one-list across systems.
+- `systems/posting/editorial/posting_alerts` — posting's own bounded open-alert list, severities, closing events,
+  `alerts` and `waiting_all` answers, and its arithmetic and table in the module README.
+- `apps/club` links `posting_system`, binds `channels.alert` and `assist.manual_alerted` to `posting_alerts`, and
+  serves `posting` actions `alerts` and `waiting_all`.
+
+Not yet built: `watch` (slot 3) and one shared alert list across systems (posting keeps its own list).

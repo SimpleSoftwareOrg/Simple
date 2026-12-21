@@ -420,6 +420,10 @@ const declare_action front_actions[FRONT_ACTIONS] = {
      .summary = "Close a waiting manual pack without posting, with a reason code."},
     {.family = "posting", .name = "desk_blob", .tool = "posting_desk_blob",
      .summary = "Fetch the approved text blob of the desk job held under a live lease."},
+    {.family = "posting", .name = "alerts", .tool = "posting_alerts",
+     .summary = "List open posting alerts newest first with kind, subject, reason, times and resolving action."},
+    {.family = "posting", .name = "waiting_all", .tool = "posting_waiting_all",
+     .summary = "Summarize counts, oldest age and resolving action for everything waiting for a person."},
 };
 
 const declare_endpoint front_endpoints[FRONT_ENDPOINTS] = {

@@ -359,7 +359,11 @@ MCP calls hitting any cap return a structured error naming the limit (`posts lis
 - §2: `editorial.post_missed` and `editorial.missed_limit_set` exist (default 21,600 s, bounds 60..604,800 s)
   (`systems/posting/editorial/schedule`).
 - §4: `drafting` and shared selector `posting.venue` are not built; `editorial.route_set` is not folded by any module (`systems/posting/editorial`).
-- §6: `posting_system` wires only `editorial` (4 instances); `channels`, `assist`, `outcall.queue`, `posting_ask`,
-  `posting_view`, `declare.rows`, and `call.unwrap_7` are not wired (`systems/posting/system`).
-- §6: `apps/club` does not link `posting_system` and no MCP tool `posting` exists yet (`systems/posting/system`).
-- §7: `notify.raise` `0x0B01` alerts at 80%/95% capacity are not emitted (`systems/posting/editorial`, `systems/posting/channels/chan_watch`).
+- §6: `posting_system` wires `editorial`, `channels`, and `assist`, including `outcall.queue`, `posting_ask`,
+  `posting_alerts`, `posting_view`, `declare.rows`, and `call.unwrap_7`; `watch` (slot 3) is still not built
+  (`systems/posting/system`).
+- §6: `apps/club` links `posting_system` and serves the MCP tool `posting`, including `alerts` and `waiting_all`
+  (`systems/posting/system`).
+- §7: posting keeps its own bounded open-alert list (`posting_alerts`, cap 512) with `alerts` and `waiting_all`;
+  `notify.raise` `0x0B01` alerts at 80%/95% capacity are not emitted (`systems/posting/editorial`,
+  `systems/posting/channels/chan_watch`).
