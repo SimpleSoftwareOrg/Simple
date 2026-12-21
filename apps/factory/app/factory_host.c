@@ -1,0 +1,58 @@
+#include <stddef.h>
+
+#include "apps/factory/app/factory_app.h"
+#include "apps/factory/app/factory_group.h"
+#include "lib/mod/declare/declare.h"
+#include "lib/mod/http/http.h"
+#include "lib/mod/mcpserve/mcpserve.h"
+#include "lib/mod/mcpserve/reply/reply.h"
+#include "lib/mod/signin/fetch/signin_fetch.h"
+#include "lib/mod/signin/signin.h"
+
+enum {
+    FACTORY_GROUP_BYTES = 2097152,
+    FACTORY_WINDOW_BYTES = 73728,
+    FACTORY_BLOCK_BYTES = 4096,
+    FACTORY_WINDOWS = FACTORY_FRONT + 2,
+    FACTORY_INBOX_BYTES = 4096 + 131072,
+    FACTORY_HOST_BYTES = FACTORY_GROUP_BYTES + RAWFILE_COMMIT_BYTES + FACTORY_WINDOWS * FACTORY_WINDOW_BYTES +
+                         FACTORY_INBOX_BYTES,
+    FACTORY_REPLAY_BYTES = 2 * (FACTORY_GROUP_BYTES + RAWFILE_COMMIT_BYTES) + FACTORY_WINDOWS * FACTORY_WINDOW_BYTES,
+    FACTORY_MEMORY_BYTES = FACTORY_HOST_BYTES > FACTORY_REPLAY_BYTES ? FACTORY_HOST_BYTES : FACTORY_REPLAY_BYTES
+};
+
+enum {
+    FACTORY_SCRATCH_BYTES = sizeof(mcpserve_scratch) > sizeof(reply_scratch) ? sizeof(mcpserve_scratch)
+                                                                             : sizeof(reply_scratch),
+    FACTORY_SCRATCH_BYTES_2 = sizeof(declare_scratch) > sizeof(signin_fetch_scratch) ? sizeof(declare_scratch)
+                                                                                     : sizeof(signin_fetch_scratch),
+    FACTORY_SCRATCH_BYTES_3 = sizeof(signin_scratch) > sizeof(http_route_scratch) ? sizeof(signin_scratch)
+                                                                                  : sizeof(http_route_scratch),
+    FACTORY_SCRATCH_BYTES_12 = FACTORY_SCRATCH_BYTES > FACTORY_SCRATCH_BYTES_2 ? FACTORY_SCRATCH_BYTES
+                                                                               : FACTORY_SCRATCH_BYTES_2,
+    FACTORY_SCRATCH_SIZE = FACTORY_SCRATCH_BYTES_12 > FACTORY_SCRATCH_BYTES_3 ? FACTORY_SCRATCH_BYTES_12
+                                                                              : FACTORY_SCRATCH_BYTES_3
+};
+
+static _Alignas(8) unsigned char factory_memory[FACTORY_MEMORY_BYTES];
+static _Alignas(16) unsigned char factory_room[FACTORY_SCRATCH_SIZE];
+static _Alignas(8) evplan_kind factory_kinds[FACTORY_PLAN_KINDS];
+static _Alignas(8) evplan_ref factory_refs[FACTORY_PLAN_REFS];
+static _Alignas(8) evplan_instance factory_instances[FACTORY_PLAN_INSTANCES];
+
+const evhost_config factory_host = {
+    .application = &factory_application,
+    .tables = {.kinds = factory_kinds,
+               .kind_cap = FACTORY_PLAN_KINDS,
+               .refs = factory_refs,
+               .ref_cap = FACTORY_PLAN_REFS,
+               .instances = factory_instances,
+               .instance_cap = FACTORY_PLAN_INSTANCES},
+    .memory = {.bytes = factory_memory, .size = sizeof factory_memory},
+    .scratch = &factory_room,
+    .scratch_bytes = sizeof factory_room,
+    .group_bytes = FACTORY_GROUP_BYTES,
+    .window_bytes = FACTORY_WINDOW_BYTES,
+    .block_bytes = FACTORY_BLOCK_BYTES,
+    .group_steps = FACTORY_GROUP_STEPS,
+};
