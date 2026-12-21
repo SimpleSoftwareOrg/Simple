@@ -147,11 +147,43 @@ bool playbook_on_landmark(playbook_parser_t *parser, playbook_span_t rest) {
     return true;
 }
 
+static bool parse_crop_delta(playbook_parser_t *parser, playbook_span_t span, uint8_t *out) {
+    uint32_t delta = 0;
+    if (!playbook_parse_uint(parser, span, UINT32_MAX, &delta)) {
+        return false;
+    }
+    if (delta > PLAYBOOK_CROP_DELTA_MAX || !playbook_store_u8(delta, out)) {
+        return playbook_fail(parser, PLAYBOOK_REFUSED_BOUND, span.col);
+    }
+    return true;
+}
+
+static void split_crop_ref(playbook_span_t span, playbook_span_t *tol_span, playbook_span_t *delta_span) {
+    uint32_t tol_start = PLAYBOOK_HEX_LEN + 1u;
+    uint32_t tail_len = span.len - tol_start;
+    uint32_t colon = 0;
+    while (colon < tail_len && span.ptr[tol_start + colon] != ':') {
+        colon++;
+    }
+    tol_span->ptr = span.ptr + tol_start;
+    tol_span->len = colon;
+    tol_span->col = span.col + tol_start;
+    delta_span->ptr = NULL;
+    delta_span->len = 0;
+    delta_span->col = 0;
+    if (colon < tail_len) {
+        delta_span->ptr = span.ptr + tol_start + colon + 1u;
+        delta_span->len = tail_len - colon - 1u;
+        delta_span->col = span.col + tol_start + colon + 1u;
+    }
+}
+
 static bool parse_crop_hash(playbook_parser_t *parser, playbook_span_t span, playbook_control_t *ctrl) {
-    uint32_t tol = 0;
     playbook_span_t hex_span = {span.ptr, PLAYBOOK_HEX_LEN, span.col};
-    playbook_span_t tol_span = {span.ptr + PLAYBOOK_HEX_LEN + 1u, span.len - PLAYBOOK_HEX_LEN - 1u,
-                                span.col + PLAYBOOK_HEX_LEN + 1u};
+    playbook_span_t tol_span = {NULL, 0, 0};
+    playbook_span_t delta_span = {NULL, 0, 0};
+    uint32_t tol = 0;
+    split_crop_ref(span, &tol_span, &delta_span);
     if (!playbook_parse_hex(parser, hex_span, ctrl->crop_hash) ||
         !playbook_parse_uint(parser, tol_span, UINT32_MAX, &tol)) {
         return false;
@@ -160,13 +192,18 @@ static bool parse_crop_hash(playbook_parser_t *parser, playbook_span_t span, pla
         return playbook_fail(parser, PLAYBOOK_REFUSED_BOUND, tol_span.col);
     }
     ctrl->has_crop = 1;
-    return true;
+    if (delta_span.ptr == NULL) {
+        ctrl->crop_delta = 0;
+        return true;
+    }
+    return parse_crop_delta(parser, delta_span, &ctrl->crop_delta);
 }
 
 static bool parse_crop_ref(playbook_parser_t *parser, playbook_span_t span, playbook_control_t *ctrl) {
     if (playbook_span_eq(span, "none")) {
         ctrl->has_crop = 0;
         ctrl->crop_tol = 0;
+        ctrl->crop_delta = 0;
         return true;
     }
     if (span.len < PLAYBOOK_HEX_LEN + 2u || span.ptr[PLAYBOOK_HEX_LEN] != ':') {
@@ -256,20 +293,36 @@ bool playbook_on_screen(playbook_parser_t *parser, playbook_span_t rest) {
     return add_screen(parser, name_tok);
 }
 
+static bool take_crop_operands(playbook_parser_t *parser, playbook_span_t *rest, playbook_span_t *tol_span,
+                               playbook_span_t *delta_span) {
+    if (!playbook_span_take(rest, tol_span)) {
+        return playbook_fail(parser, PLAYBOOK_REFUSED_SYNTAX, rest->col);
+    }
+    if (rest->len == 0) {
+        return true;
+    }
+    if (!playbook_span_take(rest, delta_span) || rest->len != 0) {
+        return playbook_fail(parser, PLAYBOOK_REFUSED_SYNTAX, rest->col);
+    }
+    return true;
+}
+
 static bool parse_check_crop(playbook_parser_t *parser, playbook_span_t rest, playbook_span_t first,
                              playbook_check_t *check) {
-    playbook_span_t second = {NULL, 0, 0};
+    playbook_span_t tol_span = {NULL, 0, 0};
+    playbook_span_t delta_span = {NULL, 0, 0};
     uint32_t tol = 0;
-    if (!playbook_span_take(&rest, &second) || rest.len != 0) {
-        return playbook_fail(parser, PLAYBOOK_REFUSED_SYNTAX, rest.col);
+    if (!take_crop_operands(parser, &rest, &tol_span, &delta_span)) {
+        return false;
     }
-    if (!playbook_parse_hex(parser, first, check->hash) || !playbook_parse_uint(parser, second, UINT32_MAX, &tol)) {
+    if (!playbook_parse_hex(parser, first, check->hash) ||
+        !playbook_parse_uint(parser, tol_span, UINT32_MAX, &tol)) {
         return false;
     }
     if (tol > PLAYBOOK_CROP_TOL_MAX || !playbook_store_u8(tol, &check->crop_tol)) {
-        return playbook_fail(parser, PLAYBOOK_REFUSED_BOUND, second.col);
+        return playbook_fail(parser, PLAYBOOK_REFUSED_BOUND, tol_span.col);
     }
-    return true;
+    return delta_span.ptr == NULL || parse_crop_delta(parser, delta_span, &check->crop_delta);
 }
 
 static bool parse_check_tail(playbook_parser_t *parser, playbook_span_t rest, uint8_t kind, playbook_check_t *check) {
@@ -277,6 +330,7 @@ static bool parse_check_tail(playbook_parser_t *parser, playbook_span_t rest, ui
     if (!playbook_span_take(&rest, &first)) {
         return playbook_fail(parser, PLAYBOOK_REFUSED_SYNTAX, rest.col);
     }
+    check->crop_delta = 0;
     if (kind == PLAYBOOK_CHECK_CROP) {
         return parse_check_crop(parser, rest, first, check);
     }

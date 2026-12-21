@@ -44,6 +44,7 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     if (!seeded) {
         check_roundtrip((core_str_t){playbook_example_text, playbook_example_len});
         check_roundtrip((core_str_t){playbook_minimal_text, playbook_minimal_len});
+        check_roundtrip((core_str_t){playbook_delta_text, playbook_delta_len});
         seeded = true;
     }
     check_roundtrip((core_str_t){(const char *)data, size});

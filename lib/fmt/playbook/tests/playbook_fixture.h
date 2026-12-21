@@ -7,6 +7,8 @@ extern const char playbook_example_text[];
 extern const size_t playbook_example_len;
 extern const char playbook_minimal_text[];
 extern const size_t playbook_minimal_len;
+extern const char playbook_delta_text[];
+extern const size_t playbook_delta_len;
 
 bool playbook_test_equal(const playbook_t *left, const playbook_t *right);
 void playbook_put_line(core_buf_t *out, const char *line);

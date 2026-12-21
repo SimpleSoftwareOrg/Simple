@@ -91,6 +91,24 @@ const char playbook_minimal_text[] =
 
 const size_t playbook_minimal_len = sizeof playbook_minimal_text - 1u;
 
+const char playbook_delta_text[] =
+    "playbook delta_site 1 1280 800\n"
+    "host site.test.example\n"
+    "precond session_alive\n"
+    "landmark home_screen\n"
+    "control send_btn 10,20,100,40 "
+    "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb:3:255 none Send\n"
+    "screen home_screen\n"
+    "check home_screen crop 0,0,1280,800 "
+    "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb 5 1\n"
+    "step 1 move send_btn home_screen 1000\n"
+    "step 2 click send_btn home_screen 1000\n"
+    "preview 0,0,1280,800 preview_matches title\n"
+    "gate 2 send_btn submit_ready\n"
+    "readback home_screen readback_outcome 1000\n";
+
+const size_t playbook_delta_len = sizeof playbook_delta_text - 1u;
+
 static bool rect_eq(playbook_rect_t left, playbook_rect_t right) {
     return left.pos_x == right.pos_x && left.pos_y == right.pos_y && left.width == right.width &&
            left.height == right.height;
@@ -100,8 +118,8 @@ static bool one_control_eq(const playbook_control_t *lhs, const playbook_control
     if (lhs->name_len != rhs->name_len || lhs->label_len != rhs->label_len || lhs->has_crop != rhs->has_crop) {
         return false;
     }
-    if (lhs->crop_tol != rhs->crop_tol || lhs->fallback_qid != rhs->fallback_qid ||
-        !rect_eq(lhs->region, rhs->region)) {
+    if (lhs->crop_tol != rhs->crop_tol || lhs->crop_delta != rhs->crop_delta ||
+        lhs->fallback_qid != rhs->fallback_qid || !rect_eq(lhs->region, rhs->region)) {
         return false;
     }
     return memcmp(lhs->name, rhs->name, lhs->name_len) == 0 &&
@@ -123,6 +141,9 @@ static bool controls_eq(const playbook_t *left, const playbook_t *right) {
 
 static bool one_check_eq(const playbook_check_t *lck, const playbook_check_t *rck) {
     if (lck->present != rck->present || lck->kind != rck->kind || lck->crop_tol != rck->crop_tol) {
+        return false;
+    }
+    if (lck->crop_delta != rck->crop_delta) {
         return false;
     }
     return lck->qid == rck->qid && rect_eq(lck->region, rck->region) &&

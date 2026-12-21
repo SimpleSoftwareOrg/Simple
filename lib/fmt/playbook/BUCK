@@ -53,6 +53,16 @@ c_test(
     ],
 )
 
+c_test(
+    name = "playbook_delta_test",
+    srcs = ["tests/playbook_delta_test.c"],
+    deps = [
+        ":playbook",
+        ":playbook_fixture",
+        "//lib/base/core:core",
+    ],
+)
+
 c_fuzz(
     name = "playbook_fuzz",
     srcs = ["tests/playbook_fuzz.c"],
