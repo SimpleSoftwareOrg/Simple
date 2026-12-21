@@ -22,7 +22,8 @@ enum {
     CHAN_SETUP_REASON_DISABLED = 9,
     CHAN_SETUP_REASON_NO_ROUTE = 10,
     CHAN_SETUP_REASON_NO_IDS = 11,
-    CHAN_SETUP_REASON_OLD_ACTIVE = 12
+    CHAN_SETUP_REASON_OLD_ACTIVE = 12,
+    CHAN_SETUP_SET_STATUS = 6
 };
 
 typedef struct chan_setup_facts {
@@ -95,9 +96,12 @@ void chan_setup_buf_raw(chan_setup_buf *buf, const char *text, size_t len);
 void chan_setup_buf_cstr(chan_setup_buf *buf, const char *text);
 void chan_setup_buf_u64(chan_setup_buf *buf, uint64_t value);
 void chan_setup_buf_kv(chan_setup_buf *buf, const char *label, uint64_t value);
+void chan_setup_buf_i64(chan_setup_buf *buf, int64_t value);
+void chan_setup_buf_plain(chan_setup_buf *buf, const char *text, size_t len);
 
 void chan_setup_do_show(chan_setup_run *run);
 void chan_setup_do_switch(chan_setup_run *run);
 void chan_setup_do_watch(chan_setup_run *run);
+void chan_setup_do_status(chan_setup_run *run);
 
 #endif

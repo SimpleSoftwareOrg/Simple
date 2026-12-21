@@ -1,5 +1,6 @@
 #include <stddef.h>
 #include <stdint.h>
+#include <string.h>
 
 #include "ctest/ctest.h"
 #include "systems/posting/channels/chan_sync/tests/chan_sync_bench.h"
@@ -92,9 +93,35 @@ static void t_limits_and_sizes_pinned_by_literal(ctest_t *test) {
     CHECK_EQ_U64(test, CHAN_SYNC_RATE_MAX_S, 3600);
     CHECK_EQ_U64(test, CHAN_SYNC_ALERT_STREAK, 5);
     CHECK_EQ_U64(test, CHAN_SYNC_REFRESH_FLOOR_S, 600);
-    CHECK_EQ_U64(test, sizeof(chan_sync_channel), 56);
+    CHECK_EQ_U64(test, sizeof(chan_sync_channel), 184);
     CHECK_EQ_U64(test, sizeof(chan_sync_item), 104);
-    CHECK_EQ_U64(test, sizeof(chan_sync_book), 7576);
+    CHECK_EQ_U64(test, sizeof(chan_sync_book), 9624);
+}
+
+
+static void chan_sync_select_seed_ok(ctest_t *test) {
+    outcall_want want;
+    channels_done_arg arg = {.flags = CHANNELS_DONE_FLAG_EXCHANGED, .remote_id_bytes = 6, .remote_id = "post99"};
+    outcall_done done;
+    CHECK(test, bench_open());
+    CHECK(test, bench_add_channel(3, 3, EDITORIAL_CLASS_LISTING, 0));
+    CHECK(test, bench_set_switch(3, 1));
+    CHECK(test, bench_queue_pub(1, 3, EDITORIAL_MODE_API));
+    CHECK(test, bench_tick(0));
+    CHECK(test, bench_find_output(CHANNELS_OUTCALL_WANT, 0, &want, sizeof want));
+    done = bench_make_done(want.call, 3, 1, OUTCALL_OUTCOME_OK);
+    done = bench_done_with_arg(&done, &arg);
+    CHECK(test, bench_answer(&done));
+}
+
+static void t_selectors_report_last_success_remote_id(ctest_t *test) {
+    const char *remote = NULL;
+    chan_sync_select_seed_ok(test);
+    CHECK_EQ_U64(test, chan_sync_last_success_remote(bench_book(), 3, &remote), 6u);
+    CHECK(test, remote != NULL);
+    if (remote != NULL) CHECK_EQ_MEM(test, remote, 6u, "post99", 6u);
+    CHECK_EQ_U64(test, chan_sync_last_success_remote(bench_book(), 4, &remote), 0u);
+    CHECK(test, remote == NULL);
 }
 
 CTEST_SUITE("chan_sync_select",
@@ -103,4 +130,5 @@ CTEST_SUITE("chan_sync_select",
             {"queue_cap_is_64_and_drops_overflow_visibly", t_queue_cap_is_64_and_drops_overflow_visibly},
             {"backoff_schedule_pinned_by_literal_values", t_backoff_schedule_pinned_by_literal_values},
             {"out_of_range_channel_returns_empty", t_out_of_range_channel_returns_empty},
-            {"limits_and_sizes_pinned_by_literal", t_limits_and_sizes_pinned_by_literal})
+            {"limits_and_sizes_pinned_by_literal", t_limits_and_sizes_pinned_by_literal},
+            {"selectors_report_last_success_remote_id", t_selectors_report_last_success_remote_id})

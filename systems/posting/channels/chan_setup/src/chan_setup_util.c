@@ -141,3 +141,21 @@ void chan_setup_buf_kv(chan_setup_buf *buf, const char *label, uint64_t value) {
     chan_setup_buf_cstr(buf, label);
     chan_setup_buf_u64(buf, value);
 }
+
+void chan_setup_buf_i64(chan_setup_buf *buf, int64_t value) {
+    if (value < 0) {
+        chan_setup_buf_raw(buf, "-", 1u);
+        chan_setup_buf_u64(buf, 0u - (uint64_t)value);
+        return;
+    }
+    chan_setup_buf_u64(buf, (uint64_t)value);
+}
+
+void chan_setup_buf_plain(chan_setup_buf *buf, const char *text, size_t len) {
+    for (size_t idx = 0u; idx < len; idx++) {
+        unsigned char byte = (unsigned char)text[idx];
+        char out_ch = ' ';
+        if (byte >= 0x20u && byte != 0x7Fu) out_ch = text[idx];
+        chan_setup_buf_raw(buf, &out_ch, 1u);
+    }
+}

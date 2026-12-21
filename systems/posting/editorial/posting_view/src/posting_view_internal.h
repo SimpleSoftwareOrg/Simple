@@ -16,12 +16,16 @@
 #include "systems/posting/editorial/posting_view/posting_view.h"
 #include "systems/posting/editorial/posts/posts.h"
 #include "systems/posting/editorial/publications/publications.h"
+#include "systems/posting/editorial/pub_marks/pub_marks.h"
+#include "systems/posting/shared/posting_content/posting_content.h"
 
 typedef struct posting_view_facts {
     const posts_state *posts;
     const publications_book *pubs;
     const drafting_state *drafting;
     const posting_alerts_state *alerts;
+    const pub_marks_state *marks;
+    const posting_content_state *content;
 } posting_view_facts;
 
 typedef struct posting_view_ctx {
@@ -67,6 +71,8 @@ const posts_state *posting_view_read_posts(const ev_view *view);
 const publications_book *posting_view_read_pubs(const ev_view *view);
 const drafting_state *posting_view_read_drafting(const ev_view *view);
 const posting_alerts_state *posting_view_read_alerts(const ev_view *view);
+const pub_marks_state *posting_view_read_marks(const ev_view *view);
+const posting_content_state *posting_view_read_content(const ev_view *view);
 
 unsigned char *posting_view_emit_call_reply(ev_out *out, const call_reply *event, uint32_t tail_bytes);
 unsigned char *posting_view_emit_io_blob_part(ev_out *out, const io_blob_part *event, uint32_t tail_bytes);

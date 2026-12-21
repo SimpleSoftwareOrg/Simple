@@ -110,6 +110,7 @@ static void drive_step(fuzz_cursor *cursor, uint8_t tag) {
 static void check_selectors(const chan_sync_book *book) {
     int64_t ok_time = 0;
     chan_sync_failure fail;
+    const char *remote = NULL;
     (void)chan_sync_need(book, INT64_MIN);
     (void)chan_sync_need(book, (int64_t)BENCH_BASE_TIME_S * 1000000);
     for (uint8_t channel = 0; channel <= 17; channel++) {
@@ -117,6 +118,7 @@ static void check_selectors(const chan_sync_book *book) {
         (void)chan_sync_switch_is_on(book, channel);
         (void)chan_sync_in_flight(book, channel);
         (void)chan_sync_last_success(book, channel, &ok_time);
+        (void)chan_sync_last_success_remote(book, channel, &remote);
         (void)chan_sync_last_failure(book, channel, &fail);
         (void)chan_sync_waiting(book, channel);
     }

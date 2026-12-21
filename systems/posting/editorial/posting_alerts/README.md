@@ -34,7 +34,7 @@ exists.
 | `unknown_gave_up` | 3 | person | publication id | `C.alert` 4 | `E.pub_live`, `E.pub_failed`, `E.pub_waits_person`, `E.post_withdrawn` |
 | `channel_halted` | 4 | person | channel id | `C.alert` 1, 2, 3 | `C.switch_set` on, `E.channel_set` on, `C.ended` 9 |
 | `refresh_failed` | 5 | person | channel id | `C.ended` op 5 result 6 | `C.ended` 9, `C.switch_set` on, `E.channel_set` on |
-| `post_gone` | 6 | person | publication id | `C.alert` 5 | `E.pub_live`, `E.pub_failed`, `E.post_withdrawn`, `C.confirmed` |
+| `post_gone` | 6 | person | publication id | `C.alert` 5 | `E.pub_live`, `E.pub_failed`, `E.post_withdrawn` |
 | `rejected_after` | 7 | person | publication id | `C.alert` 6 | `E.pub_live`, `E.pub_failed`, `E.post_withdrawn` |
 | `manual_pack` | 8 | person | publication id | `A.manual_alerted` | `A.manual_link_recorded`,`A.manual_closed`,`E.pub_live`,`E.pub_failed`,`E.post_withdrawn` |
 | `desk_job` | 9 | info | desk job id | `A.job_opened` | `A.job_reported`, `A.lease_expired` |
@@ -44,6 +44,8 @@ exists.
 `E.`, `C.`, and `A.` stand for the `editorial.`, `channels.`, and `assist.` catalogs. `on` means `enabled = 1`;
 `C.ended` values are the `channels.ended.result` codes.
 
+A later `C.confirmed` (present again) keeps a gone publication's `editorial.pub_marks` mark and its `post_gone` alert
+open until a person acts.
 A channel subject is 16 bytes with the channel number in byte 0 and zeros after. A repeat of the same cause updates
 `last_us` and increments `count` (saturating at `UINT32_MAX`); it never adds a second record. An alert carries no
 post text and no message text.

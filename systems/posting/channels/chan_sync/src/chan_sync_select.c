@@ -31,6 +31,16 @@ bool chan_sync_last_success(const chan_sync_book *book, uint8_t channel, int64_t
     return true;
 }
 
+uint16_t chan_sync_last_success_remote(const chan_sync_book *book, uint8_t channel, const char **out_remote) {
+    const chan_sync_channel *chan = chan_sync_channel_of(book, channel);
+    if (chan == NULL || chan->last_ok_set == 0 || chan->last_ok_remote_bytes > CHANNELS_REMOTE_ID_MAX) {
+        if (out_remote != NULL) *out_remote = NULL;
+        return 0;
+    }
+    if (out_remote != NULL) *out_remote = chan->last_ok_remote_id;
+    return chan->last_ok_remote_bytes;
+}
+
 bool chan_sync_last_failure(const chan_sync_book *book, uint8_t channel, chan_sync_failure *failure) {
     const chan_sync_channel *chan = chan_sync_channel_of(book, channel);
     if (chan == NULL || chan->last_fail_set == 0) return false;

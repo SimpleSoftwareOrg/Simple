@@ -16,8 +16,9 @@ Design notes live in [docs/posting/](../../docs/posting/README.md):
 
 System number 7 (1 `venue`, 2 `money`, 3 `outside`, 4 `front`, 5 `trade`, 6 `house`).
 Subsystems:
-- `editorial` (slot 1) — built: catalog (60 entries), `posts`, `publications`, `schedule`, `editorial_rules`,
-  `drafting`, `posting_ask`, `posting_alerts`, `posting_view`, `posting_setup`, `declare.rows`, `call.unwrap_7`.
+- `editorial` (slot 1) — built: catalog (60 entries), `posts`, `publications`, `pub_marks`, `schedule`,
+  `editorial_rules`, `drafting`, `posting_ask`, `posting_alerts`, `posting_view`, `posting_setup`, `declare.rows`,
+  `call.unwrap_7`.
 - `channels` (slot 2) — built: catalog (26 entries), `chan_sync`, `chan_watch`, `chan_setup`, `outcall.queue`,
   codecs, `declare.rows`, `call.unwrap_7`.
 - `watch` (slot 3) — planned: read-back checks for listing channels.

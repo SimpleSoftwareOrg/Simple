@@ -7,7 +7,7 @@ content handoff by `pub_id` without per-codec stub selectors.
 | Part | Content |
 |---|---|
 | module / selector | `posting.content` (`posting_content_module`) |
-| folds | 18 `editorial.*` entries (posts, pubs, channels, routes, `route_ids_set`, `image_base_set`, `rule_zone_set`) and 6 `posting.foreign` calendar entries |
+| folds | 19 editorial entries (posts, pubs, channels, routes, route ids, image base, rule zone, editors) and 6 foreign calendar entries |
 | formatter | Calls `lib/fmt/post` (`post_pick_images`, `post_format_title`, `post_format_text`) in `src/posting_content_shape.c` |
 
 ## What `posting_content_lookup` returns
@@ -28,12 +28,18 @@ content handoff by `pub_id` without per-codec stub selectors.
   `editorial.rule_zone_set` (UTC offset `0` when unset; `has_end_local = 0` when `end_utc <= start_utc`).
 - Stored lengths exceeding catalog bounds yield empty slices (or zero tickets) without reading out of bounds.
 
+## Roles
+
+`posting_content_role_of` returns the last folded `editorial.posting_editor_set` role for a person (`0` none, `1` reader,
+`2` editor; cap 128 people, last value wins, `role = 0` clears). It lets the channel status tool check reader access.
+
 ## Capacities and eviction
 
 | Table | Cap | Eviction when full |
 |---|---:|---|
 | Posts | 128 | Oldest unpinned `STALE`/`REJECTED`/`WITHDRAWN`, else oldest unpinned post; drops if all pinned |
 | Publications | 128 | Oldest final `FAILED` (`retryable = 0`), else oldest final `LIVE`; drops if none final |
+| Roles | 128 | extra people ignored; `unapplied` increments |
 | Events | 64 | Removed immediately by `calendar.event_removed`; else oldest event not referenced by a post |
 
 ## Limits and failure cases

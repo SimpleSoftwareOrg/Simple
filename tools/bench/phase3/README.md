@@ -146,6 +146,9 @@ its rounds.
   With posting's open-alert list and the `alerts` and `waiting_all` actions (`posting_alerts`, `CLUB_BINDINGS` 80)
   it was written again: 792,240 bytes, 3,928 records (3,927 folded), prefix 516. `small-prev.raw` is now the file
   before it (787,072 bytes, 3,894 records), which this build folds `EVREPLAY_SAME` and refolds `EVHOST_OK`.
+  With the channel `status` action (posting channels tools 4, front actions 199) it was written again: 794,880 bytes,
+  3,945 records (3,944 folded), prefix 517. `small-prev.raw` is now the file before it (792,240 bytes, 3,928 records),
+  which this build folds `EVREPLAY_SAME` and refolds `EVHOST_OK`.
 
 ## Layout
 

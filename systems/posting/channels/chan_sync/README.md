@@ -10,11 +10,11 @@ and handles restarts with calls in flight according to each channel's `outcome_c
 | Part | Content |
 |---|---|
 | module | `channels.sync`; descriptor `chan_sync_module` |
-| selector | `channels.sync` (`chan_sync_book`, 7,576 bytes) |
+| selector | `channels.sync` (`chan_sync_book`, 9,624 bytes) |
 | slots | 0 `editorial.pub_due`, 1 `editorial.channel_desc`, 2 `editorial.channel_set` |
 | handles | `clock.tick`, `outcall.done`, `rt.started`, `channels.switch_set`, slots 0..2 |
 | emits | `channels.started`, `channels.ended`, `channels.check_wanted`, `channels.check_result`, `channels.alert`, `outcall.want`, `clock.wake` |
-| scratch | `CHAN_SYNC_SCRATCH_BYTES` (8,192 bytes) for wake computation |
+| scratch | `CHAN_SYNC_SCRATCH_BYTES` (16,384 bytes) for wake computation |
 
 The module is pure: no allocation, no writable static data, no I/O, and no calls into other modules.
 It never compares channel names or channel numbers; it reads `mode`, `outcome_class`, `service`, `enabled`,
@@ -91,6 +91,8 @@ Because subsystem `channels` may not depend on `editorial` module code, `chan_sy
 - `chan_sync_switch_is_on`: whether the cutover switch is on.
 - `chan_sync_in_flight`: currently active item for a channel (`NULL` when idle).
 - `chan_sync_last_success`: timestamp (UTC seconds) of the last successful call.
+- `chan_sync_last_success_remote`: far-side id bytes of the last successful call (0 and NULL when none; a success
+  without an id clears it, up to 128 bytes).
 - `chan_sync_last_failure`: timestamp, status, result, outcall outcome, and failure streak of the last failure.
 - `chan_sync_waiting`: counts of waiting items (`switch_off`, `halted`, `disabled`, `busy`, `rate_limited`,
   `checking`, `ready`) and primary wait reason.

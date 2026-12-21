@@ -25,7 +25,7 @@ enum {
     CHAN_SYNC_ATTEMPTS = 1,
     CHAN_SYNC_CONTAINER_CAP = 32,
     CHAN_SYNC_REFRESH_FLOOR_S = 600,
-    CHAN_SYNC_SCRATCH_BYTES = 8192
+    CHAN_SYNC_SCRATCH_BYTES = 16384
 };
 
 enum {
@@ -73,7 +73,9 @@ typedef struct chan_sync_channel {
     uint8_t refresh_used;
     uint8_t refresh_pending;
     uint8_t refresh_time_set;
-    uint8_t reserved[3];
+    uint8_t last_ok_remote_bytes;
+    uint8_t reserved[2];
+    char last_ok_remote_id[CHANNELS_REMOTE_ID_MAX];
 } chan_sync_channel;
 
 typedef struct chan_sync_item {
@@ -131,10 +133,10 @@ typedef struct chan_sync_waiting_info {
     chan_sync_wait_reason reason;
 } chan_sync_waiting_info;
 
-_Static_assert(sizeof(chan_sync_channel) == 56, "chan_sync_channel is 56 bytes");
+_Static_assert(sizeof(chan_sync_channel) == 184, "chan_sync_channel is 184 bytes");
 _Static_assert(sizeof(chan_sync_item) == 104, "chan_sync_item is 104 bytes");
-_Static_assert(sizeof(chan_sync_book) == 7576, "chan_sync_book is 7576 bytes");
-_Static_assert(sizeof(chan_sync_state) == 7576, "chan_sync_state is 7576 bytes");
+_Static_assert(sizeof(chan_sync_book) == 9624, "chan_sync_book is 9624 bytes");
+_Static_assert(sizeof(chan_sync_state) == 9624, "chan_sync_state is 9624 bytes");
 _Static_assert(sizeof(chan_sync_failure) == 16, "chan_sync_failure is 16 bytes");
 _Static_assert(sizeof(chan_sync_waiting_info) == 36, "chan_sync_waiting_info is 36 bytes");
 _Static_assert(sizeof(chan_sync_book) <= EV_MAX_STATE_BYTES, "state fits runtime cap");
@@ -147,6 +149,7 @@ const chan_sync_channel *chan_sync_channel_of(const chan_sync_book *book, uint8_
 bool chan_sync_switch_is_on(const chan_sync_book *book, uint8_t channel);
 const chan_sync_item *chan_sync_in_flight(const chan_sync_book *book, uint8_t channel);
 bool chan_sync_last_success(const chan_sync_book *book, uint8_t channel, int64_t *time_utc);
+uint16_t chan_sync_last_success_remote(const chan_sync_book *book, uint8_t channel, const char **out_remote);
 bool chan_sync_last_failure(const chan_sync_book *book, uint8_t channel, chan_sync_failure *out);
 chan_sync_waiting_info chan_sync_waiting(const chan_sync_book *book, uint8_t channel);
 uint32_t chan_sync_backoff_s(uint32_t base_s, uint32_t cap_s, uint8_t count);

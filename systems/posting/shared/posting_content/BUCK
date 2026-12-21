@@ -6,6 +6,7 @@ c_library(
         "src/posting_content_fold.c",
         "src/posting_content_fold_event.c",
         "src/posting_content_glue.c",
+        "src/posting_content_role.c",
         "src/posting_content_select.c",
         "src/posting_content_shape.c",
         "src/posting_content_time.c",

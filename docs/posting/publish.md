@@ -299,3 +299,8 @@ path when `CAN_DELETE = 1`, or asks a person to remove it when `CAN_DELETE = 0`.
   `channels.alert` instead, folded by `posting_alerts` into posting's open list (`systems/posting/channels`).
 - §6: `drafting` and automatic edit/delete calls for live posts with `CAN_EDIT`/`CAN_DELETE` are not built (`systems/posting/editorial`).
 - §8: `tools/postshadow` compares an existing raw log against an export offline; no live cutover wiring exists (`tools/postshadow`).
+- §8: a far-side removed live post is marked `gone` in `pub_marks` (its `publications` record stays `live` with its
+  `remote_id` and address), shown by `where` with its time, kept gone on a later present-again answer, never re-sent,
+  and its alert closes when a person withdraws the post (`systems/posting/editorial/pub_marks`, `posting_alerts`).
+- §4/§7: channel status (`posting_status`) shows each channel's last success time and far-side id and last failure
+  time, class and reason from `chan_sync` selectors (`systems/posting/channels/chan_setup`, `chan_sync`).

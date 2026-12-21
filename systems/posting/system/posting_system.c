@@ -30,6 +30,7 @@
 #include "systems/posting/editorial/posting_view/posting_view.h"
 #include "systems/posting/editorial/posts/posts.h"
 #include "systems/posting/editorial/publications/publications.h"
+#include "systems/posting/editorial/pub_marks/pub_marks.h"
 #include "systems/posting/editorial/schedule/schedule.h"
 #include "systems/posting/foreign/posting_foreign.h"
 #include "systems/posting/shared/posting_content/posting_content.h"
@@ -37,6 +38,7 @@
 static posting_content_state posting_content_shared_state;
 static posts_state posting_posts_state;
 static publications_state posting_publications_state;
+static pub_marks_state posting_pub_marks_state;
 static schedule_state posting_schedule_state;
 static editorial_rules_state posting_rules_state;
 static drafting_state posting_drafting_state;
@@ -361,6 +363,8 @@ static const ev_instance posting_editorial_instances[POSTING_EDITORIAL_INSTANCES
     {.module = &call_7_module, .state = &posting_editorial_call_state, .state_bytes = sizeof posting_editorial_call_state},
     {.module = &posting_setup_module, .state = &posting_editorial_setup_state,
      .state_bytes = sizeof posting_editorial_setup_state},
+    {.module = &pub_marks_module, .state = &posting_pub_marks_state,
+     .state_bytes = sizeof posting_pub_marks_state},
 };
 
 static const ev_instance posting_channels_instances[POSTING_CHANNELS_INSTANCES] = {

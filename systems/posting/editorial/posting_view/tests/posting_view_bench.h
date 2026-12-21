@@ -14,6 +14,8 @@
 #include "systems/posting/editorial/posting_view/posting_view.h"
 #include "systems/posting/editorial/posts/posts.h"
 #include "systems/posting/editorial/publications/publications.h"
+#include "systems/posting/editorial/pub_marks/pub_marks.h"
+#include "systems/posting/shared/posting_content/posting_content.h"
 
 enum {
     POSTING_VIEW_BENCH_AREA = 262144,
@@ -57,6 +59,8 @@ posts_state *posting_view_bench_posts(void);
 publications_book *posting_view_bench_pubs(void);
 drafting_state *posting_view_bench_drafting(void);
 posting_alerts_state *posting_view_bench_alerts(void);
+pub_marks_state *posting_view_bench_marks(void);
+posting_content_state *posting_view_bench_content(void);
 
 void posting_view_bench_id(uint8_t out[EDITORIAL_ID_BYTES], uint8_t tag, uint32_t num);
 void posting_view_bench_hex(const uint8_t *bytes, size_t len, char *out);

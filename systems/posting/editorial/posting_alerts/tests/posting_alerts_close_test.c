@@ -292,6 +292,25 @@ static void t_pub_attention_closes_on_live_failed_withdrawn(ctest_t *test) {
     CHECK_EQ_U64(test, posting_alerts_close_count(POSTING_ALERT_PUB_ATTENTION), 0);
 }
 
+
+static void t_post_gone_stays_open_on_confirmed_and_closes_on_withdraw(ctest_t *test) {
+    uint8_t pub_id[16], post_id[16];
+    channels_alert gone = {.channel = 2u, .reason = 5u};
+    channels_confirmed confirmed = {.channel = 2u};
+    posting_alerts_init(&close_state);
+    posting_alerts_close_id(pub_id, 0x30u, 8u);
+    posting_alerts_close_id(post_id, 0x10u, 8u);
+    memcpy(gone.pub_id, pub_id, 16);
+    memcpy(confirmed.pub_id, pub_id, 16);
+    posting_alerts_close_link_pub(pub_id, post_id, 2u);
+    posting_alerts_close_fold(CHANNELS_ALERT, &gone, sizeof gone, 1000000000);
+    CHECK_EQ_U64(test, posting_alerts_close_count(POSTING_ALERT_POST_GONE), 1);
+    posting_alerts_close_fold(CHANNELS_CONFIRMED, &confirmed, sizeof confirmed, 2000000000);
+    CHECK_EQ_U64(test, posting_alerts_close_count(POSTING_ALERT_POST_GONE), 1);
+    posting_alerts_close_post_withdrawn(post_id);
+    CHECK_EQ_U64(test, posting_alerts_close_count(POSTING_ALERT_POST_GONE), 0);
+}
+
 CTEST_SUITE("posting_alerts_close",
             {"draft_wait_closes_on_approved_stale_rejected_withdrawn",
              t_draft_wait_closes_on_approved_stale_rejected_withdrawn},
@@ -303,4 +322,6 @@ CTEST_SUITE("posting_alerts_close",
             {"manual_pack_closes_on_link_closed_and_publication",
              t_manual_pack_closes_on_link_closed_and_publication},
             {"desk_job_and_stopped_close", t_desk_job_and_stopped_close},
-            {"pub_attention_closes_on_live_failed_withdrawn", t_pub_attention_closes_on_live_failed_withdrawn})
+            {"pub_attention_closes_on_live_failed_withdrawn", t_pub_attention_closes_on_live_failed_withdrawn},
+            {"post_gone_stays_open_on_confirmed_and_closes_on_withdraw",
+             t_post_gone_stays_open_on_confirmed_and_closes_on_withdraw})

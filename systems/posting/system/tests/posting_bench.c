@@ -223,6 +223,12 @@ const publications_book *posting_bench_pubs(const posting_bench *bench) {
     return evplan_state(&bench->plan, 0, sel, &bytes);
 }
 
+const pub_marks_state *posting_bench_marks(const posting_bench *bench) {
+    uint32_t bytes = 0;
+    uint16_t sel = evplan_selector_named(&bench->plan, 0, "editorial.pub_marks");
+    return evplan_state(&bench->plan, 0, sel, &bytes);
+}
+
 const schedule_state *posting_bench_schedule(const posting_bench *bench) {
     uint32_t bytes = 0;
     uint16_t sel = evplan_selector_named(&bench->plan, 0, "editorial.schedule");

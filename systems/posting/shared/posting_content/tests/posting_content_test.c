@@ -345,6 +345,34 @@ static void t_desk_facts_resolves_lang_zone_and_absent_event(ctest_t *test) {
     CHECK_EQ_U64(test, facts.end_local.hour, 3u);
 }
 
+
+static void t_role_fold_sets_updates_clears_and_caps(ctest_t *test) {
+    editorial_posting_editor_set event;
+    memset(&state, 0, sizeof state);
+    memset(&event, 0, sizeof event);
+    event.person = 12u;
+    event.role = POSTING_ROLE_EDITOR;
+    fold_ev(EDITORIAL_POSTING_EDITOR_SET, &event, sizeof event);
+    CHECK_EQ_U64(test, posting_content_role_of(&state, 12u), 2u);
+    event.role = POSTING_ROLE_READER;
+    fold_ev(EDITORIAL_POSTING_EDITOR_SET, &event, sizeof event);
+    CHECK_EQ_U64(test, posting_content_role_of(&state, 12u), 1u);
+    event.role = POSTING_ROLE_NONE;
+    fold_ev(EDITORIAL_POSTING_EDITOR_SET, &event, sizeof event);
+    CHECK_EQ_U64(test, posting_content_role_of(&state, 12u), 0u);
+    event.role = POSTING_ROLE_EDITOR;
+    event.person = 0u;
+    fold_ev(EDITORIAL_POSTING_EDITOR_SET, &event, sizeof event);
+    CHECK_EQ_U64(test, posting_content_counts_of(&state).unapplied, 1u);
+    for (uint32_t person = 1u; person <= 129u; person++) {
+        event.person = person;
+        fold_ev(EDITORIAL_POSTING_EDITOR_SET, &event, sizeof event);
+    }
+    CHECK_EQ_U64(test, posting_content_role_of(&state, 128u), 2u);
+    CHECK_EQ_U64(test, posting_content_role_of(&state, 129u), 0u);
+    CHECK_EQ_U64(test, posting_content_counts_of(&state).unapplied, 2u);
+}
+
 CTEST_SUITE("posting_content",
             {"lookup_requires_image_base", t_lookup_requires_image_base},
             {"tampered_approval_hash_marks_unapproved", t_tampered_approval_hash_marks_unapproved},
@@ -354,4 +382,5 @@ CTEST_SUITE("posting_content",
              t_missing_image_base_prefix_boundary_and_clear},
             {"v2_approval_drops_when_image_url_changes", t_v2_approval_drops_when_image_url_changes},
             {"desk_facts_resolves_lang_zone_and_absent_event",
-             t_desk_facts_resolves_lang_zone_and_absent_event})
+             t_desk_facts_resolves_lang_zone_and_absent_event},
+            {"role_fold_sets_updates_clears_and_caps", t_role_fold_sets_updates_clears_and_caps})

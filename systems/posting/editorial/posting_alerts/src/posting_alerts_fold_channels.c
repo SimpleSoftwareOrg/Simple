@@ -118,5 +118,4 @@ void posting_alerts_list_on_chan_confirmed(posting_alerts_state *state, const ev
         posting_alerts_note_unapplied(state);
         return;
     }
-    posting_alerts_close_subject(state, POSTING_ALERT_POST_GONE, event->pub_id);
 }

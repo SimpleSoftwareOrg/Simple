@@ -9,7 +9,7 @@ It holds no state, performs no I/O, reads no clock, and renders every `editorial
 | module name | `editorial.posting_view`; descriptor `posting_view_module` |
 | handles | `editorial.posting_answered` (96 B fixed + up to 4,096 B tail) |
 | emits | `call.reply` (most 1), `io.blob_part` (most 1), `io.blob_close` (most 1) |
-| reads | `editorial.posts`, `editorial.publications`, `editorial.drafting`, `editorial.posting_alerts` |
+| reads | `editorial.posts`, `editorial.publications`, `editorial.drafting`, `editorial.posting_alerts`, `editorial.pub_marks`, `posting.content` |
 | state | none |
 
 ## Small answers and blob references
@@ -24,7 +24,11 @@ It holds no state, performs no I/O, reads no clock, and renders every `editorial
   When `total > limit` (max 16) or inline bytes exceed 4,096, emits up to
   512 rows (capped at 65,480 bytes) as a blob and replies with `list_blob: <64-hex> bytes=<len>`.
 - `where`: lists channels, post states, publication states, and live addresses for one event, sorted by channel,
-  language, and `post_id`. More than 16 rows or 4,096 bytes moves to `list_blob` (max 512 rows / 65,480 bytes).
+  language, and `post_id`. A live publication whose channel cannot be asked per `posting.content` prints
+  `watch=unwatched (channel cannot be asked)`. A live publication with an `editorial.pub_marks` gone mark prints
+  `gone=1 gone_utc=<seconds>` and keeps its address. A `waits_person` publication prints `reason=<plain words>`
+  (`manual channel`, `unknown unresolved`, `login or challenge`, `auth failed`, `desk content`). More than 16 rows or
+  4,096 bytes moves to `list_blob` (max 512 rows / 65,480 bytes), so the answer stays small with every table full.
 - `alerts`: open alerts newest first with kind, subject, severity, plain reason words, first and last UTC seconds,
   count, and resolving action with its argument by name. Paging uses `offset`/`limit` (1..16); more than 16 rows
   or 4,096 bytes moves to `list_blob` (max 512 rows / 65,480 bytes), never including post or message text.

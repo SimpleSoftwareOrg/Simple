@@ -94,6 +94,8 @@ const dump_new_row dump_new_rows[] = {
     {"editorial.posts", DUMP_NEW_NEW_ONLY, NULL, NULL, "posting", "//systems/posting/editorial/posts:posts_transition_test"},
     {"editorial.publications", DUMP_NEW_NEW_ONLY, NULL, NULL, "posting",
      "//systems/posting/editorial/publications:publications_transition_test"},
+    {"editorial.pub_marks", DUMP_NEW_NEW_ONLY, NULL, NULL, "posting",
+     "//systems/posting/editorial/pub_marks:pub_marks_fold_test"},
     {"editorial.schedule", DUMP_NEW_NEW_ONLY, NULL, NULL, "posting", "//systems/posting/editorial/schedule:schedule_due_test"},
     {"editorial.rules", DUMP_NEW_NEW_ONLY, NULL, NULL, "posting", "//systems/posting/editorial/editorial_rules:rules_time_test"},
     {"editorial.drafting", DUMP_NEW_NEW_ONLY, NULL, NULL, "posting", "//systems/posting/editorial/drafting:drafting_route_test"},

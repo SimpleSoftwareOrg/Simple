@@ -106,12 +106,61 @@ static void t_chan_setup_show_and_table(ctest_t *test) {
     CHECK(test, strstr(chan_act_bench.reply_text, "switch=1") != NULL);
     CHECK(test, strstr(chan_act_bench.reply_text, "route=1") != NULL);
     CHECK(test, strstr(chan_act_bench.reply_text, "ids=1") != NULL);
-    CHECK_EQ_U64(test, chan_setup_tool_table.tool_count, 3);
+    CHECK_EQ_U64(test, chan_setup_tool_table.tool_count, 4);
     CHECK(test, chan_setup_bench_records_valid(&chan_act_bench));
+}
+
+
+static void chan_setup_act_fill_status_channel(uint8_t channel) {
+    chan_sync_channel *sync = &chan_setup_bench_sync()->channels[channel - 1u];
+    chan_setup_bench_seed_ready_channel(channel, channel <= 8u ? channel : 1u, true, true);
+    sync->has_desc = 1u;
+    sync->mode = EDITORIAL_MODE_API;
+    sync->switch_on = 1u;
+    sync->halted = 1u;
+    sync->halt_reason = CHANNELS_ALERT_AUTH_EXPIRED;
+    sync->last_ok_set = 1u;
+    sync->last_ok_utc = 1800000000;
+    sync->last_ok_remote_bytes = 6u;
+    memcpy(sync->last_ok_remote_id, "post99", 6u);
+    sync->last_fail_set = 1u;
+    sync->last_fail_utc = 1800000100;
+    sync->last_fail_result = CHANNELS_RESULT_CONTENT_REFUSED;
+    sync->last_fail_outcome = OUTCALL_OUTCOME_REFUSED;
+    sync->last_fail_status = 422u;
+}
+
+static void t_chan_setup_status_reports_success_failure_and_halt(ctest_t *test) {
+    chan_setup_act_open(test);
+    chan_setup_act_fill_status_channel(1u);
+    CHECK_EQ_I64(test, chan_setup_bench_ask(&chan_act_bench,
+                                            &(chan_setup_bench_call){.tool = 3u, .caller = 1u, .person = 1u,
+                                                                     .args = "{\"channel\":1}"}), EVTEST_OK);
+    CHECK_EQ_U64(test, chan_act_bench.reply_error, 0);
+    CHECK(test, strstr(chan_act_bench.reply_text, "ch=1 mode=api switch=on halted=yes why=authorization expired") != NULL);
+    CHECK(test, strstr(chan_act_bench.reply_text, "ok_utc=1800000000 ok_id=post99") != NULL);
+    CHECK(test, strstr(chan_act_bench.reply_text,
+                       "fail_utc=1800000100 fail_class=content_refused fail_reason=refused fail_status=422") != NULL);
+}
+
+static void t_chan_setup_status_all_channels_fit_and_skip_empty(ctest_t *test) {
+    chan_setup_act_open(test);
+    for (uint8_t channel = 1u; channel <= 16u; channel++) {
+        chan_setup_act_fill_status_channel(channel);
+    }
+    CHECK_EQ_I64(test, chan_setup_bench_ask(&chan_act_bench,
+                                            &(chan_setup_bench_call){.tool = 3u, .caller = 1u, .person = 1u,
+                                                                     .args = "{}"}), EVTEST_OK);
+    CHECK_EQ_U64(test, chan_act_bench.reply_error, 0);
+    CHECK(test, strstr(chan_act_bench.reply_text, "ch=16 mode=api switch=on halted=yes") != NULL);
+    CHECK(test, chan_act_bench.reply_len < 8192u);
+    CHECK(test, strstr(chan_act_bench.reply_text, "token") == NULL);
 }
 
 CTEST_SUITE("chan_setup_actions",
             {"switch_prereqs_and_off", t_chan_setup_switch_prereqs_and_off},
             {"switch_ids_cutover_and_allow", t_chan_setup_switch_ids_cutover_and_allow},
             {"watch_policy_until_and_cap", t_chan_setup_watch_policy_until_and_cap},
-            {"show_and_table", t_chan_setup_show_and_table})
+            {"show_and_table", t_chan_setup_show_and_table},
+            {"status_reports_success_failure_and_halt", t_chan_setup_status_reports_success_failure_and_halt},
+            {"status_all_channels_fit_and_skip_empty", t_chan_setup_status_all_channels_fit_and_skip_empty})

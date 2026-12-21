@@ -7,7 +7,7 @@ content selector `posting.content`. The club application links `posting_system`.
 | Part | Content |
 |---|---|
 | shared (1) | `posting.content` (`posting_content_module`, folding editorial facts/settings and mirrored calendar facts) |
-| subsystem `editorial` (slot 1) | `posts`, `publications`, `schedule`, `editorial_rules`, `drafting`, `posting_ask`, `posting_alerts`, `posting_view`, `declare.rows`, `call.unwrap_7`, `posting_setup` (11 instances; catalog `posting.editorial`, 60 entries, libraries `clock`, `call`, `declare`, `io`) |
+| subsystem `editorial` (slot 1) | 12 instances (catalog `posting.editorial`, 60 entries; libraries `clock`, `call`, `declare`, `io`) |
 | subsystem `channels` (slot 2) | `chan_sync`, `chan_watch`, `outcall.queue`, `telegram`, `viber_request`, `viber_parse`, `facebook`, `instagram_request`, `instagram_parse`, `gbp`, `chan_setup`, `declare.rows`, `call.unwrap_7` (13 instances; catalog `posting.channels`, 26 entries, libraries `clock`, `outcall`, `io`, `call`, `declare`) |
 | subsystem `assist` (slot 4) | `desk_jobs`, `manual`, `desk_ask`, `declare.rows`, `call.unwrap_7`, `desk_setup` (6 instances; catalog `posting.assist`, 21 entries, libraries `clock`, `call`, `declare`) |
 | foreign catalog | `posting.foreign` (7 Venue `calendar` facts, `call.request_7`, `endpoints.verdict`, 4 Venue `people` facts: 13 total) |
@@ -15,12 +15,16 @@ content selector `posting.content`. The club application links `posting_system`.
 | outlets (8) | `editorial.clock.wake`, `channels.clock.wake`, `channels.outcall.request`, `assist.clock.wake`, `editorial.io_blob_part`, `editorial.io_blob_close`, `assist.io_blob_part`, `assist.io_blob_close` |
 | budgets | `step_bytes` 4,194,304, `inbox_bytes` 65,536, `inbox_inputs` 8 |
 
+Editorial instances: `posts`, `publications`, `pub_marks`, `schedule`, `editorial_rules`, `drafting`, `posting_ask`,
+`posting_alerts`, `posting_view`, `declare.rows`, `call.unwrap_7`, `posting_setup`.
+
 ## Wiring
 
 Cross-subsystem reactions follow the `evwire` wake-exception pattern: each receiver folds the foreign
 subsystem's event into a bounded queue and posts its own subsystem's `clock.wake`, then drains on its own
 `clock.tick`.
 
+- `editorial.pub_marks` folds `channels.gone` directly and serves `editorial.pub_marks` (publication gone marks).
 - `editorial.posting_alerts` binds slots 0..10 to `channels.switch_set`, `channels.alert`, `channels.ended`,
   `channels.confirmed`, `assist.manual_opened`, `assist.manual_alerted`, `assist.manual_link_recorded`,
   `assist.manual_closed`, `assist.job_opened`, `assist.job_reported`, and `assist.lease_expired` (fold only),
@@ -69,12 +73,16 @@ subsystem's event into a bounded queue and posts its own subsystem's `clock.wake
   prerequisites and reactor effect, restart replay, and blob reply for long `setup_show`.
 - `tests/posting_alerts_system_test.c` — manual failure and draft alerts raised and closed, and replay rebuilding
   the same alert table.
+- `tests/posting_gone_system_test.c` — a live post, two clean absent checks, its `pub_marks` gone mark, `where`
+  showing it while the publication stays live, no resend on due paths, restart and replay, and the gone alert
+  closed by a person withdraw.
 
 ## Application tool table and routing
 
 - Route Venue `people.added`, `people.email_set`, `people.removed`, and `people.owners_seeded` to `posting.foreign`.
 - Route `channels.call_reply` and `channels.declare_row` to the front/MCP endpoint.
 - Add `posting_setup`, `chan_setup`, and `desk_setup` tool rows, plus `posting_alerts` and `posting_waiting_all`
-  (32 active actions across 3 tools-only subsystem tables: `editorial` tools 0..20, `channels` tools 0..2,
-  `assist` tools 0..7; families and actions live in `front`).
+  (38 active tools across 3 tools-only subsystem tables: `editorial` tools 0..20, `channels` tools 0..3,
+  `assist` tools 0..12; families and actions live in `front`). `posting_status` reports each channel's mode,
+  switch, halt reason, last success time and far-side id, and last failure time, class and reason.
 - Secrets stay in the host secrets store (`lib/drv/secrets`), never in tool arguments.

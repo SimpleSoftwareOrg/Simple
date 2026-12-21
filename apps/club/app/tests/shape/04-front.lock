@@ -248,5 +248,6 @@ declare front 4 1 action 194 posting manual_skip
 declare front 4 1 action 195 posting desk_blob
 declare front 4 1 action 196 posting alerts
 declare front 4 1 action 197 posting waiting_all
+declare front 4 1 action 198 posting status
 declare front 4 1 server 0 simple-club
 declare front 4 1 endpoint 0 /mcp

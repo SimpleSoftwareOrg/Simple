@@ -1,0 +1,54 @@
+#ifndef SYSTEMS_POSTING_EDITORIAL_PUB_MARKS_PUB_MARKS_H
+#define SYSTEMS_POSTING_EDITORIAL_PUB_MARKS_PUB_MARKS_H
+
+#include <stdbool.h>
+#include <stddef.h>
+#include <stdint.h>
+
+#include "lib/rt/evdecl/evdecl.h"
+#include "systems/posting/channels/catalog/channels_catalog.h"
+#include "systems/posting/editorial/catalog/editorial_catalog.h"
+
+enum {
+    PUB_MARKS_CAP = 4096,
+    PUB_MARKS_INDEX_SLOTS = 8192,
+    PUB_MARKS_RECORD_BYTES = 32,
+    PUB_MARKS_STATE_BYTES = 147464,
+    PUB_MARKS_NO_SLOT = 0xFFFF
+};
+
+typedef struct pub_marks_record {
+    uint8_t pub_id[EDITORIAL_ID_BYTES];
+    int64_t gone_utc;
+    uint8_t channel;
+    uint8_t used;
+    uint8_t reserved[6];
+} pub_marks_record;
+
+typedef struct pub_marks_state {
+    pub_marks_record records[PUB_MARKS_CAP];
+    uint16_t index[PUB_MARKS_INDEX_SLOTS];
+    uint32_t count;
+    uint32_t ignored;
+} pub_marks_state;
+
+_Static_assert(sizeof(pub_marks_record) == PUB_MARKS_RECORD_BYTES, "a publication gone mark is 32 bytes");
+_Static_assert(sizeof(pub_marks_state) == PUB_MARKS_STATE_BYTES, "the publication gone book is 147464 bytes");
+_Static_assert(PUB_MARKS_STATE_BYTES <= EV_MAX_STATE_BYTES, "the gone marks fit the runtime cap");
+_Static_assert(PUB_MARKS_INDEX_SLOTS >= 2 * PUB_MARKS_CAP, "the index stays at most half full");
+_Static_assert((PUB_MARKS_INDEX_SLOTS & (PUB_MARKS_INDEX_SLOTS - 1)) == 0, "the index size is a power of two");
+_Static_assert(PUB_MARKS_CAP <= UINT16_MAX, "a gone mark slot fits an index entry");
+
+extern const ev_module pub_marks_module;
+
+void pub_marks_init(pub_marks_state *state);
+bool pub_marks_fold(pub_marks_state *state, const ev_head *head, const void *payload);
+uint32_t pub_marks_count(const pub_marks_state *state);
+uint32_t pub_marks_ignored(const pub_marks_state *state);
+const pub_marks_record *pub_marks_at(const pub_marks_state *state, size_t index);
+const pub_marks_record *pub_marks_find(const pub_marks_state *state, const uint8_t pub_id[EDITORIAL_ID_BYTES],
+                                       uint8_t channel);
+bool pub_marks_gone_utc(const pub_marks_state *state, const uint8_t pub_id[EDITORIAL_ID_BYTES], uint8_t channel,
+                        int64_t *out_utc);
+
+#endif

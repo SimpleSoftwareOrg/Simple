@@ -43,7 +43,38 @@ static void format_where_prefix(posting_view_buf *buf, const posts_entry *entry)
     posting_view_buf_cstr(buf, posting_view_post_state_name(entry->state));
 }
 
-static void format_where_pub(posting_view_buf *buf, const posts_entry *entry,
+static bool view_channel_askable(const posting_view_ctx *ctx, uint8_t channel) {
+    posting_content_channel channel_info;
+    if (!posting_content_channel_of(ctx->facts.content, channel, &channel_info)) return false;
+    if (channel_info.has_desc == 0u) return false;
+    if (channel_info.desc.mode != EDITORIAL_MODE_API) return false;
+    if (channel_info.desc.outcome_class != EDITORIAL_CLASS_LISTING) return false;
+    if (channel_info.desc.service < 1u || channel_info.desc.service > EDITORIAL_SERVICES_MAX) return false;
+    return channel_info.desc.enabled != 0u;
+}
+
+static void format_where_marks(const posting_view_ctx *ctx, posting_view_buf *buf,
+                               const publications_channel_view *item) {
+    int64_t gone_utc = 0;
+    if (item->state == EDITORIAL_PUB_WAITS_PERSON_STATE) {
+        const publications_record *record = publications_by_id(ctx->facts.pubs, item->pub_id);
+        uint8_t reason = record != NULL ? record->reason : 0u;
+        posting_view_buf_cstr(buf, " reason=");
+        posting_view_buf_cstr(buf, posting_alerts_reason_text(POSTING_ALERT_PUB_WAIT, reason));
+        return;
+    }
+    if (item->state != EDITORIAL_PUB_LIVE_STATE) return;
+    if (pub_marks_gone_utc(ctx->facts.marks, item->pub_id, item->channel, &gone_utc)) {
+        posting_view_buf_cstr(buf, " gone=1 gone_utc=");
+        posting_view_buf_i64(buf, gone_utc);
+        return;
+    }
+    if (!view_channel_askable(ctx, item->channel)) {
+        posting_view_buf_cstr(buf, " watch=unwatched (channel cannot be asked)");
+    }
+}
+
+static void format_where_pub(const posting_view_ctx *ctx, posting_view_buf *buf, const posts_entry *entry,
                              const publications_channel_view *item) {
     format_where_prefix(buf, entry);
     if (item == NULL) { posting_view_buf_cstr(buf, " pub=none state=none\n"); return; }
@@ -53,6 +84,7 @@ static void format_where_pub(posting_view_buf *buf, const posts_entry *entry,
     posting_view_buf_cstr(buf, posting_view_pub_state_name(item->state));
     posting_view_buf_cstr(buf, " confirmed=");
     posting_view_buf_u64(buf, item->confirmed);
+    format_where_marks(ctx, buf, item);
     if (item->url.len > 0 && item->url.ptr != NULL) {
         posting_view_buf_cstr(buf, " address=");
         posting_view_buf_plain(buf, item->url.ptr, item->url.len);
@@ -67,11 +99,11 @@ static size_t append_post_pubs(const posting_view_ctx *ctx, const posts_entry *e
     size_t pcount = publications_by_post(ctx->facts.pubs, entry->post_id, ctx->scratch->pub_views,
                                          POSTING_VIEW_INLINE_MAX);
     if (pcount == 0) {
-        if (total < max_rows) format_where_pub(buf, entry, NULL);
+        if (total < max_rows) format_where_pub(ctx, buf, entry, NULL);
         return total + 1u;
     }
     for (size_t idx = 0; idx < pcount && idx < POSTING_VIEW_INLINE_MAX; idx++) {
-        if (total < max_rows) format_where_pub(buf, entry, &ctx->scratch->pub_views[idx]);
+        if (total < max_rows) format_where_pub(ctx, buf, entry, &ctx->scratch->pub_views[idx]);
         total += 1u;
     }
     return total;

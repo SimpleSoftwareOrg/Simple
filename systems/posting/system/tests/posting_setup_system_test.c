@@ -23,7 +23,6 @@
 #include "systems/posting/system/posting_system.h"
 #include "systems/venue/calendar/catalog/calendar_catalog.h"
 #include "systems/venue/people/catalog/people_catalog.h"
-
 enum {
     SETUP_SYS_KINDS = 1024, SETUP_SYS_REFS = 4096, SETUP_SYS_INSTANCES = 128,
     SETUP_SYS_AREA = 8388608, SETUP_SYS_SCRATCH = 524288, SETUP_SYS_RECS = 256,
@@ -322,7 +321,7 @@ static void posting_setup_sys_check_tool_rows(ctest_t *test, const declare_table
     CHECK_EQ_U64(test, editorial->tool_count, 21u);
     CHECK_EQ_U64(test, editorial->action_count, 0u);
     CHECK_EQ_U64(test, editorial->family_count, 0u);
-    CHECK_EQ_U64(test, channels->tool_count, 3u);
+    CHECK_EQ_U64(test, channels->tool_count, 4u);
     CHECK_EQ_U64(test, channels->action_count, 0u);
     CHECK_EQ_U64(test, channels->family_count, 0u);
     CHECK_EQ_U64(test, assist->tool_count, 13u);
@@ -340,6 +339,7 @@ static void posting_setup_sys_check_tool_rows(ctest_t *test, const declare_table
         CHECK_EQ_STR(test, channels->tools[idx].name, chan_setup_tool_rows[idx].name);
         CHECK_EQ_STR(test, assist->tools[idx].name, assist_desk_tool_rows[idx].name);
     }
+    CHECK_EQ_STR(test, channels->tools[3].name, chan_setup_tool_rows[3].name);
     for (uint16_t idx = 0u; idx < 5u; idx++) {
         CHECK_EQ_STR(test, assist->tools[3u + idx].name, desk_setup_tool_rows[idx].name);
     }

@@ -20,6 +20,7 @@
 #include "systems/posting/editorial/posting_alerts/posting_alerts.h"
 #include "systems/posting/editorial/posts/posts.h"
 #include "systems/posting/editorial/publications/publications.h"
+#include "systems/posting/editorial/pub_marks/pub_marks.h"
 #include "systems/posting/editorial/editorial_rules/rules.h"
 #include "systems/posting/editorial/schedule/schedule.h"
 #include "systems/posting/foreign/posting_foreign.h"
@@ -65,6 +66,7 @@ const posting_bench_record *posting_bench_first_kind(const posting_bench *bench,
 
 const posts_state *posting_bench_posts(const posting_bench *bench);
 const publications_book *posting_bench_pubs(const posting_bench *bench);
+const pub_marks_state *posting_bench_marks(const posting_bench *bench);
 const schedule_state *posting_bench_schedule(const posting_bench *bench);
 const rules_state *posting_bench_rules(const posting_bench *bench);
 const drafting_state *posting_bench_drafting(const posting_bench *bench);

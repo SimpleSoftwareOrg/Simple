@@ -8,10 +8,20 @@ static bool valid_channel(uint8_t channel) {
     return channel >= 1 && channel <= CHANNELS_CHANNELS_MAX;
 }
 
-static void record_success(chan_sync_channel *chan, int64_t time_utc) {
+static void record_success(chan_sync_channel *chan, int64_t time_utc, const channels_ended *event, ev_bytes tail) {
+    uint16_t bytes = event->remote_id_bytes;
+    uint32_t narrowed;
+    uint8_t count = 0;
     chan->last_ok_utc = time_utc;
     chan->last_ok_set = 1;
     chan->fail_streak = 0;
+    if (bytes > CHANNELS_REMOTE_ID_MAX) bytes = CHANNELS_REMOTE_ID_MAX;
+    if (tail.len < (uint32_t)bytes) { narrowed = tail.len; memcpy(&bytes, &narrowed, sizeof bytes); }
+    narrowed = bytes;
+    memcpy(&count, &narrowed, sizeof count);
+    chan->last_ok_remote_bytes = count;
+    memset(chan->last_ok_remote_id, 0, sizeof chan->last_ok_remote_id);
+    if (bytes > 0 && tail.bytes != NULL) memcpy(chan->last_ok_remote_id, tail.bytes, bytes);
 }
 
 static void record_failure(chan_sync_channel *chan, int64_t time_utc, const channels_ended *event) {
@@ -198,7 +208,7 @@ void chan_sync_book_on_ended(chan_sync_book *book, const ev_head *head, const ch
     chan_sync_channel *chan;
     if (!valid_channel(event->channel)) return;
     chan = &book->channels[event->channel - 1];
-    if (ended_is_ok(event->result)) record_success(chan, chan_sync_time_utc(head));
+    if (ended_is_ok(event->result)) record_success(chan, chan_sync_time_utc(head), event, tail);
     else if (event->result != CHANNELS_RESULT_QUEUE_BUSY) record_failure(chan, chan_sync_time_utc(head), event);
     if (ended_rearmed_token(event) && chan->refresh_used != 0 && chan->halted == 0) chan->refresh_used = 0;
     index = chan_sync_find_by_pub(book, event->pub_id);

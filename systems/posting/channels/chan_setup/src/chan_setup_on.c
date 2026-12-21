@@ -14,12 +14,14 @@ static const chan_setup_tool_fn CHAN_SETUP_HANDLERS[CHAN_SETUP_TOOL_COUNT] = {
     chan_setup_do_show,
     chan_setup_do_switch,
     chan_setup_do_watch,
+    chan_setup_do_status,
 };
 
 static const uint8_t CHAN_SETUP_KIND_MAP[CHAN_SETUP_TOOL_COUNT] = {
     CHAN_SETUP_SET_SHOW,
     CHAN_SETUP_SET_SWITCH,
     CHAN_SETUP_SET_NONE,
+    CHAN_SETUP_SET_STATUS,
 };
 
 static bool chan_setup_ticket_valid(const call_request *event) {
@@ -74,6 +76,21 @@ static bool chan_setup_check_owner_gate(chan_setup_run *run) {
     return true;
 }
 
+static bool chan_setup_check_status_access(chan_setup_run *run) {
+    uint8_t role;
+    if (run->call->ticket.caller != CALL_CALLER_PERSON || run->call->ticket.person == 0u) {
+        chan_setup_finish_fail(run, CHANNELS_SETUP_OUTCOME_REFUSED, CHAN_SETUP_REASON_CALLER,
+                               "Refused: only an active person may view channel status.\n");
+        return false;
+    }
+    if (chan_setup_is_owner(run->facts.owners, &run->call->ticket)) return true;
+    role = posting_content_role_of(run->facts.content, run->call->ticket.person);
+    if (role >= POSTING_ROLE_READER) return true;
+    chan_setup_finish_fail(run, CHANNELS_SETUP_OUTCOME_REFUSED, CHAN_SETUP_REASON_NOT_OWNER,
+                           "Refused: only an active owner or a posting reader may view channel status.\n");
+    return false;
+}
+
 static bool chan_setup_gate_call(const ev_view *view, chan_setup_run *run) {
     if (!chan_setup_load_facts(view, run->out, run)) {
         chan_setup_finish_fail(run, CHANNELS_SETUP_OUTCOME_REFUSED, CHAN_SETUP_REASON_UNAVAILABLE,
@@ -86,6 +103,7 @@ static bool chan_setup_gate_call(const ev_view *view, chan_setup_run *run) {
         return false;
     }
     run->setting = CHAN_SETUP_KIND_MAP[run->action];
+    if (run->action == CHAN_SETUP_TOOL_STATUS) return chan_setup_check_status_access(run);
     return chan_setup_check_owner_gate(run);
 }
 

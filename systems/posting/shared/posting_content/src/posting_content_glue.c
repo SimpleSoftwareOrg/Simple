@@ -177,6 +177,12 @@ static void posting_content_book_thunk_eimg(void *state, const ev_head *head, co
     posting_content_book_on_eimg(state, head, &event, tail);
 }
 
+static void posting_content_book_thunk_role(void *state, const ev_head *head, const unsigned char *payload) {
+    editorial_posting_editor_set event;
+    memcpy(&event, payload, sizeof event);
+    posting_content_book_on_role(state, head, &event);
+}
+
 static const ev_fold posting_content_book_folds[] = {
     {.kind = EDITORIAL_POST_DRAFTED, .least = sizeof(editorial_post_drafted),
      .entry = &editorial_post_drafted_entry, .fold = posting_content_book_thunk_draft},
@@ -202,6 +208,8 @@ static const ev_fold posting_content_book_folds[] = {
      .entry = &editorial_pub_unknown_entry, .fold = posting_content_book_thunk_punk},
     {.kind = EDITORIAL_PUB_WAITS_PERSON, .least = sizeof(editorial_pub_waits_person),
      .entry = &editorial_pub_waits_person_entry, .fold = posting_content_book_thunk_pwait},
+    {.kind = EDITORIAL_POSTING_EDITOR_SET, .least = sizeof(editorial_posting_editor_set),
+     .entry = &editorial_posting_editor_set_entry, .fold = posting_content_book_thunk_role},
     {.kind = EDITORIAL_CHANNEL_SET, .least = sizeof(editorial_channel_set),
      .entry = &editorial_channel_set_entry, .fold = posting_content_book_thunk_cset},
     {.kind = EDITORIAL_CHANNEL_DESC, .least = sizeof(editorial_channel_desc),

@@ -356,6 +356,13 @@ MCP calls hitting any cap return a structured error naming the limit (`posts lis
 ## Built so far and open gaps
 
 - §2: `posting.answered` MCP reply envelope is not built (`systems/posting/editorial/catalog`).
+- §3/§8: `pub_marks` marks a live publication `gone` from `channels.gone` (the publication stays `live` with its
+  `remote_id` and address), refuses every later due path, and keeps the mark on a later `channels.confirmed`; the
+  `post_gone` alert is raised once and closes when a person withdraws the post (`systems/posting/editorial/pub_marks`,
+  `posting_alerts`).
+- §7: `where` prints live addresses, `watch=unwatched (channel cannot be asked)`, `gone=1 gone_utc=...` and plain
+  wait reasons; the `posting` action `status` prints each channel's mode, switch, halt reason, last success time and
+  far-side id, and last failure time, class and reason (`posting_view`, `chan_setup`, `chan_sync`).
 - §2: `editorial.post_missed` and `editorial.missed_limit_set` exist (default 21,600 s, bounds 60..604,800 s)
   (`systems/posting/editorial/schedule`).
 - §4: `drafting` and shared selector `posting.venue` are not built; `editorial.route_set` is not folded by any module (`systems/posting/editorial`).

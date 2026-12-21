@@ -424,6 +424,8 @@ const declare_action front_actions[FRONT_ACTIONS] = {
      .summary = "List open posting alerts newest first with kind, subject, reason, times and resolving action."},
     {.family = "posting", .name = "waiting_all", .tool = "posting_waiting_all",
      .summary = "Summarize counts, oldest age and resolving action for everything waiting for a person."},
+    {.family = "posting", .name = "status", .tool = "posting_status",
+     .summary = "Show each channel's mode, switch, halt reason, last success and last failure."},
 };
 
 const declare_endpoint front_endpoints[FRONT_ENDPOINTS] = {

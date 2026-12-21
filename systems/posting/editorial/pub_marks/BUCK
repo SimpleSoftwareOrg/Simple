@@ -1,0 +1,34 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "pub_marks",
+    srcs = glob(["src/*.c"]),
+    headers = ["pub_marks.h"] + glob(["src/*.h"]),
+    deps = [
+        "//lib/rt/evcontract:evcontract",
+    ],
+    exported_deps = [
+        "//lib/rt/evdecl:evdecl",
+        "//systems/posting/channels/catalog:catalog",
+        "//systems/posting/editorial/catalog:catalog",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_test(
+    name = "pub_marks_fold_test",
+    srcs = ["tests/pub_marks_fold_test.c"],
+    deps = [":pub_marks"],
+)
+
+c_test(
+    name = "pub_marks_select_test",
+    srcs = ["tests/pub_marks_select_test.c"],
+    deps = [":pub_marks"],
+)
+
+c_fuzz(
+    name = "pub_marks_fuzz",
+    srcs = ["tests/pub_marks_fuzz.c"],
+    deps = [":pub_marks"],
+)

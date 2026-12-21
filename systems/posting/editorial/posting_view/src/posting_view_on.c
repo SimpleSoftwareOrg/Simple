@@ -29,11 +29,13 @@ static bool load_view_facts(const ev_view *view, ev_out *out, posting_view_ctx *
         .pubs = posting_view_read_pubs(view),
         .drafting = posting_view_read_drafting(view),
         .alerts = posting_view_read_alerts(view),
+        .marks = posting_view_read_marks(view),
+        .content = posting_view_read_content(view),
     };
     if (ctx->scratch == NULL || scratch_bytes < sizeof *ctx->scratch) return false;
     if (ctx->tail.len != ctx->answer->tail_bytes) return false;
     return ctx->facts.posts != NULL && ctx->facts.pubs != NULL && ctx->facts.drafting != NULL &&
-           ctx->facts.alerts != NULL;
+           ctx->facts.alerts != NULL && ctx->facts.marks != NULL && ctx->facts.content != NULL;
 }
 
 static void send_refusal(const posting_view_ctx *ctx) {
