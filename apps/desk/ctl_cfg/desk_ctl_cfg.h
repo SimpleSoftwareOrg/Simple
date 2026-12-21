@@ -52,7 +52,8 @@ typedef enum desk_ctl_stat_rc {
     DESK_CTL_STAT_SYMLINK,
     DESK_CTL_STAT_NOT_REGULAR,
     DESK_CTL_STAT_PERM,
-    DESK_CTL_STAT_IO
+    DESK_CTL_STAT_IO,
+    DESK_CTL_STAT_SOCKET
 } desk_ctl_stat_rc;
 
 typedef struct desk_ctl_stat_info {

@@ -53,6 +53,12 @@ All arguments are validated before any directory or file is opened.
    - `console_landmark SITE_ID PLAYBOOK_SHA256HEX CODE`
    - `input_caps ACTIONS RUNS SUBMITS`, `input_frame W H`, `input_seed SEED`, `screen_size W H`
 5. Start `desk_worker serve` with `--settings`, `--status`, and `--spool`.
+   Before any directory, file, or event log opens, the worker checks `--socket` and `--lock`. A missing path is
+   allowed. A `--socket` path that is a symlink, not a Unix socket, or has any mode bit in `0007` is refused with
+   `desk_worker: socket symlink`, `desk_worker: socket not a socket`, or `desk_worker: socket open to others`.
+   A `--lock` path that is a symlink, not a regular file, or has any mode bit in `0007` is refused with
+   `desk_worker: lock symlink`, `desk_worker: lock not a regular file`, or `desk_worker: lock open to others`.
+   A refusal prints that one line on standard error, exits `1`, and opens no event log.
    The worker checks owner, mode, and symlink status on every file. A bad file changes nothing, increments
    `settings_errors`, and records `settings_error_line` and `settings_error_reason` in status.
    Valid files emit only entries that differ from current selector state. Restarting adds no duplicate entry.
@@ -108,8 +114,10 @@ All arguments are validated before any directory or file is opened.
     `image_1..image_4` files with mode `0640` and is emptied on run end, start, and before each claim.
   - Credentials file (`--credentials`): `desk-app:desk-app`, `0400` in a `0700` directory; holds only the club
     identity secret and verifier key (no site credentials).
-  - QMP socket (`--socket`): `desk-vm:desk-qmp`, `0660`, Unix domain socket only.
-  - Console lock file (`--lock`): `desk-console:desk-lock`, `0640`; probed with `lstat` only (never opened).
+  - QMP socket (`--socket`): `desk-vm:desk-qmp`, `0660`, Unix domain socket only; checked at start for not symlink,
+    socket type, and no mode bits in `0007`.
+  - Console lock file (`--lock`): `desk-console:desk-lock`, `0640`; probed with `lstat` only (never opened);
+    checked at start for not symlink, regular file, and no mode bits in `0007`.
   - Net-counter directory: root-owned `/run/desk-net`, `0755`; file `refused`, `0644`, written atomically by
     `/usr/local/libexec/desk-net-counter` (mode `0755`, installed with the generated `desk-net-counter.service`
     and `desk-net-counter.timer` units) every `60` s. The desk user only reads it.

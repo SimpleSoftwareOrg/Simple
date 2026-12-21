@@ -91,45 +91,6 @@ static int64_t desk_root_refuse_mkdir(void *context, const char *path, unsigned 
     return -1;
 }
 
-static desk_ctl_stat_rc desk_root_map_lstat(posix_fs_lstat_rc status) {
-    if (status == POSIX_FS_LSTAT_MISSING) return DESK_CTL_STAT_MISSING;
-    if (status == POSIX_FS_LSTAT_REGULAR) return DESK_CTL_STAT_REGULAR;
-    if (status == POSIX_FS_LSTAT_SYMLINK) return DESK_CTL_STAT_SYMLINK;
-    if (status == POSIX_FS_LSTAT_PERM) return DESK_CTL_STAT_PERM;
-    return DESK_CTL_STAT_IO;
-}
-
-static desk_ctl_stat_rc desk_root_stat_entry(const char *path, desk_ctl_stat_info *out_info) {
-    struct stat info;
-    if (stat(path, &info) != 0) {
-        if (errno == ENOENT) return DESK_CTL_STAT_MISSING;
-        if (errno == EACCES || errno == EPERM) return DESK_CTL_STAT_PERM;
-        return DESK_CTL_STAT_IO;
-    }
-    if (!S_ISDIR(info.st_mode) && !S_ISREG(info.st_mode)) return DESK_CTL_STAT_NOT_REGULAR;
-    out_info->owner_uid = (uint32_t)info.st_uid;
-    out_info->mode = (uint32_t)(info.st_mode & 07777u);
-    out_info->mtime_sec = (int64_t)info.st_mtime;
-    out_info->size = info.st_size >= 0 ? (uint64_t)info.st_size : 0u;
-    return S_ISDIR(info.st_mode) ? DESK_CTL_STAT_DIR : DESK_CTL_STAT_REGULAR;
-}
-
-static desk_ctl_stat_rc desk_root_stat_probe(void *context, const char *path,
-                                             desk_ctl_stat_info *out_info) {
-    posix_fs_lstat_info linfo;
-    posix_fs_lstat_rc status;
-    (void)context;
-    if (out_info == NULL || path == NULL || path[0] == '\0') return DESK_CTL_STAT_IO;
-    memset(out_info, 0, sizeof *out_info);
-    status = posix_fs_lstat(path, &linfo);
-    if (status == POSIX_FS_LSTAT_REGULAR || status == POSIX_FS_LSTAT_NOT_REGULAR) {
-        return desk_root_stat_entry(path, out_info);
-    }
-    return desk_root_map_lstat(status);
-}
-
-static const desk_ctl_stat_ops desk_root_stat_ops = {.probe = desk_root_stat_probe};
-
 static posix_fs_t *desk_root_fs_slot(desk_root_prod *prod, uint8_t place,
                                      const posix_fs_sys_t **sys) {
     *sys = &posix_fs_sys_libc;
@@ -370,13 +331,8 @@ desk_app_rc desk_root_open_app(desk_root_world *world, desk_app *app, desk_app_m
     return DESK_APP_OK;
 }
 
-int32_t desk_root_run(desk_root_world *world, desk_app *app, desk_app_memory *memory,
-                      const desk_root_settings *settings) {
-    desk_app_rc status = desk_root_open_app(world, app, memory, settings);
-    if (status != DESK_APP_OK) {
-        desk_root_say_msg(world, true, "desk_worker: failed to start");
-        return DESK_ROOT_EXIT_FAILED;
-    }
+static int32_t desk_root_run_turns(desk_root_world *world, desk_app *app,
+                                   const desk_root_settings *settings) {
     (void)desk_root_open_ctl(world, app, &desk_prod.ctl, settings);
     while (!world->stopping(world->context)) {
         desk_app_rc turn_rc = desk_root_turn_ctl(app, &desk_prod.ctl);
@@ -390,6 +346,19 @@ int32_t desk_root_run(desk_root_world *world, desk_app *app, desk_app_memory *me
     desk_app_stop(app);
     world->close_places(world->context);
     return DESK_ROOT_EXIT_OK;
+}
+
+int32_t desk_root_run(desk_root_world *world, desk_app *app, desk_app_memory *memory,
+                      const desk_root_settings *settings) {
+    desk_app_rc status;
+    int32_t mode_rc = desk_root_check_modes(world, settings);
+    if (mode_rc != DESK_ROOT_EXIT_OK) return mode_rc;
+    status = desk_root_open_app(world, app, memory, settings);
+    if (status != DESK_APP_OK) {
+        desk_root_say_msg(world, true, "desk_worker: failed to start");
+        return DESK_ROOT_EXIT_FAILED;
+    }
+    return desk_root_run_turns(world, app, settings);
 }
 
 static bool desk_root_init_https(desk_root_prod *prod) {
@@ -416,7 +385,7 @@ static void desk_root_bind_prod_min(desk_root_prod *prod) {
         .context = prod, .open_place = desk_root_open_place, .close_places = desk_root_close_places,
         .say = desk_root_say, .stopping = desk_root_stopping, .mono = posix_clock_port(&prod->clock),
         .wall = posix_wall_port(&prod->clock), .random = prand_port(),
-        .ctl_stat = {.ops = &desk_root_stat_ops, .context = NULL}};
+        .ctl_stat = desk_root_stat_port()};
 }
 
 static void desk_root_bind_prod(desk_root_prod *prod, const char *lock_buf) {
