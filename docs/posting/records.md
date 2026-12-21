@@ -1,6 +1,6 @@
 # Posting system: records and vocabulary
 
-*2026-12-20 · status: partially built (see end of note)*
+*2026-12-20 · status: mostly built; see end of note for open gaps*
 
 `systems/posting` announces a venue's calendar events on outside channels. It reads calendar facts through a local
 selector copy and never changes calendar state. All outside calls use the existing `outcall.queue` and HTTPS driver
@@ -360,6 +360,7 @@ MCP calls hitting any cap return a structured error naming the limit (`posts lis
 
 ## Built so far and open gaps
 
+
 - §2: `posting.answered` MCP reply envelope is not built (`systems/posting/editorial/catalog`).
 - §3/§8: `pub_marks` marks a live publication `gone` from `channels.gone` (the publication stays `live` with its
   `remote_id` and address), refuses every later due path, and keeps the mark on a later `channels.confirmed`; the
@@ -370,10 +371,11 @@ MCP calls hitting any cap return a structured error naming the limit (`posts lis
   far-side id, and last failure time, class and reason (`posting_view`, `chan_setup`, `chan_sync`).
 - §2: `editorial.post_missed` and `editorial.missed_limit_set` exist (default 21,600 s, bounds 60..604,800 s)
   (`systems/posting/editorial/schedule`).
-- §4: `drafting` and shared selector `posting.venue` are not built; `editorial.route_set` is not folded by any module (`systems/posting/editorial`).
+- §4: `drafting` and shared selector `posting.content` are built; `editorial.route_set` is folded by
+  `posting_content` (`systems/posting/editorial/drafting`, `systems/posting/shared/posting_content`).
 - §6: `posting_system` wires `editorial`, `channels`, and `assist`, including `outcall.queue`, `posting_ask`,
-  `posting_alerts`, `posting_view`, `declare.rows`, and `call.unwrap_7`; `watch` (slot 3) is still not built
-  (`systems/posting/system`).
+  `posting_alerts`, `posting_view`, `declare.rows`, and `call.unwrap_7`; `chan_watch` lives in `channels`
+  (`systems/posting/system`, `systems/posting/channels/chan_watch`).
 - §6: `apps/club` links `posting_system` and serves the MCP tool `posting`, including `alerts`, `waiting_all`,
   and `clear` (`systems/posting/system`).
 - §7: posting keeps its own bounded open-alert list (`posting_alerts`, cap 512) with `alerts` and `waiting_all`;

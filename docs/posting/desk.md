@@ -1,6 +1,6 @@
 # Posting desk: boundary, kiosk, and stop rules
 
-*Design note for issue 341 · status: `systems/desk` modules, `lib/io/qmp`, and `lib/sim/qmpsim` exist; no `apps/desk` app yet*
+*Design note for issue 341 · status: `systems/desk`, `apps/desk`, `lib/drv/guestmon`, `lib/io/qmp`, and `lib/sim/qmpsim` exist; see end for gaps*
 
 A **post** is what will be said about one calendar event on one channel, approved by a person.
 A **publication** is one attempt to put an approved post on one channel.
@@ -293,11 +293,16 @@ Replaying the event log after a sweep rebuilds the same index and reports remove
 
 ## Built so far and open gaps
 
-- §1: no `apps/desk` composition root, sequencer, blob driver, console-lock probe, HTTPS/MCP client, or vision client exists (`systems/desk`).
+
+- §1: `systems/desk` (`guest`, `work`, `system`), `apps/desk` (`app`, `ctl`, `ctl_cfg`, `root`/`desk_worker`),
+  `lib/drv/guestmon`, `lib/drv/consolelock`, `lib/io/qmp`, and `lib/sim/qmpsim` are built; no production verifier
+  codec/service, guest VM start/stop lifecycle, or club-side image answer is built (`apps/desk`).
 - §7: `desk_jobs` sets `pub_live.confirmed = 1` on a worker `live` report and uses `EDITORIAL_UNKNOWN_LOST` (2)
   for `unknown` (`systems/posting/assist/desk_jobs`).
-- §9: `work.site_rest` applies fixed `warning_rest_s` (default 86,400 s, bounds 3,600..2,592,000 s) without doubling on repeat (`systems/desk/work/site_rest`).
-- §9: `work.site_rest` keys sites by `playbook_hash` (32 B) because `work.run_wanted` carries only 16-bit `site_id` (`systems/desk/work/site_rest`).
+- §9: `work.site_rest` doubles the warning rest on a repeat warning within 7 days up to the 30-day cap and applies
+  `warning_rest_s` (default 86,400 s, bounds 3,600..2,592,000 s) otherwise (`systems/desk/work/site_rest`).
+- §9: `work.site_rest` keys sites by the 16-bit `site_id` encoded little-endian in bytes `0..1` of `site_key`
+  (`systems/desk/work/site_rest`).
 - §5/§8: the club's open desk-stop alert is one record per `(site_id, reason)` (site mapped by `assist.desk_site_set`,
   defaulting to the channel), shown by `where` and per site in `waiting_all`, and closed by the approver posting
   action `clear` (`editorial.desk_cleared`), in addition to the desk's own clear spool (`posting_alerts`,

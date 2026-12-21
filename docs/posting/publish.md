@@ -1,6 +1,6 @@
 # Posting publish effect, unknown outcomes, and cutover
 
-*Design note for issue 329 · status: `chan_sync`, `chan_watch`, and codecs exist; not wired into `posting_system` yet*
+*Design note for issue 329 · status: `chan_sync`, `chan_watch`, codecs, and `outcall.queue` are wired into `posting_system`; see end for gaps*
 
 This note describes how `systems/posting` publishes an approved post over an API channel, handles unknown outcomes,
 tells rate limits from content refusals, edits or deletes live posts, and cuts over from an earlier publisher.
@@ -294,11 +294,13 @@ path when `CAN_DELETE = 1`, or asks a person to remove it when `CAN_DELETE = 0`.
 
 ## Built so far and open gaps
 
-- §1: `channels` (`chan_sync`, `chan_watch`, codecs, `outcall.queue`) is not wired into `posting_system` yet (`systems/posting/system`).
+
+- §1: `channels` (`chan_sync`, `chan_watch`, codecs, `outcall.queue`) is wired into `posting_system`
+  (`systems/posting/system`, `systems/posting/channels`).
 - §5: `notify.raise` `0x0B01` is not emitted on queue saturation; `chan_sync` and `chan_watch` emit
   `channels.alert` instead, folded by `posting_alerts` into posting's open list (`systems/posting/channels`).
-- §6: live-post follow is built: `drafting` emits attention for changed, removed, or cancelled live publications
-  (not hidden); `pub_follow` marks the post stale and emits `edit_wanted` revision + 1, approval of a later revision
+- §6: live-post follow is built: `drafting` emits attention for changed, removed, cancelled, or hidden live
+  publications; `pub_follow` marks the post stale and emits `edit_wanted` revision + 1, approval of a later revision
   edits a live publication through `CAN_EDIT` and `remote_id` or publishes anew with an alert; withdrawal, removal,
   or cancellation deletes every live publication through `CAN_DELETE` and `remote_id` or alerts. `chan_sync` runs
   the edit/delete calls, treats a 404 delete as success, never repeats an `unknown` outcome, and `where` shows
