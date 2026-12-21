@@ -33,7 +33,7 @@ static void posting_setup_store_email(posting_setup_person *record, int64_t time
     if (!posting_setup_newest(record, POSTING_SETUP_HAS_EMAIL, &record->email_us, time_us)) return;
     memset(record->email, 0, POSTING_SETUP_EMAIL_MAX);
     if (count > 0u) memcpy(record->email, bytes, count);
-    (void)posting_setup_narrow_u8(count, &len);
+    (void)posting_values_narrow_u8(count, &len);
     record->email_bytes = len;
 }
 
@@ -78,17 +78,12 @@ void posting_setup_owners_on_removed(void *raw_state, const ev_head *head, const
     posting_setup_store_active(record, head->time_us, 0u);
 }
 
-static bool posting_setup_owner_len_ok(uint8_t count, const uint8_t *lens, uint32_t idx) {
-    if (idx < count) return lens[idx] >= POSTING_SETUP_OWNER_EMAIL_MIN && lens[idx] <= POSTING_SETUP_EMAIL_MAX;
-    return lens[idx] == 0u;
-}
-
 static bool posting_setup_owners_valid(const people_owners_seeded *event, const uint8_t *lens, ev_bytes tail) {
     uint32_t sum = 0u;
     if (event->count > POSTING_SETUP_OWNERS_CAP || (tail.bytes == NULL && tail.len != 0u)) return false;
-    if (!posting_setup_all_zero(event->reserved, sizeof event->reserved)) return false;
+    if (!posting_values_all_zero(event->reserved, sizeof event->reserved)) return false;
     for (uint32_t idx = 0u; idx < POSTING_SETUP_OWNERS_CAP; idx++) {
-        if (!posting_setup_owner_len_ok(event->count, lens, idx)) return false;
+        if (!posting_values_owner_len_ok(event->count, lens, idx)) return false;
         sum += lens[idx];
     }
     return sum == tail.len;
@@ -129,7 +124,7 @@ static bool posting_setup_audit_valid(const editorial_setup_audited *event) {
     if (event->outcome < EDITORIAL_SETUP_OUTCOME_ALLOWED || event->outcome > EDITORIAL_SETUP_OUTCOME_INVALID) {
         return false;
     }
-    return event->reason <= POSTING_REASON_MAX && posting_setup_all_zero(event->reserved, sizeof event->reserved);
+    return event->reason <= POSTING_REASON_MAX && posting_values_all_zero(event->reserved, sizeof event->reserved);
 }
 
 void posting_setup_owners_on_audited(void *raw_state, const ev_head *head, const editorial_setup_audited *event) {
@@ -145,30 +140,10 @@ void posting_setup_owners_on_audited(void *raw_state, const ev_head *head, const
     if (state->audit_total < UINT32_MAX) state->audit_total += 1u;
 }
 
-static unsigned char posting_setup_lower_byte(const char *text, size_t pos) {
-    unsigned char byte = 0u;
-    memcpy(&byte, text + pos, 1u);
-    if (byte >= 'A' && byte <= 'Z') {
-        uint32_t lowered = (uint32_t)byte + 32u;
-        memcpy(&byte, &lowered, 1u);
-    }
-    return byte;
-}
-
-static bool posting_setup_same_email(const char *left, uint32_t left_len, const char *right, uint32_t right_len) {
-    if (left_len != right_len || left_len < POSTING_SETUP_OWNER_EMAIL_MIN || left_len > POSTING_SETUP_EMAIL_MAX) {
-        return false;
-    }
-    for (size_t pos = 0u; pos < left_len; pos++) {
-        if (posting_setup_lower_byte(left, pos) != posting_setup_lower_byte(right, pos)) return false;
-    }
-    return true;
-}
-
 static bool posting_setup_matches_seeded(const posting_setup_state *state, const posting_setup_person *person) {
     for (uint32_t idx = 0u; idx < state->owner_count && idx < POSTING_SETUP_OWNERS_CAP; idx++) {
         const char *owner = state->owner_emails + (size_t)idx * POSTING_SETUP_EMAIL_MAX;
-        if (posting_setup_same_email(owner, state->owner_bytes[idx], person->email, person->email_bytes)) return true;
+        if (posting_values_same_email(owner, state->owner_bytes[idx], person->email, person->email_bytes)) return true;
     }
     return false;
 }
@@ -185,7 +160,7 @@ static bool posting_setup_fold_seeded(posting_setup_state *state, const ev_head 
     people_owners_seeded item;
     uint32_t fixed = 0u;
     if (head->kind != POSTING_FOREIGN_PEOPLE_OWNERS_SEEDED || head->len < sizeof item) return false;
-    (void)posting_setup_narrow_u32(sizeof item, &fixed);
+    (void)posting_values_narrow_u32(sizeof item, &fixed);
     memcpy(&item, bytes, sizeof item);
     posting_setup_owners_on_owners_seeded(state, head, &item, (ev_bytes){bytes + fixed, head->len - fixed, 0u});
     return true;
@@ -195,14 +170,14 @@ static bool posting_setup_fold_tailed(posting_setup_state *state, const ev_head 
     uint32_t fixed = 0u;
     if (head->kind == POSTING_FOREIGN_PEOPLE_ADDED && head->len >= sizeof(people_added)) {
         people_added item;
-        (void)posting_setup_narrow_u32(sizeof item, &fixed);
+        (void)posting_values_narrow_u32(sizeof item, &fixed);
         memcpy(&item, bytes, sizeof item);
         posting_setup_owners_on_added(state, head, &item, (ev_bytes){bytes + fixed, head->len - fixed, 0u});
         return true;
     }
     if (head->kind == POSTING_FOREIGN_PEOPLE_EMAIL_SET && head->len >= sizeof(people_email_set)) {
         people_email_set item;
-        (void)posting_setup_narrow_u32(sizeof item, &fixed);
+        (void)posting_values_narrow_u32(sizeof item, &fixed);
         memcpy(&item, bytes, sizeof item);
         posting_setup_owners_on_email_set(state, head, &item, (ev_bytes){bytes + fixed, head->len - fixed, 0u});
         return true;

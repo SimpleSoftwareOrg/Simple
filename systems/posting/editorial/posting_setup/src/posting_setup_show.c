@@ -68,7 +68,7 @@ static void posting_setup_show_routes(posting_setup_buf *buf, const posting_cont
 static void posting_setup_show_rule_terms(posting_setup_buf *buf, const rules_state *rules, uint8_t digest[32]) {
     for (uint32_t idx = 0u; idx < RULES_TERMS_MAX; idx++) {
         if (rules->terms[idx].used != 1u || rules->terms[idx].length > RULES_TERM_BYTES_MAX) continue;
-        posting_setup_hash_bytes(rules->terms[idx].bytes, rules->terms[idx].length, digest);
+        posting_values_hash_bytes(rules->terms[idx].bytes, rules->terms[idx].length, digest);
         posting_setup_buf_cstr(buf, "  term_sha256="); posting_setup_buf_hex(buf, digest, 8u); posting_setup_buf_raw(buf, "\n", 1u);
     }
 }
@@ -95,7 +95,7 @@ static void posting_setup_show_limits(posting_setup_buf *buf, const posting_setu
     posting_setup_buf_kv(buf, " planning_window_days=", drafting_window_days(facts->drafting));
     posting_setup_buf_cstr(buf, " image_base=");
     if (content->has_image_base != 0u && content->image_base_bytes <= POSTING_CONTENT_IMAGE_BASE_MAX) {
-        posting_setup_hash_bytes(content->image_base, content->image_base_bytes, digest);
+        posting_values_hash_bytes(content->image_base, content->image_base_bytes, digest);
         posting_setup_buf_cstr(buf, "set sha256=");
         posting_setup_buf_hex(buf, digest, EDITORIAL_HASH_BYTES);
     } else {
@@ -121,17 +121,13 @@ static void posting_setup_show_access(posting_setup_buf *buf, const posting_ask_
     }
 }
 
-static bool posting_setup_want_section(uint8_t section, uint8_t target) {
-    return section == EDITORIAL_SETUP_SECTION_ALL || section == target;
-}
-
 static void posting_setup_fill_show(posting_setup_buf *buf, uint8_t section, const posting_setup_facts *facts,
                                     uint8_t digest[32]) {
-    if (posting_setup_want_section(section, EDITORIAL_SETUP_SECTION_CHANNELS)) posting_setup_show_channels(buf, facts->content);
-    if (posting_setup_want_section(section, EDITORIAL_SETUP_SECTION_ROUTES)) posting_setup_show_routes(buf, facts->content);
-    if (posting_setup_want_section(section, EDITORIAL_SETUP_SECTION_RULES)) posting_setup_show_rules(buf, facts->rules, digest);
-    if (posting_setup_want_section(section, EDITORIAL_SETUP_SECTION_LIMITS)) posting_setup_show_limits(buf, facts, digest);
-    if (posting_setup_want_section(section, EDITORIAL_SETUP_SECTION_ACCESS)) posting_setup_show_access(buf, facts->access);
+    if (posting_values_want_section(section, EDITORIAL_SETUP_SECTION_CHANNELS)) posting_setup_show_channels(buf, facts->content);
+    if (posting_values_want_section(section, EDITORIAL_SETUP_SECTION_ROUTES)) posting_setup_show_routes(buf, facts->content);
+    if (posting_values_want_section(section, EDITORIAL_SETUP_SECTION_RULES)) posting_setup_show_rules(buf, facts->rules, digest);
+    if (posting_values_want_section(section, EDITORIAL_SETUP_SECTION_LIMITS)) posting_setup_show_limits(buf, facts, digest);
+    if (posting_values_want_section(section, EDITORIAL_SETUP_SECTION_ACCESS)) posting_setup_show_access(buf, facts->access);
     if (buf->overflow) { buf->cap += 16u; posting_setup_buf_cstr(buf, "truncated=1\n"); }
 }
 
@@ -150,7 +146,7 @@ static void posting_setup_reply_blob(ev_out *out, const editorial_setup_show_wan
     io_blob_part part;
     io_blob_close close_ev;
     unsigned char *tail;
-    posting_setup_hash_bytes(scratch->show_buf, bytes, scratch->digest);
+    posting_values_hash_bytes(scratch->show_buf, bytes, scratch->digest);
     memcpy(&stream, scratch->digest, sizeof stream);
     if (stream == 0u) stream = 1u;
     part = (io_blob_part){.starts = event->call.starts, .stream = stream, .index = 0u, .bytes = bytes};
@@ -184,7 +180,7 @@ void posting_setup_on_setup_show_wanted(const ev_view *view, const ev_head *head
     if (scratch == NULL || room < sizeof *scratch || !posting_setup_show_facts(view, &facts)) return;
     buf = (posting_setup_buf){.data = scratch->show_buf, .cap = POSTING_SETUP_SHOW_BYTES - 16u};
     posting_setup_fill_show(&buf, event->section, &facts, scratch->digest);
-    if (!posting_setup_narrow_u32(buf.used, &used)) return;
+    if (!posting_values_narrow_u32(buf.used, &used)) return;
     if (used > POSTING_SETUP_INLINE_MAX) { posting_setup_reply_blob(out, event, scratch, used); return; }
     posting_setup_send_reply(out, event->call.ticket.conn, (core_str_t){buf.data, used}, 0u);
 }

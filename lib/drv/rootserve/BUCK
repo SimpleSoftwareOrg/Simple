@@ -4,6 +4,7 @@ c_library(
     name = "rootserve",
     srcs = [
         "src/rootserve_drivers.c",
+        "src/rootserve_hooks.c",
         "src/rootserve_loop.c",
         "src/rootserve_media.c",
         "src/rootserve_mend.c",
@@ -29,6 +30,8 @@ c_library(
         "//lib/drv/socket:socket",
         "//lib/io/posix_listen:posix_listen",
         "//lib/mod/endpoints/catalog:catalog",
+        "//lib/mod/hooks/catalog:catalog",
+        "//lib/mod/io/catalog:catalog",
     ],
     exported_deps = [
         "//lib/drv/rootsetup:rootsetup",

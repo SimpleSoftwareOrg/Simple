@@ -10,6 +10,7 @@
 #include "lib/base/ports/ports.h"
 #include "lib/drv/blobs/blobs.h"
 #include "lib/drv/exports/exports.h"
+#include "lib/drv/hookserve/hookserve.h"
 #include "lib/drv/https/https.h"
 #include "lib/drv/loop/drvloop.h"
 #include "lib/drv/media/media.h"
@@ -58,6 +59,7 @@ typedef struct root_args {
     uint8_t origin_count;
     uint8_t reserved[3];
     uint16_t media_port;
+    uint16_t hooks_port;
     core_str_t media_origin;
     core_str_t origins[ROOT_ORIGINS];
 } root_args;
@@ -79,6 +81,7 @@ typedef struct root_world {
     ports_lock_t lock;
     plis_t *listener;
     plis_t *media_listener;
+    plis_t *hooks_listener;
     root_exchanger transport;
 } root_world;
 
@@ -115,6 +118,17 @@ typedef struct root_media {
     bool listening;
 } root_media;
 
+typedef struct root_hooks {
+    hookserve server;
+    uint16_t system;
+    uint16_t received_kind;
+    uint16_t blob_kind;
+    bool bound;
+    bool planned;
+    bool listening;
+    uint8_t reserved[5];
+} root_hooks;
+
 struct root_memory;
 
 typedef struct root_crew {
@@ -133,6 +147,7 @@ typedef struct root_memory {
     blobs stores;
     blobs_windows windows;
     root_media media;
+    root_hooks hooks;
     root_console console;
     root_crew crew;
     root_counter counter;

@@ -10,7 +10,9 @@ the local mode of `lib/edge/access/README.md`. The application supplies the `roo
 issuer kind, the two selector names, the optional start check, the optional settings (T679a), and the optional driver
 table (`drivers` / `driver_count`, at most `DRVLOOP_DRIVERS`, 16; `root_driver_spec` in
 `lib/drv/rootsetup/rootdriver.h`). When `driver_count` is 0, the root uses its built-in table of eight drivers in
-today's order (clock at slot 0, console, blobs, HTTPS, drop, media, exports, socket last). Each row of a declared
+today's order (clock at slot 0, console, blobs, HTTPS, drop, media, exports, socket last). An application that binds
+`hooks.received` to `ROOT_DRIVER_HOOKS` (or passes `--hooks-port`) gets a ninth hooks row between exports and the
+socket, which keeps the socket last; without either the eight rows and every start line are unchanged. Each row of a declared
 table names its binding id, its turn slot (`0` to `driver_count - 1`), its optional `start`, its `port` returning a
 `drv`, its `wire` function for bindings, its optional `inlet` for stop-cause reporting, and `takes_settle`.
 `ROOT_DRIVER_CLOCK` must stay at slot 0 and `ROOT_DRIVER_SOCKET` must stay at the last slot (`driver_count - 1`).
@@ -124,6 +126,15 @@ The transport forwards the extra headers of `https_wire` (`header_count` up to 4
   `upload.sweep`, and files that no record knows are counted in one line on standard error and left. Uploads are off.
 - `ROOT_DRIVER_EXPORTS` (8) binds the export driver (`lib/drv/exports`) to one system. The program gives the function
   that makes the text (`root_config.exports`). The `/media` handler reads exports from the same store.
+- `ROOT_DRIVER_HOOKS` (9) binds the public webhook listener (`lib/drv/hookserve`) to one system with a binding row for
+  that system's `hooks.received` input; the system also declares `io.blob_stored` as an input, and the root adds a
+  stored-only blob row for that kind. It serves only with `--hooks-port P` (`P` 1 to 65535, not the main or media
+  port); without the flag or the row it opens no listener. Its paths are `/hooks/page` and `/hooks/instagram`; it
+  reads `PAGE_SECRET`, `PAGE_TOKEN`, `INSTAGRAM_SECRET` and `INSTAGRAM_TOKEN` from the credentials file. It listens
+  on loopback, prints `serving hooks on http://127.0.0.1:<P>/hooks/page and /hooks/instagram`, accepts one request per
+  connection, stores the body blob and pushes one `hooks.received` entry to the bound system, and closes its
+  listener at exit. It routes nothing further; a later application route consumes the entry. Its limits and answers
+  are those of `lib/drv/hookserve/README.md`.
 - `ROOT_DRIVER_DROP` (6) takes an outlet that has no driver in the binary: the loop counts each delivery in
   `root_memory.dropped` and drops it; nothing is pushed. `wire_one` refuses it for Front's http input kinds and for
   the entries `outcall.request`, `outcall.request_blobs`, `outcall.request_headers`, `io.blob_part`, `io.blob_close`,
@@ -133,7 +144,10 @@ The transport forwards the extra headers of `https_wire` (`header_count` up to 4
 ## Tests
 
 `root_check_test` (the start check, including `a_failed_start_check_exits_1_before_the_open` and
-`a_null_check_is_none`), `root_args_test`, `root_access_test` (the issuer path, unchanged), `root_bindings_test` (`an_unbound_outlet_is_a_start_finding`,
+`a_null_check_is_none`), `root_args_test`, `root_hooks_args_test` (the hooks port absent, valid, out of range,
+duplicate, and equal to the main or media port), `root_hooks_test` (a signed delivery over `--hooks-port` reaches
+the bound system and stores its blob; without the flag the hooks port stays closed), `root_access_test` (the
+issuer path, unchanged), `root_bindings_test` (`an_unbound_outlet_is_a_start_finding`,
 misfits), `root_outcall_test` (extra header lines and a blob body part through the root wiring and simulated far side,
 the catalog-gated pair wiring, unchanged plain bytes, header secret echo), `root_drop_test` (the drop binding, `the_exit_line_counts_dropped_deliveries`),
 `root_settings_test` (a posted setting folded after the issuer, a setting equal to its state posts nothing, a

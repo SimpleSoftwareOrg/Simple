@@ -91,16 +91,19 @@ static core_str_t body_of(const ev_view *view, const outcall_answered *event) {
     return (core_str_t){(const char *)raw, event->body_bytes};
 }
 
-static void emit_ig_refusal(ev_out *evout, const instagram_call_record *row, const instagram_parse_outcome *outcome) {
+static void emit_ig_refusal(ev_out *evout, const instagram_call_record *row, instagram_parse_outcome *outcome) {
     channels_refusal_text ref = {.go_seq = outcome->result.go_seq, .call = row->call,
                                  .http_status = outcome->result.http_status, .channel = row->channel};
     unsigned char *tail;
+    uint8_t safe_bytes;
     if (outcome->result.outcome != OUTCALL_OUTCOME_REFUSED || outcome->refusal_bytes == 0) return;
+    safe_bytes = channels_sanitize_refusal(outcome->refusal_text, outcome->refusal_bytes, outcome->refusal_text);
+    if (safe_bytes == 0) return;
     memcpy(ref.pub_id, row->pub_id, CHANNELS_ID_BYTES);
-    ref.text_bytes = outcome->refusal_bytes;
-    tail = instagram_emit_refusal(evout, &ref, outcome->refusal_bytes);
+    ref.text_bytes = safe_bytes;
+    tail = instagram_emit_refusal(evout, &ref, safe_bytes);
     if (tail == NULL) return;
-    memcpy(tail, outcome->refusal_text, outcome->refusal_bytes);
+    memcpy(tail, outcome->refusal_text, safe_bytes);
     ev_commit(evout);
 }
 
@@ -157,6 +160,14 @@ static uint8_t media_count_for(const ev_view *evview, const instagram_call_recor
     return count <= INSTAGRAM_CAROUSEL_MAX ? count : 0;
 }
 
+static void instagram_on_answered_answer(ev_out *evout, const instagram_call_record *row,
+                                         instagram_parse_input *input, instagram_parse_work *work) {
+    instagram_parse_answer(input, &work->outcome);
+    emit_ig_refusal(evout, row, &work->outcome);
+    emit_ig_address(evout, row, &work->outcome);
+    (void)instagram_emit_result(evout, &work->outcome.result);
+}
+
 void instagram_on_answered(const ev_view *evview, const ev_head *head, const outcall_answered *event, ev_out *evout) {
     const instagram_calls *calls = instagram_read_calls(evview);
     const instagram_call_record *row;
@@ -172,10 +183,7 @@ void instagram_on_answered(const ev_view *evview, const ev_head *head, const out
     input.media_count = media_count_for(evview, row, work);
     input.target = calls->target.has_target != 0 ? &calls->target
                                                  : fill_ig_check_target(evview, row, work, &target_room);
-    instagram_parse_answer(&input, &work->outcome);
-    emit_ig_refusal(evout, row, &work->outcome);
-    emit_ig_address(evout, row, &work->outcome);
-    (void)instagram_emit_result(evout, &work->outcome.result);
+    instagram_on_answered_answer(evout, row, &input, work);
 }
 
 static void save_call_slot(instagram_call_record *slot, const ev_head *head, const outcall_go *event,

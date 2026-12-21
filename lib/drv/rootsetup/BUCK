@@ -19,6 +19,7 @@ c_library(
         "//lib/drv/blobs:blobs",
         "//lib/drv/clock:clock",
         "//lib/drv/exports:exports",
+        "//lib/drv/hookserve:hookserve",
         "//lib/drv/https:https",
         "//lib/drv/loop:loop",
         "//lib/drv/media:media",

@@ -1,7 +1,7 @@
 #include <string.h>
 
 #include "lib/fmt/jpull/jpull.h"
-#include "systems/posting/channels/instagram/src/instagram_part.h"
+#include "systems/posting/channels/instagram_answer/instagram_answer.h"
 
 enum {
     SIMPLE_EXPECT_NONE = 0,

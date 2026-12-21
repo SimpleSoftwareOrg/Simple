@@ -1,7 +1,7 @@
 #include <string.h>
 
 #include "lib/fmt/jpull/jpull.h"
-#include "systems/posting/channels/instagram/src/instagram_part.h"
+#include "systems/posting/channels/instagram_answer/instagram_answer.h"
 
 typedef struct err_walk {
     instagram_graph_error *dest;
@@ -41,10 +41,17 @@ static void handle_err_key(err_walk *walk, const jpull_tok_t *tok) {
     }
 }
 
+static void store_error_message(instagram_graph_error *dest, core_str_t text) {
+    size_t keep = text.len;
+    if (keep > CHANNELS_REFUSAL_TEXT_MAX) keep = CHANNELS_REFUSAL_TEXT_MAX;
+    memcpy(dest->message, text.ptr, keep);
+    dest->msg_bytes = posting_media_to_u8(keep);
+}
+
 static void handle_err_string(err_walk *walk, const jpull_tok_t *tok) {
     if (walk->expect == ERR_EXPECT_MESSAGE) {
         if (!tok->overlong && walk->dest->msg_bytes == 0 && tok->text.len > 0) {
-            walk->dest->msg_bytes = channels_sanitize_refusal(tok->text.ptr, tok->text.len, walk->dest->message);
+            store_error_message(walk->dest, tok->text);
         }
     } else if (walk->expect != ERR_EXPECT_NONE) {
         walk->dest->malformed = true;

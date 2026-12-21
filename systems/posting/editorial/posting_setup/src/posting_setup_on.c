@@ -20,12 +20,6 @@ static const uint8_t POSTING_SETUP_KIND_MAP[POSTING_SETUP_ACTUAL_TOOLS] = {
     POSTING_SETUP_SET_ROUTE_IDS, POSTING_SETUP_SET_IMAGE_BASE, POSTING_SETUP_SET_LIMITS,
     POSTING_SETUP_SET_EDITOR, POSTING_SETUP_SET_APPROVER, POSTING_SETUP_SET_NONE};
 
-static bool posting_setup_ticket_valid(const call_request *event) {
-    if (event->ticket.tool > CALL_TOOL_MAX || event->ticket.reserved != 0u) return false;
-    if (event->ticket.caller < CALL_CALLER_PERSON || event->ticket.caller > CALL_CALLER_LOGGED) return false;
-    return event->args_bytes <= CALL_ARGS_MAX;
-}
-
 static bool posting_setup_address_own(const ev_view *view, const call_request *event) {
     uint32_t system = event->address.system;
     uint32_t expected_slot = ev_view_base(view) / EV_SCOPE_KINDS;
@@ -91,7 +85,7 @@ static bool posting_setup_gate_call(const ev_view *view, posting_setup_run *run,
 
 static void posting_setup_dispatch(const ev_view *view, posting_setup_run *run, posting_setup_work *work) {
     uint16_t slot = 0u;
-    (void)posting_setup_narrow_u16(run->action - EDITORIAL_SETUP_TOOL_FIRST, &slot);
+    (void)posting_values_narrow_u16(run->action - EDITORIAL_SETUP_TOOL_FIRST, &slot);
     if (!posting_setup_gate_call(view, run, slot)) return;
     if (!posting_setup_open_reader(work, view, run)) {
         posting_setup_finish_fail(run, EDITORIAL_SETUP_OUTCOME_INVALID, POSTING_SETUP_REASON_BAD_ARGS,
@@ -106,7 +100,7 @@ void posting_setup_on_call_asked(const ev_view *view, const ev_head *head, const
     posting_setup_run run;
     (void)head;
     if (view == NULL || event == NULL || out == NULL) return;
-    if (!posting_setup_ticket_valid(event) || !posting_setup_address_own(view, event)) return;
+    if (!posting_values_ticket_valid(event) || !posting_setup_address_own(view, event)) return;
     if (event->ticket.tool < EDITORIAL_SETUP_TOOL_FIRST || event->ticket.tool > EDITORIAL_SETUP_TOOL_LAST) return;
     memset(&run, 0, sizeof run);
     run.call = event;

@@ -16,6 +16,8 @@ c_library(
     ],
     deps = [
         "//lib/io/posix_clock:posix_clock",
+        "//lib/mod/hooks/catalog:catalog",
+        "//lib/mod/io/catalog:catalog",
         "//lib/io/posix_fs:posix_fs",
         "//lib/io/posix_rand:posix_rand",
     ],
@@ -116,7 +118,26 @@ c_test(
 c_test(name = "root_drop_test", srcs = ["tests/root_drop_test.c"], deps = _DEPS)
 c_test(name = "root_space_test", srcs = ["tests/root_space_test.c"], deps = _DEPS)
 c_test(name = "root_exit_test", srcs = ["tests/root_exit_test.c"], deps = _DEPS + [":root_beat_kit"])
+c_library(
+    name = "root_hooks_app",
+    srcs = ["tests/root_hooks_app.c"],
+    headers = ["tests/root_hooks_app.h"],
+    deps = [
+        ":root_kit",
+        "//lib/mod/io/catalog:catalog",
+    ],
+    exported_deps = [
+        "//lib/rt/evhost:evhost",
+        "//lib/mod/hooks/catalog:catalog",
+    ],
+)
 c_test(name = "root_args_test", srcs = ["tests/root_args_test.c"], deps = _DEPS)
+c_test(name = "root_hooks_args_test", srcs = ["tests/root_hooks_args_test.c"], deps = _DEPS)
+c_test(
+    name = "root_hooks_test",
+    srcs = ["tests/root_hooks_test.c"],
+    deps = _DEPS + [":root_hooks_app", "//lib/fmt/hmac:hmac"],
+)
 c_test(name = "root_access_test", srcs = ["tests/root_access_test.c"], deps = _DEPS)
 c_test(name = "root_console_test", srcs = ["tests/root_console_test.c"], deps = _DEPS)
 c_test(name = "root_lock_test", srcs = ["tests/root_lock_test.c"], deps = _DEPS)

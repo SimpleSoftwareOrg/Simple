@@ -1,7 +1,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-#include "systems/posting/channels/instagram/instagram.h"
+#include "systems/posting/channels/instagram_answer/instagram_answer.h"
 
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size);
 

@@ -1,17 +1,20 @@
 # rootsetup: the composition root's memory, lines and start checks
 
 A part of the composition root (`lib/drv/root`), split from it under the gate's driver cap of 1,000 lines (P723).
-It holds the root's types and the checks that run before any data directory is touched. External names keep the
+It holds the root's types (including the `root_hooks` storage for one `hookserve`), the world's main, media and
+hooks listeners, and the checks that run before any data directory is touched. External names keep the
 `root_` prefix because they are the root's (the merged tests and `lib/sim/hostsim` read them unchanged).
 
 | File | What it holds |
 |---|---|
 | `rootsetup.h` | the exit codes, the sizes, the places; `root_words`, `root_args`, `root_world`, `root_console`, `root_access`, `root_memory`, `root_crew`; the calls |
 | `rootsetting.h` | `root_setting`, `root_setting_job`, `root_setting_fn` and the verdicts (`SAME`, `POST`, `REFUSED`): the application's configuration rows, read by `lib/drv/root` and `lib/drv/rootserve` (T679a) |
-| `src/rootsetup_args.c` | `serve --dir D --port P [--origin O]... [--credentials PATH] [--media-port P --media-origin O]`; anything else is false |
+| `src/rootsetup_args.c` | `serve` options: `--dir`, `--port`, `--origin`, `--credentials`, `--media-port`, `--media-origin`, `--hooks-port`; false otherwise |
 | `src/rootsetup_access.c` | `root_credentials_load` (directory and name split at the last `/`), `root_access_take` (the `ACCESS_*` checks and the edge's values, including the opt-in `root_config.local_access` path with `ACCESS_MODE=local`, `ACCESS_LOCAL_TOKEN` 32 to 128 bytes and `ACCESS_LOCAL_EMAIL`; `ACCESS_LOCAL_*` are ignored without the opt-in) |
 | `src/rootsetup_console.c` | the console driver (`io.line` to the world's `say`), `root_state_named` |
 | `src/rootsetup_say.c` | `<program>: ` lines, `root_fail`, `root_fail_on`, `root_say_lines`, `root_host_rc_name` |
+
+The hooks port is 1 to 65535 and differs from the main and media ports.
 
 `root_crew {world, memory, program}` is what every part below `lib/drv/root` works with: the root's job without its
 `root_config` (whose type is the root's public header and stays there). The root builds a crew from its job at each

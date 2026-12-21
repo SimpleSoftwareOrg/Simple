@@ -89,22 +89,6 @@ instagram_refuse_reason instagram_check_caption(core_str_t caption, const instag
     return INSTAGRAM_REFUSE_NONE;
 }
 
-static bool is_id_byte(unsigned char byte) {
-    bool upper = byte >= 'A' && byte <= 'Z';
-    bool lower = byte >= 'a' && byte <= 'z';
-    bool digit = byte >= '0' && byte <= '9';
-    return upper || lower || digit || byte == '_' || byte == '-';
-}
-
-bool instagram_container_id_valid(core_str_t value, size_t max_bytes) {
-    const unsigned char *bytes = (const unsigned char *)value.ptr;
-    if (value.ptr == NULL || value.len == 0 || value.len > max_bytes) return false;
-    for (size_t pos = 0; pos < value.len; pos++) {
-        if (!is_id_byte(bytes[pos])) return false;
-    }
-    return true;
-}
-
 static bool is_unreserved(unsigned char byte) {
     if (is_ascii_word_byte(byte)) return true;
     return byte == '-' || byte == '.' || byte == '~';
@@ -187,13 +171,6 @@ bool instagram_carousel_index(const instagram_call_record *record, uint8_t *inde
     }
     if (record->ref_bytes != 1) return false;
     return posting_media_item_digit((unsigned char)record->ref[0], index_out);
-}
-
-bool instagram_call_is_quota(const instagram_call_record *record) {
-    static const char quota[] = "quota";
-    if (record == NULL || record->operation != CHANNELS_OP_CHECK || record->step != CHANNELS_STEP_SINGLE) return false;
-    if (record->ref_bytes != INSTAGRAM_QUOTA_REF_BYTES) return false;
-    return memcmp(record->ref, quota, INSTAGRAM_QUOTA_REF_BYTES) == 0;
 }
 
 bool instagram_call_is_carousel_container(const instagram_call_record *record) {

@@ -30,42 +30,24 @@ static const args_field FIELD_EVENT_ID = {"event_id", "Refused: event_id is requ
 static const args_field FIELD_DUE = {"due_utc", "Refused: due_utc is required.\n",
     "Refused: due_utc must fit i64.\n", "Refused: due_utc must fit i64.\n", INT64_MIN, INT64_MAX};
 
-static bool posting_setup_month_ok(uint8_t month, uint8_t hour) {
-    return month >= 1u && month <= 12u && hour <= 23u;
-}
-
-static bool posting_setup_offset_ok(int32_t offset_s) {
-    return offset_s >= -EDITORIAL_RULE_OFFSET_LIMIT_S && offset_s <= EDITORIAL_RULE_OFFSET_LIMIT_S;
-}
-
-static bool posting_setup_zone_valid(const editorial_rule_zone_set *zone) {
-    if (!posting_setup_offset_ok(zone->std_offset_s) || !posting_setup_offset_ok(zone->dst_offset_s)) return false;
-    if (zone->dst_start_month == 0u && zone->dst_end_month == 0u) {
-        return zone->std_offset_s == zone->dst_offset_s && zone->dst_start_hour_utc == 0u && zone->dst_end_hour_utc == 0u;
-    }
-    return posting_setup_month_ok(zone->dst_start_month, zone->dst_start_hour_utc) &&
-           posting_setup_month_ok(zone->dst_end_month, zone->dst_end_hour_utc) &&
-           zone->dst_start_month != zone->dst_end_month;
-}
-
 static bool posting_setup_req_u8(args_reader *reader, const char *name, uint8_t high, uint8_t *out) {
     args_field fld = {name, "Refused: missing required rule field.\n", "Refused: rule field out of range.\n",
                       "Refused: rule field out of range.\n", 0, high};
     uint64_t val = 0u;
-    return args_u64(reader, &fld, &val) == ARGS_GIVEN && posting_setup_narrow_u8(val, out);
+    return args_u64(reader, &fld, &val) == ARGS_GIVEN && posting_values_narrow_u8(val, out);
 }
 
 static bool posting_setup_read_zone(args_reader *reader, editorial_rule_zone_set *item) {
     int64_t std_val = 0, dst_val = 0;
     (void)args_i64(reader, &FIELD_OFFSET_STD, &std_val);
     (void)args_i64(reader, &FIELD_OFFSET_DST, &dst_val);
-    return posting_setup_narrow_i32(std_val, &item->std_offset_s) &&
-           posting_setup_narrow_i32(dst_val, &item->dst_offset_s) &&
+    return posting_values_narrow_i32(std_val, &item->std_offset_s) &&
+           posting_values_narrow_i32(dst_val, &item->dst_offset_s) &&
            posting_setup_req_u8(reader, "dst_start_month", 12u, &item->dst_start_month) &&
            posting_setup_req_u8(reader, "dst_start_hour_utc", 23u, &item->dst_start_hour_utc) &&
            posting_setup_req_u8(reader, "dst_end_month", 12u, &item->dst_end_month) &&
            posting_setup_req_u8(reader, "dst_end_hour_utc", 23u, &item->dst_end_hour_utc) &&
-           !args_failing(reader) && posting_setup_zone_valid(item);
+           !args_failing(reader) && posting_values_zone_valid(item);
 }
 
 static void posting_setup_rule_zone(posting_setup_run *run) {
@@ -95,8 +77,8 @@ static bool posting_setup_opt_cadence(args_reader *reader, editorial_rule_cadenc
     (void)args_u64(reader, &f_max, &v_max);
     (void)args_bool(reader, &f_forbid, &forbid);
     item->forbid_prices = forbid ? 1u : 0u;
-    return posting_setup_narrow_u32(v_lead, &item->lead_s) && posting_setup_narrow_u32(v_gap, &item->min_gap_s) &&
-           posting_setup_narrow_u16(v_max, &item->max_per_day);
+    return posting_values_narrow_u32(v_lead, &item->lead_s) && posting_values_narrow_u32(v_gap, &item->min_gap_s) &&
+           posting_values_narrow_u16(v_max, &item->max_per_day);
 }
 
 static void posting_setup_rule_cadence(posting_setup_run *run) {
@@ -107,7 +89,7 @@ static void posting_setup_rule_cadence(posting_setup_run *run) {
     run->setting = POSTING_SETUP_SET_CADENCE;
     (void)args_known(run->reader, &keys);
     (void)args_u64(run->reader, &FIELD_CHANNEL, &raw_ch);
-    if (!posting_setup_narrow_u8(raw_ch, &item.channel) || !posting_setup_opt_cadence(run->reader, &item) ||
+    if (!posting_values_narrow_u8(raw_ch, &item.channel) || !posting_setup_opt_cadence(run->reader, &item) ||
         !posting_setup_req_u8(run->reader, "pref_hour", 23u, &item.pref_hour) ||
         !posting_setup_req_u8(run->reader, "pref_minute", 59u, &item.pref_minute) ||
         !posting_setup_req_u8(run->reader, "quiet_weekdays", 127u, &item.quiet_weekdays) ||
@@ -144,7 +126,7 @@ static void posting_setup_rule_quiet(posting_setup_run *run, bool adding) {
     run->setting = adding ? POSTING_SETUP_SET_QUIET_ADD : POSTING_SETUP_SET_QUIET_REMOVE;
     (void)args_known(run->reader, &keys);
     (void)args_i64(run->reader, &FIELD_DAY, &raw_day);
-    if (args_failing(run->reader) || !posting_setup_narrow_i32(raw_day, &item.local_day)) {
+    if (args_failing(run->reader) || !posting_values_narrow_i32(raw_day, &item.local_day)) {
         posting_setup_finish_fail(run, EDITORIAL_SETUP_OUTCOME_INVALID, POSTING_SETUP_REASON_OUT_OF_RANGE, "Refused: local_day must be 0..84005.\n");
         return;
     }
@@ -167,7 +149,7 @@ static void posting_setup_emit_term(posting_setup_run *run, bool adding, core_st
     unsigned char *tail;
     posting_setup_audit_spec spec = {.outcome = EDITORIAL_SETUP_OUTCOME_ALLOWED,
                                      .text = adding ? "Added restricted term.\n" : "Removed restricted term.\n"};
-    (void)posting_setup_narrow_u8(term.len, &item.term_bytes);
+    (void)posting_values_narrow_u8(term.len, &item.term_bytes);
     tail = adding ? posting_setup_emit_rule_term_add(run->out, &item, item.term_bytes)
                   : posting_setup_emit_rule_term_rem(run->out, &item, item.term_bytes);
     if (tail == NULL) return;
@@ -182,12 +164,12 @@ static void posting_setup_rule_term(posting_setup_run *run, bool adding) {
     run->setting = adding ? POSTING_SETUP_SET_TERM_ADD : POSTING_SETUP_SET_TERM_REMOVE;
     (void)args_known(run->reader, &keys);
     (void)args_string(run->reader, &FIELD_TERM, &term);
-    if (args_failing(run->reader) || !posting_setup_valid_term_text(term)) {
+    if (args_failing(run->reader) || !posting_values_valid_term_text(term)) {
         posting_setup_finish_fail(run, EDITORIAL_SETUP_OUTCOME_INVALID, POSTING_SETUP_REASON_BAD_ARGS,
                                   "Refused: term must be 1..64 bytes of valid UTF-8 with no control bytes.\n");
         return;
     }
-    posting_setup_hash_bytes(term.ptr, term.len, run->value_hash);
+    posting_values_hash_bytes(term.ptr, term.len, run->value_hash);
     run->has_hash = 1u;
     if (!posting_setup_check_set_op(run, adding, posting_setup_term_exists(run->facts.rules, term),
                                     run->facts.rules->term_count >= RULES_TERMS_MAX)) return;
@@ -222,7 +204,7 @@ static bool posting_setup_read_slot_id(args_reader *reader, uint8_t event_id[EDI
     uint64_t raw_ch = 0u;
     (void)args_string(reader, &FIELD_EVENT_ID, &ev_hex);
     (void)args_u64(reader, &FIELD_CHANNEL, &raw_ch);
-    return !args_failing(reader) && posting_setup_parse_hex_id(ev_hex, event_id) && posting_setup_narrow_u8(raw_ch, channel);
+    return !args_failing(reader) && posting_values_parse_hex_id(ev_hex, event_id) && posting_values_narrow_u8(raw_ch, channel);
 }
 
 static void posting_setup_rule_slot_set(posting_setup_run *run) {

@@ -101,6 +101,7 @@ void fx_lines_reset(void);
 void root_fx_reset(void);
 const ev_application *fx_newer_application(void);
 bool fx_write_credentials(const char *text);
+void fx_set_application(const ev_application *application);
 int32_t fx_run_words(const char *const *words, int32_t count);
 int32_t fx_serve(uint32_t turns);
 uint32_t fx_line_count(void);
