@@ -15,10 +15,25 @@ static bool same_scope(uint16_t kind, uint16_t other) {
     return kind / EV_SCOPE_KINDS == other / EV_SCOPE_KINDS;
 }
 
+static bool blob_kinds_distinct(const https_kinds *row, uint16_t req_kind, uint16_t ans_kind) {
+    if (req_kind == ans_kind || req_kind == row->answered_kind || req_kind == row->stored_kind) return false;
+    return ans_kind != row->answered_kind && ans_kind != row->stored_kind;
+}
+
+static bool blob_row_valid(const https_kinds *row) {
+    uint16_t req_kind = row->blob_request_kind;
+    uint16_t ans_kind = row->blob_answered_kind;
+    if (req_kind == 0 && ans_kind == 0) return true;
+    if (req_kind == 0 || ans_kind == 0) return false;
+    if (!same_scope(row->answered_kind, req_kind) || !same_scope(row->answered_kind, ans_kind)) return false;
+    return blob_kinds_distinct(row, req_kind, ans_kind);
+}
+
 static bool row_valid(const https_config *config, uint16_t index) {
     const https_kinds *row = &config->kinds[index];
-    if (row->system >= EV_MAX_SYSTEMS || row->reserved != 0) return false;
+    if (row->system >= EV_MAX_SYSTEMS || row->reserved != 0 || row->blob_reserved != 0) return false;
     if (row->answered_kind == row->stored_kind || !same_scope(row->answered_kind, row->stored_kind)) return false;
+    if (!blob_row_valid(row)) return false;
     for (uint16_t earlier = 0; earlier < index; earlier++) {
         const https_kinds *before = &config->kinds[earlier];
         if (before->system == row->system && same_scope(before->answered_kind, row->answered_kind)) return false;
@@ -54,15 +69,28 @@ static bool ready(const https *driver) {
     return driver != NULL && driver->inlet.host != NULL;
 }
 
-uint8_t https_row_of(const https *driver, uint16_t system, uint16_t kind) {
-    for (uint16_t index = 0; index < driver->config.kind_count; index++) {
+uint8_t https_match_row(const https *driver, uint16_t system, uint16_t kind, bool *blob_request) {
+    *blob_request = false;
+    for (uint8_t index = 0; index < driver->config.kind_count && index < HTTPS_SYSTEMS; index++) {
         const https_kinds *row = &driver->config.kinds[index];
-        if (row->system == system && same_scope(row->answered_kind, kind)) return (uint8_t)index;
+        if (row->system != system) continue;
+        if (row->blob_request_kind != 0 && kind == row->blob_request_kind) {
+            *blob_request = true;
+            return index;
+        }
+        if (same_scope(row->answered_kind, kind) && (row->blob_answered_kind == 0 || kind != row->blob_answered_kind)) {
+            return index;
+        }
     }
     return HTTPS_NO_ROW;
 }
 
-static void answer_now(https *driver, uint8_t row, const evhost_delivery *delivery, uint8_t outcome) {
+uint8_t https_row_of(const https *driver, uint16_t system, uint16_t kind) {
+    bool blob_request = false;
+    return https_match_row(driver, system, kind, &blob_request);
+}
+
+static void answer_now(https *driver, https_call *call, const evhost_delivery *delivery, uint8_t outcome) {
     outcall_answered fixed;
     outcall_request request;
     memcpy(&request, delivery->payload, sizeof request);
@@ -74,36 +102,49 @@ static void answer_now(https *driver, uint8_t row, const evhost_delivery *delive
         https_line_dropped(driver, delivery->system, delivery->head.kind, "its answer found another answer held");
         return;
     }
-    (void)https_push(driver, row, &fixed, (uint32_t)sizeof fixed);
+    (void)https_push_call(call, &fixed, (uint32_t)sizeof fixed);
 }
 
-static void enqueue(https *driver, uint8_t row, const evhost_delivery *delivery) {
+static void enqueue(https *driver, uint8_t row, bool blob_request, const evhost_delivery *delivery) {
     https_slot *slot = &driver->queue[(driver->first + driver->count) % HTTPS_QUEUE];
     slot->system = delivery->system;
     slot->reserved[HTTPS_ROW_FIELD] = row;
+    slot->reserved[HTTPS_BLOB_FLAG_FIELD] = blob_request ? 1u : 0u;
     slot->len = delivery->head.len;
     slot->used = (uint32_t)driver->config.mono.ops->now_ms(driver->config.mono.ctx);
     memcpy(slot->bytes, delivery->payload, delivery->head.len);
     driver->count++;
 }
 
+static bool https_take_checked(https *driver, uint8_t row, bool blob_request, const evhost_delivery *delivery) {
+    if (blob_request && delivery->head.len < OUTCALL_REQUEST_BLOBS_BYTES) {
+        https_line_dropped(driver, delivery->system, delivery->head.kind, "it is not an outcall blob request");
+        return true;
+    }
+    if (delivery->again || driver->count >= HTTPS_QUEUE) {
+        https_call call = {.driver = driver, .row = row, .request = {.blob_request = blob_request ? 1u : 0u}};
+        answer_now(driver, &call, delivery, delivery->again ? HTTPS_AGAIN : HTTPS_BUSY);
+        return true;
+    }
+    enqueue(driver, row, blob_request, delivery);
+    return true;
+}
+
 static bool https_take(void *self, const evhost_delivery *delivery) {
     https *driver = self;
+    bool blob_request = false;
     uint8_t row;
     if (!ready(driver) || delivery == NULL) return false;
     if (delivery->payload == NULL || delivery->head.len < OUTCALL_REQUEST_BYTES || delivery->head.len > HTTPS_REQUEST_MAX) {
         https_line_dropped(driver, delivery->system, delivery->head.kind, "it is not an outcall request");
         return true;
     }
-    row = https_row_of(driver, delivery->system, delivery->head.kind);
+    row = https_match_row(driver, delivery->system, delivery->head.kind, &blob_request);
     if (row == HTTPS_NO_ROW) {
         https_line_dropped(driver, delivery->system, delivery->head.kind, "no kinds row names its subsystem");
         return true;
     }
-    if (delivery->again) answer_now(driver, row, delivery, HTTPS_AGAIN);
-    else if (driver->count >= HTTPS_QUEUE) answer_now(driver, row, delivery, HTTPS_BUSY);
-    else enqueue(driver, row, delivery);
-    return true;
+    return https_take_checked(driver, row, blob_request, delivery);
 }
 
 static uint32_t https_idle(const void *self) {

@@ -71,7 +71,7 @@ static void push_kept(https_call *call, const https_kept *kept) {
     fixed.plain_bytes_3 = kept->plain_bytes[2];
     fixed.plain_bytes_4 = kept->plain_bytes[3];
     memcpy(driver->work, &fixed, sizeof fixed);
-    (void)https_push(driver, call->row, driver->work, (uint32_t)sizeof fixed + kept->tail);
+    (void)https_push_call(call, driver->work, (uint32_t)sizeof fixed + kept->tail);
     https_wipe(driver->work, sizeof fixed + kept->tail);
 }
 

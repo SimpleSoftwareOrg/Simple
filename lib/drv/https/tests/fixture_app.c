@@ -8,11 +8,12 @@
 fx_book fx_books[FX_SUBSYSTEMS];
 fx_answer_seen fx_on_answer;
 
-static const ev_entry *const book_entries[] = {&outcall_request_entry, &outcall_answered_entry, &io_blob_stored_entry};
+static const ev_entry *const book_entries[] = {&outcall_request_entry, &outcall_answered_entry, &io_blob_stored_entry,
+                                              &outcall_request_blobs_entry, &outcall_answered_blobs_entry};
 static const ev_catalog *const book_libraries[] = {&outcall_library, &io_library};
-static const ev_catalog first_catalog = {.name = "desk.first", .scope = 1, .entries = book_entries, .entry_count = 3,
+static const ev_catalog first_catalog = {.name = "desk.first", .scope = 1, .entries = book_entries, .entry_count = 5,
                                          .libraries = book_libraries, .library_count = 2};
-static const ev_catalog second_catalog = {.name = "desk.second", .scope = 2, .entries = book_entries, .entry_count = 3,
+static const ev_catalog second_catalog = {.name = "desk.second", .scope = 2, .entries = book_entries, .entry_count = 5,
                                           .libraries = book_libraries, .library_count = 2};
 
 static void fold_answered(void *state, const ev_head *head, const unsigned char *payload) {
@@ -33,19 +34,23 @@ static void fold_stored(void *state, const ev_head *head, const unsigned char *p
 static const ev_fold first_folds[] = {
     {.kind = FIRST_ANSWERED, .least = OUTCALL_ANSWERED_BYTES, .entry = &outcall_answered_entry, .fold = fold_answered},
     {.kind = FIRST_STORED, .least = sizeof(io_blob_stored), .entry = &io_blob_stored_entry, .fold = fold_stored},
+    {.kind = FIRST_BLOB_ANSWERED, .least = OUTCALL_ANSWERED_BLOBS_BYTES, .entry = &outcall_answered_blobs_entry,
+     .fold = fold_answered},
 };
 
 static const ev_fold second_folds[] = {
     {.kind = SECOND_ANSWERED, .least = OUTCALL_ANSWERED_BYTES, .entry = &outcall_answered_entry, .fold = fold_answered},
     {.kind = SECOND_STORED, .least = sizeof(io_blob_stored), .entry = &io_blob_stored_entry, .fold = fold_stored},
+    {.kind = SECOND_BLOB_ANSWERED, .least = OUTCALL_ANSWERED_BLOBS_BYTES, .entry = &outcall_answered_blobs_entry,
+     .fold = fold_answered},
 };
 
 static const ev_selector first_selectors[] = {
-    {.name = "first.book", .offset = 0, .bytes = sizeof(fx_book), .folds = first_folds, .fold_count = 2},
+    {.name = "first.book", .offset = 0, .bytes = sizeof(fx_book), .folds = first_folds, .fold_count = 3},
 };
 
 static const ev_selector second_selectors[] = {
-    {.name = "second.book", .offset = 0, .bytes = sizeof(fx_book), .folds = second_folds, .fold_count = 2},
+    {.name = "second.book", .offset = 0, .bytes = sizeof(fx_book), .folds = second_folds, .fold_count = 3},
 };
 
 static const ev_module first_module = {.name = "first.keeper", .selectors = first_selectors, .selector_count = 1,
@@ -64,10 +69,12 @@ static const ev_subsystem desk_subsystems[] = {
 
 static const ev_kind_ref desk_inputs[] = {
     {.kind = FIRST_ANSWERED, .entry = &outcall_answered_entry}, {.kind = FIRST_STORED, .entry = &io_blob_stored_entry},
-    {.kind = SECOND_ANSWERED, .entry = &outcall_answered_entry}, {.kind = SECOND_STORED, .entry = &io_blob_stored_entry}};
+    {.kind = FIRST_BLOB_ANSWERED, .entry = &outcall_answered_blobs_entry},
+    {.kind = SECOND_ANSWERED, .entry = &outcall_answered_entry}, {.kind = SECOND_STORED, .entry = &io_blob_stored_entry},
+    {.kind = SECOND_BLOB_ANSWERED, .entry = &outcall_answered_blobs_entry}};
 
 static const ev_system desk_system = {.name = "desk", .subsystems = desk_subsystems, .subsystem_count = 2,
-                                      .inputs = desk_inputs, .input_count = 4, .step_bytes = FX_STEP_BYTES,
+                                      .inputs = desk_inputs, .input_count = 6, .step_bytes = FX_STEP_BYTES,
                                       .inbox_bytes = FX_INBOX_BYTES, .inbox_inputs = FX_INBOX_INPUTS};
 
 static const ev_system *const fx_systems[] = {&desk_system};

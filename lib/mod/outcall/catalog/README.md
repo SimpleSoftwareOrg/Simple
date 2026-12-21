@@ -15,6 +15,8 @@ All six entries of `plan/wave5/host.md` section 3.8.
 | 3 | `outcall.done` | 72 bytes | none |
 | 4 | `outcall.request` | 64 bytes | text, 65,440 |
 | 5 | `outcall.answered` | 104 bytes | text, 65,400 |
+| 6 | `outcall.request_blobs` | 224 bytes | text, 65,280 |
+| 7 | `outcall.answered_blobs` | 104 bytes | text, 65,400 |
 
 `arg` is 56 bytes and `done_arg` 48. A budget of 0 is the driver's 10,000 ms. `deadline_us` and `start_by_us` are
 data (times the call must meet), not the time of their record.
@@ -145,3 +147,28 @@ Emitted by the HTTPS driver (input); consumed by the codec module. Crosses a bor
 | 72 | `blob_hash` | u8[32] | hash of the stored blob |
 
 Tail: the body, then the plain texts, at most 65,400 bytes; never both.
+
+## outcall.request_blobs
+
+Appended entry for requests whose body takes up to 4 parts from the blob store, so personal data or large screenshots
+never enter the event log. Existing `outcall.request` and `outcall.answered` stay unchanged.
+
+| Offset | Field | Type | Role |
+|---|---|---|---|
+| 0 | `starts`..`to_blob` | (as `outcall.request`) | offsets 0..56 match `outcall.request` |
+| 57 | `blob_count` | u8, 0..4 | number of active blob parts |
+| 58 | `blob_encoding` | u8[4], each 0..3 | 1 `json_string`, 2 `base64`, 3 `urlencoded`; 0 for unused slots |
+| 62 | `reserved` | u8[2] | zero |
+| 64 | `blob_bytes` | u32[4], 0..1,048,576 | expected raw length of each blob |
+| 80 | `blob_place` | u32[4], 0..65,280 | non-decreasing byte offset in the body tail slice |
+| 96 | `blob_hash` | u8[128] | four 32-byte SHA-256 hashes laid end to end |
+
+Tail: method, host, path, type, auth, capture, body in that order, at most 65,280 bytes. A codec splits its body
+template into `blob_count + 1` self-contained `cred` templates placed end to end in the body slice, recording the end
+offset of each template chunk in `blob_place`. Each unused slot must be all zero.
+
+## outcall.answered_blobs
+
+Appended answer entry for `outcall.request_blobs`. Same 104-byte fixed layout and 65,400-byte tail limit as
+`outcall.answered`, except `outcome` is bounded `0..10` so `10` (`HTTPS_BAD_BLOB`) refuses a missing, corrupt,
+mismatched, invalid UTF-8, or oversized blob body before any byte is sent.

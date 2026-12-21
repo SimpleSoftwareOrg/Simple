@@ -17,6 +17,7 @@ enum {
     HTTPS_BODY_REGION = 2 * CRED_BODY_MAX,
     HTTPS_NO_ROW = 0xFF,
     HTTPS_ROW_FIELD = 0,
+    HTTPS_BLOB_FLAG_FIELD = 1,
     HTTPS_LINE_BYTES = 400,
     HTTPS_DECIMAL_BYTES = 24
 };
@@ -25,15 +26,34 @@ _Static_assert(HTTPS_PATH_REGION + HTTPS_AUTH_REGION + HTTPS_BODY_REGION == HTTP
 _Static_assert(sizeof "https: " + OUTCALL_HOST_MAX + sizeof ": the authorization could not be filled (malformed); last secret asked: " +
                        SECRETS_NAME_MAX - 1u <= HTTPS_LINE_BYTES,
                "the longest operator line and its NUL fit");
+_Static_assert(sizeof "https: " + OUTCALL_HOST_MAX + sizeof ": a body blob could not be used (missing or corrupt); request refused" <=
+                       HTTPS_LINE_BYTES,
+               "the longest blob operator line and its NUL fit");
 _Static_assert(OUTCALL_REQUEST_BYTES + OUTCALL_TAIL_MAX == HTTPS_REQUEST_MAX, "a slot holds the largest request");
+_Static_assert(OUTCALL_REQUEST_BLOBS_BYTES + OUTCALL_REQUEST_BLOBS_TAIL_MAX == HTTPS_REQUEST_MAX,
+               "a slot holds the largest blob request");
 _Static_assert(OUTCALL_ANSWERED_BYTES + OUTCALL_ANSWERED_TAIL_MAX == HTTPS_REQUEST_MAX, "held holds the largest answer");
+_Static_assert(OUTCALL_ANSWERED_BLOBS_BYTES == OUTCALL_ANSWERED_BYTES, "blob answer shares the fixed layout");
+_Static_assert(offsetof(outcall_request_blobs, go_seq) == offsetof(outcall_request, go_seq), "go_seq matches");
+_Static_assert(offsetof(outcall_request_blobs, to_blob) == offsetof(outcall_request, to_blob), "leading fields match");
 _Static_assert(HTTPS_INLINE_MAX == OUTCALL_ANSWERED_TAIL_MAX, "an inline body fills the answer's tail");
 _Static_assert(HTTPS_BODY_MAX == BLOBS_BYTES_MAX && HTTPS_BODY_MAX == OUTCALL_ANSWER_MAX, "a body fits one blob");
+_Static_assert(HTTPS_BLOB_BODY_MAX == HTTPS_BODY_MAX, "blob request body reuses the answer buffer");
 _Static_assert(HTTPS_BUDGET_MAX_MS == OUTCALL_BUDGET_MAX_MS, "the budget caps agree");
 _Static_assert(HTTPS_AGAIN == OUTCALL_DRIVER_OUTCOME_MAX, "the driver's outcomes are those of the record");
+_Static_assert(HTTPS_BAD_BLOB == OUTCALL_BLOBS_OUTCOME_MAX, "blob refusal outcome matches the catalog");
 _Static_assert(HTTPS_SYSTEMS < HTTPS_NO_ROW, "a row index fits a byte");
 
 typedef enum { HTTPS_OUT_PATH = 0, HTTPS_OUT_AUTH, HTTPS_OUT_BODY, HTTPS_OUTPUTS } https_output_kind;
+
+typedef enum {
+    HTTPS_BLOB_OK = 0,
+    HTTPS_BLOB_MALFORMED,
+    HTTPS_BLOB_MISSING,
+    HTTPS_BLOB_LENGTH,
+    HTTPS_BLOB_INVALID_UTF8,
+    HTTPS_BLOB_TOO_LONG
+} https_blob_rc;
 
 typedef struct https_request {
     outcall_request fixed;
@@ -44,6 +64,9 @@ typedef struct https_request {
     core_str_t auth;
     core_str_t capture;
     core_str_t body;
+    const unsigned char *raw;
+    bool blob_request;
+    uint8_t reserved[7];
 } https_request;
 
 typedef struct https_output {
@@ -54,10 +77,25 @@ typedef struct https_output {
 
 typedef struct https_filled {
     core_str_t outputs[HTTPS_OUTPUTS];
+    size_t body_len;
+    https_blob_rc blob_rc;
     uint8_t failed;
     uint8_t name_len;
     char name[SECRETS_NAME_MAX];
 } https_filled;
+
+typedef struct https_fill_job {
+    https *driver;
+    const cred_source *source;
+    https_filled *filled;
+    uint32_t most;
+} https_fill_job;
+
+typedef struct https_blob_sink {
+    unsigned char *bytes;
+    size_t used;
+    size_t limit;
+} https_blob_sink;
 
 typedef struct https_call {
     https *driver;
@@ -70,24 +108,32 @@ typedef struct https_call {
 } https_call;
 
 bool https_request_read(const unsigned char *bytes, uint32_t len, https_request *request);
+bool https_blob_request_read(const unsigned char *bytes, uint32_t len, https_request *request);
 uint8_t https_row_of(const https *driver, uint16_t system, uint16_t kind);
+uint8_t https_match_row(const https *driver, uint16_t system, uint16_t kind, bool *blob_request);
 uint32_t https_budget_ms(uint32_t budget_ms);
 size_t https_capacity(const outcall_request *fixed);
 
 void https_answered(const https_call *call, uint8_t outcome, outcall_answered *fixed);
 drv_push_rc https_push(https *driver, uint8_t row, const void *payload, uint32_t len);
+drv_push_rc https_push_call(const https_call *call, const void *payload, uint32_t len);
 drv_push_rc https_push_fixed(https_call *call, uint8_t outcome);
 void https_answer(https_call *call, size_t body_len);
 void https_answer_captured(https_call *call, size_t body_len);
 void https_refuse(https_call *call, size_t body_len);
 
 cred_rc https_fill(https *driver, const https_request *request, https_filled *filled);
+cred_rc https_fill_chunk(https_fill_job *job, core_str_t template_bytes);
+cred_rc https_fill_body_blobs(https_fill_job *job, const https_request *request);
+bool https_blobs_valid(const outcall_request_blobs *fixed);
+https_blob_rc https_encode_blob(uint8_t encoding, core_str_t source, https_blob_sink *sink);
 bool https_index_finds(const https *driver, core_str_t text);
 bool https_plain_finds(const https *driver, const cred_captured *captured);
 
 void https_wipe(void *bytes, size_t len);
 void https_line_refused(const https *driver, core_str_t host, size_t bytes);
 void https_line_fill(const https *driver, core_str_t host, const https_filled *filled, cred_rc code);
+void https_line_blob(const https *driver, core_str_t host, https_blob_rc code);
 void https_line_capture(const https *driver, core_str_t host, cred_rc code);
 void https_line_take(const https *driver, core_str_t host, secrets_rc code);
 void https_line_dropped(const https *driver, uint16_t system, uint16_t kind, const char *why);

@@ -14,7 +14,7 @@ typedef struct wire_copy {
     char path[2 * CRED_PATH_MAX];
     char type[FX_WIRE_BYTES];
     char authorization[2 * CRED_AUTHORIZATION_MAX];
-    char body[FX_WIRE_BYTES];
+    char body[HTTPS_BLOB_BODY_MAX];
 } wire_copy;
 
 static wire_copy copied;

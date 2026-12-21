@@ -197,6 +197,52 @@ static void t_a_blob_place_of_the_callers_size(ctest_t *test) {
     CHECK_EQ_U64(test, blob_free(), HOSTSIM_BLOB_BYTES);
 }
 
+static unsigned char hostsim_sent_buf[ROOM];
+
+static void t_watch_sent_records_exact_bytes_even_when_body_aliases_answer(ctest_t *test) {
+    static const char body_text[] = "{\"reply\":\"hello\\nworld\"}";
+    hostsim_answer answer = plain();
+    hostsim_wire_copy copy = {.bytes = hostsim_sent_buf, .capacity = sizeof hostsim_sent_buf};
+    https_wire sent;
+    https_wire wire;
+    https_exchange exchange;
+    https_reply reply;
+    root_asked asked;
+    CHECK(test, fix_init());
+    CHECK_EQ_U64(test, hostsim_rule_add(&fix_sim, &answer), 1);
+    hostsim_watch_sent(&fix_sim, &copy);
+    memcpy(room, body_text, sizeof body_text - 1u);
+    wire = (https_wire){.method = core_str_from_cstr("POST"), .host = core_str_from_cstr(HOST),
+                        .path = core_str_from_cstr(PATH), .content_type = core_str_from_cstr("application/json"),
+                        .authorization = core_str_from_cstr("Bearer fake-token"),
+                        .body = (core_str_t){(const char *)room, sizeof body_text - 1u}};
+    exchange = (https_exchange){.wire = &wire, .deadline_ms = hostsim_now(&fix_sim) + BUDGET_MS,
+                                .answer = room, .capacity = sizeof room};
+    asked = (root_asked){.exchange = &exchange, .reply = &reply};
+    CHECK_EQ_I64(test, fix_sim.world.transport.exchange(fix_sim.world.transport.context, &asked), HTTPS_ANSWERED);
+    CHECK(test, hostsim_last_wire(&copy, &sent));
+    CHECK(test, core_str_eq(sent.method, core_str_from_cstr("POST")));
+    CHECK(test, core_str_eq(sent.host, core_str_from_cstr(HOST)));
+    CHECK(test, core_str_eq(sent.path, core_str_from_cstr(PATH)));
+    CHECK(test, core_str_eq(sent.content_type, core_str_from_cstr("application/json")));
+    CHECK(test, core_str_eq(sent.authorization, core_str_from_cstr("Bearer fake-token")));
+    CHECK(test, core_str_eq(sent.body, core_str_from_cstr(body_text)));
+    CHECK_EQ_MEM(test, room, reply.body_len, BODY, sizeof BODY - 1u);
+}
+
+static void t_watch_sent_flags_truncation_and_missing_buffer(ctest_t *test) {
+    unsigned char tiny[4];
+    hostsim_wire_copy copy = {.bytes = tiny, .capacity = sizeof tiny};
+    https_wire sent;
+    https_reply reply;
+    CHECK(test, fix_init());
+    CHECK(test, !hostsim_last_wire(&copy, &sent));
+    hostsim_watch_sent(&fix_sim, &copy);
+    CHECK_EQ_I64(test, call(HOST, PATH, &reply), HTTPS_UNREACHABLE);
+    CHECK(test, copy.recorded && copy.truncated);
+    CHECK(test, !hostsim_last_wire(&copy, &sent));
+}
+
 CTEST_SUITE("hostsim_https", {"a_rule_answers_its_host_and_path", t_a_rule_answers_its_host_and_path},
             {"an_unmatched_request_is_unreachable_and_not_exchanged",
              t_an_unmatched_request_is_unreachable_and_not_exchanged},
@@ -207,4 +253,7 @@ CTEST_SUITE("hostsim_https", {"a_rule_answers_its_host_and_path", t_a_rule_answe
             {"a_rule_needs_a_host_and_a_known_outcome", t_a_rule_needs_a_host_and_a_known_outcome},
             {"the_keys_rule_serves_the_fixture_jwks", t_the_keys_rule_serves_the_fixture_jwks},
             {"a_request_no_rule_takes_goes_to_the_server", t_a_request_no_rule_takes_goes_to_the_server},
-            {"a_blob_place_of_the_callers_size", t_a_blob_place_of_the_callers_size})
+            {"a_blob_place_of_the_callers_size", t_a_blob_place_of_the_callers_size},
+            {"watch_sent_records_exact_bytes_even_when_body_aliases_answer",
+             t_watch_sent_records_exact_bytes_even_when_body_aliases_answer},
+            {"watch_sent_flags_truncation_and_missing_buffer", t_watch_sent_flags_truncation_and_missing_buffer})

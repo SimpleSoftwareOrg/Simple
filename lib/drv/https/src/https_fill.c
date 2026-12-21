@@ -47,19 +47,25 @@ static void add_forms(cred_index *index, const https_output *output) {
     }
 }
 
-static cred_rc fill_one(https *driver, https_filled *filled, core_str_t template_bytes, const cred_source *source) {
+static cred_rc fill_one(https_fill_job *job, core_str_t template_bytes) {
     https_output into;
-    uint8_t output = filled->failed;
+    uint8_t output = job->filled->failed;
     cred_rc filled_rc;
     memset(&into, 0, sizeof into);
-    if (!core_buf_init(&into.buf, (char *)driver->work + REGION_START[output], REGION_BYTES[output])) return CRED_MALFORMED;
+    if (!core_buf_init(&into.buf, (char *)job->driver->work + REGION_START[output], REGION_BYTES[output])) {
+        return CRED_MALFORMED;
+    }
     into.filled.out = &into.buf;
-    into.filled.most = OUTPUT_MOST[output];
-    filled_rc = cred_fill_forms(template_bytes, source, &into.filled, &into.forms);
-    if (filled_rc == CRED_OK) add_forms(&driver->index, &into);
-    filled->outputs[output] = core_buf_str(&into.buf);
+    into.filled.most = job->most;
+    filled_rc = cred_fill_forms(template_bytes, job->source, &into.filled, &into.forms);
+    if (filled_rc == CRED_OK) add_forms(&job->driver->index, &into);
+    job->filled->outputs[output] = core_buf_str(&into.buf);
     https_wipe(&into, sizeof into);
     return filled_rc;
+}
+
+cred_rc https_fill_chunk(https_fill_job *job, core_str_t template_bytes) {
+    return fill_one(job, template_bytes);
 }
 
 static bool is_identity(const https *driver, core_str_t value) {
@@ -87,14 +93,22 @@ static core_str_t template_of(const https_request *request, uint8_t output) {
     return output == HTTPS_OUT_AUTH ? request->auth : request->body;
 }
 
+static cred_rc fill_output(https_fill_job *job, const https_request *request) {
+    uint8_t output = job->filled->failed;
+    job->most = OUTPUT_MOST[output];
+    if (output == HTTPS_OUT_BODY && request->blob_request != 0) return https_fill_body_blobs(job, request);
+    return fill_one(job, template_of(request, output));
+}
+
 cred_rc https_fill(https *driver, const https_request *request, https_filled *filled) {
     https_lookup lookup = {.store = driver->config.secrets, .host = request->host, .filled = filled, .driver = driver};
     cred_source source = {.lookup = lookup_held, .context = &lookup, .identity = lookup_identity};
+    https_fill_job job = {.driver = driver, .source = &source, .filled = filled};
     memset(filled, 0, sizeof *filled);
     forget_identities(driver);
     for (filled->failed = 0; filled->failed < HTTPS_OUTPUTS; filled->failed++) {
-        cred_rc filled_rc = fill_one(driver, filled, template_of(request, filled->failed), &source);
-        if (filled_rc != CRED_OK) return filled_rc;
+        cred_rc filled_rc = fill_output(&job, request);
+        if (filled_rc != CRED_OK || filled->blob_rc != HTTPS_BLOB_OK) return filled_rc;
     }
     add_held(driver, request->host);
     forget_identities(driver);

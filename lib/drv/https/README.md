@@ -17,6 +17,7 @@ HTTPS driver), 4.11 (`lib/fmt/cred`: fills, capture, the index), 3.8 (`outcall.r
 |---|---|
 | `src/https_queue.c` | `https_init` and its checks, `https_driver`, `take`, `busy`, `idle_ms`, `turn` |
 | `src/https_request.c` | reading a queued request's fixed part and its seven tail parts; the budget and the answer room |
+| `src/https_blobs.c` | validating blob references, encoding `json_string`, `base64`, and `urlencoded`, splicing body chunks and blobs |
 | `src/https_serve.c` | one request: the start-by, the wall clock, the fills, the index's end |
 | `src/https_fill.c` | the lookup bound to the request's host, the three fills into `work`, the index of held values and forms |
 | `src/https_exchange.c` | the exchange, what its outcome and `exchanged` become, zeroing `work` and `answer` |
@@ -104,6 +105,32 @@ with no secret and no form gives a sealed empty index, which finds nothing witho
 `settle` (`https_kinds`, may be `NULL`) gets the body after the echo check and may change bytes in place and make the
 body shorter; a longer length is ignored. It exists so that an answer that says nothing new can be the blob that is
 already there. An inline body, a captured answer and every status other than 200 are never given to it.
+
+## Body parts from blobs
+
+A subsystem enables `outcall.request_blobs` by setting both `blob_request_kind` and `blob_answered_kind` on its
+`https_kinds` row (same scope as `answered_kind`, distinct from each other, `answered_kind`, and `stored_kind`, with
+`blob_reserved` zero). Leaving both zero keeps the row on `outcall.request` alone.
+
+The codec writes the body slice as `blob_count + 1` separate `cred` templates placed back to back, with each
+`blob_place[i]` marking the byte offset where template `i` ends (non-decreasing, at most `body_bytes`). For each step
+from 0 to `blob_count`, the driver expands template `i` with `cred_fill_forms` in `driver->work` (sharing one
+`CRED_BODY_MAX` template budget across all chunks so `cred_index` bounds stay unchanged), copies the filled bytes
+into `driver->answer`, wipes the body region of `driver->work`, and then (for `i < blob_count`) reads blob `i` with
+`blobs_window`, checks its SHA-256 and expected length, and encodes it directly into `driver->answer`. Because
+`cred_fill_forms` never receives blob bytes, a blob can never trigger secret expansion or break out of its encoding.
+
+Encodings: `1` `json_string` (JSON string content only, no outer quotes; escapes `"`, `\`, and bytes below 0x20 as
+`\u00xx`; rejects invalid UTF-8), `2` `base64` (RFC 4648 standard alphabet, `=` padding, no line breaks), `3`
+`urlencoded` (RFC 3986 unreserved kept, every other byte `%XX` upper-case). No `raw` encoding exists.
+
+The encoded body reuses `driver->answer` (1,048,576 bytes), adding 0 bytes to `sizeof(https)` (3,002,440 bytes before
+and after) and 8 bytes per `https_kinds` row (at most 32 bytes for 4 rows). Transports must finish reading
+`wire->body` before writing `exchange->answer` (as `lib/io/httpsx` and `lib/sim/hostsim` do). Any malformed ref,
+missing blob, hash or length mismatch, invalid UTF-8, or encoded body past 1,048,576 bytes refuses the call with
+`HTTPS_BAD_BLOB` (10) and `exchanged` 0 before any byte is sent, wipes `driver->work`, `driver->answer`, and
+`driver->index`, and emits an operator line with only the host and failure category (never a blob or secret byte).
+After any exchange, `driver->answer` is wiped over `max(capacity, encoded_body_len)`.
 
 ## Kinds rows
 

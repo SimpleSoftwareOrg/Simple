@@ -102,7 +102,9 @@ configuration's `serve` (with `serve_context`) when one is set: it fills the rep
 would and returns the outcome; the parity runner answers the outside services this way, from the request's whole
 wire. Without `serve`, a request no rule takes is `UNREACHABLE` with `exchanged` 0 and counted in
 `hostsim_unmatched`. Each rule counts its exchanges (`hostsim_rule_used`, a count per logical request), and the first 64
-exchanges are logged with their time and rule (`hostsim_exchange_at`).
+exchanges are logged with their time and rule (`hostsim_exchange_at`). To read the exact bytes sent, pass a
+caller-owned `hostsim_wire_copy` buffer to `hostsim_watch_sent` and decode it with `hostsim_last_wire`; the transport
+copies all six slices before a rule or `serve` writes `call->answer`.
 
 ## Unix-domain listener twin (`hostsim_unix.h`)
 

@@ -153,6 +153,16 @@ to 8 never indexes the table, the go's stamps saturate at `INT64_MAX`, `1 + miss
 stop at 0, attempts and counters saturate, `retry_after_s` is capped at 3,600, and every emitted record is inside
 its ranges (status above 599 becomes 0, an outcome above 10 becomes `UNKNOWN`, budgets above 15,000 become 15,000).
 
+## Request body parts from blobs
+
+A codec that must send blob bytes (such as an approved reply or a screenshot) emits `outcall.request_blobs` instead
+of `outcall.request`, and receives `outcall.answered_blobs` (entries 6 and 7 of `lib/mod/outcall/catalog`). It splits
+its body template into `blob_count + 1` independent `cred` templates placed end to end in the body slice, sets
+`blob_place[i]` to the byte offset where chunk `i` ends, and sets each slot's hash, expected length, and encoding
+(`1` `json_string`, `2` `base64`, `3` `urlencoded`). `outcall.queue` itself is unchanged and never sees request
+bodies or blob bytes; the HTTPS driver reads and encodes each blob at send time. `lib/fmt/cred` is unchanged because
+it only ever sees the template chunks, never blob bytes.
+
 ## Files
 
 | File | Content |
