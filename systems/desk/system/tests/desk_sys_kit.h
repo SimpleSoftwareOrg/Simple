@@ -21,6 +21,7 @@
 #include "systems/desk/work/club_calls/club_calls.h"
 #include "systems/desk/work/content_bind/content_bind.h"
 #include "systems/desk/work/evidence/evidence.h"
+#include "systems/desk/work/landmark_check/landmark_check.h"
 #include "systems/desk/work/run/run.h"
 #include "systems/desk/work/site_rest/site_rest.h"
 #include "systems/desk/work/verify/verify.h"
@@ -217,6 +218,7 @@ void desk_sys_kit_observe_and_bridge(desk_sys_kit *kit, const ev_head *head, con
 bool desk_sys_kit_drain_input(desk_sys_kit *kit);
 bool desk_sys_kit_answer_screen(desk_sys_kit *kit, uint8_t hash_seed);
 bool desk_sys_kit_answer_landmark(desk_sys_kit *kit, uint8_t passed);
+bool desk_sys_kit_answer_landmark_verify(desk_sys_kit *kit, uint8_t answer_code);
 bool desk_sys_kit_answer_verify(desk_sys_kit *kit, uint8_t answer_code);
 bool desk_sys_kit_answer_readback(desk_sys_kit *kit, uint8_t answer_code);
 bool desk_sys_kit_answer_preview(desk_sys_kit *kit, uint8_t answer_code);
@@ -242,6 +244,7 @@ const guest_gate_state *desk_sys_kit_gate(const desk_sys_kit *kit);
 const run_state *desk_sys_kit_run(const desk_sys_kit *kit);
 const verify_state *desk_sys_kit_verify(const desk_sys_kit *kit);
 const evidence_state *desk_sys_kit_evidence(const desk_sys_kit *kit);
+const landmark_check_state *desk_sys_kit_landmark_check(const desk_sys_kit *kit);
 const site_rest_state *desk_sys_kit_site_rest(const desk_sys_kit *kit);
 const club_calls_state *desk_sys_kit_club_calls(const desk_sys_kit *kit);
 const content_bind_state *desk_sys_kit_content_bind(const desk_sys_kit *kit);

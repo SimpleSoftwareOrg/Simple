@@ -277,4 +277,6 @@ range field plain_bytes_1 0 256
 range field plain_bytes_2 0 256
 range field plain_bytes_3 0 256
 range field plain_bytes_4 0 256
-head 77 7bb62aa8e733cf456f79f790ac54c517abca74f69df4e057c0782e2fb0ba54b6
+77 work.guest_landmark_wanted 7bbe8b6d157141d412f232952c249c8d8a5d48dcd9970228611eeb600862ec2e
+78 work.guest_landmark_checked 01999f99f1dc3fa2b7f4b46db75d6e424e016eee697f33530411445f93d46ffc
+head 79 5f60d2f91c0c9c7befbe4c420c16eebda3dd7b11884d820be86539270bd14daf

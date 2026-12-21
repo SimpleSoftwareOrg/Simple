@@ -8,6 +8,7 @@ It never reads pixels, performs no I/O, reads no clock, and holds no writable st
 - **Display size:** `guest.screen_size_set` sets the fixed guest width and height (1..16384 each).
   Zero or oversized dimensions emit `guest.screen_refused` (`BAD_SIZE`, 9) and leave state unchanged.
 - **Console lock:** `guest.console_locked` blocks captures; `guest.console_unlocked` lifts the lock.
+  The landmark probe step (`GUEST_SCREEN_LANDMARK_STEP`) is captured while locked so the sign-in check can run.
 - **Capture request:** `guest.screen_wanted` records the step number and `short_lived` flag (0 or 1).
   It is refused when locked (`LOCKED`, 1), when another capture is active (`BUSY`, 2), when no size is set (`NO_SIZE`, 3),
   or when `short_lived` is invalid (`BAD_FLAG`, 4).

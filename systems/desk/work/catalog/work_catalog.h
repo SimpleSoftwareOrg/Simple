@@ -5,11 +5,10 @@
 #include <stdint.h>
 
 #include "lib/rt/evdecl/evdecl.h"
-#include "systems/desk/work/catalog/work_bridge.h"
+#include "systems/desk/work/catalog_bridge/catalog_bridge.h"
 #include "systems/desk/work/catalog/work_club.h"
 #include "systems/desk/work/catalog/work_content.h"
 #include "systems/desk/work/catalog/work_keys.h"
-#include "systems/desk/work/catalog/work_seams.h"
 
 enum {
     WORK_SCOPE = 2, WORK_PLAYBOOK_LOADED = WORK_SCOPE * EV_SCOPE_KINDS + 0, WORK_RUN_WANTED = WORK_SCOPE * EV_SCOPE_KINDS + 1,
@@ -33,7 +32,7 @@ enum {
 };
 
 enum {
-    WORK_ENTRIES = 77, WORK_STEPS_MAX = 64, WORK_STEP_INDEX_MAX = 63, WORK_NAME_BYTES = 32, WORK_JOB_ID_BYTES = 16,
+    WORK_ENTRIES = 79, WORK_STEPS_MAX = 64, WORK_STEP_INDEX_MAX = 63, WORK_NAME_BYTES = 32, WORK_JOB_ID_BYTES = 16,
     WORK_PUB_ID_BYTES = 16, WORK_HASH_BYTES = 32, WORK_STEP_BYTES = 120, WORK_PLAYBOOK_TAIL_MAX = 7680,
     WORK_PREVIEW_FIELDS_MAX = 12, WORK_FIELD_REF_BYTES = 40, WORK_PREVIEW_TAIL_MAX = 480,
     WORK_READBACK_STEPS_MAX = 16, WORK_READBACK_TAIL_MAX = 1920, WORK_READBACK_URL_MAX = 512,
@@ -390,6 +389,25 @@ extern const ev_entry work_person_needed_entry;
 extern const ev_entry work_site_start_refused_entry;
 extern const ev_entry work_site_enabled_set_entry;
 extern const ev_entry work_site_rested_entry;
+extern const ev_entry work_guest_click_wanted_entry;
+extern const ev_entry work_guest_type_wanted_entry;
+extern const ev_entry work_guest_key_wanted_entry;
+extern const ev_entry work_guest_screen_wanted_entry;
+extern const ev_entry work_guest_input_refused_entry;
+extern const ev_entry work_guest_screen_frame_entry;
+extern const ev_entry work_guest_screen_refused_entry;
+extern const ev_entry work_guest_console_locked_entry;
+extern const ev_entry work_guest_move_wanted_entry;
+extern const ev_entry work_guest_input_done_entry;
+extern const ev_entry work_guest_monitor_down_entry;
+extern const ev_entry work_guest_vm_event_entry;
+extern const ev_entry work_guest_landmark_wanted_entry;
+extern const ev_entry work_guest_landmark_checked_entry;
+extern const ev_entry work_site_start_allowed_entry;
+extern const ev_entry work_typed_fields_entry;
+extern const ev_entry work_run_stop_detail_entry;
+extern const ev_entry work_verify_replied_entry;
+extern const ev_entry work_verify_timeout_set_entry;
 extern const ev_catalog work_catalog;
 
 #endif

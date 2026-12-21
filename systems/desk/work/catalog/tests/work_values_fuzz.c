@@ -7,7 +7,7 @@
 #include "lib/rt/evcat/evcat.h"
 #include "systems/desk/work/catalog/work_catalog.h"
 
-enum { OWN_ENTRIES = 77, PAYLOAD_CAP = 7800, HEADER_BYTES = 2, RANGE_ROWS = 78, REC_RANGE_ROWS = 8 };
+enum { OWN_ENTRIES = 79, PAYLOAD_CAP = 7800, HEADER_BYTES = 2, RANGE_ROWS = 78, REC_RANGE_ROWS = 8 };
 
 _Static_assert(OWN_ENTRIES == WORK_ENTRIES, "work_values_fuzz covers every entry");
 
@@ -91,6 +91,8 @@ static const shape shapes[OWN_ENTRIES] = {
     {56, 0, 0, {52, 4}, {0, 0}, {0, 0}, {0, 0}},
     {80, 65424, 0, {74, 6}, {0, 0}, {40, 2}, {0, 0}},
     {104, 65400, 0, {38, 2}, {0, 0}, {30, 2}, {0, 0}},
+    {48, 0, 0, {46, 2}, {0, 0}, {0, 0}, {0, 0}},
+    {16, 0, 0, {11, 5}, {0, 0}, {0, 0}, {0, 0}},
 };
 
 static const range_row ranges[RANGE_ROWS] = {

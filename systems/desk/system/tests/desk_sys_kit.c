@@ -122,6 +122,10 @@ const evidence_state *desk_sys_kit_evidence(const desk_sys_kit *kit) {
     return desk_sys_kit_selector(kit, "work.evidence");
 }
 
+const landmark_check_state *desk_sys_kit_landmark_check(const desk_sys_kit *kit) {
+    return desk_sys_kit_selector(kit, "work.landmark_check");
+}
+
 const site_rest_state *desk_sys_kit_site_rest(const desk_sys_kit *kit) {
     return desk_sys_kit_selector(kit, "work.site_rest");
 }

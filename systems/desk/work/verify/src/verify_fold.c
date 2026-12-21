@@ -200,7 +200,7 @@ void verify_state_on_run_ended(verify_state *state, const ev_head *head, const w
 
 void verify_state_on_verify_asked(verify_state *state, const ev_head *head, const work_verify_asked *event) {
     (void)head;
-    if (state->readback_phase != VERIFY_RB_WAIT_VERIFY || event->run_id != state->readback_run_id) return;
+    if (event->run_id == WORK_LANDMARK_RUN_ID || state->readback_phase != VERIFY_RB_WAIT_VERIFY || event->run_id != state->readback_run_id) return;
     memcpy(state->pending_frame_hash, event->frame_hash, sizeof state->pending_frame_hash);
     state->pending_step = event->step_index;
     state->pending_qid = event->question_code;
@@ -242,20 +242,20 @@ static void verify_fold_rb_answer(verify_state *state, const work_verify_answere
 
 void verify_state_on_verify_answered(verify_state *state, const ev_head *head, const work_verify_answered *event) {
     (void)head;
-    if (state->preview_phase == VERIFY_PV_ASKING && state->active != 0u && event->run_id == state->run_id &&
+    if (event->run_id != WORK_LANDMARK_RUN_ID && state->preview_phase == VERIFY_PV_ASKING && state->active != 0u && event->run_id == state->run_id &&
         event->step_index == state->preview_step_index) {
         verify_fold_pv_answer(state, event);
         return;
     }
-    if (state->readback_phase == VERIFY_RB_WAIT_VERIFY && event->run_id == state->readback_run_id) {
+    if (event->run_id != WORK_LANDMARK_RUN_ID && state->readback_phase == VERIFY_RB_WAIT_VERIFY &&
+        event->run_id == state->readback_run_id) {
         verify_fold_rb_answer(state, event);
     }
 }
 
 void verify_state_on_verify_replied(verify_state *state, const ev_head *head, const work_verify_replied *event) {
-    work_verify_answered answered = {0};
-    (void)head;
-    if (event->question_kind == WORK_QKIND_STEP) return;
+    work_verify_answered answered = {0}; (void)head;
+    if (verify_question_ignored(event->question_kind)) return;
     memcpy(answered.frame_hash, event->frame_hash, sizeof answered.frame_hash);
     answered.run_id = event->run_id;
     answered.step_index = event->step_index;
@@ -328,7 +328,7 @@ void verify_state_on_tick(verify_state *state, const ev_head *head, const work_t
 }
 
 void verify_state_on_screen_frame(verify_state *state, const ev_head *head, const work_guest_screen_frame *event) {
-    (void)head;
+    (void)head; if (event->step_num == (uint32_t)GUEST_SCREEN_LANDMARK_STEP) return;
     memcpy(state->last_frame_hash, event->hash, sizeof state->last_frame_hash);
     state->has_frame = 1u;
     if (state->readback_phase != VERIFY_RB_WAIT_FRAME) return;

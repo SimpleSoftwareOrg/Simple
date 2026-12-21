@@ -1,0 +1,57 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "landmark_check",
+    srcs = [
+        "src/landmark_check_core.c",
+        "src/landmark_check_fold.c",
+        "src/landmark_check_glue.c",
+        "src/landmark_check_handle.c",
+    ],
+    headers = [
+        "landmark_check.h",
+        "src/landmark_check_internal.h",
+    ],
+    deps = [
+        "//lib/mod/clock/catalog:catalog",
+        "//lib/mod/clock/catalog:wake",
+        "//lib/rt/evcontract:evcontract",
+    ],
+    exported_deps = [
+        "//lib/rt/evdecl:evdecl",
+        "//systems/desk/guest/catalog:catalog",
+        "//systems/desk/work/catalog:catalog",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "bench",
+    srcs = ["tests/landmark_check_bench.c"],
+    headers = ["tests/landmark_check_bench.h"],
+    exported_deps = [
+        ":landmark_check",
+        "//lib/mod/clock/catalog:catalog",
+        "//lib/rt/evtest:evtest",
+        "//systems/desk/guest/catalog:catalog",
+        "//systems/desk/work/catalog:catalog",
+    ],
+)
+
+c_test(
+    name = "landmark_check_test",
+    srcs = ["tests/landmark_check_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "landmark_check_life_test",
+    srcs = ["tests/landmark_check_life_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_fuzz(
+    name = "landmark_check_fuzz",
+    srcs = ["tests/landmark_check_fuzz.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)

@@ -15,12 +15,10 @@ c_library(
         "work_site_rest_entries.c",
     ],
     headers = [
-        "work_bridge.h",
         "work_catalog.h",
         "work_club.h",
         "work_content.h",
         "work_keys.h",
-        "work_seams.h",
     ],
     deps = [
         "//lib/mod/clock/catalog:catalog",
@@ -29,6 +27,7 @@ c_library(
     ],
     exported_deps = [
         "//lib/rt/evdecl:evdecl",
+        "//systems/desk/work/catalog_bridge:catalog_bridge",
     ],
     visibility = ["PUBLIC"],
 )
@@ -51,6 +50,12 @@ c_test(
     name = "work_headers_catalog_test",
     srcs = ["tests/work_headers_catalog_test.c"],
     deps = [":catalog", ":work_lock", "//lib/rt/evcat:evcat"],
+)
+
+c_test(
+    name = "work_landmark_catalog_test",
+    srcs = ["tests/work_landmark_catalog_test.c"],
+    deps = [":catalog"],
 )
 
 c_fuzz(

@@ -132,6 +132,7 @@ static void desk_kit_observe_guest(desk_sys_kit *kit, const ev_head *head, const
     } else if (head->kind == GUEST_CONSOLE_LANDMARK_WANTED) {
         memcpy(&kit->pending_landmark, payload, sizeof kit->pending_landmark);
         kit->has_pending_landmark = 1u;
+        (void)desk_sys_kit_enqueue(kit, WORK_GUEST_LANDMARK_WANTED, payload, head->len);
     } else if (head->kind == GUEST_DRIVER_SCREEN_WANTED) {
         desk_kit_observe_screen_wanted(kit, head, payload);
     } else if (head->kind == GUEST_CLOCK_WAKE) {
@@ -251,6 +252,8 @@ static void desk_kit_observe_work_status(desk_sys_kit *kit, const ev_head *head,
         kit->has_last_stop_detail = 1u;
     } else if (head->kind == WORK_STEP_STARTED) {
         kit->counts.steps_started += 1u;
+    } else if (head->kind == WORK_GUEST_LANDMARK_CHECKED) {
+        (void)desk_sys_kit_enqueue(kit, GUEST_CONSOLE_LANDMARK_CHECKED, payload, head->len);
     } else {
         desk_kit_observe_gate(kit, head->kind, payload);
     }

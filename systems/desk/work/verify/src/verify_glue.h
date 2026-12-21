@@ -44,6 +44,7 @@ typedef struct verify_rb_end_spec {
 } verify_rb_end_spec;
 
 const verify_state *verify_read_state(const ev_view *view);
+bool verify_question_ignored(uint8_t question_kind);
 
 bool verify_emit_preview_asked(ev_out *out, const work_preview_asked *event);
 bool verify_emit_preview_ended(ev_out *out, const work_preview_ended *event);

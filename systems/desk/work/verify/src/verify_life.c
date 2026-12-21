@@ -2,6 +2,10 @@
 
 #include "systems/desk/work/verify/src/verify_glue.h"
 
+bool verify_question_ignored(uint8_t question_kind) {
+    return question_kind == WORK_QKIND_STEP || question_kind == WORK_QKIND_LANDMARK;
+}
+
 uint32_t verify_verify_timeout_limit(const verify_state *state) {
     if (state == NULL || state->verify_timeout_set == 0u) return WORK_VERIFY_TIMEOUT_DEFAULT_TICKS;
     if (state->verify_timeout_ticks < WORK_VERIFY_TIMEOUT_MIN_TICKS ||
