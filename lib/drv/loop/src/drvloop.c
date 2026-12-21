@@ -41,9 +41,27 @@ static bool bindings_valid(const drvloop_config *config) {
     return true;
 }
 
+static bool wait_port_valid(const drvloop_config *config) {
+    if (config->wait.wait == NULL) return config->wait.context == NULL;
+    return true;
+}
+
+static bool reports_valid(const drvloop_config *config) {
+    uint32_t declared = 0;
+    for (uint8_t index = 0; index < config->driver_count; index++) {
+        const drv *driver = &config->drivers[index];
+        if (driver->report == NULL && driver->watch_max != 0) return false;
+        if (driver->report != NULL && config->wait.wait == NULL) return false;
+        if (driver->watch_max > DRVLOOP_WATCHES - declared) return false;
+        declared += driver->watch_max;
+    }
+    return true;
+}
+
 static bool config_valid(const drvloop_config *config) {
     if (config == NULL || !ports_valid(config)) return false;
-    return drivers_valid(config) && bindings_valid(config);
+    if (!drivers_valid(config) || !bindings_valid(config)) return false;
+    return wait_port_valid(config) && reports_valid(config);
 }
 
 static void copy_tables(drvloop *loop, const drvloop_config *config) {

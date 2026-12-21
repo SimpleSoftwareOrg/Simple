@@ -9,6 +9,22 @@
 
 typedef enum { DRV_PUSHED = 0, DRV_HELD, DRV_STOPPED } drv_push_rc;
 
+typedef struct drv_watch {
+    int32_t descriptor;
+    uint8_t interest;
+    uint8_t ready;
+    uint8_t reserved[2];
+} drv_watch;
+
+typedef enum {
+    DRV_WATCH_READ = 1,
+    DRV_WATCH_WRITE = 2,
+    DRV_WATCH_BOTH = 3,
+    DRV_WATCH_HANGUP = 4
+} drv_watch_interest;
+
+typedef uint32_t (*drv_report_fn)(const void *self, drv_watch *watches, uint32_t capacity);
+
 typedef struct drv_turn {
     uint32_t wait_ms;
     uint32_t away_ms;
@@ -16,6 +32,8 @@ typedef struct drv_turn {
     bool accept;
     bool low_space;
     uint8_t reserved[6];
+    const drv_watch *watches;
+    uint32_t watch_count;
 } drv_turn;
 
 typedef struct drv_inlet {
@@ -37,6 +55,8 @@ typedef struct drv {
     void (*turn)(void *self, const drv_turn *turn);
     bool (*busy)(const void *self);
     drv_inlet *inlet;
+    drv_report_fn report;
+    uint32_t watch_max;
 } drv;
 
 typedef struct drv_binding {
