@@ -133,5 +133,11 @@ posting, and no live request was made, so that part is unverified.
   sanitized `status_message`, undocumented/13+ statuses, blob answer, all over `outcall.answered_headers`.
 - `viber_parse_unknown_test`: HTTP 5xx, 429/401/403/unexpected statuses, driver failures including header and blob
   refusals, bad tokens, malformed/truncated JSON, missing blob/short tail.
+- `viber_parse_refusal_test`: null scratch and body pointer, non-number status and non-string message, duplicate
+  message/host keys, status digit length and overflow, nested container under a known key, root scalar, overlong
+  status/token numbers, HTTP status above 599, refused status without message, null tail with body bytes.
+- `viber_request_refusal_test`: non-single step, channel mismatch, oversize call reference fallback and the 31-byte
+  limit, text escaping over the body cap, missing request scratch, count/escape failures, member/media/picture URL
+  failures, missing image content and URL.
 - `viber_parse_fuzz`: arbitrary bytes as answer body never crash and never yield `OK` without `status = 0`,
   `status_message = "ok"`, and a valid 1 to 19 digit token.
