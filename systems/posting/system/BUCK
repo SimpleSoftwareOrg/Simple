@@ -146,6 +146,16 @@ c_test(
     deps = [":e2e_helpers"] + _TEST_DEPS,
 )
 
+
+c_test(
+    name = "posting_address_system_test",
+    srcs = ["tests/posting_address_system_test.c"],
+    deps = [":e2e_helpers"] + _TEST_DEPS + [
+        "//lib/mod/call/catalog:catalog",
+        "//systems/posting/editorial/posting_ask:posting_ask",
+    ],
+)
+
 c_test(
     name = "posting_e2e_assist_test",
     srcs = ["tests/posting_e2e_assist_test.c"],

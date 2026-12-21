@@ -250,8 +250,9 @@ How each consumer uses the selectors:
   refuse `SEND` from `outcall.go` until wired (`systems/posting/channels/{telegram,viber,gbp,facebook,instagram}`).
 - §2: `lib/io/httpsx/src/request.c` always writes `Authorization: ` before `outcall_request.auth`, so Viber cannot send
   `X-Viber-Auth-Token` verbatim (`lib/io/httpsx`, `lib/mod/outcall/catalog`).
-- §2: `channels_done_arg` (48 B) lacks fields for `searchUrl`, `permalink`, `PROCESSING`, error text, 128-byte GBP `name`,
-  401-vs-403 split, and 404 absence (`systems/posting/channels/catalog`).
+- §2: `channels_done_arg` (48 B) lacks fields for `PROCESSING`, error text, 128-byte GBP `name`,
+  401-vs-403 split, and 404 absence (`systems/posting/channels/catalog`); `searchUrl` and `permalink` travel in the
+  appended `channels.address` entry (24 B fixed + 512 B tail) to `editorial.publications` (`systems/posting/channels/catalog`).
 - §2: `instagram` enforces a 20-mention limit not present in `editorial_channel_desc` (`systems/posting/channels/instagram`).
 - §2: `viber` falls back to 7,000 text chars without a descriptor (descriptor sets 768) (`systems/posting/channels/viber`).
 - §4: `manual_pack` requires `image_base` and uses `lib/fmt/post`; no MCP tool `posting` records links yet (`systems/posting/assist/manual`).

@@ -127,13 +127,10 @@ void publications_book_on_pub_in_flight(void *state, const ev_head *head, const 
 
 static void apply_live_data(publications_book *book, uint32_t slot, const editorial_pub_live *event, ev_bytes tail) {
     ev_bytes remote = {.bytes = tail.bytes, .len = event->remote_id_bytes};
-    ev_bytes url = {.bytes = tail.bytes + event->remote_id_bytes, .len = event->url_bytes};
-    bool keep_old = book->records[slot].state == EDITORIAL_PUB_LIVE_STATE &&
-                    event->actor == EDITORIAL_PUB_ACTOR_SYSTEM && event->remote_id_bytes == 0 && event->url_bytes == 0;
-    if (!keep_old) {
-        store_text(book->remote_ids[slot], EDITORIAL_REMOTE_ID_MAX, remote, &book->records[slot].remote_id_bytes);
-        store_text(book->urls[slot], EDITORIAL_URL_MAX, url, &book->records[slot].url_bytes);
-    }
+    ev_bytes url = {.bytes = tail.bytes != NULL ? tail.bytes + event->remote_id_bytes : NULL, .len = event->url_bytes};
+    bool was_live = book->records[slot].state == EDITORIAL_PUB_LIVE_STATE;
+    if (!was_live || event->remote_id_bytes != 0) store_text(book->remote_ids[slot], EDITORIAL_REMOTE_ID_MAX, remote, &book->records[slot].remote_id_bytes);
+    if (!was_live || event->url_bytes != 0) store_text(book->urls[slot], EDITORIAL_URL_MAX, url, &book->records[slot].url_bytes);
     book->records[slot].live_utc = event->live_utc; book->records[slot].person = event->person;
     book->records[slot].actor = event->actor; book->records[slot].confirmed = event->confirmed;
     book->records[slot].state = EDITORIAL_PUB_LIVE_STATE;
@@ -209,6 +206,12 @@ void publications_book_on_pub_waits_person(void *state, const ev_head *head,
     store_text(book->texts[slot], EDITORIAL_NOTE_MAX, tail, &book->records[slot].text_bytes);
     book->records[slot].call_seq = event->call_seq; book->records[slot].reason = event->reason;
     book->records[slot].state = EDITORIAL_PUB_WAITS_PERSON_STATE; book->records[slot].changed_us = head->time_us;
+}
+
+void publications_book_on_address(void *state, const ev_head *head, const channels_address *event, ev_bytes tail) {
+    publications_book *book = state; (void)head;
+    if (book == NULL || event == NULL || tail.bytes == NULL) return;
+    channels_address_cache_put(&book->address_cache, event, tail.bytes, tail.len);
 }
 
 void publications_book_on_rejected(void *state, const ev_head *head, const editorial_rejected *event) {

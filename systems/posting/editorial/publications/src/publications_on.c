@@ -173,6 +173,34 @@ void publications_on_pub_live_report(const ev_view *view, const ev_head *head,
     emit_tailed_pub(out, room);
 }
 
+static bool confirmed_fields_ok(const channels_confirmed *event, ev_bytes tail) {
+    if (event->channel < 1u || event->channel > EDITORIAL_CHANNELS_MAX) return false;
+    if (!valid_tail(event->remote_id_bytes, tail)) return false;
+    return publications_all_zero(event->reserved, sizeof event->reserved);
+}
+
+static void fill_confirmed_live(editorial_pub_live *live, const channels_confirmed *event, uint16_t url_bytes) {
+    memset(live, 0, sizeof *live); memcpy(live->pub_id, event->pub_id, EDITORIAL_ID_BYTES);
+    live->live_utc = event->confirmed_utc; live->remote_id_bytes = event->remote_id_bytes;
+    live->url_bytes = url_bytes; live->channel = event->channel; live->actor = EDITORIAL_PUB_ACTOR_SYSTEM; live->confirmed = 1u;
+}
+
+void publications_on_chan_confirmed(const ev_view *view, const ev_head *head, const channels_confirmed *event,
+                                    ev_out *out) {
+    const publications_book *book = publications_read_book(view); publications_emitted *room = get_scratch(out);
+    publications_move move = make_move(head, EDITORIAL_PUB_ACTOR_SYSTEM); editorial_pub_live live;
+    publications_live_input input; ev_bytes tail = read_tail(view);
+    channels_address_slice slice;
+    if (book == NULL || room == NULL || event == NULL) return;
+    if (!confirmed_fields_ok(event, tail)) { emit_reject(out, event->pub_id, EDITORIAL_REJECTED_BAD_RULE); return; }
+    slice = channels_address_cache_get(&book->address_cache, event->pub_id, event->channel);
+    fill_confirmed_live(&live, event, slice.bytes);
+    input = (publications_live_input){.event = &live, .remote_id = tail,
+                                      .url = {.bytes = slice.url, .len = slice.bytes, .reserved = 0}};
+    (void)publications_apply_live(book, &move, &input, room);
+    emit_tailed_pub(out, room);
+}
+
 static void fill_failed(editorial_pub_failed *failed, const editorial_pub_failed_report *event) {
     memset(failed, 0, sizeof *failed); memcpy(failed->pub_id, event->pub_id, EDITORIAL_ID_BYTES);
     failed->person = event->person; failed->http_status = event->http_status;

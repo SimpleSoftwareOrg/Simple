@@ -79,6 +79,12 @@ On `REFUSED` with a non-empty `status_message`, `viber_on_answered` emits `chann
 `viber_2_module` owns selector `"channels.viber_parse"` (last 4 Viber gos, cleared on `rt.started`) and ignores
 `outcall.answered` events whose `go_seq` is not in the table.
 
+## Address recording
+
+Recorded Viber answers carry only `status`, `status_message` and `message_token`; no answer holds an address and
+neither this README nor the posting notes states an address form. The parser emits no `channels.address`; a live Viber
+post keeps an empty address.
+
 ## Known gaps outside this package
 
 - `lib/io/httpsx/src/request.c` unconditionally writes `Authorization: ` before `outcall_request.auth`, and

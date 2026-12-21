@@ -124,6 +124,61 @@ static void t_module_check_verdicts_use_approved_content_title(ctest_t *test) {
     CHECK_EQ_U64(test, run_gbp_check(test, match_body), 3);
 }
 
+static void t_gbp_module_send_answer_with_search_url_emits_address(ctest_t *test) {
+    static const char body[] =
+        "{\"name\":\"accounts/100001/locations/200002/localPosts/post-abc_1\","
+        "\"state\":\"LIVE\",\"searchUrl\":\"https://search.example/post/1\"}";
+    uint64_t go_seq;
+    outcall_answered answered;
+    ev_head head;
+    const unsigned char *payload = NULL;
+    channels_address address;
+    outcall_result result;
+    CHECK(test, gbp_pbench_open());
+    go_seq = gbp_pbench_fold_go(GBP_SERVICE, CHANNELS_OP_SEND, GBP_PBENCH_CALL);
+    memset(&answered, 0, sizeof answered); answered.go_seq = go_seq; answered.status = 200; answered.exchanged = 1;
+    CHECK_EQ_I64(test, gbp_pbench_step_answered(&answered, core_str_from_cstr(body)), EVTEST_OK);
+    CHECK_EQ_U64(test, gbp_pbench_outputs(), 2);
+    CHECK(test, gbp_pbench_output(0, &head, &payload));
+    CHECK_EQ_U64(test, head.kind, CHANNELS_ADDRESS); CHECK_EQ_U64(test, head.len, 24 + 29);
+    memcpy(&address, payload, sizeof address);
+    CHECK_EQ_U64(test, address.pub_id[0], 0x47u); CHECK_EQ_U64(test, address.channel, GBP_CHANNEL_SLOT);
+    CHECK_EQ_U64(test, address.url_bytes, 29);
+    CHECK(test, core_str_eq((core_str_t){(const char *)(payload + sizeof address), address.url_bytes},
+                            core_str_from_cstr("https://search.example/post/1")));
+    CHECK(test, gbp_pbench_output(1, &head, &payload));
+    CHECK_EQ_U64(test, head.kind, CHANNELS_OUTCALL_RESULT); memcpy(&result, payload, sizeof result);
+    CHECK_EQ_U64(test, result.outcome, OUTCALL_OUTCOME_OK);
+}
+
+static void t_gbp_module_drops_search_url_with_credentials_or_token(ctest_t *test) {
+    static const char credential[] =
+        "{\"name\":\"accounts/100001/locations/200002/localPosts/post-abc_1\","
+        "\"state\":\"LIVE\",\"searchUrl\":\"https://user:pass@search.example/post/1\"}";
+    static const char token_query[] =
+        "{\"name\":\"accounts/100001/locations/200002/localPosts/post-abc_1\","
+        "\"state\":\"LIVE\",\"searchUrl\":\"https://search.example/post/1?access_token=abc\"}";
+    uint64_t go_seq;
+    outcall_answered answered;
+    outcall_result result;
+    CHECK(test, gbp_pbench_open());
+    go_seq = gbp_pbench_fold_go(GBP_SERVICE, CHANNELS_OP_SEND, GBP_PBENCH_CALL);
+    memset(&answered, 0, sizeof answered);
+    answered.go_seq = go_seq;
+    answered.status = 200;
+    answered.exchanged = 1;
+    CHECK_EQ_I64(test, gbp_pbench_step_answered(&answered, core_str_from_cstr(credential)), EVTEST_OK);
+    CHECK_EQ_U64(test, gbp_pbench_outputs(), 1);
+    CHECK(test, gbp_pbench_result(&result));
+    CHECK_EQ_U64(test, result.outcome, OUTCALL_OUTCOME_OK);
+    go_seq = gbp_pbench_fold_go(GBP_SERVICE, CHANNELS_OP_SEND, GBP_PBENCH_CALL + 1);
+    answered.go_seq = go_seq;
+    CHECK_EQ_I64(test, gbp_pbench_step_answered(&answered, core_str_from_cstr(token_query)), EVTEST_OK);
+    CHECK_EQ_U64(test, gbp_pbench_outputs(), 1);
+    CHECK(test, gbp_pbench_result(&result));
+    CHECK_EQ_U64(test, result.outcome, OUTCALL_OUTCOME_OK);
+}
+
 CTEST_SUITE("gbp_parse_module",
             {"module_claims_service_3_go_and_ignores_unknown_seq",
              t_module_claims_service_3_go_and_ignores_unknown_seq},
@@ -132,4 +187,8 @@ CTEST_SUITE("gbp_parse_module",
              t_module_reports_no_secret_and_handles_missing_driver_secret},
             {"module_emits_refusal_text_before_result", t_module_emits_refusal_text_before_result},
             {"module_check_verdicts_use_approved_content_title",
-             t_module_check_verdicts_use_approved_content_title})
+             t_module_check_verdicts_use_approved_content_title},
+            {"module_send_answer_with_search_url_emits_address_before_result",
+             t_gbp_module_send_answer_with_search_url_emits_address},
+            {"module_drops_search_url_with_credentials_or_token_query",
+             t_gbp_module_drops_search_url_with_credentials_or_token})

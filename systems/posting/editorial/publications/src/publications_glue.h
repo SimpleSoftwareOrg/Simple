@@ -54,6 +54,7 @@ void publications_book_on_rejected(void *state, const ev_head *head, const edito
 void publications_book_on_channel_set(void *state, const ev_head *head, const editorial_channel_set *event);
 void publications_book_on_channel_desc(void *state, const ev_head *head, const editorial_channel_desc *event);
 void publications_book_on_refusal_text(void *state, const ev_head *head, const channels_refusal_text *event, ev_bytes tail);
+void publications_book_on_address(void *state, const ev_head *head, const channels_address *event, ev_bytes tail);
 void publications_book_on_job_opened(void *state, const ev_head *head, const assist_job_opened *event);
 void publications_book_on_chan_started(void *state, const ev_head *head, const channels_started *event);
 void publications_book_on_chan_ended(void *state, const ev_head *head, const channels_ended *event, ev_bytes tail);
@@ -86,6 +87,8 @@ void publications_on_pub_unknown_report(const ev_view *view, const ev_head *head
 void publications_on_pub_wait_report(const ev_view *view, const ev_head *head, const editorial_pub_wait_report *event, ev_out *out);
 void publications_on_chan_started(const ev_view *view, const ev_head *head, const channels_started *event, ev_out *out);
 void publications_on_chan_ended(const ev_view *view, const ev_head *head, const channels_ended *event, ev_out *out);
+void publications_on_chan_confirmed(const ev_view *view, const ev_head *head, const channels_confirmed *event,
+                                    ev_out *out);
 void publications_on_chan_alert(const ev_view *view, const ev_head *head, const channels_alert *event, ev_out *out);
 void publications_on_job_claimed(const ev_view *view, const ev_head *head, const assist_job_claimed *event, ev_out *out);
 void publications_on_lease_expired(const ev_view *view, const ev_head *head, const assist_lease_expired *event, ev_out *out);

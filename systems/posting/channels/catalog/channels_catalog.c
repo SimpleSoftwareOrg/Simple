@@ -315,6 +315,25 @@ const ev_entry channels_setup_audited_entry = {
     .fields = channels_setup_audited_fields,
     .field_count = sizeof channels_setup_audited_fields / sizeof channels_setup_audited_fields[0]};
 
+static const ev_field channels_address_fields[] = {
+    {.name = "pub_id", .scalar = EV_U8, .offset = offsetof(channels_address, pub_id),
+     .count = CHANNELS_ID_BYTES},
+    {.name = "url_bytes", .scalar = EV_U16, .role = EV_TAIL_PART,
+     .offset = offsetof(channels_address, url_bytes), .count = 1,
+     .bounded = true, .low = 0, .high = CHANNELS_ADDRESS_MAX},
+    {.name = "channel", .scalar = EV_U8, .offset = offsetof(channels_address, channel), .count = 1,
+     .bounded = true, .low = 1, .high = CHANNELS_CHANNELS_MAX},
+    {.name = "reserved", .scalar = EV_U8, .role = EV_RESERVED,
+     .offset = offsetof(channels_address, reserved), .count = 5},
+};
+
+const ev_entry channels_address_entry = {
+    .name = "channels.address", .border = EV_EXTERNAL, .use = EV_CONSUMED,
+    .fixed_bytes = sizeof(channels_address),
+    .fields = channels_address_fields,
+    .field_count = sizeof channels_address_fields / sizeof channels_address_fields[0],
+    .tail = EV_TAIL_TEXT, .tail_max_bytes = CHANNELS_ADDRESS_MAX};
+
 static const ev_entry *const channels_entries[] = {
     &channels_switch_set_entry,
     &channels_started_entry,
@@ -342,6 +361,7 @@ static const ev_entry *const channels_entries[] = {
     &call_reply_entry,
     &declare_row_entry,
     &channels_setup_audited_entry,
+    &channels_address_entry,
 };
 
 static const ev_catalog *const channels_libraries[] = {

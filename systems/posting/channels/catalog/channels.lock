@@ -129,4 +129,7 @@ range field caller 0 3
 range field setting_kind 0 15
 range field outcome 1 4
 range field reason 0 63
-head 26 4a9530f8989501c69d1cea2a1aa6f95773e7e9fac99d210edd9de49c1b0776b5
+26 channels.address 6d6928f6ef54355fe9fbe0fda4431dd2aadd23c8bdb76998019a445cda01c3b6
+range field url_bytes 0 512
+range field channel 1 16
+head 27 e9a1cfd15a4a159b1d1773940823979f4fa5b1a56f83b3cdc3c41c6f276bb106

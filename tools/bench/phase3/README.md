@@ -140,6 +140,9 @@ its rounds.
   With `assist.manual_ask` and `desk_blob` (5 posting actions, `assist` catalog 26 entries, `CLUB_BINDINGS` 82)
   it was written again: 787,072 bytes, 3,894 records (3,893 folded), prefix 516. `small-prev.raw` is now the file
   before it (773,464 bytes, 3,805 records), which this build folds `EVREPLAY_SAME` and refolds `EVHOST_OK`.
+  With the channel address entry (`channels.address`, `channels` catalog 27 entries) it was written again: 787,072 bytes
+  and the same 3,894 records (3,893 folded), and the prefix holds 516. `small-prev.raw` is now the file before it
+  (787,072 bytes, 3,894 records), which this build folds `EVREPLAY_SAME` and refolds `EVHOST_OK`.
 
 ## Layout
 

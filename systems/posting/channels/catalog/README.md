@@ -38,8 +38,9 @@ Design sources: [docs/posting/publish.md](../../../../docs/posting/publish.md),
 | 23 | 8215 | `call.reply` | library | - | - |
 | 24 | 8216 | `declare.row` | library | - | - |
 | 25 | 8217 | `channels.setup_audited` | 56 | none | 88 |
+| 26 | 8218 | `channels.address` | 24 | text 512 | 568 |
 
-All six original own entries and all six appended watch entries are `EV_EXTERNAL` and `EV_CONSUMED`.
+All entries are `EV_EXTERNAL` and `EV_CONSUMED`.
 `channels.watch_config` sets the watch schedule bounds: `first_delay_s` (60..86,400), `repeat_s` (300..604,800), and `watch_days` (1..90).
 `channels.watch_started` locks `operation` to `CHANNELS_OP_CHECK` (4) so watch checks stay distinct from `chan_sync`'s `channels.started`.
 `channels.confirmed` and `channels.rejected_after` carry `remote_id` in the text tail.
@@ -56,6 +57,13 @@ far side's refusal text for a person. Because `outcall.done` carries only 48 byt
 `editorial.pub_failed.error` carries the text for a person. Pure parse modules never hold secret bytes; `lib/drv/https`
 blocks echoed secrets before `outcall.answered` by emitting `HTTPS_BAD_ANSWER` with an empty body.
 Entry 21 (`io.blob_stored`) comes from `lib/mod/io/catalog` so `outcall.queue` can run in `posting_system`.
+Entry 26 (`channels.address`) carries a post address from a codec parse to `editorial.publications`: 24 B fixed
+(`pub_id[16]`, `url_bytes` u16 at 16, `channel` u8 at 18, `reserved[5]` at 19) plus a UTF-8 URL tail of 1..512 B.
+A codec emits it before `outcall.result` only when the answer holds an address that starts with `https://`, has no
+credential in the authority, has no query parameter whose name looks like a token or secret, has printable ASCII bytes
+and fits 512 B. An invalid or oversized address is dropped, so the publication stays live with an empty address.
+`channels_address_valid` implements that rule. `channels_address_cache` keeps the last 32 pending addresses by
+`(pub_id, channel)`, replacing an older entry for the same publication and evicting the oldest slot past capacity.
 
 ## Codec contract
 

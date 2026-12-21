@@ -5,39 +5,33 @@
 #include "systems/posting/channels/gbp/src/gbp_glue.h"
 
 static void gbp_thunk_outcall_go(const ev_view *view, const ev_head *head, const unsigned char *payload, ev_out *out) {
-    outcall_go event;
-    memcpy(&event, payload, sizeof event);
+    outcall_go event; memcpy(&event, payload, sizeof event);
     gbp_on_outcall_go(view, head, &event, out);
 }
 
 static void gbp_thunk_outcall_answered(const ev_view *view, const ev_head *head, const unsigned char *payload,
                                        ev_out *out) {
-    outcall_answered event;
-    memcpy(&event, payload, sizeof event);
+    outcall_answered event; memcpy(&event, payload, sizeof event);
     gbp_on_outcall_answered(view, head, &event, out);
 }
 
 static void gbp_calls_thunk_outcall_go(void *state, const ev_head *head, const unsigned char *payload) {
-    outcall_go event;
-    memcpy(&event, payload, sizeof event);
+    outcall_go event; memcpy(&event, payload, sizeof event);
     gbp_calls_on_outcall_go(state, head, &event);
 }
 
 static void gbp_calls_thunk_outcall_result(void *state, const ev_head *head, const unsigned char *payload) {
-    outcall_result event;
-    memcpy(&event, payload, sizeof event);
+    outcall_result event; memcpy(&event, payload, sizeof event);
     gbp_calls_on_outcall_result(state, head, &event);
 }
 
 static void gbp_calls_thunk_outcall_done(void *state, const ev_head *head, const unsigned char *payload) {
-    outcall_done event;
-    memcpy(&event, payload, sizeof event);
+    outcall_done event; memcpy(&event, payload, sizeof event);
     gbp_calls_on_outcall_done(state, head, &event);
 }
 
 static void gbp_calls_thunk_rt_started(void *state, const ev_head *head, const unsigned char *payload) {
-    ev_started event;
-    memcpy(&event, payload, sizeof event);
+    ev_started event; memcpy(&event, payload, sizeof event);
     gbp_calls_on_rt_started(state, head, &event);
 }
 
@@ -48,6 +42,7 @@ static const ev_emit gbp_outcall_go_emits[] = {
 
 static const ev_emit gbp_outcall_answered_emits[] = {
     {.kind = CHANNELS_REFUSAL_TEXT, .most = 1, .entry = &channels_refusal_text_entry},
+    {.kind = CHANNELS_ADDRESS, .most = 1, .entry = &channels_address_entry},
     {.kind = CHANNELS_OUTCALL_RESULT, .most = 1, .entry = &outcall_result_entry},
 };
 
@@ -63,7 +58,7 @@ static const ev_handler gbp_handlers[] = {
      .entry = &outcall_answered_entry,
      .handle = gbp_thunk_outcall_answered,
      .emits = gbp_outcall_answered_emits,
-     .emit_count = 2},
+     .emit_count = 3},
 };
 
 static const ev_fold gbp_calls_folds[] = {
@@ -111,23 +106,22 @@ const gbp_parse_state *gbp_read_calls(const ev_view *view) {
 }
 
 unsigned char *gbp_emit_request(ev_out *out, const outcall_request *event, uint32_t tail_bytes) {
-    unsigned char *payload = ev_reserve(out, CHANNELS_OUTCALL_REQUEST, OUTCALL_REQUEST_BYTES + tail_bytes);
-    if (payload == NULL) return NULL;
-    memcpy(payload, event, sizeof *event);
-    return payload + sizeof *event;
+    unsigned char *payload = ev_reserve(out, CHANNELS_OUTCALL_REQUEST, OUTCALL_REQUEST_BYTES + tail_bytes); if (payload == NULL) return NULL;
+    memcpy(payload, event, sizeof *event); return payload + sizeof *event;
 }
 
 bool gbp_emit_result(ev_out *out, const outcall_result *event) {
-    unsigned char *payload = ev_reserve(out, CHANNELS_OUTCALL_RESULT, sizeof *event);
-    if (payload == NULL) return false;
-    memcpy(payload, event, sizeof *event);
-    ev_commit(out);
+    unsigned char *payload = ev_reserve(out, CHANNELS_OUTCALL_RESULT, sizeof *event); if (payload == NULL) return false;
+    memcpy(payload, event, sizeof *event); ev_commit(out);
     return true;
 }
 
 unsigned char *gbp_emit_refusal(ev_out *out, const channels_refusal_text *event, uint32_t tail_bytes) {
-    unsigned char *payload = ev_reserve(out, CHANNELS_REFUSAL_TEXT, CHANNELS_REFUSAL_TEXT_BYTES + tail_bytes);
-    if (payload == NULL) return NULL;
-    memcpy(payload, event, sizeof *event);
-    return payload + sizeof *event;
+    unsigned char *payload = ev_reserve(out, CHANNELS_REFUSAL_TEXT, CHANNELS_REFUSAL_TEXT_BYTES + tail_bytes); if (payload == NULL) return NULL;
+    memcpy(payload, event, sizeof *event); return payload + sizeof *event;
+}
+
+unsigned char *gbp_emit_address(ev_out *out, const channels_address *event, uint32_t tail_bytes) {
+    unsigned char *payload = ev_reserve(out, CHANNELS_ADDRESS, CHANNELS_ADDRESS_BYTES + tail_bytes); if (payload == NULL) return NULL;
+    memcpy(payload, event, sizeof *event); return payload + sizeof *event;
 }

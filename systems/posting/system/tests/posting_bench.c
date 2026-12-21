@@ -162,7 +162,8 @@ evstep_rc posting_bench_step(posting_bench *bench, uint16_t kind, const void *pa
 evstep_rc posting_bench_routed(posting_bench *bench, uint16_t kind, const void *payload, uint32_t len) {
     evstep_engine engine = {.plan = &bench->plan, .scratch = bench_scratch,
                             .scratch_bytes = sizeof bench_scratch, .check_states = false};
-    rawfile_origin origin = {.system = 2u, .seq = bench->next_origin_seq};
+    uint16_t from_system = kind == POSTING_FOREIGN_CALL_REQUEST_7 ? 3u : 2u;
+    rawfile_origin origin = {.system = from_system, .seq = bench->next_origin_seq};
     evstep_input input = {.system = 0, .stored = false, .origin = &origin,
                           .head = {.len = len, .kind = kind, .seq = bench->next_seq,
                                    .time_us = bench_time_us(bench)},
@@ -176,6 +177,7 @@ evstep_rc posting_bench_routed(posting_bench *bench, uint16_t kind, const void *
     }
     return status;
 }
+
 
 bool posting_bench_restart(posting_bench *bench) {
     uint32_t offset = 0;

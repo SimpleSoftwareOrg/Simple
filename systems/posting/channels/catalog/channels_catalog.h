@@ -1,6 +1,7 @@
 #ifndef SYSTEMS_POSTING_CHANNELS_CATALOG_CHANNELS_CATALOG_H
 #define SYSTEMS_POSTING_CHANNELS_CATALOG_CHANNELS_CATALOG_H
 
+#include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
 
@@ -35,11 +36,12 @@ enum {
     CHANNELS_CALL_ASKED = CHANNELS_SCOPE * EV_SCOPE_KINDS + 22,
     CHANNELS_CALL_REPLY = CHANNELS_SCOPE * EV_SCOPE_KINDS + 23,
     CHANNELS_DECLARE_ROW = CHANNELS_SCOPE * EV_SCOPE_KINDS + 24,
-    CHANNELS_SETUP_AUDITED = CHANNELS_SCOPE * EV_SCOPE_KINDS + 25
+    CHANNELS_SETUP_AUDITED = CHANNELS_SCOPE * EV_SCOPE_KINDS + 25,
+    CHANNELS_ADDRESS = CHANNELS_SCOPE * EV_SCOPE_KINDS + 26
 };
 
 enum {
-    CHANNELS_ENTRIES = 26,
+    CHANNELS_ENTRIES = 27,
     CHANNELS_OWN_COUNT = 6,
     CHANNELS_WATCH_COUNT = 6,
     CHANNELS_LIBRARY_COUNT = 5,
@@ -54,6 +56,7 @@ enum {
     CHANNELS_REFUSAL_TEXT_MAX = 128,
     CHANNELS_CALL_REF_MAX = 31,
     CHANNELS_DONE_REMOTE_ID_MAX = 36,
+    CHANNELS_ADDRESS_MAX = 512,
     CHANNELS_WATCH_FIRST_MIN_S = 60,
     CHANNELS_WATCH_FIRST_MAX_S = 86400,
     CHANNELS_WATCH_REPEAT_MIN_S = 300,
@@ -77,6 +80,9 @@ enum {
     CHANNELS_WATCH_UNTIL_SET_BYTES = 32,
     CHANNELS_REFUSAL_TEXT_BYTES = 32,
     CHANNELS_SETUP_AUDITED_BYTES = 56,
+    CHANNELS_ADDRESS_BYTES = 24,
+    CHANNELS_ADDRESS_CACHE_CAP = 32,
+    CHANNELS_ADDRESS_SLOT_BYTES = 536,
     CHANNELS_CALL_ARG_BYTES = OUTCALL_ARG_BYTES,
     CHANNELS_DONE_ARG_BYTES = OUTCALL_DONE_ARG_BYTES
 };
@@ -327,6 +333,34 @@ typedef struct channels_setup_audited {
     uint8_t reserved[6];
 } channels_setup_audited;
 
+typedef struct channels_address {
+    uint8_t pub_id[CHANNELS_ID_BYTES];
+    uint16_t url_bytes;
+    uint8_t channel;
+    uint8_t reserved[5];
+} channels_address;
+
+typedef struct channels_address_slot {
+    uint8_t pub_id[CHANNELS_ID_BYTES];
+    uint16_t url_bytes;
+    uint8_t channel;
+    uint8_t used;
+    uint8_t reserved[4];
+    unsigned char url[CHANNELS_ADDRESS_MAX];
+} channels_address_slot;
+
+typedef struct channels_address_cache {
+    channels_address_slot slots[32];
+    uint32_t head;
+} channels_address_cache;
+
+typedef struct channels_address_slice {
+    const unsigned char *url;
+    uint16_t bytes;
+    uint8_t found;
+    uint8_t reserved[5];
+} channels_address_slice;
+
 typedef struct channels_call_arg {
     uint8_t pub_id[CHANNELS_ID_BYTES];
     uint32_t revision;
@@ -365,6 +399,8 @@ _Static_assert(sizeof(channels_refusal_text) == CHANNELS_REFUSAL_TEXT_BYTES,
                "channels.refusal_text is 32 bytes");
 _Static_assert(sizeof(channels_setup_audited) == CHANNELS_SETUP_AUDITED_BYTES,
                "channels.setup_audited is 56 bytes");
+_Static_assert(sizeof(channels_address) == CHANNELS_ADDRESS_BYTES, "channels.address is 24 bytes");
+_Static_assert(sizeof(channels_address_slot) == CHANNELS_ADDRESS_SLOT_BYTES, "an address slot is 536 bytes");
 _Static_assert(sizeof(channels_call_arg) == CHANNELS_CALL_ARG_BYTES, "channels_call_arg is 56 bytes");
 _Static_assert(sizeof(channels_done_arg) == CHANNELS_DONE_ARG_BYTES, "channels_done_arg is 48 bytes");
 
@@ -382,9 +418,15 @@ extern const ev_entry channels_rejected_after_entry;
 extern const ev_entry channels_watch_until_set_entry;
 extern const ev_entry channels_refusal_text_entry;
 extern const ev_entry channels_setup_audited_entry;
+extern const ev_entry channels_address_entry;
 extern const ev_catalog channels_catalog;
 
 uint8_t channels_service_of_slot(uint8_t channel_slot);
 uint8_t channels_sanitize_refusal(const char *src, size_t len, char out[CHANNELS_REFUSAL_TEXT_MAX]);
+bool channels_address_valid(const void *src, size_t len);
+void channels_address_cache_put(channels_address_cache *cache, const channels_address *event, const void *url,
+                                size_t len);
+channels_address_slice channels_address_cache_get(const channels_address_cache *cache,
+                                                  const uint8_t pub_id[CHANNELS_ID_BYTES], uint8_t channel);
 
 #endif

@@ -9,9 +9,11 @@ and fills checked `editorial.pub_*` or `editorial.rejected` events into a caller
 | Part | Content |
 |---|---|
 | module name | `editorial.publications`; descriptor `publications_module` |
-| selector | `editorial.publications` (`publications_book`, 5,250,080 bytes) |
-| folds | `editorial.pub_due`, `pub_in_flight`, `pub_live`, `pub_failed`, `pub_unknown`, `pub_waits_person`, `rejected`, `channel_set`, `channel_desc`, `clock.tick`, `clock.wake`, and 11 foreign slots |
-| handlers | `editorial.pub_due_checked`, `editorial.pub_due`, 5 `pub_*_report` handlers, `clock.tick`, and 9 cross-subsystem wake handlers |
+| selector | `editorial.publications` (`publications_book`, 5,271,336 bytes) |
+| folds | `editorial.pub_due`, `pub_in_flight`, `pub_live`, `pub_failed`, `pub_unknown`, `pub_waits_person`,
+  `rejected`, `channel_set`, `channel_desc`, `channels.address`, `clock.tick`, `clock.wake`, and 11 foreign slots |
+| handlers | `editorial.pub_due_checked`, `editorial.pub_due`, 5 `pub_*_report` handlers, `channels.confirmed`,
+  `clock.tick`, and 9 cross-subsystem wake handlers |
 | slots | 11 (`channels.started`, `ended`, `alert`, `refusal_text`; `assist.job_opened`, `claimed`, `lease_expired`, `reported`; `assist.manual_opened`, `link_recorded`, `closed`) |
 | reads | `editorial.publications`, `editorial.posts`, `editorial.drafting`, `editorial.rules` |
 | emits | checked `editorial.pub_*` facts or `editorial.rejected` (duplicate system `pub_due` emits nothing) |
@@ -65,6 +67,8 @@ Nothing moves `unknown` to `due`, `in_flight`, or `unknown` (`PUB_REASON_UNKNOWN
 | `remote_id` tail | 128 bytes | `PUB_REASON_TOO_LONG` |
 | `url` tail | 512 bytes | `PUB_REASON_TOO_LONG` |
 | `pub_live` combined tail | 640 bytes | `PUB_REASON_TOO_LONG` |
+| Pending live tail | 640 bytes (`remote_id` then `url`) | `PUB_REASON_TOO_LONG` |
+| Address cache | 32 slots by `(pub_id, channel)` | oldest slot evicted |
 | `error` / `note` tail | 512 bytes | `PUB_REASON_TOO_LONG` |
 | `attempt` | 0..100 (`due`), 1..100 (`in_flight`) | `PUB_REASON_BAD_ATTEMPT` |
 | `http_status` | 0..599 | `PUB_REASON_BAD_FIELD` |
@@ -94,7 +98,11 @@ All selectors clamp stored counts to 4,096 and stored text lengths to catalog ca
   field in `editorial_catalog.h`. Their folds accept any transition permitted to at least one valid
   actor; `publications_apply_*` enforce the exact actor passed in `publications_move`.
 - `editorial.pub_due` carries `post_id`, not `event_id`.
-- `live -> live` from `system` with empty `remote_id` and `url` keeps the stored address.
+- `live -> live` from `system` with empty `remote_id` and `url` keeps the stored address; an empty `url` keeps the
+  stored address, and an empty `remote_id` keeps the stored remote id.
+- `channels.address` stores a validated URL for a `(pub_id, channel)`; `channels.ended` live combines the stored
+  address with its `remote_id` into one `pub_live`, and `channels.confirmed` emits `live -> live` with `confirmed = 1`
+  and the stored address, filling an address on a later read-back.
 - `editorial.pub_live`, `editorial.pub_failed`, and `editorial.pub_waits_person` reject non-zero
   `reserved` bytes and tail lengths that disagree with fixed-part length fields.
 

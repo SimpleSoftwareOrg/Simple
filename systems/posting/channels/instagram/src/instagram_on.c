@@ -108,6 +108,25 @@ static void emit_ig_refusal(ev_out *evout, const instagram_call_record *row, con
     ev_commit(evout);
 }
 
+static void emit_ig_address(ev_out *evout, const instagram_call_record *row,
+                            const instagram_parse_outcome *outcome) {
+    channels_address address;
+    uint16_t url_bytes = 0;
+    unsigned char *tail;
+    if (outcome->result.outcome != OUTCALL_OUTCOME_OK) return;
+    if (outcome->permalink_bytes == 0 || outcome->permalink_bytes > CHANNELS_ADDRESS_MAX) return;
+    if (!channels_address_valid(outcome->permalink, outcome->permalink_bytes)) return;
+    memset(&address, 0, sizeof address);
+    memcpy(address.pub_id, row->pub_id, CHANNELS_ID_BYTES);
+    memcpy(&url_bytes, &outcome->permalink_bytes, sizeof url_bytes);
+    address.url_bytes = url_bytes;
+    address.channel = row->channel;
+    tail = instagram_emit_address(evout, &address, outcome->permalink_bytes);
+    if (tail == NULL) return;
+    memcpy(tail, outcome->permalink, outcome->permalink_bytes);
+    ev_commit(evout);
+}
+
 static const instagram_check_target *fill_ig_check_target(const ev_view *evview, const instagram_call_record *row,
                                                           instagram_parse_work *work,
                                                           instagram_check_target *room) {
@@ -144,6 +163,7 @@ void instagram_on_answered(const ev_view *evview, const ev_head *head, const out
                                                  : fill_ig_check_target(evview, row, work, &target_room);
     instagram_parse_answer(&input, &work->outcome);
     emit_ig_refusal(evout, row, &work->outcome);
+    emit_ig_address(evout, row, &work->outcome);
     (void)instagram_emit_result(evout, &work->outcome.result);
 }
 

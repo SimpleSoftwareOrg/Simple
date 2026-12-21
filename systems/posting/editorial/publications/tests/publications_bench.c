@@ -20,21 +20,20 @@ static evtest_kit kit_instance;
 static int64_t current_time_us = 1797000000000000;
 
 static const ev_entry *const bench_foreign_entries[] = {
-    &channels_started_entry, &channels_ended_entry, &channels_alert_entry, &channels_refusal_text_entry,
     &assist_job_opened_entry, &assist_job_claimed_entry, &assist_lease_expired_entry, &assist_job_reported_entry,
     &assist_manual_opened_entry, &assist_manual_link_recorded_entry, &assist_manual_closed_entry,
 };
 
 static const ev_catalog bench_foreign = {
     .name = "posting.foreign", .scope = EV_SCOPE_FOREIGN,
-    .entries = bench_foreign_entries, .entry_count = 11,
+    .entries = bench_foreign_entries, .entry_count = 7,
 };
 
 static const ev_bind bench_binds[] = {
-    {0, BENCH_FOREIGN_BASE + 0}, {1, BENCH_FOREIGN_BASE + 1}, {2, BENCH_FOREIGN_BASE + 2},
-    {3, BENCH_FOREIGN_BASE + 3}, {4, BENCH_FOREIGN_BASE + 4}, {5, BENCH_FOREIGN_BASE + 5},
-    {6, BENCH_FOREIGN_BASE + 6}, {7, BENCH_FOREIGN_BASE + 7}, {8, BENCH_FOREIGN_BASE + 8},
-    {9, BENCH_FOREIGN_BASE + 9}, {10, BENCH_FOREIGN_BASE + 10},
+    {0, CHANNELS_STARTED}, {1, CHANNELS_ENDED}, {2, CHANNELS_ALERT}, {3, CHANNELS_REFUSAL_TEXT},
+    {4, BENCH_FOREIGN_BASE + 0}, {5, BENCH_FOREIGN_BASE + 1}, {6, BENCH_FOREIGN_BASE + 2},
+    {7, BENCH_FOREIGN_BASE + 3}, {8, BENCH_FOREIGN_BASE + 4}, {9, BENCH_FOREIGN_BASE + 5},
+    {10, BENCH_FOREIGN_BASE + 6},
 };
 
 static const ev_selector bench_stub_posts_sel[] = {{.name = "editorial.posts", .bytes = sizeof(posts_state)}};
@@ -55,27 +54,49 @@ static const ev_instance bench_instances[] = {
     {.module = &bench_stub_rules, .state = &bench_rules_state, .state_bytes = sizeof bench_rules_state},
 };
 
-static const ev_subsystem bench_subsystem = {
-    .name = "editorial",
-    .catalog = &editorial_catalog,
-    .instances = bench_instances,
-    .instance_count = 4,
+static const ev_subsystem bench_subsystems[] = {
+    {.name = "editorial", .catalog = &editorial_catalog, .instances = bench_instances, .instance_count = 4},
+    {.name = "channels", .catalog = &channels_catalog, .instances = NULL, .instance_count = 0},
 };
 
+static void bench_configure(void) {
+    ev_system system = {.name = "posting", .subsystems = bench_subsystems, .subsystem_count = 2,
+                        .foreign = &bench_foreign, .step_bytes = BENCH_STEP_BYTES};
+    memset(&kit_instance, 0, sizeof kit_instance);
+    kit_instance.bench.config = (evtest_config){
+        .system_name = "posting", .subsystem = &bench_subsystems[0], .foreign = &bench_foreign,
+        .module = "editorial.publications", .area = bench_area, .area_bytes = sizeof bench_area,
+        .scratch = bench_scratch, .scratch_bytes = sizeof bench_scratch, .system_number = BENCH_SYSTEM};
+    kit_instance.bench.system = system;
+    kit_instance.bench.systems[0] = &kit_instance.bench.system;
+    kit_instance.bench.application = (ev_application){
+        .name = "bench", .systems = kit_instance.bench.systems, .system_count = 1};
+    kit_instance.extra = (evtest_kit_config){
+        .journal = bench_journal, .journal_bytes = sizeof bench_journal, .step_bytes = BENCH_STEP_BYTES};
+}
+
+static evplan_args bench_plan_args(void) {
+    return (evplan_args){.application = &kit_instance.bench.application, .mode = EVWIRE_BENCH,
+                         .tables = {.kinds = kit_instance.bench.kinds, .kind_cap = EVTEST_MAX_KINDS,
+                                    .refs = kit_instance.bench.refs, .ref_cap = EVTEST_MAX_REFS,
+                                    .instances = kit_instance.bench.instances,
+                                    .instance_cap = EVTEST_MAX_INSTANCES}};
+}
+
 bool bench_open(void) {
-    evtest_config config = {.system_name = "posting", .subsystem = &bench_subsystem,
-                            .foreign = &bench_foreign,
-                            .module = "editorial.publications", .area = bench_area,
-                            .area_bytes = sizeof bench_area, .scratch = bench_scratch,
-                            .scratch_bytes = sizeof bench_scratch, .system_number = BENCH_SYSTEM};
-    evtest_kit_config extra = {.journal = bench_journal, .journal_bytes = sizeof bench_journal,
-                               .step_bytes = BENCH_STEP_BYTES};
+    evplan_args args;
+    bench_configure();
+    args = bench_plan_args();
     memset(&bench_state, 0, sizeof bench_state);
     memset(&bench_posts_state, 0, sizeof bench_posts_state);
     memset(&bench_drafting_state, 0, sizeof bench_drafting_state);
     memset(&bench_rules_state, 0, sizeof bench_rules_state);
     current_time_us = 1797000000000000;
-    return evtest_kit_open(&kit_instance, &config, &extra, NULL) == EVTEST_OK;
+    if (evplan_build(&kit_instance.bench.plan, &args, NULL) != EVPLAN_OK) return false;
+    kit_instance.bench.instance = 0u;
+    kit_instance.bench.next_seq = 1u;
+    memset(bench_area, 0, sizeof bench_area);
+    return true;
 }
 
 evtest_kit *bench_kit(void) {

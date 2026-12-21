@@ -7,6 +7,7 @@
 
 #include "lib/base/core/str.h"
 #include "lib/rt/evdecl/evdecl.h"
+#include "systems/posting/channels/catalog/channels_catalog.h"
 #include "systems/posting/editorial/catalog/editorial_catalog.h"
 #include "systems/posting/editorial/drafting/drafting.h"
 #include "systems/posting/editorial/editorial_rules/rules.h"
@@ -22,8 +23,10 @@ enum {
     PUBLICATIONS_REFUSALS_CAP = 16,
     PUBLICATIONS_JOB_LINKS_CAP = 64,
     PUBLICATIONS_PENDING_CAP = 32,
+    PUBLICATIONS_ADDRESS_CAP = 32,
     PUBLICATIONS_REFUSAL_TEXT_MAX = 128,
-    PUBLICATIONS_BOOK_BYTES = 5250080,
+    PUBLICATIONS_ADDRESS_BYTES = 536,
+    PUBLICATIONS_BOOK_BYTES = 5271336,
     PUBLICATIONS_NO_CLASS = 0xFF
 };
 
@@ -129,8 +132,8 @@ typedef struct publications_pending {
     uint8_t confirmed;
     uint8_t actor;
     uint8_t used;
-    uint8_t pad[2];
-    char tail[EDITORIAL_URL_MAX];
+    uint16_t url_bytes;
+    char tail[EDITORIAL_LIVE_TAIL_MAX];
 } publications_pending;
 
 typedef struct publications_book {
@@ -149,6 +152,7 @@ typedef struct publications_book {
     uint32_t refusal_head;
     uint32_t job_head;
     publications_pending pending[PUBLICATIONS_PENDING_CAP];
+    channels_address_cache address_cache;
     uint32_t pending_count;
     uint32_t wake_s;
 } publications_book;
@@ -229,7 +233,7 @@ _Static_assert(sizeof(publications_record) == PUBLICATIONS_RECORD_BYTES, "a publ
 _Static_assert(sizeof(publications_channel) == PUBLICATIONS_CHANNEL_BYTES, "a channel slot is 8 bytes");
 _Static_assert(sizeof(publications_refusal) == 152, "a refusal slot is 152 bytes");
 _Static_assert(sizeof(publications_job_link) == 40, "a job link slot is 40 bytes");
-_Static_assert(sizeof(publications_pending) == 576, "a pending slot is 576 bytes");
+_Static_assert(sizeof(publications_pending) == 704, "a pending slot is 704 bytes");
 _Static_assert(sizeof(publications_book) == PUBLICATIONS_BOOK_BYTES, "the publications book size is pinned");
 _Static_assert(sizeof(publications_state) == PUBLICATIONS_BOOK_BYTES, "the module state is the book");
 _Static_assert(PUBLICATIONS_BOOK_BYTES <= EV_MAX_STATE_BYTES, "the state fits the runtime cap");

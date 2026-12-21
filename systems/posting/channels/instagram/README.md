@@ -57,6 +57,13 @@ Form fields are percent-encoded with an internal RFC 3986 encoder (`pct_append` 
   `100`, `36003` -> `REFUSED`; unknown code or malformed error object -> `BAD_ANSWER`.
 - Driver errors preserve `exchanged` in `done_arg.flags`. An exchanged failure on step 2 never reports clean refusal.
 
+## Address recording
+
+On a successful listing `CHECK` match whose `permalink` passes `channels_address_valid`, `instagram_on_answered` emits
+`channels.address` (24 B fixed plus the URL tail) directly before `outcall.result`. `SEND` and `PUBLISH_STEP` answers
+carry only an id and no address. A missing, non-`https://`, credential-bearing, token-query or over-512-byte
+`permalink` is dropped and no address event is emitted; the check still classifies normally.
+
 ## Assumed, to check against the live service
 
 - Access token template uses `CRED_SECRET` `IG_ACCESS_TOKEN` (no refresh flow is specified for this task); switch to

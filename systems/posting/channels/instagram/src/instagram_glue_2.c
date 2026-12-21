@@ -32,6 +32,7 @@ static const ev_emit instagram_answered_emits[] = {
     {.kind = CHANNELS_REFUSAL_TEXT, .most = 1, .entry = &channels_refusal_text_entry},
     {.kind = CHANNELS_OUTCALL_RESULT, .most = 1, .entry = &outcall_result_entry},
     {.kind = CHANNELS_OUTCALL_REQUEST, .most = 1, .entry = &outcall_request_entry},
+    {.kind = CHANNELS_ADDRESS, .most = 1, .entry = &channels_address_entry},
 };
 
 static const ev_handler instagram_handlers[] = {

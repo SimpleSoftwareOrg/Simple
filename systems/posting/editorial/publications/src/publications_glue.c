@@ -26,6 +26,9 @@ static void publications_book_thunk_channel_desc(void *state, const ev_head *hea
 static void publications_book_thunk_refusal_text(void *state, const ev_head *head, const unsigned char *payload) {
     channels_refusal_text event; memcpy(&event, payload, sizeof event); uint32_t fixed = sizeof event;
     ev_bytes tail = {.bytes = payload + fixed, .len = head->len - fixed}; publications_book_on_refusal_text(state, head, &event, tail); }
+static void publications_book_thunk_address(void *state, const ev_head *head, const unsigned char *payload) {
+    channels_address event; memcpy(&event, payload, sizeof event); uint32_t fixed = sizeof event;
+    ev_bytes tail = {.bytes = payload + fixed, .len = head->len - fixed}; publications_book_on_address(state, head, &event, tail); }
 static void publications_book_thunk_job_opened(void *state, const ev_head *head, const unsigned char *payload) {
     assist_job_opened event; memcpy(&event, payload, sizeof event); publications_book_on_job_opened(state, head, &event); }
 static void publications_book_thunk_chan_started(void *state, const ev_head *head, const unsigned char *payload) {
@@ -73,6 +76,8 @@ static void publications_thunk_chan_started(const ev_view *view, const ev_head *
     channels_started event; memcpy(&event, payload, sizeof event); publications_on_chan_started(view, head, &event, out); }
 static void publications_thunk_chan_ended(const ev_view *view, const ev_head *head, const unsigned char *payload, ev_out *out) {
     channels_ended event; memcpy(&event, payload, sizeof event); publications_on_chan_ended(view, head, &event, out); }
+static void publications_thunk_chan_confirmed(const ev_view *view, const ev_head *head, const unsigned char *payload, ev_out *out) {
+    channels_confirmed event; memcpy(&event, payload, sizeof event); publications_on_chan_confirmed(view, head, &event, out); }
 static void publications_thunk_chan_alert(const ev_view *view, const ev_head *head, const unsigned char *payload, ev_out *out) {
     channels_alert event; memcpy(&event, payload, sizeof event); publications_on_chan_alert(view, head, &event, out); }
 static void publications_thunk_job_claimed(const ev_view *view, const ev_head *head, const unsigned char *payload, ev_out *out) {
@@ -140,6 +145,8 @@ static const ev_handler publications_handlers[] = {
      .handle = publications_thunk_chan_started, .emits = publications_wake_emits, .emit_count = 1},
     {.kind = PUBLICATIONS_SLOT_CHAN_ENDED, .least = sizeof(channels_ended), .entry = &channels_ended_entry,
      .handle = publications_thunk_chan_ended, .emits = publications_wake_emits, .emit_count = 1},
+    {.kind = CHANNELS_CONFIRMED, .least = sizeof(channels_confirmed), .entry = &channels_confirmed_entry,
+     .handle = publications_thunk_chan_confirmed, .emits = publications_live_emits, .emit_count = 2},
     {.kind = PUBLICATIONS_SLOT_CHAN_ALERT, .least = sizeof(channels_alert), .entry = &channels_alert_entry,
      .handle = publications_thunk_chan_alert, .emits = publications_wake_emits, .emit_count = 1},
     {.kind = PUBLICATIONS_SLOT_JOB_CLAIMED, .least = sizeof(assist_job_claimed), .entry = &assist_job_claimed_entry,
@@ -177,6 +184,8 @@ static const ev_fold publications_book_folds[] = {
      .entry = &editorial_channel_desc_entry, .fold = publications_book_thunk_channel_desc},
     {.kind = PUBLICATIONS_SLOT_REFUSAL_TEXT, .least = sizeof(channels_refusal_text),
      .entry = &channels_refusal_text_entry, .fold = publications_book_thunk_refusal_text},
+    {.kind = CHANNELS_ADDRESS, .least = sizeof(channels_address),
+     .entry = &channels_address_entry, .fold = publications_book_thunk_address},
     {.kind = PUBLICATIONS_SLOT_JOB_OPENED, .least = sizeof(assist_job_opened),
      .entry = &assist_job_opened_entry, .fold = publications_book_thunk_job_opened},
     {.kind = PUBLICATIONS_SLOT_CHAN_STARTED, .least = sizeof(channels_started),
@@ -201,9 +210,9 @@ static const ev_fold publications_book_folds[] = {
     {.kind = EDITORIAL_CLOCK_WAKE, .least = sizeof(clock_wake), .entry = &clock_wake_entry, .fold = publications_book_thunk_clock_wake}};
 static const ev_selector publications_selectors[] = {
     {.name = "editorial.publications", .offset = offsetof(publications_state, book),
-     .bytes = sizeof(publications_book), .folds = publications_book_folds, .fold_count = 22}};
+     .bytes = sizeof(publications_book), .folds = publications_book_folds, .fold_count = 23}};
 const ev_module publications_module = {
-    .name = "editorial.publications", .handlers = publications_handlers, .handler_count = 17,
+    .name = "editorial.publications", .handlers = publications_handlers, .handler_count = 18,
     .reads = publications_reads, .read_count = 4, .selectors = publications_selectors, .selector_count = 1,
     .slots = publications_slots, .slot_count = 11,
     .state_bytes = sizeof(publications_state), .scratch_bytes = sizeof(publications_desk_scratch)};

@@ -28,7 +28,8 @@ void publications_clear_pending(publications_book *book, const uint8_t pub_id[ED
 }
 static publications_pending *alloc_pending(publications_book *book, const uint8_t pub_id[EDITORIAL_ID_BYTES], uint8_t op_kind, ev_bytes tail) {
     uint32_t pos = book->pending_count; uint16_t copy_len = 0; publications_pending *slot;
-    if (pos >= PUBLICATIONS_PENDING_CAP || tail.len > EDITORIAL_URL_MAX) return NULL;
+    uint32_t max_tail = op_kind == PUBLICATIONS_OP_LIVE ? EDITORIAL_LIVE_TAIL_MAX : EDITORIAL_URL_MAX;
+    if (pos >= PUBLICATIONS_PENDING_CAP || tail.len > max_tail) return NULL;
     slot = &book->pending[pos]; memset(slot, 0, sizeof *slot);
     memcpy(slot->pub_id, pub_id, EDITORIAL_ID_BYTES); memcpy(&copy_len, &tail.len, sizeof copy_len);
     slot->op_kind = op_kind; slot->tail_len = copy_len; slot->used = 1u;
@@ -91,12 +92,36 @@ static publications_pending *queue_chan_refused(publications_book *book, const c
                        ? find_refusal(book, event->pub_id, event->channel, event->call) : no_bytes;
     return alloc_pending(book, event->pub_id, PUBLICATIONS_OP_FAILED, err);
 }
+static ev_bytes live_address_of(const publications_book *book, const uint8_t pub_id[EDITORIAL_ID_BYTES],
+                                uint8_t channel) {
+    channels_address_slice slice = channels_address_cache_get(&book->address_cache, pub_id, channel);
+    if (slice.found == 0) return no_bytes;
+    return (ev_bytes){.bytes = slice.url, .len = slice.bytes, .reserved = 0};
+}
+
+static void fill_chan_live(publications_pending *slot, ev_bytes tail, ev_bytes url, uint32_t total) {
+    uint16_t total_bytes = 0; uint16_t url_bytes = 0;
+    memcpy(&total_bytes, &total, sizeof total_bytes);
+    memcpy(&url_bytes, &url.len, sizeof url_bytes);
+    slot->tail_len = total_bytes; slot->url_bytes = url_bytes;
+    slot->confirmed = 1u; if (tail.len > 0) memcpy(slot->tail, tail.bytes, tail.len);
+    if (url.len > 0) memcpy(slot->tail + tail.len, url.bytes, url.len);
+}
+
+static publications_pending *queue_chan_live(publications_book *book, const channels_ended *event, ev_bytes tail) {
+    ev_bytes url = live_address_of(book, event->pub_id, event->channel); publications_pending *slot;
+    uint32_t total = tail.len + url.len;
+    if (event->remote_id_bytes > EDITORIAL_REMOTE_ID_MAX || event->remote_id_bytes != tail.len) return NULL;
+    if (url.len > EDITORIAL_URL_MAX || total > EDITORIAL_LIVE_TAIL_MAX) return NULL;
+    slot = alloc_pending(book, event->pub_id, PUBLICATIONS_OP_LIVE, no_bytes);
+    if (slot == NULL) return NULL;
+    fill_chan_live(slot, tail, url, total); return slot;
+}
+
 static publications_pending *queue_chan_ended(publications_book *book, const channels_ended *event, ev_bytes tail) {
     publications_pending *slot = NULL;
     if (event->result == CHANNELS_RESULT_LIVE) {
-        if (event->remote_id_bytes > EDITORIAL_REMOTE_ID_MAX || event->remote_id_bytes != tail.len) return NULL;
-        slot = alloc_pending(book, event->pub_id, PUBLICATIONS_OP_LIVE, tail);
-        if (slot != NULL) slot->confirmed = 1u;
+        slot = queue_chan_live(book, event, tail);
     } else if (event->result == CHANNELS_RESULT_CONTENT_REFUSED || event->result == CHANNELS_RESULT_AUTH_REFUSED) {
         slot = queue_chan_refused(book, event);
     } else if (event->result == CHANNELS_RESULT_UNKNOWN) {
@@ -160,7 +185,7 @@ static publications_pending *queue_job_live(publications_book *book, const assis
     publications_pending *slot;
     if (event->url_bytes > EDITORIAL_URL_MAX) return NULL;
     slot = alloc_pending(book, event->pub_id, PUBLICATIONS_OP_LIVE, url);
-    if (slot != NULL) { slot->actor = EDITORIAL_PUB_ACTOR_WORKER; slot->confirmed = 1u; }
+    if (slot != NULL) { slot->actor = EDITORIAL_PUB_ACTOR_WORKER; slot->confirmed = 1u; slot->url_bytes = slot->tail_len; }
     return slot;
 }
 static publications_pending *queue_job_reported(publications_book *book, const assist_job_reported *event,
@@ -206,6 +231,7 @@ void publications_book_on_manual_link(void *state, const ev_head *head, const as
     slot = alloc_pending(book, event->pub_id, PUBLICATIONS_OP_LIVE, tail);
     if (slot == NULL) return;
     slot->time_utc = event->recorded_utc; slot->person = event->person; slot->channel = event->channel; slot->actor = EDITORIAL_PUB_ACTOR_PERSON;
+    slot->url_bytes = slot->tail_len;
 }
 void publications_book_on_manual_closed(void *state, const ev_head *head, const assist_manual_closed *event) {
     publications_book *book = state; const publications_record *rec = lookup_pub(book, event->pub_id, event->channel);
@@ -251,13 +277,23 @@ void publications_on_manual_link(const ev_view *view, const ev_head *head, const
     (void)head; (void)event; wake_for_pending(view, out); }
 void publications_on_manual_closed(const ev_view *view, const ev_head *head, const assist_manual_closed *event, ev_out *out) {
     (void)head; (void)event; wake_for_pending(view, out); }
+static uint16_t pending_remote_len(const publications_pending *item, uint16_t url_len) {
+    uint32_t difference = (uint32_t)item->tail_len - (uint32_t)url_len; uint16_t result = 0;
+    memcpy(&result, &difference, sizeof result); return result;
+}
+
+static unsigned char *reserve_live_tail(ev_out *out, const publications_pending *item) {
+    editorial_pub_live live = {.live_utc = item->time_utc, .person = item->person, .channel = item->channel,
+                               .actor = item->actor, .confirmed = item->confirmed};
+    uint16_t url_len = item->url_bytes <= item->tail_len ? item->url_bytes : 0; uint16_t remote_len = 0;
+    if (item->actor == EDITORIAL_PUB_ACTOR_SYSTEM) remote_len = pending_remote_len(item, url_len);
+    else url_len = item->tail_len;
+    live.remote_id_bytes = remote_len; live.url_bytes = url_len;
+    memcpy(live.pub_id, item->pub_id, EDITORIAL_ID_BYTES); return publications_emit_pub_live(out, &live, item->tail_len);
+}
+
 static unsigned char *reserve_pending_tail(ev_out *out, uint8_t op_kind, const publications_pending *item) {
-    if (op_kind == PUBLICATIONS_OP_LIVE) {
-        editorial_pub_live live = {.live_utc = item->time_utc, .person = item->person, .channel = item->channel,
-                                   .actor = item->actor, .confirmed = item->confirmed};
-        if (item->actor == EDITORIAL_PUB_ACTOR_SYSTEM) live.remote_id_bytes = item->tail_len; else live.url_bytes = item->tail_len;
-        memcpy(live.pub_id, item->pub_id, EDITORIAL_ID_BYTES); return publications_emit_pub_live(out, &live, item->tail_len);
-    }
+    if (op_kind == PUBLICATIONS_OP_LIVE) return reserve_live_tail(out, item);
     if (op_kind == PUBLICATIONS_OP_FAILED) {
         editorial_pub_failed failed = {.person = item->person, .http_status = item->http_status, .error_bytes = item->tail_len,
                                        .channel = item->channel, .outcome = item->outcome, .actor = item->actor, .retryable = item->retryable};

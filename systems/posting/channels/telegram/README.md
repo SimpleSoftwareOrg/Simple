@@ -101,6 +101,12 @@ Echoed secrets are blocked by `lib/drv/https` before `outcall.answered` (`HTTPS_
 `pub_id`, `call`, `channel`, and `ref`, cleared on `rt.started`). Content is read from the shared selector
 `"posting.content"` (read slot 0). An `outcall.answered` not in the table is ignored.
 
+## Address recording
+
+Recorded Bot API answers carry only `message_id` and optional `chat.id`; no answer holds an address and neither this
+README nor the posting notes states an address form. The codec therefore emits no `channels.address`; a live Telegram
+post keeps an empty address.
+
 ## Assumed, to check against the live service
 
 - `chat_id` is encoded as a JSON string in all five methods (Bot API accepts integer or string).
