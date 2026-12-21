@@ -26,5 +26,11 @@ void guest_gate_state_on_locked(guest_gate_state *state, const ev_head *head,
                                 const guest_console_locked *event);
 void guest_gate_state_on_unlocked(guest_gate_state *state, const ev_head *head,
                                   const guest_console_unlocked *event);
+void guest_gate_state_on_driver_key(guest_gate_state *state, const ev_head *head,
+                                    const guest_input_key *event);
+void guest_gate_state_on_input_failed(guest_gate_state *state, const ev_head *head,
+                                      const guest_input_failed *event);
+void guest_gate_state_on_run_started(guest_gate_state *state, const ev_head *head,
+                                     const guest_input_run_started *event);
 
 #endif

@@ -77,6 +77,7 @@ static const ev_entry *const work_entries[] = {
     &work_media_staged_entry,
     &work_media_dir_set_entry,
     &work_guest_blob_type_wanted_entry,
+    &work_playbook_mods_set_entry,
 };
 
 static const ev_catalog *const work_libraries[] = {

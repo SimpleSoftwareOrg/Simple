@@ -131,6 +131,7 @@ typedef struct desk_ctl_parsed {
     uint8_t ref_pad[6];
     work_playbook_loaded playbook_hdr;
     work_step playbook_steps[WORK_STEPS_MAX];
+    uint8_t playbook_mods[WORK_STEPS_MAX];
     work_readback_loaded readback_hdr;
     work_step readback_steps[WORK_READBACK_STEPS_MAX];
     desk_ctl_site_map sites[DESK_CTL_SITES_MAX];

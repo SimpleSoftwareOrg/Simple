@@ -17,5 +17,7 @@ maps, driver shim, and external input gate.
 - Missing `club_secret_name` for `club_host`, or `verifier_secret_name` bound to `club_host`, refuses start.
 - `desk_app_push_input` refuses every internal, bridge-target, and driver-reply kind with `DESK_APP_E_FORBIDDEN`.
 - Unmapped desk keys and out-of-range coordinates fail before `guestmon` and push `guest.input_failed`.
-- Console lock cancels queued monitor requests before reaching `guestmon`.
+- Console lock cancels queued monitor requests before reaching `guestmon` and sends zero input while locked.
+- Pressed monitor keys (`mon_keys_down`) are released (non-modifiers before modifiers) before any queued request
+  after a run stop, driver failure, monitor reconnect, or console unlock.
 - `desk_app_replay` runs `evreplay` in `fold_only` mode with no drivers attached.

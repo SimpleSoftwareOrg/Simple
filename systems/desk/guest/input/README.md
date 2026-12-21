@@ -14,11 +14,10 @@ Holds no writable static data, performs no I/O, and reads no clock or random sou
   US layout printable ASCII (plus `\n`, `\t`) maps directly with Shift where required.
   Non-ASCII code points use the guest input method sequence: `Ctrl+Shift+U`, minimal lowercase hex digits,
   `Enter`.
-- **Refused chords:** `guest.input_key_wanted` refuses developer tools (`F12`, `Ctrl+Shift+I`, `Ctrl+Shift+J`,
-  `Ctrl+Shift+C`), address bar (`Ctrl+L`, `Alt+D`, `F6`), reload (`Ctrl+R`, `F5`), quit (`Ctrl+Q`), new
-  tab/window (`Ctrl+T`, `Ctrl+N`, `Ctrl+Shift+N`), close (`Ctrl+W`, `Ctrl+Shift+W`, `Alt+F4`),
-  downloads/history (`Ctrl+J`, `Ctrl+H`), view source (`Ctrl+U`, `Ctrl+Shift+U`), print/save (`Ctrl+P`,
-  `Ctrl+S`), and window/terminal switching (`Alt+Tab`, `Ctrl+Alt+F1..F12`, `Ctrl+Alt+Delete`, `Super`).
+- **Refused chords:** `guest.input_key_wanted` allows only unshifted keys in `1..57` and `Shift+Tab`.
+  It refuses `Ctrl`, `Alt`, and `Super` modifiers, `F1..F12`, `Super`, and `Shift` with any key other than
+  `Tab` (`GUEST_REFUSE_CHORD`, 2), including all developer tools, address bar, reload, quit, new tab/window,
+  close, downloads/history, view source, print/save, and window/terminal switching chords.
 - **Pacing:** delays in microseconds come from a `splitmix64` generator seeded by `guest.input_seed_set`.
   Move delays: 4,000..18,000 us. Button delays: 25,000..90,000 us. Key delays: 20,000..85,000 us.
 - **Caps:** `guest.input_caps_set` sets `actions_per_run`, `runs_per_day`, and `submits_per_site_per_day`

@@ -84,6 +84,7 @@ typedef struct run_state {
     uint8_t bound_image_hashes[WORK_CONTENT_IMAGE_HASHES_BYTES];
     work_content_field bound_fields[WORK_CONTENT_TEXT_FIELDS_MAX];
     char media_dir[WORK_MEDIA_DIR_MAX];
+    uint8_t step_mods[RUN_MAX_STEPS];
     run_step steps[RUN_MAX_STEPS];
 } run_state;
 
@@ -91,6 +92,9 @@ uint32_t run_pack_playbook(const work_playbook_loaded *header, const run_step *s
                            unsigned char *buffer, uint32_t buffer_bytes);
 bool run_load_playbook(run_state *state, const work_playbook_loaded *header, const run_step *steps,
                        uint32_t step_count);
+uint32_t run_pack_playbook_mods(const work_playbook_mods_set *header, const uint8_t *mods,
+                                unsigned char *buffer, uint32_t buffer_bytes);
+uint8_t run_step_modifiers(const run_state *state, uint16_t step_index);
 
 bool run_is_active(const run_state *state);
 uint32_t run_active_id(const run_state *state);

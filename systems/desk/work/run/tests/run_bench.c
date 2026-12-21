@@ -65,6 +65,7 @@ static const ev_subsystem run_bench_subsystem = {
 
 static const ev_kind_ref run_bench_inputs[] = {
     {WORK_PLAYBOOK_LOADED, &work_playbook_loaded_entry},
+    {WORK_PLAYBOOK_MODS_SET, &work_playbook_mods_set_entry},
     {WORK_SITE_START_ALLOWED, &work_site_start_allowed_entry},
     {WORK_TICK, &work_tick_entry},
     {WORK_VERIFY_ANSWERED, &work_verify_answered_entry},

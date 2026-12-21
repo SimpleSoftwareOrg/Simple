@@ -163,22 +163,37 @@ static void desk_app_handle_cl_event(desk_app *app, const evinbox_entry *entry) 
     }
 }
 
+static uint64_t desk_app_key_bit(uint16_t driver_key) {
+    return (driver_key == 0u || driver_key > GUESTMON_KEY_CODE_MAX) ? 0u : (UINT64_C(1) << (driver_key - 1u));
+}
+static void desk_app_clear_active_key(desk_app *app) {
+    app->mon_active_key_code = 0u; app->mon_active_key_pressed = 0u;
+}
+static void desk_app_clear_released_key(desk_app *app) {
+    uint64_t bit = desk_app_key_bit(app->mon_active_key_code);
+    if (app->mon_active_key_pressed == 0u && (app->mon_keys_down & bit) != 0u) app->mon_keys_down -= bit;
+    desk_app_clear_active_key(app);
+    if (app->mon_keys_down == 0u) app->mon_release_pending = 0u;
+}
+static void desk_app_finish_done(desk_app *app) {
+    bool was_release = app->mon_release_active != 0u;
+    guest_input_sent sent = {.request_id = app->mon_active_req_id};
+    app->mon_active_kind = DESK_MON_NONE; app->mon_release_active = 0u;
+    desk_app_clear_released_key(app);
+    if (!was_release) (void)desk_app_enqueue_host(app, GUEST_INPUT_SENT, &sent, sizeof sent);
+}
+
 static void desk_app_finish_mon_ok(desk_app *app, const evinbox_entry *entry) {
     if (entry->kind == DESK_APP_SHIM_DONE && app->mon_active_kind != DESK_MON_SHOT) {
-        guest_input_sent sent = {.request_id = app->mon_active_req_id};
-        app->mon_active_kind = DESK_MON_NONE;
-        (void)desk_app_enqueue_host(app, GUEST_INPUT_SENT, &sent, sizeof sent);
+        desk_app_finish_done(app);
         return;
     }
     if (entry->kind == DESK_APP_SHIM_SHOT_DONE && entry->len == sizeof(guestmon_shot_done)) {
         guestmon_shot_done shot;
-        guest_screen_captured cap;
+        guest_screen_captured cap = {0};
         memcpy(&shot, entry->payload, sizeof shot);
-        memset(&cap, 0, sizeof cap);
         memcpy(cap.hash, shot.hash, sizeof cap.hash);
-        cap.byte_len = shot.byte_len;
-        cap.width = app->config.display_width;
-        cap.height = app->config.display_height;
+        cap.byte_len = shot.byte_len; cap.width = app->config.display_width; cap.height = app->config.display_height;
         app->mon_active_kind = DESK_MON_NONE;
         (void)desk_app_enqueue_host(app, GUEST_SCREEN_CAPTURED, &cap, sizeof cap);
     }
@@ -187,14 +202,17 @@ static void desk_app_finish_mon_ok(desk_app *app, const evinbox_entry *entry) {
 static void desk_app_finish_mon_fail(desk_app *app, const evinbox_entry *entry) {
     guestmon_failed failed;
     uint8_t prev = app->mon_active_kind;
+    bool was_release = app->mon_release_active != 0u;
     if (entry->len != sizeof failed) return;
     memcpy(&failed, entry->payload, sizeof failed);
-    app->mon_active_kind = DESK_MON_NONE;
+    app->mon_active_kind = DESK_MON_NONE; app->mon_release_active = 0u;
+    desk_app_clear_active_key(app);
+    if (was_release) { app->mon_release_pending = 0u; return; }
     if (prev == DESK_MON_SHOT) {
         guest_screen_failed screen_fail = {.reason = failed.reason};
-        (void)desk_app_enqueue_host(app, GUEST_SCREEN_FAILED, &screen_fail, sizeof screen_fail);
-        return;
+        (void)desk_app_enqueue_host(app, GUEST_SCREEN_FAILED, &screen_fail, sizeof screen_fail); return;
     }
+    if (app->mon_keys_down != 0u) app->mon_release_pending = 1u;
     guest_input_failed input_fail = {.request_id = app->mon_active_req_id, .error_code = failed.reason};
     (void)desk_app_enqueue_host(app, GUEST_INPUT_FAILED, &input_fail, sizeof input_fail);
 }
@@ -209,19 +227,26 @@ static void desk_app_handle_vm_ev(desk_app *app, const evinbox_entry *entry) {
     (void)desk_app_enqueue_host(app, GUEST_VM_EVENT, &vm_ev, sizeof vm_ev);
 }
 
+static void desk_app_handle_mon_down(desk_app *app, const evinbox_entry *entry) {
+    guestmon_down down;
+    guest_monitor_down down_ev = {0};
+    memcpy(&down, entry->payload, sizeof down);
+    down_ev.session_num = app->counts.monitor_down_events + 1u;
+    down_ev.reason = down.reason;
+    if (app->counts.monitor_down_events < UINT64_MAX) app->counts.monitor_down_events++;
+    desk_app_queue_cancel_monitor(app);
+    if (app->mon_keys_down != 0u) app->mon_release_pending = 1u;
+    (void)desk_app_enqueue_host(app, GUEST_MONITOR_DOWN, &down_ev, sizeof down_ev);
+}
+
 static void desk_app_handle_mon_state(desk_app *app, const evinbox_entry *entry) {
     if (entry->kind == DESK_APP_SHIM_UP) {
         guest_monitor_up up_ev = {.session_num = app->counts.monitor_up_events + 1u};
         if (app->counts.monitor_up_events < UINT64_MAX) app->counts.monitor_up_events++;
+        if (app->mon_keys_down != 0u) app->mon_release_pending = 1u;
         (void)desk_app_enqueue_host(app, GUEST_MONITOR_UP, &up_ev, sizeof up_ev);
     } else if (entry->kind == DESK_APP_SHIM_DOWN && entry->len == sizeof(guestmon_down)) {
-        guestmon_down down;
-        guest_monitor_down down_ev = {0};
-        memcpy(&down, entry->payload, sizeof down);
-        down_ev.session_num = app->counts.monitor_down_events + 1u;
-        down_ev.reason = down.reason;
-        if (app->counts.monitor_down_events < UINT64_MAX) app->counts.monitor_down_events++;
-        (void)desk_app_enqueue_host(app, GUEST_MONITOR_DOWN, &down_ev, sizeof down_ev);
+        desk_app_handle_mon_down(app, entry);
     } else if (entry->kind == DESK_APP_SHIM_VM_EVENT && entry->len == sizeof(guestmon_vm_event)) {
         desk_app_handle_vm_ev(app, entry);
     }
@@ -299,6 +324,13 @@ static void desk_app_dispatch_mon_payload(desk_app *app, const desk_app_mon_req 
         .system = DESK_APP_SYSTEM, .again = false,
         .head = {.kind = msg->shim_kind, .len = msg->len}, .payload = msg->payload,
     };
+    if (msg->shim_kind == DESK_APP_SHIM_KEY && msg->len == sizeof(guestmon_key)) {
+        guestmon_key sent_key;
+        memcpy(&sent_key, msg->payload, sizeof sent_key);
+        app->mon_active_key_code = sent_key.key_code;
+        app->mon_active_key_pressed = sent_key.pressed;
+        if (sent_key.pressed != 0u) app->mon_keys_down |= desk_app_key_bit(sent_key.key_code);
+    }
     app->mon_active_kind = req->kind;
     app->mon_active_req_id = req->request_id;
     app->mon_active_req_num = app->next_mon_req_num;
@@ -375,6 +407,30 @@ static void desk_app_dispatch_mon(desk_app *app, const desk_app_mon_req *req) {
     }
 }
 
+static uint16_t desk_app_next_release_key(uint64_t down_mask) {
+    for (uint16_t code = 1u; code <= GUESTMON_KEY_CODE_MAX; code++) {
+        if ((down_mask & (UINT64_C(1) << (code - 1u))) != 0u) return code;
+    }
+    return 0u;
+}
+
+static bool desk_app_dispatch_release(desk_app *app) {
+    uint16_t code = desk_app_next_release_key(app->mon_keys_down);
+    guestmon_key key_ev;
+    desk_app_mon_req req = {.kind = DESK_MON_KEY};
+    desk_app_mon_msg msg;
+    if (app->mon_release_pending == 0u || code == 0u) {
+        if (code == 0u) app->mon_release_pending = 0u;
+        return false;
+    }
+    if (guestmon_session_state(&app->guestmon_drv) != GUESTMON_ST_READY) return false;
+    key_ev = (guestmon_key){.request_num = app->next_mon_req_num, .key_code = code, .pressed = 0u};
+    msg = (desk_app_mon_msg){.shim_kind = DESK_APP_SHIM_KEY, .len = sizeof key_ev, .payload = &key_ev};
+    app->mon_release_active = 1u;
+    desk_app_dispatch_mon_payload(app, &req, &msg);
+    return true;
+}
+
 void desk_app_step_drivers(desk_app *app, uint32_t away_ms, bool low_space) {
     drv_turn turn = {.wait_ms = 0u, .away_ms = away_ms, .starts = evhost_starts(&app->host),
                      .accept = true, .low_space = low_space};
@@ -383,7 +439,7 @@ void desk_app_step_drivers(desk_app *app, uint32_t away_ms, bool low_space) {
     desk_app_handle_shim(app);
     if (desk_app_host_locked(app)) {
         desk_app_queue_cancel_monitor(app);
-    } else if (!guestmon_in_flight(&app->guestmon_drv) && app->mon_count > 0u) {
+    } else if (!guestmon_in_flight(&app->guestmon_drv) && !desk_app_dispatch_release(app) && app->mon_count > 0u) {
         desk_app_mon_req req = app->mon_q[app->mon_head];
         app->mon_head = (app->mon_head + 1u) % DESK_APP_QUEUE_CAP;
         app->mon_count--;

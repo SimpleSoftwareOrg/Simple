@@ -206,6 +206,7 @@ static const ev_kind_ref desk_inputs[DESK_INPUT_COUNT] = {
     {GUEST_INPUT_BLOB_TYPE_WANTED, &guest_input_blob_type_wanted_entry},
     {WORK_MEDIA_STAGED, &work_media_staged_entry},
     {WORK_MEDIA_DIR_SET, &work_media_dir_set_entry},
+    {WORK_PLAYBOOK_MODS_SET, &work_playbook_mods_set_entry},
 };
 
 static const ev_kind_ref desk_outlets[DESK_OUTLET_COUNT] = {

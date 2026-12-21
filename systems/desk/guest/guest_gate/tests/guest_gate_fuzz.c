@@ -39,6 +39,8 @@ static const ev_kind_ref gate_fuzz_inputs[] = {
     {GUEST_INPUT_KEY, &guest_input_key_entry},
     {GUEST_CONSOLE_LOCKED, &guest_console_locked_entry},
     {GUEST_CONSOLE_UNLOCKED, &guest_console_unlocked_entry},
+    {GUEST_INPUT_FAILED, &guest_input_failed_entry},
+    {GUEST_INPUT_RUN_STARTED, &guest_input_run_started_entry},
 };
 
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size);
@@ -91,6 +93,19 @@ static uint16_t gate_fuzz_dispatch(uint8_t tag, uint8_t arg) {
     return event.kind;
 }
 
+static void gate_fuzz_check_out(bool locked_before) {
+    ev_head head;
+    const unsigned char *payload = NULL;
+    guest_input_key emitted;
+    if (!evtest_output(&gate_fuzz_kit.bench, 0, &head, &payload)) return;
+    if (locked_before) gate_fuzz_require(head.kind == GUEST_INPUT_FAILED);
+    if (head.kind != GUEST_DRIVER_KEY) return;
+    memcpy(&emitted, payload, sizeof emitted);
+    if (emitted.pressed != 0u) {
+        gate_fuzz_require(emitted.key_code < GUEST_KEY_F1 || emitted.key_code == GUEST_KEY_SHIFT);
+    }
+}
+
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     uint32_t count = (uint32_t)(size / 2u);
     if (count > GATE_FUZZ_EVENTS) count = GATE_FUZZ_EVENTS;
@@ -98,13 +113,9 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     for (uint32_t index = 0; index < count; index++) {
         bool locked_before = guest_gate_is_locked(&gate_fuzz_state);
         uint16_t kind = gate_fuzz_dispatch(data[index * 2u], data[index * 2u + 1u]);
-        ev_head head;
-        const unsigned char *payload = NULL;
         if (kind == GUEST_CONSOLE_LOCKED) gate_fuzz_require(guest_gate_is_locked(&gate_fuzz_state));
         if (kind == GUEST_CONSOLE_UNLOCKED) gate_fuzz_require(!guest_gate_is_locked(&gate_fuzz_state));
-        if (evtest_output(&gate_fuzz_kit.bench, 0, &head, &payload) && locked_before) {
-            gate_fuzz_require(head.kind == GUEST_INPUT_FAILED);
-        }
+        gate_fuzz_check_out(locked_before);
     }
     return 0;
 }

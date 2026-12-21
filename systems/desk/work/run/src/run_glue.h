@@ -80,6 +80,7 @@ void run_state_on_clock_wake(run_state *state, const ev_head *head, const clock_
 void run_state_on_started(run_state *state, const ev_head *head, const ev_started *event);
 
 bool run_step_kind_ok(uint8_t kind);
+bool run_key_chord_allowed(uint16_t key_code, uint8_t modifiers);
 bool run_playbook_header_ok(const work_playbook_loaded *header, uint32_t tail_bytes);
 bool run_steps_array_ok(const run_step *steps, uint16_t count);
 bool run_tail_steps_ok(const unsigned char *tail, uint32_t tail_bytes, uint16_t count);
@@ -108,6 +109,7 @@ void run_start_step_after_wanted(const run_state *state, const work_run_started 
 void run_retry_step(const run_state *state, uint32_t attempt, ev_out *out);
 
 void run_on_playbook(const ev_view *view, const ev_head *head, const work_playbook_loaded *event, ev_out *out);
+void run_on_playbook_mods(const ev_view *view, const ev_head *head, const work_playbook_mods_set *event, ev_out *out);
 void run_on_start_allowed(const ev_view *view, const ev_head *head, const work_site_start_allowed *event, ev_out *out);
 void run_on_run_wanted(const ev_view *view, const ev_head *head, const work_run_wanted *event, ev_out *out);
 void run_on_tick(const ev_view *view, const ev_head *head, const work_tick *event, ev_out *out);
@@ -124,6 +126,7 @@ void run_on_rb_wait_set(const ev_view *view, const ev_head *head, const work_rea
 void run_on_stop_wanted(const ev_view *view, const ev_head *head, const work_run_stop_wanted *event, ev_out *out);
 
 void run_state_on_playbook(run_state *state, const ev_head *head, const work_playbook_loaded *event, ev_bytes tail);
+void run_state_on_playbook_mods(run_state *state, const ev_head *head, const work_playbook_mods_set *event, ev_bytes tail);
 void run_state_on_run_started(run_state *state, const ev_head *head, const work_run_started *event);
 void run_state_on_step_started(run_state *state, const ev_head *head, const work_step_started *event);
 void run_state_on_step_ended(run_state *state, const ev_head *head, const work_step_ended *event);

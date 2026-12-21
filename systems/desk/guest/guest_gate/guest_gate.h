@@ -8,17 +8,20 @@
 #include "systems/desk/guest/catalog/guest_catalog.h"
 
 enum {
-    GUEST_GATE_ERR_LOCKED = 1
+    GUEST_GATE_ERR_LOCKED = 1,
+    GUEST_GATE_ERR_CHORD = 2
 };
 
 typedef struct guest_gate_state {
     uint8_t locked;
-    uint8_t reserved[7];
+    uint8_t held_mods;
+    uint8_t reserved[6];
 } guest_gate_state;
 
 _Static_assert(sizeof(guest_gate_state) == 8, "guest_gate_state is 8 bytes");
 
 bool guest_gate_is_locked(const guest_gate_state *state);
+uint8_t guest_gate_held_mods(const guest_gate_state *state);
 
 extern const ev_module guest_gate_module;
 

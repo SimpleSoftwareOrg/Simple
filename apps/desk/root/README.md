@@ -61,8 +61,10 @@ All arguments are validated before any directory or file is opened.
 ## Limits and failure rules
 
 - Settings file: max `32768` bytes, max `160` bytes per line, LF only, no CR or control bytes.
-- Read-back script file: max `4096` bytes (`readback` line then `1..16` `step` lines).
-- Playbooks using `Shift+Tab` are refused because `work_step` has no modifier field.
+- Read-back script file: max `4096` bytes (`readback` line then `1..16` `step` lines); unmapped or bare modifier keys
+  are refused at load.
+- Playbooks may name only the 8 closed keys (`Enter`, `Tab`, `Shift+Tab`, `Escape`, `Backspace`, `ArrowDown`,
+  `ArrowUp`, `Space`); `Shift+Tab` is emitted via `work.playbook_mods_set` (kind 8264).
 - Status file: max `8192` bytes, atomic replace with mode `0600`, written at most once per `1000` ms
   (heartbeat every `2000` ms).
 - Request file: max `160` bytes (`clear 1 SITE TIME_US NONCE_HEX`), mode `0600`, filename `<20d>-<16hex>.req`.

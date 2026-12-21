@@ -134,6 +134,29 @@ static void fuzz_build_event(const uint8_t *rec, size_t avail, uint16_t *kind, u
     else fuzz_build_control(rec, avail, kind, len);
 }
 
+static bool fuzz_bad_chord(const guest_input_key_wanted *wanted) {
+    bool bad_mod = (wanted->modifiers & (GUEST_MOD_CTRL | GUEST_MOD_ALT | GUEST_MOD_SUPER)) != 0u ||
+                   ((wanted->modifiers & GUEST_MOD_SHIFT) != 0u && wanted->key_code != GUEST_KEY_TAB) ||
+                   (wanted->modifiers & ~GUEST_MOD_MASK) != 0u;
+    bool bad_key = wanted->key_code == GUEST_KEY_SUPER ||
+                   (wanted->key_code >= GUEST_KEY_F1 && wanted->key_code <= GUEST_KEY_F12);
+    return bad_mod || bad_key;
+}
+
+static void fuzz_check_key_refusal(uint16_t kind, evtest_rc result) {
+    guest_input_key_wanted wanted;
+    if (kind != GUEST_INPUT_KEY_WANTED || result != EVTEST_OK || bench_outputs() == 0u) return;
+    memcpy(&wanted, fuzz_payload, sizeof wanted);
+    if (fuzz_bad_chord(&wanted)) fuzz_require(bench_out_kind(0) == GUEST_INPUT_REFUSED);
+}
+
+static void fuzz_check_move_no_btn(uint8_t active_before, uint16_t kind) {
+    if (active_before != INPUT_ACTIVE_MOVE && kind != GUEST_INPUT_MOVE_WANTED) return;
+    for (uint32_t idx = 0; idx < bench_outputs(); idx++) {
+        fuzz_require(bench_out_kind(idx) != GUEST_INPUT_BUTTON);
+    }
+}
+
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     size_t offset = FUZZ_HDR;
     uint32_t steps = 0;
@@ -148,11 +171,8 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
         fuzz_build_event(data + offset, 16, &kind, &len);
         result = bench_step_raw(kind, fuzz_payload, len);
         fuzz_require(result == EVTEST_OK || result == EVTEST_INVALID);
-        if (active_before == INPUT_ACTIVE_MOVE || kind == GUEST_INPUT_MOVE_WANTED) {
-            for (uint32_t idx = 0; idx < bench_outputs(); idx++) {
-                fuzz_require(bench_out_kind(idx) != GUEST_INPUT_BUTTON);
-            }
-        }
+        fuzz_check_key_refusal(kind, result);
+        fuzz_check_move_no_btn(active_before, kind);
         offset += 16;
         steps += 1u;
     }

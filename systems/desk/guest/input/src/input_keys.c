@@ -22,39 +22,13 @@ static const input_ascii_entry input_ascii_punct[] = {
     {'(', GUEST_KEY_9, 1, 0},           {')', GUEST_KEY_0, 1, 0},
 };
 
-static const uint16_t input_ctrl_blocked[] = {
-    GUEST_KEY_L, GUEST_KEY_T, GUEST_KEY_N, GUEST_KEY_W, GUEST_KEY_J,
-    GUEST_KEY_H, GUEST_KEY_U, GUEST_KEY_P, GUEST_KEY_S, GUEST_KEY_Q,
-    GUEST_KEY_R,
-};
-
-static bool input_key_in_list(uint16_t key_code, const uint16_t *list, size_t count) {
-    for (size_t index = 0; index < count; index++) {
-        if (list[index] == key_code) return true;
-    }
-    return false;
-}
-
-static bool input_is_ctrl_chord(uint16_t key_code, bool has_shift, bool has_alt) {
-    size_t blocked_count = sizeof input_ctrl_blocked / sizeof input_ctrl_blocked[0];
-    if (input_key_in_list(key_code, input_ctrl_blocked, blocked_count)) return true;
-    if (has_shift && (key_code == GUEST_KEY_I || key_code == GUEST_KEY_C)) return true;
-    if (has_alt && key_code == GUEST_KEY_DELETE) return true;
-    return has_alt && key_code >= GUEST_KEY_F1 && key_code <= GUEST_KEY_F12;
-}
-
-static bool input_is_alt_chord(uint16_t key_code) {
-    return key_code == GUEST_KEY_D || key_code == GUEST_KEY_F4 || key_code == GUEST_KEY_TAB;
-}
-
 bool input_is_refused_chord(uint16_t key_code, uint8_t modifiers) {
     bool has_shift = (modifiers & GUEST_MOD_SHIFT) != 0;
-    bool has_ctrl = (modifiers & GUEST_MOD_CTRL) != 0;
-    bool has_alt = (modifiers & GUEST_MOD_ALT) != 0;
-    if (key_code == GUEST_KEY_SUPER || (modifiers & GUEST_MOD_SUPER) != 0) return true;
-    if (key_code == GUEST_KEY_F12 || key_code == GUEST_KEY_F6 || key_code == GUEST_KEY_F5) return true;
-    if (has_ctrl && input_is_ctrl_chord(key_code, has_shift, has_alt)) return true;
-    return has_alt && input_is_alt_chord(key_code);
+    bool has_other = (modifiers & (GUEST_MOD_CTRL | GUEST_MOD_ALT | GUEST_MOD_SUPER)) != 0;
+    if (key_code == GUEST_KEY_SUPER) return true;
+    if (key_code >= GUEST_KEY_F1 && key_code <= GUEST_KEY_F12) return true;
+    if (has_other) return true;
+    return has_shift && key_code != GUEST_KEY_TAB;
 }
 
 input_problem input_key_wanted_problem(const guest_input_key_wanted *event) {
@@ -65,7 +39,7 @@ input_problem input_key_wanted_problem(const guest_input_key_wanted *event) {
         return problem;
     }
     if ((event->modifiers & ~GUEST_MOD_MASK) != 0 || event->key_code < GUEST_KEY_A ||
-        event->key_code > GUEST_KEY_F12) {
+        event->key_code > GUEST_KEY_ARROW_RIGHT) {
         problem.reason = GUEST_REFUSE_BAD_KEY;
         problem.detail = event->key_code;
     }

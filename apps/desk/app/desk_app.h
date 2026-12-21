@@ -260,6 +260,12 @@ typedef struct desk_app {
     uint8_t reserved_state[3];
     uint64_t mon_active_req_id;
     uint64_t mon_active_req_num;
+    uint64_t mon_keys_down;
+    uint16_t mon_active_key_code;
+    uint8_t mon_active_key_pressed;
+    uint8_t mon_release_pending;
+    uint8_t mon_release_active;
+    uint8_t mon_key_pad[3];
     uint64_t next_mon_req_num;
     uint64_t next_probe_num;
     uint64_t tick_origin_ms;

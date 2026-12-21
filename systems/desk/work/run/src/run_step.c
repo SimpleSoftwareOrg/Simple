@@ -59,7 +59,9 @@ static bool run_ref_allowed(uint8_t step_kind, const char *text_ref) {
     return false;
 }
 
-static bool run_key_allowed(uint16_t key_code) {
+bool run_key_chord_allowed(uint16_t key_code, uint8_t modifiers) {
+    if (modifiers == GUEST_MOD_SHIFT) return key_code == GUEST_KEY_TAB;
+    if (modifiers != 0u) return false;
     return key_code == GUEST_KEY_ENTER || key_code == GUEST_KEY_TAB || key_code == GUEST_KEY_ESCAPE ||
            key_code == GUEST_KEY_BACKSPACE || key_code == GUEST_KEY_ARROW_DOWN ||
            key_code == GUEST_KEY_ARROW_UP || key_code == GUEST_KEY_SPACE;
@@ -77,12 +79,12 @@ static bool run_emit_type_step(const run_step *step, ev_out *out) {
     return true;
 }
 
-static bool run_emit_key_step(const run_step *step, uint16_t site_id, ev_out *out) {
+static bool run_emit_key_step(const run_step *step, uint8_t modifiers, uint16_t site_id, ev_out *out) {
     guest_input_key_wanted event = {0};
-    event.key_code = run_key_allowed(step->key_code) ? step->key_code : 0u;
+    bool allowed = run_key_chord_allowed(step->key_code, modifiers);
+    event.key_code = allowed ? step->key_code : 0u;
     event.site_id = site_id;
-    event.modifiers = 0u;
-    event.flags = 0u;
+    event.modifiers = allowed ? modifiers : 0u;
     return run_emit_guest_input_key_wanted(out, &event);
 }
 
@@ -179,7 +181,7 @@ bool run_emit_step_input(const run_state *state, const run_stop_ctx *ctx, uint16
         return run_job_is_bound(state, ctx->job_id) ? run_emit_bound_upload(state, ctx, step_index, out)
                                                     : run_emit_type_step(step, out);
     }
-    if (step->kind == WORK_STEP_KEY) return run_emit_key_step(step, ctx->site_id, out);
+    if (step->kind == WORK_STEP_KEY) return run_emit_key_step(step, run_step_modifiers(state, step_index), ctx->site_id, out);
     return run_emit_capture_for_step(step_index, out);
 }
 
